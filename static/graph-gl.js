@@ -45,7 +45,7 @@ const NODE_VS='#version 300 es\n'+COMMON+[
 '  float grow=1.;if(aBorn>0.){float p=clamp((uNow-aBorn)/900.,0.,1.);grow=p<0.6?p/0.6:1.+0.35*sin((p-0.6)/0.4*3.14159);}',
 '  /* 连接越多越像一颗亮星：半径、光芒都跟着长 */',
 '  float hub=clamp((sq-1.)/5.,0.,1.);',
-'  float rs=clamp((0.72+(aTyp<0.5?0.18:0.)+sq*0.075)*sizeK*grow,0.62,1.30);',   // 放到很深时星点接着慢慢变大（挨着的星分得开），最大就到 2.4
+'  float rs=clamp((0.72+(aTyp<0.5?0.18:0.)+sq*0.075)*sizeK*grow,0.80,1.60);',   // 放到很深时星点接着慢慢变大（挨着的星分得开），最大就到 2.4
 '  float flick=0.72+0.28*sin(uSec*2.3+aI*0.37);',
 '  /* 出现：连接越多的点越先出现；刚适配全图时主体和枢纽可见，最外围的小点要推近一点才出现 */',
 '  float a=clamp((uZr-(0.45+0.75/(1.+sq)))/0.25,0.,1.);',
@@ -54,7 +54,7 @@ const NODE_VS='#version 300 es\n'+COMMON+[
 '  vec3 gc=uGalCol[int(aGal+0.5)];',
 '  vec3 col=mix(gc,vec3(1.),0.03+0.36*hub);col=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.5,.2))),col,1.30));',
 '  if(aTyp<0.5)col=mix(col,vec3(1.,.86,.56),0.50);',
-'  a*=0.86*(0.80+0.40*aDep)*(0.86+0.14*flick)*hl*mix(0.46,0.72,smoothstep(1.0,2.5,uZr));',
+'  a*=0.86*(0.80+0.40*aDep)*(0.86+0.14*flick)*hl*mix(0.78,0.92,smoothstep(1.0,2.5,uZr));',
 '  vCol=vec4(col,a);vSpike=(0.10+min(0.52,sq*0.02))*(0.35+0.65*hub);',
 '  gl_PointSize=clamp(rs*2.*(1.15+min(0.85,sq*0.05))*uDpr*(uLite>1.5?0.8:1.),1.2,6.5);}',
 ''].join('\n');
