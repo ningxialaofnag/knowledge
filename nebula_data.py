@@ -49,7 +49,7 @@ LINK_MAX = 4200
 # 1400 条平行线叠成一根白色光柱（2026-12-08 实测）。每对簇上限 CROSS_PER_PAIR 条，
 # 桥才会分散成关系网，而不是一根水管。
 CROSS_MAX = 900
-CROSS_PER_PAIR = 90
+CROSS_PER_PAIR = 34
 # 1 跳补邻居：只按度数取 850 个点时，838/16438≈5%，一个度 29 的点在画面上
 # 平均只有 1.5 个可见邻居 —— 用户点开一颗星只看到一根线，等于「关系画不出来」。
 # 把已选点的邻居补进来，边才连得成网。
@@ -144,6 +144,9 @@ def _build():
     guar, rest = [], []
     for t in cand:
         a, b = t[1], t[2]
+        if picked[a] != picked[b]:
+            rest.append(t)          # 跨簇边不走保底，统一交给下面的簇对配额
+            continue
         if per_node.get(a, 0) < 2 or per_node.get(b, 0) < 2:
             per_node[a] = per_node.get(a, 0) + 1
             per_node[b] = per_node.get(b, 0) + 1
