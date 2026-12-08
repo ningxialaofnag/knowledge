@@ -1802,7 +1802,9 @@ window.Nebula = {
     if(!el || !ready) return;
     var name = el.dataset.n;
     if(!name) return;
-    if(!flyByName(name)){
+    var hit = flyByName(name);
+    if(hit >= 0){ detailFromEngine(hit); return; }
+    if(hit < 0){
       /* 画布上的邻居名是截断过的（「…」结尾），要按前缀去全库找，去掉省略号再搜 */
       fTotal.textContent = '正在找…';
       var qname = name.replace(/…+$/, '');
@@ -1824,10 +1826,10 @@ window.Nebula = {
 
   function flyByName(name){
     var i = byLabel[name];
-    if(i == null) return false;
+    if(i == null) return -1;
     try { N.select(i); } catch(err){}
     fly(i);
-    return true;
+    return i;
   }
   function fly(i){
     var n = G.nodes[i];
