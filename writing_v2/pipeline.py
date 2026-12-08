@@ -126,6 +126,9 @@ def run_task(task_text: str, *, hints: dict | None = None,
     if st['status'] != 'ok':
         return _fail(run_id, task_text, steps, '起草失败')
     state['draft'] = st['detail']
+    # 模型自写的标记变体先收口（少了 】、多塞了原因），否则后面重复标记判断和
+    # 交付稿括号都会出错（2026-12-08 实测）。
+    state['draft']['text'] = D.normalize_marks(state['draft']['text'])
     dgate = W.draft_gate(state['draft']['text'], preset,
                          len(state['draft'].get('unsupported') or []))
     if not dgate['pass'] and use_llm:
@@ -201,7 +204,7 @@ def run_task(task_text: str, *, hints: dict | None = None,
     if not do_review:
         # 用户把「审核修改润色」关掉了：只做确定性修订，不调审稿模型，并在报告里说明
         fixed = RV.revise(state['draft']['text'], state['audit'] or {'rows': []})
-        rev = {'text': fixed.get('text') or state['draft']['text'],
+        rev = {'text': D.normalize_marks(fixed.get('text') or state['draft']['text']),
                'issues': [], 'changes': list(fixed.get('changes') or []),
                'llm_used': False, 'round': 0}
         steps.append({'name': '5/7 审核修改润色（已在配置中关闭）', 'status': 'warn',
@@ -386,7 +389,14 @@ def _pending_list(state):
     """给对话窗口直接展示的「待人工确认」摘要。"""
     out = []
     for u in (state['draft'].get('unsupported') or [])[:6]:
-        out.append('无检索依据：%s（%s）' % (u.get('sentence', '')[:60], u.get('reason', '')))
+        # 句子末尾自带【无检索依据…】标记，先摘掉再截断：直接切 [:60] 会把标记切成
+        # 半截，再接上「（原因）」，对话里就出现「…需人工确认（断言…））」这种坏括号
+        # （2026-12-08 实测）。这里正文只显示原句，原因单独放括号里。
+        s_text = (u.get('sentence') or '').replace(D.MARK, '')
+        for _m in re.findall(r'【无检索依据[^】]*】', s_text):
+            s_text = s_text.replace(_m, '')
+        s_text = s_text.strip().rstrip('。；，')
+        out.append('无检索依据：%s。→ %s' % (s_text[:58], u.get('reason', '')))
     for s in (state['revise'].get('skipped') or [])[:4]:
         if isinstance(s, dict) and s.get('problem'):
             out.append('未能自动改：%s（%s）' % (str(s.get('loc') or '全文')[:40],
