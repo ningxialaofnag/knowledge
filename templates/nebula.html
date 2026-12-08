@@ -1236,6 +1236,9 @@ function settle(){
   setTimeout(function(){ bootEl.style.display='none'; }, 700);
   setTimeout(function(){ tipEl.classList.add('off'); }, 5200);
   R.ready = true;
+  /* 刚打开就从「空闲」算起会让巡航立刻接管：用户还没看完全景，镜头就被推走了。
+     从布局收敛的一刻开始计空闲。 */
+  lastPoke = performance.now(); idleT = 0;
   G.readyMs = (performance.now()|0);
   if(DEBUG) console.log('READY|ms='+Math.round(G.readyMs)+'|nodes='+G.nodes.length+'|links='+G.links.length+'|relax='+Math.round(G.relaxMs||0)+'ms/'+(G.relaxIt||0)+'it|buildGPU='+Math.round(G.buildMs||0)+'ms|motes='+R.motesCount);
   window.__nebulaReady = G.readyMs;
