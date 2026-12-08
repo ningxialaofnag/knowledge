@@ -423,6 +423,72 @@ def _report(run_id, task_text, steps, state):
         'outputs': rec.get('outputs') or {},
         'run_json': rec.get('run_json') or '',
         'pending': _pending_list(state),
+        'evidence': _evidence(state),
+    }
+
+
+def _evidence(state: dict) -> dict:
+    """出稿后给用户「看依据」用的一包东西：引了哪些素材、核了哪些句。
+
+    用户 2026-12-08 要求：稿子出来以后要能往下拉，看到它到底引用了哪些
+    对话记录/材料/标准，以及核查表逐条对的是哪句、出自哪。
+    这里只做汇总与标注（哪条素材的标准号/摘录确实进了定稿），不改正文；
+    截断长度是为了手机端一屏能读，完整原文在交付物与知识页里。
+    """
+    route = state.get('route') or {}
+    mats = route.get('materials') or []
+    final = ((state.get('revise') or {}).get('text')
+             or (state.get('draft') or {}).get('text') or '')
+    flat = re.sub(r'\s+', '', final or '')
+
+    def _used(m: dict) -> bool:
+        for tok in str(m.get('std_no') or '').split(','):
+            t = re.sub(r'\s+', '', tok)
+            if t and t in flat:
+                return True
+        ex = re.sub(r'\s+', '', str(m.get('excerpt') or m.get('text') or ''))
+        return len(ex) >= 16 and ex[:24] in flat
+
+    rows = []
+    for i, m in enumerate(mats[:40], 1):
+        text = str(m.get('text') or '')
+        rows.append({
+            'n': i,
+            'lib': str(m.get('lib') or '')[:20],
+            'title': str(m.get('title') or '')[:80],
+            'source': str(m.get('source') or '')[:120],
+            'anchor': str(m.get('anchor') or '')[:40],
+            'std': str(m.get('std_no') or '')[:60],
+            'chars': len(text),
+            'excerpt': re.sub(r'\s+', ' ', str(m.get('excerpt') or text))[:220],
+            'used': _used(m),
+        })
+
+    checks = []
+    for i, r in enumerate((state.get('audit') or {}).get('rows') or [], 1):
+        checks.append({
+            'n': i,
+            'frag': str(r.get('原文片段') or '')[:120],
+            'rule': str(r.get('规范原文') or '')[:160],
+            'problem': str(r.get('不符合点') or '')[:120],
+            'fix': str(r.get('修改建议') or '')[:120],
+            'lib': str(r.get('来源库') or '')[:20],
+            'no_basis': bool(r.get('无依据')),
+        })
+
+    by_lib = {}
+    for r in rows:
+        by_lib[r['lib']] = by_lib.get(r['lib'], 0) + 1
+    return {
+        'materials': rows,
+        'total': len(mats),
+        'shown': len(rows),
+        'used': sum(1 for r in rows if r['used']),
+        'by_lib': by_lib,
+        'checks': checks[:40],
+        'checks_total': len(checks),
+        'conflicts': (route.get('conflicts') or [])[:10],
+        'provided': int(state.get('prov_count') or 0),
     }
 
 

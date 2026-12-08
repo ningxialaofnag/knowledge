@@ -619,7 +619,11 @@ def _writing_answer(rep, q):
             lines.append('- %s %s %s' % (mark, x.get('name'), str(x.get('note') or '')[:40]))
     return {'ok': True, 'mode': 'writing', 'answer': '\n'.join(lines),
             'files': _dl_links(rep),
-            'evidence': [], 'report': rep,
+            # evidence 是给「看依据」用的：引了哪些素材（含摘录/锚点/标准号、
+            # 是否真的进了定稿）+ 核查表逐条对的是哪句。以前这里是空列表，
+            # 用户出稿后找不到「它到底引用了啥」。
+            'evidence': rep.get('evidence') or {},
+            'report': rep,
             'workflow': wf, 'steps': rep.get('steps') or [],
             'gate': {'draft': (wf.get('draft_gate') or {}).get('pass'),
                      'review': (wf.get('review_gate') or {}).get('pass'),
