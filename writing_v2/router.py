@@ -222,6 +222,7 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
         try:
             avail, docs = cf.available(src, win['since'], win['until'])
             days = cf.day_counts(src, win['since'], win['until'])
+            support = cf.full_text(src, win['since'], win['until'])
             conv_mat = cf.fetch(src, win['since'], win['until'], task_text)
         except Exception as e:  # noqa: BLE001 取不到就退回全库，不许整条流水线挂掉
             ru.log.warning('对话定向取料失败(%s): %s', src, e)
@@ -251,6 +252,8 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
                 'libs_used': [LIB_INTERNAL],
                 'libs_disabled': [LIB_STD, LIB_LIT],
                 'conflicts': [],
+                # 全区间原文：只用于核对「这句在不在对话里」，不进起草提示词
+                'support_text': support,
             }
         # 区间内确实没有该来源的对话：退回同来源最近日期的几条，如实标「区间外」
         top = cf.nearest(src, win['since'], win['until'], task_text, k=win.get('min_keep', 6))

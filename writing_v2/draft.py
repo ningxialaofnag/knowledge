@@ -70,13 +70,16 @@ def support_ratio(sentence: str, materials_text: str) -> float:
     return hit / len(toks)
 
 
-def mark_unsupported(text: str, materials: list[dict]) -> tuple[str, list[dict]]:
+def mark_unsupported(text: str, materials: list[dict],
+                     extra_text: str = '') -> tuple[str, list[dict]]:
     """逐句复核：素材里没有落点的断言，补上无依据标记。"""
     # 先抹掉旧标记再重算：改稿那一步会拿改后正文再跑一遍本函数，
     # 而模型改稿时常把原句连同标记一起抄回来，不先清就会叠成
     # 「…消耗。【无检索依据…】【无检索依据…】」（实测 2026-12-08 定稿出现两处）。
     text = (text or '').replace(MARK, '')
-    mat = _strip_refs(_material_text(materials))
+    # extra_text = 区间内没被取样的原文（对话任务给全量）：句子只要在区间原文里出现过，
+    # 就不算「推演」。只看取样块会把「确实在对话里、只是没抽到」的句子误标成推演。
+    mat = _strip_refs(_material_text(materials) + '\n' + (extra_text or ''))
     mat_nums = set(NUM_RE.findall(mat))
     mat_stds = set(R.std_nos(mat))
     unsupported, out = [], []
@@ -180,7 +183,7 @@ def _ask(prompt: str, max_tokens: int) -> str:
         temperature=0.2, max_tokens=max_tokens, retries=2, extra=NO_THINK) or ''
 
 
-def draft(spec: dict, materials: list[dict],
+def draft(spec: dict, materials: list[dict], support_text: str = '',
           *, max_tokens: int = 6000, use_llm: bool = True) -> dict:
     """步骤3。返回 {'text','sections','unsupported','materials_used','missing_sections'}。"""
     if not materials:
@@ -225,7 +228,7 @@ def draft(spec: dict, materials: list[dict],
         text = _extractive_draft(spec, materials)
 
     text, missing = _force_missing_sections(text, spec)
-    text, unsupported = mark_unsupported(text, materials)
+    text, unsupported = mark_unsupported(text, materials, support_text)
     used = list(range(1, len(materials) + 1))
     return {'text': text, 'sections': _parse_sections(text),
             'unsupported': unsupported, 'materials_used': used,

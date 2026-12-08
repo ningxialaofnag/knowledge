@@ -118,8 +118,9 @@ def run_task(task_text: str, *, hints: dict | None = None,
     max_rounds = max(1, int(preset.get('max_rounds') or 2))
 
     # ---- 3 起草（起草智能体） ----
+    _sup = state['route'].get('support_text') or ''
     st = _step('3/7 起草（起草智能体）', D.draft, state['spec'],
-               state['route']['materials'], use_llm=use_llm)
+               state['route']['materials'], _sup, use_llm=use_llm)
     steps.append(st)
     if st['status'] != 'ok':
         return _fail(run_id, task_text, steps, '起草失败')
@@ -131,7 +132,7 @@ def run_task(task_text: str, *, hints: dict | None = None,
         spec2 = dict(state['spec'])
         spec2['constraints'] = list(spec2.get('constraints') or []) + dgate['reasons'][:4]
         st = _step('3a/7 起草补写（门禁触发）', D.draft, spec2,
-                   state['route']['materials'], max_tokens=9000, use_llm=use_llm)
+                   state['route']['materials'], _sup, max_tokens=9000, use_llm=use_llm)
         steps.append(st)
         if st['status'] == 'ok':
             g2 = W.draft_gate(st['detail']['text'], preset,
@@ -233,7 +234,7 @@ def run_task(task_text: str, *, hints: dict | None = None,
         # 这种数字就一路滑到终审。这里对改后正文补跑一次确定性打标，宁可多标不可漏标。
         try:
             marked, extra = D.mark_unsupported(state['revise']['text'],
-                                               state['route']['materials'])
+                                               state['route']['materials'], _sup)
             if extra:
                 state['revise']['text'] = marked
                 state['revise']['marked_after_revise'] = len(extra)

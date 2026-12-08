@@ -204,3 +204,10 @@ def _days(a: str, b: str) -> int:
         return (da - db_).days
     except Exception:  # noqa: BLE001
         return 0
+
+
+def full_text(src: str, since: str, until: str) -> str:
+    """区间内该来源的全部原文（不取样）。只给「有没有依据」的核对用，不进提示词。"""
+    rows = [r for r in _rows(src) if since <= r['date'] <= until]
+    rows.sort(key=lambda r: (r['date'], r['chunk_idx']))
+    return '\n'.join(r['text'] for r in rows)
