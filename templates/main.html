@@ -5257,9 +5257,9 @@ function guOverlayGL(ctx,W,H){
   {const ctr=GG.centerAt();
    ctx.save();ctx.globalCompositeOperation='lighter';
    for(const g of GU.gal){const a0=g.__a||0;if(a0<=0.15||g.__x==null)continue;
-     const x=(g.__x-ctr.x)*z+W/2,y=(g.__y-ctr.y)*z+H/2,R=g.r*z*1.18;
+     const x=(g.__x-ctr.x)*z+W/2,y=(g.__y-ctr.y)*z+H/2,R=g.r*z*1.06;
      if(R<10||x<-R*0.6||x>W+R*0.6||y<-R*0.6||y>H+R*0.6)continue;
-     const c=g.col||[150,190,230],a=Math.min(0.15,0.105*a0*(zr<2.2?1:Math.max(0,1-(zr-2.2)*0.25)));
+     const c=g.col||[150,190,230],a=Math.min(0.105,0.075*a0*(zr<2.2?1:Math.max(0,1-(zr-2.2)*0.25)));
      if(a<=0.004)continue;
      const gr=ctx.createRadialGradient(x,y,R*0.10,x,y,R);
      gr.addColorStop(0,'rgba('+c[0]+','+c[1]+','+c[2]+',0)');
