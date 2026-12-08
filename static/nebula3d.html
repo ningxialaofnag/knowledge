@@ -263,7 +263,7 @@ fetch('./atlas3d.json').then(r => r.json()).then(d => {
 function fitCamera() {
   let r = 30;
   CLUSTERS.forEach(c => r = Math.max(r, Math.hypot(c.x, c.y, c.z)));
-  let k = Math.min(240, r / Math.tan(THREE.MathUtils.degToRad(55 * 0.5)) * 1.12);
+  let k = Math.min(240, r / Math.tan(THREE.MathUtils.degToRad(55 * 0.5)) * 1.0);
   if (camera.aspect < 1) k *= Math.min(1.45, Math.pow(1 / Math.max(0.45, camera.aspect), 0.4));
   fitDist = Math.min(300, k);
   camDist = camDistGoal = fitDist;
@@ -453,13 +453,13 @@ function placeDocLabels() {
 function placeClusterLabels() {
   placed.length = 0;
   const ca = Math.cos(spinAngle), sa = Math.sin(spinAngle);
-  const sorted = MOBILE ? clusterEls.slice().sort((a, b) => b.c.n - a.c.n).slice(0, 5) : clusterEls;
+  const sorted = clusterEls.slice().sort((a, b) => b.c.n - a.c.n).slice(0, MOBILE ? 5 : 14);
   clusterEls.forEach(l => { if (MOBILE && sorted.indexOf(l) < 0) { l.el.style.opacity = '0'; } });
   sorted.forEach((l, li) => {
     const stagger = (li % 2 ? 15 : -15);
     const p = projectPoint(l.base.x * ca - l.base.z * sa, l.base.y, l.base.x * sa + l.base.z * ca);
     let ok = p.vis;
-    const minGap = MOBILE ? 96 : 70;
+    const minGap = MOBILE ? 100 : 92;
     for (const q of placed) { if (Math.hypot(q.x - p.x, q.y - p.y) < minGap) { ok = false; break; } }
     if (ok) placed.push(p);
     l.el.style.transform = 'translate(-50%,-50%) translate(' + p.x.toFixed(1) + 'px,' + (p.y + stagger).toFixed(1) + 'px)';
