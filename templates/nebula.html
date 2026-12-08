@@ -564,7 +564,7 @@ function build(data){
      盘面半径按**最大的簇**算，不能按平均：真实图谱里实体/概念几百上千、决策只有十几个，
      按平均算盘面会小到几倍簇半径，六个簇全叠在圆心，叠加起来一片死白（2026-12-08 实测）。 */
   var maxR = 0; cl.forEach(function(c){ if(c.r > maxR) maxR = c.r; });
-  var ringR = maxR * LAYOUT.ringK * 2.55;
+  var ringR = maxR * LAYOUT.ringK * 1.85;
   cl.forEach(function(c,i){
     var a = -Math.PI/2 + i * TAU / cl.length;   /* 从正上方起，顺时针 */
     c.x = c.tx = Math.cos(a)*ringR;
@@ -839,8 +839,8 @@ function buildGPU(G, full){
         var fall = Math.max(0, 1 - rr2/(srad*2.4));
         var bright = Math.random() < 0.17;
         var tint = Math.random();
-        var col = tint < 0.10 ? mix3(c.rgb, pale, 0.66)
-                  : mix3(c.rgb, [0.60,0.70,0.84], 0.24 + Math.random()*0.48);
+        var col = tint < 0.10 ? mix3(c.rgb, pale, 0.45)
+                  : mix3(c.rgb, [0.60,0.70,0.84], 0.10 + Math.random()*0.30);
         mote(sx+dx2, sy+dy2, col,
              bright ? (1.35+Math.random()*1.0) : (0.55+Math.random()*0.7),
              bright ? (0.50+Math.random()*0.40) : (0.11+Math.random()*0.30)*fall);
@@ -927,7 +927,7 @@ function buildGPU(G, full){
   hz[G.clusters.length*4]=gx0; hz[G.clusters.length*4+1]=gy0;
   hz[G.clusters.length*4+2]=G.avgR*1.25; hz[G.clusters.length*4+3]=G.avgR*1.25;
   hc[G.clusters.length*4]=0.60; hc[G.clusters.length*4+1]=0.73; hc[G.clusters.length*4+2]=0.96;
-  hc[G.clusters.length*4+3]=0.22*(0.55+0.45*E);
+  hc[G.clusters.length*4+3]=0.34*(0.55+0.45*E);
   var hv = gl.createVertexArray();
   gl.bindVertexArray(hv);
   var qb = gl.createBuffer();

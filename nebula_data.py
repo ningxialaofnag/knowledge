@@ -39,7 +39,7 @@ CLUSTERS = [
 TYPE2CLUSTER = {cid: cid for cid, _, _, _ in CLUSTERS}
 
 LABEL_MAX = 22
-LINK_MAX = 2600
+LINK_MAX = 900
 MIN_LINK_W = 1
 
 
