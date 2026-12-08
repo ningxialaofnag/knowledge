@@ -97,8 +97,13 @@ def render_xlsx(path: str) -> tuple[str, str]:
                 continue
             head = rows[0]
             body = rows[1:]
-            h = '<div class="shd">%s · %d 行</div><div class="tb"><table><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % (
+            # 列多时给表格一个下限宽度：6 列挤在 334px 里每列只剩 40px，中文一行两字，
+            # 反倒不如让它横滑（.tb 已经是 overflow-x:auto）。
+            _minw = max(380, 90 * max(1, len(head)))
+            h = ('<div class="shd">%s · %d 行</div><div class="tb"><table style="min-width:%dpx">'
+                 '<thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>') % (
                 html.escape(ws.title), max(0, len(rows) - 1),
+                _minw,
                 ''.join('<th>%s</th>' % _cell(c) for c in head),
                 ''.join('<tr>%s</tr>' % ''.join('<td>%s</td>' % _cell(c) for c in r)
                         for r in body))

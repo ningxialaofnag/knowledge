@@ -608,6 +608,10 @@ body.lowfx .graph-hint,body.lowfx .gt-hud,body.lowfx .gsearch-drop{
 .msg-full-bd{padding:11px 13px;font-size:13.5px;line-height:1.95;color:#dbe8f6;
   white-space:pre-wrap;word-break:break-word}
 .msg-full.closed .msg-full-bd{display:none}
+/* 窄屏上「N 字」让位给按钮，保证顶栏一行放下（390 实测会折成两行） */
+@media(max-width:430px){.msg-full-hd .s{display:none}
+  .msg-full-hd{gap:5px;padding:7px 9px}
+  .msg-full-hd .mfb{padding:3px 7px}}
 /* 交付物：点「看」在原页里预览（远程/微信里下载常被拦），⬇ 才是下载 */
 .mf-row{display:flex;gap:6px;align-items:stretch}
 .mf-row .mf{flex:1;min-width:0;font-family:inherit;cursor:pointer;text-align:left}
