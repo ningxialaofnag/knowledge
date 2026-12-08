@@ -141,7 +141,6 @@
     <div class="rail-kv"><span>图谱</span><b id="rNodes">—</b></div>
   </div>
 </nav>
-<button id="railToggle" title="收起 / 展开菜单">‹</button>
 <button id="railBtn" title="菜单">☰</button>
 <div id="railMask"></div>
 <canvas id="c"></canvas>
@@ -186,7 +185,7 @@ const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 40
 /* 左侧菜单浮在图上会压住星系左边一条：把镜头投影中心往右挪半个菜单宽，
    星系落在「看得见的那块」正中间。标签走同一套投影，所以也跟着对齐。 */
 function railOffset() {
-  if (innerWidth <= 760 || document.body.classList.contains('rail-min')) return 0;
+  if (innerWidth <= 760) return 0;
   const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rail'));
   return isNaN(v) ? 0 : v;
 }
@@ -672,20 +671,10 @@ const KB = location.pathname.replace(/[^/]*$/, '').replace(/static\/$/, '');
 const railNeural = document.getElementById('railNeural');
 railNeural.href = KB + 'neural';
 document.querySelectorAll('.rail-it[data-go]').forEach(a => { a.href = KB + '?page=' + a.dataset.go; });
-const railToggle = document.getElementById('railToggle');
+/* 菜单常驻：不再提供「收起」，也不读 localStorage（上一版把收起状态记住了，用户一点就再也看不到菜单） */
 const railMask = document.getElementById('railMask');
 document.getElementById('railBtn').addEventListener('click', () => document.body.classList.add('rail-open'));
 railMask.addEventListener('click', () => document.body.classList.remove('rail-open'));
-railToggle.addEventListener('click', () => {
-  const min = document.body.classList.toggle('rail-min');
-  railToggle.textContent = min ? '›' : '‹';
-  try { localStorage.setItem('kb_rail', min ? 'min' : 'open'); } catch (e) {}
-  setTimeout(() => dispatchEvent(new Event('resize')), 300);
-});
-if (innerWidth > 760 && localStorage.getItem('kb_rail') === 'min') {
-  document.body.classList.add('rail-min');
-  railToggle.textContent = '›';
-}
 fetch(KB + 'api/stats').then(r => r.json()).then(s => {
   const nf = v => (v === undefined || v === null) ? '—' : Number(v).toLocaleString();
   const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = nf(v); };
