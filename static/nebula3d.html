@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>知识星云</title>
+<title>知识图谱 · Knowledge Graph</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#02040a;overflow:hidden;color:#cfe0f5;
@@ -11,7 +11,9 @@
   #c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
   #c.drag{cursor:grabbing}
   .vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(125% 100% at 50% 46%,transparent 46%,rgba(0,0,0,.6) 100%)}
-  header{position:fixed;left:36px;top:28px;pointer-events:none;z-index:5}
+  :root{--rail:214px}
+  header{position:fixed;left:calc(var(--rail) + 28px);top:26px;pointer-events:none;z-index:5;transition:left .28s}
+  body.rail-min header{left:36px}
   h1{font-size:20px;font-weight:600;letter-spacing:.22em;margin:0 0 8px;color:#eef6ff;
      text-shadow:0 0 26px rgba(90,160,255,.55),0 0 60px rgba(60,120,255,.25)}
   .sub{font-size:11.5px;letter-spacing:.07em;color:#7f9fc4}
@@ -47,22 +49,98 @@
     font-size:11.5px;padding:7px 13px;border-radius:9px;cursor:pointer;letter-spacing:.04em}
   .tool button:hover{background:rgba(30,55,95,.9);color:#fff}
   .tool button.on{border-color:rgba(120,200,255,.6);color:#eaf6ff}
-  footer{position:fixed;left:36px;bottom:24px;font-size:10.5px;color:#587493;letter-spacing:.12em;z-index:5}
+  footer{position:fixed;left:calc(var(--rail) + 26px);bottom:24px;font-size:10.5px;color:#587493;letter-spacing:.12em;z-index:5;transition:left .28s}
+  body.rail-min footer{left:36px}
   .hint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);font-size:10.5px;color:#46607e;letter-spacing:.06em;z-index:5}
+  /* ── 左侧菜单：半透明，浮在图谱上面（右上角 ‹ 收起，手机点 ☰ 拉开） ── */
+  #rail{position:fixed;left:0;top:0;bottom:0;width:var(--rail);z-index:20;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,rgba(11,17,28,.58),rgba(9,14,24,.52));
+    backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
+    border-right:1px solid rgba(120,170,255,.13);transition:transform .28s ease,background .25s}
+  #rail:hover{background:linear-gradient(180deg,rgba(11,17,28,.76),rgba(9,14,24,.70))}
+  .rail-brand{display:flex;align-items:center;gap:9px;padding:16px 14px 12px;flex-shrink:0}
+  .rail-logo{width:29px;height:29px;border-radius:9px;display:grid;place-items:center;font-size:14px;color:#fff;
+    background:linear-gradient(135deg,#3d8bff,#1656bb);box-shadow:0 0 16px rgba(61,139,255,.45);flex-shrink:0}
+  .rail-brand b{display:block;font-size:13px;letter-spacing:.06em;color:#e9f2ff}
+  .rail-brand span{display:block;font-size:8px;letter-spacing:.15em;color:#5b7a9c;margin-top:2px}
+  .rail-nav{flex:1;overflow:auto;padding:2px 9px 10px;scrollbar-width:none}
+  .rail-nav::-webkit-scrollbar{display:none}
+  .rail-grp{font-size:9.5px;letter-spacing:.18em;color:#4d6a8b;padding:11px 7px 5px}
+  .rail-it{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;font-size:12.5px;
+    color:#a6bfd8;cursor:pointer;text-decoration:none;transition:background .15s,color .15s}
+  .rail-it i{font-style:normal;width:13px;text-align:center;color:#6d8aa9;font-size:11px}
+  .rail-it:hover{background:rgba(90,150,255,.12);color:#fff}
+  .rail-it.on{background:rgba(77,171,247,.15);color:#eaf6ff;box-shadow:inset 0 0 0 1px rgba(110,170,255,.28)}
+  .rail-it.on i{color:#7cc0ff}
+  .rail-it em{font-style:normal;margin-left:auto;font-size:9.5px;color:#5c7c9b}
+  .rail-foot{border-top:1px solid rgba(120,170,255,.11);padding:10px 14px 12px;font-size:10.5px;
+    color:#57728f;line-height:1.95;flex-shrink:0}
+  .rail-st{display:flex;align-items:center;gap:6px;color:#90abc6;font-size:10.5px;margin-bottom:4px}
+  .rail-st .d{width:6px;height:6px;border-radius:50%;background:#51cf66;box-shadow:0 0 0 3px rgba(81,207,102,.13)}
+  .rail-kv{display:flex;justify-content:space-between}
+  .rail-kv b{color:#a6bed6;font-weight:600}
+  #railToggle{position:fixed;left:var(--rail);top:50%;transform:translate(-50%,-50%);z-index:21;width:17px;height:44px;
+    padding:0;border-radius:0 8px 8px 0;border:1px solid rgba(120,170,255,.18);border-left:0;
+    background:rgba(12,20,34,.70);color:#7ba3cc;font-size:10px;cursor:pointer;transition:left .28s,color .15s}
+  #railToggle:hover{color:#fff;background:rgba(24,40,66,.90)}
+  body.rail-min #rail{transform:translateX(-100%)}
+  body.rail-min #railToggle{left:0}
+  #railBtn{display:none;position:fixed;left:14px;top:14px;z-index:22;width:38px;height:38px;padding:0;
+    border-radius:10px;border:1px solid rgba(120,170,255,.26);background:rgba(12,20,34,.72);color:#bcd6f2;
+    font-size:15px;cursor:pointer;place-items:center;backdrop-filter:blur(10px)}
+  #railMask{display:none;position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.5)}
   @media (max-width:760px){
-    header{left:18px;top:16px} h1{font-size:16px;letter-spacing:.16em}
+    header{left:18px;top:62px} h1{font-size:16px;letter-spacing:.16em}
     aside{right:8px;left:8px;width:auto;top:auto;bottom:64px;max-height:52vh}
     .hint{display:none} footer{left:18px;bottom:16px;font-size:9.5px}
     .tool{right:10px;bottom:14px}
+    #railBtn{display:grid}
+    #rail{width:min(78vw,252px);transform:translateX(-102%);
+      background:linear-gradient(180deg,rgba(11,17,28,.90),rgba(9,14,24,.88))}
+    body.rail-open #rail{transform:none}
+    body.rail-open #railMask{display:block}
+    #railToggle{display:none}
   }
 </style>
 <script type="importmap">{"imports":{"three":"./three/build/three.module.js"}}</script>
 </head>
 <body>
+<nav id="rail">
+  <div class="rail-brand">
+    <div class="rail-logo">◈</div>
+    <div><b>知识中枢</b><span>LLM WIKI PLATFORM</span></div>
+  </div>
+  <div class="rail-nav">
+    <div class="rail-grp">知识</div>
+    <a class="rail-it" data-go="dash"><i>◈</i>知识工作台</a>
+    <a class="rail-it" data-go="agent"><i>✦</i>知识问答</a>
+    <a class="rail-it" data-go="search"><i>⌕</i>语义检索</a>
+    <a class="rail-it" data-go="docs"><i>▤</i>文档管理<em id="rDocsNav">—</em></a>
+    <a class="rail-it" data-go="wiki"><i>▥</i>Wiki知识库<em id="rWikiNav">—</em></a>
+    <a class="rail-it on" href="#" onclick="return false"><i>◉</i>知识图谱</a>
+    <a class="rail-it" id="railNeural"><i>✦</i>知识神经图</a>
+    <div class="rail-grp">管理</div>
+    <a class="rail-it" data-go="extlib"><i>⇩</i>外部采集库</a>
+    <a class="rail-it" data-go="eval"><i>◫</i>评估与优化</a>
+    <div class="rail-grp">历史</div>
+    <a class="rail-it" data-go="conv"><i>◷</i>对话记录</a>
+    <div class="rail-grp">系统</div>
+    <a class="rail-it" data-go="settings"><i>⚙</i>系统设置</a>
+  </div>
+  <div class="rail-foot">
+    <div class="rail-st"><span class="d"></span>服务运行中</div>
+    <div class="rail-kv"><span>文档</span><b id="rDocs">—</b></div>
+    <div class="rail-kv"><span>知识块</span><b id="rChunks">—</b></div>
+    <div class="rail-kv"><span>图谱</span><b id="rNodes">—</b></div>
+  </div>
+</nav>
+<button id="railToggle" title="收起 / 展开菜单">‹</button>
+<button id="railBtn" title="菜单">☰</button>
+<div id="railMask"></div>
 <canvas id="c"></canvas>
 <div class="vig"></div>
 <header>
-  <h1>知 识 星 云</h1>
+  <h1>知 识 图 谱</h1>
   <div class="sub"><b id="nd">—</b> 篇文档 · <b id="nc">—</b> 个主题星团 · <b id="ne">—</b> 条关联<span id="dbg" style="color:#4f6;margin-left:10px"></span></div>
 </header>
 <div id="labels"></div>
@@ -75,7 +153,7 @@
   <div class="rel"><div class="hd">与它最相关的文件</div><div id="pr"></div></div>
 </aside>
 <div class="tool"><button id="autoBtn">自动穿梭</button></div>
-<footer>知识中枢 · KNOWLEDGE NEBULA</footer>
+<footer>知识中枢 · KNOWLEDGE GRAPH</footer>
 <div class="hint">拖拽旋转 · 滚轮推进 · 点名字看详情</div>
 <script type="module">
 import * as THREE from 'three';
@@ -559,6 +637,32 @@ function loop() {
   if (STILL && frameNo >= 8) { window.__STILL_READY__ = true; return; }
   requestAnimationFrame(loop);
 }
+
+/* ── 左侧菜单：桌面默认展开（可收起），手机点 ☰ 拉开；条目深链回主程序 ── */
+const KB = location.pathname.replace(/[^/]*$/, '').replace(/static\/$/, '');
+const railNeural = document.getElementById('railNeural');
+railNeural.href = KB + 'neural';
+document.querySelectorAll('.rail-it[data-go]').forEach(a => { a.href = KB + '?page=' + a.dataset.go; });
+const railToggle = document.getElementById('railToggle');
+const railMask = document.getElementById('railMask');
+document.getElementById('railBtn').addEventListener('click', () => document.body.classList.add('rail-open'));
+railMask.addEventListener('click', () => document.body.classList.remove('rail-open'));
+railToggle.addEventListener('click', () => {
+  const min = document.body.classList.toggle('rail-min');
+  railToggle.textContent = min ? '›' : '‹';
+  try { localStorage.setItem('kb_rail', min ? 'min' : 'open'); } catch (e) {}
+  setTimeout(() => dispatchEvent(new Event('resize')), 300);
+});
+if (innerWidth > 760 && localStorage.getItem('kb_rail') === 'min') {
+  document.body.classList.add('rail-min');
+  railToggle.textContent = '›';
+}
+fetch(KB + 'api/stats').then(r => r.json()).then(s => {
+  const nf = v => (v === undefined || v === null) ? '—' : Number(v).toLocaleString();
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = nf(v); };
+  set('rDocs', s.docs); set('rChunks', s.chunks); set('rNodes', s.nodes);
+  set('rDocsNav', s.docs); set('rWikiNav', s.kpages);
+}).catch(() => {});
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
