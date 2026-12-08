@@ -1632,3 +1632,30 @@ python3 dedup_plan.py --restore-manifest attic/dedup-20261207_071958/manifest.js
 | 证据 | ① 导入结果：45 个文件、268 条消息、4 天（12-04/06/07/08），`conv_sources.summarize('babi')` 显示 12-08=100、12-07=8（修前这两天是 0 和 0）；② `curl /api/conversations?source=babi` 返回 `{"day":"2026-12-08","count":100,"preview":2}`、`{"day":"2026-12-07","count":8,"preview":2}`；③ 界面实测（chromium 1440×900 与 390×844）：左侧「巴比 1026」、顶部 tab「巴比 1026」、日期列表 12-08 100 / 12-07 8、右侧 100 条消息，两端均无横向越界；④ `tests/test_conv_sources.py` ALL PASS（含「预览只留该来源」）、`tests/test_conv_sync_lock.py` 3/3 |
 | 状态 | 已修（2026-12-08 21:32 上线，已重导历史 4 天） |
 | 遗留 | ① 消息正文里豆包生成的分享链接带几百字符的签名串，会在气泡里占掉大半屏，是内容本身不是解析错，暂不截断；② 12-04 有一个分段（p014）按本地时间落在 12-05 凌晨，所以出现在 12-05 而不是 12-04，属正确行为；③ WorkBuddy 侧的上传若再次改目录，这里仍会静默断——建议下一步在体检里加一条「巴比以前一天有数据」的断言 |
+
+## 2026-12-08 21:58 巴比的对话同步了，但对话里产出的文件没同步：PPT/PDF 全留在它自己的工作区
+
+| 项 | 内容 |
+|---|---|
+| 编号 | ISSUES#2026-12-08-lead-2 |
+| 现象 | 用户追问：「对话信息是同步过来了，但对话产生的文件你同步过来了吗？」核查结果：没有。巴比在对话里做的 PPT/PDF/表格一共 21 个文件（26.1MB，含「知识中枢-产品介绍」v2~v5 的 pdf+pptx、发电侧论文 docx、4 个演示动画 gif），知识中枢一个都没有；页面上能看到它说「v5 做好了」，点不到 v5 |
+| 根因 | WorkBuddy 归档时只把**对话文本**导出成 md 传到 `对话/xiaomi/`，文件本体留在它的项目工作区 `/vol2/@appdata/workbuddy/workbuddy/我的助手`。知识中枢这边从来没有「对话附件」这个概念：`conv_sources` 只读 `data/conversations/*.json` 的消息，`ingest_clean` 只扫 `sources/`，两块都没覆盖到那个工作区 |
+| 修法 | 新增 `wb_files_sync.py`：① 扫工作区，按白名单取成品（doc/docx/xls/xlsx/ppt/pptx/pdf/wps/md/txt/csv/html/png/jpg/gif/svg/mp4/mp3/zip），跳过 `node_modules/__pycache__/.git/venv/ops/secrets/frontend/_work` 这些依赖、密钥、源码和跑批中间态；② 复制进 `sources/workdocs/对话/xiaomi/附件/`（保留子目录，内容没变就跳过）；③ **关联**：读 xiaomi 的会话 md，用「带扩展名的完整文件名」做匹配（不用「产品介绍」这种泛词），命中就记下那天/那个会话，页面按天挂回去；④ 索引落 `data/conv_xiaomi_files.json`。配套：`conv_sources.detail()` 带出 `files`、新增 `/convfile/<path>` 路由（realpath 归一化后必须落在附件根内，防目录穿越）、前端在消息流顶部渲染「本日产出的文件」卡片（扩展名文字标签，不依赖 emoji 字体）、cron 每 10 分钟跑一次（`deploy/reanchor.py` 模板与 `/etc/cron.d/trim-kb` 同步加行） |
+| 证据 | ① 同步结果 `{"ok":true,"added":21,"skipped":0,"total":21,"linked":12}`，复跑 `{"added":0,"skipped":21}`（幂等）；② 关联命中：12 个文件在 12-06/12-08 的会话 md 里被点名（v2/v3/v4/v5 的 pdf+pptx、final.docx、audit/changes/logic/structure_report）；③ 接口 `GET /api/conversations/2026-12-06?source=babi` → 154 条消息 + **14 个文件**；`2026-12-08` → 100 条 + **7 个文件**；④ 下载实测（URL 编码后）：`知识中枢-产品介绍-v5.pptx` 9,125,679 字节 HTTP 200、`final.docx` 46,905、`a_ingest.gif` 2,330,631；穿越测试 `../etc/passwd` → 404；⑤ 入库：`ingest_clean` 吃掉 10 个 docx/pdf/pptx（成功 10，失败 2 是别处的坏 pptx），向量库 8831→8843；检索「知识中枢 产品介绍 演示」前 8 条**全是附件**、能读到 PPT 里的正文（`知识中枢 · 产品介绍 01 / 13 PRIVATE KNOWLEDGE`）；⑥ 界面实测 1440×900 与 390×844：12-06 显示 14 个文件（PPTX/PDF/GIF/HTML 标签）、12-08 显示 7 个，手机端文件名正确省略不越界 |
+| 状态 | 已上线（2026-12-08 22:00） |
+| 遗留 | ① 只取白名单里的「成品」，`.js/.py/.sh` 等源码不搬（`frontend/` 48MB 也整体排除），如果用户要看对话里写的代码，要另开一个收集口径；② 单文件 30MB 以上不进（目前最大是 8.7MB 的 v5.pptx）；③ 关联靠「文件名出现在会话 md 里」，若 WorkBuddy 改用链接分享而不写文件名，会退化成「按文件修改日期归类」；④ 工作区里 `paper-runs/run1/_work/**` 是跑批中间态，按目录名排除，不保证覆盖以后新增的中间态目录名 |
+
+## 2026-12-08 21:52 事故：一条 `sudo tee` 把 /etc/cron.d/trim-kb 清空了 2 分钟
+
+| 项 | 内容 |
+|---|---|
+| 编号 | ISSUES#2026-12-08-lead-accident-1 |
+| 现象 | 给 cron 加「文件同步」那行时，命令写成 `sudo -n tee /etc/cron.d/trim-kb >/dev/null <<'EOF'
+
+EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 到 21:52 这两分钟里，知识中枢的**全部定时任务**（15 分钟入库守护、2 分钟健康守护、10 分钟对话同步/豆包导入/外部采集、夜间编译、30 分钟快照、备份、镜像推送）在 cron 眼里都不存在 |
+| 根因 | 用「写文件」的方式改配置，却没先把内容读出来做备份；空 heredoc 是最典型的静默清空路径 |
+| 修法 | 用 12-08 10:00 的备份 `trim-kb.bak-beforepush-20261208-1000` 重建，补回 10:00 之后新增的 `kb_push_mirror` 一行，再加这次的 `wb_files_sync` 一行，`diff` 确认与备份只差这 4 行后 `cp` 回去（权限 root:root 644，38 行 / 20 条调度）；被清空的那份留作证据 `trim-kb.EMPTIED-BY-MISTAKE-20261208-2152` |
+| 证据 | ① 恢复后 `wc -l` = 38、`grep -c '^\*\|^[0-9]'` = 20；② `diff 备份 恢复版` 只有 4 行新增（push_mirror + wb_files 注释两行 + 命令一行）；③ `pgrep -a cron` 有进程、`systemctl is-active cron` = active，`journalctl -u cron` 无解析报错；④ 恢复后下一次 cron 轮次正常（`logs/.conv_sync.heartbeat` 继续推进） |
+| 状态 | 已恢复（21:52），影响窗口约 2 分钟，期间不该跑的任务本来就还没到点，未发现漏跑 |
+| 遗留 | 教训写进规矩：改 `/etc/cron.d/*` 一律先 `cp` 备份、用临时文件 `diff` 校验后再 `cp` 覆盖，不许用 tee/heredoc 直接覆盖 |
+
