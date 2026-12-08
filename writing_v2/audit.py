@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 
 import llm_client
 from writing_v2 import draft as D
@@ -95,6 +96,20 @@ def _metric_hit(sentence, cand):
 STD_YEAR_RE = re.compile(r'(\d{4})\s*$')
 
 
+def _plausible_year(y: str) -> bool:
+    """年代号合不合理：只认 1960 年到现在 +2 年。
+
+    2026-12-08 实测：库里有一条被写坏的标准号「GB/T22239—2239」（上一轮审稿建议里的
+    笔误，被当成成稿入库、这轮又当素材召回），审稿于是给出「改用现行有效版本
+    GB/T22239—2239」——把笔误当现行标准推荐给用户。年代号超出常识的一律不参与比较。
+    """
+    try:
+        n = int(y)
+    except (TypeError, ValueError):
+        return False
+    return 1960 <= n <= time.localtime().tm_year + 2
+
+
 def _std_base(no: str) -> str:
     """GB/T 22239—2008 → GB/T22239（去掉年代号，用于版本比较）。"""
     return re.sub(r'[—\-–]\s*\d{4}$', '', (no or '').replace(' ', ''))
@@ -102,7 +117,10 @@ def _std_base(no: str) -> str:
 
 def _std_year(no: str) -> str:
     m = STD_YEAR_RE.search((no or '').replace(' ', ''))
-    return m.group(1) if m else ''
+    y = m.group(1) if m else ''
+    # 2239 这种「四位数字但不是年份」的，直接当没有年代号：宁可不去比版本，
+    # 也不能拿一个不存在的标准去指导用户改稿。
+    return y if _plausible_year(y) else ''
 
 
 def _check_unverifiable_std(text, materials):
