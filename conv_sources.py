@@ -112,13 +112,15 @@ def _scan(files):
             continue
         per = {}
         preview = []
+        prev_n = {}          # 每个来源各留 2 条预览，否则按来源过滤后常常一条不剩
         for m in msgs:
             if not isinstance(m, dict):
                 continue
             k = classify(m.get('session'))
             per[k] = per.get(k, 0) + 1
             counts[k] = counts.get(k, 0) + 1
-            if len(preview) < 4:
+            if prev_n.get(k, 0) < 2:
+                prev_n[k] = prev_n.get(k, 0) + 1
                 preview.append({'role': m.get('role', ''),
                                 'source': k,
                                 'sender': SOURCE_NAME.get(k, '其他'),
