@@ -5250,6 +5250,24 @@ function guOverlayGL(ctx,W,H){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);ctx.globalAlpha=1;ctx.textBaseline='middle';
   const zr=GU.zr||1,fo=GF.focus&&(GF.focus.o||GU.nodeById.get(GF.focus.id)),focusOn=!!(GF.path||fo);
   /* 2026-12-09：原来的刻度环 + 四角括号去掉了 —— 全貌时它是星星外面孤零零一个圈，不像星图，像画歪的工具圈 */
+  /* —— 星系的光晕 ——
+     每个星系一朵极淡的彩色光，正好界在它的星团边上，让「一团星」看着是一个星系。
+     为什么不用显卡那层星云：那层的 fbm 噪声会在星团外面拉出几块跟星星完全无关的云（截图里那几团飘在空处的
+     青雾、紫雾），而且它和星点算的不是同一套坐标，对不齐。这一层用同一个镜头、同一份星系位置现画，一定在星星上。 */
+  {const ctr=GG.centerAt();
+   ctx.save();ctx.globalCompositeOperation='lighter';
+   for(const g of GU.gal){const a0=g.__a||0;if(a0<=0.15||g.__x==null)continue;
+     const x=(g.__x-ctr.x)*z+W/2,y=(g.__y-ctr.y)*z+H/2,R=g.r*z*1.18;
+     if(R<10||x<-R*0.6||x>W+R*0.6||y<-R*0.6||y>H+R*0.6)continue;
+     const c=g.col||[150,190,230],a=Math.min(0.15,0.105*a0*(zr<2.2?1:Math.max(0,1-(zr-2.2)*0.25)));
+     if(a<=0.004)continue;
+     const gr=ctx.createRadialGradient(x,y,R*0.10,x,y,R);
+     gr.addColorStop(0,'rgba('+c[0]+','+c[1]+','+c[2]+',0)');
+     gr.addColorStop(0.30,'rgba('+c[0]+','+c[1]+','+c[2]+','+(a*0.55).toFixed(4)+')');
+     gr.addColorStop(0.62,'rgba('+c[0]+','+c[1]+','+c[2]+','+a.toFixed(4)+')');
+     gr.addColorStop(1,'rgba('+c[0]+','+c[1]+','+c[2]+',0)');
+     ctx.fillStyle=gr;ctx.beginPath();ctx.arc(x,y,R,0,6.2832);ctx.fill();}
+   ctx.restore();}
   /* —— 大类名 —— */
   for(const g of GU.gal){if(!g.__cap||g.__capA<=0.02)continue;const sp=guLabelSprite(g.__capTxt,fs+3,1,'rgb(238,244,255)');
     ctx.globalAlpha=Math.min(1,g.__a*g.__capA*1.15);ctx.drawImage(sp,g.__capX-3,g.__capY+(g.__capTH-sp._h)/2,sp._w,sp._h);
