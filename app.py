@@ -556,7 +556,8 @@ def api_out():
     title = os.path.basename(path)
     note = ''
     if key == 'audit_xlsx':
-        note = '核查表：原文片段 → 规范原文 → 问题 → 建议。在线预览最多 200 行，全文请下载。'
+        note = ('核查表：原文片段 → 规范原文 → 问题 → 建议。'
+                '列多时表格可左右滑动；在线预览最多 200 行，全文请下载。')
     return Response(DP.paper(title, inner, note), mimetype='text/html; charset=utf-8',
                     headers={'Cache-Control': 'no-store'})
 

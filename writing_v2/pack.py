@@ -103,7 +103,9 @@ def _title_of(spec: dict) -> str:
     def _is_demand(c: str) -> bool:
         """要求/约束从句：「重点核查…」「务必…」「并…」，不进标题。"""
         return bool(re.match(r'^(重点|主要|特别|尤其|务必|一定|请|要|需要|并将|并|同时|'
-                             r'另外|以及|还有|即|具体|其余|其他|其余的都)', c))
+                             r'另外|以及|还有|即|具体|其余|其他|其余的都|'
+                             # 「包括运行控制和经济运行」是在说内容范围，不是标题本身
+                             r'包括|涵盖|分为)', c))
 
     def _is_question(c: str) -> bool:
         return c.endswith(('吗', '呢', '吧')) or bool(
@@ -131,6 +133,10 @@ def _title_of(spec: dict) -> str:
     t = ''.join(keep) if keep else raw
 
     t = _clean_ask(t)
+    # 「你生成一个我看一看效果怎么样」这类尾巴不是标题（2026-12-08 实测：
+    # 文件名叫《新能源运行管理方案包括运行控制和经济运行我看一看效果怎么样》）
+    t = re.sub(r'(我看一看|我看看|我看下|看看效果|效果怎么样|效果如何|'
+               r'行不行|好不好|你看一下).*$', '', t)
     # 3) 「关于」：公文文种保留（关于…的通知），工作文稿去掉（…方案）
     if t.startswith('关于') and genre not in _GW_GENRES:
         t = _clean_ask(t[2:])
