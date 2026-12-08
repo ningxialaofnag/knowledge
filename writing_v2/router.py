@@ -230,10 +230,14 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
             win.update({'mode': 'conv', 'source': src, 'available': avail,
                         'docs': docs, 'kept': len(conv_mat), 'dropped': 0, 'days': days})
             spec.setdefault('time_window', win)
-            spec.setdefault('constraints', []).append(
+            spec.setdefault('constraints', []).extend([
                 '本次素材是用户与「%s」在 %s 至 %s 的对话原文摘录（该区间共 %s 块），'
                 '方案须从这些对话里归纳他提出的问题、判断与要求；素材外的指标、数字一律不写'
-                % (src.replace('对话/', ''), win.get('since'), win.get('until'), avail))
+                % (src.replace('对话/', ''), win.get('since'), win.get('until'), avail),
+                # 只有两天的聊天，不可能把标准号/验收流程都聊到；模型凭常识补这些，
+                # 正文就变成「通篇推演」。宁可留空，也不许编。
+                '对话没提到的条款（外部标准编号与年代号、验收流程、运维指标、采购程序等）'
+                '不要凭常识补写；确需保留的，直接写「对话中未涉及，待确定」，不要编具体内容'])
             materials = list(conv_mat)
             if (target_text or '').strip():
                 materials.insert(0, {

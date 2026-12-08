@@ -486,6 +486,10 @@ def _writing_answer(rep, q):
     aud = rep.get('audit') or {}
     pv = []
     for r in aud.get('rows_preview') or []:
+        # 「素材里找不到依据」已经在下面「待你确认」里逐条列过，这里不再重复占位，
+        # 否则同一件事说两遍，看着像查出好几条规范问题。
+        if r.get('无依据') or '找不到依据' in str(r.get('不符合点') or ''):
+            continue
         pv.append('- [%s] %s → %s' % (r.get('来源库'), r.get('不符合点'),
                                       r.get('修改建议')))
     prov_n = int(rep.get('provided_count') or 0)
