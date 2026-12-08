@@ -457,7 +457,7 @@ function drawQuad(p,tex){
 var LAYOUT = {
   baseR: 6,           // 簇半径常数
   sizeK: 12,          // 簇半径 / sqrt(节点数)
-  ringK: 3.2,         // 盘面半径 = 平均簇半径 * ringK * 0.78
+  ringK: 4.0,         // 盘面半径 = 平均簇半径 * ringK * 0.78
   repulse: 0.32,      // 节点斥力（805 点时 1.05 会把边撑成白带）
   repelCut: 20,       // 节点斥力截断（世界单位）
   spring: 0.22,       // 簇内弹簧（相连的点必须真靠拢，否则边全成平行长线）
@@ -839,7 +839,7 @@ function buildGPU(G, full){
 
   /* --- 簇光晕 --- */
   var quad = new Float32Array([-1,-1, 1,-1, -1,1, 1,1]);
-  var HN = G.clusters.length + 1;              // 最后多一层：正中的核心光
+  var HN = G.clusters.length;                  // 不再叠加正中核心光（大数据时它是整盘白雾）
   var hz = new Float32Array(HN*4*2);
   var hc = new Float32Array(HN*4*4);
   var gx0 = 0, gy0 = 0;
@@ -847,14 +847,10 @@ function buildGPU(G, full){
     var c2 = G.clusters[I];
     var hx = (c2.cx===undefined ? c2.x : c2.cx), hy = (c2.cy===undefined ? c2.y : c2.cy);
     gx0 += hx; gy0 += hy;
-    hz[I*4]=hx; hz[I*4+1]=hy; hz[I*4+2]=c2.r*1.48; hz[I*4+3]=c2.r*1.48;
-    hc[I*4]=c2.rgb[0]; hc[I*4+1]=c2.rgb[1]; hc[I*4+2]=c2.rgb[2]; hc[I*4+3]=0.235;
+    hz[I*4]=hx; hz[I*4+1]=hy; hz[I*4+2]=c2.r*1.12; hz[I*4+3]=c2.r*1.12;
+    hc[I*4]=c2.rgb[0]; hc[I*4+1]=c2.rgb[1]; hc[I*4+2]=c2.rgb[2]; hc[I*4+3]=0.115;
   }
   gx0 /= G.clusters.length; gy0 /= G.clusters.length;
-  hz[G.clusters.length*4]=gx0; hz[G.clusters.length*4+1]=gy0;
-  hz[G.clusters.length*4+2]=G.avgR*1.25; hz[G.clusters.length*4+3]=G.avgR*1.25;
-  hc[G.clusters.length*4]=0.60; hc[G.clusters.length*4+1]=0.73; hc[G.clusters.length*4+2]=0.96;
-  hc[G.clusters.length*4+3]=0.22;
   var hv = gl.createVertexArray();
   gl.bindVertexArray(hv);
   var qb = gl.createBuffer();
