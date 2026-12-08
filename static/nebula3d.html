@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知识星云 · 原型</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#02040a;overflow:hidden;color:#cfe0f5;
+    font:400 13px/1.5 -apple-system,"PingFang SC","Noto Sans SC",system-ui,sans-serif}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+  #c.drag{cursor:grabbing}
+  .vignette{position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(125% 100% at 50% 46%,transparent 46%,rgba(0,0,0,.62) 100%)}
+  header{position:fixed;left:36px;top:30px;pointer-events:none;z-index:3}
+  h1{font-size:20px;font-weight:600;letter-spacing:.22em;margin:0 0 8px;color:#eef6ff;
+     text-shadow:0 0 26px rgba(90,160,255,.55),0 0 60px rgba(60,120,255,.25)}
+  .sub{font-size:11.5px;letter-spacing:.07em;color:#7f9fc4}
+  .sub b{color:#c6ddff;font-weight:600}
+  #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+  .lb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:11px;letter-spacing:.1em;
+      color:rgba(208,228,252,.92);text-shadow:0 0 12px #02040a,0 0 5px #02040a,0 0 2px #02040a;
+      padding:2px 6px;transition:opacity .3s}
+  .lb i{font-style:normal;color:#7b9cc2;font-size:9.5px;margin-left:6px;letter-spacing:0}
+  footer{position:fixed;left:36px;bottom:26px;font-size:10.5px;color:#587493;letter-spacing:.12em;z-index:3}
+  .hint{position:fixed;right:36px;bottom:26px;font-size:10.5px;color:#46607e;letter-spacing:.06em;z-index:3}
+  body.still .hint{display:none}
+</style>
+<script type="importmap">{"imports":{"three":"/static/three/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="vignette"></div>
+<header>
+  <h1>知 识 星 云</h1>
+  <div class="sub"><b id="nd">—</b> 篇文档 · <b id="nc">—</b> 个主题星团 · 实时 WebGL</div>
+</header>
+<div id="labels"></div>
+<footer>知识中枢 · KNOWLEDGE NEBULA</footer>
+<div class="hint">拖拽旋转 · 滚轮推进</div>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from '/static/three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from '/static/three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from '/static/three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from '/static/three/examples/jsm/postprocessing/OutputPass.js';
+
+const qs = new URLSearchParams(location.search);
+const STILL = qs.has('still');
+if (STILL) document.body.classList.add('still');
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x02040a, 1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.92;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 4000);
+
+/* ---------- ① 星云穹顶：fbm 噪声，随镜头转动产生视差 ---------- */
+const nebulaMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, depthTest: false,
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: 'varying vec3 vDir;void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader: `
+  precision highp float;
+  varying vec3 vDir; uniform float uTime;
+  float hash(vec3 p){p=fract(p*0.3183099+vec3(0.11,0.27,0.43));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+  float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);
+    return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+               mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+  float fbm(vec3 p){float v=0.0,a=0.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec3(7.3,3.1,11.7);a*=0.5;}return v;}
+  void main(){
+    vec3 d=normalize(vDir);
+    vec3 q=d*1.85+vec3(0.0,uTime*0.004,0.0);
+    float w=fbm(q*1.4);
+    float n=fbm(q+w*0.95);
+    float n2=fbm(q*3.1+5.0);
+    vec3 c1=vec3(0.010,0.018,0.060);
+    vec3 c2=vec3(0.036,0.015,0.105);
+    vec3 c3=vec3(0.006,0.065,0.140);
+    vec3 col=mix(c1,c2,smoothstep(0.32,0.82,n));
+    col=mix(col,c3,smoothstep(0.56,0.96,n2)*0.62);
+    col*=0.32+1.15*n;
+    float fil=smoothstep(0.70,0.94,n*n2*1.55);
+    col+=vec3(0.15,0.28,0.66)*fil*0.28;
+    gl_FragColor=vec4(col*0.44,1.0);
+  }`
+});
+const dome = new THREE.Mesh(new THREE.SphereGeometry(1400, 48, 32), nebulaMat);
+dome.renderOrder = -100;
+scene.add(dome);
+
+/* ---------- ② 背景星 + 尘埃：加色混合，按距离衰减 ---------- */
+const STAR_VS = `
+uniform float uTime,uScale;attribute float aSize,aSeed;varying vec3 vCol;varying float vFade;
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;
+  float d=-mv.z;gl_PointSize=clamp(aSize*uScale*(520.0/max(d,1.0)),1.0,16.0);
+  vFade=0.72+0.28*sin(uTime*(1.1+aSeed*2.2)+aSeed*31.0);vCol=color;}`;
+const STAR_FS = `
+varying vec3 vCol;varying float vFade;
+void main(){vec2 p=gl_PointCoord*2.0-1.0;float r=dot(p,p);if(r>1.0)discard;
+  float a=pow(1.0-sqrt(r),3.0);
+  gl_FragColor=vec4(vCol*(1.5+a*1.8),(a*0.85+0.12)*vFade);}`;
+
+function particleLayer(count, rmin, rmax, spread, colFn) {
+  const pos = new Float32Array(count * 3), sz = new Float32Array(count), sd = new Float32Array(count), col = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+    const r = rmin + (rmax - rmin) * Math.pow(Math.random(), 0.75);
+    pos[3*i] = r * Math.sin(ph) * Math.cos(th);
+    pos[3*i+1] = r * Math.sin(ph) * Math.sin(th) * spread;
+    pos[3*i+2] = r * Math.cos(ph);
+    sz[i] = 0.5 + Math.random() * 1.1;
+    sd[i] = Math.random();
+    const c = colFn();
+    col[3*i] = c.r; col[3*i+1] = c.g; col[3*i+2] = c.b;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uScale: { value: 1 } },
+    vertexShader: STAR_VS, fragmentShader: STAR_FS,
+    vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  scene.add(pts);
+  return mat;
+}
+const bgMat = particleLayer(4200, 180, 900, 0.85, () => new THREE.Color().setHSL(0.58 + Math.random()*0.1, 0.55, 0.72 + Math.random()*0.2));
+const dustMat = particleLayer(1600, 8, 120, 0.7, () => new THREE.Color().setHSL(0.6 + Math.random()*0.12, 0.7, 0.55 + Math.random()*0.2));
+
+/* ---------- ③ 文档星体：位置/颜色/大小全部来自真实数据 ---------- */
+let dataMat = null, clusters = [], labels = [];
+const LABELS = document.getElementById('labels');
+
+fetch('/static/atlas3d.json').then(r => r.json()).then(d => {
+  document.getElementById('nd').textContent = d.total.toLocaleString();
+  document.getElementById('nc').textContent = d.clusters.length;
+  clusters = d.clusters;
+  const n = d.nodes.length;
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), sz = new Float32Array(n);
+  const cols = d.clusters.map(c => new THREE.Color(c.col));
+  d.nodes.forEach((p, i) => {
+    pos[3*i] = p.x; pos[3*i+1] = p.y; pos[3*i+2] = p.z;
+    const c = cols[p.c] || new THREE.Color(0x88aaff);
+    col[3*i] = c.r; col[3*i+1] = c.g; col[3*i+2] = c.b;
+    sz[i] = p.s;
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
+  dataMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uH: { value: innerHeight * 0.5 } },
+    vertexShader: `
+      attribute vec3 aColor;attribute float aSize;uniform float uTime,uH;varying vec3 vCol;varying float vB;
+      void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;
+        float d=-mv.z;gl_PointSize=clamp(aSize*(uH/max(d,1.0))*1.25,2.0,48.0);
+        vCol=aColor;vB=0.86+0.14*sin(uTime*1.6+position.x*0.21+position.z*0.13);}`,
+    fragmentShader: `
+      varying vec3 vCol;varying float vB;
+      void main(){vec2 p=gl_PointCoord*2.0-1.0;float r=length(p);if(r>1.0)discard;
+        float core=pow(max(0.0,1.0-r*2.3),5.0);
+        float halo=pow(max(0.0,1.0-r),2.1);
+        float a=core*1.75+halo*0.32;
+        gl_FragColor=vec4(vCol*(core*3.4+halo*0.45)*vB,a);}`,
+    transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending
+  });
+  const pts = new THREE.Points(geo, dataMat);
+  pts.frustumCulled = false;
+  scene.add(pts);
+
+  clusters.slice().sort((a,b)=>b.n-a.n).forEach(c => {
+    if (c.n < 90) return;
+    const el = document.createElement('div');
+    el.className = 'lb';
+    el.innerHTML = c.name + '<i>' + c.n + '</i>';
+    LABELS.appendChild(el);
+    labels.push({ el, p: new THREE.Vector3(c.x, c.y, c.z) });
+  });
+  // 每个星团一朵柔光：径向渐变 sprite，加色混合 —— 星云感的来源
+  const cvs = document.createElement('canvas'); cvs.width = cvs.height = 256;
+  const g2 = cvs.getContext('2d');
+  const rg = g2.createRadialGradient(128, 128, 0, 128, 128, 128);
+  rg.addColorStop(0, 'rgba(255,255,255,0.95)');
+  rg.addColorStop(0.28, 'rgba(255,255,255,0.42)');
+  rg.addColorStop(0.62, 'rgba(255,255,255,0.12)');
+  rg.addColorStop(1, 'rgba(255,255,255,0)');
+  g2.fillStyle = rg; g2.fillRect(0, 0, 256, 256);
+  const haloTex = new THREE.CanvasTexture(cvs);
+  clusters.forEach(c => {
+    const m = new THREE.SpriteMaterial({ map: haloTex, color: new THREE.Color(c.col),
+      transparent: true, opacity: c.n > 400 ? 0.11 : 0.075, blending: THREE.AdditiveBlending, depthWrite: false });
+    const sp = new THREE.Sprite(m);
+    sp.position.set(c.x, c.y, c.z);
+    const sc = 26 + Math.sqrt(c.n) * 3.2;
+    sp.scale.set(sc, sc, 1);
+    sp.renderOrder = -10;
+    scene.add(sp);
+  });
+  fitCamera();
+  window.__ATLAS_READY__ = true;
+}).catch(e => { console.error(e); });
+
+/* ---------- ④ 镜头：缓慢漂移 + 拖拽/滚轮 ---------- */
+let dist = 96, theta = 0.62, phi = 1.12, t0 = 0;
+const target = new THREE.Vector3(0, 0, 0);
+let dragging = false, lx = 0, ly = 0;
+
+function fitCamera() {
+  let r = 30;
+  labels.forEach(l => r = Math.max(r, l.p.length()));
+  dist = r / Math.tan(THREE.MathUtils.degToRad(55 * 0.5)) * 1.42;
+  if (dist > 220) dist = 220;
+}
+function placeCamera(t) {
+  if (!STILL) theta = 0.62 + Math.sin(t * 0.05) * 0.18;
+  const cp = Math.cos(phi), sp = Math.sin(phi);
+  camera.position.set(dist * sp * Math.cos(theta), dist * cp + 8, dist * sp * Math.sin(theta));
+  camera.lookAt(target);
+}
+canvas.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; canvas.classList.add('drag'); });
+addEventListener('pointerup', () => { dragging = false; canvas.classList.remove('drag'); });
+addEventListener('pointermove', e => {
+  if (!dragging) return;
+  theta -= (e.clientX - lx) * 0.004;
+  phi = Math.max(0.45, Math.min(2.3, phi - (e.clientY - ly) * 0.003));
+  lx = e.clientX; ly = e.clientY;
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  dist = Math.max(18, Math.min(320, dist * (1 + Math.sign(e.deltaY) * 0.06)));
+}, { passive: false });
+
+/* ---------- ⑤ 后期：泛光 ---------- */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.78, 0.55, 0.22);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+/* ---------- ⑥ 循环 ---------- */
+const clock = new THREE.Clock();
+const tmp = new THREE.Vector3();
+function project(v) {
+  tmp.copy(v).project(camera);
+  return { x: (tmp.x * 0.5 + 0.5) * innerWidth, y: (-tmp.y * 0.5 + 0.5) * innerHeight, vis: tmp.z < 1 };
+}
+const placed = [];
+function drawLabels() {
+  placed.length = 0;
+  labels.forEach(l => {
+    const p = project(l.p);
+    let ok = p.vis;
+    for (const q of placed) { if (Math.abs(q.x-p.x) < 118 && Math.abs(q.y-p.y) < 26) { ok = false; break; } }
+    if (ok) placed.push(p);
+    l.el.style.transform = 'translate(-50%,-50%) translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)';
+    l.el.style.opacity = ok ? '1' : '0';
+  });
+}
+
+let frames = 0;
+function loop() {
+  const t = clock.getElapsedTime() + t0;
+  nebulaMat.uniforms.uTime.value = t;
+  bgMat.uniforms.uTime.value = t;
+  dustMat.uniforms.uTime.value = t;
+  if (dataMat) dataMat.uniforms.uTime.value = t;
+  placeCamera(t);
+  composer.render();
+  drawLabels();
+  frames++;
+  if (!(STILL && frames >= 6)) requestAnimationFrame(loop);
+  else window.__STILL_READY__ = true;
+}
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  if (dataMat) dataMat.uniforms.uH.value = innerHeight * 0.5;
+});
+loop();
+</script>
+</body>
+</html>
