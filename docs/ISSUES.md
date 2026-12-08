@@ -1584,3 +1584,15 @@ python3 dedup_plan.py --restore-manifest attic/dedup-20261207_071958/manifest.js
 | 状态 | 已实施（2026-12-08 16:25），等用户上手验证 |
 | 遗留 | **逐点深度（每个节点带 z 做真视差）在本机 SwiftShader 上不可用**：给 `P_DOT` 加 `aD` attribute 后，画面中心出现 130px 红/蓝/黑色方块（隐藏 canvas 即消失，`kk=1` 即消失）；`P_LINE` 的深度先按 vec2 上传导致越界读取，改「每顶点 1 float」后红绿块消失；但 haze 光晕无论用 instanced attribute、展开成 TRIANGLES、还是 `uDZ` uniform 数组，都会让 `vQ/vCol` 插值失效出黑块。最终回退 haze、放弃逐点深度，改用 `uRot` 自转。真 3D 视差要等真实 GPU 验证；若还要更强的「穿梭」，下一步可做自动巡航（每 20~30s 缓动到一个簇再回来） |
 
+
+## 2026-12-08 17:05 今天新增的两条定时任务（自动存档、推镜像）没登记进重锚模板，重装一次就没
+
+| 项 | 内容 |
+|---|---|
+| 编号 | ISSUES#2026-12-08-glm-3 |
+| 现象 | 回归测试「重锚不会再弄丢线上任何一条任务」失败：线上 `/etc/cron.d/trim-kb` 比 `deploy/reanchor.py` 的模板多两条任务 —— 12-08 上午加的 `*/30 … scripts/kb_snapshot.sh --reason cron` 和 `40 3 * * * … scripts/kb_push_mirror.sh` 不在模板里 |
+| 根因 | 这两条是直接写进 cron 文件加的，没同步到重锚模板。重锚会整份覆盖 `/etc/cron.d/trim-kb`：以后换目录、重装或一跑重锚，自动存档和推镜像就静默消失，而版本管理的「第①道闸门」和「第二份历史」都靠它们 |
+| 修法 | `deploy/reanchor.py` 的 `KB_CRON` 模板补上这两行（与线上逐字一致），注释写明来历 |
+| 证据 | `bash /tmp/kb_audit/run_one.sh t_fix2` → `线上 cron.d 任务 19 条 → 模板 19 条`、`线上有、模板没有（重锚后会消失）: 无`、`== PASS: 13  FAIL: 0 ==` |
+| 状态 | 已修（2026-12-08）。线上 cron 没动 —— 这两条本来就在跑 |
+| 遗留 | 没有机制强制「改 cron 必改模板」，这条比对只在审计测试里。建议让体检顺手比一下 cron 文件和模板（发现不一致就 WARN） |

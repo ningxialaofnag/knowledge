@@ -284,6 +284,11 @@ KB_CRON = """*/15 * * * * {USER} {BASE}/kb_ingest_daemon.sh >> {BASE}/logs/cron.
 # 2026-12-07 审计收进这里，用户 crontab 里的同名行已删（两个脚本各自写日志、各自带 flock）。
 7 * * * * {USER} /bin/bash {BASE}/kb_kpage_daemon.sh
 23,43 * * * * {USER} /bin/bash {BASE}/kb_reingest_daemon.sh
+# 版本管理（2026-12-08）：每 30 分钟自动存档、每晚 03:40 推到裸仓库。
+# 2026-12-08 审计：这两行当天只加在了 /etc/cron.d/trim-kb 里、模板里没有，
+# 下次重锚整份覆盖就等于把版本管理的安全网冲掉。
+*/30 * * * * {USER} /bin/bash {BASE}/scripts/kb_snapshot.sh --reason cron >/dev/null 2>&1
+40 3 * * * {USER} /bin/bash {BASE}/scripts/kb_push_mirror.sh >/dev/null 2>&1
 """
 
 WB_CRON = """* * * * * {USER} {WB_APP}/bridge/dispatch.sh >> {WB_APP}/bridge/state/cron.log 2>&1
