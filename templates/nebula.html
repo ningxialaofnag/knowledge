@@ -751,9 +751,11 @@ function buildGPU(G, full){
      96 个节点的示例仍是最亮的那档（=1），2000 个节点压到 0.4 左右。 */
   E = clamp(Math.sqrt(380/Math.max(140,N)), 0.32, 1.0);
   if(EOVR > 0) E = EOVR;               /* 调参用：?e=0.2 直接压亮度 */
-  /* 连线也要按条数压：6500 条细丝在簇心交叉叠几十层，ADD 混合下就是一根白棒
-     （2026-12-08 实测：不压的话六个簇连成一根白条，什么结构都看不见）。 */
-  LA = clamp(320/Math.max(200,M), 0.08, 1.0);
+  /* 连线亮度：先按条数压（簇心交叉叠层会烧成白棒），但**压到一个下限**。
+     旧公式 320/M 在 M=900 时给 0.356，再乘 0.135 的线色 alpha ≈ 0.048，
+     在 #02040a 上等于没画 —— 用户看到的就是「没有连线」。
+     现在 M≈4200：1.9/sqrt(4200/900) ≈ 0.88，线上桌时看得见，又不至于烧白。 */
+  LA = clamp(1.9/Math.sqrt(Math.max(600,M)/900), 0.34, 1.0);
   var LAOVR = parseFloat((new URLSearchParams(location.search)).get('la') || '0');
   if(LAOVR > 0) LA = LAOVR;
 
@@ -774,7 +776,9 @@ function buildGPU(G, full){
     var L = G.links[I], A = G.nodes[L.a], B = G.nodes[L.b];
     lp[I*4]=A.x; lp[I*4+1]=A.y; lp[I*4+2]=B.x; lp[I*4+3]=B.y;
     var ca = A.rgb, cb = B.rgb;
-    var al = L.cross ? 0.075 : 0.135;
+    /* 跨簇线是「这类知识↔那类知识」的桥，要比簇内线亮：读者第一眼要能看出团簇之间有关系。
+       簇内线本来就叠得密，保持暗一档，免得簇心糊成白饼。 */
+    var al = L.cross ? 0.26 : 0.16;
     lc[I*8]=ca[0]; lc[I*8+1]=ca[1]; lc[I*8+2]=ca[2]; lc[I*8+3]=al;
     lc[I*8+4]=cb[0]; lc[I*8+5]=cb[1]; lc[I*8+6]=cb[2]; lc[I*8+7]=al;
     ls[I]=0;
@@ -1024,6 +1028,9 @@ function gauss(){
 var G = null, sel = -1, hover = -1, last = 0, warmLeft = 0, t0 = 0;
 var stats = {fps:0, ms:0, frames:0, acc:0, adapt:1};
 var labels = [], labelPool = [];
+/* 自动巡航：空闲 8 秒后开始，每 9 秒飞到一个簇、推近、停 3 秒再回全景。
+   只靠整体自转是「原地转」，用户看不到穿梭；巡航给的是镜头位移。 */
+var cruise = {t0: -1};
 
 function resize(){
   var dpr = Math.min(window.devicePixelRatio||1, 2);
@@ -1066,7 +1073,7 @@ function updateCamera(dt, dtRaw){
 
   if(R.ready){
     /* 自转：手势中、聚焦中、入场时停住，其余时间缓慢转（约 140 秒一圈） */
-    if(!drag && !pinch && sel < 0 && !enterOn) rot += dtRaw*0.060;
+    if(!drag && !pinch && sel < 0 && !enterOn) rot += dtRaw*0.032;
     if(enterOn && enterT < 1){
       /* 入场：1.5 秒从远处推到全景（按真实时钟，不掉帧变慢） */
       enterT = Math.min(1, (performance.now() - enterStart)/1500);
@@ -1074,14 +1081,28 @@ function updateCamera(dt, dtRaw){
       cam.tz = U.z*(0.42 + 0.58*e);
       cam.tx = U.x; cam.ty = U.y;
       if(enterT >= 1) enterOn = false;
-    } else if(idleT > 5.5 && !drag && !pinch && !inertia.on && sel < 0){
-      /* 空闲巡航：呼吸式推拉 + 极缓漂移。周期 40~110 秒，
-         是「星云在动」，不是「镜头在晃」。 */
-      cam.tz = U.z*(1 + 0.10*Math.sin(t0*0.055));
-      cam.tx = U.x + Math.sin(t0*0.031)*0.055*VW/Math.max(0.25,U.z);
-      cam.ty = U.y + Math.cos(t0*0.026)*0.045*VH/Math.max(0.25,U.z);
+    } else if(idleT > 8 && !drag && !pinch && !inertia.on && sel < 0){
+      /* 自动巡航：每 9 秒一个簇。0~2.2s 缓动飞过去，2.2~5.6s 停在簇心轻微漂移，
+         5.6~9s 回全景。镜头有位移，才有「在星云里穿行」的感觉；
+         原来的呼吸推拉只是原地缩放，用户的原话是「很呆很木」。 */
+      if(cruise.t0 < 0) cruise.t0 = t0;
+      var CYC = 9.0;
+      var el2 = (t0 - cruise.t0) % CYC;
+      var idx = Math.floor((t0 - cruise.t0) / CYC) % G.clusters.length;
+      var c2 = G.clusters[idx];
+      var k;
+      if(el2 < 2.2)       k = 1 - Math.pow(1 - el2/2.2, 3);          /* 起飞：先快后慢 */
+      else if(el2 < 5.6)  k = 1 + Math.sin((el2-2.2)*1.15)*0.012;    /* 停留：几乎不动 */
+      else                k = 1 - (el2-5.6)/(CYC-5.6);               /* 回落：线性，回全景 */
+      var near = 0.82 * Math.max(0, Math.min(1, k));
+      cam.tx = U.x + (c2.x - U.x)*near;
+      cam.ty = U.y + (c2.y - U.y)*near;
+      cam.tz = U.z * (1 + 0.95*Math.max(0, Math.min(1, k)));
+      /* 停在簇里时留一点呼吸，避免像一张静止截图 */
+      cam.tz *= 1 + 0.035*Math.sin(t0*0.9);
     } else {
       cam.tx = U.x; cam.ty = U.y; cam.tz = U.z;
+      cruise.t0 = -1;
     }
   }
 
@@ -1165,7 +1186,7 @@ function settle(){
   }
   var pad = G.avgR*0.30 + 14;
   var bw = Math.max(120, bx1-bx0+pad*2), bh = Math.max(120, by1-by0+pad*2);
-  var fitZ = clamp(Math.min(VW/(bw*1.14), VH/(bh*1.14)), 0.14, 9);
+  var fitZ = clamp(Math.min(VW/(bw*1.02), VH/(bh*1.02)), 0.14, 9);
   cam.tz = cam.z = fitZ;
   cam.tx = cam.x = (bx0+bx1)*0.5; cam.ty = cam.y = (by0+by1)*0.5;
   G.frameZ = fitZ; G.frameX = cam.tx; G.frameY = cam.ty;

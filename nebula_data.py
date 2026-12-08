@@ -13,7 +13,7 @@
   - 每个类型按**度数**取前若干名。星云的视觉是「中心亮、边缘暗」，
     度数高的节点天然该在簇心，度数低的画上去只是一层看不见的灰；
   - 每类有配额（见 QUOTAS），保证小类（决策/想法/对话）不被大类挤掉；
-  - 连线只保留两端都被选中的，按权重取前 LINK_MAX 条；
+  - 连线只保留两端都被选中的，按权重取前 LINK_MAX 条；跨簇的「桥」单独保底配额；
   - 节点名截到 LABEL_MAX 个字，文件名类标签本来就很长，完整名字在悬停卡片里给。
 """
 import os
@@ -39,7 +39,13 @@ CLUSTERS = [
 TYPE2CLUSTER = {cid: cid for cid, _, _, _ in CLUSTERS}
 
 LABEL_MAX = 22
-LINK_MAX = 900
+# 连线数：900 条时 838 个点平均每点只摊到一条，画面上连不成网，只有几根直铁丝
+# （2026-12-08 用户实测反馈「没有连线、关系看不出来」）。提到 4200 且跨簇保底，
+# 才能织出"关系"的密度；每条约 8 个 float，内存/解析都还很小。
+LINK_MAX = 4200
+# 跨簇边保底：两簇之间的桥说明"这类知识跟那类有关"，比簇内一团连线更能读出结构，
+# 所以先按权重取够 CROSS_MAX 条跨簇边，再用簇内边补满 LINK_MAX。
+CROSS_MAX = 1400
 MIN_LINK_W = 1
 
 
@@ -104,7 +110,10 @@ def _build():
             continue
         cand.append((w, a, b))
     cand.sort(key=lambda x: -x[0])
-    cand = cand[:LINK_MAX]
+    cross = [t for t in cand if picked[t[1]] != picked[t[2]]]
+    inner = [t for t in cand if picked[t[1]] == picked[t[2]]]
+    keep_cross = min(len(cross), CROSS_MAX)
+    cand = cross[:keep_cross] + inner[:max(0, LINK_MAX - keep_cross)]
 
     out_nodes = []
     for nid, cid in picked.items():
