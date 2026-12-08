@@ -581,6 +581,17 @@ body.lowfx .graph-hint,body.lowfx .gt-hud,body.lowfx .gsearch-drop{
 .msg-tools{display:flex;gap:8px;margin-top:8px;font-size:10px;color:var(--dim2)}
 .msg-tools button{border:1px solid var(--line);background:transparent;color:#8fa6be;font-size:10px;padding:3px 9px;border-radius:6px;cursor:pointer;font-family:inherit}
 .msg-tools button:hover{color:#cfe6ff;border-color:rgba(77,171,247,.5)}
+/* 交付物下载：手机上绝对路径点不动，改成四颗能点的按钮 */
+.msg-files{display:flex;flex-direction:column;gap:6px;margin-top:11px}
+.msg-files-hd{font-size:10px;color:#8aa3bb;letter-spacing:.4px}
+.mf{display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:9px;
+  border:1px solid rgba(77,171,247,.32);background:rgba(77,171,247,.09);
+  color:#bfe0ff;font-size:12px;text-decoration:none;line-height:1.4}
+.mf:hover,.mf:active{background:rgba(77,171,247,.2);border-color:rgba(77,171,247,.6)}
+.mf-i{flex:0 0 auto;width:20px;height:20px;border-radius:6px;background:rgba(77,171,247,.22);
+  display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#8bc9ff}
+.mf-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mf-s{flex:0 0 auto;color:#7d93ad;font-size:9.5px}
 .mat-outline{margin-top:6px}
 .mat-sec{border-left:2px solid rgba(77,171,247,.35);padding:2px 0 2px 12px;margin-bottom:14px}
 .mat-sec h4{font-size:12.5px;color:#cfe0f5;margin-bottom:6px;font-weight:600}
@@ -671,6 +682,7 @@ body.lowfx .graph-hint,body.lowfx .gt-hud,body.lowfx .gsearch-drop{
 /* 流程条 */
 .agent-flow{display:flex;align-items:center;gap:4px;row-gap:5px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line);background:rgba(10,14,23,.4);flex-shrink:0}
 .agent-flow .fl-lab{font-size:9.5px;color:var(--dim2);white-space:nowrap;margin-right:2px}
+.agent-flow .fl-count{font-size:9.5px;color:#7d93ad;white-space:nowrap;margin-right:2px}
 .fl-step{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:12px;font-size:10px;white-space:nowrap;cursor:default;border:1px solid transparent}
 .fl-step.ok{background:rgba(81,207,102,.1);color:#8ee6a0;border-color:rgba(81,207,102,.22)}
 .fl-step.warn{background:rgba(255,212,59,.1);color:#ffd43b;border-color:rgba(255,212,59,.25)}
@@ -1074,6 +1086,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
   .agent-filters{gap:5px}
   .fchip{padding:3px 8px}
   .agent-chat{padding:12px}
+  /* 流程条：14 步在手机上一折行要占 370px，把对话区挤成 66px（实测 360×780），
+     手指搓不动也看不见回答。改成单行横滑，高度只有一行。 */
+  .agent-flow{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:7px 10px;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .agent-flow::-webkit-scrollbar{display:none}
+  .agent-flow>*{flex:0 0 auto}
+  .agent-flow .fl-more{margin-left:0}
+  /* 兜一层底：对话区至少占卡片一半高，再怎么样也不许被流程条挤没 */
+  .agent-chat{min-height:min(46vh,380px)}
   .wl-grid{grid-template-columns:1fr!important;max-width:none}
   .agent-welcome{padding:26px 10px 12px}
 }
@@ -5037,10 +5058,15 @@ function renderTrace(d){
       +((wf.review_rounds>1)?'<span class="fl-gate warn">打回 '+(wf.review_rounds-1)+' 轮</span>':'')
     : '';
   box.style.display='flex';
-  box.innerHTML='<span class="fl-lab">'+mode+'</span>'+gatePill+tr.map(t=>{
+  box.innerHTML='<span class="fl-lab">'+mode+'</span>'+gatePill
+    +'<span class="fl-count">共 '+tr.length+' 步</span>'+tr.map(t=>{
     const st=t.status==='ok'?'ok':((t.status==='failed'||t.status==='blocked')?'failed':'warn');
     const ico=st==='ok'?'✓':(st==='failed'?'✕':'!');
-    const nm=String(t.name||'').replace(/^\d+\s*[·.．、]?\s*/,'');
+    // 「1/7 需求解析」「3a/7 起草补写」这种带序号的名字，序号整段去掉再显示，
+    // 否则手机上看到的是「/7 需求解析」「a/7 起草补写」。
+    const nm=String(t.name||'')
+      .replace(/^\d+[a-z]?\s*\/\s*\d+\s*/,'')
+      .replace(/^\d+\s*[·.．、]?\s*/,'');
     return '<span class="fl-step '+st+'" title="'+esc(t.detail||'')+'">'+ico+' '+esc(nm)+'<em>'+(t.ms||0)+'ms</em></span>';
   }).join('<span class="fl-arrow">→</span>')+'<button class="fl-more" onclick="openWorkflow()">流程说明 ›</button>';
   box.scrollLeft=0;
@@ -5226,7 +5252,15 @@ function renderAgentChat(){
     }else if(m.insufficient){
       html=`<div class="msg-text" style="color:#ffd43b">⚠ ${esc(m.message||'知识库中未找到相关内容。')}</div>`;
     }else{
-      html=`<div class="msg-text">${citeHTML(m.answer||'')}</div>`;
+      // 交付物按钮放在最前面：手机上用户不一定滑到文末，但一定会先看到这一屏。
+      const filesHtml=(m.files&&m.files.length)
+        ?`<div class="msg-files"><div class="msg-files-hd">四件交付物（点一下直接下载）</div>`
+          +m.files.map(f=>`<a class="mf" href="${esc(f.url)}" target="_blank" rel="noopener">`
+            +`<span class="mf-i">⬇</span><span class="mf-n">${esc(f.label||f.name||'文件')}</span>`
+            +`<span class="mf-s">${fsize(f.size)}</span></a>`).join('')+`</div>`
+        :'';
+      html=(m.flow==='write'?filesHtml:'')+`<div class="msg-text">${citeHTML(m.answer||'')}</div>`
+        +(m.flow==='write'?'':filesHtml);
       if(m.followups&&m.followups.length){
         html+=`<div class="followups"><div class="fu-label">继续追问</div>${m.followups.map(f=>`<button class="fu" onclick="askSuggested(${JSON.stringify(f).replace(/"/g,'&quot;')})">${esc(f)}</button>`).join('')}</div>`;
       }
@@ -5239,7 +5273,22 @@ function renderAgentChat(){
         : `<div class="msg-meta">${m.insufficient?'<span style="color:#ffd43b">证据不足</span>':`<span style="color:#51cf66">置信度 ${m.confidence||0}%</span>`}<span>${m.elapsed_ms||0} ms</span><span>${(m.evidence||[]).length} 条证据</span>${m.cited&&m.cited.length?`<span>引用 ${m.cited.length} 处</span>`:''}</div>`);
     return `<div class="msg ai"><div class="avatar">✦</div><div class="msg-body">${html}${meta}</div></div>`;
   }).join('');
-  box.scrollTop=box.scrollHeight;
+  // 长回答别直接甩到最底部（那里是文件路径），把最后一条消息的顶部对到可视区上沿：
+  // 用户先看到「跑完了、命中了什么」，再往下滑看细节。
+  const last=box.lastElementChild;
+  if(last&&msgs.length>1){
+    const br=box.getBoundingClientRect(),lr=last.getBoundingClientRect();
+    box.scrollTop=Math.max(0,box.scrollTop+(lr.top-br.top)-6);
+  }else{
+    box.scrollTop=box.scrollHeight;
+  }
+}
+function fsize(n){
+  n=Number(n||0);
+  if(!n)return '';
+  if(n<1024)return n+'B';
+  if(n<1048576)return (n/1024).toFixed(0)+'KB';
+  return (n/1048576).toFixed(1)+'MB';
 }
 function citeHTML(text){
   return esc(text).replace(/\n/g,'<br>')
@@ -5288,7 +5337,7 @@ async function askAgent(){
     if(d&&d.async&&d.task_id)d=await pollAskJob(d.task_id);
     AGENT.messages=AGENT.messages.filter(m=>m.role!=='loading');
     if(d.error)throw new Error(d.error);
-    const msg={role:'ai',answer:d.answer,message:d.message,insufficient:d.insufficient,evidence:d.evidence||[],confidence:d.confidence||0,cited:d.cited||[],followups:d.followups||[],trace:d.trace||[],flow:d.flow||'ask',outputs:d.outputs||null,elapsed_ms:d.elapsed_ms||(Date.now()-t)};
+    const msg={role:'ai',answer:d.answer,message:d.message,insufficient:d.insufficient,evidence:d.evidence||[],confidence:d.confidence||0,cited:d.cited||[],followups:d.followups||[],trace:d.trace||[],flow:d.flow||'ask',outputs:d.outputs||null,files:d.files||[],run_id:d.run_id||'',elapsed_ms:d.elapsed_ms||(Date.now()-t)};
     AGENT.messages.push(msg);renderAgentChat();renderEvidence(d);renderTrace(d);
     if(d.flow==='write')toast('已按「'+(((d.workflow||{}).name)||'通用公文工作流')+'」出稿，终审'+((((d.workflow||{}).final||{}).verdict==='pass')?'通过':'未通过'),'ok');
     const hist=JSON.parse(localStorage.getItem('rag_agent_history')||'[]');
