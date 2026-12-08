@@ -1838,7 +1838,7 @@ function toast(msg,type='ok'){const w=$('toastWrap');const d=document.createElem
 async function api(path,opts={}){
   if(typeof path==='string'&&path.charAt(0)==='/'&&KB_BASE&&path.indexOf(KB_BASE+'/')!==0) path=KB_BASE+path;
   const r=await fetch(path,opts);
-  let d=null;try{d=await r.json();}catch(e){d={ok:false,error:'响应不是合法 JSON'};}
+  let d=null;try{d=await r.json();}catch(e){d={ok:false,error:'回包不是合法 JSON（多半是等待太久被中间网关截断，重试一次即可）'};}
   if(!r.ok){throw new Error(d.error||('HTTP '+r.status));}
   if(d&&d.ok===false){throw new Error(d.error||'请求失败');}
   return d;
@@ -5247,6 +5247,27 @@ function citeHTML(text){
     .replace(/\[(\d+)\]/g,'<span class="cite" data-cite="$1" onclick="focusEvidence($1)">[$1]</span>');
 }
 async function askSuggested(q){$('agentQ').value=q;go('agent',document.querySelector('[data-page=agent]'));setTimeout(()=>askAgent(),60);}
+async function pollAskJob(tid){
+  // 每 2 秒取一次进度：单条请求都很短，远程接入/手机切网都不会掐断它。
+  const t0=Date.now(); let miss=0;
+  for(;;){
+    await new Promise(r=>setTimeout(r,2000));
+    let st=null;
+    try{ st=await api('/api/ask_result?tid='+encodeURIComponent(tid)); miss=0; }
+    catch(e){
+      miss++;
+      if(miss>=5)throw new Error('取稿失败（连续 '+miss+' 次连不上）：'+e.message);
+      continue;
+    }
+    const lb=AGENT.messages.find(m=>m.role==='loading');
+    if(lb){
+      lb.hint=`六步流水线正在跑（已 ${Math.round((Date.now()-t0)/1000)} 秒，通常 60~90 秒）… 出稿后自动显示`;
+      renderAgentChat();
+    }
+    if(st&&st.status==='done')return st.result||{ok:false,error:'出稿结果为空'};
+    if(st&&st.status==='error')throw new Error(st.error||'出稿失败');
+  }
+}
 async function askAgent(){
   if(AGENT.busy)return;
   const q=$('agentQ').value.trim();if(!q)return;
@@ -5261,7 +5282,10 @@ async function askAgent(){
     const history=AGENT.messages.filter(m=>m.role==='user'||m.role==='ai').slice(-6)
       .map(m=>m.role==='user'?{role:'user',content:m.text}:{role:'assistant',content:(m.answer||'').slice(0,1200)});
     const body={q,k:8,history,filters:buildAgentFilters(),sid:ensureSid()};
-    const d=await api('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    let d=await api('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    // 派活是异步的：POST 只收单，真正的出稿结果靠轮询取，
+    // 免得举着一条连接干等 60~90 秒被中间网关掐断（2026-12-08 手机端实测到「响应不是合法 JSON」）。
+    if(d&&d.async&&d.task_id)d=await pollAskJob(d.task_id);
     AGENT.messages=AGENT.messages.filter(m=>m.role!=='loading');
     if(d.error)throw new Error(d.error);
     const msg={role:'ai',answer:d.answer,message:d.message,insufficient:d.insufficient,evidence:d.evidence||[],confidence:d.confidence||0,cited:d.cited||[],followups:d.followups||[],trace:d.trace||[],flow:d.flow||'ask',outputs:d.outputs||null,elapsed_ms:d.elapsed_ms||(Date.now()-t)};
