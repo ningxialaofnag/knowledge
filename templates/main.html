@@ -1256,7 +1256,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
       <div class="nav-item" data-page="wiki" title="知识库列表：私有文档库 / 行业标准库 / 学术文献库 / 对话记录库，进入后可读页面并让 LLM 实时更新" onclick="go('wiki',this)"><span class="ic">▥</span>Wiki知识库<span class="cnt" id="navWikiCnt">-</span></div>
       <div class="nav-item" data-page="graph" onclick="go('graph',this)"><span class="ic">◉</span>知识图谱</div>
       <div class="nav-item" data-page="neural" onclick="location.href=KB_ROOT+'neural'" title="知识神经图：一张图看全库构图、主题热度与六类构成比例"><span class="ic">✦</span>知识神经图</div>
-      <div class="nav-item" data-page="nebula" onclick="location.href=KB_ROOT+'nebula'" title="知识星云：全库知识图谱的星云视图，发光簇=节点类型，点节点看详情、一键检索"><span class="ic">✧</span>知识星云</div>
       <div class="nav-group">管理</div>
       <div class="nav-item" data-page="extlib" onclick="go('extlib',this)" title="外部采集库：采集源开关、定时/手动采集、审核入库（站内页，不丢左侧菜单）"><span class="ic">⇩</span>外部采集库</div>
       <div class="nav-item" data-page="eval" onclick="go('eval',this)"><span class="ic">◫</span>评估与优化</div>
@@ -1517,6 +1516,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
             <div class="gseg"><span>规模</span>
               <button data-scale="800" onclick="setGraphScale(800,this)">800</button>
               <button data-scale="2000" onclick="setGraphScale(2000,this)">2000</button>
+              <button data-scale="4000" onclick="setGraphScale(4000,this)">4000</button>
               <button data-scale="0" onclick="setGraphScale(0,this)">全部</button>
             </div>
             <div class="gdeg"><span>连接数 ≥</span><input type="range" id="graphMinDeg" min="0" max="24" value="0" oninput="graphDegInput(this)"><span id="graphMinDegV">0</span></div>
@@ -3329,7 +3329,7 @@ function syncGraphPoll(){
   if(GRAPH_CFG.interval<1000)return;
   GRAPH_POLL=setInterval(()=>{if(!document.hidden)loadGraph(false,true);},GRAPH_CFG.interval);
 }
-let GRAW=null, GRAPH_SCALE=((Math.min(window.innerWidth,window.innerHeight||999)<620&&!GL_WANT)?2000:0), GDRAGGING=false;   // 桌面默认全部（用户要的是点够密），手机 2000；吃力时自动退回 2000
+let GRAW=null, GRAPH_SCALE=((Math.min(window.innerWidth,window.innerHeight||999)<620&&!GL_WANT)?2000:4000), GDRAGGING=false;   // 2026-12-08 晚：默认不再「全部」——17221 个点要传 18.6MB、打开要等好几秒，桌面先给 4000（星团照样铺满），要更密点「全部」
 function applyGraphData(res){
   const prev=GRAW;GRAW=res;
   // 这次刷新相对上一次，是「长了一点」还是「换了一批」：只长了一点就原地生长，不重新分团、不拉镜头
