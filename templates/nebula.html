@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>知识星云 · Knowledge Nebula</title>
 <script>/* 子路径部署（飞牛反代 /kb/）下，站内跳转必须带上这个基址；写死 '/nebula' 会跳到域名根，远程就是 404 */
-window.KB_BASE=(function(){var p=location.pathname;return /\/$/.test(p)?p:p.replace(/[^\/]*$/,'');})();</script>
+window.KB_ROOT=(function(){var p=location.pathname;return /\/$/.test(p)?p:p.replace(/[^\/]*$/,'');})();</script>
 <style>
   :root{color-scheme:dark}
   *{box-sizing:border-box}
@@ -1519,7 +1519,7 @@ function updateCard(){
     extra = ' · 图上 ' + DATA0.meta.shown_nodes + ' / 全库 ' + DATA0.meta.total_nodes;
   }
   cardMeta.textContent = '关联 ' + n.deg + extra;
-  cardGo.href = KB_BASE + '?page=search&q=' + encodeURIComponent(n.full || n.label);
+  cardGo.href = KB_ROOT + '?page=search&q=' + encodeURIComponent(n.full || n.label);
   cardEl.classList.add('on');
 }
 
