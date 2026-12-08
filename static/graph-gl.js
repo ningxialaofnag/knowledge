@@ -45,18 +45,18 @@ const NODE_VS='#version 300 es\n'+COMMON+[
 '  float grow=1.;if(aBorn>0.){float p=clamp((uNow-aBorn)/900.,0.,1.);grow=p<0.6?p/0.6:1.+0.35*sin((p-0.6)/0.4*3.14159);}',
 '  /* 连接越多越像一颗亮星：半径、光芒都跟着长 */',
 '  float hub=clamp((sq-1.)/5.,0.,1.);',
-'  float rs=clamp((0.72+(aTyp<0.5?0.18:0.)+sq*0.075)*sizeK*grow,0.80,1.60);',   // 放到很深时星点接着慢慢变大（挨着的星分得开），最大就到 2.4
+'  float rs=clamp((0.98+(aTyp<0.5?0.22:0.)+sq*0.105)*sizeK*grow,0.95,1.85);',   // 放到很深时星点接着慢慢变大（挨着的星分得开），最大就到 2.4
 '  float flick=0.72+0.28*sin(uSec*2.3+aI*0.37);',
 '  /* 出现：连接越多的点越先出现；刚适配全图时主体和枢纽可见，最外围的小点要推近一点才出现 */',
 '  float a=clamp((uZr-(0.45+0.75/(1.+sq)))/0.25,0.,1.);',
 '  /* 状态：0 平时 1 被选中的点 2 它的邻居 3 被压暗的其它点 */',
 '  float hl=aState<0.5?1.:(aState<1.5?1.5:(aState<2.5?1.25:uDim));',
 '  vec3 gc=uGalCol[int(aGal+0.5)];',
-'  vec3 col=mix(gc,vec3(1.),0.03+0.36*hub);col=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.5,.2))),col,1.30));',
+'  vec3 col=mix(gc,vec3(1.),0.02+0.34*hub);col=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.5,.2))),col,1.42));',
 '  if(aTyp<0.5)col=mix(col,vec3(1.,.86,.56),0.50);',
-'  a*=0.86*(0.80+0.40*aDep)*(0.86+0.14*flick)*hl*mix(0.78,0.92,smoothstep(1.0,2.5,uZr));',
+'  a*=1.04*(0.80+0.40*aDep)*(0.86+0.14*flick)*hl*mix(0.78,0.94,smoothstep(1.0,2.5,uZr));',
 '  vCol=vec4(col,a);vSpike=(0.10+min(0.52,sq*0.02))*(0.35+0.65*hub);',
-'  gl_PointSize=clamp(rs*2.*(1.15+min(0.85,sq*0.05))*uDpr*(uLite>1.5?0.8:1.),1.2,6.5);}',
+'  gl_PointSize=clamp(rs*2.*(1.15+min(0.95,sq*0.055))*uDpr*(uLite>1.5?0.8:1.),1.8,8.5);}',
 ''].join('\n');
 const NODE_FS='#version 300 es\n'+[
 'precision highp float;in vec4 vCol;in float vSpike;uniform float uLite;out vec4 o;',
@@ -64,7 +64,7 @@ const NODE_FS='#version 300 es\n'+[
 '  float d=length(q)*2.;if(d>1.)discard;',
 '  float core=smoothstep(.36,.07,d);',
 '  float sp=0.;if(uLite<1.5){vec2 a=abs(q)*2.;sp=(1.-a.x)*(1.-a.y);sp=sp*sp;sp=sp*sp*vSpike*(1.-d*.45);}',
-'  float e=max(0.,1.-d);float halo=e*e*e*.22;',
+'  float e=max(0.,1.-d);float halo=e*e*e*.17;',
 '  float b=(core*1.45+sp+halo)*vCol.a;',
 '  vec3 tint=mix(vCol.rgb,vec3(1.),core*0.06);',
 '  o=vec4(tint*(0.66+0.34*core)*b,b);}',      // 亮核只往白里掺一点：星系的蓝、绿、粉要留得住',
@@ -98,7 +98,7 @@ const LINE_VS='#version 300 es\n'+COMMON+CURVE+[
 '  float fade=max(0.55,1.-max(0.,uZr-1.)*0.14),far=max(0.25,min(1.,(1.7-uZr)/0.7));',
 '  float al=cls<0.5?0.26*fade:(cls<1.5?(0.10+0.06*min(1.,w/4.))*fade:(0.04+0.035*min(1.,w/4.))*far);',
 '  float lref=cls<0.5?200.:(cls<1.5?110.:65.);float lf=lref/max(len,1.);lf=lf*sqrt(lf);',
-'  al*=clamp(lf,cls<0.5?0.09:(cls<1.5?0.02:0.006),1.)*mix(0.30,1.0,smoothstep(1.0,2.4,uZr))*(1.+0.9*smoothstep(6.,20.,uZr));',
+'  al*=clamp(lf,cls<0.5?0.11:(cls<1.5?0.02:0.006),1.)*mix(0.30,1.0,smoothstep(1.0,2.4,uZr))*(1.+0.28*smoothstep(6.,20.,uZr));',
 '  if(uSelOn>0.5){float st=texelFetch(uLS,ivec2(li%uLSper,li/uLSper),0).r;al*=st>1.5?0.14:(st>0.5?2.2:0.);}',
 '  vCol=vec4(L1.rgb*1.32+vec3(0.05),al);}',
 ''].join('\n');
@@ -183,7 +183,7 @@ const NEB_FS='#version 300 es\n'+[
 '    float m=fbm(q*5.4+vec2(3.7,1.3)+n*1.7);',
 '    float fil=1.-abs(m*2.-1.);fil=fil*fil*fil;',
 '    float dens=clamp((n*0.82+m*0.52-0.48)*2.3,0.,1.);',
-'    float fall=smoothstep(1.30,0.10,r);',
+'    float fall=smoothstep(1.12,0.06,r);',
 '    float coreG=max(0.,1.-r*1.35);coreG=coreG*coreG*coreG;',
 '    vec3 hiC=mix(uGC[i],vec3(1.,0.96,1.),0.32);',
 '    float fine=fbm(q*(12.0+uZr*0.8)+vec2(2.2,5.5));',   // 细丝跟着放大倍数变细：放得越近，眼前的云丝越细
