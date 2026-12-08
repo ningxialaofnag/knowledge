@@ -150,6 +150,17 @@ def detail(day: str, source: str | None = None):
                      'time': m.get('time'), 'session': m.get('session'),
                      'source': k, 'sender': SOURCE_NAME.get(k, '其他'),
                      'text': str(m.get('text') or '')[:2000]})
+    # 2026-12-08：巴比对话里生成的文件（PPT/PDF/表格/图）也挂到当天的对话里，
+    # 否则页面上能看到「做好了 v5」，却点不到 v5。清单来自 wb_files_sync.py。
+    files = []
+    if key in ('', 'all', 'babi'):
+        try:
+            import wb_files_sync as wf
+            files = wf.by_day(day)
+        except Exception:
+            files = []
     if not rows:
-        return {'day': day, 'count': 0, 'messages': [], 'source': key}
-    return {'day': day, 'count': len(rows), 'messages': rows, 'source': key}
+        return {'day': day, 'count': 0, 'messages': [], 'source': key,
+                'files': files}
+    return {'day': day, 'count': len(rows), 'messages': rows, 'source': key,
+            'files': files}

@@ -2002,6 +2002,22 @@ def api_conversation_day(day):
     return jsonify({'ok': True, **d})
 
 
+@app.route('/convfile/<path:rel>')
+def convfile(rel):
+    """巴比对话里产生的文件（PPT/PDF/表格/图）就地预览或下载。
+
+    只放行 sources/workdocs/对话/xiaomi/附件/ 下的文件：路径先归一化，
+    再确认没跳出这个根，避免被拿来做目录穿越。
+    """
+    root = os.path.realpath(os.path.join(BASE, 'sources/workdocs/对话/xiaomi/附件'))
+    path = os.path.realpath(os.path.join(root, rel))
+    if not (path == root or path.startswith(root + os.sep)) or not os.path.isfile(path):
+        return jsonify({'ok': False, 'error': '文件不存在'}), 404
+    dl = (request.args.get('download') or '') == '1'
+    return send_file(path, as_attachment=dl,
+                     download_name=os.path.basename(path))
+
+
 @app.route('/api/task_status')
 def api_task_status():
     task = ru.read_json(os.path.join(config.DATA_DIR, 'task_state.json'), {}) or {}
