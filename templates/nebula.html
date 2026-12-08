@@ -526,10 +526,10 @@ var LAYOUT = {
   sizeK: 7.4,         // 簇半径 / sqrt(节点数)
   ringK: 1.0,         // 盘面半径 = 平均簇半径 * ringK * 1.55
   repulse: 1.05,      // 节点斥力
-  repelCut: 15,       // 节点斥力截断（世界单位）
+  repelCut: 22,       // 节点斥力截断（世界单位）
   spring: 0.085,      // 簇内弹簧
-  springRest: 13,     // 簇内理想边长
-  crossSpring: 0.016, // 跨簇弹簧
+  springRest: 17,     // 簇内理想边长
+  crossSpring: 0.005, // 跨簇弹簧
   anchor: 0.014,      // 向簇心的向心力
   clusterPush: 0.55,  // 簇间互斥
   iter: 220,          // 收敛迭代
@@ -778,7 +778,7 @@ function buildGPU(G, full){
     var ca = A.rgb, cb = B.rgb;
     /* 跨簇线是「这类知识↔那类知识」的桥，要比簇内线亮：读者第一眼要能看出团簇之间有关系。
        簇内线本来就叠得密，保持暗一档，免得簇心糊成白饼。 */
-    var al = L.cross ? 0.26 : 0.16;
+    var al = L.cross ? 0.085 : 0.115;
     lc[I*8]=ca[0]; lc[I*8+1]=ca[1]; lc[I*8+2]=ca[2]; lc[I*8+3]=al;
     lc[I*8+4]=cb[0]; lc[I*8+5]=cb[1]; lc[I*8+6]=cb[2]; lc[I*8+7]=al;
     ls[I]=0;
