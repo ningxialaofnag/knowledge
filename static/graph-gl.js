@@ -98,7 +98,7 @@ const LINE_VS='#version 300 es\n'+COMMON+CURVE+[
 '  float fade=max(0.55,1.-max(0.,uZr-1.)*0.14),far=max(0.25,min(1.,(1.7-uZr)/0.7));',
 '  float al=cls<0.5?0.26*fade:(cls<1.5?(0.10+0.06*min(1.,w/4.))*fade:(0.04+0.035*min(1.,w/4.))*far);',
 '  float lref=cls<0.5?200.:(cls<1.5?110.:65.);float lf=lref/max(len,1.);lf=lf*sqrt(lf);',
-'  al*=clamp(lf,cls<0.5?0.11:(cls<1.5?0.02:0.006),1.)*mix(0.30,1.0,smoothstep(1.0,2.4,uZr))*(1.+0.28*smoothstep(6.,20.,uZr));',
+'  al*=clamp(lf,cls<0.5?0.17:(cls<1.5?0.03:0.012),1.)*mix(0.40,1.0,smoothstep(1.0,2.4,uZr))*(1.+0.28*smoothstep(6.,20.,uZr));',
 '  if(uSelOn>0.5){float st=texelFetch(uLS,ivec2(li%uLSper,li/uLSper),0).r;al*=st>1.5?0.14:(st>0.5?2.2:0.);}',
 '  vCol=vec4(L1.rgb*1.32+vec3(0.05),al);}',
 ''].join('\n');
