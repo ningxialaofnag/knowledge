@@ -22,6 +22,21 @@ fi
 # 改完代码要生效必然得重启，这里顺带把改动记进 git 历史，等于用业务流程保证「改了就留痕」。
 # 三重兜底，绝不影响重启：脚本任何异常都以 0 退出、|| true、提交用 nice/ionice 低优先级。
 scripts/kb_snapshot.sh --reason "重启前快照：${REASON}" || true
+
+# ── 重启前静态检查（2026-12-08 事故）──────────────────────────────────
+# 现象：pipeline.py 用了 re.sub 却没 import re，语法合法、测试没覆盖，重启后线上
+# 用户点「提问」等 24 秒只拿到 "name 're' is not defined"，六步流水线白跑。
+# 规矩：代码有问题就**不重启**，让线上继续跑上一版好代码；守护进程触发的重启
+# （reason 以 guard 开头）不拦，否则内存回收会被一行拼写错误卡死。
+if ./venv/bin/python tools/pycheck.py >> "$LOG" 2>&1; then
+  echo "$(ts) [CHECK] 静态检查通过" >> "$LOG"
+else
+  echo "$(ts) [CHECK] 静态检查未通过，拒绝重启（线上保持旧版本）" >> "$LOG"
+  case "$REASON" in
+    guard*) echo "$(ts) [CHECK] 守护触发，忽略检查结果继续重启" >> "$LOG" ;;
+    *) echo "静态检查未通过，已拒绝重启。详情见 $LOG（末尾 [pycheck] 段）" >&2; exit 1 ;;
+  esac
+fi
 echo "$(ts) [GIT] 重启前快照已尝试（原因=${REASON}）" >> "$LOG"
 
 # 维护窗口：写进 data/stability/maintenance.jsonl，供 stability.py 归因。

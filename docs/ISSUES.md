@@ -1418,3 +1418,25 @@ python3 dedup_plan.py --restore-manifest attic/dedup-20261207_071958/manifest.js
 | 证据 | ① 旧路径同一句话：素材 6 条＝dsh 2／xiaomi 3／终端 1，豆包 0；② 新路径：素材 21 条全部 `对话/豆包/2026-12-07`（93 块，00:23–12:52）、`2026-12-08`（29 块，08:01–10:54），区间内 0 条被剔；③ 线上实测（重启后 `/api/ask` + 轮询）：50.4 秒 done、终审通过、合规得分 100、无依据 1 处；④ 定稿正文：知识图谱开发一晚未完成且被限流、Flash 主生成＋GLM5.4 终审的 token 爆炸、V4.1 Pro 未发布/0813 可对比、Mac 统一内存带宽瓶颈、MiGPT/Open-XiaoAI/ESP32 三条路线、akasha-graph/COOLeidoscope 渲染参考、Seed ASR 企业签约——全部出自那两天对话原文 |
 | 状态 | 已修（2026-12-08 11:15，commit `5cd1de5` 及随后两条） |
 | 遗留 | 取样只取 21/122 块，未入选的块若被引用，仍会被判「素材里查无依据」（本轮就有 1 处：Open-XiaoAI 变砖风险，其实在对话里但没进样本）。要彻底消掉，需把「无依据」判定改成「全区间检索确认」而不是只看取样块 |
+
+## 2026-12-08 11:21 手机上点「提问」等 24 秒只拿到 `name 're' is not defined`：代码少一行 import 就上了线
+
+| 项 | 内容 |
+|---|---|
+| 现象 | 用户在手机端问「根据我和豆包的近几天的通话记录生成知识中枢升级改造方案」，先显示「六步流水线正在跑（已 4 秒）」，23 秒后红色错误条 `问答请求失败：name 're' is not defined`，证据 0 条。用户原话：「还是有问题的，还是有问题，你没搞定」 |
+| 根因 | 11:15 那次修复在 `writing_v2/pipeline.py` 的起草门禁里加了 `len(re.sub(r'\s','',…))`，但该文件顶部没有 `import re`。Python 只在**执行到那一行**才报 NameError，所以：语法检查过、导入过、其它分支的单测全过，唯独模型可用 + 门禁不过这条真实路径必炸。重启前没有任何一道「未定义名字」的检查 |
+| 修法 | ① `pipeline.py` 补 `import re`；② 新增 `tools/pycheck.py`：全仓一次性 compile + pyflakes 未定义名字检查（只拦这两类，不报未使用变量，避免噪音被绕过）；③ `restart_app.sh` 在重启前跑它，**不通过就拒绝重启**（线上继续跑上一版好代码），仅守护进程触发的重启（reason 以 `guard` 开头）不拦，避免内存回收被一行拼写错误卡死；④ 顺手修掉 pycheck 扫出的另一处 `tests/test_dedup_plan.py` 里 `dict(p.CACHE)`（p 未定义，应为 `dp.CACHE`） |
+| 证据 | ① 修复前 `venv/bin/python -m pyflakes writing_v2/*.py` → `writing_v2/pipeline.py:152:18: undefined name 're'`；② 修复后 `venv/bin/python tools/pycheck.py` → `[pycheck] OK：328 个文件，无语法错误、无未定义名字`；③ journalctl：`11:21:13 WARNING rag: 写作流水线失败（异步）: name 're' is not defined`，与用户截图时间完全对上；④ 重启后同一句话实测见下一节 |
+| 状态 | 已修（2026-12-08 11:26） |
+| 遗留 | pycheck 只覆盖「导入期/名字」类错误，逻辑错误仍只能靠实测；线上运行的是重启时的代码快照，改完不重启等于没改（这条已写进硬规矩） |
+
+## 2026-12-08 11:23 采集器 kb_collect.py 一启动就 NameError：`config` 从来没导入过
+
+| 项 | 内容 |
+|---|---|
+| 现象 | `logs/kb_collect_cron.log` 每轮只有一段 traceback：`NameError: name 'config' is not defined`（line 38 `config.DSH_APP`）。等于「把各处工作区文档自动收进知识库」这条链路整条死着，新文档只靠手动投递 |
+| 根因 | 文件里 `WATCH` 用了 `config.DSH_APP / WB_APP / XIAOMI_OPS / KB_DROP`，但顶部只 `import kb_env`，没 `import config`；模块级就炸，cron 无感（只写日志） |
+| 修法 | 顶部补 `import config`；验证 `--dry-run` 可跑通（新收 10 / 跳过 5 / 失败 0） |
+| 证据 | ① 修复前 `venv/bin/python kb_collect.py --help` → `NameError: name 'config' is not defined`；② 修复后 `--dry-run` 输出 `[汇总] 新收 10 跳过 5 失败 0 清单 27 (dry-run)`；③ `tools/pycheck.py` 复扫 kb_collect.py 无 undefined name |
+| 状态 | 已修（2026-12-08 11:23） |
+| 遗留 | `config.KB_DROP` 指向 `inbox/drop` 目录当前不存在（dry-run 报「目录不存在」），投递目录要先建好并把「往这里丢文件」写进使用说明；否则「投递」这一路仍然收不到东西 |
