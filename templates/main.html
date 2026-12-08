@@ -3652,6 +3652,8 @@ function guBuild(gn,ge){
       c.mx=bx;c.my=by;});};
   for(const g of GU.gal){const pl=g.cls.map(i=>cls[i]);
     place(pl,c=>c.r,0.58);pl.forEach(c=>{c.ox=c.mx;c.oy=c.my;});
+    let sw=0,sx0=0,sy0=0;for(const c of pl){sw+=c.n;sx0+=c.ox*c.n;sy0+=c.oy*c.n;}
+    if(sw>0){sx0/=sw;sy0/=sw;for(const c of pl){c.ox-=sx0;c.oy-=sy0;}}
     g.r=pl.reduce((m,c)=>Math.max(m,Math.hypot(c.ox,c.oy)+c.r),40);}
   const gal=GU.gal.slice().sort((a,b)=>b.members.length-a.members.length);
   gal.forEach(g=>{g.n=g.members.length;});place(gal,g=>g.r,0.72);
@@ -3671,11 +3673,13 @@ function guBuild(gn,ge){
   if(GL_WANT&&GLAYOUT!=='radial'&&GLAYOUT!=='cluster'){
     const aw=Math.max(200,vw-40),ah=Math.max(200,vh-100),ar=aw/ah;
     if(ar>=1.1){GU.ax=Math.min(2.6,Math.sqrt(ar)*1.55);}else if(ar<=0.9){GU.ay=Math.min(2.3,Math.sqrt(1/ar)*1.55);}
-    // 适配框按「星星真正落在哪」算，不按星系的名义半径：名义半径比最外圈的星还多出两成，照它适配，画面只用了不到一半
-    // （2026-12-09 改：原来 17243 个点只铺满 46% 宽、45% 高，四周一大圈空黑）
-    let rx=80,ry=80;
-    for(const g of gal)for(const ci of g.cls){const c=cls[ci];
-      rx=Math.max(rx,Math.abs(g.mx*GU.ax+c.ox)+c.r*0.97);ry=Math.max(ry,Math.abs(g.my*GU.ay+c.oy)+c.r*0.97);}
+    // 适配框按所有星点真正的落点取 99.6 分位（不按星系名义半径、也不按最大值）：
+    // 按最大值算，最外圈那几个零星的点会把整张图压小一圈 —— 改之前 17243 个点只铺满 46% 宽、45% 高，四周一大圈空黑
+    const ax0=GU.ax,ay0=GU.ay,xs=new Float64Array(N),ys=new Float64Array(N);let kk=0;
+    for(const g of gal)for(const ci of g.cls){const c=cls[ci],bx=g.mx*ax0+c.ox,by=g.my*ay0+c.oy;
+      for(const n of c.members){const a=n.__a0||0,r=n.__rn*c.r;xs[kk]=Math.abs(bx+Math.cos(a)*r);ys[kk]=Math.abs(by+Math.sin(a)*r);kk++;}}
+    const pc=(arr,k)=>{const a=Array.prototype.slice.call(arr,0,kk).sort((p,q)=>p-q);return a[Math.min(kk-1,Math.floor(kk*k))];};
+    let rx=Math.max(80,pc(xs,0.996)),ry=Math.max(80,pc(ys,0.996));
     rx*=1.05;ry*=1.05;               // 宇宙会慢慢摆（±0.19 弧度），留一点余量，摆到最偏的时候也不出画
     GU.bb=[-rx,-ry,rx,ry];GU.rx=rx;GU.ry=ry;}
   // 重新分级摆位之后，自动镜头还认得原来要去的那个星系/星球（按名字找回来），不会因为后台更新了图谱就从头再飞一遍
