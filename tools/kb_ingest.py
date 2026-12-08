@@ -18,6 +18,9 @@ import config
 from tools.registry import tool, PERM_WRITE, ToolError
 
 _BAD = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+# 过程产物不进知识库（用户 2026-12-08 定）：只收定稿正文。
+# 收进去会被下一轮当「过往定稿」召回，系统开始引用自己的过程输出。
+_ARTIFACT = re.compile(r'审稿|复核|核查表|疑点清单|素材索引|运行报表|自检报告|流水线')
 
 
 def _safe_name(name: str, default: str = '未命名') -> str:
@@ -51,6 +54,12 @@ def kb_ingest(content: str, title: str, folder: str = '对话/手动') -> str:
     text = (content or '').strip()
     if not text:
         raise ToolError('内容为空，没有可保存的东西')
+    if _ARTIFACT.search(title or ''):
+        raise ToolError(
+            '过程产物不进知识库：%s。\n'
+            '入库口径只收成稿正文——审稿意见、合规差异核查表、疑点清单、'
+            '素材索引这些中间产物会被下一轮写作当「过往定稿」召回，'
+            '等于系统引用自己写的过程结论。' % title)
     if len(text) > 500_000:
         raise ToolError(f'内容过长（{len(text)} 字），请先分段')
 

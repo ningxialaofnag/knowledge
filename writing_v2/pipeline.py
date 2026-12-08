@@ -333,7 +333,10 @@ def run_task(task_text: str, *, hints: dict | None = None,
 
     report = _report(run_id, task_text, steps, state)
 
-    # 成稿也进「素材与成稿」库：与本次用到的材料互相挂关联，之后能检索、能追溯
+    # 成稿进「素材与成稿」库：与本次用到的材料互相挂关联，之后能检索、能追溯。
+    # 入库口径（用户 2026-12-08 定）：**只收定稿正文**，所以这里只传 final_text；
+    # 审稿意见、合规差异核查表、疑点清单、素材索引留在 exports/ 当交付物，
+    # 不进库（work_library.add_output 会拒绝这类过程产物）。
     try:
         import work_library as WL
         prov = [x for x in ((hints or {}).get('provided') or [])
