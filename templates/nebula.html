@@ -734,7 +734,7 @@ function buildGPU(G, full){
   if(EOVR > 0) E = EOVR;               /* 调参用：?e=0.2 直接压亮度 */
   /* 连线也要按条数压：6500 条细丝在簇心交叉叠几十层，ADD 混合下就是一根白棒
      （2026-12-08 实测：不压的话六个簇连成一根白条，什么结构都看不见）。 */
-  LA = clamp(Math.sqrt(1400/Math.max(200,M)), 0.10, 1.0);
+  LA = clamp(320/Math.max(200,M), 0.08, 1.0);
   var LAOVR = parseFloat((new URLSearchParams(location.search)).get('la') || '0');
   if(LAOVR > 0) LA = LAOVR;
 
