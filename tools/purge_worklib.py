@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -36,7 +37,16 @@ import config                     # noqa: E402
 import work_library as WL         # noqa: E402
 
 
-def _hits(word: str) -> list[dict]:
+def _hits(pattern: str) -> list[dict]:
+    """按正则找条目。用正则而不是字面包含：`2239` 会命中正确的 `22239`，
+    直接按字面删会误伤好稿：`2239` 也出现在正确写法 `22239` 里面，
+    要写成 `(?<!\\d)2239(?!\\d)` 才只命中那个笔误。命中片段一起打出来，
+    删前能看清为什么命中。"""
+    try:
+        rx = re.compile(pattern)
+    except re.error as e:
+        print('  正则写错了：%s（%s）' % (pattern, e))
+        return []
     out = []
     for x in WL.docs(limit=10_000):
         path = os.path.join(config.WORKDOCS_DIR, str(x.get('source') or ''))
@@ -46,8 +56,10 @@ def _hits(word: str) -> list[dict]:
                 body = f.read()
         except OSError:
             pass
-        if word in str(x.get('title') or '') or word in body:
-            out.append({**x, '_path': path, '_hit': word})
+        m = rx.search(str(x.get('title') or '')) or rx.search(body)
+        if m:
+            out.append({**x, '_path': path,
+                        '_hit': '%s…' % body[max(0, m.start() - 12):m.end() + 12].replace('\n', ' ')})
     return out
 
 
@@ -56,12 +68,14 @@ def _show(x: dict) -> None:
           % (x.get('id'), x.get('kind'), x.get('chars'),
              x.get('source'), x.get('created')))
     print('       知识页 %s  向量块 %s' % (x.get('kpage'), x.get('chunks')))
+    if x.get('_hit'):
+        print('       命中：%s' % x['_hit'])
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description='从「素材与成稿」库删除污染条目')
     ap.add_argument('--id', action='append', default=[], help='条目 id，可多次给')
-    ap.add_argument('--grep', default='', help='按正文/标题里的字样挑条目')
+    ap.add_argument('--grep', default='', help='按正则挑条目（例如 (?<!\\d)2239(?!\\d) 避开正确的 22239）')
     ap.add_argument('--dry-run', action='store_true', help='只看不删（默认行为）')
     ap.add_argument('--apply', action='store_true', help='真的删')
     a = ap.parse_args()
