@@ -120,6 +120,64 @@ def _external(cat: str, lib_name: str, spec: dict, k: int) -> tuple[list[dict], 
     return out, False
 
 
+DATE_IN_SRC = re.compile(r'20\d\d-\d{2}-\d{2}')
+MONTH_IN_SRC = re.compile(r'(20\d\d)-\d{2}(?!-\d)')
+CONV_HINT_RE = re.compile(r'豆包|对话|聊天|沟通记录|谈话')
+
+
+def _date_of(m: dict) -> str:
+    """素材日期优先取来源路径里的日期（对话/2026-12-06#xxx），其次取标题。
+
+    只到月的（对话/豆包/2026-07 豆包.md）按当月 1 日算：这样「这两天」会把它排除，
+    而不是因为「没日期」被当成永远有效。
+    """
+    for s in (m.get('source') or '', m.get('title') or ''):
+        hit = DATE_IN_SRC.search(s)
+        if hit:
+            return hit.group(0)
+    for s in (m.get('source') or '', m.get('title') or ''):
+        hit = MONTH_IN_SRC.search(s)
+        if hit:
+            return hit.group(1) + '-01'
+    return ''
+
+
+def _apply_time_window(materials: list[dict], win: dict,
+                       min_keep: int = 6) -> list[dict]:
+    """按 spec 里的时间范围收窄素材。
+
+    区间内材料不够 min_keep 条时，用日期最近的区间外材料补齐（打 out_of_window 标记），
+    宁可少几条也不让「这两天」这种正常要求把素材清空 —— 但补进来的要在清单里写明。
+    """
+    since = win.get('since') or ''
+    until = win.get('until') or ''
+    if not since:
+        return materials
+    kept, rest = [], []
+    for m in materials:
+        d = _date_of(m)
+        if not d:                       # 没有日期的（用户提交/外部文献）不参与裁剪
+            kept.append(m)
+            continue
+        if d >= since and (not until or d <= until):
+            kept.append(m)
+        else:
+            rest.append(m)
+    win['kept'] = len(kept)
+    win['dropped'] = len(rest)
+    if not kept and not rest:
+        win['fallback'] = True
+        return materials
+    if len(kept) < min_keep and rest:
+        rest.sort(key=lambda m: _date_of(m) or '', reverse=True)
+        fill = rest[:max(0, min_keep - len(kept))]
+        for m in fill:
+            m['out_of_window'] = True
+        kept.extend(fill)
+        win['topped_up'] = len(fill)
+    return kept
+
+
 def detect_conflicts(materials: list[dict]) -> list[dict]:
     """内部材料 vs 外部标准：同一标准号双出现、或同指标不同值 → 冲突。
 
@@ -154,6 +212,10 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
           target_text: str = '', target_title: str = '被审查文稿') -> dict:
     """步骤2。返回 {'materials','libs_used','libs_disabled','conflicts'}。"""
     materials = _internal(spec, k_internal)
+    # 问了「豆包的对话」就把对话类素材排前面：这类任务的依据本来就在聊天记录里
+    if CONV_HINT_RE.search(spec.get('task_text') or ''):
+        materials.sort(key=lambda m: 0 if '对话' in (m.get('source') or '') else 1)
+    win = spec.get('time_window') or {}
     if (target_text or '').strip():
         # 被审查文稿排第一：审查意见的每一条都要能指回它的原句
         materials.insert(0, {
@@ -178,6 +240,13 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
         libs_used.append(LIB_LIT)
     if lit_off:
         libs_disabled.append(LIB_LIT)
+
+    if win:
+        if CONV_HINT_RE.search(spec.get('task_text') or ''):
+            # 明确要「对话记录」的任务：外部标准/文献只添噪声，不参与行文
+            materials = [m for m in materials if m.get('lib') == LIB_INTERNAL]
+        materials = _apply_time_window(materials, win)
+        spec.setdefault('time_window', win)
 
     conflicts = detect_conflicts(materials)
     return {

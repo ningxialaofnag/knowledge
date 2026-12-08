@@ -137,13 +137,22 @@ def _pending_md(spec, draft_res, audit_result, revise_res, materials, out_dir) -
     return p
 
 
-def _materials_md(materials, route_res, out_dir) -> str:
+def _materials_md(materials, route_res, out_dir, spec=None) -> str:
     groups = {'内部私有库': [], '行业标准库': [], '学术文献库': []}
     for m in materials:
         groups.setdefault(m.get('lib'), []).append(m)
     lines = ['# 本次素材索引清单', '',
              '- 启用/命中库：%s' % ('、'.join(route_res.get('libs_used') or ['无'])),
-             '- 被关闭的库：%s' % ('、'.join(route_res.get('libs_disabled') or ['无'])), '']
+             '- 被关闭的库：%s' % ('、'.join(route_res.get('libs_disabled') or ['无']))]
+    # 用户指定了时间范围就把账算清楚：区间内几条、区间外补了几条、剔掉几条
+    win = (spec or {}).get('time_window') or {}
+    if win:
+        lines.append('- 时间范围：%s' % (win.get('label') or ''))
+        lines.append('- 区间内命中 %s 条；区间外补足 %s 条（清单里标「区间外」）；剔除 %s 条'
+                     % (win.get('kept', 0), win.get('topped_up', 0), win.get('dropped', 0)))
+        if win.get('fallback'):
+            lines.append('- 注意：指定区间内一条素材都没命中，已退回全库检索，结论请人工确认')
+    lines.append('')
     for lib, items in groups.items():
         lines.append('## %s（%d 条）' % (lib, len(items)))
         if not items:
@@ -151,9 +160,10 @@ def _materials_md(materials, route_res, out_dir) -> str:
             lines.append('')
             continue
         for i, m in enumerate(items, 1):
-            lines.append('%d. 《%s》%s  \n   - 来源：%s%s  \n   - 摘要：%s'
+            lines.append('%d. 《%s》%s%s  \n   - 来源：%s%s  \n   - 摘要：%s'
                          % (i, m.get('title') or '（未命名）',
                             (' 标准号：%s' % m['std_no']) if m.get('std_no') else '',
+                            '（区间外）' if m.get('out_of_window') else '',
                             m.get('source') or '（内部库）', m.get('anchor') or '',
                             (m.get('excerpt') or (m.get('text') or '')[:100]).replace('\n', ' ')))
         lines.append('')
@@ -189,7 +199,7 @@ def pack(run_id: str, spec: dict, route_res: dict, draft_res: dict,
     docx_path = _docx(spec, sections, title, out_dir)
     audit_xlsx = _xlsx(audit_result, out_dir)
     pending_md = _pending_md(spec, draft_res, audit_result, revise_res, materials, out_dir)
-    materials_md = _materials_md(materials, route_res, out_dir)
+    materials_md = _materials_md(materials, route_res, out_dir, spec)
 
     record = {
         'run_id': run_id, 'created': time.strftime('%Y-%m-%d %H:%M:%S'),

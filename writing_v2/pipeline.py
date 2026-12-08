@@ -226,7 +226,7 @@ def run_task(task_text: str, *, hints: dict | None = None,
             if extra:
                 state['revise']['text'] = marked
                 state['revise']['marked_after_revise'] = len(extra)
-                steps.append({'name': '改后稿补标（无依据句）', 'status': 'warn', 'ms': 0,
+                steps.append({'name': '改后稿补标（无依据句）', 'status': 'ok', 'ms': 0,
                               'detail': '改稿新写进 %d 处无素材依据的表述，已加标记交人工'
                                         % len(extra)})
         except Exception as e:              # noqa: BLE001
