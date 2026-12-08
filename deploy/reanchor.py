@@ -263,6 +263,9 @@ KB_CRON = """*/15 * * * * {USER} {BASE}/kb_ingest_daemon.sh >> {BASE}/logs/cron.
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python kb_collect.py >> {BASE}/logs/kb_collect_cron.log 2>&1
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python -m extlib.collector --if-due --trigger cron >> {BASE}/logs/extlib_cron.log 2>&1
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python conv_import_doubao.py >> {BASE}/logs/doubao_import.log 2>&1
+# 2026-12-08：巴比的对话文本已进「对话记录」，但对话里产出的 PPT/PDF/表格还留在它的工作区。
+# 这条把成品文件搬进 sources/workdocs/对话/xiaomi/附件/，并在会话 md 里做文件名关联。
+*/10 * * * * {USER} cd {BASE} && ./venv/bin/python wb_files_sync.py >> {BASE}/logs/wb_files.log 2>&1
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python stability.py --sample >> {BASE}/logs/stability-sample.log 2>&1
 */30 * * * * {USER} cd {BASE} && ./venv/bin/python doctor.py > /tmp/kb_doctor.out 2>&1 || cat /tmp/kb_doctor.out >> {BASE}/logs/cron.log
 30 3 * * * {USER} {BASE}/kb_backup.sh >> {BASE}/logs/cron.log 2>&1
