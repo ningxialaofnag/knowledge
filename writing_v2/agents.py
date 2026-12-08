@@ -240,6 +240,47 @@ def _det_items(text: str, preset: dict, audit: dict) -> list[dict]:
     return items
 
 
+TARGETED_SYS = (
+    '你是终审后的定稿编辑。给你一份文稿和终审未闭环的条数，只做一件事：'
+    '把这些条数指出的问题改掉，其余内容一字不动（不许重写、不许增删章节、不许换标题）。\n'
+    '硬约束：\n'
+    '1. 数字、交付项数量、条款编号必须全文一致（例如上文写四项，下文就不能写三项）；\n'
+    '2. 不许新增素材里没有的事实、数字、标准号；确实需要补充的，写进 issues 交给人工；\n'
+    '3. 只输出 JSON：{"revised":"修改后的完整正文","changes":[{"before":"改前","after":"改后",'
+    '"why":"对应哪条未闭环项"}]}\n'
+    '4. 输出正文保持原来的分节写法（每节第一行「【小节】章节名」），不要 Markdown。'
+)
+
+
+def targeted_fix(text: str, reasons: list[str], spec: dict, *,
+                 use_llm: bool = True) -> dict:
+    """按「终审未闭环项」做一次定点改稿。
+
+    为什么需要它：终审判 fail 后会打回审稿，但审稿只吃核查表（audit rows），
+    终审自己发现的问题（例如「上面写四项、下面写三项」）从来进不了核查表，
+    于是轮次跑完还是那几条 —— 用户在结果里看到「终审未通过」，稿子却没人改。
+    这里把终审的原话交给模型定点修一次，改完仍走终审，不通过照样如实报。
+    """
+    out = {'text': text, 'changes': [], 'llm_used': False}
+    if not use_llm or not text or not reasons:
+        return out
+    prompt = ('【文种】%s\n\n【终审未闭环项】\n%s\n\n【待改文稿】\n%s\n\n只输出 JSON。'
+              % (spec.get('genre') or '文稿',
+                 '\n'.join('- ' + str(r)[:200] for r in reasons[:8]), text[:12000]))
+    try:
+        data = _json_of(_ask(TARGETED_SYS, prompt, 4000))
+    except Exception:  # noqa: BLE001
+        return out
+    if not isinstance(data, dict):
+        return out
+    revised = str(data.get('revised') or '').strip()
+    # 改坏的保护：新正文不能短一半、不能丢分节标记（模型偶尔只回一段）
+    if len(revised) < len(text) * 0.5 or revised.count('【小节】') < max(1, text.count('【小节】') // 2):
+        return out
+    changes = [c for c in (data.get('changes') or []) if isinstance(c, dict)][:20]
+    return {'text': revised, 'changes': changes, 'llm_used': True}
+
+
 def final_agent(text: str, spec: dict, preset: dict, audit: dict,
                 materials: list[dict], *, use_llm: bool = True,
                 round_no: int = 1) -> dict:

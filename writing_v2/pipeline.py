@@ -285,6 +285,41 @@ def run_task(task_text: str, *, hints: dict | None = None,
         steps.append({'name': '6d/7 终审打回（第 %d 轮未通过）' % rounds, 'status': 'warn',
                       'ms': 0, 'detail': '；'.join(fgate['reasons'])[:240]})
 
+    # ---- 6e 定向改稿：终审还剩未闭环项时，按终审原话定点修一次 ----
+    # 没有这一步，终审发现的问题（例如「上文四项、下文三项」）永远改不掉：
+    # 打回只喂核查表，终审自己的判词进不了核查表，于是轮次跑完照样「未通过」。
+    _fg = state.get('final_gate') or {}
+    if use_llm and _fg.get('reasons') and not _fg.get('pass'):
+        st_t = _step('6e/7 定向改稿（按终审未闭环项）', AG.targeted_fix,
+                     state['revise']['text'], _fg.get('reasons') or [],
+                     state['spec'], use_llm=use_llm)
+        if st_t['status'] == 'ok' and st_t['detail'].get('llm_used'):
+            fixed_txt = D.normalize_marks(st_t['detail']['text'])
+            # 改完必须重新过同一道终审，不能自己宣布通过
+            st_a2 = _step('6f/7 定向改稿后复核核查表', A.audit, fixed_txt,
+                          state['route']['materials'], state['spec'],
+                          state['route'].get('conflicts') or [], use_llm=use_llm)
+            if st_a2['status'] == 'ok':
+                state['audit'] = st_a2['detail']
+            st_f2 = _step('6g/7 终审复核（定向改稿后）', AG.final_agent, fixed_txt,
+                          state['spec'], preset, state['audit'],
+                          state['route']['materials'], use_llm=use_llm, round_no=99)
+            if st_f2['status'] == 'ok':
+                state['revise'] = dict(state['revise'])
+                state['revise']['text'] = fixed_txt
+                state['revise']['targeted'] = st_t['detail'].get('changes') or []
+                state['final'] = st_f2['detail']
+                state['final_gate'] = W.final_gate(st_f2['detail']['items'])
+                steps.append({'name': '6h/7 终审结论（定向改稿后）',
+                              'status': 'ok' if state['final_gate']['pass'] else 'warn',
+                              'ms': 0,
+                              'detail': ('已闭环' if state['final_gate']['pass']
+                                         else '仍有未闭环项：' + '；'.join(
+                                             state['final_gate']['reasons'])[:200])})
+        else:
+            steps.append({'name': '6e/7 定向改稿（模型未给出可用正文）', 'status': 'warn',
+                          'ms': 0, 'detail': '保留上一轮正文，终审结论照实报'})
+
     # 6 打包
     st = _step('7/7 输出打包', P.pack, run_id, state['spec'], state['route'],
                state['draft'], state['audit'], state['revise'], out_dir)
