@@ -29,11 +29,54 @@ def _safe(name: str, fallback: str = '文稿') -> str:
     return (s[:40] or fallback)
 
 
+_LEAD_RE = re.compile(
+    r'^(好|嗯|那么|那|行|可以|ok|OK|请你?|麻烦你?|你现在|根据|按照|依据|基于|结合|参考|'
+    r'用|拿|聊天记录|对话记录|通话记录|聊天|记录|素材|材料|资料|文档|文件|'
+    r'帮我|帮|生成|撰写|起草|写|做|出|拟|整理|汇总|一份|一个|一篇|个|份)')
+
+
 def _title_of(spec: dict) -> str:
-    t = (spec.get('task_text') or '').strip()
-    t = re.sub(r'^(请|帮我|麻烦|请你)?\s*(起草|撰写|写一份|写个|拟一份|生成一份)\s*', '', t)
-    t = re.sub(r'[，。；\s]+$', '', t)
-    return (t[:40] or (spec.get('genre') or '文稿'))
+    """从任务原话里取出一个像标题的短语，别把聊天口语当文稿标题。
+
+    2026-12-08 实测：用户说「好，那你现在根据我和豆包的近几天的通话记录。聊天记录，
+    帮我生成一个知识中枢的升级改造方案。」，交付的 Word 首页标题就是这一整句口语——
+    连「好，那你现在」都印在标题上，不像稿子，像聊天记录截图。
+
+    做法：按分句/逗号切成小段，从前往后逐段丢弃「应声词、依据从句、请求动词」这类
+    引子（丢弃条件是：这一段以这些词开头，且丢掉之后还剩 ≥8 个字），直到剩下的主语
+    部分稳定；再删「的」，得到「知识中枢升级改造方案」这种短语。剥完太短才回落体裁名。
+    """
+    raw = (spec.get('task_text') or '').strip()
+    genre = (spec.get('genre') or '文稿').strip()
+
+    # 1) 先按句号/分号/逗号切段，逐段剥引子
+    segs = [x for x in re.split(r'[。；;，,]', raw) if x.strip()]
+    while len(segs) > 1 and _LEAD_RE.match(segs[0].strip()):
+        rest = '，'.join(x.strip() for x in segs[1:])
+        if len(re.sub(r'[^\u4e00-\u9fa5A-Za-z0-9]', '', rest)) < 8:
+            break
+        segs = segs[1:]
+    t = segs[0].strip() if segs else ''
+    # 2) 段内再剥：应声词 → 称呼/请求 → 动词 → 数量词，剥到不再变化
+    for _ in range(5):
+        before = t
+        t = re.sub(r'^(那|那么|嗯|好|行|可以)[\s，,、]*', '', t)
+        t = re.sub(r'^(请您?|麻烦您?|你|您)(现在)?(给我)?', '', t)
+        t = re.sub(r'^(现在)?(帮我|帮)?', '', t)
+        t = re.sub(r'^(生成|撰写|起草|写|做|出|拟|整理|汇总)', '', t)
+        t = re.sub(r'^(一份|一个|一篇|个|份)', '', t)
+        t = re.sub(r'^[\s，,、。；;：:]+', '', t)
+        if t == before:
+            break
+    t = re.sub(r'[，。；;、\s]+$', '', t).replace('的', '')
+    if t.startswith('我') and len(t) > 8:
+        t = t[1:]
+    if len(t) < 6:
+        return genre
+    t = t[:40]
+    if genre and genre not in t and len(t) < 24 and not t.endswith('方案'):
+        t = t + genre
+    return t
 
 
 def _into(path: str, out_dir: str, want_name: str) -> str:
