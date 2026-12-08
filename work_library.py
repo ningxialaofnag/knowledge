@@ -34,6 +34,23 @@ SRC_MAT = LIB + '/素材/'
 SRC_OUT = LIB + '/成稿/'
 MAX_INDEX = 2000
 
+# 入库口径（用户 2026-12-08 定）：成稿库**只收定稿正文**。
+# 审稿意见、合规差异核查表、疑点清单、素材索引这类过程产物一律不收：
+# 它们一旦进来，下一轮写作会被当 Tier1「过往定稿」召回，
+# 机器开始引用自己的过程输出——2026-12-08 就出过这种事故：
+# 审稿建议里的笔误「GB/T22239—2239」被当定稿入库，下一轮照抄进正文。
+ARTIFACT_WORDS = ('审稿', '复核', '核查表', '疑点', '素材索引', '运行报表',
+                  '自检报告', '流水线', '打分', '评审意见')
+
+
+def is_artifact(title: str, text: str = '') -> bool:
+    """判断这是不是过程产物（而不是定稿正文）。"""
+    if any(w in str(title or '') for w in ARTIFACT_WORDS):
+        return True
+    head = re.sub(r'^#+\s*', '', str(text or '').strip()[:200])
+    return head.startswith(('审稿意见', '合规差异核查表', '疑点清单', '素材索引',
+                            '复核报告', '自检报告', '运行报表'))
+
 
 def _load() -> dict:
     d = ru.read_json(INDEX, None)
@@ -167,9 +184,12 @@ def add_material(name: str, text: str, *, work_id: str = '', sid: str = '',
 def add_output(title: str, text: str, *, work_id: str = '', task: str = '',
                run_id: str = '', material_names: list[str] | None = None) -> dict:
     """成稿 → 素材与成稿/成稿/，并与本次用到的材料互相挂关联。"""
+    title = str(title or '').strip()
     text = str(text or '').strip()
     if not text:
         raise ValueError('正文为空')
+    if is_artifact(title, text):
+        raise ValueError('过程产物不入成稿库（只收定稿正文）：%s' % title[:40])
     wid = work_id or work_id_of('', True, title)
     pid = 'work-out-' + time.strftime('%Y%m%d%H%M%S') + '-' + _slug(title)
     doc_id = 'o' + _slug(pid)
@@ -227,6 +247,55 @@ def get(doc_id: str) -> dict | None:
         if x.get('id') == doc_id:
             return x
     return None
+
+
+def forget(doc_id: str) -> dict:
+    """按 id 从库里彻底删掉一条：索引 + 落盘 md + 向量块 + 知识页。
+
+    只用于清理污染条目（例如被修订环节写坏、又被当定稿收进来的稿子）。
+    返回删掉了什么，便于留证据。
+    """
+    d = _load()
+    rec = next((x for x in d['docs'] if x.get('id') == doc_id), None)
+    if not rec:
+        raise KeyError('库里没有这条记录: %s' % doc_id)
+    out = {'id': doc_id, 'title': rec.get('title'), 'source': rec.get('source'),
+           'kpage': rec.get('kpage'), 'removed': []}
+
+    d['docs'] = [x for x in d['docs'] if x.get('id') != doc_id]
+    for w in (d.get('works') or {}).values():
+        for k in ('materials', 'outputs'):
+            if isinstance(w.get(k), list) and doc_id in w[k]:
+                w[k] = [x for x in w[k] if x != doc_id]
+    _save(d)
+    out['removed'].append('index')
+
+    rel = str(rec.get('source') or '')
+    if rel:
+        path = os.path.join(config.WORKDOCS_DIR, rel)
+        try:
+            if os.path.isfile(path):
+                os.remove(path)
+                out['removed'].append('file')
+        except OSError as e:
+            out['error_file'] = str(e)[:120]
+        try:
+            import wiki_engine
+            wiki_engine.delete_source(rel)
+            out['removed'].append('chunks')
+        except Exception as e:                   # noqa: BLE001
+            out['error_chunks'] = str(e)[:120]
+
+    pid = str(rec.get('kpage') or '')
+    if pid:
+        kp = os.path.join(config.KPAGE_DIR, pid + '.json')
+        try:
+            if os.path.isfile(kp):
+                os.remove(kp)
+                out['removed'].append('kpage')
+        except OSError as e:
+            out['error_kpage'] = str(e)[:120]
+    return out
 
 
 def work(work_id: str) -> dict | None:
