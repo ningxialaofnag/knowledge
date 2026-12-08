@@ -17,6 +17,7 @@ import re
 
 import llm_client
 from writing_v2 import intent as INTENT
+from writing_v2 import timefocus as TF
 
 # 各文种的默认骨架（来自 skills/ 里沉淀的写法，不靠模型即兴发挥）
 SKELETON = {
@@ -106,6 +107,14 @@ def parse(task_text: str, hints: dict | None = None) -> dict:
         'sections': list(hints.get('sections') or skeleton_for(genre)),
         'source': 'rule',
     }
+    # 用户说了时间范围（「这两天」「最近三天」「上周」），检索和行文都得守这个范围
+    win = hints.get('time_window') or TF.detect(text)
+    if win:
+        spec['time_window'] = win
+        spec['constraints'].append(
+            '素材时间范围：%s（%s 至 %s）。只许用这个区间内的事实，'
+            '引用时写明日期；区间内找不到的就说明找不到，不许拿区间外的东西顶替'
+            % (win.get('label') or '', win.get('since') or '', win.get('until') or ''))
     refined = _refine_with_llm(spec)
     if refined:
         spec.update(refined)

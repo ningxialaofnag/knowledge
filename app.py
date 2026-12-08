@@ -505,6 +505,14 @@ def _writing_answer(rep, q):
         '**素材**：共 %s 条（%s）；关闭未用的库：%s；口径冲突 %s 处' % (
             mats.get('total'), '、'.join(mats.get('libs_used') or ['无']),
             '、'.join(mats.get('libs_disabled') or ['无']), mats.get('conflicts')),
+    ]
+    _win = spec.get('time_window') or {}
+    if _win:
+        lines.append('**时间范围**：%s；区间内命中 %s 条，区间外补足 %s 条，剔除 %s 条%s'
+                     % (_win.get('label') or '',
+                        _win.get('kept', 0), _win.get('topped_up', 0), _win.get('dropped', 0),
+                        '（区间内无一命中，已退回全库）' if _win.get('fallback') else ''))
+    lines += [
         '**初稿**：%s 字，其中 %s 处没有检索依据（已标红提示，需你确认）' % (
             (rep.get('draft') or {}).get('chars'),
             (rep.get('draft') or {}).get('unsupported')),
