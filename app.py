@@ -511,8 +511,62 @@ def api_dl():
                      mimetype=_DL_KEYS[key][1])
 
 
+def _run_outputs(run_id: str) -> dict:
+    """读某次运行的交付物登记表（只读 outputs，不理解文件内容）。"""
+    rec = os.path.join(config.DATA_DIR, 'writing_v2', 'runs', run_id + '.json')
+    with open(rec, encoding='utf-8') as f:
+        return (json.load(f).get('outputs') or {})
+
+
+@app.route('/api/out')
+def api_out():
+    """交付物在线预览：?run=<run_id>&f=<键>&fmt=html|text。
+
+    用户 2026-12-08 的原话是「文件要能打开啊，就是怎么打开……远程不在同一个 IP 段
+    打开这个文件是有困难的」。手机上真正可行的不是下载，是**就在这一页里看**：
+    docx→HTML（mammoth）、xlsx→表格（openpyxl）、md→Markdown，全部同源返回，
+    不引第三方服务，也不把服务器路径暴露给前端。
+    """
+    run_id = (request.args.get('run') or '').strip()
+    key = (request.args.get('f') or '').strip()
+    fmt = (request.args.get('fmt') or 'html').strip().lower()
+    if not re.fullmatch(r'\d{8}_\d{6}_[0-9a-f]{6}', run_id or ''):
+        return jsonify({'ok': False, 'error': 'run 不合法'}), 400
+    if key not in _DL_KEYS:
+        return jsonify({'ok': False, 'error': 'f 不合法'}), 400
+    try:
+        outs = _run_outputs(run_id)
+    except Exception:  # noqa: BLE001 记录不存在/坏了都当没有
+        return jsonify({'ok': False, 'error': '没有这次运行记录'}), 404
+    path = outs.get(key) or ''
+    if not path or not os.path.isfile(path):
+        return jsonify({'ok': False, 'error': '文件不在了'}), 404
+    try:
+        import doc_preview as DP
+        inner, text = DP.render(path)
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
+    except Exception as e:  # noqa: BLE001 转换失败要说清，不能让预览框一片白
+        ru.log.warning('交付物预览失败 %s: %s', path, e)
+        return jsonify({'ok': False,
+                        'error': '这个文件转不成网页：%s' % str(e)[:120]}), 500
+    if fmt == 'text':
+        return Response(text or '', mimetype='text/plain; charset=utf-8',
+                        headers={'Cache-Control': 'no-store'})
+    title = os.path.basename(path)
+    note = ''
+    if key == 'audit_xlsx':
+        note = '核查表：原文片段 → 规范原文 → 问题 → 建议。在线预览最多 200 行，全文请下载。'
+    return Response(DP.paper(title, inner, note), mimetype='text/html; charset=utf-8',
+                    headers={'Cache-Control': 'no-store'})
+
+
 def _dl_links(rep):
-    """四件交付物 → 前端可点的下载按钮（手机上没有「服务器路径」这回事）。"""
+    """四件交付物 → 前端可点的一条：点标题看在线预览，点 ⬇ 下载。
+
+    2026-12-08 用户反馈：手机在微信里点下载多半只预览甚至被拦，
+    「文件要能打开」才是真需求。所以每条同时给 preview（在线看）和 url（下载）。
+    """
     run_id = (rep or {}).get('run_id') or ''
     outs = (rep or {}).get('outputs') or {}
     if not run_id:
@@ -528,7 +582,8 @@ def _dl_links(rep):
             continue
         files.append({'key': key, 'label': _DL_KEYS[key][0],
                       'name': os.path.basename(p), 'size': size,
-                      'url': '/api/dl?run=%s&f=%s' % (run_id, key)})
+                      'url': '/api/dl?run=%s&f=%s' % (run_id, key),
+                      'preview': '/api/out?run=%s&f=%s' % (run_id, key)})
     return files
 
 
@@ -556,7 +611,8 @@ def _writing_answer(rep, q):
     gate_txt = {'pass': '终审通过', 'needs_revision': '终审未通过（已打回重改，仍有未闭环项）',
                 'skipped': '终审未执行'}.get(str(fin.get('verdict') or ''), '终审未执行')
     lines = [
-        '已按工作流跑完（起草 → 审核修改润色 → 终审校核审计），交付物在下面的路径里。',
+        '已按工作流跑完（起草 → 审核修改润色 → 终审校核审计）。正文就在上面，可直接复制；'
+        '四件文件在下面点开看，不用下载。',
         '',
         '**工作流**：%s｜%s｜审稿 %s 轮' % (
             wf.get('name') or '通用公文工作流', gate_txt, wf.get('review_rounds') or 1),
@@ -592,6 +648,9 @@ def _writing_answer(rep, q):
                          % (_win.get('label') or '',
                             _win.get('kept', 0), _win.get('topped_up', 0), _win.get('dropped', 0),
                             '（区间内无一命中，已退回全库）' if _win.get('fallback') else ''))
+    _names = {'docx': '定稿文稿', 'audit_xlsx': '合规差异核查表',
+              'pending_md': '待人工确认疑点清单', 'materials_md': '素材索引清单'}
+    _have = [v for k, v in _names.items() if outs.get(k)]
     lines += [
         '**初稿**：%s 字，其中 %s 处没有检索依据（已标红提示，需你确认）' % (
             (rep.get('draft') or {}).get('chars'),
@@ -601,11 +660,10 @@ def _writing_answer(rep, q):
             (rep.get('revise') or {}).get('applied'),
             (rep.get('revise') or {}).get('skipped')),
         '',
-        '交付物：',
-        '1. 定稿文稿：%s' % outs.get('docx', '（未生成）'),
-        '2. 合规差异核查表：%s' % outs.get('audit_xlsx', '（未生成）'),
-        '3. 待人工确认疑点清单：%s' % outs.get('pending_md', '（未生成）'),
-        '4. 素材索引清单：%s' % outs.get('materials_md', '（未生成）'),
+        # 以前这里印的是 /vol2/@appdata/... 的服务器绝对路径，手机上既点不开也下不下来。
+        # 现在只列名字，真正的入口是回答下面那两条（正文全文 / 四件交付物预览）。
+        '交付物：%s（共 %d 件，下面可在线看或下载）' % (
+            '、'.join(_have) or '未生成', len(_have)),
     ]
     if pv:
         lines += ['', '核查表要点（前几条）：'] + pv
@@ -619,6 +677,9 @@ def _writing_answer(rep, q):
             lines.append('- %s %s %s' % (mark, x.get('name'), str(x.get('note') or '')[:40]))
     return {'ok': True, 'mode': 'writing', 'answer': '\n'.join(lines),
             'files': _dl_links(rep),
+            # 定稿正文：直接铺在对话框里（用户 2026-12-08：「应该在对话框里把原文打出来」）。
+            # 文件仍然打包，但「能不能打开文件」不该再是读稿的前提。
+            'body': rep.get('final_text') or '',
             # evidence 是给「看依据」用的：引了哪些素材（含摘录/锚点/标准号、
             # 是否真的进了定稿）+ 核查表逐条对的是哪句。以前这里是空列表，
             # 用户出稿后找不到「它到底引用了啥」。
