@@ -592,6 +592,42 @@ body.lowfx .graph-hint,body.lowfx .gt-hud,body.lowfx .gsearch-drop{
   display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#8bc9ff}
 .mf-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mf-s{flex:0 0 auto;color:#7d93ad;font-size:9.5px}
+/* 定稿正文：直接打在对话框里。用户 2026-12-08 原话「他应该在对话框里把原文打出来」——
+   只给一个文件（服务器上的 /vol2/…），手机微信里既点不开也下不来，等于没交稿。 */
+.msg-full{margin-top:2px;margin-bottom:11px;border:1px solid rgba(77,171,247,.24);
+  border-radius:10px;background:rgba(255,255,255,.028);overflow:hidden}
+.msg-full-hd{display:flex;align-items:center;gap:6px;padding:7px 10px;flex-wrap:wrap;
+  border-bottom:1px solid rgba(255,255,255,.06);background:rgba(77,171,247,.07)}
+.msg-full-hd .t{font-size:11.5px;color:#bfe0ff;font-weight:600}
+.msg-full-hd .s{font-size:10px;color:#8aa3bb}
+.msg-full-hd .sp{flex:1;min-width:4px}
+.mfb{border:1px solid rgba(77,171,247,.3);background:rgba(77,171,247,.1);color:#a9cff2;
+  font-size:10px;padding:3px 8px;border-radius:6px;cursor:pointer;font-family:inherit;
+  white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.5}
+.mfb:hover,.mfb:active{background:rgba(77,171,247,.24);color:#e3f1ff}
+.msg-full-bd{padding:11px 13px;font-size:13.5px;line-height:1.95;color:#dbe8f6;
+  white-space:pre-wrap;word-break:break-word}
+.msg-full.closed .msg-full-bd{display:none}
+/* 交付物：点「看」在原页里预览（远程/微信里下载常被拦），⬇ 才是下载 */
+.mf-row{display:flex;gap:6px;align-items:stretch}
+.mf-row .mf{flex:1;min-width:0;font-family:inherit;cursor:pointer;text-align:left}
+.mf-pv{flex:0 0 auto;font-size:9px;color:#8bc9ff;border:1px solid rgba(77,171,247,.4);
+  border-radius:20px;padding:1px 7px;margin-left:4px}
+.mf-dl{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:38px;
+  border-radius:9px;border:1px solid rgba(77,171,247,.32);background:rgba(77,171,247,.09);
+  color:#bfe0ff;font-size:13px;text-decoration:none}
+.mf-dl:hover,.mf-dl:active{background:rgba(77,171,247,.2);border-color:rgba(77,171,247,.6)}
+/* 交付物预览：整屏、自己滚，不挤对话框 */
+#outView{position:fixed;inset:0;z-index:260;background:#0a1220;display:none;flex-direction:column}
+#outView.show{display:flex}
+.out-hd{display:flex;align-items:center;gap:7px;padding:9px 11px;background:#101a29;
+  border-bottom:1px solid rgba(255,255,255,.08);flex-wrap:wrap}
+.out-hd .ot{flex:1;min-width:110px;font-size:12px;color:#dcebfa;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.out-bd{flex:1;min-height:0;background:#eef1f5}
+.out-bd iframe{width:100%;height:100%;border:0;display:block;background:#eef1f5}
+.out-foot{padding:7px 11px calc(7px + env(safe-area-inset-bottom));font-size:10px;
+  color:#8aa3bb;background:#0d1622;border-top:1px solid rgba(255,255,255,.07);line-height:1.6}
 /* 依据与引用：稿子出来后能看到它到底引了哪些对话/材料/标准，逐条可展开 */
 .msg-ev{margin-top:12px;border:1px solid rgba(77,171,247,.22);border-radius:10px;
   background:rgba(77,171,247,.05);overflow:hidden}
@@ -1866,6 +1902,17 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
     <div class="modal-body" id="modalBody"></div>
     <div class="modal-ft" id="modalFt"><button class="btn" onclick="closeModal()">关闭</button></div>
   </div>
+</div>
+<!-- 交付物在线预览：远程/微信里下载常被拦，所以给「就在这一页看」的入口 -->
+<div id="outView">
+  <div class="out-hd">
+    <span class="ot" id="outTitle">预览</span>
+    <button class="mfb" onclick="copyOutText()">复制文字</button>
+    <a class="mfb" id="outDl" href="#" target="_blank" rel="noopener">下载原文</a>
+    <button class="mfb" onclick="closeOut()">关闭 ✕</button>
+  </div>
+  <div class="out-bd"><iframe id="outFrame" title="交付物预览"></iframe></div>
+  <div class="out-foot">这是同一页里的预览，不经过下载，远程/微信里也能看。要正文贴到别处就点「复制文字」。</div>
 </div>
 <div class="toast-wrap" id="toastWrap"></div>
 
@@ -5292,16 +5339,30 @@ function renderAgentChat(){
     }else if(m.insufficient){
       html=`<div class="msg-text" style="color:#ffd43b">⚠ ${esc(m.message||'知识库中未找到相关内容。')}</div>`;
     }else{
-      // 交付物按钮放在最前面：手机上用户不一定滑到文末，但一定会先看到这一屏。
-      const filesHtml=(m.files&&m.files.length)
-        ?`<div class="msg-files"><div class="msg-files-hd">四件交付物（点一下直接下载）</div>`
-          +m.files.map(f=>`<a class="mf" href="${esc(f.url)}" target="_blank" rel="noopener">`
-            +`<span class="mf-i">⬇</span><span class="mf-n">${esc(f.label||f.name||'文件')}</span>`
-            +`<span class="mf-s">${fsize(f.size)}</span></a>`).join('')+`</div>`
+      // 定稿正文直接铺在对话框里（可收可复制）。用户 2026-12-08：「他应该在对话框里
+      // 把原文打出来」——文件在服务器上/微信里打不开，正文不能只躺在文件里。
+      const run=m.run_id||'';
+      const bodyHtml=(m.flow==='write'&&m.body)
+        ?`<div class="msg-full"><div class="msg-full-hd">`
+          +`<span class="t">定稿正文</span>`
+          +`<span class="s">${String(m.body).replace(/\s/g,'').length} 字</span><span class="sp"></span>`
+          +`<button class="mfb" onclick="copyMsgFull(this)">复制全文</button>`
+          +(run?`<button class="mfb" data-run="${esc(run)}" data-f="docx" data-label="定稿文稿 · 排版预览" onclick="openOutEl(this)">排版预览</button>`:'')
+          +`<button class="mfb" onclick="toggleMsgFull(this)">收起 ▴</button></div>`
+          +`<div class="msg-full-bd">${esc(m.body)}</div></div>`
         :'';
-      html=(m.flow==='write'?filesHtml:'')+`<div class="msg-text">${citeHTML(m.answer||'')}</div>`
+      // 交付物：点「看」在原页预览（不下载），右侧 ⬇ 才是下载原文件。
+      const filesHtml=(m.files&&m.files.length)
+        ?`<div class="msg-files"><div class="msg-files-hd">四件交付物（点开就能看，不用下载）</div>`
+          +m.files.map(f=>`<div class="mf-row"><button class="mf" data-run="${esc(run)}"`
+            +` data-f="${esc(f.key)}" data-label="${esc(f.label||f.name||'交付物')}" onclick="openOutEl(this)">`
+            +`<span class="mf-i">▤</span><span class="mf-n">${esc(f.label||f.name||'文件')}</span>`
+            +`<span class="mf-s">${fsize(f.size)}</span><span class="mf-pv">看</span></button>`
+            +`<a class="mf-dl" href="${esc(f.url)}" target="_blank" rel="noopener" title="下载原文件">⬇</a></div>`).join('')+`</div>`
+        :'';
+      html=bodyHtml+`<div class="msg-text">${citeHTML(m.answer||'')}</div>`
         +(m.flow==='write'?msgEvidenceHTML(m.evidence):'')
-        +(m.flow==='write'?'':filesHtml);
+        +filesHtml;
       if(m.followups&&m.followups.length){
         html+=`<div class="followups"><div class="fu-label">继续追问</div>${m.followups.map(f=>`<button class="fu" onclick="askSuggested(${JSON.stringify(f).replace(/"/g,'&quot;')})">${esc(f)}</button>`).join('')}</div>`;
       }
@@ -5398,6 +5459,69 @@ function toggleMsgEv(btn){
   box.classList.toggle('closed');
   btn.querySelector('.mev-x').textContent=box.classList.contains('closed')?'展开 ▾':'收起 ▴';
 }
+/* 定稿正文的收起/复制：正文几万字也得能一键贴走 */
+function toggleMsgFull(btn){
+  const box=btn.closest('.msg-full');if(!box)return;
+  box.classList.toggle('closed');
+  btn.textContent=box.classList.contains('closed')?'展开全文 ▾':'收起 ▴';
+}
+function copyMsgFull(btn){
+  const box=btn.closest('.msg-full');if(!box)return;
+  const bd=box.querySelector('.msg-full-bd');
+  const txt=(bd&&bd.textContent)||'';
+  if(!txt)return toast('没有可复制的内容','err');
+  const done=()=>toast('正文已复制，可以粘到微信/备忘录','ok');
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(()=>legacyCopy(txt,done));
+  }else legacyCopy(txt,done);
+}
+function legacyCopy(txt,done){
+  try{
+    const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';
+    ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    document.execCommand('copy');ta.remove();done();
+  }catch(e){toast('复制失败，请长按正文选择','err');}
+}
+/* 交付物在线预览：远程/微信里下载常被拦，改成同一页里看（/api/out 转 HTML） */
+async function openOutEl(el){
+  if(!el)return;
+  await openOut(el.dataset.run,el.dataset.f,el.dataset.label);
+}
+async function openOut(run,f,label){
+  if(!run||!f)return toast('缺少运行记录，预览不了','err');
+  const url='/api/out?run='+encodeURIComponent(run)+'&f='+encodeURIComponent(f);
+  $('outTitle').textContent=label||'预览';
+  $('outDl').href='/api/dl?run='+encodeURIComponent(run)+'&f='+encodeURIComponent(f);
+  $('outView').classList.add('show');
+  if(window.ovlGuard)ovlGuard();
+  const fr=$('outFrame');
+  try{
+    const r=await fetch(url,{headers:{'Accept':'text/html'}});
+    const ct=(r.headers.get('content-type')||'').toLowerCase();
+    if(!r.ok||ct.indexOf('text/html')<0){
+      let msg='预览失败';
+      try{const j=await r.json();msg=j.error||msg;}catch(e){}
+      fr.removeAttribute('srcdoc');closeOut();toast(msg,'err');return;
+    }
+    fr.srcdoc=await r.text();
+  }catch(e){
+    fr.removeAttribute('srcdoc');closeOut();toast('预览失败：'+e.message,'err');
+  }
+}
+function closeOut(){
+  const v=$('outView');if(!v)return;
+  v.classList.remove('show');
+  const fr=$('outFrame');fr.removeAttribute('srcdoc');fr.src='about:blank';
+  if(window.ovlRelease)ovlRelease();
+}
+function copyOutText(){
+  try{
+    const doc=$('outFrame').contentDocument;
+    const txt=doc&&doc.body?doc.body.innerText:'';
+    if(!txt)return toast('还没加载出来','err');
+    legacyCopy(txt,()=>toast('已复制','ok'));
+  }catch(e){toast('复制不了，请长按选择','err');}
+}
 function toggleEvpRow(el){
   if(!el)return;
   el.classList.toggle('open');
@@ -5450,11 +5574,11 @@ async function askAgent(){
     if(d&&d.async&&d.task_id)d=await pollAskJob(d.task_id);
     AGENT.messages=AGENT.messages.filter(m=>m.role!=='loading');
     if(d.error)throw new Error(d.error);
-    const msg={role:'ai',answer:d.answer,message:d.message,insufficient:d.insufficient,evidence:d.evidence||[],confidence:d.confidence||0,cited:d.cited||[],followups:d.followups||[],trace:d.trace||[],flow:d.flow||'ask',outputs:d.outputs||null,files:d.files||[],run_id:d.run_id||'',elapsed_ms:d.elapsed_ms||(Date.now()-t)};
+    const msg={role:'ai',answer:d.answer,message:d.message,insufficient:d.insufficient,evidence:d.evidence||[],confidence:d.confidence||0,cited:d.cited||[],followups:d.followups||[],trace:d.trace||[],flow:d.flow||'ask',outputs:d.outputs||null,files:d.files||[],run_id:d.run_id||'',body:d.body||'',elapsed_ms:d.elapsed_ms||(Date.now()-t)};
     AGENT.messages.push(msg);renderAgentChat();renderEvidence(d);renderTrace(d);
     if(d.flow==='write')toast('已按「'+(((d.workflow||{}).name)||'通用公文工作流')+'」出稿，终审'+((((d.workflow||{}).final||{}).verdict==='pass')?'通过':'未通过'),'ok');
     const hist=JSON.parse(localStorage.getItem('rag_agent_history')||'[]');
-    hist.unshift({q,time:new Date().toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}),answer:d.answer,message:d.message,insufficient:d.insufficient,evidence:d.evidence||[],confidence:d.confidence||0,trace:(d.trace||[]).map(x=>({name:x.name,status:x.status,ms:x.ms,detail:x.detail})),flow:d.flow||'ask'});
+    hist.unshift({q,time:new Date().toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}),answer:d.answer,message:d.message,insufficient:d.insufficient,evidence:d.evidence||[],confidence:d.confidence||0,trace:(d.trace||[]).map(x=>({name:x.name,status:x.status,ms:x.ms,detail:x.detail})),flow:d.flow||'ask',body:String(d.body||'').slice(0,30000),files:d.files||[],run_id:d.run_id||''});
     localStorage.setItem('rag_agent_history',JSON.stringify(hist.slice(0,50)));
     loadAgentHistory();
     setText('agentElapsed',`本次 ${msg.elapsed_ms} ms`);
@@ -5536,6 +5660,8 @@ function copyText(txt){
 function copyAnswer(idx){
   const m=(AGENT.messages||[])[idx];
   if(!m)return;
+  // 定稿有正文时优先复制正文（用户要的是稿子本身，不是流程摘要）
+  if(m.body){legacyCopy(m.body,()=>toast('正文已复制','ok'));return;}
   copyText(m.answer||m.message||'').then(()=>toast('已复制'));
 }
 function answerToMd(m){
@@ -5547,7 +5673,7 @@ function answerToMd(m){
     if((d.sources||[]).length){md+='## 参考文档\n';(d.sources||[]).forEach(x=>{md+=`- ${x}\n`;});}
     return md;
   }
-  return (m.answer||m.message||'')+'\n';
+  return (m.body?m.body+'\n\n---\n\n':'')+(m.answer||m.message||'')+'\n';
 }
 function downloadText(name,text){
   const blob=new Blob([text],{type:'text/markdown;charset=utf-8'});
@@ -5642,7 +5768,7 @@ function newAgentChat(){
 }
 function restoreAgent(i){
   const h=AGENT.history[i];if(!h)return;
-  AGENT.messages=[{role:'user',text:h.q},{role:'ai',answer:h.answer,message:h.message,insufficient:h.insufficient,evidence:h.evidence,confidence:h.confidence,trace:h.trace||[],flow:h.flow||'ask',elapsed_ms:0}];
+  AGENT.messages=[{role:'user',text:h.q},{role:'ai',answer:h.answer,message:h.message,insufficient:h.insufficient,evidence:h.evidence,confidence:h.confidence,trace:h.trace||[],flow:h.flow||'ask',body:h.body||'',files:h.files||[],run_id:h.run_id||'',elapsed_ms:0}];
   renderAgentChat();renderEvidence({evidence:h.evidence||[]});renderTrace({trace:h.trace||[],flow:h.flow||'ask'});
 }
 
@@ -6185,7 +6311,7 @@ function openModal(title,body,actions){
   if(window.ovlGuard)ovlGuard();
 }
 function closeModal(){$('modalMask').classList.remove('show');if(window.ovlRelease)ovlRelease();}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeGraphDetail();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeGraphDetail();closeOut();}});
 
 /* =====================================================================
    启动 & 时钟
@@ -6229,7 +6355,7 @@ setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadIngestProgress()
    ===================================================================== */
 var OVL_SENTINEL=false, OVL_SUPPRESS=0, OVL_REL_T=0;
 function ovlAnyOpen(){
-  return !!(document.querySelector('.side.open,.agent-side.open,.agent-right.open,.modal-mask.show,.gdetail.show'));
+  return !!(document.querySelector('.side.open,.agent-side.open,.agent-right.open,.modal-mask.show,.gdetail.show,#outView.show'));
 }
 function ovlGuard(){
   if(OVL_SENTINEL||!ovlAnyOpen())return;

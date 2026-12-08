@@ -424,6 +424,10 @@ def _report(run_id, task_text, steps, state):
         'run_json': rec.get('run_json') or '',
         'pending': _pending_list(state),
         'evidence': _evidence(state),
+        # 定稿正文原样带回：用户 2026-12-08 要求「在对话框里把原文打出来」——
+        # 只给一个服务器路径/下载按钮，手机微信里根本打不开，等于没交稿。
+        # 前端直接铺在回答上方（可收可复制），文件仍照旧打包下载。
+        'final_text': (rev.get('text') or draft.get('text') or ''),
     }
 
 
