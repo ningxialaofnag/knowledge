@@ -114,7 +114,7 @@
     box-shadow:0 14px 44px rgba(0,0,0,.45);display:flex;flex-direction:column;min-height:0}
   #pDetail{flex:1 1 auto;overflow:auto}
   #pFind{flex:0 0 auto}
-  .pn .ph{font-size:10px;letter-spacing:.16em;color:#6d8aa9;margin-bottom:9px;display:flex;align-items:center;gap:7px}
+  .pn .ph{font-size:10px;letter-spacing:.16em;color:#6d8aa9;margin-bottom:9px;padding-right:24px;display:flex;align-items:center;gap:7px}
   .pn .ph b{color:#a9c6e6;font-weight:600;letter-spacing:.04em;font-size:11px}
   .pn .ph .c{margin-left:auto;color:#5f7896;letter-spacing:0;font-size:10px}
   #pClose{position:absolute;right:8px;top:7px;border:0;background:none;color:#6d8aa9;font-size:16px;cursor:pointer;padding:2px 6px}
@@ -1676,6 +1676,20 @@ window.Nebula = {
     setTimeout(wait, 100);
   })();
 
+  /* 左菜单链接：本页可能在 /nebula，也可能在反代的 /kb/nebula 下，
+     写死 '?page=dash' 会被解析成 /kb/nebula?page=dash（还是这一页）。
+     统一按 base 拼，子路径部署和直连都对。 */
+  (function fixRail(){
+    var base = location.pathname.replace(/\/+$/, '').replace(/\/nebula$/, '') + '/';
+    var items = document.querySelectorAll('#rail a.rail-it[href]');
+    for(var i = 0; i < items.length; i++){
+      var a = items[i], h = a.getAttribute('href') || '';
+      if(a.classList.contains('on')) continue;
+      if(h.charAt(0) === '?') a.setAttribute('href', base + h);
+      else if(h !== 'javascript:void 0') a.setAttribute('href', base + h);
+    }
+  })();
+
   /* 左菜单底部计数：/api/stats 拿文档/知识块/图谱三个数 */
   fetch('api/stats').then(function(r){ return r.json(); }).then(function(s){
     function put(id, v){ var el = document.getElementById(id); if(el && v != null) el.textContent = num(v); }
@@ -1694,6 +1708,14 @@ window.Nebula = {
   }
 
   /* ---------- 3. 右侧详情 ---------- */
+  /* 接口的字段是 nb:[{l,t}]，画布节点的字段是 nbs:[{l,t}]：统一成 nbs 再渲染 */
+  function norm(o){
+    return {
+      label: o.label, full: o.full || o.label, type: o.type || '',
+      deg: o.deg || 0, shown: false,
+      nbs: (o.nb || o.nbs || []).map(function(x){ return {l: x.l, t: x.t || ''}; })
+    };
+  }
   function detail(o){
     var docs = [], rest = [];
     (o.nbs || []).forEach(function(x){ (x.t === 'source' ? docs : rest).push(x); });
@@ -1727,14 +1749,19 @@ window.Nebula = {
   }
 
   /* ---------- 4. 点星星 ---------- */
+  /* 注意：window.Nebula.instance() 只给 {G,cam,select}，命中测试要用 window.Nebula.pick
+     （2026-12-09 实测踩过：调 N.pick 抛 TypeError 被 try 吞掉，点了没反应）。 */
   var downAt = null;
   cv.addEventListener('pointerdown', function(e){ downAt = {x: e.clientX, y: e.clientY}; });
   cv.addEventListener('click', function(e){
     if(!ready) return;
     if(downAt && (Math.abs(e.clientX - downAt.x) + Math.abs(e.clientY - downAt.y)) > 6) return;
     var i = -1;
-    try { i = N.pick(e.clientX, e.clientY); } catch(err){ i = -1; }
-    if(i >= 0){ try { N.select(i); } catch(err){} detailFromEngine(i); }
+    try { i = window.Nebula.pick(e.clientX, e.clientY); } catch(err){ i = -1; }
+    if(i >= 0){
+      try { N.select(i); } catch(err){}
+      detailFromEngine(i);
+    }
   });
 
   /* ---------- 5. 检索（全库 1.7 万点） ---------- */
@@ -1765,7 +1792,7 @@ window.Nebula = {
     if(!el || !qList._items) return;
     var it = qList._items[+el.dataset.i];
     if(!it) return;
-    detail(it);
+    detail(norm(it));
     flyByName(it.full || it.label);
   });
 
@@ -1776,12 +1803,20 @@ window.Nebula = {
     var name = el.dataset.n;
     if(!name) return;
     if(!flyByName(name)){
+      /* 画布上的邻居名是截断过的（「…」结尾），要按前缀去全库找，去掉省略号再搜 */
       fTotal.textContent = '正在找…';
-      fetch('api/nebula/search?q=' + encodeURIComponent(name) + '&limit=1')
+      var qname = name.replace(/…+$/, '');
+      fetch('api/nebula/search?q=' + encodeURIComponent(qname) + '&limit=6')
         .then(function(r){ return r.json(); })
         .then(function(d){
-          var it = (d.items || [])[0];
-          if(it){ detail(it); qInput.value = name; fTotal.textContent = '未画出，已显示它的关系'; }
+          var items = d.items || [];
+          var it = null;
+          for(var k = 0; k < items.length; k++){
+            var fl = items[k].full || items[k].label || '';
+            if(fl === qname || fl.indexOf(qname) === 0){ it = items[k]; break; }
+          }
+          if(!it) it = items[0];
+          if(it){ detail(norm(it)); qInput.value = qname; fTotal.textContent = '图上没画它，下面是全库关系'; }
           else { fTotal.textContent = '这个点上没有更多信息'; }
         }).catch(function(){});
     }
