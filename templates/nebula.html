@@ -37,7 +37,7 @@
   .ft{left:max(22px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));
       font-size:10px;letter-spacing:.12em;color:#4d5a6d;font-variant-numeric:tabular-nums}
   .ft em{font-style:normal;color:#6d7d93}
-  .tip{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);
+  .tip{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 26px);transform:translateX(-50%);
        font-size:10px;letter-spacing:.18em;color:#42505f;transition:opacity 1.2s ease;pointer-events:none;white-space:nowrap}
   .tip.off{opacity:0}
   #boot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:10px;
@@ -78,7 +78,7 @@
 
   @media (max-width:480px){
     .hd b{font-size:12px;letter-spacing:.3em}.hd i{font-size:7.5px}
-    .tip{bottom:max(12px,env(safe-area-inset-bottom));font-size:9px}
+    .tip{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 24px);font-size:9px}
     .lg{top:max(16px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));
         font-size:9px;line-height:1.85}
     .lg .n{display:none}
@@ -541,7 +541,8 @@ function build(data){
   var nodes = data.nodes.map(function(n,i){
     var ci = cix[n.cluster];
     if(ci === undefined){ ci = 0; }
-    return {i:i, id:n.id, label:n.label || String(n.id), full:n.full || n.label || String(n.id), ci:ci, x:0, y:0, vx:0, vy:0, deg:0, size:1.7, r:0, kind:0, rgb:[1,1,1]};
+    return {i:i, id:n.id, label:n.label || String(n.id), full:n.full || n.label || String(n.id), ci:ci,
+            x:0, y:0, vx:0, vy:0, deg:n.d || 0, size:1.7, r:0, kind:0, rgb:[1,1,1]};
   });
   var idx = {};
   nodes.forEach(function(n){ idx[n.id] = n.i; });
@@ -551,7 +552,7 @@ function build(data){
     var a = idx[l.from], b = idx[l.to];
     if(a===undefined || b===undefined || a===b) return;
     links.push({a:a, b:b, w:Math.min(2.2, l.w || 1), cross: nodes[a].ci !== nodes[b].ci, sel:0});
-    nodes[a].deg++; nodes[b].deg++;
+    nodes[a].deg = (nodes[a].deg|0) + 1; nodes[b].deg = (nodes[b].deg|0) + 1;
   });
 
   // 簇尺寸与节点颜色
@@ -565,9 +566,12 @@ function build(data){
      按平均算盘面会小到几倍簇半径，六个簇全叠在圆心，叠加起来一片死白（2026-12-08 实测）。 */
   var maxR = 0; cl.forEach(function(c){ if(c.r > maxR) maxR = c.r; });
   var ringR = maxR * LAYOUT.ringK * 1.85;
+  /* 宽屏上把环压成横椭圆：圆的星云放在 16:9 里，左右各空一大块（实测很空）。
+     手机竖屏保持正圆，竖屏本来就有上下余量。 */
+  var ARX = Math.min(1.34, Math.max(1.0, window.innerWidth/Math.max(1,window.innerHeight)));
   cl.forEach(function(c,i){
     var a = -Math.PI/2 + i * TAU / cl.length;   /* 从正上方起，顺时针 */
-    c.x = c.tx = Math.cos(a)*ringR;
+    c.x = c.tx = Math.cos(a)*ringR*ARX;
     c.y = c.ty = Math.sin(a)*ringR;
   });
 
@@ -577,7 +581,9 @@ function build(data){
     var rr = c.r * Math.sqrt((n.i*0.618)%1) * 0.92;
     n.x = c.x + Math.cos(a)*rr + (Math.random()-0.5)*6;
     n.y = c.y + Math.sin(a)*rr + (Math.random()-0.5)*6;
-    n.size = 3.0 + Math.min(2.4, Math.sqrt(n.deg)*0.42);
+    /* 节点是「星点」不是「光球」：真实图谱一簇两三百个点，3~5px 的光球在簇心叠成白饼，
+       云气的颜色全被吃掉（2026-12-08 实测）。压到 2.2~3.6px，让云气负责发光、节点负责位置。 */
+    n.size = 2.2 + Math.min(1.4, Math.sqrt(n.deg)*0.26);
     var t = 0.34 + Math.min(0.3, n.deg*0.012);
     var base = mix3(c.rgb, [0.88,0.93,0.99], 0.22);
     n.rgb = base;
@@ -586,7 +592,7 @@ function build(data){
   });
   // 度数高的节点更亮
   nodes.forEach(function(n){
-    n.alpha = 0.62 + Math.min(0.42, Math.sqrt(n.deg)*0.13);
+    n.alpha = 0.46 + Math.min(0.34, Math.sqrt(n.deg)*0.10);
   });
 
   return {clusters:cl, nodes:nodes, links:links, ringR:ringR, avgR:avgR};
@@ -892,7 +898,45 @@ function buildGPU(G, full){
            0.8+Math.random()*0.9, 0.34+Math.random()*0.44);
     }
   }
+  /* 正中再叠一颗更紧的核：环形布局中央是空的，没有它中间就是一个黑洞 */
+  var starR = Math.max(6, G.avgR*0.10), starN = 240;
+  for(I=0;I<starN;I++){
+    var sdx = gauss()*starR, sdy = gauss()*starR;
+    var sdd = Math.sqrt(sdx*sdx+sdy*sdy);
+    var sfall = Math.max(0, 1 - sdd/(starR*2.6));
+    mote(ccx+sdx, ccy+sdy, mix3([0.92,0.96,1.0], pale, Math.random()*0.3),
+         1.2+Math.random()*1.4, (0.55+Math.random()*0.45)*sfall);
+  }
   G.core = {x:ccx, y:ccy, r:coreR};
+
+  /* 密度归一（2026-12-08 实测补丁）
+     微粒是 4 团高斯 + 核心 + 节点亮尘叠出来的，簇心天然比边缘密几十倍；
+     ADD 混合下那里直接烧成一张白饼，颜色全丢。这里按网格统计密度，
+     对过密的格子按 sqrt(目标/实际) 压暗——稀疏处原样保留，热区不再过曝。 */
+  (function(){
+    var span = Math.max(120, (G.ringR + G.avgR) * 2.3);
+    var cell = span / 72, half = span / 2;
+    var grid = new Float32Array(72*72);
+    var i2, cx2, cy2, ci2;
+    for(i2=0;i2<w;i2++){
+      cx2 = ((mpos[i2*2] + half)/cell)|0;
+      cy2 = ((mpos[i2*2+1] + half)/cell)|0;
+      if(cx2<0||cx2>71||cy2<0||cy2>71) continue;
+      grid[cy2*72+cx2] += 1;
+    }
+    var total = 0, ncell = 0;
+    for(i2=0;i2<72*72;i2++){ if(grid[i2] > 0){ total += grid[i2]; ncell++; } }
+    var target = ncell ? (total/ncell)*1.9 : 1;
+    for(i2=0;i2<w;i2++){
+      cx2 = ((mpos[i2*2] + half)/cell)|0;
+      cy2 = ((mpos[i2*2+1] + half)/cell)|0;
+      if(cx2<0||cx2>71||cy2<0||cy2>71) continue;
+      ci2 = cy2*72+cx2;
+      var k2 = Math.min(1.0, Math.sqrt(target/Math.max(1, grid[ci2])));
+      mcol[i2*4+3] *= (0.25 + 0.75*k2);
+    }
+  })();
+
   R.motes = makeBuf({p:mpos, c:mcol, m:mmeta}, [['p',0,2],['c',1,4],['m',2,2]]);
   R.motesCount = w;
 
@@ -926,8 +970,8 @@ function buildGPU(G, full){
   gx0 /= G.clusters.length; gy0 /= G.clusters.length;
   hz[G.clusters.length*4]=gx0; hz[G.clusters.length*4+1]=gy0;
   hz[G.clusters.length*4+2]=G.avgR*1.25; hz[G.clusters.length*4+3]=G.avgR*1.25;
-  hc[G.clusters.length*4]=0.60; hc[G.clusters.length*4+1]=0.73; hc[G.clusters.length*4+2]=0.96;
-  hc[G.clusters.length*4+3]=0.34*(0.55+0.45*E);
+  hc[G.clusters.length*4]=0.64; hc[G.clusters.length*4+1]=0.79; hc[G.clusters.length*4+2]=1.00;
+  hc[G.clusters.length*4+3]=0.46*(0.55+0.45*E);
   var hv = gl.createVertexArray();
   gl.bindVertexArray(hv);
   var qb = gl.createBuffer();
@@ -1060,19 +1104,26 @@ function settle(){
   buildGPU(G, true);
   G.buildMs = performance.now()-_b0;
   /* 视野自适应 */
+  /* 取景按**簇的包围盒**算，不按节点 min/max：
+     图谱里总有几十个被弹簧拉远的点飘在外面，按节点取景会把整张图缩到 0.8 倍、
+     四周一圈黑边（2026-12-08 实测）。簇才是构图本体。 */
   var bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;
-  for(I=0;I<N;I++){ var nn=G.nodes[I];
-    if(nn.x<bx0)bx0=nn.x; if(nn.x>bx1)bx1=nn.x;
-    if(nn.y<by0)by0=nn.y; if(nn.y>by1)by1=nn.y; }
-  var pad = G.avgR*1.9 + 12;
+  for(I=0;I<G.clusters.length;I++){
+    var ck=G.clusters[I];
+    if(ck.x-ck.r < bx0) bx0 = ck.x-ck.r;
+    if(ck.x+ck.r > bx1) bx1 = ck.x+ck.r;
+    if(ck.y-ck.r < by0) by0 = ck.y-ck.r;
+    if(ck.y+ck.r > by1) by1 = ck.y+ck.r;
+  }
+  var pad = G.avgR*0.30 + 14;
   var bw = Math.max(120, bx1-bx0+pad*2), bh = Math.max(120, by1-by0+pad*2);
-  cam.tz = clamp(Math.min(VW/(bw*1.30), VH/(bh*1.30)), 0.16, 9);
+  cam.tz = clamp(Math.min(VW/(bw*1.20), VH/(bh*1.20)), 0.16, 9);
   cam.z = cam.tz;
   cam.tx = cam.x = (bx0+bx1)*0.5; cam.ty = cam.y = (by0+by1)*0.5;
   G.frameZ = cam.tz;
   if(DEBUG){
     var cen = G.clusters.map(function(c){return [Math.round(c.x),Math.round(c.y),Math.round(c.r)];});
-    console.log('LAYOUT|zoom='+cam.tz.toFixed(2)+'|bbox='+Math.round(bw)+'x'+Math.round(bh)+'|ringR='+Math.round(G.ringR)+'|clusters='+JSON.stringify(cen));
+    console.log('LAYOUT|zoom='+cam.tz.toFixed(2)+'|vw='+VW+'x'+VH+'|bbox='+Math.round(bw)+'x'+Math.round(bh)+'|pad='+Math.round(pad)+'|ringR='+Math.round(G.ringR)+'|clusters='+JSON.stringify(cen));
   }
   buildPickGrid();
   bootEl.classList.add('off');

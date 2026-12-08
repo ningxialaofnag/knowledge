@@ -109,7 +109,7 @@ def _build():
     out_nodes = []
     for nid, cid in picked.items():
         short, full = _label(nid, nodes[nid] or {})
-        n = {'id': nid, 'label': short, 'cluster': cid}
+        n = {'id': nid, 'label': short, 'cluster': cid, 'd': score(nid)}
         if full != short:
             n['full'] = full        # 只在被截断时才带全名，省一半体积
         out_nodes.append(n)
