@@ -5064,8 +5064,14 @@ function guCameraGL(now,dt){
   const next=(phase,dur,pause)=>{cam.phase=phase;cam.dur=dur;cam.t0=now+(pause||0);cam.zb=z;cam.cb=[c.x,c.y];};
   const D=cam.dur||1.2;
   if(cam.phase==='jump'){e=ease(D,ph);tz=cam.zb*Math.pow(z0*2.4/cam.zb,e);                   // 跃迁：飞到这个星系
-    if(ph>D){let bv=-1;cam.sub=null;for(let i=0;i<g.cls.length;i++){const p=GU.cls[g.cls[i]];if(p.named&&p.n>bv){bv=p.n;cam.sub=p;}}
-    cam.zt=Math.min(64,Math.max(z0*14,150/Math.max(cam.sub?cam.sub.r:1,0.1)));next('through',1.0);}}   // 扎多深：让这个星团在画面上摊到约 150 像素（小星团不用扎太深，大星团要扎得深才分得开星）
+    // 扎进哪个星团：挑这个星系里**星最多**的那个（原来挑「星最多而且有名字的」，结果挑中过只有 34 颗星的
+    // 小团，镜头照样推到 49 倍 —— 一屏就剩几十个点，看着像穿进了一片空）
+    if(ph>D){let sub=null;cam.sub=null;for(let i=0;i<g.cls.length;i++){const p=GU.cls[g.cls[i]];if(!sub||p.n>sub.n)sub=p;}
+      if(sub){cam.sub=sub;const el2=$('graphCanvas'),H2=el2.clientHeight||600;
+        // 扎多深：让这个星团在画面上摊到大半个屏幕（约 42% 的高度）；再夹在 2.6~30 倍之间，太浅看不进星、太深就散了
+        cam.zt=Math.min(z0*30,Math.max(z0*2.6,0.42*H2/Math.max(sub.r,0.08)));}
+      else cam.zt=z0*2.4;
+      next('through',1.0);}}
   else if(cam.phase==='through'){e=ease(D,ph);const a=subAt();tx=a[0];ty=a[1];tz=cam.zb*Math.pow(cam.zt/cam.zb,e);   // 穿云：一口气扎进最大的星团里（星光拉成线就是这一下）
     if(ph>D)next('drift',4.4);}
   else if(cam.phase==='drift'){const a=subAt();tx=a[0];ty=a[1];tz=cam.zt*(1-0.25*Math.min(1,ph/D));const w=Math.min(1,ph/1.2)*Math.max(0,1-Math.max(0,ph-(D-1.2))/1.2);
