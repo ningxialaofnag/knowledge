@@ -211,11 +211,56 @@ def detect_conflicts(materials: list[dict]) -> list[dict]:
 def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
           target_text: str = '', target_title: str = '被审查文稿') -> dict:
     """步骤2。返回 {'materials','libs_used','libs_disabled','conflicts'}。"""
+    task_text = spec.get('task_text') or ''
+    conv_hit = bool(CONV_HINT_RE.search(task_text))
+    win = spec.get('time_window') or {}
+    # 点名了「豆包的对话」又给了时间范围：先把范围钉死再取料，别再用全库检索碰运气。
+    # 实测旧路径：同一句话召回 6 条全是 DSH/小蜜/终端的对话，豆包那两天 122 块一块没进。
+    if win and conv_hit:
+        import writing_v2.convfetch as cf
+        src = cf.pick_source(task_text) or '对话/'
+        try:
+            avail, docs = cf.available(src, win['since'], win['until'])
+            conv_mat = cf.fetch(src, win['since'], win['until'], task_text)
+        except Exception as e:  # noqa: BLE001 取不到就退回全库，不许整条流水线挂掉
+            ru.log.warning('对话定向取料失败(%s): %s', src, e)
+            avail, docs, conv_mat = 0, 0, []
+        if conv_mat:
+            win.update({'mode': 'conv', 'source': src, 'available': avail,
+                        'docs': docs, 'kept': len(conv_mat), 'dropped': 0})
+            spec.setdefault('time_window', win)
+            spec.setdefault('constraints', []).append(
+                '本次素材是用户与「%s」在 %s 至 %s 的对话原文摘录（该区间共 %s 块），'
+                '方案须从这些对话里归纳他提出的问题、判断与要求；素材外的指标、数字一律不写'
+                % (src.replace('对话/', ''), win.get('since'), win.get('until'), avail))
+            materials = list(conv_mat)
+            if (target_text or '').strip():
+                materials.insert(0, {
+                    'lib': LIB_INTERNAL, 'title': target_title, 'source': '（用户提交）',
+                    'anchor': '#submitted', 'text': target_text.strip()[:20000],
+                    'score': 100, 'std_no': '', 'impl_date': '',
+                    'excerpt': _abs(target_text, spec.get('keywords') or []),
+                })
+            return {
+                'materials': materials,
+                'libs_used': [LIB_INTERNAL],
+                'libs_disabled': [LIB_STD, LIB_LIT],
+                'conflicts': [],
+            }
+        # 区间内确实没有该来源的对话：退回同来源最近日期的几条，如实标「区间外」
+        top = cf.nearest(src, win['since'], win['until'], task_text, k=win.get('min_keep', 6))
+        if top:
+            win.update({'mode': 'conv', 'source': src, 'available': 0,
+                        'docs': 0, 'kept': 0, 'topped_up': len(top), 'dropped': 0,
+                        'fallback': True})
+            spec.setdefault('time_window', win)
+            return {'materials': top, 'libs_used': [LIB_INTERNAL],
+                    'libs_disabled': [LIB_STD, LIB_LIT], 'conflicts': []}
+
     materials = _internal(spec, k_internal)
     # 问了「豆包的对话」就把对话类素材排前面：这类任务的依据本来就在聊天记录里
-    if CONV_HINT_RE.search(spec.get('task_text') or ''):
+    if conv_hit:
         materials.sort(key=lambda m: 0 if '对话' in (m.get('source') or '') else 1)
-    win = spec.get('time_window') or {}
     if (target_text or '').strip():
         # 被审查文稿排第一：审查意见的每一条都要能指回它的原句
         materials.insert(0, {

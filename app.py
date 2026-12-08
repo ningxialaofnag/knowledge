@@ -508,10 +508,18 @@ def _writing_answer(rep, q):
     ]
     _win = spec.get('time_window') or {}
     if _win:
-        lines.append('**时间范围**：%s；区间内命中 %s 条，区间外补足 %s 条，剔除 %s 条%s'
-                     % (_win.get('label') or '',
-                        _win.get('kept', 0), _win.get('topped_up', 0), _win.get('dropped', 0),
-                        '（区间内无一命中，已退回全库）' if _win.get('fallback') else ''))
+        if _win.get('mode') == 'conv':
+            lines.append('**时间范围**：%s；只从「%s」取料，区间内 %s 块 / %s 个文档，取样 %s 条进稿%s'
+                         % (_win.get('label') or '', _win.get('source') or '对话记录',
+                            _win.get('available', 0), _win.get('docs', 0),
+                            _win.get('kept', 0),
+                            ('（该来源区间内无记录，已退回最近日期 %s 条）' % _win.get('topped_up', 0))
+                            if _win.get('fallback') else ''))
+        else:
+            lines.append('**时间范围**：%s；区间内命中 %s 条，区间外补足 %s 条，剔除 %s 条%s'
+                         % (_win.get('label') or '',
+                            _win.get('kept', 0), _win.get('topped_up', 0), _win.get('dropped', 0),
+                            '（区间内无一命中，已退回全库）' if _win.get('fallback') else ''))
     lines += [
         '**初稿**：%s 字，其中 %s 处没有检索依据（已标红提示，需你确认）' % (
             (rep.get('draft') or {}).get('chars'),

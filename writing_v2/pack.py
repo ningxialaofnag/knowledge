@@ -148,10 +148,19 @@ def _materials_md(materials, route_res, out_dir, spec=None) -> str:
     win = (spec or {}).get('time_window') or {}
     if win:
         lines.append('- 时间范围：%s' % (win.get('label') or ''))
-        lines.append('- 区间内命中 %s 条；区间外补足 %s 条（清单里标「区间外」）；剔除 %s 条'
-                     % (win.get('kept', 0), win.get('topped_up', 0), win.get('dropped', 0)))
-        if win.get('fallback'):
-            lines.append('- 注意：指定区间内一条素材都没命中，已退回全库检索，结论请人工确认')
+        if win.get('mode') == 'conv':
+            lines.append('- 取料方式：只从「%s」按日期取，区间内共 %s 块 / %s 个文档，'
+                         '本次取样 %s 条进稿；未使用区间外素材'
+                         % (win.get('source') or '对话记录', win.get('available', 0),
+                            win.get('docs', 0), win.get('kept', 0)))
+            if win.get('fallback'):
+                lines.append('- 注意：该来源在区间内没有记录，已退回最近日期 %s 条（标「区间外」）'
+                             % win.get('topped_up', 0))
+        else:
+            lines.append('- 区间内命中 %s 条；区间外补足 %s 条（清单里标「区间外」）；剔除 %s 条'
+                         % (win.get('kept', 0), win.get('topped_up', 0), win.get('dropped', 0)))
+            if win.get('fallback'):
+                lines.append('- 注意：指定区间内一条素材都没命中，已退回全库检索，结论请人工确认')
     lines.append('')
     for lib, items in groups.items():
         lines.append('## %s（%d 条）' % (lib, len(items)))
