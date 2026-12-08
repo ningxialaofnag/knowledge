@@ -330,10 +330,20 @@ def search(q, limit=12):
     out = []
     for nid in hits[:limit]:
         n = nodes.get(nid) or {}
+        # 邻居用**完整名**，不用画布上的截断名：面板里要能点着名字继续查，
+        # 截成「附件2网络安全和信息化项目费用编制…」之后点下去永远匹配不到原节点。
+        # 同一对节点之间常有多条边（不同关系类型），按名字去重，否则列表里出现两次同样的名字。
         nbs = []
-        for _w, other in sorted(adj.get(nid) or [], key=lambda t: -t[0])[:10]:
+        seen_lb = set()
+        for _w, other in sorted(adj.get(nid) or [], key=lambda t: -t[0])[:14]:
             o = nodes.get(other) or {}
-            nbs.append({'l': _label(other, o)[0], 't': o.get('type') or ''})
+            lb = (o.get('label') or other)
+            if lb in seen_lb:
+                continue
+            seen_lb.add(lb)
+            nbs.append({'l': lb, 't': o.get('type') or ''})
+            if len(nbs) >= 10:
+                break
         out.append({
             'id': nid,
             'label': _label(nid, n)[0],
