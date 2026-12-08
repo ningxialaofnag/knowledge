@@ -29,6 +29,25 @@ def _replace_once(text: str, before: str, after: str) -> tuple[str, bool]:
     return text, False
 
 
+def _short_reason(fix: str, limit: int = 16) -> str:
+    """把「修改建议」压成能塞进正文括号的短语，且不切半个词。
+
+    2026-12-08 实测：原来直接 fix[:40]，中文在第 40 个字处被硬切，交付稿正文里
+    留下「【待确认：改为引用对话原意的表述并标记，或删除对现】」这种半句话——
+    用户读到的是一句断掉的话，比不标还糟。改法：取第一个分句，够短就用它；
+    仍然超长才截断，并显式加省略号（让人看出是缩略，不是原文）。
+    """
+    t = re.sub(r'\s+', '', fix or '')
+    if not t:
+        return '需人工核实'
+    t = re.split(r'[。；;！!？?]', t)[0]
+    head = re.split(r'[，,：:]', t)[0]
+    cand = head if 4 <= len(head) <= limit else t
+    if len(cand) > limit:
+        cand = cand[:limit].rstrip('，、或且并') + '…'
+    return cand or '需人工核实'
+
+
 def revise(text: str, audit_result: dict) -> dict:
     """步骤5。返回 {'text','changes','diff_md','applied','skipped'}。"""
     out = text or ''
@@ -47,7 +66,7 @@ def revise(text: str, audit_result: dict) -> dict:
             # 原判断写的是 '【待确认】'，而实际追加的是「【待确认：…】」，
             # 永远匹配不上，于是每轮都给同一句再贴一个标签（实测一句话挂三个）。
             if '【待确认' not in frag and '无检索依据' not in frag:
-                new_frag = frag + '【待确认：' + fix[:40] + '】'
+                new_frag = frag + '【待确认：' + _short_reason(fix) + '】'
             if new_frag == frag:
                 # 已经标过：不重复追加，也别记成一次「改动」（否则痕迹表里全是空改动）
                 skipped.append({'row': i, 'frag': frag,
