@@ -42,13 +42,13 @@ LABEL_MAX = 22
 # 连线数：900 条时 838 个点平均每点只摊到一条，画面上连不成网，只有几根直铁丝
 # （2026-12-08 用户实测反馈「没有连线、关系看不出来」）。提到 4200 且跨簇保底，
 # 才能织出"关系"的密度；每条约 8 个 float，内存/解析都还很小。
-LINK_MAX = 4200
+LINK_MAX = 6500
 # 跨簇边保底：两簇之间的桥说明"这类知识跟那类有关"，比簇内一团连线更能读出结构，
 # 所以先按权重取够 CROSS_MAX 条跨簇边，再用簇内边补满 LINK_MAX。
 # 但必须**按簇对配额**：权重最高的那些边几乎全落在同一对簇上（实体↔文档），
 # 1400 条平行线叠成一根白色光柱（2026-12-08 实测）。每对簇上限 CROSS_PER_PAIR 条，
 # 桥才会分散成关系网，而不是一根水管。
-CROSS_MAX = 900
+CROSS_MAX = 1200
 CROSS_PER_PAIR = 90
 # 1 跳补邻居：只按度数取 850 个点时，838/16438≈5%，一个度 29 的点在画面上
 # 平均只有 1.5 个可见邻居 —— 用户点开一颗星只看到一根线，等于「关系画不出来」。
@@ -137,8 +137,21 @@ def _build():
             continue
         cand.append((w, a, b))
     cand.sort(key=lambda x: -x[0])
-    cross = [t for t in cand if picked[t[1]] != picked[t[2]]]
-    inner = [t for t in cand if picked[t[1]] == picked[t[2]]]
+    # 每点保底 2 条边：纯按权重取，配额会被 hub 之间的边吃光，边缘点一根线都没有，
+    # 用户点开只看到 1 根线（2026-12-08 实测「关联 1 · 全库 27」）。
+    # 先给每个点保住前 2 条，剩下的再按权重分——网才铺得开。
+    per_node = {}
+    guar, rest = [], []
+    for t in cand:
+        a, b = t[1], t[2]
+        if per_node.get(a, 0) < 2 or per_node.get(b, 0) < 2:
+            per_node[a] = per_node.get(a, 0) + 1
+            per_node[b] = per_node.get(b, 0) + 1
+            guar.append(t)
+        else:
+            rest.append(t)
+    cross = [t for t in rest if picked[t[1]] != picked[t[2]]]
+    inner = [t for t in rest if picked[t[1]] == picked[t[2]]]
     # 按簇对配额取跨簇边：同一对簇之间只留权重最高的 CROSS_PER_PAIR 条，
     # 否则最高权重的那一对会独占全部配额、在画面上叠成一根白柱。
     per_pair = {}
@@ -155,7 +168,8 @@ def _build():
         if len(kept_cross) >= CROSS_MAX:
             break
     keep_cross = len(kept_cross)
-    cand = kept_cross + inner[:max(0, LINK_MAX - keep_cross)]
+    budget = max(0, LINK_MAX - len(guar) - keep_cross)
+    cand = guar + kept_cross + inner[:budget]
 
     # 一条边都没留下的点（补邻居补进来的边缘点）在图上只是游离的孤星，
     # 点了也看不到任何关系，直接不画，省得用户点了个「什么都没有」。
