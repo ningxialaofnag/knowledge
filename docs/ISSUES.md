@@ -1739,3 +1739,27 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 | S-02 | 星云页「雾蒙蒙」、点糊、不动 | 全屏 fbm 星云穹顶 + 星团大柔光 + 泛光过强；动画只有极慢摆动 | 删穹顶、柔光归零、泛光 0.24；星系自转 2 分钟一圈 + 自动俯冲 + 速度线 | 已修 |
 | S-03 | 拖拽/滚轮到一定幅度就卡死 | `zoomK` 夹在 0.32~2.4 | 改成 focus+距离模型，滚轮 2.5~900 无级；点星团名飞过去 | 已修 |
 | S-04 | 手机端星团名挤成一团 | 18 个标签全上，无移动端取舍 | 移动端只显示最大 5 个 + 上下错开 + 101px 间距过滤 | 已修 |
+
+## 2026-12-09 00:55 图谱页把左侧菜单弄丢了、名字被改、用户看到的和截图不一致
+
+用户 12-09 凌晨原话：「这个我看着的和你截的图不一样，我的系统一打开不一样」「你把名字改了，那个还是要叫知识图谱」
+「里面的菜单怎么都没了？那菜单不能弄没了呀，菜单你可以搞成透明的，悬浮在这个图谱的上面」「那个菜单它是要看信息的嘛，
+那那没了怎么看呀」「你叫知识星云，这个没啥用啊，它就是知识图」。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-05 | 打开「知识星云」后左侧菜单整个消失，看不到文档/知识块/图谱数 | `static/nebula3d.html` 是独立整页，没有主程序的 `.side` 菜单；菜单项 onclick 直接 `location.href` 跳走 | 页内加半透明浮层菜单 `#rail`（`backdrop-filter:blur(18px)` + rgba 0.52~0.58，宽 214 / 窄屏 196）：品牌 + 知识/管理/历史/系统四组共 11 项，与主菜单一致；底部「服务运行中 / 文档 / 知识块 / 图谱」实时取 `/api/stats`。桌面默认展开，右上 `‹` 收起（记 localStorage）；≤760 变成 ☰ 抽屉 + 遮罩。主程序新增 `/?page=<view>` 深链（`URLSearchParams` → `go()`），浮层菜单点回各页不丢菜单 | 已修 |
+| S-06 | 菜单项被改叫「知识星云」 | 上一轮把页面当新东西命名，用户只认「知识图谱」 | 页面 title / 大标题 / 页脚 / 主菜单 / 提示全改回「知识图谱」（KNOWLEDGE GRAPH）；「星云」只留在内部注释和旧台账里。注意：Git 提交里的旧说明不改，往回翻看到「知识星云」指的是同一页 | 已修 |
+| S-07 | 用户看到的页子和截图不一样 | ① `Flask(__name__)` 自带 `/static/<path>` 路由排在自定义 `static_files` 前面，html 一直发 `public, max-age=3600`，改版后浏览器还跑旧版；② 页面镜头一直在飞，任何静止截图都只是某一刻 | `Flask(__name__, static_folder=None)` 关掉内置路由（仓库无 `url_for('static')` 依赖），自定义路由接管：`.html` → `no-cache, must-revalidate`，js/css 仍 3600。另加 `?still=1&t=<秒>` 冻结帧参数，截图核对用 | 已修 |
+| S-08 | 平板/竖屏 768×1024 星系右侧被切掉，左边又被菜单压住 | 左侧浮层占了 196px，`fitCamera` 只按竖直 FOV 算距离，扁盘横向装不下 | ① `camera.setViewOffset`：投影中心右移半个菜单宽（`-rail/2`），标签用同一投影所以自动对齐；② `fitCamera` 改成「竖直、水平都要装下」：可见宽 = `innerWidth - 菜单宽`，扁盘按 `0.72r` 估，距离取两者较大值 | 已修 |
+| S-09 | 平板 768 宽时底部页脚和「拖拽旋转…」提示压在一起 | 页脚从菜单右侧起排，提示居中，窄屏两者相撞 | `≤1180` 隐藏 `.hint`；菜单收窄到 196；`≤760` 品牌区下移 54px 避开 ☰ | 已修 |
+
+证据：① 1600×900 `shots/graph_rail_desk.png`（菜单 + 星系居中）、1440×900 `shots/graph_rail_panel.png`（点名字右侧详情）、
+768×1024 `shots/graph_rail_tablet.png`（不再切边）、390×844 `shots/graph_rail_phone.png` / `graph_rail_phone_menu.png`（☰ 抽屉）。
+② 浮层条目实测 `href=/?page=dash|agent|search|docs|wiki|extlib|eval|conv|settings`，计数 9,632 / 101,488 / 17,363；
+`/?page=docs` 打开后 `.view.active=#v-docs`、标题「文档管理」。③ `curl -sI /static/nebula3d.html` → `cache-control: no-cache, must-revalidate`；
+`/static/three/build/three.module.js` → `public, max-age=3600`。④ `tools/ui/audit.py` 全档位末行 `== FAIL: 0 ==`。
+
+遗留：① 浮层菜单的条目是 HTML 手写的，和 `templates/main.html` 的 `.side` 是**两份**，以后加菜单项要两处一起改
+（已在两处注释里标了）；② 菜单压住的那条仍是半透明遮着的，收起 `‹` 后星系会重新居中（`resize` 触发 `applyRailOffset`）；
+③ `templates/nebula.html`（`/nebula` 路由）是更早的原型，已无入口，下次可删。

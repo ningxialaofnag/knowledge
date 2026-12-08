@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
 <title>知识图谱 · Knowledge Graph</title>
 <style>
   *{box-sizing:border-box}
@@ -89,12 +90,18 @@
     border-radius:10px;border:1px solid rgba(120,170,255,.26);background:rgba(12,20,34,.72);color:#bcd6f2;
     font-size:15px;cursor:pointer;place-items:center;backdrop-filter:blur(10px)}
   #railMask{display:none;position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.5)}
+  /* 平板 / 窄笔记本：菜单收窄一点，底部提示会压到页脚，干脆不显示 */
+  @media (max-width:1180px){
+    :root{--rail:196px}
+    .hint{display:none}
+  }
   @media (max-width:760px){
     header{left:18px;top:62px} h1{font-size:16px;letter-spacing:.16em}
     aside{right:8px;left:8px;width:auto;top:auto;bottom:64px;max-height:52vh}
     .hint{display:none} footer{left:18px;bottom:16px;font-size:9.5px}
     .tool{right:10px;bottom:14px}
     #railBtn{display:grid}
+    .rail-brand{padding-top:54px}
     #rail{width:min(78vw,252px);transform:translateX(-102%);
       background:linear-gradient(180deg,rgba(11,17,28,.90),rgba(9,14,24,.88))}
     body.rail-open #rail{transform:none}
@@ -176,6 +183,20 @@ renderer.toneMappingExposure = 0.98;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 4000);
+/* 左侧菜单浮在图上会压住星系左边一条：把镜头投影中心往右挪半个菜单宽，
+   星系落在「看得见的那块」正中间。标签走同一套投影，所以也跟着对齐。 */
+function railOffset() {
+  if (innerWidth <= 760 || document.body.classList.contains('rail-min')) return 0;
+  const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rail'));
+  return isNaN(v) ? 0 : v;
+}
+function applyRailOffset() {
+  const off = railOffset();
+  if (off > 0.5) camera.setViewOffset(innerWidth, innerHeight, -off / 2, 0, innerWidth, innerHeight);
+  else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+applyRailOffset();
 
 /* ── 背景星 + 尘埃 ───────────────────────────────── */
 const STAR_VS = 'uniform float uTime,uScale;attribute float aSize,aSeed;varying vec3 vCol;varying float vFade;'
@@ -341,8 +362,13 @@ fetch('./atlas3d.json').then(r => r.json()).then(d => {
 function fitCamera() {
   let r = 30;
   CLUSTERS.forEach(c => r = Math.max(r, Math.hypot(c.x, c.y, c.z)));
-  let k = Math.min(240, r / Math.tan(THREE.MathUtils.degToRad(55 * 0.5)) * 1.0);
-  if (camera.aspect < 1) k *= Math.min(1.45, Math.pow(1 / Math.max(0.45, camera.aspect), 0.4));
+  /* 竖直要装下，水平也要装下：左侧菜单占掉一条后，能看的宽度比 innerWidth 窄，
+     只按竖直 FOV 算的话，竖屏 / 平板会把星系右边切掉（2026-12-09 用户反馈）。
+     星系是扁盘不是整球，水平方向按 0.72r 估。 */
+  const vw = Math.max(320, innerWidth - railOffset());
+  const tanV = Math.tan(THREE.MathUtils.degToRad(55 * 0.5));
+  const tanH = tanV * (vw / innerHeight);
+  let k = Math.max(r / tanV, (r * 0.72) / tanH);
   fitDist = Math.min(300, k);
   camDist = camDistGoal = fitDist;
 }
@@ -667,6 +693,7 @@ fetch(KB + 'api/stats').then(r => r.json()).then(s => {
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
+  applyRailOffset();
   renderer.setSize(innerWidth, innerHeight);
   composer.setSize(innerWidth, innerHeight);
   if (dataMat) dataMat.uniforms.uH.value = innerHeight * 0.5;
