@@ -45,7 +45,11 @@ LABEL_MAX = 22
 LINK_MAX = 4200
 # 跨簇边保底：两簇之间的桥说明"这类知识跟那类有关"，比簇内一团连线更能读出结构，
 # 所以先按权重取够 CROSS_MAX 条跨簇边，再用簇内边补满 LINK_MAX。
-CROSS_MAX = 1400
+# 但必须**按簇对配额**：权重最高的那些边几乎全落在同一对簇上（实体↔文档），
+# 1400 条平行线叠成一根白色光柱（2026-12-08 实测）。每对簇上限 CROSS_PER_PAIR 条，
+# 桥才会分散成关系网，而不是一根水管。
+CROSS_MAX = 900
+CROSS_PER_PAIR = 90
 MIN_LINK_W = 1
 
 
@@ -112,8 +116,23 @@ def _build():
     cand.sort(key=lambda x: -x[0])
     cross = [t for t in cand if picked[t[1]] != picked[t[2]]]
     inner = [t for t in cand if picked[t[1]] == picked[t[2]]]
-    keep_cross = min(len(cross), CROSS_MAX)
-    cand = cross[:keep_cross] + inner[:max(0, LINK_MAX - keep_cross)]
+    # 按簇对配额取跨簇边：同一对簇之间只留权重最高的 CROSS_PER_PAIR 条，
+    # 否则最高权重的那一对会独占全部配额、在画面上叠成一根白柱。
+    per_pair = {}
+    kept_cross = []
+    for t in cross:
+        a, b = t[1], t[2]
+        ca, cb = picked[a], picked[b]
+        k = (ca, cb) if ca < cb else (cb, ca)     # 按**簇对**配额，不是按节点对
+        n = per_pair.get(k, 0)
+        if n >= CROSS_PER_PAIR:
+            continue
+        per_pair[k] = n + 1
+        kept_cross.append(t)
+        if len(kept_cross) >= CROSS_MAX:
+            break
+    keep_cross = len(kept_cross)
+    cand = kept_cross + inner[:max(0, LINK_MAX - keep_cross)]
 
     out_nodes = []
     for nid, cid in picked.items():
