@@ -3382,10 +3382,18 @@ function graphPickCore(all,edges,cap,keep){
   const addWith=(n,k)=>{if(chosen.has(n.id))return;chosen.add(n.id);
     const nb=(adj.get(n.id)||[]).slice().sort((x,y)=>d(y[0])-d(x[0]));
     for(let i=0;i<nb.length&&i<k&&chosen.size<fill;i++)chosen.add(nb[i][0]);};
+  // 六成名额留给「连接最多的文档 + 它们最强的邻居」——每个星团都有主心骨；
+  // 剩下四成必须「均匀抽样」，不能继续挑度数高的：星团里的点按离枢纽多远排内外圈，
+  // 只留枢纽和邻居，外围一圈全没了，整片星云就缩成中心一个小点（2026-12-08 晚实测：裁到 4000 档时画面只剩中间一撮）。
+  const core=Math.round(fill*0.6);
   const docs=all.filter(n=>n.type==='source'&&adj.has(n.id)).sort((a,b)=>d(b.id)-d(a.id));
-  for(const n of docs){if(chosen.size>=fill)break;addWith(n,16);}
-  const rest=all.filter(n=>!chosen.has(n.id)).sort((a,b)=>d(b.id)-d(a.id));
-  for(const n of rest){if(chosen.size>=fill)break;chosen.add(n.id);}
+  for(const n of docs){if(chosen.size>=core)break;addWith(n,16);}
+  const rest=all.filter(n=>!chosen.has(n.id)).sort((a,b)=>a.id<b.id?-1:(a.id>b.id?1:0));
+  const need=Math.max(0,fill-chosen.size);
+  if(need>0&&rest.length){
+    const step=rest.length/need;
+    for(let i=0;i<need;i++){const j=Math.min(rest.length-1,Math.floor(i*step));chosen.add(rest[j].id);}
+  }
   return all.filter(n=>chosen.has(n.id));
 }
 let GADJ=null;
