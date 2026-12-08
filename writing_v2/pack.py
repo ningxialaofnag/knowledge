@@ -29,52 +29,123 @@ def _safe(name: str, fallback: str = '文稿') -> str:
     return (s[:40] or fallback)
 
 
-_LEAD_RE = re.compile(
-    r'^(好|嗯|那么|那|行|可以|ok|OK|请你?|麻烦你?|你现在|根据|按照|依据|基于|结合|参考|'
-    r'用|拿|聊天记录|对话记录|通话记录|聊天|记录|素材|材料|资料|文档|文件|'
-    r'帮我|帮|生成|撰写|起草|写|做|出|拟|整理|汇总|一份|一个|一篇|个|份)')
+# 公文文种：标题里「关于……的通报/通知」的「的」是规范用法，不能删；
+# 方案/报告这类工作文稿删掉「的」更像标题。两套规矩分开。
+_GW_GENRES = {'通知', '请示', '批复', '函', '意见', '会议纪要', '纪要', '决议', '决定',
+              '公告', '通告', '议案', '报告', '审查意见', '立项建议书', '审查报告'}
+_SKIP_GENRE = {'', '其他', '文稿', '通用', '未知', '未定'}
+_END_WORDS = ('通知', '请示', '批复', '函', '意见', '纪要', '决议', '决定', '公告', '通告',
+              '议案', '报告', '方案', '建议书', '说明', '总结', '计划', '大纲', '开篇', '开头',
+              '要点', '清单', '台账')
+
+_FILL = (r'(?:嗯|啊|呃|哎|哦|那个|这个|就是|好吧|好|行|可以|ok|OK|那么|那|然后|接着|'
+         r'接下来|另外|此外|同时|并且|并|以及|还有|再|顺便|现在|先|就|要|需要|得|'
+         r'请你|请|麻烦你|麻烦|你|您)')
+_VERB = (r'(?:帮我|帮我们|帮|给我|帮忙)?(?:生成|撰写|起草|编写|写|做|出|拟|整理|汇总|'
+         r'搞|弄|制作|输出|形成|升级改造|改造|优化|改进)')
+_QUAN = r'(?:一[份个篇段套张]|个|份|篇|段|套)'
+_BASIS_HEAD = (r'(?:请?你?|麻烦你?)?(?:现在)?(?:要)?(?:根据|按照|依据|基于|结合|参考|'
+               r'综合|用|拿|从)')
+_BASIS_WORDS = r'对话|记录|聊天|通话|素材|材料|资料|文件|文档|知识库|Wiki|库'
+# 光秃秃的素材名（「聊天记录」「素材」）不是标题
+_MAT_WORDS = {'聊天记录', '对话记录', '通话记录', '记录', '素材', '材料', '资料',
+              '文档', '文件', '内容', '聊天'}
+
+
+def _clean_ask(t: str) -> str:
+    """剥掉「好，那你现在帮我写一份」这类引子，只留正文主体。"""
+    for _ in range(8):
+        before = t
+        t = re.sub(r'^[\s，,、。；;：:？！?]+', '', t)
+        t = re.sub(r'^' + _FILL + r'[\s，,、]*', '', t)
+        t = re.sub(r'^' + _VERB + r'[\s]*', '', t)
+        t = re.sub(r'^' + _QUAN + r'[\s]*', '', t)
+        if t == before:
+            break
+    t = re.sub(r'(这个|那个)', '', t)
+    t = re.sub(r'^(怎么|如何|怎样|怎么样|能否|能不能|可不可以|是否)', '', t)
+    t = re.sub(r'[，,。；;、\s：:！!？?]+$', '', t)
+    t = re.sub(r'^(吧|吧，|的话)', '', t)
+    return t.strip()
 
 
 def _title_of(spec: dict) -> str:
     """从任务原话里取出一个像标题的短语，别把聊天口语当文稿标题。
 
-    2026-12-08 实测：用户说「好，那你现在根据我和豆包的近几天的通话记录。聊天记录，
-    帮我生成一个知识中枢的升级改造方案。」，交付的 Word 首页标题就是这一整句口语——
-    连「好，那你现在」都印在标题上，不像稿子，像聊天记录截图。
+    语音输入的请求几乎都是「引子 + 依据从句 + 请求动词 + 主体」：
+      「好，那你现在根据我和豆包的近几天的通话记录。聊天记录，帮我生成一个知识中枢的升级改造方案。」
+      「请你根据我和豆包近几天的对话，以及他提的一些建议以及我的一些想法，然后生成一个智能中枢。升级的一个方案。」
+    期望标题是「知识中枢升级改造方案」「智能中枢升级方案」。
 
-    做法：按分句/逗号切成小段，从前往后逐段丢弃「应声词、依据从句、请求动词」这类
-    引子（丢弃条件是：这一段以这些词开头，且丢掉之后还剩 ≥8 个字），直到剩下的主语
-    部分稳定；再删「的」，得到「知识中枢升级改造方案」这种短语。剥完太短才回落体裁名。
+    2026-12-08 实测两次翻车（都是把口语整句印上 Word 首页）：
+      ① 只按标点切段时，「以及他提的一些建议…」开头不是引子词，整句被当标题；
+      ② 「你用这个豆包…」以「你」开头，引子词表里没有，标题 = 原话 45 字。
+    所以改成：先按标点 + 连接词（以及/然后/同时…）切细，再逐句判定这一句是
+    「依据从句 / 素材名 / 要求从句」还是一句「真正要的东西」，从第一句真正要的
+    开始往后拼，遇到要求从句就停；最后剥引子、去指示代词、按文种决定留不留「的」。
     """
     raw = (spec.get('task_text') or '').strip()
-    genre = (spec.get('genre') or '文稿').strip()
+    genre = (spec.get('genre') or '').strip()
+    if not raw:
+        return genre or '文稿'
 
-    # 1) 先按句号/分号/逗号切段，逐段剥引子
-    segs = [x for x in re.split(r'[。；;，,]', raw) if x.strip()]
-    while len(segs) > 1 and _LEAD_RE.match(segs[0].strip()):
-        rest = '，'.join(x.strip() for x in segs[1:])
-        if len(re.sub(r'[^\u4e00-\u9fa5A-Za-z0-9]', '', rest)) < 8:
-            break
-        segs = segs[1:]
-    t = segs[0].strip() if segs else ''
-    # 2) 段内再剥：应声词 → 称呼/请求 → 动词 → 数量词，剥到不再变化
-    for _ in range(5):
-        before = t
-        t = re.sub(r'^(那|那么|嗯|好|行|可以)[\s，,、]*', '', t)
-        t = re.sub(r'^(请您?|麻烦您?|你|您)(现在)?(给我)?', '', t)
-        t = re.sub(r'^(现在)?(帮我|帮)?', '', t)
-        t = re.sub(r'^(生成|撰写|起草|写|做|出|拟|整理|汇总)', '', t)
-        t = re.sub(r'^(一份|一个|一篇|个|份)', '', t)
-        t = re.sub(r'^[\s，,、。；;：:]+', '', t)
-        if t == before:
-            break
-    t = re.sub(r'[，。；;、\s]+$', '', t).replace('的', '')
+    # 1) 切细：标点 + 连接词都当分隔
+    parts = re.split(r'[。；;，,、\n？?！!]+|(?=以及|然后|接着|另外|此外|同时)', raw)
+    segs = [p.strip() for p in parts if p and p.strip()]
+
+    def _is_basis(c: str) -> bool:
+        """依据从句：「根据/综合…对话/记录/素材」；或「他提的一些建议」这类指代内容。"""
+        if re.search(r'(我|他|她|咱)(提|说|讲|给|写|发)?的?(一些)?的?'
+                     r'(建议|想法|意见|看法|思路|要求)', c):
+            return True
+        return bool(re.match(r'^' + _BASIS_HEAD, c)) and bool(re.search(_BASIS_WORDS, c))
+
+    def _is_demand(c: str) -> bool:
+        """要求/约束从句：「重点核查…」「务必…」「并…」，不进标题。"""
+        return bool(re.match(r'^(重点|主要|特别|尤其|务必|一定|请|要|需要|并将|并|同时|'
+                             r'另外|以及|还有|即|具体|其余|其他|其余的都)', c))
+
+    def _is_question(c: str) -> bool:
+        return c.endswith(('吗', '呢', '吧')) or bool(
+            re.match(r'^(你|您)?(能|可以|会不会|是否)', c))
+
+    # 2) 找「真正要的东西」：跳过引子、依据从句、光杆素材名、强调句
+    keep: list[str] = []
+    started = False
+    for seg in segs:
+        c = _clean_ask(seg)      # 先剥掉「那/你现在/帮我/一份」再判性质
+        if not c:
+            continue
+        if not started:
+            if _is_basis(c) or c in _MAT_WORDS:
+                continue
+            if re.fullmatch(_FILL, c) or len(re.sub(r'[^\u4e00-\u9fa5A-Za-z0-9]', '', c)) <= 2:
+                continue
+            if re.match(r'^(尤其|特别是|主要是|就是|只是|只|单)', c) and len(c) <= 14:
+                continue
+            started = True
+        else:
+            if _is_demand(c) or _is_basis(c) or _is_question(c) or c in _MAT_WORDS:
+                break
+        keep.append(c)
+    t = ''.join(keep) if keep else raw
+
+    t = _clean_ask(t)
+    # 3) 「关于」：公文文种保留（关于…的通知），工作文稿去掉（…方案）
+    if t.startswith('关于') and genre not in _GW_GENRES:
+        t = _clean_ask(t[2:])
+    # 4) 「的」：公文规范用法保留，工作文稿删掉更像标题
+    if genre not in _GW_GENRES and not t.startswith('关于'):
+        t = t.replace('的', '')
+    t = re.sub(r'一[份个篇段套]', '', t)   # 「提升的一个方案」→「提升方案」
     if t.startswith('我') and len(t) > 8:
         t = t[1:]
-    if len(t) < 6:
-        return genre
+    if len(t) < 4:
+        return genre or '文稿'
     t = t[:40]
-    if genre and genre not in t and len(t) < 24 and not t.endswith('方案'):
+    # 5) 补文种：只补一次，且不在「其他/文稿」这种通用体裁上乱贴
+    if (genre and genre not in _SKIP_GENRE and genre not in t
+            and len(t) < 24 and not t.endswith(_END_WORDS)):
         t = t + genre
     return t
 
