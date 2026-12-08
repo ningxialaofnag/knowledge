@@ -263,45 +263,25 @@ def sync_bus(state, verbose=True):
 
 
 
-# config.XIAOMI_OPS 已经由 APPS_ROOT 派生并可用 RAG_XIAOMI_OPS 覆盖；
-# 2026-12-07 审计前这里写死 /vol2/@appdata/...，换盘就静默同步不到小蜜的对话。
-XIAOMI_CONV_DIR = os.path.join(config.XIAOMI_OPS, 'exchange', 'conversations')
-
-
 def sync_xiaomi(state, verbose=True):
-    """小蜜那边导出的对话（按天 JSON 数组）也并进来，session 记 xiaomi:<日期>。
-    对方只要把文件写到 XIAOMI_CONV_DIR/YYYY-MM-DD.json 即可，格式 [{role,time,text,id?}]。"""
-    if not os.path.isdir(XIAOMI_CONV_DIR):
+    """WorkBuddy（小蜜）的会话归档并进「对话记录」的「巴比」来源。
+
+    2026-12-08 查出的缺陷：这里原来读 XIAOMI_OPS/exchange/conversations/*.json，
+    但 WorkBuddy 后来改成把会话导出成 md、POST /api/upload 到
+    sources/workdocs/对话/xiaomi/，那个 exchange/conversations 目录根本不存在——
+    于是 12-07、12-08 每天静默返回 0 条，界面上「巴比」空的。
+
+    现在改为解析真正落地的 md（conv_import_xiaomi.py），和豆包导入器同构：
+    幂等（session+seq 去重）、UTC 转本地后再分天。
+    """
+    try:
+        import conv_import_xiaomi as xm
+        r = xm.run(dry_run=False, verbose=False)
+    except Exception as e:          # 导入器自身出错不能拖垮 DSH/总线同步
+        if verbose:
+            print(f'[xiaomi] 导入失败：{e}')
         return 0
-    n = 0
-    for f in sorted(glob.glob(os.path.join(XIAOMI_CONV_DIR, '*.json'))):
-        day = os.path.basename(f)[:-5]
-        if not day.startswith('20'):
-            continue
-        try:
-            arr = json.load(open(f, encoding='utf-8'))
-        except Exception:
-            continue
-        if not isinstance(arr, list):
-            continue
-        entries = []
-        for i, m in enumerate(arr):
-            if not isinstance(m, dict):
-                continue
-            text = (m.get('text') or m.get('content') or '').strip()
-            if not text or is_noise(text):
-                continue
-            hh = m.get('time') or '00:00:00'
-            try:
-                ts = int(datetime.strptime(f'{day} {hh}', '%Y-%m-%d %H:%M:%S').timestamp() * 1000)
-            except Exception:
-                ts = 0
-            entries.append({
-                'session': 'xiaomi', 'seq': m.get('id') or i,
-                'role': m.get('role') or 'user', 'time': hh, 'ts': ts,
-                'text': text[:MAX_TEXT],
-            })
-        n += append_to_day(day, entries)
+    n = int(r.get('added') or 0)
     if verbose and n:
         print(f'[xiaomi] 新增 {n} 条')
     return n
@@ -324,12 +304,17 @@ def chunk_and_ingest(state, verbose=True):
             if not isinstance(m, dict):
                 continue
             sid = m.get('session') or ''
-            if not (sid.startswith('dsh:') or sid in ('bus', 'xiaomi')):
+            if not (sid.startswith('dsh:') or sid == 'bus' or sid.startswith('xiaomi')):
                 continue
             groups.setdefault(sid, []).append(m)
         for sid, arr in groups.items():
             arr.sort(key=lambda x: (x.get('ts') or 0, x.get('seq') or 0))
-            tag = ('bus' if sid == 'bus' else ('xm' if sid == 'xiaomi' else sid.replace('dsh:', '')[:8]))
+            if sid == 'bus':
+                tag = 'bus'
+            elif sid.startswith('xiaomi'):
+                tag = 'xm' + (sid.split(':', 1)[1][:6] if ':' in sid else '')
+            else:
+                tag = sid.replace('dsh:', '')[:8]
             for k in range(0, len(arr), CHUNK_MSGS):
                 part = arr[k:k + CHUNK_MSGS]
                 text = '\n'.join(
