@@ -3672,7 +3672,13 @@ function guBuild(gn,ge){
   GU.gal=gal;GU.cls=cls;GU.RZ=Math.max(Rball,300);GU.k=K;GU.bb=null;GU.ax=1;GU.ay=1;
   if(GL_WANT&&GLAYOUT!=='radial'&&GLAYOUT!=='cluster'){
     const aw=Math.max(200,vw-40),ah=Math.max(200,vh-100),ar=aw/ah;
-    if(ar>=1.1){GU.ax=Math.min(2.6,Math.sqrt(ar)*1.55);}else if(ar<=0.9){GU.ay=Math.min(2.3,Math.sqrt(1/ar)*1.55);}
+    // 宇宙按窗口比例摊成一个椭圆：宽屏往左右拉开星系之间的距离、竖屏往上下拉，两个方向同时填满
+    // （只拉星系彼此的距离，每个星系自己的星还是圆的 —— 拉的是摆位，不是星点）
+    // 原来是按 sqrt(宽高比)*1.55 估的，1600×900 上估出 2.23 倍，横向撑得太宽，纵向就白留了三分之一
+    let bx=1,by=1;
+    for(const g of gal)for(const ci of g.cls){const c=cls[ci];bx=Math.max(bx,Math.abs(g.mx+c.ox)+c.r);by=Math.max(by,Math.abs(g.my+c.oy)+c.r);}
+    const rat=bx/Math.max(by,1);
+    if(rat<ar){GU.ax=Math.min(3.4,ar/rat);GU.ay=1;}else{GU.ax=1;GU.ay=Math.min(3.0,rat/ar);}
     // 适配框按所有星点真正的落点取 99.6 分位（不按星系名义半径、也不按最大值）：
     // 按最大值算，最外圈那几个零星的点会把整张图压小一圈 —— 改之前 17243 个点只铺满 46% 宽、45% 高，四周一大圈空黑
     const ax0=GU.ax,ay0=GU.ay,xs=new Float64Array(N),ys=new Float64Array(N);let kk=0;
