@@ -46,10 +46,14 @@ def _check_marked(text, materials):
         for s in D.SENT_SPLIT.split(para):
             s = s.strip()
             if D.MARK in s:
-                rows.append(_row(s[:120], '（无对应规范原文）',
-                                 '该句在本次召回的素材中找不到依据，属于推演内容',
-                                 '补检索到原文后改写；无法补到的，删除或改为待核实表述',
-                                 '—', '高'))
+                r = _row(s[:120], '（无对应规范原文）',
+                         '该句在本次召回的素材中找不到依据，属于推演内容',
+                         '补检索到原文后改写；无法补到的，删除或改为待核实表述',
+                         '—', '低')
+                # 打标是「如实交代」不是「违规」：不参与合规扣分，只单列一处计数。
+                # 否则越守规矩扣得越狠（旧口径每句 -6，5 句就 70 分）。
+                r['无依据'] = True
+                rows.append(r)
     return rows
 
 
@@ -308,13 +312,15 @@ def audit(text: str, materials: list[dict], spec: dict | None = None,
         rows += _llm_rows(text, materials)
     rows = _dedupe(rows)
 
-    penalty = sum(SEV_PENALTY.get(r.get('严重程度'), 3) for r in rows)
+    penalty = sum(SEV_PENALTY.get(r.get('严重程度'), 3) for r in rows
+                  if not r.get('无依据'))
     score = max(0, 100 - min(PENALTY_CAP, penalty))
+    ungrounded = sum(1 for r in rows if r.get('无依据'))
     by_lib = {}
     for r in rows:
         by_lib[r['来源库']] = by_lib.get(r['来源库'], 0) + 1
     return {'rows': rows, 'score': score, 'checked': len(D.SENT_SPLIT.split(text or '')),
-            'by_lib': by_lib, 'passed': not rows}
+            'by_lib': by_lib, 'passed': not rows, 'ungrounded': ungrounded}
 
 
 def to_markdown(result: dict) -> str:
