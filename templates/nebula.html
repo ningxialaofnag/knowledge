@@ -320,19 +320,15 @@ var P_DOT = prog(
 var P_LINE = prog(
 '#version 300 es\n'+
 'precision highp float;\n'+
-'layout(location=0) in vec2 aA;\n'+
-'layout(location=1) in vec2 aB;\n'+
-'layout(location=2) in vec4 aCA;\n'+
-'layout(location=3) in vec4 aCB;\n'+
-'layout(location=4) in float aSel;      /* 0普通 1压暗 2相邻 3直连 */\n'+
+'layout(location=0) in vec2 aP;\n'+
+'layout(location=1) in vec4 aC;\n'+
+'layout(location=2) in float aSel;      /* 0普通 1压暗 2相邻 3直连 */\n'+
 'uniform vec2 uRes; uniform vec3 uCam; uniform float uAlpha; uniform float uSelOn;\n'+
 'out vec4 vCol;\n'+
 'void main(){\n'+
-'  int e = gl_VertexID & 1;\n'+
-'  vec2 w = e==0 ? aA : aB;\n'+
-'  vec2 p = (w - uCam.xy) * uCam.z;\n'+
+'  vec2 p = (aP - uCam.xy) * uCam.z;\n'+
 '  gl_Position = vec4(p.x/(uRes.x*.5), -p.y/(uRes.y*.5), 0., 1.);\n'+
-'  vec4 c = e==0 ? aCA : aCB;\n'+
+'  vec4 c = aC;\n'+
 '  float m = 1.;\n'+
 '  if(uSelOn > .5){\n'+
 '    if(aSel < .5) m = .28;\n'+
@@ -462,7 +458,7 @@ var LAYOUT = {
   repelCut: 20,       // 节点斥力截断（世界单位）
   spring: 0.22,       // 簇内弹簧（相连的点必须真靠拢，否则边全成平行长线）
   springRest: 13,     // 簇内理想边长
-  crossSpring: 0.0035, // 跨簇弹簧（太大会把两个大簇拉成一根白柱）
+  crossSpring: 0,      // 跨簇弹簧必须为 0：任何拉力都会把两簇之间所有桥的端点排成一条直线（白绳）
   anchor: 0.014,      // 向簇心的向心力
   clusterPush: 1.9,   // 簇间互斥
   iter: 220,          // 收敛迭代
@@ -635,6 +631,9 @@ function relax(G, iter){
 }
 
 /* ---------------------------------------------------------------- 6. 视口 / 相机 */
+var QS = new URLSearchParams(location.search);
+var NOHAZE = QS.has('nohaze'), NOLINE = QS.has('noline'),
+    NOMOTE = QS.has('nomote'), NODUST = QS.has('nodust'), NONODE = QS.has('nonode'), NOSIG = QS.has('nosig');
 var cam = {x:0, y:0, z:1, tx:0, ty:0, tz:1};
 function view(){ return {w:VW, h:VH}; }
 function worldToScreen(wx, wy){
@@ -677,27 +676,38 @@ function buildGPU(G, full){
   R.nodesData = {pos:npos, col:ncol, meta:nmeta};
 
   /* --- 连线 --- */
-  var lp = new Float32Array(M*8), lc = new Float32Array(M*8), ls = new Float32Array(M);
+  /* 每条边 4 个顶点 A-M-M-B：中间点沿法线弯出去一点。
+     直线版的问题（2026-12-08 用户实测）：两簇之间的桥全从簇心的 hub 出发，
+     屏幕上几乎完全共线，几百条叠成一根纯白绳子；弯一下立刻散成光丝网。 */
+  var lp = new Float32Array(M*8), lc = new Float32Array(M*16), ls = new Float32Array(M*4);
   for(I=0;I<M;I++){
     var L = G.links[I], A = G.nodes[L.a], B = G.nodes[L.b];
-    lp[I*4]=A.x; lp[I*4+1]=A.y; lp[I*4+2]=B.x; lp[I*4+3]=B.y;
+    var dx = B.x-A.x, dy = B.y-A.y;
+    var len = Math.sqrt(dx*dx+dy*dy) || 1;
+    var h = (I*2654435761) >>> 0;
+    var k = ((h % 997) / 997 - 0.5) * 2;            /* -1..1 确定性 */
+    var bend = len * (L.cross ? 0.22 : 0.10) * k;
+    var mx = (A.x+B.x)*0.5 - dy/len*bend, my = (A.y+B.y)*0.5 + dx/len*bend;
+    var o = I*8;
+    lp[o]=A.x;   lp[o+1]=A.y;
+    lp[o+2]=mx;  lp[o+3]=my;
+    lp[o+4]=mx;  lp[o+5]=my;
+    lp[o+6]=B.x; lp[o+7]=B.y;
     var ca = A.rgb, cb = B.rgb;
-    var al = L.cross ? 0.030 : 0.055;
-    lc[I*8]=ca[0]; lc[I*8+1]=ca[1]; lc[I*8+2]=ca[2]; lc[I*8+3]=al;
-    lc[I*8+4]=cb[0]; lc[I*8+5]=cb[1]; lc[I*8+6]=cb[2]; lc[I*8+7]=al;
-    ls[I]=0;
+    var al = L.cross ? 0.085 : 0.105;
+    var q = I*16;
+    for(var v=0; v<4; v++){
+      var t = v===0 ? 0 : (v===3 ? 1 : 0.5);
+      lc[q+v*4]   = ca[0]+(cb[0]-ca[0])*t;
+      lc[q+v*4+1] = ca[1]+(cb[1]-ca[1])*t;
+      lc[q+v*4+2] = ca[2]+(cb[2]-ca[2])*t;
+      lc[q+v*4+3] = al;
+      ls[I*4+v] = 0;
+    }
   }
-  R.line = makeBuf({a:lp, c:lc, s:ls}, [['a',0,4],['c',2,4],['s',4,1]]);
-  /* 注意：aA/aB 打包在 loc0(vec2)+loc1(vec2) → 用两个 attribute 指向同一 buffer */
+  R.line = makeBuf({p:lp, c:lc, s:ls}, [['p',0,2],['c',1,4],['s',2,1]]);
   R.lineVBO = R.line.bufs[0];
-  gl.bindVertexArray(R.line.vao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, R.lineVBO);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,16,0);
-  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,2,gl.FLOAT,false,16,8);
-  gl.bindBuffer(gl.ARRAY_BUFFER, R.line.bufs[1]);
-  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,4,gl.FLOAT,false,32,0);
-  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3,4,gl.FLOAT,false,32,16);
-  gl.bindBuffer(gl.ARRAY_BUFFER, R.line.bufs[2]);
+  R.lineData = {pos:lp, sel:ls};
   gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4,1,gl.FLOAT,false,0,0);
   gl.bindVertexArray(null);
   R.lineData = {pos:lp, sel:ls};
@@ -970,7 +980,15 @@ function uploadPositions(){
   var lp = R.lineData.pos;
   for(I=0;I<M;I++){
     var L=G.links[I], A=G.nodes[L.a], B=G.nodes[L.b];
-    lp[I*4]=A.x; lp[I*4+1]=A.y; lp[I*4+2]=B.x; lp[I*4+3]=B.y;
+    var dx=B.x-A.x, dy=B.y-A.y;
+    var len=Math.sqrt(dx*dx+dy*dy)||1;
+    var h=(I*2654435761)>>>0;
+    var k=((h%997)/997-0.5)*2;
+    var bend=len*(L.cross?0.22:0.10)*k;
+    var mx=(A.x+B.x)*0.5 - dy/len*bend, my=(A.y+B.y)*0.5 + dx/len*bend;
+    var o=I*8;
+    lp[o]=A.x; lp[o+1]=A.y; lp[o+2]=mx; lp[o+3]=my;
+    lp[o+4]=mx; lp[o+5]=my; lp[o+6]=B.x; lp[o+7]=B.y;
   }
   gl.bindBuffer(gl.ARRAY_BUFFER, R.lineVBO);
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, lp);
@@ -989,7 +1007,7 @@ function settle(){
     if(nn.y<by0)by0=nn.y; if(nn.y>by1)by1=nn.y; }
   var pad = G.avgR*1.9 + 12;
   var bw = Math.max(120, bx1-bx0+pad*2), bh = Math.max(120, by1-by0+pad*2);
-  cam.tz = clamp(Math.min(VW/(bw*1.30), VH/(bh*1.30)), 0.16, 9);
+  cam.tz = clamp(Math.min(VW/(bw*1.06), VH/(bh*1.06)), 0.16, 9);
   cam.z = cam.tz;
   cam.tx = cam.x = (bx0+bx1)*0.5; cam.ty = cam.y = (by0+by1)*0.5;
   G.frameZ = cam.tz;
@@ -1057,7 +1075,7 @@ function render(dt){
   }
 
   /* 簇光晕 */
-  if(R.hazeN){
+  if(R.hazeN && !NOHAZE){
     gl.useProgram(P_HAZE.p);
     gl.uniform2f(P_HAZE.u.uRes, R.scene.w, R.scene.h);
     gl.uniform3f(P_HAZE.u.uCam, camv[0], camv[1], camv[2]);
@@ -1067,7 +1085,7 @@ function render(dt){
   }
 
   /* 星云微粒 */
-  if(R.motesCount){
+  if(R.motesCount && !NOMOTE){
     gl.useProgram(P_DOT.p);
     gl.uniform2f(P_DOT.u.uRes, R.scene.w, R.scene.h);
     gl.uniform3f(P_DOT.u.uCam, camv[0], camv[1], camv[2]);
@@ -1080,7 +1098,7 @@ function render(dt){
   }
 
   /* 连线：远距离整层关闭 */
-  var showLinks = z > 0.42;
+  var showLinks = z > 0.42 && !NOLINE;
   if(showLinks){
     gl.useProgram(P_LINE.p);
     gl.uniform2f(P_LINE.u.uRes, R.scene.w, R.scene.h);
@@ -1088,12 +1106,12 @@ function render(dt){
     gl.uniform1f(P_LINE.u.uAlpha, z < 0.85 ? 0.6 : 1.0);
     gl.uniform1f(P_LINE.u.uSelOn, sel>=0 ? 1 : 0);
     gl.bindVertexArray(R.line.vao);
-    gl.drawArrays(gl.LINES, 0, G.links.length*2);
+    gl.drawArrays(gl.LINES, 0, G.links.length*4);
     gl.bindVertexArray(null);
   }
 
   /* 信号光点（只在近距） */
-  if(z > 0.7){
+  if(z > 0.7 && !NOSIG){
     updateSignals(dt);
     gl.useProgram(P_DOT.p);
     gl.uniform2f(P_DOT.u.uRes, R.scene.w, R.scene.h);
@@ -1107,6 +1125,7 @@ function render(dt){
   }
 
   /* 节点 */
+  if(!NONODE){
   gl.useProgram(P_DOT.p);
   gl.uniform2f(P_DOT.u.uRes, R.scene.w, R.scene.h);
   gl.uniform3f(P_DOT.u.uCam, camv[0], camv[1], camv[2]);
@@ -1115,7 +1134,7 @@ function render(dt){
   gl.uniform1f(P_DOT.u.uLift, z < 0.5 ? 0.55 : 1);
   gl.bindVertexArray(R.nodes.vao);
   gl.drawArrays(gl.POINTS, 0, G.nodes.length);
-  gl.bindVertexArray(null);
+  gl.bindVertexArray(null);}
 
   gl.disable(gl.BLEND);
 
@@ -1260,7 +1279,7 @@ function select(i){
   if(!nbFlag || nbFlag.length < N) nbFlag = new Uint8Array(N);
   nbFlag.fill(0);
   for(I=0;I<N;I++) meta[I*2+1] = 0;
-  for(I=0;I<M;I++) ls[I] = 0;
+  for(I=0;I<M;I++){ ls[I*4]=0; ls[I*4+1]=0; ls[I*4+2]=0; ls[I*4+3]=0; }
   if(sel >= 0){
     meta[sel*2+1] = 1;
     for(I=G.adjOff[sel]; I<G.adjOff[sel+1]; I++){
@@ -1269,10 +1288,11 @@ function select(i){
       meta[nb*2+1] = 2;
     }
     for(I=0;I<M;I++){
-      var L = G.links[I];
-      if(L.a===sel || L.b===sel) ls[I] = 3;
-      else if(nbFlag[L.a] || nbFlag[L.b]) ls[I] = 2;
-      else ls[I] = 0;
+      var L = G.links[I], v;
+      var val = 0;
+      if(L.a===sel || L.b===sel) val = 3;
+      else if(nbFlag[L.a] || nbFlag[L.b]) val = 2;
+      for(v=0; v<4; v++) ls[I*4+v] = val;
     }
   }
   gl.bindBuffer(gl.ARRAY_BUFFER, R.nodes.bufs[2]);
@@ -1296,7 +1316,7 @@ function labelFor(i){
 function updateLabels(){
   if(!G || !R.ready) return;
   var sel0 = sel, hov = hover;
-  var zth = (G.frameZ || 1) * 1.55;
+  var zth = (G.frameZ || 1) * 1.12;   // 用户实测：1.55 倍才出名字＝「放大了还看不到点叫什么」
   var want = [];
   if(sel0 >= 0) want.push(sel0);
   if(hov >= 0 && hov !== sel0) want.push(hov);
