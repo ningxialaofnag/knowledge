@@ -144,11 +144,22 @@ def run_task(task_text: str, *, hints: dict | None = None,
     # 模型不可用时的「素材摘录稿」不硬拦：这时候交给用户的是带标记的摘录，
     # 硬拦等于什么都不给；但门禁结果照样记下来，报告里看得见。
     if not dgate['pass'] and use_llm:
-        steps.append({'name': '3b/7 起草门禁未通过', 'status': 'blocked', 'ms': 0,
-                      'detail': '；'.join(dgate['reasons'])[:280]})
-        return _fail(run_id, task_text, steps,
-                     '起草门禁未通过（%s），按规矩不出稿：把要求补清楚或补足素材后重试'
-                     % '；'.join(dgate['reasons'])[:160])
+        # 门禁不过不再「整单失败」：2026-12-08 实测，模型这一版漏写「目标」二字，
+        # 稿子本体是完整的，却因为必含要素没命中把整次运行判死，用户只拿到一条红字。
+        # 只有当正文几乎为空（<200 字，等于没写出来）才真拦；其余照常走完，
+        # 把没过的项写进待人工确认清单 —— 出稿 + 如实报缺，比不给东西强。
+        _n = len(re.sub(r'\s', '', state['draft'].get('text') or ''))
+        if _n < 200:
+            steps.append({'name': '3b/7 起草门禁未通过（正文近乎为空）', 'status': 'blocked', 'ms': 0,
+                          'detail': '正文 %d 字；%s' % (_n, '；'.join(dgate['reasons'])[:240])})
+            return _fail(run_id, task_text, steps,
+                         '起草没写出正文（%d 字），按规矩不出稿：请把要求补清楚或补足素材后重试'
+                         % _n)
+        state['draft'] = dict(state['draft'])
+        state['draft']['gate_failed'] = list(dgate['reasons'])
+        steps.append({'name': '3b/7 起草门禁未过（照常出稿）', 'status': 'warn', 'ms': 0,
+                      'detail': '%s；正文 %d 字，已把缺项写进待人工确认清单'
+                                % ('；'.join(dgate['reasons'])[:200], _n)})
 
     # ---- 4 强制自检（审稿依据：合规差异核查表，不可省略） ----
     st = _step('4/7 强制自检（核查表）', A.audit, state['draft']['text'],

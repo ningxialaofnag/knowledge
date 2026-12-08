@@ -72,6 +72,10 @@ def support_ratio(sentence: str, materials_text: str) -> float:
 
 def mark_unsupported(text: str, materials: list[dict]) -> tuple[str, list[dict]]:
     """逐句复核：素材里没有落点的断言，补上无依据标记。"""
+    # 先抹掉旧标记再重算：改稿那一步会拿改后正文再跑一遍本函数，
+    # 而模型改稿时常把原句连同标记一起抄回来，不先清就会叠成
+    # 「…消耗。【无检索依据…】【无检索依据…】」（实测 2026-12-08 定稿出现两处）。
+    text = (text or '').replace(MARK, '')
     mat = _strip_refs(_material_text(materials))
     mat_nums = set(NUM_RE.findall(mat))
     mat_stds = set(R.std_nos(mat))

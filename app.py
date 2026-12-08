@@ -509,12 +509,22 @@ def _writing_answer(rep, q):
     _win = spec.get('time_window') or {}
     if _win:
         if _win.get('mode') == 'conv':
-            lines.append('**时间范围**：%s；只从「%s」取料，区间内 %s 块 / %s 个文档，取样 %s 条进稿%s'
-                         % (_win.get('label') or '', _win.get('source') or '对话记录',
-                            _win.get('available', 0), _win.get('docs', 0),
-                            _win.get('kept', 0),
-                            ('（该来源区间内无记录，已退回最近日期 %s 条）' % _win.get('topped_up', 0))
-                            if _win.get('fallback') else ''))
+            lines.append('**时间范围**：%s；只从「%s」取料' % (
+                _win.get('label') or '', _win.get('source') or '对话记录'))
+            _days = _win.get('days') or []
+            if _days:
+                # 用户要的是「哪天的记录里有相关内容，先列出来」：按天报块数与时点
+                lines.append('**对话命中**：%s（共 %s 块 / %s 个文档，取样 %s 条进稿）' % (
+                    '；'.join('%s · %s 块%s' % (
+                        d.get('date'), d.get('chunks'),
+                        ('（%s–%s）' % (d['first'], d['last']))
+                        if d.get('first') and d.get('last') and d['first'] != d['last'] else
+                        ('（%s）' % d['first'] if d.get('first') else ''))
+                        for d in _days),
+                    _win.get('available', 0), _win.get('docs', 0), _win.get('kept', 0)))
+            if _win.get('fallback'):
+                lines.append('**注意**：该来源在区间内没有记录，已退回最近日期 %s 条'
+                             % _win.get('topped_up', 0))
         else:
             lines.append('**时间范围**：%s；区间内命中 %s 条，区间外补足 %s 条，剔除 %s 条%s'
                          % (_win.get('label') or '',

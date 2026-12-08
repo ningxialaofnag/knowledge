@@ -108,6 +108,24 @@ def available(src: str, since: str, until: str):
     return len(rows), len({r['source'] for r in rows})
 
 
+_HOUR = re.compile(r'(\d{2}:\d{2})')
+
+
+def day_counts(src: str, since: str, until: str):
+    """按天报账：哪天有几块、那天的对话从几点到几点。供答案和素材清单直接展示。"""
+    rows = [r for r in _rows(src) if since <= r['date'] <= until]
+    by = {}
+    for r in rows:
+        d = by.setdefault(r['date'], {'date': r['date'], 'chunks': 0, 'first': '',
+                                      'last': '', 'doc': r['source']})
+        d['chunks'] += 1
+        hs = _HOUR.findall(r['text'] or '')
+        if hs:
+            d['first'] = min([d['first'], hs[0]]) if d['first'] else hs[0]
+            d['last'] = max([d['last'], hs[-1]]) if d['last'] else hs[-1]
+    return [by[k] for k in sorted(by)]
+
+
 def fetch(src: str, since: str, until: str, topic: str = '', k: int = 20,
           max_chars: int = 12000):
     """取 [since, until] 区间内指定来源的块，**按时间均匀取样**后返回。
