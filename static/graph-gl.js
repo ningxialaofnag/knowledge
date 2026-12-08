@@ -209,7 +209,7 @@ const COMP_FS='#version 300 es\n'+[
 'void main(){vec3 sc=texture(uScene,vUV).rgb;vec3 bl=texture(uBloom,vUV).rgb;vec3 nb=texture(uNebT,vUV).rgb;',
 '  vec2 ar=vec2(uRes.x/uRes.y,1.);vec2 q=(vUV-.5)*ar;float r2=dot(q,q);',
 '  vec3 bg=mix(vec3(.028,.020,.058),vec3(.004,.004,.012),clamp(r2*1.25,0.,1.));',
-'  vec3 c=bg+nb+sc+bl*uBloomK;',
+'  vec3 c=bg+sc+bl*uBloomK;',
 '  float lm=dot(c,vec3(.3,.5,.2));c=mix(vec3(lm),c,1.22);',
 '  c=c*1.12/(1.0+c*.42);',
 '  c*=1.0-clamp(r2*.62,0.,1.)*.50;',
