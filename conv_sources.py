@@ -130,6 +130,50 @@ def _scan(files):
     return days, counts
 
 
+def _attach_files(rows, files):
+    """把当天产出的文件挂到「提到它」的那条消息上。
+
+    用户 2026-12-08 原话：附件要「在对话的那个位置显示出来，一点就可以下载……
+    它本来在什么位置就放在什么位置」，否则文件虽然同步进来了，却跟对话没有
+    关联性，回头查的时候找不着。
+
+    匹配只认文件名：完整名优先，其次是不带扩展名的 stem（≥6 字符才算，
+    避免 "v5" 这种短名满屏乱挂）。同一文件挂到**第一条提到它的助手消息**
+    ——产出/交付通常是助手说的；助手没提过才退回任意消息。长名先匹配，
+    免得 v5.1.pptx 被 v5.pptx 抢走。
+
+    返回没挂上任何消息的文件，页面放在「本日其他产出」，不丢。
+    """
+    files = list(files or [])
+    if not files or not rows:
+        return files
+    items = sorted(files, key=lambda f: len(f.get('name') or ''), reverse=True)
+    left = {id(f) for f in items}
+    for only_assistant in (True, False):
+        for m in rows:
+            if only_assistant and m.get('role') != 'assistant':
+                continue
+            text = m.get('_raw') or ''
+            if not text:
+                continue
+            hit = []
+            for f in items:
+                if id(f) not in left:
+                    continue
+                name = (f.get('name') or '').strip()
+                if not name:
+                    continue
+                stem = name.rsplit('.', 1)[0]
+                if name in text or (len(stem) >= 6 and stem in text):
+                    hit.append(f)
+            if hit:
+                m.setdefault('files', []).extend(hit)
+                left.difference_update(id(f) for f in hit)
+        if not left:
+            break
+    return [f for f in files if id(f) in left]
+
+
 def detail(day: str, source: str | None = None):
     """某一天的对话详情；带 source 时只回该来源的消息。"""
     if not day or '/' in day or '\\' in day or not day.replace('-', '').isdigit():
@@ -146,21 +190,27 @@ def detail(day: str, source: str | None = None):
         k = classify(m.get('session'))
         if key and key not in ('', 'all') and k != key:
             continue
+        # _raw 留着完整正文给 _attach_files 用（页面只显示前 2000 字，
+        # 但文件名常出现在末尾），响应用前删掉。
         rows.append({'seq': m.get('seq'), 'role': m.get('role'),
                      'time': m.get('time'), 'session': m.get('session'),
                      'source': k, 'sender': SOURCE_NAME.get(k, '其他'),
-                     'text': str(m.get('text') or '')[:2000]})
+                     'text': str(m.get('text') or '')[:2000],
+                     '_raw': str(m.get('text') or '')})
     # 2026-12-08：巴比对话里生成的文件（PPT/PDF/表格/图）也挂到当天的对话里，
     # 否则页面上能看到「做好了 v5」，却点不到 v5。清单来自 wb_files_sync.py。
-    files = []
+    files, orphan = [], []
     if key in ('', 'all', 'babi'):
         try:
             import wb_files_sync as wf
             files = wf.by_day(day)
         except Exception:
             files = []
+    orphan = _attach_files(rows, files)
+    for r in rows:
+        r.pop('_raw', None)
     if not rows:
         return {'day': day, 'count': 0, 'messages': [], 'source': key,
-                'files': files}
+                'files': files, 'orphan': files}
     return {'day': day, 'count': len(rows), 'messages': rows, 'source': key,
-            'files': files}
+            'files': files, 'orphan': orphan}
