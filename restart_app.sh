@@ -18,6 +18,12 @@ if ! flock -n 8; then
   exit 0
 fi
 
+# ── 重启前自动存档（2026-12-08 版本管理）──────────────────────────────
+# 改完代码要生效必然得重启，这里顺带把改动记进 git 历史，等于用业务流程保证「改了就留痕」。
+# 三重兜底，绝不影响重启：脚本任何异常都以 0 退出、|| true、提交用 nice/ionice 低优先级。
+scripts/kb_snapshot.sh --reason "重启前快照：${REASON}" || true
+echo "$(ts) [GIT] 重启前快照已尝试（原因=${REASON}）" >> "$LOG"
+
 # 维护窗口：写进 data/stability/maintenance.jsonl，供 stability.py 归因。
 # 没有这条记录，14 天台账只能看到「进程号变了」，分不清是升级还是崩溃
 # （2026-12-05 的 7 次开发期重启只有 restart.log，新报表靠它才没被标成「无记录」）。

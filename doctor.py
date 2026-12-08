@@ -304,6 +304,43 @@ try:
 except Exception as e:
     add('WARN', '图谱文档节点', f'检查没跑成（{e.__class__.__name__}: {e}）')
 
+# ---------- 版本库卫生：改完没提交，等于这段工作不存在于历史里 ----------
+# 2026-12-08 建立提交机制后的配套检查。项目吃过亏：一个智能体连续改 11.5 小时，
+# 结束时 0 个 commit、470 个文件裸在工作区，之后谁也无法回答「他改了什么、哪处能回滚」。
+# 所以判据不是「有没有 git」，而是「有没有裸着的改动、裸了多久」。
+try:
+    _repo = subprocess.run(['git', '-C', ROOT, 'status', '--porcelain=v1', '-z'],
+                           capture_output=True, text=True, timeout=20)
+    if _repo.returncode != 0:
+        add('INFO', '版本库', 'git 不可用（未初始化或命令缺失），本次不检查')
+    else:
+        _paths = [x for x in _repo.stdout.split('\0') if len(x) > 3 and x[2] == ' ']
+        _n_dirty = len(_paths)
+        _last = subprocess.run(['git', '-C', ROOT, 'log', '-1', '--format=%ct', 'HEAD'],
+                               capture_output=True, text=True, timeout=20)
+        _ago = ''
+        if _last.returncode == 0 and _last.stdout.strip():
+            _ago = f'最近提交 {(time.time() - float(_last.stdout.strip())) / 60:.0f} 分钟前'
+        if _n_dirty == 0:
+            add('OK', '版本库', '工作区干净' + (f'（{_ago}）' if _ago else ''))
+        else:
+            _oldest = 0.0
+            for _x in _paths[:30]:
+                try:
+                    _oldest = max(_oldest, time.time() - os.path.getmtime(os.path.join(ROOT, _x[3:])))
+                except OSError:
+                    pass
+            _hours = _oldest / 3600.0
+            _detail = (f'{_n_dirty} 个文件改动未提交，最早 {_hours:.1f} 小时前'
+                       + (f'；{_ago}' if _ago else '')
+                       + ' → 用 ./scripts/kbc.sh "标题" 提交，或等 30 分钟自动存档')
+            if _n_dirty > 5 or _hours > 2:
+                add('WARN', '版本库', _detail)
+            else:
+                add('INFO', '版本库', _detail)
+except Exception as e:  # noqa: BLE001
+    add('INFO', '版本库', f'检查没跑成（{e.__class__.__name__}: {e}）')
+
 if _n_dead:
     add('INFO', '放弃文档', f'{_n_dead} 篇试满次数已放弃 → ./venv/bin/python tools/dead_report.py')
 
