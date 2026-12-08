@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """夜间知识编译器 - 自动编译文档并优化知识图谱"""
-import os, sys, json, time, hashlib
+import os, sys, json, time, hashlib, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import config
@@ -409,6 +409,70 @@ def _stamp_categories(graph):
         return False
 
 
+# ---- 温度保护 --------------------------------------------------------------------------
+# bulk_ingest 有「75°C 暂停、72°C 恢复」，编译进程以前没有。它也会跑 OCR，和每小时的 knot.py
+# 撞在一起时实测到 78–82°C（2026-12-08 05:11）。这里补上同一套口径：每编一篇之前看一眼温度，
+# 偏高就等，降下来再继续；一批里累计最多等 15 分钟，还降不下来就收了这一批（night_run.sh 隔十分钟再起）。
+def _env_default(name, default):
+    """阈值优先级：当前环境变量 > env.sh 里的默认值 > 兜底数。"""
+    v = os.environ.get(name)
+    if v:
+        try:
+            return float(v)
+        except ValueError:
+            pass
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'env.sh'), encoding='utf-8') as f:
+            m = re.search(re.escape(name) + r':-\s*([0-9.]+)', f.read())
+        if m:
+            return float(m.group(1))
+    except Exception:
+        pass
+    return float(default)
+
+
+COOL_TEMP = _env_default('KB_COOL_TEMP', 75)                      # 到这个温度先停
+RESUME_TEMP = min(COOL_TEMP, _env_default('KB_RESUME_TEMP', 72))   # 降回这个温度再继续
+COOL_WAIT_S = float(os.environ.get('KB_COOL_WAIT_S') or 900)       # 一批里累计最多等多久
+
+
+def cpu_temp():
+    """CPU 温度（°C）。读不到返回 None —— 不拦。"""
+    try:
+        with open('/sys/class/thermal/thermal_zone1/temp') as f:
+            return int(f.read().strip()) / 1000.0
+    except Exception:
+        return None
+
+
+def wait_cool(budget_s, tick_s=15.0, _sleep=time.sleep, _now=time.time):
+    """温度 ≥ COOL_TEMP 就等，连续两次读到 ≤ RESUME_TEMP 才算降下来。
+
+    → (实际等了的秒数, 现在能不能继续)。温度本来就不高：直接 (0, True)。
+    budget_s 是还能等多久；等满了还热 → (等了的秒数, False)，由调用方决定这一批怎么办。
+    """
+    t = cpu_temp()
+    if t is None or t < COOL_TEMP:
+        return 0.0, True
+    t1 = _now()
+    log(f'[COOL] 温度 {t:.0f}°C 偏高，先等一等（降到 {RESUME_TEMP:.0f}°C 再继续）')
+    low, ok = 0, False
+    while _now() - t1 < budget_s:
+        _sleep(tick_s)
+        t = cpu_temp()
+        if t is None:
+            ok = True
+            break
+        low = low + 1 if t <= RESUME_TEMP else 0
+        if low >= 2:
+            ok = True
+            break
+    waited = _now() - t1
+    t = cpu_temp()
+    log(f'[COOL] 等了 {waited / 60:.1f} 分钟，'
+        + ('继续' if ok else (f'温度还没降下来（{t:.0f}°C）' if t is not None else '读不到温度，继续')))
+    return waited, ok
+
 def main():
     max_docs = int(sys.argv[1]) if len(sys.argv) > 1 else 60
     deadline_min = int(sys.argv[2]) if len(sys.argv) > 2 else 300
@@ -430,7 +494,7 @@ def main():
     reset = set()
     state = None
     graph = None
-    stop_reason = ''      # llm = 大模型连续调不通，中止本批
+    stop_reason = ''      # llm = 大模型连续调不通；cool = 温度降不下来 —— 都中止本批
     try:
         state = load_state()
         graph = wc.load_graph()
@@ -496,12 +560,21 @@ def main():
 
         llm_streak = skipped_ocr = 0
         compiled_now = []
+        cool_budget = COOL_WAIT_S      # 这一批为降温累计还能等多少秒
         try:
             for i, path in enumerate(todo, 1):
                 now = time.time()
                 if (now - t0) / 60 > deadline_min:
                     log(f'达到时间上限 {deadline_min}min，暂停')
                     break
+                if cool_budget > 0:
+                    _w, _cool_ok = wait_cool(cool_budget)
+                    cool_budget -= _w
+                    if not _cool_ok:
+                        # 等满了还热：这一批先收。已编好的都落了盘，night_run.sh 收到 3 会隔十分钟再起一批。
+                        stop_reason = 'cool'
+                        log('!! 温度降不下来，这一批先收（隔十分钟再继续）')
+                        break
                 name = os.path.basename(path)[:45]
                 if path in reset:
                     attempts.pop(path, None)
@@ -591,7 +664,7 @@ def main():
         # 然后把类别、标签盖到文档节点上 —— 大模型修正了分类，图谱最晚这一批就跟着变。
         try:
             import graph_tools as gt
-            if stop_reason != 'llm':
+            if stop_reason not in ('llm', 'cool'):
                 # 解析不了、生成不出知识页的文档记一下次数：满两次先搁置（2026-12-08 实测：这类失败每次要耗一两分钟，
                 # 不搁置的话每批都在同样的几篇上白耗时间）
                 page_fail = state.setdefault('page_fail', {})
@@ -600,8 +673,14 @@ def main():
                 if want:
                     def _page_failed(path, _pf=page_fail):
                         _pf[path] = int(_pf.get(path, 0) or 0) + 1
-                    made, pfail, stopped = gt.ensure_pages(
-                        want, allow_ocr=not DAY_MODE, limit_s=(600 if DAY_MODE else 1200), on_fail=_page_failed)
+                    # 补知识页也可能跑 OCR：温度偏高先等（最多 5 分钟），等不下来这一批先不补
+                    _w, _cool_ok = wait_cool(300)
+                    made = pfail = stopped = 0
+                    if _cool_ok:
+                        made, pfail, stopped = gt.ensure_pages(
+                            want, allow_ocr=not DAY_MODE, limit_s=(600 if DAY_MODE else 1200), on_fail=_page_failed)
+                    else:
+                        log('温度偏高，这一批先不补知识页（下一批再补）')
                     if made or pfail:
                         log(f'补知识页：{made} 篇' + (f'，失败 {pfail} 篇' if pfail else '')
                             + ('，连续失败已中止' if stopped else '')
@@ -630,7 +709,8 @@ def main():
         log(f'=== 完成 === 成功={ok} 失败={fail} 图节点={len(graph["nodes"])} '
             f'边={len(graph["edges"])} 耗时={(time.time() - t0) / 60:.1f}min'
             + (f'（其中大模型调不通 {llm_fail} 篇，未记失败次数）' if llm_fail else '')
-            + (f'（白天跳过 {skipped_ocr} 篇待 OCR 的扫描件）' if skipped_ocr else ''))
+            + (f'（白天跳过 {skipped_ocr} 篇待 OCR 的扫描件）' if skipped_ocr else '')
+            + ('（温度降不下来，提前收批）' if stop_reason == 'cool' else ''))
     except Exception as ex:
         log(f'!! 夜间编译异常退出: {ex}')
         # 尽量保住进度，别把同一批重跑一遍
@@ -651,6 +731,8 @@ def main():
         time.sleep(LLM_BACKOFF_S)
     if DAY_MODE and not ok and not fail and skipped_ocr:
         return 3        # 这一批全是「等 OCR」的扫描件：告诉 night_run.sh 隔十分钟再来
+    if stop_reason == 'cool':
+        return 3        # 温度降不下来：同样是隔十分钟再来
     return 0
 
 
