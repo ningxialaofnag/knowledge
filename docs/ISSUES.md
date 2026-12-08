@@ -1810,11 +1810,22 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| S-13 | 12-08 18:00 → 12-09 07:10，CPU 持续 ~620%（`top` 81.2% us），load 10.20 / 9.41 / 8.59，swap 用掉 2.1G | 只有一处在烧：`night_worker.py`（PID 2795269，`ps` 624%，1 小时烧掉 6 小时 CPU、75 线程）。链路是 `night_run.sh`（cron 每小时 :05 兜底）→ `schedule.night_start/end = 18:00–08:30` 窗口内全速 → 单进程里 PaddleOCR；`ocr_engine.py` 默认 `OCR_THREADS=6`，且对 paddle 显式 `set_num_threads(6)`，所以一篇扫描版 PDF 就能吃满 6 核，超时线 180s，超时「返回已识别部分」照样算成功（日志 `OCR PDF 超时(180s)` 反复出现）。积压 2057 篇 ÷ 约 40 篇/小时 ≈ 还要 3~4 个通宵 | 已停：`kill -TERM night_run.sh`(1248611) 与 worker(2795269)，1s 内退出；load 10.20 → 4.27。**没有改调度**（仍是 18:00–08:30），今晚 18:05 会自动回来，策略待用户定 | 已停机，策略待定 |
+| S-13 | 12-08 18:00 → 12-09 07:10，CPU 持续 ~620%（`top` 81.2% us），load 10.20 / 9.41 / 8.59，swap 用掉 2.1G | 只有一处在烧：`night_worker.py`（PID 2795269，`ps` 624%，1 小时烧掉 6 小时 CPU、75 线程）。链路是 `night_run.sh`（cron 每小时 :05 兜底）→ `schedule.night_start/end = 18:00–08:30` 窗口内全速 → 单进程里 PaddleOCR；`ocr_engine.py` 默认 `OCR_THREADS=6`，且对 paddle 显式 `set_num_threads(6)`，所以一篇扫描版 PDF 就能吃满 6 核，超时线 180s，超时「返回已识别部分」照样算成功（日志 `OCR PDF 超时(180s)` 反复出现）。积压 2057 篇 ÷ 约 40 篇/小时 ≈ 还要 3~4 个通宵 | 已停：`kill -TERM night_run.sh`(1248611) 与 worker(2795269)，1s 内退出；load 10.20 → 4.27。**没有改调度**（仍是 18:00–08:30），今晚 18:05 会自动回来，策略待用户定 | 已停机 + 已关「夜间编译」开关 |
 
 证据：`ps -eo ... --sort=-pcpu` 首行 `624 %CPU 58:45 06:06:48 ./venv/bin/python night_worker.py 30 60`；
 `night.log` 每小时 [30/30] 一批；`grep -c '✓'` 近 24 小时 1808 篇；`data/night_state.json` `backlog=2086`，
 实测盘上待编 2057（compiled 3484 全部仍在盘上，不是「反复重编」的死循环）。
-可选后续（未做，等用户挑）：① `OCR_THREADS=2~3` → 峰值降到 2~3 核、总时长约翻倍；
-② OCR 超时（拿到零星文字的扫描件）不再记成功、直接进「留给白天/人工」清单，省掉最贵的无效功；
-③ 夜间窗口从 14.5 小时缩到 6~8 小时（如 23:00–06:00）；④ 设置页 `schedule.enable_night=false` 常年关掉。
+可选后续（未做，等用户挑）：① `taskset -c 0-3`（已实测峰值 338%）→ 慢约 1.5 倍、机器随时可用，但要写进 `night_run.sh`；
+② OCR 超时（拿到零星文字的扫描件）不再记成功，省掉最贵的无效功；
+③ 夜间窗口从 14.5 小时缩到 6~8 小时（如 23:00–06:00）；④ 设置页开关常年关掉（现状）。
+证据（续，07:28 补）：
+- 「压 OCR 线程」这条路**实测无效**，不留没证据的改动：`OCR_THREADS=3` 起进程后
+  `ps -L -o tid,pcpu` 仍是 7~8 个 python 线程各 70~85%（合计 ~6 核，峰值 568%），
+  说明 paddle 3.x 的 predictor 不吃 `core.set_num_threads` / `OMP_NUM_THREADS`。已把这条改动回滚。
+- 「限核」有效：`taskset -c 0-3 nice -n 10 night_worker.py` 实测峰值 **338%**（4 核上限 400%），
+  这是唯一验证过的限速手段（未落进 night_run.sh，等用户定）。
+- 已关开关：`config_manager.set('schedule.enable_night', False)` → `data/config/system.json` 落盘
+  `enable_night=false`（`night_start/end` 仍 18:00/08:30）；当场跑 `bash night_run.sh` 末行
+  `[SKIP] 知识编译已在设置页关闭`，退出码 0 → 今晚 18:05 的 cron 不会再拉起。
+  设置页「系统设置 → 夜间编译」那个开关同步显示为关，用户自己一点就能开回来。
+
