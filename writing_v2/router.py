@@ -221,13 +221,14 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
         src = cf.pick_source(task_text) or '对话/'
         try:
             avail, docs = cf.available(src, win['since'], win['until'])
+            days = cf.day_counts(src, win['since'], win['until'])
             conv_mat = cf.fetch(src, win['since'], win['until'], task_text)
         except Exception as e:  # noqa: BLE001 取不到就退回全库，不许整条流水线挂掉
             ru.log.warning('对话定向取料失败(%s): %s', src, e)
             avail, docs, conv_mat = 0, 0, []
         if conv_mat:
             win.update({'mode': 'conv', 'source': src, 'available': avail,
-                        'docs': docs, 'kept': len(conv_mat), 'dropped': 0})
+                        'docs': docs, 'kept': len(conv_mat), 'dropped': 0, 'days': days})
             spec.setdefault('time_window', win)
             spec.setdefault('constraints', []).append(
                 '本次素材是用户与「%s」在 %s 至 %s 的对话原文摘录（该区间共 %s 块），'

@@ -72,8 +72,25 @@ def _ask(system: str, prompt: str, max_tokens: int) -> str:
 
 
 def _mat_block(materials: list[dict], each: int = 700, limit: int = 8) -> str:
+    """给审稿/终审看的素材摘录：每个来源文件先占一条，再按顺序补满。
+
+    为什么不能直接取前 limit 条：对话类素材按日期排，12-07 一个文件就占十几块，
+    取前 8 条全是它 —— 终审于是判定「素材里没有 12-08」，把一篇完全有依据的稿子
+    打回重改（2026-12-08 实测：第 1 轮终审正是这个假阳性）。按来源分层能让
+    审稿看见「这两天各有哪些依据」。
+    """
+    mats = materials or []
+    head, seen, rest = [], set(), []
+    for m in mats:
+        key = m.get('source') or m.get('title') or ''
+        if key not in seen and len(head) < limit:
+            seen.add(key)
+            head.append(m)
+        else:
+            rest.append(m)
+    out = (head + rest)[:limit]
     lines = []
-    for i, m in enumerate((materials or [])[:limit], 1):
+    for i, m in enumerate(out, 1):
         lines.append('[%d]《%s》%s' % (i, m.get('title') or '', (m.get('text') or '')[:each]))
     return '\n'.join(lines)
 

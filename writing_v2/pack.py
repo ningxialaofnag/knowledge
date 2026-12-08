@@ -115,12 +115,20 @@ def _pending_md(spec, draft_res, audit_result, revise_res, materials, out_dir) -
              '- 任务：%s' % (spec.get('task_text') or ''),
              '- 类型：%s ｜ 体裁：%s' % (spec.get('task_type'), spec.get('genre')),
              '- 核查结论：%s 条差异，合规得分 %s' % (len(audit_result.get('rows') or []),
-                                             audit_result.get('score')), '']
+                                             audit_result.get('score')),
+             # 两件事别混成一个数：核查表查的是「与规范不符」，
+             # 下面列的是「正文里没有素材依据、已加标记的句子」。
+             '- 无依据标记：%s 处（句后已标，需你判断留不留）'
+             % len(draft_res.get('unsupported') or []), '']
     n = 0
     for u in draft_res.get('unsupported') or []:
         n += 1
         lines.append('%d. **无检索依据**：%s  \n   - 原因：%s' % (n, u.get('sentence', '')[:160],
                                                          u.get('reason', '')))
+    for r in draft_res.get('gate_failed') or []:
+        n += 1
+        lines.append('%d. **起草门禁未过**：%s  \n   - 处理：已照常出稿，请在定稿里补足该项'
+                     % (n, str(r)[:160]))
     for s in revise_res.get('skipped') or []:
         n += 1
         lines.append('%d. **核查表第 %s 条未能自动改**：%s  \n   - 原因：%s'
@@ -153,6 +161,12 @@ def _materials_md(materials, route_res, out_dir, spec=None) -> str:
                          '本次取样 %s 条进稿；未使用区间外素材'
                          % (win.get('source') or '对话记录', win.get('available', 0),
                             win.get('docs', 0), win.get('kept', 0)))
+            for d in (win.get('days') or []):
+                lines.append('- 命中：%s · %s 块%s'
+                             % (d.get('date'), d.get('chunks'),
+                                ('（%s–%s）' % (d.get('first'), d.get('last')))
+                                if d.get('first') and d.get('last') and
+                                d.get('first') != d.get('last') else ''))
             if win.get('fallback'):
                 lines.append('- 注意：该来源在区间内没有记录，已退回最近日期 %s 条（标「区间外」）'
                              % win.get('topped_up', 0))
