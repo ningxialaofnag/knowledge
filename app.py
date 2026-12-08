@@ -32,7 +32,9 @@ _health_snap = {'ts': 0.0, 'data': None}
 _health_snap_lock = threading.Lock()
 _health_thread_started = False
 
-app = Flask(__name__)
+# static_folder=None：关掉 Flask 自带的 /static 路由（它排在前面，会让下面自定义的
+# static_files 永远不执行，改不了 html 的缓存头）；静态文件统一由 static_files 提供。
+app = Flask(__name__, static_folder=None)
 app.logger.setLevel(logging.INFO)
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 3600
 
