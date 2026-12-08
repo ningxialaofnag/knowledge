@@ -5157,13 +5157,13 @@ function guLabelsGL(z,ctr,W,H,nodes){
   for(const g of GU.gal){g.__capA=capA;if(capA<=0.02||g.__x==null||g.__a<=0.05)continue;
     const x=sx(g),y=sy(g);if(!onScr(x,y,140,40))continue;
     const [txt,w]=guFitTxt(g.name,phone?80:150,fs+3);
-    const x0=Math.max(8,Math.min(Math.max(8,W-8-w),x-w/2)),y0=Math.max(58,Math.min(Math.max(58,H-56-TH),y+Math.max(10,g.r*z*0.58)));
+    const x0=Math.max(8,Math.min(Math.max(8,W-8-w),x-w/2)),y0=Math.max(58,Math.min(Math.max(58,H-56-TH),y+Math.min(64,Math.max(9,g.r*z*0.34))));
     if(hit(x0-8,y0-4,x0+w+8,y0+TH+6))continue;
     add(x0-8,y0-4,x0+w+8,y0+TH+6);g.__cap=1;g.__capTxt=txt;g.__capW=w;g.__capX=x0;g.__capY=y0;g.__capTH=TH;}
   /* ② 星团名 = 细分类：星团在画面上摊到 14 像素才出。镜头正对着的那一个（画面上最大的）推得再深名字也在，
       摊大了就挂到星团上方、带上篇数；别的星团一推深就让位给文章名 */
   const cs=[];let top=null;
-  for(const c of GU.cls){if(!c.named||c.__x==null||c.__a<=0.05)continue;const R=c.r*z;if(R<14)continue;
+  for(const c of GU.cls){if(!c.named||c.__x==null||c.__a<=0.05)continue;if(c.g&&c.g.name===c.name)continue;const R=c.r*z;if(R<14)continue;
     const x=sx(c),y=sy(c);if(!onScr(x,y,90,40))continue;const e=[c,x,y,R];cs.push(e);if(!top||R>top[3])top=e;}
   const keepA=Math.max(0,Math.min(1,(6.6-zr)/1.4));
   cs.sort((a,b)=>b[0].n-a[0].n);
