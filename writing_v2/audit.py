@@ -160,29 +160,34 @@ def _stale(year: str) -> bool:
 
 
 def _check_numbers(text, materials):
-    """同指标数值对不上：素材里有「指标名+数字」，草稿写了另一个数字。"""
+    """同指标数值对不上：素材里有「指标名+数字」，草稿写了另一个数字。
+
+    2026-12-08：核对前先把引用编号/文件名/路径/日期里的数字摘掉。
+    否则草稿写「依据 2026-12-06#4ba3d996-p019.md」，这里的 996、019 会被
+    当成和素材对不上的指标值，整句误报「数值不一致」→ 终审打回。
+    """
     rows = []
-    mat = D._material_text(materials)
+    mat = D._strip_refs(D._material_text(materials))
+    cands = [(c, D._strip_refs(c)) for c in D.SENT_SPLIT.split(mat) if len(c) >= 8]
     for para in (text or '').split('\n'):
         for s in D.SENT_SPLIT.split(para):
             s = s.strip()
             if len(s) < 8 or D.MARK in s:
                 continue
-            nums = [n for n in D.NUM_RE.findall(s) if len(n) >= 2]
+            s_chk = D._strip_refs(s)
+            nums = [n for n in D.NUM_RE.findall(s_chk) if len(n) >= 2]
             if not nums:
                 continue
             # 找一个同时在素材里出现、且带数字的近似句
-            best = ''
+            best, best_chk = '', ''
             best_ratio = 0
-            for cand in D.SENT_SPLIT.split(mat):
-                if len(cand) < 8:
-                    continue
-                r = D.support_ratio(s, cand)
+            for cand, cand_chk in cands:
+                r = D.support_ratio(s_chk, cand_chk)
                 if r > best_ratio:
-                    best_ratio, best = r, cand
-            metric = _metric_hit(s, best) if best else ''
+                    best_ratio, best, best_chk = r, cand, cand_chk
+            metric = _metric_hit(s_chk, best_chk) if best else ''
             if (best_ratio >= 0.6 or (metric and best_ratio >= 0.2)) and best:
-                mat_nums = {_norm_num(x) for x in D.NUM_RE.findall(best)}
+                mat_nums = {_norm_num(x) for x in D.NUM_RE.findall(best_chk)}
                 bad = [n for n in nums if _norm_num(n) not in mat_nums]
                 if bad:
                     rows.append(_row(s[:120], best.strip()[:200],

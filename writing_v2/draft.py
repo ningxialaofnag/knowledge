@@ -22,6 +22,24 @@ CLAIM_RE = re.compile(r'预计|测算|可达|可达到|可实现|提升|降低|�
                       r'不低于|不超过|不少于|不得|严禁|必须|应当|须')
 SENT_SPLIT = re.compile(r'(?<=[。！？；])')
 
+# 引用编号/文件名/路径/日期/IP 里的数字不是「事实数字」。
+# 2026-12-08 演示事故：草稿按规矩写「依据【内部私有库】2026-12-06#4ba3d996-p019.md 记录」，
+# 复核把编号里的 996、019 当成查无的指标，一句话一句地判成「无检索依据」，
+# 一次出稿攒出 36 条假差异、合规得分 10/100，终审连着打回两轮——页面全红，用户以为坏了。
+REF_RE = re.compile(
+    r'https?://\S+'
+    r'|/[^\s，。；、（）()【】]{2,}'
+    r'|\b[\w\-]+\.(?:md|docx?|xlsx?|pdf|txt|csv|json|py|zip)\b'
+    r'|#[\w\-]{3,}'
+    r'|\b\d{4}-\d{1,2}-\d{1,2}\b'
+    r'|\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b'
+)
+
+
+def _strip_refs(s: str) -> str:
+    """去掉引用编号、文件名、路径、日期、IP：这些片段里的数字不作事实核对。"""
+    return REF_RE.sub(' ', s or '')
+
 
 def _tokens(text: str) -> set[str]:
     """粗粒度词袋：2-4 字滑窗，够用来判「这句在素材里有没有落点」。"""
@@ -51,7 +69,7 @@ def support_ratio(sentence: str, materials_text: str) -> float:
 
 def mark_unsupported(text: str, materials: list[dict]) -> tuple[str, list[dict]]:
     """逐句复核：素材里没有落点的断言，补上无依据标记。"""
-    mat = _material_text(materials)
+    mat = _strip_refs(_material_text(materials))
     mat_nums = set(NUM_RE.findall(mat))
     mat_stds = set(R.std_nos(mat))
     unsupported, out = [], []
@@ -67,16 +85,18 @@ def mark_unsupported(text: str, materials: list[dict]) -> tuple[str, list[dict]]
                 new_pieces.append(s)
                 continue
             reason = ''
-            nums = [n for n in NUM_RE.findall(s) if len(n) >= 1]
+            # 核对用的是「去掉引用编号/路径/日期之后」的句子，落在正文里的真数字不动。
+            s_chk = _strip_refs(s)
+            nums = [n for n in NUM_RE.findall(s_chk) if len(n) >= 1]
             bad_nums = [n for n in nums if n not in mat_nums and n not in ('1', '2', '3')]
             if bad_nums:
                 reason = '数字在素材中查无（%s）' % '、'.join(bad_nums[:3])
             else:
-                bad_stds = [x for x in R.std_nos(s) if x not in mat_stds]
+                bad_stds = [x for x in R.std_nos(s_chk) if x not in mat_stds]
                 if bad_stds:
                     reason = '标准号在素材中查无（%s）' % '、'.join(bad_stds[:2])
-                elif CLAIM_RE.search(s) and len(s) >= 12:
-                    ratio = support_ratio(s, mat)
+                elif CLAIM_RE.search(s_chk) and len(s_chk) >= 12:
+                    ratio = support_ratio(s_chk, mat)
                     if ratio < 0.45:
                         reason = '断言在素材中没有落点（词覆盖 %.0f%%）' % (ratio * 100)
             if reason:
