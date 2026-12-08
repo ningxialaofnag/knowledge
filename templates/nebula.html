@@ -969,9 +969,9 @@ function buildGPU(G, full){
   }
   gx0 /= G.clusters.length; gy0 /= G.clusters.length;
   hz[G.clusters.length*4]=gx0; hz[G.clusters.length*4+1]=gy0;
-  hz[G.clusters.length*4+2]=G.avgR*1.25; hz[G.clusters.length*4+3]=G.avgR*1.25;
+  hz[G.clusters.length*4+2]=G.avgR*0.85; hz[G.clusters.length*4+3]=G.avgR*0.85;
   hc[G.clusters.length*4]=0.64; hc[G.clusters.length*4+1]=0.79; hc[G.clusters.length*4+2]=1.00;
-  hc[G.clusters.length*4+3]=0.46*(0.55+0.45*E);
+  hc[G.clusters.length*4+3]=0.60*(0.60+0.40*E);
   var hv = gl.createVertexArray();
   gl.bindVertexArray(hv);
   var qb = gl.createBuffer();
