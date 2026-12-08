@@ -401,7 +401,7 @@ var P_LINE = prog(
 '  vec4 c = e==0 ? aCA : aCB;\n'+
 '  float m = 1.;\n'+
 '  if(uSelOn > .5){\n'+
-'    if(aSel < .5) m = .28;\n'+
+'    if(aSel < .5) m = .42;\n'+
 '    else if(aSel < 1.5) m = .9;\n'+
 '    else if(aSel < 2.5) m = 2.3;\n'+
 '    else m = 4.6;\n'+
@@ -525,12 +525,12 @@ var LAYOUT = {
   baseR: 10,          // 簇半径常数
   sizeK: 7.4,         // 簇半径 / sqrt(节点数)
   ringK: 1.0,         // 盘面半径 = 平均簇半径 * ringK * 1.55
-  repulse: 1.05,      // 节点斥力
+  repulse: 1.75,      // 节点斥力
   repelCut: 22,       // 节点斥力截断（世界单位）
   spring: 0.085,      // 簇内弹簧
-  springRest: 17,     // 簇内理想边长
+  springRest: 24,     // 簇内理想边长
   crossSpring: 0.005, // 跨簇弹簧
-  anchor: 0.014,      // 向簇心的向心力
+  anchor: 0.006,      // 向簇心的向心力
   clusterPush: 0.55,  // 簇间互斥
   iter: 220,          // 收敛迭代
   perFrame: 26
@@ -549,7 +549,7 @@ function build(data){
     var ci = cix[n.cluster];
     if(ci === undefined){ ci = 0; }
     return {i:i, id:n.id, label:n.label || String(n.id), full:n.full || n.label || String(n.id), ci:ci,
-            x:0, y:0, vx:0, vy:0, deg:n.d || 0, size:1.7, r:0, kind:0, rgb:[1,1,1]};
+            x:0, y:0, vx:0, vy:0, deg:0, degAll:n.d || 0, size:1.7, r:0, kind:0, rgb:[1,1,1]};
   });
   var idx = {};
   nodes.forEach(function(n){ idx[n.id] = n.i; });
@@ -744,6 +744,16 @@ function makeBuf(data, locs){
   return {vao:vao, bufs:bufs};
 }
 
+var _mid = [0,0];
+function edgeMid(L, A, B, out){
+  /* 确定性伪随机：同一条边每帧偏移相同，否则线会在帧间抖动 */
+  var k = ((L.a*7 + L.b*13) % 97)/97 - 0.5;
+  var dx = B.x-A.x, dy = B.y-A.y;
+  var o = k * 0.13;
+  out[0] = (A.x+B.x)*0.5 - dy*o;
+  out[1] = (A.y+B.y)*0.5 + dx*o;
+}
+
 function buildGPU(G, full){
   var N = G.nodes.length, M = G.links.length, I;
   /* 能量系数：微粒总量按 N 封顶，但屏幕上的**叠加密度**随节点数上升，
@@ -771,17 +781,29 @@ function buildGPU(G, full){
   R.nodesData = {pos:npos, col:ncol, meta:nmeta};
 
   /* --- 连线 --- */
-  var lp = new Float32Array(M*8), lc = new Float32Array(M*8), ls = new Float32Array(M);
+  /* 每条边拆成两段折线 A→M→B，M 在中点垂直方向上偏移一点。
+     为什么不用直线：同一对簇之间的边都落在两个 hub 附近，几十条平行线在 ADD 混合下
+     叠成一根白色光柱（2026-12-08 实测，图上就是「几根铁丝/一根水管」）。
+     有曲率才会散成一张网，才读得出「谁跟谁有联系」。
+     每边 4 个顶点仍是纯 2D 属性，不碰深度，避开 SwiftShader 出彩块的坑。 */
+  var lp = new Float32Array(M*16), lc = new Float32Array(M*32), ls = new Float32Array(M*4);
+  var _mc = [0,0,0];
   for(I=0;I<M;I++){
     var L = G.links[I], A = G.nodes[L.a], B = G.nodes[L.b];
-    lp[I*4]=A.x; lp[I*4+1]=A.y; lp[I*4+2]=B.x; lp[I*4+3]=B.y;
+    edgeMid(L, A, B, _mid);
     var ca = A.rgb, cb = B.rgb;
-    /* 跨簇线是「这类知识↔那类知识」的桥，要比簇内线亮：读者第一眼要能看出团簇之间有关系。
-       簇内线本来就叠得密，保持暗一档，免得簇心糊成白饼。 */
     var al = L.cross ? 0.085 : 0.115;
-    lc[I*8]=ca[0]; lc[I*8+1]=ca[1]; lc[I*8+2]=ca[2]; lc[I*8+3]=al;
-    lc[I*8+4]=cb[0]; lc[I*8+5]=cb[1]; lc[I*8+6]=cb[2]; lc[I*8+7]=al;
-    ls[I]=0;
+    _mc[0]=(ca[0]+cb[0])*0.5; _mc[1]=(ca[1]+cb[1])*0.5; _mc[2]=(ca[2]+cb[2])*0.5;
+    for(var v=0; v<4; v++){
+      var o = I*16 + v*4;
+      if(v<2){ lp[o]=A.x; lp[o+1]=A.y; lp[o+2]=_mid[0]; lp[o+3]=_mid[1]; }
+      else   { lp[o]=_mid[0]; lp[o+1]=_mid[1]; lp[o+2]=B.x; lp[o+3]=B.y; }
+      var co = I*32 + v*8;
+      var c1 = v<2 ? ca : _mc, c2 = v<2 ? _mc : cb;
+      lc[co]=c1[0]; lc[co+1]=c1[1]; lc[co+2]=c1[2]; lc[co+3]=al;
+      lc[co+4]=c2[0]; lc[co+5]=c2[1]; lc[co+6]=c2[2]; lc[co+7]=al;
+      ls[I*4+v]=0;
+    }
   }
   R.line = makeBuf({a:lp, c:lc, s:ls}, [['a',0,4],['c',2,4],['s',4,1]]);
   /* 注意：aA/aB 打包在 loc0(vec2)+loc1(vec2) → 用两个 attribute 指向同一 buffer */
@@ -1160,7 +1182,12 @@ function uploadPositions(){
   var lp = R.lineData.pos;
   for(I=0;I<M;I++){
     var L=G.links[I], A=G.nodes[L.a], B=G.nodes[L.b];
-    lp[I*4]=A.x; lp[I*4+1]=A.y; lp[I*4+2]=B.x; lp[I*4+3]=B.y;
+    edgeMid(L, A, B, _mid);
+    var o = I*16;
+    lp[o]=A.x; lp[o+1]=A.y; lp[o+2]=_mid[0]; lp[o+3]=_mid[1];
+    lp[o+4]=A.x; lp[o+5]=A.y; lp[o+6]=_mid[0]; lp[o+7]=_mid[1];
+    lp[o+8]=_mid[0]; lp[o+9]=_mid[1]; lp[o+10]=B.x; lp[o+11]=B.y;
+    lp[o+12]=_mid[0]; lp[o+13]=_mid[1]; lp[o+14]=B.x; lp[o+15]=B.y;
   }
   gl.bindBuffer(gl.ARRAY_BUFFER, R.lineVBO);
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, lp);
@@ -1296,7 +1323,7 @@ function render(dt){
     gl.uniform1f(P_LINE.u.uAlpha, LA * (z < 0.85 ? 0.6 : 1.0));
     gl.uniform1f(P_LINE.u.uSelOn, sel>=0 ? 1 : 0);
     gl.bindVertexArray(R.line.vao);
-    gl.drawArrays(gl.LINES, 0, G.links.length*2);
+    gl.drawArrays(gl.LINES, 0, G.links.length*4);
     gl.bindVertexArray(null);
   }
 
@@ -1557,7 +1584,7 @@ function select(i){
   if(!nbFlag || nbFlag.length < N) nbFlag = new Uint8Array(N);
   nbFlag.fill(0);
   for(I=0;I<N;I++) meta[I*2+1] = 0;
-  for(I=0;I<M;I++) ls[I] = 0;
+  for(I=0;I<M*4;I++) ls[I] = 0;
   if(sel >= 0){
     meta[sel*2+1] = 1;
     for(I=G.adjOff[sel]; I<G.adjOff[sel+1]; I++){
@@ -1566,10 +1593,11 @@ function select(i){
       meta[nb*2+1] = 2;
     }
     for(I=0;I<M;I++){
-      var L = G.links[I];
-      if(L.a===sel || L.b===sel) ls[I] = 3;
-      else if(nbFlag[L.a] || nbFlag[L.b]) ls[I] = 2;
-      else ls[I] = 0;
+      var L = G.links[I], sv;
+      if(L.a===sel || L.b===sel) sv = 3;
+      else if(nbFlag[L.a] || nbFlag[L.b]) sv = 2;
+      else sv = 0;
+      ls[I*4]=sv; ls[I*4+1]=sv; ls[I*4+2]=sv; ls[I*4+3]=sv;
     }
   }
   gl.bindBuffer(gl.ARRAY_BUFFER, R.nodes.bufs[2]);
@@ -1600,7 +1628,14 @@ function updateLabels(){
   var want = [];
   if(sel0 >= 0) want.push(sel0);
   if(hov >= 0 && hov !== sel0) want.push(hov);
-  if(cam.z >= zth){
+  /* 选中时只标这一颗和它的邻居：放大后如果还铺满全局标签，
+     22 个标签会挤到画面角落去，反而看不清点的是谁（2026-12-08 实测）。 */
+  if(sel0 >= 0){
+    for(var q0=0;q0<G.adjOff[sel0+1]-G.adjOff[sel0] && want.length<14;q0++){
+      want.push(G.adj[G.adjOff[sel0]+q0]);
+    }
+  }
+  if(sel0 < 0 && cam.z >= zth){
     var w0 = screenToWorld(0,0), v0 = screenToWorld(VW,VH);
     var x0=Math.min(w0[0],v0[0]), x1=Math.max(w0[0],v0[0]);
     var y0=Math.min(w0[1],v0[1]), y1=Math.max(w0[1],v0[1]);
@@ -1677,7 +1712,10 @@ function updateCard(){
   if(DATA0 && DATA0.meta && DATA0.meta.total_nodes){
     extra = ' · 图上 ' + DATA0.meta.shown_nodes + ' / 全库 ' + DATA0.meta.total_nodes;
   }
-  cardMeta.textContent = '关联 ' + n.deg + extra;
+  /* 卡片先说「图上画出来的边」，再补全库度数：
+     全库 31 条但画面只画了 3 条时，只写 31 会让用户以为图坏了。 */
+  cardMeta.textContent = '关联 ' + n.deg +
+    (n.degAll > n.deg ? ' · 全库 ' + n.degAll : '') + extra;
   cardGo.href = '/?page=search&q=' + encodeURIComponent(n.full || n.label);
   cardEl.classList.add('on');
 }

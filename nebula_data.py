@@ -50,6 +50,10 @@ LINK_MAX = 4200
 # 桥才会分散成关系网，而不是一根水管。
 CROSS_MAX = 900
 CROSS_PER_PAIR = 90
+# 1 跳补邻居：只按度数取 850 个点时，838/16438≈5%，一个度 29 的点在画面上
+# 平均只有 1.5 个可见邻居 —— 用户点开一颗星只看到一根线，等于「关系画不出来」。
+# 把已选点的邻居补进来，边才连得成网。
+NEIGHBOR_FILL = 420
 MIN_LINK_W = 1
 
 
@@ -94,6 +98,25 @@ def _build():
         for nid in arr[:quota]:
             picked[nid] = cid
 
+    # 1 跳补邻居：见 NEIGHBOR_FILL 注释。补进来的点按全库度数排序取前 N，
+    # 簇心仍然是高价值的点，不至于把星云摊平。
+    adj = {}
+    for e in edges:
+        a, b = e.get('from'), e.get('to')
+        if not a or not b or a == b:
+            continue
+        adj.setdefault(a, []).append(b)
+        adj.setdefault(b, []).append(a)
+    extra = {}
+    for nid in list(picked):
+        for m in adj.get(nid, ()):
+            if m in picked or m in extra:
+                continue
+            if (nodes.get(m) or {}).get('type') in TYPE2CLUSTER:
+                extra[m] = score(m)
+    for m, _s in sorted(extra.items(), key=lambda kv: -kv[1])[:NEIGHBOR_FILL]:
+        picked[m] = (nodes.get(m) or {}).get('type')
+
     # 连线：两端都在，去重（无向），按权重降序截断
     seen = set()
     cand = []
@@ -134,8 +157,16 @@ def _build():
     keep_cross = len(kept_cross)
     cand = kept_cross + inner[:max(0, LINK_MAX - keep_cross)]
 
+    # 一条边都没留下的点（补邻居补进来的边缘点）在图上只是游离的孤星，
+    # 点了也看不到任何关系，直接不画，省得用户点了个「什么都没有」。
+    linked = set()
+    for _w, a, b in cand:
+        linked.add(a); linked.add(b)
+
     out_nodes = []
     for nid, cid in picked.items():
+        if nid not in linked:
+            continue
         short, full = _label(nid, nodes[nid] or {})
         n = {'id': nid, 'label': short, 'cluster': cid, 'd': score(nid)}
         if full != short:
