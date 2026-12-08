@@ -3686,7 +3686,7 @@ function guBuild(gn,ge){
       for(const n of c.members){const a=n.__a0||0,r=n.__rn*c.r;xs[kk]=Math.abs(bx+Math.cos(a)*r);ys[kk]=Math.abs(by+Math.sin(a)*r);kk++;}}
     const pc=(arr,k)=>{const a=Array.prototype.slice.call(arr,0,kk).sort((p,q)=>p-q);return a[Math.min(kk-1,Math.floor(kk*k))];};
     let rx=Math.max(80,pc(xs,0.996)),ry=Math.max(80,pc(ys,0.996));
-    rx*=1.05;ry*=1.05;               // 宇宙会慢慢摆（±0.19 弧度），留一点余量，摆到最偏的时候也不出画
+    rx*=0.93;ry*=0.93;               // 99.6 分位之外那 0.4% 的边角星让它出画：按实际落点再收 7%，画面才填得满（还没算摆动的余量）
     GU.bb=[-rx,-ry,rx,ry];GU.rx=rx;GU.ry=ry;}
   // 重新分级摆位之后，自动镜头还认得原来要去的那个星系/星球（按名字找回来），不会因为后台更新了图谱就从头再飞一遍
   {const cam=GU.cam;if(cam.on&&cam.tg){const g=gal.find(x=>x.name===cam.tg.name),sn=cam.sub&&cam.sub.name;
