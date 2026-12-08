@@ -479,8 +479,8 @@ _DL_KEYS = {
              'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
     'audit_xlsx': ('合规差异核查表',
                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
-    'pending_md': ('待人工确认疑点清单', 'text/markdown; charset=utf-8'),
-    'materials_md': ('素材索引清单', 'text/markdown; charset=utf-8'),
+    'pending_md': ('待人工确认疑点清单', 'text/markdown'),
+    'materials_md': ('素材索引清单', 'text/markdown'),
 }
 
 
