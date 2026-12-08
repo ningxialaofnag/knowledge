@@ -23,6 +23,7 @@
   .lb::before{content:"";position:absolute;left:0;top:50%;width:4px;height:1px;margin-top:-.5px;
       background:rgba(150,190,240,.5)}
   .lb.left{padding-left:0;padding-right:9px}
+  @media (max-width:520px){ .lb{font-size:11px} #card{bottom:max(56px,env(safe-area-inset-bottom))} }
   .lb.left::before{left:auto;right:0}
   .lb.on{opacity:1}
   .lb.sel{color:#eaf3ff;font-weight:500}
@@ -471,11 +472,11 @@ var LAYOUT = {
   sizeK: 12,          // 簇半径 / sqrt(节点数)
   ringK: 4.0,         // 盘面半径 = 平均簇半径 * ringK * 0.78
   repulse: 0.32,      // 节点斥力（805 点时 1.05 会把边撑成白带）
-  repelCut: 20,       // 节点斥力截断（世界单位）
+  repelCut: 26,       // 节点斥力截断（世界单位）
   spring: 0.22,       // 簇内弹簧（相连的点必须真靠拢，否则边全成平行长线）
   springRest: 13,     // 簇内理想边长
   crossSpring: 0,      // 跨簇弹簧必须为 0：任何拉力都会把两簇之间所有桥的端点排成一条直线（白绳）
-  anchor: 0.014,      // 向簇心的向心力
+  anchor: 0.006,      // 向簇心的向心力（0.014 时 hub 全挤在簇心，放大后是一坨）
   clusterPush: 1.9,   // 簇间互斥
   iter: 220,          // 收敛迭代
   perFrame: 26
@@ -535,7 +536,7 @@ function build(data){
   });
   // 度数高的节点更亮
   nodes.forEach(function(n){
-    n.alpha = 0.40 + Math.min(0.28, Math.sqrt(n.deg)*0.09);
+    n.alpha = 0.47 + Math.min(0.30, Math.sqrt(n.deg)*0.10);
   });
 
   return {clusters:cl, nodes:nodes, links:links, ringR:ringR, avgR:avgR};
@@ -1179,7 +1180,7 @@ function render(dt){
   gl.uniform1i(P_COMP.u.uBloom, 1);
   gl.activeTexture(gl.TEXTURE0);
   gl.uniform2f(P_COMP.u.uRes, canvas.width, canvas.height);
-  gl.uniform1f(P_COMP.u.uBloomK, HDR ? 1.25 : 0.95);
+  gl.uniform1f(P_COMP.u.uBloomK, HDR ? 1.14 : 0.92);
   gl.uniform1f(P_COMP.u.uTime, t0);
   gl.bindVertexArray(quadVAO); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); gl.bindVertexArray(null);
 }
@@ -1378,8 +1379,9 @@ function updateLabels(){
     var ni = want[q], node = G.nodes[ni];
     var p = worldToScreen(node.x, node.y);
     if(p[0] < -60 || p[0] > VW+60 || p[1] < -30 || p[1] > VH+30) continue;
-    var txt = node.label;
-    var tw = txt.length*10.2 + 16, th = 15;
+    var txt = node.label, lmax = VW < 520 ? 11 : LBL_MAX;
+    if(txt.length > lmax) txt = txt.slice(0, lmax - 1) + '…';
+    var tw = txt.length*10.4 + 16, th = 15;
     var right = (p[0] + 8 + tw) < VW - 8;
     var lx = right ? p[0] + 8 : p[0] - 8 - tw;
     var ly = p[1] - 7.5;
