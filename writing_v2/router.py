@@ -247,6 +247,18 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
             materials = [m for m in materials if m.get('lib') == LIB_INTERNAL]
         materials = _apply_time_window(materials, win)
         spec.setdefault('time_window', win)
+        # 剔掉外部库后，命中库也要跟着改，否则清单上写「命中学术文献库」而素材里一条都没有
+        _used = []
+        for _m in materials:
+            _l = _m.get('lib')
+            if _l and _l not in _used:
+                _used.append(_l)
+        libs_used = [x for x in libs_used if x in _used]
+        for _l in (LIB_STD, LIB_LIT):
+            if _l in _used and _l not in libs_used:
+                libs_used.append(_l)
+            if _l not in _used and _l not in libs_disabled:
+                libs_disabled.append(_l)
 
     conflicts = detect_conflicts(materials)
     return {
