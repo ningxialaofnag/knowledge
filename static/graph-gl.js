@@ -187,9 +187,9 @@ const NEB_FS='#version 300 es\n'+[
 '    float coreG=max(0.,1.-r*1.35);coreG=coreG*coreG*coreG;',
 '    vec3 hiC=mix(uGC[i],vec3(1.,0.96,1.),0.32);',
 '    float fine=fbm(q*(12.0+uZr*0.8)+vec2(2.2,5.5));',   // 细丝跟着放大倍数变细：放得越近，眼前的云丝越细
-'    c+=(mix(uGC[i]*0.34,uGC[i]*1.05,dens)*dens+hiC*fil*0.44+uGC[i]*coreG*0.22+uGC[i]*fine*fine*0.60)*fall*uGP[i].w*0.95;}',
+'    c+=(mix(uGC[i]*0.34,uGC[i]*1.05,dens)*dens+hiC*fil*0.44+uGC[i]*coreG*0.85+uGC[i]*fine*fine*0.60)*fall*uGP[i].w*0.95;}',
 '  float gh=fbm(w*0.0026+vec2(11.3,3.1)),gb=fbm(w*0.0042-vec2(4.1,7.2));',
-'  c+=vec3(0.14,0.05,0.26)*gh*gh*0.42+vec3(0.04,0.10,0.22)*gb*gb*0.26;',
+'  c+=vec3(0.14,0.05,0.26)*gh*gh*0.22+vec3(0.04,0.10,0.22)*gb*gb*0.14;',
 '  c*=mix(1.0,0.20,smoothstep(1.8,16.0,uZr))*(1.0-0.30*uWarp);',   // 越放大越淡：飞进星团里以后只剩一层很薄的底色，不糊成一片雾
 '  o=vec4(c*0.74,1.);}',
 ''].join('\n');
