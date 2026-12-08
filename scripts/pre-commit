@@ -1,0 +1,51 @@
+#!/bin/bash
+# pre-commit 钩子 — 提交前的最后一道闸门
+# 装法：cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+# 三道检查，任何一道不过就拒绝提交：
+#   1. 单文件 >2MB（数据/产物/二进制误入）
+#   2. 路径落在 data/ sources/ logs/ shots/ venv/ backups/ attic/
+#   3. 本次改动的 .py 能通过 py_compile（挡住低级语法错）
+# 可以用 git commit --no-verify 绕过 —— 但那样做的人要自己负责。
+
+set -u
+
+STAGED="$(git diff --cached --name-only --diff-filter=ACMR)"
+[ -z "$STAGED" ] && exit 0
+
+# 1. 大文件
+BIG="$(echo "$STAGED" | tr '\n' '\0' | xargs -0 -r du -k 2>/dev/null | awk '$1>2048{print $2}' | head -5)"
+if [ -n "$BIG" ]; then
+  echo "✗ 拒绝提交：以下文件超过 2MB（数据或产物不该进 git）"
+  echo "$BIG" | sed 's/^/    /'
+  echo "  解决：把它加进 .gitignore，然后 git rm --cached <文件>"
+  exit 1
+fi
+
+# 2. 数据目录
+BAD="$(echo "$STAGED" | grep -E '^(data|sources|logs|shots|venv|backups|attic|deploy/\.build)/' | head -5)"
+if [ -n "$BAD" ]; then
+  echo "✗ 拒绝提交：以下路径属于数据/产物，不进版本库"
+  echo "$BAD" | sed 's/^/    /'
+  exit 1
+fi
+
+# 3. Python 语法
+PY="$(echo "$STAGED" | grep -E '\.py$' | head -20)"
+if [ -n "$PY" ]; then
+  PYTHON="$(command -v python3 || echo python3)"
+  for f in $PY; do
+    [ -f "$f" ] || continue
+    if ! "$PYTHON" -m py_compile "$f" 2>/tmp/.precommit_py.err; then
+      echo "✗ 拒绝提交：$f 语法检查没通过"
+      sed 's/^/    /' /tmp/.precommit_py.err | head -5
+      exit 1
+    fi
+  done
+fi
+
+# 4. 提醒（不拦截）：改动里有没有 ISSUES 台账
+if echo "$STAGED" | grep -qE '\.py$' && ! echo "$STAGED" | grep -q 'docs/ISSUES.md'; then
+  echo "· 提醒：本次改了 .py 但没动 docs/ISSUES.md。若是一处修复，请补一条台账（现象→根因→修法→证据）。"
+fi
+
+exit 0
