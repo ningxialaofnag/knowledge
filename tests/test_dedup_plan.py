@@ -43,7 +43,7 @@ def mk(root, rel, content, mtime=None):
 
 def build(root):
     files = dp.walk_files(root)
-    hashes, _todo, _n = dp.hash_candidates(root, files, dict(p.CACHE))
+    hashes, _todo, _n = dp.hash_candidates(root, files, dict(dp.CACHE))
     return files, hashes
 
 

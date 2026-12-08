@@ -23,6 +23,7 @@ import hashlib
 import argparse
 import urllib.request
 
+import config
 import kb_env  # 与 env.sh 同一套配置口径（端口/数据目录）
 
 BASE = os.path.dirname(os.path.abspath(__file__))
