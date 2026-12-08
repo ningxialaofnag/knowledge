@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
 <title>知识星云 · Knowledge Nebula</title>
-<script>/* 子路径部署（飞牛反代 /kb/）下，站内跳转必须带上这个基址；写死 '/nebula' 会跳到域名根，远程就是 404 */
-window.KB_ROOT=(function(){var p=location.pathname;return /\/$/.test(p)?p:p.replace(/[^\/]*$/,'');})();</script>
 <style>
   :root{color-scheme:dark}
   *{box-sizing:border-box}
@@ -97,13 +96,13 @@ window.KB_ROOT=(function(){var p=location.pathname;return /\/$/.test(p)?p:p.repl
 <div id="stage">
   <canvas id="gl"></canvas>
   <div id="labels"></div>
-  <div class="hud hd"><b>知识星云</b><i>KNOWLEDGE NEBULA</i><a class="bak" href="./">← 知识中枢</a></div>
+  <div class="hud hd"><b>知识星云</b><i>KNOWLEDGE NEBULA</i><a class="bak" href="/">← 知识中枢</a></div>
   <div class="hud ft" id="stat"></div>
-  <div class="tip" id="tip">滚轮缩放 · 拖动平移 · 悬停节点 · 点击聚焦</div>
+  <div class="tip" id="tip">滚轮/双指缩放 · 拖动平移 · 点击聚焦 · 双击/双指轻点复位</div>
   <div class="hud lg" id="legend"></div>
   <div class="hud card" id="card">
     <div class="kind"><span class="dot" id="cardDot"></span><span id="cardKind"></span></div>
-    <a class="go" id="cardGo" href="./">查看</a>
+    <a class="go" id="cardGo" href="/">查看</a>
     <span class="t" id="cardTitle"></span>
     <div class="m" id="cardMeta"></div>
   </div>
@@ -347,10 +346,11 @@ var P_DOT = prog(
 'layout(location=0) in vec2 aPos;\n'+
 'layout(location=1) in vec4 aCol;\n'+
 'layout(location=2) in vec2 aMeta;      /* x=像素尺寸 y=类型 0普通 1选中 2相邻 3尘埃 4信号 */\n'+
-'uniform vec2 uRes; uniform vec3 uCam; uniform float uDpr; uniform float uTime; uniform float uLift; uniform float uEnergy;\n'+
+'uniform vec2 uRes; uniform vec3 uCam; uniform float uRot; uniform float uDpr; uniform float uTime; uniform float uLift; uniform float uEnergy;\n'+
 'out vec4 vCol; out float vKind;\n'+
 'void main(){\n'+
-'  vec2 p = (aPos - uCam.xy) * uCam.z;\n'+
+'  vec2 rq = vec2(aPos.x*cos(uRot) - aPos.y*sin(uRot), aPos.x*sin(uRot) + aPos.y*cos(uRot));\n'+
+'  vec2 p = (rq - uCam.xy) * uCam.z;\n'+
 '  gl_Position = vec4(p.x/(uRes.x*.5), -p.y/(uRes.y*.5), 0., 1.);\n'+
 '  float kind = aMeta.y;\n'+
 '  float s = aMeta.x;\n'+
@@ -390,12 +390,13 @@ var P_LINE = prog(
 'layout(location=2) in vec4 aCA;\n'+
 'layout(location=3) in vec4 aCB;\n'+
 'layout(location=4) in float aSel;      /* 0普通 1压暗 2相邻 3直连 */\n'+
-'uniform vec2 uRes; uniform vec3 uCam; uniform float uAlpha; uniform float uSelOn;\n'+
+'uniform vec2 uRes; uniform vec3 uCam; uniform float uRot; uniform float uAlpha; uniform float uSelOn;\n'+
 'out vec4 vCol;\n'+
 'void main(){\n'+
 '  int e = gl_VertexID & 1;\n'+
 '  vec2 w = e==0 ? aA : aB;\n'+
-'  vec2 p = (w - uCam.xy) * uCam.z;\n'+
+'  vec2 rq = vec2(w.x*cos(uRot) - w.y*sin(uRot), w.x*sin(uRot) + w.y*cos(uRot));\n'+
+'  vec2 p = (rq - uCam.xy) * uCam.z;\n'+
 '  gl_Position = vec4(p.x/(uRes.x*.5), -p.y/(uRes.y*.5), 0., 1.);\n'+
 '  vec4 c = e==0 ? aCA : aCB;\n'+
 '  float m = 1.;\n'+
@@ -420,11 +421,12 @@ var P_HAZE = prog(
 'layout(location=1) in vec2 aC;\n'+
 'layout(location=2) in vec2 aR;\n'+
 'layout(location=3) in vec4 aCol;\n'+
-'uniform vec2 uRes; uniform vec3 uCam;\n'+
+'uniform vec2 uRes; uniform vec3 uCam; uniform float uRot;\n'+
 'out vec2 vQ; out vec4 vCol;\n'+
 'void main(){\n'+
 '  vec2 w = aC + aQ*aR;\n'+
-'  vec2 p = (w - uCam.xy) * uCam.z;\n'+
+'  vec2 rq = vec2(w.x*cos(uRot) - w.y*sin(uRot), w.x*sin(uRot) + w.y*cos(uRot));\n'+
+'  vec2 p = (rq - uCam.xy) * uCam.z;\n'+
 '  gl_Position = vec4(p.x/(uRes.x*.5), -p.y/(uRes.y*.5), 0., 1.);\n'+
 '  vQ = aQ; vCol = aCol;\n'+
 '}',
@@ -710,12 +712,18 @@ function relax(G, iter){
 
 /* ---------------------------------------------------------------- 6. 视口 / 相机 */
 var cam = {x:0, y:0, z:1, tx:0, ty:0, tz:1};
+var rot = 0;                  /* 星云自转角（弧度），手势/聚焦时暂停 */
 function view(){ return {w:VW, h:VH}; }
 function worldToScreen(wx, wy){
-  return [ (wx-cam.x)*cam.z + VW*0.5, (wy-cam.y)*cam.z + VH*0.5 ];
+  var c=Math.cos(rot), s=Math.sin(rot);
+  var rx = wx*c - wy*s, ry = wx*s + wy*c;
+  return [ (rx-cam.x)*cam.z + VW*0.5, (ry-cam.y)*cam.z + VH*0.5 ];
 }
 function screenToWorld(sx, sy){
-  return [ (sx - VW*0.5)/cam.z + cam.x, (sy - VH*0.5)/cam.z + cam.y ];
+  var x = (sx - VW*0.5)/cam.z + cam.x;
+  var y = (sy - VH*0.5)/cam.z + cam.y;
+  var c=Math.cos(rot), s=Math.sin(rot);
+  return [ x*c + y*s, -x*s + y*c ];   /* 反旋转回世界坐标 */
 }
 
 /* ---------------------------------------------------------------- 7. 渲染资源 */
@@ -1042,7 +1050,41 @@ function rebuildTargets(){
   R.b4 = FBO(w,h,'f');
 }
 
-function updateCamera(dt){
+function updateCamera(dt, dtRaw){
+  idleT = (performance.now() - lastPoke)/1000;
+
+  /* 惯性滑行：松手后画面继续走一小段再停，手感上「有重量」 */
+  if(inertia.on && !drag && !pinch){
+    inertia.vx *= Math.exp(-dt*3.4);
+    inertia.vy *= Math.exp(-dt*3.4);
+    cam.tx -= inertia.vx*1000*dt/cam.z;
+    cam.ty -= inertia.vy*1000*dt/cam.z;
+    cam.x = cam.tx; cam.y = cam.ty;
+    syncUser();
+    if(Math.abs(inertia.vx)+Math.abs(inertia.vy) < 0.02) inertia.on = false;
+  }
+
+  if(R.ready){
+    /* 自转：手势中、聚焦中、入场时停住，其余时间缓慢转（约 140 秒一圈） */
+    if(!drag && !pinch && sel < 0 && !enterOn) rot += dtRaw*0.060;
+    if(enterOn && enterT < 1){
+      /* 入场：1.5 秒从远处推到全景（按真实时钟，不掉帧变慢） */
+      enterT = Math.min(1, (performance.now() - enterStart)/1500);
+      var e = 1 - Math.pow(1-enterT, 3);
+      cam.tz = U.z*(0.42 + 0.58*e);
+      cam.tx = U.x; cam.ty = U.y;
+      if(enterT >= 1) enterOn = false;
+    } else if(idleT > 5.5 && !drag && !pinch && !inertia.on && sel < 0){
+      /* 空闲巡航：呼吸式推拉 + 极缓漂移。周期 40~110 秒，
+         是「星云在动」，不是「镜头在晃」。 */
+      cam.tz = U.z*(1 + 0.10*Math.sin(t0*0.055));
+      cam.tx = U.x + Math.sin(t0*0.031)*0.055*VW/Math.max(0.25,U.z);
+      cam.ty = U.y + Math.cos(t0*0.026)*0.045*VH/Math.max(0.25,U.z);
+    } else {
+      cam.tx = U.x; cam.ty = U.y; cam.tz = U.z;
+    }
+  }
+
   var k = 1 - Math.exp(-dt*9);
   cam.x += (cam.tx-cam.x)*k;
   cam.y += (cam.ty-cam.y)*k;
@@ -1052,9 +1094,10 @@ function updateCamera(dt){
 function frame(now){
   requestAnimationFrame(frame);
   if(!last) last = now;
-  var dt = Math.min(0.05, (now-last)/1000) || 0.016;
+  var dtRaw = (now-last)/1000 || 0.016;
+  var dt = Math.min(0.05, dtRaw);
   last = now;
-  t0 += dt;
+  t0 = now/1000;            /* 用真实时钟：低帧率设备上动画不会变成慢动作 */
 
   /* 性能自适应：连续慢就降分辨率 */
   stats.acc += dt; stats.frames++;
@@ -1082,7 +1125,7 @@ function frame(now){
     if(warmLeft <= 0) settle();
   }
 
-  updateCamera(dt);
+  updateCamera(dt, dtRaw);
   render(dt);
   updateLabels();
 }
@@ -1122,10 +1165,14 @@ function settle(){
   }
   var pad = G.avgR*0.30 + 14;
   var bw = Math.max(120, bx1-bx0+pad*2), bh = Math.max(120, by1-by0+pad*2);
-  cam.tz = clamp(Math.min(VW/(bw*1.20), VH/(bh*1.20)), 0.16, 9);
-  cam.z = cam.tz;
+  var fitZ = clamp(Math.min(VW/(bw*1.14), VH/(bh*1.14)), 0.14, 9);
+  cam.tz = cam.z = fitZ;
   cam.tx = cam.x = (bx0+bx1)*0.5; cam.ty = cam.y = (by0+by1)*0.5;
-  G.frameZ = cam.tz;
+  G.frameZ = fitZ; G.frameX = cam.tx; G.frameY = cam.ty;
+  /* 入场：从 42% 的尺度推近，两秒走完 */
+  U.x = cam.tx; U.y = cam.ty; U.z = fitZ;
+  enterOn = true; enterT = 0; enterStart = performance.now();
+  cam.z = cam.tz = fitZ*0.42;
   if(DEBUG){
     var cen = G.clusters.map(function(c){return [Math.round(c.x),Math.round(c.y),Math.round(c.r)];});
     console.log('LAYOUT|zoom='+cam.tz.toFixed(2)+'|vw='+VW+'x'+VH+'|bbox='+Math.round(bw)+'x'+Math.round(bh)+'|pad='+Math.round(pad)+'|ringR='+Math.round(G.ringR)+'|clusters='+JSON.stringify(cen));
@@ -1168,6 +1215,11 @@ function render(dt){
   var dpr = DPR*stats.adapt;
   var camv = [cam.x, cam.y, cam.z];
   var z = cam.z;
+  /* 星云自转：整个场景绕世界原点缓慢旋转（相机不动）。
+     只动一个 uniform，不改任何顶点数据——在这台机器的 SwiftShader 上，
+     给点加 per-vertex 深度会破坏插值（2026-12-08 实测），旋转没有这个风险。 */
+  function setW(p){ gl.uniform3f(p.u.uCam, camv[0], camv[1], camv[2]);
+                    if(p.u.uRot) gl.uniform1f(p.u.uRot, rot); }
 
   /* --- scene --- */
   gl.bindFramebuffer(gl.FRAMEBUFFER, R.scene.fb);
@@ -1180,7 +1232,7 @@ function render(dt){
   if(R.dustCount){
     gl.useProgram(P_DOT.p);
     gl.uniform2f(P_DOT.u.uRes, R.scene.w, R.scene.h);
-    gl.uniform3f(P_DOT.u.uCam, camv[0], camv[1], camv[2]);
+    setW(P_DOT);
     gl.uniform1f(P_DOT.u.uDpr, dpr);
     gl.uniform1f(P_DOT.u.uTime, t0);
     gl.uniform1f(P_DOT.u.uLift, 1);
@@ -1194,7 +1246,7 @@ function render(dt){
   if(R.hazeN && !OFF.haze){
     gl.useProgram(P_HAZE.p);
     gl.uniform2f(P_HAZE.u.uRes, R.scene.w, R.scene.h);
-    gl.uniform3f(P_HAZE.u.uCam, camv[0], camv[1], camv[2]);
+    setW(P_HAZE);
     gl.bindVertexArray(R.hazeVAO);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, R.hazeN);
     gl.bindVertexArray(null);
@@ -1204,7 +1256,7 @@ function render(dt){
   if(R.motesCount && !OFF.motes){
     gl.useProgram(P_DOT.p);
     gl.uniform2f(P_DOT.u.uRes, R.scene.w, R.scene.h);
-    gl.uniform3f(P_DOT.u.uCam, camv[0], camv[1], camv[2]);
+    setW(P_DOT);
     gl.uniform1f(P_DOT.u.uDpr, dpr);
     gl.uniform1f(P_DOT.u.uTime, t0);
     gl.uniform1f(P_DOT.u.uLift, z < 0.55 ? 0.8 : 1.0);
@@ -1219,7 +1271,7 @@ function render(dt){
   if(showLinks){
     gl.useProgram(P_LINE.p);
     gl.uniform2f(P_LINE.u.uRes, R.scene.w, R.scene.h);
-    gl.uniform3f(P_LINE.u.uCam, camv[0], camv[1], camv[2]);
+    setW(P_LINE);
     gl.uniform1f(P_LINE.u.uAlpha, LA * (z < 0.85 ? 0.6 : 1.0));
     gl.uniform1f(P_LINE.u.uSelOn, sel>=0 ? 1 : 0);
     gl.bindVertexArray(R.line.vao);
@@ -1232,7 +1284,7 @@ function render(dt){
     updateSignals(dt);
     gl.useProgram(P_DOT.p);
     gl.uniform2f(P_DOT.u.uRes, R.scene.w, R.scene.h);
-    gl.uniform3f(P_DOT.u.uCam, camv[0], camv[1], camv[2]);
+    setW(P_DOT);
     gl.uniform1f(P_DOT.u.uDpr, dpr);
     gl.uniform1f(P_DOT.u.uTime, t0);
     gl.uniform1f(P_DOT.u.uLift, 1);
@@ -1245,7 +1297,7 @@ function render(dt){
   /* 节点 */
   gl.useProgram(P_DOT.p);
   gl.uniform2f(P_DOT.u.uRes, R.scene.w, R.scene.h);
-  gl.uniform3f(P_DOT.u.uCam, camv[0], camv[1], camv[2]);
+  setW(P_DOT);
   gl.uniform1f(P_DOT.u.uDpr, dpr);
   gl.uniform1f(P_DOT.u.uTime, t0);
   gl.uniform1f(P_DOT.u.uLift, z < 0.5 ? 0.55 : 1);
@@ -1308,53 +1360,137 @@ function up(from, to){
 }
 
 /* ---------------------------------------------------------------- 9. 交互 */
-var drag = null;
+/* 用户意图与相机分离：U 是「用户把画面放在哪」，自动巡航只在它上面叠加；
+   手势一落手 idleT 归零，巡航立即让位，不会出现「拖完自己又飘走」。 */
+var U = {x:0, y:0, z:1}, idleT = 0, enterT = 0, enterOn = false, enterStart = 0;
+var lastPoke = 0, lastSel = 0;   /* 真实时钟：低帧率设备上 idle 计时不会变慢 */
+var ptrs = new Map(), drag = null, pinch = null, pinchUsed = false;
+var inertia = {vx:0, vy:0, on:false};
+
+function syncUser(){ U.x = cam.tx; U.y = cam.ty; U.z = cam.tz; }
+function poke(){ lastPoke = performance.now(); idleT = 0; inertia.on = false; hideTip(); }
+function ptArr(){ var a=[]; ptrs.forEach(function(p){ a.push(p); }); return a; }
+function pdist(a,b){ return Math.hypot(a.x-b.x, a.y-b.y); }
+
 canvas.addEventListener('pointerdown', function(e){
-  hideTip();
-  canvas.setPointerCapture(e.pointerId);
-  drag = {x:e.clientX, y:e.clientY, moved:0};
+  poke();
+  try{ canvas.setPointerCapture(e.pointerId); }catch(_){}
+  ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
   canvas.classList.add('drag');
+  if(ptrs.size === 2){
+    var a = ptArr();
+    pinch = {d: Math.max(12, pdist(a[0],a[1])),
+             mx:(a[0].x+a[1].x)/2, my:(a[0].y+a[1].y)/2,
+             z: cam.tz, cx: cam.tx, cy: cam.ty, moved:0};
+    pinchUsed = true;
+    drag = null;
+  } else if(ptrs.size === 1){
+    pinch = null; pinchUsed = false;
+    drag = {x:e.clientX, y:e.clientY, moved:0, t:performance.now(), vx:0, vy:0};
+  }
 });
+
 canvas.addEventListener('pointermove', function(e){
-  if(drag){
-    var dx = e.clientX-drag.x, dy = e.clientY-drag.y;
-    drag.moved += Math.abs(dx)+Math.abs(dy);
-    cam.tx -= dx/cam.z; cam.ty -= dy/cam.z;
-    cam.x -= dx/cam.z; cam.y -= dy/cam.z;
-    drag.x = e.clientX; drag.y = e.clientY;
+  if(!ptrs.has(e.pointerId)){
+    hover = pick(e.clientX, e.clientY);
+    canvas.classList.toggle('hot', hover>=0);
     return;
   }
-  hover = pick(e.clientX, e.clientY);
-  canvas.classList.toggle('hot', hover>=0);
+  ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  poke();
+  if(pinch && ptrs.size >= 2){
+    var a = ptArr();
+    var d1 = Math.max(12, pdist(a[0],a[1]));
+    var m1x = (a[0].x+a[1].x)/2, m1y = (a[0].y+a[1].y)/2;
+    var z1 = clamp(pinch.z * d1/pinch.d, 0.16, 9);
+    pinch.moved += Math.abs(d1 - pinch.d) + Math.hypot(m1x-pinch.mx, m1y-pinch.my);
+    /* 两指中点下的世界点必须一直粘在双指中点下：缩放 + 平移一次算完 */
+    var wx = (pinch.mx - VW*0.5)/pinch.z + pinch.cx;
+    var wy = (pinch.my - VH*0.5)/pinch.z + pinch.cy;
+    cam.tz = cam.z = z1;
+    cam.tx = cam.x = wx - (m1x - VW*0.5)/z1;
+    cam.ty = cam.y = wy - (m1y - VH*0.5)/z1;
+    syncUser();
+    return;
+  }
+  if(drag){
+    var dx = e.clientX-drag.x, dy = e.clientY-drag.y;
+    var dt = Math.max(1, performance.now()-drag.t);
+    drag.moved += Math.abs(dx)+Math.abs(dy);
+    drag.vx = dx/dt; drag.vy = dy/dt; drag.t = performance.now();
+    drag.x = e.clientX; drag.y = e.clientY;
+    cam.tx -= dx/cam.z; cam.ty -= dy/cam.z;
+    cam.x = cam.tx; cam.y = cam.ty;
+    syncUser();
+  }
 });
+
 canvas.addEventListener('pointerup', function(e){
+  ptrs.delete(e.pointerId);
   canvas.classList.remove('drag');
-  var wasDrag = drag && drag.moved > 6;
+  if(ptrs.size === 1){
+    /* 两指抬成一指：剩下那根当新起点，避免把捏合误判成点击。
+       这里**不要**清 pinch——最后一指抬起时还要靠它判断是不是双指轻点。 */
+    var p = ptArr()[0];
+    drag = {x:p.x, y:p.y, moved:99, t:performance.now(), vx:0, vy:0};
+    return;
+  }
+  if(ptrs.size > 1) return;
+  /* 两指几乎没动就抬起 = 双指轻点：复位视角（手机上代替双击） */
+  if(pinchUsed && pinch && pinch.moved < 10){
+    var wasPinch = pinch; pinch = null; drag = null;
+    poke(); if(sel >= 0) select(-1); focusAll();
+    return;
+  }
+  pinch = null;
+  if(drag && !pinchUsed){
+    if(drag.moved > 7){
+      inertia.vx = drag.vx; inertia.vy = drag.vy; inertia.on = true;
+    } else {
+      select(pick(e.clientX, e.clientY));
+    }
+  }
   drag = null;
-  if(wasDrag) return;
-  var i = pick(e.clientX, e.clientY);
-  select(i);
 });
-canvas.addEventListener('pointercancel', function(){ drag = null; canvas.classList.remove('drag'); });
+canvas.addEventListener('pointercancel', function(e){
+  ptrs.delete(e.pointerId);
+  if(ptrs.size < 2) pinch = null;
+  if(!ptrs.size){ drag = null; canvas.classList.remove('drag'); }
+});
 canvas.addEventListener('wheel', function(e){
   e.preventDefault();
+  poke();
   var r = canvas.getBoundingClientRect();
   var mx = e.clientX-r.left, my = e.clientY-r.top;
   var w0 = screenToWorld(mx, my);
   var dz = Math.exp(-e.deltaY * 0.0014);
-  cam.tz = clamp(cam.tz*dz, 0.28, 7);
-  cam.z = cam.tz;
-  cam.tx = w0[0] - (mx - VW*0.5)/cam.tz;
-  cam.ty = w0[1] - (my - VH*0.5)/cam.tz;
-  cam.x = cam.tx; cam.y = cam.ty;
+  cam.tz = cam.z = clamp(cam.tz*dz, 0.16, 9);
+  cam.tx = cam.x = w0[0] - (mx - VW*0.5)/cam.tz;
+  cam.ty = cam.y = w0[1] - (my - VH*0.5)/cam.tz;
+  syncUser();
 }, {passive:false});
 
-/* 双击复位 */
+/* 双击复位：回到整片星云的取景 */
 canvas.addEventListener('dblclick', function(){
-  cam.tx = 0; cam.ty = 0;
-  var maxR = G ? G.ringR*2.2 : 800;
-  cam.tz = clamp(Math.min(VW,VH)/(maxR*2.25), 0.30, 1.6);
+  poke();
+  if(sel >= 0) select(-1);
+  focusAll();
 });
+
+/* 聚焦：选中一颗星，镜头推近到它；取消选中退回全景。
+   这是「穿梭」的手动版——相机真的移动+推近，不只是改透明度。 */
+function focusPoint(n){
+  inertia.on = false;                 /* 惯性还在跑的话会每帧把 U 写回旧位置 */
+  U.x = n.x; U.y = n.y;
+  U.z = clamp(Math.max(cam.tz*2.2, (G.frameZ||1)*1.4), 0.55, 4.2);
+  lastPoke = performance.now(); idleT = 0; lastSel = performance.now();
+}
+function focusAll(){
+  inertia.on = false;
+  U.x = G.frameX || 0; U.y = G.frameY || 0;
+  U.z = G.frameZ || 1;
+  lastPoke = performance.now(); idleT = 0; lastSel = performance.now();
+}
 
 function buildPickGrid(){
   var cell = 32, map = new Map();
@@ -1420,6 +1556,8 @@ function select(i){
   gl.bindBuffer(gl.ARRAY_BUFFER, R.line.bufs[2]);
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, ls);
   updateCard();
+  /* 选中就往那颗星推进，取消选中退回全景 */
+  if(sel >= 0) focusPoint(G.nodes[sel]); else focusAll();
 }
 
 /* ---------------------------------------------------------------- 10. 标签 */
@@ -1519,14 +1657,14 @@ function updateCard(){
     extra = ' · 图上 ' + DATA0.meta.shown_nodes + ' / 全库 ' + DATA0.meta.total_nodes;
   }
   cardMeta.textContent = '关联 ' + n.deg + extra;
-  cardGo.href = KB_ROOT + '?page=search&q=' + encodeURIComponent(n.full || n.label);
+  cardGo.href = '/?page=search&q=' + encodeURIComponent(n.full || n.label);
   cardEl.classList.add('on');
 }
 
 /* 第一次动过就撤掉操作提示，别一直挂在那儿 */
 function hideTip(){ tipEl.classList.add('off'); }
 if(matchMedia('(pointer:coarse)').matches){
-  tipEl.textContent = '双指缩放 · 单指拖动 · 轻点聚焦';
+  tipEl.textContent = '双指缩放 · 单指拖动 · 轻点聚焦 · 双指轻点复位';
 }
 /* 提示不用一直挂着：看懂了就该退场，小屏上还会和底部数字打架 */
 setTimeout(function(){ tipEl.classList.add('off'); }, 7000);
@@ -1551,7 +1689,11 @@ boot((URLN > 0 ? synthetic(URLN) : null) || window.__NEBULA_DATA__ || SAMPLE);
 /* 对外接口（步骤 2 用） */
 window.Nebula = {
   setData: function(d){ boot(d); },
-  instance: function(){ return {G:G, cam:cam, select:select}; }
+  instance: function(){ return {G:G, cam:cam, select:select, U:U}; },
+  /* 自测用：相机/空闲计时/手势状态一眼看全，便于无头浏览器断言 */
+  state: function(){ return {cam:{x:cam.x,y:cam.y,z:cam.z},U:{x:U.x,y:U.y,z:U.z},
+                              rot:+rot.toFixed(3),idle:+idleT.toFixed(2),enter:+enterT.toFixed(2),
+                              sel:sel,pinch:!!pinch,ptrs:ptrs.size,ready:!!R.ready}; }
 };
 })();
 </script>
