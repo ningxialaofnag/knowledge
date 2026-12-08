@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""conv_import_doubao.py — 把「豆包」导出的 Markdown 并进对话归档。
+
+豆包 App 导出的格式（sources/**/*豆包*.md，一次导出按月切文件）：
+
+    # 豆包 · 2026-10（第 21/23 部分）
+
+    > 会话 ID: 12839238943746 ｜ 创建: … ｜ 消息数: 1328
+
+    ## 我（2026-10-02 16:44）
+
+    …用户说的话…
+
+    ## 豆包（2026-10-02 16:44）
+
+    …豆包的回答（里面还会有 ### 小标题，不能误当分段）…
+
+这里把它拆成 data/conversations/YYYY-MM-DD.json 里与 DSH/巴比 同构的条目：
+session = doubao:<会话ID>，seq 由「时间+正文哈希」派生，重复导入幂等。
+
+用法：
+  ./venv/bin/python conv_import_doubao.py --stats   # 只看能拆出多少
+  ./venv/bin/python conv_import_doubao.py           # 导入（幂等）
+  ./venv/bin/python conv_import_doubao.py --dry-run # 只报数不落盘
+"""
+from __future__ import annotations
+
+import glob
+import hashlib
+import os
+import re
+import sys
+from datetime import datetime
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BASE)
+
+import config
+import rag_utils as ru
+
+MAX_TEXT = 4000
+# 「## 我（2026-10-02 16:44）」/「## 豆包（…）」是分段点；正文里的 ### 不受影响
+_SECTION = re.compile(r'(?m)^##[ \t]+(我|豆包)[ \t]*（([\d\- :]{10,19})）[ \t]*$')
+_SESSION = re.compile(r'会话\s*ID[：:]\s*(\d+)')
+
+
+def find_files():
+    return sorted(glob.glob(os.path.join(BASE, 'sources', '**', '*豆包*.md'),
+                            recursive=True))
+
+
+def session_id(text, path):
+    m = _SESSION.search(text)
+    if m:
+        return m.group(1)
+    # 没有会话 ID 的（比如「豆包文件-飞书链接索引」）不是对话转录，跳过
+    return ''
+
+
+def parse_file(path):
+    """拆出 [(session, role, dt, text)]；无法解析返回 []。"""
+    try:
+        text = open(path, encoding='utf-8', errors='ignore').read()
+    except OSError:
+        return []
+    sid = session_id(text, path)
+    if not sid:
+        return []
+    marks = list(_SECTION.finditer(text))
+    out = []
+    for i, m in enumerate(marks):
+        who = m.group(1)
+        ts_txt = m.group(2).strip()
+        end = marks[i + 1].start() if i + 1 < len(marks) else len(text)
+        body = text[m.end():end].strip()
+        if not body:
+            continue
+        try:
+            dt = datetime.strptime(ts_txt, '%Y-%m-%d %H:%M')
+        except ValueError:
+            try:
+                dt = datetime.strptime(ts_txt, '%Y-%m-%d')
+            except ValueError:
+                continue
+        role = 'user' if who == '我' else 'assistant'
+        out.append((f'doubao:{sid}', role, dt, body[:MAX_TEXT]))
+    return out
+
+
+def _entry(role, dt, body):
+    key = f'{dt.isoformat()}|{body}'.encode('utf-8')
+    seq = int(hashlib.sha1(key).hexdigest()[:12], 16)
+    return {'session': '', 'seq': seq, 'role': role,
+            'time': dt.strftime('%H:%M:%S'),
+            'ts': int(dt.timestamp() * 1000), 'text': body}
+
+
+def merge_days(buckets):
+    """把 {day: [entries]} 并进按天文件，按 (session, seq) 去重。返回新增数。"""
+    conv_dir = config.CONV_DIR
+    os.makedirs(conv_dir, exist_ok=True)
+    added = 0
+    for day, entries in sorted(buckets.items()):
+        path = os.path.join(conv_dir, day + '.json')
+        existing = ru.read_json(path, []) or []
+        if not isinstance(existing, list):
+            existing = []
+        seen = {(m.get('session'), m.get('seq')) for m in existing
+                if isinstance(m, dict)}
+        fresh = []
+        for m in entries:
+            k = (m['session'], m['seq'])
+            if k in seen:
+                continue
+            seen.add(k)
+            fresh.append(m)
+        if not fresh:
+            continue
+        existing.extend(fresh)
+        existing.sort(key=lambda x: (x.get('ts') or 0, x.get('seq') or 0))
+        ru.write_json(path, existing)
+        added += len(fresh)
+    return added
+
+
+def run(dry_run=False, verbose=True):
+    files = find_files()
+    buckets = {}
+    total = 0
+    parsed_files = 0
+    for f in files:
+        rows = parse_file(f)
+        if rows:
+            parsed_files += 1
+        for sid, role, dt, body in rows:
+            e = _entry(role, dt, body)
+            e['session'] = sid
+            buckets.setdefault(dt.strftime('%Y-%m-%d'), []).append(e)
+            total += 1
+    uniq = len({(e['session'], e['seq']) for arr in buckets.values() for e in arr})
+    if verbose:
+        print(f'[doubao] 文件 {len(files)} 个，可解析 {parsed_files} 个，'
+              f'消息 {total} 条（去重后 {uniq}），涉及 {len(buckets)} 天')
+    if dry_run:
+        return {'files': len(files), 'parsed': parsed_files,
+                'messages': total, 'unique': uniq, 'days': len(buckets), 'added': 0}
+    added = merge_days(buckets)
+    if verbose:
+        print(f'[doubao] 新增入库 {added} 条')
+    return {'files': len(files), 'parsed': parsed_files, 'messages': total,
+            'unique': uniq, 'days': len(buckets), 'added': added}
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if '--stats' in argv or '--dry-run' in argv:
+        run(dry_run=True)
+    else:
+        run()
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

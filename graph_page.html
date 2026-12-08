@@ -1,0 +1,137 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知识图谱</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a0e17;font-family:-apple-system,"PingFang SC",sans-serif}
+#g{width:100%;height:100%}
+.panel{position:absolute;top:16px;left:16px;background:rgba(18,26,42,.92);padding:16px 20px;border-radius:12px;border:1px solid rgba(96,165,250,.25);backdrop-filter:blur(12px);min-width:200px;z-index:10}
+.panel h3{font-size:13px;color:#7d93ad;margin-bottom:10px;font-weight:600;letter-spacing:1px}
+.row{display:flex;justify-content:space-between;padding:5px 0;font-size:13.5px;color:#a8bdd4}
+.row b{font-size:15px}
+.c1{color:#ff6b6b}.c2{color:#4dabf7}.c3{color:#51cf66}.c4{color:#ffd43b}
+.legend{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);font-size:12.5px;line-height:2;color:#8fa6be}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:middle}
+#info{position:absolute;bottom:16px;left:16px;background:rgba(18,26,42,.95);padding:14px 18px;border-radius:12px;border:1px solid rgba(96,165,250,.3);max-width:380px;display:none;z-index:10;backdrop-filter:blur(12px)}
+#info h4{color:#4dabf7;margin-bottom:6px;font-size:15px}
+#info .t{font-size:12px;color:#6b8299;margin-bottom:8px}
+#info .d{font-size:13px;line-height:1.7;color:#b8cbe0}
+.badge{position:absolute;top:16px;right:16px;display:flex;align-items:center;gap:7px;padding:8px 15px;background:rgba(16,185,129,.15);border:1px solid rgba(52,211,153,.4);border-radius:9px;font-size:12.5px;color:#51cf66;z-index:10}
+.pulse{width:7px;height:7px;border-radius:50%;background:#51cf66;animation:pl 1.3s infinite}
+@keyframes pl{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.4)}}
+</style></head><body>
+<div id="g"></div>
+<div class="panel">
+  <h3>知识图谱</h3>
+  <div class="row"><span>文档</span><b class="c1" id="n1">-</b></div>
+  <div class="row"><span>实体</span><b class="c2" id="n2">-</b></div>
+  <div class="row"><span>概念</span><b class="c3" id="n3">-</b></div>
+  <div class="row"><span>关联</span><b class="c4" id="n4">-</b></div>
+  <div class="legend">
+    <div><span class="dot" style="background:#ff6b6b"></span>源文档</div>
+    <div><span class="dot" style="background:#4dabf7"></span>实体</div>
+    <div><span class="dot" style="background:#51cf66"></span>概念</div>
+    <div style="margin-top:8px;color:#5a7288;font-size:11.5px">滚轮缩放 · 拖拽移动 · 悬停高亮</div>
+  </div>
+</div>
+<div class="badge"><span class="pulse"></span>实时更新</div>
+<div id="info"></div>
+<script src="/static/force-graph.min.js"></script>
+<script>
+const COLORS={source:'#ff6b6b',entity:'#4dabf7',concept:'#51cf66'};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+let Graph=null, allNodes=[], allEdges=[], degMap={}, loaded=0;
+
+function initGraph(){
+  Graph=ForceGraph()(document.getElementById('g'))
+    .backgroundColor('#0a0e17')
+    .nodeId('id')
+    .nodeLabel(n=>`<div style="background:#111a2b;padding:8px 12px;border-radius:8px;border:1px solid #2a3d5c;color:#cfe0f5;font-size:13px;max-width:280px">${esc(n.label||n.id)}${n.desc?'<br><span style="color:#7d93ad;font-size:11.5px">'+esc(n.desc)+'</span>':''}</div>`)
+    .nodeColor(n=>COLORS[n.type]||'#888')
+    .nodeVal(n=>n.val||2)
+    .nodeRelSize(4)
+    .linkColor(()=>'rgba(90,120,160,.18)')
+    .linkWidth(0.5)
+    .linkDirectionalArrowLength(0)
+    .onNodeClick(n=>{
+      const info=document.getElementById('info');
+      info.style.display='block';
+      info.innerHTML=`<h4>${esc(n.label||n.id)}</h4><div class="t">类型：${esc(n.type)}</div><div class="d">${esc(n.desc||'暂无描述')}</div>`;
+    })
+    .onNodeHover(n=>{
+      document.getElementById('g').style.cursor=n?'pointer':'default';
+      if(n){
+        const nb=new Set([n.id]);
+        allEdges.forEach(e=>{
+          const s=typeof e.source==='object'?e.source.id:e.source;
+          const t=typeof e.target==='object'?e.target.id:e.target;
+          if(s===n.id) nb.add(t);
+          if(t===n.id) nb.add(s);
+        });
+        Graph.nodeColor(x=>nb.has(x.id)?(COLORS[x.type]||'#888'):'rgba(90,110,140,.15)');
+        Graph.linkColor(l=>{
+          const s=typeof l.source==='object'?l.source.id:l.source;
+          const t=typeof l.target==='object'?l.target.id:l.target;
+          return (s===n.id||t===n.id)?'rgba(77,171,247,.75)':'rgba(90,120,160,.05)';
+        });
+      } else {
+        Graph.nodeColor(x=>COLORS[x.type]||'#888').linkColor(()=>'rgba(90,120,160,.18)');
+      }
+    })
+    .cooldownTicks(120)
+    .d3AlphaDecay(0.022)
+    .d3VelocityDecay(0.35)
+    .warmupTicks(60);
+
+  Graph.d3Force('charge').strength(-90);
+  Graph.d3Force('link').distance(60);
+  window.addEventListener('resize',()=>{
+    Graph.width(window.innerWidth).height(window.innerHeight);
+  });
+  Graph.width(window.innerWidth).height(window.innerHeight);
+}
+
+async function loadAll(){
+  const res=await fetch('/api/graph').then(r=>r.json());
+  const nodes=Object.values(res.nodes||{});
+  const edges=res.edges||[];
+  degMap={};
+  edges.forEach(e=>{degMap[e.from]=(degMap[e.from]||0)+1;degMap[e.to]=(degMap[e.to]||0)+1;});
+
+  allNodes=nodes.map(n=>({
+    id:n.id, label:n.label, type:n.type,
+    desc:(n.meta&&n.meta.desc)||'',
+    val:Math.min(1+Math.sqrt(degMap[n.id]||1)*1.3, 14)
+  }));
+  const idset=new Set(allNodes.map(n=>n.id));
+  allEdges=edges.filter(e=>idset.has(e.from)&&idset.has(e.to))
+               .map(e=>({source:e.from,target:e.to,name:e.type}));
+
+  updateStats(allNodes.length, allEdges.length, nodes);
+  if(!Graph) initGraph();
+  Graph.graphData({nodes:allNodes, links:allEdges});
+}
+
+function updateStats(total, edges, nodes){
+  let s=0,e=0,c=0;
+  nodes.forEach(n=>{if(n.type==='source')s++;else if(n.type==='entity')e++;else c++;});
+  document.getElementById('n1').textContent=s;
+  document.getElementById('n2').textContent=e;
+  document.getElementById('n3').textContent=c;
+  document.getElementById('n4').textContent=edges;
+}
+
+async function poll(){
+  try{
+    const res=await fetch('/api/graph').then(r=>r.json());
+    const cnt=Object.keys(res.nodes||{}).length+'_'+(res.edges||[]).length;
+    if(cnt!==window._lastSig){
+      window._lastSig=cnt;
+      await loadAll();
+    }
+  }catch(e){}
+}
+
+loadAll();
+setInterval(poll, 8000);
+</script></body></html>

@@ -1,0 +1,666 @@
+#!/usr/bin/env python3
+"""tests/test_extlib.py — 外部采集库（extlib）纯离线测试。
+
+不依赖网络：HTTP 抓取一律用桩替换（测试里只保留 fetcher 的纯函数校验），
+LanceDB 用临时目录 + 临时表名，绝不碰正式库的 documents 表。
+
+覆盖：
+1. 去重（source_url + content_hash）
+2. 版本替换与作废（std_no + impl_date）
+3. search 不外露 superseded（但 include_superseded=True 可查）
+4. 库开关 enabled → is_enabled
+5. list_docs / delete_doc / set_status / stats
+6. collector 增量与失败重试（桩 fetch 抛异常也要跑完并记 errors）
+7. runs.json / 按天日志落盘（并验证只留最近 200 条）
+8. is_due 四种情况 + 改 schedule 立刻生效
+9. fetcher 的离线规则（只 https / 去标签 / ghproxy 前缀）
+
+跑法：./venv/bin/python tests/test_extlib.py
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+from datetime import datetime
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, BASE)
+
+import lancedb                     # noqa: E402
+import wiki_engine as wiki         # noqa: E402
+
+import extlib.config as cfg        # noqa: E402
+import extlib.store as store       # noqa: E402
+import extlib.fetcher as fetcher   # noqa: E402
+import extlib.sources as sources   # noqa: E402
+import extlib.collector as collector  # noqa: E402
+
+FAILED = []
+OK = 0
+
+# 一段足够切块的正文（12 条约 700 字，chunk_text 会切成 2 块以上）
+_PARA = ('安全分区、网络专用、横向隔离、纵向认证是电力监控系统安全防护的基本原则。'
+         '各电力企业应当按照本规定开展安全防护工作，并接受监督管理。')
+LONG_TEXT = '\n\n'.join('第%d条 %s' % (i, _PARA) for i in range(1, 13))
+
+
+def check(name, cond, extra=''):
+    global OK
+    if cond:
+        OK += 1
+        print('  ok  ' + name)
+    else:
+        FAILED.append(name)
+        print('  FAIL ' + name + (('  ' + str(extra)) if extra else ''))
+
+
+# --------------------------------------------------------------------------
+# 测试环境：临时 EXT_DIR + 临时 LanceDB + 假向量模型
+# --------------------------------------------------------------------------
+class _Vec:
+    def __init__(self, vals):
+        self._v = list(vals)
+
+    def tolist(self):
+        return list(self._v)
+
+
+class _FakeModel:
+    """8 维确定性向量：同样文本同样向量；按字频分布做粗略相似度。
+
+    这样测试既不加载 1GB 的 BGE 模型，也能让 search 的排序/过滤逻辑跑真实路径。
+    """
+    dim = 8
+
+    def encode(self, texts, show_progress_bar=False):
+        if isinstance(texts, str):
+            texts = [texts]
+        out = []
+        for t in texts:
+            v = [0.0] * self.dim
+            for ch in str(t):
+                v[ord(ch) % self.dim] += 1.0
+            norm = sum(x * x for x in v) ** 0.5 or 1.0
+            out.append(_Vec([x / norm for x in v]))
+        return out
+
+
+class Env:
+    """每个用例一套干净目录；退出时恢复所有被打桩的模块属性。"""
+
+    def __init__(self):
+        self.tmp = tempfile.mkdtemp(prefix='extlib_test_')
+        self.ext = os.path.join(self.tmp, 'extlib')
+        self.db_dir = os.path.join(self.tmp, 'lancedb')
+        os.makedirs(self.ext, exist_ok=True)
+        os.makedirs(self.db_dir, exist_ok=True)
+
+    def __enter__(self):
+        self._saved = {
+            'EXT_DIR': cfg.EXT_DIR,
+            'get_db': wiki.get_db,
+            'get_model': wiki.get_model,
+            'sleep': collector._sleep,
+            'registry': sources.SOURCE_REGISTRY,
+        }
+        cfg.EXT_DIR = self.ext
+        cfg.save_state(cfg.default_state())
+        wiki.get_db = lambda: lancedb.connect(self.db_dir)
+        wiki.get_model = lambda: _FakeModel()
+        collector._sleep = lambda s: None          # 退避不真等
+        return self
+
+    def __exit__(self, *exc):
+        cfg.EXT_DIR = self._saved['EXT_DIR']
+        wiki.get_db = self._saved['get_db']
+        wiki.get_model = self._saved['get_model']
+        collector._sleep = self._saved['sleep']
+        sources.SOURCE_REGISTRY = self._saved['registry']
+        shutil.rmtree(self.tmp, ignore_errors=True)
+        return False
+
+
+def _doc(title='标准A', url='https://example.com/a.pdf', text=None, std_no='',
+         impl_date='', doc_type='pdf', source_name='test'):
+    return {
+        'title': title,
+        'source_url': url,
+        'publisher': '测试出版社',
+        'text': text if text is not None else LONG_TEXT,
+        'std_no': std_no,
+        'pub_date': '2024-01-01',
+        'impl_date': impl_date,
+        'doc_type': doc_type,
+        'source_name': source_name,
+    }
+
+
+# --------------------------------------------------------------------------
+# 1. 去重
+# --------------------------------------------------------------------------
+def test_dedupe():
+    print('\n== 去重（source_url + content_hash） ==')
+    with Env():
+        r1 = store.ingest_doc('std', **_doc(title='电力监控系统安全防护规定',
+                                            url='https://example.com/a.pdf'))
+        check('首次入库 ok', r1['ok'] is True, r1)
+        check('切出多个块', r1['chunks'] >= 2, r1['chunks'])
+        r2 = store.ingest_doc('std', **_doc(title='电力监控系统安全防护规定',
+                                            url='https://example.com/a.pdf'))
+        check('同 URL 同内容 → duplicate', r2['duplicate'] is True, r2)
+        check('不重复入库', r2['id'] == r1['id'], (r1['id'], r2['id']))
+        st = store.stats()['std']
+        check('文档数仍为 1', st['docs'] == 1, st)
+        check('块数没变', st['chunks'] == r1['chunks'], st)
+
+        # 同 URL 内容变了（比如原站改了正文）→ 不是重复，按文献覆盖/版本逻辑处理
+        r3 = store.ingest_doc('std', **_doc(title='电力监控系统安全防护规定',
+                                            url='https://example.com/a.pdf',
+                                            text=LONG_TEXT + '\n\n附则：本规定自发布之日起施行。'))
+        check('同 URL 不同内容 → 重新入库', r3['ok'] is True and r3['duplicate'] is False, r3)
+
+
+# --------------------------------------------------------------------------
+# 2. 版本替换与作废
+# --------------------------------------------------------------------------
+def test_version_supersede():
+    print('\n== 版本替换与作废（std_no + impl_date） ==')
+    with Env():
+        old = store.ingest_doc('std', **_doc(title='旧版标准', url='https://example.com/old',
+                                             std_no='DL/T 1234-2020', impl_date='2020-01-01',
+                                             text=LONG_TEXT + '\n\n2020版要求。'))
+        check('旧版入库', old['ok'] is True, old)
+        check('旧版 current', (store.list_docs('std')[0]['status']) == 'current')
+
+        new = store.ingest_doc('std', **_doc(title='新版标准', url='https://example.com/new',
+                                             std_no='DL/T 1234-2020', impl_date='2024-05-01',
+                                             text=LONG_TEXT + '\n\n2024版修订要求。'))
+        check('新版入库', new['ok'] is True and new['duplicate'] is False, new)
+        check('返回被作废的旧 id', old['id'] in new['superseded'], new['superseded'])
+
+        by_title = {d['title']: d for d in store.list_docs('std')}
+        check('旧版 status=superseded', by_title['旧版标准']['status'] == 'superseded',
+              by_title['旧版标准'])
+        check('新版 status=current', by_title['新版标准']['status'] == 'current',
+              by_title['新版标准'])
+        check('stats 计到作废数', store.stats()['std']['superseded'] == 1,
+              store.stats()['std'])
+
+        # 旧版本回流（补档 2010 版）：不许自动作废现版，挂 pending 交人工
+        older = store.ingest_doc('std', **_doc(title='更旧版本', url='https://example.com/older',
+                                               std_no='DL/T 1234-2020', impl_date='2010-01-01',
+                                               text=LONG_TEXT + '\n\n2010版历史文本。'))
+        check('更旧版本入库', older['ok'] is True, older)
+        by_title = {d['title']: d for d in store.list_docs('std')}
+        check('更旧版本挂 pending', by_title['更旧版本']['status'] == 'pending',
+              by_title['更旧版本'])
+        check('新版仍是 current', by_title['新版标准']['status'] == 'current')
+
+
+# --------------------------------------------------------------------------
+# 3. search：字段契约 + 不外露 superseded
+# --------------------------------------------------------------------------
+def test_search_excludes_superseded():
+    print('\n== search 字段契约 + 不外露 superseded ==')
+    with Env():
+        old = store.ingest_doc('std', **_doc(title='已作废旧标准', url='https://example.com/s1',
+                                             std_no='GB/T 9999-2019', impl_date='2019-01-01',
+                                             text=LONG_TEXT + '\n\n2019版。'))
+        store.ingest_doc('std', **_doc(title='现行新标准', url='https://example.com/s2',
+                                       std_no='GB/T 9999-2019', impl_date='2025-01-01',
+                                       text=LONG_TEXT + '\n\n2025版。'))
+
+        hits = store.search('std', '电力监控系统安全防护要求', top_k=10)
+        check('有检索结果', len(hits) > 0, hits)
+        h = hits[0]
+        for key in ('lib', 'title', 'std_no', 'publisher', 'source_url',
+                    'impl_date', 'status', 'text', 'anchor', 'score'):
+            check('返回字段 %s' % key, key in h, sorted(h))
+        check('lib 是分类 key', h['lib'] == 'std', h['lib'])
+        check('anchor 形如 #chunk=N', re.fullmatch(r'#chunk=\d+', h['anchor']) is not None,
+              h['anchor'])
+        check('status 只外露 current/pending',
+              all(x['status'] in ('current', 'pending') for x in hits),
+              [(x['title'], x['status']) for x in hits])
+        check('作废的旧标准不出现在检索里',
+              all(x['title'] != '已作废旧标准' for x in hits),
+              [x['title'] for x in hits])
+
+        all_hits = store.search('std', '电力监控系统安全防护要求', top_k=10,
+                                include_superseded=True)
+        check('include_superseded=True 能查回旧标准',
+              any(x['title'] == '已作废旧标准' for x in all_hits),
+              [x['title'] for x in all_hits])
+        check('旧标准 id 可追溯', any(x['id'] == old['id'] for x in all_hits))
+
+        # 空查询 / 未知分类不能抛
+        check('空查询返回 []', store.search('std', '   ') == [])
+        check('未知分类返回 []', store.search('nope', '安全') == [])
+
+
+# --------------------------------------------------------------------------
+# 4. 库开关
+# --------------------------------------------------------------------------
+def test_config_switch():
+    print('\n== 库开关 enabled ==')
+    with Env():
+        st = cfg.load_state()
+        check('缺省两库都开', st['std']['enabled'] and st['lit']['enabled'], st)
+        check('缺省定时 周日 01:00',
+              (st['schedule']['weekday'], st['schedule']['hour'],
+               st['schedule']['minute']) == (6, 1, 0), st['schedule'])
+        check('缺省定时开关开着', st['schedule']['enabled'] is True, st['schedule'])
+        check('is_enabled std 缺省 True', cfg.is_enabled('std') is True)
+
+        st = cfg.set_enabled('std', False)
+        check('set_enabled 返回改后状态', st['std']['enabled'] is False, st['std'])
+        check('is_enabled std 变 False', cfg.is_enabled('std') is False)
+        check('落盘可重读', cfg.load_state()['std']['enabled'] is False)
+        check('未动 lit', cfg.is_enabled('lit') is True)
+        check('未知分类按关闭处理', cfg.is_enabled('unknown') is False)
+
+        raw = json.load(open(cfg.state_path(), encoding='utf-8'))
+        check('state.json 是完整 JSON', isinstance(raw, dict) and 'schedule' in raw, raw)
+
+        try:
+            cfg.set_enabled('bad', True)
+            check('未知分类 set 应报错', False)
+        except ValueError:
+            check('未知分类 set 报 ValueError', True)
+
+
+# --------------------------------------------------------------------------
+# 5. list / delete / set_status / stats
+# --------------------------------------------------------------------------
+def test_list_delete_status_stats():
+    print('\n== list_docs / delete_doc / set_status / stats ==')
+    with Env():
+        a = store.ingest_doc('lit', **_doc(title='论文A', url='https://arxiv.org/abs/1',
+                                           text=LONG_TEXT + '\n\n论文A摘要。',
+                                           doc_type='txt'))
+        b = store.ingest_doc('lit', **_doc(title='论文B', url='https://arxiv.org/abs/2',
+                                           text=LONG_TEXT + '\n\n论文B摘要。',
+                                           doc_type='txt'))
+        check('两篇都入库', a['ok'] and b['ok'])
+
+        docs = store.list_docs('lit')
+        check('list_docs 返回两条', len(docs) == 2, docs)
+        check('list_docs 带块数', all(d['chunks'] >= 1 for d in docs), docs)
+        check('list_docs 按文档去重', len({d['id'] for d in docs}) == 2)
+
+        r = store.set_status(a['id'], 'pending')
+        check('set_status ok', r['ok'] is True and r['status'] == 'pending', r)
+        check('set_status 影响所有块', r['updated'] == a['chunks'], (r, a['chunks']))
+        by_id = {d['id']: d for d in store.list_docs('lit')}
+        check('状态已落到文档级', by_id[a['id']]['status'] == 'pending', by_id[a['id']])
+        check('非法状态被拒', store.set_status(a['id'], 'bogus')['ok'] is False)
+
+        st = store.stats()
+        check('stats lit docs=2', st['lit']['docs'] == 2, st)
+        check('stats lit pending=1', st['lit']['pending'] == 1, st)
+        check('stats std 空库为零', st['std'] == {'docs': 0, 'chunks': 0, 'current': 0,
+                                                 'superseded': 0, 'pending': 0}, st['std'])
+
+        d = store.delete_doc(a['id'])
+        check('delete_doc ok', d['ok'] is True and d['deleted'] == a['chunks'], d)
+        check('删完 list 只剩一条', len(store.list_docs('lit')) == 1)
+        check('删完检索不到', all(h['id'] != a['id']
+                               for h in store.search('lit', '论文A摘要', top_k=10)))
+        check('再删一次 ok=False', store.delete_doc(a['id'])['ok'] is False)
+        check('空 id 被拒', store.delete_doc('')['ok'] is False)
+
+
+# --------------------------------------------------------------------------
+# 6. collector 增量与失败重试
+# --------------------------------------------------------------------------
+def _stub_registry(fetch_fn, category='std'):
+    return {'stub': {'name': '桩源', 'category': category, 'fetch': fetch_fn}}
+
+
+def test_collector_incremental():
+    print('\n== collector 增量（第二轮 skipped） ==')
+    with Env():
+        calls = {'n': 0}
+
+        def stub_fetch(limit=20):
+            calls['n'] += 1
+            return [{**_doc(title='采集文档', url='https://example.com/c1',
+                            text=LONG_TEXT + '\n\n采集正文。', doc_type='html'),
+                     'source_name': 'stub'}]
+
+        sources.SOURCE_REGISTRY = _stub_registry(stub_fetch)
+        rec1 = collector.run(trigger='manual', categories=['std'],
+                             limit_per_source=3, retries=2)
+        check('首轮抓 1 篇', rec1['totals']['fetched'] == 1, rec1['totals'])
+        check('首轮入库 1 篇', rec1['totals']['ingested'] == 1, rec1['totals'])
+        check('首轮 failed=0', rec1['totals']['failed'] == 0, rec1['totals'])
+        check('返回契约字段', {'run_id', 'started', 'ended', 'trigger', 'sources',
+                          'totals'} <= set(rec1), sorted(rec1))
+        check('源记录字段齐全',
+              {'key', 'name', 'category', 'fetched', 'ingested', 'skipped',
+               'failed', 'errors'} <= set(rec1['sources'][0]), rec1['sources'][0])
+
+        rec2 = collector.run(trigger='manual', categories=['std'],
+                             limit_per_source=3, retries=2)
+        check('第二轮 fetched 仍为 1', rec2['totals']['fetched'] == 1, rec2['totals'])
+        check('第二轮 ingested=0', rec2['totals']['ingested'] == 0, rec2['totals'])
+        check('第二轮 skipped=1', rec2['totals']['skipped'] == 1, rec2['totals'])
+        check('两轮都调了源', calls['n'] == 2, calls)
+
+
+def test_collector_failure_retry():
+    print('\n== collector 失败重试（桩 fetch 抛异常） ==')
+    with Env():
+        calls = {'n': 0}
+
+        def bad_fetch(limit=20):
+            calls['n'] += 1
+            raise RuntimeError('模拟网络被墙')
+
+        sources.SOURCE_REGISTRY = _stub_registry(bad_fetch)
+        rec = collector.run(trigger='manual', categories=['std'],
+                            limit_per_source=3, retries=3)
+        check('按 retries=3 重试三次', calls['n'] == 3, calls)
+        check('整轮正常结束（有 run_id）', bool(rec.get('run_id')), rec)
+        check('failed 记 1（源级失败只算一次）', rec['totals']['failed'] == 1,
+              rec['totals'])
+        check('errors 非空', bool(rec['sources'][0]['errors']), rec['sources'][0])
+        check('错误信息含原因',
+              '模拟网络被墙' in rec['sources'][0]['errors'][0],
+              rec['sources'][0]['errors'])
+
+        # 一个源崩了，另一个源照常入库（不许一棵树倒带崩整片）
+        def good_fetch(limit=20):
+            return [{**_doc(title='幸存的文档', url='https://example.com/ok',
+                            text=LONG_TEXT + '\n\n正常正文。', doc_type='html'),
+                     'source_name': 'good'}]
+
+        sources.SOURCE_REGISTRY = {
+            'bad': {'name': '坏源', 'category': 'std', 'fetch': bad_fetch},
+            'good': {'name': '好源', 'category': 'std', 'fetch': good_fetch},
+        }
+        calls['n'] = 0
+        rec2 = collector.run(trigger='manual', categories=['std'],
+                             limit_per_source=3, retries=1)
+        check('坏源仍被调用', calls['n'] == 1, calls)
+        check('好源照常入库', rec2['totals']['ingested'] == 1, rec2['totals'])
+        check('两个源都有记录', len(rec2['sources']) == 2, rec2['sources'])
+
+        # 关闭的库不采集
+        cfg.set_enabled('std', False)
+        sources.SOURCE_REGISTRY = _stub_registry(good_fetch)
+        rec3 = collector.run(trigger='manual', retries=1)
+        check('关闭的库不采集', rec3['totals']['sources'] == 0, rec3['totals'])
+        check('记录被跳过的分类', 'std' in rec3['disabled_categories'],
+              rec3['disabled_categories'])
+
+
+# --------------------------------------------------------------------------
+# 7. runs.json / 日志落盘
+# --------------------------------------------------------------------------
+def test_runs_json_persisted():
+    print('\n== runs.json / 按天日志落盘 ==')
+    with Env():
+        def stub_fetch(limit=20):
+            return [{**_doc(title='落盘文档', url='https://example.com/r1',
+                            text=LONG_TEXT + '\n\n正文。', doc_type='html'),
+                     'source_name': 'stub'}]
+
+        sources.SOURCE_REGISTRY = _stub_registry(stub_fetch)
+        rec = collector.run(trigger='cron', categories=['std'], retries=1)
+
+        check('runs.json 存在', os.path.exists(cfg.runs_path()), cfg.runs_path())
+        hist = json.load(open(cfg.runs_path(), encoding='utf-8'))
+        check('runs.json 是列表', isinstance(hist, list) and len(hist) == 1, hist)
+        check('记录带 totals', hist[0].get('totals', {}).get('ingested') == 1, hist[0])
+        check('记录 trigger=cron', hist[0].get('trigger') == 'cron', hist[0])
+
+        logs = os.listdir(cfg.log_dir()) if os.path.isdir(cfg.log_dir()) else []
+        check('按天日志已写', any(f.startswith('collect_') and f.endswith('.log')
+                              for f in logs), logs)
+        body = open(os.path.join(cfg.log_dir(), logs[0]), encoding='utf-8').read()
+        check('日志里有本轮 run_id', rec['run_id'] in body, body[:200])
+
+        st = cfg.load_state()
+        check('last_run 已写', st.get('last_run', {}).get('run_id') == rec['run_id'], st.get('last_run'))
+        check('last_run 带 started', bool(st['last_run'].get('started')))
+        check('last_run 带 ok', 'ok' in st['last_run'], st['last_run'])
+
+        # 200 条上限：塞 205 条旧记录，再跑一轮应该只留最后 200 条
+        many = [{'run_id': 'old%d' % i} for i in range(205)]
+        json.dump(many, open(cfg.runs_path(), 'w', encoding='utf-8'))
+        collector.run(trigger='manual', categories=['std'], retries=1)
+        hist2 = json.load(open(cfg.runs_path(), encoding='utf-8'))
+        check('runs.json 只留最近 200 条', len(hist2) == 200, len(hist2))
+        check('最新一条在末尾', hist2[-1].get('run_id') != 'old204', hist2[-1].get('run_id'))
+
+
+# --------------------------------------------------------------------------
+# 8. is_due 四种情况 + 改 schedule 立刻生效
+# --------------------------------------------------------------------------
+def test_is_due():
+    print('\n== is_due 定时判断 ==')
+    with Env():
+        # 找一个确定的周日做基准（2026-12-06 是周日，先断言，避免日期算错）
+        sunday = datetime(2026, 12, 6, 0, 30)
+        check('基准日确实是周日', sunday.weekday() == 6, sunday.weekday())
+
+        due, reason = collector.is_due(sunday)
+        check('未到点（周日 00:30 < 01:00）', (due, reason) == (False, '未到点'),
+              (due, reason))
+
+        due, reason = collector.is_due(datetime(2026, 12, 6, 1, 1))
+        check('到点（周日 01:01，从未跑过）', (due, reason) == (True, '到点'),
+              (due, reason))
+
+        st = cfg.load_state()
+        st['last_run'] = {'run_id': 'x', 'started': '2026-12-06T01:05:00',
+                          'trigger': 'cron', 'ok': True}
+        cfg.save_state(st)
+        due, reason = collector.is_due(datetime(2026, 12, 6, 1, 11))
+        check('本轮已跑过（last_run 晚于应跑时刻）',
+              (due, reason) == (False, '本轮已跑过'), (due, reason))
+
+        due, reason = collector.is_due(datetime(2026, 12, 7, 12, 0))
+        check('下周一未到点（等下一个周日）', (due, reason) == (False, '未到点'),
+              (due, reason))
+
+        cfg.set_schedule(enabled=False)
+        due, reason = collector.is_due(datetime(2026, 12, 6, 2, 0))
+        check('未启用定时采集', (due, reason) == (False, '未启用定时采集'),
+              (due, reason))
+
+        # 改 schedule 立刻生效：周三 14:00，默认周日 → 未到点；改成周三 13:00 → 到点
+        wed = datetime(2026, 12, 9, 14, 0)
+        check('基准日确实是周三', wed.weekday() == 2, wed.weekday())
+        cfg.save_state(cfg.default_state())        # 清掉 last_run
+        due, reason = collector.is_due(wed)
+        check('默认周日 → 周三未到点', (due, reason) == (False, '未到点'), (due, reason))
+
+        cfg.set_schedule(enabled=True, weekday=2, hour=13, minute=0)
+        due, reason = collector.is_due(wed)
+        check('改成周三 13:00 → 立刻到点', (due, reason) == (True, '到点'),
+              (due, reason))
+
+        cfg.set_schedule(hour=23, minute=0)
+        due, reason = collector.is_due(wed)
+        check('改成周三 23:00 → 立刻未到点', (due, reason) == (False, '未到点'),
+              (due, reason))
+
+        # run_if_due 未到点时必须是 skipped，且不触发采集
+        sources.SOURCE_REGISTRY = _stub_registry(lambda limit=20: [])
+        rec = collector.run_if_due(trigger='schedule')
+        check('未到点 run_if_due 跳过', rec.get('skipped') is True, rec)
+        check('跳过原因带中文', rec.get('reason') == '未到点', rec.get('reason'))
+        check('跳过不写 runs 文件', not os.path.exists(cfg.runs_path()))
+
+
+# --------------------------------------------------------------------------
+# 10. 采集设置 v2：四个库、每库源/关键词/方式、四种定时频率
+# --------------------------------------------------------------------------
+def test_settings_v2():
+    print('\n== 采集设置 v2（四库 / 源 / 关键词 / 频率） ==')
+    with Env():
+        check('四个外部库', set(cfg.CATEGORIES) == {'std', 'lit', 'law', 'spec'},
+              list(cfg.CATEGORIES))
+        st = cfg.load_state()
+        check('缺省每库都有来源', all(st[c]['sources'] for c in cfg.CATEGORIES), st)
+        check('法律法规库默认源带法规栏目',
+              any('law' in k for k in st['law']['sources']), st['law']['sources'])
+        check('技术规范库默认源带规范栏目',
+              any('spec' in k or 'std' in k for k in st['spec']['sources']),
+              st['spec']['sources'])
+
+        # 保存：只认认识的字段，源/关键词/条数/方式都落盘
+        cfg.save_settings({
+            'law': {'mode': 'manual', 'sources': ['nea_law'],
+                    'keywords': ['电力', '条例'], 'max_per_source': 5,
+                    'bogus_field': 'x'},
+            'schedule': {'freq': 'interval', 'interval_hours': 6},
+        })
+        node = cfg.cat_settings('law')
+        check('方式改成只手动', node['mode'] == 'manual', node)
+        check('源按提交保存', node['sources'] == ['nea_law'], node['sources'])
+        check('关键词保存', node['keywords'] == ['电力', '条例'], node['keywords'])
+        check('每源条数保存', node['max_per_source'] == 5, node['max_per_source'])
+        check('未知字段被忽略', 'bogus_field' not in node, node)
+        check('频率改为每 6 小时', cfg.schedule()['freq'] == 'interval', cfg.schedule())
+
+        # 只手动采集的库：定时模式不采，手动模式才采
+        cfg.save_state({'law': {'enabled': True, 'mode': 'manual',
+                                'sources': ['nea_law']}})
+        check('manual 库不进定时轮次', cfg.categories(enabled_only=True, mode='auto')
+              and 'law' not in cfg.categories(enabled_only=True, mode='auto'))
+
+        # 未到点/已跑过/到点 三种频率都走同一套口径
+        now = datetime(2026, 12, 6, 10, 0)
+        cfg.set_schedule(enabled=True, freq='daily', hour=9, minute=0)
+        st = cfg.load_state(); st['last_run'] = None; cfg.save_state(st)
+        check('每天 09:00 · 10:00 已过点', cfg.next_run(now) is not None
+              and cfg.next_run(now).day == 7, cfg.next_run(now))
+        cfg.set_schedule(freq='monthly', monthday=1, hour=3, minute=0)
+        check('每月 1 号 03:00 · 下次是 1 月 1 日',
+              cfg.next_run(now).strftime('%Y-%m-%d %H:%M') == '2027-01-01 03:00',
+              cfg.next_run(now))
+        cfg.set_schedule(freq='weekly', weekday=2, hour=8, minute=30)   # 2 = 周三
+        check('每周三 08:30 · 下次是 12-09 08:30',
+              cfg.next_run(now).strftime('%Y-%m-%d %H:%M') == '2026-12-09 08:30',
+              cfg.next_run(now))
+        cfg.set_schedule(freq='interval', interval_hours=6)
+        st = cfg.load_state(); st['last_run'] = {'started': '2026-12-06T04:00:00'}
+        cfg.save_state(st)
+        check('每 6 小时 · 上次 04:00 → 应跑点是 10:00',
+              cfg.schedule_slot(now).strftime('%H:%M') == '10:00', cfg.schedule_slot(now))
+        check('每 6 小时 · 跑完之后的下一轮是 16:00',
+              cfg.next_run(now).strftime('%H:%M') == '16:00', cfg.next_run(now))
+        due, reason = collector.is_due(now)
+        check('每 6 小时 · 10:00 到点', (due, reason) == (True, '到点'), (due, reason))
+
+        # 旧版 state.json（只有 enabled + weekday）自动迁移，不炸
+        cfg.save_state({'std': {'enabled': False},
+                        'schedule': {'enabled': True, 'weekday': 6, 'hour': 1, 'minute': 0}})
+        st = cfg.load_state()
+        check('旧状态迁移：std 关闭保留', st['std']['enabled'] is False, st['std'])
+        check('旧状态迁移：其余库仍默认开', st['lit']['enabled'] is True, st['lit'])
+        check('旧状态迁移：频率回落每周', st['schedule']['freq'] == 'weekly', st['schedule'])
+
+
+# --------------------------------------------------------------------------
+# 9. fetcher 离线规则（不联网）
+# --------------------------------------------------------------------------
+def test_github_relevance():
+    print('\n== GitHub 源相关性（防前端库混进标准库） ==')
+    cases = [
+        ({'name': 'moumen-soliman/uitripled', 'description': 'A UI component library',
+          'topics': ['power']}, False),
+        ({'name': 'roylee0704/react-flexbox-grid',
+          'description': 'A simple, lightweight CSS grid system'}, False),
+        ({'name': 'ITI/ICS-Security-Tools',
+          'description': 'Tools for ICS security'}, True),
+        ({'name': 'openenergy/white-paper',
+          'description': 'Microgrid architecture white paper'}, True),
+        ({'name': 'grid-layout/ui', 'description': 'grid library',
+          'topics': ['energy']}, False),
+    ]
+    for repo, want in cases:
+        got = sources._repo_relevant(repo)
+        check('相关性判定 %s' % repo['name'], got == want, '得到 %s / 期望 %s' % (got, want))
+    # README 模板文件不该被当技术文档收进来
+    check('README 之外的模板文件被跳过', sources._gh_file_rank('CONTRIBUTING.md') == 9)
+    check('README 优先级最高', sources._gh_file_rank('README.md') == 0)
+
+
+def test_fetcher_offline():
+    print('\n== fetcher 离线规则 ==')
+    # 2026-12 起允许 http：部分部委站（如 www.nea.gov.cn）只有 80 入口，
+    # 只收 https 会把整站丢掉。这里只验规则本身，不联网。
+    fetcher._check_url('http://example.com/a')
+    check('http 允许（不再被拒）', True)
+    try:
+        fetcher._check_url('ftp://example.com/a')
+        rejected = False
+    except ValueError:
+        rejected = True
+    check('非 http(s) 协议被拒', rejected)
+    r = fetcher.fetch('')
+    check('空地址被拒', r['ok'] is False, r)
+    r = fetcher.fetch('javascript:alert(1)')
+    check('非 http(s) 协议被拒', r['ok'] is False, r)
+
+    text = fetcher.html_to_text(
+        '<html><head><style>body{color:red}</style></head><body>'
+        '<script>var secret=1;</script><p>安全防护要求</p><p>网络专用</p></body></html>')
+    check('去标签保留正文', '安全防护要求' in text and '网络专用' in text, text)
+    check('去掉 style/script 内容',
+          'color:red' not in text and 'secret' not in text, text)
+
+    check('ghproxy 加前缀',
+          fetcher.ghproxy('https://raw.githubusercontent.com/a/b/main/x.md')
+          == 'https://ghproxy.net/https://raw.githubusercontent.com/a/b/main/x.md')
+    check('非 GitHub 地址不加前缀',
+          fetcher.ghproxy('https://example.com/x.pdf') == 'https://example.com/x.pdf')
+    check('github blob → raw',
+          fetcher.github_raw('https://github.com/a/b/blob/main/docs/x.md')
+          == 'https://raw.githubusercontent.com/a/b/main/docs/x.md')
+    check('空地址的文档抓取返回 ok=False（不编造正文）',
+          fetcher.fetch_document('')['ok'] is False)
+
+
+# --------------------------------------------------------------------------
+# main
+# --------------------------------------------------------------------------
+TESTS = [
+    test_dedupe,
+    test_version_supersede,
+    test_search_excludes_superseded,
+    test_config_switch,
+    test_list_delete_status_stats,
+    test_collector_incremental,
+    test_collector_failure_retry,
+    test_runs_json_persisted,
+    test_is_due,
+    test_settings_v2,
+    test_fetcher_offline,
+    test_github_relevance,
+]
+
+
+def main():
+    for fn in TESTS:
+        fn()
+    print('\n通过 %d 项' % OK)
+    if FAILED:
+        print('失败 %d 项:' % len(FAILED))
+        for f in FAILED:
+            print('  - ' + f)
+        return 1
+    print('ALL PASS')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

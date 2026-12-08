@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知识中枢 · LLM Wiki 企业知识库</title>
+<script src="/static/force-graph.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0e17;--bg2:#0d131f;--card:#131a28;--card2:#182234;--card3:#1c2840;
+  --line:#1e2a3d;--line2:rgba(77,171,247,.16);
+  --txt:#e4ecf7;--dim:#7d93ad;--dim2:#526a82;
+  --cyan:#4dabf7;--green:#51cf66;--yellow:#ffd43b;--red:#ff6b6b;
+  --purple:#b197fc;--orange:#ffa94d;--pink:#f783ac;
+  --shadow:0 12px 40px rgba(0,0,0,.35);
+}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font-family:inherit}
+button{cursor:pointer}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:rgba(96,165,250,.22);border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:rgba(96,165,250,.38)}
+::-webkit-scrollbar-track{background:transparent}
+a{color:var(--cyan);text-decoration:none}
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* ================= 侧边栏 ================= */
+.side{width:218px;background:linear-gradient(180deg,#0b111c,#0a0f18);border-right:1px solid var(--line);display:flex;flex-direction:column;flex-shrink:0;z-index:20}
+.logo{padding:19px 18px 17px;display:flex;align-items:center;gap:11px;border-bottom:1px solid var(--line)}
+.logo-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#4dabf7,#2b6cb0);display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 14px rgba(77,171,247,.35);flex-shrink:0}
+.logo b{font-size:15.5px;color:#fff;display:block;letter-spacing:.4px}
+.logo span{font-size:9.5px;color:var(--dim2);letter-spacing:1.2px;text-transform:uppercase}
+.nav{flex:1;overflow-y:auto;padding:12px 10px}
+.nav-group{font-size:10.5px;color:var(--dim2);letter-spacing:1.4px;padding:13px 10px 7px;text-transform:uppercase}
+.nav-group:first-child{padding-top:4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:9px;cursor:pointer;color:#8fa6be;font-size:13.5px;margin-bottom:2px;transition:.16s;white-space:nowrap;border:1px solid transparent}
+.nav-item:hover{background:rgba(77,171,247,.07);color:#c9dcf2}
+.nav-item.active{background:linear-gradient(90deg,rgba(77,171,247,.18),rgba(77,171,247,.05));color:var(--cyan);font-weight:600;border-color:rgba(77,171,247,.16)}
+.nav-item .ic{width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.045);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.nav-item.active .ic{background:rgba(77,171,247,.18)}
+.nav-item .cnt{margin-left:auto;font-size:10px;color:var(--dim2);background:rgba(255,255,255,.05);padding:1px 6px;border-radius:20px}
+.side-foot{border-top:1px solid var(--line);padding:13px 16px;font-size:11px;color:var(--dim2);line-height:1.9}
+.side-status{display:flex;align-items:center;gap:7px;color:#9db2c8;font-size:11.5px;margin-bottom:6px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0}
+.dot.ok{background:var(--green);box-shadow:0 0 0 3px rgba(81,207,102,.14)}
+.dot.warn{background:var(--yellow)}
+.dot.bad{background:var(--red)}
+.side-stat{display:flex;justify-content:space-between;color:var(--dim2)}
+.side-stat b{color:#a8c0d8;font-weight:600}
+
+/* ================= 主区/顶栏 ================= */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{height:62px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 24px;gap:14px;background:rgba(13,19,31,.92);backdrop-filter:blur(8px);flex-shrink:0;z-index:15}
+.top-title h1{font-size:17px;font-weight:650;color:#fff;letter-spacing:.2px}
+.top-title p{font-size:11px;color:var(--dim2);margin-top:2px}
+.top-sp{flex:1}
+.top-actions{display:flex;align-items:center;gap:9px}
+.live{display:flex;align-items:center;gap:7px;padding:6px 12px;background:rgba(81,207,102,.08);border:1px solid rgba(81,207,102,.22);border-radius:8px;font-size:11.5px;color:#7ee29a}
+.pulse{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(81,207,102,.5)}50%{opacity:.5;box-shadow:0 0 0 5px rgba(81,207,102,0)}}
+.icon-btn{width:33px;height:33px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:#a8bdd4;display:flex;align-items:center;justify-content:center;font-size:14px;transition:.15s}
+.icon-btn:hover{background:rgba(77,171,247,.12);color:var(--cyan);border-color:var(--line2)}
+.clock{font-size:11.5px;color:var(--dim2);min-width:112px;text-align:right}
+
+/* ================= 内容/通用 ================= */
+.content{flex:1;overflow-y:auto;padding:20px 24px 28px;scroll-behavior:smooth}
+.view{display:none;animation:fade .22s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.card{background:linear-gradient(180deg,#141c2b,#111827);border:1px solid var(--line);border-radius:14px;padding:18px 19px;transition:border-color .18s,box-shadow .18s;min-width:0}
+.card:hover{border-color:rgba(77,171,247,.22)}
+.card-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}
+.card-hd h3{font-size:13px;color:#c2d4e8;font-weight:600;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+.card-hd h3 .bar{width:3px;height:14px;border-radius:2px;background:var(--cyan);display:inline-block}
+.card-hd .sub{font-size:11px;color:var(--dim2)}
+.muted{color:var(--dim)}
+.dim{color:var(--dim2)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.num{font-variant-numeric:tabular-nums}
+.big{font-size:28px;font-weight:700;line-height:1;letter-spacing:-.5px}
+.tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:5px;font-size:10.5px;font-weight:600;background:rgba(77,171,247,.12);color:var(--cyan);white-space:nowrap}
+.tag.red{background:rgba(255,107,107,.12);color:var(--red)}
+.tag.green{background:rgba(81,207,102,.12);color:var(--green)}
+.tag.yellow{background:rgba(255,212,59,.11);color:var(--yellow)}
+.tag.purple{background:rgba(177,151,252,.13);color:var(--purple)}
+.tag.orange{background:rgba(255,169,77,.12);color:var(--orange)}
+.tag.gray{background:rgba(125,147,173,.13);color:#9db2c8}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.035);color:#b9cce0;font-size:12.5px;font-weight:500;transition:.15s;white-space:nowrap}
+.btn:hover{background:rgba(77,171,247,.1);border-color:var(--line2);color:#d8e8f8}
+.btn.primary{background:linear-gradient(135deg,#3d9bef,#2f7ed8);border-color:#4dabf7;color:#fff;box-shadow:0 4px 14px rgba(77,171,247,.22)}
+.btn.primary:hover{background:linear-gradient(135deg,#4dabf7,#3588dd)}
+.btn.danger{color:var(--red);border-color:rgba(255,107,107,.25);background:rgba(255,107,107,.06)}
+.btn.danger:hover{background:rgba(255,107,107,.14)}
+.btn.sm{padding:5px 10px;font-size:11.5px;border-radius:7px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.pill-row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.pill{padding:6px 13px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,.025);color:#93aac2;font-size:12px;cursor:pointer;transition:.15s;white-space:nowrap;user-select:none}
+.pill:hover{border-color:rgba(77,171,247,.35);color:#c8dcf0}
+.pill.active{background:rgba(77,171,247,.16);border-color:rgba(77,171,247,.5);color:var(--cyan);font-weight:600}
+.pill .n{font-size:10px;color:var(--dim2);margin-left:4px}
+.pill.active .n{color:#8ec8f8}
+.input,select.input{background:#0c1320;border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:9px 12px;font-size:12.5px;outline:none;transition:.15s;min-width:0}
+.input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(77,171,247,.1)}
+.input::placeholder{color:#4e6478}
+.seg{display:flex;background:#0c1320;border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
+.seg button{padding:6px 12px;border:none;background:transparent;color:#8fa6be;font-size:11.5px;border-radius:7px;transition:.15s}
+.seg button.active{background:rgba(77,171,247,.18);color:var(--cyan);font-weight:600}
+.empty{padding:46px 20px;text-align:center;color:var(--dim2);font-size:13px;line-height:2}
+.empty .ico{font-size:32px;display:block;margin-bottom:8px;opacity:.6}
+.spinner{width:17px;height:17px;border:2px solid rgba(77,171,247,.2);border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading{padding:40px;text-align:center;color:var(--dim);font-size:13px}
+.loading .spinner{margin-right:9px}
+.toast-wrap{position:fixed;right:20px;bottom:20px;z-index:1000;display:flex;flex-direction:column;gap:8px}
+.toast{background:#162133;border:1px solid var(--line2);border-left:3px solid var(--cyan);color:#cfe0f5;padding:11px 16px;border-radius:9px;font-size:12.5px;box-shadow:var(--shadow);animation:slidein .2s ease;max-width:380px}
+.toast.ok{border-left-color:var(--green)}
+.toast.err{border-left-color:var(--red)}
+@keyframes slidein{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
+
+/* ================= 工作台 ================= */
+.kpi-card{position:relative;overflow:hidden}
+.kpi-card::after{content:"";position:absolute;right:-28px;top:-34px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(77,171,247,.12),transparent 70%)}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.kpi-label{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px}
+.kpi-ico{width:29px;height:29px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;background:rgba(77,171,247,.1)}
+.kpi-val{font-size:30px;font-weight:720;line-height:1;letter-spacing:-1px}
+.kpi-sub{font-size:11px;color:var(--dim2);margin-top:8px;display:flex;align-items:center;gap:6px}
+.trend{font-size:10.5px;padding:1px 6px;border-radius:4px;background:rgba(81,207,102,.1);color:var(--green)}
+.asset-total{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}
+.asset-total b{font-size:25px;color:#fff;letter-spacing:-.5px}
+.asset-total span{font-size:11px;color:var(--dim2)}
+.stack{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;background:rgba(255,255,255,.03)}
+.stack div{height:100%;transition:width .6s ease;min-width:1px}
+.asset-legend{display:grid;grid-template-columns:1fr 1fr;gap:7px 16px;margin-top:14px}
+.asset-leg{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#9db2c8}
+.asset-leg i{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.asset-leg b{margin-left:auto;color:#d5e4f3;font-weight:600}
+.asset-leg .pct{width:38px;text-align:right;font-size:10px;color:var(--dim2)}
+.topic-row{display:flex;align-items:center;gap:9px;padding:5.5px 0;font-size:11.5px}
+.topic-name{width:120px;color:#a8bdd4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
+.topic-track{flex:1;height:6px;border-radius:4px;background:rgba(255,255,255,.04);overflow:hidden}
+.topic-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#2f7ed8,#4dabf7 55%,#51cf66)}
+.topic-val{width:30px;text-align:right;color:#7d93ad;font-size:10.5px;flex-shrink:0}
+.pipe-row{display:flex;align-items:flex-start;gap:11px;padding:8px 0}
+.pipe-step{width:23px;height:23px;border-radius:50%;background:rgba(77,171,247,.1);border:1px solid rgba(77,171,247,.25);color:var(--cyan);display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;flex-shrink:0;margin-top:1px}
+.pipe-body{flex:1;min-width:0}
+.pipe-head{display:flex;justify-content:space-between;font-size:11.5px;color:#b5c9dd;margin-bottom:5px}
+.pipe-head b{font-weight:600;color:#dcebfa}
+.pipe-head .pct{color:var(--cyan);font-weight:600}
+.pipe-track{height:5px;border-radius:3px;background:rgba(255,255,255,.05);overflow:hidden}
+.pipe-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,#2f7ed8,#4dabf7);transition:width .6s}
+.recent-item{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.035);font-size:12px;cursor:pointer;transition:.12s}
+.recent-item:last-child{border:none}
+.recent-item:hover{background:rgba(77,171,247,.04);border-radius:6px;padding-left:5px}
+.recent-item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b9cce0}
+.recent-item .tm{font-size:10px;color:var(--dim2);white-space:nowrap}
+.mini-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+
+/* ================= 文档管理 ================= */
+.status-card{cursor:pointer;position:relative;overflow:hidden;padding:15px 17px}
+.status-card .st-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.status-card .st-name{font-size:11.5px;color:var(--dim);display:flex;align-items:center;gap:6px}
+.status-card .st-val{font-size:24px;font-weight:700;letter-spacing:-.5px}
+.status-card .st-sub{font-size:10.5px;color:var(--dim2);margin-top:6px}
+.status-card.active{border-color:rgba(77,171,247,.45);background:linear-gradient(180deg,rgba(77,171,247,.1),#111827)}
+.status-card .st-ico{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.docs-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.search-wrap{position:relative;flex:1;min-width:220px;max-width:420px}
+.search-wrap .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#4e6478;font-size:13px}
+.search-wrap .input{width:100%;padding-left:34px}
+.table-card{padding:0;overflow:hidden}
+.table-scroll{overflow-x:auto}
+.table{width:100%;border-collapse:collapse;font-size:12px;min-width:1050px}
+.table thead th{text-align:left;padding:12px 14px;color:#7f98b0;font-weight:600;font-size:10.5px;letter-spacing:.5px;background:#101827;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;z-index:2}
+.table tbody td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.035);color:#bfd1e3;vertical-align:middle}
+.table tbody tr{transition:.1s}
+.table tbody tr:hover td{background:rgba(77,171,247,.045)}
+.doc-name-cell{display:flex;align-items:center;gap:9px;min-width:260px;max-width:440px}
+.doc-ico{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.doc-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d1e2f2;font-size:12px}
+.doc-path{font-size:10px;color:var(--dim2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;max-width:360px}
+.status-cell{min-width:116px}
+.status-line{display:flex;align-items:center;gap:6px;font-size:11px;margin-bottom:4px}
+.status-track{height:4px;border-radius:3px;background:rgba(255,255,255,.06);overflow:hidden;width:100%}
+.status-fill{height:100%;border-radius:3px}
+.pager{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--dim);gap:10px;flex-wrap:wrap}
+.pager-btns{display:flex;gap:5px;align-items:center}
+.pager-btns button{min-width:29px;height:29px;border-radius:7px;border:1px solid var(--line);background:transparent;color:#9db2c8;font-size:11.5px}
+.pager-btns button.active{background:rgba(77,171,247,.16);border-color:rgba(77,171,247,.4);color:var(--cyan)}
+.pager-btns button:disabled{opacity:.35;cursor:not-allowed}
+.drawer-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:90;opacity:0;pointer-events:none;transition:.2s}
+.drawer-mask.show{opacity:1;pointer-events:auto}
+
+/* ================= Wiki ================= */
+.wiki-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;height:calc(100vh - 108px)}
+.wiki-side{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.wiki-side-hd{padding:15px 16px 12px;border-bottom:1px solid var(--line)}
+.wiki-side-hd h3{font-size:13px;color:#c2d4e8;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.wiki-cats{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.wiki-cats .pill{padding:4px 9px;font-size:10.5px;border-radius:14px}
+.wiki-search{width:100%;padding:8px 11px;font-size:11.5px}
+.wiki-list{flex:1;overflow-y:auto;padding:7px 8px}
+.wiki-item{padding:9px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent;margin-bottom:2px;transition:.12s}
+.wiki-item:hover{background:rgba(77,171,247,.06)}
+.wiki-item.active{background:rgba(77,171,247,.12);border-color:rgba(77,171,247,.24)}
+.wiki-item .wt{font-size:12px;color:#c2d4e8;line-height:1.5;margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wiki-item.active .wt{color:#fff}
+.wiki-item .wm{display:flex;align-items:center;gap:6px;font-size:9.5px;color:var(--dim2)}
+.wiki-main{overflow-y:auto;padding:26px 32px;min-width:0}
+.wiki-crumb{font-size:10.5px;color:var(--dim2);margin-bottom:10px;letter-spacing:.3px}
+.wiki-title{font-size:23px;font-weight:700;color:#fff;line-height:1.4;margin-bottom:11px;letter-spacing:.2px}
+.wiki-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:17px}
+.wiki-summary{padding:14px 17px;background:linear-gradient(90deg,rgba(77,171,247,.09),rgba(77,171,247,.03));border-left:3px solid var(--cyan);border-radius:0 9px 9px 0;font-size:13px;line-height:1.85;color:#c9dcee;margin-bottom:22px}
+.sec-title{font-size:12px;color:#8fa6be;font-weight:600;letter-spacing:.6px;margin:22px 0 12px;display:flex;align-items:center;gap:8px}
+.sec-title::before{content:"";width:3px;height:13px;border-radius:2px;background:var(--cyan)}
+.point-card{background:var(--card2);border:1px solid rgba(255,255,255,.045);border-radius:11px;padding:14px 16px;margin-bottom:11px;transition:.15s}
+.point-card:hover{border-color:rgba(77,171,247,.22)}
+.point-hd{display:flex;gap:10px}
+.point-num{width:22px;height:22px;border-radius:6px;background:rgba(77,171,247,.14);color:var(--cyan);font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.point-text{font-size:13px;line-height:1.75;color:#dbe9f7;flex:1}
+.evidence{margin-top:10px;padding:10px 12px;background:rgba(81,207,102,.055);border:1px dashed rgba(81,207,102,.22);border-radius:8px;font-size:11.5px;line-height:1.75;color:#9fbcae;display:flex;gap:8px}
+.evidence .q{color:var(--green);font-size:14px;line-height:1;flex-shrink:0}
+.evidence .ev-label{color:#6e8f7d;font-size:10px;letter-spacing:.5px;margin-bottom:2px}
+.wiki-tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+.wiki-foot{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--dim2);line-height:2}
+.wiki-foot b{color:#a8bdd4;font-weight:500}
+.quality-ring{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--green)}
+.quality-ring i{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}
+
+/* ================= 知识图谱 ================= */
+.graph-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px;margin-bottom:12px}
+.gstat-card{background:linear-gradient(180deg,#141c2b,#111827);border:1px solid var(--line);border-radius:12px;padding:12px 15px;display:flex;align-items:center;gap:12px}
+.gstat-card .gi{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.gstat-card .gv{font-size:20px;font-weight:700;line-height:1.05;letter-spacing:-.5px}
+.gstat-card .gl{font-size:10.5px;color:var(--dim2);margin-top:3px}
+.graph-card{padding:0;overflow:hidden;position:relative;height:calc(100vh - 258px);min-height:440px;border-radius:14px;background:#080c14}
+#graphCanvas{width:100%;height:100%}
+.graph-toolbar{position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:center;gap:8px;z-index:14;pointer-events:none}
+.graph-toolbar>*{pointer-events:auto}
+.gt-left{display:flex;gap:6px;background:rgba(13,19,31,.92);border:1px solid var(--line);border-radius:10px;padding:3px;backdrop-filter:blur(8px)}
+.gt-left button{border:none;background:transparent;color:#8fa6be;font-size:11px;padding:6px 11px;border-radius:7px;transition:.15s}
+.gt-left button.active{background:rgba(77,171,247,.18);color:var(--cyan);font-weight:600}
+.gt-left button:hover{color:#cfe0f5}
+.graph-search{position:relative;margin-left:auto;width:250px}
+.graph-search .input{width:100%;background:rgba(13,19,31,.94);backdrop-filter:blur(8px);padding:7px 11px 7px 30px;font-size:11.5px;border-color:var(--line)}
+.graph-search .ico{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--dim2)}
+.gsearch-drop{position:absolute;top:36px;left:0;right:0;background:#121b2a;border:1px solid var(--line2);border-radius:9px;max-height:280px;overflow-y:auto;display:none;box-shadow:var(--shadow);z-index:20}
+.gsearch-drop.show{display:block}
+.gsearch-item{padding:8px 11px;font-size:11.5px;color:#b9cce0;cursor:pointer;display:flex;align-items:center;gap:7px;border-bottom:1px solid rgba(255,255,255,.03)}
+.gsearch-item:hover{background:rgba(77,171,247,.1)}
+.gsearch-item .gt{font-size:9px;padding:1px 5px;border-radius:4px;margin-left:auto}
+.graph-legend{position:absolute;left:12px;bottom:12px;background:rgba(13,19,31,.9);border:1px solid var(--line);border-radius:10px;padding:10px 13px;font-size:10.5px;color:#93aac2;backdrop-filter:blur(8px);z-index:5;max-width:520px}
+.legend-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.legend-row:last-child{margin-bottom:0}
+.legend-title{color:var(--dim2);font-size:9.5px;letter-spacing:.5px;margin-right:2px}
+.legend-item{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.legend-item i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.legend-line{width:13px;height:2px;border-radius:2px;display:inline-block}
+.graph-hint{position:absolute;right:12px;bottom:12px;font-size:9.5px;color:#4a6076;z-index:5;background:rgba(13,19,31,.75);padding:4px 8px;border-radius:5px}
+.gdetail{position:absolute;top:0;right:0;bottom:0;width:392px;background:linear-gradient(180deg,#101827,#0d131f);border-left:1px solid rgba(77,171,247,.22);z-index:8;transform:translateX(102%);transition:transform .25s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;box-shadow:-18px 0 40px rgba(0,0,0,.35)}
+.gdetail.show{transform:none}
+.gd-hd{padding:16px 18px 13px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:10px}
+.gd-hd .gd-type{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.gd-hd h3{font-size:14px;color:#fff;line-height:1.45;word-break:break-all;flex:1}
+.gd-hd .gd-sub{font-size:10px;color:var(--dim2);margin-top:3px}
+.gd-close{width:25px;height:25px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--dim);font-size:12px;flex-shrink:0}
+.gd-body{flex:1;overflow-y:auto;padding:14px 18px 22px}
+.gd-desc{font-size:11.5px;line-height:1.8;color:#9db2c8;margin-bottom:14px;padding:10px 12px;background:rgba(255,255,255,.025);border-radius:8px}
+.gd-kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.gd-kv .kv{background:rgba(255,255,255,.028);border-radius:8px;padding:8px 10px}
+.gd-kv .k{font-size:9.5px;color:var(--dim2);margin-bottom:3px}
+.gd-kv .v{font-size:14px;color:#dcebfa;font-weight:600}
+.gd-sec{font-size:10px;color:var(--dim2);letter-spacing:.6px;margin:15px 0 7px;display:flex;justify-content:space-between}
+.nb-item{display:flex;align-items:center;gap:7px;padding:6px 7px;border-radius:6px;font-size:11px;color:#b3c7db;cursor:pointer;transition:.12s}
+.nb-item:hover{background:rgba(77,171,247,.08)}
+.nb-item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nb-item .rel{font-size:9px;color:var(--dim2);flex-shrink:0}
+.gd-page{padding:7px 9px;border-radius:7px;background:rgba(77,171,247,.055);border:1px solid rgba(77,171,247,.12);font-size:11px;color:#b9d4ee;cursor:pointer;margin-bottom:5px;line-height:1.5}
+.gd-page:hover{background:rgba(77,171,247,.12)}
+.gd-chip{display:inline-block;padding:3px 8px;border-radius:5px;font-size:9.5px;background:rgba(255,255,255,.045);color:#9db2c8;margin:0 4px 5px 0}
+
+/* ================= Agent ================= */
+.agent-layout{display:grid;grid-template-columns:248px minmax(0,1fr) 340px;gap:13px;height:calc(100vh - 108px)}
+.agent-side{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.agent-side-hd{padding:14px 15px 11px;border-bottom:1px solid var(--line)}
+.agent-side-hd h3{font-size:12.5px;color:#c2d4e8;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.agent-hist{flex:1;overflow-y:auto;padding:7px 8px}
+.ah-item{padding:8px 9px;border-radius:7px;cursor:pointer;font-size:11px;color:#a8bdd4;line-height:1.5;border:1px solid transparent;margin-bottom:2px}
+.ah-item:hover{background:rgba(77,171,247,.06)}
+.ah-item.active{background:rgba(77,171,247,.1);border-color:rgba(77,171,247,.2);color:#d8e8f8}
+.ah-item .aht{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ah-item .ahm{font-size:9px;color:var(--dim2);margin-top:3px}
+.agent-archive-hd{font-size:9.5px;color:var(--dim2);letter-spacing:.6px;padding:10px 10px 5px;border-top:1px solid var(--line)}
+.ach-item{display:flex;align-items:center;gap:7px;padding:6px 9px;font-size:10.5px;color:#8fa6be;cursor:pointer;border-radius:6px}
+.ach-item:hover{background:rgba(77,171,247,.06);color:#c2d4e8}
+.ach-item span{margin-left:auto;font-size:9px;color:var(--dim2)}
+.agent-main{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.agent-main-hd{padding:13px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.agent-main-hd h3{font-size:13px;color:#dcebfa}
+.agent-main-hd .badge{font-size:9.5px;padding:2px 7px;border-radius:4px;background:rgba(81,207,102,.1);color:var(--green)}
+.agent-chat{flex:1;overflow-y:auto;padding:18px 20px}
+.agent-welcome{text-align:center;padding:44px 16px 20px;color:var(--dim2)}
+.agent-welcome .big-ico{width:54px;height:54px;border-radius:15px;background:linear-gradient(135deg,rgba(77,171,247,.2),rgba(77,171,247,.05));display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 13px;border:1px solid rgba(77,171,247,.2)}
+.agent-welcome h3{font-size:15px;color:#cfe0f5;margin-bottom:7px}
+.agent-welcome p{font-size:11.5px;line-height:1.8;max-width:430px;margin:0 auto}
+.sugg{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:17px}
+.sugg button{padding:6px 11px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.025);color:#93aac2;font-size:10.5px}
+.sugg button:hover{border-color:rgba(77,171,247,.4);color:var(--cyan)}
+.msg{margin-bottom:15px;display:flex;gap:9px;align-items:flex-start}
+.msg .avatar{width:28px;height:28px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px}
+.msg.user{flex-direction:row-reverse}
+.msg.user .avatar{background:rgba(77,171,247,.18);color:var(--cyan)}
+.msg.ai .avatar{background:rgba(81,207,102,.12);color:var(--green)}
+.msg-body{max-width:86%;min-width:0}
+.msg.user .msg-body{background:rgba(77,171,247,.11);border:1px solid rgba(77,171,247,.16);border-radius:10px 3px 10px 10px;padding:10px 14px}
+.msg.ai .msg-body{background:var(--card2);border:1px solid rgba(255,255,255,.055);border-radius:3px 10px 10px 10px;padding:12px 15px}
+.msg-text{font-size:12.5px;line-height:1.85;color:#cfe0f5;word-break:break-word}
+.msg-meta{font-size:9.5px;color:var(--dim2);margin-top:8px;display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.cite{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:17px;padding:0 4px;border-radius:4px;background:rgba(77,171,247,.18);color:#6fc0ff;font-size:9.5px;font-weight:700;cursor:pointer;margin:0 1px;vertical-align:1px;border:1px solid rgba(77,171,247,.25);transition:.12s}
+.cite:hover,.cite.hl{background:var(--cyan);color:#06101c;border-color:var(--cyan)}
+.agent-input-wrap{padding:12px 16px;border-top:1px solid var(--line);background:rgba(10,14,23,.5)}
+.agent-input-row{display:flex;gap:9px}
+.agent-input-row input{flex:1}
+.agent-hint{font-size:9.5px;color:var(--dim2);margin-top:7px;display:flex;justify-content:space-between}
+.agent-ev{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.agent-ev-hd{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.agent-ev-hd h3{font-size:12.5px;color:#c2d4e8}
+.ev-list{flex:1;overflow-y:auto;padding:10px 11px}
+.ev-card{background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.055);border-radius:9px;padding:10px 11px;margin-bottom:9px;cursor:pointer;transition:.15s}
+.ev-card:hover{border-color:rgba(77,171,247,.28)}
+.ev-card.hl{border-color:var(--cyan);background:rgba(77,171,247,.08);box-shadow:0 0 0 2px rgba(77,171,247,.08)}
+.ev-hd{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.ev-num{width:19px;height:19px;border-radius:5px;background:rgba(77,171,247,.15);color:var(--cyan);font-size:9.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.ev-src{font-size:9.5px;color:#7d93ad;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.ev-score{font-size:9px;color:var(--green);white-space:nowrap}
+.ev-text{font-size:10.5px;line-height:1.72;color:#a8bdd4;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.ev-foot{font-size:9px;color:var(--dim2);margin-top:6px;display:flex;justify-content:space-between;gap:5px}
+.typing{display:inline-flex;gap:3px;align-items:center}
+.typing i{width:4px;height:4px;border-radius:50%;background:var(--cyan);animation:blink 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+
+/* ================= 评估 ================= */
+.eval-top{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;margin-bottom:14px}
+.score-card{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;position:relative;overflow:hidden}
+.score-ring{position:relative;width:180px;height:180px;margin:5px 0 12px}
+.score-ring svg{transform:rotate(-90deg)}
+.score-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.score-center b{font-size:42px;font-weight:750;line-height:1;letter-spacing:-2px;color:#fff}
+.score-center span{font-size:10px;color:var(--dim2);letter-spacing:1.5px;margin-top:5px}
+.score-grade{font-size:11.5px;color:var(--green);background:rgba(81,207,102,.1);padding:3px 10px;border-radius:12px;border:1px solid rgba(81,207,102,.2)}
+.metric-row{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.035)}
+.metric-row:last-child{border:none}
+.metric-key{width:26px;height:26px;border-radius:7px;background:rgba(255,255,255,.04);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#8fa6be;flex-shrink:0}
+.metric-main{flex:1;min-width:0}
+.metric-title{display:flex;justify-content:space-between;font-size:11.5px;color:#b9cce0;margin-bottom:3px}
+.metric-title b{color:#dcebfa;font-weight:600}
+.metric-formula{font-size:9.5px;color:var(--dim2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.metric-track{height:5px;border-radius:3px;background:rgba(255,255,255,.05);overflow:hidden;margin-top:5px}
+.metric-fill{height:100%;border-radius:3px;transition:width .7s}
+.metric-val{width:46px;text-align:right;font-size:14px;font-weight:700}
+.risk-item{display:flex;gap:10px;padding:10px 11px;border-radius:8px;background:rgba(255,255,255,.022);border:1px solid rgba(255,255,255,.045);margin-bottom:8px}
+.risk-lv{font-size:9px;padding:2px 6px;border-radius:4px;height:18px;flex-shrink:0;font-weight:600}
+.risk-lv.high{background:rgba(255,107,107,.13);color:var(--red)}
+.risk-lv.medium{background:rgba(255,212,59,.12);color:var(--yellow)}
+.risk-lv.low{background:rgba(77,171,247,.12);color:var(--cyan)}
+.risk-body{flex:1;min-width:0}
+.risk-title{font-size:11.5px;color:#d0e0f0;margin-bottom:3px}
+.risk-desc{font-size:10.5px;color:var(--dim);line-height:1.6}
+.risk-action{font-size:9.5px;color:var(--cyan);margin-top:4px}
+.fact-chips{display:flex;flex-wrap:wrap;gap:7px}
+.fact-chip{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:10.5px;color:var(--dim)}
+.fact-chip b{color:#dcebfa;font-size:12px;margin-left:4px}
+
+/* ================= 设置 ================= */
+.set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.035);font-size:12px}
+.set-row:last-child{border:none}
+.set-label{color:#a8bdd4;display:flex;flex-direction:column;gap:2px}
+.set-label small{font-size:9.5px;color:var(--dim2)}
+.set-control{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.set-control select,.set-control input[type=number],.set-control input[type=time]{background:#0c1320;border:1px solid var(--line);color:#9ecbf5;border-radius:7px;padding:6px 9px;font-size:11.5px;outline:none}
+.set-control select:focus,.set-control input:focus{border-color:var(--cyan)}
+input[type=range]{-webkit-appearance:none;height:4px;border-radius:3px;background:rgba(77,171,247,.18);outline:none;width:130px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--cyan);border:2px solid #0a0e17;box-shadow:0 0 0 3px rgba(77,171,247,.18);cursor:pointer}
+.switch{position:relative;width:38px;height:21px;border-radius:20px;background:rgba(255,255,255,.1);cursor:pointer;transition:.2s;border:1px solid transparent}
+.switch::after{content:"";position:absolute;width:15px;height:15px;border-radius:50%;background:#8fa6be;top:2px;left:2px;transition:.2s}
+.switch.on{background:rgba(77,171,247,.35);border-color:rgba(77,171,247,.3)}
+.switch.on::after{left:19px;background:var(--cyan)}
+.dropzone{border:2px dashed rgba(77,171,247,.24);border-radius:11px;padding:24px 16px;text-align:center;cursor:pointer;transition:.18s;background:rgba(77,171,247,.02)}
+.dropzone:hover,.dropzone.drag{border-color:var(--cyan);background:rgba(77,171,247,.07)}
+.dropzone .dz-ico{font-size:28px;margin-bottom:8px}
+.dropzone .dz-t{font-size:12px;color:#a8bdd4}
+.dropzone .dz-s{font-size:10px;color:var(--dim2);margin-top:5px}
+.task-btns{display:flex;gap:9px;flex-wrap:wrap}
+.kb-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kb-stat{background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.045);border-radius:9px;padding:10px 12px}
+.kb-stat .k{font-size:9.5px;color:var(--dim2);margin-bottom:4px}
+.kb-stat .v{font-size:16px;color:#dcebfa;font-weight:650}
+.kb-stat .s{font-size:9px;color:var(--dim2);margin-top:3px}
+.model-status{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;padding:3px 8px;border-radius:5px}
+.model-status.ok{background:rgba(81,207,102,.09);color:var(--green)}
+.model-status.err{background:rgba(255,107,107,.09);color:var(--red)}
+.model-status.wait{background:rgba(255,212,59,.09);color:var(--yellow)}
+
+/* ================= 对话/检索 ================= */
+.conv-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px;height:calc(100vh - 108px)}
+.conv-days{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.conv-day-list{flex:1;overflow-y:auto;padding:8px}
+.conv-day{padding:9px 10px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:11.5px;color:#a8bdd4;border:1px solid transparent}
+.conv-day:hover{background:rgba(77,171,247,.06)}
+.conv-day.active{background:rgba(77,171,247,.11);border-color:rgba(77,171,247,.2);color:#dcebfa}
+.conv-day .n{margin-left:auto;font-size:9.5px;color:var(--dim2)}
+.conv-msgs{overflow-y:auto;padding:18px 22px}
+.conv-msg{margin-bottom:13px;max-width:78%}
+.conv-msg.user{margin-left:auto}
+.conv-msg .cm-hd{font-size:9.5px;color:var(--dim2);margin-bottom:4px;display:flex;gap:7px}
+.conv-msg.user .cm-hd{justify-content:flex-end}
+.conv-msg .cm-body{padding:10px 13px;border-radius:9px;font-size:11.5px;line-height:1.75;color:#c2d4e8;word-break:break-word;white-space:pre-wrap}
+.conv-msg.user .cm-body{background:rgba(77,171,247,.1);border:1px solid rgba(77,171,247,.14)}
+.conv-msg.assistant .cm-body{background:var(--card2);border:1px solid rgba(255,255,255,.05)}
+.search-card{max-width:1000px;margin:0 auto}
+.search-big{display:flex;gap:10px;margin-bottom:18px}
+.search-big input{flex:1;padding:13px 17px;font-size:13px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--txt);outline:none}
+.search-big input:focus{border-color:var(--cyan)}
+.result-card{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:10px;padding:14px 17px;margin-bottom:10px}
+.result-hd{font-size:10.5px;color:var(--dim);display:flex;justify-content:space-between;gap:10px;margin-bottom:7px}
+.result-src{color:#7db8e8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.result-text{font-size:12px;line-height:1.8;color:#b9cce0;white-space:pre-wrap;max-height:180px;overflow:hidden}
+.result-score{color:var(--green);white-space:nowrap}
+
+/* ================= 弹窗 ================= */
+.modal-mask{position:fixed;inset:0;background:rgba(4,8,14,.7);backdrop-filter:blur(3px);z-index:200;display:none;align-items:center;justify-content:center;padding:24px}
+.modal-mask.show{display:flex}
+.modal{background:linear-gradient(180deg,#141d2d,#101725);border:1px solid rgba(77,171,247,.2);border-radius:14px;width:min(760px,94vw);max-height:84vh;display:flex;flex-direction:column;box-shadow:var(--shadow);animation:pop .2s ease}
+@keyframes pop{from{transform:scale(.97);opacity:0}to{transform:none;opacity:1}}
+.modal-hd{padding:15px 19px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.modal-hd h3{font-size:14px;color:#fff}
+.modal-hd button{width:27px;height:27px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--dim);font-size:13px}
+.modal-body{padding:17px 19px;overflow-y:auto;font-size:12px;line-height:1.8;color:#b9cce0;white-space:pre-wrap;word-break:break-word}
+.modal-ft{padding:11px 19px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+
+/* ================= 响应式 ================= */
+@media(max-width:1500px){
+  .agent-layout{grid-template-columns:220px minmax(0,1fr) 300px}
+  .wiki-layout{grid-template-columns:270px minmax(0,1fr)}
+  .gdetail{width:360px}
+}
+@media(max-width:1280px){
+  .side{width:192px}
+  .g5{grid-template-columns:repeat(3,1fr)}
+  .graph-stats{grid-template-columns:repeat(3,1fr)}
+  .agent-layout{grid-template-columns:200px minmax(0,1fr) 280px}
+  .eval-top{grid-template-columns:260px minmax(0,1fr)}
+}
+@media(max-width:1100px){
+  .g4{grid-template-columns:repeat(2,1fr)}
+  .set-grid{grid-template-columns:1fr}
+  .agent-layout{grid-template-columns:1fr}
+  .agent-side,.agent-ev{display:none}
+  .wiki-layout{grid-template-columns:1fr}
+  .wiki-side{max-height:260px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ================= 侧边栏 ================= -->
+  <aside class="side">
+    <div class="logo">
+      <div class="logo-mark">◈</div>
+      <div><b>知识中枢</b><span>LLM Wiki Platform</span></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-group">知识</div>
+      <div class="nav-item active" data-page="dash" onclick="go('dash',this)"><span class="ic">◈</span>知识工作台</div>
+      <div class="nav-item" data-page="agent" onclick="go('agent',this)"><span class="ic">✦</span>知识问答</div>
+      <div class="nav-item" data-page="search" onclick="go('search',this)"><span class="ic">⌕</span>语义检索</div>
+      <div class="nav-item" data-page="docs" onclick="go('docs',this)"><span class="ic">▤</span>文档管理<span class="cnt" id="navDocCnt">-</span></div>
+      <div class="nav-item" data-page="wiki" onclick="go('wiki',this)"><span class="ic">▥</span>Wiki知识库<span class="cnt" id="navWikiCnt">-</span></div>
+      <div class="nav-item" data-page="graph" onclick="go('graph',this)"><span class="ic">◉</span>知识图谱</div>
+      <div class="nav-group">管理</div>
+      <div class="nav-item" data-page="settings" onclick="go('settings',this)"><span class="ic">⚙</span>系统设置</div>
+      <div class="nav-item" data-page="eval" onclick="go('eval',this)"><span class="ic">◫</span>评估与优化</div>
+      <div class="nav-group">历史</div>
+      <div class="nav-item" data-page="conv" onclick="go('conv',this)"><span class="ic">◷</span>对话记录</div>
+    </nav>
+    <div class="side-foot">
+      <div class="side-status"><span class="dot ok" id="sideDot"></span><span id="sideStatus">服务运行中</span></div>
+      <div class="side-stat"><span>文档</span><b id="sfDocs">-</b></div>
+      <div class="side-stat"><span>知识块</span><b id="sfChunks">-</b></div>
+      <div class="side-stat"><span>图谱</span><b id="sfNodes">-</b></div>
+      <div style="margin-top:7px;color:#3f566c">RAG · LLM Wiki v2.0</div>
+    </div>
+  </aside>
+
+  <!-- ================= 主区 ================= -->
+  <div class="main">
+    <header class="topbar">
+      <div class="top-title"><h1 id="pageTitle">知识工作台</h1><p id="pageSub">Knowledge Workspace</p></div>
+      <div class="top-sp"></div>
+      <div class="top-actions">
+        <div class="live"><span class="pulse"></span>实时同步</div>
+        <button class="icon-btn" title="刷新当前页" onclick="refreshPage()">⟳</button>
+        <button class="icon-btn" title="打开语义检索" onclick="go('search',document.querySelector('[data-page=search]'))">⌕</button>
+        <div class="clock" id="clock">--</div>
+      </div>
+    </header>
+
+    <div class="content" id="contentArea">
+
+      <!-- ============================================================ 1. 知识工作台 -->
+      <section class="view active" id="v-dash">
+        <div class="grid g4" style="margin-bottom:14px">
+          <div class="card kpi-card">
+            <div class="kpi-top"><div class="kpi-label"><span class="kpi-ico">▤</span>知识文档数</div><span class="tag gray">DOC</span></div>
+            <div class="kpi-val" id="kDoc" style="color:#ff8a8a">-</div>
+            <div class="kpi-sub"><span class="trend" id="kDocTrend">-</span><span id="kDocSub">已解析入库</span></div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-top"><div class="kpi-label"><span class="kpi-ico">◉</span>图谱节点数</div><span class="tag">NODE</span></div>
+            <div class="kpi-val" id="kNode" style="color:#6fc0ff">-</div>
+            <div class="kpi-sub"><span class="trend" id="kNodeTrend">-</span><span>实体 + 概念 + 文档</span></div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-top"><div class="kpi-label"><span class="kpi-ico">⇄</span>关联边数</div><span class="tag green">EDGE</span></div>
+            <div class="kpi-val" id="kEdge" style="color:#76e08e">-</div>
+            <div class="kpi-sub"><span class="trend" id="kEdgeTrend">-</span><span>知识间语义关系</span></div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-top"><div class="kpi-label"><span class="kpi-ico">◷</span>对话记录数</div><span class="tag yellow">CHAT</span></div>
+            <div class="kpi-val" id="kConv" style="color:#ffdf6e">-</div>
+            <div class="kpi-sub"><span class="trend" id="kConvTrend">-</span><span id="kConvSub">条历史对话</span></div>
+          </div>
+        </div>
+
+        <div class="grid g2" style="margin-bottom:14px">
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>知识资产构成</h3><span class="sub" id="assetSub">-</span></div>
+            <div class="asset-total"><b id="assetTotal">-</b><span>个知识资产</span></div>
+            <div class="stack" id="assetBar"></div>
+            <div class="asset-legend" id="assetLegend"></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>主题知识密度</h3><span class="sub">Top 10 主题 · 按关联数</span></div>
+            <div id="topicBars"><div class="loading"><span class="spinner"></span>加载主题...</div></div>
+          </div>
+        </div>
+
+        <div class="grid" style="grid-template-columns:1.15fr 1fr 1fr;gap:14px">
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>知识构建流水线</h3><span class="sub" id="pipeSub">-</span></div>
+            <div id="pipeline"></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>最近文档</h3><span class="sub" style="cursor:pointer" onclick="go('docs',document.querySelector('[data-page=docs]'))">全部 →</span></div>
+            <div id="recentDocs"><div class="loading"><span class="spinner"></span>加载...</div></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>最近对话</h3><span class="sub" style="cursor:pointer" onclick="go('conv',document.querySelector('[data-page=conv]'))">全部 →</span></div>
+            <div id="recentConv"><div class="loading"><span class="spinner"></span>加载...</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ 2. 文档管理 -->
+      <section class="view" id="v-docs">
+        <div class="grid g5" style="margin-bottom:14px">
+          <div class="card status-card" data-status="" onclick="setDocStatus('',this)">
+            <div class="st-top"><div class="st-name">全部文档</div><div class="st-ico" style="background:rgba(77,171,247,.1);color:var(--cyan)">▤</div></div>
+            <div class="st-val" id="dsTotal" style="color:#dcebfa">-</div>
+            <div class="st-sub" id="dsTotalSub">有效资料总数</div>
+          </div>
+          <div class="card status-card" data-status="completed" onclick="setDocStatus('completed',this)">
+            <div class="st-top"><div class="st-name"><span class="dot ok"></span>已完成</div><div class="st-ico" style="background:rgba(81,207,102,.1);color:var(--green)">✓</div></div>
+            <div class="st-val" id="dsCompleted" style="color:var(--green)">-</div>
+            <div class="st-sub" id="dsCompletedSub">已入库可检索</div>
+          </div>
+          <div class="card status-card" data-status="processing" onclick="setDocStatus('processing',this)">
+            <div class="st-top"><div class="st-name"><span class="dot" style="background:var(--cyan)"></span>处理中</div><div class="st-ico" style="background:rgba(77,171,247,.1);color:var(--cyan)">◌</div></div>
+            <div class="st-val" id="dsProcessing" style="color:var(--cyan)">-</div>
+            <div class="st-sub" id="dsProcessingSub">已抽取待索引</div>
+          </div>
+          <div class="card status-card" data-status="pending" onclick="setDocStatus('pending',this)">
+            <div class="st-top"><div class="st-name"><span class="dot" style="background:#7d93ad"></span>待处理</div><div class="st-ico" style="background:rgba(125,147,173,.1);color:#9db2c8">◷</div></div>
+            <div class="st-val" id="dsPending" style="color:#9db2c8">-</div>
+            <div class="st-sub" id="dsPendingSub">等待编译排期</div>
+          </div>
+          <div class="card status-card" data-status="failed" onclick="setDocStatus('failed',this)">
+            <div class="st-top"><div class="st-name"><span class="dot bad"></span>异常</div><div class="st-ico" style="background:rgba(255,107,107,.1);color:var(--red)">!</div></div>
+            <div class="st-val" id="dsFailed" style="color:var(--red)">-</div>
+            <div class="st-sub" id="dsFailedSub">解析失败需处理</div>
+          </div>
+        </div>
+
+        <div class="docs-toolbar">
+          <div class="search-wrap"><span class="ico">⌕</span><input class="input" id="docQ" placeholder="搜索文档名、路径或业务域..." oninput="onDocSearch()"></div>
+          <div class="pill-row" id="docStatusPills">
+            <div class="pill active" data-s="" onclick="setDocStatus('',this)">全部</div>
+            <div class="pill" data-s="completed" onclick="setDocStatus('completed',this)">已完成</div>
+            <div class="pill" data-s="processing" onclick="setDocStatus('processing',this)">处理中</div>
+            <div class="pill" data-s="pending" onclick="setDocStatus('pending',this)">待处理</div>
+            <div class="pill" data-s="failed" onclick="setDocStatus('failed',this)">异常</div>
+          </div>
+          <select class="input" id="docType" onchange="setDocType(this.value)" style="width:112px"><option value="">全部类型</option></select>
+          <select class="input" id="docSort" onchange="setDocSort(this.value)" style="width:126px">
+            <option value="updated">按更新时间</option>
+            <option value="name">按文档名</option>
+            <option value="size">按文件大小</option>
+            <option value="status">按状态</option>
+          </select>
+          <button class="btn" onclick="loadDocs(true)">刷新</button>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-scroll">
+            <table class="table">
+              <thead><tr>
+                <th style="min-width:300px">文档名</th><th style="width:68px">类型</th><th style="width:88px">业务域</th>
+                <th style="width:180px">来源</th><th style="width:78px">大小</th><th style="width:130px">状态</th>
+                <th style="width:118px">更新时间</th><th style="width:94px">操作</th>
+              </tr></thead>
+              <tbody id="docTableBody"><tr><td colspan="8"><div class="loading"><span class="spinner"></span>加载文档清单...</div></td></tr></tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <div id="docPageInfo">-</div>
+            <div class="pager-btns" id="docPager"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ 3. Wiki 知识库 -->
+      <section class="view" id="v-wiki">
+        <div class="wiki-layout">
+          <div class="card wiki-side">
+            <div class="wiki-side-hd">
+              <h3><span>知识页目录</span><span class="tag" id="wikiTotal">0 篇</span></h3>
+              <div class="wiki-cats" id="wikiCats"></div>
+              <input class="input wiki-search" id="wikiQ" placeholder="搜索标题 / 标签..." oninput="renderWikiList()">
+            </div>
+            <div class="wiki-list" id="wikiList"><div class="loading"><span class="spinner"></span>加载...</div></div>
+          </div>
+          <div class="card wiki-main" id="wikiMain">
+            <div class="empty"><span class="ico">▥</span>正在加载知识页...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ 4. 知识图谱 -->
+      <section class="view" id="v-graph">
+        <div class="graph-stats">
+          <div class="gstat-card"><div class="gi" style="background:rgba(77,171,247,.1);color:var(--cyan)">◉</div><div><div class="gv" id="gTotal" style="color:#dcebfa">-</div><div class="gl">总节点</div></div></div>
+          <div class="gstat-card"><div class="gi" style="background:rgba(255,169,77,.1);color:var(--orange)">⇄</div><div><div class="gv" id="gEdges" style="color:#ffc078">-</div><div class="gl">关联边</div></div></div>
+          <div class="gstat-card"><div class="gi" style="background:rgba(255,107,107,.1);color:var(--red)">▤</div><div><div class="gv" id="gSources" style="color:#ff9b9b">-</div><div class="gl">文档节点</div></div></div>
+          <div class="gstat-card"><div class="gi" style="background:rgba(77,171,247,.1);color:var(--cyan)">◈</div><div><div class="gv" id="gEntities" style="color:#8bc9ff">-</div><div class="gl">实体节点</div></div></div>
+          <div class="gstat-card"><div class="gi" style="background:rgba(81,207,102,.1);color:var(--green)">◇</div><div><div class="gv" id="gConcepts" style="color:#8ee6a0">-</div><div class="gl">概念节点</div></div></div>
+        </div>
+        <div class="card graph-card">
+          <div id="graphCanvas"></div>
+          <div class="graph-toolbar">
+            <div class="gt-left">
+              <button class="active" data-layout="force" onclick="setGraphLayout('force',this)">力导向</button>
+              <button data-layout="radial" onclick="setGraphLayout('radial',this)">环形分层</button>
+              <button data-layout="cluster" onclick="setGraphLayout('cluster',this)">类型聚类</button>
+            </div>
+            <button class="btn sm" onclick="graphFit()" style="background:rgba(13,19,31,.92)">适配全图</button>
+            <div class="graph-search">
+              <span class="ico">⌕</span>
+              <input class="input" id="graphSearch" placeholder="搜索节点名称..." autocomplete="off" oninput="graphSearchInput()" onkeydown="graphSearchKey(event)">
+              <div class="gsearch-drop" id="graphSearchDrop"></div>
+            </div>
+          </div>
+          <div class="graph-legend">
+            <div class="legend-row" id="legendTypes">
+              <span class="legend-title">节点</span>
+              <span class="legend-item"><i style="background:#ff6b6b"></i>文档</span>
+              <span class="legend-item"><i style="background:#4dabf7"></i>实体</span>
+              <span class="legend-item"><i style="background:#51cf66"></i>概念</span>
+              <span class="legend-item"><i style="background:#ffd43b"></i>对话</span>
+              <span class="legend-item"><i style="background:#b197fc"></i>决策</span>
+              <span class="legend-item"><i style="background:#ffa94d"></i>想法</span>
+            </div>
+            <div class="legend-row" id="legendRels"><span class="legend-title">关系</span></div>
+          </div>
+          <div class="graph-hint">滚轮缩放 · 拖拽平移 · 点击节点查看详情</div>
+          <div class="gdetail" id="gDetail">
+            <div class="gd-hd">
+              <div class="gd-type" id="gdType">◈</div>
+              <div style="flex:1;min-width:0"><h3 id="gdTitle">节点详情</h3><div class="gd-sub" id="gdSub">-</div></div>
+              <button class="gd-close" onclick="closeGraphDetail()">✕</button>
+            </div>
+            <div class="gd-body" id="gdBody"><div class="loading"><span class="spinner"></span>加载节点详情...</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ 5. Agent 智能问答 -->
+      <section class="view" id="v-agent">
+        <div class="agent-layout">
+          <div class="card agent-side">
+            <div class="agent-side-hd">
+              <h3><span>历史对话</span><button class="btn sm" onclick="newAgentChat()">＋ 新对话</button></h3>
+            </div>
+            <div class="agent-hist" id="agentHist"></div>
+            <div class="agent-archive-hd">对话归档</div>
+            <div style="max-height:190px;overflow-y:auto" id="agentArchive"></div>
+          </div>
+          <div class="card agent-main">
+            <div class="agent-main-hd">
+              <div class="avatar" style="width:27px;height:27px;border-radius:8px;background:rgba(77,171,247,.16);color:var(--cyan);display:flex;align-items:center;justify-content:center;font-size:13px">✦</div>
+              <h3>知识问答</h3>
+              <span class="badge">证据驱动</span>
+              <span style="margin-left:auto;font-size:9.5px;color:var(--dim2)" id="agentModel">deepseek-v4-flash</span>
+            </div>
+            <div class="agent-chat" id="agentChat">
+              <div class="agent-welcome">
+                <div class="big-ico">✦</div>
+                <h3>向知识库提问</h3>
+                <p>回答只基于知识库检索到的原文证据，每条结论标注引用编号 [1][2]。证据不足时会明确说明，不做推测。</p>
+                <div class="sugg">
+                  <button onclick="askSuggested('全量数据贯通项目的技术要求有哪些？')">全量数据贯通的技术要求</button>
+                  <button onclick="askSuggested('智慧企业示范建设的总体目标是什么？')">智慧企业建设目标</button>
+                  <button onclick="askSuggested('大数据平台运维服务包含哪些内容？')">大数据平台运维内容</button>
+                  <button onclick="askSuggested('网络安全和信息化项目如何审批备案？')">信息化项目审批流程</button>
+                </div>
+              </div>
+            </div>
+            <div class="agent-input-wrap">
+              <div class="agent-input-row">
+                <input class="input" id="agentQ" placeholder="输入问题，Enter 发送..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();askAgent()}">
+                <button class="btn primary" id="agentSend" onclick="askAgent()">提问</button>
+              </div>
+              <div class="agent-hint"><span>回答将附带原文证据与匹配度</span><span id="agentElapsed"></span></div>
+            </div>
+          </div>
+          <div class="card agent-ev">
+            <div class="agent-ev-hd"><h3>证据工作区</h3><span class="tag" id="evCount">0 条</span></div>
+            <div class="ev-list" id="evList"><div class="empty" style="padding:30px 12px"><span class="ico">⌕</span>提问后这里会显示引用原文、来源与匹配度</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ 6. 评估与优化 -->
+      <section class="view" id="v-eval">
+        <div class="eval-top">
+          <div class="card score-card">
+            <div class="card-hd" style="width:100%;margin-bottom:2px"><h3><span class="bar"></span>综合质量分</h3><button class="btn sm" onclick="loadEval(true)">重新计算</button></div>
+            <div class="score-ring">
+              <svg width="180" height="180">
+                <circle cx="90" cy="90" r="74" fill="none" stroke="rgba(255,255,255,.05)" stroke-width="12"></circle>
+                <circle id="scoreArc" cx="90" cy="90" r="74" fill="none" stroke="#51cf66" stroke-width="12" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="465" style="transition:stroke-dashoffset 1s ease,stroke .4s"></circle>
+              </svg>
+              <div class="score-center"><b id="scoreVal">-</b><span>QUALITY SCORE</span></div>
+            </div>
+            <div class="score-grade" id="scoreGrade">计算中...</div>
+            <div style="font-size:10px;color:var(--dim2);margin-top:10px;text-align:center;line-height:1.7">基于真实数据实时计算<br>文档覆盖 · 检索 · 证据 · 引用 · 拒答 · 稳定</div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>七维质量指标</h3><span class="sub" id="evalTime">-</span></div>
+            <div id="metricRows"><div class="loading"><span class="spinner"></span>计算指标中...</div></div>
+          </div>
+        </div>
+        <div class="grid g2" style="margin-bottom:14px">
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>风险预警</h3><span class="sub" id="riskCount">-</span></div>
+            <div id="riskList"><div class="loading"><span class="spinner"></span>分析中...</div></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>知识库事实</h3><span class="sub">实时快照</span></div>
+            <div class="fact-chips" id="factChips"></div>
+            <div class="sec-title" style="margin-top:18px">检索抽样（真实验证）</div>
+            <div id="benchRows" style="font-size:11px"></div>
+          </div>
+        </div>
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>问题用例定位 · 异常文档</h3><span class="sub" id="problemCount">-</span></div>
+            <div id="problemDocs"><div class="loading"><span class="spinner"></span>加载...</div></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>问题用例定位 · 缺知识页</h3><span class="sub" id="missingCount">-</span></div>
+            <div id="missingKpages"><div class="loading"><span class="spinner"></span>加载...</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ 7. 系统设置 -->
+      <section class="view" id="v-settings">
+        <div class="set-grid" style="margin-bottom:14px">
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>模型服务</h3><span id="modelBadge" class="model-status wait">检测中</span></div>
+            <div class="set-row"><div class="set-label">提供商<small>LLM Provider</small></div><div class="set-control"><span class="tag">DeepSeek</span></div></div>
+            <div class="set-row"><div class="set-label">模型<small>用于知识抽取与生成</small></div><div class="set-control"><select id="cfgModel" onchange="saveCfg('ai.model',this.value)"><option value="deepseek-v4-flash">deepseek-v4-flash</option><option value="deepseek-chat">deepseek-chat</option><option value="deepseek-reasoner">deepseek-reasoner</option></select></div></div>
+            <div class="set-row"><div class="set-label">接口地址<small>Base URL</small></div><div class="set-control"><span class="mono" id="modelBase" style="font-size:10px;color:#7d93ad">-</span></div></div>
+            <div class="set-row"><div class="set-label">连接状态<small id="modelLatency">尚未测试</small></div><div class="set-control"><button class="btn sm" onclick="checkModel(true)">测试连接</button></div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>生成参数</h3><span class="sub">影响知识抽取/知识页</span></div>
+            <div class="set-row"><div class="set-label">温度<small>越低越稳定，建议 0.1~0.3</small></div><div class="set-control"><input type="range" id="cfgTemp" min="0" max="1" step="0.05" oninput="document.getElementById('tempVal').textContent=this.value" onchange="saveCfg('ai.temperature',parseFloat(this.value))"><span id="tempVal" style="color:var(--cyan);font-size:11px;width:28px;text-align:right">0.2</span></div></div>
+            <div class="set-row"><div class="set-label">最大输出 tokens<small>单次生成上限</small></div><div class="set-control"><input type="number" id="cfgTokens" min="100" max="32000" step="100" style="width:92px" onchange="saveCfg('ai.max_tokens',parseInt(this.value))"></div></div>
+            <div class="set-row"><div class="set-label">每页知识要点<small>生成知识页的要点数量</small></div><div class="set-control"><input type="number" id="cfgPoints" min="1" max="20" style="width:72px" onchange="saveCfg('ai.points_per_page',parseInt(this.value))"></div></div>
+            <div class="set-row"><div class="set-label">知识页批量<small>夜间每轮生成上限</small></div><div class="set-control"><input type="number" id="cfgKpageBatch" min="1" max="1000" style="width:80px" onchange="saveCfg('schedule.kpage_batch',parseInt(this.value))"></div></div>
+          </div>
+        </div>
+
+        <div class="set-grid" style="margin-bottom:14px">
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>自动任务调度</h3><span class="sub" id="schedBadge">-</span></div>
+            <div class="set-row"><div class="set-label">夜间编译<small>在时间窗口内自动编译文档</small></div><div class="set-control"><div class="switch" id="swNight" onclick="toggleCfg('schedule.enable_night',this)"></div></div></div>
+            <div class="set-row"><div class="set-label">开始时间<small>Night start</small></div><div class="set-control"><input type="time" id="cfgNightStart" onchange="saveCfg('schedule.night_start',this.value)"></div></div>
+            <div class="set-row"><div class="set-label">结束时间<small>Night end</small></div><div class="set-control"><input type="time" id="cfgNightEnd" onchange="saveCfg('schedule.night_end',this.value)"></div></div>
+            <div class="set-row"><div class="set-label">知识页生成<small>夜间自动生成知识页</small></div><div class="set-control"><div class="switch" id="swKpage" onclick="toggleCfg('schedule.enable_kpage',this)"></div></div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>图谱与关联</h3><span class="sub">控制知识网络构建</span></div>
+            <div class="set-row"><div class="set-label">自动关联<small>自动发现知识页之间的关联</small></div><div class="set-control"><div class="switch" id="swAutoLink" onclick="toggleCfg('graph.auto_link',this)"></div></div></div>
+            <div class="set-row"><div class="set-label">关联阈值<small>相似度高于阈值才建立关联</small></div><div class="set-control"><input type="range" id="cfgThreshold" min="0.5" max="0.95" step="0.01" oninput="document.getElementById('thVal').textContent=this.value" onchange="saveCfg('graph.link_threshold',parseFloat(this.value))"><span id="thVal" style="color:var(--cyan);font-size:11px;width:34px;text-align:right">0.72</span></div></div>
+            <div class="set-row"><div class="set-label">图谱展示上限<small>0 表示不限制</small></div><div class="set-control"><input type="number" id="cfgMaxNodes" min="0" max="100000" step="100" style="width:86px" onchange="saveCfg('graph.max_nodes_display',parseInt(this.value))"></div></div>
+            <div class="set-row"><div class="set-label">刷新间隔<small>前端图谱刷新（毫秒）</small></div><div class="set-control"><input type="number" id="cfgRefresh" min="1000" max="3600000" step="1000" style="width:90px" onchange="saveCfg('graph.refresh_interval',parseInt(this.value))"></div></div>
+          </div>
+        </div>
+
+        <div class="set-grid" style="margin-bottom:14px">
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>对话同步</h3><span class="sub">OpenClaw 对话归档</span></div>
+            <div class="set-row"><div class="set-label">自动同步<small>定时同步历史对话</small></div><div class="set-control"><div class="switch" id="swConvSync" onclick="toggleCfg('conversation.auto_sync',this)"></div></div></div>
+            <div class="set-row"><div class="set-label">抽取决策<small>从对话中识别已做的决定</small></div><div class="set-control"><div class="switch" id="swExtractD" onclick="toggleCfg('conversation.extract_decisions',this)"></div></div></div>
+            <div class="set-row"><div class="set-label">抽取想法<small>从对话中识别建议与设想</small></div><div class="set-control"><div class="switch" id="swExtractI" onclick="toggleCfg('conversation.extract_ideas',this)"></div></div></div>
+            <div class="set-row"><div class="set-label">同步间隔<small>分钟</small></div><div class="set-control"><input type="number" id="cfgSyncMin" min="1" max="1440" style="width:70px" onchange="saveCfg('conversation.sync_interval_min',parseInt(this.value))"></div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>文件上传</h3><span class="sub">拖拽或点击</span></div>
+            <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()"
+              ondragover="event.preventDefault();this.classList.add('drag')"
+              ondragleave="this.classList.remove('drag')" ondrop="handleDrop(event)">
+              <div class="dz-ico">⇧</div>
+              <div class="dz-t">拖拽文件到此处，或点击选择</div>
+              <div class="dz-s">支持 PDF / Word / Excel / PPT / Markdown · 单文件 ≤100MB</div>
+            </div>
+            <input type="file" id="fileInput" multiple style="display:none" onchange="handleFiles(this.files)">
+            <div id="uploadStatus" style="margin-top:10px;font-size:11px;color:var(--dim);min-height:16px"></div>
+            <div class="set-row" style="margin-top:6px"><div class="set-label">收件箱<small>上传后自动入库并更新知识库</small></div><div class="set-control"><span class="mono" id="inboxPath" style="font-size:9px;color:#7d93ad;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">-</span></div></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-hd"><h3><span class="bar"></span>手动执行</h3><span class="sub" id="taskHint">任务在后台运行，不阻塞页面</span></div>
+          <div class="task-btns">
+            <button class="btn" onclick="runTask('sync_conv')">◷ 同步对话</button>
+            <button class="btn" onclick="runTask('process_inbox')">⇧ 处理收件箱</button>
+            <button class="btn" onclick="runTask('gen_kpages',50)">▥ 生成知识页 50</button>
+            <button class="btn" onclick="runTask('compile_docs',30)">▤ 编译文档 30</button>
+            <button class="btn" onclick="loadSettings(true)">⟳ 刷新状态</button>
+          </div>
+          <div id="taskStatus" style="margin-top:11px;font-size:11px;color:var(--dim);line-height:1.9"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd"><h3><span class="bar"></span>知识库状态</h3><span class="sub" id="setGeneratedAt">-</span></div>
+          <div class="kb-grid" id="kbStats"><div class="loading"><span class="spinner"></span>加载统计...</div></div>
+          <div class="sec-title" style="margin-top:18px">服务健康</div>
+          <div id="svcHealth" style="display:flex;gap:9px;flex-wrap:wrap"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================ 扩展：对话记录 -->
+      <section class="view" id="v-conv">
+        <div class="conv-layout">
+          <div class="card conv-days">
+            <div class="card-hd" style="padding:14px 15px 10px;margin:0;border-bottom:1px solid var(--line)"><h3><span class="bar"></span>归档日期</h3><span class="sub" id="convTotal">-</span></div>
+            <div class="conv-day-list" id="convDayList"><div class="loading"><span class="spinner"></span>加载...</div></div>
+          </div>
+          <div class="card" style="padding:0;overflow:hidden;display:flex;flex-direction:column">
+            <div class="card-hd" style="padding:13px 18px;margin:0;border-bottom:1px solid var(--line)"><h3><span class="bar"></span><span id="convTitle">对话详情</span></h3><span class="sub" id="convMeta">-</span></div>
+            <div class="conv-msgs" id="convMsgs"><div class="empty"><span class="ico">◷</span>左侧选择日期查看对话</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ 扩展：语义检索 -->
+      <section class="view" id="v-search">
+        <div class="search-card">
+          <div class="card" style="margin-bottom:14px">
+            <div class="card-hd"><h3><span class="bar"></span>语义检索</h3><span class="sub">Hybrid: 向量 + BM25</span></div>
+            <div class="search-big">
+              <input id="q" placeholder="输入问题或关键词，例如：全量数据贯通的技术要求" onkeydown="if(event.key==='Enter')doSearch()">
+              <button class="btn primary" onclick="doSearch()">检索</button>
+            </div>
+            <div style="font-size:10.5px;color:var(--dim2)">返回原文片段与来源文档，按语义相关度排序。检索结果可直接用于 Agent 问答。</div>
+          </div>
+          <div id="sres"></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- ================= 全局弹窗 / Toast ================= -->
+<div class="modal-mask" id="modalMask" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-hd"><h3 id="modalTitle">详情</h3><button onclick="closeModal()">✕</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-ft" id="modalFt"><button class="btn" onclick="closeModal()">关闭</button></div>
+  </div>
+</div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* =====================================================================
+   全局状态与工具
+   ===================================================================== */
+const TITLES={dash:['知识工作台','Knowledge Workspace'],docs:['文档管理','Document Assets'],wiki:['Wiki知识库','Knowledge Pages'],graph:['知识图谱','Knowledge Graph'],agent:['Agent智能问答','Evidence-based Q&A'],eval:['评估与优化','Quality & Evaluation'],settings:['系统设置','System Settings'],conv:['对话记录','Conversation Archive'],search:['语义检索','Semantic Search']};
+const COLORS={source:'#ff6b6b',entity:'#4dabf7',concept:'#51cf66',conversation:'#ffd43b',decision:'#b197fc',idea:'#ffa94d'};
+const TYPE_NAMES={source:'文档',entity:'实体',concept:'概念',conversation:'对话',decision:'决策',idea:'想法'};
+const TYPE_ICONS={source:'▤',entity:'◈',concept:'◇',conversation:'◷',decision:'◆',idea:'✦'};
+const STATUS={completed:{label:'已完成',color:'#51cf66'},processing:{label:'处理中',color:'#4dabf7'},pending:{label:'待处理',color:'#7d93ad'},failed:{label:'异常',color:'#ff6b6b'}};
+let S={}, GG=null, GDATA=null, GDEG={}, GPOS={}, GLAYOUT='force';
+let KPAGES=[], KCAT='全部', KID=null;
+let DOCS={page:1,q:'',status:'',type:'',sort:'updated',page_size:30,data:null};
+let AGENT={busy:false,history:[],current:null};
+let SETTINGS_STATUS=null, TASK_POLL=null;
+let CURRENT_PAGE='dash';
+
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function nfmt(n){n=Number(n||0);if(n>=1000000)return (n/1000000).toFixed(1)+'M';if(n>=10000)return (n/1000).toFixed(1)+'k';return n.toLocaleString('zh-CN');}
+function pct(a,b){b=Number(b||0);if(!b)return 0;return Math.max(0,Math.min(100,Math.round(Number(a||0)/b*100)));}
+function bytes(n){n=Number(n||0);if(n>=1048576)return (n/1048576).toFixed(1)+' MB';if(n>=1024)return Math.round(n/1024)+' KB';return n+' B';}
+function relTime(s){if(!s)return '-';return String(s).length>16?String(s).slice(5,16):String(s);}
+function toast(msg,type='ok'){const w=$('toastWrap');const d=document.createElement('div');d.className='toast '+type;d.textContent=msg;w.appendChild(d);setTimeout(()=>{d.style.opacity='0';d.style.transform='translateX(10px)';d.style.transition='.2s';setTimeout(()=>d.remove(),220)},3200);}
+async function api(path,opts={}){
+  const r=await fetch(path,opts);
+  let d=null;try{d=await r.json();}catch(e){d={ok:false,error:'响应不是合法 JSON'};}
+  if(!r.ok){throw new Error(d.error||('HTTP '+r.status));}
+  if(d&&d.ok===false){throw new Error(d.error||'请求失败');}
+  return d;
+}
+function debounce(fn,ms=300){let t;return function(...a){clearTimeout(t);t=setTimeout(()=>fn.apply(this,a),ms);};}
+function setText(id,v){const e=$(id);if(e)e.textContent=v;}
+
+/* =====================================================================
+   导航
+   ===================================================================== */
+function go(id,el){
+  if(!TITLES[id])return;
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const view=$('v-'+id);if(!view)return;
+  view.classList.add('active');
+  if(el&&el.classList)el.classList.add('active');
+  else{document.querySelectorAll('.nav-item').forEach(n=>{if(n.dataset.page===id)n.classList.add('active');});}
+  $('pageTitle').textContent=TITLES[id][0];
+  $('pageSub').textContent=TITLES[id][1];
+  CURRENT_PAGE=id;
+  $('contentArea').scrollTop=0;
+  if(id==='docs')loadDocs();
+  if(id==='wiki')loadWiki();
+  if(id==='graph'){setTimeout(()=>{if(!GDATA)loadGraph();else if(GG){resizeGraph();graphFit();}},80);}
+  if(id==='agent'){loadAgentUI();}
+  if(id==='eval')loadEval();
+  if(id==='settings')loadSettings();
+  if(id==='conv')loadConvPage();
+  if(id==='dash')loadDashboard();
+}
+function refreshPage(){
+  const id=CURRENT_PAGE;
+  if(id==='dash'){loadStats();loadDashboard();}
+  else if(id==='docs')loadDocs(true);
+  else if(id==='wiki')loadWiki(true);
+  else if(id==='graph')loadGraph(true);
+  else if(id==='eval')loadEval(true);
+  else if(id==='settings')loadSettings(true);
+  else if(id==='conv')loadConvPage(true);
+  else if(id==='search')doSearch();
+  toast('已刷新当前页面','ok');
+}
+
+/* =====================================================================
+   全局统计 / 侧栏 / 工作台
+   ===================================================================== */
+async function loadStats(){
+  try{
+    S=await api('/api/stats');
+    setText('sfDocs',nfmt(S.docs));
+    setText('sfChunks',nfmt(S.chunks));
+    setText('sfNodes',nfmt(S.nodes));
+    setText('navDocCnt',nfmt(S.docs));
+    setText('navWikiCnt',nfmt(S.kpages||0));
+    setText('kDoc',nfmt(S.docs));
+    setText('kNode',nfmt(S.nodes));
+    setText('kEdge',nfmt(S.edges));
+    setText('kConv',nfmt(S.conv_msgs));
+    const ds=S.doc_status||{};
+    setText('kDocTrend',(ds.completed||0)+' 已入库');
+    setText('kDocSub','共 '+nfmt(S.workdocs)+' 份有效资料');
+    setText('kNodeTrend',(S.types&&S.types.entity||0)+' 实体');
+    setText('kEdgeTrend',((S.edges/Math.max(S.nodes,1)).toFixed(2))+' 边/节点');
+    setText('kConvTrend',S.conv_days+' 天归档');
+    setText('kConvSub','条历史对话 · '+nfmt(S.conv_msgs)+' 条');
+    document.getElementById('sideDot').className='dot ok';
+    setText('sideStatus','服务运行中');
+    renderAsset();
+    renderPipeline();
+  }catch(e){
+    document.getElementById('sideDot').className='dot bad';
+    setText('sideStatus','服务连接失败');
+    console.warn(e);
+  }
+}
+
+function renderAsset(){
+  const t=S.types||{};
+  const order=['source','entity','concept','conversation','decision','idea'];
+  const names={source:'文档',entity:'实体',concept:'概念',conversation:'对话',decision:'决策',idea:'想法'};
+  const total=order.reduce((a,k)=>a+(t[k]||0),0)||1;
+  const bar=$('assetBar');
+  bar.innerHTML=order.map(k=>{const v=t[k]||0;return v?`<div style="width:${v/total*100}%;background:${COLORS[k]}" title="${names[k]} ${v}"></div>`:'';}).join('');
+  setText('assetTotal',nfmt(total));
+  setText('assetSub','覆盖 '+order.filter(k=>t[k]).length+' 类知识资产');
+  $('assetLegend').innerHTML=order.map(k=>{
+    const v=t[k]||0;const p=(v/total*100).toFixed(1);
+    return `<div class="asset-leg"><i style="background:${COLORS[k]}"></i><span>${names[k]}</span><b>${nfmt(v)}</b><span class="pct">${p}%</span></div>`;
+  }).join('');
+}
+
+function renderPipeline(){
+  const ds=S.doc_status||{};
+  const total=S.workdocs||0;
+  const compiled=S.compiled||0;
+  const completed=ds.completed||0;
+  const processing=ds.processing||0;
+  const failed=ds.failed||0;
+  const parsed=compiled+failed;
+  const sourceNodes=(S.types&&S.types.source)||0;
+  const steps=[
+    {name:'文件解析',val:parsed,total:total,color:'#4dabf7'},
+    {name:'AI 知识抽取',val:compiled,total:total,color:'#b197fc'},
+    {name:'图谱构建',val:sourceNodes,total:Math.max(compiled,1),color:'#ffd43b'},
+    {name:'向量索引',val:completed,total:Math.max(compiled,1),color:'#51cf66'},
+    {name:'可检索',val:completed,total:total,color:'#4dabf7'}
+  ];
+  setText('pipeSub',`${nfmt(completed)} / ${nfmt(total)} 可检索`);
+  $('pipeline').innerHTML=steps.map((s,i)=>{
+    const p=Math.min(100,Math.round(s.val/Math.max(s.total,1)*100));
+    return `<div class="pipe-row"><div class="pipe-step" style="${p>=100?'background:rgba(81,207,102,.12);border-color:rgba(81,207,102,.3);color:#51cf66':''}">${i+1}</div>
+      <div class="pipe-body"><div class="pipe-head"><b>${s.name}</b><span class="pct">${p}%</span></div>
+      <div class="pipe-track"><div class="pipe-fill" style="width:${p}%;background:${s.color}"></div></div>
+      <div style="font-size:9.5px;color:var(--dim2);margin-top:4px">${nfmt(s.val)} / ${nfmt(s.total)}</div></div></div>`;
+  }).join('');
+}
+
+async function loadDashboard(){
+  loadRecentDocs();loadRecentConv();loadTopics();
+}
+async function loadTopics(){
+  try{
+    const d=await api('/api/topics');
+    const rows=(d.topics||[]).slice(0,10);
+    if(!rows.length){$('topicBars').innerHTML='<div class="empty">暂无主题</div>';return;}
+    const max=Math.max(1,...rows.map(x=>x.count));
+    $('topicBars').innerHTML=rows.map((x,i)=>`<div class="topic-row"><span class="topic-name" title="${esc(x.name)}">${i+1}. ${esc(x.name)}</span><div class="topic-track"><div class="topic-fill" style="width:${Math.max(4,x.count/max*100)}%"></div></div><span class="topic-val">${x.count}</span></div>`).join('');
+  }catch(e){$('topicBars').innerHTML='<div class="empty">主题加载失败</div>';}
+}
+async function loadRecentDocs(){
+  try{
+    const d=await api('/api/doc_inventory?page_size=7&sort=updated');
+    const rows=d.list||[];
+    $('recentDocs').innerHTML=rows.map(r=>`<div class="recent-item" data-p="${esc(r.path)}" onclick="openDocFromDash(this.dataset.p)"><span class="mini-dot" style="background:${(STATUS[r.status]||{}).color||'#7d93ad'}"></span><span class="nm" title="${esc(r.name)}">${esc(r.name)}</span><span class="tm">${esc((r.updated||'').slice(5,10))}</span></div>`).join('')||'<div class="empty">暂无文档</div>';
+  }catch(e){$('recentDocs').innerHTML='<div class="empty">加载失败</div>';}
+}
+async function loadRecentConv(){
+  try{
+    const d=await api('/api/conversations');
+    const days=(d.days||[]).slice(0,6);
+    $('recentConv').innerHTML=days.map(x=>`<div class="recent-item" onclick="go('conv',document.querySelector('[data-page=conv]'));setTimeout(()=>openConvDay('${x.day}'),120)"><span class="mini-dot" style="background:#ffd43b"></span><span class="nm">${esc(x.day)} · ${esc((x.preview&&x.preview[0]&&x.preview[0].text||'无预览').slice(0,28))}</span><span class="tm">${x.count}</span></div>`).join('')||'<div class="empty">暂无对话</div>';
+  }catch(e){$('recentConv').innerHTML='<div class="empty">加载失败</div>';}
+}
+function openDocFromDash(path){
+  go('docs',document.querySelector('[data-page=docs]'));
+  setTimeout(()=>{DOCS.q=path||'';$('docQ').value=DOCS.q;DOCS.page=1;loadDocs(true);},120);
+}
+
+/* =====================================================================
+   文档管理
+   ===================================================================== */
+function setDocStatus(st,el){
+  DOCS.status=st;DOCS.page=1;
+  document.querySelectorAll('#docStatusPills .pill').forEach(p=>p.classList.toggle('active',p.dataset.s===st));
+  document.querySelectorAll('.status-card').forEach(c=>c.classList.toggle('active',(c.dataset.status||'')===st));
+  loadDocs(true);
+}
+function setDocType(v){DOCS.type=v;DOCS.page=1;loadDocs(true);}
+function setDocSort(v){DOCS.sort=v;DOCS.page=1;loadDocs(true);}
+const onDocSearch=debounce(()=>{DOCS.q=$('docQ').value.trim();DOCS.page=1;loadDocs(true);},320);
+function docStatusHTML(s){
+  const st=STATUS[s]||{label:s,color:'#7d93ad'};
+  return `<span style="color:${st.color};font-size:10px">${st.label}</span>`;
+}
+function docIcon(ext){
+  const map={pdf:['#ff6b6b','PDF'],docx:['#4dabf7','DOC'],doc:['#4dabf7','DOC'],xlsx:['#51cf66','XLS'],pptx:['#ffa94d','PPT'],wps:['#b197fc','WPS']};
+  const m=map[ext]||['#7d93ad',String(ext||'?').toUpperCase().slice(0,3)];
+  return `<div class="doc-ico" style="background:${m[0]}18;color:${m[0]}">${m[1]}</div>`;
+}
+async function loadDocs(force){
+  DOCS.data=DOCS.data||{};
+  try{
+    const q=new URLSearchParams({page:DOCS.page,page_size:DOCS.page_size,sort:DOCS.sort,status:DOCS.status,type:DOCS.type,q:DOCS.q});
+    const d=await api('/api/doc_inventory?'+q.toString());
+    DOCS.data=d;
+    renderDocStats(d);renderDocTable(d);renderDocPager(d);
+    const sel=$('docType');
+    if(sel && sel.options.length<=1){
+      const types=d.by_type||{};
+      sel.innerHTML='<option value="">全部类型</option>'+Object.keys(types).sort((a,b)=>types[b]-types[a]).map(t=>`<option value="${t}">${t} (${types[t]})</option>`).join('');
+      sel.value=DOCS.type;
+    }
+  }catch(e){
+    $('docTableBody').innerHTML=`<tr><td colspan="8"><div class="empty">文档清单加载失败：${esc(e.message)}</div></td></tr>`;
+    toast('文档清单加载失败：'+e.message,'err');
+  }
+}
+function renderDocStats(d){
+  const c=d.counts||{};
+  setText('dsTotal',nfmt(d.total));
+  setText('dsTotalSub','有效资料总数 · '+(d.kpage_covered||0)+' 份有知识页');
+  setText('dsCompleted',nfmt(c.completed||0));
+  setText('dsCompletedSub','已入库可检索 · '+pct(c.completed,d.total)+'%');
+  setText('dsProcessing',nfmt(c.processing||0));
+  setText('dsProcessingSub','已抽取待索引 · '+pct(c.processing,d.total)+'%');
+  setText('dsPending',nfmt(c.pending||0));
+  setText('dsPendingSub','等待编译排期 · '+pct(c.pending,d.total)+'%');
+  setText('dsFailed',nfmt(c.failed||0));
+  setText('dsFailedSub','解析失败需处理 · '+pct(c.failed,d.total)+'%');
+}
+function renderDocTable(d){
+  const rows=d.list||[];
+  if(!rows.length){$('docTableBody').innerHTML='<tr><td colspan="8"><div class="empty"><span class="ico">▤</span>没有符合条件的文档</div></td></tr>';return;}
+  $('docTableBody').innerHTML=rows.map(r=>{
+    const st=STATUS[r.status]||{label:r.status,color:'#7d93ad'};
+    const action=r.status==='failed'?`<button class="btn sm danger" data-act="reprocess" data-path="${esc(r.path)}">重新处理</button>`:
+      (r.status==='completed'?(r.kpage?`<button class="btn sm" data-act="kpage" data-id="${esc(r.kpage.id)}">知识页</button>`:`<span style="font-size:10px;color:#526a82">待生成</span>`):
+      `<button class="btn sm" data-act="detail" data-path="${esc(r.path)}">详情</button>`);
+    return `<tr data-path="${esc(r.path)}">
+      <td><div class="doc-name-cell">${docIcon(r.ext)}<div style="min-width:0"><div class="doc-name" title="${esc(r.name)}">${esc(r.name)}</div><div class="doc-path" title="${esc(r.path)}">${esc(r.path)}</div></div></div></td>
+      <td><span class="tag ${r.ext==='pdf'?'red':r.ext==='docx'?'':'gray'}">${esc(r.type)}</span></td>
+      <td><span style="font-size:10.5px;color:#9db2c8">${esc(r.domain||'-')}</span></td>
+      <td><div style="font-size:10px;color:#7d93ad;max-width:175px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.folder)}">${esc((r.folder||'').split('/').slice(-1)[0]||'根目录')}</div></td>
+      <td><span style="font-size:10px;color:#7d93ad">${esc(r.size_text||bytes(r.size))}</span></td>
+      <td><div class="status-cell"><div class="status-line"><span class="dot" style="background:${st.color}"></span><span style="color:${st.color}">${st.label}</span><span style="margin-left:auto;color:#526a82;font-size:9px">${r.progress||0}%</span></div><div class="status-track"><div class="status-fill" style="width:${r.progress||0}%;background:${st.color}"></div></div></div></td>
+      <td><span style="font-size:10px;color:#7d93ad">${esc((r.updated||'').slice(0,16))}</span></td>
+      <td>${action}</td>
+    </tr>`;
+  }).join('');
+}
+function renderDocPager(d){
+  setText('docPageInfo',`共 ${nfmt(d.filtered)} 条 · 第 ${d.page}/${d.pages} 页 · 每页 ${d.page_size} 条`);
+  const total=d.pages||1,cur=d.page||1;
+  let pages=[];const start=Math.max(1,cur-2),end=Math.min(total,start+4);
+  for(let i=start;i<=end;i++)pages.push(i);
+  $('docPager').innerHTML=`<button onclick="docGoPage(${cur-1})" ${cur<=1?'disabled':''}>‹</button>
+    ${pages.map(p=>`<button class="${p===cur?'active':''}" onclick="docGoPage(${p})">${p}</button>`).join('')}
+    <button onclick="docGoPage(${cur+1})" ${cur>=total?'disabled':''}>›</button>`;
+}
+function docGoPage(p){if(p<1||(DOCS.data&&p>DOCS.data.pages))return;DOCS.page=p;loadDocs(true);}
+document.getElementById('docTableBody').addEventListener('click',function(ev){
+  if(ev.target.closest('button'))return;
+  const tr=ev.target.closest('tr[data-path]');
+  if(tr)openDocDetail(tr.dataset.path);
+});
+document.addEventListener('click',async function(ev){
+  const btn=ev.target.closest('[data-act]');
+  if(!btn)return;
+  const act=btn.dataset.act;
+  if(act==='reprocess'){
+    ev.stopPropagation();
+    if(!confirm('重新解析该异常文档？后台将尝试 OCR 兜底并生成知识页，可能耗时数分钟。'))return;
+    try{
+      const r=await api('/api/reprocess',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:btn.dataset.path})});
+      toast(`已提交重新处理（PID ${r.pid}），完成后刷新查看`,'ok');
+    }catch(e){toast('提交失败：'+e.message,'err');}
+  }else if(act==='kpage'){
+    ev.stopPropagation();openWikiById(btn.dataset.id);
+  }else if(act==='detail'){
+    ev.stopPropagation();openDocDetail(btn.dataset.path);
+  }
+});
+async function openDocDetail(path){
+  const row=(DOCS.data&&DOCS.data.list||[]).find(x=>x.path===path);
+  if(!row)return;
+  const st=STATUS[row.status]||{label:row.status,color:'#7d93ad'};
+  openModal('文档详情 · '+row.name,`
+    <div style="display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:11.5px;line-height:1.7">
+      <span style="color:#526a82">完整路径</span><span class="mono" style="font-size:10px;word-break:break-all">${esc(row.path)}</span>
+      <span style="color:#526a82">类型 / 大小</span><span>${esc(row.type)} · ${esc(row.size_text)}</span>
+      <span style="color:#526a82">业务域</span><span>${esc(row.domain)}</span>
+      <span style="color:#526a82">更新时间</span><span>${esc(row.updated)}</span>
+      <span style="color:#526a82">状态</span><span style="color:${st.color}">${st.label} · ${row.progress}%<br><span style="color:#7d93ad;font-size:10.5px">${esc(row.status_note||'')}</span></span>
+      <span style="color:#526a82">知识页</span><span>${row.kpage?`<a href="javascript:openWikiById('${esc(row.kpage.id)}')">${esc(row.kpage.title)}</a>`:'未生成'}</span>
+    </div>
+    <div style="margin-top:14px;padding:10px 12px;background:rgba(255,255,255,.025);border-radius:8px;font-size:10.5px;color:#7d93ad">${row.status==='failed'?'该文档多次解析失败，可点击“重新处理”触发 OCR 兜底。':'文档已纳入知识流水线。'}</div>`,
+    row.status==='failed'?[{t:'重新处理',cls:'primary',fn:()=>{closeModal();reprocessDoc(row.path);}}]:[]
+  );
+}
+
+async function reprocessDoc(path){
+  if(!confirm('重新解析该异常文档？后台将尝试 OCR 兜底并生成知识页，可能耗时数分钟。'))return;
+  try{
+    const r=await api('/api/reprocess',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});
+    toast(`已提交重新处理（PID ${r.pid}），完成后刷新查看`,'ok');
+  }catch(e){toast('提交失败：'+e.message,'err');}
+}
+
+/* =====================================================================
+   Wiki 知识库
+   ===================================================================== */
+async function loadWiki(force){
+  if(KPAGES.length&&!force){renderWikiCats();renderWikiList();return;}
+  try{
+    const d=await api('/api/kpages');
+    KPAGES=d.pages||[];
+    setText('navWikiCnt',nfmt(d.all_total||KPAGES.length));
+    setText('wikiTotal',(d.all_total||KPAGES.length)+' 篇');
+    KCAT='全部';
+    renderWikiCats();renderWikiList();
+    if(KPAGES.length){const first=KPAGES.find(p=>p.id===KID)||KPAGES[0];showKPage(first.id);}
+    else $('wikiMain').innerHTML='<div class="empty"><span class="ico">▥</span>还没有生成知识页，可在系统设置中触发“生成知识页”</div>';
+  }catch(e){$('wikiList').innerHTML=`<div class="empty">加载失败：${esc(e.message)}</div>`;}
+}
+function renderWikiCats(){
+  const cats={};
+  KPAGES.forEach(p=>{const c=p.category||'其他';cats[c]=(cats[c]||0)+1;});
+  const order=['全部','制度','技术方案','项目','汇报','规范','其他'];
+  const extra=Object.keys(cats).filter(k=>!order.includes(k));
+  const keys=order.concat(extra);
+  $('wikiCats').innerHTML=keys.map(k=>`<div class="pill ${KCAT===k?'active':''}" onclick="setWikiCat('${esc(k)}')">${esc(k)}<span class="n">${k==='全部'?KPAGES.length:(cats[k]||0)}</span></div>`).join('');
+}
+function setWikiCat(c){KCAT=c;renderWikiCats();renderWikiList();}
+function renderWikiList(){
+  const q=($('wikiQ')?.value||'').trim().toLowerCase();
+  let rows=KPAGES.filter(p=>(KCAT==='全部'||(p.category||'其他')===KCAT));
+  if(q)rows=rows.filter(p=>String(p.title||'').toLowerCase().includes(q)||String(p.summary||'').toLowerCase().includes(q)||(p.tags||[]).some(t=>String(t).toLowerCase().includes(q)));
+  if(!rows.length){$('wikiList').innerHTML='<div class="empty" style="padding:26px 10px">没有匹配的知识页</div>';return;}
+  $('wikiList').innerHTML=rows.slice(0,400).map(p=>`<div class="wiki-item ${p.id===KID?'active':''}" data-kid="${esc(p.id)}" onclick="showKPage('${esc(p.id)}')"><div class="wt">${esc(p.title||'未命名')}</div><div class="wm"><span class="tag ${p.category==='技术方案'?'':'gray'}" style="font-size:9px;padding:1px 5px">${esc(p.category||'其他')}</span><span>${(p.points||[]).length} 要点</span><span style="margin-left:auto">${p.quality&&p.quality.score!=null?'Q'+p.quality.score:''}</span></div></div>`).join('');
+}
+function showKPage(id){
+  const p=KPAGES.find(x=>x.id===id);
+  if(!p)return;
+  KID=id;
+  document.querySelectorAll('.wiki-item').forEach(x=>x.classList.toggle('active',x.dataset.kid===id));
+  const q=p.quality||{};
+  const points=(p.points||[]).map((pt,j)=>`<div class="point-card"><div class="point-hd"><div class="point-num">${j+1}</div><div class="point-text">${esc(pt.text)}</div></div>
+    ${pt.evidence?`<div class="evidence"><span class="q">❝</span><div><div class="ev-label">原文证据</div>${esc(pt.evidence)}</div></div>`:'<div class="evidence" style="border-color:rgba(255,107,107,.2);color:#c98b8b"><span class="q" style="color:#ff6b6b">!</span><div>该要点暂未挂接原文证据</div></div>'}</div>`).join('');
+  $('wikiMain').innerHTML=`
+    <div class="wiki-crumb">Wiki知识库 / ${esc(p.category||'其他')} / ${esc(p.id||'')}</div>
+    <h2 class="wiki-title">${esc(p.title||'未命名知识页')}</h2>
+    <div class="wiki-meta">
+      <span class="tag yellow">${esc(p.category||'其他')}</span>
+      ${(p.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}
+      ${q.score!=null?`<span class="quality-ring"><i></i>质量 ${q.score} 分</span>`:''}
+      <span style="font-size:10px;color:#526a82">生成于 ${esc((p.created||'').replace('T',' ').slice(0,16))}</span>
+    </div>
+    <div class="wiki-summary">${esc(p.summary||'暂无摘要')}</div>
+    <div class="sec-title">知识要点（${(p.points||[]).length} 条）</div>
+    ${points||'<div class="empty">暂无要点</div>'}
+    <div class="sec-title">来源与溯源</div>
+    <div class="wiki-foot">
+      <div>来源文档：<b>${esc(p.source_name||p.source||'-')}</b></div>
+      <div>相对路径：<span class="mono" style="font-size:10px">${esc(p.source||'-')}</span></div>
+      <div>原文规模：<b>${nfmt(p.chars||0)}</b> 字符 · 证据校验：<b style="color:${q.ok===false?'#ff6b6b':'#51cf66'}">${q.ok===false?'有问题':'通过'}</b></div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn sm" onclick="locateWikiSource('${encodeURIComponent(p.source_name||'')}')">在文档管理中定位</button>
+        ${p.source?`<button class="btn sm" onclick="copySourcePath('${encodeURIComponent(p.source)}')">复制来源路径</button>`:''}
+      </div>
+    </div>`;
+  $('wikiMain').scrollTop=0;
+}
+function locateWikiSource(enc){
+  const name=decodeURIComponent(enc||'');
+  go('docs',document.querySelector('[data-page=docs]'));
+  setTimeout(()=>{DOCS.q=name;$('docQ').value=name;DOCS.status='';DOCS.page=1;loadDocs(true);},120);
+}
+function copySourcePath(enc){
+  const text=decodeURIComponent(enc||'');
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(()=>toast('来源路径已复制','ok')).catch(()=>toast('复制失败','err'));}
+  else openModal('来源路径','<span class="mono" style="font-size:10.5px">'+esc(text)+'</span>');
+}
+function openWikiById(id){
+  go('wiki',document.querySelector('[data-page=wiki]'));
+  setTimeout(async()=>{
+    if(KPAGES.find(p=>p.id===id)){showKPage(id);return;}
+    try{const d=await api('/api/kpages/'+encodeURIComponent(id));const p=d.page;if(p){KPAGES.unshift(p);renderWikiCats();renderWikiList();showKPage(id);}else loadWiki(true);}
+    catch(e){loadWiki(true);}
+  },160);
+}
+
+/* =====================================================================
+   知识图谱
+   ===================================================================== */
+function graphColor(t){return COLORS[t]||'#7d93ad';}
+async function loadGraph(force){
+  try{
+    if(GDATA&&!force){return;}
+    const res=await api('/api/graph');
+    GDATA={nodes:Object.values(res.nodes||{}),edges:res.edges||[]};
+    GDEG={};
+    GDATA.edges.forEach(e=>{GDEG[e.from]=(GDEG[e.from]||0)+1;GDEG[e.to]=(GDEG[e.to]||0)+1;});
+    updateGraphStats();
+    renderGraph();
+  }catch(e){
+    $('graphCanvas').innerHTML=`<div class="empty" style="padding-top:80px">图谱加载失败：${esc(e.message)}</div>`;
+  }
+}
+function updateGraphStats(){
+  const t={source:0,entity:0,concept:0,conversation:0,decision:0,idea:0};
+  GDATA.nodes.forEach(n=>{t[n.type]=(t[n.type]||0)+1;});
+  setText('gTotal',nfmt(GDATA.nodes.length));
+  setText('gEdges',nfmt(GDATA.edges.length));
+  setText('gSources',nfmt(t.source));
+  setText('gEntities',nfmt(t.entity));
+  setText('gConcepts',nfmt(t.concept));
+  const ec={};GDATA.edges.forEach(e=>{ec[e.type||'related']=(ec[e.type||'related']||0)+1;});
+  const relColors={mentions:'#5a7288','包含':'#4dabf7','负责':'#51cf66','属于':'#ffd43b','实施':'#b197fc','依据':'#ffa94d','引用':'#f783ac',related:'#7d93ad','产生':'#b197fc','涉及':'#ffa94d'};
+  const top=Object.entries(ec).sort((a,b)=>b[1]-a[1]).slice(0,7);
+  $('legendRels').innerHTML='<span class="legend-title">关系</span>'+top.map(([k,v])=>`<span class="legend-item"><i class="legend-line" style="background:${relColors[k]||'#5a7288'}"></i>${esc(k)} <span style="color:#526a82">${nfmt(v)}</span></span>`).join('');
+}
+function screenRadius(node){
+  const deg=node.degree||1;
+  const base=node.type==='source'?2.8:(node.type==='entity'?2.0:1.7);
+  return Math.min(9,base+Math.sqrt(deg)*0.55);
+}
+function drawNode(node,ctx,globalScale){
+  const r=screenRadius(node)/Math.max(globalScale,0.08);
+  ctx.beginPath();
+  ctx.arc(node.x,node.y,r,0,Math.PI*2);
+  ctx.fillStyle=graphColor(node.type);
+  ctx.fill();
+  if(node.type==='source'||node.type==='conversation'||node.type==='decision'||node.type==='idea'){
+    ctx.lineWidth=Math.max(0.6,1.1/globalScale);
+    ctx.strokeStyle='rgba(255,255,255,.42)';
+    ctx.stroke();
+  }
+  const deg=node.degree||0;
+  if((globalScale>1.25&&deg>=18)||(globalScale<=1.25&&deg>=48)){
+    const screenFs=globalScale>1.25?Math.min(11,9):8;
+    const fs=screenFs/Math.max(globalScale,0.06);
+    ctx.font=`${fs}px -apple-system,"PingFang SC",sans-serif`;
+    ctx.textAlign='center';ctx.textBaseline='top';
+    ctx.fillStyle='rgba(214,232,248,.78)';
+    const label=String(node.label||'');
+    ctx.fillText(label.length>16?label.slice(0,16)+'…':label,node.x,node.y+r+2/Math.max(globalScale,0.06));
+  }
+}
+function graphFit(){
+  if(!GG)return;
+  const nodes=GG.graphData().nodes||[];
+  const xs=nodes.map(n=>n.x).filter(v=>typeof v==='number').sort((a,b)=>a-b);
+  const ys=nodes.map(n=>n.y).filter(v=>typeof v==='number').sort((a,b)=>a-b);
+  if(!xs.length||!ys.length){GG.zoomToFit(500,40);return;}
+  const q=(arr,p)=>arr[Math.max(0,Math.min(arr.length-1,Math.floor((arr.length-1)*p)))];
+  const x0=q(xs,0.015),x1=q(xs,0.985),y0=q(ys,0.015),y1=q(ys,0.985);
+  const el=$('graphCanvas');
+  const W=el.clientWidth||900,H=el.clientHeight||600;
+  const pad=70;
+  let z=Math.min((W-pad*2)/Math.max(x1-x0,1),(H-pad*2)/Math.max(y1-y0,1));
+  z=Math.max(0.04,Math.min(6,z));
+  GG.zoom(z,450);
+  GG.centerAt((x0+x1)/2,(y0+y1)/2,450);
+}
+function renderGraph(){
+  const el=$('graphCanvas');
+  const rect=el.getBoundingClientRect();
+  const gn=GDATA.nodes.map(n=>({id:n.id,label:n.label,type:n.type,meta:n.meta||{},degree:GDEG[n.id]||1,val:Math.min(1+Math.sqrt(GDEG[n.id]||1)*0.85,14)}));
+  const ids=new Set(gn.map(n=>n.id));
+  const ge=GDATA.edges.filter(e=>ids.has(e.from)&&ids.has(e.to)).map(e=>({source:e.from,target:e.to,type:e.type||'related',w:e.weight||1}));
+  if(GG){GG.graphData({nodes:gn,links:ge});resizeGraph();return;}
+  GG=ForceGraph()(el)
+    .backgroundColor('#080c14')
+    .nodeId('id')
+    .nodeVal(n=>n.val)
+    .nodeRelSize(3.4)
+    .nodeCanvasObject(drawNode)
+    .nodePointerAreaPaint((node,color,ctx)=>{
+      const r=Math.max(7,(screenRadius(node)+4))/Math.max(GG?GG.zoom():1,0.08);
+      ctx.fillStyle=color;ctx.beginPath();ctx.arc(node.x,node.y,r,0,Math.PI*2);ctx.fill();
+    })
+    .nodeColor(n=>graphColor(n.type))
+    .nodeLabel(n=>`<div style="background:#131a28;padding:8px 11px;border-radius:8px;border:1px solid #2a3d5c;color:#cfe0f5;font-size:12px;max-width:300px;line-height:1.6"><b>${esc(n.label||'')}</b><br><span style="color:#7d93ad;font-size:10px">${TYPE_NAMES[n.type]||n.type} · 连接 ${n.degree}</span>${n.meta&&n.meta.desc?'<br><span style="color:#8fa6be;font-size:10.5px">'+esc(String(n.meta.desc).slice(0,90))+'</span>':''}</div>`)
+    .linkColor(l=>{
+      const c={mentions:'rgba(90,114,136,.22)','包含':'rgba(77,171,247,.3)','负责':'rgba(81,207,102,.25)','属于':'rgba(255,212,59,.25)','实施':'rgba(177,151,252,.3)','依据':'rgba(255,169,77,.25)','引用':'rgba(247,131,172,.25)'};
+      return c[l.type]||'rgba(90,114,136,.16)';
+    })
+    .linkWidth(l=>Math.min(1.2,(l.w||1)*0.35))
+    .linkDirectionalParticles(0)
+    .cooldownTicks(160)
+    .d3AlphaDecay(0.025)
+    .d3VelocityDecay(0.38)
+    .onNodeHover(n=>{el.style.cursor=n?'pointer':'grab';})
+    .onNodeClick(n=>{openGraphDetail(n.id);})
+    .onBackgroundClick(()=>{closeGraphDetail();})
+    .onEngineStop(()=>{
+      if(GLAYOUT==='force'){graphFit();}
+    })
+    .graphData({nodes:gn,links:ge});
+  GG.d3Force('charge').strength(-95);
+  GG.d3Force('link').distance(65);
+  GG.width(rect.width).height(rect.height);
+  GLAYOUT='force';
+  setTimeout(()=>{graphFit();},900);
+  setTimeout(()=>{graphFit();},3200);
+  setTimeout(()=>{graphFit();},6500);
+}
+function resizeGraph(){
+  if(!GG)return;
+  const el=$('graphCanvas');const r=el.getBoundingClientRect();
+  if(r.width>10&&r.height>10)GG.width(r.width).height(r.height);
+}
+window.addEventListener('resize',resizeGraph);
+function setGraphLayout(mode,el){
+  if(!GG)return;
+  GLAYOUT=mode;
+  document.querySelectorAll('.gt-left button').forEach(b=>b.classList.toggle('active',b.dataset.layout===mode));
+  const nodes=GG.graphData().nodes;
+  if(mode==='force'){
+    nodes.forEach(n=>{n.fx=undefined;n.fy=undefined;});
+    GG.cooldownTicks(180);GG.d3ReheatSimulation();setTimeout(()=>graphFit(),600);
+    toast('已切换为力导向布局','ok');return;
+  }
+  const groups={source:[],entity:[],concept:[],conversation:[],decision:[],idea:[]};
+  nodes.forEach(n=>(groups[n.type]||groups.entity).push(n));
+  const cx=0,cy=0;
+  if(mode==='radial'){
+    const rings=[['source',300],['entity',520],['concept',730],['conversation',250],['decision',620],['idea',850]];
+    rings.forEach(([type,radius])=>{
+      const arr=groups[type]||[];arr.sort((a,b)=>b.degree-a.degree);
+      arr.forEach((n,i)=>{const ang=(i/Math.max(arr.length,1))*Math.PI*2;n.fx=cx+Math.cos(ang)*radius;n.fy=cy+Math.sin(ang)*radius;});
+    });
+    // 其他类型放到外圈
+    ['decision','idea'].forEach((type,gi)=>{const arr=groups[type]||[];arr.forEach((n,i)=>{const ang=(i/Math.max(arr.length,1))*Math.PI*2;n.fx=cx+Math.cos(ang)*(900+gi*130);n.fy=cy+Math.sin(ang)*(900+gi*130);});});
+  }else{
+    const cols=[['source',-650],['entity',-120],['concept',380],['conversation',-500],['decision',760],['idea',1050]];
+    cols.forEach(([type,x])=>{
+      const arr=groups[type]||[];arr.sort((a,b)=>b.degree-a.degree);
+      const colH=Math.max(400,Math.ceil(Math.sqrt(arr.length))*34);
+      arr.forEach((n,i)=>{const y=(i%Math.ceil(Math.sqrt(arr.length)))*34-colH/2;const xx=x+Math.floor(i/Math.ceil(Math.sqrt(arr.length)))*80;n.fx=xx;n.fy=y;});
+    });
+  }
+  GG.cooldownTicks(0);
+  GG.graphData(GG.graphData());
+  setTimeout(()=>graphFit(),300);
+  toast(mode==='radial'?'已切换为环形分层布局':'已切换为类型聚类布局','ok');
+}
+async function openGraphDetail(nid){
+  const panel=$('gDetail');panel.classList.add('show');
+  $('gdTitle').textContent='加载中...';$('gdSub').textContent=nid;$('gdBody').innerHTML='<div class="loading"><span class="spinner"></span>读取节点关联...</div>';
+  try{
+    const d=await api('/api/graph/node?id='+encodeURIComponent(nid));
+    const n=d.node||{};const t=n.type||'entity';
+    $('gdType').style.cssText=`background:${graphColor(t)}1c;color:${graphColor(t)}`;
+    $('gdType').textContent=TYPE_ICONS[t]||'◈';
+    $('gdTitle').textContent=n.label||nid;
+    $('gdSub').textContent=`${TYPE_NAMES[t]||t} · ${nid}`;
+    const neighbors=(d.neighbors||[]).map(x=>`<div class="nb-item" data-nid="${esc(x.id)}" onclick="focusGraphNode('${esc(x.id)}')"><span class="dot" style="background:${graphColor(x.type)};width:5px;height:5px"></span><span class="nm">${esc(x.label||x.id)}</span><span class="rel">${esc(x.rel||'')}${x.dir==='in'?' ←':''}</span></div>`).join('');
+    const pages=(d.related_pages||[]).map(p=>`<div class="gd-page" onclick="openWikiById('${esc(p.id)}')">${esc(p.title||p.id)}<span style="color:#526a82;font-size:9px;margin-left:6px">${esc(p.category||'')}</span></div>`).join('');
+    const rels=(d.rel_stat||[]).map(([k,v])=>`<span class="gd-chip">${esc(k)} ${v}</span>`).join('');
+    const topics=(d.topics||[]).map(x=>`<span class="gd-chip" style="color:#8ee6a0">${esc(x)}</span>`).join('');
+    const srcs=(d.source_docs||[]).map(x=>`<span class="gd-chip" style="color:#ff9b9b">${esc(String(x).slice(0,38))}</span>`).join('');
+    $('gdBody').innerHTML=`
+      <div class="gd-desc">${esc((n.meta&&n.meta.desc)||'该节点暂无描述。')}</div>
+      <div class="gd-kv">
+        <div class="kv"><div class="k">连接数</div><div class="v">${d.degree||0}</div></div>
+        <div class="kv"><div class="k">入 / 出</div><div class="v" style="font-size:12px">${d.in_degree||0} / ${d.out_degree||0}</div></div>
+        <div class="kv"><div class="k">相邻类型</div><div class="v" style="font-size:11px">${Object.entries(d.type_stat||{}).map(([k,v])=>TYPE_NAMES[k]+' '+v).join(' · ')||'-'}</div></div>
+        <div class="kv"><div class="k">关系类型</div><div class="v" style="font-size:11px">${(d.rel_stat||[]).length} 种</div></div>
+      </div>
+      ${rels?`<div class="gd-sec">关系分布</div><div>${rels}</div>`:''}
+      ${topics?`<div class="gd-sec">关联主题</div><div>${topics}</div>`:''}
+      ${srcs?`<div class="gd-sec">来源文档</div><div>${srcs}</div>`:''}
+      ${pages?`<div class="gd-sec">关联知识页 <span>${(d.related_pages||[]).length}</span></div>${pages}`:''}
+      <div class="gd-sec">全部关联 <span>${d.neighbor_total||0}</span></div>
+      ${neighbors||'<div class="empty" style="padding:16px">暂无关联节点</div>'}`;
+  }catch(e){
+    $('gdBody').innerHTML=`<div class="empty">节点详情加载失败：${esc(e.message)}</div>`;
+  }
+}
+function closeGraphDetail(){$('gDetail').classList.remove('show');}
+function focusGraphNode(nid){
+  if(!GG)return;
+  const n=GG.graphData().nodes.find(x=>x.id===nid);
+  if(!n)return;
+  if(n.x==null)return;
+  GG.centerAt(n.x,n.y,500);GG.zoom(3.2,600);
+  openGraphDetail(nid);
+}
+function graphSearchInput(){
+  closeGraphDetail();
+  const q=$('graphSearch').value.trim().toLowerCase();
+  const drop=$('graphSearchDrop');
+  if(!q||!GDATA){drop.classList.remove('show');return;}
+  const rows=GDATA.nodes.filter(n=>String(n.label||'').toLowerCase().includes(q)).slice(0,10);
+  drop.innerHTML=rows.map(n=>`<div class="gsearch-item" onclick="pickGraphSearch('${esc(n.id)}')"><span class="dot" style="background:${graphColor(n.type)};width:5px;height:5px"></span>${esc(n.label||n.id)}<span class="gt" style="background:${graphColor(n.type)}18;color:${graphColor(n.type)}">${TYPE_NAMES[n.type]||n.type}</span></div>`).join('')||'<div class="empty" style="padding:14px">无匹配节点</div>';
+  drop.classList.add('show');
+}
+function graphSearchKey(ev){if(ev.key==='Enter'){const first=document.querySelector('#graphSearchDrop .gsearch-item');if(first)first.click();}}
+function pickGraphSearch(nid){$('graphSearchDrop').classList.remove('show');$('graphSearch').value='';focusGraphNode(nid);}
+document.addEventListener('click',e=>{if(!e.target.closest('.graph-search'))$('graphSearchDrop')?.classList.remove('show');});
+
+/* =====================================================================
+   Agent 问答
+   ===================================================================== */
+function loadAgentUI(){
+  loadAgentHistory();loadAgentArchive();
+  if(!AGENT.messages)AGENT.messages=[];
+  renderAgentChat();
+}
+function loadAgentHistory(){
+  try{AGENT.history=JSON.parse(localStorage.getItem('rag_agent_history')||'[]');}catch(e){AGENT.history=[];}
+  const box=$('agentHist');
+  if(!AGENT.history.length){box.innerHTML='<div class="empty" style="padding:22px 8px;font-size:10.5px">暂无历史提问</div>';return;}
+  box.innerHTML=AGENT.history.slice(0,30).map((h,i)=>`<div class="ah-item" onclick="restoreAgent(${i})"><div class="aht">${esc(h.q)}</div><div class="ahm">${esc(h.time||'')} · ${h.insufficient?'未命中':'证据 '+((h.evidence||[]).length)} 条</div></div>`).join('');
+}
+async function loadAgentArchive(){
+  try{
+    const d=await api('/api/conversations');
+    const box=$('agentArchive');
+    box.innerHTML=(d.days||[]).slice(0,12).map(x=>`<div class="ach-item" onclick="openConvModal('${x.day}')">◷ ${esc(x.day)}<span>${x.count} 条</span></div>`).join('')||'<div class="empty" style="padding:10px;font-size:10px">暂无归档</div>';
+  }catch(e){$('agentArchive').innerHTML='<div class="empty" style="padding:10px;font-size:10px">加载失败</div>';}
+}
+function renderAgentChat(){
+  const box=$('agentChat');
+  const msgs=AGENT.messages||[];
+  if(!msgs.length){
+    box.innerHTML=`<div class="agent-welcome"><div class="big-ico">✦</div><h3>向知识库提问</h3><p>回答只基于知识库检索到的原文证据，每条结论标注引用编号 [1][2]。证据不足时会明确说明，不做推测。</p><div class="sugg"><button onclick="askSuggested('全量数据贯通项目的技术要求有哪些？')">全量数据贯通的技术要求</button><button onclick="askSuggested('智慧企业示范建设的总体目标是什么？')">智慧企业建设目标</button><button onclick="askSuggested('大数据平台运维服务包含哪些内容？')">大数据平台运维内容</button><button onclick="askSuggested('网络安全和信息化项目如何审批备案？')">信息化项目审批流程</button></div></div>`;
+    return;
+  }
+  box.innerHTML=msgs.map(m=>{
+    if(m.role==='user')return `<div class="msg user"><div class="avatar">你</div><div class="msg-body"><div class="msg-text">${esc(m.text)}</div></div></div>`;
+    if(m.role==='loading')return `<div class="msg ai"><div class="avatar">✦</div><div class="msg-body"><div class="msg-text" style="color:#7d93ad"><span class="typing"><i></i><i></i><i></i></span> 正在检索知识库并核对证据...</div></div></div>`;
+    let html='';
+    if(m.insufficient){
+      html=`<div class="msg-text" style="color:#ffd43b">⚠ ${esc(m.message||'知识库中未找到相关内容。')}</div>`;
+    }else{
+      html=`<div class="msg-text">${citeHTML(m.answer||'')}</div>`;
+    }
+    html+=`<div class="msg-meta">${m.insufficient?'<span style="color:#ffd43b">证据不足</span>':`<span style="color:#51cf66">置信度 ${m.confidence||0}%</span>`}<span>${m.elapsed_ms||0} ms</span><span>${(m.evidence||[]).length} 条证据</span></div>`;
+    return `<div class="msg ai"><div class="avatar">✦</div><div class="msg-body">${html}</div></div>`;
+  }).join('');
+  box.scrollTop=box.scrollHeight;
+}
+function citeHTML(text){
+  return esc(text).replace(/\n/g,'<br>').replace(/\[(\d+)\]/g,'<span class="cite" data-cite="$1" onclick="focusEvidence($1)">[$1]</span>');
+}
+async function askSuggested(q){$('agentQ').value=q;go('agent',document.querySelector('[data-page=agent]'));setTimeout(()=>askAgent(),60);}
+async function askAgent(){
+  if(AGENT.busy)return;
+  const q=$('agentQ').value.trim();if(!q)return;
+  AGENT.busy=true;$('agentSend').disabled=true;
+  AGENT.messages=AGENT.messages||[];
+  AGENT.messages.push({role:'user',text:q});
+  AGENT.messages.push({role:'loading'});
+  $('agentQ').value='';renderAgentChat();
+  try{
+    const t=Date.now();
+    const d=await api('/api/agent/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,k:6})});
+    AGENT.messages=AGENT.messages.filter(m=>m.role!=='loading');
+    const msg={role:'ai',answer:d.answer,message:d.message,insufficient:d.insufficient,evidence:d.evidence||[],confidence:d.confidence||0,elapsed_ms:d.elapsed_ms||(Date.now()-t)};
+    AGENT.messages.push(msg);renderAgentChat();renderEvidence(d);
+    const hist=JSON.parse(localStorage.getItem('rag_agent_history')||'[]');
+    hist.unshift({q,time:new Date().toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}),answer:d.answer,message:d.message,insufficient:d.insufficient,evidence:d.evidence||[],confidence:d.confidence||0});
+    localStorage.setItem('rag_agent_history',JSON.stringify(hist.slice(0,50)));
+    loadAgentHistory();
+    setText('agentElapsed',`本次 ${msg.elapsed_ms} ms`);
+  }catch(e){
+    AGENT.messages=AGENT.messages.filter(m=>m.role!=='loading');
+    AGENT.messages.push({role:'ai',insufficient:true,message:'问答请求失败：'+e.message,evidence:[]});
+    renderAgentChat();toast('问答失败：'+e.message,'err');
+  }finally{AGENT.busy=false;$('agentSend').disabled=false;}
+}
+function renderEvidence(d){
+  const ev=d.evidence||[];
+  setText('evCount',ev.length+' 条');
+  if(!ev.length){$('evList').innerHTML='<div class="empty" style="padding:26px 10px"><span class="ico">⌕</span>没有检索到可引用证据<br><span style="font-size:10px">知识库中未找到相关内容</span></div>';return;}
+  $('evList').innerHTML=ev.map(e=>`<div class="ev-card" id="ev-${e.n}" onclick="highlightCite(${e.n})"><div class="ev-hd"><span class="ev-num">${e.n}</span><span class="ev-src" title="${esc(e.source||'')}">${esc(e.source_name||e.source||'-')}</span><span class="ev-score">${e.similarity||0}%</span></div><div class="ev-text">${esc(e.text||'')}</div><div class="ev-foot"><span>匹配度 ${e.similarity||0}% · 距离 ${e.distance||'-'}</span>${e.kpage?`<a href="javascript:openWikiById('${esc(e.kpage.id)}')">关联知识页</a>`:''}</div></div>`).join('');
+}
+function focusEvidence(n){
+  const card=$('ev-'+n);if(!card)return;
+  card.scrollIntoView({behavior:'smooth',block:'center'});
+  document.querySelectorAll('.ev-card').forEach(c=>c.classList.remove('hl'));card.classList.add('hl');
+  document.querySelectorAll('.cite').forEach(c=>c.classList.toggle('hl',c.dataset.cite===String(n)));
+  setTimeout(()=>card.classList.remove('hl'),2200);
+}
+function highlightCite(n){
+  document.querySelectorAll('.cite').forEach(c=>c.classList.toggle('hl',c.dataset.cite===String(n)));
+  const card=$('ev-'+n);if(card){card.scrollIntoView({behavior:'smooth',block:'center'});card.classList.add('hl');setTimeout(()=>card.classList.remove('hl'),1800);}
+}
+function newAgentChat(){AGENT.messages=[];renderAgentChat();$('evList').innerHTML='<div class="empty" style="padding:30px 12px"><span class="ico">⌕</span>提问后这里会显示引用原文、来源与匹配度</div>';setText('evCount','0 条');toast('已开始新对话','ok');}
+function restoreAgent(i){
+  const h=AGENT.history[i];if(!h)return;
+  AGENT.messages=[{role:'user',text:h.q},{role:'ai',answer:h.answer,message:h.message,insufficient:h.insufficient,evidence:h.evidence,confidence:h.confidence,elapsed_ms:0}];
+  renderAgentChat();renderEvidence({evidence:h.evidence||[]});
+}
+
+/* =====================================================================
+   评估与优化
+   ===================================================================== */
+async function loadEval(force){
+  try{
+    const d=await api('/api/eval'+(force?'?refresh=1':''));
+    const score=d.total_score||0;
+    setText('scoreVal',score);
+    const grade=$('scoreGrade');grade.textContent=(d.grade||'')+' · 加权七维';
+    const color=score>=85?'#51cf66':score>=70?'#4dabf7':score>=55?'#ffd43b':'#ff6b6b';
+    grade.style.color=color;grade.style.background=color+'18';grade.style.borderColor=color+'44';
+    const arc=$('scoreArc');const circ=2*Math.PI*74;
+    arc.style.stroke=color;arc.setAttribute('stroke-dasharray',circ.toFixed(1));arc.style.strokeDashoffset=(circ*(1-score/100)).toFixed(1);
+    setText('evalTime',(d.generated_at||'').slice(5,16));
+    const metrics=d.metrics||[];
+    $('metricRows').innerHTML=metrics.map(m=>{
+      const c=m.value>=85?'#51cf66':m.value>=65?'#4dabf7':m.value>=45?'#ffd43b':'#ff6b6b';
+      return `<div class="metric-row"><div class="metric-key">${esc(m.key||'')}</div><div class="metric-main"><div class="metric-title"><b>${esc(m.name)}</b><span style="color:${c};font-weight:700">${m.value}%</span></div><div class="metric-formula" title="${esc(m.detail||'')}">${esc(m.formula||'')}</div><div class="metric-track"><div class="metric-fill" style="width:${m.value}%;background:${c}"></div></div></div></div>`;
+    }).join('')||'<div class="empty">暂无指标</div>';
+    renderRisks(d.risks||[]);
+    renderFacts(d.facts||{});
+    renderBench(d.bench||{});
+    renderProblemDocs(d.problem_docs||[]);
+    renderMissingKpages(d.missing_kpages||[]);
+    setText('problemCount',(d.problem_docs||[]).length+' 项');
+    setText('missingCount',(d.missing_kpages||[]).length+' 项');
+  }catch(e){
+    $('metricRows').innerHTML=`<div class="empty">评估加载失败：${esc(e.message)}</div>`;
+    toast('评估加载失败：'+e.message,'err');
+  }
+}
+function renderRisks(risks){
+  setText('riskCount',risks.length+' 项');
+  if(!risks.length){$('riskList').innerHTML='<div class="empty" style="padding:24px"><span class="ico">✓</span>未发现风险项</div>';return;}
+  const lv={high:'高',medium:'中',low:'低'};
+  $('riskList').innerHTML=risks.map(r=>`<div class="risk-item"><span class="risk-lv ${r.level}">${lv[r.level]||r.level}</span><div class="risk-body"><div class="risk-title">${esc(r.title)}</div><div class="risk-desc">${esc(r.desc)}</div><div class="risk-action">建议：${esc(r.action)}</div></div></div>`).join('');
+}
+function renderFacts(f){
+  const items=[['文档总数',nfmt(f.docs)],['已入库',nfmt(f.ingested)],['已编译',nfmt(f.compiled)],['异常',nfmt(f.failed)],['待处理',nfmt(f.pending)],['知识页',nfmt(f.kpages)],['图谱节点',nfmt(f.nodes)],['关联边',nfmt(f.edges)],['知识块',nfmt(f.chunks)],['对话消息',nfmt(f.conv_msgs)],['图谱密度',f.density||0],['孤立节点',nfmt(f.isolated)]];
+  $('factChips').innerHTML=items.map(([k,v])=>`<span class="fact-chip">${k}<b>${v}</b></span>`).join('');
+}
+function renderBench(b){
+  const rows=b.rows||[];
+  if(!rows.length){$('benchRows').innerHTML='<div class="empty">暂无抽样</div>';return;}
+  $('benchRows').innerHTML=`<div style="display:flex;justify-content:space-between;color:#526a82;font-size:9.5px;margin-bottom:5px"><span>${b.hits}/${b.queries} 命中 · 平均 ${b.avg_ms}ms</span><span>距离阈值 ≤0.95</span></div>`+rows.map(r=>`<div style="display:flex;align-items:center;gap:7px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.035)"><span class="dot" style="background:${r.hit?'#51cf66':'#ff6b6b'};width:5px;height:5px"></span><span style="flex:1;color:#a8bdd4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.q)}</span><span style="color:#526a82;font-size:9px">${r.n}条</span><span style="color:#7d93ad;font-size:9px">${r.ms}ms</span></div>`).join('');
+}
+function renderProblemDocs(rows){
+  if(!rows.length){$('problemDocs').innerHTML='<div class="empty" style="padding:22px"><span class="ico">✓</span>暂无异常文档</div>';return;}
+  $('problemDocs').innerHTML=rows.map(r=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.035)"><span class="dot" style="background:#ff6b6b;width:5px;height:5px"></span><div style="flex:1;min-width:0"><div style="font-size:10.5px;color:#c2d4e8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.path)}">${esc(r.name)}</div><div style="font-size:9px;color:#526a82">${esc(r.note||'')}</div></div><button class="btn sm danger" onclick="reprocessFromEval('${esc(r.path)}')">重新处理</button></div>`).join('');
+}
+function renderMissingKpages(rows){
+  if(!rows.length){$('missingKpages').innerHTML='<div class="empty" style="padding:22px"><span class="ico">✓</span>已入库文档均有知识页</div>';return;}
+  $('missingKpages').innerHTML=rows.map(r=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.035)"><span class="dot" style="background:#ffd43b;width:5px;height:5px"></span><div style="flex:1;font-size:10.5px;color:#c2d4e8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.path)}">${esc(r.name)}</div><button class="btn sm" onclick="locateDoc('${encodeURIComponent(r.name)}')">定位</button></div>`).join('');
+}
+async function reprocessFromEval(path){
+  if(!confirm('重新处理该异常文档？'))return;
+  try{const r=await api('/api/reprocess',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});toast('已提交重新处理（PID '+r.pid+'）','ok');}
+  catch(e){toast('提交失败：'+e.message,'err');}
+}
+function locateDoc(enc){go('docs',document.querySelector('[data-page=docs]'));setTimeout(()=>{DOCS.q=decodeURIComponent(enc);$('docQ').value=DOCS.q;DOCS.page=1;loadDocs(true);},120);}
+
+/* =====================================================================
+   系统设置
+   ===================================================================== */
+async function loadSettings(force){
+  try{
+    const [cfg,st]=await Promise.all([api('/api/config'),api('/api/settings/status')]);
+    SETTINGS_STATUS=st;
+    applyConfig(cfg);renderSettingsStatus(st);
+    checkModel(false);
+    loadTaskStatus();
+    if(TASK_POLL)clearInterval(TASK_POLL);
+    TASK_POLL=setInterval(()=>{if(CURRENT_PAGE==='settings')loadTaskStatus();},6000);
+  }catch(e){toast('设置加载失败：'+e.message,'err');}
+}
+function applyConfig(c){
+  const set=(id,v)=>{const e=$(id);if(e)e.value=v;};
+  const setSw=(id,v)=>{const e=$(id);if(e)e.classList.toggle('on',!!v);};
+  set('cfgModel',c.ai?.model||'deepseek-v4-flash');
+  set('cfgTemp',c.ai?.temperature??0.2);setText('tempVal',c.ai?.temperature??0.2);
+  set('cfgTokens',c.ai?.max_tokens||4000);set('cfgPoints',c.ai?.points_per_page||6);set('cfgKpageBatch',c.schedule?.kpage_batch||100);
+  set('cfgNightStart',c.schedule?.night_start||'18:00');set('cfgNightEnd',c.schedule?.night_end||'08:30');
+  setSw('swNight',c.schedule?.enable_night!==false);setSw('swKpage',c.schedule?.enable_kpage!==false);
+  setSw('swAutoLink',c.graph?.auto_link!==false);set('cfgThreshold',c.graph?.link_threshold??0.72);setText('thVal',c.graph?.link_threshold??0.72);
+  set('cfgMaxNodes',c.graph?.max_nodes_display??0);set('cfgRefresh',c.graph?.refresh_interval||8000);
+  setSw('swConvSync',c.conversation?.auto_sync!==false);setSw('swExtractD',c.conversation?.extract_decisions!==false);setSw('swExtractI',c.conversation?.extract_ideas!==false);
+  set('cfgSyncMin',c.conversation?.sync_interval_min||30);
+  setText('inboxPath',c.upload?.inbox_dir||'-');
+  setText('agentModel',c.ai?.model||'deepseek-v4-flash');
+}
+async function saveCfg(path,val){
+  const p=path.split('.');const body={};body[p[0]]={[p[1]]:val};
+  try{
+    await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    toast('已保存：'+path+' = '+val,'ok');
+  }catch(e){toast('保存失败：'+e.message,'err');}
+}
+function toggleCfg(path,el){
+  const on=!el.classList.contains('on');el.classList.toggle('on',on);
+  saveCfg(path,on);
+}
+function renderSettingsStatus(st){
+  const inv=st.inventory||{},c=inv.counts||{},ks=st.kpages||{},gs=st.graph||{};
+  const sched=st.scheduler||{};
+  setText('setGeneratedAt','生成于 '+(st.generated_at||'').slice(5,19));
+  setText('schedBadge',sched.in_window?'夜间窗口内 · 下次 '+sched.next_run:'夜间窗口外 · 下次 '+sched.next_run);
+  $('kbStats').innerHTML=[['文档总数',nfmt(inv.total),'有效资料 '+inv.size],['已完成',nfmt(c.completed),'可检索'],['处理中',nfmt(c.processing),'待索引'],['待处理',nfmt(c.pending),'排队中'],['异常',nfmt(c.failed),'需处理'],['知识页',nfmt(ks.total),'平均质量 '+(ks.avg_quality||0)+' 分'],['图谱节点',nfmt(gs.nodes),'关联边 '+nfmt(gs.edges)],['知识块',nfmt((S||{}).chunks||0),'向量索引']].map(([k,v,s])=>`<div class="kb-stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  const svc=st.services||{},d=svc.details||{};
+  const chips=[];
+  chips.push(`<span class="model-status ${svc.ok?'ok':'err'}">${svc.ok?'● 服务健康':'● 服务异常'}</span>`);
+  if(d.vector)chips.push(`<span class="fact-chip">向量库<b>${d.vector.ok?'正常':'异常'}</b></span>`);
+  if(d.graph)chips.push(`<span class="fact-chip">图谱<b>${d.graph.ok?'正常':'异常'}</b></span>`);
+  if(d.disk)chips.push(`<span class="fact-chip">磁盘<b>${d.disk.used_pct}%</b></span>`);
+  if(d.memory)chips.push(`<span class="fact-chip">内存<b>${d.memory.used_pct}%</b></span>`);
+  chips.push(`<span class="fact-chip">运行<b>${Math.round((st.uptime_s||0)/60)} 分钟</b></span>`);
+  $('svcHealth').innerHTML=chips.join('');
+}
+async function checkModel(verbose){
+  const badge=$('modelBadge');
+  if(verbose){badge.className='model-status wait';badge.textContent='检测中...';}
+  try{
+    const d=await api('/api/model/status');
+    if(d.connected){
+      badge.className='model-status ok';badge.textContent='● 已连接';
+      setText('modelLatency','延迟 '+(d.latency_ms||0)+' ms · '+(d.model||''));
+    }else{
+      badge.className='model-status err';badge.textContent=d.configured?'● 连接失败':'○ 未配置';
+      setText('modelLatency',d.error||'请检查 API Key');
+    }
+    setText('modelBase',d.base_url||'-');
+    if(verbose)toast(d.connected?'模型连接正常':'模型连接失败：'+(d.error||''),d.connected?'ok':'err');
+  }catch(e){
+    badge.className='model-status err';badge.textContent='● 检测失败';setText('modelLatency',e.message);
+    if(verbose)toast('检测失败：'+e.message,'err');
+  }
+}
+async function loadTaskStatus(){
+  try{
+    const d=await api('/api/task_status');
+    const tasks=Object.entries(d.tasks||{});
+    const rp=Object.entries(d.reprocess||{}).slice(-4);
+    let html='';
+    if(!tasks.length&&!rp.length)html='<span style="color:#526a82">暂无运行中任务</span>';
+    tasks.forEach(([k,v])=>{html+=`<div><span class="dot ${v.alive?'ok':'warn'}" style="width:5px;height:5px;margin-right:6px"></span>${esc(k)} <span style="color:#7d93ad">PID ${v.pid||'-'} · ${v.alive?'运行中':'已结束'} · ${esc(v.started||'')}</span></div>`;});
+    rp.forEach(([k,v])=>{const c=v.status==='done'?'#51cf66':v.status==='error'?'#ff6b6b':'#ffd43b';html+=`<div><span class="dot" style="background:${c};width:5px;height:5px;margin-right:6px"></span>重新处理 ${esc(k.split('/').pop())} <span style="color:${c}">${esc(v.status||'')}</span> <span style="color:#526a82">${esc(v.updated||'')}</span></div>`;});
+    $('taskStatus').innerHTML=html;
+  }catch(e){}
+}
+async function runTask(task,limit){
+  const st=$('taskStatus');if(st)st.innerHTML='<span style="color:#ffd43b">正在启动任务...</span>';
+  try{
+    const body={task};if(limit)body.limit=limit;
+    const r=await api('/api/run_task',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(st)st.innerHTML=`<span style="color:#51cf66">✓ 任务已启动：${esc(r.task)} · PID ${r.pid} · 后台运行</span>`;
+    toast('任务已启动：'+r.task,'ok');setTimeout(loadTaskStatus,800);
+  }catch(e){if(st)st.innerHTML=`<span style="color:#ff6b6b">启动失败：${esc(e.message)}</span>`;toast('启动失败：'+e.message,'err');}
+}
+function handleDrop(e){e.preventDefault();$('dropzone').classList.remove('drag');handleFiles(e.dataTransfer.files);}
+async function handleFiles(files){
+  if(!files||!files.length)return;
+  const st=$('uploadStatus');st.innerHTML='<span style="color:#4dabf7"><span class="spinner" style="width:12px;height:12px"></span> 上传并解析中...</span>';
+  const fd=new FormData();for(const f of files)fd.append('files',f);
+  try{
+    const r=await api('/api/upload',{method:'POST',body:fd});
+    st.innerHTML=`<span style="color:#51cf66">✓ 已上传 ${r.saved.length} 个 · 入库 ${(r.processed&&r.processed.ingested)||0} 个</span>`;
+    toast('上传成功，已触发入库','ok');loadStats();
+  }catch(e){st.innerHTML=`<span style="color:#ff6b6b">上传失败：${esc(e.message)}</span>`;toast('上传失败：'+e.message,'err');}
+}
+
+/* =====================================================================
+   对话记录
+   ===================================================================== */
+let CONV_DAYS=[];
+async function loadConvPage(force){
+  try{
+    const d=await api('/api/conversations');
+    CONV_DAYS=d.days||[];
+    setText('convTotal',CONV_DAYS.reduce((a,b)=>a+(b.count||0),0)+' 条');
+    $('convDayList').innerHTML=CONV_DAYS.map(x=>`<div class="conv-day" data-day="${x.day}" onclick="openConvDay('${x.day}')"><span class="dot" style="background:#ffd43b;width:5px;height:5px"></span>${esc(x.day)}<span class="n">${x.count}</span></div>`).join('')||'<div class="empty">暂无归档</div>';
+    if(CONV_DAYS.length&&!document.querySelector('.conv-day.active'))openConvDay(CONV_DAYS[0].day);
+  }catch(e){$('convDayList').innerHTML='<div class="empty">加载失败</div>';}
+}
+async function openConvDay(day){
+  document.querySelectorAll('.conv-day').forEach(x=>x.classList.toggle('active',x.dataset.day===day));
+  setText('convTitle','对话 '+day);setText('convMeta','加载中...');
+  try{
+    const d=await api('/api/conversations/'+day);
+    setText('convMeta',d.count+' 条消息');
+    $('convMsgs').innerHTML=(d.messages||[]).map(m=>`<div class="conv-msg ${m.role==='user'?'user':'assistant'}"><div class="cm-hd"><span>${m.role==='user'?'用户':'助手'}</span><span>${esc(m.time||'')}</span></div><div class="cm-body">${esc(m.text||'')}</div></div>`).join('')||'<div class="empty">无消息</div>';
+    $('convMsgs').scrollTop=0;
+  }catch(e){setText('convMeta','加载失败');$('convMsgs').innerHTML=`<div class="empty">${esc(e.message)}</div>`;}
+}
+async function openConvModal(day){
+  openModal('对话归档 · '+day,'<div class="loading"><span class="spinner"></span>加载中...</div>');
+  try{
+    const d=await api('/api/conversations/'+day);
+    $('modalBody').innerHTML=(d.messages||[]).map(m=>`<div style="margin-bottom:10px"><div style="font-size:9.5px;color:#526a82;margin-bottom:3px">${m.role==='user'?'用户':'助手'} · ${esc(m.time||'')}</div><div style="padding:9px 11px;border-radius:8px;background:${m.role==='user'?'rgba(77,171,247,.08)':'rgba(255,255,255,.03)'};font-size:11px;line-height:1.75;color:#b9cce0">${esc(m.text||'')}</div></div>`).join('');
+  }catch(e){$('modalBody').textContent='加载失败：'+e.message;}
+}
+
+/* =====================================================================
+   语义检索
+   ===================================================================== */
+async function doSearch(){
+  const q=$('q').value.trim();if(!q)return;
+  const box=$('sres');box.innerHTML='<div class="loading"><span class="spinner"></span>混合检索中...</div>';
+  try{
+    const d=await api('/api/search?q='+encodeURIComponent(q)+'&k=10');
+    const rs=d.results||[];
+    if(!rs.length){box.innerHTML='<div class="empty"><span class="ico">⌕</span>没有找到相关内容</div>';return;}
+    box.innerHTML=rs.map((r,i)=>`<div class="result-card"><div class="result-hd"><span class="result-src" title="${esc(r.source||'')}">📎 ${esc(r.source||'未知来源')}</span><span class="result-score">相似度 ${(1-(r.score||0)).toFixed(3)}</span></div><div class="result-text">${esc((r.text||'').slice(0,600))}</div></div>`).join('')+`<div style="text-align:center;color:#526a82;padding:12px;font-size:10.5px">${rs.length} 条结果 · ${d.elapsed_ms}ms · ${d.mode||'hybrid'}</div>`;
+  }catch(e){box.innerHTML=`<div class="empty" style="color:#ff6b6b">检索失败：${esc(e.message)}</div>`;}
+}
+
+/* =====================================================================
+   弹窗
+   ===================================================================== */
+function openModal(title,body,actions){
+  $('modalTitle').textContent=title;
+  $('modalBody').innerHTML=body;
+  $('modalFt').innerHTML='';
+  (actions||[]).forEach(a=>{const b=document.createElement('button');b.className='btn '+(a.cls||'');b.textContent=a.t;b.onclick=a.fn;$('modalFt').appendChild(b);});
+  const close=document.createElement('button');close.className='btn';close.textContent='关闭';close.onclick=closeModal;$('modalFt').appendChild(close);
+  $('modalMask').classList.add('show');
+}
+function closeModal(){$('modalMask').classList.remove('show');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeGraphDetail();}});
+
+/* =====================================================================
+   启动 & 时钟
+   ===================================================================== */
+function tick(){
+  const d=new Date();
+  const p=n=>String(n).padStart(2,'0');
+  setText('clock',`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`);
+}
+setInterval(tick,1000);tick();
+loadStats();loadDashboard();loadAgentHistory();loadAgentArchive();loadConfigForAgent();
+async function loadConfigForAgent(){try{const c=await api('/api/config');setText('agentModel',c.ai?.model||'deepseek-v4-flash');}catch(e){}}
+setInterval(()=>{if(CURRENT_PAGE==='dash')loadStats();},30000);
+</script>
+</body>
+</html>

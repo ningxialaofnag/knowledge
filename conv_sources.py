@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""conv_sources.py — 对话记录的来源分类（豆包 / 巴比 / DSH / 其他）。
+
+为什么需要它：data/conversations/*.json 是按天的原始消息流，会话 id 五花八门
+（dsh:xxx、bus、openclaw 的 UUID、豆包的 doubao:xxx），页面上一锅端，用户既
+分不清「这是跟谁聊的」，检索也没法按来源收窄。
+
+分类只认会话 id 前缀，不做内容猜测——猜错比不猜更糟：
+  dsh:*             → DSH（本会话）
+  bus / xiaomi*     → 巴比（小蜜 / WorkBuddy 总线与导出）
+  纯 UUID           → 巴比（openclaw 主 agent 的会话）
+  doubao:*          → 豆包
+  其余              → 其他
+
+对外只暴露两个函数：
+  classify(session) -> key
+  summarize(source=None) -> {'sources': [...], 'days': [...], 'total': n}
+"""
+from __future__ import annotations
+
+import glob
+import os
+import re
+import time
+
+import config
+import rag_utils as ru
+
+# 顺序即页面 Tab 顺序：常用在前
+SOURCES = (
+    {'key': 'doubao', 'name': '豆包', 'short': '豆', 'color': '#4dabf7',
+     'hint': '豆包 App 导出的会话'},
+    {'key': 'babi', 'name': '巴比', 'short': '巴', 'color': '#ffd43b',
+     'hint': '小蜜 / WorkBuddy 与总线消息'},
+    {'key': 'dsh', 'name': 'DSH', 'short': 'D', 'color': '#86cfae',
+     'hint': 'DSH 智能体自己的会话'},
+    {'key': 'other', 'name': '其他', 'short': '·', 'color': '#a8bdd4',
+     'hint': '未识别的会话来源'},
+)
+KEYS = tuple(s['key'] for s in SOURCES)
+SOURCE_NAME = {s['key']: s['name'] for s in SOURCES}
+
+_UUID = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-', re.I)
+
+# (签名, 结果) 的模块级缓存：394 个按天文件每次请求都读一遍会很慢
+_cache = {'sig': None, 'data': None}
+
+
+def classify(session) -> str:
+    """把会话 id 归到四类之一。未知一律 other，不乱猜。"""
+    s = str(session or '').strip()
+    if not s:
+        return 'other'
+    if s.startswith('doubao'):
+        return 'doubao'
+    if s.startswith('dsh:'):
+        return 'dsh'
+    if s == 'bus' or s.startswith('xiaomi'):
+        return 'babi'
+    if _UUID.match(s):
+        return 'babi'
+    return 'other'
+
+
+def _files():
+    return sorted(glob.glob(os.path.join(config.CONV_DIR, '*.json')), reverse=True)
+
+
+def _signature(files):
+    """目录签名：文件名+mtime 变了就重算，省得每次请求扫全量。"""
+    return tuple((os.path.basename(f), os.path.getmtime(f)) for f in files)
+
+
+def summarize(source: str | None = None):
+    """按来源汇总。source 为 None/''/'all' 时返回全部（天天都有）。"""
+    files = _files()
+    sig = _signature(files)
+    if _cache['sig'] != sig:
+        rows = _scan(files)
+        _cache.update({'sig': sig, 'data': rows})
+    days_all, counts = _cache['data']
+    key = (source or '').strip()
+    if key in ('', 'all'):
+        days = days_all
+    else:
+        days = [d for d in days_all
+                if d['counts'].get(key)]
+        # 只保留该来源的条数与预览
+        days = [{'day': d['day'], 'count': d['counts'][key],
+                 'sources': {key: d['counts'][key]},
+                 'preview': [p for p in d['preview'] if p.get('source') == key][:2]}
+                for d in days]
+    total = sum(counts.values())
+    hit = counts.get(key, total) if key not in ('', 'all') else total
+    return {
+        'sources': [{'key': s['key'], 'name': s['name'], 'short': s['short'],
+                     'color': s['color'], 'hint': s['hint'],
+                     'count': counts.get(s['key'], 0)} for s in SOURCES],
+        'days': days,
+        'total': hit,
+        'selected': key if key in KEYS else '',
+    }
+
+
+def _scan(files):
+    counts = {k: 0 for k in KEYS}
+    days = []
+    for f in files:
+        day = os.path.basename(f).replace('.json', '')
+        msgs = ru.read_json(f, []) or []
+        if not isinstance(msgs, list) or not msgs:
+            continue
+        per = {}
+        preview = []
+        for m in msgs:
+            if not isinstance(m, dict):
+                continue
+            k = classify(m.get('session'))
+            per[k] = per.get(k, 0) + 1
+            counts[k] = counts.get(k, 0) + 1
+            if len(preview) < 4:
+                preview.append({'role': m.get('role', ''),
+                                'source': k,
+                                'sender': SOURCE_NAME.get(k, '其他'),
+                                'text': str(m.get('text', ''))[:80]})
+        days.append({'day': day, 'count': len(msgs), 'counts': per,
+                     'preview': preview})
+    return days, counts
+
+
+def detail(day: str, source: str | None = None):
+    """某一天的对话详情；带 source 时只回该来源的消息。"""
+    if not day or '/' in day or '\\' in day or not day.replace('-', '').isdigit():
+        return None
+    path = os.path.join(config.CONV_DIR, day + '.json')
+    msgs = ru.read_json(path, None)
+    if not isinstance(msgs, list):
+        return None
+    key = (source or '').strip()
+    rows = []
+    for m in msgs:
+        if not isinstance(m, dict):
+            continue
+        k = classify(m.get('session'))
+        if key and key not in ('', 'all') and k != key:
+            continue
+        rows.append({'seq': m.get('seq'), 'role': m.get('role'),
+                     'time': m.get('time'), 'session': m.get('session'),
+                     'source': k, 'sender': SOURCE_NAME.get(k, '其他'),
+                     'text': str(m.get('text') or '')[:2000]})
+    if not rows:
+        return {'day': day, 'count': 0, 'messages': [], 'source': key}
+    return {'day': day, 'count': len(rows), 'messages': rows, 'source': key}

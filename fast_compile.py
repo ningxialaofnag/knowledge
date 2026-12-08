@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""快速文档编译: 并行解析文本型文档 -> LLM抽取 -> 合并图谱。
+
+与 night_worker 的区别:
+- 跳过 .doc/.wps 与默认 OCR, 避免单个扫描件阻塞整批
+- 3 线程并行解析 + LLM 调用, 主线程串行合并图谱, 保证一致性
+- 适合在有限时间内扩大编译覆盖
+"""
+import os
+import sys
+import json
+import time
+import concurrent.futures
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+os.environ.setdefault('HF_HUB_OFFLINE', '1')
+os.environ.setdefault('OMP_NUM_THREADS', '4')
+
+import config
+import rag_utils as ru
+import wiki_compiler as wc
+import llm_client
+import night_worker as nw
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+STATE = os.path.join(config.DATA_DIR, 'night_state.json')
+LOCK = os.path.join(config.DATA_DIR, '.night_worker.lock')
+LOG = os.path.join(config.LOG_DIR, 'fast_compile.log')
+EXTS = ('.docx', '.pdf', '.xlsx', '.pptx')
+WORKERS = int(os.environ.get('RAG_COMPILE_WORKERS', '3'))
+MAX_ATTEMPTS = 3
+
+
+def log(msg):
+    line = f'[{time.strftime("%Y-%m-%d %H:%M:%S")}] {msg}'
+    print(line, flush=True)
+    try:
+        a = os.fstat(1)
+        b = os.stat(LOG)
+        same = (a.st_dev, a.st_ino) == (b.st_dev, b.st_ino)
+    except OSError:
+        same = False
+    if not same:
+        with open(LOG, 'a', encoding='utf-8') as f:
+            f.write(line + '\n')
+
+
+def read_text(path):
+    ext = os.path.splitext(path)[1].lower()
+    if ext == '.pdf':
+        try:
+            import pymupdf
+            doc = pymupdf.open(path)
+            pages = min(len(doc), 80)
+            text = '\n'.join(doc.load_page(i).get_text('text') for i in range(pages))
+            doc.close()
+            if len(text.strip()) >= 100:
+                return text
+        except Exception:
+            pass
+    try:
+        from markitdown import MarkItDown
+        return MarkItDown().convert(path).text_content or ''
+    except Exception as e:
+        ru.log.info('fast parse fail %s: %s', os.path.basename(path), str(e)[:100])
+        return ''
+
+
+def extract(path):
+    content = read_text(path)
+    if not content or len(content.strip()) < 100:
+        raise ValueError('内容过短')
+    name = os.path.basename(path)
+    resp = llm_client.chat(
+        [{'role': 'system', 'content': nw.EXTRACT_PROMPT},
+         {'role': 'user', 'content': f'文档名：{name}\n\n内容：\n{content[:4000]}'}],
+        model='deepseek-v4-flash', temperature=0.2, max_tokens=3000)
+    data = nw.parse_json(resp)
+    if not data:
+        raise ValueError('JSON解析失败')
+    return path, name, content, data
+
+
+def apply_one(graph, path, name, content, data):
+    src_id = nw.source_node_id(graph, path)
+    wc.add_node(graph, src_id, 'source', name,
+                {'path': os.path.relpath(path, config.WORKDOCS_DIR)})
+    ent = con = rel = 0
+    for e in (data.get('entities') or [])[:10]:
+        if not isinstance(e, dict):
+            continue
+        n = (e.get('name') or '').strip()
+        if not n:
+            continue
+        nid = 'ent:' + wc.slug(n)
+        wc.add_node(graph, nid, 'entity', n, {'desc': e.get('desc', '')})
+        wc.add_edge(graph, src_id, nid, 'mentions')
+        ent += 1
+    for c in (data.get('concepts') or [])[:8]:
+        if not isinstance(c, dict):
+            continue
+        n = (c.get('name') or '').strip()
+        if not n:
+            continue
+        nid = 'con:' + wc.slug(n)
+        wc.add_node(graph, nid, 'concept', n, {'desc': c.get('desc', '')})
+        wc.add_edge(graph, src_id, nid, 'mentions')
+        con += 1
+    name2id = {}
+    for nd in graph['nodes'].values():
+        name2id.setdefault(nd['label'], nd['id'])
+    for r in (data.get('relations') or [])[:12]:
+        if not isinstance(r, dict):
+            continue
+        a = name2id.get((r.get('from') or '').strip())
+        b = name2id.get((r.get('to') or '').strip())
+        if a and b and a != b:
+            wc.add_edge(graph, a, b, r.get('type') or 'related')
+            rel += 1
+    return ent, con, rel
+
+
+def candidates(state):
+    done = set(state.get('compiled', []))
+    attempts = state.get('failed_attempts', {}) or {}
+    out = []
+    for dp, dns, fns in os.walk(config.WORKDOCS_DIR):
+        dns[:] = sorted(d for d in dns if not d.startswith(('_', '.')))
+        for fn in fns:
+            if fn.startswith(('~$', '.')) or not fn.lower().endswith(EXTS):
+                continue
+            p = os.path.join(dp, fn)
+            try:
+                if os.path.getsize(p) == 0:
+                    continue
+            except OSError:
+                continue
+            if p in done or attempts.get(p, 0) >= MAX_ATTEMPTS:
+                continue
+            out.append(p)
+    # 优先较小的文本型文档, 快速扩大覆盖面
+    out.sort(key=lambda p: os.path.getsize(p))
+    return out
+
+
+def main():
+    limit = int(sys.argv[1]) if len(sys.argv) > 1 else 300
+    deadline = float(sys.argv[2]) if len(sys.argv) > 2 else 45
+    try:
+        lock = ru.FileLock(LOCK, timeout=0)
+        lock.acquire()
+    except TimeoutError:
+        log('已有编译任务在运行, 退出')
+        return
+    try:
+        t0 = time.time()
+        state = nw.load_state()
+        graph = wc.load_graph()
+        todo = candidates(state)[:limit]
+        log(f'=== 快速编译 === 待处理={len(todo)} 已编译={len(state.get("compiled", []))} '
+            f'并发={WORKERS}')
+        ok = fail = 0
+        with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as ex:
+            futs = {ex.submit(extract, p): p for p in todo}
+            for i, fut in enumerate(concurrent.futures.as_completed(futs), 1):
+                path = futs[fut]
+                if (time.time() - t0) / 60 > deadline:
+                    log(f'达到时间上限 {deadline}min, 停止提交新任务')
+                    for f in futs:
+                        f.cancel()
+                    break
+                try:
+                    p, name, content, data = fut.result()
+                    e, c, r = apply_one(graph, p, name, content, data)
+                    state.setdefault('compiled', []).append(p)
+                    state['compiled'] = list(dict.fromkeys(state['compiled']))
+                    state.get('failed', []).remove(p) if p in state.get('failed', []) else None
+                    state.setdefault('failed_attempts', {}).pop(p, None)
+                    ok += 1
+                    log(f'[{i}/{len(todo)}] ✓ {name[:44]} 实体{e} 概念{c} 关系{r}')
+                except Exception as e:
+                    state.setdefault('failed', []).append(path)
+                    state['failed'] = list(dict.fromkeys(state['failed']))
+                    att = state.setdefault('failed_attempts', {})
+                    att[path] = att.get(path, 0) + 1
+                    fail += 1
+                    log(f'[{i}/{len(todo)}] ✗ {os.path.basename(path)[:40]} {str(e)[:70]}')
+                if i % 15 == 0:
+                    wc.save_graph(graph)
+                    state['failed_attempts'] = state.get('failed_attempts', {})
+                    state['runs'] = state.get('runs', 0) + 1
+                    nw.save_state(state)
+                    log(f'进度 {i}/{len(todo)} 成功{ok} 失败{fail} 节点{len(graph["nodes"])}')
+        wc.save_graph(graph)
+        state['failed_attempts'] = state.get('failed_attempts', {})
+        state['runs'] = state.get('runs', 0) + 1
+        nw.save_state(state)
+        log(f'=== 完成 === 成功{ok} 失败{fail} 节点{len(graph["nodes"])} '
+            f'边{len(graph["edges"])} 耗时{(time.time() - t0) / 60:.1f}min')
+    finally:
+        try:
+            lock.release()
+        except Exception:
+            pass
+
+
+if __name__ == '__main__':
+    main()

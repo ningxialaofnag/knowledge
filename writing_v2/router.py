@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""writing_v2.router — 步骤2：多库路由检索（内部优先，外部按需）。
+
+规矩（写死在代码里，不靠提示词）：
+  1. 内部私有库永远第一顺位、最高权重，一切以它为准；
+  2. 行业标准库、学术文献库按需检索，且只有“开着”的库才检索（前端可一键关）；
+  3. 每条素材必须带库标识、文档名、定位锚点；
+  4. 内部规范与外部标准冲突时，无条件以内部为准，并把冲突证据留在 conflicts 里。
+
+注意：私有库检索直接调用 qa_engine.retrieve()（原有 RAG 逻辑），这里不改它。
+"""
+from __future__ import annotations
+
+import re
+
+import rag_utils as ru
+
+# 中文里常见的标准号形态（GB/NB/DL/JB/行标/企标）
+STD_NO_RE = re.compile(
+    r'(?:GB(?:/\s*T)?|NB(?:/\s*T)?|DL(?:/\s*T)?|JB(?:/\s*T)?|AQ|CECS|'
+    r'Q/GDW|Q/CSG|T/CEC|T/CSEE|YD)(?:\s*[/／]?\s*T)?\s*\d{2,6}(?:[.\-—]\d{1,4})*')
+
+# 外部库的相关度门槛：低于这个分就不再往素材里塞。
+# 实测（2026-12-06 立项审查自测）：行业库里只有一篇 ICS 安全工具 README，
+# 却被当成「立项审查」的行业标准素材塞进核查表，纯属噪音。
+MIN_EXT_SCORE = float(__import__('os').environ.get('RAG_EXT_MIN_SCORE', '0.45'))
+
+LIB_INTERNAL = '内部私有库'
+LIB_STD = '行业标准库'
+LIB_LIT = '学术文献库'
+
+
+def _abs(text: str, keywords: list[str], width: int = 60) -> str:
+    """截一段带关键词的上下文当锚点，让素材可回溯。"""
+    t = re.sub(r'\s+', ' ', text or '')
+    for k in keywords or []:
+        i = t.find(k)
+        if i >= 0:
+            a = max(0, i - width // 2)
+            return t[a:a + width * 2].strip()
+    return t[:width * 2].strip()
+
+
+def std_nos(text: str) -> list[str]:
+    return list(dict.fromkeys(m.group(0).replace(' ', '') for m in STD_NO_RE.finditer(text or '')))
+
+
+def _internal(spec: dict, k: int) -> list[dict]:
+    import qa_engine
+    queries = []
+    for kw in (spec.get('keywords') or [])[:3]:
+        queries.append('%s %s' % (spec.get('genre') or '', kw))
+    if not queries:
+        queries = [spec.get('task_text') or '']
+    out, seen = [], set()
+    for q in queries:
+        try:
+            hits = qa_engine.retrieve(q, k=k)
+        except Exception as e:  # noqa: BLE001 检索失败不能让流水线停
+            ru.log.warning('内部库检索失败(%s): %s', q, e)
+            continue
+        for h in hits:
+            t = (h.get('text') or '').strip()
+            key = t[:60]
+            if not t or key in seen:
+                continue
+            seen.add(key)
+            out.append({
+                'lib': LIB_INTERNAL,
+                'title': h.get('source_name') or h.get('source') or '',
+                'source': h.get('source') or '',
+                'anchor': '#chunk=%s' % h.get('n', ''),
+                'text': t,
+                'score': h.get('similarity') or 0,
+                'std_no': ','.join(std_nos(t)[:3]),
+                'impl_date': '',
+                'excerpt': _abs(t, spec.get('keywords') or []),
+            })
+    # 内部库排前面：先按相似度，再保证内部库不被外部挤掉
+    out.sort(key=lambda x: -float(x.get('score') or 0))
+    return out[:k * 2]
+
+
+def _external(cat: str, lib_name: str, spec: dict, k: int) -> tuple[list[dict], bool]:
+    """返回 (素材, 是否被禁用)。extlib 缺失/报错都当「取不到」，不编造。"""
+    # 先看开关：关了就是关了，跟 store 有没有装好无关（关掉的库不能因为
+    # 依赖缺失被误判成「可用」）。
+    try:
+        from extlib import config as extcfg
+        if not extcfg.is_enabled(cat):
+            return [], True
+    except Exception:  # noqa: BLE001 配置模块不可用时按「开」处理，靠下面 store 兜底
+        pass
+    try:
+        from extlib import store
+    except Exception:  # noqa: BLE001 模块还没装
+        return [], False
+    q = ' '.join((spec.get('keywords') or [])[:3]) or (spec.get('task_text') or '')[:40]
+    try:
+        hits = store.search(cat, q, top_k=k)
+    except Exception as e:  # noqa: BLE001
+        ru.log.warning('外部库检索失败(%s): %s', cat, e)
+        return [], False
+    out = []
+    for h in hits or []:
+        if float(h.get('score') or 0) < MIN_EXT_SCORE:
+            continue
+        out.append({
+            'lib': lib_name,
+            'title': h.get('title') or '',
+            'source': h.get('source_url') or '',
+            'anchor': h.get('anchor') or '',
+            'text': h.get('text') or '',
+            'score': h.get('score') or 0,
+            'std_no': h.get('std_no') or '',
+            'impl_date': h.get('impl_date') or '',
+            'status': h.get('status') or '',
+            'excerpt': _abs(h.get('text') or '', spec.get('keywords') or []),
+        })
+    return out, False
+
+
+def detect_conflicts(materials: list[dict]) -> list[dict]:
+    """内部材料 vs 外部标准：同一标准号双出现、或同指标不同值 → 冲突。
+
+    只在有证据时记，不猜。内部优先的结论由 draft/audit 使用。
+    """
+    internal = [m for m in materials if m['lib'] == LIB_INTERNAL]
+    externals = [m for m in materials if m['lib'] != LIB_INTERNAL]
+    conflicts = []
+    seen = set()
+    for ext in externals:
+        nos = std_nos(ext.get('text') or '') + ([ext['std_no']] if ext.get('std_no') else [])
+        for no in dict.fromkeys(n for n in nos if n):
+            no_key = no.replace(' ', '')
+            for it in internal:
+                # 原文里标准号常带空格（GB/T 22239—2019），比较前统一去掉
+                if no_key and no_key in (it.get('text') or '').replace(' ', ''):
+                    key = (no, it['source'], ext['source'])
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    conflicts.append({
+                        'std_no': no,
+                        'internal': {'source': it['source'], 'text': _abs(it['text'], [no])},
+                        'external': {'source': ext['source'], 'title': ext.get('title'),
+                                     'impl_date': ext.get('impl_date')},
+                        'reason': '同一标准号同时出现在内部材料与外部标准库，口径需核对（以内部为准）',
+                    })
+    return conflicts[:10]
+
+
+def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
+          target_text: str = '', target_title: str = '被审查文稿') -> dict:
+    """步骤2。返回 {'materials','libs_used','libs_disabled','conflicts'}。"""
+    materials = _internal(spec, k_internal)
+    if (target_text or '').strip():
+        # 被审查文稿排第一：审查意见的每一条都要能指回它的原句
+        materials.insert(0, {
+            'lib': LIB_INTERNAL, 'title': target_title, 'source': '（用户提交）',
+            'anchor': '#submitted', 'text': target_text.strip()[:20000],
+            'score': 100, 'std_no': '', 'impl_date': '',
+            'excerpt': _abs(target_text, spec.get('keywords') or []),
+        })
+    libs_used = [LIB_INTERNAL] if materials else []
+    libs_disabled = []
+
+    std, std_off = _external('std', LIB_STD, spec, k_std)
+    lit, lit_off = _external('lit', LIB_LIT, spec, k_lit)
+
+    if std:
+        materials.extend(std)
+        libs_used.append(LIB_STD)
+    if std_off:
+        libs_disabled.append(LIB_STD)
+    if lit:
+        materials.extend(lit)
+        libs_used.append(LIB_LIT)
+    if lit_off:
+        libs_disabled.append(LIB_LIT)
+
+    conflicts = detect_conflicts(materials)
+    return {
+        'materials': materials,
+        'libs_used': libs_used,
+        'libs_disabled': libs_disabled,
+        'conflicts': conflicts,
+    }

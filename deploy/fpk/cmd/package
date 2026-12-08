@@ -1,0 +1,180 @@
+#!/bin/bash
+# install/upgrade/uninstall 的真实实现。
+# 设计原则：数据（var/）与代码（target/）分开，升级只换 target，var 里的知识库、
+# 会话、配置一律不动；装不上时不用"删了重装"来兜底。
+
+_ensure_dirs() {
+    mkdir -p "${PKGVAR}/data" "${PKGVAR}/logs" "${PKGVAR}/inbox" \
+             "${PKGVAR}/sources" "${PKGVAR}/data/config" "${PKGETC}" || return 1
+    if [ "$(id -u)" = "0" ] && [ -n "${TRIM_RUN_USERNAME:-}" ]; then
+        chown -R "${TRIM_RUN_USERNAME}:${TRIM_RUN_GROUPNAME:-${TRIM_RUN_USERNAME}}" \
+              "${PKGVAR}" "${PKGETC}" 2>/dev/null || true
+    fi
+}
+
+_gen_pass() {
+    tr -dc 'A-Za-z0-9' </dev/urandom 2>/dev/null | head -c 18
+}
+
+_write_env() {
+    [ -f "${ENVFILE}" ] && return 0
+    local pass; pass="$(_gen_pass)"; [ -n "$pass" ] || pass="kb$(date +%s)"
+    cat > "${ENVFILE}" <<ENVEOF
+# 知识中枢·办公智能体 运行配置（安装时生成，改完运行 target/run.sh restart 生效）
+KB_VERSION=__VERSION__
+RAG_HOST=0.0.0.0
+RAG_PORT=${PORT}
+RAG_AUTH_USER=kb
+RAG_AUTH_PASS=${pass}
+RAG_DATA_DIR=${PKGVAR}/data
+RAG_SOURCES_DIR=${PKGVAR}/sources
+RAG_INBOX_DIR=${PKGVAR}/inbox
+RAG_LOG_DIR=${PKGVAR}/logs
+RAG_AGENT_HOME=${PKGVAR}/data/agent
+RAG_MODEL_PATH=${TARGET}/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master
+RAG_ONNX_MODEL=${TARGET}/models/onnx/bge-small-zh-v1.5.onnx
+KB_NODE=${TARGET}/node/node
+RAG_CHANNEL_HEALTH_PORT=${CHANNEL_PORT}
+# 配额：装到别人机器上要兜住磁盘，按需改大
+RAG_QUOTA_ATTACH_MB=100
+RAG_QUOTA_INBOX_MB=20480
+RAG_QUOTA_DATA_MB=30720
+RAG_QUOTA_MAX_SESSIONS=2000
+# 模型对话服务（DeepSeek 兼容接口）。Key 必填，其余一般不用改。
+DEEPSEEK_API_KEY=
+# RAG_LLM_PROXY=http://127.0.0.1:7890
+ENVEOF
+    chmod 600 "${ENVFILE}"
+    print_log "已生成配置 ${ENVFILE}"
+}
+
+_seed_models_json() {
+    local f="${PKGVAR}/data/config/models.json"
+    [ -f "$f" ] && return 0
+    cat > "$f" <<JSONEOF
+{
+  "version": 1,
+  "providers": {
+    "deepseek": {
+      "name": "DeepSeek",
+      "type": "deepseek",
+      "enabled": true,
+      "baseUrl": "https://api.deepseek.com",
+      "apiKeyRef": "env:DEEPSEEK_API_KEY",
+      "models": ["deepseek-v4-flash", "deepseek-chat", "deepseek-reasoner"]
+    }
+  },
+  "updatedAt": "$(date '+%Y-%m-%d %H:%M:%S')"
+}
+JSONEOF
+    print_log "已生成模型服务配置（Key 从环境变量 DEEPSEEK_API_KEY 读取）"
+}
+
+_install_deps() {
+    local py="${PKGVAR}/venv/bin/python"
+    local req="${TARGET}/deploy/requirements-server.txt"
+    if [ "${KB_SKIP_PIP:-0}" = "1" ]; then
+        print_log "KB_SKIP_PIP=1，跳过依赖安装（仅调试用）"
+        return 0
+    fi
+    if [ ! -x "$py" ]; then
+        print_log "创建虚拟环境 ${PKGVAR}/venv"
+        "${KB_PYTHON:-python3}" -m venv "${PKGVAR}/venv" || return 1
+    fi
+    "$py" -m pip install -q -U pip wheel >/dev/null 2>&1 || true
+    local idx="${RAG_PIP_INDEX:-https://pypi.tuna.tsinghua.edu.cn/simple}"
+    print_log "安装依赖（首次约 5-10 分钟，torch 较大）"
+    if ! "$py" -m pip install -q --no-input -r "$req" -i "$idx"; then
+        print_log "镜像 $idx 失败，改用官方源重试"
+        "$py" -m pip install -q --no-input -r "$req" || return 1
+    fi
+    return 0
+}
+
+_check_payload() {
+    local ok=0
+    [ -f "${TARGET}/app.py" ] || { print_log "缺少 ${TARGET}/app.py"; ok=1; }
+    [ -d "${TARGET}/agent" ] || { print_log "缺少 ${TARGET}/agent"; ok=1; }
+    if [ ! -f "${TARGET}/models/onnx/bge-small-zh-v1.5.onnx" ]; then
+        print_log "警告：未找到 ONNX 嵌入模型，检索会退化到 torch 模式"
+    fi
+    return $ok
+}
+
+install_init() {
+    step_log "install_init"
+    _ensure_dirs || return 1
+    _write_env
+    _seed_models_json
+    _check_payload || { print_log "包内容不完整，中止安装"; return 1; }
+    _install_deps || { print_log "依赖安装失败，请检查网络后重试（或设 RAG_PIP_INDEX 换源）"; return 1; }
+    print_log "安装初始化完成"
+    return 0
+}
+
+# 开机自启：应用中心版只登记 @reboot 一条（入口 run.sh）。
+# 自愈守护与台账采样依赖裸机版目录布局（venv 在包根），应用中心版把 venv 放在
+# var/ 下，等 T4.1 在真机确认后再开 —— 宁可不装，也不能装一条起不来的任务。
+_cron_install() {
+    [ -x "${TARGET}/deploy/cron.sh" ] || { print_log "包内没有 deploy/cron.sh，跳过开机自启"; return 0; }
+    local u="${TRIM_RUN_USERNAME:-}"
+    local args=(install --home "${TARGET}" --services start --boot-cmd "./run.sh start")
+    if [ -n "$u" ] && [ "$(id -u)" = "0" ]; then
+        args+=(--user "$u")
+    fi
+    if bash "${TARGET}/deploy/cron.sh" "${args[@]}"; then
+        print_log "已登记开机自启（${u:-当前用户} 的 crontab：@reboot run.sh start）"
+    else
+        print_log "开机自启登记失败（不影响使用）：手动跑 ${TARGET}/deploy/cron.sh install"
+    fi
+    return 0
+}
+
+install_callback() {
+    step_log "install_callback"
+    _cron_install
+    print_log "安装完成。首次使用：编辑 ${ENVFILE} 填入 DEEPSEEK_API_KEY，"
+    print_log "然后在应用中心启动本应用，浏览器打开 http://<NAS-IP>:${PORT}/agent"
+    return 0
+}
+
+uninstall_init() {
+    step_log "uninstall_init"
+    [ -x "${TARGET}/run.sh" ] && "${TARGET}/run.sh" stop >/dev/null 2>&1
+    if [ -x "${TARGET}/deploy/cron.sh" ]; then
+        local u="${TRIM_RUN_USERNAME:-}"
+        if [ -n "$u" ] && [ "$(id -u)" = "0" ]; then
+            bash "${TARGET}/deploy/cron.sh" remove --home "${TARGET}" --user "$u" >/dev/null 2>&1 || true
+        else
+            bash "${TARGET}/deploy/cron.sh" remove --home "${TARGET}" >/dev/null 2>&1 || true
+        fi
+    fi
+    if [ "${KB_KEEP_DATA:-1}" = "1" ]; then
+        print_log "保留数据目录 ${PKGVAR}（含知识库与会话）；确认不要了再手动删"
+    fi
+    return 0
+}
+
+uninstall_callback() {
+    step_log "uninstall_callback"
+    return 0
+}
+
+upgrade_init() {
+    step_log "upgrade_init"
+    [ -x "${TARGET}/run.sh" ] && "${TARGET}/run.sh" stop >/dev/null 2>&1
+    return 0
+}
+
+upgrade_callback() {
+    step_log "upgrade_callback"
+    _ensure_dirs || return 1
+    # 升级不覆盖用户配置，只补缺失项；依赖有变化就重装
+    _seed_models_json
+    _install_deps || print_log "依赖更新失败，服务可能起不来，请查看 ${LOG_FILE}"
+    print_log "升级完成，数据目录 ${PKGVAR} 未改动"
+    return 0
+}
+
+config_init() { step_log "config_init"; return 0; }
+config_callback() { step_log "config_callback"; return 0; }

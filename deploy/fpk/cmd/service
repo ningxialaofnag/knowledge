@@ -1,0 +1,16 @@
+#!/bin/bash
+# 启停交给 target/run.sh（主服务 + IM 通道两个进程的编排都在里面）。
+start_daemon() {
+    print_log "start_daemon" "启动知识中枢办公智能体（端口 ${PORT}）"
+    [ -x "${TARGET}/run.sh" ] || { print_log "start_daemon" "缺少 ${TARGET}/run.sh"; return 1; }
+    "${TARGET}/run.sh" start
+}
+stop_daemon() {
+    print_log "stop_daemon" "停止服务"
+    [ -x "${TARGET}/run.sh" ] && "${TARGET}/run.sh" stop
+    return 0
+}
+status_daemon() {
+    [ -x "${TARGET}/run.sh" ] || return 1
+    "${TARGET}/run.sh" status
+}

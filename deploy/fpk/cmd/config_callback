@@ -1,0 +1,5 @@
+#!/bin/bash
+. "$(dirname "$0")/config"
+. "$(dirname "$0")/common"
+. "$(dirname "$0")/package"
+$(basename "$0") > "${TRIM_TEMP_LOGFILE:-/tmp/kb-agent-config.log}" 2>&1

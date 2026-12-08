@@ -1,0 +1,18 @@
+# 知识中枢服务端依赖（Linux x86_64 / Python 3.10-3.12）
+# 查询 + 页面 + 入库所需的最小集合。torch / sentence-transformers 只用于
+# 把查询文本编码成向量；模型目录见 RAG_MODEL_PATH（默认 ./models）。
+Flask==3.1.3
+flask-cors==6.0.5
+gunicorn==23.0.0
+lancedb==0.42.1
+pyarrow==26.0.1
+numpy==2.3.5
+pandas==3.1.2
+onnxruntime==1.32.0
+sentence-transformers==6.3.0
+torch==2.15.0
+transformers==5.25.0
+tokenizers==0.23.3
+jieba==0.42.1
+rank-bm25==0.2.2
+requests==2.34.2

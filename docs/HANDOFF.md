@@ -1,0 +1,197 @@
+# 知识中枢 · 交接单（HANDOFF）
+
+更新时间：**2026-12-07 18:58**　｜　写单原因：微信里这一轮上下文太长，用户用 `/new` 开新会话。
+新会话**没有**上一轮的对话记忆，只有这份文件和 `~/.dsh` 里的记忆快照 —— 先读完再动手。
+
+---
+
+## 0. 三十秒上手
+
+| | |
+|---|---|
+| 访问 | <http://192.168.1.18:8765/>（局域网；飞牛 App 里也有入口） |
+| 代码 | `/vol2/@appdata/trim.knowledgehub/rag-stack`（属主 kevin，venv 在 `./venv`） |
+| 服务 | `kb-app`（网页 8765）/ `kb-api`（检索 API 8766）/ `kb-gw`（飞牛入口 socket） |
+| 看状态 | `systemctl status kb-app --no-pager`、`curl -s 127.0.0.1:8765/health` |
+| 重启 | `./restart_app.sh "原因"`（2 秒级；会写维护窗口 `data/stability/maintenance.jsonl`） |
+| 改前端 | **不用重启**：`templates/main.html` 按 mtime 热载（`app.py: main_page()`） |
+| 验收 | `venv/bin/python tools/ui/audit.py` → 末行必须 `== FAIL: 0 ==`（全套 30–60 分钟；日常先跑 `--quick`） |
+
+---
+
+## 1. 现在的状态（2026-12-07 10:38 实测）
+
+```
+health: docs 7224 · chunks 95159 · nodes 13065 · edges 35094 · rss 1655MB
+入库进度: total 5530 · completed 5530 · pending 0 · processing 0 → 100.00%
+workdocs 5530 · kpages 852 · 对话 395 天 14187 条
+```
+
+10 个页面：知识工作台 / 知识问答 / 语义检索 / 文档管理 / Wiki知识库 / 知识图谱 /
+外部采集库 / 评估与优化 / 对话记录 / 系统设置。
+
+---
+
+## 2. 最近做了什么
+
+**2026-12-06**：家目录从 `trim.openclaw` 迁到 `trim.dsh`（详见 `docs/接手说明-2026-12-06.md`）。
+
+**2026-12-07 早**：入库/内存/GPU 优化（见 ISSUES 07:00–07:30 几条：OCR 批处理、内存上限、GPU 启用）。
+
+**2026-12-07 09:20–10:20：问答页 UI 按设备档位整体重做**（本轮主活，用户逐条反馈驱动）
+
+1. **三条退路**：资料提供区/历史对话在窄屏改左右抽屉，抽屉三明治结构——
+   顶栏「← 返回对话」+ 底栏「← 返回对话」固定，中间 `.ap-scroll` 自己滚；
+   遮罩可点；新增**返回守卫** `ovlGuard()/ovlRelease()`（`main.html` 约 5506 行），
+   手机返回键只关层、不退出页面，关层时把历史记录还回去（80ms 去抖，左右抽屉对切不打乱）。
+2. **提交材料入口**：输入框左侧常驻「＋ 附件」（带份数角标）+ 已附材料胶囊；
+   两个标签的空态各有一行「＋ 上传材料 / 粘贴文字」。
+3. **标签不丢内容**：`AGENT.threads` 为「问答 / 素材汇编」各存一份消息。
+4. **断点重排**：问答页三栏断点 **1100 → 1200**（1101–1200 三栏时中间列只剩 350–480px，
+   头部挤成三行）；新增 `≤400` 极窄层（检索范围横滑不折行、头部压两行、文档操作组组内换行）、
+   `max-height:480` 矮屏层（横屏对话区 65px → 167px）；全站固定高度容器补 `100dvh` 回退。
+5. **新增回归门** `tools/ui/audit.py`：16 个真实档位 × 10 页 + 交互断言
+   （按钮可见可点、检索范围不折行、抽屉两条返回在屏内、弹窗按钮在屏内、
+   对话区 ≥110px、返回键只关层、切标签不丢对话、0 console 报错）。
+
+最近一版证据（全部最后一轮复跑）：
+
+- `tools/ui/audit.py`：16 档 × 10 页 = **160 组合全 ok**，`== FAIL: 0 ==`，console 报错 0
+- `tools/ui/matrix.py`：5 档 × 10 页 + 抽屉展开态 = 60 组合，`== 0 ==`
+- 抽屉专项：20 项 + 对切/叠层 7 项，全 PASS
+- 台账：`docs/ISSUES.md` 2026-12-07 09:26 / 09:46 / 10:42 三条；规矩：`docs/UI-RESPONSIVE.md`
+
+**2026-12-07 10:22–10:40：入库掉到 97% 的排查与修复**（用户上午发现的）
+
+1. 现象：首页进度条 100% → 97.34% 卡住；后台无入库进程；`reingest_doc.log` 连续 10 轮 `成功0 失败146`。
+2. 根因是两个缺陷叠加：`tools/reingest_legacy_doc.py` **先 delete 后 ingest**（失败即丢文档）；
+   `tools/profile.py` **顶掉标准库 `profile`**，导致 torch 加载 cProfile 失败，
+   外层显示成误导性的 `Could not import module 'PreTrainedModel'`。
+3. 修法：去掉多余的 `delete_source`；两个脚本从 `sys.path` 摘掉 `tools/`；
+   新增 `tools/recover_missing.py`（只补不删）。
+4. 结果：补齐 161 篇，`completed 5383 → 5530`，进度 **100.00%**，`failed 0`。
+5. 台账：`docs/ISSUES.md` 2026-12-07 10:30 条。
+
+---
+
+## 3. 关键文件（动手前先看这些）
+
+| 文件 | 说明 |
+|---|---|
+| `templates/main.html` | 单页前端（约 5900 行，全部界面）。CSS 在一个 `<style>`，JS 分两个 `<script>` |
+| ↗ 断点 | 样式尾部 `@media 1500 / 1280 / 1200 / 900 / 560 / 400 / max-height:480` |
+| ↗ 抽屉与返回 | `.agent-side` `.agent-right` `.ap-hd` `.ap-ft` `.ap-scroll`；`ovlGuard/ovlRelease`（约 5506 行） |
+| ↗ 问答 | `setAgentMode` `renderAgentChat` `agentAttach` `openMaterialsPanel` |
+| `app.py` | Flask 主站（8765）；页面模板按 mtime 热载；`/api/*` 一大堆 |
+| `agent/`、`agent_materials.py` | 智能体、资料提供区（上传/粘贴/档案）后端 |
+| `qa_engine.py`、`hybrid_search.py` | 检索与问答 |
+| `tools/ui/audit.py` | 多设备一体巡检（**改界面必跑**） |
+| `tools/ui/matrix.py` | 越界细查 + 逐档截图 |
+| `tools/recover_missing.py` | 补齐「磁盘有、库里无」的文档（只补不删；`--dry-run` / `--include-failed`） |
+| `tools/reingest_legacy_doc.py` | 老格式（.doc/.wps）干净重入库（**已修掉先删后写的坑**） |
+| `tests/*.py` | 后端单测；跑单个：`venv/bin/python tests/test_xxx.py` |
+| `docs/UI-RESPONSIVE.md` | 断点表与硬规矩 |
+| `docs/ISSUES.md` | 缺陷台账（现象→根因→修法→状态），**新缺陷必须补一条** |
+| `deploy/build_fpk.sh` | 打 fpk 安装包（rsync 整个仓库，模板自动带入；**现在不要打**） |
+| `deploy/reanchor.py` | 把 systemd/cron 的**绝对路径**重新锚定到安装位置（不是同步模板） |
+
+---
+
+## 4. 必须守的规矩（违反就是返工）
+
+1. **界面一次过所有尺寸**：手机/平板/电脑同步设计，不是做完大屏再补小屏；改完 `audit.py` 0 FAIL 才算完成。
+2. **全屏浮层必须三条退路**：可见的带字返回按钮（不是只有一个 ✕）、点遮罩关闭、返回键关闭；
+   返回按钮**不许被滚走**（顶/底固定）。
+3. **断点按「中间列宽度」定**：三栏布局中间列 < 500px 就必须改单列 + 抽屉。
+4. **缺陷当场修**：修完要有实测/测试证据并记进 `docs/ISSUES.md`；不口头留「以后修」。
+5. **不打安装包（fpk）**：等用户本人验收通过、明确要求后再打；中途 dist 只算自测包。
+6. **CPU 时段**：工作日 08:30–12:00 与 14:30–18:00 不要占满机器；其余时间可全速。
+7. **别让 `tools/*.py` 和标准库同名**：`tools/profile.py` 已踩过一次雷（见 ISSUES 10:30 条）。
+   凡新增 `python tools/xxx.py` 这种直接执行的入口，脚本里必须把
+   `sys.path` 中的脚本目录摘掉（或改成 `python -m tools.xxx`），否则 torch/cProfile 会崩。
+
+---
+
+## 5. 常用命令
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+
+curl -s 127.0.0.1:8765/health            # docs/chunks/nodes/rss
+curl -s 127.0.0.1:8765/api/stats         # 入库状态、对话、知识页
+./restart_app.sh "改了什么"               # 重启主站（写维护窗口）
+systemctl restart kb-app                 # 等效的 systemd 方式
+
+venv/bin/python tools/ui/audit.py        # 16 档 × 10 页 + 交互断言（全套 30–60 分钟）
+venv/bin/python tools/ui/audit.py --quick          # 关键 6 档（先跑这个）
+venv/bin/python tools/ui/audit.py --pages agent    # 只验一页
+venv/bin/python tools/ui/matrix.py       # 越界细查 + 截图（约 8–12 分钟）
+
+tail -40 docs/ISSUES.md                  # 最近修了什么
+pgrep -af "bulk_ingest|kpage"            # 有没有后台作业在跑
+```
+
+---
+
+## 6. 微信这边怎么开新会话
+
+微信里发 **`/new`**（等价 `/session new`）：在当前工作目录
+`/vol2/@appdata/trim.knowledgehub/rag-stack` 建一个空白会话并绑定过去
+（若已有空白会话则复用）。**新会话不带上一轮的对话记忆**，所以它醒来只会看到：
+
+- 本文件 `docs/HANDOFF.md`
+- `~/.dsh` 的 USER.md / MEMORY.md 记忆快照
+- 工作区里的代码与文档
+
+其它有用命令：`/session list`（列会话）、`/session switch <n>`（切回旧会话，旧上下文都在）、
+`/status`（会话/agent 状态）、`/help`（全部命令）。
+
+> 想接着旧对话干活就别开新会话，直接 `/session list` 找到那一轮切回去。
+
+---
+
+## 7. 还没做的（下一轮从这里开始）
+
+1. **等用户验收** 2026-12-07 这一轮 UI 改动（他会在手机/平板/电脑上分别试，有问题会直接报）。
+2. 用户提出「平板、电脑上也可能出问题」→ 已按 16 档跑过并通过；
+   但他实际设备上如果仍看到异常，**先要截图和尺寸**（他习惯发截图），再按 `audit.py --profiles <宽x高>` 复现。
+3. 打包（fpk）**不要先做**：等用户明确说「可以打包」再 `./deploy/build_fpk.sh`。
+   模板会被 rsync 自动打进 `app.tgz`，不需要额外同步（旧台账里「打包前跑 reanchor.py 同步模板」这句是错的，别照做）。
+4. `docs/ISSUES.md` 里历史遗留项（Q-12～Q-17 已修，新的看台账末尾）。
+
+---
+
+## 8. 变更记录
+
+- **2026-12-07 10:42** 补 §1 状态、§2 入库修复、§4 第 7 条（sys.path 陷阱）、§3 新文件。
+- **2026-12-07 10:20** 本文件重写（Migrate 到新路径后的第一份当前版交接单）。
+  旧的 12-05 版内容已被 `docs/接手说明-2026-12-06.md`（迁移说明）与 `docs/ISSUES.md`（逐条台账）取代，
+  本文件只保留「当下能用」的信息。
+
+
+---
+
+## 第一轮（2026-12-07 18:58 起，进行中）—— 消灭「静默死亡」
+
+计划书：`docs/ROUND1.md`。台账：`docs/ISSUES.md` 最后 4 条。
+
+已修（都有实测证据）：
+
+1. **夜间编译断四天**——cron 补 `5 * * * *` 每小时兜底拉起、`chmod 755`、`doctor.py` 新增「夜间编译 / 图谱新鲜度」两行，
+   现在链路停了当天就能看见。
+2. **190 篇「永久放弃」是幽灵**——全是迁移前 `/vol2/@appdata/trim.openclaw/...` 的旧路径，盘上一篇都不在。
+   `tools/dead_report.py --purge-stale` 已清 251 条，真死信 0。新增按 sha 自动复活、按原因归类（`fail_reason`）。
+3. **碎片合并闸门只比增量**——275 个碎片被判「不用合并」；且 `cleanup=10min` 每合一次让库翻倍（303→597MB）。
+   改成绝对闸门常开 + `cleanup=0`，实测 **275→1 个碎片、597→298MB、4.2s、行数不变**。
+4. **JSON 解析无兜底 / 对话导入 3 分钟一写**——解析失败先剥围栏再重试一次；对话导入降到 `*/10`。
+
+还在跑：夜间编译清 259 篇积压（窗口 18:00–08:30，每批 30 篇，约 15–20s/篇）。
+
+验收口径（第二轮开始前必须满足）：
+- `doctor.py` 结论 `全部正常`
+- `night_state.json` 的 `backlog` 归零（或只剩明确不可编译的）
+- `向量库碎片` 稳定在个位数～几十个
+- 上面三条都成立后，再动检索质量/界面
+
+**别踩的坑**：`pkill -f night_run.sh` 会连自己一起杀（命令行里含同样字符串），要按 PID 杀；
+`night_state.json` 的键是绝对路径，目录再迁移时必须同步重建 `failed_attempts`，否则又会长出幽灵死信。
