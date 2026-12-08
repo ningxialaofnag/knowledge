@@ -2,7 +2,8 @@
 # kb_ingest_daemon.sh — 入库分片守护（cron 每 15 分钟兜一次，缺哪个补哪个）
 # 参数全部来自 env.sh（唯一配置源），本脚本不再硬编码任何数值。
 #
-#   - 时段: 周六/周日全天; 工作日只避开 08:30-12:00 / 14:30-18:00
+#   - 时段: 只看设置页的夜间窗口（tools/kb_window.py）—— 窗口内全速, 窗口外轻量(1 个分片、单线程)
+#     （2026-12-08 审计：原来写死的「工作日办公时段暂停」按用户决定去掉）
 #   - 并发: KB_SHARDS 个分片进程(各 OCR_THREADS 线程、绑核)
 #   - 到点/超温自己退出，由 cron 接力；断点续跑不丢进度
 cd "$(dirname "$0")" || exit 1
@@ -24,28 +25,25 @@ if ! flock -n 6; then
   exit 0
 fi
 
-H=$(date +%H); M=$(date +%M); NOW=$((10#$H*60 + 10#$M)); DOW=$(date +%u)
-if [ "$DOW" -le 5 ]; then
-  if { [ "$NOW" -ge 510 ] && [ "$NOW" -lt 720 ]; } || { [ "$NOW" -ge 870 ] && [ "$NOW" -lt 1080 ]; }; then
-    echo "$(ts) [SKIP] 工作日办公时段(08:30-12:00 / 14:30-18:00), 暂停入库"; exit 0
-  fi
-fi
-
-# 单次运行时长不得超过"下一个必须停"的时间点, 避免长窗口横穿办公时段
-if [ "$DOW" -le 5 ]; then
-  if [ "$NOW" -lt 510 ]; then END=510
-  elif [ "$NOW" -ge 720 ] && [ "$NOW" -lt 870 ]; then END=870
-  elif [ "$NOW" -ge 1080 ]; then END=1440
-  else END=$NOW; fi
-else
-  END=1440
-fi
-RUN_MIN=$(( END - NOW ))
-[ "$RUN_MIN" -gt "$KB_RUN_MINUTES" ] && RUN_MIN=$KB_RUN_MINUTES
+# 2026-12-08 审计：办公时段不再写死在这里（用户决定：没必要，去掉）。全速 / 轻量只看设置页的夜间窗口
+# （tools/kb_window.py → schedule.night_start/end，默认 18:00–08:30）：
+#   窗口内 —— 全速：KB_SHARDS 个分片、OCR_THREADS 线程；
+#   窗口外 —— 轻量：只拉 1 个分片、单线程。
+# 「不占满机器」靠的是 bulk_ingest 自己的 CPU 水位让路 + nice + 绑核，跟几点没关系；温度保护不变。
+# 这一轮最长跑到窗口切换为止，到点自己退，下一轮 cron 按新的模式重新拉起。
+MODE=day; WSTART=18:00; WEND=08:30; LEFT=0
+read -r MODE WSTART WEND LEFT < <(./venv/bin/python tools/kb_window.py 2>/dev/null) || true
+case "$MODE" in night|day) ;; *) MODE=day; LEFT=0 ;; esac      # 读不到口径：按轻量处理
+case "$LEFT" in ''|*[!0-9]*) LEFT=0 ;; esac
+if [ "$MODE" = night ]; then THREADS_NOW="$OCR_THREADS"; SHARDS_NOW="$KB_SHARDS"
+else THREADS_NOW=1; SHARDS_NOW=1; fi
+RUN_MIN=$KB_RUN_MINUTES
+[ "$LEFT" -gt 0 ] && [ "$LEFT" -lt "$RUN_MIN" ] && RUN_MIN=$LEFT
 if [ "$RUN_MIN" -lt 10 ]; then
-  echo "$(ts) [SKIP] 距停靠点只剩${RUN_MIN}分钟, 本次不启动"
+  echo "$(ts) [SKIP] 距窗口切换只剩${RUN_MIN}分钟, 本次不启动"
   exit 0
 fi
+echo "$(ts) [PLAN] 夜间窗口 ${WSTART}-${WEND}, 此刻=${MODE}, 分片 ${SHARDS_NOW}/${KB_SHARDS}, 线程 ${THREADS_NOW}, 本轮限时 ${RUN_MIN}min"
 
 TEMP=$(cat /sys/class/thermal/thermal_zone1/temp 2>/dev/null | awk '{printf "%d", $1/1000}')
 TEMP=${TEMP:-0}; case "$TEMP" in (''|*[!0-9]*) TEMP=0;; esac
@@ -70,18 +68,18 @@ start_shard(){
   cur=$(running_shard "$n"); case "$cur" in (''|*[!0-9]*) cur=0;; esac
   if [ "$cur" -gt 0 ]; then echo "$(ts) [SKIP] 分片${n} 已在跑"; return 0; fi
   setsid nohup nice -n 15 taskset -c "$cpus" ./venv/bin/python bulk_ingest.py \
-    --limit 0 --minutes "$RUN_MIN" --threads "$OCR_THREADS" --cpus "$cpus" \
+    --limit 0 --minutes "$RUN_MIN" --threads "$THREADS_NOW" --cpus "$cpus" \
     --shards "$KB_SHARDS" --shard "$n" \
     --cpu-watermark "${KB_CPU_WATERMARK:-65}" \
     --cool-temp "$KB_COOL_TEMP" --resume-temp "$KB_RESUME_TEMP" \
     --temp-limit "$KB_TEMP_LIMIT" --temp-raw-abort "$KB_TEMP_RAW_ABORT" \
     >> "logs/bulk_ingest.s${n}.log" 2>&1 < /dev/null &
-  echo "$(ts) [START] 分片${n} 已拉起 (核${cpus}, ${OCR_THREADS}线程, CPU水位${KB_CPU_WATERMARK:-65}%, 限时${RUN_MIN}min, 温度${TEMP}°C)"
+  echo "$(ts) [START] 分片${n} 已拉起 (核${cpus}, ${THREADS_NOW}线程, CPU水位${KB_CPU_WATERMARK:-65}%, 限时${RUN_MIN}min, 温度${TEMP}°C)"
 }
 
-[ "$KB_SHARDS" -ge 1 ] && start_shard 1 "$CPUS_1"
-[ "$KB_SHARDS" -ge 2 ] && start_shard 2 "$CPUS_2"
-[ "$KB_SHARDS" -ge 3 ] && start_shard 3 "$CPUS_3"
+[ "$SHARDS_NOW" -ge 1 ] && start_shard 1 "$CPUS_1"
+[ "$SHARDS_NOW" -ge 2 ] && start_shard 2 "$CPUS_2"
+[ "$SHARDS_NOW" -ge 3 ] && start_shard 3 "$CPUS_3"
 
 # 向量库碎片合并（Q-56）：每写一份资料就多一个 fragment，大批量入库期间碎片
 # 一天能涨几千个，检索计划要挨个扫小碎片。这里挂着 --if-needed：内部有 3 小时

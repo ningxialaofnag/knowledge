@@ -1,6 +1,8 @@
 #!/bin/bash
 # kb_reingest_daemon.sh — .doc/.wps 老格式资料"干净重入库"守护
-# 条件: 入库进程不在跑(避免 LanceDB 并发提交冲突) + 温度正常 + 避开办公时段
+# 条件: 入库进程不在跑(避免 LanceDB 并发提交冲突) + 温度正常
+# 时段: 只看设置页的夜间窗口（tools/kb_window.py）—— 窗口内单轮 150 份, 窗口外轻量 30 份
+#       （2026-12-08 审计：原来写死的「工作日办公时段暂停」按用户决定去掉）
 # 每轮限量, 断点续跑(data/reingest_doc_state.json)
 #
 # 2026-12-07 11:10 修三处：
@@ -32,13 +34,11 @@ if ps -eo args= 2>/dev/null | grep -q "[b]ulk_ingest.py"; then
   exit 0
 fi
 
-H=$(date +%H); M=$(date +%M); NOW=$((10#$H*60 + 10#$M)); DOW=$(date +%u)
-if [ "$DOW" -le 5 ]; then
-  if { [ "$NOW" -ge 510 ] && [ "$NOW" -lt 720 ]; } || { [ "$NOW" -ge 870 ] && [ "$NOW" -lt 1080 ]; }; then
-    echo "$(ts) [SKIP] 工作日办公时段, 暂停"
-    exit 0
-  fi
-fi
+# 全速 / 轻量只看设置页的夜间窗口（tools/kb_window.py）；读不到口径按轻量处理
+MODE=day
+read -r MODE _W1 _W2 _LEFT < <(./venv/bin/python tools/kb_window.py 2>/dev/null) || true
+case "$MODE" in night|day) ;; *) MODE=day ;; esac
+LIMIT=30; [ "$MODE" = night ] && LIMIT=150
 
 TEMP=$(cat /sys/class/thermal/thermal_zone1/temp 2>/dev/null | awk '{printf "%d", $1/1000}')
 TEMP=${TEMP:-0}; case "$TEMP" in (''|*[!0-9]*) TEMP=0;; esac
@@ -71,7 +71,7 @@ fi
 echo "$(ts) [START] 重入库开始, 已完成${DONE}/${LIB}, 温度${TEMP}°C"
 # timeout 是兜底：单轮上限 18 分钟 < cron 20 分钟间隔，防止某份文档解析卡死拖到
 # 下一轮（那样又变成两个进程同时写表）。正常情况 --limit 150 自己会结束。
-timeout 1080 nice -n 12 ./venv/bin/python tools/reingest_legacy_doc.py --limit 150
+timeout 1080 nice -n 12 ./venv/bin/python tools/reingest_legacy_doc.py --limit "$LIMIT"
 RC=$?
 [ "$RC" -eq 124 ] && echo "$(ts) [TIMEOUT] 本轮超过 18 分钟被终止"
 echo "$(ts) [END] 本轮结束 rc=${RC}"
