@@ -27,17 +27,17 @@ _lock = threading.Lock()
 # 类型 -> (显示名, 颜色, 配额)
 # 颜色要和深空底拉开：太灰的簇在星云里会糊成一片，看不出来是六类
 CLUSTERS = [
-    ('entity',       '实体',   '#38BDF8', 780),
-    ('concept',      '概念',   '#A78BFA', 780),
-    ('source',       '文档',   '#4C8DFF', 420),
-    ('decision',     '决策',   '#FBBF24',  60),
-    ('idea',         '想法',   '#F472B6',  60),
-    ('conversation', '对话',   '#34D399',  60),
+    ('entity',       '实体',   '#38BDF8', 300),
+    ('concept',      '概念',   '#A78BFA', 300),
+    ('source',       '文档',   '#4C8DFF', 200),
+    ('decision',     '决策',   '#FBBF24',  20),
+    ('idea',         '想法',   '#F472B6',  20),
+    ('conversation', '对话',   '#34D399',  10),
 ]
 TYPE2CLUSTER = {cid: cid for cid, _, _, _ in CLUSTERS}
 
 LABEL_MAX = 22
-LINK_MAX = 6500
+LINK_MAX = 2600
 MIN_LINK_W = 1
 
 
