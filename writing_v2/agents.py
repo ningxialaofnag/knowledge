@@ -83,7 +83,7 @@ def _mat_block(materials: list[dict], each: int = 700, limit: int = 8) -> str:
     # 素材本来就少（对话任务常是十几条）时，别只给审稿看 8 条：写稿时用了 21 条依据，
     # 审稿只看到 8 条就会判「这些断言素材里没有」，把有依据的稿子打回（2026-12-08 实测）。
     if len(mats) <= 24:
-        limit, each = len(mats), min(each, 450)
+        limit, each = len(mats), each
     head, seen, rest = [], set(), []
     for m in mats:
         key = m.get('source') or m.get('title') or ''
