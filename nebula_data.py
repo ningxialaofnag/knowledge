@@ -22,6 +22,7 @@ import time
 
 CACHE_TTL = 60.0
 _cache = {'ts': 0.0, 'data': None}
+_search_cache = {'ts': 0.0, 'graph': None, 'adj': None}
 _lock = threading.Lock()
 
 # 类型 -> (显示名, 颜色, 配额)
@@ -197,13 +198,18 @@ def _build():
         if full != short:
             n['full'] = full        # 只在被截断时才带全名，省一半体积
         # 只带名字，不带 id：卡片只需要「跟谁有关」，不需要再点进去（体积也小一半）。
+        # nbt 与 nb 一一对应：右侧面板要按「文档/实体/概念」分组列，光有名字分不出类型
+        # （2026-12-09 用户：点一颗星要能看出关联的是文件还是实体）。
         nbs = []
+        nbt = []
         for x in (nbmap.get(nid) or [])[:6]:
             lb = _label(x, nodes.get(x) or {})[0]
             if lb and lb not in nbs:
                 nbs.append(lb)
+                nbt.append((nodes.get(x) or {}).get('type') or '')
         if nbs:
             n['nb'] = nbs
+            n['nbt'] = nbt
         out_nodes.append(n)
 
     clusters = [{'id': cid, 'name': name, 'color': color}
@@ -259,6 +265,84 @@ def payload():
         _cache['ts'] = time.time()
         _cache['data'] = data
     return data
+
+
+def _search_index():
+    """检索索引：全库节点 + 邻接表，60s 缓存（和星云底稿同节奏）。
+
+    为什么不复用 _build 里的 nbmap：那张表只含「画出来的 318 个点」。
+    用户在搜索框里找的多半是没画出来的点（1.7 万点只画得出 300 来个），
+    所以要一份全库的邻接表 —— 8.6 万条边扫一遍约 60ms，比每次请求重扫划算。
+    """
+    now = time.time()
+    with _lock:
+        if _search_cache['adj'] is not None and now - _search_cache['ts'] < CACHE_TTL:
+            return _search_cache
+    import app
+    g = app.get_graph()
+    nodes = g.get('nodes') or {}
+    edges = g.get('edges') or []
+    adj = {}
+    for e in edges:
+        a, b = e.get('from'), e.get('to')
+        if not a or not b or a == b:
+            continue
+        try:
+            w = float(e.get('weight') or 1)
+        except (TypeError, ValueError):
+            w = 1.0
+        adj.setdefault(a, []).append((w, b))
+        adj.setdefault(b, []).append((w, a))
+    with _lock:
+        _search_cache.update(ts=now, graph=g, adj=adj)
+    return _search_cache
+
+
+def search(q, limit=12):
+    """按名字检索全库节点，带回它的类型、度数和最相关的邻居。
+
+    排序口径：名完全相同 > 以它开头 > 名字短 > 度数高。
+    星云图上看不到的点，检索到之后前端会把它「钉」到画面中心（见 draw_virtual），
+    这样「搜出来就能看见它跟谁连着」这件事才能成立。
+    """
+    q = (q or '').strip()
+    if not q:
+        return {'q': q, 'total': 0, 'items': []}
+    try:
+        limit = max(1, min(30, int(limit)))
+    except (TypeError, ValueError):
+        limit = 12
+    idx = _search_index()
+    nodes = idx['graph'].get('nodes') or {}
+    adj = idx['adj']
+    ql = q.lower()
+    hits = []
+    for nid, n in nodes.items():
+        lab = (n.get('label') or nid) or ''
+        if ql in lab.lower() or ql in nid.lower():
+            hits.append(nid)
+
+    def _k(nid):
+        lab = ((nodes.get(nid) or {}).get('label') or nid).lower()
+        return (0 if lab == ql else 1 if lab.startswith(ql) else 2, len(lab), -len(adj.get(nid) or ()))
+
+    hits.sort(key=_k)
+    out = []
+    for nid in hits[:limit]:
+        n = nodes.get(nid) or {}
+        nbs = []
+        for _w, other in sorted(adj.get(nid) or [], key=lambda t: -t[0])[:10]:
+            o = nodes.get(other) or {}
+            nbs.append({'l': _label(other, o)[0], 't': o.get('type') or ''})
+        out.append({
+            'id': nid,
+            'label': _label(nid, n)[0],
+            'full': (n.get('label') or nid),
+            'type': n.get('type') or '',
+            'deg': len(adj.get(nid) or ()),
+            'nb': nbs,
+        })
+    return {'q': q, 'total': len(hits), 'items': out}
 
 
 def render_page():

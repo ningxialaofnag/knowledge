@@ -307,6 +307,22 @@ def api_nebula():
     return resp
 
 
+@app.route('/api/nebula/search')
+def api_nebula_search():
+    """星云页右上「检索」：按名字搜全库节点，带回邻居（1.7 万点里找没画出来的点）。
+
+    只读、60s 索引缓存；失败返回空结果而不是 5xx —— 搜索框挂掉不该让整页变红。
+    """
+    import nebula_data
+    q = (request.args.get('q') or '').strip()
+    try:
+        data = nebula_data.search(q, request.args.get('limit') or 12)
+    except Exception:
+        ru.log.exception('api_nebula_search 失败')
+        return jsonify({'q': q, 'total': 0, 'items': [], 'error': 1})
+    return jsonify(data)
+
+
 @app.route('/manifest.webmanifest')
 def webmanifest():
     """PWA 清单: 让浏览器/手机可以「添加到主屏幕」，点图标即全屏打开知识中枢。"""

@@ -62,15 +62,183 @@
     .hd b{font-size:12px;letter-spacing:.3em}.hd i{font-size:7.5px}
     .tip{bottom:max(12px,env(safe-area-inset-bottom));font-size:9px}
   }
+  /* ============================================================
+     2026-12-09 装回站内框架：左菜单 + 顶栏 + 右侧上下两块面板
+     用户原话：「不是光要那个图，我们要的是点某个点以后能弹出来对应的信息、
+     检索出对应的信息、关联关系」—— 所以右侧常驻两块：
+       上＝选中节点详情（相关文档 / 相关节点，可继续点）
+       下＝检索框（搜全库 1.7 万节点）+ 六类图例
+     ============================================================ */
+  :root{--rail:214px;--rc:340px}
+  #rail{position:fixed;left:0;top:0;bottom:0;width:var(--rail);z-index:30;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,rgba(11,17,28,.74),rgba(9,14,24,.68));
+    backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
+    border-right:1px solid rgba(120,170,255,.13)}
+  .rail-brand{display:flex;align-items:center;gap:9px;padding:16px 14px 12px;flex-shrink:0}
+  .rail-logo{width:29px;height:29px;border-radius:9px;display:grid;place-items:center;font-size:14px;color:#fff;
+    background:linear-gradient(135deg,#3d8bff,#1656bb);box-shadow:0 0 16px rgba(61,139,255,.45);flex-shrink:0}
+  .rail-brand b{display:block;font-size:13px;letter-spacing:.06em;color:#e9f2ff}
+  .rail-brand span{display:block;font-size:8px;letter-spacing:.15em;color:#5b7a9c;margin-top:2px}
+  .rail-nav{flex:1;overflow:auto;padding:2px 9px 10px;scrollbar-width:none}
+  .rail-nav::-webkit-scrollbar{display:none}
+  .rail-grp{font-size:9.5px;letter-spacing:.18em;color:#4d6a8b;padding:11px 7px 5px}
+  .rail-it{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;font-size:12.5px;
+    color:#a6bfd8;cursor:pointer;text-decoration:none;transition:background .15s,color .15s}
+  .rail-it i{font-style:normal;width:13px;text-align:center;color:#6d8aa9;font-size:11px}
+  .rail-it:hover{background:rgba(90,150,255,.12);color:#fff}
+  .rail-it.on{background:rgba(77,171,247,.15);color:#eaf6ff;box-shadow:inset 0 0 0 1px rgba(110,170,255,.28)}
+  .rail-it.on i{color:#7cc0ff}
+  .rail-it em{font-style:normal;margin-left:auto;font-size:9.5px;color:#5c7c9b}
+  .rail-foot{border-top:1px solid rgba(120,170,255,.11);padding:10px 14px 12px;font-size:10.5px;
+    color:#57728f;line-height:1.95;flex-shrink:0}
+  .rail-st{display:flex;align-items:center;gap:6px;color:#90abc6;font-size:10.5px;margin-bottom:4px}
+  .rail-st .d{width:6px;height:6px;border-radius:50%;background:#51cf66;box-shadow:0 0 0 3px rgba(81,207,102,.13)}
+  .rail-kv{display:flex;justify-content:space-between}
+  .rail-kv b{color:#a6bed6;font-weight:600}
+
+  #top{position:fixed;left:calc(var(--rail) + 26px);right:calc(var(--rc) + 22px);top:0;height:64px;z-index:20;
+    display:flex;align-items:center;gap:14px;pointer-events:none}
+  #top .tt b{font-size:17px;font-weight:600;letter-spacing:.22em;color:#eaf3ff}
+  #top .tt i{font-style:normal;display:block;font-size:8.5px;letter-spacing:.2em;color:#5d7695;margin-top:3px}
+  #top .tm{margin-left:auto;font-size:11px;color:#8095b2;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+  #top .tm b{color:#c6dcf7;font-weight:600}
+  #top .tm em{font-style:normal;color:#4d627d;margin:0 7px}
+  .live{width:6px;height:6px;border-radius:50%;background:#51cf66;display:inline-block;margin-right:7px;
+    box-shadow:0 0 0 3px rgba(81,207,102,.12);vertical-align:1px}
+
+  #rcol{position:fixed;right:14px;top:70px;bottom:16px;width:var(--rc);z-index:20;
+    display:flex;flex-direction:column;gap:10px;min-height:0}
+  .pn{position:relative;background:linear-gradient(180deg,rgba(14,22,38,.93),rgba(10,16,28,.95));
+    border:1px solid rgba(110,170,255,.20);border-radius:13px;padding:12px 14px;
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    box-shadow:0 14px 44px rgba(0,0,0,.45);display:flex;flex-direction:column;min-height:0}
+  #pDetail{flex:1 1 auto;overflow:auto}
+  #pFind{flex:0 0 auto}
+  .pn .ph{font-size:10px;letter-spacing:.16em;color:#6d8aa9;margin-bottom:9px;display:flex;align-items:center;gap:7px}
+  .pn .ph b{color:#a9c6e6;font-weight:600;letter-spacing:.04em;font-size:11px}
+  .pn .ph .c{margin-left:auto;color:#5f7896;letter-spacing:0;font-size:10px}
+  #pClose{position:absolute;right:8px;top:7px;border:0;background:none;color:#6d8aa9;font-size:16px;cursor:pointer;padding:2px 6px}
+  #pClose:hover{color:#fff}
+  .dname{font-size:14px;line-height:1.5;color:#eaf3ff;font-weight:500;word-break:break-all;padding-right:22px}
+  .dmeta{margin-top:5px;font-size:10.5px;color:#7a90aa;letter-spacing:.03em}
+  .dmeta b{color:#a9c6e6;font-weight:600}
+  .grp{margin-top:12px;border-top:1px solid rgba(120,170,255,.12);padding-top:10px}
+  .grp .gh{font-size:10px;color:#5f7896;letter-spacing:.1em;margin-bottom:6px}
+  .it{padding:5px 7px;border-radius:7px;font-size:11.5px;color:#b9d3ef;cursor:pointer;line-height:1.5;
+    word-break:break-all;transition:background .14s,color .14s}
+  .it:hover{background:rgba(90,150,255,.15);color:#fff}
+  .it s{text-decoration:none;font-size:9.5px;color:#6b86a5;margin-right:6px}
+  .empty{font-size:11px;color:#5f7896;line-height:1.9}
+  #q{width:100%;padding:8px 10px;border-radius:9px;border:1px solid rgba(110,170,255,.24);
+    background:rgba(8,14,24,.9);color:#dbe8f8;font-size:12px;outline:none;font-family:inherit}
+  #q::placeholder{color:#516a86}
+  #q:focus{border-color:rgba(110,180,255,.55)}
+  #qList{margin-top:8px;max-height:34vh;overflow:auto}
+  #legend{margin-top:11px;border-top:1px solid rgba(120,170,255,.12);padding-top:9px;
+    display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
+  .lg-i{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#8ea6c2;cursor:pointer;padding:3px 5px;border-radius:6px}
+  .lg-i:hover{background:rgba(90,150,255,.12);color:#fff}
+  .lg-i s{text-decoration:none;width:7px;height:7px;border-radius:50%;flex-shrink:0}
+  .lg-i b{margin-left:auto;color:#6f89a8;font-weight:500;font-variant-numeric:tabular-nums}
+  #card{display:none!important}
+  .hud.ft{left:calc(var(--rail) + 22px)}
+  #railBtn{display:none;position:fixed;left:12px;top:12px;z-index:32;width:38px;height:38px;border-radius:10px;
+    border:1px solid rgba(120,170,255,.26);background:rgba(12,20,34,.72);color:#bcd6f2;font-size:15px;
+    cursor:pointer;backdrop-filter:blur(10px)}
+  #railMask{display:none;position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.5)}
+  #qBtn{display:none;position:fixed;right:14px;bottom:14px;z-index:21;width:44px;height:44px;border-radius:12px;
+    border:1px solid rgba(120,170,255,.28);background:rgba(12,20,34,.82);color:#bcd6f2;font-size:17px;cursor:pointer}
+  @media (max-width:1180px){ :root{--rail:196px;--rc:300px} #top .tm{font-size:10px} }
+  @media (max-width:760px){
+    :root{--rail:0px;--rc:0px}
+    #rail{width:min(78vw,252px);transform:translateX(-102%);transition:transform .25s ease}
+    body.rail-open #rail{transform:none}
+    body.rail-open #railMask{display:block}
+    #railBtn{display:block}
+    #top{left:58px;right:12px;height:52px}
+    #top .tt b{font-size:14px;letter-spacing:.14em}
+    #top .tm{display:none}
+    #rcol{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:54vh;overflow:auto;display:none}
+    body.sheet #rcol{display:flex}
+    #pDetail{flex:0 0 auto}
+    #qBtn{display:block}
+    .hud.ft{left:16px;bottom:66px;font-size:9px}
+    .tip{display:none}
+  }
 </style>
+<script>
+/* 取景安全区：桌面要把左侧菜单和右侧面板让出来，星团才不会被压在面板底下；
+   手机上左右都让 0，整屏取景（面板是抽屉式浮层）。 */
+(function(){
+  function calc(){
+    var w = window.innerWidth;
+    if(w <= 760) return {l:0, r:0};
+    var rail = w <= 1180 ? 196 : 214, rc = w <= 1180 ? 300 : 340;
+    return {l: rail, r: rc + 14};
+  }
+  window.__NEB_INSETS = calc();
+  window.addEventListener('resize', function(){ window.__NEB_INSETS = calc(); });
+})();
+</script>
 </head>
 <body>
+<nav id="rail">
+  <div class="rail-brand">
+    <div class="rail-logo">◈</div>
+    <div><b>知识中枢</b><span>LLM WIKI PLATFORM</span></div>
+  </div>
+  <div class="rail-nav">
+    <div class="rail-grp">知识</div>
+    <a class="rail-it" href="?page=dash"><i>◈</i>知识工作台</a>
+    <a class="rail-it" href="?page=agent"><i>✦</i>知识问答</a>
+    <a class="rail-it" href="?page=search"><i>⌕</i>语义检索</a>
+    <a class="rail-it" href="?page=docs"><i>▤</i>文档管理<em id="rDocsNav">—</em></a>
+    <a class="rail-it" href="?page=wiki"><i>▥</i>Wiki知识库<em id="rWikiNav">—</em></a>
+    <a class="rail-it on" href="javascript:void 0"><i>◉</i>知识图谱</a>
+    <a class="rail-it" href="neural"><i>✦</i>知识神经图</a>
+    <div class="rail-grp">管理</div>
+    <a class="rail-it" href="?page=extlib"><i>⇩</i>外部采集库</a>
+    <a class="rail-it" href="?page=eval"><i>◫</i>评估与优化</a>
+    <div class="rail-grp">历史</div>
+    <a class="rail-it" href="?page=conv"><i>◷</i>对话记录</a>
+    <div class="rail-grp">系统</div>
+    <a class="rail-it" href="?page=settings"><i>⚙</i>系统设置</a>
+  </div>
+  <div class="rail-foot">
+    <div class="rail-st"><span class="d"></span>服务运行中</div>
+    <div class="rail-kv"><span>文档</span><b id="rDocs">—</b></div>
+    <div class="rail-kv"><span>知识块</span><b id="rChunks">—</b></div>
+    <div class="rail-kv"><span>图谱</span><b id="rNodes">—</b></div>
+  </div>
+</nav>
+<button id="railBtn" title="菜单">☰</button>
+<div id="railMask"></div>
+
+<div id="top">
+  <div class="tt"><b>知 识 图 谱</b><i>KNOWLEDGE GRAPH</i></div>
+  <div class="tm" id="tstat"><span class="live"></span>加载中…</div>
+</div>
+
+<div id="rcol">
+  <section class="pn" id="pDetail">
+    <button id="pClose" title="收起">×</button>
+    <div class="ph"><b>节点详情</b><span class="c" id="pChip"></span></div>
+    <div id="pBody"><div class="empty">点一颗星，看它是什么、跟谁有关；<br>也可以直接在下面搜名字。</div></div>
+  </section>
+  <section class="pn" id="pFind">
+    <div class="ph"><b>检索</b><span class="c" id="fTotal"></span></div>
+    <input id="q" placeholder="搜节点名，如「风电场」「等保测评」" autocomplete="off">
+    <div id="qList"></div>
+    <div id="legend"></div>
+  </section>
+</div>
+<button id="qBtn" title="检索 / 详情">⌕</button>
+
 <div id="stage">
   <canvas id="gl"></canvas>
   <div id="labels"></div>
-  <div class="hud hd"><b>知识星云</b><i>KNOWLEDGE NEBULA</i></div>
   <div class="hud ft" id="stat"></div>
-  <div class="tip" id="tip">滚轮缩放 · 拖动平移 · 悬停节点 · 点击聚焦</div>
+  <div class="tip" id="tip">滚轮缩放 · 拖动平移 · 点星星看关系</div>
   <div id="card"></div>
   <div id="boot">布局收敛中</div>
   <div id="err"></div>
@@ -1011,6 +1179,27 @@ function uploadPositions(){
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, lp);
 }
 
+/* 只重新取景、不动布局：窗口缩放、右侧面板开合、手机抽屉打开时用 */
+function reframe(){
+  if(!G || !G.nodes || !G.nodes.length) return;
+  var ins = window.__NEB_INSETS || {l:0, r:0};
+  var bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;
+  for(var I=0;I<G.nodes.length;I++){
+    var n=G.nodes[I];
+    if(n.x<bx0)bx0=n.x; if(n.x>bx1)bx1=n.x;
+    if(n.y<by0)by0=n.y; if(n.y>by1)by1=n.y;
+  }
+  var pad = (G.avgR||1)*1.9 + 12;
+  var bw = Math.max(120, bx1-bx0+pad*2), bh = Math.max(120, by1-by0+pad*2);
+  var uw = Math.max(240, VW - ins.l - ins.r);
+  cam.tz = clamp(Math.min(uw/(bw*1.06), VH/(bh*1.06)), 0.16, 9);
+  cam.z = cam.tz;
+  var cx0 = ins.l + uw*0.5;
+  cam.tx = cam.x = (bx0+bx1)*0.5 - (cx0 - VW*0.5)/cam.tz;
+  cam.ty = cam.y = (by0+by1)*0.5;
+  G.frameZ = cam.tz;
+}
+
 /* 布局收敛后：重算微粒 / 尘埃 / 光晕位置 */
 function settle(){
   var N = G.nodes.length, I;
@@ -1024,9 +1213,14 @@ function settle(){
     if(nn.y<by0)by0=nn.y; if(nn.y>by1)by1=nn.y; }
   var pad = G.avgR*1.9 + 12;
   var bw = Math.max(120, bx1-bx0+pad*2), bh = Math.max(120, by1-by0+pad*2);
-  cam.tz = clamp(Math.min(VW/(bw*1.06), VH/(bh*1.06)), 0.16, 9);
+  /* 2026-12-09：左右各让出菜单/面板的宽度再取景，否则星团压在面板底下看不见 */
+  var ins = window.__NEB_INSETS || {l:0, r:0};
+  var uw = Math.max(240, VW - ins.l - ins.r);
+  cam.tz = clamp(Math.min(uw/(bw*1.06), VH/(bh*1.06)), 0.16, 9);
   cam.z = cam.tz;
-  cam.tx = cam.x = (bx0+bx1)*0.5; cam.ty = cam.y = (by0+by1)*0.5;
+  var cx0 = ins.l + uw*0.5;
+  cam.tx = cam.x = (bx0+bx1)*0.5 - (cx0 - VW*0.5)/cam.tz;
+  cam.ty = cam.y = (by0+by1)*0.5;
   G.frameZ = cam.tz;
   if(DEBUG){
     var cen = G.clusters.map(function(c){return [Math.round(c.x),Math.round(c.y),Math.round(c.r)];});
@@ -1422,8 +1616,225 @@ boot(window.__NEBULA_DATA__ || (URLN > 0 ? synthetic(URLN) : SAMPLE));
 /* 对外接口（步骤 2 用） */
 window.Nebula = {
   setData: function(d){ boot(d); },
-  instance: function(){ return {G:G, cam:cam, select:select}; }
+  instance: function(){ return {G:G, cam:cam, select:select}; },
+  pick: pick,            /* 面板要复刻一次命中测试：点星星 → 右侧详情 */
+  reframe: reframe,      /* 面板开合 / 窗口缩放后重新取景 */
+  list: function(){
+    if(!G) return [];
+    return G.nodes.map(function(n){ return {label:n.label, full:n.full||n.label, type:(G.clusters[n.ci]||{}).id || ''}; });
+  }
 };
+})();
+</script>
+
+<script>
+/* =====================================================================
+   站内面板层（2026-12-09）
+   为什么单独一段：星云渲染那段是「剥离出来的单文件引擎」，不该被面板逻辑污染；
+   这里只做四件事 —— 左菜单计数、点星星→右侧详情、搜名字→定位并看关系、图例聚焦。
+   ===================================================================== */
+(function(){
+  'use strict';
+  var TY = {entity:'实体', concept:'概念', source:'文档', conversation:'对话', idea:'想法', decision:'决策'};
+  var CLR = {}, N = null, G = null, ready = false, byLabel = Object.create(null);
+  function $(s){ return document.querySelector(s); }
+  var pBody = $('#pBody'), pChip = $('#pChip'), qInput = $('#q'), qList = $('#qList'),
+      legend = $('#legend'), tstat = $('#tstat'), fTotal = $('#fTotal'), cv = $('#gl');
+
+  function esc(t){
+    return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){
+      return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&quot;';
+    });
+  }
+  function num(v){ return (v || 0).toLocaleString('en-US'); }
+
+  /* ---------- 1. 等引擎就绪 ---------- */
+  function bootUp(){
+    if(ready) return true;
+    var I = null;
+    try { I = window.Nebula && window.Nebula.instance(); } catch(e){ I = null; }
+    if(!I || !I.G || !I.G.nodes || !I.G.nodes.length) return false;
+    N = I; G = I.G;
+    (G.clusters || []).forEach(function(c){ CLR[c.id] = c.color; });
+    for(var i = 0; i < G.nodes.length; i++){
+      var n = G.nodes[i], full = n.full || n.label;
+      byLabel[full] = i;
+      if(byLabel[n.label] == null) byLabel[n.label] = i;
+    }
+    var meta = (window.__NEBULA_DATA__ || {}).meta || {};
+    tstat.innerHTML = '<span class="live"></span>图谱内 <b>' + num(meta.docs) + '</b> 篇文档<em>·</em>绘制 <b>'
+      + num(G.nodes.length) + '</b> 节点<em>·</em><b>' + num(G.links.length) + '</b> 条关联<em>·</em>全库 <b>'
+      + num(meta.total_nodes) + '</b> 点';
+    renderLegend();
+    ready = true;
+    return true;
+  }
+  var waited = 0;
+  (function wait(){
+    if(bootUp()) return;
+    if(waited++ > 300) return;
+    setTimeout(wait, 100);
+  })();
+
+  /* 左菜单底部计数：/api/stats 拿文档/知识块/图谱三个数 */
+  fetch('api/stats').then(function(r){ return r.json(); }).then(function(s){
+    function put(id, v){ var el = document.getElementById(id); if(el && v != null) el.textContent = num(v); }
+    put('rDocs', s.docs); put('rChunks', s.chunks); put('rNodes', s.nodes);
+    put('rDocsNav', s.docs); put('rWikiNav', s.kpages);
+  }).catch(function(){});
+
+  /* ---------- 2. 图例 ---------- */
+  function renderLegend(){
+    var cnt = {};
+    for(var i = 0; i < G.nodes.length; i++){ var c = G.clusters[G.nodes[i].ci]; if(c) cnt[c.id] = (cnt[c.id] || 0) + 1; }
+    legend.innerHTML = (G.clusters || []).map(function(c){
+      return '<div class="lg-i" data-c="' + esc(c.id) + '"><s style="background:' + esc(c.color) + '"></s>'
+        + esc(c.name) + '<b>' + (cnt[c.id] || 0) + '</b></div>';
+    }).join('');
+  }
+
+  /* ---------- 3. 右侧详情 ---------- */
+  function detail(o){
+    var docs = [], rest = [];
+    (o.nbs || []).forEach(function(x){ (x.t === 'source' ? docs : rest).push(x); });
+    var h = '<div class="dname">' + esc(o.full || o.label) + '</div>'
+      + '<div class="dmeta">' + esc(TY[o.type] || o.type || '节点') + ' · 全库关联 <b>' + num(o.deg) + '</b>'
+      + (o.shown ? ' · 图上已画' : ' · 未画出，可搜到') + '</div>';
+    if(docs.length){
+      h += '<div class="grp"><div class="gh">相关文档 ' + docs.length + '</div>'
+        + docs.map(function(x){ return '<div class="it" data-n="' + esc(x.l) + '">' + esc(x.l) + '</div>'; }).join('')
+        + '</div>';
+    }
+    if(rest.length){
+      h += '<div class="grp"><div class="gh">相关节点 ' + rest.length + '</div>'
+        + rest.map(function(x){
+            return '<div class="it" data-n="' + esc(x.l) + '"><s>' + esc(TY[x.t] || '') + '</s>' + esc(x.l) + '</div>';
+          }).join('') + '</div>';
+    }
+    if(!docs.length && !rest.length){
+      h += '<div class="grp"><div class="empty">这颗星在图上还没有画出连线（全库度 ' + num(o.deg) + '）</div></div>';
+    }
+    pBody.innerHTML = h;
+    pChip.textContent = TY[o.type] || '';
+    if(window.innerWidth <= 760) document.body.classList.add('sheet');
+  }
+  function detailFromEngine(i){
+    var n = G.nodes[i];
+    if(!n) return;
+    var c = G.clusters[n.ci] || {};
+    var nbs = (n.nb || []).map(function(l, k){ return {l: l, t: (n.nbt && n.nbt[k]) || ''}; });
+    detail({label: n.label, full: n.full || n.label, type: c.id || '', deg: n.deg || 0, nbs: nbs, shown: true});
+  }
+
+  /* ---------- 4. 点星星 ---------- */
+  var downAt = null;
+  cv.addEventListener('pointerdown', function(e){ downAt = {x: e.clientX, y: e.clientY}; });
+  cv.addEventListener('click', function(e){
+    if(!ready) return;
+    if(downAt && (Math.abs(e.clientX - downAt.x) + Math.abs(e.clientY - downAt.y)) > 6) return;
+    var i = -1;
+    try { i = N.pick(e.clientX, e.clientY); } catch(err){ i = -1; }
+    if(i >= 0){ try { N.select(i); } catch(err){} detailFromEngine(i); }
+  });
+
+  /* ---------- 5. 检索（全库 1.7 万点） ---------- */
+  var tmr = null;
+  qInput.addEventListener('input', function(){
+    clearTimeout(tmr);
+    var v = qInput.value.trim();
+    if(!v){ qList.innerHTML = ''; fTotal.textContent = ''; qList._items = null; return; }
+    tmr = setTimeout(function(){ doSearch(v); }, 240);
+  });
+  function doSearch(v){
+    fTotal.textContent = '搜索中…';
+    fetch('api/nebula/search?q=' + encodeURIComponent(v) + '&limit=14')
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        fTotal.textContent = d.total ? ('全库命中 ' + d.total + ' 个') : '';
+        if(!d.items || !d.items.length){ qList.innerHTML = '<div class="empty">全库没有叫「' + esc(v) + '」的节点</div>'; qList._items = null; return; }
+        qList.innerHTML = d.items.map(function(it, i){
+          return '<div class="it" data-i="' + i + '"><s>' + esc(TY[it.type] || it.type || '') + '</s>' + esc(it.full || it.label)
+            + '<b style="float:right;color:#5f7896;font-weight:400">' + it.deg + '</b></div>';
+        }).join('');
+        qList._items = d.items;
+      })
+      .catch(function(){ fTotal.textContent = '搜索失败'; });
+  }
+  qList.addEventListener('click', function(e){
+    var el = e.target.closest ? e.target.closest('.it') : null;
+    if(!el || !qList._items) return;
+    var it = qList._items[+el.dataset.i];
+    if(!it) return;
+    detail(it);
+    flyByName(it.full || it.label);
+  });
+
+  /* 详情里点邻居：画上有的就飞过去；没画的去搜它 */
+  pBody.addEventListener('click', function(e){
+    var el = e.target.closest ? e.target.closest('.it') : null;
+    if(!el || !ready) return;
+    var name = el.dataset.n;
+    if(!name) return;
+    if(!flyByName(name)){
+      fTotal.textContent = '正在找…';
+      fetch('api/nebula/search?q=' + encodeURIComponent(name) + '&limit=1')
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          var it = (d.items || [])[0];
+          if(it){ detail(it); qInput.value = name; fTotal.textContent = '未画出，已显示它的关系'; }
+          else { fTotal.textContent = '这个点上没有更多信息'; }
+        }).catch(function(){});
+    }
+  });
+
+  function flyByName(name){
+    var i = byLabel[name];
+    if(i == null) return false;
+    try { N.select(i); } catch(err){}
+    fly(i);
+    return true;
+  }
+  function fly(i){
+    var n = G.nodes[i];
+    if(!n) return;
+    var c = N.cam, z = Math.max(c.tz, (G.frameZ || 1) * 2.2);
+    c.tx = n.x; c.ty = n.y; c.tz = Math.min(z, 3.4);
+  }
+
+  /* ---------- 6. 图例聚焦 ---------- */
+  legend.addEventListener('click', function(e){
+    var el = e.target.closest ? e.target.closest('.lg-i') : null;
+    if(!el || !ready) return;
+    var cid = el.dataset.c;
+    var c = (G.clusters || []).filter(function(x){ return x.id === cid; })[0];
+    if(!c || !isFinite(c.x)) return;
+    var cam = N.cam;
+    cam.tx = c.x; cam.ty = c.y;
+    var r = c.r || 400, w = Math.max(320, window.innerWidth - 620), h = Math.max(260, window.innerHeight - 140);
+    cam.tz = Math.max(0.32, Math.min(2.4, Math.min(w, h) / (r * 2.6)));
+  });
+
+  /* ---------- 7. 手机抽屉 / 面板开合 ---------- */
+  document.getElementById('railBtn').addEventListener('click', function(){
+    document.body.classList.toggle('rail-open');
+  });
+  document.getElementById('railMask').addEventListener('click', function(){
+    document.body.classList.remove('rail-open');
+  });
+  document.getElementById('qBtn').addEventListener('click', function(){
+    document.body.classList.toggle('sheet');
+  });
+  document.getElementById('pClose').addEventListener('click', function(){
+    document.body.classList.remove('sheet');
+    pBody.innerHTML = '<div class="empty">点一颗星，看它是什么、跟谁有关；<br>也可以直接在下面搜名字。</div>';
+    pChip.textContent = '';
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape') document.body.classList.remove('sheet', 'rail-open');
+  });
+  window.addEventListener('resize', function(){
+    try { window.Nebula.reframe(); } catch(err){}
+  });
 })();
 </script>
 </body>
