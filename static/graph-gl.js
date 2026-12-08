@@ -121,7 +121,7 @@ const STAR_VS='#version 300 es\n'+[
 '  vec2 p=q*sc-uCam.xy*uCam.z*par;',
 '  vec2 hb=uRes*0.5+30.;vec2 sp=mod(p+hb,hb*2.)-hb;',
 '  float tw=0.55+0.45*sin(uSec*(1.4+aS.x*2.6)+aS.y*6.2832);',
-'  float a=(0.16+0.52*aS.x)*tw;',
+'  float a=(0.30+0.62*aS.x)*tw;',
 '  /* 推拉镜头时，背景星朝画面中心拉成光线 */',
 '  sp*=1.+aSide*uWarp*(0.14+0.52*aS.x);a*=(1.-aSide*0.45);a+=aSide*uWarp*0.75*aS.x;',
 '  gl_Position=vec4(sp.x/(uRes.x*0.5),-sp.y/(uRes.y*0.5),0.,1.);',
