@@ -308,6 +308,12 @@ if(!gl){
   return;
 }
 var HDR = !!gl.getExtension('EXT_color_buffer_float');
+var E = 1;                       /* 亮度能量系数，见 buildGPU */
+var EOVR = parseFloat((new URLSearchParams(location.search)).get('e') || '0');
+var LA = 1;                      /* 连线亮度系数，见 buildGPU */
+/* 调参用：?off=links,haze,core,motes,signals 关掉某一层，定位到底是哪层把画面烧白 */
+var OFF = {};
+((new URLSearchParams(location.search)).get('off') || '').split(',').forEach(function(k){ if(k) OFF[k]=1; });
 var VW = 1, VH = 1, DPR = 1, SCALE = 1;
 
 /* ---------------------------------------------------------------- 3. 着色器 */
@@ -336,7 +342,7 @@ var P_DOT = prog(
 'layout(location=0) in vec2 aPos;\n'+
 'layout(location=1) in vec4 aCol;\n'+
 'layout(location=2) in vec2 aMeta;      /* x=像素尺寸 y=类型 0普通 1选中 2相邻 3尘埃 4信号 */\n'+
-'uniform vec2 uRes; uniform vec3 uCam; uniform float uDpr; uniform float uTime; uniform float uLift;\n'+
+'uniform vec2 uRes; uniform vec3 uCam; uniform float uDpr; uniform float uTime; uniform float uLift; uniform float uEnergy;\n'+
 'out vec4 vCol; out float vKind;\n'+
 'void main(){\n'+
 '  vec2 p = (aPos - uCam.xy) * uCam.z;\n'+
@@ -351,7 +357,7 @@ var P_DOT = prog(
 '  gl_PointSize = clamp(s*uDpr, 1., 64.);\n'+
 '  float tw = .86 + .14*sin(uTime*(.7+fract(aPos.x*.013)*1.4) + aPos.y*.021);\n'+
 '  if(kind > 3.5) tw = .8 + .2*sin(uTime*2.6 + aPos.x*.11);\n'+
-'  vCol = vec4(aCol.rgb, aCol.a*tw);\n'+
+'  vCol = vec4(aCol.rgb, aCol.a*tw*uEnergy);\n'+
 '  vKind = kind;\n'+
 '}',
 '#version 300 es\n'+
@@ -518,7 +524,7 @@ var LAYOUT = {
   springRest: 13,     // 簇内理想边长
   crossSpring: 0.016, // 跨簇弹簧
   anchor: 0.014,      // 向簇心的向心力
-  clusterPush: 0.9,   // 簇间互斥
+  clusterPush: 0.55,  // 簇间互斥
   iter: 220,          // 收敛迭代
   perFrame: 26
 };
@@ -554,12 +560,15 @@ function build(data){
     c.r = LAYOUT.baseR + LAYOUT.sizeK*Math.sqrt(Math.max(1,c.count));
   });
   var avgR = 0; cl.forEach(function(c){ avgR += c.r; }); avgR /= Math.max(1,cl.length);
-  var ringR = avgR * LAYOUT.ringK * 0.78;
+  /* 环形布簇：原版「神经星环」就是一圈簇围着中间的亮核，这里照抄那个构图。
+     盘面半径按**最大的簇**算，不能按平均：真实图谱里实体/概念几百上千、决策只有十几个，
+     按平均算盘面会小到几倍簇半径，六个簇全叠在圆心，叠加起来一片死白（2026-12-08 实测）。 */
+  var maxR = 0; cl.forEach(function(c){ if(c.r > maxR) maxR = c.r; });
+  var ringR = maxR * LAYOUT.ringK * 2.55;
   cl.forEach(function(c,i){
-    var R = ringR * Math.sqrt((i + 0.62) / cl.length);
-    var a = i * 2.399963;
-    c.x = c.tx = Math.cos(a)*R;
-    c.y = c.ty = Math.sin(a)*R;
+    var a = -Math.PI/2 + i * TAU / cl.length;   /* 从正上方起，顺时针 */
+    c.x = c.tx = Math.cos(a)*ringR;
+    c.y = c.ty = Math.sin(a)*ringR;
   });
 
   nodes.forEach(function(n){
@@ -670,8 +679,8 @@ function relax(G, iter){
       dx = nb.x-na.x; dy = nb.y-na.y;
       d2 = dx*dx+dy*dy || 1;
       d = Math.sqrt(d2);
-      var rest = L.cross ? (G.avgR*1.25) : LAYOUT.springRest;
-      var kk = L.cross ? LAYOUT.crossSpring : (LAYOUT.spring*(0.75 + L.w*0.25));
+      var rest = L.cross ? ((cl[na.ci].r + cl[nb.ci].r) * 1.05) : LAYOUT.springRest;
+      var kk = L.cross ? (LAYOUT.crossSpring*0.22) : (LAYOUT.spring*(0.75 + L.w*0.25));
       f = (d-rest)/d * kk;
       dx*=f; dy*=f;
       na.x += dx; na.y += dy; nb.x -= dx; nb.y -= dy;
@@ -718,6 +727,16 @@ function makeBuf(data, locs){
 
 function buildGPU(G, full){
   var N = G.nodes.length, M = G.links.length, I;
+  /* 能量系数：微粒总量按 N 封顶，但屏幕上的**叠加密度**随节点数上升，
+     同一条簇里 780 个点叠 12 个点是 65 倍的亮度。按 sqrt 衰减回同一水平，
+     96 个节点的示例仍是最亮的那档（=1），2000 个节点压到 0.4 左右。 */
+  E = clamp(Math.sqrt(380/Math.max(140,N)), 0.32, 1.0);
+  if(EOVR > 0) E = EOVR;               /* 调参用：?e=0.2 直接压亮度 */
+  /* 连线也要按条数压：6500 条细丝在簇心交叉叠几十层，ADD 混合下就是一根白棒
+     （2026-12-08 实测：不压的话六个簇连成一根白条，什么结构都看不见）。 */
+  LA = clamp(Math.sqrt(1400/Math.max(200,M)), 0.10, 1.0);
+  var LAOVR = parseFloat((new URLSearchParams(location.search)).get('la') || '0');
+  if(LAOVR > 0) LA = LAOVR;
 
   /* --- 节点 --- */
   var npos = new Float32Array(N*2), ncol = new Float32Array(N*4), nmeta = new Float32Array(N*2);
@@ -902,13 +921,13 @@ function buildGPU(G, full){
     var hx = (c2.cx===undefined ? c2.x : c2.cx), hy = (c2.cy===undefined ? c2.y : c2.cy);
     gx0 += hx; gy0 += hy;
     hz[I*4]=hx; hz[I*4+1]=hy; hz[I*4+2]=c2.r*1.48; hz[I*4+3]=c2.r*1.48;
-    hc[I*4]=c2.rgb[0]; hc[I*4+1]=c2.rgb[1]; hc[I*4+2]=c2.rgb[2]; hc[I*4+3]=0.235;
+    hc[I*4]=c2.rgb[0]; hc[I*4+1]=c2.rgb[1]; hc[I*4+2]=c2.rgb[2]; hc[I*4+3]=0.235*(0.45+0.55*E);
   }
   gx0 /= G.clusters.length; gy0 /= G.clusters.length;
   hz[G.clusters.length*4]=gx0; hz[G.clusters.length*4+1]=gy0;
   hz[G.clusters.length*4+2]=G.avgR*1.25; hz[G.clusters.length*4+3]=G.avgR*1.25;
   hc[G.clusters.length*4]=0.60; hc[G.clusters.length*4+1]=0.73; hc[G.clusters.length*4+2]=0.96;
-  hc[G.clusters.length*4+3]=0.22;
+  hc[G.clusters.length*4+3]=0.22*(0.55+0.45*E);
   var hv = gl.createVertexArray();
   gl.bindVertexArray(hv);
   var qb = gl.createBuffer();
@@ -1109,13 +1128,14 @@ function render(dt){
     gl.uniform1f(P_DOT.u.uDpr, dpr);
     gl.uniform1f(P_DOT.u.uTime, t0);
     gl.uniform1f(P_DOT.u.uLift, 1);
+    gl.uniform1f(P_DOT.u.uEnergy, 1);          /* 远景尘埃不跟着压暗，深空要有底 */
     gl.bindVertexArray(R.dust.vao);
     gl.drawArrays(gl.POINTS, 0, R.dustCount);
     gl.bindVertexArray(null);
   }
 
   /* 簇光晕 */
-  if(R.hazeN){
+  if(R.hazeN && !OFF.haze){
     gl.useProgram(P_HAZE.p);
     gl.uniform2f(P_HAZE.u.uRes, R.scene.w, R.scene.h);
     gl.uniform3f(P_HAZE.u.uCam, camv[0], camv[1], camv[2]);
@@ -1125,25 +1145,26 @@ function render(dt){
   }
 
   /* 星云微粒 */
-  if(R.motesCount){
+  if(R.motesCount && !OFF.motes){
     gl.useProgram(P_DOT.p);
     gl.uniform2f(P_DOT.u.uRes, R.scene.w, R.scene.h);
     gl.uniform3f(P_DOT.u.uCam, camv[0], camv[1], camv[2]);
     gl.uniform1f(P_DOT.u.uDpr, dpr);
     gl.uniform1f(P_DOT.u.uTime, t0);
     gl.uniform1f(P_DOT.u.uLift, z < 0.55 ? 0.8 : 1.0);
+    gl.uniform1f(P_DOT.u.uEnergy, E);
     gl.bindVertexArray(R.motes.vao);
     gl.drawArrays(gl.POINTS, 0, R.motesCount);
     gl.bindVertexArray(null);
   }
 
   /* 连线：远距离整层关闭 */
-  var showLinks = z > 0.42;
+  var showLinks = z > 0.42 && !OFF.links;
   if(showLinks){
     gl.useProgram(P_LINE.p);
     gl.uniform2f(P_LINE.u.uRes, R.scene.w, R.scene.h);
     gl.uniform3f(P_LINE.u.uCam, camv[0], camv[1], camv[2]);
-    gl.uniform1f(P_LINE.u.uAlpha, z < 0.85 ? 0.6 : 1.0);
+    gl.uniform1f(P_LINE.u.uAlpha, LA * (z < 0.85 ? 0.6 : 1.0));
     gl.uniform1f(P_LINE.u.uSelOn, sel>=0 ? 1 : 0);
     gl.bindVertexArray(R.line.vao);
     gl.drawArrays(gl.LINES, 0, G.links.length*2);
@@ -1151,7 +1172,7 @@ function render(dt){
   }
 
   /* 信号光点（只在近距） */
-  if(z > 0.7){
+  if(z > 0.7 && !OFF.signals){
     updateSignals(dt);
     gl.useProgram(P_DOT.p);
     gl.uniform2f(P_DOT.u.uRes, R.scene.w, R.scene.h);
@@ -1159,6 +1180,7 @@ function render(dt){
     gl.uniform1f(P_DOT.u.uDpr, dpr);
     gl.uniform1f(P_DOT.u.uTime, t0);
     gl.uniform1f(P_DOT.u.uLift, 1);
+    gl.uniform1f(P_DOT.u.uEnergy, 1);
     gl.bindVertexArray(R.signals.vao);
     gl.drawArrays(gl.POINTS, 0, R.sigData.n);
     gl.bindVertexArray(null);
@@ -1171,9 +1193,12 @@ function render(dt){
   gl.uniform1f(P_DOT.u.uDpr, dpr);
   gl.uniform1f(P_DOT.u.uTime, t0);
   gl.uniform1f(P_DOT.u.uLift, z < 0.5 ? 0.55 : 1);
-  gl.bindVertexArray(R.nodes.vao);
-  gl.drawArrays(gl.POINTS, 0, G.nodes.length);
-  gl.bindVertexArray(null);
+  gl.uniform1f(P_DOT.u.uEnergy, Math.min(1, E*1.35));   /* 节点比云气亮一点，远看才分得清层 */
+  if(!OFF.nodes){
+    gl.bindVertexArray(R.nodes.vao);
+    gl.drawArrays(gl.POINTS, 0, G.nodes.length);
+    gl.bindVertexArray(null);
+  }
 
   gl.disable(gl.BLEND);
 
