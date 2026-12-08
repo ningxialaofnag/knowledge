@@ -73,6 +73,9 @@
            font-weight:400;word-break:break-all;
            display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .card .m{font-size:10px;color:#54637a;letter-spacing:.06em}
+  /* 邻居名：全景看线，单点看名字 —— 线只有两根时，名字补得上「它跟谁有关」 */
+  .card .nb{margin-top:6px;font-size:10px;line-height:1.7;color:#7f93ad;letter-spacing:.02em;
+            word-break:break-all;max-height:3.4em;overflow:hidden}
   .card .go{float:right;margin-top:-1px;font-size:10.5px;color:#9dc6f5;text-decoration:none;
             border-bottom:1px solid rgba(157,198,245,.35);padding-bottom:1px}
   .card .go:hover{color:#cfe4ff}
@@ -105,6 +108,7 @@
     <a class="go" id="cardGo" href="/">查看</a>
     <span class="t" id="cardTitle"></span>
     <div class="m" id="cardMeta"></div>
+    <div class="nb" id="cardNb"></div>
   </div>
   <div id="boot">布局收敛中</div>
   <div id="err"></div>
@@ -299,6 +303,7 @@ var cardDot = document.getElementById('cardDot');
 var cardKind = document.getElementById('cardKind');
 var cardTitle = document.getElementById('cardTitle');
 var cardMeta = document.getElementById('cardMeta');
+var cardNb = document.getElementById('cardNb');
 var cardGo = document.getElementById('cardGo');
 
 var gl = canvas.getContext('webgl2', {
@@ -549,7 +554,8 @@ function build(data){
     var ci = cix[n.cluster];
     if(ci === undefined){ ci = 0; }
     return {i:i, id:n.id, label:n.label || String(n.id), full:n.full || n.label || String(n.id), ci:ci,
-            x:0, y:0, vx:0, vy:0, deg:0, degAll:n.d || 0, size:1.7, r:0, kind:0, rgb:[1,1,1]};
+            x:0, y:0, vx:0, vy:0, deg:0, degAll:n.d || 0, nb:n.nb || null,
+            size:1.7, r:0, kind:0, rgb:[1,1,1]};
   });
   var idx = {};
   nodes.forEach(function(n){ idx[n.id] = n.i; });
@@ -1717,6 +1723,10 @@ function updateCard(){
   cardMeta.textContent = '关联 ' + n.deg +
     (n.degAll > n.deg ? ' · 全库 ' + n.degAll : '') + extra;
   cardGo.href = '/?page=search&q=' + encodeURIComponent(n.full || n.label);
+  /* 列出图上连到的邻居（最多 4 个）：一个点可能全库有 32 个关联，画面只画得出 2 根线，
+     名字能让「关系」读得出来，不至于点了个寂寞。 */
+  cardNb.textContent = (n.nb && n.nb.length) ? ('↳ ' + n.nb.slice(0,4).join(' · ')) : '';
+  cardNb.style.display = (n.nb && n.nb.length) ? 'block' : 'none';
   cardEl.classList.add('on');
 }
 

@@ -163,6 +163,14 @@ def _build():
     for _w, a, b in cand:
         linked.add(a); linked.add(b)
 
+    # 每个点的可见邻居：全景靠线看「哪些簇有往来」，单点靠名字看「它跟谁有关」。
+    # 画面上一个度 32 的点只连得到 2 根线，光看线会以为它很孤立——卡片里列出邻居名，
+    # 关系才读得出来（2026-12-08 用户实测：点开一颗星只看到两根线）。
+    nbmap = {}
+    for _w, a, b in cand:
+        nbmap.setdefault(a, []).append(b)
+        nbmap.setdefault(b, []).append(a)
+
     out_nodes = []
     for nid, cid in picked.items():
         if nid not in linked:
@@ -171,6 +179,14 @@ def _build():
         n = {'id': nid, 'label': short, 'cluster': cid, 'd': score(nid)}
         if full != short:
             n['full'] = full        # 只在被截断时才带全名，省一半体积
+        # 只带名字，不带 id：卡片只需要「跟谁有关」，不需要再点进去（体积也小一半）。
+        nbs = []
+        for x in (nbmap.get(nid) or [])[:6]:
+            lb = _label(x, nodes.get(x) or {})[0]
+            if lb and lb not in nbs:
+                nbs.append(lb)
+        if nbs:
+            n['nb'] = nbs
         out_nodes.append(n)
 
     clusters = [{'id': cid, 'name': name, 'color': color}
