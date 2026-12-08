@@ -5346,8 +5346,8 @@ function renderAgentChat(){
         ?`<div class="msg-full"><div class="msg-full-hd">`
           +`<span class="t">定稿正文</span>`
           +`<span class="s">${String(m.body).replace(/\s/g,'').length} 字</span><span class="sp"></span>`
-          +`<button class="mfb" onclick="copyMsgFull(this)">复制全文</button>`
-          +(run?`<button class="mfb" data-run="${esc(run)}" data-f="docx" data-label="定稿文稿 · 排版预览" onclick="openOutEl(this)">排版预览</button>`:'')
+          +`<button class="mfb" onclick="copyMsgFull(this)">复制</button>`
+          +(run?`<button class="mfb" data-run="${esc(run)}" data-f="docx" data-label="定稿文稿 · 排版预览" onclick="openOutEl(this)">预览</button>`:'')
           +`<button class="mfb" onclick="toggleMsgFull(this)">收起 ▴</button></div>`
           +`<div class="msg-full-bd">${esc(m.body)}</div></div>`
         :'';

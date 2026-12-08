@@ -125,7 +125,8 @@ body{margin:0;background:#eef1f5;font:16px/1.85 -apple-system,"PingFang SC","Hir
 .paper{max-width:820px;margin:0 auto;background:#fff;min-height:100vh;padding:22px 18px calc(34px + env(safe-area-inset-bottom))}
 .hd{font-size:12px;color:#7b8798;border-bottom:1px solid #e6eaf0;padding-bottom:8px;margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap}
 .hd b{color:#2b3a4d;font-weight:600}
-h1{font-size:19px;line-height:1.5;margin:18px 0 10px;text-align:center}
+h1{font-size:18px;line-height:1.55;margin:20px 0 9px;text-align:left;font-weight:700}
+.paper > h1:first-of-type{text-align:center;font-size:19px;margin-top:8px}
 h2{font-size:17px;line-height:1.5;margin:20px 0 8px}
 h3{font-size:16px;margin:16px 0 6px}
 p{margin:0 0 10px;text-align:justify;word-break:break-word}
