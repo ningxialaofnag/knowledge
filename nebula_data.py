@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""知识星云：把知识图谱聚合成一张星云图的数据底稿。
+
+输出严格是渲染层要的三段式：
+    {'clusters': [{id,name,color}], 'nodes': [{id,label,cluster}], 'links': [{from,to,w}]}
+
+原则与 neural.py 一致：
+  1. 只读，不改任何状态；
+  2. 任何一步失败都降级成空底稿，绝不把异常抛给主站；
+  3. 结果缓存 60s —— 全库 1.6 万点、8.6 万边，每次请求都全量排序会拖慢页面。
+
+选点口径（不是全画，是「画得出来且有信息量」）：
+  - 每个类型按**度数**取前若干名。星云的视觉是「中心亮、边缘暗」，
+    度数高的节点天然该在簇心，度数低的画上去只是一层看不见的灰；
+  - 每类有配额（见 QUOTAS），保证小类（决策/想法/对话）不被大类挤掉；
+  - 连线只保留两端都被选中的，按权重取前 LINK_MAX 条；
+  - 节点名截到 LABEL_MAX 个字，文件名类标签本来就很长，完整名字在悬停卡片里给。
+"""
+import os
+import threading
+import time
+
+CACHE_TTL = 60.0
+_cache = {'ts': 0.0, 'data': None}
+_lock = threading.Lock()
+
+# 类型 -> (显示名, 颜色, 配额)
+# 颜色要和深空底拉开：太灰的簇在星云里会糊成一片，看不出来是六类
+CLUSTERS = [
+    ('entity',       '实体',   '#38BDF8', 780),
+    ('concept',      '概念',   '#A78BFA', 780),
+    ('source',       '文档',   '#4C8DFF', 420),
+    ('decision',     '决策',   '#FBBF24',  60),
+    ('idea',         '想法',   '#F472B6',  60),
+    ('conversation', '对话',   '#34D399',  60),
+]
+TYPE2CLUSTER = {cid: cid for cid, _, _, _ in CLUSTERS}
+
+LABEL_MAX = 22
+LINK_MAX = 6500
+MIN_LINK_W = 1
+
+
+def _label(nid, n):
+    """返回 (画布标签, 完整名)。画布上名字最多 22 字，卡片里给全名。"""
+    lab = (n.get('label') or '').strip() or nid
+    lab = lab.replace('\n', ' ').strip()
+    if len(lab) > LABEL_MAX:
+        return lab[:LABEL_MAX - 1] + '…', lab
+    return lab, lab
+
+
+def _build():
+    import app  # 延迟导入：避免循环依赖（app 启动时会 import 本模块）
+    g = app.get_graph()
+    nodes = g.get('nodes') or {}
+    edges = g.get('edges') or []
+
+    deg_in = {}
+    deg_out = {}
+    for e in edges:
+        f, t = e.get('from'), e.get('to')
+        if f:
+            deg_out[f] = deg_out.get(f, 0) + 1
+        if t:
+            deg_in[t] = deg_in.get(t, 0) + 1
+
+    def score(nid):
+        return deg_out.get(nid, 0) + deg_in.get(nid, 0)
+
+    # 按类型分桶，取度数前 N
+    buckets = {}
+    for nid, n in nodes.items():
+        t = n.get('type')
+        if t in TYPE2CLUSTER:
+            buckets.setdefault(t, []).append(nid)
+
+    picked = {}
+    for cid, _name, _color, quota in CLUSTERS:
+        arr = buckets.get(cid) or []
+        arr.sort(key=score, reverse=True)
+        for nid in arr[:quota]:
+            picked[nid] = cid
+
+    # 连线：两端都在，去重（无向），按权重降序截断
+    seen = set()
+    cand = []
+    for e in edges:
+        a, b = e.get('from'), e.get('to')
+        if a not in picked or b not in picked or a == b:
+            continue
+        key = (a, b) if a < b else (b, a)
+        if key in seen:
+            continue
+        seen.add(key)
+        w = e.get('weight') or 1
+        try:
+            w = float(w)
+        except (TypeError, ValueError):
+            w = 1.0
+        if w < MIN_LINK_W:
+            continue
+        cand.append((w, a, b))
+    cand.sort(key=lambda x: -x[0])
+    cand = cand[:LINK_MAX]
+
+    out_nodes = []
+    for nid, cid in picked.items():
+        short, full = _label(nid, nodes[nid] or {})
+        n = {'id': nid, 'label': short, 'cluster': cid}
+        if full != short:
+            n['full'] = full        # 只在被截断时才带全名，省一半体积
+        out_nodes.append(n)
+
+    clusters = [{'id': cid, 'name': name, 'color': color}
+                for cid, name, color, _q in CLUSTERS]
+
+    stats = {}
+    try:
+        stats = app.get_all_stats() or {}
+    except Exception:
+        pass
+
+    return {
+        'ts': int(time.time()),
+        'clusters': clusters,
+        'nodes': out_nodes,
+        'links': [{'from': a, 'to': b, 'w': w} for w, a, b in cand],
+        'meta': {
+            'shown_nodes': len(out_nodes),
+            'shown_links': len(cand),
+            'total_nodes': len(nodes),
+            'total_edges': len(edges),
+            'docs': int(stats.get('docs') or 0),
+        },
+    }
+
+
+def _empty():
+    return {
+        'ts': int(time.time()), 'degraded': True,
+        'clusters': [{'id': cid, 'name': name, 'color': color}
+                     for cid, name, color, _q in CLUSTERS],
+        'nodes': [], 'links': [],
+        'meta': {'shown_nodes': 0, 'shown_links': 0, 'total_nodes': 0, 'total_edges': 0, 'docs': 0},
+    }
+
+
+def payload():
+    """带缓存 + 全量兜底的取数入口。永不抛异常。"""
+    now = time.time()
+    with _lock:
+        if _cache['data'] is not None and now - _cache['ts'] < CACHE_TTL:
+            return _cache['data']
+    try:
+        data = _build()
+    except Exception:
+        try:
+            import rag_utils as ru
+            ru.log.exception('nebula_data: 聚合失败，返回空底稿')
+        except Exception:
+            pass
+        data = _empty()
+    with _lock:
+        _cache['ts'] = time.time()
+        _cache['data'] = data
+    return data
+
+
+def render_page():
+    """在模板里注入数据底稿。
+
+    为什么服务端注入而不是前端 fetch：
+      /api/graph 原始 16MB，浏览器解析 + 反序列化要好几秒；
+      这里只把画得出来的那 2000 个点塞进去，首屏不用等第二次请求。
+    模板改了不用重启（按 mtime 重读）。
+    """
+    import json
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'templates', 'nebula.html')
+    try:
+        mtime = os.stat(p).st_mtime
+        with open(p, 'r', encoding='utf-8') as f:
+            tpl = f.read()
+    except OSError:
+        return '<!doctype html><meta charset="utf-8"><h1>星云模板缺失</h1>'
+    data = payload()
+    blob = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
+    # 防止 </script> 截断：JSON 里的 < 统一转义成 \u003c
+    blob = blob.replace('<', '\\u003c')
+    inject = '<script>window.__NEBULA_DATA__=' + blob + ';</script>\n'
+    return tpl.replace('</head>', inject + '</head>', 1)

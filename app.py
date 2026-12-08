@@ -277,6 +277,34 @@ def api_neural():
     return resp
 
 
+@app.route('/nebula')
+def nebula_page():
+    """知识星云：真实知识图谱的星云视图（独立页）。
+
+    数据由服务端注入（nebula_data.render_page），不做前端二次请求：
+    /api/graph 原始 16MB，浏览器解析要好几秒，而图上只画得下 2000 个点。
+    """
+    import nebula_data
+    html = nebula_data.render_page()
+    resp = Response(html, content_type='text/html; charset=utf-8')
+    resp.headers['Cache-Control'] = 'no-cache, must-revalidate'
+    return resp
+
+
+@app.route('/api/nebula')
+def api_nebula():
+    """星云数据底稿：只读、60s 缓存、失败降级为空底稿（前端仍能画骨架）。"""
+    import nebula_data
+    try:
+        data = nebula_data.payload()
+    except Exception:
+        ru.log.exception('api_nebula 失败')
+        return jsonify({'error': 'nebula unavailable'}), 503
+    resp = jsonify(data)
+    resp.headers['Cache-Control'] = 'private, max-age=60'
+    return resp
+
+
 @app.route('/manifest.webmanifest')
 def webmanifest():
     """PWA 清单: 让浏览器/手机可以「添加到主屏幕」，点图标即全屏打开知识中枢。"""
