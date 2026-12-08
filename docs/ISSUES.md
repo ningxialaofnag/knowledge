@@ -1561,3 +1561,14 @@ python3 dedup_plan.py --restore-manifest attic/dedup-20261207_071958/manifest.js
 | 证据 | ① `/nebula` → 200，870KB，首次 1.57s、命中缓存 20ms；`/api/nebula` → 200，`shown_nodes 838 / shown_links 900 / total_nodes 16081 / total_edges 87028`；② 三档实测（headless SwiftShader）：1600×900 FPS 22、768×1024 FPS 21、390×844 FPS 37、320×568 FPS 45，控制台 0 报错；③ 选中卡片在 320/390/844×390 横屏/1024 四档 `bounding_box` 全部在视口内（320 档 x=12 w=296）；④ 点实体簇心 → 卡片「概要设计说明书 · 实体 · 关联 38 · 图上 838 / 全库 16054」，`href=/?page=search&q=…`；⑤ 侧栏「知识星云」可点，落到 `/nebula`；⑥ `tools/ui/audit.py --quick` → `== FAIL: 0 ==`；⑦ `tools/pycheck.py` → `OK：336 个文件`；⑧ 提示条 7s 自动退场（320 档实测 `class="tip off"`） |
 | 状态 | 已上线，等用户看画面（2026-12-08 15:35） |
 | 遗留 | ① 本机 headless 只有 SwiftShader，真实核显/独显帧率未验证；② 远视图层仍偏「点云」，放大才有标签（沿用原版分级渲染）；③ 六簇是「类型」不是「主题」，若想看主题聚类要在 `nebula_data` 换分簇口径；④ 数据 60s 缓存，新入库的文档最多晚 1 分钟上星云；⑤ 参考图那圈 HUD 刻度环没做，先把星云本体做对 |
+
+## 2026-12-08 15:55 远程点「知识星云」跳到域名根 404
+
+| 项 | 内容 |
+|---|---|
+| 现象 | 用户远程验证：「一点那个菜单上的那个星云图，它就报错」——像是弹到另一个地址后打不开。本机 `127.0.0.1:8765/nebula` 一直是 200，所以不是页面本身坏 |
+| 根因 | 知识中枢是 nginx 反代到 **`/kb/` 子路径**部署的（`/vol2/@appcenter/trim.knowledgehub/nginx/trim_knowledgehub.conf`），页面里的路径靠 nginx `sub_filter` 补前缀，而 sub_filter 只覆盖 `/api/`、`/static/`、`/health`，**没覆盖整页跳转**。菜单写的是 `location.href='/nebula'` → 浏览器跳到 `https://<host>/nebula`，主入口没有这个路由 → 404。其它菜单都是 SPA 内切页、不发请求，所以只有「知识星云」「知识神经图」这两个整页跳转的入口坏，用户以前也就没用过 |
+| 修法 | ① 三页各自计算 `window.KB_ROOT`（当前 pathname 的目录部分，带尾斜杠），菜单与返回跳转一律走它：`KB_ROOT+'nebula'`、`KB_ROOT+'?page=search&q='`；② 返回链接改相对 `./`（`/kb/nebula` → `/kb/`，`/nebula` → `/`，两处通用）；③ PWA 清单 `start_url`/`scope` 由 `/` 改 `./`；④ 变量名用 `KB_ROOT` 而不是 `KB_BASE`——主界面 1946 行早已有 `const KB_BASE`（不带尾斜杠，专供 `/api` 拼接），撞名会让内联 onclick 取到错的那个，实测拼出 `/kbnebula` |
+| 证据 | ① 本机起了临时反代 `127.0.0.1:8899` 把 `/kb/` 剥前缀转 8765（等价于线上 nginx）：`/kb/nebula` 200，`/nebula` 404（复现用户症状）；② playwright 打开 `/kb/` 点「知识星云」→ URL `http://127.0.0.1:8899/kb/nebula`，canvas `1267×792`、选中卡片在、控制台 0 报错；③ 点「知识神经图」→ `/kb/neural`，标题「知识神经图 · 知识中枢」；④ `kb/`、`kb/nebula`、`kb/neural` 三页网络请求 4xx/5xx = 0；⑤ 真实入口 `127.0.0.1:8765/nebula` 仍 200 / 262KB，`/` 421KB；⑥ `tools/pycheck.py` → `OK：336 个文件` |
+| 状态 | 已修（2026-12-08 15:55，提交 f50355f + 改名补丁），等用户回家看画面 |
+| 遗留 | ① 用户真实入口若是 `/app/trim.knowledgehub/` 而不是 `/kb/`，同样成立（KB_ROOT 取目录），但线上没实测过；② 临时反代只验证了 `/kb/` 这一种前缀；③ 「知识神经图」顺带修好但没请用户看过 |
