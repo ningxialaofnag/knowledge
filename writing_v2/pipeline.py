@@ -303,12 +303,15 @@ def run_task(task_text: str, *, hints: dict | None = None,
                 state['audit'] = st_a2['detail']
             st_f2 = _step('6g/7 终审复核（定向改稿后）', AG.final_agent, fixed_txt,
                           state['spec'], preset, state['audit'],
-                          state['route']['materials'], use_llm=use_llm, round_no=99)
+                          state['route']['materials'], use_llm=use_llm, round_no=rounds)
             if st_f2['status'] == 'ok':
                 state['revise'] = dict(state['revise'])
                 state['revise']['text'] = fixed_txt
                 state['revise']['targeted'] = st_t['detail'].get('changes') or []
                 state['final'] = st_f2['detail']
+                # 定向改稿后的这次复核不能算成新的一轮：round 一路传到前端就是
+                # 「审稿 N 轮 / 打回 N 轮」，写死 99 时手机上显示成「审稿 99 轮、打回 98 轮」。
+                state['final']['targeted'] = True
                 state['final_gate'] = W.final_gate(st_f2['detail']['items'])
                 steps.append({'name': '6h/7 终审结论（定向改稿后）',
                               'status': 'ok' if state['final_gate']['pass'] else 'warn',
