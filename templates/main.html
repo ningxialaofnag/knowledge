@@ -3329,6 +3329,7 @@ function syncGraphPoll(){
   if(GRAPH_CFG.interval<1000)return;
   GRAPH_POLL=setInterval(()=>{if(!document.hidden)loadGraph(false,true);},GRAPH_CFG.interval);
 }
+let GRAPH_FITTED=0;
 let GRAW=null, GRAPH_SCALE=((Math.min(window.innerWidth,window.innerHeight||999)<620&&!GL_WANT)?2000:4000), GDRAGGING=false;   // 2026-12-08 晚：默认不再「全部」——17221 个点要传 18.6MB、打开要等好几秒，桌面先给 4000（星团照样铺满），要更密点「全部」
 function applyGraphData(res){
   const prev=GRAW;GRAW=res;
@@ -3366,6 +3367,9 @@ function cullGraph(){
   GDATA={nodes,edges:cut};
   updateGraphStats();
   renderGraph();
+  // 2026-12-08 晚：首届数据到位之后再适配一次。以前靠「加载慢」碰巧让 fit 赶在数据之前/之后，
+  // 裁到 4000 档后数据 3 秒就绪、fit 早已跑完（对象还是空的），镜头停在默认 0.065 —— 整片宇宙缩成中心一点。
+  if(!GRAPH_FITTED){GRAPH_FITTED=1;setTimeout(()=>{try{graphFit()}catch(e){}},260);}
 }
 function graphPickCore(all,edges,cap,keep){
   const chosen=new Set();
