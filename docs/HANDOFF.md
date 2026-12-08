@@ -1,6 +1,6 @@
 # 知识中枢 · 交接单（HANDOFF）
 
-更新时间：**2026-12-08 10:00**（19:00 起由 GLM 5.4 接续，12-08 10:00 增补版本管理机制）　｜　写单原因：微信里这一轮上下文太长，用户用 `/new` 开新会话。
+更新时间：**2026-12-08 10:05**（19:00 起由 GLM 5.4 接续，12-08 10:00 增补版本管理机制，10:05 补第二份历史）　｜　写单原因：微信里这一轮上下文太长，用户用 `/new` 开新会话。
 新会话**没有**上一轮的对话记忆，只有这份文件和 `~/.dsh` 里的记忆快照 —— 先读完再动手。
 
 ---
@@ -16,7 +16,7 @@
 | 重启 | `./restart_app.sh "原因"`（2 秒级；会写维护窗口 `data/stability/maintenance.jsonl`） |
 | 改前端 | **不用重启**：`templates/main.html` 按 mtime 热载（`app.py: main_page()`） |
 | 验收 | `venv/bin/python tools/ui/audit.py` → 末行必须 `== FAIL: 0 ==`（全套 30–60 分钟；日常先跑 `--quick`） |
-| 版本管理 | 开工先 `git log --oneline -10 && git status --short`；收工 `./scripts/kbc.sh "标题"` + 打 tag + 更新本文件。规矩见根目录 `AGENTS.md` |
+| 版本管理 | 开工先 `git log --oneline -10 && git status --short`；收工 `./scripts/kbc.sh "标题"` + 打 tag + 更新本文件。规矩见根目录 `AGENTS.md`。历史有两份：本仓 `.git` + 裸仓库 `/vol2/@appdata/trim.knowledgehub/kb.git`（每晚 03:40 自动推，也可手动 `./scripts/kb_push_mirror.sh`）。参考点：`baseline-v0` = 基线，`handoff-*` = 每次交接 |
 
 ---
 
@@ -167,6 +167,9 @@ pgrep -af "bulk_ingest|kpage"            # 有没有后台作业在跑
 
 ## 8. 变更记录
 
+- **2026-12-08 10:05** 补「第二份历史」：建裸仓库 `kb.git` + `scripts/kb_push_mirror.sh` + cron
+  `40 3 * * *` 每晚推送；打 tag `baseline-v0`、`handoff-dsh-flash-20261208-1000` 并推远端。
+  用 cron 干净环境实测两个脚本退出码 0，排除「手动能跑、crontab 跑不了」。
 - **2026-12-08 10:00** 建立版本管理机制（基线 `d426d76`）：新增 `AGENTS.md`（+`CLAUDE.md`/`.cursorrules` 软链）、
   `docs/GIT-版本管理规范.md`、`scripts/kbc.sh`、`scripts/kb_snapshot.sh`、`scripts/pre-commit`；
   cron 每 30 分钟自动存档、重启前自动快照、体检新增「版本库」检查。规矩见 §4 第 8 条。
