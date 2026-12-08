@@ -1620,3 +1620,15 @@ python3 dedup_plan.py --restore-manifest attic/dedup-20261207_071958/manifest.js
 | 证据 | ① `bash /tmp/kb_audit/wintest.sh`（空目录 + 只记账的桩，不碰任何数据）23 项全过：窗口内 2 分片 3 线程限时 300 分钟、窗口外 1 分片 1 线程限时 45 分钟、离切换 7 分钟不启动、口径读不到或读错都按轻量、知识页 15 / 5 页、重入库 150 / 30；② `t_window.py` 时间算法 15 个用例 0 失败（跨午夜、不跨午夜、起止相同）；③ 回归 `t_fix2` 13/13、`t_tax` 23/23、`t_graph` 58/58、`t_fix` 14/14、`t_app_graph` 8/8；④ 上线后入库守护第一轮真实日志（`logs/ingest_daemon.log`）：`2026-12-08 17:06:21 [PLAN] 夜间窗口 18:00-08:30, 此刻=day, 分片 1/1, 线程 1, 本轮限时 54min`；`2026-12-08 17:06:21 [START] 分片1 已拉起 (核2,3,4,5, 1线程, CPU水位65%, 限时54min, 温度67°C)`；⑤ 线上实跑 `./venv/bin/python tools/kb_window.py` → `day 18:00 08:30 54` |
 | 状态 | 已上线（2026-12-08） |
 | 遗留 | ① `kb_daemon.sh`、`night_push_monitor.sh`、`attic/scripts/kb_loop.sh` 里也有写死时段，但都没在跑（cron 和进程里都没有），没动；② 窗口外「轻量」的单分片单线程入库对日常使用的影响，要看上线后第一个白天的温度和负载 |
+
+## 2026-12-08 21:30 「对话记录 → 巴比」昨天今天都空：同步读了一个根本不存在的目录
+
+| 项 | 内容 |
+|---|---|
+| 编号 | ISSUES#2026-12-08-lead-1 |
+| 现象 | 用户报：DSH、豆包两个来源正常，WorkBuddy（界面上的「巴比」）昨天、今天的对话一条都没同步进来；「对话记录」点进去列表是空的。磁盘上 WorkBuddy 的 45 个会话 md 确实在 `sources/workdocs/对话/xiaomi/`（21:20 还在写），知识库也入库了，但「对话记录」视图看不见 |
+| 根因 | 两处脱节。① `dsh_conv_sync.sync_xiaomi()` 还守着 2026-12-06 的老约定：读 `XIAOMI_OPS/exchange/conversations/YYYY-MM-DD.json`。但 WorkBuddy 早已改成把会话导出成 md、POST `/api/upload` 到 `对话/xiaomi/`，那个 `exchange/conversations` 目录根本不存在，函数第一行 `if not isdir(...): return 0` 于是每天静默返回 0，cron 每 10 分钟跑一次也没人发现；② `conv_sources._scan()` 的日期预览只取每个按天文件的前 4 条消息，12-07/12-08 前 4 条都是 DSH，按来源过滤后预览为空，界面像「没数据」 |
+| 修法 | ① 新增 `conv_import_xiaomi.py`：解析 `对话/xiaomi/*.md`（`## 小蜜（UTC 时间）` 分段），UTC 先转本地再按天分桶（否则 16:00Z 后的对话会落到前一天），session 记 `xiaomi:<会话8位>`，seq 由「时间+正文」哈希派生，重复导入幂等；顺手剥掉 WorkBuddy 内部的 `<user_query>` 标记。② `sync_xiaomi()` 改为调用它，异常不拖垮 DSH/总线同步。③ `chunk_and_ingest` 的会话过滤与 tag 认 `xiaomi:*`。④ 预览改成每个来源各留 2 条。⑤ 加了 `--rebuild`：正文清洗后 seq 会变，先清旧 `xiaomi:*` 条目再全量重导（268 条） |
+| 证据 | ① 导入结果：45 个文件、268 条消息、4 天（12-04/06/07/08），`conv_sources.summarize('babi')` 显示 12-08=100、12-07=8（修前这两天是 0 和 0）；② `curl /api/conversations?source=babi` 返回 `{"day":"2026-12-08","count":100,"preview":2}`、`{"day":"2026-12-07","count":8,"preview":2}`；③ 界面实测（chromium 1440×900 与 390×844）：左侧「巴比 1026」、顶部 tab「巴比 1026」、日期列表 12-08 100 / 12-07 8、右侧 100 条消息，两端均无横向越界；④ `tests/test_conv_sources.py` ALL PASS（含「预览只留该来源」）、`tests/test_conv_sync_lock.py` 3/3 |
+| 状态 | 已修（2026-12-08 21:32 上线，已重导历史 4 天） |
+| 遗留 | ① 消息正文里豆包生成的分享链接带几百字符的签名串，会在气泡里占掉大半屏，是内容本身不是解析错，暂不截断；② 12-04 有一个分段（p014）按本地时间落在 12-05 凌晨，所以出现在 12-05 而不是 12-04，属正确行为；③ WorkBuddy 侧的上传若再次改目录，这里仍会静默断——建议下一步在体检里加一条「巴比以前一天有数据」的断言 |

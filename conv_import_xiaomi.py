@@ -98,12 +98,33 @@ def parse_file(path):
         body = text[m.end():end].strip()
         # 去掉正文里的分隔线，避免每段都带一根 ---
         body = re.sub(r'(?m)^---\s*$', '', body).strip()
+        # WorkBuddy 归档里把用户原话包在 <user_query>…</user_query> 里，
+        # 那是它内部的标记，界面上露出来很难看，导入时剥掉。
+        body = re.sub(r'</?user_query>', '', body).strip()
         if not body:
             continue
         # 小蜜是助手侧；老方/我 等出现时算用户侧
         role = 'assistant' if ('小蜜' in who or 'wb' in who.lower()) else 'user'
         out.append((sid, role, dt, body[:MAX_TEXT]))
     return out
+
+
+def purge():
+    """删掉归档里所有 xiaomi:* 条目（重导前用，正文清洗后 seq 会变）。"""
+    import glob as _glob
+    import rag_utils as ru
+    base = doubao.config.CONV_DIR
+    removed = 0
+    for path in _glob.glob(os.path.join(base, '*.json')):
+        rows = ru.read_json(path, []) or []
+        if not isinstance(rows, list):
+            continue
+        keep = [m for m in rows
+                if not str(m.get('session') or '').startswith('xiaomi')]
+        if len(keep) != len(rows):
+            removed += len(rows) - len(keep)
+            ru.write_json(path, keep)
+    return removed
 
 
 def run(dry_run=False, verbose=True):
@@ -139,6 +160,9 @@ def main(argv=None):
     if '--stats' in argv or '--dry-run' in argv:
         run(dry_run=True)
         return 0
+    if '--rebuild' in argv:
+        n = purge()
+        print(f'[xiaomi] 清理旧条目 {n} 条')
     run(dry_run=False)
     return 0
 
