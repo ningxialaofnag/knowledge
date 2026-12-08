@@ -1,6 +1,9 @@
 #!/bin/bash
-# 知识页(kpage)自动生成守护: 夜间窗口内持续把"已入库但还没知识页"的文档补成知识页,
+# 知识页(kpage)自动生成守护: 持续把"已入库但还没知识页"的文档补成知识页,
 # 每轮限量, 避免一次性烧掉大量 LLM 调用。
+# 2026-12-08 审计: 原来写死「08:30–18:00 白天不做」。按用户决定办公时段去掉, 只看设置页的
+# 夜间窗口（tools/kb_window.py）: 窗口内单轮 15 页; 窗口外轻量, 单轮 5 页 ——
+# 新传进来的文档白天也能及时有类别和标签（图谱按它分级）。
 #
 # 2026-12-07 11:10 修四处：
 #   1) 防重复启动判定失效：原写法匹配 $1=="./venv/bin/python" && $2=="knot.py"，
@@ -38,12 +41,11 @@ fi
 TEMP=$(cat /sys/class/thermal/thermal_zone1/temp 2>/dev/null | awk '{printf "%d", $1/1000}')
 TEMP=${TEMP:-0}; case "$TEMP" in (''|*[!0-9]*) TEMP=0;; esac
 
-# 夜间窗口 18:00-08:30
-H=$(date +%H); M=$(date +%M); NOW=$((10#$H*60 + 10#$M))
-if [ "$NOW" -gt 510 ] && [ "$NOW" -lt 1080 ]; then
-  echo "$(ts) [SKIP] 白天窗口, 暂停知识页生成"
-  exit 0
-fi
+# 全速 / 轻量只看设置页的夜间窗口（tools/kb_window.py）；读不到口径按轻量处理
+MODE=day
+read -r MODE _W1 _W2 _LEFT < <(./venv/bin/python tools/kb_window.py 2>/dev/null) || true
+case "$MODE" in night|day) ;; *) MODE=day ;; esac
+if [ "$MODE" = night ]; then BATCH=15; else BATCH=5; fi
 
 if [ "$N" -gt 0 ]; then
   echo "$(ts) [SKIP] 知识页任务已在跑(${N})"
@@ -56,7 +58,7 @@ if [ "$TEMP" -ge "$COOL" ]; then
   exit 0
 fi
 
-# 单轮 15 页, 最长 25 分钟, 到点自然结束, 下一轮由 cron 接上
+# 窗口内单轮 15 页、窗口外单轮 5 页, 最长 25 分钟, 到点自然结束, 下一轮由 cron 接上
 setsid nohup nice -n 12 taskset -c 6,7 timeout 1500 \
-  ./venv/bin/python knot.py 15 >> logs/kpage.log 2>&1 < /dev/null &
-echo "$(ts) [START] 知识页生成已拉起 (温度${TEMP}°C, 单轮15页)"
+  ./venv/bin/python knot.py "$BATCH" >> logs/kpage.log 2>&1 < /dev/null &
+echo "$(ts) [START] 知识页生成已拉起 (温度${TEMP}°C, ${MODE}, 单轮${BATCH}页)"

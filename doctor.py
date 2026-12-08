@@ -138,21 +138,15 @@ def _want_shards() -> int:
 want = _want_shards()
 
 
-def _paused_by_schedule() -> bool:
-    """当前是否处在该停跑的时段（env.sh 的 CPU 时段约定）。
-
-    2026-12-07 11:10 修：办公时段分片本来就不许跑，体检却报「0/1 在跑」告警，
-    天天黄一条。只在「该跑却没跑」时才值得告警。
-    """
-    import datetime as _dt
-    now = _dt.datetime.now()
-    if now.weekday() >= 5:                  # 周末全天可跑
-        return False
-    mins = now.hour * 60 + now.minute
-    return (510 <= mins < 720) or (870 <= mins < 1080)   # 08:30-12:00 / 14:30-18:00
-
-
-_paused = _paused_by_schedule()
+# 2026-12-08 审计：「办公时段按约定停跑」这一说去掉了（用户决定，入库守护改成只看设置页的夜间窗口：
+# 窗口内全速、窗口外轻量）。两种时候都该有分片在跑，所以不再有「该停跑」的豁免；窗口外只要求 1 个分片。
+try:
+    import tools.kb_window as _kbw
+    _in_night = bool(_kbw.now()[0])
+except Exception:
+    _in_night = False          # 读不到口径：按窗口外算，只要求 1 个分片
+if not _in_night:
+    want = 1
 # 2026-12-07 18:45 修：入库队列已空时，分片每 15 分钟还是会照常拉起、空跑一圈就退出，
 # 于是 18:00 之后体检天天报「分片进程 0/1 在跑」告警 —— 并不是卡住，是真没活干。
 # 队列空就不该告警，否则真正的「该跑没跑」会被这条噪音淹掉。
@@ -165,8 +159,6 @@ if shards >= want:
     add('OK', '分片进程', f'{shards}/{want} 在跑')
 elif _pending == 0:
     add('INFO', '分片进程', f'{shards}/{want} 在跑（入库队列已空，分片无事可做）')
-elif _paused:
-    add('INFO', '分片进程', f'{shards}/{want} 在跑（办公时段按约定停跑）')
 else:
     add('WARN', '分片进程', f'{shards}/{want} 在跑')
 for nm, pat in (('api_server', 'api_server.py'), ('app', 'python app.py')):
