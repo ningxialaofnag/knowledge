@@ -29,12 +29,12 @@ _lock = threading.Lock()
 # 顺序 = 环形上的角度顺序。相邻两个颜色要拉开（青/绿/紫/粉/金/蓝），
 # 否则同类色挨在一起会在叠加区糊成一片白（2026-12-08 实测：青+紫相邻必成白团）。
 CLUSTERS = [
-    ('entity',       '实体',   '#38BDF8', 300),
+    ('entity',       '实体',   '#38BDF8', 110),
     ('conversation', '对话',   '#34D399',  10),
-    ('concept',      '概念',   '#A78BFA', 300),
+    ('concept',      '概念',   '#A78BFA', 110),
     ('idea',         '想法',   '#F472B6',  20),
     ('decision',     '决策',   '#FBBF24',  20),
-    ('source',       '文档',   '#4C8DFF', 200),
+    ('source',       '文档',   '#4C8DFF',  90),
 ]
 TYPE2CLUSTER = {cid: cid for cid, _, _, _ in CLUSTERS}
 
