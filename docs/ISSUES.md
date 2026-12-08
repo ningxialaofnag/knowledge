@@ -1350,5 +1350,16 @@ python3 dedup_plan.py --restore-manifest attic/dedup-20261207_071958/manifest.js
 | 修法 | ① 边界：`.gitignore` 补 `*.bak*`、`docs/会话存档/`、`*.zst`，摘 26 个文件出索引（磁盘保留），打基线 `d426d76` 并 `gc`；② 载体：`AGENTS.md`（87 行，5 条硬规矩）+ `CLAUDE.md`/`.cursorrules` 软链同源 + `docs/GIT-版本管理规范.md`（224 行，含恢复手册）；③ 脚本：`scripts/kbc.sh`（语义提交，四行正文 + Issue 号）、`scripts/kb_snapshot.sh`（自动存档，无变化静默、数据目录/2MB 文件一律拒绝）、`scripts/pre-commit`（三道闸门）；④ 闸门：cron `*/30` 自动快照、`restart_app.sh` 重启前自动快照、`doctor.py` 新增「版本库」检查（脏文件 >5 或最早 >2 小时报 WARN） |
 | 证据 | ① 基线 `d426d76`，`.git` 181M → 2.4M（打包 2.2M），索引 449 个文件、`data/sources/logs/shots/venv` 混入 0、最大文件 676KB；② `kbc.sh` 自身提交两次成功（`c02f155`、`0cc00b5`）；③ 快照脚本在克隆仓库实测：自动提交 + 打 tag `night-20261208` + 写 `logs/git-snapshot.log`；④ `pre-commit` 在临时仓库实测拦下 3MB 文件与语法错 `.py`，正常文件放行；⑤ `doctor.py` 输出「· 版本库 2 个文件改动未提交，最早 0.0 小时前；最近提交 0 分钟前」；⑥ `bash -n restart_app.sh`、`py_compile doctor.py` 均通过 |
 | 状态 | 已建（2026-12-08 10:00）。**机制已装，是否立住要看 D+3**：体检「版本库」连续 3 天为 ✓ 才算生效 |
-| 遗留 | ① `.git` 还没进每晚备份——需建裸仓库 `/vol2/@appdata/trim.knowledgehub/kb.git` 并纳入 `kb_backup.sh`，否则 `.git` 误删 = 历史全丢；② `AGENTS.md` 对「不读文件的客户端」无效，靠 cron/重启/体检三道兜底；③ 首次 D+7 演练（从 tag 检出旧版本并运行）尚未做 |
+| 遗留 | ① ~~`.git` 还没进每晚备份~~ **已于 10:05 补上**：裸仓库 `/vol2/@appdata/trim.knowledgehub/kb.git` + 每晚 03:40 推送，见下一条；② `AGENTS.md` 对「不读文件的客户端」无效，靠 cron/重启/体检三道兜底；③ 首次 D+7 演练（从 tag 检出旧版本并运行）尚未做；④ 裸仓库与主仓库同一块盘，防误删不防坏盘——真要异地需另接外部存储 |
 | commit | `d426d76` 基线 · `c02f155` 机制 · `0cc00b5` 重启+体检接入（参见 `git log --grep 'ISSUES#2026-12-08-git-1'`） |
+
+## 2026-12-08 10:05 补上「第二份历史」+ 交接 tag：历史不再只有一份、不再是匿名改动
+
+| 项 | 内容 |
+|---|---|
+| 现象 | 上一条留下的洞：`.git` 没有任何副本，且 `kb_backup.sh` 里 `--exclude='.git/'`，每晚备份主动绕开历史；仓库里 0 个 tag，接手者无法一眼看出「上一任从哪交到我手上」 |
+| 根因 | 备份脚本是 12-06 之前写的，那时 `.git` 还不存在（仓库 12-08 才建），排除项没跟着更新；tag 的事写在 `AGENTS.md` 里但没做过第一次，等于没验证过 |
+| 修法 | ① 建裸仓库 `/vol2/@appdata/trim.knowledgehub/kb.git`（`--bare`，与主仓库同盘不同目录，防误删 `.git`）；② 新增 `scripts/kb_push_mirror.sh`：`flock` 防重入、失败只记账不阻断主仓库、日志超 2000 行自动截到 500 行（正常时只写整点心跳，避免刷日志）；③ `/etc/cron.d/trim-kb` 追加 `40 3 * * *` 每晚推送（放在 03:30 备份之后，避免两个任务抢 IO）；④ 打两个 tag 并推上去：`baseline-v0`（基线 `d426d76`）、`handoff-dsh-flash-20261208-1000`（本次交接点） |
+| 证据 | ① `git --git-dir=…/kb.git for-each-ref` 输出 `master bfd6135` + 两个 tag，本地 `HEAD` 与远端 `master` 同为 `bfd6135`；② 用 cron 的干净环境实跑（`env -i SHELL=/bin/bash HOME=/home/kevin PATH=/usr/local/bin:/usr/bin:/bin`）推送脚本与快照脚本退出码均 0 —— 排除「手动能跑、crontab 跑不了」；③ `logs/git_mirror.log` 有 `2026-12-08 10:00:30 OK master=bfd6135 tags=2`；④ 快照脚本本轮真自动提交了一次（`bfba2f3 snapshot: 12-08 10:00 · 1 files`），证明 `*/30` 是活的而不是只写了行；⑤ `journalctl -u cron` 无解析报错，`systemctl is-active cron` = active；⑥ 改 `/etc/cron.d/trim-kb` 前已备份为 `trim-kb.bak-beforepush-20261208-1000` |
+| 状态 | 已建（2026-12-08 10:05） |
+| 遗留 | ① 裸仓库同盘，坏盘则两份一起没——要异地得挂外部存储，未做；② 03:40 首次自动推送要等今夜才发生，属「配置已就位、未到点验证」，明早看 `logs/git_mirror.log` 是否有 03:40 心跳才算闭环；③ D+7 从 tag 检出旧版本并运行的演练仍未做 |
