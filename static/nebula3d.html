@@ -90,9 +90,7 @@ const nebulaMat = new THREE.ShaderMaterial({
     gl_FragColor=vec4(col*0.44,1.0);
   }`
 });
-const dome = new THREE.Mesh(new THREE.SphereGeometry(1400, 48, 32), nebulaMat);
-dome.renderOrder = -100;
-scene.add(dome);
+// 雾去掉：不再铺合成星云穹顶，背景就是深空（边缘由 CSS vignette 压暗）
 
 /* ---------- ② 背景星 + 尘埃：加色混合，按距离衰减 ---------- */
 const STAR_VS = `
@@ -132,14 +130,16 @@ function particleLayer(count, rmin, rmax, spread, colFn) {
   const pts = new THREE.Points(geo, mat);
   pts.frustumCulled = false;
   scene.add(pts);
-  return mat;
+  return pts;
 }
-const bgMat = particleLayer(4200, 180, 900, 0.85, () => new THREE.Color().setHSL(0.58 + Math.random()*0.1, 0.55, 0.72 + Math.random()*0.2));
-const dustMat = particleLayer(1600, 8, 120, 0.7, () => new THREE.Color().setHSL(0.6 + Math.random()*0.12, 0.7, 0.55 + Math.random()*0.2));
+const bgPts = particleLayer(4200, 180, 900, 0.85, () => new THREE.Color().setHSL(0.58 + Math.random()*0.1, 0.55, 0.72 + Math.random()*0.2));
+const dustPts = particleLayer(1600, 8, 120, 0.7, () => new THREE.Color().setHSL(0.6 + Math.random()*0.12, 0.7, 0.55 + Math.random()*0.2));
 
 /* ---------- ③ 文档星体：位置/颜色/大小全部来自真实数据 ---------- */
 let dataMat = null, clusters = [], labels = [];
+let basePos = null, posAttr = null, nodeCount = 0;
 const LABELS = document.getElementById('labels');
+const SPIN = 0.052;   // 星系盘自转角速度 rad/s，转一圈约 2 分钟
 
 fetch('/static/atlas3d.json').then(r => r.json()).then(d => {
   document.getElementById('nd').textContent = d.total.toLocaleString();
@@ -177,6 +177,9 @@ fetch('/static/atlas3d.json').then(r => r.json()).then(d => {
   const pts = new THREE.Points(geo, dataMat);
   pts.frustumCulled = false;
   scene.add(pts);
+  basePos = new Float32Array(pos);
+  posAttr = geo.getAttribute('position');
+  nodeCount = n;
 
   clusters.slice().sort((a,b)=>b.n-a.n).forEach(c => {
     if (c.n < 90) return;
@@ -184,7 +187,7 @@ fetch('/static/atlas3d.json').then(r => r.json()).then(d => {
     el.className = 'lb';
     el.innerHTML = c.name + '<i>' + c.n + '</i>';
     LABELS.appendChild(el);
-    labels.push({ el, p: new THREE.Vector3(c.x, c.y, c.z) });
+    labels.push({ el, p: new THREE.Vector3(c.x, c.y, c.z), base: new THREE.Vector3(c.x, c.y, c.z) });
   });
   // 每个星团一朵柔光：径向渐变 sprite，加色混合 —— 星云感的来源
   const cvs = document.createElement('canvas'); cvs.width = cvs.height = 256;
@@ -198,10 +201,10 @@ fetch('/static/atlas3d.json').then(r => r.json()).then(d => {
   const haloTex = new THREE.CanvasTexture(cvs);
   clusters.forEach(c => {
     const m = new THREE.SpriteMaterial({ map: haloTex, color: new THREE.Color(c.col),
-      transparent: true, opacity: c.n > 400 ? 0.11 : 0.075, blending: THREE.AdditiveBlending, depthWrite: false });
+      transparent: true, opacity: c.n > 400 ? 0.045 : 0.03, blending: THREE.AdditiveBlending, depthWrite: false });
     const sp = new THREE.Sprite(m);
     sp.position.set(c.x, c.y, c.z);
-    const sc = 26 + Math.sqrt(c.n) * 3.2;
+    const sc = 12 + Math.sqrt(c.n) * 1.4;
     sp.scale.set(sc, sc, 1);
     sp.renderOrder = -10;
     scene.add(sp);
@@ -211,7 +214,7 @@ fetch('/static/atlas3d.json').then(r => r.json()).then(d => {
 }).catch(e => { console.error(e); });
 
 /* ---------- ④ 镜头：缓慢漂移 + 拖拽/滚轮 ---------- */
-let dist = 96, theta = 0.62, phi = 1.12, t0 = 0;
+let dist = 96, theta = 0.62, phi = 1.12, t0 = parseFloat(qs.get('t') || '0') || 0;
 const target = new THREE.Vector3(0, 0, 0);
 let dragging = false, lx = 0, ly = 0;
 
@@ -222,7 +225,7 @@ function fitCamera() {
   if (dist > 220) dist = 220;
 }
 function placeCamera(t) {
-  if (!STILL) theta = 0.62 + Math.sin(t * 0.05) * 0.18;
+  if (!STILL) theta = 0.62 + Math.sin(t * 0.09) * 0.10;
   const cp = Math.cos(phi), sp = Math.sin(phi);
   camera.position.set(dist * sp * Math.cos(theta), dist * cp + 8, dist * sp * Math.sin(theta));
   camera.lookAt(target);
@@ -243,7 +246,7 @@ canvas.addEventListener('wheel', e => {
 /* ---------- ⑤ 后期：泛光 ---------- */
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.78, 0.55, 0.22);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.62, 0.38, 0.30);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -270,10 +273,25 @@ function drawLabels() {
 let frames = 0;
 function loop() {
   const t = clock.getElapsedTime() + t0;
-  nebulaMat.uniforms.uTime.value = t;
-  bgMat.uniforms.uTime.value = t;
-  dustMat.uniforms.uTime.value = t;
+  bgPts.material.uniforms.uTime.value = t;
+  dustPts.material.uniforms.uTime.value = t;
+  bgPts.rotation.y = t * 0.006;
+  dustPts.rotation.y = -t * 0.010;
   if (dataMat) dataMat.uniforms.uTime.value = t;
+  if (posAttr) {
+    const a = t * SPIN, ca = Math.cos(a), sa = Math.sin(a);
+    const arr = posAttr.array;
+    for (let i = 0; i < nodeCount; i++) {
+      const x = basePos[3*i], z = basePos[3*i+2];
+      arr[3*i] = x * ca - z * sa;
+      arr[3*i+2] = x * sa + z * ca;
+    }
+    posAttr.needsUpdate = true;
+    labels.forEach(l => {
+      const x = l.base.x, z = l.base.z;
+      l.p.set(x * ca - z * sa, l.base.y, x * sa + z * ca);
+    });
+  }
   placeCamera(t);
   composer.render();
   drawLabels();
