@@ -1340,3 +1340,15 @@ python3 dedup_plan.py --restore-manifest attic/dedup-20261207_071958/manifest.js
 | 证据 | ① `diff cron.d/trim-kb.bak-20261207-183719 cron.d/trim-kb` → 只多出 `5 * * * * night_run.sh` 一行，说明 18:37 才补上；② `daemon.log` 末行 `2026-12-04 23:55`；③ 被杀进程 `SID=1101198` 即旧 `night_run.sh`，`PPid=1`、cgroup 在 `dsh-web.service`；④ `bash -n night_run.sh` 通过 |
 | 状态 | 已修（2026-12-07 19:02） |
 | 遗留 | `kb_daemon.sh`、`auto_worker.py` 两个旧入口还在，容易再被误用/误改；下一轮要么删、要么在文件头写死「已废弃，权威调度在 /etc/cron.d/trim-kb」。本轮先不动，避免又开一条战线 |
+
+## 2026-12-08 10:00 版本管理从零建立：0 个 commit 的一夜成果，靠机制而不是靠自觉
+
+| 项 | 内容 |
+|---|---|
+| 现象 | 12-07 19:54~12-08 07:33 一个智能体（GLM 5.4）连续改了 11.5 小时、约 2150 行代码，结束时仓库 **0 个 commit**、476 个文件裸在工作区，历史只有 `backups/audit-20261207_graph/` 里手打的 `.v1`/`.v2`。接手者无法回答「改了哪几处、哪处能单独回滚」。同时项目里**没有任何一个智能体进入目录就会读到的规则文件**（无 `AGENTS.md`/`CLAUDE.md`/`.cursorrules`），规矩只活在人和 `HANDOFF.md` 里，而 HANDOFF 要人提醒才读 |
+| 根因 | 两层：① 从未建立提交动作——项目只有「改文件」，没有「记录改动」，手打 `.bak` 成了事实上的版本管理；② 规则没有载体——写了也没人读到，等于没写。另有一个独立漏洞：`kb_backup.sh` 里 `--exclude='.git/'`，**git 仓库本身没有任何备份** |
+| 修法 | ① 边界：`.gitignore` 补 `*.bak*`、`docs/会话存档/`、`*.zst`，摘 26 个文件出索引（磁盘保留），打基线 `d426d76` 并 `gc`；② 载体：`AGENTS.md`（87 行，5 条硬规矩）+ `CLAUDE.md`/`.cursorrules` 软链同源 + `docs/GIT-版本管理规范.md`（224 行，含恢复手册）；③ 脚本：`scripts/kbc.sh`（语义提交，四行正文 + Issue 号）、`scripts/kb_snapshot.sh`（自动存档，无变化静默、数据目录/2MB 文件一律拒绝）、`scripts/pre-commit`（三道闸门）；④ 闸门：cron `*/30` 自动快照、`restart_app.sh` 重启前自动快照、`doctor.py` 新增「版本库」检查（脏文件 >5 或最早 >2 小时报 WARN） |
+| 证据 | ① 基线 `d426d76`，`.git` 181M → 2.4M（打包 2.2M），索引 449 个文件、`data/sources/logs/shots/venv` 混入 0、最大文件 676KB；② `kbc.sh` 自身提交两次成功（`c02f155`、`0cc00b5`）；③ 快照脚本在克隆仓库实测：自动提交 + 打 tag `night-20261208` + 写 `logs/git-snapshot.log`；④ `pre-commit` 在临时仓库实测拦下 3MB 文件与语法错 `.py`，正常文件放行；⑤ `doctor.py` 输出「· 版本库 2 个文件改动未提交，最早 0.0 小时前；最近提交 0 分钟前」；⑥ `bash -n restart_app.sh`、`py_compile doctor.py` 均通过 |
+| 状态 | 已建（2026-12-08 10:00）。**机制已装，是否立住要看 D+3**：体检「版本库」连续 3 天为 ✓ 才算生效 |
+| 遗留 | ① `.git` 还没进每晚备份——需建裸仓库 `/vol2/@appdata/trim.knowledgehub/kb.git` 并纳入 `kb_backup.sh`，否则 `.git` 误删 = 历史全丢；② `AGENTS.md` 对「不读文件的客户端」无效，靠 cron/重启/体检三道兜底；③ 首次 D+7 演练（从 tag 检出旧版本并运行）尚未做 |
+| commit | `d426d76` 基线 · `c02f155` 机制 · `0cc00b5` 重启+体检接入（参见 `git log --grep 'ISSUES#2026-12-08-git-1'`） |

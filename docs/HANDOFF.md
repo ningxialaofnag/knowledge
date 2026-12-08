@@ -1,6 +1,6 @@
 # 知识中枢 · 交接单（HANDOFF）
 
-更新时间：**2026-12-07 18:58**　｜　写单原因：微信里这一轮上下文太长，用户用 `/new` 开新会话。
+更新时间：**2026-12-08 10:00**（19:00 起由 GLM 5.4 接续，12-08 10:00 增补版本管理机制）　｜　写单原因：微信里这一轮上下文太长，用户用 `/new` 开新会话。
 新会话**没有**上一轮的对话记忆，只有这份文件和 `~/.dsh` 里的记忆快照 —— 先读完再动手。
 
 ---
@@ -16,6 +16,7 @@
 | 重启 | `./restart_app.sh "原因"`（2 秒级；会写维护窗口 `data/stability/maintenance.jsonl`） |
 | 改前端 | **不用重启**：`templates/main.html` 按 mtime 热载（`app.py: main_page()`） |
 | 验收 | `venv/bin/python tools/ui/audit.py` → 末行必须 `== FAIL: 0 ==`（全套 30–60 分钟；日常先跑 `--quick`） |
+| 版本管理 | 开工先 `git log --oneline -10 && git status --short`；收工 `./scripts/kbc.sh "标题"` + 打 tag + 更新本文件。规矩见根目录 `AGENTS.md` |
 
 ---
 
@@ -109,6 +110,9 @@ workdocs 5530 · kpages 852 · 对话 395 天 14187 条
 7. **别让 `tools/*.py` 和标准库同名**：`tools/profile.py` 已踩过一次雷（见 ISSUES 10:30 条）。
    凡新增 `python tools/xxx.py` 这种直接执行的入口，脚本里必须把
    `sys.path` 中的脚本目录摘掉（或改成 `python -m tools.xxx`），否则 torch/cProfile 会崩。
+8. **动代码必留痕**：改动走 `./scripts/kbc.sh "标题"`（提交信息含现象/根因/修法/证据），
+   收工打 `handoff-<名字>-<时间>` tag 并更新本文件。`data/ sources/ logs/ shots/ venv/` 永不进 git；
+   手打 `cp x.py x.py.bak.*` 不再使用（git 就是第二套历史）。细则见根目录 `AGENTS.md`。
 
 ---
 
@@ -163,6 +167,9 @@ pgrep -af "bulk_ingest|kpage"            # 有没有后台作业在跑
 
 ## 8. 变更记录
 
+- **2026-12-08 10:00** 建立版本管理机制（基线 `d426d76`）：新增 `AGENTS.md`（+`CLAUDE.md`/`.cursorrules` 软链）、
+  `docs/GIT-版本管理规范.md`、`scripts/kbc.sh`、`scripts/kb_snapshot.sh`、`scripts/pre-commit`；
+  cron 每 30 分钟自动存档、重启前自动快照、体检新增「版本库」检查。规矩见 §4 第 8 条。
 - **2026-12-07 10:42** 补 §1 状态、§2 入库修复、§4 第 7 条（sys.path 陷阱）、§3 新文件。
 - **2026-12-07 10:20** 本文件重写（Migrate 到新路径后的第一份当前版交接单）。
   旧的 12-05 版内容已被 `docs/接手说明-2026-12-06.md`（迁移说明）与 `docs/ISSUES.md`（逐条台账）取代，
