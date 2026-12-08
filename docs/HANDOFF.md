@@ -26,9 +26,12 @@
 
 - **另一件事：夜间编译整夜把 8 核占满，已停**。12-08 18:00 → 12-09 07:10 一直 ~620% CPU（load 10.2 / 8 核），
   唯一来源是 `night_worker.py`（PID 2795269，624%、75 线程、6 小时 CPU 时间）；根因见 `docs/ISSUES.md` S-13。
-  已 `kill -TERM` 掉 `night_run.sh`(1248611) 与 worker，load 10.2 → 4.3。
-  **没有改任何调度设置**：`schedule.night_start/end` 仍是 18:00–08:30，今晚 18:05 cron 会照旧拉起。
-  要不要限速/缩短窗口/常年关掉，等用户定（选项写在 S-13 里）。
+  已 `kill -TERM` 掉 `night_run.sh`(1248611) 与 worker，load 10.2 → 2.4。
+  **已把设置页「夜间编译」开关关掉**（`schedule.enable_night=false`，落盘 `data/config/system.json`），
+  `night_start/end` 未动（仍 18:00–08:30）。当场跑 `bash night_run.sh` 末行 `[SKIP] 知识编译已在设置页关闭`，
+  所以今晚 18:05 的 cron 不会再拉起。用户想继续编译：设置页 → 系统设置 → 夜间编译，一键打开。
+  限速实测：`OCR_THREADS=3` **无效**（paddle 3.x 不吃它，仍 7~8 线程各 80%）；`taskset -c 0-3` 有效（峰值 338%），
+  但没写进 `night_run.sh` —— 等用户定要不要限核/缩窗口/清积压，选项都在 `docs/ISSUES.md` S-13。
 
 ## 0.0.5 2026-12-09 07:22 演示版定稿：3D 星云页 + 常驻左菜单（今天不再改视觉）
 
