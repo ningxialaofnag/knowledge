@@ -3359,7 +3359,11 @@ function cullGraph(){
     const keep=new Set((GDATA&&GDATA.nodes||[]).map(n=>n.id));
     nodes=graphPickCore(nodes,edges,cap,keep);
   }
-  GDATA={nodes,edges};
+  // 2026-12-08 晚修：裁到「规模」档之后，边必须跟着裁 —— 以前 GDATA 只换了 nodes、edges 还是全量 9.6 万条，
+  // 被裁掉的端点取不到位置就落在原点，画面正中糊成一个白团（选 800/2000 档时最容易看到）。
+  const shown=new Set(nodes.map(n=>n.id));
+  const cut=edges.filter(e=>shown.has(e.from)&&shown.has(e.to));
+  GDATA={nodes,edges:cut};
   updateGraphStats();
   renderGraph();
 }
