@@ -37,6 +37,21 @@
   .tip{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);
        font-size:10px;letter-spacing:.18em;color:#42505f;transition:opacity 1.2s ease;pointer-events:none;white-space:nowrap}
   .tip.off{opacity:0}
+  /* 选中详情卡：点一颗星要能读「它叫什么、属于哪类、跟谁有关」 */
+  #card{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(42px,env(safe-area-inset-bottom));
+        width:min(310px,calc(100vw - 36px));padding:13px 15px 12px;border-radius:10px;
+        background:rgba(8,12,22,.82);border:1px solid rgba(120,160,220,.22);
+        backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+        box-shadow:0 10px 34px rgba(0,0,0,.55);opacity:0;transform:translateY(6px);
+        transition:opacity .22s ease,transform .22s ease;pointer-events:none}
+  #card.on{opacity:1;transform:translateY(0)}
+  #card .cn{font-size:13px;line-height:1.45;color:#eaf3ff;font-weight:500;word-break:break-all}
+  #card .cm{margin-top:4px;font-size:10px;letter-spacing:.1em;color:#7c8ba2}
+  #card .cm em{font-style:normal;color:#9fb4ce}
+  #card .cb{margin-top:9px;padding-top:8px;border-top:1px solid rgba(120,160,220,.14);
+            font-size:10.5px;line-height:1.75;color:#93a6bd;word-break:break-all}
+  #card .cb s{text-decoration:none;color:#5d7089}
+  #card .cb b{font-weight:400;color:#c6d8ee}
   #boot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:10px;
         letter-spacing:.3em;color:#4e5d72;transition:opacity .6s ease}
   #boot.off{opacity:0}
@@ -55,6 +70,7 @@
   <div class="hud hd"><b>知识星云</b><i>KNOWLEDGE NEBULA</i></div>
   <div class="hud ft" id="stat"></div>
   <div class="tip" id="tip">滚轮缩放 · 拖动平移 · 悬停节点 · 点击聚焦</div>
+  <div id="card"></div>
   <div id="boot">布局收敛中</div>
   <div id="err"></div>
 </div>
@@ -477,7 +493,7 @@ function build(data){
   var nodes = data.nodes.map(function(n,i){
     var ci = cix[n.cluster];
     if(ci === undefined){ ci = 0; }
-    return {i:i, id:n.id, label:n.label || String(n.id), ci:ci, x:0, y:0, vx:0, vy:0, deg:0, size:1.7, r:0, kind:0, rgb:[1,1,1]};
+    return {i:i, id:n.id, label:n.label || String(n.id), nb:n.nb || [], ci:ci, x:0, y:0, vx:0, vy:0, deg:0, size:1.7, r:0, kind:0, rgb:[1,1,1]};
   });
   var idx = {};
   nodes.forEach(function(n){ idx[n.id] = n.i; });
@@ -1270,9 +1286,31 @@ function pick(sx, sy){
 }
 
 var nbFlag = null;
+var cardEl = null;   /* tipEl/bootEl 在顶部已声明，这里不能再 var 一次（会把它们覆盖成 null） */
+function renderCard(i){
+  if(!cardEl) cardEl = document.getElementById('card');
+  if(!cardEl) return;
+  if(i < 0 || !G || !G.nodes[i]){ cardEl.classList.remove('on'); return; }
+  if(tipEl) tipEl.classList.add('off');
+  var n = G.nodes[i], c = G.clusters[n.ci];
+  var nb = (n.nb || []).slice(0, 4);
+  var html = '<div class="cn">' + esc(n.full || n.label) + '</div>'
+    + '<div class="cm">' + esc(c ? c.name : '') + ' · 关联 <em>' + n.deg + '</em>' + (n.full && n.full !== n.label ? '' : '') + '</div>';
+  if(nb.length){
+    html += '<div class="cb">' + nb.map(function(t){ return '<b>' + esc(t) + '</b>'; }).join(' · ') + '</div>';
+  }
+  cardEl.innerHTML = html;
+  cardEl.classList.add('on');
+}
+function esc(t){
+  return String(t == null ? '' : t).replace(/[&<>"]/g, function(ch){
+    return ch === '&' ? '&amp;' : ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : '&quot;';
+  });
+}
 function select(i){
   if(sel === i) return;
   sel = i;
+  renderCard(i);
   var N = G.nodes.length, M = G.links.length, I;
   var meta = R.nodesData.meta;
   var ls = R.lineData.sel;
