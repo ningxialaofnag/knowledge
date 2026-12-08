@@ -2625,7 +2625,11 @@ def _gzip_response(resp):
 
 @app.route('/static/<path:fn>')
 def static_files(fn):
-    return send_from_directory(os.path.join(BASE, 'static'), fn, max_age=3600, conditional=True)
+    resp = send_from_directory(os.path.join(BASE, 'static'), fn, max_age=3600, conditional=True)
+    # 页面级 HTML 不缓存：改版后浏览器还拿着上一版，会被当成「没部署/部署错了」
+    if fn.endswith('.html'):
+        resp.headers['Cache-Control'] = 'no-cache, must-revalidate'
+    return resp
 
 
 MAIN_PAGE = ru.read_text(os.path.join(BASE, 'templates/main.html')) if os.path.exists(
