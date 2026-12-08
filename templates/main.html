@@ -971,6 +971,16 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .conv-msg .cm-body{padding:10px 13px;border-radius:9px;font-size:11.5px;line-height:1.75;color:#c2d4e8;word-break:break-word;white-space:pre-wrap}
 .conv-msg.user .cm-body{background:rgba(77,171,247,.1);border:1px solid rgba(77,171,247,.14)}
 .conv-msg.assistant .cm-body{background:var(--card2);border:1px solid rgba(255,255,255,.05)}
+/* 巴比对话里产出的文件（PPT/PDF/表格/图）：2026-12-08 补，之前只同步对话文本、文件没进 */
+.conv-files{margin-bottom:16px;padding:11px 13px;border-radius:10px;background:rgba(255,212,59,.05);border:1px solid rgba(255,212,59,.16)}
+.conv-files .cf-hd{font-size:10px;color:#e0c04a;letter-spacing:.04em;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.conv-files .cf-hd b{font-weight:600;color:#f0d574}
+.conv-files .cf-list{display:flex;flex-direction:column;gap:5px}
+.conv-file{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:7px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.05);text-decoration:none;color:inherit;transition:background .15s,border-color .15s}
+.conv-file:hover{background:rgba(255,212,59,.1);border-color:rgba(255,212,59,.3)}
+.conv-file .cf-ico{flex:0 0 auto;font-size:12px;line-height:1}
+.conv-file .cf-name{flex:1 1 auto;min-width:0;font-size:11px;color:#cfdcf0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv-file .cf-meta{flex:0 0 auto;font-size:9.5px;color:#6b8299;white-space:nowrap}
 .search-card{max-width:1000px;margin:0 auto}
 .search-big{display:flex;gap:10px;margin-bottom:18px}
 .search-big input{flex:1;padding:13px 17px;font-size:13px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--txt);outline:none}
@@ -6275,13 +6285,24 @@ async function loadConvPage(force){
     }
   }catch(e){$('convDayList').innerHTML='<div class="empty">加载失败</div>';}
 }
+function convFilesHtml(files){
+  const fs=files||[];if(!fs.length)return '';
+  const ico={pdf:'📕',pptx:'📊',ppt:'📊',docx:'📄',doc:'📄',xlsx:'📈',xls:'📈',csv:'📈',md:'📝',txt:'📝',html:'🌐',htm:'🌐',png:'🖼️',jpg:'🖼️',jpeg:'🖼️',gif:'🎞️',svg:'🖼️',zip:'🗜️',mp4:'🎬',mp3:'🎵',wav:'🎵'};
+  const rows=fs.map(f=>{
+    const ext=String(f.name||'').split('.').pop().toLowerCase();
+    const kb=(f.size||0)>=1048576?((f.size/1048576).toFixed(1)+'MB'):(Math.max(1,Math.round((f.size||0)/1024))+'KB');
+    const tag=f.linked?'对话里提过':kb;
+    return `<a class="conv-file" href="${esc(encodeURI(f.url||'#'))}" target="_blank" rel="noopener" title="${esc(f.rel||f.name||'')}"><span class="cf-ico">${ico[ext]||'📎'}</span><span class="cf-name">${esc(f.name||'')}</span><span class="cf-meta">${esc(tag)} · ${kb}</span></a>`;
+  }).join('');
+  return `<div class="conv-files"><div class="cf-hd"><span>本日产出的文件</span><b>${fs.length}</b></div><div class="cf-list">${rows}</div></div>`;
+}
 async function openConvDay(day){
   document.querySelectorAll('.conv-day').forEach(x=>x.classList.toggle('active',x.dataset.day===day));
   setText('convTitle','对话 '+day);setText('convMeta','加载中...');
   try{
     const d=await api(convUrl('/api/conversations/'+day));
     setText('convMeta',d.count+' 条消息');
-    $('convMsgs').innerHTML=(d.messages||[]).map(m=>`<div class="conv-msg ${m.role==='user'?'user':'assistant'}"><div class="cm-hd"><span class="conv-src">${esc(m.sender||'对话')}</span><span>${m.role==='user'?'用户':'助手'}</span><span>${esc(m.time||'')}</span></div><div class="cm-body">${esc(m.text||'')}</div></div>`).join('')||'<div class="empty">无消息</div>';
+    $('convMsgs').innerHTML=convFilesHtml(d.files)+(d.messages||[]).map(m=>`<div class="conv-msg ${m.role==='user'?'user':'assistant'}"><div class="cm-hd"><span class="conv-src">${esc(m.sender||'对话')}</span><span>${m.role==='user'?'用户':'助手'}</span><span>${esc(m.time||'')}</span></div><div class="cm-body">${esc(m.text||'')}</div></div>`).join('')||'<div class="empty">无消息</div>';
     $('convMsgs').scrollTop=0;
   }catch(e){setText('convMeta','加载失败');$('convMsgs').innerHTML=`<div class="empty">${esc(e.message)}</div>`;}
 }
