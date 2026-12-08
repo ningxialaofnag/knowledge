@@ -368,7 +368,7 @@ function fitCamera() {
   const vw = Math.max(320, innerWidth - railOffset());
   const tanV = Math.tan(THREE.MathUtils.degToRad(55 * 0.5));
   const tanH = tanV * (vw / innerHeight);
-  let k = Math.max(r / tanV, (r * 0.72) / tanH);
+  let k = Math.max(r / tanV, (r * 0.92) / tanH * 1.26);
   fitDist = Math.min(300, k);
   camDist = camDistGoal = fitDist;
 }
@@ -557,13 +557,16 @@ function placeDocLabels() {
 function placeClusterLabels() {
   placed.length = 0;
   const ca = Math.cos(spinAngle), sa = Math.sin(spinAngle);
-  const sorted = clusterEls.slice().sort((a, b) => b.c.n - a.c.n).slice(0, MOBILE ? 5 : 14);
+  /* 屏越窄，能放下的名字越少：768 竖屏放 14 个会糊成一团（2026-12-09 截图核对） */
+  const narrow = innerWidth < 900;
+  const sorted = clusterEls.slice().sort((a, b) => b.c.n - a.c.n)
+    .slice(0, MOBILE ? 5 : (narrow ? 8 : 14));
   clusterEls.forEach(l => { if (MOBILE && sorted.indexOf(l) < 0) { l.el.style.opacity = '0'; } });
   sorted.forEach((l, li) => {
     const stagger = (li % 2 ? 15 : -15);
     const p = projectPoint(l.base.x * ca - l.base.z * sa, l.base.y, l.base.x * sa + l.base.z * ca);
     let ok = p.vis;
-    const minGap = MOBILE ? 100 : 92;
+    const minGap = MOBILE ? 100 : (narrow ? 118 : 92);
     for (const q of placed) { if (Math.hypot(q.x - p.x, q.y - p.y) < minGap) { ok = false; break; } }
     if (ok) placed.push(p);
     l.el.style.transform = 'translate(-50%,-50%) translate(' + p.x.toFixed(1) + 'px,' + (p.y + stagger).toFixed(1) + 'px)';

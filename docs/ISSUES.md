@@ -1756,7 +1756,7 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 
 证据：① 1600×900 `shots/graph_rail_desk.png`（菜单 + 星系居中）、1440×900 `shots/graph_rail_panel.png`（点名字右侧详情）、
 768×1024 `shots/graph_rail_tablet.png`（不再切边）、390×844 `shots/graph_rail_phone.png` / `graph_rail_phone_menu.png`（☰ 抽屉）。
-② 浮层条目实测 `href=/?page=dash|agent|search|docs|wiki|extlib|eval|conv|settings`，计数 9,632 / 101,488 / 17,363；
+② 768 竖屏只放最大的 8 个名字（间距 118px），不再糊成一团；浮层条目实测 `href=/?page=dash|agent|search|docs|wiki|extlib|eval|conv|settings`，计数 9,632 / 101,488 / 17,363；
 `/?page=docs` 打开后 `.view.active=#v-docs`、标题「文档管理」。③ `curl -sI /static/nebula3d.html` → `cache-control: no-cache, must-revalidate`；
 `/static/three/build/three.module.js` → `public, max-age=3600`。④ `tools/ui/audit.py` 全档位末行 `== FAIL: 0 ==`。
 
