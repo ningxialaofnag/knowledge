@@ -3640,7 +3640,7 @@ function guBuild(gn,ge){
         sc.set(t,(sc.get(t)||0)+1/Math.log(1+(gtc.get(t)||1)));cnt.set(t,(cnt.get(t)||0)+1);}}
     let bt=null,bv=0;sc.forEach((v,t)=>{if(cnt.get(t)>=2&&v>bv){bv=v;bt=t;}});
     c.name=String(bt||(ent&&ent.label)||c.hub.label||'').slice(0,18);c.named=!!bt||!!ent;
-    c.r=24+13*Math.sqrt(c.n);c.rT=c.r;cls.push(c);}
+    c.r=34+17*Math.sqrt(c.n);c.rT=c.r;cls.push(c);}
   cls.sort((a,b)=>b.n-a.n);
   cls.forEach((c,i)=>{c.id=i;c.g.cls.push(c.id);});
   /* ③ 摆位：星球在星系里盘着（大的在中间）；星系在宇宙里摆开，再给前后深度 → 一个球 */
@@ -3651,10 +3651,10 @@ function guBuild(gn,ge){
         if(ok){bx=x;by=y;break;}}}
       c.mx=bx;c.my=by;});};
   for(const g of GU.gal){const pl=g.cls.map(i=>cls[i]);
-    place(pl,c=>c.r,0.90);pl.forEach(c=>{c.ox=c.mx;c.oy=c.my;});
+    place(pl,c=>c.r,0.58);pl.forEach(c=>{c.ox=c.mx;c.oy=c.my;});
     g.r=pl.reduce((m,c)=>Math.max(m,Math.hypot(c.ox,c.oy)+c.r),40);}
   const gal=GU.gal.slice().sort((a,b)=>b.members.length-a.members.length);
-  gal.forEach(g=>{g.n=g.members.length;});place(gal,g=>g.r,0.80);
+  gal.forEach(g=>{g.n=g.members.length;});place(gal,g=>g.r,0.72);
   // 尺寸归一化：不管分出多少星系，都让「适配全图」正好落在 0.5 倍上 —— 后面出点、出字的门槛都相对 GU.z0 来算
   const gEl=$('graphCanvas'),vw=gEl.clientWidth||1100,vh=gEl.clientHeight||700;
   let RB=1;gal.forEach(g=>{RB=Math.max(RB,Math.hypot(g.mx,g.my)*1.43+g.r*1.3);});
