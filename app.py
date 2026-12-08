@@ -4,7 +4,7 @@
 改动要点: 输入校验 / 可选认证 / CORS 收敛 / gzip+ETag 缓存 / 原子配置写入 /
 上传白名单 / 动态统计 / 健康检查 / 统一错误响应。
 """
-import os, sys, json, time, glob, gzip, hashlib, shutil, threading, logging, subprocess
+import os, sys, re, json, time, glob, gzip, hashlib, shutil, threading, logging, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault('HF_HUB_OFFLINE', '1')
 os.environ.setdefault('OMP_NUM_THREADS', '8')
@@ -474,6 +474,64 @@ def api_writing_run_get(run_id):
 _WRITING_RUNS = {}
 
 
+_DL_KEYS = {
+    'docx': ('定稿文稿',
+             'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+    'audit_xlsx': ('合规差异核查表',
+                   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+    'pending_md': ('待人工确认疑点清单', 'text/markdown; charset=utf-8'),
+    'materials_md': ('素材索引清单', 'text/markdown; charset=utf-8'),
+}
+
+
+@app.route('/api/dl')
+def api_dl():
+    """交付物下载：?run=<run_id>&f=<docx|audit_xlsx|pending_md|materials_md>。
+
+    对话里原先印的是服务器绝对路径（/vol2/@appdata/.../方案_定稿.docx）——手机上既点不开
+    也下不下来，等于四件交付物交不出去。这里只认运行记录 outputs 里登记过的四个键，
+    不接受任意路径，免得变成读整台服务器的口子。
+    """
+    run_id = (request.args.get('run') or '').strip()
+    key = (request.args.get('f') or '').strip()
+    if not re.fullmatch(r'\d{8}_\d{6}_[0-9a-f]{6}', run_id or ''):
+        return jsonify({'ok': False, 'error': 'run 不合法'}), 400
+    if key not in _DL_KEYS:
+        return jsonify({'ok': False, 'error': 'f 不合法'}), 400
+    rec = os.path.join(config.DATA_DIR, 'writing_v2', 'runs', run_id + '.json')
+    try:
+        with open(rec, encoding='utf-8') as f:
+            outs = (json.load(f).get('outputs') or {})
+    except Exception:  # noqa: BLE001 记录不存在/坏了都当没有
+        return jsonify({'ok': False, 'error': '没有这次运行记录'}), 404
+    path = outs.get(key) or ''
+    if not path or not os.path.isfile(path):
+        return jsonify({'ok': False, 'error': '文件不在了'}), 404
+    return send_file(path, as_attachment=True, download_name=os.path.basename(path),
+                     mimetype=_DL_KEYS[key][1])
+
+
+def _dl_links(rep):
+    """四件交付物 → 前端可点的下载按钮（手机上没有「服务器路径」这回事）。"""
+    run_id = (rep or {}).get('run_id') or ''
+    outs = (rep or {}).get('outputs') or {}
+    if not run_id:
+        return []
+    files = []
+    for key in _DL_KEYS:
+        p = outs.get(key) or ''
+        try:
+            size = os.path.getsize(p) if p and os.path.isfile(p) else 0
+        except OSError:
+            size = 0
+        if not size:
+            continue
+        files.append({'key': key, 'label': _DL_KEYS[key][0],
+                      'name': os.path.basename(p), 'size': size,
+                      'url': '/api/dl?run=%s&f=%s' % (run_id, key)})
+    return files
+
+
 def _writing_answer(rep, q):
     """把流水线报告转成对话窗口能直接读的一段话（附交付物路径）。"""
     if not rep.get('ok'):
@@ -560,6 +618,7 @@ def _writing_answer(rep, q):
             mark = {'pass': '✓', 'fail': '✗', 'warn': '!'}.get(str(x.get('verdict')), '·')
             lines.append('- %s %s %s' % (mark, x.get('name'), str(x.get('note') or '')[:40]))
     return {'ok': True, 'mode': 'writing', 'answer': '\n'.join(lines),
+            'files': _dl_links(rep),
             'evidence': [], 'report': rep,
             'workflow': wf, 'steps': rep.get('steps') or [],
             'gate': {'draft': (wf.get('draft_gate') or {}).get('pass'),
