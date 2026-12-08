@@ -538,13 +538,103 @@ def _writing_answer(rep, q):
             'outputs': outs, 'run_id': rep.get('run_id')}
 
 
+# ---------- 派活（六步流水线）的异步收单与取件 ----------
+# 一次出稿 60~90 秒。旧做法是让浏览器举着一条 /api/ask 连接等到底，
+# 中间任何一跳超时（飞牛远程接入、手机 4G/5G 切网、微信内嵌浏览器）都会把连接掐断，
+# 前端只拿到半截回包 → “问答请求失败：响应不是合法 JSON”。
+# 现在改成：POST 立刻返回 task_id（亚秒级），前端每 2 秒 GET 一次取进度/结果。
+ASK_JOBS = {}
+ASK_JOB_LOCK = threading.Lock()
+ASK_JOB_TTL = 3600           # 结果留一小时，够用户来回切页面再取
+
+
+def _ask_job_gc(now=None):
+    now = now or time.time()
+    with ASK_JOB_LOCK:
+        for k, v in list(ASK_JOBS.items()):
+            if now - float(v.get('t0') or now) > ASK_JOB_TTL:
+                ASK_JOBS.pop(k, None)
+
+
+def _ask_task_sync(q, provided, sid, kind, t0):
+    """同步跑一次流水线（供 /api/ask 带 sync=true 的内部调用与自测）。"""
+    import writing_v2.pipeline as WPL
+    import agent_flow
+    _wid = ''
+    try:
+        import agent_materials as _AM
+        _wid = _AM.work_id_of(sid) if sid else ''
+    except Exception:                               # noqa: BLE001
+        _wid = ''
+    rep = WPL.run_task(q, hints={'provided': provided, 'sid': sid,
+                                 'work_id': _wid})
+    d = _writing_answer(rep, q)
+    if not d.get('ok'):
+        # 流水线拒稿（无素材/解析失败）不是接口错误：把原因当回答展示，
+        # 用户能看到「卡在哪一步、缺什么」，而不是一句「请求失败」。
+        d['ok'] = True
+        d['writing_failed'] = True
+    d['trace'] = agent_flow.writing_trace(rep)
+    d['flow'] = 'write'
+    d['intent'] = kind
+    d['provided_count'] = len(provided)
+    d['elapsed_ms'] = round((time.time() - t0) * 1000, 1)
+    return d
+
+
+def _ask_job_run(tid, q, provided, sid, kind, t0):
+    try:
+        d = _ask_task_sync(q, provided, sid, kind, t0)
+        with ASK_JOB_LOCK:
+            job = ASK_JOBS.get(tid)
+            if job is not None:
+                job.update(status='done', result=d, finished=time.time())
+    except Exception as e:                          # noqa: BLE001
+        ru.log.warning('写作流水线失败（异步）: %s', e)
+        with ASK_JOB_LOCK:
+            job = ASK_JOBS.get(tid)
+            if job is not None:
+                job.update(status='error', error=str(e)[:300],
+                           finished=time.time())
+
+
+def _ask_job_start(q, provided, sid, kind):
+    _ask_job_gc()
+    tid = os.urandom(8).hex()
+    t0 = time.time()
+    with ASK_JOB_LOCK:
+        ASK_JOBS[tid] = {'status': 'running', 't0': t0, 'q': q[:120],
+                         'sid': sid, 'result': None, 'error': ''}
+    threading.Thread(target=_ask_job_run, args=(tid, q, provided, sid, kind, t0),
+                     name='ask-job-' + tid, daemon=True).start()
+    return tid
+
+
+@app.route('/api/ask_result')
+def api_ask_result():
+    """取派活进度/结果：status=running|done|error。"""
+    tid = (request.args.get('tid') or '').strip()
+    with ASK_JOB_LOCK:
+        job = ASK_JOBS.get(tid)
+        if not job:
+            return jsonify({'ok': False, 'error': '任务不存在或已过期'}), 404
+        out = {'ok': True, 'status': job.get('status'),
+               'elapsed_ms': round((time.time() - float(job.get('t0') or time.time())) * 1000)}
+        if job.get('status') == 'done':
+            out['result'] = job.get('result')
+        elif job.get('status') == 'error':
+            out['error'] = job.get('error') or '出稿失败'
+    return jsonify(out)
+
+
 @app.route('/api/ask', methods=['POST'])
 def api_ask():
     """基于证据的 LLM 问答（带引用、多轮、过滤、用户提供的资料）。
 
     2026-12-06 起按意图分流：问知识 → 向量检索 + 证据合成；
     派活 → writing_v2 六步流水线（资料提供区给的材料排第一位）。
-    两条链的步骤条回填的都是真实耗时，页面上看到的流程就是真跑过的流程。
+    2026-12-08 起派活默认异步收单（返回 task_id，前端轮询 /api/ask_result），
+    避免长时间举着连接被中间网关掐断。
     """
     if not _rate_ok('ask2:' + (request.remote_addr or '?'), limit=40, window=60):
         return jsonify({'ok': False, 'error': '提问过于频繁, 请稍后再试'}), 429
@@ -577,31 +667,21 @@ def api_ask():
     except Exception:                               # noqa: BLE001
         kind = {'is_task': False}
     if kind.get('is_task') and body.get('writing', True) is not False:
-        try:
-            import writing_v2.pipeline as WPL
-            import agent_flow
-            _wid = ''
+        # 派活默认走「先收单、后轮询」：六步流水线要 60~90 秒，
+        # 让浏览器举着一条连接干等这么久，中间任何一跳（远程接入、手机切网、
+        # 微信内嵌浏览器）都会把它掐断——前端就只拿到半截回包，报「响应不是合法 JSON」。
+        # 2026-12-08 用户手机端实测：服务端 200 出稿成功，页面却报 JSON 非法。
+        if body.get('sync') is True:
             try:
-                import agent_materials as _AM
-                _wid = _AM.work_id_of(sid) if sid else ''
-            except Exception:                   # noqa: BLE001
-                _wid = ''
-            rep = WPL.run_task(q, hints={'provided': provided, 'sid': sid,
-                                         'work_id': _wid})
-            d = _writing_answer(rep, q)
-            if not d.get('ok'):
-                # 流水线拒稿（无素材/解析失败）不是接口错误：把原因当回答展示，
-                # 用户能看到「卡在哪一步、缺什么」，而不是一句「请求失败」。
-                d['ok'] = True
-                d['writing_failed'] = True
-            d['trace'] = agent_flow.writing_trace(rep)
-            d['flow'] = 'write'
-            d['intent'] = kind
-            d['provided_count'] = len(provided)
-            d['elapsed_ms'] = round((time.time() - t) * 1000, 1)
-            return jsonify(d)
-        except Exception as e:                      # noqa: BLE001
-            ru.log.warning('写作流水线失败，回退问答: %s', e)
+                return jsonify(_ask_task_sync(q, provided, sid, kind, t))
+            except Exception as e:                  # noqa: BLE001
+                ru.log.warning('写作流水线失败，回退问答: %s', e)
+        else:
+            tid = _ask_job_start(q, provided, sid, kind)
+            return jsonify({'ok': True, 'async': True, 'task_id': tid,
+                            'flow': 'write', 'intent': kind,
+                            'provided_count': len(provided),
+                            'hint': '六步流水线已开始，出稿后自动显示'})
     try:
         import qa_engine
         d = qa_engine.answer(q, k=k, history=history, filters=filters,
