@@ -217,10 +217,25 @@ def run_task(task_text: str, *, hints: dict | None = None,
             'skipped': [i for i in rev['issues'] if i.get('status') == 'skipped'],
         }
 
+        # 审稿/改稿会顺手写进素材里没有的数字（实测：改后正文出现「7658 份工作文档」，
+        # 素材只有 7700/7782）。起草那一步已经按同一把尺子打过标，改后稿没人再量，
+        # 这种数字就一路滑到终审。这里对改后正文补跑一次确定性打标，宁可多标不可漏标。
+        try:
+            marked, extra = D.mark_unsupported(state['revise']['text'],
+                                               state['route']['materials'])
+            if extra:
+                state['revise']['text'] = marked
+                state['revise']['marked_after_revise'] = len(extra)
+                steps.append({'name': '改后稿补标（无依据句）', 'status': 'warn', 'ms': 0,
+                              'detail': '改稿新写进 %d 处无素材依据的表述，已加标记交人工'
+                                        % len(extra)})
+        except Exception as e:              # noqa: BLE001
+            ru.log.warning('改后稿补标失败: %s', e)
+
         # 终审前用「改后正文」重算核查表：拿第一轮的旧核查表判第二轮，
         # 改好的问题会一直在表里，永远判不过（实测踩过）。
         if rounds > 1:
-            st_a = _step('6a/7 复核核查表（改后稿）', A.audit, rev['text'],
+            st_a = _step('6a/7 复核核查表（改后稿）', A.audit, state['revise']['text'],
                          state['route']['materials'], state['spec'],
                          state['route'].get('conflicts') or [], use_llm=use_llm)
             steps.append(st_a)
@@ -235,7 +250,7 @@ def run_task(task_text: str, *, hints: dict | None = None,
         # ---- 6 终审校核审计（终审智能体） ----
         st = _step(('6/7 终审校核审计（终审智能体）' if rounds == 1
                     else '6c/7 终审复核（第 %d 轮）' % rounds),
-                   AG.final_agent, rev['text'], state['spec'], preset,
+                   AG.final_agent, state['revise']['text'], state['spec'], preset,
                    state['audit'], state['route']['materials'],
                    use_llm=use_llm, round_no=rounds)
         steps.append(st)
@@ -249,7 +264,7 @@ def run_task(task_text: str, *, hints: dict | None = None,
             break
         # 终审不通过 → 打回审稿再改一轮（最多 2 轮），绝不假装通过
         nd = dict(state['draft'])
-        nd['text'] = rev['text']
+        nd['text'] = state['revise']['text']
         state['draft'] = nd
         steps.append({'name': '6d/7 终审打回（第 %d 轮未通过）' % rounds, 'status': 'warn',
                       'ms': 0, 'detail': '；'.join(fgate['reasons'])[:240]})
