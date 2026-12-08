@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05070c">
-<link rel="icon" href="/static/icon-192.png">
+<link rel="icon" href="static/icon-192.png">
 <title>知识神经图 · 知识中枢</title>
+<script>/* 子路径部署（飞牛反代 /kb/）下，站内跳转必须带上这个基址；写死 '/neural' 会跳到域名根，远程就是 404 */
+window.KB_BASE=(function(){var p=location.pathname;return /\/$/.test(p)?p:p.replace(/[^\/]*$/,'');})();</script>
 <style>
   :root{
     --bg:#05070c; --ink:#e8f0fb; --muted:#7d8fa6; --dim:#54657b;
@@ -200,7 +202,7 @@
     <div class="grow"></div>
     <div class="live"><span class="dot"></span><span>实时同步</span></div>
     <button class="btn" id="refresh">刷新</button>
-    <a class="btn ghost" href="/">回工作台</a>
+    <a class="btn ghost" href="./">回工作台</a>
   </header>
 
   <main>
@@ -370,7 +372,7 @@ function bindHover(){
       show(ev,'<b>'+esc(t.name)+'</b> <em>'+NUM(t.count)+'</em> 条关联<br><span style="color:#7d8fa6;font-size:11px">点一下进语义检索</span>');
     });
     node.addEventListener('mouseleave',hide);
-    node.addEventListener('click',function(){ location.href='/?page=search&q='+key; });
+    node.addEventListener('click',function(){ location.href=KB_BASE+'?page=search&q='+key; });
     node.addEventListener('touchstart',function(ev){
       var nm=decodeURIComponent(key), t=(state.data.topics||[]).filter(function(x){return x.name===nm;})[0];
       if(t&&ev.touches[0]){ show(ev.touches[0],'<b>'+esc(t.name)+'</b> <em>'+NUM(t.count)+'</em>'); setTimeout(function(){tip.classList.remove('on');},1600); }
@@ -385,7 +387,7 @@ function bindHover(){
     node.style.cursor='pointer';
     node.addEventListener('mousemove',function(ev){ show(ev,'<b>'+esc(dm.label)+'</b> <em>'+NUM(dm.count)+'</em><br><span style="color:#7d8fa6;font-size:11px">占全库 '+pct+'% · '+esc(dm.note)+'</span>'); });
     node.addEventListener('mouseleave',hide);
-    node.addEventListener('click',function(){ location.href='/?page=graph'; });
+    node.addEventListener('click',function(){ location.href=KB_BASE+'?page=graph'; });
   });
 }
 
@@ -455,7 +457,7 @@ function renderPanels(d){
       '<div class="bar"><i style="width:'+w+'%;background:'+col+'"></i></div></button>';
   }).join('');
   Array.prototype.forEach.call(document.querySelectorAll('.rank'),function(b){
-    b.addEventListener('click',function(){ location.href='/?page=search&q='+b.getAttribute('data-t'); });
+    b.addEventListener('click',function(){ location.href=KB_BASE+'?page=search&q='+b.getAttribute('data-t'); });
   });
 
   var t=new Date(((d.ts||0)*1000)||Date.now());

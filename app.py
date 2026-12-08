@@ -312,8 +312,9 @@ def webmanifest():
         'name': '知识中枢',
         'short_name': '知识中枢',
         'description': 'LLM Wiki 企业知识库 · 检索、浏览、沉淀',
-        'start_url': '/',
-        'scope': '/',
+        # 相对路径：反代到 /kb/ 子路径时，'./' 解析为 /kb/，写死 '/' 会打开域名根
+        'start_url': './',
+        'scope': './',
         'display': 'standalone',
         'orientation': 'any',
         'background_color': '#0b1526',
