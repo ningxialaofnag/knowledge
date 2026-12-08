@@ -76,6 +76,9 @@
             border-bottom:1px solid rgba(157,198,245,.35);padding-bottom:1px}
   .card .go:hover{color:#cfe4ff}
 
+  @media (max-width:360px){
+    .ft{font-size:9px;letter-spacing:.06em}
+  }
   @media (max-width:480px){
     .hd b{font-size:12px;letter-spacing:.3em}.hd i{font-size:7.5px}
     .tip{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 24px);font-size:9px}
@@ -1523,6 +1526,8 @@ function hideTip(){ tipEl.classList.add('off'); }
 if(matchMedia('(pointer:coarse)').matches){
   tipEl.textContent = '双指缩放 · 单指拖动 · 轻点聚焦';
 }
+/* 提示不用一直挂着：看懂了就该退场，小屏上还会和底部数字打架 */
+setTimeout(function(){ tipEl.classList.add('off'); }, 7000);
 
 /* ---------------------------------------------------------------- 11. 启动 */
 var DEBUG = /[?&]debug/.test(location.search);
