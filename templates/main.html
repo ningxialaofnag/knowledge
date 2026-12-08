@@ -17,6 +17,7 @@
 <script>/* 子路径部署（飞牛反代 /kb/）下，整页跳转必须带基址；写死 '/nebula' 会跳到域名根，远程就是 404 */
 window.KB_ROOT=(function(){var p=location.pathname;return /\/$/.test(p)?p:p.replace(/[^\/]*$/,'');})();</script>
 <script src="static/force-graph.min.js"></script>
+<script src="static/graph-gl.js?v=20261208f"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -402,6 +403,7 @@ a{color:var(--cyan);text-decoration:none}
     radial-gradient(circle at 50% 46%,#070f1c 0%,#03070d 58%,#010205 100%)}
 #graphStars{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
 #graphCanvas{width:100%;height:100%;position:relative;z-index:1;background:transparent}
+body.ggl #graphStars{display:none}
 .graph-card::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:4;background:radial-gradient(circle at 50% 45%,transparent 58%,rgba(0,0,0,.42) 100%)}
 .legend-item{cursor:pointer;transition:opacity .18s,color .18s;user-select:none}
 .legend-item.off{opacity:.3;text-decoration:line-through}
@@ -1945,6 +1947,8 @@ const TYPE_NAMES={source:'文档',entity:'实体',concept:'概念',conversation:
 const TYPE_ICONS={source:'▤',entity:'◈',concept:'◇',conversation:'◷',decision:'◆',idea:'✦'};
 const STATUS={completed:{label:'已完成',color:'#51cf66'},processing:{label:'处理中',color:'#4dabf7'},pending:{label:'待处理',color:'#7d93ad'},failed:{label:'异常',color:'#ff6b6b'}};
 let S={}, GG=null, GDATA=null, GDEG={}, GPOS={}, GLAYOUT='force';
+let GL2D=false;      // 此刻是不是「显卡画法」在画（星云宇宙视图、且设备支持）；另外两种固定排布和旧设备仍是原来的画法
+let GL_WANT=false;try{GL_WANT=!!(window.GraphGL&&GraphGL.supported&&GraphGL.supported());}catch(e){}
 let KPAGES=[], KCAT='全部', KID=null;
 let UNLIST_ROWS=[], NAV_WIKI_TOTAL=0;
 let AGENT={busy:false,history:[],current:null,mode:'answer',filters:new Set(),sid:'',welcomeHTML:'',trace:[],threads:{}};
@@ -3316,7 +3320,7 @@ function syncGraphPoll(){
   if(GRAPH_CFG.interval<1000)return;
   GRAPH_POLL=setInterval(()=>{if(!document.hidden)loadGraph(false,true);},GRAPH_CFG.interval);
 }
-let GRAW=null, GRAPH_SCALE=(Math.min(window.innerWidth,window.innerHeight||999)<620?2000:0), GDRAGGING=false;   // 桌面默认全部（用户要的是点够密），手机 2000；吃力时自动退回 2000
+let GRAW=null, GRAPH_SCALE=((Math.min(window.innerWidth,window.innerHeight||999)<620&&!GL_WANT)?2000:0), GDRAGGING=false;   // 桌面默认全部（用户要的是点够密），手机 2000；吃力时自动退回 2000
 function applyGraphData(res){
   const prev=GRAW;GRAW=res;
   // 这次刷新相对上一次，是「长了一点」还是「换了一批」：只长了一点就原地生长，不重新分团、不拉镜头
@@ -3396,7 +3400,8 @@ async function loadGraph(force,silent){
     GRAPH_ETAG=r.headers.get('ETag');
     applyGraphData(await r.json());
   }catch(e){
-    $('graphCanvas').innerHTML=`<div class="empty" style="padding-top:80px">图谱加载失败：${esc(e.message)}</div>`;
+    if(GG&&GL2D){guToast('图谱这次没刷新成功（画面还是上一次的）：'+e.message);}
+    else $('graphCanvas').innerHTML=`<div class="empty" style="padding-top:80px">图谱加载失败：${esc(e.message)}</div>`;
   }
 }
 function updateGraphStats(){
@@ -3550,7 +3555,7 @@ const GU={gal:[],cls:[],nodeById:new Map(),t:0,last:0,ts:1,tsT:1,hover:null,px:-
           idleT:0,idleWait:6000,labT:0,zL:0,zr:1,z0:0.5,sizeK:1,raf:0,fr:0,mctx:null,neb:{},pulse:[],fly:null,fl:null,inc:null};
 /* 星系的颜色：常见类别固定一种，其余按出现先后从备用色里取。颜色只用来区分星系，不再一种节点一种色 */
 const GU_CAT_COL={'制度':[176,150,255],'技术方案':[92,214,222],'项目':[96,156,255],'汇报':[112,226,178],
-                  '规范':[150,206,255],'其他':[255,198,128],'素材与成稿':[255,176,150],'未分类':[142,158,186]};
+                  '规范':[150,206,255],'其他':[255,198,128],'素材与成稿':[255,176,150],'未分类':[246,132,196]};
 const GU_COL_POOL=[[255,158,190],[140,232,200],[206,176,255],[255,220,132],[126,204,255],[188,224,122],[255,170,120]];
 const GU_NONE='未分类';
 function _hash(s){let h=2166136261;s=String(s);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0)/4294967296;}
@@ -3611,7 +3616,7 @@ function guBuild(gn,ge){
         sc.set(t,(sc.get(t)||0)+1/Math.log(1+(gtc.get(t)||1)));cnt.set(t,(cnt.get(t)||0)+1);}}
     let bt=null,bv=0;sc.forEach((v,t)=>{if(cnt.get(t)>=2&&v>bv){bv=v;bt=t;}});
     c.name=String(bt||(ent&&ent.label)||c.hub.label||'').slice(0,18);c.named=!!bt||!!ent;
-    c.r=20+9*Math.sqrt(c.n);c.rT=c.r;cls.push(c);}
+    c.r=24+13*Math.sqrt(c.n);c.rT=c.r;cls.push(c);}
   cls.sort((a,b)=>b.n-a.n);
   cls.forEach((c,i)=>{c.id=i;c.g.cls.push(c.id);});
   /* ③ 摆位：星球在星系里盘着（大的在中间）；星系在宇宙里摆开，再给前后深度 → 一个球 */
@@ -3636,9 +3641,14 @@ function guBuild(gn,ge){
     g.spin=(_hash(g.name+'s')-0.5)*0.05;g.phase=_hash(g.name+'p')*6.2832;g.__a=0;g.__cap=0;
     for(const ci of g.cls){const c=cls[ci];c.ox*=K;c.oy*=K;c.r*=K;c.rT=c.r;c.mz=g.mz+(_hash(c.id+'m')-0.5)*g.r*0.5;
       c.spin=(_hash(c.hub.id+'s')-0.5)*0.2;c.spinT=c.spin;c.phase=_hash(c.hub.id+'p')*6.2832;c.__a=0;c.__cap=0;
-      c.members.forEach((n,k)=>{n.__c=c;n.__g=g;n.__rn=k===0?0:Math.sqrt(k/Math.max(c.n-1,1))*0.92;
-        n.__a0=k*2.399963+c.phase;n.__z=(_hash(n.id)-0.5)*Math.min(n.__rn*c.r,c.r*0.5)*0.8;n.__ph=_hash(n.id+'w')*6.2832;n.__pin=0;n.__born=0;});}});
-  GU.gal=gal;GU.cls=cls;GU.RZ=Math.max(Rball,300);GU.k=K;
+      c.members.forEach((n,k)=>{n.__c=c;n.__g=g;n.__rn=k===0?0:(0.07+Math.pow(k/Math.max(c.n-1,1),0.54)*0.88)*(0.86+0.28*_hash(n.id+'r'));const AR=2+(_hash(c.hub.id+'arm')<0.5?1:0);
+        n.__a0=_hash(n.id+'s')<0.25?_hash(n.id+'t')*6.2832:(k%AR)*(6.2832/AR)+c.phase+n.__rn*2.7+(_hash(n.id+'a')-0.5)*(0.9+1.6*n.__rn);n.__z=(_hash(n.id)-0.5)*Math.min(n.__rn*c.r,c.r*0.5)*0.8;n.__ph=_hash(n.id+'w')*6.2832;n.__pin=0;n.__born=0;});}});
+  GU.gal=gal;GU.cls=cls;GU.RZ=Math.max(Rball,300);GU.k=K;GU.bb=null;GU.ax=1;GU.ay=1;
+  if(GL_WANT&&GLAYOUT!=='radial'&&GLAYOUT!=='cluster'){
+    const aw=Math.max(200,vw-48),ah=Math.max(200,vh-120),ar=aw/ah;
+    if(ar>=1.1){GU.ax=Math.min(2.3,Math.sqrt(ar)*1.5);}else if(ar<=0.9){GU.ay=Math.min(2.1,Math.sqrt(1/ar)*1.5);}
+    let rx=100,ry=100;gal.forEach(g=>{const d=Math.hypot(g.mx,g.my);rx=Math.max(rx,d*GU.ax+g.r*1.08);ry=Math.max(ry,d*GU.ay+g.r*1.08);});
+    GU.bb=[-rx,-ry,rx,ry];}
   // 重新分级摆位之后，自动镜头还认得原来要去的那个星系/星球（按名字找回来），不会因为后台更新了图谱就从头再飞一遍
   {const cam=GU.cam;if(cam.on&&cam.tg){const g=gal.find(x=>x.name===cam.tg.name),sn=cam.sub&&cam.sub.name;
     if(g){cam.tg=g;cam.sub=sn?g.cls.map(i=>cls[i]).find(c=>c.name===sn)||null:null;}else{cam.on=false;GU.idleT=performance.now();}}}
@@ -3671,8 +3681,8 @@ function guGrow(fresh,ge){
     if(!c){c={id:GU.cls.length,g,members:[],n:0,hub:n,name:String(n.label||'').slice(0,18),named:false,r:0,rT:0,ox:0,oy:0,mz:0,
              spin:0.06,spinT:0.06,phase:0,__a:0,__cap:0,px:0,py:0,__x:null};
       const a=GU.cls.length*2.399963,rr=g.r*(0.25+0.6*_hash(n.id));c.ox=Math.cos(a)*rr;c.oy=Math.sin(a)*rr*0.86;c.mz=g.mz;
-      const k=GU.k||0.4;c.r=c.rT=(20+9*Math.sqrt(c.n))*k;g.cls.push(c.id);GU.cls.push(c);}
-    n.__c=c;n.__g=g;c.members.push(n);c.n++;c.rT=(20+9*Math.sqrt(c.n))*(GU.k||0.4);
+      const k=GU.k||0.4;c.r=c.rT=(24+13*Math.sqrt(c.n))*k;g.cls.push(c.id);GU.cls.push(c);}
+    n.__c=c;n.__g=g;c.members.push(n);c.n++;c.rT=(24+13*Math.sqrt(c.n))*(GU.k||0.4);
     const k=c.members.length;
     n.__rn=Math.sqrt(k/Math.max(c.n,2))*0.92*(0.75+0.5*Math.random());n.__a0=Math.random()*6.2832;
     n.__z=(_hash(n.id)-0.5)*Math.min(n.__rn*c.r,c.r*0.5)*0.8;n.__ph=Math.random()*6.2832;n.__pin=0;
@@ -3682,14 +3692,14 @@ function guGrow(fresh,ge){
 
 /* --- 每帧：转、投影、镜头、悬停、名字与连线的分级 --- */
 const GUT={x:0,y:0,s:1,dep:0.5};
-function guFrame(){
+function guFrameLegacy(){
   GU.raf=0;
   if(GS.paused||document.hidden||CURRENT_PAGE!=='graph'||!GG){GU.raf=requestAnimationFrame(guFrame);GU.last=0;return;}
   const now=performance.now(),nodes=GG.graphData().nodes||[],gal=GLAYOUT==='galaxy';
   const dt=Math.min(0.08,Math.max(0.004,(now-(GU.last||now))/1000));GU.last=now;
   if(gal){
     if(GU.fl){const p=Math.min(1,(now-GU.fl.t0)/GU.fl.dur),e=p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;   // 开场：从远处飞进宇宙
-      GG.zoom(GU.fl.from*Math.pow(GU.fl.to/GU.fl.from,e),0);GG.centerAt(GU.fl.cx*(1-e),GU.fl.cy*(1-e),0);
+      GG.zoom(GU.fl.from*Math.pow(GU.fl.to/GU.fl.from,e),0);GG.centerAt(GU.fl.cx*(1-e)+GU.fl.tx*e,GU.fl.cy*(1-e)+GU.fl.ty*e,0);
       if(p>=1){GU.fl=null;GU.idleT=now;GU.idleWait=3200;}}
     else if(GU.fly){const f=GU.fly,k=Math.min(1,dt*7.5),zz=GG.zoom(),c=GG.centerAt();                // 滚轮：带惯性滑向目标
       const nz=zz+(f.z-zz)*k,nx=c.x+(f.cx-c.x)*k,ny=c.y+(f.cy-c.y)*k;GG.zoom(nz,0);GG.centerAt(nx,ny,0);
@@ -3758,9 +3768,9 @@ function guCamera(now,dt){
   if(GF.focus||GF.path||GU.hover||GU.fly||GU.fl||now<GS.userT+2500){cam.on=false;GU.idleT=now;return;}
   if(!cam.on){
     if(now-GU.idleT<GU.idleWait||!GU.gal.length)return;
-    cam.on=true;cam.phase='cruise';cam.t0=now;cam.hops=0;cam.tg=guNextGalaxy(null);cam.sub=null;GU.idleWait=6000;
+    cam.on=true;cam.phase='cruise';cam.t0=now;cam.hops=0;cam.tg=guNextGalaxy(null);cam.sub=null;GU.idleWait=GL2D?3500:6000;
     cam.zb=GG.zoom();cam.cb=[GG.centerAt().x,GG.centerAt().y];return;}
-  const ph=(now-cam.t0)/1000,z=GG.zoom(),z0=GU.z0||0.5,g=cam.tg,c=GG.centerAt();
+  const ph=(now-cam.t0)/1000*(GL2D?1.9:1),z=GG.zoom(),z0=GU.z0||0.5,g=cam.tg,c=GG.centerAt();
   if(!g||GU.gal.indexOf(g)<0){cam.on=false;GU.idleT=now;return;}
   const ease=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
   const subAt=()=>{const s=cam.sub;return s&&GU.cls.indexOf(s)>=0?[s.__x,s.__y]:[g.__x,g.__y];};
@@ -3801,7 +3811,7 @@ function guHover(now){
     if(dh<=R&&bd>dh-6)nx=h;}
   if(nx!==GU.hover){
     GU.hover=nx;
-    GU.tsT=nx?0.07:(GF.focus||GF.path?0.12:1);
+    GU.tsT=nx?0.07:(GF.focus||GF.path?0.12:(GL2D&&now-(GU.pmT||0)<2500?0.30:1));
     const el=$('graphCanvas');if(el)el.style.cursor=nx?'pointer':'';
     const tip=$('gtip');
     if(tip){if(nx){tip.innerHTML=guTipHTML(nx);tip.classList.add('show');}else tip.classList.remove('show');}
@@ -3837,10 +3847,10 @@ function guShort(n,maxPx){
   if(n.type==='source')s=s.replace(/\.(docx?|xlsx?|pptx?|pdf|wps|txt|md)$/i,'').replace(/^附件\s*\d+\s*[:：、.．-]\s*/,'').trim();
   const m=GU.mctx;if(!m)return s;
   m.font=_labelFont(GU.fs||11);
-  if(m.measureText(s).width<=maxPx){n.__smax=maxPx;n.__stxt=s;return s;}
+  if(m.measureText(s).width<=maxPx){n.__smax=maxPx;n.__stxt=s;n.__sw=m.measureText(s).width;return s;}
   let lo=1,hi=s.length;                 // 太长就截：二分找放得下的最长开头，全名放在悬停提示里
   while(lo<hi){const mid=(lo+hi+1)>>1;if(m.measureText(s.slice(0,mid)+'…').width<=maxPx)lo=mid;else hi=mid-1;}
-  n.__smax=maxPx;n.__stxt=s.slice(0,lo)+'…';return n.__stxt;
+  n.__smax=maxPx;n.__stxt=s.slice(0,lo)+'…';n.__sw=m.measureText(n.__stxt).width;return n.__stxt;
 }
 function guReserve(add,_el,W,H){
   const el=$('graphCanvas');if(!el)return;
@@ -3855,7 +3865,7 @@ function guLabels(z,ctr,W,H,nodes){
   const CELL=72,z0=GU.z0||0.5,zr=z/z0,phone=W<520,m=GU.mctx;
   // 两张占位表：gLab（名字和界面控件）与 gDot（再加能出字的点和枢纽）。第一遍谁都不压；没排上的第二遍只避开枢纽和别的名字
   const cellOf=(x0,y0,x1,y1)=>{const o=[];for(let gy=(y0/CELL)|0;gy<=(y1/CELL)|0;gy++)for(let gx=(x0/CELL)|0;gx<=(x1/CELL)|0;gx++)o.push(gy*8192+gx);return o;};
-  const mkHit=(g)=>(x0,y0,x1,y1)=>{const cs=cellOf(x0,y0,x1,y1);for(let i=0;i<cs.length;i++){const arr=g.get(cs[i]);if(arr)for(let j=0;j<arr.length;j++)if(x0<arr[j][2]&&x1>arr[j][0]&&y0<arr[j][3]&&y1>arr[j][1])return true;}return false;};
+  const mkHit=(g)=>(x0,y0,x1,y1)=>{for(let gy=(y0/CELL)|0;gy<=(y1/CELL)|0;gy++)for(let gx=(x0/CELL)|0;gx<=(x1/CELL)|0;gx++){const arr=g.get(gy*8192+gx);if(arr)for(let j=0;j<arr.length;j++)if(x0<arr[j][2]&&x1>arr[j][0]&&y0<arr[j][3]&&y1>arr[j][1])return true;}return false;};
   const mkAdd=(g)=>(x0,y0,x1,y1)=>{const bx=[x0,y0,x1,y1],cs=cellOf(x0,y0,x1,y1);for(let i=0;i<cs.length;i++){let arr=g.get(cs[i]);if(!arr){arr=[];g.set(cs[i],arr);}arr.push(bx);}};
   const gLab=new Map(),gDot=new Map(),addL=mkAdd(gLab),addD=mkAdd(gDot),hitL=mkHit(gLab),hitD=mkHit(gDot);
   const both=(x0,y0,x1,y1)=>{addL(x0,y0,x1,y1);addD(x0,y0,x1,y1);};
@@ -3902,13 +3912,15 @@ function guLabels(z,ctr,W,H,nodes){
     if(GF.path&&GF.path.has(n.id))pr+=4e8;
     cand.push([pr,a,n]);}
   cand.sort((a,b)=>b[0]-a[0]);
-  for(let i=0;i<cand.length;i++){const n=cand[i][2],r=n.__sr/z+2.5;addD(n.__sx-r,n.__sy-r,n.__sx+r,n.__sy+r);}
+  if(GL2D&&cand.length>240){const bk=new Map();for(let i=0;i<cand.length;i++){const n=cand[i][2],k=((n.__sy/CELL)|0)*4096+((n.__sx/CELL)|0);let a=bk.get(k);if(!a){a=[];bk.set(k,a);}a.push(cand[i]);}
+    cand.length=0;for(let r=0;r<64;r++){let any=0;bk.forEach(a=>{if(r<a.length){cand.push(a[r]);any++;}});if(!any)break;}}
+  for(let i=0;i<cand.length&&i<700;i++){const n=cand[i][2],r=n.__sr/z+2.5;addD(n.__sx-r,n.__sy-r,n.__sx+r,n.__sy+r);}
   nodes.filter(n=>n.__sx!=null&&(n.__a||0)>=0.5&&n.degree>=40).sort((a,b)=>b.degree-a.degree).slice(0,30)
     .forEach(n=>{const r=n.__sr/z+3;both(n.__sx-r,n.__sy-r,n.__sx+r,n.__sy+r);});
   const maxW=Math.min((zr<2.5?58:zr<3.5?86:zr<5?130:zr<8?200:300)*(phone?0.82:1),W-16);
   let budget=Math.min(cand.length,60+Math.floor(W*H/2400));      // 推得再近也不糊成一面字墙：宁可少一点、读得清
   GU.fs=fs;if(m)m.font=_labelFont(fs);
-  const rest=[],place=(n,hit,add)=>{const txt=guShort(n,maxW),w=(m?m.measureText(txt).width:txt.length*fs)+4,r=n.__sr/z+3.5;
+  const rest=[],place=(n,hit,add)=>{const txt=guShort(n,maxW),w=(n.__sw!=null?n.__sw:(m?m.measureText(txt).width:txt.length*fs))+4,r=n.__sr/z+3.5;
     const S=[[n.__sx+r,n.__sy-TH/2,w,'r'],[n.__sx-r-w,n.__sy-TH/2,w,'l'],[n.__sx-w/2,n.__sy+r,w,'b'],[n.__sx-w/2,n.__sy-r-TH,w,'t']];
     for(let q=0;q<S.length;q++){const s=S[q];
       // 贴边：名字快出画布时往里挪，而不是丢掉（手机画布窄，不挪几乎排不出名字）
@@ -3916,8 +3928,8 @@ function guLabels(z,ctr,W,H,nodes){
       if(hit(bx[0]-1,bx[1]-1,bx[2]+1,bx[3]+1))continue;
       add(bx[0]-1,bx[1]-1,bx[2]+1,bx[3]+1);n.__lab=1;n.__lslot=bx[4];n.__ldx=x0-s[0];n.__ldy=y0-s[1];n.__ltxt=txt;return true;}
     return false;};
-  for(let i=0;i<cand.length&&budget>0;i++){const c=cand[i];if(place(c[2],hitD,both)){c[2].__labA=c[1];budget--;}else rest.push(c);}
-  for(let i=0;i<rest.length&&budget>0;i++){if(place(rest[i][2],hitL,both)){rest[i][2].__labA=rest[i][1]*0.85;budget--;}}
+  let miss=GL2D?0:1e9;for(let i=0;i<cand.length&&budget>0;i++){const c=cand[i];if(place(c[2],hitD,both)){c[2].__labA=c[1];budget--;miss=0;}else{rest.push(c);if(++miss>=500)break;}}
+  miss=GL2D?0:1e9;for(let i=0;i<rest.length&&budget>0;i++){if(place(rest[i][2],hitL,both)){rest[i][2].__labA=rest[i][1]*0.85;budget--;miss=0;}else if(++miss>=500)break;}
 }
 
 /* --- 连线：星球里的线按权重露出最有数的几条，推得越近露得越多；星系内的长线少一些；
@@ -4009,7 +4021,10 @@ function guFit(fly){
   // 上下左右再给工具条、图例让出位置（星系名被图例压住一半是上一版的问题）
   const mL=20,mR=phone?20:44,mT=phone?96:88,mB=phone?128:Math.round(H*0.24);
   let z=0.5,x0=0,y0=0;
-  if(GLAYOUT==='galaxy'&&GU.gal.length){
+  if(GLAYOUT==='galaxy'&&GU.gal.length&&GL2D&&GU.bb){
+    const b=GU.bb;x0=(b[0]+b[2])/2;y0=(b[1]+b[3])/2;
+    z=Math.max(0.04,Math.min(6,Math.min((W-mL-mR)/(b[2]-b[0]),(H-mT-mB)/(b[3]-b[1]))));
+  }else if(GLAYOUT==='galaxy'&&GU.gal.length){
     const R=GU.RZ*0.92;
     z=Math.max(0.04,Math.min(6,Math.min((W-mL-mR)/(2*R),(H-mT-mB)/(2*R))));
   }else{
@@ -4025,7 +4040,7 @@ function guFit(fly){
   // 画面中心往上挪一点，下面的图例就不压着星系了
   const cx=x0-(mL-mR)/2/z,cy=y0-(mT-mB)/2/z;
   GU.z0=z;
-  if(fly){GU.fl={t0:now,dur:5200,from:z*0.085,to:z,cx:cx*0.35,cy:cy*0.35};GG.zoom(z*0.085,0);GG.centerAt(cx*0.35,cy*0.35,0);GU.idleT=now+9999;}
+  if(fly){GU.fl={t0:now,dur:5200,from:z*0.085,to:z,cx:cx*0.35,cy:cy*0.35,tx:cx,ty:cy};GG.zoom(z*0.085,0);GG.centerAt(cx*0.35,cy*0.35,0);GU.idleT=now+9999;}
   else{GG.zoom(z,0);GG.centerAt(cx,cy,0);GU.idleT=now;}
 }
 function guGoGalaxy(id){
@@ -4047,7 +4062,7 @@ function guWirePointer(el){
   el.addEventListener('pointerup',e=>{
     GS.dragDist=Math.hypot(e.clientX-down.x,e.clientY-down.y);
     if(GS.dragDist>6||e.button!==0||performance.now()-(GU.downT||0)>700)return;     // 拖拽、长按不算点击
-    const n=GU.downNode;GU.downNode=null;if(!n)return;
+    const n=GU.downNode;GU.downNode=null;if(!n){if(GL2D&&GS.dragDist<=6&&e.button===0&&performance.now()-(GU.clickT||0)>=400){closeGraphDetail();graphClearFocus();}return;}
     GU.clickT=performance.now();                                       // 记下时间：force-graph 随后的 click 事件不再重复处理
     if(e.shiftKey){graphPick(n);}else{graphFocusNode(n);}
     openGraphDetail(n.id);
@@ -4057,7 +4072,7 @@ function guWirePointer(el){
   el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();GU.px=e.clientX-r.left;GU.py=e.clientY-r.top;GU.pmT=performance.now();if(e.buttons)GU.drag=performance.now();},{passive:true});
   el.addEventListener('pointerleave',()=>{GU.px=-1e4;GU.py=-1e4;GU.pmT=0;},{passive:true});
   // 按下时记住抓住的是谁：按下期间悬停判定会暂停（要区分拖拽），松开时点开的就是它
-  el.addEventListener('pointerdown',()=>{GU.drag=performance.now();GU.downT=performance.now();GU.downNode=GU.hover;},{passive:true});
+  el.addEventListener('pointerdown',e=>{const r=el.getBoundingClientRect();GU.px=e.clientX-r.left;GU.py=e.clientY-r.top;GU.pmT=performance.now();GU.drag=0;guHover(performance.now());GU.drag=performance.now();GU.downT=performance.now();GU.downNode=GU.hover;},{passive:true});
   const host=el.closest('.graph-card')||el;
   // 用户一动，自动穿梭的镜头立刻交还（过一会儿没人动再接上）
   const markUser=()=>{GS.userT=performance.now();GU.cam.on=false;GU.fl=null;GU.fly=null;};
@@ -4070,10 +4085,10 @@ function guWirePointer(el){
     const r=el.getBoundingClientRect(),z=GG.zoom(),c=GG.centerAt();
     const f=GU.fly||(GU.fly={z,cx:c.x,cy:c.y});
     const mx=e.clientX-r.left,my=e.clientY-r.top;
-    const step=e.deltaMode?0.06:0.0022,nz=Math.max(0.02,Math.min(14,f.z*Math.exp(-e.deltaY*step)));
+    const step=e.deltaMode?0.06:0.0022,nz=Math.max(0.02,Math.min(64,f.z*Math.exp(-e.deltaY*step)));
     const wx=(mx-r.width/2)/f.z+f.cx,wy=(my-r.height/2)/f.z+f.cy;
     f.z=nz;f.cx=wx-(mx-r.width/2)/nz;f.cy=wy-(my-r.height/2)/nz;
-    GU.cam.on=false;GU.fl=null;GU.idleT=performance.now();GU.idleWait=6000;
+    GU.cam.on=false;GU.fl=null;GU.idleT=performance.now();GU.idleWait=GL2D?3500:6000;
   },{capture:true,passive:false});
 }
 
@@ -4130,6 +4145,7 @@ function skyResize(){
 }
 function skyFrame(){
   SKY.raf=0;
+  if(GL2D)return;      // 显卡画法自己画背景星
   const cv=skyCanvas();
   if(!cv||CURRENT_PAGE!=='graph'||document.hidden||GS.paused){SKY.raf=requestAnimationFrame(skyFrame);return;}
   if(!SKY.w||SKY.w!==cv.clientWidth||SKY.h!==cv.clientHeight){skyResize();}
@@ -4267,7 +4283,7 @@ function graphWirePointer(el){
   el.addEventListener('pointerup',e=>{
     GS.dragDist=Math.hypot(e.clientX-down.x,e.clientY-down.y);
     if(GS.dragDist>6||e.button!==0||performance.now()-(GU.downT||0)>700)return;     // 拖拽、长按不算点击
-    const n=GU.downNode;GU.downNode=null;if(!n)return;
+    const n=GU.downNode;GU.downNode=null;if(!n){if(GL2D&&GS.dragDist<=6&&e.button===0&&performance.now()-(GU.clickT||0)>=400){closeGraphDetail();graphClearFocus();}return;}
     GU.clickT=performance.now();                                       // 记下时间：force-graph 随后的 click 事件不再重复处理
     if(e.shiftKey){graphPick(n);}else{graphFocusNode(n);}
     openGraphDetail(n.id);
@@ -4277,7 +4293,7 @@ function graphWirePointer(el){
   el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();GU.px=e.clientX-r.left;GU.py=e.clientY-r.top;if(e.buttons)GU.drag=performance.now();},{passive:true});
   el.addEventListener('pointerleave',()=>{GU.px=-1e4;GU.py=-1e4;},{passive:true});
   // 按下时记住抓住的是谁：按下期间悬停判定会暂停（要区分拖拽），松开时点开的就是它
-  el.addEventListener('pointerdown',()=>{GU.drag=performance.now();GU.downT=performance.now();GU.downNode=GU.hover;},{passive:true});
+  el.addEventListener('pointerdown',e=>{const r=el.getBoundingClientRect();GU.px=e.clientX-r.left;GU.py=e.clientY-r.top;GU.pmT=performance.now();GU.drag=0;guHover(performance.now());GU.drag=performance.now();GU.downT=performance.now();GU.downNode=GU.hover;},{passive:true});
   // d3-zoom 处理完滚轮会 stopImmediatePropagation，冒泡监听收不到 —— 用 capture 抢一手，
   // 否则自动推进的镜头会和用户抢缩放。用户一动滚轮/一点画面，镜头立刻交还给用户。
   const host=el.closest('.graph-card')||el;
@@ -4571,7 +4587,7 @@ function graphCameraPause(ms){
   GS.camOn=false;
 }
 function graphAspect(){}      // 星云宇宙视图自带球体比例，不再按窗口比例拉伸坐标
-function graphFit(){
+function graphFitLegacy(){
   if(!GG)return;
   GU.cam.on=false;GU.idleT=performance.now();   // 用户点了「适配全图」：镜头自动推进先停，过一会儿没人动再接上
   const nodes=GG.graphData().nodes||[];
@@ -4671,7 +4687,7 @@ function renderGraph(){
   guBuild(gn,ge);
   // 画布大小按容器来：不设的话 force-graph 用「整个窗口宽」当默认值，画布会比卡片宽出一个侧栏
   const rect=el.getBoundingClientRect();
-  GG=ForceGraph()(el)
+  GL2D=false;if(!guTryGL(gn,ge))GG=ForceGraph()(el)      // 能用显卡就用显卡；不能就照旧
     .width(Math.max(10,rect.width))
     .height(Math.max(10,rect.height))
     .backgroundColor('rgba(0,0,0,0)')
@@ -4716,6 +4732,7 @@ function renderGraph(){
     .graphData({nodes:gn,links:ge});
   guFreeEngine();
   GLAYOUT='galaxy';
+  GU.userSig=[GRAPH_SCALE,[...GF.types].sort().join(''),GF.minDeg,GLAYOUT].join('|');
   resizeGraph();
   document.querySelectorAll('.graph-toolbar .gseg button[data-scale]').forEach(b=>b.classList.toggle('active',Number(b.dataset.scale)===GRAPH_SCALE));
   guWirePointer(el);
@@ -4845,12 +4862,16 @@ function resizeGraph(){
   if(!GG)return;
   const el=$('graphCanvas');const r=el.getBoundingClientRect();
   if(r.width>10&&r.height>10)GG.width(r.width).height(r.height);
+  if($('gDetail').classList.contains('show'))graphDetailTop();      // 关联面板开着：窗口变了（工具条折行变了）它跟着让
 }
 let _grsz=0;
 window.addEventListener('resize',()=>{clearTimeout(_grsz);_grsz=setTimeout(()=>{graphFitHeight();resizeGraph();},180);});
 function setGraphLayout(mode,el){
   if(!GG)return;
   if(mode==='force')mode='galaxy';
+  // 星云宇宙用显卡画，另外两种固定排布用原来的画法：换布局先换画图的对象
+  if(mode!=='galaxy'&&GL2D){if(!guSwapEngine(mode))return;}
+  else if(mode==='galaxy'&&!GL2D&&GL_WANT&&(GLAYOUT==='radial'||GLAYOUT==='cluster')){if(!guSwapEngine('galaxy'))return;}
   document.querySelectorAll('.gt-left button').forEach(b=>b.classList.toggle('active',b.dataset.layout===mode));
   const nodes=GG.graphData().nodes;
   if(mode==='galaxy'){
@@ -4887,8 +4908,367 @@ function setGraphLayout(mode,el){
   setTimeout(()=>graphFit(),600);
   toast(mode==='radial'?'已切换为环形分层布局':'已切换为类型聚类布局','ok');
 }
+/* 关联面板原来从卡片最顶上开始（top:0），它顶上那一行正好被图谱工具条压着（工具条层级 14，面板 8）：
+   面板自己的「✕」点不到。电脑上还能点空白处把面板收起，手机上面板盖住整块画布，面板就关不掉了。
+   改成面板从工具条下面开始：工具条多高就让它多少（平板上工具条会折成两行），谁也不压谁。新旧两种画法都走这里 */
+function graphDetailTop(){
+  const d=$('gDetail'),card=d&&d.closest('.graph-card'),tb=card&&card.querySelector('.graph-toolbar');
+  if(!d||!card||!tb)return;
+  const top=tb.getBoundingClientRect().bottom-card.getBoundingClientRect().top+8;
+  d.style.top=Math.max(0,Math.min(Math.round(top),Math.round(card.offsetHeight*0.42)))+'px';
+}
+
+/* ======================= 显卡画法（2D）（2026-12-08 审计重做；当晚按用户反馈重做观感） =======================
+   画图的对象换成 static/graph-gl.js（做法借自「知识星云」页）。这里每帧只做四件事：
+   ① 算星系、星球此刻在哪（镜头要跟着它们飞）；② 给每个点算屏幕位置和透明度（悬停、名字都要用）；
+   ③ 告诉显卡每朵星云此刻在哪；④ 把名字、刻度环、准星画在最上面一层。
+   摆位（guBuild）、镜头（guCamera）、轮询、图例、关联面板都还是原来那一套，没有重写。
+   宇宙是正对着看的一张盘：星球在星系里公转、自转，整张盘再慢转；每个点带一点前后深浅，推近时近的飞得快、远的飞得慢。
+   没有 WebGL2 的设备不会进这里：guTryGL 返回 false，页面照旧用 force-graph 画。 */
+const GU_SPIN=3.2;      // 星球绕星系公转、自己在原地转，比原来快这么多：远看星团是活的
+function guFrame(){
+  if(!GL2D)return guFrameLegacy();
+  try{return guFrameGL();}catch(e){      // 保护：显卡画法哪一帧出了错，记下来、下一帧接着画，不让整条循环停掉（停了画面就冻住）
+    const now=performance.now();if(!GU.errT||now-GU.errT>3000){GU.errT=now;console.error('显卡画法这一帧出错（已跳过这一帧）',e);}
+    GU.raf=requestAnimationFrame(guFrame);GU.last=0;}
+}
+function graphFit(){if(GL2D&&GLAYOUT==='galaxy'){guFit(false);return;}return graphFitLegacy();}
+function guTryGL(gn,ge){
+  if(!GL_WANT||GLAYOUT==='radial'||GLAYOUT==='cluster')return false;
+  try{
+    GG=GraphGL($('graphCanvas'),{rz:()=>GU.RZ});
+    if(!GG)return false;
+    GG.graphData({nodes:gn,links:ge});GG.overlay=guOverlayGL;GL2D=true;
+    document.body.classList.add('ggl');
+    return true;
+  }catch(e){console.error('显卡画法没起来，退回原来的画法',e);try{if(GG)GG.destroy();}catch(_){}GG=null;return false;}
+}
+/* 「星云宇宙」用显卡画，「环形分层 / 类型聚类」两种固定排布仍用原来的画法 —— 换布局就是换画图的对象 */
+function guSwapEngine(mode){
+  const el=$('graphCanvas');if(!el)return false;
+  const old=GG;GG=null;GL2D=false;
+  try{if(old){if(old.destroy)old.destroy();else if(old._destructor)old._destructor();}}catch(e){}
+  el.querySelectorAll('.force-graph-container').forEach(d=>d.remove());
+  document.body.classList.remove('ggl');
+  GLAYOUT=mode;GU.cam.on=false;GU.fly=null;GU.fl=null;GU.hover=null;GS.sig='';
+  if(mode!=='galaxy')skyStart();
+  renderGraph();
+  return !!GG;
+}
+
+function guFrameGL(){
+  GU.raf=0;
+  if(GS.paused||document.hidden||CURRENT_PAGE!=='graph'||!GG||!GL2D){GU.raf=requestAnimationFrame(guFrame);GU.last=0;return;}
+  const now=performance.now(),nodes=GG.graphData().nodes||[],_t0=now;
+  const dt=Math.min(0.08,Math.max(0.004,(now-(GU.last||now))/1000));GU.last=now;
+  if(GU.fl){const p=Math.min(1,(now-GU.fl.t0)/GU.fl.dur),e=p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;   // 开场：从远处飞进宇宙
+    GG.zoom(GU.fl.from*Math.pow(GU.fl.to/GU.fl.from,e),0);GG.centerAt(GU.fl.cx*(1-e)+(GU.fl.tx||0)*e,GU.fl.cy*(1-e)+(GU.fl.ty||0)*e,0);
+    if(p>=1){GU.fl=null;GU.idleT=now;GU.idleWait=2000;}}
+  else if(GU.fly){const f=GU.fly,k=Math.min(1,dt*9),zz=GG.zoom(),c=GG.centerAt();                // 滚轮：带惯性滑向目标
+    const nz=zz+(f.z-zz)*k,nx=c.x+(f.cx-c.x)*k,ny=c.y+(f.cy-c.y)*k;GG.zoom(nz,0);GG.centerAt(nx,ny,0);
+    if(Math.abs(nz-f.z)/f.z<0.0015&&Math.hypot(nx-f.cx,ny-f.cy)*nz<0.4)GU.fly=null;}
+  GU.ts+=(GU.tsT-GU.ts)*Math.min(1,dt*5);
+  // 整张盘转的速度按「相对全貌放大了几倍」来放慢：全貌时最快（一圈四十秒左右），推近后慢下来，照样读得了字、点得中
+  GU.t+=dt*GU.ts*Math.min(1,Math.max(0.06,Math.pow((GU.z0||0.5)/Math.max(GG.zoom(),0.05),0.75)));
+  const t=GU.t,rot=t*0.16,cy=Math.cos(rot),sy=Math.sin(rot),ax=GU.ax||1,ay=GU.ay||1;GU.rot=rot;
+  for(let q=0;q<GU.gal.length;q++){const g=GU.gal[q];
+    g.__a=Math.min(1,g.__a+dt*1.2);
+    const ga=g.spin*t*GU_SPIN,gc=Math.cos(ga),gs=Math.sin(ga);
+    g.__x=(g.mx*cy-g.my*sy)*ax;g.__y=(g.mx*sy+g.my*cy)*ay;g.__s=1;g.__dep=g.__dep0;
+    for(let ci=0;ci<g.cls.length;ci++){const c=GU.cls[g.cls[ci]];
+      c.r+=(c.rT-c.r)*Math.min(1,dt*0.6);c.spin+=(c.spinT-c.spin)*Math.min(1,dt*0.4);c.__a=Math.min(1,c.__a+dt*1.2);
+      const ox=c.ox*gc-c.oy*gs,oy=c.ox*gs+c.oy*gc;
+      c.__x=g.__x+ox*cy-oy*sy;c.__y=g.__y+ox*sy+oy*cy;c.__s=1;c.__dep=c.__dep0;}}
+  guCameraGL(now,dt);        // 镜头先更新，再按新镜头算这一帧的屏幕位置（否则镜头一动，名字和选中圈就比星点慢一帧）
+  guPassGL(t,rot);
+  guHover(now);
+  const z=GG.zoom(),ctr=GG.centerAt(),el=$('graphCanvas'),W=el.clientWidth||900,H=el.clientHeight||600;
+  // 名字出不出、放哪边：平时每 0.12 秒排一次；镜头在缩放时最多每 60 毫秒排一次
+  if(now-GU.labT>120||(z!==GU.zL&&now-GU.labT>60)){const _l0=performance.now();GU.labT=now;GU.zL=z;guLabelsGL(z,ctr,W,H,nodes);guStateGL();GU.labms=GU.labms==null?performance.now()-_l0:GU.labms*0.8+(performance.now()-_l0)*0.2;}
+  guTooltip();guPerf(now);
+  // 穿梭感：按画面在屏幕上移动的快慢（推拉 + 平移，像素 / 秒）算一个 0..0.85 的「速度」，显卡拿它拉星光、拖星点尾巴、压暗星云
+  {const sp=GU._pz?((Math.abs(Math.log(z/GU._pz))/dt)*0.5*Math.min(W,H)+Math.hypot(ctr.x-GU._pc[0],ctr.y-GU._pc[1])*z/dt):0;
+   GU._pz=z;GU._pc=[ctr.x,ctr.y];
+   GU.warpX=((GU.warpX||0)+((Math.max(0,Math.min(1.0,(sp-75)/680)))-(GU.warpX||0))*Math.min(1,dt*7));}
+  const fo=GF.focus&&(GF.focus.o||GU.nodeById.get(GF.focus.id));
+  // 星云：每个星系此刻在哪、多大、多亮（颜色由显卡按星系自己取）。比星团大一倍，挨着的几朵会互相搭上，像一片宇宙
+  {const rec=GU._nbRec||(GU._nbRec=new Float32Array(320));let k=0;
+   for(let q=0;q<GU.gal.length;q++){const g=GU.gal[q];if(g.__a<=0.01||g.__gi==null)continue;
+     rec[k*5]=g.__x;rec[k*5+1]=g.__y;rec[k*5+2]=g.r*(2.45+0.15*Math.sin(t*0.21+g.phase));rec[k*5+3]=Math.min(1,g.__a*(0.82+0.20*Math.sin(t*0.17+g.phase*1.7)));rec[k*5+4]=g.__gi;k++;}
+   GU._nbN=k;}
+  GG.setNebulae(GU._nbRec,GU._nbN);GG.warpX=GU.warpX||0;
+  GG.setRot(rot).setTime(t).context({z0:GU.z0||0.5,lite:GS.lite,dim:(GF.path||fo)?0.10:0.22});
+  GG.render(now);
+  GU.jsms=GU.jsms==null?performance.now()-_t0:GU.jsms*0.9+(performance.now()-_t0)*0.1;     // 这一帧页面自己花的时间（毫秒，不含显卡）
+  GU.raf=requestAnimationFrame(guFrame);
+}
+/* 镜头（显卡画法自己的节奏）—— 用户要的是「星际穿越」那种穿梭：一段一段有加速有减速的飞行，中段快到星光拉成线。
+   没人操作 3.5 秒后开始：① 跃迁 —— 从此刻的位置一口气飞到目标星系、推近到 2.4 倍（1.3 秒）；② 穿云 —— 再一口气扎进最大的那个星团里，
+   扎到它在画面上摊到约 150 像素（1 秒，星光拉成线就是这一下）；③ 停留 —— 在星群里慢慢飘 4 秒多（顺手退开四分之一），这时名字才出来几个；④ 退出 —— 拉回全貌（1.1 秒）；走三个星系后多停一会儿看全貌。
+   用户一动滚轮 / 一点画面镜头就交还（那套标记还是原来的）。用的还是 GU.cam 这一个状态，图例、重置视图都照旧管用 */
+function guCameraGL(now,dt){
+  const cam=GU.cam;
+  if(GF.focus||GF.path||GU.hover||GU.fly||GU.fl||now<GS.userT+2500){cam.on=false;GU.idleT=now;return;}
+  if(!cam.on){
+    if(now-GU.idleT<GU.idleWait||!GU.gal.length)return;
+    cam.on=true;cam.phase='jump';cam.dur=1.3;cam.t0=now+350;cam.hops=0;cam.tg=guNextGalaxy(null);cam.sub=null;GU.idleWait=3500;
+    cam.zb=GG.zoom();cam.cb=[GG.centerAt().x,GG.centerAt().y];return;}
+  const ph=(now-cam.t0)/1000,z=GG.zoom(),z0=GU.z0||0.5,g=cam.tg,c=GG.centerAt();
+  if(!g||GU.gal.indexOf(g)<0){cam.on=false;GU.idleT=now;return;}
+  if(ph<0)return;          // 出发前先顿一下
+  const ease=(D,x)=>{x=Math.max(0,Math.min(1,x/D));return x<0.5?8*x*x*x*x:1-Math.pow(-2*x+2,4)/2;};   // 起停更陡：中段最快
+  const subAt=()=>{const s=cam.sub;return s&&GU.cls.indexOf(s)>=0?[s.__x,s.__y]:[g.__x,g.__y];};
+  let e=1,tz=z,tx=g.__x,ty=g.__y;
+  const next=(phase,dur,pause)=>{cam.phase=phase;cam.dur=dur;cam.t0=now+(pause||0);cam.zb=z;cam.cb=[c.x,c.y];};
+  const D=cam.dur||1.2;
+  if(cam.phase==='jump'){e=ease(D,ph);tz=cam.zb*Math.pow(z0*2.4/cam.zb,e);                   // 跃迁：飞到这个星系
+    if(ph>D){let bv=-1;cam.sub=null;for(let i=0;i<g.cls.length;i++){const p=GU.cls[g.cls[i]];if(p.named&&p.n>bv){bv=p.n;cam.sub=p;}}
+    cam.zt=Math.min(64,Math.max(z0*14,150/Math.max(cam.sub?cam.sub.r:1,0.1)));next('through',1.0);}}   // 扎多深：让这个星团在画面上摊到约 150 像素（小星团不用扎太深，大星团要扎得深才分得开星）
+  else if(cam.phase==='through'){e=ease(D,ph);const a=subAt();tx=a[0];ty=a[1];tz=cam.zb*Math.pow(cam.zt/cam.zb,e);   // 穿云：一口气扎进最大的星团里（星光拉成线就是这一下）
+    if(ph>D)next('drift',4.4);}
+  else if(cam.phase==='drift'){const a=subAt();tx=a[0];ty=a[1];tz=cam.zt*(1-0.25*Math.min(1,ph/D));const w=Math.min(1,ph/1.2)*Math.max(0,1-Math.max(0,ph-(D-1.2))/1.2);
+    tx+=Math.sin(ph*0.8)*9*w/z;ty+=Math.sin(ph*0.6+1.3)*7*w/z;                               // 失重：慢慢地飘
+    if(ph>D)next('out',1.1);}
+  else if(cam.phase==='out'){e=ease(D,ph);tx=0;ty=0;tz=cam.zb*Math.pow(z0*1.0/cam.zb,e);      // 退出：拉回宇宙中心全貌
+    if(ph>D){cam.hops++;if(cam.hops>=3)next('rest',3.2);else{cam.tg=guNextGalaxy(g);cam.sub=null;next('jump',1.3,500);}}}
+  else{tx=0;ty=0;tz=z;if(ph>D){cam.tg=guNextGalaxy(g);cam.sub=null;cam.hops=0;next('jump',1.3,400);}}
+  GG.zoom(tz,0);
+  let nx=c.x,ny=c.y;
+  if(cam.phase==='out'||cam.phase==='rest'){nx=cam.cb[0]+(tx-cam.cb[0])*e;ny=cam.cb[1]+(ty-cam.cb[1])*e;}
+  else{const k=Math.min(1,dt*(cam.phase==='drift'?2.2:5.5));nx=c.x+(tx-c.x)*k;ny=c.y+(ty-c.y)*k;}   // 飞行中镜头紧跟目标（宇宙在转）
+  if(isFinite(nx)&&isFinite(ny))GG.centerAt(nx,ny,0);
+}
+/* 每个点此刻在屏幕上的位置、半径、透明度。位置同时写进显卡用的那块数组（整包交给显卡，画出来的点就是这份数） */
+function guPassGL(t,rot){
+  const el=$('graphCanvas'),z=Math.max(GG.zoom(),0.02),ctr=GG.centerAt(),W=el.clientWidth||900,H=el.clientHeight||600;
+  const z0=GU.z0||0.5,zr=z/z0,RZ=GU.RZ||1,pos=GG.pos,sxy=GG.sxy,cx=ctr.x,cy0=ctr.y;
+  GU.zr=zr;{const sk0=zr<1?Math.pow(zr,0.9):Math.pow(zr,0.6);GU.sizeK=0.9*Math.min(sk0,2.0+0.26*(sk0-2.0));}   // 点随推近变大（是真的在靠近）；放到很深后不再跟着变大，挨着的星才不糊成一片（和引擎里是同一个式子）
+  GG.cull=zr>1.3;          // 推近后大部分线两端都在画面外：让显卡那边每帧剔一遍（全貌时都在画面里，不用剔）
+  for(let q=0;q<GU.gal.length;q++){const g=GU.gal[q];
+    if(g.__dep0==null)g.__dep0=Math.max(0,Math.min(1,0.5+0.5*(g.mz||0)/RZ));
+    g.__sx=(g.__x-cx)*z+W/2;g.__sy=(g.__y-cy0)*z+H/2;}
+  for(let q=0;q<GU.cls.length;q++){const c=GU.cls[q],ms=c.members;if(!ms.length)continue;
+    if(c.__dep0==null)c.__dep0=Math.max(0,Math.min(1,0.5+0.5*(c.mz||0)/RZ));
+    c.__sx=(c.__x-cx)*z+W/2;c.__sy=(c.__y-cy0)*z+H/2;
+    const ang=rot+c.spin*t*GU_SPIN,ca=Math.cos(ang),sa=Math.sin(ang),px=c.__x,py=c.__y;
+    for(let i=0;i<ms.length;i++){const n=ms[i];
+      if(n.__pin||n.fx!=null||n.fy!=null||n.__rho==null||n.__gi==null)continue;
+      const u=n.__ux,v=n.__uy,rho=n.__rho,dep=n.__dep0==null?0.5:n.__dep0;
+      const X0=px+(u*ca-v*sa)*rho,Y0=py+(u*sa+v*ca)*rho;         // px,py 已随星系公转；ang 已含 rot，不再重复旋转
+      const par=0.86+0.28*dep;                                    // 前后深浅：近的星推近时飞得更快，拉远时收得更慢
+      const X=cx+(X0-cx)*par,Y=cy0+(Y0-cy0)*par;
+      pos[n.__gi*2]=X;pos[n.__gi*2+1]=Y;                          // 交给显卡的就是这份数
+      n.x=X;n.y=Y;n.__s=1;n.__dep=dep;
+      n.__sx=(X-cx)*z+W/2;n.__sy=(Y-cy0)*z+H/2;
+      n.__sr=Math.min(1.6,n.__srB*GU.sizeK*(0.82+0.36*dep))*z;
+      // 点的出现：连接越多的点越先出现；刚适配全图时主体和枢纽可见，最外围的小点要推近一点才出现
+      n.__a=Math.max(0,Math.min(1,(zr-n.__thr)/0.25));sxy[n.__gi*2]=n.__sx;sxy[n.__gi*2+1]=n.__sy;}}
+}
+/* 选中/悬停变了：告诉显卡哪些点、哪些线要提亮，其余压暗（口径和原来 graphAlphaNode / graphAlphaLink 一样） */
+function guStateGL(){
+  const nodes=GG.graphData().nodes||[],links=GG.graphData().links||[],nst=GG.nst,lst=GG.lst;
+  if(!nst||!lst)return;
+  const fo=GF.focus&&(GF.focus.o||GU.nodeById.get(GF.focus.id)),sel=GF.path?null:(fo||GU.hover),path=GF.path,on=!!(path||sel);
+  nst.fill(0);lst.fill(on?2:0);
+  const key=path?'P':fo?'F'+fo.id:(sel?'H'+sel.id:'-');if(key===GU._stKey)return;GU._stKey=key;      // 选的还是同一个：不重传
+  const nb=fo?((GF.focus&&GF.focus.nb)||fo.__nb):(sel&&sel.__nb);
+  if(on)for(let i=0;i<nodes.length;i++){const n=nodes[i];
+    if(path)nst[n.__gi]=path.has(n.id)?1:3;
+    else nst[n.__gi]=n===sel?1:((nb&&nb.has(n.id))?2:3);}
+  if(on)for(let i=0;i<links.length;i++){const l=links[i],li=l.__li;if(li==null)continue;
+    const a=typeof l.source==='object'?l.source.id:l.source,b=typeof l.target==='object'?l.target.id:l.target;
+    lst[li]=path?((path.has(a)&&path.has(b))?1:2):((a===sel.id||b===sel.id)?1:2);}
+  GG.setState(nst,lst,on);
+}
+
+/* ---------- 名字（显卡画法自己的规则） ----------
+   用户：字出得太早、太密、把点都盖住了。三条：
+   ① 全貌只出大类名（星系名），推近到两倍多就淡出；
+   ② 星团名：只有这个星团在画面上摊到足够大（半径 ≥ 52 像素）才出，一屏最多 6 个；
+   ③ 点名：只有星团摊得更大（半径 ≥ 120 像素）、这个点周围没有别的亮星和名字、而且它在镜头正对着的那一片里，才出；
+      一屏最多 12 个（手机 5 个）。悬停、聚焦的那一个点和它的邻居不受「摊多大」的限制。 */
+const GU_TW=new Map();
+/* 量字宽、太长就截（同一个名字只量一次）。注意别叫 guFit：那是页面里「适配全图」的函数 */
+function guFitTxt(s,maxPx,fs){const key=s+'|'+maxPx+'|'+fs;let r=GU_TW.get(key);if(r)return r;if(GU_TW.size>3000)GU_TW.clear();
+  const m=GU.mctx;if(!m)return [String(s).slice(0,8),String(s).length*fs];m.font=_labelFont(fs);
+  const w=t=>m.measureText(t).width;if(w(s)<=maxPx)return GU_TW.set(key,[s,w(s)]).get(key);
+  let lo=1,hi=s.length;while(lo<hi){const mid=(lo+hi+1)>>1;if(w(s.slice(0,mid)+'…')<=maxPx)lo=mid;else hi=mid-1;}
+  r=[s.slice(0,lo)+'…',w(s.slice(0,lo)+'…')];GU_TW.set(key,r);return r;}
+function guLabelsGL(z,ctr,W,H,nodes){
+  if(GLAYOUT!=='galaxy')return;
+  const z0=GU.z0||0.5,zr=z/z0,phone=W<520,fs=phone?10:11,TH=fs+4,now=performance.now();
+  if(!GU._labN){GU._labN=[];GU._capC=[];}
+  for(const n of GU._labN)n.__lab=0;GU._labN.length=0;          // 上一轮出过名的先收掉
+  for(const g of GU.gal)g.__cap=0;
+  for(const c of GU._capC)c.__cap=0;GU._capC.length=0;
+  GU.fs=fs;
+  const sx=o=>(o.__x-ctr.x)*z+W/2,sy=o=>(o.__y-ctr.y)*z+H/2;
+  const onScr=(x,y,mx,my)=>x>-mx&&x<W+mx&&y>50-my&&y<H+my;
+  /* 占位表：界面控件、亮星、已放的名字都记进去，新名字不许压在任何一个上面（格子 48 像素） */
+  const CELL=48,occ=new Map();
+  const cells=(x0,y0,x1,y1,fn)=>{for(let gy=(y0/CELL)|0;gy<=(y1/CELL)|0;gy++)for(let gx=(x0/CELL)|0;gx<=(x1/CELL)|0;gx++)fn(gy*8192+gx);};
+  const hit=(x0,y0,x1,y1)=>{let h=false;cells(x0,y0,x1,y1,k=>{const a=occ.get(k);if(a&&!h)for(let i=0;i<a.length;i+=4)if(x0<a[i+2]&&x1>a[i]&&y0<a[i+3]&&y1>a[i+1]){h=true;break;}});return h;};
+  const add=(x0,y0,x1,y1)=>{cells(x0,y0,x1,y1,k=>{let a=occ.get(k);if(!a){a=[];occ.set(k,a);}a.push(x0,y0,x1,y1);});};
+  guReserve((x0,y0,x1,y1)=>add(x0,y0,x1,y1),null,W,H);
+  /* ① 大类名 = 星系名：全貌时出，推近到两倍多就淡出 */
+  const capA=Math.max(0,Math.min(1,(2.2-zr)/0.6));
+  for(const g of GU.gal){g.__capA=capA;if(capA<=0.02||g.__x==null||g.__a<=0.05)continue;
+    const x=sx(g),y=sy(g);if(!onScr(x,y,140,40))continue;
+    const [txt,w]=guFitTxt(g.name,phone?80:150,fs+3);
+    const x0=Math.max(8,Math.min(Math.max(8,W-8-w),x-w/2)),y0=Math.max(60,Math.min(Math.max(60,H-56-TH),y+Math.max(12,g.r*z*0.98)));
+    if(hit(x0-8,y0-4,x0+w+8,y0+TH+6))continue;
+    add(x0-8,y0-4,x0+w+8,y0+TH+6);g.__cap=1;g.__capTxt=txt;g.__capW=w;g.__capX=x0;g.__capY=y0;g.__capTH=TH;}
+  /* ② 星团名 = 细分类：星团在画面上摊到 14 像素才出。镜头正对着的那一个（画面上最大的）推得再深名字也在，
+      摊大了就挂到星团上方、带上篇数；别的星团一推深就让位给文章名 */
+  const cs=[];let top=null;
+  for(const c of GU.cls){if(!c.named||c.__x==null||c.__a<=0.05)continue;const R=c.r*z;if(R<14)continue;
+    const x=sx(c),y=sy(c);if(!onScr(x,y,90,40))continue;const e=[c,x,y,R];cs.push(e);if(!top||R>top[3])top=e;}
+  const keepA=Math.max(0,Math.min(1,(6.6-zr)/1.4));
+  cs.sort((a,b)=>b[0].n-a[0].n);
+  const maxSub=phone?4:7;
+  for(const e of cs){const c=e[0],x=e[1],y=e[2],R=e[3];if(GU._capC.length>=maxSub)break;
+    const me=e===top,a=Math.min(1,(R-14)/16)*(me?1:keepA);if(a<=0.02)continue;
+    const f=me&&R>60?fs+3:fs+1,cfs=f;
+    const [txt,w]=guFitTxt(c.name+(me&&R>60?' · '+c.n:''),(zr<2.6?92:zr<4?130:168)*(phone?0.88:1),cfs);
+    const x0=Math.max(8,Math.min(Math.max(8,W-8-w),x-w/2)),y0=Math.max(60,Math.min(Math.max(60,H-56-(cfs+4)),me&&R>60?y-R*1.22-12-(cfs+4):y+R*1.12+9));
+    if(hit(x0-6,y0-3,x0+w+6,y0+cfs+7))continue;
+    add(x0-6,y0-3,x0+w+6,y0+cfs+7);c.__cap=1;c.__capA=a;c.__capTxt=txt;c.__capW=w;c.__capX=x0;c.__capY=y0;c.__capTH=cfs+4;c.__capFS=cfs;c.__capTop=me?1:0;GU._capC.push(c);}
+  /* ③ 点名 = 文章：星团要真的摊开了才出 —— 半径 ≥24 像素、而且平均每颗星摊到 24 平方像素（星和星之间约 5 像素）。
+      小星团放十几倍就到；两千篇的大星团电脑上要三十倍、手机上要五十倍。星团没占满画面时，名字放到星团外面的空处、引线指回星点 —— 字不压在星群上 */
+  const path=GF.path,fo=GF.focus&&(GF.focus.o||GU.nodeById.get(GF.focus.id));
+  const lim=Math.min(W,H)*(path||fo?0.62:0.46),big=[];
+  for(const c of GU.cls){if(c.__x==null||!c.members.length)continue;const R=c.r*z;
+    if((R<24||R*R*3.1416/c.n<24)&&!path&&!(fo&&zr>1.2))continue;
+    const x=sx(c),y=sy(c);if(Math.hypot(x-W/2,y-H/2)>lim+R||x<-R||x>W+R||y<-R||y>H+R)continue;big.push([c,x,y,R]);}
+  big.sort((a,b)=>b[3]-a[3]);
+  const cand=[];
+  for(const b of big)for(const n of b[0].members){if(n.__sx==null||n.__a<0.45||!onScr(n.__sx,n.__sy,-16,-16))continue;cand.push(n);}
+  cand.sort((a,b)=>((b.type==='source')-(a.type==='source'))||(b.degree||0)-(a.degree||0));
+  for(let i=0;i<cand.length&&i<60;i++){const n=cand[i];add(n.__sx-5,n.__sy-5,n.__sx+5,n.__sy+5);}   // 最亮的 60 颗星的星核不许被字压
+  let budget=(path||fo)?12:(phone?5:10);
+  GU._labN.length=0;
+  const put=(n,strong)=>{const [txt,w]=guFitTxt(guShort(n,Math.min((zr<3.6?84:zr<5.5?128:150)*(phone?0.85:1),W-20)),W-20,fs);
+    const rs=Math.max(4,Math.min(11,n.__sr||4)),x=n.__sx,y=n.__sy,c=n.__c;
+    const R=c&&c.__x!=null?c.r*z:0,cx=c&&c.__x!=null?sx(c):x,cy=c&&c.__x!=null?sy(c):y;
+    const take=(bx,by,slot,tx,ty)=>{if(hit(bx-6,by-4,bx+w+6,by+TH+4))return false;
+      add(bx-6,by-4,bx+w+6,by+TH+4);n.__lab=1;n.__lslot=slot;n.__lx=bx;n.__ly=by;n.__ltx=tx;n.__lty=ty;n.__ltxt=txt;n.__lw=w;n.__lstrong=strong?1:0;
+      if(n.__labT==null)n.__labT=now;GU._labN.push(n);budget--;return true;};
+    let dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy);
+    if(d<4){const a=-1.57+((GU._labN.length*2.399)%6.2832);dx=Math.cos(a);dy=Math.sin(a);d=1;}   // 正对着星团中心的星：没有方向，就一轮换一个角度往外引
+    const ux=dx/d,uy=dy/d;
+    if(R>0&&R<Math.min(W,H)*0.42){
+      // 顺着「星团中心 → 这颗星」的方向往外找空位，从星群外面一点开始（星群实际比名义半径大两成）
+      for(let k=R*1.22+14;k<R*1.22+250;k+=14){const tx=cx+ux*k,ty=cy+uy*k;
+        const lx=ux>0.35?tx+7:(ux<-0.35?tx-7-w:tx-w/2),ly=uy>0.35?ty+3:(uy<-0.35?ty-TH-3:ty-TH/2);
+        const bx=Math.max(8,Math.min(Math.max(8,W-8-w),lx)),by=Math.max(58,Math.min(Math.max(58,H-56-TH),ly));
+        if(Math.abs(bx-lx)>50||Math.abs(by-ly)>50)continue;       // 被屏幕边挤歪了就不要（手机上星团左右两边没地方，上下有）
+        let inDisc=false;for(const b of big){if(Math.hypot(bx+w/2-b[1],by+TH/2-b[2])<b[3]*1.22+8){inDisc=true;break;}}
+        if(inDisc)continue;                                         // 名字的中心还在哪个已摊开的星团里面（挨着的大星团也算）：不要
+        if(take(bx,by,'o',tx,ty))return true;}}
+    // 星团外面放不下（或者星团已经占满画面）：在星群里找空位 —— 最亮的 60 颗星的星核已经记在占位表里，压不上
+    const S=[[x+rs+14,y-TH/2,'r'],[x-rs-14-w,y-TH/2,'l'],[x+rs+24,y-rs-16-TH,'ne'],[x-rs-24-w,y-rs-16-TH,'nw'],
+             [x+rs+24,y+rs+16,'se'],[x-rs-24-w,y+rs+16,'sw'],[x-w/2,y+rs+14,'b'],[x-w/2,y-rs-14-TH,'t']];
+    for(const q of S){const bx=Math.max(8,Math.min(Math.max(8,W-8-w),q[0])),by=Math.max(58,Math.min(Math.max(58,H-56-TH),q[1]));
+      if(take(bx,by,q[2],0,0))return true;}
+    return false;};
+  // 一定出名的：悬停的那个；聚焦的那个和它连接最多的几个邻居；最短关联路上的点
+  const must=[];
+  if(GU.hover&&GU.hover.__sx!=null)must.push(GU.hover);
+  const fnb=GF.focus&&GF.focus.nb;      // 聚焦记录里的邻居表（节点自己身上没有 nb）
+  if(fo&&fo.__sx!=null&&fnb&&fnb.forEach){must.push(fo);const nb2=[];fnb.forEach(id=>{const n=GU.nodeById.get(id);if(n&&n.__sx!=null&&n.__a>0.2&&onScr(n.__sx,n.__sy,-10,-10))nb2.push(n);});
+    nb2.sort((a,b)=>(b.degree||0)-(a.degree||0));for(let i=0;i<nb2.length&&i<40;i++)must.push(nb2[i]);}
+  if(path)for(const n of nodes){if(path.has(n.id)&&n.__sx!=null&&n.__a>0.2&&onScr(n.__sx,n.__sy,-10,-10))must.push(n);}
+  for(const n of must){if(budget<=0)break;if(n.__lab)continue;put(n,n===GU.hover||n===fo);}
+  if(fo||path||GU.hover){budget=Math.max(budget,phone?2:5);}      // 聚焦之外还有余量：给旁边几个点缀
+  for(const n of cand){if(budget<=0)break;if(n.__lab)continue;put(n,0);}
+}
+/* 名字先画成小图存起来（同一个名字、同一档字号只画一次），每帧只是把小图贴到此刻的位置上 */
+const GU_LC=new Map();
+function guLabelSprite(txt,size,strong,fill){
+  const key=txt+'|'+size+'|'+(strong?1:0)+'|'+fill;
+  let c=GU_LC.get(key);if(c)return c;
+  if(GU_LC.size>1500)GU_LC.clear();
+  const m=GU.mctx,dpr=Math.min(window.devicePixelRatio||1,2);
+  m.font=_labelFont(size);
+  const w=Math.ceil(m.measureText(txt).width)+6,h=size+10;
+  c=document.createElement('canvas');c.width=Math.max(2,Math.ceil(w*dpr));c.height=Math.max(2,Math.ceil(h*dpr));c._w=w;c._h=h;
+  const g=c.getContext('2d');g.scale(dpr,dpr);g.font=_labelFont(size);g.textAlign='left';g.textBaseline='middle';
+  g.shadowColor='rgba(0,0,0,.9)';g.shadowBlur=4;g.fillStyle=fill;g.fillText(txt,3,h/2);
+  GU_LC.set(key,c);return c;
+}
+/* 最上面一层：刻度环、大类名、星团名、点名、悬停和选中的准星、新节点的涟漪。出不出、放哪边由 guLabelsGL 排好，这里按此刻的位置画 */
+function guOverlayGL(ctx,W,H){
+  if(!GG||!GL2D||!GU.mctx||GU.dbgNoOv)return;
+  const nodes=GG.graphData().nodes||[],z=GG.zoom(),now=performance.now(),fs=GU.fs||11,TH=fs+4,hov=GU.hover;
+  {const mv=Math.abs(z-(GU._ovZ||0))/z*600+Math.abs((GU.rot||0)-(GU._ovR||0))*700+(GU.labT!==(GU._ovLab||0)?99:0);
+   if(mv<0.3&&!GU._ovSkip){GU._ovSkip=1;return;}GU._ovSkip=0;GU._ovZ=z;GU._ovR=GU.rot;GU._ovLab=GU.labT;}   // 画面几乎没动时隔一帧再重画这层
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);ctx.globalAlpha=1;ctx.textBaseline='middle';
+  const zr=GU.zr||1,fo=GF.focus&&(GF.focus.o||GU.nodeById.get(GF.focus.id)),focusOn=!!(GF.path||fo);
+  /* —— 刻度环：全貌时最清楚，推近或有聚焦时让位 —— */
+  const hudA=0.9*Math.max(0,Math.min(1,(2.6-zr)/0.8))*(focusOn?0.3:1);
+  if(hudA>0.02&&W>=520){const R=Math.min(W,H)*0.47;ctx.save();ctx.translate(W/2,H/2);ctx.rotate(-(GU.rot||0)*0.5);
+    ctx.strokeStyle='rgba(130,205,255,'+(0.10*hudA).toFixed(3)+')';ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(0,0,R,0,6.2832);ctx.stroke();
+    ctx.beginPath();for(let i=0;i<72;i++){const a=i*6.2832/72,l=i%6===0?11:4;ctx.moveTo(Math.cos(a)*R,Math.sin(a)*R);ctx.lineTo(Math.cos(a)*(R-l),Math.sin(a)*(R-l));}ctx.stroke();
+    ctx.strokeStyle='rgba(130,205,255,'+(0.30*hudA).toFixed(3)+')';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(0,0,R*0.99,0,0.8);ctx.stroke();ctx.beginPath();ctx.arc(0,0,R*0.99,3.1416,3.7416);ctx.stroke();
+    ctx.restore();}
+  // 四角的括号
+  if(hudA>0.02){ctx.strokeStyle='rgba(130,205,255,'+(0.26*hudA).toFixed(3)+')';ctx.lineWidth=1;const L=16,y0=54,y1=H-8;
+    ctx.beginPath();ctx.moveTo(8,y0+L);ctx.lineTo(8,y0);ctx.lineTo(8+L,y0);ctx.moveTo(W-8-L,y0);ctx.lineTo(W-8,y0);ctx.lineTo(W-8,y0+L);
+    ctx.moveTo(8,y1-L);ctx.lineTo(8,y1);ctx.lineTo(8+L,y1);ctx.moveTo(W-8-L,y1);ctx.lineTo(W-8,y1);ctx.lineTo(W-8,y1-L);ctx.stroke();}
+  /* —— 大类名 —— */
+  for(const g of GU.gal){if(!g.__cap||g.__capA<=0.02)continue;const sp=guLabelSprite(g.__capTxt,fs+3,1,'rgb(238,244,255)');
+    ctx.globalAlpha=Math.min(1,g.__a*g.__capA*1.15);ctx.drawImage(sp,g.__capX-3,g.__capY+(g.__capTH-sp._h)/2,sp._w,sp._h);
+    const c=g.col||[160,200,255];ctx.fillStyle='rgba('+c[0]+','+c[1]+','+c[2]+',.75)';ctx.fillRect(g.__capX+g.__capW/2-11,g.__capY+g.__capTH+3,22,1.5);
+    ctx.fillRect(g.__capX+g.__capW/2-1.5,g.__capY+g.__capTH+1,3,3);}
+  /* —— 星团名（镜头正对着的那一个底下垫一块半透明的深色：压在星群上也读得清） —— */
+  for(const c of GU._capC){const f=c.__capFS||fs,a=c.__a*(c.__capA==null?1:c.__capA);
+    if(c.__capTop){ctx.globalAlpha=0.62*a;ctx.fillStyle='rgb(6,12,28)';const bx=c.__capX-9,by=c.__capY-3,bw=c.__capW+12,bh=c.__capTH+6,r=4;
+      ctx.beginPath();ctx.moveTo(bx+r,by);ctx.lineTo(bx+bw-r,by);ctx.quadraticCurveTo(bx+bw,by,bx+bw,by+r);ctx.lineTo(bx+bw,by+bh-r);ctx.quadraticCurveTo(bx+bw,by+bh,bx+bw-r,by+bh);
+      ctx.lineTo(bx+r,by+bh);ctx.quadraticCurveTo(bx,by+bh,bx,by+bh-r);ctx.lineTo(bx,by+r);ctx.quadraticCurveTo(bx,by,bx+r,by);ctx.fill();}
+    const sp=guLabelSprite(c.__capTxt,f,c.__capTop||0,c.__capTop?'#f2f8ff':'rgb(214,234,255)');
+    ctx.globalAlpha=(c.__capTop?0.97:0.84)*a;ctx.drawImage(sp,c.__capX-3,c.__capY+(c.__capTH-sp._h)/2,sp._w,sp._h);
+    if(c.__capTop){ctx.fillStyle='rgba(150,215,255,.75)';ctx.fillRect(c.__capX-3,c.__capY+c.__capTH+2,sp._w-6,1);}}
+  /* —— 点名：引线从星点边缘出发，指到名字朝向星点的那一边，头上一个小点；再贴字 —— */
+  ctx.lineWidth=1;
+  for(const n of GU._labN){const a=Math.min(1,(now-(n.__labT||now))/350);if(a<=0.02)continue;
+    const strong=n.__lstrong||n===hov,x=n.__sx,y=n.__sy,rs=Math.max(4,Math.min(11,n.__sr||4)),w=n.__lw,sl=n.__lslot,ym=n.__ly+TH/2;
+    let tx,ty;
+    if(sl==='o'){tx=Math.max(n.__lx-3,Math.min(n.__lx+w+3,n.__ltx));ty=Math.max(n.__ly-2,Math.min(n.__ly+TH+2,n.__lty));}
+    else if(sl==='l'||sl==='nw'||sl==='sw'){tx=n.__lx+w+3;ty=ym;}
+    else if(sl==='r'||sl==='ne'||sl==='se'){tx=n.__lx-3;ty=ym;}
+    else if(sl==='b'){tx=x;ty=n.__ly-2;}
+    else{tx=x;ty=n.__ly+TH+2;}
+    const dx=tx-x,dy=ty-y,dl=Math.hypot(dx,dy)||1,sx0=x+dx/dl*rs,sy0=y+dy/dl*rs;
+    if(dl<rs+3)continue;
+    ctx.strokeStyle=strong?'rgba(155,232,255,.92)':'rgba(145,205,255,.50)';ctx.globalAlpha=a*(strong?1:0.85);
+    ctx.beginPath();ctx.moveTo(sx0,sy0);ctx.lineTo(tx,ty);ctx.stroke();
+    ctx.fillStyle=strong?'rgba(175,240,255,.95)':'rgba(155,215,255,.70)';ctx.fillRect(tx-1.5,ty-1.5,3,3);
+    ctx.globalAlpha=a*0.9;
+    const sp=guLabelSprite(n.__ltxt,fs,strong?1:0,strong?'#ffffff':'#e6eefb');
+    ctx.globalAlpha=a*(strong?1:0.92);ctx.drawImage(sp,n.__lx-3,n.__ly+(fs+4-sp._h)/2,sp._w,sp._h);}
+  ctx.globalAlpha=1;
+  /* —— 准星：悬停 / 选中的点外面一圈虚环加四个角 —— */
+  const ret=(n,lw)=>{if(!n||n.__sx==null)return;const r=Math.max(9,(n.__sr/z)*3.4);
+    ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=lw;ctx.globalAlpha=0.9;
+    ctx.beginPath();for(let k=0;k<4;k++){const a0=k*1.5708+0.5;ctx.arc(n.__sx,n.__sy,r,a0,a0+1.0708);}ctx.stroke();
+    ctx.globalAlpha=0.35;ctx.beginPath();ctx.arc(n.__sx,n.__sy,r*0.78,0,6.2832);ctx.stroke();ctx.globalAlpha=1;};
+  if(GF.path)for(const n of GU._labN){if(n.__hl&&n!==hov)ret(n,1.6);}
+  if(fo&&fo!==hov)ret(fo,1.8);
+  if(hov)ret(hov,2.2);
+  if(GU.pulse.length){ctx.globalCompositeOperation='lighter';                     // 新节点：一圈涟漪从它身上扩散
+    GU.pulse=GU.pulse.filter(p=>{const pr=(now-p.t0)/1400,n=p.o;
+      if(pr>=1||!n||n.__sx==null)return false;
+      ctx.strokeStyle='rgba(150,220,255,.9)';ctx.lineWidth=1.6;ctx.globalAlpha=(1-pr)*(1-pr)*0.8;
+      ctx.beginPath();ctx.arc(n.__sx,n.__sy,6+70*pr,0,6.2832);ctx.stroke();return true;});
+    ctx.globalCompositeOperation='source-over';}
+  ctx.globalAlpha=1;
+}
+
 async function openGraphDetail(nid){
-  const panel=$('gDetail');panel.classList.add('show');
+  const panel=$('gDetail');graphDetailTop();panel.classList.add('show');
   if(window.ovlGuard)ovlGuard();
   $('gdTitle').textContent='加载中...';$('gdSub').textContent=nid;$('gdBody').innerHTML='<div class="loading"><span class="spinner"></span>读取节点关联...</div>';
   try{
