@@ -592,6 +592,37 @@ body.lowfx .graph-hint,body.lowfx .gt-hud,body.lowfx .gsearch-drop{
   display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#8bc9ff}
 .mf-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mf-s{flex:0 0 auto;color:#7d93ad;font-size:9.5px}
+/* 依据与引用：稿子出来后能看到它到底引了哪些对话/材料/标准，逐条可展开 */
+.msg-ev{margin-top:12px;border:1px solid rgba(77,171,247,.22);border-radius:10px;
+  background:rgba(77,171,247,.05);overflow:hidden}
+.msg-ev-hd{display:flex;align-items:baseline;gap:7px;width:100%;text-align:left;
+  border:0;background:transparent;padding:9px 11px;cursor:pointer;font-family:inherit;color:#bfe0ff}
+.msg-ev-hd .mev-t{font-size:11.5px;font-weight:600;flex:0 0 auto}
+.msg-ev-hd .mev-s{flex:1;min-width:0;font-size:10px;color:#8aa3bb;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.msg-ev-hd .mev-x{flex:0 0 auto;font-size:10px;color:#7f9ab4}
+.msg-ev-bd{padding:0 11px 11px}
+.msg-ev.closed .msg-ev-bd{display:none}
+.evp-grp{display:flex;align-items:baseline;gap:6px;margin:9px 0 5px;font-size:10px;color:#8aa3bb}
+.evp-grp b{font-size:10.5px;color:#a9c2da;font-weight:600}
+.evp-row{padding:7px 9px;border-radius:8px;background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.05);margin-bottom:6px}
+.evp-row.used{border-color:rgba(81,207,102,.28);background:rgba(81,207,102,.06)}
+.evp-l1{display:flex;align-items:baseline;gap:6px;font-size:11px;color:#cfe0f2;line-height:1.45}
+.evp-l1 .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evp-lib{flex:0 0 auto;font-size:9px;color:#8bc9ff;border:1px solid rgba(77,171,247,.35);
+  border-radius:20px;padding:1px 6px}
+.evp-use{flex:0 0 auto;font-size:9px;color:#7d93ad}
+.evp-row.used .evp-use{color:#51cf66}
+.evp-l2{font-size:9.5px;color:#6f88a1;margin-top:2px;line-height:1.5;word-break:break-all}
+.evp-x{font-size:10.5px;color:#9db4cb;line-height:1.6;margin-top:3px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.evp-x.full{display:block;-webkit-line-clamp:unset}
+.evp-chk{font-size:10.5px;color:#a9c2da;line-height:1.65;padding:7px 9px;border-radius:8px;
+  background:rgba(255,255,255,.025);border-left:2px solid rgba(230,179,92,.5);margin-bottom:6px}
+.evp-chk b{color:#c8d9e8;font-weight:600}
+.evp-more{font-size:10px;color:#7fa8cc;padding:2px 0 0;cursor:pointer;font-family:inherit;
+  background:none;border:0}
 .mat-outline{margin-top:6px}
 .mat-sec{border-left:2px solid rgba(77,171,247,.35);padding:2px 0 2px 12px;margin-bottom:14px}
 .mat-sec h4{font-size:12.5px;color:#cfe0f5;margin-bottom:6px;font-weight:600}
@@ -5260,6 +5291,7 @@ function renderAgentChat(){
             +`<span class="mf-s">${fsize(f.size)}</span></a>`).join('')+`</div>`
         :'';
       html=(m.flow==='write'?filesHtml:'')+`<div class="msg-text">${citeHTML(m.answer||'')}</div>`
+        +(m.flow==='write'?msgEvidenceHTML(m.evidence):'')
         +(m.flow==='write'?'':filesHtml);
       if(m.followups&&m.followups.length){
         html+=`<div class="followups"><div class="fu-label">继续追问</div>${m.followups.map(f=>`<button class="fu" onclick="askSuggested(${JSON.stringify(f).replace(/"/g,'&quot;')})">${esc(f)}</button>`).join('')}</div>`;
@@ -5294,6 +5326,55 @@ function citeHTML(text){
   return esc(text).replace(/\n/g,'<br>')
     .replace(/\*\*([^*\n]{1,40})\*\*/g,'<b style="color:#dcebfa">$1</b>')
     .replace(/\[(\d+)\]/g,'<span class="cite" data-cite="$1" onclick="focusEvidence($1)">[$1]</span>');
+}
+/* 依据与引用：出稿后直接铺在回答下面（侧栏在手机上被收起来了，用户看不到）。
+   先列「引了哪些素材」——按来源库分组，标出哪条的标准号/摘录真的进了定稿；
+   再列「核查表逐条」——原文片段对的是哪句规范原文。 */
+function msgEvidenceHTML(ev){
+  if(!ev||!((ev.materials||[]).length||(ev.checks||[]).length))return '';
+  const mats=ev.materials||[],checks=ev.checks||[];
+  const used=mats.filter(x=>x.used).length;
+  const scope=[`${mats.length} 条素材`,used?`其中 ${used} 条进了定稿`:'',
+               checks.length?`核查 ${checks.length} 条`:''].filter(Boolean).join(' · ');
+  const groups=[];
+  mats.forEach(m=>{let g=groups.find(x=>x.lib===m.lib);if(!g){g={lib:m.lib||'素材',rows:[]};groups.push(g);}g.rows.push(m);});
+  const rowOf=m=>`<div class="evp-row${m.used?' used':''}">`
+    +`<div class="evp-l1"><span class="evp-lib">${esc(m.lib||'素材')}</span>`
+    +`<span class="t" title="${esc(m.title||'')}">${esc(m.title||m.source||'未命名')}</span>`
+    +`<span class="evp-use">${m.used?'✓ 已引用':'未直接引用'}</span></div>`
+    +`<div class="evp-l2">${esc(m.source||'')}${m.anchor?' · '+esc(m.anchor):''}`
+    +`${m.std?' · 标准号 '+esc(m.std):''}${m.chars?' · '+m.chars+' 字':''}</div>`
+    +(m.excerpt?`<div class="evp-x" onclick="this.classList.toggle('full')">${esc(m.excerpt)}</div>`:'')
+    +`</div>`;
+  let body='';
+  groups.forEach(g=>{
+    body+=`<div class="evp-grp"><b>${esc(g.lib)}</b><span>${g.rows.length} 条</span><i style="flex:1;height:1px;background:rgba(255,255,255,.07)"></i></div>`
+      +g.rows.map(rowOf).join('');
+  });
+  if((ev.provided||0)>0){
+    body+=`<div class="evp-grp"><b>你提供的资料</b><span>${ev.provided} 条（已排在第一优先）</span></div>`;
+  }
+  if((ev.conflicts||[]).length){
+    body+=`<div class="evp-grp"><b>口径冲突</b><span>${ev.conflicts.length} 处，以内部库为准</span></div>`
+      +ev.conflicts.map(c=>`<div class="evp-chk"><b>冲突：</b>${esc(String(c).slice(0,180))}</div>`).join('');
+  }
+  if(checks.length){
+    body+=`<div class="evp-grp"><b>核查表逐条（对的是哪句、出自哪）</b><span>共 ${ev.checks_total||checks.length} 条</span></div>`;
+    body+=checks.map(c=>`<div class="evp-chk">`
+      +`<b>原文：</b>${esc(c.frag||'（无）')}<br>`
+      +`<b>规范：</b>${esc(c.rule||'（无对应规范原文）')}<br>`
+      +(c.problem?`<b>问题：</b>${esc(c.problem)}${c.lib&&c.lib!=='—'?'（'+esc(c.lib)+'）':''}<br>`:'')
+      +(c.fix?`<b>建议：</b>${esc(c.fix)}`:'')
+      +`</div>`).join('');
+  }
+  return `<div class="msg-ev" id="mev"><button class="msg-ev-hd" onclick="toggleMsgEv(this)">`
+    +`<span class="mev-t">依据与引用</span><span class="mev-s">${esc(scope)}</span>`
+    +`<span class="mev-x">收起 ▴</span></button><div class="msg-ev-bd">${body}</div></div>`;
+}
+function toggleMsgEv(btn){
+  const box=btn.closest('.msg-ev');if(!box)return;
+  box.classList.toggle('closed');
+  btn.querySelector('.mev-x').textContent=box.classList.contains('closed')?'展开 ▾':'收起 ▴';
 }
 async function askSuggested(q){$('agentQ').value=q;go('agent',document.querySelector('[data-page=agent]'));setTimeout(()=>askAgent(),60);}
 async function pollAskJob(tid){
@@ -5487,9 +5568,16 @@ function renderEvidence(d){
     const labels={docx:'定稿文稿（Word）',audit_xlsx:'合规差异核查表（Excel）',
                   pending_md:'待人工确认疑点清单',materials_md:'素材索引清单'};
     const rows=Object.keys(outs).map(k=>`<div class="ev-card"><div class="ev-hd"><span class="ev-num">文</span><span class="ev-src" title="${esc(outs[k])}">${esc(labels[k]||k)}</span></div><div class="ev-text" style="-webkit-line-clamp:2;font-size:10px;color:#7d93ad">${esc(outs[k])}</div></div>`).join('');
-    setText('evCount',Object.keys(outs).length+' 件');
+    const ev=d.evidence||{},mats=ev.materials||[];
+    const matHtml=mats.length?('<div class="ev-group-hd"><b>本次引用素材</b><span>'+mats.length+' 条 · '+(ev.used||0)+' 条进了定稿</span><i></i></div>'
+      +mats.map(m=>`<div class="ev-card"><div class="ev-hd"><span class="ev-num">${m.used?'✓':'·'}</span>`
+        +`<span class="ev-src" title="${esc(m.source||'')}">${esc(m.title||m.source||'-')}</span>`
+        +`<span class="ev-score">${esc(m.lib||'')}</span></div>`
+        +`<div class="ev-text">${esc(m.excerpt||'')}</div>`
+        +`<div class="ev-foot"><span>${esc(m.source||'')}${m.anchor?' · '+esc(m.anchor):''}${m.std?' · '+esc(m.std):''}</span></div></div>`).join('')):'';
+    setText('evCount',(Object.keys(outs).length)+' 件 / '+mats.length+' 条');
     $('evList').innerHTML='<div class="ev-group-hd"><b>本次交付物</b><span>已落盘，按路径打开</span><i></i></div>'+
-      (rows||'<div class="empty" style="padding:20px 10px">本次没有交付物（流水线未走到打包）</div>');
+      (rows||'<div class="empty" style="padding:20px 10px">本次没有交付物（流水线未走到打包）</div>')+matHtml;
     return;
   }
   const ev=d.evidence||[];
