@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""多场景一体化巡检（手机 / 平板 / 电脑一次过）
+
+和 matrix.py 的区别：matrix 只查「元素越界」，本工具在越界之外还查「能不能用」——
+按钮是否可见可点、抽屉/弹窗有没有返回路径、标签切换会不会丢内容、控制台有没有报错，
+并按真实设备档位（含手机横屏、平板竖/横、窄笔记本）逐档跑，避免「手机修好、平板坏了」。
+
+用法:
+  venv/bin/python tools/ui/audit.py                    # 全档位全页面
+  venv/bin/python tools/ui/audit.py --profiles 375x667,1024x768
+  venv/bin/python tools/ui/audit.py --pages agent
+  venv/bin/python tools/ui/audit.py --quick            # 只跑关键 6 档
+
+输出:
+  docs/shots/ui-audit/<w>x<h>_<page>.png
+  docs/shots/ui-audit/audit.json
+  末行打印 `== FAIL: N ==`，N 必须为 0
+"""
+import json
+import os
+import sys
+import argparse
+from playwright.sync_api import sync_playwright
+
+BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT = os.path.join(BASE, 'docs/shots/ui-audit')
+URL = 'http://127.0.0.1:8765/'
+
+PAGES = [('dash', '知识工作台'), ('agent', '知识问答'), ('search', '语义检索'), ('docs', '文档管理'),
+         ('wiki', 'Wiki知识库'), ('graph', '知识图谱'), ('extlib', '外部采集库'), ('eval', '评估与优化'),
+         ('conv', '对话记录'), ('settings', '系统设置')]
+
+PROFILES = [
+    (320, 568, '最窄手机'),
+    (360, 640, '安卓小屏'),
+    (375, 667, 'iPhone 8'),
+    (390, 844, 'iPhone 13/14'),
+    (414, 896, 'iPhone Plus'),
+    (844, 390, '手机横屏'),
+    (600, 960, '小平板竖'),
+    (768, 1024, 'iPad 竖'),
+    (820, 1180, 'iPad Air 竖'),
+    (1024, 768, 'iPad 横'),
+    (1110, 834, '窄笔记本/平板横'),
+    (1180, 820, '小笔记本'),
+    (1280, 800, '笔记本'),
+    (1366, 768, '笔记本宽'),
+    (1440, 900, '桌面'),
+    (1920, 1080, '全高清'),
+]
+QUICK = '320x568,375x667,390x844,768x1024,1024x768,1440x900'
+
+# 越界 / 硬裁（同 matrix，另加「被祖先裁剪且不可滚动」）
+PROBE = r"""() => {
+  const W = window.innerWidth, H = window.innerHeight, out = [];
+  const root = document.querySelector('.view.active');
+  if(!root) return {off:[], docOverflow:0, vOverflow:0};
+  const scrollable = el => {
+    let p = el.parentElement;
+    while (p) { const ps = getComputedStyle(p);
+      if ((ps.overflowX === 'auto' || ps.overflowX === 'scroll') && p.scrollWidth > p.clientWidth + 2) return true;
+      if ((ps.overflowY === 'auto' || ps.overflowY === 'scroll') && p.scrollHeight > p.clientHeight + 2 && ps.overflowX !== 'visible') return false;
+      p = p.parentElement;
+    }
+    return false;
+  };
+  for (const el of root.querySelectorAll('*')) {
+    const s = getComputedStyle(el);
+    if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) continue;
+    if (el.closest('.gsearch-drop, .toast-wrap')) continue;
+    if (el.closest('.gdetail:not(.show), .modal-mask:not(.show), .side:not(.open), .agent-side:not(.open), .agent-right:not(.open)')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) continue;
+    let bad = r.right > W + 1.5 || r.left < -1.5;
+    // 横向被裁且没有可滚动祖先、也没有省略号
+    if (!bad && el.scrollWidth > el.clientWidth + 2 && s.overflowX === 'hidden'
+        && s.textOverflow !== 'ellipsis' && el.children.length === 0) bad = true;
+    if (!bad) continue;
+    if (scrollable(el)) continue;
+    out.push({tag: el.tagName.toLowerCase(), cls: (el.className || '').toString().slice(0, 44),
+              right: Math.round(r.right), left: Math.round(r.left), w: Math.round(r.width),
+              txt: (el.textContent || '').trim().slice(0, 24)});
+  }
+  return {off: out.slice(0, 20),
+          docOverflow: document.documentElement.scrollWidth - window.innerWidth,
+          vOverflow: document.documentElement.scrollHeight - window.innerHeight};
+}"""
+
+# 可用性探针：关键控件是否真的看得见、点得到
+UX = r"""() => {
+  const W = window.innerWidth, H = window.innerHeight;
+  const vis = sel => {
+    const e = document.querySelector(sel);
+    if (!e) return null;
+    const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    const shown = s.display !== 'none' && s.visibility !== 'hidden' && parseFloat(s.opacity) > 0.05;
+    return {shown, w: Math.round(r.width), h: Math.round(r.height),
+            top: Math.round(r.top), bottom: Math.round(r.bottom),
+            left: Math.round(r.left), right: Math.round(r.right),
+            inX: r.left >= -1 && r.right <= W + 1,
+            inY: r.bottom <= H + 1 && r.top >= -1};
+  };
+  const row = document.getElementById('agentFilters');
+  const chips = row ? Array.from(row.querySelectorAll('.fchip')) : [];
+  const tops = chips.map(c => Math.round(c.getBoundingClientRect().top));
+  const lines = tops.length ? new Set(tops).size : 0;
+  return {
+    attach: vis('#agentAttachBtn'),
+    send: vis('#agentSend'),
+    q: vis('#agentQ'),
+    chat: vis('#agentChat'),
+    tabs: Array.from(document.querySelectorAll('.agent-tabs .atab')).map(b => vis('.agent-tabs .atab')),
+    tabCount: document.querySelectorAll('.agent-tabs .atab').length,
+    wf: vis('.wf-btn'),
+    chips: chips.length, chipLines: lines,
+    filterOverflowX: row ? row.scrollWidth - row.clientWidth : 0,
+    drawerBtns: {side: vis('.agent-panel-btn[title="历史对话"]'), right: vis('.agent-panel-btn[title="资料提供区与证据工作区"]')},
+    modalFt: null
+  };
+}"""
+
+
+def run(a):
+    profiles = PROFILES if not a.profiles else [
+        (int(p.split('x')[0]), int(p.split('x')[1]), '自定义') for p in a.profiles.split(',')]
+    if a.quick:
+        profiles = [p for p in PROFILES if f'{p[0]}x{p[1]}' in QUICK]
+    pages = PAGES if not a.pages else [p for p in PAGES if p[0] in a.pages.split(',')]
+    os.makedirs(OUT, exist_ok=True)
+    report, fails = {}, []
+
+    def bad(key, why, extra=None):
+        fails.append({'at': key, 'why': why, 'extra': extra})
+
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path='/usr/bin/chromium',
+                              args=['--no-sandbox', '--disable-dev-shm-usage'])
+        for w, h, label in profiles:
+            tag = f'{w}x{h}'
+            ctx = b.new_context(viewport={'width': w, 'height': h})
+            pg = ctx.new_page()
+            errors = []
+            pg.on('console', lambda m: errors.append(m.text[:160]) if m.type == 'error' else None)
+            pg.on('pageerror', lambda e: errors.append('PAGEERROR ' + str(e)[:150]))
+            pg.goto(URL, wait_until='domcontentloaded', timeout=90000)
+            pg.wait_for_timeout(2600)
+            rec = {'label': label, 'pages': {}}
+            for key, name in pages:
+                try:
+                    pg.evaluate(f"()=>go('{key}')")
+                    pg.wait_for_timeout(4200 if key == 'graph' else 1800)
+                    pg.screenshot(path=f'{OUT}/{tag}_{key}.png')
+                    pr = pg.evaluate(PROBE)
+                except Exception as e:
+                    pr = {'off': [{'err': str(e)[:80]}], 'docOverflow': -1, 'vOverflow': -1}
+                rec['pages'][key] = pr
+                if pr['docOverflow'] > 1 or pr['off']:
+                    bad(f'{tag}/{key}', '越界/硬裁', pr['off'][:3] or [pr['docOverflow']])
+                    print(f'{tag:>9} {key:<9} FAIL overflow={pr["docOverflow"]} off={len(pr["off"])}', flush=True)
+                else:
+                    print(f'{tag:>9} {key:<9} ok', flush=True)
+
+                if key != 'agent':
+                    continue
+                # ---- 问答页交互态 ----
+                ux = pg.evaluate(UX)
+                rec['agentUX'] = ux
+                narrow = w <= 1100
+                if not ux['chat'] or ux['chat']['h'] < 110:
+                    bad(f'{tag}/agent', '对话区被压得看不见（<110px）', ux['chat'])
+                for nm, box in (('附件按钮', ux['attach']), ('提问按钮', ux['send']), ('输入框', ux['q'])):
+                    if not box or not box['shown'] or not box['inX'] or box['w'] < 24:
+                        bad(f'{tag}/agent', f'{nm}看不见/越界', box)
+                if ux['chipLines'] > 1 and ux['filterOverflowX'] <= 0:
+                    bad(f'{tag}/agent', f'检索范围折行({ux["chipLines"]} 行)且不能横滑', ux)
+                if narrow:
+                    for nm, box in ux['drawerBtns'].items():
+                        if not box or not box['shown'] or not box['inX']:
+                            bad(f'{tag}/agent', f'抽屉入口 {nm} 不可见', box)
+                    for which, pid in (('right', 'agent-right'), ('side', 'agent-side')):
+                        pg.evaluate(f"()=>toggleAgentPanel('{which}')")
+                        pg.wait_for_timeout(700)
+                        pg.screenshot(path=f'{OUT}/{tag}_{pid}.png')
+                        d = pg.evaluate("""()=>{
+                          const dr=document.querySelector('.agent-right.open,.agent-side.open');
+                          const back=document.querySelector('.agent-right.open>.ap-hd .ap-close,.agent-side.open .ap-close');
+                          const ft=dr?dr.querySelector('.ap-ft'):null;
+                          const rb=back?back.getBoundingClientRect():null, rf=ft?ft.getBoundingClientRect():null;
+                          return {open:!!dr,
+                            back:rb?{top:Math.round(rb.top),bottom:Math.round(rb.bottom),right:Math.round(rb.right),w:Math.round(rb.width)}:null,
+                            ft:rf?{top:Math.round(rf.top),bottom:Math.round(rf.bottom)}:null,
+                            vh:innerHeight, vw:innerWidth};}""")
+                        rec.setdefault('drawers', {})[f'{tag}/{pid}'] = d
+                        if not d['open']:
+                            bad(f'{tag}/{pid}', '抽屉没打开')
+                        if not d['back'] or d['back']['top'] < -1 or d['back']['right'] > w + 1 or d['back']['w'] < 40:
+                            bad(f'{tag}/{pid}', '顶栏返回不可见/太小', d['back'])
+                        if not d['ft'] or d['ft']['bottom'] > h + 1:
+                            bad(f'{tag}/{pid}', '底栏返回不在屏内', d['ft'])
+                        pg.evaluate("()=>closeAgentPanels()")
+                        pg.wait_for_timeout(300)
+                # 弹窗可用性（每个档位都验）
+                pg.evaluate("()=>openModal('巡检弹窗','内容占位',[{t:'确定',cls:'primary',fn:function(){closeModal()}}])")
+                pg.wait_for_timeout(500)
+                pg.screenshot(path=f'{OUT}/{tag}_modal.png')
+                md = pg.evaluate("""()=>{const m=document.querySelector('.modal'),ft=document.getElementById('modalFt'),
+                    x=document.querySelector('.modal-hd button');
+                  const r=m.getBoundingClientRect(),rf=ft.getBoundingClientRect(),rx=x.getBoundingClientRect();
+                  return {inView:r.top>=-1&&r.bottom<=innerHeight+1&&r.left>=-1&&r.right<=innerWidth+1,
+                          ftIn:rf.bottom<=innerHeight+1, closeIn:rx.top>=-1&&rx.right<=innerWidth+1,
+                          w:Math.round(r.width),h:Math.round(r.height)};}""")
+                rec.setdefault('modal', {})[tag] = md
+                if not (md['inView'] and md['ftIn'] and md['closeIn']):
+                    bad(f'{tag}/modal', '弹窗超出屏幕/关闭按钮不可见', md)
+                pg.evaluate("()=>closeModal()")
+                pg.wait_for_timeout(300)
+                # 标签切换保留对话
+                pg.evaluate("""()=>{AGENT.messages=[{role:'user',text:'巡检消息A'},{role:'ai',answer:'巡检回答A',confidence:88,evidence:[],elapsed_ms:1}];renderAgentChat();}""")
+                pg.wait_for_timeout(250)
+                pg.evaluate("()=>setAgentMode('materials',document.querySelector('[data-amode=materials]'))")
+                pg.wait_for_timeout(350)
+                pg.evaluate("()=>setAgentMode('answer',document.querySelector('[data-amode=answer]'))")
+                pg.wait_for_timeout(350)
+                kept = pg.evaluate("()=>document.getElementById('agentChat').textContent.indexOf('巡检消息A')>=0")
+                rec.setdefault('tabsKeep', {})[tag] = kept
+                if not kept:
+                    bad(f'{tag}/agent', '切换标签后对话丢失')
+                # 返回键：关层不关页面
+                pg.evaluate("()=>toggleAgentPanel('right')")
+                pg.wait_for_timeout(400)
+                pg.go_back()
+                pg.wait_for_timeout(700)
+                alive = pg.evaluate("()=>!document.querySelector('.agent-right.open')&&!!document.getElementById('agentQ')&&!!document.querySelector('.view.active')")
+                rec.setdefault('backKey', {})[tag] = alive
+                if not alive:
+                    bad(f'{tag}/agent', '返回键把页面退掉了/抽屉没关')
+                # 复位对话内容
+                pg.evaluate("()=>{AGENT.messages=[];AGENT.threads={};renderAgentChat();}")
+            rec['consoleErrors'] = errors
+            if errors:
+                bad(tag, f'{len(errors)} 条 console 报错', errors[:3])
+            report[tag] = rec
+            pg.close()
+            ctx.close()
+
+    with open(os.path.join(OUT, 'audit.json'), 'w') as f:
+        json.dump({'profiles': [f'{w}x{h}' for w, h, _ in profiles], 'fails': fails, 'report': report},
+                  f, ensure_ascii=False, indent=1)
+    print(f'\n== FAIL: {len(fails)} ==')
+    for x in fails[:40]:
+        print(f'  {x["at"]:<22} {x["why"]}  {str(x["extra"])[:150]}')
+    return 1 if fails else 0
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--profiles', default='')
+    ap.add_argument('--pages', default='')
+    ap.add_argument('--quick', action='store_true')
+    sys.exit(run(ap.parse_args()))

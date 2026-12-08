@@ -1,0 +1,150 @@
+#!/bin/bash
+# deploy/build_fpk.sh — 打飞牛 fpk 安装包（T3.9）
+#
+#   ./deploy/build_fpk.sh                 # 完整包（含 Node 运行时 + 嵌入模型）
+#   ./deploy/build_fpk.sh --no-models     # 瘦包（模型在首次启动时提示下载，约 60MB）
+#   ./deploy/build_fpk.sh --no-node       # 用 NAS 自带 Node（不推荐，Node < 20 会跑不起来）
+#   ./deploy/build_fpk.sh --version 1.0.1
+#
+# 产物： dist/kb-agent_<version>_all.fpk
+#
+# 包结构（应用中心约定）：
+#   fpk/
+#   ├── manifest           应用元信息（版本/端口/显示名）
+#   ├── cmd/               install_init / main / upgrade ... 生命周期脚本
+#   ├── config/            privilege（运行用户）、resource（共享目录）
+#   ├── ui/                桌面图标与入口
+#   ├── wizard/            （预留：应用中心安装向导）
+#   └── app.tgz            实际程序：代码 + Node + 模型；安装时解到 target/
+#
+# 升级行为：应用中心替换 target/，var/（数据、配置、知识库）不动。
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+FPK="$ROOT/deploy/fpk"
+BUILD="$ROOT/deploy/.build"
+DIST="$ROOT/dist"
+VERSION="1.0.0"
+WITH_NODE=1
+WITH_MODELS=1
+WITH_WEIGHTS=0
+NODE_SRC="${KB_NODE_SRC:-/vol2/@appcenter/nodejs_v22/bin/node}"
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --version)  VERSION="$2"; shift 2 ;;
+        --out)      DIST="$2"; shift 2 ;;
+        --no-node)  WITH_NODE=0; shift ;;
+        --no-models) WITH_MODELS=0; shift ;;
+        --with-weights) WITH_WEIGHTS=1; shift ;;
+        -h|--help)  sed -n '2,20p' "$0"; exit 0 ;;
+        *) echo "未知参数: $1" >&2; exit 1 ;;
+    esac
+done
+
+echo "[build] 版本 ${VERSION}  root=${ROOT}"
+[ -f "$FPK/manifest" ] || { echo "缺少 $FPK/manifest" >&2; exit 1; }
+
+rm -rf "$BUILD"
+mkdir -p "$BUILD/stage/cmd" "$BUILD/payload"
+
+# ---- 1. 应用中心骨架 ----
+cp "$FPK/manifest" "$BUILD/stage/manifest"
+sed -i "s/__VERSION__/${VERSION}/; s/__PORT__/8765/" "$BUILD/stage/manifest"
+cp -r "$FPK/cmd" "$FPK/config" "$FPK/ui" "$FPK/wizard" "$BUILD/stage/"
+# 生命周期脚本里的 __VERSION__ 也要替换（env 文件里会写 KB_VERSION）
+sed -i "s/__VERSION__/${VERSION}/g" "$BUILD/stage/cmd/package"
+cp "$FPK/ICON.PNG" "$FPK/ICON_256.PNG" "$BUILD/stage/"
+chmod +x "$BUILD/stage/cmd/"*
+
+# ---- 2. 程序载荷 ----
+echo "[build] 复制程序文件"
+rsync -a --delete \
+    --exclude='.git' --exclude='venv' --exclude='data' --exclude='logs' \
+    --exclude='sources' --exclude='inbox' --exclude='backups' --exclude='exports' \
+    --exclude='shots' --exclude='attic' --exclude='run' --exclude='wiki' \
+    --exclude='models' --exclude='dist' --exclude='__pycache__' --exclude='*.pyc' \
+    --exclude='*.bak.*' --exclude='.env' --exclude='.build' \
+    --exclude='deploy/fpk' --exclude='deploy/.build' \
+    "$ROOT/" "$BUILD/payload/"
+
+# 可打印版用户手册（dist 被 rsync 排除，单独带上；装了包的人不用再跑 chromium）
+if [ -f "$ROOT/dist/用户手册.pdf" ]; then
+    mkdir -p "$BUILD/payload/docs"
+    cp "$ROOT/dist/用户手册.pdf" "$BUILD/payload/docs/用户手册.pdf"
+    echo "[build] 已带可打印手册 $(du -h "$BUILD/payload/docs/用户手册.pdf" | cut -f1)"
+fi
+
+cp "$FPK/payload/run.sh" "$BUILD/payload/run.sh"
+chmod +x "$BUILD/payload/run.sh"
+printf '%s\n' "$VERSION" > "$BUILD/payload/VERSION"
+printf 'built_at=%s\nnode=%s\nmodels=%s\n' \
+    "$(date '+%Y-%m-%d %H:%M:%S')" "$WITH_NODE" "$WITH_MODELS" \
+    > "$BUILD/payload/BUILD_INFO"
+
+# Node 运行时：飞牛应用中心里有 nodejs_v22，但用户不一定装，直接带上
+if [ "$WITH_NODE" = 1 ]; then
+    if [ -x "$NODE_SRC" ]; then
+        mkdir -p "$BUILD/payload/node"
+        cp "$NODE_SRC" "$BUILD/payload/node/node"
+        chmod +x "$BUILD/payload/node/node"
+        echo "[build] 已内置 Node: $("$BUILD/payload/node/node" --version 2>/dev/null || echo '?')"
+    else
+        echo "[build] 警告：找不到 $NODE_SRC，通道服务需要目标机自带 Node 20+" >&2
+    fi
+fi
+
+# 嵌入模型：BGE 中文（ONNX FP32 是主路径；torch 权重只在 ONNX 不可用时兜底，
+# 默认不带，包小一半、构建快一倍。要完整兜底加 --with-weights）
+if [ "$WITH_MODELS" = 1 ]; then
+    MODEL_DIR="models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master"
+    ONNX_DIR="models/onnx"
+    if [ -d "$ROOT/$MODEL_DIR" ]; then
+        mkdir -p "$BUILD/payload/$MODEL_DIR"
+        if [ "$WITH_WEIGHTS" = 1 ]; then
+            cp -r "$ROOT/$MODEL_DIR/." "$BUILD/payload/$MODEL_DIR/"
+        else
+            # 只带 tokenizer/config（ONNX 编码器要用），不带 92MB×2 的权重
+            for f in config.json tokenizer.json tokenizer_config.json special_tokens_map.json \
+                     vocab.txt modules.json sentence_bert_config.json README.md; do
+                [ -f "$ROOT/$MODEL_DIR/$f" ] && cp "$ROOT/$MODEL_DIR/$f" "$BUILD/payload/$MODEL_DIR/"
+            done
+            [ -d "$ROOT/$MODEL_DIR/1_Pooling" ] && cp -r "$ROOT/$MODEL_DIR/1_Pooling" "$BUILD/payload/$MODEL_DIR/"
+        fi
+    else
+        echo "[build] 警告：缺少 $MODEL_DIR，打包后需联网下载模型" >&2
+    fi
+    if [ -f "$ROOT/$ONNX_DIR/bge-small-zh-v1.5.onnx" ]; then
+        mkdir -p "$BUILD/payload/$ONNX_DIR"
+        cp "$ROOT/$ONNX_DIR/bge-small-zh-v1.5.onnx" "$BUILD/payload/$ONNX_DIR/"
+    elif [ -d "$ROOT/$ONNX_DIR" ]; then
+        mkdir -p "$BUILD/payload/$ONNX_DIR"
+        cp -r "$ROOT/$ONNX_DIR/." "$BUILD/payload/$ONNX_DIR/"
+    fi
+    echo "[build] 已内置嵌入模型 $(du -sh "$BUILD/payload/models" 2>/dev/null | cut -f1)"
+fi
+
+# ---- 3. 压载荷，拼 fpk ----
+# 用 pigz -1：300MB 级载荷用 gzip -9 要几分钟且吃内存，-1 体积只差几个百分点。
+pack() {  # pack <源目录> <输出文件>
+    local src="$1" out="$2"
+    if command -v pigz >/dev/null 2>&1; then
+        nice -n 5 bash -c "tar cf - -C '$src' . | pigz -1 -p 4 > '$out'" || return 1
+    else
+        tar -C "$src" -czf "$out" . || return 1
+    fi
+    gzip -t "$out" 2>/dev/null || { echo "[build] 压缩包校验失败: $out" >&2; return 1; }
+}
+
+echo "[build] 打包 app.tgz"
+pack "$BUILD/payload" "$BUILD/stage/app.tgz" || exit 1
+
+mkdir -p "$DIST"
+OUT="$DIST/kb-agent_${VERSION}_all.fpk"
+echo "[build] 生成 $OUT"
+pack "$BUILD/stage" "$OUT" || exit 1
+
+SIZE="$(du -h "$OUT" | cut -f1)"
+echo "[build] 完成：$OUT（${SIZE}）"
+tar tzf "$OUT" | head -20
+echo "[build] 载荷文件数：$(tar tzf "$BUILD/stage/app.tgz" | wc -l)"

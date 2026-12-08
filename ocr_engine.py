@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""OCR 引擎 - 处理扫描件PDF/图片型Word"""
+import os, sys, tempfile, shutil, signal, threading, time
+os.environ['FLAGS_use_mkldnn'] = '0'
+os.environ['FLAGS_enable_pir_api'] = '0'
+os.environ.setdefault('OMP_NUM_THREADS', os.environ.get('OCR_THREADS', '6'))
+
+# paddle/paddlex 的缓存目录必须在 import paddle **之前**钉死：cron 下 HOME 取自
+# passwd 而目录可能不存在，paddle 会退到不可写的 /tmp/.cache/paddle，一次导入失败
+# 就把整个进程的 OCR 打到永久半初始化（ADR-64 有完整事故链与实测复现）。
+# 逻辑统一在 paddle_boot.py（它不 import 项目内任何模块），这里只负责先调用它。
+import paddle_boot  # noqa: E402  —— 必须早于任何 paddle/paddleocr 导入
+
+_PADDLE_CACHE = os.environ.get('PADDLE_HOME') or ''
+import warnings
+warnings.filterwarnings('ignore')
+
+import rag_utils as ru
+
+_ocr = None
+# 实测(i3-N305, PP-OCRv6_medium): 1 线程≈100s/页 → 6 线程≈43s/页，8 线程无增益。
+# OCR 慢的真因是线程数被钉死在 1，不是模型太重。
+THREADS = int(os.environ.get('OCR_THREADS', '6'))
+# det 阶段会把长边统一缩到 960，所以 200dpi 与 150dpi 的最终识别分辨率一样，
+# 但 150dpi 省掉约一半解码/缩放开销 => 再快约 25%，精度无损。
+OCR_DPI = int(os.environ.get('RAG_OCR_DPI', '150'))
+
+
+def get_ocr():
+    global _ocr
+    if _ocr is None:
+        # 关键: paddle 不认 OMP_NUM_THREADS, 必须调用 core API
+        try:
+            import paddle.base.core as _pdcore
+            _pdcore.set_num_threads(THREADS)
+        except Exception:
+            pass
+        from paddleocr import PaddleOCR
+        _ocr = PaddleOCR(
+            use_doc_orientation_classify=False,
+            use_doc_unwarping=False,
+            use_textline_orientation=False,
+            lang='ch',
+            enable_mkldnn=False,
+        )
+    return _ocr
+
+
+def reset_ocr():
+    """丢弃坏掉的引擎实例，并清掉半初始化的 paddle 模块，下次重新 import。"""
+    global _ocr
+    _ocr = None
+    for name in [k for k in list(sys.modules)
+                 if k == 'paddle' or k.startswith('paddle.')
+                 or k.startswith('paddleocr') or k.startswith('paddlex')]:
+        sys.modules.pop(name, None)
+
+
+def release_ocr():
+    """OCR 队列跑完后释放引擎内存（实测 PaddleOCR 实例约 1.1GB）。
+
+    留着重用只会让批量入库进程的 RSS 一直停在高位（实测 2.4GB -> 3.6GB），
+    而 OCR 是一批一批来的，下次要用时重新加载 ~10 秒完全值得。
+    """
+    global _ocr
+    _ocr = None
+    try:
+        import gc
+        gc.collect()
+    except Exception:       # noqa: BLE001
+        pass
+    try:
+        ru.malloc_trim()
+    except Exception:       # noqa: BLE001
+        pass
+
+
+def ocr_image(path):
+    """识别单张图片"""
+    try:
+        ocr = get_ocr()
+        results = ocr.predict(path)
+        lines = []
+        for r in results:
+            for t in (r.get('rec_texts') or []):
+                if t and t.strip():
+                    lines.append(t.strip())
+        return '\n'.join(lines)
+    except TimeoutError:
+        # ocr_pdf / ocr_docx 的总超时是在 predict 里面炸出来的，必须放行给外层收尾。
+        # 2026-12-07 审计：以前被下面的 except Exception 吞成空串，外层循环接着跑后面的页，
+        # 而闹钟已经响过 —— 之后的页完全不限时（实测设计 180 秒，单份跑了 390 秒）。
+        raise
+    except Exception as e:
+        ru.log.warning('OCR 图片失败 %s: %s', os.path.basename(path), str(e)[:120])
+        return ''
+
+
+def _alarm_handler(signum, frame):
+    raise TimeoutError('OCR 超时')
+
+
+def ocr_pdf(path, max_pages=40):
+    """OCR PDF 扫描件: 转图 -> 识别(主线程下带总超时保护)"""
+    import pymupdf as fitz
+    out = []
+    tmpdir = tempfile.mkdtemp(prefix='ocr_')
+    doc = None
+    old_handler = None
+    timeout = int(os.environ.get('RAG_OCR_TIMEOUT', '180'))
+    t0 = time.time()
+    in_main = threading.current_thread() is threading.main_thread()
+    if in_main and timeout > 0:
+        old_handler = signal.signal(signal.SIGALRM, _alarm_handler)
+        signal.alarm(timeout)
+    try:
+        doc = fitz.open(path)
+        n = min(len(doc), max_pages)
+        for i in range(n):
+            # 闹钟可能在 paddle 内部被它自己的 except 吞掉；每页开头再对一次表，
+            # 「整份不超过 timeout 秒」就不依赖信号一定送达。
+            if time.time() - t0 > timeout:
+                raise TimeoutError('OCR 超时')
+            page = doc[i]
+            pix = page.get_pixmap(dpi=OCR_DPI)
+            img = os.path.join(tmpdir, f'p{i}.png')
+            pix.save(img)
+            try:
+                txt = ocr_image(img)
+                if txt:
+                    out.append(txt)
+            finally:
+                try:
+                    os.unlink(img)
+                except OSError:
+                    pass
+    except TimeoutError:
+        ru.log.warning('OCR PDF 超时(%ss), 返回已识别部分: %s', timeout, os.path.basename(path))
+    except Exception as e:
+        ru.log.warning('OCR PDF 失败 %s: %s', os.path.basename(path), str(e)[:120])
+    finally:
+        if in_main and timeout > 0:
+            signal.alarm(0)
+            if old_handler is not None:
+                signal.signal(signal.SIGALRM, old_handler)
+        if doc is not None:
+            doc.close()
+        shutil.rmtree(tmpdir, ignore_errors=True)
+    return '\n\n'.join(out)
+
+
+def ocr_docx(path, max_images=30):
+    """OCR Word 里的图片(主线程下带总超时保护)"""
+    out = []
+    tmpdir = tempfile.mkdtemp(prefix='ocr_')
+    old_handler = None
+    timeout = int(os.environ.get('RAG_OCR_TIMEOUT', '180'))
+    t0 = time.time()
+    in_main = threading.current_thread() is threading.main_thread()
+    if in_main and timeout > 0:
+        old_handler = signal.signal(signal.SIGALRM, _alarm_handler)
+        signal.alarm(timeout)
+    try:
+        import zipfile
+        with zipfile.ZipFile(path) as z:
+            imgs = [n for n in z.namelist() if n.startswith('word/media/') and
+                    n.lower().endswith(('.png', '.jpg', '.jpeg', '.bmp'))][:max_images]
+            for i, name in enumerate(imgs):
+                if time.time() - t0 > timeout:      # 同 ocr_pdf：不依赖闹钟一定送达
+                    raise TimeoutError('OCR 超时')
+                data = z.read(name)
+                if len(data) < 3000:  # 跳过小图标
+                    continue
+                ext = os.path.splitext(name)[1]
+                img = os.path.join(tmpdir, f'img{i}{ext}')
+                with open(img, 'wb') as f:
+                    f.write(data)
+                try:
+                    txt = ocr_image(img)
+                    if txt:
+                        out.append(txt)
+                finally:
+                    try:
+                        os.unlink(img)
+                    except OSError:
+                        pass
+        return '\n\n'.join(out)
+    except TimeoutError:
+        ru.log.warning('OCR Word 超时(%ss), 返回已识别部分: %s', timeout, os.path.basename(path))
+        return '\n\n'.join(out)
+    except Exception as e:
+        ru.log.warning('OCR Word 失败 %s: %s', os.path.basename(path), str(e)[:120])
+        return ''
+    finally:
+        if in_main and timeout > 0:
+            signal.alarm(0)
+            if old_handler is not None:
+                signal.signal(signal.SIGALRM, old_handler)
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+if __name__ == '__main__':
+    import time
+    p = sys.argv[1]
+    t0 = time.time()
+    ext = os.path.splitext(p)[1].lower()
+    if ext == '.pdf':
+        r = ocr_pdf(p, 3)
+    elif ext in ('.docx', '.doc'):
+        r = ocr_docx(p)
+    else:
+        r = ocr_image(p)
+    print(f'耗时{time.time() - t0:.1f}s, 识别字符数:{len(r)}')
+    print('预览:', r[:300])

@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+"""writing_v2.audit — 步骤4：强制自检复核（不可省略）。
+
+这一步是整套流水线的价值所在：把草稿逐句拿去和本次召回的规范原文比对，
+输出《合规差异核查表》。五列固定：原文片段 / 规范原文 / 不符合点 / 修改建议 / 来源库。
+
+判据分两半：
+  * 确定性判据（不依赖模型，任何情况都跑）：
+      - 草稿里带「无检索依据」标记的句子；
+      - 引用了已作废版本的标准；
+      - 标准号写法缺年代号；
+      - 同一指标在草稿与素材里数值不一致；
+      - spec 要求的章节没写；
+      - 内部材料与外部标准冲突项未在正文声明「按我单位规定执行」。
+  * 模型判据（可选，失败不影响结论）：让模型逐条挑「应写而未写」的合规要求。
+"""
+from __future__ import annotations
+
+import json
+import re
+
+import llm_client
+from writing_v2 import draft as D
+from writing_v2 import router as R
+
+TABLE_COLS = ['原文片段', '规范原文', '不符合点', '修改建议', '来源库']
+# 扣分权重：高=6 中=3 低=1，并且总扣分封顶 90。
+# 实测：13 条「无依据」按旧权重（12 分/条）直接把分数压到 0，
+# 分数失去区分度（有 3 处问题和 20 处问题都是 0 分）。
+SEV_PENALTY = {'高': 6, '中': 3, '低': 1}
+PENALTY_CAP = 90
+
+
+def _row(frag, spec_text, problem, fix, lib, sev='中'):
+    return {'原文片段': frag, '规范原文': spec_text, '不符合点': problem,
+            '修改建议': fix, '来源库': lib, '严重程度': sev}
+
+
+def _norm_num(s):
+    return (s or '').replace(',', '').replace('，', '').strip()
+
+
+def _check_marked(text, materials):
+    rows = []
+    for para in (text or '').split('\n'):
+        for s in D.SENT_SPLIT.split(para):
+            s = s.strip()
+            if D.MARK in s:
+                rows.append(_row(s[:120], '（无对应规范原文）',
+                                 '该句在本次召回的素材中找不到依据，属于推演内容',
+                                 '补检索到原文后改写；无法补到的，删除或改为待核实表述',
+                                 '—', '高'))
+    return rows
+
+
+def _check_superseded(text, materials):
+    """草稿引用了行业库里已作废版本的标准 → 必须换现行版。"""
+    rows = []
+    current = {}
+    for m in materials:
+        if m.get('lib') == R.LIB_STD and m.get('std_no') and m.get('status') == 'current':
+            current[m['std_no'].replace(' ', '')] = m
+    for s in D.SENT_SPLIT.split(text or ''):
+        for no in R.std_nos(s):
+            key = no.replace(' ', '')
+            if m := current.get(key):
+                # 素材里同号有更现行版本，而这句没写年代号 → 版本风险
+                if not re.search(re.escape(key) + r'[—\-–]\s*\d{4}', s.replace(' ', '')):
+                    rows.append(_row(
+                        s.strip()[:120], (m.get('title') or '') + '（现行版）',
+                        '标准号未标注年代号，无法确认引用的是现行版本；外部标准存在新旧版本',
+                        '补全年代号，并改用现行有效版本 %s' % (m.get('impl_date') or ''),
+                        R.LIB_STD, '高'))
+    return rows
+
+
+# 数值比对只认这些「指标词」：句子和素材同时出现同一个指标词、且两边都有数字，
+# 才判「疑似不一致」。宁可标成待核对，也不要因为一句无关的话乱报。
+METRIC_WORDS = ('经费', '预算', '投资', '费用', '工期', '期限', '人数', '数量',
+                '比例', '指标', '年限', '装机', '容量', '煤耗', '电价', '收益',
+                '回收期', '收益率', '字数', '页数', '项数')
+
+
+def _metric_hit(sentence, cand):
+    for w in METRIC_WORDS:
+        if w in sentence and w in cand:
+            return w
+    return ''
+
+
+STD_YEAR_RE = re.compile(r'(\d{4})\s*$')
+
+
+def _std_base(no: str) -> str:
+    """GB/T 22239—2008 → GB/T22239（去掉年代号，用于版本比较）。"""
+    return re.sub(r'[—\-–]\s*\d{4}$', '', (no or '').replace(' ', ''))
+
+
+def _std_year(no: str) -> str:
+    m = STD_YEAR_RE.search((no or '').replace(' ', ''))
+    return m.group(1) if m else ''
+
+
+def _check_unverifiable_std(text, materials):
+    """引用了标准号，但版本对不上：素材里没有、或素材里的现行版更新。
+
+    实测：送审稿写「按 GB/T 22239—2008 执行」，旧版逻辑只要有这个标准号就跳过，
+    等于放过了「引用过期标准」这个最常见的坑。
+    """
+    mats_raw = ' '.join((m.get('text') or '') + ' ' + str(m.get('std_no') or '')
+                        for m in materials)
+    mat_by_base = {}
+    for no in R.std_nos(mats_raw):
+        base = _std_base(no)
+        y = _std_year(no)
+        if base and y:
+            mat_by_base.setdefault(base, set()).add(y)
+    rows = []
+    for para in (text or '').split('\n'):
+        for s in D.SENT_SPLIT.split(para):
+            s = s.strip()
+            for no in R.std_nos(s):
+                base, year = _std_base(no), _std_year(no)
+                years = mat_by_base.get(base) or set()
+                if not years:
+                    rows.append(_row(s[:120], '（本次素材中未检索到该标准）',
+                                     '引用了标准 %s，素材中没有该标准的任何版本，'
+                                     '无法确认是否现行有效' % no,
+                                     '核实该标准现行有效版本并补全年代号；'
+                                     '或改用本次检索到的现行标准', R.LIB_STD, '高'))
+                elif year and max(years) > year:
+                    rows.append(_row(s[:120],
+                                     '素材中同号标准最新版为 %s—%s'
+                                     % (base, max(years)),
+                                     '引用的是 %s 版，素材中已有更新的 %s 版，可能已作废/被代替'
+                                     % (year, max(years)),
+                                     '改用现行有效版本 %s—%s，并在正文注明实施日期'
+                                     % (base, max(years)), R.LIB_STD, '高'))
+                elif year and _stale(year):
+                    rows.append(_row(s[:120], '素材中未出现更新版本',
+                                     '引用的是 %s 版，距今年限较长；本项目材料中未检索到'
+                                     '该标准的更新版本，建议核实是否已被代替' % year,
+                                     '到标准平台核实现行版本；如已更新，改用新版并注明实施日期',
+                                     R.LIB_STD, '中'))
+    return rows
+
+
+def _stale(year: str) -> bool:
+    """版本偏旧判定：超过 N 年就提示核实（不是断言作废）。
+
+    只在「素材里找不到更新版本」时用，措辞是「建议核实」，避免把仍有效的
+    老标准（如 GB 50011—2010）直接判成作废。
+    """
+    try:
+        import datetime
+        n = int(__import__('os').environ.get('RAG_STD_STALE_YEARS', '8'))
+        return datetime.date.today().year - int(year) >= n
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _check_numbers(text, materials):
+    """同指标数值对不上：素材里有「指标名+数字」，草稿写了另一个数字。"""
+    rows = []
+    mat = D._material_text(materials)
+    for para in (text or '').split('\n'):
+        for s in D.SENT_SPLIT.split(para):
+            s = s.strip()
+            if len(s) < 8 or D.MARK in s:
+                continue
+            nums = [n for n in D.NUM_RE.findall(s) if len(n) >= 2]
+            if not nums:
+                continue
+            # 找一个同时在素材里出现、且带数字的近似句
+            best = ''
+            best_ratio = 0
+            for cand in D.SENT_SPLIT.split(mat):
+                if len(cand) < 8:
+                    continue
+                r = D.support_ratio(s, cand)
+                if r > best_ratio:
+                    best_ratio, best = r, cand
+            metric = _metric_hit(s, best) if best else ''
+            if (best_ratio >= 0.6 or (metric and best_ratio >= 0.2)) and best:
+                mat_nums = {_norm_num(x) for x in D.NUM_RE.findall(best)}
+                bad = [n for n in nums if _norm_num(n) not in mat_nums]
+                if bad:
+                    rows.append(_row(s[:120], best.strip()[:200],
+                                     '草稿数值（%s）与规范/素材原文（%s）不一致，'
+                                     '同一指标「%s」口径需核对'
+                                     % ('、'.join(bad), '、'.join(sorted(mat_nums)[:3]),
+                                        metric or '—'),
+                                     '按素材原文核对后改写；无法核对则标注待确认',
+                                     R.LIB_INTERNAL, '高' if metric else '中'))
+    return rows
+
+
+def _check_sections(text, spec):
+    # 用与起草门禁同一套「章节名 + 等价说法」判定：
+    # 卡死字面名会把「会议基本情况」写成「一、会议基本情况」的好稿误判成漏写，
+    # 进而让终审永远打回（2026-12-06 实测三节全被判缺失）。
+    from writing_v2 import workflows as _W
+    secs = list(spec.get('sections') or [])
+    _, miss = _W._section_hits(text, secs)
+    return [_row('（缺章节）', '任务要求的章节骨架',
+                 '缺少「%s」一节，属于漏写（不许为了篇幅砍章节）' % h,
+                 '补写该章节，或说明为何不需要该节（需人工确认）', '—', '高')
+            for h in miss]
+
+
+def _check_conflicts(text, conflicts):
+    rows = []
+    for c in conflicts or []:
+        no = c.get('std_no') or ''
+        if no and ('按我单位' in (text or '') or '内部' in (text or '')):
+            continue
+        rows.append(_row(
+            ('涉及标准号 %s 的表述' % no) if no else '（未声明口径）',
+            '内部：%s ｜ 外部：%s' % ((c.get('internal') or {}).get('text', '')[:80],
+                                   (c.get('external') or {}).get('title') or ''),
+            '内部规范与外部标准在 %s 上存在口径差异，正文未声明以内部为准' % (no or '相关要求'),
+            '在对应段落写明「按我单位现行规定执行」，并在文末注明依据',
+            '%s / %s' % (R.LIB_INTERNAL, R.LIB_STD), '中'))
+    return rows
+
+
+AUDIT_SYS = (
+    '你是合规审查专家。逐条比对【草稿】与【规范素材】，只挑两类问题：\n'
+    'A. 草稿写了规范明确禁止/未要求的内容（越权表述、擅自压缩条款）；\n'
+    'B. 规范里的强制性要求（应/须/不得/不低于/不超过）草稿没写到。\n'
+    '只输出 JSON 数组，每项：{"原文片段","规范原文","不符合点","修改建议","来源库"}\n'
+    '规范原文必须从素材里原文摘录，不许改写；找不到对应原文就不要输出这一条。\n'
+    '没有问题输出 []。'
+)
+
+
+def _llm_rows(text, materials, limit_chars=7000):
+    if not materials:
+        return []
+    block = D._materials_block(materials, limit_each=800)
+    prompt = ('【规范素材】\n%s\n\n【草稿】\n%s\n\n只输出 JSON 数组。'
+              % (block[:limit_chars], (text or '')[:limit_chars]))
+    try:
+        out = llm_client.chat([{'role': 'system', 'content': AUDIT_SYS},
+                               {'role': 'user', 'content': prompt}],
+                              temperature=0.1, max_tokens=3000, retries=1,
+                              extra={'thinking': {'type': 'disabled'}})
+        data = _json_array(out)
+    except Exception:  # noqa: BLE001 模型判据失败就用确定性判据
+        return []
+    rows = []
+    for it in data or []:
+        if not isinstance(it, dict):
+            continue
+        frag = str(it.get('原文片段') or '').strip()
+        if not frag:
+            continue
+        rows.append(_row(frag[:120], str(it.get('规范原文') or '')[:200],
+                         str(it.get('不符合点') or '')[:200],
+                         str(it.get('修改建议') or '')[:200],
+                         str(it.get('来源库') or R.LIB_INTERNAL), '中'))
+    return rows[:20]
+
+
+def _json_array(text):
+    s = (text or '').strip()
+    s = re.sub(r'^```(?:json)?|```$', '', s, flags=re.M).strip()
+    for cand in (s, (re.search(r'\[.*\]', s, re.S).group(0) if re.search(r'\[.*\]', s, re.S) else '')):
+        if not cand:
+            continue
+        try:
+            v = json.loads(cand)
+            if isinstance(v, list):
+                return v
+        except Exception:  # noqa: BLE001
+            continue
+    return []
+
+
+def _dedupe(rows):
+    out, seen = [], set()
+    for r in rows:
+        key = (r['原文片段'][:40], r['不符合点'][:40])
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(r)
+    return out
+
+
+def audit(text: str, materials: list[dict], spec: dict | None = None,
+          conflicts: list[dict] | None = None, *, use_llm: bool = True) -> dict:
+    """步骤4。返回 {'rows','score','checked','by_lib'}。"""
+    spec = spec or {'sections': []}
+    rows = []
+    rows += _check_marked(text, materials)
+    rows += _check_superseded(text, materials)
+    rows += _check_unverifiable_std(text, materials)
+    rows += _check_numbers(text, materials)
+    rows += _check_sections(text, spec)
+    rows += _check_conflicts(text, conflicts or [])
+    if use_llm:
+        rows += _llm_rows(text, materials)
+    rows = _dedupe(rows)
+
+    penalty = sum(SEV_PENALTY.get(r.get('严重程度'), 3) for r in rows)
+    score = max(0, 100 - min(PENALTY_CAP, penalty))
+    by_lib = {}
+    for r in rows:
+        by_lib[r['来源库']] = by_lib.get(r['来源库'], 0) + 1
+    return {'rows': rows, 'score': score, 'checked': len(D.SENT_SPLIT.split(text or '')),
+            'by_lib': by_lib, 'passed': not rows}
+
+
+def to_markdown(result: dict) -> str:
+    out = ['| # | 原文片段 | 规范原文 | 不符合点 | 修改建议 | 来源库 | 严重程度 |',
+           '|---|---|---|---|---|---|---|']
+    for i, r in enumerate(result.get('rows') or [], 1):
+        out.append('| %d | %s | %s | %s | %s | %s | %s |' % (
+            i, _cell(r['原文片段']), _cell(r['规范原文']), _cell(r['不符合点']),
+            _cell(r['修改建议']), _cell(r['来源库']), r.get('严重程度', '')))
+    if not result.get('rows'):
+        out.append('| — | 无差异 | — | 未发现不符合项 | — | — | — |')
+    return '\n'.join(out)
+
+
+def _cell(s):
+    return str(s or '').replace('|', '／').replace('\n', ' ')

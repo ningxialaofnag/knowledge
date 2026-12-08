@@ -1,0 +1,21 @@
+# 构建上下文排除项：代码进镜像，数据/模型/虚拟环境一律挂载
+venv/
+data/
+sources/
+logs/
+models/
+backups/
+shots/
+exports/
+inbox/
+wiki/
+writing/
+__pycache__/
+*.pyc
+*.bak*
+*.log
+wiki_graph.html
+.graph_cache.json
+.git/
+.gitignore
+deploy/tests/

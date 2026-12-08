@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""writing_v2.draft — 步骤3：初稿生成（只用召回的素材，无依据必须打标）。
+
+两条硬规矩：
+  1. 只能拿本次召回的素材支撑行文；素材里没有的观点/结论/指标，一律在句子后面
+     标 `【无检索依据，属于推演内容，需人工确认】`；
+  2. 不许「为了好看」砍条款、压篇幅：spec 里的章节骨架必须逐节写到，缺一节就是没写完。
+
+「打标」不交给模型自觉：模型写完后由 `mark_unsupported()` 逐句复核，
+数字对不上、标准号对不上、断言在素材里找不到落点，都补标。
+"""
+from __future__ import annotations
+
+import re
+
+import llm_client
+from writing_v2 import router as R
+
+MARK = '【无检索依据，属于推演内容，需人工确认】'
+NUM_RE = re.compile(r'\d+(?:\.\d+)?')
+CLAIM_RE = re.compile(r'预计|测算|可达|可达到|可实现|提升|降低|节约|节省|压缩|'
+                      r'不低于|不超过|不少于|不得|严禁|必须|应当|须')
+SENT_SPLIT = re.compile(r'(?<=[。！？；])')
+
+
+def _tokens(text: str) -> set[str]:
+    """粗粒度词袋：2-4 字滑窗，够用来判「这句在素材里有没有落点」。"""
+    t = re.sub(r'[^\u4e00-\u9fffA-Za-z0-9]', ' ', text or '')
+    out = set()
+    for seg in t.split():
+        n = len(seg)
+        for size in (2, 3, 4):
+            for i in range(0, max(1, n - size + 1)):
+                if i + size <= n:
+                    out.add(seg[i:i + size])
+    return out
+
+
+def _material_text(materials: list[dict]) -> str:
+    return '\n'.join((m.get('text') or '') for m in materials)
+
+
+def support_ratio(sentence: str, materials_text: str) -> float:
+    toks = _tokens(sentence)
+    if not toks:
+        return 1.0
+    mat = _tokens(materials_text)
+    hit = sum(1 for t in toks if t in mat)
+    return hit / len(toks)
+
+
+def mark_unsupported(text: str, materials: list[dict]) -> tuple[str, list[dict]]:
+    """逐句复核：素材里没有落点的断言，补上无依据标记。"""
+    mat = _material_text(materials)
+    mat_nums = set(NUM_RE.findall(mat))
+    mat_stds = set(R.std_nos(mat))
+    unsupported, out = [], []
+    for para in (text or '').split('\n'):
+        if not para.strip():
+            out.append(para)
+            continue
+        pieces = [p for p in SENT_SPLIT.split(para) if p]
+        new_pieces = []
+        for s in pieces:
+            s = s.strip()
+            if not s or MARK in s:
+                new_pieces.append(s)
+                continue
+            reason = ''
+            nums = [n for n in NUM_RE.findall(s) if len(n) >= 1]
+            bad_nums = [n for n in nums if n not in mat_nums and n not in ('1', '2', '3')]
+            if bad_nums:
+                reason = '数字在素材中查无（%s）' % '、'.join(bad_nums[:3])
+            else:
+                bad_stds = [x for x in R.std_nos(s) if x not in mat_stds]
+                if bad_stds:
+                    reason = '标准号在素材中查无（%s）' % '、'.join(bad_stds[:2])
+                elif CLAIM_RE.search(s) and len(s) >= 12:
+                    ratio = support_ratio(s, mat)
+                    if ratio < 0.45:
+                        reason = '断言在素材中没有落点（词覆盖 %.0f%%）' % (ratio * 100)
+            if reason:
+                s = s + MARK
+                unsupported.append({'sentence': s, 'reason': reason})
+            new_pieces.append(s)
+        out.append(''.join(new_pieces))
+    return '\n'.join(out), unsupported
+
+
+WRITER_SYS = (
+    '你是电力/能源行业国企的文稿主笔，按中国党政机关公文与技术文件的规范起草。\n'
+    '硬约束（违反任何一条即为不合格）：\n'
+    '1. 只能用【素材】里出现的事实、条款、数字、标准号。素材没有的观点、结论、方案，'
+    '写完必须在句末加【无检索依据，属于推演内容，需人工确认】，不许当作事实写。\n'
+    '2. 不许删减合规要求、不许把条款写成笼统一句「按有关规定执行」，不许为了篇幅砍章节。\n'
+    '3. 引用外部标准必须写全标准编号与年代号，例如「GB/T 22239—2019」。\n'
+    '4. 语言用正式书面语，不用网络词、不用感叹号、不写套话；一段只说一件事。\n'
+    '5. 输出格式固定：每个章节第一行写「【小节】章节名」，其下每段一行，段间空一行。\n'
+    '6. 不写 Markdown 记号（#、*、-），不写代码块。\n'
+    '7. 内部制度与外部标准冲突时，以【内部私有库】为准，并在正文对应处写明'
+    '「按我单位现行规定执行」。'
+)
+
+
+def _materials_block(materials: list[dict], limit_each: int = 900) -> str:
+    lines = []
+    for i, m in enumerate(materials, 1):
+        lines.append('[%d]【%s】%s %s' % (i, m.get('lib'), m.get('title') or '',
+                                         ('（%s）' % m['std_no']) if m.get('std_no') else ''))
+        lines.append((m.get('text') or '')[:limit_each])
+        lines.append('')
+    return '\n'.join(lines)
+
+
+def _parse_sections(text: str) -> list[dict]:
+    """把「【小节】x」格式的正文还原成章节结构。"""
+    sections, cur = [], None
+    for line in (text or '').split('\n'):
+        s = line.strip()
+        m = re.match(r'^【小节】\s*(.+)$', s)
+        if m:
+            cur = {'heading': m.group(1).strip(), 'level': 1, 'paragraphs': []}
+            sections.append(cur)
+            continue
+        if s:
+            if cur is None:
+                cur = {'heading': '', 'level': 1, 'paragraphs': []}
+                sections.append(cur)
+            cur['paragraphs'].append(s)
+    return sections
+
+
+def _force_missing_sections(text: str, spec: dict) -> tuple[str, list[str]]:
+    """模型漏写的章节要补回来（空章节不是「没写完」，是违规）。"""
+    have = ' '.join(s.get('heading') or '' for s in _parse_sections(text))
+    missing = [h for h in spec.get('sections') or [] if h not in have]
+    if not missing:
+        return text, []
+    tail = '\n'.join('【小节】%s\n本节内容以本次召回的规范原文为准，具体条款待补充核实。'
+                     % h for h in missing)
+    return (text.rstrip() + '\n\n' + tail), missing
+
+
+# 本机默认模型是推理型：不关思考链时，token 全烧在 reasoning 上，正文会被拦腰截断
+# （2026-12-06 实测：一份会议纪要在「专题」两个字后面断掉，剩下两节变成占位符）。
+NO_THINK = {'thinking': {'type': 'disabled'}}
+
+
+def _ask(prompt: str, max_tokens: int) -> str:
+    return llm_client.chat(
+        [{'role': 'system', 'content': WRITER_SYS},
+         {'role': 'user', 'content': prompt}],
+        temperature=0.2, max_tokens=max_tokens, retries=2, extra=NO_THINK) or ''
+
+
+def draft(spec: dict, materials: list[dict],
+          *, max_tokens: int = 6000, use_llm: bool = True) -> dict:
+    """步骤3。返回 {'text','sections','unsupported','materials_used','missing_sections'}。"""
+    if not materials:
+        # 没有素材还写，就是纯编。如实产出占位，并全部打标。
+        body = '\n\n'.join('【小节】%s\n本次检索未召回可支撑本节的素材。%s'
+                           % (h, MARK) for h in spec.get('sections') or ['正文'])
+        return {'text': body, 'sections': _parse_sections(body),
+                'unsupported': [{'sentence': body[:60], 'reason': '无任何素材召回'}],
+                'materials_used': [], 'missing_sections': [],
+                'llm_used': False}
+
+    text = ''
+    llm_used = False
+    if use_llm:
+        prompt = ('【任务】%s\n【类型】%s｜【体裁】%s｜【受众】%s\n'
+                  '【必须先写到的章节（一节都不能少）】%s\n'
+                  '【本次要回答的场景】%s\n\n'
+                  '【素材】\n%s\n'
+                  '【额外要求】%s\n'
+                  '现在按【小节】格式写成完整文稿。'
+                  % (spec.get('task_text'), spec.get('task_type'), spec.get('genre'),
+                     spec.get('audience'), '、'.join(spec.get('sections') or []),
+                     spec.get('scenario'), _materials_block(materials),
+                     '；'.join(spec.get('constraints') or []) or '无'))
+        try:
+            text = _ask(prompt, max_tokens)
+            llm_used = bool(text.strip())
+            # 章节没写全，基本就是输出被截断（或模型偷懒跳节）。补一次更长的预算，
+            # 明确要求「一节不许少」，比直接把占位符交付给用户强。
+            if llm_used:
+                _t, _miss = _force_missing_sections(text, spec)
+                if _miss:
+                    retry = _ask(prompt + '\n【注意】上一次输出被截断，少了这些章节：%s。'
+                                          '请逐节写完，每节可以更短，但不许少一节。'
+                                          % '、'.join(_miss), int(max_tokens * 1.6))
+                    if retry.strip() and not _force_missing_sections(retry, spec)[1]:
+                        text = retry
+        except Exception:  # noqa: BLE001 模型不可用时退到素材摘录稿
+            text = ''
+
+    if not llm_used:
+        text = _extractive_draft(spec, materials)
+
+    text, missing = _force_missing_sections(text, spec)
+    text, unsupported = mark_unsupported(text, materials)
+    used = list(range(1, len(materials) + 1))
+    return {'text': text, 'sections': _parse_sections(text),
+            'unsupported': unsupported, 'materials_used': used,
+            'missing_sections': missing, 'llm_used': llm_used}
+
+
+def _extractive_draft(spec: dict, materials: list[dict]) -> str:
+    """模型不可用时的兜底：按章节摘录素材原句，全部标「需人工成文」。"""
+    parts = []
+    for h in spec.get('sections') or ['正文']:
+        parts.append('【小节】%s' % h)
+        picked = [m for m in materials if any(k in (m.get('text') or '')
+                                              for k in (spec.get('keywords') or []))]
+        picked = (picked or materials)[:2]
+        for m in picked:
+            parts.append('%s（摘自《%s》）%s' % ((m.get('text') or '')[:200],
+                                                m.get('title') or '', MARK))
+        parts.append('')
+    return '\n'.join(parts).strip()

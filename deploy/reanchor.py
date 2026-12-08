@@ -1,0 +1,385 @@
+#!/usr/bin/env python3
+"""reanchor.py — 把服务定义与定时任务的绝对路径「重新锚定」到当前安装位置。
+
+为什么需要它
+------------
+systemd 的 WorkingDirectory= / ExecStart= 和 cron 的命令行**只能绝对路径**
+（systemd 与 cron 都不解析相对路径），这是唯一无法避免的写死点。
+解法不是忍它，而是：**只在这两处出现，且由本工具从系统实况探测后生成**。
+代码里（config.py）一律相对 BASE 派生，数据库里存相对路径，软链用相对目标。
+
+所以「装到别人电脑」只需要：拷目录 → 跑一次 reanchor → 完事。
+目录搬家（比如 /vol2 换成 /volume1）也一样：跑一次 reanchor 即可。
+
+探测项（全部可被环境变量覆盖）
+------------------------------
+  TRIM_USER       服务运行账号     默认 SUDO_USER / 当前用户
+  TRIM_NODE       通用 node 路径   默认 appcenter 的 nodejs_v*（取最高）
+  WB_NODE         WB 桥专用 node   默认 nodejs_v22（WB 依赖 v22），没有则退回通用
+  TRIM_HOST       对外地址         默认默认路由网卡的 IPv4
+  端口：KB_WEB_PORT/KB_API_PORT/DSH_WEB_PORT/DSH_ENTRY_PORT/WB_PORT
+        （与各项目 env.sh 里的端口保持一致，缺省用现有值）
+
+用法
+----
+  sudo python3 deploy/reanchor.py --dry-run     # 只打印将要写什么
+  sudo python3 deploy/reanchor.py               # 写 unit + cron.d，重载并重启
+  sudo python3 deploy/reanchor.py --no-restart  # 只生成，不重启
+  sudo python3 deploy/reanchor.py --only kb     # 只处理某一组：kb|dsh|wb
+"""
+import argparse
+import glob
+import os
+import pwd
+import shutil
+import socket
+import subprocess
+import sys
+import time
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # .../rag-stack
+APPS_ROOT = os.path.dirname(os.path.dirname(BASE))                  # .../@appdata
+KB_APP_ROOT = os.path.dirname(BASE)                                 # .../trim.knowledgehub
+VOL_ROOT = os.path.dirname(APPS_ROOT)                               # .../vol2
+
+UNIT_DIR = '/etc/systemd/system'
+CRON_DIR = '/etc/cron.d'
+STAMP = time.strftime('%Y%m%d-%H%M%S')
+
+
+def env(name, default=''):
+    v = os.environ.get(name)
+    return v if v not in (None, '') else default
+
+
+def detect_user():
+    u = env('TRIM_USER')
+    if u:
+        return u
+    s = os.environ.get('SUDO_USER')
+    if s and s != 'root':
+        return s
+    return pwd.getpwuid(os.getuid()).pw_name
+
+
+def _node_candidates():
+    """appcenter 的 node 运行时（fnOS 把 node 装在 @appcenter/nodejs_vNN）。"""
+    return sorted(glob.glob(os.path.join(VOL_ROOT, '@appcenter', 'nodejs_v*', 'bin', 'node')))
+
+
+def detect_node(prefer_major=None):
+    """探测 node：优先指定大版本，其次全部候选取最高，最后退回 PATH。"""
+    if prefer_major:
+        hit = [p for p in _node_candidates() if os.path.basename(os.path.dirname(os.path.dirname(p))).endswith('_v' + prefer_major)]
+        if hit:
+            return hit[-1]
+    cands = _node_candidates()
+    if cands:
+        return cands[-1]
+    return shutil.which('node') or '/usr/bin/node'
+
+
+def detect_host():
+    """默认路由网卡的 IPv4（和原来 run-web.sh 用 `ip route get` 的做法一致）。"""
+    h = env('TRIM_HOST')
+    if h:
+        return h
+    try:
+        out = subprocess.run(['ip', '-4', 'route', 'get', '1.1.1.1'],
+                             capture_output=True, text=True, timeout=5).stdout
+        for tok in out.split():
+            pass
+        if 'src' in out:
+            return out.split('src', 1)[1].split()[0]
+    except Exception:
+        pass
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(('192.0.2.1', 9))  # 不可达地址，只用来选出口，不发包
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return '127.0.0.1'
+
+
+def common():
+    user = detect_user()
+    node = detect_node()
+    wb_node = detect_node(prefer_major='22')
+    host = detect_host()
+    return dict(USER=user, NODE=node, WB_NODE=wb_node, HOST=host,
+                BASE=BASE, KB_ROOT=KB_APP_ROOT, APPS_ROOT=APPS_ROOT,
+                DSH_APP=os.path.join(APPS_ROOT, 'trim.dsh', 'app'),
+                DSH_HOME=os.path.join(APPS_ROOT, 'trim.dsh', 'home'),
+                WB_APP=os.path.join(APPS_ROOT, 'trim.wb', 'app'),
+                CONF=os.path.join(VOL_ROOT, '@appconf'))
+
+
+# ---------------------------------------------------------------- unit 模板
+UNIT_TMPL = {
+    'kb-app': """[Unit]
+Description=Knowledge Hub Web ({KB_WEB_PORT})
+After=network-online.target kb-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={USER}
+WorkingDirectory={BASE}
+Environment=HOME={DSH_HOME}
+Environment=PYTHONUNBUFFERED=1
+Environment=HF_HUB_OFFLINE=1
+Environment=OMP_NUM_THREADS=8
+Environment=RAG_PORT={KB_WEB_PORT}
+Environment=RAG_API_PORT={KB_API_PORT}
+ExecStart=/bin/bash -lc 'cd {BASE} && . ./env.sh && exec ./venv/bin/python app.py'
+Restart=always
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
+""",
+    'kb-api': """[Unit]
+Description=Knowledge Hub API ({KB_API_PORT})
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={USER}
+WorkingDirectory={BASE}
+Environment=HOME={DSH_HOME}
+Environment=PYTHONUNBUFFERED=1
+Environment=HF_HUB_OFFLINE=1
+Environment=OMP_NUM_THREADS=8
+Environment=RAG_PORT={KB_WEB_PORT}
+Environment=RAG_API_PORT={KB_API_PORT}
+ExecStart=/bin/bash -lc 'cd {BASE} && . ./env.sh && exec ./venv/bin/python api_server.py'
+Restart=always
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
+""",
+    'kb-gw': """[Unit]
+Description=Knowledge Hub fnOS entry socket (kb_gateway)
+After=network-online.target kb-app.service
+
+[Service]
+Type=simple
+User={USER}
+WorkingDirectory={BASE}
+Environment=HOME={DSH_HOME}
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/bin/bash -lc 'cd {BASE} && . ./env.sh && exec python3 kb_gateway.py'
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+""",
+    'wb': """[Unit]
+Description=WorkBuddy DSH bus bridge ({WB_PORT})
+After=network-online.target dsh-web.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={USER}
+WorkingDirectory={WB_APP}/bridge
+Environment=HOME={DSH_HOME}
+Environment=WB_PORT={WB_PORT}
+ExecStart={WB_NODE} wbbus.cjs
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+""",
+    'dsh-web': """[Unit]
+Description=DSH Web ({DSH_WEB_PORT})
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={USER}
+WorkingDirectory={DSH_APP}
+Environment=HOME={DSH_HOME}
+Environment=NODE_ENV=production
+EnvironmentFile=-{CONF}/trim.dsh/dsh-web.env
+ExecStart={DSH_APP}/run-web.sh
+StandardOutput=append:{DSH_APP}/web.log
+StandardError=append:{DSH_APP}/web.log
+Restart=always
+RestartSec=5
+KillMode=mixed
+
+[Install]
+WantedBy=multi-user.target
+""",
+    'dsh-web-entry': """[Unit]
+Description=DSH Web entry ({DSH_ENTRY_PORT})
+After=dsh-web.service
+
+[Service]
+Type=simple
+User={USER}
+WorkingDirectory={DSH_APP}
+Environment=HOME={DSH_HOME}
+Environment=DSH_WEB_HOST={HOST}
+Environment=DSH_WEB_PORT={DSH_WEB_PORT}
+Environment=DSH_ENTRY_PORT={DSH_ENTRY_PORT}
+EnvironmentFile=-{CONF}/trim.dsh/dsh-web.env
+ExecStart={NODE} {DSH_APP}/entry.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+""",
+}
+
+# --------------------------------------------------------------- cron 模板
+# 用 /etc/cron.d（可读、可版本化、按应用分组），不再写进用户 crontab。
+CRON_TMPL = """# {title} — 由 deploy/reanchor.py 生成，请勿手改（改了下次重锚会被覆盖）
+# 生成时间 {stamp}
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+{lines}
+"""
+
+# 注意：cron.d 每行必须是「5 个时间字段 + 用户 + 命令」。
+# 2026-12-06 迁移后这里少了第 5 个 *，cron 解析报 "bad day-of-week"，
+# 整个 trim-kb 文件被忽略，知识中枢的定时入库/守护/对话同步全部停摆。
+KB_CRON = """*/15 * * * * {USER} {BASE}/kb_ingest_daemon.sh >> {BASE}/logs/cron.log 2>&1
+*/2 * * * * {USER} RAG_GUARD_NO_RESTART=1 {BASE}/health_guard.sh >> {BASE}/logs/cron.log 2>&1
+*/10 * * * * {USER} cd {BASE} && ./venv/bin/python dsh_conv_sync.py --quiet >> {BASE}/logs/dsh_conv.log 2>&1; date '+\%F \%T' > {BASE}/logs/.conv_sync.heartbeat
+*/10 * * * * {USER} cd {BASE} && ./venv/bin/python kb_collect.py >> {BASE}/logs/kb_collect_cron.log 2>&1
+*/10 * * * * {USER} cd {BASE} && ./venv/bin/python -m extlib.collector --if-due --trigger cron >> {BASE}/logs/extlib_cron.log 2>&1
+*/10 * * * * {USER} cd {BASE} && ./venv/bin/python conv_import_doubao.py >> {BASE}/logs/doubao_import.log 2>&1
+*/10 * * * * {USER} cd {BASE} && ./venv/bin/python stability.py --sample >> {BASE}/logs/stability-sample.log 2>&1
+*/30 * * * * {USER} cd {BASE} && ./venv/bin/python doctor.py > /tmp/kb_doctor.out 2>&1 || cat /tmp/kb_doctor.out >> {BASE}/logs/cron.log
+30 3 * * * {USER} {BASE}/kb_backup.sh >> {BASE}/logs/cron.log 2>&1
+30 5 * * * {USER} cd {BASE} && ./venv/bin/python -c 'import hybrid_search as h; h.warm_sync(force=True)' >> {BASE}/logs/bm25_rebuild.log 2>&1
+30 8 * * * {USER} cd {BASE} && ./venv/bin/python wiki_engine.py optimize >> {BASE}/logs/optimize.log 2>&1
+0 6 * * * {USER} {BASE}/restart_app.sh daily-cron >> {BASE}/logs/restart.log 2>&1
+*/10 * * * * {USER} {BASE}/kb_entry_health.sh >> {BASE}/logs/cron.log 2>&1
+# 夜间知识编译（文档→图谱节点/边）。2026-12-07 补：迁移后这一条丢了，
+# night_run.sh 从 12-03 起没人调用，259 篇文档卡在「待编译」没人管，而
+# doctor.py 只查守护心跳、不查这条，所以四天没人发现。
+# 用每小时兜底重入而不是只写 18:05：脚本自带窗口判定（窗口外 <1s 退出）和
+# flock（已在跑就 SKIP），机器重启、漏跑、跑完还剩活都能自己接上。
+5 * * * * {USER} /bin/bash {BASE}/night_run.sh >> {BASE}/logs/cron.log 2>&1
+# 向量库碎片：每小时看一眼，够阈值才合（碎片曾从 1 涨到 16 个而无人合并）。
+# 2026-12-07 审计：这一行此前只手工加在 /etc/cron.d/trim-kb 里、模板里没有，
+# 下次重锚整份覆盖就等于把这项修复冲掉。
+15 * * * * {USER} cd {BASE} && ./venv/bin/python tools/compact_db.py --if-needed >> {BASE}/logs/compact.log 2>&1
+# 知识页补生成 / 老格式重入库两个守护：2026-12-06 迁移时漏在了 kevin 的用户 crontab 里。
+# 2026-12-07 审计收进这里，用户 crontab 里的同名行已删（两个脚本各自写日志、各自带 flock）。
+7 * * * * {USER} /bin/bash {BASE}/kb_kpage_daemon.sh
+23,43 * * * * {USER} /bin/bash {BASE}/kb_reingest_daemon.sh
+"""
+
+WB_CRON = """* * * * * {USER} {WB_APP}/bridge/dispatch.sh >> {WB_APP}/bridge/state/cron.log 2>&1
+"""
+
+
+def render_group(name, ctx):
+    """返回 [(路径, 内容)]；name = kb|dsh|wb。"""
+    out = []
+    ports = dict(
+        KB_WEB_PORT=env('KB_WEB_PORT', '8765'), KB_API_PORT=env('KB_API_PORT', '8766'),
+        DSH_WEB_PORT=env('DSH_WEB_PORT', '18790'), DSH_ENTRY_PORT=env('DSH_ENTRY_PORT', '18791'),
+        WB_PORT=env('WB_PORT', '28950'))
+    full = dict(ctx, stamp=STAMP, **ports)
+
+    if name == 'kb':
+        for u in ('kb-app', 'kb-api', 'kb-gw'):
+            out.append((os.path.join(UNIT_DIR, u + '.service'), UNIT_TMPL[u].format(**full)))
+        body = KB_CRON.format(**full)
+        out.append((os.path.join(CRON_DIR, 'trim-kb'), CRON_TMPL.format(
+            title='Knowledge Hub 定时任务', stamp=STAMP, lines=body.rstrip() + '\n')))
+    elif name == 'dsh':
+        for u in ('dsh-web', 'dsh-web-entry'):
+            out.append((os.path.join(UNIT_DIR, u + '.service'), UNIT_TMPL[u].format(**full)))
+    elif name == 'wb':
+        out.append((os.path.join(UNIT_DIR, 'wb.service'), UNIT_TMPL['wb'].format(**full)))
+        out.append((os.path.join(CRON_DIR, 'trim-wb'), CRON_TMPL.format(
+            title='WorkBuddy 桥定时任务', stamp=STAMP,
+            lines=WB_CRON.format(**full).rstrip() + '\n')))
+    return out
+
+
+def sh(cmd, check=True, quiet=True):
+    r = subprocess.run(cmd, shell=isinstance(cmd, str), capture_output=quiet, text=True)
+    if check and r.returncode != 0:
+        raise RuntimeError(f"{cmd} -> {r.returncode}\n{(r.stderr or '')[:500]}")
+    return r
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--no-restart', action='store_true')
+    ap.add_argument('--only', choices=['kb', 'dsh', 'wb'])
+    a = ap.parse_args()
+
+    ctx = common()
+    groups = ['kb', 'dsh', 'wb'] if not a.only else [a.only]
+    print('探测结果：')
+    for k in ('USER', 'NODE', 'WB_NODE', 'HOST', 'BASE', 'APPS_ROOT', 'DSH_APP', 'WB_APP'):
+        print(f'  {k:10} = {ctx[k]}')
+    print()
+
+    files = []
+    for g in groups:
+        files += render_group(g, ctx)
+
+    for path, body in files:
+        old = ''
+        if os.path.exists(path):
+            with open(path, encoding='utf-8') as f:
+                old = f.read()
+        status = 'unchanged' if old == body else ('new' if not old else 'update')
+        print(f'[{status:9}] {path}')
+        if a.dry_run or status == 'unchanged':
+            continue
+        if old:
+            bak = f'{path}.bak-{STAMP}'
+            shutil.copy2(path, bak)
+            print(f'            备份 {bak}')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(body)
+        if path.startswith(UNIT_DIR):
+            os.chmod(path, 0o644)
+        else:
+            os.chmod(path, 0o644)  # /etc/cron.d 必须是 644
+
+    if a.dry_run:
+        print('\n--dry-run：未写入任何文件')
+        return
+
+    if any(p.startswith(UNIT_DIR) for p, _ in files):
+        sh(['systemctl', 'daemon-reload'])
+        print('\nsystemd daemon-reload 完成')
+        for p, _ in files:
+            if p.startswith(UNIT_DIR):
+                u = os.path.basename(p)
+                sh(['systemctl', 'enable', u], check=False)
+                if not a.no_restart:
+                    sh(['systemctl', 'restart', u], check=False)
+                    print(f'  重启 {u}')
+
+    print('\n完成。验证：')
+    print('  systemctl is-active kb-app kb-api kb-gw wb dsh-web dsh-web-entry')
+    print('  curl -s 127.0.0.1:8765/health; curl -s 127.0.0.1:8766/health')
+
+
+if __name__ == '__main__':
+    sys.exit(main())

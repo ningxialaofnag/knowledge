@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+"""文件上传处理: 收件箱 + 自动入库 + 版本覆盖
+
+安全约束: 文件名净化、扩展名白名单、单文件大小上限、目录必须位于项目根内。
+"""
+import os, re, sys, json, shutil, time, tempfile, threading
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import config
+import config_manager as cm
+import rag_utils as ru
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+ALLOWED_EXTS = ('.docx', '.doc', '.pdf', '.pptx', '.xlsx', '.wps',
+                '.md', '.markdown', '.txt', '.csv', '.html')
+
+
+def _safe_dir(cfg_value, default):
+    try:
+        return ru.ensure_under(cfg_value, BASE)
+    except (ValueError, TypeError):
+        ru.log.warning('配置目录非法, 回退默认: %r', cfg_value)
+        return os.path.abspath(default)
+
+
+def _inbox():
+    return _safe_dir(cm.get('upload.inbox_dir', config.INBOX_DIR), config.INBOX_DIR)
+
+
+def _docdir():
+    return _safe_dir(cm.get('upload.doc_dir', config.WORKDOCS_DIR), config.WORKDOCS_DIR)
+
+
+_FOLDER_BAD = re.compile(r'[\\:*?"<>|\x00-\x1f]')
+
+
+def _safe_folder(folder):
+    """把 form 字段 folder 净化成收件箱内的相对子目录。
+
+    允许形如 对话/xiaomi 的命名空间；拒绝 .. 与绝对路径，逐段白名单过滤。
+    """
+    if not folder:
+        return ''
+    parts = []
+    for seg in str(folder).replace('\\', '/').split('/'):
+        seg = seg.strip()
+        if not seg or seg in ('.', '..'):
+            continue
+        seg = _FOLDER_BAD.sub('_', seg)
+        seg = seg.lstrip('.')
+        if seg:
+            parts.append(safe_seg(seg))
+    return os.path.join(*parts) if parts else ''
+
+
+def safe_seg(seg):
+    """目录段净化: 保留中英文数字与 -_. #，其余替换为 _，限制长度。"""
+    out = re.sub(r'[^\w\u4e00-\u9fff.\-#]+', '_', seg)
+    out = out.strip('._') or 'dir'
+    return out[:64]
+
+
+def file_hash(path):
+    import hashlib
+    h = hashlib.md5()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(65536), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def save_upload(filename, data, folder=''):
+    """保存上传文件到收件箱(原子写, 同名备份)。
+
+    folder 为相对收件箱的子目录(命名空间), 例如 对话/xiaomi。
+    """
+    if not isinstance(data, (bytes, bytearray)):
+        raise ValueError('文件内容非法')
+    if len(data) == 0:
+        raise ValueError('空文件')
+    if len(data) > config.MAX_FILE_MB * 1024 * 1024:
+        raise ValueError(f'文件超过 {config.MAX_FILE_MB}MB')
+    # 配额（T3.9）：单文件 + 收件箱总量，超限转成 ValueError 让调用方按"被拒绝"处理
+    try:
+        import quota
+        quota.check_upload(len(data))
+    except ImportError:
+        pass
+    except Exception as e:
+        raise ValueError(str(e)) from None
+    name = ru.safe_filename(filename, ALLOWED_EXTS)
+    inbox = _inbox()
+    sub = _safe_folder(folder)
+    base = ru.ensure_under(os.path.join(inbox, sub), inbox) if sub else inbox
+    os.makedirs(base, exist_ok=True)
+    dst = ru.ensure_under(os.path.join(base, name), inbox)
+    if os.path.exists(dst):
+        backup = dst + '.bak.' + time.strftime('%Y%m%d%H%M%S') + f'.{os.getpid()}'
+        shutil.move(dst, backup)
+    fd, tmp = tempfile.mkstemp(dir=inbox, prefix='.upload.', suffix='.tmp')
+    try:
+        with os.fdopen(fd, 'wb') as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, dst)
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+    return dst
+
+
+INGEST_LOCK = os.path.join(BASE, 'logs', '.inbox_ingest.lock')
+MAX_RSS_MB = int(os.environ.get('RAG_INGEST_MAX_RSS_MB', '7000'))
+MAX_FILES_PER_RUN = int(os.environ.get('RAG_INGEST_MAX_FILES', '12'))
+
+
+def _rss_mb():
+    try:
+        with open('/proc/self/status', encoding='utf-8') as f:
+            for line in f:
+                if line.startswith('VmRSS:'):
+                    return int(line.split()[1]) // 1024
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def _iter_inbox_files(inbox):
+    """递归列出收件箱内的待处理文件(跳过隐藏/临时/备份)。"""
+    out = []
+    for root, dirs, files in os.walk(inbox):
+        dirs[:] = [d for d in dirs if not d.startswith('.')]
+        for fn in sorted(files):
+            if fn.startswith('.') or '.bak.' in fn or fn.endswith('.tmp'):
+                continue
+            out.append(os.path.join(root, fn))
+    return out
+
+
+def process_inbox(limit=None):
+    """处理收件箱: 移动到文档库 + 入库。
+
+    稳定性约束(2026-12-05 事故后加固):
+    - 串行: 全局 flock, 同一时刻只允许一个进程入库, 避免并发把内存顶爆;
+    - 内存闸门: RSS 超过 MAX_RSS_MB 时本轮不动文件, 返回 deferred, 交给后续调度;
+    - 单轮限量: 默认最多 12 个文件, 把一次请求的耗时压到可控范围。
+    """
+    inbox = _inbox()
+    docdir = _docdir()
+    if not os.path.isdir(inbox):
+        return {'moved': 0, 'ingested': 0, 'deferred': False, 'details': []}
+
+    rss = _rss_mb()
+    if rss is not None and rss > MAX_RSS_MB:
+        ru.log.warning('入库闸门: RSS %sMB > %sMB, 本轮跳过', rss, MAX_RSS_MB)
+        return {'moved': 0, 'ingested': 0, 'deferred': True,
+                'reason': f'rss {rss}MB > {MAX_RSS_MB}MB', 'details': []}
+
+    cap = limit or MAX_FILES_PER_RUN
+    try:
+        import fcntl
+        os.makedirs(os.path.dirname(INGEST_LOCK), exist_ok=True)
+        lockf = open(INGEST_LOCK, 'a+')
+    except OSError:
+        lockf = None
+    if lockf is not None:
+        try:
+            fcntl.flock(lockf, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            lockf.close()
+            return {'moved': 0, 'ingested': 0, 'deferred': True,
+                    'reason': 'another ingest in progress', 'details': []}
+
+    os.makedirs(docdir, exist_ok=True)
+    moved = ingested = 0
+    results = []
+    try:
+        for p in _iter_inbox_files(inbox)[:cap]:
+            rel = os.path.relpath(p, inbox)
+            fn = os.path.basename(rel)
+            try:
+                safe = ru.safe_filename(fn, ALLOWED_EXTS)
+            except ValueError as e:
+                results.append({'file': rel, 'ok': False, 'error': str(e)})
+                continue
+            try:
+                sub = os.path.dirname(rel)
+                sub = _safe_folder(sub) if sub else ''
+                ddir = ru.ensure_under(os.path.join(docdir, sub), docdir) if sub else docdir
+                os.makedirs(ddir, exist_ok=True)
+                dst = ru.ensure_under(os.path.join(ddir, safe), docdir)
+                if os.path.exists(dst):
+                    shutil.move(dst, dst + '.old.' + time.strftime('%Y%m%d%H%M%S'))
+                shutil.move(p, dst)
+                moved += 1
+                # 下架名单：文件照常归位（免得在收件箱里来回搬），但不进索引
+                try:
+                    import unlisted as _unl
+                    _skip_ingest = _unl.is_unlisted(os.path.relpath(dst, docdir))
+                except Exception:
+                    _skip_ingest = False
+                if _skip_ingest:
+                    results.append({'file': rel, 'ok': True, 'skipped': 'unlisted',
+                                    'chunks': 0})
+                    continue
+                if cm.get('upload.auto_ingest', True):
+                    import doc_pipeline
+                    r = doc_pipeline.ingest_file(
+                        dst, keep_original=bool(cm.get('upload.keep_original', True)))
+                    if r.get('ok'):
+                        ingested += 1
+                    results.append({'file': rel, 'ok': bool(r.get('ok')),
+                                    'chunks': r.get('chunks'), 'error': r.get('error')})
+            except Exception as e:
+                ru.log.exception('处理收件箱文件失败 %s', rel)
+                results.append({'file': rel, 'ok': False, 'error': str(e)[:120]})
+    finally:
+        if lockf is not None:
+            try:
+                import fcntl
+                fcntl.flock(lockf, fcntl.LOCK_UN)
+            except OSError:
+                pass
+            lockf.close()
+    return {'moved': moved, 'ingested': ingested, 'deferred': False, 'details': results}
+
+
+# ---------- 异步入库(上传接口只入队, 不在请求线程里跑重活) ----------
+_q_lock = threading.Lock()
+_q_running = False
+_q_pending = 0
+
+
+def pending_count():
+    try:
+        return len(_iter_inbox_files(_inbox()))
+    except OSError:
+        return 0
+
+
+def trigger_ingest(background=True):
+    """启动一次后台入库; 若已有入库在跑则合并, 不重复拉起。"""
+    global _q_running
+    if not background:
+        return process_inbox()
+    with _q_lock:
+        if _q_running:
+            return {'queued': True, 'coalesced': True, 'pending': pending_count()}
+        _q_running = True
+
+    def _worker():
+        global _q_running
+        try:
+            rounds = 0
+            while rounds < 40:
+                rounds += 1
+                left = pending_count()
+                if left <= 0:
+                    break
+                r = process_inbox()
+                if r.get('deferred'):
+                    ru.log.info('后台入库暂缓: %s (剩余 %s)', r.get('reason'), left)
+                    break
+                if not r.get('moved'):
+                    break
+        except Exception:
+            ru.log.exception('后台入库异常')
+        finally:
+            with _q_lock:
+                _q_running = False
+
+    threading.Thread(target=_worker, name='inbox-ingest', daemon=True).start()
+    return {'queued': True, 'coalesced': False, 'pending': pending_count()}
+
+
+def ingest_status():
+    return {'running': _q_running, 'pending': pending_count(),
+            'rss_mb': _rss_mb(), 'gate_mb': MAX_RSS_MB}
+
+
+def list_inbox():
+    inbox = _inbox()
+    if not os.path.isdir(inbox):
+        return []
+    out = []
+    for fn in sorted(os.listdir(inbox)):
+        p = os.path.join(inbox, fn)
+        if os.path.isfile(p) and not fn.startswith('.'):
+            out.append({'name': fn, 'size': os.path.getsize(p),
+                        'time': time.strftime('%Y-%m-%d %H:%M',
+                                              time.localtime(os.path.getmtime(p)))})
+    return out
+
+
+if __name__ == '__main__':
+    if len(sys.argv) > 1 and sys.argv[1] == 'process':
+        print(json.dumps(process_inbox(), ensure_ascii=False, indent=1))
+    else:
+        print(json.dumps(list_inbox(), ensure_ascii=False, indent=1))

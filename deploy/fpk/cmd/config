@@ -1,0 +1,18 @@
+#!/bin/bash
+# 应用生命周期脚本的公共配置。所有路径都从 TRIM_* 推导，未在应用中心里跑时
+# 回退到 /var/apps/kb-agent，便于本地调试。
+APP_NAME="${TRIM_APPNAME:-kb-agent}"
+ACTIVE="${TRIM_APPDEST:-/var/apps/${APP_NAME}}"
+PKGVAR="${TRIM_PKGVAR:-${ACTIVE}/var}"
+PKGETC="${TRIM_PKGETC:-${ACTIVE}/etc}"
+TARGET="${ACTIVE}/target"
+ENVFILE="${PKGETC}/kb-agent.env"
+PORT="${KB_AGENT_PORT:-8765}"
+CHANNEL_PORT="${KB_CHANNEL_PORT:-8767}"
+LOG_FILE="${PKGVAR}/logs/service.log"
+PID_FILE="${PKGVAR}/service.pid"
+SVC_WAIT_TIMEOUT=120
+SVC_BACKGROUND=y
+SVC_WRITE_PID=y
+SVC_QUIET=
+OUT="${LOG_FILE}"

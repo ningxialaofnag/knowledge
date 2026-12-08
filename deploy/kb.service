@@ -1,0 +1,20 @@
+[Unit]
+Description=Knowledge Hub (rag-stack): 企业知识库检索服务
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=__KB_HOME__
+EnvironmentFile=__KB_HOME__/.env
+Environment=HF_HUB_OFFLINE=1
+Environment=TOKENIZERS_PARALLELISM=false
+# 单 worker 是硬约束：LanceDB 写锁 + 进程内 BM25 索引，多 worker 会内存翻倍且检索不一致
+ExecStart=__KB_HOME__/venv/bin/gunicorn --bind 0.0.0.0:8765 --workers 1 --threads 8 \
+    --timeout 600 --graceful-timeout 30 --preload wsgi:app
+Restart=always
+RestartSec=5
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

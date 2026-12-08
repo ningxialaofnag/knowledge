@@ -1,0 +1,14 @@
+#!/bin/bash
+print_log() {
+    if [ -z "${SVC_QUIET}" ]; then
+        local _msg_="$@"
+        if [ -z "${_msg_}" ]; then
+            while IFS=$'\n' read -r line; do print_log "${line}"; done
+        else
+            echo -e "$(date +'%Y/%m/%d %H:%M:%S')\t${_msg_}" 1>&2
+        fi
+    fi
+}
+step_log() {
+    print_log "===> Step $1. TRIM_APP_STATUS=${TRIM_APP_STATUS:-?} TRIM_RUN_USERNAME=${TRIM_RUN_USERNAME:-?}"
+}

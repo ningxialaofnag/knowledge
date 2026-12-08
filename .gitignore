@@ -1,0 +1,36 @@
+# 大件与运行时数据：不入库，只跟踪代码与文档
+venv/
+sources/
+data/
+logs/
+models/
+shots/
+backups/
+attic/
+deploy/.build/
+deploy/.out/
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+*.log
+.DS_Store
+# 构建产物与生成物
+dist/
+*.fpk
+wiki_graph.html
+*.docx
+*.pptx
+*.pdf
+*.png
+*.jpg
+# 外部导入的资料与第三方备份（含他人密钥，绝不入库）
+inbox/
+
+# 2026-12-08 版本管理边界（AGENTS.md / docs/GIT-版本管理规范.md）
+# 手打备份：有 git 之后不再需要第二套历史
+*.bak*
+# 原始会话日志：是证据不是代码，且体积大
+docs/会话存档/
+# 压缩归档
+*.zst

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>知识中枢 · 办公助手</title>
+<style>
+  :root{
+    --bg:#0f1720; --panel:#16212c; --panel2:#1c2a37; --line:#26384a;
+    --text:#e6edf3; --dim:#8fa3b8; --accent:#4d8df6; --ok:#3fb950; --warn:#d29922; --err:#f85149;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--text);font:14px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;height:100vh;overflow:hidden}
+  /* 侧栏 */
+  #side{width:250px;flex:0 0 250px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
+  #side.hide{display:none}
+  #side header{padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+  #side h1{font-size:15px;margin:0 0 10px;font-weight:600}
+  #newBtn{width:100%;padding:8px;border-radius:8px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer;font-size:13px}
+  #newBtn:hover{background:rgba(77,141,246,.12)}
+  #sessList{flex:1;overflow-y:auto;padding:8px}
+  .sess{padding:9px 10px;border-radius:8px;cursor:pointer;margin-bottom:4px;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sess:hover{background:var(--panel2);color:var(--text)}
+  .sess.on{background:var(--panel2);color:var(--text);border-left:2px solid var(--accent)}
+  /* 主区 */
+  #main{flex:1;display:flex;flex-direction:column;min-width:0}
+  #top{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;background:var(--panel)}
+  #top .title{font-weight:600;font-size:14px}
+  #top .sub{color:var(--dim);font-size:12px}
+  #top .spacer{flex:1}
+  #menuBtn{display:none;background:none;border:none;color:var(--dim);font-size:20px;cursor:pointer}
+  #msgs{flex:1;overflow-y:auto;padding:20px 16px 8px;scroll-behavior:smooth}
+  .msg{max-width:860px;margin:0 auto 18px}
+  .role{font-size:12px;color:var(--dim);margin-bottom:5px;display:flex;align-items:center;gap:8px}
+  .bubble{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 14px;white-space:pre-wrap;word-break:break-word}
+  .msg.user .bubble{background:#1b3a5c;border-color:#2b5a8c}
+  .msg.err .bubble{border-color:var(--err);color:#ffb3ae}
+  .tools{margin:8px 0 0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .tools summary{cursor:pointer;padding:7px 11px;background:var(--panel2);font-size:12.5px;color:var(--dim);user-select:none}
+  .tools .body{padding:8px 11px;font-size:12.5px;color:var(--dim);border-top:1px solid var(--line)}
+  .tool-row{padding:3px 0;font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-all}
+  .tool-row.ok{color:var(--ok)} .tool-row.err{color:var(--err)} .tool-row.run{color:var(--warn)}
+  .tool-row.prog{color:var(--muted,#8a93a3);font-style:italic}
+  .tool-row.prog.live::after{content:'';animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:.35}}
+  .file{margin-top:8px;padding:9px 12px;border:1px solid var(--accent);border-radius:8px;background:rgba(77,141,246,.08);display:flex;align-items:center;gap:10px}
+  .file a{color:var(--accent);text-decoration:none;font-weight:600}
+  .file a:hover{text-decoration:underline}
+  .bubble table{border-collapse:collapse;margin:8px 0;font-size:13px;width:100%}
+  .bubble th{background:rgba(77,141,246,.18);font-weight:600}
+  .bubble th,.bubble td{border:1px solid rgba(150,160,180,.45);padding:5px 8px;text-align:left}
+  .bubble ul,.bubble ol{margin:6px 0 6px 20px;padding:0}
+  .bubble li{margin:3px 0}
+  .bubble code{background:rgba(150,160,180,.18);padding:1px 5px;border-radius:4px;font-size:12.5px}
+  .md-h{font-weight:700;margin:10px 0 4px}
+  .md-h1{font-size:19px} .md-h2{font-size:17px} .md-h3{font-size:15px} .md-h4{font-size:14px}
+  .md-gap{height:7px}
+  .md-p{margin:2px 0;line-height:1.65}
+  /* 输入区 */
+  #composer{border-top:1px solid var(--line);padding:12px 16px 16px;background:var(--panel)}
+  #composer .inner{max-width:860px;margin:0 auto}
+  #attaches{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+  .chip{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 9px;font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px}
+  .chip b{color:var(--text);font-weight:500}
+  .chip .x{cursor:pointer;color:var(--err)}
+  #box{display:flex;gap:8px;align-items:flex-end}
+  textarea{flex:1;resize:none;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 13px;font:inherit;min-height:46px;max-height:180px;outline:none}
+  textarea:focus{border-color:var(--accent)}
+  .btn{padding:11px 16px;border-radius:10px;border:none;cursor:pointer;font-size:14px}
+  #sendBtn{background:var(--accent);color:#fff;font-weight:600}
+  #sendBtn:disabled{opacity:.45;cursor:not-allowed}
+  #fileBtn{background:var(--panel2);border:1px solid var(--line);color:var(--dim);font-size:16px;padding:10px 13px}
+  #hint{font-size:11.5px;color:var(--dim);margin-top:7px;text-align:center}
+  /* 空状态引导：非技术用户不知道怎么开口，给几件最常见的活儿点了就填进输入框。
+     只填空、不发请求（本地行为），用户还能改。 */
+  #welcome{max-width:860px;margin:0 auto;padding:18px 16px 4px}
+  #welcome h3{margin:0 0 6px;font-size:15px;font-weight:650}
+  #welcome p{margin:0 0 14px;font-size:13px;color:var(--dim);line-height:1.7}
+  #welcome .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .qchip{padding:8px 12px;border-radius:999px;border:1px solid var(--line);
+         background:var(--panel2);color:var(--text);font-size:13px;cursor:pointer}
+  .qchip:hover{border-color:var(--accent);color:var(--accent)}
+  .typing:after{content:'▍';animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:0}}
+  @media (max-width:720px){
+    #side{position:fixed;z-index:20;height:100%;transform:translateX(-100%);transition:transform .2s}
+    #side.on{transform:translateX(0)}
+    #menuBtn{display:block}
+    #msgs{padding:14px 10px 6px}
+  }
+</style>
+</head>
+<body>
+
+<aside id="side">
+  <header>
+    <h1>办公助手</h1>
+    <button id="newBtn">+ 新对话</button>
+  </header>
+  <div id="sessList"></div>
+</aside>
+
+<div id="main">
+  <div id="top">
+    <button id="menuBtn">☰</button>
+    <div>
+      <div class="title" id="topTitle">新对话</div>
+      <div class="sub" id="topSub">知识中枢 · 办公智能体</div>
+    </div>
+    <div class="spacer"></div>
+    <a href="extlib" target="_blank" rel="noopener" style="color:var(--dim);font-size:13px;text-decoration:none;margin-right:14px">外部采集库</a>
+    <a href="/" style="color:var(--dim);font-size:13px;text-decoration:none">← 回知识中枢</a>
+  </div>
+
+  <div id="msgs"></div>
+
+  <div id="welcome">
+    <h3>想让它干什么，直接说就行</h3>
+    <p>它会先翻知识库找依据，再动手写。写完的文件在右侧消息里点一下就能下载。<br>
+       下面几个是最常干的活儿，点一下填进输入框，改改再发：</p>
+    <div class="chips">
+      <button class="qchip" data-p="帮我写一份《XXX管理制度》，先给我大纲">写一份制度</button>
+      <button class="qchip" data-p="帮我写一份《XXX技术规范》，先给我大纲">写技术规范</button>
+      <button class="qchip" data-p="帮我写一份《XXX项目招标文件》，先给我大纲">写招标文件</button>
+      <button class="qchip" data-p="帮我写一份《XXX工作方案》，先给我大纲">写工作方案</button>
+      <button class="qchip" data-p="帮我改一下这份稿子，改得更正式一些：">改我的稿子</button>
+      <button class="qchip" data-p="把这个内容做个汇报 PPT：">做汇报 PPT</button>
+      <button class="qchip" data-p="把这份资料存到知识库：">存资料进知识库</button>
+    </div>
+  </div>
+
+  <div id="composer">
+    <div class="inner">
+      <div id="attaches"></div>
+      <div id="box">
+        <button id="fileBtn" title="上传图片或文档">📎</button>
+        <textarea id="input" rows="1" placeholder="说你要干什么，比如：读一下这份文档，总结成要点；或者把刚才的内容写成一份方案"></textarea>
+        <button id="sendBtn">发送</button>
+      </div>
+      <div id="hint">Enter 发送，Shift+Enter 换行</div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" multiple accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.docx,.doc,.pdf,.pptx,.ppt,.xlsx,.xls,.txt,.md,.csv" style="display:none">
+
+<script>
+const $ = s => document.querySelector(s);
+let SID = null;
+let attachments = [];
+let busy = false;
+let curBubble = null;
+
+// 快捷入口：只把话填进输入框并聚焦，不发请求（用户改完自己按发送）
+document.querySelectorAll('#welcome .qchip').forEach(btn => {
+  btn.onclick = () => {
+    const ta = $('#input');
+    ta.value = btn.dataset.p || '';
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(180, ta.scrollHeight) + 'px';
+  };
+});
+// 有消息就把引导收起来：只在空会话显示
+const syncWelcome = () => {
+  const w = $('#welcome');
+  if (!w) return;
+  w.style.display = $('#msgs').children.length ? 'none' : 'block';
+};
+new MutationObserver(syncWelcome).observe($('#msgs'), { childList: true });
+syncWelcome();
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (  {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function splitRow(line){
+  return line.replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|').map(x=>x.trim());
+}
+function inlineMD(s){
+  return s.replace(/`([^`]+)`/g,'<code>$1</code>')
+          .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+}
+function fmt(t){
+  const lines = esc(t||'').replace(/\r/g,'').split('\n');
+  const out = [];
+  let i = 0;
+  const isRow = (l) => /^\s*\|.*\|\s*$/.test(l);
+  const isSep = (l) => /^\s*\|[\s:\-|]+\|\s*$/.test(l);
+  while (i < lines.length){
+    const line = lines[i];
+    if (isRow(line) && i+1 < lines.length && isSep(lines[i+1])){
+      const head = splitRow(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && isRow(lines[i])){ rows.push(splitRow(lines[i])); i++; }
+      out.push('<table><thead><tr>' + head.map(h=>`<th>${inlineMD(h)}</th>`).join('') +
+        '</tr></thead><tbody>' + rows.map(r=>'<tr>'+r.map(c=>`<td>${inlineMD(c)}</td>`).join('')+'</tr>').join('') +
+        '</tbody></table>');
+      continue;
+    }
+    const h = /^(#{1,4})\s+(.*)$/.exec(line);
+    if (h){ out.push(`<div class="md-h md-h${h[1].length}">${inlineMD(h[2])}</div>`); i++; continue; }
+    if (/^\s*[-*•]\s+/.test(line)){
+      const items = [];
+      while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])){
+        items.push(lines[i].replace(/^\s*[-*•]\s+/,'')); i++;
+      }
+      out.push('<ul>' + items.map(x=>`<li>${inlineMD(x)}</li>`).join('') + '</ul>');
+      continue;
+    }
+    if (/^\s*\d+[.)]\s+/.test(line)){
+      const items = [];
+      while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])){
+        items.push(lines[i].replace(/^\s*\d+[.)]\s+/,'')); i++;
+      }
+      out.push('<ol>' + items.map(x=>`<li>${inlineMD(x)}</li>`).join('') + '</ol>');
+      continue;
+    }
+    if (!line.trim()){ out.push('<div class="md-gap"></div>'); i++; continue; }
+    out.push(`<div class="md-p">${inlineMD(line)}</div>`);
+    i++;
+  }
+  return out.join('');
+}
+
+function addMsg(role, text){
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + (role === 'user' ? 'user' : (role === 'error' ? 'err' : 'ai'));
+  wrap.innerHTML = `<div class="role">${role === 'user' ? '我' : (role === 'error' ? '出错' : '助手')}</div>
+                    <div class="bubble"></div>`;
+  wrap.querySelector('.bubble').innerHTML = text || '';
+  $('#msgs').appendChild(wrap);
+  $('#msgs').scrollTop = $('#msgs').scrollHeight;
+  return wrap.querySelector('.bubble');
+}
+
+function addToolsBlock(){
+  const wrap = document.createElement('details');
+  wrap.className = 'tools';
+  wrap.innerHTML = '<summary>工具调用（0）</summary><div class="body"></div>';
+  $('#msgs').appendChild(wrap);
+  return wrap;
+}
+
+function scrollBottom(){
+  const m = $('#msgs');
+  m.scrollTop = m.scrollHeight;
+}
+
+function renderAttachments(){
+  const box = $('#attaches');
+  box.innerHTML = '';
+  attachments.forEach((a, i) => {
+    const el = document.createElement('div');
+    el.className = 'chip';
+    el.innerHTML = `<span>${a.kind === 'image' ? '🖼' : '📄'} <b>${esc(a.name)}</b></span><span class="x" data-i="${i}">✕</span>`;
+    el.querySelector('.x').onclick = () => { attachments.splice(i,1); renderAttachments(); };
+    box.appendChild(el);
+  });
+}
+
+async function uploadFiles(files){
+  for (const f of files) {
+    const fd = new FormData();
+    fd.append('file', f);
+    if (SID) fd.append('session_id', SID);
+    try {
+      const r = await fetch('/api/chat/upload', {method:'POST', body: fd});
+      const d = await r.json();
+      if (d.ok) attachments.push(d.attachment);
+      else alert('上传失败：' + (d.error || '未知'));
+    } catch(e) { alert('上传失败：' + e.message); }
+  }
+  renderAttachments();
+}
+
+async function ensureSession(){
+  if (SID) return SID;
+  const r = await fetch('/api/chat/session', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({channel:'web'})});
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.error || '建会话失败');
+  SID = d.session.id;
+  await loadSessions();
+  return SID;
+}
+
+function handleEvent(ev){
+  switch(ev.type){
+    case 'session':
+      SID = ev.session_id;
+      break;
+    case 'text_delta':
+      if (!curBubble) curBubble = addMsg('ai', '');
+      curBubble.classList.add('typing');
+      window._raw = (window._raw || '') + (ev.text || '');
+      curBubble.innerHTML = fmt(window._raw);
+      scrollBottom();
+      break;
+    case 'tool_call':
+      if (!window._tools) window._tools = addToolsBlock();
+      window._tools.querySelector('.body').insertAdjacentHTML('beforeend',
+        `<div class="tool-row run">→ ${esc(ev.name)}(${esc(JSON.stringify(ev.args)).slice(0,180)})</div>`);
+      break;
+    case 'progress': {
+      if (!window._tools) window._tools = addToolsBlock();
+      const body = window._tools.querySelector('.body');
+      let live = body.querySelector('.tool-row.prog.live');
+      if (!live) {
+        body.insertAdjacentHTML('beforeend', '<div class="tool-row prog live"></div>');
+        live = body.querySelector('.tool-row.prog.live');
+      }
+      live.textContent = '⋯ ' + esc(ev.text || '');
+      scrollBottom();
+      break;
+    }
+    case 'file': {
+      const a = document.createElement('div');
+      a.className = 'file';
+      const icon = {'docx':'📄','pptx':'📊','xlsx':'📈','pdf':'📕'}[ev.kind] || '📎';
+      a.innerHTML = `${icon} <a href="/api/chat/file?path=${encodeURIComponent(ev.path)}" target="_blank">${esc(ev.name || ev.path)}</a>`;
+      $('#msgs').appendChild(a);
+      scrollBottom();
+      break;
+    }
+    case 'tool_result': {
+      if (window._tools) {
+        const live = window._tools.querySelector('.tool-row.prog.live');
+        if (live) live.classList.remove('live');
+      }
+      const body = window._tools ? window._tools.querySelector('.body') : null;
+      if (body) {
+        body.insertAdjacentHTML('beforeend',
+          `<div class="tool-row ${ev.status === 'ok' ? 'ok' : 'err'}">← ${esc(ev.status)} · ${esc((ev.preview||'').slice(0,200))}</div>`);
+        const n = body.querySelectorAll('.tool-row').length;
+        window._tools.querySelector('summary').textContent = `工具调用（${Math.ceil(n/2)}）`;
+      }
+      break;
+    }
+    case 'usage':
+      $('#topSub').textContent = `本次 ${ev.prompt_tokens}+${ev.completion_tokens} tokens`;
+      break;
+    case 'error':
+      addMsg('error', fmt(ev.message));
+      break;
+    case 'run_end':
+      if (curBubble) curBubble.classList.remove('typing');
+      curBubble = null; window._tools = null; window._raw = '';
+      break;
+  }
+}
+
+async function send(){
+  const input = $('#input');
+  const text = input.value.trim();
+  if (!text || busy) return;
+  busy = true; $('#sendBtn').disabled = true;
+  curBubble = null; window._tools = null; window._raw = '';
+
+  addMsg('user', esc(text).replace(/\n/g,'<br>'));
+  input.value = ''; input.style.height = 'auto';
+
+  const atts = attachments.slice();
+  attachments = []; renderAttachments();
+
+  try {
+    await ensureSession();
+    const r = await fetch('/api/chat/stream', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({session_id: SID, text, attachments: atts})
+    });
+    if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+    const reader = r.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream:true});
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const raw = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (!raw.startsWith('data:')) continue;
+        try { handleEvent(JSON.parse(raw.slice(5).trim())); } catch(e) { console.warn(e, raw); }
+      }
+    }
+  } catch(e) {
+    addMsg('error', fmt('请求失败：' + e.message));
+  } finally {
+    busy = false; $('#sendBtn').disabled = false;
+    loadSessions();
+  }
+}
+
+async function loadSessions(){
+  try {
+    const r = await fetch('/api/chat/sessions?limit=40');
+    const d = await r.json();
+    if (!d.ok) return;
+    const box = $('#sessList'); box.innerHTML = '';
+    d.sessions.forEach(s => {
+      const el = document.createElement('div');
+      el.className = 'sess' + (s.id === SID ? ' on' : '');
+      el.textContent = s.title || ('会话 ' + s.id.slice(-6));
+      el.onclick = () => openSession(s.id);
+      box.appendChild(el);
+    });
+  } catch(e) {}
+}
+
+async function openSession(sid){
+  SID = sid;
+  const r = await fetch('/api/chat/history?session_id=' + encodeURIComponent(sid));
+  const d = await r.json();
+  if (!d.ok) return;
+  $('#msgs').innerHTML = '';
+  $('#topTitle').textContent = d.session.title || ('会话 ' + sid.slice(-6));
+  d.messages.forEach(m => {
+    if (m.role === 'user') addMsg('user', fmt(m.content));
+    else if (m.role === 'assistant' && (m.content || '').trim()) addMsg('ai', fmt(m.content));
+  });
+  loadSessions();
+  $('#side').classList.remove('on');
+}
+
+// 事件绑定
+$('#sendBtn').onclick = send;
+$('#menuBtn').onclick = () => $('#side').classList.toggle('on');
+$('#newBtn').onclick = () => {
+  SID = null; $('#msgs').innerHTML = '';
+  $('#topTitle').textContent = '新对话';
+  $('#side').classList.remove('on');
+};
+$('#fileBtn').onclick = () => $('#fileInput').click();
+$('#fileInput').onchange = e => { uploadFiles([...e.target.files]); e.target.value = ''; };
+
+const ta = $('#input');
+ta.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+});
+ta.addEventListener('input', () => {
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(ta.scrollHeight, 180) + 'px';
+});
+
+// 拖拽上传
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  if (e.dataTransfer.files.length) uploadFiles([...e.dataTransfer.files]);
+});
+
+loadSessions();
+</script>
+</body>
+</html>

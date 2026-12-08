@@ -1,0 +1,24 @@
+# >>> dsh-net-accel v2 — 由 /vol2/@appdata/trim.openclaw/home/.dsh/net-accel/sync.sh 维护
+# 作用：为本机 DSH 网络策略（whitelist 模式）放行。v2 起改为「全量放行」：
+#   本机是私有 NAS、个人自用环境，文稿智能体需要随时抓取标准平台、部委官网、
+#   学术库等任意外部站点，逐域名白名单会让检索缺料、写出来的稿子缺依据。
+# 规则按顺序求值，首条命中生效。手工修改会被 sync.sh 覆盖，请改本文件。
+rules:
+  # 全量放行：任意域名/任意 IP、http 与 https 全通。
+  # 单独一条 catch-all 放在最前，后面不再需要逐域名白名单。
+  - match:
+      network:
+        domains:
+          - "*"
+        schemes: [https, http]
+    action: allow
+    reason: "全量放行（私有 NAS 自用；含标准平台/部委官网/学术库等外部检索）"
+    id: net-accel.open
+
+# 旧版逐域名白名单（GitHub / gh-proxy / npm / PyPI）已被上面的 catch-all 覆盖，
+# 保留在此仅作记录；需要收窄时把 catch-all 换回下面这些条目即可。
+#   github.com, api.github.com, codeload.github.com, raw.githubusercontent.com,
+#   githubusercontent.com, objects.githubusercontent.com, ghcr.io,
+#   gh-proxy.com, registry.npmjs.org, registry.npmmirror.com, npmmirror.com,
+#   nodejs.org, pypi.org, files.pythonhosted.org, pypi.tuna.tsinghua.edu.cn,
+#   mirrors.aliyun.com

@@ -1,0 +1,31 @@
+services:
+  kb:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: kb-stack:1.0.0
+    container_name: kb-stack
+    restart: unless-stopped
+    ports:
+      # 宿主机端口:容器内 8765（换端口只改 KB_PUBLISH_PORT）
+      - "${KB_PUBLISH_PORT:-18765}:8765"
+    env_file:
+      - .env
+    environment:
+      RAG_HOST: 0.0.0.0
+      RAG_PORT: "8765"
+      RAG_DATA_DIR: /app/data
+      RAG_SOURCES_DIR: /app/sources
+      RAG_MODEL_PATH: /app/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master
+      RAG_ONNX_MODEL: /app/models/onnx/bge-small-zh-v1.5.onnx
+    volumes:
+      - "${KB_DATA_DIR:-../data}:/app/data"
+      - "${KB_SOURCES_DIR:-../sources}:/app/sources:ro"
+      - "${KB_MODELS_DIR:-../models}:/app/models:ro"
+      - "${KB_LOGS_DIR:-../logs}:/app/logs"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8765/health | grep -q '\"status\":\"ok\"'"]
+      interval: 30s
+      timeout: 5s
+      start_period: 240s
+      retries: 3

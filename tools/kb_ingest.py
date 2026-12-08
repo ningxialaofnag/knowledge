@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""tools/kb_ingest.py — 让模型主动把内容存进知识库。
+
+两个来源：
+  1. 用户说「把刚才这个结论存起来」→ 模型调 kb_ingest 存一段文字
+  2. IM 通道收到的附件 → 走 attachments 落盘后由后台任务入库
+
+入库走现有流水线（upload_handler.save_upload + trigger_ingest），
+不另建一套，免得两份解析逻辑漂移。
+"""
+from __future__ import annotations
+
+import os
+import re
+import time
+
+import config
+from tools.registry import tool, PERM_WRITE, ToolError
+
+_BAD = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+
+
+def _safe_name(name: str, default: str = '未命名') -> str:
+    n = _BAD.sub('_', (name or '').strip()).strip('. ')
+    return (n or default)[:80]
+
+
+@tool(
+    name='kb_ingest',
+    description=(
+        '把一段内容保存进知识库，之后可以用 kb_search 检索到。'
+        '用户说「把这个存到知识库」「记下来以后能查到」时用它。'
+        '注意：已经在知识库里的文档不需要重复存。'
+    ),
+    parameters={
+        'type': 'object',
+        'properties': {
+            'content': {'type': 'string', 'description': '要保存的正文内容（Markdown 即可）'},
+            'title': {'type': 'string', 'description': '条目标题，会作为文件名和检索时的来源名'},
+            'folder': {
+                'type': 'string',
+                'description': '知识库分类目录，默认「对话/手动」。可用「对话/微信」「对话/QQ」「方案」等',
+                'default': '对话/手动',
+            },
+        },
+        'required': ['content', 'title'],
+    },
+    permission=PERM_WRITE,
+)
+def kb_ingest(content: str, title: str, folder: str = '对话/手动') -> str:
+    text = (content or '').strip()
+    if not text:
+        raise ToolError('内容为空，没有可保存的东西')
+    if len(text) > 500_000:
+        raise ToolError(f'内容过长（{len(text)} 字），请先分段')
+
+    name = _safe_name(title) + '.md'
+    body = (f'# {title}\n\n'
+            f'> 入库时间：{time.strftime("%Y-%m-%d %H:%M:%S")}｜来源：智能体手动入库\n\n'
+            f'{text}\n').encode('utf-8')
+
+    try:
+        import upload_handler as uh
+        dst = uh.save_upload(name, body, folder=folder or '对话/手动')
+    except Exception as e:
+        raise ToolError(f'写入知识库目录失败：{type(e).__name__}: {e}')
+
+    queued = False
+    try:
+        import upload_handler as uh
+        uh.trigger_ingest(background=True)
+        queued = True
+    except Exception as e:
+        return (f'已保存到 {dst}，但启动入库失败：{e}\n'
+                f'文件在收件箱里，稍后可由后台任务拾取。')
+
+    return (f'已存入知识库：{dst}\n'
+            f'分类：{folder}｜已提交后台向量化{"（排队中）" if queued else ""}。'
+            f'通常几十秒后可被检索到。')
+
+
+@tool(
+    name='kb_list_folders',
+    description='列出知识库里的分类目录，帮用户决定内容存到哪里。',
+    parameters={'type': 'object', 'properties': {}},
+    permission='read',
+)
+def kb_list_folders() -> str:
+    try:
+        conn = None
+        import hybrid_search
+        # 直接扫文档目录，避开额外的索引查询
+        roots = [getattr(config, 'WORKDOCS_DIR', ''), getattr(config, 'INBOX_DIR', '')]
+        seen = set()
+        for r in roots:
+            if not r or not os.path.isdir(r):
+                continue
+            for dirpath, dirnames, _ in os.walk(r):
+                rel = os.path.relpath(dirpath, r)
+                if rel != '.' and rel.count(os.sep) < 2:
+                    seen.add(rel.replace(os.sep, '/'))
+                if rel.count(os.sep) >= 2:
+                    dirnames[:] = []
+        if not seen:
+            return '知识库还没有分类目录。'
+        return '现有分类：\n' + '\n'.join('· ' + s for s in sorted(seen)[:50])
+    except Exception as e:
+        return f'列目录失败：{e}'

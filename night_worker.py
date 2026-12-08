@@ -1,0 +1,658 @@
+#!/usr/bin/env python3
+"""夜间知识编译器 - 自动编译文档并优化知识图谱"""
+import os, sys, json, time, hashlib
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import config
+import llm_client
+import wiki_compiler as wc
+import rag_utils as ru
+
+
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+STATE = os.path.join(config.DATA_DIR, 'night_state.json')
+LOGF = os.path.join(config.LOG_DIR, 'night.log')
+LOCK = os.path.join(config.DATA_DIR, '.night_worker.lock')
+MAX_ATTEMPTS = int(os.environ.get('RAG_MAX_COMPILE_ATTEMPTS', '3'))
+# 连续多少篇「大模型调不通」就判定为服务故障、中止本批；中止后歇多久再把锁交还 night_run.sh。
+LLM_STREAK_MAX = int(os.environ.get('RAG_LLM_STREAK_MAX', '3'))
+LLM_BACKOFF_S = int(os.environ.get('RAG_LLM_BACKOFF_S', '300'))
+# 白天模式（night_run.sh 在夜间窗口之外用）：不跑 OCR，所以不占 CPU；
+# 没有文字层的扫描件不记失败，留给夜里。2026-12-07 审计：此前只有夜里才编译，
+# 白天新进来的文档要等到 18:00 才进图谱 —— 用户要的是「有更新就更新」。
+DAY_MODE = os.environ.get('RAG_COMPILE_MODE', '') == 'day'
+HEARTBEAT = os.path.join(config.DATA_DIR, '.night.heartbeat')
+
+
+class CompileSkip(Exception):
+    """按原因分类的失败：convert / short / json / llm / other。
+
+    2026-12-07 加：以前所有异常都只存一句文本，190 条死信里谁该重试、谁是真该死
+    分不清，只能一直挂着。
+    """
+
+    def __init__(self, reason, msg=''):
+        super().__init__(msg or reason)
+        self.reason = reason
+
+
+def _now():
+    return time.strftime('%Y-%m-%d %H:%M:%S')
+
+
+def _sha(path):
+    """内容指纹：用来判断「放弃过的文档正文是不是已经变了」。"""
+    h = hashlib.sha256()
+    try:
+        with open(path, 'rb') as f:
+            for blk in iter(lambda: f.read(1 << 20), b''):
+                h.update(blk)
+        return h.hexdigest()
+    except OSError:
+        return ''
+
+
+def beat(msg=''):
+    """写一份便宜的存活心跳，体检直接读它，不用去翻日志。"""
+    try:
+        os.makedirs(config.DATA_DIR, exist_ok=True)
+        with open(HEARTBEAT, 'w', encoding='utf-8') as f:
+            f.write(f'{int(time.time())} {msg}\n')
+    except OSError:
+        pass
+
+EXTRACT_PROMPT = '''你是知识图谱专家。阅读文档，抽取结构化知识。
+
+输出严格JSON（不要其他文字）：
+{
+  "entities":[{"name":"实体名","type":"组织/项目/系统/标准/文件","desc":"一句话说明"}],
+  "concepts":[{"name":"概念名","desc":"一句话解释"}],
+  "relations":[{"from":"名称","to":"名称","type":"属于/引用/包含/负责/实施/依据"}]
+}
+
+要求：
+- 实体最多10个，必须是文档中明确出现的具体名称
+- 概念最多8个，技术或管理类抽象名词
+- 关系最多12条，desc不超过20字
+- 全部中文，简洁准确，不编造
+'''
+
+
+def _stdout_is_log():
+    try:
+        a = os.fstat(1)
+        b = os.stat(LOGF)
+        return (a.st_dev, a.st_ino) == (b.st_dev, b.st_ino)
+    except OSError:
+        return False
+
+
+def log(msg):
+    line = f'[{time.strftime("%Y-%m-%d %H:%M:%S")}] {msg}'
+    print(line, flush=True)
+    os.makedirs(os.path.dirname(LOGF), exist_ok=True)
+    if not _stdout_is_log():
+        with open(LOGF, 'a', encoding='utf-8') as f:
+            f.write(line + '\n')
+
+
+def load_state():
+    s = ru.read_json(STATE, None)
+    if not isinstance(s, dict):
+        s = {'compiled': [], 'failed': [], 'runs': 0}
+    s.setdefault('compiled', [])
+    s.setdefault('failed', [])
+    s.setdefault('failed_attempts', {})
+    s['compiled'] = list(dict.fromkeys(s['compiled']))
+    s['failed'] = list(dict.fromkeys(s['failed']))
+    return s
+
+
+def save_state(s):
+    s['compiled'] = list(dict.fromkeys(s.get('compiled', [])))
+    s['failed'] = list(dict.fromkeys(s.get('failed', [])))
+    ru.write_json(STATE, s)
+
+
+def parse_json(resp):
+    if not resp:
+        return None
+    resp = resp.strip()
+    # LLM 常把 JSON 包在 ```json ... ``` 里，或前面先来一句「好的，以下是抽取结果」。
+    # 2026-12-07 修：以前直接在原文里找 {，正文里出现花括号就切错位置。
+    for fence in ('```json', '```JSON', '```'):
+        if fence in resp:
+            seg = resp.split(fence, 1)[1]
+            if '```' in seg:
+                seg = seg.split('```', 1)[0]
+            resp = seg
+            break
+    start = resp.find('{')
+    if start < 0:
+        return None
+    depth = 0
+    end = -1
+    instr = False
+    esc = False
+    for i in range(start, len(resp)):
+        ch = resp[i]
+        if esc:
+            esc = False
+            continue
+        if ch == '\\':
+            esc = True
+            continue
+        if ch == '"':
+            instr = not instr
+            continue
+        if instr:
+            continue
+        if ch == '{':
+            depth += 1
+        elif ch == '}':
+            depth -= 1
+            if depth == 0:
+                end = i + 1
+                break
+    if end > 0:
+        try:
+            return json.loads(resp[start:end])
+        except json.JSONDecodeError:
+            return None
+    # 截断修复
+    frag = resp[start:]
+    for trim in range(0, 500, 15):
+        cand = (frag[:len(frag) - trim] if trim else frag).rstrip().rstrip(',')
+        for close in ['}', ']}', '}]}']:
+            try:
+                return json.loads(cand + close)
+            except json.JSONDecodeError:
+                continue
+    return None
+
+
+def source_node_id(graph, path):
+    """这份文件在图谱里的文档节点 id：按路径复用现成节点（改名/并档后 id 不变，不会再长出重名节点）。
+    算法在 graph_tools.source_id_for。"""
+    import graph_tools as gt
+    return gt.source_id_for(graph, path)
+
+
+def _llm_chat(messages, **kw):
+    """调模型；调不通统一抛 CompileSkip('llm')。
+
+    2026-12-07 审计：以前模型连不上（tunnel 403 / 超时 / 没配 Key）抛的是普通异常，
+    被记成 reason=other 并给「这一份文档」记一次失败，试满 3 次永久拉黑。
+    服务故障时换哪份文档结果都一样，等于一次故障把积压逐批判死、backlog 归零、体检打绿
+    （隔离复现：4 个批次 12 篇全死）。main 里对 reason == 'llm' 不记失败次数。
+    """
+    try:
+        return llm_client.chat(messages, **kw)
+    except Exception as e:
+        raise CompileSkip('llm', f'调用大模型失败: {str(e)[:70]}')
+
+
+def compile_one(path, graph):
+    import config_manager as cm
+    import doc_pipeline
+    ext = os.path.splitext(path)[1].lower()
+    allow_ocr = os.environ.get('RAG_DISABLE_OCR', '0') != '1'
+    try:
+        if ext in ('.md', '.txt'):
+            content = ru.read_text(path)
+        else:
+            content = doc_pipeline.convert_to_md(path, allow_ocr=allow_ocr)
+    except Exception as e:
+        raise CompileSkip('convert', f'转换失败: {e}')
+    if not content or len(content.strip()) < 100:
+        if not allow_ocr and ext not in ('.md', '.txt'):
+            # 白天模式没开 OCR：没文字层的扫描件不是「这份文档不行」，不能记失败次数
+            raise CompileSkip('need_ocr', '无文字层，留给夜间 OCR')
+        raise CompileSkip('short', '内容过短(含OCR后)')
+    text = content[:4000]
+    name = os.path.basename(path)
+    # 同名且正文指纹相同的副本（去重前各处各存了一份）：不必再调模型抽一遍，登记到现成节点上即可。
+    # 夜里几百份同名副本各抽一次，既慢，图谱里还会长出一簇同名的点。
+    _sha = _twin = None
+    try:
+        import graph_tools as gt
+        _sha = hashlib.md5(gt._squash(text).encode('utf-8')).hexdigest()
+        _twin = gt.text_twin(graph, name, _sha)
+        if _twin:
+            gt.add_copy(graph, _twin, _rel(path))
+            return -1, -1, -1
+    except Exception:
+        _sha = None
+    resp = _llm_chat(
+        [{'role': 'system', 'content': EXTRACT_PROMPT},
+         {'role': 'user', 'content': f'文档名：{name}\n\n内容：\n{text}'}],
+        model=cm.get('ai.model', 'deepseek-v4-flash'),
+        temperature=cm.get('ai.temperature', 0.2),
+        max_tokens=cm.get('ai.max_tokens', 6000))
+    data = parse_json(resp)
+    if not data:
+        # 2026-12-07：以前解析失败直接判死，攒出的死信里一大半是这一类。
+        # 先兜底重试一次：正文砍短、温度 0、把「只输出 JSON」再说一遍。
+        no_text = not str(resp or '').strip()      # 第一次连正文都没有：更像服务端没给东西
+        retry_err = None
+        try:
+            resp2 = _llm_chat(
+                [{'role': 'system',
+                  'content': EXTRACT_PROMPT + '\n\n只输出一个 JSON 对象，第一个字符必须是 {，'
+                                             '最后一个字符必须是 }。不要解释、不要 Markdown 围栏。'},
+                 {'role': 'user', 'content': f'文档名：{name}\n\n内容：\n{content[:2200]}'}],
+                model=cm.get('ai.model', 'deepseek-v4-flash'),
+                temperature=0,
+                max_tokens=cm.get('ai.max_tokens', 6000))
+            data = parse_json(resp2)
+            if not data:
+                no_text = no_text and not str(resp2 or '').strip()
+        except CompileSkip as e:
+            if e.reason != 'llm':
+                raise
+            retry_err = e
+        if not data:
+            # 重试那次是「调不通」，或两次都没有正文：算服务故障，不算这份文档解析失败。
+            if retry_err is not None:
+                raise CompileSkip('llm', f'重试仍调不通: {str(retry_err)[:60]}')
+            if no_text:
+                raise CompileSkip('llm', '大模型两次都没有返回正文')
+            raise CompileSkip('json', 'JSON解析失败(已重试)')
+    if not isinstance(data, dict):
+        raise CompileSkip('json', '返回的不是 JSON 对象')
+
+    src_id = source_node_id(graph, path)
+    _prev = (graph['nodes'].get(src_id) or {}).get('meta', {}).get('path')      # 这个节点原来指着哪份副本
+    wc.add_node(graph, src_id, 'source', name, {'path': _rel(path), **({'txt_sha': _sha} if _sha else {})})
+    try:
+        import graph_tools as gt
+        gt.keep_copies(graph, src_id, _prev)     # 同一份文档的几个副本共用一个节点，副本都记下来
+    except Exception:
+        pass
+    ent = con = rel = 0
+    for e in data.get('entities', [])[:10]:
+        if not isinstance(e, dict):
+            continue
+        n = (e.get('name') or '').strip()
+        if not n:
+            continue
+        nid = 'ent:' + wc.slug(n)
+        wc.add_node(graph, nid, 'entity', n, {'desc': e.get('desc', '')})
+        wc.add_edge(graph, src_id, nid, 'mentions')
+        ent += 1
+    for c in data.get('concepts', [])[:8]:
+        if not isinstance(c, dict):
+            continue
+        n = (c.get('name') or '').strip()
+        if not n:
+            continue
+        nid = 'con:' + wc.slug(n)
+        wc.add_node(graph, nid, 'concept', n, {'desc': c.get('desc', '')})
+        wc.add_edge(graph, src_id, nid, 'mentions')
+        con += 1
+    name2id = {}
+    for nd in graph['nodes'].values():
+        name2id.setdefault(nd['label'], nd['id'])
+    for r in data.get('relations', [])[:12]:
+        if not isinstance(r, dict):
+            continue
+        a = name2id.get((r.get('from') or '').strip())
+        b = name2id.get((r.get('to') or '').strip())
+        if a and b and a != b:
+            wc.add_edge(graph, a, b, r.get('type') or 'related')
+            rel += 1
+    return ent, con, rel
+
+
+def _rel(p):
+    try:
+        return os.path.relpath(p, config.WORKDOCS_DIR).replace(os.sep, '/')
+    except ValueError:
+        return p
+
+
+def _unlisted():
+    """下架名单（相对 workdocs 的路径）。读不到就当空的：最坏是多编了一份已下架的文档，
+    不该因此整批不跑。"""
+    try:
+        import unlisted
+        import graph_tools as gt
+        # 名单里的键本来就是「相对 workdocs」的路径，只能规范化写法，不能再做一次相对路径换算
+        return {gt.norm_rel(k) for k in (unlisted.load() or {})}
+    except Exception:
+        return set()
+
+
+def collect_docs(limit):
+    root = config.WORKDOCS_DIR
+    exts = ('.docx', '.doc', '.pdf', '.xlsx', '.pptx', '.wps')
+    out = []
+    # 2026-12-07 审计：下架名单以前只挡入库、不挡编译 —— 网页上删掉的文档，夜里又会被编回图谱。
+    skip = _unlisted()
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if not d.startswith('_')]
+        for fn in fns:
+            if fn.lower().endswith(exts) and not fn.startswith('~$') and not fn.startswith('.'):
+                p = os.path.join(dp, fn)
+                if _rel(p) in skip:
+                    continue
+                try:
+                    if os.path.getsize(p) == 0:
+                        continue
+                except OSError:
+                    continue
+                out.append(p)
+    out.sort()
+    return out[:limit] if limit else out
+
+
+def graph_housekeeping(graph, docs):
+    """每批开始先让图谱跟盘上对一遍账，再往上加新东西。
+
+    去重/改名/移动之后，图谱里的文档节点会指向已经不存在的文件；12-04 还灌过一批只有点、
+    没有边的占位节点（用户看到的就是「一堆没名字的点」）。这里每批顺手收拾干净，
+    所以文件一有增删改，图谱最晚在下一批开始时就跟上。失败只记日志，不影响编译。
+    """
+    try:
+        import graph_tools as gt
+        # 网页上的下架/改名：编译进程不在时网页直接改了图；正忙时记了待办，这里先办掉。
+        # 必须排在对账前面 —— 改名后旧路径已不存在，先对账会把节点当成「文件没了」。
+        pending = gt.apply_pending(graph)
+        st = gt.reconcile_sources(graph, docs,
+                                  resolve_budget_s=float(os.environ.get('RAG_GRAPH_RESOLVE_S', '40')),
+                                  unlisted=gt.unlisted_set(), tried=gt._load_tried())
+        alias = gt.link_aliases(graph)
+        parts = []
+        if pending:
+            parts.append(f"办了网页递来的下架/改名 {pending} 项")
+        if st.get('removed_unlisted'):
+            parts.append(f"摘掉已下架文档的节点 {st['removed_unlisted']} 个")
+        if st.get('removed_empty'):
+            parts.append(f"清掉没有抽取结果的空点 {st['removed_empty']} 个")
+        if st.get('repointed'):
+            parts.append(f"{st['repointed']} 个节点改指到现存的文件")
+        if st.get('merged_same_path') or st.get('merged_into_twin'):
+            parts.append(f"{st.get('merged_same_path', 0) + st.get('merged_into_twin', 0)} 个节点并入了留存的那一份")
+        if st.get('resolved_by_content'):
+            parts.append(f"{st['resolved_by_content']} 个按实体命中率认回了文件")
+        if st.get('merged_same_label'):
+            parts.append(f"{st['merged_same_label']} 个并回了同一文档的现存副本")
+        if alias:
+            parts.append(f"同名实体关联边 {alias} 条")
+        left = []
+        if st.get('ambiguous'):
+            left.append(f"{st['ambiguous']} 个同名多处、还没定")
+        if st.get('no_file'):
+            left.append(f"{st['no_file']} 个盘上已无同名文件")
+        if parts or left:
+            log('图谱对账：' + '；'.join(parts + left))
+        st['alias'] = alias
+        if pending:
+            st['changed'] = st.get('changed', 0) + pending
+        return st
+    except Exception as e:
+        log(f'!! 图谱对账失败（不影响编译）: {e}')
+        return {}
+
+
+def _stamp_categories(graph):
+    """把知识页的类别、标签盖到文档节点上（meta.cat / meta.tags）。返回图有没有被改。"""
+    try:
+        import graph_tools as gt
+        n = gt.stamp_categories(graph)
+        if n:
+            log(f'文档分类：{n} 个节点的类别/标签按知识页更新')
+        return n > 0
+    except Exception as e:
+        log(f'!! 文档分类这一步失败（不影响编译）: {e}')
+        return False
+
+
+def main():
+    max_docs = int(sys.argv[1]) if len(sys.argv) > 1 else 60
+    deadline_min = int(sys.argv[2]) if len(sys.argv) > 2 else 300
+    # 支持多进程并行: 第3参数为 worker_id, 第4参数为总worker数
+    worker_id = int(sys.argv[3]) if len(sys.argv) > 3 else 0
+    n_workers = int(sys.argv[4]) if len(sys.argv) > 4 else 1
+    # 单worker时用文件锁防重复; 多worker时各自用独立锁
+    lock_file = LOCK if n_workers <= 1 else LOCK + f'.w{worker_id}'
+    try:
+        lock = ru.FileLock(lock_file, timeout=0)
+        lock.acquire()
+    except TimeoutError:
+        log(f'worker{worker_id} 已在运行, 跳过')
+        return
+
+    t0 = time.time()
+    ok = fail = llm_fail = 0
+    todo = []
+    reset = set()
+    state = None
+    graph = None
+    stop_reason = ''      # llm = 大模型连续调不通，中止本批
+    try:
+        state = load_state()
+        graph = wc.load_graph()
+        done = set(state.get('compiled', []))
+        attempts = state.get('failed_attempts', {})
+        failed_sha = state.setdefault('failed_sha', {})
+        fail_reason = state.setdefault('fail_reason', {})
+
+        docs = collect_docs(0)
+        hk = graph_housekeeping(graph, docs)     # 先跟盘上对账，再往上加新东西
+        graph_dirty = bool(hk and (hk.get('changed') or hk.get('alias')))
+
+        # 已放弃（试满 MAX_ATTEMPTS）的默认不再碰；只有正文真的变过才复活。
+        candidates, reset = [], set()
+        for d in docs:
+            if d in done:
+                continue
+            if int(attempts.get(d, 0) or 0) < MAX_ATTEMPTS:
+                candidates.append(d)
+                continue
+            old = failed_sha.get(d)
+            if old and _sha(d) != old:
+                reset.add(d)
+                candidates.append(d)
+        # 新进来的文档排最前：以前只按路径字母序，一篇新上传的文档会排在几千篇积压后面，
+        # 几小时甚至几天才进图谱（2026-12-07 实测：测试文档传上去 20 分钟没排到）。
+        # 上一批见过的按原顺序走；这一批才出现的，下一批先编。
+        _seen = set(state.get('seen') or [])
+        fresh = {p for p in candidates if _seen and p not in _seen}
+        state['seen'] = docs
+        candidates.sort(key=lambda p: (p not in reset, p not in fresh, p))
+        if n_workers > 1:
+            candidates = [d for i, d in enumerate(candidates) if i % n_workers == worker_id]
+        # 白天模式不跑 OCR：试过「没文字层」的文档记进 need_ocr，白天不再重复转换，留给夜里。
+        # 夜间模式也读这份名单：编完的要摘掉，名单里已经不用再管的也要清掉。
+        need_ocr = state.setdefault('need_ocr', {})
+        cand_set = set(candidates)
+        for p in [p for p in need_ocr if p not in cand_set]:
+            need_ocr.pop(p, None)            # 已经编译完或不再待编译的，从名单里摘掉
+        pool = [d for d in candidates if d not in need_ocr] if DAY_MODE else candidates
+        todo = pool[:max_docs]
+
+        dead = sum(1 for d in docs if int(attempts.get(d, 0) or 0) >= MAX_ATTEMPTS)
+        state['backlog'] = len(candidates)
+        state['dead'] = dead
+        if not todo:
+            # 空转轮（night_run.sh 空闲时每 2 分钟来问一次）：一行日志，不记批次
+            # 没有文档要编，知识页也可能是 knot 刚补的：分类照样盖一遍
+            graph_dirty = _stamp_categories(graph) or graph_dirty
+            if graph_dirty:
+                wc.save_graph(graph)
+            save_state(state)
+            beat('idle')
+            if DAY_MODE and candidates:
+                log(f'[WAIT] 剩余 {len(candidates)} 篇都要 OCR，白天不跑，等夜间窗口')
+                return 3
+            log(f'[IDLE] 没有待编译的文档' + (f'（已放弃 {dead} 篇）' if dead else ''))
+            return 0
+        beat(f'start todo={len(todo)} backlog={len(candidates)}')
+        log(f'=== {"白天" if DAY_MODE else "夜间"}编译开始 W{worker_id}/{n_workers} === 待编译={len(todo)} '
+            f'已编译={len(done)} 已放弃={dead} 可复活={len(reset)} 图节点={len(graph["nodes"])}'
+            + (f' 新到={len([p for p in todo if p in fresh])}' if fresh else ''))
+
+        llm_streak = skipped_ocr = 0
+        compiled_now = []
+        try:
+            for i, path in enumerate(todo, 1):
+                now = time.time()
+                if (now - t0) / 60 > deadline_min:
+                    log(f'达到时间上限 {deadline_min}min，暂停')
+                    break
+                name = os.path.basename(path)[:45]
+                if path in reset:
+                    attempts.pop(path, None)
+                    failed_sha.pop(path, None)
+                    log(f'[{i}/{len(todo)}] ↺ 正文已变，复活重试 {name}')
+                try:
+                    e, c, r = compile_one(path, graph)
+                    state['compiled'].append(path)
+                    attempts.pop(path, None)
+                    failed_sha.pop(path, None)
+                    fail_reason.pop(path, None)
+                    state['last_ok_at'] = _now()
+                    ok += 1
+                    llm_streak = 0
+                    graph_dirty = True
+                    compiled_now.append(source_node_id(graph, path))
+                    need_ocr.pop(path, None)       # 夜里 OCR 后编完了，从「等 OCR」名单里摘掉
+                    _day = state.setdefault('day', {})
+                    _td = time.strftime('%Y-%m-%d')
+                    _day[_td] = int(_day.get(_td, 0)) + 1
+                    log(f'[{i}/{len(todo)}] ✓ ' + (f'{name} 是已入库文档的另一份副本，已并到同一节点' if e < 0
+                                                   else f'{name} 实体{e} 概念{c} 关系{r}'))
+                except Exception as ex:
+                    reason = getattr(ex, 'reason', None) or 'other'
+                    if reason == 'need_ocr':
+                        # 白天模式碰到的扫描件：不算失败，记进名单等夜里，下一批直接跳过
+                        skipped_ocr += 1
+                        need_ocr[path] = _now()
+                        log(f'[{i}/{len(todo)}] … {name} 没有文字层，留给夜间 OCR')
+                    elif reason == 'llm':
+                        # 服务故障不是这份文档的错：不记失败次数、不进失败清单，否则试满 3 次
+                        # 就被永久拉黑（2026-12-07 审计隔离复现：一次模型故障 = 积压全被判死）。
+                        llm_fail += 1
+                        fail += 1
+                        llm_streak += 1
+                        log(f'[{i}/{len(todo)}] ✗ {name} [llm] {str(ex)[:60]}')
+                        if llm_streak >= LLM_STREAK_MAX:
+                            stop_reason = 'llm'
+                            log(f'!! 大模型连续 {llm_streak} 篇调不通，判定为服务故障，中止本批'
+                                f'（这 {llm_fail} 篇不记失败次数）')
+                            break
+                    else:
+                        llm_streak = 0
+                        fail += 1
+                        state['failed'].append(path)
+                        attempts[path] = int(attempts.get(path, 0) or 0) + 1
+                        failed_sha[path] = _sha(path)
+                        fail_reason[path] = reason
+                        log(f'[{i}/{len(todo)}] ✗ {name} [{reason}] {str(ex)[:60]}')
+                beat(f'{i}/{len(todo)} ok={ok} fail={fail}')
+                # 每篇立刻落盘。以前是 i % 5 才写一次，被 SIGTERM 打断时整批进度全丢，
+                # 下一轮从同一批头重啃（2026-12-07 实测：同一份 doc 在 18:45 和 18:46
+                # 各编译了一遍）。图先写、状态后写，避免"已标编译却没落实体"的永久缺口。
+                # 图没变（这篇失败/跳过）就不写：整份图 10MB，写一次半秒。
+                if graph_dirty:
+                    wc.save_graph(graph)
+                    graph_dirty = False
+                state['failed_attempts'] = attempts
+                save_state(state)
+        except Exception as ex:
+            # 循环本身炸了（磁盘满、图写坏）也要把已完成的落盘，别整批白跑。
+            log(f'!! 批量中断: {ex}')
+
+        # 批尾：给这一批新编译的文档算「相关文档」边（第一次运行时把存量全部算一遍）
+        try:
+            import graph_tools as gt
+            full = not gt.related_full_done()
+            rel = gt.link_related_docs(graph, None if full else compiled_now)
+            if full:
+                gt.mark_related_full()
+            if rel or full:
+                graph_dirty = True
+                log(f'文档相关边：{"全量" if full else "本批新增"} {rel} 条')
+        except Exception as e:
+            log(f'!! 文档相关边计算失败（不影响编译）: {e}')
+        # 实体共现边：全量算一遍只要一秒左右，每批都刷，图谱随文档增多自己长密
+        try:
+            import graph_tools as gt
+            co = gt.link_cooccurrence(graph)
+            if co['added'] or co['updated']:
+                graph_dirty = True
+                log(f"实体共现边：新增 {co['added']} 条（更新 {co['updated']} 条）")
+        except Exception as e:
+            log(f'!! 实体共现边计算失败（不影响编译）: {e}')
+        # 知识页（类别 + 标签）是图谱分「星系」的依据（用户定的四级：宇宙 → 大分类 → 细分类 → 文章）。
+        # 文档刚进图谱还没有知识页的，这里补上（本批刚编译的先补，再补以前欠的，有时限）；
+        # 然后把类别、标签盖到文档节点上 —— 大模型修正了分类，图谱最晚这一批就跟着变。
+        try:
+            import graph_tools as gt
+            if stop_reason != 'llm':
+                # 解析不了、生成不出知识页的文档记一下次数：满两次先搁置（2026-12-08 实测：这类失败每次要耗一两分钟，
+                # 不搁置的话每批都在同样的几篇上白耗时间）
+                page_fail = state.setdefault('page_fail', {})
+                shelved = {p for p, c in page_fail.items() if int(c or 0) >= 2}
+                want = gt.docs_missing_pages(graph, limit=max_docs, first=todo, skip=shelved)
+                if want:
+                    def _page_failed(path, _pf=page_fail):
+                        _pf[path] = int(_pf.get(path, 0) or 0) + 1
+                    made, pfail, stopped = gt.ensure_pages(
+                        want, allow_ocr=not DAY_MODE, limit_s=(600 if DAY_MODE else 1200), on_fail=_page_failed)
+                    if made or pfail:
+                        log(f'补知识页：{made} 篇' + (f'，失败 {pfail} 篇' if pfail else '')
+                            + ('，连续失败已中止' if stopped else '')
+                            + (f'；另有 {len(shelved)} 篇生成不了知识页，已搁置' if shelved else ''))
+        except Exception as e:
+            log(f'!! 补知识页失败（不影响编译）: {e}')
+        graph_dirty = _stamp_categories(graph) or graph_dirty
+
+        state['failed_attempts'] = attempts
+        state['runs'] = state.get('runs', 0) + 1
+        state['last_run_at'] = _now()
+        state['last_batch'] = {'at': _now(), 'ok': ok, 'fail': fail, 'llm_fail': llm_fail,
+                               'need_ocr': skipped_ocr, 'day_mode': DAY_MODE}
+        state['dead'] = sum(1 for d in docs if int(attempts.get(d, 0) or 0) >= MAX_ATTEMPTS)
+        # 今日成功数在循环里每篇 +1 并即时落盘，这里只裁剪两天前的旧日期。
+        # 2026-12-07 审计：这里原来还有一句 day[today] += ok，是「每 5 篇才落盘」年代的批尾补记；
+        # 上一轮改成逐篇累加时它没删，今日成功数被记成两倍（隔离实测 12 篇 → 24）。
+        day = state.setdefault('day', {})
+        old_day = time.strftime('%Y-%m-%d', time.localtime(time.time() - 2 * 86400))
+        for k in [k for k in day if k < old_day]:
+            day.pop(k, None)
+        if graph_dirty:
+            wc.save_graph(graph)
+        save_state(state)
+        beat('done')
+        log(f'=== 完成 === 成功={ok} 失败={fail} 图节点={len(graph["nodes"])} '
+            f'边={len(graph["edges"])} 耗时={(time.time() - t0) / 60:.1f}min'
+            + (f'（其中大模型调不通 {llm_fail} 篇，未记失败次数）' if llm_fail else '')
+            + (f'（白天跳过 {skipped_ocr} 篇待 OCR 的扫描件）' if skipped_ocr else ''))
+    except Exception as ex:
+        log(f'!! 夜间编译异常退出: {ex}')
+        # 尽量保住进度，别把同一批重跑一遍
+        try:
+            if state is not None and graph is not None:
+                wc.save_graph(graph)
+                save_state(state)
+        except Exception as e2:
+            # 这一步失败意味着「已编译」没落盘，下一轮会把本批重跑一遍 —— 不能不出声。
+            log(f'!! 应急落盘也失败，下一轮可能重跑本批: {e2}')
+        raise
+    finally:
+        beat(f'exit ok={ok} fail={fail}')
+        lock.release()
+    if stop_reason == 'llm':
+        # 歇一会儿再返回：night_run.sh 的循环会立刻起下一批，不歇就是拿同一批文档连续去撞模型。
+        log(f'大模型服务故障，{LLM_BACKOFF_S} 秒后再试')
+        time.sleep(LLM_BACKOFF_S)
+    if DAY_MODE and not ok and not fail and skipped_ocr:
+        return 3        # 这一批全是「等 OCR」的扫描件：告诉 night_run.sh 隔十分钟再来
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
