@@ -981,8 +981,17 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .conv-file{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:7px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.05);text-decoration:none;color:inherit;transition:background .15s,border-color .15s}
 .conv-file:hover{background:rgba(255,212,59,.1);border-color:rgba(255,212,59,.3)}
 .conv-file .cf-ext{flex:0 0 auto;font-size:8.5px;font-weight:600;letter-spacing:.04em;min-width:34px;text-align:center;padding:2px 4px;border-radius:3px;background:rgba(255,212,59,.14);color:#e8c95a;border:1px solid rgba(255,212,59,.22)}
-.conv-file .cf-name{flex:1 1 auto;min-width:0;font-size:11px;color:#cfdcf0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv-file .cf-name{flex:1 1 auto;min-width:0;font-size:11px;color:#cfdcf0;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv-file .cf-name:hover{color:#ffe28a;text-decoration:underline}
 .conv-file .cf-meta{flex:0 0 auto;font-size:9.5px;color:#6b8299;white-space:nowrap}
+.conv-file .cf-eye{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:5px;color:#8fa8c2;font-size:12px;text-decoration:none;border:1px solid rgba(255,255,255,.06)}
+.conv-file .cf-eye:hover{color:#bfe0ff;border-color:rgba(77,171,247,.45);background:rgba(77,171,247,.12)}
+/* 文件挂回它被提到的位置（用户 2026-12-08：附件要「在对话的那个位置」显示，
+   否则文件同步了却跟对话没关联，回头查不到）。所以不再只在顶部列汇总，
+   每条提到它的消息下面直接带下载条。 */
+.cm-files{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.conv-msg.user .cm-files .conv-file{background:rgba(77,171,247,.06);border-color:rgba(77,171,247,.16)}
+.conv-msg.user .cm-files .conv-file .cf-ext{background:rgba(77,171,247,.16);color:#9fd0ff;border-color:rgba(77,171,247,.28)}
 .search-card{max-width:1000px;margin:0 auto}
 .search-big{display:flex;gap:10px;margin-bottom:18px}
 .search-big input{flex:1;padding:13px 17px;font-size:13px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--txt);outline:none}
@@ -6665,15 +6674,23 @@ async function loadConvPage(force){
     }
   }catch(e){$('convDayList').innerHTML='<div class="empty">加载失败</div>';}
 }
-function convFilesHtml(files){
-  const fs=files||[];if(!fs.length)return '';
-  const rows=fs.map(f=>{
+function convFileRows(files){
+  // 一行 = 文件名（点一下直接下载）+ 大小 + 预览（新窗口，PDF/图能直接看）
+  return (files||[]).map(f=>{
     const ext=String(f.name||'').split('.').pop().toLowerCase()||'?';
     const kb=(f.size||0)>=1048576?((f.size/1048576).toFixed(1)+'MB'):(Math.max(1,Math.round((f.size||0)/1024))+'KB');
-    const tag=f.linked?('对话里提过 · '+kb):kb;
-    return `<a class="conv-file" href="${esc(encodeURI(f.url||'#'))}" target="_blank" rel="noopener" title="${esc(f.rel||f.name||'')}"><span class="cf-ext">${esc(ext.slice(0,4).toUpperCase())}</span><span class="cf-name">${esc(f.name||'')}</span><span class="cf-meta">${esc(tag)}</span></a>`;
+    const url=esc(encodeURI(f.url||'#'));
+    return `<div class="conv-file"><span class="cf-ext">${esc(ext.slice(0,4).toUpperCase())}</span><a class="cf-name" href="${url}?download=1" title="下载 ${esc(f.name||'')}">${esc(f.name||'')}</a><span class="cf-meta">${kb}</span><a class="cf-eye" href="${url}" target="_blank" rel="noopener" title="在线预览">◉</a></div>`;
   }).join('');
-  return `<div class="conv-files"><div class="cf-hd"><span>本日产出的文件</span><b>${fs.length}</b></div><div class="cf-list">${rows}</div></div>`;
+}
+function convMsgFiles(files){
+  // 挂在「提到这个文件的那条消息」下面，不是笼统堆在页顶
+  const fs=files||[];if(!fs.length)return '';
+  return `<div class="cm-files">${convFileRows(fs)}</div>`;
+}
+function convFilesHtml(files,title){
+  const fs=files||[];if(!fs.length)return '';
+  return `<div class="conv-files"><div class="cf-hd"><span>${esc(title||'本日产出的文件')}</span><b>${fs.length}</b></div><div class="cf-list">${convFileRows(fs)}</div></div>`;
 }
 async function openConvDay(day){
   document.querySelectorAll('.conv-day').forEach(x=>x.classList.toggle('active',x.dataset.day===day));
@@ -6681,7 +6698,10 @@ async function openConvDay(day){
   try{
     const d=await api(convUrl('/api/conversations/'+day));
     setText('convMeta',d.count+' 条消息');
-    $('convMsgs').innerHTML=convFilesHtml(d.files)+(d.messages||[]).map(m=>`<div class="conv-msg ${m.role==='user'?'user':'assistant'}"><div class="cm-hd"><span class="conv-src">${esc(m.sender||'对话')}</span><span>${m.role==='user'?'用户':'助手'}</span><span>${esc(m.time||'')}</span></div><div class="cm-body">${esc(m.text||'')}</div></div>`).join('')||'<div class="empty">无消息</div>';
+    const body=(d.messages||[]).map(m=>`<div class="conv-msg ${m.role==='user'?'user':'assistant'}"><div class="cm-hd"><span class="conv-src">${esc(m.sender||'对话')}</span><span>${m.role==='user'?'用户':'助手'}</span><span>${esc(m.time||'')}</span></div><div class="cm-body">${esc(m.text||'')}</div>${convMsgFiles(m.files)}</div>`).join('');
+    // 没在任何一句里出现的文件（GIF、项目档案等）收在末尾，不至于凭空消失
+    const rest=convFilesHtml(d.orphan,'本日其他产出的文件');
+    $('convMsgs').innerHTML=body+rest||'<div class="empty">无消息</div>';
     $('convMsgs').scrollTop=0;
   }catch(e){setText('convMeta','加载失败');$('convMsgs').innerHTML=`<div class="empty">${esc(e.message)}</div>`;}
 }
@@ -6689,7 +6709,7 @@ async function openConvModal(day){
   openModal('对话归档 · '+day,'<div class="loading"><span class="spinner"></span>加载中...</div>');
   try{
     const d=await api('/api/conversations/'+day);
-    $('modalBody').innerHTML=(d.messages||[]).map(m=>`<div style="margin-bottom:10px"><div style="font-size:9.5px;color:#526a82;margin-bottom:3px">${esc(m.sender||'')} · ${m.role==='user'?'用户':'助手'} · ${esc(m.time||'')}</div><div style="padding:9px 11px;border-radius:8px;background:${m.role==='user'?'rgba(77,171,247,.08)':'rgba(255,255,255,.03)'};font-size:11px;line-height:1.75;color:#b9cce0">${esc(m.text||'')}</div></div>`).join('');
+    $('modalBody').innerHTML=(d.messages||[]).map(m=>`<div style="margin-bottom:10px"><div style="font-size:9.5px;color:#526a82;margin-bottom:3px">${esc(m.sender||'')} · ${m.role==='user'?'用户':'助手'} · ${esc(m.time||'')}</div><div style="padding:9px 11px;border-radius:8px;background:${m.role==='user'?'rgba(77,171,247,.08)':'rgba(255,255,255,.03)'};font-size:11px;line-height:1.75;color:#b9cce0;white-space:pre-wrap">${esc(m.text||'')}</div>${convMsgFiles(m.files)}</div>`).join('');
   }catch(e){$('modalBody').textContent='加载失败：'+e.message;}
 }
 
