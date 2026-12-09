@@ -1854,3 +1854,22 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 
 遗留：① 手机横屏（844×390）能用但星团只有约 230px 宽——竖屏拉伸逻辑不作用于横屏，屏高太短只能保住完整；
 ② 画布仍只画 318 个点（1.7%），检索到没画出来的点仍标「未画出，可搜到」；③ `#qList` 在抽屉里改成随抽屉滚动，长列表要滑。
+
+## 2026-12-09 22:30 用户：「又换回原来那个 GLM 做的那个了」——旧图谱深链把旧站内页又翻出来
+
+用户 22:24 原话：「你知识图谱你那个换了半天又换回原来那个 GLM 做的那个了，你做的这个没用上，明白我的意思吗？你做的那个没在里边，不对呀」。
+本机核对：主菜单「知识图谱」确实已指向 `/nebula`（07:35 S-12 改的），但旧入口没关 —— `GET /?page=graph`
+仍照常渲染站内 3D 图谱页（KPI 卡片 17.8k/102.0k/3,080/7,894/6,783 + 「星云宇宙 / 环形分层 / 类型聚类 /
+适配全图」工具栏，GLM 12-08 那版）；`#graph` 锚点、旧标签页、旧书签都会走这条路，服务端不报错，
+所以「换回旧版」只在用户那一头出现。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-15 | 打开「知识图谱」看到的是旧站内图谱页（卡片 + 工具栏那版），不是 `/nebula` 的「左菜单 + 顶栏计数 + 右上节点详情 + 右下检索」 | 主菜单 07:35 已改成 `KB_ROOT+'nebula'`，但旧入口 `?page=graph` / `#graph` 仍能直接打开站内 3D 图谱页；SPA 深链脚本把 `graph` 当普通站内页处理，没有收口 | ① `app.py` `index()`：`request.args.get('page')=='graph'` → `redirect('nebula', 302)`（相对地址，`/kb/` 与 `/app/trim.knowledgehub/` 子路径都能落对）；② `templates/main.html` 深链脚本：`q==='graph'` → `location.replace(KB_ROOT+'nebula')`，覆盖 `#graph`；其它深链（docs/agent/search/conv…）不动 | 已修 |
+
+证据：
+- `curl -D- 'http://127.0.0.1:8765/?page=graph'` → `HTTP/1.1 302`、`location: nebula`；`curl -L` 落 `200 /nebula`（337,726 B）；
+- playwright：`/?page=graph` → `http://127.0.0.1:8765/nebula`（标题「知识星云」）；`/#graph` 同落 `/nebula`；`?page=docs` 仍到 `v-docs`、`?page=agent` 仍到 `v-agent`；
+- 站内没有任何按钮再 `go('graph')`（`grep` 只剩图谱页自身的 `graphFit/graphReset/graphTypeSolo`），旧视图现在只能从控制台进；
+- `tools/pycheck.py` → `OK：340 个文件，无语法错误`；
+- `tools/ui/audit.py` 全量 → 末行 `== FAIL: 0 ==`。
