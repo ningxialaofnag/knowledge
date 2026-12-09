@@ -239,7 +239,18 @@
     background:rgba(15,23,36,.92);color:#c9dcf3;font-size:12.5px;letter-spacing:.04em;cursor:pointer}
   .dock button:active{background:#16233a}
   @media (max-width:860px){ .dock{display:flex} }
+  /* 骨架占位：数据改为延迟加载后，页面骨架先上屏，这里说明「在取数据」 */
+  .boot{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;gap:14px;
+    align-items:center;justify-content:center;color:#7f97b8;font-size:13px;letter-spacing:.08em;
+    background:radial-gradient(circle at 52% 42%,#0a1220,#05080f 75%)}
+  .boot i{width:42px;height:42px;border-radius:50%;border:2px solid rgba(90,140,210,.22);
+    border-top-color:#57a8ff;animation:bspin 1s linear infinite}
+  .boot.off{opacity:0;pointer-events:none;transition:opacity .35s}
+  @keyframes bspin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){ .boot i{animation:none;border-top-color:#57a8ff} }
 </style>
+<!-- 数据后置：defer 脚本在 DOM 解析完之后执行，骨架先上屏。相对路径在 /nebula 与子路径下都对。 -->
+<script src="api/nebula.js" defer></script>
 </head>
 <body>
 
@@ -257,6 +268,7 @@
 
 <main class="stage" id="stage">
   <canvas id="cv"></canvas>
+  <div class="boot" id="boot"><i></i><span id="bootTxt">正在加载知识图谱…</span></div>
 
   <div class="top">
     <div class="burger" id="burger">☰</div>
@@ -320,10 +332,10 @@ var KB_ROOT = (function(){
 })();
 
 var MODE = (function(){ try{ return new URLSearchParams(location.search).get('v') || 'wheel'; }catch(e){ return 'wheel'; } })();
-var DATA = window.__NEBULA_DATA__ || {clusters:[],nodes:[],links:[]};
-var CL = DATA.clusters || [], NODES = DATA.nodes || [], LINKS = DATA.links || [];
+/* 数据不内联：由 api/nebula.js（defer）先取回，再 boot()。
+   以前内联在 HTML 里，整页 795KB 必须解析完才能画第一笔，首屏空白 1.2s。 */
+var DATA = {clusters:[],nodes:[],links:[]}, CL = [], NODES = [], LINKS = [];
 var COLOR = {}, CNAME = {};
-CL.forEach(function(c){ COLOR[c.id] = c.color; CNAME[c.id] = c.name; });
 
 var NAV = [
   {g:'知识', it:[
@@ -596,11 +608,14 @@ function hitTest(hx, hy){
 
 /* ── 渲染 ───────────────────────────────────────────
    动效的取舍（不是装饰，是读数）：
-   1. 点不做整体漂移：位置一落在每帧都变，标签就会跳、密集区互相穿插，
-      而且连线得跟着重画 —— 实测软件渲染直接掉到 23fps。位置定住，读得清。
-   2. 「有没有活动」靠四样动的东西：连线上的流动粒子（数据在走）、
-      枢纽的扩散脉冲环、每隔几秒点亮一个枢纽的一圈关系、簇光斑的慢呼吸。
-   3. 帧耗时仍超预算就把粒子减半（手机上兜底），不影响读数。
+   1. 点确实在漂，但**幅度很小**（叶点 ±11、枢纽 ±6.5 世界像素，周期 9~14 秒）：
+      大到一眼看出「在动」，又小到不穿插、不挡字。漂移本身每帧算，很便宜。
+   2. 连线跟着点走：底图每 200ms（手机 320ms）重铺一次，而不是每帧 ——
+      每帧重画 4200 条曲线在软件渲染下只有 23fps（2026-12-09 实测），
+      200ms 一次的话连线最多落后半个像素，肉眼无感，成本只有 1/5 帧。
+   3. 另外四样一直在动：连线上的流动粒子、枢纽脉冲环、每隔几秒点亮一个枢纽的一圈关系、
+      簇光斑呼吸 + 转动虚线边界。
+   4. 帧耗时仍超预算就把粒子减半（手机上兜底），不影响读数。
    ══════════════════════════════════════════════════════════════ */
 var boxes = [];
 var FPS = {n:0, slow:0, checked:false, minGap:0, lastTs:0, lastDraw:0};
@@ -608,6 +623,25 @@ var particles = [], rings = [], preview = null, lastRing = -99;
 var PT_MAX = (window.innerWidth < 700 ? 70 : 220);
 var LGROUP = null;
 var tLoad = 0;
+var baseAt = 0;
+
+/* 常驻漂移：每个点绕基准位置做小幅椭圆摆动。
+   为什么不是整体旋转：整图转起来时，读字和点选都在动，几分钟就烦；
+   局部起伏看起来像「网在呼吸」，读数不受影响。振幅按度数分档 ——
+   枢纽在密集区中心，摆大了会和邻居穿插，所以给得更小。 */
+var DRIFT = {leaf: 11, hub: 6.5};
+function driftNodes(t){
+  var ramp = tLoad ? Math.min(1, (performance.now() - tLoad) / 2200) : 1;
+  var i, n, amp, w;
+  for (i = 0; i < N.length; i++){
+    n = N[i];
+    if (!n.vis){ n.dx = n.x; n.dy = n.y; continue; }
+    amp = (n.deg >= 12 ? DRIFT.hub : DRIFT.leaf) * ramp;
+    w = .45 + (n.sp - .07) * 2.2;             // 0.45~0.65 rad/s → 周期 9~14 秒
+    n.dx = n.x + Math.sin(t * w + n.ph) * amp;
+    n.dy = n.y + Math.sin(t * w * 1.27 + n.ph * 1.73) * amp * .8;
+  }
+}
 
 function buildParticles(){
   particles = [];
@@ -670,9 +704,15 @@ function render(ts){
   var t = (typeof ts === 'number' ? ts : performance.now()) / 1000;
   if (tLoad) entering = Math.min(1, (performance.now() - tLoad) / 800);
 
+  driftNodes(t);
+  var now = performance.now();
   var sig = cam.x.toFixed(1) + ',' + cam.y.toFixed(1) + ',' + cam.s.toFixed(3) + ',' +
             W + ',' + H + ',' + (sel ? sel.id : '') + ',' + visSig();
-  if (sig !== bSig || entering < 1){ rebuildBase(); bSig = sig; }
+  /* 点一直在漂，连线就不能只画一次：底图按 200ms（手机 320ms）重铺一次。
+     相对 30~60fps 的点位移，连线最多落后半个像素，看不出来；成本是 1/5 的帧。 */
+  if (sig !== bSig || entering < 1 || now - baseAt > (W < 700 ? 320 : 200)){
+    rebuildBase(); bSig = sig; baseAt = now;
+  }
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(baseCv, 0, 0);
@@ -1417,21 +1457,72 @@ window.addEventListener('keydown', function(e){
 
 setTimeout(function(){ document.getElementById('hint').classList.add('off'); }, 7000);
 
-/* ── 启动 ─────────────────────────────────────────── */
-build();
-layout();
-resize();
-fit(false);
-fillChips();
-fillLegend();
-if (!N.length){
-  document.getElementById('counts').textContent = '暂无数据';
-} else {
-  buildParticles();
-  entering = 0; tLoad = performance.now();
-  render();
-  startAnim();          /* 常驻：粒子在连线上走、枢纽一圈圈扩散、点轻微呼吸 */
+/* ── 启动 ───────────────────────────────────────────
+   1. 数据由 api/nebula.js（defer）加载，本文件先执行、定义 boot()，数据到了再画；
+   2. 力学布局 260 轮迭代（桌面 200~300ms，手机更久），只跟数据有关、跟视口无关，
+      按数据签名存 localStorage：第二次打开直接套坐标，跳过这段。 */
+function layoutKey(){ return 'nb_layout_' + (DATA.sig || ''); }
+
+function applyCachedLayout(){
+  if (!DATA.sig || N.length > 2500 || MODE === 'radial') return false;
+  var arr = null;
+  try { arr = JSON.parse(localStorage.getItem(layoutKey()) || 'null'); } catch(e){ arr = null; }
+  if (!arr || arr.length !== N.length * 2) return false;
+  for (var i = 0; i < N.length; i++){ N[i].x = arr[i * 2]; N[i].y = arr[i * 2 + 1]; }
+  return true;
 }
+
+function saveLayout(){
+  if (!DATA.sig || N.length > 2500 || MODE === 'radial') return;
+  var arr = [], i;
+  for (i = 0; i < N.length; i++) arr.push(Math.round(N[i].x), Math.round(N[i].y));
+  try {
+    /* 数据一变签名就变，旧坐标不会再被读到：顺手清掉，别在 localStorage 里越攒越多 */
+    for (var k = localStorage.length - 1; k >= 0; k--){
+      var key = localStorage.key(k);
+      if (key && key.indexOf('nb_layout_') === 0 && key !== layoutKey()) localStorage.removeItem(key);
+    }
+    localStorage.setItem(layoutKey(), JSON.stringify(arr));
+  } catch(e){}
+}
+
+function boot(){
+  var t0 = performance.now();
+  DATA = window.__NEBULA_DATA__ || {clusters:[],nodes:[],links:[]};
+  CL = DATA.clusters || []; NODES = DATA.nodes || []; LINKS = DATA.links || [];
+  COLOR = {}; CNAME = {};
+  CL.forEach(function(c){ COLOR[c.id] = c.color; CNAME[c.id] = c.name; });
+  var bootEl = document.getElementById('boot');
+  build();
+  if (!applyCachedLayout()){ layout(); saveLayout(); }
+  resize();
+  fit(false);
+  fillChips();
+  fillLegend();
+  if (!N.length){
+    document.getElementById('counts').textContent = '暂无数据';
+  } else {
+    buildParticles();
+    entering = 0; tLoad = performance.now();
+    render();
+    startAnim();          /* 常驻：点在漂、粒子在走、枢纽一圈圈扩散 */
+  }
+  if (bootEl) bootEl.classList.add('off');
+  window.__NB_READY = true;
+  window.__NB_T = {ms: Math.round(performance.now() - t0), nodes: N.length, links: LK.length};
+}
+
+function bootFail(){
+  var t = document.getElementById('bootTxt');
+  if (t) t.textContent = '图谱数据没取到（api/nebula.js），刷新重试';
+  var el = document.querySelector('#boot i');
+  if (el) el.style.display = 'none';
+}
+
+if (window.__NEBULA_DATA__) boot();
+else document.addEventListener('DOMContentLoaded', function(){
+  if (window.__NEBULA_DATA__) boot(); else bootFail();
+});
 })();
 </script>
 </body>

@@ -288,14 +288,36 @@ def api_neural():
 def nebula_page():
     """知识星云：真实知识图谱的星云视图（独立页）。
 
-    数据由服务端注入（nebula_data.render_page），不做前端二次请求：
-    /api/graph 原始 16MB，浏览器解析要好几秒，而图上只画得下 2000 个点。
+    只发页面骨架（nebula_data.render_page），数据由下面 /api/nebula.js 延迟加载：
+    内联数据时整页 795KB，浏览器解析完才画第一笔（实测首屏空白 1.2s，手机更久）。
     """
     import nebula_data
     html = nebula_data.render_page()
     resp = Response(html, content_type='text/html; charset=utf-8')
     resp.headers['Cache-Control'] = 'no-cache, must-revalidate'
     return resp
+
+
+@app.route('/api/nebula.js')
+def api_nebula_js():
+    """图谱数据底稿（作为 JS 脚本加载，页面骨架并行先上屏）。
+
+    带 ETag + private max-age=120：第二次打开命中缓存或 304，不再下 113KB。
+    服务端本身是「过期先发旧值、后台重算」（见 nebula_data.GRAPH_TTL），
+    所以这里的响应时间稳定在几十毫秒，不受 1.9s 全量重算影响。
+    """
+    import nebula_data
+    try:
+        blob, etag = nebula_data.payload_js()
+    except Exception:
+        ru.log.exception('api_nebula_js 失败')
+        empty = 'window.__NEBULA_DATA__={clusters:[],nodes:[],links:[]};'
+        return Response(empty, content_type='application/javascript; charset=utf-8')
+    resp = Response('window.__NEBULA_DATA__=' + blob + ';',
+                    content_type='application/javascript; charset=utf-8')
+    resp.set_etag(etag)
+    resp.headers['Cache-Control'] = 'private, max-age=120'
+    return resp.make_conditional(request)
 
 
 @app.route('/api/nebula')
@@ -2702,6 +2724,12 @@ def _warm_all():
         ru.log.exception('模型/索引预热失败, 首个请求会重试')
     print(f'[app] ready {time.time() - _t:.1f}s', flush=True)
     threading.Thread(target=_warm_insights, daemon=True).start()
+    # 图谱底稿预热：全量聚合 1.9s，放在启动后台算好，第一个访客不用等（见 nebula_data.GRAPH_TTL）
+    try:
+        import nebula_data
+        threading.Thread(target=nebula_data.warm, name='nebula-warm', daemon=True).start()
+    except Exception:
+        ru.log.warning('图谱底稿预热启动失败', exc_info=True)
     # 知识回灌：对话与附件自动沉进知识库（T3.8）。失败不影响主服务。
     try:
         from agent import kb_sync

@@ -16,14 +16,22 @@
   - 连线只保留两端都被选中的，按权重取前 LINK_MAX 条；跨簇的「桥」单独保底配额；
   - 节点名截到 LABEL_MAX 个字，文件名类标签本来就很长，完整名字在悬停卡片里给。
 """
+import hashlib
+import json
 import os
 import threading
 import time
 
 CACHE_TTL = 60.0
-_cache = {'ts': 0.0, 'data': None}
+# 底稿「新鲜」窗口。超过它**不重建**，先把旧底稿发出去、后台再重算：
+# 全量重算实测 1.9s（NAS 单核），以前以 60s 为 TTL 同步重建，
+# 用户隔一会儿打开页面就正好撞上这 1.9s，表现为「第一下很卡、等半天」。
+GRAPH_TTL = 180.0
+_cache = {'ts': 0.0, 'data': None, 'blob': None, 'etag': '', 'sig': ''}
 _search_cache = {'ts': 0.0, 'graph': None, 'adj': None}
 _lock = threading.Lock()
+_refresh_lock = threading.Lock()
+_refreshing = [False]
 
 # 类型 -> (显示名, 颜色, 配额)
 # 颜色要和深空底拉开：太灰的簇在星云里会糊成一片，看不出来是六类
@@ -246,12 +254,12 @@ def _empty():
     }
 
 
-def payload():
-    """带缓存 + 全量兜底的取数入口。永不抛异常。"""
-    now = time.time()
-    with _lock:
-        if _cache['data'] is not None and now - _cache['ts'] < CACHE_TTL:
-            return _cache['data']
+def _build_store():
+    """重算一次底稿，并把 JSON 文本、ETag、签名一起缓存。
+
+        为什么要连文本一起存：/api/nebula.js 每次都要发这 1.19MB，
+        每条请求再 json.dumps 一遍是白花钱（实测 18ms/次），存下来直接吐。
+    """
     try:
         data = _build()
     except Exception:
@@ -261,10 +269,85 @@ def payload():
         except Exception:
             pass
         data = _empty()
+    # 防止 </script> 截断：JSON 里的 < 统一转义成 \u003c
+    # sig：前端布局缓存（localStorage）的键。数据一变它就变，旧坐标自动作废。
+    # 只用「首尾节点 + 边首尾 + 数量」算，不掺时间戳 —— 同一份数据反复重算得到同一个键，
+    # 否则每 3 分钟后台刷新一次就会把用户缓存的布局冲掉，白算一遍力学布局。
+    try:
+        _ns = data.get('nodes') or []
+        _ls = data.get('links') or []
+        _kb = '%d|%d|%s|%s|%s|%s' % (
+            len(_ns), len(_ls),
+            _ns[0]['id'] if _ns else '', _ns[-1]['id'] if _ns else '',
+            _ls[0]['from'] + '>' + _ls[0]['to'] if _ls else '',
+            _ls[-1]['from'] + '>' + _ls[-1]['to'] if _ls else '')
+        data['sig'] = hashlib.md5(_kb.encode('utf-8')).hexdigest()[:10]
+    except Exception:
+        data['sig'] = ''
+    blob = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
+    etag = hashlib.md5(blob.encode('utf-8')).hexdigest()[:16]
     with _lock:
-        _cache['ts'] = time.time()
-        _cache['data'] = data
+        _cache.update(ts=time.time(), data=data, blob=blob, etag=etag, sig=etag[:10])
+        return dict(_cache)
+
+
+def _spawn_refresh():
+    """后台重算。同一时刻只跑一个，跑完才允许下一个。"""
+    if not _refresh_lock.acquire(blocking=False):
+        return
+    if _refreshing[0]:
+        _refresh_lock.release()
+        return
+
+    def _work():
+        try:
+            _build_store()
+        except Exception:
+            pass
+        finally:
+            _refreshing[0] = False
+            _refresh_lock.release()
+
+    _refreshing[0] = True
+    try:
+        threading.Thread(target=_work, name='nebula-refresh', daemon=True).start()
+    except Exception:
+        _refreshing[0] = False
+        _refresh_lock.release()
+
+
+def payload():
+    """带缓存 + 过期先发旧值 + 全量兜底的取数入口。永不抛异常。"""
+    with _lock:
+        data = _cache['data']
+        age = time.time() - _cache['ts']
+    if data is None:
+        return _build_store()['data']
+    if age > GRAPH_TTL:
+        _spawn_refresh()          # 旧值照发，重建在后台，用户不等
     return data
+
+
+def payload_js():
+    """返回 (window.__NEBULA_DATA__ 的 JSON 文本, ETag)。给 /api/nebula.js 用。"""
+    with _lock:
+        blob = _cache['blob']
+        etag = _cache['etag']
+        age = time.time() - _cache['ts']
+    if blob is None:
+        c = _build_store()
+        return c['blob'], c['etag']
+    if age > GRAPH_TTL:
+        _spawn_refresh()
+    return blob, etag
+
+
+def warm():
+    """启动时预热：进程刚起、或在后台闲置很久之后，第一个访客不用付 1.9s。"""
+    try:
+        payload()
+    except Exception:
+        pass
 
 
 def _search_index():
@@ -356,24 +439,17 @@ def search(q, limit=12):
 
 
 def render_page():
-    """在模板里注入数据底稿。
+    """返回图谱页的**骨架**，数据由 api/nebula.js 延迟加载。
 
-    为什么服务端注入而不是前端 fetch：
-      /api/graph 原始 16MB，浏览器解析 + 反序列化要好几秒；
-      这里只把画得出来的那 2000 个点塞进去，首屏不用等第二次请求。
-    模板改了不用重启（按 mtime 重读；2026-12-09 起换成平面图 templates/graph2d.html）。
+    为什么不再内联数据（2026-12-10 改）：
+      内联时整页 795KB（含 1.19MB JSON），浏览器必须把这坨解析完才能画第一笔 ——
+      实测首屏空白 1.2s（桌面、软件渲染），手机更久，用户的原话是「第一下很卡，等半天」。
+      拆开后 HTML 只剩 ~66KB：骨架先上屏，数据（113KB gzip、带 ETag）并行取回再画图。
+    模板改了不用重启（每次按 mtime 重读；2026-12-09 起换成平面图 templates/graph2d.html）。
     """
-    import json
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'templates', 'graph2d.html')
     try:
-        mtime = os.stat(p).st_mtime
         with open(p, 'r', encoding='utf-8') as f:
-            tpl = f.read()
+            return f.read()
     except OSError:
         return '<!doctype html><meta charset="utf-8"><h1>星云模板缺失</h1>'
-    data = payload()
-    blob = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
-    # 防止 </script> 截断：JSON 里的 < 统一转义成 \u003c
-    blob = blob.replace('<', '\\u003c')
-    inject = '<script>window.__NEBULA_DATA__=' + blob + ';</script>\n'
-    return tpl.replace('</head>', inject + '</head>', 1)
