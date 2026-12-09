@@ -6812,6 +6812,9 @@ setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadIngestProgress()
   try{
     var sp=new URLSearchParams(location.search);
     var q=sp.get('page')||location.hash.replace(/^#/,'');
+    /* 旧图谱入口收口：站内 ?page=graph（GLM 那版 3D 图谱）已被 /nebula 取代，
+       旧标签页/书签走这条路时直接换到星座页，不再把旧页翻出来 */
+    if(q==='graph'){ location.replace(KB_ROOT+'nebula'); return; }
     var src=sp.get('source')||'';
     if(q==='conv'&&src&&['doubao','babi','dsh','other'].indexOf(src)>=0) CONV_SRC=src;
     var qq=sp.get('q')||'';
