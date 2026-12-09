@@ -32,6 +32,9 @@ _search_cache = {'ts': 0.0, 'graph': None, 'adj': None}
 _lock = threading.Lock()
 _refresh_lock = threading.Lock()
 _refreshing = [False]
+# 坐标缓存：sig -> [(x,y)]。布局 0.5s、只在数据变化时算，同一份数据反复重算没有意义。
+_layout_cache = {}
+_layout_lock = threading.Lock()
 
 # 类型 -> (显示名, 颜色, 配额)
 # 颜色要和深空底拉开：太灰的簇在星云里会糊成一片，看不出来是六类
@@ -284,6 +287,30 @@ def _build_store():
         data['sig'] = hashlib.md5(_kb.encode('utf-8')).hexdigest()[:10]
     except Exception:
         data['sig'] = ''
+    # 坐标在服务端算（前端那份 260 轮力的 JS 实测 899ms，是「第一下很卡」的主因）。
+    # 失败就不带坐标，前端会自己 layout() 兜底 —— 图还是要画得出来。
+    try:
+        import nebula_layout
+        sig = data.get('sig') or ''
+        with _layout_lock:
+            pos = _layout_cache.get(sig)
+        if pos is None or len(pos) != len(data.get('nodes') or []):
+            pos = nebula_layout.compute(data.get('nodes') or [], data.get('links') or [])
+            if pos:
+                with _layout_lock:
+                    if len(_layout_cache) >= 4:
+                        _layout_cache.clear()
+                    _layout_cache[sig] = pos
+        if pos:
+            for nd, (px_, py_) in zip(data['nodes'], pos):
+                nd['x'] = px_; nd['y'] = py_
+            data.setdefault('meta', {})['layout'] = 'server'
+    except Exception:
+        try:
+            import rag_utils as _ru
+            _ru.log.warning('nebula_data: 坐标预计算失败，前端会自己布局', exc_info=True)
+        except Exception:
+            pass
     blob = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
     etag = hashlib.md5(blob.encode('utf-8')).hexdigest()[:16]
     with _lock:
