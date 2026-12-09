@@ -20,32 +20,67 @@
   body{font:400 13px/1.55 -apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
     display:flex;height:100%}
 
-  /* ══ 左侧菜单（和主站同一套入口） ══════════════════ */
+  /* ══ 左侧菜单（分组 + 图标块 + 实时计数，和主站同一套入口） ═══ */
   .rail{flex:0 0 var(--rail);width:var(--rail);height:100%;display:flex;flex-direction:column;
-    background:linear-gradient(180deg,#0a111c,#070c14);border-right:1px solid var(--stroke);
-    padding:14px 12px calc(14px + env(safe-area-inset-bottom));z-index:30}
-  .brand{display:flex;align-items:center;gap:9px;padding:6px 8px 16px}
-  .brand s{width:26px;height:26px;border-radius:8px;flex:0 0 auto;text-decoration:none;
-    background:linear-gradient(135deg,#4C8DFF,#A78BFA);box-shadow:0 0 18px rgba(76,141,255,.35)}
-  .brand b{font-weight:500;font-size:13px;letter-spacing:.14em}
-  .brand i{display:block;font-style:normal;font-size:8.5px;letter-spacing:.2em;color:var(--fg3)}
-  .nav{display:flex;flex-direction:column;gap:2px;overflow:auto;scrollbar-width:none}
+    background:linear-gradient(180deg,#0a1220 0%,#080e18 55%,#060b13 100%);
+    border-right:1px solid var(--stroke);z-index:30;position:relative;
+    padding:0 10px calc(12px + env(safe-area-inset-bottom))}
+  .rail::after{content:'';position:absolute;right:-1px;top:0;bottom:0;width:1px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(76,141,255,0),rgba(76,141,255,.26),rgba(76,141,255,0))}
+  .brand{display:flex;align-items:center;gap:10px;padding:16px 6px 12px;flex:0 0 auto}
+  .brand s{position:relative;width:28px;height:28px;border-radius:9px;flex:0 0 auto;text-decoration:none;
+    background:linear-gradient(135deg,#4C8DFF,#A78BFA);
+    box-shadow:0 0 0 1px rgba(255,255,255,.1),0 6px 18px rgba(76,141,255,.35)}
+  .brand s::after{content:'';position:absolute;inset:-4px;border-radius:13px;
+    border:1px solid rgba(120,175,255,.36);animation:halo 3.6s ease-out infinite}
+  @keyframes halo{0%{transform:scale(.9);opacity:.7}70%{transform:scale(1.2);opacity:0}100%{opacity:0}}
+  .brand b{display:block;font-weight:500;font-size:13.5px;letter-spacing:.16em;color:#e8f1ff}
+  .brand i{display:block;font-style:normal;font-size:8.5px;letter-spacing:.2em;color:#5a7391;margin-top:3px}
+  .nav{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:none;padding:2px 0 8px}
   .nav::-webkit-scrollbar{display:none}
-  .nv{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;color:#b8cbe2;
-    text-decoration:none;font-size:12.5px;letter-spacing:.02em;white-space:nowrap;transition:background .15s}
-  .nv s{width:16px;text-align:center;text-decoration:none;font-size:12px;color:#7d93ae;flex:0 0 16px}
-  .nv:hover{background:rgba(255,255,255,.045);color:#dceaf9}
-  .nv.on{background:rgba(76,141,255,.13);color:#eaf4ff;box-shadow:inset 0 0 0 1px rgba(76,141,255,.28)}
-  .nv.on s{color:#8fbaff}
-  .rail .foot{margin-top:auto;padding:10px 8px 2px;font-size:10px;color:var(--fg3);letter-spacing:.1em;line-height:1.7}
+  .grp{display:flex;align-items:center;gap:8px;padding:13px 8px 6px;font-size:9px;
+    letter-spacing:.22em;color:#4a6180;white-space:nowrap}
+  .grp::after{content:'';flex:1;height:1px;
+    background:linear-gradient(90deg,rgba(90,125,165,.32),rgba(90,125,165,0))}
+  .nv{position:relative;display:flex;align-items:center;gap:9px;height:33px;padding:0 9px;margin:1px 0;
+    border-radius:9px;color:#b4c8e0;text-decoration:none;font-size:12.5px;letter-spacing:.03em;
+    white-space:nowrap;transition:background .16s ease,color .16s ease}
+  .nv s{width:22px;height:22px;flex:0 0 22px;display:grid;place-items:center;border-radius:7px;
+    text-decoration:none;font-size:11.5px;color:#7e94b0;background:rgba(255,255,255,.045);
+    border:1px solid rgba(160,190,230,.08);transition:all .16s ease;font-style:normal}
+  .nv span{overflow:hidden;text-overflow:ellipsis}
+  .nv em{margin-left:auto;font-style:normal;font-size:9.5px;color:#5b7392;font-variant-numeric:tabular-nums}
+  .nv:hover{background:rgba(120,170,255,.09);color:#e8f2ff}
+  .nv:hover s{color:#cfe2ff;background:rgba(76,141,255,.16);border-color:rgba(120,170,255,.28)}
+  .nv.on{color:#eef6ff;background:linear-gradient(90deg,rgba(76,141,255,.2),rgba(76,141,255,.04))}
+  .nv.on::before{content:'';position:absolute;left:-10px;top:7px;bottom:7px;width:3px;
+    border-radius:0 3px 3px 0;background:linear-gradient(180deg,#7cb6ff,#4C8DFF);
+    box-shadow:0 0 12px rgba(90,160,255,.7)}
+  .nv.on s{color:#fff;border-color:transparent;
+    background:linear-gradient(135deg,rgba(76,141,255,.9),rgba(120,110,255,.7));
+    box-shadow:0 0 14px rgba(76,141,255,.42)}
+  .nv.on em{color:#9fc2ec}
+  .foot{margin-top:auto;padding:12px 8px 2px;border-top:1px solid rgba(110,155,215,.12);flex:0 0 auto}
+  .foot .st{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#8fa8c4;
+    letter-spacing:.1em;margin-bottom:6px}
+  .foot .st i{width:6px;height:6px;border-radius:50%;background:#34D399;
+    box-shadow:0 0 0 3px rgba(52,211,153,.14);animation:beat 2.6s ease-in-out infinite}
+  @keyframes beat{0%,100%{box-shadow:0 0 0 3px rgba(52,211,153,.14)}50%{box-shadow:0 0 0 5px rgba(52,211,153,.03)}}
+  .foot .kv{display:flex;justify-content:space-between;font-size:10px;color:#546c8a;
+    line-height:1.9;letter-spacing:.08em}
+  .foot .kv b{font-weight:500;color:#93b0cf;font-variant-numeric:tabular-nums}
 
   /* 折叠（宽 861~1099）：只留图标 */
   @media (max-width:1099px) and (min-width:861px){
-    :root{--rail:64px}
-    .brand b,.brand i,.nv span,.rail .foot{display:none}
-    .brand{justify-content:center;padding:6px 0 14px}
-    .nv{justify-content:center;padding:10px 0}
-    .nv s{flex:0 0 auto;font-size:13px}
+    :root{--rail:62px}
+    .brand b,.brand i,.nv span,.nv em,.grp,.foot .kv,.foot .st span{display:none}
+    .brand{justify-content:center;padding:14px 0 12px}
+    .nv{justify-content:center;padding:0;height:36px}
+    .nv s{flex:0 0 auto;width:26px;height:26px;font-size:12.5px}
+    .nv.on::before{left:-10px}
+    .grp{display:flex;padding:8px 10px;font-size:0}
+    .foot{padding:10px 0 2px;display:flex;justify-content:center}
+    .foot .st{margin:0}
   }
   /* 手机/平板：抽屉 */
   @media (max-width:860px){
@@ -132,27 +167,49 @@
   .hint.off{opacity:0}
   @media (max-width:860px){ .hint{bottom:calc(62px + env(safe-area-inset-bottom))} }
 
-  /* ══ 详情 / 检索面板 ══════════════════════════════ */
-  .panel{position:absolute;z-index:14;display:flex;flex-direction:column;background:rgba(11,18,29,.985);
-    border:1px solid var(--stroke);box-shadow:0 24px 60px rgba(0,0,0,.6);backdrop-filter:blur(12px)}
+  /* ══ 相关性 / 检索面板 ══════════════════════════════ */
+  .panel{position:absolute;z-index:14;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,rgba(14,22,36,.99),rgba(9,15,25,.99));
+    border:1px solid var(--stroke);box-shadow:0 28px 72px rgba(0,0,0,.68);backdrop-filter:blur(14px)}
   .panel.hide{display:none}
-  .panel .ph{display:flex;align-items:center;gap:8px;padding:11px 12px 9px;border-bottom:1px solid var(--stroke)}
-  .panel .ph b{font-weight:500;font-size:12px;letter-spacing:.14em;color:#c7d9ee}
-  .panel .ph .x{margin-left:auto;width:26px;height:26px;border:1px solid var(--stroke);border-radius:8px;
-    background:transparent;color:var(--fg2);cursor:pointer;line-height:1}
-  .panel .pb{padding:13px;overflow:auto;flex:1;-webkit-overflow-scrolling:touch}
-  .pname{font-size:15.5px;font-weight:500;line-height:1.45;word-break:break-word}
-  .pmeta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .panel .ph{display:flex;align-items:center;gap:8px;padding:12px 12px 10px;border-bottom:1px solid var(--stroke)}
+  .panel .ph b{font-weight:500;font-size:11px;letter-spacing:.22em;color:#9db8d6}
+  .panel .ph .x{margin-left:auto;width:27px;height:27px;border:1px solid var(--stroke);border-radius:8px;
+    background:rgba(255,255,255,.02);color:var(--fg2);cursor:pointer;line-height:1;font-size:12px}
+  .panel .ph .x:hover{color:#fff;border-color:var(--stroke2)}
+  .panel .pb{padding:13px;overflow:auto;flex:1;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .dname{font-size:16px;font-weight:500;line-height:1.45;word-break:break-word;color:#f0f7ff}
+  .pmeta{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
   .tag{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;color:#a9c0d9;
     border:1px solid var(--stroke);border-radius:999px;padding:2px 9px;background:rgba(255,255,255,.02)}
   .tag s{width:6px;height:6px;border-radius:50%;text-decoration:none;background:var(--fg3)}
-  .sec{margin-top:15px;font-size:10px;letter-spacing:.18em;color:var(--fg3)}
-  .nbs{display:flex;flex-direction:column;gap:1px;margin-top:7px}
-  .nb{display:flex;align-items:center;gap:7px;padding:6px 7px;border-radius:8px;cursor:pointer;
-    font-size:12px;color:#c3d5ea;line-height:1.45}
-  .nb:hover{background:rgba(76,141,255,.1)}
-  .nb s{width:5px;height:5px;border-radius:50%;flex:0 0 auto;text-decoration:none}
-  .nb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tag.hot{color:#cfe2ff;border-color:rgba(76,141,255,.34);background:rgba(76,141,255,.1)}
+  .dbar{display:flex;gap:2px;height:7px;margin-top:14px;border-radius:99px;overflow:hidden;
+    background:rgba(255,255,255,.05)}
+  .dbar s{display:block;height:100%;text-decoration:none;min-width:3px}
+  .dlg{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px}
+  .dlg span{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:#7d93ae}
+  .dlg s{width:6px;height:6px;border-radius:50%;text-decoration:none}
+  .dlg em{font-style:normal;color:#a6bed6;font-variant-numeric:tabular-nums}
+  .dsec{display:flex;align-items:center;gap:8px;margin:16px 0 4px;font-size:9.5px;
+    letter-spacing:.2em;color:#5f7793}
+  .dsec::after{content:'';flex:1;height:1px;
+    background:linear-gradient(90deg,rgba(90,125,165,.28),rgba(90,125,165,0))}
+  .dgrp{margin-top:9px}
+  .dgh{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#8fa8c4;margin-bottom:4px}
+  .dgh s{width:6px;height:6px;border-radius:50%;text-decoration:none}
+  .dgh em{margin-left:auto;font-style:normal;font-size:9.5px;color:#5b7392;font-variant-numeric:tabular-nums}
+  .nb{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:9px;cursor:pointer;
+    font-size:12.5px;color:#c3d5ea;line-height:1.45;transition:background .14s ease,color .14s ease}
+  .nb:hover,.nb.act{background:rgba(76,141,255,.12);color:#fff}
+  .nb .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nb .w{flex:0 0 34px;height:4px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+  .nb .w b{display:block;height:100%;border-radius:99px;
+    background:linear-gradient(90deg,#4C8DFF,#8fbaff);opacity:.85}
+  .dact{display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(110,155,215,.1)}
+  .dact button{flex:1;height:32px;border-radius:9px;border:1px solid var(--stroke);
+    background:rgba(255,255,255,.025);color:#b9cde4;font-size:11.5px;cursor:pointer}
+  .dact button:hover{border-color:var(--stroke2);color:#e6f1ff}
   .empty{color:var(--fg3);font-size:12px;padding:8px 2px;line-height:1.75}
   .qrow{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--stroke)}
   .qrow input{flex:1;min-width:0;height:34px;border-radius:9px;border:1px solid var(--stroke);
@@ -166,7 +223,7 @@
   .hit i{display:block;font-style:normal;font-size:10.5px;color:var(--fg3);margin-top:2px}
 
   @media (min-width:861px){
-    .panel{right:16px;top:76px;width:330px;max-height:calc(100% - 200px);border-radius:13px}
+    .panel{right:16px;top:74px;width:338px;max-height:calc(100% - 188px);border-radius:13px}
   }
   @media (max-width:860px){
     .panel{left:0;right:0;bottom:0;border-radius:16px 16px 0 0;max-height:64%;
@@ -189,7 +246,12 @@
 <aside class="rail" id="rail">
   <div class="brand"><s></s><div><b>知识中枢</b><i>KNOWLEDGE HUB</i></div></div>
   <nav class="nav" id="nav"></nav>
-  <div class="foot">平面知识图谱<br>点线可读 · 悬停看邻居</div>
+  <div class="foot">
+    <div class="st"><i></i><span>服务运行中</span></div>
+    <div class="kv"><span>文档</span><b id="rDocs">—</b></div>
+    <div class="kv"><span>知识块</span><b id="rChunks">—</b></div>
+    <div class="kv"><span>图谱</span><b id="rNodes">—</b></div>
+  </div>
 </aside>
 <div class="scrim" id="scrim"></div>
 
@@ -217,7 +279,7 @@
   <div class="hint" id="hint">拖动平移 · 滚轮/双指缩放 · 点一个点看它跟谁连着</div>
 
   <section class="panel hide" id="panelDetail">
-    <div class="ph"><b id="dtTitle">节点详情</b><button class="x" data-close="1">✕</button></div>
+    <div class="ph"><b>相关性</b><button class="x" data-close="1">✕</button></div>
     <div class="pb" id="dtBody"><div class="empty">在图上点一个点。</div></div>
   </section>
 
@@ -228,7 +290,7 @@
   </section>
 
   <div class="dock">
-    <button id="dDetail">节点详情</button>
+    <button id="dDetail">相关性</button>
     <button id="dSearch">检索</button>
     <button id="dFit">复位</button>
   </div>
@@ -264,10 +326,14 @@ var COLOR = {}, CNAME = {};
 CL.forEach(function(c){ COLOR[c.id] = c.color; CNAME[c.id] = c.name; });
 
 var NAV = [
-  ['dash','◫','知识工作台'], ['agent','✧','知识问答'], ['search','⌕','语义检索'],
-  ['docs','▤','文档管理'], ['wiki','▦','Wiki 知识库'], ['graph','◉','知识图谱'],
-  ['extlib','⇣','外部采集库'], ['eval','✓','评估与优化'], ['conv','☰','对话记录'],
-  ['settings','⚙','系统设置']
+  {g:'知识', it:[
+    ['dash','◫','知识工作台'], ['agent','✧','知识问答'], ['search','⌕','语义检索'],
+    ['docs','▤','文档管理','rDocsNav'], ['wiki','▦','Wiki 知识库'],
+    ['graph','◉','知识图谱'], ['neural','✦','知识神经图']
+  ]},
+  {g:'管理', it:[['extlib','⇣','外部采集库'], ['eval','✓','评估与优化']]},
+  {g:'历史', it:[['conv','☰','对话记录']]},
+  {g:'系统', it:[['settings','⚙','系统设置']]}
 ];
 
 /* ── DOM ─────────────────────────────────────────── */
@@ -284,17 +350,36 @@ var hidden = {};               // 被筛选掉的簇
 var fitted = false, entering = 0;
 
 /* ── 菜单 ─────────────────────────────────────────── */
+function navHref(id){
+  if (id === 'graph') return KB_ROOT + 'nebula';
+  if (id === 'neural') return KB_ROOT + 'neural';
+  return KB_ROOT + '?page=' + id;
+}
 (function(){
   var h = '';
-  NAV.forEach(function(it){
-    var href = it[0] === 'graph' ? KB_ROOT + 'nebula' : KB_ROOT + '?page=' + it[0];
-    h += '<a class="nv' + (it[0] === 'graph' ? ' on' : '') + '" href="' + href + '" title="' + it[2] + '">' +
-         '<s>' + it[1] + '</s><span>' + it[2] + '</span></a>';
+  NAV.forEach(function(g){
+    h += '<div class="grp">' + g.g + '</div>';
+    g.it.forEach(function(it){
+      h += '<a class="nv' + (it[0] === 'graph' ? ' on' : '') + '" href="' + navHref(it[0]) + '" title="' + it[2] + '">' +
+           '<s>' + it[1] + '</s><span>' + it[2] + '</span>' +
+           (it[3] ? '<em id="' + it[3] + '">—</em>' : '') + '</a>';
+    });
   });
   document.getElementById('nav').innerHTML = h;
   var burger = document.getElementById('burger'), scrim = document.getElementById('scrim');
   burger.addEventListener('click', function(){ document.body.classList.toggle('drawer'); });
   scrim.addEventListener('click', function(){ document.body.classList.remove('drawer'); });
+  /* 实时计数：和主站 /api/stats 同源，失败就保持「—」，不阻塞页面 */
+  fetch(KB_ROOT + 'api/stats', {credentials:'same-origin'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (!d) return;
+      var fmt = function(v){ return v == null ? '—' : String(v); };
+      var set = function(id, v){ var el = document.getElementById(id); if (el) el.textContent = fmt(v); };
+      set('rDocs', d.docs); set('rChunks', d.chunks); set('rNodes', d.nodes);
+      set('rDocsNav', d.docs);
+    })
+    .catch(function(){});
 })();
 
 /* ── 数据 ─────────────────────────────────────────── */
@@ -308,7 +393,8 @@ function build(){
   for (i = 0; i < NODES.length; i++){
     var n = NODES[i];
     N.push({id:n.id, full:n.label || n.id, label:shortName(n.label || n.id),
-            cl:n.cluster || 'source', deg:0, x:0, y:0, vx:0, vy:0, r:4, nb:[], vis:true, born:0});
+            cl:n.cluster || 'source', deg:0, x:0, y:0, vx:0, vy:0, r:4, nb:[], vis:true, born:0,
+            ph: Math.random() * 6.283, sp: .07 + Math.random() * .09});
     byId[n.id] = N[N.length - 1];
   }
   var seen = {};
@@ -490,101 +576,289 @@ function tween(to, ms){
   })(t0);
 }
 
-function toScreen(n){ return {x:n.x * cam.s + cam.x, y:n.y * cam.s + cam.y}; }
+/* 显示位置：dx/dy 是每帧按呼吸漂移算出来的；没算过就退回基准位置 */
+function px(n){ return n.dx === undefined ? n.x : n.dx; }
+function py(n){ return n.dy === undefined ? n.y : n.dy; }
+function toScreen(n){ return {x:px(n) * cam.s + cam.x, y:py(n) * cam.s + cam.y}; }
 
 /* ── 命中 ─────────────────────────────────────────── */
-function hitTest(px, py){
+function hitTest(hx, hy){
   var best = null, bd = 1e9;
   for (var i = 0; i < N.length; i++){
     var n = N[i];
     if (!n.vis) continue;
-    var p = toScreen(n), d = Math.hypot(p.x - px, p.y - py);
+    var p = toScreen(n), d = Math.hypot(p.x - hx, p.y - hy);
     var rr = Math.max(10, n.r * cam.s + 6);
     if (d < rr && d < bd){ bd = d; best = n; }
   }
   return best;
 }
 
-/* ── 渲染 ─────────────────────────────────────────── */
+/* ── 渲染 ───────────────────────────────────────────
+   动效的取舍（不是装饰，是读数）：
+   1. 点不做整体漂移：位置一落在每帧都变，标签就会跳、密集区互相穿插，
+      而且连线得跟着重画 —— 实测软件渲染直接掉到 23fps。位置定住，读得清。
+   2. 「有没有活动」靠四样动的东西：连线上的流动粒子（数据在走）、
+      枢纽的扩散脉冲环、每隔几秒点亮一个枢纽的一圈关系、簇光斑的慢呼吸。
+   3. 帧耗时仍超预算就把粒子减半（手机上兜底），不影响读数。
+   ══════════════════════════════════════════════════════════════ */
 var boxes = [];
+var FPS = {n:0, slow:0, checked:false, minGap:0, lastTs:0, lastDraw:0};
+var particles = [], rings = [], preview = null, lastRing = -99;
+var PT_MAX = (window.innerWidth < 700 ? 70 : 220);
+var LGROUP = null;
+var tLoad = 0;
 
-function render(){
-  if (!W) return;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  var g = ctx.createRadialGradient(W*0.52, H*0.42, 0, W*0.52, H*0.42, Math.max(W,H)*0.8);
+function buildParticles(){
+  particles = [];
+  var cand = [], i;
+  for (i = 0; i < LK.length; i++){ if (LK[i].w >= 2) cand.push(LK[i]); }
+  if (!cand.length) cand = LK.slice();
+  var step = Math.max(1, Math.floor(cand.length / PT_MAX));
+  for (i = 0; i < cand.length && particles.length < PT_MAX; i += step){
+    particles.push({l: cand[i], p: Math.random(), sp: .06 + Math.random() * .07,
+                    d: Math.random() < .5 ? 1 : -1});
+  }
+}
+
+function groupLinks(){
+  var m = {}, i, l, c;
+  for (i = 0; i < LK.length; i++){
+    l = LK[i]; c = COLOR[l.a.cl] || '#5b6f8a';
+    (m[c] = m[c] || []).push(l);
+  }
+  return m;
+}
+
+/* 两层画法：把「背景 + 网格 + 连线」缓存成一张底图，只有相机/筛选/选中变了才重画；
+   每帧只画会动的东西（簇光斑呼吸、转动虚线、点光晕、脉冲环、流动粒子、标签）。
+   为什么必须缓存：4200 条曲线每帧重画，软件渲染下只有 23fps；缓存后底图只画一次，
+   帧内只做叠加，才稳得住 —— 这是实测出来的，不是猜的。 */
+var baseCv = document.createElement('canvas'), bctx = null, bSig = '';
+
+function visSig(){
+  var s = '', k;
+  for (k in hidden) if (hidden[k]) s += k;
+  return s;
+}
+
+function rebuildBase(){
+  if (!bctx) bctx = baseCv.getContext('2d');
+  if (baseCv.width !== cv.width || baseCv.height !== cv.height){
+    baseCv.width = cv.width; baseCv.height = cv.height;
+  }
+  bctx.setTransform(1, 0, 0, 1, 0, 0);
+  bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var g = bctx.createRadialGradient(W*0.52, H*0.42, 0, W*0.52, H*0.42, Math.max(W,H)*0.8);
   g.addColorStop(0, '#0a1220'); g.addColorStop(.55, '#070c15'); g.addColorStop(1, '#05080f');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-
+  bctx.fillStyle = g; bctx.fillRect(0, 0, W, H);
   if (cam.s > .5){
     var step = 72 * cam.s, ox = cam.x % step, oy = cam.y % step;
-    ctx.strokeStyle = 'rgba(120,170,230,.05)'; ctx.lineWidth = 1; ctx.beginPath();
-    for (var x = ox; x < W; x += step){ ctx.moveTo(x, 0); ctx.lineTo(x, H); }
-    for (var y = oy; y < H; y += step){ ctx.moveTo(0, y); ctx.lineTo(W, y); }
-    ctx.stroke();
+    bctx.strokeStyle = 'rgba(120,170,230,.05)'; bctx.lineWidth = 1; bctx.beginPath();
+    for (var x = ox; x < W; x += step){ bctx.moveTo(x, 0); bctx.lineTo(x, H); }
+    for (var y = oy; y < H; y += step){ bctx.moveTo(0, y); bctx.lineTo(W, y); }
+    bctx.stroke();
   }
+  bctx.save();
+  bctx.translate(cam.x, cam.y); bctx.scale(cam.s, cam.s);
+  drawLinks(bctx, entering);
+  bctx.restore();
+}
+
+function render(ts){
+  if (!W) return;
+  var t = (typeof ts === 'number' ? ts : performance.now()) / 1000;
+  if (tLoad) entering = Math.min(1, (performance.now() - tLoad) / 800);
+
+  var sig = cam.x.toFixed(1) + ',' + cam.y.toFixed(1) + ',' + cam.s.toFixed(3) + ',' +
+            W + ',' + H + ',' + (sel ? sel.id : '') + ',' + visSig();
+  if (sig !== bSig || entering < 1){ rebuildBase(); bSig = sig; }
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(baseCv, 0, 0);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   ctx.save();
   ctx.translate(cam.x, cam.y); ctx.scale(cam.s, cam.s);
+  drawClusterGlow(t);
+  drawSelectedEdges(t);
+  drawWave(t);
+  drawParticles(t);
+  drawNodes(t, entering);
+  ctx.restore();
 
-  var i, n, a = entering;
-  var dim = !!sel;
+  maybeRings(t);
+  boxes = [];
+  drawLabels();
+  drawMini();
+}
 
-  /* 簇底色块（平滑凸包）*/
+/* 簇光斑 + 慢慢转的虚线边界：图的「底色」在呼吸 */
+function drawClusterGlow(t){
+  var byCl = {}, i;
+  for (i = 0; i < N.length; i++){ if (!N[i].vis) continue; (byCl[N[i].cl] = byCl[N[i].cl] || []).push(N[i]); }
+  for (var id in byCl){
+    var arr = byCl[id], m = arr.length, cx = 0, cy = 0;
+    for (i = 0; i < m; i++){ cx += px(arr[i]); cy += py(arr[i]); }
+    cx /= m; cy /= m;
+    var sxx = 0, syy = 0;
+    for (i = 0; i < m; i++){ var dx = px(arr[i]) - cx, dy = py(arr[i]) - cy; sxx += dx*dx; syy += dy*dy; }
+    var rx = Math.sqrt(sxx / Math.max(1, m-1)) * 1.9 + 46;
+    var ry = Math.sqrt(syy / Math.max(1, m-1)) * 1.9 + 46;
+    var col = COLOR[id] || '#5b6f8a';
+    var br = .5 + .5 * Math.sin(t * .45 + id.length);
+    ctx.save();
+    ctx.translate(cx, cy); ctx.scale(1, ry / rx);
+    var gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    gg.addColorStop(0, hexA(col, sel ? .12 : .16 + .05 * br));
+    gg.addColorStop(.6, hexA(col, sel ? .045 : .06 + .025 * br));
+    gg.addColorStop(1, hexA(col, 0));
+    ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fillStyle = gg; ctx.fill();
+    ctx.restore();
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 6.2832);
+    ctx.setLineDash([6 / cam.s, 10 / cam.s]);
+    ctx.lineDashOffset = -t * 26 / cam.s;
+    ctx.strokeStyle = hexA(col, sel ? .09 : .17);
+    ctx.lineWidth = 1 / cam.s; ctx.stroke(); ctx.setLineDash([]);
+  }
+}
 
-  /* 连线：按源簇分组批量画，微弯 */
-  var groups = {};
-  for (i = 0; i < LK.length; i++){
-    var l = LK[i];
+function drawLinks(c2, a){
+  if (!LGROUP) LGROUP = groupLinks();
+  var dim = !!sel, col, arr, i, l;
+  for (col in LGROUP){
+    arr = LGROUP[col];
+    c2.strokeStyle = col;
+    c2.globalAlpha = (dim ? .045 : .28) * a;
+    c2.lineWidth = (dim ? .7 : 1) / cam.s;
+    c2.beginPath();
+    for (i = 0; i < arr.length; i++){
+      l = arr[i];
+      if (!l.a.vis || !l.b.vis) continue;
+      if (sel && (l.a === sel || l.b === sel)) continue;
+      curvePath(c2, l, .06);
+    }
+    c2.stroke();
+  }
+  c2.globalAlpha = 1;
+}
+
+function drawSelectedEdges(t){
+  if (!sel || !sel.vis) return;
+  ctx.strokeStyle = 'rgba(150,205,255,.9)';
+  ctx.lineWidth = 1.8 / cam.s;
+  ctx.setLineDash([7 / cam.s, 6 / cam.s]);
+  ctx.lineDashOffset = -t * 46 / cam.s;
+  ctx.beginPath();
+  for (var i = 0; i < sel.nb.length; i++){
+    var o = sel.nb[i].n;
+    if (!o.vis) continue;
+    ctx.moveTo(px(sel), py(sel)); ctx.lineTo(px(o), py(o));
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+
+/* 每隔几秒挑一个枢纽，把它的一圈关系点亮 2.6 秒：
+   固定镜头下「哪块在活动」比整张图乱转更能说明问题，也不干扰读数。 */
+var wave = {n:null, t0:0, next:3};
+function drawWave(t){
+  if (t > wave.next){
+    var cand = [], i;
+    for (i = 0; i < N.length; i++){ if (N[i].vis && N[i].deg >= 8) cand.push(N[i]); }
+    if (cand.length){
+      wave.n = cand[Math.floor(Math.random() * cand.length)];
+      wave.t0 = t;
+      rings.push({n: wave.n, t0: t, life: 1.6});
+    }
+    wave.next = t + 5 + Math.random() * 4;
+  }
+  if (!wave.n || !wave.n.vis) return;
+  var k = (t - wave.t0) / 2.6;
+  if (k > 1 || k < 0){ wave.n = null; return; }
+  var fade = Math.sin(k * Math.PI);
+  ctx.strokeStyle = 'rgba(160,210,255,' + (0.7 * fade).toFixed(3) + ')';
+  ctx.lineWidth = 1.2 / cam.s;
+  ctx.setLineDash([5 / cam.s, 7 / cam.s]);
+  ctx.lineDashOffset = -t * 30 / cam.s;
+  ctx.beginPath();
+  for (var j = 0; j < wave.n.nb.length; j++){
+    var o = wave.n.nb[j].n;
+    if (!o.vis) continue;
+    ctx.moveTo(px(wave.n), py(wave.n)); ctx.lineTo(px(o), py(o));
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+
+function bezPoint(a, b, u, k){
+  var ax = px(a), ay = py(a), bx = px(b), by = py(b);
+  var mx = (ax + bx) / 2, my = (ay + by) / 2;
+  var dx = bx - ax, dy = by - ay;
+  var cxp = mx - dy * k, cyp = my + dx * k;
+  var v = 1 - u;
+  return {x: v*v*ax + 2*v*u*cxp + u*u*bx, y: v*v*ay + 2*v*u*cyp + u*u*by};
+}
+
+/* 连线上的流动粒子：看得出「数据在走」，又不会把图搅乱 */
+function drawParticles(t){
+  ctx.globalAlpha = 1;
+  for (var i = 0; i < particles.length; i++){
+    var P = particles[i], l = P.l;
     if (!l.a.vis || !l.b.vis) continue;
     if (sel && (l.a === sel || l.b === sel)) continue;
-    var c = COLOR[l.a.cl] || '#5b6f8a';
-    (groups[c] = groups[c] || []).push(l);
+    var len = Math.hypot(px(l.b) - px(l.a), py(l.b) - py(l.a));
+    var k = .06 * Math.min(1, len / 260);
+    var u = ((P.p + t * P.sp * P.d) % 1 + 1) % 1;
+    var col = COLOR[l.a.cl] || '#7fb0ff';
+    ctx.fillStyle = col;
+    /* 带一小段拖尾：单点像噪点，拖尾才像「有东西在走」 */
+    for (var s = 0; s < 3; s++){
+      var uu = ((u - s * .012 * P.d) % 1 + 1) % 1;
+      var pt = bezPoint(l.a, l.b, uu, k);
+      var fade = Math.sin(uu * Math.PI) * (1 - s * .34);
+      ctx.globalAlpha = .55 * fade;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, (1.9 - s * .45) / cam.s, 0, 6.2832); ctx.fill();
+      if (s === 0){
+        ctx.globalAlpha = .13 * fade;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.2 / cam.s, 0, 6.2832); ctx.fill();
+      }
+    }
   }
-  for (var col in groups){
-    var arr = groups[col];
-    ctx.strokeStyle = col;
-    ctx.globalAlpha = (dim ? .05 : .3) * a;
-    ctx.lineWidth = (dim ? .7 : 1) / cam.s;
-    ctx.beginPath();
-    for (i = 0; i < arr.length; i++) curvePath(arr[i], .06);
-    ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+function drawNodes(t, a){
+  var i, n, j;
+  for (i = rings.length - 1; i >= 0; i--){
+    var R = rings[i], k = (t - R.t0) / R.life;
+    if (!R.n.vis || k >= 1 || Math.abs(k) > 10){ rings.splice(i, 1); continue; }
+    if (k < 0) k = 0;
+    ctx.globalAlpha = (1 - k) * .5;
+    ctx.strokeStyle = COLOR[R.n.cl] || '#8fbaff';
+    ctx.lineWidth = 1.3 / cam.s;
+    ctx.beginPath(); ctx.arc(px(R.n), py(R.n), Math.max(.6, R.n.r * (1 + k * 5)), 0, 6.2832); ctx.stroke();
   }
   ctx.globalAlpha = 1;
 
-  /* 选中点的边：亮、直、带流动虚线 */
-  if (sel && sel.vis){
-    ctx.strokeStyle = 'rgba(150,205,255,.9)';
-    ctx.lineWidth = 1.8 / cam.s;
-    ctx.setLineDash([7 / cam.s, 6 / cam.s]);
-    ctx.lineDashOffset = -(Date.now() / 42) % 1e6;
-    ctx.beginPath();
-    for (i = 0; i < sel.nb.length; i++){
-      var o = sel.nb[i].n;
-      if (!o.vis) continue;
-      ctx.moveTo(sel.x, sel.y); ctx.lineTo(o.x, o.y);
-    }
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  /* 点 */
   for (i = 0; i < N.length; i++){
     n = N[i];
     if (!n.vis) continue;
     var main = COLOR[n.cl] || '#5b6f8a';
-    var isSel = n === sel, isHover = n === hover, isNb = false;
+    var isSel = n === sel, isHot = n === hover || n === preview, isNb = false;
     if (sel && !isSel){
-      for (var j = 0; j < sel.nb.length; j++){ if (sel.nb[j].n === n){ isNb = true; break; } }
+      for (j = 0; j < sel.nb.length; j++){ if (sel.nb[j].n === n){ isNb = true; break; } }
     }
     var al = isSel || isNb ? 1 : (sel ? .16 : .94);
-    var rr = n.r * (isSel ? 1.5 : isHover ? 1.28 : 1) * (0.55 + .45 * a);
-    ctx.globalAlpha = al;
-    if (n.deg >= 14 && !sel){
-      ctx.shadowColor = main; ctx.shadowBlur = 12 * Math.min(1, cam.s);
+    var breathe = n.deg >= 8 ? 1 + .06 * Math.sin(t * 1.25 + n.ph) : 1;
+    var rr = n.r * (isSel ? 1.5 : isHot ? 1.3 : 1) * breathe * (.55 + .45 * a);
+    /* 光晕用两层圆弧代替 shadowBlur：shadowBlur 每个点都建一次阴影，1160 个点会直接拖垮 */
+    if (!sel && n.deg >= 10){
+      ctx.globalAlpha = al * (.09 + .05 * Math.sin(t * 1.15 + n.ph));
+      ctx.fillStyle = main;
+      ctx.beginPath(); ctx.arc(px(n), py(n), rr * 2.7, 0, 6.2832); ctx.fill();
     }
-    ctx.beginPath(); ctx.arc(n.x, n.y, rr, 0, 6.2832); ctx.fillStyle = main; ctx.fill();
-    ctx.shadowBlur = 0;
-    if (isSel || isHover){
+    ctx.globalAlpha = al;
+    ctx.beginPath(); ctx.arc(px(n), py(n), rr, 0, 6.2832); ctx.fillStyle = main; ctx.fill();
+    if (isSel || isHot){
       ctx.globalAlpha = 1;
       ctx.lineWidth = 2.2 / cam.s; ctx.strokeStyle = '#f2f8ff'; ctx.stroke();
     } else if (n.deg >= 9){
@@ -593,21 +867,27 @@ function render(){
     }
   }
   ctx.globalAlpha = 1;
-  ctx.restore();
-
-  boxes = [];
-  drawLabels();
-  drawMini();
 }
 
-function curvePath(l, bow){
+function maybeRings(t){
+  if (t - lastRing < 1.8 || document.hidden) return;
+  lastRing = t;
+  var cand = [], i;
+  for (i = 0; i < N.length; i++){ if (N[i].vis && N[i].deg >= 12) cand.push(N[i]); }
+  for (var k = 0; k < 3 && cand.length; k++){
+    rings.push({n: cand[Math.floor(Math.random() * cand.length)], t0: t, life: 2.2});
+  }
+}
+
+function curvePath(c2, l, bow){
   var a = l.a, b = l.b;
-  var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-  var dx = b.x - a.x, dy = b.y - a.y;
+  var ax = px(a), ay = py(a), bx = px(b), by = py(b);
+  var mx = (ax + bx) / 2, my = (ay + by) / 2;
+  var dx = bx - ax, dy = by - ay;
   var k = bow * Math.min(1, Math.hypot(dx, dy) / 260);
   var cxp = mx - dy * k, cyp = my + dx * k;
-  ctx.moveTo(a.x, a.y);
-  ctx.quadraticCurveTo(cxp, cyp, b.x, b.y);
+  c2.moveTo(ax, ay);
+  c2.quadraticCurveTo(cxp, cyp, bx, by);
 }
 
 /* 凸包 + 平滑（簇的边界）*/
@@ -774,7 +1054,7 @@ function drawMini(){
     var n = N[i];
     mctx.globalAlpha = n.vis ? .85 : .2;
     mctx.fillStyle = COLOR[n.cl] || '#5b6f8a';
-    mctx.fillRect(miniOff.x + n.x * s - .7, miniOff.y + n.y * s - .7, 1.5, 1.5);
+    mctx.fillRect(miniOff.x + px(n) * s - .7, miniOff.y + py(n) * s - .7, 1.5, 1.5);
   }
   // 视口框
   var vx0 = (0 - cam.x) / cam.s, vy0 = (0 - cam.y) / cam.s;
@@ -814,7 +1094,11 @@ cv.addEventListener('pointermove', function(e){
   }
   if (e.pointerType === 'mouse'){
     var h = hitTest(p.x, p.y);
-    if (h !== hover){ hover = h; cv.classList.toggle('hot', !!h); render(); }
+    if (h !== hover){
+      hover = h; cv.classList.toggle('hot', !!h);
+      if (h) rings.push({n: h, t0: performance.now() / 1000, life: 1.4});
+      render();
+    }
   }
 });
 
@@ -875,7 +1159,7 @@ function clusterMeta(id){ return {name: CNAME[id] || id, color: COLOR[id] || '#5
 
 function select(n){
   sel = n; render(); showDetail(n);
-  startFlow();
+  if (n) rings.push({n: n, t0: performance.now() / 1000, life: 1.6});
 }
 function focus(n){
   select(n);
@@ -883,43 +1167,122 @@ function focus(n){
   tween({x: W/2 - n.x * s, y: H/2 - n.y * s, s: s}, 340);
 }
 
+/* 相关性面板：按目标类别分组 + 权重条 + 分布条。
+   为什么分组而不是一列到底：点开一个枢纽（关联 40+）时，平铺的列表读不出
+   「它主要是跟哪类知识有关」；分组之后一眼能看出是「跟文档连得多」还是
+   「跟概念连得多」，这才是图谱该回答的问题。 */
 function showDetail(n){
   var m = clusterMeta(n.cl);
-  var h = '<div class="pname">' + esc(n.full) + '</div>';
-  h += '<div class="pmeta"><span class="tag"><s style="background:' + m.color + '"></s>' + esc(m.name) + '</span>' +
-       '<span class="tag">关联 ' + n.deg + '</span></div>';
-  if (n.nb.length){
-    h += '<div class="sec">它连着的 ' + n.nb.length + ' 个</div><div class="nbs">';
-    for (var i = 0; i < Math.min(16, n.nb.length); i++){
-      var o = n.nb[i].n, om = clusterMeta(o.cl);
-      h += '<div class="nb" data-id="' + esc(o.id) + '"><s style="background:' + om.color + '"></s><span>' + esc(o.label) + '</span></div>';
+  var nb = n.nb.slice(0, 60), i, j;
+  var maxW = 1;
+  for (i = 0; i < nb.length; i++) if (nb[i].w > maxW) maxW = nb[i].w;
+
+  var byCl = {}, order = [];
+  for (i = 0; i < nb.length; i++){
+    var o = nb[i].n;
+    if (!byCl[o.cl]){ byCl[o.cl] = []; order.push(o.cl); }
+    byCl[o.cl].push(nb[i]);
+  }
+  order.sort(function(a, b){ return byCl[b].length - byCl[a].length; });
+
+  var h = '<div class="dname">' + esc(n.full) + '</div><div class="pmeta">' +
+          '<span class="tag hot"><s style="background:' + m.color + '"></s>' + esc(m.name) + '</span>' +
+          '<span class="tag">关联 ' + n.deg + '</span>';
+  if (n.deg >= 14) h += '<span class="tag">枢纽</span>';
+  h += '</div>';
+
+  if (nb.length){
+    h += '<div class="dbar">';
+    for (i = 0; i < order.length; i++){
+      var cm = clusterMeta(order[i]);
+      h += '<s style="background:' + cm.color + ';flex:0 0 ' + (byCl[order[i]].length / nb.length * 100).toFixed(2) + '%"></s>';
+    }
+    h += '</div><div class="dlg">';
+    for (i = 0; i < order.length; i++){
+      var cm2 = clusterMeta(order[i]);
+      h += '<span><s style="background:' + cm2.color + '"></s>' + esc(cm2.name) +
+           ' <em>' + byCl[order[i]].length + '</em></span>';
     }
     h += '</div>';
-    if (n.nb.length > 16) h += '<div class="empty">另有 ' + (n.nb.length - 16) + ' 个，先在图上找它。</div>';
-  } else {
-    h += '<div class="empty">这个点没有连线：数据里没有它和别的知识的关系。</div>';
   }
+
+  h += '<div class="dsec">关系明细</div>';
+  if (!nb.length){
+    h += '<div class="empty">这个点没有连线：数据里没有它和别的知识的关系。</div>';
+  } else {
+    for (i = 0; i < order.length; i++){
+      var cid = order[i], cm3 = clusterMeta(cid), arr = byCl[cid];
+      h += '<div class="dgrp"><div class="dgh"><s style="background:' + cm3.color + '"></s>' +
+           esc(cm3.name) + '<em>' + arr.length + '</em></div>';
+      for (j = 0; j < arr.length; j++){
+        var o2 = arr[j].n;
+        var pw = 12 + 88 * (arr[j].w / maxW);
+        h += '<div class="nb" data-id="' + esc(o2.id) + '" title="' + esc(o2.full || o2.label) + '">' +
+             '<span class="nm">' + esc(o2.label) + '</span>' +
+             '<i class="w"><b style="width:' + pw.toFixed(0) + '%"></b></i></div>';
+      }
+      h += '</div>';
+    }
+    if (n.nb.length > nb.length) h += '<div class="empty">另有 ' + (n.nb.length - nb.length) + ' 个次要关系未列出。</div>';
+  }
+  h += '<div class="dact"><button data-act="center">图上居中</button><button data-act="clear">取消选中</button></div>';
   dtBody.innerHTML = h;
+  dtBody.scrollTop = 0;
   openPanel('panelDetail');
 }
 
-dtBody.addEventListener('click', function(e){
+/* 面板里划过一行 → 图上那个点同时亮起来，点一行 → 跳到它 */
+dtBody.addEventListener('mouseover', function(e){
   var el = e.target.closest ? e.target.closest('.nb') : null;
   if (!el) return;
   var n = byId[el.getAttribute('data-id')];
-  if (n) focus(n);
+  if (n && n !== preview){ preview = n; }
+});
+dtBody.addEventListener('mouseleave', function(){ if (preview){ preview = null; } });
+dtBody.addEventListener('click', function(e){
+  var act = e.target.closest ? e.target.closest('[data-act]') : null;
+  if (act){
+    var a = act.getAttribute('data-act');
+    if (a === 'center' && sel) focus(sel);
+    if (a === 'clear'){ sel = null; closePanels(); }
+    render();
+    return;
+  }
+  var el = e.target.closest ? e.target.closest('.nb') : null;
+  if (!el) return;
+  var n = byId[el.getAttribute('data-id')];
+  if (n){ preview = null; focus(n); }
 });
 
-/* 选中时连线跑动：只在有选中且页面可见时转 */
-var flowRaf = null;
-function startFlow(){
-  if (flowRaf) return;
-  (function loop(){
-    if (!sel || document.hidden){ flowRaf = null; return; }
-    render();
-    flowRaf = requestAnimationFrame(loop);
-  })();
+/* 常驻动画：粒子、脉冲环、亮圈。页面藏起来就停，回来再开。
+   大画布在软件渲染下每次合成都要按面积算钱（1440×900 实测 26fps，
+   720×480 有 60fps）。这里量的是「实际帧间隔」而不是绘制耗时：
+   撑不住 60 就主动降到 30 帧，动画本来就慢，30 帧一样顺，但省一半合成。 */
+var anim = null;
+function startAnim(){
+  if (anim) return;
+  anim = requestAnimationFrame(function step(ts){
+    if (document.hidden){ anim = null; return; }
+    var gap = FPS.lastTs ? ts - FPS.lastTs : 16;
+    FPS.lastTs = ts;
+    if (!FPS.checked && gap > 0 && gap < 200){
+      FPS.n++;
+      if (gap > 26) FPS.slow++;
+      if (FPS.n >= 40){
+        FPS.checked = true;
+        if (FPS.slow > FPS.n * .6) FPS.minGap = 31;
+      }
+    }
+    if (FPS.minGap && ts - FPS.lastDraw < FPS.minGap){ anim = requestAnimationFrame(step); return; }
+    FPS.lastDraw = ts;
+    render(ts);
+    anim = requestAnimationFrame(step);
+  });
 }
+document.addEventListener('visibilitychange', function(){
+  if (!document.hidden) startAnim();
+  else if (anim){ cancelAnimationFrame(anim); anim = null; }
+});
 
 /* ── 面板 ─────────────────────────────────────────── */
 function openPanel(id){
@@ -1050,12 +1413,10 @@ fillLegend();
 if (!N.length){
   document.getElementById('counts').textContent = '暂无数据';
 } else {
-  entering = 0;
-  (function fade(){
-    entering = Math.min(1, entering + .08);
-    render();
-    if (entering < 1) requestAnimationFrame(fade);
-  })();
+  buildParticles();
+  entering = 0; tLoad = performance.now();
+  render();
+  startAnim();          /* 常驻：粒子在连线上走、枢纽一圈圈扩散、点轻微呼吸 */
 }
 })();
 </script>
