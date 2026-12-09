@@ -51,6 +51,27 @@ PROFILES = [
 QUICK = '320x568,375x667,390x844,768x1024,1024x768,1440x900'
 
 # 越界 / 硬裁（同 matrix，另加「被祖先裁剪且不可滚动」）
+MAPPROBE = r"""() => {
+  const W = window.innerWidth, H = window.innerHeight, off = [];
+  const de = document.documentElement;
+  const cv = document.getElementById('cv');
+  const box = cv ? cv.getBoundingClientRect() : null;
+  if (!box || box.width < 60 || box.height < 60) off.push({name:'canvas 缺失/过小', w: box && Math.round(box.width)});
+  if (box && (box.right > W + 1 || box.bottom > H + 1)) off.push({name:'canvas 越界', r: Math.round(box.right), b: Math.round(box.bottom)});
+  const nav = document.querySelectorAll('.nav .nv').length;
+  if (nav < 8) off.push({name:'菜单项缺失', n: nav});
+  if (W >= 1100) {
+    const rail = document.querySelector('.rail');
+    const rb = rail ? rail.getBoundingClientRect() : null;
+    if (!rb || rb.width < 60) off.push({name:'左菜单未显示', w: rb && Math.round(rb.width)});
+  } else if (W <= 860) {
+    const burger = document.querySelector('.burger');
+    const bb = burger ? burger.getBoundingClientRect() : null;
+    if (!bb || bb.width < 24) off.push({name:'手机菜单按钮缺失'});
+  }
+  return {off, docOverflow: Math.max(0, de.scrollWidth - W), vOverflow: Math.max(0, de.scrollHeight - H)};
+}"""
+
 PROBE = r"""() => {
   const W = window.innerWidth, H = window.innerHeight, out = [];
   const root = document.querySelector('.view.active');
@@ -147,6 +168,21 @@ def run(a):
             rec = {'label': label, 'pages': {}}
             for key, name in pages:
                 try:
+                    if key == 'graph':
+                        # 图谱页是独立页（/nebula 平面图），不进 SPA；单独开页测
+                        pg.goto(URL + 'nebula', wait_until='domcontentloaded', timeout=90000)
+                        pg.wait_for_timeout(2600)
+                        pg.screenshot(path=f'{OUT}/{tag}_{key}.png')
+                        pr = pg.evaluate(MAPPROBE)
+                        pg.goto(URL, wait_until='domcontentloaded', timeout=90000)
+                        pg.wait_for_timeout(1600)
+                        rec['pages'][key] = pr
+                        if pr['docOverflow'] > 1 or pr['off']:
+                            bad(f'{tag}/{key}', '越界/缺件', pr['off'][:4] or [pr['docOverflow']])
+                            print(f'{tag:>9} {key:<9} FAIL overflow={pr["docOverflow"]} off={len(pr["off"])}', flush=True)
+                        else:
+                            print(f'{tag:>9} {key:<9} ok', flush=True)
+                        continue
                     pg.evaluate(f"()=>go('{key}')")
                     pg.wait_for_timeout(4200 if key == 'graph' else 1800)
                     pg.screenshot(path=f'{OUT}/{tag}_{key}.png')
