@@ -98,9 +98,11 @@
 
   #top{position:fixed;left:calc(var(--rail) + 26px);right:calc(var(--rc) + 22px);top:0;height:64px;z-index:20;
     display:flex;align-items:center;gap:14px;pointer-events:none}
+  #top .tt{flex-shrink:0;white-space:nowrap}
   #top .tt b{font-size:17px;font-weight:600;letter-spacing:.22em;color:#eaf3ff}
   #top .tt i{font-style:normal;display:block;font-size:8.5px;letter-spacing:.2em;color:#5d7695;margin-top:3px}
-  #top .tm{margin-left:auto;font-size:11px;color:#8095b2;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+  #top .tm{margin-left:auto;min-width:0;font-size:11px;color:#8095b2;letter-spacing:.03em;font-variant-numeric:tabular-nums;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #top .tm b{color:#c6dcf7;font-weight:600}
   #top .tm em{font-style:normal;color:#4d627d;margin:0 7px}
   .live{width:6px;height:6px;border-radius:50%;background:#51cf66;display:inline-block;margin-right:7px;
@@ -117,8 +119,9 @@
   .pn .ph{font-size:10px;letter-spacing:.16em;color:#6d8aa9;margin-bottom:9px;padding-right:24px;display:flex;align-items:center;gap:7px}
   .pn .ph b{color:#a9c6e6;font-weight:600;letter-spacing:.04em;font-size:11px}
   .pn .ph .c{margin-left:auto;color:#5f7896;letter-spacing:0;font-size:10px}
-  #pClose{position:absolute;right:8px;top:7px;border:0;background:none;color:#6d8aa9;font-size:16px;cursor:pointer;padding:2px 6px}
-  #pClose:hover{color:#fff}
+  #pClose,#fClose{position:absolute;right:8px;top:7px;border:0;background:none;color:#6d8aa9;font-size:16px;cursor:pointer;padding:2px 6px}
+  #pClose:hover,#fClose:hover{color:#fff}
+  #fClose{display:none}
   .dname{font-size:14px;line-height:1.5;color:#eaf3ff;font-weight:500;word-break:break-all;padding-right:22px}
   .dmeta{margin-top:5px;font-size:10.5px;color:#7a90aa;letter-spacing:.03em}
   .dmeta b{color:#a9c6e6;font-weight:600}
@@ -148,21 +151,48 @@
   #railMask{display:none;position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.5)}
   #qBtn{display:none;position:fixed;right:14px;bottom:14px;z-index:21;width:44px;height:44px;border-radius:12px;
     border:1px solid rgba(120,170,255,.28);background:rgba(12,20,34,.82);color:#bcd6f2;font-size:17px;cursor:pointer}
+  /* 手机底部工具条：桌面的「右上详情 / 右下检索」在手机上收进这里，常驻可见可点 */
+  #mdock{display:none}
+  #mdock .st{flex:1;min-width:0;font-size:9.5px;color:#7f96b4;letter-spacing:.02em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  #mdock .st b{color:#c6dcf7;font-weight:600}
+  #mdock button{flex-shrink:0;height:34px;padding:0 12px;border-radius:9px;
+    border:1px solid rgba(120,170,255,.26);background:rgba(20,32,52,.8);color:#cfe2f8;
+    font-size:12px;letter-spacing:.05em;cursor:pointer;font-family:inherit}
+  #mdock button:active{background:rgba(77,171,247,.22)}
   @media (max-width:1180px){ :root{--rail:196px;--rc:300px} #top .tm{font-size:10px} }
-  @media (max-width:760px){
+  @media (max-width:900px){
     :root{--rail:0px;--rc:0px}
     #rail{width:min(78vw,252px);transform:translateX(-102%);transition:transform .25s ease}
     body.rail-open #rail{transform:none}
     body.rail-open #railMask{display:block}
     #railBtn{display:block}
-    #top{left:58px;right:12px;height:52px}
+    #top{left:58px;right:12px;height:56px}
     #top .tt b{font-size:14px;letter-spacing:.14em}
-    #top .tm{display:none}
-    #rcol{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:54vh;overflow:auto;display:none}
+    #top .tt i{font-size:7px;margin-top:1px}
+    /* 顶栏的计数不能像桌面那样整行排，缩成一行、超长省略 */
+    #top .tm{display:block;margin-left:auto;font-size:9px;letter-spacing:0;color:#8298b6;
+      max-width:46vw;padding-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #top .tm em{margin:0 3px}
+    #top .tm .live{width:4px;height:4px;margin-right:4px;box-shadow:0 0 0 2px rgba(81,207,102,.12)}
+    /* 面板改底部抽屉：两个标签页，由工具条切换，只显示当前那一个 */
+    #rcol{left:8px;right:8px;top:auto;bottom:calc(70px + env(safe-area-inset-bottom));
+      width:auto;max-height:58vh;overflow:auto;display:none}
     body.sheet #rcol{display:flex}
-    #pDetail{flex:0 0 auto}
-    #qBtn{display:block}
-    .hud.ft{left:16px;bottom:66px;font-size:9px}
+    #rcol .pn{display:none}
+    #rcol[data-tab="detail"] #pDetail{display:flex}
+    #rcol[data-tab="find"] #pFind{display:flex}
+    #pDetail{flex:0 0 auto;max-height:54vh}
+    #qList{max-height:none}   /* 抽屉本身可滚，列表不要再截一刀，免得切半行 */
+
+    #qBtn{display:none}
+    #mdock{display:flex;position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));
+      z-index:22;gap:8px;align-items:center;padding:6px 8px;border-radius:14px;
+      background:linear-gradient(180deg,rgba(14,22,38,.93),rgba(9,14,24,.95));
+      border:1px solid rgba(110,170,255,.20);backdrop-filter:blur(14px);
+      -webkit-backdrop-filter:blur(14px);box-shadow:0 12px 34px rgba(0,0,0,.50)}
+    #fClose{display:block}
+    .hud.ft{left:16px;bottom:110px;font-size:9px}
     .tip{display:none}
   }
 </style>
@@ -172,7 +202,7 @@
 (function(){
   function calc(){
     var w = window.innerWidth;
-    if(w <= 760) return {l:0, r:0};
+    if(w <= 900) return {l:0, r:0};
     var rail = w <= 1180 ? 196 : 214, rc = w <= 1180 ? 300 : 340;
     return {l: rail, r: rc + 14};
   }
@@ -219,13 +249,14 @@
   <div class="tm" id="tstat"><span class="live"></span>加载中…</div>
 </div>
 
-<div id="rcol">
+<div id="rcol" data-tab="detail">
   <section class="pn" id="pDetail">
     <button id="pClose" title="收起">×</button>
     <div class="ph"><b>节点详情</b><span class="c" id="pChip"></span></div>
     <div id="pBody"><div class="empty">点一颗星，看它是什么、跟谁有关；<br>也可以直接在下面搜名字。</div></div>
   </section>
   <section class="pn" id="pFind">
+    <button id="fClose" title="收起">×</button>
     <div class="ph"><b>检索</b><span class="c" id="fTotal"></span></div>
     <input id="q" placeholder="搜节点名，如「风电场」「等保测评」" autocomplete="off">
     <div id="qList"></div>
@@ -233,6 +264,11 @@
   </section>
 </div>
 <button id="qBtn" title="检索 / 详情">⌕</button>
+<div id="mdock">
+  <div class="st" id="mdStats">—</div>
+  <button id="mdDetail">节点详情</button>
+  <button id="mdFind">检索</button>
+</div>
 
 <div id="stage">
   <canvas id="gl"></canvas>
@@ -1189,14 +1225,19 @@ function reframe(){
     if(n.x<bx0)bx0=n.x; if(n.x>bx1)bx1=n.x;
     if(n.y<by0)by0=n.y; if(n.y>by1)by1=n.y;
   }
-  var pad = (G.avgR||1)*1.9 + 12;
+  var mob = VW <= 900;
+  var pad = mob ? ((G.avgR||1)*0.45 + 8) : ((G.avgR||1)*1.9 + 12);
   var bw = Math.max(120, bx1-bx0+pad*2), bh = Math.max(120, by1-by0+pad*2);
   var uw = Math.max(240, VW - ins.l - ins.r);
-  cam.tz = clamp(Math.min(uw/(bw*1.06), VH/(bh*1.06)), 0.16, 9);
+  var topPad = mob ? 58 : 0, botPad = mob ? 74 : 0;
+  var availH = Math.max(220, VH - topPad - botPad);
+  var fit = Math.min(uw/(bw*1.06), availH/(bh*1.06));
+  if(mob) fit *= 1.06;
+  cam.tz = clamp(fit, 0.16, 9);
   cam.z = cam.tz;
-  var cx0 = ins.l + uw*0.5;
+  var cx0 = ins.l + uw*0.5, cyc = topPad + availH*0.5;
   cam.tx = cam.x = (bx0+bx1)*0.5 - (cx0 - VW*0.5)/cam.tz;
-  cam.ty = cam.y = (by0+by1)*0.5;
+  cam.ty = cam.y = (by0+by1)*0.5 - (cyc - VH*0.5)/cam.tz;
   G.frameZ = cam.tz;
 }
 
@@ -1204,6 +1245,18 @@ function reframe(){
 function settle(){
   var N = G.nodes.length, I;
   var _b0 = performance.now();
+  /* 2026-12-09 手机竖屏取景：圆形星盘放进 9:19.5 的屏只占中间一条，看起来
+     像「几个亮点」而不是一张图。先按屏宽把星盘纵向拉成椭圆（只拉一次），
+     再按屏幕可用高度取景，屏高才吃得满。位置仍是世界坐标，拾取/标签/连线照旧。 */
+  if(!G.stretched && VW <= 900 && VH > VW*1.15){
+    var cy0 = 0, cn0 = G.clusters.length;
+    for(I=0;I<cn0;I++) cy0 += G.clusters[I].y;
+    cy0 = cn0 ? cy0/cn0 : 0;
+    var sy = 2.6;
+    G.clusters.forEach(function(c){ c.y = cy0 + (c.y-cy0)*sy; c.ty = c.y; });
+    G.nodes.forEach(function(n){ n.y = cy0 + (n.y-cy0)*sy; });
+    G.stretched = true;
+  }
   buildGPU(G, true);
   G.buildMs = performance.now()-_b0;
   /* 视野自适应 */
@@ -1211,16 +1264,21 @@ function settle(){
   for(I=0;I<N;I++){ var nn=G.nodes[I];
     if(nn.x<bx0)bx0=nn.x; if(nn.x>bx1)bx1=nn.x;
     if(nn.y<by0)by0=nn.y; if(nn.y>by1)by1=nn.y; }
-  var pad = G.avgR*1.9 + 12;
+  var mob = VW <= 900;
+  var pad = mob ? (G.avgR*0.45 + 8) : (G.avgR*1.9 + 12);
   var bw = Math.max(120, bx1-bx0+pad*2), bh = Math.max(120, by1-by0+pad*2);
   /* 2026-12-09：左右各让出菜单/面板的宽度再取景，否则星团压在面板底下看不见 */
   var ins = window.__NEB_INSETS || {l:0, r:0};
   var uw = Math.max(240, VW - ins.l - ins.r);
-  cam.tz = clamp(Math.min(uw/(bw*1.06), VH/(bh*1.06)), 0.16, 9);
+  var topPad = mob ? 58 : 0, botPad = mob ? 74 : 0;
+  var availH = Math.max(220, VH - topPad - botPad);
+  var fit = Math.min(uw/(bw*1.06), availH/(bh*1.06));
+  if(mob) fit *= 1.06;
+  cam.tz = clamp(fit, 0.16, 9);
   cam.z = cam.tz;
-  var cx0 = ins.l + uw*0.5;
+  var cx0 = ins.l + uw*0.5, cyc = topPad + availH*0.5;
   cam.tx = cam.x = (bx0+bx1)*0.5 - (cx0 - VW*0.5)/cam.tz;
-  cam.ty = cam.y = (by0+by1)*0.5;
+  cam.ty = cam.y = (by0+by1)*0.5 - (cyc - VH*0.5)/cam.tz;
   G.frameZ = cam.tz;
   if(DEBUG){
     var cen = G.clusters.map(function(c){return [Math.round(c.x),Math.round(c.y),Math.round(c.r)];});
@@ -1549,7 +1607,9 @@ function labelFor(i){
 function updateLabels(){
   if(!G || !R.ready) return;
   var sel0 = sel, hov = hover;
-  var zth = (G.frameZ || 1) * 1.12;   // 用户实测：1.55 倍才出名字＝「放大了还看不到点叫什么」
+  /* 手机默认取景本来就小，还要求放大 1.12 倍才出名字＝一屏亮点全无名。手机上默认就标名字。 */
+  var mobL = VW <= 900;
+  var zth = (G.frameZ || 1) * (mobL ? 0.97 : 1.12);   // 用户实测：1.55 倍才出名字＝「放大了还看不到点叫什么」
   var want = [];
   if(sel0 >= 0) want.push(sel0);
   if(hov >= 0 && hov !== sel0) want.push(hov);
@@ -1565,7 +1625,8 @@ function updateLabels(){
       cand.push(n);
     }
     cand.sort(function(p1,p2){ return p2.deg-p1.deg; });
-    for(var k=0;k<cand.length && want.length<LBL_MAX;k++) want.push(cand[k].i);
+    var wantMax = mobL ? 12 : LBL_MAX;
+    for(var k=0;k<cand.length && want.length<wantMax;k++) want.push(cand[k].i);
   }
   /* 逐个放置，做矩形避让：放不下就跳过，宁可少标也不叠字 */
   var taken = [], used = 0;
@@ -1575,26 +1636,33 @@ function updateLabels(){
     if(p[0] < -60 || p[0] > VW+60 || p[1] < -30 || p[1] > VH+30) continue;
     var txt = node.label, lmax = VW < 520 ? 11 : LBL_MAX;
     if(txt.length > lmax) txt = txt.slice(0, lmax - 1) + '…';
-    var tw = txt.length*10.4 + 16, th = 15;
+    var el = labelFor(used);
+    el.textContent = txt;
+    el.classList.add('on');
+    el.style.opacity = '';
+    el.style.display = '';
+    el.classList.toggle('sel', ni===sel0);
+    /* 宽度按真实渲染量：CJK 字符比 10.4px 估的宽，按估算摆会把字顶出屏幕裁掉 */
+    var tw = Math.ceil(el.offsetWidth) || (txt.length*10.4 + 16), th = 17;
     var right = (p[0] + 8 + tw) < VW - 8;
     var lx = right ? p[0] + 8 : p[0] - 8 - tw;
     var ly = p[1] - 7.5;
+    /* 手机上顶栏 56px、底栏 74px，标签压进去会被裁/盖住按钮，直接跳过 */
+    var topL = 58, botL = 74;
+    if(lx < 6 || lx + tw > VW - 6 || ly < topL || ly + th > VH - botL){ el.classList.remove('on'); el.style.display = 'none'; continue; }
     var box = [lx, ly, lx+tw, ly+th];
     var hit = false;
     for(var t=0;t<taken.length;t++){
       var o = taken[t];
       if(box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1]){ hit = true; break; }
     }
-    if(hit) continue;
+    if(hit){ el.classList.remove('on'); el.style.display = 'none'; continue; }
     taken.push(box);
-    var el = labelFor(used++);
-    el.textContent = txt;
+    used++;
     el.style.transform = 'translate3d('+(lx|0)+'px,'+(ly|0)+'px,0)';
-    el.classList.add('on');
-    el.classList.toggle('sel', ni===sel0);
     el.classList.toggle('left', !right);
   }
-  for(var j=used;j<labelPool.length;j++) labelPool[j].classList.remove('on');
+  for(var j=used;j<labelPool.length;j++){ labelPool[j].classList.remove('on'); labelPool[j].style.display = 'none'; }
 }
 
 /* ---------------------------------------------------------------- 11. 启动 */
@@ -1662,9 +1730,14 @@ window.Nebula = {
       if(byLabel[n.label] == null) byLabel[n.label] = i;
     }
     var meta = (window.__NEBULA_DATA__ || {}).meta || {};
-    tstat.innerHTML = '<span class="live"></span>图谱内 <b>' + num(meta.docs) + '</b> 篇文档<em>·</em>绘制 <b>'
-      + num(G.nodes.length) + '</b> 节点<em>·</em><b>' + num(G.links.length) + '</b> 条关联<em>·</em>全库 <b>'
-      + num(meta.total_nodes) + '</b> 点';
+    var narrow = window.innerWidth <= 1180;
+    tstat.innerHTML = '<span class="live"></span>'
+      + (narrow
+        ? '<b>' + num(meta.docs) + '</b> 文档 · <b>' + num(G.nodes.length) + '</b> 点 · <b>' + num(G.links.length) + '</b> 线'
+        : '图谱内 <b>' + num(meta.docs) + '</b> 篇文档<em>·</em>绘制 <b>' + num(G.nodes.length) + '</b> 节点<em>·</em><b>'
+          + num(G.links.length) + '</b> 条关联<em>·</em>全库 <b>' + num(meta.total_nodes) + '</b> 点');
+    var mds = document.getElementById('mdStats');
+    if(mds) mds.innerHTML = '全库 <b>' + num(meta.total_nodes) + '</b> 点 · 绘制 <b>' + num(G.nodes.length) + '</b>';
     renderLegend();
     ready = true;
     return true;
@@ -1738,7 +1811,11 @@ window.Nebula = {
     }
     pBody.innerHTML = h;
     pChip.textContent = TY[o.type] || '';
-    if(window.innerWidth <= 760) document.body.classList.add('sheet');
+    if(window.innerWidth <= 900){
+      var rc = document.getElementById('rcol');
+      if(rc) rc.setAttribute('data-tab', 'detail');
+      document.body.classList.add('sheet');
+    }
   }
   function detailFromEngine(i){
     var n = G.nodes[i];
@@ -1860,6 +1937,20 @@ window.Nebula = {
   });
   document.getElementById('qBtn').addEventListener('click', function(){
     document.body.classList.toggle('sheet');
+  });
+  /* 手机底部工具条：详情 / 检索 两个标签页，切换同一块底部抽屉 */
+  function showSheet(tab){
+    var rc = document.getElementById('rcol');
+    if(rc) rc.setAttribute('data-tab', tab);
+    document.body.classList.add('sheet');
+    if(tab === 'find'){
+      setTimeout(function(){ try { qInput.focus({preventScroll:true}); } catch(e){} }, 60);
+    }
+  }
+  document.getElementById('mdDetail').addEventListener('click', function(){ showSheet('detail'); });
+  document.getElementById('mdFind').addEventListener('click', function(){ showSheet('find'); });
+  document.getElementById('fClose').addEventListener('click', function(){
+    document.body.classList.remove('sheet');
   });
   document.getElementById('pClose').addEventListener('click', function(){
     document.body.classList.remove('sheet');
