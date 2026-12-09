@@ -73,6 +73,12 @@
   @media (max-width:860px){ .burger{display:flex} }
   .ttl b{display:block;font-weight:300;font-size:17px;letter-spacing:.2em;line-height:1.2}
   .ttl i{display:block;font-style:normal;font-size:8.5px;letter-spacing:.26em;color:var(--fg3);margin-top:3px}
+  .topsearch{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;
+    border-radius:999px;border:1px solid var(--stroke);background:rgba(13,21,34,.78);color:#c4d7ec;
+    font-size:11.5px;cursor:pointer;backdrop-filter:blur(6px)}
+  .topsearch:hover{border-color:var(--stroke2);color:#e6f1ff}
+  .topsearch+.cnt{margin-left:0}
+  @media (max-width:860px){ .topsearch{display:none} }
   .cnt{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:11px;color:var(--fg2);
     font-variant-numeric:tabular-nums;white-space:nowrap;padding:6px 11px;border-radius:999px;
     background:rgba(13,21,34,.72);border:1px solid var(--stroke)}
@@ -191,6 +197,7 @@
   <div class="top">
     <div class="burger" id="burger">☰</div>
     <div class="ttl"><b>知识图谱</b><i>KNOWLEDGE MAP</i></div>
+    <button class="topsearch" id="tSearch" title="检索节点（/）">⌕ <span>检索</span></button>
     <div class="cnt"><span class="dot"></span><span id="counts">—</span></div>
   </div>
 
@@ -453,11 +460,14 @@ function bounds(onlyVisible){
 
 function fit(animate){
   var b = bounds(true);
-  var padX = W < 700 ? 16 : 38;
+  var padX = W < 700 ? 10 : 38;
   var padTop = W < 861 ? 96 : 84, padBot = W < 861 ? 96 : 46;
   var aw = Math.max(40, W - padX * 2), ah = Math.max(40, H - padTop - padBot);
-  var s = Math.min(aw / Math.max(1, b.x1 - b.x0), ah / Math.max(1, b.y1 - b.y0));
-  s = Math.max(.12, Math.min(2.2, s));
+  var sw = aw / Math.max(1, b.x1 - b.x0), sh = ah / Math.max(1, b.y1 - b.y0);
+  /* 竖屏：按宽度铺满。按高度适配会把整张图压成一条、上下全空，
+     这正是之前「手机上星图只有一小块」的原因。 */
+  var s = W < 700 ? sw : Math.min(sw, sh);
+  s = Math.max(.12, Math.min(2.4, s));
   var cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
   var to = {x: W/2 - cx*s, y: padTop + (H - padTop - padBot)/2 - cy*s, s: s};
   if (animate) tween(to, 300); else { cam.x = to.x; cam.y = to.y; cam.s = to.s; }
@@ -701,6 +711,16 @@ function drawLabels(){
     cand.push({n:n, pr:pr});
   }
   cand.sort(function(a, b){ return a.pr - b.pr || b.n.deg - a.n.deg; });
+  if (W < 700){
+    // 小屏适配后缩放很小，靠缩放阈值等于不显示；这里固定给度数最高的点留名字
+    var small = N.filter(function(x){ return x.vis; }).sort(function(a, b){ return b.deg - a.deg; }).slice(0, 12);
+    var have = {};
+    cand.forEach(function(it){ have[it.n.id] = 1; });
+    for (var si = 0; si < small.length; si++){
+      if (!have[small[si].id]) cand.push({n: small[si], pr: 0.5});
+    }
+    cand.sort(function(a, b){ return a.pr - b.pr || b.n.deg - a.n.deg; });
+  }
   var fs = W < 600 ? 10 : 10.6;
   ctx.font = '400 ' + fs + 'px -apple-system,"PingFang SC","Noto Sans SC",system-ui,sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -711,6 +731,7 @@ function drawLabels(){
     var tw2 = ctx.measureText(nn.label).width;
     var bx = p.x + nn.r * cam.s + 5, by = p.y - fs/2 - 3.5;
     if (bx + tw2 + 10 > W - 4) bx = p.x - nn.r * cam.s - 5 - tw2 - 10;
+    if (bx < 4) bx = 4;
     if (!place(bx, by, tw2 + 10, fs + 7)) continue;
     ctx.globalAlpha = it.pr <= 1 ? 1 : .8;
     ctx.fillStyle = 'rgba(8,13,22,.82)';
@@ -917,6 +938,7 @@ document.getElementById('dDetail').addEventListener('click', function(){
   else { openPanel('panelDetail'); dtBody.innerHTML = '<div class="empty">在图上点一个点。</div>'; }
 });
 document.getElementById('dSearch').addEventListener('click', function(){ openSearch(); });
+document.getElementById('tSearch').addEventListener('click', function(){ openSearch(); });
 document.getElementById('dFit').addEventListener('click', function(){ fit(true); });
 
 /* ── 检索 ─────────────────────────────────────────── */
@@ -978,7 +1000,6 @@ function fillChips(){
     b.classList.toggle('off', !!hidden[id]);
     for (var k = 0; k < N.length; k++) if (N[k].cl === id) N[k].vis = !hidden[id];
     if (sel && !sel.vis) sel = null;
-    hullKey = '';
     render();
   });
 }
@@ -1012,6 +1033,7 @@ window.addEventListener('keydown', function(e){
   var tag = (document.activeElement && document.activeElement.tagName) || '';
   if (e.key === 'Escape'){ closePanels(); document.body.classList.remove('drawer'); sel = null; render(); }
   if ((e.key === 'f' || e.key === 'F') && !/INPUT|TEXTAREA/.test(tag)) fit(true);
+  if (e.key === '/' && !/INPUT|TEXTAREA/.test(tag)){ e.preventDefault(); openSearch(); }
 });
 
 setTimeout(function(){ document.getElementById('hint').classList.add('off'); }, 7000);
