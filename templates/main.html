@@ -2002,6 +2002,9 @@ function setText(id,v){const e=$(id);if(e)e.textContent=v;}
    ===================================================================== */
 function go(id,el){
   if(!TITLES[id])return;
+  /* 知识图谱已整体换成平面图（/nebula）：站内旧的 3D 图谱页不再渲染，
+     任何调用 go('graph') 的地方都整页换过去，旧页代码留着但进不来 */
+  if(id==='graph'){ location.replace(KB_ROOT+'nebula'); return; }
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   const view=$('v-'+id);if(!view)return;

@@ -30,12 +30,12 @@ _lock = threading.Lock()
 # 顺序 = 环形上的角度顺序。相邻两个颜色要拉开（青/绿/紫/粉/金/蓝），
 # 否则同类色挨在一起会在叠加区糊成一片白（2026-12-08 实测：青+紫相邻必成白团）。
 CLUSTERS = [
-    ('entity',       '实体',   '#38BDF8', 110),
-    ('conversation', '对话',   '#34D399',  10),
-    ('concept',      '概念',   '#A78BFA', 110),
-    ('idea',         '想法',   '#F472B6',  20),
-    ('decision',     '决策',   '#FBBF24',  20),
-    ('source',       '文档',   '#4C8DFF',  90),
+    ('entity',       '实体',   '#38BDF8', 430),
+    ('conversation', '对话',   '#34D399',  70),
+    ('concept',      '概念',   '#A78BFA', 430),
+    ('idea',         '想法',   '#F472B6',  70),
+    ('decision',     '决策',   '#FBBF24',  70),
+    ('source',       '文档',   '#4C8DFF', 300),
 ]
 TYPE2CLUSTER = {cid: cid for cid, _, _, _ in CLUSTERS}
 
@@ -43,14 +43,14 @@ LABEL_MAX = 22
 # 连线数：900 条时 838 个点平均每点只摊到一条，画面上连不成网，只有几根直铁丝
 # （2026-12-08 用户实测反馈「没有连线、关系看不出来」）。提到 4200 且跨簇保底，
 # 才能织出"关系"的密度；每条约 8 个 float，内存/解析都还很小。
-LINK_MAX = 1600
+LINK_MAX = 4200
 # 跨簇边保底：两簇之间的桥说明"这类知识跟那类有关"，比簇内一团连线更能读出结构，
 # 所以先按权重取够 CROSS_MAX 条跨簇边，再用簇内边补满 LINK_MAX。
 # 但必须**按簇对配额**：权重最高的那些边几乎全落在同一对簇上（实体↔文档），
 # 1400 条平行线叠成一根白色光柱（2026-12-08 实测）。每对簇上限 CROSS_PER_PAIR 条，
 # 桥才会分散成关系网，而不是一根水管。
-CROSS_MAX = 140
-CROSS_PER_PAIR = 10
+CROSS_MAX = 420
+CROSS_PER_PAIR = 16
 # 1 跳补邻居：只按度数取 850 个点时，838/16438≈5%，一个度 29 的点在画面上
 # 平均只有 1.5 个可见邻居 —— 用户点开一颗星只看到一根线，等于「关系画不出来」。
 # 把已选点的邻居补进来，边才连得成网。
@@ -361,10 +361,10 @@ def render_page():
     为什么服务端注入而不是前端 fetch：
       /api/graph 原始 16MB，浏览器解析 + 反序列化要好几秒；
       这里只把画得出来的那 2000 个点塞进去，首屏不用等第二次请求。
-    模板改了不用重启（按 mtime 重读）。
+    模板改了不用重启（按 mtime 重读；2026-12-09 起换成平面图 templates/graph2d.html）。
     """
     import json
-    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'templates', 'nebula.html')
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'templates', 'graph2d.html')
     try:
         mtime = os.stat(p).st_mtime
         with open(p, 'r', encoding='utf-8') as f:
