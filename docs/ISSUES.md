@@ -1849,8 +1849,8 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - 768×1024、820×1180 走手机框架（☰ + 顶栏计数 + 底部工具条），`docW==innerWidth`；844×390 横屏同样无越界；
 - `templates/nebula.html` 直连巡检 10 档（320/360/390/414/844×390/768/820/1024/1440/1920）：`off=0`、`docW<=W`、标签不越界、抽屉可开；
 - `tools/ui/matrix.py --widths 360,390,768,1024,1440 --pages graph`：5 档全 `ok overflow=0 off=0`；
-- `tools/ui/audit.py`：见下方「证据（收尾）」；
-- 截图：`/tmp/nbv2_0_default.png`（首屏）、`_1_search.png`、`_2_node.png`、`_3_detail_empty.png`、`_4_menu.png`；平板 `/tmp/ghost2_pad.png`、`/tmp/nbfinal_mid.png`、横屏 `/tmp/nbfinal_land.png`。
+- `tools/ui/audit.py`（全量 16 档 × 10 页，160 项）：末行 `== FAIL: 0 ==`（首跑在 390×844/docs 起浏览器崩溃，同档位单独重跑 0，再全量重跑 0）；
+截图存 `docs/shots/nebula-mobile/`（shots 不入库）：`phone_390.png`、`phone_search.png`、`phone_node.png`、`phone_menu.png`、`pad_768.png`、`pad_820.png`、`land_844x390.png`、`pc_1024.png`。
 
 遗留：① 手机横屏（844×390）能用但星团只有约 230px 宽——竖屏拉伸逻辑不作用于横屏，屏高太短只能保住完整；
 ② 画布仍只画 318 个点（1.7%），检索到没画出来的点仍标「未画出，可搜到」；③ `#qList` 在抽屉里改成随抽屉滚动，长列表要滑。
