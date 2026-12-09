@@ -2702,6 +2702,14 @@ def _warm_all():
     并发调用只会各自等一次，不会重复加载。
     """
     _t = time.time()
+    # 图谱底稿最先预热：它只依赖图数据（0.2s 读图 + 2s 聚合），
+    # 放在模型加载之前，重启后第一个访客就不会撞上「冷底稿」那 2 秒。
+    try:
+        import nebula_data
+        nebula_data.warm()
+        ru.log.info('图谱底稿预热完成 %.1fs', time.time() - _t)
+    except Exception:
+        ru.log.warning('图谱底稿预热失败', exc_info=True)
     # BM25 预热与模型加载并行: 服务开始监听时 BM25 通常已就绪,
     # 首个检索请求即可走混合模式, 不需要每次查询重建索引。
     try:
@@ -2724,12 +2732,6 @@ def _warm_all():
         ru.log.exception('模型/索引预热失败, 首个请求会重试')
     print(f'[app] ready {time.time() - _t:.1f}s', flush=True)
     threading.Thread(target=_warm_insights, daemon=True).start()
-    # 图谱底稿预热：全量聚合 1.9s，放在启动后台算好，第一个访客不用等（见 nebula_data.GRAPH_TTL）
-    try:
-        import nebula_data
-        threading.Thread(target=nebula_data.warm, name='nebula-warm', daemon=True).start()
-    except Exception:
-        ru.log.warning('图谱底稿预热启动失败', exc_info=True)
     # 知识回灌：对话与附件自动沉进知识库（T3.8）。失败不影响主服务。
     try:
         from agent import kb_sync
