@@ -15,7 +15,7 @@ import wiki_compiler as wc
 import rag_utils as ru
 import insights
 import conv_sources
-from flask import Flask, request, jsonify, Response, send_from_directory, send_file
+from flask import Flask, request, jsonify, Response, send_from_directory, send_file, redirect
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 GRAPH_FILE = os.path.join(config.DATA_DIR, 'graph.json')
@@ -249,6 +249,11 @@ def main_page():
 
 @app.route('/')
 def index():
+    # 旧图谱入口统一收口：?page=graph 曾是站内 3D 图谱页（GLM 那版，慢、用户已否决），
+    # 主菜单改为 KB_ROOT+'nebula' 后仍有旧标签页/书签走这条路，这里直接 302 到 /nebula。
+    # 用相对地址 'nebula'，/kb/ 与 /app/trim.knowledgehub/ 子路径下都能落对地方。
+    if request.args.get('page') == 'graph':
+        return redirect('nebula', code=302)
     # no-cache：前端改完菜单/顺序后，浏览器不能拿旧页面糊弄用户（踩过一次）
     resp = Response(main_page(), content_type='text/html; charset=utf-8')
     resp.headers['Cache-Control'] = 'no-cache, must-revalidate'
