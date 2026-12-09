@@ -567,7 +567,7 @@ function tween(to, ms){
   var from = {x:cam.x, y:cam.y, s:cam.s}, t0 = performance.now();
   if (tw) cancelAnimationFrame(tw);
   (function step(t){
-    var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+    var k = Math.max(0, Math.min(1, (t - t0) / ms)), e = 1 - Math.pow(1 - k, 3);
     cam.x = from.x + (to.x - from.x) * e;
     cam.y = from.y + (to.y - from.y) * e;
     cam.s = from.s + (to.s - from.s) * e;
@@ -816,7 +816,8 @@ function drawParticles(t){
       var pt = bezPoint(l.a, l.b, uu, k);
       var fade = Math.sin(uu * Math.PI) * (1 - s * .34);
       ctx.globalAlpha = .55 * fade;
-      ctx.beginPath(); ctx.arc(pt.x, pt.y, (1.9 - s * .45) / cam.s, 0, 6.2832); ctx.fill();
+      var rad = Math.max(.4, (1.9 - s * .45) / Math.abs(cam.s));
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, rad, 0, 6.2832); ctx.fill();
       if (s === 0){
         ctx.globalAlpha = .13 * fade;
         ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.2 / cam.s, 0, 6.2832); ctx.fill();
@@ -847,11 +848,15 @@ function drawNodes(t, a){
     if (sel && !isSel){
       for (j = 0; j < sel.nb.length; j++){ if (sel.nb[j].n === n){ isNb = true; break; } }
     }
-    var al = isSel || isNb ? 1 : (sel ? .16 : .94);
+    var al = isSel || isNb ? 1 : (sel ? .10 : .94);
     var breathe = n.deg >= 8 ? 1 + .06 * Math.sin(t * 1.25 + n.ph) : 1;
     var rr = n.r * (isSel ? 1.5 : isHot ? 1.3 : 1) * breathe * (.55 + .45 * a);
-    /* 光晕用两层圆弧代替 shadowBlur：shadowBlur 每个点都建一次阴影，1160 个点会直接拖垮 */
-    if (!sel && n.deg >= 10){
+    if (sel && !isSel && !isNb) rr *= .8;
+    /* 放大后点不能无限变大：屏幕半径封顶 15px，否则枢纽在 1.4 倍下是一个糊住的圆盘 */
+    if (rr * cam.s > 15) rr = 15 / cam.s;
+    /* 光晕用两层圆弧代替 shadowBlur：shadowBlur 每个点都建一次阴影，1160 个点会直接拖垮。
+       放大到 1.1 倍以上就不画了：那时点本身够大，光晕会变成一层糊住画面的圆盘。 */
+    if (!sel && n.deg >= 10 && cam.s <= 1.1){
       ctx.globalAlpha = al * (.09 + .05 * Math.sin(t * 1.15 + n.ph));
       ctx.fillStyle = main;
       ctx.beginPath(); ctx.arc(px(n), py(n), rr * 2.7, 0, 6.2832); ctx.fill();
@@ -1169,7 +1174,11 @@ function select(n){
 function focus(n){
   select(n);
   var s = Math.max(cam.s, 1.4);
-  tween({x: W/2 - n.x * s, y: H/2 - n.y * s, s: s}, 340);
+  /* 居中的「中心」要避开面板：手机上面板占下半屏，桌面上占右侧 338px；
+     否则点开一个点，它正好被面板盖住。 */
+  var cx = W < 861 ? W / 2 : Math.max(140, (W - 354) / 2);
+  var cy = W < 861 ? H * .3 : H / 2;
+  tween({x: cx - n.x * s, y: cy - n.y * s, s: s}, 340);
 }
 
 /* 相关性面板：按目标类别分组 + 权重条 + 分布条。
