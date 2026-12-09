@@ -344,7 +344,7 @@ var dtBody = document.getElementById('dtBody');
 var W = 0, H = 0, dpr = Math.min(2.5, window.devicePixelRatio || 1);
 
 /* ── 状态 ─────────────────────────────────────────── */
-var N = [], LK = [], byId = {}, sel = null, hover = null;
+var N = [], LK = [], byId = {}, sel = null, hover = null, selSet = {};
 var cam = {x:0, y:0, s:1};
 var hidden = {};               // 被筛选掉的簇
 var fitted = false, entering = 0;
@@ -987,6 +987,9 @@ function drawLabels(){
   for (i = 0; i < N.length; i++){
     var n = N[i];
     if (!n.vis) continue;
+    /* 选中一个点时只标它和它的邻居：其余的点和连线已经压暗了，
+       再挂名字会把「这一圈关系」搅乱。 */
+    if (sel && n !== sel && !selSet[n.id]) continue;
     var pr = n === sel ? 0 : n === hover ? 1 : n.deg >= 11 ? 2 : 3;
     if (pr === 3 && cam.s < 1.3) continue;
     if (pr === 2 && cam.s < .66) continue;
@@ -1158,7 +1161,9 @@ cv.addEventListener('dblclick', function(e){
 function clusterMeta(id){ return {name: CNAME[id] || id, color: COLOR[id] || '#5b6f8a'}; }
 
 function select(n){
-  sel = n; render(); showDetail(n);
+  sel = n; selSet = {};
+  if (n){ for (var i = 0; i < n.nb.length; i++) selSet[n.nb[i].n.id] = 1; }
+  render(); showDetail(n);
   if (n) rings.push({n: n, t0: performance.now() / 1000, life: 1.6});
 }
 function focus(n){
