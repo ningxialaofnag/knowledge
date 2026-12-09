@@ -1895,3 +1895,9 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - 直接连线回归：`templates/nebula.html` 已删，`/nebula` 由 `nebula_data.render_page()` 注入数据，模板按 mtime 热读，无需重启；
 - `tools/ui/audit.py --quick`（6 档 × 10 页）：末行 `== FAIL: 0 ==`；
 - 截图：`docs/shots/graph2d/v2_desk.png`、`v2_detail2.png`、`v2_phone.png`、`v2_phone_drawer.png`、`v2_narrow.png`（shots 不入库）。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-18 | 点搜索结果的节点后，画布偶发 `CanvasRenderingContext2D: arc 半径负数` 报错（手机 390×844 必现），那一帧的绘制中断，画面一顿 | `tween()` 的进度 `k=(t-t0)/ms` 没夹下界：点击处理本身耗时几十毫秒时，下一帧 rAF 的时间戳可能**早于** `t0`，`k<0` → 缓动系数 `e` 变成负 → `cam.s` 被写成 -0.15；此前没人拿 `cam.s` 当半径用，加了流动粒子后 `1.9/cam.s` 直接算出 -12 | ① `tween` 里 `k` 夹到 `[0,1]`；② 粒子半径改 `1.9/Math.abs(cam.s)` 并 `Math.max(.4,…)` 兜底；③ 每个点的绘制半径按屏幕封顶 15px（放大后枢纽不再糊成圆盘）；④ 选中时把其余点压到 α=.10、半径 ×0.8；⑤ 聚焦居中避开面板（手机中心在 H×30%，桌面在 `(W-354)/2`） | 已修 |
+
+证据：390×844（DPR 2）点「统招项目」连跑 3 次，`pageerror` 由 2 条 → 0 条；截图中选中点及其 5 个邻居落在面板上方的可视区。
