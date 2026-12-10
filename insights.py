@@ -258,7 +258,11 @@ def inventory(force=False):
         'kpage_covered': sum(1 for d in docs if d['kpage']),
         'vector_sources': len(ingested),
         'compiled_total': len(compiled),
-        'failed_total': len(failed),
+        # 按行算：只有文档清单里真的显示「异常」的才叫失败（S-24）。
+        # 以前用 len(failed) —— 那是 night_state 里的历史名单，只增不减，
+        # 实测 266 条里 262 份早在库里、2 份文件已删，真正失败的只有 2 份。
+        'failed_total': counts.get('failed', 0),
+        'failed_stale': max(0, len(failed) - counts.get('failed', 0)),
         'running_tasks': running,
         'generated_at': time.strftime('%Y-%m-%d %H:%M:%S'),
     }

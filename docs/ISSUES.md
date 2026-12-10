@@ -1966,3 +1966,16 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - 空 Excel 用 openpyxl 实测 `dims=A1:A1 / 非空行=0`（另一份 `附件-基石…统计表.xlsx` 实测 12 行真数据，**保留并重试**，不删）；
 - 删后 `data/failed_docs.json` `count=0`；`insights.inventory()` → `total 5541 / completed 5541 / failed 0`、文档 9073.9 MB、知识页 3075/3225；
 - 删除清单留痕 `data/cleanup_empty.log`（不进 git）。
+
+## 2026-12-10 23:50 用户：「这些 bug 要修复啊，不能让 bug 存在」
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-24 | 首页/体检报「解析失败 **266** 份」，可文档清单里 5541 份**全是已完成、0 个异常**；两个数字互相打脸 | `night_state.failed` 是个**只增不减**的历史名单：某份文档失败后再经由别的路径入库成功、或文件被清理/重整走了，名单里那条照样留着。`insights.inventory()` 的 `failed_total` 又直接取 `len(failed)`（名单长度），而不是「文档行里真的处于异常状态的份数」——**汇总口径与行口径两套账**，跟 S-22 是同一类毛病 | ①`night_worker.prune_failed_set()`：失败名单收敛到「文件还在、且确实没入库」，`load_state()` 每轮自愈（顺带清 `failed_attempts`/`failed_sha`/`fail_reason` 里的对应键），并加 `night_worker.py --prune` 手动入口（带分片锁）；②`insights.inventory()` 的 `failed_total` 改为按行算（`counts['failed']`），另暴露 `failed_stale` 显示名单与行数差；③回归测试 `tests/test_failed_prune.py` | 已修 |
+
+证据：
+- 修复前 `night_state.failed` = **266** 条；逐条核对：**262 份已在向量库**、**2 份文件已不存在**、真正失败仅 **2** 份；
+- 跑 `venv/bin/python night_worker.py --prune` → `[PRUNE] 失败名单清掉 264 条死记录，余 2`；
+- 修复后 `insights.inventory(force=True)` → `counts={completed:5541, processing:0, pending:0, failed:0}`、`failed_total=0`、`failed_stale=2`（剩的 2 条在 `sources/2026-12/`，不在文档扫描范围，确属待重试）；
+- `tests/test_failed_prune.py` → `FAIL: 0`（8 项：文件消失/已入库/归档附件/真失败/数量/空名单/相对路径）；
+- `tests/test_insights_archives.py` → `OK` 不回归。

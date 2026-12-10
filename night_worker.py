@@ -106,7 +106,53 @@ def load_state():
     s.setdefault('failed_attempts', {})
     s['compiled'] = list(dict.fromkeys(s['compiled']))
     s['failed'] = list(dict.fromkeys(s['failed']))
+    # 失败名单自愈：文件没了、或其实已经进了向量库的，都不该继续占着名单（S-24）。
+    try:
+        kept, dropped = prune_failed_set(s['failed'], _ingested_rel())
+        if dropped:
+            s['failed'] = kept
+            for k in ('failed_attempts', 'failed_sha', 'fail_reason'):
+                m = s.get(k)
+                if isinstance(m, dict):
+                    for p in dropped:
+                        m.pop(p, None)
+            log(f'[PRUNE] 失败名单清掉 {len(dropped)} 条死记录（文件消失或已入库），余 {len(kept)}')
+    except Exception as e:            # 向量库读不到也不能拖垮入库
+        log(f'[WARN] 失败名单自愈跳过: {e}')
     return s
+
+
+def _ingested_rel():
+    """向量库里的来源 -> 相对 workdocs 的路径集合（含 'workdocs/' 前缀的写法）。"""
+    import wiki_engine
+    out = set()
+    for s in wiki_engine.all_sources():
+        s = str(s)
+        out.add(s)
+        if s.startswith('workdocs/'):
+            out.add(s[len('workdocs/'):])
+    return out
+
+
+def prune_failed_set(failed, ingested, exists=None):
+    """把失败名单收敛到「文件还在、而且确实还没入库」的条目。
+
+    2026-12-10 实测：night_state.failed 266 条里，262 份早在向量库里、2 份文件已删，
+    真正失败的只有 2 份。名单只增不减 —— 首页「失败」数字虚高，每日补跑白排一轮。
+    返回 (kept, dropped)。
+    """
+    exists = exists or os.path.exists
+    kept, dropped = [], []
+    for p in failed:
+        if not exists(p):
+            dropped.append(p)                       # 文件没了
+            continue
+        rel = os.path.relpath(p, config.WORKDOCS_DIR) if os.path.isabs(p) else p
+        if p in ingested or rel in ingested:
+            dropped.append(p)                       # 其实已经入库
+            continue
+        kept.append(p)
+    return kept, dropped
 
 
 def save_state(s):
@@ -737,4 +783,20 @@ def main():
 
 
 if __name__ == '__main__':
+    if '--prune' in sys.argv:
+        # 只收敛失败名单并落盘，不跑编译（S-24 的一次性修复/巡检入口）
+        try:
+            _lk = ru.FileLock(LOCK, timeout=5)
+            _lk.acquire()
+        except TimeoutError:
+            print('分片正在运行，稍后再试')
+            sys.exit(2)
+        try:
+            s = load_state()
+            save_state(s)
+            print('failed=%d dead=%s compiled=%d' % (len(s.get('failed') or []),
+                                                     s.get('dead'), len(s.get('compiled') or [])))
+        finally:
+            _lk.release()
+        sys.exit(0)
     sys.exit(main())
