@@ -1922,3 +1922,20 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - `tools/pycheck.py` → `OK：341 个文件，无语法错误、无未定义名字`；
 - `tools/ui/audit.py` 全量 **16 档 × 10 页 = 160 页 → 末行 `== FAIL: 0 ==`**；
 - 截图：`docs/shots/graph2d/s3_desk.png`、`s3_detail.png`、`s3_phone.png`、`s3_phone_detail.png`。
+
+## 2026-12-10 11:20 演示时「哈尼斯」和「沃克巴」同时起不来
+
+用户原话：「我重启的原因是因为哈尼斯也起不来，然后沃克巴也起不来……我在给单位的同事做演示，就演示不下去」。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-21 | 演示中 DSH Web(18790) 与 WorkBuddy(28471) 同时无响应，用户只能整机重启 | 机器**没有**崩溃：两进程全程存活、systemd 未重启过、无 OOM/无 hung task/无内核报错（`journalctl -b -2 -k` 全天 0 条）。真实情况是**CPU 被自家批量任务吃掉**：08:54 用户上传 11 个豆包 md（约 30MB）触发入库，09:05~09:12 实测负载 2.1 → **12.74**、2~3 个核 100%、swap 占用 2.2G；两个 node 前端是单线程事件循环，排队后表现为「页面白着不出来」 | ① `upload_handler.trigger_ingest` 的后台入库线程 `os.nice(10)`（和 knot.py 的 nice 12 对齐），批处理让路给交互服务；② 新增 `scripts/dsh_guard.sh`（cron 每 2 分钟）：探 18790/28471/8765，连续 3 轮失败即把 load/内存/进程/线程/端口/dmesg/web.log 尾巴写进 `logs/hang-evidence.log`，并对 dsh-web 执行 `systemctl restart`（systemd 的 Restart=always 管不到「进程活着但卡住」）；③ 探活从 `127.0.0.1:18790` 改 `192.168.1.18:18790`（DSH 只绑 LAN 地址，127 探不到会误判） | 已修 |
+
+证据：
+- `journalctl -b -2`（12-06 19:24 ~ 12-10 11:22，共 3 天 16 小时）：`grep -cE 'I/O error|ata[0-9]+\.00: (exception|error|failed command)'` = **113**，但 **08:00~11:22 之间 0 条**；`dsh-web` 期间无重启（11:22:16 才是用户关机停的）；
+- 09:05:58 `load 2.10` → 09:10:30 `load 12.74`；`top` 显示 `knot.py`（nice 12）201% + `app.py` 入库线程 3 个各 ~90-100%；
+- 11:49 实测：dsh 探活 `http://192.168.1.18:18790/` = 401 / 5ms，workbuddy `http://127.0.0.1:28471/` = 200，kb `http://127.0.0.1:8765/health` = ok；
+- 看门狗自测：把三个探活地址指到 39997-39999（无用端口）+ `DSH_GUARD_NO_RESTART=1` 连跑 3 轮 → `logs/hang-evidence.log` 落 3 个现场块（含 uptime/内存/端口/进程状态/web.log 尾巴），计数 3/3/3，第 3 轮才写现场，未误重启；
+- `tools/pycheck.py` → `OK：341 个文件`。
+
+**另发现（硬件，需人工处理，与本条无关但要记）**：`/vol1` btrfs `corruption_errs = 474`；本次开机 `dmesg` 有 14 条 `I/O error`，`sdf`/`sdg` 报 `Scsi parity error` 与 `ata7: ICRC ABRT / hard resetting link`（接口 CRC 错，典型是 SATA 线/背板/供电问题）。这些错都在开机挂载阶段，不在演示时段；但 /vol1 上的备份/快照读到坏块会重试，属于隐患。

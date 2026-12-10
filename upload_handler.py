@@ -253,6 +253,13 @@ def trigger_ingest(background=True):
 
     def _worker():
         global _q_running
+        # 批处理让路（2026-12-10）：入库是把几十 MB 文本切块喂模型，会连着几分钟
+        # 吃满 2~3 个核。用户演示时哈尼斯/沃克巴（都是单线程事件循环的 node 进程）
+        # 会被挤到看起来"卡死"。knot.py 早就 nice 12，这条路却没有 —— 补上。
+        try:
+            os.nice(10)
+        except Exception:
+            pass
         try:
             rounds = 0
             while rounds < 40:
