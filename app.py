@@ -2702,12 +2702,11 @@ def _warm_all():
     并发调用只会各自等一次，不会重复加载。
     """
     _t = time.time()
-    # 图谱底稿最先预热：它只依赖图数据（0.2s 读图 + 2s 聚合），
-    # 放在模型加载之前，重启后第一个访客就不会撞上「冷底稿」那 2 秒。
+    # 图谱底稿单独开线程预热：它只依赖图数据（0.2s 读图 + 2s 聚合），
+    # 和模型加载并行跑，既不拖慢「ready」，第一个访客也不用撞上冷底稿那 2 秒。
     try:
         import nebula_data
-        nebula_data.warm()
-        ru.log.info('图谱底稿预热完成 %.1fs', time.time() - _t)
+        threading.Thread(target=nebula_data.warm, name='nebula-warm', daemon=True).start()
     except Exception:
         ru.log.warning('图谱底稿预热失败', exc_info=True)
     # BM25 预热与模型加载并行: 服务开始监听时 BM25 通常已就绪,

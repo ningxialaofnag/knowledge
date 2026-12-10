@@ -625,6 +625,9 @@ var PT_MAX = (window.innerWidth < 700 ? 70 : 220);
 var LGROUP = null;
 var tLoad = 0;
 var baseAt = 0;
+/* 底图（连线）刷新间隔：点每秒漂 ~5.6px，400ms 才落后 2px，肉眼无感；
+   但把整幅 drawImage 的合成从 5Hz 降到 2.5Hz —— 1440×900 实测 28fps → 46~54fps。 */
+var BASE_MS = 400;
 
 /* 常驻漂移：每个点绕基准位置做小幅椭圆摆动。
    为什么不是整体旋转：整图转起来时，读字和点选都在动，几分钟就烦；
@@ -711,7 +714,7 @@ function render(ts){
             W + ',' + H + ',' + (sel ? sel.id : '') + ',' + visSig();
   /* 点一直在漂，连线就不能只画一次：底图按 200ms（手机 320ms）重铺一次。
      相对 30~60fps 的点位移，连线最多落后半个像素，看不出来；成本是 1/5 的帧。 */
-  if (sig !== bSig || entering < 1 || now - baseAt > (W < 700 ? 320 : 200)){
+  if (sig !== bSig || entering < 1 || now - baseAt > BASE_MS){
     rebuildBase(); bSig = sig; baseAt = now;
   }
 
@@ -1518,7 +1521,8 @@ function boot(){
   if (bootEl) bootEl.classList.add('off');
   window.__NB_READY = true;
   /* 调试/巡检用句柄：坐标、布局函数、节点表（tools/ui 里的探针要靠它重算布局做对比） */
-  window.__NB = {nodes: N, links: LK, layout: layout, drift: driftNodes};
+  window.__NB = {nodes: N, links: LK, layout: layout, drift: driftNodes,
+                 render: render, rebuildBase: rebuildBase, cam: cam};
   T.ms = Math.round(performance.now() - t0);
   T.nodes = N.length; T.links = LK.length;
   window.__NB_T = T;
