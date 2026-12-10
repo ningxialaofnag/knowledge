@@ -1939,3 +1939,17 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - `tools/pycheck.py` → `OK：341 个文件`。
 
 **另发现（硬件，需人工处理，与本条无关但要记）**：`/vol1` btrfs `corruption_errs = 474`；本次开机 `dmesg` 有 14 条 `I/O error`，`sdf`/`sdg` 报 `Scsi parity error` 与 `ata7: ICRC ABRT / hard resetting link`（接口 CRC 错，典型是 SATA 线/背板/供电问题）。这些错都在开机挂载阶段，不在演示时段；但 /vol1 上的备份/快照读到坏块会重试，属于隐患。
+
+## 2026-12-10 23:44 用户：「入库好像暂停了，百分之九十几，没到 100%」
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-22 | 首页入库进度条长期停在 **99.82%**（5532/5542），「剩余 10」，状态 never finished；分片每 15 分钟都按点拉起却立刻 `[done] 0.0min 成功=0`，用户以为入库停了 | **两个口径打架**：`insights._scan_workdocs()` 把 `sources/workdocs/对话/<app>/附件/*.pdf` 这些**真文件**扫进文档列表；但 `insights._docs_ingested()` 为了统计口径剔除了 `对话/` 前缀的来源。于是这 10 份附件的「是否已入库」永远查不到 → 落到 `night_state.compiled` 分支 → 状态固定为「已抽取知识，待补向量索引」(processing)，`percent = completed/total` 永远差 10 份 | ① `_docs_ingested(include_archives=False)` 增加**判定口径**：`inventory()` 里用 `ingested_any = _docs_ingested(True)` 判单份文档是否入库，统计口径仍保持不含对话归档；② 顺手清掉 `data/failed_docs.json` 里一条**已在库**的假失败（11→10） | 已修 |
+
+证据：
+- 修复前 `/api/ingest/progress`：`total 5542 / completed 5532 / processing 10 / percent 99.82 / finished false`；
+- 那 10 份全是 `对话/xiaomi/附件/知识中枢-产品介绍-v{2,3,4,5}.{pdf,pptx}`、`paper-runs/*.docx`，逐条用 `wiki_engine.all_sources()` 精确匹配**都在向量库里**；
+- 修复后同一接口：`completed 5542 / processing 0 / pending 0 / percent 100.0 / finished true`；`insights.inventory()` → `{completed: 5542, processing: 0, pending: 0, failed: 0}`，知识页 3225、文档 9074.0 MB；
+- 分片 23:45 自报 `本分片待处理=0`、inbox `pending 0`、OCR 队列 0 —— 确实没有待办，不是「停了」；
+- 回归测试 `tests/test_insights_archives.py` → `OK total=2 completed=2 processing=0 归档附件=completed`；
+- `failed_docs.json` 余下 10 条：6 份 0 字节、4 份文件已不存在（被清理/去重），都不可入库，属永久跳过，不是漏活。

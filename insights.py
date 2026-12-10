@@ -148,13 +148,22 @@ def _load_states():
     return compiled, failed, attempts, running
 
 
-def _docs_ingested():
-    """向量库中真实可检索的文档来源(不含对话归档)。"""
+def _docs_ingested(include_archives=False):
+    """向量库中真实可检索的文档来源。
+
+    include_archives=False 是**统计口径**（对话记忆单独算，不进文档数）；
+    True 是**判定口径**：归档目录里的附件（对话/xiaomi/附件/*.pdf 之类）也是真文件，
+    判定单份文档「是否已入库」必须带上它们。2026-12-10 就是这样卡的：10 份附件
+    明明在库里，却被这个过滤排除 → 状态永远停「已抽取知识，待补向量索引」，
+    进度条 99.82% 到不了 100%，用户以为入库停了。
+    """
     try:
         srcs = wiki.all_sources()
     except Exception as e:
         ru.log.warning('读取向量来源失败: %s', e)
         srcs = []
+    if include_archives:
+        return set(str(s) for s in srcs)
     return set(s for s in srcs if not str(s).startswith('对话/'))
 
 
@@ -194,7 +203,8 @@ def inventory(force=False):
         if not force and _cache['data'] is not None and now - _cache['ts'] < 30:
             return _cache['data']
     docs = _scan_workdocs()
-    ingested = _docs_ingested()
+    ingested = _docs_ingested()                 # 统计口径（不含对话归档）
+    ingested_any = _docs_ingested(True)          # 判定口径（含归档里的真附件）
     compiled, failed, attempts, running = _load_states()
     pages = load_kpages()
     kpage_map = {}
@@ -205,7 +215,7 @@ def inventory(force=False):
                                       'category': p.get('category')})
     for d in docs:
         rel = d['path']
-        if rel in ingested:
+        if rel in ingested_any:
             d['status'] = 'completed'
             d['progress'] = 100
             d['status_note'] = '已解析入库，可检索'
@@ -225,7 +235,7 @@ def inventory(force=False):
         d['status_label'] = STATUS_LABEL[d['status']]
         d['status_color'] = STATUS_COLOR[d['status']]
         d['kpage'] = kpage_map.get(rel)
-        d['ingested'] = rel in ingested
+        d['ingested'] = rel in ingested_any
         d['compiled'] = rel in compiled
     counts = {k: 0 for k in STATUS_LABEL}
     by_type = collections.Counter()
