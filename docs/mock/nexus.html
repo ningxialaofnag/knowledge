@@ -42,6 +42,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hdr .crumb b{color:var(--cyan);font-weight:500}
 .hint{position:fixed;z-index:20;left:18px;bottom:14px;color:#5c7284;font-size:11.5px;pointer-events:none}
 .hint b{color:#8fb0c6;font-weight:500}
+#diag{position:fixed;z-index:20;right:14px;bottom:13px;font-size:9.5px;line-height:1.4;color:#445b6d;
+  text-align:right;pointer-events:none;max-width:46vw;font-variant-numeric:tabular-nums}
 .fbtn{border:1px solid rgba(120,200,255,.18);background:rgba(9,18,28,.72);color:#9fb6c9;
   border-radius:999px;padding:5px 12px;font-size:11.5px;cursor:pointer;transition:.16s;
   font-family:inherit;backdrop-filter:blur(6px)}
@@ -148,6 +150,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   .n{max-width:min(84vw,182px)}
   .n .nm{max-width:min(48vw,108px)}
   .n .ct{font-size:10.5px}
+  #diag{right:10px;bottom:26px;font-size:9px;max-width:56vw}
   .hint{display:block;left:12px;right:12px;bottom:8px;font-size:10px;line-height:1.5;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85;z-index:20}
   #drawer{width:100%;max-width:100%;border-left:0}
@@ -173,7 +176,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 </div>
 
 <div class="hdr">
-  <div class="brand"><span class="orb"></span>新版云图<span class="ver" id="ver">v1211-1500</span></div>
+  <div class="brand"><span class="orb"></span>新版云图<span class="ver" id="ver">v1211-1515</span></div>
   <div class="tabs">
     <button class="tab on" data-v="cascade">层级星链</button>
     <button class="tab" data-v="overview">星核总览</button>
@@ -182,6 +185,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div class="crumb" id="crumb"></div>
 </div>
 <div class="hint" id="hint"></div>
+<div id="diag"></div>
 
 <div id="drawer">
   <button class="cl" id="dclose">×</button>
@@ -284,6 +288,49 @@ function drawStar(cx, cy, R, t){
   ctx.strokeStyle = '#ffcb85'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.arc(cx, cy, R * (.85 + pul * .16), 0, 6.283); ctx.stroke();
   ctx.restore();
+}
+
+
+/* -------- 取数：两条路径，同一条数据 --------
+   /api/nebula/* 是规范入口；/nebula/data/* 是它的同源别名。
+   手机上常见「页面能开、/api 全 404」，那不是服务坏了，是网关把 /api 前缀截走了。 */
+const DIAG = {};
+async function fetchJSON(paths, ms){
+  let last = '未知错误';
+  for (const u of paths) {
+    const t0 = (window.performance || Date).now();
+    const ctl = new AbortController();
+    const timer = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, ms || 8000);
+    try {
+      const r = await fetch(u, { signal: ctl.signal, cache: 'no-store' });
+      clearTimeout(timer);
+      if (!r.ok) { last = 'HTTP ' + r.status + ' · ' + u; DIAG[u] = 'HTTP ' + r.status; continue; }
+      const j = await r.json();
+      const dt = Math.round((window.performance || Date).now() - t0);
+      DIAG[u] = 'ok ' + dt + 'ms';
+      return { data: j, path: u, ms: dt };
+    } catch (e) {
+      clearTimeout(timer);
+      const why = (e && e.name === 'AbortError') ? ('超时 ' + Math.round((ms || 8000) / 1000) + 's')
+                 : ((e && e.message) || '网络错误');
+      last = why + ' · ' + u;
+      DIAG[u] = why;
+    }
+  }
+  return { err: last };
+}
+function paintDiag(){
+  const d = $('#diag');
+  if (!d) return;
+  const ks = Object.keys(DIAG);
+  if (!ks.length) { d.textContent = ''; return; }
+  d.innerHTML = ks.map(k => {
+    const nm = k.replace(/^\/api\/nebula\/?(\?.*)?$/, 'root').replace(/^\/api\/nebula\//, '')
+                 .replace(/^\/nebula\/data\//, '').replace(/\?.*/, '') || 'root';
+    const v = DIAG[k];
+    const bad = !/^ok/.test(v);
+    return `<span style="color:${bad ? '#b4703a' : '#4a6b7d'}">${esc(nm)} ${esc(v)}</span>`;
+  }).join(' · ');
 }
 
 /* ---------------- 舞台工具 ---------------- */
@@ -664,18 +711,14 @@ async function fetchDocs(node){
   if (S.docCache.has(node)) return S.docCache.get(node);
   const lim = S.W < 820 ? 18 : 14;
   // 手机上这条请求慢一点就会让整页空白（以前是 await 之后才画卡片），所以必须设超时
-  const ctl = new AbortController();
-  const timer = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 4000);
-  try {
-    const r = await fetch('/api/nebula/list?node=' + encodeURIComponent(node) + '&limit=' + lim,
-                          { signal: ctl.signal, cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json();
-    if (!j || j.error) throw new Error(j && j.error ? String(j.error) : '空响应');
-    S.docCache.set(node, j); return j;
-  } catch (e) {
-    return { items: [], total: 0, err: (e && (e.name === 'AbortError' ? '超时 4s' : e.message)) || '网络错误' };
-  } finally { clearTimeout(timer); }
+  const qs = 'node=' + encodeURIComponent(node) + '&limit=' + lim;
+  const r = await fetchJSON(['/api/nebula/list?' + qs, '/nebula/data/list?' + qs], 8000);
+  paintDiag();
+  if (r.err) return { items: [], total: 0, err: r.err };
+  const j = r.data;
+  if (!j || j.error) return { items: [], total: 0, err: '接口返回错误 · ' + r.path };
+  S.docCache.set(node, j);
+  return j;
 }
 
 /* ---------------- 视图 2：星核总览 ---------------- */
@@ -779,19 +822,13 @@ function topOf(cl){
 /* 关系图 1.1MB，手机网络下可能几秒；旧写法是 clearStage() 之后直接 await，
    请求一慢/一挂就整屏空白，而且没有任何提示（用户第二次截图就是这个状态） */
 async function loadGraph(){
-  const ctl = new AbortController();
-  const timer = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 20000);
-  try {
-    const r = await fetch('/api/nebula', { signal: ctl.signal, cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json();
-    if (!j || !(j.nodes || []).length) throw new Error('节点为 0');
-    S.graphErr = null;
-    return j;
-  } catch (e) {
-    S.graphErr = (e && (e.name === 'AbortError' ? '超时 20s（1.1MB）' : (e.message || String(e)))) || '网络错误';
-    return null;
-  } finally { clearTimeout(timer); }
+  const r = await fetchJSON(['/api/nebula', '/nebula/data/graph.json'], 20000);
+  paintDiag();
+  if (r.err) { S.graphErr = r.err; return null; }
+  const j = r.data;
+  if (!j || !(j.nodes || []).length) { S.graphErr = '节点为 0 · ' + r.path; return null; }
+  S.graphErr = null;
+  return j;
 }
 async function renderWeb(){
   clearStage();
@@ -955,7 +992,9 @@ $('#dclose').onclick = () => $('#drawer').classList.remove('show');
 async function openDoc(it){
   openDrawer('文档', short(it.name), '<div class="empty">读取中…</div>');
   let meta = {};
-  try { meta = await (await fetch('/api/nebula/doc?src=' + encodeURIComponent(it.path))).json(); } catch (e) {}
+  { const qs = 'src=' + encodeURIComponent(it.path);
+    const r = await fetchJSON(['/api/nebula/doc?' + qs, '/nebula/data/doc?' + qs], 8000);
+    if (r.data) meta = r.data; }
   const chain = meta.chain || [];
   const nb = meta.neighbors || [];
   const html = `
@@ -973,7 +1012,7 @@ async function openDoc(it){
     <div style="color:#5f7f95;font-size:11px;margin:14px 0 6px">关系邻居 ${nb.length}</div>
     ${nb.length ? nb.map(x => `<span class="chip" style="margin:0 5px 5px 0;display:inline-block">${esc(x.name || x)}</span>`).join('')
                : '<div class="empty">这篇没有强关联邻居，但它在“文档”簇里，按目录归属可见</div>'}
-    ${it.exists ? `<a class="lnk" style="margin-top:16px" target="_blank" href="/api/nebula/doc/view?src=${encodeURIComponent(it.path)}">打开正文预览 →</a>` : ''}
+    ${it.exists ? `<a class="lnk" style="margin-top:16px" target="_blank" href="/nebula/data/view?src=${encodeURIComponent(it.path)}">打开正文预览 →</a>` : ''}
   `;
   $('#db').innerHTML = html;
 }
@@ -1040,18 +1079,11 @@ async function boot(){
   requestAnimationFrame(loop);
   // 树骨架拿不到就明说，不要留一片空星空
   let why = '';
-  try {
-    const ctl = new AbortController();
-    const to = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 12000);
-    const r = await fetch('/api/nebula/tree', { signal: ctl.signal, cache: 'no-store' });
-    clearTimeout(to);
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    S.tree = await r.json();
-    if (!S.tree || !(S.tree.domains || []).length) throw new Error('域列表为空');
-  } catch (e) {
-    why = e && (e.name === 'AbortError' ? '请求超时 12s' : (e.message || String(e))) || '未知错误';
-    S.tree = null;
-  }
+  const t = await fetchJSON(['/api/nebula/tree', '/nebula/data/tree.json'], 12000);
+  paintDiag();
+  if (t.err) why = t.err;
+  else if (!t.data || !(t.data.domains || []).length) why = '域列表为空 · ' + t.path;
+  else S.tree = t.data;
   if (!S.tree) {
     showBanner('知识树没取到：<b>' + esc(why) + '</b><br>点这里重试', () => location.reload());
     return;
