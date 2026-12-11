@@ -2055,3 +2055,14 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - 截图：`docs/shots/nexus/phone_cascade.png`、`phone_cascade_docs.png`、`pad_cascade.png`、`desk_cascade.png`、`phone_overview.png`、`phone_web.png`；
 - 提交 `f111c67`。
 - 遗留：手机微信 webview 的真实渲染仍只有用户能验（本次全部在 chromium 移动仿真里跑）；若仍白屏，页面现在会把原因写在横幅/底部提示里，截图即可定位。
+
+## 2026-12-11 15:00 用户：第二张手机截图——「关系网」点开也是空星空
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-36 | 手机截图 2：标签停在「关系网」，画面只有星星，面包屑还是总览的「星核总览 · 2 域 / 23 目录 / 数百主题 / 9,674 文档」 | 和 S-34 同一个错法：`renderWeb()` 里 `clearStage()` 之后直接 `await fetch('/api/nebula')`（1.1MB）才画，一慢/一挂就整屏空且无提示。另外两张截图状态栏都是 14:10，说明都是修复前拍的；微信内置浏览器还会复用缓存的旧 HTML，用户可能一直在看旧页面 | ①`loadGraph()` 加 20s 超时 + 失败原因；`renderWeb` 先立「正在读取关系图（1.1MB）…」，失败落横幅「关系图没取到：…点这里重试」②页头加版本戳 `v1211-1500`，截图即知版本 ③`/nebula/nexus` 的 `Cache-Control` 改 `no-store`（+`Pragma`/`Expires`），避免微信复用旧页 | 已修 |
+
+证据：
+- 仿真手机（390×844）：正常时关系网 10 个邻居节点、面包屑「关系网 · 焦点 国家能源集团 · 直接关系 10 条（实体 7 / 文档 3）」；把 `/api/nebula` 挂住 → 立刻出现「正在读取关系图（1.1MB）…」，20s 后横幅「关系图没取到：超时 20s（1.1MB）点这里重试」，底部提示同步写明原因；
+- `curl -sI /nebula/nexus` → `cache-control: no-store, no-cache, must-revalidate, max-age=0`、`pragma: no-cache`、`expires: 0`；
+- 提交 `566f17a`；服务已按 `./restart_app.sh` 重启（新 PID 186122）。
