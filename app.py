@@ -298,6 +298,25 @@ def nebula_page():
     return resp
 
 
+@app.route('/nebula/mock')
+def nebula_mock_page():
+    """逐级下钻的效果样张（静态、不连后端）。
+
+    放在 docs/mock/cascade.html：用户要在手机/电脑上真点一遍才能判断
+    "形式对不对"，截图只能看一帧。改样张不用重启。
+    """
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'docs', 'mock', 'cascade.html')
+    try:
+        with open(p, 'r', encoding='utf-8') as f:
+            html = f.read()
+    except OSError:
+        return Response('<!doctype html><meta charset="utf-8"><h1>样张缺失</h1>',
+                        status=404, content_type='text/html; charset=utf-8')
+    resp = Response(html, content_type='text/html; charset=utf-8')
+    resp.headers['Cache-Control'] = 'no-cache, must-revalidate'
+    return resp
+
+
 @app.route('/api/nebula.js')
 def api_nebula_js():
     """图谱数据底稿（作为 JS 脚本加载，页面骨架并行先上屏）。
