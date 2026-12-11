@@ -1114,9 +1114,10 @@ async function renderWeb(){
     kind: 'core', x: cx, y: cy + R * .43, cls: 'core mini', mw: 240,
     html: `<div class="wrap"><span class="nm">${esc(short(f.label).slice(0, 16))}</span>` +
           `<span class="ct">${CL[f.cluster] ? CL[f.cluster].n : ''} · 关联 ${(f.d || 0)}</span></div>`,
+    // 点中心卡：文档进详细页；实体/概念直接列出「提到它的文档」（真图谱，不是采样后的邻居）
     onClick: () => (f.cluster === 'source' && f.p)
       ? openDoc({ path: f.p, name: f.full || f.label })
-      : openRelDrawer(f)
+      : openEntity(f.id, f.full || f.label)
   });
   S.core = { x: cx, y: cy, r: R * .26, rays: 20 };
 
