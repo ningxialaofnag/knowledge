@@ -1466,7 +1466,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
             <div class="fs-ops">
               <div class="fs-ops-grp">
                 <button class="btn sm primary" onclick="fsPickFiles()" title="选文件加进当前目录（可多选，也可直接把文件拖进列表）">＋ 添加文件</button>
-                <button class="btn sm" onclick="fsPickFolder()" title="选一个文件夹，里面所有文件连同子目录结构一起传上来；浏览器会再弹一次「上传全部文件」让你确认">📁 上传整个文件夹</button>
+                <button class="btn sm" onclick="fsPickFolder()" title="选一个文件夹，里面所有文件连同子目录结构一起传上来；浏览器会再弹一次「上传全部文件」让你确认">⊞ 上传整个文件夹</button>
                 <button class="btn sm" onclick="fsMkdir()">▣ 新建文件夹</button>
               </div>
               <div class="fs-ops-grp">
@@ -2205,7 +2205,7 @@ function renderIngest(p){
     if(p.starting){badge.className='ingest-badge run';badge.textContent='◌ 启动中（预热模型）';}
     else if(p.running){badge.className='ingest-badge run';badge.textContent='● 正在入库';}
     else if(p.finished){badge.className='ingest-badge done';badge.textContent='✓ 全部入库完成';}
-    else{badge.className='ingest-badge idle';badge.textContent='⏸ 已暂停';}
+    else{badge.className='ingest-badge idle';badge.textContent='‖ 已暂停';}
   }
   if($('ingestMeta')){
     const bits=[];
@@ -2229,7 +2229,7 @@ function renderIngest(p){
     }else if(p.running){
       cur.innerHTML='<span class="spin"></span><span class="fn">正在准备下一份…</span>';
     }else{
-      cur.innerHTML='<span class="pause">⏸</span><span class="fn">入库进程当前未运行'+
+      cur.innerHTML='<span class="pause">‖</span><span class="fn">入库进程当前未运行'+
         (p.pending?('，还有 '+nfmt(p.pending)+' 份待处理'):'')+'</span>';
     }
   }
@@ -2240,8 +2240,7 @@ function renderIngest(p){
     const c=p.compile;
     if(c&&c.total){
       cc.className='ingest-sub show';
-      const bits=['<span>🧠</span>',
-        '<span class="cc-txt">进图谱（知识编译）<b>'+nfmt(c.compiled)+'</b> / '+nfmt(c.total)+
+      const bits=['<span class="cc-txt">◈ 进图谱（知识编译）<b>'+nfmt(c.compiled)+'</b> / '+nfmt(c.total)+
         '（'+Number(c.percent||0).toFixed(1)+'%）</span>'];
       if(c.backlog>0) bits.push('<span class="cc-warn">还差 <b>'+nfmt(c.backlog)+'</b> 份没编</span>');
       else bits.push('<span>已全部编完</span>');
@@ -2488,7 +2487,7 @@ function fsRender(){
     return x.name.localeCompare(y.name,'zh');
   });
   if(!dirs.length&&!files.length){
-    $('fsBody').innerHTML=`<tr><td colspan="7"><div class="fs-empty">${FS.q||FS.status?'没有匹配的文件':'这个目录还是空的：把文件拖进来，或点上方「＋ 添加文件」/「📁 上传整个文件夹」'}</div></td></tr>`;
+    $('fsBody').innerHTML=`<tr><td colspan="7"><div class="fs-empty">${FS.q||FS.status?'没有匹配的文件':'这个目录还是空的：把文件拖进来，或点上方「＋ 添加文件」/「⊞ 上传整个文件夹」'}</div></td></tr>`;
   }else{
     const rows=[];
     dirs.forEach(x=>{
