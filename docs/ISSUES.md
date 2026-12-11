@@ -2040,3 +2040,18 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - 文档阅读：docx→HTML 表格正常；会话日志无原文件时按 `source` 从向量库拼回正文（实测 840 字）；`doc_file('../../../etc/passwd')` 返回空，路径锁在 sources 内；
 - 截图 `docs/shots/graph2d/v3_tree|galaxies|dirs|docs|doccard|reader|rel|back.png`、`v3m_*.png`。
 - 遗留：关系视图仍是 8 篇 6 边的 demo，确认/否定/改类型未做；反向从星云点跳到层级未做；分类结果未进 DB（依赖 `data/classify/*.json`，重新分类后要重跑 `p5_index.py`）。
+
+## 2026-12-11 14:10 用户：「（手机截图）新版云图打开是一片空的星空」
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-34 | 手机微信打开 `/nebula/nexus`，层级星链只有一个空星空：L1/L2 卡片一个都没有，面包屑却还停在「星核总览 · 2 域 / 23 目录 / …」 | 渲染顺序：`clearStage()` 先清屏，然后 `await fetchDocs()` **之后**才画所有卡片。手机上 `/api/nebula/list` 一次慢/挂住，clearStage 已执行、后面一行都不执行 → 整页空白；面包屑停在总览的文案正好证明渲染卡在 await 之前。三处都没有「说一句话」的出口，所以只能看到空星空 | ①三级卡片先同步画完，文档列先摆「读取中…」占位卡，`fetchDocs` 加 4s `AbortController` 超时；失败落一张「文档没取到 · 点我重试」，树接口失败/脚本报错/未捕获 Promise 都弹横幅 ②`stack()` 的 `h > top + h` 恒为假 → 改 `h > bot - top`，手机上 16 篇文档不再顶出屏幕底部 | 已修 |
+| S-35 | 同一页在手机上第二列以后**滑不动**：42 个节点里 26 个在屏幕外，`stage.clientWidth=390 / scrollWidth=1048` | `overflow-x:auto` 写在 `#world` 上，而 `#world` 的宽度就等于内容宽（1048px），它自己永远没有可滚余量；父级 `#stage` 是 `overflow:hidden`，于是右边的列被裁掉且够不到。桌面端也有同类问题：1110/1180/1280 三档最后一列文档卡顶出右边界（超 74/53/8px），卡片在 820 宽还会互相压住 | ①`overflow-x` 移到 `#stage`，`#world` 按内容加宽；手机四列锚点固定 `[0,188,402,650]`，点一级自动把下一列滑到眼前（`stageScrollTo`）②文档列位置不再按估算算，改成取 L3 卡片**实测右边缘 + 26px**，宽度上限按剩余空间收（先给 `.n` 实用 `max-width`，文字自己省略）③「还有 N 篇」一起参与对齐 | 已修 |
+
+证据：
+- `tools/ui/audit.py` 新增 `nexus` 页（`NEXUS` 探针：节点数/上下越界/同高重叠/是否真能横滑/最右卡是否顶出边界，`overflowX` 判可滑而不是看 `scrollLeft`——前者才是真能滑），16 档跑完 **`== FAIL: 0 ==`**；改前：320~414 全报「横向滑不动」、1110/1180/1280 报顶出、820 报重叠 2 处；
+- 故障注入实测：把 `/api/nebula/list` 挂住 → 三级卡片 31 个照常出现、3 张「读取中…」占位，4s 后变「文档没取到 · 点我重试」且底部提示写明「超时 4s」；`/api/nebula/tree` 返回 500 → 横幅「知识树没取到：HTTP 500」；
+- 交互实测（390×844）：`scrollLeft` 0 → 点 L2 → 388（正对 L3 列）→ 点 L3 → 500（到最右，文档列整列进屏）；
+- 截图：`docs/shots/nexus/phone_cascade.png`、`phone_cascade_docs.png`、`pad_cascade.png`、`desk_cascade.png`、`phone_overview.png`、`phone_web.png`；
+- 提交 `f111c67`。
+- 遗留：手机微信 webview 的真实渲染仍只有用户能验（本次全部在 chromium 移动仿真里跑）；若仍白屏，页面现在会把原因写在横幅/底部提示里，截图即可定位。
