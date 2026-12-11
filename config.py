@@ -101,11 +101,13 @@ PORT = int(_env('RAG_PORT', '8765'))
 API_PORT = int(_env('RAG_API_PORT', '8766'))
 MAX_UPLOAD_MB = int(_env('RAG_MAX_UPLOAD_MB', '200'))
 # 配额（T3.9 权限配额）：装在别人机器上必须能兜住磁盘，详见 quota.py
-QUOTA_ATTACH_MB = int(_env('RAG_QUOTA_ATTACH_MB', _env('RAG_MAX_FILE_MB', '100')))
+QUOTA_ATTACH_MB = int(_env('RAG_QUOTA_ATTACH_MB', _env('RAG_MAX_FILE_MB', '1024')))
 QUOTA_INBOX_MB = int(_env('RAG_QUOTA_INBOX_MB', '20480'))
 QUOTA_DATA_MB = int(_env('RAG_QUOTA_DATA_MB', '30720'))
 QUOTA_MAX_SESSIONS = int(_env('RAG_QUOTA_MAX_SESSIONS', '2000'))
-MAX_FILE_MB = int(_env('RAG_MAX_FILE_MB', '100'))
+# 单文件上限。旧值 100MB 会把整本影印 PDF、压缩包、短视频直接挡在门外，
+# 用户看到的是「没有文件通过校验」。收件箱总量仍由 QUOTA_INBOX_MB(20G) 兜底。
+MAX_FILE_MB = int(_env('RAG_MAX_FILE_MB', '1024'))
 # 交付文件目录。做成配置项是为了让测试/试跑不往用户的 exports 里倒垃圾
 # （2026-12-06 实测：跑一遍测试会在 exports 里留下 20 个 年度工作汇报/考核指标）。
 EXPORT_DIR = _env('RAG_EXPORT_DIR', os.path.join(BASE, 'exports'))

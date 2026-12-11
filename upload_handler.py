@@ -10,8 +10,17 @@ import config_manager as cm
 import rag_utils as ru
 
 BASE = os.path.dirname(os.path.abspath(__file__))
+# 能「解析入库」的文档类型。上传不再据此拒绝（见 save_upload）：
+# 2026-12-11 用户实测：整文件夹上传必然夹带图片/压缩包/旧版 Office，
+# 旧版在这里直接拒掉，前端只显示「没有文件通过校验」，看着就是「上传不能用」。
+# 现在改为：任何类型都先收下归档，只有这里列出的才送去解析。
 ALLOWED_EXTS = ('.docx', '.doc', '.pdf', '.pptx', '.xlsx', '.wps',
                 '.md', '.markdown', '.txt', '.csv', '.html')
+
+
+def _parsable(path):
+    """这个文件要不要送去解析（图片/压缩包/音视频只归档不解析）。"""
+    return os.path.splitext(path)[1].lower() in ALLOWED_EXTS
 
 
 def _safe_dir(cfg_value, default):
@@ -53,10 +62,15 @@ def _safe_folder(folder):
 
 
 def safe_seg(seg):
-    """目录段净化: 保留中英文数字与 -_. #，其余替换为 _，限制长度。"""
-    out = re.sub(r'[^\w\u4e00-\u9fff.\-#]+', '_', seg)
-    out = out.strip('._') or 'dir'
-    return out[:64]
+    """目录段净化: 只挡破坏路径的字符，中文与常见标点原样保留。
+
+    旧版用白名单（\\w + 中文），会把「（」「）」「、」「&」统统换成 _，
+    于是往 000其他（含电话表、公司目录） 这类目录上传会落到一个改名后的
+    新目录里（2026-12-11 实测：142 个顶层目录有 23 个会被改名）。
+    """
+    out = _FOLDER_BAD.sub('_', str(seg)).strip()
+    out = out.lstrip('.').strip().rstrip('.')
+    return (out or 'dir')[:120]
 
 
 def file_hash(path):
@@ -87,7 +101,8 @@ def save_upload(filename, data, folder=''):
         pass
     except Exception as e:
         raise ValueError(str(e)) from None
-    name = ru.safe_filename(filename, ALLOWED_EXTS)
+    # 只净化文件名，不卡类型：类型过滤交给入库环节（_parsable）
+    name = ru.safe_filename(filename)
     inbox = _inbox()
     sub = _safe_folder(folder)
     base = ru.ensure_under(os.path.join(inbox, sub), inbox) if sub else inbox
@@ -182,7 +197,7 @@ def process_inbox(limit=None):
             rel = os.path.relpath(p, inbox)
             fn = os.path.basename(rel)
             try:
-                safe = ru.safe_filename(fn, ALLOWED_EXTS)
+                safe = ru.safe_filename(fn)
             except ValueError as e:
                 results.append({'file': rel, 'ok': False, 'error': str(e)})
                 continue
@@ -196,6 +211,12 @@ def process_inbox(limit=None):
                     shutil.move(dst, dst + '.old.' + time.strftime('%Y%m%d%H%M%S'))
                 shutil.move(p, dst)
                 moved += 1
+                # 非文档类（图片/压缩包/音视频/旧版格式）：照常归档，不送解析。
+                # 送进去只会得到「不支持的文件类型」并让文件看起来「没进库」。
+                if not _parsable(dst):
+                    results.append({'file': rel, 'ok': True,
+                                    'skipped': 'not-document', 'chunks': 0})
+                    continue
                 # 下架名单：文件照常归位（免得在收件箱里来回搬），但不进索引
                 try:
                     import unlisted as _unl
