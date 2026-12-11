@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>新版云图 · 逐层星链</title>
+<style>
+:root{
+  --bg:#04070c; --ink:#dbe9f5; --dim:#6b8296; --line:rgba(120,196,255,.16);
+  --teal:#3ee6d0; --cyan:#7fd8ff; --amber:#ffc46b; --violet:#a78bfa;
+  --card:rgba(9,16,25,.74); --card2:rgba(12,22,34,.9);
+  --glow:0 0 27px rgba(80,205,255,.28);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font:400 13px/1.45 "PingFang SC","Microsoft YaHei",-apple-system,"Noto Sans CJK SC",sans-serif;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bg{z-index:0}
+#stage{position:fixed;inset:0;z-index:1;overflow:hidden}
+#world{position:absolute;inset:0;z-index:2}
+#links{z-index:2;pointer-events:none}
+#nodes{position:absolute;inset:0;z-index:3}
+.hdr{position:fixed;z-index:20;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;
+  padding:12px 18px;pointer-events:none;
+  background:linear-gradient(#05090fcc,#05090f00)}
+.hdr .brand{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:.4px;pointer-events:auto}
+.hdr .orb{width:19px;height:19px;border-radius:50%;
+  background:radial-gradient(circle at 38% 34%,#fff,#ffd79a 32%,#ff8a3d 66%,#803006);
+  box-shadow:0 0 16px #ff9a4d88,0 0 34px #ff8a3d44}
+.hdr .tabs{display:flex;gap:6px;pointer-events:auto}
+.hdr .tab{border:1px solid var(--line);background:rgba(9,18,28,.6);color:#9fb6c9;border-radius:999px;
+  padding:6px 14px;font-size:12.5px;cursor:pointer;transition:.18s;white-space:nowrap}
+.hdr .tab:hover{color:#dff2ff;border-color:rgba(120,220,255,.4)}
+.hdr .tab.on{color:#04121a;background:linear-gradient(180deg,#7ff0e4,#35cfc0);border-color:#7ff0e4;
+  box-shadow:0 0 22px #35cfc066;font-weight:600}
+.hdr .crumb{margin-left:auto;color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;max-width:38vw;pointer-events:auto}
+.hdr .crumb b{color:var(--cyan);font-weight:500}
+.hint{position:fixed;z-index:20;left:18px;bottom:14px;color:#5c7284;font-size:11.5px;pointer-events:none}
+.hint b{color:#8fb0c6;font-weight:500}
+
+/* ---------- 节点 ---------- */
+.n{position:absolute;transform:translate(-50%,-50%);cursor:pointer;will-change:transform,opacity;
+  transition:opacity .22s,filter .22s,border-color .18s,box-shadow .18s,background .18s}
+.n.dim{opacity:.19;filter:saturate(.4)}
+.n.chain{border-color:rgba(140,240,255,.55)!important}
+.wrap{display:flex;align-items:center;gap:9px;padding:9px 13px;border-radius:11px;
+  background:var(--card);border:1px solid var(--line);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
+  box-shadow:0 6px 24px #00000066}
+.n:hover .wrap{background:var(--card2);border-color:rgba(126,232,255,.5);box-shadow:var(--glow)}
+.n.on .wrap{border-color:rgba(126,240,255,.75);background:rgba(14,32,44,.95);
+  box-shadow:0 0 0 1px rgba(126,240,255,.34),0 0 34px rgba(70,220,255,.34)}
+.dot{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:var(--cyan);
+  box-shadow:0 0 12px currentColor}
+.dot.amber{background:var(--amber)}
+.dot.violet{background:var(--violet)}
+.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:var(--mw,210px);font-size:12.5px}
+.ct{color:#6f92a8;font-size:11px;flex:0 0 auto;font-variant-numeric:tabular-nums}
+.bdg{font-size:9.5px;padding:1px 5px;border-radius:4px;background:rgba(126,232,255,.11);
+  color:#8fd6ea;border:1px solid rgba(126,232,255,.2);flex:0 0 auto}
+.bdg.warn{background:rgba(255,180,90,.1);color:#f3c587;border-color:rgba(255,180,90,.24)}
+.n.sm .wrap{padding:6px 10px;border-radius:9px}
+.n.sm .nm{font-size:11.5px;max-width:var(--mw,180px)}
+.n.doc .wrap{padding:7px 11px;border-radius:9px;background:rgba(8,14,22,.62)}
+.n.core{border:0;background:0}
+.n.core .wrap{flex-direction:column;gap:2px;padding:15px 22px;border-radius:18px;
+  border-color:rgba(255,196,120,.34);background:rgba(24,16,8,.72);
+  box-shadow:0 0 46px rgba(255,150,60,.22),inset 0 0 22px rgba(255,150,60,.1)}
+.n.core .nm{font-size:15px;font-weight:600;color:#ffe0b4}
+.n.core .ct{color:#e0a469}
+
+/* 卫星（总览） */
+.sat{position:absolute;transform:translate(-50%,-50%);cursor:pointer;text-align:center;
+  transition:opacity .2s}
+.sat .ball{border-radius:50%;background:radial-gradient(circle at 36% 32%,#eaffff,#54d8ea 40%,#0d5f79 78%);
+  box-shadow:0 0 18px #46cbe088,0 0 40px #2fa7c044;margin:0 auto}
+.sat.amber .ball{background:radial-gradient(circle at 36% 32%,#fff4dd,#ffb457 42%,#8a4408 80%);
+  box-shadow:0 0 18px #ffab5588,0 0 40px #d97b2055}
+.sat .lb{margin-top:5px;font-size:11.5px;color:#a9c4d6;white-space:nowrap;max-width:150px;
+  overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px #000}
+.sat:hover .lb{color:#e6f8ff}
+.sat .num{font-size:10px;color:#6d8ba0}
+.sat.dim{opacity:.22}
+.dust{position:absolute;border-radius:50%;background:#8fe9ff;opacity:.5}
+
+/* 关系网标签 */
+.wl{position:absolute;transform:translate(-50%,-50%);font-size:11px;color:#a7c2d4;white-space:nowrap;
+  pointer-events:none;text-shadow:0 1px 6px #000,0 0 14px #000}
+.wl.hot{color:#eafaff}
+.stage-tag{position:absolute;transform:translate(-50%,0);font-size:10.5px;letter-spacing:2px;
+  color:#4f6a7e;text-transform:uppercase;white-space:nowrap}
+
+/* 抽屉 */
+#drawer{position:fixed;z-index:30;top:0;right:0;bottom:0;width:368px;max-width:88vw;
+  background:linear-gradient(180deg,rgba(8,15,24,.97),rgba(6,11,18,.98));
+  border-left:1px solid rgba(120,200,255,.16);transform:translateX(102%);transition:transform .26s ease;
+  box-shadow:-20px 0 60px #000000aa;display:flex;flex-direction:column}
+#drawer.show{transform:none}
+#drawer .dh{padding:16px 18px 12px;border-bottom:1px solid rgba(120,200,255,.1)}
+#drawer .dh .k{color:#5f7f95;font-size:11px;letter-spacing:1px}
+#drawer .dh h3{margin:6px 0 0;font-size:15px;line-height:1.45;color:#eaf7ff;font-weight:600}
+#drawer .db{flex:1;overflow:auto;padding:14px 18px}
+#drawer .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#drawer .chip{font-size:11px;padding:3px 8px;border-radius:5px;border:1px solid var(--line);
+  color:#9dbbd0;background:rgba(126,232,255,.06)}
+#drawer .vals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+#drawer .v{background:rgba(126,232,255,.06);border:1px solid var(--line);border-radius:9px;padding:9px}
+#drawer .v b{display:block;font-size:16px;color:#bff0ff;font-variant-numeric:tabular-nums}
+#drawer .v i{font-size:10.5px;color:#6e8ba0;font-style:normal}
+#drawer .lnk{display:block;text-decoration:none;color:#9fd8ee;border:1px solid rgba(126,232,255,.22);
+  background:rgba(126,232,255,.07);border-radius:9px;padding:9px 11px;margin:7px 0;font-size:12px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#drawer .lnk:hover{background:rgba(126,232,255,.14);color:#dff6ff}
+#drawer .cl{position:absolute;top:12px;right:14px;border:0;background:0;color:#6c8ba0;font-size:19px;
+  cursor:pointer;line-height:1}
+#drawer .cl:hover{color:#cfe9f7}
+#drawer .empty{color:#5d7789;font-size:12px;text-align:center;padding:40px 0}
+
+/* 移动端 */
+@media (max-width:820px){
+  .hdr{padding:9px 12px;gap:9px;flex-wrap:wrap}
+  .hdr .tab{padding:5px 11px;font-size:12px}
+  .hdr .crumb{max-width:100%;order:3;margin:2px 0 0;font-size:11px}
+  #world{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+  .hint{left:12px;bottom:10px;font-size:10.5px}
+  #drawer{width:100%;max-width:100%;border-left:0}
+}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="stage">
+  <div id="world">
+    <canvas id="links"></canvas>
+    <div id="nodes"></div>
+  </div>
+</div>
+
+<div class="hdr">
+  <div class="brand"><span class="orb"></span>新版云图</div>
+  <div class="tabs">
+    <button class="tab on" data-v="cascade">层级星链</button>
+    <button class="tab" data-v="overview">星核总览</button>
+    <button class="tab" data-v="web">关系网</button>
+  </div>
+  <div class="crumb" id="crumb"></div>
+</div>
+<div class="hint" id="hint"></div>
+
+<div id="drawer">
+  <button class="cl" id="dclose">×</button>
+  <div class="dh"><div class="k" id="dk">文档</div><h3 id="dt">—</h3></div>
+  <div class="db" id="db"></div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   新版云图：三种「关系」的表现形式
+   1) 层级星链  L1→L2→L3→文档 列式铺开 + 贝塞尔扇 + 流光（视频主画面）
+   2) 星核总览  星核 + 三层椭圆轨道，可穿梭
+   3) 关系网    文章/实体/概念之间的连线（真实图数据 1,160 点 / 4,200 边）
+   数据：/api/nebula/tree · /api/nebula/list · /api/nebula/doc · /api/nebula
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rr = (a, b) => a + Math.random() * (b - a);
+
+const S = {
+  view: 'cascade',
+  tree: null, graph: null,
+  focus: { dom: 'biz', l2: null, l3: null },
+  nodes: [], links: [], parts: [], W: 0, H: 0,
+  docCache: new Map(), hover: null, raf: 0, t: 0,
+  pan: { x: 0, y: 0, z: 1 }, drag: null,
+};
+
+/* ---------------- 背景：星空 + 星云 ---------------- */
+const bg = $('#bg'), bgc = bg.getContext('2d');
+let stars = [], neb = [], dpr = Math.min(2, window.devicePixelRatio || 1);
+function resize(){
+  S.W = innerWidth; S.H = innerHeight;
+  for (const c of [bg, $('#links')]) { c.width = S.W * dpr; c.height = S.H * dpr; c.style.width = S.W + 'px'; c.style.height = S.H + 'px'; }
+  bgc.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const n = Math.round(S.W * S.H / 9000);
+  stars = Array.from({ length: clamp(n, 120, 420) }, () => ({
+    x: Math.random() * S.W, y: Math.random() * S.H, r: rr(.4, 1.5),
+    a: rr(.14, .62), p: rr(0, 6.28), s: rr(.4, 1.5)
+  }));
+  neb = [
+    { x: S.W * .18, y: S.H * .28, r: Math.max(S.W, S.H) * .52, c: [30, 120, 170, .13] },
+    { x: S.W * .84, y: S.H * .74, r: Math.max(S.W, S.H) * .46, c: [90, 50, 150, .10] },
+    { x: S.W * .62, y: S.H * .14, r: Math.max(S.W, S.H) * .34, c: [20, 160, 150, .07] },
+  ];
+  redraw();
+}
+addEventListener('resize', () => { resize(); redraw(); });
+
+function drawBg(t){
+  bgc.fillStyle = '#04070c'; bgc.fillRect(0, 0, S.W, S.H);
+  for (const b of neb) {
+    const dx = Math.sin(t * .00007 + b.x) * 26, dy = Math.cos(t * .00005 + b.y) * 22;
+    const g = bgc.createRadialGradient(b.x + dx, b.y + dy, 0, b.x + dx, b.y + dy, b.r);
+    g.addColorStop(0, `rgba(${b.c[0]},${b.c[1]},${b.c[2]},${b.c[3]})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    bgc.fillStyle = g; bgc.fillRect(0, 0, S.W, S.H);
+  }
+  bgc.save();
+  const mx = (S.mx || 0) * 8, my = (S.my || 0) * 8;
+  for (const s of stars) {
+    const tw = .55 + .45 * Math.sin(t * .0016 * s.s + s.p);
+    bgc.globalAlpha = s.a * tw;
+    bgc.fillStyle = s.r > 1.15 ? '#dff4ff' : '#9cc6e0';
+    bgc.beginPath(); bgc.arc(s.x + mx * s.r, s.y + my * s.r, s.r, 0, 6.283); bgc.fill();
+  }
+  bgc.restore();
+}
+addEventListener('pointermove', e => {
+  S.mx = (e.clientX / S.W - .5) * 2; S.my = (e.clientY / S.H - .5) * 2;
+});
+
+/* ---------------- 舞台工具 ---------------- */
+const world = $('#world'), nodesEl = $('#nodes'), lc = $('#links'), ctx = lc.getContext('2d');
+function clearStage(){
+  nodesEl.innerHTML = ''; S.nodes = []; S.links = []; S.parts = []; S.hover = null;
+  world.style.overflowX = ''; world.scrollLeft = 0;
+}
+function anchor(n){ return { x: n.x + (n.tipL ? -n.w / 2 : n.w / 2), y: n.y }; }
+
+function mkNode(o){
+  const n = Object.assign({ kind: 'chip', w: 200, h: 40, dim: false }, o);
+  const d = el('div', 'n ' + (n.cls || ''));
+  d.style.left = n.x + 'px'; d.style.top = n.y + 'px';
+  d.style.setProperty('--mw', (n.mw || 210) + 'px');
+  d.innerHTML = n.html;
+  const wrap = d.firstElementChild;
+  n.el = d; n.wrap = wrap;
+  if (wrap) { n.w = wrap.offsetWidth || n.w; n.h = wrap.offsetHeight || n.h; }
+  if (n.onClick) d.addEventListener('click', ev => { ev.stopPropagation(); n.onClick(n); });
+  if (n.onEnter) {
+    d.addEventListener('pointerenter', () => { S.hover = n; n.onEnter(n); redrawLinks(); });
+    d.addEventListener('pointerleave', () => { S.hover = null; redrawLinks(); });
+  }
+  nodesEl.appendChild(d); S.nodes.push(n);
+  return n;
+}
+function chipHtml(name, count, opt){
+  opt = opt || {};
+  const dot = `<span class="dot ${opt.color || ''}"></span>`;
+  const ct = count != null ? `<span class="ct">${count}</span>` : '';
+  const bd = opt.badge ? `<span class="bdg ${opt.badgeCls || ''}">${opt.badge}</span>` : '';
+  return `<div class="wrap">${dot}<span class="nm">${esc(name)}</span>${bd}${ct}</div>`;
+}
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+/* ---------------- 连线 + 流光 ---------------- */
+function curve(a, b){
+  const dx = Math.max(40, Math.abs(b.x - a.x) * .52);
+  return { a, b, c1: { x: a.x + dx, y: a.y }, c2: { x: b.x - dx, y: b.y } };
+}
+function bez(p, t){
+  const u = 1 - t;
+  return {
+    x: u * u * u * p.a.x + 3 * u * u * t * p.c1.x + 3 * u * t * t * p.c2.x + t * t * t * p.b.x,
+    y: u * u * u * p.a.y + 3 * u * u * t * p.c1.y + 3 * u * t * t * p.c2.y + t * t * t * p.b.y
+  };
+}
+let linkAnim = 0;
+function redrawLinks(){
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, S.W, S.H);
+  const hot = S.hover;
+  for (const L of S.links) {
+    const on = !hot || hot === L.a || hot === L.b || (hot.chain && (hot.chain.includes(L.a) || hot.chain.includes(L.b)));
+    const dim = !on;
+    const p = curve(anchor(L.a), anchor(L.b));
+    ctx.beginPath();
+    ctx.moveTo(p.a.x, p.a.y);
+    ctx.bezierCurveTo(p.c1.x, p.c1.y, p.c2.x, p.c2.y, p.b.x, p.b.y);
+    ctx.lineCap = 'round';
+    if (dim) { ctx.strokeStyle = 'rgba(96,170,205,.10)'; ctx.lineWidth = .8; }
+    else {
+      const g = ctx.createLinearGradient(p.a.x, p.a.y, p.b.x, p.b.y);
+      const strong = L.a.on || L.b.on;
+      g.addColorStop(0, strong ? 'rgba(150,240,255,.85)' : 'rgba(120,210,245,.42)');
+      g.addColorStop(1, strong ? 'rgba(90,220,235,.55)' : 'rgba(110,190,225,.20)');
+      ctx.strokeStyle = g;
+      ctx.lineWidth = strong ? 1.6 : 1.05;
+      ctx.shadowColor = 'rgba(90,225,255,.55)'; ctx.shadowBlur = strong ? 12 : 7;
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    // 端点光点
+    if (!dim) {
+      ctx.fillStyle = 'rgba(180,245,255,.9)';
+      ctx.beginPath(); ctx.arc(p.b.x, p.b.y, L.b.on || L.a.on ? 2.1 : 1.5, 0, 6.283); ctx.fill();
+    }
+  }
+}
+function drawParticles(t){
+  if (S.view !== 'cascade') return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const P of S.parts) {
+    for (const q of P.dots) {
+      const u = ((t * q.sp + q.off) % 1);
+      const p0 = bez(P.p, u);
+      const a = .9 * Math.sin(Math.PI * u) * (P.hot ? 1 : .5);
+      ctx.globalAlpha = clamp(a, 0, 1);
+      const g = ctx.createRadialGradient(p0.x, p0.y, 0, p0.x, p0.y, 4.2);
+      g.addColorStop(0, 'rgba(220,255,255,.95)');
+      g.addColorStop(.4, 'rgba(120,235,255,.55)');
+      g.addColorStop(1, 'rgba(80,200,240,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p0.x, p0.y, 4.2, 0, 6.283); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function buildParticles(){
+  S.parts = [];
+  for (const L of S.links) {
+    const p = curve(anchor(L.a), anchor(L.b));
+    const dots = Array.from({ length: 2 }, (_, i) => ({ off: i * .5 + Math.random() * .18, sp: .00016 + Math.random() * .00012 }));
+    S.parts.push({ p, dots, hot: L.a.on || L.b.on });
+  }
+}
+
+/* ---------------- 视图 1：层级星链（视频主画面） ---------------- */
+function colX(i, vw){
+  if (vw < 820) return 100 + i * 232;
+  const m = Math.min(1260, vw - 260);
+  const xs = [.5 - m / 2 + 62, .5 - m / 2 + 250, .5 - m / 2 + 560, .5 - m / 2 + 890];
+  return vw * xs[i];
+}
+async function renderCascade(){
+  clearStage();
+  const vw = S.W, vh = S.H;
+  world.style.width = vw < 820 ? (100 + 4 * 232) + 'px' : vw + 'px';
+  world.style.height = vh + 'px';
+  lc.width = (vw < 820 ? 100 + 4 * 232 : vw) * dpr;
+  lc.height = vh * dpr;
+
+  const doms = S.tree.domains || [];
+  let dom = doms.find(d => d.id === S.focus.dom) || doms[0];
+  if (!dom) return;
+  S.focus.dom = dom.id;
+  const l2s = dom.children || [];
+  let l2 = l2s.find(c => c.id === S.focus.l2) || l2s[0];
+  if (!l2) return;
+  S.focus.l2 = l2.id;
+  const l3s = (l2.children || []).slice().sort((a, b) => b.n - a.n);
+  let l3 = l3s.find(c => c.id === S.focus.l3) || l3s[0];
+  S.focus.l3 = l3 ? l3.id : null;
+
+  const docs = await fetchDocs(l3 ? l3.id : l2.id);
+
+  const y0 = Math.max(78, vh * .5 - 230);
+  const step = vw < 820 ? 50 : 44;
+  const stack = (n, cnt, gap) => {
+    const g = gap || step;
+    const h = (cnt - 1) * g;
+    let y = clamp(vh * .5 - h / 2, 76 + g, vh - 56 - h);
+    if (h > vh - 170) y = 84;
+    return { y0: y, g: h > vh - 170 ? clamp((vh - 200) / Math.max(1, cnt - 1), 22, g) : g };
+  };
+
+  // L1
+  const L1x = vw < 820 ? 62 : colX(0, vw);
+  const dGroup = [];
+  const st1 = stack(0, doms.length, 52);
+  doms.forEach((d, i) => {
+    const on = d.id === dom.id;
+    const n = mkNode({
+      x: L1x + 78, y: st1.y0 + i * 52, cls: 'l1' + (on ? ' on' : ''), mw: 150,
+      html: chipHtml(d.name, d.n, { color: d.id === 'biz' ? 'amber' : '' }),
+      onClick: () => { S.focus = { dom: d.id, l2: null, l3: null }; renderCascade(); }
+    });
+    n.on = on; n.chain = []; dGroup.push(n);
+  });
+
+  // L2
+  const L2x = vw < 820 ? 62 + 232 : colX(1, vw);
+  const st2 = stack(1, l2s.length);
+  const l2Nodes = l2s.map((c, i) => {
+    const on = c.id === l2.id;
+    const n = mkNode({
+      x: L2x + 118, y: st2.y0 + i * st2.g, cls: 'sm' + (on ? ' on' : ''), mw: 196,
+      html: chipHtml(c.name, c.n, { color: 'violet', badge: c.children ? c.children.length + '类' : null }),
+      onClick: () => { S.focus.l2 = c.id; S.focus.l3 = null; renderCascade(); }
+    });
+    n.on = on; return n;
+  });
+
+  // L3
+  const L3x = vw < 820 ? 62 + 464 : colX(2, vw);
+  const show3 = l3s.slice(0, vw < 820 ? 18 : 14);
+  const st3 = stack(2, show3.length);
+  const l3Nodes = show3.map((c, i) => {
+    const on = c.id === (l3 && l3.id);
+    const n = mkNode({
+      x: L3x + 112, y: st3.y0 + i * st3.g, cls: 'sm' + (on ? ' on' : ''), mw: 188,
+      html: chipHtml(c.name, c.n, {}),
+      onClick: () => { S.focus.l3 = c.id; renderCascade(); }
+    });
+    n.on = on; return n;
+  });
+  if (l3s.length > show3.length) {
+    mkNode({ x: L3x + 112, y: st3.y0 + show3.length * st3.g + 6, cls: 'sm', mw: 188,
+      html: `<div class="wrap"><span class="dot"></span><span class="nm">还有 ${l3s.length - show3.length} 个主题</span></div>`,
+      onClick: () => openListDrawer(l2, l3s.slice(show3.length)) });
+  }
+
+  // 文档列
+  const Dx = vw < 820 ? 62 + 696 : colX(3, vw);
+  const items = (docs.items || []);
+  const showD = items.slice(0, vw < 820 ? 16 : 12);
+  const st4 = stack(3, Math.max(1, showD.length), Math.max(38, st3.g - 4));
+  const docNodes = showD.map((it, i) => {
+    const n = mkNode({
+      x: Dx + 118, y: st4.y0 + i * st4.g, cls: 'doc sm', mw: 210,
+      html: `<div class="wrap"><span class="dot violet"></span><span class="nm">${esc(short(it.name))}</span>` +
+            (it.exists ? '' : '<span class="bdg warn">仅索引</span>') + `</div>`,
+      onClick: () => openDoc(it)
+    });
+    return n;
+  });
+  if ((docs.total || 0) > showD.length) {
+    mkNode({ x: Dx + 118, y: st4.y0 + showD.length * st4.g + 4, cls: 'doc sm', mw: 210,
+      html: `<div class="wrap"><span class="dot"></span><span class="nm">还有 ${docs.total - showD.length} 篇</span></div>`,
+      onClick: () => openDocListDrawer(l3 || l2, docs.total) });
+  }
+
+  // 连线：L1选中→全部L2；L2选中→全部L3；L3选中→全部文档
+  const anchorP = i => 0;
+  const selL1 = dGroup.find(n => n.on);
+  const selL2 = l2Nodes.find(n => n.on);
+  const selL3 = l3Nodes.find(n => n.on);
+  S.links = [];
+  l2Nodes.forEach(n => { if (selL1) S.links.push({ a: selL1, b: n }); });
+  l3Nodes.forEach(n => { if (selL2) S.links.push({ a: selL2, b: n }); });
+  docNodes.forEach(n => { if (selL3) S.links.push({ a: selL3, b: n }); });
+  buildParticles();
+
+  // 列标题
+  [[L1x, 36, '层级 L1'], [L2x, 200, 'L2 · 目录'], [L3x, 200, 'L3 · 主题'], [Dx, 200, '文档']].forEach(([x, w, t]) => {
+    const d = el('div', 'stage-tag', t);
+    d.style.left = (x + w / 2) + 'px'; d.style.top = '52px';
+    nodesEl.appendChild(d);
+  });
+
+  // 面包屑 + 提示
+  $('#crumb').innerHTML = `L1 <b>${esc(dom.name)}</b> · L2 <b>${esc(l2.name)}</b>` + (l3 ? ` · L3 <b>${esc(l3.name)}</b>` : '');
+  $('#hint').innerHTML = '点卡片逐级下钻 · 悬停看归属链 · <b>L1→L2→L3→文档</b> 每一跳都是一条贝塞尔流光';
+
+  redrawLinks();
+  if (vw < 820) {
+    // 手机上滚到「L2 选中」处，让主视线落在当前层级
+    world.scrollLeft = Math.max(0, 232 - 24);
+  }
+}
+function short(s){
+  s = String(s || '');
+  return s.replace(/\.(docx|doc|xlsx|xls|pptx|ppt|pdf|md|txt)$/i, '');
+}
+async function fetchDocs(node){
+  if (S.docCache.has(node)) return S.docCache.get(node);
+  const lim = S.W < 820 ? 18 : 14;
+  try {
+    const r = await fetch('/api/nebula/list?node=' + encodeURIComponent(node) + '&limit=' + lim);
+    const j = await r.json();
+    S.docCache.set(node, j); return j;
+  } catch (e) { return { items: [], total: 0 }; }
+}
+
+/* ---------------- 视图 2：星核总览 ---------------- */
+function renderOverview(){
+  clearStage();
+  const vw = S.W, vh = S.H;
+  world.style.width = vw + 'px'; world.style.height = vh + 'px';
+  lc.width = vw * dpr; lc.height = vh * dpr;
+
+  const cx = vw < 820 ? vw * .5 : vw * .46, cy = vh * .54;
+  const R1 = vw < 820 ? Math.min(vw * .34, 190) : Math.min(vw * .17, vh * .30, 250);
+  const R2 = R1 * 1.62, R3 = R1 * 2.02;
+
+  // 星核
+  const core = mkNode({
+    kind: 'core', x: cx, y: cy, cls: 'core', mw: 200,
+    html: `<div class="wrap"><span class="nm">知识中枢</span><span class="ct">17,795 节点 · 102,036 关系</span></div>`,
+    onClick: () => { S.view = 'cascade'; syncTabs(); renderCascade(); }
+  });
+
+  const doms = S.tree.domains || [];
+  const domNodes = [];
+  doms.forEach((d, i) => {
+    const a = -Math.PI / 2 + i * Math.PI + (i ? .35 : -.35);
+    const x = cx + Math.cos(a) * R1, y = cy + Math.sin(a) * R1 * .78;
+    const n = mkNode({
+      x, y, cls: 'sat ' + (d.id === 'biz' ? 'amber' : ''), mw: 150,
+      html: `<div class="ball" style="width:${vw < 820 ? 34 : 44}px;height:${vw < 820 ? 34 : 44}px"></div>` +
+            `<div class="lb">${esc(d.name)}</div><div class="num">${d.n} 篇</div>`,
+      onClick: () => { S.focus = { dom: d.id, l2: null, l3: null }; S.view = 'cascade'; syncTabs(); renderCascade(); }
+    });
+    n.sat = { a, r: 1, c: d.id === 'biz' ? 'amber' : '' };
+    n.chain = [core]; domNodes.push(n);
+  });
+
+  // 第二环：L2
+  const l2all = [];
+  doms.forEach(d => (d.children || []).forEach(c => l2all.push({ ...c, dom: d.id })));
+  const l2Nodes = [];
+  l2all.slice(0, 26).forEach((c, i) => {
+    const a = (i / Math.min(26, l2all.length)) * Math.PI * 2 - Math.PI / 2;
+    const x = cx + Math.cos(a) * R2, y = cy + Math.sin(a) * R2 * .78;
+    const amber = c.dom === 'biz';
+    const n = mkNode({
+      x, y, cls: 'sat ' + (amber ? 'amber' : ''), mw: 130,
+      html: `<div class="ball" style="width:${vw < 820 ? 14 : 18}px;height:${vw < 820 ? 14 : 18}px"></div>` +
+            `<div class="lb">${esc(c.name)}</div>`,
+      onClick: () => { S.focus = { dom: c.dom, l2: c.id, l3: null }; S.view = 'cascade'; syncTabs(); renderCascade(); }
+    });
+    n.sat = { a, r: 2 }; n.chain = [core];
+    l2Nodes.push(n);
+  });
+
+  S.links = [...domNodes.map(n => ({ a: core, b: n })), ...l2Nodes.map(n => ({ a: core, b: n }))];
+  // 轨道环
+  S.orbits = [
+    { cx, cy, r: R1, e: .78, c: 'rgba(126,232,255,.10)' },
+    { cx, cy, r: R2, e: .78, c: 'rgba(126,232,255,.07)' },
+    { cx, cy, r: R3, e: .78, c: 'rgba(255,190,110,.06)' },
+  ];
+  S.core = { x: cx, y: cy, r: R1 * .5 };
+
+  $('#crumb').innerHTML = `星核总览 · <b>2 域 / 23 目录 / 数百主题 / 9,674 文档</b>`;
+  $('#hint').innerHTML = '点任意卫星钻进层级星链 · 拖动/滚轮在关系网里漫游 · <b>总览看规模，星链看归属</b>';
+  redrawLinks();
+}
+
+/* ---------------- 视图 3：关系网 ---------------- */
+const CL = {
+  entity: { c: '#6fe3ff', n: '实体' }, concept: { c: '#a78bfa', n: '概念' },
+  source: { c: '#ffc46b', n: '文档' }, conversation: { c: '#34d399', n: '对话' },
+  idea: { c: '#f472b6', n: '想法' }, decision: { c: '#fb7185', n: '决策' },
+};
+async function renderWeb(){
+  clearStage();
+  $('#nodes').innerHTML = '';
+  if (!S.graph) {
+    try { S.graph = await (await fetch('/api/nebula')).json(); } catch (e) { S.graph = { nodes: [], links: [] }; }
+  }
+  const vw = S.W, vh = S.H;
+  world.style.width = vw + 'px'; world.style.height = vh + 'px';
+  lc.width = vw * dpr; lc.height = vh * dpr;
+
+  const G = S.graph, ns = G.nodes || [], ls = G.links || [];
+  const byId = new Map(ns.map(n => [n.id, n]));
+  let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+  ns.forEach(n => { minx = Math.min(minx, n.x); maxx = Math.max(maxx, n.x); miny = Math.min(miny, n.y); maxy = Math.max(maxy, n.y); });
+  if (!isFinite(minx)) { minx = maxx = miny = maxy = 0; }
+  const pad = 90;
+  const sx = (vw - pad * 2) / Math.max(1, maxx - minx), sy = (vh - pad * 2 - 40) / Math.max(1, maxy - miny);
+  const s = Math.min(sx, sy);
+  const ox = vw / 2 - (minx + maxx) / 2 * s, oy = vh / 2 + 16 - (miny + maxy) / 2 * s;
+  const px = n => n.x * s + ox, py = n => n.y * s + oy;
+
+  const degs = ns.map(n => n.d || 0).sort((a, b) => a - b);
+  const hi = degs[Math.floor(degs.length * .97)] || 1;
+
+  // 连线（画在 canvas 上，用 CSS 尺寸坐标）
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, vw, vh);
+  ctx.save();
+  const cnt = {};
+  for (const L of ls) {
+    const a = byId.get(L.from), b = byId.get(L.to);
+    if (!a || !b) continue;
+    const x1 = px(a), y1 = py(a), x2 = px(b), y2 = py(b);
+    const w = clamp((L.w || 1) / 90, .03, .5);
+    const k = L.from + '|' + L.to;
+    cnt[k] = (cnt[k] || 0) + 1;
+    const bow = ((cnt[k] % 2) ? 1 : -1) * Math.min(46, Math.hypot(x2 - x1, y2 - y1) * .12);
+    const mx = (x1 + x2) / 2 - (y2 - y1) * .001 * bow * 6;
+    const my = (y1 + y2) / 2 + (x2 - x1) * .001 * bow * 6;
+    const ca = CL[a.cluster] ? CL[a.cluster].c : '#7fd8ff';
+    ctx.globalAlpha = w;
+    ctx.strokeStyle = ca;
+    ctx.lineWidth = .6 + (L.w || 1) / 260;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+  }
+  ctx.restore();
+
+  // 节点：按簇着色的小球 + 高连接度标签
+  const webNodes = [];
+  const labelTop = ns.slice().sort((a, b) => (b.d || 0) - (a.d || 0)).slice(0, 34);
+  for (const n of ns) {
+    const d = n.d || 0;
+    const r = clamp(1.4 + Math.log10(d + 1) * 1.55, 1.4, 7.2);
+    const col = CL[n.cluster] ? CL[n.cluster].c : '#7fd8ff';
+    const isLabel = labelTop.includes(n);
+    const x = px(n), y = py(n);
+    const dot = el('div', 'n');
+    dot.style.cssText = `left:${x}px;top:${y}px;width:${r * 2 + 8}px;height:${r * 2 + 8}px;
+      border-radius:50%;background:radial-gradient(circle at 40% 38%,#fff,${col} 45%,${col}22 78%);
+      box-shadow:0 0 ${6 + r * 1.4}px ${col}66;opacity:${d > 6 ? 1 : .6};mix-blend-mode:screen`;
+    dot.title = n.label;
+    nodesEl.appendChild(dot);
+    webNodes.push({ el: dot, n, r, x, y });
+    if (isLabel) {
+      const lb = el('div', 'wl', short(n.label).slice(0, 14));
+      lb.style.left = x + 'px'; lb.style.top = (y + r + 10) + 'px';
+      nodesEl.appendChild(lb);
+    }
+  }
+  // 图例
+  const lg = el('div', 'n');
+  lg.style.cssText = 'left:18px;bottom:44px;transform:none;display:flex;gap:14px;flex-wrap:wrap;max-width:70vw';
+  lg.innerHTML = Object.entries(CL).map(([k, v]) =>
+    `<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#8ea8bb">
+       <i style="width:7px;height:7px;border-radius:50%;background:${v.c};box-shadow:0 0 8px ${v.c}"></i>${v.n}</span>`).join('');
+  nodesEl.appendChild(lg);
+
+  S.links = []; S.webNodes = webNodes;
+  $('#crumb').innerHTML = `${ns.length} 点 / ${ls.length} 边（抽样）· 全库 <b>17,795</b> 点 / <b>102,036</b> 关系`;
+  $('#hint').innerHTML = '点图例里的色块看各类关系 · 点节点看它的邻居 · <b>关系网讲“文章↔文章 / 概念↔实体”</b>';
+  redrawLinks();
+}
+
+/* ---------------- 抽屉 ---------------- */
+function openDrawer(kind, title, html){
+  $('#dk').textContent = kind; $('#dt').textContent = title; $('#db').innerHTML = html;
+  $('#drawer').classList.add('show');
+}
+$('#dclose').onclick = () => $('#drawer').classList.remove('show');
+
+async function openDoc(it){
+  openDrawer('文档', short(it.name), '<div class="empty">读取中…</div>');
+  let meta = {};
+  try { meta = await (await fetch('/api/nebula/doc?src=' + encodeURIComponent(it.path))).json(); } catch (e) {}
+  const chain = meta.chain || [];
+  const nb = meta.neighbors || [];
+  const html = `
+    <div class="row">${(meta.galaxy ? `<span class="chip">${esc(meta.galaxy)}</span>` : '')}
+      ${(meta.topic ? `<span class="chip">${esc(meta.topic)}</span>` : '')}
+      ${it.exists ? '<span class="chip">有文件</span>' : '<span class="chip">仅索引</span>'}
+      ${meta.has_text ? '<span class="chip">有正文</span>' : ''}</div>
+    <div class="vals">
+      <div class="v"><b>${meta.degree != null ? meta.degree : (nb.length || 0)}</b><i>关联</i></div>
+      <div class="v"><b>${meta.words ? (meta.words > 1000 ? (meta.words / 1000).toFixed(1) + 'k' : meta.words) : '—'}</b><i>字数</i></div>
+      <div class="v"><b>${meta.month || '—'}</b><i>归档月</i></div>
+    </div>
+    ${chain.length ? `<div style="color:#5f7f95;font-size:11px;margin:2px 0 6px">归属链</div>` +
+      chain.map(c => `<a class="lnk" href="#" onclick="return false">${esc(c)}</a>`).join('') : ''}
+    <div style="color:#5f7f95;font-size:11px;margin:14px 0 6px">关系邻居 ${nb.length}</div>
+    ${nb.length ? nb.map(x => `<span class="chip" style="margin:0 5px 5px 0;display:inline-block">${esc(x.name || x)}</span>`).join('')
+               : '<div class="empty">这篇没有强关联邻居，但它在“文档”簇里，按目录归属可见</div>'}
+    ${it.exists ? `<a class="lnk" style="margin-top:16px" target="_blank" href="/api/nebula/doc/view?src=${encodeURIComponent(it.path)}">打开正文预览 →</a>` : ''}
+  `;
+  $('#db').innerHTML = html;
+}
+function openListDrawer(l2, rest){
+  openDrawer('主题', (l2 ? l2.name : '') + ' · 其余主题', rest.map(t =>
+    `<a class="lnk" href="#" onclick="return false">${esc(t.name)} <span style="color:#6c8ba0">${t.n}</span></a>`).join(''));
+}
+function openDocListDrawer(node, total){
+  openDrawer('文档', (node ? node.name : '') + ' · 全部', `<div class="empty">共 ${total} 篇，进入 /nebula 看完整清单</div>` +
+    `<a class="lnk" target="_blank" href="/nebula">在知识星云里打开 →</a>`);
+}
+
+/* ---------------- 帧循环 ---------------- */
+function loop(t){
+  S.t = t;
+  drawBg(t);
+  if (S.view === 'web' || S.view === 'overview') {
+    // 背景已画；轨道环叠加
+    if (S.orbits) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, S.W, S.H);
+      for (const o of S.orbits) {
+        ctx.beginPath();
+        ctx.ellipse(o.cx, o.cy, o.r, o.r * o.e, 0, 0, 6.283);
+        ctx.strokeStyle = o.c; ctx.lineWidth = 1; ctx.stroke();
+      }
+      // 星核光晕
+      if (S.core) {
+        const g = ctx.createRadialGradient(S.core.x, S.core.y, 0, S.core.x, S.core.y, S.core.r * 1.9);
+        g.addColorStop(0, 'rgba(255,240,215,.55)');
+        g.addColorStop(.28, 'rgba(255,178,86,.22)');
+        g.addColorStop(1, 'rgba(255,140,60,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(S.core.x, S.core.y, S.core.r * 1.9, 0, 6.283); ctx.fill();
+        const pul = .5 + .5 * Math.sin(t * .0021);
+        ctx.strokeStyle = `rgba(255,196,120,${.10 + pul * .12})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(S.core.x, S.core.y, S.core.r * (.9 + pul * .12), 0, 6.283); ctx.stroke();
+      }
+      redrawLinks();
+    }
+  } else {
+    redrawLinks();
+    drawParticles(t);
+  }
+  requestAnimationFrame(loop);
+}
+
+function syncTabs(){
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
+}
+function dispatch(){
+  if (S.view === 'cascade') renderCascade();
+  else if (S.view === 'overview') renderOverview();
+  else renderWeb();
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', async () => {
+  S.view = b.dataset.v; syncTabs(); S.orbits = null; S.core = null;
+  $('#drawer').classList.remove('show');
+  await dispatch();
+}));
+
+async function boot(){
+  resize();
+  requestAnimationFrame(loop);
+  try { S.tree = await (await fetch('/api/nebula/tree')).json(); } catch (e) { S.tree = { domains: [] }; }
+  await renderCascade();
+}
+boot();
+</script>
+</body>
+</html>
