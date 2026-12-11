@@ -927,7 +927,7 @@ function renderOverview(){
   const l2all = [];
   doms.forEach(d => (d.children || []).forEach(c => l2all.push({ ...c, dom: d.id })));
   l2all.sort((a, b) => b.n - a.n);
-  const list = l2all.slice(0, tiny ? 6 : compact ? 11 : l2all.length);
+  const list = l2all.slice(0, tiny ? 7 : compact ? 11 : l2all.length);
   S.galDust = buildGalDust(compact, cx, cy, Rm, tilt);
 
   const star = { x: cx, y: cy, w: 0, h: 0 };
@@ -982,8 +982,8 @@ function renderOverview(){
     return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * tilt };
   });
   // 位置松弛：名字是横排的，两个球一近，字就互相压住（巡检的「同高压住」正是这条）
-  const estW = c => compact ? (tiny ? 54 : 74) : Math.min(132, 18 + c.name.length * 11);
-  const estH = tiny ? 52 : compact ? 86 : 78;
+  const estW = c => compact ? (tiny ? 58 : 74) : Math.min(132, 18 + c.name.length * 11);
+  const estH = tiny ? 62 : compact ? 86 : 78;
   const iters = compact ? 140 : 90;
   for (let it = 0; it < iters; it++) {
     let moved = false;
@@ -1000,7 +1000,7 @@ function renderOverview(){
     }
     pos.forEach(p => {
       p.x = clamp(p.x, padX, vw - padX);
-      p.y = clamp(p.y, (compact ? hdrB + 40 : 104), coreY - (compact ? 54 : 46));
+      p.y = clamp(p.y, (compact ? hdrB + 40 : 104), coreY - (tiny ? 34 : compact ? 54 : 46));
     });
     if (!moved) break;
   }
