@@ -291,6 +291,17 @@ function drawStar(cx, cy, R, t){
 }
 
 
+/* -------- 根前缀 --------
+   页面可能挂在前缀下（远程访问/反代常见：https://host/app/xxx/nebula/nexus）。
+   现在写死 /api/... 会跳出前缀，网关对前缀外的路径一律 404 —— 手机实测就是这个。
+   ROOT 由当前地址推出：/nebula/nexus → ''；/app/xxx/nebula/nexus → '/app/xxx'。 */
+const ROOT = (() => {
+  const p = location.pathname.replace(/\/index\.html$/, '');
+  const m = p.match(/^(.*?)\/?nebula\/nexus\/?$/);
+  return m ? (m[1] || '') : '';
+})();
+const withRoot = u => (u.charAt(0) === '/' ? ROOT + u : u);
+
 /* -------- 取数：两条路径，同一条数据 --------
    /api/nebula/* 是规范入口；/nebula/data/* 是它的同源别名。
    手机上常见「页面能开、/api 全 404」，那不是服务坏了，是网关把 /api 前缀截走了。 */
@@ -302,9 +313,9 @@ async function fetchJSON(paths, ms){
     const ctl = new AbortController();
     const timer = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, ms || 8000);
     try {
-      const r = await fetch(u, { signal: ctl.signal, cache: 'no-store' });
+      const r = await fetch(withRoot(u), { signal: ctl.signal, cache: 'no-store' });
       clearTimeout(timer);
-      if (!r.ok) { last = 'HTTP ' + r.status + ' · ' + u; DIAG[u] = 'HTTP ' + r.status; continue; }
+      if (!r.ok) { last = 'HTTP ' + r.status + ' · ' + withRoot(u); DIAG[u] = 'HTTP ' + r.status; continue; }
       const j = await r.json();
       const dt = Math.round((window.performance || Date).now() - t0);
       DIAG[u] = 'ok ' + dt + 'ms';
@@ -313,7 +324,7 @@ async function fetchJSON(paths, ms){
       clearTimeout(timer);
       const why = (e && e.name === 'AbortError') ? ('超时 ' + Math.round((ms || 8000) / 1000) + 's')
                  : ((e && e.message) || '网络错误');
-      last = why + ' · ' + u;
+      last = why + ' · ' + withRoot(u);
       DIAG[u] = why;
     }
   }
@@ -1035,7 +1046,7 @@ async function openDoc(it){
     <div style="color:#5f7f95;font-size:11px;margin:14px 0 6px">关系邻居 ${nb.length}</div>
     ${nb.length ? nb.map(x => `<span class="chip" style="margin:0 5px 5px 0;display:inline-block">${esc(x.name || x)}</span>`).join('')
                : '<div class="empty">这篇没有强关联邻居，但它在“文档”簇里，按目录归属可见</div>'}
-    ${it.exists ? `<a class="lnk" style="margin-top:16px" target="_blank" href="/nebula/data/view?src=${encodeURIComponent(it.path)}">打开正文预览 →</a>` : ''}
+    ${it.exists ? `<a class="lnk" style="margin-top:16px" target="_blank" href="${ROOT}/nebula/data/view?src=${encodeURIComponent(it.path)}">打开正文预览 →</a>` : ''}
   `;
   $('#db').innerHTML = html;
 }
