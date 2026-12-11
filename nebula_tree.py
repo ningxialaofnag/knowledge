@@ -276,3 +276,193 @@ def relations():
     for s in d.get('docs') or []:
         docs.append(doc_meta(s))
     return {'docs': docs, 'edges': d.get('edges') or []}
+
+
+# ── 单篇文档的「详细页」数据 ──────────────────────────────────────────────
+# 用户 2026-12-11 的原话：「到最后这个详细页的时候就还是有问题……关联性也没有」。
+# 旧接口 doc_meta 只给 12 个邻居的「名字+类型」，既不可点、也不说为什么相关，
+# 所以详情页只有几个标签。这里补三件能点、能说清依据的东西：
+#   ① 归属链（域 › 星系 › 目录），点一下回到那一层
+#   ② 同主题文档（同一个 L3 下的兄弟篇，不依赖图谱抽没抽过）
+#   ③ 共用实体 / 相似文档（来自图谱，edge 上写着 why）
+# 图谱 17,795 点 / 102,036 边，每次请求全扫太浪费，按 (点数, 边数) 缓存邻接索引。
+_GI = {'key': None, 'e2d': {}, 'd2e': {}, 'd2d': {}, 'label': {}}
+
+
+def _graph_adj():
+    import app
+    g = app.get_graph()
+    nodes = g.get('nodes') or {}
+    edges = g.get('edges') or []
+    key = (len(nodes), len(edges))
+    if _GI['key'] == key:
+        return _GI
+    e2d, d2e, d2d, label = {}, {}, {}, {}
+    typ = {}
+    for k, n in nodes.items():
+        typ[k] = n.get('type') or ''
+        label[k] = n.get('label') or k.split(':', 1)[-1]
+    for e in edges:
+        a, b = e.get('from'), e.get('to')
+        w = e.get('weight') or 1
+        ta, tb = typ.get(a, ''), typ.get(b, '')
+        if ta == 'source' and tb in ('entity', 'concept'):
+            d2e.setdefault(a, {})[b] = d2e.get(a, {}).get(b, 0) + w
+            e2d.setdefault(b, {})[a] = e2d.get(b, {}).get(a, 0) + w
+        elif tb == 'source' and ta in ('entity', 'concept'):
+            d2e.setdefault(b, {})[a] = d2e.get(b, {}).get(a, 0) + w
+            e2d.setdefault(a, {})[b] = e2d.get(a, {}).get(b, 0) + w
+        elif ta == 'source' and tb == 'source':
+            d2d.setdefault(a, {})[b] = (e.get('type') or 'related', w)
+            d2d.setdefault(b, {})[a] = (e.get('type') or 'related', w)
+    _GI.update({'key': key, 'e2d': e2d, 'd2e': d2e, 'd2d': d2d, 'label': label})
+    return _GI
+
+
+def _doc_chain(src):
+    """文档在树里的归属链：[{id,name,kind,n}]，从域到目录/主题。"""
+    idx = _load_json('tree_index.json', {}) or {}
+    # 注意：src 是文件路径（0000项目汇总/...），不带 biz/ 前缀；域要按索引归属判断，
+    # 早先写成 src.split('/')[0] 永远不等于 'biz'，归属链和同主题兄弟全空。
+    dom = 'biz' if src in (idx.get('biz') or {}) else 'conv' if src in (idx.get('conv') or {}) else ''
+    out = []
+    if dom == 'biz':
+        gid = (idx.get('biz') or {}).get(src) or ''
+        gmap = {g['id']: g for g in (_load_json('galaxies_k14.json', {'galaxies': []}).get('galaxies') or [])}
+        d = _split(src)[0]
+        out.append({'id': 'biz', 'kind': 'domain', 'name': '业务文档', 'n': len(idx.get('biz') or {})})
+        if gid:
+            g = gmap.get(gid) or {}
+            out.append({'id': 'biz/' + gid, 'kind': 'galaxy', 'name': g.get('name') or gid,
+                        'n': len(g.get('members') or g.get('docs') or []) or 0})
+        if d:
+            out.append({'id': 'biz/%s/d:%s' % (gid, d), 'kind': 'dir', 'name': d,
+                        'n': len([s for s in (idx.get('biz') or {}) if _split(s)[0] == d])})
+    elif dom == 'conv':
+        pair = (idx.get('conv') or {}).get(src) or ['', -1]
+        ch = pair[0] if pair else ''
+        t = int(pair[1]) if len(pair) > 1 else -1
+        tmap = {x.get('key'): x for x in (_load_json('tree_dialogue.json', []) or [])}
+        meta = tmap.get(ch) or {}
+        out.append({'id': 'conv', 'kind': 'domain', 'name': '对话记录', 'n': len(idx.get('conv') or {})})
+        if ch:
+            out.append({'id': 'conv/' + ch, 'kind': 'galaxy', 'name': meta.get('name') or ch,
+                        'n': len([s for s, p in (idx.get('conv') or {}).items() if p and p[0] == ch])})
+        if t >= 0 and (meta.get('topics') or [])[t:t + 1]:
+            out.append({'id': 'conv/%s/t%d' % (ch, t), 'kind': 'topic', 'name': meta['topics'][t].get('name') or ('主题 %d' % t),
+                        'n': meta['topics'][t].get('n') or 0})
+    return out
+
+
+def doc_detail(src):
+    """详细页：基础信息 + 归属链 + 同主题兄弟 + 共用实体 + 相似文档 + 正文摘要。
+
+    关联性口径（按可信度从高到低，前端按这个顺序展示）：
+      1. 同主题：同一个 L3 节点下的其它文档 —— 结构上必然相关，不依赖抽图
+      2. 共用实体：图谱里两边都 mention 同一个实体，权重按实体热度加权
+      3. 相似文档：图谱里直接有 doc→doc 的 related/same_as 边
+    """
+    base = doc_meta(src)
+    base['chain'] = _doc_chain(src)
+    out = dict(base)
+    out['entities'] = []
+    out['related'] = []
+    out['siblings'] = {'total': 0, 'items': []}
+    out['snippet'] = ''
+
+    # ① 同主题兄弟：取最后一个链节点（L3），退回上一级
+    node = ''
+    for c in reversed(base['chain']):
+        if c['kind'] in ('dir', 'topic'):
+            node = c['id']
+            break
+    if not node and base['chain']:
+        node = base['chain'][-1]['id']
+    if node:
+        sib = [s for s in docs_of(node) if s != src]
+        out['siblings'] = {'node': node, 'total': len(sib),
+                           'items': [{'path': s, 'name': _split(s)[1], 'exists': bool(_exists(s))}
+                                     for s in sorted(sib)[:10]]}
+
+    # ②③ 图谱：共用实体 + 直接相关
+    try:
+        gi = _graph_adj()
+        hit = None
+        for k, n in (__import__('app').get_graph().get('nodes') or {}).items():
+            if n.get('type') == 'source' and (n.get('meta') or {}).get('path') == src:
+                hit = k
+                break
+        if hit:
+            ents = gi['d2e'].get(hit) or {}
+            ent_total = len(ents)
+            # 只留热度最高的 8 个实体：冷门实体几乎每个只连一篇，点进去是空的
+            top = sorted(ents.items(), key=lambda kv: -len(gi['e2d'].get(kv[0]) or {}))[:8]
+            for eid, w in top:
+                others = gi['e2d'].get(eid) or {}
+                out['entities'].append({
+                    'id': eid, 'name': gi['label'].get(eid) or eid.split(':', 1)[-1],
+                    'type': eid.split(':', 1)[0], 'w': round(w, 1),
+                    'docs': len(others), 'docs_other': max(0, len(others) - 1)})
+            # 相似文档：共用实体数排序，补上直接边
+            score = {}
+            for eid, w in ents.items():
+                for o, w2 in (gi['e2d'].get(eid) or {}).items():
+                    if o == hit:
+                        continue
+                    sc = score.setdefault(o, {'n': 0, 'why': [], 'w': 0})
+                    sc['n'] += 1
+                    sc['w'] += w + w2
+                    if len(sc['why']) < 3:
+                        sc['why'].append(gi['label'].get(eid) or eid.split(':', 1)[-1])
+            for o, (t, w) in (gi['d2d'].get(hit) or {}).items():
+                sc = score.setdefault(o, {'n': 0, 'why': [], 'w': 0})
+                sc['n'] += 2
+                sc['w'] += w
+                sc['why'].insert(0, '图谱直连')
+            order = sorted(score.items(), key=lambda kv: (-kv[1]['n'], -kv[1]['w']))[:12]
+            for o, sc in order:
+                p = ((__import__('app').get_graph().get('nodes', {}).get(o) or {}).get('meta') or {}).get('path') or ''
+                out['related'].append({
+                    'path': p, 'name': gi['label'].get(o) or o, 'n': sc['n'],
+                    'why': '、'.join(dict.fromkeys(sc['why']))[:60],
+                    'exists': bool(p and _exists(p))})
+            out['related'] = [r for r in out['related'] if r['path']]
+            out['ent_total'] = ent_total
+    except Exception:  # noqa: BLE001 图谱坏了不影响看文档
+        out['ent_total'] = 0
+
+    # 正文摘要：有文件读文件，没文件从向量库拼
+    try:
+        if out.get('has_text'):
+            t = doc_text(src, 600) or ''
+        else:
+            t = doc_text(src, 600) or ''
+        # 正文里混着 docx 转出来的图片 data URI（几万字符 base64），摘要里先剔掉
+        import re as _re
+        t = _re.sub(r'!\[[^\]]*\]\((?:data:image[^)]{0,4000}|[^)]{0,200})\)', '', t)
+        t = _re.sub(r'data:image/[a-z+]+;base64,[A-Za-z0-9+/=]+', '', t)
+        t = ' '.join(t.replace('|', ' ').split())
+        out['snippet'] = t[:420]
+    except Exception:  # noqa: BLE001
+        pass
+    return out
+
+
+def entity_docs(eid, limit=40):
+    """某个实体/概念连着的文档（点共用实体进去看的那一屏）。"""
+    eid = (eid or '')[:200]
+    if not eid:
+        return {'id': '', 'name': '', 'total': 0, 'items': []}
+    gi = _graph_adj()
+    others = gi['e2d'].get(eid) or {}
+    nodes = __import__('app').get_graph().get('nodes') or {}
+    items = []
+    for o, w in sorted(others.items(), key=lambda kv: -kv[1])[:limit]:
+        n = nodes.get(o) or {}
+        p = (n.get('meta') or {}).get('path') or ''
+        if not p:
+            continue
+        items.append({'path': p, 'name': _split(p)[1], 'w': round(w, 1),
+                      'exists': bool(_exists(p))})
+    return {'id': eid, 'name': gi['label'].get(eid) or eid.split(':', 1)[-1],
+            'type': eid.split(':', 1)[0], 'total': len(others), 'items': items}

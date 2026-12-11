@@ -465,6 +465,37 @@ def api_nebula_doc():
         return jsonify({'error': 1, 'path': src}), 503
 
 
+@app.route('/api/nebula/detail')
+def api_nebula_detail():
+    """详细页：归属链 + 同主题兄弟 + 共用实体 + 相似文档 + 正文摘要。
+
+    2026-12-11 用户：「到最后这个详细页的时候就还是有问题……关联性也没有」。
+    旧 /api/nebula/doc 只给 12 个「名字+类型」，既点不动也不说依据；这里把三口径
+    （同主题 / 共用实体 / 图谱直连）一次给全，前端才能把关联点得下去。
+    """
+    import nebula_tree as NT
+    src = (request.args.get('src') or '')[:400]
+    if not src:
+        return jsonify({'error': 'src 必填'}), 400
+    try:
+        return jsonify(NT.doc_detail(src))
+    except Exception:
+        ru.log.exception('api_nebula_detail 失败')
+        return jsonify({'error': 1, 'path': src}), 503
+
+
+@app.route('/api/nebula/entity')
+def api_nebula_entity():
+    """某个实体/概念连着的文档清单（点详细页里的「共用实体」进来）。"""
+    import nebula_tree as NT
+    eid = (request.args.get('id') or '')[:200]
+    try:
+        return jsonify(NT.entity_docs(eid, 40))
+    except Exception:
+        ru.log.exception('api_nebula_entity 失败')
+        return jsonify({'error': 1, 'items': [], 'total': 0}), 503
+
+
 @app.route('/api/nebula/doc/view')
 def api_nebula_doc_view():
     """文档正文的网页预览（docx→HTML / xlsx→表格 / md），只读、不下载。"""
@@ -519,6 +550,16 @@ def nebula_data_list():
     return api_nebula_list()
 
 
+@app.route('/nebula/data/detail')
+def nebula_data_detail():
+    return api_nebula_detail()
+
+
+@app.route('/nebula/data/entity')
+def nebula_data_entity():
+    return api_nebula_entity()
+
+
 @app.route('/nebula/data/graph.json')
 def nebula_data_graph():
     return api_nebula()
@@ -549,6 +590,16 @@ def nebula_two_tree():
 @app.route('/nebula/list')
 def nebula_two_list():
     return api_nebula_list()
+
+
+@app.route('/nebula/detail')
+def nebula_two_detail():
+    return api_nebula_detail()
+
+
+@app.route('/nebula/entity')
+def nebula_two_entity():
+    return api_nebula_entity()
 
 
 @app.route('/nebula/graph')
