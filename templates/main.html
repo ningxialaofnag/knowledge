@@ -1465,8 +1465,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
             </div>
             <div class="fs-ops">
               <div class="fs-ops-grp">
-                <button class="btn sm primary" onclick="fsPickFiles()" title="把文件加进当前目录">＋ 添加文件</button>
-                <button class="btn sm" onclick="fsPickFolder()" title="整个文件夹上传到当前目录">⊞ 添加文件夹</button>
+                <button class="btn sm primary" onclick="fsPickFiles()" title="选文件加进当前目录（可多选，也可直接把文件拖进列表）">＋ 添加文件</button>
+                <button class="btn sm" onclick="fsPickFolder()" title="选一个文件夹，里面所有文件连同子目录结构一起传上来；浏览器会再弹一次「上传全部文件」让你确认">📁 上传整个文件夹</button>
                 <button class="btn sm" onclick="fsMkdir()">▣ 新建文件夹</button>
               </div>
               <div class="fs-ops-grp">
@@ -2245,7 +2245,16 @@ function renderIngest(p){
         '（'+Number(c.percent||0).toFixed(1)+'%）</span>'];
       if(c.backlog>0) bits.push('<span class="cc-warn">还差 <b>'+nfmt(c.backlog)+'</b> 份没编</span>');
       else bits.push('<span>已全部编完</span>');
-      if(c.running) bits.push('<span>· 正在编 '+(c.current?esc(c.current):'…')+'</span>');
+      if(c.running){
+        let s='· 正在编';
+        if(c.total_now) s+='第 '+c.done_now+'/'+c.total_now+' 份';
+        else if(c.current) s+=esc(c.current);
+        const extra=[];
+        if(c.ok_now) extra.push('成功 '+nfmt(c.ok_now));
+        if(c.fail_now) extra.push('失败 '+nfmt(c.fail_now));
+        if(extra.length) s+='（本轮 '+extra.join('、')+'）';
+        bits.push('<span>'+s+'</span>');
+      }
       else if(c.backlog>0) bits.push('<span class="cc-idle">· 编译进程当前没在跑</span>');
       cc.innerHTML=bits.join(' ');
     }else{
@@ -2479,7 +2488,7 @@ function fsRender(){
     return x.name.localeCompare(y.name,'zh');
   });
   if(!dirs.length&&!files.length){
-    $('fsBody').innerHTML=`<tr><td colspan="7"><div class="fs-empty">${FS.q||FS.status?'没有匹配的文件':'这个目录还是空的：把文件拖进来，或点上方「＋ 添加文件 / ⊞ 添加文件夹」'}</div></td></tr>`;
+    $('fsBody').innerHTML=`<tr><td colspan="7"><div class="fs-empty">${FS.q||FS.status?'没有匹配的文件':'这个目录还是空的：把文件拖进来，或点上方「＋ 添加文件」/「📁 上传整个文件夹」'}</div></td></tr>`;
   }else{
     const rows=[];
     dirs.forEach(x=>{
