@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>知识图谱 · 逐级下钻（效果样张）</title>
+<title>新版云图 · 逐级下钻（效果样张）</title>
 <style>
 :root{
   color-scheme:dark;
@@ -203,10 +203,11 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand"><s></s><div><b>知识中枢</b><i>KNOWLEDGE HUB</i></div></div>
+    <div class="brand" id="brand" title="回到知识中枢"><s></s><div><b>知识中枢</b><i>KNOWLEDGE HUB</i></div></div>
     <nav class="vsw">
-      <button>星云</button><button class="on">层级</button><button>关系</button>
+      <button id="goNebula" title="回到正式的星云图">星云</button><button class="on">层级</button><button id="goRel" title="回到正式页的关系层">关系</button>
     </nav>
+    <a id="back" href="#" title="回到知识中枢首页" style="text-decoration:none;font-size:11px;color:#8fb4e0;border:1px solid rgba(76,141,255,.3);border-radius:999px;padding:3px 10px;background:rgba(76,141,255,.08)">← 返回知识中枢</a>
     <span class="sp"></span>
     <span class="demo">效果样张 · 不是正式页</span>
     <div class="cnt"><s></s>9,674 篇 · 17,795 节点</div>
@@ -606,6 +607,18 @@ document.addEventListener('keydown', function(e){
   }
 });
 window.addEventListener('resize', function(){ if (CUR) render(CUR); });
+
+/* 返回正式页：样张是独立静态页，得给一条回去的路 */
+var KB_ROOT = (function(){
+  var p = location.pathname;
+  if (/\/nebula\/mock$/.test(p)) return p.replace(/nebula\/mock$/, '');
+  return '/';
+})();
+document.getElementById('brand').style.cursor = 'pointer';
+document.getElementById('brand').addEventListener('click', function(){ location.href = KB_ROOT; });
+document.getElementById('back').addEventListener('click', function(e){ e.preventDefault(); location.href = KB_ROOT; });
+document.getElementById('goNebula').addEventListener('click', function(){ location.href = KB_ROOT + 'nebula'; });
+document.getElementById('goRel').addEventListener('click', function(){ location.href = KB_ROOT + 'nebula'; });
 
 /* 启动 */
 go(location.hash ? location.hash.slice(1) : 'root', false);

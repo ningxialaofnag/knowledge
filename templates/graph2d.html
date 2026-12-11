@@ -457,7 +457,7 @@ var NAV = [
   {g:'知识', it:[
     ['dash','◫','知识工作台'], ['agent','✧','知识问答'], ['search','⌕','语义检索'],
     ['docs','▤','文档管理','rDocsNav'], ['wiki','▦','Wiki 知识库'],
-    ['graph','◉','知识图谱'], ['neural','✦','知识神经图']
+    ['graph','◉','知识图谱'], ['mock','◍','新版云图'], ['neural','✦','知识神经图']
   ]},
   {g:'管理', it:[['extlib','⇣','外部采集库'], ['eval','✓','评估与优化']]},
   {g:'历史', it:[['conv','☰','对话记录']]},
@@ -480,6 +480,7 @@ var fitted = false, entering = 0;
 /* ── 菜单 ─────────────────────────────────────────── */
 function navHref(id){
   if (id === 'graph') return KB_ROOT + 'nebula';
+  if (id === 'mock') return KB_ROOT + 'nebula/mock';
   if (id === 'neural') return KB_ROOT + 'neural';
   return KB_ROOT + '?page=' + id;
 }
