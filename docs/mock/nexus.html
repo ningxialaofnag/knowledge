@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>新版云图 · 逐层星链</title>
+<link rel="icon" href="data:,">
 <style>
 :root{
   --bg:#04070c; --ink:#dbe9f5; --dim:#6b8296; --line:rgba(120,196,255,.16);
@@ -133,14 +134,31 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 /* 移动端 */
 @media (max-width:820px){
-  .hint{display:none}
   .hdr{padding:9px 12px;gap:9px;flex-wrap:wrap}
   .hdr .tab{padding:5px 11px;font-size:12px}
   .hdr .crumb{max-width:100%;order:3;margin:2px 0 0;font-size:11px}
-  #world{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
-  .hint{left:12px;bottom:10px;font-size:10.5px}
+  /* 横向滑动必须由 #stage 承担：之前把 overflow-x 放在 #world 上，而 #world 自己的宽
+     就等于内容宽（1048px），它永远没有可滚动余量 → 手机上第 2/3/4 列被父级裁掉且滑不动。
+     实测：stage.clientWidth=390 / scrollWidth=1048，42 个节点里 26 个在屏幕外且够不到。 */
+  #stage{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  #world{position:absolute;left:0;top:0;height:100%}
+  /* 卡片宽不许超过列距，否则长名字会把下一列压住（列距 186~214px） */
+  .n{max-width:min(84vw,182px)}
+  .n .nm{max-width:min(48vw,108px)}
+  .n .ct{font-size:10.5px}
+  .hint{display:block;left:12px;right:12px;bottom:8px;font-size:10px;line-height:1.5;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85;z-index:20}
   #drawer{width:100%;max-width:100%;border-left:0}
 }
+
+/* 错误/加载横幅：任何一步失败都要在屏幕上说出来，不能只留一片星空 */
+#banner{position:fixed;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%);
+  display:none;max-width:min(86vw,420px);text-align:center;cursor:pointer;
+  padding:14px 18px;border-radius:12px;font-size:12.5px;line-height:1.6;color:#ffd9a8;
+  background:rgba(38,18,6,.94);border:1px solid rgba(255,180,90,.5);
+  box-shadow:0 0 40px rgba(255,150,60,.22)}
+#banner.show{display:block}
+#banner b{color:#ffe9c9}
 </style>
 </head>
 <body>
@@ -168,6 +186,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div class="dh"><div class="k" id="dk">文档</div><h3 id="dt">—</h3></div>
   <div class="db" id="db"></div>
 </div>
+<div id="banner"></div>
 
 <script>
 "use strict";
@@ -269,7 +288,8 @@ function drawStar(cx, cy, R, t){
 const world = $('#world'), nodesEl = $('#nodes'), lc = $('#links'), ctx = lc.getContext('2d');
 function clearStage(){
   nodesEl.innerHTML = ''; S.nodes = []; S.links = []; S.parts = []; S.hover = null;
-  world.style.overflowX = ''; world.scrollLeft = 0;
+  const st = $('#stage');
+  if (st && S.W >= 820) st.scrollLeft = 0;    // 手机保留滑动位置，否则每点一次都弹回第一列
 }
 function anchor(n){ return { x: n.x + (n.tipL ? -n.w / 2 : n.w / 2), y: n.y }; }
 function anchorL(n){ return { x: n.x - n.w / 2, y: n.y }; }
@@ -324,7 +344,8 @@ function bez(p, t){
 let linkAnim = 0;
 function redrawLinks(clear){
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (clear !== false) ctx.clearRect(0, 0, S.W, S.H);
+  const cw = S.cw || S.W;
+  if (clear !== false) ctx.clearRect(0, 0, cw, S.H);
   const hot = S.hover;
   for (const L of S.links) {
     const on = !hot || hot === L.a || hot === L.b || (hot.chain && (hot.chain.includes(L.a) || hot.chain.includes(L.b)));
@@ -386,42 +407,64 @@ function buildParticles(){
 }
 
 /* ---------------- 视图 1：层级星链（视频主画面） ---------------- */
+/* 手机四列的左锚点：首屏要让「L1 选中 → 扇面 → 整列 L2」在一屏里看全，
+   所以 L1→L2 的间距（222）比后两列（210）略大，之后靠横向滑动看下一列。 */
+const MCOLS = [0, 188, 402, 650];
 function colX(i, vw){
-  if (vw < 820) return 104 + i * 236;          // 手机：横向滚动，列距固定
+  if (vw < 820) return MCOLS[i];
   const avail = vw - 60;                        // 桌面：四列按可用宽度摊开
-  return 30 + avail * [0.022, 0.29, 0.56, 0.83][i];
+  return 30 + avail * [0.022, 0.285, 0.55, 0.80][i];
 }
+/* 手机上一列装不下，靠 #stage 横向滑；选完一级就把下一列推到眼前 */
+function stageScrollTo(x){
+  const st = $('#stage');
+  if (!st || st.scrollWidth <= st.clientWidth + 2) return;
+  const left = Math.max(0, x);
+  if (st.scrollTo) { try { st.scrollTo({ left, behavior: 'smooth' }); return; } catch (e) {} }
+  st.scrollLeft = left;
+}
+function showBanner(html, onClick){
+  const b = $('#banner');
+  if (!b) return;
+  b.innerHTML = html; b.classList.add('show');
+  b.onclick = onClick || (() => b.classList.remove('show'));
+}
+function hideBanner(){ const b = $('#banner'); if (b) { b.classList.remove('show'); b.onclick = null; } }
+addEventListener('error', e => { try { showBanner('页面脚本报错：<b>' + esc(e.message) + '</b><br>点这里重载', () => location.reload()); } catch (_) {} });
+addEventListener('unhandledrejection', e => {
+  const m = e && e.reason && (e.reason.message || e.reason);
+  try { showBanner('请求失败：<b>' + esc(String(m || '').slice(0, 120)) + '</b><br>点这里重载', () => location.reload()); } catch (_) {}
+});
 async function renderCascade(){
+  if (!S.tree) { showBanner('知识库数据还在加载…<br>点这里重载', () => location.reload()); return; }
   clearStage();
+  hideBanner();
+  const gen = (S.gen = (S.gen || 0) + 1);   // 连点换层时，只认最后一次渲染
   const vw = S.W, vh = S.H;
-  const ww = vw < 820 ? (104 + 4 * 236) : vw;
-  world.style.width = ww + 'px';
-  world.style.height = vh + 'px';
-  lc.width = ww * dpr; lc.height = vh * dpr;
-  lc.style.width = ww + 'px'; lc.style.height = vh + 'px';
 
   const doms = S.tree.domains || [];
   let dom = doms.find(d => d.id === S.focus.dom) || doms[0];
-  if (!dom) return;
+  if (!dom) { showBanner('/api/nebula/tree 返回 0 个域<br>点这里重载', () => location.reload()); return; }
   S.focus.dom = dom.id;
   const l2s = dom.children || [];
   let l2 = l2s.find(c => c.id === S.focus.l2) || l2s[0];
-  if (!l2) return;
+  if (!l2) { showBanner(`「${esc(dom.name)}」这个域下没有目录<br>点这里换一个域`,
+      () => { S.focus = { dom: doms[doms.length - 1].id, l2: null, l3: null }; renderCascade(); }); return; }
   S.focus.l2 = l2.id;
   const l3s = (l2.children || []).slice().sort((a, b) => b.n - a.n);
   let l3 = l3s.find(c => c.id === S.focus.l3) || l3s[0];
   S.focus.l3 = l3 ? l3.id : null;
 
-  const docs = await fetchDocs(l3 ? l3.id : l2.id);
-
   const padTop = vw < 820 ? 104 : 78;
   // 列宽跟着列距走：窄屏把卡片压窄，否则四列会叠在一起
-  const span = vw < 820 ? 236 : (colX(1, vw) - colX(0, vw));
+  const span = vw < 820 ? 214 : (colX(1, vw) - colX(0, vw));
   // 卡片总宽 ≈ mw + 圆点/badge/计数/内边距，约 +70；所以要留够间距再给名字
-  const mw2 = clamp(span - 150, 82, 180);
-  const mw3 = clamp(span - 112, 82, 190);
-  const mwD = clamp(span - 78, 118, 210);
-  const docOff = vw < 1100 ? 70 : 96;
+  const mw2 = clamp(span - 150, 92, 180);
+  const mw3 = clamp(span - 112, 92, 190);
+  // 文档列的位置和宽度要等 L3 卡片真实量出来才能定（见「文档列」一段），
+  // 因为卡片实际宽 = 文字上限 + 约 58px 的圆点/计数/内边距，按列距硬算会在 820~1200 宽度撞车。
+  let mwD = 190, docX = 0;
+
   const y0 = Math.max(padTop, vh * .5 - 230);
   const step = vw < 820 ? 50 : 44;
   const stack = (n, cnt, gap) => {
@@ -430,7 +473,10 @@ async function renderCascade(){
     const top = padTop + 6, bot = vh - 54;
     let y = clamp(vh * .5 - h / 2, top, Math.max(top, bot - h));
     if (h > bot - top) y = top;
-    return { y0: y, g: h > top + h ? clamp((bot - top) / Math.max(1, cnt - 1), 22, g) : g };
+    // 卡片多到装不下时把间距压到能装下为止（旧式 `h > top + h` 永远为假，
+    // 于是手机上 16 篇文档会一路顶出屏幕底部，最后一张被裁掉一半）
+    const g2 = (h > bot - top) ? clamp((bot - top) / Math.max(1, cnt - 1), 22, g) : g;
+    return { y0: y, g: g2 };
   };
 
   // L1
@@ -442,7 +488,7 @@ async function renderCascade(){
     const n = mkNode({
       x: L1x + 78, y: st1.y0 + i * 52, cls: 'l1' + (on ? ' on' : ''), mw: 150,
       html: chipHtml(d.name, d.n, { color: d.id === 'biz' ? 'amber' : '' }),
-      onClick: () => { S.focus = { dom: d.id, l2: null, l3: null }; renderCascade(); }
+      onClick: () => { S.pick = 'l1'; S.focus = { dom: d.id, l2: null, l3: null }; renderCascade(); }
     });
     n.on = on; n.chain = []; dGroup.push(n);
   });
@@ -454,8 +500,9 @@ async function renderCascade(){
     const on = c.id === l2.id;
     const n = mkNode({
       x: L2x + 112, y: st2.y0 + i * st2.g, cls: 'sm' + (on ? ' on' : ''), mw: mw2,
-      html: chipHtml(c.name, c.n, { color: 'violet', badge: c.children ? c.children.length + '类' : null }),
-      onClick: () => { S.focus.l2 = c.id; S.focus.l3 = null; renderCascade(); }
+      html: chipHtml(c.name, c.n, { color: 'violet',
+        badge: (vw >= 820 && c.children) ? c.children.length + '类' : null }),   // 手机上省掉「N类」给名字腾地方
+      onClick: () => { S.pick = 'l2'; S.focus.l2 = c.id; S.focus.l3 = null; renderCascade(); }
     });
     n.on = on; return n;
   });
@@ -469,7 +516,7 @@ async function renderCascade(){
     const n = mkNode({
       x: L3x + 108, y: st3.y0 + i * st3.g, cls: 'sm' + (on ? ' on' : ''), mw: mw3,
       html: chipHtml(c.name, c.n, {}),
-      onClick: () => { S.focus.l3 = c.id; renderCascade(); }
+      onClick: () => { S.pick = 'l3'; S.focus.l3 = c.id; renderCascade(); }
     });
     n.on = on; return n;
   });
@@ -479,28 +526,38 @@ async function renderCascade(){
       onClick: () => openListDrawer(l2, l3s.slice(show3.length)) });
   }
 
-  // 文档列
-  const Dx = colX(3, vw);
+  // ---- 文档列：位置由 L3 卡片的真实右边缘推出，宽度按右边还剩多少给 ----
+  const l3Right = l3Nodes.length
+    ? Math.max(...l3Nodes.map(n => n.x + n.w / 2))
+    : L3x + 108 + 76;
+  if (vw < 820) {
+    docX = MCOLS[3] + 68;                     // 手机：固定第四列，横向滑过去
+    mwD = clamp(span - 78, 118, 210);
+  } else {
+    // 卡片除文字外还有圆点/计数/内边距/『仅索引』角标，实测约 +80；
+    // 用 58 估会在 1110~1280 的窄桌面让最后一列顶出右边界（实测超出 74/53/8px）
+    const avail = vw - (l3Right + 26) - 12;   // 右边界还要留 12px
+    mwD = clamp(avail - 80, 60, 210);
+    docX = l3Right + 26 + (mwD + 80) / 2;
+  }
   const docMw = mwD;
-  const seen = new Set();
-  const items = (docs.items || []).filter(it => { const k = it.name; if (seen.has(k)) return false; seen.add(k); return true; });
-  const showD = items.slice(0, vw < 820 ? 16 : 12);
-  const st4 = stack(3, Math.max(1, showD.length), Math.max(38, st3.g - 4));
-  const docNodes = showD.map((it, i) => {
-    const n = mkNode({
-      x: Dx + docOff, y: st4.y0 + i * st4.g, cls: 'doc sm', mw: docMw,
-      html: (() => { const L = docLabel(it.name);
-        return `<div class="wrap"><span class="dot violet"></span><span class="nm">${esc(L.main)}</span>` +
-          ((L.sub && vw >= 1100) ? `<span class="bdg">${esc(L.sub)}</span>` : '') +
-          (it.exists ? '' : '<span class="bdg warn">仅索引</span>') + `</div>`; })(),
-      onClick: () => openDoc(it)
-    });
-    return n;
-  });
-  if ((docs.total || 0) > showD.length) {
-    mkNode({ x: Dx + docOff, y: st4.y0 + showD.length * st4.g + 4, cls: 'doc sm', mw: docMw,
-      html: `<div class="wrap"><span class="dot"></span><span class="nm">还有 ${docs.total - showD.length} 篇</span></div>`,
-      onClick: () => openDocListDrawer(l3 || l2, docs.total) });
+  const ww = vw < 820 ? Math.max(vw, docX + mwD + 40) : vw;
+  world.style.width = ww + 'px';
+  world.style.height = vh + 'px';
+  lc.width = ww * dpr; lc.height = vh * dpr;
+  lc.style.width = ww + 'px'; lc.style.height = vh + 'px';
+  S.cw = ww;                                  // 清屏要按画布宽清，否则滑到右边会留残影
+
+  // 占位卡同步摆好：文档列表还没回来时页面也是满的（旧版在这里 await，慢一点就整页空白）
+  // 文档列最多 16 篇（手机）/12 篇（桌面），间距要按这个上限算，否则末尾会被顶出屏幕
+  const dCount = vw < 820 ? 16 : 12;
+  const dStep = Math.max(38, st3.g - 4);
+  const st4 = stack(3, dCount + 1, dStep);
+  const phCount = clamp(Math.floor((vh - st4.y0 - 40) / st4.g), 1, 3);
+  const ph = [];
+  for (let i = 0; i < phCount; i++) {
+    ph.push(mkNode({ x: docX, y: st4.y0 + i * st4.g, cls: 'doc sm', mw: docMw,
+      html: `<div class="wrap"><span class="dot violet"></span><span class="nm" style="opacity:.55">读取中…</span></div>` }));
   }
 
   // 连线：L1选中→全部L2；L2选中→全部L3；L3选中→全部文档
@@ -511,25 +568,71 @@ async function renderCascade(){
   S.links = [];
   l2Nodes.forEach(n => { if (selL1) S.links.push({ a: selL1, b: n }); });
   l3Nodes.forEach(n => { if (selL2) S.links.push({ a: selL2, b: n }); });
-  docNodes.forEach(n => { if (selL3) S.links.push({ a: selL3, b: n }); });
   buildParticles();
 
   // 列标题
-  [[L1x + 78, 'LEVEL 1 · 域'], [L2x + 112, 'L2 · 目录'], [L3x + 108, 'L3 · 主题'], [Dx + docOff, '文档 · 叶子']].forEach(([x, t]) => {
-    const d = el('div', 'stage-tag', t);
-    d.style.left = x + 'px'; d.style.top = (vw < 820 ? 74 : 54) + 'px';
-    nodesEl.appendChild(d);
-  });
+  const tagY = (vw < 820 ? 74 : 54) + 'px';
+  const mkTag = (x, t) => { const d = el('div', 'stage-tag', t); d.style.left = x + 'px'; d.style.top = tagY; nodesEl.appendChild(d); return d; };
+  [[L1x + 78, 'LEVEL 1 · 域'], [L2x + 112, 'L2 · 目录'], [L3x + 108, 'L3 · 主题']].forEach(([x, t]) => mkTag(x, t));
+  let docTag = mkTag(docX, '文档 · 叶子');
 
   // 面包屑 + 提示
   $('#crumb').innerHTML = `L1 <b>${esc(dom.name)}</b> · L2 <b>${esc(l2.name)}</b>` + (l3 ? ` · L3 <b>${esc(l3.name)}</b>` : '');
-  $('#hint').innerHTML = '点卡片逐级下钻 · 悬停看归属链 · <b>L1→L2→L3→文档</b> 每一跳都是一条贝塞尔流光';
+  $('#hint').innerHTML = vw < 820
+    ? `左右滑动看下一列 · 点卡片逐级下钻（L2 ${l2s.length} · L3 ${l3s.length}）`
+    : '点卡片逐级下钻 · 悬停看归属链 · <b>L1→L2→L3→文档</b> 每一跳都是一条贝塞尔流光';
 
   redrawLinks();
   if (vw < 820) {
-    // 手机上滚到 L2 一带：布局完成后才能设，否则被浏览器夹回 0
-    requestAnimationFrame(() => { world.scrollLeft = Math.max(0, 236 - 30); });
+    // 手机：刚点了哪一级，就把下一列推到眼前；首屏停在 L1/L2 之间
+    const pick = S.pick; S.pick = null;
+    const tgt = pick === 'l1' ? colX(1, vw) - 14 : pick === 'l2' ? colX(2, vw) - 14
+              : pick === 'l3' ? colX(3, vw) - 14 : 0;      // 首屏：露 L1 全列 + L2 一小截，暗示可以滑
+    requestAnimationFrame(() => stageScrollTo(tgt));
   }
+
+  // 异步补文档列（网络慢/失败都不影响上面已经画好的三级）
+  const docs = await fetchDocs(l3 ? l3.id : l2.id);
+  if (gen !== S.gen) return;                    // 期间又换了一层，这次结果作废
+  ph.forEach(n => n.el.remove());
+  S.nodes = S.nodes.filter(n => ph.indexOf(n) < 0);
+  if (docs.err) {
+    mkNode({ x: docX, y: st4.y0, cls: 'doc sm', mw: docMw,
+      html: `<div class="wrap"><span class="dot amber"></span><span class="nm">文档没取到 · 点我重试</span></div>`,
+      onClick: () => { S.docCache.delete(l3 ? l3.id : l2.id); renderCascade(); } });
+    $('#hint').innerHTML = '文档列表请求失败：<b>' + esc(String(docs.err).slice(0, 60)) + '</b>';
+    return;
+  }
+  const seen = new Set();
+  const items = (docs.items || []).filter(it => { const k = it.name; if (seen.has(k)) return false; seen.add(k); return true; });
+  const showD = items.slice(0, vw < 820 ? 16 : 12);
+  // 文档卡的实测宽可能比估算宽（计数位数、『仅索引』角标都会撑宽），
+  // 于是把整列右推到「L3 右边缘 + 26」的位置 —— 按真实宽度对齐，不靠算术猜。
+  const fixDocX = (list) => {
+    if (vw < 820 || !list.length) return;
+    const left = Math.min(...list.map(n => n.x - n.w / 2));
+    const dx = (l3Right + 26) - left;
+    if (dx <= 0.5) return;
+    list.forEach(n => { n.x += dx; n.el.style.left = n.x + 'px'; });
+    if (docTag) docTag.style.left = (docX + dx) + 'px';
+  };
+  const docNodes = showD.map((it, i) => mkNode({
+    x: docX, y: st4.y0 + i * st4.g, cls: 'doc sm', mw: docMw,
+    html: (() => { const L = docLabel(it.name);
+      return `<div class="wrap"><span class="dot violet"></span><span class="nm">${esc(L.main)}</span>` +
+        ((L.sub && vw >= 1100) ? `<span class="bdg">${esc(L.sub)}</span>` : '') +
+        (it.exists ? '' : '<span class="bdg warn">仅索引</span>') + `</div>`; })(),
+    onClick: () => openDoc(it)
+  }));
+  if ((docs.total || 0) > showD.length) {
+    mkNode({ x: docX, y: st4.y0 + showD.length * st4.g + 4, cls: 'doc sm', mw: docMw,
+      html: `<div class="wrap"><span class="dot"></span><span class="nm">还有 ${docs.total - showD.length} 篇</span></div>`,
+      onClick: () => openDocListDrawer(l3 || l2, docs.total) });
+  }
+  fixDocX(docNodes);
+  docNodes.forEach(n => { if (selL3) S.links.push({ a: selL3, b: n }); });
+  buildParticles();
+  redrawLinks();
 }
 function short(s){
   s = String(s || '');
@@ -548,18 +651,26 @@ function docLabel(name){
 async function fetchDocs(node){
   if (S.docCache.has(node)) return S.docCache.get(node);
   const lim = S.W < 820 ? 18 : 14;
+  // 手机上这条请求慢一点就会让整页空白（以前是 await 之后才画卡片），所以必须设超时
+  const ctl = new AbortController();
+  const timer = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 4000);
   try {
-    const r = await fetch('/api/nebula/list?node=' + encodeURIComponent(node) + '&limit=' + lim);
+    const r = await fetch('/api/nebula/list?node=' + encodeURIComponent(node) + '&limit=' + lim,
+                          { signal: ctl.signal, cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();
+    if (!j || j.error) throw new Error(j && j.error ? String(j.error) : '空响应');
     S.docCache.set(node, j); return j;
-  } catch (e) { return { items: [], total: 0 }; }
+  } catch (e) {
+    return { items: [], total: 0, err: (e && (e.name === 'AbortError' ? '超时 4s' : e.message)) || '网络错误' };
+  } finally { clearTimeout(timer); }
 }
 
 /* ---------------- 视图 2：星核总览 ---------------- */
 function renderOverview(){
   clearStage();
   const vw = S.W, vh = S.H;
-  world.style.width = vw + 'px'; world.style.height = vh + 'px';
+  world.style.width = vw + 'px'; world.style.height = vh + 'px'; S.cw = vw;
   lc.width = vw * dpr; lc.height = vh * dpr;
   lc.style.width = vw + 'px'; lc.style.height = vh + 'px';
 
@@ -659,7 +770,7 @@ async function renderWeb(){
     try { S.graph = await (await fetch('/api/nebula')).json(); } catch (e) { S.graph = { nodes: [], links: [] }; }
   }
   const vw = S.W, vh = S.H;
-  world.style.width = vw + 'px'; world.style.height = vh + 'px';
+  world.style.width = vw + 'px'; world.style.height = vh + 'px'; S.cw = vw;
   lc.width = vw * dpr; lc.height = vh * dpr;
   lc.style.width = vw + 'px'; lc.style.height = vh + 'px';
   const ns = S.graph.nodes || [], byId = new Map(ns.map(n => [n.id, n]));
@@ -838,7 +949,7 @@ function loop(t){
     // 背景已画；轨道环叠加
     if (S.orbits) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, S.W, S.H);
+      ctx.clearRect(0, 0, S.cw || S.W, S.H);
       for (const o of S.orbits) {
         ctx.beginPath();
         ctx.ellipse(o.cx, o.cy, o.r, o.r * o.e, 0, 0, 6.283);
@@ -858,7 +969,7 @@ function loop(t){
     }
   } else {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, S.W, S.H);
+    ctx.clearRect(0, 0, S.cw || S.W, S.H);
     redrawLinks(false);
     drawParticles(t);
   }
@@ -874,7 +985,7 @@ function dispatch(){
   else renderWeb();
 }
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', async () => {
-  S.view = b.dataset.v; syncTabs(); S.orbits = null; S.core = null;
+  S.view = b.dataset.v; S.pick = null; syncTabs(); S.orbits = null; S.core = null;
   $('#drawer').classList.remove('show');
   await dispatch();
 }));
@@ -882,7 +993,24 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', async
 async function boot(){
   resize();
   requestAnimationFrame(loop);
-  try { S.tree = await (await fetch('/api/nebula/tree')).json(); } catch (e) { S.tree = { domains: [] }; }
+  // 树骨架拿不到就明说，不要留一片空星空
+  let why = '';
+  try {
+    const ctl = new AbortController();
+    const to = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 12000);
+    const r = await fetch('/api/nebula/tree', { signal: ctl.signal, cache: 'no-store' });
+    clearTimeout(to);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    S.tree = await r.json();
+    if (!S.tree || !(S.tree.domains || []).length) throw new Error('域列表为空');
+  } catch (e) {
+    why = e && (e.name === 'AbortError' ? '请求超时 12s' : (e.message || String(e))) || '未知错误';
+    S.tree = null;
+  }
+  if (!S.tree) {
+    showBanner('知识树没取到：<b>' + esc(why) + '</b><br>点这里重试', () => location.reload());
+    return;
+  }
   await renderCascade();
 }
 boot();

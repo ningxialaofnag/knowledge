@@ -28,7 +28,42 @@ URL = 'http://127.0.0.1:8765/'
 
 PAGES = [('dash', '知识工作台'), ('agent', '知识问答'), ('search', '语义检索'), ('docs', '文档管理'),
          ('wiki', 'Wiki知识库'), ('graph', '知识图谱'), ('extlib', '外部采集库'), ('eval', '评估与优化'),
-         ('conv', '对话记录'), ('settings', '系统设置')]
+         ('conv', '对话记录'), ('settings', '系统设置'), ('nexus', '新版云图')]
+
+# 新版云图（/nebula/nexus）：独立页，不进 SPA。查三件事：
+# 1) 卡片有没有被顶出屏幕（上/下越界）
+# 2) 横向内容比屏幕宽时，滚动容器必须真的能滑（2026-12-11 的坑：
+#    overflow 放在 #world 上，#world 宽=内容宽，永远滑不动，手机上 3/4 的列够不到）
+# 3) 同高的卡片不许互相压住
+NEXUS = """async () => {
+  // 先等两帧：异步补的文档列刚落进 DOM 时，量到的还是上一帧的几何，会假报重叠
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const st = document.querySelector('#stage');
+  const cs = getComputedStyle(st);
+  const ns2 = [...document.querySelectorAll('#nodes .n')].map(n=>{const r=n.getBoundingClientRect();
+    return {text: n.textContent, left: r.left, width: r.width, top: r.top, bottom: r.bottom};});
+  const ns = ns2.map(o => ({l: o.left, r: o.left + o.width, t: o.top, b: o.bottom}));
+  const W = innerWidth, H = innerHeight;
+  const offY = ns.filter(x => x.b > H + 1 || x.t < -1).length;
+  const over = [];
+  for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) {
+    const A = ns[i], B = ns[j];
+    if (Math.abs((A.t + A.b) / 2 - (B.t + B.b) / 2) < 14 && !(A.r <= B.l + 1 || B.r <= A.l + 1)) {
+      const ea = ns2[i], eb = ns2[j];
+      over.push([ea.text.trim().slice(0, 12), [Math.round(ea.left), Math.round(ea.left + ea.width), Math.round(ea.top)],
+                 eb.text.trim().slice(0, 12), [Math.round(eb.left), Math.round(eb.left + eb.width), Math.round(eb.top)]]);
+    }
+  }
+  const b = document.querySelector('#banner');
+  const scrollable = st.scrollWidth - st.clientWidth;
+  const canScroll = cs.overflowX === 'auto' || cs.overflowX === 'scroll';
+  // 滑到最右，看最后一列是否真的进得来
+  // overflow:hidden 也能用脚本改 scrollLeft，所以「能不能滑」必须看 overflowX，不是看 scrollLeft
+  const rightMost = ns.length ? Math.max(...ns.map(x => x.r)) : 0;
+  return {nodes: ns.length, offY, over: over.length, overPairs: over.slice(0, 4), banner: !!(b && b.classList.contains('show')),
+          scrollable, canScroll, rightMost: Math.round(rightMost), W,
+          crumb: (document.querySelector('#crumb') || {}).textContent || ''};
+}"""
 
 PROFILES = [
     (320, 568, '最窄手机'),
@@ -214,6 +249,35 @@ def run(a):
                             print(f'{tag:>9} {key:<9} FAIL overflow={pr["docOverflow"]} off={len(pr["off"])}', flush=True)
                         else:
                             print(f'{tag:>9} {key:<9} ok', flush=True)
+                        continue
+                    if key == 'nexus':
+                        # 独立页：直接开 /nebula/nexus（层级星链是默认视图）
+                        pg.goto(URL + 'nebula/nexus', wait_until='domcontentloaded', timeout=90000)
+                        pg.wait_for_timeout(3000)
+                        pg.screenshot(path=f'{OUT}/{tag}_{key}.png')
+                        pr = pg.evaluate(NEXUS)
+                        rec['pages'][key] = pr
+                        why = []
+                        if pr['nodes'] < 10:
+                            why.append(f"只画出 {pr['nodes']} 张卡")
+                        if pr['offY']:
+                            why.append(f"{pr['offY']} 张卡上下越界")
+                        if pr['over']:
+                            why.append(f"{pr['over']} 处卡片互相压住")
+                        if pr['banner']:
+                            why.append('页面挂了报错横幅')
+                        if pr['scrollable'] > 2 and not pr['canScroll']:
+                            why.append(f"横向滑不动（内容比屏宽 {pr['scrollable']}px）")
+                        # 内容比屏宽时允许超出（横向滑动能到就行）；不可滑才算顶出边界
+                        if pr['scrollable'] <= 2 and pr['rightMost'] > pr['W'] + 2:
+                            why.append(f"最后一列顶出右边界 {pr['rightMost'] - pr['W']}px")
+                        if why:
+                            bad(f'{tag}/{key}', '；'.join(why), pr)
+                            print(f"{tag:>9} {key:<9} FAIL {'；'.join(why)}", flush=True)
+                        else:
+                            print(f"{tag:>9} {key:<9} ok cards={pr['nodes']} 横向余量={pr['scrollable']}", flush=True)
+                        pg.goto(URL, wait_until='domcontentloaded', timeout=90000)
+                        pg.wait_for_timeout(1500)
                         continue
                     pg.evaluate(f"()=>go('{key}')")
                     pg.wait_for_timeout(4200 if key == 'graph' else 1800)
