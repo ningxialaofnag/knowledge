@@ -35,12 +35,13 @@ def _load_json(name, default):
 
 
 def _index():
-    p = os.path.join(CLASSIFY, 'tree_index.json')
-    try:
-        st = os.stat(p)
-    except OSError:
-        return None
-    return st.st_mtime_ns
+    out = []
+    for name in ('tree_index.json', 'renames.json'):
+        try:
+            out.append(os.stat(os.path.join(CLASSIFY, name)).st_mtime_ns)
+        except OSError:
+            out.append(0)
+    return tuple(out)
 
 
 def _split(src):
@@ -65,6 +66,12 @@ def build():
             return _cache['tree']
     idx = _load_json('tree_index.json', None) or {}
     gal = _load_json('galaxies_k14.json', {'galaxies': []}).get('galaxies') or []
+    # 人改过的名字放 renames.json（gid -> 新名）；AI 原名留在 galaxies_k14.json 不动，
+    # 这正合「名字是标签、不是身份」：改名不触发重新分类（见 docs/PLAN-分类设置.md §4.4）。
+    ren = _load_json('renames.json', {}) or {}
+    for i, g in enumerate(gal):
+        if ren.get(g.get('id')):
+            gal[i] = dict(g, name=ren[g['id']])
     tree_d = _load_json('tree_dialogue.json', []) or []
     conv = idx.get('conv') or {}
     biz = idx.get('biz') or {}
