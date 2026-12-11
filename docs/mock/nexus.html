@@ -11,6 +11,7 @@
   --teal:#3ee6d0; --cyan:#7fd8ff; --amber:#ffc46b; --violet:#a78bfa;
   --card:rgba(9,16,25,.74); --card2:rgba(12,22,34,.9);
   --glow:0 0 27px rgba(80,205,255,.28);
+  --rail:208px;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
@@ -25,11 +26,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     radial-gradient(circle 52vmax at 18% 28%, rgba(30,120,170,.13), rgba(30,120,170,0)),
     radial-gradient(circle 46vmax at 84% 74%, rgba(90,50,150,.10), rgba(90,50,150,0)),
     radial-gradient(circle 34vmax at 62% 14%, rgba(20,160,150,.07), rgba(20,160,150,0))}
-#stage{position:fixed;inset:0;z-index:1;overflow:hidden}
+#stage{position:fixed;inset:0 0 0 var(--rail);z-index:1;overflow:hidden}
 #world{position:absolute;inset:0;z-index:2}
 #links{z-index:2;pointer-events:none}
 #nodes{position:absolute;inset:0;z-index:3}
-.hdr{position:fixed;z-index:20;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;
+.hdr{position:fixed;z-index:20;left:var(--rail);right:0;top:0;display:flex;align-items:center;gap:14px;
   padding:12px 18px;pointer-events:none;
   background:linear-gradient(#05090fcc,#05090f00)}
 .hdr .brand{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:.4px;pointer-events:auto}
@@ -47,7 +48,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hdr .crumb{margin-left:auto;color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;
   text-overflow:ellipsis;max-width:38vw;pointer-events:auto}
 .hdr .crumb b{color:var(--cyan);font-weight:500}
-.hint{position:fixed;z-index:20;left:18px;bottom:14px;color:#5c7284;font-size:11.5px;pointer-events:none}
+.hint{position:fixed;z-index:20;left:calc(var(--rail) + 18px);bottom:14px;color:#5c7284;font-size:11.5px;pointer-events:none}
 .hint b{color:#8fb0c6;font-weight:500}
 #diag{position:fixed;z-index:20;right:14px;bottom:13px;font-size:9.5px;line-height:1.4;color:#445b6d;
   text-align:right;pointer-events:none;max-width:46vw;font-variant-numeric:tabular-nums}
@@ -224,6 +225,61 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .col{display:flex;flex-direction:column;gap:1px;min-width:0}
 .col .ct{font-size:10px;color:#6f92a8}
 
+/* ══ 左侧菜单（2026-12-11 用户：从图谱页点进「新版云图」后左边菜单没了，回不去） ══
+   这一页是整屏画布，菜单只能占一列：--rail 同时决定了 ①#stage 的左边界 ②画布算坐标用的
+   可用宽度（S.W = #stage.clientWidth）。两者必须是同一个数，否则卡片会钻到菜单底下，
+   或者舞台算宽 208px、卡片按全屏摆——这正是样张页「桌面空舞台」那类 bug 的成因。 */
+.rail{position:fixed;left:0;top:0;bottom:0;width:var(--rail);z-index:31;display:flex;flex-direction:column;
+  padding:0 10px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,#0a1220 0%,#080e18 55%,#060b13 100%);
+  border-right:1px solid rgba(120,196,255,.12)}
+.rail .brand{display:flex;align-items:center;gap:10px;padding:16px 6px 12px;flex:0 0 auto;text-decoration:none}
+.rail .brand s{position:relative;width:28px;height:28px;border-radius:9px;flex:0 0 auto;text-decoration:none;
+  background:linear-gradient(135deg,#4C8DFF,#A78BFA);
+  box-shadow:0 0 0 1px rgba(255,255,255,.1),0 6px 18px rgba(76,141,255,.35)}
+.rail .brand s::after{content:'';position:absolute;inset:-4px;border-radius:13px;
+  border:1px solid rgba(120,175,255,.36);animation:halo 3.6s ease-out infinite}
+@keyframes halo{0%{transform:scale(.9);opacity:.7}70%{transform:scale(1.2);opacity:0}100%{opacity:0}}
+.rail .brand b{display:block;font-weight:500;font-size:13.5px;letter-spacing:.16em;color:#e8f1ff}
+.rail .brand i{display:block;font-style:normal;font-size:8.5px;letter-spacing:.2em;color:#5a7391;margin-top:3px}
+.rail .nav{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:none;padding:2px 0 8px}
+.rail .nav::-webkit-scrollbar{display:none}
+.rail .grp{display:flex;align-items:center;gap:8px;padding:13px 8px 6px;font-size:9px;letter-spacing:.22em;
+  color:#4a6180;white-space:nowrap}
+.rail .grp::after{content:'';flex:1;height:1px;
+  background:linear-gradient(90deg,rgba(90,125,165,.32),rgba(90,125,165,0))}
+.rail .nv{position:relative;display:flex;align-items:center;gap:9px;height:33px;padding:0 9px;margin:1px 0;
+  border-radius:9px;color:#b4c8e0;text-decoration:none;font-size:12.5px;letter-spacing:.03em;white-space:nowrap}
+.rail .nv:hover{background:rgba(120,170,255,.09);color:#e6f1ff}
+.rail .nv s{width:22px;height:22px;flex:0 0 22px;display:grid;place-items:center;border-radius:7px;
+  text-decoration:none;font-size:11.5px;color:#7e94b0;background:rgba(255,255,255,.045);
+  border:1px solid rgba(160,190,230,.08);font-style:normal}
+.rail .nv span{overflow:hidden;text-overflow:ellipsis}
+.rail .nv.on{color:#eef6ff;background:linear-gradient(90deg,rgba(76,141,255,.2),rgba(76,141,255,.04))}
+.rail .nv.on::before{content:'';position:absolute;left:-10px;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;
+  background:linear-gradient(180deg,#7cb6ff,#4C8DFF);box-shadow:0 0 12px rgba(90,160,255,.7)}
+.rail .nv.on s{color:#fff;border-color:transparent;
+  background:linear-gradient(135deg,rgba(76,141,255,.9),rgba(120,110,255,.7));box-shadow:0 0 14px rgba(76,141,255,.42)}
+.rail .foot{margin-top:auto;padding:12px 8px 2px;border-top:1px solid rgba(110,155,215,.12);flex:0 0 auto}
+.rail .foot .st{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#8fa8c4;letter-spacing:.1em}
+.rail .foot .st i{width:6px;height:6px;border-radius:50%;background:#34D399;
+  box-shadow:0 0 0 3px rgba(52,211,153,.14);animation:beat 2.6s ease-in-out infinite}
+@keyframes beat{0%,100%{box-shadow:0 0 0 3px rgba(52,211,153,.14)}50%{box-shadow:0 0 0 5px rgba(52,211,153,.03)}}
+.burger{display:none;width:34px;height:34px;flex:0 0 auto;border:1px solid var(--line);border-radius:10px;
+  background:rgba(12,22,34,.9);color:var(--ink);align-items:center;justify-content:center;cursor:pointer;
+  font-size:15px;pointer-events:auto}
+.scrim{position:fixed;inset:0;z-index:29;background:rgba(3,6,11,.62);backdrop-filter:blur(2px);
+  opacity:0;pointer-events:none;transition:opacity .2s}
+body.drawer .scrim{opacity:1;pointer-events:auto}
+/* 窄屏（含平板竖）：菜单收成左上角 ☰ 抽屉，画布重新拿回整宽 */
+@media (max-width:1100px){
+  :root{--rail:0px}
+  .rail{width:236px;transform:translateX(-100%);transition:transform .22s ease;
+    box-shadow:26px 0 60px rgba(0,0,0,.55)}
+  body.drawer .rail{transform:none}
+  .burger{display:flex}
+}
+
 /* 移动端 */
 @media (max-width:820px){
   .hdr{padding:9px 12px;gap:9px;flex-wrap:wrap}
@@ -261,6 +317,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
+<aside class="rail" id="rail">
+  <a class="brand" id="railHome" href="/"><s></s><div><b>知识中枢</b><i>KNOWLEDGE HUB</i></div></a>
+  <nav class="nav" id="railNav"></nav>
+  <div class="foot"><div class="st"><i></i><span>服务运行中</span></div></div>
+</aside>
+<div class="scrim" id="scrim"></div>
 <canvas id="bg"></canvas>
 <div id="stage">
   <div id="world">
@@ -270,7 +332,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 </div>
 
 <div class="hdr">
-  <div class="brand"><span class="orb"></span>新版云图<span class="ver" id="ver">v1211-1710</span></div>
+  <button class="burger" id="burger" aria-label="菜单">☰</button>
+  <div class="brand"><span class="orb"></span>新版云图<span class="ver" id="ver">v1211-2115</span></div>
   <div class="tabs">
     <button class="tab on" data-v="overview">星云首页</button>
     <button class="tab" data-v="cascade">层级星链</button>
@@ -317,7 +380,11 @@ let stars = [], dpr = Math.min(2, window.devicePixelRatio || 1);
 // 系统级「减少动态效果」：动画全部降到 15%，不是一刀切成静止 —— 用户只是不想被晃
 const RM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 function resize(){
-  S.W = innerWidth; S.H = innerHeight;
+  // 可用宽度 = 舞台宽度（= 窗口 − 左侧菜单）。菜单和画布必须是同一个数，
+  // 否则卡片会按全屏摆、钻进菜单底下（样张页「桌面空舞台」就是量错了对象）。
+  const st0 = document.getElementById('stage');
+  S.W = (st0 && st0.clientWidth) || innerWidth;
+  S.H = (st0 && st0.clientHeight) || innerHeight;
   for (const c of [bg, $('#links')]) { c.width = S.W * dpr; c.height = S.H * dpr; c.style.width = S.W + 'px'; c.style.height = S.H + 'px'; }
   bgc.setTransform(dpr, 0, 0, dpr, 0, 0);
   const n = Math.round(S.W * S.H / 9000);
@@ -385,6 +452,34 @@ const ROOT = (() => {
   return m ? (m[1] || '') : '';
 })();
 const withRoot = u => (u.charAt(0) === '/' ? ROOT + u : u);
+
+/* -------- 左侧菜单 --------
+   和图谱页 / 主站同一套入口。2026-12-11 用户：「你左边这个菜单不能没了呀」——
+   这一页原先整屏画布、没有任何出口，进来就回不去。条目在 JS 里生成，是因为
+   href 必须跟着 ROOT（前缀反代下写死 /nebula 会跳到域名根）。 */
+(function(){
+  const NAV = [
+    ['知识', [['', '◫', '知识工作台'], ['?page=agent', '✧', '知识问答'], ['?page=search', '⌕', '语义检索'],
+              ['?page=docs', '▤', '文档管理'], ['?page=wiki', '▦', 'Wiki 知识库'],
+              ['nebula', '◉', '知识图谱'], ['nebula/nexus', '◍', '新版云图'], ['neural', '✦', '知识神经图']]],
+    ['管理', [['?page=extlib', '⇣', '外部采集库'], ['?page=eval', '✓', '评估与优化']]],
+    ['历史', [['?page=conv', '☰', '对话记录']]],
+    ['系统', [['?page=settings', '⚙', '系统设置']]]
+  ];
+  const home = ROOT + '/';
+  const nav = document.getElementById('railNav');
+  nav.innerHTML = NAV.map(g =>
+    '<div class="grp">' + g[0] + '</div>' + g[1].map(it =>
+      '<a class="nv' + (it[0] === 'nebula/nexus' ? ' on' : '') + '" href="' + home + it[0] + '">' +
+      '<s>' + it[1] + '</s><span>' + it[2] + '</span></a>').join('')).join('');
+  document.getElementById('railHome').setAttribute('href', home);
+  const close = () => document.body.classList.remove('drawer');
+  document.getElementById('burger').addEventListener('click', e => {
+    e.stopPropagation(); document.body.classList.toggle('drawer');
+  });
+  document.getElementById('scrim').addEventListener('click', close);
+  nav.addEventListener('click', close);
+})();
 
 /* -------- 取数：两条路径，同一条数据 --------
    /api/nebula/* 是规范入口；/nebula/data/* 是它的同源别名。
@@ -1200,6 +1295,8 @@ function renderOverview(){
   clearStage();
   const vw = S.W, vh = S.H;
   world.style.width = vw + 'px'; world.style.height = vh + 'px'; S.cw = vw;
+  // 舞台左边界（视口坐标）。有左侧菜单时它不是 0，所有拿视口 rect 比边界的判断都要加它。
+  const ox = nodesEl.getBoundingClientRect().left;
   lc.width = vw * dpr; lc.height = vh * dpr;
   lc.style.width = vw + 'px'; lc.style.height = vh + 'px';
 
@@ -1453,6 +1550,8 @@ async function renderWeb(){
   world.style.width = vw + 'px'; world.style.height = vh + 'px'; S.cw = vw;
   lc.width = vw * dpr; lc.height = vh * dpr;
   lc.style.width = vw + 'px'; lc.style.height = vh + 'px';
+  // 舞台左边界（视口坐标）：有左侧菜单时不是 0，拿视口 rect 比边界的地方都要加它
+  const ox = nodesEl.getBoundingClientRect().left;
   const ns = S.graph.nodes || [], byId = new Map(ns.map(n => [n.id, n]));
   const adj = buildAdj();
   const cl = S.webCl || '';
@@ -1518,9 +1617,12 @@ async function renderWeb(){
     else d.style.transform = 'translate(-50%,' + (sin < 0 ? '-20px' : '13px') + ')';
     nodesEl.appendChild(d);
     let rr2 = d.getBoundingClientRect();
-    // 贴边的标签往里推一点，别被屏幕切掉
-    if (rr2.left < 6) { d.style.transform = 'translate(6px,-50%)'; rr2 = d.getBoundingClientRect(); }
-    else if (rr2.right > vw - 6) { d.style.transform = 'translate(calc(-100% - 6px),-50%)'; rr2 = d.getBoundingClientRect(); }
+    // 贴边的标签往里推一点，别被屏幕切掉。
+    // 注意量的是 getBoundingClientRect（视口坐标），要拿舞台的左边界 ox 去比；
+    // 左边多出 208px 菜单后，旧的 `rr2.left < 6` 永远为假、`rr2.right > vw-6` 提前触发，
+    // 左边标签被裁、右边标签被过度内推（2026-12-11 加菜单时踩到）。
+    if (rr2.left < ox + 6) { d.style.transform = 'translate(' + (ox + 6 - px) + 'px,-50%)'; rr2 = d.getBoundingClientRect(); }
+    else if (rr2.right > ox + vw - 6) { d.style.transform = 'translate(calc(-100% - 6px),-50%)'; rr2 = d.getBoundingClientRect(); }
     if (placed.some(q => !(rr2.right < q.left || rr2.left > q.right || rr2.bottom < q.top || rr2.top > q.bottom))) d.remove();
     else placed.push(rr2);
   });
@@ -1536,7 +1638,10 @@ async function renderWeb(){
   });
   [...two.entries()].sort((a, b) => b[1] - a[1]).slice(0, vw < 820 ? 60 : 130).forEach(([id]) => {
     const n = byId.get(id); if (!n) return;
-    const a = rr(0, 6.283), r = R * rr(1.16, 1.62);
+    const a = rr(0, 6.283);
+    // 二跳尘埃是装饰，但它会把 #stage 的 scrollWidth 撑出去（桌面不滚 → 巡检判「横向滑不动」）。
+    // 夹在「中心到左右边界」的最小距离内，宁可少一圈也不许出界。
+    const r = Math.min(R * rr(1.16, 1.62), Math.max(12, Math.min(cx, vw - cx) - 8));
     const meta = CL[n.cluster] || { c: '#7fd8ff' };
     const d = el('div', 'dust');
     const sz = rr(1.6, 3.4);
