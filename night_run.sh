@@ -50,9 +50,21 @@ for k, v in vals.items():
 PY
 )"
 
+# 2026-12-11（用户要求「传完就该入库」）：设置页把夜间编译关掉后，上传的文件会一直躺着。
+# upload_handler 一入库就写 data/.compile_kick 并拉起本脚本 —— 有信号就只跑这一批，
+# 处理完把信号清掉就退出，不变成常驻；开关的语义（关 = 平时不跑）仍然尊重。
+KICK_MODE=0
 if [ "${ENABLE_NIGHT:-1}" != "1" ]; then
-  say "[SKIP] 知识编译已在设置页关闭"
-  exit 0
+  if [ -f data/.compile_kick ]; then
+    KICK_MODE=1
+    say "[KICK] 夜间编译开关关闭，但有新文件待编译（$(head -c 60 data/.compile_kick 2>/dev/null)）→ 只跑这一批"
+  else
+    say "[SKIP] 知识编译已在设置页关闭"
+    exit 0
+  fi
+else
+  # 常驻模式不需要信号：它自己每 ${KB_COMPILE_IDLE_SLEEP:-120} 秒看一次新文件，留着只会过期累积
+  rm -f data/.compile_kick
 fi
 
 to_min() {
@@ -88,7 +100,7 @@ say "[START] 知识编译循环启动 窗口=${NIGHT_START}-${NIGHT_END} 夜间�
 empty_seen=0
 while true; do
   MODE=$(mode_now)
-  if [ "$MODE" = day ] && [ "$DAY_COMPILE" != 1 ]; then
+  if [ "$KICK_MODE" != 1 ] && [ "$MODE" = day ] && [ "$DAY_COMPILE" != 1 ]; then
     say "[PAUSE] 超出夜间窗口(${NIGHT_START}-${NIGHT_END})，白天增量未开启"
     exit 0
   fi
@@ -104,7 +116,11 @@ while true; do
   GMT_BEFORE=$(stat -c %Y data/graph.json 2>/dev/null || echo 0)
   _T0=$(date +%s)
   RC=0
-  if [ "$MODE" = night ]; then
+  if [ "$KICK_MODE" = 1 ]; then
+    # 设置页关着编译时被上传叫醒的：只补刚上传那几份，轻量小批、不跑 OCR（没文字层的留给夜里）
+    RAG_DISABLE_OCR=1 RAG_COMPILE_MODE=day nice -n 10 \
+      ./venv/bin/python night_worker.py "$DAY_BATCH" "$DAY_MIN" >> "$NLOG" 2>&1 || RC=$?
+  elif [ "$MODE" = night ]; then
     # 这一批最长跑 60 分钟，但不越过窗口末尾：worker 只认「还剩几分钟」，不知道什么叫办公时段。
     # （2026-12-07 用户决定：办公时段的判断不写死在代码里，全速/轻量只看设置页的夜间窗口。）
     _LEFT=$((END - (10#$(date +%H) * 60 + 10#$(date +%M))))
@@ -166,6 +182,11 @@ PY
   )
 
   if [ "${REMAIN:-0}" -le 0 ] 2>/dev/null; then
+    if [ "$KICK_MODE" = 1 ]; then
+      rm -f data/.compile_kick
+      say "[KICK] 这一批处理完，信号已清，退出（设置页的开关仍是关闭状态）"
+      exit 0
+    fi
     if [ "$empty_seen" -eq 0 ]; then
       empty_seen=1
       if [ "$MODE" = night ] && [ "${ENABLE_KPAGE:-1}" = "1" ]; then

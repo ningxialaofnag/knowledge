@@ -313,6 +313,45 @@ def process_inbox(limit=None):
     return {'moved': moved, 'ingested': ingested, 'deferred': False, 'details': results}
 
 
+# ---------- 入库后叫醒知识编译（2026-12-11 用户：「传完就该入库，别等夜里」）----------
+KICK = os.path.join(config.DATA_DIR, '.compile_kick')
+
+
+def kick_compile(reason='upload'):
+    """有新文档落进文档库 → 写信号并拉起 night_run.sh。
+
+    为什么是「信号 + 拉起」而不是直接在 web 进程里跑编译：编译是几十分钟的重活，
+    而且必须和常驻的编译循环互斥（night_run.sh 自带 flock）。
+
+    - 常驻循环在跑（cron 每小时兜底拉起 / 设置页开关是开的）→ 新进程 flock 失败直接
+      退出，常驻循环自己每 120 秒看一次新文件，本来就会接上；
+    - 常驻循环没跑（设置页把「知识编译」关掉了 —— 这就是 2026-12-11 传完文件
+      一整天没动的直接原因）→ 新进程拿到锁，看到 .compile_kick 就只跑这一批，
+      跑完清掉信号自己退出，不会偷偷变成常驻。
+
+    用 start_new_session 拉起，脱离 web 服务的 cgroup：重启 web 不会把它 SIGTERM。
+    """
+    try:
+        os.makedirs(os.path.dirname(KICK), exist_ok=True)
+        with open(KICK, 'w') as f:
+            f.write('%s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), reason))
+    except OSError:
+        ru.log.warning('写编译信号失败: %s', KICK)
+        return False
+    try:
+        import subprocess
+        script = os.path.join(BASE, 'night_run.sh')
+        if not os.path.exists(script):
+            return False
+        subprocess.Popen(['/bin/bash', script], cwd=BASE,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True)
+        return True
+    except Exception:
+        ru.log.exception('拉起知识编译失败')
+        return False
+
+
 # ---------- 异步入库(上传接口只入队, 不在请求线程里跑重活) ----------
 _q_lock = threading.Lock()
 _q_running = False
@@ -345,6 +384,7 @@ def trigger_ingest(background=True):
             os.nice(10)
         except Exception:
             pass
+        moved_any = 0
         try:
             rounds = 0
             while rounds < 40:
@@ -353,6 +393,7 @@ def trigger_ingest(background=True):
                 if left <= 0:
                     break
                 r = process_inbox()
+                moved_any += int(r.get('moved') or 0)
                 if r.get('deferred'):
                     ru.log.info('后台入库暂缓: %s (剩余 %s)', r.get('reason'), left)
                     break
@@ -363,6 +404,10 @@ def trigger_ingest(background=True):
         finally:
             with _q_lock:
                 _q_running = False
+            # 文件已经搬进文档库 → 立刻叫醒知识编译。放在 finally 里，
+            # 这样即使入库那一轮中途出错，已经落盘的文件也不会干等着没人编。
+            if moved_any:
+                kick_compile('inbox -> workdocs x%d' % moved_any)
 
     threading.Thread(target=_worker, name='inbox-ingest', daemon=True).start()
     return {'queued': True, 'coalesced': False, 'pending': pending_count()}
