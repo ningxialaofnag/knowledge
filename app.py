@@ -300,21 +300,16 @@ def nebula_page():
 
 @app.route('/nebula/mock')
 def nebula_mock_page():
-    """逐级下钻的效果样张（静态、不连后端）。
+    """已下线的效果样张 → 302 到真实的层级星链页。
 
-    放在 docs/mock/cascade.html：用户要在手机/电脑上真点一遍才能判断
-    "形式对不对"，截图只能看一帧。改样张不用重启。
+    2026-12-11：这页是下午做的静态设计样张（docs/mock/cascade.html，数据全写死在
+    JS 里、不连后端），只在手机上核过形式。用户从图谱页左栏「新版云图」点进来，
+    在电脑 Safari 上看到的是「一个球 + 空舞台」（子级卡片、右侧抽屉都没出来），
+    直接被当成「这页啥也没有」。真实可点的是 /nebula/nexus 的「层级星链」，
+    所以留这条路由只做重定向：旧标签页、书签、还没更新的菜单都落到真页上。
+    相对地址 'nexus' 从 /nebula/mock 解析成 /nebula/nexus，子路径部署也成立。
     """
-    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'docs', 'mock', 'cascade.html')
-    try:
-        with open(p, 'r', encoding='utf-8') as f:
-            html = f.read()
-    except OSError:
-        return Response('<!doctype html><meta charset="utf-8"><h1>样张缺失</h1>',
-                        status=404, content_type='text/html; charset=utf-8')
-    resp = Response(html, content_type='text/html; charset=utf-8')
-    resp.headers['Cache-Control'] = 'no-cache, must-revalidate'
-    return resp
+    return redirect('nexus', code=302)
 
 
 @app.route('/nebula/nexus')
