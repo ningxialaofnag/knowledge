@@ -2173,3 +2173,20 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - **单测**：新增 `tests/test_upload_types.py` → `24 通过 / 0 失败`，末行 `== UPLOAD: OK ==`。
 - **没有污染知识库**：测试用的 `.txt` 曾被索引进库（`doc_id 4ca4b136153fe015`），已用 `/api/docs/delete` 下架；`documents` 表 `source LIKE '%up_test%'` 行数 **0**，测试文件与 `_zz_upload_probe` 目录已删除。
 - **没有真正的权限问题**：`find sources/workdocs -type d ! -user kevin` = **0**，`inbox` 属主 kevin 700，服务进程 uid=kevin；日志里的 `Permission denied` 全部来自另一个安装 `trim.openclaw` 的 joblib 警告，与本功能无关。
+
+## 2026-12-11 22:3x 用户：「文件夹和文件上传，你得有个进度条，然后上传在什么地方，对吧？……哪怕你弹出一个小窗口能看见也行」
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-49 | 文件/文件夹上传全程没有任何反馈：不知道传到哪、还要多久、是不是卡住了；传完还要等几分钟才在文档库出现，越等越像「没传上去」 | ①前端用 `fetch(FormData)` 发上传，fetch **不上报上传字节进度**，天然做不出进度条 ②按 120 个文件一批打包，后端一批只回一次话，整批几分钟是黑箱 ③落点（`inbox/<子目录>` → `sources/workdocs/<同一子目录>`）在任何地方都没写出来 ④`/api/fs/upload` 用 `f.read()` 把整份内容读进内存，单文件上限已放到 1GB，传几百 MB 的包会把进程 RSS 顶上去 ⑤XHR 地址写死 `/api/fs/upload`，反代到 `/kb/` 子路径时 404（`api()` 有补基址，这条漏了） | ①`fsPost` 改 XHR + `upload.onprogress` 出字节级进度；分批收紧到 ≤100 个 / ≤32MB，单个大文件独占一批 ②新增右下角上传面板：进度条、`x/y 个文件`、已传/总量、速度、剩余时间、当前批、**落点两段**、取消、逐条被拒原因日志 ③传完不撤面板，每 5 秒问 `/api/fs/queue`：`收件箱排队 N 个` → 清空后写「都进文档库了」并自动刷新 ④页脚常驻当前目录去向（`/api/fs/list` 加 `where`）⑤后端加 `save_upload_fileobj`（边读边落盘）与 `upload_where`，`/api/upload` 一并改 | 已修 |
+| S-49b | 上一版放开「任何类型都收」之后，`.zip/.jpg/.mp4/.bin` 这类文件落进了 `sources/workdocs` 却在文档管理页**完全看不见** —— 用户的原话就是「上传到哪去了」 | `docindex._build` 按 `EXTS`（能解析的 10 种扩展名）过滤建快照，`fileops.list_dir` 只读这份快照；「磁盘上有、索引里没有」的文件没有任何地方补回列表 | `fileops.list_dir` 增加 `_disk_only()`：对当前目录 `os.scandir` 一次，把不在快照里的文件补成 `status='archived'` 行（已归档 · 不入库，带 ext/size/mtime）；前端 `STATUS` 加 `archived`，这类行不出「详情/知识页/重处理」，只留改名/移动/删除（`fileops.rename/move` 与 `/api/docs/delete?delete_files` 本来就支持纯文件操作） | 已修 |
+
+证据：
+- **浏览器 e2e（真传 3 个 1.5MB 文件，CDP 限速 300KB/s）**：`docs/shots/upload/verify.json` → **14/14 PASS**。中途读数 `正在上传 17.48% · 0 / 3 个文件 · 768 KB / 4.3 MB · 305 KB/s · 剩余约 12 秒`；面板落点 `先落 inbox→入库后 sources/workdocs`；传完 `上传完成 100% · 3 / 3 个文件 · 3 个已入队`；20 秒内列表出现 `_zz_up_probe_1.bin`；手机 390×844 面板 rect `{l:8,r:382,t:618,b:836}` 不越界；无控制台报错。
+- **上传去向字段**：`curl /api/fs/upload`（往 `_zz_up_probe/a` 传 2 个文件）→ `"where":{"inbox":"inbox/_zz_up_probe/a","doc":"sources/workdocs/_zz_up_probe/a"}`，`saved[].size` 与磁盘一致（2000 / 300000）。
+- **非文档可见（修复前后对比）**：修复前 `curl '/api/fs/list?path=&limit=1000'` → `total_files=178`，不含磁盘上已有的 3 个 `.bin`；修复后同一次上传 → `total_files=184`，且 `[('_zz_up_probe_1.bin','archived','已归档 · 不入库（非文档类型）') …]` 三条都在，页面行文本 `BIN _zz_up_probe_1.bin 1.4 MB 已归档 不入库 改名 移动 删除`（电脑/手机各一张截图）。
+- **多场景巡检**：`tools/ui/audit.py --pages docs` → **17 档全 ok，末行 `== FAIL: 0 ==`**。中途手机 5 档报「越界/硬裁 `<b>sources/workdocs</b>`」（页脚去向那一行不可断词），改成 ≤620px 允许折行后复测 `320/375/390/414` 全 ok。
+- **单测**：`upload_where('000其他（含电话表、公司目录）/子目录')` → `inbox/000其他（含电话表、公司目录）/子目录` 与 `sources/workdocs/…` 一致；`save_upload_fileobj` 14000 字节落盘 14000；空文件被拒「空文件」；同名覆盖留 `.bak.20261211224028`；`node --check` 两个内联 script 块均 OK。
+- **没有污染知识库**：3 个测试 `.bin` 属非文档类（不入库），测试后已从 `sources/workdocs` 删除；`inbox` 探针目录已清；`/api/fs/queue` 回 `pending:0`。
+
+**顺带纠正上一轮的口径**：`inbox/` 里数出来 1005 个文件，但其中 147 个是 `.bak.` 备份、约 715 个在 `项目/<源码备份>/.github|.@#local` 这类隐藏目录里（`_iter_inbox_files` 本来就跳过隐藏目录），**真实待入库 = 0 个**。上一次说「1005 个待入库」是错的，别再照那个数去跑入库。
