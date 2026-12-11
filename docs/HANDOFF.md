@@ -192,6 +192,8 @@
 
 **效果样张已下线（2026-12-11 20:5x）**：`docs/mock/cascade.html` 删了，`/nebula/mock` 只留 302 → `/nebula/nexus`。原因是它静态写死数据、且在用户电脑的 Safari 上画成「一个球 + 空舞台」（详见 ISSUES#S-45）；图谱页左栏「新版云图」现在直接进真实的层级星链。
 
+**`/nebula/nexus` 有了左侧菜单（2026-12-11 21:0x，ISSUES#S-46）**：`--rail:208px`，`#stage` 与 `.hdr` 都让出这一列，画布可用宽度改成读 `#stage.clientWidth`（**菜单宽度和画布算坐标必须是同一个数**）；≤1100px 收成 ☰ 抽屉。关系网的贴边标签改用 `ox + 6 / ox + vw - 6` 判断，二跳尘埃半径按 `min(cx, vw-cx)-8` 封顶——这两处都是「拿视口坐标比舞台边界」的老毛病，加左栏后立刻会露。改这一页记得三件事一起改：`--rail`、`S.W`、`ox`。
+
 **证据**
 - `./venv/bin/python tools/ui/audit.py --pages graph` → 48 项全 ok，末行 `== FAIL: 0 ==`；截图 `docs/shots/graph2d/v3_*.png`、`v3m_*.png`。
 - `curl /api/nebula/tree` → `[('对话记录',3817,9),('业务文档',5857,14)]`。
