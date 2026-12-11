@@ -39,6 +39,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hdr .crumb b{color:var(--cyan);font-weight:500}
 .hint{position:fixed;z-index:20;left:18px;bottom:14px;color:#5c7284;font-size:11.5px;pointer-events:none}
 .hint b{color:#8fb0c6;font-weight:500}
+.fbtn{border:1px solid rgba(120,200,255,.18);background:rgba(9,18,28,.72);color:#9fb6c9;
+  border-radius:999px;padding:5px 12px;font-size:11.5px;cursor:pointer;transition:.16s;
+  font-family:inherit;backdrop-filter:blur(6px)}
+.fbtn:hover{color:#e2f6ff;border-color:rgba(120,220,255,.42)}
+.fbtn.on{color:#04121a;background:linear-gradient(180deg,#7ff0e4,#35cfc0);border-color:#7ff0e4;font-weight:600}
 
 /* ---------- 节点 ---------- */
 .n{position:absolute;transform:translate(-50%,-50%);cursor:pointer;will-change:transform,opacity;
@@ -69,6 +74,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   box-shadow:0 0 46px rgba(255,150,60,.22),inset 0 0 22px rgba(255,150,60,.1)}
 .n.core .nm{font-size:15px;font-weight:600;color:#ffe0b4}
 .n.core .ct{color:#e0a469}
+.n.core.mini .wrap{padding:8px 13px;border-radius:12px;gap:3px}
+.n.core.mini .nm{font-size:12.5px}
 
 /* 卫星（总览） */
 .sat{position:absolute;transform:translate(-50%,-50%);cursor:pointer;text-align:center;
@@ -83,6 +90,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sat .num{font-size:10px;color:#6d8ba0}
 .sat.dim{opacity:.22}
 .dust{position:absolute;border-radius:50%;background:#8fe9ff;opacity:.5}
+.webdot{position:absolute;transform:translate(-50%,-50%);cursor:pointer;display:flex}
+.webdot .ball{border-radius:50%}
+.webdot:hover .ball{filter:brightness(1.35) saturate(1.2)}
+.wl.docl{color:#f2c88a}
 
 /* 关系网标签 */
 .wl{position:absolute;transform:translate(-50%,-50%);font-size:11px;color:#a7c2d4;white-space:nowrap;
@@ -119,6 +130,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 /* 移动端 */
 @media (max-width:820px){
+  .hint{display:none}
   .hdr{padding:9px 12px;gap:9px;flex-wrap:wrap}
   .hdr .tab{padding:5px 11px;font-size:12px}
   .hdr .crumb{max-width:100%;order:3;margin:2px 0 0;font-size:11px}
@@ -194,9 +206,8 @@ function resize(){
     { x: S.W * .84, y: S.H * .74, r: Math.max(S.W, S.H) * .46, c: [90, 50, 150, .10] },
     { x: S.W * .62, y: S.H * .14, r: Math.max(S.W, S.H) * .34, c: [20, 160, 150, .07] },
   ];
-  redraw();
 }
-addEventListener('resize', () => { resize(); redraw(); });
+addEventListener('resize', () => { resize(); if (S.tree) dispatch(); });
 
 function drawBg(t){
   bgc.fillStyle = '#04070c'; bgc.fillRect(0, 0, S.W, S.H);
@@ -221,6 +232,36 @@ addEventListener('pointermove', e => {
   S.mx = (e.clientX / S.W - .5) * 2; S.my = (e.clientY / S.H - .5) * 2;
 });
 
+function drawStar(cx, cy, R, t){
+  // 白热核心 → 琥珀光晕 → 星芒：这一颗就是「你在知识库的中心」
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.75);
+  g.addColorStop(0, 'rgba(255,252,240,.98)');
+  g.addColorStop(.10, 'rgba(255,236,196,.92)');
+  g.addColorStop(.26, 'rgba(255,186,96,.55)');
+  g.addColorStop(.58, 'rgba(255,142,56,.16)');
+  g.addColorStop(1, 'rgba(255,120,40,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(cx, cy, R * 1.75, 0, 6.283); ctx.fill();
+  // 星芒
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 30; i++) {
+    const a = i / 30 * 6.283 + t * .00006;
+    const len = R * (1.25 + .95 * Math.abs(Math.sin(i * 2.3 + t * .0007)));
+    const g2 = ctx.createLinearGradient(cx, cy, cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+    g2.addColorStop(0, 'rgba(255,235,195,.42)');
+    g2.addColorStop(1, 'rgba(255,170,80,0)');
+    ctx.strokeStyle = g2; ctx.lineWidth = .8;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len); ctx.stroke();
+  }
+  // 呼吸光环
+  const pul = .5 + .5 * Math.sin(t * .0019);
+  ctx.globalAlpha = .10 + pul * .16;
+  ctx.strokeStyle = '#ffcb85'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(cx, cy, R * (.85 + pul * .16), 0, 6.283); ctx.stroke();
+  ctx.restore();
+}
+
 /* ---------------- 舞台工具 ---------------- */
 const world = $('#world'), nodesEl = $('#nodes'), lc = $('#links'), ctx = lc.getContext('2d');
 function clearStage(){
@@ -228,6 +269,8 @@ function clearStage(){
   world.style.overflowX = ''; world.scrollLeft = 0;
 }
 function anchor(n){ return { x: n.x + (n.tipL ? -n.w / 2 : n.w / 2), y: n.y }; }
+function anchorL(n){ return { x: n.x - n.w / 2, y: n.y }; }
+function anchorR(n){ return { x: n.x + n.w / 2, y: n.y }; }
 
 function mkNode(o){
   const n = Object.assign({ kind: 'chip', w: 200, h: 40, dim: false }, o);
@@ -237,13 +280,14 @@ function mkNode(o){
   d.innerHTML = n.html;
   const wrap = d.firstElementChild;
   n.el = d; n.wrap = wrap;
+  nodesEl.appendChild(d);                 // 先入 DOM 再量：脱离文档时 offsetWidth 恒为 0
   if (wrap) { n.w = wrap.offsetWidth || n.w; n.h = wrap.offsetHeight || n.h; }
   if (n.onClick) d.addEventListener('click', ev => { ev.stopPropagation(); n.onClick(n); });
   if (n.onEnter) {
     d.addEventListener('pointerenter', () => { S.hover = n; n.onEnter(n); redrawLinks(); });
     d.addEventListener('pointerleave', () => { S.hover = null; redrawLinks(); });
   }
-  nodesEl.appendChild(d); S.nodes.push(n);
+  S.nodes.push(n);
   return n;
 }
 function chipHtml(name, count, opt){
@@ -256,9 +300,16 @@ function chipHtml(name, count, opt){
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
 /* ---------------- 连线 + 流光 ---------------- */
-function curve(a, b){
-  const dx = Math.max(40, Math.abs(b.x - a.x) * .52);
-  return { a, b, c1: { x: a.x + dx, y: a.y }, c2: { x: b.x - dx, y: b.y } };
+function curve(L){
+  const a = anchorR(L.a), b = anchorL(L.b);
+  if (L.radial) {
+    const dx = b.x - a.x, dy = b.y - a.y, k = L.bend || .16;
+    return { a, b, c1: { x: a.x + dx * .36 - dy * k, y: a.y + dy * .36 + dx * k },
+                 c2: { x: a.x + dx * .68 - dy * k, y: a.y + dy * .68 + dx * k } };
+  }
+  const gap = b.x - a.x;
+  const dx = gap > 26 ? gap * .55 : Math.max(18, Math.abs(gap) * .5);
+  return { a, b, c1: { x: a.x + dx, y: a.y }, c2: { x: Math.max(a.x + 8, b.x - dx), y: b.y } };
 }
 function bez(p, t){
   const u = 1 - t;
@@ -268,18 +319,19 @@ function bez(p, t){
   };
 }
 let linkAnim = 0;
-function redrawLinks(){
+function redrawLinks(clear){
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, S.W, S.H);
+  if (clear !== false) ctx.clearRect(0, 0, S.W, S.H);
   const hot = S.hover;
   for (const L of S.links) {
     const on = !hot || hot === L.a || hot === L.b || (hot.chain && (hot.chain.includes(L.a) || hot.chain.includes(L.b)));
     const dim = !on;
-    const p = curve(anchor(L.a), anchor(L.b));
+    const p = curve(L);
     ctx.beginPath();
     ctx.moveTo(p.a.x, p.a.y);
     ctx.bezierCurveTo(p.c1.x, p.c1.y, p.c2.x, p.c2.y, p.b.x, p.b.y);
     ctx.lineCap = 'round';
+    if (L.dash) ctx.setLineDash([3, 6]);
     if (dim) { ctx.strokeStyle = 'rgba(96,170,205,.10)'; ctx.lineWidth = .8; }
     else {
       const g = ctx.createLinearGradient(p.a.x, p.a.y, p.b.x, p.b.y);
@@ -291,6 +343,7 @@ function redrawLinks(){
       ctx.shadowColor = 'rgba(90,225,255,.55)'; ctx.shadowBlur = strong ? 12 : 7;
     }
     ctx.stroke();
+    ctx.setLineDash([]);
     ctx.shadowBlur = 0;
     // 端点光点
     if (!dim) {
@@ -323,7 +376,7 @@ function drawParticles(t){
 function buildParticles(){
   S.parts = [];
   for (const L of S.links) {
-    const p = curve(anchor(L.a), anchor(L.b));
+    const p = curve(L);
     const dots = Array.from({ length: 2 }, (_, i) => ({ off: i * .5 + Math.random() * .18, sp: .00016 + Math.random() * .00012 }));
     S.parts.push({ p, dots, hot: L.a.on || L.b.on });
   }
@@ -331,18 +384,19 @@ function buildParticles(){
 
 /* ---------------- 视图 1：层级星链（视频主画面） ---------------- */
 function colX(i, vw){
-  if (vw < 820) return 100 + i * 232;
-  const m = Math.min(1260, vw - 260);
-  const xs = [.5 - m / 2 + 62, .5 - m / 2 + 250, .5 - m / 2 + 560, .5 - m / 2 + 890];
-  return vw * xs[i];
+  if (vw < 820) return 104 + i * 236;
+  const m = Math.min(1240, vw - 300);
+  const base = Math.max(40, vw / 2 - m / 2);
+  return base + [0, 190, 500, 830][i];
 }
 async function renderCascade(){
   clearStage();
   const vw = S.W, vh = S.H;
-  world.style.width = vw < 820 ? (100 + 4 * 232) + 'px' : vw + 'px';
+  const ww = vw < 820 ? (104 + 4 * 236) : vw;
+  world.style.width = ww + 'px';
   world.style.height = vh + 'px';
-  lc.width = (vw < 820 ? 100 + 4 * 232 : vw) * dpr;
-  lc.height = vh * dpr;
+  lc.width = ww * dpr; lc.height = vh * dpr;
+  lc.style.width = ww + 'px'; lc.style.height = vh + 'px';
 
   const doms = S.tree.domains || [];
   let dom = doms.find(d => d.id === S.focus.dom) || doms[0];
@@ -358,18 +412,20 @@ async function renderCascade(){
 
   const docs = await fetchDocs(l3 ? l3.id : l2.id);
 
-  const y0 = Math.max(78, vh * .5 - 230);
+  const padTop = vw < 820 ? 104 : 78;
+  const y0 = Math.max(padTop, vh * .5 - 230);
   const step = vw < 820 ? 50 : 44;
   const stack = (n, cnt, gap) => {
     const g = gap || step;
     const h = (cnt - 1) * g;
-    let y = clamp(vh * .5 - h / 2, 76 + g, vh - 56 - h);
-    if (h > vh - 170) y = 84;
-    return { y0: y, g: h > vh - 170 ? clamp((vh - 200) / Math.max(1, cnt - 1), 22, g) : g };
+    const top = padTop + 6, bot = vh - 54;
+    let y = clamp(vh * .5 - h / 2, top, Math.max(top, bot - h));
+    if (h > bot - top) y = top;
+    return { y0: y, g: h > top + h ? clamp((bot - top) / Math.max(1, cnt - 1), 22, g) : g };
   };
 
   // L1
-  const L1x = vw < 820 ? 62 : colX(0, vw);
+  const L1x = colX(0, vw);
   const dGroup = [];
   const st1 = stack(0, doms.length, 52);
   doms.forEach((d, i) => {
@@ -383,7 +439,7 @@ async function renderCascade(){
   });
 
   // L2
-  const L2x = vw < 820 ? 62 + 232 : colX(1, vw);
+  const L2x = colX(1, vw);
   const st2 = stack(1, l2s.length);
   const l2Nodes = l2s.map((c, i) => {
     const on = c.id === l2.id;
@@ -396,7 +452,7 @@ async function renderCascade(){
   });
 
   // L3
-  const L3x = vw < 820 ? 62 + 464 : colX(2, vw);
+  const L3x = colX(2, vw);
   const show3 = l3s.slice(0, vw < 820 ? 18 : 14);
   const st3 = stack(2, show3.length);
   const l3Nodes = show3.map((c, i) => {
@@ -415,15 +471,18 @@ async function renderCascade(){
   }
 
   // 文档列
-  const Dx = vw < 820 ? 62 + 696 : colX(3, vw);
-  const items = (docs.items || []);
+  const Dx = colX(3, vw);
+  const seen = new Set();
+  const items = (docs.items || []).filter(it => { const k = it.name; if (seen.has(k)) return false; seen.add(k); return true; });
   const showD = items.slice(0, vw < 820 ? 16 : 12);
   const st4 = stack(3, Math.max(1, showD.length), Math.max(38, st3.g - 4));
   const docNodes = showD.map((it, i) => {
     const n = mkNode({
       x: Dx + 118, y: st4.y0 + i * st4.g, cls: 'doc sm', mw: 210,
-      html: `<div class="wrap"><span class="dot violet"></span><span class="nm">${esc(short(it.name))}</span>` +
-            (it.exists ? '' : '<span class="bdg warn">仅索引</span>') + `</div>`,
+      html: (() => { const L = docLabel(it.name);
+        return `<div class="wrap"><span class="dot violet"></span><span class="nm">${esc(L.main)}</span>` +
+          (L.sub ? `<span class="bdg">${esc(L.sub)}</span>` : '') +
+          (it.exists ? '' : '<span class="bdg warn">仅索引</span>') + `</div>`; })(),
       onClick: () => openDoc(it)
     });
     return n;
@@ -446,9 +505,9 @@ async function renderCascade(){
   buildParticles();
 
   // 列标题
-  [[L1x, 36, '层级 L1'], [L2x, 200, 'L2 · 目录'], [L3x, 200, 'L3 · 主题'], [Dx, 200, '文档']].forEach(([x, w, t]) => {
+  [[L1x + 78, 'LEVEL 1 · 域'], [L2x + 118, 'L2 · 目录'], [L3x + 112, 'L3 · 主题'], [Dx + 118, '文档 · 叶子']].forEach(([x, t]) => {
     const d = el('div', 'stage-tag', t);
-    d.style.left = (x + w / 2) + 'px'; d.style.top = '52px';
+    d.style.left = x + 'px'; d.style.top = (vw < 820 ? 74 : 54) + 'px';
     nodesEl.appendChild(d);
   });
 
@@ -458,13 +517,23 @@ async function renderCascade(){
 
   redrawLinks();
   if (vw < 820) {
-    // 手机上滚到「L2 选中」处，让主视线落在当前层级
-    world.scrollLeft = Math.max(0, 232 - 24);
+    // 手机上滚到 L2 一带：布局完成后才能设，否则被浏览器夹回 0
+    requestAnimationFrame(() => { world.scrollLeft = Math.max(0, 236 - 30); });
   }
 }
 function short(s){
   s = String(s || '');
   return s.replace(/\.(docx|doc|xlsx|xls|pptx|ppt|pdf|md|txt)$/i, '');
+}
+/* 「附件3…申请表-报表系统运维项目」这类文件名：把破折号后的项目名当主标题，
+   前缀收成小徽标 —— 否则 12 个文档在屏幕上长得一模一样。 */
+function docLabel(name){
+  const s = short(name).trim();
+  const i = s.lastIndexOf('-');
+  if (i > 6 && s.length - i > 4) {
+    return { main: s.slice(i + 1, i + 18), sub: s.slice(0, 8) + '…' };
+  }
+  return { main: s.slice(0, 18), sub: '' };
 }
 async function fetchDocs(node){
   if (S.docCache.has(node)) return S.docCache.get(node);
@@ -482,14 +551,17 @@ function renderOverview(){
   const vw = S.W, vh = S.H;
   world.style.width = vw + 'px'; world.style.height = vh + 'px';
   lc.width = vw * dpr; lc.height = vh * dpr;
+  lc.style.width = vw + 'px'; lc.style.height = vh + 'px';
 
   const cx = vw < 820 ? vw * .5 : vw * .46, cy = vh * .54;
   const R1 = vw < 820 ? Math.min(vw * .34, 190) : Math.min(vw * .17, vh * .30, 250);
   const R2 = R1 * 1.62, R3 = R1 * 2.02;
 
-  // 星核
-  const core = mkNode({
-    kind: 'core', x: cx, y: cy, cls: 'core', mw: 200,
+  // 星核：锚点放在星体本身（w=0），标签卡放在光晕下方，不挡星
+  const star = { x: cx, y: cy, w: 0, h: 0, on: true };
+  const core = { x: cx, y: cy + R1 * .52, w: 210, h: 44, chain: [] };
+  const coreNode = mkNode({
+    kind: 'core', x: core.x, y: core.y, cls: 'core mini', mw: 220,
     html: `<div class="wrap"><span class="nm">知识中枢</span><span class="ct">17,795 节点 · 102,036 关系</span></div>`,
     onClick: () => { S.view = 'cascade'; syncTabs(); renderCascade(); }
   });
@@ -506,7 +578,7 @@ function renderOverview(){
       onClick: () => { S.focus = { dom: d.id, l2: null, l3: null }; S.view = 'cascade'; syncTabs(); renderCascade(); }
     });
     n.sat = { a, r: 1, c: d.id === 'biz' ? 'amber' : '' };
-    n.chain = [core]; domNodes.push(n);
+    n.chain = [coreNode]; domNodes.push(n);
   });
 
   // 第二环：L2
@@ -523,111 +595,183 @@ function renderOverview(){
             `<div class="lb">${esc(c.name)}</div>`,
       onClick: () => { S.focus = { dom: c.dom, l2: c.id, l3: null }; S.view = 'cascade'; syncTabs(); renderCascade(); }
     });
-    n.sat = { a, r: 2 }; n.chain = [core];
+    n.sat = { a, r: 2 }; n.chain = [coreNode];
     l2Nodes.push(n);
   });
 
-  S.links = [...domNodes.map(n => ({ a: core, b: n })), ...l2Nodes.map(n => ({ a: core, b: n }))];
+  S.links = [...domNodes.map(n => ({ a: star, b: n, radial: true, bend: .05 })),
+             ...l2Nodes.map(n => ({ a: star, b: n, radial: true, bend: -.04 }))];
   // 轨道环
   S.orbits = [
-    { cx, cy, r: R1, e: .78, c: 'rgba(126,232,255,.10)' },
-    { cx, cy, r: R2, e: .78, c: 'rgba(126,232,255,.07)' },
-    { cx, cy, r: R3, e: .78, c: 'rgba(255,190,110,.06)' },
-  ];
-  S.core = { x: cx, y: cy, r: R1 * .5 };
+    { cx, cy, r: R1, e: .78, c: 'rgba(126,232,255,.13)' },
+    { cx, cy, r: R2, e: .78, c: 'rgba(126,232,255,.085)' },
+    { cx, cy, r: R3, e: .78, c: 'rgba(255,190,110,.075)' },
+  ].map((o, i) => Object.assign(o, {
+    dots: Array.from({ length: i === 0 ? 3 : 18 }, () => ({
+      a: rr(0, 6.283), sp: (i === 0 ? .00016 : .00009) * (Math.random() < .5 ? 1 : -1), s: rr(.9, 2.1)
+    }))
+  }));
+  S.core = { x: cx, y: cy, r: R1 * .5, rays: 26 };
 
   $('#crumb').innerHTML = `星核总览 · <b>2 域 / 23 目录 / 数百主题 / 9,674 文档</b>`;
   $('#hint').innerHTML = '点任意卫星钻进层级星链 · 拖动/滚轮在关系网里漫游 · <b>总览看规模，星链看归属</b>';
   redrawLinks();
 }
 
-/* ---------------- 视图 3：关系网 ---------------- */
+/* ---------------- 视图 3：关系网（放射状中心 + 邻居，可换焦点） ---------------- */
 const CL = {
   entity: { c: '#6fe3ff', n: '实体' }, concept: { c: '#a78bfa', n: '概念' },
   source: { c: '#ffc46b', n: '文档' }, conversation: { c: '#34d399', n: '对话' },
   idea: { c: '#f472b6', n: '想法' }, decision: { c: '#fb7185', n: '决策' },
 };
+function buildAdj(){
+  if (S.adj) return S.adj;
+  const m = new Map();
+  const add = (a, b, w) => {
+    if (!m.has(a)) m.set(a, new Map());
+    const t = m.get(a); t.set(b, (t.get(b) || 0) + w);
+  };
+  for (const L of (S.graph.links || [])) { add(L.from, L.to, L.w || 1); add(L.to, L.from, L.w || 1); }
+  S.adj = m; return m;
+}
+function topOf(cl){
+  const ns = (S.graph.nodes || []).filter(n => !cl || n.cluster === cl);
+  return ns.slice().sort((a, b) => (b.d || 0) - (a.d || 0))[0];
+}
 async function renderWeb(){
   clearStage();
-  $('#nodes').innerHTML = '';
   if (!S.graph) {
     try { S.graph = await (await fetch('/api/nebula')).json(); } catch (e) { S.graph = { nodes: [], links: [] }; }
   }
   const vw = S.W, vh = S.H;
   world.style.width = vw + 'px'; world.style.height = vh + 'px';
   lc.width = vw * dpr; lc.height = vh * dpr;
+  lc.style.width = vw + 'px'; lc.style.height = vh + 'px';
+  const ns = S.graph.nodes || [], byId = new Map(ns.map(n => [n.id, n]));
+  const adj = buildAdj();
+  const cl = S.webCl || '';
+  let f = byId.get(S.webFocus) || topOf(cl) || ns[0];
+  if (!f) { $('#hint').textContent = '关系图数据暂不可用'; return; }
+  if (cl && f.cluster !== cl) f = topOf(cl) || f;
+  S.webFocus = f.id;
 
-  const G = S.graph, ns = G.nodes || [], ls = G.links || [];
-  const byId = new Map(ns.map(n => [n.id, n]));
-  let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
-  ns.forEach(n => { minx = Math.min(minx, n.x); maxx = Math.max(maxx, n.x); miny = Math.min(miny, n.y); maxy = Math.max(maxy, n.y); });
-  if (!isFinite(minx)) { minx = maxx = miny = maxy = 0; }
-  const pad = 90;
-  const sx = (vw - pad * 2) / Math.max(1, maxx - minx), sy = (vh - pad * 2 - 40) / Math.max(1, maxy - miny);
-  const s = Math.min(sx, sy);
-  const ox = vw / 2 - (minx + maxx) / 2 * s, oy = vh / 2 + 16 - (miny + maxy) / 2 * s;
-  const px = n => n.x * s + ox, py = n => n.y * s + oy;
+  const cx = vw * .5, cy = vh * .5 + (vw < 820 ? 4 : 6);
+  const R = vw < 820 ? Math.min(vw * .40, vh * .29) : Math.min(vw * .34, vh * .375, 420);
+  const E = vw < 820 ? .90 : .84;
 
-  const degs = ns.map(n => n.d || 0).sort((a, b) => a - b);
-  const hi = degs[Math.floor(degs.length * .97)] || 1;
+  const nb = [...(adj.get(f.id) || new Map())]
+    .map(([id, w]) => ({ n: byId.get(id), w }))
+    .filter(x => x.n && (!cl || x.n.cluster === cl))
+    .sort((a, b) => b.w - a.w)
+    .slice(0, vw < 820 ? 10 : 22);
+  const maxW = nb.length ? nb[0].w : 1;
 
-  // 连线（画在 canvas 上，用 CSS 尺寸坐标）
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, vw, vh);
-  ctx.save();
-  const cnt = {};
-  for (const L of ls) {
-    const a = byId.get(L.from), b = byId.get(L.to);
-    if (!a || !b) continue;
-    const x1 = px(a), y1 = py(a), x2 = px(b), y2 = py(b);
-    const w = clamp((L.w || 1) / 90, .03, .5);
-    const k = L.from + '|' + L.to;
-    cnt[k] = (cnt[k] || 0) + 1;
-    const bow = ((cnt[k] % 2) ? 1 : -1) * Math.min(46, Math.hypot(x2 - x1, y2 - y1) * .12);
-    const mx = (x1 + x2) / 2 - (y2 - y1) * .001 * bow * 6;
-    const my = (y1 + y2) / 2 + (x2 - x1) * .001 * bow * 6;
-    const ca = CL[a.cluster] ? CL[a.cluster].c : '#7fd8ff';
-    ctx.globalAlpha = w;
-    ctx.strokeStyle = ca;
-    ctx.lineWidth = .6 + (L.w || 1) / 260;
-    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
-  }
-  ctx.restore();
+  // 中心：焦点节点（小卡，不压星体）
+  const star = { x: cx, y: cy, w: 0, h: 0, on: true };
+  const center = mkNode({
+    kind: 'core', x: cx, y: cy + R * .43, cls: 'core mini', mw: 240,
+    html: `<div class="wrap"><span class="nm">${esc(short(f.label).slice(0, 16))}</span>` +
+          `<span class="ct">${CL[f.cluster] ? CL[f.cluster].n : ''} · 关联 ${(f.d || 0)}</span></div>`,
+    onClick: () => openRelDrawer(f)
+  });
+  S.core = { x: cx, y: cy, r: R * .26, rays: 20 };
 
-  // 节点：按簇着色的小球 + 高连接度标签
-  const webNodes = [];
-  const labelTop = ns.slice().sort((a, b) => (b.d || 0) - (a.d || 0)).slice(0, 34);
-  for (const n of ns) {
-    const d = n.d || 0;
-    const r = clamp(1.4 + Math.log10(d + 1) * 1.55, 1.4, 7.2);
-    const col = CL[n.cluster] ? CL[n.cluster].c : '#7fd8ff';
-    const isLabel = labelTop.includes(n);
-    const x = px(n), y = py(n);
-    const dot = el('div', 'n');
-    dot.style.cssText = `left:${x}px;top:${y}px;width:${r * 2 + 8}px;height:${r * 2 + 8}px;
-      border-radius:50%;background:radial-gradient(circle at 40% 38%,#fff,${col} 45%,${col}22 78%);
-      box-shadow:0 0 ${6 + r * 1.4}px ${col}66;opacity:${d > 6 ? 1 : .6};mix-blend-mode:screen`;
-    dot.title = n.label;
-    nodesEl.appendChild(dot);
-    webNodes.push({ el: dot, n, r, x, y });
-    if (isLabel) {
-      const lb = el('div', 'wl', short(n.label).slice(0, 14));
-      lb.style.left = x + 'px'; lb.style.top = (y + r + 10) + 'px';
-      nodesEl.appendChild(lb);
+  // 邻居环：只画球，标签按角度侧向排，碰撞就剔掉（其余靠 hover 的 title）
+  const placed = [center.el.getBoundingClientRect()];
+  const nodes = [];
+  nb.forEach((x, i) => {
+    const a = -Math.PI / 2 + i / Math.max(1, nb.length) * 6.283;
+    const r = R * (1 + (1 - (x.w / maxW)) * .16);
+    const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r * E;
+    const meta = CL[x.n.cluster] || { c: '#7fd8ff' };
+    const bs = vw < 820 ? 11 : 15;
+    const n = mkNode({
+      x: px, y: py, cls: 'webdot', mw: 0,
+      html: `<div class="ball" style="width:${bs}px;height:${bs}px;background:radial-gradient(circle at 36% 32%,#fff,${meta.c} 46%,${meta.c}33 82%);box-shadow:0 0 14px ${meta.c}88"></div>`,
+      onClick: () => { S.webFocus = x.n.id; renderWeb(); }
+    });
+    n.el.title = x.n.label + ' · ' + (CL[x.n.cluster] ? CL[x.n.cluster].n : x.n.cluster);
+    n.chain = [center];
+    nodes.push(n);
+
+    const d = el('div', 'wl' + (x.n.cluster === 'source' ? ' docl' : ''),
+                 short(x.n.label).slice(0, vw < 820 ? 9 : 14));
+    const cos = Math.cos(a), sin = Math.sin(a);
+    d.style.left = px + 'px'; d.style.top = py + 'px';
+    if (cos > .35) d.style.transform = 'translate(13px,-50%)';
+    else if (cos < -.35) d.style.transform = 'translate(calc(-100% - 13px),-50%)';
+    else d.style.transform = 'translate(-50%,' + (sin < 0 ? '-20px' : '13px') + ')';
+    nodesEl.appendChild(d);
+    let rr2 = d.getBoundingClientRect();
+    // 贴边的标签往里推一点，别被屏幕切掉
+    if (rr2.left < 6) { d.style.transform = 'translate(6px,-50%)'; rr2 = d.getBoundingClientRect(); }
+    else if (rr2.right > vw - 6) { d.style.transform = 'translate(calc(-100% - 6px),-50%)'; rr2 = d.getBoundingClientRect(); }
+    if (placed.some(q => !(rr2.right < q.left || rr2.left > q.right || rr2.bottom < q.top || rr2.top > q.bottom))) d.remove();
+    else placed.push(rr2);
+  });
+
+  // 二跳尘埃：让「关系网」有纵深，而不是一圈点
+  const two = new Map();
+  nb.forEach(x => {
+    for (const [id2] of (adj.get(x.n.id) || new Map())) {
+      if (id2 === f.id) continue;
+      if (nb.some(y => y.n.id === id2)) continue;
+      two.set(id2, (two.get(id2) || 0) + 1);
+    }
+  });
+  [...two.entries()].sort((a, b) => b[1] - a[1]).slice(0, vw < 820 ? 60 : 130).forEach(([id]) => {
+    const n = byId.get(id); if (!n) return;
+    const a = rr(0, 6.283), r = R * rr(1.16, 1.62);
+    const meta = CL[n.cluster] || { c: '#7fd8ff' };
+    const d = el('div', 'dust');
+    const sz = rr(1.6, 3.4);
+    d.style.cssText = `left:${cx + Math.cos(a) * r}px;top:${cy + Math.sin(a) * r * E}px;width:${sz}px;height:${sz}px;` +
+      `background:${meta.c};opacity:${rr(.16, .5)}`;
+    nodesEl.appendChild(d);
+  });
+
+  // 连线：焦点→邻居；文档↔文档用虚线（共享实体/概念）
+  S.links = nodes.map((n, i) => ({ a: star, b: n, radial: true, bend: (i % 2 ? 1 : -1) * .05 }));
+  const docs = nb.filter(x => x.n.cluster === 'source').map(x => x.n.id);
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      const a = nb[i].n.id, b = nb[j].n.id;
+      if (docs.includes(a) && docs.includes(b) && (adj.get(a) || new Map()).has(b)) {
+        S.links.push({ a: nodes[i], b: nodes[j], radial: true, bend: .24, dash: true, weak: true });
+      }
     }
   }
-  // 图例
-  const lg = el('div', 'n');
-  lg.style.cssText = 'left:18px;bottom:44px;transform:none;display:flex;gap:14px;flex-wrap:wrap;max-width:70vw';
-  lg.innerHTML = Object.entries(CL).map(([k, v]) =>
-    `<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#8ea8bb">
-       <i style="width:7px;height:7px;border-radius:50%;background:${v.c};box-shadow:0 0 8px ${v.c}"></i>${v.n}</span>`).join('');
-  nodesEl.appendChild(lg);
+  buildParticles();
 
-  S.links = []; S.webNodes = webNodes;
-  $('#crumb').innerHTML = `${ns.length} 点 / ${ls.length} 边（抽样）· 全库 <b>17,795</b> 点 / <b>102,036</b> 关系`;
-  $('#hint').innerHTML = '点图例里的色块看各类关系 · 点节点看它的邻居 · <b>关系网讲“文章↔文章 / 概念↔实体”</b>';
+  S.orbits = [
+    { cx, cy, r: R, e: E, c: 'rgba(126,232,255,.10)', dots: [] },
+    { cx, cy, r: R * 1.4, e: E, c: 'rgba(255,190,110,.07)', dots: [] },
+  ];
+
+  // 关系类别筛选
+  const ctl = el('div', 'n');
+  ctl.style.cssText = 'left:50%;bottom:' + (vw < 820 ? 18 : 24) + 'px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:94vw';
+  ctl.innerHTML = [['', '全部'], ...Object.entries(CL).map(([k, v]) => [k, v.n])]
+    .map(([k, label]) => `<button class="fbtn ${k === cl ? 'on' : ''}" data-cl="${k}">${label}</button>`).join('');
+  nodesEl.appendChild(ctl);
+  ctl.querySelectorAll('button').forEach(b => b.onclick = () => {
+    S.webCl = b.dataset.cl; const t = topOf(b.dataset.cl); if (t) S.webFocus = t.id; renderWeb();
+  });
+
+  const kinds = Object.entries(nb.reduce((m, x) => { const k = x.n.cluster; m[k] = (m[k] || 0) + 1; return m; }, {}))
+    .map(([k, v]) => `${CL[k] ? CL[k].n : k} ${v}`).join(' / ');
+  $('#crumb').innerHTML = `关系网 · 焦点 <b>${esc(short(f.label).slice(0, 16))}</b> · 直接关系 <b>${nb.length}</b> 条（${esc(kinds)}）`;
+  $('#hint').innerHTML = '点邻居换焦点 · 下方色块切换关系类别 · <b>虚线 = 文档↔文档</b>（共享实体/概念），实线 = 焦点↔邻居';
   redrawLinks();
+}
+function openRelDrawer(f){
+  const adj = buildAdj();
+  const t = [...(adj.get(f.id) || new Map())].sort((a, b) => b[1] - a[1]).slice(0, 40);
+  openDrawer('关系', short(f.label), `
+    <div class="row"><span class="chip">${CL[f.cluster] ? CL[f.cluster].n : f.cluster}</span>
+      <span class="chip">关联 ${f.d || t.length}</span></div>
+    <div style="color:#5f7f95;font-size:11px;margin:10px 0 6px">最近的邻居</div>
+    ${t.map(([id, w]) => `<span class="chip" style="margin:0 5px 5px 0;display:inline-block">${esc(id.split(':')[1] || id)} <span style="color:#6c8ba0">${Math.round(w)}</span></span>`).join('')}`);
 }
 
 /* ---------------- 抽屉 ---------------- */
@@ -649,9 +793,9 @@ async function openDoc(it){
       ${it.exists ? '<span class="chip">有文件</span>' : '<span class="chip">仅索引</span>'}
       ${meta.has_text ? '<span class="chip">有正文</span>' : ''}</div>
     <div class="vals">
-      <div class="v"><b>${meta.degree != null ? meta.degree : (nb.length || 0)}</b><i>关联</i></div>
-      <div class="v"><b>${meta.words ? (meta.words > 1000 ? (meta.words / 1000).toFixed(1) + 'k' : meta.words) : '—'}</b><i>字数</i></div>
-      <div class="v"><b>${meta.month || '—'}</b><i>归档月</i></div>
+      <div class="v"><b>${meta.degree || nb.length || 0}</b><i>关联</i></div>
+      <div class="v"><b style="font-size:12px;line-height:1.7">${esc((it.dir || meta.dir || '—').slice(0, 8))}</b><i>所在目录</i></div>
+      <div class="v"><b style="font-size:12px;line-height:1.7">${it.exists ? (meta.has_text ? '正文' : '文件') : '索引'}</b><i>可读形态</i></div>
     </div>
     ${chain.length ? `<div style="color:#5f7f95;font-size:11px;margin:2px 0 6px">归属链</div>` +
       chain.map(c => `<a class="lnk" href="#" onclick="return false">${esc(c)}</a>`).join('') : ''}
@@ -683,25 +827,24 @@ function loop(t){
       for (const o of S.orbits) {
         ctx.beginPath();
         ctx.ellipse(o.cx, o.cy, o.r, o.r * o.e, 0, 0, 6.283);
-        ctx.strokeStyle = o.c; ctx.lineWidth = 1; ctx.stroke();
+        ctx.strokeStyle = o.c; ctx.lineWidth = 1; ctx.setLineDash([2, 7]); ctx.stroke(); ctx.setLineDash([]);
+        // 轨道上的尘埃：缓慢公转，让「总览」有活气
+        for (const d of o.dots) {
+          const a = d.a + t * d.sp;
+          const x = o.cx + Math.cos(a) * o.r, y = o.cy + Math.sin(a) * o.r * o.e;
+          ctx.globalAlpha = .5 + .4 * Math.sin(t * .002 + d.a);
+          ctx.fillStyle = '#cdf3ff';
+          ctx.beginPath(); ctx.arc(x, y, d.s, 0, 6.283); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
       }
-      // 星核光晕
-      if (S.core) {
-        const g = ctx.createRadialGradient(S.core.x, S.core.y, 0, S.core.x, S.core.y, S.core.r * 1.9);
-        g.addColorStop(0, 'rgba(255,240,215,.55)');
-        g.addColorStop(.28, 'rgba(255,178,86,.22)');
-        g.addColorStop(1, 'rgba(255,140,60,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(S.core.x, S.core.y, S.core.r * 1.9, 0, 6.283); ctx.fill();
-        const pul = .5 + .5 * Math.sin(t * .0021);
-        ctx.strokeStyle = `rgba(255,196,120,${.10 + pul * .12})`;
-        ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.arc(S.core.x, S.core.y, S.core.r * (.9 + pul * .12), 0, 6.283); ctx.stroke();
-      }
-      redrawLinks();
+      if (S.core) drawStar(S.core.x, S.core.y, S.core.r, t);
+      redrawLinks(false);            // 不清屏：星核/轨道环是同一帧画的
     }
   } else {
-    redrawLinks();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, S.W, S.H);
+    redrawLinks(false);
     drawParticles(t);
   }
   requestAnimationFrame(loop);
