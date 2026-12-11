@@ -248,6 +248,93 @@
   .boot.off{opacity:0;pointer-events:none;transition:opacity .35s}
   @keyframes bspin{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion:reduce){ .boot i{animation:none;border-top-color:#57a8ff} }
+
+  /* ══ 视图切换：星云 / 层级 / 关系（一页三套看法，同一份知识） ══════ */
+  .vsw{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
+    background:rgba(13,21,34,.82);border:1px solid var(--stroke);backdrop-filter:blur(8px);margin-left:2px}
+  .vsw button{height:28px;padding:0 13px;border:0;border-radius:999px;background:transparent;
+    color:#8fa6c0;font-size:11.5px;letter-spacing:.06em;cursor:pointer;white-space:nowrap;transition:.16s}
+  .vsw button:hover{color:#dbe9fb}
+  .vsw button.on{color:#fff;background:linear-gradient(135deg,rgba(76,141,255,.95),rgba(112,104,255,.8));
+    box-shadow:0 4px 14px rgba(76,141,255,.32)}
+  @media (max-width:700px){ .vsw{margin-left:0} .vsw button{padding:0 10px;font-size:11px}
+    .stage.v-tree .ttl,.stage.v-rel .ttl{display:none} }
+
+  /* 层级 / 关系：盖住画布的滚动面板（顶栏浮在上面） */
+  .pane{position:absolute;inset:0;z-index:10;display:none;flex-direction:column;
+    padding:72px max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));
+    background:radial-gradient(circle at 50% 0%,rgba(18,30,50,.72),rgba(6,10,17,.96) 62%)}
+  .stage.v-tree .pane#paneTree,.stage.v-rel .pane#paneRel{display:flex}
+  .stage.v-tree #cv,.stage.v-rel #cv,.stage.v-tree .chips,.stage.v-rel .chips,
+  .stage.v-tree .legend,.stage.v-rel .legend,.stage.v-tree .mini,.stage.v-rel .mini,
+  .stage.v-tree .zoomer,.stage.v-rel .zoomer,.stage.v-tree .hint,.stage.v-rel .hint,
+  .stage.v-tree .dock,.stage.v-rel .dock{display:none}
+  .phead{flex:0 0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0 12px}
+  .crumb{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px;color:#7f97b4;min-width:0}
+  .crumb button{border:0;background:transparent;color:#9fb8d6;font-size:12px;cursor:pointer;padding:2px 5px;border-radius:6px}
+  .crumb button:hover{background:rgba(76,141,255,.14);color:#fff}
+  .crumb b{font-weight:500;color:#e8f2ff}
+  .crumb i{font-style:normal;color:#44586f}
+  .phead .tq{margin-left:auto;height:31px;width:190px;max-width:44vw;border-radius:9px;border:1px solid var(--stroke);
+    background:rgba(10,17,28,.9);color:var(--fg);padding:0 11px;font-size:12px;outline:none}
+  .phead .tq:focus{border-color:#2d4a75}
+  .pbody{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
+    padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  @media (min-width:861px){ .pbody{padding-right:6px} }
+  .pbody::-webkit-scrollbar{width:8px}
+  .pbody::-webkit-scrollbar-thumb{background:rgba(90,125,165,.28);border-radius:8px}
+
+  /* 层级行 */
+  .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;margin:0 0 7px;
+    border-radius:12px;border:1px solid rgba(40,60,86,.6);background:rgba(13,21,34,.66);
+    color:#cfe0f3;cursor:pointer;transition:.15s;min-height:56px}
+  .row:hover{border-color:rgba(76,141,255,.42);background:rgba(20,32,52,.86);transform:translateY(-1px)}
+  .row:active{transform:none}
+  .row .ic{flex:0 0 34px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    background:rgba(76,141,255,.12);border:1px solid rgba(76,141,255,.2);font-size:14px;color:#8fbaff}
+  .row .nm{flex:1 1 auto;min-width:0}
+  .row .nm b{display:block;font-weight:500;font-size:13.5px;color:#e8f2ff;line-height:1.45}
+  .row .nm span{display:block;font-size:11px;color:#6f87a2;margin-top:2px;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap}
+  .row .n{flex:0 0 auto;font-size:11px;color:#7f97b4;font-variant-numeric:tabular-nums;
+    padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.05)}
+  .row .go{flex:0 0 auto;color:#4a6180;font-size:15px}
+  .row.doc .ic{background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.22);color:#62d9a8}
+  .row.miss .ic{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.06);color:#5b7392}
+  .row.miss .nm b{color:#a9bdd4}
+  .more{display:block;margin:10px auto 0;height:36px;padding:0 22px;border-radius:10px;border:1px solid var(--stroke);
+    background:rgba(76,141,255,.1);color:#bcd8ff;font-size:12px;cursor:pointer}
+  .more:hover{border-color:#2d4a75}
+  .empty2{padding:26px 6px;text-align:center;color:#5b7392;font-size:12.5px;line-height:1.9}
+
+  /* 关系卡 */
+  .rel{margin:0 0 10px;padding:13px 14px;border-radius:13px;border:1px solid rgba(40,60,86,.66);
+    background:rgba(13,21,34,.68)}
+  .rel .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#8fa8c4}
+  .rel .hd b{color:#e8f2ff;font-weight:500}
+  .rel .ty{font-size:10.5px;color:#cfe2ff;border:1px solid rgba(76,141,255,.4);
+    background:rgba(76,141,255,.14);border-radius:999px;padding:2px 9px}
+  .rel p{margin:9px 0 0;font-size:12px;line-height:1.75;color:#a9bdd4}
+  .rel .ev{margin-top:8px;padding:9px 11px;border-left:2px solid rgba(76,141,255,.4);
+    background:rgba(76,141,255,.05);border-radius:0 8px 8px 0;font-size:11.5px;color:#8fa8c4;line-height:1.7}
+  .rel .arrows{color:#4a6180;font-size:11px}
+  .rel .dd{margin-top:9px;display:flex;gap:6px;flex-wrap:wrap}
+  .rel .dd button{max-width:100%;border:1px solid var(--stroke);border-radius:8px;background:rgba(255,255,255,.02);
+    color:#b9cde4;font-size:11.5px;padding:5px 9px;cursor:pointer;text-align:left}
+  .rel .dd button:hover{border-color:#2d4a75;color:#fff}
+
+  /* 阅读器：整页盖住，白底放文档 */
+  .reader{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;background:rgba(6,10,17,.98)}
+  .reader.hide{display:none}
+  .rhead{flex:0 0 auto;display:flex;align-items:center;gap:10px;
+    padding:max(10px,env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--stroke);
+    background:rgba(10,16,26,.98)}
+  .rhead b{font-weight:500;font-size:13.5px;color:#e8f2ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rhead span{font-size:11px;color:#5b7392;white-space:nowrap}
+  .rhead button{margin-left:auto;flex:0 0 auto;height:32px;padding:0 14px;border-radius:9px;border:1px solid var(--stroke);
+    background:rgba(255,255,255,.03);color:#c9dcf3;font-size:12px;cursor:pointer}
+  .reader iframe{flex:1 1 auto;width:100%;border:0;background:#fff}
+  @media (max-width:860px){ .pane{padding-top:64px} .phead .tq{width:100%;max-width:none;margin-left:0} }
 </style>
 <!-- 数据后置：defer 脚本在 DOM 解析完之后执行，骨架先上屏。相对路径在 /nebula 与子路径下都对。 -->
 <script src="api/nebula.js" defer></script>
@@ -273,6 +360,11 @@
   <div class="top">
     <div class="burger" id="burger">☰</div>
     <div class="ttl"><b>知识图谱</b><i>KNOWLEDGE MAP</i></div>
+    <nav class="vsw" id="vsw">
+      <button data-v="nebula" class="on" title="星云总览（1）">星云</button>
+      <button data-v="tree" title="层级：逐级往下点（2）">层级</button>
+      <button data-v="rel" title="关系：带类型和依据的边（3）">关系</button>
+    </nav>
     <button class="topsearch" id="tSearch" title="检索节点（/）">⌕ <span>检索</span></button>
     <div class="cnt"><span class="dot"></span><span id="counts">—</span></div>
   </div>
@@ -289,6 +381,29 @@
   </div>
 
   <div class="hint" id="hint">拖动平移 · 滚轮/双指缩放 · 点一个点看它跟谁连着</div>
+
+  <!-- ══ 层级视图：一级 → 二级 → 三级 → 文档，一级一级往下点 ══ -->
+  <section class="pane" id="paneTree">
+    <div class="phead">
+      <div class="crumb" id="crumb"></div>
+      <input class="tq" id="tq" placeholder="在本级名字里筛…" autocomplete="off">
+    </div>
+    <div class="pbody" id="tbody"><div class="empty2">正在读分类索引…</div></div>
+  </section>
+
+  <!-- ══ 关系视图：带类型、方向、原文依据的边 ══ -->
+  <section class="pane" id="paneRel">
+    <div class="phead">
+      <div class="crumb" id="rcrumb"><b>关系层</b><i>·</i><span>每条边都有类型和原文依据</span></div>
+    </div>
+    <div class="pbody" id="relBody"><div class="empty2">正在读关系样例…</div></div>
+  </section>
+
+  <!-- ══ 阅读器：点开一篇文档就在这里看，不跳走 ══ -->
+  <div class="reader hide" id="reader">
+    <div class="rhead"><b id="rTitle">文档</b><span id="rMeta"></span><button id="rClose">关闭</button></div>
+    <iframe id="rFrame" title="文档预览"></iframe>
+  </div>
 
   <section class="panel hide" id="panelDetail">
     <div class="ph"><b>相关性</b><button class="x" data-close="1">✕</button></div>
@@ -1488,6 +1603,262 @@ function saveLayout(){
     }
     localStorage.setItem(layoutKey(), JSON.stringify(arr));
   } catch(e){}
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   一页三套看法：星云（空间总览） / 层级（逐级往下点） / 关系（带依据）
+   ──────────────────────────────────────────────────────────────
+   三者共用同一份知识：星云回答「在哪、和谁挨着」，层级回答「归哪一类」，
+   关系回答「为什么连着」。切视图不动数据、不跳页、不丢当前选中。
+   ══════════════════════════════════════════════════════════════════ */
+var VIEW = 'nebula';
+var TREE = null, STACK = [], LIST = {node: '', offset: 0, total: 0};
+var TBODY = document.getElementById('tbody'), CRUMB = document.getElementById('crumb');
+var RELBODY = document.getElementById('relBody'), RELDONE = false;
+
+function api(path, opt){
+  return fetch(path, opt || {cache: 'no-store'}).then(function(r){
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  });
+}
+
+function vset(v){
+  if (v === VIEW) return;
+  VIEW = v;
+  var st = document.getElementById('stage');
+  st.classList.toggle('v-tree', v === 'tree');
+  st.classList.toggle('v-rel', v === 'rel');
+  var bs = document.querySelectorAll('#vsw button');
+  for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-v') === v);
+  closePanels();
+  if (v === 'tree') treeOpen();
+  if (v === 'rel') relOpen();
+  if (v === 'nebula'){
+    /* 画布在 display:none 期间 clientWidth=0，回来必须重算，否则图缩成一条线 */
+    setTimeout(function(){ resize(); }, 30);
+  }
+}
+
+/* ── 层级 ─────────────────────────────────────────────── */
+function treeOpen(){
+  if (TREE){ if (!TBODY.childNodes.length || TBODY.getAttribute('data-stale')) renderStack(); return; }
+  TBODY.innerHTML = '<div class="empty2">正在读分类索引…</div>';
+  api('api/nebula/tree').then(function(d){
+    TREE = d; renderStack();
+  }).catch(function(){
+    TBODY.innerHTML = '<div class="empty2">分类索引没取到（api/nebula/tree）。<br>' +
+      '先在命令行跑 <code>./venv/bin/python tools/classify/p5_index.py</code>。</div>';
+  });
+}
+
+function curNode(){ return STACK.length ? STACK[STACK.length - 1] : null; }
+
+function renderCrumb(){
+  var h = '<button data-up="-1">全部</button>';
+  for (var i = 0; i < STACK.length; i++){
+    h += '<i>/</i><button data-up="' + i + '"' + (i === STACK.length - 1 ? ' class="cur"' : '') + '>' +
+         esc(STACK[i].name) + '</button>';
+  }
+  if (LIST.node){ h += '<i>/</i><b>文档 · ' + LIST.total + '</b>'; }
+  CRUMB.innerHTML = h;
+}
+
+function renderStack(){
+  var n = curNode(), rows = n ? (n.children || []) : (TREE.domains || []);
+  LIST = {node: '', offset: 0, total: 0};
+  renderCrumb();
+  if (!rows.length && n){ listDocs(n.id, 0, false); return; }
+  var q = (document.getElementById('tq').value || '').trim().toLowerCase();
+  if (q) rows = rows.filter(function(x){ return (x.name || '').toLowerCase().indexOf(q) >= 0; });
+  var h = '';
+  for (var i = 0; i < rows.length; i++){
+    var c = rows[i], kids = (c.children || []).length;
+    h += '<button class="row" data-id="' + esc(c.id) + '">' +
+         '<span class="ic">' + (kids ? '▸' : '▤') + '</span>' +
+         '<span class="nm"><b>' + esc(c.name) + '</b><span>' + esc(c.desc || '') + '</span></span>' +
+         '<span class="n">' + fmt(c.n) + '</span><span class="go">›</span></button>';
+  }
+  TBODY.innerHTML = h || '<div class="empty2">本级没有匹配的名字。</div>';
+  TBODY.scrollTop = 0;
+}
+
+function drill(id){
+  var n = (curNode() ? (curNode().children || []) : (TREE.domains || [])).filter(function(x){ return x.id === id; })[0];
+  if (!n) return;
+  if ((n.children || []).length){ STACK.push(n); document.getElementById('tq').value = ''; renderStack(); }
+  else { STACK.push(n); renderCrumb(); listDocs(n.id, 0, false); }
+}
+
+function listDocs(node, offset, append){
+  var q = (document.getElementById('tq').value || '').trim();
+  if (!append){ TBODY.innerHTML = '<div class="empty2">正在列文档…</div>'; LIST = {node: node, offset: 0, total: 0}; }
+  api('api/nebula/list?node=' + encodeURIComponent(node) + '&offset=' + offset +
+      '&limit=60&q=' + encodeURIComponent(q)).then(function(d){
+    if (LIST.node !== node && !append) return;
+    LIST.total = d.total || 0;
+    renderCrumb();
+    var h = '';
+    for (var i = 0; i < (d.items || []).length; i++){
+      var it = d.items[i], ext = (it.name.split('.').pop() || '').toLowerCase();
+      h += '<button class="row doc' + (it.exists ? '' : ' miss') + '" data-src="' + esc(it.path) + '">' +
+           '<span class="ic">' + (it.exists ? '▤' : '◌') + '</span>' +
+           '<span class="nm"><b>' + esc(it.name) + '</b><span>' + esc(it.dir || '') +
+           (it.month ? ' · ' + it.month : '') + (it.exists ? '' : ' · 仅索引') + '</span></span>' +
+           '<span class="n">' + ext + '</span><span class="go">›</span></button>';
+    }
+    var more = '';
+    if (LIST.total > offset + (d.items || []).length)
+      more = '<button class="more" data-more="' + (offset + (d.items || []).length) + '">加载更多 · 已列 ' +
+             (offset + (d.items || []).length) + ' / ' + LIST.total + '</button>';
+    if (append) TBODY.insertAdjacentHTML('beforeend', h + more);
+    else TBODY.innerHTML = (h || '<div class="empty2">这一格没有文档。</div>') + more;
+  }).catch(function(){
+    TBODY.innerHTML = '<div class="empty2">文档列表没取到。</div>';
+  });
+}
+
+/* ── 关系 ─────────────────────────────────────────────── */
+function relOpen(){
+  if (RELDONE) return;
+  api('api/nebula/relations').then(function(d){
+    RELDONE = true;
+    var docs = d.docs || [], edges = d.edges || [], i;
+    var label = {};
+    for (i = 0; i < docs.length; i++) label[docs[i].path] = 'D' + (i + 1);
+    var h = '<div class="empty2" style="padding:0 0 12px;text-align:left">' +
+      (docs.length ? '样例：' + docs.length + ' 篇文档、' + edges.length + ' 条边。' +
+       '每条边写明类型、方向和依据的原文；这是「能回答为什么」的那一层。' : '关系层还没有数据。') + '</div>';
+    for (i = 0; i < edges.length; i++){
+      var e = edges[i], a = e.from, b = e.to;
+      h += '<div class="rel"><div class="hd"><b>' + esc(label[a] || 'D?') + '</b>' +
+           '<span class="arrows">→</span><span class="ty">' + esc(e.type || '关系') + '</span>' +
+           '<b>' + esc(label[b] || 'D?') + '</b></div>' +
+           '<p>' + esc(e.why || '') + '</p>' +
+           (e.evidence ? '<div class="ev">依据：' + esc(e.evidence) + '</div>' : '') +
+           '<div class="dd"><button data-src="' + esc(a) + '">▤ ' + esc((label[a] || '') + ' · ' + (a.split('/').pop())) + '</button>' +
+           '<button data-src="' + esc(b) + '">▤ ' + esc((label[b] || '') + ' · ' + (b.split('/').pop())) + '</button></div></div>';
+    }
+    for (i = 0; i < docs.length; i++){
+      var dm = docs[i];
+      h += '<div class="rel"><div class="hd"><b>' + esc(label[dm.path] || '') + '</b><span>' + esc(dm.name) + '</span></div>' +
+           '<p>' + esc(dm.dir || '') + (dm.galaxy ? ' · ' + esc(dm.galaxy) : '') +
+           (dm.topic ? ' · ' + esc(dm.topic) : '') + (dm.exists ? '' : ' · 仅索引（没有可打开的原文件）') + '</p>' +
+           '<div class="dd"><button data-src="' + esc(dm.path) + '">▤ 打开</button></div></div>';
+    }
+    RELBODY.innerHTML = h;
+  }).catch(function(){
+    RELBODY.innerHTML = '<div class="empty2">关系数据没取到。</div>';
+  });
+}
+
+/* ── 文档卡片 + 阅读器 ───────────────────────────────── */
+function openDoc(src){
+  var h = '<div class="empty2">正在取文档信息…</div>';
+  dtBody.innerHTML = h;
+  openPanel('panelDetail');
+  api('api/nebula/doc?src=' + encodeURIComponent(src)).then(function(d){
+    var h = '<div class="dname">' + esc(d.name) + '</div><div class="pmeta">' +
+      (d.galaxy ? '<span class="tag hot"><s style="background:#4C8DFF"></s>' + esc(d.galaxy) + '</span>' : '') +
+      (d.topic ? '<span class="tag"><s style="background:#A78BFA"></s>' + esc(d.topic) + '</span>' : '') +
+      (d.month ? '<span class="tag">' + esc(d.month) + '</span>' : '') +
+      (d.exists ? '' : '<span class="tag">仅索引</span>') + '</div>' +
+      '<div class="dsec">位置</div><div class="nb"><span class="nm" style="white-space:normal">' + esc(d.path) + '</span></div>';
+    h += '<div class="dsec">图谱里的关系</div>';
+    if (!d.degree) h += '<div class="empty">这篇文档还没有抽进图谱（或没有连线）。</div>';
+    else {
+      h += '<div class="dgrp"><div class="dgh">相连 ' + d.degree + ' 个</div>';
+      for (var i = 0; i < Math.min(12, d.neighbors.length); i++)
+        h += '<div class="nb"><span class="nm">' + esc(d.neighbors[i].name) + '</span></div>';
+      h += '</div>';
+    }
+    h += '<div class="dact"><button data-act="read">阅读原文</button>' +
+         '<button data-act="find">在星云里找</button></div>';
+    dtBody.innerHTML = h;
+    dtBody.setAttribute('data-src', src);
+    dtBody.setAttribute('data-name', d.name || src);
+  }).catch(function(){
+    dtBody.innerHTML = '<div class="empty">文档信息没取到：' + esc(src) + '</div>' +
+      '<div class="dact"><button data-act="read">阅读原文</button></div>';
+    dtBody.setAttribute('data-src', src);
+    dtBody.setAttribute('data-name', src.split('/').pop());
+  });
+}
+
+function openReader(src, name){
+  var rd = document.getElementById('reader');
+  document.getElementById('rTitle').textContent = name || src.split('/').pop();
+  document.getElementById('rMeta').textContent = src;
+  document.getElementById('rFrame').src = 'api/nebula/doc/view?src=' + encodeURIComponent(src);
+  rd.classList.remove('hide');
+}
+
+function closeReader(){ document.getElementById('reader').classList.add('hide'); }
+
+document.getElementById('rClose').addEventListener('click', closeReader);
+
+document.getElementById('vsw').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-v]') : null;
+  if (b) vset(b.getAttribute('data-v'));
+});
+
+CRUMB.addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-up]') : null;
+  if (!b) return;
+  var up = parseInt(b.getAttribute('data-up'), 10);
+  STACK = up < 0 ? [] : STACK.slice(0, up + 1);
+  LIST = {node: '', offset: 0, total: 0};
+  document.getElementById('tq').value = '';
+  renderStack();
+});
+
+TBODY.addEventListener('click', function(e){
+  var t = e.target;
+  var row = t.closest ? t.closest('.row') : null;
+  if (row){
+    if (row.getAttribute('data-src')) openDoc(row.getAttribute('data-src'));
+    else if (row.getAttribute('data-id')) drill(row.getAttribute('data-id'));
+    return;
+  }
+  var more = t.closest ? t.closest('button[data-more]') : null;
+  if (more && LIST.node) listDocs(LIST.node, parseInt(more.getAttribute('data-more'), 10), true);
+});
+
+document.getElementById('tq').addEventListener('input', function(){
+  if (STACK.length && LIST.node) listDocs(STACK[STACK.length - 1].id, 0, false);
+  else if (TREE) renderStack();
+});
+
+RELBODY.addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-src]') : null;
+  if (b) openDoc(b.getAttribute('data-src'));
+});
+
+/* 文档卡片里的两个动作：阅读 / 回到星云里找它 */
+dtBody.addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-act]') : null;
+  if (!b) return;
+  var src = dtBody.getAttribute('data-src') || '', nm = dtBody.getAttribute('data-name') || '';
+  if (b.getAttribute('data-act') === 'read'){ openReader(src, nm); return; }
+  if (b.getAttribute('data-act') === 'find'){
+    vset('nebula');
+    openSearch();
+    qin.value = nm.replace(/\.[^.]+$/, '');
+    doSearch();
+  }
+});
+
+window.addEventListener('keydown', function(e){
+  if (e.target && /input|textarea/i.test(e.target.tagName)) return;
+  if (e.key === '1') vset('nebula');
+  else if (e.key === '2') vset('tree');
+  else if (e.key === '3') vset('rel');
+  else if (e.key === 'Escape') closeReader();
+});
+
+function fmt(n){
+  n = n || 0;
+  return n >= 10000 ? (n / 10000).toFixed(1) + ' 万' : String(n);
 }
 
 function boot(){

@@ -350,6 +350,113 @@ def api_nebula_search():
     return jsonify(data)
 
 
+@app.route('/api/nebula/tree')
+def api_nebula_tree():
+    """层级视图的树骨架：对话记录（来源→主题）与业务文档（星系→目录）。
+
+    只发名字/篇数，文档列表按节点懒加载（见 /api/nebula/list），
+    否则 9,674 条 path 一次塞进页面，手机端光解析就要几百毫秒。
+    """
+    import nebula_tree as NT
+    try:
+        data = NT.build()
+    except Exception:
+        ru.log.exception('api_nebula_tree 失败')
+        return jsonify({'domains': [], 'error': 1}), 503
+    resp = jsonify(data)
+    resp.headers['Cache-Control'] = 'private, max-age=120'
+    return resp
+
+
+@app.route('/api/nebula/list')
+def api_nebula_list():
+    """某个树节点下的文档（分页 + 本级筛选）。node 形如 biz/g07、conv/dsh/t3。"""
+    import nebula_tree as NT
+    node = (request.args.get('node') or '').strip()
+    if not re.fullmatch(r'[a-z]+(?:/[^/]{1,80}){0,2}', node or ''):
+        return jsonify({'error': 'node 不合法', 'items': [], 'total': 0}), 400
+    try:
+        offset = max(0, int(request.args.get('offset') or 0))
+    except ValueError:
+        offset = 0
+    try:
+        limit = min(120, max(1, int(request.args.get('limit') or 40)))
+    except ValueError:
+        limit = 40
+    q = (request.args.get('q') or '')[:60]
+    try:
+        return jsonify(NT.list_docs(node, q, offset, limit))
+    except Exception:
+        ru.log.exception('api_nebula_list 失败')
+        return jsonify({'error': 1, 'items': [], 'total': 0}), 503
+
+
+@app.route('/api/nebula/doc')
+def api_nebula_doc():
+    """单篇文档的卡片信息（归属 + 图谱邻居），不返回正文。"""
+    import nebula_tree as NT
+    src = (request.args.get('src') or '')[:400]
+    p = NT.doc_file(src)
+    if not p:
+        return jsonify({'error': '文件不在本机', 'path': src, 'exists': False}), 404
+    try:
+        return jsonify(NT.doc_meta(src))
+    except Exception:
+        ru.log.exception('api_nebula_doc 失败')
+        return jsonify({'error': 1, 'path': src}), 503
+
+
+@app.route('/api/nebula/doc/view')
+def api_nebula_doc_view():
+    """文档正文的网页预览（docx→HTML / xlsx→表格 / md），只读、不下载。"""
+    import nebula_tree as NT
+    src = (request.args.get('src') or '')[:400]
+    p = NT.doc_file(src)
+    if not p:
+        # 对话日志只有索引没有原文件：从向量库把 chunk 拼回来，照样能读
+        txt = NT.doc_text(src) if src else ''
+        if not txt:
+            return Response('<meta charset="utf-8"><p style="font:15px sans-serif;padding:24px">'
+                            '这篇文档只进了索引（向量库），没有可打开的副本。</p>',
+                            status=404, content_type='text/html; charset=utf-8')
+        body = ('<meta charset="utf-8"><style>'
+                'body{margin:0;padding:24px 22px 60px;background:#fff;color:#1b2430;'
+                'font:15px/1.85 -apple-system,"PingFang SC","Noto Sans SC",sans-serif}'
+                'h1{font-size:17px;margin:0 0 14px;color:#0f1a2a}'
+                '.kbt{white-space:pre-wrap;word-break:break-word}'
+                '.note{font-size:12px;color:#7a8ba3;margin:0 0 16px}'
+                '</style><h1>%s</h1><p class="note">索引里的原文（没有独立文件）：会话日志按 chunk 顺序拼回。</p>'
+                '<div class="kbt">%s</div>') % (
+                    __import__('html').escape(os.path.basename(src)),
+                    __import__('html').escape(txt))
+        return Response(body, mimetype='text/html; charset=utf-8')
+    try:
+        import doc_preview as DP
+        inner, _text = DP.render(p)
+    except ValueError as e:
+        return Response('<meta charset="utf-8"><p style="font:15px sans-serif;padding:24px">'
+                        '这种格式暂不支持网页预览：%s</p>' % str(e)[:120],
+                        status=415, content_type='text/html; charset=utf-8')
+    except Exception as e:  # noqa: BLE001
+        ru.log.warning('nebula 文档预览失败 %s: %s', p, e)
+        return Response('<meta charset="utf-8"><p style="font:15px sans-serif;padding:24px">'
+                        '转换失败：%s</p>' % str(e)[:160],
+                        status=500, content_type='text/html; charset=utf-8')
+    return Response(DP.paper(os.path.basename(p), inner, '在线预览 · 原文在知识中枢本机'),
+                    mimetype='text/html; charset=utf-8')
+
+
+@app.route('/api/nebula/relations')
+def api_nebula_relations():
+    """关系层样例：带类型/方向/依据的 6 条边（关系视图的最小可用数据）。"""
+    import nebula_tree as NT
+    try:
+        return jsonify(NT.relations())
+    except Exception:
+        ru.log.exception('api_nebula_relations 失败')
+        return jsonify({'docs': [], 'edges': [], 'error': 1}), 503
+
+
 @app.route('/manifest.webmanifest')
 def webmanifest():
     """PWA 清单: 让浏览器/手机可以「添加到主屏幕」，点图标即全屏打开知识中枢。"""
