@@ -82,6 +82,65 @@ def file_hash(path):
     return h.hexdigest()
 
 
+def _rel_to_base(path):
+    """把绝对路径说成人看得懂的落点：项目内给相对路径，项目外给绝对路径。"""
+    p = os.path.abspath(path)
+    try:
+        r = os.path.relpath(p, BASE)
+    except ValueError:            # Windows 跨盘符，本项目用不到，兜一下
+        return p
+    return p if r.startswith('..') else r.replace(os.sep, '/')
+
+
+def upload_where(folder=''):
+    """这次上传的落点（相对项目根），给前端显示「传到哪去了」。
+
+    上传分两步走：先进收件箱 inbox/<子目录>，后台再搬到
+    sources/workdocs/<同一子目录>（process_inbox 保留层级）。两处都给出，
+    否则用户看到「刚传的文件不在文档库」会以为丢了。
+    """
+    inbox, docdir = _inbox(), _docdir()
+    sub = _safe_folder(folder)
+    i = ru.ensure_under(os.path.join(inbox, sub), inbox) if sub else inbox
+    d = ru.ensure_under(os.path.join(docdir, sub), docdir) if sub else docdir
+    return {'inbox': _rel_to_base(i), 'doc': _rel_to_base(d), 'sub': sub}
+
+
+def _check_size(size):
+    """大小/配额校验：超限转 ValueError，调用方按「被拒绝」逐条回报。"""
+    if size == 0:
+        raise ValueError('空文件')
+    if size > config.MAX_FILE_MB * 1024 * 1024:
+        raise ValueError(f'文件超过 {config.MAX_FILE_MB}MB')
+    # 配额（T3.9）：单文件 + 收件箱总量
+    try:
+        import quota
+        quota.check_upload(size)
+    except ImportError:
+        pass
+    except Exception as e:
+        raise ValueError(str(e)) from None
+
+
+def _commit_tmp(tmp, dst):
+    """把已写好的临时文件原子落到 dst，同名旧件先挪成 .bak（可回溯）。"""
+    if os.path.exists(dst):
+        backup = dst + '.bak.' + time.strftime('%Y%m%d%H%M%S') + f'.{os.getpid()}'
+        shutil.move(dst, backup)
+    os.replace(tmp, dst)
+
+
+def _target(filename, folder):
+    """净化文件名与子目录，返回 (目标绝对路径, 收件箱根)。"""
+    # 只净化文件名，不卡类型：类型过滤交给入库环节（_parsable）
+    name = ru.safe_filename(filename)
+    inbox = _inbox()
+    sub = _safe_folder(folder)
+    base = ru.ensure_under(os.path.join(inbox, sub), inbox) if sub else inbox
+    os.makedirs(base, exist_ok=True)
+    return ru.ensure_under(os.path.join(base, name), inbox), inbox
+
+
 def save_upload(filename, data, folder=''):
     """保存上传文件到收件箱(原子写, 同名备份)。
 
@@ -89,35 +148,40 @@ def save_upload(filename, data, folder=''):
     """
     if not isinstance(data, (bytes, bytearray)):
         raise ValueError('文件内容非法')
-    if len(data) == 0:
-        raise ValueError('空文件')
-    if len(data) > config.MAX_FILE_MB * 1024 * 1024:
-        raise ValueError(f'文件超过 {config.MAX_FILE_MB}MB')
-    # 配额（T3.9）：单文件 + 收件箱总量，超限转成 ValueError 让调用方按"被拒绝"处理
-    try:
-        import quota
-        quota.check_upload(len(data))
-    except ImportError:
-        pass
-    except Exception as e:
-        raise ValueError(str(e)) from None
-    # 只净化文件名，不卡类型：类型过滤交给入库环节（_parsable）
-    name = ru.safe_filename(filename)
-    inbox = _inbox()
-    sub = _safe_folder(folder)
-    base = ru.ensure_under(os.path.join(inbox, sub), inbox) if sub else inbox
-    os.makedirs(base, exist_ok=True)
-    dst = ru.ensure_under(os.path.join(base, name), inbox)
-    if os.path.exists(dst):
-        backup = dst + '.bak.' + time.strftime('%Y%m%d%H%M%S') + f'.{os.getpid()}'
-        shutil.move(dst, backup)
+    _check_size(len(data))
+    dst, inbox = _target(filename, folder)
     fd, tmp = tempfile.mkstemp(dir=inbox, prefix='.upload.', suffix='.tmp')
     try:
         with os.fdopen(fd, 'wb') as f:
             f.write(data)
             f.flush()
             os.fsync(f.fileno())
-        os.replace(tmp, dst)
+        _commit_tmp(tmp, dst)
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+    return dst
+
+
+def save_upload_fileobj(filename, fileobj, folder=''):
+    """同 save_upload，但从文件对象边读边落盘，不把整份内容读进内存。
+
+    为什么要有这条：单文件上限已放到 1GB，而 Flask 的 request.files 在
+    500KB 以上是落临时文件的——`f.read()` 会把它整份复制进进程内存，
+    传一个几百 MB 的包就顶出 1GB 峰值，赶上后台入库（RSS 闸门 7GB）直接 502。
+    """
+    dst, inbox = _target(filename, folder)
+    fd, tmp = tempfile.mkstemp(dir=inbox, prefix='.upload.', suffix='.tmp')
+    try:
+        with os.fdopen(fd, 'wb') as f:
+            shutil.copyfileobj(fileobj, f, 1024 * 1024)
+            f.flush()
+            os.fsync(f.fileno())
+        _check_size(os.path.getsize(tmp))
+        _commit_tmp(tmp, dst)
     finally:
         if os.path.exists(tmp):
             try:

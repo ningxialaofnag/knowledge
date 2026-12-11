@@ -1788,11 +1788,8 @@ def api_upload():
     saved, rejected = [], []
     for f in files:
         try:
-            data = f.read()
-            if len(data) > config.MAX_FILE_MB * 1024 * 1024:
-                raise ValueError(f'文件超过 {config.MAX_FILE_MB}MB')
-            dst = uh.save_upload(f.filename, data, folder=folder)
-            saved.append({'name': os.path.basename(dst), 'size': len(data),
+            dst = uh.save_upload_fileobj(f.filename, f.stream, folder=folder)
+            saved.append({'name': os.path.basename(dst), 'size': os.path.getsize(dst),
                           'folder': folder or ''})
         except ValueError as e:
             rejected.append({'name': f.filename, 'error': str(e)})
@@ -1831,12 +1828,29 @@ def api_fs_list():
                              request.args.get('q') or '',
                              request.args.get('status') or '',
                              limit=limit, offset=offset)
-        return jsonify({'ok': True, **d})
+        # 上传去向：前端要在页脚和上传面板上显示「传到哪」，不猜路径。
+        try:
+            import upload_handler as uh
+            where = uh.upload_where(request.args.get('path') or '')
+        except Exception:
+            where = None
+        return jsonify({'ok': True, **d, 'where': where})
     except ValueError as e:
         return jsonify({'ok': False, 'error': str(e)}), 400
     except Exception as e:
         ru.log.exception('列目录失败')
         return jsonify({'ok': False, 'error': str(e)[:200]}), 500
+
+
+@app.route('/api/fs/queue')
+def api_fs_queue():
+    """收件箱排队情况：上传面板靠它显示「已传完、后台还在搬」的进度。"""
+    try:
+        import upload_handler as uh
+        return jsonify({'ok': True, 'pending': uh.pending_count(),
+                        'ingesting': bool(uh._q_running)})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)[:120]}), 500
 
 
 @app.route('/api/fs/tree')
@@ -1880,11 +1894,12 @@ def api_fs_upload():
         rel = '/'.join(parts[-6:]) if parts else ''
         full = '/'.join([p for p in (base.strip('/'), rel) if p])
         try:
-            data = f.read()
             folder = os.path.dirname(full)
-            dst = uh.save_upload(os.path.basename(full), data, folder=folder)
-            saved.append({'path': full, 'size': len(data),
-                          'name': os.path.basename(dst)})
+            # 走文件对象边读边落盘：1GB 单文件不再整份进内存
+            dst = uh.save_upload_fileobj(os.path.basename(full), f.stream, folder=folder)
+            saved.append({'path': full, 'size': os.path.getsize(dst),
+                          'name': os.path.basename(dst),
+                          'dir': uh._rel_to_base(os.path.dirname(dst))})
         except ValueError as e:
             rejected.append({'path': full or f.filename, 'error': str(e)})
         except Exception as e:
@@ -1903,8 +1918,10 @@ def api_fs_upload():
         with _LIB_LOCK:
             _LIB_CACHE['ts'] = 0.0
     if not saved:
-        return jsonify({'ok': False, 'error': '没有文件通过校验', 'rejected': rejected}), 400
+        return jsonify({'ok': False, 'error': '没有文件通过校验', 'rejected': rejected,
+                        'where': uh.upload_where(base)}), 400
     return jsonify({'ok': True, 'saved': saved, 'rejected': rejected,
+                    'where': uh.upload_where(base),
                     'note': '已入队，后台逐份解析入库'})
 
 
