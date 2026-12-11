@@ -2157,3 +2157,19 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - 链路重置没把错误抛给文件系统：压测后 `btrfs device stats /vol1` 仍 `read_io_errs 0 write_io_errs 0 flush_io_errs 0`。
 - **5 个不可校正块全在 sdg 上**：`dmsetup table` 首段 `0 15628042240 linear 8:97 2048`，而 `8:97 = .../ata7/host6/.../sdg1`；scrub 报的 5 个 logical 偏移（774.4G / 775.2G / 1.557T / 1.599T / 1.606T）全部落在这一段。对应 5 个文件（`music/*.dsf` 两个、`音乐文件/*.flac` 两个、`Photos/2023/5/VID_20230516_180257.mp4`）mtime 2018–2024，重读仍报 `BTRFS warning: csum failed ... mirror 1`，btrfs 跳过该 4 KiB 继续读——**数据已不可恢复**（单设备无副本），只能从源重新拷。
 - `corruption_errs 479 → 494` **不是新增损坏**：btrfs 每读一次同一个坏块就 +1，是我验证这 5 个文件读出来的；判断新损坏要看 scrub 的 `Uncorrectable`，不是这个计数。
+
+## 2026-12-11 22:1x 用户：「文档管理这个板块，它的这个文件上传和文件夹上传好像都不能用……上传到哪去了？为什么上传的时候会权限不够或报错？」
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-48 | 文档管理页「＋ 添加文件」「⊞ 添加文件夹」上传，用户只看到「没有文件通过校验」，文件不进库，感觉是权限问题或功能坏了 | 四条叠在一起：①`upload_handler.ALLOWED_EXTS` 只有 11 种文档类型，却被 `save_upload`（**上传侧**）当闸门用，把「能不能解析」和「收不收」混成一件事——`.zip/.jpg/.mp4/.xls/.ppt/.m4a/.7z/.epub` 全拒；而整文件夹上传必然夹带这些，于是「文件夹上传」等于全废 ②`MAX_FILE_MB` 默认 **100**，稍大的 PDF/压缩包直接被挡 ③`safe_seg` 用白名单正则（`\w`+中文），把「（）」「、」「&」换成 `_`，**142 个顶层目录里 23 个会被改名**，往这些目录上传会落到一个改名后的新目录，看着像「传到别处去了」 ④前端 `fsPost` 里 `if(!d.ok) throw d.error`，把 `rejected[].error` 明细丢了，用户只看到「没有文件通过校验」，无法判断原因 | ①`ru.safe_filename` 的 `allowed_exts` 改为可选（传元组时旧行为不变，解析侧继续只认文档类型），`save_upload` 只净化不卡类型 ②`process_inbox` 搬迁后按 `_parsable` 分流：非文档类 `skipped=not-document` 照常归档、**不送解析**（送进去只会报「不支持」并让文件看起来没进库）③`safe_seg` 改为只挡 `\/:*?"<>|` 与控制字符，中文标点原样保留 ④`MAX_FILE_MB` 100→**1024**（收件箱总量仍由 `QUOTA_INBOX_MB` 20G 兜底）⑤前端把 `rejected[0].error` 带进提示 | 已修 |
+
+**文件去哪了（回答用户）**：上传先落 `rag-stack/inbox/`（收件箱），后台线程搬到 `rag-stack/sources/workdocs/<目录>/`（文档库，也就是文档管理页看到的那棵树），可解析的再进向量库；非文档类只归档不解析。`inbox`、`workdocs`、`data` 全在 `/vol2`，**与 /vol1 无关**（用户当晚已拔掉 6 块盘，不影响上传）。
+
+证据：
+- **复现**（修前）：`curl -F 'files=@t.zip' -F 'paths=["t.zip"]' /api/fs/upload` → `{"ok":false,"error":"没有文件通过校验","rejected":[{"path":"t.zip","error":"不支持的文件类型: .zip"}]}`。逐类型实测：`资料.zip/照片.jpg/视频.mp4/老表.xls/老PPT.ppt/音频.m4a/附件.7z/电子书.epub` **全拒**，只有 docx/txt 通过。
+- **目录改名实测**（修前）：`_safe_folder('000其他（含电话表、公司目录）')` → `000其他_含电话表_公司目录`；扫描 `sources/workdocs` 顶层 142 个目录，**23 个会被改名**（如 `20210623关于印发《国家能源集团数字化转型行动计划》的通知`、`20200914管控体系修编&制度编`）。
+- **修复后端到端**（重启后）：4 种原先被拒的类型一次上传 → `{"ok":true,"rejected":[],"saved":[…]}`，文件出现在 `sources/workdocs/_zz_upload_probe/a/{资料.zip,照片.jpg,视频.mp4,老表.xls}`；往 `000其他（含电话表、公司目录）` 上传 → 落在**原名目录**（`sources/workdocs/000其他（含电话表、公司目录）/资料.zip`），`ls -d sources/workdocs/000其他_*` **无改名目录**；`config.MAX_FILE_MB = 1024`。
+- **单测**：新增 `tests/test_upload_types.py` → `24 通过 / 0 失败`，末行 `== UPLOAD: OK ==`。
+- **没有污染知识库**：测试用的 `.txt` 曾被索引进库（`doc_id 4ca4b136153fe015`），已用 `/api/docs/delete` 下架；`documents` 表 `source LIKE '%up_test%'` 行数 **0**，测试文件与 `_zz_upload_probe` 目录已删除。
+- **没有真正的权限问题**：`find sources/workdocs -type d ! -user kevin` = **0**，`inbox` 属主 kevin 700，服务进程 uid=kevin；日志里的 `Permission denied` 全部来自另一个安装 `trim.openclaw` 的 joblib 警告，与本功能无关。
