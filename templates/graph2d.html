@@ -293,7 +293,8 @@
   .row .ic{flex:0 0 34px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
     background:rgba(76,141,255,.12);border:1px solid rgba(76,141,255,.2);font-size:14px;color:#8fbaff}
   .row .nm{flex:1 1 auto;min-width:0}
-  .row .nm b{display:block;font-weight:500;font-size:13.5px;color:#e8f2ff;line-height:1.45}
+  .row .nm b{display:block;font-weight:500;font-size:13.5px;color:#e8f2ff;line-height:1.45;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .row .nm span{display:block;font-size:11px;color:#6f87a2;margin-top:2px;overflow:hidden;text-overflow:ellipsis;
     white-space:nowrap}
   .row .n{flex:0 0 auto;font-size:11px;color:#7f97b4;font-variant-numeric:tabular-nums;
@@ -1701,10 +1702,13 @@ function listDocs(node, offset, append){
     var h = '';
     for (var i = 0; i < (d.items || []).length; i++){
       var it = d.items[i], ext = (it.name.split('.').pop() || '').toLowerCase();
+      /* 已经钻进某个目录里时，副标题不再重复目录名，只留月份/是否只有索引 */
+      var sub = node.indexOf('/d:') < 0 ? (it.dir || '') : '';
+      if (it.month) sub += (sub ? ' · ' : '') + it.month;
+      if (!it.exists) sub += (sub ? ' · ' : '') + '仅索引';
       h += '<button class="row doc' + (it.exists ? '' : ' miss') + '" data-src="' + esc(it.path) + '">' +
            '<span class="ic">' + (it.exists ? '▤' : '◌') + '</span>' +
-           '<span class="nm"><b>' + esc(it.name) + '</b><span>' + esc(it.dir || '') +
-           (it.month ? ' · ' + it.month : '') + (it.exists ? '' : ' · 仅索引') + '</span></span>' +
+           '<span class="nm"><b>' + esc(it.name) + '</b><span>' + esc(sub) + '</span></span>' +
            '<span class="n">' + ext + '</span><span class="go">›</span></button>';
     }
     var more = '';
@@ -1763,6 +1767,8 @@ function openDoc(src){
       (d.topic ? '<span class="tag"><s style="background:#A78BFA"></s>' + esc(d.topic) + '</span>' : '') +
       (d.month ? '<span class="tag">' + esc(d.month) + '</span>' : '') +
       (d.exists ? '' : '<span class="tag">仅索引</span>') + '</div>' +
+      '<div class="dact" style="margin-top:10px;border-top:0;padding-top:0">' +
+      '<button data-act="read">阅读原文</button><button data-act="find">在星云里找</button></div>' +
       '<div class="dsec">位置</div><div class="nb"><span class="nm" style="white-space:normal">' + esc(d.path) + '</span></div>';
     h += '<div class="dsec">图谱里的关系</div>';
     if (!d.degree) h += '<div class="empty">这篇文档还没有抽进图谱（或没有连线）。</div>';
@@ -1772,8 +1778,6 @@ function openDoc(src){
         h += '<div class="nb"><span class="nm">' + esc(d.neighbors[i].name) + '</span></div>';
       h += '</div>';
     }
-    h += '<div class="dact"><button data-act="read">阅读原文</button>' +
-         '<button data-act="find">在星云里找</button></div>';
     dtBody.innerHTML = h;
     dtBody.setAttribute('data-src', src);
     dtBody.setAttribute('data-name', d.name || src);

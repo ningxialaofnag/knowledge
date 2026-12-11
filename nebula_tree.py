@@ -207,7 +207,9 @@ def doc_file(src):
 def doc_meta(src):
     """文档卡片：名字/目录/月份/是否存在/在图谱里的邻居（只对已抽图的 3000 篇有）。"""
     d, name, m = _split(src)
-    out = {'path': src, 'name': name, 'dir': d, 'month': m, 'exists': bool(_exists(src)),
+    has_file = bool(_exists(src))
+    out = {'path': src, 'name': name, 'dir': d, 'month': m, 'exists': has_file,
+           'has_text': (not has_file) and bool(doc_text(src, 1)),
            'galaxy': '', 'topic': '', 'neighbors': [], 'degree': 0}
     idx = _load_json('tree_index.json', {}) or {}
     gal = _load_json('galaxies_k14.json', {'galaxies': []}).get('galaxies') or []
