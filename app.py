@@ -332,7 +332,11 @@ def nebula_nexus_page():
         return Response('<!doctype html><meta charset="utf-8"><h1>新版云图缺失</h1>',
                         status=404, content_type='text/html; charset=utf-8')
     resp = Response(html, content_type='text/html; charset=utf-8')
-    resp.headers['Cache-Control'] = 'no-cache, must-revalidate'
+    # 微信内置浏览器会比普通浏览器更顽固地缓存 HTML：只给 no-cache 它仍可能直接复用旧页，
+    # 2026-12-11 用户在手机上反复看到修复前的空页面就是这个原因。这里改成 no-store。
+    resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    resp.headers['Pragma'] = 'no-cache'
+    resp.headers['Expires'] = '0'
     return resp
 
 
