@@ -968,7 +968,7 @@ function makeCloudSprite(c){
   const k = R;                             // 中心
   // 大云要压一压亮度：五个柔光叠加 + lighter，58px 的云会烧成一团白，
   // 名字压在上面根本看不清（16:4x 桌面截图里「业务文档 5857 篇」就是这样）
-  const att = clamp(46 / c.r, .55, 1);
+  const att = clamp(46 / c.r, .66, 1);
   g.globalCompositeOperation = 'lighter';
   for (const L of c.lobes) {
     const lr = c.r * (.5 + L.s);
@@ -1003,7 +1003,7 @@ function drawClouds(t){
     if (!c.spr) c.spr = makeCloudSprite(c);
     const br = 1 + .035 * Math.sin(t * .0007 + c.ph);
     const R = c.r * 2 * br;
-    ctx.globalAlpha = (S.hoverCloud === c.idx ? 1 : .72) * (c.r > 44 ? .86 : 1);
+    ctx.globalAlpha = (S.hoverCloud === c.idx ? 1 : .78) * (c.r > 44 ? .94 : 1);
     ctx.drawImage(c.spr, c.x - R, c.y - R, R * 2, R * 2);
   }
   ctx.restore();
