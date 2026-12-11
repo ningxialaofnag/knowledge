@@ -1711,7 +1711,7 @@ function listDocs(node, offset, append){
       h += '<button class="row doc' + (it.exists ? '' : ' miss') + '" data-src="' + esc(it.path) + '">' +
            '<span class="ic">' + (it.exists ? '▤' : '◌') + '</span>' +
            '<span class="nm"><b>' + esc(it.name) + '</b><span>' + esc(sub) + '</span></span>' +
-           '<span class="n">' + ext + '</span><span class="go">›</span></button>';
+           (ext ? '<span class="n">' + ext + '</span>' : '') + '<span class="go">›</span></button>';
     }
     var more = '';
     if (LIST.total > offset + (d.items || []).length)
