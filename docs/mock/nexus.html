@@ -29,7 +29,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hdr .orb{width:19px;height:19px;border-radius:50%;
   background:radial-gradient(circle at 38% 34%,#fff,#ffd79a 32%,#ff8a3d 66%,#803006);
   box-shadow:0 0 16px #ff9a4d88,0 0 34px #ff8a3d44}
-.hdr .tabs{display:flex;gap:6px;pointer-events:auto}
+.hdr .tabs{display:flex;gap:6px;pointer-events:auto;flex-wrap:nowrap}
 .hdr .tab{border:1px solid var(--line);background:rgba(9,18,28,.6);color:#9fb6c9;border-radius:999px;
   padding:6px 14px;font-size:12.5px;cursor:pointer;transition:.18s;white-space:nowrap}
 .hdr .tab:hover{color:#dff2ff;border-color:rgba(120,220,255,.4)}
@@ -504,7 +504,11 @@ async function renderCascade(){
   let l3 = l3s.find(c => c.id === S.focus.l3) || l3s[0];
   S.focus.l3 = l3 ? l3.id : null;
 
-  const padTop = vw < 820 ? 104 : 78;
+  // 先把面包屑写好再量顶栏：手机上顶栏会折成三行（品牌+版本戳 / 标签 / 面包屑），
+  // 晚写面包屑就会量到矮一行的顶栏，列标题正好压在面包屑上（实测 L2·目录 压在 L3 文案上）
+  $('#crumb').innerHTML = `L1 <b>${esc(dom.name)}</b> · L2 <b>${esc(l2.name)}</b>` + (l3 ? ` · L3 <b>${esc(l3.name)}</b>` : '');
+  const hdrH = (() => { const h = document.querySelector('.hdr'); return h ? h.getBoundingClientRect().height : 0; })();
+  const padTop = Math.max(vw < 820 ? 96 : 78, Math.round(hdrH) + 34);   // 顶栏折行也不压卡片
   // 列宽跟着列距走：窄屏把卡片压窄，否则四列会叠在一起
   const span = vw < 820 ? 214 : (colX(1, vw) - colX(0, vw));
   // 卡片总宽 ≈ mw + 圆点/badge/计数/内边距，约 +70；所以要留够间距再给名字
@@ -542,10 +546,22 @@ async function renderCascade(){
     n.on = on; n.chain = []; dGroup.push(n);
   });
 
+  // 一行卡片至少 30px 才好点：装不下就少放几行，末尾给「还有 N 个」，
+  // 否则卡片会顶出屏幕（844×390 横屏实测越界 1 张）
+  const rowCap = clamp(Math.floor(((vh - 54) - (padTop + 6)) / 30), 4, 40);
+
   // L2
   const L2x = colX(1, vw);
-  const st2 = stack(1, l2s.length);
-  const l2Nodes = l2s.map((c, i) => {
+  // 截断时留一行给末尾的「还有 N 个」卡片，否则那一张又顶出去
+  const capL2 = l2s.length > rowCap ? rowCap - 1 : l2s.length;
+  const l2View = capL2 < l2s.length
+    ? (l2s.slice(0, capL2).some(c => c.id === l2.id)
+        ? l2s.slice(0, capL2)
+        : [l2, ...l2s.filter(c => c.id !== l2.id).slice(0, capL2 - 1)])
+    : l2s;
+  const hasTail2 = l2s.length > l2View.length;
+  const st2 = stack(1, l2View.length + (hasTail2 ? 1 : 0));
+  const l2Nodes = l2View.map((c, i) => {
     const on = c.id === l2.id;
     const n = mkNode({
       x: L2x + 112, y: st2.y0 + i * st2.g, cls: 'sm' + (on ? ' on' : ''), mw: mw2,
@@ -555,11 +571,18 @@ async function renderCascade(){
     });
     n.on = on; return n;
   });
+  if (hasTail2) {
+    const shown = new Set(l2View.map(c => c.id));
+    mkNode({ x: L2x + 112, y: st2.y0 + l2View.length * st2.g, cls: 'sm', mw: mw2,
+      html: `<div class="wrap"><span class="dot"></span><span class="nm">还有 ${l2s.length - l2View.length} 个目录</span></div>`,
+      onClick: () => openListDrawer(l2, l2s.filter(c => !shown.has(c.id))) });
+  }
 
   // L3
   const L3x = colX(2, vw);
-  const show3 = l3s.slice(0, vw < 820 ? 18 : 14);
-  const st3 = stack(2, show3.length);
+  const show3 = l3s.slice(0, Math.min(vw < 820 ? 18 : 14, rowCap - 2));   // 再留一行给它自己的「还有 N 个主题」
+  const hasTail3 = l3s.length > show3.length;
+  const st3 = stack(2, show3.length + (hasTail3 ? 1 : 0));
   const l3Nodes = show3.map((c, i) => {
     const on = c.id === (l3 && l3.id);
     const n = mkNode({
@@ -569,8 +592,8 @@ async function renderCascade(){
     });
     n.on = on; return n;
   });
-  if (l3s.length > show3.length) {
-    mkNode({ x: L3x + 108, y: st3.y0 + show3.length * st3.g + 6, cls: 'sm', mw: mw3,
+  if (hasTail3) {
+    mkNode({ x: L3x + 108, y: st3.y0 + show3.length * st3.g, cls: 'sm', mw: mw3,
       html: `<div class="wrap"><span class="dot"></span><span class="nm">还有 ${l3s.length - show3.length} 个主题</span></div>`,
       onClick: () => openListDrawer(l2, l3s.slice(show3.length)) });
   }
@@ -599,7 +622,7 @@ async function renderCascade(){
 
   // 占位卡同步摆好：文档列表还没回来时页面也是满的（旧版在这里 await，慢一点就整页空白）
   // 文档列最多 16 篇（手机）/12 篇（桌面），间距要按这个上限算，否则末尾会被顶出屏幕
-  const dCount = vw < 820 ? 16 : 12;
+  const dCount = clamp(rowCap - 1, 3, vw < 820 ? 16 : 12);
   const dStep = Math.max(38, st3.g - 4);
   const st4 = stack(3, dCount + 1, dStep);
   const phCount = clamp(Math.floor((vh - st4.y0 - 40) / st4.g), 1, 3);
@@ -620,13 +643,12 @@ async function renderCascade(){
   buildParticles();
 
   // 列标题
-  const tagY = (vw < 820 ? 74 : 54) + 'px';
+  const tagY = Math.round(hdrH) + 8 + 'px';   // 列标题跟着实测顶栏走
   const mkTag = (x, t) => { const d = el('div', 'stage-tag', t); d.style.left = x + 'px'; d.style.top = tagY; nodesEl.appendChild(d); return d; };
   [[L1x + 78, 'LEVEL 1 · 域'], [L2x + 112, 'L2 · 目录'], [L3x + 108, 'L3 · 主题']].forEach(([x, t]) => mkTag(x, t));
   let docTag = mkTag(docX, '文档 · 叶子');
 
-  // 面包屑 + 提示
-  $('#crumb').innerHTML = `L1 <b>${esc(dom.name)}</b> · L2 <b>${esc(l2.name)}</b>` + (l3 ? ` · L3 <b>${esc(l3.name)}</b>` : '');
+  // 提示（面包屑已在量顶栏前写好）
   $('#hint').innerHTML = vw < 820
     ? `左右滑动看下一列 · 点卡片逐级下钻（L2 ${l2s.length} · L3 ${l3s.length}）`
     : '点卡片逐级下钻 · 悬停看归属链 · <b>L1→L2→L3→文档</b> 每一跳都是一条贝塞尔流光';
@@ -654,7 +676,7 @@ async function renderCascade(){
   }
   const seen = new Set();
   const items = (docs.items || []).filter(it => { const k = it.name; if (seen.has(k)) return false; seen.add(k); return true; });
-  const showD = items.slice(0, vw < 820 ? 16 : 12);
+  const showD = items.slice(0, dCount);
   // 文档卡的实测宽可能比估算宽（计数位数、『仅索引』角标都会撑宽），
   // 所以按实测值把整列收进「L3 右边缘 + 26 ～ 屏幕右边 - 8」之间：先收文字宽，再对齐左边缘。
   const fixDocX = (list) => {
@@ -684,7 +706,7 @@ async function renderCascade(){
   }));
   const tailNodes = docNodes.slice();
   if ((docs.total || 0) > showD.length) {
-    tailNodes.push(mkNode({ x: docX, y: st4.y0 + showD.length * st4.g + 4, cls: 'doc sm', mw: docMw,
+    tailNodes.push(mkNode({ x: docX, y: st4.y0 + showD.length * st4.g, cls: 'doc sm', mw: docMw,
       html: `<div class="wrap"><span class="dot"></span><span class="nm">还有 ${docs.total - showD.length} 篇</span></div>`,
       onClick: () => openDocListDrawer(l3 || l2, docs.total) }));
   }
