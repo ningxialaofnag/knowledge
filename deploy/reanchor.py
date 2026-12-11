@@ -276,9 +276,11 @@ KB_CRON = """*/15 * * * * {USER} {BASE}/kb_ingest_daemon.sh >> {BASE}/logs/cron.
 # 夜间知识编译（文档→图谱节点/边）。2026-12-07 补：迁移后这一条丢了，
 # night_run.sh 从 12-03 起没人调用，259 篇文档卡在「待编译」没人管，而
 # doctor.py 只查守护心跳、不查这条，所以四天没人发现。
-# 用每小时兜底重入而不是只写 18:05：脚本自带窗口判定（窗口外 <1s 退出）和
-# flock（已在跑就 SKIP），机器重启、漏跑、跑完还剩活都能自己接上。
-5 * * * * {USER} /bin/bash {BASE}/night_run.sh >> {BASE}/logs/cron.log 2>&1
+# 2026-12-11：每小时一次太稀。用户传完文件看「入库没动」，一查是设置页的
+#   schedule.enable_night 被关掉，night_run.sh 每小时都在 [SKIP]，8 天没编任何文档。
+#   现在两路兜底 —— 上传入库成功会立刻写 .compile_kick 拉起本脚本（秒级）；
+#   这里改成每 10 分钟重入一次，脚本自带 flock（在跑就 SKIP）和窗口判定，代价约 0。
+*/10 * * * * {USER} /bin/bash {BASE}/night_run.sh >> {BASE}/logs/cron.log 2>&1
 # 向量库碎片：每小时看一眼，够阈值才合（碎片曾从 1 涨到 16 个而无人合并）。
 # 2026-12-07 审计：这一行此前只手工加在 /etc/cron.d/trim-kb 里、模板里没有，
 # 下次重锚整份覆盖就等于把这项修复冲掉。
