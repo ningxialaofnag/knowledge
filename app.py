@@ -396,9 +396,8 @@ def api_nebula_doc():
     """单篇文档的卡片信息（归属 + 图谱邻居），不返回正文。"""
     import nebula_tree as NT
     src = (request.args.get('src') or '')[:400]
-    p = NT.doc_file(src)
-    if not p:
-        return jsonify({'error': '文件不在本机', 'path': src, 'exists': False}), 404
+    # 找不到原文件也返回 200：对话日志只有索引，卡片仍要能显示归属和邻居，
+    # 前端再根据 exists=false 决定「阅读」是读索引正文还是提示无文件。
     try:
         return jsonify(NT.doc_meta(src))
     except Exception:
