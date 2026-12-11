@@ -20,6 +20,8 @@
 
 **其它**：`data/classify/renames.json` 存改名（g06→转型与安全材料、g10→项目立项与合同，解决两个重名星系）；`tools/ui/audit.py` 的图谱分支现在会切到层级/关系各查一遍越界（16 档 × 3 视图，**FAIL: 0**）。
 
+**效果样张**：`/nebula/mock`（`docs/mock/cascade.html`，静态、不连后端）演示"焦点星 + 子级扇形 + 虚线"，左栏 L1–L7 梯子；主站左菜单「知识 → 新版云图」与图谱页左栏都能点进去（用户远程只认菜单，不认 IP）。样张页有「← 返回知识中枢」。
+
 **证据**
 - `./venv/bin/python tools/ui/audit.py --pages graph` → 48 项全 ok，末行 `== FAIL: 0 ==`；截图 `docs/shots/graph2d/v3_*.png`、`v3m_*.png`。
 - `curl /api/nebula/tree` → `[('对话记录',3817,9),('业务文档',5857,14)]`。
