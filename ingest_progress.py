@@ -199,6 +199,57 @@ def _recent_rate(limit_min=90):
     return round(ds / dt_min * 60.0, 1), round(dt_min, 0)
 
 
+def _compile_state():
+    """知识编译（文档 → 图谱节点/边）的进度。
+
+    2026-12-11 用户看首页「入库 100% 完成」以为全干完了，实际 `night_state.backlog`
+    还有 2064 份没编（图谱只覆盖 3486/5547 ≈ 63%）—— 因为此前全局只有「向量入库」
+    一条进度条，编译进度只躺在 night_state.json 里没人看。这里把它一并吐给前端，
+    让两条线各自显示，别再让 100% 骗人。
+    """
+    s = _read_json(os.path.join(DATA_DIR, 'night_state.json'), {}) or {}
+    compiled = len(s.get('compiled') or [])
+    backlog = int(s.get('backlog') or 0)
+    dead = int(s.get('dead') or 0)
+    total = compiled + backlog + dead
+    running, current, ok_n, fail_n = False, '', 0, 0
+    try:
+        with open(os.path.join(DATA_DIR, '.night.heartbeat'), encoding='utf-8') as f:
+            raw = f.read().strip()
+        _ts, msg = (raw.split(' ', 1) + [''])[:2]
+        if time.time() - float(_ts) < 300:      # 5 分钟内有心跳才算在跑
+            running = True
+            current = msg.strip()
+            for tok, dst in (('ok=', 'ok_n'), ('fail=', 'fail_n')):
+                if tok in msg:
+                    try:
+                        v = int(msg.split(tok, 1)[1].split(' ', 1)[0])
+                    except (ValueError, IndexError):
+                        v = 0
+                    if dst == 'ok_n':
+                        ok_n = v
+                    else:
+                        fail_n = v
+    except (OSError, ValueError):
+        pass
+    pct = round(compiled / total * 100.0, 2) if total else 100.0
+    if backlog and pct >= 100.0:               # 还有积压就绝不给 100%，四舍五入会骗人
+        pct = 99.9                              # 前端 toFixed(1)：99.99 会显示成 100.0
+    return {
+        'compiled': compiled,
+        'backlog': backlog,
+        'dead': dead,
+        'total': total,
+        'percent': pct,
+        'running': running,
+        'current': current,
+        'ok_now': ok_n,
+        'fail_now': fail_n,
+        'last_ok_at': s.get('last_ok_at') or '',
+        'last_run_at': s.get('last_run_at') or '',
+    }
+
+
 def _eta_min(remaining, rate_per_hour):
     if not remaining or not rate_per_hour or rate_per_hour <= 0:
         return None
@@ -286,6 +337,11 @@ def snapshot(force=False):
         # 所以取两者较大值，宁可 eta 保守一点）
         remaining = max(pending, ocrq) + processing
         percent = round(completed / total * 100.0, 2) if total else 0.0
+        # 还有没处理完的就不许显示 100%：前端 toFixed(1) 会把 99.98 四舍五入成 "100.0"，
+        # 用户看到的就是「明明没动却说 100%」（2026-12-11 的实际投诉）。
+        if (pending or processing) and percent >= 100.0:
+            percent = 99.9
+        cs = _compile_state()
 
         data = {
             'ok': True,
@@ -308,6 +364,7 @@ def snapshot(force=False):
             'rate_window_min': rate_window,
             'eta_min': _eta_min(remaining, rate),
             'remaining': remaining,
+            'compile': cs,
             'generated_at': time.strftime('%Y-%m-%d %H:%M:%S'),
             'age_s': 0,
         }

@@ -231,6 +231,17 @@ a{color:var(--cyan);text-decoration:none}
 .ingest-cur .fn{color:#a8c0d8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
 .ingest-cur .spin{width:9px;height:9px;border:1.5px solid rgba(111,192,255,.28);border-top-color:#6fc0ff;border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0}
 .ingest-cur .pause{color:#ffdf6e;flex-shrink:0}
+/* 知识编译（文档→图谱）单独一行：向量入库 100% ≠ 图谱编完了 */
+.ingest-sub{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.07);font-size:11px;color:#7f98b0;display:none;align-items:center;gap:8px;flex-wrap:wrap}
+.ingest-sub.show{display:flex}
+.ingest-sub .cc-txt{color:#a8c0d8}
+.ingest-sub b{color:#c8dcf0;font-weight:600;font-variant-numeric:tabular-nums}
+.ingest-sub .cc-warn{color:#ffdf6e}
+.ingest-sub .cc-idle{color:#ffab6e}
+@media (max-width:640px){
+  .ingest-sub{gap:5px;font-size:10.5px;line-height:1.5}
+  .ingest-sub .cc-txt{flex-basis:100%}
+}
 
 .pager{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--dim);gap:10px;flex-wrap:wrap}
 .pager-btns{display:flex;gap:5px;align-items:center}
@@ -1363,6 +1374,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
             <span>失败 <b>--</b></span>
           </div>
           <div class="ingest-cur" id="ingestCur"></div>
+          <!-- 知识编译（文档→图谱）是另一条线：向量入库 100% 不等于图谱编完了，
+               2026-12-11 用户看「入库 100% 完成」以为没活，实际积压 2064 份 -->
+          <div class="ingest-sub" id="ingestCompile"></div>
         </div>
 
         <div class="grid g4" style="margin-bottom:14px">
@@ -2217,6 +2231,25 @@ function renderIngest(p){
     }else{
       cur.innerHTML='<span class="pause">⏸</span><span class="fn">入库进程当前未运行'+
         (p.pending?('，还有 '+nfmt(p.pending)+' 份待处理'):'')+'</span>';
+    }
+  }
+  // 知识编译（文档 → 图谱节点/边）：和上面的「向量入库」是两条线，分开说清楚。
+  // 不显示它的时候，用户会以为「入库 100% 完成」= 全干完了。
+  const cc=$('ingestCompile');
+  if(cc){
+    const c=p.compile;
+    if(c&&c.total){
+      cc.className='ingest-sub show';
+      const bits=['<span>🧠</span>',
+        '<span class="cc-txt">进图谱（知识编译）<b>'+nfmt(c.compiled)+'</b> / '+nfmt(c.total)+
+        '（'+Number(c.percent||0).toFixed(1)+'%）</span>'];
+      if(c.backlog>0) bits.push('<span class="cc-warn">还差 <b>'+nfmt(c.backlog)+'</b> 份没编</span>');
+      else bits.push('<span>已全部编完</span>');
+      if(c.running) bits.push('<span>· 正在编 '+(c.current?esc(c.current):'…')+'</span>');
+      else if(c.backlog>0) bits.push('<span class="cc-idle">· 编译进程当前没在跑</span>');
+      cc.innerHTML=bits.join(' ');
+    }else{
+      cc.className='ingest-sub';
     }
   }
 }
