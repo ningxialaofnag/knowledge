@@ -2066,3 +2066,15 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - 仿真手机（390×844）：正常时关系网 10 个邻居节点、面包屑「关系网 · 焦点 国家能源集团 · 直接关系 10 条（实体 7 / 文档 3）」；把 `/api/nebula` 挂住 → 立刻出现「正在读取关系图（1.1MB）…」，20s 后横幅「关系图没取到：超时 20s（1.1MB）点这里重试」，底部提示同步写明原因；
 - `curl -sI /nebula/nexus` → `cache-control: no-store, no-cache, must-revalidate, max-age=0`、`pragma: no-cache`、`expires: 0`；
 - 提交 `566f17a`；服务已按 `./restart_app.sh` 重启（新 PID 186122）。
+
+## 2026-12-11 15:05 用户：第三张截图——「星核总览」只有星核和那张硬编码卡片，卫星一颗都没有
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-37 | 手机截图 3：星核总览页面里，星核、呼吸环、顶部「知识中枢 17,795 节点 / 102,036 关系」卡片都在，但**域卫星、L2 小点、放射连线全没有**；面包屑仍是总览的硬编码文案 | 这一屏里「硬编码的东西都在、来自 `/api/nebula/tree` 的东西全没有」——卫星、标签、连线三者唯一的共同来源就是那份域列表。也就是说：**HTML 拿到了，`/api/nebula/tree` 没拿到**。常见原因是手机经反向代理/内网穿透进来，网关把 `/api/` 前缀当后端接口拦掉（页面在 `/nebula/` 下，所以页面本身必通）。查 journal：今天 13:30 之后所有 `/nebula/nexus` 请求都来自 127.0.0.1（我的巡检），没有一条来自手机——要么手机链路没送到服务，要么被中间层截走 | ①给同一批数据加非 `/api` 入口：`/nebula/data/{tree.json,list,graph.json,doc,view,relations.json}`，直接调同名视图函数；②页面所有取数改走 `fetchJSON(['/api/...','/nebula/data/...'])`，逐条回退并记录每条的状态；③右下角加自检小字（`tree ok 114ms · list ok 273ms` / `tree HTTP 404 · tree.json ok 100ms`），出问题一眼看出哪条、什么状态；④正文预览链接改走 `/nebula/data/view` | 已修 |
+
+证据：
+- `curl` 三条别名：`/nebula/data/tree.json` 200/135541B、`/nebula/data/list?node=biz/g01&limit=5` 200/3018B、`/nebula/data/graph.json` 200/1167557B；
+- 仿真手机把 `/api/nebula*` **全部 404**（模拟网关拦截）→ 页面自动退到 `/nebula/data/*`，仍画出 **42 张卡**，自检小字写 `tree HTTP 404 · tree.json ok 100ms · list HTTP 404 · list ok 203ms`，横幅不弹；正常链路下为 `tree ok 114ms · list ok 273ms`；
+- 版本戳升到 `v1211-1515`；提交 `6dd5ea6`；服务已 `./restart_app.sh` 重启。
+- 仍未确认的一环：手机到服务之间的实际链路（journal 里只有本机请求）。下次截图看右下角自检小字即可定位是哪一段断了。
