@@ -2111,3 +2111,18 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - 云的「洋葱圈」量化（沿半径 alpha 剖面去趋势后的 RMS / 相邻圈最大跳变）：旧 6.78/3.15/1.53、34.2/19.9/14.9 → 新 4.17/2.07/0.90、21.0/13.2/8.8（r=22/36/58 三档）。
 - `tools/ui/audit.py --pages nexus` 16 档全绿，末行 `== FAIL: 0 ==`（首页 12/26 卡、星链 22/37/39/42 卡、详细页 4 区 22 关联，与上一版一致）。
 - 截图/GIF：`docs/shots/motion/`（`desk_full.png`、`phone_full.png`、`live.gif`、`arm_strip.png`、`<档>_diff.png` 动过的地方标白）。
+
+## 2026-12-11 20:47 用户：电脑上打开「层级」页，「这电脑上这个页面啥也没有啊」
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-45 | 用户在 Mac（Safari）上打开「层级」页，舞台里只有一个蓝球「知识宇宙 · 9,674 篇 · 3 个下级」，三个子级卡片一个都没有；面包屑「全部 / 知识宇宙 L1」被一张孤零零的「关系层 … 6 ›」卡片压住；右侧抽屉停在默认的「—」，整页像空模板 | 两层原因：①**点错了页**——用户从图谱页左栏「新版云图」进来，`templates/graph2d.html` 的 `navHref('mock')` 指向 `/nebula/mock`，那是下午为在**手机**上核「逐级下钻」形式做的静态样张（`docs/mock/cascade.html`，数据全写死在 JS 的 `DATA` 字面量里、不连后端），而主站菜单指向的是真页 `/nebula/nexus`；两个入口给了两个页 ②**样张的桌面布局本来就没核过**——子级卡片靠 `stage.clientWidth/Height` 算绝对坐标扇开，只在手机（<820px 走列表）和 Chromium 桌面下正常；用户机器的 Safari 下只画出一张卡且位置极靠左上，`showDrawer()` 也没落到抽屉里，于是「空舞台 + 一个球」 | ①删掉 `docs/mock/cascade.html` ②`/nebula/mock` 只留 302 → `nebula/nexus`（用相对地址 `nexus`，从 `/nebula/mock` 解析成 `/nebula/nexus`，子路径部署也成立）——用户那个还开着的标签页刷新一下就会落到真页 ③`graph2d.html` 的 `navHref('mock')` 改指 `nebula/nexus` | 已修 |
+
+说明：Safari 那版空舞台没在 Chromium 里复现（同一份文件 1440×900 / 1610×1045 都出 3 张卡 + 抽屉「对话记录」）。既然这页是假数据样张、真页已经能逐级下钻，就没有去追 Safari 的坐标 bug，而是把它下线——留着一个只在手机上对、在用户电脑上错的样张，下次还会被当成正式页点进来。
+
+证据：
+- 真实页实测（`/nebula/nexus` 的「层级星链」，1440×900，连真实后端）：面包屑 `L1 业务文档 · L2 信息化项目审批 · L3 2022年信息化项目`，39 张节点卡；数据来自 `/api/nebula/tree`（9,674 篇 / 17,795 节点）
+- 用户原截图核对：舞台只有 `.focus` 一只球、`#drawer` 的 `dName` 仍是模板默认 `—` → `showDrawer()` 没执行；同样尺寸的 Chromium 渲染为「3 张卡 + 抽屉=对话记录 + 面包屑完整」
+- 重定向实测（临时实例 `RAG_PORT=8799` 跑新代码，不动线上）：`/nebula/mock` → **302 Location `/nebula/nexus`**；`curl -L` 落到 **200**、`<title>新版云图 · 逐层星链</title>`；日志 `GET /nebula/mock 302 -` / `GET /nebula/nexus 200 -`
+- 菜单实测：改后 `/nebula` 返回的 HTML 里 `nebula/mock` 出现 **0** 次，`nebula/nexus` 出现
+- `tools/ui/audit.py --pages nexus` → 16 档全绿、末行 `== FAIL: 0 ==`；其中 1366×768 首次跑报 `Page.evaluate: Target crashed`（无头浏览器偶发崩溃，`overflow=-1` 不是越界判定），单档重跑 `ok 首页26卡 星链39卡`，非页面问题
