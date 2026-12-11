@@ -2190,3 +2190,23 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - **没有污染知识库**：3 个测试 `.bin` 属非文档类（不入库），测试后已从 `sources/workdocs` 删除；`inbox` 探针目录已清；`/api/fs/queue` 回 `pending:0`。
 
 **顺带纠正上一轮的口径**：`inbox/` 里数出来 1005 个文件，但其中 147 个是 `.bak.` 备份、约 715 个在 `项目/<源码备份>/.github|.@#local` 这类隐藏目录里（`_iter_inbox_files` 本来就跳过隐藏目录），**真实待入库 = 0 个**。上一次说「1005 个待入库」是错的，别再照那个数去跑入库。
+
+## 2026-12-11 22:5x 用户：「我上传的这个文件，它应该立即开展入库工作呀。我看入库工作它没有动啊。我返到首页，入库工作还是 100%，没有动」
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-50 | 上传成功、文件确实在文档库里，但首页「入库进度」永远显示 100% 不动，知识图谱节点/边也不再增长；用户以为「入库工作没开工」 | 三处叠在一起：①`data/config/system.json` 的 `schedule.enable_night` 是 **false**（12-09 07:28 存的），`night_run.sh` 每小时进来就 `[SKIP] 知识编译已在设置页关闭`，知识编译（文档→图谱节点/边）整条链**停了 8 天**，`night_state.backlog` 积到 **2064 份** ②「上传后立即入库」只覆盖 `inbox → sources/workdocs` 这一段（`process_inbox` + `trigger_ingest` 确实在跑），workdocs 里还没编的文件完全靠 `night_run.sh` 常驻轮询，而它被开关挡在门外 —— 于是上传再成功，图谱也不会动 ③首页进度条只算「向量入库」（5547/5547），`percent = 99.98` 被前端 `toFixed(1)` 显示成 **"100.0"**；另一条线「知识编译 3486/5550 = 62.8%」在首页**一个字都没有**，用户无从判断哪条在跑 | ①把 `schedule.enable_night` 打开（开关语义仍是「平时不跑」，见下）②`upload_handler.kick_compile()`：`process_inbox` 搬移成功（`moved>0`）就写 `data/.compile_kick`，并 `subprocess.Popen(..., start_new_session=True)` 拉起 `night_run.sh`（脱离 web 服务的 cgroup，重启 web 不会 SIGTERM 它）③`night_run.sh` 加 `KICK_MODE`：开关关着时看到信号只跑这一批（轻量小批、`RAG_DISABLE_OCR=1`），跑完清信号退出、不偷偷变常驻；开关开着时启动即清信号（常驻循环自己每 120 秒看一次新文件）④cron 兜底 `5 * * * *` → `*/10 * * * *`，`deploy/reanchor.py` 模板与 `/etc/cron.d/trim-kb` 两处同改 ⑤`ingest_progress.snapshot()` 新增 `compile` 段（compiled/backlog/total/percent/running/current），未处理完时 percentage 封顶 **99.9**（再高会被 `toFixed(1)` 显示成 100.0）⑥首页入库卡片下方新增一行「进图谱（知识编译）N / M（x%）· 还差 X 份没编 · 正在编 3/30」或「· 编译进程当前没在跑」 | 已修 |
+
+**「间隔多久检查一次新文件」（回答用户的设计问题）**：三层，从快到慢——
+
+1. **上传瞬间（秒级）**：`/api/fs/upload` → `trigger_ingest` 后台线程把文件从 `inbox` 搬到 `workdocs`，搬完立刻 `kick_compile()` 写信号 + 拉起 `night_run.sh`。不需要等任何定时器。
+2. **常驻自检（120 秒）**：`night_run.sh` 常驻时，待编译清空后每 `KB_COMPILE_IDLE_SLEEP`（默认 120 秒）回来问一次「有没有新文档」，有就开始编。
+3. **cron 兜底（10 分钟）**：`/etc/cron.d/trim-kb` 每 10 分钟拉起一次 `night_run.sh`。脚本自带 flock（在跑就 SKIP）和窗口判定（窗口外无活 <1 秒退出），代价约等于 0；作用是机器重启、进程被杀、漏跑之后能自己接上。
+
+三层是互斥的：flock 保证同一时刻只有一个编译进程；常驻在跑时，上传触发的那个进程会 SKIP 退出，由常驻循环在 120 秒内接上，不会重复编译。
+
+证据：
+- **修前现场**：`tail logs/night.log` —— 从 `2026-12-10 00:05` 到 `2026-12-11 22:05` **每小时一条** `[SKIP] 知识编译已在设置页关闭`；`logs/cron.log` 体检原文「! 夜间编译 3782 分钟没心跳（每小时应拉起一次），积压 2086 份」；`night_state.json` 的 `backlog = 2064`、`compiled = 3486`；`schedule.enable_night = false`、`_saved_at = 2026-12-09 07:28:34`。
+- **修后链路（手动触发）**：`upload_handler.kick_compile('selftest')` → `True`，`data/.compile_kick` 存在；4 秒后 `ps` 看到 `/bin/bash .../night_run.sh`(PID 38838，独立会话) 与 `./venv/bin/python night_worker.py 30 60`(38859)；`logs/night.log` 新行 `=== 夜间编译开始 W0/1 === 待编译=30 已编译=3486 图节点=17830`。
+- **两条进度分开了**：`GET /api/ingest/progress?force=1` 返回 `{'completed': 5547, 'total': 5547, 'percent': 100.0, 'compile': {'compiled': 3486, 'backlog': 2064, 'total': 5550, 'percent': 62.81, 'running': True, 'current': '3/30 ok=0 fail=3'}}`。
+- **cron 已生效**：`grep night_run /etc/cron.d/trim-kb` → `*/10 * * * * kevin /bin/bash .../night_run.sh`（模板 `deploy/reanchor.py` 同步改，避免下次重锚被冲回每小时）。
