@@ -338,8 +338,14 @@ def nebula_nexus_page():
         boot = json.dumps(NT.build(), ensure_ascii=False, separators=(',', ':'))
         if boot and boot != 'null':
             boot = boot.replace('</', '<\\/')
-            html = html.replace('</body>',
-                                '<script id="__boot_tree" type="application/json">' + boot + '</script>\n</body>')
+            # 必须插在主脚本【之前】：页面脚本在解析时就调用 boot()，插在 </body> 前
+            # 那一刻元素还没进 DOM，getElementById 会拿到 null（实测就是这样白跑了一遍）。
+            marker = '<div id="banner"></div>'
+            inject = '<script id="__boot_tree" type="application/json">' + boot + '</script>'
+            if marker in html:
+                html = html.replace(marker, marker + '\n' + inject, 1)
+            else:
+                html = html.replace('<script>', inject + '\n<script>', 1)
     except Exception:
         ru.log.exception('nebula_nexus 内嵌树失败（页面仍可正常打开，走接口取数）')
 

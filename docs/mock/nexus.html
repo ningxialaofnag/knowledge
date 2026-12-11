@@ -1102,7 +1102,12 @@ async function boot(){
   requestAnimationFrame(loop);
   // 树骨架拿不到就明说，不要留一片空星空
   // ①页面内嵌的树（服务端注入，连接口全被挡也能画）
-  const inlineEl = document.getElementById('__boot_tree');
+  let inlineEl = document.getElementById('__boot_tree');
+  if (!inlineEl) {   // 内嵌块若排在主脚本之后，此刻还没进 DOM：等文档解析完再看一次
+    await new Promise(r => (document.readyState === 'loading'
+      ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r()));
+    inlineEl = document.getElementById('__boot_tree');
+  }
   if (inlineEl) {
     try {
       const tl = JSON.parse(inlineEl.textContent);
