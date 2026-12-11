@@ -47,7 +47,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 /* ---------- 节点 ---------- */
 .n{position:absolute;transform:translate(-50%,-50%);cursor:pointer;will-change:transform,opacity;
-  transition:opacity .22s,filter .22s,border-color .18s,box-shadow .18s,background .18s}
+  transition:opacity .22s,filter .22s,border-color .18s,box-shadow .18s,background .18s;
+  /* 绝对定位默认 shrink-to-fit 只按「left 到右边界」算宽度，靠右的卡片会被压扁；
+     固定 max-content 后卡片按内容撑开，长名字才不会被挤成一个字 */
+  width:max-content;max-width:min(88vw,380px)}
 .n.dim{opacity:.19;filter:saturate(.4)}
 .n.chain{border-color:rgba(140,240,255,.55)!important}
 .wrap{display:flex;align-items:center;gap:9px;padding:9px 13px;border-radius:11px;
@@ -384,10 +387,9 @@ function buildParticles(){
 
 /* ---------------- 视图 1：层级星链（视频主画面） ---------------- */
 function colX(i, vw){
-  if (vw < 820) return 104 + i * 236;
-  const m = Math.min(1240, vw - 300);
-  const base = Math.max(40, vw / 2 - m / 2);
-  return base + [0, 190, 500, 830][i];
+  if (vw < 820) return 104 + i * 236;          // 手机：横向滚动，列距固定
+  const avail = vw - 60;                        // 桌面：四列按可用宽度摊开
+  return 30 + avail * [0.022, 0.29, 0.56, 0.83][i];
 }
 async function renderCascade(){
   clearStage();
@@ -413,6 +415,13 @@ async function renderCascade(){
   const docs = await fetchDocs(l3 ? l3.id : l2.id);
 
   const padTop = vw < 820 ? 104 : 78;
+  // 列宽跟着列距走：窄屏把卡片压窄，否则四列会叠在一起
+  const span = vw < 820 ? 236 : (colX(1, vw) - colX(0, vw));
+  // 卡片总宽 ≈ mw + 圆点/badge/计数/内边距，约 +70；所以要留够间距再给名字
+  const mw2 = clamp(span - 150, 82, 180);
+  const mw3 = clamp(span - 112, 82, 190);
+  const mwD = clamp(span - 78, 118, 210);
+  const docOff = vw < 1100 ? 70 : 96;
   const y0 = Math.max(padTop, vh * .5 - 230);
   const step = vw < 820 ? 50 : 44;
   const stack = (n, cnt, gap) => {
@@ -444,7 +453,7 @@ async function renderCascade(){
   const l2Nodes = l2s.map((c, i) => {
     const on = c.id === l2.id;
     const n = mkNode({
-      x: L2x + 118, y: st2.y0 + i * st2.g, cls: 'sm' + (on ? ' on' : ''), mw: 196,
+      x: L2x + 112, y: st2.y0 + i * st2.g, cls: 'sm' + (on ? ' on' : ''), mw: mw2,
       html: chipHtml(c.name, c.n, { color: 'violet', badge: c.children ? c.children.length + '类' : null }),
       onClick: () => { S.focus.l2 = c.id; S.focus.l3 = null; renderCascade(); }
     });
@@ -458,37 +467,38 @@ async function renderCascade(){
   const l3Nodes = show3.map((c, i) => {
     const on = c.id === (l3 && l3.id);
     const n = mkNode({
-      x: L3x + 112, y: st3.y0 + i * st3.g, cls: 'sm' + (on ? ' on' : ''), mw: 188,
+      x: L3x + 108, y: st3.y0 + i * st3.g, cls: 'sm' + (on ? ' on' : ''), mw: mw3,
       html: chipHtml(c.name, c.n, {}),
       onClick: () => { S.focus.l3 = c.id; renderCascade(); }
     });
     n.on = on; return n;
   });
   if (l3s.length > show3.length) {
-    mkNode({ x: L3x + 112, y: st3.y0 + show3.length * st3.g + 6, cls: 'sm', mw: 188,
+    mkNode({ x: L3x + 108, y: st3.y0 + show3.length * st3.g + 6, cls: 'sm', mw: mw3,
       html: `<div class="wrap"><span class="dot"></span><span class="nm">还有 ${l3s.length - show3.length} 个主题</span></div>`,
       onClick: () => openListDrawer(l2, l3s.slice(show3.length)) });
   }
 
   // 文档列
   const Dx = colX(3, vw);
+  const docMw = mwD;
   const seen = new Set();
   const items = (docs.items || []).filter(it => { const k = it.name; if (seen.has(k)) return false; seen.add(k); return true; });
   const showD = items.slice(0, vw < 820 ? 16 : 12);
   const st4 = stack(3, Math.max(1, showD.length), Math.max(38, st3.g - 4));
   const docNodes = showD.map((it, i) => {
     const n = mkNode({
-      x: Dx + 118, y: st4.y0 + i * st4.g, cls: 'doc sm', mw: 210,
+      x: Dx + docOff, y: st4.y0 + i * st4.g, cls: 'doc sm', mw: docMw,
       html: (() => { const L = docLabel(it.name);
         return `<div class="wrap"><span class="dot violet"></span><span class="nm">${esc(L.main)}</span>` +
-          (L.sub ? `<span class="bdg">${esc(L.sub)}</span>` : '') +
+          ((L.sub && vw >= 1100) ? `<span class="bdg">${esc(L.sub)}</span>` : '') +
           (it.exists ? '' : '<span class="bdg warn">仅索引</span>') + `</div>`; })(),
       onClick: () => openDoc(it)
     });
     return n;
   });
   if ((docs.total || 0) > showD.length) {
-    mkNode({ x: Dx + 118, y: st4.y0 + showD.length * st4.g + 4, cls: 'doc sm', mw: 210,
+    mkNode({ x: Dx + docOff, y: st4.y0 + showD.length * st4.g + 4, cls: 'doc sm', mw: docMw,
       html: `<div class="wrap"><span class="dot"></span><span class="nm">还有 ${docs.total - showD.length} 篇</span></div>`,
       onClick: () => openDocListDrawer(l3 || l2, docs.total) });
   }
@@ -505,7 +515,7 @@ async function renderCascade(){
   buildParticles();
 
   // 列标题
-  [[L1x + 78, 'LEVEL 1 · 域'], [L2x + 118, 'L2 · 目录'], [L3x + 112, 'L3 · 主题'], [Dx + 118, '文档 · 叶子']].forEach(([x, t]) => {
+  [[L1x + 78, 'LEVEL 1 · 域'], [L2x + 112, 'L2 · 目录'], [L3x + 108, 'L3 · 主题'], [Dx + docOff, '文档 · 叶子']].forEach(([x, t]) => {
     const d = el('div', 'stage-tag', t);
     d.style.left = x + 'px'; d.style.top = (vw < 820 ? 74 : 54) + 'px';
     nodesEl.appendChild(d);
@@ -553,13 +563,16 @@ function renderOverview(){
   lc.width = vw * dpr; lc.height = vh * dpr;
   lc.style.width = vw + 'px'; lc.style.height = vh + 'px';
 
-  const cx = vw < 820 ? vw * .5 : vw * .46, cy = vh * .54;
-  const R1 = vw < 820 ? Math.min(vw * .34, 190) : Math.min(vw * .17, vh * .30, 250);
-  const R2 = R1 * 1.62, R3 = R1 * 2.02;
+  const phone = vw < 820;
+  const cx = phone ? vw * .5 : vw * .46, cy = phone ? vh * .52 : vh * .54;
+  const R1 = phone ? Math.min(vw * .21, vh * .14) : Math.min(vw * .17, vh * .30, 250);
+  const R2 = phone ? Math.min(vw * .40, vh * .26) : R1 * 1.62;
+  const R3 = phone ? R2 * 1.22 : R1 * 2.02;
 
   // 星核：锚点放在星体本身（w=0），标签卡放在光晕下方，不挡星
   const star = { x: cx, y: cy, w: 0, h: 0, on: true };
-  const core = { x: cx, y: cy + R1 * .52, w: 210, h: 44, chain: [] };
+  // 手机屏幕窄，标题卡放页面顶部当副标题，别压住下方的卫星
+  const core = { x: phone ? vw * .5 : cx, y: phone ? 104 : cy + R1 * .62, w: 220, h: 44, chain: [] };
   const coreNode = mkNode({
     kind: 'core', x: core.x, y: core.y, cls: 'core mini', mw: 220,
     html: `<div class="wrap"><span class="nm">知识中枢</span><span class="ct">17,795 节点 · 102,036 关系</span></div>`,
@@ -585,14 +598,15 @@ function renderOverview(){
   const l2all = [];
   doms.forEach(d => (d.children || []).forEach(c => l2all.push({ ...c, dom: d.id })));
   const l2Nodes = [];
-  l2all.slice(0, 26).forEach((c, i) => {
-    const a = (i / Math.min(26, l2all.length)) * Math.PI * 2 - Math.PI / 2;
-    const x = cx + Math.cos(a) * R2, y = cy + Math.sin(a) * R2 * .78;
+  const l2show = phone ? 12 : 26;
+  l2all.slice(0, l2show).forEach((c, i) => {
+    const a = (i / Math.min(l2show, l2all.length)) * Math.PI * 2 - Math.PI / 2;
+    const x = cx + Math.cos(a) * R2, y = cy + Math.sin(a) * R2 * (phone ? .92 : .78);
     const amber = c.dom === 'biz';
     const n = mkNode({
       x, y, cls: 'sat ' + (amber ? 'amber' : ''), mw: 130,
-      html: `<div class="ball" style="width:${vw < 820 ? 14 : 18}px;height:${vw < 820 ? 14 : 18}px"></div>` +
-            `<div class="lb">${esc(c.name)}</div>`,
+      html: `<div class="ball" style="width:${phone ? 12 : 18}px;height:${phone ? 12 : 18}px"></div>` +
+            `<div class="lb" style="${phone ? 'font-size:10.5px;max-width:88px' : ''}">${esc(c.name)}</div>`,
       onClick: () => { S.focus = { dom: c.dom, l2: c.id, l3: null }; S.view = 'cascade'; syncTabs(); renderCascade(); }
     });
     n.sat = { a, r: 2 }; n.chain = [coreNode];
@@ -602,10 +616,11 @@ function renderOverview(){
   S.links = [...domNodes.map(n => ({ a: star, b: n, radial: true, bend: .05 })),
              ...l2Nodes.map(n => ({ a: star, b: n, radial: true, bend: -.04 }))];
   // 轨道环
+  const EE = phone ? .92 : .78;
   S.orbits = [
-    { cx, cy, r: R1, e: .78, c: 'rgba(126,232,255,.13)' },
-    { cx, cy, r: R2, e: .78, c: 'rgba(126,232,255,.085)' },
-    { cx, cy, r: R3, e: .78, c: 'rgba(255,190,110,.075)' },
+    { cx, cy, r: R1, e: EE, c: 'rgba(126,232,255,.13)' },
+    { cx, cy, r: R2, e: EE, c: 'rgba(126,232,255,.085)' },
+    { cx, cy, r: R3, e: EE, c: 'rgba(255,190,110,.075)' },
   ].map((o, i) => Object.assign(o, {
     dots: Array.from({ length: i === 0 ? 3 : 18 }, () => ({
       a: rr(0, 6.283), sp: (i === 0 ? .00016 : .00009) * (Math.random() < .5 ? 1 : -1), s: rr(.9, 2.1)
