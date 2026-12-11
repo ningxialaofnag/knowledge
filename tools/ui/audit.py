@@ -72,6 +72,20 @@ MAPPROBE = r"""() => {
   return {off, docOverflow: Math.max(0, de.scrollWidth - W), vOverflow: Math.max(0, de.scrollHeight - H)};
 }"""
 
+GRAPHCHECK = r"""() => {
+  const W = innerWidth, out = {docOverflow: Math.max(0, document.documentElement.scrollWidth - W), rows: 0, off: []};
+  for (const el of document.querySelectorAll('.pane .row, .pane .rel, .pane .crumb, .pane .phead .tq, .pane .more')) {
+    const s = getComputedStyle(el);
+    if (s.display === 'none' || s.visibility === 'hidden') continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) continue;
+    out.rows++;
+    if (r.right > W + 1.5 || r.left < -1.5) out.off.push({c: String(el.className).slice(0, 40), l: Math.round(r.left), r: Math.round(r.right)});
+  }
+  const pb = document.querySelector('.pane[style*="flex"] .pbody') || document.querySelector('#tbody');
+  return out;
+}"""
+
 PROBE = r"""() => {
   const W = window.innerWidth, H = window.innerHeight, out = [];
   const root = document.querySelector('.view.active');
@@ -174,6 +188,24 @@ def run(a):
                         pg.wait_for_timeout(2600)
                         pg.screenshot(path=f'{OUT}/{tag}_{key}.png')
                         pr = pg.evaluate(MAPPROBE)
+                        # 星云外的两个视图（层级/关系）也要查：它们和画布共用一页，
+                        # 以前只测默认视图，切过去溢出没人发现。
+                        for v, vn in (('tree', '层级'), ('rel', '关系')):
+                            try:
+                                pg.click(f'#vsw button[data-v="{v}"]', timeout=5000)
+                                pg.wait_for_timeout(1600)
+                                pg.screenshot(path=f'{OUT}/{tag}_graph_{v}.png')
+                                vr = pg.evaluate(GRAPHCHECK)
+                                rec['pages'][key + '_' + v] = vr
+                                if vr['docOverflow'] > 1 or vr['off'] or (v == 'tree' and vr['rows'] < 2):
+                                    bad(f'{tag}/graph_{v}', f'{vn}视图越界/缺行',
+                                        vr['off'][:3] or [vr['docOverflow'], vr['rows']])
+                                    print(f'{tag:>9} graph_{v:<4} FAIL overflow={vr["docOverflow"]} rows={vr["rows"]}', flush=True)
+                                else:
+                                    print(f'{tag:>9} graph_{v:<4} ok rows={vr["rows"]}', flush=True)
+                            except Exception as e:
+                                bad(f'{tag}/graph_{v}', '切视图失败', str(e)[:80])
+                                print(f'{tag:>9} graph_{v:<4} FAIL {str(e)[:60]}', flush=True)
                         pg.goto(URL, wait_until='domcontentloaded', timeout=90000)
                         pg.wait_for_timeout(1600)
                         rec['pages'][key] = pr
