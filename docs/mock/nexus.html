@@ -35,6 +35,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hdr .tab:hover{color:#dff2ff;border-color:rgba(120,220,255,.4)}
 .hdr .tab.on{color:#04121a;background:linear-gradient(180deg,#7ff0e4,#35cfc0);border-color:#7ff0e4;
   box-shadow:0 0 22px #35cfc066;font-weight:600}
+.hdr .ver{font-size:9.5px;color:#4f6a7e;letter-spacing:.3px;font-variant-numeric:tabular-nums;
+  border:1px solid rgba(120,196,255,.14);border-radius:5px;padding:1px 4px;margin-left:2px}
 .hdr .crumb{margin-left:auto;color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;
   text-overflow:ellipsis;max-width:38vw;pointer-events:auto}
 .hdr .crumb b{color:var(--cyan);font-weight:500}
@@ -171,7 +173,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 </div>
 
 <div class="hdr">
-  <div class="brand"><span class="orb"></span>新版云图</div>
+  <div class="brand"><span class="orb"></span>新版云图<span class="ver" id="ver">v1211-1500</span></div>
   <div class="tabs">
     <button class="tab on" data-v="cascade">层级星链</button>
     <button class="tab" data-v="overview">星核总览</button>
@@ -774,10 +776,42 @@ function topOf(cl){
   const ns = (S.graph.nodes || []).filter(n => !cl || n.cluster === cl);
   return ns.slice().sort((a, b) => (b.d || 0) - (a.d || 0))[0];
 }
+/* 关系图 1.1MB，手机网络下可能几秒；旧写法是 clearStage() 之后直接 await，
+   请求一慢/一挂就整屏空白，而且没有任何提示（用户第二次截图就是这个状态） */
+async function loadGraph(){
+  const ctl = new AbortController();
+  const timer = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 20000);
+  try {
+    const r = await fetch('/api/nebula', { signal: ctl.signal, cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    if (!j || !(j.nodes || []).length) throw new Error('节点为 0');
+    S.graphErr = null;
+    return j;
+  } catch (e) {
+    S.graphErr = (e && (e.name === 'AbortError' ? '超时 20s（1.1MB）' : (e.message || String(e)))) || '网络错误';
+    return null;
+  } finally { clearTimeout(timer); }
+}
 async function renderWeb(){
   clearStage();
+  hideBanner();
+  const gen = (S.gen = (S.gen || 0) + 1);
   if (!S.graph) {
-    try { S.graph = await (await fetch('/api/nebula')).json(); } catch (e) { S.graph = { nodes: [], links: [] }; }
+    // 先立一句话，别让 await 把整屏留空
+    $('#crumb').innerHTML = '关系网 · 正在读取关系图…';
+    mkNode({ x: S.W * .5, y: S.H * .42, mw: 240,
+      html: `<div class="wrap"><span class="dot"></span><span class="nm">正在读取关系图（1.1MB）…</span></div>` });
+    S.graph = await loadGraph();
+    if (gen !== S.gen) return;
+    clearStage();
+    if (!S.graph) {
+      const why = S.graphErr || '数据为空';
+      $('#crumb').innerHTML = '关系网 · 数据没取到';
+      $('#hint').innerHTML = '关系图请求失败：<b>' + esc(String(why)) + '</b>';
+      showBanner('关系图没取到：<b>' + esc(String(why)) + '</b><br>点这里重试', () => { S.graph = null; S.graphErr = null; renderWeb(); });
+      return;
+    }
   }
   const vw = S.W, vh = S.H;
   world.style.width = vw + 'px'; world.style.height = vh + 'px'; S.cw = vw;
