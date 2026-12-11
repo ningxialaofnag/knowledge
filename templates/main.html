@@ -2008,7 +2008,9 @@ const TITLES={dash:['知识工作台','Knowledge Workspace'],docs:['文档管理
 const COLORS={source:'#cf8fa6',entity:'#79b9e6',concept:'#86cfae',conversation:'#ddc38c',decision:'#a99ae8',idea:'#dda78a'};
 const TYPE_NAMES={source:'文档',entity:'实体',concept:'概念',conversation:'对话',decision:'决策',idea:'想法'};
 const TYPE_ICONS={source:'▤',entity:'◈',concept:'◇',conversation:'◷',decision:'◆',idea:'✦'};
-const STATUS={completed:{label:'已完成',color:'#51cf66'},processing:{label:'处理中',color:'#4dabf7'},pending:{label:'待处理',color:'#7d93ad'},failed:{label:'异常',color:'#ff6b6b'}};
+const STATUS={completed:{label:'已完成',color:'#51cf66'},processing:{label:'处理中',color:'#4dabf7'},pending:{label:'待处理',color:'#7d93ad'},failed:{label:'异常',color:'#ff6b6b'},
+  // 非文档类型（图片/压缩包/音视频/旧版格式）：文件在库里、能改名能删，只是不入库
+  archived:{label:'已归档',color:'#7d93ad'}};
 let S={}, GG=null, GDATA=null, GDEG={}, GPOS={}, GLAYOUT='force';
 let GL2D=false;      // 此刻是不是「显卡画法」在画（星云宇宙视图、且设备支持）；另外两种固定排布和旧设备仍是原来的画法
 let GL_WANT=false;try{GL_WANT=!!(window.GraphGL&&GraphGL.supported&&GraphGL.supported());}catch(e){}
@@ -2452,21 +2454,26 @@ function fsRender(){
     });
     files.forEach(r=>{
       const st=STATUS[r.status]||{label:r.status,color:'#7d93ad'};
-      const act=r.status==='failed'
+      // 已归档（图片/压缩包/音视频/旧版格式）：文件在库里，但没有索引也没有知识页，
+      // 所以不给「详情/知识页」，只留改名、移动、删除——这三样都是纯文件操作。
+      const arc=r.status==='archived';
+      const act=arc?'':(r.status==='failed'
         ?`<button class="btn sm danger" data-act="reprocess" data-path="${esc(r.path)}">重处理</button>`
         :(r.kpage?`<button class="btn sm" data-act="kpage" data-id="${esc(r.kpage.id)}">知识页</button>`
-          :`<button class="btn sm" data-act="detail" data-path="${esc(r.path)}">详情</button>`);
+          :`<button class="btn sm" data-act="detail" data-path="${esc(r.path)}">详情</button>`));
       rows.push(`<tr data-path="${esc(r.path)}">
         <td style="text-align:center"><input type="checkbox" data-fssel="${esc(r.path)}" ${FS.sel.has(r.path)?'checked':''} onclick="event.stopPropagation();fsToggleOne(this)"></td>
         <td><div class="doc-name-cell">${docIcon(r.ext)}<div style="min-width:0"><div class="doc-name" title="${esc(r.name)}">${esc(r.name)}</div><div class="doc-path" title="${esc(r.path)}">${esc(r.path)}</div></div></div></td>
         <td><span class="tag ${r.ext==='pdf'?'red':r.ext==='docx'?'':'gray'}">${esc(r.type)}</span></td>
         <td><span style="font-size:10px;color:#7d93ad">${esc(r.size_text)}</span></td>
-        <td><div class="status-cell"><div class="status-line"><span class="dot" style="background:${st.color}"></span><span style="color:${st.color}">${st.label}</span><span style="margin-left:auto;color:#526a82;font-size:9px">${r.progress||0}%</span></div><div class="status-track"><div class="status-fill" style="width:${r.progress||0}%;background:${st.color}"></div></div></div></td>
+        <td><div class="status-cell"><div class="status-line"><span class="dot" style="background:${st.color}"></span><span style="color:${st.color}" title="${esc(r.status_note||'')}">${st.label}</span>${arc
+          ?'<span style="margin-left:auto;color:#526a82;font-size:9px">不入库</span>'
+          :`<span style="margin-left:auto;color:#526a82;font-size:9px">${r.progress||0}%</span>`}</div>${arc?'':`<div class="status-track"><div class="status-fill" style="width:${r.progress||0}%;background:${st.color}"></div></div>`}</div></td>
         <td><span style="font-size:10px;color:#7d93ad">${esc((r.updated||'').slice(0,16))}</span></td>
         <td style="white-space:nowrap">${act}
           <button class="btn sm" data-fsact="rename" data-p="${esc(r.path)}" data-name="${esc(r.name)}">改名</button>
           <button class="btn sm" data-fsact="move" data-p="${esc(r.path)}">移动</button>
-          <button class="btn sm" data-fsact="del" data-p="${esc(r.path)}" title="从知识库移除（原始文件保留）">移除</button>
+          <button class="btn sm" data-fsact="del" data-p="${esc(r.path)}" title="${arc?'从磁盘删除这个文件':'从知识库移除（原始文件保留）'}">${arc?'删除':'移除'}</button>
         </td></tr>`);
     });
     $('fsBody').innerHTML=rows.join('');

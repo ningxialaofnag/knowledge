@@ -129,6 +129,51 @@ def status_map(force: bool = False) -> dict:
 
 
 # ── 列目录 ──────────────────────────────────────────────────────────────
+def _ftxt(n):
+    n = int(n or 0)
+    if n >= 1073741824:
+        return '%.1f GB' % (n / 1073741824)
+    if n >= 1048576:
+        return '%.1f MB' % (n / 1048576)
+    if n >= 1024:
+        return '%d KB' % round(n / 1024)
+    return '%d B' % n
+
+
+def _disk_only(rel, base, known):
+    """磁盘上有、快照里没有的文件（图片/压缩包/音视频/旧版格式…）。
+
+    为什么要有：docindex 只索引能解析的扩展名，而上传自 2026-12-11 起任何类型
+    都收。收下却列不出来，用户看到的就是「传完以后哪都找不到」——同一个坑
+    已经踩过两次（先是整批被拒，后是收了不显示）。这里补成「已归档」行，
+    文件、目录、大小、改名/移动/删除都有，只是不进知识库、没有知识页。
+    """
+    out = []
+    try:
+        it = os.scandir(base)
+    except OSError:
+        return out
+    with it:
+        for e in it:
+            try:
+                if e.name in known or e.name.startswith(('~$', '.')):
+                    continue
+                if not e.is_file(follow_symlinks=False):
+                    continue
+                st = e.stat()
+            except OSError:
+                continue
+            ext = os.path.splitext(e.name)[1].lower()
+            rp = f'{rel}/{e.name}' if rel else e.name
+            out.append({'name': e.name, 'path': rp, 'ext': ext.lstrip('.'),
+                        'size': st.st_size, 'size_text': _ftxt(st.st_size),
+                        'mtime': st.st_mtime, 'status': 'archived', 'progress': 0,
+                        'status_note': '已归档 · 不入库（非文档类型）',
+                        'kpage': None, 'domain': '', 'ingested': False,
+                        'archived': True})
+    return out
+
+
 def list_dir(rel='', q='', status='', limit=200, offset=0) -> dict:
     """列目录：目录只列「当前层的子目录」，文件分页返回（读 docindex 快照，O(1)）。"""
     import docindex
@@ -138,6 +183,7 @@ def list_dir(rel='', q='', status='', limit=200, offset=0) -> dict:
         raise ValueError('目录不存在')
     dirs = docindex.dirs_of(rel)
     files = docindex.entries_of(rel)
+    files.extend(_disk_only(rel, base, {f['name'] for f in files}))
     q = (q or '').strip().lower()
     if q:
         dirs = [d for d in dirs if q in d['name'].lower() or q in d['path'].lower()]
