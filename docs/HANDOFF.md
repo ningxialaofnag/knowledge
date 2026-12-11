@@ -29,6 +29,10 @@
 - 交互：390×844 下 `scrollLeft` 0 → 点 L2 → 388 → 点 L3 → 500（文档列整列进屏）；console 0 error。
 - 截图：`docs/shots/nexus/{phone_cascade,phone_cascade_docs,pad_cascade,desk_cascade,phone_overview,phone_web}.png`。
 
+**补丁（同一天，`566f17a`，S-36）**：用户第二张截图是「关系网」也空 —— 同一个错法（`clearStage()` → `await fetch('/api/nebula')` 1.1MB → 才画）。已改：`loadGraph()` 20s 超时、先立「正在读取关系图（1.1MB）…」、失败落横幅可点重试。另外两件事：
+- **页头版本戳** `v1211-1500`：以后手机截图一看就知道跑的是哪一版，不用再猜是不是缓存。
+- **`/nebula/nexus` 的 `Cache-Control` 改 `no-store`**（+`Pragma`/`Expires`）：微信内置浏览器只给 `no-cache` 时会直接复用旧 HTML —— 用户两张截图状态栏都是 14:10，都是修复前那一版。
+
 **下一步**
 1. **等用户在真机微信里再开一次**（本次全部在 chromium 移动仿真跑的）。若还是白屏，页面现在会把原因写在横幅或底部提示里，截一张图就能定位 —— 别再靠猜。
 2. 手机端是否要「竖排两列下钻」代替横向滑动（用户若嫌滑来滑去看不到全貌），见 0.0.18 下一步 3。
