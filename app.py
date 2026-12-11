@@ -487,6 +487,40 @@ def api_nebula_doc_view():
                     mimetype='text/html; charset=utf-8')
 
 
+# ── 同一批数据的「非 /api」入口 ────────────────────────────────────────
+# 2026-12-11 用户在手机上只看到页面骨架、一个卫星都没有：说明 /api/nebula/tree 没取到。
+# 手机多半是经反向代理/内网穿透进来的，而不少网关会把 /api/ 前缀当成「后端接口」拦掉。
+# 这些别名用的是同一套视图函数，路径在 /nebula/ 之下（页面本身就在这个前缀下，必通）。
+@app.route('/nebula/data/tree.json')
+def nebula_data_tree():
+    return api_nebula_tree()
+
+
+@app.route('/nebula/data/list')
+def nebula_data_list():
+    return api_nebula_list()
+
+
+@app.route('/nebula/data/graph.json')
+def nebula_data_graph():
+    return api_nebula()
+
+
+@app.route('/nebula/data/doc')
+def nebula_data_doc():
+    return api_nebula_doc()
+
+
+@app.route('/nebula/data/view')
+def nebula_data_view():
+    return api_nebula_doc_view()
+
+
+@app.route('/nebula/data/relations.json')
+def nebula_data_relations():
+    return api_nebula_relations()
+
+
 @app.route('/api/nebula/relations')
 def api_nebula_relations():
     """关系层样例：带类型/方向/依据的 6 条边（关系视图的最小可用数据）。"""
