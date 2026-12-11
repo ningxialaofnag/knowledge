@@ -35,34 +35,51 @@ PAGES = [('dash', '知识工作台'), ('agent', '知识问答'), ('search', '语
 # 2) 横向内容比屏幕宽时，滚动容器必须真的能滑（2026-12-11 的坑：
 #    overflow 放在 #world 上，#world 宽=内容宽，永远滑不动，手机上 3/4 的列够不到）
 # 3) 同高的卡片不许互相压住
-NEXUS = """async () => {
-  // 先等两帧：异步补的文档列刚落进 DOM 时，量到的还是上一帧的几何，会假报重叠
-  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-  const st = document.querySelector('#stage');
-  const cs = getComputedStyle(st);
-  const ns2 = [...document.querySelectorAll('#nodes .n')].map(n=>{const r=n.getBoundingClientRect();
-    return {text: n.textContent, left: r.left, width: r.width, top: r.top, bottom: r.bottom};});
+# 新版云图三个视图各量一次 + 详细页单独量。2026-12-11 用户提的三件事都在这：
+#   ① 首页必须是星云（不是一屏卡片）② 层级星链要能逐级下钻 ③ 详细页要有「关联性」且点得动
+GEOM = """() => {
+  const ns2 = [...document.querySelectorAll('#nodes .n')].map(n => {
+    const r = n.getBoundingClientRect();
+    return {text: n.textContent, left: r.left, width: r.width, top: r.top, bottom: r.bottom};
+  });
   const ns = ns2.map(o => ({l: o.left, r: o.left + o.width, t: o.top, b: o.bottom}));
   const W = innerWidth, H = innerHeight;
-  const offY = ns.filter(x => x.b > H + 1 || x.t < -1).length;
   const over = [];
   for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) {
     const A = ns[i], B = ns[j];
     if (Math.abs((A.t + A.b) / 2 - (B.t + B.b) / 2) < 14 && !(A.r <= B.l + 1 || B.r <= A.l + 1)) {
-      const ea = ns2[i], eb = ns2[j];
-      over.push([ea.text.trim().slice(0, 12), [Math.round(ea.left), Math.round(ea.left + ea.width), Math.round(ea.top)],
-                 eb.text.trim().slice(0, 12), [Math.round(eb.left), Math.round(eb.left + eb.width), Math.round(eb.top)]]);
+      over.push([ns2[i].text.trim().slice(0, 12), ns2[j].text.trim().slice(0, 12)]);
     }
   }
+  const offL = ns2.filter(o => o.left < -1).map(o => [o.text.trim().slice(0, 10), Math.round(o.left)]).slice(0, 3);
+  const offR = ns2.filter(o => o.left + o.width > W + 1).map(o => [o.text.trim().slice(0, 10), Math.round(o.left + o.width - W)]).slice(0, 3);
+  const st = document.querySelector('#stage');
+  const cs = getComputedStyle(st);
   const b = document.querySelector('#banner');
-  const scrollable = st.scrollWidth - st.clientWidth;
-  const canScroll = cs.overflowX === 'auto' || cs.overflowX === 'scroll';
-  // 滑到最右，看最后一列是否真的进得来
-  // overflow:hidden 也能用脚本改 scrollLeft，所以「能不能滑」必须看 overflowX，不是看 scrollLeft
-  const rightMost = ns.length ? Math.max(...ns.map(x => x.r)) : 0;
-  return {nodes: ns.length, offY, over: over.length, overPairs: over.slice(0, 4), banner: !!(b && b.classList.contains('show')),
-          scrollable, canScroll, rightMost: Math.round(rightMost), W,
-          crumb: (document.querySelector('#crumb') || {}).textContent || ''};
+  return {nodes: ns.length, offY: ns.filter(x => x.b > H + 1 || x.t < -1).length,
+          over: over.length, overPairs: over.slice(0, 4), offL, offR,
+          banner: !!(b && b.classList.contains('show')),
+          scrollable: st.scrollWidth - st.clientWidth,
+          canScroll: cs.overflowX === 'auto' || cs.overflowX === 'scroll',
+          rightMost: Math.round(ns.length ? Math.max(...ns.map(x => x.r)) : 0), W};
+}"""
+
+DETAIL = """() => {
+  const dr = document.querySelector('#drawer'), db = document.querySelector('#db');
+  if (!dr || !db) return {open: false};
+  const r = dr.getBoundingClientRect();
+  const wide = [...db.querySelectorAll('*')].filter(e => {
+    const b = e.getBoundingClientRect();
+    return b.width > r.width + 2 || b.right > r.right + 2;
+  }).length;
+  return {open: dr.classList.contains('show'), left: Math.round(r.left),
+          right: Math.round(r.right), w: Math.round(r.width),
+          secs: db.querySelectorAll('.sec').length,
+          rels: db.querySelectorAll('[data-doc]').length,
+          ents: db.querySelectorAll('[data-ent]').length,
+          wide, scroll: db.scrollHeight, W: innerWidth,
+          barH: (dr.querySelector('.db') || {}).clientHeight || 0,
+          text: db.textContent.replace(/\\s+/g, ' ').slice(0, 60)};
 }"""
 
 PROFILES = [
@@ -251,31 +268,60 @@ def run(a):
                             print(f'{tag:>9} {key:<9} ok', flush=True)
                         continue
                     if key == 'nexus':
-                        # 独立页：直接开 /nebula/nexus（层级星链是默认视图）
+                        # 独立页：三视图逐个量（首页默认 = 星云），再单独量详细页
                         pg.goto(URL + 'nebula/nexus', wait_until='domcontentloaded', timeout=90000)
-                        pg.wait_for_timeout(3000)
-                        pg.screenshot(path=f'{OUT}/{tag}_{key}.png')
-                        pr = pg.evaluate(NEXUS)
+                        pg.wait_for_timeout(3200)
+                        pr = {'views': {}, 'detail': {}}
+                        for v in ('overview', 'cascade', 'web'):
+                            if v != 'overview':
+                                pg.evaluate(f"document.querySelector('.tab[data-v=\"{v}\"]').click()")
+                                pg.wait_for_timeout(2400 if v == 'web' else 1800)
+                            pg.screenshot(path=f'{OUT}/{tag}_{key}_{v}.png')
+                            pr['views'][v] = pg.evaluate(GEOM)
+                        # 详细页：回层级星链，点第一张文档卡
+                        pg.evaluate("document.querySelector('.tab[data-v=\"cascade\"]').click()")
+                        pg.wait_for_timeout(1800)
+                        pg.evaluate("() => { const d = document.querySelectorAll('#nodes .n.doc')[0]; if (d) d.click(); }")
+                        pg.wait_for_timeout(3200)
+                        pg.screenshot(path=f'{OUT}/{tag}_{key}_detail.png')
+                        pr['detail'] = pg.evaluate(DETAIL)
                         rec['pages'][key] = pr
                         why = []
-                        if pr['nodes'] < 10:
-                            why.append(f"只画出 {pr['nodes']} 张卡")
-                        if pr['offY']:
-                            why.append(f"{pr['offY']} 张卡上下越界")
-                        if pr['over']:
-                            why.append(f"{pr['over']} 处卡片互相压住")
-                        if pr['banner']:
-                            why.append('页面挂了报错横幅')
-                        if pr['scrollable'] > 2 and not pr['canScroll']:
-                            why.append(f"横向滑不动（内容比屏宽 {pr['scrollable']}px）")
-                        # 内容比屏宽时允许超出（横向滑动能到就行）；不可滑才算顶出边界
-                        if pr['scrollable'] <= 2 and pr['rightMost'] > pr['W'] + 2:
-                            why.append(f"最后一列顶出右边界 {pr['rightMost'] - pr['W']}px")
+                        for v in ('overview', 'cascade', 'web'):
+                            g = pr['views'][v]
+                            if g['nodes'] < 8:
+                                why.append(f"{v} 只画出 {g['nodes']} 张卡")
+                            if g['offY']:
+                                why.append(f"{v} 有 {g['offY']} 张卡上下越界")
+                            if g['over']:
+                                why.append(f"{v} 有 {g['over']} 处卡片互相压住")
+                            if g['offL']:
+                                why.append(f"{v} 左侧出屏 {g['offL'][:2]}")
+                            if g['banner']:
+                                why.append(f'{v} 挂了报错横幅')
+                            if g['scrollable'] > 2 and not g['canScroll']:
+                                why.append(f"{v} 横向滑不动（比屏宽 {g['scrollable']}px）")
+                            if g['scrollable'] <= 2 and (g['rightMost'] > g['W'] + 2 or g['offR']):
+                                why.append(f"{v} 顶出右边界 {g['offR'][:2] or g['rightMost'] - g['W']}")
+                        d = pr['detail']
+                        if not d.get('open'):
+                            why.append('详细页没打开')
+                        else:
+                            if d['secs'] < 2:
+                                why.append(f"详细页只有 {d['secs']} 个分区（关联性没出来）")
+                            if d['rels'] < 3:
+                                why.append(f"详细页只有 {d['rels']} 条可点的关联文档")
+                            if d['wide']:
+                                why.append(f"详细页有 {d['wide']} 个元素横向溢出")
+                            if d['left'] < -1 or d['right'] > d['W'] + 1:
+                                why.append(f"详细页出屏 {d['left']}~{d['right']}")
                         if why:
                             bad(f'{tag}/{key}', '；'.join(why), pr)
                             print(f"{tag:>9} {key:<9} FAIL {'；'.join(why)}", flush=True)
                         else:
-                            print(f"{tag:>9} {key:<9} ok cards={pr['nodes']} 横向余量={pr['scrollable']}", flush=True)
+                            ov = pr['views']['overview']
+                            print(f"{tag:>9} {key:<9} ok 首页{ov['nodes']}卡 星链{pr['views']['cascade']['nodes']}卡 "
+                                  f"详细页{d['secs']}区/{d['rels']}关联", flush=True)
                         pg.goto(URL, wait_until='domcontentloaded', timeout=90000)
                         pg.wait_for_timeout(1500)
                         continue
