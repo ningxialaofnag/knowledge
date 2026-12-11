@@ -411,10 +411,21 @@ a{color:var(--cyan);text-decoration:none}
 .up-acts{display:flex;gap:8px;justify-content:flex-end}
 .fs-where{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62%}
 .fs-where b{color:#7d93ad;font-weight:600}
+/* 上传面板开着时把提示条让开，别压住面板上的按钮 */
+body.up-on .toast-wrap{right:476px}
 @media (max-width:620px){
   .up-panel{right:8px;left:8px;bottom:8px;width:auto;max-width:none}
   .up-log{max-height:64px}
   .fs-where{max-width:58%}
+  /* 手机上那两段路径单独一行放不下，允许折行（inbox / sources/workdocs 都是不可断词） */
+  .fs-foot{flex-wrap:wrap;gap:3px}
+  .fs-where{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+}
+@media (max-width:1010px){
+  body.up-on .toast-wrap{right:20px;bottom:230px}
+}
+@media (max-width:620px){
+  body.up-on .toast-wrap{right:8px;bottom:220px}
 }
 @media (max-width:1040px){
   .fs-wrap{grid-template-columns:1fr;height:auto;min-height:0}
@@ -2644,8 +2655,8 @@ const UP={files:[],bytes:0,sent:0,curLoaded:0,doneFiles:0,ok:0,bad:0,reasons:[],
           cancel:false,xhr:null,dir:'',where:null,t0:0,speed:0,phase:'idle',
           batchIdx:0,batches:0,cur:'',timer:null};
 
-function upShow(){const p=$('upPanel');if(p)p.classList.add('on');}
-function upHide(){const p=$('upPanel');if(p)p.classList.remove('on');}
+function upShow(){const p=$('upPanel');if(p)p.classList.add('on');document.body.classList.add('up-on');}
+function upHide(){const p=$('upPanel');if(p)p.classList.remove('on');document.body.classList.remove('up-on');}
 function upStr(n){
   n=Number(n||0);
   if(n>=1073741824)return (n/1073741824).toFixed(2)+' GB';
@@ -2665,9 +2676,9 @@ function upLog(s,cls){
 }
 function upWhereHtml(){
   const w=UP.where||{};
-  const dir=UP.dir?`<br>当前目录 <b>${esc(UP.dir)}</b>`:'';
-  if(!w.inbox&&!w.doc)return `落点 <b>收件箱</b><i>→</i>入库后 <b>文档库</b>${dir}`;
-  return `先落 <b>${esc(w.inbox||'收件箱')}</b><i>→</i>入库后 <b>${esc(w.doc||'文档库')}</b>${dir}`;
+  // 落点两段已经带子目录名了，不再另起一行重复「当前目录」
+  if(!w.inbox&&!w.doc)return '落点 <b>收件箱</b><i>→</i>入库后 <b>文档库</b>';
+  return `先落 <b>${esc(w.inbox||'收件箱')}</b><i>→</i>入库后 <b>${esc(w.doc||'文档库')}</b>`;
 }
 function upRender(){
   const total=UP.bytes||0;
