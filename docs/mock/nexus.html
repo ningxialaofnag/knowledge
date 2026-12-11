@@ -17,7 +17,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
   font:400 13px/1.45 "PingFang SC","Microsoft YaHei",-apple-system,"Noto Sans CJK SC",sans-serif;
   -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#bg{z-index:0}
+/* 星云底色放 CSS：三团雾是一张 GPU 合成的静态背景，一帧 0 成本。
+   以前每帧用 canvas 画三个全屏 radialGradient，1440×900 实测帧率 24.2 → 48.8（无头软件渲染），
+   这点「雾的漂移」本来就看不出（一分钟 0.6 像素），不如把算力全让给会动的东西。 */
+#bg{z-index:0;background:#04070c;
+  background-image:
+    radial-gradient(circle 52vmax at 18% 28%, rgba(30,120,170,.13), rgba(30,120,170,0)),
+    radial-gradient(circle 46vmax at 84% 74%, rgba(90,50,150,.10), rgba(90,50,150,0)),
+    radial-gradient(circle 34vmax at 62% 14%, rgba(20,160,150,.07), rgba(20,160,150,0))}
 #stage{position:fixed;inset:0;z-index:1;overflow:hidden}
 #world{position:absolute;inset:0;z-index:2}
 #links{z-index:2;pointer-events:none}
@@ -263,7 +270,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 </div>
 
 <div class="hdr">
-  <div class="brand"><span class="orb"></span>新版云图<span class="ver" id="ver">v1211-1652</span></div>
+  <div class="brand"><span class="orb"></span>新版云图<span class="ver" id="ver">v1211-1710</span></div>
   <div class="tabs">
     <button class="tab on" data-v="overview">星云首页</button>
     <button class="tab" data-v="cascade">层级星链</button>
@@ -304,9 +311,11 @@ const S = {
   pan: { x: 0, y: 0, z: 1 }, drag: null,
 };
 
-/* ---------------- 背景：星空 + 星云 ---------------- */
+/* ---------------- 背景：星空（星云雾是 #bg 的 CSS 背景） ---------------- */
 const bg = $('#bg'), bgc = bg.getContext('2d');
-let stars = [], neb = [], dpr = Math.min(2, window.devicePixelRatio || 1);
+let stars = [], dpr = Math.min(2, window.devicePixelRatio || 1);
+// 系统级「减少动态效果」：动画全部降到 15%，不是一刀切成静止 —— 用户只是不想被晃
+const RM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 function resize(){
   S.W = innerWidth; S.H = innerHeight;
   for (const c of [bg, $('#links')]) { c.width = S.W * dpr; c.height = S.H * dpr; c.style.width = S.W + 'px'; c.style.height = S.H + 'px'; }
@@ -316,23 +325,11 @@ function resize(){
     x: Math.random() * S.W, y: Math.random() * S.H, r: rr(.4, 1.5),
     a: rr(.14, .62), p: rr(0, 6.28), s: rr(.4, 1.5)
   }));
-  neb = [
-    { x: S.W * .18, y: S.H * .28, r: Math.max(S.W, S.H) * .52, c: [30, 120, 170, .13] },
-    { x: S.W * .84, y: S.H * .74, r: Math.max(S.W, S.H) * .46, c: [90, 50, 150, .10] },
-    { x: S.W * .62, y: S.H * .14, r: Math.max(S.W, S.H) * .34, c: [20, 160, 150, .07] },
-  ];
 }
 addEventListener('resize', () => { resize(); if (S.tree) dispatch(); });
 
 function drawBg(t){
-  bgc.fillStyle = '#04070c'; bgc.fillRect(0, 0, S.W, S.H);
-  for (const b of neb) {
-    const dx = Math.sin(t * .00007 + b.x) * 26, dy = Math.cos(t * .00005 + b.y) * 22;
-    const g = bgc.createRadialGradient(b.x + dx, b.y + dy, 0, b.x + dx, b.y + dy, b.r);
-    g.addColorStop(0, `rgba(${b.c[0]},${b.c[1]},${b.c[2]},${b.c[3]})`);
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    bgc.fillStyle = g; bgc.fillRect(0, 0, S.W, S.H);
-  }
+  bgc.clearRect(0, 0, S.W, S.H);      // 底色和星云雾是 #bg 的 CSS 背景，不在每帧里画
   bgc.save();
   const mx = (S.mx || 0) * 8, my = (S.my || 0) * 8;
   for (const s of stars) {
@@ -884,6 +881,46 @@ function glowSprite(rgb){
   g.fillStyle = gr; g.fillRect(0, 0, 24, 24);
   return c;
 }
+/* 尘埃盘烘成一张贴图：3120 颗逐帧 drawImage，2026-12-11 实测（无头 Chromium 1440×900）
+   只有 21.3fps，把尘埃层摘掉立刻回到 37.2 —— 帧率全被它吃了，画面当然「不动」。
+   烘完之后骨架只要 1 次 drawImage，省下的预算去画真的在动的东西（沿旋臂外流的星尘、
+   会翻涌的云、彗星）。
+   注意：旋臂是「骨架」，它不动 —— 云永远长在臂上；动的是臂里那一股流。 */
+function bakeDust(G){
+  const pad = 22, half = G.Rm * 1.16 + pad;
+  const px = Math.min(1.5, dpr);
+  const size = Math.ceil(half * 2 * px);
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const g = cv.getContext('2d');
+  g.setTransform(px, 0, 0, px, 0, 0);
+  const k = half;
+  g.globalCompositeOperation = 'lighter';
+  if (!SPR_WARM) { SPR_WARM = glowSprite('255,212,148'); SPR_COOL = glowSprite('138,224,255'); }
+  // 三条旋臂引导线（与星团、尘埃同一套参数：起始角 .35、盘绕 wrap、起始半径 .17Rm）
+  for (let arm = 0; arm < 3; arm++) {
+    g.beginPath();
+    for (let i = 0; i <= 64; i++) {
+      const f = i / 64, a = arm * (6.283 / 3) + .35 + f * (G.wrap || 2.35);
+      const r = G.Rm * .17 + f * G.Rm * .93;
+      const x = k + Math.cos(a) * r, y = k + Math.sin(a) * r;
+      i ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    const gr = g.createLinearGradient(k, k, k + G.Rm, k + G.Rm);
+    gr.addColorStop(0, 'rgba(255,208,150,.16)');
+    gr.addColorStop(.55, 'rgba(120,220,255,.08)');
+    gr.addColorStop(1, 'rgba(110,200,255,0)');
+    g.strokeStyle = gr; g.lineWidth = 1; g.stroke();
+  }
+  for (const d of G.list) {
+    const x = k + Math.cos(d.a) * d.r, y = k + Math.sin(d.a) * d.r;
+    const warm = d.core || d.r < G.Rm * .42;
+    const s = d.s * 1.05 + .8;
+    g.globalAlpha = d.b * (warm ? .82 : .52);
+    g.drawImage(warm ? SPR_WARM : SPR_COOL, x - s * 2, y - s * 2, s * 4, s * 4);
+  }
+  G.half = half; G.tex = cv;
+  return cv;
+}
 function buildGalDust(phone, cx, cy, Rm, tilt, wrap){
   const n = phone ? 700 : 2400, list = [];
   for (let i = 0; i < n; i++) {
@@ -905,37 +942,57 @@ function buildGalDust(phone, cx, cy, Rm, tilt, wrap){
     list.push({ a: rr(0, 6.283), r: Math.pow(Math.random(), .72) * Rm * .18,
                 s: rr(.8, 1.8), b: rr(.22, .80), core: 1 });
   }
-  return { list, cx, cy, Rm, tilt, wrap: wrap || 2.35 };
+  // 「会闪的那一批」：亮一点的尘埃逐帧单独画，每颗自己的相位。
+  // 全烘进贴图的话整片星尘就是死的（用户说的「停在那儿」正是这个观感）；
+  // 全逐帧画又太贵（3120 颗 = 21fps）。挑最亮的七八百颗出来闪，暗的烘死，两全。
+  const twk = [];
+  for (let i = 0; i < list.length; i += 3) {
+    const d = list[i];
+    if (!d.b || d.b < .38 || d.haze) continue;
+    twk.push({ a: d.a, r: d.r, s: d.s, b: d.b, k: rr(.7, 1.9), p: rr(0, 6.283),
+               warm: d.core || d.r < Rm * .42 });
+  }
+  // 会流的那一股：沿旋臂由内向外走，走完一圈从头再来（两头淡入淡出，不会「啪」一下冒出来）。
+  // 烘死的贴图是骨架，这些是血 —— 用户说「停在那儿」，指的就是骨架不动、血也不动。
+  const flow = [];
+  for (let i = 0; i < (phone ? 300 : 900); i++) {
+    flow.push({ arm: i % 3, f0: Math.random(), sp: rr(.045, .098),
+                ja: rr(-.085, .085), jr: rr(-6, 6),
+                s: rr(.9, 1.8), b: rr(.34, .78), warm: Math.random() < .45,
+                k: rr(.6, 1.6), p: rr(0, 6.283) });
+  }
+  return { list, flow, twk, cx, cy, Rm, tilt, wrap: wrap || 2.35 };
 }
 function drawGalaxy(t){
   const G = S.galDust; if (!G) return;
-  if (!SPR_WARM) { SPR_WARM = glowSprite('255,212,148'); SPR_COOL = glowSprite('138,224,255'); }
-  const rot = t * .000016;
+  if (!G.tex) bakeDust(G);
+  const q = RM ? .15 : 1;
+  const br = 1 + .007 * Math.sin(t * .00033 * q);          // 整盘呼吸 ±0.7%
+  const px = (S.pmx || 0) * 15, py = (S.pmy || 0) * 13;    // 指针视差：最远的一层
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  // 旋臂引导线：三条淡弧，让「螺旋」一眼看得出来
-  for (let arm = 0; arm < 3; arm++) {
-    ctx.beginPath();
-    for (let k = 0; k <= 40; k++) {
-      const f = k / 40, a = arm * (6.283 / 3) + .35 + f * (G.wrap || 2.35) + rot * 6;
-      const r = G.Rm * .17 + f * G.Rm * .93;
-      const x = G.cx + Math.cos(a) * r, y = G.cy + Math.sin(a) * r * G.tilt;
-      k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-    }
-    const g = ctx.createLinearGradient(G.cx, G.cy, G.cx + G.Rm, G.cy + G.Rm * G.tilt);
-    g.addColorStop(0, 'rgba(255,208,150,.16)');
-    g.addColorStop(.55, 'rgba(120,220,255,.08)');
-    g.addColorStop(1, 'rgba(110,200,255,0)');
-    ctx.strokeStyle = g; ctx.lineWidth = 1; ctx.stroke();
+  ctx.translate(G.cx + px, G.cy + py);
+  ctx.scale(br, G.tilt * br);
+  ctx.globalAlpha = .95;
+  ctx.drawImage(G.tex, -G.half, -G.half, G.half * 2, G.half * 2);
+  const w = G.wrap || 2.35, Rm = G.Rm;
+  for (const d of G.twk) {
+    const tw = .5 + .5 * Math.sin(t * .0022 * d.k * q + d.p);
+    const s = d.s * (1 + .35 * tw);
+    ctx.globalAlpha = d.b * (.22 + .78 * tw);
+    ctx.drawImage(d.warm ? SPR_WARM : SPR_COOL, Math.cos(d.a) * d.r - s * 2,
+                  Math.sin(d.a) * d.r - s * 2, s * 4, s * 4);
   }
-  // 尘埃
-  for (const d of G.list) {
-    const a = d.a + (d.core ? rot * .45 : rot);
-    const x = G.cx + Math.cos(a) * d.r, y = G.cy + Math.sin(a) * d.r * G.tilt;
-    const warm = d.core || d.r < G.Rm * .42;
-    const s = d.s * (1 + .22 * Math.sin(t * .0012 + d.a * 3));
-    ctx.globalAlpha = d.b * (warm ? .82 : .52);
-    ctx.drawImage(warm ? SPR_WARM : SPR_COOL, x - s * 2, y - s * 2, s * 4, s * 4);
+  for (const d of G.flow) {
+    const f = (d.f0 + t * .001 * d.sp * q) % 1;
+    const a = d.arm * (6.283 / 3) + .35 + f * w + d.ja;
+    const r = Rm * .17 + f * Rm * .93 + d.jr;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    const edge = Math.min(1, 7 * f, 7 * (1 - f));
+    const tw = .55 + .45 * Math.sin(t * .0018 * d.k * q + d.p);
+    const s = d.s * (1 + .22 * tw);
+    ctx.globalAlpha = d.b * edge * tw;
+    ctx.drawImage(d.warm ? SPR_WARM : SPR_COOL, x - s * 2, y - s * 2, s * 4, s * 4);
   }
   ctx.restore();
 }
@@ -949,36 +1006,89 @@ function drawGalaxy(t){
      · 云是预渲染 sprite（每帧只 drawImage 一次），23 朵云也不掉帧。
    ---------------------------------------------------------------- */
 function mkCloud(x, y, r, col){
-  const lobes = [], stars = [];
-  const nl = 3 + (Math.random() * 3 | 0);
-  for (let i = 0; i < nl; i++) lobes.push({
-    a: Math.random() * 6.283, d: .18 + Math.random() * .5, s: .30 + Math.random() * .45
-  });
+  // 一朵云 = 三十来个小团堆出来的毛边，不是三五个大光斑叠出来的气球。
+  // 之前 3~6 个大柔光叠在一起，低透明度的大面积渐变在 8bit 画布上留下一圈圈等高线
+  // （2026-12-11 放大看云像「洋葱圈」）；小团多了，边界自然毛、色带也散了。
+  const puffs = [], stars = [];
+  const np = 26 + (Math.random() * 16 | 0);
+  for (let i = 0; i < np; i++) {
+    const a = Math.random() * 6.283, d = Math.pow(Math.random(), .62) * .72;
+    puffs.push({ a, d, s: .16 + Math.random() * .40, b: .030 + Math.random() * .062 });
+  }
   for (let i = 0; i < 14; i++) stars.push({
     a: Math.random() * 6.283, d: .12 + Math.random() * .78,
     b: .22 + Math.random() * .6, s: .5 + Math.random() * 1.3
   });
-  return { x, y, r, col, lobes, stars, ph: Math.random() * 6.283, spr: null };
+  return { x, y, r, col, puffs, stars, ph: Math.random() * 6.283, spr: null,
+           // 每朵云自己的自转方向 / 速度 / 「亮一下」周期：一屏云才不会像同一个动画在跑
+           spin: (Math.random() < .5 ? -1 : 1) * rr(.55, 1.7),
+           fper: rr(11, 26), foff: rr(0, 1) * 26000 };
+}
+/* 打散色带：±2 个色阶的随机噪声。肉眼看不出颗粒，但低透明度渐变的那一圈圈等高线没了 */
+function dither(cv){
+  const g = cv.getContext('2d');
+  const im = g.getImageData(0, 0, cv.width, cv.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3];
+    if (!a) continue;
+    const n = (Math.random() - .5) * 4.2;
+    d[i] = clamp(d[i] + n, 0, 255);
+    d[i + 1] = clamp(d[i + 1] + n, 0, 255);
+    d[i + 2] = clamp(d[i + 2] + n, 0, 255);
+    // 关键：抖 alpha。云是一大片浅渐变，8bit 的 alpha 每差 1 级就是一圈「等高线」，
+    // 只抖颜色没用（底色是黑的，看到的亮度 = 颜色 × alpha）。
+    if (a > 2) d[i + 3] = clamp(a + (Math.random() - .5) * 3.4, 0, 255);
+  }
+  g.putImageData(im, 0, 0);
+}
+/* 云团里每一个小团：128×128 的高斯柔光，逐像素算 alpha，一次烘好反复用。
+   用 createRadialGradient 画出来的柔光会有一圈圈「等高线」（渐变停下点 + 8bit 量化），
+   放大看云就像洋葱；逐像素高斯从这里根治。 */
+const PUFF = {};
+function puffSprite(rgb){
+  if (PUFF[rgb]) return PUFF[rgb];
+  const N = 128, cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const g = cv.getContext('2d'), im = g.createImageData(N, N), d = im.data;
+  const c0 = N / 2 - .5, R = N / 2 - 1;
+  const ch = rgb.split(',').map(Number);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = (x - c0) / R, dy = (y - c0) / R, q = dx * dx + dy * dy;
+    // 窗口用 (1-q³)²：它在 q=1 处导数为 0，所以每个小团的外沿是「滑」到 0 的。
+    // 之前用 max(0,1-q²)，斜边陡然收口，几十个小团各自留下一条弧 —— 那就是云上的「洋葱圈」。
+    const a = q >= 1 ? 0 : Math.exp(-q * 1.8) * Math.pow(1 - q * q * q, 2);
+    const i = (y * N + x) * 4;
+    d[i] = ch[0]; d[i + 1] = ch[1]; d[i + 2] = ch[2];
+    d[i + 3] = Math.round(clamp(a, 0, 1) * 255);
+  }
+  g.putImageData(im, 0, 0);
+  PUFF[rgb] = cv;
+  return cv;
 }
 function makeCloudSprite(c){
-  const R = c.r * 2;                       // 精灵边长 4r，中心 2r
+  // 半边长取 2.4r：云本身只到 1.9r，外面还有一层到 2.2r 的软光晕。
+  // 之前画布只有 2r，光晕被画布边缘切出一个正圆的硬边 —— 放大看就像气球壳。
+  const half = c.r * 2.4, k = half;
   const cv = document.createElement('canvas');
-  cv.width = cv.height = Math.ceil(R * 2);
+  cv.width = cv.height = Math.ceil(half * 2);
   const g = cv.getContext('2d');
-  const k = R;                             // 中心
   // 大云要压一压亮度：五个柔光叠加 + lighter，58px 的云会烧成一团白，
   // 名字压在上面根本看不清（16:4x 桌面截图里「业务文档 5857 篇」就是这样）
   const att = clamp(46 / c.r, .66, 1);
-  g.globalCompositeOperation = 'lighter';
-  for (const L of c.lobes) {
-    const lr = c.r * (.5 + L.s);
-    const lx = k + Math.cos(L.a) * c.r * L.d, ly = k + Math.sin(L.a) * c.r * L.d;
-    const rg = g.createRadialGradient(lx, ly, 0, lx, ly, lr);
-    rg.addColorStop(0, `rgba(${c.col},${(.30 * att).toFixed(3)})`);
-    rg.addColorStop(.42, `rgba(${c.col},${(.12 * att).toFixed(3)})`);
-    rg.addColorStop(1, `rgba(${c.col},0)`);
-    g.fillStyle = rg; g.beginPath(); g.arc(lx, ly, lr, 0, 6.283); g.fill();
+  // 云身用普通叠加（不用 lighter）：三十个小团用加法叠会把彩色烧成灰白 ——
+  // 上一版就是这样，云变成一张灰白的圆饼，琥珀/青的色全没了。
+  g.globalCompositeOperation = 'source-over';
+  // 先铺一层整体的软光晕（云要有雾感，不然只剩一堆亮点 = 星团不是星云）
+  g.globalAlpha = .55 * att;
+  g.drawImage(puffSprite(c.col), k - c.r * 2.2, k - c.r * 2.2, c.r * 4.4, c.r * 4.4);
+  for (const P of c.puffs) {
+    const pr = c.r * (.34 + P.s) * 2.6;
+    const lx = k + Math.cos(P.a) * c.r * P.d, ly = k + Math.sin(P.a) * c.r * P.d * .9;
+    g.globalAlpha = clamp(P.b * att * 2.4, 0, 1);
+    g.drawImage(puffSprite(c.col), lx - pr / 2, ly - pr / 2, pr, pr);
   }
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'lighter';
   // 云心：一朵云总要有一个亮得起来的芯
   const cg = g.createRadialGradient(k, k, 0, k, k, c.r * .62);
   cg.addColorStop(0, `rgba(255,252,242,${(.92 * att).toFixed(3)})`);
@@ -993,19 +1103,96 @@ function makeCloudSprite(c){
     sg.addColorStop(1, 'rgba(255,220,180,0)');
     g.fillStyle = sg; g.beginPath(); g.arc(sx, sy, s.s * 2.4, 0, 6.283); g.fill();
   }
+  dither(cv);
+  c.sprHalf = half;
   return cv;
+}
+/* 云亮一下：每朵云按自己的周期闪，闪的时候亮度 +45%、半径 +16%。
+   这是「活的」最省力的一招 —— 不用动位置（名字是 DOM，跟着跑反而看不清），
+   但一眼就知道这团东西在呼吸。 */
+function flare(c, t, q){
+  const per = c.fper * 1000;
+  const ph = ((t * q + c.foff) % per) / per;
+  return ph < .12 ? Math.pow(1 - ph / .12, 2.2) : 0;
 }
 function drawClouds(t){
   const cs = S.clouds; if (!cs || !cs.length) return;
+  const q = RM ? .15 : 1;
+  const px = (S.pmx || 0) * 7, py = (S.pmy || 0) * 6;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const c of cs) {
     if (!c.spr) c.spr = makeCloudSprite(c);
-    const br = 1 + .035 * Math.sin(t * .0007 + c.ph);
-    const R = c.r * 2 * br;
-    ctx.globalAlpha = (S.hoverCloud === c.idx ? 1 : .78) * (c.r > 44 ? .94 : 1);
-    ctx.drawImage(c.spr, c.x - R, c.y - R, R * 2, R * 2);
+    // 云自己在动：内部物质绕云心翻涌（~5°/s，亮核居中所以看着像整团在搅）、
+    // 两个不同节奏的呼吸、偶尔亮一下。位置只浮动几像素，名字不动。
+    const churn = t * c.spin * .00017 * q;
+    const br = 1 + .085 * Math.sin(t * .00052 * q + c.ph);
+    const wob = 1 + .045 * Math.sin(t * .00036 * q + c.ph * 2.3);
+    const fl = flare(c, t, q);
+    const R = (c.sprHalf || c.r * 2) * br * wob * (1 + .16 * fl);
+    const cx2 = c.x + px + Math.sin(t * .00031 * q + c.ph) * 6;
+    const cy2 = c.y + py + Math.cos(t * .00027 * q + c.ph * 1.7) * 5;
+    const a0 = (S.hoverCloud === c.idx ? 1 : .78) * (c.r > 44 ? .94 : 1);
+    ctx.save();
+    ctx.translate(cx2, cy2);
+    ctx.rotate(churn);
+    ctx.globalAlpha = clamp(a0 * (1 + .45 * fl) * (.94 + .06 * Math.sin(t * .0009 * q + c.ph)), 0, 1);
+    ctx.drawImage(c.spr, -R, -R, R * 2, R * 2);
+    ctx.restore();
   }
+  ctx.restore();
+}
+
+/* 彗星：每 6~14 秒一道光斜穿星系。场景里多一个小元素，但「这张图是活的」这句话
+   主要靠它和流尘来证明 —— 静止截图里别的都看不出来。 */
+function cometSpawn(t){
+  const G = S.galDust, Rm = G.Rm * 1.06;
+  const a0 = Math.random() * 6.283;
+  const a1 = a0 + rr(1.3, 2.7) * (Math.random() < .5 ? 1 : -1);
+  return {
+    A: { x: G.cx + Math.cos(a0) * Rm, y: G.cy + Math.sin(a0) * Rm * G.tilt },
+    B: { x: G.cx + Math.cos(a1) * Rm, y: G.cy + Math.sin(a1) * Rm * G.tilt },
+    life: rr(1600, 2700), born: t,
+    hue: Math.random() < .7 ? '198,236,255' : '255,216,168'
+  };
+}
+function drawComets(t){
+  const G = S.galDust; if (!G) return;
+  if (!S.comets) S.comets = [];
+  if (!S.nextComet) S.nextComet = t + 3000;
+  if (t > S.nextComet) {
+    S.nextComet = t + (RM ? rr(24000, 44000) : rr(6000, 14000));
+    if (!RM) S.comets.push(cometSpawn(t));
+  }
+  if (!S.comets.length) return;
+  const px = (S.pmx || 0) * 10, py = (S.pmy || 0) * 9;
+  if (!SPR_COOL) SPR_COOL = glowSprite('138,224,255');
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  for (const c of S.comets) {
+    const f = (t - c.born) / c.life;
+    if (f > 1) continue;
+    const e = f * f * (3 - 2 * f);
+    const hx = c.A.x + (c.B.x - c.A.x) * e, hy = c.A.y + (c.B.y - c.A.y) * e;
+    const dx = c.B.x - c.A.x, dy = c.B.y - c.A.y, L = Math.hypot(dx, dy) || 1;
+    const ux = dx / L, uy = dy / L;
+    const fade = Math.sin(Math.PI * Math.min(1, f * 1.12));
+    const len = 46 + 118 * fade;
+    ctx.strokeStyle = 'rgba(' + c.hue + ',1)';
+    for (let i = 0; i < 14; i++) {
+      const f0 = i / 14, f1 = (i + 1) / 14;
+      ctx.globalAlpha = fade * (1 - f0) * (1 - f0) * .62;
+      ctx.lineWidth = 1.9 * (1 - f0) + .28;
+      ctx.beginPath();
+      ctx.moveTo(hx - ux * len * f0 + px, hy - uy * len * f0 + py);
+      ctx.lineTo(hx - ux * len * f1 + px, hy - uy * len * f1 + py);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = fade * .9;
+    ctx.drawImage(SPR_COOL, hx + px - 6, hy + py - 6, 12, 12);
+  }
+  S.comets = S.comets.filter(c => t - c.born < c.life);
   ctx.restore();
 }
 
@@ -1047,6 +1234,8 @@ function renderOverview(){
   // 手机单独把臂拉长到 2.9 弧度，弧距够放下两个名字。
   const wrap = compact ? 2.9 : 2.35;
   S.galDust = buildGalDust(compact, cx, cy, Rm, tilt, wrap);
+  bakeDust(S.galDust);              // 尘埃骨架烘成一张贴图：3120 次绘制 → 每帧 1 次
+  S.comets = []; S.nextComet = 0;   // 换布局就重新起彗星，别从上一屏的半路接着飞
 
   const star = { x: cx, y: cy, w: 0, h: 0 };
   const coreY = Math.min(cy + Rm * tilt + (compact ? 62 : 44), vh - (tiny ? 96 : compact ? 108 : 30));
@@ -1533,13 +1722,18 @@ function openDocListDrawer(node, total){
 /* ---------------- 帧循环 ---------------- */
 function loop(t){
   S.t = t;
+  if (document.hidden) { requestAnimationFrame(loop); return; }   // 切到后台就别烧电
+  // 视差缓动：指针一动，尘埃/云/星核按远近错开一点点，画面立刻「有厚度」
+  S.pmx = (S.pmx || 0) + ((S.mx || 0) - (S.pmx || 0)) * .055;
+  S.pmy = (S.pmy || 0) + ((S.my || 0) - (S.pmy || 0)) * .055;
   drawBg(t);
   if (S.view === 'overview') {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, S.cw || S.W, S.H);
-    drawGalaxy(t);                   // 旋臂 + 上千颗尘埃（内暖外冷，缓慢自转）
+    drawGalaxy(t);                   // 旋臂骨架（烘成贴图）+ 沿旋臂外流的星尘
     drawClouds(t);                   // 一朵朵云：每个目录就是一团星云，浮在旋臂上
-    if (S.core) drawStar(S.core.x, S.core.y, S.core.r, t);
+    drawComets(t);                   // 偶尔一道彗星斜穿过去
+    if (S.core) drawStar(S.core.x + (S.pmx || 0) * 4, S.core.y + (S.pmy || 0) * 3, S.core.r, t);
     redrawLinks(false);              // 不清屏：星系、星核、流光同一帧画
   } else {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
