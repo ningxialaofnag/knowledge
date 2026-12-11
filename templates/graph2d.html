@@ -1702,6 +1702,8 @@ function listDocs(node, offset, append){
     var h = '';
     for (var i = 0; i < (d.items || []).length; i++){
       var it = d.items[i], ext = (it.name.split('.').pop() || '').toLowerCase();
+      /* 对话日志没有扩展名，pop() 会把整个名字当后缀；只有像扩展名的才显示 */
+      if (!/^[a-z0-9]{1,6}$/.test(ext)) ext = '';
       /* 已经钻进某个目录里时，副标题不再重复目录名，只留月份/是否只有索引 */
       var sub = node.indexOf('/d:') < 0 ? (it.dir || '') : '';
       if (it.month) sub += (sub ? ' · ' : '') + it.month;
