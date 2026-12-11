@@ -206,6 +206,12 @@ def _build():
             continue
         short, full = _label(nid, nodes[nid] or {})
         n = {'id': nid, 'label': short, 'cluster': cid, 'd': score(nid)}
+        # 文档节点带上真实路径：关系网里点一颗文档星要能进详细页（用户 2026-12-11
+        # 「关联性也没有」——从图谱点进去是最短的一条路）。只给 source，实体不需要。
+        if (nodes[nid] or {}).get('type') == 'source':
+            _p = ((nodes[nid] or {}).get('meta') or {}).get('path')
+            if _p:
+                n['p'] = _p
         if full != short:
             n['full'] = full        # 只在被截断时才带全名，省一半体积
         # 只带名字，不带 id：卡片只需要「跟谁有关」，不需要再点进去（体积也小一半）。

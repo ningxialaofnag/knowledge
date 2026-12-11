@@ -111,7 +111,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   color:#4f6a7e;text-transform:uppercase;white-space:nowrap}
 
 /* 抽屉 */
-#drawer{position:fixed;z-index:30;top:0;right:0;bottom:0;width:368px;max-width:88vw;
+#drawer{position:fixed;z-index:30;top:0;right:0;bottom:0;width:min(520px,92vw);max-width:92vw;
   background:linear-gradient(180deg,rgba(8,15,24,.97),rgba(6,11,18,.98));
   border-left:1px solid rgba(120,200,255,.16);transform:translateX(102%);transition:transform .26s ease;
   box-shadow:-20px 0 60px #000000aa;display:flex;flex-direction:column}
@@ -135,6 +135,76 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   cursor:pointer;line-height:1}
 #drawer .cl:hover{color:#cfe9f7}
 #drawer .empty{color:#5d7789;font-size:12px;text-align:center;padding:40px 0}
+
+
+/* ---------- 星云首页：螺旋臂上的星团 ---------- */
+.gal{position:absolute;transform:translate(-50%,-50%);cursor:pointer;text-align:center;
+  transition:opacity .2s}
+.gal .ball{border-radius:50%;margin:0 auto;position:relative;
+  background:radial-gradient(circle at 34% 30%,#f2ffff,#5edcf0 38%,#0b5470 76%,#04202e 100%);
+  box-shadow:0 0 14px #46cbe088,0 0 34px #2fa7c044,inset -3px -4px 10px #0006}
+.gal .ball::after{content:"";position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 68% 74%,#000a,#0000 62%)}
+.gal.amber .ball{background:radial-gradient(circle at 34% 30%,#fffaf0,#ffc46b 40%,#a4570b 78%,#3a1c02 100%);
+  box-shadow:0 0 16px #ffab5588,0 0 38px #d97b2055,inset -3px -4px 10px #0007}
+.gal .lb{margin-top:4px;font-size:11.5px;color:#b6cede;white-space:nowrap;
+  max-width:120px;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 7px #000,0 0 12px #0008}
+.gal .lb.two{white-space:normal;line-height:1.25;max-width:74px;font-size:10.5px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gal .num{font-size:9.5px;color:#6f8ea4;font-variant-numeric:tabular-nums}
+.gal:hover .lb{color:#f2feff}
+.gal.on .ball{box-shadow:0 0 0 2px #8ff2ff88,0 0 26px #46e0ff99,0 0 60px #2fa7c066}
+.gal.on .lb{color:#e8fcff}
+
+/* 手机底部的「域」药丸：L1 的两条入口，不占星团的地方 */
+.dombar{position:absolute;left:50%;transform:translateX(-50%);z-index:4;display:flex;gap:10px;
+  justify-content:center;flex-wrap:nowrap}
+.domchip{border:1px solid rgba(126,232,255,.28);background:rgba(9,20,30,.82);color:#bfe6f4;
+  border-radius:999px;padding:8px 15px;font-size:12px;font-family:inherit;cursor:pointer;
+  white-space:nowrap;backdrop-filter:blur(6px);box-shadow:0 4px 18px #0008}
+.domchip.amber{border-color:rgba(255,196,120,.36);color:#ffd9a8}
+.domchip:active{background:rgba(126,232,255,.16)}
+
+/* ---------- 详细页分区 ---------- */
+#drawer .dnav{display:flex;align-items:center;gap:8px;margin:-4px 0 10px}
+#drawer .dnav button{border:1px solid rgba(126,232,255,.24);background:rgba(126,232,255,.07);
+  color:#9fd8ee;border-radius:7px;padding:3px 9px;font-size:11.5px;cursor:pointer;font-family:inherit}
+#drawer .dnav button:hover{background:rgba(126,232,255,.16);color:#e2f7ff}
+#drawer .sec{margin:16px 0 0;padding-top:12px;border-top:1px solid rgba(120,196,255,.10)}
+#drawer .sec:first-of-type{border-top:0;padding-top:0}
+#drawer .sec h4{margin:0 0 8px;font-size:11.5px;font-weight:600;color:#8fb6cc;letter-spacing:.4px;
+  display:flex;align-items:baseline;gap:7px}
+#drawer .sec h4 i{font-style:normal;font-weight:400;font-size:10.5px;color:#5d7789}
+#drawer .ent{display:inline-flex;align-items:center;gap:6px;margin:0 6px 6px 0;padding:4px 9px;
+  border-radius:7px;border:1px solid rgba(126,232,255,.2);background:rgba(126,232,255,.07);
+  color:#a9d8ea;font-size:11.5px;cursor:pointer;transition:.15s}
+#drawer .ent:hover{background:rgba(126,232,255,.16);color:#e6f9ff;border-color:rgba(126,232,255,.45)}
+#drawer .ent b{font-weight:500;color:#5f93a8;font-variant-numeric:tabular-nums}
+#drawer .rel{display:block;text-decoration:none;color:#a9cfe0;padding:7px 9px;margin:5px 0;
+  border-radius:8px;border:1px solid rgba(120,196,255,.12);background:rgba(10,20,30,.5);
+  cursor:pointer;transition:.15s}
+#drawer .rel:hover{background:rgba(126,232,255,.10);border-color:rgba(126,232,255,.34)}
+#drawer .rel .rn{display:block;font-size:12px;color:#cfe9f7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#drawer .rel .rw{display:block;font-size:10.5px;color:#5f7f95;margin-top:2px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+#drawer .snip{margin:0;padding:10px 12px;border-radius:9px;background:rgba(8,16,25,.62);
+  border:1px solid rgba(120,196,255,.10);color:#93b0c2;font-size:11.5px;line-height:1.75;
+  max-height:120px;overflow:hidden}
+#drawer .chain{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:11.5px}
+#drawer .chain a{color:#9fd8ee;text-decoration:none;border-bottom:1px dashed rgba(126,232,255,.3);
+  cursor:pointer;padding-bottom:1px}
+#drawer .chain a:hover{color:#e2f7ff;border-bottom-color:#7ff0e4}
+#drawer .chain s{color:#3f5866;text-decoration:none}
+
+/* L1 卡片上的球：和首页星团同一套视觉，从星系钻进星链时不断层 */
+.ob{flex:0 0 auto;width:22px;height:22px;border-radius:50%;position:relative;
+  background:radial-gradient(circle at 34% 30%,#f2ffff,#5edcf0 38%,#0b5470 76%,#04202e 100%);
+  box-shadow:0 0 12px #46cbe088,inset -2px -3px 6px #0006}
+.ob.amber{background:radial-gradient(circle at 34% 30%,#fffaf0,#ffc46b 40%,#a4570b 78%,#3a1c02 100%);
+  box-shadow:0 0 12px #ffab5588,inset -2px -3px 6px #0007}
+.n.l1 .wrap{padding:7px 12px 7px 9px;border-radius:12px}
+.col{display:flex;flex-direction:column;gap:1px;min-width:0}
+.col .ct{font-size:10px;color:#6f92a8}
 
 /* 移动端 */
 @media (max-width:820px){
@@ -176,10 +246,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 </div>
 
 <div class="hdr">
-  <div class="brand"><span class="orb"></span>新版云图<span class="ver" id="ver">v1211-1525</span></div>
+  <div class="brand"><span class="orb"></span>新版云图<span class="ver" id="ver">v1211-1602</span></div>
   <div class="tabs">
-    <button class="tab on" data-v="cascade">层级星链</button>
-    <button class="tab" data-v="overview">星核总览</button>
+    <button class="tab on" data-v="overview">星云首页</button>
+    <button class="tab" data-v="cascade">层级星链</button>
     <button class="tab" data-v="web">关系网</button>
   </div>
   <div class="crumb" id="crumb"></div>
@@ -209,7 +279,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const rr = (a, b) => a + Math.random() * (b - a);
 
 const S = {
-  view: 'cascade',
+  view: 'overview',
   tree: null, graph: null,
   focus: { dom: 'biz', l2: null, l3: null },
   nodes: [], links: [], parts: [], W: 0, H: 0,
@@ -552,7 +622,8 @@ async function renderCascade(){
     const on = d.id === dom.id;
     const n = mkNode({
       x: L1x + 78, y: st1.y0 + i * 52, cls: 'l1' + (on ? ' on' : ''), mw: 150,
-      html: chipHtml(d.name, d.n, { color: d.id === 'biz' ? 'amber' : '' }),
+      html: `<div class="wrap"><span class="ob ${d.id === 'biz' ? 'amber' : ''}"></span>` +
+            `<span class="col"><span class="nm">${esc(d.name)}</span><span class="ct">${d.n} 篇</span></span></div>`,
       onClick: () => { S.pick = 'l1'; S.focus = { dom: d.id, l2: null, l3: null }; renderCascade(); }
     });
     n.on = on; n.chain = []; dGroup.push(n);
@@ -756,6 +827,82 @@ async function fetchDocs(node){
 }
 
 /* ---------------- 视图 2：星核总览 ---------------- */
+/* ---------------- 视图 1：星云首页（银河系式螺旋星系） ----------------
+   用户 2026-12-11 的原话：「首页我认为还是应该是一个像银河系那样的宇宙的一个
+   星云图，这个基本不能变」。上一版是「白热星核 + 几个圆圈轨道 + 十几个小圆点」，
+   读起来像仪表盘不像星系。这一版按星系的真实形状画：
+     ① 三条旋臂（螺旋线）上排星团（L2 目录），越靠外越稀
+     ② 旋臂之间是上千颗尘埃，内圈偏暖、外圈偏冷，整体缓慢自转
+     ③ 星核白热 + 星芒；两个域（业务文档 / 对话记录）当最大的两颗伴星
+     ④ 星团到星核是带弯的流光（星系里没有直连线）
+   点星团 → 钻进层级星链；点星核 → 星链第一层。
+   ---------------------------------------------------------------- */
+let SPR_WARM = null, SPR_COOL = null;
+function glowSprite(rgb){
+  const c = document.createElement('canvas'); c.width = c.height = 24;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(12, 12, 0, 12, 12, 12);
+  gr.addColorStop(0, 'rgba(' + rgb + ',1)');
+  gr.addColorStop(.32, 'rgba(' + rgb + ',.52)');
+  gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 24, 24);
+  return c;
+}
+function buildGalDust(phone, cx, cy, Rm, tilt){
+  const n = phone ? 700 : 2400, list = [];
+  for (let i = 0; i < n; i++) {
+    const arm = i % 3;
+    const f = Math.pow(Math.random(), .58);         // 内密外疏
+    // 旋臂要「紧」：抖动 0.20 弧度时是一条臂，0.30 以上就糊成一圈散点
+    const a = arm * (6.283 / 3) + f * 2.52 + rr(-.20, .20);
+    const r = Rm * .09 + f * Rm * 1.02 + rr(-8, 8);
+    list.push({ a, r, s: rr(.5, 1.9), b: rr(.16, .78) });
+  }
+  // 弥散雾：旋臂之间也要有点东西，否则读起来是「射线」不是「盘」
+  for (let i = 0; i < (phone ? 160 : 520); i++) {
+    list.push({ a: rr(0, 6.283), r: Math.pow(Math.random(), .5) * Rm * 1.05,
+                s: rr(.4, 1.2), b: rr(.05, .20), haze: 1 });
+  }
+  // 核球：不跟旋臂转，压住中心才像星系
+  for (let i = 0; i < (phone ? 80 : 200); i++) {
+    list.push({ a: rr(0, 6.283), r: Math.pow(Math.random(), .72) * Rm * .18,
+                s: rr(.8, 1.8), b: rr(.22, .80), core: 1 });
+  }
+  return { list, cx, cy, Rm, tilt };
+}
+function drawGalaxy(t){
+  const G = S.galDust; if (!G) return;
+  if (!SPR_WARM) { SPR_WARM = glowSprite('255,212,148'); SPR_COOL = glowSprite('138,224,255'); }
+  const rot = t * .000016;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  // 旋臂引导线：三条淡弧，让「螺旋」一眼看得出来
+  for (let arm = 0; arm < 3; arm++) {
+    ctx.beginPath();
+    for (let k = 0; k <= 40; k++) {
+      const f = k / 40, a = arm * (6.283 / 3) + f * 2.52 + rot * 6;
+      const r = G.Rm * .09 + f * G.Rm;
+      const x = G.cx + Math.cos(a) * r, y = G.cy + Math.sin(a) * r * G.tilt;
+      k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    const g = ctx.createLinearGradient(G.cx, G.cy, G.cx + G.Rm, G.cy + G.Rm * G.tilt);
+    g.addColorStop(0, 'rgba(255,208,150,.16)');
+    g.addColorStop(.55, 'rgba(120,220,255,.08)');
+    g.addColorStop(1, 'rgba(110,200,255,0)');
+    ctx.strokeStyle = g; ctx.lineWidth = 1; ctx.stroke();
+  }
+  // 尘埃
+  for (const d of G.list) {
+    const a = d.a + (d.core ? rot * .45 : rot);
+    const x = G.cx + Math.cos(a) * d.r, y = G.cy + Math.sin(a) * d.r * G.tilt;
+    const warm = d.core || d.r < G.Rm * .42;
+    const s = d.s * (1 + .22 * Math.sin(t * .0012 + d.a * 3));
+    ctx.globalAlpha = d.b * (warm ? .82 : .52);
+    ctx.drawImage(warm ? SPR_WARM : SPR_COOL, x - s * 2, y - s * 2, s * 4, s * 4);
+  }
+  ctx.restore();
+}
+
 function renderOverview(){
   clearStage();
   const vw = S.W, vh = S.H;
@@ -763,73 +910,125 @@ function renderOverview(){
   lc.width = vw * dpr; lc.height = vh * dpr;
   lc.style.width = vw + 'px'; lc.style.height = vh + 'px';
 
-  const phone = vw < 820;
-  const cx = phone ? vw * .5 : vw * .46, cy = phone ? vh * .52 : vh * .54;
-  const R1 = phone ? Math.min(vw * .21, vh * .14) : Math.min(vw * .17, vh * .30, 250);
-  const R2 = phone ? Math.min(vw * .40, vh * .26) : R1 * 1.62;
-  const R3 = phone ? R2 * 1.22 : R1 * 2.02;
+  // 紧凑档：窄屏或矮屏都算（844x390 的手机横屏原来走桌面分支，11 个星团挤在 r≈128 的圈里）
+  const compact = vw < 820 || vh < 520;
+  const tiny = vh < 470;                 // 横屏手机：只放 6 个最大的星团，名字单行
+  const padX = compact ? 42 : 98;            // 左右留给名字的宽度，否则标签被屏幕裁掉
+  const cx = vw * .5;
+  const hdrB = (() => { const h = document.querySelector('.hdr'); return h ? h.getBoundingClientRect().height : 64; })();
+  const cy = compact ? hdrB + (vh - hdrB) * .42 : vh * .50;
+  const Rm = Math.max(tiny ? 86 : 110, compact
+    ? Math.min(vw * .5 - padX, (vh - hdrB - (tiny ? 96 : 150)) / (tiny ? 1.5 : 1.9))
+    : Math.min(vw * .5 - padX, (vh * .5 - 110) / .66));
+  const R0 = Math.max(64, Rm * .30);
+  const tilt = compact ? .80 : .66;
 
-  // 星核：锚点放在星体本身（w=0），标签卡放在光晕下方，不挡星
-  const star = { x: cx, y: cy, w: 0, h: 0, on: true };
-  // 手机屏幕窄，标题卡放页面顶部当副标题，别压住下方的卫星
-  const core = { x: phone ? vw * .5 : cx, y: phone ? 104 : cy + R1 * .62, w: 220, h: 44, chain: [] };
+  const doms = S.tree.domains || [];
+  const l2all = [];
+  doms.forEach(d => (d.children || []).forEach(c => l2all.push({ ...c, dom: d.id })));
+  l2all.sort((a, b) => b.n - a.n);
+  const list = l2all.slice(0, tiny ? 6 : compact ? 11 : l2all.length);
+  S.galDust = buildGalDust(compact, cx, cy, Rm, tilt);
+
+  const star = { x: cx, y: cy, w: 0, h: 0 };
+  const coreY = Math.min(cy + Rm * tilt + (compact ? 62 : 44), vh - (tiny ? 96 : compact ? 108 : 30));
+  // 星核标签：手机放顶栏下面当副标题，桌面放星系下方，都不压星团
   const coreNode = mkNode({
-    kind: 'core', x: core.x, y: core.y, cls: 'core mini', mw: 220,
+    kind: 'core', x: cx, y: coreY,
+    cls: 'core mini', mw: 220,
     html: `<div class="wrap"><span class="nm">知识中枢</span><span class="ct">17,795 节点 · 102,036 关系</span></div>`,
     onClick: () => { S.view = 'cascade'; syncTabs(); renderCascade(); }
   });
 
-  const doms = S.tree.domains || [];
-  const domNodes = [];
-  doms.forEach((d, i) => {
-    const a = -Math.PI / 2 + i * Math.PI + (i ? .35 : -.35);
-    const x = cx + Math.cos(a) * R1, y = cy + Math.sin(a) * R1 * .78;
-    const n = mkNode({
-      x, y, cls: 'sat ' + (d.id === 'biz' ? 'amber' : ''), mw: 150,
-      html: `<div class="ball" style="width:${vw < 820 ? 34 : 44}px;height:${vw < 820 ? 34 : 44}px"></div>` +
-            `<div class="lb">${esc(d.name)}</div><div class="num">${d.n} 篇</div>`,
-      onClick: () => { S.focus = { dom: d.id, l2: null, l3: null }; S.view = 'cascade'; syncTabs(); renderCascade(); }
+  // 两个域（L1）。手机上不画成卫星：半径 r≈78 的位置不管怎么摆，名字都会和中心星团叠在一起，
+  // 改成屏幕底部的两枚「域」药丸，既点了直达，也把下半屏的空白用起来。
+  const domAng = doms.length >= 2 ? [2.28, -.78] : [2.28];
+  let domNodes = [];
+  if (compact) {
+    const bar = el('div', 'dombar');
+    doms.forEach(d => {
+      const b = el('button', 'domchip' + (d.id === 'biz' ? ' amber' : ''),
+        d.name + ' · ' + d.n + ' 篇');
+      b.onclick = () => { S.focus = { dom: d.id, l2: null, l3: null }; S.view = 'cascade'; syncTabs(); renderCascade(); };
+      bar.appendChild(b);
     });
-    n.sat = { a, r: 1, c: d.id === 'biz' ? 'amber' : '' };
-    n.chain = [coreNode]; domNodes.push(n);
-  });
+    bar.style.top = Math.max(vh - (tiny ? 46 : 96), 0) + 'px';
+    nodesEl.appendChild(bar);
+    S.links = [];
+  } else {
+    domNodes = doms.map((d, i) => {
+      const a = domAng[i] == null ? i * 6.283 / doms.length : domAng[i];
+      const r = R0 * .84;
+      const x = clamp(cx + Math.cos(a) * r, padX, vw - padX);
+      const y = clamp(cy + Math.sin(a) * r * tilt, 104, vh - 62);
+      const sz = 56, amber = d.id === 'biz';
+      const n = mkNode({
+        x, y, cls: 'gal' + (amber ? ' amber' : ''), mw: 120,
+        html: `<div class="ball" style="width:${sz}px;height:${sz}px"></div>` +
+              `<div class="lb">${esc(d.name)}</div><div class="num">${d.n} 篇</div>`,
+        onClick: () => { S.focus = { dom: d.id, l2: null, l3: null }; S.view = 'cascade'; syncTabs(); renderCascade(); }
+      });
+      n.chain = [coreNode]; return n;
+    });
+  }
 
-  // 第二环：L2
-  const l2all = [];
-  doms.forEach(d => (d.children || []).forEach(c => l2all.push({ ...c, dom: d.id })));
-  const l2Nodes = [];
-  const l2show = phone ? 12 : 26;
-  l2all.slice(0, l2show).forEach((c, i) => {
-    const a = (i / Math.min(l2show, l2all.length)) * Math.PI * 2 - Math.PI / 2;
-    const x = cx + Math.cos(a) * R2, y = cy + Math.sin(a) * R2 * (phone ? .92 : .78);
+  // 星团：沿三条旋臂排开
+  const perArm = Math.max(1, Math.ceil(list.length / 3));
+  const pos = list.map((c, k) => {
+    const arm = k % 3;
+    const f = (Math.floor(k / 3) + .82) / perArm;
+    const a = arm * (6.283 / 3) + f * 2.52 - .28;
+    const r = R0 + f * (Rm - R0);
+    return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * tilt };
+  });
+  // 位置松弛：名字是横排的，两个球一近，字就互相压住（巡检的「同高压住」正是这条）
+  const estW = c => compact ? (tiny ? 54 : 74) : Math.min(132, 18 + c.name.length * 11);
+  const estH = tiny ? 52 : compact ? 86 : 78;
+  const iters = compact ? 140 : 90;
+  for (let it = 0; it < iters; it++) {
+    let moved = false;
+    for (let i = 0; i < pos.length; i++) for (let j = i + 1; j < pos.length; j++) {
+      const dx = pos[j].x - pos[i].x, dy = pos[j].y - pos[i].y;
+      const nx = (estW(list[i]) + estW(list[j])) / 2 + 8, ny = estH + 4;
+      if (Math.abs(dx) < nx && Math.abs(dy) < ny) {
+        const sx = dx >= 0 ? 1 : -1, sy = dy >= 0 ? 1 : -1;
+        const px = (nx - Math.abs(dx)) / 2 * .52, py = (ny - Math.abs(dy)) / 2 * .52;
+        pos[i].x -= sx * px; pos[j].x += sx * px;
+        pos[i].y -= sy * py; pos[j].y += sy * py;
+        moved = true;
+      }
+    }
+    pos.forEach(p => {
+      p.x = clamp(p.x, padX, vw - padX);
+      p.y = clamp(p.y, (compact ? hdrB + 40 : 104), coreY - (compact ? 54 : 46));
+    });
+    if (!moved) break;
+  }
+
+  const l2Nodes = list.map((c, i) => {
+    const sz = clamp(11 + Math.sqrt(c.n) * .52, compact ? 13 : 16, compact ? 24 : 38);
     const amber = c.dom === 'biz';
     const n = mkNode({
-      x, y, cls: 'sat ' + (amber ? 'amber' : ''), mw: 130,
-      html: `<div class="ball" style="width:${phone ? 12 : 18}px;height:${phone ? 12 : 18}px"></div>` +
-            `<div class="lb" style="${phone ? 'font-size:10.5px;max-width:88px' : ''}">${esc(c.name)}</div>`,
+      x: pos[i].x, y: pos[i].y, cls: 'gal' + (amber ? ' amber' : ''), mw: compact ? 88 : 130,
+      html: `<div class="ball" style="width:${sz}px;height:${sz}px"></div>` +
+            `<div class="lb${compact && !tiny ? ' two' : ''}"` +
+              (tiny ? ` style="font-size:9.5px;max-width:62px"` : '') + `>${esc(c.name)}</div>` +
+            `<div class="num"${tiny ? ' style="font-size:8.5px"' : ''}>${c.n} 篇</div>`,
       onClick: () => { S.focus = { dom: c.dom, l2: c.id, l3: null }; S.view = 'cascade'; syncTabs(); renderCascade(); }
     });
-    n.sat = { a, r: 2 }; n.chain = [coreNode];
-    l2Nodes.push(n);
+    n.chain = [coreNode]; return n;
   });
 
+  S.orbits = null;
+  S.core = { x: cx, y: cy, r: R0 * .56 };
   S.links = [...domNodes.map(n => ({ a: star, b: n, radial: true, bend: .05 })),
-             ...l2Nodes.map(n => ({ a: star, b: n, radial: true, bend: -.04 }))];
-  // 轨道环
-  const EE = phone ? .92 : .78;
-  S.orbits = [
-    { cx, cy, r: R1, e: EE, c: 'rgba(126,232,255,.13)' },
-    { cx, cy, r: R2, e: EE, c: 'rgba(126,232,255,.085)' },
-    { cx, cy, r: R3, e: EE, c: 'rgba(255,190,110,.075)' },
-  ].map((o, i) => Object.assign(o, {
-    dots: Array.from({ length: i === 0 ? 3 : 18 }, () => ({
-      a: rr(0, 6.283), sp: (i === 0 ? .00016 : .00009) * (Math.random() < .5 ? 1 : -1), s: rr(.9, 2.1)
-    }))
-  }));
-  S.core = { x: cx, y: cy, r: R1 * .5, rays: 26 };
+             ...l2Nodes.map(n => ({ a: star, b: n, radial: true, bend: -.045 }))];
+  buildParticles();
 
-  $('#crumb').innerHTML = `星核总览 · <b>2 域 / 23 目录 / 数百主题 / 9,674 文档</b>`;
-  $('#hint').innerHTML = '点任意卫星钻进层级星链 · 拖动/滚轮在关系网里漫游 · <b>总览看规模，星链看归属</b>';
+  $('#crumb').innerHTML = `星云首页 · <b>${doms.length} 域 / ${l2all.length} 目录 / 9,674 文档 / 10.2 万条关系</b>`;
+  $('#hint').innerHTML = compact
+    ? `点星团钻进层级星链 · 星团大小 = 篇数 · 手指左右滑动看层级`
+    : `点星团钻进层级星链 · <b>星团大小 = 篇数</b> · 悬停看连线 · 每个球是一层目录`;
   redrawLinks();
 }
 
@@ -896,15 +1095,17 @@ async function renderWeb(){
   if (cl && f.cluster !== cl) f = topOf(cl) || f;
   S.webFocus = f.id;
 
+  const shortV = vh < 520;                       // 横屏手机：半径、邻居数、标签都要一起收
   const cx = vw * .5, cy = vh * .5 + (vw < 820 ? 4 : 6);
-  const R = vw < 820 ? Math.min(vw * .40, vh * .29) : Math.min(vw * .34, vh * .375, 420);
+  const R = shortV ? Math.min(vw * .30, vh * .27)
+          : vw < 820 ? Math.min(vw * .40, vh * .29) : Math.min(vw * .34, vh * .375, 420);
   const E = vw < 820 ? .90 : .84;
 
   const nb = [...(adj.get(f.id) || new Map())]
     .map(([id, w]) => ({ n: byId.get(id), w }))
     .filter(x => x.n && (!cl || x.n.cluster === cl))
     .sort((a, b) => b.w - a.w)
-    .slice(0, vw < 820 ? 10 : 22);
+    .slice(0, shortV ? 7 : vw < 820 ? 10 : 22);
   const maxW = nb.length ? nb[0].w : 1;
 
   // 中心：焦点节点（小卡，不压星体）
@@ -913,7 +1114,9 @@ async function renderWeb(){
     kind: 'core', x: cx, y: cy + R * .43, cls: 'core mini', mw: 240,
     html: `<div class="wrap"><span class="nm">${esc(short(f.label).slice(0, 16))}</span>` +
           `<span class="ct">${CL[f.cluster] ? CL[f.cluster].n : ''} · 关联 ${(f.d || 0)}</span></div>`,
-    onClick: () => openRelDrawer(f)
+    onClick: () => (f.cluster === 'source' && f.p)
+      ? openDoc({ path: f.p, name: f.full || f.label })
+      : openRelDrawer(f)
   });
   S.core = { x: cx, y: cy, r: R * .26, rays: 20 };
 
@@ -929,7 +1132,11 @@ async function renderWeb(){
     const n = mkNode({
       x: px, y: py, cls: 'webdot', mw: 0,
       html: `<div class="ball" style="width:${bs}px;height:${bs}px;background:radial-gradient(circle at 36% 32%,#fff,${meta.c} 46%,${meta.c}33 82%);box-shadow:0 0 14px ${meta.c}88"></div>`,
-      onClick: () => { S.webFocus = x.n.id; renderWeb(); }
+      onClick: () => {
+        // 文档节点直接进详细页；实体/概念继续换焦点（换焦点后点中心卡可看它的文档清单）
+        if (x.n.cluster === 'source' && x.n.p) return openDoc({ path: x.n.p, name: x.n.full || x.n.label });
+        S.webFocus = x.n.id; renderWeb();
+      }
     });
     n.el.title = x.n.label + ' · ' + (CL[x.n.cluster] ? CL[x.n.cluster].n : x.n.cluster);
     n.chain = [center];
@@ -1017,79 +1224,149 @@ function openRelDrawer(f){
 }
 
 /* ---------------- 抽屉 ---------------- */
+/* 详细页的浏览栈：从「相似文档」点进下一篇，还能退回来（用户要的「关联性」得能走） */
+const NAV = [];
 function openDrawer(kind, title, html){
   $('#dk').textContent = kind; $('#dt').textContent = title; $('#db').innerHTML = html;
+  $('#db').scrollTop = 0;
   $('#drawer').classList.add('show');
 }
-$('#dclose').onclick = () => $('#drawer').classList.remove('show');
+$('#dclose').onclick = () => { $('#drawer').classList.remove('show'); NAV.length = 0; };
 
-async function openDoc(it){
-  openDrawer('文档', short(it.name), '<div class="empty">读取中…</div>');
-  let meta = {};
-  { const qs = 'src=' + encodeURIComponent(it.path);
-    const r = await fetchJSON(['/api/nebula/doc?' + qs, '/nebula/data/doc?' + qs, '/nebula/doc?' + qs], 8000);
-    if (r.data) meta = r.data; }
-  const chain = meta.chain || [];
-  const nb = meta.neighbors || [];
-  const html = `
-    <div class="row">${(meta.galaxy ? `<span class="chip">${esc(meta.galaxy)}</span>` : '')}
-      ${(meta.topic ? `<span class="chip">${esc(meta.topic)}</span>` : '')}
-      ${it.exists ? '<span class="chip">有文件</span>' : '<span class="chip">仅索引</span>'}
-      ${meta.has_text ? '<span class="chip">有正文</span>' : ''}</div>
-    <div class="vals">
-      <div class="v"><b>${meta.degree || nb.length || 0}</b><i>关联</i></div>
-      <div class="v"><b style="font-size:12px;line-height:1.7">${esc((it.dir || meta.dir || '—').slice(0, 8))}</b><i>所在目录</i></div>
-      <div class="v"><b style="font-size:12px;line-height:1.7">${it.exists ? (meta.has_text ? '正文' : '文件') : '索引'}</b><i>可读形态</i></div>
-    </div>
-    ${chain.length ? `<div style="color:#5f7f95;font-size:11px;margin:2px 0 6px">归属链</div>` +
-      chain.map(c => `<a class="lnk" href="#" onclick="return false">${esc(c)}</a>`).join('') : ''}
-    <div style="color:#5f7f95;font-size:11px;margin:14px 0 6px">关系邻居 ${nb.length}</div>
-    ${nb.length ? nb.map(x => `<span class="chip" style="margin:0 5px 5px 0;display:inline-block">${esc(x.name || x)}</span>`).join('')
-               : '<div class="empty">这篇没有强关联邻居，但它在“文档”簇里，按目录归属可见</div>'}
-    ${it.exists ? `<a class="lnk" style="margin-top:16px" target="_blank" href="${ROOT}/nebula/data/view?src=${encodeURIComponent(it.path)}">打开正文预览 →</a>` : ''}
-  `;
-  $('#db').innerHTML = html;
+function docRowHTML(p, name, why, ex){
+  return `<a class="rel" data-doc="${esc(p)}" data-nm="${esc(name)}" data-ex="${ex ? 1 : 0}">` +
+         `<span class="rn">${esc(short(name))}</span>` +
+         (why ? `<span class="rw">${esc(why)}</span>` : '') + `</a>`;
 }
+function bindDocLinks(){
+  const db = $('#db');
+  db.querySelectorAll('[data-doc]').forEach(a => {
+    a.onclick = ev => { ev.preventDefault();
+      openDoc({ path: a.getAttribute('data-doc'), name: a.getAttribute('data-nm'),
+                exists: a.getAttribute('data-ex') === '1' }, true); };
+  });
+  db.querySelectorAll('[data-ent]').forEach(a => {
+    a.onclick = ev => { ev.preventDefault(); openEntity(a.getAttribute('data-ent'), a.getAttribute('data-nm')); };
+  });
+  db.querySelectorAll('[data-chain]').forEach(a => {
+    a.onclick = ev => { ev.preventDefault(); chainTo(a.getAttribute('data-chain')); };
+  });
+}
+/* 归属链上点一下：直接跳到层级星链的那一层（域 / 目录 / 主题） */
+function chainTo(id){
+  const p = String(id || '').split('/');
+  S.focus = { dom: p[0] || 'biz', l2: p[1] || null, l3: p[2] || null };
+  S.view = 'cascade'; syncTabs(); $('#drawer').classList.remove('show');
+  NAV.length = 0; renderCascade();
+}
+
+async function openDoc(it, push){
+  if (!NAV.length || push) NAV.push(it);
+  openDrawer('文档', short(it.name), '<div class="empty">读取中…</div>');
+  const qs = 'src=' + encodeURIComponent(it.path);
+  const r = await fetchJSON(['/api/nebula/detail?' + qs, '/nebula/data/detail?' + qs,
+                             '/nebula/detail?' + qs], 15000);
+  paintDiag();
+  const d = r.data;
+  if (r.err || !d || d.error) {
+    $('#db').innerHTML = `<div class="empty">详细页取数失败：${esc(String(r.err || '空返回').slice(0, 90))}</div>` +
+      `<a class="ent" data-doc="${esc(it.path)}" data-nm="${esc(it.name)}">点我重试</a>`;
+    bindDocLinks(); return;
+  }
+  const chain = d.chain || [], ents = d.entities || [], rel = d.related || [];
+  const sib = d.siblings || { total: 0, items: [] };
+  const prev = NAV.length > 1 ? NAV[NAV.length - 2] : null;
+  const html =
+    (prev ? `<div class="dnav"><button id="dback">← ${esc(short(prev.name).slice(0, 20))}</button></div>` : '') +
+    `<div class="chain">` + chain.map((c, i) =>
+      (i ? '<s>›</s>' : '') + `<a data-chain="${esc(c.id)}">${esc(c.name)}</a>` +
+      (c.n ? ` <span style="color:#4f6a7e;font-size:10.5px">${c.n}</span>` : '')).join('') + `</div>` +
+    `<div class="row" style="margin-top:10px">` +
+      (d.galaxy ? `<span class="chip">${esc(d.galaxy)}</span>` : '') +
+      (d.topic ? `<span class="chip">${esc(d.topic)}</span>` : '') +
+      (d.month ? `<span class="chip">${esc(d.month)}</span>` : '') +
+      (d.exists ? '<span class="chip">有文件</span>' : '<span class="chip">仅索引</span>') +
+      (d.has_text ? '<span class="chip">有正文</span>' : '') + `</div>` +
+    `<div class="vals">
+      <div class="v"><b>${d.degree || 0}</b><i>图谱关联</i></div>
+      <div class="v"><b>${sib.total || 0}</b><i>同主题篇数</i></div>
+      <div class="v"><b>${d.ent_total || ents.length}</b><i>涉及实体</i></div>
+    </div>` +
+    (ents.length ? `<div class="sec"><h4>共用实体 <i>点进去看还有哪些文档提到它</i></h4>` +
+      ents.map(e => `<a class="ent" data-ent="${esc(e.id)}" data-nm="${esc(e.name)}">${esc(e.name)}` +
+        `<b>${e.docs}</b></a>`).join('') + `</div>` : '') +
+    (rel.length
+      ? `<div class="sec"><h4>相似文档 <i>按共用实体加权，越靠前越像</i></h4>` +
+        rel.map(x => docRowHTML(x.path, x.name, x.why, x.exists)).join('') + `</div>`
+      : `<div class="sec"><h4>相似文档</h4><div class="empty" style="padding:14px 0">` +
+        `这篇还没抽进图谱（只对 3,080 篇做过实体抽取），下面用同主题补</div></div>`) +
+    (sib.items.length
+      ? `<div class="sec"><h4>同主题文档 <i>同一层目录下共 ${sib.total} 篇</i></h4>` +
+        sib.items.map(x => docRowHTML(x.path, x.name, x.exists ? '' : '仅索引', x.exists)).join('') +
+        (sib.total > sib.items.length
+          ? `<div class="rw" style="padding:6px 2px">还有 ${sib.total - sib.items.length} 篇…</div>` : '') + `</div>`
+      : '') +
+    (d.snippet ? `<div class="sec"><h4>正文摘要 <i>前 420 字</i></h4><p class="snip">${esc(d.snippet)}</p></div>`
+               : `<div class="sec"><h4>正文摘要</h4><div class="empty" style="padding:14px 0">向量库里没取到正文</div></div>`) +
+    `<div class="row" style="margin-top:16px">` +
+      `<a class="ent" target="_blank" href="${ROOT}/nebula/data/view?src=${encodeURIComponent(it.path)}">打开全文预览 →</a>` +
+      (sib.node ? `<a class="ent" data-chain="${esc(sib.node)}">看这一层全部 →</a>` : '') +
+    `</div>`;
+  $('#dt').textContent = short(d.name || it.name);
+  $('#db').innerHTML = html;
+  bindDocLinks();
+  const bk = $('#dback');
+  if (bk) bk.onclick = () => { NAV.pop(); const p2 = NAV[NAV.length - 1]; if (p2) openDoc(p2, false); };
+}
+
+/* 共用实体：点进去看这个实体连着哪些文档（关联性的第二跳） */
+async function openEntity(id, name){
+  openDrawer('实体', name || String(id).split(':').slice(1).join(':'), '<div class="empty">读取中…</div>');
+  const qs = 'id=' + encodeURIComponent(id);
+  const r = await fetchJSON(['/api/nebula/entity?' + qs, '/nebula/data/entity?' + qs,
+                             '/nebula/entity?' + qs], 15000);
+  const d = r.data;
+  if (r.err || !d) {
+    $('#db').innerHTML = `<div class="empty">实体取数失败：${esc(String(r.err || '空返回').slice(0, 80))}</div>`;
+    return;
+  }
+  const items = d.items || [];
+  const back = NAV.length ? `<div class="dnav"><button id="dback">← ${esc(short(NAV[NAV.length - 1].name).slice(0, 20))}</button></div>` : '';
+  $('#db').innerHTML = back +
+    `<div class="row"><span class="chip">${esc(d.type === 'ent' ? '实体' : d.type === 'cpt' ? '概念' : (d.type || '节点'))}</span>` +
+    `<span class="chip">关联 ${d.total || 0} 篇</span></div>` +
+    `<div class="sec"><h4>提到「${esc(d.name || name)}」的文档 <i>点一篇看它的完整关联</i></h4>` +
+    (items.length ? items.map(x => docRowHTML(x.path, x.name, x.exists ? '' : '仅索引', x.exists)).join('')
+                  : '<div class="empty">这层没有可打开的文档</div>') + `</div>`;
+  bindDocLinks();
+  const bk = $('#dback');
+  if (bk) bk.onclick = () => { const p2 = NAV[NAV.length - 1]; if (p2) openDoc(p2, false); };
+}
+
 function openListDrawer(l2, rest){
   openDrawer('主题', (l2 ? l2.name : '') + ' · 其余主题', rest.map(t =>
-    `<a class="lnk" href="#" onclick="return false">${esc(t.name)} <span style="color:#6c8ba0">${t.n}</span></a>`).join(''));
+    `<div class="rel"><span class="rn">${esc(t.name)}</span><span class="rw">${t.n} 篇</span></div>`).join(''));
 }
 function openDocListDrawer(node, total){
   openDrawer('文档', (node ? node.name : '') + ' · 全部', `<div class="empty">共 ${total} 篇，进入 /nebula 看完整清单</div>` +
-    `<a class="lnk" target="_blank" href="/nebula">在知识星云里打开 →</a>`);
+    `<a class="ent" target="_blank" href="/nebula">在知识星云里打开 →</a>`);
 }
 
 /* ---------------- 帧循环 ---------------- */
 function loop(t){
   S.t = t;
   drawBg(t);
-  if (S.view === 'web' || S.view === 'overview') {
-    // 背景已画；轨道环叠加
-    if (S.orbits) {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, S.cw || S.W, S.H);
-      for (const o of S.orbits) {
-        ctx.beginPath();
-        ctx.ellipse(o.cx, o.cy, o.r, o.r * o.e, 0, 0, 6.283);
-        ctx.strokeStyle = o.c; ctx.lineWidth = 1; ctx.setLineDash([2, 7]); ctx.stroke(); ctx.setLineDash([]);
-        // 轨道上的尘埃：缓慢公转，让「总览」有活气
-        for (const d of o.dots) {
-          const a = d.a + t * d.sp;
-          const x = o.cx + Math.cos(a) * o.r, y = o.cy + Math.sin(a) * o.r * o.e;
-          ctx.globalAlpha = .5 + .4 * Math.sin(t * .002 + d.a);
-          ctx.fillStyle = '#cdf3ff';
-          ctx.beginPath(); ctx.arc(x, y, d.s, 0, 6.283); ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-      }
-      if (S.core) drawStar(S.core.x, S.core.y, S.core.r, t);
-      redrawLinks(false);            // 不清屏：星核/轨道环是同一帧画的
-    }
+  if (S.view === 'overview') {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, S.cw || S.W, S.H);
+    drawGalaxy(t);                   // 旋臂 + 上千颗尘埃（内暖外冷，缓慢自转）
+    if (S.core) drawStar(S.core.x, S.core.y, S.core.r, t);
+    redrawLinks(false);              // 不清屏：星系、星核、流光同一帧画
   } else {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, S.cw || S.W, S.H);
     redrawLinks(false);
-    drawParticles(t);
+    if (S.view === 'cascade') drawParticles(t);
   }
   requestAnimationFrame(loop);
 }
@@ -1104,7 +1381,7 @@ function dispatch(){
 }
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', async () => {
   S.view = b.dataset.v; S.pick = null; syncTabs(); S.orbits = null; S.core = null;
-  $('#drawer').classList.remove('show');
+  $('#drawer').classList.remove('show'); NAV.length = 0;
   await dispatch();
 }));
 
@@ -1126,7 +1403,7 @@ async function boot(){
         S.tree = tl;
         DIAG['tree inline'] = 'ok';
         paintDiag();
-        await renderCascade();
+        await dispatch();
         return;
       }
     } catch (e) { DIAG['tree inline'] = '解析失败'; }
@@ -1141,7 +1418,7 @@ async function boot(){
     showBanner('知识树没取到：<b>' + esc(why) + '</b><br>点这里重试', () => location.reload());
     return;
   }
-  await renderCascade();
+  await dispatch();
 }
 boot();
 </script>
