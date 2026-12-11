@@ -381,6 +381,41 @@ a{color:var(--cyan);text-decoration:none}
 .fs-row-dir .doc-name{color:#cfe0f2}
 .fs-ico-dir{background:rgba(255,169,77,.12);color:var(--orange)}
 .fs-empty{padding:36px 10px;text-align:center;color:#526a82;font-size:12px}
+
+/* ---- 上传进度面板（右下角常驻）：进度条、当前文件、传到哪都在这一块里 ---- */
+.up-panel{position:fixed;right:20px;bottom:20px;width:440px;max-width:calc(100vw - 24px);z-index:999;
+  background:linear-gradient(180deg,#162231,#111a26);border:1px solid var(--line2);border-radius:12px;
+  box-shadow:0 18px 48px rgba(0,0,0,.55);display:none;flex-direction:column;overflow:hidden}
+.up-panel.on{display:flex}
+.up-hd{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line)}
+.up-hd .t{font-size:12.5px;font-weight:600;color:#dce8f6}
+.up-hd .st{margin-left:auto;font-size:11px;color:var(--cyan);font-variant-numeric:tabular-nums}
+.up-x{border:0;background:transparent;color:#7d93ad;font-size:15px;line-height:1;cursor:pointer;padding:2px 5px;border-radius:5px}
+.up-x:hover{color:#fff;background:rgba(255,255,255,.07)}
+.up-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.up-where{font-size:10.5px;color:#7d93ad;line-height:1.65;word-break:break-all}
+.up-where b{color:#a8bed4;font-weight:600}
+.up-where i{color:var(--cyan);font-style:normal;margin:0 5px}
+.up-bar{height:8px;border-radius:5px;background:#0c1420;border:1px solid var(--line);overflow:hidden}
+.up-bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f8fe0,#4dabf7);transition:width .16s linear}
+.up-panel.done .up-bar>i{background:linear-gradient(90deg,#37b24d,#51cf66)}
+.up-panel.warn .up-bar>i{background:linear-gradient(90deg,#e8a33d,#ffd43b)}
+.up-panel.bad .up-bar>i{background:linear-gradient(90deg,#e03131,#ff6b6b)}
+.up-meta{display:flex;justify-content:space-between;gap:10px;font-size:10.5px;color:#7d93ad;font-variant-numeric:tabular-nums}
+.up-meta b{color:#dce8f6;font-weight:600}
+.up-cur{font-size:10px;color:#8fa6bd;font-family:ui-monospace,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up-log{max-height:92px;overflow:auto;font-size:10px;line-height:1.65;color:#7d93ad;border-top:1px dashed var(--line);padding-top:6px;display:none}
+.up-log.on{display:block}
+.up-log .r{color:#ff8787}
+.up-log .g{color:#69db7c}
+.up-acts{display:flex;gap:8px;justify-content:flex-end}
+.fs-where{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62%}
+.fs-where b{color:#7d93ad;font-weight:600}
+@media (max-width:620px){
+  .up-panel{right:8px;left:8px;bottom:8px;width:auto;max-width:none}
+  .up-log{max-height:64px}
+  .fs-where{max-width:58%}
+}
 @media (max-width:1040px){
   .fs-wrap{grid-template-columns:1fr;height:auto;min-height:0}
   .fs-tree{display:none}
@@ -1448,7 +1483,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
                 <tbody id="fsBody"><tr><td colspan="7"><div class="loading"><span class="spinner"></span>读取目录…</div></td></tr></tbody>
               </table>
             </div>
-            <div class="fs-foot"><span id="fsCount">-</span><span style="color:#3f566c">拖拽文件/文件夹到本页即可上传</span></div>
+            <div class="fs-foot"><span id="fsCount">-</span><span class="fs-where" id="fsWhere" title="上传的文件先落收件箱，后台搬到文档库">拖拽文件/文件夹到本页即可上传</span></div>
             <div class="fs-drop" id="fsDrop">松开即上传到 <b id="fsDropPath">文档库</b></div>
           </div>
         </div>
@@ -1944,6 +1979,25 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
   <div class="out-bd"><iframe id="outFrame" title="交付物预览"></iframe></div>
   <div class="out-foot">这是同一页里的预览，不经过下载，远程/微信里也能看。要正文贴到别处就点「复制文字」。</div>
 </div>
+<!-- 上传进度：文件/文件夹/拖拽三条路共用。收起来上传不停，进度还在跑。 -->
+<div class="up-panel" id="upPanel">
+  <div class="up-hd">
+    <span class="t" id="upTitle">正在上传</span><span class="st" id="upPct">0%</span>
+    <button class="up-x" onclick="upHide()" title="收起（上传继续跑）">×</button>
+  </div>
+  <div class="up-body">
+    <div class="up-where" id="upWhere">落点 <b>收件箱</b><i>→</i>入库后 <b>文档库</b></div>
+    <div class="up-bar"><i id="upBarI"></i></div>
+    <div class="up-meta"><span id="upCount">0 / 0 个文件</span><span id="upSize">0 B / 0 B</span></div>
+    <div class="up-meta"><span id="upSpeed">—</span><span id="upEta"></span></div>
+    <div class="up-cur" id="upCur"></div>
+    <div class="up-log" id="upLog"></div>
+    <div class="up-acts">
+      <button class="btn sm" id="upCancel" onclick="upCancel()">取消上传</button>
+      <button class="btn sm primary" id="upGo" style="display:none" onclick="upGoto()">查看目录</button>
+    </div>
+  </div>
+</div>
 <div class="toast-wrap" id="toastWrap"></div>
 
 <script>
@@ -2422,6 +2476,15 @@ function fsRender(){
       <button class="btn sm" onclick="fsLoadMore()">加载更多（已显示 ${files.length} / ${d.total_files}）</button></td></tr>`);
   }
   $('fsCount').textContent=`本目录 ${dirs.length} 个目录 · ${nfmt(d.total_files||files.length)} 个文件 · 子目录递归共 ${nfmt(d.dir_files||0)} 个文件 / ${fsBytes(d.total_size||0)}`;
+  // 上传去向就在页脚印出来：用户问得最多的就是「传上去到底落在哪」
+  if(d.where)FS.where=d.where;
+  const wh=$('fsWhere');
+  if(wh){
+    wh.innerHTML=FS.where
+      ? `去向 <b>${esc(FS.where.inbox)}</b> → 入库后 <b>${esc(FS.where.doc)}</b>`
+      : '拖拽文件/文件夹到本页即可上传';
+    if(FS.where)wh.title=`现在上传：先落 ${FS.where.inbox}，后台搬到 ${FS.where.doc}`;
+  }
   fsSelUI();
 }
 
@@ -2563,31 +2626,241 @@ function fsUploadFolder(inp){
   const files=[...(inp.files||[])];inp.value='';
   if(files.length)fsPost(files.map(f=>({file:f,rel:f.webkitRelativePath||f.name})));
 }
-async function fsPost(items){
-  if(!items.length)return;
-  let ok=0,bad=0,badMsgs=[];
-  for(let i=0;i<items.length;i+=120){
-    const chunk=items.slice(i,i+120);
-    const fd=new FormData();
-    chunk.forEach(it=>fd.append('files',it.file,it.file.name));
-    fd.append('paths',JSON.stringify(chunk.map(it=>it.rel)));
-    fd.append('dir',FS.path||'');
-    try{
-      const r=await fetch('/api/fs/upload',{method:'POST',body:fd});
-      const d=await r.json();
-      if(!d.ok){
-        // 后端整批被拒时只有 error 一句「没有文件通过校验」，真正原因在 rejected[].error
-        const why=(d.rejected&&d.rejected[0]&&d.rejected[0].error)||d.error||('HTTP '+r.status);
-        throw new Error(why);
-      }
-      ok+=(d.saved||[]).length;bad+=(d.rejected||[]).length;
-      (d.rejected||[]).slice(0,3).forEach(x=>badMsgs.push(`${x.path}：${x.error}`));
-    }catch(e){bad+=chunk.length;badMsgs.push(e.message);}
+/* ---------------- 上传进度面板 ----------------
+   2026-12-11 用户反馈：传文件夹时页面上什么也看不见——不知道传到哪、还要多久、
+   卡住了没有。根因是这里用 fetch 发 FormData，fetch 拿不到上传字节进度；
+   顺带后端只在整批成功/失败后回一次话，中途没有任何反馈。
+   现在：XHR + upload.onprogress 出字节级进度条，面板里同时写清「落点在哪」、
+   当前批、速度、剩余时间，传完继续跟收件箱排队数，直到文件真的进文档库。
+   ---------------------------------------------------------------- */
+const UP={files:[],bytes:0,sent:0,curLoaded:0,doneFiles:0,ok:0,bad:0,reasons:[],
+          cancel:false,xhr:null,dir:'',where:null,t0:0,speed:0,phase:'idle',
+          batchIdx:0,batches:0,cur:'',timer:null};
+
+function upShow(){const p=$('upPanel');if(p)p.classList.add('on');}
+function upHide(){const p=$('upPanel');if(p)p.classList.remove('on');}
+function upStr(n){
+  n=Number(n||0);
+  if(n>=1073741824)return (n/1073741824).toFixed(2)+' GB';
+  if(n>=1048576)return (n/1048576).toFixed(1)+' MB';
+  if(n>=1024)return Math.round(n/1024)+' KB';
+  return n+' B';
+}
+function upLog(s,cls){
+  const box=$('upLog');if(!box)return;
+  box.classList.add('on');
+  const d=document.createElement('div');
+  if(cls)d.className=cls;
+  d.textContent=s;
+  box.appendChild(d);
+  while(box.children.length>40)box.removeChild(box.firstChild);
+  box.scrollTop=box.scrollHeight;
+}
+function upWhereHtml(){
+  const w=UP.where||{};
+  const dir=UP.dir?`<br>当前目录 <b>${esc(UP.dir)}</b>`:'';
+  if(!w.inbox&&!w.doc)return `落点 <b>收件箱</b><i>→</i>入库后 <b>文档库</b>${dir}`;
+  return `先落 <b>${esc(w.inbox||'收件箱')}</b><i>→</i>入库后 <b>${esc(w.doc||'文档库')}</b>${dir}`;
+}
+function upRender(){
+  const total=UP.bytes||0;
+  const done=Math.min(UP.sent+UP.curLoaded,total);
+  const pct=total?Math.min(100,done*100/total):(UP.phase==='uploading'?0:100);
+  const bar=$('upBarI');if(bar)bar.style.width=pct.toFixed(2)+'%';
+  const p=$('upPanel');
+  if(p){
+    p.classList.toggle('done',UP.phase==='done');
+    p.classList.toggle('warn',UP.phase==='queued'||(UP.phase==='done'&&UP.bad>0));
+    p.classList.toggle('bad',UP.phase==='error'||UP.phase==='cancel');
   }
-  toast(`上传完成：${ok} 个已入队${bad?`，${bad} 个被拒（${badMsgs[0]||''}）`:''}`,bad?'err':'ok');
-  // 收件箱是异步搬进文档库的：错开几次刷新，用户能看着文件陆续出现
-  [900, 3500, 9000].forEach(ms=>setTimeout(()=>{fsLoad();},ms));
-  setTimeout(()=>{fsRefreshTree();},2500);
+  const T={uploading:'正在上传',queued:'已入队，后台搬去文档库',done:'上传完成',
+           error:'上传中断',cancel:'已取消',idle:'上传'};
+  setText('upTitle',T[UP.phase]||'上传');
+  setText('upPct',UP.phase==='queued'?'已入队':(UP.phase==='cancel'?'—':pct.toFixed(pct<10&&pct>0?1:0)+'%'));
+  setText('upCount',`${UP.doneFiles} / ${UP.files.length} 个文件`);
+  setText('upSize',`${upStr(done)} / ${upStr(total)}`);
+  // 速度按本次上传整体平均算，比瞬时值稳（瞬时值会一跳一跳）
+  const el=(performance.now()-UP.t0)/1000;
+  UP.speed=el>0.8&&done>0?done/el:0;
+  setText('upSpeed',UP.speed?upStr(UP.speed)+'/s':'—');
+  if(UP.phase==='uploading'&&UP.speed>0&&total>done){
+    const left=total-done;
+    setText('upEta',`剩余约 ${upDur(left/UP.speed)}`);
+  }else if(UP.phase==='uploading'){
+    setText('upEta',`第 ${UP.batchIdx}/${UP.batches} 批`);
+  }
+  const wh=$('upWhere');if(wh)wh.innerHTML=upWhereHtml();
+  setText('upCur',UP.cur||'');
+}
+function upDur(sec){
+  sec=Math.max(0,Math.round(sec));
+  if(sec<60)return sec+' 秒';
+  const m=Math.floor(sec/60),s=sec%60;
+  return m+' 分'+(s?` ${s} 秒`:'');
+}
+function upGoto(){
+  if(UP.dir!==undefined&&UP.dir!==null){fsEnter(fsEnc(UP.dir));}
+  upHide();
+}
+function upCancel(){
+  UP.cancel=true;
+  if(UP.xhr){try{UP.xhr.abort();}catch(e){}}
+  UP.phase='cancel';
+  UP.cur='';
+  upLog('已取消：已传出去的几批已经在收件箱里，剩下的没传','r');
+  upRender();
+}
+
+/* 分批：单批 ≤100 个且 ≤32MB。太大看不到进度、也容易一断全断；
+   单个大文件自己占一批，不跟别人挤。 */
+function upPlan(items){
+  const MAXN=100,MAXB=32*1024*1024;
+  const out=[];let cur=[],b=0;
+  items.forEach(it=>{
+    const s=(it.file&&it.file.size)||0;
+    if(cur.length&&(cur.length>=MAXN||b+s>MAXB)){out.push({items:cur,bytes:b});cur=[];b=0;}
+    cur.push(it);b+=s;
+  });
+  if(cur.length)out.push({items:cur,bytes:b});
+  return out;
+}
+
+async function fsPost(items){
+  items=(items||[]).filter(it=>it&&it.file);
+  if(!items.length)return;
+  if(UP.phase==='uploading'&&UP.xhr){
+    toast('上一个上传还没结束，等它传完再拖','err');
+    return;
+  }
+  Object.assign(UP,{files:items,bytes:items.reduce((a,it)=>a+(it.file.size||0),0),
+    sent:0,curLoaded:0,doneFiles:0,ok:0,bad:0,reasons:[],cancel:false,xhr:null,
+    dir:FS.path||'',where:FS.where||null,phase:'uploading',batchIdx:0,batches:0,
+    cur:'',speed:0,t0:performance.now()});
+  const log=$('upLog');if(log){log.innerHTML='';log.classList.remove('on');}
+  $('upCancel').style.display='';$('upGo').style.display='none';
+  $('upEta').textContent='准备中…';
+  upShow();upRender();
+  const plan=upPlan(items);
+  UP.batches=plan.length;
+  for(let i=0;i<plan.length;i++){
+    if(UP.cancel)break;
+    UP.batchIdx=i+1;
+    const b=plan[i];
+    UP.cur=b.items.length===1?b.items[0].rel:`${b.items[0].rel} 等 ${b.items.length} 个`;
+    upRender();
+    await upSend(b,false);
+  }
+  UP.cur='';UP.curLoaded=0;
+  if(UP.cancel){UP.phase='cancel';upRender();return;}
+  UP.sent=UP.bytes;
+  UP.phase=UP.ok?'done':'error';
+  const byReason=new Set(UP.reasons.map(r=>r.error));
+  $('upCancel').style.display='none';
+  $('upGo').style.display='';
+  upRender();
+  if(UP.phase==='done'){
+    setText('upEta',UP.bad?`${UP.ok} 个已入队 · ${UP.bad} 个被拒`:`${UP.ok} 个已入队`);
+    toast(`上传完成：${UP.ok} 个已入队${UP.bad?`，${UP.bad} 个被拒（${[...byReason][0]||''}）`:''}`,UP.bad?'err':'ok');
+  }else{
+    setText('upEta','没有文件传上去');
+    toast(`上传失败：${[...byReason][0]||'未知原因'}`,'err');
+  }
+  // 收件箱是异步搬进文档库的：先错开刷两次，再交给排队轮询
+  [800,3000].forEach(ms=>setTimeout(()=>fsLoad(),ms));
+  setTimeout(()=>fsRefreshTree(),2500);
+  if(UP.ok)upWatchQueue();
+}
+
+/* 一批 = 一个 multipart 请求。XHR 才拿得到 upload.onprogress（fetch 拿不到）。*/
+function upSend(b,retried){
+  return new Promise(res=>{
+    const fd=new FormData();
+    b.items.forEach(it=>fd.append('files',it.file,it.file.name));
+    fd.append('paths',JSON.stringify(b.items.map(it=>it.rel)));
+    fd.append('dir',UP.dir);
+    const xhr=new XMLHttpRequest();
+    UP.xhr=xhr;
+    let l0=0,t0=performance.now();
+    // 子路径部署（反代 /kb/）下必须带基址，写死 /api 会打到域名根 404
+    xhr.open('POST',(typeof KB_BASE!=='undefined'&&KB_BASE?KB_BASE:'')+'/api/fs/upload');
+    xhr.upload.onprogress=e=>{
+      if(!e.lengthComputable)return;
+      const now=performance.now();
+      if(now-t0>320){UP.speed=(e.loaded-l0)*1000/(now-t0);l0=e.loaded;t0=now;}
+      UP.curLoaded=e.loaded;
+      upRender();
+    };
+    let settled=false;
+    const done=fn=>{if(settled)return;settled=true;UP.xhr=null;fn();};
+    xhr.onload=()=>done(()=>{
+      let d={};try{d=JSON.parse(xhr.responseText||'{}');}catch(e){}
+      if(d.where)UP.where=d.where;
+      const okHttp=xhr.status>=200&&xhr.status<300;
+      if(okHttp&&d.ok){
+        UP.ok+=(d.saved||[]).length;
+        UP.doneFiles+=b.items.length;UP.sent+=b.bytes;
+        (d.rejected||[]).forEach(x=>{
+          UP.bad++;UP.reasons.push({path:x.path,error:x.error});
+          upLog(`✕ ${x.path}：${x.error}`,'r');
+        });
+        upRender();res();
+        return;
+      }
+      const why=(d.rejected&&d.rejected[0]&&d.rejected[0].error)||d.error||('HTTP '+xhr.status);
+      if(xhr.status===429){
+        upLog('… 服务端限流，停 2 秒再继续','r');
+        setTimeout(()=>{UP.bad+=b.items.length;UP.doneFiles+=b.items.length;
+          UP.sent+=b.bytes;UP.reasons.push({path:'',error:why});upRender();res();},2000);
+        return;
+      }
+      UP.bad+=b.items.length;UP.doneFiles+=b.items.length;UP.sent+=b.bytes;
+      UP.reasons.push({path:'',error:why});
+      upLog(`✕ 本批 ${b.items.length} 个未上传：${why}`,'r');
+      upRender();res();
+    });
+    xhr.onerror=()=>done(()=>{
+      if(!retried&&!UP.cancel){
+        upLog('… 连接断了，重试本批','r');
+        res(upSend(b,true));          // await 会等这个内层 promise
+        return;
+      }
+      UP.bad+=b.items.length;UP.doneFiles+=b.items.length;UP.sent+=b.bytes;
+      UP.reasons.push({path:'',error:'网络中断'});
+      upLog(`✕ 本批 ${b.items.length} 个未上传：网络中断`,'r');
+      upRender();res();
+    });
+    xhr.onabort=()=>done(()=>res());
+    try{xhr.send(fd);}catch(e){done(()=>{UP.reasons.push({path:'',error:e.message});res();});}
+  });
+}
+
+/* 传完之后继续跟：收件箱还剩几个，文件真的进文档库了没有。
+   这一步是关键——不然用户传完一看文档库没影子，还是以为「没传上去」。*/
+function upWatchQueue(){
+  clearInterval(UP.timer);
+  let n=0;
+  UP.timer=setInterval(async()=>{
+    n++;
+    const panel=$('upPanel');
+    if(n>80||!panel||!panel.classList.contains('on')||UP.phase==='cancel'||UP.phase==='uploading'){
+      clearInterval(UP.timer);return;
+    }
+    try{
+      const d=await api('/api/fs/queue');
+      if(d.pending!=null){
+        if(d.pending>0){
+          if(UP.phase==='done'){UP.phase='queued';upRender();}
+          setText('upEta',`收件箱排队 ${d.pending} 个（后台逐个搬去文档库）`);
+        }else{
+          clearInterval(UP.timer);
+          UP.phase='done';upRender();
+          setText('upEta','收件箱已清空，都进文档库了');
+          fsLoad();fsRefreshTree();
+        }
+      }
+      if(n%2===0&&CURRENT_PAGE==='docs')fsLoad();
+    }catch(e){}
+  },5000);
 }
 let FSDND=0;
 function fsBindDrop(){
