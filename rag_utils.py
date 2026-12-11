@@ -155,8 +155,12 @@ def sql_quote(value):
     return "'" + s.replace("'", "''") + "'"
 
 
-def safe_filename(filename, allowed_exts):
-    """上传文件名净化: 去目录、去控制字符、校验扩展名, 拒绝 . / .. / 隐藏文件。"""
+def safe_filename(filename, allowed_exts=None):
+    """上传文件名净化: 去目录、去控制字符、按需校验扩展名, 拒绝 . / .. / 隐藏文件。
+
+    allowed_exts 为 None 时只净化不卡类型（上传侧用；能不能解析由入库环节决定），
+    传元组时保持旧行为（解析侧继续只认文档类型）。
+    """
     import re
     if not isinstance(filename, str) or not filename.strip():
         raise ValueError('文件名为空')
@@ -170,9 +174,10 @@ def safe_filename(filename, allowed_exts):
     if len(name) > 180:
         stem, ext = os.path.splitext(name)
         name = stem[:150] + ext
-    ext = os.path.splitext(name)[1].lower()
-    if ext not in allowed_exts:
-        raise ValueError(f'不支持的文件类型: {ext or "无扩展名"}')
+    if allowed_exts is not None:
+        ext = os.path.splitext(name)[1].lower()
+        if ext not in allowed_exts:
+            raise ValueError(f'不支持的文件类型: {ext or "无扩展名"}')
     return name
 
 

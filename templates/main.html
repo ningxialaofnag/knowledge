@@ -2575,7 +2575,11 @@ async function fsPost(items){
     try{
       const r=await fetch('/api/fs/upload',{method:'POST',body:fd});
       const d=await r.json();
-      if(!d.ok)throw new Error(d.error||('HTTP '+r.status));
+      if(!d.ok){
+        // 后端整批被拒时只有 error 一句「没有文件通过校验」，真正原因在 rejected[].error
+        const why=(d.rejected&&d.rejected[0]&&d.rejected[0].error)||d.error||('HTTP '+r.status);
+        throw new Error(why);
+      }
       ok+=(d.saved||[]).length;bad+=(d.rejected||[]).length;
       (d.rejected||[]).slice(0,3).forEach(x=>badMsgs.push(`${x.path}：${x.error}`));
     }catch(e){bad+=chunk.length;badMsgs.push(e.message);}
