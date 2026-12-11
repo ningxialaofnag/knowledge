@@ -55,8 +55,13 @@ def date_of(src):
 def ask_llm(prompt, max_tokens=1600):
     import llm_client as L
     for _ in range(3):
-        r = L.chat([{'role': 'user', 'content': prompt}], temperature=0.2,
-                   max_tokens=max_tokens, retries=2)
+        try:
+            r = L.chat([{'role': 'user', 'content': prompt}], temperature=0.2,
+                       max_tokens=max_tokens, retries=2)
+        except Exception as e:      # 上游偶发 500，这里重试；别让一次抖动弄丢整轮命名
+            print(f'  LLM 异常，重试：{str(e)[:80]}', file=sys.stderr)
+            time.sleep(5)
+            continue
         if r and r.strip():
             return r.strip()
         max_tokens *= 2

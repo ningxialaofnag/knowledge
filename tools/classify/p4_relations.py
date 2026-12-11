@@ -13,6 +13,7 @@ import json
 import os
 import re
 import sys
+import time
 
 BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, BASE)
@@ -48,8 +49,13 @@ def fetch(sources):
 def ask_llm(prompt, max_tokens=2000):
     import llm_client as L
     for _ in range(3):
-        r = L.chat([{'role': 'user', 'content': prompt}], temperature=0.1,
-                   max_tokens=max_tokens, retries=2)
+        try:
+            r = L.chat([{'role': 'user', 'content': prompt}], temperature=0.1,
+                       max_tokens=max_tokens, retries=2)
+        except Exception as e:      # 上游偶发 500，这里重试；别让一次抖动弄丢整轮命名
+            print(f'  LLM 异常，重试：{str(e)[:80]}', file=sys.stderr)
+            time.sleep(5)
+            continue
         if r and r.strip():
             return r.strip()
         max_tokens *= 2
@@ -59,11 +65,18 @@ def ask_llm(prompt, max_tokens=2000):
 def demo(seed_sources, extra=3):
     import pickle
     allsrc = [str(s) for s in pickle.load(open(os.path.join(CACHE, 'sources.pkl'), 'rb'))]
-    sources = [s for s in seed_sources if s in allsrc]
+    seen, sources = set(), []
+    for s in seed_sources:                      # 同一份文件的多个副本只留一篇，否则关系里全是"重复"
+        if s in allsrc and os.path.basename(s) not in seen:
+            seen.add(os.path.basename(s)); sources.append(s)
     # 再补几篇"同主题但不同目录"的，好让关系有跨类可连
     pool = [s for s in allsrc if not s.startswith('对话/') and s not in sources
             and re.search(r'知识中枢|数据同步|网络安全和信息化|数字化转型', s)]
-    sources += pool[:extra]
+    for s in pool:
+        if len(sources) >= 8:
+            break
+        if os.path.basename(s) not in seen:
+            seen.add(os.path.basename(s)); sources.append(s)
     txt = {s: re.sub(r'\s+', ' ', txt) for s, txt in fetch(sources).items()}
 
     lines = []
@@ -95,7 +108,8 @@ def demo(seed_sources, extra=3):
     ok = []
     for e in edges:
         f, t = e.get('from', ''), e.get('to', '')
-        if re.fullmatch(r'D\d+', f) and re.fullmatch(r'D\d+', t) and f != t and e.get('type') in REL_TYPES:
+        if re.fullmatch(r'D\d+', f) and re.fullmatch(r'D\d+', t) and f != t and e.get('type') in REL_TYPES \
+                and os.path.basename(sources[int(f[1:]) - 1]) != os.path.basename(sources[int(t[1:]) - 1]):
             ok.append({'from': sources[int(f[1:]) - 1], 'to': sources[int(t[1:]) - 1],
                        'type': e['type'], 'why': e.get('why', ''), 'evidence': e.get('evidence', ''),
                        'verdict': 'ai'})
