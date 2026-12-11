@@ -317,6 +317,25 @@ def nebula_mock_page():
     return resp
 
 
+@app.route('/nebula/nexus')
+def nebula_nexus_page():
+    """新版云图：按参考视频重做的三种关系视图（层级星链 / 星核总览 / 关系网）。
+
+    连的是真实数据（/api/nebula/tree、/api/nebula/list、/api/nebula），
+    页面本体在 docs/mock/nexus.html：改样式不用重启，先看形式对不对再谈接线。
+    """
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'docs', 'mock', 'nexus.html')
+    try:
+        with open(p, 'r', encoding='utf-8') as f:
+            html = f.read()
+    except OSError:
+        return Response('<!doctype html><meta charset="utf-8"><h1>新版云图缺失</h1>',
+                        status=404, content_type='text/html; charset=utf-8')
+    resp = Response(html, content_type='text/html; charset=utf-8')
+    resp.headers['Cache-Control'] = 'no-cache, must-revalidate'
+    return resp
+
+
 @app.route('/api/nebula.js')
 def api_nebula_js():
     """图谱数据底稿（作为 JS 脚本加载，页面骨架并行先上屏）。
