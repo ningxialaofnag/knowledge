@@ -331,6 +331,18 @@ def nebula_nexus_page():
     except OSError:
         return Response('<!doctype html><meta charset="utf-8"><h1>新版云图缺失</h1>',
                         status=404, content_type='text/html; charset=utf-8')
+    # 树骨架直接内嵌进 HTML：手机实测两条数据路径都被网关 404 掉（只有 /nebula/nexus 通），
+    # 既然这个页面本身一定送得到，就把「层级结构」塞进页面里，最少也能看全 L1→L2→L3。
+    try:
+        import nebula_tree as NT
+        boot = json.dumps(NT.build(), ensure_ascii=False, separators=(',', ':'))
+        if boot and boot != 'null':
+            boot = boot.replace('</', '<\\/')
+            html = html.replace('</body>',
+                                '<script id="__boot_tree" type="application/json">' + boot + '</script>\n</body>')
+    except Exception:
+        ru.log.exception('nebula_nexus 内嵌树失败（页面仍可正常打开，走接口取数）')
+
     resp = Response(html, content_type='text/html; charset=utf-8')
     # 微信内置浏览器会比普通浏览器更顽固地缓存 HTML：只给 no-cache 它仍可能直接复用旧页，
     # 2026-12-11 用户在手机上反复看到修复前的空页面就是这个原因。这里改成 no-store。
@@ -519,6 +531,33 @@ def nebula_data_view():
 @app.route('/nebula/data/relations.json')
 def nebula_data_relations():
     return api_nebula_relations()
+
+
+# 再给一组「两段、无扩展名」的入口：2026-12-11 手机实测 /api/nebula/tree 与
+# /nebula/data/tree.json 都是 404，而 /nebula/nexus（两段、无点）正常 —— 网关多半只放两段。
+@app.route('/nebula/tree')
+def nebula_two_tree():
+    return api_nebula_tree()
+
+
+@app.route('/nebula/list')
+def nebula_two_list():
+    return api_nebula_list()
+
+
+@app.route('/nebula/graph')
+def nebula_two_graph():
+    return api_nebula()
+
+
+@app.route('/nebula/doc')
+def nebula_two_doc():
+    return api_nebula_doc()
+
+
+@app.route('/nebula/view')
+def nebula_two_view():
+    return api_nebula_doc_view()
 
 
 @app.route('/api/nebula/relations')

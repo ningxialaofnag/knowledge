@@ -324,7 +324,8 @@ function paintDiag(){
   if (!d) return;
   const ks = Object.keys(DIAG);
   if (!ks.length) { d.textContent = ''; return; }
-  d.innerHTML = ks.map(k => {
+  const entry = `<span style="color:#3f5566">${esc(location.host)}${esc(location.pathname)}</span> · `;
+  d.innerHTML = entry + ks.map(k => {
     const nm = k.replace(/^\/api\/nebula\/?(\?.*)?$/, 'root').replace(/^\/api\/nebula\//, '')
                  .replace(/^\/nebula\/data\//, '').replace(/\?.*/, '') || 'root';
     const v = DIAG[k];
@@ -734,7 +735,7 @@ async function fetchDocs(node){
   const lim = S.W < 820 ? 18 : 14;
   // 手机上这条请求慢一点就会让整页空白（以前是 await 之后才画卡片），所以必须设超时
   const qs = 'node=' + encodeURIComponent(node) + '&limit=' + lim;
-  const r = await fetchJSON(['/api/nebula/list?' + qs, '/nebula/data/list?' + qs], 8000);
+  const r = await fetchJSON(['/api/nebula/list?' + qs, '/nebula/data/list?' + qs, '/nebula/list?' + qs], 8000);
   paintDiag();
   if (r.err) return { items: [], total: 0, err: r.err };
   const j = r.data;
@@ -844,7 +845,7 @@ function topOf(cl){
 /* 关系图 1.1MB，手机网络下可能几秒；旧写法是 clearStage() 之后直接 await，
    请求一慢/一挂就整屏空白，而且没有任何提示（用户第二次截图就是这个状态） */
 async function loadGraph(){
-  const r = await fetchJSON(['/api/nebula', '/nebula/data/graph.json'], 20000);
+  const r = await fetchJSON(['/api/nebula', '/nebula/data/graph.json', '/nebula/graph'], 20000);
   paintDiag();
   if (r.err) { S.graphErr = r.err; return null; }
   const j = r.data;
@@ -1015,7 +1016,7 @@ async function openDoc(it){
   openDrawer('文档', short(it.name), '<div class="empty">读取中…</div>');
   let meta = {};
   { const qs = 'src=' + encodeURIComponent(it.path);
-    const r = await fetchJSON(['/api/nebula/doc?' + qs, '/nebula/data/doc?' + qs], 8000);
+    const r = await fetchJSON(['/api/nebula/doc?' + qs, '/nebula/data/doc?' + qs, '/nebula/doc?' + qs], 8000);
     if (r.data) meta = r.data; }
   const chain = meta.chain || [];
   const nb = meta.neighbors || [];
@@ -1100,8 +1101,22 @@ async function boot(){
   resize();
   requestAnimationFrame(loop);
   // 树骨架拿不到就明说，不要留一片空星空
+  // ①页面内嵌的树（服务端注入，连接口全被挡也能画）
+  const inlineEl = document.getElementById('__boot_tree');
+  if (inlineEl) {
+    try {
+      const tl = JSON.parse(inlineEl.textContent);
+      if (tl && (tl.domains || []).length) {
+        S.tree = tl;
+        DIAG['tree inline'] = 'ok';
+        paintDiag();
+        await renderCascade();
+        return;
+      }
+    } catch (e) { DIAG['tree inline'] = '解析失败'; }
+  }
   let why = '';
-  const t = await fetchJSON(['/api/nebula/tree', '/nebula/data/tree.json'], 12000);
+  const t = await fetchJSON(['/api/nebula/tree', '/nebula/data/tree.json', '/nebula/tree'], 12000);
   paintDiag();
   if (t.err) why = t.err;
   else if (!t.data || !(t.data.domains || []).length) why = '域列表为空 · ' + t.path;
