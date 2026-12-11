@@ -2210,3 +2210,17 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - **修后链路（手动触发）**：`upload_handler.kick_compile('selftest')` → `True`，`data/.compile_kick` 存在；4 秒后 `ps` 看到 `/bin/bash .../night_run.sh`(PID 38838，独立会话) 与 `./venv/bin/python night_worker.py 30 60`(38859)；`logs/night.log` 新行 `=== 夜间编译开始 W0/1 === 待编译=30 已编译=3486 图节点=17830`。
 - **两条进度分开了**：`GET /api/ingest/progress?force=1` 返回 `{'completed': 5547, 'total': 5547, 'percent': 100.0, 'compile': {'compiled': 3486, 'backlog': 2064, 'total': 5550, 'percent': 62.81, 'running': True, 'current': '3/30 ok=0 fail=3'}}`。
 - **cron 已生效**：`grep night_run /etc/cron.d/trim-kb` → `*/10 * * * * kevin /bin/bash .../night_run.sh`（模板 `deploy/reanchor.py` 同步改，避免下次重锚被冲回每小时）。
+
+## 2026-12-11 23:1x 用户：「我上传的是文件，文件夹因为我还没找着，所以没传」+ 首页那行编译进度
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-50b | ①首页新加的「进图谱」行把心跳原文 `3/30 ok=0 fail=3` 直接显示出来，像日志不像界面；`🧠 ⏸` 显示成方块 ②文档管理页根本没有「文件夹上传」的入口按钮 —— 用户明确说「没找着」 | ①`night_worker` 的心跳是机器可读的键值串（`<ts> 3/30 ok=0 fail=3`），后端没解析就透传给前端 ②本机 `fc-list | grep -ci emoji` = **0**，没有任何 emoji 字体，凡是 emoji 都落成方块（`🧠 📁 ⏸ 🗑 ✅ ❌ ⚠️` 全中）③按钮其实一直在（`⊞ 添加文件夹`），但措辞说的是「动作来源」不是「结果」，和左边 `＋ 添加文件` 并排时被当成同一件事；tooltip 也没提浏览器会二次确认 | ①`ingest_progress._compile_state` 解析心跳首段 `N/M` 与 `ok=`/`fail=`，吐 `done_now/total_now/ok_now/fail_now`；前端拼成「正在编第 12/30 份（本轮 成功 9、失败 3）」②本次改到的 emoji 全换符号：`🧠→◈`、`📁→⊞`、`⏸→‖`（与全站 `▤◈◇◷◆✦` 同一套）③按钮改「**⊞ 上传整个文件夹**」，tooltip 写明「里面所有文件连同子目录结构一起传上来；浏览器会再弹一次「上传全部文件」让你确认」，空目录提示同步改 | 已修 |
+
+**遗留（未修，已登记）**：全站还有 4 类 emoji 会显示成方块 —— `✅ 已生效` / `❌ 未生效` / `⚠️ 需重启` / `ℹ️ 仅显示`（系统设置页效果说明 5 处、模型服务连接测试 6 处）。它们不影响功能，但会出方块；换符号要连带改 6 处 JS 里的 `map` 和提示文字，属于独立一件事，下次一起做（`grep -n '✅\|❌\|⚠️\|ℹ️' templates/main.html`）。
+
+证据：
+- **前后对比（内网真浏览器，1440×900 与 390×844 两档，`docs/shots/s50/`）**：修前 `🧠 进图谱…` / `⊗ 入库进程当前未运行`（方块）；修后桌面单行 `◈ 进图谱（知识编译）3,495 / 5,559（62.9%） 还差 2,064 份没编 · 正在编第 12/30 份（本轮 成功 9、失败 3）`，手机折成两行同样可读，`desk_card.png` / `phone_card.png` 无方块。
+- **按钮**：`document.querySelectorAll('.fs-ops button')` → `['＋ 添加文件','⊞ 上传整个文件夹','▣ 新建文件夹','⌕ 查重当前目录','⇄ 移动','🗑 删除','⟳ 更新知识库','已下架 2']`；控制台 0 报错。
+- **巡检**：`tools/ui/audit.py`（17 页 × 13 档视口，含 nexus 星图 26 卡/星链 39 卡）末行 **`== FAIL: 0 ==`**，318 行全 ok。
+- **接口**：`GET /api/ingest/progress?force=1` → `compile={'compiled':3495,'backlog':2064,'percent':62.87,'running':True,'done_now':12,'total_now':30,'ok_now':9,'fail_now':3}`。
