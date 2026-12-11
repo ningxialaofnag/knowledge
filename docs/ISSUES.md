@@ -2078,3 +2078,16 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - 仿真手机把 `/api/nebula*` **全部 404**（模拟网关拦截）→ 页面自动退到 `/nebula/data/*`，仍画出 **42 张卡**，自检小字写 `tree HTTP 404 · tree.json ok 100ms · list HTTP 404 · list ok 203ms`，横幅不弹；正常链路下为 `tree ok 114ms · list ok 273ms`；
 - 版本戳升到 `v1211-1515`；提交 `6dd5ea6`；服务已 `./restart_app.sh` 重启。
 - 仍未确认的一环：手机到服务之间的实际链路（journal 里只有本机请求）。下次截图看右下角自检小字即可定位是哪一段断了。
+
+## 2026-12-11 15:20 用户截图：页面能开、版本戳正常，但两个数据接口都 404
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-38 | 手机新页面正常打开（标题「新版云图 · 逐层星链」、页头 `v1211-1515`），横幅写「知识树没取到：HTTP 404 /nebula/data/tree.json」，右下角自检 `tree HTTP 404 · tree.json HTTP 404` | 页面经远程访问/反向代理**挂在前缀下**（形如 `https://host/app/xxx/nebula/nexus`），而页面取数写死绝对路径 `/api/...`，一跳出前缀就被网关 404。SPA（`templates/main.html`）早用 `KB_ROOT` 处理过前缀，新页当初照抄了绝对路径，漏了这一层 | ①按 `location.pathname` 推根前缀 `ROOT`（`/nebula/nexus`→`''`、`/app/xxx/nebula/nexus`→`/app/xxx`），所有取数/正文预览统一 `withRoot()` ②树骨架改为**服务端内嵌**进 HTML（`__boot_tree`，插在主脚本之前），即使所有数据接口都被网关 404，L1→L2→L3 也画得出来 ③补一组两段无点别名 `/nebula/{tree,list,graph,doc,view}` ④自检小字首位显示入口 `host+path` | 已修 |
+
+证据：
+- 前缀反代实测（`/pp/*` → `127.0.0.1:8765/*`，前缀外一律 404）：打开 `http://127.0.0.1:8799/pp/nebula/nexus` → `ROOT='/pp'`、**42 张卡 / 14 篇文档**、`tree inline ok · list ok 254ms`、无横幅；直连 `/nebula/nexus` 同样 42 张卡；
+- 全接口封死实测（`/api/nebula*`、`/nebula/data/**`、`/nebula/tree`、`/nebula/list` 全 404）：仍画出 **29 张卡**（内嵌树），只有文档列显示「文档没取到 · 点我重试」；
+- `curl /nebula/nexus` 含 `id="__boot_tree"`（树 64KB）；`/nebula/tree` 200/135541B、`/nebula/graph` 200/1167557B；
+- 提交 `37a2471`（内嵌树+两段别名）、`a59ef11`（内嵌块插到主脚本之前）、`746e1cc`（前缀跟随）；
+- 教训：**新页面别写绝对路径**，取数一律 `withRoot()`；内嵌数据块必须排在主脚本之前。
