@@ -213,6 +213,7 @@ def _compile_state():
     dead = int(s.get('dead') or 0)
     total = compiled + backlog + dead
     running, current, ok_n, fail_n = False, '', 0, 0
+    done_now = total_now = 0
     try:
         with open(os.path.join(DATA_DIR, '.night.heartbeat'), encoding='utf-8') as f:
             raw = f.read().strip()
@@ -220,6 +221,13 @@ def _compile_state():
         if time.time() - float(_ts) < 300:      # 5 分钟内有心跳才算在跑
             running = True
             current = msg.strip()
+            # 心跳格式："3/30 ok=0 fail=3" —— 第一段是本批进度，解析成人话再给前端，
+            # 直接把 ok=0 fail=3 甩给用户，等于让他读日志。
+            parts = msg.split()
+            if parts and '/' in parts[0]:
+                a, b = parts[0].split('/', 1)
+                if a.isdigit() and b.isdigit():
+                    done_now, total_now = int(a), int(b)
             for tok, dst in (('ok=', 'ok_n'), ('fail=', 'fail_n')):
                 if tok in msg:
                     try:
@@ -243,6 +251,8 @@ def _compile_state():
         'percent': pct,
         'running': running,
         'current': current,
+        'done_now': done_now,
+        'total_now': total_now,
         'ok_now': ok_n,
         'fail_now': fail_n,
         'last_ok_at': s.get('last_ok_at') or '',
