@@ -2289,3 +2289,5 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - 英文界面同一行显示 `New session / new / Start a blank conversation`。
 - 安装结果 `plugin_manager install_bundle` → `application: applied, enabled: true, warnings: []`；profile 里是软链，改源码刷新页面即生效。
 - 附：DSH 启动日志里另有两个与本插件无关的旧问题（`@changfenhuang/dsh-genui` 加载失败 `ReactCurrentBatchConfig`、`ui-input-trigger` 的 office 源报 `rankByName is not a function`），已在交接单里登记，本次未动。
+
+| S-65 | DSH 网页每次启动都报 `web boot: warning: 1 entry did not activate`，插件页顶部一条红色横幅「本页面的插件未能完成同步：@changfenhuang/dsh-genui — TypeError: Cannot read properties of undefined (reading 'ReactCurrentBatchConfig')」 | 装的是 `@changfenhuang/dsh-genui` 0.17.0，它的客户端 bundle 读 React 内部字段 `ReactCurrentBatchConfig`；当前 DSH 0.2.3-alpha.4 的浏览器 React 运行时里这个内部已不可用 → 整块客户端模块 import 失败，GenUI 围栏（`dsh-ui`）不渲染 | 升级到 0.18.0（`plugin_manager remove_bundle` → `install_bundle @changfenhuang/dsh-genui@0.18.0`；该插件在 profile 里没有自定义 config，删了不丢配置） | 已修（实测：控制台出现 `[genui] client active; fence-channel=dom`，`did not activate` 与 genui import 失败都不再出现；插件页红色横幅消失；剩余 2 条 error 是 craft-anything 的 403，与本条无关） |
