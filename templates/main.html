@@ -2545,7 +2545,10 @@ async function loadDoctor(){
     d={verdict:'unknown',items:[],stale:true,hint:'读不到体检结论（/api/system/doctor）'};
   }
   const items=Array.isArray(d.items)?d.items:[];
-  const v=d.verdict||'unknown';
+  // 结论按「条目里最坏的那一条」算，不只信 verdict 字段：
+  // 数据是 cron 写的，万一两边打架（有 FAIL 却说 warn），要按最坏的显示。
+  const hasFail=items.some(x=>x&&x.level==='FAIL')||d.verdict==='fail';
+  const v=hasFail?'fail':(items.length?'warn':((d.verdict==='ok')?'ok':'unknown'));
   const stale=!!d.stale;
   dot.className='doctor-dot '+(stale&&v==='ok'?'stale':(v==='fail'?'fail':(v==='warn'?'warn':(v==='ok'?'ok':'stale'))));
   if(v==='ok') ver.textContent='全部正常';
