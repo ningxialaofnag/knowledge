@@ -858,6 +858,7 @@ async function send(){
 
   try {
     await ensureSession(text);
+    if ($('#topTitle').textContent === '新对话') $('#topTitle').textContent = text.slice(0, 30);
     const r = await fetch('/api/chat/stream', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({session_id: SID, text, attachments: atts, skill: curSkill || ''})
