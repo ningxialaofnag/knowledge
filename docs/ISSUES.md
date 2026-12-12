@@ -2291,3 +2291,32 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - 附：DSH 启动日志里另有两个与本插件无关的旧问题（`@changfenhuang/dsh-genui` 加载失败 `ReactCurrentBatchConfig`、`ui-input-trigger` 的 office 源报 `rankByName is not a function`），已在交接单里登记，本次未动。
 
 | S-65 | DSH 网页每次启动都报 `web boot: warning: 1 entry did not activate`，插件页顶部一条红色横幅「本页面的插件未能完成同步：@changfenhuang/dsh-genui — TypeError: Cannot read properties of undefined (reading 'ReactCurrentBatchConfig')」 | 装的是 `@changfenhuang/dsh-genui` 0.17.0，它的客户端 bundle 读 React 内部字段 `ReactCurrentBatchConfig`；当前 DSH 0.2.3-alpha.4 的浏览器 React 运行时里这个内部已不可用 → 整块客户端模块 import 失败，GenUI 围栏（`dsh-ui`）不渲染 | 升级到 0.18.0（`plugin_manager remove_bundle` → `install_bundle @changfenhuang/dsh-genui@0.18.0`；该插件在 profile 里没有自定义 config，删了不丢配置） | 已修（实测：控制台出现 `[genui] client active; fence-channel=dom`，`did not activate` 与 genui import 失败都不再出现；插件页红色横幅消失；剩余 2 条 error 是 craft-anything 的 403，与本条无关） |
+
+## 2026-12-12 16:xx 第二轮系统审计（用户：「查一下这个知识中枢，做一个审计，看看还有什么问题」）
+
+口径：先复跑四道门禁确认底线（`tools/pycheck.py`、`doctor.py`、62 个 `tests/*.py`、`tools/ui/audit.py --quick`），
+四条全绿（pycheck OK / doctor 全部正常 / 测试 0 失败 / UI `FAIL: 0`）。所以这一轮不是「哪里有红」，
+而是「门禁看不见的地方还有什么」。逐条都有实测证据。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-66 | 备份目录还在**迁移前的旧应用目录** `/vol2/@appdata/trim.openclaw/kb-backups`（9.9G、7 份快照）。旧应用目录只剩这一个文件夹，任何人清理「残留应用」就会把全部备份删掉；而且它和数据在同一块盘上（`md0` 单成员 RAID1，`lsblk` 只有一块 954G 的 sda），盘坏了两样一起没 | ①迁移时只搬了代码/数据，`data/.backup_root` 里那一行没跟着改（`kb_backup.sh` 优先读它）②这台机器已经只有一块盘了，所谓「备份放另一套阵列」不成立 | ①`mv` 到 `/vol2/@appdata/trim.knowledgehub/kb-backups`（同一文件系统，硬链接原样保留），`data/.backup_root` 改写，空的 `trim.openclaw/` 删掉 ②`doctor.py` 新增 **备份** 一行：最近快照多少小时前、超过 36 小时 WARN、与数据同盘时如实写「盘坏了一起没」、路径里含 `trim.openclaw` 直接 WARN ③`env.sh` 的 `kb_backup_root()` 口径不动（备份/恢复/手册共用一处） | 已修（`./kb_backup.sh --where` → 备份目录 `/vol2/@appdata/trim.knowledgehub/kb-backups`；`./kb_restore.sh --list` 能读到 20261212_033001；`du -sh` 仍 9.9G（硬链接没被打散）；doctor 输出「7 份，最近 20261212_033001（13 小时前）；⚠ 与数据同一块盘」） |
+| S-67 | 84 篇文档**永远**没有知识页（图谱里点进去是空的、没有类别标签），日志每天重复「另有 84 篇生成不了知识页，已搁置」 | 搁置是永久的：`page_fail[path]` 累到 2 就进 `shelved`，而 `docs_missing_pages(skip=shelved)` 之后再也不看它们。可当初失败的原因是**临时**的（OCR 引擎/模型当天出故障）。实测把「专家签字页.pdf」「专家评审意见.pdf」重新跑一遍 `knot.gen_page`，**一次就成功**（cat=规范、tags=4） | `night_worker` 加时间退避：`page_fail_at` 记时间，满 2 次先等 `RAG_PAGE_RETRY_DAYS`（默认 7 天），到点降回 1 次重试；本轮试过且没报失败的（=补成功）立刻清掉记录；日志把「已搁置」改成「另搁置 N 篇（7 天后复查）」 | 已修（新增 `tests/test_audit_1212.py` 断言 `PAGE_RETRY_S=604800`、`page_fail_at` 存在、成功会清记录；升级后第一轮会把 84 篇挨个复查一次，之后按一周退避） |
+| S-68 | `bulk_ingest.release_paddle()` 名义上是「跑完 OCR 队列放掉内存」，实际把**本进程之后的 OCR 全判死**：弹掉 `sys.modules` 里的 paddle/paddleocr 后，下一次 `get_ocr()` 必炸 `ModuleNotFoundError: No module named 'paddle.base.libpaddle.pir'`。表现为扫描件 OCR 全返回空串 → 知识页「内容不足」→ 被搁置 | paddle 的 C 扩展全局状态不会因为弹模块而消失（ADR-64 自己写过「只有换一个新进程才干净」），`release_paddle()` 却用了 `reset_paddle()`。实测复现：`get_ocr()` → `reset_ocr()` → `get_ocr()` 直接抛上面的错；而只丢实例（`release_ocr()`）再取，正常返回 | `release_paddle()` 改成只调 `ocr_engine.release_ocr()`（丢实例 + gc + malloc_trim），不碰 `sys.modules`；`reset_paddle()` 只留给「引擎真坏了」那条路径（那里本来就有连击上限、到点退出换进程） | 已修（`tests/test_audit_1212.py`：调了 `release_ocr`、paddle 模块仍在、`release_paddle` 函数体里不再出现 `reset_paddle()`） |
+| S-69 | 每天十几份扫描 PDF 走到「OCR 超时(180s)，返回已识别部分」，正文只剩前几页；下次重跑又从第 0 页开始，永远补不全，最后都进 `page_fail` | 超时是**一份一律 180 秒**，而实测密排扫描件一页就要 45~90 秒（今天实测 1 页 98 秒出 1317 字），30 页的扫描件 20 分钟都跑不完 | `ocr_engine._ocr_budget(n_pages)`：base 仍 180 秒，按页放宽 `RAG_OCR_PER_PAGE`（默认 30 秒/页），上限 `RAG_OCR_TIMEOUT_MAX`（默认 1200 秒）；`ocr_pdf`/`ocr_docx` 改成**先打开文档数页数、再上闹钟**（原来打开前就按 180 秒上了） | 已修（`_ocr_budget(1)=180 / 40=1200 / 5=180`，`RAG_OCR_TIMEOUT=0` 仍表示不限时；实测 `ocr_pdf('sources/workdocs/11.pdf', max_pages=1)` 耗时 98.2s、识别 1317 字、首页文本正常） |
+| S-70 | `logs/night.log` 白天编译一小时刷十几条 `INFO markitdown 失败 …: No converter attempted`，同一份 `.doc` 一天 16 条；而真正的坏文件（WPS 快存、没有正文）混在里面看不出来 | 日志是「markitdown 抛异常就记」，可 `.doc/.wps` 本来就靠 catdoc/antiword 兜底，紧接着就解析成功了 —— 记的是「中间步骤失败」，不是「这份文件不行」 | 只在**所有兜底都拿不到正文**（<100 字）时记一条 `WARNING 解析不出正文 xxx（markitdown: …）`；`convert_to_md` 里 OCR 结果改为赋值而不是提前 return，保证这条判断在最后统一做 | 已修（实测 `国电电力水电智慧企业建设规范.doc` 解析 192645 字，日志里 0 条「markitdown 失败」；`调研计划及内容.doc`（WPS 快存、正文流为空）解析 0 字并记 1 条「解析不出正文」）。顺带确认：`sources` 下 497 个 `.doc` 里只有 3 个真没正文，其余都能解析 |
+| S-71 | 一天 159 次「LLM 空回复：思维链吃满 4000 tokens，预算翻到 8000 重试」——每一轮都要白等一次往返才发现要 8000，等于每天重复交 159 次同样的学费 | S-53 只修了「空回复不能当成功」，预算翻倍是**临时**的，翻倍成功这个事实没被记住，下一次调用又从 4000 起步 | `llm_client` 加「起步预算记忆」`_BUDGET_HINT`：某次翻倍后真出了正文，就记住这个预算，下次同类调用（`max_tokens >= 2000`）直接从它起步；小调用（只回 OK 之类）不抬；上限仍受 `RAG_LLM_TOKEN_CAP` 约束 | 已修（`tests/test_llm_empty.py` 新增两段：第二次调用直接 `max_tokens=8000` 起步；`max_tokens=20` 的调用保持 20。全文件 ALL PASS） |
+| S-72 | `data/` 里躺着 3 个 **0 字节** 的 `kb.db` / `settings.db` / `wiki.db`（12-06、12-09 留下），全仓代码/模板/前端**零引用**；`bulk_ingest_state.shard0/1.json` 停在 `status=running`、pid 早就没了，任何人翻 `data/` 都会被误导成「还有分片在跑」 | SQLite 那套是早期实现，换 JSON/LanceDB 后没清；分片从多片并成 1 片时，旧分片的终态没写（进程被 kill 在 finally 之前） | 3 个空库 + 2 个残留状态文件 → `attic/bak-20261212/`（不入库，留档可查）；两个 state 改 `status=finished` 并写 `note` 说明；`doctor.py` 新增 **分片状态** 行，进程不在却写着 running 时报出来 | 已修（`ls data/*.db` 已无输出；doctor 不再出现「分片1心跳…残留状态」，也不再出现「分片状态」告警） |
+| S-73 | `GET /favicon.ico` 一周 262 次 404（近 7 天 4xx 里占绝大多数），真 4xx 被埋；另外 `/api/watch/status`、`/api/thermal/status`、`/graph`、`/static/nebula3d.html` 的 404 全部**零引用**（代码里搜不到调用者，是旧版页面/书签在轮询），不是缺陷 | 没有 favicon 路由，浏览器默认就会去要 | `app.py` 加 `/favicon.ico` → `static/icon-192.png`（24 小时缓存） | 已修（重启后 `curl -o /dev/null -w '%{http_code}'` 待验） |
+
+**审计里确认「不是 bug」的四项**
+
+1. `logs/night.log` 里 1428 条 `IndentationError`、645 条 MinerU 未启动、519 条 OCR `PDX ... initialized` 全是 **12-03/12-04 的旧记录**（路径还是迁移前的 `trim.openclaw`），当天 0 条；日志按大小轮转，不是没轮转。
+2. `kb_collect.py` 的 236 条 `NameError: name 'config' is not defined` 停在 12-08 11:30 之前，之后每 10 分钟正常输出「新收 0 跳过 15」（当前无此错）。
+3. `compact_db --if-needed` 一直说「不用合并（碎片 29 / 版本 62 / 317MB）」是对的：阈值 `files>80 或 versions>1000`，且距上次合并不到 0.5 小时会跳过。
+4. `kb_backup.sh` 的 `index_backed_up: false` 是 2026-12-07 有意为之（lancedb 1.6~2.7G，14 份快照要白占几十 G，索引可重建），不是漏备。
+
+**审计里如实列出的两个「环境问题」，代码侧无解**
+
+1. 本机**只有一块盘**（`lsblk`：sda 954G → md0 单成员 RAID1 → btrfs /vol2），数据、代码、备份全在它上面；之前记忆里的 `/vol1` 44T 阵列**已经不存在**（`ls /vol1` 报 No such file）。要真正容灾只能加盘或外接备份。
+2. 对话语料里能检索到用户自己的 DeepSeek API Key 原文（`data/conversations/2026-06-16.json` 等，当年是助手把配置示例整段写进对话）。私有 NAS 自用、风险可控，但检索/知识页会把它带出来；要清得连历史语料一起脱敏重导，属破坏性操作，按「不擅自改用户数据」留着，等用户发话。

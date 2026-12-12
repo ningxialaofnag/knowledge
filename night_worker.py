@@ -18,6 +18,11 @@ MAX_ATTEMPTS = int(os.environ.get('RAG_MAX_COMPILE_ATTEMPTS', '3'))
 # 连续多少篇「大模型调不通」就判定为服务故障、中止本批；中止后歇多久再把锁交还 night_run.sh。
 LLM_STREAK_MAX = int(os.environ.get('RAG_LLM_STREAK_MAX', '3'))
 LLM_BACKOFF_S = int(os.environ.get('RAG_LLM_BACKOFF_S', '300'))
+# 知识页「搁置」多久再复查一次。2026-12-12 审计：搁置原来是永久的（同一份文件失败满 2 次
+# 就再也不看），可是 84 篇搁置里有一批当时只是 OCR/模型临时故障 —— 复查当天就能生成，
+# 「专家签字页.pdf」「专家评审意见.pdf」实测都在复查时一次成功。永久判死等于这些文档
+# 永远没有类别标签、图谱里点进去是空的。
+PAGE_RETRY_S = int(os.environ.get('RAG_PAGE_RETRY_DAYS', '7')) * 86400
 # 白天模式（night_run.sh 在夜间窗口之外用）：不跑 OCR，所以不占 CPU；
 # 没有文字层的扫描件不记失败，留给夜里。2026-12-07 审计：此前只有夜里才编译，
 # 白天新进来的文档要等到 18:00 才进图谱 —— 用户要的是「有更新就更新」。
@@ -714,11 +719,27 @@ def main():
                 # 解析不了、生成不出知识页的文档记一下次数：满两次先搁置（2026-12-08 实测：这类失败每次要耗一两分钟，
                 # 不搁置的话每批都在同样的几篇上白耗时间）
                 page_fail = state.setdefault('page_fail', {})
-                shelved = {p for p, c in page_fail.items() if int(c or 0) >= 2}
+                # 搁置不是永久：满 2 次先等 PAGE_RETRY_S（默认一周），到点降回 1 次再试。
+                # 试成功就把记录清掉，失败会重新记满 2 次、再等一周 —— 既不白耗时间，
+                # 也不把「当时环境坏了」当成「这份文档永远不行」。
+                _fail_at = state.setdefault('page_fail_at', {})
+                _now_ts = time.time()
+                shelved = set()
+                for _p, _c in list(page_fail.items()):
+                    if int(_c or 0) < 2:
+                        continue
+                    if _now_ts - float(_fail_at.get(_p) or 0) < PAGE_RETRY_S:
+                        shelved.add(_p)
+                    else:
+                        page_fail[_p] = 1            # 到点了：当「复查」再试一次
                 want = gt.docs_missing_pages(graph, limit=max_docs, first=todo, skip=shelved)
                 if want:
-                    def _page_failed(path, _pf=page_fail):
+                    _failed_now = set()
+
+                    def _page_failed(path, _pf=page_fail, _at=_fail_at, _fn=_failed_now):
                         _pf[path] = int(_pf.get(path, 0) or 0) + 1
+                        _at[path] = time.time()
+                        _fn.add(path)
                     # 补知识页也可能跑 OCR：温度偏高先等（最多 5 分钟），等不下来这一批先不补
                     _w, _cool_ok = wait_cool(300)
                     made = pfail = stopped = 0
@@ -727,10 +748,17 @@ def main():
                             want, allow_ocr=not DAY_MODE, limit_s=(600 if DAY_MODE else 1200), on_fail=_page_failed)
                     else:
                         log('温度偏高，这一批先不补知识页（下一批再补）')
+                    # 本轮试过且没报失败的，就是补成功了：把搁置记录清掉，
+                    # 否则下次还会被当「试满两次」再等一周。
+                    for _p in list(want):
+                        if _p not in _failed_now:
+                            page_fail.pop(_p, None)
+                            _fail_at.pop(_p, None)
                     if made or pfail:
                         log(f'补知识页：{made} 篇' + (f'，失败 {pfail} 篇' if pfail else '')
                             + ('，连续失败已中止' if stopped else '')
-                            + (f'；另有 {len(shelved)} 篇生成不了知识页，已搁置' if shelved else ''))
+                            + (f'；另搁置 {len(shelved)} 篇（{PAGE_RETRY_S // 86400} 天后复查）'
+                               if shelved else ''))
         except Exception as e:
             log(f'!! 补知识页失败（不影响编译）: {e}')
         graph_dirty = _stamp_categories(graph) or graph_dirty

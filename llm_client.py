@@ -15,6 +15,13 @@ TIMEOUT = int(os.environ.get('RAG_LLM_TIMEOUT', '180'))
 # 空回复时把 max_tokens 翻倍的硬上限：推理模型偶尔把整份预算花在思维链上，
 # 翻倍一次通常就够；再高只是白烧 token（2026-12-12 实测 4000→8000 即出正文）。
 _TOKEN_CAP = int(os.environ.get('RAG_LLM_TOKEN_CAP', '16000'))
+# 推理模型的「起步预算记忆」：翻倍成功过一次，就说明这个模型的思维链确实要这么多，
+# 下次同类调用直接从那个预算起步，别再白烧一轮。
+# 2026-12-12 审计：一天 159 次「4000 空回复 → 8000 重试」，每次白等一次往返。
+# 只对「像生成任务」的调用生效（max_tokens >= _HINT_MIN_TOKENS），
+# 免得把「只回复 OK」这种小调用也抬到 8000。
+_HINT_MIN_TOKENS = int(os.environ.get('RAG_LLM_HINT_MIN', '2000'))
+_BUDGET_HINT = 0
 
 # LLM 端点的代理策略。默认「绕过系统代理」：NAS 上常见全局 HTTP_PROXY 只为跑别的
 # 服务，而它往往一挡就是 403 Tunnel forbidden，把模型调用一起打挂。
@@ -95,6 +102,7 @@ def _decode_http_error(e):
 
 
 def _chat_openai(p, messages, model, temperature, max_tokens, retries, extra=None):
+    global _BUDGET_HINT
     base, key = p['baseUrl'], p['apiKey']
     body = {
         'model': model or p.get('model'),
@@ -106,6 +114,8 @@ def _chat_openai(p, messages, model, temperature, max_tokens, retries, extra=Non
         body.update(extra)
     last_err = None
     cur_max = int(max_tokens or 0)
+    if _BUDGET_HINT and cur_max >= _HINT_MIN_TOKENS and cur_max < _BUDGET_HINT:
+        cur_max = min(_BUDGET_HINT, _TOKEN_CAP)
     for attempt in range(max(1, retries)):
         if cur_max:
             body['max_tokens'] = cur_max
@@ -121,6 +131,9 @@ def _chat_openai(p, messages, model, temperature, max_tokens, retries, extra=Non
             ch = (d.get('choices') or [{}])[0] or {}
             content = ((ch.get('message') or {}).get('content') or '')
             if content.strip():
+                # 这次是（可能在加预算之后）真出了正文：记住这个预算当下次的起点。
+                if cur_max >= _HINT_MIN_TOKENS:
+                    _BUDGET_HINT = max(_BUDGET_HINT, cur_max)
                 return content
             # 空 content 不能当成功返回（2026-12-12 实测：知识页补页连续 357 次「解析失败」）。
             # 原因只有一个：推理模型把 max_tokens 全花在思维链上，finish_reason=length、
@@ -133,6 +146,8 @@ def _chat_openai(p, messages, model, temperature, max_tokens, retries, extra=Non
                         f' reasoning_tokens={reasoning}）')
             if finish == 'length' and 0 < cur_max < _TOKEN_CAP:
                 cur_max = min(cur_max * 2, _TOKEN_CAP)
+                if cur_max >= _HINT_MIN_TOKENS:
+                    _BUDGET_HINT = max(_BUDGET_HINT, cur_max)
                 ru.log.warning('LLM 空回复：思维链吃满 %s tokens，预算翻到 %s 重试',
                                body.get('max_tokens'), cur_max)
                 continue

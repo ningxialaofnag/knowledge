@@ -210,11 +210,12 @@ def convert_to_md(path, allow_ocr=True):
             if r and r.strip():
                 return r
     text = ''
+    md_err = ''
     try:
         from markitdown import MarkItDown
         text = MarkItDown().convert(path).text_content or ''
     except Exception as e:
-        ru.log.info('markitdown 失败 %s: %s', os.path.basename(path), str(e)[:120])
+        md_err = str(e)[:120]
     if ext in ('.doc', '.wps') and len(text.strip()) < 100:
         text = _legacy_doc_text(path) or text
     # 格式与后缀不符 / zip 损坏 / markitdown 崩溃 -> 直读 OOXML 部件
@@ -230,7 +231,13 @@ def convert_to_md(path, allow_ocr=True):
     if allow_ocr and len((text or '').strip()) < 100:
         ocr_text = ocr_fallback(path)
         if ocr_text and len(ocr_text.strip()) > len((text or '').strip()):
-            return ocr_text
+            text = ocr_text
+    # 只有真的没解析出正文才记一条。2026-12-12 审计：原来的 INFO 是「markitdown 抛异常就记」，
+    # 而 .doc/.wps 本来就靠 catdoc/antiword 兜底（紧接着就解析成功），结果白天编译一小时
+    # 刷十几条「markitdown 失败」，把「这份真没正文」埋在噪声里（同一份 doc 一天 16 条）。
+    if len((text or '').strip()) < 100:
+        ru.log.warning('解析不出正文 %s（markitdown: %s）', os.path.basename(path),
+                       md_err or '空')
     return text
 
 

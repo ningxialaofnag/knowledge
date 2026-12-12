@@ -402,8 +402,20 @@ def release_paddle():
 
     实测（2026-12-07）：普通入库阶段 RSS 2.4GB，一进 OCR 队列就 3.5GB 并一直挂着。
     OCR 是成批来的，留着重用不值得 —— 下次 get_ocr() 重新加载约 10 秒。
+
+    2026-12-12 审计：这里原来调 reset_paddle（弹掉 sys.modules 里的 paddle/paddleocr）。
+    实测弹出模块后再 `get_ocr()` 必然炸：
+        ModuleNotFoundError: No module named 'paddle.base.libpaddle.pir'; ... is not a package
+    —— paddle 的 C 扩展全局状态不会因为弹模块而消失，重新 import 只会撞墙（ADR-64 自己
+    写过「只有换一个新进程才干净」）。于是「跑完一批 OCR 释放内存」等于把本进程之后的
+    所有 OCR 判死（扫描件全返回空串、知识页「内容不足」）。
+    现在只丢实例（`release_ocr`），不动 sys.modules；真要救坏引擎才走 reset_paddle 那条路。
     """
-    reset_paddle()
+    try:
+        import ocr_engine
+        ocr_engine.release_ocr()
+    except Exception:       # noqa: BLE001  —— 放内存失败不该拖垮流程
+        pass
     try:
         import gc
         gc.collect()

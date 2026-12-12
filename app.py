@@ -2974,6 +2974,13 @@ def _gzip_response(resp):
     return resp
 
 
+@app.route('/favicon.ico')
+def favicon():
+    """浏览器默认会要 /favicon.ico；没有就 404，一周 262 条噪声把真 4xx 埋了（2026-12-12 审计）。"""
+    return send_from_directory(os.path.join(BASE, 'static'), 'icon-192.png',
+                               max_age=86400, conditional=True)
+
+
 @app.route('/static/<path:fn>')
 def static_files(fn):
     resp = send_from_directory(os.path.join(BASE, 'static'), fn, max_age=3600, conditional=True)
