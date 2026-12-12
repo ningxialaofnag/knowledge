@@ -2339,3 +2339,31 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 2. `kb_entry_health.sh` 的 `entry_health.log` 停在 12-08 是正常的：4 天没有需要修的应用中心状态。
 
 **还剩的看护缺口（登记，不是本轮）**：`doctor.py` 自己没有心跳（它由 cron 每 30 分钟跑，挂了就没人跑体检）；`kb_snapshot.sh` 无独立心跳。前者可以在 `health_guard.sh` 里加一条「doctor 输出文件超过 2 小时没更新就告警」，后者要改脚本内部逻辑，都排在下一批。
+
+## 2026-12-12 17:3x 第三轮续：把「看护」自己补上（S-77～S-81）
+
+上一轮修的是「哪条链路没人看着」，这一轮接着修**看护机制自身的洞**：记录有了却没人读、看护自己挂了没人管、
+手机入口坏了没人拦。五条全部有实测证据。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-77 | `logs/cron.log` 里「结论:」出现 **262 次**、全文 8096 行；而 `! 分片1心跳 8280 分钟没更新状态（卡在 ）` 这条真警告在里面躺了 **5 天多**没人处理 | cron 每 30 分钟把 doctor 整份 40 多行输出 `cat` 进日志（退出码 2 也触发 `||`），一天 48 份、一周 300 多份几乎一样。**记录是存在的，但「同一个问题第 262 次」和「新问题」长得一样**，刷屏本身就是沉默 | 新增 `tools/warn_ledger.py`：按 (级别,名字) 去重，数字抹平后比较，只记 **新增 / 变化 / 仍在（24 小时提醒一次）/ 消失** 四类，写 `logs/doctor-warn.log`；`doctor.py` 加 `--brief`（cron 用：只打异常行 + 写台账，默认模式仍只读）；`deploy/reanchor.py` 模板同步改，防下次重锚冲掉 | 已修（`tests/test_doctor_warn.py` 26/0；实测三轮：制造故障→`警告台账 +1 条`[新增] → 重复一轮 → 不写 → 恢复 → `[消失]`；cron.log 行数 8096→8096 不再增长） |
+| S-78 | 体检结论只落在 `/tmp/kb_doctor.out` 和日志里，**网页没有任何一处显示**；体检自己停摆也没人知道 | 看护链路的最后一公里是断的：结论写文件就结束，没有出口通向用户每天会看的地方 | `doctor.py --brief` 额外写 `data/doctor_last.json`（结论/时间/非正常条目）；新增 `tools/doctor_report.py` 判定停摆（>2 小时没更新）；`app.py` 加只读端点 `/api/system/doctor`；仪表盘入库进度下方加「系统体检」卡（状态点 + 结论 + 最近体检时间 + 最多 4 条明细），60 秒轮询 | 已修（`curl /api/system/doctor` → `verdict=ok / stale=false`；停摆验证：把时间改到 3 小时前 → `stale=true`、`hint=体检已经 180 分钟没更新`；截图见 `shots/ui-audit/1440x900_dash.png`） |
+| S-78b | 卡片只读 `verdict` 字段：条目里明明有一条 `FAIL`，卡片却显示「基本正常，3 项提醒」+ 黄点；「3 项」还把故障和提醒混在一起数 | 把结论字段当成唯一真相，而页面真正要回答的是「有没有事」；数据是 cron 写的，两边万一对不上，界面会往**轻**的方向报 | 改按条目里最坏的一条定级（`items` 有 FAIL 或 `verdict=fail` 即判故障），文案分开数：`1 项故障需要处理，另有 2 项提醒` | 已修（注入 1 FAIL + 2 WARN → 红点 + 上面那句；`audit.py --pages dash` 两档 `== FAIL: 0 ==`）。**注**：这两次改动落进了 cron 自动存档的两条 snapshot 提交（`b5b9767`、`291b41c`），没单独语义化提交 |
+| S-79 | 设置页「手机访问」无条件显示 `http://127.0.0.1:8765` 并给出一张二维码；本机探测不到内网地址时，手机扫了**打不开任何东西**，页面却一切正常。另外 `mobile_pair.py` 570 行、七条路由、微信六种状态，**一个测试都没有** | `_lan_ip()` 探测失败时静默退回 `127.0.0.1`，调用方分不清「探测失败」和「真地址」；手机配对是用户每天在用的入口，改坏了没有任何门禁能拦住 | `api_mobile_channels` 增加 `lan.ok` / `lan.hint`；`/api/mobile/qr?channel=lan` 无内网地址时返回 **503**（不再给一张打不开的码）；设置页显示原因并隐藏二维码；新增 `tests/test_mobile_pair.py`（令牌 0600、六种状态、七条路由、lan 探测两种结果） | 已修（`tests/test_mobile_pair.py` 24/0；实测 `lan = {ok: true, ip: 192.168.1.18, ...}`；`audit.py --pages settings` 两档 `== FAIL: 0 ==`） |
+| S-80 | `conv_graph.py` 每天把对话整理成决策/想法/实体/概念写进图谱，成果直接出现在首页统计和知识图谱里，**0 个测试** | 抽取失败是「静默丢知识」：解析不出就当没抽到，图谱里少一批节点，没人会发现少了什么 | 新增 `tests/test_conv_graph.py`：`slug` 节点 id 稳定性、`parse_json` 五种输入（json 代码围栏 / 裸 JSON / 空 / 非 JSON）、`heuristic_extract` 长度与条数上限与 evidence、`match_labels` 排序与封顶、`extraction_kinds` 三个开关组合 | 已修（23/0 ALL PASS） |
+| S-81 | ①`kb_snapshot.sh` 挂了的时候工作区**恰恰是干净的**，doctor 的「版本库」一行永远 ✓ —— 一个坏掉的自动存档看起来很健康 ②`doctor.py` 自己没有心跳，它挂了没有任何东西报警（报警的活儿本来就归它干） | ①判据错在「脏不脏」而不是「多久没提交」②看护是单向的：doctor 盯 16 条 cron 链路，但没人盯 doctor 自己 | ①新增 `tools/repo_health.py`（阈值 `KB_COMMIT_STALE_H` 默认 3 小时）：工作区干净但超过阈值没提交 → 报 WARN 并点名 `kb_snapshot.sh` ②`health_guard.sh` 新增 5.4c：`data/doctor_last.json` 超过 2 小时没更新就写 `[ALERT]`（30 分钟节流，恢复清标记） | 已修（实测三场：3 小时前旧结论 → `[ALERT] 体检停摆 180 分钟`；连跑第二遍只记 1 条；恢复后标记自动删；文件不存在 → `体检从没跑过…看护等于闭着眼`。`KB_COMMIT_STALE_H=0.0001` 在干净工作区 → `! 版本库 最近提交 0.0 小时前…`；`tests/test_doctor_warn.py` 26/0 含 [13]~[13d]） |
+
+**这一轮更正上一版的三个判断（写下来免得下一任照错的做）**
+
+1. **`/api/agent/ask` 不是「旧版问答、与 `/api/ask` 重复」**：它先做意图分类（`writing_v2.intent.classify`），判断是「派活」就进 `writing_v2.pipeline.run_task` 六步流水线，只有提问才走 RAG。它是**唯一**能派活的入口，删了等于砍功能。前端 0 引用只说明页面还没接，不是死代码。HANDOFF 0.0.31 的 P2 那条作废。
+2. **体检结论此前并非「没人记录」**：cron 的 `|| cat` 一直在记，问题是 262 份重复把真警告埋了。所以 S-77 修的是「记了没人读得到」，不是「没记」。
+3. **告警出口本来就空**：`KB_ALERT_WEBHOOK` / `KB_ALERT_CMD` 都没配（`env.sh` 里 0 条），三条告警腿（`guard.log`、`stability.log`、`channels/watchdog.py` 的 alert.json）**全部只落盘**。这不是 bug 是入口没开；要手机能响，配一条 webhook 即可，见 HANDOFF 末尾。
+
+**这一轮之后还剩什么**
+
+- `scripts/dsh_guard.sh` 已有测试（S-75 的 `tests/test_audit_1212.py` [6]），**不再是无测试模块**。
+- 仍然无测试的：`graph_server.py` / `graph_tools.py` / `graph_view.py`（星图渲染侧，主要是浏览器里才跑得起来的逻辑，靠 `tools/ui/audit.py` 兜）。
+- Q-125（DSH 页面内嵌进知识中枢）要重启 `dsh-web`，会断掉正在用的会话 → 等用户定时机。
+- 星图遗留 10 项（性能目标、逐级出现、真机触屏、两页引擎各一份）属于独立工程，见 1672 行那一段。
+- 环境性：本机单盘、对话语料含 API Key 原文（详见 0.0.30 节）。

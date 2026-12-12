@@ -109,7 +109,10 @@ def main():
     env = dict(os.environ)
     env.update({'RAG_PORT': '9', 'RAG_API_PORT': '9',          # 必然连不上 → FAIL
                 'KB_DOCTOR_WARN_LOG': os.path.join(tmp, 'e2e.log'),
-                'KB_DOCTOR_WARN_STATE': os.path.join(tmp, 'e2e-state.json')})
+                'KB_DOCTOR_WARN_STATE': os.path.join(tmp, 'e2e-state.json'),
+                # 结论文件也必须指到临时目录：这里故意造了 4 个假 FAIL，
+                # 漏指就会把「上次体检 4 项故障」写进真 data/，首页卡片直接变红。
+                'KB_DOCTOR_LAST': os.path.join(tmp, 'e2e-last.json')})
     py = os.path.join(ROOT, 'venv', 'bin', 'python')
     p = subprocess.run([py, os.path.join(ROOT, 'doctor.py'), '--brief'],
                        capture_output=True, text=True, timeout=180, env=env, cwd=ROOT)
@@ -120,6 +123,9 @@ def main():
     check('[10c] 有 FAIL 时退出码 1', p.returncode == 1, p.returncode)
     e2e = read(os.path.join(tmp, 'e2e.log'))
     check('[10d] --brief 真把 FAIL 记进台账', 'FAIL' in e2e and '[新增]' in e2e, e2e[:200])
+    last = json.load(open(os.path.join(tmp, 'e2e-last.json'), encoding='utf-8'))
+    check('[10e] --brief 写出结论文件（含假 FAIL）',
+          last.get('verdict') == 'fail' and len(last.get('items') or []) == 4, last.get('verdict'))
 
     # ---- 11. 不带 --brief 时只读，不写台账 ----
     p2 = subprocess.run([py, os.path.join(ROOT, 'doctor.py')],
@@ -128,6 +134,9 @@ def main():
           any(ln.startswith('✓ ') for ln in p2.stdout.splitlines()), p2.stdout[:120])
     check('[11b] 默认模式不碰台账（只读原则）',
           read(os.path.join(tmp, 'e2e.log')) == e2e, '台账被默认模式改了')
+    check('[11c] 默认模式也不碰结论文件（只读原则）',
+          json.load(open(os.path.join(tmp, 'e2e-last.json'), encoding='utf-8')) == last,
+          '结论文件被默认模式改了')
 
     # ---- 12. 网页读的那份结论（tools/doctor_report.py）----
     from tools import doctor_report
