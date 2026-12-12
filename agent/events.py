@@ -32,6 +32,7 @@ THINKING = 'thinking'          # 推理过程（模型支持时）
 TOOL_CALL = 'tool_call'        # 模型请求调用工具
 TOOL_RESULT = 'tool_result'    # 工具执行结果
 PROGRESS = 'progress'          # 长任务进度（工具内部上报）
+SKILL = 'skill'                # 本轮加载了哪个技能（前端显示小标签）
 FILE = 'file'                  # 工具产出的文件（前端渲染下载卡）
 USAGE = 'usage'                # token 用量
 RUN_END = 'run_end'
@@ -69,6 +70,10 @@ def ev_text_delta(text: str) -> dict:
 
 def ev_text(text: str) -> dict:
     return _ev(TEXT, text=text)
+
+
+def ev_skill(skill_id: str, name: str, reason: str = 'auto') -> dict:
+    return _ev(SKILL, id=skill_id, name=name, reason=reason)
 
 
 def ev_thinking(text: str) -> dict:

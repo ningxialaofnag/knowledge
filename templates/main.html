@@ -1065,6 +1065,28 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 @media(max-width:760px){.cs-path input{min-width:100%}}
 /* 手机档：单列；标题右侧那句提示在 390px 上会被挤成三行折字，直接收掉 */
 @media(max-width:760px){.mb-grid{grid-template-columns:1fr}.mb-qr img{width:200px;height:200px}#mbHint{display:none}}
+/* 10 技能库：一个技能一张卡（开关 + 预览 + 编辑）。手机档单列，
+   描述在 390px 上三行折字，用 line-clamp 收住。 */
+.sk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.sk-card{border:1px solid rgba(255,255,255,.06);border-radius:11px;padding:12px 13px;background:rgba(255,255,255,.018);display:flex;flex-direction:column;gap:7px}
+.sk-card.off{opacity:.52}
+.sk-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sk-hd b{font-size:13px;color:#e6f0fb}
+.sk-id{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;color:var(--cyan);background:rgba(77,171,247,.1);border-radius:5px;padding:1px 6px}
+.sk-tag{font-size:9.5px;padding:1px 7px;border-radius:20px;border:1px solid rgba(255,255,255,.1);color:#9fb4ca;white-space:nowrap}
+.sk-tag.user{color:#f5c26b;border-color:rgba(245,194,107,.3)}
+.sk-desc{font-size:11px;line-height:1.7;color:var(--dim);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:34px}
+.sk-tri{font-size:10px;color:#6f8aa4;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sk-ft{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:2px}
+.sk-note{margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,.05);font-size:10.5px;line-height:1.8;color:#6f8aa4}
+.sk-note code{background:rgba(255,255,255,.06);padding:1px 5px;border-radius:4px;font-size:10px}
+.switch{position:relative;display:inline-block;width:38px;height:21px;flex:0 0 38px}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;background:rgba(255,255,255,.12);border-radius:20px;transition:.18s;cursor:pointer}
+.switch span:before{content:'';position:absolute;width:15px;height:15px;left:3px;top:3px;background:#cfe3f7;border-radius:50%;transition:.18s}
+.switch input:checked + span{background:rgba(62,207,142,.55)}
+.switch input:checked + span:before{transform:translateX(17px);background:#0f1720}
+@media(max-width:760px){.sk-grid{grid-template-columns:1fr}}
 @media(max-width:1100px){.settings-toolbar{position:static}.form-grid{grid-template-columns:1fr}}
 
 /* ================= 知识图谱（新版云图 / 神经图，iframe 内嵌） ================= */
@@ -1733,7 +1755,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <span class="badge">证据驱动</span>
               <button class="btn sm agent-panel-btn" onclick="toggleAgentPanel('side')" title="历史对话">☰ 历史</button>
               <button class="btn sm agent-panel-btn" onclick="toggleAgentPanel('right')" title="资料提供区与证据工作区">▤ 资料<b id="pmCountM">0</b></button>
-              <div class="agent-tabs"><button class="atab active" data-amode="answer" onclick="setAgentMode('answer',this)">问答</button><button class="atab" data-amode="materials" onclick="setAgentMode('materials',this)">素材汇编</button></div><button class="btn sm wf-btn" style="margin-left:auto" onclick="openWorkflow()">◇ 工作流程</button><span style="font-size:9.5px;color:var(--dim2)" id="agentModel">deepseek-v4-flash</span>
+              <div class="agent-tabs"><button class="atab active" data-amode="answer" onclick="setAgentMode('answer',this)">问答</button><button class="atab" data-amode="materials" onclick="setAgentMode('materials',this)">素材汇编</button></div><button class="btn sm" style="margin-left:auto" onclick="window.open(KB_BASE+'/agent','_blank','noopener')" title="工具版智能体：能读文件、写 Word/PPT/Excel，按技能干活">✦ 办公智能体（带技能）</button><button class="btn sm wf-btn" onclick="openWorkflow()">◇ 工作流程</button><span style="font-size:9.5px;color:var(--dim2)" id="agentModel">deepseek-v4-flash</span>
             </div>
             <div class="agent-chat" id="agentChat">
               <div class="agent-welcome">
@@ -2084,6 +2106,23 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
           <div class="cs-wb" id="csWbRow"></div>
         </div>
 
+
+        <div class="set-sec"><span class="no">10</span><b>技能库</b><span>它干活前先读的「打法」：写制度/公文/方案、做 PPT、做台账、质检… 开一个就多一门手艺</span></div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-hd">
+            <h3><span class="bar"></span>技能库 <span class="sub" id="skSummary">-</span></h3>
+            <div class="pill-row">
+              <button class="btn sm primary" onclick="skEdit('')">＋ 新建技能</button>
+              <button class="btn sm" onclick="skLoad(true)">⟳ 刷新</button>
+            </div>
+          </div>
+          <div id="skillGrid" class="sk-grid"><div class="loading"><span class="spinner"></span>读取技能库...</div></div>
+          <div class="sk-note">
+            技能就是 <code>skills/</code> 里的一份 markdown：写清骨架、写法、禁令、自检清单。它每轮把「有哪几个、各管什么」挂在系统提示里，
+            你说的话命中触发词就把那一份正文直接注入本轮——不用你记命令，说「写一份××制度」就会用《制度起草》。
+            「对话页上点 🎯 技能」可以指名用哪一个。自建的技能存 <code>data/agent/skills/</code>，不进 git；关掉只是不加载，文件不动。
+          </div>
+        </div>
         <div class="card">
           <div class="card-hd"><h3><span class="bar"></span>知识库状态</h3><span class="sub" id="setGeneratedAt">-</span></div>
           <div class="kb-grid" id="kbStats"><div class="loading"><span class="spinner"></span>加载统计...</div></div>
@@ -6846,6 +6885,7 @@ async function loadSettings(force){
     loadTaskStatus();
     mbLoad();                     /* 07 移动端配置：渠道状态 + 手机访问地址 */
     csLoad();                     /* 09 对话记录同步：四来源目录/状态 */
+    skLoad();                     /* 10 技能库：开关 + 预览 + 新建 */
     if(TASK_POLL)clearInterval(TASK_POLL);
     TASK_POLL=setInterval(()=>{if(CURRENT_PAGE==='settings')loadTaskStatus();},6000);
   }catch(e){toast('设置加载失败：'+e.message,'err');}
@@ -7053,6 +7093,124 @@ async function mbSwitch(key){
 
 /* ---------------- 09 对话记录同步 ---------------- */
 let CS_DATA=null;
+/* =====================================================================
+   10 技能库（settings 页 10）
+   ---------------------------------------------------------------------
+   一个技能 = skills/ 里一份 md。这里能做的就四件事：看有哪几个、关掉不想要的、
+   看它到底写了什么、自己新建一个。开关写 data/agent/skills_state.json，
+   runtime 每轮现读——改完下一句话就生效，不用重启服务。
+   ===================================================================== */
+let SKLIST=null;
+const SK_KIND={writing:'写作',office:'办公件',delivery:'质检',any:'通用'};
+
+async function skLoad(force){
+  try{
+    SKLIST=await api('/api/skills');
+  }catch(e){
+    const g=$('skillGrid');
+    if(g)g.innerHTML='<div class="sk-desc" style="color:#ff9b9b;grid-column:1/-1">技能库读取失败：'+esc(e.message)+'</div>';
+    return;
+  }
+  skRender();
+}
+
+function skRender(){
+  const g=$('skillGrid');if(!g)return;
+  const list=(SKLIST&&SKLIST.skills)||[];
+  const sum=$('skSummary');
+  if(sum) sum.textContent=`${SKLIST.enabled||0}/${SKLIST.total||0} 个已启用`;
+  if(!list.length){
+    g.innerHTML='<div class="sk-desc" style="grid-column:1/-1">技能库是空的。点「＋ 新建技能」写一个，或检查 skills/ 目录。</div>';
+    return;
+  }
+  g.innerHTML=list.map(skCard).join('');
+}
+
+function skCard(sk){
+  const off=sk.enabled?'':' off';
+  const kind=SK_KIND[sk.kind]||sk.kind||'';
+  const src=sk.source==='user'?'<span class="sk-tag user">自建</span>':'<span class="sk-tag">内置</span>';
+  const tri=(sk.triggers||[]).length?'触发：'+esc((sk.triggers||[]).slice(0,6).join('、')):'';
+  return `<div class="sk-card${off}">
+    <div class="sk-hd"><b>${esc(sk.name)}</b><span class="sk-id">${esc(sk.id)}</span>${kind?`<span class="sk-tag">${esc(kind)}</span>`:''}${src}
+      <label class="switch" style="margin-left:auto" title="关掉＝不加载（文件不动）">
+        <input type="checkbox" ${sk.enabled?'checked':''} onchange="skToggle('${esc(sk.id)}',this.checked)"><span></span>
+      </label>
+    </div>
+    <div class="sk-desc">${esc(sk.summary||'（没有写简介，模型只能靠触发词碰运气）')}</div>
+    <div class="sk-tri">${tri}</div>
+    <div class="sk-ft">
+      <button class="btn sm" onclick="skPreview('${esc(sk.id)}')">看内容</button>
+      <button class="btn sm" onclick="skEdit('${esc(sk.id)}')">${sk.source==='user'?'编辑':'改一份'}</button>
+      ${sk.source==='user'?`<button class="btn sm" onclick="skDelete('${esc(sk.id)}')">删除</button>`:''}
+      <span class="dim" style="font-size:10px">${sk.chars||0} 字</span>
+    </div>
+  </div>`;
+}
+
+async function skToggle(sid,on){
+  try{
+    await api('/api/skills/toggle',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({sid,on:!!on})});
+    toast((on?'已启用 ':'已关闭 ')+sid,'ok');
+    skLoad(true);
+  }catch(e){toast('保存失败：'+e.message,'err');skLoad(true);}
+}
+
+async function skPreview(sid){
+  try{
+    const d=await api('/api/skills/get?sid='+encodeURIComponent(sid));
+    const s=d.skill;
+    openModal('技能：'+s.name+'（'+s.id+'）',
+      `<div class="sk-tri" style="margin-bottom:8px">${(s.triggers||[]).length?'触发：'+esc(s.triggers.join('、')):''} · ${s.chars||0} 字 · ${s.source==='user'?'自建':'内置'}</div>
+       <pre style="white-space:pre-wrap;word-break:break-word;font:12px/1.7 ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:12px;max-height:58vh;overflow:auto;margin:0">${esc(s.body||'')}</pre>`,
+      [{t:'关闭',cls:'',fn:closeModal}]);
+  }catch(e){toast('读取失败：'+e.message,'err');}
+}
+
+async function skEdit(sid){
+  let sk={id:'',name:'',kind:'any',summary:'',triggers:[],body:'',source:'user'};
+  if(sid){
+    try{const d=await api('/api/skills/get?sid='+encodeURIComponent(sid));sk=d.skill;}catch(e){toast('读取失败：'+e.message,'err');return;}
+    if(sk.source!=='user'){
+      // 内置技能不让直接改文件：改了就进 git 冲突。给「存成自建副本」的路子。
+      sk={...sk,id:sk.id+'-custom',name:sk.name+'（我的版本）'};
+      toast('内置技能不直接改，这里存成你自己的副本','ok');
+    }
+  }
+  const isNew=!sid;
+  const ro=isNew?'':'';
+  openModal(isNew?'新建技能':'编辑技能',
+    `<div class="form-grid" style="gap:9px">
+      <label class="set-label" style="margin:0">技能 id <small>英文小写，写进文件名；如 zhidu-our</small></label>
+      <input id="skfId" value="${esc(sk.id||'')}" ${isNew?'':'readonly'} placeholder="zhidu-our" style="background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#cfe3f7;padding:8px 10px;font-size:12px">
+      <label class="set-label" style="margin:0">名称 <small>显示用，中文</small></label>
+      <input id="skfName" value="${esc(sk.name||'')}" placeholder="我们单位的制度怎么写" style="background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#cfe3f7;padding:8px 10px;font-size:12px">
+      <label class="set-label" style="margin:0">触发词 <small>逗号分隔；用户说到这些词就自动加载</small></label>
+      <input id="skfTri" value="${esc((sk.triggers||[]).join('、'))}" placeholder="制度, 管理办法, 细则" style="background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#cfe3f7;padding:8px 10px;font-size:12px">
+      <label class="set-label" style="margin:0">一句话简介 <small>系统提示里就靠这句告诉模型它是干什么的</small></label>
+      <input id="skfSum" value="${esc(sk.summary||'')}" placeholder="章条体例、职责到部门、条款可执行" style="background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#cfe3f7;padding:8px 10px;font-size:12px">
+      <label class="set-label" style="margin:0">正文 <small>骨架 / 写法正反例 / 禁令 / 自检清单</small></label>
+      <textarea id="skfBody" rows="12" placeholder="## 骨架&#10;## 常见毛病&#10;## 交付前自检" style="width:100%;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#cfe3f7;padding:9px 11px;font:12px/1.7 ui-monospace,Menlo,Consolas,monospace;resize:vertical">${esc(sk.body||'')}</textarea>
+    </div>`,
+    [{t:'保存',cls:'primary',fn:async()=>{
+        const body={sid:$('skfId').value.trim(),name:$('skfName').value.trim(),
+          triggers:$('skfTri').value.trim(),summary:$('skfSum').value.trim(),
+          kind:(sk.kind||'any'),body:$('skfBody').value};
+        if(!body.sid||!body.name){toast('id 和名称都要填','err');return;}
+        try{await api('/api/skills/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+          toast('已保存，下一句话就生效','ok');closeModal();skLoad(true);}
+        catch(e){toast('保存失败：'+e.message,'err');}
+      }}]);
+}
+
+async function skDelete(sid){
+  if(!confirm('删除自建技能「'+sid+'」？文件会从 data/agent/skills/ 删掉，删了要重建只能自己再写一遍。'))return;
+  try{await api('/api/skills/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sid})});
+    toast('已删除','ok');skLoad(true);}
+  catch(e){toast('删除失败：'+e.message,'err');}
+}
+
 async function csLoad(force){
   try{
     CS_DATA=await api('/api/conv/sync/status');

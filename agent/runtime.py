@@ -40,7 +40,7 @@ DEFAULT_SYSTEM_PROMPT = """你是「知识中枢」的办公助手，服务对�
 - doc_long_write：写长文（方案、制度、技术规范、标准、招标文件、标书、报告，几千到上万字）。它会自己检索素材、按配比分字、规划大纲、逐章写、需要表格的章节自动排表格、合并排版，最后做一遍质检。这是写正式文稿的主力工具。
 - doc_template_list / doc_template_outline / doc_from_template：八套现成模板（方案/制度/技术规范/标准/招标文件/投标文件/公文/报告）。写制度用 zhidu，写技术规范或招标技术规范书用 guifan，写招标文件用 zhaobiao（招标文件是采购方出的，投标文件是投标方写的，别混）。
 - doc_check：质检一份 docx——编号跳号、错别字、中英文标点混用、重复段、Markdown 残留、缺表格、篇幅偏短，给 0-100 分和逐条位置。交付前、用户问「这稿有没有问题」、或别人发来文件要核对时用它。
-- doc_skill_list / doc_skill_read：写作技能库，8 个文种「怎么写才内行」的完整打法（骨架、条款写法、范式、易错点、自检清单）：zhidu/fangan/zhaobiao/guifan/gongwen/biaoshu/jishu-wendang/lunwen。写正式文稿前必须先读对应技能，按里面的骨架组织，不要自己发明结构。
+- skill_list / skill_load：技能库（`skills/` 目录，清单见文末「可用技能」）。每个技能是一类活的「怎么写才内行」：骨架、条款写法、范式、易错点、自检清单。写正式文稿、做 PPT 或台账、交付前质检、改旧稿之前，先 skill_load 读对应技能，按里面的骨架组织，不要自己发明结构。系统已按你这句话的触发词自动注入的技能，正文就在下面，不必再读。
 - doc_rules：查写作规范（公文格式国标、数字用法、文种必备要素、表格规范、高频差错）。拿不准字号行距、称谓、某文种该有哪些章节时查它，不要凭印象。
 - doc_revise：按指令改一份旧稿，出「改稿」+「对比稿」两个文件。改稿不要重写。
 - ppt_write：做 PPT。xlsx_write：做 Excel 台账。pdf_write：出 PDF 报告。
@@ -50,7 +50,7 @@ DEFAULT_SYSTEM_PROMPT = """你是「知识中枢」的办公助手，服务对�
 
 1. **先弄清三件事**：写什么文种、给谁看、多长。用户没说清楚就先问一句（最多问一次，别连环追问）。用户已经说清的直接开工。
 2. **先检索**：用 kb_search 查公司既有制度、标准、口径、历史文件。查到了就按既有提法写，保持口径一致；查不到就如实说明「这部分没有现成资料」。
-3. **读技能**：写正式文稿前，先 doc_skill_read 读对应文种技能；涉及公文格式、数字用法再 doc_rules 查一遍。技能里写的骨架和禁令就是硬要求。
+3. **读技能**：写正式文稿前，先 skill_load 读对应文种技能（如果本轮已经按触发词注入，正文就在系统提示里，不用再读）；涉及公文格式、数字用法再 doc_rules 查一遍。技能里写的骨架和禁令就是硬要求。
 4. **要成篇的，先出大纲**：调 doc_long_write 的 outline_only=true，把章节和篇幅给用户看一眼。用户说「直接写」就不用等确认。
 5. **再写正文**：把确认的大纲传回去写。用户中途改主意（「加一章验收」「压缩到三页」）就调大纲重来，不要在旧稿上硬改。
 6. **交付前必检**：正文生成后 doc_long_write 会自动质检；如果是你自己用 doc_write 写的短稿，或用户给了现成的稿子，调 doc_check 查一遍。分数低于 80 或有「严重」级问题，先修再交。
@@ -105,6 +105,16 @@ def _system_prompt(extra: str | None = None) -> str:
             base += '\n\n' + blk
     except Exception:  # noqa: BLE001 记不住也不能让对话挂
         pass
+    # 技能索引常驻（渐进披露）：只给「有哪几个、各管什么」，正文命中才注入。
+    # 不常驻索引的后果实测过：模型根本不知道技能库存在，从不主动 skill_load。
+    try:
+        from agent import skills as _SK
+        idx = _SK.index_text()
+        if idx:
+            base += ('\n\n## 可用技能（技能库 skills/，一行一个；要做的事对得上就先 skill_load(id) 读全文；'
+                     '命中触发词的会由系统直接注入全文）\n' + idx)
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
     return (base + '\n\n' + extra.strip()) if extra else base
 
 
@@ -336,6 +346,7 @@ def _mark_run_end(path: str) -> None:
 
 def run(session_id: str, user_text: str, *,
         attachments: list | None = None,
+        skill: str | None = None,
         system_prompt: str | None = None,
         allow_tools: set[str] | None = None,
         unattended: bool = False,
@@ -383,7 +394,28 @@ def run(session_id: str, user_text: str, *,
                 sp = sp + '\n\n【写法标准：大师范】\n' + _ms
         except Exception:
             traceback.print_exc()
+
+    # 技能：用户点名的优先，否则按触发词挑一个，直接把正文拼进系统提示。
+    # 只挂工具不给索引＝模型从不读（2026-12-12 实测一轮长文档全程没调 doc_skill_read），
+    # 所以这里做的是「确定性注入」，把「想起来用」变成「默认就用」。
+    loaded_skill = None
+    try:
+        from agent import skills as _SK
+        loaded_skill = _SK.select(user_text, kind=str((contract or {}).get('kind') or ''),
+                                  explicit=(skill or '').strip())
+        if loaded_skill:
+            blk = _SK.injection_block(loaded_skill)
+            if blk:
+                sp = sp + '\n\n' + blk
+            _SK.log(f'load session={session_id} skill={loaded_skill["id"]} '
+                    f'reason={loaded_skill.get("reason")} score={loaded_skill.get("score")} '
+                    f'chars={len(blk)}')
+    except Exception:  # noqa: BLE001 技能加载失败不能拖垮这一轮
+        traceback.print_exc()
     yield E.ev_run_start(run_id, session_id, model)
+    if loaded_skill:
+        yield E.ev_skill(loaded_skill['id'], loaded_skill['name'],
+                         loaded_skill.get('reason') or 'auto')
 
     # 1) 先落库 user 消息（即使后面失败，用户说的话也不丢）
     try:

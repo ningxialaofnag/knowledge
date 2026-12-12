@@ -132,6 +132,8 @@ def api_stream():
     if not text:
         return jsonify({'ok': False, 'error': '消息不能为空'}), 400
 
+    skill = str(body.get('skill') or '').strip()[:48]
+
     sid = str(body.get('session_id') or '').strip()
     try:
         if not sid or S.get_session(sid) is None:
@@ -149,7 +151,8 @@ def api_stream():
     def gen():
         try:
             yield _sse({'type': 'session', 'session_id': sid})
-            for ev in R.run(sid, text, attachments=attachments):
+            for ev in R.run(sid, text, attachments=attachments,
+                            skill=skill or None):
                 yield _sse(ev)
         except GeneratorExit:
             return
@@ -163,6 +166,109 @@ def api_stream():
         'X-Accel-Buffering': 'no',
         'Connection': 'keep-alive',
     })
+
+
+# --- 技能库接口（设置页「技能库」与对话页「技能」按钮用） ------------------
+
+def _skill_public(s: dict, *, body: bool = False) -> dict:
+    out = {
+        'id': s['id'], 'name': s['name'], 'kind': s.get('kind') or '',
+        'doctype': s.get('doctype') or '',
+        'summary': s.get('summary') or '',
+        'triggers': s.get('triggers') or [],
+        'enabled': bool(s.get('enabled', True)),
+        'source': s.get('source') or '',
+        'chars': s.get('chars') or len(s.get('body') or ''),
+    }
+    if body:
+        out['body'] = s.get('body') or ''
+    return out
+
+
+@agent_bp.route('/api/skills')
+def api_skills():
+    """技能清单。?body=1 连正文一起给（对话页选技能时用不到，设置页预览用）。"""
+    from agent import skills as SK
+    want_body = request.args.get('body') in ('1', 'true', 'yes')
+    try:
+        items = [_skill_public(s, body=want_body)
+                 for s in sorted(SK.all_skills(include_disabled=True).values(),
+                                 key=lambda x: (x['kind'], x['id']))]
+        return jsonify({'ok': True, 'skills': items,
+                        'enabled': sum(1 for i in items if i['enabled']),
+                        'total': len(items)})
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': f'读取技能库失败：{e}'}), 500
+
+
+@agent_bp.route('/api/skills/get')
+def api_skill_get():
+    from agent import skills as SK
+    sid = (request.args.get('sid') or '').strip()
+    s = SK.get(sid, include_disabled=True)
+    if not s:
+        return jsonify({'ok': False, 'error': f'没有「{sid}」这个技能'}), 404
+    return jsonify({'ok': True, 'skill': _skill_public(s, body=True)})
+
+
+@agent_bp.route('/api/skills/toggle', methods=['POST'])
+def api_skill_toggle():
+    from agent import skills as SK
+    body = request.get_json(silent=True) or {}
+    sid = str(body.get('sid') or '').strip()
+    on = bool(body.get('on'))
+    try:
+        s = SK.set_enabled(sid, on)
+    except KeyError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 404
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': f'保存失败：{e}'}), 500
+    return jsonify({'ok': True, 'skill': _skill_public(s)})
+
+
+@agent_bp.route('/api/skills/save', methods=['POST'])
+def api_skill_save():
+    """新建或修改一个用户技能（写 data/agent/skills/<id>.md，不动内置）。"""
+    from agent import skills as SK
+    body = request.get_json(silent=True) or {}
+    sid = str(body.get('sid') or '').strip()
+    try:
+        s = SK.save_skill(
+            sid,
+            name=str(body.get('name') or ''),
+            summary=str(body.get('summary') or ''),
+            triggers=str(body.get('triggers') or ''),
+            kind=str(body.get('kind') or 'any'),
+            body=str(body.get('body') or ''),
+            enabled=bool(body.get('enabled', True)),
+        )
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': f'保存失败：{e}'}), 500
+    return jsonify({'ok': True, 'skill': _skill_public(s)})
+
+
+@agent_bp.route('/api/skills/delete', methods=['POST'])
+def api_skill_delete():
+    from agent import skills as SK
+    body = request.get_json(silent=True) or {}
+    sid = str(body.get('sid') or '').strip()
+    s = SK.get(sid, include_disabled=True)
+    if s and s.get('source') != 'user':
+        return jsonify({'ok': False,
+                        'error': '内置技能不能删（它随程序走）；不要就把它关掉'}), 400
+    try:
+        ok = SK.delete_skill(sid)
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': f'删除失败：{e}'}), 500
+    if not ok:
+        return jsonify({'ok': False, 'error': '只删得掉用户自建的技能'}), 400
+    return jsonify({'ok': True})
 
 
 @agent_bp.route('/api/chat/upload', methods=['POST'])
