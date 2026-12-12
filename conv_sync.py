@@ -202,12 +202,12 @@ def status():
     for src in SOURCES:
         k = src['key']
         saved = (cfg.get(k) or {}).get('dir') or ''
-        used = saved or _first_existing(src['defaults'])
+        used = saved or _first_existing(src.get('defaults') or [])
         item = {
             'key': k, 'name': src['name'], 'icon': src['icon'], 'color': src['color'],
             'desc': src['desc'], 'steps': src['steps'], 'help': src.get('help') or '',
             'kind': src['kind'], 'dir': saved, 'used': used, 'custom': bool(saved),
-            'defaults': [p for p in src['defaults'] if p],
+            'defaults': [p for p in (src.get('defaults') or []) if p],
             'archived': counts.get(k, 0), 'running': _is_running(k),
             'extra': src.get('extra') or '',
         }
@@ -262,7 +262,7 @@ def run_source(key, wait=False):
         return {'ok': True, 'running': True, 'msg': '正在同步，别重复点'}
     cfg = _load()
     saved = (cfg.get(key) or {}).get('dir') or ''
-    used = saved or _first_existing(src['defaults'])
+    used = saved or _first_existing(src.get('defaults') or [])
     ok, n, note = src['check'](used)
     if not ok:
         return {'ok': False, 'error': note}
@@ -337,7 +337,7 @@ if bp is not None:
         if not src:
             return jsonify({'ok': False, 'error': '未知来源'}), 400
         cands = []
-        for p in src['defaults']:
+        for p in (src.get('defaults') or []):
             try:
                 if os.path.isdir(p):
                     ok, n, note = src['check'](p)
