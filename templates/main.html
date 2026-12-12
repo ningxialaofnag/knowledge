@@ -7168,7 +7168,7 @@ async function skPreview(sid){
   try{
     const d=await api('/api/skills/get?sid='+encodeURIComponent(sid));
     const s=d.skill;
-    openModal('技能：'+s.name+'（'+s.id+'）',
+    openModal('技能：'+s.name+(s.id!==s.name?'（'+s.id+'）':''),
       `<div class="sk-tri" style="margin-bottom:8px">${(s.triggers||[]).length?'触发：'+esc(s.triggers.join('、')):''} · ${s.chars||0} 字 · ${s.source==='user'?'自建':'内置'}</div>
        <pre style="white-space:pre-wrap;word-break:break-word;font:12px/1.7 ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:12px;max-height:58vh;overflow:auto;margin:0">${esc(s.body||'')}</pre>`,
       [{t:'关闭',cls:'',fn:closeModal}]);
@@ -7216,11 +7216,10 @@ async function skPreview(sid){
     const d=await api('/api/skills/get?sid='+encodeURIComponent(sid));
     const s=d.skill;
     const files=(s.files||[]).length?`<div class="sk-tri" style="margin-bottom:6px">包内附件（点开看）：${s.files.map(f=>`<a href="javascript:void(0)" onclick="skFile('${esc(s.id)}','${esc(f)}')" style="color:var(--cyan);margin-right:8px">${esc(f)}</a>`).join('')}</div>`:'';
-    openModal('技能：'+s.name+'（'+s.id+'）',
+    openModal('技能：'+s.name+(s.id!==s.name?'（'+s.id+'）':''),
       `<div class="sk-tri" style="margin-bottom:8px">${(s.triggers||[]).length?'触发：'+esc(s.triggers.join('、')):''} · ${s.chars||0} 字 · ${s.source==='user'?'自建':'内置'}${s.package?' · 技能包':''}</div>
        ${files}
-       <pre style="white-space:pre-wrap;word-break:break-word;font:12px/1.7 ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:12px;max-height:56vh;overflow:auto;margin:0">${esc(s.body||'')}</pre>`,
-      [{t:'关闭',cls:'',fn:closeModal}]);
+       <pre style="white-space:pre-wrap;word-break:break-word;font:12px/1.7 ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:12px;max-height:56vh;overflow:auto;margin:0">${esc(s.body||'')}</pre>`);
   }catch(e){toast('读取失败：'+e.message,'err');}
 }
 
@@ -7228,8 +7227,7 @@ async function skFile(sid,path){
   try{
     const d=await api('/api/skills/file?sid='+encodeURIComponent(sid)+'&path='+encodeURIComponent(path));
     openModal('附件：'+path,
-      `<pre style="white-space:pre-wrap;word-break:break-word;font:12px/1.7 ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:12px;max-height:60vh;overflow:auto;margin:0">${esc(d.text||'')}</pre>`,
-      [{t:'关闭',cls:'',fn:closeModal}]);
+      `<pre style="white-space:pre-wrap;word-break:break-word;font:12px/1.7 ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:12px;max-height:60vh;overflow:auto;margin:0">${esc(d.text||'')}</pre>`);
   }catch(e){toast('读不到：'+e.message,'err');}
 }
 
