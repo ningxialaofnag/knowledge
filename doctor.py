@@ -347,10 +347,17 @@ try:
         _last = subprocess.run(['git', '-C', ROOT, 'log', '-1', '--format=%ct', 'HEAD'],
                                capture_output=True, text=True, timeout=20)
         _ago = ''
+        _age_h = None
         if _last.returncode == 0 and _last.stdout.strip():
-            _ago = f'最近提交 {(time.time() - float(_last.stdout.strip())) / 60:.0f} 分钟前'
+            _age_h = (time.time() - float(_last.stdout.strip())) / 3600.0
+            _ago = f'最近提交 {_age_h * 60:.0f} 分钟前'
         if _n_dirty == 0:
-            add('OK', '版本库', '工作区干净' + (f'（{_ago}）' if _ago else ''))
+            # 存档脚本挂了的时候工作区恰恰是「干净」的 —— 所以还要看「多久没提交」（S-81）
+            from tools import repo_health
+            if repo_health.stale(_age_h):
+                add('WARN', '版本库', repo_health.describe(_age_h))
+            else:
+                add('OK', '版本库', '工作区干净' + (f'（{_ago}）' if _ago else ''))
         else:
             _oldest = 0.0
             for _x in _paths[:30]:

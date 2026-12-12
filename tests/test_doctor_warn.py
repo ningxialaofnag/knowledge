@@ -151,6 +151,14 @@ def main():
     r = doctor_report.read(path=bad, now=T0)
     check('[12d] 坏文件判「读不出来」，不冒充正常', r['ok'] is False and '读不出来' in r['hint'], r)
 
+    # ---- 13. 版本库心跳（tools/repo_health.py）：存档脚本挂了工作区反而是干净的 ----
+    from tools import repo_health
+    check('[13] 3 小时没提交 → 判存档停摆', repo_health.stale(3.5, limit_h=3) is True)
+    check('[13b] 半小时前刚提交 → 正常', repo_health.stale(0.5, limit_h=3) is False)
+    check('[13c] 取不到提交时间不算异常（不误报）', repo_health.stale(None) is False)
+    check('[13d] 提示里点明是谁的问题',
+          'kb_snapshot' in repo_health.describe(5.0, limit_h=3), repo_health.describe(5.0, 3))
+
     shutil.rmtree(tmp, ignore_errors=True)
 
     print('\n%d passed, %d failed' % (PASS, FAIL))
