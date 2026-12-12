@@ -2981,6 +2981,18 @@ def favicon():
                                max_age=86400, conditional=True)
 
 
+@app.route('/api/system/doctor')
+def api_system_doctor():
+    """最近一轮体检结论（仪表盘「系统体检」卡片读它）。
+
+    为什么不在这里现跑一遍 doctor：一轮要连十几次本地服务，几秒起步；
+    仪表盘多端轮询等于反复自检，把机器拖慢。结论由 cron 每 30 分钟落盘，
+    这里只读文件 —— 顺带用「文件多久没更新」回答「体检自己还活着吗」。
+    """
+    from tools import doctor_report
+    return jsonify(doctor_report.read())
+
+
 @app.route('/static/<path:fn>')
 def static_files(fn):
     resp = send_from_directory(os.path.join(BASE, 'static'), fn, max_age=3600, conditional=True)
