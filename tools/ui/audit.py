@@ -352,7 +352,7 @@ def run(a):
                                 pg.mouse.move(gx['x'], gx['y']); pg.mouse.down()
                                 pg.mouse.move(2, gx['y'], steps=12); pg.mouse.up()
                                 pg.wait_for_timeout(300)
-                                r1 = pg.evaluate("()=>({w:Math.round(document.querySelector('#side').getBoundingClientRect().width),rail:document.body.classList.contains('side-rail'),lbl:(document.querySelector('#newBtn').textContent||'').trim()})")
+                                r1 = pg.evaluate("()=>({w:Math.round(document.querySelector('#side').getBoundingClientRect().width),rail:document.body.classList.contains('side-rail'),lbl:(document.querySelector('#newBtn').innerText||'').trim()})")
                                 pg.screenshot(path=f'{OUT}/{tag}_{key}_rail.png')
                                 gx2 = pg.evaluate("()=>{const r=document.querySelector('#sideSplit').getBoundingClientRect();return {x:Math.round(r.left+r.width/2)}}")
                                 pg.mouse.move(gx2['x'], gx['y']); pg.mouse.down()
