@@ -453,7 +453,7 @@ def _format_list(cur: str | None, rows: list) -> str:
         # 也能直接回 2（第一版只画 ▶ 不写号，用户没法引用当前那一行）。
         mark = f'▶ {i}.' if s['id'] == cur else f'{i}.'
         lines.append(f'{mark} {_session_title(s)}（{_session_src(s)}·{n}条·{_ago(s.get("updated_at"))}）')
-    lines.append('/new 开新话题 · /rename 改名 · /del 删当前 · /help 说明')
+    lines.append('/n 开新话题 · /r 改名 · /d 删 · /h 说明')
     return '\n'.join(lines)
 
 
@@ -466,15 +466,14 @@ HELP_TEXT = """我是知识中枢的办公助手，直接在聊天里说要做�
 · 做材料：做 8 页汇报 PPT / 出个资产台账 Excel
 · 查资料：去年采购制度里验收怎么规定的
 
-切换话题（微信里没有侧栏，用编号）：
-/list    看全部对话（带编号）
-3        回数字就切过去
-/s 3     同一个意思，打准一点
-/new     开新话题（旧话题留着，能切回）
-/rename 给当前话题起个名
-/del     删掉当前话题
-/status  现在在哪个话题
-/help    这份说明
+切换话题（微信里没有侧栏，用编号；命令越短越好记）：
+/l       列出对话（带编号）
+/s3      切到第 3 个（/s 3、3、/3 都行）
+/n       开新话题（旧话题留着，能切回）
+/r 名字  给当前话题改名
+/d       删掉当前话题
+/st      现在在哪个话题
+/h       这份说明
 
 图片/文档直接发过来，我接着改。"""
 
@@ -494,7 +493,7 @@ def _cmd_switch(channel: str, user_id: str, n: int, *,
     """切到第 n 个话题。from_pick=True 表示用户只回了个数字。"""
     cur = _current_sid(channel, user_id)
     if n < 1:
-        return _synthetic_reply(channel, user_id, '从 1 开始数，发 /list 看一下。',
+        return _synthetic_reply(channel, user_id, '从 1 开始数，发 /l 看一下。',
                                 session_id=cur)
     ids = _load_pick(channel, user_id)
     target = None
@@ -515,7 +514,7 @@ def _cmd_switch(channel: str, user_id: str, n: int, *,
         # 给过列表、号也在范围内，但那个话题被删了/归档了 —— 如实说，
         # 别把「3」当普通消息丢给模型（用户会以为切换成功了）。
         return _synthetic_reply(channel, user_id,
-                                f'没有第 {n} 个话题（可能已经删了）。发 /list 重新看一眼。',
+                                f'没有第 {n} 个话题（可能已经删了）。发 /l 重新看一眼。',
                                 session_id=cur or '')
     if target['id'] == cur:
         return _synthetic_reply(channel, user_id,
@@ -530,7 +529,7 @@ def _cmd_switch(channel: str, user_id: str, n: int, *,
     brief = _last_user_line(target['id'])
     if brief:
         msg += f'\n上次说到：{brief}'
-    msg += '\n接着说就行，/list 再切。'
+    msg += '\n接着说就行，/l 再切。'
     return _synthetic_reply(channel, user_id, msg, session_id=target['id'])
 
 
@@ -540,7 +539,7 @@ def _cmd_new(channel: str, user_id: str, title: str = '') -> Run:
     head = f'开新话题：{title}' if title else '开新话题。'
     return _synthetic_reply(
         channel, user_id,
-        head + '\n之前的话题没删，发 /list 随时切回去。', session_id=sid)
+        head + '\n之前的话题没删，发 /l 随时切回去。', session_id=sid)
 
 
 def _cmd_rename(channel: str, user_id: str, title: str) -> Run:
@@ -549,7 +548,7 @@ def _cmd_rename(channel: str, user_id: str, title: str) -> Run:
         return _synthetic_reply(channel, user_id, '还没有话题，先说一句要做什么。', session_id='')
     if not title:
         return _synthetic_reply(channel, user_id,
-                                '用法：/rename 报表模板（给当前话题起个名）', session_id=sid)
+                                '用法：/r 报表模板（给当前话题起个名）', session_id=sid)
     S.touch_session(sid, title[:60])
     return _synthetic_reply(channel, user_id, f'改好了：{title}', session_id=sid)
 
@@ -585,29 +584,40 @@ def _cmd_status(channel: str, user_id: str) -> Run:
     return _synthetic_reply(
         channel, user_id,
         f'当前话题：{_session_title(sess)}\n来源：{_session_src(sess)}\n消息：{n} 条\n'
-        f'切换：/list 看全部，/new 开新的', session_id=sid)
+        f'切换：/l 看全部，/n 开新的', session_id=sid)
 
 
 def _handle_command(channel: str, user_id: str, text: str) -> Run | None:
+    """微信里的命令。用户 2026-12-12：「尽量用少的字母」。
+
+    所以主推 /l、/s3、/n、/r、/d、/st、/h；长的 /list、/switch 之类照旧认，
+    不逼着老用户改习惯。命令前面不加斜杠也认（/s 3、/3、#3 都算切换）。
+    """
     raw = (text or '').strip()
     low = raw.lower()
-    if low in ('/help', 'help', '帮助', '?', '？'):
+    if low in ('/h', '/help', 'help', '帮助', '?', '？'):
         return _synthetic_reply(channel, user_id, HELP_TEXT)
-    if low in ('/list', '/ls', 'list', '/sessions', '会话', '列表', '对话',
-               '/会话', '/列表', '/对话'):
+    # 光发 /l 或 /s 都当「列表」：/s 后面没跟号，用户多半是先想看有哪些
+    if low in ('/l', '/ls', '/list', 'list', '/sessions', '会话', '列表', '对话',
+               '/会话', '/列表', '/对话', '/s'):
         return _cmd_list(channel, user_id)
+    # /s3、/s 3、/切3、/switch 3 —— 连写带空格都认
     m = re.match(r'^[/／]?(?:s|switch|切|切换|切到|打开)\s*#?(\d{1,3})$', low)
     if m:
         return _cmd_switch(channel, user_id, int(m.group(1)))
-    if low in ('/new', 'new', '新话题', '新对话') or low.startswith('/new '):
+    # /3、#3：斜杠后面直接跟号的写法，同样切第 3 个（比 /s3 还少一个字母）
+    m = re.fullmatch(r'[/／#](\d{1,3})', raw)
+    if m:
+        return _cmd_switch(channel, user_id, int(m.group(1)))
+    if low in ('/n', '/new', 'new', '新话题', '新对话') or low.startswith(('/new ', '/n ')):
         parts = raw.split(None, 1)
         return _cmd_new(channel, user_id, parts[1].strip() if len(parts) > 1 else '')
-    m = re.match(r'^(?:[/／]rename|改名|重命名)\s*(.+)$', raw, re.I)
+    m = re.match(r'^(?:[/／](?:rename|r)|改名|重命名)\s*(.*)$', raw, re.I)
     if m:
         return _cmd_rename(channel, user_id, m.group(1).strip())
-    if low in ('/del', '/delete', '删除', '删', '/删'):
+    if low in ('/d', '/del', '/delete', '删除', '删', '/删'):
         return _cmd_del(channel, user_id)
-    if low in ('/status', '状态', '/状态'):
+    if low in ('/st', '/status', '状态', '/状态'):
         return _cmd_status(channel, user_id)
     # 刚给过编号表，用户回个数字 —— 手机上最省事的切法
     if re.fullmatch(r'\d{1,3}', raw):

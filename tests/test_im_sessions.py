@@ -153,10 +153,47 @@ def main() -> int:
         say('wechat', '/list')
         eq('列表不进历史', S.message_count(sid), before)
 
-        print('\n== 10. 帮助里写清了怎么切 ==')
+        print('\n== 10. 帮助里写清了怎么切（主推最短写法） ==')
         reply, _ = say('wechat', '/help')
-        for word in ('/list', '/new', '回数字'):
+        for word in ('/l', '/s3', '/n', '/d', '/h'):
             check(f'帮助含 {word}', word in (reply or ''), reply)
+
+        print('\n== 12. 短命令：尽量少打字母（用户 2026-12-12 的要求） ==')
+        # /l 与 /list 等价
+        reply_l, _ = say('wechat', '/l')
+        reply_long, _ = say('wechat', '/list')
+        check('/l 就是列表', '你的对话' in (reply_l or ''), reply_l)
+        check('/l 与 /list 同一张表',
+              [ln.split('（')[0] for ln in (reply_l or '').splitlines()[1:-1]]
+              == [ln.split('（')[0] for ln in (reply_long or '').splitlines()[1:-1]],
+              f'{reply_l!r} vs {reply_long!r}')
+        # /s3 连写、/3 更短，都切到第 3 个 —— 先铺三个话题，别靠别的用例碰巧剩几个
+        for t in ('短命令A', '短命令B', '短命令C'):
+            S.create_session('web', 'local', title=t)
+        reply, _ = say('wechat', '/l')
+        ids = IM._load_pick('wechat', USER)
+        check('/l 后至少有三个号', len(ids) >= 3, ids)
+        reply, _ = say('wechat', '/s3')
+        check('/s3 有切换回执', '已切到' in (reply or ''), reply)
+        eq('/s3 切到第 3 个', IM._find_or_create('wechat', USER, 'm')[0], ids[2])
+        reply, _ = say('wechat', '/1')
+        check('/1 有切换回执', '已切到' in (reply or ''), reply)
+        eq('/1 切到第 1 个', IM._find_or_create('wechat', USER, 'm2')[0], ids[0])
+        # 长写法不许坏：老用户还在用 /list、/s 3
+        reply, _ = say('wechat', '/s 2')
+        eq('/s 2 仍然认', IM._find_or_create('wechat', USER, 'm3')[0], ids[1])
+        # /n、/r、/d、/st、/h 短写都认
+        reply, _ = say('wechat', '/n 短命令测试')
+        check('/n 开新话题', '短命令测试' in (reply or ''), reply)
+        short_sid = IM._find_or_create('wechat', USER, 'k')[0]
+        reply, _ = say('wechat', '/r 短名')
+        eq('/r 改名生效', (S.get_session(short_sid) or {}).get('title'), '短名')
+        reply, _ = say('wechat', '/st')
+        check('/st 报状态', '当前话题' in (reply or ''), reply)
+        reply, _ = say('wechat', '/h')
+        check('/h 出帮助', '切换话题' in (reply or ''), reply)
+        reply, _ = say('wechat', '/d')
+        check('/d 删当前', '删掉了' in (reply or ''), reply)
 
         print('\n== 11. 老用户升级上来：没有指针时沿用最近会话 ==')
         S.reset_for_tests(os.path.join(tmp, 'agent2.db'))
