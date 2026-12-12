@@ -2278,6 +2278,9 @@ function go(id,el){
   /* 知识图谱已整体换成平面图（/nebula）：站内旧的 3D 图谱页不再渲染，
      任何调用 go('graph') 的地方都整页换过去，旧页代码留着但进不来 */
   if(id==='graph'){ location.replace(KB_ROOT+'nebula'); return; }
+  /* 旧的「智能写作」页已并入 /agent（一个对话窗口）：任何还调用 go('agent') 的
+     老代码/老标签页都整页换过去，别把已经废弃的页再翻出来 */
+  if(id==='agent'){ location.replace(KB_ROOT+'agent'); return; }
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   const view=$('v-'+id);if(!view)return;

@@ -26,7 +26,7 @@ BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 OUT = os.path.join(BASE, 'docs/shots/ui-audit')
 URL = 'http://127.0.0.1:8765/'
 
-PAGES = [('dash', '知识概览'), ('agent', '智能写作'), ('search', '语义检索'), ('docs', '文档管理'),
+PAGES = [('dash', '知识概览'), ('agent', '智能对话'), ('search', '语义检索'), ('docs', '文档管理'),
          ('wiki', 'Wiki知识库'), ('nebula', '知识图谱'), ('graph', '星云图'), ('extlib', '外部采集库'),
          ('eval', '评估与优化'), ('conv', '对话记录'), ('settings', '系统设置'), ('nexus', '云图独立页')]
 
@@ -208,6 +208,47 @@ UX = r"""() => {
 }"""
 
 
+# /agent（唯一的对话窗口）：输入条、素材按钮、整页不横向溢出；再打开素材面板量一遍
+AGENTPROBE = r"""() => {
+  const W = innerWidth, H = innerHeight, off = [];
+  const c = document.querySelector('#composer');
+  if (!c) off.push({name: '输入框缺失'});
+  const b = document.querySelector('#matBtn');
+  if (!b) off.push({name: '素材按钮缺失'});
+  else {
+    const r = b.getBoundingClientRect();
+    if (r.right > W + 1 || r.bottom > H + 1) off.push({name: '素材按钮出屏', r: Math.round(r.right)});
+    if (r.width < 36) off.push({name: '素材按钮被挤没', w: Math.round(r.width), text: (b.textContent || '').trim()});
+  }
+  const sd = document.querySelector('#sendBtn');
+  const sr = sd && sd.getBoundingClientRect();
+  if (!sr || sr.width < 24) off.push({name: '发送按钮缺失'});
+  const doc = document.documentElement;
+  if (doc.scrollWidth > W + 2) off.push({name: '整页横向溢出', over: doc.scrollWidth - W});
+  return {off, W, H};
+}"""
+
+MATPROBE = r"""() => {
+  const p = document.querySelector('#matPanel');
+  const W = innerWidth, H = innerHeight;
+  if (!p || !p.classList.contains('show')) return {open: false};
+  const r = p.getBoundingClientRect();
+  const parts = ['#mtDrop', '#mtText', '#mtAddText'].filter(s => !document.querySelector(s));
+  const body = p.querySelector('.mt-body');
+  const over = [...p.querySelectorAll('*')].filter(e => {
+    const b = e.getBoundingClientRect();
+    if (!b.width && !b.height) return false;
+    return b.right > W + 2 || b.left < -2 || b.bottom > H + 2;
+  }).length;
+  return {open: true, left: Math.round(r.left), right: Math.round(r.right),
+          top: Math.round(r.top), bottom: Math.round(r.bottom),
+          w: Math.round(r.width), h: Math.round(r.bottom - r.top),
+          over, missing: parts,
+          canScroll: body ? ['auto', 'scroll'].includes(getComputedStyle(body).overflowY) : false,
+          items: p.querySelectorAll('.mt-item').length};
+}"""
+
+
 def run(a):
     profiles = PROFILES if not a.profiles else [
         (int(p.split('x')[0]), int(p.split('x')[1]), '自定义') for p in a.profiles.split(',')]
@@ -230,11 +271,51 @@ def run(a):
             errors = []
             pg.on('console', lambda m: errors.append(m.text[:160]) if m.type == 'error' else None)
             pg.on('pageerror', lambda e: errors.append('PAGEERROR ' + str(e)[:150]))
-            pg.goto(URL, wait_until='domcontentloaded', timeout=90000)
+            # 2026-12-12：主站默认落地改成 /agent（一个对话窗口），不带 page 参数会被 JS 跳走，
+            # 所以巡检统一从 ?page=dash 进主站；特殊独立页（agent/nebula/nexus）各自 goto。
+            pg.goto(URL + '?page=dash', wait_until='domcontentloaded', timeout=90000)
             pg.wait_for_timeout(2600)
             rec = {'label': label, 'pages': {}}
             for key, name in pages:
                 try:
+                    if key == 'agent':
+                        # 独立页（/agent，一个对话窗口）：量输入条 + 素材按钮 + 整页溢出，
+                        # 再点开「素材」面板量一次（手机是底部抽屉，桌面浮在输入框上方）
+                        pg.goto(URL + 'agent', wait_until='domcontentloaded', timeout=90000)
+                        pg.wait_for_timeout(2400)
+                        pg.screenshot(path=f'{OUT}/{tag}_{key}.png')
+                        pr = pg.evaluate(AGENTPROBE)
+                        try:
+                            pg.evaluate("()=>{const b=document.querySelector('#matBtn'); if(b) b.click();}")
+                            pg.wait_for_timeout(700)
+                            pg.screenshot(path=f'{OUT}/{tag}_{key}_mat.png')
+                            pr['mat'] = pg.evaluate(MATPROBE)
+                            pg.evaluate("()=>{const x=document.querySelector('#matPanel .sk-x'); if(x) x.click();}")
+                            pg.wait_for_timeout(250)
+                        except Exception as e:
+                            pr['mat'] = {'open': False, 'err': str(e)[:80]}
+                        rec['pages'][key] = pr
+                        why = [o.get('name') for o in pr['off']]
+                        m = pr.get('mat') or {}
+                        if not m.get('open'):
+                            why.append('素材面板打不开')
+                        else:
+                            if m.get('right', 0) > pr['W'] + 2 or m.get('left', 0) < -2:
+                                why.append(f"素材面板横向出屏 {m.get('left')}~{m.get('right')}")
+                            if m.get('bottom', 0) > pr['H'] + 2 or m.get('top', 0) < -2:
+                                why.append(f"素材面板纵向出屏 {m.get('top')}~{m.get('bottom')}")
+                            if m.get('over'):
+                                why.append(f"面板里 {m['over']} 个元素出屏")
+                            if m.get('missing'):
+                                why.append('面板缺件 ' + ','.join(m['missing']))
+                        if why:
+                            bad(f'{tag}/{key}', '；'.join(why), pr)
+                            print(f'{tag:>9} {key:<9} FAIL {"；".join(why)}', flush=True)
+                        else:
+                            print(f"{tag:>9} {key:<9} ok 素材按钮{pr['W']}px 面板{m.get('w')}x{m.get('h')} 可滚={m.get('canScroll')}", flush=True)
+                        pg.goto(URL + '?page=dash', wait_until='domcontentloaded', timeout=90000)
+                        pg.wait_for_timeout(1600)
+                        continue
                     if key == 'graph':
                         # 图谱页是独立页（/nebula 平面图），不进 SPA；单独开页测
                         pg.goto(URL + 'nebula', wait_until='domcontentloaded', timeout=90000)
@@ -259,7 +340,7 @@ def run(a):
                             except Exception as e:
                                 bad(f'{tag}/graph_{v}', '切视图失败', str(e)[:80])
                                 print(f'{tag:>9} graph_{v:<4} FAIL {str(e)[:60]}', flush=True)
-                        pg.goto(URL, wait_until='domcontentloaded', timeout=90000)
+                        pg.goto(URL + '?page=dash', wait_until='domcontentloaded', timeout=90000)
                         pg.wait_for_timeout(1600)
                         rec['pages'][key] = pr
                         if pr['docOverflow'] > 1 or pr['off']:
@@ -334,7 +415,7 @@ def run(a):
                             ov = pr['views']['overview']
                             print(f"{tag:>9} {key:<9} ok 首页{ov['nodes']}卡 星链{pr['views']['cascade']['nodes']}卡 "
                                   f"详细页{d['secs']}区/{d['rels']}关联", flush=True)
-                        pg.goto(URL, wait_until='domcontentloaded', timeout=90000)
+                        pg.goto(URL + '?page=dash', wait_until='domcontentloaded', timeout=90000)
                         pg.wait_for_timeout(1500)
                         continue
                     pg.evaluate(f"()=>go('{key}')")
