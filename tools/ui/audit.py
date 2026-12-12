@@ -223,6 +223,12 @@ AGENTPROBE = r"""() => {
   const sd = document.querySelector('#sendBtn');
   const sr = sd && sd.getBoundingClientRect();
   if (!sr || sr.width < 24) off.push({name: '发送按钮缺失'});
+  const sp = document.querySelector('#sideSplit'), sdx = document.querySelector('#side');
+  if (W > 900){
+    if (!sp) off.push({name: '侧栏拖拽条缺失'});
+    const sb = sdx ? sdx.getBoundingClientRect() : null;
+    if (!sb || sb.width < 120) off.push({name: '侧栏宽度异常', w: sb ? Math.round(sb.width) : 0});
+  }
   const doc = document.documentElement;
   if (doc.scrollWidth > W + 2) off.push({name: '整页横向溢出', over: doc.scrollWidth - W});
   return {off, W, H};
@@ -294,6 +300,37 @@ def run(a):
                             pg.wait_for_timeout(250)
                         except Exception as e:
                             pr['mat'] = {'open': False, 'err': str(e)[:80]}
+                        # ---- 侧栏：桌面 ☰ 收起/展开（对话区必须因此变大），手机仍是抽屉 ----
+                        try:
+                            if w > 900:
+                                s0 = pg.evaluate("()=>{const sd=document.querySelector('#side');return {sw:Math.round(sd.getBoundingClientRect().width),cw:Math.round(document.querySelector('#composer').getBoundingClientRect().width)}}")
+                                pg.click('#menuBtn'); pg.wait_for_timeout(400)
+                                s1 = pg.evaluate("()=>{const sd=document.querySelector('#side');return {disp:getComputedStyle(sd).display,cw:Math.round(document.querySelector('#composer').getBoundingClientRect().width)}}")
+                                pg.screenshot(path=f'{OUT}/{tag}_{key}_noside.png')
+                                pg.click('#menuBtn'); pg.wait_for_timeout(400)
+                                s2 = pg.evaluate("()=>Math.round(document.querySelector('#side').getBoundingClientRect().width)")
+                                pr['side'] = {'w0': s0['sw'], 'off_disp': s1['disp'], 'cw0': s0['cw'], 'cw_off': s1['cw'], 'w_back': s2}
+                                if s1['disp'] != 'none':
+                                    pr.setdefault('off', []).append({'name': '☰ 收不起侧栏', 'd': s1['disp']})
+                                if s1['cw'] <= s0['cw'] + 100:
+                                    pr.setdefault('off', []).append({'name': '收起侧栏后对话区没变大', 'from': s0['cw'], 'to': s1['cw']})
+                                if abs(s2 - s0['sw']) > 1:
+                                    pr.setdefault('off', []).append({'name': '☰ 再点没恢复侧栏宽度', 'from': s0['sw'], 'to': s2})
+                            else:
+                                pg.click('#menuBtn'); pg.wait_for_timeout(500)
+                                d1 = pg.evaluate("()=>{const s=document.querySelector('#side');return {on:s.classList.contains('on'),left:Math.round(s.getBoundingClientRect().left)}}")
+                                pg.screenshot(path=f'{OUT}/{tag}_{key}_side_drawer.png')
+                                pg.click('#sideClose'); pg.wait_for_timeout(350)
+                                d2 = pg.evaluate("()=>document.querySelector('#side').classList.contains('on')")
+                                pr['side'] = {'drawer': d1, 'closed': (not d2), 'split': pg.evaluate("()=>getComputedStyle(document.querySelector('#sideSplit')).display")}
+                                if not d1['on'] or d1['left'] < -1:
+                                    pr.setdefault('off', []).append({'name': '手机 ☰ 拉不出侧栏抽屉', 'd': d1})
+                                if d2:
+                                    pr.setdefault('off', []).append({'name': '手机侧栏关不上'})
+                                if pr['side']['split'] != 'none':
+                                    pr.setdefault('off', []).append({'name': '手机档仍显示拖拽条'})
+                        except Exception as e:
+                            pr.setdefault('off', []).append({'name': '侧栏开关测量失败', 'err': str(e)[:80]})
                         rec['pages'][key] = pr
                         why = [o.get('name') for o in pr['off']]
                         m = pr.get('mat') or {}
