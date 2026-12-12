@@ -735,7 +735,8 @@ def health():
                             'rss_mb': rss_mb, 'stats_age_s': None,
                             'time': time.strftime('%Y-%m-%d %H:%M:%S'),
                             'owner': config.OWNER, 'version': config.VERSION,
-                            'copyright': config.COPYRIGHT})
+                            'copyright': config.COPYRIGHT,
+                            'wechat': config.WECHAT, 'mobile': config.MOBILE})
         try:
             data = _collect_health_snapshot()
             age = 0.0
@@ -751,7 +752,8 @@ def health():
                     'rss_mb': rss_mb, 'stats_age_s': age,
                     'time': time.strftime('%Y-%m-%d %H:%M:%S'),
                     'owner': config.OWNER, 'version': config.VERSION,
-                    'copyright': config.COPYRIGHT})
+                    'copyright': config.COPYRIGHT,
+                    'wechat': config.WECHAT, 'mobile': config.MOBILE})
 
 
 @app.route('/api/about')
@@ -764,7 +766,10 @@ def api_about():
         'product': config.PRODUCT,
         'version': config.VERSION,
         'copyright': config.COPYRIGHT,
-        'copyright_line': config.copyright_text(),
+        'copyright_line': config.copyright_text(with_contact=True),
+        'wechat': config.WECHAT,
+        'mobile': config.MOBILE,
+        'contact': config.contact_text(),
         'license': '保留所有权利（All rights reserved）；未经作者书面同意，不得复制、转售或以作者名义对外发布。',
         'endpoints': ['/api/health', '/api/version', '/api/about'],
     })
