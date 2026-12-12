@@ -2434,3 +2434,42 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - **DSH 设置里的「远程连接 / 手机连接」**（`dsh-client-ui-settings-general` 的 QR 登录，`dsh-pocket` 的扫码同屏）：那张码是**让手机浏览器登录 DSH 网页**的，跟微信机器人毫无关系。扫它当然「登上了」（手机能打开 DSH），但微信那边没有任何东西在等消息。
 - 两边都叫「手机扫一扫」，位置又都在设置里，这就是这次乌龙的结构性原因。判断方法：`data/agent/channel/wechat/auth/token.json` 有没有落盘 —— 有=微信机器人真的登录了；没有=扫的是别的码。
 - 另核实：DSH 自带微信桥（`dsh-wechat`，机器人 `72e4dfd1ce5b@im.bot`，token 12-04 保存）当前是好的：`ilink/bot/getupdates` 用它的游标查回来 `msgs: []`（平台没有积压消息），说明用户那几条微信消息**根本没进这个机器人**——和上一条「扫的是别的码」互相印证。
+
+## 2026-12-12 19:1x 第六轮：技能（skill）到底怎么加载（S-86 标记泄漏 / S-87 技能加载）
+
+用户原话：「微信扫码登录成功…现在的问题就是这个智能体，这个对话框，它的能力、加载 skill 的能力
+可能还有些问题。就是这些 skill 它要怎么加载？然后我怎么让它加载这些技能来帮我服务？」
+
+先说结论：**技能不缺口号，缺的是「加载」这一层**。三个环节里只有第一个能跑：
+
+| 环节 | 之前 | 现在 |
+|---|---|---|
+| ①技能文件存在 | `skills/*.md` 8 份，frontmatter 齐全 | 11 份（新增 PPT / 台账 / 质检），`data/agent/skills/` 可自建 |
+| ②模型知道有它 | **只有 2 个工具**，系统提示硬编码「8 个文种」，新增文件模型看不见 | 每轮把「有哪几个、各管什么、什么时候用」挂进系统提示（渐进披露，超长截断并说明还剩几个） |
+| ③模型真的用了 | 靠它自己想起来调 `doc_skill_read`——实测**一次都没调** | 命中触发词就把该技能全文**确定性注入**本轮系统提示；打招呼/纯提问不注入（注错比不注更糟） |
+
+### S-87 技能库：模型不知道有、也不会读，等于没有
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-87 |
+| 现象 | ①`scripts/chat_probe.py --args "帮我起草一份《网络与信息安全管理制度》…"` 一轮下来工具序列是 `kb_search → doc_template_outline → kb_search×5 → std_check → doc_read → doc_long_write`，**`doc_skill_read` 出现 0 次**；技能是被 `doc_long_write` 内部按模板偷偷注入的（`skills/zhidu.md`），对话层完全无感 ②系统提示里写死了「8 个文种：zhidu/fangan/…」——往 `skills/` 丢一份新 md，模型永远不知道 ③设置页与对话页都没有技能的任何入口，关不掉也用不了 ④`tools/doc_skill.py` 自己读一遍 `skills/`、`agent/runtime.py` 又猜一遍，两套口径 |
+| 根因 | ①只注册工具不给索引：模型只看得到「有个 skill_list 工具」，看不到「库里有什么」，而它不会为了找答案去调一个不知道内容的列表工具 ②匹配靠模型自由发挥，没有确定性的触发词命中 ③没有状态（开关）与界面，用户无法表达「这轮用哪个」 ④技能库不是单一事实来源 |
+| 修法 | ①新增 `agent/skills.py`：统一发现 `skills/`（内置，进 git）+ `data/agent/skills/`（自建，不进 git，同 id 覆盖内置）；frontmatter 解析 id/name/summary/triggers/kind/doctype；`index_text()` 常驻索引（按字数截断并写明「还有 N 个」）；`match()` 触发词打分（词越长越具体）；开关落 `data/agent/skills_state.json`；`save_skill/delete_skill` 带 id 白名单与路径校验 ②`runtime`：系统提示挂索引 + 每轮 `select()` 选一个技能，`injection_block()` 把正文拼进本轮系统提示，同时 `emit skill` 事件；打招呼/纯提问不注入（`_INTENT_RE`），写文件时优先写作类技能 ③工具改为 `skill_list` / `skill_load`（`doc_skill_*` 退役），与 runtime 共用同一套加载器，**关掉的技能读它会说明「关闭了，别按它写」** ④接口 `/api/skills`、`/api/skills/get|toggle|save|delete`；`/api/chat/stream` 接受 `skill` 指定 ⑤界面：设置页 **10 技能库**（卡片 + 开关 + 看内容 + 新建/编辑/删除），对话页输入框「技能」按钮选一个（默认「自动」），回复上方标「技能：××」 ⑥`scripts/chat_probe.py` 打印 `✦ 技能：…` 一行 |
+| 证据 | ①`curl :8765/api/skills` → `ok total 11 enabled 11`（jiancha/excel/ppt 三类新技能 + 8 个写作技能）②关开关生效是**下一句话就生效、不用重启**：`lunwen` 关掉后 `_system_prompt()` 里 `'lunwen' in sp` 从 `True` 变 `False`，字符数 `3640→3573`，再打开恢复 `True` ③真跑一轮写通知：`logs/agent_skills.log` 记 `19:10:42 load session=s_8c986f30e10c4e6f skill=gongwen reason=auto score=5 chars=1813`，`doc_check` 给 **100 分**（1384 字 / 2 表），交付 `exports/关于召开2026年度年终总结会的通知_20261212_191114.docx` ④反向用例：问「这个报告讲了啥」只走 `kb_stats/kb_search`，**没有 skill 事件**（不注错）⑤`tests/test_skills.py` **76 项 ALL PASS**（发现/索引截断/长词优先/不注问候/开关持久化/自建增删/工具读数/系统提示带索引）⑥界面截图 `docs/shots/ui-audit/1440x900_skills.png`、`375x667_skills.png`、`1440x900_agent_skillpanel.png`、`1440x900_agent_skillbar.png`；`tools/ui/audit.py --quick` 末行 `== FAIL: 0 ==`，另跑 `--profiles 375x667,768x1024 --pages agent,settings` 亦 `FAIL: 0` |
+| 状态 | 已上线（19:10 重启；模板改动 19:2x 重启后生效） |
+| 遗留 | 主站「知识问答」页走的是 `writing_v2` 流水线，骨架还硬编码在 `writing_v2/spec.py`，没接 `skills/`；两条文风链（agent 用技能、流水线用 spec）会在同题上写出两种体例。下一步把 `spec.py` 的骨架改成从技能库取，或让「知识问答」页直接跳 `/agent`（已在页头加「✦ 办公智能体（带技能）」入口） |
+
+### S-86 对话轮次标记泄漏：一个假「正在跑」让守护不敢重启真挂掉的进程
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-86 |
+| 现象 | ①`data/agent/.runs/run_9bed7fb325c24361` 停在 18:48（那是我 18:48 跑的一条 probe 被 `timeout 300` 掐断）②`tests/test_health_fast.py` 报 **4 项失败**（第 2 次失败触发重启 / 重启成功后清掉计数 / 重启前抄了一份故障现场 / 恢复日志带 pid 与已运行秒数），而同一份 HEAD 在干净 worktree（`/tmp/kbhead`）里只有 3 项、失败项还完全不同 |
+| 根因 | ①`agent/runtime.py` 只在 normal 收尾时 `_mark_run_end()`：客户端断开（SSE 关流、手机切网、刷新页面）时生成器被关闭，后面那段收尾执行不到，标记滞留 ②`health_guard.sh` 的 `active_runs()` 认 30 分钟内的标记，以为「有长文档在跑」→ 主站真挂了也**不重启**，最多拖 30 分钟 ③`tests/test_health_fast.py` 没隔离 `KB_DATA_DIR`，读的是线上真实标记——测试依赖线上状态＝随机失败（这次的 4 项就是被那个残留标记咬出来的） |
+| 修法 | ①`run()` 拆成公开包装层 + `_run()`：标记在包装层 `try/finally` 里删，**中途断开、异常、正常结束都删** ②测试把 `KB_DATA_DIR` / `RAG_DATA_DIR` 指到临时目录（`_run_guard` 与 `_run_guard_full` 都覆盖）③新增 `[11] 对话轮次标记：正常结束与中途断开都要删` 回归用例 |
+| 证据 | ①`tests/test_health_fast.py` 由 **4 失败** 变 **64 通过 / 0 失败**，含新增 `[11]` 的三项（起轮写标记 / `g.close()` 后标记被删 / 正常结束也清干净）②残留文件已 `rm -f`，`ls data/agent/.runs` 为空 ③`tools/pycheck.py` → `OK：274 个文件` ④`for f in tests/test_*.py` 全 exit 0 |
+| 状态 | 已修（19:10 重启生效） |
+
+**追溯说明**：这一轮的改动被 19:00 的自动快照 `0415f25 snapshot: 12-12 19:00 · 11 files` 吃掉一部分
+（cron 每 30 分钟自动存档，属设计内），其余落在 `3258032`；`git log --grep 'ISSUES#S-8[67]'` 两处都能反查到。
