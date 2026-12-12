@@ -229,9 +229,20 @@ AGENTPROBE = r"""() => {
     const sb = sdx ? sdx.getBoundingClientRect() : null;
     if (!sb || sb.width < 120) off.push({name: '侧栏宽度异常', w: sb ? Math.round(sb.width) : 0});
   }
+  // 正文列左右两条拖拽边：电脑上必须有、手机档不许出现（否则和横滑抢手势）
+  const gl = document.querySelector('#chatGutL'), gr = document.querySelector('#chatGutR');
+  const gutDisp = g => g ? getComputedStyle(g).display : 'none';
+  const inner = document.querySelector('#composer .inner');
+  const chatW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chat-w')) || 0;
+  if (!gl || !gr) off.push({name: '正文拖拽边缺失'});
+  else if (W > 900 && (gutDisp(gl) === 'none' || gutDisp(gr) === 'none')) off.push({name: '桌面不显示正文拖拽边'});
+  else if (W <= 900 && gutDisp(gl) !== 'none') off.push({name: '手机档仍显示正文拖拽边'});
+  if (inner && chatW && inner.getBoundingClientRect().width < chatW - 1)
+    off.push({'name': '输入条比正文列还窄（拖宽后对不齐）', 'inner': Math.round(inner.getBoundingClientRect().width), 'chatW': Math.round(chatW)});
   const doc = document.documentElement;
   if (doc.scrollWidth > W + 2) off.push({name: '整页横向溢出', over: doc.scrollWidth - W});
-  return {off, W, H};
+  return {off, W, H, chatW: Math.round(chatW), gut: [gutDisp(gl), gutDisp(gr)],
+          rail: document.body.classList.contains('side-rail')};
 }"""
 
 MATPROBE = r"""() => {
@@ -316,6 +327,49 @@ def run(a):
                                     pr.setdefault('off', []).append({'name': '收起侧栏后对话区没变大', 'from': s0['cw'], 'to': s1['cw']})
                                 if abs(s2 - s0['sw']) > 1:
                                     pr.setdefault('off', []).append({'name': '☰ 再点没恢复侧栏宽度', 'from': s0['sw'], 'to': s2})
+                                # ---- 正文列：拖右边那条边收窄 → 双击还原 → 刷新后记住 ----
+                                cwpx = "()=>Math.round(document.querySelector('#composer .inner').getBoundingClientRect().width)-32"
+                                c0 = pg.evaluate(cwpx)
+                                gb = pg.evaluate("()=>{const r=document.querySelector('#chatGutR').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+Math.min(320,r.height/2))}}")
+                                pg.mouse.move(gb['x'], gb['y']); pg.mouse.down()
+                                pg.mouse.move(gb['x'] - 200, gb['y'], steps=10); pg.mouse.up()
+                                pg.wait_for_timeout(260)
+                                c1 = pg.evaluate(cwpx)
+                                pg.screenshot(path=f'{OUT}/{tag}_{key}_narrowchat.png')
+                                pg.dblclick('#chatGutR'); pg.wait_for_timeout(240)
+                                c2 = pg.evaluate(cwpx)
+                                pg.reload(wait_until='domcontentloaded'); pg.wait_for_timeout(1800)
+                                c3 = pg.evaluate(cwpx)
+                                pr['chatcol'] = {'def': c0, 'dragged': c1, 'reset': c2, 'kept': c3}
+                                if c0 - c1 < 120:
+                                    pr.setdefault('off', []).append({'name': '拖正文右边没变窄', 'from': c0, 'to': c1})
+                                if c2 - c1 < 120:
+                                    pr.setdefault('off', []).append({'name': '双击没还原正文宽度', 'from': c1, 'to': c2})
+                                if abs(c3 - c2) > 2:
+                                    pr.setdefault('off', []).append({'name': '刷新后正文宽度没记住', 'was': c2, 'now': c3})
+                                # ---- 侧栏拖到最左吸成 56 的图标栏，再拖回来 ----
+                                gx = pg.evaluate("()=>{const r=document.querySelector('#sideSplit').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(innerHeight/2)}}")
+                                pg.mouse.move(gx['x'], gx['y']); pg.mouse.down()
+                                pg.mouse.move(2, gx['y'], steps=12); pg.mouse.up()
+                                pg.wait_for_timeout(300)
+                                r1 = pg.evaluate("()=>({w:Math.round(document.querySelector('#side').getBoundingClientRect().width),rail:document.body.classList.contains('side-rail'),lbl:(document.querySelector('#newBtn').textContent||'').trim()})")
+                                pg.screenshot(path=f'{OUT}/{tag}_{key}_rail.png')
+                                gx2 = pg.evaluate("()=>{const r=document.querySelector('#sideSplit').getBoundingClientRect();return {x:Math.round(r.left+r.width/2)}}")
+                                pg.mouse.move(gx2['x'], gx['y']); pg.mouse.down()
+                                pg.mouse.move(gx2['x'] + 300, gx['y'], steps=12); pg.mouse.up()
+                                pg.wait_for_timeout(300)
+                                r2 = pg.evaluate("()=>({w:Math.round(document.querySelector('#side').getBoundingClientRect().width),rail:document.body.classList.contains('side-rail')})")
+                                pg.dblclick('#sideSplit'); pg.wait_for_timeout(260)
+                                r3 = pg.evaluate("()=>Math.round(document.querySelector('#side').getBoundingClientRect().width)")
+                                pr['rail'] = {'rail': r1, 'back': r2, 'def': r3}
+                                if r1['w'] != 56 or not r1['rail']:
+                                    pr.setdefault('off', []).append({'name': '侧栏没吸成图标栏', 'w': r1['w'], 'rail': r1['rail']})
+                                if r1['lbl'] == '新对话':
+                                    pr.setdefault('off', []).append({'name': '图标栏里还露着「新对话」文字'})
+                                if r2['w'] < 130 or r2['rail']:
+                                    pr.setdefault('off', []).append({'name': '图标栏拖不回来', 'w': r2['w']})
+                                if abs(r3 - 264) > 1:
+                                    pr.setdefault('off', []).append({'name': '双击没把侧栏还原成 264', 'w': r3})
                             else:
                                 pg.click('#menuBtn'); pg.wait_for_timeout(500)
                                 d1 = pg.evaluate("()=>{const s=document.querySelector('#side');return {on:s.classList.contains('on'),left:Math.round(s.getBoundingClientRect().left)}}")
