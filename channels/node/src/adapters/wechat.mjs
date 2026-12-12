@@ -71,6 +71,7 @@ export function createWechatAdapter({ cfg, log }) {
     ctxTokens: new Map(),   // userId → context_token（回复时带上，保持会话连续）
     limiter: new RateLimiter(opt.ratePerMinute, log),
     sessionOk: true,
+    loginPhase: 'idle',
   };
 
   async function ensureToken() {
@@ -79,78 +80,94 @@ export function createWechatAdapter({ cfg, log }) {
       log.info(`已有微信登录态（${token.accountId || '未知机器人'}，${token.savedAt || ''}）`);
       return token;
     }
-    log.info('没有微信登录态，开始扫码登录（5 分钟内有效）');
-    token = await login({
-      baseUrl: opt.baseUrl,
-      botType: opt.botType,
-      storageDir,
-      log: (m) => log.info(m),
-      renderQrUrl: async (url) => {
-        log.info(`请用微信扫码：${url}`);
-        const dir = path.join(storageDir, 'auth');
-        try {
-          fs.mkdirSync(dir, { recursive: true });
-          // 链接一定要落盘：万一截不了图，运维还能照链接自己打开
-          fs.writeFileSync(path.join(dir, 'qrcode.txt'), url + '\n');
-        } catch { /* 写不下也不影响扫码 */ }
-
-        // iLink 的这个地址返回的是**扫码网页**，不是图片。以前直接 res.arrayBuffer()
-        // 存成 qrcode.png，存下来的其实是一坨 HTML，双击打不开、也没法扫。
-        // 现在先看 content-type：真是图片才直接存；是网页就用 chromium 截一张真 PNG。
-        let saved = false;
-        try {
-          const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
-          const ct = String(res.headers.get('content-type') || '').toLowerCase();
-          if (res.ok && ct.startsWith('image/')) {
-            fs.writeFileSync(path.join(dir, 'qrcode.png'),
-                             Buffer.from(await res.arrayBuffer()));
-            log.info(`二维码已存到 ${path.join(dir, 'qrcode.png')}`);
-            saved = true;
-          }
-        } catch (e) {
-          log.warn(`二维码直连下载失败: ${e.message}`);
-        }
-        if (!saved) {
-          // 网页端（设置页 07「移动端配置」）已经用 qrcode 库把同一个 URL 画成干净
-          // 的 460×460 PNG，扫得更准。这里再用 chromium 截一次网页纯属重复劳动：
-          // 每出一次码起 1~2 个浏览器进程（还有 60 秒超时），而截图的 760×860 里
-          // 二维码只占中间一块。channel.sh 拉通道时会把 KB_QR_SCREENSHOT 设成 0。
-          if (process.env.KB_QR_SCREENSHOT === '0') {
-            log.info('二维码已存成链接（网页端直接渲染，不截网页）');
-            return;
-          }
-          const bin = process.env.KB_CHROMIUM || '/usr/bin/chromium';
-          const png = path.join(dir, 'qrcode.png');
-          const env = { ...process.env };
-          for (const k of ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY',
-                           'http_proxy', 'https_proxy', 'all_proxy']) env[k] = '';
-          env.NO_PROXY = '*';
-          for (const headless of ['--headless=new', '--headless']) {
+    // 登录失败绝不能把进程带走：index.mjs 的 main().catch 会 process.exit(1)，
+    // 而看护脚本探活发现端口没了就重启——于是「出码 → 到点退出 → 重启 → 再出码」，
+    // 每 6 分钟一轮，人永远扫不上（2026-12-12 实测：channel.log 里 713 张码全
+    // expired，一次都没扫成）。这里改成原地重试，进程活着、端口在、码继续换。
+    log.info('没有微信登录态，开始扫码登录（出码后 5 分钟内确认有效；换码不重启进程）');
+    for (;;) {
+      try {
+        token = await login({
+          baseUrl: opt.baseUrl,
+          botType: opt.botType,
+          storageDir,
+          log: (m) => log.info(m),
+          renderQrUrl: async (url) => {
+            log.info(`请用微信扫码：${url}`);
+            const dir = path.join(storageDir, 'auth');
             try {
-              const { execFileSync } = await import('node:child_process');
-              execFileSync(bin, [headless, '--no-sandbox', '--disable-gpu',
-                                 '--no-proxy-server', '--hide-scrollbars',
-                                 '--window-size=760,860', `--screenshot=${png}`, url],
-                           { timeout: 60000, env, stdio: 'ignore' });
-              if (fs.existsSync(png) && fs.statSync(png).size > 2000) {
-                log.info(`二维码已截成图片：${png}（浏览器打开即可扫）`);
+              fs.mkdirSync(dir, { recursive: true });
+              // 链接一定要落盘：万一截不了图，运维还能照链接自己打开
+              fs.writeFileSync(path.join(dir, 'qrcode.txt'), url + '\n');
+            } catch { /* 写不下也不影响扫码 */ }
+
+            // iLink 的这个地址返回的是**扫码网页**，不是图片。以前直接 res.arrayBuffer()
+            // 存成 qrcode.png，存下来的其实是一坨 HTML，双击打不开、也没法扫。
+            // 现在先看 content-type：真是图片才直接存；是网页就用 chromium 截一张真 PNG。
+            let saved = false;
+            try {
+              const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+              const ct = String(res.headers.get('content-type') || '').toLowerCase();
+              if (res.ok && ct.startsWith('image/')) {
+                fs.writeFileSync(path.join(dir, 'qrcode.png'),
+                                 Buffer.from(await res.arrayBuffer()));
+                log.info(`二维码已存到 ${path.join(dir, 'qrcode.png')}`);
                 saved = true;
-                break;
               }
             } catch (e) {
-              log.warn(`二维码截图失败(${headless}): ${e.message}`);
+              log.warn(`二维码直连下载失败: ${e.message}`);
             }
-          }
-        }
-        if (!saved) {
-          log.warn(`二维码没能存成图片，直接用上面的链接扫：${url}`);
-        }
-      },
-    });
-    // 换了机器人身份，旧的拉取游标必须作废，否则会从上一个会话续拉
-    try { clearSyncBuf(storageDir); } catch { /* ignore */ }
-    log.info(`登录成功，机器人 ${token.accountId}`);
-    return token;
+            if (!saved) {
+              // 网页端（设置页 07「移动端配置」）已经用 qrcode 库把同一个 URL 画成干净
+              // 的 460×460 PNG，扫得更准。这里再用 chromium 截一次网页纯属重复劳动：
+              // 每出一次码起 1~2 个浏览器进程（还有 60 秒超时），而截图的 760×860 里
+              // 二维码只占中间一块。channel.sh 拉通道时会把 KB_QR_SCREENSHOT 设成 0。
+              if (process.env.KB_QR_SCREENSHOT === '0') {
+                log.info('二维码已存成链接（网页端直接渲染，不截网页）');
+                return;
+              }
+              const bin = process.env.KB_CHROMIUM || '/usr/bin/chromium';
+              const png = path.join(dir, 'qrcode.png');
+              const env = { ...process.env };
+              for (const k of ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY',
+                               'http_proxy', 'https_proxy', 'all_proxy']) env[k] = '';
+              env.NO_PROXY = '*';
+              for (const headless of ['--headless=new', '--headless']) {
+                try {
+                  const { execFileSync } = await import('node:child_process');
+                  execFileSync(bin, [headless, '--no-sandbox', '--disable-gpu',
+                                     '--no-proxy-server', '--hide-scrollbars',
+                                     '--window-size=760,860', `--screenshot=${png}`, url],
+                               { timeout: 60000, env, stdio: 'ignore' });
+                  if (fs.existsSync(png) && fs.statSync(png).size > 2000) {
+                    log.info(`二维码已截成图片：${png}（浏览器打开即可扫）`);
+                    saved = true;
+                    break;
+                  }
+                } catch (e) {
+                  log.warn(`二维码截图失败(${headless}): ${e.message}`);
+                }
+              }
+            }
+            if (!saved) {
+              log.warn(`二维码没能存成图片，直接用上面的链接扫：${url}`);
+            }
+          },
+          abortSignal: state.abort?.signal,
+          onPhase: (p) => { state.loginPhase = p; },
+        });
+        // 换了机器人身份，旧的拉取游标必须作废，否则会从上一个会话续拉
+        try { clearSyncBuf(storageDir); } catch { /* ignore */ }
+        state.loginPhase = 'confirmed';
+        log.info(`登录成功，机器人 ${token.accountId}`);
+        return token;
+      } catch (e) {
+        if (e instanceof LoginCancelledError || state.abort?.signal?.aborted) throw e;
+        state.loginPhase = 'error';
+        log.warn(`这一轮扫码没完成（${e.message}），5 秒后重新出码；进程不退出`);
+        await sleep(5000);
+      }
+    }
   }
 
   async function sendWithRetry(fn, what) {
@@ -218,6 +235,7 @@ export function createWechatAdapter({ cfg, log }) {
 
     async sendText(to, text, meta = {}) {
       if (!state.sessionOk) throw new Error('微信会话失效，暂不能发送');
+      if (!state.token?.token) throw new Error('微信还没登录（等扫码确认），这条先留在发件箱');
       const body = sanitizeWeChatText(String(text || ''));
       if (!body) return;
       const chunks = splitText(body, opt.textChunkLimit);
@@ -273,6 +291,9 @@ export function createWechatAdapter({ cfg, log }) {
         loggedIn: Boolean(state.token?.token),
         accountId: state.token?.accountId || '',
         sessionOk: state.sessionOk,
+        // idle / waiting / scaned / confirmed / error —— 网页端据此显示真实阶段，
+        // 别再出现「手机说登录成功、页面还说待扫码」这种两边对不上的情况
+        loginPhase: state.loginPhase || 'idle',
         inboxDir,
       };
     },

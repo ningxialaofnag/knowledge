@@ -114,6 +114,21 @@ def main():
     check('[2g] 有新鲜二维码 → waiting', s['state'] == 'waiting', s)
     check('[2h] 有剩余秒数', 0 < int(s.get('expires_in') or 0) <= int(mp.QR_TTL), s.get('expires_in'))
 
+    # S-85：通道自己报的 loginPhase 要能压过「猜日志」。
+    # 2026-12-12 的坑：手机上已经「登录成功」，页面还写「待扫码」，两边对不上。
+    with FakePair(health={'adapterDetail': {'loggedIn': False, 'loginPhase': 'scaned'}},
+                  url='https://liteapp.weixin.qq.com/q/abc', qr_age=5):
+        mp._PAIR.update(phase='waiting', error='')
+        s = mp._wechat_state()
+    check('[2g2] 通道报 scaned → 页面显示已扫码待确认', s['state'] == 'scanned', s)
+
+    with FakePair(health={'adapterDetail': {'loggedIn': False, 'loginPhase': 'error'}},
+                  url='https://liteapp.weixin.qq.com/q/abc', qr_age=5):
+        mp._PAIR.update(phase='waiting', error='')
+        s = mp._wechat_state()
+    check('[2g3] 通道报 error → 说「自动重新出码」，不吓人也不装作正常',
+          s['state'] == 'starting' and '重新出码' in s['detail'], s)
+
     with FakePair(health={}, url='https://liteapp.weixin.qq.com/q/abc', qr_age=mp.QR_TTL + 30):
         mp._PAIR.update(phase='waiting', error='')
         s = mp._wechat_state()
