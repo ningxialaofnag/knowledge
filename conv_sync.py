@@ -97,12 +97,16 @@ def _count_babi(d):
 
 
 def _count_dsh(d):
+    """DSH 的会话不是平铺的 json：sessions/<工作区>/session-<id>/session.v4.jsonl.zstd
+    （dsh_conv_sync.py 也是按这个层级读的）。按会话目录数，而不是 sessions/*.json。"""
     if not d or not os.path.isdir(d):
         return False, 0, '目录不存在'
     for cand in (d, os.path.join(d, '.dsh')):
         sess = os.path.join(cand, 'sessions')
         if os.path.isdir(sess):
-            n = len(glob.glob(os.path.join(sess, '*.json')))
+            n = len(glob.glob(os.path.join(sess, '*', 'session-*', 'session.v4.jsonl.zstd')))
+            if not n:
+                n = len([x for x in os.listdir(sess) if os.path.isdir(os.path.join(sess, x))])
             return True, n, '会话目录 %s（%d 个会话）' % (sess, n)
     return False, 0, '这个目录下没有 sessions/'
 
