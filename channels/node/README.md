@@ -121,7 +121,7 @@ cd /vol2/@appdata/trim.openclaw/rag-stack
 | `--max-text` | `KB_CHANNEL_MAX_TEXT` | `1600` | 单条文本上限，超了切段 |
 | | `KB_CHANNEL_MAX_PROGRESS` | `5` | 进度提示最多几条 |
 | | `KB_CHANNEL_PROGRESS_GAP_MS` | `20000` | 进度提示最小间隔 |
-| | `KB_CHANNEL_EXPORT_DIRS` | 仓库 `exports/` | 允许回传的文件目录，`:` 分隔 |
+| | `KB_CHANNEL_EXPORT_DIRS` | 问知识中枢 `/api/im/health` 的 `output_dirs`（取不到才用仓库 `exports/`） | 允许回传的文件目录，`:` 分隔。**不要自己猜**：交付目录由知识中枢决定（`tools/output_dir.py` 可看可改），两边各记一份就会「文件明明生成了，通道说越界不发」 |
 | `--inbox-dir` | `KB_CHANNEL_INBOX_DIR` | `<仓库>/data/agent/im_inbox` | 用户发来的文件落这里（必须与 Python 侧一致） |
 | `--log-level` | `KB_CHANNEL_LOG` | `info` | debug/info/warn/error |
 | `--feishu-app-id` | `FEISHU_APP_ID` | — | 飞书应用 App ID（也可写 `feishu.json`） |
@@ -176,7 +176,8 @@ export function createXxxAdapter({ log }) {
 约束：
 
 - **附件必须是本地绝对路径**，Python 侧只接受
-  `data/agent/attachments`、`data/agent/im_inbox`、`exports/` 三个目录下的文件。
+  `data/agent/attachments`、`data/agent/im_inbox`、以及知识中枢当前交付目录（`/api/im/health` 的
+  `output_dirs`，本机是 `/vol2/1000/输出文件/知识中枢输出文件`）下的文件。
 - `sendText` 失败要抛异常（发件箱靠异常判断要不要留着重发），不要吞掉。
 - `msgId` 一定要稳定：同一条平台消息重投时必须一样，否则去重失效。
 - 不要在适配器里做业务逻辑（切段、Markdown 降级、进度提示都在 pipeline 里）。

@@ -33,9 +33,29 @@ export class Pipeline {
     this._chains = new Map();
     this._active = 0;
     this._lastError = '';
-    this.allowedDirs = (cfg.exportDirs && cfg.exportDirs.length)
-      ? cfg.exportDirs
-      : [path.resolve(cfg.repoRoot || '.', 'exports')];
+    // 允许发出去的目录。以前默认 <repo>/exports，换个机器/换了交付目录就跟
+    // Python 侧对不上（用户明明生成了文件，通道说「路径不在允许范围」）。
+    // 现在：显式配了就用配置，没配就问知识中枢（/api/im/health 的 output_dirs），
+    // 问不到才退回 <repo>/exports；缓存 60 秒，别每条消息都打一次。
+    this.allowedDirs = (cfg.exportDirs && cfg.exportDirs.length) ? cfg.exportDirs : null;
+    this._dirs = null;
+    this._dirsAt = 0;
+  }
+
+  async _allowedDirs() {
+    if (this.allowedDirs && this.allowedDirs.length) return this.allowedDirs;
+    if (this._dirs && Date.now() - this._dirsAt < 60000) return this._dirs;
+    let dirs = [];
+    try {
+      const h = await this.client.health();
+      dirs = (Array.isArray(h.output_dirs) ? h.output_dirs : []).filter(Boolean);
+    } catch (e) {
+      this.log.warn(`取交付目录失败（用兜底目录）: ${e.message}`);
+    }
+    if (!dirs.length) dirs = [path.resolve(this.cfg.repoRoot || '.', 'exports')];
+    this._dirs = dirs;
+    this._dirsAt = Date.now();
+    return dirs;
   }
 
   status() {
@@ -47,6 +67,7 @@ export class Pipeline {
       inbox: this.inbox ? this.inbox.size() : 0,
       lastError: this._lastError,
       cursors: Object.keys(this.state.data.cursors || {}).length,
+      exportDirs: this.allowedDirs || this._dirs || [],
       stats: this.state.data.stats,
     };
   }
@@ -217,7 +238,7 @@ export class Pipeline {
     const accepted = [];
     for (const p of parts) {
       if (p.kind === 'file') {
-        if (!isAllowedFile(p.path, this.allowedDirs) || !fs.existsSync(p.path)) {
+        if (!isAllowedFile(p.path, await this._allowedDirs()) || !fs.existsSync(p.path)) {
           this.log.warn(`跳过不允许或已消失的文件: ${p.path}`);
           accepted.push({ kind: 'text', text: `📎 ${p.name}（文件路径不在允许范围，没发出来）` });
           continue;
@@ -277,7 +298,7 @@ export class Pipeline {
   async _sendItem(item) {
     const to = item.to;
     if (item.kind === 'file') {
-      if (!isAllowedFile(item.path, this.allowedDirs)) {
+      if (!isAllowedFile(item.path, await this._allowedDirs())) {
         throw new Error(`文件路径不允许: ${item.path}`);
       }
       if (!fs.existsSync(item.path)) throw new Error(`文件不存在: ${item.path}`);
