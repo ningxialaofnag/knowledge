@@ -1,7 +1,46 @@
 # 知识中枢 · 交接单（HANDOFF）
 
-更新时间：**2026-12-12 17:3x**（lead 接续）　｜　写单原因：第三轮看护闭环（0.0.31，用户问「功能都闭环了吗」），其上为 0.0.30 第二轮审计、0.0.29 全量审计。
+更新时间：**2026-12-12 17:5x**（lead 接续）　｜　写单原因：0.0.32 把「看护」自己的洞补上（用户说「继续搞完」），其上为 0.0.31 第三轮看护闭环、0.0.30 第二轮审计、0.0.29 全量审计。
 新会话**没有**上一轮的对话记忆，只有这份文件和 `~/.dsh` 里的记忆快照 —— 先读完再动手。
+
+## 0.0.32 2026-12-12 17:5x 第三轮续：把看护自己补上（5 条 + 3 处更正）
+
+上一轮修的是「哪条链路没人看着」，这一轮修**看护机制自身的洞**：记录有了却没人读、看护自己挂了没人管、
+手机入口坏了没人拦。明细在 `docs/ISSUES.md` 2026-12-12 第三轮续（S-77～S-81）。
+
+| 编号 | 一句话 | 修法 |
+|---|---|---|
+| S-77 | 体检警告「记了等于没记」：cron.log 里「结论:」262 次，一条真警告躺了 5 天多 | 去重台账 `logs/doctor-warn.log`（新增/变化/仍在/消失四类）+ `doctor.py --brief`，cron.log 不再每天灌 48 份 |
+| S-78 | 体检结论没有任何出口通向用户 | 仪表盘新增「系统体检」卡（`/api/system/doctor` 只读 `data/doctor_last.json`），体检停摆也会显示 |
+| S-78b | 卡片只信 `verdict`，有 FAIL 还说「基本正常」 | 按最坏条目定级，故障/提醒分开数 |
+| S-79 | 「手机访问」探测不到内网 IP 时给出手机打不开的地址和二维码 | `lan.ok`/`lan.hint` + 无地址时二维码返回 503；`mobile_pair.py` 首次补测试 |
+| S-80 | `conv_graph.py` 每天写图谱、0 个测试 | `tests/test_conv_graph.py`（解析/启发式/挂边/开关） |
+| S-81 | 存档脚本挂了工作区反而「干净」；doctor 自己没人盯 | `tools/repo_health.py`（3 小时没提交就 WARN 并点名 kb_snapshot）+ `health_guard.sh` 5.4c（体检停摆写 ALERT） |
+
+**三处更正（上一版写错的，照旧的做会出事）**
+1. `/api/agent/ask` **不是**旧版问答：它做意图分类 + 派活进 `writing_v2` 六步流水线，是唯一入口，不删。
+2. 体检结论此前**并非**没记录（`|| cat` 一直在记），是 262 份重复把它埋了。
+3. `KB_ALERT_WEBHOOK` / `KB_ALERT_CMD` **都没配**，三条告警腿（`guard.log`、`stability.log`、`channel_guard.log`）全部只落盘。
+
+**验收（下任先复跑）**：
+```
+./venv/bin/python tools/pycheck.py                          # OK：270 个文件
+./venv/bin/python doctor.py                                 # 结论: 全部正常
+./venv/bin/python tests/test_doctor_warn.py                 # 26/0（含台账四态 + 结论文件四种读法）
+./venv/bin/python tests/test_mobile_pair.py                 # 24/0
+./venv/bin/python tests/test_conv_graph.py                  # 23/0
+./venv/bin/python tools/ui/audit.py --quick                 # == FAIL: 0 ==
+cat logs/doctor-warn.log                                    # 只应有「变化事件」，不是每 30 分钟一行
+curl -s 127.0.0.1:8765/api/system/doctor | head -c 200      # verdict / stale / items
+```
+想让告警真的到手机：在 `env.sh` 里配 `KB_ALERT_WEBHOOK`（企微/钉钉群机器人 URL）或
+`KB_ALERT_CMD`（stdin 收正文的命令），`channels/watchdog.py` 会用它推；不配就只写日志。
+
+**还剩什么**
+- **P3 Q-125 DSH iframe 内嵌**：要重启 `dsh-web`，会断掉正在用的会话 → 等用户定时机。
+- **P3 星图遗留 10 项**（`docs/ISSUES.md` 1672 行）：性能目标、逐级出现、真机触屏、两页引擎各一份。
+- **P4 用户操作**：Q-107 模型密钥、Q-108 应用中心 `trim.openclaw` 残留条目、上面的告警出口。
+- **环境（代码侧无解）**：本机只有一块盘，数据/代码/备份同盘；对话语料里有 API Key 原文。
 
 ## 0.0.31 2026-12-12 17:2x 第三轮：看护闭环（用户问「功能都闭环了吗」）
 
