@@ -2555,3 +2555,26 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 证据 | ①Playwright 1440×900 / 390×844：`pageTitle=智能写作`、`pageSub=AI 写作 · 审稿`、`.view.active=#v-agent`、`CURRENT_PAGE=agent`、nav 顺序 `[✦智能写作, ◈知识概览, ⌕语义检索, ▤文档管理, ▥Wiki知识库, ◉知识图谱, ◷对话记录, ◫评估与优化, ⚙系统设置]`，console 0 报错；点「知识概览」→ 标题 `知识概览 / Knowledge Overview`、高亮跟着走 ②直达复测：`/`→智能写作、`/?page=dash`→知识概览、`/?page=agent`→智能写作、`/?page=settings#skills`→系统设置（技能锚点照旧生效）③`tools/ui/audit.py --quick`：6 档 × 12 页 **== FAIL: 0 ==** ④全档巡检 **== FAIL: 0 ==** ⑤`tests/test_web_smoke.py` 27 通过 / 0 失败 ⑥`tools/pycheck.py` 277 文件 OK |
 | 状态 | 已上线（模板改动即时生效，无需重启） |
 | 说明 | 站内这一页仍是「证据驱动问答 + 素材汇编 + 六步流水线」；带技能的工具版仍是 `/agent`（页内「✦ 办公智能体（带技能）」按钮直达）。两套观感要不要合并成一套，等用户看过这一版再定。 |
+
+### S-92 生成的文件统一落到共享目录 /vol2/1000/输出文件/知识中枢输出文件，且对话里必须给可读正文
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-92 |
+| 现象 | 用户：「它输出的文件必须放到哪个位置，便于用户查找……不然用户下载不了，也找不着，那不是白写半天吗？要放在一个公开的位置」「他每次输出都放在那个里边，绝对不容许放到别的地方」「同时他还要输出文字在对话框里边，让用户能够阅读」——因为机器在家里，他用手机远程操作 |
+| 根因 | ①交付目录 = `rag-stack/exports`（`config.EXPORT_DIR` 默认 `BASE/exports`），藏在 `@appdata` 应用目录里，飞牛「文件管理」里根本看不到 ②`doc_read`/`doc_image`/`diag`/`writing_v2`/下载白名单多处各自硬拼 `BASE/exports`，只改配置不够 ③系统提示「交付物铁律」写的是「对话里绝不贴正文」「只写 3-6 行交付说明」，正好和「手机远程要能读」相反 ④卷只有 `/vol2`（本机没有 `/vol1`），用户记不清是哪个卷 |
+| 修法 | ①`config` 新增 `OUTPUT_DIR = /vol2/1000/输出文件/知识中枢输出文件`（`RAG_EXPORT_DIR` 仍可覆盖），`EXPORT_DIR` 指向它，并新增 `ensure_output_dir()`（建不出/不可写就报错，绝不悄悄写到别处）、`in_output_dir()`（realpath 归一，防 `../` 穿越）②把已有 135 个交付物整体挪进共享目录，原 `exports` 换成指向它的软链（老会话/老链接的路径照样能下载）③`doc_read`/`doc_image`/`diag`/`writing_v2`/`/api/chat/file` 与 IM 白名单全部改走 `config.EXPORT_DIR` ④`doc_add_image` 改为「在交付目录里改副本、原件不动」（否则用户资料库里的原稿会被就地改掉，改完还找不到）⑤系统提示 + 交付契约：写死交付目录、要求对话里给可读正文（短稿全文 / 长稿分章要点），明确「只回一句『文件已生成』算没交付」⑥`.gitignore` 补 `exports`，软链不再被快照提交进仓库 |
+| 证据 | ①`tests/test_output_dir.py` **25 通过 / 0 失败**：目录值、`../` 穿越、doc_write 落盘位置、插图改副本（原件 mtime 不变、原件无图/副本有图）、提示词含目录、HTTP 200/403 ②`tests/test_doc_path.py` 20/0、`tests/test_doc_image.py` ALL PASS、`tests/test_web_smoke.py` 27/0、`tools/pycheck.py` 278 文件 OK ③**真发一轮**（`帮我写一份简短的《值班管理规定》，300 字左右，Word 交付。`）：文件落在 `/vol2/1000/输出文件/知识中枢输出文件/值班管理规定_20261212_205041.docx`，对话正文 1493 字含「文件路径 + 分节要点 + 需补数据」，页面文件卡可点，`GET /api/chat/file` 返回 **200 / 42286 字节 / attachment** ④越界路径 `/etc/passwd` → **403** ⑤截图 `docs/shots/ui-audit/agent_output_dir_e2e.png` |
+| 状态 | 已上线（20:50 重启，重启前已提交） |
+| 说明 | 用户在飞牛「文件管理 → 输出文件 → 知识中枢输出文件」就能看到全部成品；手机端直接点对话里的文件卡下载，页面不跳走。旧文件也搬过去了（含 `writing_v2/`、`figures/`、历史 `tmp_wv2_*` 测试件，共 18MB）。 |
+
+### S-93 「✦ 办公智能体（带技能）」弹新窗口，远程/内嵌时直接打不开
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-93 |
+| 现象 | 用户：「打开以后它就弹出一个新的窗口，然后是一个新的对话窗口。我觉得这个不要弹出来，还是在当前那个页面打开……因为它是远程登上去的，你一弹出它就报错了，就打不开了」 |
+| 根因 | 按钮写的是 `window.open(KB_BASE+'/agent','_blank','noopener')`；`/agent` 里「去技能库」和文件下载链接也带 `target="_blank"`。手机远程 / 飞牛内嵌 webview 没有「开新窗口」的能力，一律失败 |
+| 修法 | ①按钮改 `location.href=KB_BASE+'/agent'`：同标签页替换当前页（原窗口就是当前页，不需要再「关掉」）②`/agent` 的「去技能库」同标签页 ③文件链接去掉 `target="_blank"`，靠 `Content-Disposition` 触发下载，页面不跳走 |
+| 证据 | Playwright 1280×820：点按钮后当前页 `url=/agent`、`context` 未新开 page（`newpages=[]`）、`#composer` 存在；`/agent` 里残留的 `target="_blank"` 只剩 1 个（回答中引用的外部网址，属内容链接）。截图 `docs/shots/ui-audit/agent_output_dir_e2e.png` 为同标签页打开后的页面 |
+| 状态 | 已上线 |
