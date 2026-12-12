@@ -286,11 +286,18 @@ elif _g_age is not None:
 try:
     import graph_tools as _gt
     _gs = _gt.stale_stats({'nodes': _G.get('nodes') or {}, 'edges': _G.get('edges') or []})
-    if _gs['stale'] or _gs['empty']:
+    if _gs['pending']:
         add('WARN', '图谱文档节点',
-            f"{_gs['total']} 个里有 {_gs['stale']} 个带着抽取结果却指向已不存在的文件、"
-            f"{_gs['empty']} 个是没有抽取结果的空点 → 下一批编译会自动对账；"
+            f"{_gs['total']} 个里有 {_gs['pending']} 个带着抽取结果却指向已不存在的文件"
+            f"（另有 {_gs['undecided']} 个已判定定不了）→ 下一批编译会自动对账；"
             f'仍在就查 logs/night.log 的「图谱对账」一行')
+    elif _gs['undecided']:
+        add('INFO', '图谱文档节点',
+            f"{_gs['total']} 个里有 {_gs['undecided']} 个盘上有多份同名副本、自动定不了哪一份"
+            f'（知识在、点开原文找不到文件，属已知残留，每批对账会重判一次）')
+    elif _gs['empty']:
+        add('WARN', '图谱文档节点',
+            f"{_gs['total']} 个里有 {_gs['empty']} 个是没有抽取结果的空点 → 下一批编译会自动清掉")
     else:
         add('OK', '图谱文档节点', f"{_gs['total']} 个都指向盘上的文件")
 except Exception as e:

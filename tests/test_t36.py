@@ -153,6 +153,12 @@ class Channel:
 
 
 def main() -> int:
+    # 2026-12-12 补的闸：这个用例会把正在服务的主站停掉 5 分钟（见文件头「会临时停掉主站」）。
+    # 以前没有闸，任何人跑一遍 `for f in tests/test_*.py` 就会把线上打断——实测跑到这里
+    # 十几分钟不动、主站被 SIGTERM 过。停机验证只能在维护窗口手动跑，必须显式开闸。
+    if os.environ.get('KB_ALLOW_OUTAGE_TEST') != '1':
+        print('跳过：这组用例要停掉主站 5 分钟。确认在维护窗口后加 KB_ALLOW_OUTAGE_TEST=1 再跑。')
+        return 0
     print('[0] 准备')
     shutil.rmtree(HOME, ignore_errors=True)
     os.makedirs(HOME, exist_ok=True)

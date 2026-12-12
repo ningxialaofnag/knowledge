@@ -315,13 +315,19 @@ def clean(rebuild_bm25=False):
 
 
 def verify(sample=6):
-    """收尾自检：检索几条，每条结果的 source 都必须在盘上。"""
+    """收尾自检：检索几条，每条结果的 source 都必须在盘上。
+
+    2026-12-12 修：这里原来调 `hybrid_search.search()`——那个函数名从来不存在（真名是
+    `search_hybrid` / `search_hybrid_ex`），于是这一整段自检从写下起就没跑成过，每次都只打
+    一句「自检检索失败」，`--apply` 之后看起来像「没有幽灵结果」，其实一条都没验。
+    """
     rels, _n, _b = disk_index()
     bad = []
+    qs = ('智慧企业', '宁夏新能源', '网络安全', '可研报告', '验收', '招标')
     try:
         import hybrid_search
-        for q in ('智慧企业', '宁夏新能源', '网络安全', '可研报告', '验收', '招标'):
-            res = hybrid_search.search(q, topk=sample) or []
+        for q in qs:
+            res = hybrid_search.search_hybrid(q, top_k=sample) or []
             for r in res:
                 s = str(r.get('source') or '')
                 if s and not on_disk(s, rels):
@@ -329,7 +335,7 @@ def verify(sample=6):
     except Exception as e:                                  # noqa: BLE001
         print('自检检索失败：%s' % e)
         return None
-    print('抽检 %d 个查询：命中里指向已删文件的 %d 条' % (6, len(bad)))
+    print('抽检 %d 个查询：命中里指向已删文件的 %d 条' % (len(qs), len(bad)))
     for q, s in bad[:5]:
         print('   %s → %s' % (q, s))
     return len(bad)
