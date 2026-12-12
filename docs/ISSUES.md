@@ -2273,3 +2273,5 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 1. 图谱 3 个「同名多副本、定不了」节点（见 S-52）：知识在、只是点开原文找不到文件；每批对账会重判，不删。
 2. Q-107 模型密钥、Q-108 应用中心里 `trim.openclaw` 残留条目：都需要用户本人操作，代码侧无解。
 3. `attic/`、`backups/`（38MB，12-03 三份阶段备份）、`dist/`（110MB 历史安装包）：都在 `.gitignore` 里，属于离线留档，不占 git 历史，本次不动。
+
+| S-63 | 体检隔一阵又会冒出「库跟盘不一致：向量库 1 个来源指向已删文件」，来源是 `2026-12/t38_*.docx`——没人手动传过 | `agent/kb_sync.py` 的 `sync_attachments()` 调 `ingest_file(keep_original=False)`：索引给这批内容记的 `source` 是 `YYYY-MM/<文件名>`（相对工作文档目录），原件却只留在 `data/agent/attachments/`，那条路径在盘上永远不存在，于是「检索得到、点开说文档不存在」，而且每跑一次 `tests/test_t38_kb_sync.py` 就多一条 | ①`sync_attachments` 改 `keep_original=True`，原件随索引入 `sources/YYYY-MM/`；②`tests/test_t38_kb_sync.py` 收尾加 `_cleanup_test_attachments()`（删向量块 + 盘上 `t38_*` 副本 + 附件行），验收不再往正式库留痕 | 已修（实测：修前 1 个来源 / 22 条块幽灵；修后跑 t38 → 14 通过 0 失败、打「已清理测试残留 3 项」，再查 `kb_orphans` → 向量库来源 9757、盘上没有的 0，doctor 结论: 全部正常） |
