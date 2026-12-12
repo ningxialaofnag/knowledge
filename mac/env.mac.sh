@@ -1,0 +1,56 @@
+#!/bin/bash
+# mac/env.mac.sh — macOS 版的唯一环境出口（对应 NAS 版的 env.sh）
+#
+# 为什么不复用 env.sh：那份里全是 Linux 假设——systemd、/proc、flock、飞牛应用目录、
+# OpenVINO 运行时、paddle 缓存。硬把它改成"双平台判断"会让 NAS 那边也承担 Mac 的风险。
+# 所以 Mac 版单开一份：同样的变量名、同样的默认端口，改的就是"哪里不一样"。
+#
+# 用法：所有 mac/ 下的脚本 source 这一个文件；不在别处硬编码路径。
+
+KB_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export KB_ROOT
+
+# ---------- 站点 ----------
+# NAS 上监听 '::' 是为了公网 IPv6 直连；Mac 版是桌面应用，只绑回环，不往网卡上暴露。
+export RAG_HOST="${RAG_HOST:-127.0.0.1}"
+export RAG_PORT="${RAG_PORT:-8765}"
+export RAG_API_PORT="${RAG_API_PORT:-8766}"
+export KB_WEB_URL="${KB_WEB_URL:-http://127.0.0.1:${RAG_PORT}/health}"
+export KB_API_URL="${KB_API_URL:-http://127.0.0.1:${RAG_API_PORT}}"
+
+# ---------- 数据位置 ----------
+# 开发期就放在项目里（和 NAS 一样，谁都能看懂）；打包成 .app 时由安装器设 RAG_DATA_DIR
+# 指到 ~/Library/Application Support/知识中枢，代码不用改。
+export RAG_DATA_DIR="${RAG_DATA_DIR:-$KB_ROOT/data}"
+export RAG_SOURCES_DIR="${RAG_SOURCES_DIR:-$KB_ROOT/sources}"
+export RAG_LOG_DIR="${RAG_LOG_DIR:-$KB_ROOT/logs}"
+export KB_DATA_DIR="$RAG_DATA_DIR"
+export KB_SOURCES_DIR="$RAG_SOURCES_DIR"
+export KB_LOG_DIR="$RAG_LOG_DIR"
+mkdir -p "$KB_LOG_DIR" "$KB_DATA_DIR" "$KB_SOURCES_DIR" 2>/dev/null
+
+# 模型是随程序走的运行时资产，不跟着数据目录跑
+export RAG_MODEL_PATH="${RAG_MODEL_PATH:-$KB_ROOT/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master}"
+export RAG_ONNX_MODEL="${RAG_ONNX_MODEL:-$KB_ROOT/models/onnx/bge-small-zh-v1.5.onnx}"
+
+# ---------- 推理 ----------
+# Apple 芯片上 OpenVINO 那套不存在，一律 CPU（onnxruntime 的 arm64 轮子自带 NEON 加速）。
+export RAG_EMBED_DEVICE="${RAG_EMBED_DEVICE:-cpu}"
+unset KB_OV_RT_DIR
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"
+export HF_HUB_OFFLINE=1
+export PYTHONUNBUFFERED=1
+export TOKENIZERS_PARALLELISM=false
+
+# 温度闸是给无风扇小机器写的（读 Linux 的 /sys/class/thermal）。Mac 上读不到，
+# 设 0 = 关闭，避免守护脚本把"读不到温度"当成"过热"而反复中止。
+export KB_TEMP_LIMIT="${KB_TEMP_LIMIT:-0}"
+export KB_COOL_TEMP="${KB_COOL_TEMP:-0}"
+export KB_RESUME_TEMP="${KB_RESUME_TEMP:-0}"
+export KB_TEMP_RAW_ABORT="${KB_TEMP_RAW_ABORT:-0}"
+
+# 服务必须直连：从带代理的 shell 里启动过，会表现为"模型返回空""本机 502"
+unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
+export no_proxy='*' NO_PROXY='*'
+
+export KB_PY="$KB_ROOT/venv/bin/python"
