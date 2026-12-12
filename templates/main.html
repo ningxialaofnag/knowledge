@@ -1755,7 +1755,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <span class="badge">证据驱动</span>
               <button class="btn sm agent-panel-btn" onclick="toggleAgentPanel('side')" title="历史对话">☰ 历史</button>
               <button class="btn sm agent-panel-btn" onclick="toggleAgentPanel('right')" title="资料提供区与证据工作区">▤ 资料<b id="pmCountM">0</b></button>
-              <div class="agent-tabs"><button class="atab active" data-amode="answer" onclick="setAgentMode('answer',this)">问答</button><button class="atab" data-amode="materials" onclick="setAgentMode('materials',this)">素材汇编</button></div><button class="btn sm" style="margin-left:auto" onclick="window.open(KB_BASE+'/agent','_blank','noopener')" title="工具版智能体：能读文件、写 Word/PPT/Excel，按技能干活">✦ 办公智能体（带技能）</button><button class="btn sm wf-btn" onclick="openWorkflow()">◇ 工作流程</button><span style="font-size:9.5px;color:var(--dim2)" id="agentModel">deepseek-v4-flash</span>
+              <div class="agent-tabs"><button class="atab active" data-amode="answer" onclick="setAgentMode('answer',this)">问答</button><button class="atab" data-amode="materials" onclick="setAgentMode('materials',this)">素材汇编</button></div><button class="btn sm" style="margin-left:auto" onclick="location.href=KB_BASE+'/agent'" title="工具版智能体：能读文件、写 Word/PPT/Excel，按技能干活（在当前页打开，不弹新窗口——远程/内嵌打开新窗口会报错）">✦ 办公智能体（带技能）</button><button class="btn sm wf-btn" onclick="openWorkflow()">◇ 工作流程</button><span style="font-size:9.5px;color:var(--dim2)" id="agentModel">deepseek-v4-flash</span>
             </div>
             <div class="agent-chat" id="agentChat">
               <div class="agent-welcome">

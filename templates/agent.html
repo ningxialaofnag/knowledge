@@ -575,7 +575,7 @@
     <div class="help-item">
       <b>3 · 书 → 技能</b>
       <p>把一本 docx / pdf 丢进去，逐章提炼成一个技能包（长书要几分钟，页面上有进度）。这一步在「技能库」里做。</p>
-      <div class="row"><a class="sk-btn" data-path="/?page=settings#skills" target="_blank" rel="noopener">去技能库 →</a></div>
+      <div class="row"><a class="sk-btn" data-path="/?page=settings#skills">去技能库 →</a></div>
     </div>
 
     <p class="help-note">装好的技能在「设置 → 技能库（第 10 节）」里能看、能关、能删；文件放在 NAS 的 <code>data/agent/skills/</code>，
@@ -814,7 +814,9 @@ function handleEvent(ev){
       const a = document.createElement('div');
       a.className = 'file';
       const icon = {'docx':'📄','pptx':'📊','xlsx':'📈','pdf':'📕'}[ev.kind] || '📎';
-      a.innerHTML = `${icon} <a href="${API('/api/chat/file')}?path=${encodeURIComponent(ev.path)}" target="_blank">${esc(ev.name || ev.path)}</a>`;
+      /* 不弹新窗口：内嵌/远程打开时新标签页会直接报错，这里靠 Content-Disposition
+         触发下载，页面本身不跳走。 */
+      a.innerHTML = `${icon} <a href="${API('/api/chat/file')}?path=${encodeURIComponent(ev.path)}">${esc(ev.name || ev.path)}</a>`;
       $('#msgs').appendChild(a);
       scrollBottom();
       break;
