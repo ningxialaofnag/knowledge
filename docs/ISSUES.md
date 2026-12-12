@@ -2321,3 +2321,21 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 
 1. 本机**只有一块盘**（`lsblk`：sda 954G → md0 单成员 RAID1 → btrfs /vol2），数据、代码、备份全在它上面；之前记忆里的 `/vol1` 44T 阵列**已经不存在**（`ls /vol1` 报 No such file）。要真正容灾只能加盘或外接备份。
 2. 对话语料里能检索到用户自己的 DeepSeek API Key 原文（`data/conversations/2026-06-16.json` 等，当年是助手把配置示例整段写进对话）。私有 NAS 自用、风险可控，但检索/知识页会把它带出来；要清得连历史语料一起脱敏重导，属破坏性操作，按「不擅自改用户数据」留着，等用户发话。
+
+## 2026-12-12 17:2x 第三轮：看护闭环（用户问「功能都闭环了吗」）
+
+这一轮不是找「坏掉的功能」，是找「坏了没人知道」的地方。前两轮修的都是**看得见的错**
+（报错、日志、数据不一致）；这一轮问的是：**每条链路都有眼睛盯着吗**。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-75 | `scripts/dsh_guard.sh` 的核心能力「探活失败 → 自动重启 dsh-web」**从写下起就没成功过**。15:20~15:24 实测：连挂 3 轮 → 抓现场 → `systemctl restart dsh-web` → `Failed to restart dsh-web.service: Interactive authentication required.` → 只能 `[ALERT] 需要人工介入`。而它正是为「进程活着、事件循环卡住」写的——systemd 的 `Restart=always` 只在进程退出时生效，这一场景下等于没有任何自愈 | cron 以 `kevin` 跑，`systemctl restart` 对系统级服务需要 polkit 授权，必然被拒。脚本注释里写了「进程活着但事件循环卡住时 systemd 永远不会管」，却没意识到自己这条 restart 也永远不会成功 | restart 失败后退化成**给主进程发 TERM**：`dsh-web.service` 是 `User=kevin`，kevin 对它发信号有权限（`kill -0 635079` 通过），TERM 之后 systemd 按 `Restart=always` + `RestartSec=5` 重建。这条路径不需要 root，是「卡住」时唯一能自愈的办法。`EV` 现场文件支持 `DSH_GUARD_EV` 重定向（测试不污染真实现场） | 已修（`tests/test_audit_1212.py` [6]：假 systemctl 让 restart 返回 1，断言日志出现「改发 TERM」，且被 TERM 的进程 2 秒内真的退出） |
+| S-76 | `/etc/cron.d/trim-kb` 有 **19 条**链路，`doctor.py` 的「调度心跳」只查 **3 条**（health_guard / ingest_daemon / conv_sync）。知识页守护、老格式重灌、资料采集、外部采集、文档同步、对话导入、稳定性采样、向量库合并、库优化、BM25、历史镜像、入口自愈、dsh_guard —— 这 13 条挂了，体检一声不响。这正是 5.1 节自己记的教训（文档编译断四天、日志无报错、体检全绿）没被推广到全链路 | 心跳检查当年是按「想到一条加一条」写的三条硬编码，没有清单可对照 | `doctor.py` 换成 `_CRON_WATCH` 表（16 条，每条带「心跳文件 / 最大静默分钟 / 该多久跑一次」），**合并成一行报**（`16 条全部有心跳`），只有沉默的才逐条列出并写明「应每 X 一次、多久没动静」，不再让体检越加越长没人读 | 已修（实测三条：全绿时 `✓ 定时链路 16 条全部有心跳`；把 `logs/compact.log` 改名 → `! 定时链路 1/16 条没动静：向量库合并（1 小时一次，从没写过）`；`touch -d '5 hours ago'` → `（1 小时一次，5.0 小时没动静）` |
+| S-76b | `kb_entry_health.sh` 正常时**一声不响 exit 0**（只在要修应用中心状态时才写日志），于是「cron 没拉起它」和「拉起了但没事干」在日志上完全一样，无法给它做心跳 | 脚本设计成「无事不写日志」，而日志 mtime 是心跳的唯一来源 | 每轮开头写 `logs/.entry_health.heartbeat`（只表示「这一轮跑到了」，真异常仍照旧写 `entry_health.log`） | 已修（心跳文件已建，doctor 的「入口健康」一行按 40 分钟阈值查它） |
+
+**这一轮同时确认「不是缺陷」的两处**
+
+1. `scripts/kb_snapshot.sh`、`scripts/kb_push_mirror.sh` 在 cron 里重定向到 `/dev/null`，但两者**自己写** `logs/`（`git_mirror.log` 等），不是没有日志；`kb_snapshot` 的「无变化就静默退出」是有意设计，它的存活由体检的「版本库」一行（最近提交时间）间接覆盖。
+2. `kb_entry_health.sh` 的 `entry_health.log` 停在 12-08 是正常的：4 天没有需要修的应用中心状态。
+
+**还剩的看护缺口（登记，不是本轮）**：`doctor.py` 自己没有心跳（它由 cron 每 30 分钟跑，挂了就没人跑体检）；`kb_snapshot.sh` 无独立心跳。前者可以在 `health_guard.sh` 里加一条「doctor 输出文件超过 2 小时没更新就告警」，后者要改脚本内部逻辑，都排在下一批。
