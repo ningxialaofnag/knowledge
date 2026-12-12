@@ -276,7 +276,18 @@ def run(a):
                         for v in ('overview', 'cascade', 'web'):
                             if v != 'overview':
                                 pg.evaluate(f"document.querySelector('.tab[data-v=\"{v}\"]').click()")
-                                pg.wait_for_timeout(2400 if v == 'web' else 1800)
+                                if v == 'web':
+                                    # 星链视图要现算每一条边：冷启动/刚重启时固定等 2.4 秒不够，
+                                    # 2026-12-12 实测冒过一次「web 只画出 1 张卡」的假 FAIL
+                                    # （同一页面单独复跑、全量复跑都是 ok）。改成等它画够 8 个节点
+                                    # （最多 10 秒），真画不出来照样判 FAIL —— 放宽的是等待，不是门槛。
+                                    for _ in range(20):
+                                        if pg.evaluate(
+                                                "document.querySelectorAll('#nodes .n').length") >= 8:
+                                            break
+                                        pg.wait_for_timeout(500)
+                                else:
+                                    pg.wait_for_timeout(1800)
                             pg.screenshot(path=f'{OUT}/{tag}_{key}_{v}.png')
                             pr['views'][v] = pg.evaluate(GEOM)
                         # 详细页：回层级星链，点第一张文档卡
