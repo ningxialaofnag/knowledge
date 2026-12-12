@@ -2275,3 +2275,17 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 3. `attic/`、`backups/`（38MB，12-03 三份阶段备份）、`dist/`（110MB 历史安装包）：都在 `.gitignore` 里，属于离线留档，不占 git 历史，本次不动。
 
 | S-63 | 体检隔一阵又会冒出「库跟盘不一致：向量库 1 个来源指向已删文件」，来源是 `2026-12/t38_*.docx`——没人手动传过 | `agent/kb_sync.py` 的 `sync_attachments()` 调 `ingest_file(keep_original=False)`：索引给这批内容记的 `source` 是 `YYYY-MM/<文件名>`（相对工作文档目录），原件却只留在 `data/agent/attachments/`，那条路径在盘上永远不存在，于是「检索得到、点开说文档不存在」，而且每跑一次 `tests/test_t38_kb_sync.py` 就多一条 | ①`sync_attachments` 改 `keep_original=True`，原件随索引入 `sources/YYYY-MM/`；②`tests/test_t38_kb_sync.py` 收尾加 `_cleanup_test_attachments()`（删向量块 + 盘上 `t38_*` 副本 + 附件行），验收不再往正式库留痕 | 已修（实测：修前 1 个来源 / 22 条块幽灵；修后跑 t38 → 14 通过 0 失败、打「已清理测试残留 3 项」，再查 `kb_orphans` → 向量库来源 9757、盘上没有的 0，doctor 结论: 全部正常） |
+
+## 2026-12-12 10:3x DSH 对话框加 `/new` 命令（用户在网页版/手机版要能一键开新对话）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-64 | 用户要「对话框里有个 /new，清了历史开新对话」，因为上下文越滚越长；知识中枢已经把对话同步过去了，旧的不怕丢 | ①DSH 0.2.3 内置命令只有 `goal/plan/feedback/compact/permission/export` 六个，敲 `/new` 只会被当成普通文字发给模型（实测把 `/new` 原样发给了 agent）；②「切到另一个会话」不可能由宿主命令完成——宿主命令的处理函数只作用于当前 agent | 写一个本机 bundle `@local/kb-new-session`（源码 `/vol2/@appdata/trim.knowledgehub/dsh-plugins/kb-new-session`，独立 git 仓）：客户端命令 `ctx.commandUi.register({name:'new', ui:{kind:'action'}})`，回调调 `ctx.uiWorkspace.startSession()`——与左侧栏「新建会话」、Ctrl+Alt+N 完全同一个入口。零宿主逻辑、零配置 | 已修 |
+| S-64b | 验证时踩到一个坑：在**空白会话**里敲 `/new` 看不到任何变化，一度以为没生效 | DSH 对「空白会话」是**复用**的（不是每次新建空壳），所以从空白会话再开新会话＝还是那个空白会话，localStorage 里的 sessionId 不变 | 换到有内容的会话验证即可；这一点也写进了插件详情页的「边界」，免得下次又误判 | 说明（非缺陷） |
+
+证据：
+- 桌面 1440×900：打开「微信对话框切换报错」会话（`session-0a2a35b3…`，正文 4638 字）→ 输入 `/new` → 菜单出现「新会话 new 开新对话，旧的归档可查」→ 回车 → 会话切到 `session-51c621ef…`，正文 4638→495 字、页面出现「探索未至之境」，控制台 0 报错。
+- 手机 390×844：`/` 菜单出现同一行（截图 `shots/dsh-new-mobile.png`），回车不发送消息（正文仍在空白页、composer 清空），控制台 0 报错。
+- 英文界面同一行显示 `New session / new / Start a blank conversation`。
+- 安装结果 `plugin_manager install_bundle` → `application: applied, enabled: true, warnings: []`；profile 里是软链，改源码刷新页面即生效。
+- 附：DSH 启动日志里另有两个与本插件无关的旧问题（`@changfenhuang/dsh-genui` 加载失败 `ReactCurrentBatchConfig`、`ui-input-trigger` 的 office 源报 `rankByName is not a function`），已在交接单里登记，本次未动。
