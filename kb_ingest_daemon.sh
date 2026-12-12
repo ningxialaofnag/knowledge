@@ -6,7 +6,7 @@
 #     （2026-12-08 审计：原来写死的「工作日办公时段暂停」按用户决定去掉）
 #   - 并发: KB_SHARDS 个分片进程(各 OCR_THREADS 线程、绑核)
 #   - 到点/超温自己退出，由 cron 接力；断点续跑不丢进度
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1   # 被 source 或软链调用时 $0 不可靠
 source ./env.sh || exit 1
 
 LOG="$KB_LOG_DIR/ingest_daemon.log"

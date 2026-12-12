@@ -12,6 +12,9 @@ import rag_utils as ru
 
 CFG = config.LLM_CONFIG
 TIMEOUT = int(os.environ.get('RAG_LLM_TIMEOUT', '180'))
+# 空回复时把 max_tokens 翻倍的硬上限：推理模型偶尔把整份预算花在思维链上，
+# 翻倍一次通常就够；再高只是白烧 token（2026-12-12 实测 4000→8000 即出正文）。
+_TOKEN_CAP = int(os.environ.get('RAG_LLM_TOKEN_CAP', '16000'))
 
 # LLM 端点的代理策略。默认「绕过系统代理」：NAS 上常见全局 HTTP_PROXY 只为跑别的
 # 服务，而它往往一挡就是 403 Tunnel forbidden，把模型调用一起打挂。
@@ -93,16 +96,20 @@ def _decode_http_error(e):
 
 def _chat_openai(p, messages, model, temperature, max_tokens, retries, extra=None):
     base, key = p['baseUrl'], p['apiKey']
-    payload = json.dumps({
+    body = {
         'model': model or p.get('model'),
         'messages': messages,
         'temperature': temperature,
         'max_tokens': max_tokens,
-    }).encode()
+    }
     if extra:
-        payload = json.dumps(dict(json.loads(payload), **extra)).encode()
+        body.update(extra)
     last_err = None
+    cur_max = int(max_tokens or 0)
     for attempt in range(max(1, retries)):
+        if cur_max:
+            body['max_tokens'] = cur_max
+        payload = json.dumps(body).encode()
         try:
             req = urllib.request.Request(
                 base.rstrip('/') + '/chat/completions',
@@ -111,7 +118,24 @@ def _chat_openai(p, messages, model, temperature, max_tokens, retries, extra=Non
                          'Authorization': f'Bearer {key}'})
             with _urlopen(req, timeout=TIMEOUT) as r:
                 d = json.loads(r.read())
-            return d['choices'][0]['message']['content']
+            ch = (d.get('choices') or [{}])[0] or {}
+            content = ((ch.get('message') or {}).get('content') or '')
+            if content.strip():
+                return content
+            # 空 content 不能当成功返回（2026-12-12 实测：知识页补页连续 357 次「解析失败」）。
+            # 原因只有一个：推理模型把 max_tokens 全花在思维链上，finish_reason=length、
+            # completion_tokens 全算在 reasoning_tokens 里，正文一个字都没有。
+            # 这种回复重发同样的请求没有意义，唯一有效的动作是把预算翻倍再要一次。
+            finish = ch.get('finish_reason') or ''
+            usage = d.get('usage') or {}
+            reasoning = (usage.get('completion_tokens_details') or {}).get('reasoning_tokens')
+            last_err = (f'空回复（finish_reason={finish or "?"}, max_tokens={cur_max},'
+                        f' reasoning_tokens={reasoning}）')
+            if finish == 'length' and 0 < cur_max < _TOKEN_CAP:
+                cur_max = min(cur_max * 2, _TOKEN_CAP)
+                ru.log.warning('LLM 空回复：思维链吃满 %s tokens，预算翻到 %s 重试',
+                               body.get('max_tokens'), cur_max)
+                continue
         except urllib.error.HTTPError as e:
             last_err = f'HTTP {e.code} {_decode_http_error(e)}'
             if e.code in (400, 401, 403, 404):

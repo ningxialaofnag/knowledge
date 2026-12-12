@@ -120,7 +120,9 @@ RAG_SOURCES_DIR=${WIZ_SRC}
 RAG_MODEL_PATH=${HERE}/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master
 RAG_ONNX_MODEL=${HERE}/models/onnx/bge-small-zh-v1.5.onnx
 # 配额（T3.9）：装到别人机器上先兜住磁盘
-RAG_QUOTA_ATTACH_MB=100
+# 2026-12-12 对齐代码默认值：config.py 的 RAG_MAX_FILE_MB 已在 12-11 从 100 改到 1024
+# （用户报「文件夹上传全废」，整文件夹必然夹带大文件）。这里再写 100 会让新机器和本机不一样。
+RAG_QUOTA_ATTACH_MB=1024
 RAG_QUOTA_INBOX_MB=20480
 RAG_QUOTA_DATA_MB=30720
 RAG_QUOTA_MAX_SESSIONS=2000

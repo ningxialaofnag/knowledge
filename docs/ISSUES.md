@@ -2239,3 +2239,37 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - **死锁修复前后**：修前 `curl -m 20 /api/mobile/wechat/status` **超时无响应**；修后 `23ms`、`/api/mobile/channels` `151ms`。
 - **界面**：`docs/shots/ui-audit/` 已重跑（末行 FAIL 见交接单）；桌面 1440×900 与手机 390×844 实拍见 `docs/shots/mobile/`。
 - **未在真机验证的部分**：扫码之后 `confirmed → token.json → 已连接` 这一段需要用户手机实际扫一次；代码路径（`loadToken`/健康口 `loggedIn`/`token.json`）都已在 `wechat.mjs` 里存在，但**只有扫过一次才算证明**。本条在用户扫通之前不标「已验收」，只标「已修」。
+
+## 2026-12-12 10:xx 系统性审计：全仓体检 + 死代码清理（用户：「把这个系统进行一次系统性的全面的审计，修复相关的 bug 和问题，去掉没用的代码」）
+
+审计口径：先跑既有门禁（`doctor.py` / `tools/pycheck.py` / 67 个 `tests/*.py` / `tools/ui/audit.py`），
+再扫「引用不到的代码」与「日志里反复出现的错误」，逐条落到现象→根因→修法→证据。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-52 | `doctor.py` 每 30 分钟固定报一条 WARN「图谱文档节点 3626 个里有 3 个指向已不存在的文件 → 下一批编译会自动对账」，可从 12-07 起就没好过；`logs/night.log` 每批都写「3 个同名多处、还没定」 | 对账逻辑本身没错（同名多副本 + 扫描件无文字层，靠正文命中率定不了哪一份），错的是**体检把「已知定不了」和「还没对账」算成一件事**，于是永远报不完 | `graph_tools.stale_stats()` 增加 `undecided`（在 `graph_reconcile_state.json` 的 tried 里）与 `pending` 两项；`doctor.py` 只有在 `pending>0` 时才 WARN，纯 `undecided` 降为 INFO 并写明「知识在、点开原文找不到文件，属已知残留」 | 已修 |
+| S-53 | `logs/night.log` 里「补知识页失败 …: **解析失败**」累计 **357 次 / 303 份不同文档**（12-12 一天 70 次），这些文档永远没有知识页（没有类别标签，图谱里点进去是空的） | 抓到原始响应才看清：`finish_reason=length`、`completion_tokens=4000`、其中 `reasoning_tokens=4000`，`content` 是空串 —— 推理模型把整份 `max_tokens` 预算花在思维链上，正文一个字没出；而 `llm_client._chat_openai` 把 `content` 原样返回，调用方拿空串去 `json.loads` 自然「解析失败」，并且每夜重烧 4000 token 再失败一次 | `_chat_openai` 不再把空 content 当成功：`finish_reason=length` 时把 `max_tokens` 翻倍（上限 `RAG_LLM_TOKEN_CAP`，默认 16000）再要一次；仍为空则抛错并把 `finish_reason`/`reasoning_tokens` 带进消息。实测同一份「2022和禹水电…造价表.docx」：修复前空回复 → 修复后 4000→8000 一次重试即出正文，`knot.gen_page` 成功生成 6 个要点 | 已修 |
+| S-54 | `kb_orphans.py --apply` 收尾永远打「自检检索失败：module 'hybrid_search' has no attribute 'search'」，于是「清完之后还有没有幽灵命中」这件事**从来没验过** | 调用的是 `hybrid_search.search()`——这个函数名从头就没有（真名 `search_hybrid` / `search_hybrid_ex`），异常被 `except` 吞成一行提示 | 改用 `search_hybrid(q, top_k=…)`；顺手把「抽检 %d 个查询」里写死的 6 改成 `len(qs)`。实测：`抽检 6 个查询：命中里指向已删文件的 0 条` | 已修 |
+| S-55 | 任何人跑一遍 `for f in tests/test_*.py` 都会把**线上主站停掉 5 分钟**（`tests/test_t36.py` 是「宕机期间消息不丢」的验收用例，会 SIGTERM 主站进程再拉回来）；本次审计跑到它时卡了十几分钟，主站被真停过一次 | 破坏性用例没有任何闸门，文件名也不提示 | `main()` 开头加闸：没有 `KB_ALLOW_OUTAGE_TEST=1` 就打印「跳过：这组用例要停掉主站 5 分钟」并返回 0。实测默认跑 → 一行跳过、exit 0 | 已修 |
+| S-56 | `tests/test_conv_sources.py` 首轮断言「3 条」，实际读进 `64 个文件 / 11292 条消息` | `conv_import_doubao.SRC_ROOT` 是**导入时**算好的模块常量：0.0.28 加 `KB_DOUBAO_DIR` 可配后，用例把 `imp.BASE` 指到临时目录也不生效，仍然扫正式归档 | 新增 `src_root()` 每次现算，`find_files()` 调它；`SRC_ROOT` 保留成导入时快照（兼容外部只读引用） | 已修 |
+| S-57 | `tests/test_t47_ocr_env.py` 红：「env.sh 里没有写死本机路径」 | `KB_OV_RT_DIR` 默认值写死 `/vol2/@appdata/trim.dsh/opt/ov-rt`，换机器/换家目录就断 | 改成按候选位置现找（`$KB_DSH_ROOT/opt/ov-rt`、`$HOME/.dsh/opt/ov-rt`、相对安装目录两处、`extlib/ov-rt`），找到就用规范化后的绝对路径，找不到留空（设备是 cpu 时本段不生效） | 已修 |
+| S-58 | 三个守护脚本用 `cd "$(dirname "$0")"` 定位自己，被 `source` 或经软链调用时会跑到错误目录 | `$0` 在被 source 时是调用者的路径 | `kb_ingest_daemon.sh` / `kb_kpage_daemon.sh` / `kb_reingest_daemon.sh` 改 `"$(dirname "${BASH_SOURCE[0]}")"`；`bash -n` 三个都过，`tests/test_t41_deploy.py` 88/0 | 已修 |
+| S-59 | 附件配额三处口径不一：代码 `config.py` 默认 **1024MB**、`deploy/install.sh` 写 **100**、`docs/用户手册.md` 写 **100MB**、`tests/test_t44_manual.py` 也按 100 断言 | 12-11 把 `RAG_MAX_FILE_MB` 从 100 提到 1024（用户报「文件夹上传全废」）时只改了 config.py，安装器/手册/用例没跟 | 三处统一到 1024（手册写成「1GB」并注明 12-11 起放宽），用例断言改成 1024/1GB。实测 `/api/chat/quota` → `attach_mb: 1024.0`，`tests/test_t44_manual.py` 98 通过 / 0 失败 | 已修 |
+| S-60 | 4 个用例常年红（不是新坏，是「代码按新设计改了、断言没跟」）：`test_bm25_incremental`（断言 tokens 落盘与逐块增量）、`test_compact_db`（阈值仍是 800/3000）、`test_libraries`（六套库）、`test_web_ext`（主界面 `href="extlib"`） | ①防 OOM 时改成流式构建，`tokens` 缓存**有意取消**（4021 万分词串正是 3.5GB 内存来源）②合并阈值早在 12-07 收敛成 80/1000/120 ③12-11 新增「素材与成稿」库 → 七套 ④12-12 采集库从菜单移进设置页，不再是 `<a href>` | 逐条改成当前设计：tokens 断言反过来（缓存里**不许**带 tokens）+ 用「指纹没变就不重切」表达真正的增量；阈值改成引用 `C.MAX_FILES/MAX_VERSIONS/MAX_NEW_WRITES` 常量；七套库；采集库认 `go('extlib'` | 已修 |
+| S-61 | 死代码/死角料：仓库根 8 个手打 `.bak*`（`app.py.bak.*` 等）、一个名为 `None` 的空目录、`/etc/cron.d` 里 8 个 `trim-kb.bak-*`/`trim-wb.bak-*`/`EMPTIED-BY-MISTAKE-*` 备份、12-03 的 `templates/main.unminified.html`（136KB，代码里零引用）、`deploy/.build/`（331MB 构建中间产物）、零引用的 `count_docs.py` | 有 git 之后 `.bak` 就是第二套历史（AGENTS.md 明令禁止）；cron.d 里带点的文件 cron 会忽略，纯属越堆越多；`main.unminified.html` 12-12 已与实际 `main.html`（503KB）严重脱节，留着只会让人改错文件 | `.bak*` 8 个、`count_docs.py` → `attic/bak-20261212/`（`attic/` 不入库）；`None/` 删；8 个 cron 备份 → `attic/cron-20261212/` 后从 `/etc/cron.d` 删除（现存只有 `trim-kb`、`trim-wb`）；`main.unminified.html` → `git rm`（要取回：`git show dda1b1f:templates/main.unminified.html`）；`deploy/.build/` 删（`build_fpk.sh` 会重建） | 已修 |
+| S-62 | `/agent` 页右上「外部采集库」还是 `target="_blank"` 新窗口，点出去就离开了站内壳，与 0.0.27「左侧菜单不能消失」的约定不一致 | 0.0.27 只改了主站 SPA，漏了 `/agent` 这一处链接 | 改成 `/?page=extlib`（主站 `main.html` 本来就支持 `?page=` 直达），站内打开、左侧菜单还在 | 已修 |
+
+**证据（本次审计的总账）**
+
+- `./venv/bin/python tools/pycheck.py` → `OK：355 个文件，无语法错误、无未定义名字`
+- `./venv/bin/python doctor.py` → 末行 **`结论: 全部正常`**（修前：2 项警告——图谱文档节点、库跟盘不一致）
+- `tests/*.py` 全量 61 个用例逐个跑 → **全部 exit 0**（修前 8 红）
+- `tools/ui/audit.py --quick` → 末行 **`== FAIL: 0 ==`**（17 页 × 13 档，含 nexus 星图）
+- 库跟盘一致：`kb_orphans.py --apply` 删掉 1 个来源 / 4 条块（测试上传探针 `_zz_up_probe` 漏进正式库），之后 `verify()` 6 个查询 0 条命中已删文件
+- 新增回归用例 `tests/test_llm_empty.py`：正常回复原样返回 / 思维链吃满时 4000→8000 重试拿到正文 / 两次都空则抛错且消息含 `finish_reason` 与 `reasoning_tokens` / 翻倍不超过 CAP / 非 length 的空回复不翻倍。`ALL PASS`
+
+**审计后仍存在、但判定为「不是 bug」的三项**
+
+1. 图谱 3 个「同名多副本、定不了」节点（见 S-52）：知识在、只是点开原文找不到文件；每批对账会重判，不删。
+2. Q-107 模型密钥、Q-108 应用中心里 `trim.openclaw` 残留条目：都需要用户本人操作，代码侧无解。
+3. `attic/`、`backups/`（38MB，12-03 三份阶段备份）、`dist/`（110MB 历史安装包）：都在 `.gitignore` 里，属于离线留档，不占 git 历史，本次不动。

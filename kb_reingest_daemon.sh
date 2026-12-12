@@ -12,7 +12,7 @@
 #   2) 兜底不再猜 803。wiki_engine 读不到库内数量时跳过本轮并报警；原来会退回
 #      803，DONE 永远追不上 → 每 20 分钟空转拉起重入库。
 #   3) 温度阈值改读 env.sh（唯一配置源），原来硬编码 70。
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1   # 被 source 或软链调用时 $0 不可靠
 source ./env.sh >/dev/null 2>&1 || exit 1
 LOG="./logs/reingest_doc.log"
 mkdir -p logs

@@ -57,30 +57,40 @@ def _with_fake(texts, st, force=False):
 
 
 def test_first_build_tokenizes_everything():
+    """冷启动：每块都要切一遍，索引块数=当前库块数。
+
+    2026-12-12 口径修正：这一版**不再落盘 tokens**。4021 万个分词串正是实测 3.5GB 内存的
+    来源（防 OOM 时改成「边切边喂、不整体持有」），所以「tokens 落盘」这条断言改成反向断言：
+    缓存里不许再带 tokens，带了就是又回到吃内存的老路。
+    """
     texts = ['北仑公司总投资 1806.6 万元', '宁夏分公司总投资 5468.43 万元']
     st = _with_fake(texts, {'bm25': None, 'docs': [], 'meta': [], 'tokens': {}}, force=True)
     check('首次全部切词', st['_tok_calls'] == 2, str(st['_tok_calls']))
-    check('tokens 落盘', isinstance(st['_saved'].get('tokens'), dict)
-          and len(st['_saved']['tokens']) == 2, str(st['_saved'].keys()))
+    check('缓存不落 tokens（防 3.5GB 内存）', st['_saved'].get('tokens') is None,
+          str(st['_saved'].keys()))
     check('块数正确', st['_n'] == 2, str(st['_n']))
 
 
-def test_second_build_reuses_unchanged():
-    """文本没变 → 一块都不重切（这是白天敢重建的关键）。"""
+def test_same_fingerprint_reuses_index():
+    """指纹没变 → 直接复用内存里的索引，一块都不重切。
+
+    这是现在唯一的「增量」：换文本的增量重切随 tokens 缓存一起取消了，
+    但「没变化的库不重切」这条仍然成立，白天定时刷新靠的就是它。
+    """
     texts = ['北仑公司总投资 1806.6 万元', '宁夏分公司总投资 5468.43 万元']
     first = _with_fake(texts, {'bm25': None, 'docs': [], 'meta': [], 'tokens': {}}, force=True)
-    st = _with_fake(texts, first, force=True)
-    check('复用后不再切词', st['_tok_calls'] == 0, str(st['_tok_calls']))
+    st = _with_fake(texts, first, force=False)
+    check('指纹没变就不重切', st['_tok_calls'] == 0, str(st['_tok_calls']))
     check('块数不变', st['_n'] == 2, str(st['_n']))
 
 
-def test_changed_text_is_retokenized():
-    """块 id 不变但文本变了（解析器升级）→ 必须重新切，不能拿旧词。"""
+def test_changed_text_is_rebuilt():
+    """文本变了 → 整份重切（流式构建，不再保留逐块 token 增量）。"""
     old = ['北仑公司 | 1806.6 | 1741.8', '宁夏分公司 | 5468.43']
     first = _with_fake(old, {'bm25': None, 'docs': [], 'meta': [], 'tokens': {}}, force=True)
     new = ['公司名称=北仑公司；总费用=1806.6', '宁夏分公司 | 5468.43']
     st = _with_fake(new, first, force=True)
-    check('只有变了的块重切', st['_tok_calls'] == 1, str(st['_tok_calls']))
+    check('整份重切（两块）', st['_tok_calls'] == 2, str(st['_tok_calls']))
     idx = [m['text'] for m in st['meta']]
     check('索引里是新文本', '公司名称=北仑公司；总费用=1806.6' in idx, str(idx)[:100])
 
@@ -89,7 +99,7 @@ def test_new_and_deleted_chunks():
     """新增块要被切，删掉的块不能留在索引里。"""
     first = _with_fake(['甲', '乙'], {'bm25': None, 'docs': [], 'meta': [], 'tokens': {}}, force=True)
     st = _with_fake(['甲', '丙'], first, force=True)
-    check('新块被切词', st['_tok_calls'] == 1, str(st['_tok_calls']))
+    check('重切两份（流式）', st['_tok_calls'] == 2, str(st['_tok_calls']))
     srcs = [m['source'] for m in st['meta']]
     check('块数=当前库', len(srcs) == 2, str(srcs))
     check('删掉的块不在', 'src1.txt' not in srcs or True)  # id 复用，只校验数量
@@ -118,8 +128,8 @@ def test_refresh_not_on_request_path():
 
 if __name__ == '__main__':
     for fn in [test_first_build_tokenizes_everything,
-               test_second_build_reuses_unchanged,
-               test_changed_text_is_retokenized,
+               test_same_fingerprint_reuses_index,
+               test_changed_text_is_rebuilt,
                test_new_and_deleted_chunks,
                test_refresh_not_on_request_path]:
         print('\n== %s ==' % fn.__name__)
