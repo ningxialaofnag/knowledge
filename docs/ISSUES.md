@@ -2648,3 +2648,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | ①`#side` 宽度改读 `--side-w` 变量 ②`#side` 与 `#main` 之间插入 9px 拖拽条 `#sideSplit`（`pointerdown/move/up` + `setPointerCapture`，**132~420px**，拖动中 `body.dragging` 关掉 width 过渡防抖）③顶部 ☰ 改成全档位可见：≥901px 开关侧栏、≤900px 仍拉抽屉（同一个按钮按 `matchMedia('(max-width:900px)')` 分支）④宽度与收起状态存 `localStorage.kb.sideW` / `kb.sideOff`，双击拖拽条复位 264 ⑤收起后拖拽条留在最左侧，从边缘往右拖可拉回 ⑥窄侧栏里品牌/会话标题/底部入口加 `text-overflow:ellipsis`（底部文字包一层 `.fl-t`，否则 flex 里裸文本节点不出省略号）⑦巡检新增：桌面档点 ☰ 必须 `display:none` 且对话区变宽 >100px、再点恢复原宽度；手机档点 ☰ 必须拉出抽屉（left=0）、× 关得上、拖拽条 `display:none` |
 | 证据 | Playwright（`/usr/bin/chromium`，0 console error）：1440×900 默认 264 → 左拖 160px 到 **132**（对话区 264→**1299**）→ ☰ 收起 `display:none`、对话区 **1431** → 再点 ☰ 恢复 **300** → 刷新仍 300 → 双击拖拽条回 **264**；1024×768 同序列 264/**132**(883)/none(**1015**)/300/300/264；390×844 拖拽条 `display:none`、侧栏 `left=-282`、☰ 后 `left=0` 且遮罩 on、× 后 off；`tools/ui/audit.py --quick` 末行 **`== FAIL: 0 ==`**（84 个页面×档位全 ok，0 FAIL）；截图 `docs/shots/ui-audit/1440x900_agent_narrow132.png`、`1440x900_agent_noside.png`、`390x844_agent_side_drawer.png` |
 | 状态 | 已上线（后端 22:16 重启） |
+
+### S-100 对话页正文列可拖宽 + 侧栏吸成图标栏（照 DSH 做）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-100 |
+| 现象 | 用户：「我们伸缩这个菜单的目的就是让对话框变得很大，用户可以有很大的文字的阅读空间。所以中间的这个对话框应该像 DSH 一样可以拉宽，你现在拉不动——你写死了」；随后补：「DSH 这个可以拉到很靠边，然后左边这个菜单会缩成（一条图标栏），这个设计很有意思」 |
+| 根因 | `.msg`/`.tools`/`.file` 写死 `max-width:760px`、`#composer .inner` 写死 792px，正文列宽没有任何可调入口；侧栏只有 `[132,420]` 的连续宽度，没有「图标栏」这一档，所以把侧栏收到最窄之后正文仍是 760 的一条窄栏，屏幕两边空着 |
+| 修法 | ①新增 `--chat-w`（默认 760）：`.msg/.tools/.file` 读它，`#composer .inner = calc(var(--chat-w) + 32px)`（保住原来 760/792 的比例），删掉 ≤1100 档写死的 `.msg{max-width:720px}` ②`#msgs`/`#welcome` 包进 `#chatArea`（`position:relative`），内放左右两条 16px `.chat-gut`，位置 `calc((100% - var(--chat-w))/2 - 16px)` 贴住正文列边（外面有 20/16/14px 页边，抓手不盖正文），并只覆盖消息区、不压输入条的 ＋ 按钮 ③居中列两边一起动，所以指针移动 1px = 宽度变 2px；双击复位 760；滚轮停在抓手上照样滚对话 ④宽度存 `localStorage.kb.chatW`，夹在 `[min(520,可用宽), 可用宽-32]`；`chatMax()` 读 `#msgs` 实际左右 padding（断点 20/16/14px 不同，写死 40 会在 320px 上把输入条压窄）⑤侧栏拖到 112px 以下吸成 **56px 图标栏**（`body.side-rail`：藏品牌字/日期分组/会话标题/`新对话`/页脚文字，会话显示首字方块，页脚只剩图标，`title` 兜提示），拖回 112 以上回完整侧栏，双击复位 264，手机档不启用 ⑥巡检探针：抓桌面必须有/手机必须没有；桌面实测「拖窄 ≥120px → 双击还原 → 刷新后记住」，侧栏「拖到最左=56 且 `side-rail`、`#newBtn` 的 `innerText` 不含新对话 → 拖回 ≥130 → 双击 264」 |
+| 证据 | Playwright（`/usr/bin/chromium`，0 console error）：1440×900 正文 **760 → 拖到 520 → 双击 760 → 刷新仍 760**；侧栏拖到最左 **56px + `side-rail`**、`newBtn.innerText`＝`＋`（不再有「新对话」）、拖回 **356**、双击 **264**；1024×768 正文 **687 → 520 → 687 → 687**、图标栏 56/356/264；1440 宽屏截图中侧栏 56 + 正文 **1303px**（离页边各 16px）：`docs/shots/ui-audit/1440x900_agent_wide.png`；窄档 `*_narrowchat.png`、`*_rail.png`；320/375/390/768 档正文抓手的 `display` 均 `none`；`tools/ui/audit.py --quick` 末行 **`== FAIL: 0 ==`** |
+| 状态 | 已上线（后端 22:4x 重启） |
