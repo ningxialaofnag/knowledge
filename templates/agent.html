@@ -103,6 +103,7 @@
   }
   .foot-link:hover{background:rgba(255,255,255,.06);color:var(--text2)}
   .foot-link .fi{width:16px;text-align:center;font-size:13px;color:var(--caption);flex:none}
+  .foot-link .fl-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
   /* ---------------- 主区 ---------------- */
   #main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
@@ -512,9 +513,9 @@
   <div class="side-label">最近对话</div>
   <div id="sessList"></div>
   <div class="side-foot">
-    <a class="foot-link" href="/?page=settings#skills" data-path="/?page=settings#skills"><span class="fi">✦</span>技能库（导入 / 安装）</a>
-    <a class="foot-link" href="/?page=settings" data-path="/?page=settings"><span class="fi">⚙</span>系统设置</a>
-    <a class="foot-link" href="/?page=dash" data-path="/?page=dash"><span class="fi">←</span>回知识中枢</a>
+    <a class="foot-link" href="/?page=settings#skills" data-path="/?page=settings#skills"><span class="fi">✦</span><span class="fl-t">技能库（导入 / 安装）</span></a>
+    <a class="foot-link" href="/?page=settings" data-path="/?page=settings"><span class="fi">⚙</span><span class="fl-t">系统设置</span></a>
+    <a class="foot-link" href="/?page=dash" data-path="/?page=dash"><span class="fi">←</span><span class="fl-t">回知识中枢</span></a>
   </div>
 </aside>
 <div id="sideSplit" role="separator" aria-orientation="vertical" aria-label="拖动调整侧栏宽度，双击复位" title="拖动调整宽度 · 双击复位"></div>
