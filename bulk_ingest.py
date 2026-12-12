@@ -94,6 +94,7 @@ import paddle_boot  # noqa: E402
 
 import config
 import doc_repair
+import plat
 import rag_utils as ru
 import wiki_engine as wiki
 
@@ -162,49 +163,30 @@ def log(msg):
 
 
 def read_temp():
-    """返回摄氏度；读不到返回 None。"""
-    try:
-        with open(THERMAL_ZONE, 'r') as f:
-            return int(f.read().strip()) / 1000.0
-    except (OSError, ValueError):
-        return None
+    """返回摄氏度；读不到返回 None。
+
+    Linux 读 /sys/class/thermal；macOS 没有这个文件，plat 返回 None（= 不做温度闸，
+    不是「当成过热」把所有活停掉）。
+    """
+    return plat.read_temp_c()
 
 
 def _read_proc_cpu():
-    with open('/proc/self/stat', 'r') as f:
-        parts = f.read().split()
-    # field 14/15 (1-based) = utime/stime，包含所有线程
-    return int(parts[13]) + int(parts[14])
+    """本进程累计 CPU **秒数**。plat 负责抹平 /proc 的 jiffies 与 getrusage 的秒。"""
+    return plat.self_cpu_seconds()
 
 
 def _read_sys_cpu():
-    with open('/proc/stat', 'r') as f:
-        for line in f:
-            if line.startswith('cpu '):
-                p = line.split()
-                vals = [int(x) for x in p[1:]]
-                idle = vals[3] + (vals[4] if len(vals) > 4 else 0)
-                return sum(vals), idle
-    return 0, 0
+    """整机 (total, idle)；非 Linux 返回 (0, 0)，采样里会自动判成「没有整机数据」。"""
+    return plat.sys_cpu_times()
 
 
 def _read_rss_mb():
-    try:
-        with open('/proc/self/statm', 'r') as f:
-            return int(f.read().split()[1]) * PAGE_SIZE / 1024 / 1024
-    except (OSError, ValueError):
-        return 0.0
+    return plat.rss_mb()
 
 
 def _read_threads():
-    try:
-        with open('/proc/self/status', 'r') as f:
-            for line in f:
-                if line.startswith('Threads:'):
-                    return int(line.split()[1])
-    except (OSError, ValueError):
-        pass
-    return 0
+    return plat.thread_count()
 
 
 def assign_shards(files, n, weights=None):
@@ -1080,7 +1062,7 @@ class Sampler(threading.Thread):
             try:
                 cur_proc = _read_proc_cpu()
                 dt = max(now - prev_t, 1e-6)
-                proc_pct = (cur_proc - prev_proc) / CLK_TCK / dt * 100.0
+                proc_pct = (cur_proc - prev_proc) / dt * 100.0
                 proc_norm = proc_pct / MACHINE_CPUS
                 total, idle = _read_sys_cpu()
                 dtot = max(total - prev_total, 1)
@@ -1102,7 +1084,7 @@ class Sampler(threading.Thread):
             now = time.monotonic()
             cur_proc = _read_proc_cpu()
             dt = max(now - prev_t, 1e-6)
-            proc_pct = (cur_proc - prev_proc) / CLK_TCK / dt * 100.0
+            proc_pct = (cur_proc - prev_proc) / dt * 100.0
             proc_norm = proc_pct / MACHINE_CPUS
             total, idle = _read_sys_cpu()
             dtot = max(total - prev_total, 1)
