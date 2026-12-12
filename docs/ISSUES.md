@@ -2716,3 +2716,25 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | ①探针预算 `5 → 64`、`retries 1 → 2`（64 空就翻到 128 再要一次）②兜住「思维链占满预算」：异常信息里 `reasoning_tokens>0` 说明模型真回了、通道和 Key 都正常，判 `connected=True` 并记 `note=推理模型思维链占满预算，通道正常` |
 | 证据 | 修前 `model_status()` → `connected:false, error:空回复（finish_reason=length, max_tokens=5, reasoning_tokens=5）`；修后 → `connected:true, latency_ms:662`；`/api/model/status` 同；同事机 `accept.sh` 由 `20 通过 / 1 失败` 变 `21 通过 / 0 失败`；`tools/ui/audit.py --quick` 末行 `== FAIL: 0 ==` |
 | 状态 | 已上线（0.0.51）；两机同版 |
+
+### S-106 macOS 版第一步：主站与检索 API 在 Apple 芯片上跑通
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-106 |
+| 现象 | 项目从 NAS 拉到本机（M4 Pro / arm64 / Python 3.12.13）后一条命令都起不来：`start.sh` 报 `flock: command not found`，`run_app.sh` 里 `ss`/`fuser`/`stat -c` 全不存在，且没有 venv（NAS 那份是 Linux x86_64 的） |
+| 根因 | 三处平台差异：① 依赖需要 macOS arm64 轮子；② 启停脚本依赖 flock、ss、fuser、/proc、systemd；③ 监听地址与数据目录按 NAS 写死 |
+| 修法 | 不动业务代码，单加一层平台适配：`mac/env.mac.sh`（Mac 唯一环境出口：绑 127.0.0.1、温度闸置 0、去代理、固定 CPU 推理、模型路径随程序走）+ `mac/kbctl`（mkdir 做互斥锁、lsof 认端口、轮询 /health 判存活，替代 flock+ss+fuser+systemd）；venv 用系统 Python 3.12.13 重建，依赖按 `deploy/requirements-server.txt` 装 arm64 轮子（pip 走清华镜像，官方源在 jieba 处卡死 8 分钟无流量） |
+| 证据 | `./mac/kbctl start` → app :8765 就绪、api :8766 就绪；`GET /health` → `{"status":"ok","version":"0.0.51"}`；`GET /` 200（531,834 字节）；`/api/stats` `/api/about` `/api/graph` `/api/nebula` `/api/neural` 全 200；`./venv/bin/python -c "import app"` → IMPORT_OK；`logs/app.log` 无 traceback |
+| 状态 | macOS 分支 `macos` 已提交 `fbd2d97`（未上线 NAS，NAS 仍跑 master） |
+
+### S-107 macOS 版第二步：入库链路跑通（/proc 收口到 plat.py）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-107 |
+| 现象 | `bulk_ingest.py` 启动即抛 `FileNotFoundError: '/proc/self/stat'`，整条入库退出；即使进了采样循环，温度与整机 CPU 也读不到 |
+| 根因 | Linux 专属读取散在四处：`_read_proc_cpu`（/proc/self/stat）、`_read_sys_cpu`（/proc/stat）、`_read_rss_mb`（/proc/self/statm）、`read_temp`（/sys/class/thermal）；`Sampler.__init__` 与 `run()` 开头的两次调用不在 try 内，异常直接终止进程 |
+| 修法 | 新增 `plat.py` 作唯一收口（`self_cpu_seconds` / `sys_cpu_times` / `rss_mb` / `thread_count` / `read_temp_c`）：Linux 走原读法、数字不变；macOS 用 `getrusage`，读不到返回 None/0（调用方原本把 None 当「不拦」）。`bulk_ingest` 四个读取函数改为委派，采样里的 `/CLK_TCK` 换算删掉（plat 直接给秒） |
+| 证据 | `bulk_ingest.py --limit 5 --no-ocr` → 4 篇全成功、"向量库来源=4"、无异常退出；采样行 `CPU=154.1%(单核)=12.8%(整机8核) RSS=697MB 温度=?`；ONNX `CPUExecutionProvider(threads=4)` 在 arm64 出向量；向量检索三问 top-1 全对（投标保证金→招投标、会议决定→会议纪要、二号主变检修→设备检修）；混合检索 `vec_score=0.639 / kw_score=5.22 / matched=向量+关键词` |
+| 状态 | macOS 分支 `macos` 已提交 `8723c51`（未上线 NAS） |
