@@ -13,7 +13,7 @@
     --line:rgba(255,255,255,.12); --line-soft:rgba(255,255,255,.06);
     --text:#f9fafb; --text2:#cfd3d6; --text3:#adb2b8; --caption:#81858c;
     --blue:#7aaaff; --ok:#4ed17e; --warn:#f7ad31; --err:#f25a5a;
-    --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-panel:28px;
+    --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-panel:28px; --side-w:264px;
     --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",Helvetica,Arial,sans-serif;
     --mono:"SF Mono","JetBrains Mono","Fira Code",Consolas,"Liberation Mono",Menlo,monospace;
   }
@@ -38,19 +38,33 @@
 
   /* ---------------- 侧栏 ---------------- */
   #side{
-    width:264px;flex:0 0 264px;background:var(--side);
+    width:var(--side-w);flex:0 0 var(--side-w);background:var(--side);
     border-right:.5px solid var(--line-soft);
-    display:flex;flex-direction:column;min-height:0;
+    display:flex;flex-direction:column;min-height:0;overflow:hidden;
+    transition:width .16s ease,flex-basis .16s ease;
   }
+  /* 侧栏与主区之间的拖拽条：整条 9px 都能抓，hover/拖动时亮蓝；双击复位；
+     往左拖到 150px 以下直接收成 0（对话区最大），从最左侧再往右拖能拉回来 */
+  #sideSplit{flex:0 0 9px;width:9px;cursor:col-resize;touch-action:none;position:relative;background:transparent}
+  #sideSplit::after{
+    content:'';position:absolute;top:0;bottom:0;left:4px;width:1px;background:transparent;
+    transition:background .12s ease,left .12s ease,width .12s ease;
+  }
+  #sideSplit:hover::after,#sideSplit.on::after{background:var(--blue);left:3px;width:3px;border-radius:2px}
+  body.dragging{cursor:col-resize;user-select:none}
+  body.dragging *{cursor:col-resize!important}
+  body.dragging #side{transition:none}
+  @media (min-width:901px){ body.side-off #side{display:none} }
   .side-head{display:flex;align-items:center;gap:10px;padding:14px 12px 0}
   .brand{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+  .brand>div{min-width:0}
   .logo{
     width:28px;height:28px;border-radius:9px;flex:none;display:grid;place-items:center;
     background:linear-gradient(135deg,#3c4049,#232324);border:.5px solid var(--line);
     font-size:14px;font-weight:600;color:var(--text2)
   }
-  .bname{font-size:13.5px;font-weight:600;line-height:1.25;letter-spacing:.01em}
-  .bsub{font-size:10.5px;color:var(--caption);line-height:1.4}
+  .bname{font-size:13.5px;font-weight:600;line-height:1.25;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bsub{font-size:10.5px;color:var(--caption);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #sideClose{display:none;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--text3);font-size:18px;cursor:pointer}
   #sideClose:hover{background:rgba(255,255,255,.08)}
 
@@ -96,7 +110,7 @@
     padding:0 20px;border-bottom:.5px solid var(--line-soft);
   }
   #menuBtn{
-    display:none;width:32px;height:32px;border:0;border-radius:8px;background:transparent;
+    display:grid;width:32px;height:32px;border:0;border-radius:8px;background:transparent;
     color:var(--text3);font-size:17px;cursor:pointer;flex:none;place-items:center;
   }
   #menuBtn:hover{background:rgba(255,255,255,.07);color:var(--text)}
@@ -417,6 +431,7 @@
       box-shadow:0 0 48px rgba(0,0,0,.55);
     }
     #side.on{transform:none}
+    #sideSplit{display:none}
     #sideClose{display:grid;place-items:center}
     #mask{
       display:block;position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);
@@ -501,6 +516,7 @@
     <a class="foot-link" href="/?page=dash" data-path="/?page=dash"><span class="fi">←</span>回知识中枢</a>
   </div>
 </aside>
+<div id="sideSplit" role="separator" aria-orientation="vertical" aria-label="拖动调整侧栏宽度，双击复位" title="拖动调整宽度 · 双击复位"></div>
 <div id="mask"></div>
 
 <div id="main">
@@ -1293,6 +1309,68 @@ function openSide(){
   $('#mask').classList.add('on');
 }
 
+// ---------------- 侧栏：可拖宽、可整条收起（桌面） ----------------
+const mqNarrow = matchMedia('(max-width:900px)');
+const SIDE_MIN = 150, SIDE_MAX = 420, SIDE_DEF = 264;
+let sideW = parseInt((() => { try { return localStorage.getItem('kb.sideW') || ''; } catch(e) { return ''; } })(), 10);
+if (!(sideW >= SIDE_MIN && sideW <= SIDE_MAX)) sideW = SIDE_DEF;
+let sideOff = (() => { try { return localStorage.getItem('kb.sideOff') === '1'; } catch(e) { return false; } })();
+
+function sideSave(){
+  try {
+    localStorage.setItem('kb.sideW', String(sideW));
+    localStorage.setItem('kb.sideOff', sideOff ? '1' : '0');
+  } catch(e) {}
+}
+function sideApply(){
+  document.documentElement.style.setProperty('--side-w', sideW + 'px');
+  document.body.classList.toggle('side-off', sideOff && !mqNarrow.matches);
+  const mb = $('#menuBtn');
+  if (mb){
+    const lab = mqNarrow.matches ? '打开侧栏' : (sideOff ? '展开侧栏' : '收起侧栏');
+    mb.setAttribute('aria-label', lab); mb.title = lab;
+  }
+}
+function sideToggle(){ sideOff = !sideOff; sideApply(); sideSave(); }
+
+(function sideDrag(){
+  const sp = $('#sideSplit');
+  if (!sp) return;
+  let d = null, clicks = 0, lastClick = 0;
+  const STOP = () => { document.body.classList.remove('dragging'); sp.classList.remove('on'); };
+  sp.addEventListener('pointerdown', e => {
+    if (mqNarrow.matches) return;
+    e.preventDefault();
+    d = { x: e.clientX, w: sideOff ? 0 : sideW };
+    try { sp.setPointerCapture(e.pointerId); } catch(err) {}
+    sp.classList.add('on'); document.body.classList.add('dragging');
+  });
+  sp.addEventListener('pointermove', e => {
+    if (!d) return;
+    let w = Math.round(d.w + (e.clientX - d.x));
+    if (w > SIDE_MAX) w = SIDE_MAX;
+    if (w < SIDE_MIN){                     // 拖得很窄 = 直接收起，主区放到最大
+      if (!sideOff){ sideOff = true; sideApply(); }
+      return;
+    }
+    sideOff = false; sideW = w; sideApply();
+  });
+  const end = e => {
+    if (!d) return;
+    const moved = Math.abs((e && e.clientX ? e.clientX : d.x) - d.x) > 3;
+    d = null; STOP(); sideSave();
+    if (moved) return;
+    const now = Date.now();                 // 双击（=两次没拖动就抬手）复位默认宽度
+    if (now - lastClick < 420){ sideW = SIDE_DEF; sideOff = false; sideApply(); sideSave(); clicks = 0; }
+    else { clicks++; }
+    lastClick = now;
+  };
+  sp.addEventListener('pointerup', end);
+  sp.addEventListener('pointercancel', end);
+  mqNarrow.addEventListener('change', sideApply);
+})();
+sideApply();
+
 async function send(){
   const input = $('#input');
   const text = input.value.trim();
@@ -1339,7 +1417,7 @@ async function send(){
 
 // 事件绑定
 $('#sendBtn').onclick = send;
-$('#menuBtn').onclick = openSide;
+$('#menuBtn').onclick = () => (mqNarrow.matches ? openSide() : sideToggle());
 $('#sideClose').onclick = closeSide;
 $('#mask').onclick = closeSide;
 $('#newBtn').onclick = () => {
