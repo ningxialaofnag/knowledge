@@ -858,11 +858,20 @@ def stamp_categories(graph, pages=None):
     return changed
 
 
-def stale_stats(graph):
-    """体检用：文档节点里路径有效 / 空占位 / 带着抽取结果却指向不存在文件的各有多少。"""
+def stale_stats(graph, tried=None):
+    """体检用：文档节点里路径有效 / 空占位 / 带着抽取结果却指向不存在文件的各有多少。
+
+    「指向不存在」再分两种，否则体检会永远报同一条警告（2026-12-12 实测：3 个节点在
+    night.log 里每批都写「同名多处、还没定」，doctor 照样每 30 分钟 WARN 一次，永远好不了）：
+      · pending    —— 还没比对过（或实体变多了），下一批对账会处理；
+      · undecided  —— 比对过、盘上确实有多份同名副本，自动定不了哪一份（记在 tried 里）。
+                     知识没丢，只是「点开原文」找不到文件；属于已知残留，不该按故障报。
+    """
     nodes = graph['nodes']
     touch = edge_touch(graph)
-    out = {'total': 0, 'valid': 0, 'empty': 0, 'stale': 0}
+    if tried is None:
+        tried = _load_tried()
+    out = {'total': 0, 'valid': 0, 'empty': 0, 'stale': 0, 'undecided': 0, 'pending': 0}
     for k, n in nodes.items():
         if n.get('type') != 'source':
             continue
@@ -875,6 +884,9 @@ def stale_stats(graph):
             out['valid'] += 1
         else:
             out['stale'] += 1
+            if k in tried:
+                out['undecided'] += 1
+    out['pending'] = out['stale'] - out['undecided']
     return out
 
 
