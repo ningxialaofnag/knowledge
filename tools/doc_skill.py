@@ -134,4 +134,41 @@ def skill_load(skill_id: str) -> str:
         return (f'技能「{s["name"]}」当前是关闭状态（用户在设置里关掉了），不要按它写。'
                 f'可用的有：' + '、'.join(sorted(SK.all_skills())) + '。')
     SK.log(f'load skill={s["id"]} by=tool chars={len(s["body"])}')
-    return f'# {s["name"]}\n\n{s["body"]}'
+    out = f'# {s["name"]}\n\n{s["body"]}'
+    files = s.get('files') or []
+    if files:
+        listing = '\n'.join(f'- {f["path"]}（{max(1, f["bytes"] // 1024)} KB）' for f in files[:40])
+        out += (f'\n\n## 这个技能是「包」，带 {len(files)} 个附件\n{listing}\n\n'
+                f'要看书里的细节，用 skill_read_file(skill_id="{s["id"]}", path="上面某个路径") 读。')
+    return out
+
+
+@tool(
+    name='skill_read_file',
+    description=(
+        '读技能包里的一个章节/附录文件（md/txt/csv）。技能用 skill_load 读到的正文里，'
+        '末尾会列出包内文件；要核对具体例子、术语表、原书章节细节时读它。'
+        '不要一次读很多个，按需要的那一章读。'
+    ),
+    parameters={
+        'type': 'object',
+        'properties': {
+            'skill_id': {'type': 'string', 'description': '技能 id'},
+            'path': {'type': 'string', 'description': '包内相对路径，如 chapters/ch01.md'},
+        },
+        'required': ['skill_id', 'path'],
+    },
+    permission=PERM_READ,
+)
+def skill_read_file(skill_id: str, path: str) -> str:
+    from agent import skills as SK
+    s = SK.get((skill_id or '').strip(), include_disabled=True)
+    if not s:
+        return f'没有「{(skill_id or "").strip()}」这个技能。'
+    if not s.get('package'):
+        return f'「{s["name"]}」是单文件技能，没有附件可读。'
+    body = SK.resource_text(s['id'], path)
+    if not body:
+        avail = '、'.join(f['path'] for f in (s.get('files') or [])[:20])
+        return f'读不到「{path}」。包里有：{avail}'
+    return f'# {s["name"]} / {path}\n\n{body}'
