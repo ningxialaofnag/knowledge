@@ -2531,3 +2531,15 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | ①`templates/agent.html` 整页按 DSH 令牌重写：底 `#151517`、侧栏 `#1b1b1c`、输入卡 `#2c2c2e`、`--line` 发丝线、28px 输入胶囊、白色圆形发送键、DSH 字体栈；用户右对齐气泡，助手无框正文 ②技能升到输入框内「✦ 技能 · 自动」胶囊 + DSH 材质浮层（blur 40px），底部常驻「导入 / 安装技能 →」③侧栏按 今天/昨天/更早 分组 + 时分，隐藏 `/^冒烟测试 \d+$/` 与 console/probe 会话（仅隐藏）④`ensureSession(title)` 把首句 ≤30 字当标题，顶栏同步 ⑤≤900 抽屉 + 蒙层 + 关闭键；≤560 两列快捷卡 ⑥`main.html` 加 `#skills` 锚点与带锚点直达滚动 ⑦新增 `tools/ui/office_audit.py`：5 档查溢出/关键件/抽屉/技能面板/快捷卡/console |
 | 证据 | ①`tools/ui/office_audit.py`：375x667 / 390x844 / 768x1024 / 1024x768 / 1440x900 全过，**== FAIL: 0 ==** ②`tools/ui/audit.py --pages agent --quick` 6 档（含 320x568）**== FAIL: 0 ==** ③真发一轮「用一句话说明你能做什么，不要调用工具。」：2 条消息、正文流式落地、`sendBtn` 禁用后恢复、侧栏出现「你好，请回一句话。」、console 0 报错 ④技能面板 5 项 + 自动匹配；选中「汇报材料（PPT）」后胶囊与 chip 同步；面板链接实测滚到 `#skills`（scrollTop 2906，top 273）⑤截图 `docs/shots/ui-audit/*_office*.png` |
 | 状态 | 已上线（20:0x 重启） |
+
+### S-90 手机上看 `/agent`：页面往上搓会来回飘、点输入框冒出个对勾框、技能框不好选、导入技能不知道怎么用
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-90 |
+| 现象 | ①手机上手指一搓，页面来回浮动 ②点一下文字输入框就弹出个「打对勾的框」，挡事 ③技能选择框不美观、也不好点 ④「导入 / 安装技能」看不懂怎么用，点下去直接打开了飞牛的桌面 |
+| 根因 | ①`#msgs{scroll-behavior:smooth}` + 流式每个 token 都 `scrollTop=scrollHeight`：平滑动画和手指互相抢；再加 `body{height:100dvh}` 不跟可视区（键盘/地址栏一变就整页跳）②输入框 `font-size:15px`，iOS 聚焦 <16px 的输入框会放大整页；还缺 `autocomplete/enterkeyhint`，浏览器会插入自己的浮层 ③技能面板是「一条条 div + 悬浮把底栏盖住」，没有选中态、行高 37px 手机点不准 ④底部只有一句「导入 / 安装技能 →」，链接写死 `/?page=settings#skills`——页面被飞牛挂在子路径（`micro_app=true`，`/app/kb-agent/…`）时，`/` 就是飞牛桌面 |
+| 修法 | ①去掉 smooth，改 rAF 节流 + **只在贴底时跟随**（往上翻就不再拽回）；`body` 高度改由 `visualViewport` 实时写 `--app-h`；`touch-action:manipulation`；`overscroll-behavior:contain` ②输入框手机档 `font-size:16px`，补 `autocomplete=off / autocorrect / spellcheck=false / enterkeyhint="send"` ③技能面板重做成底部抽屉（把手 + 标题 + 26px 关闭 + 行高 56px + 右侧单选圆圈 + 底栏「导入技能？/ 完成」），桌面仍是贴按钮的浮窗 ④导入说明改成页内弹窗，写清三种方式（技能包 / 链接 / 书→技能），**页内就能装**：选 `.zip/.md` 走 `/api/skills/import`，粘链接走 `/api/skills/import_url`，并给「去技能库」入口 ⑤所有链接与接口按 `location.pathname` 推前缀（`B` / `API()`），子路径部署不再被弹回飞牛 |
+| 证据 | ①`tools/ui/office_audit.py` 新增 4 项断言（输入框 ≥16px、`body` 高度==视口、技能行 ≥40px、导入说明能弹且有 3 种方式）→ 375/390/768/1024/1440 五档 **== FAIL: 0 ==** ②交互实测（390x844 触摸档）：点技能行→胶囊变「✦ 交付前质检与退稿意见」且面板自动收起；点「选 .zip / .md 导入」→ 系统文件框弹出、说明窗口**没有**被自己关掉；空链接点「导入」→ 提示「先把链接粘进来」；真发一轮 → 2 条消息 93 字、发送键恢复；手动 `scrollTop=0` 后 200ms 仍是 0（不再被拽回底）③`tests/test_web_smoke.py` 27 通过 / 0 失败；`tools/pycheck.py` 277 文件 OK ④截图 `docs/shots/ui-audit/{390x844,1440x900}_office_skill.png / _office_help.png` |
+| 状态 | 已上线 |
+| 已知边界 | 若那个「对勾框」仍出现，就不是网页元素（`templates/agent.html` 里没有任何 ✓），而是手机浏览器 / 输入法的「收起键盘」浮钮或自动填充条，属系统层；本轮已把能触发它的三处（<16px 缩放、autofill、拼写检查）关掉，并给底部加安全区，至少不再压住发送键 |

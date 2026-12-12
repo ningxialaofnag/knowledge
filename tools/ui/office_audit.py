@@ -66,6 +66,10 @@ MEASURE = r"""() => {
     top: box(document.getElementById('top')),
     panel: box(document.getElementById('skillPanel')),
     panelShown: document.getElementById('skillPanel').classList.contains('show'),
+    helpShown: document.getElementById('helpSheet').classList.contains('show'),
+    inputFont: parseFloat(getComputedStyle(document.getElementById('input')).fontSize),
+    appH: parseInt(getComputedStyle(document.body).height, 10),
+    skRows: document.querySelectorAll('#skillPanel .sk-row[data-id]').length,
   };
 }"""
 
@@ -111,6 +115,10 @@ def run(a):
             cb = m['composer']
             if not cb or cb['bottom'] > h + 1 or cb['top'] < 0:
                 bad(tag, '输入卡不在屏内', cb)
+            if w <= 900 and m['inputFont'] < 16:
+                bad(tag, f'输入框字号 {m["inputFont"]}px（<16px，iOS 会放大整页）')
+            if abs(m['appH'] - h) > 2:
+                bad(tag, f'页面高度 {m["appH"]} != 视口 {h}（键盘/地址栏会飘）')
             if m['cards']:
                 for i, c in enumerate(m['cards']):
                     if not c or c['right'] > w + 1 or c['left'] < -1:
@@ -145,7 +153,7 @@ def run(a):
                 except Exception as e:
                     bad(tag, '抽屉交互失败', str(e)[:120])
 
-            # 3) 技能面板
+            # 3) 技能面板（选技能 + 页内导入说明）
             try:
                 pg.click('#skillBtn', timeout=3000)
                 pg.wait_for_timeout(500)
@@ -159,15 +167,34 @@ def run(a):
                         bad(tag, '技能面板横向越界', panel)
                     if panel['top'] < -1 or panel['bottom'] > h + 1:
                         bad(tag, '技能面板纵向越界', panel)
-                n = pg.evaluate("()=>document.querySelectorAll('#skillPanel .sk-item').length")
-                if n < 2:
-                    bad(tag, f'技能面板只有 {n} 项')
-                foot = pg.evaluate("()=>{const a=document.querySelector('#skillPanel .sk-foot a');return a?a.getAttribute('href'):''}")
-                if 'page=settings' not in (foot or ''):
-                    bad(tag, '面板缺「安装 / 管理技能」入口', foot)
-                pg.keyboard.press('Escape')
-                pg.mouse.click(5, 5)
-                pg.wait_for_timeout(300)
+                if pm['skRows'] < 2:
+                    bad(tag, f'技能面板只有 {pm["skRows"]} 项可选')
+                # 每个技能行要够高，手机上才点得准
+                small = pg.evaluate(
+                    "()=>[...document.querySelectorAll('#skillPanel .sk-row')]"
+                    ".map(e=>Math.round(e.getBoundingClientRect().height)).filter(h=>h<40)")
+                if small:
+                    bad(tag, f'技能行太矮 {small[:3]}')
+                # 导入说明：页内弹出，不再跳走；里面要有「去技能库」的入口
+                pg.click('#skillPanel [data-act="help"]', timeout=3000)
+                pg.wait_for_timeout(400)
+                hm = pg.evaluate(MEASURE)
+                pg.screenshot(path=f'{OUT}/{tag}_office_help.png')
+                if not hm['helpShown']:
+                    bad(tag, '导入说明没弹出')
+                items = pg.evaluate("()=>document.querySelectorAll('#helpSheet .help-item').length")
+                if items < 3:
+                    bad(tag, f'导入说明只有 {items} 种方式（应为 3）')
+                href = pg.evaluate(
+                    "()=>{const a=document.querySelector('#helpSheet a[data-path]');"
+                    "return a?a.getAttribute('href'):''}")
+                if 'page=settings' not in (href or ''):
+                    bad(tag, '导入说明缺「去技能库」入口', href)
+                pg.mouse.click(w - 8, 26)   # 点浮层外的空白处
+                pg.wait_for_timeout(350)
+                after = pg.evaluate(MEASURE)
+                if after['helpShown'] or after['panelShown']:
+                    bad(tag, '点蒙层关不掉浮层')
             except Exception as e:
                 bad(tag, '技能面板打不开', str(e)[:120])
 
