@@ -100,6 +100,24 @@ def _alarm_handler(signum, frame):
     raise TimeoutError('OCR 超时')
 
 
+def _ocr_budget(n_pages: int) -> int:
+    """一份文档的 OCR 总超时：按页给预算，不再「一份一律 180 秒」。
+
+    2026-12-12 审计：固定 180 秒对 30~40 页的扫描件必然不够（实测密排一页 45~90 秒，
+    30 页要 20 分钟以上），于是每天十几份 PDF 走到「OCR 超时，返回已识别部分」，
+    正文只剩前几页；下次重跑又从第 0 页重新开始，永远补不全，知识页最终判「内容不足」被搁置。
+    现在 base 仍是 `RAG_OCR_TIMEOUT`（默认 180），但按页放宽（`RAG_OCR_PER_PAGE`，
+    默认 30 秒/页），上限 `RAG_OCR_TIMEOUT_MAX`（默认 1200 秒 = 20 分钟），
+    既让 30 页扫描件能跑完，也不让单份无限期占着 CPU。
+    """
+    base = int(os.environ.get('RAG_OCR_TIMEOUT', '180'))
+    if base <= 0:
+        return 0
+    per = int(os.environ.get('RAG_OCR_PER_PAGE', '30'))
+    cap = int(os.environ.get('RAG_OCR_TIMEOUT_MAX', '1200'))
+    return max(base, min(cap, int(n_pages) * per))
+
+
 def ocr_pdf(path, max_pages=40):
     """OCR PDF 扫描件: 转图 -> 识别(主线程下带总超时保护)"""
     import pymupdf as fitz
@@ -107,15 +125,19 @@ def ocr_pdf(path, max_pages=40):
     tmpdir = tempfile.mkdtemp(prefix='ocr_')
     doc = None
     old_handler = None
-    timeout = int(os.environ.get('RAG_OCR_TIMEOUT', '180'))
+    timeout = 0
+    armed = False
     t0 = time.time()
     in_main = threading.current_thread() is threading.main_thread()
-    if in_main and timeout > 0:
-        old_handler = signal.signal(signal.SIGALRM, _alarm_handler)
-        signal.alarm(timeout)
     try:
         doc = fitz.open(path)
         n = min(len(doc), max_pages)
+        # 页数只有打开文档才知道，所以闹钟必须在这里才上（原先是打开前按 180 秒上）。
+        timeout = _ocr_budget(n)
+        if in_main and timeout > 0:
+            old_handler = signal.signal(signal.SIGALRM, _alarm_handler)
+            signal.alarm(timeout)
+            armed = True
         for i in range(n):
             # 闹钟可能在 paddle 内部被它自己的 except 吞掉；每页开头再对一次表，
             # 「整份不超过 timeout 秒」就不依赖信号一定送达。
@@ -139,7 +161,7 @@ def ocr_pdf(path, max_pages=40):
     except Exception as e:
         ru.log.warning('OCR PDF 失败 %s: %s', os.path.basename(path), str(e)[:120])
     finally:
-        if in_main and timeout > 0:
+        if armed:
             signal.alarm(0)
             if old_handler is not None:
                 signal.signal(signal.SIGALRM, old_handler)
@@ -154,17 +176,20 @@ def ocr_docx(path, max_images=30):
     out = []
     tmpdir = tempfile.mkdtemp(prefix='ocr_')
     old_handler = None
-    timeout = int(os.environ.get('RAG_OCR_TIMEOUT', '180'))
+    timeout = 0
+    armed = False
     t0 = time.time()
     in_main = threading.current_thread() is threading.main_thread()
-    if in_main and timeout > 0:
-        old_handler = signal.signal(signal.SIGALRM, _alarm_handler)
-        signal.alarm(timeout)
     try:
         import zipfile
         with zipfile.ZipFile(path) as z:
             imgs = [n for n in z.namelist() if n.startswith('word/media/') and
                     n.lower().endswith(('.png', '.jpg', '.jpeg', '.bmp'))][:max_images]
+            timeout = _ocr_budget(len(imgs))
+            if in_main and timeout > 0:
+                old_handler = signal.signal(signal.SIGALRM, _alarm_handler)
+                signal.alarm(timeout)
+                armed = True
             for i, name in enumerate(imgs):
                 if time.time() - t0 > timeout:      # 同 ocr_pdf：不依赖闹钟一定送达
                     raise TimeoutError('OCR 超时')
@@ -192,7 +217,7 @@ def ocr_docx(path, max_images=30):
         ru.log.warning('OCR Word 失败 %s: %s', os.path.basename(path), str(e)[:120])
         return ''
     finally:
-        if in_main and timeout > 0:
+        if armed:
             signal.alarm(0)
             if old_handler is not None:
                 signal.signal(signal.SIGALRM, old_handler)

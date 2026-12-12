@@ -58,6 +58,8 @@ def reply(content, finish='stop', reasoning=None):
 def install(seq):
     """按顺序回放 seq 里的响应，记录每次请求里的 max_tokens。"""
     seen = []
+    # 每个场景都从「没有预算记忆」开始，否则上一段的翻倍会漏到下一段。
+    llm_client._BUDGET_HINT = 0
 
     def fake_urlopen(req, timeout=None):
         body = json.loads(req.data.decode())
@@ -138,6 +140,27 @@ def main():
             pass
         check('没有翻倍预算', seen == [4000, 4000], seen)
     finally:
+        restore(saved)
+
+    print('\n== 起步预算记忆：翻倍成功过一次，下一次直接按那个预算起步 ==')
+    seen, saved = install([reply('', 'length', reasoning=4000), reply('{"ok":1}'),
+                           reply('{"ok":2}')])
+    try:
+        llm_client.chat([{'role': 'user', 'content': 'x'}], max_tokens=4000, retries=3)
+        llm_client.chat([{'role': 'user', 'content': 'y'}], max_tokens=4000, retries=3)
+        check('第一次仍是 4000→8000（先试小的）', seen[:2] == [4000, 8000], seen)
+        check('第二次直接用记住的 8000 起步', seen[2] == 8000, seen)
+    finally:
+        restore(saved)
+
+    print('\n== 小调用不抬预算（只回 OK 之类不值得 8000）==')
+    seen, saved = install([reply('OK')])
+    try:
+        llm_client._BUDGET_HINT = 8000
+        llm_client.chat([{'role': 'user', 'content': 'ping'}], max_tokens=20)
+        check('max_tokens=20 的调用保持 20', seen == [20], seen)
+    finally:
+        llm_client._BUDGET_HINT = 0
         restore(saved)
 
     print()

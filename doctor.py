@@ -568,6 +568,93 @@ except Exception as e:
     add('WARN', '库跟盘一致性',
         f'检查没跑成（{e.__class__.__name__}: {e}）→ 用 ./venv/bin/python doctor.py 重跑')
 
+
+# ---------- 8. 备份 ----------
+# 为什么要有这一行：这台机器只有一块盘（md0 单成员 RAID1），备份和数据在同一块盘上，
+# 盘坏了两样一起没；而备份根目录还落在迁移前的旧应用目录（trim.openclaw）里，
+# 旧目录一清，所有快照跟着消失。这两件事都不该靠人记得，交给体检一眼看见。
+try:
+    def _backup_root():
+        r = (os.environ.get('KB_BACKUP_ROOT') or '').strip()
+        if not r:
+            try:
+                with open(os.path.join(DATA, '.backup_root'), encoding='utf-8') as f:
+                    r = (f.readline() or '').strip()
+            except OSError:
+                r = ''
+        return r or os.path.join(os.path.dirname(DATA), 'kb-backups')
+
+    _broot = _backup_root()
+    _snapdir = os.path.join(_broot, 'snapshots')
+    _snaps = sorted(n for n in os.listdir(_snapdir)) if os.path.isdir(_snapdir) else []
+    if not _snaps:
+        add('WARN', '备份', f'{_broot} 下没有快照 → ./kb_backup.sh 跑一次')
+    else:
+        _last = _snaps[-1]
+        try:
+            from datetime import datetime as _dtb
+            _bh = (time.time() - _dtb.strptime(_last, '%Y%m%d_%H%M%S').timestamp()) / 3600
+        except (ValueError, TypeError):
+            _bh = None
+        _samefs = False
+        try:
+            _samefs = os.stat(_broot).st_dev == os.stat(ROOT).st_dev
+        except OSError:
+            pass
+        _detail = (f'{len(_snaps)} 份，最近 {_last}' +
+                   (f'（{_bh:.0f} 小时前）' if _bh is not None else ''))
+        if _bh is not None and _bh > 36:
+            add('WARN', '备份', _detail + ' → 超过一天半没备份，查 logs/cron.log 的备份段')
+        elif _samefs:
+            add('INFO', '备份', _detail + '；⚠ 与数据同一块盘，盘坏了一起没（本机只有一块盘）')
+        else:
+            add('OK', '备份', _detail)
+        if '/trim.openclaw/' in _broot:
+            add('WARN', '备份位置', f'{_broot} 还是迁移前的旧应用目录 → 改 data/.backup_root')
+except Exception as e:
+    add('INFO', '备份', f'检查跳过: {e.__class__.__name__}')
+
+
+# ---------- 8.1 知识页搁置 ----------
+# 「生成不了知识页」的文档没有类别标签，图谱里点进去是空的。搁置现在是「等一周再复查」，
+# 但搁置数量必须看得见，不然又会出现「84 篇悄悄躺了一个月」。
+try:
+    _ns = load('night_state.json', {}) or {}
+    _pf_all = _ns.get('page_fail') or {}
+    _poll = _ns.get('page_fail_at') or {}
+    _cool = int(os.environ.get('RAG_PAGE_RETRY_DAYS', '7')) * 86400
+    _held = [p for p, c in _pf_all.items()
+             if int(c or 0) >= 2 and time.time() - float(_poll.get(p) or 0) < _cool]
+    if _held:
+        add('INFO', '知识页搁置', f'{len(_held)} 篇试过两次仍失败，等复查（自动排队，不用管）')
+    elif _pf_all:
+        add('OK', '知识页搁置', f'{len(_pf_all)} 篇有失败记录，本轮会重试')
+    else:
+        add('OK', '知识页搁置', '没有生成失败的文档')
+except Exception as e:
+    add('INFO', '知识页搁置', f'检查跳过: {e.__class__.__name__}')
+
+
+# ---------- 8.2 分片状态文件残留 ----------
+# 12-06 那次分片合并后，shard0/shard1 的 state 停在 status='running'、pid 早没了。
+# 体检已经会说「属残留状态」，但文件本身一直不清理，任何人翻 data/ 都会被误导。
+try:
+    import glob as _g
+    _stale = []
+    for _f in _g.glob(os.path.join(DATA, 'bulk_ingest_state.shard*.json')):
+        _d = load(os.path.basename(_f), {}) or {}
+        if _d.get('status') != 'running':
+            continue
+        _pid = int(_d.get('pid') or 0)
+        _alive = bool(_pid) and os.path.isdir('/proc/%d' % _pid)
+        if not _alive:
+            _stale.append(os.path.basename(_f))
+    if _stale:
+        add('INFO', '分片状态', f'{len(_stale)} 个状态文件停在 running 但进程已不在（残留，不影响入库）')
+except Exception:
+    pass
+
+
 # ---------- 输出 ----------
 if '--json' in sys.argv:
     print(json.dumps([{'level': lv, 'name': n, 'detail': d} for lv, n, d in rows],
