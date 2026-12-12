@@ -2107,7 +2107,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
         </div>
 
 
-        <div class="set-sec"><span class="no">10</span><b>技能库</b><span>它干活前先读的「打法」：写制度/公文/方案、做 PPT、做台账、质检… 开一个就多一门手艺</span></div>
+        <div class="set-sec" id="skills"><span class="no">10</span><b>技能库</b><span>它干活前先读的「打法」：写制度/公文/方案、做 PPT、做台账、质检… 开一个就多一门手艺</span></div>
         <div class="card" style="margin-bottom:14px">
           <div class="card-hd">
             <h3><span class="bar"></span>技能库 <span class="sub" id="skSummary">-</span></h3>
@@ -7939,11 +7939,18 @@ setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadDoctor();},60000
     var src=sp.get('source')||'';
     if(q==='conv'&&src&&['doubao','babi','dsh','other'].indexOf(src)>=0) CONV_SRC=src;
     var qq=sp.get('q')||'';
+    /* 带 #锚点 的直达：/?page=settings#skills（办公助手里「安装/管理技能」走这条），
+       先切页，再等设置页渲染完滚到那一段 */
+    var hh=(location.hash||'').replace(/^#/,'');
     if(q&&TITLES[q]) setTimeout(function(){
       go(q);
       /* ?q=xxx 直达检索：先把词填进输入框，再触发一次搜索
          （知识神经图点主题词走的就是这条路，否则点了只会到空白检索页） */
       if(qq){ var el=document.getElementById('q'); if(el){ el.value=qq; } setTimeout(doSearch,30); }
+      if(hh&&TITLES[hh]===undefined) setTimeout(function(){
+        var t=document.getElementById(hh);
+        if(t&&t.scrollIntoView) t.scrollIntoView({block:'start'});
+      },350);
     },0);
   }catch(e){}
 })();
