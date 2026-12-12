@@ -14,6 +14,8 @@
     --text:#f9fafb; --text2:#cfd3d6; --text3:#adb2b8; --caption:#81858c;
     --blue:#7aaaff; --ok:#4ed17e; --warn:#f7ad31; --err:#f25a5a;
     --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-panel:28px; --side-w:264px;
+    /* 正文列宽（对话、文件卡、输入条共用）：桌面可以拖左右两条边改，记在 localStorage */
+    --chat-w:760px;
     --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",Helvetica,Arial,sans-serif;
     --mono:"SF Mono","JetBrains Mono","Fira Code",Consolas,"Liberation Mono",Menlo,monospace;
   }
@@ -105,6 +107,29 @@
   .foot-link .fi{width:16px;text-align:center;font-size:13px;color:var(--caption);flex:none}
   .foot-link .fl-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+  /* 侧栏收窄到 56px（拖到 112 以下自动吸过去）= 一条图标栏：
+     品牌字、日期分组、会话标题、页脚文字全藏起来，只剩图标和会话首字，
+     鼠标停上去靠 title 提示。桌面才有，手机那一档还是抽屉。 */
+  .sess .av{display:none}
+  body.side-rail .brand>div,body.side-rail .side-label,body.side-rail .sgroup,
+  body.side-rail #newBtn .lbl,body.side-rail .foot-link .fl-t,
+  body.side-rail .sess .t,body.side-rail .sess .ts,body.side-rail .sess .ch{display:none}
+  body.side-rail .side-head{justify-content:center;padding:14px 0 0}
+  body.side-rail .brand{flex:none}
+  body.side-rail #newBtn{margin:14px auto 4px;width:36px;height:36px;padding:0}
+  body.side-rail #sessList{padding:0 0 8px}
+  body.side-rail .sess{
+    width:36px;height:36px;margin:4px auto;padding:0;justify-content:center;border-radius:10px;
+  }
+  body.side-rail .sess .av{
+    display:grid;place-items:center;width:24px;height:24px;border-radius:8px;
+    background:rgba(255,255,255,.07);font-size:11.5px;color:var(--text3);
+  }
+  body.side-rail .sess.on .av{background:rgba(122,170,255,.22);color:#cfe1ff}
+  body.side-rail .side-foot{padding:8px 0}
+  body.side-rail .foot-link{width:36px;height:34px;margin:0 auto;justify-content:center;padding:0}
+  body.side-rail .foot-link .fi{width:auto}
+
   /* ---------------- 主区 ---------------- */
   #main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
   #top{
@@ -129,13 +154,32 @@
   /* ---------------- 消息 ---------------- */
   /* 不用 scroll-behavior:smooth：流式每来一段就强制滚底，平滑动画会和手指抢，
      表现就是「一搓页面来回飘」。滚动由 JS 的 rAF 节流 + 只在贴底时跟随。 */
+  /* 对话区包一层：拖拽条绝对定位在它里面，只覆盖消息区，不压输入条的按钮 */
+  #chatArea{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
   #msgs{
     flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;
     padding:24px 20px 6px;-webkit-overflow-scrolling:touch;
   }
   #msgs:empty{display:none}
   body.sheet-open #msgs,body.sheet-open #welcome{overflow:hidden}
-  .msg{max-width:760px;margin:0 auto 28px}
+  .msg{max-width:var(--chat-w);margin:0 auto 28px}
+  /* 正文列左右两条拖拽边：位置跟着 --chat-w 走，正好贴在这列的边上（外面留 20px 白边，
+     所以 16px 的抓手不会盖住正文）。电脑上才显示；双击复位 760，见下面的 chatDrag() */
+  .chat-gut{
+    display:none;position:absolute;top:0;bottom:0;width:16px;cursor:col-resize;
+    z-index:45;touch-action:none;
+  }
+  @media (min-width:901px){ .chat-gut{display:block} }
+  #chatGutL{left:max(2px, calc((100% - var(--chat-w)) / 2 - 16px))}
+  #chatGutR{right:max(2px, calc((100% - var(--chat-w)) / 2 - 16px))}
+  .chat-gut::after{
+    content:'';position:absolute;top:0;bottom:0;width:2px;border-radius:2px;
+    background:transparent;transition:background .12s ease;
+  }
+  #chatGutL::after{right:0} #chatGutR::after{left:0}
+  .chat-gut:hover::after,.chat-gut.on::after{background:rgba(122,170,255,.5)}
+  body.chat-drag{cursor:col-resize;user-select:none}
+  body.chat-drag *{cursor:col-resize!important}
   .msg .role{
     display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--caption);
     margin-bottom:7px;min-height:16px;
@@ -180,7 +224,7 @@
   .bubble th{font-weight:500;color:var(--text2);font-size:12.5px;background:rgba(255,255,255,.03);border-bottom:.5px solid var(--line)}
   .bubble tr:last-child td{border-bottom:0}
 
-  .tools{max-width:760px;margin:12px auto;background:rgba(255,255,255,.035);border-radius:12px;border:.5px solid var(--line-soft);overflow:hidden}
+  .tools{max-width:var(--chat-w);margin:12px auto;background:rgba(255,255,255,.035);border-radius:12px;border:.5px solid var(--line-soft);overflow:hidden}
   .tools summary{padding:8px 12px;font-size:12px;color:var(--text3);cursor:pointer;user-select:none;list-style:none}
   .tools summary::-webkit-details-marker{display:none}
   .tools summary:hover{color:var(--text2)}
@@ -195,7 +239,7 @@
     border:.5px solid rgba(122,170,255,.3);border-radius:999px;padding:1px 8px;margin-left:2px;
   }
   .file{
-    max-width:760px;margin:0 auto 20px;display:flex;align-items:center;gap:10px;
+    max-width:var(--chat-w);margin:0 auto 20px;display:flex;align-items:center;gap:10px;
     background:rgba(255,255,255,.04);border:.5px solid var(--line);border-radius:12px;padding:10px 13px;
     font-size:13px;
   }
@@ -228,7 +272,8 @@
 
   /* ---------------- 输入区 ---------------- */
   #composer{flex:none;padding:10px 20px 12px;background:var(--bg)}
-  #composer .inner{max-width:792px;margin:0 auto}
+  /* 输入条比正文列各宽 16px（760→792 的原有比例），拖宽时两者一起走，视觉上还是同一条列 */
+  #composer .inner{max-width:calc(var(--chat-w) + 32px);margin:0 auto}
   #attaches{display:flex;flex-wrap:wrap;gap:6px;padding:2px 2px 6px}
   .chip{
     display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text3);
@@ -423,7 +468,6 @@
   /* ---------------- 断点：桌面 → 平板 → 手机 ---------------- */
   @media (max-width:1100px){
     #msgs{padding:20px 16px 6px}
-    .msg{max-width:720px}
     #composer{padding:8px 16px 10px}
   }
   @media (max-width:900px){
@@ -509,7 +553,7 @@
     </div>
     <button id="sideClose" aria-label="收起侧栏">×</button>
   </div>
-  <button id="newBtn"><span class="plus">＋</span> 新对话</button>
+  <button id="newBtn"><span class="plus">＋</span><span class="lbl">新对话</span></button>
   <div class="side-label">最近对话</div>
   <div id="sessList"></div>
   <div class="side-foot">
@@ -533,6 +577,7 @@
     <a class="top-link" href="/?page=dash" data-path="/?page=dash">回知识中枢</a>
   </header>
 
+  <div id="chatArea">
   <div id="msgs" aria-live="polite"></div>
 
   <div id="welcome">
@@ -567,6 +612,9 @@
       </div>
       <p class="tip">说话就行，不用记命令；有现成文件就点左下角 ＋ 传上来。</p>
     </div>
+  </div>
+    <div class="chat-gut" id="chatGutL" title="拖宽 / 收窄正文 · 双击还原"></div>
+    <div class="chat-gut" id="chatGutR" title="拖宽 / 收窄正文 · 双击还原"></div>
   </div>
 
   <div id="composer">
@@ -1276,7 +1324,8 @@ async function loadSessions(){
       el.className = 'sess' + (s.id === SID ? ' on' : '');
       const title = s.title || ('会话 ' + String(s.id).slice(-6));
       const tag = ({wechat:'微信',feishu:'飞书',wecom:'企微',qq:'QQ'})[s.channel] || '';
-      el.innerHTML = `<span class="t">${esc(title)}</span>`
+      el.innerHTML = `<span class="av">${esc((title || '·').trim().slice(0, 2))}</span>`
+        + `<span class="t">${esc(title)}</span>`
         + (tag ? `<span class="ch">${esc(tag)}</span>` : '')
         + `<span class="ts">${hm(ts)}</span>`;
       el.title = title;
@@ -1313,9 +1362,10 @@ function openSide(){
 
 // ---------------- 侧栏：可拖宽、可整条收起（桌面） ----------------
 const mqNarrow = matchMedia('(max-width:900px)');
-const SIDE_MIN = 132, SIDE_MAX = 420, SIDE_DEF = 264;   // 132 = 还能看清「新对话」和两三个字标题的最窄档
+// 132 = 还能看清「新对话」和两三个字标题的最窄档；再往左拖（<112）吸到 56 的图标栏
+const SIDE_MIN = 132, SIDE_MAX = 420, SIDE_DEF = 264, SIDE_RAIL = 56, SIDE_SNAP = 112;
 let sideW = parseInt((() => { try { return localStorage.getItem('kb.sideW') || ''; } catch(e) { return ''; } })(), 10);
-if (!(sideW >= SIDE_MIN && sideW <= SIDE_MAX)) sideW = SIDE_DEF;
+if (sideW !== SIDE_RAIL && !(sideW >= SIDE_MIN && sideW <= SIDE_MAX)) sideW = SIDE_DEF;
 let sideOff = (() => { try { return localStorage.getItem('kb.sideOff') === '1'; } catch(e) { return false; } })();
 
 function sideSave(){
@@ -1327,11 +1377,14 @@ function sideSave(){
 function sideApply(){
   document.documentElement.style.setProperty('--side-w', sideW + 'px');
   document.body.classList.toggle('side-off', sideOff && !mqNarrow.matches);
+  document.body.classList.toggle('side-rail', !sideOff && sideW <= SIDE_RAIL && !mqNarrow.matches);
   const mb = $('#menuBtn');
   if (mb){
-    const lab = mqNarrow.matches ? '打开侧栏' : (sideOff ? '展开侧栏' : '收起侧栏');
+    const lab = mqNarrow.matches ? '打开侧栏'
+      : (sideOff ? '展开侧栏' : (sideW <= SIDE_RAIL ? '展开侧栏（现在是图标栏）' : '收起侧栏'));
     mb.setAttribute('aria-label', lab); mb.title = lab;
   }
+  if (typeof chatApply === 'function') chatApply();   // 侧栏一宽一窄，正文能拉到多宽跟着变
 }
 function sideToggle(){ sideOff = !sideOff; sideApply(); sideSave(); }
 
@@ -1351,11 +1404,13 @@ function sideToggle(){ sideOff = !sideOff; sideApply(); sideSave(); }
     if (!d) return;
     let w = Math.round(d.w + (e.clientX - d.x));
     if (w > SIDE_MAX) w = SIDE_MAX;
-    // 收起状态下往右拖：拖够 SIDE_MIN 才重新出现，之后跟着手指走
-    // 显示状态下往左拖：最窄停在 SIDE_MIN（再窄请按 ☰ 整条收起），拖动不会突然把它变没
+    // 收起状态下往右拖：拖够 SIDE_MIN 才重新出现；显示状态下往左拖：
+    // 过了 112 的坎就吸成 56 的图标栏（再窄请按 ☰ 整条收起），不会突然把它变没
     if (sideOff && w < SIDE_MIN) return;
-    if (!sideOff && w < SIDE_MIN) w = SIDE_MIN;
-    sideOff = false; sideW = w; sideApply();
+    sideOff = false;
+    if (w < SIDE_SNAP) sideW = SIDE_RAIL;
+    else sideW = Math.max(SIDE_MIN, w);
+    sideApply();
   });
   const end = e => {
     if (!d) return;
@@ -1371,7 +1426,67 @@ function sideToggle(){ sideOff = !sideOff; sideApply(); sideSave(); }
   sp.addEventListener('pointercancel', end);
   mqNarrow.addEventListener('change', sideApply);
 })();
+
+// ---------------- 正文列：左右两条边可以拖宽（照 DSH 的正文列做的） ----------------
+// 那一列是居中的，所以往两边各拉 1px = 宽 2px；最快能拉到离页边 16px；
+// 双击复位 760；宽度记在 localStorage，窗口/侧栏变化时自动夹在可用范围内。
+const CHAT_DEF = 760, CHAT_MIN = 520, CHAT_EDGE = 32;
+let chatPref = (() => {
+  try { const v = Number(localStorage.getItem('kb.chatW')); return Number.isFinite(v) && v > 0 ? v : null; }
+  catch(e) { return null; }
+})();
+function chatMax(){
+  const m = $('#main');
+  const avail = (m ? m.clientWidth : window.innerWidth) - 40;   // 两侧各 20px 页边
+  return Math.max(300, avail - CHAT_EDGE);
+}
+function chatShown(){
+  const max = chatMax(), min = Math.min(CHAT_MIN, max);
+  return Math.round(Math.min(Math.max(chatPref == null ? CHAT_DEF : chatPref, min), max));
+}
+function chatApply(){ document.documentElement.style.setProperty('--chat-w', chatShown() + 'px'); }
+function chatSave(){ try { localStorage.setItem('kb.chatW', String(chatShown())); } catch(e) {} }
+
+(function chatDrag(){
+  [['#chatGutL', 'left'], ['#chatGutR', 'right']].forEach(([sel, side]) => {
+    const g = $(sel);
+    if (!g) return;
+    let d = null;
+    g.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      d = { x: e.clientX, w: chatShown() };
+      try { g.setPointerCapture(e.pointerId); } catch(err) {}
+      g.classList.add('on'); document.body.classList.add('chat-drag');
+    });
+    g.addEventListener('pointermove', e => {
+      if (!d) return;
+      const far = side === 'right' ? (e.clientX - d.x) : (d.x - e.clientX);   // 往外拉为正
+      chatPref = Math.max(80, Math.round(d.w + far * 2));
+      chatApply();
+    });
+    const end = e => {
+      if (!d) return;
+      const moved = Math.abs(((e && e.clientX != null) ? e.clientX : d.x) - d.x) > 2;
+      d = null;
+      g.classList.remove('on'); document.body.classList.remove('chat-drag');
+      if (moved) chatSave();       // 只点一下不动，不算改宽度
+    };
+    g.addEventListener('pointerup', end);
+    g.addEventListener('pointercancel', end);
+    g.addEventListener('dblclick', () => { chatPref = CHAT_DEF; chatApply(); chatSave(); });
+    // 鼠标停在拖拽条上时，滚轮照样滚对话（否则往边上挪一点就滚不动了）
+    g.addEventListener('wheel', e => {
+      const m = $('#msgs');
+      if (!m || !e.deltaY) return;
+      m.scrollBy({ top: e.deltaY });
+    }, { passive: true });
+  });
+  let rt = 0;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(chatApply, 120); });
+})();
 sideApply();
+chatApply();
 
 async function send(){
   const input = $('#input');
