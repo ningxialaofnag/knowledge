@@ -27,8 +27,8 @@ OUT = os.path.join(BASE, 'docs/shots/ui-audit')
 URL = 'http://127.0.0.1:8765/'
 
 PAGES = [('dash', '知识工作台'), ('agent', '知识问答'), ('search', '语义检索'), ('docs', '文档管理'),
-         ('wiki', 'Wiki知识库'), ('graph', '知识图谱'), ('extlib', '外部采集库'), ('eval', '评估与优化'),
-         ('conv', '对话记录'), ('settings', '系统设置'), ('nexus', '新版云图')]
+         ('wiki', 'Wiki知识库'), ('nebula', '知识图谱'), ('graph', '星云图'), ('extlib', '外部采集库'),
+         ('eval', '评估与优化'), ('conv', '对话记录'), ('settings', '系统设置'), ('nexus', '云图独立页')]
 
 # 新版云图（/nebula/nexus）：独立页，不进 SPA。查三件事：
 # 1) 卡片有没有被顶出屏幕（上/下越界）
@@ -327,12 +327,26 @@ def run(a):
                         pg.wait_for_timeout(1500)
                         continue
                     pg.evaluate(f"()=>go('{key}')")
-                    pg.wait_for_timeout(4200 if key == 'graph' else 1800)
+                    pg.wait_for_timeout(5000 if key == 'nebula' else (4200 if key == 'graph' else 1800))
                     pg.screenshot(path=f'{OUT}/{tag}_{key}.png')
                     pr = pg.evaluate(PROBE)
                 except Exception as e:
                     pr = {'off': [{'err': str(e)[:80]}], 'docOverflow': -1, 'vOverflow': -1}
                 rec['pages'][key] = pr
+                if key == 'nebula':
+                    # 用户要求「无论什么情况左侧菜单都不能消失」：这一页是 iframe 嵌的云图，
+                    # 必须确认 ①外层 iframe 真铺开了 ②左侧菜单还在（不是被整页跳走）
+                    nb = pg.evaluate("""() => {
+                        const f = document.getElementById('nebulaFrame');
+                        const s = document.querySelector('.side');
+                        return {frame: !!f, w: f ? f.clientWidth : 0, h: f ? f.clientHeight : 0,
+                                side: s ? getComputedStyle(s).display : 'none',
+                                src: f ? f.getAttribute('src') || '' : ''};
+                    }""")
+                    rec['nebulaFrame'] = nb
+                    if not nb['frame'] or nb['w'] <= 0 or nb['h'] < 200 or nb['side'] == 'none':
+                        bad(f'{tag}/nebula', '云图 iframe 未铺开或左侧菜单消失', nb)
+                        print(f'{tag:>9} nebula    FAIL frame={nb}', flush=True)
                 if pr['docOverflow'] > 1 or pr['off']:
                     bad(f'{tag}/{key}', '越界/硬裁', pr['off'][:3] or [pr['docOverflow']])
                     print(f'{tag:>9} {key:<9} FAIL overflow={pr["docOverflow"]} off={len(pr["off"])}', flush=True)

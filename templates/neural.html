@@ -2,6 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<script>/* 主站 iframe 内嵌（?embed=1）：隐藏页内品牌与「回工作台」，见样式表末尾 html.embed */
+if(/[?&]embed=1/.test(location.search))document.documentElement.className+=' embed';</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05070c">
 <link rel="icon" href="static/icon-192.png">
@@ -184,6 +186,11 @@ window.KB_ROOT=(function(){var p=location.pathname;return /\/$/.test(p)?p:p.repl
   #donut .da{transition:stroke-opacity .18s,stroke-width .18s}
   #donut .da:hover{stroke-opacity:.95;stroke-width:11}
   @media (prefers-reduced-motion:reduce){.ring{animation:none;opacity:.35}}
+
+  /* 被主站 iframe 内嵌（?embed=1）：标题和「回工作台」交给主站，页内只留刷新/实时状态，
+     避免出现两套标题栏，也避免在 iframe 里再套一层主站 */
+  html.embed header .brand,html.embed header .ghost{display:none}
+  html.embed header{justify-content:flex-end;padding:8px 14px 6px}
 </style>
 </head>
 <body>
