@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """doctor.py — 知识中枢一键体检。
 
-    ./venv/bin/python doctor.py          # 体检并给出结论
-    ./venv/bin/python doctor.py --json   # 机器可读
+    ./venv/bin/python doctor.py           # 体检并给出结论（只读）
+    ./venv/bin/python doctor.py --brief   # cron 用：只打异常行 + 写警告台账
+    ./venv/bin/python doctor.py --json    # 机器可读
 
 退出码: 0 = 全部正常 / 1 = 有 FAIL / 2 = 只有 WARN
-设计原则：只读、不修改、无副作用，随时可跑（cron 也可跑）。
+设计原则：默认只读、不修改、无副作用，随时可跑。
+唯一会写盘的是 `--brief`（cron 每 30 分钟跑的那条）：它要去重记警告台账，
+否则同一条警告会在 cron.log 里重复几百遍，等于没有记录 —— 见 S-77。
 """
 import json
 import os
@@ -682,16 +685,36 @@ except Exception:
 
 
 # ---------- 输出 ----------
+BRIEF = '--brief' in sys.argv      # cron 用：只打异常行，不刷屏
+# 环境变量只为一件事：测试要能指向临时目录，别把假警告写进真台账
+WARN_LOG = os.environ.get('KB_DOCTOR_WARN_LOG') or os.path.join(LOGS, 'doctor-warn.log')
+WARN_STATE = (os.environ.get('KB_DOCTOR_WARN_STATE')
+              or os.path.join(DATA, 'doctor_warn_state.json'))
+
 if '--json' in sys.argv:
     print(json.dumps([{'level': lv, 'name': n, 'detail': d} for lv, n, d in rows],
                      ensure_ascii=False, indent=1))
 else:
     icon = {'OK': '✓', 'INFO': '·', 'WARN': '!', 'FAIL': '✗'}
     for lv, n, d in rows:
+        if BRIEF and lv in ('OK', 'INFO'):
+            continue
         print(f'{icon.get(lv, "?")} {n:<14} {d}')
+    if BRIEF:
+        try:
+            from tools import warn_ledger
+            _n = len(warn_ledger.record(rows, WARN_LOG, WARN_STATE))
+        except Exception as e:  # noqa: BLE001
+            _n = 0
+            print(f'! 警告台账 出错：{e.__class__.__name__}: {e}')
+        if _n:
+            print('· 警告台账 +%d 条 -> %s'
+                  % (_n, os.path.relpath(WARN_LOG, ROOT) if WARN_LOG.startswith(ROOT)
+                     else WARN_LOG))
     fails = [r for r in rows if r[0] == 'FAIL']
     warns = [r for r in rows if r[0] == 'WARN']
-    print()
+    if not BRIEF:
+        print()
     if fails:
         print(f'结论: {len(fails)} 项故障需要处理 -> ' + ', '.join(r[1] for r in fails))
     elif warns:

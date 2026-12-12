@@ -267,7 +267,10 @@ KB_CRON = """*/15 * * * * {USER} {BASE}/kb_ingest_daemon.sh >> {BASE}/logs/cron.
 # 这条把成品文件搬进 sources/workdocs/对话/xiaomi/附件/，并在会话 md 里做文件名关联。
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python wb_files_sync.py >> {BASE}/logs/wb_files.log 2>&1
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python stability.py --sample >> {BASE}/logs/stability-sample.log 2>&1
-*/30 * * * * {USER} cd {BASE} && ./venv/bin/python doctor.py > /tmp/kb_doctor.out 2>&1 || cat /tmp/kb_doctor.out >> {BASE}/logs/cron.log
+# 体检：`--brief` 只打异常行并把 WARN/FAIL 去重记进 logs/doctor-warn.log。
+# 2026-12-12 之前是把整份 40 多行输出 `cat` 进 cron.log，一周 300 多份几乎一样，
+# 结果「分片1心跳 8280 分钟没更新」在日志里躺了 5 天多没人看见（S-77）。
+*/30 * * * * {USER} cd {BASE} && ./venv/bin/python doctor.py --brief > /tmp/kb_doctor.out 2>&1 || cat /tmp/kb_doctor.out >> {BASE}/logs/cron.log
 30 3 * * * {USER} {BASE}/kb_backup.sh >> {BASE}/logs/cron.log 2>&1
 30 5 * * * {USER} cd {BASE} && ./venv/bin/python -c 'import hybrid_search as h; h.warm_sync(force=True)' >> {BASE}/logs/bm25_rebuild.log 2>&1
 30 8 * * * {USER} cd {BASE} && ./venv/bin/python wiki_engine.py optimize >> {BASE}/logs/optimize.log 2>&1
