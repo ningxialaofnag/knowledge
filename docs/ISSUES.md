@@ -2705,3 +2705,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | ①`templates/main.html` 侧栏页脚只留两行：`© 2026 方志宁 · 知识中枢` + `微信 fangzn600795`，字号 10.5px、上下留白收紧（padding 11px/12px）②删掉 `.side-status/.side-stat` 样式与 `sideDot/sideStatus/sfDocs/sfChunks/sfNodes` 全部引用（含 `loadStats()` 里的 3 行 `setText`）③服务健康不丢：改挂到顶栏「实时同步」胶囊（`#liveBox/#liveTxt`，失败变红写「服务连接失败」），`setTopLive(ok)` 统一收口 —— 原来 `document.getElementById('sideDot').className=…` 是无判空的，元素删了会抛错并把后面的 `renderAsset/renderPipeline` 一起带崩，这次一并改掉 |
 | 证据 | 渲染源码只含两行版权（`sfDocs/sfChunks/sfNodes/sideDot/side-stat` 在 `templates/*.html` 命中 **0**）；`node --check` 内联 JS 通过；`tools/pycheck.py` → `OK：282 个文件`；`tools/ui/audit.py` 末行 `== FAIL: 0 ==`；截图为证 |
 | 状态 | 已上线（0.0.50 重启后） |
+
+### S-105 模型探针假阴性：推理模型 5 token 必空，被当成「连不上」
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-105 |
+| 现象 | 同事机 `deploy/accept.sh` 报 `模型配了但连不上`（20 通过 / 1 失败），系统设置「模型服务」也亮红；本机 `/api/model/status` 同样 `connected:false`，而同一台机器真跑一次 `llm_client.chat(max_tokens=256)` **1.1 秒回「OK」** —— 模型是通的，是探针在说谎 |
+| 根因 | `insights.model_status()` 拿 `max_tokens=5` 探测。`deepseek-v4-flash` 是推理模型，5 个 token 全花在思维链上，正文为空、`finish_reason=length`；`llm_client` 的「空回复翻倍」只在重试循环里生效，探针传 `retries=1` 等于没机会翻倍，直接抛错 → 判成不通 |
+| 修法 | ①探针预算 `5 → 64`、`retries 1 → 2`（64 空就翻到 128 再要一次）②兜住「思维链占满预算」：异常信息里 `reasoning_tokens>0` 说明模型真回了、通道和 Key 都正常，判 `connected=True` 并记 `note=推理模型思维链占满预算，通道正常` |
+| 证据 | 修前 `model_status()` → `connected:false, error:空回复（finish_reason=length, max_tokens=5, reasoning_tokens=5）`；修后 → `connected:true, latency_ms:662`；`/api/model/status` 同；同事机 `accept.sh` 由 `20 通过 / 1 失败` 变 `21 通过 / 0 失败`；`tools/ui/audit.py --quick` 末行 `== FAIL: 0 ==` |
+| 状态 | 已上线（0.0.51）；两机同版 |
