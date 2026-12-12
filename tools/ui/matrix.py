@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(BASE, 'docs/shots/ui-matrix')
-PAGES = [('dash','知识工作台'),('agent','知识问答'),('search','语义检索'),('docs','文档管理'),
+PAGES = [('dash','知识概览'),('agent','智能写作'),('search','语义检索'),('docs','文档管理'),
          ('wiki','Wiki知识库'),('graph','知识图谱'),('extlib','外部采集库'),('eval','评估与优化'),
          ('conv','对话记录'),('settings','系统设置')]
 PROBE = """() => {

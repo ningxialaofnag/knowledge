@@ -1403,8 +1403,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
     </div>
     <nav class="nav">
       <div class="nav-group">知识</div>
-      <div class="nav-item active" data-page="dash" onclick="go('dash',this)"><span class="ic">◈</span>知识工作台</div>
-      <div class="nav-item" data-page="agent" onclick="go('agent',this)"><span class="ic">✦</span>知识问答</div>
+      <div class="nav-item active" data-page="agent" onclick="go('agent',this)" title="智能写作：起草 / 审稿 / 改稿 / 编招标文件，答问带知识库出处"><span class="ic">✦</span>智能写作</div>
+      <div class="nav-item" data-page="dash" onclick="go('dash',this)" title="知识概览：入库进度、文档与知识块数量、知识库健康度"><span class="ic">◈</span>知识概览</div>
       <div class="nav-item" data-page="search" onclick="go('search',this)"><span class="ic">⌕</span>语义检索</div>
       <div class="nav-item" data-page="docs" title="知识库文档的添加与下架：上传/同步原始文件，勾选移出库并看入库状态" onclick="go('docs',this)"><span class="ic">▤</span>文档管理<span class="cnt" id="navDocCnt">-</span></div>
       <div class="nav-item" data-page="wiki" title="知识库列表：私有文档库 / 行业标准库 / 学术文献库 / 对话记录库，进入后可读页面并让 LLM 实时更新" onclick="go('wiki',this)"><span class="ic">▥</span>Wiki知识库<span class="cnt" id="navWikiCnt">-</span></div>
@@ -1437,7 +1437,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
   <div class="main">
     <header class="topbar">
       <button class="icon-btn burger" id="navBurger" onclick="toggleSide()" title="菜单" aria-label="菜单">☰</button>
-      <div class="top-title"><h1 id="pageTitle">知识工作台</h1><p id="pageSub">Knowledge Workspace</p></div>
+      <div class="top-title"><h1 id="pageTitle">智能写作</h1><p id="pageSub">AI 写作 · 审稿</p></div>
       <div class="top-sp"></div>
       <div class="top-actions">
         <div class="live"><span class="pulse"></span>实时同步</div>
@@ -1449,8 +1449,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 
     <div class="content" id="contentArea">
 
-      <!-- ============================================================ 1. 知识工作台 -->
-      <section class="view active" id="v-dash">
+      <!-- ============================================================ 1. 知识概览（原「知识工作台」） -->
+      <section class="view" id="v-dash">
         <!-- 入库进度：放在最顶部第一栏之前，进页面第一眼就能看到「还差多少、在啃哪份」 -->
         <div class="card ingest-card" id="ingestCard" style="margin-bottom:14px">
           <div class="ingest-hd">
@@ -1736,8 +1736,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
         </div>
       </section>
 
-      <!-- ============================================================ 5. Agent 智能问答 -->
-      <section class="view" id="v-agent">
+      <!-- ============================================================ 5. 智能写作（原 Agent 知识问答；侧栏第一项，也是默认落地页） -->
+      <section class="view active" id="v-agent">
         <div class="agent-layout">
           <div class="card agent-side" id="agentSide">
             <div class="agent-side-hd">
@@ -1751,7 +1751,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
           <div class="card agent-main">
             <div class="agent-main-hd">
               <div class="avatar" style="width:27px;height:27px;border-radius:8px;background:rgba(77,171,247,.16);color:var(--cyan);display:flex;align-items:center;justify-content:center;font-size:13px">✦</div>
-              <h3>知识问答</h3>
+              <h3>智能写作</h3>
               <span class="badge">证据驱动</span>
               <button class="btn sm agent-panel-btn" onclick="toggleAgentPanel('side')" title="历史对话">☰ 历史</button>
               <button class="btn sm agent-panel-btn" onclick="toggleAgentPanel('right')" title="资料提供区与证据工作区">▤ 资料<b id="pmCountM">0</b></button>
@@ -1908,7 +1908,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
             <div class="loading"><span class="spinner"></span>读取模型服务...</div>
           </div>
           <div class="ms-active">
-            <div class="set-label">当前生成模型 <span class="fx-badge" data-fx="ai.model"></span><small>知识页/文档编译/知识问答共用；切换后下一次请求生效</small></div>
+            <div class="set-label">当前生成模型 <span class="fx-badge" data-fx="ai.model"></span><small>知识页/文档编译/智能写作共用；切换后下一次请求生效</small></div>
             <div class="set-control" style="gap:10px;flex-wrap:wrap;justify-content:flex-end">
               <select id="cfgModel" onchange="saveCfg('ai.model',this.value)"></select>
               <span class="mono" id="modelBase" style="font-size:10px;color:#7d93ad;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">-</span>
@@ -2166,7 +2166,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <input id="q" placeholder="输入问题或关键词，例如：全量数据贯通的技术要求" onkeydown="if(event.key==='Enter')doSearch()">
               <button class="btn primary" onclick="doSearch()">检索</button>
             </div>
-            <div style="font-size:10.5px;color:var(--dim2)">返回原文片段与来源文档，按语义相关度排序。检索结果可直接用于知识问答。</div>
+            <div style="font-size:10.5px;color:var(--dim2)">返回原文片段与来源文档，按语义相关度排序。检索结果可直接用于智能写作。</div>
           </div>
           <div id="sres"></div>
         </div>
@@ -2220,7 +2220,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 /* =====================================================================
    全局状态与工具
    ===================================================================== */
-const TITLES={dash:['知识工作台','Knowledge Workspace'],docs:['文档管理','原始文件 · Raw Files'],wiki:['Wiki知识库','知识库列表 · Libraries'],graph:['知识图谱','Knowledge Graph'],agent:['知识问答','Knowledge Q&A'],eval:['评估与优化','Quality & Evaluation'],settings:['系统设置','System Settings'],conv:['对话记录','Conversation Archive'],extlib:['外部采集库','External Collection'],search:['语义检索','Semantic Search'],nebula:['知识图谱','Knowledge Graph · Nebula']};
+const TITLES={agent:['智能写作','AI 写作 · 审稿'],dash:['知识概览','Knowledge Overview'],docs:['文档管理','原始文件 · Raw Files'],wiki:['Wiki知识库','知识库列表 · Libraries'],graph:['知识图谱','Knowledge Graph'],eval:['评估与优化','Quality & Evaluation'],settings:['系统设置','System Settings'],conv:['对话记录','Conversation Archive'],extlib:['外部采集库','External Collection'],search:['语义检索','Semantic Search'],nebula:['知识图谱','Knowledge Graph · Nebula']};
 const COLORS={source:'#cf8fa6',entity:'#79b9e6',concept:'#86cfae',conversation:'#ddc38c',decision:'#a99ae8',idea:'#dda78a'};
 const TYPE_NAMES={source:'文档',entity:'实体',concept:'概念',conversation:'对话',decision:'决策',idea:'想法'};
 const TYPE_ICONS={source:'▤',entity:'◈',concept:'◇',conversation:'◷',decision:'◆',idea:'✦'};
@@ -2234,7 +2234,7 @@ let KPAGES=[], KCAT='全部', KID=null;
 let UNLIST_ROWS=[], NAV_WIKI_TOTAL=0;
 let AGENT={busy:false,history:[],current:null,mode:'answer',filters:new Set(),sid:'',welcomeHTML:'',trace:[],threads:{}};
 let SETTINGS_STATUS=null, TASK_POLL=null;
-let CURRENT_PAGE='dash';
+let CURRENT_PAGE='agent';
 
 const $=id=>document.getElementById(id);
 // 挂载点自适应：/ 、/kb/ 、/app/trim.knowledgehub/ 都能用（2026-12-06）
@@ -3665,7 +3665,7 @@ async function loadLibWork(){
       `<div class="pill ${WKIND===k?'active':''}" onclick="WKIND='${k}';renderWorkList()">${n}<span class="n">${k?WLIBDOCS.filter(x=>x.kind===k).length:WLIBDOCS.length}</span></div>`).join('');
     renderWorkList();
     if(WLIBDOCS.length)showWorkDoc(WLIBDOCS[0].id);
-    else $('wikiMain').innerHTML='<div class="empty"><span class="ico">▤</span>还没有材料。到「知识问答 → 资料提供区」传文件或粘贴文字，材料会自动进这里，并被问答检索到。</div>';
+    else $('wikiMain').innerHTML='<div class="empty"><span class="ico">▤</span>还没有材料。到「智能写作 → 资料提供区」传文件或粘贴文字，材料会自动进这里，并被问答检索到。</div>';
   }catch(e){$('wikiList').innerHTML=`<div class="empty">加载失败：${esc(e.message)}</div>`;}
 }
 function renderWorkList(){
@@ -7952,6 +7952,9 @@ setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadDoctor();},60000
         if(t&&t.scrollIntoView) t.scrollIntoView({block:'start'});
       },350);
     },0);
+    /* 没带 ?page / #页名 时默认落在「智能写作」：它是这一版的入口，也是用户认定的核心
+       （2026-12-12 改版）。?page=xxx 直达、书签、飞牛内嵌的旧链接都不受影响。 */
+    else setTimeout(function(){ go('agent'); },0);
   }catch(e){}
 })();
 </script>
