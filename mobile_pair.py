@@ -279,9 +279,17 @@ def _log(msg: str) -> None:
 def _start_pair(force: bool = False) -> dict:
     start = False
     reuse = False
+    # 先看一眼「通道是不是正拿着新鲜二维码在跑」：主站重启会把 _PAIR 清成 idle，
+    # 但通道进程和码都还在。不查这一下，用户重启完点配对会把一条好好的通道白停一次。
+    fresh_qr = False
+    if not force:
+        url, at = _qr_url()
+        h = _health()
+        fresh_qr = bool(url) and (time.time() - at < QR_TTL) and \
+            (h or {}).get('adapter') == 'wechat'
     with _LOCK:
         alive = bool(_PAIR['thread'] and _PAIR['thread'].is_alive())
-        reuse = (not force) and _PAIR['phase'] in ('waiting', 'scanned')
+        reuse = (not force) and (_PAIR['phase'] in ('waiting', 'scanned') or fresh_qr)
         if not alive and not reuse:
             _PAIR.update(phase='starting', started_at=time.time(), url='', qr_at=0.0, error='')
             t = threading.Thread(target=_pair_worker, args=(force,), daemon=True)
