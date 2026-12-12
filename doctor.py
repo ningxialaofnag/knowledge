@@ -165,18 +165,44 @@ for nm, pat in (('api_server', 'api_server.py'), ('app', 'python app.py')):
     add('OK' if pat in ps else 'FAIL', nm, '在跑' if pat in ps else '没在跑')
 
 # ---------- 5. 调度心跳 ----------
-for label, path, limit in (
-    ('health_guard', os.path.join(LOGS, '.health_guard.heartbeat'), 15),
-    ('ingest_daemon', os.path.join(LOGS, 'ingest_daemon.log'), 30),
-    ('conv_sync', os.path.join(LOGS, '.conv_sync.heartbeat'), 20),
-):
-    a = age_min(path)
-    if a is None:
-        add('WARN', label, '无日志')
-    elif a > limit:
-        add('WARN', label, f'{a:.0f} 分钟没动静')
-    else:
-        add('OK', label, f'{a:.0f} 分钟前')
+# 2026-12-12 补：/etc/cron.d/trim-kb 里有 19 条链路，之前只查了 3 条
+# （health_guard / ingest_daemon / conv_sync）。其余十几条挂了没人知道——
+# 正是 5.1 节记的那个教训（文档编译断四天、日志无报错、体检全绿）。
+# 现在逐条查，但**合并成一行**报：只有沉默的才单独列出来，免得体检越加越长没人读。
+# 改 cron 或脚本内部的日志路径后，必须同步这张表（tests/test_audit_1212.py 会校）。
+_CRON_WATCH = (
+    # (名称, 心跳文件, 最大静默分钟, 该多久跑一次)
+    ('health_guard', os.path.join(LOGS, '.health_guard.heartbeat'), 15, '2 分钟'),
+    ('ingest_daemon', os.path.join(LOGS, 'ingest_daemon.log'), 30, '15 分钟'),
+    ('conv_sync', os.path.join(LOGS, '.conv_sync.heartbeat'), 20, '10 分钟'),
+    ('dsh_guard', os.path.join(LOGS, '.dsh_guard.heartbeat'), 10, '2 分钟'),
+    ('入口健康', os.path.join(LOGS, '.entry_health.heartbeat'), 40, '10 分钟'),
+    ('知识页守护', os.path.join(LOGS, 'kpage_daemon.log'), 180, '1 小时'),
+    ('老格式重灌', os.path.join(LOGS, 'reingest_doc.log'), 60, '20 分钟'),
+    ('资料采集', os.path.join(LOGS, 'kb_collect_cron.log'), 45, '10 分钟'),
+    ('外部采集', os.path.join(LOGS, 'extlib_cron.log'), 45, '10 分钟'),
+    ('工作文档同步', os.path.join(LOGS, 'wb_files.log'), 45, '10 分钟'),
+    ('对话导入', os.path.join(LOGS, 'doubao_import.log'), 45, '10 分钟'),
+    ('稳定性采样', os.path.join(LOGS, 'stability-sample.log'), 40, '10 分钟'),
+    ('向量库合并', os.path.join(LOGS, 'compact.log'), 240, '1 小时'),
+    ('库优化', os.path.join(LOGS, 'optimize.log'), 2160, '每天 08:30'),
+    ('BM25 重建', os.path.join(LOGS, 'bm25_rebuild.log'), 2160, '每天 05:30'),
+    ('历史镜像', os.path.join(LOGS, 'git_mirror.log'), 2160, '每天 03:40'),
+)
+_silent = []
+for _lbl, _path, _lim, _every in _CRON_WATCH:
+    _a = age_min(_path)
+    if _a is None:
+        _silent.append('%s（%s一次，从没写过）' % (_lbl, _every))
+    elif _a > _lim:
+        _when = ('%.1f 小时' % (_a / 60)) if _a >= 120 else ('%.0f 分钟' % _a)
+        _silent.append('%s（%s一次，%s没动静）' % (_lbl, _every, _when))
+if _silent:
+    add('WARN', '定时链路',
+        '%d/%d 条没动静：%s' % (len(_silent), len(_CRON_WATCH), '；'.join(_silent)))
+else:
+    add('OK', '定时链路', '%d 条全部有心跳（每条按自己周期的 2~3 倍放宽）'
+        % len(_CRON_WATCH))
 
 # ---------- 5.1 夜间编译链路（2026-12-07 补） ----------
 # 教训：文档→图谱编译从 12-03 起就没跑过，日志无报错、进程无报错、体检全绿，

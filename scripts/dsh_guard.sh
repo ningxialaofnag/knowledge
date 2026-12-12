@@ -21,7 +21,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$HERE" || exit 0
 
 LOG="${DSH_GUARD_LOG:-$HERE/logs/dsh_guard.log}"
-EV="$HERE/logs/hang-evidence.log"
+EV="${DSH_GUARD_EV:-$HERE/logs/hang-evidence.log}"       # 可重定向：测试时不污染真实现场
 STATE="${DSH_GUARD_STATE:-$HERE/logs/.dsh_guard_state}"
 mkdir -p "$HERE/logs" 2>/dev/null
 
@@ -109,7 +109,22 @@ check() { # $1=name $2=url $3=restart-unit(可空)
     say "[EVIDENCE] 现场已写入 logs/hang-evidence.log"
     if [ -n "$unit" ] && [ "$NO_RESTART" != "1" ]; then
       say "[RESTART] systemctl restart $unit"
-      systemctl restart "$unit" >>"$LOG" 2>&1 || say "[ERROR] 重启 $unit 失败"
+      if systemctl restart "$unit" >>"$LOG" 2>&1; then
+        :
+      else
+        # 2026-12-12 修：cron 里的 kevin 没有 polkit 授权，`systemctl restart` 必然回
+        # 「Interactive authentication required」——15:24 实测，自动重启这条路径
+        # 从写下起就没成功过（和 S-52「收尾自检从没跑成功」同一类问题）。
+        # 但 dsh-web 是 User=kevin，kevin 能直接给主进程发 TERM（kill -0 已验），
+        # systemd 的 Restart=always + RestartSec=5 会在 5 秒内重建它。
+        # 「进程活着、事件循环卡住」时，这是不需要 root 的唯一自愈路径。
+        _mp=$(systemctl show -p MainPID --value "$unit" 2>/dev/null)
+        if [ -n "$_mp" ] && [ "$_mp" != "0" ] && kill -TERM "$_mp" 2>/dev/null; then
+          say "[RESTART] 改发 TERM 给主进程 pid=$_mp（等 systemd 自动重建）"
+        else
+          say "[ERROR] 重启 $unit 失败：systemctl 无授权，TERM pid=${_mp:-?} 也不行"
+        fi
+      fi
       sleep 8
       if probe "$url"; then say "[RESTART] $unit 重启后探活通过"; set_fails "$name" 0
       else say "[ALERT] $unit 重启后仍探不通，需要人工介入"; fi

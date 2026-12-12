@@ -120,6 +120,60 @@ def main():
     check('没记成失败', (made, failed) == (0, 0), (made, failed))
     check('没回调 on_fail（不累加搁置次数）', calls == [], calls)
 
+    print('\n== [6] 看护闭环：doctor 的定时链路表 + dsh_guard 无授权时的自愈 ==')
+    # 6a：/etc/cron.d/trim-kb 有 19 条链路，2026-12-12 之前体检只查 3 条。表必须够宽。
+    doc = open(os.path.join(ROOT, 'doctor.py'), encoding='utf-8').read()
+    check('doctor 里有定时链路表', '_CRON_WATCH' in doc)
+    import re as _re
+    rows = _re.findall(r"\('([^']+)',\s*os\.path\.join\(LOGS,\s*'([^']+)'\),\s*(\d+),\s*'([^']+)'\)", doc)
+    check('链路条数 >= 15（覆盖 cron 的绝大多数）', len(rows) >= 15, len(rows))
+    check('每条都指向 logs/ 下的心跳文件', all(r[1] and not r[1].startswith('/') for r in rows),
+          [r[0] for r in rows if not r[1]])
+    check('阈值都给了分钟数（不是 0/空）', all(int(r[2]) > 0 for r in rows))
+
+    # 6b：dsh_guard 的 systemctl restart 在 cron 里必被 polkit 拒（15:24 实测
+    #     Interactive authentication required）。必须退化成 TERM 主进程 + 等 systemd 重建，
+    #     否则「进程活着但事件循环卡住」这一类根本没救。用假 systemctl 端到端验。
+    import subprocess
+    import tempfile
+    import time
+
+    tmp = tempfile.mkdtemp(prefix='dsguard_')
+    victim = subprocess.Popen(['sleep', '300'])
+    try:
+        fakebin = os.path.join(tmp, 'bin')
+        os.makedirs(fakebin)
+        sctl = os.path.join(fakebin, 'systemctl')
+        with open(sctl, 'w', encoding='utf-8') as f:
+            f.write('#!/bin/bash\n'
+                    'case "$1" in\n'
+                    '  show) echo %d; exit 0;;\n'
+                    '  restart) echo "Interactive authentication required." >&2; exit 1;;\n'
+                    '  *) exit 0;;\n'
+                    'esac\n' % victim.pid)
+        os.chmod(sctl, 0o755)
+        env = dict(os.environ)
+        env['PATH'] = fakebin + os.pathsep + env['PATH']
+        env['DSH_PROBE_URL'] = 'http://127.0.0.1:39999/'
+        env['WB_PROBE_URL'] = 'http://127.0.0.1:39998/'
+        env['KB_PROBE_URL'] = 'http://127.0.0.1:39997/'
+        env['DSH_GUARD_TIMEOUT'] = '1'
+        env['DSH_GUARD_FAILS'] = '1'
+        env['DSH_GUARD_LOG'] = os.path.join(tmp, 'guard.log')
+        env['DSH_GUARD_STATE'] = os.path.join(tmp, 'state')
+        env['DSH_GUARD_EV'] = os.path.join(tmp, 'ev.log')
+        subprocess.run(['bash', os.path.join(ROOT, 'scripts', 'dsh_guard.sh')],
+                       cwd=ROOT, env=env, capture_output=True, text=True, timeout=180)
+        log = open(os.path.join(tmp, 'guard.log'), encoding='utf-8', errors='replace').read()
+        check('先试了 systemctl restart', '[RESTART] systemctl restart dsh-web' in log, log[-400:])
+        check('被拒后改发 TERM（不再只记一句 ERROR）', '改发 TERM' in log, log[-400:])
+        time.sleep(2)
+        check('目标进程真的被 TERM 掉（systemd 才有机会按 Restart=always 重建）',
+              victim.poll() is not None, 'poll=%r' % victim.poll())
+    finally:
+        if victim.poll() is None:
+            victim.kill()
+
     print()
     if FAILS:
         print('FAILED %d: %s' % (len(FAILS), FAILS))
