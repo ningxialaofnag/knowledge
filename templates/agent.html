@@ -3,149 +3,419 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#151517">
 <title>知识中枢 · 办公助手</title>
 <style>
+  /* 设计语言对齐 DSH 桌面端：近黑底、一级浮层 #232324、输入卡 #2c2c2e、
+     28px 胶囊、发丝级描边、白色主按钮。不要再往这里加彩色渐变和硬边框。 */
   :root{
-    --bg:#0f1720; --panel:#16212c; --panel2:#1c2a37; --line:#26384a;
-    --text:#e6edf3; --dim:#8fa3b8; --accent:#4d8df6; --ok:#3fb950; --warn:#d29922; --err:#f85149;
+    --bg:#151517; --side:#1b1b1c; --layer:#232324; --layer2:#2c2c2e;
+    --line:rgba(255,255,255,.12); --line-soft:rgba(255,255,255,.06);
+    --text:#f9fafb; --text2:#cfd3d6; --text3:#adb2b8; --caption:#81858c;
+    --blue:#7aaaff; --ok:#4ed17e; --warn:#f7ad31; --err:#f25a5a;
+    --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-panel:28px;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",Helvetica,Arial,sans-serif;
+    --mono:"SF Mono","JetBrains Mono","Fira Code",Consolas,"Liberation Mono",Menlo,monospace;
   }
   *{box-sizing:border-box}
   html,body{height:100%;margin:0}
-  body{background:var(--bg);color:var(--text);font:14px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;height:100vh;overflow:hidden}
-  /* 侧栏 */
-  #side{width:250px;flex:0 0 250px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
-  #side.hide{display:none}
-  #side header{padding:14px 14px 10px;border-bottom:1px solid var(--line)}
-  #side h1{font-size:15px;margin:0 0 10px;font-weight:600}
-  #newBtn{width:100%;padding:8px;border-radius:8px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer;font-size:13px}
-  #newBtn:hover{background:rgba(77,141,246,.12)}
-  #sessList{flex:1;overflow-y:auto;padding:8px}
-  .sess{padding:9px 10px;border-radius:8px;cursor:pointer;margin-bottom:4px;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .sess:hover{background:var(--panel2);color:var(--text)}
-  .sess.on{background:var(--panel2);color:var(--text);border-left:2px solid var(--accent)}
-  /* 主区 */
-  #main{flex:1;display:flex;flex-direction:column;min-width:0}
-  #top{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;background:var(--panel)}
-  #top .title{font-weight:600;font-size:14px}
-  #top .sub{color:var(--dim);font-size:12px}
-  #top .spacer{flex:1}
-  #menuBtn{display:none;background:none;border:none;color:var(--dim);font-size:20px;cursor:pointer}
-  #msgs{flex:1;overflow-y:auto;padding:20px 16px 8px;scroll-behavior:smooth}
-  .msg{max-width:860px;margin:0 auto 18px}
-  .role{font-size:12px;color:var(--dim);margin-bottom:5px;display:flex;align-items:center;gap:8px}
-  .bubble{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 14px;white-space:pre-wrap;word-break:break-word}
-  .msg.user .bubble{background:#1b3a5c;border-color:#2b5a8c}
-  .msg.err .bubble{border-color:var(--err);color:#ffb3ae}
-  .tools{margin:8px 0 0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-  .tools summary{cursor:pointer;padding:7px 11px;background:var(--panel2);font-size:12.5px;color:var(--dim);user-select:none}
-  .tools .body{padding:8px 11px;font-size:12.5px;color:var(--dim);border-top:1px solid var(--line)}
-  .tool-row{padding:3px 0;font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-all}
-  .tool-row.ok{color:var(--ok)} .tool-row.err{color:var(--err)} .tool-row.run{color:var(--warn)}
-  .tool-row.prog{color:var(--muted,#8a93a3);font-style:italic}
-  .tool-row.prog.live::after{content:'';animation:blink 1s steps(2) infinite}
-  @keyframes blink{50%{opacity:.35}}
-  .file{margin-top:8px;padding:9px 12px;border:1px solid var(--accent);border-radius:8px;background:rgba(77,141,246,.08);display:flex;align-items:center;gap:10px}
-  .file a{color:var(--accent);text-decoration:none;font-weight:600}
-  .file a:hover{text-decoration:underline}
-  .bubble table{border-collapse:collapse;margin:8px 0;font-size:13px;width:100%}
-  .bubble th{background:rgba(77,141,246,.18);font-weight:600}
-  .bubble th,.bubble td{border:1px solid rgba(150,160,180,.45);padding:5px 8px;text-align:left}
-  .bubble ul,.bubble ol{margin:6px 0 6px 20px;padding:0}
-  .bubble li{margin:3px 0}
-  .bubble code{background:rgba(150,160,180,.18);padding:1px 5px;border-radius:4px;font-size:12.5px}
-  .md-h{font-weight:700;margin:10px 0 4px}
-  .md-h1{font-size:19px} .md-h2{font-size:17px} .md-h3{font-size:15px} .md-h4{font-size:14px}
-  .md-gap{height:7px}
-  .md-p{margin:2px 0;line-height:1.65}
-  /* 输入区 */
-  #composer{border-top:1px solid var(--line);padding:12px 16px 16px;background:var(--panel)}
-  #composer .inner{max-width:860px;margin:0 auto}
-  #attaches{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
-  .chip{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 9px;font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px}
-  .chip b{color:var(--text);font-weight:500}
-  .chip .x{cursor:pointer;color:var(--err)}
-  #box{display:flex;gap:8px;align-items:flex-end}
-  textarea{flex:1;resize:none;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 13px;font:inherit;min-height:46px;max-height:180px;outline:none}
-  textarea:focus{border-color:var(--accent)}
-  .btn{padding:11px 16px;border-radius:10px;border:none;cursor:pointer;font-size:14px}
-  #sendBtn{background:var(--accent);color:#fff;font-weight:600}
-  #sendBtn:disabled{opacity:.45;cursor:not-allowed}
-  #fileBtn{background:var(--panel2);border:1px solid var(--line);color:var(--dim);font-size:13px;padding:10px 12px;white-space:nowrap}
-  #hint{font-size:11.5px;color:var(--dim);margin-top:7px;text-align:center}
-  /* 空状态引导：非技术用户不知道怎么开口，给几件最常见的活儿点了就填进输入框。
-     只填空、不发请求（本地行为），用户还能改。 */
-  #welcome{max-width:860px;margin:0 auto;padding:18px 16px 4px}
-  #welcome h3{margin:0 0 6px;font-size:15px;font-weight:650}
-  #welcome p{margin:0 0 14px;font-size:13px;color:var(--dim);line-height:1.7}
-  #welcome .chips{display:flex;flex-wrap:wrap;gap:8px}
-  .qchip{padding:8px 12px;border-radius:999px;border:1px solid var(--line);
-         background:var(--panel2);color:var(--text);font-size:13px;cursor:pointer}
-  .qchip:hover{border-color:var(--accent);color:var(--accent)}
-  .typing:after{content:'▍';animation:blink 1s steps(2) infinite}
+  body{
+    background:var(--bg);color:var(--text);font:14px/1.6 var(--font);
+    display:flex;height:100dvh;overflow:hidden;
+    -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  }
+  a{color:inherit}
+  button{font:inherit}
+  ::selection{background:rgba(122,170,255,.3)}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:999px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* ---------------- 侧栏 ---------------- */
+  #side{
+    width:264px;flex:0 0 264px;background:var(--side);
+    border-right:.5px solid var(--line-soft);
+    display:flex;flex-direction:column;min-height:0;
+  }
+  .side-head{display:flex;align-items:center;gap:10px;padding:14px 12px 0}
+  .brand{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+  .logo{
+    width:28px;height:28px;border-radius:9px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(135deg,#3c4049,#232324);border:.5px solid var(--line);
+    font-size:14px;font-weight:600;color:var(--text2)
+  }
+  .bname{font-size:13.5px;font-weight:600;line-height:1.25;letter-spacing:.01em}
+  .bsub{font-size:10.5px;color:var(--caption);line-height:1.4}
+  #sideClose{display:none;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--text3);font-size:18px;cursor:pointer}
+  #sideClose:hover{background:rgba(255,255,255,.08)}
+
+  #newBtn{
+    margin:14px 12px 4px;height:38px;border-radius:12px;
+    border:.5px solid var(--line);background:transparent;color:var(--text2);
+    font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+    transition:background .15s ease,border-color .15s ease,color .15s ease;
+  }
+  #newBtn:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.2);color:var(--text)}
+  #newBtn .plus{font-size:15px;line-height:1}
+
+  .side-label{font-size:11px;color:var(--caption);padding:16px 20px 6px;letter-spacing:.02em}
+  #sessList{flex:1;overflow-y:auto;padding:0 8px 8px;min-height:0}
+  .sgroup{font-size:10.5px;color:var(--caption);padding:12px 10px 4px;letter-spacing:.04em}
+  .sess{
+    height:34px;display:flex;align-items:center;gap:8px;padding:0 9px;border-radius:9px;
+    font-size:13px;color:var(--text3);cursor:pointer;min-width:0;
+    transition:background .12s ease,color .12s ease;
+  }
+  .sess .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sess .ts{flex:none;font-size:10.5px;color:var(--caption);font-variant-numeric:tabular-nums}
+  .sess:hover{background:rgba(255,255,255,.06);color:var(--text2)}
+  .sess.on{background:rgba(255,255,255,.09);color:var(--text)}
+  .sess.on .ts{color:var(--text3)}
+  .sess-empty{font-size:12px;color:var(--caption);padding:10px 10px 6px;line-height:1.7}
+
+  .side-foot{border-top:.5px solid var(--line-soft);padding:8px;display:flex;flex-direction:column;gap:1px}
+  .foot-link{
+    display:flex;align-items:center;gap:9px;height:34px;padding:0 9px;border-radius:9px;
+    color:var(--text3);font-size:12.5px;text-decoration:none;transition:background .12s,color .12s;
+  }
+  .foot-link:hover{background:rgba(255,255,255,.06);color:var(--text2)}
+  .foot-link .fi{width:16px;text-align:center;font-size:13px;color:var(--caption);flex:none}
+
+  /* ---------------- 主区 ---------------- */
+  #main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+  #top{
+    flex:none;height:52px;display:flex;align-items:center;gap:10px;
+    padding:0 20px;border-bottom:.5px solid var(--line-soft);
+  }
+  #menuBtn{
+    display:none;width:32px;height:32px;border:0;border-radius:8px;background:transparent;
+    color:var(--text3);font-size:17px;cursor:pointer;flex:none;place-items:center;
+  }
+  #menuBtn:hover{background:rgba(255,255,255,.07);color:var(--text)}
+  .titles{min-width:0}
+  .title{font-size:14px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sub{font-size:11px;color:var(--caption);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .spacer{flex:1}
+  .top-link{
+    font-size:12.5px;color:var(--text3);text-decoration:none;padding:6px 10px;border-radius:8px;
+    white-space:nowrap;transition:background .12s,color .12s;
+  }
+  .top-link:hover{background:rgba(255,255,255,.06);color:var(--text)}
+
+  /* ---------------- 消息 ---------------- */
+  #msgs{
+    flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:none;
+    padding:24px 20px 6px;scroll-behavior:smooth;
+  }
+  #msgs:empty{display:none}
+  .msg{max-width:760px;margin:0 auto 28px}
+  .msg .role{
+    display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--caption);
+    margin-bottom:7px;min-height:16px;
+  }
+  .msg.ai .role .dot{width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none}
+  .msg.err .role .dot{background:var(--err)}
+  .bubble{white-space:normal;word-break:break-word;font-size:15px;line-height:1.72;color:#e9ecf2}
+  .msg.user{display:flex;flex-direction:column;align-items:flex-end}
+  .msg.user .role{display:none}
+  .msg.user .bubble{
+    background:var(--layer2);border-radius:20px;border:.5px solid rgba(255,255,255,.05);
+    padding:10px 16px;max-width:82%;white-space:pre-wrap;color:var(--text);
+  }
+  .msg.err .bubble{
+    background:rgba(242,90,90,.08);border:.5px solid rgba(242,90,90,.35);
+    border-radius:14px;padding:10px 14px;color:#ffb3b3;font-size:14px;
+  }
+  .msg .typing:after{content:'▍';color:var(--text3);animation:blink 1s steps(2) infinite}
   @keyframes blink{50%{opacity:0}}
-  /* 技能（skills/）：输入框上方的技能条 + 选技能面板。
-     用户看不懂「它会不会自己挑」，所以默认「自动」，点 🎯 可以指名。 */
-  #skillBar{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px;align-items:center}
-  #skillBar .sk-cur{display:flex;align-items:center;gap:6px;background:rgba(77,141,246,.14);border:1px solid rgba(77,141,246,.4);border-radius:999px;padding:4px 11px;font-size:12px;color:#bcd7ff}
-  #skillBar .sk-cur .x{cursor:pointer;color:var(--err)}
-  #skillBar .sk-auto{font-size:11.5px;color:var(--dim)}
-  #skillBtn{background:var(--panel2);border:1px solid var(--line);color:var(--dim);font-size:13px;padding:10px 12px;white-space:nowrap}
-  .sk-panel{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;width:min(560px,calc(100vw - 24px));max-height:min(62vh,520px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.5);z-index:30;padding:10px;display:none}
+
+  .bubble .md-h{font-weight:600;color:var(--text);margin:20px 0 8px;line-height:1.45}
+  .bubble .md-h1{font-size:20px;letter-spacing:-.01em}
+  .bubble .md-h2{font-size:17px}
+  .bubble .md-h3{font-size:15.5px}
+  .bubble .md-h4{font-size:14.5px}
+  .bubble > .md-h:first-child{margin-top:0}
+  .bubble .md-p{margin:2px 0;line-height:1.72}
+  .bubble .md-gap{height:8px}
+  .bubble ul,.bubble ol{margin:8px 0 10px 22px;padding:0}
+  .bubble li{margin:4px 0;line-height:1.7}
+  .bubble strong{font-weight:600;color:var(--text)}
+  .bubble code{
+    font-family:var(--mono);font-size:12.5px;background:rgba(255,255,255,.09);
+    border-radius:6px;padding:1.5px 6px;color:#e9ecf2;
+  }
+  .tw{overflow-x:auto;margin:10px 0;border-radius:10px;border:.5px solid var(--line-soft)}
+  .bubble table{width:100%;border-collapse:collapse;font-size:13px}
+  .bubble th,.bubble td{padding:8px 11px;text-align:left;vertical-align:top;border-bottom:.5px solid var(--line-soft)}
+  .bubble th{font-weight:500;color:var(--text2);font-size:12.5px;background:rgba(255,255,255,.03);border-bottom:.5px solid var(--line)}
+  .bubble tr:last-child td{border-bottom:0}
+
+  .tools{margin:12px 0;background:rgba(255,255,255,.035);border-radius:12px;border:.5px solid var(--line-soft);overflow:hidden}
+  .tools summary{padding:8px 12px;font-size:12px;color:var(--text3);cursor:pointer;user-select:none;list-style:none}
+  .tools summary::-webkit-details-marker{display:none}
+  .tools summary:hover{color:var(--text2)}
+  .tools .body{padding:8px 12px;border-top:.5px solid var(--line-soft);max-height:260px;overflow:auto}
+  .tool-row{font-family:var(--mono);font-size:11.5px;line-height:1.65;color:var(--text3);white-space:pre-wrap;word-break:break-all;padding:2px 0}
+  .tool-row.ok{color:var(--ok)} .tool-row.err{color:var(--err)} .tool-row.run{color:var(--warn)}
+  .tool-row.prog{color:var(--caption);font-style:italic}
+  .tool-row.prog.live::after{content:'';animation:blink 1s steps(2) infinite}
+
+  .sk-loaded{
+    font-size:10.5px;color:#bcd7ff;background:rgba(122,170,255,.13);
+    border:.5px solid rgba(122,170,255,.3);border-radius:999px;padding:1px 8px;margin-left:2px;
+  }
+  .file{
+    max-width:760px;margin:0 auto 20px;display:flex;align-items:center;gap:10px;
+    background:rgba(255,255,255,.04);border:.5px solid var(--line);border-radius:12px;padding:10px 13px;
+    font-size:13px;
+  }
+  .file a{color:var(--blue);text-decoration:none;font-weight:500}
+  .file a:hover{text-decoration:underline}
+
+  /* ---------------- 空状态 ---------------- */
+  #welcome{flex:1;min-height:0;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:28px 20px 12px}
+  .hero{width:100%;max-width:700px}
+  .hero .mark{
+    width:44px;height:44px;border-radius:14px;display:grid;place-items:center;margin-bottom:18px;
+    background:linear-gradient(135deg,#3c4049,#232324);border:.5px solid var(--line);
+    font-size:19px;color:var(--text2);font-weight:600;
+  }
+  .hero h1{margin:0 0 8px;font-size:22px;line-height:1.35;font-weight:600;letter-spacing:-.01em}
+  .hero p{margin:0 0 24px;font-size:13.5px;line-height:1.75;color:var(--text3);max-width:560px}
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .qcard{
+    display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:left;
+    padding:14px 14px 13px;border-radius:14px;border:.5px solid var(--line-soft);
+    background:rgba(255,255,255,.025);cursor:pointer;min-width:0;
+    transition:background .15s ease,border-color .15s ease,transform .15s ease;
+  }
+  .qcard:hover{background:rgba(255,255,255,.06);border-color:var(--line);transform:translateY(-1px)}
+  .qcard svg{width:18px;height:18px;color:var(--text3);flex:none}
+  .qcard b{font-size:13px;font-weight:500;color:var(--text2);line-height:1.35}
+  .qcard span{font-size:11.5px;color:var(--caption);line-height:1.55;white-space:normal}
+  .hero .tip{margin:18px 0 0;font-size:11.5px;color:var(--caption)}
+
+  /* ---------------- 输入区 ---------------- */
+  #composer{flex:none;padding:10px 20px 12px;background:var(--bg)}
+  #composer .inner{max-width:792px;margin:0 auto}
+  #attaches{display:flex;flex-wrap:wrap;gap:6px;padding:2px 2px 6px}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text3);
+    background:rgba(255,255,255,.08);border-radius:8px;padding:4px 9px;max-width:100%;
+  }
+  .chip b{font-weight:500;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+  .chip .x{color:var(--caption);cursor:pointer;padding:0 1px}
+  .chip .x:hover{color:var(--err)}
+
+  #skillBar{display:none;padding:2px 2px 6px;font-size:12px;color:var(--text3)}
+  .sk-cur{
+    display:inline-flex;align-items:center;gap:7px;max-width:100%;
+    background:rgba(122,170,255,.1);border:.5px solid rgba(122,170,255,.3);
+    border-radius:999px;padding:3px 10px;color:#cfe1ff;font-size:12px;
+  }
+  .sk-cur b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sk-cur .x{color:var(--caption);cursor:pointer}
+  .sk-cur .x:hover{color:var(--text)}
+
+  #box{
+    display:flex;flex-direction:column;gap:4px;background:var(--layer2);
+    border-radius:var(--r-panel);padding:9px 10px 8px 14px;
+    box-shadow:0 0 0 .5px var(--line),0 8px 28px rgba(0,0,0,.28);
+    transition:box-shadow .15s ease;
+  }
+  #box:focus-within{box-shadow:0 0 0 .5px rgba(255,255,255,.22),0 8px 28px rgba(0,0,0,.34)}
+  #input{
+    width:100%;border:0;outline:none;background:transparent;color:var(--text);
+    font:15px/24px var(--font);resize:none;min-height:30px;max-height:200px;
+    padding:5px 4px 2px 0;caret-color:var(--blue);
+  }
+  #input::placeholder{color:var(--caption);opacity:1}
+  .bar{display:flex;align-items:center;gap:7px;min-width:0}
+  .round{
+    width:32px;height:32px;flex:none;border:0;border-radius:50%;background:rgba(255,255,255,.08);
+    color:var(--text2);font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center;
+    transition:background .12s ease;
+  }
+  .round:hover{background:rgba(255,255,255,.15)}
+  .pill{
+    height:32px;flex:0 1 auto;min-width:0;padding:0 12px;border-radius:999px;
+    border:.5px solid var(--line);background:transparent;color:var(--text3);
+    font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+    max-width:52%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+    transition:background .12s ease,border-color .12s ease,color .12s ease;
+  }
+  .pill:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.22);color:var(--text)}
+  .bar-spacer{flex:1;min-width:4px}
+  .kbd-hint{font-size:10.5px;color:var(--caption);white-space:nowrap;margin-right:2px}
+  #sendBtn{
+    width:36px;height:36px;flex:none;border:0;border-radius:50%;background:var(--text);color:#151517;
+    cursor:pointer;display:grid;place-items:center;transition:opacity .12s ease,transform .12s ease;
+  }
+  #sendBtn:hover{opacity:.9}
+  #sendBtn:active{transform:scale(.96)}
+  #sendBtn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+  #sendBtn svg{width:18px;height:18px}
+  #hint{font-size:10.5px;color:var(--caption);text-align:center;margin-top:8px}
+
+  /* 技能面板：对齐 DSH 的浮层材质（半透明 + 40px 模糊 + 细描边） */
+  .sk-panel{
+    position:fixed;z-index:60;display:none;width:min(420px,calc(100vw - 24px));
+    max-height:min(56vh,460px);overflow-y:auto;padding:6px;
+    background:rgba(48,49,54,.96);backdrop-filter:blur(40px) saturate(150%);
+    -webkit-backdrop-filter:blur(40px) saturate(150%);
+    border:.5px solid rgba(255,255,255,.16);border-radius:16px;
+    box-shadow:0 12px 40px rgba(0,0,0,.5);
+  }
   .sk-panel.show{display:block}
-  .sk-hd{font-size:12px;color:var(--dim);padding:2px 6px 8px}
-  .sk-item{padding:9px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}
-  .sk-item:hover{background:var(--panel2)}
-  .sk-item.on{border-color:rgba(77,141,246,.5);background:rgba(77,141,246,.1)}
-  .sk-item b{font-size:13px}
-  .sk-item .id{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--accent);margin-left:6px}
-  .sk-item p{margin:3px 0 0;font-size:11.5px;color:var(--dim);line-height:1.6}
-  .sk-loaded{font-size:11px;color:#9ecbff;background:rgba(77,141,246,.14);border-radius:5px;padding:1px 7px}
-  @media(max-width:720px){.sk-panel{bottom:110px}}
-  @media (max-width:720px){
-    #side{position:fixed;z-index:20;height:100%;transform:translateX(-100%);transition:transform .2s}
-    #side.on{transform:translateX(0)}
-    #menuBtn{display:block}
-    #msgs{padding:14px 10px 6px}
+  .sk-hd{font-size:11.5px;color:var(--text3);padding:8px 10px 7px;line-height:1.6}
+  .sk-item{padding:9px 10px;border-radius:10px;cursor:pointer;min-width:0}
+  .sk-item:hover{background:rgba(255,255,255,.08)}
+  .sk-item.on{background:rgba(122,170,255,.14)}
+  .sk-item b{font-size:13px;font-weight:500;color:var(--text)}
+  .sk-item .id{font-family:var(--mono);font-size:10.5px;color:var(--blue);margin-left:6px}
+  .sk-item p{margin:3px 0 0;font-size:11.5px;line-height:1.55;color:var(--text3);word-break:break-word}
+  .sk-foot{
+    position:sticky;bottom:-6px;z-index:1;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    border-top:.5px solid var(--line);margin-top:5px;padding:9px 10px 5px;
+    background:rgba(48,49,54,.98);font-size:11.5px;color:var(--caption);
+  }
+  .sk-foot a{color:var(--blue);text-decoration:none;font-size:12px;white-space:nowrap}
+  .sk-foot a:hover{text-decoration:underline}
+
+  #mask{display:none}
+
+  /* ---------------- 断点：桌面 → 平板 → 手机 ---------------- */
+  @media (max-width:1100px){
+    #msgs{padding:20px 16px 6px}
+    .msg{max-width:720px}
+    #composer{padding:8px 16px 10px}
+  }
+  @media (max-width:900px){
+    #side{
+      position:fixed;left:0;top:0;bottom:0;z-index:80;width:282px;flex-basis:282px;
+      transform:translateX(-100%);transition:transform .22s cubic-bezier(.4,0,.2,1);
+      box-shadow:0 0 48px rgba(0,0,0,.55);
+    }
+    #side.on{transform:none}
+    #sideClose{display:grid;place-items:center}
+    #mask{
+      display:block;position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);
+      opacity:0;pointer-events:none;transition:opacity .22s ease;
+    }
+    #mask.on{opacity:1;pointer-events:auto}
+    #menuBtn{display:grid}
+    #top{height:50px;padding:0 12px;gap:8px}
+    #msgs{padding:16px 14px 4px}
+    .msg{margin-bottom:24px}
+    .msg.user .bubble{max-width:88%}
+    #composer{padding:8px 12px 10px}
+    #box{border-radius:22px;padding:8px 9px 7px 13px}
+    #hint{display:none}
+    .kbd-hint{display:none}
+    #welcome{padding:22px 16px 10px;align-items:flex-start}
+    .hero{margin-top:6px}
+    .hero h1{font-size:19px}
+    .hero p{font-size:13px;margin-bottom:18px}
+    .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    .qcard{padding:12px}
+  }
+  @media (max-width:560px){
+    .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .qcard{padding:11px;gap:6px}
+    .hero .mark{width:38px;height:38px;border-radius:12px;font-size:17px;margin-bottom:14px}
+    .hero h1{font-size:18px}
+    .top-link.extlib{display:none}
+    .title{font-size:13.5px}
+    .sub{font-size:10.5px}
+    #sendBtn{width:34px;height:34px}
+    .pill{max-width:58%}
+    .bubble{font-size:14.5px}
+    .bubble .md-h1{font-size:18px}
+    .bubble .md-h2{font-size:16px}
+  }
+  @media (max-width:340px){
+    .cards{grid-template-columns:minmax(0,1fr)}
+  }
+  @media (hover:none){
+    .qcard:hover{transform:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
   }
 </style>
 </head>
 <body>
 
 <aside id="side">
-  <header>
-    <h1>办公助手</h1>
-    <button id="newBtn">+ 新对话</button>
-  </header>
+  <div class="side-head">
+    <div class="brand">
+      <div class="logo">知</div>
+      <div>
+        <div class="bname">知识中枢</div>
+        <div class="bsub">办公助手 · 带技能</div>
+      </div>
+    </div>
+    <button id="sideClose" aria-label="收起侧栏">×</button>
+  </div>
+  <button id="newBtn"><span class="plus">＋</span> 新对话</button>
+  <div class="side-label">最近对话</div>
   <div id="sessList"></div>
+  <div class="side-foot">
+    <a class="foot-link" href="/?page=settings#skills"><span class="fi">✦</span>技能库（导入 / 安装）</a>
+    <a class="foot-link" href="/?page=settings"><span class="fi">⚙</span>系统设置</a>
+    <a class="foot-link" href="/"><span class="fi">←</span>回知识中枢</a>
+  </div>
 </aside>
+<div id="mask"></div>
 
 <div id="main">
-  <div id="top">
-    <button id="menuBtn">☰</button>
-    <div>
+  <header id="top">
+    <button id="menuBtn" aria-label="打开侧栏">☰</button>
+    <div class="titles">
       <div class="title" id="topTitle">新对话</div>
-      <div class="sub" id="topSub">知识中枢 · 办公智能体</div>
+      <div class="sub" id="topSub">知识中枢 · 办公智能体 · 带技能</div>
     </div>
     <div class="spacer"></div>
-    <!-- 12-12：采集库不再单开窗口，走主站站内页（左侧菜单跟着一起在，符合「菜单不能消失」） -->
-    <a href="/?page=extlib" style="color:var(--dim);font-size:13px;text-decoration:none;margin-right:14px">外部采集库</a>
-    <a href="/" style="color:var(--dim);font-size:13px;text-decoration:none">← 回知识中枢</a>
-  </div>
+    <a class="top-link extlib" href="/?page=extlib">外部采集库</a>
+    <a class="top-link" href="/">回知识中枢</a>
+  </header>
 
-  <div id="msgs"></div>
+  <div id="msgs" aria-live="polite"></div>
 
   <div id="welcome">
-    <h3>想让它干什么，直接说就行</h3>
-    <p>它会先翻知识库找依据，再动手写。写完的文件在右侧消息里点一下就能下载。<br>
-       下面几个是最常干的活儿，点一下填进输入框，改改再发：</p>
-    <div class="chips">
-      <button class="qchip" data-p="帮我写一份《XXX管理制度》，先给我大纲">写一份制度</button>
-      <button class="qchip" data-p="帮我写一份《XXX技术规范》，先给我大纲">写技术规范</button>
-      <button class="qchip" data-p="帮我写一份《XXX项目招标文件》，先给我大纲">写招标文件</button>
-      <button class="qchip" data-p="帮我写一份《XXX工作方案》，先给我大纲">写工作方案</button>
-      <button class="qchip" data-p="帮我改一下这份稿子，改得更正式一些：">改我的稿子</button>
-      <button class="qchip" data-p="把这个内容做个汇报 PPT：">做汇报 PPT</button>
-      <button class="qchip" data-p="把这份资料存到知识库：">存资料进知识库</button>
+    <div class="hero">
+      <div class="mark">知</div>
+      <h1>想让它干什么，直接说</h1>
+      <p>它会先翻知识库找依据，再动手写。写完的 Word、PPT 直接出现在对话里，点一下就能下载。</p>
+      <div class="cards">
+        <button class="qcard" data-p="帮我写一份《XXX管理制度》，先给我大纲">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5"/><path d="M10 12h7M10 16h7"/></svg>
+          <b>写制度 / 规范</b><span>从大纲到正式稿，带骨架和口径</span>
+        </button>
+        <button class="qcard" data-p="帮我改一下这份稿子，改得更正式一些：">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.5-1L20 7.5 16.5 4 5 15.5 4 20z"/><path d="M14.5 6l3.5 3.5"/></svg>
+          <b>改我的稿子</b><span>更正式、更稳，不动原意</span>
+        </button>
+        <button class="qcard" data-p="把这个内容做个汇报 PPT：">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+          <b>做汇报 PPT</b><span>从提纲到成稿，能用能改</span>
+        </button>
+        <button class="qcard" data-p="读一下这份文档，总结成要点：">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-2-5-2-8-1v14c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1z"/><path d="M12 6v14"/></svg>
+          <b>读文档 / 抽要点</b><span>长文压缩，关键处标出处</span>
+        </button>
+        <button class="qcard" data-p="把这份资料存到知识库：">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8"/><path d="M10 12h4"/></svg>
+          <b>存资料进知识库</b><span>归档、去重，以后搜得到</span>
+        </button>
+        <button class="qcard" data-p="用《21世纪资本论》的分析框架，帮我写一份报告：">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.8L18 9.5l-4.2 1.7L12 16l-1.8-4.8L6 9.5l4.2-1.7z"/><path d="M18 15l.9 2.4L21 18l-2.1.8L18 21l-.9-2.2L15 18l2.1-.6z"/></svg>
+          <b>按书的框架写</b><span>套用某本书 / 某个方法论</span>
+        </button>
+      </div>
+      <p class="tip">说话就行，不用记命令；有现成文件就点左下角 ＋ 传上来。</p>
     </div>
   </div>
 
@@ -154,12 +424,18 @@
       <div id="attaches"></div>
       <div id="skillBar"></div>
       <div id="box">
-        <button id="skillBtn" title="选技能：不选就按你说的话自动匹配最合适的一个">技能</button>
-        <button id="fileBtn" title="上传图片或文档">附件</button>
-        <textarea id="input" rows="1" placeholder="说你要干什么，比如：读一下这份文档，总结成要点；或者把刚才的内容写成一份方案"></textarea>
-        <button id="sendBtn">发送</button>
+        <textarea id="input" rows="1" placeholder="说说要办的事，比如：读这份材料，出个初稿" aria-label="输入要办的事"></textarea>
+        <div class="bar">
+          <button class="round" id="fileBtn" title="上传图片或文档" aria-label="上传附件">＋</button>
+          <button class="pill" id="skillBtn" title="选技能：不选就按你说的话自动匹配">✦ 技能 · 自动</button>
+          <span class="bar-spacer"></span>
+          <span class="kbd-hint">Enter 发送</span>
+          <button id="sendBtn" aria-label="发送" title="发送">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+          </button>
+        </div>
       </div>
-      <div id="hint">Enter 发送，Shift+Enter 换行</div>
+      <div id="hint">Shift + Enter 换行 · 生成的文件会出现在对话里，点一下就能下载</div>
     </div>
   </div>
 </div>
@@ -176,21 +452,21 @@ let busy = false;
 let curBubble = null;
 
 // 快捷入口：只把话填进输入框并聚焦，不发请求（用户改完自己按发送）
-document.querySelectorAll('#welcome .qchip').forEach(btn => {
+document.querySelectorAll('#welcome .qcard').forEach(btn => {
   btn.onclick = () => {
     const ta = $('#input');
     ta.value = btn.dataset.p || '';
     ta.focus();
     ta.setSelectionRange(ta.value.length, ta.value.length);
     ta.style.height = 'auto';
-    ta.style.height = Math.min(180, ta.scrollHeight) + 'px';
+    ta.style.height = Math.min(200, ta.scrollHeight) + 'px';
   };
 });
 // 有消息就把引导收起来：只在空会话显示
 const syncWelcome = () => {
   const w = $('#welcome');
   if (!w) return;
-  w.style.display = $('#msgs').children.length ? 'none' : 'block';
+  w.style.display = $('#msgs').children.length ? 'none' : 'flex';
 };
 new MutationObserver(syncWelcome).observe($('#msgs'), { childList: true });
 syncWelcome();
@@ -217,9 +493,9 @@ function fmt(t){
       i += 2;
       const rows = [];
       while (i < lines.length && isRow(lines[i])){ rows.push(splitRow(lines[i])); i++; }
-      out.push('<table><thead><tr>' + head.map(h=>`<th>${inlineMD(h)}</th>`).join('') +
+      out.push('<div class="tw"><table><thead><tr>' + head.map(h=>`<th>${inlineMD(h)}</th>`).join('') +
         '</tr></thead><tbody>' + rows.map(r=>'<tr>'+r.map(c=>`<td>${inlineMD(c)}</td>`).join('')+'</tr>').join('') +
-        '</tbody></table>');
+        '</tbody></table></div>');
       continue;
     }
     const h = /^(#{1,4})\s+(.*)$/.exec(line);
@@ -250,7 +526,7 @@ function fmt(t){
 function addMsg(role, text){
   const wrap = document.createElement('div');
   wrap.className = 'msg ' + (role === 'user' ? 'user' : (role === 'error' ? 'err' : 'ai'));
-  wrap.innerHTML = `<div class="role">${role === 'user' ? '我' : (role === 'error' ? '出错' : '助手')}</div>
+  wrap.innerHTML = `<div class="role"><span class="dot"></span>${role === 'user' ? '我' : (role === 'error' ? '出错' : '办公助手')}</div>
                     <div class="bubble"></div>`;
   wrap.querySelector('.bubble').innerHTML = text || '';
   window._lastMsg = wrap;
@@ -278,7 +554,7 @@ function renderAttachments(){
   attachments.forEach((a, i) => {
     const el = document.createElement('div');
     el.className = 'chip';
-    el.innerHTML = `<span>${a.kind === 'image' ? '🖼' : '📄'} <b>${esc(a.name)}</b></span><span class="x" data-i="${i}">✕</span>`;
+    el.innerHTML = `<span>${a.kind === 'image' ? '🖼' : '📄'}</span><b>${esc(a.name)}</b><span class="x" data-i="${i}" title="移除">✕</span>`;
     el.querySelector('.x').onclick = () => { attachments.splice(i,1); renderAttachments(); };
     box.appendChild(el);
   });
@@ -386,23 +662,30 @@ function handleEvent(ev){
 }
 
 
-// ---- 技能（skills/）：默认自动匹配，点 🎯 可以指名 ----------------------
+// ---- 技能（skills/）：默认自动匹配，点「技能」可以指名 -------------------
 let SKILLS = [], curSkill = '';
 
 function renderSkillBar(){
-  const bar = $('#skillBar');
-  if (!bar) return;
+  const bar = $('#skillBar'), btn = $('#skillBtn');
+  if (!bar || !btn) return;
   if (!curSkill){
-    bar.innerHTML = '<span class="sk-auto">技能：自动（按你说的话匹配，命中会把打法注入本轮）</span>';
+    bar.style.display = 'none';
+    bar.innerHTML = '';
+    btn.textContent = '✦ 技能 · 自动';
+    btn.title = '不选就按你说的话自动匹配最合适的一个';
     return;
   }
   const s = SKILLS.find(x => x.id === curSkill);
+  const name = s ? s.name : curSkill;
+  bar.style.display = 'block';
   bar.innerHTML = '';
   const el = document.createElement('div');
   el.className = 'sk-cur';
-  el.innerHTML = `<span>技能：<b>${esc(s ? s.name : curSkill)}</b></span><span class="x" title="改回自动">✕</span>`;
+  el.innerHTML = `<span>技能：<b>${esc(name)}</b></span><span class="x" title="改回自动">✕</span>`;
   el.querySelector('.x').onclick = () => { curSkill = ''; renderSkillBar(); };
   bar.appendChild(el);
+  btn.textContent = '✦ ' + name;
+  btn.title = '本轮指定技能：' + name;
 }
 
 async function loadSkills(){
@@ -414,17 +697,29 @@ async function loadSkills(){
   renderSkillBar();
 }
 
+function positionSkillPanel(){
+  const box = $('#skillPanel'), btn = $('#skillBtn');
+  if (!box || !btn) return;
+  const r = btn.getBoundingClientRect();
+  const w = Math.min(420, innerWidth - 24);
+  const left = Math.max(12, Math.min(r.left, innerWidth - w - 12));
+  box.style.width = w + 'px';
+  box.style.left = left + 'px';
+  box.style.bottom = Math.max(12, innerHeight - r.top + 10) + 'px';
+}
+
 function renderSkillPanel(){
   const box = $('#skillPanel');
   if (!box) return;
   const on = (id) => id === curSkill ? ' on' : '';
-  let html = '<div class="sk-hd">不选就是「自动」：它按你说的话挑一个。想让它按某套打法做，就点一个。</div>';
-  html += `<div class="sk-item${curSkill === '' ? ' on' : ''}" data-id=""><b>自动匹配</b><p>推荐。触发词命中会自动把技能正文注入本轮。</p></div>`;
+  let html = '<div class="sk-hd">选一个打法，本轮用它的全文。不选就按你的话自动挑。</div>';
+  html += `<div class="sk-item${curSkill === '' ? ' on' : ''}" data-id=""><b>自动匹配</b><p>推荐。触发词命中会把技能正文直接注入本轮。</p></div>`;
   html += SKILLS.map(s =>
     `<div class="sk-item${on(s.id)}" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><span class="id">${esc(s.id)}</span>` +
     `<p>${esc(s.summary || '')}${s.triggers && s.triggers.length ? '（触发：' + esc(s.triggers.slice(0,6).join('、')) + '）' : ''}</p></div>`
   ).join('');
-  if (!SKILLS.length) html += '<div class="sk-hd">技能库是空的（或全部被关掉了）。到 系统设置 → 技能库 里开一个。</div>';
+  if (!SKILLS.length) html += '<div class="sk-hd">技能库是空的（或全部被关掉了）。到「技能库」里开一个。</div>';
+  html += `<div class="sk-foot"><span>${SKILLS.length} 个可用技能</span><a href="/?page=settings#skills">安装 / 管理技能 →</a></div>`;
   box.innerHTML = html;
   box.querySelectorAll('.sk-item').forEach(el => {
     el.onclick = () => {
@@ -440,14 +735,92 @@ function toggleSkillPanel(force){
   if (!box) return;
   if (force === false){ box.classList.remove('show'); return; }
   renderSkillPanel();
+  positionSkillPanel();
   box.classList.toggle('show');
 }
+window.addEventListener('resize', () => {
+  const box = $('#skillPanel');
+  if (box && box.classList.contains('show')) positionSkillPanel();
+});
 document.addEventListener('click', e => {
   const box = $('#skillPanel');
   if (!box || !box.classList.contains('show')) return;
   if (box.contains(e.target) || e.target.closest('#skillBtn')) return;
   box.classList.remove('show');
 });
+
+const hm = ts => {
+  const d = new Date(Number(ts) * 1000), now = new Date();
+  if (isNaN(d)) return '';
+  if (d.toDateString() === now.toDateString())
+    return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  if (d.getFullYear() === now.getFullYear()) return (d.getMonth()+1) + '/' + d.getDate();
+  return (d.getFullYear()%100) + '/' + (d.getMonth()+1);
+};
+const dayLabel = ts => {
+  const d = new Date(Number(ts) * 1000), now = new Date();
+  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const t1 = new Date(t0); t1.setDate(t0.getDate() - 1);
+  if (d >= t0) return '今天';
+  if (d >= t1) return '昨天';
+  return '更早';
+};
+
+async function loadSessions(){
+  try {
+    const r = await fetch('/api/chat/sessions?limit=60');
+    const d = await r.json();
+    if (!d.ok) return;
+    // 冒烟测试会建一批「冒烟测试 <时间戳>」的会话，混在真实历史里很吵；只在侧栏隐藏，不删数据
+    const list = d.sessions.filter(s =>
+      !/^冒烟测试\s*\d+$/.test(s.title || '') && !/^(console|probe_)/.test(s.channel || ''));
+    const box = $('#sessList'); box.innerHTML = '';
+    if (!list.length){
+      box.innerHTML = '<div class="sess-empty">还没有对话。<br>在下面直接说一件事，就开始了。</div>';
+      return;
+    }
+    let last = '';
+    list.forEach(s => {
+      const ts = s.updated_at || s.created_at || 0;
+      const day = dayLabel(ts);
+      if (day !== last){
+        box.insertAdjacentHTML('beforeend', `<div class="sgroup">${day}</div>`);
+        last = day;
+      }
+      const el = document.createElement('div');
+      el.className = 'sess' + (s.id === SID ? ' on' : '');
+      const title = s.title || ('会话 ' + String(s.id).slice(-6));
+      el.innerHTML = `<span class="t">${esc(title)}</span><span class="ts">${hm(ts)}</span>`;
+      el.title = title;
+      el.onclick = () => openSession(s.id);
+      box.appendChild(el);
+    });
+  } catch(e) {}
+}
+
+async function openSession(sid){
+  SID = sid;
+  const r = await fetch('/api/chat/history?session_id=' + encodeURIComponent(sid));
+  const d = await r.json();
+  if (!d.ok) return;
+  $('#msgs').innerHTML = '';
+  $('#topTitle').textContent = d.session.title || ('会话 ' + sid.slice(-6));
+  d.messages.forEach(m => {
+    if (m.role === 'user') addMsg('user', fmt(m.content));
+    else if (m.role === 'assistant' && (m.content || '').trim()) addMsg('ai', fmt(m.content));
+  });
+  loadSessions();
+  closeSide();
+}
+
+function closeSide(){
+  $('#side').classList.remove('on');
+  $('#mask').classList.remove('on');
+}
+function openSide(){
+  $('#side').classList.add('on');
+  $('#mask').classList.add('on');
+}
 
 async function send(){
   const input = $('#input');
@@ -491,44 +864,17 @@ async function send(){
   }
 }
 
-async function loadSessions(){
-  try {
-    const r = await fetch('/api/chat/sessions?limit=40');
-    const d = await r.json();
-    if (!d.ok) return;
-    const box = $('#sessList'); box.innerHTML = '';
-    d.sessions.forEach(s => {
-      const el = document.createElement('div');
-      el.className = 'sess' + (s.id === SID ? ' on' : '');
-      el.textContent = s.title || ('会话 ' + s.id.slice(-6));
-      el.onclick = () => openSession(s.id);
-      box.appendChild(el);
-    });
-  } catch(e) {}
-}
-
-async function openSession(sid){
-  SID = sid;
-  const r = await fetch('/api/chat/history?session_id=' + encodeURIComponent(sid));
-  const d = await r.json();
-  if (!d.ok) return;
-  $('#msgs').innerHTML = '';
-  $('#topTitle').textContent = d.session.title || ('会话 ' + sid.slice(-6));
-  d.messages.forEach(m => {
-    if (m.role === 'user') addMsg('user', fmt(m.content));
-    else if (m.role === 'assistant' && (m.content || '').trim()) addMsg('ai', fmt(m.content));
-  });
-  loadSessions();
-  $('#side').classList.remove('on');
-}
-
 // 事件绑定
 $('#sendBtn').onclick = send;
-$('#menuBtn').onclick = () => $('#side').classList.toggle('on');
+$('#menuBtn').onclick = openSide;
+$('#sideClose').onclick = closeSide;
+$('#mask').onclick = closeSide;
 $('#newBtn').onclick = () => {
   SID = null; $('#msgs').innerHTML = '';
   $('#topTitle').textContent = '新对话';
-  $('#side').classList.remove('on');
+  $('#topSub').textContent = '知识中枢 · 办公智能体 · 带技能';
+  closeSide();
+  $('#input').focus();
 };
 $('#skillBtn').onclick = (e) => { e.stopPropagation(); toggleSkillPanel(); };
 $('#fileBtn').onclick = () => $('#fileInput').click();
@@ -540,7 +886,7 @@ ta.addEventListener('keydown', e => {
 });
 ta.addEventListener('input', () => {
   ta.style.height = 'auto';
-  ta.style.height = Math.min(ta.scrollHeight, 180) + 'px';
+  ta.style.height = Math.min(ta.scrollHeight, 200) + 'px';
 });
 
 // 拖拽上传
