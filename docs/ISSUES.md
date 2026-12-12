@@ -2367,3 +2367,28 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - Q-125（DSH 页面内嵌进知识中枢）要重启 `dsh-web`，会断掉正在用的会话 → 等用户定时机。
 - 星图遗留 10 项（性能目标、逐级出现、真机触屏、两页引擎各一份）属于独立工程，见 1672 行那一段。
 - 环境性：本机单盘、对话语料含 API Key 原文（详见 0.0.30 节）。
+
+## 2026-12-12 18:2x 第四轮：看护清单与调度对账（S-83），以及三处「查证后推翻了旧结论」
+
+用户原话：「继续嘛，继续搞完。不，不需要问我，你让我搞的我也搞不了，知道不？继续搞完。」
+意思是剩下那些要用户动手的（配 webhook、扫码、填密钥）别再问他，能做的自己做完。
+
+### S-83 `scripts/dsh_guard.sh` 从来不在 cron 里 —— 一条永远不跑的自愈
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-83 |
+| 现象 | 体检 18:0x 报 `! 定时链路 1/16 条没动静：dsh_guard（2 分钟一次，22 分钟没动静）`。心跳停在 17:51（那是我手动跑的一轮）。`sudo grep -n dsh_guard /etc/cron.d/trim-kb` → **没有任何输出** |
+| 根因 | 两张表各看一半：体检的心跳表 `_CRON_WATCH` 里有 dsh_guard（要求 2 分钟一次），**cron 模板里没有它**。12-10 为一次真实演示事故写了这个探活脚本、12-12 修好它的 restart 授权（S-75），但它的「调度」这一环从来没接上——S-75 修的是「restart 被 polkit 拒」，修好之后脚本仍然不跑。症状上「跑挂了」和「根本没排期」一模一样（都是心跳不更新），体检只会说前者，于是这条告警每天重复出现、没人当回事。**S-75 那套 DSH 卡死自愈，一次都没被调度过** |
+| 修法 | ① `deploy/reanchor.py` 的 `KB_CRON` 模板加 `*/2 … scripts/dsh_guard.sh`（不能只手改 `/etc/cron.d/trim-kb`：那份文件由 reanchor 生成，重锚会冲掉）＋ 实机 cron.d 同步插入一行（备份、diff 只增 3 行、`chown root:root 644`）；② 新增 `tools/cron_watch.py`：把心跳表的 16 个名字映射到「命令行里必然出现的片段」，去 cron 文件里逐个找，缺的报出来；`KB_CRON_SOURCES` 可指到别处（自测用）；③ `doctor.py` 新增**「调度对账」**一行，把「清单里有、调度里没有」和「跑挂了」分开报，并点明改模板而不是手改 cron.d；④ `tests/test_cron_watch.py` 17 项（解析、缺项、读不到文件如实报错、sudo 退路、两张表名字对齐） |
+| 证据 | ① 手跑 `DSH_GUARD_NO_RESTART=1 scripts/dsh_guard.sh` → 心跳 18:13 刷新、`logs/dsh_guard.cron.log` 由 cron 接管；② `./venv/bin/python doctor.py` → `✓ 定时链路 16 条全部有心跳` + `✓ 调度对账 16 条看护都能在 cron 里找到（trim-kb）` + `结论: 全部正常`；③ 负向实测：把 cron 副本只留一行 → `! 调度对账 清单里有、cron 里没有：ingest_daemon、conv_sync、dsh_guard…（15 条）`；指到不存在的文件 → `! 调度对账 读不到调度文件：/nonexistent`；④ `tests/test_cron_watch.py` **17/17 ALL PASS**；⑤ cron 文件 45 → 49 行（3 行注释 + 1 行调度），`grep -n dsh_guard` 命中第 10 行 |
+| 状态 | 已修（2026-12-12 18:1x） |
+| 遗留 | 另外两条 `night_push_monitor.sh`、`kb_gateway_start.sh` 也不在 cron（前者由 night_run 内部调用、后者由 health_guard 每轮调用），核过调用方，不算缺口 |
+
+### 三处更正（查证后推翻了旧台账的说法）
+
+| # | 旧说法 | 实测 |
+|---|---|---|
+| 1 | 「Q-125 DSH 页面内嵌要重启 `dsh-web`，会断会话，等用户定时机」 | **内嵌入口早就做好了、而且在天天用**：`dsh_gateway.py`（systemd `dsh-gateway.service`，pid 1622）监听 `/var/apps/trim.dsh/dsh.sock`，做三件事——Host 归一成 `192.168.1.18:18790` 让 cookie 校验通过、用 `web.log` 里最新 token 换 cookie 实现**免登录**、WS/SSE 双向透传。实测 `curl --unix-socket …/dsh.sock http://localhost/` → `200` + `Set-Cookie: dsh-auth-…`，**响应里没有 `content-security-policy`**，所以门户 iframe 能嵌。飞牛 nginx 的 access.log 里 `/app/trim.dsh` **10112 次**、`/app/trim.knowledgehub` 1064 次，走的都是这条 socket 网关。所以「要重启才能内嵌」不成立，也不需要 `--public-url`。真正没做的只剩「门户里是 iframe 还是新窗口」这一层（在应用注册信息里，本次没动） |
+| 2 | 「/app/trim.knowledgehub/ 是 nginx 的 conf.d 路由」 | 那是**第二套**老入口。日常入口在 `trim_http_cgi`：它把 `/app/trim.knowledgehub` 注册到 `kb.sock`、`/app/trim.dsh` 注册到 `dsh.sock`。conf.d 里那份是 12-06 为了「不经门户 token 也能直连」加的，`/kb/` 同样。本次 `conf.d` 被飞牛整目录重写（30 个 `trim_*.conf`，18:07），那份文件消失——**用户入口没受影响**（走 socket），只是 `/kb/` 书签 302 到门户。 |
+| 3 | 「往 conf.d 放一份文件 + reload 就能补回路由，写个守护脚本即可」 | 这条路在本机**走不通**，实测三连：① 飞牛重写 conf.d 时把第三方文件一起删（补回后 1~2 分钟内又消失）；② `/run/nginx.pid` 为空 → `nginx -s reload` 报 `invalid PID number ""`；③ 改发 `kill -HUP <trim_nginx MainPID>` **会让 master 退出**，`Restart=always` 5 秒后重建，期间 :80/:443/:5666 全断（抓 curl 得到 `000`，journal 里 18:11、18:12 各一次 `Started trim_nginx.service`）。所以**不要为了一条书签路由去动飞牛的 nginx**：一次 HUP = 全家桶断 2 秒。已把写好的守护脚本撤回（`scripts/nginx_route_guard.sh` 只存在于本轮工作区、未提交）。要做的话正确层次是应用注册（sacentry/fpk），不是 conf.d |

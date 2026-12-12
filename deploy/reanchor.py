@@ -259,6 +259,11 @@ PATH=/usr/local/bin:/usr/bin:/bin
 # 整个 trim-kb 文件被忽略，知识中枢的定时入库/守护/对话同步全部停摆。
 KB_CRON = """*/15 * * * * {USER} {BASE}/kb_ingest_daemon.sh >> {BASE}/logs/cron.log 2>&1
 */2 * * * * {USER} RAG_GUARD_NO_RESTART=1 {BASE}/health_guard.sh >> {BASE}/logs/cron.log 2>&1
+# 2026-12-12：DSH 卡死探活（进程活着但事件循环卡住时 systemd 永远不会管）。
+# 这个脚本 12-10 就写好了、12-12 修过 restart 授权（S-75），但**从来没进过 cron** ——
+# 看护清单里有它、调度里没有，于是它是一条永远不跑的自愈；体检每 30 分钟报一次
+# 「dsh_guard 没动静」，报了两天没人动。
+*/2 * * * * {USER} {BASE}/scripts/dsh_guard.sh >> {BASE}/logs/dsh_guard.cron.log 2>&1
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python dsh_conv_sync.py --quiet >> {BASE}/logs/dsh_conv.log 2>&1; date '+\%F \%T' > {BASE}/logs/.conv_sync.heartbeat
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python kb_collect.py >> {BASE}/logs/kb_collect_cron.log 2>&1
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python -m extlib.collector --if-due --trigger cron >> {BASE}/logs/extlib_cron.log 2>&1

@@ -107,7 +107,17 @@ def main():
 
     # ---- 10. 端到端：doctor --brief 只打异常行 ----
     env = dict(os.environ)
+    # 调度对账那一行要读到真 cron 文件：真文件一改（补一条/删一条）这个用例就会
+    # 时绿时红。给它一份确定性的清单副本，测的是 doctor 的「读数」，不是本机 cron 的现状。
+    fake_cron = os.path.join(tmp, 'cron-e2e')
+    from tools import cron_watch as _CW
+    with open(fake_cron, 'w', encoding='utf-8') as f:
+        f.write('\n'.join('*/5 * * * * kevin /x ' + pat for pat in _CW.EXPECT.values()) + '\n')
     env.update({'RAG_PORT': '9', 'RAG_API_PORT': '9',          # 必然连不上 → FAIL
+                'KB_CRON_SOURCES': fake_cron,
+                # 版本库那一行看工作区脏不脏：跑测试时工作区常常是脏的（正是它该报的），
+                # 但这里要数的「4 项故障」不该被它带偏。把阈值推到天上，测完再不受影响。
+                'KB_COMMIT_STALE_H': '999999',
                 'KB_DOCTOR_WARN_LOG': os.path.join(tmp, 'e2e.log'),
                 'KB_DOCTOR_WARN_STATE': os.path.join(tmp, 'e2e-state.json'),
                 # 结论文件也必须指到临时目录：这里故意造了 4 个假 FAIL，
@@ -124,8 +134,11 @@ def main():
     e2e = read(os.path.join(tmp, 'e2e.log'))
     check('[10d] --brief 真把 FAIL 记进台账', 'FAIL' in e2e and '[新增]' in e2e, e2e[:200])
     last = json.load(open(os.path.join(tmp, 'e2e-last.json'), encoding='utf-8'))
+    _fails = [i for i in (last.get('items') or []) if i.get('level') == 'FAIL']
     check('[10e] --brief 写出结论文件（含假 FAIL）',
-          last.get('verdict') == 'fail' and len(last.get('items') or []) == 4, last.get('verdict'))
+          last.get('verdict') == 'fail' and len(_fails) == 4,
+          '%s / FAIL %d 项：%s' % (last.get('verdict'), len(_fails),
+                                 [i.get('name') for i in (last.get('items') or [])]))
 
     # ---- 11. 不带 --brief 时只读，不写台账 ----
     p2 = subprocess.run([py, os.path.join(ROOT, 'doctor.py')],
