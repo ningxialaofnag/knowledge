@@ -576,6 +576,12 @@ def api_im_health():
         out['tools'] = len(registry.names())
     except Exception:
         out['tools'] = 0
+    # 通道服务要按这个白名单判断「这个文件能不能发给用户」。以前它自己默认
+    # <repo>/exports，交付目录一换（或换机器）就对不上，文件明明生成了却发不出去。
+    try:
+        out['output_dirs'] = _im_allowed_dirs()
+    except Exception:
+        out['output_dirs'] = []
     return jsonify(out)
 
 

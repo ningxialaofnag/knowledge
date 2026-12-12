@@ -111,10 +111,96 @@ MAX_FILE_MB = int(_env('RAG_MAX_FILE_MB', '1024'))
 # 交付文件目录 —— 用户 2026-12-12 定的硬规矩：**所有**生成的文件只能落在这里，
 # 而且必须是共享盘里他自己能在「飞牛 · 文件管理」里点开的目录，不能藏在
 # @appdata 的应用目录里（以前落在 rag-stack/exports，手机端只看到聊天，找不到文件）。
-# 卷只有 /vol2（本机没有 /vol1）；/vol2/1000/输出文件 是用户建的共享文件夹。
-# 环境变量 RAG_EXPORT_DIR 仍然可覆盖（测试/试跑用它指到临时目录，别往共享盘倒垃圾）。
-OUTPUT_DIR = _env('RAG_EXPORT_DIR', '/vol2/1000/输出文件/知识中枢输出文件')
+# 装到别人机器上不一定有 /vol2，所以不写死，按四级解析：
+#   ① 环境变量 RAG_OUTPUT_DIR / RAG_EXPORT_DIR
+#   ② 用户选过的路径 data/config/output_dir.txt（tools/output_dir.py set 写入）
+#   ③ 自动探测共享盘 /vol<N>/<uid>/输出文件/知识中枢输出文件（本机 1000 优先）
+#   ④ 随程序走 <BASE>/exports —— 任何机器都写得进去，至少不会写不出来
+OUTPUT_DIR_FILE = _env('RAG_OUTPUT_DIR_FILE',
+                       os.path.join(DATA_DIR, 'config', 'output_dir.txt'))
+SHARED_OUTPUT_HINT = '知识中枢输出文件'
+
+
+def _shared_output_candidates() -> list[str]:
+    """共享盘上的交付目录候选（本机约定排第一，其余按卷/用户目录顺序）。"""
+    parents = ['/vol2/1000/输出文件']
+    try:
+        import glob
+        for p in sorted(glob.glob('/vol[0-9]*/*/输出文件')):
+            if p not in parents:
+                parents.append(p)
+    except Exception:
+        pass
+    return [os.path.join(p, SHARED_OUTPUT_HINT) for p in parents]
+
+
+def resolve_output_dir(env=None, choices=None, isdir=None) -> tuple[str, str]:
+    """解析交付目录，返回 (目录, 来源说明)。
+
+    参数可注入（env / 候选目录 / isdir），为了让测试能在「没有 /vol2 的机器」上
+    验证降级路径，而不是只在本机能过。
+    """
+    env = os.environ if env is None else env
+    isdir = os.path.isdir if isdir is None else isdir
+    for name in ('RAG_OUTPUT_DIR', 'RAG_EXPORT_DIR'):
+        v = (env.get(name) or '').strip()
+        if v:
+            return v, f'环境变量 {name}'
+    chosen = ''
+    try:
+        with open(OUTPUT_DIR_FILE, encoding='utf-8') as f:
+            chosen = f.read().strip()
+    except OSError:
+        chosen = ''
+    if chosen and os.path.isabs(chosen):
+        return chosen, f'配置文件 {OUTPUT_DIR_FILE}'
+    for p in (choices if choices is not None else _shared_output_candidates()):
+        # 共享盘目录本身可以按需创建，但父目录（用户建的「输出文件」）必须真在；
+        # 不在就是这台机器没有共享盘 —— 别跑到根目录去瞎建。
+        if isdir(os.path.dirname(p)):
+            return p, '共享盘自动探测'
+    return os.path.join(BASE, 'exports'), '随程序目录（本机未找到共享盘）'
+
+
+OUTPUT_DIR, OUTPUT_DIR_SOURCE = resolve_output_dir()
 EXPORT_DIR = OUTPUT_DIR
+
+
+def output_dir_info() -> dict:
+    """给 doctor / 设置页看：用的哪个目录、为什么是它、能不能写。"""
+    return {
+        'dir': EXPORT_DIR,
+        'source': OUTPUT_DIR_SOURCE,
+        'exists': os.path.isdir(EXPORT_DIR),
+        'writable': os.access(EXPORT_DIR, os.W_OK) if os.path.isdir(EXPORT_DIR) else False,
+        'config_file': OUTPUT_DIR_FILE,
+    }
+
+
+def set_output_dir(path: str) -> str:
+    """记住用户选定的交付目录（写 data/config/output_dir.txt），**重启后生效**。
+
+    先写探针再落盘：选到不可写的目录要当场报错，不能等用户写完稿才发现。
+    """
+    path = os.path.abspath(os.path.expanduser(str(path or '').strip()))
+    if not path:
+        raise ValueError('交付目录不能为空')
+    os.makedirs(path, exist_ok=True)
+    probe = os.path.join(path, '.write_probe')
+    try:
+        with open(probe, 'w', encoding='utf-8') as f:
+            f.write('ok')
+    finally:
+        try:
+            os.remove(probe)
+        except OSError:
+            pass
+    os.makedirs(os.path.dirname(OUTPUT_DIR_FILE), exist_ok=True)
+    tmp = OUTPUT_DIR_FILE + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        f.write(path + '\n')
+    os.replace(tmp, OUTPUT_DIR_FILE)
+    return path
 
 
 def ensure_output_dir() -> str:
