@@ -299,9 +299,10 @@ def _start_pair(force: bool = False) -> dict:
     return _wechat_state()
 
 
-def _wechat_state() -> dict:
+def _wechat_state(h=None) -> dict:
     """实时推算微信渠道的状态，不依赖 _PAIR.phase 是否及时更新。"""
-    h = _health()
+    # 一次 /api/mobile/channels 要看四家，健康口只该打一次：这里允许从外面传进来
+    h = _health() if h is None else h
     # index.mjs 的健康口把 adapter.status() 放在 adapterDetail 里（名字是历史原因，
     # 不能叫 adapter —— 那个键被 pipeline.status() 用掉了，值是适配器名）
     adapter = (h or {}).get('adapterDetail') or {}
@@ -365,10 +366,10 @@ def _wechat_state() -> dict:
 
 
 # ── 飞书 / 企微 / QQ 的状态 ────────────────────────────────────
-def _feishu_state() -> dict:
+def _feishu_state(h=None) -> dict:
     conf = _read_json(FEISHU_CONF) or {}
     ok = bool(conf.get('app_id') and conf.get('app_secret'))
-    h = _health() or {}
+    h = (_health() if h is None else h) or {}
     running = (h.get('adapter') == 'feishu')
     if not ok:
         return {'key': 'feishu', 'name': '飞书', 'state': 'unconfigured', 'account': '',
@@ -383,10 +384,10 @@ def _feishu_state() -> dict:
             'detail': '凭据已保存，切换到飞书通道即可在线'}
 
 
-def _wecom_state() -> dict:
+def _wecom_state(h=None) -> dict:
     conf = _read_json(WECOM_CONF) or {}
     ok = all(conf.get(k) for k in ('corp_id', 'corp_secret', 'agent_id'))
-    h = _health() or {}
+    h = (_health() if h is None else h) or {}
     running = (h.get('adapter') == 'wecom')
     if not ok:
         return {'key': 'wecom', 'name': '企业微信', 'state': 'unconfigured', 'account': '',
@@ -409,7 +410,10 @@ def _qq_state() -> dict:
 
 
 def _channels() -> list[dict]:
-    return [_wechat_state(), _feishu_state(), _wecom_state(), _qq_state()]
+    # 健康口只打一次：四个渠道共用。否则最坏情况下四个 2.5 秒超时叠成 10 秒，
+    # 设置页一进来就卡住。
+    h = _health()
+    return [_wechat_state(h), _feishu_state(h), _wecom_state(h), _qq_state()]
 
 
 # ── 路由 ──────────────────────────────────────────────────────
@@ -462,6 +466,8 @@ def api_mobile_wechat_logout():
 def api_mobile_qr():
     """二维码 PNG。channel=wechat 用 iLink 的码；channel=lan 是「手机打开本机」的码。"""
     channel = (request.args.get('channel') or 'wechat').strip()
+    if channel not in ('wechat', 'lan'):
+        return Response('unknown channel', status=400, mimetype='text/plain')
     if not _HAS_QR:
         return Response('qrcode library missing', status=503, mimetype='text/plain')
     if channel == 'lan':
