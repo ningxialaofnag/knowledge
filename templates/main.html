@@ -2062,6 +2062,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
             <div style="min-width:0">
               <div class="set-label" style="margin:0">手机访问 <small>同一个 WiFi 下，手机浏览器打开这个地址，就是手机版知识中枢</small></div>
               <div class="u" id="mbLanUrl">-</div>
+              <div class="u" id="mbLanHint" style="display:none;color:#ffdf6e;font-size:10.5px;line-height:1.5;margin-top:4px"></div>
             </div>
             <div style="margin-left:auto;display:flex;gap:9px;align-items:center">
               <img id="mbLanQr" alt="手机访问二维码" style="width:92px;height:92px;border-radius:8px;background:#fff;padding:4px;display:none">
@@ -6872,7 +6873,13 @@ async function mbLoad(){
   }
   const lan=MB.lan||{};
   const u=$('mbLanUrl');if(u)u.textContent=lan.url||'-';
-  const q=$('mbLanQr');if(q&&lan.qr)q.src=KB_BASE+lan.qr;
+  // 探测不到局域网地址时别装作正常：那串 127.0.0.1 手机打不开，码也扫不出东西（S-79）
+  const hint=$('mbLanHint');
+  if(hint) hint.textContent=lan.ok===false?(lan.hint||'本机没探测到局域网地址'):'';
+  if(hint) hint.style.display=lan.ok===false?'block':'none';
+  const q=$('mbLanQr');
+  if(q&&lan.qr&&lan.ok!==false) q.src=KB_BASE+lan.qr;
+  if(q&&lan.ok===false) q.style.display='none';
   mbRender();
 }
 
