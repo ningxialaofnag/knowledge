@@ -2625,4 +2625,15 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | ①**素材复用 `agent_materials`**：按会话 sid 存（`/agent` 用 agent 会话 id），新增 `context_block()` 把素材正文拼进系统提示、`move()` 搬运草稿素材；`POST /api/agent/materials/adopt` 在「先加素材、后建会话」时把草稿名下资料搬进正式会话（不搬＝白放）②**runtime 每轮注入**：`_run()` 在系统提示里带上素材（用户材料优先于知识库），并吐 `materials` 事件（前端显示「素材 N 份」）③**输入条加「▤ 素材」按钮**：面板里拖文件 / 选文件 / 贴文字 / 列表 / 删除 / 角标；桌面浮在按钮上方、手机底部抽屉；关掉面板素材仍在，下一条消息起每轮都带着 ④**入口统一**：主站默认落地、侧栏第一项都改到 `/agent`；`?page=agent`、`#agent`、`go('agent')` 一律整页换到 `/agent`；`/agent` 的「回知识中枢」改指 `/?page=dash` ⑤巡检加 `/agent` 独立页探针（输入条/素材按钮/整页溢出）和素材面板探针（出屏/缺件/可滚） |
 | 证据 | 新增 `tests/test_agent_materials_bridge.py` **27 通过 / 0 失败**（正文进上下文、只带 enabled、超长截断、搬运清空草稿、20 份上限不越界、summary/item 字段齐全）；`tests/test_agent_materials.py` 全过、`test_web_smoke.py` 27/0、`test_im_sessions.py` 46/0、`node channels/node/test/run.mjs` 69/0；`tools/pycheck.py` **282 文件 OK**；真机 HTTP（sid=s_5f99622e273d4283）：文字素材 1 份、`通知.txt` 上传成功、列表 2 份、`adopt` moved=1 且草稿清空、随后一轮 SSE 里有 `materials` 事件（3 份）且回答引用素材（含「2027 年 3 月 15 日」「王处长」）；Playwright 界面自测 1440/390 两档：落地 `/` → `/agent`、菜单第一项 → `/agent`、加文字素材后行数=1、角标=1、移除后=0、0 条控制台错误；`tools/ui/audit.py --quick` **末行 FAIL: 0**（含新增 agent 探针：320/375/390/768 档底部抽屉、1024/1440 档浮层 460×342，面板可滚）；截图 `docs/shots/ui-audit/1440x900_agent_mat_filled.png`、`390x844_agent_mat_filled.png` |
 | 踩坑 | 新测试第一版没设 `WORKLIB_DISABLE=1`，25 条测试资料真进了「素材与成稿」库（日志 `材料已进「素材与成稿」库`）。已用 `tools/purge_worklib.py` 全部清掉（删 25 条 / 残留 0），并给测试补了 `WORKLIB_DISABLE`、`AGENT_MATERIALS_NO_ARCHIVE` 两个环境变量——以后写素材相关测试必须带上 |
-| 状态 | 已上线（后端 21:47 重启；模板即时读取） |
+| 状态 | 已上线（后端 21:47 重启）。注：当时写的「模板即时读取」是错的，Flask/Jinja 模板启动时缓存，改 `.html` 必须重启——见 S-98 |
+
+### S-98 对话页空状态去掉多余副标题
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-98 |
+| 现象 | 用户指着 `/agent` 空状态那句「它会先翻知识库找依据，再动手写。写完的 Word、PPT 直接出现在对话里，点一下就能下载。」说「把这一行字去掉，这一行字多余」 |
+| 根因 | 这行是旧版单页时期的说明文案。S-97 把两个对话窗口并成一个后，下面 6 张能力卡片（写制度/改稿/做 PPT/读文档/存库/套书）已经把能力讲全，输入条下面还有一行「Shift+Enter 换行 · 生成的文件会出现在对话里，点一下就能下载」，同一句意思在三处重复，反而把标题和卡片挤开 |
+| 修法 | 删 `templates/agent.html` 里 h1 下的 `<p>`；h1 到卡片的 24px 间距原本靠这行 `margin-bottom` 撑着，故给 `.cards` 补 `margin-top:20px`（≤768 档 16px）。底部那行小字按用户意思保留（他只点名标题下这句）。**顺带纠正**：Flask/Jinja 模板启动时缓存，改 `.html` 必须 `./restart_app.sh`，否则线上还是旧模板 |
+| 证据 | 改完先 `curl /agent` 仍拿到旧文案（`grep -c 先翻知识库` = 1，证明模板确有缓存）→ `./restart_app.sh` → 同一命令 **0**，页内含 `margin-top:20px}`；`tools/ui/audit.py --quick` 末行 **`== FAIL: 0 ==`**（6 档宽度全过）；截图 `docs/shots/ui-audit/1440x900_agent.png`（h1→卡片 20px、3 列）、`390x844_agent.png`（2 列、16px）目视无贴顶/无溢出 |
+| 状态 | 已上线（后端 22:08 重启，模板已重载） |
