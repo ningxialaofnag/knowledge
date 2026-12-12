@@ -73,6 +73,14 @@ async function main() {
   } catch (e) {
     log.warn(`暂时连不上知识中枢（会持续重试）: ${e.message}`);
   }
+  // 把「哪些目录的文件能发给用户」先问一次：交付目录由知识中枢决定
+  // （换机器可能是 /mnt/... 或 <repo>/exports），通道不该自己猜。
+  try {
+    const dirs = await pipeline._allowedDirs();
+    log.info(`允许回传的目录：${dirs.join('、')}`);
+  } catch (e) {
+    log.warn(`取交付目录失败（用兜底）: ${e.message}`);
+  }
 
   const health = cfg.healthPort > 0 ? await startHealth({
     host: cfg.healthHost, port: cfg.healthPort,

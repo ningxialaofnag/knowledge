@@ -357,10 +357,14 @@ def _load_pick(channel: str, user_id: str) -> list[str]:
     return [str(x) for x in ids if x] if isinstance(ids, list) else []
 
 
-def _visible_sessions(limit: int = LIST_LIMIT) -> list[dict]:
-    """能列出来的话题：所有入口、未归档、最近的在前。"""
+def _visible_sessions(limit: int = LIST_LIMIT, *, viewer: str = '') -> list[dict]:
+    """能列出来的话题：所有入口、未归档、最近的在前。
+
+    console 渠道是自测/命令行试跑留下的会话，不给真人看（除非就是 console 自己在问）；
+    这与网页侧栏 `console|probe_` 的过滤保持同一口径 —— 只隐藏，不删数据。
+    """
     try:
-        rows = S.list_sessions(None, limit=limit + 10)
+        rows = S.list_sessions(None, limit=limit + 12)
     except Exception:
         traceback.print_exc()
         return []
@@ -368,7 +372,10 @@ def _visible_sessions(limit: int = LIST_LIMIT) -> list[dict]:
     for s in rows:
         title = (s.get('title') or '').strip()
         if title.startswith('冒烟测试'):
-            continue       # 与网页侧同一口径：自测造的会话不展示，不删数据
+            continue
+        ch = (s.get('channel') or 'web')
+        if ch == 'console' and viewer != 'console':
+            continue
         out.append(s)
         if len(out) >= limit:
             break
@@ -407,11 +414,13 @@ def _last_user_line(sid: str) -> str:
     return ''
 
 
-def _session_title(sess: dict) -> str:
-    title = (sess.get('title') or '').strip()
+def _session_title(sess: dict, width: int = 22) -> str:
+    """话题名。手机上一条要能一眼看完，所以只取前 22 个字。"""
+    title = ' '.join((sess.get('title') or '').split())
     if not title:
         title = _last_user_line(sess['id'])
-    return title or '（空话题）'
+    title = title or '（空话题）'
+    return (title[:width] + '…') if len(title) > width else title
 
 
 def _session_src(sess: dict) -> str:
@@ -423,7 +432,7 @@ def _list_rows(channel: str, user_id: str, limit: int = LIST_LIMIT) -> tuple[str
     """(当前会话号, [(会话, 消息数)])。空话题不占编号，除非它就是当前那个。"""
     cur = _current_sid(channel, user_id)
     rows = []
-    for s in _visible_sessions(limit + 4):
+    for s in _visible_sessions(limit + 4, viewer=channel):
         try:
             n = S.message_count(s['id'])
         except Exception:
@@ -440,7 +449,9 @@ def _list_rows(channel: str, user_id: str, limit: int = LIST_LIMIT) -> tuple[str
 def _format_list(cur: str | None, rows: list) -> str:
     lines = ['你的对话（回数字切过去，15 分钟内有效）：']
     for i, (s, n) in enumerate(rows, 1):
-        mark = '▶' if s['id'] == cur else f'{i}.'
+        # 当前话题也保留编号：用户看到「▶ 2.」才既能认出现在在哪、
+        # 也能直接回 2（第一版只画 ▶ 不写号，用户没法引用当前那一行）。
+        mark = f'▶ {i}.' if s['id'] == cur else f'{i}.'
         lines.append(f'{mark} {_session_title(s)}（{_session_src(s)}·{n}条·{_ago(s.get("updated_at"))}）')
     lines.append('/new 开新话题 · /rename 改名 · /del 删当前 · /help 说明')
     return '\n'.join(lines)

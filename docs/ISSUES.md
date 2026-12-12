@@ -2578,3 +2578,29 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | ①按钮改 `location.href=KB_BASE+'/agent'`：同标签页替换当前页（原窗口就是当前页，不需要再「关掉」）②`/agent` 的「去技能库」同标签页 ③文件链接去掉 `target="_blank"`，靠 `Content-Disposition` 触发下载，页面不跳走 |
 | 证据 | Playwright 1280×820：点按钮后当前页 `url=/agent`、`context` 未新开 page（`newpages=[]`）、`#composer` 存在；`/agent` 里残留的 `target="_blank"` 只剩 1 个（回答中引用的外部网址，属内容链接）。截图 `docs/shots/ui-audit/agent_output_dir_e2e.png` 为同标签页打开后的页面 |
 | 状态 | 已上线 |
+
+
+### S-94 微信里怎么切换对话框（话题列表 + 回数字）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-94 |
+| 现象 | 用户：「这个微信或者其他的通讯工具接进来以后，它怎么切换对话框？用什么方式切换？切到哪一个智能体，哪一个对话框？」——微信里只有一个聊天框；`/new` 之后旧话题就归档，手机上再也切不回去；电脑上开的对话，微信里既看不见也接不上 |
+| 根因 | ①`agent/im.py` 只有 `S.find_session(channel, user_id)` = 「最近更新的那条」，从来没有「当前会话」这个概念，也没有列表/切换/改名/删除命令 ②`/new` 走 `_reset_session()` → `S.archive_session()`，旧话题直接归档 = 「开新话题就丢旧话题」 ③`_synthetic_reply()` 把命令的回复写进会话历史，一张列表就把模型上下文搅乱 ④列表按渠道过滤，只能看到自己这个渠道的会话 |
+| 修法 | ①新增 `im_bindings`（每「渠道+用户」一个持久化的当前会话指针，进程重启/微信重连/换手机上来都还认同一个话题）和 `im_picks`（最近一次编号表快照，15 分钟有效）②命令：`/list`（编号 + 来源 + 条数 + 时间，当前打 ▶）、**回数字**或 `/s N` 切换（按快照走：列表发出去之后电脑上又开新话题也不会切错）、`/new [标题]`（旧话题**不归档**）、`/rename`、`/del`（归档当前并自动落到下一个）、`/status`、`/help` ③`_synthetic_reply()` 不再写会话历史，也不再为一条回复凭空建会话（空话题会挤乱编号）④列表跨渠道（网页/微信/飞书/企微/QQ）：切到网页上开的那个，微信接着说就写进它——「电脑上开的稿子，手机上接着说」⑤网页侧栏给非网页会话加来源标记（微信/飞书/企微/QQ） |
+| 证据 | `tests/test_im_sessions.py` **31 通过 / 0 失败**：网页会话出现在微信 `/list` 里、切过去后 `_find_or_create` 返回该会话 id（后续消息真写进去）、指针落库、`/new` 后旧话题 `archived=0` 且能按编号切回、列表快照编号不跳、已归档话题回数字如实说「没有第 N 个」（不吞成普通消息）、列表过期后纯数字还原成普通消息、`/rename`/`/del`/`/status`、命令回复不进历史、升级上来的老用户沿用最近会话 |
+| 证据补充 | 重启后真机 HTTP 端到端（channel=wechat, user=probe）：`/list` → 只剩网页/微信会话、标题自动截断、当前项 `▶ 1.`；`/new` → `/list` → 回数字 → `/status` → `/rename` → `/del` → 回 `999` 全部回执正确；切到网页会话后 `im_bindings` 指向 `channel=web` 的 `s_03e7e3650b314924`（跨端接力成立）。界面：`tools/ui/audit.py --pages agent --quick` **FAIL: 0**（6 档宽度）；侧栏截图 `docs/shots/ui-audit/agent_im_switch.png`（「你好」后面就是「微信」标记）、手机档 `390x844_agent_im_switch.png` |
+| 状态 | 已上线（21:27 主站 + 通道都已重启） |
+
+### S-95 交付目录写死 /vol2，换到别人机器上写不进去
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-95 |
+| 现象 | 用户：「这是在这台机器上，你是输出到 vol2/1000…… 要别人的机器上，这个可能还得改一下，别人不一定有 vol2 啊」 |
+| 根因 | S-92 把默认交付目录写成了本机绝对路径 `/vol2/1000/输出文件/知识中枢输出文件`，只在飞牛成立（群晖是 `/volume1`，普通 Linux 是 `/mnt/xxx`）；`channels/node` 又自己默认 `<repo>/exports`，两边各记一份，换目录后通道会把「明明生成好的文件」当成越界不发 |
+| 修法 | ①`config.resolve_output_dir()` 四级解析：环境变量 `RAG_OUTPUT_DIR`/`RAG_EXPORT_DIR` > `data/config/output_dir.txt`（用户选过的）> 自动探测 `/vol<N>/<uid>/输出文件/知识中枢输出文件` > `<BASE>/exports`（任何机器都写得进去）；`output_dir_info()` 给出目录/来源/可写，`set_output_dir()` 先写探针再落盘（选到不可写目录当场报错）②新增 `tools/output_dir.py`（`show` / `check` / `set <路径>` / `set --auto`），装完机器跑一次就知道落哪儿 ③`/api/im/health` 返回 `output_dirs`，通道服务按它判断文件能不能发（缓存 60 秒，取不到才退回 `<repo>/exports`）④本机行为不变，仍落共享盘 |
+| 证据 | `tests/test_output_dir_portable.py` **23 通过 / 0 失败**（环境变量优先、无共享盘降级到 `<BASE>/exports`、群晖式布局自动探测、`set` 后重启仍生效、不可写目录当场报错且不写坏配置、`show`/`check` 命令行）；`tests/test_output_dir.py` **25/0**（本机仍落共享盘）；通道自测 `node channels/node/test/run.mjs` **69/0**；`tools/output_dir.py show` 实跑：`交付目录：/vol2/1000/输出文件/知识中枢输出文件 来源：共享盘自动探测 可写：是` |
+| 状态 | 已上线 |
+
+\n
