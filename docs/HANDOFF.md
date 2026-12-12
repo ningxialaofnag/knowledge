@@ -40,7 +40,7 @@
 - 出码链路：`08:07:25 restart` → `08:07:27.203 请用微信扫码：https://liteapp…` → `08:07:27.386 二维码已存成链接`
 - 截图：`docs/shots/mobile/{desk_section,desk_pair,desk_feishu_form,phone_section,phone_pair,phone_lan_qr}.png`
 - 台账：`docs/ISSUES.md` S-51 / S-51b
-- 巡检：见下方「本次巡检」
+- 巡检：`tools/ui/audit.py`（17 页 × 13 档，含 nexus 三视图）末行 **`== FAIL: 0 ==`**，205 行全 ok；`1920x1080 settings ok`、`390x844` 档无越界
 
 **没验证到的（不许当已验证）**：手机真扫一次 → `confirmed → token.json → 已连接` 这一段还没在真机上跑过。代码路径（`loadToken` / 健康口 `loggedIn` / `token.json`）都在，但**只有真扫成功一次才算数**。
 
