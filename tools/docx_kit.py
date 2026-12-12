@@ -204,6 +204,11 @@ class DocBuilder:
     def __init__(self, style: str | dict | None = None):
         self.cfg = preset(style) if isinstance(style, str) or style is None else dict(style)
         self.doc = Document()
+        try:                      # 文档属性里写作者/版权（导出物离开本机也留得住名字）
+            import config as _cfg
+            _cfg.stamp_office_props(self.doc)
+        except Exception:         # noqa: BLE001 写属性失败不许影响生成
+            pass
         self._heading_texts: list[tuple[int, str]] = []
         self._body_section = None
         self._front_sections: list = []   # 目录等前置节：只有页眉、不编页码

@@ -3,6 +3,7 @@
 优先级: 环境变量 > 默认值。硬编码路径仅作为本机默认，便于其他环境部署。
 """
 import os
+import time as _time_mod
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
@@ -228,3 +229,56 @@ OCR_MAX_PAGES = int(_env('RAG_OCR_MAX_PAGES', '10'))
 OCR_TIMEOUT = int(_env('RAG_OCR_TIMEOUT', '180'))
 
 os.environ.setdefault('HF_HUB_OFFLINE', '1')
+
+
+# ==================== 版权与归属（2026-12-12 用户要求）====================
+# 用户原话：「整个系统没有相关的产权信息，我费这么大劲做这么个系统，最后连我的名字都没有，
+# 这也不合适啊……在很多地方是不是都应该加上我的版权信息？」
+#
+# 归属只认这一处：页脚、关于卡片、Office 文档属性、/api/health 都从这里取。
+# 换交付人/换单位只改环境变量，别去模板里逐处替换（KB_OWNER / KB_ORG / KB_VERSION）。
+OWNER = _env('KB_OWNER', '方志凌')
+ORG = _env('KB_ORG', '')
+PRODUCT = '知识中枢'
+VERSION = _env('KB_VERSION', '0.0.48')
+COPYRIGHT = f'© {_time_mod.strftime("%Y")} {OWNER} · {PRODUCT}'
+
+
+def copyright_text(with_version: bool = True) -> str:
+    """一行版权串：页脚、文档页脚、关于卡片共用。"""
+    return f'{COPYRIGHT} v{VERSION}' if with_version else COPYRIGHT
+
+
+def owner_line() -> str:
+    """带单位的署名：单位没配就只写名字。"""
+    return f'{OWNER}（{ORG}）' if ORG else OWNER
+
+
+def stamp_office_props(obj, title: str = '') -> None:
+    """把作者/版权写进 Word / PPT 的「文档属性」（核心属性），导出物不管转到谁手里都留得住名字。
+
+    属性名按 python-docx / python-pptx 的 core_properties 来；哪个字段不支持就跳过，
+    绝不因为写属性失败而让文档生成失败。
+    """
+    cp = getattr(obj, 'core_properties', None)
+    if cp is None:
+        return
+    vals = {
+        'author': OWNER,
+        'last_modified_by': OWNER,
+        'comments': f'由 {PRODUCT} 生成 · {COPYRIGHT}',
+        'category': PRODUCT,
+        'keywords': f'{PRODUCT},{OWNER}',
+    }
+    if title:
+        vals['title'] = title[:200]
+    for k, v in vals.items():
+        try:
+            setattr(cp, k, v)
+        except Exception:  # noqa: BLE001 某些实现没有该字段
+            pass
+    try:
+        import datetime as _dt
+        cp.created = cp.modified = _dt.datetime.now()
+    except Exception:  # noqa: BLE001
+        pass
