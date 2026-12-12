@@ -242,7 +242,8 @@ def main(argv=None) -> int:
         return 0
 
     out = args.out or os.path.join(
-        BASE, 'exports', 'diag-' + time.strftime('%Y%m%d_%H%M%S') + '.zip')
+        getattr(config, 'EXPORT_DIR', None) or os.path.join(BASE, 'exports'),
+        'diag-' + time.strftime('%Y%m%d_%H%M%S') + '.zip')
     write_zip(data, out)
     app = data['services']['app']
     print(f"诊断包: {out}")

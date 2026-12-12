@@ -57,7 +57,7 @@ def main() -> int:
     tmp = tempfile.mkdtemp(prefix='docpath-')
     saved = {}
     keys = ('AGENT_IM_INBOX', 'AGENT_ATTACH_DIR', 'INBOX_DIR', 'WORKDOCS_DIR',
-            'SOURCES_DIR', 'DATA_DIR', 'BASE')
+            'SOURCES_DIR', 'DATA_DIR', 'BASE', 'EXPORT_DIR')
     try:
         for k in keys:
             saved[k] = getattr(config, k, None)
@@ -73,6 +73,9 @@ def main() -> int:
         config.SOURCES_DIR = os.path.join(tmp, 'sources')
         config.DATA_DIR = tmp
         config.BASE = tmp
+        # 2026-12-12 起交付目录是独立配置（默认指共享盘），不再由 BASE 推出来；
+        # 这里跟着切到临时目录，才测得到「导出/xxx」这个别名。
+        config.EXPORT_DIR = os.path.join(tmp, 'exports')
 
         inbox_doc = os.path.join(tmp, 'im_inbox', '1723000000-abcd12-测试公文.docx')
         make_docx(inbox_doc, '路径解析测试标题')
