@@ -1436,9 +1436,16 @@ let chatPref = (() => {
   catch(e) { return null; }
 })();
 function chatMax(){
-  const m = $('#main');
-  const avail = (m ? m.clientWidth : window.innerWidth) - 40;   // 两侧各 20px 页边
-  return Math.max(300, avail - CHAT_EDGE);
+  const area = $('#chatArea') || $('#main');
+  const ms = $('#msgs');
+  // 页边随断点变（20/16/14px），直接读 #msgs 的实际左右内边距，别写死 40
+  let pad = 40;
+  if (ms){
+    const cs = getComputedStyle(ms);
+    pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+  }
+  const avail = (area ? area.clientWidth : window.innerWidth) - pad;
+  return Math.max(240, avail - CHAT_EDGE);
 }
 function chatShown(){
   const max = chatMax(), min = Math.min(CHAT_MIN, max);
