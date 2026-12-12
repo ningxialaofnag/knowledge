@@ -22,6 +22,7 @@ import queue
 import re
 import threading
 import time
+import uuid
 import traceback
 
 import config
@@ -344,7 +345,7 @@ def _mark_run_end(path: str) -> None:
         except OSError:
             pass
 
-def run(session_id: str, user_text: str, *,
+def _run(session_id: str, user_text: str, *,
         attachments: list | None = None,
         skill: str | None = None,
         system_prompt: str | None = None,
@@ -369,10 +370,6 @@ def run(session_id: str, user_text: str, *,
         return
 
     ensure_tools()
-    # 正在跑的轮次留一个标记：一份长文档要串行写 6 章、跑 4-8 分钟，
-    # 这期间 /health 偶尔超时，健康守护会连杀两次当成挂了——
-    # 用户的重活就这么没了（2026-12-05 实测：两次运行中途被重启，零产出）。
-    run_mark = _mark_run_start(run_id)
     # 交付契约：先判本轮该交什么文件，把硬要求写进系统提示。
     # 这一步是「格式约束」的地基——模型不知道要交 Word，就会把正文贴在对话里。
     try:
@@ -644,11 +641,26 @@ def run(session_id: str, user_text: str, *,
 
     if total_prompt or total_completion:
         yield E.ev_usage(total_prompt, total_completion)
-    try:
-        _mark_run_end(run_mark)
-    except Exception:  # noqa: BLE001
-        pass
     yield E.ev_run_end(run_id, end_status, end_reason, steps=steps, elapsed_ms=elapsed)
+
+
+def run(session_id: str, user_text: str, **kw):
+    """公开入口：外面包一层「有活在跑」的标记，无论怎么结束都删掉。
+
+    一份长文档要串行写 6 章、跑 4-8 分钟，这期间 /health 偶尔超时，
+    健康守护会连杀两次当成挂了，用户的重活就这么没了（2026-12-05 实测）。
+    所以起轮时写标记，守护看到有活就不重启。
+
+    标记必须用 try/finally 删：只在正常收尾时删过一次，客户端中途断开
+    （SSE 关流、手机切网、浏览器刷新）时生成器被关闭，后面那段收尾根本执行不到，
+    留下一个假「正在跑」，守护就不敢重启一个真挂了的进程（最多拖 30 分钟才超期）。
+    """
+    mark = _mark_run_start('run_' + uuid.uuid4().hex[:16])
+    try:
+        for ev in _run(session_id, user_text, **kw):
+            yield ev
+    finally:
+        _mark_run_end(mark)
 
 
 def run_text(session_id: str, user_text: str, **kw) -> str:

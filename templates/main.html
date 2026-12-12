@@ -1080,12 +1080,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .sk-ft{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:2px}
 .sk-note{margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,.05);font-size:10.5px;line-height:1.8;color:#6f8aa4}
 .sk-note code{background:rgba(255,255,255,.06);padding:1px 5px;border-radius:4px;font-size:10px}
-.switch{position:relative;display:inline-block;width:38px;height:21px;flex:0 0 38px}
-.switch input{opacity:0;width:0;height:0}
-.switch span{position:absolute;inset:0;background:rgba(255,255,255,.12);border-radius:20px;transition:.18s;cursor:pointer}
-.switch span:before{content:'';position:absolute;width:15px;height:15px;left:3px;top:3px;background:#cfe3f7;border-radius:50%;transition:.18s}
-.switch input:checked + span{background:rgba(62,207,142,.55)}
-.switch input:checked + span:before{transform:translateX(17px);background:#0f1720}
+.sk-switch{position:relative;display:inline-block;width:38px;height:21px;flex:0 0 38px}
+.sk-switch input{opacity:0;width:0;height:0}
+.sk-switch span{position:absolute;inset:0;background:rgba(255,255,255,.12);border-radius:20px;transition:.18s;cursor:pointer}
+.sk-switch span:before{content:'';position:absolute;width:15px;height:15px;left:3px;top:3px;background:#cfe3f7;border-radius:50%;transition:.18s}
+.sk-switch input:checked + span{background:rgba(62,207,142,.55)}
+.sk-switch input:checked + span:before{transform:translateX(17px);background:#0f1720}
 @media(max-width:760px){.sk-grid{grid-template-columns:1fr}}
 @media(max-width:1100px){.settings-toolbar{position:static}.form-grid{grid-template-columns:1fr}}
 
@@ -7133,7 +7133,7 @@ function skCard(sk){
   const tri=(sk.triggers||[]).length?'触发：'+esc((sk.triggers||[]).slice(0,6).join('、')):'';
   return `<div class="sk-card${off}">
     <div class="sk-hd"><b>${esc(sk.name)}</b><span class="sk-id">${esc(sk.id)}</span>${kind?`<span class="sk-tag">${esc(kind)}</span>`:''}${src}
-      <label class="switch" style="margin-left:auto" title="关掉＝不加载（文件不动）">
+      <label class="sk-switch" style="margin-left:auto" title="关掉＝不加载（文件不动）">
         <input type="checkbox" ${sk.enabled?'checked':''} onchange="skToggle('${esc(sk.id)}',this.checked)"><span></span>
       </label>
     </div>
