@@ -2659,3 +2659,16 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | ①新增 `--chat-w`（默认 760）：`.msg/.tools/.file` 读它，`#composer .inner = calc(var(--chat-w) + 32px)`（保住原来 760/792 的比例），删掉 ≤1100 档写死的 `.msg{max-width:720px}` ②`#msgs`/`#welcome` 包进 `#chatArea`（`position:relative`），内放左右两条 16px `.chat-gut`，位置 `calc((100% - var(--chat-w))/2 - 16px)` 贴住正文列边（外面有 20/16/14px 页边，抓手不盖正文），并只覆盖消息区、不压输入条的 ＋ 按钮 ③居中列两边一起动，所以指针移动 1px = 宽度变 2px；双击复位 760；滚轮停在抓手上照样滚对话 ④宽度存 `localStorage.kb.chatW`，夹在 `[min(520,可用宽), 可用宽-32]`；`chatMax()` 读 `#msgs` 实际左右 padding（断点 20/16/14px 不同，写死 40 会在 320px 上把输入条压窄）⑤侧栏拖到 112px 以下吸成 **56px 图标栏**（`body.side-rail`：藏品牌字/日期分组/会话标题/`新对话`/页脚文字，会话显示首字方块，页脚只剩图标，`title` 兜提示），拖回 112 以上回完整侧栏，双击复位 264，手机档不启用 ⑥巡检探针：抓桌面必须有/手机必须没有；桌面实测「拖窄 ≥120px → 双击还原 → 刷新后记住」，侧栏「拖到最左=56 且 `side-rail`、`#newBtn` 的 `innerText` 不含新对话 → 拖回 ≥130 → 双击 264」 |
 | 证据 | Playwright（`/usr/bin/chromium`，0 console error）：1440×900 正文 **760 → 拖到 520 → 双击 760 → 刷新仍 760**；侧栏拖到最左 **56px + `side-rail`**、`newBtn.innerText`＝`＋`（不再有「新对话」）、拖回 **356**、双击 **264**；1024×768 正文 **687 → 520 → 687 → 687**、图标栏 56/356/264；1440 宽屏截图中侧栏 56 + 正文 **1303px**（离页边各 16px）：`docs/shots/ui-audit/1440x900_agent_wide.png`；窄档 `*_narrowchat.png`、`*_rail.png`；320/375/390/768 档正文抓手的 `display` 均 `none`；`tools/ui/audit.py --quick` 末行 **`== FAIL: 0 ==`** |
 | 状态 | 已上线（后端 22:4x 重启） |
+
+## 2026-12-12 22:5x 交付同事机（Hnas 192.168.1.4）升到 0.0.46（S-101）
+
+### S-101 同事机同步 0.0.46：只并代码，顺手补齐它缺的运行环境
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-101 |
+| 现象 | 用户：「把这个程序同步到另外一台 NAS，就是 4 那台 NAS 上，把它更新一下，让它能够正常运行，和我们这台保持同步，因为星期一的时候我要去交付」 |
+| 根因 | 对方停在 12-12 09:5x 的交付点（`8588933`），此后源机做到 0.0.46（17 个版本：菜单归并、新云图、移动端、交付目录、对话页重构、侧栏/正文可拖宽…），两边代码不一致；且对方分叉时把 `deploy/` `docs/` 整目录删了（59 个文件），也没有中文字体、自愈 cron、共享交付目录、体检数据 —— 跑得起来但「不能自检、不能升级、画不了图」 |
+| 修法 | ①在临时 worktree（`/tmp/kb-delivery`）里把 master 合到对方 `upgrade-sync`，**不动源机工作区**（上次合并把对方的 `.env` 覆盖过本机，这次从根上隔离）②5 处冲突逐个判：`env.sh` 用我方动态探测 OpenVINO 目录、`templates/main.html` 两边各留（对方温度横幅 + 我方「知识概览」section）、`deploy/install.sh` 与 `docs/用户手册.md` 用我方、`main.unminified.html` 保持删除 ③第二个提交 `20d8055` 从 master 取回对方删掉的 59 个 `deploy/`+`docs/` 文件 ④对方侧 `git fetch bundle` + `git merge --ff-only`（不 reset、不覆盖 data/venv/.env），并设 `core.fileMode=false` 消掉 29 条 mode 噪声 ⑤环境补齐：Noto CJK 两枚 ttc（`fc-list :lang=zh` 0→21）、`deploy/cron.sh install` 三条 cron、`kb_backup.sh` 首份快照、建 `/vol2/1000/输出文件/` 并把 `exports` 改成指向共享目录的软链、`doctor.py --brief` 种体检、`stability.py --sample` 种台账 ⑥`deploy/accept.sh` 补跑验收 |
+| 证据 | 对方 `deploy/accept.sh`：**20 通过 / 0 失败 / 2 跳过**；`GET /agent` 两边都是 **75408 字节**（逐字节一致）；菜单两边同 9 项同序（对方计数 46/3，源机 9872/5314）；Playwright 1440 档抓手 `block`、`--chat-w` **760→拖到 520**（与源机实测一致）、390 档抓手 `none`、4 档 **0 console error**、无横向溢出；对方测试套件 **71 通过 / 3 失败**（`test_t39` 无 fpk、`test_t46` 无 dist 手册 PDF、`test_thermal` 温度 77°C 时假红，单独复跑全绿）；`doctor` 18 OK / 4 WARN（定时链路只装核心 3 条、调度对账无 `/etc/cron.d/trim-kb`、温度偏高、备份已补）；`doc_write` 真生成 `交付自检_20261212_225750.docx`（37KB，落在共享目录）证明中文字体+写盘通；截图 `docs/shots/hnas/`；全程记录见 [交付-同事机-20261212-0.0.46.md](交付-同事机-20261212-0.0.46.md) |
+| 状态 | 已交付（对方 `upgrade-sync` 到 `20d8055`，服务 systemd 托管、健康 ok） |
