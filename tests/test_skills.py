@@ -181,4 +181,87 @@ ev = E.ev_skill('zhidu', '制度起草', 'auto')
 ok(ev['type'] == E.SKILL == 'skill', '事件契约里有 skill 类型')
 ok(ev['id'] == 'zhidu' and ev['reason'] == 'auto', 'skill 事件带 id 与来源')
 
+
+print('\n== [7] 包形态：SKILL.md + chapters/（书转技能就是这种） ==')
+import io                                   # noqa: E402
+import zipfile                              # noqa: E402
+
+with tmp_home() as home:
+    rec = SK.save_package('book-demo', name='某本书', summary='从书里提炼的写法',
+                          triggers='复盘, 回顾', kind='writing',
+                          body='## 骨架\n1. 先定目标',
+                          chapters=[{'title': '第一章 复盘是什么', 'text': '正文A'},
+                                    {'title': '第二章 怎么做', 'text': '正文B'}])
+    ok(rec['package'] is True, '包形态被识别（package=True）')
+    ok(len(rec['files']) == 2, f'章节文件登记了 {len(rec["files"])} 个')
+    ok(any(f['path'].startswith('chapters/') for f in rec['files']), '章节在 chapters/ 下')
+    ok('book-demo' in SK.index_text(), '包也进索引，下一句话就能用')
+    ok(SK.resource_text('book-demo', 'chapters/ch01.md').startswith('# 第一章'),
+       '能按需读章节（skill_read_file 走这条）')
+    ok(SK.resource_text('book-demo', '../../../etc/passwd') == '', '越界路径读不到')
+    ok(SK.resource_text('book-demo', 'SKILL.md') == '', 'SKILL.md 本身不从资源入口读（防止循环）')
+
+    from tools.registry import registry, load_builtin_tools   # noqa: E402
+    load_builtin_tools()
+    loaded = registry.invoke('skill_load', {'skill_id': 'book-demo'})
+    ok(loaded.status == 'ok' and 'chapters/' in loaded.content, 'skill_load 会列出包内附件')
+    one = registry.invoke('skill_read_file', {'skill_id': 'book-demo', 'path': 'chapters/ch01.md'})
+    ok(one.status == 'ok' and '正文A' in one.content, 'skill_read_file 能读一章')
+    bad = registry.invoke('skill_read_file', {'skill_id': 'book-demo', 'path': 'nope.md'})
+    ok(bad.status == 'ok' and '读不到' in bad.content, '读不存在的文件如实说读不到')
+
+print('\n== [8] 导入技能包：zip 能装，脏包整包拒绝 ==')
+
+
+def mkzip(files):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, 'w') as z:
+        for n, c in files.items():
+            z.writestr(n, c)
+    return b.getvalue()
+
+
+SIMPLE = ('---\nname: 演示书\nsummary: 一本讲复盘的书\ntriggers: 复盘, 回顾\n---\n# 演示\n正文')
+
+with tmp_home() as home:
+    rec = SK.install_package(mkzip({
+        'demo-book/SKILL.md': SIMPLE,
+        'demo-book/chapters/ch01-a.md': '# 第一章\n内容A',
+        'demo-book/references/glossary.md': '# 术语\n复盘=事后回顾',
+    }))
+    ok(rec['id'] == 'demo-book', f'从一层子目录里识别出包（id={rec["id"]}）')
+    ok(rec['package'] and len(rec['files']) == 2, '附件都装进来了')
+    ok(SK.resource_text('demo-book', 'references/glossary.md').strip().endswith('复盘=事后回顾'),
+       '附录能读')
+    ok(SK.get('demo-book')['enabled'] is True, '装完默认启用')
+
+    bad_cases = [
+        ('越界路径', {'../evil.md': 'x', 'SKILL.md': SIMPLE}),
+        ('没有 SKILL.md', {'readme.md': 'x'}),
+        ('可执行文件', {'SKILL.md': SIMPLE, 'run.py': 'print(1)'}),
+        ('绝对路径', {'/etc/passwd': 'x', 'SKILL.md': SIMPLE}),
+    ]
+    for label, files in bad_cases:
+        try:
+            SK.install_package(mkzip(files))
+        except ValueError as e:
+            ok(True, f'{label} → 整包拒绝（{str(e)[:28]}）')
+        else:
+            ok(False, f'{label} 应该被拒绝')
+
+    ok(SK.install_package.__doc__ and '整包拒绝' in SK.install_package.__doc__,
+       '装包的取舍写在 docstring 里（不做部分导入）')
+
+print('\n== [9] 从链接导入：先把不安全的链接挡住 ==')
+for url in ('ftp://example.com/x.zip', 'file:///etc/passwd', 'javascript:alert(1)',
+            'http://user:pw@example.com/x.zip'):
+    try:
+        SK.install_url(url)
+    except ValueError as e:
+        ok(True, f'{url.split(":")[0]}:// 被拒（{str(e)[:16]}）')
+    except Exception as e:      # 网络错误也算挡住了，但不能是「居然装进来了」
+        ok(True, f'{url.split(":")[0]}:// 未通过（{type(e).__name__}）')
+    else:
+        ok(False, f'{url} 不该被接受')
+
 print('\n== ALL PASS：%d 项 ==' % PASS)

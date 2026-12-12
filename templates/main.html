@@ -2113,6 +2113,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
             <h3><span class="bar"></span>技能库 <span class="sub" id="skSummary">-</span></h3>
             <div class="pill-row">
               <button class="btn sm primary" onclick="skEdit('')">＋ 新建技能</button>
+              <button class="btn sm" onclick="skImportPick()">导入技能包</button>
+              <button class="btn sm" onclick="skImportUrl()">从链接导入</button>
+              <button class="btn sm" onclick="skFromDoc()">书 → 技能</button>
               <button class="btn sm" onclick="skLoad(true)">⟳ 刷新</button>
             </div>
           </div>
@@ -2120,7 +2123,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
           <div class="sk-note">
             技能就是 <code>skills/</code> 里的一份 markdown：写清骨架、写法、禁令、自检清单。它每轮把「有哪几个、各管什么」挂在系统提示里，
             你说的话命中触发词就把那一份正文直接注入本轮——不用你记命令，说「写一份××制度」就会用《制度起草》。
-            「对话页上点 🎯 技能」可以指名用哪一个。自建的技能存 <code>data/agent/skills/</code>，不进 git；关掉只是不加载，文件不动。
+            「对话页上点「技能」」可以指名用哪一个。自建的技能存 <code>data/agent/skills/</code>，不进 git；关掉只是不加载，文件不动。<br>
+            技能可以是<b>一份 md</b>，也可以是<b>一个包</b>（<code>SKILL.md</code> + <code>chapters/</code> + <code>references/</code>）——
+            从书或资料集提炼出来的就是包：总纲常驻，章节按需读。<b>导入包</b>支持 zip（GitHub 仓库 zip 也行），
+            <b>书 → 技能</b>是把一本 docx/pdf 直接变成这样一个包。
           </div>
         </div>
         <div class="card">
@@ -7129,7 +7135,8 @@ function skRender(){
 function skCard(sk){
   const off=sk.enabled?'':' off';
   const kind=SK_KIND[sk.kind]||sk.kind||'';
-  const src=sk.source==='user'?'<span class="sk-tag user">自建</span>':'<span class="sk-tag">内置</span>';
+  const src=sk.source==='user'?'<span class="sk-tag user">自建</span>':'<span class="sk-tag">内置</span>'
+    + (sk.package?`<span class="sk-tag">包 · ${sk.file_count||0} 个文件</span>`:'');
   const tri=(sk.triggers||[]).length?'触发：'+esc((sk.triggers||[]).slice(0,6).join('、')):'';
   return `<div class="sk-card${off}">
     <div class="sk-hd"><b>${esc(sk.name)}</b><span class="sk-id">${esc(sk.id)}</span>${kind?`<span class="sk-tag">${esc(kind)}</span>`:''}${src}
@@ -7201,6 +7208,114 @@ async function skEdit(sid){
         try{await api('/api/skills/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
           toast('已保存，下一句话就生效','ok');closeModal();skLoad(true);}
         catch(e){toast('保存失败：'+e.message,'err');}
+      }}]);
+}
+
+async function skPreview(sid){
+  try{
+    const d=await api('/api/skills/get?sid='+encodeURIComponent(sid));
+    const s=d.skill;
+    const files=(s.files||[]).length?`<div class="sk-tri" style="margin-bottom:6px">包内附件（点开看）：${s.files.map(f=>`<a href="javascript:void(0)" onclick="skFile('${esc(s.id)}','${esc(f)}')" style="color:var(--cyan);margin-right:8px">${esc(f)}</a>`).join('')}</div>`:'';
+    openModal('技能：'+s.name+'（'+s.id+'）',
+      `<div class="sk-tri" style="margin-bottom:8px">${(s.triggers||[]).length?'触发：'+esc(s.triggers.join('、')):''} · ${s.chars||0} 字 · ${s.source==='user'?'自建':'内置'}${s.package?' · 技能包':''}</div>
+       ${files}
+       <pre style="white-space:pre-wrap;word-break:break-word;font:12px/1.7 ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:12px;max-height:56vh;overflow:auto;margin:0">${esc(s.body||'')}</pre>`,
+      [{t:'关闭',cls:'',fn:closeModal}]);
+  }catch(e){toast('读取失败：'+e.message,'err');}
+}
+
+async function skFile(sid,path){
+  try{
+    const d=await api('/api/skills/file?sid='+encodeURIComponent(sid)+'&path='+encodeURIComponent(path));
+    openModal('附件：'+path,
+      `<pre style="white-space:pre-wrap;word-break:break-word;font:12px/1.7 ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:12px;max-height:60vh;overflow:auto;margin:0">${esc(d.text||'')}</pre>`,
+      [{t:'关闭',cls:'',fn:closeModal}]);
+  }catch(e){toast('读不到：'+e.message,'err');}
+}
+
+/* ---- 导入：zip / 单份 md ---- */
+function skImportPick(){
+  let inp=$('skImportInput');
+  if(!inp){
+    inp=document.createElement('input');
+    inp.type='file'; inp.id='skImportInput'; inp.style.display='none';
+    inp.accept='.zip,.md,.markdown';
+    inp.onchange=async()=>{
+      const f=inp.files[0]; inp.value='';
+      if(!f)return;
+      toast('正在导入 '+f.name+'…','ok');
+      const fd=new FormData(); fd.append('file',f);
+      try{
+        const d=await api('/api/skills/import',{method:'POST',body:fd});
+        toast('已导入：'+(d.skill&&d.skill.name||f.name),'ok');
+        skLoad(true);
+      }catch(e){toast('导入失败：'+e.message,'err');}
+    };
+    document.body.appendChild(inp);
+  }
+  inp.click();
+}
+
+/* ---- 从链接导入（GitHub zip / 原始 md）---- */
+function skImportUrl(){
+  openModal('从链接导入技能',
+    `<div class="form-grid" style="gap:9px">
+      <label class="set-label" style="margin:0">链接 <small>支持：GitHub 仓库 zip、技能包 zip、一份 SKILL.md 的 raw 链接</small></label>
+      <input id="skuUrl" placeholder="https://github.com/用户名/仓库/archive/refs/heads/main.zip" style="background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#cfe3f7;padding:8px 10px;font-size:12px">
+      <label class="set-label" style="margin:0">技能 id（可空）<small>空着就用包里的 frontmatter 或文件名</small></label>
+      <input id="skuName" placeholder="my-skill" style="background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#cfe3f7;padding:8px 10px;font-size:12px">
+      <div class="sk-tri">装进来的是「说明性技能」：带脚本的包不会执行脚本（这个智能体没有 shell），只读 md/图片/表格。</div>
+    </div>`,
+    [{t:'导入',cls:'primary',fn:async()=>{
+        const url=$('skuUrl').value.trim();
+        if(!url){toast('填个链接','err');return;}
+        toast('正在下载…','ok');
+        try{
+          const d=await api('/api/skills/import_url',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({url,name:$('skuName').value.trim()})});
+          toast('已导入：'+d.skill.name,'ok'); closeModal(); skLoad(true);
+        }catch(e){toast('导入失败：'+e.message,'err');}
+      }}]);
+}
+
+/* ---- 书 → 技能（后台任务 + 轮询进度）---- */
+function skFromDoc(){
+  const body=`<div class="form-grid" style="gap:9px">
+      <label class="set-label" style="margin:0">选一本书/一份长资料 <small>docx / pdf / pptx / txt，会逐章提炼成技能包</small></label>
+      <input type="file" id="skDocFile" accept=".docx,.pdf,.pptx,.txt,.md" style="color:#9fb4ca;font-size:12px">
+      <label class="set-label" style="margin:0">技能名 <small>空着就用文件名</small></label>
+      <input id="skDocName" placeholder="例如：麦肯锡结构化写作" style="background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#cfe3f7;padding:8px 10px;font-size:12px">
+      <label class="set-label" style="margin:0">触发词 <small>逗号分隔；说到这些词就自动加载它</small></label>
+      <input id="skDocTri" placeholder="结构化写作, 金字塔, 汇报" style="background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#cfe3f7;padding:8px 10px;font-size:12px">
+      <div class="sk-tri">做法：抽全文 → 切章节 → 逐章提炼（一章一次调用）→ 合成「骨架/打法/禁令/自检」→ 写成技能包。
+      长书要几分钟，页面上会显示进度；关掉弹窗不影响，刷新技能库就能看到。</div>
+      <div id="skDocProg" class="sk-tri" style="color:var(--cyan)"></div>
+    </div>`;
+  openModal('把一本书变成技能', body,
+    [{t:'开始提炼',cls:'primary',fn:async()=>{
+        const f=$('skDocFile').files[0];
+        if(!f){toast('先选文件','err');return;}
+        const prog=$('skDocProg');
+        prog.textContent='上传中…';
+        try{
+          const fd=new FormData(); fd.append('file',f);
+          const up=await api('/api/chat/upload',{method:'POST',body:fd});
+          const path=(up.attachment&&up.attachment.path)||up.path||'';
+          if(!path) throw new Error('上传后没拿到路径');
+          prog.textContent='已上传，开始提炼…';
+          const st=await api('/api/skills/from_doc',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({path,name:$('skDocName').value.trim(),triggers:$('skDocTri').value.trim()})});
+          const jid=st.job&&st.job.id;
+          if(!jid) throw new Error('没拿到任务号');
+          const timer=setInterval(async()=>{
+            try{
+              const j=(await api('/api/skills/job?id='+encodeURIComponent(jid))).job;
+              prog.textContent=(j.stage||'')+' '+(j.pct||0)+'%';
+              if(j.state==='done'){clearInterval(timer);toast('技能已生成：'+j.result.name,'ok');closeModal();skLoad(true);}
+              else if(j.state==='error'){clearInterval(timer);prog.textContent='失败：'+(j.error||'');toast('提炼失败','err');}
+            }catch(e){clearInterval(timer);prog.textContent='轮询中断：'+e.message;}
+          },2000);
+        }catch(e){prog.textContent='失败：'+e.message;toast('失败：'+e.message,'err');}
       }}]);
 }
 

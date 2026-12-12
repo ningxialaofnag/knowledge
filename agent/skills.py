@@ -29,10 +29,14 @@
 """
 from __future__ import annotations
 
+import io
 import json
 import os
 import re
+import shutil
+import tempfile
 import time
+import zipfile
 
 import config
 
@@ -130,8 +134,285 @@ def _record(path: str, source: str) -> dict | None:
         'chars': len(body),
         'path': path,
         'source': source,
+        'package': False,
+        'dir': '',
+        'files': [],
         'default_enabled': meta.get('enabled', '').lower() not in ('false', '0', 'no'),
     }
+
+
+# 技能包里允许出现的文件类型：只要「读得懂的东西」，一个可执行文件都不放进去。
+# 这是刻意的：这个智能体没有 shell 工具，脚本进得来也用不上，反而成了隐患。
+PKG_EXTS = {'.md', '.markdown', '.txt', '.csv', '.json', '.yaml', '.yml',
+            '.html', '.htm', '.png', '.jpg', '.jpeg', '.webp', '.gif'}
+PKG_MAX_FILES = 400
+PKG_MAX_BYTES = 40 * 1024 * 1024        # 解压后总量上限
+PKG_MAX_SINGLE = 8 * 1024 * 1024
+SKILL_FILE_NAMES = ('skill.md', 'skills.md', 'index.md')
+RESOURCE_READ_LIMIT = 40000             # 一次读一个章节/附录的上限
+
+
+def _record_package(path: str, source: str) -> dict | None:
+    """目录形态的技能包：path/SKILL.md + chapters/ references/ …"""
+    skill_md = ''
+    for name in os.listdir(path):
+        if name.lower() in SKILL_FILE_NAMES:
+            skill_md = os.path.join(path, name)
+            break
+    if not skill_md:
+        return None
+    meta, body = _read(skill_md)
+    sid = (meta.get('id') or os.path.basename(path)).strip()
+    if not sid:
+        return None
+    files = []
+    for root, _dirs, names in os.walk(path):
+        for n in sorted(names):
+            fp = os.path.join(root, n)
+            rel = os.path.relpath(fp, path).replace(os.sep, '/')
+            if rel.lower() in SKILL_FILE_NAMES:
+                continue
+            try:
+                sz = os.path.getsize(fp)
+            except OSError:
+                continue
+            files.append({'path': rel, 'bytes': sz})
+    files.sort(key=lambda x: x['path'])
+    return {
+        'id': sid,
+        'name': (meta.get('name') or sid).strip(),
+        'kind': (meta.get('kind') or 'writing').strip(),
+        'doctype': (meta.get('doctype') or '').strip(),
+        'summary': (meta.get('summary') or meta.get('description') or '').strip(),
+        'triggers': meta.get('triggers') or [],
+        'tools': meta.get('tools') or [],
+        'when': (meta.get('when') or '').strip(),
+        'body': body,
+        'chars': len(body),
+        'path': skill_md,
+        'source': source,
+        'package': True,
+        'dir': path,
+        'files': files,
+        'default_enabled': meta.get('enabled', '').lower() not in ('false', '0', 'no'),
+    }
+
+
+def _safe_rel(base: str, rel: str) -> str | None:
+    """把包内相对路径解析成绝对路径；越出包目录的一律拒绝。"""
+    base = os.path.realpath(base)
+    cand = os.path.realpath(os.path.join(base, rel.lstrip('/')))
+    if cand != base and not cand.startswith(base + os.sep):
+        return None
+    return cand if os.path.isfile(cand) else None
+
+
+def resource_list(sid: str) -> list[dict]:
+    s = get(sid, include_disabled=True)
+    if not s or not s.get('package'):
+        return []
+    return s.get('files') or []
+
+
+def resource_text(sid: str, rel: str, limit: int = RESOURCE_READ_LIMIT) -> str:
+    """读技能包里的一个章节/附录。只读文本类文件。"""
+    s = get(sid, include_disabled=True)
+    if not s or not s.get('package'):
+        return ''
+    if os.path.basename((rel or '').replace('\\', '/')).lower() in SKILL_FILE_NAMES:
+        return ''            # 入口文件用 skill_load 读，资源入口只给附件
+    p = _safe_rel(s['dir'], rel)
+    if not p:
+        return ''
+    if os.path.splitext(p)[1].lower() not in ('.md', '.markdown', '.txt', '.csv'):
+        return ''
+    try:
+        with open(p, encoding='utf-8', errors='replace') as f:
+            return f.read(limit)
+    except OSError:
+        return ''
+
+
+def _norm_zip_name(name: str) -> str:
+    """把 zip 里的路径标准化，拒绝绝对路径、..、盘符、反斜杠。"""
+    n = name.replace('\\', '/').strip()
+    if not n or n.startswith('/') or ':' in n:
+        return ''
+    parts = []
+    for seg in n.split('/'):
+        if seg in ('', '.'):
+            continue
+        if seg == '..':
+            return ''
+        parts.append(seg)
+    return '/'.join(parts)
+
+
+def install_package(blob: bytes, *, name_hint: str = '') -> dict:
+    """装一个技能包（zip）：校验 → 解到临时目录 → 找 SKILL.md → 落到 data/agent/skills/<id>/。
+
+    校验点（顺序即防线）：条目数、单文件大小、解压总量、路径越界、扩展名白名单、
+    必须有 SKILL.md。任何一条不过就整包拒绝，不做「部分导入」——半份技能比没有更糟。
+    """
+    if not blob:
+        raise ValueError('空文件')
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(blob))
+    except zipfile.BadZipFile:
+        raise ValueError('不是合法的 zip')
+    infos = zf.infolist()
+    if len(infos) > PKG_MAX_FILES:
+        raise ValueError(f'包内文件太多（{len(infos)} 个，上限 {PKG_MAX_FILES}）')
+    total = 0
+    clean: list[tuple[zipfile.ZipInfo, str]] = []
+    for info in infos:
+        if info.is_dir():
+            continue
+        rel = _norm_zip_name(info.filename)
+        if not rel:
+            raise ValueError(f'包里有越界路径：{info.filename!r}')
+        ext = os.path.splitext(rel)[1].lower()
+        if ext not in PKG_EXTS:
+            raise ValueError(f'不支持的文件类型 {ext}（{rel}）——技能包里只放 md/txt/csv/json/图片')
+        if info.file_size > PKG_MAX_SINGLE:
+            raise ValueError(f'单个文件太大：{rel}（{info.file_size / 1048576:.1f}MB）')
+        total += info.file_size
+        if total > PKG_MAX_BYTES:
+            raise ValueError('解压后总量超过 40MB')
+        clean.append((info, rel))
+
+    # SKILL.md 可能在包根，也可能在唯一的一层子目录里（GitHub 下载的 zip 常带一层）
+    skill_rels = [rel for _i, rel in clean
+                  if rel.lower() in SKILL_FILE_NAMES or rel.lower().endswith('/skill.md')]
+    if not skill_rels:
+        raise ValueError('包里没有 SKILL.md（技能包的入口文件）')
+    skill_rel = sorted(skill_rels, key=lambda x: (x.count('/'), len(x)))[0]
+    root = skill_rel.rsplit('/', 1)[0] if '/' in skill_rel else ''
+    in_pkg = [(i, rel) for i, rel in clean
+              if root == '' or rel == root or rel.startswith(root + '/')]
+    if not in_pkg:
+        raise ValueError('包里文件不在一层目录下，无法确定技能根')
+
+    tmp = tempfile.mkdtemp(prefix='skillpkg_')
+    try:
+        for info, rel in in_pkg:
+            rel2 = rel[len(root) + 1:] if root and rel.startswith(root + '/') else rel
+            dst = os.path.join(tmp, rel2)
+            os.makedirs(os.path.dirname(dst) or tmp, exist_ok=True)
+            with zf.open(info) as src, open(dst, 'wb') as out:
+                shutil.copyfileobj(src, out)
+        meta, body = _read(os.path.join(tmp, skill_rel[len(root) + 1:] if root else skill_rel))
+        sid = (meta.get('id') or (name_hint or root or '').strip()
+               or os.path.splitext(os.path.basename(skill_rel))[0]).strip()
+        sid = re.sub(r'[^A-Za-z0-9_.-]', '-', sid).strip('.-').lower()
+        if not _ID_RE.match(sid):
+            raise ValueError(f'技能 id 不合法：{sid!r}')
+        name = (meta.get('name') or sid).strip()
+        # 没有 frontmatter 的包（GitHub 上不少）也要能装：从正文首段凑一句简介
+        if not meta.get('description') and not meta.get('summary'):
+            first = ' '.join((body or '').split())[:120]
+            meta['summary'] = first
+        dest = os.path.join(_user_dir(), sid)
+        if os.path.isdir(dest):
+            shutil.rmtree(dest)
+        shutil.move(tmp, dest)
+    except Exception:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    state = _load_state()
+    state[sid] = True
+    _save_state(state)
+    _log(f'install package {sid} files={len(in_pkg)}')
+    rec = get(sid, include_disabled=True)
+    if not rec:
+        raise ValueError('装进来了但读不出来（SKILL.md 格式不对？）')
+    return rec
+
+
+def _http_get(url: str, *, limit: int = PKG_MAX_BYTES, timeout: int = 25) -> tuple[bytes, str]:
+    """取一个 URL 的字节。只许 http/https，带大小上限。"""
+    from urllib.parse import urlparse
+    import urllib.request
+    u = urlparse((url or '').strip())
+    if u.scheme not in ('http', 'https') or not u.netloc:
+        raise ValueError('只支持 http/https 链接')
+    if u.username or u.password:
+        raise ValueError('链接里不要带账号密码')
+    req = urllib.request.Request(url, headers={'User-Agent': 'kb-skill-importer/1.0'})
+    opener = urllib.request.build_opener()
+    with opener.open(req, timeout=timeout) as resp:
+        ctype = (resp.headers.get('Content-Type') or '').lower()
+        data = resp.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError('文件超过 40MB')
+    return data, ctype
+
+
+def install_url(url: str, *, name_hint: str = '') -> dict:
+    """从链接装技能：zip（GitHub 仓库 zip / 技能包）或单份 SKILL.md。"""
+    data, ctype = _http_get(url)
+    if data[:2] == b'PK' or 'zip' in ctype or url.lower().split('?')[0].endswith('.zip'):
+        return install_package(data, name_hint=name_hint)
+    text = data.decode('utf-8', 'replace')
+    meta, body = _read(text)
+    if not body.strip():
+        raise ValueError('链接内容不是 markdown（也没带 SKILL.md 的 frontmatter）')
+    sid = (meta.get('id') or name_hint
+           or os.path.splitext(os.path.basename(url.split('?')[0]))[0] or 'imported')
+    sid = re.sub(r'[^A-Za-z0-9_.-]', '-', sid).strip('.-').lower()
+    return save_skill(sid, name=(meta.get('name') or sid),
+                      summary=(meta.get('summary') or meta.get('description') or ''),
+                      triggers='、'.join(meta.get('triggers') or []) if isinstance(meta.get('triggers'), list) else (meta.get('triggers') or ''),
+                      kind=(meta.get('kind') or 'any'), body=body)
+
+
+def save_package(sid: str, *, name: str, summary: str = '', triggers: str = '',
+                 kind: str = 'any', body: str = '',
+                 chapters: list[dict] | None = None) -> dict:
+    """写一个「包」形态的用户技能：SKILL.md + chapters/*.md（书转技能用它）。"""
+    sid = (sid or '').strip()
+    if not _ID_RE.match(sid):
+        raise ValueError('技能 id 只能用字母、数字、点、下划线、连字符，2-48 位，字母或数字开头')
+    if not (name or '').strip():
+        raise ValueError('技能名不能为空')
+    dest = os.path.join(_user_dir(), sid)
+    tmp = tempfile.mkdtemp(prefix='skillgen_')
+    try:
+        ch_dir = os.path.join(tmp, 'chapters')
+        os.makedirs(ch_dir, exist_ok=True)
+        index_lines_ = []
+        for i, ch in enumerate(chapters or [], 1):
+            title = str(ch.get('title') or f'第 {i} 部分').strip()
+            text = str(ch.get('text') or '').strip()
+            if not text:
+                continue
+            slug = re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-')[:40]
+            fn = f'ch{i:02d}-{slug}.md' if slug else f'ch{i:02d}.md'
+            with open(os.path.join(ch_dir, fn), 'w', encoding='utf-8') as f:
+                f.write('# ' + title + chr(10) + chr(10) + text + chr(10))
+            index_lines_.append(f'- chapters/{fn}：{title}')
+        doc = ['---', f'id: {sid}', f'name: {name.strip()}', f'kind: {(kind or "any").strip()}',
+               f'summary: {(summary or "").strip()}',
+               'triggers: ' + ', '.join(_split_list(triggers)), '---', '',
+               (body or '').strip()]
+        if index_lines_:
+            doc += ['', '## 章节索引（要看细节就 skill_read_file 读对应文件）', ''] + index_lines_
+        with open(os.path.join(tmp, 'SKILL.md'), 'w', encoding='utf-8') as f:
+            f.write('\n'.join(doc) + '\n')
+        if os.path.isdir(dest):
+            shutil.rmtree(dest)
+        shutil.move(tmp, dest)
+    except Exception:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    state = _load_state()
+    state[sid] = True
+    _save_state(state)
+    _log(f'save package {sid} chapters={len(chapters or [])}')
+    rec = get(sid, include_disabled=True)
+    if not rec:
+        raise ValueError('写进来了但读不出来')
+    return rec
 
 
 def _load_state() -> dict:
@@ -172,9 +453,15 @@ def all_skills(*, include_disabled: bool = False) -> dict[str, dict]:
         except OSError:
             continue
         for n in names:
-            if not n.endswith('.md') or n.startswith('.'):
+            if n.startswith('.') or n.startswith('_'):
                 continue
-            rec = _record(os.path.join(d, n), source)
+            full = os.path.join(d, n)
+            if os.path.isdir(full):
+                rec = _record_package(full, source)
+            elif n.endswith('.md'):
+                rec = _record(full, source)
+            else:
+                rec = None
             if not rec:
                 continue
             sid = rec['id']

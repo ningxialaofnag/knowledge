@@ -171,6 +171,7 @@ def api_stream():
 # --- 技能库接口（设置页「技能库」与对话页「技能」按钮用） ------------------
 
 def _skill_public(s: dict, *, body: bool = False) -> dict:
+    files = s.get('files') or []
     out = {
         'id': s['id'], 'name': s['name'], 'kind': s.get('kind') or '',
         'doctype': s.get('doctype') or '',
@@ -179,6 +180,9 @@ def _skill_public(s: dict, *, body: bool = False) -> dict:
         'enabled': bool(s.get('enabled', True)),
         'source': s.get('source') or '',
         'chars': s.get('chars') or len(s.get('body') or ''),
+        'package': bool(s.get('package')),
+        'file_count': len(files),
+        'files': [f['path'] for f in files[:40]],
     }
     if body:
         out['body'] = s.get('body') or ''
@@ -270,6 +274,100 @@ def api_skill_delete():
         return jsonify({'ok': False, 'error': '只删得掉用户自建的技能'}), 400
     return jsonify({'ok': True})
 
+
+@agent_bp.route('/api/skills/import', methods=['POST'])
+def api_skill_import():
+    """上传一个技能包（zip）或单份 SKILL.md。
+
+    装包的安全边界在 agent/skills.install_package 里：路径越界、可执行文件、
+    超量都整包拒绝。这里只负责收字节和回结果。
+    """
+    from agent import skills as SK
+    f = request.files.get('file')
+    if not f or not getattr(f, 'filename', ''):
+        return jsonify({'ok': False, 'error': '没有文件'}), 400
+    data = f.read()
+    if len(data) > 40 * 1024 * 1024:
+        return jsonify({'ok': False, 'error': '文件超过 40MB'}), 400
+    try:
+        if data[:2] == b'PK' or f.filename.lower().endswith('.zip'):
+            rec = SK.install_package(data, name_hint=os.path.splitext(f.filename)[0])
+        else:
+            meta, body = SK._read(data.decode('utf-8', 'replace'))
+            if not body.strip():
+                return jsonify({'ok': False, 'error': '这个文件里没有技能正文（要有 markdown 内容）'}), 400
+            sid = (meta.get('id') or os.path.splitext(f.filename)[0]).strip()
+            sid = re.sub(r'[^A-Za-z0-9_.-]', '-', sid).strip('.-').lower()
+            rec = SK.save_skill(sid, name=meta.get('name') or sid,
+                                summary=meta.get('summary') or meta.get('description') or '',
+                                triggers=meta.get('triggers') if isinstance(meta.get('triggers'), str) else '、'.join(meta.get('triggers') or []),
+                                kind=meta.get('kind') or 'any', body=body)
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': f'导入失败：{e}'}), 500
+    return jsonify({'ok': True, 'skill': _skill_public(rec)})
+
+
+@agent_bp.route('/api/skills/import_url', methods=['POST'])
+def api_skill_import_url():
+    """从链接装技能：GitHub 仓库 zip、技能包 zip、或一份 SKILL.md 的原始链接。"""
+    from agent import skills as SK
+    body = request.get_json(silent=True) or {}
+    url = str(body.get('url') or '').strip()
+    if not url:
+        return jsonify({'ok': False, 'error': '缺少 url'}), 400
+    try:
+        rec = SK.install_url(url, name_hint=str(body.get('name') or '').strip())
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': f'导入失败：{e}'}), 500
+    return jsonify({'ok': True, 'skill': _skill_public(rec)})
+
+
+@agent_bp.route('/api/skills/from_doc', methods=['POST'])
+def api_skill_from_doc():
+    """一本书 → 一个技能（后台跑，返回 job id 让前端轮询进度）。"""
+    from agent import book2skill as B
+    body = request.get_json(silent=True) or {}
+    path = str(body.get('path') or '').strip()
+    if not path:
+        return jsonify({'ok': False, 'error': '缺少文件路径（先上传）'}), 400
+    if not os.path.isfile(path):
+        return jsonify({'ok': False, 'error': f'文件不存在：{path}'}), 400
+    try:
+        jid = B.start_job(path, name=str(body.get('name') or ''),
+                          triggers=str(body.get('triggers') or ''),
+                          kind=str(body.get('kind') or 'writing'))
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': f'启动失败：{e}'}), 500
+    return jsonify({'ok': True, 'job': B.job(jid)})
+
+
+@agent_bp.route('/api/skills/job')
+def api_skill_job():
+    from agent import book2skill as B
+    jid = (request.args.get('id') or '').strip()
+    j = B.job(jid)
+    if not j:
+        return jsonify({'ok': False, 'error': '没有这个任务（服务重启过？）'}), 404
+    return jsonify({'ok': True, 'job': j})
+
+
+@agent_bp.route('/api/skills/file')
+def api_skill_file():
+    """读技能包里的一个文件（设置页预览用）。"""
+    from agent import skills as SK
+    sid = (request.args.get('sid') or '').strip()
+    rel = (request.args.get('path') or '').strip()
+    text = SK.resource_text(sid, rel)
+    if not text:
+        return jsonify({'ok': False, 'error': '读不到（不是文本文件或路径不对）'}), 404
+    return jsonify({'ok': True, 'path': rel, 'text': text})
 
 @agent_bp.route('/api/chat/upload', methods=['POST'])
 def api_upload():
