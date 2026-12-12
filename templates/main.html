@@ -1026,6 +1026,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 @media(max-width:760px){.mb-grid{grid-template-columns:1fr}.mb-qr img{width:200px;height:200px}#mbHint{display:none}}
 @media(max-width:1100px){.settings-toolbar{position:static}.form-grid{grid-template-columns:1fr}}
 
+/* ================= 知识图谱（新版云图 / 神经图，iframe 内嵌） ================= */
+.nb-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.nb-title{display:flex;align-items:baseline;gap:10px;min-width:0;flex-wrap:wrap}
+.nb-title b{font-size:14px;color:#dbe9f5;font-weight:600}
+.nb-title span{font-size:11px;color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw}
+.nb-switch{display:flex;gap:8px;flex-shrink:0}
+#nebulaFrame{display:block;width:100%;height:calc(100vh - 150px);min-height:520px;border:0;border-radius:12px;background:#04070c}
+@media(max-width:760px){.nb-title span{display:none}.nb-bar{margin-bottom:8px}}
+
 /* ================= 对话/检索 ================= */
 .flow-hint{display:flex;align-items:center;gap:9px;padding:9px 14px;margin-bottom:12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02);font-size:11px;color:#9fb4ca;flex-wrap:wrap;line-height:1.6}
 .flow-hint .fh-step{padding:2px 9px;border-radius:6px;background:rgba(77,171,247,.12);color:#bfe0ff;font-size:10.5px;white-space:nowrap}
@@ -1336,19 +1345,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
       <div class="nav-item" data-page="search" onclick="go('search',this)"><span class="ic">⌕</span>语义检索</div>
       <div class="nav-item" data-page="docs" title="知识库文档的添加与下架：上传/同步原始文件，勾选移出库并看入库状态" onclick="go('docs',this)"><span class="ic">▤</span>文档管理<span class="cnt" id="navDocCnt">-</span></div>
       <div class="nav-item" data-page="wiki" title="知识库列表：私有文档库 / 行业标准库 / 学术文献库 / 对话记录库，进入后可读页面并让 LLM 实时更新" onclick="go('wiki',this)"><span class="ic">▥</span>Wiki知识库<span class="cnt" id="navWikiCnt">-</span></div>
-      <div class="nav-item" data-page="graph" onclick="location.href=KB_ROOT+'nebula'" title="知识图谱：星云图 + 左菜单 + 右侧详情/检索，点一颗星看它是什么、跟谁有关"><span class="ic">◉</span>知识图谱</div>
-      <div class="nav-item" data-page="neural" onclick="location.href=KB_ROOT+'neural'" title="知识神经图：一张图看全库构图、主题热度与六类构成比例"><span class="ic">✦</span>知识神经图</div>
-      <div class="nav-item" data-page="mock" onclick="location.href=KB_ROOT+'nebula/nexus'" title="新版云图（按参考视频重做）：层级星链（列式贝塞尔流光）/ 星核总览 / 关系网 三种形式，连真实数据"><span class="ic">◍</span>新版云图<span class="cnt" style="font-size:9px;letter-spacing:.06em">新</span></div>
-      <div class="nav-group">管理</div>
-      <div class="nav-item" data-page="extlib" onclick="go('extlib',this)" title="外部采集库：采集源开关、定时/手动采集、审核入库（站内页，不丢左侧菜单）"><span class="ic">⇩</span>外部采集库</div>
-      <div class="nav-item" data-page="eval" onclick="go('eval',this)"><span class="ic">◫</span>评估与优化</div>
-      <div class="nav-group">历史</div>
+      <div class="nav-item" data-page="nebula" onclick="go('nebula',this)" title="知识图谱（新版云图）：逐层星链 / 星核总览 / 关系网，页内可切到知识神经图"><span class="ic">◉</span>知识图谱</div>
       <div class="nav-item" data-page="conv" onclick="convReset()" title="对话记录：点开后可在左侧按来源（豆包/巴比/DSH）进入，页内顶部也有同样的来源切换"><span class="ic">◷</span>对话记录<span class="cnt" id="navConvCnt">-</span><span class="nav-caret" id="convCaret">▸</span></div>
       <div class="nav-sub" id="convSubNav">
         <div class="nav-sub-item" data-src="doubao" onclick="convFromNav('doubao')"><span><span class="sd" style="background:#4dabf7"></span>豆包</span><span class="n" id="navConvDoubao">-</span></div>
         <div class="nav-sub-item" data-src="babi" onclick="convFromNav('babi')"><span><span class="sd" style="background:#ffd43b"></span>巴比</span><span class="n" id="navConvBabi">-</span></div>
         <div class="nav-sub-item" data-src="dsh" onclick="convFromNav('dsh')"><span><span class="sd" style="background:#86cfae"></span>DSH</span><span class="n" id="navConvDsh">-</span></div>
       </div>
+      <div class="nav-group">管理</div>
+      <div class="nav-item" data-page="eval" onclick="go('eval',this)"><span class="ic">◫</span>评估与优化</div>
       <div class="nav-group" style="margin-top:10px">系统</div>
       <div class="nav-item" data-page="settings" onclick="go('settings',this)"><span class="ic">⚙</span>系统设置</div>
 
@@ -1572,6 +1577,21 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
         </div>
       </section>
 
+      <!-- ============================================================ 4. 知识图谱（新版云图 + 知识神经图） -->
+      <section class="view" id="v-nebula">
+        <div class="nb-bar">
+          <div class="nb-title">
+            <b>知识图谱</b>
+            <span>逐层星链 · 星核总览 · 关系网 —— 点卡片逐级下钻，右侧看这一项的详情与关联</span>
+          </div>
+          <div class="nb-switch">
+            <button class="btn sm primary" id="nbBtnGraph" onclick="nebulaView('graph')">知识图谱</button>
+            <button class="btn sm" id="nbBtnNeural" onclick="nebulaView('neural')">知识神经图</button>
+          </div>
+        </div>
+        <iframe id="nebulaFrame" src="about:blank" title="知识图谱" scrolling="auto"></iframe>
+      </section>
+
       <!-- ============================================================ 4. 知识图谱 -->
       <section class="view" id="v-graph">
         <div class="graph-stats">
@@ -1778,7 +1798,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
           <div class="st-left">
             <button class="btn primary" onclick="saveAllSettings()">💾 保存全部</button>
             <button class="btn" onclick="loadSettings(true)">⟳ 重新载入</button>
-            <a class="btn" href="extlib" target="_blank" rel="noopener">⇩ 外部采集库</a>
             <span class="st-hint">单项修改会自动保存；模型服务在卡片内单独保存</span>
           </div>
           <div class="st-right">
@@ -1787,7 +1806,19 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
           </div>
         </div>
 
-        <div class="set-sec"><span class="no">01</span><b>模型服务</b><span>多服务商 · API Key · 真实连通性测试</span></div>
+        <div class="set-sec"><span class="no">01</span><b>外部采集库</b><span>采集源开关 · 定时/手动采集 · 逐条审核</span></div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-hd">
+            <h3><span class="bar"></span>外部采集库</h3>
+            <div class="pill-row"><button class="btn sm primary" onclick="openExtlib()">打开采集库</button></div>
+          </div>
+          <div style="padding:0 18px 16px;font-size:11.5px;color:var(--dim2);line-height:1.75">
+            行业标准 / 学术文献的采集源开关、定时或手动采集、逐条审核入库都在这里；采集进来的条目在「Wiki知识库」里按库查看。
+            它属于系统配置，所以从左侧菜单挪进了这一页。
+          </div>
+        </div>
+
+        <div class="set-sec"><span class="no">02</span><b>模型服务</b><span>多服务商 · API Key · 真实连通性测试</span></div>
         <div class="card" style="margin-bottom:14px">
           <div class="card-hd">
             <h3><span class="bar"></span>模型服务 <span class="sub" id="providerCount">-</span></h3>
@@ -1813,7 +1844,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
           </div>
         </div>
 
-        <div class="set-sec"><span class="no">02</span><b>生成参数</b><span>影响知识抽取 / 知识页生成</span></div>
+        <div class="set-sec"><span class="no">03</span><b>生成参数</b><span>影响知识抽取 / 知识页生成</span></div>
         <div class="set-grid" style="margin-bottom:14px">
           <div class="card">
             <div class="card-hd"><h3><span class="bar"></span>知识生成</h3><span class="sub">knot.py / night_worker.py 读取</span></div>
@@ -1843,7 +1874,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
           </div>
         </div>
 
-        <div class="set-sec"><span class="no">03</span><b>自动任务</b><span>夜间窗口 / 对话同步</span></div>
+        <div class="set-sec"><span class="no">04</span><b>自动任务</b><span>夜间窗口 / 对话同步</span></div>
         <div class="set-grid" style="margin-bottom:14px">
           <div class="card">
             <div class="card-hd"><h3><span class="bar"></span>夜间调度</h3><span class="sub" id="schedBadge">-</span></div>
@@ -1886,7 +1917,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
           </div>
         </div>
 
-        <div class="set-sec"><span class="no">04</span><b>图谱与关联</b><span>knowledge_evolve / 图谱页</span></div>
+        <div class="set-sec"><span class="no">05</span><b>图谱与关联</b><span>knowledge_evolve / 图谱页</span></div>
         <div class="card" style="margin-bottom:14px">
           <div class="card-hd"><h3><span class="bar"></span>图谱与关联</h3><span class="sub">控制知识网络构建与展示</span></div>
           <div class="set-grid" style="gap:0 24px">
@@ -1913,7 +1944,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
           </div>
         </div>
 
-        <div class="set-sec"><span class="no">05</span><b>上传与文档</b><span>收件箱 / 文档库 / 自动入库</span></div>
+        <div class="set-sec"><span class="no">06</span><b>上传与文档</b><span>收件箱 / 文档库 / 自动入库</span></div>
         <div class="card" style="margin-bottom:14px">
           <div class="card-hd"><h3><span class="bar"></span>文件上传</h3><span class="sub">拖拽或点击</span></div>
           <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()"
@@ -1949,7 +1980,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
           </div>
         </div>
 
-        <div class="set-sec"><span class="no">06</span><b>手动执行</b><span>后台运行，不阻塞页面</span></div>
+        <div class="set-sec"><span class="no">07</span><b>手动执行</b><span>后台运行，不阻塞页面</span></div>
         <div class="card" style="margin-bottom:14px">
           <div class="card-hd"><h3><span class="bar"></span>手动执行</h3><span class="sub" id="taskHint">任务在后台运行，不阻塞页面</span></div>
           <div class="task-btns">
@@ -1962,7 +1993,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
           <div id="taskStatus" style="margin-top:11px;font-size:11px;color:var(--dim);line-height:1.9"></div>
         </div>
 
-        <div class="set-sec"><span class="no">07</span><b>移动端配置</b><span>手机接入 · 微信扫码配对 / 飞书 / 企业微信 / QQ</span></div>
+        <div class="set-sec"><span class="no">08</span><b>移动端配置</b><span>手机接入 · 微信扫码配对 / 飞书 / 企业微信 / QQ</span></div>
         <div class="card" style="margin-bottom:14px">
           <div class="card-hd">
             <h3><span class="bar"></span>移动端配置</h3>
@@ -2075,7 +2106,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 /* =====================================================================
    全局状态与工具
    ===================================================================== */
-const TITLES={dash:['知识工作台','Knowledge Workspace'],docs:['文档管理','原始文件 · Raw Files'],wiki:['Wiki知识库','知识库列表 · Libraries'],graph:['知识图谱','Knowledge Graph'],agent:['知识问答','Knowledge Q&A'],eval:['评估与优化','Quality & Evaluation'],settings:['系统设置','System Settings'],conv:['对话记录','Conversation Archive'],extlib:['外部采集库','External Collection'],search:['语义检索','Semantic Search']};
+const TITLES={dash:['知识工作台','Knowledge Workspace'],docs:['文档管理','原始文件 · Raw Files'],wiki:['Wiki知识库','知识库列表 · Libraries'],graph:['知识图谱','Knowledge Graph'],agent:['知识问答','Knowledge Q&A'],eval:['评估与优化','Quality & Evaluation'],settings:['系统设置','System Settings'],conv:['对话记录','Conversation Archive'],extlib:['外部采集库','External Collection'],search:['语义检索','Semantic Search'],nebula:['知识图谱','Knowledge Graph · Nebula']};
 const COLORS={source:'#cf8fa6',entity:'#79b9e6',concept:'#86cfae',conversation:'#ddc38c',decision:'#a99ae8',idea:'#dda78a'};
 const TYPE_NAMES={source:'文档',entity:'实体',concept:'概念',conversation:'对话',decision:'决策',idea:'想法'};
 const TYPE_ICONS={source:'▤',entity:'◈',concept:'◇',conversation:'◷',decision:'◆',idea:'✦'};
@@ -2147,6 +2178,7 @@ function go(id,el){
   syncGraphPoll();  $('contentArea').scrollTop=0;
   if(id==='docs')fsEnsure();
   if(id==='extlib'){const f=$('extlibFrame');if(f&&f.src.indexOf('extlib')<0)f.src='extlib?embed=1';}
+  if(id==='nebula')nebulaView(APP_NB_VIEW||'graph');
   if(id==='wiki'){if(WLIB.key)openLib(WLIB.key);else loadLibraries();}
   if(id==='graph'){graphFitHeight();syncGraphBreath();setTimeout(async()=>{
     const prev=JSON.stringify(GRAPH_CFG);
@@ -7281,6 +7313,26 @@ function setConvSrc(k){
 function convFromNav(k){
   CONV_SRC=k||'';
   go('conv',document.querySelector('[data-page=conv]'));
+}
+/* ---------------- 知识图谱（iframe：新版云图 / 知识神经图） ----------------
+   两套视图放进同一个站内页：左侧菜单始终是主站这一份。以前点「知识图谱」是整页跳到
+   /nebula/nexus，跳过去换成那条页自己的左栏；/neural 更干脆没有左栏、回不去。
+   embed=1 让被嵌页面收掉自己的左栏与品牌，只留内容。 */
+var APP_NB_VIEW='';
+var NEBULA_URLS={graph:'nebula/nexus?embed=1',neural:'neural?embed=1'};
+function nebulaView(k){
+  k=(k==='neural')?'neural':'graph';
+  APP_NB_VIEW=k;
+  const f=$('nebulaFrame');
+  if(f&&f.getAttribute('data-nb')!==k){f.src=NEBULA_URLS[k];f.setAttribute('data-nb',k);}
+  const g=$('nbBtnGraph'),n=$('nbBtnNeural');
+  if(g)g.className='btn sm'+(k==='graph'?' primary':'');
+  if(n)n.className='btn sm'+(k==='neural'?' primary':'');
+}
+/* 外部采集库已并入系统设置：从设置页进入，左侧保持「系统设置」高亮，不另开窗口 */
+function openExtlib(){
+  const el=document.querySelector('.nav-item[data-page=settings]');
+  go('extlib',el||document.querySelector('[data-page=settings]'));
 }
 function convReset(){
   CONV_SRC='';
