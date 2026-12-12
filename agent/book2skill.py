@@ -293,9 +293,10 @@ def assemble_body(title: str, summaries: list[str], chapters: list[dict], *,
 # --- 5) 编排 ---------------------------------------------------------------
 
 def _slug(name: str, fallback: str = 'book') -> str:
-    s = re.sub(r'[^A-Za-z0-9]+', '-', (name or '')).strip('-').lower()
+    """书名直接当 id：中文保留（转成拼音没人认得出来），只把空白和符号换成连字符。"""
+    s = re.sub(r'[^\w]+', '-', (name or ''), flags=re.UNICODE).strip('-')
     if not s:
-        s = 'book-' + uuid.uuid4().hex[:6]
+        s = fallback + '-' + uuid.uuid4().hex[:6]
     return s[:40]
 
 
