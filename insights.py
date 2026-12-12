@@ -713,12 +713,24 @@ def model_status():
         out['configured'] = bool(k)
         out['base_url'] = base
         t = time.time()
+        # 探针预算 5 个 token 对推理模型是假阴性：思维链把 5 个全吃掉、正文为空，
+        # finish_reason=length → 被当成「连不上」，系统设置红着、accept.sh 报红。
+        # 2026-12-12 实测 deepseek-v4-flash：5 tokens 必空，256 tokens 1.1 秒回「OK」。
+        # 给足预算（64，空则翻倍重试一次），并兜住「思维链占满预算」这种其实是通的回复。
         llm_client.chat([{'role': 'user', 'content': '只回复OK'}], model=model,
-                        temperature=0, max_tokens=5, retries=1)
+                        temperature=0, max_tokens=64, retries=2)
         out['connected'] = True
         out['latency_ms'] = round((time.time() - t) * 1000)
     except Exception as e:
-        out['error'] = str(e)[:160]
+        msg = str(e)
+        # reasoning_tokens>0 说明模型真回了、只是正文被思维链挤光：通道与 Key 都正常。
+        m = re.search(r'reasoning_tokens=(\d+)', msg)
+        if m and int(m.group(1)) > 0:
+            out['connected'] = True
+            out['latency_ms'] = round((time.time() - t) * 1000)
+            out['note'] = '推理模型思维链占满预算，通道正常'
+        else:
+            out['error'] = msg[:160]
     with _lock:
         _cache[key] = (time.time(), out)
     return out
