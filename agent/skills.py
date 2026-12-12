@@ -46,7 +46,8 @@ BODY_INJECT_LIMIT = 8000
 INDEX_LIMIT_CHARS = 1600
 INDEX_LIMIT_SKILLS = 60
 
-_ID_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]{0,47}$')
+# 技能 id 允许中文：书的名字本来就该原样用，转成拼音反而没人认得出来。
+_ID_RE = re.compile(r'^[A-Za-z0-9\u4e00-\u9fa5][A-Za-z0-9_.\-\u4e00-\u9fa5]{0,47}$')
 _FM_RE = re.compile(r'^---\s*\n(.*?)\n---\s*\n', re.S)
 _STATE_LOCK = None
 
