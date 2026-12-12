@@ -73,11 +73,14 @@ def log(msg: str) -> None:
 
 def skill_dirs() -> list[tuple[str, str]]:
     """返回 [(目录, 来源标记)]，先内置后用户目录（用户覆盖内置）。"""
+    builtin = os.path.realpath(os.path.join(config.BASE, 'skills'))
     out: list[tuple[str, str]] = []
     for d in (os.path.join(config.BASE, 'skills'),
               os.path.join(config.AGENT_HOME, 'skills')):
-        if os.path.isdir(d):
-            out.append((d, 'builtin' if d.startswith(config.BASE) else 'user'))
+        if not os.path.isdir(d):
+            continue
+        # 注意：data/agent/skills 也在 config.BASE 下面，不能用 startswith(BASE) 判内置
+        out.append((d, 'builtin' if os.path.realpath(d) == builtin else 'user'))
     return out
 
 
