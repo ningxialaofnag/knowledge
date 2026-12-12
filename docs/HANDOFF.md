@@ -1,7 +1,52 @@
 # 知识中枢 · 交接单（HANDOFF）
 
-更新时间：**2026-12-11 23:28**（lead 接续）　｜　写单原因：微信里这一轮上下文太长，用户用 `/new` 开新会话。
+更新时间：**2026-12-12 08:20**（lead 接续）　｜　写单原因：设置页新增「移动端配置」，交接最近一节 0.0.26。
 新会话**没有**上一轮的对话记忆，只有这份文件和 `~/.dsh` 里的记忆快照 —— 先读完再动手。
+
+## 0.0.26 2026-12-12 08:0x 「系统设置里做一个『移动端配置』，微信配对、飞书配对、QQ 配对，一点出来一个码，一扫就连上」
+
+设置页原来**没有任何手机接入入口**。`channels/` 里 12-05 就写好了 iLink 微信扫码登录、飞书、企业微信三个适配器，但要用只能 SSH 进去 `./channels/channel.sh start wechat`，再去日志里翻二维码链接 —— 用户看不到，也谈不上「扫一下就通」。
+
+现在设置页多了 **07 移动端配置**（`templates/main.html`），四张渠道卡：
+
+| 渠道 | 现在能做什么 | 前提 |
+|---|---|---|
+| 微信 | **点「扫一扫配对」→ 弹二维码 → 手机扫 → 微信里点确认 → 自动变「已连接」** | 无。iLink 协议在本仓库 `channels/node/src/vendor/weixin/` |
+| 飞书 | 「填写凭据」保存 App ID / Secret；配好后「切换到该通道」 | 要有企业自建应用 + 公网回调（飞书没有扫码登录机器人的接口） |
+| 企业微信 | 同上，5 个凭据 | 自建应用 + 公网回调 |
+| QQ | 卡上直接写「官方没有扫码授权、通道侧适配器未实现」 | ——（不做一个点了没反应的按钮） |
+
+另加 **手机访问**：显示 `http://<局域网IP>:8765` + 一个码，扫一下就在手机浏览器打开手机版。
+
+后端是新文件 `mobile_pair.py`（像 `web_ext` 那样 try-register，坏了不拖垮主站）：
+
+| 路由 | 作用 |
+|---|---|
+| `GET /api/mobile/channels` | 四渠道真实状态 + 手机访问地址 |
+| `POST /api/mobile/wechat/pair` | 后台拉通道 → 出码（实测 4.5 秒） |
+| `GET /api/mobile/wechat/status` | `starting/waiting/scanned/confirmed/expired/error` + 倒计时 |
+| `GET /api/mobile/qr?channel=wechat\|lan` | 460×460 PNG（qrcode 库直出） |
+| `POST /api/mobile/config` | 飞书/企微凭据（白名单字段、0600） |
+| `POST /api/mobile/channel/switch` | 切换到飞书/企微通道（后台重启） |
+
+两个实现细节值得记：
+
+1. **二维码自己画，不截网页**：iLink 的 `qrcode_img_content` 是**扫码网页地址**，老实现用 chromium 截网页（760×860，码只占中间一块，每次刷新起 1~2 个浏览器进程）。现在 `wechat.mjs` 在 `KB_QR_SCREENSHOT=0` 时只落链接，网页端用 qrcode 库画 460×460 —— 出码从「1~2 秒 + 浏览器」降到 **0.2 秒**（08:07:27.386 日志：`二维码已存成链接（网页端直接渲染，不截网页）`）。
+2. **RLock 而不是 Lock**：`_start_pair()` 原本在锁内调 `_wechat_state()`，后者也要同一把锁 → 自锁，`/api/mobile/wechat/status` 永久挂死（修前 `curl -m 20` 超时无响应）。改成 `RLock` +「锁内只读、锁外算状态/起线程」，修后 23ms。
+
+**证据**：
+- `curl /api/mobile/channels` → `wechat=waiting / feishu=unconfigured / wecom=unconfigured / qq=unsupported`；`lan={"ip":"192.168.1.18","port":8765,"url":"http://192.168.1.18:8765","qr":"/api/mobile/qr?channel=lan&v=…"}`
+- `curl /api/mobile/qr?channel=wechat` → `200 image/png 2540` 字节；OpenCV `QRCodeDetector.detectAndDecode()` 解出的字符串与 `data/agent/channel/wechat/auth/qrcode.txt` **逐字相同**（`https://liteapp.weixin.qq.com/q/7GiQu1?qrcode=…&bot_type=3`）
+- 出码链路：`08:07:25 restart` → `08:07:27.203 请用微信扫码：https://liteapp…` → `08:07:27.386 二维码已存成链接`
+- 截图：`docs/shots/mobile/{desk_section,desk_pair,desk_feishu_form,phone_section,phone_pair,phone_lan_qr}.png`
+- 台账：`docs/ISSUES.md` S-51 / S-51b
+- 巡检：见下方「本次巡检」
+
+**没验证到的（不许当已验证）**：手机真扫一次 → `confirmed → token.json → 已连接` 这一段还没在真机上跑过。代码路径（`loadToken` / 健康口 `loggedIn` / `token.json`）都在，但**只有真扫成功一次才算数**。
+
+**已知取舍**：
+- 通道进程登录态只在「点配对」时启动；5 分钟没人扫，node 会自己超时退出，页面显示「已过期 → 换一张」。watchdog 的 `enabled` 标记还在，cron 会每 2 分钟尝试自愈（无害，但会重复调 iLink 出码接口）。
+- 「手机访问」二维码那块在 390px 上，码在左、按钮靠右，中间有段空白，不影响使用，下一轮可以贴紧。
 
 ## 0.0.25 2026-12-11 22:5x~23:2x 「我传了文件，它应该马上入库呀，怎么没动？」（S-50 / S-50b）
 

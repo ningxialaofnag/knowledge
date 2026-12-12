@@ -2224,3 +2224,18 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 - **按钮**：`document.querySelectorAll('.fs-ops button')` → `['＋ 添加文件','⊞ 上传整个文件夹','▣ 新建文件夹','⌕ 查重当前目录','⇄ 移动','🗑 删除','⟳ 更新知识库','已下架 2']`；控制台 0 报错。
 - **巡检**：`tools/ui/audit.py`（17 页 × 13 档视口，含 nexus 星图 26 卡/星链 39 卡）末行 **`== FAIL: 0 ==`**，318 行全 ok。
 - **接口**：`GET /api/ingest/progress?force=1` → `compile={'compiled':3495,'backlog':2064,'percent':62.87,'running':True,'done_now':12,'total_now':30,'ok_now':9,'fail_now':3}`。
+
+## 2026-12-12 08:xx 用户：「系统设置里要有个『移动端配置』，微信配对、飞书配对、QQ 配对，一点出来一个码，一扫就连上」
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-51 | 系统设置里**没有**任何「移动端 / 手机接入」入口。通道能力其实早就写好了（`channels/` 里 12-05 就有 iLink 扫码登录、飞书、企微三个适配器），但要用只能 SSH 进去 `./channels/channel.sh start wechat`，再去 `logs` 里翻二维码链接 —— 用户的原话是「一点出来一个码，一扫就连上」 | ①`channels/` 是一套独立的 Node 服务，**从没接到设置页上**：`app.py` 里连一条 `/api/mobile/*` 都没有 ②扫码登录只在 `wechat.mjs` 的 `ensureToken()` 里触发，二维码落在 `data/agent/channel/wechat/auth/`，没有任何 HTTP 出口 ③设置页也没有渠道状态的概念（通道在不在跑、有没有登录态，页面上看不出来） | ①新增 `mobile_pair.py`（独立模块，`app.py` 里像 `web_ext` 那样 try-register，坏了不拖垮主站）②`GET /api/mobile/channels`：四家渠道的真实状态（微信/飞书/企微/QQ），微信读健康口 `adapterDetail.loggedIn` + `token.json`，另两家读凭据文件③`POST /api/mobile/wechat/pair`：后台线程 `channel.sh restart wechat` 拉起通道 → 轮询 `qrcode.txt` 落盘（实测 **4.5 秒**出码）→ 返回 `waiting` ④`GET /api/mobile/wechat/status`：实时推算 `starting/waiting/scanned/confirmed/expired/error`，`scanned` 靠日志里 `QR scanned` 且时间戳晚于本次开始 ⑤`GET /api/mobile/qr`：本地 `qrcode` 库直出 460×460 PNG（**不再截网页**，见 S-51b）⑥设置页新增 **07 移动端配置**：四张渠道卡 + 「扫一扫配对」弹窗（二维码/倒计时/换一张/已连接态）+ 「手机访问」二维码；飞书/企微给凭据表单（`POST /api/mobile/config`，白名单字段、0600），QQ 如实写「官方没有扫码授权、适配器未实现」，不放点了没反应的按钮 | 已修 |
+| S-51b | 实现过程中撞到的两个真问题：①`POST /api/mobile/wechat/pair` 在「已有配对线程在跑」时会把整站这一个接口**永久挂死** ②图标二维码一直是 chromium 截 iLink 扫码网页存成 PNG（760×860），二维码只占中间一块，且每次刷新起 1~2 个浏览器进程 | ①`_start_pair()` 在 `with _LOCK:` 里 `return _wechat_state()`，而 `_wechat_state()` 自己也要 `with _LOCK` —— `threading.Lock` 不可重入，自锁；锁被永久占住后连 `/api/mobile/channels` 一起卡死（实测 `curl` 20 秒无响应）②`wechat.mjs` 的 `renderQrUrl` 只认 `image/*` 才直接存，iLink 这个 URL 返回的是**扫码网页**，于是退到 chromium `--screenshot` | ①两层都改：`_LOCK` 换 `RLock`，且 `_start_pair` 改成「锁内只读+置标志、锁外算状态/起线程」②`wechat.mjs` 加 `KB_QR_SCREENSHOT=0` 短路（网页端已经能画干净码）；`channel.sh` 拉通道时默认设成 0。实测出码耗时从「截图 1~2 秒 + 起浏览器」降到 **0.2 秒**，日志 `二维码已存成链接（网页端直接渲染，不截网页）` | 已修 |
+
+证据：
+- **接口全通**：`curl /api/mobile/channels` → 200，四渠道 `wechat=waiting / feishu=unconfigured / wecom=unconfigured / qq=unsupported`，`lan={"ip":"192.168.1.18","port":8765,"url":"http://192.168.1.18:8765","qr":"/api/mobile/qr?channel=lan&v=…"}`。
+- **二维码是真的能扫**：`curl /api/mobile/qr?channel=wechat` → `200 image/png 2540` 字节；同一张图用 OpenCV `QRCodeDetector.detectAndDecode()` 解出来 **恰好等于** `qrcode.txt` 里的 `https://liteapp.weixin.qq.com/q/7GiQu1?qrcode=…&bot_type=3`（`decoded ok: True`）。手机访问码同理（`naturalWidth=319`，页面显示 92px）。
+- **出码链路**：08:07:25 `channel.sh restart wechat` → 08:07:27.203 `请用微信扫码：https://liteapp…` → 08:07:27.386 `二维码已存成链接（网页端直接渲染，不截网页）`；`/health` 返回 `adapter:"wechat"`、`adapterDetail:{loggedIn:false,...}`。
+- **死锁修复前后**：修前 `curl -m 20 /api/mobile/wechat/status` **超时无响应**；修后 `23ms`、`/api/mobile/channels` `151ms`。
+- **界面**：`docs/shots/ui-audit/` 已重跑（末行 FAIL 见交接单）；桌面 1440×900 与手机 390×844 实拍见 `docs/shots/mobile/`。
+- **未在真机验证的部分**：扫码之后 `confirmed → token.json → 已连接` 这一段需要用户手机实际扫一次；代码路径（`loadToken`/健康口 `loggedIn`/`token.json`）都已在 `wechat.mjs` 里存在，但**只有扫过一次才算证明**。本条在用户扫通之前不标「已验收」，只标「已修」。
