@@ -73,6 +73,9 @@
   }
   .sess .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sess .ts{flex:none;font-size:10.5px;color:var(--caption);font-variant-numeric:tabular-nums}
+  /* 来源标记：微信/飞书里开的对话在这里也能接着聊，标一下省得认错 */
+  .sess .ch{flex:none;font-size:10px;line-height:16px;padding:0 5px;border-radius:5px;
+    color:var(--caption);background:rgba(255,255,255,.07);letter-spacing:.02em}
   .sess:hover{background:rgba(255,255,255,.06);color:var(--text2)}
   .sess.on{background:rgba(255,255,255,.09);color:var(--text)}
   .sess.on .ts{color:var(--text3)}
@@ -1084,7 +1087,10 @@ async function loadSessions(){
       const el = document.createElement('div');
       el.className = 'sess' + (s.id === SID ? ' on' : '');
       const title = s.title || ('会话 ' + String(s.id).slice(-6));
-      el.innerHTML = `<span class="t">${esc(title)}</span><span class="ts">${hm(ts)}</span>`;
+      const tag = ({wechat:'微信',feishu:'飞书',wecom:'企微',qq:'QQ'})[s.channel] || '';
+      el.innerHTML = `<span class="t">${esc(title)}</span>`
+        + (tag ? `<span class="ch">${esc(tag)}</span>` : '')
+        + `<span class="ts">${hm(ts)}</span>`;
       el.title = title;
       el.onclick = () => openSession(s.id);
       box.appendChild(el);
