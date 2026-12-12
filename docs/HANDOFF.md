@@ -1,7 +1,40 @@
 # 知识中枢 · 交接单（HANDOFF）
 
-更新时间：**2026-12-12 16:4x**（lead 接续）　｜　写单原因：第二轮系统审计（0.0.30，门禁全绿之后又查出 8 条），其上为 0.0.29 全量审计。
+更新时间：**2026-12-12 17:3x**（lead 接续）　｜　写单原因：第三轮看护闭环（0.0.31，用户问「功能都闭环了吗」），其上为 0.0.30 第二轮审计、0.0.29 全量审计。
 新会话**没有**上一轮的对话记忆，只有这份文件和 `~/.dsh` 里的记忆快照 —— 先读完再动手。
+
+## 0.0.31 2026-12-12 17:2x 第三轮：看护闭环（用户问「功能都闭环了吗」）
+
+用户原话：「这个系统还需要做什么样的改进吗？所有的功能都闭环了吗？所有的功能都没有问题吗？……如果有的话，那就抓紧时间提出方案，做出计划，我们把它搞完搞完善」。
+
+**先回答「闭环了吗」**：功能本身没有坏的——前端调用的 92 个 `/api` 端点在后端 154 条路由里**一条都不缺**（幽灵调用 0），全仓没有「建设中/敬请期待」的占位页，四道门禁 + `doctor` 全绿。**但「没坏」不等于「闭环」**：坏掉没人知道的地方有三处，已修（S-75 / S-76 / S-76b）：
+
+| 编号 | 一句话 | 修法 |
+|---|---|---|
+| S-75 | `scripts/dsh_guard.sh` 的自动重启**从写下起就没成功过**（cron 里的 kevin 没有 polkit 授权，15:24 实测 `Interactive authentication required`） | restart 失败后退化成 TERM 主进程（`User=kevin`，`kill -0` 已验），靠 `Restart=always` 重建 |
+| S-76 | 体检「调度心跳」只查 3 条，cron 实际有 19 条 | `doctor.py` 换 `_CRON_WATCH` 表（16 条），合并一行报，沉默的才单列 |
+| S-76b | `kb_entry_health.sh` 正常时一声不响，无法判断 cron 是否拉起过 | 每轮写 `logs/.entry_health.heartbeat` |
+
+顺手清掉 S-50b 的最后遗留：设置页 4 类 emoji 方块（`.fx-badge::before` 画圆点，不依赖 emoji 字体）。
+
+**验收**（下任先复跑）：
+```
+./venv/bin/python doctor.py | grep 定时链路        # 16 条全部有心跳
+./venv/bin/python tests/test_audit_1212.py          # [6] 假 systemctl 端到端验 TERM 自愈
+./venv/bin/python tools/ui/audit.py --quick         # == FAIL: 0 ==
+mv logs/compact.log logs/x && ./venv/bin/python doctor.py | grep 定时链路   # 应报「从没写过」
+mv logs/x logs/compact.log
+```
+
+**还剩什么（按优先级；P1 是这一轮暴露出来的）**
+- **P1 `doctor` 自己的看护**：它挂了就没人跑体检。做法：`health_guard.sh` 每轮检查 `logs/.doctor.heartbeat`（让 doctor 每轮开头 touch），超过 2 小时告警 + 补跑一次。
+- **P1 WARN 历史**：doctor 的 WARN 只写 `/tmp/kb_doctor.out`（重启被清），没人看就消失了。做法：把 WARN/FAIL 行按「同一行 24 小时只记一次」追加到 `logs/doctor-warn.log`。
+- **P2 `/api/agent/ask` 是旧版问答**（`insights.agent_answer`），前端与脚本 0 引用，与 `/api/ask` 重复且更弱 → 删除，或留一行 deprecated 日志。
+- **P2 无测试的核心模块**：`mobile_pair`（手机配对/微信通道）、`graph_build`、`conv_graph`、`scripts/dsh_guard.sh`。
+- **P3 Q-125 DSH iframe 内嵌**：要重启 `dsh-web`，会断掉正在用的会话，等用户定时机。
+- **P3 星图遗留 10 项**（`docs/ISSUES.md` 1672 行）：性能目标、逐级出现、真机触屏、两页引擎各一份。
+- **P4 用户操作**：Q-107 模型密钥、Q-108 应用中心 `trim.openclaw` 残留条目。
+- **环境（代码侧无解）**：本机只有一块盘，数据/代码/备份同盘；对话语料里有 API Key 原文。
 
 ## 0.0.30 2026-12-12 16:xx 第二轮审计：门禁全绿之后，问题在门禁照不到的地方
 
