@@ -99,6 +99,11 @@ class Deck:
         from pptx import Presentation
         from pptx.util import Inches
         self.prs = Presentation()
+        try:                      # 演示文稿属性里写作者/版权
+            import config as _cfg
+            _cfg.stamp_office_props(self.prs, '演示文稿')
+        except Exception:         # noqa: BLE001
+            pass
         self.prs.slide_width = Inches(SLIDE_W)
         self.prs.slide_height = Inches(SLIDE_H)
         self.accent = accent

@@ -733,7 +733,9 @@ def health():
                             'docs': None, 'chunks': None, 'nodes': None, 'edges': None,
                             'uptime_s': round(time.time() - START_TIME, 1),
                             'rss_mb': rss_mb, 'stats_age_s': None,
-                            'time': time.strftime('%Y-%m-%d %H:%M:%S')})
+                            'time': time.strftime('%Y-%m-%d %H:%M:%S'),
+                            'owner': config.OWNER, 'version': config.VERSION,
+                            'copyright': config.COPYRIGHT})
         try:
             data = _collect_health_snapshot()
             age = 0.0
@@ -747,7 +749,25 @@ def health():
                     'nodes': data['nodes'], 'edges': data['edges'],
                     'uptime_s': round(time.time() - START_TIME, 1),
                     'rss_mb': rss_mb, 'stats_age_s': age,
-                    'time': time.strftime('%Y-%m-%d %H:%M:%S')})
+                    'time': time.strftime('%Y-%m-%d %H:%M:%S'),
+                    'owner': config.OWNER, 'version': config.VERSION,
+                    'copyright': config.COPYRIGHT})
+
+
+@app.route('/api/about')
+def api_about():
+    """版权/归属信息：设置页「关于与版权」卡与页脚都从这里取，改一处全站生效。"""
+    return jsonify({
+        'ok': True,
+        'owner': config.OWNER,
+        'org': config.ORG,
+        'product': config.PRODUCT,
+        'version': config.VERSION,
+        'copyright': config.COPYRIGHT,
+        'copyright_line': config.copyright_text(),
+        'license': '保留所有权利（All rights reserved）；未经作者书面同意，不得复制、转售或以作者名义对外发布。',
+        'endpoints': ['/api/health', '/api/version', '/api/about'],
+    })
 
 
 @app.route('/api/stats')

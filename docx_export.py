@@ -48,6 +48,11 @@ def _heading(doc, text, level=1):
 def build_materials(data, out_dir=None):
     """data: qa_engine.materials() 的返回。返回生成的 docx 路径。"""
     doc = Document()
+    try:                          # 文档属性写作者/版权
+        import config as _cfg
+        _cfg.stamp_office_props(doc, '素材汇编')
+    except Exception:             # noqa: BLE001
+        pass
     sec = doc.sections[0]
     sec.top_margin = sec.bottom_margin = Pt(72)
     sec.left_margin = sec.right_margin = Pt(80)
