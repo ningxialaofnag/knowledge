@@ -10,6 +10,7 @@ os.environ.setdefault('OMP_NUM_THREADS', os.environ.get('OCR_THREADS', '6'))
 # 就把整个进程的 OCR 打到永久半初始化（ADR-64 有完整事故链与实测复现）。
 # 逻辑统一在 paddle_boot.py（它不 import 项目内任何模块），这里只负责先调用它。
 import paddle_boot  # noqa: E402  —— 必须早于任何 paddle/paddleocr 导入
+import plat  # noqa: E402  平台判定：macOS 走系统 Vision，不用 paddle
 
 _PADDLE_CACHE = os.environ.get('PADDLE_HOME') or ''
 import warnings
@@ -76,7 +77,20 @@ def release_ocr():
 
 
 def ocr_image(path):
-    """识别单张图片"""
+    """识别单张图片。
+
+    macOS 上不碰 paddle：paddlepaddle 没有 arm64 轮子，走系统自带的 Vision 框架
+    （见 ocr_mac.py）。上层 ocr_pdf / ocr_docx 只认这个函数，所以这里分派一次就够。
+    """
+    if plat.IS_MAC:
+        try:
+            import ocr_mac
+            return ocr_mac.ocr_image(path)
+        except TimeoutError:
+            raise
+        except Exception as e:                 # noqa: BLE001
+            ru.log.warning('Vision OCR 失败 %s: %s', os.path.basename(path), str(e)[:120])
+            return ''
     try:
         ocr = get_ocr()
         results = ocr.predict(path)

@@ -2738,3 +2738,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 新增 `plat.py` 作唯一收口（`self_cpu_seconds` / `sys_cpu_times` / `rss_mb` / `thread_count` / `read_temp_c`）：Linux 走原读法、数字不变；macOS 用 `getrusage`，读不到返回 None/0（调用方原本把 None 当「不拦」）。`bulk_ingest` 四个读取函数改为委派，采样里的 `/CLK_TCK` 换算删掉（plat 直接给秒） |
 | 证据 | `bulk_ingest.py --limit 5 --no-ocr` → 4 篇全成功、"向量库来源=4"、无异常退出；采样行 `CPU=154.1%(单核)=12.8%(整机8核) RSS=697MB 温度=?`；ONNX `CPUExecutionProvider(threads=4)` 在 arm64 出向量；向量检索三问 top-1 全对（投标保证金→招投标、会议决定→会议纪要、二号主变检修→设备检修）；混合检索 `vec_score=0.639 / kw_score=5.22 / matched=向量+关键词` |
 | 状态 | macOS 分支 `macos` 已提交 `8723c51`（未上线 NAS） |
+
+### S-108 macOS 版第三步：OCR 换成系统 Vision，扫描件入库跑通
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-108 |
+| 现象 | 扫描 PDF 入队后必失败：先是 `引擎异常 … No module named 'paddle'`，跳过 paddle 配置后又变成 `No module named 'PIL'`，队列里那份永远入不了库 |
+| 根因 | OCR 绑死在 paddleocr 上，而 paddlepaddle 官方没有 macOS arm64 轮子；且 `bulk_ingest.ocr_pdf` 自己又实现了一遍「渲染逐页 + 调 `ocr_engine.get_ocr()` + `import PIL`」，与 `ocr_engine.ocr_pdf` 重复，平台分派点散在两处 |
+| 修法 | ①新增 `ocr_mac.py`：用系统 **Vision**（`VNRecognizeTextRequest`，语种 zh-Hans/zh-Hant/en-US，accurate 级）识别图片，按行高中位数分行、行内按 x 排序还原阅读顺序，提供与 `ocr_engine.ocr_image` 同签名的 `ocr_image(path)` ②`ocr_engine.ocr_image` 在 macOS 上分派到它 ③`bulk_ingest.configure_paddle()` 在 macOS 上只钉 `OCR_THREADS` 后直接返回，不 import paddle ④`bulk_ingest.ocr_pdf` 在 macOS 上整份交给 `ocr_engine.ocr_pdf`（返回签名不变） ⑤新增 `deploy/requirements-mac.txt`（核心依赖 + pymupdf + pyobjc-framework-Vision） |
+| 证据 | 单图：截图 OCR 出 17 行中文（"知识神经图 / 实时同步 / 入库流水线"等）；扫描件：造一份无文字层 PDF（`get_text()` 长度 0），`ocr_engine.ocr_pdf` 返回 6 行且与原文逐字对齐（仅"的"误识为"昀"）；全链路：`bulk_ingest --ocr-only` → `[OCR 1/1] ✓ 测试-扫描件.pdf | 1块 | 0.6s`，向量库来源 4→5；检索"巡视周期多久一次" top-1 = 测试-扫描件.pdf（0.735） |
+| 状态 | macOS 分支 `macos` 已提交（未上线 NAS，NAS 仍走 paddle 那一支） |

@@ -1,0 +1,21 @@
+# 知识中枢 · macOS 版依赖（Apple 芯片 arm64 / Python 3.12）
+#
+# 装法（在项目根目录）：
+#   ./venv/bin/pip install -i https://pypi.tuna.tsinghua.edu.cn/simple -r deploy/requirements-mac.txt
+#
+# 与 NAS 的关系：核心依赖是同一套（requirements-server.txt，都有 arm64 轮子），
+# 下面只列 macOS 上**多出来**的三件，以及**少了**的那一件。
+
+-r requirements-server.txt
+
+# PDF → 图片：OCR 扫描件时逐页渲染。pymupdf 自带 arm64 轮子，不需要装 poppler。
+pymupdf==2.2
+
+# OCR：用系统自带的 Vision 框架，不装 paddleocr。
+# 为什么：paddlepaddle 官方没有 macOS arm64 轮子，源码编译要整套 C++ 工具链；
+# 且 PaddleOCR 实例常驻约 1.1GB，不适合桌面应用。
+pyobjc-framework-Vision==13.1
+
+# 注意：NAS 版 OCR 用 paddleocr / paddlex，**macOS 版不装也不需要**。
+# 相关代码在 ocr_engine.ocr_image() 里按平台分派（macOS 走 ocr_mac.py），
+# bulk_ingest.configure_paddle() 在 macOS 上直接跳过。
