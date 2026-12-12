@@ -594,10 +594,12 @@ async function uploadFiles(files){
   renderAttachments();
 }
 
-async function ensureSession(){
+async function ensureSession(title){
   if (SID) return SID;
+  // 建会话时就把第一句当标题带上，否则侧栏会一直显示「会话 abc123」
   const r = await fetch('/api/chat/session', {method:'POST',
-    headers:{'Content-Type':'application/json'}, body: JSON.stringify({channel:'web'})});
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({channel:'web', title: (title || '').slice(0, 30)})});
   const d = await r.json();
   if (!d.ok) throw new Error(d.error || '建会话失败');
   SID = d.session.id;
@@ -738,7 +740,7 @@ function renderSkillPanel(){
     `<p>${esc(s.summary || '')}${s.triggers && s.triggers.length ? '（触发：' + esc(s.triggers.slice(0,6).join('、')) + '）' : ''}</p></div>`
   ).join('');
   if (!SKILLS.length) html += '<div class="sk-hd">技能库是空的（或全部被关掉了）。到「技能库」里开一个。</div>';
-  html += `<div class="sk-foot"><span>${SKILLS.length} 个可用技能</span><a href="/?page=settings#skills">安装 / 管理技能 →</a></div>`;
+  html += `<div class="sk-foot"><span>${SKILLS.length} 个可用技能</span><a href="/?page=settings#skills">导入 / 安装技能 →</a></div>`;
   box.innerHTML = html;
   box.querySelectorAll('.sk-item').forEach(el => {
     el.onclick = () => {
@@ -855,7 +857,7 @@ async function send(){
   attachments = []; renderAttachments();
 
   try {
-    await ensureSession();
+    await ensureSession(text);
     const r = await fetch('/api/chat/stream', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({session_id: SID, text, attachments: atts, skill: curSkill || ''})
