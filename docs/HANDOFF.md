@@ -1,7 +1,59 @@
 # 知识中枢 · 交接单（HANDOFF）
 
-更新时间：**2026-12-12 17:5x**（lead 接续）　｜　写单原因：0.0.32 把「看护」自己的洞补上（用户说「继续搞完」），其上为 0.0.31 第三轮看护闭环、0.0.30 第二轮审计、0.0.29 全量审计。
+更新时间：**2026-12-12 18:2x**（lead 接续）　｜　写单原因：0.0.33 把「看护清单 vs 实际调度」对上账并纠正三条旧结论（用户说「继续搞完，别问我」），其上为 0.0.32 第三轮续、0.0.31 第三轮看护闭环、0.0.30 第二轮审计、0.0.29 全量审计。
 新会话**没有**上一轮的对话记忆，只有这份文件和 `~/.dsh` 里的记忆快照 —— 先读完再动手。
+
+## 0.0.33 2026-12-12 18:2x 第四轮：对账（S-83）+ 三处旧结论被实测推翻
+
+用户原话：「继续嘛，继续搞完。不，不需要问我，你让我搞的我也搞不了，知道不？继续搞完。」
+——要用户动手的那些（配 webhook、扫码、填密钥）不再问，能自己做的做完。
+
+**这一轮最值钱的一条**：`scripts/dsh_guard.sh`（DSH 卡死探活 + 自愈，12-10 为一次真实
+演示事故写的）**从来没在 cron 里**。体检的心跳表里有它、要求 2 分钟一次，于是体检每 30 分钟
+报一次「dsh_guard 没动静」，报了两天没人动 —— 因为它不是跑挂了，是**没人叫它跑**。
+S-75 那句「restart 被 polkit 拒」修好之后，脚本仍然一次都没被调度过。
+
+| 编号 | 一句话 | 修法 |
+|---|---|---|
+| S-83 | 看护清单（心跳表）与调度（cron 模板）对不上，症状都是「心跳不更新」，体检只查得出前者 | ①`deploy/reanchor.py` 模板补 `*/2 dsh_guard.sh`（手改 cron.d 会被重锚冲掉）②新增 `tools/cron_watch.py` 做清单↔调度对账，`KB_CRON_SOURCES` 可换源 ③`doctor.py` 新增**「调度对账」**行，把「清单里有、调度里没有」单列 ④`tests/test_cron_watch.py` 17 项 |
+
+**三处更正（照旧的做会白费功夫）**
+1. **Q-125 不是「未做」**：DSH 的内嵌入口早就上线了 —— `dsh_gateway.py`（systemd
+   `dsh-gateway.service`）听 `/var/apps/trim.dsh/dsh.sock`，做 Host 归一、用最新 token 换
+   cookie 实现免登录、WS/SSE 透传；实测 socket 直取 `200` + `Set-Cookie`，响应里**没有 CSP**，
+   门户能嵌。飞牛 nginx access.log 里 `/app/trim.dsh` **10112 次**、`/app/trim.knowledgehub`
+   1064 次。**不需要重启 dsh-web、不需要 `--public-url`**。没做的只剩「门户里 iframe 还是新窗口」
+   那一层（在应用注册信息里）。
+2. **`/app/trim.knowledgehub/` 不是靠 nginx conf.d**：日常入口是 `trim_http_cgi` 按应用注册把
+   前缀转到 `kb.sock` / `dsh.sock`。conf.d 里那份只是 12-06 加的「免门户 token 直连」备用入口，
+   本次被飞牛整目录重写（30 个 `trim_*.conf`，18:07）删掉了，**用户入口没受影响**。
+3. **往 conf.d 注入 + reload 这条路走不通**（实测三连）：飞牛重写时连第三方文件一起删；
+   `/run/nginx.pid` 为空导致 `nginx -s reload` 报 `invalid PID number ""`；改发
+   `kill -HUP <MainPID>` 会让 master 退出、`Restart=always` 5 秒后重建，期间 :80/:443/:5666
+   全断（curl 得到 `000`，journal 18:11、18:12 各一次 `Started trim_nginx.service`）。
+   **结论：别为一条书签路由去动飞牛的 nginx。**
+4. **Q-108 已经没有了**：`appcenter-cli list` 13 个应用里没有 `trim.openclaw`，三个相关目录也
+   都不存在；只剩 `kb-app/kb-nginx-guard.sh` 还指着旧路径（它跑在已卸载应用的容器里，早就不工作）。
+
+**验收（下任先复跑）**：
+```
+./venv/bin/python tools/pycheck.py            # OK：272 个文件
+./venv/bin/python doctor.py                   # 结论: 全部正常（定时链路 16/16 + 调度对账 16 条）
+./venv/bin/python tools/cron_watch.py         # OK 清单里的每一条都能在 cron 里找到
+./venv/bin/python tests/test_cron_watch.py    # 17/0
+for f in tests/test_*.py; do ./venv/bin/python "$f" || echo "FAIL $f"; done   # 67 个全 exit 0
+./venv/bin/python tools/ui/audit.py --quick   # == FAIL: 0 ==
+curl -s --unix-socket /vol2/@appdata/trim.dsh/app/run/dsh.sock -o /dev/null -w '%{http_code}\n' http://localhost/   # 200
+```
+
+**还剩什么（都不是「写代码就能收」的）**
+- **P3 星图遗留 10 项**（`docs/ISSUES.md` 2026-12-08-glm-4 那条的「遗留」）：性能目标（真机没量过）、
+  「逐级出现」LOD 没做、真机触屏没验、两页引擎各一份。独立工程，约一天量级。
+- **P4 告警出口**：`KB_ALERT_WEBHOOK`/`KB_ALERT_CMD` 仍为空（配一条 webhook 才到手机）；知识中枢
+  自己的微信通道当前**没有登录态**（18:06 日志里在等扫码），所以「告警推微信」这条腿现在也走不通。
+- **P4 Q-107 模型密钥**：需要用户自己填，不动。
+- **环境（代码侧无解）**：单盘；对话语料含 API Key 原文。
+- **`/kb/` 老书签**：conf.d 那份被飞牛删了，302 到门户。要恢复得走应用注册，不是 nginx。
 
 ## 0.0.32 2026-12-12 17:5x 第三轮续：把看护自己补上（5 条 + 3 处更正）
 

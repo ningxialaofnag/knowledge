@@ -2392,3 +2392,11 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 | 1 | 「Q-125 DSH 页面内嵌要重启 `dsh-web`，会断会话，等用户定时机」 | **内嵌入口早就做好了、而且在天天用**：`dsh_gateway.py`（systemd `dsh-gateway.service`，pid 1622）监听 `/var/apps/trim.dsh/dsh.sock`，做三件事——Host 归一成 `192.168.1.18:18790` 让 cookie 校验通过、用 `web.log` 里最新 token 换 cookie 实现**免登录**、WS/SSE 双向透传。实测 `curl --unix-socket …/dsh.sock http://localhost/` → `200` + `Set-Cookie: dsh-auth-…`，**响应里没有 `content-security-policy`**，所以门户 iframe 能嵌。飞牛 nginx 的 access.log 里 `/app/trim.dsh` **10112 次**、`/app/trim.knowledgehub` 1064 次，走的都是这条 socket 网关。所以「要重启才能内嵌」不成立，也不需要 `--public-url`。真正没做的只剩「门户里是 iframe 还是新窗口」这一层（在应用注册信息里，本次没动） |
 | 2 | 「/app/trim.knowledgehub/ 是 nginx 的 conf.d 路由」 | 那是**第二套**老入口。日常入口在 `trim_http_cgi`：它把 `/app/trim.knowledgehub` 注册到 `kb.sock`、`/app/trim.dsh` 注册到 `dsh.sock`。conf.d 里那份是 12-06 为了「不经门户 token 也能直连」加的，`/kb/` 同样。本次 `conf.d` 被飞牛整目录重写（30 个 `trim_*.conf`，18:07），那份文件消失——**用户入口没受影响**（走 socket），只是 `/kb/` 书签 302 到门户。 |
 | 3 | 「往 conf.d 放一份文件 + reload 就能补回路由，写个守护脚本即可」 | 这条路在本机**走不通**，实测三连：① 飞牛重写 conf.d 时把第三方文件一起删（补回后 1~2 分钟内又消失）；② `/run/nginx.pid` 为空 → `nginx -s reload` 报 `invalid PID number ""`；③ 改发 `kill -HUP <trim_nginx MainPID>` **会让 master 退出**，`Restart=always` 5 秒后重建，期间 :80/:443/:5666 全断（抓 curl 得到 `000`，journal 里 18:11、18:12 各一次 `Started trim_nginx.service`）。所以**不要为了一条书签路由去动飞牛的 nginx**：一次 HUP = 全家桶断 2 秒。已把写好的守护脚本撤回（`scripts/nginx_route_guard.sh` 只存在于本轮工作区、未提交）。要做的话正确层次是应用注册（sacentry/fpk），不是 conf.d |
+
+### 第四处的更正：Q-108「应用中心 trim.openclaw 残留」已经没有了
+
+`appcenter-cli list` 现在 13 个应用，**没有 trim.openclaw**；`/var/apps/trim.openclaw`、
+`/vol2/@appdata/trim.openclaw`、`/vol2/@appconf/trim.openclaw` 三个目录也都不存在。
+唯一还留着旧路径引用的是 `kb-app/kb-nginx-guard.sh`（指向 `/vol2/@appdata/trim.openclaw/kb-app/`，
+跑在已卸载应用的容器里）——它已经不工作，正好解释了 `/kb/` 路由为什么没人补。这份脚本连同
+`kb-app/` 整个目录都该按「历史遗留」处理，不要以为它还在看护入口。
