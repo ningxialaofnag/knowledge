@@ -111,6 +111,14 @@ export function createWechatAdapter({ cfg, log }) {
           log.warn(`二维码直连下载失败: ${e.message}`);
         }
         if (!saved) {
+          // 网页端（设置页 07「移动端配置」）已经用 qrcode 库把同一个 URL 画成干净
+          // 的 460×460 PNG，扫得更准。这里再用 chromium 截一次网页纯属重复劳动：
+          // 每出一次码起 1~2 个浏览器进程（还有 60 秒超时），而截图的 760×860 里
+          // 二维码只占中间一块。channel.sh 拉通道时会把 KB_QR_SCREENSHOT 设成 0。
+          if (process.env.KB_QR_SCREENSHOT === '0') {
+            log.info('二维码已存成链接（网页端直接渲染，不截网页）');
+            return;
+          }
           const bin = process.env.KB_CHROMIUM || '/usr/bin/chromium';
           const png = path.join(dir, 'qrcode.png');
           const env = { ...process.env };

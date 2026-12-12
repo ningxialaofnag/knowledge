@@ -79,6 +79,9 @@ do_start() {
     return 1
   fi
   say "[START] adapter=$adapter node=$NODE ($("$NODE" -v))"
+  # 二维码由网页端（设置页 07）用 qrcode 库直接画成 PNG，不需要 chromium 去截
+  # iLink 的扫码网页（截出来 760×860、二维码只占中间一块，还每次起浏览器进程）。
+  export KB_QR_SCREENSHOT="${KB_QR_SCREENSHOT:-0}"
   setsid nohup "$NODE" "$HERE/node/src/index.mjs" \
     --adapter "$adapter" \
     --home "$ROOT/data/agent/channel" \

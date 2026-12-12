@@ -71,7 +71,11 @@ QR_TTL = 285.0
 PAIR_TIMEOUT = 75.0      # 起通道 + 拿码总共最多等多久
 START_GRACE = 3.0
 
-_LOCK = threading.Lock()
+# RLock 不是保险起见：_start_pair 需要在「已有线程在跑」时回头算一次状态，
+# 而 _wechat_state 自己也要拿这把锁。用普通 Lock 会在这里自锁——2026-12-12
+# 08:0x 实测过一次：/api/mobile/wechat/status 从此永远不返回，还把锁永久占住，
+# 连 /api/mobile/channels 一起拖死。递归锁 + 下面「锁内只读、锁外算」两层都做。
+_LOCK = threading.RLock()
 _PAIR = {
     'phase': 'idle',     # idle | starting | waiting | scanned | confirmed | expired | error
     'started_at': 0.0,
@@ -273,19 +277,25 @@ def _log(msg: str) -> None:
 
 
 def _start_pair(force: bool = False) -> dict:
+    start = False
+    reuse = False
     with _LOCK:
-        if _PAIR['thread'] and _PAIR['thread'].is_alive():
-            return _wechat_state()
-        if (not force) and _PAIR['phase'] in ('waiting', 'scanned'):
-            url, at = _qr_url()
-            if url and time.time() - at < QR_TTL:
-                return _wechat_state()
-        _PAIR.update(phase='starting', started_at=time.time(), url='', qr_at=0.0,
-                     error='', )
-        t = threading.Thread(target=_pair_worker, args=(force,), daemon=True)
-        _PAIR['thread'] = t
+        alive = bool(_PAIR['thread'] and _PAIR['thread'].is_alive())
+        reuse = (not force) and _PAIR['phase'] in ('waiting', 'scanned')
+        if not alive and not reuse:
+            _PAIR.update(phase='starting', started_at=time.time(), url='', qr_at=0.0, error='')
+            t = threading.Thread(target=_pair_worker, args=(force,), daemon=True)
+            _PAIR['thread'] = t
+            start = True
+    # 线程必须在锁外 start：_pair_worker 第一件事就是读 _PAIR
+    if start:
         t.start()
-    _log('开始配对 force=%s' % force)
+        _log('开始配对 force=%s' % force)
+    elif reuse:
+        # 复用的前提是那张码还没过期；过期的码直接换一张，别让用户对着死码扫
+        url, at = _qr_url()
+        if not url or time.time() - at >= QR_TTL:
+            return _start_pair(force=True)
     return _wechat_state()
 
 
