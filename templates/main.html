@@ -962,6 +962,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .fx-badge.display{background:rgba(125,147,173,.12);color:#9db2c8;border-color:rgba(125,147,173,.18)}
 .fx-badge.broken{background:rgba(255,107,107,.1);color:var(--red);border-color:rgba(255,107,107,.18)}
 .fx-badge:empty{display:none}
+.fx-badge::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0;opacity:.95}
 .set-sec{display:flex;align-items:baseline;gap:9px;margin:2px 0 9px;padding-left:2px}
 .set-sec .no{font-size:10px;color:var(--cyan);font-weight:700;letter-spacing:1px}
 .set-sec b{font-size:12.5px;color:#c2d4e8;font-weight:600}
@@ -1814,7 +1815,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
             <span class="st-hint">单项修改会自动保存；模型服务在卡片内单独保存</span>
           </div>
           <div class="st-right">
-            <span class="fx-legend"><i class="fx-badge effective">✅ 已生效</i><i class="fx-badge restart">⚠️ 需重启</i><i class="fx-badge display">ℹ️ 仅显示</i><i class="fx-badge broken">❌ 未生效</i></span>
+            <span class="fx-legend"><i class="fx-badge effective">已生效</i><i class="fx-badge restart">需重启</i><i class="fx-badge display">仅显示</i><i class="fx-badge broken">未生效</i></span>
             <span class="st-saved">最后保存：<b id="setLastSaved" class="mono">-</b></span>
           </div>
         </div>
@@ -2050,7 +2051,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 
         <div class="card settings-footer">
           <div>最后保存：<span id="setLastSavedFooter" class="mono">-</span></div>
-          <div class="dim">✅ 已生效 = 后端/前端真实消费，下次任务或刷新即生效 · ⚠️ 需重启 = 修改后需重启服务 · ℹ️ 仅显示 = 只保存展示</div>
+          <div class="dim"><b style="color:#7ee29a">已生效</b> = 后端/前端真实消费，下次任务或刷新即生效 · <b style="color:var(--yellow)">需重启</b> = 修改后需重启服务 · <b style="color:#9db2c8">仅显示</b> = 只保存展示</div>
         </div>
       </section>
 
@@ -7068,9 +7069,9 @@ function setLastSaved(v){
 function renderEffectBadges(effects){
   document.querySelectorAll('.fx-badge[data-fx]').forEach(el=>{
     const e=effects&&effects[el.dataset.fx];
-    if(!e){el.className='fx-badge display';el.textContent='ℹ️ 未验证';el.title='后端未提供该项生效信息';return;}
-    const map={effective:['✅ 已生效','effective'],restart:['⚠️ 需重启','restart'],display:['ℹ️ 仅显示','display'],broken:['❌ 未生效','broken'],not_effective:['❌ 未生效','broken']};
-    const m=map[e.level]||['ℹ️ 仅显示','display'];
+    if(!e){el.className='fx-badge display';el.textContent='未验证';el.title='后端未提供该项生效信息';return;}
+    const map={effective:['已生效','effective'],restart:['需重启','restart'],display:['仅显示','display'],broken:['未生效','broken'],not_effective:['未生效','broken']};
+    const m=map[e.level]||['仅显示','display'];
     el.className='fx-badge '+m[1];el.textContent=m[0];
     el.title=`消费方: ${e.consumer||'-'}\n说明: ${e.note||'-'}\n当前值: ${JSON.stringify(e.value)}`;
   });
@@ -7178,9 +7179,9 @@ function renderTestResult(pid,r){
   el.className='ms-test '+(r.connected?'ok':'err');
   if(r.connected){
     const chips=(r.models||[]).slice(0,30).map(m=>`<span class="ms-chip">${esc(m)}</span>`).join('');
-    el.innerHTML=`<span style="color:#7ee29a">✅ 连接成功</span> · 耗时 <b>${r.latency_ms||0} ms</b> · 可用模型 ${(r.models||[]).length} 个<div class="ms-models">${chips||'<span class="ms-chip">服务商未返回模型列表</span>'}</div>`;
+    el.innerHTML=`<span style="color:#7ee29a">连接成功</span> · 耗时 <b>${r.latency_ms||0} ms</b> · 可用模型 ${(r.models||[]).length} 个<div class="ms-models">${chips||'<span class="ms-chip">服务商未返回模型列表</span>'}</div>`;
   }else{
-    el.innerHTML=`<span style="color:#ff9b9b">❌ 连接失败</span> · 耗时 <b>${r.latency_ms||0} ms</b><br><span style="color:#ff9b9b">${esc(r.error||'未知错误')}</span>`;
+    el.innerHTML=`<span style="color:#ff9b9b">连接失败</span> · 耗时 <b>${r.latency_ms||0} ms</b><br><span style="color:#ff9b9b">${esc(r.error||'未知错误')}</span>`;
   }
 }
 async function testProvider(pid){
@@ -7289,7 +7290,7 @@ async function testProviderForm(){
     const models=(payload.models||'').split(/[,，\n]+/).map(x=>x.trim()).filter(Boolean);
     payload.models=models;payload.model=models[0]||'';
     const r=await api('/api/models/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-    if(el){el.className='ms-test '+(r.connected?'ok':'err');el.innerHTML=r.connected?`<span style="color:#7ee29a">✅ 连接成功</span> · ${r.latency_ms} ms · 可用模型：${(r.models||[]).map(m=>`<span class="ms-chip">${esc(m)}</span>`).join('')}`:`<span style="color:#ff9b9b">❌ 连接失败</span> · ${r.latency_ms||0} ms<br>${esc(r.error||'')}`;}
+    if(el){el.className='ms-test '+(r.connected?'ok':'err');el.innerHTML=r.connected?`<span style="color:#7ee29a">连接成功</span> · ${r.latency_ms} ms · 可用模型：${(r.models||[]).map(m=>`<span class="ms-chip">${esc(m)}</span>`).join('')}`:`<span style="color:#ff9b9b">连接失败</span> · ${r.latency_ms||0} ms<br>${esc(r.error||'')}`;}
     toast(r.connected?'连接成功':'连接失败：'+(r.error||''),r.connected?'ok':'err');
   }catch(e){if(el){el.className='ms-test err';el.innerHTML='测试失败：'+esc(e.message);}toast('测试失败：'+e.message,'err');}
 }
