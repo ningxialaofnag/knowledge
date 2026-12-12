@@ -481,10 +481,22 @@ function splitRow(line){
   return line.replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|').map(x=>x.trim());
 }
 function inlineMD(s){
-  return s.replace(/`([^`]+)`/g,'<code>$1</code>')
-          .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
-          .replace(/(https?:\/\/[^\s<）)】」』，。；]+)/g,
-                   '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  /* 先把行内代码和 [文字](链接) 抽成占位符，再做加粗/裸链接替换，
+     否则链接里的 URL 会被二次包一层 <a>，或者代码里的 URL 被点成链接 */
+  const codes = [], links = [];
+  s = s.replace(/`([^`]+)`/g, (m, c) => { codes.push(c); return '\u0000C' + (codes.length - 1) + '\u0000'; });
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, t, u) => {
+    links.push([t, u]); return '\u0000L' + (links.length - 1) + '\u0000';
+  });
+  s = s.replace(/(https?:\/\/[^\s<）)】」』，。；]+)/g,
+                '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  s = s.replace(/\u0000L(\d+)\u0000/g, (m, i) => {
+    const x = links[+i];
+    return '<a href="' + x[1] + '" target="_blank" rel="noopener">' + x[0] + '</a>';
+  });
+  s = s.replace(/\u0000C(\d+)\u0000/g, (m, i) => '<code>' + codes[+i] + '</code>');
+  return s;
 }
 function fmt(t){
   const lines = esc(t||'').replace(/\r/g,'').split('\n');
