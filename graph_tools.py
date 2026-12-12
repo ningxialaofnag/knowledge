@@ -817,6 +817,12 @@ def ensure_pages(paths, allow_ocr=True, limit_s=0, on_fail=None):
                 finally:
                     doc_pipeline.convert_to_md = orig
         except Exception as e:
+            # 白天模式不跑 OCR：扫描件这时必然报「内容不足」，这不是这份文档的错。
+            # 记进搁置会让它白等一周（夜里带 OCR 一跑就成 —— 2026-12-12 实测
+            # 「专家签字页.pdf」「专家评审意见.pdf」两例，白天判失败、夜里一次成功）。
+            if not allow_ocr and '内容不足' in str(e):
+                ru.log.info('补知识页暂缓（白天不跑 OCR，留给夜里）%s', os.path.basename(p)[:40])
+                continue
             failed += 1
             streak += 1
             ru.log.warning('补知识页失败 %s: %s', os.path.basename(p)[:40], str(e)[:100])

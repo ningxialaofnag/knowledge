@@ -102,6 +102,24 @@ def main():
     import doc_pipeline
     check('convert_to_md 仍可调用', callable(doc_pipeline.convert_to_md))
 
+    print('\n== [5] 白天不跑 OCR 的「内容不足」不能记成搁置 ==')
+    import graph_tools as gt
+    import knot
+    calls = []
+
+    def fake_gen_page(p):
+        raise ValueError('内容不足')
+
+    saved_gp = knot.gen_page
+    knot.gen_page = fake_gen_page
+    try:
+        made, failed, stopped = gt.ensure_pages(['/tmp/scan.pdf'], allow_ocr=False,
+                                                on_fail=lambda p: calls.append(p))
+    finally:
+        knot.gen_page = saved_gp
+    check('没记成失败', (made, failed) == (0, 0), (made, failed))
+    check('没回调 on_fail（不累加搁置次数）', calls == [], calls)
+
     print()
     if FAILS:
         print('FAILED %d: %s' % (len(FAILS), FAILS))
