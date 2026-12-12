@@ -417,10 +417,25 @@ def _run(session_id: str, user_text: str, *,
                     f'chars={len(blk)}')
     except Exception:  # noqa: BLE001 技能加载失败不能拖垮这一轮
         traceback.print_exc()
+    # 素材：用户亲手递的材料，直接进系统提示（每轮都在，不靠模型想起来去查）。
+    # 与「附件」不同：附件是某一句话带的，素材是这个对话一直挂着的。
+    mat_names: list[str] = []
+    try:
+        import agent_materials as _AM
+        _blk = _AM.context_block(session_id)
+        if _blk:
+            sp = sp + '\n\n' + _blk
+            mat_names = [x.get('name') or '' for x in _AM.list_items(session_id)
+                         if x.get('enabled')]
+    except Exception:  # noqa: BLE001 素材坏了不能拖垮这一轮
+        traceback.print_exc()
+
     yield E.ev_run_start(run_id, session_id, model)
     if loaded_skill:
         yield E.ev_skill(loaded_skill['id'], loaded_skill['name'],
                          loaded_skill.get('reason') or 'auto')
+    if mat_names:
+        yield E.ev_materials(mat_names)
 
     # 1) 先落库 user 消息（即使后面失败，用户说的话也不丢）
     try:

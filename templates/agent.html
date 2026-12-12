@@ -232,6 +232,40 @@
   .sk-cur .x{color:var(--caption);cursor:pointer}
   .sk-cur .x:hover{color:var(--text)}
 
+  /* ---------------- 素材（用户亲手递的材料） ---------------- */
+  .pill .mat-n{
+    display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;
+    border-radius:8px;background:rgba(122,170,255,.92);color:#0d1117;
+    font-size:10px;font-weight:600;line-height:1;
+  }
+  .mt-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 6px}
+  .mt-drop{
+    border:1.5px dashed rgba(255,255,255,.2);border-radius:12px;padding:16px 12px;
+    text-align:center;cursor:pointer;transition:border-color .12s ease,background .12s ease;
+  }
+  .mt-drop.on{border-color:rgba(122,170,255,.85);background:rgba(122,170,255,.08)}
+  .mt-drop b{display:block;font-size:12.5px;color:var(--text2);font-weight:500}
+  .mt-drop span{display:block;margin-top:4px;font-size:11px;color:var(--caption);line-height:1.6}
+  .mt-ta{
+    width:100%;box-sizing:border-box;min-height:58px;max-height:132px;margin-top:9px;
+    resize:vertical;border-radius:10px;padding:8px 10px;
+    font:12.5px/1.7 var(--font);background:rgba(0,0,0,.28);
+    border:.5px solid var(--line);color:var(--text);outline:none;
+  }
+  .mt-ta:focus{border-color:rgba(255,255,255,.32)}
+  .mt-row{display:flex;gap:8px;justify-content:flex-end;margin-top:7px}
+  .mt-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+  .mt-item{
+    display:flex;align-items:center;gap:8px;min-width:0;
+    background:rgba(255,255,255,.05);border-radius:9px;padding:7px 9px;font-size:12px;
+  }
+  .mt-item .ico{flex:none;color:var(--text3)}
+  .mt-item b{font-weight:500;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mt-item .sz{flex:none;font-size:10.5px;color:var(--caption)}
+  .mt-item .x{margin-left:auto;flex:none;cursor:pointer;color:var(--caption);padding:0 2px}
+  .mt-item .x:hover{color:var(--err)}
+  .mt-empty{font-size:11.5px;color:var(--caption);line-height:1.75;padding:9px 2px 2px}
+
   #box{
     display:flex;flex-direction:column;gap:4px;background:var(--layer2);
     border-radius:var(--r-panel);padding:9px 10px 8px 14px;
@@ -463,7 +497,7 @@
   <div class="side-foot">
     <a class="foot-link" href="/?page=settings#skills" data-path="/?page=settings#skills"><span class="fi">✦</span>技能库（导入 / 安装）</a>
     <a class="foot-link" href="/?page=settings" data-path="/?page=settings"><span class="fi">⚙</span>系统设置</a>
-    <a class="foot-link" href="/" data-path="/"><span class="fi">←</span>回知识中枢</a>
+    <a class="foot-link" href="/?page=dash" data-path="/?page=dash"><span class="fi">←</span>回知识中枢</a>
   </div>
 </aside>
 <div id="mask"></div>
@@ -477,7 +511,7 @@
     </div>
     <div class="spacer"></div>
     <a class="top-link extlib" href="/?page=extlib" data-path="/?page=extlib">外部采集库</a>
-    <a class="top-link" href="/" data-path="/">回知识中枢</a>
+    <a class="top-link" href="/?page=dash" data-path="/?page=dash">回知识中枢</a>
   </header>
 
   <div id="msgs" aria-live="polite"></div>
@@ -527,6 +561,7 @@
           autocorrect="on" spellcheck="false" enterkeyhint="send" inputmode="text"></textarea>
         <div class="bar">
           <button class="round" id="fileBtn" title="上传图片或文档" aria-label="上传附件">＋</button>
+          <button class="pill" id="matBtn" title="素材：把文件或文字递给它，这个对话里一直带着、优先引用"><span>▤ 素材</span><b class="mat-n" id="matCnt" hidden>0</b></button>
           <button class="pill" id="skillBtn" title="选技能：不选就按你说的话自动匹配">✦ 技能 · 自动</button>
           <span class="bar-spacer"></span>
           <span class="kbd-hint">Enter 发送</span>
@@ -551,6 +586,21 @@
     <button class="sk-btn pri" data-close="sk">完成</button>
   </div>
 </section>
+
+<div id="matMask" class="mask"></div>
+<section id="matPanel" class="sheet" aria-label="素材">
+  <div class="sheet-grip"></div>
+  <div class="sk-head"><b>素材</b><span style="font-size:11px;color:var(--caption)">这个对话里每轮都带着，优先于知识库引用</span><button class="sk-x" data-close="mat" aria-label="关闭">✕</button></div>
+  <div class="mt-body">
+    <div class="mt-drop" id="mtDrop"><b>⇪ 拖文件到这里，或点一下选</b><span>docx · pdf · pptx · xlsx · txt · md · csv，单份 20MB</span></div>
+    <textarea class="mt-ta" id="mtText" placeholder="也可以把文字贴进来：会议记录、上级通知、初稿、表格数据…"></textarea>
+    <div class="mt-row"><button class="sk-btn" id="mtAddText">＋ 添加这段文字</button></div>
+    <div class="mt-list" id="mtList"></div>
+    <div class="mt-empty" id="mtEmpty">还没有素材。加进来的资料只在这个对话里用，不进知识库文档库。</div>
+  </div>
+  <div class="sk-foot"><span class="n" id="mtCount"></span><button class="sk-btn pri" data-close="mat">完成</button></div>
+</section>
+<input type="file" id="matFile" multiple accept=".docx,.pdf,.pptx,.xlsx,.txt,.md,.markdown,.csv" style="display:none">
 
 <div id="helpMask" class="mask"></div>
 <section id="helpSheet" class="sheet" aria-label="导入技能说明">
@@ -761,6 +811,97 @@ async function uploadFiles(files){
   renderAttachments();
 }
 
+// ---- 素材：用户亲手递的材料（放进面板，这个对话里每轮都带着） ----
+let MATS = [];
+const MAT_DRAFT = (() => {
+  const k = 'kb_mat_draft';
+  try {
+    let v = localStorage.getItem(k);
+    if (!v) { v = 'matd' + Math.random().toString(36).slice(2, 10); localStorage.setItem(k, v); }
+    return v;
+  } catch(e) { return 'matd' + Math.random().toString(36).slice(2, 10); }
+})();
+const matSid = () => SID || MAT_DRAFT;
+
+function matRender(d){
+  MATS = (d && d.items) || [];
+  const cnt = $('#matCnt');
+  if (cnt){ cnt.textContent = MATS.length; cnt.hidden = MATS.length === 0; }
+  const list = $('#mtList');
+  if (!list) return;
+  const empty = $('#mtEmpty');
+  if (empty) empty.style.display = MATS.length ? 'none' : '';
+  list.innerHTML = MATS.map(m => `<div class="mt-item">
+      <span class="ico">${m.ext ? '📄' : '✎'}</span>
+      <b title="${esc(m.name)}">${esc(m.name)}</b>
+      <span class="sz">${m.chars || 0} 字</span>
+      <span class="x" data-id="${esc(m.id)}" title="移除">✕</span>
+    </div>`).join('');
+  list.querySelectorAll('.x').forEach(x => {
+    x.onclick = () => matRemove(x.dataset.id);
+  });
+}
+
+async function matLoad(){
+  try{
+    const r = await fetch(API('/api/agent/materials?sid=' + encodeURIComponent(matSid())));
+    matRender(await r.json());
+  }catch(e){ /* 面板读不到不影响说话 */ }
+}
+
+async function matUpload(files){
+  const fs = [...files];
+  if (!fs.length) return;
+  const fd = new FormData();
+  fd.append('sid', matSid());
+  fs.forEach(f => fd.append('file', f));
+  try{
+    const r = await fetch(API('/api/agent/materials/upload'), {method:'POST', body: fd});
+    const d = await r.json();
+    if (!d.ok){ alert('没能加进来：' + (d.error || '未知')); return; }
+    (d.failed || []).forEach(f => alert('《' + f.name + '》没能加进来：' + f.error));
+    matRender(d);
+  }catch(e){ alert('没能加进来：' + e.message); }
+}
+
+async function matAddText(){
+  const ta = $('#mtText');
+  const text = (ta.value || '').trim();
+  if (!text) return;
+  try{
+    const r = await fetch(API('/api/agent/materials/text'), {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({sid: matSid(), text})});
+    const d = await r.json();
+    if (!d.ok){ alert('没能加进来：' + (d.error || '未知')); return; }
+    ta.value = ''; matRender(d);
+  }catch(e){ alert('没能加进来：' + e.message); }
+}
+
+async function matRemove(id){
+  if (!id) return;
+  try{
+    const r = await fetch(API('/api/agent/materials/remove'), {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({sid: matSid(), id})});
+    matRender(await r.json());
+  }catch(e){}
+}
+
+/* 先加素材、后建会话：把草稿名下的资料搬到刚建好的会话里。
+   不搬的话，模型这一轮根本看不到那几份材料（用户会以为「放了没用」）。 */
+async function matAdopt(){
+  if (!SID) return 0;
+  try{
+    const r = await fetch(API('/api/agent/materials/adopt'), {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({from: MAT_DRAFT, to: SID})});
+    const d = await r.json();
+    if (d.ok && d.moved){ matRender(d); return d.moved; }
+  }catch(e){}
+  return 0;
+}
+
 async function ensureSession(title){
   if (SID) return SID;
   // 建会话时就把第一句当标题带上，否则侧栏会一直显示「会话 abc123」
@@ -798,6 +939,16 @@ function handleEvent(ev){
         const role = wrap.querySelector('.role');
         if (role) role.insertAdjacentHTML('beforeend',
           `<span class="sk-loaded" title="${ev.reason === 'explicit' ? '你指定的' : '按这句话自动匹配'}">技能：${esc(ev.name || ev.id)}</span>`);
+      }
+      break;
+    }
+    case 'materials': {
+      if (!curBubble) curBubble = addMsg('ai', '');
+      const wrap = window._lastMsg;
+      if (wrap) {
+        const role = wrap.querySelector('.role');
+        if (role) role.insertAdjacentHTML('beforeend',
+          `<span class="sk-loaded" title="${esc((ev.names || []).join('、'))}">素材 ${ev.count} 份</span>`);
       }
       break;
     }
@@ -942,8 +1093,23 @@ function positionSkillPanel(){
   box.style.bottom = Math.max(12, innerHeight - r.top + 10) + 'px';
 }
 
-// ---- 浮层开合（技能 / 导入说明共用一套蒙层与动画） ----
-const SHEETS = { sk: ['#skillPanel', '#skMask'], help: ['#helpSheet', '#helpMask'] };
+function positionMatPanel(){
+  const box = $('#matPanel'), btn = $('#matBtn');
+  if (!box || !btn) return;
+  if (innerWidth <= 900){          // 手机/平板：底部抽屉，位置交给 CSS
+    box.style.left = box.style.right = box.style.bottom = box.style.width = '';
+    return;
+  }
+  const r = btn.getBoundingClientRect();
+  const w = Math.min(460, innerWidth - 24);
+  box.style.width = w + 'px';
+  box.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + 'px';
+  box.style.bottom = Math.max(12, innerHeight - r.top + 10) + 'px';
+}
+
+// ---- 浮层开合（技能 / 导入说明 / 素材共用一套蒙层与动画） ----
+const SHEETS = { sk: ['#skillPanel', '#skMask'], help: ['#helpSheet', '#helpMask'],
+                 mat: ['#matPanel', '#matMask'] };
 function openSheet(name){
   Object.entries(SHEETS).forEach(([k, [box, mask]]) => {
     const on = k === name;
@@ -954,6 +1120,7 @@ function openSheet(name){
   document.body.classList.add('sheet-open');
   if (name === 'sk'){ renderSkillList(); positionSkillPanel(); }
   if (name === 'help'){ const st = $('#helpSt'); if (st) st.textContent = ''; }
+  if (name === 'mat'){ matLoad(); positionMatPanel(); }
 }
 function closeSheet(name){
   const x = SHEETS[name];
@@ -976,6 +1143,8 @@ function toggleSkillPanel(){
 window.addEventListener('resize', () => {
   const box = $('#skillPanel');
   if (box && box.classList.contains('show')) positionSkillPanel();
+  const mb = $('#matPanel');
+  if (mb && mb.classList.contains('show')) positionMatPanel();
 });
 window.addEventListener('orientationchange', () => setTimeout(() => {
   if (!anySheetOpen()) return;
@@ -988,8 +1157,8 @@ document.addEventListener('click', e => {
   if (!t || !t.closest) return;
   // 文件选择框是代码里点开的（不是人点的），它的 click 也会冒到这里来，
   // 不排除掉就会出现「点了『选文件导入』，说明窗口自己被关掉」。
-  if (t.closest('.sheet, #skillBtn, input[type=file]')) return;
-  closeSheet('sk'); closeSheet('help');
+  if (t.closest('.sheet, #skillBtn, #matBtn, #fileBtn, input[type=file]')) return;
+  closeSheet('sk'); closeSheet('help'); closeSheet('mat');
 });
 
 // ---- 导入技能：在页内就能装，不用先跳到设置里 ----
@@ -1039,6 +1208,7 @@ document.querySelectorAll('[data-close]').forEach(b => {
   b.onclick = () => closeSheet(b.dataset.close);
 });
 $('#skMask').onclick = () => closeSheet('sk');
+$('#matMask').onclick = () => closeSheet('mat');
 $('#helpMask').onclick = () => closeSheet('help');
 $('#skillPackInput').onchange = e => {
   const f = e.target.files[0];
@@ -1110,6 +1280,7 @@ async function openSession(sid){
     else if (m.role === 'assistant' && (m.content || '').trim()) addMsg('ai', fmt(m.content));
   });
   loadSessions();
+  matLoad();
   closeSide();
 }
 
@@ -1137,6 +1308,7 @@ async function send(){
 
   try {
     await ensureSession(text);
+    await matAdopt();                 // 先加素材、后建会话时，把素材搬进这个会话
     if ($('#topTitle').textContent === '新对话') $('#topTitle').textContent = text.slice(0, 30);
     const r = await fetch(API('/api/chat/stream'), {
       method:'POST', headers:{'Content-Type':'application/json'},
@@ -1176,8 +1348,32 @@ $('#newBtn').onclick = () => {
   $('#topSub').textContent = '知识中枢 · 办公智能体 · 带技能';
   closeSide();
   $('#input').focus();
+  matLoad();
 };
 $('#skillBtn').onclick = (e) => { e.stopPropagation(); toggleSkillPanel(); };
+$('#matBtn').onclick = (e) => {
+  e.stopPropagation();
+  const box = $('#matPanel');
+  if (box.classList.contains('show')) return closeSheet('mat');
+  openSheet('mat');
+};
+$('#mtDrop').onclick = () => $('#matFile').click();
+$('#matFile').onchange = e => { matUpload(e.target.files); e.target.value = ''; };
+$('#mtAddText').onclick = matAddText;
+$('#mtText').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); matAddText(); }
+});
+['dragenter','dragover'].forEach(t => $('#mtDrop').addEventListener(t, e => {
+  e.preventDefault(); e.stopPropagation(); $('#mtDrop').classList.add('on');
+}));
+['dragleave','dragend'].forEach(t => $('#mtDrop').addEventListener(t, e => {
+  e.preventDefault(); e.stopPropagation(); $('#mtDrop').classList.remove('on');
+}));
+$('#mtDrop').addEventListener('drop', e => {
+  e.preventDefault(); e.stopPropagation();
+  $('#mtDrop').classList.remove('on');
+  if (e.dataTransfer && e.dataTransfer.files.length) matUpload(e.dataTransfer.files);
+});
 $('#fileBtn').onclick = () => $('#fileInput').click();
 $('#fileInput').onchange = e => { uploadFiles([...e.target.files]); e.target.value = ''; };
 
@@ -1218,12 +1414,13 @@ document.addEventListener('drop', e => {
 })();
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && anySheetOpen()){ closeSheet('sk'); closeSheet('help'); }
+  if (e.key === 'Escape' && anySheetOpen()){ closeSheet('sk'); closeSheet('help'); closeSheet('mat'); }
 });
 
 linkify();
 loadSessions();
 loadSkills();
+matLoad();
 </script>
 </body>
 </html>

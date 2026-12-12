@@ -419,6 +419,27 @@ def api_upload():
         ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp') else 'file'}})
 
 
+@agent_bp.route('/api/agent/materials/adopt', methods=['POST'])
+def api_materials_adopt():
+    """把「先加素材、后建会话」时挂在浏览器草稿名下的资料搬到正式会话。
+
+    素材面板在还没有会话时用 localStorage 里的草稿名（matdraft_xxx）挂资料；
+    第一条消息建好会话后前端马上调这里搬过来，模型这一轮才看得到。
+    """
+    body = request.get_json(silent=True) or {}
+    frm = str(body.get('from') or '').strip()
+    to = str(body.get('to') or '').strip()
+    if not to or S.get_session(to) is None:
+        return jsonify({'ok': False, 'error': '目标会话不存在'}), 404
+    try:
+        import agent_materials as _AM
+        n = _AM.move(frm, to)
+        return jsonify({'ok': True, 'moved': n, **_AM.summary(to)})
+    except Exception as e:                          # noqa: BLE001
+        ru.log.exception('搬运素材失败')
+        return jsonify({'ok': False, 'error': str(e)[:200]}), 500
+
+
 # ── IM 通道协议（T3.1）──────────────────────────────────────────────
 # 通道服务（Node，独立进程）用这四个接口与智能体对话：
 #   POST /api/im/inbound   投递一条用户消息 → 立刻拿 run_id

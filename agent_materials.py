@@ -505,6 +505,56 @@ def as_evidence(sid: str, query: str, k: int = 4) -> list:
     return out
 
 
+def context_block(sid: str, max_chars: int = 16000) -> str:
+    """把本会话挂的素材拼成一段，塞进智能体的系统提示。
+
+    为什么走系统提示而不是让模型自己调工具：文件是用户当面递的，每轮都该
+    「记得」；放在工具里，模型要么想不起来调，要么重复读到超时。
+    """
+    d = _load(sid)
+    items = [x for x in d['items'] if x.get('enabled')]
+    if not items:
+        return ''
+    parts, used = [], 0
+    for it in items:
+        body = '\n'.join(it.get('chunks') or []).strip()
+        if not body:
+            continue
+        take = body[:max(600, max_chars - used)]
+        parts.append(f'【素材：{it.get("name") or "未命名"}】\n{take}')
+        used += len(take)
+        if used >= max_chars:
+            break
+    if not parts:
+        return ''
+    return ('下面是用户在本对话里亲手提供的资料（共 %d 份）。这是**用户给的材料**，'
+            '比知识库检索结果优先引用；提到时说「你提供的《X》」，不要当成公司文档。\n\n'
+            % len(items)) + '\n\n'.join(parts)
+
+
+def move(from_sid: str, to_sid: str) -> int:
+    """把资料从草稿会话搬到正式会话（先加素材、后建会话时用）。
+
+    前端在还没有会话时用浏览器本地草稿名挂素材，第一条消息建好会话后
+    调这里搬过来；不搬的话那几份材料就永远挂在草稿名下，模型看不见。
+    """
+    a, b = norm_sid(from_sid), norm_sid(to_sid)
+    if a == b:
+        return 0
+    src = _load(a)
+    if not src['items']:
+        return 0
+    dst = _load(b)
+    moved = 0
+    while src['items'] and len(dst['items']) < MAX_ITEMS:
+        dst['items'].insert(0, src['items'].pop(0))
+        moved += 1
+    if moved:
+        _save(b, dst)
+        _save(a, src)
+    return moved
+
+
 def stats() -> dict:
     """看整体占用（给诊断/测试用）。"""
     n_sess = n_items = n_chars = 0

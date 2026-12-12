@@ -1403,7 +1403,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
     </div>
     <nav class="nav">
       <div class="nav-group">知识</div>
-      <div class="nav-item active" data-page="agent" onclick="go('agent',this)" title="智能写作：起草 / 审稿 / 改稿 / 编招标文件，答问带知识库出处"><span class="ic">✦</span>智能写作</div>
+      <div class="nav-item active" data-page="agent" onclick="location.href=KB_BASE+'/agent'" title="智能写作 / 智能助手：问答、放素材、写文件都在这一个对话里（带技能，能读写 Word/PPT/Excel）"><span class="ic">✦</span>智能写作</div>
       <div class="nav-item" data-page="dash" onclick="go('dash',this)" title="知识概览：入库进度、文档与知识块数量、知识库健康度"><span class="ic">◈</span>知识概览</div>
       <div class="nav-item" data-page="search" onclick="go('search',this)"><span class="ic">⌕</span>语义检索</div>
       <div class="nav-item" data-page="docs" title="知识库文档的添加与下架：上传/同步原始文件，勾选移出库并看入库状态" onclick="go('docs',this)"><span class="ic">▤</span>文档管理<span class="cnt" id="navDocCnt">-</span></div>
@@ -7936,6 +7936,8 @@ setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadDoctor();},60000
     /* 旧图谱入口收口：站内 ?page=graph（GLM 那版 3D 图谱）已被 /nebula 取代，
        旧标签页/书签走这条路时直接换到星座页，不再把旧页翻出来 */
     if(q==='graph'){ location.replace(KB_ROOT+'nebula'); return; }
+    /* 旧的「智能写作」页已并入 /agent（一个对话窗口）：旧书签进来直接换过去 */
+    if(q==='agent'){ location.replace(KB_ROOT+'agent'); return; }
     var src=sp.get('source')||'';
     if(q==='conv'&&src&&['doubao','babi','dsh','other'].indexOf(src)>=0) CONV_SRC=src;
     var qq=sp.get('q')||'';
@@ -7952,9 +7954,10 @@ setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadDoctor();},60000
         if(t&&t.scrollIntoView) t.scrollIntoView({block:'start'});
       },350);
     },0);
-    /* 没带 ?page / #页名 时默认落在「智能写作」：它是这一版的入口，也是用户认定的核心
-       （2026-12-12 改版）。?page=xxx 直达、书签、飞牛内嵌的旧链接都不受影响。 */
-    else setTimeout(function(){ go('agent'); },0);
+    /* 没带 ?page / #页名 时直接进唯一的对话窗口 /agent。
+       2026-12-12：用户要求「两个窗口合成一个」，对话（问答/素材/写作/出文件）只剩这一处；
+       知识概览等页面走 /?page=dash 这类直达，菜单也都在。 */
+    else location.replace(KB_ROOT+'agent');
   }catch(e){}
 })();
 </script>
