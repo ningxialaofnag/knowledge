@@ -2549,11 +2549,14 @@ async function loadDoctor(){
   // 数据是 cron 写的，万一两边打架（有 FAIL 却说 warn），要按最坏的显示。
   const hasFail=items.some(x=>x&&x.level==='FAIL')||d.verdict==='fail';
   const v=hasFail?'fail':(items.length?'warn':((d.verdict==='ok')?'ok':'unknown'));
+  const nFail=items.filter(x=>x&&x.level==='FAIL').length;
+  const nWarn=items.length-nFail;
   const stale=!!d.stale;
   dot.className='doctor-dot '+(stale&&v==='ok'?'stale':(v==='fail'?'fail':(v==='warn'?'warn':(v==='ok'?'ok':'stale'))));
   if(v==='ok') ver.textContent='全部正常';
   else if(v==='warn') ver.textContent='基本正常，'+items.length+' 项提醒';
-  else if(v==='fail') ver.textContent=items.length+' 项故障需要处理';
+  else if(v==='fail') ver.textContent=Math.max(nFail,1)+' 项故障需要处理'+
+    (nWarn?'，另有 '+nWarn+' 项提醒':'');
   else ver.textContent=(d.missing?'还没跑过体检':'体检结论读不到');
   if(when) when.textContent=(d.age_s!=null?('上次体检 '+fmtAge(d.age_s)):'');
   const bits=[];
