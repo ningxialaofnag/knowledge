@@ -44,7 +44,7 @@
     transition:width .16s ease,flex-basis .16s ease;
   }
   /* 侧栏与主区之间的拖拽条：整条 9px 都能抓，hover/拖动时亮蓝；双击复位；
-     往左拖到 150px 以下直接收成 0（对话区最大），从最左侧再往右拖能拉回来 */
+     可拖到 132px（对话区随之变大），要全收起来按顶部 ☰（拖拽条留在最左侧，能再拉回来） */
   #sideSplit{flex:0 0 9px;width:9px;cursor:col-resize;touch-action:none;position:relative;background:transparent}
   #sideSplit::after{
     content:'';position:absolute;top:0;bottom:0;left:4px;width:1px;background:transparent;
@@ -1311,7 +1311,7 @@ function openSide(){
 
 // ---------------- 侧栏：可拖宽、可整条收起（桌面） ----------------
 const mqNarrow = matchMedia('(max-width:900px)');
-const SIDE_MIN = 150, SIDE_MAX = 420, SIDE_DEF = 264;
+const SIDE_MIN = 132, SIDE_MAX = 420, SIDE_DEF = 264;   // 132 = 还能看清「新对话」和两三个字标题的最窄档
 let sideW = parseInt((() => { try { return localStorage.getItem('kb.sideW') || ''; } catch(e) { return ''; } })(), 10);
 if (!(sideW >= SIDE_MIN && sideW <= SIDE_MAX)) sideW = SIDE_DEF;
 let sideOff = (() => { try { return localStorage.getItem('kb.sideOff') === '1'; } catch(e) { return false; } })();
@@ -1349,10 +1349,10 @@ function sideToggle(){ sideOff = !sideOff; sideApply(); sideSave(); }
     if (!d) return;
     let w = Math.round(d.w + (e.clientX - d.x));
     if (w > SIDE_MAX) w = SIDE_MAX;
-    if (w < SIDE_MIN){                     // 拖得很窄 = 直接收起，主区放到最大
-      if (!sideOff){ sideOff = true; sideApply(); }
-      return;
-    }
+    // 收起状态下往右拖：拖够 SIDE_MIN 才重新出现，之后跟着手指走
+    // 显示状态下往左拖：最窄停在 SIDE_MIN（再窄请按 ☰ 整条收起），拖动不会突然把它变没
+    if (sideOff && w < SIDE_MIN) return;
+    if (!sideOff && w < SIDE_MIN) w = SIDE_MIN;
     sideOff = false; sideW = w; sideApply();
   });
   const end = e => {
