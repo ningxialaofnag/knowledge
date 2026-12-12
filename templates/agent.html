@@ -19,9 +19,13 @@
   }
   *{box-sizing:border-box}
   html,body{height:100%;margin:0}
+  html{-webkit-text-size-adjust:100%}
   body{
     background:var(--bg);color:var(--text);font:14px/1.6 var(--font);
-    display:flex;height:100dvh;overflow:hidden;
+    /* --app-h 由 JS 按 visualViewport 实时写：键盘弹起/地址栏收起时整页跟着走，
+       不会出现「页面还在 100dvh、可视区已经变矮」导致的来回漂浮。 */
+    display:flex;height:var(--app-h,100dvh);overflow:hidden;
+    touch-action:manipulation;
     -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
   }
   a{color:inherit}
@@ -104,11 +108,14 @@
   .top-link:hover{background:rgba(255,255,255,.06);color:var(--text)}
 
   /* ---------------- 消息 ---------------- */
+  /* 不用 scroll-behavior:smooth：流式每来一段就强制滚底，平滑动画会和手指抢，
+     表现就是「一搓页面来回飘」。滚动由 JS 的 rAF 节流 + 只在贴底时跟随。 */
   #msgs{
-    flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:none;
-    padding:24px 20px 6px;scroll-behavior:smooth;
+    flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;
+    padding:24px 20px 6px;-webkit-overflow-scrolling:touch;
   }
   #msgs:empty{display:none}
+  body.sheet-open #msgs,body.sheet-open #welcome{overflow:hidden}
   .msg{max-width:760px;margin:0 auto 28px}
   .msg .role{
     display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--caption);
@@ -262,31 +269,100 @@
   #sendBtn svg{width:18px;height:18px}
   #hint{font-size:10.5px;color:var(--caption);text-align:center;margin-top:8px}
 
-  /* 技能面板：对齐 DSH 的浮层材质（半透明 + 40px 模糊 + 细描边） */
-  .sk-panel{
-    position:fixed;z-index:60;display:none;width:min(420px,calc(100vw - 24px));
-    max-height:min(56vh,460px);overflow-y:auto;padding:6px;
-    background:rgba(48,49,54,.96);backdrop-filter:blur(40px) saturate(150%);
+  /* ---------------- 浮层（技能选择 / 导入说明） ----------------
+     桌面：贴在技能按钮上方的浮窗；手机：从底部上来的抽屉（手指够得着、
+     一屏能选完、有把手和关闭）。两种都用同一套「半透明 + 模糊」材质。 */
+  .mask{
+    position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);
+    opacity:0;pointer-events:none;transition:opacity .18s ease;
+  }
+  .mask.on{opacity:1;pointer-events:auto}
+  .sheet{
+    position:fixed;z-index:65;display:none;flex-direction:column;overflow:hidden;
+    background:rgba(45,46,51,.98);backdrop-filter:blur(40px) saturate(150%);
     -webkit-backdrop-filter:blur(40px) saturate(150%);
-    border:.5px solid rgba(255,255,255,.16);border-radius:16px;
-    box-shadow:0 12px 40px rgba(0,0,0,.5);
+    border:.5px solid rgba(255,255,255,.16);box-shadow:0 16px 52px rgba(0,0,0,.55);
+    width:min(440px,calc(100vw - 24px));max-height:min(60vh,470px);
+    border-radius:16px;padding:4px;
   }
-  .sk-panel.show{display:block}
-  .sk-hd{font-size:11.5px;color:var(--text3);padding:8px 10px 7px;line-height:1.6}
-  .sk-item{padding:9px 10px;border-radius:10px;cursor:pointer;min-width:0}
-  .sk-item:hover{background:rgba(255,255,255,.08)}
-  .sk-item.on{background:rgba(122,170,255,.14)}
-  .sk-item b{font-size:13px;font-weight:500;color:var(--text)}
-  .sk-item .id{font-family:var(--mono);font-size:10.5px;color:var(--blue);margin-left:6px}
-  .sk-item p{margin:3px 0 0;font-size:11.5px;line-height:1.55;color:var(--text3);word-break:break-word}
+  .sheet.show{display:flex}
+  /* 导入说明是「读一遍」的弹窗，桌面上居中；手机上仍是底部抽屉 */
+  #helpSheet{
+    left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(560px,calc(100vw - 32px));max-height:min(80vh,640px);border-radius:18px;
+  }
+  .sheet-grip{display:none}
+  .sk-head{
+    flex:none;display:flex;align-items:center;gap:8px;padding:9px 12px 7px;
+    font-size:12px;color:var(--text3);
+  }
+  .sk-head b{font-size:13px;font-weight:600;color:var(--text);flex:1}
+  .sk-x{
+    width:26px;height:26px;flex:none;border:0;border-radius:8px;background:transparent;
+    color:var(--caption);font-size:15px;line-height:1;cursor:pointer;
+  }
+  .sk-x:hover{background:rgba(255,255,255,.08);color:var(--text)}
+  .sk-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 6px 4px}
+  .sk-row{
+    display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;
+    padding:11px 10px;border:0;border-radius:11px;background:transparent;
+    color:inherit;cursor:pointer;min-height:52px;
+  }
+  .sk-row:hover{background:rgba(255,255,255,.07)}
+  .sk-row.on{background:rgba(122,170,255,.14)}
+  .sk-row .ico{
+    width:22px;flex:none;text-align:center;font-size:13px;line-height:20px;color:var(--text3);
+  }
+  .sk-row.on .ico{color:var(--blue)}
+  .sk-txt{flex:1;min-width:0;display:block}
+  .sk-txt b{display:block;font-size:13.5px;font-weight:500;color:var(--text);line-height:1.35}
+  .sk-txt em{
+    display:block;font-style:normal;margin-top:3px;font-size:11.5px;line-height:1.6;
+    color:var(--text3);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  }
+  .sk-txt i{
+    display:inline-block;font-style:normal;font-family:var(--mono);font-size:10px;
+    color:var(--blue);margin-top:4px;padding:1px 6px;border-radius:5px;background:rgba(122,170,255,.1);
+  }
+  .sk-radio{
+    width:18px;height:18px;flex:none;margin-top:1px;border-radius:50%;
+    border:1.5px solid rgba(255,255,255,.24);position:relative;
+  }
+  .sk-row.on .sk-radio{border-color:var(--blue);background:var(--blue)}
+  .sk-row.on .sk-radio:after{
+    content:'';position:absolute;left:5px;top:4px;width:4px;height:8px;
+    border:1.5px solid #151517;border-top:0;border-left:0;transform:rotate(42deg);
+  }
   .sk-foot{
-    position:sticky;bottom:-6px;z-index:1;
-    display:flex;align-items:center;justify-content:space-between;gap:10px;
-    border-top:.5px solid var(--line);margin-top:5px;padding:9px 10px 5px;
-    background:rgba(48,49,54,.98);font-size:11.5px;color:var(--caption);
+    flex:none;display:flex;align-items:center;gap:8px;
+    border-top:.5px solid var(--line-soft);margin-top:2px;padding:8px 10px 6px;
   }
-  .sk-foot a{color:var(--blue);text-decoration:none;font-size:12px;white-space:nowrap}
-  .sk-foot a:hover{text-decoration:underline}
+  .sk-foot .n{font-size:11px;color:var(--caption);flex:1}
+  .sk-btn{
+    height:34px;padding:0 13px;border-radius:9px;border:.5px solid var(--line);
+    background:transparent;color:var(--text2);font-size:12.5px;cursor:pointer;white-space:nowrap;
+    display:inline-flex;align-items:center;justify-content:center;text-decoration:none;line-height:1;
+  }
+  .sk-btn:hover{background:rgba(255,255,255,.08);color:var(--text)}
+  .sk-btn.pri{background:var(--text);color:#151517;border-color:transparent;font-weight:500}
+  .sk-btn.pri:hover{opacity:.9;color:#151517}
+
+  /* 导入说明：手机上要能滚着读完，所以正文单独一列 */
+  .help-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 12px 10px}
+  .help-lead{margin:0 0 12px;font-size:12.5px;line-height:1.75;color:var(--text3)}
+  .help-item{padding:11px 0;border-top:.5px solid var(--line-soft)}
+  .help-item:first-of-type{border-top:0}
+  .help-item b{display:block;font-size:13px;font-weight:500;color:var(--text);margin-bottom:4px}
+  .help-item p{margin:0;font-size:12px;line-height:1.7;color:var(--text3)}
+  .help-item .row{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+  .help-input{
+    flex:1;min-width:0;height:34px;border-radius:9px;padding:0 10px;font-size:12.5px;
+    background:rgba(0,0,0,.32);border:.5px solid var(--line);color:var(--text);outline:none;
+  }
+  .help-input:focus{border-color:rgba(255,255,255,.3)}
+  .help-note{margin:12px 0 0;padding-top:10px;border-top:.5px solid var(--line-soft);
+    font-size:11.5px;line-height:1.8;color:var(--caption)}
+  .help-st{font-size:11.5px;line-height:1.7;color:var(--blue);min-height:0;margin-top:6px;word-break:break-word}
 
   #mask{display:none}
 
@@ -314,8 +390,23 @@
     #msgs{padding:16px 14px 4px}
     .msg{margin-bottom:24px}
     .msg.user .bubble{max-width:88%}
-    #composer{padding:8px 12px 10px}
+    #composer{padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
     #box{border-radius:22px;padding:8px 9px 7px 13px}
+    /* 输入框字号必须 ≥16px：iOS 会在 <16px 时自动放大整页，看起来就是「页面在飘」 */
+    #input{font-size:16px;line-height:24px;padding:4px 4px 2px 0}
+    /* 浮层在手机上改成底部抽屉：全宽、圆角在上、带把手，拇指够得着 */
+    .sheet{
+      left:0;right:0;bottom:0;width:auto;max-height:82vh;border-radius:20px 20px 0 0;
+      border-bottom:0;padding-bottom:calc(6px + env(safe-area-inset-bottom));
+    }
+    #helpSheet{
+      left:0;right:0;top:auto;bottom:0;transform:none;width:auto;
+      max-height:86vh;border-radius:20px 20px 0 0;
+    }
+    .sheet-grip{display:block;flex:none;width:38px;height:4px;border-radius:2px;
+      background:rgba(255,255,255,.22);margin:9px auto 3px}
+    .sk-row{padding:12px 10px;min-height:56px}
+    .sk-foot{padding:8px 12px 10px}
     #hint{display:none}
     .kbd-hint{display:none}
     #welcome{padding:22px 16px 10px}
@@ -367,9 +458,9 @@
   <div class="side-label">最近对话</div>
   <div id="sessList"></div>
   <div class="side-foot">
-    <a class="foot-link" href="/?page=settings#skills"><span class="fi">✦</span>技能库（导入 / 安装）</a>
-    <a class="foot-link" href="/?page=settings"><span class="fi">⚙</span>系统设置</a>
-    <a class="foot-link" href="/"><span class="fi">←</span>回知识中枢</a>
+    <a class="foot-link" href="/?page=settings#skills" data-path="/?page=settings#skills"><span class="fi">✦</span>技能库（导入 / 安装）</a>
+    <a class="foot-link" href="/?page=settings" data-path="/?page=settings"><span class="fi">⚙</span>系统设置</a>
+    <a class="foot-link" href="/" data-path="/"><span class="fi">←</span>回知识中枢</a>
   </div>
 </aside>
 <div id="mask"></div>
@@ -382,8 +473,8 @@
       <div class="sub" id="topSub">知识中枢 · 办公智能体 · 带技能</div>
     </div>
     <div class="spacer"></div>
-    <a class="top-link extlib" href="/?page=extlib">外部采集库</a>
-    <a class="top-link" href="/">回知识中枢</a>
+    <a class="top-link extlib" href="/?page=extlib" data-path="/?page=extlib">外部采集库</a>
+    <a class="top-link" href="/" data-path="/">回知识中枢</a>
   </header>
 
   <div id="msgs" aria-live="polite"></div>
@@ -428,7 +519,9 @@
       <div id="attaches"></div>
       <div id="skillBar"></div>
       <div id="box">
-        <textarea id="input" rows="1" placeholder="说说要办的事，比如：读这份材料，出个初稿" aria-label="输入要办的事"></textarea>
+        <textarea id="input" rows="1" placeholder="说说要办的事，比如：读这份材料，出个初稿"
+          aria-label="输入要办的事" autocomplete="off" autocapitalize="sentences"
+          autocorrect="on" spellcheck="false" enterkeyhint="send" inputmode="text"></textarea>
         <div class="bar">
           <button class="round" id="fileBtn" title="上传图片或文档" aria-label="上传附件">＋</button>
           <button class="pill" id="skillBtn" title="选技能：不选就按你说的话自动匹配">✦ 技能 · 自动</button>
@@ -444,13 +537,71 @@
   </div>
 </div>
 
-<div id="skillPanel" class="sk-panel"></div>
+<div id="skMask" class="mask"></div>
+<section id="skillPanel" class="sheet" aria-label="选择技能">
+  <div class="sheet-grip"></div>
+  <div class="sk-head"><b>选技能</b><button class="sk-x" data-close="sk" aria-label="关闭">✕</button></div>
+  <div class="sk-list" id="skList"></div>
+  <div class="sk-foot">
+    <span class="n" id="skCount"></span>
+    <button class="sk-btn" data-act="help">导入技能？</button>
+    <button class="sk-btn pri" data-close="sk">完成</button>
+  </div>
+</section>
+
+<div id="helpMask" class="mask"></div>
+<section id="helpSheet" class="sheet" aria-label="导入技能说明">
+  <div class="sheet-grip"></div>
+  <div class="sk-head"><b>导入 / 安装技能</b><button class="sk-x" data-close="help" aria-label="关闭">✕</button></div>
+  <div class="help-body">
+    <p class="help-lead">技能就是一份「打法说明」：写清骨架、写法和禁令。装进来之后，它每轮会挑一个相关的来用；
+      你也可以在输入框左边点名用哪个。</p>
+
+    <div class="help-item">
+      <b>1 · 导入技能包</b>
+      <p>别人做好的技能，通常是一个 <code>.zip</code>（里面有 SKILL.md），或者单独一份 <code>.md</code>。选文件就装好，不用管放在哪。</p>
+      <div class="row"><button class="sk-btn pri" data-act="pack">选 .zip / .md 导入</button></div>
+    </div>
+
+    <div class="help-item">
+      <b>2 · 从链接导入</b>
+      <p>GitHub 仓库的 zip 下载地址，或一份 SKILL.md 的原始链接（以 .md 结尾的网址）。</p>
+      <div class="row">
+        <input class="help-input" id="helpUrl" placeholder="https://github.com/用户/仓库/archive/refs/heads/main.zip" inputmode="url" autocomplete="off" spellcheck="false">
+        <button class="sk-btn pri" data-act="url">导入</button>
+      </div>
+    </div>
+
+    <div class="help-item">
+      <b>3 · 书 → 技能</b>
+      <p>把一本 docx / pdf 丢进去，逐章提炼成一个技能包（长书要几分钟，页面上有进度）。这一步在「技能库」里做。</p>
+      <div class="row"><a class="sk-btn" data-path="/?page=settings#skills" target="_blank" rel="noopener">去技能库 →</a></div>
+    </div>
+
+    <p class="help-note">装好的技能在「设置 → 技能库（第 10 节）」里能看、能关、能删；文件放在 NAS 的 <code>data/agent/skills/</code>，
+      关掉只是不加载，文件不动。带脚本的技能包只会读里面的 md / 图片 / 表格，不执行脚本。</p>
+    <div class="help-st" id="helpSt"></div>
+  </div>
+</section>
+
+<input type="file" id="skillPackInput" accept=".zip,.md,.markdown" style="display:none">
 
 <input type="file" id="fileInput" multiple accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.docx,.doc,.pdf,.pptx,.ppt,.xlsx,.xls,.txt,.md,.csv" style="display:none">
 
 <script>
 const $ = s => document.querySelector(s);
 let SID = null;
+
+/* 这个页可能被飞牛挂在子路径下（/app/kb-agent/…），所以链接和接口都不能写死 '/'：
+   写死就把人弹回飞牛的桌面（就是「点导入技能却打开飞牛」那个毛病）。 */
+const B = (() => {
+  const p = location.pathname.replace(/\/+$/, '');
+  return /\/agent$/.test(p) ? p.slice(0, -6) : '';
+})();
+const API = p => B + p;
+const linkify = () => document.querySelectorAll('a[data-path]').forEach(a => {
+  a.href = B + a.dataset.path;
+});
 let attachments = [];
 let busy = false;
 let curBubble = null;
@@ -550,6 +701,7 @@ function addMsg(role, text){
   wrap.querySelector('.bubble').innerHTML = text || '';
   window._lastMsg = wrap;
   $('#msgs').appendChild(wrap);
+  stick = true;
   $('#msgs').scrollTop = $('#msgs').scrollHeight;
   return wrap.querySelector('.bubble');
 }
@@ -562,10 +714,22 @@ function addToolsBlock(){
   return wrap;
 }
 
+/* 流式输出时只在「人本来就贴底」的情况下跟着滚。否则他往上翻，每来一段又被拽回底，
+   手指和自动滚动互相拉扯 —— 手机上看到的就是页面来回飘。 */
+let stick = true, rafScroll = 0;
 function scrollBottom(){
-  const m = $('#msgs');
-  m.scrollTop = m.scrollHeight;
+  if (!stick || rafScroll) return;
+  rafScroll = requestAnimationFrame(() => {
+    rafScroll = 0;
+    if (!stick) return;
+    const m = $('#msgs');
+    m.scrollTop = m.scrollHeight;
+  });
 }
+$('#msgs').addEventListener('scroll', () => {
+  const m = $('#msgs');
+  stick = (m.scrollHeight - m.scrollTop - m.clientHeight) < 72;
+}, {passive:true});
 
 function renderAttachments(){
   const box = $('#attaches');
@@ -585,7 +749,7 @@ async function uploadFiles(files){
     fd.append('file', f);
     if (SID) fd.append('session_id', SID);
     try {
-      const r = await fetch('/api/chat/upload', {method:'POST', body: fd});
+      const r = await fetch(API('/api/chat/upload'), {method:'POST', body: fd});
       const d = await r.json();
       if (d.ok) attachments.push(d.attachment);
       else alert('上传失败：' + (d.error || '未知'));
@@ -597,7 +761,7 @@ async function uploadFiles(files){
 async function ensureSession(title){
   if (SID) return SID;
   // 建会话时就把第一句当标题带上，否则侧栏会一直显示「会话 abc123」
-  const r = await fetch('/api/chat/session', {method:'POST',
+  const r = await fetch(API('/api/chat/session'), {method:'POST',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({channel:'web', title: (title || '').slice(0, 30)})});
   const d = await r.json();
@@ -650,7 +814,7 @@ function handleEvent(ev){
       const a = document.createElement('div');
       a.className = 'file';
       const icon = {'docx':'📄','pptx':'📊','xlsx':'📈','pdf':'📕'}[ev.kind] || '📎';
-      a.innerHTML = `${icon} <a href="/api/chat/file?path=${encodeURIComponent(ev.path)}" target="_blank">${esc(ev.name || ev.path)}</a>`;
+      a.innerHTML = `${icon} <a href="${API('/api/chat/file')}?path=${encodeURIComponent(ev.path)}" target="_blank">${esc(ev.name || ev.path)}</a>`;
       $('#msgs').appendChild(a);
       scrollBottom();
       break;
@@ -703,7 +867,7 @@ function renderSkillBar(){
   const el = document.createElement('div');
   el.className = 'sk-cur';
   el.innerHTML = `<span>技能：<b>${esc(name)}</b></span><span class="x" title="改回自动">✕</span>`;
-  el.querySelector('.x').onclick = () => { curSkill = ''; renderSkillBar(); };
+  el.querySelector('.x').onclick = () => { curSkill = ''; renderSkillBar(); renderSkillList(); };
   bar.appendChild(el);
   btn.textContent = '✦ ' + name;
   btn.title = '本轮指定技能：' + name;
@@ -711,64 +875,171 @@ function renderSkillBar(){
 
 async function loadSkills(){
   try {
-    const r = await fetch('/api/skills');
+    const r = await fetch(API('/api/skills'));
     const d = await r.json();
     SKILLS = (d.ok && d.skills ? d.skills : []).filter(x => x.enabled);
   } catch(e) { SKILLS = []; }
   renderSkillBar();
+  renderSkillList();
+}
+
+function renderSkillList(){
+  const list = $('#skList');
+  if (!list) return;
+  const rows = [
+    `<button class="sk-row${curSkill === '' ? ' on' : ''}" data-id="">
+       <span class="ico">✦</span>
+       <span class="sk-txt"><b>自动匹配</b><em>推荐：说到点子上，它自己挑最合适的一个</em></span>
+       <span class="sk-radio"></span>
+     </button>`
+  ];
+  SKILLS.forEach(s => {
+    const tri = (s.triggers || []).slice(0, 5).join('、');
+    rows.push(`<button class="sk-row${curSkill === s.id ? ' on' : ''}" data-id="${esc(s.id)}">
+        <span class="ico">◈</span>
+        <span class="sk-txt"><b>${esc(s.name)}</b>
+          <em>${esc(s.summary || '没写简介，只能靠触发词碰运气')}</em>
+          ${tri ? `<i>触发：${esc(tri)}</i>` : ''}
+        </span>
+        <span class="sk-radio"></span>
+      </button>`);
+  });
+  if (!SKILLS.length){
+    rows.push(`<div class="sk-row" style="cursor:default">
+        <span class="ico">!</span>
+        <span class="sk-txt"><b>技能库是空的</b><em>点下面「导入技能？」装一个，或到设置里把已有技能打开</em></span>
+      </div>`);
+  }
+  list.innerHTML = rows.join('');
+  list.querySelectorAll('.sk-row[data-id]').forEach(el => {
+    el.onclick = () => {
+      curSkill = el.dataset.id || '';
+      renderSkillBar();
+      renderSkillList();
+      closeSheet('sk');
+    };
+  });
+  const n = $('#skCount');
+  if (n) n.textContent = SKILLS.length ? `${SKILLS.length} 个可用技能` : '';
 }
 
 function positionSkillPanel(){
   const box = $('#skillPanel'), btn = $('#skillBtn');
   if (!box || !btn) return;
+  if (innerWidth <= 900){          // 手机/平板：底部抽屉，位置交给 CSS
+    box.style.left = box.style.right = box.style.bottom = box.style.width = '';
+    return;
+  }
   const r = btn.getBoundingClientRect();
-  const w = Math.min(420, innerWidth - 24);
-  const left = Math.max(12, Math.min(r.left, innerWidth - w - 12));
+  const w = Math.min(440, innerWidth - 24);
   box.style.width = w + 'px';
-  box.style.left = left + 'px';
+  box.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + 'px';
   box.style.bottom = Math.max(12, innerHeight - r.top + 10) + 'px';
 }
 
-function renderSkillPanel(){
-  const box = $('#skillPanel');
-  if (!box) return;
-  const on = (id) => id === curSkill ? ' on' : '';
-  let html = '<div class="sk-hd">选一个打法，本轮用它的全文。不选就按你的话自动挑。</div>';
-  html += `<div class="sk-item${curSkill === '' ? ' on' : ''}" data-id=""><b>自动匹配</b><p>推荐。触发词命中会把技能正文直接注入本轮。</p></div>`;
-  html += SKILLS.map(s =>
-    `<div class="sk-item${on(s.id)}" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><span class="id">${esc(s.id)}</span>` +
-    `<p>${esc(s.summary || '')}${s.triggers && s.triggers.length ? '（触发：' + esc(s.triggers.slice(0,6).join('、')) + '）' : ''}</p></div>`
-  ).join('');
-  if (!SKILLS.length) html += '<div class="sk-hd">技能库是空的（或全部被关掉了）。到「技能库」里开一个。</div>';
-  html += `<div class="sk-foot"><span>${SKILLS.length} 个可用技能</span><a href="/?page=settings#skills">导入 / 安装技能 →</a></div>`;
-  box.innerHTML = html;
-  box.querySelectorAll('.sk-item').forEach(el => {
-    el.onclick = () => {
-      curSkill = el.dataset.id || '';
-      renderSkillBar();
-      box.classList.remove('show');
-    };
+// ---- 浮层开合（技能 / 导入说明共用一套蒙层与动画） ----
+const SHEETS = { sk: ['#skillPanel', '#skMask'], help: ['#helpSheet', '#helpMask'] };
+function openSheet(name){
+  Object.entries(SHEETS).forEach(([k, [box, mask]]) => {
+    const on = k === name;
+    const b = document.querySelector(box), m = document.querySelector(mask);
+    if (b) b.classList.toggle('show', on);
+    if (m) m.classList.toggle('on', on);
   });
+  document.body.classList.add('sheet-open');
+  if (name === 'sk'){ renderSkillList(); positionSkillPanel(); }
+  if (name === 'help'){ const st = $('#helpSt'); if (st) st.textContent = ''; }
+}
+function closeSheet(name){
+  const x = SHEETS[name];
+  if (!x) return;
+  const b = document.querySelector(x[0]), m = document.querySelector(x[1]);
+  if (b) b.classList.remove('show');
+  if (m) m.classList.remove('on');
+  if (!anySheetOpen()) document.body.classList.remove('sheet-open');
+}
+const anySheetOpen = () => Object.values(SHEETS).some(([b]) => {
+  const el = document.querySelector(b);
+  return el && el.classList.contains('show');
+});
+function toggleSkillPanel(){
+  const box = $('#skillPanel');
+  if (box.classList.contains('show')) return closeSheet('sk');
+  openSheet('sk');
 }
 
-function toggleSkillPanel(force){
-  const box = $('#skillPanel');
-  if (!box) return;
-  if (force === false){ box.classList.remove('show'); return; }
-  renderSkillPanel();
-  positionSkillPanel();
-  box.classList.toggle('show');
-}
 window.addEventListener('resize', () => {
   const box = $('#skillPanel');
   if (box && box.classList.contains('show')) positionSkillPanel();
 });
-document.addEventListener('click', e => {
+window.addEventListener('orientationchange', () => setTimeout(() => {
+  if (!anySheetOpen()) return;
   const box = $('#skillPanel');
-  if (!box || !box.classList.contains('show')) return;
-  if (box.contains(e.target) || e.target.closest('#skillBtn')) return;
-  box.classList.remove('show');
+  if (box && box.classList.contains('show')) positionSkillPanel();
+}, 150));
+document.addEventListener('click', e => {
+  if (!anySheetOpen()) return;
+  const t = e.target;
+  if (!t || !t.closest) return;
+  // 文件选择框是代码里点开的（不是人点的），它的 click 也会冒到这里来，
+  // 不排除掉就会出现「点了『选文件导入』，说明窗口自己被关掉」。
+  if (t.closest('.sheet, #skillBtn, input[type=file]')) return;
+  closeSheet('sk'); closeSheet('help');
 });
+
+// ---- 导入技能：在页内就能装，不用先跳到设置里 ----
+const helpSay = t => { const el = $('#helpSt'); if (el) el.textContent = t || ''; };
+
+async function importSkillPack(file){
+  if (!file) return;
+  helpSay('正在导入 ' + file.name + ' …');
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const d = await (await fetch(API('/api/skills/import'), {method:'POST', body: fd})).json();
+    if (!d.ok) throw new Error(d.error || '导入失败');
+    helpSay('已导入：' + ((d.skill && d.skill.name) || file.name) + '（关掉这个窗口就能在列表里选）');
+    await loadSkills();
+  } catch(e) { helpSay('导入失败：' + e.message); }
+}
+
+async function importSkillUrl(url){
+  helpSay('正在下载并解包…');
+  try {
+    const d = await (await fetch(API('/api/skills/import_url'), {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({url})
+    })).json();
+    if (!d.ok) throw new Error(d.error || '导入失败');
+    helpSay('已导入：' + (d.skill ? d.skill.name : url));
+    await loadSkills();
+  } catch(e) { helpSay('导入失败：' + e.message); }
+}
+
+$('#skillPanel').addEventListener('click', e => {
+  const act = e.target.closest('[data-act]');
+  if (act && act.dataset.act === 'help'){ closeSheet('sk'); openSheet('help'); }
+});
+$('#helpSheet').addEventListener('click', e => {
+  const act = e.target.closest('[data-act]');
+  if (!act) return;
+  const a = act.dataset.act;
+  if (a === 'pack') $('#skillPackInput').click();
+  if (a === 'url'){
+    const url = ($('#helpUrl').value || '').trim();
+    if (!url){ helpSay('先把链接粘进来'); $('#helpUrl').focus(); return; }
+    importSkillUrl(url);
+  }
+});
+document.querySelectorAll('[data-close]').forEach(b => {
+  b.onclick = () => closeSheet(b.dataset.close);
+});
+$('#skMask').onclick = () => closeSheet('sk');
+$('#helpMask').onclick = () => closeSheet('help');
+$('#skillPackInput').onchange = e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  importSkillPack(f);
+};
 
 const hm = ts => {
   const d = new Date(Number(ts) * 1000), now = new Date();
@@ -789,7 +1060,7 @@ const dayLabel = ts => {
 
 async function loadSessions(){
   try {
-    const r = await fetch('/api/chat/sessions?limit=60');
+    const r = await fetch(API('/api/chat/sessions?limit=60'));
     const d = await r.json();
     if (!d.ok) return;
     // 冒烟测试会建一批「冒烟测试 <时间戳>」的会话，混在真实历史里很吵；只在侧栏隐藏，不删数据
@@ -821,7 +1092,7 @@ async function loadSessions(){
 
 async function openSession(sid){
   SID = sid;
-  const r = await fetch('/api/chat/history?session_id=' + encodeURIComponent(sid));
+  const r = await fetch(API('/api/chat/history?session_id=' + encodeURIComponent(sid)));
   const d = await r.json();
   if (!d.ok) return;
   $('#msgs').innerHTML = '';
@@ -859,7 +1130,7 @@ async function send(){
   try {
     await ensureSession(text);
     if ($('#topTitle').textContent === '新对话') $('#topTitle').textContent = text.slice(0, 30);
-    const r = await fetch('/api/chat/stream', {
+    const r = await fetch(API('/api/chat/stream'), {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({session_id: SID, text, attachments: atts, skill: curSkill || ''})
     });
@@ -906,6 +1177,10 @@ const ta = $('#input');
 ta.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
 });
+ta.addEventListener('focus', () => {
+  // 键盘顶上来之后把输入卡和最后一条消息重新贴住底（iOS 会先把页面滚走一点）
+  setTimeout(() => { if (stick) scrollBottom(); }, 320);
+});
 ta.addEventListener('input', () => {
   ta.style.height = 'auto';
   ta.style.height = Math.min(ta.scrollHeight, 200) + 'px';
@@ -918,6 +1193,27 @@ document.addEventListener('drop', e => {
   if (e.dataTransfer.files.length) uploadFiles([...e.dataTransfer.files]);
 });
 
+// ---- 可视区高度：键盘弹起/收起、地址栏隐藏，整页跟着真实可视区走 ----
+(function(){
+  const vv = window.visualViewport;
+  const fit = () => {
+    const h = Math.round(vv ? vv.height : window.innerHeight);
+    document.documentElement.style.setProperty('--app-h', h + 'px');
+    if (stick) scrollBottom();
+  };
+  if (vv){
+    vv.addEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+  }
+  window.addEventListener('orientationchange', () => setTimeout(fit, 150));
+  fit();
+})();
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && anySheetOpen()){ closeSheet('sk'); closeSheet('help'); }
+});
+
+linkify();
 loadSessions();
 loadSkills();
 </script>
