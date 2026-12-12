@@ -999,6 +999,28 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .key-line{display:flex;gap:7px;align-items:center}
 .key-line input{flex:1}
 .modal-body .ms-test{margin-top:11px}
+/* 移动端配置（设置页 07）：渠道卡 + 配对弹窗。
+   手机档单列，二维码 200px——320px 宽（iPhone SE）时 200+左右留白刚好不越界。 */
+.mb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.mb-card{border:1px solid rgba(255,255,255,.06);border-radius:11px;padding:13px 14px;background:rgba(255,255,255,.018);display:flex;flex-direction:column;gap:9px;min-height:112px}
+.mb-hd{display:flex;align-items:center;gap:8px}
+.mb-hd b{font-size:13px;color:#e6f0fb}
+.mb-st{margin-left:auto;font-size:10px;padding:2px 8px;border-radius:20px;border:1px solid transparent;white-space:nowrap}
+.mb-st.on{color:#7ee0a8;background:rgba(62,207,142,.12);border-color:rgba(62,207,142,.28)}
+.mb-st.wait{color:#7ec8f5;background:rgba(77,171,247,.12);border-color:rgba(77,171,247,.28)}
+.mb-st.warn{color:#f5c26b;background:rgba(245,194,107,.1);border-color:rgba(245,194,107,.26)}
+.mb-st.err{color:#ff9b9b;background:rgba(255,120,120,.1);border-color:rgba(255,120,120,.26)}
+.mb-st.off{color:#7d93ad;background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08)}
+.mb-desc{font-size:11px;line-height:1.75;color:var(--dim);flex:1;word-break:break-word}
+.mb-ft{display:flex;gap:7px;flex-wrap:wrap}
+.mb-qr{display:flex;flex-direction:column;align-items:center;gap:10px;padding:2px 0}
+.mb-qr img{width:230px;height:230px;border-radius:10px;background:#fff;padding:6px;display:block;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.mb-qr .t{font-size:12px;color:#cfe3f7;text-align:center;line-height:1.75}
+.mb-qr .t b{color:var(--cyan)}
+.mb-qr small{font-size:10.5px;color:var(--dim);text-align:center;line-height:1.7;max-width:300px}
+.mb-lan{display:flex;align-items:center;gap:14px;margin-top:13px;padding-top:13px;border-top:1px solid rgba(255,255,255,.05);flex-wrap:wrap}
+.mb-lan .u{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:var(--cyan);word-break:break-all;margin-top:3px}
+@media(max-width:760px){.mb-grid{grid-template-columns:1fr}.mb-qr img{width:200px;height:200px}}
 @media(max-width:1100px){.settings-toolbar{position:static}.form-grid{grid-template-columns:1fr}}
 
 /* ================= 对话/检索 ================= */
@@ -1936,6 +1958,28 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
             <button class="btn" onclick="loadSettings(true)">⟳ 刷新状态</button>
           </div>
           <div id="taskStatus" style="margin-top:11px;font-size:11px;color:var(--dim);line-height:1.9"></div>
+        </div>
+
+        <div class="set-sec"><span class="no">07</span><b>移动端配置</b><span>手机接入 · 微信扫码配对 / 飞书 / 企业微信 / QQ</span></div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-hd">
+            <h3><span class="bar"></span>移动端配置</h3>
+            <div class="pill-row">
+              <span class="sub" id="mbHint">点「扫一扫配对」，手机扫一下就连上</span>
+              <button class="btn sm" onclick="mbLoad(true)">⟳ 刷新</button>
+            </div>
+          </div>
+          <div id="mbChannels" class="mb-grid"><div class="loading"><span class="spinner"></span>读取渠道状态...</div></div>
+          <div class="mb-lan">
+            <div style="min-width:0">
+              <div class="set-label" style="margin:0">手机访问 <small>同一个 WiFi 下，手机浏览器打开这个地址，就是手机版知识中枢</small></div>
+              <div class="u" id="mbLanUrl">-</div>
+            </div>
+            <div style="margin-left:auto;display:flex;gap:9px;align-items:center">
+              <img id="mbLanQr" alt="手机访问二维码" style="width:92px;height:92px;border-radius:8px;background:#fff;padding:4px;display:none">
+              <button class="btn sm" onclick="mbToggleLanQr()">显示二维码</button>
+            </div>
+          </div>
         </div>
 
         <div class="card">
