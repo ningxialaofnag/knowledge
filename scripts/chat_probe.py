@@ -51,6 +51,8 @@ def stream(base: str, text: str, session_id: str | None = None,
                     final_sid = ev.get('session_id') or final_sid
                 elif t == 'text_delta':
                     texts.append(ev.get('text') or '')
+                elif t == 'skill':
+                    print(f'  ✦ 技能：{ev.get("name")}（{ev.get("id")}，{ev.get("reason")}）')
                 elif t == 'progress':
                     print(f'  ⋯ {ev.get("text")}')
                 elif t == 'tool_call':
