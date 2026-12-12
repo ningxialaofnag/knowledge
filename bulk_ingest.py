@@ -415,6 +415,12 @@ def configure_paddle():
     if _PADDLE_READY:
         return
     os.environ['OCR_THREADS'] = str(THREADS)
+    if plat.IS_MAC:
+        # macOS 走系统自带的 Vision（ocr_mac.py），进程里根本没有 paddle，
+        # 这里只需要钉住 OCR 线程数，然后直接返回 —— 别去 import 一个装不上的包。
+        _PADDLE_READY = True
+        log(f'[thread] macOS 走 Vision OCR，跳过 paddle 线程设置（OCR_THREADS={THREADS}）')
+        return
     try:
         import paddle
     except Exception as e:
@@ -1692,6 +1698,16 @@ class BulkIngest:
     # ---------------- OCR ----------------
     def ocr_pdf(self, path):
         """逐页渲染 + OCR；每页 sleep，温度逐页检查。"""
+        if plat.IS_MAC:
+            # macOS 没有 paddle，也没有 PaddleOCR 需要的 PIL：整份交给
+            # ocr_engine.ocr_pdf（它内部走系统 Vision，签名与返回值保持一致）。
+            import ocr_engine
+            import fitz
+            with fitz.open(path) as _d:
+                total_pages = len(_d)
+            n_pages = min(total_pages, self.args.ocr_max_pages)
+            text = ocr_engine.ocr_pdf(path, max_pages=n_pages)
+            return text, n_pages, total_pages
         configure_paddle()
         import ocr_engine
         import fitz
