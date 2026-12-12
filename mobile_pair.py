@@ -338,6 +338,7 @@ def _wechat_state() -> dict:
                 'key': 'wechat', 'name': '微信',
                 'state': 'scanned' if scanned else 'waiting',
                 'account': '', 'running': running,
+                'qr_ver': int(qr_at) if qr_at else 0,
                 'expires_in': left,
                 'detail': ('已扫码，请在微信里点「确认」' if scanned
                            else '用手机微信扫下面的码'),
@@ -475,6 +476,38 @@ ALLOWED_CONF = {
     'feishu': ('app_id', 'app_secret', 'encrypt_key', 'verification_token'),
     'wecom': ('corp_id', 'corp_secret', 'agent_id', 'token', 'encoding_aes_key'),
 }
+
+
+def _switch_worker(adapter: str) -> None:
+    try:
+        subprocess.run(['bash', CH_SH, 'restart', adapter], cwd=config.BASE,
+                       capture_output=True, text=True, timeout=150)
+        _log('已切换通道到 %s' % adapter)
+    except Exception as e:  # noqa: BLE001
+        _log('切换通道 %s 失败：%s' % (adapter, e))
+
+
+@bp.route('/api/mobile/channel/switch', methods=['POST'])
+def api_mobile_switch():
+    """把通道切到指定渠道（飞书/企微配好凭据后才允许）。
+
+    重启是 10~30 秒的事，不能卡住请求：开线程跑，前端轮询 /api/mobile/channels 看结果。
+    """
+    body = request.get_json(silent=True) or {}
+    channel = str(body.get('channel') or '').strip()
+    if channel == 'wechat':
+        return jsonify({'ok': True, **_start_pair(force=False)})
+    if channel not in ('feishu', 'wecom'):
+        return jsonify({'ok': False, 'error': '只支持 wechat / feishu / wecom'}), 400
+    path = FEISHU_CONF if channel == 'feishu' else WECOM_CONF
+    conf = _read_json(path) or {}
+    need = ('app_id', 'app_secret') if channel == 'feishu' else ('corp_id', 'corp_secret', 'agent_id')
+    missing = [k for k in need if not conf.get(k)]
+    if missing:
+        return jsonify({'ok': False, 'error': '还缺凭据：' + '、'.join(missing)}), 400
+    threading.Thread(target=_switch_worker, args=(channel,), daemon=True).start()
+    return jsonify({'ok': True, 'starting': True,
+                    'detail': '正在重启通道服务（10~30 秒），好了刷新看状态'})
 
 
 @bp.route('/api/mobile/config', methods=['POST'])
