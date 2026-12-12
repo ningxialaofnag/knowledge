@@ -2637,3 +2637,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 删 `templates/agent.html` 里 h1 下的 `<p>`；h1 到卡片的 24px 间距原本靠这行 `margin-bottom` 撑着，故给 `.cards` 补 `margin-top:20px`（≤768 档 16px）。底部那行小字按用户意思保留（他只点名标题下这句）。**顺带纠正**：Flask/Jinja 模板启动时缓存，改 `.html` 必须 `./restart_app.sh`，否则线上还是旧模板 |
 | 证据 | 改完先 `curl /agent` 仍拿到旧文案（`grep -c 先翻知识库` = 1，证明模板确有缓存）→ `./restart_app.sh` → 同一命令 **0**，页内含 `margin-top:20px}`；`tools/ui/audit.py --quick` 末行 **`== FAIL: 0 ==`**（6 档宽度全过）；截图 `docs/shots/ui-audit/1440x900_agent.png`（h1→卡片 20px、3 列）、`390x844_agent.png`（2 列、16px）目视无贴顶/无溢出 |
 | 状态 | 已上线（后端 22:08 重启，模板已重载） |
+
+### S-99 对话页侧栏可拖宽、☰ 一键收起
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-99 |
+| 现象 | 用户：「左边的菜单栏和右边对话框中间有一个分界线，这个分界线可以往左边拖动，可以拖的很窄很窄，这样右边对话框就会变得很大；他需要的时候也可以拉开，或者你做一个按钮，像 DPC 和 Hinny 那样，做个按钮可以开关这个侧边栏」 |
+| 根因 | `#side` 写死 `width:264px;flex:0 0 264px`，宽屏下白占 264px 且无法调整；收起入口只有 ≤900px 才出现的☰（`#menuBtn{display:none}`，只在手机档设为 grid），桌面档只能靠窄屏断点绕开 |
+| 修法 | ①`#side` 宽度改读 `--side-w` 变量 ②`#side` 与 `#main` 之间插入 9px 拖拽条 `#sideSplit`（`pointerdown/move/up` + `setPointerCapture`，**132~420px**，拖动中 `body.dragging` 关掉 width 过渡防抖）③顶部 ☰ 改成全档位可见：≥901px 开关侧栏、≤900px 仍拉抽屉（同一个按钮按 `matchMedia('(max-width:900px)')` 分支）④宽度与收起状态存 `localStorage.kb.sideW` / `kb.sideOff`，双击拖拽条复位 264 ⑤收起后拖拽条留在最左侧，从边缘往右拖可拉回 ⑥窄侧栏里品牌/会话标题/底部入口加 `text-overflow:ellipsis`（底部文字包一层 `.fl-t`，否则 flex 里裸文本节点不出省略号）⑦巡检新增：桌面档点 ☰ 必须 `display:none` 且对话区变宽 >100px、再点恢复原宽度；手机档点 ☰ 必须拉出抽屉（left=0）、× 关得上、拖拽条 `display:none` |
+| 证据 | Playwright（`/usr/bin/chromium`，0 console error）：1440×900 默认 264 → 左拖 160px 到 **132**（对话区 264→**1299**）→ ☰ 收起 `display:none`、对话区 **1431** → 再点 ☰ 恢复 **300** → 刷新仍 300 → 双击拖拽条回 **264**；1024×768 同序列 264/**132**(883)/none(**1015**)/300/300/264；390×844 拖拽条 `display:none`、侧栏 `left=-282`、☰ 后 `left=0` 且遮罩 on、× 后 off；`tools/ui/audit.py --quick` 末行 **`== FAIL: 0 ==`**（84 个页面×档位全 ok，0 FAIL）；截图 `docs/shots/ui-audit/1440x900_agent_narrow132.png`、`1440x900_agent_noside.png`、`390x844_agent_side_drawer.png` |
+| 状态 | 已上线（后端 22:16 重启） |
