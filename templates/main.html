@@ -1370,7 +1370,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
       <div class="top-title"><h1 id="pageTitle">知识工作台</h1><p id="pageSub">Knowledge Workspace</p></div>
       <div class="top-sp"></div>
       <div class="top-actions">
-        <button id="topSaveAll" class="btn primary sm" style="display:none" onclick="saveAllSettings()">💾 保存全部</button>
         <div class="live"><span class="pulse"></span>实时同步</div>
         <button class="icon-btn" title="刷新当前页" onclick="refreshPage()">⟳</button>
         <button class="icon-btn" title="打开语义检索" onclick="go('search',document.querySelector('[data-page=search]'))">⌕</button>
@@ -2142,7 +2141,6 @@ function go(id,el){
   $('pageSub').textContent=TITLES[id][1];
   CURRENT_PAGE=id;
   if(id!=='graph')graphPause();
-  const topSave=$('topSaveAll');if(topSave)topSave.style.display=id==='settings'?'inline-flex':'none';
   syncGraphPoll();  $('contentArea').scrollTop=0;
   if(id==='docs')fsEnsure();
   if(id==='extlib'){const f=$('extlibFrame');if(f&&f.src.indexOf('extlib')<0)f.src='extlib?embed=1';}
