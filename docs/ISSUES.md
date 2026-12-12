@@ -2400,3 +2400,14 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 唯一还留着旧路径引用的是 `kb-app/kb-nginx-guard.sh`（指向 `/vol2/@appdata/trim.openclaw/kb-app/`，
 跑在已卸载应用的容器里）——它已经不工作，正好解释了 `/kb/` 路由为什么没人补。这份脚本连同
 `kb-app/` 整个目录都该按「历史遗留」处理，不要以为它还在看护入口。
+
+### S-84 向量库 `compact` 合并了碎片但空间没回来（体检给的建议跑完仍是 319MB）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-84 |
+| 现象 | 体检 18:2x 报 `! 向量库碎片 碎片文件 58 个 / 历史版本 132 个 / 319 MB（建议 ./kb.sh compact）`。照建议跑 `tools/compact_db.py` 后：`碎片文件 58→1，版本 132→2，104450 行不变，耗时 5.2s`，**但 319MB→318MB**，工具自己打出「碎片合并了但空间没回来（旧版本仍在保留期，cleanup=0 分钟）」。再跑体检 → 警告消失（判据只看碎片/版本数），所以**「体检绿了」不等于「空间回来了」** |
+| 根因 | 两件事混在一句提示里：①体检这一行数的是**碎片文件数与历史版本数**，合并完就合格；②真正占空间的是 LanceDB 的旧版本文件，回收要靠 `optimize(cleanup_older_than=…)` 之后的延迟清理，5 秒内看不到。另外 `cleanup_minutes` 默认 0，Lance 官方警告 `cleanup_older_than=0` 会把除最新外的版本全删、正在读旧版本的进程会失败 —— 默认值偏激进，而结果又「看起来没效果」 |
+| 修法（这一轮只记录，没改代码） | ①体检那一行的措辞应把「碎片数」和「占多少空间」分开说，别让人以为 compact 能立刻省 300MB；②`compact_db.py` 的默认 `cleanup_minutes` 建议给个正值（例如 60 分钟）并在输出里写「旧版本会在 N 分钟后回收」，而不是「保留期 0 分钟」这种自相矛盾的话；③要真的看回收：`du -sh data/lance*/` 前后对比，或隔 10 分钟再量 |
+| 证据 | ①`tools/compact_db.py` 输出：`已合并：碎片文件 58→1，版本 132→2，104450 行不变，耗时 5.2s，⚠ … 319MB→318MB`；②之后 `doctor.py` → `结论: 全部正常`（只剩这一条在报，合并后不再报）；③Lance 的 `UserWarning: optimize(cleanup_older_than=0) removes every version except the latest. Any concurrent reader or writer still using an older version will fail.` |
+| 状态 | 碎片已合并（58→1）、体检已绿；**空间回收与默认值问题未修**，见修法三条 |
