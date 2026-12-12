@@ -207,6 +207,26 @@ else:
     add('OK', '定时链路', '%d 条全部有心跳（每条按自己周期的 2~3 倍放宽）'
         % len(_CRON_WATCH))
 
+# ---------- 5.2 看护清单 ←→ 实际调度 对账（2026-12-12） ----------
+# 5. 那张心跳表只能判「跑挂了」，判不出「根本没排期」——两者症状一样：心跳不更新。
+# 实测：scripts/dsh_guard.sh 在心跳表里要求 2 分钟一次，却从来不在 cron 里，
+# 于是体检每 30 分钟报一次「dsh_guard 没动静」，报了两天没人动。S-75 修好的
+# 自愈一次都没被调度过。这里把两张表对一次账，缺的那条单独报出来。
+try:
+    from tools import cron_watch as _CW
+    _cw = _CW.check()
+    if _cw['error']:
+        add('WARN', '调度对账', '%s：%s' % (_cw['error'], _cw['source']))
+    elif _cw['missing']:
+        add('WARN', '调度对账', '清单里有、cron 里没有：%s —— 体检会一直报它们没心跳，'
+            '其实是没人叫它们跑（改 deploy/reanchor.py 的 cron 模板，别再手改 cron.d）'
+            % '、'.join(m['name'] for m in _cw['missing']))
+    else:
+        add('OK', '调度对账', '%d 条看护都能在 cron 里找到（%s）'
+            % (_cw['total'], os.path.basename(_cw['source'])))
+except Exception as _e:  # noqa: BLE001
+    add('WARN', '调度对账', '对账没跑成：%s' % str(_e)[:120])
+
 # ---------- 5.1 夜间编译链路（2026-12-07 补） ----------
 # 教训：文档→图谱编译从 12-03 起就没跑过，日志无报错、进程无报错、体检全绿，
 # 四天后才发现。链路停摆必须当天可见，所以这里查三样：
