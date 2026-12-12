@@ -240,7 +240,12 @@ def sync_attachments(st: dict, limit: int = 8) -> dict:
             ok = True
         else:
             try:
-                r = doc_pipeline.ingest_file(p, keep_original=False,
+                # keep_original=True：ingest_file 给这批内容记的 source 是
+                # `YYYY-MM/<文件名>`（相对工作文档目录）。以前传 False，原件只留在
+                # data/agent/attachments/ 下，索引里那条 source 在盘上永远不存在 ——
+                # 表现为「检索得到、点开说文档不存在」，而且每跑一次体检就多一条
+                # 「库跟盘不一致」的幽灵来源（2026-12-12 审计实测）。
+                r = doc_pipeline.ingest_file(p, keep_original=True,
                                              allow_ocr=not is_busy_now())
                 ok = bool(r.get('ok'))
                 if not ok:

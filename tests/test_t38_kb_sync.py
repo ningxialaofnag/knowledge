@@ -52,6 +52,34 @@ def search(q, top=3):
     return tr.content or ''
 
 
+def _cleanup_test_attachments():
+    """删掉本用例留下的附件行、盘上副本与向量块（只动 t38_ 前缀）。"""
+    removed = []
+    try:
+        import glob
+        import wiki_engine as W
+        for src in W.all_sources():
+            if '/t38_' in str(src) or str(src).startswith('t38_'):
+                W.delete_source(src)
+                removed.append(src)
+        for pat in (os.path.join(config.WORKDOCS_DIR, '*', 't38_*'),
+                    os.path.join(getattr(config, 'AGENT_ATTACH_DIR', ''), 't38_*')):
+            for f in glob.glob(pat):
+                try:
+                    os.unlink(f)
+                    removed.append(os.path.basename(f))
+                except OSError:
+                    pass
+        conn = S.get_conn()
+        with S._lock:
+            conn.execute("DELETE FROM attachments WHERE id LIKE 't38%'")
+            conn.commit()
+        if removed:
+            print(f'       已清理测试残留 {len(removed)} 项')
+    except Exception as e:
+        print(f'       清理测试残留失败（不影响结论）: {e}')
+
+
 def main() -> int:
     print('[0] 准备一条带暗号的测试会话')
     secret = f'紫葵试验代号{int(time.time())}'
@@ -133,6 +161,11 @@ def main() -> int:
     check('统计里有分块数', st.get('chunk_sources', 0) > 0, str(st))
 
     print()
+    # 2026-12-12：附件那一段以前会把测试 docx 真写进文档库（source 2026-12/t38_*.docx），
+    # 原件却不落盘；跑一次就多一条「库跟盘不一致」的幽灵来源。现在收尾把测试产物清掉：
+    # 附件行、盘上副本、向量库里的块一起删，别让一次验收把正式库弄脏。
+    _cleanup_test_attachments()
+
     print(f'结果：{OK} 通过，{FAIL} 失败')
     print(f'（测试会话 {sid}，暗号 {secret}，可留作检索样本）')
     return 0 if FAIL == 0 else 1
