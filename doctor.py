@@ -690,6 +690,10 @@ BRIEF = '--brief' in sys.argv      # cron 用：只打异常行，不刷屏
 WARN_LOG = os.environ.get('KB_DOCTOR_WARN_LOG') or os.path.join(LOGS, 'doctor-warn.log')
 WARN_STATE = (os.environ.get('KB_DOCTOR_WARN_STATE')
               or os.path.join(DATA, 'doctor_warn_state.json'))
+# 机器可读的「最近一轮结论」：网页的「系统体检」卡片读它（S-78）。
+# 为什么不让网页直接跑体检：跑一轮要连十几次本地服务、几秒钟；页面每 30 秒刷一次，
+# 而且是多端同时刷。体检由 cron 每 30 分钟跑，页面只读结果，谁也不打谁。
+LAST_JSON = os.environ.get('KB_DOCTOR_LAST') or os.path.join(DATA, 'doctor_last.json')
 
 if '--json' in sys.argv:
     print(json.dumps([{'level': lv, 'name': n, 'detail': d} for lv, n, d in rows],
@@ -711,6 +715,26 @@ else:
             print('· 警告台账 +%d 条 -> %s'
                   % (_n, os.path.relpath(WARN_LOG, ROOT) if WARN_LOG.startswith(ROOT)
                      else WARN_LOG))
+        try:                    # 给网页看的最近一轮结论（只留非 OK/INFO 的条目）
+            _cnt = {}
+            for _lv, _, _ in rows:
+                _cnt[_lv] = _cnt.get(_lv, 0) + 1
+            _payload = {
+                'at': int(time.time()),
+                'ts': time.strftime('%Y-%m-%d %H:%M:%S'),
+                'verdict': 'fail' if _cnt.get('FAIL') else ('warn' if _cnt.get('WARN') else 'ok'),
+                'total': len(rows),
+                'counts': _cnt,
+                'items': [{'level': _lv, 'name': _n2, 'detail': _d}
+                          for _lv, _n2, _d in rows if _lv in ('WARN', 'FAIL')],
+                'host': os.uname().nodename if hasattr(os, 'uname') else '',
+            }
+            _tmp = LAST_JSON + '.tmp'
+            with open(_tmp, 'w', encoding='utf-8') as _f:
+                json.dump(_payload, _f, ensure_ascii=False, indent=1)
+            os.replace(_tmp, LAST_JSON)
+        except Exception as e:  # noqa: BLE001
+            print(f'! 体检结论 写不进去 {LAST_JSON}：{e.__class__.__name__}: {e}')
     fails = [r for r in rows if r[0] == 'FAIL']
     warns = [r for r in rows if r[0] == 'WARN']
     if not BRIEF:

@@ -129,6 +129,28 @@ def main():
     check('[11b] 默认模式不碰台账（只读原则）',
           read(os.path.join(tmp, 'e2e.log')) == e2e, '台账被默认模式改了')
 
+    # ---- 12. 网页读的那份结论（tools/doctor_report.py）----
+    from tools import doctor_report
+    good = os.path.join(tmp, 'doctor_last.json')
+    with open(good, 'w', encoding='utf-8') as f:
+        json.dump({'at': T0, 'ts': '2026-12-01 08:00:00', 'verdict': 'warn',
+                   'total': 24, 'counts': {'ok': 20, 'info': 3, 'warn': 1},
+                   'items': [{'level': 'WARN', 'name': '定时链路', 'detail': '1/16 条没动静'}]},
+                  f, ensure_ascii=False)
+    r = doctor_report.read(path=good, now=T0 + 60)
+    check('[12] 读得到时如实给出结论', r['ok'] and r['verdict'] == 'warn'
+          and r['items'][0]['name'] == '定时链路' and r['stale'] is False, r)
+    r = doctor_report.read(path=good, now=T0 + 3 * 3600, stale_s=7200)
+    check('[12b] 超过 2 小时没更新判停摆', r['stale'] is True and '没更新' in r['hint'], r)
+    r = doctor_report.read(path=os.path.join(tmp, 'nope.json'), now=T0)
+    check('[12c] 文件不存在说「还没跑过」，不说正常', r['missing'] is True
+          and r['verdict'] == 'unknown' and r['ok'] is False, r)
+    bad = os.path.join(tmp, 'broken.json')
+    with open(bad, 'w', encoding='utf-8') as f:
+        f.write('{不是 json')
+    r = doctor_report.read(path=bad, now=T0)
+    check('[12d] 坏文件判「读不出来」，不冒充正常', r['ok'] is False and '读不出来' in r['hint'], r)
+
     shutil.rmtree(tmp, ignore_errors=True)
 
     print('\n%d passed, %d failed' % (PASS, FAIL))

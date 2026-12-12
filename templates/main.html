@@ -245,6 +245,33 @@ a{color:var(--cyan);text-decoration:none}
   .ingest-sub .cc-txt{flex-basis:100%}
 }
 
+/* 系统体检（S-78）：cron 每 30 分钟跑一次 doctor.py，这里只读结论。
+   以前体检结论只在 /tmp 和日志里 —— 坏了没人知道，修好了也没人知道。 */
+.doctor-card{padding:12px 17px;margin-bottom:14px}
+.doctor-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.doctor-hd h3{font-size:13px;font-weight:600;color:#d5e5f5;display:flex;align-items:center;gap:8px;margin:0}
+.doctor-hd .bar{display:inline-block;width:3px;height:13px;border-radius:2px;background:linear-gradient(180deg,#4dabf7,#2b6fb0)}
+.doctor-when{font-size:10.5px;color:#6f8aa3;margin-left:auto;font-variant-numeric:tabular-nums}
+.doctor-body{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#a8c0d8;line-height:1.65}
+.doctor-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px;background:#5c7996}
+.doctor-dot.ok{background:#76e08e}
+.doctor-dot.warn{background:#ffdf6e}
+.doctor-dot.fail{background:#ff8a8a}
+.doctor-dot.stale{background:#8fa8c0;animation:docPulse 1.6s ease-in-out infinite}
+@keyframes docPulse{0%,100%{opacity:.35}50%{opacity:1}}
+.doctor-verdict{flex-shrink:0;color:#c8dcf0;font-weight:600}
+.doctor-items{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.doctor-items .di{display:flex;gap:6px;min-width:0}
+.doctor-items .di b{font-weight:600;color:#ffdf6e;flex-shrink:0}
+.doctor-items .di.fail b{color:#ff8a8a}
+.doctor-items .di span{color:#8fa8c0;min-width:0}
+.doctor-note{font-size:10.5px;color:#6f8aa3}
+@media (max-width:640px){
+  .doctor-card{padding:11px 13px}
+  .doctor-when{margin-left:0;flex-basis:100%}
+  .doctor-body{font-size:11px}
+}
+
 .pager{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--dim);gap:10px;flex-wrap:wrap}
 .pager-btns{display:flex;gap:5px;align-items:center}
 .pager-btns button{min-width:29px;height:29px;border-radius:7px;border:1px solid var(--line);background:transparent;color:#9db2c8;font-size:11.5px}
@@ -1422,6 +1449,20 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
           <div class="ingest-sub" id="ingestCompile"></div>
         </div>
 
+        <!-- 系统体检：结论来自 data/doctor_last.json（cron 每 30 分钟跑 doctor.py --brief）。
+             坏了没人知道的地方就在这里 —— 体检自己停摆也会显示出来（S-78）。 -->
+        <div class="card doctor-card" id="doctorCard">
+          <div class="doctor-hd">
+            <h3><span class="bar"></span>系统体检</h3>
+            <span class="doctor-when" id="doctorWhen">加载中…</span>
+          </div>
+          <div class="doctor-body">
+            <span class="doctor-dot" id="doctorDot"></span>
+            <span class="doctor-verdict" id="doctorVerdict">加载中…</span>
+            <span class="doctor-items" id="doctorItems"></span>
+          </div>
+        </div>
+
         <div class="grid g4" style="margin-bottom:14px">
           <div class="card kpi-card live">
             <div class="kpi-head">
@@ -2479,7 +2520,47 @@ function renderPipeline(){
 }
 
 async function loadDashboard(){
-  loadRecentDocs();loadRecentConv();loadTopics();
+  loadRecentDocs();loadRecentConv();loadTopics();loadDoctor();
+}
+/* ---------------------------------------------------------------
+   系统体检（S-78）
+   数据源 /api/system/doctor —— 只读 data/doctor_last.json，不在页面上现跑体检。
+   以前体检结论只在 /tmp/kb_doctor.out 和 cron.log 里：坏了没人知道，
+   修好了也没人知道。这块卡把「结论 / 多久之前 / 哪几项」放到每天都会看的首页。
+   体检自己停摆（文件超过 2 小时没更新）同样显示出来 —— 那说明看护本身坏了。
+   --------------------------------------------------------------- */
+function fmtAge(s){
+  if(s==null||!isFinite(s)) return '';
+  if(s<90) return '刚刚';
+  if(s<3600) return Math.round(s/60)+' 分钟前';
+  if(s<86400) return (s/3600).toFixed(1)+' 小时前';
+  return Math.round(s/86400)+' 天前';
+}
+async function loadDoctor(){
+  const dot=$('doctorDot'),ver=$('doctorVerdict'),box=$('doctorItems'),when=$('doctorWhen');
+  if(!dot||!ver||!box) return;
+  let d=null;
+  try{ d=await api('/api/system/doctor'); }catch(e){ d=null; }
+  if(!d||typeof d!=='object'||d.stale===undefined&&d.verdict===undefined){
+    d={verdict:'unknown',items:[],stale:true,hint:'读不到体检结论（/api/system/doctor）'};
+  }
+  const items=Array.isArray(d.items)?d.items:[];
+  const v=d.verdict||'unknown';
+  const stale=!!d.stale;
+  dot.className='doctor-dot '+(stale&&v==='ok'?'stale':(v==='fail'?'fail':(v==='warn'?'warn':(v==='ok'?'ok':'stale'))));
+  if(v==='ok') ver.textContent='全部正常';
+  else if(v==='warn') ver.textContent='基本正常，'+items.length+' 项提醒';
+  else if(v==='fail') ver.textContent=items.length+' 项故障需要处理';
+  else ver.textContent=(d.missing?'还没跑过体检':'体检结论读不到');
+  if(when) when.textContent=(d.age_s!=null?('上次体检 '+fmtAge(d.age_s)):'');
+  const bits=[];
+  if(stale&&d.hint) bits.push('<div class="doctor-note" style="color:#ffdf6e">'+esc(d.hint)+'</div>');
+  items.slice(0,4).forEach(x=>{
+    bits.push('<div class="di'+(x.level==='FAIL'?' fail':'')+'"><b>'+esc(x.name||'')+'</b>'+
+      '<span title="'+esc(x.detail||'')+'">'+esc(x.detail||'')+'</span></div>');
+  });
+  if(items.length>4) bits.push('<div class="doctor-note">另有 '+(items.length-4)+' 项，跑 ./venv/bin/python doctor.py 看全</div>');
+  box.innerHTML=bits.join('');
 }
 async function loadTopics(){
   try{
@@ -7560,6 +7641,8 @@ loadStats();loadDashboard();loadIngestProgress();loadLibraries();loadAgentHistor
 async function loadConfigForAgent(){try{const c=await api('/api/config');APP_CFG=c;applyGraphConfig(c);if(CURRENT_PAGE==='graph')syncGraphPoll();setText('agentModel',c.ai?.model||'deepseek-v4-flash');}catch(e){}}
 setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadStats();},3000);
 setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadIngestProgress();},10000);
+// 体检结论由 cron 每 30 分钟刷新一次，页面 60 秒看一次就够（别把只读接口也打成热点）
+setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadDoctor();},60000);
 
 /* 直达某个页面：/ ?page=agent 或 #agent（飞牛 APP 内嵌时默认打开对话框） */
 (function(){
