@@ -52,6 +52,14 @@ try:
 except Exception:
     app.logger.exception('注册智能体路由失败，/agent 不可用')
 
+# 设置页「移动端配置」（/api/mobile/*：微信扫码配对、飞书/企微凭据）。
+# 与外部采集库同样处理：这块起不来，站点其它页面照常。
+try:
+    import mobile_pair
+    mobile_pair.register(app)
+except Exception as _e:  # noqa: BLE001
+    ru.log.warning('移动端配置注册失败: %s', _e)
+
 
 # ── 子路径前缀改写 ────────────────────────────────────────────────
 # 飞牛自带 nginx 没有编译 sub_filter 模块，所以子路径部署（/kb/ 反代）
