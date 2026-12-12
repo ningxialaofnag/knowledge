@@ -431,11 +431,17 @@ bp = Blueprint('mobile_pair', __name__)
 @bp.route('/api/mobile/channels')
 def api_mobile_channels():
     """四个渠道的状态 + 手机访问地址。设置页每进一次读一次。"""
-    lan = 'http://%s:%d' % (_lan_ip(), config.PORT)
+    ip = _lan_ip()
+    # 探测不到局域网地址时会退回 127.0.0.1 —— 那串地址手机扫了必然打不开，
+    # 而页面过去会照原样显示成一个「看着正常」的地址和一个能扫的码（S-79）。
+    lan_ok = ip not in ('127.0.0.1', '0.0.0.0', '', None)
+    lan = 'http://%s:%d' % (ip, config.PORT)
     return jsonify({
         'ok': True,
         'channels': _channels(),
-        'lan': {'ip': _lan_ip(), 'port': config.PORT, 'url': lan,
+        'lan': {'ip': ip, 'port': config.PORT, 'url': lan, 'ok': lan_ok,
+                'hint': '' if lan_ok else '本机没探测到局域网地址（可能没有默认路由），'
+                                          '这个地址只有本机能打开，手机请用内网 IP 手动输入',
                 'qr': '/api/mobile/qr?channel=lan&v=%d' % int(time.time() // 60)},
         'channel_running': _channel_running(),
         'adapter': (open(ADAPTER_FILE, encoding='utf-8').read().strip()
@@ -479,7 +485,12 @@ def api_mobile_qr():
     if not _HAS_QR:
         return Response('qrcode library missing', status=503, mimetype='text/plain')
     if channel == 'lan':
-        url = 'http://%s:%d' % (_lan_ip(), config.PORT)
+        ip = _lan_ip()
+        if ip in ('127.0.0.1', '0.0.0.0', '', None):
+            # 给不了一个手机能打开的码，就别给一个看着正常的码
+            return Response('no lan address (no default route?)', status=503,
+                            mimetype='text/plain')
+        url = 'http://%s:%d' % (ip, config.PORT)
     else:
         url, at = _qr_url()
         if not url:
