@@ -81,37 +81,93 @@ def _heading_at(text: str, pos: int) -> str:
     return line[:60]
 
 
+_CN_DIGIT = {'零': 0, '〇': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5,
+             '六': 6, '七': 7, '八': 8, '九': 9}
+
+
+def cn2int(s: str) -> int:
+    """中文数字转整数：一 / 十 / 十二 / 二十一 / 一百零三。认不出返回 0。"""
+    s = (s or '').strip()
+    if not s:
+        return 0
+    if s.isdigit():
+        return int(s)
+    total, section, num = 0, 0, 0
+    for ch in s:
+        if ch in _CN_DIGIT:
+            num = _CN_DIGIT[ch]
+        elif ch in ('十', '百', '千'):
+            unit = {'十': 10, '百': 100, '千': 1000}[ch]
+            if num == 0:
+                num = 1
+            section += num * unit
+            num = 0
+        elif ch == '万':
+            total += (section + num) * 10000
+            section, num = 0, 0
+        # 其他字符忽略
+    return total + section + num
+
+
+def _chapter_key(title: str) -> str:
+    """同一章在 OCR 里会出现多种写法（收人/收入、多了个字母），按章号去重才稳。"""
+    m = re.match(r'\s*第\s*([一二三四五六七八九十百零〇0-9]+)\s*章', title)
+    if m:
+        return 'ch:%d' % cn2int(m.group(1))
+    m = re.match(r'\s*第\s*([一二三四五六七八九十百零〇0-9]+)\s*部分', title)
+    if m:
+        return 'part:%d' % cn2int(m.group(1))
+    m = re.match(r'\s*Chapter\s+(\d+)', title, re.I)
+    if m:
+        return 'chapter:%s' % m.group(1)
+    return 'raw:' + re.sub(r'\s+', '', title)[:12]
+
+
 def split_chapters(text: str) -> list[dict]:
-    """切章节。返回 [{title, text}]，至少 2 段。"""
+    """切章节。返回 [{title, text}]，至少 2 段。
+
+    坑：书的**目录页**也长成「第一章 ……」「第二章 ……」的样子，一页能刷出 20 个标题。
+    所以先按「相邻标题间距」把目录区剔掉：真正的章标题后面跟着上千字正文，
+    目录里的标题彼此只隔一行。剔完不够 3 章，说明这本书没有章标题，按长度切。
+    """
     text = text or ''
     if not text.strip():
         return []
     cand: list[tuple[int, str]] = []
     for pat in _CH_PATTERNS:
         for m in pat.finditer(text):
-            # 目录里的「第一章 …… 1」也会命中，取正文里靠后的那些；
-            # 简单判据：行内数字页码结尾且与下一章挨得很近的，不像正文标题
             cand.append((m.start(), _heading_at(text, m.start())))
-    if len({p for p, _t in cand}) >= 3:
-        cand = sorted(set(cand), key=lambda x: x[0])
-        # 目录区常把同一批标题连排：若前 30% 的标题彼此间隔都很小，丢掉这一段
+    cand = sorted(set(cand), key=lambda x: x[0])
+    if len(cand) >= 3:
+        # 1) 剔掉「挤在一起」的标题（目录条目）
         gaps = [b[0] - a[0] for a, b in zip(cand, cand[1:])]
-        if gaps and max(gaps) > 2000 and sum(g < 300 for g in gaps) > len(gaps) * 0.5:
-            keep_from = 0
-            for i in range(1, len(cand)):
-                if cand[i][0] - cand[i - 1][0] > 2000:
-                    keep_from = i
-                    break
-            cand = cand[keep_from:]
-        if len(cand) >= 3:
-            out = []
-            for i, (pos, title) in enumerate(cand):
-                end = cand[i + 1][0] if i + 1 < len(cand) else len(text)
-                body = text[pos:end].strip()
-                if len(body) >= 300:
-                    out.append({'title': title, 'text': body})
-            if len(out) >= 2:
-                return out
+        keep = []
+        for i, (pos, title) in enumerate(cand):
+            prev_gap = gaps[i - 1] if i > 0 else 10 ** 9
+            next_gap = gaps[i] if i < len(gaps) else 10 ** 9
+            if min(prev_gap, next_gap) < 800:
+                continue
+            keep.append((pos, title))
+        if len(keep) >= 3:
+            cand = keep
+        # 2) 正文里同一章会重复出现（书眉/跨页/OCR 变体），按章号只留第一次
+        seen, uniq = set(), []
+        for pos, title in cand:
+            key = _chapter_key(title)
+            if key in seen:
+                continue
+            seen.add(key)
+            uniq.append((pos, title))
+        if len(uniq) >= 3:
+            cand = uniq
+        out = []
+        for i, (pos, title) in enumerate(cand):
+            end = cand[i + 1][0] if i + 1 < len(cand) else len(text)
+            body = text[pos:end].strip()
+            if len(body) >= 600:
+                out.append({'title': title, 'text': body})
+        if len(out) >= 3:
+            return out
     return _chunk(text)
 
 
