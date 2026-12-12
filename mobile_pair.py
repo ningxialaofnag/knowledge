@@ -343,6 +343,19 @@ def _wechat_state(h=None) -> dict:
                 'running': running, 'detail': err or '配对失败',
                 'can_scan': True, 'qr_lib': _HAS_QR}
 
+    # 通道自己报的阶段（index.mjs 的 adapter.status().loginPhase）比「猜日志」准：
+    # 2026-12-12 的坑是手机上已经显示「登录成功」、页面还写「待扫码」，两边对不上。
+    server_phase = str(adapter.get('loginPhase') or '')
+    if server_phase == 'scaned':
+        return {'key': 'wechat', 'name': '微信', 'state': 'scanned', 'account': '',
+                'running': running, 'detail': '已扫码，请在微信里点「确认」',
+                'can_scan': True, 'qr_lib': _HAS_QR}
+    if server_phase == 'error':
+        return {'key': 'wechat', 'name': '微信', 'state': 'starting', 'account': '',
+                'running': running,
+                'detail': '通道正在自动重新出码（不用管，扫最新那张即可）',
+                'can_scan': True, 'qr_lib': _HAS_QR}
+
     if thread_alive or phase == 'starting':
         return {'key': 'wechat', 'name': '微信', 'state': 'starting', 'account': '',
                 'running': running, 'detail': '正在拉起通道服务，约 10 秒…',

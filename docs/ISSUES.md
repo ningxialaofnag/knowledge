@@ -2411,3 +2411,26 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 | 修法（这一轮只记录，没改代码） | ①体检那一行的措辞应把「碎片数」和「占多少空间」分开说，别让人以为 compact 能立刻省 300MB；②`compact_db.py` 的默认 `cleanup_minutes` 建议给个正值（例如 60 分钟）并在输出里写「旧版本会在 N 分钟后回收」，而不是「保留期 0 分钟」这种自相矛盾的话；③要真的看回收：`du -sh data/lance*/` 前后对比，或隔 10 分钟再量 |
 | 证据 | ①`tools/compact_db.py` 输出：`已合并：碎片文件 58→1，版本 132→2，104450 行不变，耗时 5.2s，⚠ … 319MB→318MB`；②之后 `doctor.py` → `结论: 全部正常`（只剩这一条在报，合并后不再报）；③Lance 的 `UserWarning: optimize(cleanup_older_than=0) removes every version except the latest. Any concurrent reader or writer still using an older version will fail.` |
 | 状态 | 碎片已合并（58→1）、体检已绿；**空间回收与默认值问题未修**，见修法三条 |
+
+## 2026-12-12 18:3x 第五轮：微信扫码「扫了没通」——通道在自毁重启（S-85）
+
+用户原话：「我扫那个二维码，然后登上了，但是呢，发信息没有人回，就是说明它没通」。
+
+### S-85 微信通道每 6 分钟自杀重启，713 张二维码一张都没扫成
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-85 |
+| 现象 | ①`logs/channel_guard.log` 每 6 分钟一条：`[ALERT:error] 通道服务（:8767）无响应，正在尝试重启` → `[OK] 通道服务已启动`（18:18、18:24、18:30 各一轮，之前还有 17:58、18:00、18:06…）②`data/agent/channel/channel.log` 从 17:58 到 18:32 出了 **713 张**二维码，每次都在 `QR expired, refreshing (1/3)`、`(2/3)` 之后断开——**没有一张出现过 `QR scanned` 或 `Login successful!`** ③`data/agent/channel/wechat/auth/` 里只有 qrcode.png / qrcode.txt，**从来没有 token.json** ④我把日志里 17:58～18:30 的 17 个 qrcode key 逐个打 `ilink/bot/get_qrcode_status` 复查：**全部 `expired`**，没有一张到过 `scaned`/`confirmed` ⑤`data/agent/channel/alert.json` 里 `"wechat_logged_out": true` |
+| 根因 | 两处叠在一起：①`channels/node/src/vendor/weixin/auth.js` 的 `login()` 换满 3 张码就 `throw new Error("QR code expired multiple times")`，而 `index.mjs` 的 `main().catch` 是 `process.exit(1)` —— 进程一死健康口 :8767 就没了，看护脚本（2 分钟探活）立刻重启，新进程又从第一张码开始，**每 6 分钟一个完整循环**。人想扫的那张码平均只能活 2 分钟，还得正好赶上进程没在重启。②即使扫上了，`正在等确认的那张 qrcode` 没有落盘：确认动作发生在「进程正被替换」的缝里时，微信那边已经把机器人建好了，我们这边拿不到 `bot_token`，之后所有消息永远没人回（用户看到的就是「登上了，但没人回」） |
+| 修法 | ①`auth.js`：`login()` 不再因码过期抛错——过期就地换码、`refreshCount` 无上限，只保留 `maxRuntimeMs`（默认 6 小时）作为「这轮扫码陪人到什么时候」的护栏；新增 `pending-qrcode.json`（0600）在每次出码时落盘，进 login 时先复查它：**确认过就直接取回 token（不用重扫）**，扫过没确认就接着等，过期了才换码；②`adapters/wechat.mjs`：`ensureToken()` 外层包 `for(;;) + try/catch`，失败只 `warn` + 5 秒后重出码，**永不 reject `start()`**（不再有 exit(1) → 看护重启的死循环）；`status()` 增加 `loginPhase`（idle/waiting/scaned/confirmed/error）；没登录时发消息抛一句人话，不在 `null` 上取字段；③`mobile_pair.py`：设置页优先显示通道自报的 `loginPhase`——`scaned` 就显示「已扫码，请在微信里点确认」，`error` 就说明「正在自动重新出码」，不再出现「手机说登录成功、页面写待扫码」；④测试：新增 `tests/test_wechat_login.mjs`（假 iLink 网关，17 项）+ `tests/test_mobile_pair.py` 加 2 项 |
+| 证据 | ①重启后实测恢复：`18:36:16 没有微信登录态，开始扫码登录…` → `18:36:16 发现 14 秒前那张还没走完的码，先复查它是否已被确认`，**没有重新出码**（这正是「确认后进程被重启」不再丢登录态的那条路径）②`curl :8767/health` → `adapterDetail.loginPhase = "idle"`，`uptimeSec` 持续增长；间隔 30 秒采样 24 次（12 分钟、跨过原来 6 分钟的死亡点）pid 未变 ③`node tests/test_wechat_login.mjs` → **pass 17 / fail 0**，其中「网关一直 500 时 `start()` 不许 reject」就是这次崩溃循环的回归用例 ④`venv/bin/python tests/test_mobile_pair.py` → **26 passed**（新增 `[2g2]` 通道报 scaned → 页面显示已扫待确认、`[2g3]` 通道报 error → 说「自动重新出码」）⑤`venv/bin/python tools/pycheck.py` → 272 个文件 OK |
+| 状态 | 已修（2026-12-12 18:4x，待用户扫一次码验证「确认后不丢」） |
+| 遗留 | 这一条的收尾必须有人扫一次码：机器上没有任何可代扫的东西。扫完 `curl :8767/health` 的 `loggedIn` 会变 true、`wechat/auth/token.json` 落盘，才算闭环 |
+
+### 顺带查清：用户扫的那张码，很可能不是微信机器人的码
+
+- **知识中枢**：设置页 08「移动端配置 → 微信」那张码是 iLink 机器人登录码（`liteapp.weixin.qq.com/...bot_type=3`），扫了才会让通道拥有一个能收发消息的机器人。
+- **DSH 设置里的「远程连接 / 手机连接」**（`dsh-client-ui-settings-general` 的 QR 登录，`dsh-pocket` 的扫码同屏）：那张码是**让手机浏览器登录 DSH 网页**的，跟微信机器人毫无关系。扫它当然「登上了」（手机能打开 DSH），但微信那边没有任何东西在等消息。
+- 两边都叫「手机扫一扫」，位置又都在设置里，这就是这次乌龙的结构性原因。判断方法：`data/agent/channel/wechat/auth/token.json` 有没有落盘 —— 有=微信机器人真的登录了；没有=扫的是别的码。
+- 另核实：DSH 自带微信桥（`dsh-wechat`，机器人 `72e4dfd1ce5b@im.bot`，token 12-04 保存）当前是好的：`ilink/bot/getupdates` 用它的游标查回来 `msgs: []`（平台没有积压消息），说明用户那几条微信消息**根本没进这个机器人**——和上一条「扫的是别的码」互相印证。
