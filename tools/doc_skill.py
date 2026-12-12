@@ -38,29 +38,16 @@ def _parse_meta(text: str) -> dict:
     return meta
 
 
-def _load_all() -> dict[str, dict]:
+def _load_all(*, include_disabled: bool = False) -> dict[str, dict]:
+    """统一从 agent.skills 取（内置 + 用户目录，尊重开关）。"""
+    from agent import skills as SK
     out = {}
-    try:
-        names = sorted(os.listdir(SKILLS_DIR))
-    except OSError:
-        return out
-    for n in names:
-        if not n.endswith('.md'):
-            continue
-        path = os.path.join(SKILLS_DIR, n)
-        try:
-            with open(path, encoding='utf-8') as f:
-                text = f.read()
-        except OSError:
-            continue
-        meta = _parse_meta(text)
-        sid = meta.get('id') or os.path.splitext(n)[0]
-        body = _FM.sub('', text, count=1).strip()
-        out[sid] = {'id': sid, 'path': path, 'meta': meta, 'body': body,
-                    'name': meta.get('name') or sid,
-                    'summary': meta.get('summary') or '',
-                    'doctype': meta.get('doctype') or '',
-                    'triggers': meta.get('triggers') or []}
+    for sid, s in SK.all_skills(include_disabled=include_disabled).items():
+        out[sid] = {'id': sid, 'path': s['path'], 'meta': {}, 'body': s['body'],
+                    'name': s['name'], 'summary': s['summary'],
+                    'doctype': s.get('doctype') or s.get('kind') or '',
+                    'triggers': s['triggers'],
+                    'enabled': s.get('enabled', True)}
     return out
 
 
@@ -104,49 +91,47 @@ def _index_lines() -> list[str]:
 
 
 @tool(
-    name='doc_skill_list',
+    name='skill_list',
     description=(
-        '列出写作技能库：每个文种「怎么写才内行」的完整打法（骨架、条款写法、'
-        '易错点、自检清单）。写正式文稿前先看有没有对应技能。'
+        '列出技能库：每类活「怎么做才内行」的完整打法（骨架、写法、易错点、自检清单），'
+        '以及这个技能在什么情况下用。拿不准该读哪个时先看它；系统提示里也有常驻索引。'
     ),
     parameters={'type': 'object', 'properties': {}},
     permission=PERM_READ,
 )
-def doc_skill_list() -> str:
+def skill_list() -> str:
     lines = _index_lines()
     if not lines:
         return '技能库为空（skills/ 目录下没有 .md）。'
-    return ('写作技能库（用 doc_skill_read 取全文）：\n' + '\n'.join(lines)
-            + '\n\n示例：doc_skill_read("zhidu") 取「制度起草」全文。')
+    return ('技能库（用 skill_load(id) 取全文；已关闭的技能不在列表里）：\n' + '\n'.join(lines)
+            + '\n\n示例：skill_load("zhidu") 取「制度起草」全文。')
 
 
 @tool(
-    name='doc_skill_read',
+    name='skill_load',
     description=(
-        '读取一个写作技能的完整内容。skill_id 来自 doc_skill_list，'
-        '如 zhidu（制度）、fangan（方案）、zhaobiao（招标文件）、guifan（技术规范）、'
-        'gongwen（公文）、biaoshu（投标）、jishu-wendang（技术文档）、lunwen（论文）。'
-        '写之前读一遍，按里面的骨架和写法组织，别自己发明结构。'
+        '读取一个技能的完整内容（骨架 + 条款/段落写法 + 易错点 + 自检清单）。'
+        'skill_id 用在系统提示「可用技能」里看到的 id，或 skill_list 查。'
+        '写正式文稿、做 PPT/台账、质检、改稿之前读一遍，按里面的骨架组织，别自己发明结构。'
+        '本轮已自动注入的技能不必再读。'
     ),
     parameters={
         'type': 'object',
         'properties': {
-            'skill_id': {'type': 'string', 'description': '技能 id'},
+            'skill_id': {'type': 'string', 'description': '技能 id，如 zhidu'},
         },
         'required': ['skill_id'],
     },
     permission=PERM_READ,
 )
-def doc_skill_read(skill_id: str) -> str:
-    all_skills = _load_all()
-    sid = (skill_id or '').strip()
-    s = all_skills.get(sid)
+def skill_load(skill_id: str) -> str:
+    from agent import skills as SK
+    s = SK.get((skill_id or '').strip(), include_disabled=True)
     if not s:
-        for k, v in all_skills.items():
-            if sid and (sid in v['name'] or sid in v['triggers']):
-                s = v
-                break
-    if not s:
-        return (f'没有「{sid}」这个技能。可用：' + '、'.join(sorted(all_skills))
-                + '。用 doc_skill_list 看每个技能讲什么。')
+        return (f'没有「{(skill_id or "").strip()}」这个技能。可用：'
+                + '、'.join(sorted(SK.all_skills())) + '。用 skill_list 看每个技能讲什么。')
+    if not s.get('enabled', True):
+        return (f'技能「{s["name"]}」当前是关闭状态（用户在设置里关掉了），不要按它写。'
+                f'可用的有：' + '、'.join(sorted(SK.all_skills())) + '。')
+    SK.log(f'load skill={s["id"]} by=tool chars={len(s["body"])}')
     return f'# {s["name"]}\n\n{s["body"]}'

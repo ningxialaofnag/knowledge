@@ -83,6 +83,24 @@
   .qchip:hover{border-color:var(--accent);color:var(--accent)}
   .typing:after{content:'▍';animation:blink 1s steps(2) infinite}
   @keyframes blink{50%{opacity:0}}
+  /* 技能（skills/）：输入框上方的技能条 + 选技能面板。
+     用户看不懂「它会不会自己挑」，所以默认「自动」，点 🎯 可以指名。 */
+  #skillBar{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px;align-items:center}
+  #skillBar .sk-cur{display:flex;align-items:center;gap:6px;background:rgba(77,141,246,.14);border:1px solid rgba(77,141,246,.4);border-radius:999px;padding:4px 11px;font-size:12px;color:#bcd7ff}
+  #skillBar .sk-cur .x{cursor:pointer;color:var(--err)}
+  #skillBar .sk-auto{font-size:11.5px;color:var(--dim)}
+  #skillBtn{background:var(--panel2);border:1px solid var(--line);color:var(--dim);font-size:15px;padding:10px 12px}
+  .sk-panel{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;width:min(560px,calc(100vw - 24px));max-height:min(62vh,520px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.5);z-index:30;padding:10px;display:none}
+  .sk-panel.show{display:block}
+  .sk-hd{font-size:12px;color:var(--dim);padding:2px 6px 8px}
+  .sk-item{padding:9px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+  .sk-item:hover{background:var(--panel2)}
+  .sk-item.on{border-color:rgba(77,141,246,.5);background:rgba(77,141,246,.1)}
+  .sk-item b{font-size:13px}
+  .sk-item .id{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--accent);margin-left:6px}
+  .sk-item p{margin:3px 0 0;font-size:11.5px;color:var(--dim);line-height:1.6}
+  .sk-loaded{font-size:11px;color:#9ecbff;background:rgba(77,141,246,.14);border-radius:5px;padding:1px 7px}
+  @media(max-width:720px){.sk-panel{bottom:110px}}
   @media (max-width:720px){
     #side{position:fixed;z-index:20;height:100%;transform:translateX(-100%);transition:transform .2s}
     #side.on{transform:translateX(0)}
@@ -134,7 +152,9 @@
   <div id="composer">
     <div class="inner">
       <div id="attaches"></div>
+      <div id="skillBar"></div>
       <div id="box">
+        <button id="skillBtn" title="选技能：不选就按你说的话自动匹配最合适的一个">🎯</button>
         <button id="fileBtn" title="上传图片或文档">📎</button>
         <textarea id="input" rows="1" placeholder="说你要干什么，比如：读一下这份文档，总结成要点；或者把刚才的内容写成一份方案"></textarea>
         <button id="sendBtn">发送</button>
@@ -143,6 +163,8 @@
     </div>
   </div>
 </div>
+
+<div id="skillPanel" class="sk-panel"></div>
 
 <input type="file" id="fileInput" multiple accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.docx,.doc,.pdf,.pptx,.ppt,.xlsx,.xls,.txt,.md,.csv" style="display:none">
 
@@ -231,6 +253,7 @@ function addMsg(role, text){
   wrap.innerHTML = `<div class="role">${role === 'user' ? '我' : (role === 'error' ? '出错' : '助手')}</div>
                     <div class="bubble"></div>`;
   wrap.querySelector('.bubble').innerHTML = text || '';
+  window._lastMsg = wrap;
   $('#msgs').appendChild(wrap);
   $('#msgs').scrollTop = $('#msgs').scrollHeight;
   return wrap.querySelector('.bubble');
@@ -304,6 +327,16 @@ function handleEvent(ev){
       window._tools.querySelector('.body').insertAdjacentHTML('beforeend',
         `<div class="tool-row run">→ ${esc(ev.name)}(${esc(JSON.stringify(ev.args)).slice(0,180)})</div>`);
       break;
+    case 'skill': {
+      if (!curBubble) curBubble = addMsg('ai', '');
+      const wrap = window._lastMsg;
+      if (wrap) {
+        const role = wrap.querySelector('.role');
+        if (role) role.insertAdjacentHTML('beforeend',
+          `<span class="sk-loaded" title="${ev.reason === 'explicit' ? '你指定的' : '按这句话自动匹配'}">技能：${esc(ev.name || ev.id)}</span>`);
+      }
+      break;
+    }
     case 'progress': {
       if (!window._tools) window._tools = addToolsBlock();
       const body = window._tools.querySelector('.body');
@@ -352,6 +385,70 @@ function handleEvent(ev){
   }
 }
 
+
+// ---- 技能（skills/）：默认自动匹配，点 🎯 可以指名 ----------------------
+let SKILLS = [], curSkill = '';
+
+function renderSkillBar(){
+  const bar = $('#skillBar');
+  if (!bar) return;
+  if (!curSkill){
+    bar.innerHTML = '<span class="sk-auto">技能：自动（按你说的话匹配，命中会把打法注入本轮）</span>';
+    return;
+  }
+  const s = SKILLS.find(x => x.id === curSkill);
+  bar.innerHTML = '';
+  const el = document.createElement('div');
+  el.className = 'sk-cur';
+  el.innerHTML = `<span>🎯 技能：<b>${esc(s ? s.name : curSkill)}</b></span><span class="x" title="改回自动">✕</span>`;
+  el.querySelector('.x').onclick = () => { curSkill = ''; renderSkillBar(); };
+  bar.appendChild(el);
+}
+
+async function loadSkills(){
+  try {
+    const r = await fetch('/api/skills');
+    const d = await r.json();
+    SKILLS = (d.ok && d.skills ? d.skills : []).filter(x => x.enabled);
+  } catch(e) { SKILLS = []; }
+  renderSkillBar();
+}
+
+function renderSkillPanel(){
+  const box = $('#skillPanel');
+  if (!box) return;
+  const on = (id) => id === curSkill ? ' on' : '';
+  let html = '<div class="sk-hd">不选就是「自动」：它按你说的话挑一个。想让它按某套打法做，就点一个。</div>';
+  html += `<div class="sk-item${curSkill === '' ? ' on' : ''}" data-id=""><b>自动匹配</b><p>推荐。触发词命中会自动把技能正文注入本轮。</p></div>`;
+  html += SKILLS.map(s =>
+    `<div class="sk-item${on(s.id)}" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><span class="id">${esc(s.id)}</span>` +
+    `<p>${esc(s.summary || '')}${s.triggers && s.triggers.length ? '（触发：' + esc(s.triggers.slice(0,6).join('、')) + '）' : ''}</p></div>`
+  ).join('');
+  if (!SKILLS.length) html += '<div class="sk-hd">技能库是空的（或全部被关掉了）。到 系统设置 → 技能库 里开一个。</div>';
+  box.innerHTML = html;
+  box.querySelectorAll('.sk-item').forEach(el => {
+    el.onclick = () => {
+      curSkill = el.dataset.id || '';
+      renderSkillBar();
+      box.classList.remove('show');
+    };
+  });
+}
+
+function toggleSkillPanel(force){
+  const box = $('#skillPanel');
+  if (!box) return;
+  if (force === false){ box.classList.remove('show'); return; }
+  renderSkillPanel();
+  box.classList.toggle('show');
+}
+document.addEventListener('click', e => {
+  const box = $('#skillPanel');
+  if (!box || !box.classList.contains('show')) return;
+  if (box.contains(e.target) || e.target.closest('#skillBtn')) return;
+  box.classList.remove('show');
+});
+
 async function send(){
   const input = $('#input');
   const text = input.value.trim();
@@ -369,7 +466,7 @@ async function send(){
     await ensureSession();
     const r = await fetch('/api/chat/stream', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({session_id: SID, text, attachments: atts})
+      body: JSON.stringify({session_id: SID, text, attachments: atts, skill: curSkill || ''})
     });
     if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
     const reader = r.body.getReader();
@@ -433,6 +530,7 @@ $('#newBtn').onclick = () => {
   $('#topTitle').textContent = '新对话';
   $('#side').classList.remove('on');
 };
+$('#skillBtn').onclick = (e) => { e.stopPropagation(); toggleSkillPanel(); };
 $('#fileBtn').onclick = () => $('#fileInput').click();
 $('#fileInput').onchange = e => { uploadFiles([...e.target.files]); e.target.value = ''; };
 
@@ -453,6 +551,7 @@ document.addEventListener('drop', e => {
 });
 
 loadSessions();
+loadSkills();
 </script>
 </body>
 </html>
