@@ -9,6 +9,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 . ./env.sh 2>/dev/null || true
 LOG="${KB_ENTRY_LOG:-logs/entry_health.log}"
 mkdir -p logs
+# 2026-12-12 补心跳：这个脚本正常时一声不响就 exit 0（只有要修状态时才写日志），
+# 于是「cron 根本没拉起它」和「拉起了但没事干」在日志上完全一样。体检要判活得有
+# 个每轮都写的记号。只表示「这一轮跑到了」，不代表状态正常——真异常仍写下面那两行。
+date '+%Y-%m-%d %H:%M:%S' > logs/.entry_health.heartbeat 2>/dev/null
 ts(){ date '+%Y-%m-%d %H:%M:%S'; }
 APP=trim.knowledgehub
 CLI=/usr/trim/bin/appcenter-cli
