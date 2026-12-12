@@ -2694,3 +2694,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | ①`config.py`：`OWNER='方志宁'`，新增 `WECHAT='fangzn600795'`、`MOBILE`（可空）、`contact_text()`；`copyright_text(with_contact=True)` 输出「© 2026 方志宁 · 知识中枢 v0.0.49 · 微信 fangzn600795」②全站可见处同步：主站侧栏页脚两行（版权 + 微信）、对话页页脚、`/neural`、`/nebula/nexus`、云图、外部采集库右下角、设置页 99 关于与版权卡（新增「联系」行）、`LICENSE`、`README.md` ③`/api/about` 与 `/api/health` 增 `wechat`/`mobile`/`contact` ④Word/PPT 文档属性 `comments` 带微信 |
 | 证据 | `config.copyright_text(True,True)` → `© 2026 方志宁 · 知识中枢 v0.0.49 · 微信 fangzn600795`；`/api/about` 返回 `owner=方志宁, wechat=fangzn600795`；全仓 `方志凌` 在代码/文档里已归零（`grep -rIo` 只剩 `sources/` 里的原始录音转写，属资料不再改）；页面 `/`=2、`/agent`=1、`/neural`=1、`/nebula/nexus`=1 命中「微信 fangzn600795」；`tools/ui/audit.py --quick` 末行 `== FAIL: 0 ==`；已同步同事机并重启验证 |
 | 状态 | 已上线（23:1x 重启）；同事机同版 |
+
+### S-104 左下角只留版权：删掉统计块与版本串
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-104 |
+| 现象 | 用户：「这个左下角不是有一个版权信息吗？还有一个文章的什么什么统计的信息，都不需要，就只留一个版权信息就行了……那些统计的数字到处都是。这个左下角让它放着一块有什么意义啊？没有用」——侧栏底部挤了 6 行：服务状态点 + 文档/知识块/图谱 3 个数字 + `RAG · LLM Wiki v2.0` + 版权 + 微信 |
+| 根因 | 侧栏页脚是早期信息密度高时的产物：统计数字在「知识概览」页有整块 KPI、各页顶栏也有，页脚这份纯属重复；版本串对使用者无意义 |
+| 修法 | ①`templates/main.html` 侧栏页脚只留两行：`© 2026 方志宁 · 知识中枢` + `微信 fangzn600795`，字号 10.5px、上下留白收紧（padding 11px/12px）②删掉 `.side-status/.side-stat` 样式与 `sideDot/sideStatus/sfDocs/sfChunks/sfNodes` 全部引用（含 `loadStats()` 里的 3 行 `setText`）③服务健康不丢：改挂到顶栏「实时同步」胶囊（`#liveBox/#liveTxt`，失败变红写「服务连接失败」），`setTopLive(ok)` 统一收口 —— 原来 `document.getElementById('sideDot').className=…` 是无判空的，元素删了会抛错并把后面的 `renderAsset/renderPipeline` 一起带崩，这次一并改掉 |
+| 证据 | 渲染源码只含两行版权（`sfDocs/sfChunks/sfNodes/sideDot/side-stat` 在 `templates/*.html` 命中 **0**）；`node --check` 内联 JS 通过；`tools/pycheck.py` → `OK：282 个文件`；`tools/ui/audit.py` 末行 `== FAIL: 0 ==`；截图为证 |
+| 状态 | 已上线（0.0.50 重启后） |

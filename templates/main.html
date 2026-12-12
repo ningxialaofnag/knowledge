@@ -61,14 +61,13 @@ a{color:var(--cyan);text-decoration:none}
 .nav-sub-item.active{background:rgba(77,171,247,.12);color:var(--cyan)}
 .nav-sub-item .sd{display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .nav-sub-item .n{font-size:9.5px;color:var(--dim2)}
-.side-foot{border-top:1px solid var(--line);padding:13px 16px;font-size:11px;color:var(--dim2);line-height:1.9}
-.side-status{display:flex;align-items:center;gap:7px;color:#9db2c8;font-size:11.5px;margin-bottom:6px}
+.side-foot{border-top:1px solid var(--line);padding:11px 16px 12px;font-size:10.5px;line-height:1.7;letter-spacing:.1px}
+.side-foot .sf-c{color:#4a6379}
+.side-foot .sf-w{color:#41586e}
 .dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0}
 .dot.ok{background:var(--green);box-shadow:0 0 0 3px rgba(81,207,102,.14)}
 .dot.warn{background:var(--yellow)}
 .dot.bad{background:var(--red)}
-.side-stat{display:flex;justify-content:space-between;color:var(--dim2)}
-.side-stat b{color:#a8c0d8;font-weight:600}
 
 /* ================= 主区/顶栏 ================= */
 .main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
@@ -78,6 +77,8 @@ a{color:var(--cyan);text-decoration:none}
 .top-sp{flex:1}
 .top-actions{display:flex;align-items:center;gap:9px}
 .live{display:flex;align-items:center;gap:7px;padding:6px 12px;background:rgba(81,207,102,.08);border:1px solid rgba(81,207,102,.22);border-radius:8px;font-size:11.5px;color:#7ee29a}
+.live.bad{background:rgba(255,107,107,.08);border-color:rgba(255,107,107,.3);color:#ff9b9b}
+.live.bad .pulse{background:var(--red);animation:none;box-shadow:0 0 0 4px rgba(255,107,107,.14)}
 .pulse{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.6s infinite}
 @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(81,207,102,.5)}50%{opacity:.5;box-shadow:0 0 0 5px rgba(81,207,102,0)}}
 .icon-btn{width:33px;height:33px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:#a8bdd4;display:flex;align-items:center;justify-content:center;font-size:14px;transition:.15s}
@@ -1426,13 +1427,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 
     </nav>
     <div class="side-foot">
-      <div class="side-status"><span class="dot ok" id="sideDot"></span><span id="sideStatus">服务运行中</span></div>
-      <div class="side-stat"><span>文档</span><b id="sfDocs">-</b></div>
-      <div class="side-stat"><span>知识块</span><b id="sfChunks">-</b></div>
-      <div class="side-stat"><span>图谱</span><b id="sfNodes">-</b></div>
-      <div style="margin-top:7px;color:#3f566c">RAG · LLM Wiki v2.0</div>
-      <div style="margin-top:3px;color:#3f566c;font-size:10px">© 2026 方志宁 · 知识中枢</div>
-      <div style="margin-top:1px;color:#3f566c;font-size:10px">微信 fangzn600795</div>
+      <div class="sf-c">© 2026 方志宁 · 知识中枢</div>
+      <div class="sf-w">微信 fangzn600795</div>
     </div>
   </aside>
 
@@ -1446,7 +1442,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
       <div class="top-title"><h1 id="pageTitle">智能写作</h1><p id="pageSub">AI 写作 · 审稿</p></div>
       <div class="top-sp"></div>
       <div class="top-actions">
-        <div class="live"><span class="pulse"></span>实时同步</div>
+        <div class="live" id="liveBox"><span class="pulse"></span><span id="liveTxt">实时同步</span></div>
         <button class="icon-btn" title="刷新当前页" onclick="refreshPage()">⟳</button>
         <button class="icon-btn" title="打开语义检索" onclick="go('search',document.querySelector('[data-page=search]'))">⌕</button>
         <div class="clock" id="clock">--</div>
@@ -2289,6 +2285,8 @@ function animateNum(el, from, to, dur){
 }
 
 function setText(id,v){const e=$(id);if(e)e.textContent=v;}
+/* 服务健康：显示在顶栏「实时同步」胶囊上（左下角只留版权，不再放统计块） */
+function setTopLive(ok){const b=$('liveBox');if(!b)return;b.classList.toggle('bad',!ok);setText('liveTxt',ok?'实时同步':'服务连接失败');}
 
 /* =====================================================================
    导航
@@ -2350,9 +2348,6 @@ function refreshPage(){
 async function loadStats(){
   try{
     S=await api('/api/stats');
-    setText('sfDocs',nfmt(S.docs));
-    setText('sfChunks',nfmt(S.chunks));
-    setText('sfNodes',nfmt(S.nodes));
     setText('navDocCnt',nfmt(S.docs));
     setText('navWikiCnt',nfmt(NAV_WIKI_TOTAL||S.kpages||0));
     tickNum('kDoc', S.docs||0);
@@ -2366,13 +2361,11 @@ async function loadStats(){
     setText('kEdgeTrend',((S.edges/Math.max(S.nodes,1)).toFixed(2))+' 边/节点');
     setText('kConvTrend',S.conv_days+' 天归档');
     setText('kConvSub','条历史对话 · '+nfmt(S.conv_msgs)+' 条');
-    document.getElementById('sideDot').className='dot ok';
-    setText('sideStatus','服务运行中');
+    setTopLive(true);
     renderAsset();
     renderPipeline();
   }catch(e){
-    document.getElementById('sideDot').className='dot bad';
-    setText('sideStatus','服务连接失败');
+    setTopLive(false);
     console.warn(e);
   }
 }
