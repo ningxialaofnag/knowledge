@@ -25,6 +25,7 @@
 | S-58 | 三个守护脚本 `dirname $0` 定位不可靠 | 改 `${BASH_SOURCE[0]}` |
 | S-59 | 附件配额三处口径打架（代码 1024 / 安装器 100 / 手册 100MB） | 统一 1024（手册写 1GB） |
 | S-62 | `/agent` 的「外部采集库」还是新窗口跳出站外 | 改 `/?page=extlib`，站内打开、左侧菜单不消失 |
+| S-63 | 附件回灌留下「检索得到、点开说文档不存在」的幽灵来源 | `kb_sync.sync_attachments` 传 `keep_original=False`，索引记的 `YYYY-MM/<名>` 在盘上不存在。改 `True`；`tests/test_t38_kb_sync.py` 收尾自清残留 |
 
 ### 4 组陈旧用例（不是新坏，是代码按新设计改了、断言没跟）
 
@@ -43,9 +44,12 @@
 ```
 ./venv/bin/python tools/pycheck.py        # OK：355 个文件
 ./venv/bin/python doctor.py               # 结论: 全部正常
-for f in tests/test_*.py; do ./venv/bin/python "$f"; done   # 61 个全绿
+for f in tests/test_*.py; do ./venv/bin/python "$f"; done   # 62 个全绿（新增 test_llm_empty.py）
 ./venv/bin/python tools/ui/audit.py --quick                 # == FAIL: 0 ==
 ```
+
+收尾时顺手做的两件运维：`hybrid_search.warm_sync(force=True)` 重建 BM25（104172 块，164.7s，清掉 1 个已删来源的残留块）；
+`tools/compact_db.py` 合并向量库碎片（58→1 个 fragment、131→2 个版本，2.5s，行数不变 104179）。
 
 ### 下一步建议（按用户节奏：先把功能捋完，周一交付）
 
