@@ -29,7 +29,7 @@ def _allowed_roots() -> list[str]:
         getattr(config, 'SOURCES_DIR', ''),
         getattr(config, 'WORKDOCS_DIR', ''),
         getattr(config, 'DATA_DIR', ''),
-        os.path.join(config.BASE, 'exports'),
+        getattr(config, 'EXPORT_DIR', ''),
     ]
     out = []
     for r in roots:
@@ -66,9 +66,9 @@ _ARCHIVE = ('WORKDOCS_DIR', 'SOURCES_DIR')
 
 
 def _dir_of(name: str) -> str:
-    """按名字取目录配置；EXPORT_DIR 不在 config 里，单独算。"""
+    """按名字取目录配置（EXPORT_DIR 现在就是 config.EXPORT_DIR，取不到再退回旧的 exports）。"""
     if name == 'EXPORT_DIR':
-        return os.path.join(getattr(config, 'BASE', ''), 'exports')
+        return getattr(config, 'EXPORT_DIR', '') or os.path.join(getattr(config, 'BASE', ''), 'exports')
     return getattr(config, name, '') or ''
 
 

@@ -434,7 +434,7 @@ def _im_allowed_dirs() -> list[str]:
             dirs.append(getattr(config, attr))
         except Exception:
             pass
-    dirs.append(os.path.join(config.BASE, 'exports'))
+    dirs.append(config.EXPORT_DIR)
     return [os.path.realpath(d) for d in dirs if d]
 
 
@@ -586,7 +586,8 @@ def api_file():
     if not path:
         return jsonify({'ok': False, 'error': '缺少 path'}), 400
     real = os.path.realpath(path)
-    allowed = [os.path.realpath(os.path.join(config.BASE, 'exports')),
+    allowed = [os.path.realpath(config.EXPORT_DIR),
+               os.path.realpath(os.path.join(config.BASE, 'exports')),
                os.path.realpath(_attach_dir())]
     if not any(real == a or real.startswith(a + os.sep) for a in allowed):
         return jsonify({'ok': False, 'error': '路径不允许'}), 403

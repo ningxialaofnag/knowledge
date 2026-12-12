@@ -16,14 +16,16 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config  # noqa: E402
 from tools.registry import tool, PERM_WRITE, ToolError  # noqa: E402
 
-FIG_DIR = os.path.join(config.BASE, 'exports', 'figures')
+FIG_DIR = os.path.join(config.EXPORT_DIR, 'figures')
 
 
 def _safe(name: str) -> str:
@@ -175,6 +177,18 @@ def doc_add_image(docx_path: str, image_path: str = '', kind: str = '',
                   caption: str = '', width_cm: float | None = None) -> str:
     from tools.doc_read import safe_path
     p = safe_path(docx_path)
+    # 交付目录铁律：只往 OUTPUT_DIR 里写。用户从资料库/附件里点了一份现成文档，
+    # 不能就地改原件（改完那文件仍躺在 sources/ 里，用户找不到，原件也被动了）。
+    # 在交付目录做一份副本再插图，原件一个字不动。
+    note = ''
+    if not config.in_output_dir(p):
+        os.makedirs(config.ensure_output_dir(), exist_ok=True)
+        stem = os.path.splitext(os.path.basename(p))[0]
+        work = os.path.join(config.EXPORT_DIR,
+                            f'{stem}_插图_{time.strftime("%Y%m%d_%H%M%S")}.docx')
+        shutil.copy2(p, work)
+        note = (f'\n原稿未改动；插好图的是副本（交付目录里）：{work}')
+        p = work
     if kind:
         if not spec:
             raise ToolError('现场画图需要 spec（arch/flow/timeline 的结构化描述）')
@@ -186,4 +200,4 @@ def doc_add_image(docx_path: str, image_path: str = '', kind: str = '',
     return (f'已插入到《{os.path.basename(r["docx"])}》'
             f'（插在「{r["inserted_after"]}」之后，图宽 {r["width_cm"]} cm'
             + (f'，图号 {r["caption_no"]}' if r['caption_no'] else '') + '）\n'
-            f'图片：{r["image"]}')
+            f'文档：{r["docx"]}\n图片：{r["image"]}' + note)

@@ -108,9 +108,36 @@ QUOTA_MAX_SESSIONS = int(_env('RAG_QUOTA_MAX_SESSIONS', '2000'))
 # 单文件上限。旧值 100MB 会把整本影印 PDF、压缩包、短视频直接挡在门外，
 # 用户看到的是「没有文件通过校验」。收件箱总量仍由 QUOTA_INBOX_MB(20G) 兜底。
 MAX_FILE_MB = int(_env('RAG_MAX_FILE_MB', '1024'))
-# 交付文件目录。做成配置项是为了让测试/试跑不往用户的 exports 里倒垃圾
-# （2026-12-06 实测：跑一遍测试会在 exports 里留下 20 个 年度工作汇报/考核指标）。
-EXPORT_DIR = _env('RAG_EXPORT_DIR', os.path.join(BASE, 'exports'))
+# 交付文件目录 —— 用户 2026-12-12 定的硬规矩：**所有**生成的文件只能落在这里，
+# 而且必须是共享盘里他自己能在「飞牛 · 文件管理」里点开的目录，不能藏在
+# @appdata 的应用目录里（以前落在 rag-stack/exports，手机端只看到聊天，找不到文件）。
+# 卷只有 /vol2（本机没有 /vol1）；/vol2/1000/输出文件 是用户建的共享文件夹。
+# 环境变量 RAG_EXPORT_DIR 仍然可覆盖（测试/试跑用它指到临时目录，别往共享盘倒垃圾）。
+OUTPUT_DIR = _env('RAG_EXPORT_DIR', '/vol2/1000/输出文件/知识中枢输出文件')
+EXPORT_DIR = OUTPUT_DIR
+
+
+def ensure_output_dir() -> str:
+    """交付目录必须存在且可写；建不出来就直接报错，不许悄悄写到别处。"""
+    os.makedirs(EXPORT_DIR, exist_ok=True)
+    probe = os.path.join(EXPORT_DIR, '.write_probe')
+    try:
+        with open(probe, 'w', encoding='utf-8') as f:
+            f.write('ok')
+        os.remove(probe)
+    except OSError as e:
+        raise RuntimeError(f'交付目录不可写：{EXPORT_DIR}（{e}）') from e
+    return EXPORT_DIR
+
+
+def in_output_dir(path: str) -> bool:
+    """这个路径是否在交付目录里（realpath 归一后比前缀，防 ../ 绕过）。"""
+    try:
+        real = os.path.realpath(path)
+        root = os.path.realpath(EXPORT_DIR)
+    except Exception:
+        return False
+    return real == root or real.startswith(root + os.sep)
 OCR_MAX_PAGES = int(_env('RAG_OCR_MAX_PAGES', '10'))
 OCR_TIMEOUT = int(_env('RAG_OCR_TIMEOUT', '180'))
 

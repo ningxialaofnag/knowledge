@@ -19,8 +19,7 @@ import time
 import config
 
 RUN_ROOT = os.path.join(config.DATA_DIR, 'writing_v2', 'runs')
-OUT_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                       '..', 'exports', 'writing_v2'))
+OUT_ROOT = os.path.join(config.EXPORT_DIR, 'writing_v2')
 FIELDS = ['原文片段', '规范原文', '不符合点', '修改建议', '来源库']
 
 
