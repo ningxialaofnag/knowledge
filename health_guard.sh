@@ -261,6 +261,34 @@ elif [ -f "$STALE_WARN" ]; then
   rm -f "$STALE_WARN"
 fi
 
+# 5.4c 体检自己有没有在跑
+#      doctor.py 由 cron 每 30 分钟跑一次，体检里那些「坏了没人知道」的检查全押在它身上。
+#      它要是挂了（cron 被清、venv 坏了、脚本语法错），**没有任何东西会报警** ——
+#      因为报警的活儿本来归它干。这条是第二双眼睛：体检结论文件超过 2 小时没更新
+#      就往守护日志写 [ALERT]（30 分钟节流一次，恢复后清标记）。
+#      doctor.py --brief 每轮都会重写 data/doctor_last.json，所以 mtime 就是它的心跳。
+DOC_LAST="${RAG_DOCTOR_LAST:-data/doctor_last.json}"
+DOC_STALE_MARK="${RAG_DOCTOR_STALE_MARK:-logs/.doctor_stale.warn}"
+DOC_AGE=999999
+if [ -f "$DOC_LAST" ]; then
+  DOC_MT=$(stat -c %Y "$DOC_LAST" 2>/dev/null || echo 0)
+  [ "$DOC_MT" -gt 0 ] && DOC_AGE=$(( $(date +%s) - DOC_MT ))
+fi
+if [ "$DOC_AGE" -gt "${RAG_DOCTOR_STALE_MIN:-7200}" ]; then
+  NOWD=$(date +%s)
+  LASTD=$(stat -c %Y "$DOC_STALE_MARK" 2>/dev/null || echo 0)
+  if [ $((NOWD - LASTD)) -gt 1800 ]; then
+    if [ "$DOC_AGE" -ge 999999 ]; then
+      echo "$(ts) [ALERT] 体检从没跑过（${DOC_LAST} 不存在）：cron 里 doctor.py --brief 那条没生效，看护等于闭着眼" >> "$LOG"
+    else
+      echo "$(ts) [ALERT] 体检停摆 $((DOC_AGE / 60)) 分钟（${DOC_LAST} 没再更新）：cron 里 doctor.py --brief 那条可能没在跑，看护等于闭着眼" >> "$LOG"
+    fi
+    touch "$DOC_STALE_MARK" 2>/dev/null || true
+  fi
+elif [ -f "$DOC_STALE_MARK" ]; then
+  rm -f "$DOC_STALE_MARK"
+fi
+
 # 5.4b 故障现场功能的上线标记
 # 报表会数「有几次计划外中断没留下现场」。功能上线之前的那几次本来就不可能
 # 留下现场，把它们一起算，交付物上就会挂一条跟 T4.2 无关、又永远消不掉的
