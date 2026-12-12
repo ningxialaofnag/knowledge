@@ -237,16 +237,31 @@ os.environ.setdefault('HF_HUB_OFFLINE', '1')
 #
 # 归属只认这一处：页脚、关于卡片、Office 文档属性、/api/health 都从这里取。
 # 换交付人/换单位只改环境变量，别去模板里逐处替换（KB_OWNER / KB_ORG / KB_VERSION）。
-OWNER = _env('KB_OWNER', '方志凌')
+OWNER = _env('KB_OWNER', '方志宁')
 ORG = _env('KB_ORG', '')
+# 联系方式（2026-12-12 用户补：署名后面带上微信，别人拿到系统/文档知道找谁）
+WECHAT = _env('KB_WECHAT', 'fangzn600795')
+MOBILE = _env('KB_MOBILE', '')
 PRODUCT = '知识中枢'
-VERSION = _env('KB_VERSION', '0.0.48')
+VERSION = _env('KB_VERSION', '0.0.49')
 COPYRIGHT = f'© {_time_mod.strftime("%Y")} {OWNER} · {PRODUCT}'
 
 
-def copyright_text(with_version: bool = True) -> str:
+def contact_text() -> str:
+    """联系方式一行：默认微信；配了手机号就一起写。"""
+    parts = []
+    if WECHAT:
+        parts.append(f'微信 {WECHAT}')
+    if MOBILE:
+        parts.append(f'手机 {MOBILE}')
+    return ' · '.join(parts)
+
+
+def copyright_text(with_version: bool = True, with_contact: bool = False) -> str:
     """一行版权串：页脚、文档页脚、关于卡片共用。"""
-    return f'{COPYRIGHT} v{VERSION}' if with_version else COPYRIGHT
+    out = f'{COPYRIGHT} v{VERSION}' if with_version else COPYRIGHT
+    c = contact_text() if with_contact else ''
+    return f'{out} · {c}' if c else out
 
 
 def owner_line() -> str:
@@ -266,7 +281,7 @@ def stamp_office_props(obj, title: str = '') -> None:
     vals = {
         'author': OWNER,
         'last_modified_by': OWNER,
-        'comments': f'由 {PRODUCT} 生成 · {COPYRIGHT}',
+        'comments': f'由 {PRODUCT} 生成 · {copyright_text(with_contact=True)}',
         'category': PRODUCT,
         'keywords': f'{PRODUCT},{OWNER}',
     }
