@@ -53,7 +53,9 @@ a{color:var(--cyan);text-decoration:none}
 .nav-item .ic{width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.045);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
 .nav-item.active .ic{background:rgba(77,171,247,.18)}
 .nav-item .cnt{margin-left:auto;font-size:10px;color:var(--dim2);background:rgba(255,255,255,.05);padding:1px 6px;border-radius:20px}
-.nav-sub{margin:2px 0 6px 12px;padding-left:10px;border-left:1px solid rgba(77,171,247,.16);display:flex;flex-direction:column;gap:1px}
+.nav-sub{display:none;margin:2px 0 6px 12px;padding-left:10px;border-left:1px solid rgba(77,171,247,.16);flex-direction:column;gap:1px}
+.nav-sub.open{display:flex}
+.nav-caret{margin-left:7px;font-size:9px;color:var(--dim2);transition:.16s}
 .nav-sub-item{display:flex;align-items:center;justify-content:space-between;padding:5px 9px;border-radius:7px;font-size:11.5px;color:#7f95ac;cursor:pointer}
 .nav-sub-item:hover{background:rgba(77,171,247,.07);color:#c9dcf2}
 .nav-sub-item.active{background:rgba(77,171,247,.12);color:var(--cyan)}
@@ -1341,7 +1343,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
       <div class="nav-item" data-page="extlib" onclick="go('extlib',this)" title="外部采集库：采集源开关、定时/手动采集、审核入库（站内页，不丢左侧菜单）"><span class="ic">⇩</span>外部采集库</div>
       <div class="nav-item" data-page="eval" onclick="go('eval',this)"><span class="ic">◫</span>评估与优化</div>
       <div class="nav-group">历史</div>
-      <div class="nav-item" data-page="conv" onclick="convReset()"><span class="ic">◷</span>对话记录<span class="cnt" id="navConvCnt">-</span></div>
+      <div class="nav-item" data-page="conv" onclick="convReset()" title="对话记录：点开后可在左侧按来源（豆包/巴比/DSH）进入，页内顶部也有同样的来源切换"><span class="ic">◷</span>对话记录<span class="cnt" id="navConvCnt">-</span><span class="nav-caret" id="convCaret">▸</span></div>
       <div class="nav-sub" id="convSubNav">
         <div class="nav-sub-item" data-src="doubao" onclick="convFromNav('doubao')"><span><span class="sd" style="background:#4dabf7"></span>豆包</span><span class="n" id="navConvDoubao">-</span></div>
         <div class="nav-sub-item" data-src="babi" onclick="convFromNav('babi')"><span><span class="sd" style="background:#ffd43b"></span>巴比</span><span class="n" id="navConvBabi">-</span></div>
@@ -2140,6 +2142,7 @@ function go(id,el){
   $('pageTitle').textContent=TITLES[id][0];
   $('pageSub').textContent=TITLES[id][1];
   CURRENT_PAGE=id;
+  setConvSub(id==='conv');
   if(id!=='graph')graphPause();
   syncGraphPoll();  $('contentArea').scrollTop=0;
   if(id==='docs')fsEnsure();
@@ -7282,6 +7285,14 @@ function convFromNav(k){
 function convReset(){
   CONV_SRC='';
   go('conv',document.querySelector('[data-page=conv]'));
+}
+/* 左侧「对话记录」的三个来源默认收起：点开对话记录才展开，离开自动收回去。
+   页内顶部本来就有同一组来源切换（conv-tabs），左侧常驻三行属于重复占位。 */
+var CONV_SUB_OPEN=false;
+function setConvSub(open){
+  CONV_SUB_OPEN=!!open;
+  const box=$('convSubNav');if(box)box.classList.toggle('open',CONV_SUB_OPEN);
+  const c=$('convCaret');if(c)c.textContent=CONV_SUB_OPEN?'▾':'▸';
 }
 function syncConvNav(){
   const box=$('convSubNav');if(!box)return;
