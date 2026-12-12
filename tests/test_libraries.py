@@ -45,8 +45,9 @@ def main():
     d = r.get_json() or {}
     libs = d.get('libraries') or []
     keys = [x.get('key') for x in libs]
-    check('六套库齐全（私有/对话/标准/文献/法规/规范）',
-          keys == ['private', 'conv', 'std', 'lit', 'law', 'spec'], str(keys))
+    # 12-11 新增「素材与成稿」库（资料提供区的材料 + 据此写出的成稿），排在私有库之后
+    check('七套库齐全（私有/素材成稿/对话/标准/文献/法规/规范）',
+          keys == ['private', 'work', 'conv', 'std', 'lit', 'law', 'spec'], str(keys))
     need = ('key', 'name', 'kind', 'badge', 'desc', 'docs', 'chunks', 'pages',
             'detail', 'enabled', 'enter', 'refresh_hint')
     missing = [(x.get('key'), f) for x in libs for f in need if f not in x]

@@ -85,7 +85,19 @@ export RAG_USE_MINERU="${RAG_USE_MINERU:-0}"   # MinerU 走 CLI，常驻服务�
 # 常驻服务就让它们走 CPU；只有**入库热路径**（bulk_ingest，短命进程）单独开 GPU，
 # 详见 bulk_ingest.py 顶部的 RAG_INGEST_GPU。
 export RAG_EMBED_DEVICE="${RAG_EMBED_DEVICE:-cpu}"
-export KB_OV_RT_DIR="${KB_OV_RT_DIR:-/vol2/@appdata/trim.dsh/opt/ov-rt}"
+# OpenVINO 运行时目录：默认在 DSH 安装目录的 opt/ov-rt（换了机器/换了家目录就对不上）。
+# 所以按候选位置现找，找不到就留空——设备是 cpu 时这段本来就不生效，不必写死本机路径。
+if [ -z "${KB_OV_RT_DIR:-}" ]; then
+  for _d in "${KB_DSH_ROOT:-/nonexistent}/opt/ov-rt" \
+            "${HOME:-/nonexistent}/.dsh/opt/ov-rt" \
+            "$KB_ROOT/../../trim.dsh/opt/ov-rt" \
+            "$KB_ROOT/../trim.dsh/opt/ov-rt" \
+            "$KB_ROOT/extlib/ov-rt"; do
+    [ -d "$_d/onnxruntime" ] && { KB_OV_RT_DIR="$(cd "$_d" && pwd)"; break; }
+  done
+  unset _d
+fi
+export KB_OV_RT_DIR="${KB_OV_RT_DIR:-}"
 if [ "$RAG_EMBED_DEVICE" != "cpu" ] && [ -d "$KB_OV_RT_DIR/onnxruntime" ]; then
   export PYTHONPATH="$KB_OV_RT_DIR${PYTHONPATH:+:$PYTHONPATH}"
 fi

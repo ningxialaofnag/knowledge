@@ -69,20 +69,26 @@ def main():
 
         # --- 2. 阈值判断 ---------------------------------------------------
         none = {}
-        check('没合并过：碎片文件 800 不触发',
-              not C.needs_compact({'files': 800, 'versions': 1, 'bytes': 0}, mark=none))
-        check('没合并过：碎片文件 801 触发',
-              C.needs_compact({'files': 801, 'versions': 1, 'bytes': 0}, mark=none))
-        check('没合并过：版本 3000 不触发',
-              not C.needs_compact({'files': 1, 'versions': 3000, 'bytes': 0}, mark=none))
-        check('没合并过：版本 3001 触发',
-              C.needs_compact({'files': 1, 'versions': 3001, 'bytes': 0}, mark=none))
-        # 合并过之后看增量：上次 2680 版本，现在 3079 → 又写了 399 份，还不用动
-        prev = {'after': {'versions': 2680}}
-        check('上次 2680、这次 3079 不触发',
-              not C.needs_compact({'files': 9999, 'versions': 3079, 'bytes': 0}, mark=prev))
-        check('上次 2680、这次 3080 触发',
-              C.needs_compact({'files': 1, 'versions': 3080, 'bytes': 0}, mark=prev))
+        # 口径以 tools/compact_db.py 的 MAX_FILES / MAX_VERSIONS / MAX_NEW_WRITES 为准
+        # （12-07 起固定为 80 / 1000 / 120，用例里的数字一直没跟着改，于是三条常年红）
+        check('没合并过：碎片文件 %d 不触发' % C.MAX_FILES,
+              not C.needs_compact({'files': C.MAX_FILES, 'versions': 1, 'bytes': 0}, mark=none))
+        check('没合并过：碎片文件 %d 触发' % (C.MAX_FILES + 1),
+              C.needs_compact({'files': C.MAX_FILES + 1, 'versions': 1, 'bytes': 0}, mark=none))
+        check('没合并过：版本 %d 不触发' % C.MAX_VERSIONS,
+              not C.needs_compact({'files': 1, 'versions': C.MAX_VERSIONS, 'bytes': 0}, mark=none))
+        check('没合并过：版本 %d 触发' % (C.MAX_VERSIONS + 1),
+              C.needs_compact({'files': 1, 'versions': C.MAX_VERSIONS + 1, 'bytes': 0}, mark=none))
+        # 合并过之后看增量。注意绝对闸门（MAX_VERSIONS=1000）比增量闸门紧，
+        # 所以要用 1000 以下的版本号才测得到「只看增量」这条分支。
+        prev = {'after': {'versions': 700}}
+        check('上次 700、这次 819（增量 119）不触发',
+              not C.needs_compact({'files': 1, 'versions': 819, 'bytes': 0}, mark=prev))
+        check('上次 700、这次 820（增量 120）触发',
+              C.needs_compact({'files': 1, 'versions': 820, 'bytes': 0}, mark=prev))
+        # 绝对闸门永远生效：有上次记录也一样（12-07 修的就是「只看增量、275 个碎片不响」）
+        check('上次 700、这次 2799：绝对版本数先超闸门',
+              C.needs_compact({'files': 1, 'versions': 2799, 'bytes': 0}, mark=prev))
 
         # --- 3. 真库：写入多次就有多个版本 ---------------------------------
         print('\n== 真实 LanceDB ==')

@@ -188,13 +188,15 @@ def main():
     site.app.config['TESTING'] = True
     site_client = site.app.test_client()
 
+    # 12-12（0.0.27）外部采集库不再占左侧菜单，改成设置页 01 卡里点进去（go('extlib')），
+    # 所以这里认得是站内跳转，不再是 <a href="extlib">。
     check('GET /（主界面）', site_client.get('/'), 200,
-          tokens=['知识中枢', '系统设置', '外部采集库', 'href="extlib"'])
+          tokens=['知识中枢', '系统设置', '外部采集库', "go('extlib'"])
     check('GET /extlib（真实 app）', site_client.get('/extlib'), 200,
           tokens=['采集设置', '下次预计', '立即采集'])
     agent_resp = site_client.get('/agent')
     if agent_resp.status_code == 200:
-        check('GET /agent（办公助手）', agent_resp, 200, tokens=['外部采集库', 'href="extlib"'])
+        check('GET /agent（办公助手）', agent_resp, 200, tokens=['外部采集库', '?page=extlib'])
     else:
         print('%-38s %3s  跳过（本环境未注册 /agent）' % ('GET /agent', agent_resp.status_code))
 

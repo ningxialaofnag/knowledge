@@ -12,7 +12,7 @@
 #   2) 漏了维护窗口检查：ingest / reingest 都看 data/.maintenance，这个不看。
 #   3) 温度阈值硬编码 78，改读 env.sh 的 KB_COOL_TEMP（唯一配置源）。
 #   4) 加自锁防重叠。
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1   # 被 source 或软链调用时 $0 不可靠
 source ./env.sh >/dev/null 2>&1 || exit 1
 LOG=logs/kpage_daemon.log
 mkdir -p logs

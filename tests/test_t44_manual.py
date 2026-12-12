@@ -139,7 +139,7 @@ def main():
     qi = re.search(r"QUOTA_INBOX_MB = int\(_env\('RAG_QUOTA_INBOX_MB', '(\d+)'\)\)", cfg)
     qd = re.search(r"QUOTA_DATA_MB = int\(_env\('RAG_QUOTA_DATA_MB', '(\d+)'\)\)", cfg)
     qs = re.search(r"QUOTA_MAX_SESSIONS = int\(_env\('RAG_QUOTA_MAX_SESSIONS', '(\d+)'\)\)", cfg)
-    check('附件配额=100MB', qa and qa.group(1) == '100' and '100MB' in md)
+    check('附件配额=1024MB', qa and qa.group(1) == '1024' and '1GB' in md)
     check('收件箱配额=20480MB', qi and qi.group(1) == '20480' and '20GB' in md)
     check('数据目录配额=30720MB', qd and qd.group(1) == '30720' and '30GB' in md)
     check('会话数配额=2000', qs and qs.group(1) == '2000' and '2000 个' in md)
