@@ -44,7 +44,9 @@ sys.path.insert(0, BASE)
 import conv_import_doubao as doubao
 
 MAX_TEXT = 4000
-SUB_DIR = os.path.join(BASE, 'sources', 'workdocs', '对话', 'xiaomi')
+# 目录可配（设置页「对话记录同步」写进 env）；不配就是 WorkBuddy 默认上传目录
+SUB_DIR = (os.environ.get('KB_XIAOMI_DIR') or '').strip() or os.path.join(
+    BASE, 'sources', 'workdocs', '对话', 'xiaomi')
 
 # 文件名：2026-12-08#69b264e2-p009.md —— 日期与 8 位会话号
 _NAME = re.compile(r'^(\d{4}-\d{2}-\d{2})#([0-9a-fA-F]{8})-p\d+\.md$')
