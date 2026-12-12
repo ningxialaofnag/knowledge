@@ -2473,3 +2473,50 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 
 **追溯说明**：这一轮的改动被 19:00 的自动快照 `0415f25 snapshot: 12-12 19:00 · 11 files` 吃掉一部分
 （cron 每 30 分钟自动存档，属设计内），其余落在 `3258032`；`git log --grep 'ISSUES#S-8[67]'` 两处都能反查到。
+
+## 2026-12-12 19:3x 第七轮：技能能「人为加载」了——技能包、导入、书 → 技能（S-88）
+
+用户原话：「GitHub 上有一个 book to skill 这样一个开源项目…我想把这个开源项目加载到知识中枢这个
+对话框，成为它的一个技能…让这个技能能把书变成一个 skill，帮我写作…它现在能不能做到？怎么才能做到？
+是不是要增加按钮、增加选项？你去设计一下。」
+
+**先说能不能**：不能。改之前只认「一份 md 文件」——
+`skills/` 和 `data/agent/skills/` 下只扫 `*.md`，没有目录包、没有附件、没有导入入口；
+book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读不出章节。
+所以这一轮补的是「人为加载」这一整层。
+
+### S-88 技能只能是一份 md：装不了包、导不进来、书变不成技能
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-88 |
+| 现象 | ①`agent/skills.py` 的 `all_skills()` 只 `os.listdir` 后取 `n.endswith('.md')`；目录形态的技能包（book-to-skill 的产物就是这种）根本发现不了 ②`skills/*.md` 每份一个文件，没法带章节/术语表/范例 ③设置页只有「新建/编辑」一份 md，没有导入入口；对话页也只能从已有清单里挑 ④没有「文档 → 技能」的路径，书里的框架只能靠人一个字一个字抄进 md |
+| 根因 | 技能模型太小：把「技能」当成一段提示词，而不是一个**可携带资料的包**。book-to-skill 这类项目的价值恰恰在包：总纲常驻、章节按需读，一本 300 页的书才塞得进上下文 |
+| 修法 | ①`agent/skills.py` 支持**目录包**：`<id>/SKILL.md` + `chapters/` + `references/`，记录里带 `package/files`；`resource_text(sid, rel)` 按需读一章（越界路径拒绝、SKILL.md 不走资源入口）②`install_package(zip)`：路径越界 / 可执行文件（.py 等）/ 超过 400 个文件 / 单文件 >8MB / 解压 >40MB / 没有 SKILL.md —— **任何一条不过整包拒绝**，不做部分导入 ③`install_url(url)`：http/https、GitHub 仓库 zip 或一份 raw SKILL.md；`ftp/file/javascript/带账号密码` 一律拒 ④新增 `agent/book2skill.py`：抽全文（走现成的 docx/pdf/pptx 解析）→ 切章节（认「第X章 / Chapter N / 第X部分」，剔目录页、按章号去重）→ 逐章提炼（一章一次调用）→ 合成总纲 → 落成技能包 ⑤工具新增 `skill_read_file(skill_id, path)`，`skill_load` 会列出包内附件 ⑥接口 `/api/skills/import`（zip/md）、`/api/skills/import_url`、`/api/skills/from_doc` + `/api/skills/job`（后台进度）、`/api/skills/file`（预览附件）⑦界面：设置页 10 技能库新增「导入技能包 / 从链接导入 / 书 → 技能」三个入口，包卡片带「包 · N 个文件」，预览列出章节可点开 |
+| 证据 | ①`curl :8765/api/skills` → `total 12`，其中 `21世纪资本论` 是包：`file_count 10`（见下）②导入实测：把一个 `SKILL.md + chapters/ch01.md` 的 zip 打 `POST /api/skills/import` → `ok True demo-rev source user pkg True ['chapters/ch01.md']`，随后 `/api/skills/file?sid=demo-rev&path=chapters/ch01.md` 返回正文；`select('把上个项目做个复盘')` 命中 `demo-rev`；`skill_list`/`skill_load` 列出附件、`skill_read_file` 读到正文（验完把演示包删掉，不留假技能）③脏包四种全拒：`../evil.md`→越界、无 SKILL.md、`run.py`→可执行、`/etc/passwd`→绝对路径；链接 `ftp:// file:// javascript: user:pw@` 四种全拒 ④`tests/test_skills.py` 由 76 项加到 **99 项**（含包形态、越界读取、导入拒绝）|
+| 状态 | 已上线（19:4x 重启；模板与接口都验过） |
+
+### 书 → 技能：真跑了一本 30 万字的书
+
+| 项 | 内容 |
+|---|---|
+| 输入 | 知识库里的《21世纪资本论》中文版 PDF（`sources/workdocs/`，30MB） |
+| 过程 | `POST /api/skills/from_doc` → 后台任务 `b2s_837c3107ca02`：抽文本 **308,024 字 / 66 秒** → 切出 **10 章**（目录页与 OCR 变体都已剔除）→ 逐章提炼 10 次 → 合成总纲 |
+| 产物 | `data/agent/skills/21世纪资本论/`：`SKILL.md` 2,455 字（什么时候用 / 9 步骨架 / 10 条核心打法 / 8 条禁令 / 自检清单）+ `chapters/ch01..ch10.md` |
+| 质量抽验 | 总纲里是书里真东西：`β=K÷Y`、`α=r×β`、`β=s/g`、要素分配与个体分配两维度拆、Don't 把人力资本并进 K、Don't 把两次大战的物质毁灭当主因（英国几乎没被炸跌幅一样）——不是「本文介绍了不平等问题」这种读书报告 |
+| 用得上吗 | `chat_probe`：「用《21世纪资本论》的分析框架，帮我写一份《公司收入分配形势分析》的汇报提纲」→ `logs/agent_skills.log`：`skill=21世纪资本论 reason=auto score=16 chars=2528`；产出 `exports/公司收入分配形势分析汇报提纲_改稿_20261212_193240.docx`（11 章 14 表 8343 字，`doc_check` **100 分**），正文按 β/α/LS=1−α/β=s÷g 组织，并把公司既有口径（3:2:1、人工成本利润率 200%、EVA 4.6%）接了进去 |
+| 测试 | `tests/test_book2skill.py` **23 项**：切章（中/英/部分）、目录剔除、40 章合并成 16、单章失败不拖垮整本、合成失败退化、一本书落成包、短文档/不支持格式如实报错 |
+| 状态 | 已上线 |
+
+**这一轮顺带修掉的两个 bug（都会让人以为「功能没生效」）**
+1. `skill_dirs()` 用 `d.startswith(config.BASE)` 判断「是不是内置」——而 `data/agent/skills` 本身就在
+   `config.BASE` 下面，于是**自建技能全被当成内置**：界面上删不掉、刚导入的包显示「内置」。
+   改成比较 realpath 是否等于 `BASE/skills`。
+2. 技能 id 只允许 ASCII：书名《21世纪资本论》生成出的 id 是 `21`（中文被过滤光），既认不出也不好引用。
+   放开到允许中文（`\u4e00-\u9fa5`），路径安全仍由 `realpath` 校验兜着。
+
+**边界（写清楚，免得下任误解）**
+- 装进来的包里**脚本不执行**：扩展名白名单本来就挡了 `.py`，这个智能体也没有 shell 工具（`PLAN-kb-agent.md`
+  的硬约束）。所以 book-to-skill 的 `extract.py` 那套不是「不能用」，是「用不上」——抽文本我们用现成的解析链路。
+- 扫描版 PDF 走不通：抽出来 <2000 字会直接报「太短/解析失败，扫描件请先 OCR」，不会硬编一份空技能。
+- 生成的是**结构化衍生**（框架名、步骤、禁令），不抄原文长句；版权风险按「读书笔记」边界处理。
