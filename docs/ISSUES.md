@@ -2672,3 +2672,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | ①在临时 worktree（`/tmp/kb-delivery`）里把 master 合到对方 `upgrade-sync`，**不动源机工作区**（上次合并把对方的 `.env` 覆盖过本机，这次从根上隔离）②5 处冲突逐个判：`env.sh` 用我方动态探测 OpenVINO 目录、`templates/main.html` 两边各留（对方温度横幅 + 我方「知识概览」section）、`deploy/install.sh` 与 `docs/用户手册.md` 用我方、`main.unminified.html` 保持删除 ③第二个提交 `20d8055` 从 master 取回对方删掉的 59 个 `deploy/`+`docs/` 文件 ④对方侧 `git fetch bundle` + `git merge --ff-only`（不 reset、不覆盖 data/venv/.env），并设 `core.fileMode=false` 消掉 29 条 mode 噪声 ⑤环境补齐：Noto CJK 两枚 ttc（`fc-list :lang=zh` 0→21）、`deploy/cron.sh install` 三条 cron、`kb_backup.sh` 首份快照、建 `/vol2/1000/输出文件/` 并把 `exports` 改成指向共享目录的软链、`doctor.py --brief` 种体检、`stability.py --sample` 种台账 ⑥`deploy/accept.sh` 补跑验收 |
 | 证据 | 对方 `deploy/accept.sh`：**20 通过 / 0 失败 / 2 跳过**；`GET /agent` 两边都是 **75408 字节**（逐字节一致）；菜单两边同 9 项同序（对方计数 46/3，源机 9872/5314）；Playwright 1440 档抓手 `block`、`--chat-w` **760→拖到 520**（与源机实测一致）、390 档抓手 `none`、4 档 **0 console error**、无横向溢出；对方测试套件 **71 通过 / 3 失败**（`test_t39` 无 fpk、`test_t46` 无 dist 手册 PDF、`test_thermal` 温度 77°C 时假红，单独复跑全绿）；`doctor` 18 OK / 4 WARN（定时链路只装核心 3 条、调度对账无 `/etc/cron.d/trim-kb`、温度偏高、备份已补）；`doc_write` 真生成 `交付自检_20261212_225750.docx`（37KB，落在共享目录）证明中文字体+写盘通；截图 `docs/shots/hnas/`；全程记录见 [交付-同事机-20261212-0.0.46.md](交付-同事机-20261212-0.0.46.md) |
 | 状态 | 已交付（对方 `upgrade-sync` 到 `20d8055`，服务 systemd 托管、健康 ok） |
+
+### S-102 全站加版权与归属信息（作者：方志凌）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-102 |
+| 现象 | 用户：「整个系统是这个知识中枢啊，没有相关的产权这个信息。哎，我费这么大劲做那么个系统，最后连我的名字都没有，这也不合适啊……在很多地方是不是都应该加上我的版权信息？」——页面上只有 `RAG · LLM Wiki v2.0`，导出的 Word/PPT 文档属性里作者是空的，仓库没有 LICENSE/README |
+| 根因 | 归属信息从来没有落进代码：①模板里只有版本串，没有作者/版权 ②Word/PPT 生成器（`docx_kit.DocBuilder`、`ppt_write.Deck`、`docx_export`）建完文档直接写内容，`core_properties` 全空 ③`/api/health` 只报统计 ④仓库根无 LICENSE、无 README |
+| 修法 | ①`config.py` 加**唯一**归属源：`OWNER / ORG / PRODUCT / VERSION / COPYRIGHT`（环境变量 `KB_OWNER / KB_ORG / KB_VERSION` 可覆盖）+ `copyright_text()` / `owner_line()` / `stamp_office_props()` ②全站可见处：主站侧栏页脚 `© 2026 方志凌 · 知识中枢`；设置页新增 **99 关于与版权** 卡（作者/版权/系统/版本/归属/生成物署名 + 怎么换交付人）；`<title>` 带作者；对话页页脚；`/neural`、`/nebula/nexus`、`/graph2d`（云图）、外部采集库页右下角统一一行 ③`/api/about`（作者/单位/版本/许可证）+ `/api/health` 增 `owner/version/copyright` ④Word/PPT 导出统一写 `core_properties`：`author=方志凌`、`last_modified_by`、`category=知识中枢`、`comments=由 知识中枢 生成 · © 2026 方志凌` ⑤仓库根 `LICENSE`（保留所有权利）+ `README.md`（首行作者/版权） |
+| 证据 | `curl /api/about` → `{"owner":"方志凌","version":"0.0.48","copyright":"© 2026 方志凌 · 知识中枢","copyright_line":"… v0.0.48"}`；`/api/health` 同带三个字段；4 个页面源码里 `© 2026 方志凌` 命中数 `/`=2、`/agent`=1、`/neural`=1、`/nebula/nexus`=1；Playwright 0 console error，设置页 `#aboutVer` 渲染出 `v0.0.48`，截图 `docs/shots/ui-audit/about_card.png`、`side_foot.png`、`agent_footer.png`；真生成一份 Word + 一份 PPT 读回：`author: 方志凌`、`last_modified_by: 方志凌`、`category: 知识中枢`、`comments: 由 知识中枢 生成 · © 2026 方志凌 · 知识中枢`；`tools/ui/audit.py --quick` 末行 `== FAIL: 0 ==` |
+| 状态 | 已上线（23:02 重启）；**已同步到同事机**（同一次交付的第二版） |
