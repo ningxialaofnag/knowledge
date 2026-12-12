@@ -60,6 +60,14 @@ try:
 except Exception as _e:  # noqa: BLE001
     ru.log.warning('移动端配置注册失败: %s', _e)
 
+# 设置页「对话记录同步」（/api/conv/sync/*：豆包 / WorkBuddy / DSH 的目录、探测、一键同步）。
+# 同样是可选模块：它挂了，对话记录页和定时同步照旧跑。
+try:
+    import conv_sync
+    conv_sync.register(app)
+except Exception as _e:  # noqa: BLE001
+    ru.log.warning('对话记录同步注册失败: %s', _e)
+
 
 # ── 子路径前缀改写 ────────────────────────────────────────────────
 # 飞牛自带 nginx 没有编译 sub_filter 模块，所以子路径部署（/kb/ 反代）

@@ -1022,6 +1022,19 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .mb-qr small{font-size:10.5px;color:var(--dim);text-align:center;line-height:1.7;max-width:300px}
 .mb-lan{display:flex;align-items:center;gap:14px;margin-top:13px;padding-top:13px;border-top:1px solid rgba(255,255,255,.05);flex-wrap:wrap}
 .mb-lan .u{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:var(--cyan);word-break:break-all;margin-top:3px}
+/* 09 对话记录同步：每个来源一张卡（目录 + 探测/保存/同步 + 三步说明） */
+.cs-grid{display:flex;flex-direction:column;gap:11px}
+.cs-card{border:1px solid rgba(255,255,255,.06);border-radius:11px;padding:13px 14px;background:rgba(255,255,255,.018);display:flex;flex-direction:column;gap:9px}
+.cs-path{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.cs-path input{flex:1;min-width:200px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#cfe3f7;font-size:11.5px;padding:7px 10px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.cs-meta{font-size:10.5px;color:var(--dim2);display:flex;gap:12px;flex-wrap:wrap}
+.cs-meta b{color:#9fc0dc;font-weight:600}
+.cs-steps{font-size:11px;color:#8fa8c0;line-height:1.85}
+.cs-steps ol{margin:6px 0 0;padding-left:18px}
+.cs-steps li{margin:2px 0}
+.cs-help{font-size:10.5px;color:#6f8aa4;line-height:1.7;margin-top:5px}
+.cs-wb{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06);font-size:11px;color:var(--dim2);flex-wrap:wrap}
+@media(max-width:760px){.cs-path input{min-width:100%}}
 /* 手机档：单列；标题右侧那句提示在 390px 上会被挤成三行折字，直接收掉 */
 @media(max-width:760px){.mb-grid{grid-template-columns:1fr}.mb-qr img{width:200px;height:200px}#mbHint{display:none}}
 @media(max-width:1100px){.settings-toolbar{position:static}.form-grid{grid-template-columns:1fr}}
@@ -2013,6 +2026,19 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <button class="btn sm" onclick="mbToggleLanQr()">显示二维码</button>
             </div>
           </div>
+        </div>
+
+        <div class="set-sec"><span class="no">09</span><b>对话记录同步</b><span>豆包 / WorkBuddy / DSH / 微信：数据在哪、同步了没有、一键同步</span></div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-hd">
+            <h3><span class="bar"></span>对话记录同步</h3>
+            <div class="pill-row">
+              <span class="sub" id="csHint">四个来源各自独立，点「立即同步」只跑当前这一个</span>
+              <button class="btn sm" onclick="csLoad(true)">⟳ 刷新状态</button>
+            </div>
+          </div>
+          <div id="convSyncBox" class="cs-grid"><div class="loading"><span class="spinner"></span>读取同步状态...</div></div>
+          <div class="cs-wb" id="csWbRow"></div>
         </div>
 
         <div class="card">
@@ -6730,6 +6756,7 @@ async function loadSettings(force){
     checkModel(false);
     loadTaskStatus();
     mbLoad();                     /* 07 移动端配置：渠道状态 + 手机访问地址 */
+    csLoad();                     /* 09 对话记录同步：四来源目录/状态 */
     if(TASK_POLL)clearInterval(TASK_POLL);
     TASK_POLL=setInterval(()=>{if(CURRENT_PAGE==='settings')loadTaskStatus();},6000);
   }catch(e){toast('设置加载失败：'+e.message,'err');}
@@ -6929,6 +6956,85 @@ async function mbSwitch(key){
   }catch(e){toast('切换失败：'+e.message,'err');}
 }
 
+/* ---------------- 09 对话记录同步 ---------------- */
+let CS_DATA=null;
+async function csLoad(force){
+  try{
+    CS_DATA=await api('/api/conv/sync/status');
+    csRender();
+  }catch(e){
+    const box=$('convSyncBox');
+    if(box)box.innerHTML='<div class="mb-desc" style="color:#ff9b9b">读取失败：'+esc(e.message)+'</div>';
+  }
+}
+function csStateMeta(s){
+  if(s.kind==='channel')return ['◍ 随通道','off'];
+  if(s.running)return ['◌ 同步中','wait'];
+  if(s.state==='ready')return ['✓ '+(s.files||0)+' 个文件','on'];
+  if(s.state==='empty')return ['○ 目录在 · 没找到文件','warn'];
+  return ['! 目录不存在','err'];
+}
+function csRender(){
+  const box=$('convSyncBox');if(!box||!CS_DATA)return;
+  box.innerHTML=(CS_DATA.sources||[]).map(s=>{
+    const m=csStateMeta(s);
+    const last=s.last_run
+      ?('<span>最后同步 <b>'+esc(String(s.last_run).slice(5,16))+'</b>'+(s.last_ok===false?'（失败）':'')+'</span>')
+      :'<span>还没同步过</span>';
+    const pathRow=s.kind==='channel'?'':`<div class="cs-path">
+        <input id="csPath-${esc(s.key)}" value="${esc(s.dir||s.used||'')}" placeholder="数据目录（点「自动探测」或自己填）">
+        <button class="btn sm" onclick="csDetect('${esc(s.key)}')">自动探测</button>
+        <button class="btn sm" onclick="csSave('${esc(s.key)}')">保存</button>
+        <button class="btn sm primary" onclick="csRun('${esc(s.key)}')">立即同步</button>
+      </div>
+      <div class="cs-meta">
+        <span>已归档 <b>${nfmt(s.archived||0)}</b> 条</span>
+        ${s.files!=null?`<span>目录里 <b>${nfmt(s.files)}</b> 个文件</span>`:''}
+        ${last}
+        ${s.note?`<span>${esc(s.note)}</span>`:''}
+      </div>`;
+    return `<div class="cs-card" data-k="${esc(s.key)}">
+      <div class="mb-hd">
+        <span style="color:${esc(s.color)};font-size:13px">${esc(s.icon)}</span>
+        <b>${esc(s.name)}</b>
+        <span class="mb-st ${m[1]}" id="csST-${esc(s.key)}">${esc(m[0])}</span>
+      </div>
+      <div class="mb-desc">${esc(s.desc)}</div>
+      ${pathRow}
+      <div class="cs-steps">怎么配：
+        <ol>${(s.steps||[]).map(x=>'<li>'+esc(x)+'</li>').join('')}</ol>
+        ${s.help?`<div class="cs-help">提示：${esc(s.help)}</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+  const wb=$('csWbRow');
+  if(wb&&CS_DATA.wb_files){
+    const w=CS_DATA.wb_files;
+    wb.innerHTML=`<span>WorkBuddy 附件同步：${w.count?('<b style="color:#9fc0dc">'+w.count+'</b> 个文件 · '+esc(w.at||'')):'还没同步过'}</span>
+      <button class="btn sm" onclick="csRun('wb_files')">同步附件</button>`;
+  }
+}
+async function csDetect(k){
+  try{
+    const d=await api('/api/conv/sync/detect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k})});
+    if(!d.found){toast('没找到常见位置，请手动填目录','warn');return;}
+    const inp=$('csPath-'+k);if(inp)inp.value=d.best.dir;
+    toast('探测到：'+d.best.dir+'（'+d.best.note+'）','ok');
+  }catch(e){toast('探测失败：'+e.message,'err');}
+}
+async function csSave(k){
+  const inp=$('csPath-'+k);if(!inp)return;
+  try{
+    const d=await api('/api/conv/sync/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k,dir:inp.value.trim()})});
+    toast('已保存：'+d.note,'ok');csLoad(true);
+  }catch(e){toast('保存失败：'+e.message,'err');}
+}
+async function csRun(k){
+  try{
+    const d=await api('/api/conv/sync/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k})});
+    toast(d.msg||'已开始','ok');setTimeout(()=>csLoad(true),1800);
+  }catch(e){toast('同步失败：'+e.message,'err');}
+}
 function mbToggleLanQr(){
   const q=$('mbLanQr');if(!q)return;
   q.style.display=q.style.display==='none'?'block':'none';

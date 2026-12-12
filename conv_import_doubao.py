@@ -44,8 +44,12 @@ _SECTION = re.compile(r'(?m)^##[ \t]+(我|豆包)[ \t]*（([\d\- :]{10,19})）[ 
 _SESSION = re.compile(r'会话\s*ID[：:]\s*(\d+)')
 
 
+# 导出目录可配（设置页「对话记录同步」写进 env；不配就是 sources/ 全局搜）
+SRC_ROOT = (os.environ.get('KB_DOUBAO_DIR') or '').strip() or os.path.join(BASE, 'sources')
+
+
 def find_files():
-    return sorted(glob.glob(os.path.join(BASE, 'sources', '**', '*豆包*.md'),
+    return sorted(glob.glob(os.path.join(SRC_ROOT, '**', '*豆包*.md'),
                             recursive=True))
 
 
