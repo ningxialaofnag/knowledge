@@ -33,6 +33,7 @@ TOOL_CALL = 'tool_call'        # 模型请求调用工具
 TOOL_RESULT = 'tool_result'    # 工具执行结果
 PROGRESS = 'progress'          # 长任务进度（工具内部上报）
 SKILL = 'skill'                # 本轮加载了哪个技能（前端显示小标签）
+MATERIALS = 'materials'        # 本轮带上了用户提供的素材（前端显示「素材 N 份」）
 FILE = 'file'                  # 工具产出的文件（前端渲染下载卡）
 USAGE = 'usage'                # token 用量
 RUN_END = 'run_end'
@@ -74,6 +75,13 @@ def ev_text(text: str) -> dict:
 
 def ev_skill(skill_id: str, name: str, reason: str = 'auto') -> dict:
     return _ev(SKILL, id=skill_id, name=name, reason=reason)
+
+
+def ev_materials(names: list, count: int | None = None) -> dict:
+    """本轮把用户素材塞进了上下文：只报份数和前几个名字，不把正文发给前端。"""
+    names = [str(n or '') for n in (names or [])]
+    return _ev(MATERIALS, count=int(count if count is not None else len(names)),
+               names=names[:8])
 
 
 def ev_thinking(text: str) -> dict:
