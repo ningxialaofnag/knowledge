@@ -2614,3 +2614,15 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | `agent/im.py::_handle_command()` 统一成「短写法主推、长写法兼容」：`/l`＝列表（`/s` 单发也当列表，因为后面没跟号多半是想先看有哪些）；`/s3`、`/s 3`、`/3`、`#3`、裸 `3`（给过列表 15 分钟内）都能切；`/n`、`/r`、`/d`、`/st`、`/h` 同理；`/list`、`/rename`、`/del`、`/status`、`/help` 照旧认，老用户不用改习惯。列表页脚、`/help`、各回执提示里的命令一并换短 |
 | 证据 | `tests/test_im_sessions.py` **46 通过 / 0 失败**，新增第 12 节：`/l` 与 `/list` 出同一张表；`/s3` 切到第 3 个、`/1` 切到第 1 个、`/s 2` 长写法仍认；`/n` 开话题、`/r` 改名生效、`/st` 报状态、`/h` 出帮助、`/d` 删当前全部正确；`/help` 里现在出现的是 `/l`、`/s3`、`/n`、`/d`、`/h` |
 | 状态 | 已上线 |
+
+### S-97 两个对话窗口合成一个：素材按钮 + 统一入口 /agent
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-97 |
+| 现象 | 用户：「你是有两个窗口的，一个是点进去默认的那个窗口，第二个是点那个办公的……第一个窗口里边可以用户提供相关的材料、相关的素材，然后再结合知识库生成文章；第二个智能口呢，你就没有那个托托文件、贴用户资料的地方……能不能两个整合到一块呢？」 |
+| 根因 | 两套并行的对话实现被并排摆着：①主站「智能写作」页（`main.html#v-agent`，qa_engine + writing_v2）有「资料提供区」、知识库检索和成稿流水线 ②`/agent`（`agent/web.py` + `agent/runtime.py`，带技能和 26 个工具）能写 Word/PPT/Excel，但只有「＋附件」——附件是**单条消息**的，没有一个「这个对话一直挂着」的素材区。用户点「✦ 办公智能体（带技能）」就进了第二个窗口，两边各有一套历史/输入框，人容易糊涂 |
+| 修法 | ①**素材复用 `agent_materials`**：按会话 sid 存（`/agent` 用 agent 会话 id），新增 `context_block()` 把素材正文拼进系统提示、`move()` 搬运草稿素材；`POST /api/agent/materials/adopt` 在「先加素材、后建会话」时把草稿名下资料搬进正式会话（不搬＝白放）②**runtime 每轮注入**：`_run()` 在系统提示里带上素材（用户材料优先于知识库），并吐 `materials` 事件（前端显示「素材 N 份」）③**输入条加「▤ 素材」按钮**：面板里拖文件 / 选文件 / 贴文字 / 列表 / 删除 / 角标；桌面浮在按钮上方、手机底部抽屉；关掉面板素材仍在，下一条消息起每轮都带着 ④**入口统一**：主站默认落地、侧栏第一项都改到 `/agent`；`?page=agent`、`#agent`、`go('agent')` 一律整页换到 `/agent`；`/agent` 的「回知识中枢」改指 `/?page=dash` ⑤巡检加 `/agent` 独立页探针（输入条/素材按钮/整页溢出）和素材面板探针（出屏/缺件/可滚） |
+| 证据 | 新增 `tests/test_agent_materials_bridge.py` **27 通过 / 0 失败**（正文进上下文、只带 enabled、超长截断、搬运清空草稿、20 份上限不越界、summary/item 字段齐全）；`tests/test_agent_materials.py` 全过、`test_web_smoke.py` 27/0、`test_im_sessions.py` 46/0、`node channels/node/test/run.mjs` 69/0；`tools/pycheck.py` **282 文件 OK**；真机 HTTP（sid=s_5f99622e273d4283）：文字素材 1 份、`通知.txt` 上传成功、列表 2 份、`adopt` moved=1 且草稿清空、随后一轮 SSE 里有 `materials` 事件（3 份）且回答引用素材（含「2027 年 3 月 15 日」「王处长」）；Playwright 界面自测 1440/390 两档：落地 `/` → `/agent`、菜单第一项 → `/agent`、加文字素材后行数=1、角标=1、移除后=0、0 条控制台错误；`tools/ui/audit.py --quick` **末行 FAIL: 0**（含新增 agent 探针：320/375/390/768 档底部抽屉、1024/1440 档浮层 460×342，面板可滚）；截图 `docs/shots/ui-audit/1440x900_agent_mat_filled.png`、`390x844_agent_mat_filled.png` |
+| 踩坑 | 新测试第一版没设 `WORKLIB_DISABLE=1`，25 条测试资料真进了「素材与成稿」库（日志 `材料已进「素材与成稿」库`）。已用 `tools/purge_worklib.py` 全部清掉（删 25 条 / 残留 0），并给测试补了 `WORKLIB_DISABLE`、`AGENT_MATERIALS_NO_ARCHIVE` 两个环境变量——以后写素材相关测试必须带上 |
+| 状态 | 已上线（后端 21:47 重启；模板即时读取） |
