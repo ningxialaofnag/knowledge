@@ -26,6 +26,8 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE)
 
 import app as app_mod  # noqa: E402
+import config  # noqa: E402
+import docroots  # noqa: E402
 
 FAILS = []
 
@@ -142,12 +144,19 @@ def main():
         open(os.path.join(tmp, 'keep.docx'), 'w').write('x')
         open(os.path.join(tmp, 'gone.docx'), 'w').write('x')
         unl.add(['gone.docx'], by='test')
+        # 扫描的根目录现在由 docroots 统一解析（它读 config.WORKDOCS_DIR），
+        # 只改模块里的 bi.WORKDOCS 已经不管用了 —— 两处都改，跑完再还原。
         old = bi.WORKDOCS
+        old_cfg = config.WORKDOCS_DIR
         bi.WORKDOCS = tmp
+        config.WORKDOCS_DIR = tmp
+        docroots.reset()
         try:
             files = [os.path.basename(p) for p, _e, _s in bi.BulkIngest.scan_files(object())]
         finally:
             bi.WORKDOCS = old
+            config.WORKDOCS_DIR = old_cfg
+            docroots.reset()
         check('扫描跳过已下架文件', files == ['keep.docx'], str(files))
         check('扫描保留其它文件', 'keep.docx' in files, str(files))
     finally:

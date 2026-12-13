@@ -11,6 +11,7 @@
 #   ./mac/kbctl status         看进程和健康状态
 #   ./mac/kbctl logs [app|api] 看日志（-f 跟随）
 #   ./mac/kbctl open           用浏览器打开
+#   ./mac/kbctl ingest         后台把「原文件目录」里的文档提取入库（单实例，可重复调用）
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
@@ -143,6 +144,42 @@ case "$cmd" in
     start_one api "$RAG_API_PORT" api_server.py || echo "[kbctl] API 没起来，主站可能仍能用" >&2
     start_one app "$RAG_PORT" app.py || exit 1
     ;;
+  ingest)
+    # 后台提取：安装器保存目录后、以及每次启动软件时，壳都会调它一次。
+    # 为什么放到后台脚本里：提取可能跑几小时，不能占着界面，也不能让关窗口把它带走。
+    # 单实例：bulk_ingest 自己还有文件锁，这里的 pid 判断只是为了不重复拉起、日志不打架。
+    LISTF="$ROOT/知识库位置.txt"
+    WD="${RAG_WORKDOCS_DIR:-}"
+    if [ -z "$WD" ] && [ -f "$LISTF" ]; then
+      WD="$(sed -e 's/[[:space:]]*$//' "$LISTF" | grep -v '^[[:space:]]*#' | grep -v '^[[:space:]]*$' | head -1)"
+    fi
+    [ -n "$WD" ] || WD="$ROOT/sources/workdocs"
+    export RAG_WORKDOCS_DIR="$WD"
+    [ -f "$LISTF" ] && export RAG_WORKDOCS_LIST="$LISTF"
+    if [ ! -d "$WD" ]; then
+      echo "[kbctl] 原文件目录不存在，跳过提取：$WD" >&2
+      exit 0
+    fi
+    PIDF="$PIDDIR/ingest.pid"
+    if [ -f "$PIDF" ]; then
+      ip="$(head -1 "$PIDF" 2>/dev/null | tr -d '[:space:]')"
+      if [ -n "$ip" ] && kill -0 "$ip" 2>/dev/null \
+         && ps -o args= -p "$ip" 2>/dev/null | grep -q bulk_ingest; then
+        echo "[kbctl] 提取已在后台进行 pid=$ip"
+        exit 0
+      fi
+    fi
+    mkdir -p "$RAG_DATA_DIR" "$KB_LOG_DIR" "$PIDDIR"
+    # 桌面机器不是服务器：2 线程 + nice，别把机器占满；温度闸在 Mac 上读不到，显式关掉。
+    nohup nice -n 10 "$PY" bulk_ingest.py \
+      --threads 2 --cpu-watermark 0 \
+      --cool-temp 0 --resume-temp 0 --temp-limit 0 --temp-raw-abort 0 \
+      >> "$KB_LOG_DIR/ingest.log" 2>&1 < /dev/null &
+    ipid=$!
+    echo "$ipid" > "$PIDF"
+    echo "[kbctl] 提取已在后台开始 pid=$ipid 目录=${WD}（日志 logs/ingest.log，进度看主页）"
+    ;;
+
   status)
     for pair in "app $RAG_PORT" "api $RAG_API_PORT"; do
       set -- $pair
@@ -165,7 +202,7 @@ case "$cmd" in
     open "http://127.0.0.1:${RAG_PORT}/"
     ;;
   *)
-    echo "用法: $0 {start|stop|restart|status|logs [app|api]|open}" >&2
+    echo "用法: $0 {start|stop|restart|status|logs [app|api]|open|ingest}" >&2
     exit 2
     ;;
 esac

@@ -17,6 +17,7 @@ os.environ.setdefault('HF_HUB_OFFLINE', '1')
 os.environ.setdefault('OMP_NUM_THREADS', '4')
 
 import config
+import docroots
 import rag_utils as ru
 import wiki_compiler as wc
 import llm_client
@@ -83,8 +84,8 @@ def extract(path):
 
 def apply_one(graph, path, name, content, data):
     src_id = nw.source_node_id(graph, path)
-    wc.add_node(graph, src_id, 'source', name,
-                {'path': os.path.relpath(path, config.WORKDOCS_DIR)})
+    src_rel = docroots.rel_of(path) or os.path.relpath(path, config.WORKDOCS_DIR)
+    wc.add_node(graph, src_id, 'source', name, {'path': src_rel})
     ent = con = rel = 0
     for e in (data.get('entities') or [])[:10]:
         if not isinstance(e, dict):
@@ -124,17 +125,14 @@ def candidates(state):
     done = set(state.get('compiled', []))
     attempts = state.get('failed_attempts', {}) or {}
     out = []
-    for dp, dns, fns in os.walk(config.WORKDOCS_DIR):
-        dns[:] = sorted(d for d in dns if not d.startswith(('_', '.')))
-        for fn in fns:
-            if fn.startswith(('~$', '.')) or not fn.lower().endswith(EXTS):
+    for p, _rel in docroots.walk():
+        if not p.lower().endswith(EXTS):
+            continue
+        try:
+            if os.path.getsize(p) == 0:
                 continue
-            p = os.path.join(dp, fn)
-            try:
-                if os.path.getsize(p) == 0:
-                    continue
-            except OSError:
-                continue
+        except OSError:
+            continue
             if p in done or attempts.get(p, 0) >= MAX_ATTEMPTS:
                 continue
             out.append(p)
