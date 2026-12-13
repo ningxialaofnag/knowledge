@@ -169,7 +169,34 @@ def do_gitee(ver, files):
     return ok
 
 
+def check_docs(ver):
+    """README 里还留着别的版本的下载链接 = 读者会一直下到旧包。
+
+    0.0.59 就栽在这：代码、发行版都是 0.0.59，README 的表却指着 0.0.57。
+    所以改成「表里不写版本号」，并且每次发版都查一遍，有陈旧链接就算没发完。
+    返回 [(文件名, 陈旧版本号)]。
+    """
+    pat = re.compile(r"releases/download/v(\d+\.\d+\.\d+)")
+    stale = []
+    for name in ("README.md", "README.en.md"):
+        p = os.path.join(REPO, name)
+        if os.path.exists(p):
+            for v in sorted(set(pat.findall(open(p, encoding="utf-8").read())) - {ver}):
+                stale.append((name, v))
+    return stale
+
+
 def main():
+    if "--check-docs" in sys.argv:
+        ver = version()
+        stale = check_docs(ver)
+        if stale:
+            print(f"✗ 当前版本 {ver}，但文档里还有旧版本的下载链接：")
+            for name, v in stale:
+                print(f"  {name}: v{v}")
+            sys.exit(1)
+        print(f"✓ 文档里没有陈旧的版本下载链接（当前 {ver}）")
+        return
     if "--dry-run" in sys.argv:
         print(f"版本 {version()}，要传：")
         for nm, path, size in artifacts(version()):
@@ -188,6 +215,12 @@ def main():
         results["GitHub"] = do_github(ver, files)
     if site in ("both", "gitee"):
         results["Gitee"] = do_gitee(ver, files)
+    stale = check_docs(ver)
+    if stale:
+        print("⚠ 文档还指着旧版本，读者会下到旧包：")
+        for name, v in stale:
+            print(f"  {name}: v{v}（改掉再收工，或跑 --check-docs 复查）")
+        results["文档"] = False
     print("结果：" + "，".join(f"{k}={'✓' if v else '✗'}" for k, v in results.items()))
     sys.exit(0 if all(results.values()) else 1)
 

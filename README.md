@@ -146,13 +146,15 @@
 
 安装包放在 [发行版页面](https://gitee.com/pcmsc/knowledge/releases)（GitHub [镜像发行版](https://github.com/ningxialaofnag/knowledge/releases) 是同一份构建）。**已经出包的直接下，还没出的标清楚，别让人白找。**
 
-| 平台 | 版本 | 安装包 | 状态 |
-|---|---|---|---|
-| **飞牛 fnOS（NAS，x86_64）** | 0.0.59 | `kb-agent_0.0.59_all.fpk`（约 67 MB） | ✅ **[下载 fpk](https://gitee.com/pcmsc/knowledge/releases/download/v0.0.59/kb-agent_0.0.59_all.fpk)** · 需先在应用中心装 `nodejs_v22` · [安装说明](docs/安装-飞牛NAS.md) |
-| **macOS 13+**（Apple Silicon / Intel） | 0.0.59 | `知识中枢-0.0.59-macOS.dmg`（约 20 MB） | ✅ **[下载 dmg](https://gitee.com/pcmsc/knowledge/releases/download/v0.0.59/%E7%9F%A5%E8%AF%86%E4%B8%AD%E6%9E%A2-0.0.59-macOS.dmg)** · [安装说明](docs/安装-macOS.md) |
-| **Linux**（Debian / Ubuntu / openSUSE） | 0.0.59 | Docker 镜像 / 源码 | ✅ [部署手册](deploy/README.md) |
-| **Windows 10 / 11** | — | — | 🚧 敬请期待（在做，还没出包） |
+| 平台 | 安装包 | 下载 |
+|---|---|---|
+| **飞牛 fnOS（NAS，x86_64）** | `kb-agent_<版本>_all.fpk`（约 67 MB） | ✅ **[下载最新版](https://gitee.com/pcmsc/knowledge/releases)** · 需先在应用中心装 `nodejs_v22` · [安装说明](docs/安装-飞牛NAS.md) |
+| **macOS 13+**（Apple Silicon / Intel） | `知识中枢-<版本>-macOS.dmg`（约 20 MB） | ✅ **[下载最新版](https://gitee.com/pcmsc/knowledge/releases)** · [安装说明](docs/安装-macOS.md) |
+| **Linux**（Debian / Ubuntu / openSUSE） | Docker 镜像 / 源码 | ✅ [部署手册](deploy/README.md) |
+| **Windows 10 / 11** | — | 🚧 敬请期待（在做，还没出包） |
 
+> **这张表故意不写版本号**：发行版页面**最上面那一条就是最新版**，点进去就是当前在用的那个包。
+> （以前把版本号写死在表里，发完版忘改，读者就一直在下旧包——这次算是把这个坑填了。）
 > 版本对不上不用慌：主页右下角显示当前版本，程序目录里也有 `VERSION` 文件。
 > **升级只换程序，`data/` 里的知识库不动。**
 
@@ -341,7 +343,7 @@
 | 平台 | 怎么装 | 状态 |
 |---|---|---|
 | **飞牛 fnOS（NAS）** | 应用中心 fpk 安装包（`deploy/build_fpk.sh` 产出）；或 Docker；或源码 + systemd | ✅ 我自己这台长期在跑，跑得最久、最稳的一路 |
-| **macOS 13+**（Apple Silicon / Intel） | DMG 安装包，自带 Python 与运行环境；也可以从源码跑 | ✅ 双击能装，0.0.59 已出包 |
+| **macOS 13+**（Apple Silicon / Intel） | DMG 安装包，自带 Python 与运行环境；也可以从源码跑 | ✅ 双击能装，安装包见上面的「下载」 |
 | **Linux**（Debian / Ubuntu 系） | Docker；或 `deploy/install.sh` + systemd | ✅ 可用，脚本按幂等写的，重复执行不会覆盖已有配置 |
 | **openSUSE MicroOS** | Docker（同 Linux 一路，容器方式最省事） | ✅ 实测可跑；源码安装也可 |
 | **Windows** | — | 🚧 敬请期待，还没有安装包 |
