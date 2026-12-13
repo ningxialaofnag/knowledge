@@ -887,6 +887,86 @@ def test_collector_archive_counts():
         check('runs.json 落盘带 cached', runs and runs[0]['totals'].get('cached') == 1, runs[:1])
 
 
+def test_archive_end_to_end_http():
+    print('\n== 端到端（真 HTTP 本机站）：下第一次 → 第二次读归档 → 内容变了写新版 ==')
+    import threading
+    import functools
+    from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+    import extlib.archive as archive
+
+    served = tempfile.mkdtemp(prefix='extlib_site_')
+    hits = {'doc': 0}
+
+    class Handler(SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            if self.path.startswith('/doc.html'):
+                hits['doc'] += 1
+            return super().do_GET()
+
+    def write_site(body):
+        with open(os.path.join(served, 'index.html'), 'w', encoding='utf-8') as f:
+            f.write('<html><body><h1>本机测试栏目</h1>'
+                    '<a href="/doc.html">第一条 安全防护规定</a>'
+                    '<a href="/other.html">第二条 其他文件</a></body></html>')
+        with open(os.path.join(served, 'doc.html'), 'w', encoding='utf-8') as f:
+            f.write('<html><body><h1>第一条 安全防护规定</h1><p>' + body + '</p></body></html>')
+        with open(os.path.join(served, 'other.html'), 'w', encoding='utf-8') as f:
+            f.write('<html><body><h1>第二条 其他文件</h1><p>' + LONG_TEXT + '</p></body></html>')
+
+    write_site(LONG_TEXT)
+    srv = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler, directory=served))
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        with Env():
+            sources.SOURCE_REGISTRY = {}          # 只跑自加站点，别碰外网
+            st = cfg.load_state()
+            st['law'] = dict(st['law'], sources=[],
+                             custom_sources=[{'name': '本机测试栏目',
+                                              'url': f'http://127.0.0.1:{port}/index.html'}],
+                             recheck_days=7, must_include=[], exclude=[],
+                             min_chars=0, max_age_days=0)
+            cfg.save_state(st)
+
+            rec1 = collector.run(trigger='manual', categories=['law'], limit_per_source=2, retries=1)
+            check('第一轮抓到并入库', rec1['totals']['ingested'] >= 1, rec1['totals'])
+            check('第一轮下载了 doc.html', hits['doc'] >= 1, hits)
+            first = archive.lookup('law', 'custom:law:0', f'http://127.0.0.1:{port}/doc.html')
+            check('doc.html 已归档', bool(first.get('file')) and os.path.exists(first['file']), first.get('file'))
+
+            rec2 = collector.run(trigger='manual', categories=['law'], limit_per_source=2, retries=1)
+            check('第二轮命中归档', rec2['totals']['cached'] >= 1, rec2['totals'])
+            check('第二轮没有再下载 doc.html', hits['doc'] == 1, hits)
+            check('第二轮没有新增入库', rec2['totals']['ingested'] == 0, rec2['totals'])
+
+            # 站点改文 → 复查间隔设 0（每次都回头看）→ 应写新版并把旧版挪进 _old/
+            # 注意把 mtime 推后：本机 http.server 也按 If-Modified-Since 判 304，
+            # 同一秒内重写文件会让它仍然回 304（真站点改文 mtime 一定变）。
+            write_site(LONG_TEXT + '\n\n2026 修订：新增第三条。')
+            import time as _time
+            _future = _time.time() + 3600
+            os.utime(os.path.join(served, 'doc.html'), (_future, _future))
+            st = cfg.load_state()
+            st['law'] = dict(st['law'], recheck_days=0)
+            cfg.save_state(st)
+            rec3 = collector.run(trigger='manual', categories=['law'], limit_per_source=2, retries=1)
+            check('第三轮检测到内容变化', rec3['totals']['updated'] >= 1, rec3['totals'])
+            check('第三轮又下载了一次', hits['doc'] == 2, hits)
+            second = archive.lookup('law', 'custom:law:0', f'http://127.0.0.1:{port}/doc.html')
+            check('新版哈希与旧版不同', second.get('sha256') != first.get('sha256'))
+            check('旧版进了 _old/',
+                  os.path.exists(os.path.join(os.path.dirname(second['file']), '_old',
+                                              os.path.basename(first['file']))))
+            check('版本链留了 1 条', len(second.get('prev') or []) == 1, second.get('prev'))
+            check('归档正文已更新', '2026 修订' in archive.text_of(second))
+    finally:
+        srv.shutdown()
+        shutil.rmtree(served, ignore_errors=True)
+
+
 def ru_json_runs():
     """读临时 EXT_DIR/ 下的 runs.json（测试专用小工具）。"""
     import rag_utils as ru
@@ -910,6 +990,7 @@ TESTS = [
     test_archive_incremental,
     test_fetch_document_no_redownload,
     test_collector_archive_counts,
+    test_archive_end_to_end_http,
 ]
 
 
