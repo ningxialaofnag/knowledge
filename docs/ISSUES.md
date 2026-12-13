@@ -2793,3 +2793,25 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 安装器的路径解析改成与 `mac/env.mac.sh` 完全同序：`KB_VENV_DIR` → `$RUNTIME/venv` → `$ROOT/venv` →（都没才按布局新建）；模型目录同理（`KB_MODELS_DIR` → `$RUNTIME/models` → `$ROOT/models`） |
 | 证据 | 同一份状态查询：命令行 `ready=True`、带 `KB_RUNTIME_DIR` 的环境下 `ready=True deps=True model=True venv=/Users/kevin/知识中枢/venv`（修复前应用侧三项全 false） |
 | 状态 | 分支 `macos` 已提交 `55107a4` |
+
+### S-115 原文件目录只能一个，装完也不提取
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-115 |
+| 现象 | 用户 2026-12-13：「这个目录是源文件，不影响知识库的库文件，那我们就可以指定多个目录，做一个加号」；「只要用户选择了目录点保存就开始提取……安装就结束了，然后就打开主页；提取在后台进行」。实际：安装器只有一个路径框；保存完就停在那里，入库要人去敲命令。 |
+| 根因 | ① 整个后端把「原文件目录」写死成一个 `config.WORKDOCS_DIR`，rel 路径、判重、统计、删除都直接 `os.path.join(WORKDOCS, rel)`；② 安装器只设计到"保存"这一步，没有"保存后开始提取、结束安装"的收尾；③ 壳的两个端口各自从 8765/8766 往上找，同时被占时挑到同一个端口，app 绑不上、壳里显示的是 API 的 JSON。 |
+| 修法 | 新增 `docroots.py`（`roots/rel_of/abs_of/walk`）：单目录时 rel 与改造前逐字一致；多目录时附加来源 rel 带「标签/」前缀，标签重名自动 `-2`，父子重叠只留父，附加来源只读（删除只下架、不删文件）。`insights / bulk_ingest / fast_compile / unlisted / content_guard / app` 全部改走它。安装器改目录清单（＋添加多个 / －移除 / 第一行主目录），保存且模型已存 → 写 `.待提取` → 打开 App → 自己关掉；壳启动先出界面，见标记或距上次 8 小时就 `kbctl ingest`（nohup + nice + 2 线程 + 单实例）；端口改 `apiPort = pickPort(port+1)`，健康判定改用 `/api/health`。 |
+| 证据 | `tests/test_docroots.py` 22 项全过；多目录实跑 3 篇 → `wiki.all_sources() = ['主文档.md','来源A/来源文档.md','来源A/附加目录文档.pdf']`；安装机壳启动后 `logs/提取.log` 记 pid 与目录、`ingest.log` 收尾 `成功=3 … 向量库来源=3`，`/api/doc_inventory` 出现 `来源A/附加目录文档.pdf`（domain=来源A）；`POST /api/docs/delete {"delete_files":true}` 返回 `deleted=1` + `files_kept`，磁盘文件仍在；端口修复后 `app.py@8767 / api_server.py@8768`；DMG 0.0.52 27MB。 |
+| 状态 | 分支 `macos` 已提交 `d217c25`；**安装器多目录 UI 的人机路径未点过**（当时锁屏），见 HANDOFF |
+
+### S-116 macOS 版缺 Office 解析依赖，Word 一份都进不来
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-116 |
+| 现象 | 安装机上入库 `.docx` 直接失败，`failed_docs.json` 里写 `No module named 'docx'`；导出 Word、`.docx` 预览同样起不来。 |
+| 根因 | `deploy/requirements-mac.txt` 从 NAS 版裁剪而来，只留了向量/PDF/OCR 需要的包；`bulk_ingest.extract_docx` 直接 `from docx import Document`，`extract_xlsx` 要 openpyxl，`extract_pptx` 要 python-pptx，`doc_preview` 要 mammoth —— 四个都没在清单里，markitdown 兜底也因缺包跳过。 |
+| 修法 | 四个包写进 `deploy/requirements-mac.txt` 并注明"不是可选依赖"；装进开发 venv 与 runtime venv 复测。 |
+| 证据 | 加之前 `[✗] 知识中枢系统方案.docx | No module named 'docx'`；加之后同一份 `[✓] 13块`，另造 `.docx/.xlsx` 各 1 篇入库成功，`.pptx` 解析出 28 字（"过短"守卫，不是解析失败）；`doc_preview.render(docx)` → 30,491 字节 HTML。 |
+| 状态 | 分支 `macos` 已提交 `d9b3d01` |
