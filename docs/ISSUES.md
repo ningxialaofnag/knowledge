@@ -2993,3 +2993,25 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | ① 把 `mcp_http.py`（含 HTTP+SSE）与 `app.py` 的挂载块并入主线仓库，并在挂载块上写注释说明「这段不能丢」；② `GET /mcp` 改为按 `Accept` 分流：要流就给 SSE，不要流就 405 + Allow；③ 新增 `deploy/tests/mcp_http_smoke.py`（18 项），打包前跑一次即可发现路由被冲掉；④ 版本 0.0.58。 |
 | 证据 | `./venv/bin/python deploy/tests/mcp_http_smoke.py http://127.0.0.1:8765` → `OK: 全部通过`（含 GET /mcp 405、GET /mcp SSE 首帧、GET /sse endpoint 帧、POST /messages 202、流内收回 `id=11`、真实 `kb_stats`）；重启后 `/api/health` → `"version": "0.0.58"`、`"status": "ok"`；`kb_ver.sh --check` → ✓ 一致。 |
 | 状态 | 已修（0.0.58，1.18 主线）；1.4 同版本改动（0.0.60）另见 1.4 的 S-130 |
+
+### S-132 「对话记录」页没有同步按钮、巴比卡片显示「空」：用户以为对话没进知识中枢
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-132 |
+| 现象 | 2026-12-13 22:40 用户在 1.4 上问「对话消息同步到知识中枢的按钮在哪？没找着。我刚才跟 WorkBuddy 聊的内容没同步进去」。实际数据在：`data/conversations/2026-12-13.json` 里 60 条、其中 `xiaomi:906f86f2` 17 条（22:06:56–22:35:19）；向量库也收了（`对话/dsh/2026-12-13#xm906f86-02` 正文含 22:35 那段） |
+| 根因 | 三处叠加：① 同步入口只在 系统设置 → 对话记录同步（09）里，`对话记录` 页面顶部没有任何按钮或「上次同步」提示，用户在用的页面里找不到；② WorkBuddy 导出 `wb_conv_export.py` 单独跑在 cron（每 10 分钟），DSH 同步每 3 分钟 —— 巴比最多晚 13 分钟，刚聊完去看确实还没有；③ 设置页「WorkBuddy（巴比）」卡片还在数旧机的 `sources/workdocs/对话/xiaomi/*.md`（1.4 上为空），显示「目录在，但里面是空的」，与实际「已经在进库」相反，加深了「没同步」的判断 |
+| 修法 | ① `conv_sync.py` 新增 `run_now()` + `POST /api/conv/sync/now`：一轮跑完 DSH 会话 / 总线 / WorkBuddy 导出 / 切块入库（共用一次模型加载）；② `templates/main.html` 的 `对话记录` 页顶加「上次同步：…」+「⟳ 立即同步」，完成后刷新列表；③ `dsh_conv_sync.py` 每轮先调 `wb_conv_export.run()`，巴比滞后从 ≤13 分钟降到 ≤3 分钟；④ 巴比卡片改为数 `.workbuddy/projects/*.jsonl`，「立即同步」跑导出器；⑤ `wb_conv_export.py` 的 WorkBuddy 目录改为 `WB_HOME` / `<apps_root>/workbuddy/.workbuddy` / `<apps_root>/workbuddy/workbuddy/.workbuddy` / 旧路径 逐级探测，不再写死 |
+| 证据 | 1.4 上 `curl -sN -X POST 127.0.0.1:8765/api/conv/sync/now` → `{"ok":true,"new":0,...,"chunks":97,"msg":"同步完成…"}`；`GET /api/conversations/2026-12-13` → 60 条，最后一条 22:35:19；`wb_conv_export.py --dry` 在 1.18 上 → 3 个会话文件 / 402 条消息 / 8 天；`tools/ui/audit.py` → FAIL: 0 |
+| 状态 | 已修（0.0.61） |
+
+### S-133 短查询检索不到刚入库的对话块（阈值/BM25 截止时差）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-133 |
+| 现象 | 1.4 上 `GET /api/search?q=三条验证全部通过` → `count 0`，而该串就在 `对话/dsh/2026-12-13#xm906f86-02` 的正文里；`min_sim=0&min_bm25=0` 时能返回 3 条，但命中的是无关 docx（`vec_score 0.137`），目标块仍不在前列 |
+| 根因 | 待查：一条 6 消息合并块约 2.6k 字，短查询与整块的平均相似度被稀释；BM25 索引每天 05:30 才重建一次（`bm25_rebuild.log`），新入库块在重建前不参与关键词打分；两条都失效时短查询就返回 0 |
+| 修法 | 未修。计划：① 入库后增量更新 BM25（或把重建改成整点轮转）；② 短查询走「逐消息」检索或对块内分段打分；③ 阈值按查询长度自适应 |
+| 证据 | `curl -sG 127.0.0.1:8765/api/search --data-urlencode 'q=三条验证全部通过'` → `count: 0`；同库 `db.open_table('documents')` 里该 source 的 text 含「三条验证全部通过」；`q=先别关弹窗` → 命中同一天 `xm906f86-01` |
+| 状态 | 未修（已记入计划） |

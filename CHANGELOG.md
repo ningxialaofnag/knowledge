@@ -21,6 +21,29 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [0.0.61] - 2026-12-13
+
+### 新增
+
+- **「对话记录」页顶一个「⟳ 立即同步」按钮**（S-132）：以前只有 系统设置 → 对话记录同步
+  里每个来源一张卡才有同步入口，用户在「对话记录」页面上找不到，以为没同步。
+  现在进去就能看到「上次同步：…」和按钮，点一下跑完 DSH 会话 + 总线 + WorkBuddy 导出 +
+  切块入库（共用一次模型加载，6~20 秒），完成后自动刷新列表。
+
+### 修复
+
+- **WorkBuddy（巴比）的内容最多晚 13 分钟才进库**（S-132）：导出脚本 `wb_conv_export.py`
+  原来单独挂在 cron（每 10 分钟），DSH 同步每 3 分钟一轮 —— 两边不同步，看起来就像
+  「刚才聊的没进知识中枢」。现在 `dsh_conv_sync.py` 每轮先导一次 WorkBuddy（幂等，
+  seq 是内容哈希），cron 那条留着也不重复计数。
+- **设置页「WorkBuddy（巴比）」卡片显示「目录在，但里面是空的」**（S-132）：它还在看旧机的
+  `sources/workdocs/对话/xiaomi/*.md`，而新机的会话在 WorkBuddy 自己的
+  `.workbuddy/projects/*.jsonl`（由 `wb_conv_export.py` 直接读）。现在卡片按真正的源计数，
+  「立即同步」也跑导出器，不再指向一个永远空的目录。
+- `wb_conv_export.py` 的 WorkBuddy 目录不再写死 `/vol1/@appdata/workbuddy/.workbuddy`
+  （S-132）：按 `WB_HOME` → `<apps_root>/workbuddy/.workbuddy` →
+  `<apps_root>/workbuddy/workbuddy/.workbuddy` → 旧路径 顺序探测，换盘位不再静默归零。
+
 ## [0.0.60] - 2026-12-14
 
 ### 新增
