@@ -2982,3 +2982,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | guard 默认探活地址改为 `ip route get 1.1.1.1` 得到的本机 LAN IP（仍可用 `DSH_PROBE_URL` 覆盖）；手动跑一次把 state 归零 |
 | 证据 | 修前 `curl 127.0.0.1:18790/` 不通、`ss -ltnp` 只有 192.168.1.18:18790；修后 18:22 cron 跑过、`.dsh_guard_state` = `dsh-web 0`、MainPID 自 18:20:08 起未再变（跨两个 cron 周期），`logs/.dsh_guard.heartbeat` 18:22 更新 |
 | 状态 | 已修 |
+
+### S-131 MCP 端点被「代码原地覆盖」式升级冲掉：/mcp 全 404，客户端只报 SSE 错误
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-131 |
+| 现象 | 1.4 同事机（Hnas）上 WorkBuddy ↔ 知识中枢的 MCP 对接，昨天调通，今天重装 0.0.57 后不通，客户端报 `SSE error: Non-200 status code (404)`；配置面板里 3 个工具仍显示已启用，容易误判成协议不兼容。 |
+| 根因 | ① 重装/升级是「代码原地覆盖」：包里那份 `app.py` 是主线旧副本，没有 `import mcp_http` + `register_blueprint` 那段，一覆盖就把路由冲掉——`mcp_http.py` 因为包里没有同名文件反而活了下来，所以「文件在、路由没了」；② 主线仓库当时根本没有 `mcp_http.py`（这个功能只在 1.4 上做过），所以从主线出的任何包都会重演；③ 旧实现只给 `POST /mcp`，升级后只讲 HTTP+SSE 的客户端没有通道。 |
+| 修法 | ① 把 `mcp_http.py`（含 HTTP+SSE）与 `app.py` 的挂载块并入主线仓库，并在挂载块上写注释说明「这段不能丢」；② `GET /mcp` 改为按 `Accept` 分流：要流就给 SSE，不要流就 405 + Allow；③ 新增 `deploy/tests/mcp_http_smoke.py`（18 项），打包前跑一次即可发现路由被冲掉；④ 版本 0.0.58。 |
+| 证据 | `./venv/bin/python deploy/tests/mcp_http_smoke.py http://127.0.0.1:8765` → `OK: 全部通过`（含 GET /mcp 405、GET /mcp SSE 首帧、GET /sse endpoint 帧、POST /messages 202、流内收回 `id=11`、真实 `kb_stats`）；重启后 `/api/health` → `"version": "0.0.58"`、`"status": "ok"`；`kb_ver.sh --check` → ✓ 一致。 |
+| 状态 | 已修（0.0.58，1.18 主线）；1.4 同版本改动（0.0.60）另见 1.4 的 S-130 |
