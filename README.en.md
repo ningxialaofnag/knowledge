@@ -117,13 +117,13 @@ Real screenshots from a demo library (6 documents, 42 graph nodes) — not mocku
 
 ## Download & install
 
-Packages are published on the [Gitee releases page](https://gitee.com/pcmsc/knowledge/releases)
-(GitHub releases mirror the same tags).
+Packages are published on the [GitHub releases page](https://github.com/ningxialaofnag/knowledge/releases);
+the [Gitee releases page](https://gitee.com/pcmsc/knowledge/releases) carries the same builds.
 
 | Platform | v0.0.59 package | Notes |
 |---|---|---|
-| **fnOS NAS (x86_64)** | `kb-agent_0.0.59_all.fpk` (~67 MB) | Install `nodejs_v22` from the App Center first · [guide (zh)](docs/安装-飞牛NAS.md) |
-| **macOS 13+** (Apple Silicon / Intel) | `知识中枢-0.0.59-macOS.dmg` (~20 MB) | Double-click installer, native WKWebView app · [guide (zh)](docs/安装-macOS.md) |
+| **fnOS NAS (x86_64)** | **[`kb-agent_0.0.59_all.fpk`](https://github.com/ningxialaofnag/knowledge/releases/download/v0.0.59/kb-agent_0.0.59_all.fpk)** (~67 MB) | Install `nodejs_v22` from the App Center first · [guide (zh)](docs/安装-飞牛NAS.md) |
+| **macOS 13+** (Apple Silicon / Intel) | **[`KnowledgeHub-0.0.59-macOS.dmg`](https://github.com/ningxialaofnag/knowledge/releases/download/v0.0.59/KnowledgeHub-0.0.59-macOS.dmg)** (~20 MB) | Double-click installer, native WKWebView app · [guide (zh)](docs/安装-macOS.md) |
 | **Linux** (Debian / Ubuntu / openSUSE) | Docker or source | [deploy/README.md](deploy/README.md) |
 | **Windows 10 / 11** | — | 🚧 in progress |
 

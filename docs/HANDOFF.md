@@ -1,5 +1,45 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-13 19:40**（0.0.59：fpk + DMG 双端出包，Gitee 首页已回填）
+更新时间：**2026-12-13 20:10**（新增 GitHub 镜像：仓库建成、主线与 100 个 tag 已推、v0.0.59 附件已传）
+
+## 2026-12-13 20:10 GitHub 镜像上线（gitee → github 单向同步）
+
+**为什么做**：GitHub 才是对外的门面（搜索、topic、英文读者），但作者这边**上不了 GitHub 网页**
+（github.com 的 IP 在这条网络上间歇性被挡）。Gitee 继续当主线源站，GitHub 只做镜像。
+
+**结果**
+
+- 仓库：<https://github.com/ningxialaofnag/knowledge>（公开，默认分支 `main`，12 个 topics，
+  英文描述，homepage 指回 Gitee）
+- 首次推送：本地 `sync-055` → GitHub `main`（`f6825c3`），100 个 tag 全部推上
+- Release `v0.0.59`：`KnowledgeHub-0.0.59-macOS.dmg`（20,606,643 B）、
+  `kb-agent_0.0.59_all.fpk`（70,542,383 B），与 Gitee `v0.0.59` 同一份构建
+- 双语首页：`README.md` 顶部「简体中文 · English」，`README.en.md` 反向链回；两份下载表都指向
+  GitHub releases（Gitee 注明为同构建镜像）
+
+**怎么再推一次**（以后只有这一条命令）
+
+    ./scripts/kb_gh_push.sh              # 当前分支 → GitHub main，并补推 tag
+    ./scripts/kb_gh_push.sh --tags-only  # 只补 tag
+
+脚本自己探测当前能连通的 `github.com` IP，再用 `http.<url>.curloptResolve` 钉住它推
+（直连会卡几分钟后报 `Proxy CONNECT aborted`；`api.github.com` 和 `uploads.github.com` 一直是好的）。
+远端 `gh` 的 URL 特意写成 `https://github.com:443/...`（**带显式端口**），因为 `~/.gitconfig`
+里有 `url.https://gh-proxy.com/https://github.com/.insteadof` 会把普通 GitHub 地址改写到第三方加速站，
+那条改写对 push 是坏的、还会把 token 送给第三方；带端口后前缀匹配不上，正好绕开。
+
+**凭据**（600，谁也别贴进仓库）
+- PAT：`~/.config/knowledgehub/github_pat`（账号 `ningxialaofnag`，scope `repo, workflow`）
+- git 用：`~/.config/knowledgehub/git-credentials`（`credential.helper=store` 已全局指向它）
+- 说明文档：`~/Documents/知识中枢-GitHub镜像说明.md`
+
+**两个坑（都被踩过）**
+1. Device Flow 授权（`gh` 那个 client_id）发下来的 token **范围是空的**，
+   建仓库直接 403 `Resource not accessible by integration`；必须用用户在网页上生成的 PAT。
+2. `secret_scan.sh` 的公开联系方式白名单原来只匹配 `README\.md`，加了 `README.en.md` 后
+   把作者本人的公开微信判成泄露（已改为 `README(\.en)?\.md`）。
+
+**下次出包要顺带做的**：`./scripts/kb_gh_push.sh` 推 tag 之后，在 GitHub 上手动建对应 Release
+或跑一次上传（脚本目前只推 refs/tags，不管 Release 附件）。
 
 ## 2026-12-13 19:25 0.0.59：「运行环境」页在 NAS 上的假警报
 

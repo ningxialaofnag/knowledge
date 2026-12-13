@@ -144,7 +144,7 @@
 
 ## 下载
 
-安装包放在 [发行版页面](https://gitee.com/pcmsc/knowledge/releases)。**已经出包的直接下，还没出的标清楚，别让人白找。**
+安装包放在 [发行版页面](https://gitee.com/pcmsc/knowledge/releases)（GitHub [镜像发行版](https://github.com/ningxialaofnag/knowledge/releases) 是同一份构建）。**已经出包的直接下，还没出的标清楚，别让人白找。**
 
 | 平台 | 版本 | 安装包 | 状态 |
 |---|---|---|---|
