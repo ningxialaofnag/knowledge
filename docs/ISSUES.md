@@ -2960,3 +2960,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 证据 | NAS `git rev-parse gitee/main` → `5766ad6`→`753d1cb`；`/api/about` → `v0.0.56`；NAS `pycheck` OK：290 文件；Mac `pycheck` OK：269 文件；`matrix --pages settings` → 有问题的页面/视口: 0 |
 | 状态 | 已收口（0.0.56）；同事机（Hnas，0.0.51）待单独升级 |
 
+
+### S-129 版本号与代码不同步：改了 3 条提交，版本还是旧的
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-129 |
+| 现象 | 作者问「你更新以后版本有更新吗」。实际 `config.py` 停在 0.0.56（`5766ad6`），之后又进了 3 条提交（打赏入口、二维码修漏、页脚版权链接）都没推版本号；同时作者记忆里的版本是 0.55，和仓库实际值对不上，双方各说一个数 |
+| 根因 | 「改代码」和「推版本号」是两件独立的事，只靠人记；没有任何机制在提交时对比 `config.py` 的 VERSION 与 CHANGELOG 顶部，所以「代码是新的、版本是旧的」可以静默存在 |
+| 修法 | ①`VERSION` → 0.0.57，`CHANGELOG` 补 `[0.0.57]` 段；②新增 `scripts/kb_ver.sh`：不带参自动 +1、可指版本、`--check` 比对 `config.py` 与 CHANGELOG 顶部、拒绝降级与同号，改一处并自动插 CHANGELOG 空条目；③`AGENTS.md` 第 8 节加第 4 条：用户可见改动必须推修订号，**版本只认 `config.py` 实际值与 git 历史，不认任何人口述**（"好像是 0.55" 不作依据，跑 `--show`） |
+| 证据 | `kb_ver.sh --check` → `0.0.57` / `0.0.57` ✓ 一致；`kb_ver.sh 0.0.1` → `✗ 新版本 0.0.1 不大于当前`，exit 1；`kb_ver.sh` 在临时副本上从 0.0.57 跑到 0.0.58 并插入 CHANGELOG 条目成功；`pycheck` OK：269 文件；`matrix --pages settings,dash --widths 1440,390` → 有问题的页面/视口: 0 |
+| 状态 | 已修（0.0.57） |
