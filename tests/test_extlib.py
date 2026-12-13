@@ -777,12 +777,27 @@ def test_archive_incremental():
         check('stats 记文档数', rows['nea_law']['docs'] == 1, rows['nea_law'])
         check('stats 记占用', rows['nea_law']['bytes'] > 0, rows['nea_law'])
 
+        # 抓的时候还不知道标题 → 文件名先按 URL，入库后 bind_doc 改成「标题__sha8」
+        r5 = archive.record(cat, src, 'https://example.com/untitled.html',
+                            raw=b'<html>' + LONG_TEXT.encode('utf-8') + b'</html>',
+                            text=LONG_TEXT, title='', ext='html')
+        archive.bind_doc(cat, src, 'https://example.com/untitled.html', 'doc123',
+                         '中华人民共和国能源法')
+        ent2 = archive.lookup(cat, src, 'https://example.com/untitled.html')
+        check('bind_doc 记下 doc_id', ent2.get('doc_id') == 'doc123', ent2.get('doc_id'))
+        check('文件名改成标题开头',
+              os.path.basename(ent2['file']).startswith('中华人民共和国能源法__'),
+              os.path.basename(ent2['file']))
+        check('改名后文件仍在', os.path.exists(ent2['file']))
+        check('改名后正文仍可读', '安全分区' in archive.text_of(ent2))
+        check('_index 跟着改名', archive._load_index(cat).get(ent2['sha256'], {}).get('path') == ent2['file'])
+
         orphan = os.path.join(archive.source_dir(cat, src), 'orphan__deadbeef.html')
         with open(orphan, 'w', encoding='utf-8') as f:
             f.write('x')
         out = archive.prune(cat)
         check('prune 删掉孤儿文件', out['dropped'] >= 1 and not os.path.exists(orphan), out)
-        check('prune 不动台账里的文件', os.path.exists(e3['file']))
+        check('prune 不动台账里的文件', os.path.exists(ent2['file']))
 
         check('台账 lookup 按 URL 命中',
               archive.lookup(cat, src, 'https://example.com/a.html').get('sha256') == e3['sha256'])

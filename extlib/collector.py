@@ -374,11 +374,10 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
             if state == 'ingested':
                 ingested += 1
                 # 归档台账记下 doc_id：文件列表里能从原件跳到库内条目
-                archive.bind_doc(cat, key, item['source_url'], doc_id)
+                archive.bind_doc(cat, key, item['source_url'], doc_id, item['title'])
             elif state == 'skipped':
                 skipped += 1
-                if doc_id:
-                    archive.bind_doc(cat, key, item['source_url'], doc_id)
+                archive.bind_doc(cat, key, item['source_url'], doc_id, item['title'])
             else:
                 failed += 1
                 errors.append(f'{key}: {err}')
