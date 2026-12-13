@@ -9,6 +9,10 @@
 
 - README 补上技术路线：说明它是 **RAG + LLM Wiki 双层**（原文层出证据、结论层出知识页），
   而不是单纯的「LLM wiki」；同时写清入库/检索/沉淀/交付四条链的具体做法、参数和边界。
+- README 补「支持的环境」：飞牛 fnOS（fpk / Docker / 源码，长期在跑）、macOS 13+（DMG / 源码）、
+  Linux（Docker / install.sh）、Windows（规划中），并给出实测的 CPU/内存/磁盘要求。
+- 新增 [docs/faq.md](docs/faq.md)：按症状查的常见问题（搜不到、Office 进不来、OCR 排队、
+  模型连不上、端口占用、内存涨、知识页没生成、备份升级、怎么彻底删）。
 
 计划中，没定日期：
 
