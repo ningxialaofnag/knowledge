@@ -43,8 +43,18 @@ def get_model():
                         return _model
                     except Exception as e:      # noqa: BLE001
                         ru.log.warning('ONNX 查询编码器不可用，回退 torch: %s', e)
-                from sentence_transformers import SentenceTransformer
+                try:
+                    from sentence_transformers import SentenceTransformer
+                except Exception as e:      # noqa: BLE001
+                    # 没装 torch 的机器（macOS 桌面版）没有 ST 可回退，
+                    # ONNX 是唯一路径；这里再试一次以免把「缺依赖」报成「模型坏了」。
+                    ru.log.warning('没有 sentence-transformers，改用 ONNX 查询编码器: %s', e)
+                    from embed_onnx import OnnxEncoder
+                    _model = OnnxEncoder(config.MODEL_PATH, config.ONNX_MODEL_PATH,
+                                         threads=2)
+                    return _model
                 _model = SentenceTransformer(config.MODEL_PATH, device='cpu')
+
     return _model
 
 

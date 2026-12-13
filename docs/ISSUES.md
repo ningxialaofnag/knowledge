@@ -2749,3 +2749,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | ①新增 `ocr_mac.py`：用系统 **Vision**（`VNRecognizeTextRequest`，语种 zh-Hans/zh-Hant/en-US，accurate 级）识别图片，按行高中位数分行、行内按 x 排序还原阅读顺序，提供与 `ocr_engine.ocr_image` 同签名的 `ocr_image(path)` ②`ocr_engine.ocr_image` 在 macOS 上分派到它 ③`bulk_ingest.configure_paddle()` 在 macOS 上只钉 `OCR_THREADS` 后直接返回，不 import paddle ④`bulk_ingest.ocr_pdf` 在 macOS 上整份交给 `ocr_engine.ocr_pdf`（返回签名不变） ⑤新增 `deploy/requirements-mac.txt`（核心依赖 + pymupdf + pyobjc-framework-Vision） |
 | 证据 | 单图：截图 OCR 出 17 行中文（"知识神经图 / 实时同步 / 入库流水线"等）；扫描件：造一份无文字层 PDF（`get_text()` 长度 0），`ocr_engine.ocr_pdf` 返回 6 行且与原文逐字对齐（仅"的"误识为"昀"）；全链路：`bulk_ingest --ocr-only` → `[OCR 1/1] ✓ 测试-扫描件.pdf | 1块 | 0.6s`，向量库来源 4→5；检索"巡视周期多久一次" top-1 = 测试-扫描件.pdf（0.735） |
 | 状态 | macOS 分支 `macos` 已提交（未上线 NAS，NAS 仍走 paddle 那一支） |
+
+### S-109 桌面版瘦身：2.2G → 1.0G（去掉 torch 与 paddle 残留）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-109 |
+| 现象 | 用户：「咱们这一个系统有这么大吗？1.8G 什么意思啊？……这肯定都有问题呀」。查下来项目 2.2G：`venv` 1.8G、`models` 452M，而 git 跟踪的代码只有 9.2M |
+| 根因 | ①`torch`（626M）+`transformers`（121M）+`sympy`（72M）+`scikit-learn`（50M）+`networkx`（18M）只为「把文字切成 token」而存在——真正出向量的是 `onnxruntime`（85M）；而 `embed_onnx.OnnxEncoder` 为了拿 tokenizer 还要 `SentenceTransformer(model_dir)` 加载一份 95M 权重 ②`models/paddlex-cache`（133M）是 paddle OCR 的模型缓存，Mac 早就改用系统 Vision，缓存没人清 ③`models/models/` 里 `model.safetensors` 与 `pytorch_model.bin` 是同一份权重的两种格式（各 95M）④`models/onnx/` 里两份 int8 变体（各 23M）无任何代码引用 |
+| 修法 | ①`embed_onnx` 新增 `_load_tokenizer()`：有 ST 走 ST（NAS 行为不变），没有就 `tokenizers.Tokenizer.from_file(tokenizer.json)` + `_TokAdapter` 包成 HF 调用形状；`tokenizer_config.json` 的 `model_max_length` 兜底 ②`wiki_engine.get_model()` 在 `sentence-transformers` 不存在时改用 ONNX，不把「缺依赖」报成「模型坏了」 ③`bulk_ingest` 的 `configure_torch()` / `warmup` 两处 `import torch` 改为可缺 ④`deploy/requirements-mac.txt` 改成自包含清单（不再 `-r requirements-server.txt`，因此不拉 torch/ST/transformers）⑤`mac/env.mac.sh` 固定 `RAG_QUERY_ENCODER=onnx` ⑥删 `models/paddlex-cache`、两份 int8 onnx、两份重复权重，只留 `tokenizer.json`/`tokenizer_config.json`/`vocab.txt` 与 FP32 onnx |
+| 证据 | ①tokenizer 等价：同样四条中英混排样本，`tokenizers` 与 `SentenceTransformer.tokenizer` 的 `input_ids` 逐 token 相同（`ALL_SAME`）②检索不变：`/api/search?q=巡视周期多久一次` top-1 仍是「国网某供电公司文件…巡视」（0.735，裁剪前后同分）③入库可用：新增一篇验证文档 → `成功=1 失败=0 向量库来源=6`，检索「裁剪验证编号 ZZZ-9247」top-1 命中该文 ④体积：`venv` 1.8G→865M，`models` 452M→91M，项目 2.2G→1.0G |
+| 状态 | macOS 分支 `macos` 已提交；tokenizer 兜底对 NAS 是纯增量（NAS 有 torch，走原路径），可随平台层一起合回 master |

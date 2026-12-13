@@ -315,7 +315,16 @@ def pin_cpus(spec):
 
 
 def configure_torch():
-    import torch
+    """限制推理线程数。
+
+    torch 不是必需的：macOS 桌面版不装 torch（省 626MB），真正出向量的是
+    onnxruntime。没有 torch 时这一步只调 OMP 线程数，等价效果。
+    """
+    try:
+        import torch
+    except Exception:      # noqa: BLE001
+        log(f'[thread] 无 torch（桌面版），onnxruntime 线程由 OMP_THREADS={THREADS} 控制')
+        return
     torch.set_num_threads(THREADS)
     try:
         torch.set_num_interop_threads(1)
@@ -1891,14 +1900,18 @@ class BulkIngest:
             self.reset_clock()
             return
         log(f'[warmup] 预加载 BGE 模型（1 线程，温度={read_temp()}°C）…')
-        import torch
-        torch.set_num_threads(1)
+        try:
+            import torch
+            torch.set_num_threads(1)
+        except Exception:      # noqa: BLE001
+            torch = None
         try:
             enc = self.get_encoder()
             enc.encode(['预热'], batch_size=1, show_progress_bar=False)
             log(f'[warmup] 模型就绪，温度={read_temp()}°C')
         finally:
-            torch.set_num_threads(THREADS)
+            if torch is not None:
+                torch.set_num_threads(THREADS)
         # 预热等待阈值跟随 --resume-temp: 本机空载就有 57-60°C, 硬编码 64°C
         # 会让每次预热白等满 240 秒(实测温度 65-71°C 根本降不到 64)。
         target = float(self.resume_temp)
