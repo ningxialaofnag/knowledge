@@ -247,7 +247,8 @@ details.orig-block summary:hover{color:var(--cyan)}
 }
 @media(max-width:640px){
   /* 窄屏卡片头：标题/路径/按钮各占一行，别把「原样归档」挤成两半 */
-  .table-card>.card-hd h3{flex:1 1 100%}
+  .table-card>.card-hd h3{flex:1 1 100%;flex-wrap:wrap}
+  .table-card>.card-hd h3 .sub{flex:1 1 100%;font-weight:400}
   .table-card>.card-hd .sub{flex:1 1 100%}
   .table-card>.card-hd .btn{flex:1 1 auto}
   .shell{padding:18px 14px 34px}
