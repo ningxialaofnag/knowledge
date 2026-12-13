@@ -202,7 +202,7 @@ sync_repo() {
     if [ "$dry" = 1 ]; then
       [ "$GATE_STATE" = 0 ] && { gate_repo "$repo" "$rsha" && GATE_STATE=1 || GATE_STATE=2; }
       [ "$GATE_STATE" = 2 ] && say "[$name] ⚠ 安全闸门会拦下本轮推送（按上面列出的文件处理）"
-      say "[$name] $kind 落后：$branch→$target (${rsha:0:7} → ${lsha:0:7})，tag 远端 $rtags / 本地 $ltags"
+      say "[$name] $kind 落后：${branch}→$target (${rsha:0:7} → ${lsha:0:7})，tag 远端 $rtags / 本地 $ltags"
       continue
     fi
 
@@ -229,7 +229,7 @@ sync_repo() {
       fi
     fi
     if [ "$ltags" != "$rtags" ]; then
-      say "[$name] → $kind 推 tag（本地 $ltags / 远端 $rtags）"
+      say "[$name] → $kind 推 tag（本地 $ltags / 远端 ${rtags}）"
       if git "${pre[@]+"${pre[@]}"}" -C "$repo" push "$push_url" --tags; then
         say "[$name] ✓ $kind tag 已推"
       else
@@ -290,7 +290,7 @@ while IFS= read -r line; do
   sync_repo "$line" "$D" || FAIL=$((FAIL+1))
 done <"$CONF"
 
-[ "$TOTAL" = 0 ] && { say "清单里没有要同步的仓库（$CONF）"; exit 2; }
+[ "$TOTAL" = 0 ] && { say "清单里没有要同步的仓库（${CONF}）"; exit 2; }
 if [ "$MODE" = dry ]; then say "=== 预演结束：$TOTAL 个仓库，未推送 ==="; exit 0; fi
 say "=== 本轮结束：$TOTAL 个仓库，失败 $FAIL 个 ==="
 [ "$FAIL" = 0 ] || exit 1
