@@ -792,6 +792,18 @@ def test_archive_incremental():
         check('改名后正文仍可读', '安全分区' in archive.text_of(ent2))
         check('_index 跟着改名', archive._load_index(cat).get(ent2['sha256'], {}).get('path') == ent2['file'])
 
+        # 两个源抓到同一篇：一个有标题、一个没有 → retitle 只改名，不重新下载
+        body6 = b'<html>' + LONG_TEXT.encode('utf-8') + b'</html>'
+        archive.record(cat, 'custom_law', 'https://example.com/shared.html',
+                       raw=body6, text=LONG_TEXT, title='中华人民共和国能源法', ext='html')
+        archive.record(cat, 'other_src', 'https://example.com/shared.html',
+                       raw=body6, text=LONG_TEXT, title='', ext='html')
+        out_t = archive.retitle(cat)
+        ent6 = archive.lookup(cat, 'other_src', 'https://example.com/shared.html')
+        check('retitle 给另一源补上标题',
+              out_t['fixed'] >= 1 and os.path.basename(ent6['file']).startswith('中华人民共和国能源法'),
+              (out_t, os.path.basename(ent6.get('file') or '')))
+
         orphan = os.path.join(archive.source_dir(cat, src), 'orphan__deadbeef.html')
         with open(orphan, 'w', encoding='utf-8') as f:
             f.write('x')

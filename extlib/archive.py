@@ -479,6 +479,49 @@ def text_of(entry: dict) -> str:
     return text
 
 
+def retitle(cat: str | None = None) -> dict:
+    """同一篇被两个源采到时，用已知标题把另一个源里 URL 式文件名改成可读名。
+
+    场景：自定义栏目和部委栏目会抓到同一批文件，先采到的那个源可能还没标题，
+    文件名只能是 URL。等任何一个源知道标题后，这里把其余源补齐（不下载）。
+    """
+    cats = [cat] if cat else list(cfg.CATEGORIES)
+    fixed = 0
+    for c in cats:
+        if c not in cfg.CATEGORIES:
+            continue
+        cdir = cat_dir(c)
+        try:
+            names = os.listdir(cdir) if os.path.isdir(cdir) else []
+        except OSError:
+            continue
+        titles: dict[str, str] = {}
+        todo: list[tuple[str, str]] = []
+        for name in names:
+            if name.startswith('_') or not os.path.isdir(os.path.join(cdir, name)):
+                continue
+            man = _load_manifest(c, name)
+            for url, ent in (man.get('items') or {}).items():
+                if not isinstance(ent, dict):
+                    continue
+                t = str(ent.get('title') or '').strip()
+                if t:
+                    if len(t) > len(titles.get(url, '')):
+                        titles[url] = t
+                else:
+                    todo.append((name, url))
+        for source, url in todo:
+            t = titles.get(url)
+            if not t:
+                continue
+            before = lookup(c, source, url)
+            bind_doc(c, source, url, '', t)
+            after = lookup(c, source, url)
+            if after.get('file') != before.get('file'):
+                fixed += 1
+    return {'ok': True, 'fixed': fixed}
+
+
 # --------------------------------------------------------------------------
 # 统计 / 清理
 # --------------------------------------------------------------------------

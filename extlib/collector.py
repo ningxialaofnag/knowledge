@@ -416,11 +416,13 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
         'updated': sum(s.get('updated', 0) for s in source_results),
         'errors': sum(len(s['errors']) for s in source_results),
     }
-    # 顺手清掉台账里已无引用的孤儿原件（换源/改条件后残留）
+    # 顺手清掉台账里已无引用的孤儿原件（换源/改条件后残留），
+    # 并给「两个源抓到同一篇」补上可读文件名（不下载任何东西）。
     try:
         archive.prune()
+        archive.retitle()
     except Exception as e:
-        ru.log.warning('extlib 清理归档孤儿文件失败: %s', e)
+        ru.log.warning('extlib 整理归档失败: %s', e)
     record = {
         'run_id': run_id,
         'started': started_dt.isoformat(timespec='seconds'),
