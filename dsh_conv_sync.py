@@ -35,6 +35,12 @@ MAX_TEXT = 4000
 NOISE_PREFIXES = (
     'Time sampled', 'dcp:', '[MNEMON', '<system-reminder>', '[System]', '[Subagent',
     'Current working directory:', 'Environment:', 'You are the root agent',
+    # 2026-12-13：这些是宿主每轮注入的上下文，被当成 user 消息收进了对话库，
+    # 页面上大段英文/记忆快照淹掉了真正聊的内容（用户看到的「乱糟糟」）。
+    'Concise digest contract', 'MNEMON RUNTIME MEMORY SNAPSHOT', 'MNEMON VIEW TOOLS',
+    '<runtime-memory-file', 'This is an automatically generated checkpoint',
+    'You are an AI agent powered by DeepSeek Harness', 'AgentTeams (Agent Teams) provides',
+    'This is an automatically generated checkpoint condensing',
 )
 
 
