@@ -74,7 +74,7 @@ rsync -a --delete \
     --exclude='*.bak.*' --exclude='.env' --exclude='.build' \
     --exclude='deploy/fpk' --exclude='deploy/.build' \
     --exclude='_nas-deploy' --exclude='_case-collisions' --exclude='.dsh-wiki-rag' \
-    --exclude='node_modules' --exclude='.DS_Store' \
+    --exclude='node_modules' --exclude='.DS_Store' --exclude='._*' \
     --exclude='docs/会话存档' \
     --exclude='/AUDIT_REPORT.md' --exclude='/AUDIT_TASK.md' --exclude='/IMPROVEMENT_REPORT.md' \
     --exclude='/PHASE*_REPORT.md' --exclude='/VERIFY_REPORT.md' --exclude='/TASK_*.md' \

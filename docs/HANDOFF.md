@@ -2665,3 +2665,49 @@ pgrep -af "bulk_ingest|kpage"            # 有没有后台作业在跑
 
 **别踩的坑**：`pkill -f night_run.sh` 会连自己一起杀（命令行里含同样字符串），要按 PID 杀；
 `night_state.json` 的键是绝对路径，目录再迁移时必须同步重建 `failed_attempts`，否则又会长出幽灵死信。
+
+---
+
+## 2026-12-13 夜：两台机器对齐到 0.0.57，fpk 真机安装未通过
+
+**结论一句话**：1.18（KFNAS）和 1.4（Hnas）现在都跑 0.0.57；
+fpk 在 1.4 上**装不上**（应用中心 `10237`），今晚的 1.4 升级走的是「同版本载荷原地覆盖」，不是 fpk。
+
+### 已做（有实证）
+
+| 机器 | 之前 | 现在 | 证据 |
+|---|---|---|---|
+| KFNAS | 0.0.56（HEAD `6ebe93b`，落后 7 个提交） | **0.0.57**（HEAD `b917eec` = gitee/main） | `git merge --ff-only` 快进；`./restart_app.sh up-0.0.57`；`/api/about` version=0.0.57、`docs=9917`、`chunks=105529`；git status 干净 |
+| Hnas | 0.0.51 | **0.0.57** | 从 0.0.57 正式包取载荷覆盖代码（`data/venv/env.sh/.env` 未动，依赖清单与 0.0.51 逐行一致，无需 pip）；`systemctl restart kb-app kb-api kb-gw`；`/api/about` 0.0.57、`/api/health` ok `docs=73` `chunks=465`、8765 首页 200、入口 `/app/trim.knowledgehub/` 200、8766 `/health` 200；提交 `debc8fc7` |
+
+- 1.4 升级前备份：`/vol1/@appdata/kb-upgrade-backup-0.0.51/`（data 78 个文件、env.sh、三个 systemd 单元）。
+  回滚：把备份的 `data/` 与 `env.sh` 放回、`git reset --hard debc8fc7^`、重启三个单元。
+- 1.4 仓库里删掉了一批历史遗留的 macOS `._*` 元数据文件（11 月从 Mac 拷贝时留下的，
+  会让 `kbc.sh` 的语法检查报 "source code string cannot contain null bytes"）。
+- 1.4 升级后：许可变 MIT、页脚署名「方志宁」；原来页脚的微信 `<你的微信号>` 不再显示
+  （新代码默认 `WECHAT=''`，`env.sh` 里也没设 `KB_WECHAT`）。要显示就 `export KB_WECHAT=<你的微信号>`。
+
+### fpk 真机安装：三次尝试全部失败，原因未闭环
+
+现象：`sudo appcenter-cli install-local -d <解包目录> -a no` →
+`Something wrong with appcenter: code 10237`，journal 里对应事件
+`APP_INSTALL_FAILED_INSTALL_INIT_EXCEPTION`，耗时约 1 秒，安装目录被清理。
+
+已排除：
+- 不是缺 `ui/index.cgi`（补了、仍失败）；
+- 不是权限/路径写不进去（`/tmp`、`/var/log` 两种日志路径都试过）；
+- 不是载荷大小（67MB 与 14MB 瘦包都失败）。
+
+**关键证据：写入 `/var/log/kb-agent-install.log` 与 `/tmp/kb-agent-install.log` 都没有任何内容**
+→ 我们的 `cmd/install_init` 根本没被调用，失败发生在应用中心自身的 install_init 阶段（脚本之前）。
+
+已改（未验证通过，别当作修好了）：
+1. `cmd/package`：`install_init` 只做目录/环境（原实现检查 `target/app.py`，而那时载荷尚未解包）；
+   载荷检查与依赖安装移到 `install_callback`，依赖用 `.deps_ready` 标记幂等。
+2. `deploy/fpk/ui/index.cgi`：补上应用中心 iframe 入口所需的 CGI。
+3. `deploy/build_fpk.sh`：`._*` 排除。
+
+下一步（0.0.58 要做）：在 1.4 上 `strace -f -e trace=execve` 挂 `trim_app_center` 看它到底执行了什么；
+或对照 `/var/apps/trim.knowledgehub` 这个能装成的包（它的 `install_init` 是 `exit 0`），逐字段比对 manifest
+（缺 `checksum` / `desktop_appname` / `desktop_applaunchname` 等可能是线索）。
+**在没修好之前，不要用 fpk 升级任何交付机。**
