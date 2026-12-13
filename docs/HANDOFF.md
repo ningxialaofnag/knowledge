@@ -27,6 +27,9 @@
 - law 库连跑 4 轮：第 1 轮 `fetched 13 / skipped 13 / cached 0`（首次全落盘）；第 2 轮 `cached 13`（13 篇正文再没下载）；
   第 4 轮把 14 条 `checked_at` 改成 40 天前模拟到期 → `cached 13 / rechecked 11`，`.html` 仍是 16 个、`_old/` 0 份。
 - 对 ndrc.gov.cn 实测条件请求 → **HTTP 304**（`If-None-Match` 用 manifest 里存的 ETag）。
+- 修好 http 锚点后（S-110）同库放大到 3 个源：一轮 `fetched 41 / cached 41 / ingested 0`，
+  **1382 ms 跑完**（上一轮冷跑 39905 ms）——41 篇正文一次都没重下。
+- `archive.py` 端到端（本机起真 HTTP 站）：下载 → 第二轮读归档（0 请求）→ 改文 → `updated=1`、旧版进 `_old/`、版本链 1 条。
 - 跨源去重：`law/nea_law` 与 `law/custom-law-0` 各 8 条、各 146.8 KB，同一文件 inode 相同（`44425928`）。
 - 文件名可读化：`中华人民共和国能源法__63e9f50d.html`（入库后回填标题）。
 - `tools/ui/matrix.py --widths 390,768,1024,1440` → `有问题的页面/视口: 0`；`tools/ui/audit.py` 末行 `== FAIL: 0 ==`。
