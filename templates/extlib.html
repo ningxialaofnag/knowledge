@@ -1001,6 +1001,7 @@ function panelCat(cat) {
         '<button class="switch small ' + (cat.enabled ? 'on' : 'off') + '" type="button" data-caten="' + cat.key + '" aria-pressed="' + (cat.enabled ? 'true' : 'false') + '"><span class="knob"></span><span class="sw-txt">' + (cat.enabled ? '已启用' : '已停用') + '</span></button>' +
       '</div>' +
     '</div>' +
+    '</div>' +          /* 关掉第一排的 set-grid：第二排三列必须自成一行 */
     '<div class="cond-grid">' +
       panelCustomSources(cat) +
       panelRelevance(cat) +
