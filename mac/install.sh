@@ -107,8 +107,17 @@ warn() { printf '  %s!%s %s\n' "$Y" "$N" "$*"; }
 bad()  { printf '  %s✗%s %s\n' "$R" "$N" "$*"; }
 die()  { printf '\n%s安装中断：%s%s\n' "$R" "$*" "$N" >&2; exit 1; }
 
-tty_progress() { [ -t 2 ] && printf -- '--progress-bar' || printf -- '-sS'; }
+# 进度条开关：终端里自动开；被 .app 调起时 stderr 是管道，curl 会静默 ——
+# 那样用户面对 235MB 的依赖安装只会看到一片不动，以为卡死了。
+# 安装器会带 KB_FORCE_PROGRESS=1，强制出进度。
+tty_progress() {
+  if [ -t 2 ] || [ "${KB_FORCE_PROGRESS:-0}" = "1" ]; then printf -- '--progress-bar'
+  else printf -- '-sS'; fi
+}
 PROG="$(tty_progress)"
+
+# 同一个 curl，但在非强制进度时把进度噪声丢掉（保持 --check 的输出干净）
+curl_q() { if [ "${KB_FORCE_PROGRESS:-0}" = "1" ]; then curl "$@"; else curl "$@" 2>/dev/null; fi; }
 
 ASSUME_YES=0
 ONLY_STEP=""
@@ -227,7 +236,7 @@ step_python() {
     rm -f "$tgz"
     for url in "$PY_URL_MAIN" "$PY_URL_ALT"; do
       say "  下载：$url"
-      if curl -fL $PROG --max-time 600 --retry 2 --retry-delay 2 -o "$tgz" "$url" 2>/dev/null; then
+      if curl_q -fL $PROG --max-time 600 --retry 2 --retry-delay 2 -o "$tgz" "$url"; then
         [ "$(sha_of "$tgz")" = "$PY_SHA" ] && break
         bad "校验值不对，换下一个源"
         rm -f "$tgz"
@@ -284,14 +293,20 @@ step_deps() {
   [ -n "$miss" ] && say "  缺：$miss"
 
   export PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INPUT=1 PIP_ROOT_USER_ACTION=ignore
-  local m rc=1
+  local m rc=1 st=1 plog="$CACHE/pip.log"
+  mkdir -p "$CACHE"
   for m in "${PYPI_MIRRORS[@]}"; do
     say "  用源：$m"
-    if "$VENV/bin/python" -m pip install --progress-bar on \
-         --timeout 60 --retries 3 -i "$m" -r "$req" 2>&1 | tail -n 20; then
-      rc=0; break
-    fi
-    bad "这个源不行，换下一个"
+    # 原来写的是 `pip ... 2>&1 | tail -n 20`：管道退出码取的是 tail 的，永远是 0，
+    # 于是「第一个源失败就换下一个」这条逻辑从来没生效过，失败还被当成成功。
+    # 现在用 tee 保留完整日志，退出码取 PIPESTATUS[0]（pip 自己那个）。
+    : > "$plog"
+    "$VENV/bin/python" -m pip install --progress-bar on \
+        --timeout 60 --retries 3 -i "$m" -r "$req" 2>&1 | tee "$plog"
+    st=${PIPESTATUS[0]}
+    if [ "$st" = "0" ]; then rc=0; break; fi
+    bad "这个源不行（pip 退出码 ${st}），换下一个。最后 5 行："
+    tail -n 5 "$plog" 2>/dev/null | sed 's/^/     /'
   done
   [ "$rc" = "0" ] || die "依赖安装失败。可手工执行排查：
      $VENV/bin/python -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple -r $req
@@ -305,7 +320,8 @@ step_deps() {
 # =====================================================================
 dl_ms() {  # $1=仓库内路径 $2=落地文件
   local url="$MS_BASE$(printf '%s' "$1" | sed 's|/|%2F|g')"
-  curl -fL $PROG --max-time 900 --retry 3 --retry-delay 2 -o "$2.part" "$url" 2>/dev/null \
+  # 91MB 的模型如果静默下载，界面会一动不动 20 秒以上，用户会以为卡死 → 用 curl_q 保留进度
+  curl_q -fL $PROG --max-time 900 --retry 3 --retry-delay 2 -o "$2.part" "$url" \
     && mv "$2.part" "$2"
 }
 
