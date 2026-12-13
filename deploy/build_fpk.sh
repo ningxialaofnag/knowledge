@@ -42,6 +42,10 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+# sed -i 在 macOS(BSD) 上必须带空后缀，Linux(GNU) 上带后缀会生成 .bak。
+# 主线在 Mac 上，打包有时在 NAS 上，两边都要能跑。
+if sed --version >/dev/null 2>&1; then SEDI=(sed -i); else SEDI=(sed -i ''); fi
+
 echo "[build] 版本 ${VERSION}  root=${ROOT}"
 [ -f "$FPK/manifest" ] || { echo "缺少 $FPK/manifest" >&2; exit 1; }
 
@@ -50,14 +54,16 @@ mkdir -p "$BUILD/stage/cmd" "$BUILD/payload"
 
 # ---- 1. 应用中心骨架 ----
 cp "$FPK/manifest" "$BUILD/stage/manifest"
-sed -i "s/__VERSION__/${VERSION}/; s/__PORT__/8765/" "$BUILD/stage/manifest"
+"${SEDI[@]}" "s/__VERSION__/${VERSION}/; s/__PORT__/8765/" "$BUILD/stage/manifest"
 cp -r "$FPK/cmd" "$FPK/config" "$FPK/ui" "$FPK/wizard" "$BUILD/stage/"
 # 生命周期脚本里的 __VERSION__ 也要替换（env 文件里会写 KB_VERSION）
-sed -i "s/__VERSION__/${VERSION}/g" "$BUILD/stage/cmd/package"
+"${SEDI[@]}" "s/__VERSION__/${VERSION}/g" "$BUILD/stage/cmd/package"
 cp "$FPK/ICON.PNG" "$FPK/ICON_256.PNG" "$BUILD/stage/"
 chmod +x "$BUILD/stage/cmd/"*
 
 # ---- 2. 程序载荷 ----
+# 只带程序：不带数据（data/sources/logs/…）、不带开发内部台账
+# （AUDIT/TASK/PHASE 报告、交接说明、原始会话存档），也不带本机部署产物。
 echo "[build] 复制程序文件"
 rsync -a --delete \
     --exclude='.git' --exclude='venv' --exclude='data' --exclude='logs' \
@@ -66,6 +72,13 @@ rsync -a --delete \
     --exclude='models' --exclude='dist' --exclude='__pycache__' --exclude='*.pyc' \
     --exclude='*.bak.*' --exclude='.env' --exclude='.build' \
     --exclude='deploy/fpk' --exclude='deploy/.build' \
+    --exclude='_nas-deploy' --exclude='_case-collisions' --exclude='.dsh-wiki-rag' \
+    --exclude='node_modules' --exclude='.DS_Store' \
+    --exclude='docs/会话存档' \
+    --exclude='/AUDIT_REPORT.md' --exclude='/AUDIT_TASK.md' --exclude='/IMPROVEMENT_REPORT.md' \
+    --exclude='/PHASE*_REPORT.md' --exclude='/VERIFY_REPORT.md' --exclude='/TASK_*.md' \
+    --exclude='/复制说明-*.md' \
+    --exclude='/docs/交接-*.md' --exclude='/docs/接手说明-*.md' --exclude='/docs/交付-*.md' \
     "$ROOT/" "$BUILD/payload/"
 
 # 可打印版用户手册（dist 被 rsync 排除，单独带上；装了包的人不用再跑 chromium）
@@ -141,10 +154,10 @@ pack "$BUILD/payload" "$BUILD/stage/app.tgz" || exit 1
 
 mkdir -p "$DIST"
 OUT="$DIST/kb-agent_${VERSION}_all.fpk"
-echo "[build] 生成 $OUT"
+echo "[build] 生成 ${OUT}"
 pack "$BUILD/stage" "$OUT" || exit 1
 
 SIZE="$(du -h "$OUT" | cut -f1)"
-echo "[build] 完成：$OUT（${SIZE}）"
+echo "[build] 完成：${OUT}（${SIZE}）"
 tar tzf "$OUT" | head -20
-echo "[build] 载荷文件数：$(tar tzf "$BUILD/stage/app.tgz" | wc -l)"
+echo "[build] 载荷文件数：$(tar tzf "${BUILD}/stage/app.tgz" | wc -l)"

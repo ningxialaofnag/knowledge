@@ -139,6 +139,9 @@ echo "▶ 打 DMG"
 STAGE="$BUILD/stage"
 rm -rf "$STAGE"; mkdir -p "$STAGE"
 cp -R "$APP" "$STAGE/"
+# 没配微信就不印那一行：0.0.56 起默认为空，硬印出来是「微信 　有问题直接加微信」。
+WECHAT_LINE=""
+[ -n "$WECHAT" ] && WECHAT_LINE="微信 ${WECHAT}　有问题直接加微信"
 cat > "$STAGE/安装说明.txt" <<TXT
 知识中枢 ${VERSION} · macOS 版
 ========================================
@@ -186,7 +189,7 @@ cat > "$STAGE/安装说明.txt" <<TXT
 
 ----------------------------------------
 © $YEAR $OWNER · 知识中枢 v$VERSION
-微信 ${WECHAT}　有问题直接加微信
+${WECHAT_LINE}
 TXT
 
 hdiutil create -volname "知识中枢 $VERSION" -srcfolder "$STAGE" \
