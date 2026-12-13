@@ -36,6 +36,9 @@ export RAG_ONNX_MODEL="${RAG_ONNX_MODEL:-$KB_ROOT/models/onnx/bge-small-zh-v1.5.
 # ---------- 推理 ----------
 # Apple 芯片上 OpenVINO 那套不存在，一律 CPU（onnxruntime 的 arm64 轮子自带 NEON 加速）。
 export RAG_EMBED_DEVICE="${RAG_EMBED_DEVICE:-cpu}"
+# 查询编码器固定走 ONNX：Mac 版不装 torch（省 626MB），ONNX 是唯一路径。
+# 与入库侧同一个 ONNX 模型、同一个设备，向量口径一致（见 embed_onnx 头注释）。
+export RAG_QUERY_ENCODER="${RAG_QUERY_ENCODER:-onnx}"
 unset KB_OV_RT_DIR
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"
 export HF_HUB_OFFLINE=1
