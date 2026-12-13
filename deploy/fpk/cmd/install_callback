@@ -1,5 +1,14 @@
 #!/bin/bash
+# 载荷解包之后调用：建数据目录、写配置、装 Python 依赖、登记开机自启。
+# 日志固定写 /tmp/kb-agent-install.log（append）：应用中心安装失败会清掉
+# @apptemp 和 TRIM_TEMP_LOGFILE 指向的临时文件，写临时路径等于把证据也删了。
+LOG=/tmp/kb-agent-install.log
+exec >>"$LOG" 2>&1
+echo "===== $(date '+%F %T') install_callback begin ====="
 . "$(dirname "$0")/config"
 . "$(dirname "$0")/common"
 . "$(dirname "$0")/package"
-$(basename "$0") > "${TRIM_TEMP_LOGFILE:-/tmp/kb-agent-install.log}" 2>&1
+install_callback
+rc=$?
+echo "===== $(date '+%F %T') install_callback end rc=$rc ====="
+exit $rc
