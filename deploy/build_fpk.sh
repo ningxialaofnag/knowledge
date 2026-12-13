@@ -104,7 +104,7 @@ if [ "$WITH_NODE" = 1 ]; then
         chmod +x "$BUILD/payload/node/node"
         echo "[build] 已内置 Node: $("$BUILD/payload/node/node" --version 2>/dev/null || echo '?')"
     else
-        echo "[build] 警告：找不到 $NODE_SRC，通道服务需要目标机自带 Node 20+" >&2
+        echo "[build] 警告：找不到 ${NODE_SRC}，通道服务需要目标机自带 Node 20+" >&2
     fi
 fi
 
@@ -150,8 +150,13 @@ pack() {  # pack <源目录> <输出文件>
     gzip -t "$out" 2>/dev/null || { echo "[build] 压缩包校验失败: $out" >&2; return 1; }
 }
 
-echo "[build] 打包 app.tgz"
-pack "$BUILD/payload" "$BUILD/stage/app.tgz" || exit 1
+# 应用中心的 app.tgz 是解到 ${TRIM_APPDEST} 根下的（2026-12-13 真机确认），
+# 不是解到 target/。为了让程序整体落在一个子目录里、不和包自带的
+# cmd/config/ui 混在一起，载荷统一放到 kb/ 下 → 解包后是 <app>/kb/。
+echo "[build] 打包 app.tgz（载荷在 kb/ 下）"
+mkdir -p "$BUILD/app"
+mv "$BUILD/payload" "$BUILD/app/kb"
+pack "$BUILD/app" "$BUILD/stage/app.tgz" || exit 1
 
 mkdir -p "$DIST"
 OUT="$DIST/kb-agent_${VERSION}_all.fpk"

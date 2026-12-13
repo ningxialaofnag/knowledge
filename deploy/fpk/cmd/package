@@ -4,6 +4,9 @@
 # 会话、配置一律不动；装不上时不用"删了重装"来兜底。
 
 _ensure_dirs() {
+    # PKGVAR / PKGETC 由应用中心在解包后创建并 chown 给应用用户；
+    # install_init 阶段它们还不存在，且脚本不是 root，不能自己 mkdir 父目录。
+    [ -d "${PKGVAR}" ] || { print_log "等待应用中心创建 ${PKGVAR}"; return 1; }
     mkdir -p "${PKGVAR}/data" "${PKGVAR}/logs" "${PKGVAR}/inbox" \
              "${PKGVAR}/sources" "${PKGVAR}/data/config" "${PKGETC}" || return 1
     if [ "$(id -u)" = "0" ] && [ -n "${TRIM_RUN_USERNAME:-}" ]; then
@@ -78,8 +81,17 @@ _install_deps() {
         return 0
     fi
     if [ ! -x "$py" ]; then
-        print_log "创建虚拟环境 ${PKGVAR}/venv"
-        "${KB_PYTHON:-python3}" -m venv "${PKGVAR}/venv" || return 1
+        # 必须用绝对路径的 python3：应用中心调用脚本时，用 PATH 里的相对名
+        # 启动解释器会得到空的 sys.executable，venv 直接报
+        # "Unable to determine path to the running Python interpreter"（真机实测）。
+        local pybin out
+        pybin="$(command -v "${KB_PYTHON:-python3}" 2>/dev/null || true)"
+        [ -n "$pybin" ] || { print_log "找不到 python3，无法创建虚拟环境"; return 1; }
+        print_log "创建虚拟环境 ${PKGVAR}/venv（python=${pybin}）"
+        if ! out=$("$pybin" -m venv "${PKGVAR}/venv" 2>&1); then
+            print_log "venv 创建失败：$(printf '%s' "$out" | tail -3)"
+            return 1
+        fi
     fi
     "$py" -m pip install -q -U pip wheel >/dev/null 2>&1 || true
     local idx="${RAG_PIP_INDEX:-https://pypi.tuna.tsinghua.edu.cn/simple}"
@@ -120,16 +132,11 @@ _ensure_deps() {
 # 所以这里只做"不依赖载荷"的事；载荷检查与装依赖交给 install_callback。
 install_init() {
     step_log "install_init"
-    _ensure_dirs || return 1
-    _write_env
-    _seed_models_json
-    if [ -f "${TARGET}/deploy/requirements-server.txt" ]; then
-        _ensure_deps || return 1
-        print_log "载荷已就绪，依赖安装完成"
-    else
-        print_log "载荷尚未解包，依赖安装延后到 install_callback"
-    fi
-    print_log "安装初始化完成"
+    # 2026-12-13 真机：install_init 在解包前、以应用用户身份运行，
+    # 此时 TRIM_PKGVAR/TRIM_PKGETC 都还没被创建（应用中心稍后创建并 chown）。
+    # 在这里 mkdir/写文件必然 Permission denied（10237 的真因）。
+    # 因此本函数只做记录，一切落盘延后到 install_callback。
+    print_log "安装初始化（文件操作延后到 install_callback）"
     return 0
 }
 
@@ -153,7 +160,14 @@ _cron_install() {
 
 install_callback() {
     step_log "install_callback"
+    # 到这里应用中心已创建 PKGVAR/PKGETC 并 chown 给应用用户，可以落盘了
+    _ensure_dirs || { print_log "无法初始化数据目录 ${PKGVAR}"; return 1; }
+    _write_env
+    _seed_models_json
     _check_payload || { print_log "包内容不完整，安装失败"; return 1; }
+    # 从 macOS 侧打包/传输可能带出 AppleDouble（._xxx），清掉免得混进安全检查
+    find "${TARGET}" -name '._*' -delete 2>/dev/null || true
+    [ -x "${TARGET}/node/node" ] || print_log "提示：包内未内置 Node，IM 通道不会启动（主服务不受影响）"
     _ensure_deps || { print_log "依赖没装上，服务起不来；装好后运行 target/run.sh restart"; return 1; }
     _cron_install
     print_log "安装完成。首次使用：编辑 ${ENVFILE} 填入 DEEPSEEK_API_KEY，"
