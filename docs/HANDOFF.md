@@ -1,5 +1,56 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-13 17:1x**（0.0.57）　｜　写单原因：0.0.56 之后的两件用户可见改动（打赏入口、页脚版权链接）当时没推版本号，本版补上编号，并把「用户可见改动必须递增修订号」写进 `AGENTS.md` 第 8 节、做成 `scripts/kb_ver.sh`。
+更新时间：**2026-12-13 17:25**（0.0.57，已出包并发布）　｜　写单原因：0.0.56 之后的两件用户可见改动（打赏入口、页脚版权链接）当时没推版本号，本版补上编号，并把「用户可见改动必须递增修订号」写进 `AGENTS.md` 第 8 节、做成 `scripts/kb_ver.sh`。
+
+## 0.0.57 2026-12-13 17:25 首次双端出包：Gitee 发行版 v0.0.57
+
+**为什么有这一节**：代码版本推到 0.0.57 后，Gitee 首页的「发行版」还停在 0.0.52 —— 因为那一栏只认
+**已发布的发行版**，不认代码里的版本号。作者要的是「看到一个能装的东西」，所以这一节记录两个包
+怎么打、打进去什么、没打进去什么，以及下次出包照哪做。
+
+| 产物 | 大小 | 下载地址 |
+|---|---|---|
+| `kb-agent_0.0.57_all.fpk`（飞牛应用中心） | 70,527,407 B | <https://gitee.com/pcmsc/knowledge/releases/download/v0.0.57/kb-agent_0.0.57_all.fpk> |
+| `知识中枢-0.0.57-macOS.dmg`（macOS 13+，通用二进制） | 20,589,469 B | <https://gitee.com/pcmsc/knowledge/releases/download/v0.0.57/知识中枢-0.0.57-macOS.dmg> |
+
+发行版页面：<https://gitee.com/pcmsc/knowledge/releases/tag/v0.0.57>（发行版 id 1446618）
+
+**包里有什么 / 没有什么**（两个包同一套规则，见 `deploy/build_fpk.sh` 与 `mac/installer/build.sh`）：
+
+- 有：程序代码、模板、脚本、嵌入模型 `bge-small-zh-v1.5.onnx`（91MB，压缩后占大头）、可打印用户手册。
+- 没有：数据（`data/ sources/ logs/ shots/ exports/ inbox/ backups/ wiki/`）、`.env` 与任何 Key、
+  `venv/`、`dist/`、`_nas-deploy/`、`.dsh-wiki-rag/`、`node_modules/`，以及**开发内部台账**
+  （`AUDIT_*`/`TASK_*`/`PHASE*_REPORT`/`VERIFY_REPORT`/`IMPROVEMENT_REPORT`、交接与交付说明、`复制说明-*`）
+  和 `docs/会话存档`（11MB 原始会话日志）。
+- 飞牛包**不带 Node 运行时**（靠应用中心 `nodejs_v22`），Python 依赖由 `cmd/package` 在安装时装进 `var/venv`。
+  这样 fpk 是 67MB 而不是 ~190MB —— Gitee 发行版单文件上限 100MB。
+
+**署名**：`config.py` 的 `OWNER` 默认值恢复为 `方志宁`（0.0.56 曾为开源清空）。安装器「显示简介」、
+页脚版权行、关于页、Office 文档属性都从这一处取，两个包署名一致；微信为空时三处都不印「微信 」半截话。
+
+**开源脱敏**（这一版才通过推送闸门）：
+
+- `scripts/secret_scan.sh` 原本 3 个阻断项：13 份文档里的真实内网 IP、2 处作者微信号、1 处测试假 Key。
+- 处理：内网地址统一 `<NAS_IP>` 占位；测试里保留一个带 `fake` 标记的常量做拼串断言；`scripts/dsh_guard.sh`
+  默认改探 `127.0.0.1`（跨机用 `DSH_PROBE_URL` 覆盖）；`README.md` 的作者联系方式按既有规则原样保留。
+- 现状：`./scripts/secret_scan.sh` → **阻断项=0 提示项=2**（两条提示为 `/vol1 /vol2` 与 `trim.*`，可接受）。
+
+**证据**：
+- `git push gitee` → `6ebe93b..97bd92f HEAD -> main`；`v0.0.57` 已推 tag。
+- 远端 `Content-Length` 与本地一致：fpk 70527407 / dmg 20589469（`curl -sIL` 实测）。
+- `tar xOf dist/kb-agent_0.0.57_all.fpk ./app.tgz | gzip -t` → 完整；fpk 38 个顶层条目。
+- 载荷复核：`tar tzf .../app.tgz | grep -E 'AUDIT|PHASE|TASK_|会话存档|复制说明|交接-'` → 无命中；546 个文件。
+- 安装说明尾部 → `© 2026 方志宁 · 知识中枢 v0.0.57`；`PlistBuddy` 显示简介 → `© 2026 方志宁 · 知识中枢`。
+
+**还没做（下一任接手看这里）**：
+
+1. **飞牛 NAS 没升级**：`kevin@KFNAS:/vol2/@appdata/trim.knowledgehub/rag-stack` 仍停在 0.0.57 之前的构建，
+   要等作者定时间再 `git fetch gitee && git merge --ff-only gitee/main && ./restart_app.sh`；
+   NAS 是**只拉取不开发**，别在机器上直接改。
+2. **同事机（Hnas，0.0.51）** 未动，它有自己的数据与在现场跑的活，升级要单独确认。
+3. fpk 的安装脚本在真机（飞牛应用中心）上**还没跑过一遍**：`pip` 装依赖的耗时、`nodejs_v22` 依赖提示
+   这两点只在文档里写着，没实测；下次打开 NAS 时优先验这两条。
+4. macOS DMG 是 **ad-hoc 签名**，没有 Apple Developer ID，首次打开会被 Gatekeeper 拦，需右键「打开」。
+
 
 ## 0.0.57 2026-12-13 17:1x 版本号补记：打赏入口 + 页脚版权链接
 
