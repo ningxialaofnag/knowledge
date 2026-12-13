@@ -25,6 +25,16 @@ rank-bm25==0.2.2
 requests==2.34.2
 psutil==7.2.2
 
+# Office 三件套：Word/Excel/PPT 的正文解析（bulk_ingest.extract_docx/xlsx/pptx），
+# 以及「素材汇编导出 Word」（docx_export / tools/docx_kit）。
+# 2026-12-13 实测：不装这三个，macOS 上 .docx 入库直接报 No module named 'docx'，
+# 用户最常用的 Word 文档一份都进不来 —— 不是"可选依赖"。
+python-docx==1.2.0
+openpyxl==3.1.5
+python-pptx==1.0.2
+# Word 预览：doc_preview.render_docx 用它把 .docx 转成网页（不装则预览打不开）
+mammoth==1.11.0
+
 # PDF → 图片：OCR 扫描件时逐页渲染。pymupdf 自带 arm64 轮子，不需要装 poppler。
 pymupdf==2.2
 
