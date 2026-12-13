@@ -8107,7 +8107,10 @@ async function dsBrowse(path){
   box.style.display='block';
   try{
     const d=await api('/api/dirsync/browse'+(path?('?path='+encodeURIComponent(path)):''));
-    DS_BR=d;
+    /* 还没点进任何目录时，把允许的根目录（/vol2）当第一层列出来，别给一张空表；
+       行表要同步写进 DS_BR.dirs，否则点了没反应（索引对不上）。 */
+    const rows=(d.path?(d.dirs||[]):((d.roots||[]).map(function(r){return {name:r,path:r,files:0};})));
+    DS_BR={path:d.path||'', parent:d.parent||'', roots:d.roots||[], dirs:rows};
     let h='<div class="ds-browse"><div class="ds-crumb">';
     if(d.path){
       if(d.parent)h+='<span class="up" onclick="dsBrowseUp()">← 上一级</span>';
@@ -8117,8 +8120,6 @@ async function dsBrowse(path){
       h+='<span style="flex:1">点一个目录进去选</span>';
     }
     h+='</div><div class="ds-dirs">';
-    /* 还没点进任何目录时，把允许的根目录（/vol2）当第一层列出来，别给一张空表 */
-    const rows=(d.path?(d.dirs||[]):((d.roots||[]).map(function(r){return {name:r,path:r,files:0};})));
     rows.forEach(function(x,i){
       h+='<div class="ds-dir" onclick="dsBrowseAt('+i+')"><span>▸</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.name)+'</span><span class="n">'+(x.files?x.files+' 个文档':'')+'</span></div>';
     });
