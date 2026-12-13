@@ -282,7 +282,7 @@ details.orig-block summary:hover{color:var(--cyan)}
     <div class="head-actions">
       <div class="conn"><span id="connDot" class="dot warn"></span><span id="connText">正在连接…</span><span class="dim">·</span><span id="runInfo" class="dim">采集状态读取中</span></div>
       <button id="refreshAll" class="btn" type="button">刷新</button>
-      <button id="editCondBtn" class="btn" type="button" title="采集哪些东西 · 从哪采 · 相关性条件">✎ 编辑采集条件</button>
+      <a id="editCondBtn" class="btn" href="../?page=settings#collect" target="_top" title="采哪些库 · 从哪采 · 什么算相关 · 多久采一次">✎ 采集设置</a>
       <button id="runBtn" class="btn primary" type="button">立即采集</button>
     </div>
   </header>
@@ -292,19 +292,17 @@ details.orig-block summary:hover{color:var(--cyan)}
   <main>
     <section class="lib-grid" id="libGrid"></section>
 
+    <!-- 采集条件已挪到「系统设置 → 采集设置」（2026-12-13 用户要求：采集的东西单独一面，
+         这一页只留库状态 / 审核 / 归档 / 记录）。设置页与这一页打的是同一套接口，
+         这里不再放编辑器——同一份配置两处可改，早晚会互相盖掉。 -->
     <section class="card sched-card" id="settingsCard">
       <div class="card-hd">
-        <h3><span class="bar"></span>采集条件 <span class="sub">采什么 · 从哪采 · 什么算相关 · 多久采一次</span></h3>
-        <span class="sub" id="setDirty">修改后点保存生效</span>
+        <h3><span class="bar"></span>采集设置 <span class="sub">已挪到「系统设置 → 采集设置」</span></h3>
+        <a class="btn sm primary" href="../?page=settings#collect" target="_top" title="采哪些库 · 从哪采 · 什么算相关 · 多久采一次 · 增量更新">去采集设置 →</a>
       </div>
-      <div class="set-tabs" id="setTabs"></div>
-      <div class="set-panel" id="setPanel"><div class="loading">加载设置…</div></div>
-      <div class="set-foot">
-        <button id="saveSettings" class="btn primary" type="button">保存全部设置</button>
-        <button id="saveScheduleTop" class="btn" type="button">只保存定时</button>
-        <span class="sp"></span>
-        <span class="set-warn" id="setWarn"></span>
-        <span class="sub" id="setInfo"></span>
+      <div style="padding:0 19px 16px;font-size:11.5px;color:var(--dim2);line-height:1.85">
+        采哪几个库、从哪采、什么算相关、多久采一次、增量更新怎么比，都在左侧菜单「系统设置 → 采集设置」里分库分项改；
+        这一页只做三件事：看库状态、审核采回来的条目、看归档与采集记录。<span class="sub" id="setInfo"></span>
       </div>
     </section>
 
@@ -911,8 +909,8 @@ async function loadSettings() {
     $('#setInfo').textContent = '';
     scheduleReady = true;
   } catch (err) {
-    $('#setPanel').innerHTML = '<div class="empty">读取采集设置失败：' + esc(err.message) + '</div>';
-    $('#setInfo').textContent = '设置接口不可用';
+    if ($('#setPanel')) $('#setPanel').innerHTML = '<div class="empty">读取采集设置失败：' + esc(err.message) + '</div>';
+    if ($('#setInfo')) $('#setInfo').textContent = '设置接口不可用';
   }
 }
 
@@ -922,14 +920,14 @@ function catEdit(key) {
 
 function markSetDirty() {
   setDirtyFlag = true;
-  $('#setDirty').textContent = '有未保存修改';
-  $('#setDirty').classList.add('is-dirty');
+  const el = $('#setDirty');
+  if (el) { el.textContent = '有未保存修改'; el.classList.add('is-dirty'); }
 }
 
 function clearSetDirty() {
   setDirtyFlag = false;
-  $('#setDirty').textContent = '修改后点保存生效';
-  $('#setDirty').classList.remove('is-dirty');
+  const el = $('#setDirty');
+  if (el) { el.textContent = '修改后点保存生效'; el.classList.remove('is-dirty'); }
 }
 
 function renderSetTabs() {
@@ -1694,22 +1692,10 @@ function bindEvents() {
   });
 
   $('#runBtn').addEventListener('click', triggerRun);
-  // 显眼的入口：直接滚到「采集条件」，并把页签从「定时」切回某个库
-  $('#editCondBtn').addEventListener('click', function () {
-    const card = $('#settingsCard');
-    if (card && card.scrollIntoView) card.scrollIntoView({behavior: 'smooth', block: 'start'});
-    if (setTab === 'schedule' && EDIT && EDIT.categories && EDIT.categories.length) {
-      setTab = EDIT.categories[0].key;
-      renderSetTabs();
-      renderPanel();
-    }
-  });
   $('#refreshAll').addEventListener('click', function () {
     loadStats(); loadDocs(); loadRuns(); loadFiles(); loadSettings(); pollRun(); loadKpageState();
   });
   $('#kpageBtn').addEventListener('click', function () { compileAllKpage(this); });
-
-  $('#saveSettings').addEventListener('click', function () { saveSettings(false); });
 
   $$('#catPills .pill').forEach(function (pill) {
     pill.addEventListener('click', function () {
