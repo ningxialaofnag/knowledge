@@ -1,5 +1,7 @@
 # 知识中枢 · Knowledge Hub
 
+**简体中文** · [English](README.en.md)
+
 [![star](https://gitee.com/pcmsc/knowledge/badge/star.svg?theme=dark)](https://gitee.com/pcmsc/knowledge/stargazers)
 [![fork](https://gitee.com/pcmsc/knowledge/badge/fork.svg?theme=dark)](https://gitee.com/pcmsc/knowledge/members)
 
