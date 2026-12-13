@@ -42,7 +42,9 @@ echo "[gh] 探测可用 IP …"
 IP=$(pick_ip) || { echo "[gh] ✗ 当前一个 github.com IP 都连不上；过几分钟再试（网络被间歇性挡）"; exit 1; }
 echo "[gh] 用 $IP"
 
-GIT_CFG=(-c "http.https://github.com:443.curloptResolve=github.com:443:$IP" -c "http.https://github.com:443.proxy=")
+GIT_CFG=(-c "http.https://github.com:443.curloptResolve=github.com:443:$IP" \
+         -c "http.https://github.com:443.proxy=" \
+         -c "http.https://github.com:443.version=HTTP/1.1")
 export GIT_TERMINAL_PROMPT=0
 
 if [ "$MODE" = "--dry-run" ]; then
@@ -63,6 +65,6 @@ git "${GIT_CFG[@]}" push "$REMOTE" --tags || rc=3
 if [ "$rc" = 0 ]; then
   echo "[gh] ✓ 完成：https://github.com/ningxialaofnag/knowledge"
 else
-  echo "[gh] ✗ 推送失败（退出码 $rc）"
+  echo "[gh] ✗ 推送失败（退出码 ${rc}）"
 fi
 exit "$rc"
