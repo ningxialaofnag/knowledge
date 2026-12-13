@@ -1,5 +1,47 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-13 17:25**（0.0.57，已出包并发布）　｜　写单原因：0.0.56 之后的两件用户可见改动（打赏入口、页脚版权链接）当时没推版本号，本版补上编号，并把「用户可见改动必须递增修订号」写进 `AGENTS.md` 第 8 节、做成 `scripts/kb_ver.sh`。
+更新时间：**2026-12-13 18:50**（0.0.58，已真机验证并发布）
+
+## 2026-12-13 18:50 0.0.58：把「装完到底能不能用」验完并修掉
+
+**结论**：飞牛包在 1.4 真机上用 `install-fpk` 从零装通、启动、网页与 IM 通道可用、卸载干净；
+Gitee 上 0.0.57 那个入口有问题的 fpk 已撤回，换成 0.0.58（70,536,362 B）。
+
+**这版修的四个问题（都有真机证据）**：
+
+1. **应用入口坏**：`ui/config` 用了 `{display_name}`/`{port}`/`{url-path}` 占位符，飞牛对第三方包
+   **不替换**，入口表里存的是字面 `{display_name}` 与 `/{url-path}`。现在写死 `/app/kb-agent/`，
+   并补 `gatewaySocket: kb/run/kb.sock` + `gatewayPrefix`。
+2. **入口 socket 根本没人起**：`kb_gateway.py` 只在手工部署时单独跑过；`run.sh` 从前不启动它，
+   所以 `/app/kb-agent/` 必然 404。现在 `run.sh start|stop|restart` 会拉起/停掉网关桥并等 socket。
+3. **装失败没证据**：`install_callback` 日志写 `TRIM_TEMP_LOGFILE`（临时目录，失败随 `@apptemp` 删）。
+   现在固定写 `/tmp/kb-agent-install.log`。
+4. **端口被占照装**：manifest `checkport=false → true`，8765 被占在安装阶段就失败。
+   另加安装前检查：Python 3.10~3.12、venv 可用、磁盘 ≥8 GB，不满足直接报错。
+
+**真机验证（1.4，18:31–18:47）**：
+
+- `appcenter-cli install-fpk kb-agent_0.0.58_all.fpk` → `Installation complete`；
+- 日志：Python 3.11（/usr/bin/python3）、磁盘 73 GB、依赖约 2 分钟装完（清华源，torch 6.4 GB venv）；
+- 启动后 `/api/about` = **0.0.58**、`/api/health` `status:ok`、`/agent` 200（75 KB）、8767 `ok:true`；
+- 卸载 `appcenter-cli uninstall kb-agent` 成功，6.4 GB 数据目录清掉；
+- 收尾后 8765 交还 `trim.knowledgehub`：v0.0.57、8766 `sources:84 chunks:529 status:ok`，
+  桌面「知识中枢」图标与 `/app/trim.knowledgehub/` 入口均正常（14 条 service register success）。
+
+**必须记住的飞牛事实（别再踩）**：
+
+- **飞牛不给手动安装的第三方应用建入口**：装完应用中心里只有「停用」，没有「打开」，桌面也没有图标。
+  `entry` 表（trim_sac 库）只能由系统/手工配置，应用安装脚本以 kb-agent 用户跑，**没有 postgres 权限**。
+  `ui/` 目录即使正确也**不会被复制**到 `<app>/ui`（install-fpk 实测只落了 cmd/config/wizard/target）。
+  所以「能用」的标准是：应用中心启动 + 浏览器访问 `http://<NAS>:8765/agent`。
+- **别手工往 `entry` 表插半成品记录**：字段不全（或缺 gateway_socket）会让 `trim_http_cgi`
+  的 `sacentry initial sync` 报 `code=1001 System busy`，**所有 /app/* 入口一起 404**。
+  修回来只需删掉那条记录再重启 `trim_http_cgi`。
+- `trim_http_cgi` 重启后需要 `trim_sac` 有空才同步；遇到 1001 先等 10–30 秒再重启。
+
+**Gitee**：release `v0.0.58`（id 1447013，附件 4129419，70,536,362 B）；
+`v0.0.57` 的 fpk 附件已删除，正文标注「已撤回，请用 0.0.58」。tag v0.0.58 已推 `gitee main`。
+
+---
 
 ## 2026-12-13 18:20 fpk 真机安装打通（install-fpk 全流程验证）
 
