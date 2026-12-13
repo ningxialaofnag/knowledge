@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20fnOS%20NAS-lightgrey)](#download--install)
-[![Version](https://img.shields.io/badge/version-0.0.59-green)](CHANGELOG.md)
+[![Releases](https://img.shields.io/badge/releases-latest-green)](https://gitee.com/pcmsc/knowledge/releases)
 
 > **A self-hosted knowledge hub — not another "document store".**
 > It pulls everything you have ever written or collected — files on your disks, articles, chats with
@@ -117,8 +117,10 @@ Real screenshots from a demo library (6 documents, 42 graph nodes) — not mocku
 
 ## Download & install
 
-Packages are published on the [GitHub releases page](https://github.com/ningxialaofnag/knowledge/releases);
-the [Gitee releases page](https://gitee.com/pcmsc/knowledge/releases) carries the same builds.
+**→ [Download page](docs/下载.md)** (Chinese) — one place per platform, links always point at the newest build.
+
+Mirrors (same builds): [GitHub releases](https://github.com/ningxialaofnag/knowledge/releases/latest) ·
+[Gitee releases](https://gitee.com/pcmsc/knowledge/releases)
 
 | Platform | Package | Download |
 |---|---|---|
@@ -127,8 +129,8 @@ the [Gitee releases page](https://gitee.com/pcmsc/knowledge/releases) carries th
 | **Linux** (Debian / Ubuntu / openSUSE) | Docker or source | [deploy/README.md](deploy/README.md) |
 | **Windows 10 / 11** | — | 🚧 in progress |
 
-The table carries no version numbers on purpose: **the top entry on the releases page is always the current build.**
-(Hard-coding a version here is how the 0.0.59 table ended up pointing readers at an old package.)
+The table carries no version numbers on purpose: **version numbers expire, links do not.** The `0.0.x` in an
+asset name is just that package's own name — the top entry on the releases page is the newest build.
 
 ### Quick start (macOS)
 
@@ -240,7 +242,7 @@ offline? Point the endpoint at local Ollama (`http://127.0.0.1:11434/v1`).
 
 ## Status
 
-**0.0.59 (2026-12-13)** — used daily by the author and a few colleagues on macOS and fnOS NAS.
+**macOS and fnOS NAS packages ship and are in daily use here** — see [CHANGELOG](CHANGELOG.md) for versions.
 APIs and data structures may still change; don't treat them as a stable protocol.
 
 ## License & contact

@@ -9,6 +9,7 @@
     python3 scripts/kb_release.py --site github    # 只发 GitHub
     python3 scripts/kb_release.py --site gitee     # 只发 Gitee
     python3 scripts/kb_release.py --dry-run        # 只列出要传什么
+    python3 scripts/kb_release.py --check-docs     # 查 README/下载页有没有写死旧版本号
 
 只有一样东西会跳过：远端已经同名同大小的附件（避免重复上传 67MB）。
 发行版说明取自 CHANGELOG.md 里该版本那一节。
@@ -173,16 +174,25 @@ def check_docs(ver):
     """README 里还留着别的版本的下载链接 = 读者会一直下到旧包。
 
     0.0.59 就栽在这：代码、发行版都是 0.0.59，README 的表却指着 0.0.57。
-    所以改成「表里不写版本号」，并且每次发版都查一遍，有陈旧链接就算没发完。
-    返回 [(文件名, 陈旧版本号)]。
+    所以改成「README 不写版本号，只给指向发行版的链接」，每次发版再查一遍：
+    任何一处写死的旧版本号都算没发完。返回 [(文件, 陈旧版本号, 出处)]。
     """
-    pat = re.compile(r"releases/download/v(\d+\.\d+\.\d+)")
+    pats = (
+        (re.compile(r"releases/download/v(\d+\.\d+\.\d+)"), "发行版直链"),
+        (re.compile(r"version-(\d+\.\d+\.\d+)"), "版本徽章"),
+        (re.compile(r"kb-agent_(\d+\.\d+\.\d+)_all"), "附件名"),
+        (re.compile(r"^(?:\*\*)?(\d+\.\d+\.\d+)（", re.M), "项目状态"),
+    )
     stale = []
-    for name in ("README.md", "README.en.md"):
+    for name in ("README.md", "README.en.md", "docs/下载.md"):
         p = os.path.join(REPO, name)
-        if os.path.exists(p):
-            for v in sorted(set(pat.findall(open(p, encoding="utf-8").read())) - {ver}):
-                stale.append((name, v))
+        if not os.path.exists(p):
+            continue
+        text = open(p, encoding="utf-8").read()
+        for pat, why in pats:
+            for v in sorted(set(pat.findall(text))):
+                if v != ver:
+                    stale.append((name, v, why))
     return stale
 
 
@@ -191,9 +201,9 @@ def main():
         ver = version()
         stale = check_docs(ver)
         if stale:
-            print(f"✗ 当前版本 {ver}，但文档里还有旧版本的下载链接：")
-            for name, v in stale:
-                print(f"  {name}: v{v}")
+            print(f"✗ 当前版本 {ver}，但文档里还写着旧版本号：")
+            for name, v, why in stale:
+                print(f"  {name}: v{v}（{why}）")
             sys.exit(1)
         print(f"✓ 文档里没有陈旧的版本下载链接（当前 {ver}）")
         return
@@ -217,9 +227,9 @@ def main():
         results["Gitee"] = do_gitee(ver, files)
     stale = check_docs(ver)
     if stale:
-        print("⚠ 文档还指着旧版本，读者会下到旧包：")
-        for name, v in stale:
-            print(f"  {name}: v{v}（改掉再收工，或跑 --check-docs 复查）")
+        print("⚠ 文档还写着旧版本号，读者会下到旧包：")
+        for name, v, why in stale:
+            print(f"  {name}: v{v}（{why}，改掉再收工，或跑 --check-docs 复查）")
         results["文档"] = False
     print("结果：" + "，".join(f"{k}={'✓' if v else '✗'}" for k, v in results.items()))
     sys.exit(0 if all(results.values()) else 1)
