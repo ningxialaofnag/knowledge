@@ -2725,5 +2725,16 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 现象 | 用户：「咱们知识中枢不是有一些外部采集，法律法规、技术规范这些，它不是定期定时去采集嘛……采集这些东西的相关性怎么设置，有没有可编辑的地方？采集哪些东西用户能不能编辑、能不能设定？看看用户能不能在上面加一个编辑键，设定条件什么的」——原来的「采集设置」只有 10 个预置源可勾 + 关键词 + 每源条数 + 定时；想采某个部委栏目/某站规范页没有任何入口，也**没有「什么算相关」这一层**，垃圾条目（宣讲/招聘/公示名单）只能靠后端写死的 `NEWS_NOISE` 兜，用户改不了 |
 | 根因 | ①源是 `extlib/sources.py` 里的静态 `SOURCE_REGISTRY`，页面只能勾选②相关性只有「关键词」一项，且关键词只是在 fetch 层做粗筛，没有「必须含/不要含/字数/时效」这类入库前判定③设置面板藏在库页签里，用户点「立即采集」试完根本找不到编辑入口 |
 | 修法 | ①`extlib/config.py`：每库新增 `custom_sources`（最多 10 个自加网址，`norm_custom_sources` 归一，挡 ftp/javascript/重复/超长）+ `must_include`/`exclude`/`min_chars`/`max_age_days`；新增 `relevance_reject()` 统一判定口径②`extlib/sources.py`：新增 `fetch_custom()` 通用抓取（列表页顺链接抓正文、单篇文章直接收，同域、跳过图片/压缩包、正文不足 300 字丢弃）③`extlib/collector.py`：自加站点并入采集轮次（不受预置源勾选限制，只受库开关/手动模式约束），候选入库前过 `relevance_reject`，丢弃原因写进按天日志与 `filtered` 计数④`web_ext.py`：GET 下发新字段、POST 校验并落盘（只加网站不勾预置源也算合法）⑤`templates/extlib.html`：新增「自己加网站」「什么算相关」两块可编辑面板 + 顶栏「✎ 编辑采集条件」按钮，保存前本地校验 |
-| 证据 | `tests/test_extlib.py` 新增 20 项断言全过（`通过 163 项 / ALL PASS`）：地址归一挡脏值、四条相关性条件语义、落盘、采集器实测「抓 2 条 → 入库 1 条 + 相关性丢 1 条」；`py_compile` 四个改文件全过；活接口见下方 HANDOFF 实测记录 |
+| 证据 | ①`tests/test_extlib.py` → `通过 163 项 / ALL PASS`（新增 20 项：地址归一挡脏值/ftp/javascript/重复/上限、四条相关性条件语义、落盘、采集器实测「抓 2 条 → 入库 1 条 + 相关性丢 1 条」）②`tools/pycheck.py` → `OK：282 个文件`③活接口：POST 后 GET 回读一致（law 库 `custom_sources=[{"name":"能源局·法规栏目","url":"…/nyflfg/index.htm"}]`、`exclude=["招聘","宣讲"]`、`min_chars=200`）④真抓实测：`fetch_custom(3, 国家能源局法律法规栏目)` → **3 条 / 2.2 秒**（《中华人民共和国能源法》9529 字等）⑤`tools/ui/audit.py --quick` 末行 `== FAIL: 0 ==`；`tools/ui/matrix.py --pages extlib --widths 390,768,1024,1440` → `有问题的页面/视口: 0`（overflow=0 off=0）⑥截图 `docs/shots/extlib-custom-1440.png`（新面板渲染正常）、`docs/shots/ui-matrix/390_extlib.png` |
 | 状态 | 已上线（0.0.52） |
+
+### S-107 `tools/ui/matrix.py` 起点地址取错，任何页面都报「go is not defined」
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-107 |
+| 现象 | `matrix.py` 跑任何页面都 FAIL：`ReferenceError: go is not defined`，`overflow=-1`。多档宽度巡检等于失效（不是页面坏了，是工具打不开应用） |
+| 根因 | 它 `goto('http://127.0.0.1:8765/')`——裸根地址返回的是轻量入口（DOM 里只有 1 个 script，`typeof go === 'undefined'`），而 `audit.py` 用的是 `?page=dash`（DOM 里 5 个 script，`go` 有定义）。两套巡检的入口不一致 |
+| 修法 | `matrix.py` 起点改为 `http://127.0.0.1:8765/?page=dash`，与 `audit.py` 对齐 |
+| 证据 | 修前 extlib 四个宽度全 FAIL（`go is not defined`）；修后 `390/768/1024/1440 extlib ok overflow=0 off=0`，`== 有问题的页面/视口: 0 ==` |
+| 状态 | 已修 |
