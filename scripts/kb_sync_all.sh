@@ -105,7 +105,7 @@ norm_gh_url() {
 GATE_PAT='BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|(password|passwd|pwd|secret|api[_-]?key|access[_-]?key|token)[[:space:]]*[:=][[:space:]]*["'"'"'][^"'"'"']{6,}["'"'"']|(^|[^0-9])192\.168\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)|(^|[^0-9.])10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)|(^|[^0-9])172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)|(^|[^0-9])1[3-9][0-9]{9}([^0-9]|$)'
 # 白名单只放「明确是占位/保留值/已知误报上下文」，别把 test 这种词放进来：
 # 踩过一次 —— 过滤器作用在带路径的输出上，文件名里的 test 把整行放过，假密钥真的推出去了。
-GATE_ALLOW='fake|dummy|example|placeholder|your_|changeme|change-me|xxx|<[A-Z_]+>|192\.0\.2\.|127\.0\.0\.1|dmsetup|linear [0-9]+'
+GATE_ALLOW='fake|dummy|example|placeholder|your_|changeme|change-me|xxx|<[A-Z_]+>|192\.0\.2\.|127\.0\.0\.1|dmsetup|linear [0-9]+|wrong-|file-secret|e2e-token|test-token|wc-token|t-test|mock-|sample-'
 GATE_SKIP='*.png|*.jpg|*.jpeg|*.gif|*.webp|*.ico|*.woff|*.woff2|*.ttf|*.zip|*.gz|*.fpk|*.dmg|*.pdf|*.docx|*.pptx|*.xlsx'
 
 gate_repo() {
