@@ -3027,3 +3027,13 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 顺带修的坑 | `reanchor.py` 原先按「BASE 往上两级」推 `APPS_ROOT`：1.4 装在 `/vol2/apps/rag-stack`（不在 `@appdata` 下），推出来 `/vol2`，于是 unit 写成 `HOME=/vol2/trim.dsh/home`——该目录不存在（真在 `/vol1/@appdata`），一旦重锚并重启，DSH 会话路径全断、巴比/DSH 同步全空。现改为扫 `/vol*/@appdata`、`/volume*/@appdata` 找真正放着 `trim.dsh`/`trim.wb` 的那个根；并把 `OMP_NUM_THREADS` 做成 `{OMP}`，默认沿用现有 unit 的值（1.4 特意降到 2 控温，不能被重锚改回 8）。 |
 | 证据 | 修前：`ls /etc/cron.d` 只有 `e2scrub_all`、`sysstat`；`doctor --brief` → 12/16 条没动静。修后：`/etc/cron.d/trim-kb` 已生成，含 `*/10 dsh_conv_sync.py` 与 `*/10 conv_babi_sync.py`；**23:20:01 cron 自动跑了一轮**——`logs/.conv_sync.heartbeat` = `2026-12-13 23:20:01`（无人手点）、`data/wb_conv_state.json` 同时刻写出 `home=/vol1/@appdata/workbuddy/.workbuddy, files=9, messages=221`；`doctor --brief` → 4/16（剩下的是每小时/每天档，尚未到点）；体检 `verdict warn counts {INFO:4, OK:20, WARN:1}`，备份 WARN 消失（快照 `20261213_231304`，24M）。`reanchor.py --dry-run` 在 1.4 上三个 unit 全 `unchanged`、DSH_APP 为 `/vol1/@appdata/trim.dsh/app`。 |
 | 状态 | 已修（1.4 已上并验证；`reanchor.py` 改动待并入主线 0.0.63 推 gitee/GitHub） |
+
+### S-135 对话记录顺序反了：最新在最下，要拖到底才看见
+
+| 项 | 内容 |
+|---|---|
+| 现象 | 用户 2026-12-13 23:30 反映「对话记录里最新的一条在最下面，要拖到底才看到」，误以为没同步。 |
+| 根因 | `/api/conversations/<day>` 返回按时间升序，前端三处渲染原样输出：对话页 `openConvDay`、弹窗 `openConvModal`、知识库 `showConvDay` 都是最老在上。接口顺序本身不算错（其他消费者按此假设），错在展示没倒序。 |
+| 修法 | 三处渲染改为 `.slice().reverse()`（不原地改数组），对话页元信息加「· 最新在上」。服务端顺序不动。 |
+| 证据 | `curl 127.0.0.1:8765/` 命中 `slice().reverse()` 3 处；`md5sum templates/main.html` 两台一致 `79927af5…`；`node --check` 内联 JS `JS_OK`。2026-12-13 23:31 已部署 1.4 并通过（页面无重启，按 mtime 热加载）。 |
+| 状态 | 已修（1.4 已上） |
