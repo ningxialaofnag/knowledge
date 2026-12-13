@@ -366,6 +366,8 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
             try:
                 if store.is_ingested(cat, item['source_url'], item['text']):
                     skipped += 1
+                    # 库里已经有这篇：顺手把标题回填给归档台账（文件名可读化）
+                    archive.bind_doc(cat, key, item['source_url'], '', item['title'])
                     continue
             except Exception as e:
                 # 增量判断失败不能挡入库，按「没入库过」继续（store 内部还会再去重）
