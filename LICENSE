@@ -1,23 +1,31 @@
-知识中枢（LLM Wiki Platform）· 著作权声明
-===========================================
+MIT License
 
-Copyright © 2026 方志宁 <fangzhiling@local>　保留所有权利（All rights reserved）
+Copyright (c) 2026 方志宁 (Fang Zhining)
 
-本仓库中的全部代码、页面模板、样式、脚本、文档、图标与生成物（以下统称“本软件”），
-著作权归作者 方志宁 所有。
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-未经作者事先书面许可，任何单位或个人不得：
-  1. 复制、分发、转售、出租本软件或其任何部分；
-  2. 修改后以作者名义或作者所属单位名义对外发布；
-  3. 将本软件用于对外商业服务。
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-本软件为作者个人自建、运行于本人私有 NAS 的知识管理与写作系统，仅供作者本人
-及作者明确授权的使用者内部使用。经作者交付的副本（例如交付给同事的 NAS 实例），
-由该实例持有人在本单位内部使用，但著作权仍归作者所有。
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
-第三方组件按其各自许可证使用（见各依赖包的 LICENSE，如 Flask、LanceDB、
-python-docx、python-pptx、ONNX Runtime、Noto CJK 字体等）。
+---
 
-免责：本软件按“现状”提供，作者不对使用后果承担任何明示或默示担保责任。
+中文说明（只为方便阅读，以英文条文为准）：
 
-联系方式：方志宁　微信 fangzn600795
+- 你可以随便用，包括公司里用、改代码、再发布、拿去卖；
+- 唯一的要求：保留上面的版权声明和这份许可；
+- 软件按「现状」提供，不承诺能用、不承担后果。
+
+第三方组件（随仓库分发的 JS 库）各自的许可见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。

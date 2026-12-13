@@ -53,3 +53,8 @@ runtime/
 
 # 安装器编译中间产物
 mac/installer/.build/
+
+# 开源仓库（Gitee）凭据：令牌本体只在本机 ~/.config/knowledgehub/，绝不入库
+.gitee-token
+*.token
+deploy/.env

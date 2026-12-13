@@ -35,6 +35,7 @@
 ## 3. 收工：交出去，不是放下
 
     ./scripts/kbc.sh "标题"                                    # 提交 + 写台账 + 记 Agent 名
+    ./scripts/gitee.sh push                                    # 推到开源仓库（不许 force，见 §8）
     git tag handoff-<你的名字>-$(date +%Y%m%d-%H%M)
     # 然后更新 docs/HANDOFF.md：当前状态、改了什么、还剩什么、下一步做什么
 
@@ -80,6 +81,21 @@
 - 规范细则、恢复手册 → `docs/GIT-版本管理规范.md`
 - 当前状态、已知问题、下一步 → `docs/HANDOFF.md`
 - 历史台账（提交信息带 `Issue: ISSUES#<编号>`，用 `git log --grep` 反查）→ `docs/ISSUES.md`
+- 开源仓库（Gitee）怎么推、凭据在哪、什么不能提交 → `docs/开源-Gitee仓库.md`
+
+## 8. 开源仓库（Gitee）
+
+用户 2026-12-13 定：知识中枢**开源**，源码与文稿都推到 <https://gitee.com/pcmsc/knowledge>（公开仓库）。
+细则见 `docs/开源-Gitee仓库.md`，这里只放会踩死人的四条：
+
+| # | 规矩 | 说明 |
+|---|---|---|
+| 1 | 推送只用 `./scripts/gitee.sh push` | 本地分支是 `macos`，远端是 `main`，裸 `git push` 会推错分支 |
+| 2 | **禁止强制覆盖推送** | 脚本没有 force 选项；被拒就 `pull` 解决，永远别加 `-f`/`--force` |
+| 3 | 令牌只在 `~/.config/knowledgehub/gitee-token`（0600） | **绝不写进仓库任何文件、不写进 `.git/config`、不进 commit** |
+| 4 | `data/ dist/ logs/ venv/ models/` 与任何 Key 都不入库 | 这个仓库是**公开**的，提交前用 §6 的命令看一眼清单 |
+
+范围：本仓只放知识中枢。NAS 版、Windows 版是用户另外单独开仓库/令牌的，不要往这一份里塞别的项目。
 
 ---
 
