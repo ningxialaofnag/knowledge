@@ -74,7 +74,11 @@ def _mark(cand: dict, doc: dict) -> dict:
 
 
 def _anchors(html: str, base_url: str):
-    """提取页内链接：只要 https 绝对地址，跳过锚点/脚本/邮件。"""
+    """提取页内链接：只留 http(s) 绝对地址，跳过锚点/脚本/邮件。
+
+    2026-12-13 起 http 也收：不少部委站只有 http 入口（抓取层本来就允许 http），
+    只认 https 会让「自加网站」在 http 站点上一条都抓不到，还不报错。
+    """
     out = []
     seen = set()
     for href, inner in _ANCHOR_RE.findall(html or ''):
@@ -82,7 +86,7 @@ def _anchors(html: str, base_url: str):
         if not href or href.startswith(('#', 'javascript:', 'mailto:', 'tel:')):
             continue
         url = urllib.parse.urljoin(base_url, href)
-        if not url.lower().startswith('https://') or url in seen:
+        if not url.lower().startswith(('http://', 'https://')) or url in seen:
             continue
         title = fetcher.html_to_text(inner)
         title = re.sub(r'\s+', ' ', title).strip()

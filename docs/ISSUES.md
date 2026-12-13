@@ -2768,3 +2768,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | `matrix.py` 增加 `DEEPLINK = {'agent': '/agent', 'graph': '/nebula'}`，这两页直接 `goto` 独立地址；抽屉巡检前先 `typeof toggleAgentPanel==='function'`，没有就打印跳过（不再抛异常中断整轮） |
 | 证据 | 修后 `--widths 1440 --pages agent,graph` → `1440 agent ok / 1440 graph ok`，`== 有问题的页面/视口: 0 ==`；全量 4 档 10 页 0 问题 |
 | 状态 | 已修 |
+
+### S-110 自加网站只收 https 锚点：http 站点静默「一条都抓不到」
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-110 |
+| 现象 | 给「自己加网站」填一个只有 http 入口的部委栏目（本机 http 测试站也一样），采集记录只写「未返回候选」，页面看不出原因；而抓取层 `fetcher` 早就允许 http（S-? 为 nea.gov.cn 降级过） |
+| 根因 | `sources._anchors()` 里写死 `if not url.lower().startswith('https://')`：列表页本身能取到（`fetch_text` 允许 http），但页内链接全被当成非法过滤掉，`fetch_custom` 拿到 0 条候选 |
+| 修法 | `_anchors()` 改为接受 `http://` 与 `https://`，站点范围仍由 `_link_ok()`（同域或 `*.gov.cn`）把关 |
+| 证据 | 新增端到端测试 `test_archive_end_to_end_http`（本机 `ThreadingHTTPServer` 起真 HTTP 站）：修前第一轮 `fetched 0 / failed 1`；修后三轮跑通「下载→读归档→改文写新版」，`tests/test_extlib.py` → `通过 223 项 / ALL PASS` |
+| 状态 | 已修（0.0.53） |
