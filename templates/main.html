@@ -1021,6 +1021,56 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 }
 #setSubNav .nav-sub-item.active{font-weight:600}
 .nav-caret.open{transform:rotate(90deg);color:var(--cyan)}
+/* 2026-12-13 用户：「左边的子菜单顺序不合理，按逻辑关系调整」。
+   11 个分项平铺看不出关系，现在按「内容从哪来 → 怎么变成知识 → 什么时候自己跑 → 关于」分组，
+   组名只是标签、不可点；分项往里缩进一点，组与组之间留一口气。 */
+#setSubNav .nav-sub-item{padding-left:16px}
+.nav-sub-grp{font-size:9px;color:#4a6076;letter-spacing:1.1px;padding:8px 9px 3px;white-space:nowrap;user-select:none}
+.nav-sub-grp::before{content:"· ";color:#3d5268}
+/* 「目录同步」：已挂的 NAS 目录（名字/路径/上次结果/三个动作）+ 三种来源说明 */
+.ds-list{display:flex;flex-direction:column;gap:9px}
+.ds-src{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;border:1px solid rgba(255,255,255,.06);border-radius:11px;padding:12px 13px;background:rgba(255,255,255,.018)}
+.ds-src.off{opacity:.6}
+.ds-ico{width:34px;height:34px;border-radius:9px;background:rgba(77,171,247,.1);color:var(--cyan);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.ds-main{flex:1;min-width:180px}
+.ds-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:#dcebfa;font-weight:600}
+.ds-badge{font-size:9.5px;padding:1px 7px;border-radius:20px;border:1px solid rgba(255,255,255,.1);color:#9fb4ca;font-weight:400;white-space:nowrap}
+.ds-badge.on{color:#7ee0a8;border-color:rgba(62,207,142,.28);background:rgba(62,207,142,.08)}
+.ds-badge.warn{color:#f5c26b;border-color:rgba(245,194,107,.26);background:rgba(245,194,107,.07)}
+.ds-badge.err{color:#ff9b9b;border-color:rgba(255,120,120,.26);background:rgba(255,120,120,.07)}
+.ds-path{font-size:10px;color:#7d93ad;font-family:ui-monospace,Menlo,Consolas,monospace;margin-top:3px;word-break:break-all}
+.ds-meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:10px;color:var(--dim2);line-height:1.6}
+.ds-meta b{color:#9fc0dc;font-weight:600}
+.ds-acts{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.ds-way{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ds-way>div{border:1px solid rgba(255,255,255,.05);border-radius:9px;padding:10px 11px;background:rgba(255,255,255,.02)}
+.ds-way b{display:block;font-size:11.5px;color:#cfe3f7;margin-bottom:3px;font-weight:600}
+.ds-way span{font-size:10px;color:var(--dim2);line-height:1.6}
+.ds-note{font-size:10.5px;color:#6f8aa4;line-height:1.75;margin-top:10px}
+.ds-browse{border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.2);padding:8px;margin-top:8px}
+.ds-crumb{display:flex;align-items:center;gap:8px;font-size:10.5px;color:#8ec8f8;font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all;padding:2px 4px 7px;border-bottom:1px solid rgba(255,255,255,.06)}
+.ds-crumb .up{color:#7fa9d0;cursor:pointer;white-space:nowrap}
+.ds-dirs{max-height:200px;overflow:auto;margin-top:5px}
+.ds-dir{display:flex;align-items:center;gap:8px;padding:6px 7px;border-radius:6px;cursor:pointer;font-size:11.5px;color:#a8bdd4}
+.ds-dir:hover{background:rgba(77,171,247,.1);color:var(--cyan)}
+.ds-dir .n{font-size:9.5px;color:var(--dim2);margin-left:auto}
+.ds-empty{padding:16px 6px;text-align:center;font-size:11px;color:var(--dim2);line-height:1.8}
+/* 设置页「高级」折叠：不常动的东西收起来，面板先给人看常用的那几行 */
+.adv{margin-top:10px;border-top:1px solid rgba(255,255,255,.05);padding-top:9px}
+.adv summary{cursor:pointer;font-size:10.5px;color:#6f8aa4;outline:none;list-style:none}
+.adv summary::-webkit-details-marker{display:none}
+.adv summary::before{content:"▸ ";color:#4f657c}
+.adv[open] summary::before{content:"▾ "}
+.adv summary:hover{color:var(--cyan)}
+.adv[open] summary{color:#9ecbf5;margin-bottom:3px}
+.ms-lat{font-size:10.5px;color:var(--dim2);margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.05);line-height:1.7}
+.svc-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.set-up-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+@media(max-width:760px){
+  .ds-way{grid-template-columns:1fr}
+  .ds-acts{width:100%;justify-content:flex-start}
+  .ds-src{gap:9px}
+}
 /* 采集设置（系统设置最后一节）：库分页 + 四张卡 */
 .ext-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 13px;padding:0 2px}
 .ext-tab{display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.02);color:#93aac2;font-size:12px;cursor:pointer;transition:.15s;white-space:nowrap}
@@ -1479,19 +1529,26 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
       <div class="nav-group">管理</div>
       <div class="nav-item" data-page="eval" onclick="go('eval',this)"><span class="ic">◫</span>评估与优化</div>
       <div class="nav-group" style="margin-top:10px">系统</div>
-      <div class="nav-item" data-page="settings" id="navSettings" onclick="settingsNav()" title="系统设置：模型 / 生成 / 任务 / 移动端 / 技能 / 采集… 点一下展开分项，再点一下收起"><span class="ic">⚙</span>系统设置<span class="nav-caret" id="setCaret">▸</span></div>
+      <div class="nav-item" data-page="settings" id="navSettings" onclick="settingsNav()" title="系统设置：文件从哪进 / 知识怎么生成 / 什么时候自己跑。点一下展开分项，再点一下收起"><span class="ic">⚙</span>系统设置<span class="nav-caret" id="setCaret">▸</span></div>
+      <!-- 2026-12-13 用户：「左边的子菜单顺序不合理，仔细按逻辑关系调整」。
+           按数据流排：概览 → 内容来源（目录/文件夹/采集/对话）→ 知识生产（模型/生成/图谱）
+           → 运行与接入（自动任务/技能/手机）→ 关于。组名不可点，只用来分堆。 -->
       <div class="nav-sub" id="setSubNav">
-        <div class="nav-sub-item" data-sec="general" onclick="setSec('general',1)">通用设置</div>
+        <div class="nav-sub-item" data-sec="general" onclick="setSec('general',1)">概览</div>
+        <div class="nav-sub-grp">内容来源</div>
+        <div class="nav-sub-item" data-sec="dirsync" onclick="setSec('dirsync',1)">目录同步</div>
+        <div class="nav-sub-item" data-sec="files" onclick="setSec('files',1)">文件上传</div>
+        <div class="nav-sub-item" data-sec="collect" onclick="setSec('collect',1)">网络采集</div>
+        <div class="nav-sub-item" data-sec="convsync" onclick="setSec('convsync',1)">对话记录</div>
+        <div class="nav-sub-grp">知识生产</div>
         <div class="nav-sub-item" data-sec="model" onclick="setSec('model',1)">模型服务</div>
-        <div class="nav-sub-item" data-sec="gen" onclick="setSec('gen',1)">生成参数</div>
+        <div class="nav-sub-item" data-sec="gen" onclick="setSec('gen',1)">生成设置</div>
+        <div class="nav-sub-item" data-sec="graph" onclick="setSec('graph',1)">知识图谱</div>
+        <div class="nav-sub-grp">运行与接入</div>
         <div class="nav-sub-item" data-sec="task" onclick="setSec('task',1)">自动任务</div>
-        <div class="nav-sub-item" data-sec="graph" onclick="setSec('graph',1)">图谱与关联</div>
-        <div class="nav-sub-item" data-sec="files" onclick="setSec('files',1)">上传与文档</div>
-        <div class="nav-sub-item" data-sec="mobile" onclick="setSec('mobile',1)">移动端配置</div>
-        <div class="nav-sub-item" data-sec="convsync" onclick="setSec('convsync',1)">对话记录同步</div>
         <div class="nav-sub-item" data-sec="skills" onclick="setSec('skills',1)">技能库</div>
+        <div class="nav-sub-item" data-sec="mobile" onclick="setSec('mobile',1)">手机与配对</div>
         <div class="nav-sub-item" data-sec="about" onclick="setSec('about',1)">关于与版权</div>
-        <div class="nav-sub-item" data-sec="collect" onclick="setSec('collect',1)">采集设置</div>
       </div>
 
     </nav>
@@ -1940,16 +1997,18 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
       </section>
 
       <!-- ============================================================ 7. 系统设置
-           2026-12-13（用户要求）：左侧「系统设置」点一下展开分项、再点一下收回；
-           右侧一次只显示一节，不再把十几节堆成一整页到处留白。
-           分项顺序：通用 → 模型 → 生成 → 任务 → 图谱 → 上传 → 移动端 → 对话同步 → 技能 → 关于 → 采集（最后）。 -->
+           2026-12-13（用户两次要求）：
+           ① 左侧「系统设置」点一下展开分项、再点一下收回，右侧一次只显示一节；
+           ② 分项顺序别按「加一个塞一个」，按数据流排：概览 → 内容来源 → 知识生产 → 运行与接入 → 关于；
+           ③ 每一节都要「一眼看懂」：标题一句话说清这节干什么，不常动的收进「高级」。
+           面板顺序 ≠ 菜单顺序：DOM 顺序无所谓（只显示 .on 那一节），菜单顺序看 #setSubNav。 -->
       <section class="view" id="v-settings">
-        <!-- 工具栏: 保存全部 / 最后保存时间 / 状态图例 -->
+        <!-- 工具栏：只留保存/重载/最后保存；图例点开才看，平时不占视线 -->
         <div class="card settings-toolbar">
           <div class="st-left">
             <button class="btn primary" onclick="saveAllSettings()">💾 保存全部</button>
             <button class="btn" onclick="loadSettings(true)">⟳ 重新载入</button>
-            <span class="st-hint">单项修改会自动保存；模型服务在卡片内单独保存</span>
+            <span class="st-hint">单项改完自动存</span>
           </div>
           <div class="st-right">
             <span class="fx-legend"><i class="fx-badge effective">已生效</i><i class="fx-badge restart">需重启</i><i class="fx-badge display">仅显示</i><i class="fx-badge broken">未生效</i></span>
@@ -1957,14 +2016,19 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
           </div>
         </div>
 
-        <!-- 01 通用设置 -->
+        <!-- 概览：先看家底，再决定手动跑什么 -->
         <div class="set-panel" data-sec="general">
           <div class="sp-head">
-            <div><h2>通用设置</h2><p>后台任务手动执行 · 知识库与服务健康</p></div>
-            <div class="sp-act"><button class="btn sm" onclick="loadSettings(true)">⟳ 刷新状态</button></div>
+            <div><h2>概览</h2><p>库有多大 · 服务正常吗 · 要手动跑一下什么</p></div>
+            <div class="sp-act"><button class="btn sm" onclick="loadSettings(true)">⟳ 刷新</button></div>
           </div>
           <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>手动执行</h3><span class="sub" id="taskHint">任务在后台运行，不阻塞页面</span></div>
+            <div class="card-hd"><h3><span class="bar"></span>库与服务</h3><span class="sub" id="setGeneratedAt">-</span></div>
+            <div class="kb-grid" id="kbStats"><div class="loading"><span class="spinner"></span>加载统计...</div></div>
+            <div class="svc-row" id="svcHealth"></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>手动执行</h3><span class="sub" id="taskHint">后台跑，不耽误你干别的</span></div>
             <div class="task-btns">
               <button class="btn" onclick="runTask('sync_conv')">◷ 同步对话</button>
               <button class="btn" onclick="runTask('process_inbox')">⇧ 处理收件箱</button>
@@ -1973,24 +2037,41 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
             </div>
             <div id="taskStatus" style="margin-top:8px;font-size:11px;color:var(--dim);line-height:1.9"></div>
           </div>
-          <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>知识库状态</h3><span class="sub" id="setGeneratedAt">-</span></div>
-            <div class="kb-grid" id="kbStats"><div class="loading"><span class="spinner"></span>加载统计...</div></div>
-            <div>
-              <div class="sec-title" style="margin-top:16px">服务健康</div>
-              <div id="svcHealth" style="display:flex;gap:9px;flex-wrap:wrap"></div>
+        </div>
+
+        <!-- 目录同步：NAS 上的目录 → 知识库（可挂多个）。用户 2026-12-13：
+             「指定目录主要是指定 NAS 里面的目录；电脑里面的叫文件夹上传」 -->
+        <div class="set-panel" data-sec="dirsync">
+          <div class="sp-head">
+            <div><h2>目录同步</h2><p>把 NAS 上的目录挂进来，自动同步进知识库 · 可以挂多个</p></div>
+            <div class="sp-act">
+              <button class="btn sm primary" onclick="dsAdd()">＋ 添加目录</button>
+              <button class="btn sm" onclick="dsScanAll()">▶ 立即同步全部</button>
             </div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>已挂的目录</h3><span class="sub" id="dsSummary">-</span></div>
+            <div id="dsList" class="ds-list"><div class="loading"><span class="spinner"></span>读取同步目录…</div></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>文件从哪进来</h3><span class="sub">三条路，按方便挑</span></div>
+            <div class="ds-way">
+              <div><b>NAS 上的目录</b><span>本页挂目录，按频率自动扫；新文件自己进来</span></div>
+              <div><b>电脑里的文件夹</b><span>「文件上传」里选文件夹，传一次算一次</span></div>
+              <div><b>电脑里的文件</b><span>「文件上传」里拖几个文件进来</span></div>
+            </div>
+            <div class="ds-note">只加不删：源里删掉文件，知识库里那份还在（要下架去「文档管理」）。同名文件改过内容才会重传，没改的一律跳过。</div>
           </div>
         </div>
 
-        <!-- 02 模型服务 -->
+        <!-- 模型服务：接哪个大模型、填 Key、点一下测通不通 -->
         <div class="set-panel" data-sec="model">
           <div class="sp-head">
-            <div><h2>模型服务</h2><p>多服务商 · API Key · 真实连通性测试</p></div>
+            <div><h2>模型服务</h2><p>接哪个大模型 · 填 Key · 点一下测通不通</p></div>
           </div>
           <div class="card">
             <div class="card-hd">
-              <h3><span class="bar"></span>模型服务 <span class="sub" id="providerCount">-</span></h3>
+              <h3><span class="bar"></span>服务商 <span class="sub" id="providerCount">-</span></h3>
               <div class="pill-row">
                 <span id="modelBadge" class="model-status wait">检测中</span>
                 <button class="btn sm primary" onclick="openProviderEditor()">＋ 添加服务商</button>
@@ -2000,194 +2081,198 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <div class="loading"><span class="spinner"></span>读取模型服务...</div>
             </div>
             <div class="ms-active">
-              <div class="set-label">当前生成模型 <span class="fx-badge" data-fx="ai.model"></span><small>知识页/文档编译/智能写作共用；切换后下一次请求生效</small></div>
+              <div class="set-label">当前模型 <span class="fx-badge" data-fx="ai.model"></span><small>知识页、文档编译、写作都用它</small></div>
               <div class="set-control" style="gap:10px;flex-wrap:wrap;justify-content:flex-end">
                 <select id="cfgModel" onchange="saveCfg('ai.model',this.value)"></select>
-                <span class="mono" id="modelBase" style="font-size:10px;color:#7d93ad;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">-</span>
-                <button class="btn sm" onclick="checkModel(true)">测试当前</button>
+                <button class="btn sm" onclick="checkModel(true)">测试</button>
               </div>
             </div>
-            <div class="set-row" style="border-top:1px solid rgba(255,255,255,.045);margin-top:6px">
-              <div class="set-label">当前连通性<small id="modelLatency">尚未测试</small></div>
-              <div class="set-control"><span class="dim" style="font-size:10px">测试会真实请求服务商 API，并记录耗时与可用模型</span></div>
-            </div>
+            <div class="ms-lat" id="modelLatency">尚未测试</div>
+            <div class="mono" id="modelBase" style="font-size:9.5px;color:#7d93ad;margin-top:5px;word-break:break-all">-</div>
           </div>
         </div>
 
-        <!-- 03 生成参数 -->
+        <!-- 生成设置：模型写出来的东西长什么样。常用三项放外面，批处理收进「高级」 -->
         <div class="set-panel" data-sec="gen">
           <div class="sp-head">
-            <div><h2>生成参数</h2><p>影响知识抽取与知识页生成 · 批处理大小</p></div>
+            <div><h2>生成设置</h2><p>模型写出来的东西长什么样 · 默认值就挺好</p></div>
           </div>
-          <div class="set-grid">
-            <div class="card">
-              <div class="card-hd"><h3><span class="bar"></span>知识生成</h3><span class="sub">knot.py / night_worker.py 读取</span></div>
-              <div>
-                <div class="set-row">
-                  <div class="set-label">温度 <span class="fx-badge" data-fx="ai.temperature"></span><small>越低越稳定，建议 0.1~0.3</small></div>
-                  <div class="set-control"><input type="range" id="cfgTemp" min="0" max="2" step="0.05" oninput="document.getElementById('tempVal').textContent=this.value"><span id="tempVal" style="color:var(--cyan);font-size:11px;width:28px;text-align:right">0.2</span></div>
-                </div>
-                <div class="set-row">
-                  <div class="set-label">最大输出 tokens <span class="fx-badge" data-fx="ai.max_tokens"></span><small>单次生成上限</small></div>
-                  <div class="set-control"><input type="number" id="cfgTokens" min="100" max="32000" step="100" style="width:92px" onchange="saveCfg('ai.max_tokens',parseInt(this.value))"></div>
-                </div>
-                <div class="set-row">
-                  <div class="set-label">每页知识要点 <span class="fx-badge" data-fx="ai.points_per_page"></span><small>生成知识页的要点数量</small></div>
-                  <div class="set-control"><input type="number" id="cfgPoints" min="1" max="20" style="width:72px" onchange="saveCfg('ai.points_per_page',parseInt(this.value))"></div>
-                </div>
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>输出</h3><span class="sub">改完下一次生成生效</span></div>
+            <div>
+              <div class="set-row">
+                <div class="set-label">稳定程度 <span class="fx-badge" data-fx="ai.temperature"></span><small>越低越稳、越贴原话；0.2 就够</small></div>
+                <div class="set-control"><input type="range" id="cfgTemp" min="0" max="2" step="0.05" oninput="document.getElementById('tempVal').textContent=this.value"><span id="tempVal" style="color:var(--cyan);font-size:11px;width:28px;text-align:right">0.2</span></div>
               </div>
-            </div>
-            <div class="card">
-              <div class="card-hd"><h3><span class="bar"></span>批处理</h3><span class="sub">夜间自动任务读取</span></div>
-              <div>
+              <div class="set-row">
+                <div class="set-label">一次最多输出 <span class="fx-badge" data-fx="ai.max_tokens"></span><small>tokens；太小会被截断</small></div>
+                <div class="set-control"><input type="number" id="cfgTokens" min="100" max="32000" step="100" style="width:92px" onchange="saveCfg('ai.max_tokens',parseInt(this.value))"></div>
+              </div>
+              <div class="set-row">
+                <div class="set-label">每页几条要点 <span class="fx-badge" data-fx="ai.points_per_page"></span><small>知识页一页写几条</small></div>
+                <div class="set-control"><input type="number" id="cfgPoints" min="1" max="20" style="width:72px" onchange="saveCfg('ai.points_per_page',parseInt(this.value))"></div>
+              </div>
+              <details class="adv">
+                <summary>高级：每轮处理多少（夜间任务用）</summary>
                 <div class="set-row">
-                  <div class="set-label">文档批大小 <span class="fx-badge" data-fx="schedule.doc_batch"></span><small>每轮编译文档数量</small></div>
+                  <div class="set-label">文档批大小 <span class="fx-badge" data-fx="schedule.doc_batch"></span><small>每轮编译几份</small></div>
                   <div class="set-control"><input type="number" id="cfgDocBatch" min="1" max="1000" style="width:80px" onchange="saveCfg('schedule.doc_batch',parseInt(this.value))"></div>
                 </div>
                 <div class="set-row">
-                  <div class="set-label">知识页批量 <span class="fx-badge" data-fx="schedule.kpage_batch"></span><small>夜间每轮生成上限</small></div>
+                  <div class="set-label">知识页批量 <span class="fx-badge" data-fx="schedule.kpage_batch"></span><small>每轮最多生成几页</small></div>
                   <div class="set-control"><input type="number" id="cfgKpageBatch" min="1" max="1000" style="width:80px" onchange="saveCfg('schedule.kpage_batch',parseInt(this.value))"></div>
                 </div>
-              </div>
+              </details>
             </div>
           </div>
         </div>
 
-        <!-- 04 自动任务 -->
+        <!-- 自动任务：夜里自己编译、定时同步对话 -->
         <div class="set-panel" data-sec="task">
           <div class="sp-head">
-            <div><h2>自动任务</h2><p>夜间编译窗口 · 对话自动同步</p></div>
+            <div><h2>自动任务</h2><p>夜里自己编译、定时同步对话 · 不用人盯</p></div>
           </div>
           <div class="set-grid">
             <div class="card">
-              <div class="card-hd"><h3><span class="bar"></span>夜间调度</h3><span class="sub" id="schedBadge">-</span></div>
+              <div class="card-hd"><h3><span class="bar"></span>夜间自动编译</h3><span class="sub" id="schedBadge">-</span></div>
               <div>
                 <div class="set-row">
-                  <div class="set-label">夜间编译 <span class="fx-badge" data-fx="schedule.enable_night"></span><small>在时间窗口内自动编译文档</small></div>
+                  <div class="set-label">夜里自动编译 <span class="fx-badge" data-fx="schedule.enable_night"></span><small>到点把新文档编成知识点</small></div>
                   <div class="set-control"><div class="switch" id="swNight" onclick="toggleCfg('schedule.enable_night',this)"></div></div>
                 </div>
                 <div class="set-row">
-                  <div class="set-label">开始时间 <span class="fx-badge" data-fx="schedule.night_start"></span><small>Night start</small></div>
-                  <div class="set-control"><input type="time" id="cfgNightStart" onchange="saveCfg('schedule.night_start',this.value)"></div>
+                  <div class="set-label">几点到几点 <span class="fx-badge" data-fx="schedule.night_start"></span><small>窗口内放开跑，窗口外轻轻跑</small></div>
+                  <div class="set-control"><input type="time" id="cfgNightStart" onchange="saveCfg('schedule.night_start',this.value)"><span class="dim" style="font-size:11px">—</span><input type="time" id="cfgNightEnd" onchange="saveCfg('schedule.night_end',this.value)"></div>
                 </div>
                 <div class="set-row">
-                  <div class="set-label">结束时间 <span class="fx-badge" data-fx="schedule.night_end"></span><small>Night end</small></div>
-                  <div class="set-control"><input type="time" id="cfgNightEnd" onchange="saveCfg('schedule.night_end',this.value)"></div>
-                </div>
-                <div class="set-row">
-                  <div class="set-label">知识页生成 <span class="fx-badge" data-fx="schedule.enable_kpage"></span><small>夜间自动生成知识页</small></div>
+                  <div class="set-label">顺带生成知识页 <span class="fx-badge" data-fx="schedule.enable_kpage"></span><small>编完再总结成一页页知识</small></div>
                   <div class="set-control"><div class="switch" id="swKpage" onclick="toggleCfg('schedule.enable_kpage',this)"></div></div>
                 </div>
               </div>
             </div>
             <div class="card">
-              <div class="card-hd"><h3><span class="bar"></span>对话同步</h3><span class="sub">OpenClaw 对话归档</span></div>
+              <div class="card-hd"><h3><span class="bar"></span>对话自动同步</h3><span class="sub">豆包 / 巴比 / DSH</span></div>
               <div>
                 <div class="set-row">
-                  <div class="set-label">自动同步 <span class="fx-badge" data-fx="conversation.auto_sync"></span><small>定时同步历史对话</small></div>
+                  <div class="set-label">自动同步 <span class="fx-badge" data-fx="conversation.auto_sync"></span><small>把新聊的内容收进对话记录</small></div>
                   <div class="set-control"><div class="switch" id="swConvSync" onclick="toggleCfg('conversation.auto_sync',this)"></div></div>
                 </div>
                 <div class="set-row">
-                  <div class="set-label">同步间隔 <span class="fx-badge" data-fx="conversation.sync_interval_min"></span><small>分钟；未到间隔则跳过本轮</small></div>
+                  <div class="set-label">多久同步一次 <span class="fx-badge" data-fx="conversation.sync_interval_min"></span><small>分钟；没到点就跳过</small></div>
                   <div class="set-control"><input type="number" id="cfgSyncMin" min="1" max="1440" style="width:70px" onchange="saveCfg('conversation.sync_interval_min',parseInt(this.value))"></div>
                 </div>
-                <div class="set-row">
-                  <div class="set-label">抽取决策 <span class="fx-badge" data-fx="conversation.extract_decisions"></span><small>从对话中识别已做的决定</small></div>
-                  <div class="set-control"><div class="switch" id="swExtractD" onclick="toggleCfg('conversation.extract_decisions',this)"></div></div>
-                </div>
-                <div class="set-row">
-                  <div class="set-label">抽取想法 <span class="fx-badge" data-fx="conversation.extract_ideas"></span><small>从对话中识别建议与设想</small></div>
-                  <div class="set-control"><div class="switch" id="swExtractI" onclick="toggleCfg('conversation.extract_ideas',this)"></div></div>
-                </div>
+                <details class="adv">
+                  <summary>高级：顺带抽出决定和想法</summary>
+                  <div class="set-row">
+                    <div class="set-label">抽取决策 <span class="fx-badge" data-fx="conversation.extract_decisions"></span><small>识别聊定的结论</small></div>
+                    <div class="set-control"><div class="switch" id="swExtractD" onclick="toggleCfg('conversation.extract_decisions',this)"></div></div>
+                  </div>
+                  <div class="set-row">
+                    <div class="set-label">抽取想法 <span class="fx-badge" data-fx="conversation.extract_ideas"></span><small>识别建议与设想</small></div>
+                    <div class="set-control"><div class="switch" id="swExtractI" onclick="toggleCfg('conversation.extract_ideas',this)"></div></div>
+                  </div>
+                </details>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 05 图谱与关联 -->
+        <!-- 知识图谱：知识点自己连线、图上放多少 -->
         <div class="set-panel" data-sec="graph">
           <div class="sp-head">
-            <div><h2>图谱与关联</h2><p>知识网络怎么连、图上展示多少、多久刷新</p></div>
+            <div><h2>知识图谱</h2><p>知识点之间自己连线 · 图上一屏放多少</p></div>
           </div>
           <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>图谱与关联</h3><span class="sub">knowledge_evolve / 图谱页读取</span></div>
-            <div class="set-grid" style="gap:0 24px">
-              <div>
-                <div class="set-row">
-                  <div class="set-label">自动关联 <span class="fx-badge" data-fx="graph.auto_link"></span><small>自动发现知识页之间的关联</small></div>
-                  <div class="set-control"><div class="switch" id="swAutoLink" onclick="toggleCfg('graph.auto_link',this)"></div></div>
-                </div>
-                <div class="set-row">
-                  <div class="set-label">关联阈值 <span class="fx-badge" data-fx="graph.link_threshold"></span><small>相似度高于阈值才建立关联</small></div>
-                  <div class="set-control"><input type="range" id="cfgThreshold" min="0" max="1" step="0.01" oninput="document.getElementById('thVal').textContent=this.value"><span id="thVal" style="color:var(--cyan);font-size:11px;width:34px;text-align:right">0.72</span></div>
-                </div>
+            <div class="card-hd"><h3><span class="bar"></span>连线</h3><span class="sub">新知识页进来时自动找相近的</span></div>
+            <div>
+              <div class="set-row">
+                <div class="set-label">自动关联 <span class="fx-badge" data-fx="graph.auto_link"></span><small>新的知识页自动连到相近的页</small></div>
+                <div class="set-control"><div class="switch" id="swAutoLink" onclick="toggleCfg('graph.auto_link',this)"></div></div>
               </div>
-              <div>
+              <div class="set-row">
+                <div class="set-label">关联松紧 <span class="fx-badge" data-fx="graph.link_threshold"></span><small>越高越严，只连很像的</small></div>
+                <div class="set-control"><input type="range" id="cfgThreshold" min="0" max="1" step="0.01" oninput="document.getElementById('thVal').textContent=this.value"><span id="thVal" style="color:var(--cyan);font-size:11px;width:34px;text-align:right">0.72</span></div>
+              </div>
+              <details class="adv">
+                <summary>高级：图上一屏放多少、多久刷新</summary>
                 <div class="set-row">
-                  <div class="set-label">图谱展示上限 <span class="fx-badge" data-fx="graph.max_nodes_display"></span><small>0 表示不限制；刷新图谱页生效</small></div>
+                  <div class="set-label">最多显示几个点 <span class="fx-badge" data-fx="graph.max_nodes_display"></span><small>0 = 不限制</small></div>
                   <div class="set-control"><input type="number" id="cfgMaxNodes" min="0" max="100000" step="100" style="width:86px" onchange="saveCfg('graph.max_nodes_display',parseInt(this.value))"></div>
                 </div>
                 <div class="set-row">
-                  <div class="set-label">刷新间隔 <span class="fx-badge" data-fx="graph.refresh_interval"></span><small>停留在图谱页时的增量刷新（毫秒）</small></div>
+                  <div class="set-label">多久刷新 <span class="fx-badge" data-fx="graph.refresh_interval"></span><small>毫秒；停着看图时增量刷新</small></div>
                   <div class="set-control"><input type="number" id="cfgRefresh" min="1000" max="3600000" step="1000" style="width:90px" onchange="saveCfg('graph.refresh_interval',parseInt(this.value))"></div>
                 </div>
-              </div>
+              </details>
             </div>
           </div>
         </div>
 
-        <!-- 06 上传与文档 -->
+        <!-- 文件上传：电脑里的文件/文件夹（用户 2026-12-13：「电脑里面的叫文件夹上传」）。
+             NAS 上的目录不在这里，走「目录同步」。 -->
         <div class="set-panel" data-sec="files">
           <div class="sp-head">
-            <div><h2>上传与文档</h2><p>收件箱 · 文档目录 · 自动入库</p></div>
+            <div><h2>文件上传</h2><p>从电脑传文件或整个文件夹 · 传完自动入库</p></div>
           </div>
           <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>文件上传</h3><span class="sub">拖拽或点击</span></div>
+            <div class="card-hd"><h3><span class="bar"></span>从电脑传</h3><span class="sub">拖进来，或点下面的按钮</span></div>
             <div>
               <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()"
                 ondragover="event.preventDefault();this.classList.add('drag')"
                 ondragleave="this.classList.remove('drag')" ondrop="handleDrop(event)">
                 <div class="dz-ico">⇧</div>
-                <div class="dz-t">拖拽文件到此处，或点击选择</div>
-                <div class="dz-s">支持 PDF / Word / Excel / PPT / Markdown · 单文件 ≤100MB</div>
+                <div class="dz-t">拖文件 / 整个文件夹到这里</div>
+                <div class="dz-s">PDF / Word / Excel / PPT / Markdown · 单文件 ≤100MB</div>
               </div>
-              <input type="file" id="fileInput" multiple style="display:none" onchange="handleFiles(this.files)">
-              <div id="uploadStatus" style="margin-top:10px;font-size:11px;color:var(--dim);min-height:16px"></div>
-              <div class="set-row" style="margin-top:8px">
-                <div class="set-label">自动入库 <span class="fx-badge" data-fx="upload.auto_ingest"></span><small>关闭后只移动文件，不自动向量入库</small></div>
+              <input type="file" id="fileInput" multiple style="display:none" onchange="setUploadFiles(this.files)">
+              <input type="file" id="dirInput" webkitdirectory directory multiple style="display:none" onchange="setUploadFolder(this)">
+              <div class="set-up-acts">
+                <button class="btn" onclick="document.getElementById('fileInput').click()">📄 选文件</button>
+                <button class="btn" onclick="document.getElementById('dirInput').click()">📁 选文件夹</button>
+                <span id="uploadStatus" style="font-size:11px;color:var(--dim);min-height:16px"></span>
+              </div>
+              <div class="set-row" style="margin-top:10px">
+                <div class="set-label">自动入库 <span class="fx-badge" data-fx="upload.auto_ingest"></span><small>关掉只搬文件，不进索引</small></div>
                 <div class="set-control"><div class="switch" id="swAutoIngest" onclick="toggleCfg('upload.auto_ingest',this)"></div></div>
               </div>
               <div class="set-row">
-                <div class="set-label">保留原件 <span class="fx-badge" data-fx="upload.keep_original"></span><small>入库后是否在 sources/年月 保留副本</small></div>
+                <div class="set-label">保留原件 <span class="fx-badge" data-fx="upload.keep_original"></span><small>入库后另存一份到 sources/年月</small></div>
                 <div class="set-control"><div class="switch" id="swKeepOriginal" onclick="toggleCfg('upload.keep_original',this)"></div></div>
               </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><h3><span class="bar"></span>存到哪</h3><span class="sub">先落收件箱，后台搬进文档库</span></div>
+            <div>
               <div class="set-row">
-                <div class="set-label">收件箱 <span class="fx-badge" data-fx="upload.inbox_dir"></span><small>上传先落到这里，再移入文档库</small></div>
+                <div class="set-label">收件箱 <span class="fx-badge" data-fx="upload.inbox_dir"></span><small>上传先到这里</small></div>
                 <div class="set-control">
                   <span class="mono path-text" id="inboxPath" title="-">-</span>
-                  <button class="btn sm" onclick="showOpenHint('inbox')">打开提示</button>
+                  <button class="btn sm" onclick="showOpenHint('inbox')">路径</button>
                 </div>
               </div>
               <div class="set-row">
-                <div class="set-label">文档目录 <span class="fx-badge" data-fx="upload.doc_dir"></span><small>编译/知识页生成的原文来源</small></div>
+                <div class="set-label">文档库 <span class="fx-badge" data-fx="upload.doc_dir"></span><small>编译/知识页的原文来源</small></div>
                 <div class="set-control">
                   <span class="mono path-text" id="docPath" title="-">-</span>
-                  <button class="btn sm" onclick="showOpenHint('doc')">打开提示</button>
+                  <button class="btn sm" onclick="showOpenHint('doc')">路径</button>
                 </div>
               </div>
+              <div class="ds-note">NAS 上已经有一整批目录？不用一个个传——挂到「目录同步」里，到点自己进来。</div>
+              <div class="sp-act" style="justify-content:flex-start;margin-top:9px"><button class="btn sm primary" onclick="setSec('dirsync',1)">去目录同步 →</button></div>
             </div>
           </div>
         </div>
 
-        <!-- 07 移动端配置 -->
+        <!-- 手机与配对：微信扫码 / 飞书 / 企微 -->
         <div class="set-panel" data-sec="mobile">
           <div class="sp-head">
-            <div><h2>移动端配置</h2><p>手机接入 · 微信扫码配对 / 飞书 / 企业微信 / QQ</p></div>
+            <div><h2>手机与配对</h2><p>手机怎么用 · 微信扫码 / 飞书 / 企业微信</p></div>
             <div class="sp-act"><button class="btn sm" onclick="mbLoad(true)">⟳ 刷新</button></div>
           </div>
           <div class="card">
             <div class="card-hd">
-              <h3><span class="bar"></span>移动端配置</h3>
+              <h3><span class="bar"></span>渠道</h3>
               <div class="pill-row"><span class="sub" id="mbHint">点「扫一扫配对」，手机扫一下就连上</span></div>
             </div>
             <div id="mbChannels" class="mb-grid"><div class="loading"><span class="spinner"></span>读取渠道状态...</div></div>
@@ -2205,15 +2290,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
           </div>
         </div>
 
-        <!-- 08 对话记录同步 -->
+        <!-- 对话记录：豆包 / 巴比 / DSH 的聊天怎么进来 -->
         <div class="set-panel" data-sec="convsync">
           <div class="sp-head">
-            <div><h2>对话记录同步</h2><p>豆包 / WorkBuddy / DSH / 微信：数据在哪、同步了没有、一键同步</p></div>
+            <div><h2>对话记录</h2><p>豆包 / 巴比 / DSH：数据在哪、同步没有、一键同步</p></div>
             <div class="sp-act"><button class="btn sm" onclick="csLoad(true)">⟳ 刷新状态</button></div>
           </div>
           <div class="card">
             <div class="card-hd">
-              <h3><span class="bar"></span>对话记录同步</h3>
+              <h3><span class="bar"></span>来源</h3>
               <div class="pill-row"><span class="sub" id="csHint">四个来源各自独立，点「立即同步」只跑当前这一个</span></div>
             </div>
             <div id="convSyncBox" class="cs-grid"><div class="loading"><span class="spinner"></span>读取同步状态...</div></div>
@@ -2221,10 +2306,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
           </div>
         </div>
 
-        <!-- 09 技能库 -->
+        <!-- 技能库：干活前先读的「打法」 -->
         <div class="set-panel" data-sec="skills" id="skills">
           <div class="sp-head">
-            <div><h2>技能库</h2><p>它干活前先读的「打法」：写制度/公文/方案、做 PPT、做台账、质检… 开一个就多一门手艺</p></div>
+            <div><h2>技能库</h2><p>干活前先读的「打法」· 开一个多一门手艺</p></div>
             <div class="sp-act">
               <button class="btn sm primary" onclick="skEdit('')">＋ 新建技能</button>
               <button class="btn sm" onclick="skImportPick()">导入技能包</button>
@@ -2237,32 +2322,28 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
             <div class="card-hd"><h3><span class="bar"></span>已装的技能</h3><span class="sub" id="skSummary">-</span></div>
             <div id="skillGrid" class="sk-grid"><div class="loading"><span class="spinner"></span>读取技能库...</div></div>
             <div class="sk-note">
-              技能就是 <code>skills/</code> 里的一份 markdown：写清骨架、写法、禁令、自检清单。它每轮把「有哪几个、各管什么」挂在系统提示里，
-              你说的话命中触发词就把那一份正文直接注入本轮——不用你记命令，说「写一份××制度」就会用《制度起草》。
-              「对话页上点「技能」」可以指名用哪一个。自建的技能存 <code>data/agent/skills/</code>，不进 git；关掉只是不加载，文件不动。<br>
-              技能可以是<b>一份 md</b>，也可以是<b>一个包</b>（<code>SKILL.md</code> + <code>chapters/</code> + <code>references/</code>）——
-              从书或资料集提炼出来的就是包：总纲常驻，章节按需读。<b>导入包</b>支持 zip（GitHub 仓库 zip 也行），
-              <b>书 → 技能</b>是把一本 docx/pdf 直接变成这样一个包。
+              一个技能 = 一份 md（骨架 / 写法 / 禁令 / 自检清单）。命中触发词就自动加载，不用记命令；
+              也能是一个包（<code>SKILL.md</code> + 章节），从书里提炼时用。自建的存 <code>data/agent/skills/</code>，关掉只是不加载。
             </div>
           </div>
         </div>
 
-        <!-- 10 关于与版权 -->
+        <!-- 关于与版权（最后一项） -->
         <div class="set-panel" data-sec="about">
           <div class="sp-head">
-            <div><h2>关于与版权</h2><p>作者 · 归属 · 版本 · 许可证</p></div>
+            <div><h2>关于与版权</h2><p>作者 · 版本 · 归属</p></div>
           </div>
           <div class="card" id="aboutCard">
             <div class="card-hd"><h3><span class="bar"></span>关于本系统</h3><span class="sub">版权信息</span></div>
             <table class="kv" style="width:100%;font-size:13px">
               <tr><td style="width:96px;color:var(--dim2)">作者</td><td><b>方志宁</b></td></tr>
               <tr><td style="color:var(--dim2)">版权</td><td><b>© 2026 方志宁 · 知识中枢</b>（保留所有权利 All rights reserved）</td></tr>
-              <tr><td style="color:var(--dim2)">系统</td><td>知识中枢 · LLM Wiki Platform（自建，运行在本人私有 NAS 上）</td></tr>
+              <tr><td style="color:var(--dim2)">系统</td><td>知识中枢 · LLM Wiki Platform（自建，跑在本人私有 NAS 上）</td></tr>
               <tr><td style="color:var(--dim2)">版本</td><td id="aboutVer" class="mono">-</td></tr>
-              <tr><td style="color:var(--dim2)">联系</td><td><b>微信 fangzn600795</b>（如另有手机号，可用环境变量 <code>KB_MOBILE</code> 加上）</td></tr>
-              <tr><td style="color:var(--dim2)">归属</td><td>本系统及其全部代码、页面、模板、生成的文档，著作权归作者所有；未经作者书面同意，不得复制、转售或以作者名义对外发布。<br>
-                更换交付人只需在服务环境里设 <code>KB_OWNER</code>（署名）／<code>KB_ORG</code>（单位）／<code>KB_VERSION</code>（版本），页脚与文档属性会跟着变。</td></tr>
-              <tr><td style="color:var(--dim2)">生成物署名</td><td>系统导出的 Word / PPT 在“文档属性 → 作者/最后修改者”里写入作者名，并标注由本系统生成。</td></tr>
+              <tr><td style="color:var(--dim2)">联系</td><td><b>微信 fangzn600795</b></td></tr>
+              <tr><td style="color:var(--dim2)">归属</td><td>代码、页面、模板与生成文档的著作权归作者；未经书面同意不得复制、转售或以作者名义发布。
+                换交付人只需设 <code>KB_OWNER</code> / <code>KB_ORG</code> / <code>KB_VERSION</code>。</td></tr>
+              <tr><td style="color:var(--dim2)">生成物署名</td><td>导出的 Word / PPT 会把作者写进「文档属性」。</td></tr>
             </table>
           </div>
           <div class="card settings-footer">
@@ -2271,10 +2352,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
           </div>
         </div>
 
-        <!-- 11 采集设置（用户 2026-12-13：采集相关的东西单独一面，放系统设置最后一节） -->
+        <!-- 网络采集：每个库从哪采、采什么、多久采一次 -->
         <div class="set-panel" data-sec="collect">
           <div class="sp-head">
-            <div><h2>采集设置</h2><p>采哪几个库 · 从哪采 · 什么算相关 · 多久采一次 · 增量更新怎么比</p></div>
+            <div><h2>网络采集</h2><p>每个库从哪采、采什么、多久采一次 · 改完保存就对这一库生效</p></div>
             <div class="sp-act">
               <button class="btn sm" onclick="extRun('')">▶ 立即采集全部</button>
               <button class="btn sm" onclick="openExtlib()">打开采集库 · 审核</button>
@@ -2387,9 +2468,12 @@ let CURRENT_PAGE='agent';
    真正有哪些节写在 #setSubNav（HTML）里，这里只管三件事：
    显示哪一节（.set-panel.on）、高亮哪一项、分项展开/收起（记住上一次的选择）。
    ===================================================================== */
-const SET_SECS=[['general','通用设置'],['model','模型服务'],['gen','生成参数'],['task','自动任务'],
-  ['graph','图谱与关联'],['files','上传与文档'],['mobile','移动端配置'],['convsync','对话记录同步'],
-  ['skills','技能库'],['about','关于与版权'],['collect','采集设置']];
+/* 顺序 = 数据怎么流进来 → 怎么变成知识 → 什么时候自己跑 → 关于。
+   2026-12-13 用户：「左边的子菜单顺序不合理，仔细按逻辑关系调整」。 */
+const SET_SECS=[['general','概览'],
+  ['dirsync','目录同步'],['files','文件上传'],['collect','网络采集'],['convsync','对话记录'],
+  ['model','模型服务'],['gen','生成设置'],['graph','知识图谱'],
+  ['task','自动任务'],['skills','技能库'],['mobile','手机与配对'],['about','关于与版权']];
 let SET_SEC='general', SET_SUB_OPEN=false;
 try{window.SET_SECS=SET_SECS;}catch(e){}   /* 巡检工具要从外面读分项清单 */
 try{
@@ -2424,9 +2508,9 @@ function setSec(k,expand){
   if(CURRENT_PAGE!=='settings'){go('settings',document.querySelector('.nav-item[data-page=settings]'));return;}
   document.querySelectorAll('#v-settings .set-panel').forEach(function(p){p.classList.toggle('on',p.dataset.sec===k);});
   document.querySelectorAll('#setSubNav .nav-sub-item').forEach(function(x){x.classList.toggle('active',x.dataset.sec===k);});
-  /* 采集设置有自己的一份保存/载入，顶部全局「保存全部」在这一节只会误导 —— 这一节收起它 */
+  /* 采集设置 / 目录同步各有自己的一份保存，顶部全局「保存全部」在这两节只会误导 —— 收起它 */
   const vs=$('v-settings');
-  if(vs)vs.classList.toggle('no-toolbar',k==='collect');
+  if(vs)vs.classList.toggle('no-toolbar',k==='collect'||k==='dirsync');
   const act=document.querySelector('#setSubNav .nav-sub-item.active');
   if(act&&act.scrollIntoView)act.scrollIntoView({block:'nearest'});
   const t=SET_SECS.filter(x=>x[0]===k)[0]||SET_SECS[0];
@@ -2434,6 +2518,8 @@ function setSec(k,expand){
   const ca=$('contentArea'); if(ca)ca.scrollTop=0;
   /* 采集设置第一次点开才去读接口，没点过就不占带宽 */
   if(k==='collect'){ if(!EXT_EDIT)extLoad(true); else if(!EXT_BOUND)extBindOnce(); }
+  /* 目录同步同理：点开才读，没挂过也不占带宽 */
+  if(k==='dirsync')dsLoad();
 }
 
 const $=id=>document.getElementById(id);
@@ -7885,6 +7971,190 @@ function copyText(t){
     else{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('路径已复制','ok');}
   }catch(e){toast('复制失败：'+e.message,'err');}
 }
+/* =====================================================================
+   目录同步（系统设置 → 目录同步）  2026-12-13
+   ---------------------------------------------------------------------
+   用户原话：「文件上传这个地方，应该怎么设置可以上传目录？或者是指定目录，
+     或者是可以同时指多个目录上传……这个指定目录主要是指定 NAS 里面的目录，
+     而不是指定电脑里边的目录，电脑里面的叫文件夹上传。」
+   所以这一节只干一件事：挂 NAS 目录（可多个），各自按频率增量同步。
+   扫描在 dirsync.py（cron 与页面共用），这里只负责列 / 加（带目录浏览）/ 改 / 删 / 立即同步。
+   ===================================================================== */
+let DS=null, DS_BR={path:'',parent:'',dirs:[]}, DS_EDIT='', DS_POLL=null;
+
+function dsFreqText(m){
+  m=Number(m||0);
+  if(!m)return '只手动';
+  if(m<60)return '每 '+m+' 分钟';
+  if(m<1440)return '每 '+(Math.round(m/60*10)/10)+' 小时';
+  return '每 '+(Math.round(m/1440*10)/10)+' 天';
+}
+function dsAgo(s){
+  if(!s)return '';
+  const t=new Date(String(s).replace(' ','T')).getTime();
+  if(!t||isNaN(t))return String(s).slice(5,16);
+  const d=Math.max(0,(Date.now()-t)/1000);
+  if(d<60)return '刚刚';
+  if(d<3600)return Math.floor(d/60)+' 分钟前';
+  if(d<86400)return Math.floor(d/3600)+' 小时前';
+  return String(s).slice(5,16);
+}
+async function dsLoad(){
+  try{
+    DS=await api('/api/dirsync');
+  }catch(e){
+    const b=$('dsList');
+    if(b)b.innerHTML='<div class="ds-empty" style="color:#ff9b9b">读取失败：'+esc(e.message)+'</div>';
+    return;
+  }
+  dsRender();
+  clearInterval(DS_POLL);
+  if(DS&&DS.running){
+    DS_POLL=setInterval(function(){
+      if(CURRENT_PAGE!=='settings'||!$('dsList')){clearInterval(DS_POLL);return;}
+      dsLoad();
+    },3000);
+  }
+}
+function dsRender(){
+  const box=$('dsList');if(!box)return;
+  const list=(DS&&DS.sources)||[];
+  const sum=$('dsSummary');
+  if(sum)sum.textContent=list.length?(list.length+' 个目录 · '+list.filter(s=>s.enabled).length+' 个开着'):'还没有';
+  const running=(DS&&DS.running)
+    ?'<div class="ds-empty" style="text-align:left;padding:2px 2px 8px"><span class="spinner" style="width:11px;height:11px;display:inline-block;vertical-align:-1px"></span> 正在同步…（只搬新增/改过的文件，没改的跳过）</div>'
+    :'';
+  if(!list.length){
+    box.innerHTML=running+'<div class="ds-empty">还没有挂目录。点右上角「＋ 添加目录」，选一个 NAS 上的文件夹（例如 <span class="mono">/vol2/共享/制度文件</span>）。</div>';
+    return;
+  }
+  box.innerHTML=running+list.map(dsCard).join('');
+}
+function dsCard(s){
+  const r=s.last_result||{};
+  const bits=[];
+  if(r.at){
+    bits.push('上次 '+dsAgo(r.at));
+    if(Number(r.copied))bits.push('搬进 <b>'+(Number(r.new)||0)+'</b> 新 · <b>'+(Number(r.updated)||0)+'</b> 更新');
+    else if(r.scanned!=null)bits.push('没有变化');
+    bits.push('共 <b>'+(r.scanned||0)+'</b> 个文档');
+    if(r.remaining)bits.push('还有 '+r.remaining+' 个下一轮');
+  }
+  if(r.errors&&r.errors.length)bits.push('<span style="color:#ff9b9b">'+esc(r.errors[0])+'</span>');
+  return '<div class="ds-src'+(s.enabled?'':' off')+'">'
+    +'<div class="ds-ico">▤</div>'
+    +'<div class="ds-main">'
+    +'<div class="ds-name">'+esc(s.label)
+    +(s.enabled?'<span class="ds-badge on">开着</span>':'<span class="ds-badge">已暂停</span>')
+    +'<span class="ds-badge">'+(s.recursive?'含子目录':'只看这一层')+'</span>'
+    +'<span class="ds-badge">'+esc(dsFreqText(s.recheck_min))+'</span></div>'
+    +'<div class="ds-path" title="'+esc(s.path)+'">'+esc(s.path)+'</div>'
+    +'<div class="ds-meta">'+(bits.join(' · ')||'还没同步过')+'</div>'
+    +'</div>'
+    +'<div class="ds-acts">'
+    +'<button class="btn sm primary" onclick="dsScan(\''+esc(s.id)+'\')">同步</button>'
+    +'<button class="btn sm" onclick="dsEdit(\''+esc(s.id)+'\')">改</button>'
+    +'<button class="btn sm danger" onclick="dsRemove(\''+esc(s.id)+'\')">删</button>'
+    +'</div></div>';
+}
+function dsAdd(){ DS_EDIT=''; openModal('添加 NAS 目录',dsForm(null),[{t:'保存并开始同步',cls:'primary',fn:()=>dsSave()}]); }
+function dsEdit(id){
+  const s=((DS&&DS.sources)||[]).filter(x=>x.id===id)[0];
+  if(!s)return;
+  DS_EDIT=id;
+  openModal('改同步目录',dsForm(s),[{t:'保存',cls:'primary',fn:()=>dsSave()}]);
+}
+function dsForm(s){
+  s=s||{};
+  const roots=((DS&&DS.roots)||[]).join(' · ');
+  return '<div style="display:flex;flex-direction:column;gap:11px">'
+    +'<label class="set-label" style="margin:0">NAS 上的目录<small>只能选数据盘（'+esc(roots)+'）里的目录</small></label>'
+    +'<div style="display:flex;gap:7px;align-items:center">'
+    +'<input id="dsPath" value="'+esc(s.path||'')+'" placeholder="/vol2/共享/制度文件" style="flex:1;min-width:0;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#cfe3f7;padding:8px 10px;font-size:12px;font-family:ui-monospace,Menlo,monospace">'
+    +'<button class="btn sm" type="button" onclick="dsBrowse(\'\')">浏览…</button>'
+    +'</div>'
+    +'<div id="dsBrowse" style="display:none"></div>'
+    +'<label class="set-label" style="margin:0">在知识库里叫什么<small>不填就用目录名</small></label>'
+    +'<input id="dsLabel" value="'+esc(s.label||'')+'" placeholder="制度文件" style="background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#cfe3f7;padding:8px 10px;font-size:12px">'
+    +'<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:#9db2c8">'
+    +'<label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="dsRec" '+(s.recursive!==false?'checked':'')+' style="accent-color:#4dabf7"> 含子目录</label>'
+    +(s.id?'<label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="dsOn" '+(s.enabled!==false?'checked':'')+' style="accent-color:#4dabf7"> 启用（关掉只是不自动扫）</label>':'')
+    +'</div>'
+    +'<label class="set-label" style="margin:0">多久检查一次<select id="dsFreq" style="background:#0c1320;border:1px solid var(--line);color:#9ecbf5;border-radius:8px;padding:7px 9px;font-size:12px;margin-top:5px">'
+    +[['10','每 10 分钟'],['60','每小时'],['360','每 6 小时'],['1440','每天'],['0','只手动']].map(([v,t])=>
+      '<option value="'+v+'" '+(String(s.recheck_min==null?60:s.recheck_min)===v?'selected':'')+'>'+t+'</option>').join('')
+    +'</select></label>'
+    +'<div class="ds-note" style="margin:0">先把目录挂上，点「同步」会立刻扫一遍；之后按上面的频率自己扫。只认 PDF / Word / Excel / PPT / Markdown 这些能解析的文档。</div>'
+    +'</div>';
+}
+async function dsBrowse(path){
+  const box=$('dsBrowse');if(!box)return;
+  box.style.display='block';
+  try{
+    const d=await api('/api/dirsync/browse'+(path?('?path='+encodeURIComponent(path)):''));
+    DS_BR=d;
+    let h='<div class="ds-browse"><div class="ds-crumb">';
+    if(d.path){
+      if(d.parent)h+='<span class="up" onclick="dsBrowseUp()">← 上一级</span>';
+      h+='<span style="flex:1" title="'+esc(d.path)+'">'+esc(d.path)+'</span>';
+      h+='<button class="btn sm" onclick="dsPickHere()">就选这里</button>';
+    }else{
+      h+='<span style="flex:1">点一个目录进去选</span>';
+    }
+    h+='</div><div class="ds-dirs">';
+    (d.dirs||[]).forEach(function(x,i){
+      h+='<div class="ds-dir" onclick="dsBrowseAt('+i+')"><span>▸</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.name)+'</span><span class="n">'+(x.files?x.files+' 个文档':'')+'</span></div>';
+    });
+    if(!(d.dirs||[]).length)h+='<div class="ds-empty">这一层没有子目录</div>';
+    h+='</div></div>';
+    box.innerHTML=h;
+  }catch(e){
+    box.innerHTML='<div class="ds-browse"><div class="ds-empty" style="color:#ff9b9b">'+esc(e.message)+'</div></div>';
+  }
+}
+function dsBrowseAt(i){const x=(DS_BR.dirs||[])[i];if(x)dsBrowse(x.path);}
+function dsBrowseUp(){if(DS_BR.parent)dsBrowse(DS_BR.parent);}
+function dsPickHere(){
+  if(!DS_BR.path)return toast('先点进一个目录','err');
+  const p=$('dsPath');if(p)p.value=DS_BR.path;
+  const b=$('dsBrowse');if(b)b.style.display='none';
+}
+async function dsSave(){
+  const path=($('dsPath')?.value||'').trim();
+  if(!path)return toast('请选一个 NAS 目录','err');
+  const body={
+    path:path,
+    label:($('dsLabel')?.value||'').trim(),
+    recursive:!!($('dsRec')&&$('dsRec').checked),
+    recheck_min:parseInt(($('dsFreq')?.value||'60'),10)||0
+  };
+  if($('dsOn'))body.enabled=!!$('dsOn').checked;
+  try{
+    const r=DS_EDIT?await api('/api/dirsync/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({id:DS_EDIT},body))})
+                   :await api('/api/dirsync/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    closeModal();
+    DS=r;dsRender();
+    toast(DS_EDIT?'已保存':'已添加，正在扫第一遍…','ok');
+    dsLoad();dsScan(DS_EDIT?DS_EDIT:'');
+    DS_EDIT='';
+  }catch(e){toast(e.message,'err');}
+}
+async function dsRemove(id){
+  const s=((DS&&DS.sources)||[]).filter(x=>x.id===id)[0]||{};
+  if(!confirm('不再同步「'+(s.label||id)+'」？\n\n知识库里已经收进来的文件不会删；只是以后不再从这个目录搬。'))return;
+  try{
+    DS=await api('/api/dirsync/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})});
+    dsRender();toast('已移除','ok');
+  }catch(e){toast('移除失败：'+e.message,'err');}
+}
+async function dsScan(id){
+  try{
+    await api('/api/dirsync/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(id?{id:id}:{})});
+    toast(id?'开始同步这个目录…':'开始同步全部目录…','ok');
+    setTimeout(dsLoad,600);
+  }catch(e){toast('启动失败：'+e.message,'err');}
+}
+function dsScanAll(){dsScan('');}
 /* ---------------- 状态 / 连通性 ---------------- */
 function renderSettingsStatus(st){
   const inv=st.inventory||{},c=inv.counts||{},ks=st.kpages||{},gs=st.graph||{};
@@ -7954,16 +8224,74 @@ async function runTask(task,limit){
     toast('任务已启动：'+r.task,'ok');setTimeout(loadTaskStatus,800);
   }catch(e){if(st)st.innerHTML=`<span style="color:#ff6b6b">启动失败：${esc(e.message)}</span>`;toast('启动失败：'+e.message,'err');}
 }
-function handleDrop(e){e.preventDefault();$('dropzone').classList.remove('drag');handleFiles(e.dataTransfer.files);}
-async function handleFiles(files){
-  if(!files||!files.length)return;
-  const st=$('uploadStatus');st.innerHTML='<span style="color:#4dabf7"><span class="spinner" style="width:12px;height:12px"></span> 上传并解析中...</span>';
-  const fd=new FormData();for(const f of files)fd.append('files',f);
-  try{
-    const r=await api('/api/upload',{method:'POST',body:fd});
-    st.innerHTML=`<span style="color:#51cf66">✓ 已上传 ${r.saved.length} 个 · 入库 ${(r.processed&&r.processed.ingested)||0} 个</span>`;
-    toast('上传成功，已触发入库','ok');loadStats();
-  }catch(e){st.innerHTML=`<span style="color:#ff6b6b">上传失败：${esc(e.message)}</span>`;toast('上传失败：'+e.message,'err');}
+/* =====================================================================
+   文件上传（设置页）：电脑里的文件 / 文件夹
+   ---------------------------------------------------------------------
+   2026-12-13 用户：「电脑里面的叫文件夹上传」——这里两种都给：
+   拖进来（文件夹也能拖，走 webkitGetAsEntry 递归）、选文件、选文件夹（webkitdirectory）。
+   统一走 /api/fs/upload（带相对路径），落到收件箱再交给既有入库流水线；
+   不再用 /api/upload（那条只认平铺文件，文件夹会被拍平）。
+   ===================================================================== */
+function handleDrop(e){
+  e.preventDefault();
+  const dz=$('dropzone');if(dz)dz.classList.remove('drag');
+  const items=[...(e.dataTransfer.items||[])];
+  const hasDir=items.some(it=>it.webkitGetAsEntry&&(it.webkitGetAsEntry()||{}).isDirectory);
+  if(items.length&&(hasDir||items[0].webkitGetAsEntry)){
+    const out=[],jobs=[];
+    items.forEach(it=>{const en=it.webkitGetAsEntry&&it.webkitGetAsEntry();if(en)jobs.push(fsWalkEntry(en,'',out));});
+    Promise.all(jobs).then(()=>{
+      if(out.length)setUploadList(out);
+      else setUploadList([...(e.dataTransfer.files||[])].map(f=>({file:f,rel:f.name})));
+    });
+    return;
+  }
+  setUploadList([...(e.dataTransfer.files||[])].map(f=>({file:f,rel:f.name})));
+}
+function setUploadFiles(files){
+  setUploadList([...(files||[])].map(f=>({file:f,rel:f.name})));
+}
+function setUploadFolder(inp){
+  const files=[...(inp.files||[])];inp.value='';
+  if(files.length)setUploadList(files.map(f=>({file:f,rel:f.webkitRelativePath||f.name})));
+}
+async function setUploadList(items){
+  items=(items||[]).filter(it=>it&&it.file);
+  if(!items.length)return;
+  const st=$('uploadStatus');
+  const total=items.reduce((a,it)=>a+(it.file.size||0),0);
+  if(st)st.innerHTML='<span style="color:#4dabf7"><span class="spinner" style="width:11px;height:11px;display:inline-block;vertical-align:-1px"></span> 传 '+items.length+' 个（'+bytes(total)+'）…</span>';
+  /* 分批：每批 ≤80 个且 ≤64MB；一批失败不拖垮后面的 */
+  const batches=[];let cur=[],b=0;
+  items.forEach(it=>{
+    const s=it.file.size||0;
+    if(cur.length&&(cur.length>=80||b+s>64*1024*1024)){batches.push(cur);cur=[];b=0;}
+    cur.push(it);b+=s;
+  });
+  if(cur.length)batches.push(cur);
+  let ok=0,bad=0,firstErr='';
+  for(const batch of batches){
+    const fd=new FormData();
+    batch.forEach(it=>fd.append('files',it.file,it.file.name));
+    fd.append('paths',JSON.stringify(batch.map(it=>it.rel)));
+    fd.append('dir','');
+    try{
+      const r=await fetch(KB_BASE+'/api/fs/upload',{method:'POST',body:fd}).then(async x=>{
+        const d=await x.json().catch(()=>({}));
+        if(!x.ok)throw new Error(d.error||('HTTP '+x.status));
+        return d;
+      });
+      ok+=(r.saved||[]).length;
+      (r.rejected||[]).forEach(x=>{bad++;if(!firstErr)firstErr=(x.path||'')+'：'+x.error;});
+    }catch(e){
+      bad+=batch.length;if(!firstErr)firstErr=e.message;
+    }
+    if(st)st.innerHTML='<span style="color:#4dabf7">… 已传 '+ok+' / '+items.length+'</span>';
+  }
+  if(st)st.innerHTML=bad
+    ?('<span style="color:#ffd43b">已传 '+ok+' 个，'+bad+' 个没过'+(firstErr?('（'+esc(firstErr)+'）'):'')+'；后台入库中</span>')
+    :('<span style="color:#51cf66">✓ 已传 '+ok+' 个，后台逐个入库</span>');
+  toast(bad?('上传：'+ok+' 个成功，'+bad+' 个失败'):('上传完成：'+ok+' 个'),bad?'warn':'ok');
 }
 
 /* =====================================================================
