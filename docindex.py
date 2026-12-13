@@ -358,7 +358,7 @@ RE_VER_TOK = re.compile(
     r'\s*(?:[-_—· ]?(?:v|ver|version)\.?\s*(\d{1,3}(?:\.\d{1,3})?)'
     r'|版本\s*(\d{1,3})|第\s*(\d{1,3})\s*版)\s*$', re.I)
 RE_TRAIL_DATE = re.compile(r'\s*[-_—·]?(?:20\d{2})[-_.年]?(\d{1,2})[-_.月]?(\d{1,2})日?\s*$')
-_RE_TRIM = ' \t\-_—·（(【['
+_RE_TRIM = ' \t\\-_—·（(【['   # 反斜杠要写成 \\，否则 Python 3.12 报 SyntaxWarning
 
 
 def _norm_name(fn: str) -> tuple:

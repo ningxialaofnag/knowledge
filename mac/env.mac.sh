@@ -29,9 +29,21 @@ export KB_SOURCES_DIR="$RAG_SOURCES_DIR"
 export KB_LOG_DIR="$RAG_LOG_DIR"
 mkdir -p "$KB_LOG_DIR" "$KB_DATA_DIR" "$KB_SOURCES_DIR" 2>/dev/null
 
+# ---------- 运行时位置（Python / venv / 模型）----------
+# 两种布局都支持，谁存在用谁，代码里不出现分支判断：
+#   开发期：仓库内  $KB_ROOT/venv + $KB_ROOT/models      （和 NAS 一致的直觉）
+#   正式安装：$KB_RUNTIME_DIR/venv + $KB_RUNTIME_DIR/models（指向 Application Support，
+#            避免往 /Applications 里写东西）
+export KB_RUNTIME_DIR="${KB_RUNTIME_DIR:-$KB_ROOT/runtime}"
+if [ -z "${KB_MODELS_DIR:-}" ]; then
+  if [ -d "$KB_RUNTIME_DIR/models" ]; then KB_MODELS_DIR="$KB_RUNTIME_DIR/models"
+  else KB_MODELS_DIR="$KB_ROOT/models"; fi
+fi
+export KB_MODELS_DIR
+
 # 模型是随程序走的运行时资产，不跟着数据目录跑
-export RAG_MODEL_PATH="${RAG_MODEL_PATH:-$KB_ROOT/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master}"
-export RAG_ONNX_MODEL="${RAG_ONNX_MODEL:-$KB_ROOT/models/onnx/bge-small-zh-v1.5.onnx}"
+export RAG_MODEL_PATH="${RAG_MODEL_PATH:-$KB_MODELS_DIR/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master}"
+export RAG_ONNX_MODEL="${RAG_ONNX_MODEL:-$KB_MODELS_DIR/onnx/bge-small-zh-v1.5.onnx}"
 
 # ---------- 推理 ----------
 # Apple 芯片上 OpenVINO 那套不存在，一律 CPU（onnxruntime 的 arm64 轮子自带 NEON 加速）。
@@ -56,4 +68,13 @@ export KB_TEMP_RAW_ABORT="${KB_TEMP_RAW_ABORT:-0}"
 unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
 export no_proxy='*' NO_PROXY='*'
 
-export KB_PY="$KB_ROOT/venv/bin/python"
+# Python 解释器：先找正式安装布局，再找仓库内的开发布局。
+# 两边都没有时也给出预期路径，让 kbctl 报错时能直接说"缺什么、跑哪条命令"。
+if [ -x "$KB_RUNTIME_DIR/venv/bin/python" ]; then
+  KB_PY="$KB_RUNTIME_DIR/venv/bin/python"
+elif [ -x "$KB_ROOT/venv/bin/python" ]; then
+  KB_PY="$KB_ROOT/venv/bin/python"
+else
+  KB_PY="$KB_ROOT/venv/bin/python"
+fi
+export KB_PY

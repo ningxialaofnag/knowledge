@@ -45,5 +45,8 @@ exports
 # macOS 移植：从 NAS 拉来的飞牛应用包/nginx 配置，只作参考，不入库
 _nas-deploy/
 
+# macOS 安装器把独立 Python / venv / 下载缓存放在这里（第三方，不是我们的代码）
+runtime/
+
 # macOS 版验收截图（2026-12-13）：例外放行，其它 *.png 继续忽略
 !docs/mac/*.png

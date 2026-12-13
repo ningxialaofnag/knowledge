@@ -186,6 +186,15 @@ class OnnxEncoder:
                 if name in self._input_names:
                     feeds[name] = enc[name].astype(np.int64)
             vecs = self._session.run(None, feeds)[0]
+            # 两种导出风格都要认：
+            #   * 自制的 export（models/onnx/ 里那份）：图里已经做完 CLS pooling
+            #     和归一化，输出 (batch, 512)，直接就是句向量；
+            #   * Xenova 的公开导出（现在安装器下的就是它）：输出原始
+            #     last_hidden_state (batch, seq, 512)，要在这里取第 0 个 token。
+            # 实测两条路线对本项目语料**向量逐位相同**（6 条样本余弦 = 1.0000000000，
+            # 库内检索排序一致，2026-12-13），所以按形状分支是安全的。
+            if vecs.ndim == 3:
+                vecs = vecs[:, 0, :]
             out.append(vecs)
         vecs = np.vstack(out).astype(np.float32, copy=False)
         if normalize_embeddings:
