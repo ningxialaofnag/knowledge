@@ -45,6 +45,45 @@ open http://127.0.0.1:8765/
 3.12 运行时到 `runtime/python/`，解压即用，不动系统 Python（系统自带的是 3.9.6，
 装不了这些依赖）。第三方组件的来源、体积、镜像与故障处理见 `mac/安装说明.md`。
 
+## 二点五、DMG 安装包（2026-12-13）
+
+    ./mac/installer/build.sh          # → dist/知识中枢-0.0.51-macOS.dmg（24MB）
+
+**为什么是原生 App，不是网页**（用户 2026-12-13 直接质疑过这一点）：
+
+| 做法 | 能检测环境吗 | 体积 | 白屏风险 |
+|---|---|---|---|
+| 浏览器里的 HTML | 不能。JS 沙箱只给 UA / 语言 / CPU 核数 | 0 | 高（要先起本地服务，端口占用即白屏） |
+| Electron 套壳 | 能 | +200MB | 中（启动竞态） |
+| **DMG + 原生 App** | 能，直接 `Process` 起 shell | +1MB | 没有 |
+
+冷启动时机器上连 Python 都没有，"用网页装"这条路本身不成立。
+装完之后日常的「运行环境」页仍然是 HTML（`env_web.py` + `templates/env.html`）——
+那时程序已经在跑，HTML 够用且好改。两边共用 `mac/install.sh` 一套逻辑，不重复。
+
+**安装器的结构**（`mac/installer/Installer.swift`，约 900 行）：
+
+- 6 项清单，**严格按序解锁**：前面没装好，后面的按钮是灰的，写「先完成上一步」
+- 检测不自己实现，直接 `install.sh --json` 取；安装也不自己实现，逐项调 `install.sh --step X`
+- 输出**流式**显示（`\r` 当"重画这一行"），所以 curl / pip 的进度条是真会动的
+- 失败**就地展开**：三条处理办法 + 一行可直接复制的命令 + 「重试」，已装好的部分不重来
+- 最后一项「知识中枢程序」本机生成 `~/Applications/知识中枢.app`，并跑一次 `--step verify` 真实验证编码
+- 「安装遇到问题？」里有直达系统设置的按钮（`Privacy_FilesAndFolders`、隐私与安全性主页面，已在 macOS 27.0.1 实测能跳到位）
+
+**装在哪**（全部在用户家目录，不动系统）：
+
+    ~/Library/Application Support/知识中枢/      ← 就是 install.sh 的 $ROOT
+      ├── 我们的代码（payload 展开）            35MB
+      ├── runtime/  python/ venv/ models/       现下现装，约 350MB 下载 / 980MB 落地
+      ├── data/ sources/ logs/ exports/         空库，首次建
+      └── 安装日志.txt
+    ~/Applications/知识中枢.app                  ← 安装器生成，双击即用
+
+**签名**：本机 `security find-identity` 是 **0 个 Developer ID**，所以只能 ad-hoc 签名。
+后果是首次双击会被 Gatekeeper 拦一次，要去「隐私与安全性 → 安全性 → 仍要打开」。
+装完后生成的 `知识中枢.app` 是本机生成的、不带隔离标记，以后不会再拦。
+要彻底消除这一步只有买 Developer ID（$99/年）做公证。
+
 ## 三、与 NAS 版的差异（就这些，别再加）
 
 | 项 | NAS | macOS |
@@ -62,8 +101,10 @@ open http://127.0.0.1:8765/
 
 1. **守护与自启**：NAS 用 cron + systemd；Mac 要用 `launchd`（登录自启、崩溃拉起）。
    现在 `./mac/kbctl start` 起的进程在重启电脑后就没了。
-2. **打包**：`.app` + DMG，含模型（468MB）、不含数据、首次运行建空库。
-   还需要决定 Python 运行时怎么带（PyInstaller 还是内嵌 venv）。
+2. ~~**打包**~~ → **已做（2026-12-13）**：`dist/知识中枢-0.0.51-macOS.dmg`（**24MB**）。
+   DMG 里只有两样：原生 Swift 安装器 + 安装说明。payload 只装我们自己的代码（35MB），
+   Python 运行时 / 13 个依赖 / 向量模型**现下现装**，不进包。
+   构建：`./mac/installer/build.sh`，详见下面第 2.5 节。
 3. **检索阈值要按小语料调**：`hybrid_search.MIN_BM25` 默认 8.0 是按 NAS 五万块的
    语料定的；个人机器上几十~几百份资料时，BM25 分数普遍偏低，混合检索会过滤得偏狠
    （向量那一列是准的）。可用 `RAG_MIN_BM25` 覆盖，等有真实语料再定默认值。
