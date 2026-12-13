@@ -4134,7 +4134,7 @@ async function showConvDay(day){
   $('wikiMain').innerHTML='<div class="loading"><span class="spinner"></span>读取对话...</div>';
   try{
     const d=await api('/api/conversations/'+encodeURIComponent(day));
-    const rows=d.messages||d.list||[];
+    const rows=(d.messages||d.list||[]).slice().reverse();
     $('wikiMain').innerHTML=`
       <div class="wiki-crumb">对话记录库 / ${esc(day)}</div>
       <h2 class="wiki-title">${esc(day)} 的对话</h2>
@@ -8815,8 +8815,8 @@ async function openConvDay(day){
   setText('convTitle','对话 '+day);setText('convMeta','加载中...');
   try{
     const d=await api(convUrl('/api/conversations/'+day));
-    setText('convMeta',d.count+' 条消息');
-    const body=(d.messages||[]).map(m=>`<div class="conv-msg ${m.role==='user'?'user':'assistant'}"><div class="cm-hd"><span class="conv-src">${esc(m.sender||'对话')}</span><span>${m.role==='user'?'用户':'助手'}</span><span>${esc(m.time||'')}</span></div><div class="cm-body">${esc(m.text||'')}</div>${convMsgFiles(m.files)}</div>`).join('');
+    setText('convMeta',d.count+' 条消息 · 最新在上');
+    const body=(d.messages||[]).slice().reverse().map(m=>`<div class="conv-msg ${m.role==='user'?'user':'assistant'}"><div class="cm-hd"><span class="conv-src">${esc(m.sender||'对话')}</span><span>${m.role==='user'?'用户':'助手'}</span><span>${esc(m.time||'')}</span></div><div class="cm-body">${esc(m.text||'')}</div>${convMsgFiles(m.files)}</div>`).join('');
     // 没在任何一句里出现的文件（GIF、项目档案等）收在末尾，不至于凭空消失
     const rest=convFilesHtml(d.orphan,'本日其他产出的文件');
     $('convMsgs').innerHTML=body+rest||'<div class="empty">无消息</div>';
@@ -8827,7 +8827,7 @@ async function openConvModal(day){
   openModal('对话归档 · '+day,'<div class="loading"><span class="spinner"></span>加载中...</div>');
   try{
     const d=await api('/api/conversations/'+day);
-    $('modalBody').innerHTML=(d.messages||[]).map(m=>`<div style="margin-bottom:10px"><div style="font-size:9.5px;color:#526a82;margin-bottom:3px">${esc(m.sender||'')} · ${m.role==='user'?'用户':'助手'} · ${esc(m.time||'')}</div><div style="padding:9px 11px;border-radius:8px;background:${m.role==='user'?'rgba(77,171,247,.08)':'rgba(255,255,255,.03)'};font-size:11px;line-height:1.75;color:#b9cce0;white-space:pre-wrap">${esc(m.text||'')}</div>${convMsgFiles(m.files)}</div>`).join('');
+    $('modalBody').innerHTML=(d.messages||[]).slice().reverse().map(m=>`<div style="margin-bottom:10px"><div style="font-size:9.5px;color:#526a82;margin-bottom:3px">${esc(m.sender||'')} · ${m.role==='user'?'用户':'助手'} · ${esc(m.time||'')}</div><div style="padding:9px 11px;border-radius:8px;background:${m.role==='user'?'rgba(77,171,247,.08)':'rgba(255,255,255,.03)'};font-size:11px;line-height:1.75;color:#b9cce0;white-space:pre-wrap">${esc(m.text||'')}</div>${convMsgFiles(m.files)}</div>`).join('');
   }catch(e){$('modalBody').textContent='加载失败：'+e.message;}
 }
 
