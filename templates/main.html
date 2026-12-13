@@ -1556,7 +1556,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
         <div class="nav-sub-item" data-sec="mobile" onclick="setSec('mobile',1)">手机与配对</div>
         <div class="nav-sub-item" data-sec="about" onclick="setSec('about',1)">关于与版权</div>
       </div>
-      <div class="nav-item" data-page="env" onclick="location.href=KB_BASE+'/env'" title="运行环境：Python / 依赖 / 向量模型的实际状态，缺哪块点一下就能补装（装在本机，不联网也能看状态）"><span class="ic">⛭</span>运行环境<span class="cnt" id="navEnvCnt" style="display:none">缺</span></div>
+      <!-- 「运行环境」只对 macOS 版有意义：发行包里只有代码，Python/依赖/模型得现下现装。
+           飞牛 NAS / Windows 上这些由应用安装包（或根本没有发行版）处理，菜单项默认隐藏，
+           由下面的脚本按 /api/env/status 的 platform 决定是否显示。 -->
+      <div class="nav-item" id="navEnv" data-page="env" style="display:none" onclick="location.href=KB_BASE+'/env'" title="运行环境：Python / 依赖 / 向量模型的实际状态，缺哪块点一下就能补装（装在本机，不联网也能看状态）"><span class="ic">⛭</span>运行环境<span class="cnt" id="navEnvCnt" style="display:none">缺</span></div>
 
     </nav>
     <div class="side-foot">
@@ -8983,18 +8986,29 @@ window.addEventListener('resize',function(){if(window.innerWidth>900){closeSide(
 }).catch(function(){})})();
 </script>
 <script>
-// 「运行环境」导航提示：只有环境不完整时才在菜单上标一个"缺"，完整时不打扰。
+// 「运行环境」菜单项与提示：只对 macOS 显示。
+//   为什么：这一页的全部本事是"调 mac/install.sh 补装 Python/依赖/模型"。飞牛 NAS 上
+//   这三样由 fpk 安装包一次性备好（重装走应用中心），页面里既没有可装的、点了还会
+//   报"只对 macOS 版有效"——摆一个用不上的入口，比没有更糟（2026-12-13 用户在 1.4
+//   上看到的就是这种"环境不完整"的假警报）。
+//   完整时只在菜单里显示入口；真缺时才额外标一个"缺"。
 (async function(){
   try{
     const r = await fetch((typeof KB_BASE!=='undefined'&&KB_BASE?KB_BASE:'')+'/api/env/status');
     const d = await r.json();
+    const nav = document.getElementById('navEnv');
+    if(!nav) return;
+    // 有 platform 且不是 macOS → 保持隐藏；platform 缺失说明后端还是老版本，
+    // 那种情况只可能是 macOS（老版本没有 NAS 发行包），按原行为显示。
+    if(!d) return;
+    if(d.platform && d.platform !== 'macos') return;
+    nav.style.display = '';
     const el = document.getElementById('navEnvCnt');
-    if(!el) return;
-    if(d && d.ok && !d.ready){
-      el.style.display='';
-      el.style.color='#ffb3b3';
-      el.style.background='rgba(255,107,107,.14)';
-      el.title='运行环境还不完整，点进去看缺什么';
+    if(el && d.ok && !d.ready){
+      el.style.display = '';
+      el.style.color = '#ffb3b3';
+      el.style.background = 'rgba(255,107,107,.14)';
+      el.title = '运行环境还不完整，点进去看缺什么';
     }
   }catch(e){}
 })();

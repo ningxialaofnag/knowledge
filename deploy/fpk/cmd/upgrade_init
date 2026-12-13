@@ -1,5 +1,12 @@
 #!/bin/bash
+# 日志固定写 /tmp/kb-agent-upgrade.log（append），安装/卸载失败也留证。
+LOG=/tmp/kb-agent-upgrade.log
+exec >>"$LOG" 2>&1
+echo "===== $(date '+%F %T') upgrade_init begin ====="
 . "$(dirname "$0")/config"
 . "$(dirname "$0")/common"
 . "$(dirname "$0")/package"
-$(basename "$0") > "${TRIM_TEMP_LOGFILE:-/tmp/kb-agent-upgrade.log}" 2>&1
+upgrade_init
+rc=$?
+echo "===== $(date '+%F %T') upgrade_init end rc=$rc ====="
+exit $rc

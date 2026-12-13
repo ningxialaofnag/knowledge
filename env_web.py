@@ -7,6 +7,20 @@
     回终端敲命令，这件事就变成"找维护者"。这一页让他自己在浏览器里就能看清缺什么、
     点一下补哪一块、失败时看到原始报错。
 
+为什么按平台分三种形态（2026-12-13 修）：
+    这一页原本只有一个形态——**macOS 安装器**。它把"Python 运行时"理解为包里自带的
+    ``runtime/python/bin/python3``、把依赖清单里塞了 macOS 专属的 ``Vision`` 框架，
+    在 Linux 上没有 ``sw_vers``、没有 ``shasum``。于是飞牛 NAS 上打开这一页看到的是
+    "环境不完整 / Python 未安装 / 缺依赖"，而实际 venv 在、13 个依赖全可导入——全是
+    假警报，而"一键安装"按钮点下去只会回一句"这个页面只对 macOS 版有效"。
+    结论：**NAS 上的环境由应用安装包（fpk）维护**，页面只做只读体检，不给安装按钮；
+    Windows 没有发行版，直说。macOS 保持原样。
+
+安全：
+    能执行的命令是固定的（只有 install.sh，参数只有步骤白名单），前端传的 step
+    只用来在字典里查一条写死的参数，不拼进命令行。非 macOS 平台直接拒绝 start()，
+    "managed" 形态只跑只读的子进程（python -V / import 探针），不下载、不写盘。
+
 为什么不在这个模块里重新实现安装：
     安装逻辑只有一份，就是 mac/install.sh。这里再写一遍"下 Python、建 venv、装依赖"
     必然和脚本走岔（两条路径、两次维护、两个不同的失败表现）。所以本模块只做三件事：
@@ -14,10 +28,6 @@
         2) 在后台跑 `install.sh`（子进程 + 日志文件），让按钮点了有进度；
         3) 把日志尾巴回给前端。
     安装器挂了，这里就什么都干不了——这是有意的，不是缺陷。
-
-安全：
-    能执行的命令是固定的（只有 install.sh，参数只有步骤白名单），前端传的 step
-    只用来在字典里查一条写死的参数，不拼进命令行。
 
 并发：
     同一时刻只允许一个安装任务。两个同时跑会抢同一个 venv 目录，表现是 pip 报
@@ -59,12 +69,121 @@ _status_cache = {'ts': 0.0, 'data': None}
 STATUS_TTL = 4.0
 
 
+# ---------- 平台 ----------
+def platform_key() -> str:
+    """这台机器是什么平台——决定这一页表现成什么形态。
+
+    macos / linux / windows / other 四种，对应三种页面形态：
+        installer   macOS：包里没有 Python/依赖/模型，必须能在这补装
+        managed     Linux（飞牛 NAS 等）：三样由安装包一次性备好，只读体检
+        unsupported Windows：没有对应发行版，不给任何操作
+    """
+    if sys.platform == 'darwin':
+        return 'macos'
+    if sys.platform.startswith('linux'):
+        return 'linux'
+    if sys.platform.startswith('win'):
+        return 'windows'
+    return 'other'
+
+
+# 非 macOS 的依赖清单：与 mac/install.sh 一致，但**去掉 Vision**——那是 macOS 的
+# OCR 框架（pyobjc），Linux 上本来就没有，拿它判"缺依赖"是把 mac 的尺子用到 NAS 上。
+NATIVE_MODS = ['flask', 'flask_cors', 'lancedb', 'pyarrow', 'numpy', 'pandas',
+               'onnxruntime', 'tokenizers', 'jieba', 'rank_bm25', 'requests',
+               'psutil', 'fitz']
+
+
+def _native_python() -> str:
+    """本机跑**本程序**的解释器。
+
+    优先用 ``sys.executable``：这个进程就是它拉起来的，它一定是那个正确的 venv。
+    别去 BASE/venv 猜——fpk 安装时 venv 建在 ``<app>/var/venv``，代码在 ``<app>/kb/``，
+    猜错一次的后果就是 2026-12-13 那个 bug 的翻版：明明 13 个库都能导入，页面报
+    "缺 13 个"。（当时就是靠"拿包内代码 + 真实 venv 跑一遍"才发现的。）
+    """
+    if sys.executable and os.path.exists(sys.executable):
+        return sys.executable
+    py = os.path.join(BASE, 'venv', 'bin', 'python')
+    return py if os.path.exists(py) else sys.executable
+
+
+def _native_check() -> dict:
+    """非 macOS 的只读体检：不下载、不写盘，只回答"现在这几样到底能不能用"。
+
+    为什么不复用 mac/install.sh --check：那个脚本按 macOS 写死了 sw_vers / shasum /
+    Vision 和"独立 Python 运行时"的路径约定，在 Linux 上量出来的是错的东西。这里直接
+    问本机的 venv：能不能跑、13 个库能不能 import、ONNX 文件在不在——这是唯一不会
+    说谎的证据。
+    """
+    py = _native_python()
+    venv = os.path.join(BASE, 'venv')
+    # "venv 在不在"要看两处：代码目录（源码/开发部署）与**当前进程是否就跑在 venv 里**
+    # （fpk 安装：代码在 kb/，venv 在 var/venv）。只看 BASE/venv 会把正常安装判成"没有环境"。
+    in_venv = sys.prefix != getattr(sys, 'base_prefix', sys.prefix)
+    has_venv = os.path.exists(os.path.join(venv, 'bin', 'python')) or in_venv
+    onnx = getattr(config, 'ONNX_MODEL_PATH', os.path.join(BASE, 'models/onnx/bge-small-zh-v1.5.onnx'))
+    out = {
+        'ok': True, 'platform': platform_key(), 'mode': 'managed',
+        'arch': __import__('platform').machine(),
+        'root': BASE, 'runtime': BASE, 'macos': '',
+        'python': {'ok': False, 'version': None, 'path': py, 'size': 0},
+        'venv': {'ok': has_venv, 'path': venv},
+        'deps': {'ok': False, 'missing': list(NATIVE_MODS), 'size': 235,
+                 'total': len(NATIVE_MODS)},
+        'model': {'ok': os.path.exists(onnx), 'path': onnx, 'size': 91},
+        'links': {'python': '', 'pypi': 'https://pypi.tuna.tsinghua.edu.cn/simple',
+                  'model': 'https://modelscope.cn/models/Xenova/bge-small-zh-v1.5/files'},
+    }
+    if has_venv:
+        try:
+            r = subprocess.run([py, '-V'], capture_output=True, text=True, timeout=15)
+            ver = (r.stdout or r.stderr or '').strip().replace('Python ', '').strip()
+            if ver:
+                out['python'] = {'ok': True, 'version': ver, 'path': py, 'size': 0}
+        except Exception:  # noqa: BLE001
+            pass
+        code = (
+            'import importlib, json\n'
+            'mods = %r\n'
+            'miss, why = [], []\n'
+            'for m in mods:\n'
+            '    try:\n'
+            '        importlib.import_module(m)\n'
+            '    except Exception as e:\n'
+            '        miss.append(m); why.append(m + ": " + type(e).__name__)\n'
+            'print(json.dumps({"missing": miss, "detail": why}))\n' % (NATIVE_MODS,))
+        try:
+            r = subprocess.run([py, '-c', code], capture_output=True, text=True, timeout=90)
+            raw = (r.stdout or '').strip().splitlines()
+            data = json.loads(raw[-1]) if raw else {}
+            miss = data.get('missing') or []
+            out['deps'] = {'ok': not miss, 'missing': miss, 'size': 235,
+                           'total': len(NATIVE_MODS), 'detail': data.get('detail') or []}
+        except subprocess.TimeoutExpired:
+            out['deps'] = {'ok': False, 'missing': [], 'size': 235,
+                           'total': len(NATIVE_MODS), 'error': '依赖探针超时（90 秒）'}
+        except Exception as e:  # noqa: BLE001
+            out['deps'] = {'ok': False, 'missing': [], 'size': 235,
+                           'total': len(NATIVE_MODS), 'error': '依赖探针失败：%s' % str(e)[:160]}
+    out['ready'] = bool(out['deps']['ok'] and out['model']['ok'])
+    return out
+
+
 # ---------- 状态 ----------
 def status(force: bool = False) -> dict:
-    """调安装器体检，返回结构化状态。默认缓存 4 秒（页面 5 秒轮询一次）。"""
+    """体检并返回结构化状态。默认缓存 4 秒（页面 5 秒轮询一次）。"""
     now = time.time()
     if not force and _status_cache['data'] and now - _status_cache['ts'] < STATUS_TTL:
         return _status_cache['data']
+    if platform_key() != 'macos':
+        # NAS / 其他系统：环境由安装包维护，这里只读体检，绝不调安装器
+        data = _native_check()
+        if data.get('platform') == 'windows':
+            data['mode'] = 'unsupported'
+        _status_cache['ts'] = now
+        _status_cache['data'] = data
+        return data
     if not os.path.exists(INSTALLER):
         return {'ok': False, 'error': '安装器不存在：%s' % INSTALLER}
     try:
@@ -72,6 +191,8 @@ def status(force: bool = False) -> dict:
                            capture_output=True, text=True, timeout=45)
         data = json.loads((r.stdout or '').strip() or '{}')
         data['ok'] = True
+        data['platform'] = 'macos'
+        data['mode'] = 'installer'
     except subprocess.TimeoutExpired:
         return {'ok': False, 'error': '体检超时（45 秒）——机器可能在忙，稍后再刷新'}
     except Exception as e:  # noqa: BLE001
@@ -112,7 +233,11 @@ def tail(lines: int = 120) -> list:
 def start(step: str = 'all') -> dict:
     """后台跑安装器。返回 {ok, error?}。"""
     if sys.platform != 'darwin':
-        return {'ok': False, 'error': '这个页面只对 macOS 版有效'}
+        plat = platform_key()
+        if plat in ('linux', 'other'):
+            return {'ok': False, 'error': '本机的运行环境由应用安装包统一维护，不需要在这里装'
+                                         '（要修复请到飞牛应用中心对「知识中枢」执行修复/重装）'}
+        return {'ok': False, 'error': '本机系统（%s）没有知识中枢的发行版，无法安装' % plat}
     if step not in STEPS:
         return {'ok': False, 'error': '不认识的步骤：%s' % step[:40]}
     if not os.path.exists(INSTALLER):

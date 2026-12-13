@@ -21,7 +21,7 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
-## [0.0.58] - 2026-12-13
+## [0.0.60] - 2026-12-14
 
 ### 新增
 
@@ -29,18 +29,84 @@
   另补旧的 HTTP+SSE（2024-11-05）——`GET /sse` 先发 `event: endpoint` 指明投递地址
   `/messages?session_id=…`，`POST /messages` 收 JSON-RPC 后立即回 202 空体，
   响应从那条 SSE 流推回。这样「只讲 SSE 的自定义客户端」也能连。
-- `GET /mcp` 在没有 `Accept: text/event-stream` 时回 **405 + Allow**（原来 404）：
-  404 会让客户端以为路径写错，是 2026-12-13 那次误判的直接原因。
-- `deploy/tests/mcp_http_smoke.py`：一条命令跑完两种传输共 18 项检查，路由或
-  握手一退化就红（打包前跑一次，别再让「装一次丢一次」重演）。
+- `deploy/tests/mcp_http_smoke.py`：一条命令跑完两种传输共 18 项检查，
+  路由或握手一退化就红（打包前跑一次，别再让「装一次丢一次」重演）。
 
 ### 修复
 
-- **MCP 挂载块曾被升级冲掉**：0.0.57「代码原地覆盖」把 `app.py` 里的
-  `import mcp_http` + `register_blueprint` 整段盖掉，`mcp_http.py` 文件还在、
-  没人挂载 → `GET/POST /mcp` 全 404，客户端只报
-  `SSE error: Non-200 status code (404)`。本版把挂载块补回主线并加了注释，
-  避免下一次覆盖又悄悄消失。
+- **MCP 在公网主线上根本不存在**：`mcp_http.py` 只在 1.4 那台机器的私有分支里，
+  主线 `app.py` 没有 `import mcp_http` / `register_blueprint`，所以任何从主线出的包
+  都没有 `/mcp` 路由，客户端一律 `SSE error: Non-200 status code (404)`；
+  0.0.57「代码原地覆盖」升级又把 1.4 上的挂载块整段盖掉——文件还在、没人挂载。
+  本次把 `mcp_http.py` 与挂载块一起并入主线，并给挂载块注明「这段不能丢」。
+- `GET /mcp` 在没有 `Accept: text/event-stream` 时回 **405 + Allow**（原来 404）：
+  404 会让客户端以为路径写错，是 2026-12-13 那次误判的直接原因。
+- **打包不再允许缺 MCP 的包出出去**：`deploy/build_fpk.sh` 打完必查载荷里
+  `app.py` 含 `build_blueprint`、载荷里有 `mcp_http.py`，少一样就 `exit 1` 不出包。
+
+### 验证
+
+- `./venv/bin/python deploy/tests/mcp_http_smoke.py http://127.0.0.1:8765` → 18/18 通过。
+- `deploy/build_fpk.sh` 三种场景实测：缺挂载块 exit 1、缺 `mcp_http.py` exit 1、
+  两样都在 exit 0。
+
+
+## [0.0.59] - 2026-12-13
+
+### 修复
+
+- **飞牛 NAS 上「运行环境」页全是假警报**：这一页本来是给 macOS 版做的安装器前端
+  （调 `mac/install.sh` 补装 Python/依赖/模型），却无条件挂在左侧菜单上。它拿 mac 的
+  尺子量 Linux：①「Python 运行时」只认包里自带的 `runtime/python/bin/python3`，
+  而 NAS 用安装包建的 venv，于是写"未安装，需要下载 23MB"；②依赖清单里塞了 macOS
+  专属的 `Vision`（pyobjc OCR 框架），Linux 上必然缺，于是写"环境不完整 / 缺依赖"；
+  ③「服务状态」硬编码 `macOS `，Linux 上显示成 `macOS  · x86_64`；④"一键安装"按钮
+  点下去只会回一句"这个页面只对 macOS 版有效"。
+  实测 1.4 上真实状态是：venv 在、13 个依赖全部可导入、ONNX 模型在位、服务在跑——
+  页面说的和事实完全相反。
+  修法：后端 `env_web.py` 按 `sys.platform` 分三种形态——macOS 保持安装器；
+  Linux 改为**只读体检**（直接问本机 venv：能不能跑、13 个库能不能 import、
+  ONNX 文件在不在，不下载不写盘，也不调那个按 macOS 写死的 install.sh）；
+  Windows 直说没有发行版。前端按形态切换文案、按钮、区块；左侧菜单项只有 macOS
+  才显示（NAS 上环境由应用安装包维护，重装走应用中心，摆一个点不动的入口比没有更糟）。
+
+- **`missing_deps` 一直返回空**：`mac/install.sh` 里用
+  `__import__("importlib").util.find_spec(...)`，而 `import importlib` 不会自动加载
+  `importlib.util`，抛 `AttributeError` 被 `2>/dev/null` 吞掉，输出空串。后果是 macOS
+  上体检真缺依赖时，页面显示的是"缺：虚拟环境未创建"（模板里的兜底文案），而不是
+  到底缺哪几个。改成 `import importlib, importlib.util` 并直接调用。
+
+- **有 venv 却说"Python 未安装"**：开发机/已有环境只装了 venv、没有独立运行时，
+  页面一律报"未安装 + 需要下载 23MB"。改成：venv 可用时说"Python（现成 venv）"
+  并给路径，不再引导用户重复下载。
+
+### 验证
+
+- 1.4 上 `./venv/bin/python -c "import flask, lancedb, onnxruntime, fitz ..."`：
+  13 个依赖全部可导入（仅 `Vision` 缺，那是 macOS 专用，NAS 本来就不用）。
+- 页面 DOM 实测（headless Chromium）：Linux 形态 `data-mode="managed"`，按钮只剩
+  「重新检查」，日志/下载来源区隐藏，显示 `Python 3.11.2`、`13 / 13 就绪`、
+  `Linux · x86_64`、徽标「环境就绪」；macOS 形态 `data-mode="installer"`，
+  六个按钮、日志区、原说明文案全部保留。
+
+## [0.0.58] - 2026-12-13
+
+### 修复
+
+- **飞牛应用中心装完桌面图标点不开**：`ui/config` 里用了 `{display_name}`/`{port}`/`{url-path}`
+  模板占位符，应用中心对第三方包不做替换，入口表里存的是字面 `{display_name}` 和 `/{url-path}`。
+  改成写死的 `/app/kb-agent/`（与 WorkBuddy 同一个反代机制），图标标题、入口 URL 都能用。
+- **入口 CGI 指向不存在的路径**：`ui/index.cgi` 写死 `/var/apps/kb-agent/target/static`，
+  真机安装目录是 `/vol1` 或 `/vol2`，且 `static/` 下没有 index.html。改成反代到本机 8765。
+- **安装日志在装失败时消失**：`install_callback` 把日志写进 `TRIM_TEMP_LOGFILE`（临时目录），
+  安装失败时随 `@apptemp` 一起删。固定写 `/tmp/kb-agent-install.log`，失败可查。
+- **端口被占仍照装**：manifest 的 `checkport=false` 改成 `true`，8765 被占时安装阶段就报错，
+  而不是装完起不来。
+
+### 新增
+
+- 安装前检查（`_preflight`）：Python 必须是 3.10-3.12、venv 可用、磁盘至少 8GB；
+  不满足时在安装阶段明确报出原因，不浪费 10 分钟装依赖。
 
 ## [0.0.57] - 2026-12-13
 

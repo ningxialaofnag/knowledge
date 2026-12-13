@@ -44,8 +44,11 @@ run_git_grep() {
   if [ "$MODE" = "--rev" ]; then
     raw="$(git grep -n -I -E "$pat" "$REV" -- . "${EXCLUDE[@]}" 2>/dev/null)"
   elif [ "$MODE" = "--staged" ]; then
+    # -H 是必须的：暂存区常常只改一个文件，单文件 grep 默认不打印文件名前缀，
+    # 于是 $ctx 白名单（如 README\.md）匹配不到路径，作者本人指定公开的联系方式
+    # 反被当成泄露拦下。加 -H 后输出恒为「文件:行号:内容」，与 git grep 一致。
     raw="$(git diff --cached --name-only --diff-filter=ACMR -z 2>/dev/null \
-      | xargs -0 -r grep -I -n -E "$pat" -- 2>/dev/null)"
+      | xargs -0 -r grep -I -H -n -E "$pat" -- 2>/dev/null)"
   else
     raw="$(git grep -n -I -E "$pat" -- . "${EXCLUDE[@]}" 2>/dev/null)"
   fi
@@ -85,9 +88,9 @@ echo "[secret] 扫描范围：${MODE}${REV:+ ${REV}}"
 # ---------- BLOCK：个人身份信息 ----------
 # 字面量拆成 [6]，避免扫描器扫到自己的规则行
 # 个人微信号：README 的「联系」一节是作者本人指定对外公开的商务联系方式（2026-12-13 定），
-# 只放行 README.md；其它文件里出现一律阻断。
-block "个人微信号"            'fangzn[6]00795' 'README\.md'
-# 误报样例：台账里引 dmsetup 输出「0 15628042240 linear 8:97」——11 位扇区数长得像手机号。
+# 只放行这两份公开首页（README.md / README.en.md）；其它文件里出现一律阻断。
+block "个人微信号"            'fangzn[6]00795' 'README(\.en)?\.md'
+# 误报样例：台账里引 dmsetup 输出「0 12345678901 linear 8:97」——11 位扇区数长得像手机号。
 # 这类「设备表/块数」上下文放过（$3 是放过上下文的正则），别为了它把整体门槛放松。
 block "手机号（中国大陆）"     '(^|[^0-9])1[3-9][0-9]{9}([^0-9]|$)' 'dmsetup|linear [0-9]+'
 

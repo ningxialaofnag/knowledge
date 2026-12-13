@@ -2978,9 +2978,9 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 |---|---|
 | 编号 | S-130 |
 | 现象 | 2026-12-13 18:00 前后用户问「这是启动起来了还是没启动起来」。`dsh-web` 显示 active，但 web.log 里 16:xx 起 27 次启动、`systemctl show` 的 MainPID 每 2 分钟换一次；用户页面每两分钟断一次 |
-| 根因 | `scripts/dsh_guard.sh`（cron `*/2`）默认探 `http://127.0.0.1:18790/`，而 `run-web.sh` 用 `--host 192.168.1.18` 只绑 LAN IP，127.0.0.1:18790 无人监听；探活 3 轮失败后 guard 就 TERM 主进程，systemd `Restart=always` 5 秒重建 → 死循环。`logs/.dsh_guard_state` 里 dsh-web 连败 24 轮、`grep -c "\[RESTART\] 改发 TERM"` = 22 |
+| 根因 | `scripts/dsh_guard.sh`（cron `*/2`）默认探 `http://127.0.0.1:18790/`，而 `run-web.sh` 用 `--host <LAN_IP>` 只绑 LAN IP，127.0.0.1:18790 无人监听；探活 3 轮失败后 guard 就 TERM 主进程，systemd `Restart=always` 5 秒重建 → 死循环。`logs/.dsh_guard_state` 里 dsh-web 连败 24 轮、`grep -c "\[RESTART\] 改发 TERM"` = 22 |
 | 修法 | guard 默认探活地址改为 `ip route get 1.1.1.1` 得到的本机 LAN IP（仍可用 `DSH_PROBE_URL` 覆盖）；手动跑一次把 state 归零 |
-| 证据 | 修前 `curl 127.0.0.1:18790/` 不通、`ss -ltnp` 只有 192.168.1.18:18790；修后 18:22 cron 跑过、`.dsh_guard_state` = `dsh-web 0`、MainPID 自 18:20:08 起未再变（跨两个 cron 周期），`logs/.dsh_guard.heartbeat` 18:22 更新 |
+| 证据 | 修前 `curl 127.0.0.1:18790/` 不通、`ss -ltnp` 只有 `<LAN_IP>:18790`；修后 18:22 cron 跑过、`.dsh_guard_state` = `dsh-web 0`、MainPID 自 18:20:08 起未再变（跨两个 cron 周期），`logs/.dsh_guard.heartbeat` 18:22 更新 |
 | 状态 | 已修 |
 
 ### S-131 MCP 端点被「代码原地覆盖」式升级冲掉：/mcp 全 404，客户端只报 SSE 错误
