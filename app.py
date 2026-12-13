@@ -45,6 +45,14 @@ try:
 except Exception as _e:  # noqa: BLE001
     ru.log.warning('外部采集库页面注册失败: %s', _e)
 
+# 「运行环境」页（/env 与 /api/env/*）：把 mac/install.sh 做成按钮。
+# 同样按可选模块处理：它挂了，主站其它页面照常，只是没法在界面里补装环境。
+try:
+    import env_web
+    env_web.register(app)
+except Exception as _e:  # noqa: BLE001
+    ru.log.warning('运行环境页注册失败: %s', _e)
+
 # 办公智能体路由（/agent 与 /api/chat/*）。智能体模块故障不应拖垮整站。
 try:
     from agent.web import agent_bp
