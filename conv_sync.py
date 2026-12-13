@@ -17,7 +17,9 @@
 来源与各自的入口（都不改原有导入逻辑，只把目录变成可配置）
 --------------------------------------------------------
   doubao  豆包 App 导出的 Markdown        → conv_import_doubao.py（KB_DOUBAO_DIR）
-  babi    WorkBuddy / 小蜜导出的会话 md   → conv_import_xiaomi.py（KB_XIAOMI_DIR）
+  babi    WorkBuddy 本机会话（2.176）     → conv_babi_sync.py（WB_HOME；内部先跑
+                                            wb_conv_export.py，旧版 md 仍在时再跑
+                                            conv_import_xiaomi.py，幂等）
   dsh     DSH 会话目录 .dsh/sessions      → dsh_conv_sync.py（DSH_HOME）
   wechat  微信：没有独立归档器；消息经通道进 DSH/WorkBuddy 的会话，跟着上两条走
 
@@ -96,6 +98,63 @@ def _count_babi(d):
     return True, 0, '目录在，但里面是空的'
 
 
+def _wb_candidates():
+    """WorkBuddy 的 .workbuddy 目录可能在哪。
+
+    1.4 的布局是数据卷 /vol1、代码在 /vol2，所以不能只看 APPS_ROOT。
+    """
+    out = []
+    try:
+        out.append(os.path.join(config.APPS_ROOT, 'workbuddy', '.workbuddy'))
+        out.append(os.path.join(os.path.dirname(config.APPS_ROOT), '@appdata',
+                                'workbuddy', '.workbuddy'))
+    except Exception:
+        pass
+    out += ['/vol1/@appdata/workbuddy/.workbuddy',
+            '/vol2/@appdata/workbuddy/.workbuddy',
+            os.path.join(HOME, '.workbuddy')]
+    return [p for p in out if p]
+
+
+def _wb_projects(d):
+    """给定目录 → 真正的 projects 目录；不是就不再猜。"""
+    if not d or not os.path.isdir(d):
+        return ''
+    p = os.path.join(d, 'projects')
+    if os.path.isdir(p):
+        return p
+    return d if glob.glob(os.path.join(d, '*', '*.jsonl')) else ''
+
+
+def _pick_wb(saved=''):
+    if saved and _wb_projects(saved):
+        return saved
+    for c in _wb_candidates():
+        if _wb_projects(c):
+            return c
+    return saved or ''
+
+
+def _count_wb(d):
+    """WorkBuddy 本机会话：<home>/projects/<cwd-slug>/<uuid>.jsonl。
+
+    2026-12-13 的坑：这里原来查的是旧版导出的 md 目录，WorkBuddy 2.176 之后那个
+    目录本来就该是空的 —— 页面于是显示「目录在，但里面是空的」，点同步导 0 条。
+    真正的会话在 projects/*.jsonl 里，由 wb_conv_export.py 直接落库。
+    """
+    proj = _wb_projects(d)
+    if not proj:
+        return False, 0, '没找到 WorkBuddy 的 .workbuddy/projects（可用 WB_HOME 指定）'
+    files = glob.glob(os.path.join(proj, '*', '*.jsonl'))
+    if not files:
+        return True, 0, '会话目录在（%s），但还没有 .jsonl（WorkBuddy 没用过就是这样）' % proj
+    newest = max(files, key=os.path.getmtime)
+    return (True, len(files),
+            '找到 %d 个会话记录，最新 %s（%s）'
+            % (len(files), os.path.basename(newest)[:8],
+               time.strftime('%m-%d %H:%M', time.localtime(os.path.getmtime(newest)))))
+
+
 def _count_dsh(d):
     """DSH 的会话不是平铺的 json：sessions/<工作区>/session-<id>/session.v4.jsonl.zstd
     （dsh_conv_sync.py 也是按这个层级读的）。按会话目录数，而不是 sessions/*.json。"""
@@ -139,17 +198,17 @@ SOURCES = [
     },
     {
         'key': 'babi', 'name': 'WorkBuddy（巴比 / 小蜜）', 'icon': '◐', 'color': '#ffd43b',
-        'kind': 'md', 'env': 'KB_XIAOMI_DIR', 'check': _count_babi,
-        'cmd': ['conv_import_xiaomi.py'],
-        'defaults': [os.path.join(BASE, 'sources', 'workdocs', '对话', 'xiaomi'),
-                     '/vol2/@appdata/workbuddy/workbuddy'],
-        'desc': 'WorkBuddy 会话导出（YYYY-MM-DD#会话号-pNNN.md）',
+        'kind': 'wb', 'env': 'WB_HOME', 'check': _count_wb,
+        'cmd': ['conv_babi_sync.py'],
+        'defaults': _wb_candidates(),
+        'desc': 'WorkBuddy 本机会话（projects/*.jsonl，2.176 起；旧版 md 导出仍会顺带导入）',
         'steps': [
-            'WorkBuddy 里打开「会话导出」（它自带的 ops/sync/sync-chats.cjs 会按天切段）',
-            '导出目录默认就是 knowledgehub 的 sources/workdocs/对话/xiaomi，一般不用改',
-            '点「立即同步」；会话里产生的附件用下面的「附件同步」单独跑',
+            '确认 WorkBuddy 装在这台机器上，并把它的 .workbuddy 目录填进下面（自动探测一般能中）',
+            '点「立即同步」：先导本机会话（wb_conv_export.py），旧版 md 还在就一并导入',
+            '定时任务是 cron 每 10 分钟跑的 conv_babi_sync.py，这里手动跑一次只做补漏',
         ],
-        'help': '文件名必须是 2026-12-08#69b264e2-p009.md 这种格式，否则会被当普通 md 跳过。',
+        'help': '找不到会话时看 WB_HOME 指向的目录里有没有 projects/*.jsonl；'
+                '旧版 md 必须叫 2026-12-08#69b264e2-p009.md 这种名字才会被导入。',
         'extra': 'wb',
     },
     {
@@ -206,7 +265,10 @@ def status():
     for src in SOURCES:
         k = src['key']
         saved = (cfg.get(k) or {}).get('dir') or ''
-        used = saved or _first_existing(src.get('defaults') or [])
+        if src['kind'] == 'wb':
+            used = _pick_wb(saved)
+        else:
+            used = saved or _first_existing(src.get('defaults') or [])
         item = {
             'key': k, 'name': src['name'], 'icon': src['icon'], 'color': src['color'],
             'desc': src['desc'], 'steps': src['steps'], 'help': src.get('help') or '',
@@ -266,7 +328,7 @@ def run_source(key, wait=False):
         return {'ok': True, 'running': True, 'msg': '正在同步，别重复点'}
     cfg = _load()
     saved = (cfg.get(key) or {}).get('dir') or ''
-    used = saved or _first_existing(src.get('defaults') or [])
+    used = _pick_wb(saved) if src['kind'] == 'wb' else (saved or _first_existing(src.get('defaults') or []))
     ok, n, note = src['check'](used)
     if not ok:
         return {'ok': False, 'error': note}

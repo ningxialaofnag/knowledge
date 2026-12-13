@@ -1,6 +1,43 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-14**（0.0.60，MCP 并入公网主线）　｜　写单原因：1.4 上修好的 MCP 一直没进公网主线，
-从主线出的包没有 `/mcp` 路由，客户端连一次 404 一次。
+更新时间：**2026-12-13 22:50**（0.0.61，WorkBuddy 对话同步的入口指错）　｜　写单原因：1.4 上「巴比」来源
+在设置页永远显示空目录、点同步 0 条，真正的导出脚本却只在那台机器上。
+
+## 0.0.61 2026-12-13 22:50 WorkBuddy 的对话记录「同步不了」：入口指回本机会话（S-132）
+
+**为什么有这一节**：1.4 的「系统设置 → 09 对话记录同步」里，「WorkBuddy（巴比 / 小蜜）」
+一直显示「目录在，但里面是空的」，点「立即同步」报 0 条。用户的说法是「WorkBuddy 和知识中枢
+的对话类记录不能同步」。但库里其实有 33 条当天的 babi 记录 —— **不是链路断了，是页面看错了地方**。
+
+**根因**（两条，第二条才是真病根）：
+
+1. 那一栏挂的还是旧版 `conv_import_xiaomi.py`（读 `sync-chats.cjs` 的 md 导出）。WorkBuddy 2.176
+   起会话落在 `.workbuddy/projects/<slug>/<uuid>.jsonl`，md 目录本来就该是空的；
+2. 真正在跑的 `wb_conv_export.py` **只在 1.4 那台机器上有**：主线仓库没有、`deploy/reanchor.py`
+   的 cron 模板也没有。和 S-131 同一个病 —— 只在一台机器上的东西，换机/重装一次就没了，
+   而且没声音。
+
+**改了什么**：
+
+- `wb_conv_export.py` 进主线；`WB_HOME` 自动探测（`APPS_ROOT/workbuddy/.workbuddy`、
+  `/vol*/@appdata/workbuddy/.workbuddy`、`~/.workbuddy`），跑完写 `data/wb_conv_state.json`；
+- 新增 `conv_babi_sync.py` 作为「巴比」唯一入口：先导本机会话，旧版 md 目录还有文件时顺带导
+  （幂等，重复点不重复计数）；
+- `conv_sync.py` 的 babi 来源改 `kind=wb`、`cmd=conv_babi_sync.py`，状态查 `projects/*.jsonl`
+  而不是 md 目录；
+- `deploy/reanchor.py` 补 `*/10 conv_babi_sync.py --quiet`，新装的机器也有这条。
+
+**证据**（本机 Mac，`~/.workbuddy` 有 1 个会话 / 20 条消息）：
+
+- `/api/conv/sync/status` 的 babi：`state=empty, files=0` → `state=ready, files=1, note=找到 1 个会话记录…`
+- 点「立即同步」→ `last_ok=true`，`msg="[wb] 会话文件 1 个…新增入库 20 条 | [babi] 本机会话 1 个 / 消息 20 条 / 新增入库 20 条"`
+- `/api/conversations?source=babi` → `2026-08-08: 20 条`
+- `tools/pycheck.py` → `OK：542 个文件`
+
+**还剩什么**：
+
+- 1.4 的代码是安装包覆盖上去的（分支 `upgrade-sync`，不在 gitee mainline 上），要等 0.0.61 的包
+  或把这几个文件同步过去才生效；
+- 旧版 WorkBuddy（还在用 md 导出）不用改配置：`conv_babi_sync.py` 会顺带跑旧导入器。
 
 ## 0.0.60 2026-12-14 MCP 并入公网主线：双传输 + 冒烟测试 + 打包自检（S-131）
 

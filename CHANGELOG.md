@@ -21,6 +21,29 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [0.0.61] - 2026-12-13
+
+### 修复：设置页里「WorkBuddy 的对话记录同步不了」其实是入口指错（S-132）
+
+- **现象**：1.4 上「系统设置 → 09 对话记录同步」，「WorkBuddy（巴比 / 小蜜）」一栏显示
+  「目录在，但里面是空的」，点「立即同步」报 0 个文件；用户看到的是「WorkBuddy 和知识中枢
+  的对话记录不能同步」。
+- **根因**：① 这一栏还挂着旧版 `conv_import_xiaomi.py`（读 sync-chats.cjs 导出的 md），
+  而 WorkBuddy 2.176 起会话落在 `.workbuddy/projects/*.jsonl`，md 目录本来就该是空的；
+  ② 真正在跑的 `wb_conv_export.py` 只存在于 1.4 那台机器：主线没有、cron 也没有——
+  与 S-131 同一个病（只在一台机器上的东西，换机/重装一次就丢）。
+- **改法**：① `wb_conv_export.py` 并入主线，`WB_HOME` 按 `/vol1`、`/vol2`、`~/.workbuddy`
+  自动探测，跑完写 `data/wb_conv_state.json`；② 新增 `conv_babi_sync.py`：先导本机会话，
+  旧版 md 仍在时顺带导（幂等），设置页「巴比」改指它；③ `deploy/reanchor.py` 补 cron；
+  ④ 状态栏不再查 md 目录，改成「找到 N 个会话记录，最新 …」。
+- **证据**：`/api/conv/sync/status` 的 babi 由 `empty / 0 文件` 变为
+  `ready / 1 个会话记录`；`conv_babi_sync.py` 跑完后 `/api/conversations?source=babi`
+  出现当天记录。详见 `docs/ISSUES.md` S-132。
+
+### 新增
+
+- 
+
 ## [0.0.60] - 2026-12-14
 
 ### 新增
