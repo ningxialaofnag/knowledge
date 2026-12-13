@@ -60,6 +60,7 @@ cp -r "$FPK/cmd" "$FPK/config" "$FPK/ui" "$FPK/wizard" "$BUILD/stage/"
 "${SEDI[@]}" "s/__VERSION__/${VERSION}/g" "$BUILD/stage/cmd/package"
 cp "$FPK/ICON.PNG" "$FPK/ICON_256.PNG" "$BUILD/stage/"
 chmod +x "$BUILD/stage/cmd/"*
+[ -f "$BUILD/stage/ui/index.cgi" ] && chmod +x "$BUILD/stage/ui/index.cgi"
 
 # ---- 2. 程序载荷 ----
 # 只带程序：不带数据（data/sources/logs/…）、不带开发内部台账
