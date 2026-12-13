@@ -222,8 +222,18 @@ cp deploy/.env.example .env      # 端口、模型路径、LLM 端点都在这�
 跑测试：
 
 ```bash
-./venv/bin/python -m pytest tests -q
+# 测试是独立脚本，直接用 python 跑，不需要 pytest
+./venv/bin/python tests/test_docroots.py
+./venv/bin/python tests/test_content_guard.py
+
+# 或者一次跑完（自己挑关心的几组，全套会拉外部服务）
+for t in tests/test_docroots.py tests/test_content_guard.py tests/test_runtime_files.py; do
+  echo "--- $t"; ./venv/bin/python "$t" || break
+done
 ```
+
+每个脚本最后一行会是「全部通过」或 `FAIL: 0`。**要起服务、连网、占端口的用例不在这一层**，
+所以别指望 `tests/` 全跑一遍就绿——按目录里的说明挑。
 
 ## 数据在哪，会不会被传走
 
@@ -318,6 +328,23 @@ static/ templates/    前端（无构建步骤，改完刷新即可）
 [MIT](LICENSE)。随仓库分发的第三方 JS 单独列在 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
 简单说：你可以商用、可以改、可以再发布，保留版权声明就行；出了问题我不负责。
+
+## 免责声明
+
+本项目按「现状」提供，不附带任何明示或默示的担保，包括但不限于适销性、特定用途适用性和不侵权的担保。
+
+- **备份是你自己的事**：第一次用请在测试目录里试，别拿唯一的原件开刀；
+- **知识页是模型编译的**：条目可能漏、可能没抓住重点，别把它当权威依据，要定论回原文核对；
+- **没有登录鉴权**：默认只该在本机或内网跑，直接挂公网被扫是使用方式的问题，不是软件的漏洞——详见 [SECURITY.md](SECURITY.md)；
+- 因为使用本项目造成的数据损坏、检索不准、模型答错、项目延期等直接或间接损失，我和贡献者不承担责任（法律另有强制规定的除外）。
+
+## 致谢
+
+- 感谢最早帮我试装的几位同事——你们卡住的地方，后来都变成了 [docs/faq.md](docs/faq.md) 里的一条条；
+- 感谢这些开源项目，没有它们这事干不成：LanceDB、ONNX Runtime、BGE（BAAI）、rank-bm25、jieba、Flask、python-docx / openpyxl / python-pptx、force-graph、vis-network，完整清单与许可见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)；
+- 知识图谱的画法参考过开源项目 **agent-display** 的思路，代码是重写的，这里记一笔，免得被当成原创。
+
+关于 AI：代码和文档在撰写过程中用到了 AI 编程助手做辅助，**设计取舍、验证和最终判断由我负责**——README 里的功能描述和实测数字，都来自我自己这台机器上真跑出来的结果。
 
 ## 联系
 
