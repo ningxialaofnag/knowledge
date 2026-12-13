@@ -38,17 +38,22 @@ EXCLUDE=(
 PLACEHOLDER_RE='test|fake|dummy|example|placeholder|your_|changeme|change-me|xxx|<[A-Z_]+>'
 
 run_git_grep() {
-  # $1 是 -E 正则；输出 "文件:行号"（不打印命中原文，避免二次泄露）
-  local raw
+  # $1 是 -E 正则；$2 可选：命中行里出现这个正则就放过（已知误报的上下文）
+  # 输出 "文件:行号"（不打印命中原文，避免二次泄露）
+  local pat="$1" ctx="${2:-}" raw
   if [ "$MODE" = "--rev" ]; then
-    raw="$(git grep -n -I -E "$1" "$REV" -- . "${EXCLUDE[@]}" 2>/dev/null)"
+    raw="$(git grep -n -I -E "$pat" "$REV" -- . "${EXCLUDE[@]}" 2>/dev/null)"
   elif [ "$MODE" = "--staged" ]; then
     raw="$(git diff --cached --name-only --diff-filter=ACMR -z 2>/dev/null \
-      | xargs -0 -r grep -I -n -E "$1" -- 2>/dev/null)"
+      | xargs -0 -r grep -I -n -E "$pat" -- 2>/dev/null)"
   else
-    raw="$(git grep -n -I -E "$1" -- . "${EXCLUDE[@]}" 2>/dev/null)"
+    raw="$(git grep -n -I -E "$pat" -- . "${EXCLUDE[@]}" 2>/dev/null)"
   fi
   [ -z "$raw" ] && return 0
+  if [ -n "$ctx" ]; then
+    raw="$(printf '%s\n' "$raw" | grep -Ev "$ctx" 2>/dev/null)"
+    [ -z "$raw" ] && return 0
+  fi
   printf '%s\n' "$raw" | grep -Eiv "$PLACEHOLDER_RE" | cut -d: -f1,2
 }
 
@@ -56,8 +61,8 @@ hits=0
 warns=0
 
 block() {
-  local name="$1" pat="$2" out
-  out="$(run_git_grep "$pat")"
+  local name="$1" pat="$2" ctx="${3:-}" out
+  out="$(run_git_grep "$pat" "$ctx")"
   if [ -n "$out" ]; then
     echo "✗ [阻断] ${name}"
     echo "$out" | sed 's/^/    /' | head -20
@@ -80,7 +85,9 @@ echo "[secret] 扫描范围：${MODE}${REV:+ ${REV}}"
 # ---------- BLOCK：个人身份信息 ----------
 # 字面量拆成 [6]，避免扫描器扫到自己的规则行
 block "个人微信号"            'fangzn[6]00795'
-block "手机号（中国大陆）"     '(^|[^0-9])1[3-9][0-9]{9}([^0-9]|$)'
+# 误报样例：台账里引 dmsetup 输出「0 15628042240 linear 8:97」——11 位扇区数长得像手机号。
+# 这类「设备表/块数」上下文放过（$3 是放过上下文的正则），别为了它把整体门槛放松。
+block "手机号（中国大陆）"     '(^|[^0-9])1[3-9][0-9]{9}([^0-9]|$)' 'dmsetup|linear [0-9]+'
 
 # ---------- BLOCK：内网地址（保留地址 192.0.2.x / 127.x 不算）----------
 block "内网 IP 192.168.x.x"   '(^|[^0-9])192\.168\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)'

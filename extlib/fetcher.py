@@ -79,7 +79,9 @@ def _request_once(target: str, req_headers: dict, timeout: int) -> dict:
     """一次 GET；永远返回结构体，不抛异常。"""
     info = {'ok': False, 'url': target, 'final_url': target, 'status': 0,
             'content_type': '', 'content': b'', 'text': '', 'skipped': False,
-            'reason': '', 'error': '', 'insecure': False}
+            'reason': '', 'error': '', 'insecure': False,
+            # 增量比对用：条件请求回 304 时 not_modified=True，一个字节都不用下
+            'not_modified': False, 'etag': '', 'last_modified': ''}
     try:
         req = urllib.request.Request(target, headers=req_headers)
         with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -90,15 +92,26 @@ def _request_once(target: str, req_headers: dict, timeout: int) -> dict:
                 return info
             status = int(getattr(resp, 'status', 200) or 200)
             ctype = resp.headers.get('Content-Type', '') or ''
+            etag = resp.headers.get('ETag', '') or ''
+            last_modified = resp.headers.get('Last-Modified', '') or ''
             raw = resp.read(MAX_BYTES + 1)[:MAX_BYTES]
         info.update(ok=True, final_url=final, status=status,
                     content_type=ctype, content=raw,
                     text=_decode(raw, ctype), error='',
-                    insecure=(scheme == 'http'))
+                    insecure=(scheme == 'http'),
+                    etag=etag, last_modified=last_modified)
         return info
     except urllib.error.HTTPError as e:
         code = int(getattr(e, 'code', 0) or 0)
         info.update(status=code)
+        if code == 304:
+            # 条件请求命中：内容没变，服务器明确说不用再下
+            hdrs = getattr(e, 'headers', None)
+            etag = (hdrs.get('ETag', '') or '') if hdrs else ''
+            last_modified = (hdrs.get('Last-Modified', '') or '') if hdrs else ''
+            info.update(ok=False, not_modified=True, error='',
+                        etag=etag, last_modified=last_modified)
+            return info
         if code in PAID_STATUS:
             # 付费墙/登录墙/风控（412 国网式 JS 挑战、429 限流）：skip，不重试
             info.update(ok=False, skipped=True, error='',
@@ -126,7 +139,8 @@ def fetch(url: str, *, timeout: int = DEFAULT_TIMEOUT, retries: int = 0,
     original = str(url or '')
     info = {'ok': False, 'url': original, 'final_url': original,
             'status': 0, 'content_type': '', 'content': b'', 'text': '',
-            'skipped': False, 'reason': '', 'error': '', 'insecure': False}
+            'skipped': False, 'reason': '', 'error': '', 'insecure': False,
+            'not_modified': False, 'etag': '', 'last_modified': ''}
     try:
         _check_url(url)
     except ValueError as e:
@@ -148,7 +162,7 @@ def fetch(url: str, *, timeout: int = DEFAULT_TIMEOUT, retries: int = 0,
     attempts = max(0, int(retries)) + 1
     for attempt in range(attempts):
         r = _request_once(url, req_headers, timeout)
-        if r['ok'] or r['skipped']:
+        if r['ok'] or r['skipped'] or r.get('not_modified'):
             r['url'] = original
             return r
         last = r['error']
@@ -158,7 +172,7 @@ def fetch(url: str, *, timeout: int = DEFAULT_TIMEOUT, retries: int = 0,
     if original.lower().startswith('https://') and last and not last.startswith('HTTP '):
         alt = 'http://' + original[len('https://'):]
         r = _request_once(alt, req_headers, timeout)
-        if r['ok'] or r['skipped']:
+        if r['ok'] or r['skipped'] or r.get('not_modified'):
             r['url'] = original
             if r['ok']:
                 ru.log.info('extlib https 不可用，已降级 http: %s', original[:120])
@@ -290,15 +304,22 @@ def github_raw(url: str) -> str:
 
 
 def fetch_document(url: str, *, timeout: int = DEFAULT_TIMEOUT,
-                   source_name: str = '') -> dict:
+                   source_name: str = '', cache=None) -> dict:
     """抓一篇「文档」并转纯文本，按扩展名/Content-Type 自动分流 PDF/HTML/MD。
 
-    返回 {'ok','url','text','doc_type','skipped','error','status'}。
+    返回 {'ok','url','text','doc_type','skipped','error','status',
+          'cached','not_modified','archive_action'}。
     GitHub 地址先走 ghproxy 镜像，失败再直连 raw（镜像常被墙，直连常可用，
     两者都失败才算抓不到）。
+
+    增量（2026-12-13，用户要求「不要重复下载」）：采集时有归档上下文，
+    同 URL 还在复查期内 → 直接读归档正文，**一个请求都不发**；过了复查期 →
+    带 If-None-Match/If-Modified-Since 发条件请求，304 就只更新时间戳；
+    只有内容真变了才写新版本。cache 传 None 时自动取当前线程的采集上下文。
     """
     info = {'ok': False, 'url': str(url or ''), 'text': '', 'doc_type': 'html',
-            'skipped': False, 'error': '', 'status': 0}
+            'skipped': False, 'error': '', 'status': 0,
+            'cached': False, 'not_modified': False, 'archive_action': ''}
     u = str(url or '').strip()
     if not u:
         info['error'] = '空地址'
@@ -312,6 +333,27 @@ def fetch_document(url: str, *, timeout: int = DEFAULT_TIMEOUT,
     elif low.endswith(('.md', '.markdown')):
         info['doc_type'] = 'md'
 
+    sc = _cache_scope(cache)
+    entry = {}
+    cond_headers: dict = {}
+    if sc:
+        try:
+            import extlib.archive as archive
+            entry = archive.lookup(sc['cat'], sc['source'], u)
+            if entry:
+                if archive.is_fresh(entry, sc.get('recheck_days')):
+                    # 复查期内的老条目：读归档，连请求都不发（这才是「不重复下载」）
+                    text = archive.text_of(entry)
+                    if text and len(text) >= 40:
+                        info.update(ok=True, text=text, cached=True,
+                                    not_modified=False, archive_action='unchanged',
+                                    doc_type=str(entry.get('ext') or info['doc_type']),
+                                    status=0, error='')
+                        return info
+                cond_headers = archive.validators(entry)
+        except Exception as e:               # 归档异常绝不能挡抓取
+            ru.log.warning('extlib 读归档失败 %s: %s', u[:120], e)
+
     if is_github:
         raw = github_raw(u)
         targets = [ghproxy(raw), raw]
@@ -320,11 +362,29 @@ def fetch_document(url: str, *, timeout: int = DEFAULT_TIMEOUT,
 
     last = ''
     for target in targets:
-        r = fetch(target, timeout=timeout, retries=1)
+        r = fetch(target, timeout=timeout, retries=1, headers=cond_headers or None)
         if r.get('skipped'):
             info.update(skipped=True, status=r.get('status') or 0,
                         error=r.get('reason') or '需要登录或付费')
             return info
+        if r.get('not_modified'):
+            # 服务器回 304：内容没变，读归档、只刷新时间戳
+            text = ''
+            if sc and entry:
+                try:
+                    import extlib.archive as archive
+                    entry = archive.touch(sc['cat'], sc['source'], u,
+                                          etag=r.get('etag') or '',
+                                          last_modified=r.get('last_modified') or '') or entry
+                    text = archive.text_of(entry)
+                except Exception as e:
+                    ru.log.warning('extlib 304 回写台账失败 %s: %s', u[:120], e)
+            if text and len(text) >= 40:
+                info.update(ok=True, text=text, cached=True, not_modified=True,
+                            archive_action='unchanged', status=304, error='')
+                return info
+            last = 'HTTP 304（归档正文缺失，按抓取失败处理）'
+            continue
         if not r.get('ok'):
             last = r.get('error') or '抓取失败'
             continue
@@ -341,9 +401,38 @@ def fetch_document(url: str, *, timeout: int = DEFAULT_TIMEOUT,
             last = f'正文过短（{len(text)} 字，可能是登录页/扫描件）'
             continue
         info.update(ok=True, text=text, status=r.get('status') or 200, error='')
+        if sc:
+            try:
+                import extlib.archive as archive
+                rec = archive.record(sc['cat'], sc['source'], u,
+                                     raw=r.get('content') or b'', text=text,
+                                     ext=info['doc_type'],
+                                     etag=r.get('etag') or '',
+                                     last_modified=r.get('last_modified') or '')
+                info['archive_action'] = rec.get('action') or ''
+            except Exception as e:
+                ru.log.warning('extlib 写归档失败 %s: %s', u[:120], e)
         return info
 
     info['error'] = last or '抓取失败'
     ru.log.info('extlib 文档抓取失败 [%s] %s: %s',
                 source_name or '-', u[:140], info['error'])
     return info
+
+
+def _cache_scope(cache):
+    """归档上下文：显式传入的 dict/Scope，或当前线程的采集上下文。"""
+    if cache is not None:
+        if isinstance(cache, dict):
+            return cache
+        as_dict = getattr(cache, 'as_dict', None)
+        if callable(as_dict):
+            return as_dict()
+        return {'cat': getattr(cache, 'cat', ''), 'source': getattr(cache, 'source', ''),
+                'recheck_days': getattr(cache, 'recheck_days', 7)}
+    try:
+        import extlib.archive as archive
+        sc = archive.active()
+        return sc.as_dict() if sc is not None else None
+    except Exception:
+        return None

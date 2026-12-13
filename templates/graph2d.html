@@ -1919,6 +1919,7 @@ else document.addEventListener('DOMContentLoaded', function(){
 });
 })();
 </script>
-<div style="position:fixed;right:10px;bottom:5px;font-size:10px;color:#41586e;opacity:.85;pointer-events:none;z-index:9">© 2026 方志宁 · 知识中枢 · 微信 fangzn600795</div>
+<div style="position:fixed;right:10px;bottom:5px;font-size:10px;color:#41586e;opacity:.85;pointer-events:none;z-index:9"><span id="kbCopyright"></span></div>
+<script>(function(){try{fetch((typeof KB_BASE!=="undefined"&&KB_BASE?KB_BASE:"")+"/api/about").then(function(r){return r.json()}).then(function(j){var e=document.getElementById("kbCopyright");if(e&&j&&j.copyright_line)e.textContent=j.copyright_line}).catch(function(){})}catch(e){}})();</script>
 </body>
 </html>

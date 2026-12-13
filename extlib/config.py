@@ -69,6 +69,18 @@ DEFAULT_CAT_SETTINGS = {
     'sources': None,                # None → 用 CATEGORIES[cat]['sources']
     'keywords': [],
     'max_per_source': 20,           # 单个源每次最多入库几条
+    # 用户自加站点（2026-12-13 用户要求「采集哪些东西我要能自己设定」）：
+    # [{'name': '国家发改委价格司', 'url': 'https://...'}]，可以是列表页也可以是单篇文章
+    'custom_sources': [],
+    # 相关性条件（用户要求「相关性怎么设置」）：命中任一 must_include 才算相关；
+    # 命中任一 exclude 直接丢弃；min_chars 卡正文长度；max_age_days 只看最近 N 天。
+    'must_include': [],
+    'exclude': [],
+    'min_chars': 0,
+    'max_age_days': 0,
+    # 已采过的条目多久回头看一次（天）。期内直接读 data/extlib/files 里的归档，
+    # 不联网、不重复下载；到期发条件请求，304 只刷时间戳（见 extlib/archive.py）。
+    'recheck_days': 7,
 }
 
 # 每个库的默认关键词（用户反馈「采集什么知识也没地方输入」→ 这里是可改的默认值）
@@ -153,11 +165,72 @@ def _strs(v, limit=40):
     return out
 
 
+MAX_CUSTOM_SOURCES = 10
+
+# 伪协议（javascript:/mailto:/data:）没有 ://，单靠 startswith 挡不住，
+# 这里用「首段像协议名、后面紧跟冒号但不在 :// 上」来识别；故意不含点，
+# 免得把 example.com:8080/x 这种正常地址误杀。
+_RE_FAKE_SCHEME = __import__('re').compile(r'^[a-z][a-z0-9+\-]*:(?!//)')
+
+
+def _re_ish_scheme(low: str) -> bool:
+    return bool(_RE_FAKE_SCHEME.match(low or ''))
+
+
+def norm_custom_sources(v, limit=MAX_CUSTOM_SOURCES):
+    """用户自加站点归一：只收 http(s) 地址，name 可空（空则用域名）。
+
+    页面是手输的，脏值必须在这里拦住：不是字符串的丢掉、不是 http(s) 的丢掉、
+    超过 limit 条的截断。同一 url 只留第一条（大小写不敏感）。
+    """
+    if isinstance(v, dict):
+        v = [v]
+    if not isinstance(v, (list, tuple)):
+        return []
+    out, seen = [], set()
+    for x in v:
+        if isinstance(x, str):
+            url, name = x.strip(), ''
+        elif isinstance(x, dict):
+            url = str(x.get('url') or x.get('href') or '').strip()
+            name = str(x.get('name') or '').strip()
+        else:
+            continue
+        if not url:
+            continue
+        low = url.lower()
+        # 伪协议（javascript:、mailto:、data:）连 :// 都没有，也要挡住
+        if _re_ish_scheme(low) and not low.startswith(('https://', 'http://')):
+            continue
+        # 带别的协议（ftp://、javascript:、file://）的直接丢，不要硬拼成 https
+        if '://' in low and not low.startswith(('https://', 'http://')):
+            continue
+        if not (low.startswith('https://') or low.startswith('http://')):
+            url = 'https://' + url.lstrip('/')
+            low = url.lower()
+        if not low.startswith(('https://', 'http://')) or len(url) > 300:
+            continue
+        if low in seen:
+            continue
+        seen.add(low)
+        if not name:
+            name = url.split('//', 1)[-1].split('/', 1)[0][:30]
+        out.append({'name': name[:30], 'url': url})
+        if len(out) >= limit:
+            break
+    return out
+
+
 def _merge_cat(cat: str, raw) -> dict:
     """单个库的设置归一：缺字段补默认、脏值丢弃、旧版只有 enabled 也能读。"""
     node = dict(DEFAULT_CAT_SETTINGS)
     node['sources'] = list(CATEGORIES[cat]['sources'])
     node['keywords'] = list(DEFAULT_KEYWORDS.get(cat) or [])
+    # 列表字段必须换新对象：dict() 是浅拷贝，共用 DEFAULT_CAT_SETTINGS 里的 list
+    # 会让一个库改条件把缺省值也改掉（后面所有库跟着脏）。
+    node['custom_sources'] = list(node.get('custom_sources') or [])
+    node['must_include'] = list(node.get('must_include') or [])
+    node['exclude'] = list(node.get('exclude') or [])
     if not isinstance(raw, dict):
         return node
     if 'enabled' in raw:
@@ -171,6 +244,16 @@ def _merge_cat(cat: str, raw) -> dict:
         node['keywords'] = _strs(raw.get('keywords'), limit=40)
     node['max_per_source'] = _int_in(raw.get('max_per_source'), 1, 100,
                                      node['max_per_source'])
+    # 自加站点与相关性条件（老状态里没有这些键 → 用默认值，不报错）
+    if 'custom_sources' in raw:
+        node['custom_sources'] = norm_custom_sources(raw.get('custom_sources'))
+    for k in ('must_include', 'exclude'):
+        if isinstance(raw.get(k), (list, tuple, str)):
+            node[k] = _strs(raw.get(k), limit=20)
+    node['min_chars'] = _int_in(raw.get('min_chars'), 0, 20000, node['min_chars'])
+    node['max_age_days'] = _int_in(raw.get('max_age_days'), 0, 3650,
+                                   node['max_age_days'])
+    node['recheck_days'] = _int_in(raw.get('recheck_days'), 0, 365, 7)
     return node
 
 
@@ -240,6 +323,65 @@ def cat_settings(cat: str, state: dict | None = None) -> dict:
         raise ValueError(f'未知分类: {cat}')
     st = state if isinstance(state, dict) else load_state()
     return dict(_merge_cat(cat, st.get(cat)))
+
+
+def _parse_date(value: str):
+    """候选里的发布日期可能是 2026-12-13 / 2026年12月13日 / 2026.12.13。"""
+    s = str(value or '').strip()
+    if not s:
+        return None
+    import re as _re
+    m = _re.search(r'(20\d{2})\s*[-年/.]\s*(\d{1,2})\s*[-月/.]\s*(\d{1,2})', s)
+    if not m:
+        return None
+    try:
+        return datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    except ValueError:
+        return None
+
+
+def relevance_reject(item: dict, node: dict, now: datetime | None = None) -> str:
+    """按用户设的「相关性条件」判断一条候选，返回答丢弃的原因；空串=通过。
+
+    语义（页面「相关性条件」四个输入框一一对应）：
+      must_include  标题+正文命中其中任意一个词 → 相关；词表为空 → 不限制
+      exclude       命中任意一个词 → 丢弃（用来挡新闻/招聘/宣讲这类噪声）
+      min_chars     正文（去空白后）少于这个字数 → 丢弃
+      max_age_days  发布日期早于 N 天前 → 丢弃；没有日期的不判（宁可采进来也不误杀）
+
+    全部条件集中在 config 里做，采集器与页面预览用同一套口径，不会两处不一致。
+    """
+    node = node or {}
+    title = str(item.get('title') or '')
+    text = str(item.get('text') or '')
+    blob = title + '\n' + text
+
+    excl = node.get('exclude') or []
+    if excl:
+        for w in excl:
+            if w and w in blob:
+                return '命中排除词「%s」' % w
+
+    must = node.get('must_include') or []
+    if must:
+        hit = [w for w in must if w and w in blob]
+        if not hit:
+            return '未命中必须包含词（%s）' % '/'.join(must[:4])
+
+    min_chars = int(node.get('min_chars') or 0)
+    if min_chars:
+        body = ''.join(text.split())
+        if len(body) < min_chars:
+            return '正文只 %d 字，少于下限 %d' % (len(body), min_chars)
+
+    max_age = int(node.get('max_age_days') or 0)
+    if max_age:
+        d = _parse_date(item.get('pub_date') or item.get('impl_date') or '')
+        if d is not None:
+            now = now or datetime.now()
+            if (now - d).days > max_age:
+                return '发布日期 %s 早于 %d 天' % (d.strftime('%Y-%m-%d'), max_age)
+    return ''
 
 
 def categories(enabled_only: bool = False, mode: str = '') -> list[str]:

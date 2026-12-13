@@ -3,6 +3,8 @@
 [![star](https://gitee.com/pcmsc/knowledge/badge/star.svg?theme=dark)](https://gitee.com/pcmsc/knowledge/stargazers)
 [![fork](https://gitee.com/pcmsc/knowledge/badge/fork.svg?theme=dark)](https://gitee.com/pcmsc/knowledge/members)
 
+> **Self-hosted personal knowledge hub** — RAG retrieval, LLM-curated wiki, knowledge graph, writing agent.
+
 `MIT 许可` · `macOS 13+` · `飞牛 NAS` · `Linux` · `Windows（在做）`
 
 > **知识中枢，不是一个"知识库"。** 知识库是往里放；中枢是把散在各处的知识——硬盘里的文件、你写过的文章、

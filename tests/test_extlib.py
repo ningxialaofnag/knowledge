@@ -594,6 +594,87 @@ def test_github_relevance():
     check('README 优先级最高', sources._gh_file_rank('README.md') == 0)
 
 
+def test_custom_sources_and_relevance():
+    print('\n== 自加网站 + 相关性条件（2026-12-13） ==')
+    # 1) 地址归一：脏值必须挡住，正常地址补 https
+    cs = cfg.norm_custom_sources([
+        {'name': '能源局栏目', 'url': 'https://www.nea.gov.cn/x'},
+        'www.mee.gov.cn/zcwj/',
+        {'name': '重复', 'url': 'HTTPS://www.nea.gov.cn/x'},
+        {'url': 'ftp://bad'},
+        'javascript:alert(1)',
+    ])
+    check('自加站点去掉重复', len(cs) == 2, cs)
+    check('裸域名补 https', cs[1]['url'] == 'https://www.mee.gov.cn/zcwj/', cs[1])
+    check('非 http 协议被拒', all('ftp' not in c['url'] and 'javascript' not in c['url']
+                                 for c in cs), cs)
+    check('名称缺省用域名', cs[1]['name'] == 'www.mee.gov.cn', cs[1])
+    check('自加站点上限 10 个',
+          len(cfg.norm_custom_sources([{'url': 'https://e%d.com/' % i}
+                                       for i in range(30)])) == 10)
+
+    # 2) 相关性四条件
+    node = {'must_include': ['规范'], 'exclude': ['招聘'],
+            'min_chars': 30, 'max_age_days': 400}
+    check('空条件一律通过', cfg.relevance_reject({'title': 'x', 'text': 'y'}, {}) == '')
+    check('未命中必须包含词 → 丢',
+          '必须包含' in cfg.relevance_reject({'title': '新闻', 'text': '正文' * 20}, node))
+    check('命中排除词 → 丢',
+          '招聘' in cfg.relevance_reject({'title': '招聘公告', 'text': '规范' * 20}, node))
+    check('字数不够 → 丢',
+          '字数' in cfg.relevance_reject({'title': '规范', 'text': '短'}, node)
+          or '少于下限' in cfg.relevance_reject({'title': '规范', 'text': '短'}, node))
+    check('过期 → 丢',
+          '早于' in cfg.relevance_reject(
+              {'title': '规范', 'text': '正文' * 20, 'pub_date': '2019-01-01'}, node))
+    check('近期且合规 → 通过',
+          cfg.relevance_reject({'title': '技术规范', 'text': '正文' * 20,
+                                'pub_date': '2026-12-01'}, node) == '')
+    check('无日期不判（不误杀）',
+          cfg.relevance_reject({'title': '技术规范', 'text': '正文' * 20}, node) == '')
+
+    # 3) 落盘：save_settings 认识新字段，脏值被归一
+    with Env():
+        cfg.save_settings({'spec': {
+            'custom_sources': [{'name': '我的规范站', 'url': 'https://spec.example/list'}],
+            'must_include': ['规范', '规程'], 'exclude': ['招聘'],
+            'min_chars': 500, 'max_age_days': 730,
+        }})
+        node = cfg.cat_settings('spec')
+        check('自加站点落盘', node['custom_sources'][0]['url'] == 'https://spec.example/list',
+              node['custom_sources'])
+        check('相关性条件落盘', node['must_include'] == ['规范', '规程']
+              and node['exclude'] == ['招聘'], node)
+        check('字数/天数落盘', node['min_chars'] == 500 and node['max_age_days'] == 730, node)
+
+        # 4) 采集器：自加站点真的被采，且相关性条件在入库前生效
+        st = cfg.load_state()
+        st['std']['custom_sources'] = [{'name': '测试站', 'url': 'https://mine.example/sec'}]
+        st['std']['exclude'] = ['招聘']
+        st['std']['sources'] = []
+        cfg.save_state(st)
+
+        def stub_custom(limit, *, url, name='', keywords=None):
+            base = _doc(title='技术规范 测试', url=url + '/a', text=LONG_TEXT)
+            bad = _doc(title='招聘公告', url=url + '/b', text=LONG_TEXT)
+            return [{k: v for k, v in base.items()}, {k: v for k, v in bad.items()}][:limit]
+
+        saved_fetch = sources.fetch_custom
+        sources.fetch_custom = stub_custom
+        try:
+            sources.SOURCE_REGISTRY = {}          # 预置源全空，只剩自加站点
+            rec = collector.run(trigger='manual', categories=['std'], retries=1)
+            s = (rec.get('sources') or [{}])[0]
+            check('自加站点进了采集轮次', s.get('key', '').startswith('custom:std:'), s.get('key'))
+            check('抓取 2 条', s.get('fetched') == 2, s)
+            check('入库 1 条', s.get('ingested') == 1, s)
+            check('相关性丢 1 条', s.get('filtered') == 1, s)
+            check('totals 带 filtered', rec.get('totals', {}).get('filtered') == 1,
+                  rec.get('totals'))
+        finally:
+            sources.fetch_custom = saved_fetch
+
+
 def test_fetcher_offline():
     print('\n== fetcher 离线规则 ==')
     # 2026-12 起允许 http：部分部委站（如 www.nea.gov.cn）只有 80 入口，
@@ -633,6 +714,265 @@ def test_fetcher_offline():
 # --------------------------------------------------------------------------
 # main
 # --------------------------------------------------------------------------
+def test_archive_incremental():
+    print('\n== 归档 + 增量比对（各源各自文件夹 / 不重复 / 内容变了才更新） ==')
+    from datetime import timedelta
+    import extlib.archive as archive
+    with Env():
+        cat, src = 'law', 'nea_law'
+        raw = LONG_TEXT.encode('utf-8')
+        r1 = archive.record(cat, src, 'https://example.com/a.html', raw=raw,
+                            text=LONG_TEXT, title='法规A', ext='html',
+                            etag='"v1"', last_modified='Wed, 01 Jan 2025 00:00:00 GMT')
+        check('首次归档 action=added', r1['action'] == 'added', r1)
+        e1 = r1['entry']
+        check('原件落盘', os.path.exists(e1['file']), e1.get('file'))
+        check('纯文本旁挂一份', os.path.exists(e1['txt']), e1.get('txt'))
+        check('按「库/源」分文件夹',
+              os.path.dirname(e1['file']).endswith(os.path.join('law', 'nea_law')),
+              os.path.dirname(e1['file']))
+        n_before = len(os.listdir(os.path.dirname(e1['file'])))
+        r2 = archive.record(cat, src, 'https://example.com/a.html', raw=raw,
+                            text=LONG_TEXT, title='法规A', ext='html')
+        check('同内容 action=unchanged', r2['action'] == 'unchanged', r2)
+        check('unchanged 不新增文件',
+              len(os.listdir(os.path.dirname(e1['file']))) == n_before,
+              len(os.listdir(os.path.dirname(e1['file']))))
+
+        text2 = LONG_TEXT + '\n\n2026 修订：新增一条限额规定。'
+        r3 = archive.record(cat, src, 'https://example.com/a.html',
+                            raw=text2.encode('utf-8'), text=text2,
+                            title='法规A', ext='html')
+        e3 = r3['entry']
+        check('内容变了 action=updated', r3['action'] == 'updated', r3)
+        check('新版文件另起一个', e3['file'] != e1['file'])
+        check('旧版挪进 _old/',
+              os.path.exists(os.path.join(os.path.dirname(e1['file']), '_old',
+                                          os.path.basename(e1['file']))))
+        check('manifest 记 prev 链', len(e3.get('prev') or []) == 1, e3.get('prev'))
+        check('主文件夹不留旧版', not os.path.exists(e1['file']))
+
+        r4 = archive.record(cat, 'mee_law', 'https://example.com/a-copy.html',
+                            raw=text2.encode('utf-8'), text=text2,
+                            title='法规A转载', ext='html')
+        same_inode = (os.stat(r4['entry']['file']).st_ino == os.stat(e3['file']).st_ino)
+        check('跨源同内容只占一份（硬链接/复用）',
+              same_inode or bool(r4['entry'].get('reused_from')), r4['entry'].get('reused_from'))
+
+        check('复查期内 is_fresh=True', archive.is_fresh(e3, 7) is True)
+        check('recheck_days=0 视为每次复查', archive.is_fresh(e3, 0) is False)
+        stale = dict(e3)
+        stale['checked_at'] = (datetime.now() - timedelta(days=30)).isoformat(timespec='seconds')
+        check('超过复查期 is_fresh=False', archive.is_fresh(stale, 7) is False)
+
+        v = archive.validators(dict(e3, etag='"v9"',
+                                    last_modified='Wed, 01 Jan 2025 00:00:00 GMT'))
+        check('条件头带 If-None-Match', v.get('If-None-Match') == '"v9"', v)
+        check('条件头带 If-Modified-Since', 'If-Modified-Since' in v, v)
+        check('text_of 读旁挂文本', '2026 修订' in archive.text_of(e3))
+
+        st = archive.stats(cat)
+        rows = {r['source']: r for r in st['cats'][cat]}
+        check('stats 列出每个源文件夹', set(rows) >= {'nea_law', 'mee_law'}, list(rows))
+        check('stats 记文档数', rows['nea_law']['docs'] == 1, rows['nea_law'])
+        check('stats 记占用', rows['nea_law']['bytes'] > 0, rows['nea_law'])
+
+        # 抓的时候还不知道标题 → 文件名先按 URL，入库后 bind_doc 改成「标题__sha8」
+        r5 = archive.record(cat, src, 'https://example.com/untitled.html',
+                            raw=b'<html>' + LONG_TEXT.encode('utf-8') + b'</html>',
+                            text=LONG_TEXT, title='', ext='html')
+        archive.bind_doc(cat, src, 'https://example.com/untitled.html', 'doc123',
+                         '中华人民共和国能源法')
+        ent2 = archive.lookup(cat, src, 'https://example.com/untitled.html')
+        check('bind_doc 记下 doc_id', ent2.get('doc_id') == 'doc123', ent2.get('doc_id'))
+        check('文件名改成标题开头',
+              os.path.basename(ent2['file']).startswith('中华人民共和国能源法__'),
+              os.path.basename(ent2['file']))
+        check('改名后文件仍在', os.path.exists(ent2['file']))
+        check('改名后正文仍可读', '安全分区' in archive.text_of(ent2))
+        check('_index 跟着改名', archive._load_index(cat).get(ent2['sha256'], {}).get('path') == ent2['file'])
+
+        # 两个源抓到同一篇：一个有标题、一个没有 → retitle 只改名，不重新下载
+        body6 = b'<html>' + LONG_TEXT.encode('utf-8') + b'</html>'
+        archive.record(cat, 'custom_law', 'https://example.com/shared.html',
+                       raw=body6, text=LONG_TEXT, title='中华人民共和国能源法', ext='html')
+        archive.record(cat, 'other_src', 'https://example.com/shared.html',
+                       raw=body6, text=LONG_TEXT, title='', ext='html')
+        out_t = archive.retitle(cat)
+        ent6 = archive.lookup(cat, 'other_src', 'https://example.com/shared.html')
+        check('retitle 给另一源补上标题',
+              out_t['fixed'] >= 1 and os.path.basename(ent6['file']).startswith('中华人民共和国能源法'),
+              (out_t, os.path.basename(ent6.get('file') or '')))
+
+        orphan = os.path.join(archive.source_dir(cat, src), 'orphan__deadbeef.html')
+        with open(orphan, 'w', encoding='utf-8') as f:
+            f.write('x')
+        out = archive.prune(cat)
+        check('prune 删掉孤儿文件', out['dropped'] >= 1 and not os.path.exists(orphan), out)
+        check('prune 不动台账里的文件', os.path.exists(ent2['file']))
+
+        check('台账 lookup 按 URL 命中',
+              archive.lookup(cat, src, 'https://example.com/a.html').get('sha256') == e3['sha256'])
+        check('没下过的 URL 返回空', archive.lookup(cat, src, 'https://example.com/nope') == {})
+
+
+def test_fetch_document_no_redownload():
+    print('\n== fetch_document 不重复下载（复查期内 0 请求 / 304 只刷时间戳） ==')
+    import extlib.archive as archive
+    with Env():
+        cat, src = 'law', 'nea_law'
+        calls = {'n': 0}
+        body = ('<html><body><p>' + LONG_TEXT.replace('\n', '<br>') + '</p></body></html>').encode('utf-8')
+
+        def stub_fetch(url, **kw):
+            calls['n'] += 1
+            return {'ok': True, 'url': url, 'final_url': url, 'status': 200,
+                    'content_type': 'text/html; charset=utf-8', 'content': body,
+                    'text': body.decode('utf-8'), 'skipped': False, 'reason': '',
+                    'error': '', 'insecure': False, 'not_modified': False,
+                    'etag': '"abc"', 'last_modified': 'Wed, 01 Jan 2025 00:00:00 GMT'}
+
+        saved = fetcher.fetch
+        fetcher.fetch = stub_fetch
+        try:
+            with archive.scope(cat, src, 7):
+                d1 = fetcher.fetch_document('https://example.com/doc1.html', source_name='nea_law')
+                check('首抓成功', d1.get('ok') is True, d1.get('error'))
+                check('首抓真的发了 1 次请求', calls['n'] == 1, calls)
+                check('首抓记 archive_action=added',
+                      d1.get('archive_action') == 'added', d1.get('archive_action'))
+                check('首抓原件已归档',
+                      bool(archive.lookup(cat, src, 'https://example.com/doc1.html')))
+                d2 = fetcher.fetch_document('https://example.com/doc1.html', source_name='nea_law')
+                check('复查期内不再发请求', calls['n'] == 1, calls)
+                check('复查期内标记 cached', d2.get('cached') is True, d2)
+                check('读归档正文与首抓一致', d2.get('text') == d1.get('text'))
+
+            def stub_304(url, **kw):
+                calls['n'] += 1
+                hdr = (kw or {}).get('headers') or {}
+                check('到期发条件请求带 If-None-Match',
+                      hdr.get('If-None-Match') == '"abc"', hdr)
+                return {'ok': False, 'not_modified': True, 'status': 304,
+                        'etag': '"abc"', 'last_modified': '', 'error': '', 'url': url}
+
+            fetcher.fetch = stub_304
+            with archive.scope(cat, src, 0):
+                d3 = fetcher.fetch_document('https://example.com/doc1.html')
+                check('304 判为成功', d3.get('ok') is True, d3.get('error'))
+                check('304 标记 not_modified', d3.get('not_modified') is True, d3)
+                check('304 正文直接来自归档', d3.get('text') == d1.get('text'))
+                ent = archive.lookup(cat, src, 'https://example.com/doc1.html')
+                check('304 刷新了 checked_at', bool(ent.get('checked_at')), ent.get('checked_at'))
+                check('304 不产生新版本', len(ent.get('prev') or []) == 0, ent.get('prev'))
+        finally:
+            fetcher.fetch = saved
+
+
+def test_collector_archive_counts():
+    print('\n== collector 把「读归档 / 更新」记进采集记录 ==')
+    with Env():
+        def stub_fetch(limit=20):
+            return [{**_doc(title='归档命中', url='https://example.com/arc1',
+                            text=LONG_TEXT + '\n\n归档正文。', doc_type='html'),
+                     'source_name': 'stub', 'cached': True, 'archive_action': 'unchanged'}]
+
+        sources.SOURCE_REGISTRY = _stub_registry(stub_fetch)
+        rec = collector.run(trigger='manual', categories=['std'],
+                            limit_per_source=3, retries=1)
+        check('totals 里有 cached 计数', rec['totals'].get('cached') == 1, rec['totals'])
+        check('源记录里有 cached', rec['sources'][0].get('cached') == 1, rec['sources'][0])
+        check('源记录里有 updated 计数', 'updated' in rec['sources'][0], rec['sources'][0])
+        runs = ru_json_runs()
+        check('runs.json 落盘带 cached', runs and runs[0]['totals'].get('cached') == 1, runs[:1])
+
+
+def test_archive_end_to_end_http():
+    print('\n== 端到端（真 HTTP 本机站）：下第一次 → 第二次读归档 → 内容变了写新版 ==')
+    import threading
+    import functools
+    from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+    import extlib.archive as archive
+
+    served = tempfile.mkdtemp(prefix='extlib_site_')
+    hits = {'doc': 0}
+
+    class Handler(SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            if self.path.startswith('/doc.html'):
+                hits['doc'] += 1
+            return super().do_GET()
+
+    def write_site(body):
+        with open(os.path.join(served, 'index.html'), 'w', encoding='utf-8') as f:
+            f.write('<html><body><h1>本机测试栏目</h1>'
+                    '<a href="/doc.html">第一条 安全防护规定</a>'
+                    '<a href="/other.html">第二条 其他文件</a></body></html>')
+        with open(os.path.join(served, 'doc.html'), 'w', encoding='utf-8') as f:
+            f.write('<html><body><h1>第一条 安全防护规定</h1><p>' + body + '</p></body></html>')
+        with open(os.path.join(served, 'other.html'), 'w', encoding='utf-8') as f:
+            f.write('<html><body><h1>第二条 其他文件</h1><p>' + LONG_TEXT + '</p></body></html>')
+
+    write_site(LONG_TEXT)
+    srv = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler, directory=served))
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        with Env():
+            sources.SOURCE_REGISTRY = {}          # 只跑自加站点，别碰外网
+            st = cfg.load_state()
+            st['law'] = dict(st['law'], sources=[],
+                             custom_sources=[{'name': '本机测试栏目',
+                                              'url': f'http://127.0.0.1:{port}/index.html'}],
+                             recheck_days=7, must_include=[], exclude=[],
+                             min_chars=0, max_age_days=0)
+            cfg.save_state(st)
+
+            rec1 = collector.run(trigger='manual', categories=['law'], limit_per_source=2, retries=1)
+            check('第一轮抓到并入库', rec1['totals']['ingested'] >= 1, rec1['totals'])
+            check('第一轮下载了 doc.html', hits['doc'] >= 1, hits)
+            first = archive.lookup('law', 'custom:law:0', f'http://127.0.0.1:{port}/doc.html')
+            check('doc.html 已归档', bool(first.get('file')) and os.path.exists(first['file']), first.get('file'))
+
+            rec2 = collector.run(trigger='manual', categories=['law'], limit_per_source=2, retries=1)
+            check('第二轮命中归档', rec2['totals']['cached'] >= 1, rec2['totals'])
+            check('第二轮没有再下载 doc.html', hits['doc'] == 1, hits)
+            check('第二轮没有新增入库', rec2['totals']['ingested'] == 0, rec2['totals'])
+
+            # 站点改文 → 复查间隔设 0（每次都回头看）→ 应写新版并把旧版挪进 _old/
+            # 注意把 mtime 推后：本机 http.server 也按 If-Modified-Since 判 304，
+            # 同一秒内重写文件会让它仍然回 304（真站点改文 mtime 一定变）。
+            write_site(LONG_TEXT + '\n\n2026 修订：新增第三条。')
+            import time as _time
+            _future = _time.time() + 3600
+            os.utime(os.path.join(served, 'doc.html'), (_future, _future))
+            st = cfg.load_state()
+            st['law'] = dict(st['law'], recheck_days=0)
+            cfg.save_state(st)
+            rec3 = collector.run(trigger='manual', categories=['law'], limit_per_source=2, retries=1)
+            check('第三轮检测到内容变化', rec3['totals']['updated'] >= 1, rec3['totals'])
+            check('第三轮又下载了一次', hits['doc'] == 2, hits)
+            second = archive.lookup('law', 'custom:law:0', f'http://127.0.0.1:{port}/doc.html')
+            check('新版哈希与旧版不同', second.get('sha256') != first.get('sha256'))
+            check('旧版进了 _old/',
+                  os.path.exists(os.path.join(os.path.dirname(second['file']), '_old',
+                                              os.path.basename(first['file']))))
+            check('版本链留了 1 条', len(second.get('prev') or []) == 1, second.get('prev'))
+            check('归档正文已更新', '2026 修订' in archive.text_of(second))
+    finally:
+        srv.shutdown()
+        shutil.rmtree(served, ignore_errors=True)
+
+
+def ru_json_runs():
+    """读临时 EXT_DIR/ 下的 runs.json（测试专用小工具）。"""
+    import rag_utils as ru
+    return ru.read_json(cfg.runs_path(), default=[]) or []
+
+
 TESTS = [
     test_dedupe,
     test_version_supersede,
@@ -646,6 +986,11 @@ TESTS = [
     test_settings_v2,
     test_fetcher_offline,
     test_github_relevance,
+    test_custom_sources_and_relevance,
+    test_archive_incremental,
+    test_fetch_document_no_redownload,
+    test_collector_archive_counts,
+    test_archive_end_to_end_http,
 ]
 
 

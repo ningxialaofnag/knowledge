@@ -267,6 +267,9 @@ KB_CRON = """*/15 * * * * {USER} {BASE}/kb_ingest_daemon.sh >> {BASE}/logs/cron.
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python dsh_conv_sync.py --quiet >> {BASE}/logs/dsh_conv.log 2>&1; date '+\%F \%T' > {BASE}/logs/.conv_sync.heartbeat
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python kb_collect.py >> {BASE}/logs/kb_collect_cron.log 2>&1
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python -m extlib.collector --if-due --trigger cron >> {BASE}/logs/extlib_cron.log 2>&1
+# 2026-12-13：NAS 目录同步（系统设置 → 目录同步）。--if-due 按每条源自己的检查频率判断，
+# 页面改频率立刻生效，不用动 crontab；扫完把收件箱交给既有入库流水线。
+*/10 * * * * {USER} cd {BASE} && ./venv/bin/python dirsync.py --if-due >> {BASE}/logs/dirsync.log 2>&1
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python conv_import_doubao.py >> {BASE}/logs/doubao_import.log 2>&1
 # 2026-12-08：巴比的对话文本已进「对话记录」，但对话里产出的 PPT/PDF/表格还留在它的工作区。
 # 这条把成品文件搬进 sources/workdocs/对话/xiaomi/附件/，并在会话 md 里做文件名关联。
