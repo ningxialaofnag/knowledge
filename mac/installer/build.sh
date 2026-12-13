@@ -31,11 +31,17 @@ WECHAT="$(grep -oE "WECHAT = _env\('KB_WECHAT', '[^']*'\)" "$REPO/config.py" | s
 YEAR="$(date +%Y)"
 DMG="$OUT/知识中枢-$VERSION-macOS.dmg"
 
-# 不打进包的（数据、依赖、模型、git 历史、大文档）
+# 不打进包的（数据、依赖、模型、git 历史、大文档、开发内部台账）
+# 与 deploy/build_fpk.sh 的载荷排除保持同一套：两个包发给同一批人，
+# 一边剔了、一边漏了，等于没剔。
 EXCLUDES=(
-  venv models data sources logs exports shots runtime dist
-  .git _nas-deploy _case-collisions __pycache__ .build
+  venv models data sources logs exports shots runtime dist wiki inbox backups attic run
+  .git .dsh-wiki-rag _nas-deploy _case-collisions node_modules __pycache__ .build
   "*.pyc" ".DS_Store" "*.log" "*.tar.gz" "npm-debug.log*"
+  "docs/会话存档"
+  "AUDIT_REPORT.md" "AUDIT_TASK.md" "IMPROVEMENT_REPORT.md"
+  "PHASE*_REPORT.md" "VERIFY_REPORT.md" "TASK_*.md" "复制说明-*"
+  "docs/交接-*" "docs/接手说明-*" "docs/交付-*"
 )
 
 echo "▶ 版本 $VERSION  ·  © $YEAR $OWNER · 微信 $WECHAT"
