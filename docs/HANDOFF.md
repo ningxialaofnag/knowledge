@@ -1,5 +1,25 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-13 16:0x**（macOS 线并入）　｜　写单原因：0.0.56 把两条并行开发线合并——NAS 线（0.0.52→0.0.55：采集条件可编辑、外部采集增量同步+原件归档、系统设置左侧分项、目录同步、关于页简介）与 macOS 线（安装器/壳/安装→配置→启动闭环、OCR 换系统 Vision、桌面版瘦身、运行环境页）。同时补开源配套：LICENSE 改 MIT、issue/PR 模板、CHANGELOG、审计脚本、推送脚本。
+更新时间：**2026-12-13 17:1x**（0.0.57）　｜　写单原因：0.0.56 之后的两件用户可见改动（打赏入口、页脚版权链接）当时没推版本号，本版补上编号，并把「用户可见改动必须递增修订号」写进 `AGENTS.md` 第 8 节、做成 `scripts/kb_ver.sh`。
+
+## 0.0.57 2026-12-13 17:1x 版本号补记：打赏入口 + 页脚版权链接
+
+**为什么会有这一版**：0.0.56 落在 `5766ad6`，之后又进了 3 条提交（打赏入口、二维码修漏、发版线收口、
+页脚版权链接），版本号一直没动。表现是「代码是新的、版本还是 0.0.56」，别人问「现在什么版本」答不上来。
+规矩定死：**用户可见的改动 = 推一个修订号**，不再出现「改了但没编号」。
+
+| 改了什么 | 落在哪 |
+|---|---|
+| 打赏入口：设置→关于→❤自愿打赏，弹窗出微信/支付宝码，100 元起、留联系方式回信；首页不显示 | `templates/main.html` 弹窗、`app.py` `donate_files()`、`docs/donate/` |
+| 同一张码给 README 用（避免两份漂移） | `README.md` 打赏一节 |
+| 页脚版权行改成外链 <https://gitee.com/pcmsc/knowledge>（新窗口；悬停变亮+虚线下划线） | 主站 + 外部采集库 + 智能写作 + 知识神经图 + 星云图 五处页脚 |
+| 版本号工具：`scripts/kb_ver.sh`（+1 / 指定版本 / `--check` 自检 / 拒绝降级） | `scripts/kb_ver.sh` |
+| 发版规矩第 4 条：只认真实状态，不认口述数字 | `AGENTS.md` 第 8 节 |
+
+**证据**：
+- `./scripts/kb_ver.sh --check` → `config.py VERSION = 0.0.57` / `CHANGELOG 顶部 = 0.0.57` / `✓ 一致`
+- `./scripts/kb_ver.sh 0.0.1` → 拒绝（`✗ 新版本 0.0.1 不大于当前`），退出码 1
+- `tools/pycheck.py` → 全绿；`tools/ui/matrix.py --pages settings,dash --widths 1440,390` → 0 问题
+- NAS：`/api/about` → `version=0.0.57`
 
 ## 0.0.56 2026-12-13 16:0x 两条线合并：NAS 的 0.0.55 + macOS 线（S-117 ~ S-125）
 
@@ -39,12 +59,12 @@ Mac 上做「macOS 原生版」（安装器、壳、平台适配、运行环境�
 3. 合并后 macOS 与 NAS 共用同一棵树：改 `plat.py` / `mac/` 之外的文件，两边都要跑一遍巡检。
 4. LICENSE 已从「保留所有权利」换成 MIT（作者同意开源）；`/api/about` 的许可串、关于页的许可行都跟着改，别再写回「保留所有权利」。
 
-**部署状态（2026-12-13 16:5x）**：
+**部署状态（2026-12-13 17:1x，0.0.57）**：
 
 | 机器 | 版本 | 怎么到的 | 验证 |
 |---|---|---|---|
-| 这台 Mac（开发/主线） | 0.0.56 · `5766ad6` | 主线分支 `sync-055` | `matrix.py --pages settings` → 0 问题；`pycheck` OK：269 文件 |
-| 飞牛 NAS（KFNAS） | 0.0.56 · `5766ad6` | bundle 上传 → `git merge --ff-only` → `./restart_app.sh` | `/api/about` version=0.0.56；`pycheck` OK：290 文件；`/donate/wechat.png` 200 |
+| 这台 Mac（开发/主线） | 0.0.57 · `__COMMIT__` | 主线分支 `sync-055` | `kb_ver.sh --check` ✓；`pycheck` OK：269 文件；`matrix --pages settings,dash` → 0 问题 |
+| 飞牛 NAS（KFNAS） | 0.0.57 · `__COMMIT__` | bundle 上传 → `git merge --ff-only` → `./restart_app.sh` | `/api/about` version=0.0.57；`pycheck` OK：290 文件；`/donate/wechat.png` 200 |
 | 同事机 Hnas Hnas（NAS-2） | 0.0.51 | 未动 | 它有现场数据，升级要单独约时间 |
 
 NAS 的 `origin` 远端原本指向 `/vol1/@appdata/trim.knowledgehub/kb.git`，**那路径在 .18 上根本不存在**
