@@ -1,5 +1,7 @@
 # 知识中枢 · Knowledge Hub
 
+**简体中文** · [English](README.en.md)
+
 [![star](https://gitee.com/pcmsc/knowledge/badge/star.svg?theme=dark)](https://gitee.com/pcmsc/knowledge/stargazers)
 [![fork](https://gitee.com/pcmsc/knowledge/badge/fork.svg?theme=dark)](https://gitee.com/pcmsc/knowledge/members)
 
@@ -142,13 +144,13 @@
 
 ## 下载
 
-安装包放在 [发行版页面](https://gitee.com/pcmsc/knowledge/releases)。**已经出包的直接下，还没出的标清楚，别让人白找。**
+安装包放在 [发行版页面](https://gitee.com/pcmsc/knowledge/releases)（GitHub [镜像发行版](https://github.com/ningxialaofnag/knowledge/releases) 是同一份构建）。**已经出包的直接下，还没出的标清楚，别让人白找。**
 
 | 平台 | 版本 | 安装包 | 状态 |
 |---|---|---|---|
-| **飞牛 fnOS（NAS，x86_64）** | 0.0.57 | `kb-agent_0.0.57_all.fpk`（约 67 MB） | ✅ **[下载 fpk](https://gitee.com/pcmsc/knowledge/releases/download/v0.0.57/kb-agent_0.0.57_all.fpk)** · 需先在应用中心装 `nodejs_v22` · [安装说明](docs/安装-飞牛NAS.md) |
-| **macOS 13+**（Apple Silicon / Intel） | 0.0.57 | `知识中枢-0.0.57-macOS.dmg`（约 20 MB） | ✅ **[下载 dmg](https://gitee.com/pcmsc/knowledge/releases/download/v0.0.57/%E7%9F%A5%E8%AF%86%E4%B8%AD%E6%9E%A2-0.0.57-macOS.dmg)** · [安装说明](docs/安装-macOS.md) |
-| **Linux**（Debian / Ubuntu / openSUSE） | 0.0.57 | Docker 镜像 / 源码 | ✅ [部署手册](deploy/README.md) |
+| **飞牛 fnOS（NAS，x86_64）** | 0.0.59 | `kb-agent_0.0.59_all.fpk`（约 67 MB） | ✅ **[下载 fpk](https://gitee.com/pcmsc/knowledge/releases/download/v0.0.59/kb-agent_0.0.59_all.fpk)** · 需先在应用中心装 `nodejs_v22` · [安装说明](docs/安装-飞牛NAS.md) |
+| **macOS 13+**（Apple Silicon / Intel） | 0.0.59 | `知识中枢-0.0.59-macOS.dmg`（约 20 MB） | ✅ **[下载 dmg](https://gitee.com/pcmsc/knowledge/releases/download/v0.0.59/%E7%9F%A5%E8%AF%86%E4%B8%AD%E6%9E%A2-0.0.59-macOS.dmg)** · [安装说明](docs/安装-macOS.md) |
+| **Linux**（Debian / Ubuntu / openSUSE） | 0.0.59 | Docker 镜像 / 源码 | ✅ [部署手册](deploy/README.md) |
 | **Windows 10 / 11** | — | — | 🚧 敬请期待（在做，还没出包） |
 
 > 版本对不上不用慌：主页右下角显示当前版本，程序目录里也有 `VERSION` 文件。
@@ -339,7 +341,7 @@
 | 平台 | 怎么装 | 状态 |
 |---|---|---|
 | **飞牛 fnOS（NAS）** | 应用中心 fpk 安装包（`deploy/build_fpk.sh` 产出）；或 Docker；或源码 + systemd | ✅ 我自己这台长期在跑，跑得最久、最稳的一路 |
-| **macOS 13+**（Apple Silicon / Intel） | DMG 安装包，自带 Python 与运行环境；也可以从源码跑 | ✅ 双击能装，0.0.57 已出包 |
+| **macOS 13+**（Apple Silicon / Intel） | DMG 安装包，自带 Python 与运行环境；也可以从源码跑 | ✅ 双击能装，0.0.59 已出包 |
 | **Linux**（Debian / Ubuntu 系） | Docker；或 `deploy/install.sh` + systemd | ✅ 可用，脚本按幂等写的，重复执行不会覆盖已有配置 |
 | **openSUSE MicroOS** | Docker（同 Linux 一路，容器方式最省事） | ✅ 实测可跑；源码安装也可 |
 | **Windows** | — | 🚧 敬请期待，还没有安装包 |
@@ -510,8 +512,10 @@ static/ templates/    前端（无构建步骤，改完刷新即可）
 
 ## 项目状态
 
-**0.0.52（2026-12-13）** —— 早期版本，我自己在日用，同事也在用。
+**0.0.59（2026-12-13）** —— 飞牛 NAS 与 macOS 都出了包，我自己在日用，同事也在用。
 
+- ✅ 飞牛 fnOS：应用中心装上就能用（fpk 在 [发行版](https://gitee.com/pcmsc/knowledge/releases)），
+  Python/依赖/向量模型由安装包备好，装完开 `http://<NAS地址>:8765/agent`
 - ✅ macOS：能装、能配、能跑，DMG 在 [发行版](https://gitee.com/pcmsc/knowledge/releases)
 - ✅ Linux / NAS：Docker 和裸机脚本都在用（我自己的 NAS 上一直在用）
 - 🚧 Windows：在做，还没出安装包

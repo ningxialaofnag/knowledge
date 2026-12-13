@@ -1,23 +1,209 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-13 22:42**（0.0.58，MCP 并入主线）　｜　写单原因：0.0.56 之后的两件用户可见改动（打赏入口、页脚版权链接）当时没推版本号，本版补上编号，并把「用户可见改动必须递增修订号」写进 `AGENTS.md` 第 8 节、做成 `scripts/kb_ver.sh`。
+更新时间：**2026-12-14**（0.0.60，MCP 并入公网主线）　｜　写单原因：1.4 上修好的 MCP 一直没进公网主线，
+从主线出的包没有 `/mcp` 路由，客户端连一次 404 一次。
 
-## 0.0.58 2026-12-13 22:40 MCP 并入主线：双传输 + 冒烟测试（S-131）
+## 0.0.60 2026-12-14 MCP 并入公网主线：双传输 + 冒烟测试 + 打包自检（S-131）
 
-**为什么有这一节**：1.4 上昨天调通的 WorkBuddy ↔ 知识中枢 MCP，今天重装 0.0.57 后断连
+**为什么有这一节**：1.4 上 12-12 调通的 WorkBuddy ↔ 知识中枢 MCP，12-13 重装 0.0.57 后断连
 （`SSE error: Non-200 status code (404)`）。根因不在客户端，在**包**：包里那份 `app.py`
 是主线旧副本，没有 `mcp_http` 的挂载块，一覆盖路由就没了；而 `mcp_http.py` 只在 1.4 上
-存在，主线没有——所以「从主线出包 → 装到任何机器 → 再丢一次」是个必然循环。
+存在，公网主线没有——所以「从主线出包 → 装到任何机器 → 再丢一次」是个必然循环。
 
 **改了什么**（三条一起，缺一条还会复发）：
 1. `mcp_http.py` 并入主线（`POST /mcp` Streamable HTTP + `GET /sse`/`POST /messages` HTTP+SSE）；
 2. `app.py` 恢复挂载块，并写明「这段不能丢」，`try/except` 不影响主站；
-3. `deploy/tests/mcp_http_smoke.py`（18 项）——打包前/升级后跑一次，路由被冲掉立刻红。
+3. `deploy/tests/mcp_http_smoke.py`（18 项）交付后自测 + `deploy/build_fpk.sh` 出包自检。
 
-**证据**：`./venv/bin/python deploy/tests/mcp_http_smoke.py http://127.0.0.1:8765` →
-`OK: 全部通过`；重启后 `/api/health` → `v0.0.58` / `ok`。
+**证据**：`deploy/tests/mcp_http_smoke.py` → `OK: 全部通过`（18/18）；
+`deploy/build_fpk.sh` 缺挂载块 / 缺 `mcp_http.py` 各 exit 1，两样都在 exit 0。
+
+**发布方式**：这次把 1.4 那条分支（3 条提交）并进 `gitee main`（0.0.59 之上），
+整条线合成 0.0.60 一次发布：`git push gitee master:main` + `./scripts/kb_gh_push.sh`。
 
 **下次升级前必须做**：`./venv/bin/python deploy/tests/mcp_http_smoke.py` 通过才算装好；
 不通过说明包里的 `app.py` 又丢了挂载块，别交付。
+
+
+## 2026-12-13 20:10 GitHub 镜像上线（gitee → github 单向同步）
+
+**为什么做**：GitHub 才是对外的门面（搜索、topic、英文读者），但作者这边**上不了 GitHub 网页**
+（github.com 的 IP 在这条网络上间歇性被挡）。Gitee 继续当主线源站，GitHub 只做镜像。
+
+**结果**
+
+- 仓库：<https://github.com/ningxialaofnag/knowledge>（公开，默认分支 `main`，12 个 topics，
+  英文描述，homepage 指回 Gitee）
+- 首次推送：本地 `sync-055` → GitHub `main`（`f6825c3`），100 个 tag 全部推上
+- Release `v0.0.59`：`KnowledgeHub-0.0.59-macOS.dmg`（20,606,643 B）、
+  `kb-agent_0.0.59_all.fpk`（70,542,383 B），与 Gitee `v0.0.59` 同一份构建
+- 双语首页：`README.md` 顶部「简体中文 · English」，`README.en.md` 反向链回；两份下载表都指向
+  GitHub releases（Gitee 注明为同构建镜像）
+
+**怎么再推一次**（以后只有这一条命令）
+
+    ./scripts/kb_gh_push.sh              # 当前分支 → GitHub main，并补推 tag
+    ./scripts/kb_gh_push.sh --tags-only  # 只补 tag
+
+脚本自己探测当前能连通的 `github.com` IP，再用 `http.<url>.curloptResolve` 钉住它推
+（直连会卡几分钟后报 `Proxy CONNECT aborted`；`api.github.com` 和 `uploads.github.com` 一直是好的）。
+远端 `gh` 的 URL 特意写成 `https://github.com:443/...`（**带显式端口**），因为 `~/.gitconfig`
+里有 `url.https://gh-proxy.com/https://github.com/.insteadof` 会把普通 GitHub 地址改写到第三方加速站，
+那条改写对 push 是坏的、还会把 token 送给第三方；带端口后前缀匹配不上，正好绕开。
+
+**凭据**（600，谁也别贴进仓库）
+- PAT：`~/.config/knowledgehub/github_pat`（账号 `ningxialaofnag`，scope `repo, workflow`）
+- git 用：`~/.config/knowledgehub/git-credentials`（`credential.helper=store` 已全局指向它）
+- 说明文档：`~/Documents/知识中枢-GitHub镜像说明.md`
+
+**两个坑（都被踩过）**
+1. Device Flow 授权（`gh` 那个 client_id）发下来的 token **范围是空的**，
+   建仓库直接 403 `Resource not accessible by integration`；必须用用户在网页上生成的 PAT。
+2. `secret_scan.sh` 的公开联系方式白名单原来只匹配 `README\.md`，加了 `README.en.md` 后
+   把作者本人的公开微信判成泄露（已改为 `README(\.en)?\.md`）。
+
+**下次出包要顺带做的**：`./scripts/kb_gh_push.sh` 推 tag 之后，在 GitHub 上手动建对应 Release
+或跑一次上传（脚本目前只推 refs/tags，不管 Release 附件）。
+
+## 2026-12-13 19:25 0.0.59：「运行环境」页在 NAS 上的假警报
+
+**现象**（用户在 1.4 上点左侧菜单「运行环境」看到的）：`环境不完整` / `Python 未安装
+需要下载 23MB` / `依赖库 缺若干 → 缺：虚拟环境未创建` / 服务状态 `macOS  · x86_64`，
+下面是「一键安装 / 修复」按钮。而同一台机器上 venv 在、13 个依赖全部可导入、ONNX 模型
+在位、8765/8766 都在跑。**页面说的与事实相反。**
+
+**根因**：这一页只实现了 macOS 一种形态（前端调 `mac/install.sh` 补装），却无条件挂到
+左侧菜单。它用 mac 的尺子量 Linux：① `python.ok` 只认包里自带的
+`runtime/python/bin/python3`，NAS 用安装包建的 venv；② 依赖清单里有 macOS 专属的
+`Vision`（pyobjc OCR），Linux 必然缺；③ 服务状态硬编码 `macOS `；④ `start()` 在非
+darwin 上直接返回「只对 macOS 版有效」——按钮是死的。
+另外 `missing_deps` 写的是 `__import__("importlib").util.find_spec`，`import importlib`
+不加载 `importlib.util`，`AttributeError` 被 `2>/dev/null` 吞掉 → 输出空 →
+前端兜底成「缺：虚拟环境未创建」。
+
+**修法**：`env_web.py` 加 `platform_key()` 三分支：macOS 走原安装器；Linux/其他走
+`_native_check()` 只读体检（问本机 venv：`python -V`、13 个库真 import、ONNX 在不在），
+不下载不写盘、不调那个按 macOS 写死的脚本；Windows 返回 `unsupported`。
+`templates/env.html` 按 `mode` 切文案/按钮/区块；`templates/main.html` 的菜单项
+默认隐藏，只有 `platform=macos` 才显示（`platform` 缺失的旧后端按原行为显示，向后兼容）。
+`_native_python()` 优先用 `sys.executable`——**fpk 安装后 venv 在 `<app>/var/venv`、
+代码在 `<app>/kb/`**，按 `BASE/venv` 猜会再次把「全都能导入」报成「缺 13 个」
+（这个坑是拿包内代码 + 真实 venv 跑临时实例才发现的，第一版改完就是这个症状）。
+
+**验证（1.4 真机）**：
+- venv Python 3.11.2，13 个跨平台依赖全部可导入（仅 `Vision` 缺，NAS 不用）；
+- `/api/env/status` → `platform:linux, mode:managed, ready:true`，`deps 13/13`、`model ok`；
+- 页面 DOM：徽标「环境就绪」、按钮只剩「重新检查」、日志/下载来源区隐藏、
+  `Linux · x86_64`；首页左侧菜单不再出现「运行环境」；
+- 用 **fpk 解包代码 + 真实 venv** 单独起临时实例复验：同样 `ready:true`、`13/13`
+  （证明装出来的包也是好的）；
+- macOS 形态未退化：`data-mode=installer`、六个按钮、日志与来源表都在、首页菜单显示。
+
+**发布**：Gitee release `v0.0.59`（id 1447156，附件 4129882，
+`kb-agent_0.0.59_all.fpk` 70,542,383 B，SHA256 `41febcd1…4ff0f1fa1`，下载回来校验一致）；
+tag `v0.0.59` 已推 `gitee main`；代码 commit `d8f6e3c` + `e94ab4a`。
+
+**Gitee 首页回填（19:24–19:40 补做，commit `01c3121`）**：当时只建了发行版、传了 fpk，
+README 的「下载」表还指着 0.0.57 —— 代码 0.0.59、发行版 0.0.59、首页却让人下旧包，而且
+macOS 最新 DMG 停在 0.0.57（缺 0.0.59 修的 `importlib.util` 那个 bug）。补做三件：
+① `VERSION=0.0.59 ./mac/installer/build.sh` 打出 `知识中枢-0.0.59-macOS.dmg`
+（20,606,643 B，arm64+x86_64 通用，签名自检通过），上传到同一个发行版；
+② 发行版改名「0.0.59 — 飞牛 fpk + macOS DMG（NAS 运行环境页按平台分流）」，正文顶部加
+「下载哪个」两行导语；
+③ README 下载表三行、`支持的环境` 的 macOS 行、`项目状态`（0.0.52 → 0.0.59）一起回填。
+**回填后核对**：远端 dmg `Content-Length` 20606643 = 本地 `stat`；远端 fpk 70542383 =
+`dist/kb-agent_0.0.59_all.fpk`；发行版 assets 复查 = fpk + dmg + zip + tar.gz。
+**下次出包照做**：建发行版 → 传附件 → **改 README 下载表** → 用 `curl -sIL` 对一遍
+Content-Length。三步少一步，首页就会指着旧包。
+
+**同批修的工具 bug（commit `bf4e936`）**：`scripts/secret_scan.sh` 的 `--staged` 分支用
+xargs 调 grep，只改一个文件时 grep 不打印文件名前缀，靠前缀匹配的 ctx 白名单
+（`README\.md` 放行作者本人公开的微信）随之失效 —— 提交被自己的闸门拦死，而直接扫工作区
+却是干净的。修法：`--staged` 加 `grep -H` 强制带文件名；顺手把 `.git/hooks/pre-commit`
+（多出的第 2.5 道敏感闸门）同步回 `scripts/pre-commit`，否则重装 hook 会把那道闸门丢掉。
+
+**已知与本次无关**：`tools/ui/audit.py` 的 `nexus`（云图独立页）在 6 个档位都报
+「overview 只画出 1–3 张卡 / cascade 与 web 0 张卡 + 报错横幅」。16:27 生成的
+`docs/shots/ui-audit/audit.json` 里已经是这个结果（早于本次改动），另开一件事修。
+
+## 2026-12-13 18:50 0.0.58：把「装完到底能不能用」验完并修掉
+
+**结论**：飞牛包在 1.4 真机上用 `install-fpk` 从零装通、启动、网页与 IM 通道可用、卸载干净；
+Gitee 上 0.0.57 那个入口有问题的 fpk 已撤回，换成 0.0.58（70,536,362 B）。
+
+**这版修的四个问题（都有真机证据）**：
+
+1. **应用入口坏**：`ui/config` 用了 `{display_name}`/`{port}`/`{url-path}` 占位符，飞牛对第三方包
+   **不替换**，入口表里存的是字面 `{display_name}` 与 `/{url-path}`。现在写死 `/app/kb-agent/`，
+   并补 `gatewaySocket: kb/run/kb.sock` + `gatewayPrefix`。
+2. **入口 socket 根本没人起**：`kb_gateway.py` 只在手工部署时单独跑过；`run.sh` 从前不启动它，
+   所以 `/app/kb-agent/` 必然 404。现在 `run.sh start|stop|restart` 会拉起/停掉网关桥并等 socket。
+3. **装失败没证据**：`install_callback` 日志写 `TRIM_TEMP_LOGFILE`（临时目录，失败随 `@apptemp` 删）。
+   现在固定写 `/tmp/kb-agent-install.log`。
+4. **端口被占照装**：manifest `checkport=false → true`，8765 被占在安装阶段就失败。
+   另加安装前检查：Python 3.10~3.12、venv 可用、磁盘 ≥8 GB，不满足直接报错。
+
+**真机验证（1.4，18:31–18:47）**：
+
+- `appcenter-cli install-fpk kb-agent_0.0.58_all.fpk` → `Installation complete`；
+- 日志：Python 3.11（/usr/bin/python3）、磁盘 73 GB、依赖约 2 分钟装完（清华源，torch 6.4 GB venv）；
+- 启动后 `/api/about` = **0.0.58**、`/api/health` `status:ok`、`/agent` 200（75 KB）、8767 `ok:true`；
+- 卸载 `appcenter-cli uninstall kb-agent` 成功，6.4 GB 数据目录清掉；
+- 收尾后 8765 交还 `trim.knowledgehub`：v0.0.57、8766 `sources:84 chunks:529 status:ok`，
+  桌面「知识中枢」图标与 `/app/trim.knowledgehub/` 入口均正常（14 条 service register success）。
+
+**必须记住的飞牛事实（别再踩）**：
+
+- **飞牛不给手动安装的第三方应用建入口**：装完应用中心里只有「停用」，没有「打开」，桌面也没有图标。
+  `entry` 表（trim_sac 库）只能由系统/手工配置，应用安装脚本以 kb-agent 用户跑，**没有 postgres 权限**。
+  `ui/` 目录即使正确也**不会被复制**到 `<app>/ui`（install-fpk 实测只落了 cmd/config/wizard/target）。
+  所以「能用」的标准是：应用中心启动 + 浏览器访问 `http://<NAS>:8765/agent`。
+- **别手工往 `entry` 表插半成品记录**：字段不全（或缺 gateway_socket）会让 `trim_http_cgi`
+  的 `sacentry initial sync` 报 `code=1001 System busy`，**所有 /app/* 入口一起 404**。
+  修回来只需删掉那条记录再重启 `trim_http_cgi`。
+- `trim_http_cgi` 重启后需要 `trim_sac` 有空才同步；遇到 1001 先等 10–30 秒再重启。
+
+**Gitee**：release `v0.0.58`（id 1447013，附件 4129419，70,536,362 B）；
+`v0.0.57` 的 fpk 附件已删除，正文标注「已撤回，请用 0.0.58」。tag v0.0.58 已推 `gitee main`。
+
+---
+
+## 2026-12-13 18:20 fpk 真机安装打通（install-fpk 全流程验证）
+
+**结论**：飞牛包在 1.4 真机上从「上传 fpk → 应用中心安装 → 启动 → 网页/通道可用」走通，
+发行版里那个装不上的 fpk 已替换成验证过的 78,033,857 B 版本。
+
+**四个真因（都是实测出来的，不是猜的）**：
+
+1. **命令用错**：装 `.fpk` 要用 `appcenter-cli install-fpk <文件>`；`install-local -d <目录>`
+   是装「本地应用目录」，它会把目录包成 `payload/`，路径全不对。
+2. **install_init 不能落盘**：它在解包前、以应用用户身份运行，此时 `@appdata/@appconf`
+   还没创建（应用中心在之后创建并 chown）。在这一步 `mkdir` 必然 Permission denied。
+   现在 `install_init` 只记录，目录/配置/依赖全部放到 `install_callback`。
+3. **app.tgz 解到应用根，不是 target/**：载荷统一放 `kb/`，`TARGET=<app>/kb`。
+4. **venv 必须用绝对路径的 python3**：应用中心环境里用 PATH 相对名启动解释器会得到空
+   `sys.executable`，`python3 -m venv` 报 "Unable to determine path to the running Python
+   interpreter"。改成 `command -v python3` 的绝对路径后正常。
+
+**证据**（1.4，2026-12-13）：
+
+- `appcenter-cli install-fpk` → `[Info]Installation complete.`；
+- `appcenter-cli start kb-agent` 后 `/api/about` 返回 0.0.57、`/api/health` `status=ok`、
+  `GET /agent` 200；`/api/search` 200（空库返回 0 条）；
+- IM 通道 8767 `/health` `ok=true`，用的是系统 `nodejs_v22` v22.23.5；
+- 安装耗时：依赖（含 torch）约 2–4 分钟，venv 6.4 GB；
+- 验证完已 `uninstall kb-agent` 并清掉数据目录，8765 交还 `trim.knowledgehub`
+  （kb-app / kb-api / kb-gw 全 active）。测试机不再留重复应用。
+
+**发布包**：`kb-agent_0.0.57_all.fpk` 78,033,857 B（不含 Node；通道自动找
+`/vol*/@appcenter/nodejs_v22/bin/node`）。Gitee 附件 id 4129091，旧的坏包已删；
+发行版正文补了「真机验证」一段。
+
+**还没做**：
+
+- fpk **未签名**：安装时应用中心要手动确认一次「接受风险」。要消掉得用
+  `fnpack cert import` 导入开发者证书后重打。
+- **桌面图标/应用中心入口未验证**：这次只验了 `start` + 端口可达，没点过飞牛桌面图标。
+- 1.4 上交付用的仍是手工部署的 `trim.knowledgehub`；fpk 装的那份是并排测试后卸载的。
 
 ## 0.0.57 2026-12-13 17:25 首次双端出包：Gitee 发行版 v0.0.57
 
@@ -27,7 +213,7 @@
 
 | 产物 | 大小 | 下载地址 |
 |---|---|---|
-| `kb-agent_0.0.57_all.fpk`（飞牛应用中心） | 70,527,407 B | <https://gitee.com/pcmsc/knowledge/releases/download/v0.0.57/kb-agent_0.0.57_all.fpk> |
+| `kb-agent_0.0.57_all.fpk`（飞牛应用中心，已真机验证） | 78,033,857 B | <https://gitee.com/pcmsc/knowledge/releases/download/v0.0.57/kb-agent_0.0.57_all.fpk> |
 | `知识中枢-0.0.57-macOS.dmg`（macOS 13+，通用二进制） | 20,589,469 B | <https://gitee.com/pcmsc/knowledge/releases/download/v0.0.57/知识中枢-0.0.57-macOS.dmg> |
 
 发行版页面：<https://gitee.com/pcmsc/knowledge/releases/tag/v0.0.57>（发行版 id 1446618）
@@ -61,12 +247,10 @@
 
 **还没做（下一任接手看这里）**：
 
-1. **飞牛 NAS 没升级**：`kevin@KFNAS:/vol2/@appdata/trim.knowledgehub/rag-stack` 仍停在 0.0.57 之前的构建，
-   要等作者定时间再 `git fetch gitee && git merge --ff-only gitee/main && ./restart_app.sh`；
-   NAS 是**只拉取不开发**，别在机器上直接改。
-2. **同事机（Hnas，0.0.51）** 未动，它有自己的数据与在现场跑的活，升级要单独确认。
-3. fpk 的安装脚本在真机（飞牛应用中心）上**还没跑过一遍**：`pip` 装依赖的耗时、`nodejs_v22` 依赖提示
-   这两点只在文档里写着，没实测；下次打开 NAS 时优先验这两条。
+1. ~~飞牛 NAS 没升级~~：2026-12-13 晚 KFNAS（18）与 Hnas（1.4）都已到 0.0.57；
+   1.4 的 8765 仍是手工部署的 `trim.knowledgehub`，数据未动。
+2. ~~fpk 没在真机跑过~~：见本节开头，install-fpk 全流程已验证，发布包已替换。
+3. fpk 未签名、桌面图标入口未验证（见上）。
 4. macOS DMG 是 **ad-hoc 签名**，没有 Apple Developer ID，首次打开会被 Gatekeeper 拦，需右键「打开」。
 
 
@@ -2729,3 +2913,40 @@ fpk 在 1.4 上**装不上**（应用中心 `10237`），今晚的 1.4 升级走
 或对照 `/var/apps/trim.knowledgehub` 这个能装成的包（它的 `install_init` 是 `exit 0`），逐字段比对 manifest
 （缺 `checksum` / `desktop_appname` / `desktop_applaunchname` 等可能是线索）。
 **在没修好之前，不要用 fpk 升级任何交付机。**
+
+## 自动同步（2026-12-13 建成）：一条链，两个镜像
+
+Gitee 与 GitHub 之间不会互相自动同步（Gitee 的"镜像仓库"只能从 GitHub 拉，GitHub 无"从外部拉"），
+所以自动同步放在本机：`scripts/kb_sync_all.sh` + launchd 每 30 分钟一次。
+
+- 清单：`~/.config/knowledgehub/sync-repos.conf`（每行一个仓库路径；**只放已到发布期的项目**）。
+  当前只有 `/Users/kevin/知识中枢`。新项目要发布时加一行 + 给它配 gitee/github 两个远端。
+- 定时：`~/Library/LaunchAgents/com.kevin.kbsync.plist`（StartInterval 1800，RunAtLoad）。
+  重新安装：`launchctl bootout gui/$(id -u)/com.kevin.kbsync 2>/dev/null; launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.kevin.kbsync.plist`
+- 日志：`~/Library/Logs/kbsync.log`（超过 2000 行自动截到 500 行）；`kbsync.out.log` / `kbsync.err.log` 是 launchd 的原始输出。
+- 手动跑一次：`./scripts/kb_sync_all.sh`；只看差多少：`./scripts/kb_sync_all.sh --dry-run`。
+- 脚本会自动做三件事：① 探一个当前能通的 github.com IP 并用 CURLOPT_RESOLVE 钉住；
+  ② 把 GitHub 远端改写成 `https://github.com:443/...` 绕开 `~/.gitconfig` 里 gh-proxy 的 insteadOf 改写
+  （那条改写会把 token 送给第三方）；③ 只在远端真的落后时才推分支/tag，同步时不产生动作。
+- 已知限制：Mac 睡眠/关机期间不跑，唤醒后 launchd 补跑一次；线路全断时该轮跳过 GitHub、下轮再试（Gitee 不受影响）。
+
+### 泄密防线（2026-12-13 加固）
+
+自动推送每 30 分钟一次，等于把「人看一眼」的窗口压掉了。所以闸门放在**推送前**：
+
+- `kb_sync_all.sh` 的 `gate_repo`：① 先跑项目自带 `secret_scan.sh --rev HEAD`；② 再用通用规则
+  （私钥块 / ghp_ / sk- / AKIA / 明文口令赋值 / 192.168、10.x、172.16-31 内网地址 / 手机号）
+  扫**本轮真正外发的文件**（`git diff <远端sha>..HEAD` 的文件清单）。命中 → 整仓库不推（两个远端都停），
+  日志只记「文件:行号」，不记原文。
+- 白名单只放明确的占位值和已知误报（`fake|example|192.0.2.|127.0.0.1|dmsetup`）。
+  **不要把 `test` 这类词放进白名单**：过滤器若作用在带路径的输出上，文件名里的 test 会把整行放过——
+  2026-12-13 自测时就因此把一个假密钥真的推了出去，随后用 `--force` 把两个远端回退到 9b3dcf4。
+- 历史审计（5321 提交 / 1769 个 blob / 101 tag，用本机真实机密逐条比对）：
+  **没有任何真实密码、PAT、API Key 进过仓库历史**；历史里只有内网 IP（RFC1918，不可路由）与作者邮箱。
+  内网 IP 属已公开的旧信息，重写 5321 条历史 + 101 tag 两个远端的代价远大于收益，故不重写；
+  从今往后由闸门拦在推送前。
+
+踩过的两个坑，记下来防复发：
+1. `git reset --hard` 会连未提交的新代码一起丢掉（我自测时就把刚写好的闸门丢了，重写一遍）。
+   要撤提交用 `git reset --soft`。
+2. `$branch→` 这种「变量紧跟中文」在 bash 3.2 下会被吞进变量名，报 unbound；一律写 `${branch}`。

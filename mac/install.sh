@@ -181,10 +181,10 @@ sys.exit(0 if not missing else 1)
 PY
 }
 missing_deps() { have_venv && "$VENV/bin/python" - <<'PY' 2>/dev/null
-import importlib
+import importlib, importlib.util
 mods = ["flask","flask_cors","lancedb","pyarrow","numpy","pandas","onnxruntime",
         "tokenizers","jieba","rank_bm25","requests","psutil","fitz","Vision"]
-print(",".join(m for m in mods if not __import__("importlib").util.find_spec(m)))
+print(",".join(m for m in mods if not importlib.util.find_spec(m)))
 PY
 }
 have_model() { [ -f "$ONNX" ] && [ -f "$osdir/tokenizer.json" ]; }

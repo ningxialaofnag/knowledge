@@ -103,6 +103,33 @@ _install_deps() {
     return 0
 }
 
+# 装之前先看目标机够不够条件。宁可安装阶段就失败并写清原因，
+# 也不要让用户等 10 分钟 pip 之后才发现装不上。
+_preflight() {
+    local pybin ver avail_gb
+    pybin="$(command -v "${KB_PYTHON:-python3}" 2>/dev/null || true)"
+    if [ -z "$pybin" ]; then
+        print_log "失败：找不到 python3。本应用需要 Python 3.10-3.12（飞牛系统自带），请先安装 python3"
+        return 1
+    fi
+    ver="$("$pybin" -c 'import sys;print("%d.%d"%sys.version_info[:2])' 2>/dev/null || true)"
+    case "$ver" in
+        3.10|3.11|3.12) print_log "Python ${ver}（${pybin}）可用" ;;
+        *) print_log "失败：Python 版本是 ${ver:-未知}，需要 3.10-3.12。依赖装不上，安装中止"; return 1 ;;
+    esac
+    if ! "$pybin" -m venv --help >/dev/null 2>&1; then
+        print_log "失败：Python 缺少 venv/ensurepip，无法创建虚拟环境。请安装 python3-venv 后重试"
+        return 1
+    fi
+    avail_gb="$(df -Pk "$PKGVAR" 2>/dev/null | awk 'NR==2{printf "%d", $4/1048576}')"
+    if [ -n "$avail_gb" ] && [ "$avail_gb" -lt 8 ]; then
+        print_log "失败：${PKGVAR} 所在磁盘只剩 ${avail_gb}GB，至少需要 8GB（依赖约 6.5GB）。清理后重试"
+        return 1
+    fi
+    print_log "磁盘可用 ${avail_gb:-?}GB，开始安装"
+    return 0
+}
+
 _check_payload() {
     local ok=0
     [ -f "${TARGET}/app.py" ] || { print_log "缺少 ${TARGET}/app.py"; ok=1; }
@@ -162,6 +189,7 @@ install_callback() {
     step_log "install_callback"
     # 到这里应用中心已创建 PKGVAR/PKGETC 并 chown 给应用用户，可以落盘了
     _ensure_dirs || { print_log "无法初始化数据目录 ${PKGVAR}"; return 1; }
+    _preflight || return 1
     _write_env
     _seed_models_json
     _check_payload || { print_log "包内容不完整，安装失败"; return 1; }
