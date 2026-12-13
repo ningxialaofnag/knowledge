@@ -144,7 +144,7 @@
 
 ## 下载
 
-**→ [打开下载页](docs/下载.md)：飞牛 NAS / macOS / Linux 各平台的包都在那儿，链接永远指向最新版，不用记版本号。**
+**→ [打开下载页](docs/下载.md)：飞牛 NAS / macOS / Linux 各平台的包都在那儿，最新版永远排第一，不用记版本号；要回退旧版，同一页往下有历史版本表。**
 
 镜像发行版（同一份构建）：[Gitee](https://gitee.com/pcmsc/knowledge/releases) · [GitHub](https://github.com/ningxialaofnag/knowledge/releases/latest)
 

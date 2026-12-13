@@ -117,7 +117,7 @@ Real screenshots from a demo library (6 documents, 42 graph nodes) — not mocku
 
 ## Download & install
 
-**→ [Download page](docs/下载.md)** (Chinese) — one place per platform, links always point at the newest build.
+**→ [Download page](docs/下载.md)** (Chinese) — one place per platform, newest build first; older builds are listed underneath for rollback.
 
 Mirrors (same builds): [GitHub releases](https://github.com/ningxialaofnag/knowledge/releases/latest) ·
 [Gitee releases](https://gitee.com/pcmsc/knowledge/releases)

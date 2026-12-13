@@ -189,6 +189,8 @@ def check_docs(ver):
         if not os.path.exists(p):
             continue
         text = open(p, encoding="utf-8").read()
+        # 下载页里「历史版本」表由 kb_download_page.py 生成，旧版本号是数据不是笔误，跳过
+        text = re.sub(r"<!-- AUTO:BEGIN.*?<!-- AUTO:END -->", "", text, flags=re.S)
         for pat, why in pats:
             for v in sorted(set(pat.findall(text))):
                 if v != ver:
@@ -225,6 +227,14 @@ def main():
         results["GitHub"] = do_github(ver, files)
     if site in ("both", "gitee"):
         results["Gitee"] = do_gitee(ver, files)
+    if any(results.values()):
+        # 发行版变了，下载页的表就得跟着变——那张表是从发行版抓的，不是手写的
+        page = os.path.join(REPO, "scripts", "kb_download_page.py")
+        gen = subprocess.run([sys.executable, page], capture_output=True, text=True)
+        print(gen.stdout.strip() or gen.stderr.strip())
+        chk = subprocess.run([sys.executable, page, "--check"], capture_output=True, text=True)
+        print(chk.stdout.strip() or chk.stderr.strip())
+        results["下载页"] = chk.returncode == 0
     stale = check_docs(ver)
     if stale:
         print("⚠ 文档还写着旧版本号，读者会下到旧包：")
