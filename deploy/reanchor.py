@@ -271,6 +271,10 @@ KB_CRON = """*/15 * * * * {USER} {BASE}/kb_ingest_daemon.sh >> {BASE}/logs/cron.
 # 页面改频率立刻生效，不用动 crontab；扫完把收件箱交给既有入库流水线。
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python dirsync.py --if-due >> {BASE}/logs/dirsync.log 2>&1
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python conv_import_doubao.py >> {BASE}/logs/doubao_import.log 2>&1
+# 2026-12-13（S-132）：巴比的「本机会话」导出。WorkBuddy 2.176 起会话落在
+# .workbuddy/projects/*.jsonl，旧的 sync-chats.cjs md 不再产生；这条以前**只在 1.4 的
+# crontab 里**，主线没有，所以任何新装的机器「巴比」来源永远是空的。
+*/10 * * * * {USER} cd {BASE} && ./venv/bin/python conv_babi_sync.py --quiet >> {BASE}/logs/wb_conv.log 2>&1
 # 2026-12-08：巴比的对话文本已进「对话记录」，但对话里产出的 PPT/PDF/表格还留在它的工作区。
 # 这条把成品文件搬进 sources/workdocs/对话/xiaomi/附件/，并在会话 md 里做文件名关联。
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python wb_files_sync.py >> {BASE}/logs/wb_files.log 2>&1

@@ -21,14 +21,17 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
-## [0.0.61] - 2026-12-13
+## [0.0.62] - 2026-12-13
+
+合流 1.18 对 S-132 的改动（页顶一键同步、巴比滞后从 13 分钟降到 3 分钟），与主线的入口修复
+合成一版；1.4 与 1.18 都跟这一版。
 
 ### 新增
 
-- **「对话记录」页顶一个「⟳ 立即同步」按钮**（S-132）：以前只有 系统设置 → 对话记录同步
-  里每个来源一张卡才有同步入口，用户在「对话记录」页面上找不到，以为没同步。
-  现在进去就能看到「上次同步：…」和按钮，点一下跑完 DSH 会话 + 总线 + WorkBuddy 导出 +
-  切块入库（共用一次模型加载，6~20 秒），完成后自动刷新列表。
+- **「对话记录」页顶一个「⟳ 立即同步」按钮**（S-132）：以前只有「系统设置 → 对话记录同步」
+  里每个来源一张卡才有同步入口，用户在「对话记录」页面上找不到，以为没同步。现在进去就能
+  看到「上次同步：…」和按钮，点一下跑完 DSH 会话 + 总线 + WorkBuddy 导出 + 切块入库
+  （共用一次模型加载，6~20 秒），完成后自动刷新列表。
 
 ### 修复
 
@@ -38,11 +41,26 @@
   seq 是内容哈希），cron 那条留着也不重复计数。
 - **设置页「WorkBuddy（巴比）」卡片显示「目录在，但里面是空的」**（S-132）：它还在看旧机的
   `sources/workdocs/对话/xiaomi/*.md`，而新机的会话在 WorkBuddy 自己的
-  `.workbuddy/projects/*.jsonl`（由 `wb_conv_export.py` 直接读）。现在卡片按真正的源计数，
-  「立即同步」也跑导出器，不再指向一个永远空的目录。
-- `wb_conv_export.py` 的 WorkBuddy 目录不再写死 `/vol1/@appdata/workbuddy/.workbuddy`
-  （S-132）：按 `WB_HOME` → `<apps_root>/workbuddy/.workbuddy` →
-  `<apps_root>/workbuddy/workbuddy/.workbuddy` → 旧路径 顺序探测，换盘位不再静默归零。
+  `.workbuddy/projects/*.jsonl`。现在卡片按真正的源计数，「立即同步」也跑导出器。
+- **巴比的同步入口统一到 `conv_babi_sync.py`**（S-132）：先导本机会话，旧版 md 目录还有
+  合法文件时顺带导（幂等）；设置页不再直接指旧导入器。
+- `wb_conv_export.py` 并入主线，`WB_HOME` 依次探测 `APPS_ROOT/workbuddy/.workbuddy`、
+  `<vol>/@appdata/workbuddy/.workbuddy`、`~/.workbuddy`，跑完写
+  `data/wb_conv_state.json`；`deploy/reanchor.py` 补 `*/10 conv_babi_sync.py --quiet`，
+  新装的机器也有这条。
+
+## [0.0.61] - 2026-12-13
+
+### 修复：设置页里「WorkBuddy 的对话记录同步不了」其实是入口指错（S-132）
+
+- **现象**：1.4 上「系统设置 → 09 对话记录同步」，「WorkBuddy（巴比 / 小蜜）」一栏显示
+  「目录在，但里面是空的」，点「立即同步」报 0 个文件；用户看到的是「WorkBuddy 和知识中枢
+  的对话记录不能同步」。
+- **根因**：这一栏还挂着旧版 `conv_import_xiaomi.py`（读 sync-chats.cjs 导出的 md），
+  而 WorkBuddy 2.176 起会话落在 `.workbuddy/projects/*.jsonl`；真正在跑的
+  `wb_conv_export.py` 只存在于 1.4，主线没有、cron 模板也没有。
+- **改法**：`wb_conv_export.py` 并入主线并自动探测目录；新增 `conv_babi_sync.py` 统一入口；
+  设置页「巴比」改查 `projects/*.jsonl`。
 
 ## [0.0.60] - 2026-12-14
 

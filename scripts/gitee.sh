@@ -27,7 +27,7 @@ die() { echo "[gitee] $*" >&2; exit 1; }
 need_cred() {
   [ -s "$TOKEN_FILE" ] || die "缺少令牌文件 $TOKEN_FILE（内容就是 Gitee 私人令牌，一行）。见 docs/开源-Gitee仓库.md"
   if [ ! -s "$CRED_FILE" ]; then
-    die "缺少凭据文件 $CRED_FILE。按 docs/开源-Gitee仓库.md 的「凭据」一节重建（0600）。"
+    die "缺少凭据文件 ${CRED_FILE}。按 docs/开源-Gitee仓库.md 的「凭据」一节重建（0600）。"
   fi
   chmod 600 "$TOKEN_FILE" "$CRED_FILE" 2>/dev/null || true
 }

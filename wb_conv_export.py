@@ -9,19 +9,22 @@ sources/workdocs/对话/xiaomi/，再由 conv_import_xiaomi.py 并进按天 json
 搬迁到新机后 sync-chats.cjs 没带过来，WorkBuddy 的版本也换成了 2.176
 （会话落地位置全变），于是「巴比」来源在知识中枢里一直是空的。
 
-会话在哪
---------
-WorkBuddy 自己把每个会话的完整 transcript 写成 JSONL：
-    <WorkBuddy 数据目录>/.workbuddy/projects/<cwd-slug>/<session-uuid>.jsonl
-每行一个事件，真正要的是 `"type":"message"` 且 role 为 user/assistant 的行。
-会话标题、模型、时间在 `.workbuddy/workbuddy.db` 的 sessions 表里。
+这个脚本原来只存在于 1.4 那台机器上（没进主线），2026-12-13 的经历证明那是
+S-131 的同一个病：**只在一台机器上存在的东西，一次「代码原地覆盖」升级就没了**。
+所以它现在在主线里，并带着自己的状态文件，页面上能看出「最近一次导出跑了没有」。
 
-目录不写死（2026-12-13）
------------------------
-原来这里硬编码 /vol1/@appdata/workbuddy/.workbuddy，换盘位/换布局就静默归零。
-现在按顺序找：WB_HOME 环境变量 → <apps_root>/workbuddy/.workbuddy →
-<apps_root>/workbuddy/workbuddy/.workbuddy → /vol1/@appdata/workbuddy/.workbuddy，
-取第一个含 projects/ 的。
+新机上会话在哪
+--------------
+WorkBuddy 自己把每个会话的完整 transcript 写成 JSONL：
+    <WB_HOME>/projects/<cwd-slug>/<session-uuid>.jsonl
+每行一个事件，真正要的是 `"type":"message"` 且 role 为 user/assistant 的行。
+会话标题、模型、时间在 `<WB_HOME>/workbuddy.db` 的 sessions 表里。
+
+WB_HOME 是 WorkBuddy 的 `.workbuddy` 目录（里面同时有 projects/ 与 workbuddy.db），
+不是它下面的 workbuddy/ 工作区。找不到时按常见布局自动挑，也可用 WB_HOME 覆盖：
+    /vol1/@appdata/workbuddy/.workbuddy      （1.4 飞牛，数据卷在 /vol1）
+    /vol2/@appdata/workbuddy/.workbuddy
+    ~/.workbuddy                             （macOS 桌面版）
 
 做法
 ----
@@ -31,15 +34,17 @@ WorkBuddy 自己把每个会话的完整 transcript 写成 JSONL：
 3. assistant 消息取正文，跳过「继续基于摘要」这类系统提示；
 4. 密钥脱敏（sk-xxxx）后再落库；
 5. 复用 conv_import_doubao 的 _entry / merge_days：seq 是 (时间+正文) 的哈希，
-   天然幂等，重复跑不会重复入库。
+   天然幂等，重复跑不会重复入库；
+6. 跑完把本次统计写进 data/wb_conv_state.json，供「对话记录同步」页显示。
 
 session 记 xiaomi:<uuid8>，conv_sources.classify 据此归到「巴比」，与旧的
 md 导入路径完全一致，界面上不会多出一个来源。
 
-用法：
-  ./venv/bin/python wb_conv_export.py             # 导出 + 入库
-  ./venv/bin/python wb_conv_export.py --dry       # 只报数不落盘
-  ./venv/bin/python wb_conv_export.py --quiet     # cron 用
+用法
+----
+    ./venv/bin/python wb_conv_export.py             # 导出并落库
+    ./venv/bin/python wb_conv_export.py --dry       # 只统计不写
+    ./venv/bin/python wb_conv_export.py --quiet     # cron 用
 """
 from __future__ import annotations
 
@@ -49,40 +54,54 @@ import os
 import re
 import sqlite3
 import sys
+import time
 from datetime import datetime
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE)
 
+import config
 import conv_import_doubao as doubao
 
 MAX_TEXT = 4000
+STATE_NAME = 'wb_conv_state.json'
 
 
-def _wb_home():
-    """找 WorkBuddy 的 .workbuddy 目录（必须含 projects/）。"""
-    cands = [os.environ.get('WB_HOME') or '']
+def wb_home() -> str:
+    """WorkBuddy 的 .workbuddy 根目录。
+
+    1.4 的布局是 /vol1/@appdata/workbuddy/.workbuddy（数据卷在 /vol1，
+       rag-stack 自己在 /vol2），所以不能只看 APPS_ROOT。
+    """
+    for key in ('WB_HOME', 'RAG_WB_HOME'):
+        v = (os.environ.get(key) or '').strip()
+        if v:
+            return v
+    cands = []
     try:
-        import config
-        root = config.APPS_ROOT
-        cands += [
-            os.path.join(root, 'workbuddy', '.workbuddy'),
-            os.path.join(root, 'workbuddy', 'workbuddy', '.workbuddy'),
-        ]
+        cands.append(os.path.join(config.APPS_ROOT, 'workbuddy', '.workbuddy'))
+        # 1.4：APPS_ROOT=/vol2/apps，而 WorkBuddy 在 /vol1/@appdata
+        cands.append(os.path.join(os.path.dirname(config.APPS_ROOT), '@appdata',
+                                  'workbuddy', '.workbuddy'))
     except Exception:
         pass
-    cands.append('/vol1/@appdata/workbuddy/.workbuddy')
+    cands += [
+        '/vol1/@appdata/workbuddy/.workbuddy',
+        '/vol2/@appdata/workbuddy/.workbuddy',
+        os.path.expanduser('~/.workbuddy'),
+    ]
     for c in cands:
         if c and os.path.isdir(os.path.join(c, 'projects')):
             return c
-    return cands[0] if cands else ''
+    return cands[-1]
 
 
-WB_HOME = _wb_home()
+WB_HOME = wb_home()
 PROJECTS = os.path.join(WB_HOME, 'projects')
 DB = os.path.join(WB_HOME, 'workbuddy.db')
+STATE = os.path.join(config.DATA_DIR, STATE_NAME)
 
-# 密钥脱敏：sk- 开头的长串、Bearer token、以及 x-wb-token 值
+# 密钥脱敏：sk- 开头的长串、Bearer token
 _SECRET = re.compile(r'(sk-[A-Za-z0-9_\-]{12,}|Bearer\s+[A-Za-z0-9._\-]{16,})')
 _UQ = re.compile(r'<user_query>(.*?)</user_query>', re.S)
 _TAG = re.compile(r'<[^>]{1,80}>')
@@ -122,7 +141,7 @@ def clean_assistant(text: str) -> str:
 def session_meta(sid: str) -> dict:
     """从 WorkBuddy 自己的库里拿标题/工作区，拿不到不影响导出。"""
     try:
-        con = sqlite3.connect(f'file:{DB}?mode=ro', uri=True)
+        con = sqlite3.connect('file:%s?mode=ro' % DB, uri=True)
         con.row_factory = sqlite3.Row
         row = con.execute('select title, cwd, model, created_at from sessions where id=?',
                           (sid,)).fetchone()
@@ -174,6 +193,17 @@ def parse_jsonl(path: str):
     return out
 
 
+def _write_state(payload: dict) -> None:
+    try:
+        os.makedirs(os.path.dirname(STATE), exist_ok=True)
+        tmp = STATE + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as fh:
+            json.dump(payload, fh, ensure_ascii=False, indent=1)
+        os.replace(tmp, STATE)
+    except Exception:
+        pass
+
+
 def run(dry_run=False, verbose=True):
     files = sorted(glob.glob(os.path.join(PROJECTS, '*', '*.jsonl')))
     buckets = {}
@@ -193,17 +223,25 @@ def run(dry_run=False, verbose=True):
             e['session'] = sname
             # 会话首条挂个标题，页面上能看出「这段在聊什么」
             if i == 0 and title:
-                e['text'] = f'【{title}】\n' + e['text']
+                e['text'] = '【%s】\n%s' % (title, e['text'])
             buckets.setdefault(dt.strftime('%Y-%m-%d'), []).append(e)
             messages += 1
     if verbose:
-        print(f'[wb] 会话文件 {len(files)} 个，有消息 {sessions} 个，'
-              f'消息 {messages} 条，涉及 {len(buckets)} 天（{WB_HOME}）')
-    if dry_run:
-        return {'files': len(files), 'sessions': sessions, 'messages': messages, 'added': 0}
-    added = doubao.merge_days(buckets)
+        print('[wb] 会话文件 %d 个，有消息 %d 个，消息 %d 条，涉及 %d 天（%s）'
+              % (len(files), sessions, messages, len(buckets), WB_HOME))
+    added = 0
+    if not dry_run:
+        added = doubao.merge_days(buckets)
+        _write_state({
+            'at': time.strftime('%Y-%m-%d %H:%M:%S'),
+            'home': WB_HOME,
+            'files': len(files),
+            'sessions': sessions,
+            'messages': messages,
+            'added': added,
+        })
     if verbose:
-        print(f'[wb] 新增入库 {added} 条')
+        print('[wb] 新增入库 %d 条' % added)
     return {'files': len(files), 'sessions': sessions, 'messages': messages, 'added': added}
 
 
