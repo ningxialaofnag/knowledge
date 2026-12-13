@@ -669,6 +669,24 @@ def _same_host(url: str, base: str) -> bool:
         return False
 
 
+def _link_ok(url: str, base: str) -> bool:
+    """栏目页能不能跟这条链接走。
+
+    只认同域会把法规栏目页漏掉一半：国家能源局的「法律法规」栏目里绝大多数条目
+    其实链到 ndrc.gov.cn / zfxxgk.ndrc.gov.cn（发改委）——实测 24 个锚点同域 0 个。
+    所以放宽到「同域，或 *.gov.cn 政府站」，仍然挡住广告/外链/第三方站点。
+    """
+    try:
+        host = urllib.parse.urlsplit(url).netloc.lower().split(':')[0]
+    except Exception:
+        return False
+    if not host:
+        return False
+    if host == urllib.parse.urlsplit(base).netloc.lower().split(':')[0]:
+        return True
+    return host == 'gov.cn' or host.endswith('.gov.cn')
+
+
 def _cand_from_page(page_url: str, title_hint: str, text: str, name: str) -> dict:
     text = (text or '').strip()
     if len(''.join(text.split())) < _MIN_ARTICLE:
@@ -695,8 +713,9 @@ def fetch_custom(limit: int, *, url: str, name: str = '', keywords=None) -> list
         if not html:
             return []
         page_text = fetcher.html_to_text(html)
-        links = [(t, u) for t, u in _anchors(html, url)
-                 if _same_host(u, url)
+        # 注意 _anchors 返回的是 (url, title)，别把顺序搞反（2026-12-13 踩过）
+        links = [(u, t) for u, t in _anchors(html, url)
+                 if _link_ok(u, url)
                  and not u.lower().split('?')[0].endswith(_SKIP_EXT)]
 
         # 单篇文章：正文够长且页内没什么可用链接 → 收这一页
@@ -706,7 +725,8 @@ def fetch_custom(limit: int, *, url: str, name: str = '', keywords=None) -> list
                 return [c]
 
         seen = set()
-        for title, link in links:
+        tries = 0
+        for link, title in links:
             if len(out) >= max(1, int(limit)):
                 break
             if link in seen:
@@ -715,6 +735,9 @@ def fetch_custom(limit: int, *, url: str, name: str = '', keywords=None) -> list
             # 链接文字先做一道关键词筛，省掉无意义的正文抓取
             if keywords and not any(str(k) in (title or '') for k in keywords):
                 continue
+            tries += 1
+            if tries > max(3, int(limit) * 3):     # 别在列表页上无限翻
+                break
             doc = fetcher.fetch_document(link, timeout=20)
             if not doc.get('ok') or not doc.get('text'):
                 continue
