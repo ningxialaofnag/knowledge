@@ -67,6 +67,8 @@ def _mark(cand: dict, doc: dict) -> dict:
     """把抓取层的增量结论带到候选上（采集器据此统计「没重复下载」）。"""
     if isinstance(cand, dict) and isinstance(doc, dict):
         cand['cached'] = bool(doc.get('cached'))
+        # 304 = 到期复查了、服务器说没变（一个字节正文都没下）
+        cand['rechecked'] = bool(doc.get('not_modified'))
         cand['archive_action'] = str(doc.get('archive_action') or '')
     return cand
 

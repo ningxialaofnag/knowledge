@@ -346,7 +346,7 @@ def fetch_document(url: str, *, timeout: int = DEFAULT_TIMEOUT,
                     text = archive.text_of(entry)
                     if text and len(text) >= 40:
                         info.update(ok=True, text=text, cached=True,
-                                    not_modified=True, archive_action='unchanged',
+                                    not_modified=False, archive_action='unchanged',
                                     doc_type=str(entry.get('ext') or info['doc_type']),
                                     status=0, error='')
                         return info
