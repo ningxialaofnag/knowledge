@@ -29,6 +29,14 @@ OWNER="$(grep -oE "OWNER = _env\('KB_OWNER', '[^']+'\)" "$REPO/config.py" | sed 
 WECHAT="$(grep -oE "WECHAT = _env\('KB_WECHAT', '[^']*'\)" "$REPO/config.py" | sed "s/^.*', '//; s/')$//")"
 [ -n "$OWNER" ] || { echo "读不到作者名（config.py 里的 OWNER）" >&2; exit 1; }
 YEAR="$(date +%Y)"
+# 微信默认是空的（0.0.56 起开源版不留联系方式）。空着时，版权行和安装说明
+# 都不该留下「· 微信 」这种半截文字 —— 这里一次判完，下面各处只管引用。
+COPYRIGHT_LINE="© $YEAR $OWNER · 知识中枢"
+WECHAT_LINE=""
+if [ -n "$WECHAT" ]; then
+    COPYRIGHT_LINE="$COPYRIGHT_LINE · 微信 $WECHAT"
+    WECHAT_LINE="微信 ${WECHAT}　有问题直接加微信"
+fi
 DMG="$OUT/知识中枢-$VERSION-macOS.dmg"
 
 # 不打进包的（数据、依赖、模型、git 历史、大文档、开发内部台账）
@@ -44,7 +52,7 @@ EXCLUDES=(
   "docs/交接-*" "docs/接手说明-*" "docs/交付-*"
 )
 
-echo "▶ 版本 $VERSION  ·  © $YEAR $OWNER · 微信 $WECHAT"
+echo "▶ 版本 $VERSION  ·  $COPYRIGHT_LINE"
 echo "▶ 清理"
 rm -rf "$BUILD"
 mkdir -p "$BUILD" "$OUT"
@@ -106,7 +114,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
   <key>CFBundleLocalizations</key><array><string>zh_CN</string><string>en</string></array>
-  <key>NSHumanReadableCopyright</key><string>© $YEAR $OWNER · 知识中枢 · 微信 $WECHAT</string>
+  <key>NSHumanReadableCopyright</key><string>$COPYRIGHT_LINE</string>
 </dict></plist>
 PLIST
 
@@ -145,9 +153,6 @@ echo "▶ 打 DMG"
 STAGE="$BUILD/stage"
 rm -rf "$STAGE"; mkdir -p "$STAGE"
 cp -R "$APP" "$STAGE/"
-# 没配微信就不印那一行：0.0.56 起默认为空，硬印出来是「微信 　有问题直接加微信」。
-WECHAT_LINE=""
-[ -n "$WECHAT" ] && WECHAT_LINE="微信 ${WECHAT}　有问题直接加微信"
 cat > "$STAGE/安装说明.txt" <<TXT
 知识中枢 ${VERSION} · macOS 版
 ========================================

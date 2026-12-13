@@ -863,6 +863,13 @@ final class Model: ObservableObject {
     // ---------- 启动器：一个真正的 App 壳 ----------
     // 用户 2026-12-13：「不要在浏览器里打开 127.0.0.1，要做一个壳，在壳里打开。」
     // 所以这里不再写 shell 脚本去 open 浏览器，而是把编好的 WBWebView 壳拷进 .app。
+    // 版权一行：「© 年 作者 · 知识中枢」，配了微信才追加「· 微信 xxx」。
+    // 空微信曾印出「· 微信 」（2026-12-13 验收时发现），两个包都受影响，统一收在这里。
+    static func copyrightLineText() -> String {
+        let base = "© \(KBBuild.year) \(KBBuild.owner) · 知识中枢"
+        return KBBuild.wechat.isEmpty ? base : base + " · 微信 \(KBBuild.wechat)"
+    }
+
     @discardableResult
     static func writeLauncherFile(root: String) -> Bool {
         let fm = FileManager.default
@@ -898,7 +905,7 @@ final class Model: ObservableObject {
           <key>NSAppTransportSecurity</key><dict>
             <key>NSAllowsLocalNetworking</key><true/>
           </dict>
-          <key>NSHumanReadableCopyright</key><string>© \(KBBuild.year) \(KBBuild.owner) · 知识中枢 · 微信 \(KBBuild.wechat)</string>
+          <key>NSHumanReadableCopyright</key><string>\(Self.copyrightLineText())</string>
         </dict></plist>
         """
         guard (try? plist.write(toFile: KB.launcher + "/Contents/Info.plist", atomically: true, encoding: .utf8)) != nil else { return false }
@@ -1237,7 +1244,10 @@ struct ContentView: View {
         HStack(spacing: 8) {
             Text("© \(KBBuild.year) \(KBBuild.owner) · 知识中枢 v\(KBBuild.version)")
             Spacer(minLength: 8)
-            Text("微信 \(KBBuild.wechat)")
+            // 微信默认为空（开源版不留联系方式），空着就别在底栏留一个「微信 」。
+            if !KBBuild.wechat.isEmpty {
+                Text("微信 \(KBBuild.wechat)")
+            }
         }
         .font(.system(size: 10))
         .foregroundStyle(.secondary)
