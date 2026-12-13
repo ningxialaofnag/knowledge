@@ -97,7 +97,8 @@
 | 角色 | 在哪 | 做什么 |
 |---|---|---|
 | **主线（权威）** | 这台 Mac 的仓库，分支 `sync-055`，推送 `gitee main` | 所有代码改动只在这里做；`./scripts/kbc.sh` 提交；`git push gitee sync-055:main` |
-| **公开展示** | https://gitee.com/pcmsc/knowledge | 只做镜像，README / LICENSE / 打赏码以这里显示为准 |
+| **公开展示（国内）** | https://gitee.com/pcmsc/knowledge | 只做镜像，README / LICENSE / 打赏码以这里显示为准 |
+| **公开展示（海外）** | https://github.com/ningxialaofnag/knowledge | 只做镜像。推它**别用 `git push`**，用 `./scripts/kb_gh_push.sh`（脚本自己挑能通的 IP；说明见 `~/Documents/知识中枢-GitHub镜像说明.md`） |
 | **飞牛 NAS 部署** | `kevin@KFNAS:/vol2/@appdata/trim.knowledgehub/rag-stack` | **只拉取，不开发**：`git fetch gitee && git merge --ff-only gitee/main && ./restart_app.sh` |
 | **同事机** | `Hnas`（NAS-2，0.0.51） | 升级要单独确认（它有自己的数据与在现场跑的活） |
 
@@ -113,4 +114,6 @@
 4. **用户可见的改动 = 推一个修订号**：`./scripts/kb_ver.sh`（自动 +1 并插 CHANGELOG 空条目），
    补正文后再 `kbc.sh`。版本号只认真实状态——`config.py` 的当前值和 git 历史，
    **不认任何人口述的数字**（"好像是 0.55 吧"一律不作依据，跑 `./scripts/kb_ver.sh --show` 看实际值）。
+5. **两边镜像都要跟**：推完 `gitee main` 再跑 `./scripts/kb_gh_push.sh`（GitHub 镜像）。
+   只推一边，海内外读者看到的就是两个不同版本的软件。
    收工自检：`./scripts/kb_ver.sh --check` 必须 ✓，否则就是「代码改了、版本没动」。
