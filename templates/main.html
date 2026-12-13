@@ -947,7 +947,7 @@ body.lowfx .graph-hint,body.lowfx .gt-hud,body.lowfx .gsearch-drop{
 .fact-chip b{color:#dcebfa;font-size:12px;margin-left:4px}
 
 /* ================= 设置 ================= */
-.set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.035);font-size:12px}
 .set-row:last-child{border:none}
 .set-label{color:#a8bdd4;display:flex;flex-direction:column;gap:2px}
@@ -2385,6 +2385,10 @@ function setSubOpen(open){
   if(box)box.classList.toggle('open',SET_SUB_OPEN);
   if(car)car.classList.toggle('open',SET_SUB_OPEN);
   try{localStorage.setItem('kb_set_sub',SET_SUB_OPEN?'1':'0');}catch(e){}
+  if(SET_SUB_OPEN){
+    const act=document.querySelector('#setSubNav .nav-sub-item.active');
+    if(act&&act.scrollIntoView)act.scrollIntoView({block:'nearest'});
+  }
 }
 /* 点左侧「系统设置」：不在这一页 → 进来并展开分项；已经在这一页 → 展开/收回 */
 function settingsNav(){
@@ -2401,6 +2405,8 @@ function setSec(k,expand){
   if(CURRENT_PAGE!=='settings'){go('settings',document.querySelector('.nav-item[data-page=settings]'));return;}
   document.querySelectorAll('#v-settings .set-panel').forEach(function(p){p.classList.toggle('on',p.dataset.sec===k);});
   document.querySelectorAll('#setSubNav .nav-sub-item').forEach(function(x){x.classList.toggle('active',x.dataset.sec===k);});
+  const act=document.querySelector('#setSubNav .nav-sub-item.active');
+  if(act&&act.scrollIntoView)act.scrollIntoView({block:'nearest'});
   const t=SET_SECS.filter(x=>x[0]===k)[0]||SET_SECS[0];
   const ps=$('pageSub'); if(ps)ps.textContent=t[1];
   const ca=$('contentArea'); if(ca)ca.scrollTop=0;
@@ -8094,9 +8100,9 @@ function extCardRange(cat){
   return '<div class="card">'
     +'<div class="card-hd"><h3><span class="bar"></span>从哪采 · 采集范围</h3><span class="sub">勾掉的源这一轮不跑；任意栏目/文章地址也能自己加</span></div>'
     +'<div class="src-grid">'+picks+'</div>'
-    +'<div class="set-label" style="margin-bottom:6px">自己加网站 <small>栏目/列表页就顺着页面上的链接抓正文，具体文章就只收那一篇；最多 10 个，抓不到正文的自动丢弃，不编内容</small></div>'
+    +'<div class="set-label" style="margin-bottom:6px;font-size:12px">自己加网站 <small>栏目/列表页就顺着页面上的链接抓正文，具体文章就只收那一篇；最多 10 个，抓不到正文的自动丢弃，不编内容</small></div>'
     +'<div class="kw-box">'+extChipsCustom(cat)
-      +'<input id="exCsName" placeholder="名称（可空）" style="max-width:110px">'
+      +'<input id="exCsName" placeholder="名称（可空）" style="flex:0 0 128px">'
       +'<input id="exCsUrl" placeholder="粘贴网址后回车，例如 https://www.nea.gov.cn/"></div>'
     +'<div class="set-row" style="margin-top:10px"><div class="set-label">采集方式</div><div class="set-control">'
       +'<select data-sel="mode"><option value="auto"'+(cat.mode==='auto'?' selected':'')+'>定时自动采集</option><option value="manual"'+(cat.mode==='manual'?' selected':'')+'>只手动采集</option></select>'
