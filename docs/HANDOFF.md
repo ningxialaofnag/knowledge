@@ -1,10 +1,45 @@
 # 知识中枢 · 交接单（HANDOFF）
-> **阶段定位（2026-12-13 13:50 起）**：现在交付的是**安装器 + 壳 + 安装→配置→启动这条链路**（0.0.52 DMG 已出），
-> **不是功能完整的版本**。主程序本体用户还在更新，他做完会明确通知；届时再同步、出完整版、把欠的问题逐条收尾。
-> 这一摊「做到什么 / 没做到什么 / 等通知后怎么同步」的清单在 **[docs/mac/进度-安装器与壳.md](mac/进度-安装器与壳.md)**，
-> 接手先看那份；新发现的问题先登记进它的 §2，不要零散地改。
+更新时间：**2026-12-13 16:0x**（macOS 线并入）　｜　写单原因：0.0.56 把两条并行开发线合并——NAS 线（0.0.52→0.0.55：采集条件可编辑、外部采集增量同步+原件归档、系统设置左侧分项、目录同步、关于页简介）与 macOS 线（安装器/壳/安装→配置→启动闭环、OCR 换系统 Vision、桌面版瘦身、运行环境页）。同时补开源配套：LICENSE 改 MIT、issue/PR 模板、CHANGELOG、审计脚本、推送脚本。
 
-更新时间：**2026-12-13 13:40**（lead 接续）　｜　写单原因：**原文件目录可以指定多个 + 选目录保存即后台提取**（S-115）——用户要"加号"加多个目录，安装器保存目录那一刻就在后台开始提取、安装结束、主页自己打开；顺带补上 macOS 版 Office 解析依赖（缺它们 Word 一份都进不来）与壳的端口冲突。
+## 0.0.56 2026-12-13 16:0x 两条线合并：NAS 的 0.0.55 + macOS 线（S-117 ~ S-125）
+
+背景：0.0.52 之后这个项目**同时往两个方向走**——NAS 上往下做「外部采集 / 系统设置」（0.0.53→0.0.55），
+Mac 上做「macOS 原生版」（安装器、壳、平台适配、运行环境页）。两边都从 0.0.51 分叉，各自 30 来条提交。
+这一版把两边合成一棵树，两条线的功能都在。
+
+| 合并进来的 | 来源 | 落在哪 |
+|---|---|---|
+| 采集条件用户可编辑（自加网站 + 相关性四条件） | NAS 0.0.52（S-106/S-107） | `extlib/sources.py`、`templates/extlib.html` |
+| 外部采集增量同步：按「库/源」归档原件、内容比对只更新变化、不重复下载 | NAS 0.0.53（S-108） | `extlib/archive.py`（新）、`extlib/collector.py`、`extlib/fetcher.py` |
+| 系统设置左侧分项 + 右侧一次一节；采集设置独立成节 | NAS 0.0.54/0.0.55（S-111/S-112） | `templates/main.html` `#setSubNav`、12 个 `.set-panel` |
+| NAS 目录同步（多目录、增量、收件箱） | NAS 0.0.55（S-113） | `dirsync.py`（新）、`app.py` 六个接口 |
+| 关于页「系统简介」+ README 同口径 | NAS 0.0.55（S-114） | `templates/main.html` `#aboutIntroCard`、`README.md` |
+| macOS 原生版：安装器 + 壳 + 安装→配置→启动闭环 | Mac 线（S-117~S-123） | `mac/`、`plat.py`、`ocr_mac.py`、`templates/env.html` |
+| 原文件目录可多个、选目录保存即后台提取 | Mac 线（S-124） | `docroots.py`、`app.py` |
+| macOS 补 Office 解析依赖 | Mac 线（S-125） | `deploy/requirements-mac.txt` |
+
+**合并时的三处取舍**（不是简单「取一边」）：
+1. **README**：用 Mac 线那版结构（解决什么问题 → 六件事目标 → 技术路线），保留 NAS 线加的英文副标题；
+   NAS 线那版开头三段介绍被「系统简介 / 六件事」覆盖，不重复贴。
+2. **关于页**：用 NAS 线的 `set-panel[about]`（多了「系统简介」卡），把 Mac 线做的「署名不写死、
+   从 `/api/about` 取」的 id 绑定挪过去（`#aboutOwner` / `#aboutCopyright` / `#aboutContact`），两边都要。
+3. **系统设置**：整段用 NAS 线的分项结构；Mac 线加的「运行环境」菜单项接在分项子菜单之后，没丢。
+4. **台账编号**：两条线都从 S-106 往下排，撞号了。NAS 线保持 S-106~S-114 不变（它先落到 NAS 上），
+   Mac 线整体后移成 **S-117~S-125**，`docs/ISSUES.md` 里已改，别再说成 S-106。
+
+**证据**：
+- `tools/pycheck.py` → 全绿（见本轮输出）
+- `tools/ui/audit.py` → 末行 `== FAIL: 0 ==`
+- `tools/ui/matrix.py`：设置 12 节 + 外部采集库 + agent/graph 页逐档巡检
+- API：`/api/extlib/*`、`/api/dirsync/*`、`/api/about`、`/api/env/status` 逐个 200
+
+**坑（下一任注意）**：
+1. 两条线的编号已合并，`docs/ISSUES.md` 是唯一权威；git 历史里 0.0.52~0.0.55 的提交信息仍写旧号，别被带跑。
+2. `dirsync.py` 的目录白名单根是 `/vol2`（NAS 口径）；macOS 上跑要在设置里改根目录，否则「目录同步」页启用不了——这是预期行为，不是 bug。
+3. 合并后 macOS 与 NAS 共用同一棵树：改 `plat.py` / `mac/` 之外的文件，两边都要跑一遍巡检。
+4. LICENSE 已从「保留所有权利」换成 MIT（作者同意开源）；`/api/about` 的许可串、关于页的许可行都跟着改，别再写回「保留所有权利」。
+
+> **下面四节是合并前 macOS 线的交接原文**（编号沿用当时口径，台账对应关系以 `docs/ISSUES.md` 的 S-117~S-125 为准）。
 
 ## 多个原文件目录 + 保存即提取 2026-12-13 13:40（S-115，分支 macos）
 
@@ -152,6 +187,166 @@
 4. `tools/ui/audit.py` 依赖 playwright，Mac 的 venv 里没有；本机改用 `node --check` + DOM 交叉校验（脚本引用的每个 id / onclick 函数是否真实存在）。headless chrome 在本机会挂住不退出。
 5. 换端口调试第二个实例前，先确认 `kbctl` 是修复后的版本（S-111），否则会误杀线上实例。
 
+
+## 0.0.55 2026-12-13 14:0x 设置按数据流重排 + NAS 目录同步 + 关于页系统简介（S-112 / S-113 / S-114）
+
+用户原话（一次说三件事，另外单独补了关于页）：
+> 「第一个，左边的菜单啊……这个顺序不合理，你要仔细的按照逻辑关系去调整。第二一个，所有的右边的
+>  每一个栏目的设置太啰嗦，用户可能看不明白，你要想办法把它简简便化……第三一个，就是文件上传这个地方，
+>  应该怎么设置可以上传目录？或者是指定目录，或者是可以同时指多个目录上传……这个指定目录主要
+>  是指定 NAS 里面的目录，而不是指定电脑里边的目录，知道不？电脑里面的叫文件夹上传。」
+> 「关于页『知识中枢 · LLM Wiki Platform（自建，跑在本人私有 NAS 上）』这个写的太简单了……
+>  我们这个知识中心是采用 RAG 加 LLM Wiki……主要解决个人知识管理……建立各种关联关系、快速检索、
+>  快速定位，同时用这些东西来进行写作……把它写的严谨一点……我准备把这个放到 GitHub 上去开源。」
+
+改前：11 项分项平铺（采集在最末、上传与对话记录隔了五项，看不出数据流）；每行都挂小字说明，
+常用项与不常动的（批处理/图谱刷新/对话抽取）混在一起；文件上传只有拖文件/选文件，不能选文件夹，
+更不能挂 NAS 目录；关于页只有作者/版权/版本和一句「自建 NAS」。
+
+| 改了什么 | 在哪 |
+|---|---|
+| 分项按数据流分四组：概览 → 内容来源（目录同步/文件上传/网络采集/对话记录）→ 知识生产（模型/生成/图谱）→ 运行与接入（自动任务/技能/手机）→ 关于；组标签不可点、分项缩进 | `templates/main.html` `#setSubNav` + `.nav-sub-grp` |
+| 12 节逐一精简：标题下只留一句「这节干什么」；低频项收进 `<details class="adv">`（批处理、图谱展示/刷新、对话抽取）；文案改口语短句（温度→稳定程度、阈值→关联松紧、tokens→一次最多输出…）；删重复说明 | 同上 12 个 `.set-panel` |
+| 新增「目录同步」：多条 NAS 目录、每条独立开关/递归/频率；清单增量（先比大小+改时，变了才算 md5），内容没变只刷时间戳；新文件复制到 `收件箱/<名字>/<相对路径>` 后交给既有 `process_inbox`；源里删文件只记 `removed`，不删知识库 | `dirsync.py`（新，约 430 行） |
+| 接口六个：`/api/dirsync`（状态）、`/browse`（只允许 `/vol2` 根；拒绝知识库自身目录与相互包含）、`/add`、`/update`、`/remove`、`/scan` | `app.py` |
+| 「目录同步」页：已挂目录卡片（名字/路径/最近结果/同步·改·删）+ 添加弹窗带 NAS 目录逐级浏览 + 三种来源说明（NAS 目录 / 电脑文件夹 / 电脑文件） | `templates/main.html` `.ds-*` |
+| 「文件上传」页：拖文件夹走 `webkitGetAsEntry` 递归、另加「选文件夹」`webkitdirectory`；上传改走 `/api/fs/upload`（带相对路径，保留层级）；底部加「去目录同步 →」 | 同上 |
+| 关于页新增「系统简介」三段（定位与目标 / 技术分层 / 检索·关联·复用三件事）+ 技术底座一行；`README.md` 开头同口径重写，加「环节/做了什么」表，供 GitHub 开源用 | `templates/main.html`、`README.md` |
+| cron 每 10 分钟 `dirsync.py --if-due`（按每条源自己的频率判断，页面改频率立刻生效） | `deploy/reanchor.py` 模板 + `/etc/cron.d/trim-kb`（两处同步加） |
+| 版本 0.0.55 | `config.py` |
+
+**证据（真机跑的）**：
+- `tools/ui/matrix.py --widths 390,768,1024,1440`：设置 **12 节 × 4 档 = 48 项全 ok**（overflow=0、off=0），末行 `== 有问题的页面/视口: 0 ==`
+- `tools/ui/audit.py` → 末行 `== FAIL: 0 ==`（含 320/390/768/1280/1440/1920 各档截图）
+- `tests/test_dirsync.py` → **通过 29 项 / 失败 0 项**；`tools/pycheck.py` → `OK：285 个文件`
+- API 端到端：加 `/vol2/tmp_dirsync_ui`（2 个文档）→ 扫一轮 `copied 2` → `sources/workdocs/界面测试/通知.md`、`…/sub/说明.txt` 出现；目录浏览 `/vol2 → /vol2/@appdata` 回填成功；越界 `/etc` 被拒；`dirsync.py --if-due` 退出码 0；设置页「选文件夹」实传 `设置页上传测试/子/说明.md` 层级一致（测试文件与下架名单已清）
+- 浏览器实测 1440/390：12 节逐节切换无 console 报错；手机抽屉里分项分组显示、点一节自动收起
+- 截图：`docs/shots/set-about-1440.png`、`set-about-390.png`、`set-dirsync-1440.png`、`set-dirsync-pick-1440.png`、`set-dirsync-390.png`、`set-files-1440.png`、`set-gen-1440.png`、`set-task-1440.png`、`set-nav-390.png`
+
+**坑（下一任注意）**：
+1. cron 两处都要加：`deploy/reanchor.py` 的 `KB_CRON` 模板（重锚会整份覆盖 /etc/cron.d/trim-kb）与当前的 `/etc/cron.d/trim-kb`。只改一处，下次重锚就丢。
+2. `dirsync.py --if-due` 在 cron 里扫完会顺手 `process_inbox()`（限制 6 轮）；网页触发只 `trigger_ingest`（daemon 线程）。CLI 有 `flock`，网页侧靠模块内 `_run_lock`，两套锁不能互相看见——同一个源同一时刻不会两个进程扫（cron 与网页是各自锁），但别再加第三处触发点。
+3. 设置面板的 DOM 顺序 ≠ 菜单顺序：只有 `.on` 那一节显示，顺序看 `#setSubNav`。加新节 = 菜单加一行 + 加一个 `.set-panel[data-sec]` + 把 key 加进 `SET_SECS`（巡检工具靠它）。
+4. `dirsync` 的收件箱落点走 `upload_handler._inbox()`，如果用户把 `upload.inbox_dir` 改到别处，同步目标会跟着变（这是有意的）。
+5. 同步只「加」不「删」：源里删文件只记 `removed`。要做「源删库也删」得另加开关，且必须走 `docindex` 删除（别直接 rm，会留下孤儿向量）。
+6. 「关于」的简介与 README 开头是同一口径，改一处要改另一处；开源前 LICENSE 仍是「保留所有权利」，要真开源得换成 MIT/Apache-2.0（作者定）。
+## 0.0.54 2026-12-13 13:2x 系统设置分节 + 采集设置独立一面（S-111）
+
+用户原话：
+> 「我建议把这个采集的这个设置，还有它的相关的东西单独做一个面，在左边的系统菜单点一下。
+>  下面弹出来一个设置，就叫采集设置……然后可以分项去搞。现在这个太复杂，太多，
+>  然后空白的地方也多，不规整，不整齐。系统设置里边，我觉得你做个菜单，一点，它出来一堆，
+>  比方说第一项是通用设置，第二项是什么设置……最后一项采集设置……
+>  然后再点一下它就这个菜单就缩回去了。这样的话右侧的设置区就可以做的很漂亮，也做的很简洁。」
+
+改前：11 节设置（01 外部采集库 … 99 关于与版权）堆在同一页，只能靠滚动找；采集条件编辑器又挤在
+「外部采集库」页里，和库卡片 / 审核表 / 归档表 / 采集记录挤在一屏，空白多、按钮散、两处都能改同一份配置。
+
+| 改了什么 | 在哪 |
+|---|---|
+| 左侧「系统设置」改成可展开项：点一下展开 11 个分项、再点一下收回；展开状态与当前分节都记住（`kb_set_sub` / `kb_set_sec`），切节时把当前项滚进视野 | `templates/main.html` `#setSubNav` + `setSubOpen / settingsNav / setSec` |
+| 右侧 11 个 `.set-panel`，一次只显示一节；每节顶部 `sp-head` 是标题 + 一句说明 + 本节按钮，去掉 01…99 编号标题 | 同上 |
+| 分项顺序：通用设置（手动执行 + 知识库状态 + 服务健康）→ 模型服务 → 生成参数 → 自动任务 → 图谱与关联 → 上传与文档 → 移动端配置 → 对话记录同步 → 技能库 → 关于与版权 → **采集设置（最后一项）** | 同上 |
+| 采集设置独立成节：库页签 + 5 张卡（从哪采 / 采什么 / 什么算相关 / 增量更新 / 定时与执行），打的是同一套 `/api/extlib/*`；这一节收起顶部全局工具条（`#v-settings.no-toolbar`），保存 / 重新载入在面板底部 | `templates/main.html` `extNorm / extLoad / extRender / extSave / extRun` |
+| 采集库页删掉「采集条件」编辑器，只留库状态 / 审核 / 归档 / 记录；顶部按钮与卡片都改成「去采集设置 →」（`target="_top"`，在 iframe 里也跳到主站） | `templates/extlib.html` |
+| 深链 `#skills` / `#collect` 直接切节（办公助手「安装/管理技能」走这条）；手机 ≤640 工具条 / 库页签 / 卡头 / 自加网站输入框单列 | `main.html` 直达块 + `@media(max-width:640px)` |
+| 巡检工具：设置页逐节体检（11 节 × 4 档 44 项），不再只量默认那一节 | `tools/ui/matrix.py`（新增 `set:<分节>` 探针） |
+| 版本号补到 0.0.54（0.0.53 只写在 HANDOFF 里，`config.py` 默认值还停在 0.0.52） | `config.py` |
+
+**证据（真机跑的）**：
+- `tools/ui/matrix.py --widths 390,768,1024,1440` → 设置 11 节 × 4 档 = **44 项全 ok**（overflow=0、off=0），末行 `== 有问题的页面/视口: 0 ==`
+- `tools/ui/audit.py` → 末行 `== FAIL: 0 ==`（含手机/平板/电脑各档截图 `docs/shots/ui-audit/…`）
+- 浏览器实测（1440 与 390）：左侧点一次展开、再点一次收起；11 节逐节切换无 console 报错；
+  `?page=settings#skills` 直达技能库；刷新后记住上次分节（`convsync`）；从其它页点「系统设置」进来默认停在上次那节
+- 采集设置保存回环：`recheck_days 7→5` 保存后再读回 5，改回 7 再保存 → `data/extlib/state.json` 与改前
+  **逐字节一致**（`diff` 空）；保存后 `EXT_DIRTY=false`
+- 采集库页 `/extlib?embed=1`：库卡片 4 个、banner 正常、无 JS 报错；「去采集设置 →」`target="_top"` 能跳出 iframe
+- 截图：`docs/shots/set-collect-1440.png`（采集设置上半）、`set-collect2-1440.png`（下半：增量更新 + 定时）、
+  `set-general-1440.png`、`set-model-1440.png`、`set-files-1440.png`、`set-mobile-1440.png`、
+  `set-collect-390.png`、`set-nav-390.png`（手机抽屉里的 11 个分项）
+
+**坑（下一任注意）**：
+1. `SET_SECS` 是 `const`，不会挂到 `window` 上；巡检工具要从外面读，靠的是紧跟其后的 `window.SET_SECS=SET_SECS`，别删。
+2. `restart_app.sh` 每次都会先跑 `kb_snapshot.sh` 提交一次 —— 反复改界面 + 重启会让历史里留下一串 `snapshot:`；
+   收工时按规矩再补一条带四行正文的交接提交，别让这次改动只躺在 snapshot 里。
+3. `setSec()` 在不在设置页时会先 `go('settings')` 再 `return`，由 `go()` 回来再应用一次；
+   `go()` 里那句 `setSec(SET_SEC,0)` 不能去掉，否则跨页点子项会停在旧分节。
+4. 采集设置这一节没有全局工具条（`#v-settings.no-toolbar`），保存/重新载入在面板底部；改保存逻辑别只改顶部。
+5. `extlib.html` 里 `panelCat / panelSchedule / saveSettings` 等编辑器函数已无人调用（元素被挪走）。
+   留着是因为 `loadSettings()` 还在喂库卡片的源计数；将来要么整体删掉，要么别再往里加东西。
+
+## 0.0.53 2026-12-13 12:2x 外部采集增量同步：原件归档 + 只更新变化 + 不重复下载（S-108）
+
+用户原话：
+> 「所有的这些东西下载同步回来以后，采集回来以后，要进行比较，就是说要进行比较和更新，
+>  各是各自的文件夹，要进行比较和更新，不要重复，要保持是最新，你要下载没有的，对吧？
+>  老是重复下载就没有意思了……电脑端的 Web UI 的界面也要保持更新，因为大部分的时候，
+>  做设置的时候，肯定是在 Web UI 上做的」
+
+改前：去重只在 LanceDB 层、且在抓完之后——每轮仍把每篇文章重新下载一遍；原件不落盘，
+文件管理器里看不到任何采回来的文件；内容更新只会多一条记录，旧版没留。
+
+| 改了什么 | 在哪 |
+|---|---|
+| 新增归档层：`data/extlib/files/<库>/<源>/` 每源一个文件夹，`manifest.json` 记 URL→文件/哈希/ETag/时间/版本链/doc_id；旧版进 `_old/`（默认留 1 版） | `extlib/archive.py`（新，约 700 行） |
+| 同内容跨源**硬链接**只占一份盘，`_index.json` 记库内 sha→位置；`prune()` 清孤儿、`retitle()` 跨源补标题 | 同上 |
+| 抓取层：复查期内直接读归档 **0 请求**；到期发 `If-None-Match`/`If-Modified-Since`，**304 只刷时间戳**；哈希变了才写新版 | `extlib/fetcher.py`（`_request_once` 捕获 ETag/Last-Modified，304 不算失败） |
+| 采集器：按源开归档上下文，每源统计 `cached`（读归档）/`rechecked`（304）/`updated`（新版），跑完整理归档 | `extlib/collector.py` |
+| 每库新增「复查间隔」`recheck_days`（默认 7 天，0 = 每次都复查） | `extlib/config.py` |
+| 接口：`GET /api/extlib/files`（每源文件夹/条目/版本/占用/去重省下多少/最近抓取）、`POST /api/extlib/files_clean`；settings 带 `recheck_days` | `web_ext.py` |
+| 页面（**电脑端为主**）：新增「原样归档」卡；采集条件第二排三列栅格（≥1280 三列、≤980 堆叠）；「增量更新·不重复下载」面板带复查间隔；采集记录显示「读归档 / 复查没变 / 更新」 | `templates/extlib.html` |
+| 巡检工具：agent/graph 两页已改独立地址，go() 之后调旧函数必炸 → 改 deeplink + 有函数才测抽屉 | `tools/ui/matrix.py` |
+
+**证据（都是真机跑的，不是只跑单测）**：
+- `tests/test_extlib.py` → `通过 211 项 / ALL PASS`（新增 48 项）；`tools/pycheck.py` → `OK：283 个文件`。
+- law 库连跑 4 轮：第 1 轮 `fetched 13 / skipped 13 / cached 0`（首次全落盘）；第 2 轮 `cached 13`（13 篇正文再没下载）；
+  第 4 轮把 14 条 `checked_at` 改成 40 天前模拟到期 → `cached 13 / rechecked 11`，`.html` 仍是 16 个、`_old/` 0 份。
+- 对 ndrc.gov.cn 实测条件请求 → **HTTP 304**（`If-None-Match` 用 manifest 里存的 ETag）。
+- 修好 http 锚点后（S-110）同库放大到 3 个源：一轮 `fetched 41 / cached 41 / ingested 0`，
+  **1382 ms 跑完**（上一轮冷跑 39905 ms）——41 篇正文一次都没重下。
+- `archive.py` 端到端（本机起真 HTTP 站）：下载 → 第二轮读归档（0 请求）→ 改文 → `updated=1`、旧版进 `_old/`、版本链 1 条。
+- 跨源去重：`law/nea_law` 与 `law/custom-law-0` 各 8 条、各 146.8 KB，同一文件 inode 相同（`44425928`）。
+- 文件名可读化：`中华人民共和国能源法__63e9f50d.html`（入库后回填标题）。
+- `tools/ui/matrix.py --widths 390,768,1024,1440` → `有问题的页面/视口: 0`；`tools/ui/audit.py` 末行 `== FAIL: 0 ==`。
+- 截图：`docs/shots/extlib-cond-1440.png`（三列条件面板）、`docs/shots/extlib-files-1440.png`（归档卡）、
+  `docs/shots/extlib-cond-390.png`、`docs/shots/extlib-files-390.png`（手机端）。
+
+**坑（下一任注意）**：
+1. `extlib.html` 里 `panelCat()` 返回的是**字符串拼 HTML**，多一个/少一个 `</div>` 浏览器不报错但布局会整块缩进——
+   三列面板第一版就因此被塞进上一排的格子里，靠元素截图才看出来。
+2. `bind_doc()` 只在「有标题且台账里标题为空」时改名；先 `record(title='法规A')` 再 `bind_doc(title='别的')` **不会**改名（测试踩过）。
+3. `fetch_document` 的归档上下文是线程内（`threading.local`），采集器按源 `with archive.scope(...)`；直接调用（脚本/测试）需要自己开 scope 或传 `cache=`。
+4. nea.gov.cn 不发 ETag/Last-Modified（只能靠复查期兜），ndrc.gov.cn 发（304 生效）——别以为所有站点都能条件请求。
+
+## 0.0.52 2026-12-13 12:00 外部采集「采集条件」用户可编辑（S-106）
+
+用户原话：
+> 「咱们知识中枢不有一些外部采集，法律法规、技术规范这些，它不是定期定时去采集嘛……
+>  采集这些东西的相关性怎么设置，有没有可编辑的地方？采集哪些东西用户能不能编辑、能不能设定？
+>  看看用户能不能在上面加一个编辑键，设定条件什么的」
+
+改前：只有 10 个预置源可勾 + 关键词 + 每源条数 + 定时；想采某部委栏目没有入口；
+「什么算相关」只有关键词一项粗筛，宣讲/招聘只能靠后端写死的 `NEWS_NOISE` 挡。
+
+| 改了什么 | 在哪 |
+|---|---|
+| 每库新增「自己加网站」（≤10 个，任意列表页/文章地址） | `extlib/config.py` `custom_sources` + `norm_custom_sources()`；`extlib/sources.py` `fetch_custom()` |
+| 每库新增「相关性四条件」：必须包含 / 不要包含 / 正文最少字数 / 只看最近 N 天 | `extlib/config.py` `relevance_reject()`；`DEFAULT_CAT_SETTINGS` 四个键 |
+| 采集器：自加站点并入轮次；候选入库前过相关性判定，丢弃原因写按天日志、计数进 `filtered` | `extlib/collector.py` |
+| 接口：GET 下发新字段、POST 校验落盘；只加网站不勾预置源也算合法 | `web_ext.py` `/api/extlib/settings` |
+| 页面：新增「自己加网站」「什么算相关」两块可编辑面板 + 顶栏 `✎ 编辑采集条件` 按钮；采集设置卡改名「采集条件」 | `templates/extlib.html` |
+
+**证据**：`tests/test_extlib.py` → `通过 163 项 / ALL PASS`（新增 20 项）；
+`tools/pycheck.py` → `OK：282 个文件`；活接口 POST 后 GET 回读一致
+（`law` 库 `custom=[{'name':'能源局·法规栏目','url':'…/nyflfg/index.htm'}] exclude=['招聘','宣讲'] min_chars=200`）；
+真抓实测 `fetch_custom(3, 能源局法规栏目)` → **3 条 / 2.2 秒**（《中华人民共和国能源法》9529 字等）。
+
+**两个坑（下一任注意）**：
+1. `sources._anchors()` 返回的是 **`(url, title)`**，不是 `(title, url)`——写反了会「一条都抓不到」
+   却又不报错（同域链接数变 0，随后误判成单篇文章）。
+2. 栏目页不一定同域：国家能源局「法律法规」栏目 24 个锚点**同域 0 个**，条目都链到
+   `ndrc.gov.cn`。`_link_ok()` 因此放宽为「同域或 *.gov.cn」，仍挡第三方站点。
+
 ## 0.0.51 2026-12-12 23:47 模型探针假阴性（S-105）
 
 同事机 `accept.sh` 报「模型配了但连不上」，本机 `/api/model/status` 也红着，但同一台机器
@@ -171,7 +366,7 @@
 
 | 改了什么 | 在哪 |
 |---|---|
-| 侧栏页脚从 6 行砍到 2 行：`© 2026 方志宁 · 知识中枢` + `微信 fangzn600795` | `templates/main.html` `.side-foot`（高度 60px） |
+| 侧栏页脚从 6 行砍到 2 行：`© 2026 方志宁 · 知识中枢` + `微信 <微信·部署者填>` | `templates/main.html` `.side-foot`（高度 60px） |
 | 删掉：服务状态点、文档/知识块/图谱 3 个数字、`RAG · LLM Wiki v2.0` 版本串 | 同上；`.side-status`/`.side-stat` 样式一并删 |
 | 连带清掉 `sideDot/sideStatus/sfDocs/sfChunks/sfNodes` 引用（含 `loadStats()` 里 3 行 `setText`） | `templates/main.html` |
 | 服务健康不丢：失败时顶栏「实时同步」胶囊变红写「服务连接失败」，`setTopLive(ok)` 收口 | 顶栏 `#liveBox/#liveTxt` + `.live.bad` |
@@ -181,25 +376,25 @@
 同步改这类直取元素，或走 `setText()`/`setTopLive()` 这种判空封装。
 
 
-更新时间：**2026-12-12 23:14**（lead 接续）　｜　写单原因：0.0.49 署名更正为方志宁并带微信 fangzn600795（S-103）；其上 0.0.48 全站加版权与归属（S-102）；其上 0.0.47 同事机同步到 0.0.46 并补齐环境（S-101）；其上 0.0.46 对话页正文列可拖宽 + 侧栏吸成图标栏（S-100）；0.0.45 侧栏可拖宽 + ☰ 一键收起；0.0.44 去掉对话页多余副标题；0.0.43 两个对话窗口合成一个；0.0.41 微信按编号切换对话、交付目录换机器能降级；0.0.40 交付文件统一共享目录 + 对话里给可读正文；再上 0.0.39 侧栏前两项改「智能写作 / 知识概览」、0.0.38 手机端修浮层、0.0.37 办公助手页按 DSH 重做、0.0.36 技能人为加载、0.0.35 会用技能、0.0.34 微信扫码通、0.0.33 看护清单对账、0.0.32/0.0.31 第三轮、0.0.30 第二轮审计、0.0.29 全量审计。
+更新时间：**2026-12-12 23:14**（lead 接续）　｜　写单原因：0.0.49 署名更正为方志宁并带微信 <微信·部署者填>（S-103）；其上 0.0.48 全站加版权与归属（S-102）；其上 0.0.47 同事机同步到 0.0.46 并补齐环境（S-101）；其上 0.0.46 对话页正文列可拖宽 + 侧栏吸成图标栏（S-100）；0.0.45 侧栏可拖宽 + ☰ 一键收起；0.0.44 去掉对话页多余副标题；0.0.43 两个对话窗口合成一个；0.0.41 微信按编号切换对话、交付目录换机器能降级；0.0.40 交付文件统一共享目录 + 对话里给可读正文；再上 0.0.39 侧栏前两项改「智能写作 / 知识概览」、0.0.38 手机端修浮层、0.0.37 办公助手页按 DSH 重做、0.0.36 技能人为加载、0.0.35 会用技能、0.0.34 微信扫码通、0.0.33 看护清单对账、0.0.32/0.0.31 第三轮、0.0.30 第二轮审计、0.0.29 全量审计。
 ## 0.0.49 2026-12-12 23:14 署名更正 + 联系方式（S-103）
 
 用户原话：
 > 「方志宁这个宁就是错的，明白吧？我是那个宁夏的宁。要在很多地方都要有啊，
->  后面是不是应该加上我一个微信号或者是手机号啊？wx：fangzn600795」
+>  后面是不是应该加上我一个微信号或者是手机号啊？wx：<微信·部署者填>」
 
 | 改了什么 | 在哪 |
 |---|---|
 | 名字「方志凌」→**方志宁**（依据是 12-11 语音转写，转写把「宁」听成「凌」） | 全仓代码/模板/文档/License/README 共 34 处 |
-| 微信 `fangzn600795` 进页脚 | 主站侧栏页脚多一行、对话页页脚、`/neural`、`/nebula/nexus`、云图、外部采集库右下角 |
+| 微信 `<微信·部署者填>` 进页脚 | 主站侧栏页脚多一行、对话页页脚、`/neural`、`/nebula/nexus`、云图、外部采集库右下角 |
 | 微信进关于卡 | 设置页 99 关于与版权新增「联系」行 |
 | 微信进接口 | `/api/about`、`/api/health` 增 `wechat` / `mobile` / `contact` |
-| 微信进文档属性 | Word/PPT `comments` = 「由 知识中枢 生成 · © 2026 方志宁 · 知识中枢 v0.0.49 · 微信 fangzn600795」 |
+| 微信进文档属性 | Word/PPT `comments` = 「由 知识中枢 生成 · © 2026 方志宁 · 知识中枢 v0.0.49 · 微信 <微信·部署者填>」 |
 | 只改一处的开关 | `KB_OWNER` / `KB_WECHAT` / `KB_MOBILE` / `KB_ORG` / `KB_VERSION` |
 | 不动 | `sources/` 里 12-11 的原始语音转写（资料原件，不因为署名去改史料） |
 
-**证据**：`/api/about` → `owner=方志宁, wechat=fangzn600795`；`grep -rIo 方志凌` 在代码/文档里归零；
-四个页面源码各命中「微信 fangzn600795」；真生成的 docx 属性 `author=方志宁`、`comments` 带微信；
+**证据**：`/api/about` → `owner=方志宁, wechat=<微信·部署者填>`；`grep -rIo 方志凌` 在代码/文档里归零；
+四个页面源码各命中「微信 <微信·部署者填>」；真生成的 docx 属性 `author=方志宁`、`comments` 带微信；
 `tools/ui/audit.py --quick` 末行 `== FAIL: 0 ==`；同事机已同版（`upgrade-sync` → 本次交付提交）。
 
 ## 0.0.48 2026-12-12 23:02 全站加版权与归属（S-102）
@@ -545,7 +740,7 @@ node channels/node/test/run.mjs                        # 69/0
 
 ## 0.0.37 2026-12-12 20:0x 办公助手页重做：对齐 DSH 的对话界面（S-89）
 
-用户原话：「http://192.168.1.18:8765/agent 弹出来的这个框…这个技能啊，它要能选择、能安装、能适配。
+用户原话：「http://<NAS-IP>:8765/agent 弹出来的这个框…这个技能啊，它要能选择、能安装、能适配。
 你下面做的这个对话框、文字输入框这些地方做太丑了…按照咱们这个 DSH 的这个对话框的这个结构和样式来做。」
 
 **改了什么（只动这一页，不碰主站 SPA 的视觉）**
@@ -983,7 +1178,7 @@ for f in tests/test_*.py; do ./venv/bin/python "$f"; done   # 62 个全绿（新
 - 实测：`doubao` 62 文件/11291 条、`babi` 48/1044、`dsh` 52 会话/5690；一键同步豆包 12 秒，
   结果「文件 62 个，可解析 60 个，消息 22716 条（去重后 11290），新增入库 0 条」——幂等正确。
 
-### 二、交付同事机（Hnas，192.168.1.4；`/vol1/...` 是 `/vol2/apps/rag-stack` 的软链）
+### 二、交付同事机（Hnas，<NAS-IP>；`/vol1/...` 是 `/vol2/apps/rag-stack` 的软链）
 
 - 对方不是「旧版本」，是**分叉**：merge-base 之后我们领先 97+、对方领先 12
   （kb_watch 变更监听 / tools/kb_temp.py 温度统一读取 / mcp_http.py MCP HTTP / 3D 星云 nebula.html）。
@@ -1068,7 +1263,7 @@ for f in tests/test_*.py; do ./venv/bin/python "$f"; done   # 62 个全绿（新
 2. **RLock 而不是 Lock**：`_start_pair()` 原本在锁内调 `_wechat_state()`，后者也要同一把锁 → 自锁，`/api/mobile/wechat/status` 永久挂死（修前 `curl -m 20` 超时无响应）。改成 `RLock` +「锁内只读、锁外算状态/起线程」，修后 23ms。
 
 **证据**：
-- `curl /api/mobile/channels` → `wechat=waiting / feishu=unconfigured / wecom=unconfigured / qq=unsupported`；`lan={"ip":"192.168.1.18","port":8765,"url":"http://192.168.1.18:8765","qr":"/api/mobile/qr?channel=lan&v=…"}`
+- `curl /api/mobile/channels` → `wechat=waiting / feishu=unconfigured / wecom=unconfigured / qq=unsupported`；`lan={"ip":"<NAS-IP>","port":8765,"url":"http://<NAS-IP>:8765","qr":"/api/mobile/qr?channel=lan&v=…"}`
 - `curl /api/mobile/qr?channel=wechat` → `200 image/png 2540` 字节；OpenCV `QRCodeDetector.detectAndDecode()` 解出的字符串与 `data/agent/channel/wechat/auth/qrcode.txt` **逐字相同**（`https://liteapp.weixin.qq.com/q/7GiQu1?qrcode=…&bot_type=3`）
 - 出码链路：`08:07:25 restart` → `08:07:27.203 请用微信扫码：https://liteapp…` → `08:07:27.386 二维码已存成链接`
 - 截图：`docs/shots/mobile/{desk_section,desk_pair,desk_feishu_form,phone_section,phone_pair,phone_lan_qr}.png`
@@ -1461,7 +1656,7 @@ for f in tests/test_*.py; do ./venv/bin/python "$f"; done   # 62 个全绿（新
 - `upload_handler.trigger_ingest` 后台线程 `os.nice(10)`（对齐 knot.py 的 nice 12）；
 - 新增 `scripts/dsh_guard.sh` + `/etc/cron.d/trim-kb` 每 2 分钟：探 18790 / 28471 / 8765，
   连续 3 轮失败 → 现场写 `logs/hang-evidence.log`（uptime/内存/进程/线程/端口/dmesg/web.log 尾巴）
-  → `systemctl restart dsh-web`；探活地址用 LAN IP（DSH 只绑 192.168.1.18，探 127 会误判）。
+  → `systemctl restart dsh-web`；探活地址用 LAN IP（DSH 只绑 <NAS-IP>，探 127 会误判）。
 
 **下一步（没做）**
 1. 演示前先 `/new` 开新会话，别在 115MB 的会话里演示；
@@ -1699,7 +1894,7 @@ GLM 12-08 那版），旧标签页、旧书签、`#graph` 锚点都会走到那�
 - **小修**：≤1180 隐藏底部手势提示（会和页脚撞）；≤760 品牌区下移 54px 避开 ☰；<900 宽只放最大的 8 个星团名（间距 118px）；加 `<link rel=icon href="data:,">` 消掉 favicon 404。
 
 怎么用（演示）：
-1. `http://192.168.1.18:8765/` → 左侧「知识图谱」；
+1. `http://<NAS-IP>:8765/` → 左侧「知识图谱」；
 2. 页面自己巡航（10 秒一轮：全貌 → 俯冲进团 → 拉起），鼠标一动就接管；
 3. 滚轮推进、拖拽绕看、点星团名飞过去、点文件名右侧出详情；
 4. 想纯看星系：点菜单右边缘 `‹` 收起（`›` 展开）。
@@ -2168,7 +2363,7 @@ canvas 1267×792，控制台 0 报错；`/kb/neural` 正常；三页 4xx/5xx = 0
 
 | | |
 |---|---|
-| 访问 | <http://192.168.1.18:8765/>（局域网；飞牛 App 里也有入口） |
+| 访问 | <http://<NAS-IP>:8765/>（局域网；飞牛 App 里也有入口） |
 | 代码 | `/vol2/@appdata/trim.knowledgehub/rag-stack`（属主 kevin，venv 在 `./venv`） |
 | 服务 | `kb-app`（网页 8765）/ `kb-api`（检索 API 8766）/ `kb-gw`（飞牛入口 socket） |
 | 看状态 | `systemctl status kb-app --no-pager`、`curl -s 127.0.0.1:8765/health` |

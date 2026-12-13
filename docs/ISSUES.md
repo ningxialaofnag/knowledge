@@ -675,7 +675,7 @@
 
 **验证**：
 - 断链：目录下 `find -type l ! -exec test -e {}` 全项目与 app 目录均无断链；superagent 的 6 个依赖 `[ -e ]` 全 OK，`import('./lib/poll-DdOOz9Dw.js')` 返回 OK。
-- 入口：`curl 192.168.1.18:18791/healthz` → 200，journalctl 不再刷 grep 报错。
+- 入口：`curl <NAS-IP>:18791/healthz` → 200，journalctl 不再刷 grep 报错。
 - 索引：预览列出 12 个会话（10 个待登记），`b25154c2` 排在最近第二位；`--apply` 的改写逻辑先在 `/tmp` 副本上验证过（结构、unit 版本、全部会话文件存在）。
 - 内容：`docs/会话存档/2026-12-06_知识中枢会话_全文.md` 1.0 MB / 54 轮，原始日志 10.4 MB 备份。
 
@@ -742,8 +742,8 @@
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| Q-124 | DSH 在飞牛里已有应用目录（`/vol2/@appcenter/trim.dsh`，应用中心状态 running），但桌面入口打开是 401；用户只能手输 `192.168.1.18:18790` / `:18791` 访问 | ①`ui/config` 的 `url` 写的是 `http://192.168.1.18:18790/`，而 18790 是**要 token 的**（直接访问返回 401），必须走 18791 那个「读日志取 token 再 302」的免认证入口；②`entry.js` 的跳转目标把 `192.168.1.18` 写死了 | ①`ui/config` 的 url 改为 `http://192.168.1.18:18791/`；②`entry.js` 改用 `req.headers.host` 的 host 段，从哪个地址连进来就跳回哪个地址 | 配置已改，**需在飞牛应用中心重启一次「DSH」让 config 重新加载**；未重启前桌面入口仍指向旧地址 |
-| Q-125 | 想做成知识中枢那样 iframe 内嵌（「壳」），而不是新窗口 | 知识中枢走的是 `gatewaySocket: kb.sock` + `kb_gateway.py` 转发到 8765；DSH 没有对应网关。且 DSH 的登录 cookie 把 authority 写死成 `192.168.1.18:18790`（`SameSite=Strict`，30 天），换个 authority 访问会 401 | 需要：①写 `dsh_gateway.py` 监听 `dsh.sock` 转发到 18790；②`run-web.sh` 加 `--public-url http://<飞牛>/app/trim.dsh/ --trusted-host <飞牛host>`；③`ui/config` 改 `type:iframe`。**三步都要重启 `dsh-web.service`** | 未做（计划）：重启会断开当前正在使用的会话，等明天演示完、用户确认后再做 |
+| Q-124 | DSH 在飞牛里已有应用目录（`/vol2/@appcenter/trim.dsh`，应用中心状态 running），但桌面入口打开是 401；用户只能手输 `<NAS-IP>:18790` / `:18791` 访问 | ①`ui/config` 的 `url` 写的是 `http://<NAS-IP>:18790/`，而 18790 是**要 token 的**（直接访问返回 401），必须走 18791 那个「读日志取 token 再 302」的免认证入口；②`entry.js` 的跳转目标把 `<NAS-IP>` 写死了 | ①`ui/config` 的 url 改为 `http://<NAS-IP>:18791/`；②`entry.js` 改用 `req.headers.host` 的 host 段，从哪个地址连进来就跳回哪个地址 | 配置已改，**需在飞牛应用中心重启一次「DSH」让 config 重新加载**；未重启前桌面入口仍指向旧地址 |
+| Q-125 | 想做成知识中枢那样 iframe 内嵌（「壳」），而不是新窗口 | 知识中枢走的是 `gatewaySocket: kb.sock` + `kb_gateway.py` 转发到 8765；DSH 没有对应网关。且 DSH 的登录 cookie 把 authority 写死成 `<NAS-IP>:18790`（`SameSite=Strict`，30 天），换个 authority 访问会 401 | 需要：①写 `dsh_gateway.py` 监听 `dsh.sock` 转发到 18790；②`run-web.sh` 加 `--public-url http://<飞牛>/app/trim.dsh/ --trusted-host <飞牛host>`；③`ui/config` 改 `type:iframe`。**三步都要重启 `dsh-web.service`** | 未做（计划）：重启会断开当前正在使用的会话，等明天演示完、用户确认后再做 |
 
 **给用户的验证步骤**：飞牛 → 应用中心 → DSH → 重启（或刷新页面）→ 桌面双击 DSH。
 若图标点开仍是 401，说明飞牛没有重读 `ui/config`，需执行 `sudo appcenter-cli stop trim.dsh && sudo appcenter-cli start trim.dsh`。
@@ -1929,12 +1929,12 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| S-21 | 演示中 DSH Web(18790) 与 WorkBuddy(28471) 同时无响应，用户只能整机重启 | 机器**没有**崩溃：两进程全程存活、systemd 未重启过、无 OOM/无 hung task/无内核报错（`journalctl -b -2 -k` 全天 0 条）。真实情况是**CPU 被自家批量任务吃掉**：08:54 用户上传 11 个豆包 md（约 30MB）触发入库，09:05~09:12 实测负载 2.1 → **12.74**、2~3 个核 100%、swap 占用 2.2G；两个 node 前端是单线程事件循环，排队后表现为「页面白着不出来」 | ① `upload_handler.trigger_ingest` 的后台入库线程 `os.nice(10)`（和 knot.py 的 nice 12 对齐），批处理让路给交互服务；② 新增 `scripts/dsh_guard.sh`（cron 每 2 分钟）：探 18790/28471/8765，连续 3 轮失败即把 load/内存/进程/线程/端口/dmesg/web.log 尾巴写进 `logs/hang-evidence.log`，并对 dsh-web 执行 `systemctl restart`（systemd 的 Restart=always 管不到「进程活着但卡住」）；③ 探活从 `127.0.0.1:18790` 改 `192.168.1.18:18790`（DSH 只绑 LAN 地址，127 探不到会误判） | 已修 |
+| S-21 | 演示中 DSH Web(18790) 与 WorkBuddy(28471) 同时无响应，用户只能整机重启 | 机器**没有**崩溃：两进程全程存活、systemd 未重启过、无 OOM/无 hung task/无内核报错（`journalctl -b -2 -k` 全天 0 条）。真实情况是**CPU 被自家批量任务吃掉**：08:54 用户上传 11 个豆包 md（约 30MB）触发入库，09:05~09:12 实测负载 2.1 → **12.74**、2~3 个核 100%、swap 占用 2.2G；两个 node 前端是单线程事件循环，排队后表现为「页面白着不出来」 | ① `upload_handler.trigger_ingest` 的后台入库线程 `os.nice(10)`（和 knot.py 的 nice 12 对齐），批处理让路给交互服务；② 新增 `scripts/dsh_guard.sh`（cron 每 2 分钟）：探 18790/28471/8765，连续 3 轮失败即把 load/内存/进程/线程/端口/dmesg/web.log 尾巴写进 `logs/hang-evidence.log`，并对 dsh-web 执行 `systemctl restart`（systemd 的 Restart=always 管不到「进程活着但卡住」）；③ 探活从 `127.0.0.1:18790` 改 `<NAS-IP>:18790`（DSH 只绑 LAN 地址，127 探不到会误判） | 已修 |
 
 证据：
 - `journalctl -b -2`（12-06 19:24 ~ 12-10 11:22，共 3 天 16 小时）：`grep -cE 'I/O error|ata[0-9]+\.00: (exception|error|failed command)'` = **113**，但 **08:00~11:22 之间 0 条**；`dsh-web` 期间无重启（11:22:16 才是用户关机停的）；
 - 09:05:58 `load 2.10` → 09:10:30 `load 12.74`；`top` 显示 `knot.py`（nice 12）201% + `app.py` 入库线程 3 个各 ~90-100%；
-- 11:49 实测：dsh 探活 `http://192.168.1.18:18790/` = 401 / 5ms，workbuddy `http://127.0.0.1:28471/` = 200，kb `http://127.0.0.1:8765/health` = ok；
+- 11:49 实测：dsh 探活 `http://<NAS-IP>:18790/` = 401 / 5ms，workbuddy `http://127.0.0.1:28471/` = 200，kb `http://127.0.0.1:8765/health` = ok；
 - 看门狗自测：把三个探活地址指到 39997-39999（无用端口）+ `DSH_GUARD_NO_RESTART=1` 连跑 3 轮 → `logs/hang-evidence.log` 落 3 个现场块（含 uptime/内存/端口/进程状态/web.log 尾巴），计数 3/3/3，第 3 轮才写现场，未误重启；
 - `tools/pycheck.py` → `OK：341 个文件`。
 
@@ -2233,7 +2233,7 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 | S-51b | 实现过程中撞到的两个真问题：①`POST /api/mobile/wechat/pair` 在「已有配对线程在跑」时会把整站这一个接口**永久挂死** ②图标二维码一直是 chromium 截 iLink 扫码网页存成 PNG（760×860），二维码只占中间一块，且每次刷新起 1~2 个浏览器进程 | ①`_start_pair()` 在 `with _LOCK:` 里 `return _wechat_state()`，而 `_wechat_state()` 自己也要 `with _LOCK` —— `threading.Lock` 不可重入，自锁；锁被永久占住后连 `/api/mobile/channels` 一起卡死（实测 `curl` 20 秒无响应）②`wechat.mjs` 的 `renderQrUrl` 只认 `image/*` 才直接存，iLink 这个 URL 返回的是**扫码网页**，于是退到 chromium `--screenshot` | ①两层都改：`_LOCK` 换 `RLock`，且 `_start_pair` 改成「锁内只读+置标志、锁外算状态/起线程」②`wechat.mjs` 加 `KB_QR_SCREENSHOT=0` 短路（网页端已经能画干净码）；`channel.sh` 拉通道时默认设成 0。实测出码耗时从「截图 1~2 秒 + 起浏览器」降到 **0.2 秒**，日志 `二维码已存成链接（网页端直接渲染，不截网页）` | 已修 |
 
 证据：
-- **接口全通**：`curl /api/mobile/channels` → 200，四渠道 `wechat=waiting / feishu=unconfigured / wecom=unconfigured / qq=unsupported`，`lan={"ip":"192.168.1.18","port":8765,"url":"http://192.168.1.18:8765","qr":"/api/mobile/qr?channel=lan&v=…"}`。
+- **接口全通**：`curl /api/mobile/channels` → 200，四渠道 `wechat=waiting / feishu=unconfigured / wecom=unconfigured / qq=unsupported`，`lan={"ip":"<NAS-IP>","port":8765,"url":"http://<NAS-IP>:8765","qr":"/api/mobile/qr?channel=lan&v=…"}`。
 - **二维码是真的能扫**：`curl /api/mobile/qr?channel=wechat` → `200 image/png 2540` 字节；同一张图用 OpenCV `QRCodeDetector.detectAndDecode()` 解出来 **恰好等于** `qrcode.txt` 里的 `https://liteapp.weixin.qq.com/q/7GiQu1?qrcode=…&bot_type=3`（`decoded ok: True`）。手机访问码同理（`naturalWidth=319`，页面显示 92px）。
 - **出码链路**：08:07:25 `channel.sh restart wechat` → 08:07:27.203 `请用微信扫码：https://liteapp…` → 08:07:27.386 `二维码已存成链接（网页端直接渲染，不截网页）`；`/health` 返回 `adapter:"wechat"`、`adapterDetail:{loggedIn:false,...}`。
 - **死锁修复前后**：修前 `curl -m 20 /api/mobile/wechat/status` **超时无响应**；修后 `23ms`、`/api/mobile/channels` `151ms`。
@@ -2350,7 +2350,7 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 | S-77 | `logs/cron.log` 里「结论:」出现 **262 次**、全文 8096 行；而 `! 分片1心跳 8280 分钟没更新状态（卡在 ）` 这条真警告在里面躺了 **5 天多**没人处理 | cron 每 30 分钟把 doctor 整份 40 多行输出 `cat` 进日志（退出码 2 也触发 `||`），一天 48 份、一周 300 多份几乎一样。**记录是存在的，但「同一个问题第 262 次」和「新问题」长得一样**，刷屏本身就是沉默 | 新增 `tools/warn_ledger.py`：按 (级别,名字) 去重，数字抹平后比较，只记 **新增 / 变化 / 仍在（24 小时提醒一次）/ 消失** 四类，写 `logs/doctor-warn.log`；`doctor.py` 加 `--brief`（cron 用：只打异常行 + 写台账，默认模式仍只读）；`deploy/reanchor.py` 模板同步改，防下次重锚冲掉 | 已修（`tests/test_doctor_warn.py` 26/0；实测三轮：制造故障→`警告台账 +1 条`[新增] → 重复一轮 → 不写 → 恢复 → `[消失]`；cron.log 行数 8096→8096 不再增长） |
 | S-78 | 体检结论只落在 `/tmp/kb_doctor.out` 和日志里，**网页没有任何一处显示**；体检自己停摆也没人知道 | 看护链路的最后一公里是断的：结论写文件就结束，没有出口通向用户每天会看的地方 | `doctor.py --brief` 额外写 `data/doctor_last.json`（结论/时间/非正常条目）；新增 `tools/doctor_report.py` 判定停摆（>2 小时没更新）；`app.py` 加只读端点 `/api/system/doctor`；仪表盘入库进度下方加「系统体检」卡（状态点 + 结论 + 最近体检时间 + 最多 4 条明细），60 秒轮询 | 已修（`curl /api/system/doctor` → `verdict=ok / stale=false`；停摆验证：把时间改到 3 小时前 → `stale=true`、`hint=体检已经 180 分钟没更新`；截图见 `shots/ui-audit/1440x900_dash.png`） |
 | S-78b | 卡片只读 `verdict` 字段：条目里明明有一条 `FAIL`，卡片却显示「基本正常，3 项提醒」+ 黄点；「3 项」还把故障和提醒混在一起数 | 把结论字段当成唯一真相，而页面真正要回答的是「有没有事」；数据是 cron 写的，两边万一对不上，界面会往**轻**的方向报 | 改按条目里最坏的一条定级（`items` 有 FAIL 或 `verdict=fail` 即判故障），文案分开数：`1 项故障需要处理，另有 2 项提醒` | 已修（注入 1 FAIL + 2 WARN → 红点 + 上面那句；`audit.py --pages dash` 两档 `== FAIL: 0 ==`）。**注**：这两次改动落进了 cron 自动存档的两条 snapshot 提交（`b5b9767`、`291b41c`），没单独语义化提交 |
-| S-79 | 设置页「手机访问」无条件显示 `http://127.0.0.1:8765` 并给出一张二维码；本机探测不到内网地址时，手机扫了**打不开任何东西**，页面却一切正常。另外 `mobile_pair.py` 570 行、七条路由、微信六种状态，**一个测试都没有** | `_lan_ip()` 探测失败时静默退回 `127.0.0.1`，调用方分不清「探测失败」和「真地址」；手机配对是用户每天在用的入口，改坏了没有任何门禁能拦住 | `api_mobile_channels` 增加 `lan.ok` / `lan.hint`；`/api/mobile/qr?channel=lan` 无内网地址时返回 **503**（不再给一张打不开的码）；设置页显示原因并隐藏二维码；新增 `tests/test_mobile_pair.py`（令牌 0600、六种状态、七条路由、lan 探测两种结果） | 已修（`tests/test_mobile_pair.py` 24/0；实测 `lan = {ok: true, ip: 192.168.1.18, ...}`；`audit.py --pages settings` 两档 `== FAIL: 0 ==`） |
+| S-79 | 设置页「手机访问」无条件显示 `http://127.0.0.1:8765` 并给出一张二维码；本机探测不到内网地址时，手机扫了**打不开任何东西**，页面却一切正常。另外 `mobile_pair.py` 570 行、七条路由、微信六种状态，**一个测试都没有** | `_lan_ip()` 探测失败时静默退回 `127.0.0.1`，调用方分不清「探测失败」和「真地址」；手机配对是用户每天在用的入口，改坏了没有任何门禁能拦住 | `api_mobile_channels` 增加 `lan.ok` / `lan.hint`；`/api/mobile/qr?channel=lan` 无内网地址时返回 **503**（不再给一张打不开的码）；设置页显示原因并隐藏二维码；新增 `tests/test_mobile_pair.py`（令牌 0600、六种状态、七条路由、lan 探测两种结果） | 已修（`tests/test_mobile_pair.py` 24/0；实测 `lan = {ok: true, ip: <NAS-IP>, ...}`；`audit.py --pages settings` 两档 `== FAIL: 0 ==`） |
 | S-80 | `conv_graph.py` 每天把对话整理成决策/想法/实体/概念写进图谱，成果直接出现在首页统计和知识图谱里，**0 个测试** | 抽取失败是「静默丢知识」：解析不出就当没抽到，图谱里少一批节点，没人会发现少了什么 | 新增 `tests/test_conv_graph.py`：`slug` 节点 id 稳定性、`parse_json` 五种输入（json 代码围栏 / 裸 JSON / 空 / 非 JSON）、`heuristic_extract` 长度与条数上限与 evidence、`match_labels` 排序与封顶、`extraction_kinds` 三个开关组合 | 已修（23/0 ALL PASS） |
 | S-81 | ①`kb_snapshot.sh` 挂了的时候工作区**恰恰是干净的**，doctor 的「版本库」一行永远 ✓ —— 一个坏掉的自动存档看起来很健康 ②`doctor.py` 自己没有心跳，它挂了没有任何东西报警（报警的活儿本来就归它干） | ①判据错在「脏不脏」而不是「多久没提交」②看护是单向的：doctor 盯 16 条 cron 链路，但没人盯 doctor 自己 | ①新增 `tools/repo_health.py`（阈值 `KB_COMMIT_STALE_H` 默认 3 小时）：工作区干净但超过阈值没提交 → 报 WARN 并点名 `kb_snapshot.sh` ②`health_guard.sh` 新增 5.4c：`data/doctor_last.json` 超过 2 小时没更新就写 `[ALERT]`（30 分钟节流，恢复清标记） | 已修（实测三场：3 小时前旧结论 → `[ALERT] 体检停摆 180 分钟`；连跑第二遍只记 1 条；恢复后标记自动删；文件不存在 → `体检从没跑过…看护等于闭着眼`。`KB_COMMIT_STALE_H=0.0001` 在干净工作区 → `! 版本库 最近提交 0.0 小时前…`；`tests/test_doctor_warn.py` 26/0 含 [13]~[13d]） |
 
@@ -2389,7 +2389,7 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 
 | # | 旧说法 | 实测 |
 |---|---|---|
-| 1 | 「Q-125 DSH 页面内嵌要重启 `dsh-web`，会断会话，等用户定时机」 | **内嵌入口早就做好了、而且在天天用**：`dsh_gateway.py`（systemd `dsh-gateway.service`，pid 1622）监听 `/var/apps/trim.dsh/dsh.sock`，做三件事——Host 归一成 `192.168.1.18:18790` 让 cookie 校验通过、用 `web.log` 里最新 token 换 cookie 实现**免登录**、WS/SSE 双向透传。实测 `curl --unix-socket …/dsh.sock http://localhost/` → `200` + `Set-Cookie: dsh-auth-…`，**响应里没有 `content-security-policy`**，所以门户 iframe 能嵌。飞牛 nginx 的 access.log 里 `/app/trim.dsh` **10112 次**、`/app/trim.knowledgehub` 1064 次，走的都是这条 socket 网关。所以「要重启才能内嵌」不成立，也不需要 `--public-url`。真正没做的只剩「门户里是 iframe 还是新窗口」这一层（在应用注册信息里，本次没动） |
+| 1 | 「Q-125 DSH 页面内嵌要重启 `dsh-web`，会断会话，等用户定时机」 | **内嵌入口早就做好了、而且在天天用**：`dsh_gateway.py`（systemd `dsh-gateway.service`，pid 1622）监听 `/var/apps/trim.dsh/dsh.sock`，做三件事——Host 归一成 `<NAS-IP>:18790` 让 cookie 校验通过、用 `web.log` 里最新 token 换 cookie 实现**免登录**、WS/SSE 双向透传。实测 `curl --unix-socket …/dsh.sock http://localhost/` → `200` + `Set-Cookie: dsh-auth-…`，**响应里没有 `content-security-policy`**，所以门户 iframe 能嵌。飞牛 nginx 的 access.log 里 `/app/trim.dsh` **10112 次**、`/app/trim.knowledgehub` 1064 次，走的都是这条 socket 网关。所以「要重启才能内嵌」不成立，也不需要 `--public-url`。真正没做的只剩「门户里是 iframe 还是新窗口」这一层（在应用注册信息里，本次没动） |
 | 2 | 「/app/trim.knowledgehub/ 是 nginx 的 conf.d 路由」 | 那是**第二套**老入口。日常入口在 `trim_http_cgi`：它把 `/app/trim.knowledgehub` 注册到 `kb.sock`、`/app/trim.dsh` 注册到 `dsh.sock`。conf.d 里那份是 12-06 为了「不经门户 token 也能直连」加的，`/kb/` 同样。本次 `conf.d` 被飞牛整目录重写（30 个 `trim_*.conf`，18:07），那份文件消失——**用户入口没受影响**（走 socket），只是 `/kb/` 书签 302 到门户。 |
 | 3 | 「往 conf.d 放一份文件 + reload 就能补回路由，写个守护脚本即可」 | 这条路在本机**走不通**，实测三连：① 飞牛重写 conf.d 时把第三方文件一起删（补回后 1~2 分钟内又消失）；② `/run/nginx.pid` 为空 → `nginx -s reload` 报 `invalid PID number ""`；③ 改发 `kill -HUP <trim_nginx MainPID>` **会让 master 退出**，`Restart=always` 5 秒后重建，期间 :80/:443/:5666 全断（抓 curl 得到 `000`，journal 里 18:11、18:12 各一次 `Started trim_nginx.service`）。所以**不要为了一条书签路由去动飞牛的 nginx**：一次 HUP = 全家桶断 2 秒。已把写好的守护脚本撤回（`scripts/nginx_route_guard.sh` 只存在于本轮工作区、未提交）。要做的话正确层次是应用注册（sacentry/fpk），不是 conf.d |
 
@@ -2660,7 +2660,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 证据 | Playwright（`/usr/bin/chromium`，0 console error）：1440×900 正文 **760 → 拖到 520 → 双击 760 → 刷新仍 760**；侧栏拖到最左 **56px + `side-rail`**、`newBtn.innerText`＝`＋`（不再有「新对话」）、拖回 **356**、双击 **264**；1024×768 正文 **687 → 520 → 687 → 687**、图标栏 56/356/264；1440 宽屏截图中侧栏 56 + 正文 **1303px**（离页边各 16px）：`docs/shots/ui-audit/1440x900_agent_wide.png`；窄档 `*_narrowchat.png`、`*_rail.png`；320/375/390/768 档正文抓手的 `display` 均 `none`；`tools/ui/audit.py --quick` 末行 **`== FAIL: 0 ==`** |
 | 状态 | 已上线（后端 22:4x 重启） |
 
-## 2026-12-12 22:5x 交付同事机（Hnas 192.168.1.4）升到 0.0.46（S-101）
+## 2026-12-12 22:5x 交付同事机（Hnas <NAS-IP>）升到 0.0.46（S-101）
 
 ### S-101 同事机同步 0.0.46：只并代码，顺手补齐它缺的运行环境
 
@@ -2684,15 +2684,15 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 证据 | `curl /api/about` → `{"owner":"方志宁","version":"0.0.48","copyright":"© 2026 方志宁 · 知识中枢","copyright_line":"… v0.0.48"}`；`/api/health` 同带三个字段；4 个页面源码里 `© 2026 方志宁` 命中数 `/`=2、`/agent`=1、`/neural`=1、`/nebula/nexus`=1；Playwright 0 console error，设置页 `#aboutVer` 渲染出 `v0.0.48`，截图 `docs/shots/ui-audit/about_card.png`、`side_foot.png`、`agent_footer.png`；真生成一份 Word + 一份 PPT 读回：`author: 方志宁`、`last_modified_by: 方志宁`、`category: 知识中枢`、`comments: 由 知识中枢 生成 · © 2026 方志宁 · 知识中枢`；`tools/ui/audit.py --quick` 末行 `== FAIL: 0 ==` |
 | 状态 | 已上线（23:02 重启）；**已同步到同事机**（同一次交付的第二版） |
 
-### S-103 署名更正：方志宁（不是「方志凌」）+ 署名后带微信 fangzn600795
+### S-103 署名更正：方志宁（不是「方志凌」）+ 署名后带微信 <微信·部署者填>
 
 | 项 | 内容 |
 |---|---|
 | 编号 | S-103 |
-| 现象 | 用户：「方志宁这个宁就是错的，明白吧？我是那个宁夏的宁。要在很多地方都要有啊，后面是不是应该加上我一个微信号或者是手机号啊？wx：fangzn600795」——上一版（S-102）把名字写成了「方志凌」（依据 12-11 对话里的语音转写，转写把「宁」听成了「凌」），而且只有名字、没有联系方式 |
+| 现象 | 用户：「方志宁这个宁就是错的，明白吧？我是那个宁夏的宁。要在很多地方都要有啊，后面是不是应该加上我一个微信号或者是手机号啊？wx：<微信·部署者填>」——上一版（S-102）把名字写成了「方志凌」（依据 12-11 对话里的语音转写，转写把「宁」听成了「凌」），而且只有名字、没有联系方式 |
 | 根因 | ①署名唯一的依据是语音转写的会话文本，没跟本人核对字 ②S-102 只放了名字，没留联系方式字段 |
-| 修法 | ①`config.py`：`OWNER='方志宁'`，新增 `WECHAT='fangzn600795'`、`MOBILE`（可空）、`contact_text()`；`copyright_text(with_contact=True)` 输出「© 2026 方志宁 · 知识中枢 v0.0.49 · 微信 fangzn600795」②全站可见处同步：主站侧栏页脚两行（版权 + 微信）、对话页页脚、`/neural`、`/nebula/nexus`、云图、外部采集库右下角、设置页 99 关于与版权卡（新增「联系」行）、`LICENSE`、`README.md` ③`/api/about` 与 `/api/health` 增 `wechat`/`mobile`/`contact` ④Word/PPT 文档属性 `comments` 带微信 |
-| 证据 | `config.copyright_text(True,True)` → `© 2026 方志宁 · 知识中枢 v0.0.49 · 微信 fangzn600795`；`/api/about` 返回 `owner=方志宁, wechat=fangzn600795`；全仓 `方志凌` 在代码/文档里已归零（`grep -rIo` 只剩 `sources/` 里的原始录音转写，属资料不再改）；页面 `/`=2、`/agent`=1、`/neural`=1、`/nebula/nexus`=1 命中「微信 fangzn600795」；`tools/ui/audit.py --quick` 末行 `== FAIL: 0 ==`；已同步同事机并重启验证 |
+| 修法 | ①`config.py`：`OWNER='方志宁'`，新增 `WECHAT='<微信·部署者填>'`、`MOBILE`（可空）、`contact_text()`；`copyright_text(with_contact=True)` 输出「© 2026 方志宁 · 知识中枢 v0.0.49 · 微信 <微信·部署者填>」②全站可见处同步：主站侧栏页脚两行（版权 + 微信）、对话页页脚、`/neural`、`/nebula/nexus`、云图、外部采集库右下角、设置页 99 关于与版权卡（新增「联系」行）、`LICENSE`、`README.md` ③`/api/about` 与 `/api/health` 增 `wechat`/`mobile`/`contact` ④Word/PPT 文档属性 `comments` 带微信 |
+| 证据 | `config.copyright_text(True,True)` → `© 2026 方志宁 · 知识中枢 v0.0.49 · 微信 <微信·部署者填>`；`/api/about` 返回 `owner=方志宁, wechat=<微信·部署者填>`；全仓 `方志凌` 在代码/文档里已归零（`grep -rIo` 只剩 `sources/` 里的原始录音转写，属资料不再改）；页面 `/`=2、`/agent`=1、`/neural`=1、`/nebula/nexus`=1 命中「微信 <微信·部署者填>」；`tools/ui/audit.py --quick` 末行 `== FAIL: 0 ==`；已同步同事机并重启验证 |
 | 状态 | 已上线（23:1x 重启）；同事机同版 |
 
 ### S-104 左下角只留版权：删掉统计块与版本串
@@ -2702,7 +2702,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | S-104 |
 | 现象 | 用户：「这个左下角不是有一个版权信息吗？还有一个文章的什么什么统计的信息，都不需要，就只留一个版权信息就行了……那些统计的数字到处都是。这个左下角让它放着一块有什么意义啊？没有用」——侧栏底部挤了 6 行：服务状态点 + 文档/知识块/图谱 3 个数字 + `RAG · LLM Wiki v2.0` + 版权 + 微信 |
 | 根因 | 侧栏页脚是早期信息密度高时的产物：统计数字在「知识概览」页有整块 KPI、各页顶栏也有，页脚这份纯属重复；版本串对使用者无意义 |
-| 修法 | ①`templates/main.html` 侧栏页脚只留两行：`© 2026 方志宁 · 知识中枢` + `微信 fangzn600795`，字号 10.5px、上下留白收紧（padding 11px/12px）②删掉 `.side-status/.side-stat` 样式与 `sideDot/sideStatus/sfDocs/sfChunks/sfNodes` 全部引用（含 `loadStats()` 里的 3 行 `setText`）③服务健康不丢：改挂到顶栏「实时同步」胶囊（`#liveBox/#liveTxt`，失败变红写「服务连接失败」），`setTopLive(ok)` 统一收口 —— 原来 `document.getElementById('sideDot').className=…` 是无判空的，元素删了会抛错并把后面的 `renderAsset/renderPipeline` 一起带崩，这次一并改掉 |
+| 修法 | ①`templates/main.html` 侧栏页脚只留两行：`© 2026 方志宁 · 知识中枢` + `微信 <微信·部署者填>`，字号 10.5px、上下留白收紧（padding 11px/12px）②删掉 `.side-status/.side-stat` 样式与 `sideDot/sideStatus/sfDocs/sfChunks/sfNodes` 全部引用（含 `loadStats()` 里的 3 行 `setText`）③服务健康不丢：改挂到顶栏「实时同步」胶囊（`#liveBox/#liveTxt`，失败变红写「服务连接失败」），`setTopLive(ok)` 统一收口 —— 原来 `document.getElementById('sideDot').className=…` 是无判空的，元素删了会抛错并把后面的 `renderAsset/renderPipeline` 一起带崩，这次一并改掉 |
 | 证据 | 渲染源码只含两行版权（`sfDocs/sfChunks/sfNodes/sideDot/side-stat` 在 `templates/*.html` 命中 **0**）；`node --check` 内联 JS 通过；`tools/pycheck.py` → `OK：282 个文件`；`tools/ui/audit.py` 末行 `== FAIL: 0 ==`；截图为证 |
 | 状态 | 已上线（0.0.50 重启后） |
 
@@ -2717,99 +2717,210 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 证据 | 修前 `model_status()` → `connected:false, error:空回复（finish_reason=length, max_tokens=5, reasoning_tokens=5）`；修后 → `connected:true, latency_ms:662`；`/api/model/status` 同；同事机 `accept.sh` 由 `20 通过 / 1 失败` 变 `21 通过 / 0 失败`；`tools/ui/audit.py --quick` 末行 `== FAIL: 0 ==` |
 | 状态 | 已上线（0.0.51）；两机同版 |
 
-### S-106 macOS 版第一步：主站与检索 API 在 Apple 芯片上跑通
+### S-106 外部采集：采集条件用户改不了（无自加网站、无相关性设置）
 
 | 项 | 内容 |
 |---|---|
 | 编号 | S-106 |
+| 现象 | 用户：「咱们知识中枢不是有一些外部采集，法律法规、技术规范这些，它不是定期定时去采集嘛……采集这些东西的相关性怎么设置，有没有可编辑的地方？采集哪些东西用户能不能编辑、能不能设定？看看用户能不能在上面加一个编辑键，设定条件什么的」——原来的「采集设置」只有 10 个预置源可勾 + 关键词 + 每源条数 + 定时；想采某个部委栏目/某站规范页没有任何入口，也**没有「什么算相关」这一层**，垃圾条目（宣讲/招聘/公示名单）只能靠后端写死的 `NEWS_NOISE` 兜，用户改不了 |
+| 根因 | ①源是 `extlib/sources.py` 里的静态 `SOURCE_REGISTRY`，页面只能勾选②相关性只有「关键词」一项，且关键词只是在 fetch 层做粗筛，没有「必须含/不要含/字数/时效」这类入库前判定③设置面板藏在库页签里，用户点「立即采集」试完根本找不到编辑入口 |
+| 修法 | ①`extlib/config.py`：每库新增 `custom_sources`（最多 10 个自加网址，`norm_custom_sources` 归一，挡 ftp/javascript/重复/超长）+ `must_include`/`exclude`/`min_chars`/`max_age_days`；新增 `relevance_reject()` 统一判定口径②`extlib/sources.py`：新增 `fetch_custom()` 通用抓取（列表页顺链接抓正文、单篇文章直接收，同域、跳过图片/压缩包、正文不足 300 字丢弃）③`extlib/collector.py`：自加站点并入采集轮次（不受预置源勾选限制，只受库开关/手动模式约束），候选入库前过 `relevance_reject`，丢弃原因写进按天日志与 `filtered` 计数④`web_ext.py`：GET 下发新字段、POST 校验并落盘（只加网站不勾预置源也算合法）⑤`templates/extlib.html`：新增「自己加网站」「什么算相关」两块可编辑面板 + 顶栏「✎ 编辑采集条件」按钮，保存前本地校验 |
+| 证据 | ①`tests/test_extlib.py` → `通过 163 项 / ALL PASS`（新增 20 项：地址归一挡脏值/ftp/javascript/重复/上限、四条相关性条件语义、落盘、采集器实测「抓 2 条 → 入库 1 条 + 相关性丢 1 条」）②`tools/pycheck.py` → `OK：282 个文件`③活接口：POST 后 GET 回读一致（law 库 `custom_sources=[{"name":"能源局·法规栏目","url":"…/nyflfg/index.htm"}]`、`exclude=["招聘","宣讲"]`、`min_chars=200`）④真抓实测：`fetch_custom(3, 国家能源局法律法规栏目)` → **3 条 / 2.2 秒**（《中华人民共和国能源法》9529 字等）⑤`tools/ui/audit.py --quick` 末行 `== FAIL: 0 ==`；`tools/ui/matrix.py --pages extlib --widths 390,768,1024,1440` → `有问题的页面/视口: 0`（overflow=0 off=0）⑥截图 `docs/shots/extlib-custom-1440.png`（新面板渲染正常）、`docs/shots/ui-matrix/390_extlib.png` |
+| 状态 | 已上线（0.0.52） |
+
+### S-107 `tools/ui/matrix.py` 起点地址取错，任何页面都报「go is not defined」
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-107 |
+| 现象 | `matrix.py` 跑任何页面都 FAIL：`ReferenceError: go is not defined`，`overflow=-1`。多档宽度巡检等于失效（不是页面坏了，是工具打不开应用） |
+| 根因 | 它 `goto('http://127.0.0.1:8765/')`——裸根地址返回的是轻量入口（DOM 里只有 1 个 script，`typeof go === 'undefined'`），而 `audit.py` 用的是 `?page=dash`（DOM 里 5 个 script，`go` 有定义）。两套巡检的入口不一致 |
+| 修法 | `matrix.py` 起点改为 `http://127.0.0.1:8765/?page=dash`，与 `audit.py` 对齐 |
+| 证据 | 修前 extlib 四个宽度全 FAIL（`go is not defined`）；修后 `390/768/1024/1440 extlib ok overflow=0 off=0`，`== 有问题的页面/视口: 0 ==` |
+| 状态 | 已修 |
+
+## 2026-12-13 12:2x 外部采集增量同步（S-108 / S-109）
+
+用户原话：
+> 「所有的这些东西下载同步回来以后，采集回来以后，要进行比较，就是说要进行比较和更新，
+>  各是各自的文件夹，要进行比较和更新，不要重复，要保持是最新，你要下载没有的，对吧？
+>  老是重复下载就没有意思了……电脑端的 Web UI 的界面也要保持更新，因为大部分的时候，
+>  做设置的时候，肯定是在 Web UI 上做的」
+
+### S-108 采集回来的原件没归档、每轮把每篇重新下载一遍
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-108 |
+| 现象 | 采集只有 LanceDB 一层去重（`source_url + content_hash`），但判断在**抓完之后**：每轮采集仍把每篇文章正文重新下载一遍再比哈希；原件不落盘，用户在文件管理器里看不到任何「采回来的文件」，也看不出这一篇是新的还是旧的。用户明确要求「各是各自的文件夹、不要重复、保持最新、只下载没有的」 |
+| 根因 | ①增量判断写在下游（`store.is_ingested`），上游 `fetch_document` 无记忆：不知道这个 URL 抓过、什么时候抓的、服务器给过什么 ETag②没有归档层，抓到的 HTML/PDF 只活在内存里，抽完文本就丢③没有版本概念：内容变了只会新增一条记录，旧版无从保留 |
+| 修法 | ①新增 `extlib/archive.py`：`data/extlib/files/<库>/<源>/` 每源一个文件夹 + `manifest.json` 台账（URL→文件/哈希/ETag/Last-Modified/抓取时间/版本链/doc_id），旧版进 `_old/` 默认留 1 版，同内容跨源用**硬链接**只占一份（在各自文件夹里都看得见），`_index.json` 记库内 sha→位置②`extlib/fetcher.py`：`_request_once` 捕获 ETag/Last-Modified 并把 304 当「内容没变」而不是失败；`fetch_document` 接采集上下文——复查期内（每库 `recheck_days`，默认 7 天）直接读归档**0 请求**；到期发 `If-None-Match`/`If-Modified-Since`，304 只刷时间戳；200 且哈希相同记 unchanged 不写新文件；哈希变了写新版并把旧版挪进 `_old/`③`extlib/collector.py`：按源开归档上下文（`archive.scope`），每源统计 `cached`（读归档）/`rechecked`（304）/`updated`（写新版），跑完 `prune()` 清孤儿、`retitle()` 给跨源同名文件补标题④`extlib/config.py`：每库新增 `recheck_days`⑤`web_ext.py`：`GET/POST /api/extlib/settings` 带上 `recheck_days`，新增 `GET /api/extlib/files`（每源文件夹、条目/版本、占用、去重省下多少、最近抓取）与 `POST /api/extlib/files_clean`⑥`templates/extlib.html`：新增「原样归档」卡（桌面表格 + 手机横滑）、采集条件第二排改成三列栅格（≥1280 三列 / ≤980 单列）、「增量更新·不重复下载」面板带复查间隔输入、采集记录里显示「读归档 / 复查没变 / 更新」 |
+| 证据 | ①`tests/test_extlib.py` → `通过 211 项 / ALL PASS`（新增 48 项：归档增/改/不变、`_old/` 版本链、跨源硬链接、复查期判定、条件头、304 回读、prune 孤儿、retitle、collector 计数）②`tools/pycheck.py` → `OK：283 个文件`③真机连跑 4 轮（law 库）：第 1 轮 `fetched 13 / ingested 0 / skipped 13 / cached 0`（首次全部落盘），第 2 轮 `cached 13`（13 篇正文全程没再下载），第 4 轮把 14 条 `checked_at` 改成 40 天前模拟到期 → `cached 13 / rechecked 11`，`.html` 文件数 16 → 16、`_old/` 0 份（**一个字节没重下、也没产生多余版本**）④对 ndrc.gov.cn 实测条件请求：带 manifest 里的 `If-None-Match` → **HTTP 304**⑤跨源去重实测：`law/nea_law` 与 `law/custom-law-0` 各 8 条、体积各 146.8 KB，但两边同一文件 inode 相同（`44425928`），页面显示「去重省 146.8 KB」⑥归档文件名：真机第 5 轮后变为 `中华人民共和国能源法__63e9f50d.html` 这种可读名⑦`tools/ui/matrix.py --widths 390,768,1024,1440` 全页 → `有问题的页面/视口: 0`；`tools/ui/audit.py` 末行 `== FAIL: 0 ==`；截图 `docs/shots/extlib-cond-1440.png`、`docs/shots/extlib-files-1440.png`、`docs/shots/extlib-cond-390.png`、`docs/shots/extlib-files-390.png` |
+| 状态 | 已上线（0.0.53） |
+
+### S-109 `tools/ui/matrix.py` 的 agent/graph 两页巡检失效（go() 已整页换掉）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-109 |
+| 现象 | 跑全量巡检时在 agent 页抛 `ReferenceError: toggleAgentPanel is not defined`，整个巡检中断，后面的页面一个都没测 |
+| 根因 | `go('agent')`/`go('graph')` 早已改成 `location.replace('/agent')`、`/nebula`（整页换掉），旧文档里的 `toggleAgentPanel` 自然不存在；`matrix.py` 仍在 go() 之后对旧文档调用它 |
+| 修法 | `matrix.py` 增加 `DEEPLINK = {'agent': '/agent', 'graph': '/nebula'}`，这两页直接 `goto` 独立地址；抽屉巡检前先 `typeof toggleAgentPanel==='function'`，没有就打印跳过（不再抛异常中断整轮） |
+| 证据 | 修后 `--widths 1440 --pages agent,graph` → `1440 agent ok / 1440 graph ok`，`== 有问题的页面/视口: 0 ==`；全量 4 档 10 页 0 问题 |
+| 状态 | 已修 |
+
+### S-110 自加网站只收 https 锚点：http 站点静默「一条都抓不到」
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-110 |
+| 现象 | 给「自己加网站」填一个只有 http 入口的部委栏目（本机 http 测试站也一样），采集记录只写「未返回候选」，页面看不出原因；而抓取层 `fetcher` 早就允许 http（S-? 为 nea.gov.cn 降级过） |
+| 根因 | `sources._anchors()` 里写死 `if not url.lower().startswith('https://')`：列表页本身能取到（`fetch_text` 允许 http），但页内链接全被当成非法过滤掉，`fetch_custom` 拿到 0 条候选 |
+| 修法 | `_anchors()` 改为接受 `http://` 与 `https://`，站点范围仍由 `_link_ok()`（同域或 `*.gov.cn`）把关 |
+| 证据 | 新增端到端测试 `test_archive_end_to_end_http`（本机 `ThreadingHTTPServer` 起真 HTTP 站）：修前第一轮 `fetched 0 / failed 1`；修后三轮跑通「下载→读归档→改文写新版」，`tests/test_extlib.py` → `通过 223 项 / ALL PASS` |
+| 状态 | 已修（0.0.53） |
+
+## 2026-12-13 13:2x 系统设置分节 + 采集设置独立一面（S-111）
+
+### S-111 系统设置挤成一整页；采集设置没有独立入口，空白多、不规整
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-111 |
+| 现象 | 用户：「这个采集的设置，还有它的相关的东西单独做一个面，在左边的系统菜单点一下……现在这个太复杂，太多，然后空白的地方也多，不规整」「系统设置里边做个菜单，一点它出来一堆，第一项通用设置……最后一项采集设置，再点一下就缩回去」。改前：11 节设置（01 外部采集库 … 99 关于与版权）堆在同一页，只能靠滚动找；采集条件编辑器又挤在「外部采集库」页里，和库卡片 / 审核表 / 归档表 / 采集记录挤在一屏；同一份采集配置在采集库页和设置页两处都能改 |
+| 根因 | ①设置项只按「编号 + 滚动」组织，没有分节导航，页面越长越难找②采集设置被当成 extlib 页的一部分，没有独立的系统设置入口③右侧整页渲染所有分节，短分节旁边全是大片空白 |
+| 修法 | ①左侧「系统设置」改成可展开项 `#setSubNav`：点一下展开 11 个分项、再点一下收回，展开状态与当前分节写 localStorage（`kb_set_sub` / `kb_set_sec`），切节时把当前项滚进视野②右侧 11 个 `.set-panel`，只有 `.on` 的显示；每节顶部 `sp-head`（标题 + 一句说明 + 本节按钮），去掉 01…99 编号③分项顺序：通用（手动执行 + 知识库状态 + 服务健康）→ 模型 → 生成 → 任务 → 图谱 → 上传 → 移动端 → 对话同步 → 技能 → 关于 → **采集（最后）**④采集设置独立成节：库页签 + 从哪采 / 采什么 / 什么算相关 / 增量更新 / 定时与执行 五张卡，接口仍是 `/api/extlib/*`；这一节收起顶部全局工具条（`#v-settings.no-toolbar`）⑤采集库页删掉编辑器，只留库状态 / 审核 / 归档 / 记录，按钮改成「去采集设置 →」（`target="_top"`）⑥深链 `#skills` / `#collect` 直接切节⑦手机 ≤640 工具条 / 库页签 / 卡头 / 自加网站输入框单列⑧`matrix.py` 增加设置页逐节探针 |
+| 证据 | ①`tools/ui/matrix.py --widths 390,768,1024,1440`：设置 11 节 × 4 档 = **44 项全 ok**（overflow=0、off=0），末行 `== 有问题的页面/视口: 0 ==`②`tools/ui/audit.py` 末行 `== FAIL: 0 ==`③浏览器实测：点一次展开 / 再点收起；11 节逐节切换与手机 390 均无 console 报错；`?page=settings#skills` 直达；刷新记住分节（`convsync`）④采集设置保存回环 `recheck_days 7→5→7` 后 `data/extlib/state.json` 与改前逐字节一致（diff 空）⑤`/extlib?embed=1` 库卡片 4 个、无 JS 报错，`target="_top"` 能跳出 iframe⑥截图 `docs/shots/set-collect-1440.png`、`set-collect2-1440.png`、`set-general-1440.png`、`set-collect-390.png`、`set-nav-390.png` |
+| 状态 | 已上线（0.0.54） |
+
+## 2026-12-13 13:5x 设置按数据流重排 + NAS 目录同步 + 关于页系统简介（S-112 / S-113 / S-114）
+
+### S-112 设置分项顺序不合逻辑；每一节都太啰嗦
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-112 |
+| 现象 | 用户：「左边的菜单……这个顺序不合理，你要仔细的按照逻辑关系去调整」「所有的右边的每一个栏目的设置太啰嗦，用户可能看不明白，你要想办法把它简简便化」。改前 11 项平铺（通用/模型/生成/任务/图谱/上传/移动端/对话/技能/关于/采集）：采集在最末、上传与对话记录隔了五项，看不出数据流；行内小字把所有说明都摊开，常用项与「批处理 / 图谱刷新 / 对话抽取」这类不常动的混在一起 |
+| 根因 | ①分项按「加一个塞一个」的先后排，没有按「内容从哪来 → 怎么变成知识 → 什么时候自己跑」组织②每行都挂一句小字说明，主次不分③没有折叠，低频项占着视线 |
+| 修法 | ①`#setSubNav` 分四组：内容来源（目录同步/文件上传/网络采集/对话记录）、知识生产（模型/生成/图谱）、运行与接入（自动任务/技能/手机），另有开头的「概览」与末尾「关于」；组标签 `.nav-sub-grp` 不可点、分项缩进②每节标题下只留一句「这节干什么」③不常动的塞进 `<details class="adv">`：批处理、图谱展示/刷新、对话抽取④文案改短句：温度→稳定程度、关联阈值→关联松紧、最大 tokens→一次最多输出、文档批大小→每轮处理多少⑤删重复说明：模型「当前连通性」独立行并入状态行；上传两处路径提示合并 |
+| 证据 | `tools/ui/matrix.py --widths 390,768,1024,1440`：12 节 × 4 档 = **48 项全 ok**（overflow=0、off=0），末行 `== 有问题的页面/视口: 0 ==`；浏览器实测 1440/390 逐节切换无 console 报错；截图 `docs/shots/set-*-1440.png` |
+| 状态 | 已上线（0.0.55） |
+
+### S-113 文件上传只能传文件：不能传文件夹，更不能指定 NAS 目录（更不能指多个）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-113 |
+| 现象 | 用户：「文件上传这个地方，应该怎么设置可以上传目录？或者是指定目录，或者是可以同时指多个目录上传……这个指定目录主要是指定 NAS 里面的目录，而不是指定电脑里边的目录；电脑里面的叫文件夹上传」。改前设置页只有拖文件/选文件；浏览器「选文件夹」没有；页面里也没有任何「挂 NAS 目录」的概念，`upload.inbox_dir / doc_dir` 只是两个固定路径 |
+| 根因 | 上传只接了 `/api/upload`（平铺文件、无相对路径、无目录概念）；后端没有「外部目录 → 知识库」的同步源模型与增量清单 |
+| 修法 | ①上传改走 `/api/fs/upload`（带相对路径）：拖文件夹走 `webkitGetAsEntry` 递归，另加「选文件夹」`webkitdirectory`，落点保留层级②新增 `dirsync.py`：多条 NAS 目录，每条独立开关/递归/检查频率；清单 `data/dirsync/manifests/<id>.json` 记 相对路径→大小/改时/md5，先比大小+改时、变了才算哈希，内容没变只刷时间戳；新文件复制到 `收件箱/<名字>/<相对路径>`，交给既有 `process_inbox`（去重、下架、配额、内存闸门照旧）；源里删文件只记 `removed`，不删知识库③`/api/dirsync`（状态）、`/browse`（只允许 `/vol2` 根，拒绝知识库自身目录与相互包含）、`/add`、`/update`、`/remove`、`/scan`④设置页新增「目录同步」分节（内容来源第一项）：已挂目录卡片（名字/路径/最近结果/同步·改·删）+ 添加弹窗带 NAS 目录逐级浏览 + 三种来源说明⑤「文件上传」页加「选文件夹」与「去目录同步 →」入口⑥cron 每 10 分钟 `dirsync.py --if-due`（`deploy/reanchor.py` 模板与 `/etc/cron.d/trim-kb` 同步加） |
+| 证据 | `tests/test_dirsync.py` → **通过 29 项 / 失败 0 项**；真机 API：加 `/vol2/tmp_dirsync_ui`（2 个文档）→ 扫一轮 `copied 2` → 文档库出现 `界面测试/通知.md`、`界面测试/sub/说明.txt`；目录浏览逐级 `/vol2 → /vol2/@appdata` 并回填；越界 `/etc` 被拒；cron `dirsync.py --if-due` 退出码 0；设置页「选文件夹」实传 `设置页上传测试/子/说明.md`，文档库层级一致；测试文件与下架名单已清 |
+| 状态 | 已上线（0.0.55） |
+
+### S-114 关于页只有一句「自建 NAS」，没有系统介绍
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-114 |
+| 现象 | 用户：「关于页『知识中枢 · LLM Wiki Platform（自建，跑在本人私有 NAS 上）』这个写的太简单了……我们这个知识中心是采用 RAG 加 LLM Wiki……主要解决个人知识管理……建立关联关系、快速检索、快速定位，同时用这些东西来写作……把它写的严谨一点……我准备把这个放到 GitHub 上去开源」 |
+| 根因 | 「关于」只有作者/版权/版本，系统定位只有一行；没有说明 RAG、混合检索、知识图谱、写作流水线各自做什么 |
+| 修法 | 关于页新增「系统简介」卡：三段（定位与目标 / 技术分层：解析入库→混合检索→图谱关联→取证成文 / 解决的三个核心问题：检索·关联·复用）+ 一行技术底座；`README.md` 开头同步重写为同一口径，并按 GitHub 阅读习惯加「环节/做了什么」表；「系统」行补上 RAG/图谱/Wiki/写作 |
+| 证据 | 1440 与 390 截图 `docs/shots/set-about-1440.png`、`docs/shots/set-about-390.png`；`README.md` 开头 |
+| 状态 | 已上线（0.0.55） |
+
+### S-117 macOS 版第一步：主站与检索 API 在 Apple 芯片上跑通
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-117 |
 | 现象 | 项目从 NAS 拉到本机（M4 Pro / arm64 / Python 3.12.13）后一条命令都起不来：`start.sh` 报 `flock: command not found`，`run_app.sh` 里 `ss`/`fuser`/`stat -c` 全不存在，且没有 venv（NAS 那份是 Linux x86_64 的） |
 | 根因 | 三处平台差异：① 依赖需要 macOS arm64 轮子；② 启停脚本依赖 flock、ss、fuser、/proc、systemd；③ 监听地址与数据目录按 NAS 写死 |
 | 修法 | 不动业务代码，单加一层平台适配：`mac/env.mac.sh`（Mac 唯一环境出口：绑 127.0.0.1、温度闸置 0、去代理、固定 CPU 推理、模型路径随程序走）+ `mac/kbctl`（mkdir 做互斥锁、lsof 认端口、轮询 /health 判存活，替代 flock+ss+fuser+systemd）；venv 用系统 Python 3.12.13 重建，依赖按 `deploy/requirements-server.txt` 装 arm64 轮子（pip 走清华镜像，官方源在 jieba 处卡死 8 分钟无流量） |
 | 证据 | `./mac/kbctl start` → app :8765 就绪、api :8766 就绪；`GET /health` → `{"status":"ok","version":"0.0.51"}`；`GET /` 200（531,834 字节）；`/api/stats` `/api/about` `/api/graph` `/api/nebula` `/api/neural` 全 200；`./venv/bin/python -c "import app"` → IMPORT_OK；`logs/app.log` 无 traceback |
 | 状态 | macOS 分支 `macos` 已提交 `fbd2d97`（未上线 NAS，NAS 仍跑 master） |
 
-### S-107 macOS 版第二步：入库链路跑通（/proc 收口到 plat.py）
+### S-118 macOS 版第二步：入库链路跑通（/proc 收口到 plat.py）
 
 | 项 | 内容 |
 |---|---|
-| 编号 | S-107 |
+| 编号 | S-118 |
 | 现象 | `bulk_ingest.py` 启动即抛 `FileNotFoundError: '/proc/self/stat'`，整条入库退出；即使进了采样循环，温度与整机 CPU 也读不到 |
 | 根因 | Linux 专属读取散在四处：`_read_proc_cpu`（/proc/self/stat）、`_read_sys_cpu`（/proc/stat）、`_read_rss_mb`（/proc/self/statm）、`read_temp`（/sys/class/thermal）；`Sampler.__init__` 与 `run()` 开头的两次调用不在 try 内，异常直接终止进程 |
 | 修法 | 新增 `plat.py` 作唯一收口（`self_cpu_seconds` / `sys_cpu_times` / `rss_mb` / `thread_count` / `read_temp_c`）：Linux 走原读法、数字不变；macOS 用 `getrusage`，读不到返回 None/0（调用方原本把 None 当「不拦」）。`bulk_ingest` 四个读取函数改为委派，采样里的 `/CLK_TCK` 换算删掉（plat 直接给秒） |
 | 证据 | `bulk_ingest.py --limit 5 --no-ocr` → 4 篇全成功、"向量库来源=4"、无异常退出；采样行 `CPU=154.1%(单核)=12.8%(整机8核) RSS=697MB 温度=?`；ONNX `CPUExecutionProvider(threads=4)` 在 arm64 出向量；向量检索三问 top-1 全对（投标保证金→招投标、会议决定→会议纪要、二号主变检修→设备检修）；混合检索 `vec_score=0.639 / kw_score=5.22 / matched=向量+关键词` |
 | 状态 | macOS 分支 `macos` 已提交 `8723c51`（未上线 NAS） |
 
-### S-108 macOS 版第三步：OCR 换成系统 Vision，扫描件入库跑通
+### S-119 macOS 版第三步：OCR 换成系统 Vision，扫描件入库跑通
 
 | 项 | 内容 |
 |---|---|
-| 编号 | S-108 |
+| 编号 | S-119 |
 | 现象 | 扫描 PDF 入队后必失败：先是 `引擎异常 … No module named 'paddle'`，跳过 paddle 配置后又变成 `No module named 'PIL'`，队列里那份永远入不了库 |
 | 根因 | OCR 绑死在 paddleocr 上，而 paddlepaddle 官方没有 macOS arm64 轮子；且 `bulk_ingest.ocr_pdf` 自己又实现了一遍「渲染逐页 + 调 `ocr_engine.get_ocr()` + `import PIL`」，与 `ocr_engine.ocr_pdf` 重复，平台分派点散在两处 |
 | 修法 | ①新增 `ocr_mac.py`：用系统 **Vision**（`VNRecognizeTextRequest`，语种 zh-Hans/zh-Hant/en-US，accurate 级）识别图片，按行高中位数分行、行内按 x 排序还原阅读顺序，提供与 `ocr_engine.ocr_image` 同签名的 `ocr_image(path)` ②`ocr_engine.ocr_image` 在 macOS 上分派到它 ③`bulk_ingest.configure_paddle()` 在 macOS 上只钉 `OCR_THREADS` 后直接返回，不 import paddle ④`bulk_ingest.ocr_pdf` 在 macOS 上整份交给 `ocr_engine.ocr_pdf`（返回签名不变） ⑤新增 `deploy/requirements-mac.txt`（核心依赖 + pymupdf + pyobjc-framework-Vision） |
 | 证据 | 单图：截图 OCR 出 17 行中文（"知识神经图 / 实时同步 / 入库流水线"等）；扫描件：造一份无文字层 PDF（`get_text()` 长度 0），`ocr_engine.ocr_pdf` 返回 6 行且与原文逐字对齐（仅"的"误识为"昀"）；全链路：`bulk_ingest --ocr-only` → `[OCR 1/1] ✓ 测试-扫描件.pdf | 1块 | 0.6s`，向量库来源 4→5；检索"巡视周期多久一次" top-1 = 测试-扫描件.pdf（0.735） |
 | 状态 | macOS 分支 `macos` 已提交（未上线 NAS，NAS 仍走 paddle 那一支） |
 
-### S-109 桌面版瘦身：2.2G → 1.0G（去掉 torch 与 paddle 残留）
+### S-120 桌面版瘦身：2.2G → 1.0G（去掉 torch 与 paddle 残留）
 
 | 项 | 内容 |
 |---|---|
-| 编号 | S-109 |
+| 编号 | S-120 |
 | 现象 | 用户：「咱们这一个系统有这么大吗？1.8G 什么意思啊？……这肯定都有问题呀」。查下来项目 2.2G：`venv` 1.8G、`models` 452M，而 git 跟踪的代码只有 9.2M |
 | 根因 | ①`torch`（626M）+`transformers`（121M）+`sympy`（72M）+`scikit-learn`（50M）+`networkx`（18M）只为「把文字切成 token」而存在——真正出向量的是 `onnxruntime`（85M）；而 `embed_onnx.OnnxEncoder` 为了拿 tokenizer 还要 `SentenceTransformer(model_dir)` 加载一份 95M 权重 ②`models/paddlex-cache`（133M）是 paddle OCR 的模型缓存，Mac 早就改用系统 Vision，缓存没人清 ③`models/models/` 里 `model.safetensors` 与 `pytorch_model.bin` 是同一份权重的两种格式（各 95M）④`models/onnx/` 里两份 int8 变体（各 23M）无任何代码引用 |
 | 修法 | ①`embed_onnx` 新增 `_load_tokenizer()`：有 ST 走 ST（NAS 行为不变），没有就 `tokenizers.Tokenizer.from_file(tokenizer.json)` + `_TokAdapter` 包成 HF 调用形状；`tokenizer_config.json` 的 `model_max_length` 兜底 ②`wiki_engine.get_model()` 在 `sentence-transformers` 不存在时改用 ONNX，不把「缺依赖」报成「模型坏了」 ③`bulk_ingest` 的 `configure_torch()` / `warmup` 两处 `import torch` 改为可缺 ④`deploy/requirements-mac.txt` 改成自包含清单（不再 `-r requirements-server.txt`，因此不拉 torch/ST/transformers）⑤`mac/env.mac.sh` 固定 `RAG_QUERY_ENCODER=onnx` ⑥删 `models/paddlex-cache`、两份 int8 onnx、两份重复权重，只留 `tokenizer.json`/`tokenizer_config.json`/`vocab.txt` 与 FP32 onnx |
 | 证据 | ①tokenizer 等价：同样四条中英混排样本，`tokenizers` 与 `SentenceTransformer.tokenizer` 的 `input_ids` 逐 token 相同（`ALL_SAME`）②检索不变：`/api/search?q=巡视周期多久一次` top-1 仍是「国网某供电公司文件…巡视」（0.735，裁剪前后同分）③入库可用：新增一篇验证文档 → `成功=1 失败=0 向量库来源=6`，检索「裁剪验证编号 ZZZ-9247」top-1 命中该文 ④体积：`venv` 1.8G→865M，`models` 452M→91M，项目 2.2G→1.0G |
 | 状态 | macOS 分支 `macos` 已提交；tokenizer 兜底对 NAS 是纯增量（NAS 有 torch，走原路径），可随平台层一起合回 master |
 
-### S-110 macOS 安装链路：包内只装自己的代码，第三方安装时现下
+### S-121 macOS 安装链路：包内只装自己的代码，第三方安装时现下
 
 | 项 | 内容 |
 |---|---|
-| 编号 | S-110 |
+| 编号 | S-121 |
 | 现象 | macOS 分支只有 `env.mac.sh` + `kbctl`，没有安装链路。照原做法，用户要在干净机器上 `python3 -m venv venv` 再 `pip install` 865MB 依赖、自己找 91MB 模型；而系统自带 `/usr/bin/python3` 是 **3.9.6**，`requirements-mac.txt` 要 ≥3.12，第一步就必然失败。用户 2026-12-13：「依赖……让他用户去装，现装，而不是把我们打包的系统算成我们的软件……这打包太吓人了」 |
 | 根因 | 把「第三方运行时」当成了「我们的软件」的一部分。真正的分界是：我们交付代码（9.2MB），第三方（Python 23MB / 依赖 235MB / 模型 91MB）由安装器现下现装并校验 |
 | 修法 | 新增 `mac/install.sh`：5 步幂等（Python 3.12.16 → venv → 13 个依赖 → 模型 → 真跑一次编码自检），每步 SHA-256 校验、多源轮询、失败给出链接与手工办法；Python 走**南大镜像** python-build-standalone（GitHub 源实测 60s 0 字节），依赖走清华/阿里/PyPI，模型走**魔搭** Xenova 公开 ONNX；新增双击入口与 `mac/安装说明.md`（三种装法 + 组件来源表 + 8 条故障处理）；`embed_onnx.encode` 兼容 3 维 `last_hidden_state` 输出；`env.mac.sh` 与安装器统一路径解析顺序 |
 | 证据 | 纯代码副本（35MB，无 venv/models/runtime）`./mac/install.sh --yes` → 退出码 0、**47 秒**；自检 `近义=0.9185 > 无关=0.2821`；装完空库启动 app:8765 + api:8766 双健康、首页 200、`/api/search` 返回 `count=0` 不报错。模型换源等价性：仓库内旧导出 vs 魔搭版，6 条样本余弦 **min=1.0000000000**、库内检索排序一致 |
 | 状态 | 分支 `macos` 已提交 `44994e2` |
 
-### S-111 换端口起第二个实例，会把第一个实例杀掉
+### S-122 换端口起第二个实例，会把第一个实例杀掉
 
 | 项 | 内容 |
 |---|---|
-| 编号 | S-111 |
+| 编号 | S-122 |
 | 现象 | 在 `RAG_PORT=8865` 上起第二个实例，`kbctl start` 卡住约 10 分钟，随后发现 `:8765` 上的开发实例被杀、`:8766` 的 API 也没了 |
 | 根因 | pid 文件是 `logs/app.pid`，**不带端口**。`start_one` 读到的 `old` 是第一个实例的 pid，`alive` 判真 → 认为「它正在启动」，等满 240 秒后 `stop_one` 拿同一个 pid 把人杀了。前提假设是「一台机器只有一个实例」，而换端口调试是正常需求 |
 | 修法 | pid 文件名改为 `app-<port>.pid` / `api-<port>.pid`（`pidfile()`/`read_pid()` 增加端口参数，所有调用点同步），删除时顺带清理旧的无端口文件 |
 | 证据 | 修复后 `./mac/kbctl start` 正常拉起 app:8765 + api:8766（`pid=83685 / 83631`，二者 `/health` 均 ok）；换端口实例不再读取另一实例的 pid |
 | 状态 | 分支 `macos` 已提交 `55107a4` |
 
-### S-112 同一个安装器，命令行说「就绪」、界面说「未装」
+### S-123 同一个安装器，命令行说「就绪」、界面说「未装」
 
 | 项 | 内容 |
 |---|---|
-| 编号 | S-112 |
+| 编号 | S-123 |
 | 现象 | `./mac/install.sh --check` 报 ready=true；应用内 `/api/env/status` 同时报 `deps/model/python` 三项全 false |
 | 根因 | 安装器被应用进程调起时，环境里已有 `KB_RUNTIME_DIR`（`env.mac.sh` 导出的），安装器于是去 `runtime/venv` 找环境，而开发机的环境在 `venv/`。两条判断路径不同序，界面报假警——用户按提示重装反而可能破坏现有环境 |
 | 修法 | 安装器的路径解析改成与 `mac/env.mac.sh` 完全同序：`KB_VENV_DIR` → `$RUNTIME/venv` → `$ROOT/venv` →（都没才按布局新建）；模型目录同理（`KB_MODELS_DIR` → `$RUNTIME/models` → `$ROOT/models`） |
 | 证据 | 同一份状态查询：命令行 `ready=True`、带 `KB_RUNTIME_DIR` 的环境下 `ready=True deps=True model=True venv=/Users/kevin/知识中枢/venv`（修复前应用侧三项全 false） |
 | 状态 | 分支 `macos` 已提交 `55107a4` |
 
-### S-115 原文件目录只能一个，装完也不提取
+### S-124 原文件目录只能一个，装完也不提取
 
 | 项 | 内容 |
 |---|---|
-| 编号 | S-115 |
+| 编号 | S-124 |
 | 现象 | 用户 2026-12-13：「这个目录是源文件，不影响知识库的库文件，那我们就可以指定多个目录，做一个加号」；「只要用户选择了目录点保存就开始提取……安装就结束了，然后就打开主页；提取在后台进行」。实际：安装器只有一个路径框；保存完就停在那里，入库要人去敲命令。 |
 | 根因 | ① 整个后端把「原文件目录」写死成一个 `config.WORKDOCS_DIR`，rel 路径、判重、统计、删除都直接 `os.path.join(WORKDOCS, rel)`；② 安装器只设计到"保存"这一步，没有"保存后开始提取、结束安装"的收尾；③ 壳的两个端口各自从 8765/8766 往上找，同时被占时挑到同一个端口，app 绑不上、壳里显示的是 API 的 JSON。 |
 | 修法 | 新增 `docroots.py`（`roots/rel_of/abs_of/walk`）：单目录时 rel 与改造前逐字一致；多目录时附加来源 rel 带「标签/」前缀，标签重名自动 `-2`，父子重叠只留父，附加来源只读（删除只下架、不删文件）。`insights / bulk_ingest / fast_compile / unlisted / content_guard / app` 全部改走它。安装器改目录清单（＋添加多个 / －移除 / 第一行主目录），保存且模型已存 → 写 `.待提取` → 打开 App → 自己关掉；壳启动先出界面，见标记或距上次 8 小时就 `kbctl ingest`（nohup + nice + 2 线程 + 单实例）；端口改 `apiPort = pickPort(port+1)`，健康判定改用 `/api/health`。 |
 | 证据 | `tests/test_docroots.py` 22 项全过；多目录实跑 3 篇 → `wiki.all_sources() = ['主文档.md','来源A/来源文档.md','来源A/附加目录文档.pdf']`；安装机壳启动后 `logs/提取.log` 记 pid 与目录、`ingest.log` 收尾 `成功=3 … 向量库来源=3`，`/api/doc_inventory` 出现 `来源A/附加目录文档.pdf`（domain=来源A）；`POST /api/docs/delete {"delete_files":true}` 返回 `deleted=1` + `files_kept`，磁盘文件仍在；端口修复后 `app.py@8767 / api_server.py@8768`；DMG 0.0.52 27MB。 |
 | 状态 | 分支 `macos` 已提交 `d217c25`；**安装器多目录 UI 的人机路径未点过**（当时锁屏），见 HANDOFF |
 
-### S-116 macOS 版缺 Office 解析依赖，Word 一份都进不来
+### S-125 macOS 版缺 Office 解析依赖，Word 一份都进不来
 
 | 项 | 内容 |
 |---|---|
-| 编号 | S-116 |
+| 编号 | S-125 |
 | 现象 | 安装机上入库 `.docx` 直接失败，`failed_docs.json` 里写 `No module named 'docx'`；导出 Word、`.docx` 预览同样起不来。 |
 | 根因 | `deploy/requirements-mac.txt` 从 NAS 版裁剪而来，只留了向量/PDF/OCR 需要的包；`bulk_ingest.extract_docx` 直接 `from docx import Document`，`extract_xlsx` 要 openpyxl，`extract_pptx` 要 python-pptx，`doc_preview` 要 mammoth —— 四个都没在清单里，markitdown 兜底也因缺包跳过。 |
 | 修法 | 四个包写进 `deploy/requirements-mac.txt` 并注明"不是可选依赖"；装进开发 venv 与 runtime venv 复测。 |

@@ -777,7 +777,7 @@ def api_about():
         'wechat': config.WECHAT,
         'mobile': config.MOBILE,
         'contact': config.contact_text(),
-        'license': '保留所有权利（All rights reserved）；未经作者书面同意，不得复制、转售或以作者名义对外发布。',
+        'license': config.LICENSE_TEXT + '；可自由使用、修改、分发，保留版权声明即可（见仓库 LICENSE）。',
         'endpoints': ['/api/health', '/api/version', '/api/about'],
     })
 
@@ -2168,6 +2168,94 @@ def api_ingest_trigger():
 def api_inbox():
     import upload_handler as uh
     return jsonify({'files': uh.list_inbox()})
+
+
+# ── NAS 目录同步（系统设置 → 目录同步）─────────────────────────────────
+# 2026-12-13 用户：上传不能只有文件，要能「指定 NAS 目录」（可多个）；
+# 电脑里的目录叫「文件夹上传」，走 /api/fs/upload，两件事分开。
+# 配置与清单在 data/dirsync/，扫描逻辑全在 dirsync.py，这里只做收参数与回包。
+@app.route('/api/dirsync')
+def api_dirsync_get():
+    import dirsync as ds
+    return jsonify(ds.status())
+
+
+@app.route('/api/dirsync/browse')
+def api_dirsync_browse():
+    import dirsync as ds
+    try:
+        return jsonify({'ok': True, **ds.browse(request.args.get('path') or '')})
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
+    except Exception as e:  # noqa: BLE001
+        ru.log.exception('目录浏览失败')
+        return jsonify({'ok': False, 'error': str(e)[:200]}), 500
+
+
+@app.route('/api/dirsync/add', methods=['POST'])
+def api_dirsync_add():
+    if not _rate_ok('ds:' + (request.remote_addr or '?'), limit=30, window=60):
+        return jsonify({'ok': False, 'error': '操作过于频繁'}), 429
+    d = request.get_json(silent=True) or {}
+    import dirsync as ds
+    try:
+        src = ds.add_source(
+            d.get('path') or '', label=d.get('label') or '',
+            recursive=d.get('recursive', True),
+            recheck_min=d.get('recheck_min', 60),
+            auto_ingest=d.get('auto_ingest', True),
+            keep_original=d.get('keep_original', True))
+        return jsonify({'ok': True, 'source': src, **ds.status()})
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
+    except Exception:  # noqa: BLE001
+        ru.log.exception('添加同步目录失败')
+        return jsonify({'ok': False, 'error': '添加失败'}), 500
+
+
+@app.route('/api/dirsync/update', methods=['POST'])
+def api_dirsync_update():
+    d = request.get_json(silent=True) or {}
+    import dirsync as ds
+    try:
+        src = ds.update_source(str(d.get('id') or ''), **{
+            k: d[k] for k in ('label', 'recursive', 'recheck_min', 'auto_ingest',
+                              'keep_original', 'enabled') if k in d})
+        return jsonify({'ok': True, 'source': src, **ds.status()})
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
+
+
+@app.route('/api/dirsync/remove', methods=['POST'])
+def api_dirsync_remove():
+    d = request.get_json(silent=True) or {}
+    import dirsync as ds
+    try:
+        ds.remove_source(str(d.get('id') or ''))
+        return jsonify({'ok': True, **ds.status()})
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
+
+
+@app.route('/api/dirsync/scan', methods=['POST'])
+def api_dirsync_scan():
+    if not _rate_ok('dsscan:' + (request.remote_addr or '?'), limit=20, window=60):
+        return jsonify({'ok': False, 'error': '操作过于频繁'}), 429
+    d = request.get_json(silent=True) or {}
+    import dirsync as ds
+    sid = str(d.get('id') or '').strip()
+    ids = [sid] if sid else None
+    try:
+        return jsonify(ds.start_scan(ids=ids))
+    except Exception:  # noqa: BLE001
+        ru.log.exception('启动目录同步失败')
+        return jsonify({'ok': False, 'error': '启动失败'}), 500
+
+
+@app.route('/api/dirsync/status')
+def api_dirsync_status():
+    import dirsync as ds
+    return jsonify(ds.status())
 
 
 @app.route('/api/config')

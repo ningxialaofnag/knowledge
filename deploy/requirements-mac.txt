@@ -46,3 +46,8 @@ pyobjc-framework-Vision==13.1
 # 注意：NAS 版 OCR 用 paddleocr / paddlex，**macOS 版不装也不需要**。
 # 相关代码在 ocr_engine.ocr_image() 里按平台分派（macOS 走 ocr_mac.py），
 # bulk_ingest.configure_paddle() 在 macOS 上直接跳过。
+
+# 手机配对二维码（/api/mobile/qr）。缺它时配对页的二维码位置是空的，接口回 503
+# 「qrcode library missing」——装完 audit 里那条 503 console 报错才消失。
+# Pillow 是它的图像后端（用 [pil] 一起带上）。
+qrcode[pil]==8.2

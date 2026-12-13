@@ -244,9 +244,13 @@ ORG = _env('KB_ORG', '')
 WECHAT = _env('KB_WECHAT', '')
 MOBILE = _env('KB_MOBILE', '')
 PRODUCT = '知识中枢'
-VERSION = _env('KB_VERSION', '0.0.52')
+VERSION = _env('KB_VERSION', '0.0.56')
+# 许可：仓库 LICENSE 是 MIT；换许可只改这里一处，关于页与 /api/about 都跟着变。
+LICENSE = _env('KB_LICENSE', 'MIT')
 COPYRIGHT = (f'© {_time_mod.strftime("%Y")} {OWNER} · {PRODUCT}' if OWNER
              else f'© {_time_mod.strftime("%Y")} {PRODUCT}')
+LICENSE_TEXT = (f'{LICENSE} 许可' if LICENSE.upper() == 'MIT'
+                else (LICENSE or '保留所有权利'))
 
 
 def contact_text() -> str:

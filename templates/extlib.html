@@ -161,6 +161,15 @@ select.input{padding-right:24px}
 .time-group .colon{color:var(--dim2);font-weight:600}
 .set-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--line);margin-top:14px}
 .set-warn{font-size:10.5px;color:var(--yellow)}
+/* 采集条件第二排：自己加网站 / 什么算相关 / 增量更新，宽屏三列、平板两列、手机一列 */
+.cond-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px;align-items:start}
+@media(max-width:1280px){.cond-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:980px){.cond-grid{grid-template-columns:1fr}}
+/* 原样归档表 */
+.files-table{min-width:920px}
+.folder-path{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;color:#8fa8c0;word-break:break-all;line-height:1.55}
+.files-table .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.recheck-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
 .meta-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:12px;margin-bottom:6px}
 .meta-row .k{color:var(--dim2);font-size:11px;flex-shrink:0}
 .meta-row b{color:#d8e8f8;font-weight:600;text-align:right;font-size:12px}
@@ -237,6 +246,11 @@ details.orig-block summary:hover{color:var(--cyan)}
   .set-grid{grid-template-columns:1fr}
 }
 @media(max-width:640px){
+  /* 窄屏卡片头：标题/路径/按钮各占一行，别把「原样归档」挤成两半 */
+  .table-card>.card-hd h3{flex:1 1 100%;flex-wrap:wrap}
+  .table-card>.card-hd h3 .sub{flex:1 1 100%;font-weight:400}
+  .table-card>.card-hd .sub{flex:1 1 100%}
+  .table-card>.card-hd .btn{flex:1 1 auto}
   .shell{padding:18px 14px 34px}
   .lib-stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
   .head-actions{width:100%}
@@ -268,6 +282,7 @@ details.orig-block summary:hover{color:var(--cyan)}
     <div class="head-actions">
       <div class="conn"><span id="connDot" class="dot warn"></span><span id="connText">正在连接…</span><span class="dim">·</span><span id="runInfo" class="dim">采集状态读取中</span></div>
       <button id="refreshAll" class="btn" type="button">刷新</button>
+      <a id="editCondBtn" class="btn" href="../?page=settings#collect" target="_top" title="采哪些库 · 从哪采 · 什么算相关 · 多久采一次">✎ 采集设置</a>
       <button id="runBtn" class="btn primary" type="button">立即采集</button>
     </div>
   </header>
@@ -277,19 +292,36 @@ details.orig-block summary:hover{color:var(--cyan)}
   <main>
     <section class="lib-grid" id="libGrid"></section>
 
+    <!-- 采集条件已挪到「系统设置 → 采集设置」（2026-12-13 用户要求：采集的东西单独一面，
+         这一页只留库状态 / 审核 / 归档 / 记录）。设置页与这一页打的是同一套接口，
+         这里不再放编辑器——同一份配置两处可改，早晚会互相盖掉。 -->
     <section class="card sched-card" id="settingsCard">
       <div class="card-hd">
-        <h3><span class="bar"></span>采集设置 <span class="sub">采什么 · 从哪采 · 多久采一次</span></h3>
-        <span class="sub" id="setDirty">修改后点保存生效</span>
+        <h3><span class="bar"></span>采集设置 <span class="sub">已挪到「系统设置 → 采集设置」</span></h3>
+        <a class="btn sm primary" href="../?page=settings#collect" target="_top" title="采哪些库 · 从哪采 · 什么算相关 · 多久采一次 · 增量更新">去采集设置 →</a>
       </div>
-      <div class="set-tabs" id="setTabs"></div>
-      <div class="set-panel" id="setPanel"><div class="loading">加载设置…</div></div>
-      <div class="set-foot">
-        <button id="saveSettings" class="btn primary" type="button">保存全部设置</button>
-        <button id="saveScheduleTop" class="btn" type="button">只保存定时</button>
-        <span class="sp"></span>
-        <span class="set-warn" id="setWarn"></span>
-        <span class="sub" id="setInfo"></span>
+      <div style="padding:0 19px 16px;font-size:11.5px;color:var(--dim2);line-height:1.85">
+        采哪几个库、从哪采、什么算相关、多久采一次、增量更新怎么比，都在左侧菜单「系统设置 → 采集设置」里分库分项改；
+        这一页只做三件事：看库状态、审核采回来的条目、看归档与采集记录。<span class="sub" id="setInfo"></span>
+      </div>
+    </section>
+
+    <section class="card table-card" id="filesCard">
+      <div class="card-hd">
+        <h3><span class="bar"></span>原样归档 <span class="sub">每个源一个文件夹 · 不重复下载 · 内容变了才更新</span></h3>
+        <span class="sub" id="filesRoot">—</span>
+        <button id="cleanFiles" class="btn sm" type="button" title="删掉台账里已无引用的孤儿原件（换源/改条件后的残留）">清理孤儿文件</button>
+        <button id="refreshFiles" class="btn sm" type="button">刷新</button>
+      </div>
+      <div class="table-scroll">
+        <table class="table files-table">
+          <thead>
+            <tr><th>库</th><th>源文件夹</th><th>条目 / 版本</th><th>占用</th><th>最近抓取</th><th>状态</th></tr>
+          </thead>
+          <tbody id="filesBody">
+            <tr><td colspan="6"><div class="loading">读取归档目录…</div></td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
@@ -560,7 +592,7 @@ function renderLibs() {
         '<span class="tag gray">' + (c.sources || []).length + ' 个源</span>' +
         '<span class="sp"></span>' +
         '<button class="btn sm" type="button" data-runcat="' + c.key + '">立即采集</button>' +
-        '<button class="btn sm" type="button" data-setcat="' + c.key + '">设置</button>' +
+        '<button class="btn sm" type="button" data-setcat="' + c.key + '">改条件</button>' +
       '</div></article>';
   }).join('');
   $$('#libGrid .switch[data-lib]').forEach(function (sw) {
@@ -646,7 +678,7 @@ async function pollRun() {
     }
     if (runWasRunning) {
       runWasRunning = false;
-      loadStats(); loadRuns(); loadDocs(); loadSettings();
+      loadStats(); loadRuns(); loadDocs(); loadFiles(); loadSettings();
     }
   } catch (err) {
     setRunButton(false, '立即采集');
@@ -680,11 +712,18 @@ function runTotals(run, sources) {
       fetched: Number(totals.fetched || 0) || 0,
       ingested: Number(totals.ingested || 0) || 0,
       skipped: Number(totals.skipped || 0) || 0,
-      failed: Number(totals.failed || 0) || 0
+      failed: Number(totals.failed || 0) || 0,
+      cached: Number(totals.cached || 0) || 0,
+      rechecked: Number(totals.rechecked || 0) || 0,
+      updated: Number(totals.updated || 0) || 0
     };
   }
-  const sum = {fetched: 0, ingested: 0, skipped: 0, failed: 0};
+  const sum = {fetched: 0, ingested: 0, skipped: 0, failed: 0, cached: 0,
+               rechecked: 0, updated: 0};
   sources.forEach(function (src) {
+    sum.cached += Number(src.cached || 0) || 0;
+    sum.rechecked += Number(src.rechecked || 0) || 0;
+    sum.updated += Number(src.updated || 0) || 0;
     sum.fetched += Number(src.fetched || 0) || 0;
     sum.ingested += Number(src.ingested || 0) || 0;
     sum.skipped += Number(src.skipped || 0) || 0;
@@ -732,10 +771,15 @@ function renderRuns(runs) {
     const srcHtml = sources.length ? sources.map(function (src) {
       return '<div class="src-item"><span class="src-name">' + esc(src.name || src.key || '?') + '</span>' +
         '<span class="src-nums">' + Number(src.fetched || 0) + ' / ' + Number(src.ingested || 0) +
-        ' / ' + Number(src.skipped || 0) + ' / ' + Number(src.failed || 0) + '</span></div>';
+        ' / ' + Number(src.skipped || 0) + ' / ' + Number(src.failed || 0) +
+        (Number(src.cached || 0) ? ' · 归档 ' + Number(src.cached || 0) : '') +
+        (Number(src.updated || 0) ? ' · 更新 ' + Number(src.updated || 0) : '') + '</span></div>';
     }).join('') : '<span class="dim">—</span>';
     const sumLine = '<div class="src-nums" style="margin-top:5px">合计 抓到 ' + totals.fetched +
-      ' · 入库 ' + totals.ingested + ' · 跳过 ' + totals.skipped + ' · 失败 ' + totals.failed + '</div>';
+      ' · 入库 ' + totals.ingested + ' · 跳过 ' + totals.skipped +
+      ' · 读归档 ' + totals.cached + ' · 复查没变 ' + totals.rechecked +
+      ' · 更新 ' + totals.updated +
+      ' · 失败 ' + totals.failed + '</div>';
     const errHtml = errs.length
       ? '<div class="err-text" title="' + esc(errs.join('\n')) + '">' + esc(errs.slice(0, 2).join(' · ')) + '</div>'
       : '<span class="dim">—</span>';
@@ -761,6 +805,72 @@ async function loadRuns() {
   }
 }
 
+/* ── 原样归档 ───────────────────────────────────── */
+function fmtBytes(n) {
+  const v = Number(n) || 0;
+  if (v < 1024) return v + ' B';
+  if (v < 1024 * 1024) return (v / 1024).toFixed(1) + ' KB';
+  if (v < 1024 * 1024 * 1024) return (v / 1024 / 1024).toFixed(1) + ' MB';
+  return (v / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+}
+
+function renderFiles(data) {
+  const body = $('#filesBody');
+  if (!body) return;
+  const cats = (data && data.cats) || {};
+  const rows = [];
+  Object.keys(cats).forEach(function (cat) {
+    (cats[cat] || []).forEach(function (row) { rows.push({cat: cat, row: row}); });
+  });
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="6"><div class="empty">还没有归档文件' +
+      '<div class="hint">跑一次采集后，抓回来的原件会按「库 / 源」落到各自的文件夹</div></div></td></tr>';
+    return;
+  }
+  body.innerHTML = rows.map(function (x) {
+    const r = x.row || {};
+    const note = !r.docs ? '空文件夹'
+      : (r.old_files ? '旧版留底 ' + r.old_files + ' 份' : '最新版齐');
+    return '<tr>' +
+      '<td><span class="tag gray">' + esc(CAT_NAMES[x.cat] || x.cat) + '</span></td>' +
+      '<td><div class="folder-path">' + esc(r.path || '') + '</div></td>' +
+      '<td class="num">' + fmtNum(r.docs) + ' / ' + fmtNum(r.versions) + '</td>' +
+      '<td class="num">' + fmtBytes(r.bytes) +
+        (Number(r.saved_bytes) ? '<div class="doc-sub">去重省 ' + fmtBytes(r.saved_bytes) + '</div>' : '') +
+      '</td>' +
+      '<td class="mono">' + (r.latest ? esc(fmtTime(r.latest)) : '—') + '</td>' +
+      '<td><span class="tag ' + (!r.docs ? 'gray' : (r.old_files ? 'yellow' : 'green')) + '">' +
+        esc(note) + '</span></td>' +
+      '</tr>';
+  }).join('');
+}
+
+async function loadFiles() {
+  try {
+    const data = await api('/api/extlib/files');
+    const files = data.files || {};
+    if ($('#filesRoot')) $('#filesRoot').textContent = files.files_root || '';
+    renderFiles(files);
+  } catch (err) {
+    const body = $('#filesBody');
+    if (body) body.innerHTML = '<tr><td colspan="6"><div class="empty">' +
+      esc('归档目录读取失败：' + err.message) + '</div></td></tr>';
+  }
+}
+
+async function cleanFiles(btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const data = await api('/api/extlib/files_clean', {method: 'POST', body: {}});
+    showAlert('已清理 ' + fmtNum(data.dropped || 0) + ' 个孤儿文件', 'ok');
+    loadFiles();
+  } catch (err) {
+    showAlert('清理失败：' + err.message, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 const FREQ_NAMES = {daily: '每天', weekly: '每周', monthly: '每月', interval: '每隔几小时'};
 
 function normSettings(data) {
@@ -773,6 +883,12 @@ function normSettings(data) {
         sources: Array.isArray(c.sources) ? c.sources.slice() : [],
         keywords: Array.isArray(c.keywords) ? c.keywords.slice() : [],
         max_per_source: Number(c.max_per_source) || 20,
+        custom_sources: Array.isArray(c.custom_sources) ? c.custom_sources.slice() : [],
+        must_include: Array.isArray(c.must_include) ? c.must_include.slice() : [],
+        exclude: Array.isArray(c.exclude) ? c.exclude.slice() : [],
+        min_chars: Number(c.min_chars) || 0,
+        max_age_days: Number(c.max_age_days) || 0,
+        recheck_days: c.recheck_days === 0 ? 0 : (Number(c.recheck_days) || 7),
         available_sources: Array.isArray(c.available_sources) ? c.available_sources.slice() : []
       };
     }),
@@ -793,8 +909,8 @@ async function loadSettings() {
     $('#setInfo').textContent = '';
     scheduleReady = true;
   } catch (err) {
-    $('#setPanel').innerHTML = '<div class="empty">读取采集设置失败：' + esc(err.message) + '</div>';
-    $('#setInfo').textContent = '设置接口不可用';
+    if ($('#setPanel')) $('#setPanel').innerHTML = '<div class="empty">读取采集设置失败：' + esc(err.message) + '</div>';
+    if ($('#setInfo')) $('#setInfo').textContent = '设置接口不可用';
   }
 }
 
@@ -804,14 +920,14 @@ function catEdit(key) {
 
 function markSetDirty() {
   setDirtyFlag = true;
-  $('#setDirty').textContent = '有未保存修改';
-  $('#setDirty').classList.add('is-dirty');
+  const el = $('#setDirty');
+  if (el) { el.textContent = '有未保存修改'; el.classList.add('is-dirty'); }
 }
 
 function clearSetDirty() {
   setDirtyFlag = false;
-  $('#setDirty').textContent = '修改后点保存生效';
-  $('#setDirty').classList.remove('is-dirty');
+  const el = $('#setDirty');
+  if (el) { el.textContent = '修改后点保存生效'; el.classList.remove('is-dirty'); }
 }
 
 function renderSetTabs() {
@@ -821,7 +937,7 @@ function renderSetTabs() {
   box.innerHTML = cats.map(function (c) {
     return '<button class="set-tab ' + (setTab === c.key ? 'active' : '') + '" type="button" ' +
       'data-tab="' + c.key + '">' + esc(c.icon || '') + ' ' + esc(c.name) +
-      '<span class="n">' + (c.enabled ? ((c.sources || []).length + ' 源') : '已停用') + '</span></button>';
+      '<span class="n">' + (c.enabled ? (((c.sources || []).length + (c.custom_sources || []).length) + ' 源') : '已停用') + '</span></button>';
   }).join('') + '<button class="set-tab ' + (setTab === 'schedule' ? 'active' : '') +
     '" type="button" data-tab="schedule">◷ 定时与频率</button>';
   $$('#setTabs .set-tab').forEach(function (btn) {
@@ -888,6 +1004,75 @@ function panelCat(cat) {
         '<button class="switch small ' + (cat.enabled ? 'on' : 'off') + '" type="button" data-caten="' + cat.key + '" aria-pressed="' + (cat.enabled ? 'true' : 'false') + '"><span class="knob"></span><span class="sw-txt">' + (cat.enabled ? '已启用' : '已停用') + '</span></button>' +
       '</div>' +
     '</div>' +
+    '</div>' +          /* 关掉第一排的 set-grid：第二排三列必须自成一行 */
+    '<div class="cond-grid">' +
+      panelCustomSources(cat) +
+      panelRelevance(cat) +
+      panelArchive(cat) +
+    '</div>';
+}
+
+/* 2026-12-13：用户问「采集哪些东西能不能自己设定、相关性怎么设置」——
+   预置源只有 10 个，不能加网站，也没有相关性条件。下面两块补上：
+   ① 自己加网站（任意列表页/文章地址）② 相关性四条件（必须含/不要含/最少字数/只看近期）。*/
+function chipHtml(list, attr, catKey) {
+  return (list || []).map(function (w, i) {
+    return '<span class="kw-chip"><b>' + esc(w) + '</b><span class="x" data-' + attr +
+      '="' + catKey + '" data-i="' + i + '" title="移除">×</span></span>';
+  }).join('');
+}
+
+function panelCustomSources(cat) {
+  const chips = (cat.custom_sources || []).map(function (cs, i) {
+    return '<span class="kw-chip cs-chip" title="' + esc(cs.url || '') + '"><b>' + esc(cs.name || cs.url) +
+      '</b><span class="x" data-csdel="' + cat.key + '" data-i="' + i + '" title="移除">×</span></span>';
+  }).join('');
+  return '<div class="set-block">' +
+    '<h4>自己加网站 · 任意地址</h4>' +
+    '<div class="hint">给一个栏目/列表页，就顺着页面上的链接抓正文；给一篇具体文章，就只收那一篇。' +
+      '最多 10 个，抓不到正文的条目会自动丢弃，不会编内容。</div>' +
+    '<div class="kw-box" id="csBox">' + chips +
+      '<input id="csName" placeholder="名称（可空）" data-cscat="' + cat.key + '" style="max-width:120px">' +
+      '<input id="csUrl" placeholder="粘贴网址后回车，例如 https://www.nea.gov.cn/" data-cscat="' + cat.key + '">' +
+    '</div>' +
+  '</div>';
+}
+
+function panelRelevance(cat) {
+  return '<div class="set-block">' +
+    '<h4>什么算相关 · 相关性条件</h4>' +
+    '<div class="hint">这四条在入库前判定：不满足的直接丢弃，并在采集记录里写明丢掉的原因。留空/0 = 不限制。</div>' +
+    '<div style="margin-top:7px"><span class="sub">必须包含（命中任意一个词才算相关）</span>' +
+      '<div class="kw-box" id="mustBox">' + chipHtml(cat.must_include, 'mustdel', cat.key) +
+        '<input id="mustInput" placeholder="例如：规范 / 办法 / 技术标准" data-mustcat="' + cat.key + '"></div></div>' +
+    '<div style="margin-top:9px"><span class="sub">不要包含（命中即丢弃，用来挡新闻/招聘/宣讲）</span>' +
+      '<div class="kw-box" id="exclBox">' + chipHtml(cat.exclude, 'excdel', cat.key) +
+        '<input id="exclInput" placeholder="例如：宣讲 / 招聘 / 会见 / 公示名单" data-exccat="' + cat.key + '"></div></div>' +
+    '<div class="set-row" style="margin-top:11px">' +
+      '<label>正文最少</label>' +
+      '<input class="num-input" type="number" min="0" max="20000" value="' + (cat.min_chars || 0) + '" data-minchars="' + cat.key + '">' +
+      '<span class="sub">字（0 = 不限）</span>' +
+      '<label style="min-width:auto;margin-left:10px">只看最近</label>' +
+      '<input class="num-input" type="number" min="0" max="3650" value="' + (cat.max_age_days || 0) + '" data-maxage="' + cat.key + '">' +
+      '<span class="sub">天（0 = 不限；无日期的不判）</span>' +
+    '</div>' +
+  '</div>';
+}
+
+/* 增量更新：用户要的是「比较 → 更新 → 不重复下载 → 保持最新」，
+   这块把机制摊开写清楚，并且让复查间隔可调（0 = 每次都回头看）。*/
+function panelArchive(cat) {
+  const days = Number(cat.recheck_days);
+  return '<div class="set-block">' +
+    '<h4>增量更新 · 不重复下载</h4>' +
+    '<div class="hint">采过的东西按 URL + 内容指纹记账，存在各自的文件夹里（下面「原样归档」能看到）。' +
+      '复查期内直接读存档，不再下载；到期只问服务器「变了吗」，没变就不下正文；' +
+      '内容真变了才写新版，旧版挪进 <span class="mono">_old/</span> 留底。</div>' +
+    '<div class="recheck-row"><label style="font-size:11px;color:var(--dim);min-width:auto">复查间隔</label>' +
+      '<input class="num-input" type="number" min="0" max="365" value="' + (Number.isFinite(days) ? days : 7) + '" data-recheck="' + cat.key + '">' +
+      '<span class="sub">天（0 = 每次都复查；默认 7）</span></div>' +
+    '<div class="hint" style="margin:9px 0 0">目录：<span class="mono">data/extlib/files/' + esc(cat.key) + '/&lt;源&gt;/</span>' +
+      '　·　同内容跨源只占一份（硬链接），旧版默认留 1 份。</div>' +
   '</div>';
 }
 
@@ -929,6 +1114,25 @@ function panelSchedule() {
   '</div>';
 }
 
+function bindCondChips(inputSel, catAttr, listKey) {
+  const el = $(inputSel);
+  if (!el) return;
+  el.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' && ev.key !== ',') return;
+    ev.preventDefault();
+    const cat = catEdit(el.dataset[catAttr]);
+    if (!cat) return;
+    const val = String(el.value || '').trim();
+    if (!val) return;
+    cat[listKey] = cat[listKey] || [];
+    if (cat[listKey].length >= 20) { showAlert('每条条件最多 20 个词', 'error'); return; }
+    if (cat[listKey].indexOf(val) < 0) cat[listKey].push(val);
+    el.value = '';
+    markSetDirty(); renderPanel();
+    const again = $(inputSel); if (again) again.focus();
+  });
+}
+
 function bindPanelEvents() {
   $$('#setPanel input[data-src]').forEach(function (el) {
     el.addEventListener('change', function () {
@@ -953,6 +1157,14 @@ function bindPanelEvents() {
       const cat = catEdit(el.dataset.max); if (!cat) return;
       cat.max_per_source = Math.max(1, Math.min(100, Number(el.value) || 20));
       el.value = cat.max_per_source; markSetDirty();
+    });
+  });
+  $$('#setPanel input[data-recheck]').forEach(function (el) {
+    el.addEventListener('change', function () {
+      const cat = catEdit(el.dataset.recheck); if (!cat) return;
+      cat.recheck_days = Math.max(0, Math.min(365, Number(el.value) || 0));
+      el.value = cat.recheck_days;
+      markSetDirty();
     });
   });
   $$('#setPanel [data-caten]').forEach(function (btn) {
@@ -986,6 +1198,79 @@ function bindPanelEvents() {
       const again = $('#kwInput'); if (again) again.focus();
     });
   }
+  // ── 自己加网站：名称(可空)+地址，回车添加 ──
+  const csUrl = $('#csUrl');
+  if (csUrl) {
+    csUrl.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      const cat = catEdit(csUrl.dataset.cscat);
+      if (!cat) return;
+      let url = String(csUrl.value || '').trim();
+      if (!url) return;
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url.replace(/^\/+/, '');
+      if (!/^https?:\/\/[^\s\/]+\.[^\s\/]+/i.test(url)) {
+        showAlert('网址不对，应该是 https://example.com/xxx 这种', 'error');
+        return;
+      }
+      cat.custom_sources = cat.custom_sources || [];
+      if (cat.custom_sources.length >= 10) {
+        showAlert('自己加的网站最多 10 个', 'error');
+        return;
+      }
+      if (cat.custom_sources.some(function (x) { return String(x.url || '').toLowerCase() === url.toLowerCase(); })) {
+        showAlert('这个网址已经加过了', 'error');
+        return;
+      }
+      const nmEl = $('#csName');
+      const nm = String((nmEl && nmEl.value) || '').trim() || url.split('//')[1].split('/')[0];
+      cat.custom_sources.push({name: nm.slice(0, 30), url: url});
+      if (nmEl) nmEl.value = '';
+      csUrl.value = '';
+      markSetDirty(); renderPanel();
+      const again = $('#csUrl'); if (again) again.focus();
+    });
+  }
+  $$('#setPanel [data-csdel]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      const cat = catEdit(el.dataset.csdel); if (!cat) return;
+      (cat.custom_sources || []).splice(Number(el.dataset.i), 1);
+      markSetDirty(); renderPanel();
+    });
+  });
+
+  // ── 相关性条件：必须包含 / 不要包含 两个词表 ──
+  bindCondChips('#mustInput', 'mustcat', 'must_include');
+  bindCondChips('#exclInput', 'exccat', 'exclude');
+  $$('#setPanel [data-mustdel]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      const cat = catEdit(el.dataset.mustdel); if (!cat) return;
+      cat.must_include.splice(Number(el.dataset.i), 1);
+      markSetDirty(); renderPanel();
+    });
+  });
+  $$('#setPanel [data-excdel]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      const cat = catEdit(el.dataset.excdel); if (!cat) return;
+      cat.exclude.splice(Number(el.dataset.i), 1);
+      markSetDirty(); renderPanel();
+    });
+  });
+  $$('#setPanel input[data-minchars]').forEach(function (el) {
+    el.addEventListener('change', function () {
+      const cat = catEdit(el.dataset.minchars); if (!cat) return;
+      cat.min_chars = Math.max(0, Math.min(20000, Number(el.value) || 0));
+      el.value = cat.min_chars; markSetDirty();
+    });
+  });
+  $$('#setPanel input[data-maxage]').forEach(function (el) {
+    el.addEventListener('change', function () {
+      const cat = catEdit(el.dataset.maxage); if (!cat) return;
+      cat.max_age_days = Math.max(0, Math.min(3650, Number(el.value) || 0));
+      el.value = cat.max_age_days; markSetDirty();
+    });
+  });
+
   $$('#setPanel [data-sch]').forEach(function (el) {
     el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'change', function () {
       const key = el.dataset.sch;
@@ -1008,17 +1293,26 @@ async function saveSettings(onlySchedule) {
   if (btn) btn.disabled = true;
   const payload = {schedule: EDIT.schedule};
   if (!onlySchedule) {
+    let bad = false;
     EDIT.categories.forEach(function (c) {
-      if (!(c.sources || []).length) {
-        showAlert('「' + c.name + '」至少要选一个采集源', 'error');
-        if (btn) btn.disabled = false;
+      // 只自加了网站、没勾预置源的库是合法配置（后端也按这个口径放行）
+      if (!(c.sources || []).length && !(c.custom_sources || []).length) {
+        showAlert('「' + c.name + '」至少要选一个采集源，或自己加一个网站', 'error');
+        bad = true;
         return;
       }
       payload[c.key] = {
         enabled: c.enabled, mode: c.mode, sources: c.sources,
-        keywords: c.keywords, max_per_source: c.max_per_source
+        keywords: c.keywords, max_per_source: c.max_per_source,
+        custom_sources: c.custom_sources || [],
+        must_include: c.must_include || [],
+        exclude: c.exclude || [],
+        min_chars: Number(c.min_chars) || 0,
+        max_age_days: Number(c.max_age_days) || 0,
+        recheck_days: Number(c.recheck_days) || 0
       };
     });
+    if (bad) { if (btn) btn.disabled = false; return; }
   }
   try {
     await api('/api/extlib/settings', {method: 'POST', body: payload});
@@ -1399,11 +1693,9 @@ function bindEvents() {
 
   $('#runBtn').addEventListener('click', triggerRun);
   $('#refreshAll').addEventListener('click', function () {
-    loadStats(); loadDocs(); loadRuns(); loadSettings(); pollRun(); loadKpageState();
+    loadStats(); loadDocs(); loadRuns(); loadFiles(); loadSettings(); pollRun(); loadKpageState();
   });
   $('#kpageBtn').addEventListener('click', function () { compileAllKpage(this); });
-
-  $('#saveSettings').addEventListener('click', function () { saveSettings(false); });
 
   $$('#catPills .pill').forEach(function (pill) {
     pill.addEventListener('click', function () {
@@ -1422,6 +1714,8 @@ function bindEvents() {
     loadDocs();
   });
   $('#refreshDocs').addEventListener('click', loadDocs);
+  $('#refreshFiles').addEventListener('click', loadFiles);
+  $('#cleanFiles').addEventListener('click', function () { cleanFiles(this); });
 
   $('#docsBody').addEventListener('click', function (event) {
     const button = event.target.closest('button[data-act]');
@@ -1483,6 +1777,7 @@ function init() {
   loadStats();
   loadDocs();
   loadRuns();
+  loadFiles();
   loadSettings();
   loadKpageState();
   pollRun();
@@ -1490,6 +1785,7 @@ function init() {
 
 init();
 </script>
-<div style="position:fixed;right:10px;bottom:5px;font-size:10px;color:#41586e;opacity:.85;pointer-events:none;z-index:9">© 2026 方志宁 · 知识中枢 · 微信 fangzn600795</div>
+<div style="position:fixed;right:10px;bottom:5px;font-size:10px;color:#41586e;opacity:.85;pointer-events:none;z-index:9"><span id="kbCopyright"></span></div>
+<script>(function(){try{fetch((typeof KB_BASE!=="undefined"&&KB_BASE?KB_BASE:"")+"/api/about").then(function(r){return r.json()}).then(function(j){var e=document.getElementById("kbCopyright");if(e&&j&&j.copyright_line)e.textContent=j.copyright_line}).catch(function(){})}catch(e){}})();</script>
 </body>
 </html>
