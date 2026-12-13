@@ -2971,3 +2971,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | ①`VERSION` → 0.0.57，`CHANGELOG` 补 `[0.0.57]` 段；②新增 `scripts/kb_ver.sh`：不带参自动 +1、可指版本、`--check` 比对 `config.py` 与 CHANGELOG 顶部、拒绝降级与同号，改一处并自动插 CHANGELOG 空条目；③`AGENTS.md` 第 8 节加第 4 条：用户可见改动必须推修订号，**版本只认 `config.py` 实际值与 git 历史，不认任何人口述**（"好像是 0.55" 不作依据，跑 `--show`） |
 | 证据 | `kb_ver.sh --check` → `0.0.57` / `0.0.57` ✓ 一致；`kb_ver.sh 0.0.1` → `✗ 新版本 0.0.1 不大于当前`，exit 1；`kb_ver.sh` 在临时副本上从 0.0.57 跑到 0.0.58 并插入 CHANGELOG 条目成功；`pycheck` OK：269 文件；`matrix --pages settings,dash --widths 1440,390` → 有问题的页面/视口: 0 |
 | 状态 | 已修（0.0.57） |
+
+### S-130 看门狗探错地址：DSH 每 2 分钟被 TERM 杀一次，页面像「没启动起来」
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-130 |
+| 现象 | 2026-12-13 18:00 前后用户问「这是启动起来了还是没启动起来」。`dsh-web` 显示 active，但 web.log 里 16:xx 起 27 次启动、`systemctl show` 的 MainPID 每 2 分钟换一次；用户页面每两分钟断一次 |
+| 根因 | `scripts/dsh_guard.sh`（cron `*/2`）默认探 `http://127.0.0.1:18790/`，而 `run-web.sh` 用 `--host 192.168.1.18` 只绑 LAN IP，127.0.0.1:18790 无人监听；探活 3 轮失败后 guard 就 TERM 主进程，systemd `Restart=always` 5 秒重建 → 死循环。`logs/.dsh_guard_state` 里 dsh-web 连败 24 轮、`grep -c "\[RESTART\] 改发 TERM"` = 22 |
+| 修法 | guard 默认探活地址改为 `ip route get 1.1.1.1` 得到的本机 LAN IP（仍可用 `DSH_PROBE_URL` 覆盖）；手动跑一次把 state 归零 |
+| 证据 | 修前 `curl 127.0.0.1:18790/` 不通、`ss -ltnp` 只有 192.168.1.18:18790；修后 18:22 cron 跑过、`.dsh_guard_state` = `dsh-web 0`、MainPID 自 18:20:08 起未再变（跨两个 cron 周期），`logs/.dsh_guard.heartbeat` 18:22 更新 |
+| 状态 | 已修 |
