@@ -1066,6 +1066,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .ms-lat{font-size:10.5px;color:var(--dim2);margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.05);line-height:1.7}
 .svc-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
 .set-up-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+/* 关于页的系统简介：三段正文 + 一行技术底座（2026-12-13：原来只有一句「自建 NAS」） */
+.about-intro p{font-size:12.5px;line-height:1.95;color:#b7c9dc;margin:0 0 10px;max-width:90ch}
+.about-intro p b{color:#dcebfa;font-weight:600}
+.about-tech{font-size:10.5px;color:#7fa9d0;line-height:1.85;border-top:1px solid rgba(255,255,255,.05);padding-top:9px;font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-word}
 @media(max-width:760px){
   .ds-way{grid-template-columns:1fr}
   .ds-acts{width:100%;justify-content:flex-start}
@@ -2333,12 +2337,23 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
           <div class="sp-head">
             <div><h2>关于与版权</h2><p>作者 · 版本 · 归属</p></div>
           </div>
+          <!-- 系统简介（2026-12-13 用户：这一行太简单，要写严谨；准备开源到 GitHub）。
+               三段：是什么 · 技术上怎么做 · 解决什么问题；最后一行技术底座。 -->
+          <div class="card" id="aboutIntroCard">
+            <div class="card-hd"><h3><span class="bar"></span>这是什么</h3><span class="sub">RAG · LLM Wiki · 知识图谱 · 写作</span></div>
+            <div class="about-intro">
+              <p>知识中枢（LLM Wiki Platform）是跑在私有 NAS 上的个人知识管理与写作系统。它把散在 NAS 目录、电脑文件夹、网页采集和历史对话里的资料收进同一个库：先建检索层（RAG），再沉淀成可读、可连、可复用的 Wiki 知识页，最后交给写作智能体——用库里已有的材料起草、改写、成文，而不是让模型凭空编。</p>
+              <p>它不是「把文件丢给大模型」了事。入库阶段按格式解析（PDF、Word、Excel、PPT、Markdown，扫描件走 OCR），切成语义块并建索引；检索阶段把向量召回与 BM25 关键词召回混合排序，同时照顾「意思相近」和「字面对得上」；知识页之间按相似度自动关联，形成可浏览的知识图谱；写作阶段先定任务与骨架，再从库里取证、逐段成文并保留出处。入库按内容哈希去重，重复件与旧版可追溯，不做无声覆盖。</p>
+              <p>它解决的是个人知识管理里最实际的三件事：<b>找得到</b>（一句话检索到原文段落）、<b>连得起来</b>（同一主题的文档、知识页、对话互相可达）、<b>用得上</b>（不必从头写，先取现有材料再改）。数据留在本机 NAS；除调用所选模型服务的 API 外，不外传。</p>
+              <div class="about-tech">Flask · LanceDB 向量库 · BM25 混合排序 · BGE-small-zh 本地嵌入（ONNX/CPU）· 多服务商 LLM API · 知识图谱 · 写作流水线 · 多源增量接入</div>
+            </div>
+          </div>
           <div class="card" id="aboutCard">
             <div class="card-hd"><h3><span class="bar"></span>关于本系统</h3><span class="sub">版权信息</span></div>
             <table class="kv" style="width:100%;font-size:13px">
               <tr><td style="width:96px;color:var(--dim2)">作者</td><td><b>方志宁</b></td></tr>
               <tr><td style="color:var(--dim2)">版权</td><td><b>© 2026 方志宁 · 知识中枢</b>（保留所有权利 All rights reserved）</td></tr>
-              <tr><td style="color:var(--dim2)">系统</td><td>知识中枢 · LLM Wiki Platform（自建，跑在本人私有 NAS 上）</td></tr>
+              <tr><td style="color:var(--dim2)">系统</td><td>知识中枢 · LLM Wiki Platform（RAG 检索 + 知识图谱 + Wiki 沉淀 + 写作，运行于私有 NAS）</td></tr>
               <tr><td style="color:var(--dim2)">版本</td><td id="aboutVer" class="mono">-</td></tr>
               <tr><td style="color:var(--dim2)">联系</td><td><b>微信 fangzn600795</b></td></tr>
               <tr><td style="color:var(--dim2)">归属</td><td>代码、页面、模板与生成文档的著作权归作者；未经书面同意不得复制、转售或以作者名义发布。
@@ -8102,10 +8117,12 @@ async function dsBrowse(path){
       h+='<span style="flex:1">点一个目录进去选</span>';
     }
     h+='</div><div class="ds-dirs">';
-    (d.dirs||[]).forEach(function(x,i){
+    /* 还没点进任何目录时，把允许的根目录（/vol2）当第一层列出来，别给一张空表 */
+    const rows=(d.path?(d.dirs||[]):((d.roots||[]).map(function(r){return {name:r,path:r,files:0};})));
+    rows.forEach(function(x,i){
       h+='<div class="ds-dir" onclick="dsBrowseAt('+i+')"><span>▸</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.name)+'</span><span class="n">'+(x.files?x.files+' 个文档':'')+'</span></div>';
     });
-    if(!(d.dirs||[]).length)h+='<div class="ds-empty">这一层没有子目录</div>';
+    if(!rows.length)h+='<div class="ds-empty">这一层没有子目录</div>';
     h+='</div></div>';
     box.innerHTML=h;
   }catch(e){
