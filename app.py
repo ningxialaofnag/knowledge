@@ -3125,6 +3125,14 @@ def api_system_doctor():
     return jsonify(doctor_report.read())
 
 
+@app.route('/donate/<path:fn>')
+def donate_files(fn):
+    """打赏二维码：直接用仓库里的 docs/donate/，README 与界面共用同一张图，避免两份漂移。"""
+    resp = send_from_directory(os.path.join(BASE, 'docs/donate'), fn, max_age=3600, conditional=True)
+    resp.headers['Cache-Control'] = 'no-cache, must-revalidate'
+    return resp
+
+
 @app.route('/static/<path:fn>')
 def static_files(fn):
     resp = send_from_directory(os.path.join(BASE, 'static'), fn, max_age=3600, conditional=True)
