@@ -1,5 +1,5 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-13 19:25**（0.0.59，1.4 真机验证并发布）
+更新时间：**2026-12-13 19:40**（0.0.59：fpk + DMG 双端出包，Gitee 首页已回填）
 
 ## 2026-12-13 19:25 0.0.59：「运行环境」页在 NAS 上的假警报
 
@@ -38,6 +38,25 @@ darwin 上直接返回「只对 macOS 版有效」——按钮是死的。
 **发布**：Gitee release `v0.0.59`（id 1447156，附件 4129882，
 `kb-agent_0.0.59_all.fpk` 70,542,383 B，SHA256 `41febcd1…4ff0f1fa1`，下载回来校验一致）；
 tag `v0.0.59` 已推 `gitee main`；代码 commit `d8f6e3c` + `e94ab4a`。
+
+**Gitee 首页回填（19:24–19:40 补做，commit `01c3121`）**：当时只建了发行版、传了 fpk，
+README 的「下载」表还指着 0.0.57 —— 代码 0.0.59、发行版 0.0.59、首页却让人下旧包，而且
+macOS 最新 DMG 停在 0.0.57（缺 0.0.59 修的 `importlib.util` 那个 bug）。补做三件：
+① `VERSION=0.0.59 ./mac/installer/build.sh` 打出 `知识中枢-0.0.59-macOS.dmg`
+（20,606,643 B，arm64+x86_64 通用，签名自检通过），上传到同一个发行版；
+② 发行版改名「0.0.59 — 飞牛 fpk + macOS DMG（NAS 运行环境页按平台分流）」，正文顶部加
+「下载哪个」两行导语；
+③ README 下载表三行、`支持的环境` 的 macOS 行、`项目状态`（0.0.52 → 0.0.59）一起回填。
+**回填后核对**：远端 dmg `Content-Length` 20606643 = 本地 `stat`；远端 fpk 70542383 =
+`dist/kb-agent_0.0.59_all.fpk`；发行版 assets 复查 = fpk + dmg + zip + tar.gz。
+**下次出包照做**：建发行版 → 传附件 → **改 README 下载表** → 用 `curl -sIL` 对一遍
+Content-Length。三步少一步，首页就会指着旧包。
+
+**同批修的工具 bug（commit `bf4e936`）**：`scripts/secret_scan.sh` 的 `--staged` 分支用
+xargs 调 grep，只改一个文件时 grep 不打印文件名前缀，靠前缀匹配的 ctx 白名单
+（`README\.md` 放行作者本人公开的微信）随之失效 —— 提交被自己的闸门拦死，而直接扫工作区
+却是干净的。修法：`--staged` 加 `grep -H` 强制带文件名；顺手把 `.git/hooks/pre-commit`
+（多出的第 2.5 道敏感闸门）同步回 `scripts/pre-commit`，否则重装 hook 会把那道闸门丢掉。
 
 **已知与本次无关**：`tools/ui/audit.py` 的 `nexus`（云图独立页）在 6 个档位都报
 「overview 只画出 1–3 张卡 / cascade 与 web 0 张卡 + 报错横幅」。16:27 生成的
