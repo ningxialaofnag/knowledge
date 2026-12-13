@@ -1,5 +1,16 @@
 #!/bin/bash
+# appcenter 在解包载荷之前调用本脚本。历史（2026-12-13 真机）：
+# 原实现在这里检查 target/app.py，target 尚不存在 → 应用中心判
+# APP_INSTALL_FAILED_INSTALL_INIT_EXCEPTION(10237)，且日志随 @apptemp 一起被删。
+# 现在：只做不依赖载荷的事，并把全过程写到 /var/log 里，装失败也留证。
+LOG=/tmp/kb-agent-install.log
+exec >>"$LOG" 2>&1
+echo "===== $(date '+%F %T') install_init begin ====="
+env | grep '^TRIM_' | sort
 . "$(dirname "$0")/config"
 . "$(dirname "$0")/common"
 . "$(dirname "$0")/package"
-$(basename "$0") > "${TRIM_TEMP_LOGFILE:-/tmp/kb-agent-install.log}" 2>&1
+install_init
+rc=$?
+echo "===== $(date '+%F %T') install_init end rc=$rc ====="
+exit $rc

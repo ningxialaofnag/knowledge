@@ -101,13 +101,34 @@ _check_payload() {
     return $ok
 }
 
+# 依赖装好了没有。用标记文件而不是"venv 存在"判断：venv 建好了但 torch
+# 装到一半失败，venv 目录是在的，只认标记才不会再骗自己一次。
+_deps_ready() {
+    [ -f "${PKGVAR}/.deps_ready" ]
+}
+
+_ensure_deps() {
+    _deps_ready && return 0
+    _install_deps || { print_log "依赖安装失败，请检查网络后重试（或设 RAG_PIP_INDEX 换源）"; return 1; }
+    : > "${PKGVAR}/.deps_ready"
+    return 0
+}
+
+# install_init 跑在 appcenter **解包载荷之前**：这里只有 cmd/config/ui，target/
+# 还是空的。2026-12-13 实测：在这一步检查 target/app.py，应用中心直接判
+# APP_INSTALL_FAILED_INSTALL_INIT_EXCEPTION（10237），一个文件都没落盘。
+# 所以这里只做"不依赖载荷"的事；载荷检查与装依赖交给 install_callback。
 install_init() {
     step_log "install_init"
     _ensure_dirs || return 1
     _write_env
     _seed_models_json
-    _check_payload || { print_log "包内容不完整，中止安装"; return 1; }
-    _install_deps || { print_log "依赖安装失败，请检查网络后重试（或设 RAG_PIP_INDEX 换源）"; return 1; }
+    if [ -f "${TARGET}/deploy/requirements-server.txt" ]; then
+        _ensure_deps || return 1
+        print_log "载荷已就绪，依赖安装完成"
+    else
+        print_log "载荷尚未解包，依赖安装延后到 install_callback"
+    fi
     print_log "安装初始化完成"
     return 0
 }
@@ -132,6 +153,8 @@ _cron_install() {
 
 install_callback() {
     step_log "install_callback"
+    _check_payload || { print_log "包内容不完整，安装失败"; return 1; }
+    _ensure_deps || { print_log "依赖没装上，服务起不来；装好后运行 target/run.sh restart"; return 1; }
     _cron_install
     print_log "安装完成。首次使用：编辑 ${ENVFILE} 填入 DEEPSEEK_API_KEY，"
     print_log "然后在应用中心启动本应用，浏览器打开 http://<NAS-IP>:${PORT}/agent"
@@ -171,7 +194,9 @@ upgrade_callback() {
     _ensure_dirs || return 1
     # 升级不覆盖用户配置，只补缺失项；依赖有变化就重装
     _seed_models_json
-    _install_deps || print_log "依赖更新失败，服务可能起不来，请查看 ${LOG_FILE}"
+    # 新版本的 requirements 可能变了：清标记，重装一次依赖再重新打标记
+    rm -f "${PKGVAR}/.deps_ready"
+    _ensure_deps || print_log "依赖更新失败，服务可能起不来，请查看 ${LOG_FILE}"
     print_log "升级完成，数据目录 ${PKGVAR} 未改动"
     return 0
 }
