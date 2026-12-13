@@ -1,5 +1,47 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-13 18:50**（0.0.58，已真机验证并发布）
+更新时间：**2026-12-13 19:25**（0.0.59，1.4 真机验证并发布）
+
+## 2026-12-13 19:25 0.0.59：「运行环境」页在 NAS 上的假警报
+
+**现象**（用户在 1.4 上点左侧菜单「运行环境」看到的）：`环境不完整` / `Python 未安装
+需要下载 23MB` / `依赖库 缺若干 → 缺：虚拟环境未创建` / 服务状态 `macOS  · x86_64`，
+下面是「一键安装 / 修复」按钮。而同一台机器上 venv 在、13 个依赖全部可导入、ONNX 模型
+在位、8765/8766 都在跑。**页面说的与事实相反。**
+
+**根因**：这一页只实现了 macOS 一种形态（前端调 `mac/install.sh` 补装），却无条件挂到
+左侧菜单。它用 mac 的尺子量 Linux：① `python.ok` 只认包里自带的
+`runtime/python/bin/python3`，NAS 用安装包建的 venv；② 依赖清单里有 macOS 专属的
+`Vision`（pyobjc OCR），Linux 必然缺；③ 服务状态硬编码 `macOS `；④ `start()` 在非
+darwin 上直接返回「只对 macOS 版有效」——按钮是死的。
+另外 `missing_deps` 写的是 `__import__("importlib").util.find_spec`，`import importlib`
+不加载 `importlib.util`，`AttributeError` 被 `2>/dev/null` 吞掉 → 输出空 →
+前端兜底成「缺：虚拟环境未创建」。
+
+**修法**：`env_web.py` 加 `platform_key()` 三分支：macOS 走原安装器；Linux/其他走
+`_native_check()` 只读体检（问本机 venv：`python -V`、13 个库真 import、ONNX 在不在），
+不下载不写盘、不调那个按 macOS 写死的脚本；Windows 返回 `unsupported`。
+`templates/env.html` 按 `mode` 切文案/按钮/区块；`templates/main.html` 的菜单项
+默认隐藏，只有 `platform=macos` 才显示（`platform` 缺失的旧后端按原行为显示，向后兼容）。
+`_native_python()` 优先用 `sys.executable`——**fpk 安装后 venv 在 `<app>/var/venv`、
+代码在 `<app>/kb/`**，按 `BASE/venv` 猜会再次把「全都能导入」报成「缺 13 个」
+（这个坑是拿包内代码 + 真实 venv 跑临时实例才发现的，第一版改完就是这个症状）。
+
+**验证（1.4 真机）**：
+- venv Python 3.11.2，13 个跨平台依赖全部可导入（仅 `Vision` 缺，NAS 不用）；
+- `/api/env/status` → `platform:linux, mode:managed, ready:true`，`deps 13/13`、`model ok`；
+- 页面 DOM：徽标「环境就绪」、按钮只剩「重新检查」、日志/下载来源区隐藏、
+  `Linux · x86_64`；首页左侧菜单不再出现「运行环境」；
+- 用 **fpk 解包代码 + 真实 venv** 单独起临时实例复验：同样 `ready:true`、`13/13`
+  （证明装出来的包也是好的）；
+- macOS 形态未退化：`data-mode=installer`、六个按钮、日志与来源表都在、首页菜单显示。
+
+**发布**：Gitee release `v0.0.59`（id 1447156，附件 4129882，
+`kb-agent_0.0.59_all.fpk` 70,542,383 B，SHA256 `41febcd1…4ff0f1fa1`，下载回来校验一致）；
+tag `v0.0.59` 已推 `gitee main`；代码 commit `d8f6e3c` + `e94ab4a`。
+
+**已知与本次无关**：`tools/ui/audit.py` 的 `nexus`（云图独立页）在 6 个档位都报
+「overview 只画出 1–3 张卡 / cascade 与 web 0 张卡 + 报错横幅」。16:27 生成的
+`docs/shots/ui-audit/audit.json` 里已经是这个结果（早于本次改动），另开一件事修。
 
 ## 2026-12-13 18:50 0.0.58：把「装完到底能不能用」验完并修掉
 
