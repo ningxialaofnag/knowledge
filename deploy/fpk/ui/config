@@ -6,10 +6,13 @@
             "icon": "images/icon_{0}.png",
             "type": "iframe",
             "protocol": "http",
-            "url": "/cgi/ThirdParty/kb-agent/index.cgi/",
+            "port": "",
+            "url": "/app/kb-agent/",
             "allUsers": true,
+            "gatewaySocket": "kb/run/kb.sock",
+            "gatewayPrefix": "/app/kb-agent",
             "control": {
-                "showRoute": 1
+                "accessPerm": "readonly"
             }
         }
     }

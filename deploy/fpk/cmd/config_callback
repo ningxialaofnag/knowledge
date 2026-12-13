@@ -1,5 +1,12 @@
 #!/bin/bash
+# 日志固定写 /tmp/kb-agent-config.log（append），安装/卸载失败也留证。
+LOG=/tmp/kb-agent-config.log
+exec >>"$LOG" 2>&1
+echo "===== $(date '+%F %T') config_callback begin ====="
 . "$(dirname "$0")/config"
 . "$(dirname "$0")/common"
 . "$(dirname "$0")/package"
-$(basename "$0") > "${TRIM_TEMP_LOGFILE:-/tmp/kb-agent-config.log}" 2>&1
+config_callback
+rc=$?
+echo "===== $(date '+%F %T') config_callback end rc=$rc ====="
+exit $rc
