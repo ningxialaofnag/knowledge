@@ -31,6 +31,7 @@ import argparse
 import glob
 import os
 import pwd
+import re
 import shutil
 import socket
 import subprocess
@@ -62,18 +63,74 @@ def detect_user():
     return pwd.getpwuid(os.getuid()).pw_name
 
 
-def _node_candidates():
+def _node_candidates(vol_root=None):
     """appcenter 的 node 运行时（fnOS 把 node 装在 @appcenter/nodejs_vNN）。"""
-    return sorted(glob.glob(os.path.join(VOL_ROOT, '@appcenter', 'nodejs_v*', 'bin', 'node')))
+    return sorted(glob.glob(os.path.join(vol_root or VOL_ROOT,
+                                         '@appcenter', 'nodejs_v*', 'bin', 'node')))
 
 
-def detect_node(prefer_major=None):
+def _appdata_candidates():
+    """可能的 @appdata 根：先按 BASE 推，再按磁盘实况扫（/vol1、/volume1 等）。"""
+    cands = [APPS_ROOT]
+    for pat in ('/vol*/@appdata', '/volume*/@appdata'):
+        cands += sorted(glob.glob(pat))
+    out, seen = [], set()
+    for c in cands:
+        if c and c not in seen:
+            seen.add(c)
+            out.append(c)
+    return out
+
+
+def _unit_text(unit):
+    try:
+        with open(os.path.join(UNIT_DIR, unit + '.service'), encoding='utf-8') as f:
+            return f.read()
+    except OSError:
+        return ''
+
+
+def _unit_wd(unit='kb-app'):
+    m = re.search(r'^WorkingDirectory=(\S+)$', _unit_text(unit), re.M)
+    return m.group(1) if m else ''
+
+
+def _unit_envvar(unit, name):
+    m = re.search(r'^Environment=' + re.escape(name) + r'=(\S+)$', _unit_text(unit), re.M)
+    return m.group(1) if m else ''
+
+
+def _same_dir(a, b):
+    try:
+        return bool(a) and bool(b) and os.path.realpath(a) == os.path.realpath(b)
+    except OSError:
+        return False
+
+
+def pick_appdata_root():
+    """挑出真正放着 trim.dsh / trim.wb 的那个 @appdata。
+
+    2026-12-13（1.4 交付前）：那台机器把知识中枢装在 /vol2/apps/rag-stack，
+    BASE 往上两级推出来的 APPS_ROOT 是 /vol2，于是 unit 里写成
+    HOME=/vol2/trim.dsh/home —— 这目录根本不存在（真的在 /vol1/@appdata），
+    重锚一次、重启一次，DSH 会话路径就全断了。改成按目录实况探测，
+    探测不到才退回推算值。
+    """
+    for c in _appdata_candidates():
+        if (os.path.isdir(os.path.join(c, 'trim.dsh', 'home'))
+                or os.path.isdir(os.path.join(c, 'trim.wb'))):
+            return c
+    return APPS_ROOT
+
+
+def detect_node(prefer_major=None, vol_root=None):
     """探测 node：优先指定大版本，其次全部候选取最高，最后退回 PATH。"""
     if prefer_major:
-        hit = [p for p in _node_candidates() if os.path.basename(os.path.dirname(os.path.dirname(p))).endswith('_v' + prefer_major)]
+        hit = [p for p in _node_candidates(vol_root)
+               if os.path.basename(os.path.dirname(os.path.dirname(p))).endswith('_v' + prefer_major)]
         if hit:
             return hit[-1]
-    cands = _node_candidates()
+    cands = _node_candidates(vol_root)
     if cands:
         return cands[-1]
     return shutil.which('node') or '/usr/bin/node'
@@ -105,15 +162,29 @@ def detect_host():
 
 def common():
     user = detect_user()
-    node = detect_node()
-    wb_node = detect_node(prefer_major='22')
+    root = pick_appdata_root()
+    vol_root = os.path.dirname(root)
+    node = detect_node(vol_root=vol_root)
+    wb_node = detect_node(prefer_major='22', vol_root=vol_root)
     host = detect_host()
+    # 机器上已经调好的写法优先沿用：目录指向同一处就不改写，线程数保留现场值。
+    # 2026-12-13（1.4）：那台的 unit 把手写路径放在 /vol1/@appdata（软链到 /vol2/apps），
+    # 而且特意把 OMP 降到 2 控温；重锚一次全改成 8，重启就白调了。
+    base_lit = BASE
+    wd = _unit_wd()
+    if _same_dir(wd, BASE):
+        base_lit = wd
+    home_lit = os.path.join(root, 'trim.dsh', 'home')
+    old_home = _unit_envvar('kb-app', 'HOME')
+    if _same_dir(old_home, home_lit):
+        home_lit = old_home
+    omp = _unit_envvar('kb-app', 'OMP_NUM_THREADS') or env('KB_OMP') or '8'
     return dict(USER=user, NODE=node, WB_NODE=wb_node, HOST=host,
-                BASE=BASE, KB_ROOT=KB_APP_ROOT, APPS_ROOT=APPS_ROOT,
-                DSH_APP=os.path.join(APPS_ROOT, 'trim.dsh', 'app'),
-                DSH_HOME=os.path.join(APPS_ROOT, 'trim.dsh', 'home'),
-                WB_APP=os.path.join(APPS_ROOT, 'trim.wb', 'app'),
-                CONF=os.path.join(VOL_ROOT, '@appconf'))
+                BASE=base_lit, KB_ROOT=KB_APP_ROOT, APPS_ROOT=APPS_ROOT,
+                DSH_APP=os.path.join(root, 'trim.dsh', 'app'),
+                DSH_HOME=home_lit, OMP=omp,
+                WB_APP=os.path.join(root, 'trim.wb', 'app'),
+                CONF=os.path.join(vol_root, '@appconf'))
 
 
 # ---------------------------------------------------------------- unit 模板
@@ -130,7 +201,7 @@ WorkingDirectory={BASE}
 Environment=HOME={DSH_HOME}
 Environment=PYTHONUNBUFFERED=1
 Environment=HF_HUB_OFFLINE=1
-Environment=OMP_NUM_THREADS=8
+Environment=OMP_NUM_THREADS={OMP}
 Environment=RAG_PORT={KB_WEB_PORT}
 Environment=RAG_API_PORT={KB_API_PORT}
 ExecStart=/bin/bash -lc 'cd {BASE} && . ./env.sh && exec ./venv/bin/python app.py'
@@ -154,7 +225,7 @@ WorkingDirectory={BASE}
 Environment=HOME={DSH_HOME}
 Environment=PYTHONUNBUFFERED=1
 Environment=HF_HUB_OFFLINE=1
-Environment=OMP_NUM_THREADS=8
+Environment=OMP_NUM_THREADS={OMP}
 Environment=RAG_PORT={KB_WEB_PORT}
 Environment=RAG_API_PORT={KB_API_PORT}
 ExecStart=/bin/bash -lc 'cd {BASE} && . ./env.sh && exec ./venv/bin/python api_server.py'
