@@ -950,8 +950,8 @@ body.lowfx .graph-hint,body.lowfx .gt-hud,body.lowfx .gsearch-drop{
 .set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.035);font-size:12px}
 .set-row:last-child{border:none}
-.set-label{color:#a8bdd4;display:flex;flex-direction:column;gap:2px}
-.set-label small{font-size:9.5px;color:var(--dim2)}
+.set-label{color:#a8bdd4;display:block}
+.set-label small{display:block;font-size:9.5px;color:var(--dim2);margin-top:2px}
 .set-control{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .set-control select,.set-control input[type=number],.set-control input[type=time]{background:#0c1320;border:1px solid var(--line);color:#9ecbf5;border-radius:7px;padding:6px 9px;font-size:11.5px;outline:none}
 .set-control select:focus,.set-control input:focus{border-color:var(--cyan)}
@@ -1097,6 +1097,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .cs-meta{font-size:10.5px;color:var(--dim2);display:flex;gap:12px;flex-wrap:wrap}
 .cs-meta b{color:#9fc0dc;font-weight:600}
 .cs-steps{font-size:11px;color:#8fa8c0;line-height:1.85}
+.cs-steps summary{cursor:pointer;color:#7fa9d0;font-size:10.5px;outline:none}
+.cs-steps summary:hover{color:var(--cyan)}
+.cs-steps[open] summary{margin-bottom:2px}
 .cs-steps ol{margin:6px 0 0;padding-left:18px}
 .cs-steps li{margin:2px 0}
 .cs-help{font-size:10.5px;color:#6f8aa4;line-height:1.7;margin-top:5px}
@@ -7545,10 +7548,11 @@ function csRender(){
       </div>
       <div class="mb-desc">${esc(s.desc)}</div>
       ${pathRow}
-      <div class="cs-steps">怎么配：
+      <details class="cs-steps">
+        <summary>怎么配（点开看）</summary>
         <ol>${(s.steps||[]).map(x=>'<li>'+esc(x)+'</li>').join('')}</ol>
         ${s.help?`<div class="cs-help">提示：${esc(s.help)}</div>`:''}
-      </div>
+      </details>
     </div>`;
   }).join('');
   const wb=$('csWbRow');
