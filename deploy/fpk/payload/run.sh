@@ -31,8 +31,9 @@ PY="${VAR}/venv/bin/python"
 # Node 运行时：优先包内 node，其次应用中心 nodejs_v22（飞牛自带/可装），最后 PATH。
 # 发布包默认不内置 Node（Gitee 单文件 100MB 限制），有 nodejs_v22 的机器通道照常可用。
 NODE_BIN=""
+# /vol* 用通配：数据盘可能是 /vol1 也可能是 /vol2
 for c in "${KB_NODE:-}" "$ROOT/node/node" \
-         /vol2/@appcenter/nodejs_v22/bin/node \
+         /vol*/@appcenter/nodejs_v22/bin/node \
          /usr/local/apps/@appcenter/nodejs_v22/bin/node; do
     if [ -n "$c" ] && [ -x "$c" ]; then NODE_BIN="$c"; break; fi
 done
