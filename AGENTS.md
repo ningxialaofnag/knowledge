@@ -116,4 +116,5 @@
    **不认任何人口述的数字**（"好像是 0.55 吧"一律不作依据，跑 `./scripts/kb_ver.sh --show` 看实际值）。
 5. **两边镜像都要跟**：推完 `gitee main` 再跑 `./scripts/kb_gh_push.sh`（GitHub 镜像）。
    只推一边，海内外读者看到的就是两个不同版本的软件。
-   收工自检：`./scripts/kb_ver.sh --check` 必须 ✓，否则就是「代码改了、版本没动」。
+
+收工自检：`./scripts/kb_ver.sh --check` 必须 ✓，否则就是「代码改了、版本没动」。
