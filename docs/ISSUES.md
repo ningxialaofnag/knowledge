@@ -2760,3 +2760,36 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | ①`embed_onnx` 新增 `_load_tokenizer()`：有 ST 走 ST（NAS 行为不变），没有就 `tokenizers.Tokenizer.from_file(tokenizer.json)` + `_TokAdapter` 包成 HF 调用形状；`tokenizer_config.json` 的 `model_max_length` 兜底 ②`wiki_engine.get_model()` 在 `sentence-transformers` 不存在时改用 ONNX，不把「缺依赖」报成「模型坏了」 ③`bulk_ingest` 的 `configure_torch()` / `warmup` 两处 `import torch` 改为可缺 ④`deploy/requirements-mac.txt` 改成自包含清单（不再 `-r requirements-server.txt`，因此不拉 torch/ST/transformers）⑤`mac/env.mac.sh` 固定 `RAG_QUERY_ENCODER=onnx` ⑥删 `models/paddlex-cache`、两份 int8 onnx、两份重复权重，只留 `tokenizer.json`/`tokenizer_config.json`/`vocab.txt` 与 FP32 onnx |
 | 证据 | ①tokenizer 等价：同样四条中英混排样本，`tokenizers` 与 `SentenceTransformer.tokenizer` 的 `input_ids` 逐 token 相同（`ALL_SAME`）②检索不变：`/api/search?q=巡视周期多久一次` top-1 仍是「国网某供电公司文件…巡视」（0.735，裁剪前后同分）③入库可用：新增一篇验证文档 → `成功=1 失败=0 向量库来源=6`，检索「裁剪验证编号 ZZZ-9247」top-1 命中该文 ④体积：`venv` 1.8G→865M，`models` 452M→91M，项目 2.2G→1.0G |
 | 状态 | macOS 分支 `macos` 已提交；tokenizer 兜底对 NAS 是纯增量（NAS 有 torch，走原路径），可随平台层一起合回 master |
+
+### S-110 macOS 安装链路：包内只装自己的代码，第三方安装时现下
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-110 |
+| 现象 | macOS 分支只有 `env.mac.sh` + `kbctl`，没有安装链路。照原做法，用户要在干净机器上 `python3 -m venv venv` 再 `pip install` 865MB 依赖、自己找 91MB 模型；而系统自带 `/usr/bin/python3` 是 **3.9.6**，`requirements-mac.txt` 要 ≥3.12，第一步就必然失败。用户 2026-12-13：「依赖……让他用户去装，现装，而不是把我们打包的系统算成我们的软件……这打包太吓人了」 |
+| 根因 | 把「第三方运行时」当成了「我们的软件」的一部分。真正的分界是：我们交付代码（9.2MB），第三方（Python 23MB / 依赖 235MB / 模型 91MB）由安装器现下现装并校验 |
+| 修法 | 新增 `mac/install.sh`：5 步幂等（Python 3.12.16 → venv → 13 个依赖 → 模型 → 真跑一次编码自检），每步 SHA-256 校验、多源轮询、失败给出链接与手工办法；Python 走**南大镜像** python-build-standalone（GitHub 源实测 60s 0 字节），依赖走清华/阿里/PyPI，模型走**魔搭** Xenova 公开 ONNX；新增双击入口与 `mac/安装说明.md`（三种装法 + 组件来源表 + 8 条故障处理）；`embed_onnx.encode` 兼容 3 维 `last_hidden_state` 输出；`env.mac.sh` 与安装器统一路径解析顺序 |
+| 证据 | 纯代码副本（35MB，无 venv/models/runtime）`./mac/install.sh --yes` → 退出码 0、**47 秒**；自检 `近义=0.9185 > 无关=0.2821`；装完空库启动 app:8765 + api:8766 双健康、首页 200、`/api/search` 返回 `count=0` 不报错。模型换源等价性：仓库内旧导出 vs 魔搭版，6 条样本余弦 **min=1.0000000000**、库内检索排序一致 |
+| 状态 | 分支 `macos` 已提交 `44994e2` |
+
+### S-111 换端口起第二个实例，会把第一个实例杀掉
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-111 |
+| 现象 | 在 `RAG_PORT=8865` 上起第二个实例，`kbctl start` 卡住约 10 分钟，随后发现 `:8765` 上的开发实例被杀、`:8766` 的 API 也没了 |
+| 根因 | pid 文件是 `logs/app.pid`，**不带端口**。`start_one` 读到的 `old` 是第一个实例的 pid，`alive` 判真 → 认为「它正在启动」，等满 240 秒后 `stop_one` 拿同一个 pid 把人杀了。前提假设是「一台机器只有一个实例」，而换端口调试是正常需求 |
+| 修法 | pid 文件名改为 `app-<port>.pid` / `api-<port>.pid`（`pidfile()`/`read_pid()` 增加端口参数，所有调用点同步），删除时顺带清理旧的无端口文件 |
+| 证据 | 修复后 `./mac/kbctl start` 正常拉起 app:8765 + api:8766（`pid=83685 / 83631`，二者 `/health` 均 ok）；换端口实例不再读取另一实例的 pid |
+| 状态 | 分支 `macos` 已提交 `55107a4` |
+
+### S-112 同一个安装器，命令行说「就绪」、界面说「未装」
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-112 |
+| 现象 | `./mac/install.sh --check` 报 ready=true；应用内 `/api/env/status` 同时报 `deps/model/python` 三项全 false |
+| 根因 | 安装器被应用进程调起时，环境里已有 `KB_RUNTIME_DIR`（`env.mac.sh` 导出的），安装器于是去 `runtime/venv` 找环境，而开发机的环境在 `venv/`。两条判断路径不同序，界面报假警——用户按提示重装反而可能破坏现有环境 |
+| 修法 | 安装器的路径解析改成与 `mac/env.mac.sh` 完全同序：`KB_VENV_DIR` → `$RUNTIME/venv` → `$ROOT/venv` →（都没才按布局新建）；模型目录同理（`KB_MODELS_DIR` → `$RUNTIME/models` → `$ROOT/models`） |
+| 证据 | 同一份状态查询：命令行 `ready=True`、带 `KB_RUNTIME_DIR` 的环境下 `ready=True deps=True model=True venv=/Users/kevin/知识中枢/venv`（修复前应用侧三项全 false） |
+| 状态 | 分支 `macos` 已提交 `55107a4` |
