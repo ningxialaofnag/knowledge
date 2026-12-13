@@ -206,8 +206,11 @@ def _uid(path):
 
 
 def _label(s, path):
+    # 标签会变成收件箱里的一层目录名：斜杠/反斜杠先换成下划线，
+    # 否则「a/b」会多出一层子目录，和用户填的「名字」对不上。
     import upload_handler as uh
-    lab = uh.safe_seg(s) if s and str(s).strip() else os.path.basename(os.path.realpath(path)) or '目录'
+    raw = str(s).strip().replace('/', '_').replace('\\', '_') if s and str(s).strip() else ''
+    lab = uh.safe_seg(raw) if raw else os.path.basename(os.path.realpath(path)) or '目录'
     return lab
 
 

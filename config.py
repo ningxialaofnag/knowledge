@@ -243,7 +243,7 @@ ORG = _env('KB_ORG', '')
 WECHAT = _env('KB_WECHAT', 'fangzn600795')
 MOBILE = _env('KB_MOBILE', '')
 PRODUCT = '知识中枢'
-VERSION = _env('KB_VERSION', '0.0.54')
+VERSION = _env('KB_VERSION', '0.0.55')
 COPYRIGHT = f'© {_time_mod.strftime("%Y")} {OWNER} · {PRODUCT}'
 
 

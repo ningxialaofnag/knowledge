@@ -2231,8 +2231,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <input type="file" id="fileInput" multiple style="display:none" onchange="setUploadFiles(this.files)">
               <input type="file" id="dirInput" webkitdirectory directory multiple style="display:none" onchange="setUploadFolder(this)">
               <div class="set-up-acts">
-                <button class="btn" onclick="document.getElementById('fileInput').click()">📄 选文件</button>
-                <button class="btn" onclick="document.getElementById('dirInput').click()">📁 选文件夹</button>
+                <button class="btn" onclick="document.getElementById('fileInput').click()">选文件</button>
+                <button class="btn" onclick="document.getElementById('dirInput').click()">选文件夹</button>
                 <span id="uploadStatus" style="font-size:11px;color:var(--dim);min-height:16px"></span>
               </div>
               <div class="set-row" style="margin-top:10px">
@@ -8467,9 +8467,9 @@ function extCardRange(cat){
       +'</label>';
   }).join('')||'<div class="dim" style="font-size:11px">这个库还没配预置源，可以直接加网站</div>';
   return '<div class="card">'
-    +'<div class="card-hd"><h3><span class="bar"></span>从哪采 · 采集范围</h3><span class="sub">勾掉的源这一轮不跑；任意栏目/文章地址也能自己加</span></div>'
+    +'<div class="card-hd"><h3><span class="bar"></span>从哪采</h3><span class="sub">勾掉的源不跑；栏目/文章地址都能自己加</span></div>'
     +'<div class="src-grid">'+picks+'</div>'
-    +'<div class="set-label" style="margin-bottom:6px;font-size:12px">自己加网站 <small>栏目/列表页就顺着页面上的链接抓正文，具体文章就只收那一篇；最多 10 个，抓不到正文的自动丢弃，不编内容</small></div>'
+    +'<div class="set-label" style="margin-bottom:6px;font-size:12px">自己加网站 <small>栏目页顺着链接抓，文章页只收这一篇；最多 10 个</small></div>'
     +'<div class="kw-box">'+extChipsCustom(cat)
       +'<input id="exCsName" placeholder="名称（可空）" style="flex:0 0 128px">'
       +'<input id="exCsUrl" placeholder="粘贴网址后回车，例如 https://www.nea.gov.cn/"></div>'
@@ -8490,14 +8490,14 @@ function extChipsCustom(cat){
 function extCardKw(cat){
   return '<div class="card">'
     +'<div class="card-hd"><h3><span class="bar"></span>采什么 · 关键词</h3><span class="sub">'+(cat.keywords||[]).length+' 个</span></div>'
-    +'<div style="font-size:10.5px;color:var(--dim2);line-height:1.7;margin-bottom:8px">留空 = 按内置主题采；填了以后列表页只收标题/正文命中这些词的，标准与论文类接口直接拿词去检索。</div>'
+    +'<div style="font-size:10.5px;color:var(--dim2);line-height:1.7;margin-bottom:8px">留空按内置主题采；填了只收命中这些词的。</div>'
     +'<div class="kw-box">'+extChips(cat.keywords,'kw')+'<input id="exKw" placeholder="输入关键词后回车，例如：电力 / 储能 / 技术规范"></div>'
     +'</div>';
 }
 function extCardCond(cat){
   return '<div class="card">'
     +'<div class="card-hd"><h3><span class="bar"></span>什么算相关</h3><span class="sub">入库前判定</span></div>'
-    +'<div style="font-size:10.5px;color:var(--dim2);line-height:1.7;margin-bottom:8px">这四条在入库前判：不满足的直接丢弃，采集记录里写明丢掉的原因。留空 / 0 = 不限制。</div>'
+    +'<div style="font-size:10.5px;color:var(--dim2);line-height:1.7;margin-bottom:8px">入库前判，不满足就丢并记原因；留空 / 0 = 不限。</div>'
     +'<div style="font-size:10.5px;color:#9db2c8;margin:2px 0 5px">必须包含（命中任意一个词才算相关）</div>'
     +'<div class="kw-box">'+extChips(cat.must_include,'must')+'<input id="exMust" placeholder="例如：规范 / 办法 / 技术标准"></div>'
     +'<div style="font-size:10.5px;color:#9db2c8;margin:11px 0 5px">不要包含（命中即丢，用来挡新闻/招聘/宣讲）</div>'
