@@ -10,6 +10,7 @@ os.environ.setdefault('HF_HUB_OFFLINE', '1')
 os.environ.setdefault('OMP_NUM_THREADS', '8')
 
 import config
+import docroots
 import wiki_engine as wiki
 import wiki_compiler as wc
 import rag_utils as ru
@@ -194,18 +195,16 @@ def graph_types():
 def count_workdocs():
     def _count():
         n = 0
-        for _dp, dns, fns in os.walk(config.WORKDOCS_DIR):
-            dns[:] = [d for d in dns if not d.startswith('_')]
-            for fn in fns:
-                if fn.startswith('~$') or fn.startswith('.'):
-                    continue
-                if fn.lower().endswith(CANDIDATE_EXTS):
-                    try:
-                        if os.path.getsize(os.path.join(_dp, fn)) == 0:
-                            continue
-                    except OSError:
+        # 原文件目录可以有多个（docroots）：统计口径必须和扫描/入库一致，
+        # 否则「文档数」会少算附加来源里的文件。
+        for p, _rel in docroots.walk():
+            if p.lower().endswith(CANDIDATE_EXTS):
+                try:
+                    if os.path.getsize(p) == 0:
                         continue
-                    n += 1
+                except OSError:
+                    continue
+                n += 1
         return n
     return _workdocs_cache.get('n', _count)
 
@@ -1792,7 +1791,7 @@ def api_kpage_detail(page_id):
     if not isinstance(d, dict):
         return jsonify({'ok': False, 'error': '知识页不存在'}), 404
     src = d.get('source')
-    d['source_exists'] = bool(src and os.path.isfile(os.path.join(config.WORKDOCS_DIR, src)))
+    d['source_exists'] = bool(src and os.path.isfile(docroots.abs_of(src)))
     return jsonify({'ok': True, 'page': d})
 
 
@@ -2429,7 +2428,10 @@ def api_reprocess():
     if not rel:
         return jsonify({'ok': False, 'error': '缺少文档路径'}), 400
     try:
-        full = ru.ensure_under(os.path.join(config.WORKDOCS_DIR, rel), config.WORKDOCS_DIR)
+        # 多目录（docroots）：附加来源里的文档也要能重处理，所以不能只拼主目录
+        full = docroots.abs_of(rel)
+        if '..' in rel.split('/') or not full:
+            raise ValueError(rel)
     except (ValueError, OSError):
         return jsonify({'ok': False, 'error': '非法路径'}), 400
     if not os.path.isfile(full):
@@ -2808,7 +2810,7 @@ def api_docs_delete():
     if not paths:
         return jsonify({'ok': False, 'error': '未指定文档'}), 400
     delete_files = bool(d.get('delete_files'))
-    root = os.path.realpath(config.WORKDOCS_DIR)
+    # 路径解析统一走 docroots：主目录之外还有只读来源（见 docroots 头注释）
     # 允许传目录：递归展开成它下面的文件（目录本身随后按需删除）
     dirs = []
     expanded = []
@@ -2817,21 +2819,22 @@ def api_docs_delete():
             if rel.startswith('/') or '..' in rel.split('/'):
                 expanded.append(rel)
                 continue
-            ap = os.path.join(root, rel)
+            ap = docroots.abs_of(rel)
             if os.path.isdir(ap):
                 dirs.append(rel)
                 for dp, _dns, fns in os.walk(ap):
                     for fn in fns:
                         if fn.startswith(('~$', '.')):
                             continue
-                        r2 = os.path.relpath(os.path.join(dp, fn), root).replace(os.sep, '/')
-                        expanded.append(r2)
+                        r2 = docroots.rel_of(os.path.join(dp, fn))
+                        if r2:
+                            expanded.append(r2)
             else:
                 expanded.append(rel)
         except OSError:
             expanded.append(rel)
     paths = expanded[:2000]
-    done, failed = [], []
+    done, failed, skipped_files = [], [], []
     # 知识页按 source 反查，一次性建索引，避免逐条扫 800+ 个 JSON
     kp_by_source = {}
     for f in glob.glob(KPAGE_GLOB):
@@ -2856,14 +2859,17 @@ def api_docs_delete():
                 os.remove(f)
             except OSError:
                 pass
-        abs_path = os.path.join(root, rel)
+        abs_path = docroots.abs_of(rel)
         for bucket in ('compiled', 'failed'):
             lst = ns.get(bucket) or []
             keep = [x for x in lst if os.path.abspath(str(x)) != os.path.abspath(abs_path)]
             if len(keep) != len(lst):
                 ns[bucket] = keep
                 ns_changed = True
-        if delete_files:
+        if delete_files and docroots.is_extra(rel):
+            # 附加来源是用户自己的文件夹，只读：下架只从库里摘掉，绝不删用户的原文件
+            skipped_files.append(rel)
+        elif delete_files:
             try:
                 if os.path.isfile(abs_path):
                     os.remove(abs_path)
@@ -2889,7 +2895,7 @@ def api_docs_delete():
     attempts = ns.get('failed_attempts')
     if isinstance(attempts, dict):
         for rel in done:
-            abs_path = os.path.abspath(os.path.join(root, rel))
+            abs_path = os.path.abspath(docroots.abs_of(rel))
             for k in [k for k in attempts if os.path.abspath(str(k)) == abs_path]:
                 attempts.pop(k, None)
                 ns_changed = True
@@ -2899,7 +2905,11 @@ def api_docs_delete():
     removed_dirs = []
     for rel in dirs:
         try:
-            ap = os.path.join(root, rel)
+            ap = docroots.abs_of(rel)
+            if docroots.is_extra(rel):
+                # 只读来源：目录本身和里面的文件一概不碰，只从库里摘掉
+                removed_dirs.append(rel)
+                continue
             if delete_files:
                 shutil.rmtree(ap, ignore_errors=True)
                 removed_dirs.append(rel)
@@ -2933,6 +2943,7 @@ def api_docs_delete():
         _LIB_CACHE['ts'] = 0.0
     return jsonify({'ok': True, 'deleted': len(done), 'paths': done,
                     'dirs': removed_dirs, 'failed': failed,
+                    'files_kept': skipped_files,
                     'delete_files': delete_files})
 
 

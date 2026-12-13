@@ -22,15 +22,23 @@ func canReadDir(_ path: String) -> Bool {
     (try? FileManager.default.contentsOfDirectory(atPath: path)) != nil
 }
 
-/// 用户在安装器里选的原文件目录（壳启动时读这一份文件）
-func workdocsDir() -> String {
+/// 用户在安装器里选的原文件目录：一行一个，第一个是主目录（2026-12-13 起支持多个）。
+/// 这份文件是唯一来源——安装器写，壳和 Python 侧（docroots）都读它。
+func workdocsDirs() -> [String] {
     let f = SUP + "/知识库位置.txt"
+    var out: [String] = []
     if let s = try? String(contentsOfFile: f, encoding: .utf8) {
-        let v = s.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !v.isEmpty { return v }
+        for ln in s.split(separator: "\n") {
+            let v = ln.trimmingCharacters(in: .whitespacesAndNewlines)
+            if v.isEmpty || v.hasPrefix("#") { continue }
+            if !out.contains(v) { out.append(v) }
+        }
     }
-    return SUP + "/sources/workdocs"
+    return out.isEmpty ? [SUP + "/sources/workdocs"] : out
 }
+
+/// 主目录：网页上传的新文档落到这里，也是旧版"只有一个目录"时的那一个
+func workdocsDir() -> String { workdocsDirs()[0] }
 
 func portIsFree(_ port: Int) -> Bool {
     let fd = socket(AF_INET, SOCK_STREAM, 0)
@@ -157,7 +165,7 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         © \(KBBuild.year) \(KBBuild.owner) · 知识中枢
         微信 \(KBBuild.wechat)
 
-        资料目录：\(workdocsPath())
+        资料目录：\(workdocsDirs().joined(separator: "\n                 "))
         服务地址：http://127.0.0.1:\(port)/（只监听本机）
         """
         a.addButton(withTitle: "好")
@@ -302,7 +310,10 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         // 只起"我们自己的"服务：先清残留，再挑空闲端口（8765 被别的程序占着也照跑，不去抢）
         stopStale()
         port = pickPort(8765)
-        apiPort = pickPort(8766)
+        // 必须从 port+1 开始挑：两个 pickPort 各自从 8765/8766 往上找，当这两个端口
+        // 都被别的程序占着时会**同时**挑到同一个端口，结果 app 绑不上、壳显示的是
+        // API 的 JSON（2026-12-13 在开着开发实例的机器上实测踩到）。
+        apiPort = pickPort(port + 1)
         ownsService = true
 
         DispatchQueue.main.async {
@@ -316,14 +327,16 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         try? FileManager.default.createDirectory(atPath: wd, withIntermediateDirectories: true)
         // macOS 的「文稿/桌面/下载」是受保护目录。必须在 GUI 进程里先读一次，
         // 系统才会把授权弹窗弹给用户；让后台服务去读，只会卡死在 scandir（实测）。
-        if !canReadDir(wd) {
-            DispatchQueue.main.async { self.showPermissionPage(wd) }
+        // 多个目录时逐个要：任何一个没拿到权限，服务扫到它也会卡住。
+        for d in workdocsDirs() {
+            if canReadDir(d) { continue }
+            DispatchQueue.main.async { self.showPermissionPage(d) }
             for _ in 0..<30 {
                 Thread.sleep(forTimeInterval: 2)
-                if canReadDir(wd) { break }
+                if canReadDir(d) { break }
             }
-            if !canReadDir(wd) {
-                DispatchQueue.main.async { self.showPermissionPage(wd, denied: true) }
+            if !canReadDir(d) {
+                DispatchQueue.main.async { self.showPermissionPage(d, denied: true) }
                 return
             }
         }
@@ -331,6 +344,8 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         env["RAG_PORT"] = "\(port)"
         env["RAG_API_PORT"] = "\(apiPort)"
         env["RAG_WORKDOCS_DIR"] = wd
+        // 多目录：清单文件路径交给 Python（docroots 读它），第一行就是主目录
+        env["RAG_WORKDOCS_LIST"] = SUP + "/知识库位置.txt"
         p.environment = env
         let log = FileHandle(forWritingAtPath: SUP + "/logs/启动.log")
         if let l = log { l.seekToEndOfFile(); p.standardOutput = l; p.standardError = l }
@@ -340,9 +355,15 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         }
 
         // 3) 等健康（最多 90 秒）
+        //    认的是"我们自己的主站"：/health 只说明端口上有人应答，API 进程也满足；
+        //    /api/health 里带 owner/version，那是 app.py 独有的。
         for _ in 0..<180 {
-            if healthOK(port) {
-                DispatchQueue.main.async { self.loadUI() }
+            if healthOK(port) && isOurService(port) {
+                DispatchQueue.main.async {
+                    // 界面先出来，提取在后台跑（用户 2026-12-13：提取跟前台没关系）
+                    self.startIngestIfNeeded()
+                    self.loadUI()
+                }
                 return
             }
             Thread.sleep(forTimeInterval: 0.5)
@@ -351,6 +372,51 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
             .split(separator: "\n").suffix(6).joined(separator: "\n") ?? "（没有日志）"
         DispatchQueue.main.async {
             self.showError("等了 90 秒服务还没准备好。日志最后几行：\n\(tail)")
+        }
+    }
+
+    // ---------- 后台提取 ----------
+    /// 安装器保存目录后写下这个标记：壳看到就开始提取（一次），然后删掉。
+    static var pendingIngestFile: String { SUP + "/.待提取" }
+    /// 上次"看一眼有没有新文件"的时间；8 小时内不重复扫，免得每次开软件都吃 CPU
+    static var lastIngestFile: String { SUP + "/logs/.last_ingest" }
+
+    func startIngestIfNeeded() {
+        let fm = FileManager.default
+        let pending = fm.fileExists(atPath: Self.pendingIngestFile)
+        var due = pending
+        if !due {
+            if let a = try? fm.attributesOfItem(atPath: Self.lastIngestFile),
+               let d = a[.modificationDate] as? Date {
+                due = Date().timeIntervalSince(d) > 8 * 3600
+            } else {
+                due = true                 // 从来没跑过
+            }
+        }
+        guard due else { return }
+
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: SUP + "/mac/kbctl")
+        p.arguments = ["ingest"]           // kbctl 自己会 nohup 出后台进程后退出
+        var env = ProcessInfo.processInfo.environment
+        env["RAG_WORKDOCS_DIR"] = workdocsDir()
+        env["RAG_WORKDOCS_LIST"] = SUP + "/知识库位置.txt"
+        env["RAG_DATA_DIR"] = SUP + "/data"
+        p.environment = env
+        let logPath = SUP + "/logs/提取.log"
+        if !fm.fileExists(atPath: logPath) { fm.createFile(atPath: logPath, contents: nil) }
+        if let h = FileHandle(forWritingAtPath: logPath) {
+            h.seekToEndOfFile()
+            p.standardOutput = h
+            p.standardError = h
+        }
+        do {
+            try p.run()
+            if pending { try? fm.removeItem(atPath: Self.pendingIngestFile) }
+            try? "\(Date().timeIntervalSince1970)"
+                .write(toFile: Self.lastIngestFile, atomically: true, encoding: .utf8)
+        } catch {
+            // 拉不起来就留着标记，下次启动再试；绝不因为提取失败挡住用户用软件
         }
     }
 

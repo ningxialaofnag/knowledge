@@ -35,8 +35,11 @@ mkdir -p "$KB_LOG_DIR" "$KB_DATA_DIR" "$KB_SOURCES_DIR" 2>/dev/null
 #   正式安装：$KB_RUNTIME_DIR/venv + $KB_RUNTIME_DIR/models（指向 Application Support，
 #            避免往 /Applications 里写东西）
 export KB_RUNTIME_DIR="${KB_RUNTIME_DIR:-$KB_ROOT/runtime}"
+# 注意判的是"模型文件在不在"，不是"目录在不在"：runtime/models 可能只是一个空目录
+# （安装中途失败/只建了目录），只看目录会让 RAG_ONNX_MODEL 指到一个不存在的文件，
+# 入库在 warmup 阶段直接 NoSuchFile（2026-12-13 实测踩到）。
 if [ -z "${KB_MODELS_DIR:-}" ]; then
-  if [ -d "$KB_RUNTIME_DIR/models" ]; then KB_MODELS_DIR="$KB_RUNTIME_DIR/models"
+  if [ -f "$KB_RUNTIME_DIR/models/onnx/bge-small-zh-v1.5.onnx" ]; then KB_MODELS_DIR="$KB_RUNTIME_DIR/models"
   else KB_MODELS_DIR="$KB_ROOT/models"; fi
 fi
 export KB_MODELS_DIR

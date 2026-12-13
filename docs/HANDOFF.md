@@ -1,4 +1,56 @@
 # 知识中枢 · 交接单（HANDOFF）
+更新时间：**2026-12-13 13:40**（lead 接续）　｜　写单原因：**原文件目录可以指定多个 + 选目录保存即后台提取**（S-115）——用户要"加号"加多个目录，安装器保存目录那一刻就在后台开始提取、安装结束、主页自己打开；顺带补上 macOS 版 Office 解析依赖（缺它们 Word 一份都进不来）与壳的端口冲突。
+
+## 多个原文件目录 + 保存即提取 2026-12-13 13:40（S-115，分支 macos）
+
+用户这一轮的三条（原话）：
+> 「既然这个目录是源文件，不影响我们的知识库的库文件，那我们就可以指定多个目录……做一个加号。」
+> 「只要用户选择了目录点保存就开始提取，这个肯定不要单独搞一个开始提取。」
+> 「他开始提取以后，这个安装就结束了，然后就打开了主页。提取工作是在后台进行的，而不是在前台。」
+
+**落法**：
+| 要的效果 | 怎么落 | 在哪 |
+|---|---|---|
+| 目录可以多个、加号添加 | 配置页从"一个路径"改成清单：每行一个目录，`＋ 添加目录…`（系统面板可一次选多个）、每行 `－` 移除；第一行标「主目录」，其余标「只读」 | `Installer.swift` `folderCard` / `chooseDataRoot` / `removeRoot` |
+| 源文件只读、库文件不动 | 主目录承接网页上传/新建；附加来源**只读**：只提取，不改名、不删除；索引数据仍在 `…/知识中枢/data` | `docroots.py` 头注释 + `app.py` 删除分支 |
+| 保存即提取 | 目录保存成功 + 模型已存 → 写 `…/知识中枢/.待提取` → 打开「知识中枢.app」→ 1.8 秒后安装器自己关掉 | `Installer.swift` `finishIfReady` |
+| 提取在后台，跟前台无关 | 壳启动、健康通过后先显示界面，再 `kbctl ingest`：`nohup nice -n 10 … bulk_ingest.py --threads 2`，单实例（pid + bulk_ingest 自己的文件锁）；首页靠 `/api/ingest/progress` 显示进度 | `AppShell.swift` `startIngestIfNeeded` / `mac/kbctl ingest` |
+| 以后新放的文件也会被提取 | 每次启动壳检查 `logs/.last_ingest`：距上次 >8 小时就再扫一遍（增量：库里有的跳过） | `AppShell.swift` |
+| 路径解析只有一个入口 | 新增 `docroots.py`：`roots()/rel_of()/abs_of()/walk()`。单目录时 rel 与改造前**逐字一致**（NAS 旧库不用迁移）；多目录时附加来源 rel 带「标签/」前缀，标签重名自动 `-2`；父子重叠只留父 | `docroots.py`（新增 300 行） |
+
+**改到的模块**（都改成走 docroots）：`insights.py`（文档清单/统计）、`bulk_ingest.py`（扫描/OCR 队列/判重）、`fast_compile.py`（知识页候选）、`unlisted.py`（下架名单）、`content_guard.py`（同内容守卫，新增可选 `abs_of/rel_of` 参数，旧调用不变）、`app.py`（文档数/来源存在性/重处理/删除）。
+
+**顺手修的两个真 bug**：
+1. **macOS 版缺 Office 解析依赖**：`.docx` 入库直接 `No module named 'docx'`，用户最常用的 Word 一份都进不来（导出 Word、.docx 预览同样起不来）。已在 `deploy/requirements-mac.txt` 补 `python-docx / openpyxl / python-pptx / mammoth`，并在开发 venv + runtime venv 实测。
+2. **壳的两个端口会撞**：`pickPort(8765)` 与 `pickPort(8766)` 各自往上找，8765/8766 都被占时**同时挑到 8767**，结果 app 绑不上、壳里显示的是 API 的 JSON。改成 `apiPort = pickPort(port+1)`，健康判定改用 `/api/health`（带 owner/version 的那个）。
+
+**证据（实跑）**：
+- `tests/test_docroots.py`：22 项全过（单目录 rel 不变 / 前缀可逆 / 标签冲突 / 父子重叠 / 文件被挪走）。
+- 多目录入库（临时数据目录）：3 篇 → `wiki.all_sources() = ['主文档.md','来源A/来源文档.md','来源A/附加目录文档.pdf']`，检索能同时命中两边。
+- 安装机（`~/Applications/知识中枢.app` + `知识库位置.txt` 两行）：壳启动后 `logs/提取.log` 记 `[kbctl] 提取已在后台开始 … 目录=/tmp/kb-multi/主`，`logs/ingest.log` 收尾 `成功=3 … 向量库来源=3`；`/api/doc_inventory` 里出现 `来源A/附加目录文档.pdf`（`domain=来源A`）。
+- 只读语义：`POST /api/docs/delete {"paths":["来源A/附加目录文档.pdf"],"delete_files":true}` → `deleted=1`、`files_kept` 列出该文件、磁盘上文件仍在。
+- 端口：修复后 `lsof` 显示 `app.py@8767`、`api_server.py@8768`（此前两个都挑 8767）。
+- Office：加依赖前 `[✗] …docx | No module named 'docx'`；加后 `[✓] 13块`，`.xlsx` 成功，`.pptx` 解析出 28 字（是"过短"守卫，不是解析失败），`doc_preview.render(docx)` 产出 30,491 字节 HTML。
+- DMG：`dist/知识中枢-0.0.52-macOS.dmg`，27MB（payload 38MB + 安装器 1.8MB），签名自检通过。
+
+**没验到的（下一任先做这个）**：
+1. **安装器配置页的多目录 UI 没点过**：这台机器当时锁屏，截不了图也点不了。
+   shell 侧读多行清单已实测（就是安装器写的那份格式），但 `＋ 添加目录…` / `－` /
+   保存后自动关窗这条**人机路径**需要真机点一遍再交。
+2. **`.pptx` 只有 28 字**：PPT 的正文字少时会被"过短"守卫判失败并永久跳过
+   （`failed_docs.json`）。要不要给 `.pptx` 单独放宽下限，待定。
+3. `test_health_fast` 在 Mac 上仍报 `rss_mb: null`（`/proc` 不存在，`plat.rss_mb()` 对
+   服务进程没接上）；`test_output_dir` 报找不到中文字体（`tools/diagram.py` 只认
+   Noto/文泉驿）；`test_t47_ocr_env` 是 Linux 专用（要 paddle）。都是 **macOS 旧账**，
+   不是这一轮引入的。
+
+**坑**：
+- 本机 `pip` 装依赖会连清华源；`python-docx` 装进开发 venv 后，`tests/test_doc_path`、
+  `tests/test_output_dir` 原先"缺包"的失败会变成真正的断言失败——别被吓到。
+- macOS 没有 `timeout`，批量跑测试别套 `timeout 180`（会全报 FAIL，实际是 127）。
+- 改 `Installer.swift` 时别同时跑 `build.sh`：swiftc 会报
+  `input file was modified during the build`。
+
 更新时间：**2026-12-13 13:20**（lead 接续）　｜　写单原因：macOS **安装→配置→启动闭环**（S-114）——装完先配置（模型端点/Key 测试通过才可保存、原文件目录选择后保存），启动改为 **WKWebView 原生壳**（不再开浏览器、自动挑端口、关窗即停），并修全新安装把 venv/models 落进代码目录的错；其上 macOS DMG 原生安装器（S-113）；再上 macOS 安装链路（S-110~S-112）——包内只装自己的代码；再上 0.0.51 模型探针假阴性修复（S-105）；0.0.50 左下角只留版权；0.0.49 署名更正为方志宁 + 微信；0.0.48 全站加版权与归属；再上 0.0.47 同事机同步 0.0.46、0.0.46 对话页正文列可拖宽、0.0.45 侧栏可拖宽、0.0.44 去副标题、0.0.43 两窗合一、0.0.41 微信编号切换、0.0.40 交付目录共享、0.0.39 侧栏改名、0.0.38 手机浮层、0.0.37 办公助手页、0.0.36 技能加载、0.0.35 会用技能、0.0.34 微信扫码、0.0.33 看护清单、0.0.32/0.0.31 第三轮、0.0.30 审计、0.0.29 全量审计。
 
 

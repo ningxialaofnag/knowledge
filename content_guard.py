@@ -99,14 +99,18 @@ def flush_cache():
         _save_cache(_CACHE)
 
 
-def indexed_sizes(root, sources):
+def indexed_sizes(root, sources, abs_of=None):
     """把「库里已有的来源」按大小分组：{size: [绝对路径]}。
 
     只 stat 不读内容——6848 个文件约 100ms，换来「大小唯一就完全不用读盘」。
+
+    abs_of：rel -> 绝对路径的解析函数。原文件目录可以有多个（docroots），
+    那种情况下 rel 带「标签/」前缀，不能直接 os.path.join(root, rel)。
     """
     out = {}
+    resolve = abs_of or (lambda rel: os.path.join(root, rel))
     for rel in sources:
-        p = os.path.join(root, rel)
+        p = resolve(rel)
         try:
             st = os.stat(p)
         except OSError:
@@ -117,8 +121,11 @@ def indexed_sizes(root, sources):
     return out
 
 
-def find_dup(abs_path, size, size_map, root):
-    """返回库里与它内容相同的那个来源（相对路径）；没有则 None。"""
+def find_dup(abs_path, size, size_map, root, rel_of=None):
+    """返回库里与它内容相同的那个来源（相对路径）；没有则 None。
+
+    rel_of：绝对路径 -> rel 的解析函数（多目录时由 docroots 提供）。
+    """
     if size <= 0:                 # 空文件不参与判重，免得把一堆 0 字节互相认成重复
         return None
     twins = size_map.get(size) or []
@@ -132,7 +139,8 @@ def find_dup(abs_path, size, size_map, root):
             continue
         if cached_sha(t) == h:
             try:
-                return os.path.relpath(t, root).replace(os.sep, '/')
-            except ValueError:
+                rel = rel_of(t) if rel_of else os.path.relpath(t, root).replace(os.sep, '/')
+                return rel if rel is not None else t
+            except (ValueError, TypeError):
                 return t
     return None

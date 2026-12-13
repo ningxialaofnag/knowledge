@@ -19,6 +19,7 @@ import threading
 import collections
 
 import config
+import docroots
 import rag_utils as ru
 import wiki_engine as wiki
 import wiki_compiler as wc
@@ -73,6 +74,11 @@ def _domain(top, rel=''):
 
 
 def _rel(path):
+    # 原文件目录可能不止一个（docroots）：统一走同一个解析入口，
+    # 否则多目录时附加来源的 rel 会带上一层「标签/」，与库里存的 source 对不上。
+    r = docroots.rel_of(path)
+    if r is not None:
+        return r
     try:
         return os.path.relpath(path, config.WORKDOCS_DIR)
     except ValueError:
@@ -80,38 +86,32 @@ def _rel(path):
 
 
 def _scan_workdocs():
-    """扫描 sources/workdocs, 跳过 0 字节/隐藏文件/临时文件。"""
+    """扫描全部原文件目录（主目录 + 只读来源），跳过 0 字节/隐藏文件/临时文件。"""
     out = []
-    root = config.WORKDOCS_DIR
-    for dp, dns, fns in os.walk(root):
-        dns[:] = sorted(d for d in dns if not d.startswith(('_', '.')))
-        top = os.path.relpath(dp, root).split(os.sep)[0] if dp != root else ''
-        for fn in fns:
-            if fn.startswith('~$') or fn.startswith('.'):
-                continue
-            if not fn.lower().endswith(CANDIDATE_EXTS):
-                continue
-            p = os.path.join(dp, fn)
-            try:
-                st = os.stat(p)
-            except OSError:
-                continue
-            if st.st_size == 0:
-                continue
-            rel = os.path.relpath(p, root)
-            ext = os.path.splitext(fn)[1].lower().lstrip('.')
-            out.append({
-                'path': rel,
-                'name': fn,
-                'ext': ext,
-                'type': ext.upper(),
-                'domain': _domain(top, rel),
-                'folder': os.path.dirname(rel),
-                'size': st.st_size,
-                'size_text': _size_text(st.st_size),
-                'updated': time.strftime('%Y-%m-%d %H:%M', time.localtime(st.st_mtime)),
-                'mtime': st.st_mtime,
-            })
+    for p, rel in docroots.walk():
+        fn = os.path.basename(p)
+        if not fn.lower().endswith(CANDIDATE_EXTS):
+            continue
+        try:
+            st = os.stat(p)
+        except OSError:
+            continue
+        if st.st_size == 0:
+            continue
+        top = rel.split('/')[0] if '/' in rel else ''
+        ext = os.path.splitext(fn)[1].lower().lstrip('.')
+        out.append({
+            'path': rel,
+            'name': fn,
+            'ext': ext,
+            'type': ext.upper(),
+            'domain': _domain(top, rel),
+            'folder': os.path.dirname(rel),
+            'size': st.st_size,
+            'size_text': _size_text(st.st_size),
+            'updated': time.strftime('%Y-%m-%d %H:%M', time.localtime(st.st_mtime)),
+            'mtime': st.st_mtime,
+        })
     out.sort(key=lambda x: (-x['mtime'], x['name']))
     return out
 
@@ -225,7 +225,7 @@ def inventory(force=False):
             d['status_note'] = '已抽取知识，待补向量索引'
         elif rel in failed:
             d['status'] = 'failed'
-            a = attempts.get(os.path.join(config.WORKDOCS_DIR, rel), 0) if isinstance(attempts, dict) else 0
+            a = attempts.get(docroots.abs_of(rel), 0) if isinstance(attempts, dict) else 0
             d['progress'] = min(90, 20 + int(a) * 20)
             d['status_note'] = f'解析失败（已重试 {a}/3 次）'
         else:
@@ -498,7 +498,7 @@ def compute_eval():
     valid_src = 0
     for p in pages:
         src = p.get('source')
-        if src and os.path.isfile(os.path.join(config.WORKDOCS_DIR, src)):
+        if src and os.path.isfile(docroots.abs_of(src)):
             valid_src += 1
     a4 = round(valid_src / max(len(pages), 1) * 100) if pages else 0
     # a5 忠于证据: 质量校验平均分

@@ -217,10 +217,14 @@ final class Model: ObservableObject {
     @Published var cfgDiag = ""
     @Published var folderOK = false
     @Published var folderMsg = ""
-    @Published var pendingRoot = ""
+    /// 待保存的目录清单。第一行=主目录（上传/新建/删除都在它里面），其余只读。
+    /// 用户 2026-12-13：「这个目录是源文件，不影响知识库的库文件，
+    /// 那我们就可以指定多个目录。」所以这里从"一个路径"改成"一串路径"。
+    @Published var pendingRoots: [String] = []
+    @Published var savedRoots: [String] = []
     @Published var folderSaved = false
     var canSaveFolder: Bool {
-        !pendingRoot.isEmpty && pendingRoot != dataRoot
+        !pendingRoots.isEmpty && pendingRoots != savedRoots
     }
 
     /// 常见地址只用来一键填写端点，不限定用户只能用这几家（任何 OpenAI 兼容服务都行）
@@ -469,10 +473,9 @@ final class Model: ObservableObject {
             let wd = self.dataRoot.isEmpty ? Self.defaultWorkdocs() : self.dataRoot
             do {
                 try fm.createDirectory(atPath: wd, withIntermediateDirectories: true)
-                // 没有写过"知识库位置.txt"就先写默认值；壳启动时读它
-                if !fm.fileExists(atPath: Self.workdocsFile) {
-                    try (wd + "\n").write(toFile: Self.workdocsFile, atomically: true, encoding: .utf8)
-                }
+                // 这里**不写**「知识库位置.txt」：写了就等于替用户"选过了"，
+                // 配置页的「保存」会一直是灰的（2026-12-13 实测踩到）。
+                // 壳在文件不存在时就按默认目录启动，缺的那一步由用户在配置页自己点。
             } catch {
                 self.onMain { self.log.feed("建资料目录失败：\(error.localizedDescription)\n") }
                 okAll = false
@@ -576,13 +579,23 @@ final class Model: ObservableObject {
         loadConfig()
     }
 
-    /// 原文件目录只认这一份文件（唯一来源，改别处都不算数）
+    /// 原文件目录只认这一份文件（唯一来源，改别处都不算数）：
+    /// 一行一个目录，第一行是主目录。空行/以 # 开头的行忽略。
     func readLauncherRoot() {
+        var roots: [String] = []
         if let s = try? String(contentsOfFile: Self.workdocsFile, encoding: .utf8) {
-            let v = s.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !v.isEmpty { dataRoot = v }
+            for ln in s.split(separator: "\n") {
+                let v = ln.trimmingCharacters(in: .whitespacesAndNewlines)
+                if v.isEmpty || v.hasPrefix("#") { continue }
+                if !roots.contains(v) { roots.append(v) }
+            }
         }
-        if dataRoot.isEmpty { dataRoot = Self.defaultWorkdocs() }
+        if roots.isEmpty { roots = [Self.defaultWorkdocs()] }
+        let hasFile = FileManager.default.fileExists(atPath: Self.workdocsFile)
+        pendingRoots = roots
+        savedRoots = hasFile ? roots : []      // 没保存过时留空，否则「保存」永远是灰的
+        dataRoot = roots[0]
+        folderSaved = hasFile
     }
 
     // ---------- 模型服务：读已有 ----------
@@ -598,6 +611,7 @@ final class Model: ObservableObject {
             self.onMain {
                 guard let o = obj else { self.cfgMsg = ""; return }
                 self.configured = (o["configured"] as? Bool) ?? false
+                self.freshSetup = !self.configured        // 配过的人回来改，不替他关窗口
                 if let b = o["baseUrl"] as? String, !b.isEmpty { self.endpoint = b }
                 if let m2 = o["model"] as? String, !m2.isEmpty { self.modelName = m2 }
                 if self.configured {
@@ -694,6 +708,7 @@ final class Model: ObservableObject {
                 self.apiKey = ""          // 已加密落盘，界面不再留明文
                 self.testPassed = false   // 再次修改要重新测
                 self.testedSig = ""
+                self.finishIfReady()      // 目录已经保存过的话，这里直接开始提取并打开主页
             }
         }
     }
@@ -743,33 +758,59 @@ final class Model: ObservableObject {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
-        panel.allowsMultipleSelection = false
+        panel.allowsMultipleSelection = true           // 一次可以选好几个目录
         panel.canCreateDirectories = true
-        panel.prompt = "选择"
-        panel.message = "选择存放你文档的文件夹。知识中枢只从这里读原文件去提取，不改名、不删除。"
-        let cur = pendingRoot.isEmpty ? (dataRoot.isEmpty ? Self.defaultWorkdocs() : dataRoot) : pendingRoot
+        panel.prompt = "添加"
+        panel.message = "选择存放你文档的文件夹，可以一次选多个。知识中枢只读取、只提取，不改名、不删除。"
+        let cur = pendingRoots.first ?? Self.defaultWorkdocs()
         panel.directoryURL = URL(fileURLWithPath: cur)
-        guard panel.runModal() == .OK, let u = panel.url else { return }
-        pendingRoot = u.path
+        guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
+        var added = 0, skipped = 0
+        for u in panel.urls {
+            let p = u.path
+            if pendingRoots.contains(p) { skipped += 1; continue }
+            // 父子目录同时加：同一份文件会被提取两遍，所以后加的跳过（主目录永远保留）
+            if pendingRoots.contains(where: { p.hasPrefix($0 + "/") || $0.hasPrefix(p + "/") }) {
+                skipped += 1
+                continue
+            }
+            pendingRoots.append(p)
+            added += 1
+        }
         folderSaved = false
         folderOK = false
-        folderMsg = "已选择，点「保存」生效。"
+        if added > 0 {
+            folderMsg = "已添加 \(added) 个目录，点「保存」生效。"
+        } else {
+            folderMsg = skipped > 0 ? "没加进去：它已经在清单里，或者和已选目录是父子关系。" : ""
+        }
+    }
+
+    /// 移除清单里的某个目录（第一个是主目录，移掉后第二个自动接任）
+    func removeRoot(_ path: String) {
+        pendingRoots.removeAll { $0 == path }
+        folderSaved = false
+        folderOK = false
+        folderMsg = pendingRoots.isEmpty ? "至少留一个目录。" : "已移除，点「保存」生效。"
     }
 
     func saveDataRoot() {
         guard canSaveFolder else { return }
-        let path = pendingRoot
-        do {
-            try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
-        } catch {
-            folderOK = false
-            folderMsg = "这个目录建不了：\(error.localizedDescription)。换一个试试。"
-            return
+        let roots = pendingRoots
+        for p in roots {
+            do {
+                try FileManager.default.createDirectory(atPath: p, withIntermediateDirectories: true)
+            } catch {
+                folderOK = false
+                folderMsg = "这个目录建不了：\(error.localizedDescription)。换一个试试。"
+                return
+            }
         }
-        dataRoot = path
+        dataRoot = roots[0]
         do {
             try FileManager.default.createDirectory(atPath: KB.support, withIntermediateDirectories: true)
-            try (path + "\n").write(toFile: Self.workdocsFile, atomically: true, encoding: .utf8)
+            let text = roots.joined(separator: "\n") + "\n"
+            try text.write(toFile: Self.workdocsFile, atomically: true, encoding: .utf8)
         } catch {
             folderOK = false
             folderMsg = "写「知识库位置.txt」失败：\(error.localizedDescription)"
@@ -778,11 +819,44 @@ final class Model: ObservableObject {
         if Self.writeLauncherFile(root: KB.support) {
             folderOK = true
             folderSaved = true
-            pendingRoot = ""
-            folderMsg = "已保存。启动后它就是这个知识库的原文件目录。"
+            savedRoots = roots
+            let extra = roots.count > 1 ? "（\(roots.count) 个目录，第一个是主目录）" : ""
+            folderMsg = "已保存\(extra)。启动后它们就是这个知识库的原文件目录。"
+            finishIfReady()
         } else {
             folderOK = false
             folderMsg = "保存失败（写启动器出错）。再点一次；还不行就回清单点「重建」。"
+        }
+    }
+
+    // ---------- 收尾：目录一保存就开始提取，安装随即结束、打开主页 ----------
+    // 用户 2026-12-13 明确：不要单独的「开始提取」按钮，用户不理解；
+    // 选目录→保存→后台开始提取→安装结束→打开主页，提取跟前台无关。
+    static var pendingIngestFile: String { KB.support + "/.待提取" }
+    /// 只有"第一次配置"才自动收尾；已经用起来的人回来改目录，不替他关窗口
+    @Published var freshSetup = true
+
+    func finishIfReady() {
+        guard freshSetup else { return }
+        guard configured || savedOK else {
+            folderMsg = "目录已保存。还差上面的 ① 模型服务——把它也保存了，就会开始提取并打开主页。"
+            return
+        }
+        // 模型存了但目录还没保存过：不能替用户按默认目录开工，等他选
+        guard folderSaved else {
+            folderMsg = "模型服务已保存。还差 ② 原文件目录——选好后点「保存」，就会开始提取并打开主页。"
+            return
+        }
+        do {
+            try (dataRoot + "\n").write(toFile: Self.pendingIngestFile, atomically: true, encoding: .utf8)
+        } catch {
+            folderMsg = "目录已保存，但写「待提取」标记失败：\(error.localizedDescription)"
+            return
+        }
+        folderMsg = "已保存。正在把这里的文档提取入库（后台进行，不挡你用软件），马上打开主页。"
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            NSWorkspace.shared.open(URL(fileURLWithPath: KB.launcher))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { NSApp.terminate(nil) }
         }
     }
 
@@ -1177,7 +1251,7 @@ struct ContentView: View {
                 Text("知识中枢 · 第一次配置").font(.system(size: 19, weight: .semibold))
                 Text(m.configured
                      ? "这台机器已经配置过模型服务。要换 Key 就改完再保存一次，否则直接启动。"
-                     : "程序装好了。让软件能干活还差两样：模型服务、资料目录。模型先「测试连接」，通过了「保存」才会亮。")
+                     : "程序装好了。还差两样：① 模型服务 ② 原文件目录（可以加多个）。模型先「测试连接」，通过了「保存」才亮；目录保存后会自动开始提取，然后结束安装、打开主页。")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -1295,43 +1369,75 @@ struct ContentView: View {
     }
 
     private var folderCard: some View {
-        let shown = m.pendingRoot.isEmpty ? (m.dataRoot.isEmpty ? Model.defaultWorkdocs() : m.dataRoot) : m.pendingRoot
+        let roots = m.pendingRoots
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Text("② 原文件目录（你自己的文档放这里）").font(.system(size: 13, weight: .semibold))
                 Spacer()
-                if m.folderSaved {
+                if m.folderSaved && m.pendingRoots == m.savedRoots {
                     Text("已保存").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.green)
-                } else if !m.pendingRoot.isEmpty {
+                } else if !m.pendingRoots.isEmpty {
                     Text("待保存").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.orange)
                 }
             }
-            Text("把现有文档整理成一个文件夹，在这里选择它。以后新加的文件也放这个文件夹——知识中枢只从这里读原文件去提取，不改名、不删除、不搬走。")
+            Text("把文档整理好放在这些文件夹里——可以加多个（点「＋ 添加目录」）。知识中枢只读取、只提取，不改名、不删除、不搬走；以后新放进来的文件也会被提取。")
                 .font(.system(size: 10.5)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            HStack(spacing: 10) {
-                Text(shown)
-                    .font(.system(size: 11.5, design: .monospaced))
-                    .lineLimit(1).truncationMode(.middle)
-                    .padding(.vertical, 7).padding(.horizontal, 9)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(spacing: 6) {
+                if roots.isEmpty {
+                    Text("还没有选目录。")
+                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 8)
+                }
+                ForEach(Array(roots.enumerated()), id: \.element) { idx, path in
+                    HStack(spacing: 8) {
+                        Text(idx == 0 ? "主目录" : "只读")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(idx == 0 ? Color.white : Color.secondary)
+                            .padding(.horizontal, 7).padding(.vertical, 2)
+                            .background(RoundedRectangle(cornerRadius: 5)
+                                .fill(idx == 0 ? Color.accentColor : Color.black.opacity(0.10)))
+                        Text(path)
+                            .font(.system(size: 11.5, design: .monospaced))
+                            .lineLimit(1).truncationMode(.middle)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
+                        Button {
+                            m.removeRoot(path)
+                        } label: {
+                            Image(systemName: "minus.circle.fill")
+                                .font(.system(size: 14))
+                                .foregroundStyle(Color.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .help(idx == 0 && roots.count > 1 ? "移除后，下一个目录成为主目录" : "从清单里移除")
+                    }
+                    .padding(.vertical, 6).padding(.horizontal, 8)
                     .background(RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.06)))
-                    .textSelection(.enabled)
+                }
+            }
+
+            HStack(spacing: 10) {
                 Button {
                     m.chooseDataRoot()
                 } label: {
-                    Text("选择目录…").frame(minWidth: 96)
+                    Label("添加目录…", systemImage: "plus")
+                        .frame(minWidth: 108)
                 }
                 .controlSize(.large)
                 Button {
                     m.saveDataRoot()
                 } label: {
-                    Text("保存").frame(minWidth: 72)
+                    Text("保存").frame(minWidth: 84)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .disabled(!m.canSaveFolder)
+                Spacer()
+                Text("第一个是主目录（网页上传的新文档进这里）；其余是只读来源")
+                    .font(.system(size: 10)).foregroundStyle(.tertiary)
             }
 
             if !m.folderMsg.isEmpty {
@@ -1341,7 +1447,7 @@ struct ContentView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            Text("索引和检索数据不放在这个文件夹里，它们在程序自己的目录：\(KB.support)/data —— 所以你的文件夹里只有你自己的文档。")
+            Text("索引和检索数据不放在这些文件夹里，它们在程序自己的目录：\(KB.support)/data —— 所以你的文件夹里只有你自己的文档。")
                 .font(.system(size: 10)).foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }

@@ -93,6 +93,7 @@ os.environ.setdefault('PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK', 'True')
 import paddle_boot  # noqa: E402
 
 import config
+import docroots
 import doc_repair
 import plat
 import rag_utils as ru
@@ -465,6 +466,11 @@ def normalize_text(text):
 
 
 def rel_of(path):
+    # 原文件目录可能不止一个（docroots）：主目录之外的来源，rel 会带「标签/」前缀。
+    # 库里存的、去重用的、分片映射用的都是这个 rel，所以只在这一个地方解析。
+    rel = docroots.rel_of(path)
+    if rel is not None:
+        return rel
     rel = os.path.relpath(os.path.abspath(path), WORKDOCS)
     return rel.replace(os.sep, '/')
 
@@ -1301,26 +1307,20 @@ class BulkIngest:
             _unlisted = _unl.load()
         except Exception:
             _unlisted = {}
-        for dp, dns, fns in os.walk(WORKDOCS):
-            dns[:] = sorted(d for d in dns if not d.startswith('_'))
-            for fn in sorted(fns):
-                if fn.startswith('~$') or fn.startswith('.'):
-                    continue
-                ext = os.path.splitext(fn)[1].lower()
-                if ext not in EXTS:
-                    continue
-                p = os.path.join(dp, fn)
-                if _unlisted:
-                    rel = os.path.relpath(p, WORKDOCS).replace(os.sep, '/')
-                    if rel in _unlisted:
-                        continue
-                try:
-                    size = os.path.getsize(p)
-                except OSError:
-                    continue
-                if size <= 0:
-                    continue
-                out.append((p, ext, size))
+        for p, rel in docroots.walk():
+            fn = os.path.basename(p)
+            ext = os.path.splitext(fn)[1].lower()
+            if ext not in EXTS:
+                continue
+            if _unlisted and rel in _unlisted:
+                continue
+            try:
+                size = os.path.getsize(p)
+            except OSError:
+                continue
+            if size <= 0:
+                continue
+            out.append((p, ext, size))
         return out
 
     def ensure_shard_map(self):
@@ -1494,7 +1494,7 @@ class BulkIngest:
         if st is None:
             try:
                 import content_guard as _cg
-                st = (_cg, _cg.indexed_sizes(WORKDOCS, self.db_sources))
+                st = (_cg, _cg.indexed_sizes(WORKDOCS, self.db_sources, abs_of=docroots.abs_of))
             except Exception as e:            # noqa: BLE001
                 log(f'[warn] 同内容守卫不可用，按原样继续: {e}')
                 st = (None, None)
@@ -1504,7 +1504,7 @@ class BulkIngest:
             return None
         try:
             size = os.path.getsize(path)
-            twin = cg.find_dup(path, size, size_map, WORKDOCS)
+            twin = cg.find_dup(path, size, size_map, WORKDOCS, rel_of=docroots.rel_of)
         except OSError:
             return None
         except Exception as e:                # noqa: BLE001
@@ -1779,7 +1779,7 @@ class BulkIngest:
         log(f'[ocr] 开始处理 OCR 队列：{len(queue)} 份（单进程串行，OCR 线程 {THREADS}，缓存 {os.environ.get("PADDLE_HOME")}）')
         todo = []
         for rel in queue:
-            p = os.path.join(WORKDOCS, rel)
+            p = docroots.abs_of(rel)
             if not os.path.exists(p):
                 self.ocrq.pop(rel)
                 continue
@@ -2128,13 +2128,9 @@ class BulkIngest:
 # ---------------------------------------------------------------------------
 def print_status():
     all_files = []
-    for dp, dns, fns in os.walk(WORKDOCS):
-        dns[:] = [d for d in dns if not d.startswith('_')]
-        for fn in fns:
-            if fn.startswith('~$') or fn.startswith('.'):
-                continue
-            if os.path.splitext(fn)[1].lower() in EXTS:
-                all_files.append(os.path.join(dp, fn))
+    for p, _rel in docroots.walk():
+        if os.path.splitext(p)[1].lower() in EXTS:
+            all_files.append(p)
     db = set()
     chunks = 0
     try:

@@ -24,6 +24,7 @@ if BASE not in sys.path:
     sys.path.insert(0, BASE)
 
 import config                     # noqa: E402
+import docroots                   # noqa: E402
 import rag_utils as ru            # noqa: E402
 
 UNLISTED_FILE = os.path.join(config.DATA_DIR, 'unlisted.json')
@@ -72,7 +73,7 @@ def add(sources, by: str = 'web') -> dict:
         key = _norm(s)
         if not key or key in data:
             continue
-        abs_path = os.path.join(config.WORKDOCS_DIR, key)
+        abs_path = docroots.abs_of(key)
         size = None
         try:
             size = os.path.getsize(abs_path)
@@ -111,7 +112,6 @@ def _write(data: dict) -> None:
 def listing() -> list:
     d = load(force=True)
     rows = []
-    root = config.WORKDOCS_DIR
     for src, meta in sorted(d.items(), key=lambda kv: str((kv[1] or {}).get('at') or ''), reverse=True):
         meta = meta if isinstance(meta, dict) else {}
         rows.append({
@@ -119,7 +119,7 @@ def listing() -> list:
             'name': os.path.basename(src),
             'at': meta.get('at') or '',
             'size': meta.get('size'),
-            'file_exists': os.path.isfile(os.path.join(root, src)),
+            'file_exists': os.path.isfile(docroots.abs_of(src)),
         })
     return rows
 
