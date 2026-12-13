@@ -160,7 +160,7 @@ if [ "$INPLACE" = 1 ]; then
       cp -p "$SNAP/config/$(basename "$CFG")" "$CFG" 2>/dev/null \
         || cp -p "$(ls "$SNAP"/config/* 2>/dev/null | head -1)" "$CFG" 2>/dev/null || true
       chmod 600 "$CFG" 2>/dev/null || true
-      echo "  配置已还原：$CFG（旧的在 $CFG.bak-$STAMP）"
+      echo "  配置已还原：${CFG}（旧的在 ${CFG}.bak-${STAMP}）"
     else
       echo "  [提示] 没找到当前配置文件，快照里的在 $SNAP/config/"
     fi

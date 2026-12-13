@@ -88,7 +88,7 @@ if git commit -q -m "$MSG"; then
   H="$(git rev-parse --short HEAD)"
   echo
   echo "已提交 $H · $TITLE"
-  [ -n "$ISSUE" ] && echo "反查这条改动的代码：git show $H   （台账里写 Issue: ISSUES#$ISSUE）"
+  [ -n "$ISSUE" ] && echo "反查这条改动的代码：git show $H   （台账里写 Issue: ISSUES#${ISSUE}）"
   [ "$PROOF" != "未填（没有证据就是没修完）" ] || echo "提醒：证据一栏是空的。指不到一个数或一行日志，就不该说「已修复」。"
 else
   echo "提交失败（见上面的 git 输出）。"
