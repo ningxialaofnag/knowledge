@@ -41,32 +41,33 @@ cd "$ROOT" || exit 2
 # 三者的解析顺序必须和 mac/env.mac.sh 完全一致，否则会出现"命令行说有、界面说没有"：
 # 2026-12-13 实测——安装器被应用进程调起时（环境里已有 KB_RUNTIME_DIR），若只认
 # KB_RUNTIME_DIR/venv，就会看不到开发机 $ROOT/venv 里那套装好的环境。
+#
+# 2026-12-13 第二次实测修了一个真 bug：原来的兜底是「都没有 → $ROOT/venv」，
+# 于是全新安装（代码目录里本来就没有 venv）把 venv 和模型装进了**代码目录**，
+# 而安装报告的头两行写着「运行时目录 …/runtime」——界面在说假话。
+# 现在：已有的优先（runtime 先、代码目录后），都不存在就一律建在 runtime 下。
+# 开发机不受影响：仓库里本来就有 venv/ 和 models/，走「已有的」两枝。
 RUNTIME="${KB_RUNTIME_DIR:-$ROOT/runtime}"
 
-# venv：已有的优先（先正式安装布局，再仓库内开发布局），都没有才按布局新建
 if [ -n "${KB_VENV_DIR:-}" ]; then
   VENV="$KB_VENV_DIR"
 elif [ -x "$RUNTIME/venv/bin/python" ]; then
   VENV="$RUNTIME/venv"
 elif [ -x "$ROOT/venv/bin/python" ]; then
-  VENV="$ROOT/venv"
-elif [ -n "${KB_RUNTIME_DIR:-}" ]; then
-  VENV="$RUNTIME/venv"
+  VENV="$ROOT/venv"          # 开发仓库，或旧版安装器留下的位置
 else
-  VENV="$ROOT/venv"
+  VENV="$RUNTIME/venv"       # 全新安装：建在 runtime 下
 fi
 
-# 模型目录：同理，哪个已经装着就用哪个
+# 模型目录：同理，哪个已经装着就用哪个；都没有就建在 runtime 下
 if [ -n "${KB_MODELS_DIR:-}" ]; then
   MODEL_ROOT="$KB_MODELS_DIR"
 elif [ -d "$RUNTIME/models/onnx" ]; then
   MODEL_ROOT="$RUNTIME/models"
 elif [ -d "$ROOT/models/onnx" ]; then
   MODEL_ROOT="$ROOT/models"
-elif [ -n "${KB_RUNTIME_DIR:-}" ]; then
-  MODEL_ROOT="$RUNTIME/models"
 else
-  MODEL_ROOT="$ROOT/models"
+  MODEL_ROOT="$RUNTIME/models"
 fi
 CACHE="$RUNTIME/cache"
 PYDIR="$RUNTIME/python"

@@ -23,6 +23,12 @@ BUILD="$HERE/.build"
 VERSION="${VERSION:-$(grep -oE "VERSION = _env\('KB_VERSION', '[0-9.]+'\)" "$REPO/config.py" \
             | grep -oE "[0-9]+\.[0-9]+\.[0-9]+" | head -1)}"
 [ -n "$VERSION" ] || { echo "读不到版本号，用 VERSION=x.y.z 指定" >&2; exit 1; }
+# 署名/微信同样只认 config.py：安装器界面、DMG 说明、生成出来的 App 的
+# 「显示简介」都从这里取。抄第二份的那天，就是两处开始不一致的那天。
+OWNER="$(grep -oE "OWNER = _env\('KB_OWNER', '[^']+'\)" "$REPO/config.py" | sed "s/^.*', '//; s/')$//")"
+WECHAT="$(grep -oE "WECHAT = _env\('KB_WECHAT', '[^']*'\)" "$REPO/config.py" | sed "s/^.*', '//; s/')$//")"
+[ -n "$OWNER" ] || { echo "读不到作者名（config.py 里的 OWNER）" >&2; exit 1; }
+YEAR="$(date +%Y)"
 DMG="$OUT/知识中枢-$VERSION-macOS.dmg"
 
 # 不打进包的（数据、依赖、模型、git 历史、大文档）
@@ -32,23 +38,46 @@ EXCLUDES=(
   "*.pyc" ".DS_Store" "*.log" "*.tar.gz" "npm-debug.log*"
 )
 
-echo "▶ 版本 $VERSION"
+echo "▶ 版本 $VERSION  ·  © $YEAR $OWNER · 微信 $WECHAT"
 echo "▶ 清理"
 rm -rf "$BUILD"
 mkdir -p "$BUILD" "$OUT"
 rm -rf "$APP" "$DMG"
 
+# 把 config.py 里的版本/署名摊成 Swift 常量，交给安装器编译进去。
+# 为什么不在 Installer.swift 里写死：写死过 0.0.51，版本一升，生成出来的
+# 「知识中枢.app」显示的版本就和程序对不上，而且没人会想起来改第二处。
+cat > "$BUILD/BuildInfo.swift" <<SWIFT
+// 由 mac/installer/build.sh 生成 —— 不要手改。
+// 版本、作者、微信号的唯一来源是仓库根的 config.py。
+enum KBBuild {
+    static let version = "$VERSION"
+    static let owner = "$OWNER"
+    static let wechat = "$WECHAT"
+    /// 版权年份取构建当年，跨年不用改代码
+    static let year = "$YEAR"
+}
+SWIFT
+
 echo "▶ 编译（arm64 + x86_64 通用二进制）"
 swiftc -O -parse-as-library \
   -target arm64-apple-macosx13.0 \
-  -o "$BUILD/$EXEC.arm64" Installer.swift
+  -o "$BUILD/$EXEC.arm64" Installer.swift "$BUILD/BuildInfo.swift"
 echo "  ✓ arm64"
 swiftc -O -parse-as-library \
   -target x86_64-apple-macosx13.0 \
-  -o "$BUILD/$EXEC.x86_64" Installer.swift
+  -o "$BUILD/$EXEC.x86_64" Installer.swift "$BUILD/BuildInfo.swift"
 echo "  ✓ x86_64"
 lipo -create -output "$BUILD/$EXEC" "$BUILD/$EXEC.arm64" "$BUILD/$EXEC.x86_64"
 file "$BUILD/$EXEC"
+
+echo "▶ 编译桌面壳（WKWebView，在自家窗口里跑，不开浏览器）"
+swiftc -O -parse-as-library -target arm64-apple-macosx13.0 \
+  -o "$BUILD/KBShell.arm64" AppShell.swift "$BUILD/BuildInfo.swift"
+swiftc -O -parse-as-library -target x86_64-apple-macosx13.0 \
+  -o "$BUILD/KBShell.x86_64" AppShell.swift "$BUILD/BuildInfo.swift"
+lipo -create -output "$BUILD/KBShell" "$BUILD/KBShell.arm64" "$BUILD/KBShell.x86_64"
+echo "  ✓ 壳 $(du -h "$BUILD/KBShell" | cut -f1)"
 
 echo "▶ 组 App 包"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
@@ -69,6 +98,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
+  <key>CFBundleLocalizations</key><array><string>zh_CN</string><string>en</string></array>
+  <key>NSHumanReadableCopyright</key><string>© $YEAR $OWNER · 知识中枢 · 微信 $WECHAT</string>
 </dict></plist>
 PLIST
 
@@ -82,12 +114,15 @@ rsync -a "${RS[@]}" "$REPO/" "$APP/Contents/Resources/payload/"
 find "$APP/Contents/Resources/payload" -name "__pycache__" -type d -prune -exec rm -rf {} + 2>/dev/null || true
 find "$APP/Contents/Resources/payload" -name "*.pyc" -delete 2>/dev/null || true
 
+cp "$BUILD/KBShell" "$APP/Contents/Resources/payload/mac/KBShell"
+chmod +x "$APP/Contents/Resources/payload/mac/KBShell"
+
 chmod +x "$APP/Contents/Resources/payload/mac/"*.sh \
          "$APP/Contents/Resources/payload/mac/kbctl" \
          "$APP/Contents/Resources/payload/mac/install.sh" 2>/dev/null || true
 
 # 自检：核心文件在不在
-for f in app.py config.py mac/install.sh mac/kbctl deploy/requirements-mac.txt mac/env.mac.sh; do
+for f in app.py config.py mac/install.sh mac/kbctl mac/KBShell deploy/requirements-mac.txt mac/env.mac.sh; do
   [ -f "$APP/Contents/Resources/payload/$f" ] || { echo "✗ payload 缺文件：$f" >&2; exit 1; }
 done
 RSYNC_PY=$(find "$APP/Contents/Resources/payload" -name "*.py" | wc -l | tr -d ' ')
@@ -135,6 +170,10 @@ cat > "$STAGE/安装说明.txt" <<TXT
 界面上会就地展开三条处理办法 + 一条可以直接复制的命令。
 已经装好的部分不会重来，点「重试」从这一项接着走。
 完整日志：~/Library/Application Support/知识中枢/安装日志.txt
+
+----------------------------------------
+© $YEAR $OWNER · 知识中枢 v$VERSION
+微信 ${WECHAT}　有问题直接加微信
 TXT
 
 hdiutil create -volname "知识中枢 $VERSION" -srcfolder "$STAGE" \
