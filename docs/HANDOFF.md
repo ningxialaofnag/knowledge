@@ -1,6 +1,44 @@
 # 知识中枢 · 交接单（HANDOFF）
 更新时间：**2026-12-13 17:25**（0.0.57，已出包并发布）　｜　写单原因：0.0.56 之后的两件用户可见改动（打赏入口、页脚版权链接）当时没推版本号，本版补上编号，并把「用户可见改动必须递增修订号」写进 `AGENTS.md` 第 8 节、做成 `scripts/kb_ver.sh`。
 
+## 2026-12-13 18:20 fpk 真机安装打通（install-fpk 全流程验证）
+
+**结论**：飞牛包在 1.4 真机上从「上传 fpk → 应用中心安装 → 启动 → 网页/通道可用」走通，
+发行版里那个装不上的 fpk 已替换成验证过的 78,033,857 B 版本。
+
+**四个真因（都是实测出来的，不是猜的）**：
+
+1. **命令用错**：装 `.fpk` 要用 `appcenter-cli install-fpk <文件>`；`install-local -d <目录>`
+   是装「本地应用目录」，它会把目录包成 `payload/`，路径全不对。
+2. **install_init 不能落盘**：它在解包前、以应用用户身份运行，此时 `@appdata/@appconf`
+   还没创建（应用中心在之后创建并 chown）。在这一步 `mkdir` 必然 Permission denied。
+   现在 `install_init` 只记录，目录/配置/依赖全部放到 `install_callback`。
+3. **app.tgz 解到应用根，不是 target/**：载荷统一放 `kb/`，`TARGET=<app>/kb`。
+4. **venv 必须用绝对路径的 python3**：应用中心环境里用 PATH 相对名启动解释器会得到空
+   `sys.executable`，`python3 -m venv` 报 "Unable to determine path to the running Python
+   interpreter"。改成 `command -v python3` 的绝对路径后正常。
+
+**证据**（1.4，2026-12-13）：
+
+- `appcenter-cli install-fpk` → `[Info]Installation complete.`；
+- `appcenter-cli start kb-agent` 后 `/api/about` 返回 0.0.57、`/api/health` `status=ok`、
+  `GET /agent` 200；`/api/search` 200（空库返回 0 条）；
+- IM 通道 8767 `/health` `ok=true`，用的是系统 `nodejs_v22` v22.23.5；
+- 安装耗时：依赖（含 torch）约 2–4 分钟，venv 6.4 GB；
+- 验证完已 `uninstall kb-agent` 并清掉数据目录，8765 交还 `trim.knowledgehub`
+  （kb-app / kb-api / kb-gw 全 active）。测试机不再留重复应用。
+
+**发布包**：`kb-agent_0.0.57_all.fpk` 78,033,857 B（不含 Node；通道自动找
+`/vol*/@appcenter/nodejs_v22/bin/node`）。Gitee 附件 id 4129091，旧的坏包已删；
+发行版正文补了「真机验证」一段。
+
+**还没做**：
+
+- fpk **未签名**：安装时应用中心要手动确认一次「接受风险」。要消掉得用
+  `fnpack cert import` 导入开发者证书后重打。
+- **桌面图标/应用中心入口未验证**：这次只验了 `start` + 端口可达，没点过飞牛桌面图标。
+- 1.4 上交付用的仍是手工部署的 `trim.knowledgehub`；fpk 装的那份是并排测试后卸载的。
+
 ## 0.0.57 2026-12-13 17:25 首次双端出包：Gitee 发行版 v0.0.57
 
 **为什么有这一节**：代码版本推到 0.0.57 后，Gitee 首页的「发行版」还停在 0.0.52 —— 因为那一栏只认
@@ -9,7 +47,7 @@
 
 | 产物 | 大小 | 下载地址 |
 |---|---|---|
-| `kb-agent_0.0.57_all.fpk`（飞牛应用中心） | 70,527,407 B | <https://gitee.com/pcmsc/knowledge/releases/download/v0.0.57/kb-agent_0.0.57_all.fpk> |
+| `kb-agent_0.0.57_all.fpk`（飞牛应用中心，已真机验证） | 78,033,857 B | <https://gitee.com/pcmsc/knowledge/releases/download/v0.0.57/kb-agent_0.0.57_all.fpk> |
 | `知识中枢-0.0.57-macOS.dmg`（macOS 13+，通用二进制） | 20,589,469 B | <https://gitee.com/pcmsc/knowledge/releases/download/v0.0.57/知识中枢-0.0.57-macOS.dmg> |
 
 发行版页面：<https://gitee.com/pcmsc/knowledge/releases/tag/v0.0.57>（发行版 id 1446618）
@@ -43,12 +81,10 @@
 
 **还没做（下一任接手看这里）**：
 
-1. **飞牛 NAS 没升级**：`kevin@KFNAS:/vol2/@appdata/trim.knowledgehub/rag-stack` 仍停在 0.0.57 之前的构建，
-   要等作者定时间再 `git fetch gitee && git merge --ff-only gitee/main && ./restart_app.sh`；
-   NAS 是**只拉取不开发**，别在机器上直接改。
-2. **同事机（Hnas，0.0.51）** 未动，它有自己的数据与在现场跑的活，升级要单独确认。
-3. fpk 的安装脚本在真机（飞牛应用中心）上**还没跑过一遍**：`pip` 装依赖的耗时、`nodejs_v22` 依赖提示
-   这两点只在文档里写着，没实测；下次打开 NAS 时优先验这两条。
+1. ~~飞牛 NAS 没升级~~：2026-12-13 晚 KFNAS（18）与 Hnas（1.4）都已到 0.0.57；
+   1.4 的 8765 仍是手工部署的 `trim.knowledgehub`，数据未动。
+2. ~~fpk 没在真机跑过~~：见本节开头，install-fpk 全流程已验证，发布包已替换。
+3. fpk 未签名、桌面图标入口未验证（见上）。
 4. macOS DMG 是 **ad-hoc 签名**，没有 Apple Developer ID，首次打开会被 Gatekeeper 拦，需右键「打开」。
 
 
