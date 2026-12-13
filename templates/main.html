@@ -1218,6 +1218,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .flow-hint .fh-arrow{color:#5c7a95;font-size:10.5px;white-space:nowrap}
 .flow-hint .fh-link{margin-left:auto;color:var(--cyan);cursor:pointer;font-size:10.5px;white-space:nowrap}
 .flow-hint .fh-link:hover{text-decoration:underline}
+.conv-bar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.conv-bar .sub{font-size:10px;color:#526a82}
 .conv-tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .conv-tab{padding:7px 14px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,.02);color:#a8bdd4;font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:7px}
 .conv-tab:hover{background:rgba(77,171,247,.07)}
@@ -2393,6 +2395,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 
       <!-- ============================================================ 扩展：对话记录 -->
       <section class="view" id="v-conv">
+        <div class="conv-bar">
+          <span class="sub" id="convSyncInfo">上次同步：-</span>
+          <button class="btn sm primary" id="convSyncBtn" onclick="convSyncNow()" title="把 DSH / WorkBuddy 的新对话收进来并入库；不开页面时每 3 分钟自动跑一次">⟳ 立即同步</button>
+        </div>
         <div class="conv-tabs" id="convTabs"></div>
         <div class="conv-layout">
           <div class="card conv-days">
@@ -8742,7 +8748,35 @@ function syncConvNav(){
   setText('navConvCnt',CONV_SRCS.reduce((a,b)=>a+(b.count||0),0));
   box.querySelectorAll('.nav-sub-item').forEach(x=>x.classList.toggle('active',x.dataset.src===CONV_SRC));
 }
+async function convSyncStatus(){
+  try{
+    const d=await api('/api/conv/sync/status');
+    const r=(d.now_run||{});
+    const at=r.at||'';
+    const src=(d.sources||[]).find(x=>x.key==='dsh')||{};
+    const last=at||src.last_run||'';
+    setText('convSyncInfo',last?('上次同步：'+last+(r.ok===false?'（失败）':'')):'上次同步：自动，每 3 分钟一轮');
+  }catch(e){}
+}
+
+async function convSyncNow(){
+  const b=$('convSyncBtn');
+  if(!b||b.disabled)return;
+  b.disabled=true;const old=b.textContent;b.textContent='同步中…';
+  setText('convSyncInfo','正在收新对话并入库，大约 6~20 秒…');
+  try{
+    const d=await api('/api/conv/sync/now',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    toast(d.msg||'同步完成','ok');
+    setText('convSyncInfo','上次同步：'+(d.at||'刚刚'));
+    await loadConvPage(true);
+  }catch(e){
+    toast('同步失败：'+e.message,'err');
+    setText('convSyncInfo','上次同步失败：'+e.message);
+  }finally{b.disabled=false;b.textContent=old;}
+}
+
 async function loadConvPage(force){
+  convSyncStatus();
   try{
     const d=await api(convUrl('/api/conversations'));
     CONV_DAYS=d.days||[];CONV_SRCS=d.sources||[];
