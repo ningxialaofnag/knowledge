@@ -3015,3 +3015,15 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 未修。计划：① 入库后增量更新 BM25（或把重建改成整点轮转）；② 短查询走「逐消息」检索或对块内分段打分；③ 阈值按查询长度自适应 |
 | 证据 | `curl -sG 127.0.0.1:8765/api/search --data-urlencode 'q=三条验证全部通过'` → `count: 0`；同库 `db.open_table('documents')` 里该 source 的 text 含「三条验证全部通过」；`q=先别关弹窗` → 命中同一天 `xm906f86-01` |
 | 状态 | 未修（已记入计划） |
+
+### S-134 1.4 交付前发现「自动同步从未跑过」：/etc/cron.d/trim-kb 根本不存在
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-134 |
+| 现象 | 2026-12-13 23:10 在 1.4 上体检：`调度对账 → 读不到调度文件：/etc/cron.d/trim-kb`、`定时链路 12/16 条没动静`（含 `conv_sync` 每 10 分钟一次「从没写过」）。即：**对话记录只能手点同步，自动同步一次都没跑过**，第二天就要交付。 |
+| 根因 | 两条：① 1.4 的仓库停在 `f932d1b`（与主线对齐），没带 1.18 合流进来的 `reanchor.py` 巴比 cron 行和 `dsh_conv_sync.py` 的 wb 导出；② 更要命的是**这台机器从没跑过 `deploy/reanchor.py`**——服务是手起/旧脚本起的，`/etc/cron.d/trim-kb` 文件根本不存在，所以所有定时任务（入库、同步、体检、备份、BM25、镜像）全都没调度。 |
+| 修法 | ① 从 1.18 同步 `deploy/reanchor.py`、`dsh_conv_sync.py` 到 1.4 并提交；② 在 1.4 上 `sudo ./venv/bin/python3 deploy/reanchor.py --only kb --no-restart` 生成 `/etc/cron.d/trim-kb`（16 条）；③ 顺手 `./kb_backup.sh` 出第一个快照（此前 `kb-backups` 为空）；④ 修 `reanchor.py` 的路径探测（见下），并让重锚**保留现场调好的写法**：unit 里目录指向同一处就不改写、`OMP_NUM_THREADS` 沿用旧值。 |
+| 顺带修的坑 | `reanchor.py` 原先按「BASE 往上两级」推 `APPS_ROOT`：1.4 装在 `/vol2/apps/rag-stack`（不在 `@appdata` 下），推出来 `/vol2`，于是 unit 写成 `HOME=/vol2/trim.dsh/home`——该目录不存在（真在 `/vol1/@appdata`），一旦重锚并重启，DSH 会话路径全断、巴比/DSH 同步全空。现改为扫 `/vol*/@appdata`、`/volume*/@appdata` 找真正放着 `trim.dsh`/`trim.wb` 的那个根；并把 `OMP_NUM_THREADS` 做成 `{OMP}`，默认沿用现有 unit 的值（1.4 特意降到 2 控温，不能被重锚改回 8）。 |
+| 证据 | 修前：`ls /etc/cron.d` 只有 `e2scrub_all`、`sysstat`；`doctor --brief` → 12/16 条没动静。修后：`/etc/cron.d/trim-kb` 已生成，含 `*/10 dsh_conv_sync.py` 与 `*/10 conv_babi_sync.py`；**23:20:01 cron 自动跑了一轮**——`logs/.conv_sync.heartbeat` = `2026-12-13 23:20:01`（无人手点）、`data/wb_conv_state.json` 同时刻写出 `home=/vol1/@appdata/workbuddy/.workbuddy, files=9, messages=221`；`doctor --brief` → 4/16（剩下的是每小时/每天档，尚未到点）；体检 `verdict warn counts {INFO:4, OK:20, WARN:1}`，备份 WARN 消失（快照 `20261213_231304`，24M）。`reanchor.py --dry-run` 在 1.4 上三个 unit 全 `unchanged`、DSH_APP 为 `/vol1/@appdata/trim.dsh/app`。 |
+| 状态 | 已修（1.4 已上并验证；`reanchor.py` 改动待并入主线 0.0.63 推 gitee/GitHub） |
