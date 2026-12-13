@@ -80,6 +80,21 @@ def main():
                     pg.wait_for_timeout(2000)
                 flag = 'FAIL' if (probe['docOverflow'] > 1 or probe['off']) else 'ok'
                 print(f'{w:>5} {key:<9} {flag:<4} overflow={probe["docOverflow"]} off={len(probe["off"])}', flush=True)
+                if key == 'settings':
+                    # 设置页 2026-12-13 改成「左侧分项 + 右侧一次一节」：默认只量了「通用设置」，
+                    # 不逐节量的话另外十节（尤其采集设置）等于没巡检过。
+                    secs = pg.evaluate("()=>Array.isArray(window.SET_SECS)?SET_SECS.map(s=>s[0]):[]")
+                    if not secs:
+                        print('        (拿不到 SET_SECS，跳过设置分节巡检)', flush=True)
+                    for sec in secs:
+                        pg.evaluate(f"()=>setSec('{sec}',1)")
+                        pg.wait_for_timeout(650)
+                        pr = pg.evaluate(PROBE)
+                        report[f'{w}/settings:{sec}'] = pr
+                        f2 = 'FAIL' if (pr['docOverflow'] > 1 or pr['off']) else 'ok'
+                        print(f'{w:>5} set:{sec:<12} {f2:<4} overflow={pr["docOverflow"]} off={len(pr["off"])}', flush=True)
+                        if sec in ('collect', 'model', 'skills'):
+                            pg.screenshot(path=f'{OUT}/{w}_settings_{sec}.png')
                 if key == 'agent':
                     # 抽屉展开态也要过同一套越界判定（手机/平板上历史与资料走抽屉）
                     has_toggle = pg.evaluate("()=>typeof toggleAgentPanel==='function'")
