@@ -221,22 +221,65 @@ def touch(cat: str, source: str, url: str, *, etag: str = '',
         return dict(ent)
 
 
-def bind_doc(cat: str, source: str, url: str, doc_id: str) -> None:
-    """入库成功后把 LanceDB 的 doc_id 记回归档台账（详情页据此互跳）。"""
+def _rename_to_title(entry: dict, title: str) -> dict:
+    """抓的时候还不知道标题（文件名先用 URL），入库后知道了就改成「标题__sha8」。
+
+    只改文件名、不动内容；改完同步 manifest 与 _index，硬链接关系保持不变。
+    """
+    title = str(title or '').strip()
+    if not title or entry.get('title') == title:
+        return entry
+    for key in ('file', 'txt'):
+        src = str(entry.get(key) or '')
+        if not src or not os.path.exists(src):
+            continue
+        ext = 'txt' if key == 'txt' else str(entry.get('ext') or 'html')
+        dst = os.path.join(os.path.dirname(src),
+                           _file_name(title, str(entry.get('sha256') or ''), ext))
+        if os.path.abspath(dst) == os.path.abspath(src):
+            continue
+        try:
+            if not os.path.exists(dst):
+                os.replace(src, dst)
+                entry[key] = dst
+        except OSError as e:
+            ru.log.warning('extlib 归档改文件名失败 %s: %s', src, e)
+    entry['title'] = title
+    return entry
+
+
+def bind_doc(cat: str, source: str, url: str, doc_id: str, title: str = '') -> None:
+    """入库成功后把 doc_id（顺带标题）记回归档台账。
+
+    doc_id 让「文件列表 → 库内条目」互通；标题用来把 URL 式文件名改成可读的
+    「法规名__sha8.html」，用户在文件管理器里翻得下去。
+    """
     doc_id = str(doc_id or '').strip()
     url = str(url or '').strip()
-    if not (doc_id and url):
+    if not url:
         return
     try:
         with _lock(cat):
             man = _load_manifest(cat, source)
             ent = (man.get('items') or {}).get(url)
-            if isinstance(ent, dict):
+            if not isinstance(ent, dict):
+                return
+            if doc_id:
                 ent['doc_id'] = doc_id
-                man['items'][url] = ent
-                _save_manifest(cat, source, man)
+            if title and not ent.get('title'):
+                old_path = str(ent.get('file') or '')
+                ent = _rename_to_title(ent, title)
+                new_path = str(ent.get('file') or '')
+                if old_path and new_path and old_path != new_path:
+                    idx = _load_index(cat)
+                    sha = str(ent.get('sha256') or '')
+                    if idx.get(sha, {}).get('path') == old_path:
+                        idx[sha]['path'] = new_path
+                        _save_index(cat, idx)
+            man['items'][url] = ent
+            _save_manifest(cat, source, man)
     except Exception as e:                      # 台账只是附加信息，失败不能挡入库
-        ru.log.warning('extlib 归档台账记 doc_id 失败 %s: %s', url[:100], e)
+        ru.log.warning('extlib 归档台账回填失败 %s: %s', url[:100], e)
 
 
 # --------------------------------------------------------------------------
