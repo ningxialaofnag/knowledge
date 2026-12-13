@@ -157,7 +157,7 @@ def main():
                   r.status_code == 503, r.status_code)
 
         # fake：只为验证 URL 拼串，不是任何真机地址
-        FAKE_LAN_IP = '192.168.1.18'
+        FAKE_LAN_IP = '192.0.2.10'  # TEST-NET-1，不能用真内网地址
         mp._lan_ip = lambda: FAKE_LAN_IP
         with app.test_client() as c:
             d = c.get('/api/mobile/channels').get_json()
