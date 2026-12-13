@@ -1424,6 +1424,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
       <div class="nav-item" data-page="eval" onclick="go('eval',this)"><span class="ic">◫</span>评估与优化</div>
       <div class="nav-group" style="margin-top:10px">系统</div>
       <div class="nav-item" data-page="settings" onclick="go('settings',this)"><span class="ic">⚙</span>系统设置</div>
+      <div class="nav-item" data-page="env" onclick="location.href=KB_BASE+'/env'" title="运行环境：Python / 依赖 / 向量模型的实际状态，缺哪块点一下就能补装（装在本机，不联网也能看状态）"><span class="ic">⛭</span>运行环境<span class="cnt" id="navEnvCnt" style="display:none">缺</span></div>
 
     </nav>
     <div class="side-foot">
@@ -8052,6 +8053,23 @@ window.addEventListener('resize',function(){if(window.innerWidth>900){closeSide(
   var v=document.getElementById('aboutVer');
   if(v&&j&&j.version) v.textContent='v'+j.version+(j.org?(' · '+j.org):'');
 }).catch(function(){})})();
+</script>
+<script>
+// 「运行环境」导航提示：只有环境不完整时才在菜单上标一个"缺"，完整时不打扰。
+(async function(){
+  try{
+    const r = await fetch((typeof KB_BASE!=='undefined'&&KB_BASE?KB_BASE:'')+'/api/env/status');
+    const d = await r.json();
+    const el = document.getElementById('navEnvCnt');
+    if(!el) return;
+    if(d && d.ok && !d.ready){
+      el.style.display='';
+      el.style.color='#ffb3b3';
+      el.style.background='rgba(255,107,107,.14)';
+      el.title='运行环境还不完整，点进去看缺什么';
+    }
+  }catch(e){}
+})();
 </script>
 </body>
 </html>

@@ -50,21 +50,24 @@ port_pid() {
 
 alive() { [ -n "${1:-}" ] && kill -0 "$1" 2>/dev/null; }
 
-pidfile() { echo "$PIDDIR/$1.pid"; }
+# pid 文件必须带端口：2026-12-13 实测踩过——不带端口时，在别的端口上起第二个实例，
+# start_one 会读到第一个实例的 pid、以为"它正在启动"，等满 4 分钟后 stop_one 就把
+# 那个实例杀掉了。同一台机器上跑两个实例（换端口调试/演示）是正常需求，不该互相误伤。
+pidfile() { echo "$PIDDIR/$1-$2.pid"; }
 
-read_pid() {
+read_pid() {  # $1=名字 $2=端口
   local f
-  f="$(pidfile "$1")"
+  f="$(pidfile "$1" "$2")"
   [ -f "$f" ] && head -1 "$f" 2>/dev/null | tr -d '[:space:]'
 }
 
 stop_one() {  # $1=名字(app|api) $2=端口
   local name="$1" port="$2" pid
-  pid="$(read_pid "$name")"
+  pid="$(read_pid "$name" "$port")"
   [ -n "$pid" ] && alive "$pid" || pid="$(port_pid "$port")"
   if [ -z "$pid" ]; then
     echo "[kbctl] ${name} 没在跑"
-    rm -f "$(pidfile "$name")"
+    rm -f "$(pidfile "$name" "$port")" "$PIDDIR/${name}.pid" 2>/dev/null
     return 0
   fi
   echo "[kbctl] 停止 ${name} pid=${pid}"
@@ -76,7 +79,7 @@ stop_one() {  # $1=名字(app|api) $2=端口
     kill -9 "$pid" 2>/dev/null
     sleep 1
   fi
-  rm -f "$(pidfile "$name")"
+  rm -f "$(pidfile "$name" "$port")"
 }
 
 start_one() {  # $1=名字 $2=端口 $3=py脚本
@@ -87,7 +90,7 @@ start_one() {  # $1=名字 $2=端口 $3=py脚本
   fi
   # 冷启动要预热 BM25 和 lancedb，1-3 分钟很正常；期间进程活着但还没监听，不能当挂了
   local old
-  old="$(read_pid "$name")"
+  old="$(read_pid "$name" "$port")"
   [ -n "$old" ] && alive "$old" || old="$(port_pid "$port")"
   if [ -n "$old" ] && alive "$old"; then
     echo "[kbctl] ${name} pid=${old} 正在启动，等它"
@@ -102,7 +105,7 @@ start_one() {  # $1=名字 $2=端口 $3=py脚本
   mkdir -p "$PIDDIR"
   nohup "$PY" "$script" >> "$PIDDIR/${name}.log" 2>&1 < /dev/null &
   local newpid=$!
-  echo "$newpid" > "$(pidfile "$name")"
+  echo "$newpid" > "$(pidfile "$name" "$port")"
   echo "[kbctl] ${name} 已拉起 pid=${newpid}，等健康检查…"
   local i=0
   while [ "$i" -lt 240 ]; do
