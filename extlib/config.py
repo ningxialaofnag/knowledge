@@ -78,6 +78,9 @@ DEFAULT_CAT_SETTINGS = {
     'exclude': [],
     'min_chars': 0,
     'max_age_days': 0,
+    # 已采过的条目多久回头看一次（天）。期内直接读 data/extlib/files 里的归档，
+    # 不联网、不重复下载；到期发条件请求，304 只刷时间戳（见 extlib/archive.py）。
+    'recheck_days': 7,
 }
 
 # 每个库的默认关键词（用户反馈「采集什么知识也没地方输入」→ 这里是可改的默认值）
@@ -250,6 +253,7 @@ def _merge_cat(cat: str, raw) -> dict:
     node['min_chars'] = _int_in(raw.get('min_chars'), 0, 20000, node['min_chars'])
     node['max_age_days'] = _int_in(raw.get('max_age_days'), 0, 3650,
                                    node['max_age_days'])
+    node['recheck_days'] = _int_in(raw.get('recheck_days'), 0, 365, 7)
     return node
 
 
