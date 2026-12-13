@@ -44,8 +44,11 @@ run_git_grep() {
   if [ "$MODE" = "--rev" ]; then
     raw="$(git grep -n -I -E "$pat" "$REV" -- . "${EXCLUDE[@]}" 2>/dev/null)"
   elif [ "$MODE" = "--staged" ]; then
+    # -H 是必须的：暂存区常常只改一个文件，单文件 grep 默认不打印文件名前缀，
+    # 于是 $ctx 白名单（如 README\.md）匹配不到路径，作者本人指定公开的联系方式
+    # 反被当成泄露拦下。加 -H 后输出恒为「文件:行号:内容」，与 git grep 一致。
     raw="$(git diff --cached --name-only --diff-filter=ACMR -z 2>/dev/null \
-      | xargs -0 -r grep -I -n -E "$pat" -- 2>/dev/null)"
+      | xargs -0 -r grep -I -H -n -E "$pat" -- 2>/dev/null)"
   else
     raw="$(git grep -n -I -E "$pat" -- . "${EXCLUDE[@]}" 2>/dev/null)"
   fi

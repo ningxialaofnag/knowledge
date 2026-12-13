@@ -1,7 +1,7 @@
 #!/bin/bash
 # pre-commit 钩子 — 提交前的最后一道闸门
 # 装法：cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
-# 三道检查，任何一道不过就拒绝提交：
+# 四道检查，任何一道不过就拒绝提交：
 #   1. 单文件 >2MB（数据/产物/二进制误入）
 #   2. 路径落在 data/ sources/ logs/ shots/ venv/ backups/ attic/
 #   3. 本次改动的 .py 能通过 py_compile（挡住低级语法错）
@@ -26,6 +26,14 @@ BAD="$(echo "$STAGED" | grep -E '^(data|sources|logs|shots|venv|backups|attic|de
 if [ -n "$BAD" ]; then
   echo "✗ 拒绝提交：以下路径属于数据/产物，不进版本库"
   echo "$BAD" | sed 's/^/    /'
+  exit 1
+fi
+
+# 2.5 敏感信息（开源硬闸门，用户 2026-12-13 定）
+if ! bash scripts/secret_scan.sh --staged >/tmp/.precommit_secret.out 2>&1; then
+  echo "✗ 拒绝提交：暂存区里有敏感信息（个人微信/手机/内网 IP/密钥）"
+  grep -E '^✗|^    ' /tmp/.precommit_secret.out | head -20
+  echo "  解决：改成环境变量或占位值；规则见 scripts/secret_scan.sh 顶部注释"
   exit 1
 fi
 
