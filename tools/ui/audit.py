@@ -279,7 +279,16 @@ def run(a):
         fails.append({'at': key, 'why': why, 'extra': extra})
 
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path='/usr/bin/chromium',
+        # 本机不一定是 Linux：按顺序找一个能用的 Chrome（KB_CHROMIUM 可显式指定）。
+        exe = next((c for c in (
+            os.environ.get('KB_CHROMIUM'),
+            '/usr/bin/chromium',
+            '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+            os.path.join(os.path.expanduser('~'),
+                         'Library/Caches/ms-playwright/chromium_headless_shell-1208/'
+                         'chrome-headless-shell-mac-arm64/chrome-headless-shell'),
+        ) if c and os.path.exists(c)), '/usr/bin/chromium')
+        b = p.chromium.launch(executable_path=exe,
                               args=['--no-sandbox', '--disable-dev-shm-usage'])
         for w, h, label in profiles:
             tag = f'{w}x{h}'

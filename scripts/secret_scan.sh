@@ -1,0 +1,109 @@
+#!/bin/bash
+# secret_scan.sh — 敏感信息扫描（开源仓库的硬闸门）
+#
+# 用户 2026-12-13 定：开源出去的只是「软件」，个人秘密一律不进库——
+# 个人微信/手机号、内网 IP、NAS 私有路径、任何 Key/令牌/密码、私钥。
+# 软件装到别人机器上，联系方式由部署者用环境变量自己填。
+#
+# 用法：
+#   ./scripts/secret_scan.sh             # 扫工作区中所有被 git 跟踪的文件
+#   ./scripts/secret_scan.sh --staged    # 只扫暂存区（pre-commit 调用）
+#   ./scripts/secret_scan.sh --rev HEAD  # 扫某个提交的树（push 前调用）
+#
+# 退出码：0 = 干净；1 = 有阻断项；2 = 用法错误
+#
+# 判定分两级：
+#   BLOCK 直接拒绝提交/推送
+#   WARN  只提示，不拦截（例如 NAS 部署路径，属公开源码可接受）
+#
+# 误报处理：确实需要保留的样例值请写成占位形式（your_xxx / <TOKEN> / 空串），
+# 而不是往白名单里加文件——白名单只放第三方压缩库。
+
+set -u
+cd "$(dirname "$0")/.." || exit 2
+
+MODE="${1:-worktree}"
+REV="${2:-HEAD}"
+
+# 第三方压缩库/构建产物：里面是别人的代码，不参与判定
+EXCLUDE=(
+  ':!static/*.min.js'
+  ':!static/*.map'
+  ':!**/*.min.js'
+  ':!**/*.map'
+)
+
+# 明确是占位/测试值的内容不算泄露：test / fake / dummy / example / your_ / xxx /
+# placeholde / change-me / <大写占位>。判断在内容上做，但只输出 文件:行号。
+PLACEHOLDER_RE='test|fake|dummy|example|placeholder|your_|changeme|change-me|xxx|<[A-Z_]+>'
+
+run_git_grep() {
+  # $1 是 -E 正则；输出 "文件:行号"（不打印命中原文，避免二次泄露）
+  local raw
+  if [ "$MODE" = "--rev" ]; then
+    raw="$(git grep -n -I -E "$1" "$REV" -- . "${EXCLUDE[@]}" 2>/dev/null)"
+  elif [ "$MODE" = "--staged" ]; then
+    raw="$(git diff --cached --name-only --diff-filter=ACMR -z 2>/dev/null \
+      | xargs -0 -r grep -I -n -E "$1" -- 2>/dev/null)"
+  else
+    raw="$(git grep -n -I -E "$1" -- . "${EXCLUDE[@]}" 2>/dev/null)"
+  fi
+  [ -z "$raw" ] && return 0
+  printf '%s\n' "$raw" | grep -Eiv "$PLACEHOLDER_RE" | cut -d: -f1,2
+}
+
+hits=0
+warns=0
+
+block() {
+  local name="$1" pat="$2" out
+  out="$(run_git_grep "$pat")"
+  if [ -n "$out" ]; then
+    echo "✗ [阻断] ${name}"
+    echo "$out" | sed 's/^/    /' | head -20
+    hits=$((hits + 1))
+  fi
+}
+
+warn() {
+  local name="$1" pat="$2" out
+  out="$(run_git_grep "$pat")"
+  if [ -n "$out" ]; then
+    echo "· [提示] ${name}（公开源码可接受；确认不是私有部署信息）"
+    echo "$out" | sed 's/^/    /' | head -10
+    warns=$((warns + 1))
+  fi
+}
+
+echo "[secret] 扫描范围：${MODE}${REV:+ ${REV}}"
+
+# ---------- BLOCK：个人身份信息 ----------
+# 字面量拆成 [6]，避免扫描器扫到自己的规则行
+block "个人微信号"            'fangzn[6]00795'
+block "手机号（中国大陆）"     '(^|[^0-9])1[3-9][0-9]{9}([^0-9]|$)'
+
+# ---------- BLOCK：内网地址（保留地址 192.0.2.x / 127.x 不算）----------
+block "内网 IP 192.168.x.x"   '(^|[^0-9])192\.168\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)'
+block "内网 IP 10.x.x.x"      '(^|[^0-9.])10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)'
+block "内网 IP 172.16-31.x.x" '(^|[^0-9])172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)'
+
+# ---------- BLOCK：凭据 / 密钥 ----------
+block "私钥块"                'BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY'
+block "OpenAI 风格 Key"       'sk-[A-Za-z0-9_-]{20,}'
+block "GitHub Token"          'ghp_[A-Za-z0-9]{20,}'
+block "AWS Access Key"        'AKIA[0-9A-Z]{16}'
+block "Slack Token"           'xox[baprs]-[A-Za-z0-9-]{10,}'
+block "密码赋值（明文）"       '(password|passwd|pwd|secret)[[:space:]]*[:=][[:space:]]*['"'"'"][^'"'"'"]{6,}['"'"'"]'
+block "令牌赋值（明文）"       '(api[_-]?key|access[_-]?key|token)[[:space:]]*[:=][[:space:]]*['"'"'"][^'"'"'"]{12,}['"'"'"]'
+
+# ---------- WARN：私有部署痕迹 ----------
+warn "NAS 数据卷路径 /vol1 /vol2" '/vol[12]/'
+warn "个人应用标识 trim.*"        '@appdata/trim\.'
+
+echo "[secret] 阻断项=${hits} 提示项=${warns}"
+if [ "${hits}" -gt 0 ]; then
+  echo "[secret] ✗ 有敏感信息，已拒绝。改成占位值或环境变量后再提交。" >&2
+  exit 1
+fi
+echo "[secret] ✓ 干净"
+exit 0
