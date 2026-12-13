@@ -413,6 +413,8 @@ def api_extlib_settings_get():
                 'exclude': node.get('exclude') or [],
                 'min_chars': node.get('min_chars') or 0,
                 'max_age_days': node.get('max_age_days') or 0,
+                # 已采过的条目多久回头看一次（天）：期内读归档，不重复下载
+                'recheck_days': node.get('recheck_days', 7),
                 'available_sources': reg.get(key, []),
             })
         nr = cfg.next_run()
@@ -472,6 +474,8 @@ def api_extlib_settings_post():
                 n['min_chars'] = _range_int(node.get('min_chars'), 'min_chars', 0, 20000)
             if 'max_age_days' in node:
                 n['max_age_days'] = _range_int(node.get('max_age_days'), 'max_age_days', 0, 3650)
+            if 'recheck_days' in node:
+                n['recheck_days'] = _range_int(node.get('recheck_days'), 'recheck_days', 0, 365)
             clean[cat] = n
         sch = payload.get('schedule')
         if isinstance(sch, dict):
@@ -480,6 +484,33 @@ def api_extlib_settings_post():
         return jsonify({'ok': True})
     except ValueError as exc:
         return jsonify({'ok': False, 'error': str(exc)}), 400
+    except Exception as exc:
+        return _fail(exc)
+
+
+@bp.route('/api/extlib/files', methods=['GET'])
+def api_extlib_files():
+    """原样归档的目录清点：每个源一个文件夹，几个文件、多大、最近抓的什么时候。
+
+    这是「不重复下载」的可见证据：页面能直接看到文件躺在哪个目录里，
+    也就看得出这一轮到底是读了归档还是真去下了。
+    """
+    try:
+        archive = _import('extlib.archive')
+        cat = str(request.args.get('cat') or '').strip()
+        data = archive.stats(cat or None)
+        return jsonify({'ok': True, 'files': data})
+    except Exception as exc:
+        return _fail(exc)
+
+
+@bp.route('/api/extlib/files_clean', methods=['POST'])
+def api_extlib_files_clean():
+    """清掉归档里已无引用的孤儿原件（换源/改条件后的残留）。"""
+    try:
+        archive = _import('extlib.archive')
+        out = archive.prune()
+        return jsonify({'ok': True, 'dropped': out.get('dropped', 0)})
     except Exception as exc:
         return _fail(exc)
 

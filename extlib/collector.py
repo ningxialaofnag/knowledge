@@ -6,6 +6,8 @@
 2. 每个源抓候选，失败按 1s/2s/4s 指数退避重试；空结果也算「这轮没拿到」，
    记 errors 后继续下一个源，绝不让一个源把整轮采集带崩；
 3. 逐篇做增量判断（source_url + content_hash 已入库 → skipped），再入库；
+   抓这一层就先去重：同 URL 还在复查期内直接读 data/extlib/files 的归档原件，
+   不发请求；到期发条件请求，304 只刷时间戳（见 extlib.archive / fetcher）；
 4. 每次运行追加到 <EXT_DIR>/runs.json（只留最近 200 条），同时写
    <EXT_DIR>/logs/collect_YYYYMMDD.log，事后能查清「今天为什么没抓到东西」。
 
@@ -32,6 +34,7 @@ import extlib.config as cfg
 import extlib.store as store
 import extlib.sources as sources
 import extlib.zh as zh
+import extlib.archive as archive
 
 # 指数退避：第 1 次失败等 1s，第 2 次 2s，第 3 次 4s（之后都按 4s）
 BACKOFF = (1, 2, 4)
@@ -226,30 +229,30 @@ def _attach_zh(cat: str, doc_id: str, item: dict) -> None:
         ru.log.warning('extlib 追加中文切片失败 %s: %s', doc_id, out.get('error'))
 
 
-def _ingest_one(cat: str, item: dict, retries: int) -> tuple[str, str]:
-    """入库一篇，返回 (结果, 错误说明)。结果 ∈ ingested/skipped/failed。"""
+def _ingest_one(cat: str, item: dict, retries: int) -> tuple[str, str, str]:
+    """入库一篇，返回 (结果, 错误说明, doc_id)。结果 ∈ ingested/skipped/failed。"""
     attempts = max(1, int(retries))
     last = ''
     for i in range(attempts):
         try:
             res = store.ingest_doc(cat, **item)
             if res.get('duplicate'):
-                return 'skipped', ''
+                return 'skipped', '', res.get('id') or ''
             if res.get('ok'):
                 # 中文译述是「入库成功后」的增强步骤：内部已捕获全部异常，
                 # 不会改变本次入库的结论，也不会触发重试（重试只会再写一次重复译述）。
                 _attach_zh(cat, res.get('id') or '', item)
-                return 'ingested', ''
+                return 'ingested', '', res.get('id') or ''
             last = res.get('error') or '入库返回失败'
             # 空正文等确定性失败没必要重试
             if '正文为空' in last or '切块' in last:
-                return 'failed', last
+                return 'failed', last, ''
         except Exception as e:
             last = f'{type(e).__name__}: {e}'
             ru.log.warning('extlib 入库异常 %s: %s', item.get('source_url', '')[:100], e)
         if i + 1 < attempts:
             _sleep(_backoff(i))
-    return 'failed', last or '入库失败'
+    return 'failed', last or '入库失败', ''
 
 
 # --------------------------------------------------------------------------
@@ -330,9 +333,11 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
         limit = max(1, min(int(limit_per_source),
                            int(node.get('max_per_source') or limit_per_source)))
         kw = node.get('keywords') or []
+        # 抓这一层就带去重上下文：同 URL 在复查期内直接读归档原件，不联网
         try:
-            cands, failed_flag, errors = _fetch_with_retry(
-                key, info, limit, retries, log_lines, keywords=kw)
+            with archive.scope(cat, key, int(node.get('recheck_days') or 0)):
+                cands, failed_flag, errors = _fetch_with_retry(
+                    key, info, limit, retries, log_lines, keywords=kw)
         except Exception as e:                 # 兜底：调度层自己也不能崩
             cands, failed_flag = [], 1
             errors = [f'{key}: 调度异常 {type(e).__name__}: {e}']
@@ -340,6 +345,9 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
         fetched = len(cands)
         ingested = skipped = filtered = 0
         failed = failed_flag
+        # 增量账：cached=读归档没下载，updated=内容变了写了新版
+        cached = sum(1 for c in cands if c.get('cached'))
+        updated = sum(1 for c in cands if c.get('archive_action') == 'updated')
         for cand in cands:
             item = _normalize_candidate(cand)
             if not item['title'] or not item['text']:
@@ -362,11 +370,15 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
             except Exception as e:
                 # 增量判断失败不能挡入库，按「没入库过」继续（store 内部还会再去重）
                 ru.log.warning('extlib 增量判断失败，继续入库: %s', e)
-            state, err = _ingest_one(cat, item, retries)
+            state, err, doc_id = _ingest_one(cat, item, retries)
             if state == 'ingested':
                 ingested += 1
+                # 归档台账记下 doc_id：文件列表里能从原件跳到库内条目
+                archive.bind_doc(cat, key, item['source_url'], doc_id)
             elif state == 'skipped':
                 skipped += 1
+                if doc_id:
+                    archive.bind_doc(cat, key, item['source_url'], doc_id)
             else:
                 failed += 1
                 errors.append(f'{key}: {err}')
@@ -380,12 +392,15 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
             'skipped': skipped,
             'filtered': filtered,
             'failed': failed,
+            'cached': cached,
+            'updated': updated,
             'errors': errors,
         })
         log_lines.append(
-            '%s  source=%s (%s) fetched=%d ingested=%d skipped=%d filtered=%d failed=%d%s'
+            '%s  source=%s (%s) fetched=%d ingested=%d skipped=%d filtered=%d'
+            ' cached=%d updated=%d failed=%d%s'
             % (datetime.now().isoformat(timespec='seconds'), key, cat,
-               fetched, ingested, skipped, filtered, failed,
+               fetched, ingested, skipped, filtered, cached, updated, failed,
                ('  errors=' + ' | '.join(errors[:5])) if errors else ''))
 
     ended_dt = datetime.now()
@@ -396,8 +411,15 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
         'skipped': sum(s['skipped'] for s in source_results),
         'filtered': sum(s.get('filtered', 0) for s in source_results),
         'failed': sum(s['failed'] for s in source_results),
+        'cached': sum(s.get('cached', 0) for s in source_results),
+        'updated': sum(s.get('updated', 0) for s in source_results),
         'errors': sum(len(s['errors']) for s in source_results),
     }
+    # 顺手清掉台账里已无引用的孤儿原件（换源/改条件后残留）
+    try:
+        archive.prune()
+    except Exception as e:
+        ru.log.warning('extlib 清理归档孤儿文件失败: %s', e)
     record = {
         'run_id': run_id,
         'started': started_dt.isoformat(timespec='seconds'),

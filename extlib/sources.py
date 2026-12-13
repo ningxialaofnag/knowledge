@@ -63,6 +63,14 @@ def _cand(*, title, source_url, publisher, text, std_no='', pub_date='',
     }
 
 
+def _mark(cand: dict, doc: dict) -> dict:
+    """把抓取层的增量结论带到候选上（采集器据此统计「没重复下载」）。"""
+    if isinstance(cand, dict) and isinstance(doc, dict):
+        cand['cached'] = bool(doc.get('cached'))
+        cand['archive_action'] = str(doc.get('archive_action') or '')
+    return cand
+
+
 def _anchors(html: str, base_url: str):
     """提取页内链接：只要 https 绝对地址，跳过锚点/脚本/邮件。"""
     out = []
@@ -155,10 +163,10 @@ def _scrape_list(page_url: str, *, publisher: str, source_name: str,
         doc = fetcher.fetch_document(url, source_name=source_name)
         if not doc['ok']:
             continue
-        out.append(_cand(title=title, source_url=url, publisher=publisher,
-                         text=doc['text'], std_no=_std_no(title) or _std_no(doc['text'][:400]),
-                         pub_date=_date_from(title), impl_date=_date_from(doc['text'][:300]),
-                         doc_type=doc['doc_type'], source_name=source_name))
+        out.append(_mark(_cand(title=title, source_url=url, publisher=publisher,
+                               text=doc['text'], std_no=_std_no(title) or _std_no(doc['text'][:400]),
+                               pub_date=_date_from(title), impl_date=_date_from(doc['text'][:300]),
+                               doc_type=doc['doc_type'], source_name=source_name), doc))
     return out
 
 
@@ -263,13 +271,13 @@ def fetch_nea(limit: int = 20, keywords=None) -> list[dict]:
                 doc = fetcher.fetch_document(url, source_name='nea')
                 if not doc['ok']:
                     continue
-                out.append(_cand(
+                out.append(_mark(_cand(
                     title=title, source_url=url, publisher='国家能源局',
                     text=doc['text'],
                     std_no=_std_no(title) or _std_no(doc['text'][:400]),
                     pub_date=_date_from(title) or _date_from(doc['text'][:300]),
                     impl_date=_date_from(doc['text'][:300]),
-                    doc_type=doc['doc_type'], source_name='nea'))
+                    doc_type=doc['doc_type'], source_name='nea'), doc))
     except Exception as e:
         ru.log.warning('extlib [nea] 采集异常: %s', e)
     return out[:limit]
@@ -310,12 +318,12 @@ def fetch_sgcc(limit: int = 20, keywords=None) -> list[dict]:
                 doc = fetcher.fetch_document(url, source_name='sgcc')
                 if not doc['ok']:
                     continue
-                out.append(_cand(
+                out.append(_mark(_cand(
                     title=title, source_url=url, publisher='国家电网有限公司',
                     text=doc['text'], std_no=_std_no(title),
                     pub_date=_date_from(title) or _date_from(doc['text'][:300]),
                     impl_date=_date_from(doc['text'][:300]),
-                    doc_type=doc['doc_type'], source_name='sgcc'))
+                    doc_type=doc['doc_type'], source_name='sgcc'), doc))
     except Exception as e:
         ru.log.warning('extlib [sgcc] 采集异常: %s', e)
     return out[:limit]
@@ -459,11 +467,11 @@ def fetch_github(limit: int = 20, keywords=None) -> list[dict]:
                 stem = re.sub(r'\.(md|markdown|pdf)$', '', name, flags=re.I)
                 # 标题带上仓库名：README 这种通用文件名只看名字分不清是哪一篇
                 title = f'{full} / {stem or name}'
-                out.append(_cand(
+                out.append(_mark(_cand(
                     title=title, source_url=raw_url,
                     publisher='GitHub / ' + full, text=doc['text'],
                     std_no='', pub_date=str(repo.get('updated_at') or '')[:10],
-                    impl_date='', doc_type=doc['doc_type'], source_name='github'))
+                    impl_date='', doc_type=doc['doc_type'], source_name='github'), doc))
                 picked += 1
             if picked == 0 and len(out) < limit:
                 # 仓库根目录没有可用 md/pdf 时，README 往往就是技术说明本身
@@ -472,12 +480,12 @@ def fetch_github(limit: int = 20, keywords=None) -> list[dict]:
                 if raw_url:
                     doc = fetcher.fetch_document(raw_url, source_name='github')
                     if doc['ok']:
-                        out.append(_cand(
+                        out.append(_mark(_cand(
                             title=f'{full} README', source_url=raw_url,
                             publisher='GitHub / ' + full, text=doc['text'],
                             std_no='', pub_date=str(repo.get('updated_at') or '')[:10],
                             impl_date='', doc_type=doc['doc_type'],
-                            source_name='github'))
+                            source_name='github'), doc))
     except Exception as e:
         ru.log.warning('extlib [github] 采集异常: %s', e)
     return out[:limit]
@@ -624,13 +632,13 @@ def fetch_nea_spec(limit: int = 20, keywords=None) -> list[dict]:
                 doc = fetcher.fetch_document(link, source_name='nea_spec')
                 if not doc['ok']:
                     continue
-                out.append(_cand(
+                out.append(_mark(_cand(
                     title=title, source_url=link, publisher='国家能源局',
                     text=doc['text'],
                     std_no=_std_no(title) or _std_no(doc['text'][:400]),
                     pub_date=_date_from(title) or _date_from(doc['text'][:300]),
                     impl_date=_date_from(doc['text'][:300]),
-                    doc_type=doc['doc_type'], source_name='nea_spec'))
+                    doc_type=doc['doc_type'], source_name='nea_spec'), doc))
     except Exception as e:
         ru.log.warning('extlib [nea_spec] 采集异常: %s', e)
     return out[:limit]
@@ -745,7 +753,7 @@ def fetch_custom(limit: int, *, url: str, name: str = '', keywords=None) -> list
             if not c:
                 continue
             c['doc_type'] = doc.get('doc_type') or 'html'
-            out.append(c)
+            out.append(_mark(c, doc))
         return out
     except Exception as e:                 # 用户随便填的地址，出错是常态，不能炸整轮
         ru.log.warning('extlib 自加站点抓取失败 %s: %s', str(url)[:120], e)
