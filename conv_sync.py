@@ -17,9 +17,7 @@
 来源与各自的入口（都不改原有导入逻辑，只把目录变成可配置）
 --------------------------------------------------------
   doubao  豆包 App 导出的 Markdown        → conv_import_doubao.py（KB_DOUBAO_DIR）
-  babi    WorkBuddy 本机会话（2.176）     → conv_babi_sync.py（WB_HOME；内部先跑
-                                            wb_conv_export.py，旧版 md 仍在时再跑
-                                            conv_import_xiaomi.py，幂等）
+  babi    WorkBuddy / 小蜜导出的会话 md   → conv_import_xiaomi.py（KB_XIAOMI_DIR）
   dsh     DSH 会话目录 .dsh/sessions      → dsh_conv_sync.py（DSH_HOME）
   wechat  微信：没有独立归档器；消息经通道进 DSH/WorkBuddy 的会话，跟着上两条走
 
@@ -31,6 +29,7 @@ from __future__ import annotations
 import glob
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -86,23 +85,16 @@ def _count_doubao(d):
 _BABI_NAME = __import__('re').compile(r'^\d{4}-\d{2}-\d{2}#[0-9a-fA-F]{8}-p\d+\.md$')
 
 
-def _count_babi(d):
-    if not d or not os.path.isdir(d):
-        return False, 0, '目录不存在'
-    files = glob.glob(os.path.join(d, '*.md'))
-    n = sum(1 for f in files if _BABI_NAME.match(os.path.basename(f)))
-    if n:
-        return True, n, '找到 %d 个 WorkBuddy 会话分段' % n
-    if files:
-        return True, 0, '目录里有 %d 个 md，但都不像 WorkBuddy 导出（应为 YYYY-MM-DD#xxxxxxxx-pNNN.md）' % len(files)
-    return True, 0, '目录在，但里面是空的'
+def _wb_projects(d):
+    """d 可能是 .workbuddy 本身，也可能是它的上一级。返回含 projects/ 的那个。"""
+    for cand in (os.path.join(d, 'projects'), os.path.join(d, '.workbuddy', 'projects')):
+        if os.path.isdir(cand):
+            return cand
+    return ''
 
 
 def _wb_candidates():
-    """WorkBuddy 的 .workbuddy 目录可能在哪。
-
-    1.4 的布局是数据卷 /vol1、代码在 /vol2，所以不能只看 APPS_ROOT。
-    """
+    """WorkBuddy 的 .workbuddy 目录可能在哪（跨 /vol* 布局与 macOS 桌面版）。"""
     out = []
     try:
         out.append(os.path.join(config.APPS_ROOT, 'workbuddy', '.workbuddy'))
@@ -116,17 +108,8 @@ def _wb_candidates():
     return [p for p in out if p]
 
 
-def _wb_projects(d):
-    """给定目录 → 真正的 projects 目录；不是就不再猜。"""
-    if not d or not os.path.isdir(d):
-        return ''
-    p = os.path.join(d, 'projects')
-    if os.path.isdir(p):
-        return p
-    return d if glob.glob(os.path.join(d, '*', '*.jsonl')) else ''
-
-
 def _pick_wb(saved=''):
+    """选一个真正含 projects/ 的 WorkBuddy 目录；都不在就返回用户填的那个。"""
     if saved and _wb_projects(saved):
         return saved
     for c in _wb_candidates():
@@ -135,24 +118,23 @@ def _pick_wb(saved=''):
     return saved or ''
 
 
-def _count_wb(d):
-    """WorkBuddy 本机会话：<home>/projects/<cwd-slug>/<uuid>.jsonl。
+def _count_babi(d):
+    """WorkBuddy 的会话在它自己的库里：.workbuddy/projects/<cwd>/<uuid>.jsonl。
 
-    2026-12-13 的坑：这里原来查的是旧版导出的 md 目录，WorkBuddy 2.176 之后那个
-    目录本来就该是空的 —— 页面于是显示「目录在，但里面是空的」，点同步导 0 条。
-    真正的会话在 projects/*.jsonl 里，由 wb_conv_export.py 直接落库。
+    2026-12-13 之前这里只看 sources/workdocs/对话/xiaomi/*.md（旧机 sync-chats.cjs
+    导出的分段）。新机没有那套导出，于是卡片一直显示「目录在，但里面是空的」，
+    而实际上 WorkBuddy 的对话早就由 wb_conv_export.py 直接读 jsonl 进库了——
+    用户看到「空的」就以为没同步。现在按真正的源来数。
     """
+    if not d or not os.path.isdir(d):
+        return False, 0, '目录不存在'
     proj = _wb_projects(d)
     if not proj:
-        return False, 0, '没找到 WorkBuddy 的 .workbuddy/projects（可用 WB_HOME 指定）'
+        return True, 0, '目录在，但里面没有 projects/（要填 WorkBuddy 的 .workbuddy 目录）'
     files = glob.glob(os.path.join(proj, '*', '*.jsonl'))
-    if not files:
-        return True, 0, '会话目录在（%s），但还没有 .jsonl（WorkBuddy 没用过就是这样）' % proj
-    newest = max(files, key=os.path.getmtime)
-    return (True, len(files),
-            '找到 %d 个会话记录，最新 %s（%s）'
-            % (len(files), os.path.basename(newest)[:8],
-               time.strftime('%m-%d %H:%M', time.localtime(os.path.getmtime(newest)))))
+    if files:
+        return True, len(files), '找到 %d 个 WorkBuddy 会话文件（%s）' % (len(files), proj)
+    return True, 0, 'projects 目录在，但里面还没有会话'
 
 
 def _count_dsh(d):
@@ -198,17 +180,17 @@ SOURCES = [
     },
     {
         'key': 'babi', 'name': 'WorkBuddy（巴比 / 小蜜）', 'icon': '◐', 'color': '#ffd43b',
-        'kind': 'wb', 'env': 'WB_HOME', 'check': _count_wb,
+        'kind': 'wb', 'env': 'WB_HOME', 'check': _count_babi,
         'cmd': ['conv_babi_sync.py'],
         'defaults': _wb_candidates(),
-        'desc': 'WorkBuddy 本机会话（projects/*.jsonl，2.176 起；旧版 md 导出仍会顺带导入）',
+        'desc': 'WorkBuddy 本机会话（.workbuddy/projects/*.jsonl，直接读库，不用导 md）',
         'steps': [
-            '确认 WorkBuddy 装在这台机器上，并把它的 .workbuddy 目录填进下面（自动探测一般能中）',
-            '点「立即同步」：先导本机会话（wb_conv_export.py），旧版 md 还在就一并导入',
-            '定时任务是 cron 每 10 分钟跑的 conv_babi_sync.py，这里手动跑一次只做补漏',
+            '填 WorkBuddy 的 .workbuddy 目录（里面应有 projects/ 与 workbuddy.db）',
+            '点「立即同步」：先读它自己的会话记录，旧版 md 目录还有文件时也一并导入（幂等）',
+            'DSH 那条每 3 分钟也会顺带导一次，所以不开页面也会自动跟上',
         ],
-        'help': '找不到会话时看 WB_HOME 指向的目录里有没有 projects/*.jsonl；'
-                '旧版 md 必须叫 2026-12-08#69b264e2-p009.md 这种名字才会被导入。',
+        'help': '入口是 conv_babi_sync.py；旧机的 md 分段（YYYY-MM-DD#会话号-pNNN.md）'
+                '只要还在 sources/workdocs/对话/xiaomi 里就会被顺带导入。',
         'extra': 'wb',
     },
     {
@@ -265,10 +247,7 @@ def status():
     for src in SOURCES:
         k = src['key']
         saved = (cfg.get(k) or {}).get('dir') or ''
-        if src['kind'] == 'wb':
-            used = _pick_wb(saved)
-        else:
-            used = saved or _first_existing(src.get('defaults') or [])
+        used = _pick_wb(saved) if src['kind'] == 'wb' else (saved or _first_existing(src.get('defaults') or []))
         item = {
             'key': k, 'name': src['name'], 'icon': src['icon'], 'color': src['color'],
             'desc': src['desc'], 'steps': src['steps'], 'help': src.get('help') or '',
@@ -287,6 +266,7 @@ def status():
         item.update(last_run=r.get('at'), last_ok=r.get('ok'), last_msg=r.get('msg'))
         out.append(item)
     return {'ok': True, 'sources': out, 'now': time.strftime('%Y-%m-%d %H:%M:%S'),
+            'now_run': runs.get('now'),
             'state_file': os.path.relpath(STATE, BASE)}
 
 
@@ -350,6 +330,57 @@ def run_source(key, wait=False):
         except Exception:
             pass
     return {'ok': True, 'running': True, 'dir': used, 'msg': '已开始同步：%s' % os.path.basename(used or '')}
+
+
+def run_now():
+    """「对话记录」页那个一键同步：DSH 会话 + 总线 + WorkBuddy 导出 + 切块入库，一轮做完。
+
+    为什么不逐个来源跑：四步共用一次模型加载（一次 3~5 秒），分开点要加载 4 次，
+    还各自抢向量库写锁。用户点一下等 6~20 秒，全部跟上。
+    """
+    if _is_running('now'):
+        return {'ok': True, 'running': True, 'msg': '正在同步，别重复点'}
+    env = dict(os.environ)
+    env['HF_HUB_OFFLINE'] = '1'
+    env.setdefault('PYTHONUNBUFFERED', '1')
+    t0 = time.time()
+    try:
+        p = subprocess.Popen([PY, 'dsh_conv_sync.py'], cwd=BASE, env=env,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    except Exception as e:
+        return {'ok': False, 'error': '启动失败：%s' % e}
+    _PROCS['now'] = {'p': p, 'start': t0}
+    try:
+        out = p.communicate(timeout=900)[0] or ''
+    except subprocess.TimeoutExpired:
+        try:
+            p.kill()
+        except Exception:
+            pass
+        _PROCS.pop('now', None)
+        return {'ok': False, 'error': '同步超过 15 分钟还没完，看 logs/ 里最后一次输出'}
+    _PROCS.pop('now', None)
+    ok = (p.returncode == 0)
+    new = 0
+    m = re.search(r'新消息\s*(\d+)', out)
+    if m:
+        new = int(m.group(1))
+    chunks = 0
+    m2 = re.search(r'已入库块\s*(\d+)', out)
+    if m2:
+        chunks = int(m2.group(1))
+    at = time.strftime('%Y-%m-%d %H:%M:%S')
+    with _LOCK:
+        cfg = _load()
+        cfg.setdefault('_run', {})['now'] = {
+            'at': at, 'ok': ok, 'rc': p.returncode,
+            'msg': _log_tail(out) or ('完成' if ok else '失败（无输出）'),
+        }
+        _save(cfg)
+    secs = round(time.time() - t0, 1)
+    return {'ok': ok, 'at': at, 'new': new, 'chunks': chunks, 'secs': secs,
+            'msg': ('同步完成：新增 %d 条消息，索引共 %d 块（%.1fs）' % (new, chunks, secs))
+                   if ok else ('同步失败：' + _log_tail(out))}
 
 
 # 附件同步（WorkBuddy 会话里产生的 PPT/PDF/图片）
@@ -436,6 +467,11 @@ if bp is not None:
         return jsonify({'ok': True, 'key': key, 'dir': path, 'files': n,
                         'state': 'ready' if ok and n else ('empty' if ok else 'missing'),
                         'note': note})
+
+    @bp.route('/api/conv/sync/now', methods=['POST'])
+    def api_conv_sync_now():
+        r = run_now()
+        return jsonify(r), (200 if r.get('ok') else 500)
 
     @bp.route('/api/conv/sync/run', methods=['POST'])
     def api_conv_sync_run():

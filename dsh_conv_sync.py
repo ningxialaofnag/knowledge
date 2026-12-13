@@ -263,6 +263,27 @@ def sync_bus(state, verbose=True):
 
 
 
+def sync_wb(state, verbose=True):
+    """WorkBuddy 本机会话（.workbuddy/projects/*.jsonl）→ 对话记录「巴比」。
+
+    2026-12-13 用户问「为什么刚才跟 WorkBuddy 聊的没进知识中枢」时查出来的：
+    导出这条原来单独挂在 cron（wb_conv_export.py 每 10 分钟），而本脚本每 3 分钟
+    一轮 —— 于是「巴比」最多比 DSH 晚 13 分钟，页面上就看着像没同步。
+    现在每轮先导一次（幂等：seq 是内容哈希），cron 那条留着也不重复计数。
+    """
+    try:
+        import wb_conv_export as wbx
+        r = wbx.run(dry_run=False, verbose=False)
+    except Exception as e:          # 导出器自身出错不能拖垮 DSH/总线同步
+        if verbose:
+            print(f'[wb] 导出失败：{e}')
+        return 0
+    n = int(r.get('added') or 0)
+    if verbose and n:
+        print(f'[wb] 新增 {n} 条')
+    return n
+
+
 def sync_xiaomi(state, verbose=True):
     """WorkBuddy（小蜜）的会话归档并进「对话记录」的「巴比」来源。
 
@@ -379,6 +400,7 @@ def main():
     prune_noise(verbose='--quiet' not in args)
     touched, new_msgs = sync_sessions(state, verbose='--quiet' not in args)
     sync_bus(state, verbose='--quiet' not in args)
+    sync_wb(state, verbose='--quiet' not in args)
     sync_xiaomi(state, verbose='--quiet' not in args)
     save_state(state)
     if '--no-ingest' not in args:

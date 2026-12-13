@@ -2994,13 +2994,24 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 证据 | `./venv/bin/python deploy/tests/mcp_http_smoke.py http://127.0.0.1:8765` → `OK: 全部通过`（含 GET /mcp 405、GET /mcp SSE 首帧、GET /sse endpoint 帧、POST /messages 202、流内收回 `id=11`、真实 `kb_stats`）；重启后 `/api/health` → `"version": "0.0.58"`、`"status": "ok"`；`kb_ver.sh --check` → ✓ 一致。 |
 | 状态 | 已修（0.0.58，1.18 主线）；1.4 同版本改动（0.0.60）另见 1.4 的 S-130 |
 
-### S-132 WorkBuddy 的对话记录「同步不了」：设置页挂在旧 md 导入器上，真正的导出脚本只在 1.4
+### S-132 「对话记录」页没有同步按钮、巴比卡片显示「空」、导出脚本又只在 1.4：用户以为对话没进知识中枢
 
 | 项 | 内容 |
 |---|---|
 | 编号 | S-132 |
-| 现象 | 1.4（Hnas）系统设置 → 09 对话记录同步：「WorkBuddy（巴比 / 小蜜）」显示「目录在，但里面是空的」、点「立即同步」报 `[xiaomi] 文件 0 个…新增入库 0 条`；用户看到的是「WorkBuddy 和知识中枢的对话类记录不能同步」。但 `data/conversations/2026-12-13.json` 里其实已有 33 条 babi 记录。 |
-| 根因 | ① 该栏的 `cmd` 还是旧版 `conv_import_xiaomi.py`，查的是 `sources/workdocs/对话/xiaomi/*.md`（`sync-chats.cjs` 的产物）；WorkBuddy 2.176 起会话改落 `.workbuddy/projects/<slug>/<uuid>.jsonl`，md 目录本来就该是空的——「同步没跑」是页面看错了，不是链路断了；② 真正在跑的 `wb_conv_export.py` **只存在于 1.4**：主线仓库没有、`deploy/reanchor.py` 的 cron 模板也没有。与 S-131 同一个病：只在一台机器上的东西，换机/重装/换分支一次就丢，而且丢得没声音。 |
-| 修法 | ① `wb_conv_export.py` 并入主线，`WB_HOME` 依次探测 `APPS_ROOT/workbuddy/.workbuddy`、`<vol>/@appdata/workbuddy/.workbuddy`、`~/.workbuddy`，跑完写 `data/wb_conv_state.json`（时间/会话数/消息数/新增数）；② 新增 `conv_babi_sync.py` 作为「巴比」唯一入口：先跑 `wb_conv_export.py`，旧 md 目录还有合法文件时再跑 `conv_import_xiaomi.py`（幂等）；③ `conv_sync.py` 的 babi 来源改为 `kind=wb`、`cmd=conv_babi_sync.py`、`check=_count_wb`（查 `projects/*.jsonl` 数，不再查 md 目录）；④ `deploy/reanchor.py` 补 `*/10 conv_babi_sync.py --quiet`，新装的机器也有这条；⑤ 版本 0.0.61。 |
-| 证据 | 本机（Mac，`~/.workbuddy` 有 1 个会话、20 条消息）：`./venv/bin/python wb_conv_export.py --dry` → `会话文件 1 个，有消息 1 个，消息 20 条`；`conv_babi_sync.py --dry` → `[babi] 本机会话 1 个 / 消息 20 条 / 新增入库 0 条`；重启后 `/api/conv/sync/status` 的 babi → `state=ready, files=1, note=找到 1 个会话记录…`；1.4 侧 `wb_conv_export.py --dry` 同机可跑（`projects/*.jsonl` 11 个、最新 2026-12-13 22:35）。 |
-| 状态 | 已修（0.0.61，主线）；1.4 等这一版发出去后升级即同源 |
+| 现象 | 2026-12-13 22:40 用户在 1.4 上问「对话消息同步到知识中枢的按钮在哪？没找着。我刚才跟 WorkBuddy 聊的内容没同步进去」。实际数据在：`data/conversations/2026-12-13.json` 60 条（其中 `xiaomi:906f86f2` 17 条，22:06:56–22:35:19），向量库也收了；但设置页「WorkBuddy（巴比 / 小蜜）」显示「目录在，但里面是空的」，点「立即同步」报 `[xiaomi] 文件 0 个…新增入库 0 条`。 |
+| 根因 | 五处叠加：① 同步入口只在 系统设置 → 对话记录同步（09）里，`对话记录` 页顶部没有按钮也没有「上次同步」，用户在用的页面里找不到；② 巴比导出 `wb_conv_export.py` 单独跑 cron（每 10 分钟），DSH 同步每 3 分钟一轮，巴比最多晚 13 分钟；③ 设置页卡片还在数旧机的 `sources/workdocs/对话/xiaomi/*.md`（1.4 上为空），与实际「已经在进库」相反；④ **真病根**：`wb_conv_export.py` 只存在于 1.4，公网主线没有、`deploy/reanchor.py` 的 cron 模板也没有——与 S-131 同一个病，换机/重装/换分支一次就静默丢掉；⑤ 卡片的「立即同步」还指向旧版 `conv_import_xiaomi.py`，点它永远导入 0 条。 |
+| 修法 | ① `conv_sync.py` 新增 `run_now()` + `POST /api/conv/sync/now`：一轮跑完 DSH 会话 / 总线 / WorkBuddy 导出 / 切块入库（共用一次模型加载）；② `templates/main.html` 的「对话记录」页顶加「上次同步：…」+「⟳ 立即同步」，完成后刷新列表；③ `dsh_conv_sync.py` 每轮先调 `wb_conv_export.run()`，巴比滞后从 ≤13 分钟降到 ≤3 分钟；④ 巴比卡片改数 `.workbuddy/projects/*.jsonl`；⑤ `wb_conv_export.py` 并入主线，`WB_HOME` 依次探测 `APPS_ROOT/workbuddy/.workbuddy`、`<vol>/@appdata/workbuddy/.workbuddy`（含 `/vol2`）、`~/.workbuddy`，跑完写 `data/wb_conv_state.json`；⑥ 新增 `conv_babi_sync.py` 作为「巴比」唯一入口（本机会话 + 旧 md 幂等导入）；⑦ `deploy/reanchor.py` 补 `*/10 conv_babi_sync.py --quiet`；⑧ 版本 0.0.62。 |
+| 证据 | 1.4：`/api/health` → `0.0.61 ok`；`/api/conv/sync/status` 的 babi → `ready, files=9, 找到 9 个会话记录，最新 906f86f2（12-13 22:35）`；点「立即同步」→ `last_ok=true`，`msg="[wb] 会话文件 9 个…消息 221 条…新增入库 0 条"`（幂等）。1.18：`curl -sN -X POST 127.0.0.1:8765/api/conv/sync/now` → `{"ok":true,"chunks":97,...}`；`GET /api/conversations/2026-12-13` → 60 条，末条 22:35:19；`tools/ui/audit.py` → FAIL: 0。本机 Mac：`/api/conv/sync/status` babi 由 `empty/0` → `ready/1`，点同步新增 20 条；`pycheck` → OK 542 文件。 |
+| 状态 | 已修（0.0.62 主线）；1.4 已部署、1.18 已部署同源改动 |
+
+### S-133 短查询检索不到刚入库的对话块（阈值/BM25 截止时差）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-133 |
+| 现象 | 1.4 上 `GET /api/search?q=三条验证全部通过` → `count 0`，而该串就在 `对话/dsh/2026-12-13#xm906f86-02` 的正文里；`min_sim=0&min_bm25=0` 时能返回 3 条，但命中的是无关 docx（`vec_score 0.137`），目标块仍不在前列 |
+| 根因 | 待查：一条 6 消息合并块约 2.6k 字，短查询与整块的平均相似度被稀释；BM25 索引每天 05:30 才重建一次（`bm25_rebuild.log`），新入库块在重建前不参与关键词打分；两条都失效时短查询就返回 0 |
+| 修法 | 未修。计划：① 入库后增量更新 BM25（或把重建改成整点轮转）；② 短查询走「逐消息」检索或对块内分段打分；③ 阈值按查询长度自适应 |
+| 证据 | `curl -sG 127.0.0.1:8765/api/search --data-urlencode 'q=三条验证全部通过'` → `count: 0`；同库 `db.open_table('documents')` 里该 source 的 text 含「三条验证全部通过」；`q=先别关弹窗` → 命中同一天 `xm906f86-01` |
+| 状态 | 未修（已记入计划） |
