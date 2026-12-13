@@ -2360,6 +2360,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <tr><td style="color:var(--dim2)">归属</td><td>代码、页面、模板与生成文档的著作权归作者；未经书面同意不得复制、转售或以作者名义发布。
                 换交付人只需设 <code>KB_OWNER</code> / <code>KB_ORG</code> / <code>KB_VERSION</code>。</td></tr>
               <tr><td style="color:var(--dim2)">生成物署名</td><td>导出的 Word / PPT 会把作者写进「文档属性」。</td></tr>
+              <tr><td style="color:var(--dim2)">支持作者</td><td>
+                这套系统是 MIT 开源、免费使用的。如果你觉得它省了时间，可以
+                <button class="btn sm" onclick="openDonate()" style="margin-left:2px">❤ 自愿打赏</button>
+                <span class="dim">（建议 100 元起；不打赏一样用全部功能）</span></td></tr>
             </table>
           </div>
           <div class="card settings-footer">
@@ -8815,6 +8819,25 @@ function openModal(title,body,actions){
   if(window.ovlGuard)ovlGuard();
 }
 function closeModal(){$('modalMask').classList.remove('show');if(window.ovlRelease)ovlRelease();}
+/* 打赏支持：入口只在「设置 → 关于与版权」，点开才出二维码——不占首页、不打扰使用。
+   放这一块的道理和别的开源项目一样：不捐也能用全部功能，捐了回一封感谢信，别搞成付费墙。 */
+function openDonate(){
+  const base=(typeof KB_BASE!=='undefined'&&KB_BASE)?KB_BASE:'';
+  const qr=(src,label)=>`<div style="text-align:center;flex:0 0 auto">
+      <img src="${base}/donate/${src}" alt="${label}收款码" style="width:232px;border-radius:12px;border:1px solid var(--line)">
+      <div style="margin-top:7px;font-size:12px;color:var(--dim2)">${label}</div></div>`;
+  const body=`
+    <div style="display:flex;gap:20px;flex-wrap:wrap;justify-content:center;align-items:flex-start">
+      ${qr('wechat.png','微信')}${qr('alipay.png','支付宝')}
+    </div>
+    <p style="margin:16px 0 6px;line-height:1.75">这是<b>自愿打赏</b>，不是购买，也不是授权：
+      不打赏一样能用全部功能，打赏也不会换到任何特权。钱用来补服务器、模型 API 和测试机，
+      也算给我一点继续迭代的劲头。<b>建议 100 元起</b>。</p>
+    <p style="margin:0;line-height:1.75;color:var(--dim2)">打完请留个联系方式（邮箱 / 微信 / 手机都行）——
+      我会回一封感谢信，说明这笔钱打算用在哪；要不要公开致谢由你决定，说「匿名」也行。</p>`;
+  openModal('❤ 支持这个项目', body, []);
+}
+
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeGraphDetail();closeOut();}});
 
 /* =====================================================================
