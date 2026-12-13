@@ -21,6 +21,44 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [0.0.59] - 2026-12-13
+
+### 修复
+
+- **飞牛 NAS 上「运行环境」页全是假警报**：这一页本来是给 macOS 版做的安装器前端
+  （调 `mac/install.sh` 补装 Python/依赖/模型），却无条件挂在左侧菜单上。它拿 mac 的
+  尺子量 Linux：①「Python 运行时」只认包里自带的 `runtime/python/bin/python3`，
+  而 NAS 用安装包建的 venv，于是写"未安装，需要下载 23MB"；②依赖清单里塞了 macOS
+  专属的 `Vision`（pyobjc OCR 框架），Linux 上必然缺，于是写"环境不完整 / 缺依赖"；
+  ③「服务状态」硬编码 `macOS `，Linux 上显示成 `macOS  · x86_64`；④"一键安装"按钮
+  点下去只会回一句"这个页面只对 macOS 版有效"。
+  实测 1.4 上真实状态是：venv 在、13 个依赖全部可导入、ONNX 模型在位、服务在跑——
+  页面说的和事实完全相反。
+  修法：后端 `env_web.py` 按 `sys.platform` 分三种形态——macOS 保持安装器；
+  Linux 改为**只读体检**（直接问本机 venv：能不能跑、13 个库能不能 import、
+  ONNX 文件在不在，不下载不写盘，也不调那个按 macOS 写死的 install.sh）；
+  Windows 直说没有发行版。前端按形态切换文案、按钮、区块；左侧菜单项只有 macOS
+  才显示（NAS 上环境由应用安装包维护，重装走应用中心，摆一个点不动的入口比没有更糟）。
+
+- **`missing_deps` 一直返回空**：`mac/install.sh` 里用
+  `__import__("importlib").util.find_spec(...)`，而 `import importlib` 不会自动加载
+  `importlib.util`，抛 `AttributeError` 被 `2>/dev/null` 吞掉，输出空串。后果是 macOS
+  上体检真缺依赖时，页面显示的是"缺：虚拟环境未创建"（模板里的兜底文案），而不是
+  到底缺哪几个。改成 `import importlib, importlib.util` 并直接调用。
+
+- **有 venv 却说"Python 未安装"**：开发机/已有环境只装了 venv、没有独立运行时，
+  页面一律报"未安装 + 需要下载 23MB"。改成：venv 可用时说"Python（现成 venv）"
+  并给路径，不再引导用户重复下载。
+
+### 验证
+
+- 1.4 上 `./venv/bin/python -c "import flask, lancedb, onnxruntime, fitz ..."`：
+  13 个依赖全部可导入（仅 `Vision` 缺，那是 macOS 专用，NAS 本来就不用）。
+- 页面 DOM 实测（headless Chromium）：Linux 形态 `data-mode="managed"`，按钮只剩
+  「重新检查」，日志/下载来源区隐藏，显示 `Python 3.11.2`、`13 / 13 就绪`、
+  `Linux · x86_64`、徽标「环境就绪」；macOS 形态 `data-mode="installer"`，
+  六个按钮、日志区、原说明文案全部保留。
+
 ## [0.0.58] - 2026-12-13
 
 ### 修复
