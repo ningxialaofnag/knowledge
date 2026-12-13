@@ -144,19 +144,20 @@
 
 ## 下载
 
-安装包放在 [发行版页面](https://gitee.com/pcmsc/knowledge/releases)（GitHub [镜像发行版](https://github.com/ningxialaofnag/knowledge/releases) 是同一份构建）。**已经出包的直接下，还没出的标清楚，别让人白找。**
+**→ [打开下载页](docs/下载.md)：飞牛 NAS / macOS / Linux 各平台的包都在那儿，链接永远指向最新版，不用记版本号。**
 
-| 平台 | 安装包 | 下载 |
+镜像发行版（同一份构建）：[Gitee](https://gitee.com/pcmsc/knowledge/releases) · [GitHub](https://github.com/ningxialaofnag/knowledge/releases/latest)
+
+| 平台 | 安装包 | 装之前先知道 |
 |---|---|---|
-| **飞牛 fnOS（NAS，x86_64）** | `kb-agent_<版本>_all.fpk`（约 67 MB） | ✅ **[下载最新版](https://gitee.com/pcmsc/knowledge/releases)** · 需先在应用中心装 `nodejs_v22` · [安装说明](docs/安装-飞牛NAS.md) |
-| **macOS 13+**（Apple Silicon / Intel） | `知识中枢-<版本>-macOS.dmg`（约 20 MB） | ✅ **[下载最新版](https://gitee.com/pcmsc/knowledge/releases)** · [安装说明](docs/安装-macOS.md) |
-| **Linux**（Debian / Ubuntu / openSUSE） | Docker 镜像 / 源码 | ✅ [部署手册](deploy/README.md) |
-| **Windows 10 / 11** | — | 🚧 敬请期待（在做，还没出包） |
+| **飞牛 fnOS（NAS，x86_64）** | `kb-agent_<版本>_all.fpk`（约 67 MB） | 应用中心先装 `nodejs_v22` · [安装说明](docs/安装-飞牛NAS.md) |
+| **macOS 13+**（Apple Silicon / Intel） | `知识中枢-<版本>-macOS.dmg`（约 20 MB） | 双击安装器；被拦一次去「隐私与安全性」放行 · [安装说明](docs/安装-macOS.md) |
+| **Linux**（Debian / Ubuntu / openSUSE） | Docker 镜像 / 源码 | [部署手册](deploy/README.md) |
+| **Windows 10 / 11** | — | 🚧 在做，还没出包 |
 
-> **这张表故意不写版本号**：发行版页面**最上面那一条就是最新版**，点进去就是当前在用的那个包。
-> （以前把版本号写死在表里，发完版忘改，读者就一直在下旧包——这次算是把这个坑填了。）
-> 版本对不上不用慌：主页右下角显示当前版本，程序目录里也有 `VERSION` 文件。
-> **升级只换程序，`data/` 里的知识库不动。**
+> 表格里**故意不写版本号**：版本号会过期，链接不会。附件名里的 `0.0.x` 是包自己的名字，
+> 发行版页面（或下载页）最上面那条就是最新版。**升级只换程序，`data/` 里的知识库不动**；
+> 主页右下角显示当前运行的版本，程序目录里也有 `VERSION` 文件。
 
 我是方志宁，这东西本来是给自己用的——资料越攒越多，找不着、记不住、又不想一股脑传给别人家的云。
 后来同事也要装，就做成了能双击安装的软件。现在开源，谁想用谁拿去用。
@@ -514,7 +515,7 @@ static/ templates/    前端（无构建步骤，改完刷新即可）
 
 ## 项目状态
 
-**0.0.59（2026-12-13）** —— 飞牛 NAS 与 macOS 都出了包，我自己在日用，同事也在用。
+**飞牛 NAS 与 macOS 都出了包，我自己在日用，同事也在用。**（版本号与逐版变更见 [CHANGELOG](CHANGELOG.md)，包在[下载页](docs/下载.md)）
 
 - ✅ 飞牛 fnOS：应用中心装上就能用（fpk 在 [发行版](https://gitee.com/pcmsc/knowledge/releases)），
   Python/依赖/向量模型由安装包备好，装完开 `http://<NAS地址>:8765/agent`
