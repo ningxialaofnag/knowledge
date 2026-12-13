@@ -1,6 +1,6 @@
 # macOS 版 · 现状与跑法
 
-这个目录是 `知识中枢 0.0.51` 从 NAS（`192.168.1.18:/vol2/@appdata/trim.knowledgehub/rag-stack`）
+这个目录是 `知识中枢 0.0.51` 从 NAS（`/vol2/@appdata/trim.knowledgehub/rag-stack`）
 拉过来的副本，在这一分支（`macos`）上改造成能在苹果电脑上安装使用的版本。
 
 NAS 那边照旧用它的 `master`，两边的差异只落在 `mac/` 与后面新增的平台兼容层里；

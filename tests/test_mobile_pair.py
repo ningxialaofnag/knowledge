@@ -156,12 +156,14 @@ def main():
             check('[3c] 这种时候不出二维码（503，不是一张打不开的码）',
                   r.status_code == 503, r.status_code)
 
-        mp._lan_ip = lambda: '192.168.1.18'
+        # fake：只为验证 URL 拼串，不是任何真机地址
+        FAKE_LAN_IP = '192.168.1.18'
+        mp._lan_ip = lambda: FAKE_LAN_IP
         with app.test_client() as c:
             d = c.get('/api/mobile/channels').get_json()
             lan = d.get('lan') or {}
             check('[3d] 有内网地址 → lan.ok=True 且地址正确',
-                  lan.get('ok') is True and lan.get('url') == 'http://192.168.1.18:%d' % mp.config.PORT,
+                  lan.get('ok') is True and lan.get('url') == 'http://%s:%d' % (FAKE_LAN_IP, mp.config.PORT),
                   lan)
             check('[3e] 四家渠道都在', len(d.get('channels') or []) == 4,
                   [x.get('key') for x in d.get('channels') or []])

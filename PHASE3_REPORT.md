@@ -125,14 +125,14 @@ curl -s -X POST http://127.0.0.1:8765/api/models \
   -d '{"id":"phase3-test","name":"阶段三测试","type":"custom",
        "baseUrl":"https://api.deepseek.com",
        "models":["deepseek-v4-flash"],
-       "apiKey":"sk-phase3-secret-123456","enabled":true}'
+       "apiKey":"sk-test-placeholder","enabled":true}'
 ```
 
 结果：
 
 - 返回 `apiKeySet: true`、`apiKeyMask: "••••••••"`、`apiKeySource: "local"`；
 - `models.json` 中出现 `enc:v1:...`；
-- 文件中搜索不到明文 `sk-phase3-secret-123456`。
+- 文件中搜索不到明文 `sk-test-placeholder`。
 
 更新名称时留空 Key：Key 保留；`clearKey:true` 后变为 `apiKeySet:false`、`status:"unconfigured"`。
 
@@ -387,7 +387,7 @@ KPAGE_BATCH=9
 
 ### 安全测试
 
-- 明文 Key 搜索：`grep sk-phase3-secret-123456 data/config/models.json` → 无结果。
+- 明文 Key 搜索：`grep sk-test-placeholder data/config/models.json` → 无结果。
 - `models.json` / `.models_secret` 权限：`-rw-------`。
 - 非法 `apiKeyRef`（`file:/etc/passwd#foo`）→ HTTP 400。
 - 错误 Key 的 401 响应中完整 Key 已被替换。
