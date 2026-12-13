@@ -25,7 +25,8 @@ EV="${DSH_GUARD_EV:-$HERE/logs/hang-evidence.log}"       # 可重定向：测试
 STATE="${DSH_GUARD_STATE:-$HERE/logs/.dsh_guard_state}"
 mkdir -p "$HERE/logs" 2>/dev/null
 
-DSH_PROBE_URL="${DSH_PROBE_URL:-http://192.168.1.18:18790/}"
+# 默认探本机：guard 和 DSH 装在同一台 NAS 上；要探别处的 DSH 用 DSH_PROBE_URL 覆盖。
+DSH_PROBE_URL="${DSH_PROBE_URL:-http://127.0.0.1:18790/}"
 WB_PROBE_URL="${WB_PROBE_URL:-http://127.0.0.1:28471/}"
 KB_PROBE_URL="${KB_PROBE_URL:-http://127.0.0.1:8765/health}"
 TIMEOUT="${DSH_GUARD_TIMEOUT:-8}"

@@ -12,7 +12,7 @@ Agent（腾讯 WorkBuddy / Claude Desktop / Cursor / Dify / 自研脚本）
 
 用法：
     python3 mcp_kb_server.py
-    KB_API_URL=http://192.168.1.18:<端口> python3 mcp_kb_server.py
+    KB_API_URL=http://<NAS_IP>:<端口> python3 mcp_kb_server.py
 
 环境变量：
     KB_API_URL   知识中枢地址，默认跟 RAG_PORT（见 kb_env.py）

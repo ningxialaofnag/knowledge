@@ -5,7 +5,7 @@
 
 ## 0. 先记住三件事
 
-1. 知识中枢是一个 **HTTP 服务**，默认 `http://127.0.0.1:8765`（局域网 `http://192.168.1.18:8765`）。
+1. 知识中枢是一个 **HTTP 服务**，默认 `http://127.0.0.1:8765`（局域网 `http://<NAS_IP>:8765`）。
 2. 三个端点就够用：`/api/search`（检索）、`/api/get`（取全文）、`/api/stats`（规模）。
 3. **WorkBuddy 以 `workbuddy` 用户运行，读不到 `trim.openclaw` 的 700 目录**，所以它用
    HTTP（终端里 `curl`）最稳；MCP 只适合同机同用户的 Agent。
@@ -74,7 +74,7 @@ curl -s --noproxy '*' http://127.0.0.1:8765/api/stats
 ```python
 import requests
 
-BASE = "http://127.0.0.1:8765"          # 跨机换成 http://192.168.1.18:8765
+BASE = "http://127.0.0.1:8765"          # 跨机换成 http://<NAS_IP>:8765
 AUTH = None                              # 开了认证就写 ("kb", "password")
 
 def search(q, k=5):
@@ -190,7 +190,7 @@ WorkBuddy 支持标准 `mcpServers` 配置（用户级 `mcp.json` / 项目级 `.
 
 ### Dify（本机 18080）
 - 工具 → 自定义工具 → 用 OpenAPI 描述导入 `/api/search`、`/api/get`；
-- 或工作流里用 HTTP 请求节点：`GET http://192.168.1.18:8765/api/search?q={{query}}&k=5&slim=1`。
+- 或工作流里用 HTTP 请求节点：`GET http://<NAS_IP>:8765/api/search?q={{query}}&k=5&slim=1`。
 - Dify 在容器里，用宿主局域网 IP，不要用 `127.0.0.1`。
 
 ### n8n / 自研服务

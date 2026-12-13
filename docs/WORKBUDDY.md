@@ -11,9 +11,9 @@
 
 | 用途 | 地址 |
 |---|---|
-| 演示页面（人看） | http://192.168.1.18:8765 |
-| API 基址 | http://192.168.1.18:8765/api |
-| 健康检查 | http://192.168.1.18:8765/api/health |
+| 演示页面（人看） | http://<NAS_IP>:8765 |
+| API 基址 | http://<NAS_IP>:8765/api |
+| 健康检查 | http://<NAS_IP>:8765/api/health |
 
 - 代码目录（需 root、**WorkBuddy 不要读**）：`/vol2/@appdata/trim.openclaw/rag-stack`
 - 旧检索端口 8766 仍在服务，但**只用 8765**，检索/取全文/统计都在这个端口。
@@ -62,10 +62,10 @@ GET /api/stats
 ```
 你可以访问本机「知识中枢」企业知识库（局域网内、无需鉴权），写方案/报告/PPT/公文找素材时优先用它，不要编造。
 
-- 演示页面：http://192.168.1.18:8765
-- 检索：curl -s --noproxy '*' --get --data-urlencode "q=关键词" --data-urlencode "k=5" --data-urlencode "slim=1" http://192.168.1.18:8765/api/search
-- 取全文：curl -s --noproxy '*' --get --data-urlencode "source=<检索结果里的 source 原样>" --data-urlencode "max_chars=20000" http://192.168.1.18:8765/api/get
-- 看规模：curl -s --noproxy '*' http://192.168.1.18:8765/api/stats
+- 演示页面：http://<NAS_IP>:8765
+- 检索：curl -s --noproxy '*' --get --data-urlencode "q=关键词" --data-urlencode "k=5" --data-urlencode "slim=1" http://<NAS_IP>:8765/api/search
+- 取全文：curl -s --noproxy '*' --get --data-urlencode "source=<检索结果里的 source 原样>" --data-urlencode "max_chars=20000" http://<NAS_IP>:8765/api/get
+- 看规模：curl -s --noproxy '*' http://<NAS_IP>:8765/api/stats
 
 规则：先检索再写；引用注明来源；没检索到就直说；source 必须 URL 编码；curl 必须带 --noproxy '*'；超时设 90 秒（索引重建时会排队）；返回 401 找管理员要账号。
 ```
