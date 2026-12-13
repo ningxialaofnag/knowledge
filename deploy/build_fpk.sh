@@ -159,6 +159,22 @@ mkdir -p "$BUILD/app"
 mv "$BUILD/payload" "$BUILD/app/kb"
 pack "$BUILD/app" "$BUILD/stage/app.tgz" || exit 1
 
+# ---- 3.5 载荷自检：MCP 路由必须在包里（S-131，2026-12-13）----
+# 起因：0.0.57 的「代码原地覆盖」式升级用一份没有 mcp_http 挂载块的 app.py
+# 覆盖了线上，结果 /mcp 全 404，客户端只报 `SSE error: Non-200 status code (404)`，
+# 排查了半天才发现是"文件在、没人挂载"。包里缺这两样 = 装上去必断，
+# 所以在这里直接拦住，不让它出包（比装完再查便宜得多）。
+if ! grep -q 'build_blueprint' "$BUILD/app/kb/app.py" 2>/dev/null; then
+    echo "[build] ✗ 载荷里的 app.py 没有 MCP 挂载块（import mcp_http / register_blueprint）" >&2
+    echo "[build]   装上去就是 /mcp 全 404。先修 app.py 再出包。" >&2
+    exit 1
+fi
+if ! tar tzf "$BUILD/stage/app.tgz" | grep -q 'mcp_http\.py'; then
+    echo "[build] ✗ 载荷里缺 mcp_http.py（MCP 的 HTTP 传输实现）" >&2
+    exit 1
+fi
+echo "[build] 载荷自检：MCP 挂载块 + mcp_http.py 都在"
+
 mkdir -p "$DIST"
 OUT="$DIST/kb-agent_${VERSION}_all.fpk"
 echo "[build] 生成 ${OUT}"
