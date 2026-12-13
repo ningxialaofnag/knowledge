@@ -53,7 +53,7 @@ def main():
         for w in widths:
             h = a.height or (844 if w <= 430 else 1024 if w <= 820 else 900)
             pg = b.new_page(viewport={'width': w, 'height': h})
-            pg.goto('http://127.0.0.1:8765/', wait_until='domcontentloaded', timeout=90000)
+            pg.goto('http://127.0.0.1:8765/?page=dash', wait_until='domcontentloaded', timeout=90000)
             pg.wait_for_timeout(3000)
             for key, name in pages:
                 try:

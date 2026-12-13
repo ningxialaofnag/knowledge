@@ -561,7 +561,7 @@ function renderLibs() {
         '<span class="tag gray">' + (c.sources || []).length + ' 个源</span>' +
         '<span class="sp"></span>' +
         '<button class="btn sm" type="button" data-runcat="' + c.key + '">立即采集</button>' +
-        '<button class="btn sm" type="button" data-setcat="' + c.key + '">设置</button>' +
+        '<button class="btn sm" type="button" data-setcat="' + c.key + '">改条件</button>' +
       '</div></article>';
   }).join('');
   $$('#libGrid .switch[data-lib]').forEach(function (sw) {
