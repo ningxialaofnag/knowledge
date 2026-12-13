@@ -2391,6 +2391,7 @@ const SET_SECS=[['general','通用设置'],['model','模型服务'],['gen','生�
   ['graph','图谱与关联'],['files','上传与文档'],['mobile','移动端配置'],['convsync','对话记录同步'],
   ['skills','技能库'],['about','关于与版权'],['collect','采集设置']];
 let SET_SEC='general', SET_SUB_OPEN=false;
+try{window.SET_SECS=SET_SECS;}catch(e){}   /* 巡检工具要从外面读分项清单 */
 try{
   SET_SEC=localStorage.getItem('kb_set_sec')||'general';
   SET_SUB_OPEN=localStorage.getItem('kb_set_sub')==='1';
