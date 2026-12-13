@@ -237,9 +237,10 @@ os.environ.setdefault('HF_HUB_OFFLINE', '1')
 #
 # 归属只认这一处：页脚、关于卡片、Office 文档属性、/api/health 都从这里取。
 # 换交付人/换单位只改环境变量，别去模板里逐处替换（KB_OWNER / KB_ORG / KB_VERSION）。
-# 开源分发的代码里不留任何个人署名和联系方式：默认空，版权只写产品名。
-# 谁部署谁决定署名——设 KB_OWNER / KB_WECHAT 就出现在页脚、关于页和 Office 文档属性里。
-OWNER = _env('KB_OWNER', '')
+# 2026-12-12 一度把默认值清空（"开源代码里不留个人署名"）；
+# 2026-12-13 作者要求恢复：安装包、页脚、关于页都要署他的名，LICENSE 里本来也就是他。
+# 落回默认值，两个安装包（macOS / 飞牛）就只有一个署名来源，不用每次构建传环境变量。
+OWNER = _env('KB_OWNER', '方志宁')
 ORG = _env('KB_ORG', '')
 WECHAT = _env('KB_WECHAT', '')
 MOBILE = _env('KB_MOBILE', '')

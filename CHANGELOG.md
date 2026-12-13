@@ -47,6 +47,19 @@
 - 打赏二维码没进仓库（`.gitignore` 里 `*.png` 把它一并挡掉），NAS 上 `/donate/wechat.png` 404。
   改为在 `.gitignore` 里给 `docs/donate/` 开白。
 
+### 发版（首次出安装包）
+
+- **安装包只带程序**：fpk 载荷里剔除内部台账（`AUDIT_*`/`TASK_*`/`PHASE*_REPORT`/`VERIFY_REPORT`/
+  `IMPROVEMENT_REPORT`、交接与交付说明、`复制说明-*`）和 11MB 原始会话存档；同时补排除
+  `_nas-deploy/`、`.dsh-wiki-rag/`、`node_modules/`。载荷 546 个文件 / 113MB（其中嵌入模型 91MB），
+  fpk 约 80MB —— 在 Gitee 发行版单文件 100MB 限制内。
+- **飞牛包不带 Node 运行时**：靠应用中心的 `nodejs_v22`，README 与安装说明写清先装它；
+  Python 依赖仍由安装脚本装到 `var/venv`（默认清华源，失败转官方源）。
+- **恢复默认署名 `方志宁`**：`config.py` 的 `OWNER` 默认值（2026-12-12「开源不留署名」那次不再适用）。
+  安装器「显示简介」、页脚版权行、关于页、Office 文档属性都从这一处取，macOS 与飞牛两个包署名一致。
+- 安装说明里的微信号**没配就整行不印**（此前会印成「微信 　有问题直接加微信」）。
+- `deploy/build_fpk.sh`：`sed -i` 兼容 BSD/macOS 与 GNU/Linux，打包装甲在 Mac 或 NAS 上都能跑。
+
 ## [0.0.56] - 2026-12-13
 
 一次**两条并行开发线的合并**：0.0.52 之后，NAS 上继续做外部采集与系统设置（0.0.53→0.0.55），
