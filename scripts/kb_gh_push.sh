@@ -39,7 +39,7 @@ for arg in "$@"; do
     https)       VIA="https" ;;
     ssh)         VIA="ssh" ;;
     -h|--help)   sed -n '2,25p' "$0"; exit 0 ;;
-    *)           echo "未知参数: $arg（--tags-only / --dry-run / --via https|ssh）" >&2; exit 2 ;;
+    *)           echo "未知参数: ${arg}（--tags-only / --dry-run / --via https|ssh）" >&2; exit 2 ;;
   esac
 done
 
@@ -92,28 +92,39 @@ else
            -c "http.https://github.com:443.version=HTTP/1.1")
 fi
 
+# bash 3.2（macOS 自带）在 set -u 下展开空数组会报 unbound variable，
+# 所以统一走这个包装，别直接写 "${GIT_CFG[@]}"。
+gitc() { if [ "${#GIT_CFG[@]}" -gt 0 ]; then gitc "$@"; else git "$@"; fi; }
+
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
 
 if [ "$MODE" = "dry" ]; then
-  echo "[gh] 远端现状："; git "${GIT_CFG[@]}" ls-remote --heads "$REMOTE" | head -3
+  echo "[gh] 远端现状："; gitc ls-remote --heads "$REMOTE" | head -3
   echo "[gh] 待推提交："; git log --oneline -1 HEAD
   echo "[gh] 版本：$(grep -oE "VERSION = _env\('KB_VERSION', '[0-9.]+'\)" config.py | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
   exit 0
 fi
 
 rc=0
+LOG=$(mktemp)
 if [ "$MODE" != "tags" ]; then
   echo "[gh] 推 $BRANCH → main"
-  git "${GIT_CFG[@]}" push "$REMOTE" "$BRANCH:main" 2>&1 | MASK || rc=3
+  if ! gitc push "$REMOTE" "$BRANCH:main" >"$LOG" 2>&1; then rc=3; fi
+  MASK <"$LOG" | tail -4
 fi
 echo "[gh] 补推 tag"
-git "${GIT_CFG[@]}" push "$REMOTE" --tags 2>&1 | MASK | tail -3 || true
+if ! gitc push "$REMOTE" --tags >"$LOG" 2>&1; then [ "$rc" -eq 0 ] && rc=3; fi
+MASK <"$LOG" | tail -3
+rm -f "$LOG"
 
-if [ "$rc" -eq 0 ]; then
+LOCAL_SHA=$(git rev-parse HEAD)
+REMOTE_SHA=$(gitc ls-remote --heads "$REMOTE" 2>/dev/null | awk '/refs\/heads\/main$/{print $1}')
+if [ "$rc" -eq 0 ] && [ -n "$REMOTE_SHA" ] && [ "$REMOTE_SHA" = "$LOCAL_SHA" ]; then
   echo "[gh] ✓ 已同步 → https://github.com/$REPO_SLUG"
-  git "${GIT_CFG[@]}" ls-remote --heads "$REMOTE" 2>/dev/null | head -2
+  echo "[gh]   远端 main = ${REMOTE_SHA}（与本地 HEAD 一致）"
+  echo "[gh]   版本 $(grep -oE "VERSION = _env\('KB_VERSION', '[0-9.]+'\)" config.py | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
 else
-  echo "[gh] ✗ 推送失败。先判断卡在哪一层："
+  echo "[gh] ✗ 未同步（本地 $LOCAL_SHA / 远端 ${REMOTE_SHA:-读不到}）。判断卡在哪一层："
   echo "[gh]   api 层：curl -s -o /dev/null -w '%{http_code}' https://api.github.com/repos/$REPO_SLUG"
   echo "[gh]   ssh 层：ssh -T -p $SSH_PORT -i $KEY git@$SSH_HOST"
   echo "[gh]   若 ssh 层正常而 git push 仍断，说明是传输被掐，改走 --via https 或换个时段"

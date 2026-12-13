@@ -19,7 +19,7 @@
 3. `templates/main.html` 三处对话渲染倒序（`slice().reverse()`），元信息注明「· 最新在上」；服务端顺序不动。
 4. 安装包补齐（0.0.60~0.0.62 连续赶工没打包）：
    - `dist/知识中枢-0.0.63-macOS.dmg`（20M，安装器 + 说明；payload 29M / 273 个 .py）
-   - `dist/kb-agent_0.0.63_all.fpk`（81M，飞牛应用中心；载荷 554 个文件，内置嵌入模型 91M）
+   - `dist/kb-agent_0.0.63_all.fpk`（67M，飞牛应用中心；载荷 554 个文件，内置嵌入模型 91M）
    - 两者都在 `dist/`（已 gitignore，不进仓库）；大小都在 Gitee 单文件 100MB 限制内。
 
 **部署状态（本次故意不动线上）**：1.4 已关机待交付，1.18 在跑 `c73b2f5`（与本版同一份代码，已验证健康）。
@@ -43,6 +43,18 @@
 
 密钥丢了/换机器：`ssh-keygen -t ed25519 -N '' -f ~/.config/knowledgehub/gh_deploy_key`
 然后 `python3 scripts/kb_gh_key.py`（用 PAT 走 API 登记，不需要浏览器）。
+
+**发版（安装包挂上去）**：`python3 scripts/kb_release.py`（GitHub + Gitee 一次做完，
+远端已同名同大小的附件跳过）。两个坑记在这里，别再踩：
+
+1. GitHub 附件名**只认 ASCII**，中文文件名会被过滤成 `-0.0.63-macOS.dmg`；脚本自动映射成
+   `KnowledgeHub-<ver>-macOS.dmg`（与 0.0.59 那次一致），本地 `dist/` 仍保留中文名。
+2. `uploads.github.com` 这条线路是通的（20MB 约 4 秒、67MB 约 15 秒），别以为整条 GitHub 都不行。
+
+**这一版自己的两次翻车（已修，留作教训）**：`kb_gh_push.sh` 首版在 bash 3.2 下有三处问题——
+空数组 `"${GIT_CFG[@]}"` 在 `set -u` 下报 unbound（推都没推）、`$VAR` 紧跟中文括号被当成变量名
+（与 S-133 同一类）、以及**管道吞掉了 git 的退出码导致打印「✓ 已同步」却没推送**。
+现在推完必须比对「远端 main 的 SHA == 本地 HEAD」才打印 ✓；这条规矩以后写推送脚本都要照做。
 
 ## 0.0.62 2026-12-13 23:35 合流 1.18 的 S-132：对话记录页顶一键同步 + 巴比不再晚 13 分钟
 
