@@ -58,6 +58,7 @@ GH_IPS="20.205.243.166 20.6.7.17 20.29.134.23 20.199.39.232 20.217.135.5 4.208.2
         20.201.28.151 20.248.137.48 192.30.255.112"
 GH_IP=""
 GH_CFG=()
+GATE_STATE=0
 
 probe_gh() {
   [ -n "$GH_IP" ] && return 0
@@ -95,6 +96,57 @@ norm_gh_url() {
   rest="${rest#/}"
   case "$rest" in *.git) ;; *) rest="$rest.git" ;; esac
   printf 'https://github.com:443/%s' "$rest"
+}
+
+# ---------- 推送前的安全闸门 ----------
+# 定时器每 30 分钟把「已提交」的内容公开，一旦某次提交误带密钥，我还没看一眼就出去了。
+# 所以闸门放在推送前而不是提交前：命中就整仓库不推（Gitee 与 GitHub 一起停），日志只记
+# 「文件:行号」，不记命中原文 —— 日志本身不能变成二次泄露源。
+GATE_PAT='BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|(password|passwd|pwd|secret|api[_-]?key|access[_-]?key|token)[[:space:]]*[:=][[:space:]]*["'"'"'][^"'"'"']{6,}["'"'"']|(^|[^0-9])192\.168\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)|(^|[^0-9.])10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)|(^|[^0-9])172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)|(^|[^0-9])1[3-9][0-9]{9}([^0-9]|$)'
+# 白名单只放「明确是占位/保留值/已知误报上下文」，别把 test 这种词放进来：
+# 踩过一次 —— 过滤器作用在带路径的输出上，文件名里的 test 把整行放过，假密钥真的推出去了。
+GATE_ALLOW='fake|dummy|example|placeholder|your_|changeme|change-me|xxx|<[A-Z_]+>|192\.0\.2\.|127\.0\.0\.1|dmsetup|linear [0-9]+'
+GATE_SKIP='*.png|*.jpg|*.jpeg|*.gif|*.webp|*.ico|*.woff|*.woff2|*.ttf|*.zip|*.gz|*.fpk|*.dmg|*.pdf|*.docx|*.pptx|*.xlsx'
+
+gate_repo() {
+  local repo="$1" rsha="$2" out bad=0 files hit="" f tmp
+  # ① 项目自带扫描器（有就用它的规则，更懂本项目）
+  if [ -x "$repo/scripts/secret_scan.sh" ]; then
+    tmp="$(mktemp "${TMPDIR:-/tmp}/kbgate.XXXXXX")"
+    if ! ( cd "$repo" && ./scripts/secret_scan.sh --rev HEAD ) >"$tmp" 2>&1; then
+      say "[闸门] ✗ $(basename "$repo") 项目自带 secret_scan 报阻断"
+      head -15 "$tmp" | sed 's/^/    /' | while IFS= read -r l; do log "  $l"; done
+      bad=1
+    fi
+    rm -f "$tmp"
+  fi
+  # ② 通用规则：只扫本轮真正要公开出去的文件
+  if [ -n "$rsha" ] && git -C "$repo" cat-file -e "${rsha}^{commit}" 2>/dev/null; then
+    files=$(git -C "$repo" diff --name-only "$rsha..HEAD" 2>/dev/null)
+  else
+    files=$(git -C "$repo" ls-files 2>/dev/null)
+  fi
+  [ -z "$files" ] && { [ "$bad" = 0 ] && return 0 || return 1; }
+
+  while IFS= read -r f; do
+    [ -z "$f" ] && continue
+    [ -f "$repo/$f" ] || continue
+    case "$f" in $GATE_SKIP) continue ;; esac
+    # -h（不带路径）+ 白名单只过滤内容；截取行号做日志
+    out=$(grep -h -I -n -E "$GATE_PAT" -- "$repo/$f" 2>/dev/null \
+          | grep -Eiv "$GATE_ALLOW" | cut -d: -f1 | tr '\n' ' ')
+    [ -n "$out" ] && hit="${hit}    ${f}: ${out}
+"
+  done <<EOF
+$files
+EOF
+
+  if [ -n "$hit" ]; then
+    say "[闸门] ✗ $(basename "$repo") 待推送内容里疑似有密钥/内网地址，本轮不推"
+    printf '%s' "$hit" | head -12 | while IFS= read -r l; do log "$l"; done
+    bad=1
+  fi
+  return "$bad"
 }
 
 # ---------- 同步一个仓库 ----------
@@ -148,8 +200,24 @@ sync_repo() {
       continue
     fi
     if [ "$dry" = 1 ]; then
+      [ "$GATE_STATE" = 0 ] && { gate_repo "$repo" "$rsha" && GATE_STATE=1 || GATE_STATE=2; }
+      [ "$GATE_STATE" = 2 ] && say "[$name] ⚠ 安全闸门会拦下本轮推送（按上面列出的文件处理）"
       say "[$name] $kind 落后：$branch→$target (${rsha:0:7} → ${lsha:0:7})，tag 远端 $rtags / 本地 $ltags"
       continue
+    fi
+
+    # 真要推了：先过安全闸门（同一仓库每轮只过一遍）
+    if [ "$GATE_STATE" = 2 ]; then
+      say "[$name] ✗ 已因安全闸门跳过 $kind"; rc=1; continue
+    fi
+    if [ "$GATE_STATE" = 0 ]; then
+      if gate_repo "$repo" "$rsha"; then
+        GATE_STATE=1
+      else
+        GATE_STATE=2
+        say "[$name] ✗ 安全闸门拦下：本轮不推任何远端（处理完再跑一次）"
+        rc=1; continue
+      fi
     fi
 
     if [ "$lsha" != "$rsha" ]; then
@@ -217,6 +285,7 @@ while IFS= read -r line; do
     [ "$(cd "$line" 2>/dev/null && pwd)" = "$(cd "$ONLY" 2>/dev/null && pwd)" ] || continue
   fi
   TOTAL=$((TOTAL+1))
+  GATE_STATE=0
   if [ "$MODE" = dry ]; then D=1; else D=0; fi
   sync_repo "$line" "$D" || FAIL=$((FAIL+1))
 done <"$CONF"
