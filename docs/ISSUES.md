@@ -2716,3 +2716,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | ①探针预算 `5 → 64`、`retries 1 → 2`（64 空就翻到 128 再要一次）②兜住「思维链占满预算」：异常信息里 `reasoning_tokens>0` 说明模型真回了、通道和 Key 都正常，判 `connected=True` 并记 `note=推理模型思维链占满预算，通道正常` |
 | 证据 | 修前 `model_status()` → `connected:false, error:空回复（finish_reason=length, max_tokens=5, reasoning_tokens=5）`；修后 → `connected:true, latency_ms:662`；`/api/model/status` 同；同事机 `accept.sh` 由 `20 通过 / 1 失败` 变 `21 通过 / 0 失败`；`tools/ui/audit.py --quick` 末行 `== FAIL: 0 ==` |
 | 状态 | 已上线（0.0.51）；两机同版 |
+
+### S-106 外部采集：采集条件用户改不了（无自加网站、无相关性设置）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-106 |
+| 现象 | 用户：「咱们知识中枢不是有一些外部采集，法律法规、技术规范这些，它不是定期定时去采集嘛……采集这些东西的相关性怎么设置，有没有可编辑的地方？采集哪些东西用户能不能编辑、能不能设定？看看用户能不能在上面加一个编辑键，设定条件什么的」——原来的「采集设置」只有 10 个预置源可勾 + 关键词 + 每源条数 + 定时；想采某个部委栏目/某站规范页没有任何入口，也**没有「什么算相关」这一层**，垃圾条目（宣讲/招聘/公示名单）只能靠后端写死的 `NEWS_NOISE` 兜，用户改不了 |
+| 根因 | ①源是 `extlib/sources.py` 里的静态 `SOURCE_REGISTRY`，页面只能勾选②相关性只有「关键词」一项，且关键词只是在 fetch 层做粗筛，没有「必须含/不要含/字数/时效」这类入库前判定③设置面板藏在库页签里，用户点「立即采集」试完根本找不到编辑入口 |
+| 修法 | ①`extlib/config.py`：每库新增 `custom_sources`（最多 10 个自加网址，`norm_custom_sources` 归一，挡 ftp/javascript/重复/超长）+ `must_include`/`exclude`/`min_chars`/`max_age_days`；新增 `relevance_reject()` 统一判定口径②`extlib/sources.py`：新增 `fetch_custom()` 通用抓取（列表页顺链接抓正文、单篇文章直接收，同域、跳过图片/压缩包、正文不足 300 字丢弃）③`extlib/collector.py`：自加站点并入采集轮次（不受预置源勾选限制，只受库开关/手动模式约束），候选入库前过 `relevance_reject`，丢弃原因写进按天日志与 `filtered` 计数④`web_ext.py`：GET 下发新字段、POST 校验并落盘（只加网站不勾预置源也算合法）⑤`templates/extlib.html`：新增「自己加网站」「什么算相关」两块可编辑面板 + 顶栏「✎ 编辑采集条件」按钮，保存前本地校验 |
+| 证据 | `tests/test_extlib.py` 新增 20 项断言全过（`通过 163 项 / ALL PASS`）：地址归一挡脏值、四条相关性条件语义、落盘、采集器实测「抓 2 条 → 入库 1 条 + 相关性丢 1 条」；`py_compile` 四个改文件全过；活接口见下方 HANDOFF 实测记录 |
+| 状态 | 已上线（0.0.52） |

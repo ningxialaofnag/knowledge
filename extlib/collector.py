@@ -20,6 +20,7 @@ import os
 import sys
 import time
 import uuid
+import functools
 from datetime import datetime, time as dt_time, timedelta
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -300,6 +301,28 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
               if v.get('category') in cats and v.get('category') not in disabled
               and (v.get('category'), k) in allowed]
 
+    # 用户自加站点：不走「预置源勾选」那套（勾选表里没有它们），
+    # 只受库开关与「只手动采集」约束——用户既然填了这个网址，就是要采它。
+    for cat, node in cat_cfg.items():
+        if cat in disabled:
+            continue
+        for i, cs in enumerate(node.get('custom_sources') or []):
+            url = str((cs or {}).get('url') or '').strip()
+            if not url:
+                continue
+            cname = str((cs or {}).get('name') or url)[:40]
+            active.append(('custom:%s:%d' % (cat, i), {
+                'name': cname,
+                'category': cat,
+                'homepage': url,
+                'custom': True,
+                'fetch': functools.partial(sources.fetch_custom, url=url,
+                                           name=cname),
+            }))
+            log_lines.append('%s  分类 %s 加采用户自加站点 %s'
+                             % (datetime.now().isoformat(timespec='seconds'),
+                                cat, url))
+
     source_results = []
     for key, info in active:
         cat = info.get('category')
@@ -315,13 +338,22 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
             errors = [f'{key}: 调度异常 {type(e).__name__}: {e}']
 
         fetched = len(cands)
-        ingested = skipped = 0
+        ingested = skipped = filtered = 0
         failed = failed_flag
         for cand in cands:
             item = _normalize_candidate(cand)
             if not item['title'] or not item['text']:
                 failed += 1
                 errors.append(f'{key}: 候选缺少标题或正文，丢弃')
+                continue
+            # 用户设的相关性条件（必须包含 / 排除 / 最少字数 / 只看近期），
+            # 命中就丢弃并记原因，页面上能看见「为什么不采这条」。
+            reject = cfg.relevance_reject(item, node)
+            if reject:
+                filtered += 1
+                log_lines.append('%s  source=%s 按相关性丢弃: %s（%s）'
+                                 % (datetime.now().isoformat(timespec='seconds'),
+                                    key, reject, item['title'][:60]))
                 continue
             try:
                 if store.is_ingested(cat, item['source_url'], item['text']):
@@ -346,13 +378,14 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
             'fetched': fetched,
             'ingested': ingested,
             'skipped': skipped,
+            'filtered': filtered,
             'failed': failed,
             'errors': errors,
         })
         log_lines.append(
-            '%s  source=%s (%s) fetched=%d ingested=%d skipped=%d failed=%d%s'
+            '%s  source=%s (%s) fetched=%d ingested=%d skipped=%d filtered=%d failed=%d%s'
             % (datetime.now().isoformat(timespec='seconds'), key, cat,
-               fetched, ingested, skipped, failed,
+               fetched, ingested, skipped, filtered, failed,
                ('  errors=' + ' | '.join(errors[:5])) if errors else ''))
 
     ended_dt = datetime.now()
@@ -361,6 +394,7 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
         'fetched': sum(s['fetched'] for s in source_results),
         'ingested': sum(s['ingested'] for s in source_results),
         'skipped': sum(s['skipped'] for s in source_results),
+        'filtered': sum(s.get('filtered', 0) for s in source_results),
         'failed': sum(s['failed'] for s in source_results),
         'errors': sum(len(s['errors']) for s in source_results),
     }

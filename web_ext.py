@@ -407,6 +407,12 @@ def api_extlib_settings_get():
                 'enabled': node['enabled'], 'mode': node['mode'],
                 'sources': node['sources'], 'keywords': node['keywords'],
                 'max_per_source': node['max_per_source'],
+                # 用户可编辑的采集条件（页面「自定义网站 / 相关性条件」两块）
+                'custom_sources': node.get('custom_sources') or [],
+                'must_include': node.get('must_include') or [],
+                'exclude': node.get('exclude') or [],
+                'min_chars': node.get('min_chars') or 0,
+                'max_age_days': node.get('max_age_days') or 0,
                 'available_sources': reg.get(key, []),
             })
         nr = cfg.next_run()
@@ -446,12 +452,26 @@ def api_extlib_settings_post():
                 n['mode'] = mode
             if isinstance(node.get('sources'), list):
                 n['sources'] = [s for s in node['sources'] if s in (by_cat.get(cat) or set())]
-                if not n['sources']:
+                # 只自加了网站、没勾任何预置源的库是合法状态，不能 400
+                has_custom = isinstance(node.get('custom_sources'), list) and \
+                    len([x for x in node.get('custom_sources') if x]) > 0
+                if not n['sources'] and not has_custom:
                     return jsonify({'ok': False, 'error': cfg.CATEGORIES[cat]['name'] + '至少要选一个采集源'}), 400
             if isinstance(node.get('keywords'), (list, str)):
                 n['keywords'] = node['keywords']
             if 'max_per_source' in node:
                 n['max_per_source'] = _range_int(node.get('max_per_source'), 'max_per_source', 1, 100)
+            # 用户自加站点：地址必须是 http(s)，名称为空就用域名（config 里归一）
+            if 'custom_sources' in node:
+                n['custom_sources'] = cfg.norm_custom_sources(node.get('custom_sources'))
+            for k, cap in (('must_include', 20), ('exclude', 20)):
+                if isinstance(node.get(k), (list, str)):
+                    n[k] = node[k] if isinstance(node[k], list) else [node[k]]
+                    n[k] = [str(x).strip()[:60] for x in n[k] if str(x).strip()][:cap]
+            if 'min_chars' in node:
+                n['min_chars'] = _range_int(node.get('min_chars'), 'min_chars', 0, 20000)
+            if 'max_age_days' in node:
+                n['max_age_days'] = _range_int(node.get('max_age_days'), 'max_age_days', 0, 3650)
             clean[cat] = n
         sch = payload.get('schedule')
         if isinstance(sch, dict):

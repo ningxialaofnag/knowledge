@@ -594,6 +594,87 @@ def test_github_relevance():
     check('README 优先级最高', sources._gh_file_rank('README.md') == 0)
 
 
+def test_custom_sources_and_relevance():
+    print('\n== 自加网站 + 相关性条件（2026-12-13） ==')
+    # 1) 地址归一：脏值必须挡住，正常地址补 https
+    cs = cfg.norm_custom_sources([
+        {'name': '能源局栏目', 'url': 'https://www.nea.gov.cn/x'},
+        'www.mee.gov.cn/zcwj/',
+        {'name': '重复', 'url': 'HTTPS://www.nea.gov.cn/x'},
+        {'url': 'ftp://bad'},
+        'javascript:alert(1)',
+    ])
+    check('自加站点去掉重复', len(cs) == 2, cs)
+    check('裸域名补 https', cs[1]['url'] == 'https://www.mee.gov.cn/zcwj/', cs[1])
+    check('非 http 协议被拒', all('ftp' not in c['url'] and 'javascript' not in c['url']
+                                 for c in cs), cs)
+    check('名称缺省用域名', cs[1]['name'] == 'www.mee.gov.cn', cs[1])
+    check('自加站点上限 10 个',
+          len(cfg.norm_custom_sources([{'url': 'https://e%d.com/' % i}
+                                       for i in range(30)])) == 10)
+
+    # 2) 相关性四条件
+    node = {'must_include': ['规范'], 'exclude': ['招聘'],
+            'min_chars': 30, 'max_age_days': 400}
+    check('空条件一律通过', cfg.relevance_reject({'title': 'x', 'text': 'y'}, {}) == '')
+    check('未命中必须包含词 → 丢',
+          '必须包含' in cfg.relevance_reject({'title': '新闻', 'text': '正文' * 20}, node))
+    check('命中排除词 → 丢',
+          '招聘' in cfg.relevance_reject({'title': '招聘公告', 'text': '规范' * 20}, node))
+    check('字数不够 → 丢',
+          '字数' in cfg.relevance_reject({'title': '规范', 'text': '短'}, node)
+          or '少于下限' in cfg.relevance_reject({'title': '规范', 'text': '短'}, node))
+    check('过期 → 丢',
+          '早于' in cfg.relevance_reject(
+              {'title': '规范', 'text': '正文' * 20, 'pub_date': '2019-01-01'}, node))
+    check('近期且合规 → 通过',
+          cfg.relevance_reject({'title': '技术规范', 'text': '正文' * 20,
+                                'pub_date': '2026-12-01'}, node) == '')
+    check('无日期不判（不误杀）',
+          cfg.relevance_reject({'title': '技术规范', 'text': '正文' * 20}, node) == '')
+
+    # 3) 落盘：save_settings 认识新字段，脏值被归一
+    with Env():
+        cfg.save_settings({'spec': {
+            'custom_sources': [{'name': '我的规范站', 'url': 'https://spec.example/list'}],
+            'must_include': ['规范', '规程'], 'exclude': ['招聘'],
+            'min_chars': 500, 'max_age_days': 730,
+        }})
+        node = cfg.cat_settings('spec')
+        check('自加站点落盘', node['custom_sources'][0]['url'] == 'https://spec.example/list',
+              node['custom_sources'])
+        check('相关性条件落盘', node['must_include'] == ['规范', '规程']
+              and node['exclude'] == ['招聘'], node)
+        check('字数/天数落盘', node['min_chars'] == 500 and node['max_age_days'] == 730, node)
+
+        # 4) 采集器：自加站点真的被采，且相关性条件在入库前生效
+        st = cfg.load_state()
+        st['std']['custom_sources'] = [{'name': '测试站', 'url': 'https://mine.example/sec'}]
+        st['std']['exclude'] = ['招聘']
+        st['std']['sources'] = []
+        cfg.save_state(st)
+
+        def stub_custom(limit, *, url, name='', keywords=None):
+            base = _doc(title='技术规范 测试', url=url + '/a', text=LONG_TEXT)
+            bad = _doc(title='招聘公告', url=url + '/b', text=LONG_TEXT)
+            return [{k: v for k, v in base.items()}, {k: v for k, v in bad.items()}][:limit]
+
+        saved_fetch = sources.fetch_custom
+        sources.fetch_custom = stub_custom
+        try:
+            sources.SOURCE_REGISTRY = {}          # 预置源全空，只剩自加站点
+            rec = collector.run(trigger='manual', categories=['std'], retries=1)
+            s = (rec.get('sources') or [{}])[0]
+            check('自加站点进了采集轮次', s.get('key', '').startswith('custom:std:'), s.get('key'))
+            check('抓取 2 条', s.get('fetched') == 2, s)
+            check('入库 1 条', s.get('ingested') == 1, s)
+            check('相关性丢 1 条', s.get('filtered') == 1, s)
+            check('totals 带 filtered', rec.get('totals', {}).get('filtered') == 1,
+                  rec.get('totals'))
+        finally:
+            sources.fetch_custom = saved_fetch
+
+
 def test_fetcher_offline():
     print('\n== fetcher 离线规则 ==')
     # 2026-12 起允许 http：部分部委站（如 www.nea.gov.cn）只有 80 入口，
@@ -646,6 +727,7 @@ TESTS = [
     test_settings_v2,
     test_fetcher_offline,
     test_github_relevance,
+    test_custom_sources_and_relevance,
 ]
 
 

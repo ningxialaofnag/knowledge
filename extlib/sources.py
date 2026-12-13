@@ -651,6 +651,84 @@ def fetch_mee_std(limit: int = 20, keywords=None) -> list[dict]:
 # --------------------------------------------------------------------------
 # 注册表（key 固定，前端/报告按它显示）
 # --------------------------------------------------------------------------
+# --------------------------------------------------------------------------
+# 用户自加站点（2026-12-13 用户要求「采集哪些东西我要能自己设定」）
+# --------------------------------------------------------------------------
+# 预置源只有 10 个，用户想采某个部委栏目/某站规范页时没有任何入口。这里给一个
+# 通用抓取器：给一个列表页就顺着链接抓正文，给一篇具体文章就直接收那篇。
+# 与预置源同一套契约：任何异常吞掉、抓不到正文就丢、绝不编造。
+_SKIP_EXT = ('.jpg', '.jpeg', '.png', '.gif', '.svg', '.webp', '.zip', '.rar',
+             '.7z', '.mp4', '.mp3', '.exe', '.ico', '.css', '.js')
+_MIN_ARTICLE = 300          # 正文少于这个字数不算一篇文章
+
+
+def _same_host(url: str, base: str) -> bool:
+    try:
+        return urllib.parse.urlsplit(url).netloc == urllib.parse.urlsplit(base).netloc
+    except Exception:
+        return False
+
+
+def _cand_from_page(page_url: str, title_hint: str, text: str, name: str) -> dict:
+    text = (text or '').strip()
+    if len(''.join(text.split())) < _MIN_ARTICLE:
+        return {}
+    title = (title_hint or '').strip()
+    if not title:
+        first = next((ln.strip() for ln in text.splitlines() if ln.strip()), '')
+        title = first[:80]
+    if not title:
+        return {}
+    return _cand(title=title, source_url=page_url, publisher=name,
+                 text=text[:200000], source_name=name or page_url)
+
+
+def fetch_custom(limit: int, *, url: str, name: str = '', keywords=None) -> list[dict]:
+    """通用站点采集：列表页顺链接抓正文；单篇文章直接收。
+
+    参数由 collector 通过 functools.partial 绑定（url/name），
+    所以这里保持 fetch 函数统一签名 fetch(limit, keywords=...)。
+    """
+    out: list[dict] = []
+    try:
+        html = fetcher.fetch_text(url, timeout=25)
+        if not html:
+            return []
+        page_text = fetcher.html_to_text(html)
+        links = [(t, u) for t, u in _anchors(html, url)
+                 if _same_host(u, url)
+                 and not u.lower().split('?')[0].endswith(_SKIP_EXT)]
+
+        # 单篇文章：正文够长且页内没什么可用链接 → 收这一页
+        if len(''.join(page_text.split())) >= _MIN_ARTICLE and len(links) <= 2:
+            c = _cand_from_page(url, page_text.splitlines()[0] if page_text else '', page_text, name)
+            if c:
+                return [c]
+
+        seen = set()
+        for title, link in links:
+            if len(out) >= max(1, int(limit)):
+                break
+            if link in seen:
+                continue
+            seen.add(link)
+            # 链接文字先做一道关键词筛，省掉无意义的正文抓取
+            if keywords and not any(str(k) in (title or '') for k in keywords):
+                continue
+            doc = fetcher.fetch_document(link, timeout=20)
+            if not doc.get('ok') or not doc.get('text'):
+                continue
+            c = _cand_from_page(link, title, doc.get('text'), name)
+            if not c:
+                continue
+            c['doc_type'] = doc.get('doc_type') or 'html'
+            out.append(c)
+        return out
+    except Exception as e:                 # 用户随便填的地址，出错是常态，不能炸整轮
+        ru.log.warning('extlib 自加站点抓取失败 %s: %s', str(url)[:120], e)
+        return out
+
+
 SOURCE_REGISTRY = {
     'openstd': {'name': '全国标准信息公共服务平台', 'category': 'std',
                 'homepage': OPENSTD_HOME, 'fetch': fetch_openstd},
