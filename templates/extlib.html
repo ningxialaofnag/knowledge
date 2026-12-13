@@ -268,6 +268,7 @@ details.orig-block summary:hover{color:var(--cyan)}
     <div class="head-actions">
       <div class="conn"><span id="connDot" class="dot warn"></span><span id="connText">正在连接…</span><span class="dim">·</span><span id="runInfo" class="dim">采集状态读取中</span></div>
       <button id="refreshAll" class="btn" type="button">刷新</button>
+      <button id="editCondBtn" class="btn" type="button" title="采集哪些东西 · 从哪采 · 相关性条件">✎ 编辑采集条件</button>
       <button id="runBtn" class="btn primary" type="button">立即采集</button>
     </div>
   </header>
@@ -279,7 +280,7 @@ details.orig-block summary:hover{color:var(--cyan)}
 
     <section class="card sched-card" id="settingsCard">
       <div class="card-hd">
-        <h3><span class="bar"></span>采集设置 <span class="sub">采什么 · 从哪采 · 多久采一次</span></h3>
+        <h3><span class="bar"></span>采集条件 <span class="sub">采什么 · 从哪采 · 什么算相关 · 多久采一次</span></h3>
         <span class="sub" id="setDirty">修改后点保存生效</span>
       </div>
       <div class="set-tabs" id="setTabs"></div>
@@ -773,6 +774,11 @@ function normSettings(data) {
         sources: Array.isArray(c.sources) ? c.sources.slice() : [],
         keywords: Array.isArray(c.keywords) ? c.keywords.slice() : [],
         max_per_source: Number(c.max_per_source) || 20,
+        custom_sources: Array.isArray(c.custom_sources) ? c.custom_sources.slice() : [],
+        must_include: Array.isArray(c.must_include) ? c.must_include.slice() : [],
+        exclude: Array.isArray(c.exclude) ? c.exclude.slice() : [],
+        min_chars: Number(c.min_chars) || 0,
+        max_age_days: Number(c.max_age_days) || 0,
         available_sources: Array.isArray(c.available_sources) ? c.available_sources.slice() : []
       };
     }),
@@ -821,7 +827,7 @@ function renderSetTabs() {
   box.innerHTML = cats.map(function (c) {
     return '<button class="set-tab ' + (setTab === c.key ? 'active' : '') + '" type="button" ' +
       'data-tab="' + c.key + '">' + esc(c.icon || '') + ' ' + esc(c.name) +
-      '<span class="n">' + (c.enabled ? ((c.sources || []).length + ' 源') : '已停用') + '</span></button>';
+      '<span class="n">' + (c.enabled ? (((c.sources || []).length + (c.custom_sources || []).length) + ' 源') : '已停用') + '</span></button>';
   }).join('') + '<button class="set-tab ' + (setTab === 'schedule' ? 'active' : '') +
     '" type="button" data-tab="schedule">◷ 定时与频率</button>';
   $$('#setTabs .set-tab').forEach(function (btn) {
@@ -888,6 +894,55 @@ function panelCat(cat) {
         '<button class="switch small ' + (cat.enabled ? 'on' : 'off') + '" type="button" data-caten="' + cat.key + '" aria-pressed="' + (cat.enabled ? 'true' : 'false') + '"><span class="knob"></span><span class="sw-txt">' + (cat.enabled ? '已启用' : '已停用') + '</span></button>' +
       '</div>' +
     '</div>' +
+    panelCustomSources(cat) +
+    panelRelevance(cat) +
+  '</div>';
+}
+
+/* 2026-12-13：用户问「采集哪些东西能不能自己设定、相关性怎么设置」——
+   预置源只有 10 个，不能加网站，也没有相关性条件。下面两块补上：
+   ① 自己加网站（任意列表页/文章地址）② 相关性四条件（必须含/不要含/最少字数/只看近期）。*/
+function chipHtml(list, attr, catKey) {
+  return (list || []).map(function (w, i) {
+    return '<span class="kw-chip"><b>' + esc(w) + '</b><span class="x" data-' + attr +
+      '="' + catKey + '" data-i="' + i + '" title="移除">×</span></span>';
+  }).join('');
+}
+
+function panelCustomSources(cat) {
+  const chips = (cat.custom_sources || []).map(function (cs, i) {
+    return '<span class="kw-chip cs-chip" title="' + esc(cs.url || '') + '"><b>' + esc(cs.name || cs.url) +
+      '</b><span class="x" data-csdel="' + cat.key + '" data-i="' + i + '" title="移除">×</span></span>';
+  }).join('');
+  return '<div class="set-block">' +
+    '<h4>自己加网站 · 任意地址</h4>' +
+    '<div class="hint">给一个栏目/列表页，就顺着页面上的链接抓正文；给一篇具体文章，就只收那一篇。' +
+      '最多 10 个，抓不到正文的条目会自动丢弃，不会编内容。</div>' +
+    '<div class="kw-box" id="csBox">' + chips +
+      '<input id="csName" placeholder="名称（可空）" data-cscat="' + cat.key + '" style="max-width:120px">' +
+      '<input id="csUrl" placeholder="粘贴网址后回车，例如 https://www.nea.gov.cn/" data-cscat="' + cat.key + '">' +
+    '</div>' +
+  '</div>';
+}
+
+function panelRelevance(cat) {
+  return '<div class="set-block">' +
+    '<h4>什么算相关 · 相关性条件</h4>' +
+    '<div class="hint">这四条在入库前判定：不满足的直接丢弃，并在采集记录里写明丢掉的原因。留空/0 = 不限制。</div>' +
+    '<div style="margin-top:7px"><span class="sub">必须包含（命中任意一个词才算相关）</span>' +
+      '<div class="kw-box" id="mustBox">' + chipHtml(cat.must_include, 'mustdel', cat.key) +
+        '<input id="mustInput" placeholder="例如：规范 / 办法 / 技术标准" data-mustcat="' + cat.key + '"></div></div>' +
+    '<div style="margin-top:9px"><span class="sub">不要包含（命中即丢弃，用来挡新闻/招聘/宣讲）</span>' +
+      '<div class="kw-box" id="exclBox">' + chipHtml(cat.exclude, 'excdel', cat.key) +
+        '<input id="exclInput" placeholder="例如：宣讲 / 招聘 / 会见 / 公示名单" data-exccat="' + cat.key + '"></div></div>' +
+    '<div class="set-row" style="margin-top:11px">' +
+      '<label>正文最少</label>' +
+      '<input class="num-input" type="number" min="0" max="20000" value="' + (cat.min_chars || 0) + '" data-minchars="' + cat.key + '">' +
+      '<span class="sub">字（0 = 不限）</span>' +
+      '<label style="min-width:auto;margin-left:10px">只看最近</label>' +
+      '<input class="num-input" type="number" min="0" max="3650" value="' + (cat.max_age_days || 0) + '" data-maxage="' + cat.key + '">' +
+      '<span class="sub">天（0 = 不限；无日期的不判）</span>' +
+    '</div>' +
   '</div>';
 }
 
@@ -927,6 +982,25 @@ function panelSchedule() {
       '<p style="font-size:10.5px;color:var(--dim2);line-height:1.75;margin-top:8px">采集由后台 crontab 每 10 分钟检查一次：到点就跑，没到点什么都不做。改完保存立刻生效，不用改系统定时任务。</p>' +
     '</div>' +
   '</div>';
+}
+
+function bindCondChips(inputSel, catAttr, listKey) {
+  const el = $(inputSel);
+  if (!el) return;
+  el.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' && ev.key !== ',') return;
+    ev.preventDefault();
+    const cat = catEdit(el.dataset[catAttr]);
+    if (!cat) return;
+    const val = String(el.value || '').trim();
+    if (!val) return;
+    cat[listKey] = cat[listKey] || [];
+    if (cat[listKey].length >= 20) { showAlert('每条条件最多 20 个词', 'error'); return; }
+    if (cat[listKey].indexOf(val) < 0) cat[listKey].push(val);
+    el.value = '';
+    markSetDirty(); renderPanel();
+    const again = $(inputSel); if (again) again.focus();
+  });
 }
 
 function bindPanelEvents() {
@@ -986,6 +1060,79 @@ function bindPanelEvents() {
       const again = $('#kwInput'); if (again) again.focus();
     });
   }
+  // ── 自己加网站：名称(可空)+地址，回车添加 ──
+  const csUrl = $('#csUrl');
+  if (csUrl) {
+    csUrl.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      const cat = catEdit(csUrl.dataset.cscat);
+      if (!cat) return;
+      let url = String(csUrl.value || '').trim();
+      if (!url) return;
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url.replace(/^\/+/, '');
+      if (!/^https?:\/\/[^\s\/]+\.[^\s\/]+/i.test(url)) {
+        showAlert('网址不对，应该是 https://example.com/xxx 这种', 'error');
+        return;
+      }
+      cat.custom_sources = cat.custom_sources || [];
+      if (cat.custom_sources.length >= 10) {
+        showAlert('自己加的网站最多 10 个', 'error');
+        return;
+      }
+      if (cat.custom_sources.some(function (x) { return String(x.url || '').toLowerCase() === url.toLowerCase(); })) {
+        showAlert('这个网址已经加过了', 'error');
+        return;
+      }
+      const nmEl = $('#csName');
+      const nm = String((nmEl && nmEl.value) || '').trim() || url.split('//')[1].split('/')[0];
+      cat.custom_sources.push({name: nm.slice(0, 30), url: url});
+      if (nmEl) nmEl.value = '';
+      csUrl.value = '';
+      markSetDirty(); renderPanel();
+      const again = $('#csUrl'); if (again) again.focus();
+    });
+  }
+  $$('#setPanel [data-csdel]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      const cat = catEdit(el.dataset.csdel); if (!cat) return;
+      (cat.custom_sources || []).splice(Number(el.dataset.i), 1);
+      markSetDirty(); renderPanel();
+    });
+  });
+
+  // ── 相关性条件：必须包含 / 不要包含 两个词表 ──
+  bindCondChips('#mustInput', 'mustcat', 'must_include');
+  bindCondChips('#exclInput', 'exccat', 'exclude');
+  $$('#setPanel [data-mustdel]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      const cat = catEdit(el.dataset.mustdel); if (!cat) return;
+      cat.must_include.splice(Number(el.dataset.i), 1);
+      markSetDirty(); renderPanel();
+    });
+  });
+  $$('#setPanel [data-excdel]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      const cat = catEdit(el.dataset.excdel); if (!cat) return;
+      cat.exclude.splice(Number(el.dataset.i), 1);
+      markSetDirty(); renderPanel();
+    });
+  });
+  $$('#setPanel input[data-minchars]').forEach(function (el) {
+    el.addEventListener('change', function () {
+      const cat = catEdit(el.dataset.minchars); if (!cat) return;
+      cat.min_chars = Math.max(0, Math.min(20000, Number(el.value) || 0));
+      el.value = cat.min_chars; markSetDirty();
+    });
+  });
+  $$('#setPanel input[data-maxage]').forEach(function (el) {
+    el.addEventListener('change', function () {
+      const cat = catEdit(el.dataset.maxage); if (!cat) return;
+      cat.max_age_days = Math.max(0, Math.min(3650, Number(el.value) || 0));
+      el.value = cat.max_age_days; markSetDirty();
+    });
+  });
+
   $$('#setPanel [data-sch]').forEach(function (el) {
     el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'change', function () {
       const key = el.dataset.sch;
@@ -1008,17 +1155,25 @@ async function saveSettings(onlySchedule) {
   if (btn) btn.disabled = true;
   const payload = {schedule: EDIT.schedule};
   if (!onlySchedule) {
+    let bad = false;
     EDIT.categories.forEach(function (c) {
-      if (!(c.sources || []).length) {
-        showAlert('「' + c.name + '」至少要选一个采集源', 'error');
-        if (btn) btn.disabled = false;
+      // 只自加了网站、没勾预置源的库是合法配置（后端也按这个口径放行）
+      if (!(c.sources || []).length && !(c.custom_sources || []).length) {
+        showAlert('「' + c.name + '」至少要选一个采集源，或自己加一个网站', 'error');
+        bad = true;
         return;
       }
       payload[c.key] = {
         enabled: c.enabled, mode: c.mode, sources: c.sources,
-        keywords: c.keywords, max_per_source: c.max_per_source
+        keywords: c.keywords, max_per_source: c.max_per_source,
+        custom_sources: c.custom_sources || [],
+        must_include: c.must_include || [],
+        exclude: c.exclude || [],
+        min_chars: Number(c.min_chars) || 0,
+        max_age_days: Number(c.max_age_days) || 0
       };
     });
+    if (bad) { if (btn) btn.disabled = false; return; }
   }
   try {
     await api('/api/extlib/settings', {method: 'POST', body: payload});
@@ -1398,6 +1553,16 @@ function bindEvents() {
   });
 
   $('#runBtn').addEventListener('click', triggerRun);
+  // 显眼的入口：直接滚到「采集条件」，并把页签从「定时」切回某个库
+  $('#editCondBtn').addEventListener('click', function () {
+    const card = $('#settingsCard');
+    if (card && card.scrollIntoView) card.scrollIntoView({behavior: 'smooth', block: 'start'});
+    if (setTab === 'schedule' && EDIT && EDIT.categories && EDIT.categories.length) {
+      setTab = EDIT.categories[0].key;
+      renderSetTabs();
+      renderPanel();
+    }
+  });
   $('#refreshAll').addEventListener('click', function () {
     loadStats(); loadDocs(); loadRuns(); loadSettings(); pollRun(); loadKpageState();
   });
