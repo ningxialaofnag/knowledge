@@ -112,6 +112,30 @@ _cors = os.environ.get('RAG_CORS_ORIGINS', '').strip()
 ru.secure_flask_app(app, service='rag-stack', open_paths=('/health',),
                     cors_origins=[x.strip() for x in _cors.split(',') if x.strip()] or None)
 
+# ---------- MCP over HTTP / SSE ----------
+# stdio 传输要求客户端把服务端当子进程拉起，WorkBuddy 的 RunExecutable 被沙箱
+# fail-closed 拦死（它自带的 sheetagent 同样起不来），只能走 HTTP。
+# 两种 HTTP 传输都要给，否则换了客户端版本就连不上：
+#   POST /mcp      Streamable HTTP（规范 2025-03-26，CLI / 新版 SDK 走这条）
+#   GET  /sse      HTTP+SSE（规范 2024-11-05，WorkBuddy 自定义客户端走这条）
+#   GET  /mcp      Accept: text/event-stream 时给 SSE 流，否则 405（不是 404：
+#                  404 让客户端以为"路径不存在"，405 才是"服务在、方法不对"）
+# 工具实现复用 mcp_kb_server.py，三条传输共一份，不重复造。
+# 2026-12-13 S-130：这段**不能丢** —— 0.0.57 的「代码原地覆盖」升级把它冲掉过，
+# 表现是 /mcp 全 404、客户端只报 `SSE error: Non-200 status code (404)`。
+try:
+    import mcp_kb_server as _mcp_kb
+    import mcp_http as _mcp_http
+    # 工具实现内部是走 HTTP 回调的；进程内必须指回"自己"这个端口。
+    # 交给 kb_env 去猜会踩到 RAG_API_PORT（8766 是另一个精简 API 服务，
+    # 返回结构不同：没有 mode、分数字段也不一样），排查起来像"检索不对"。
+    _mcp_kb.API = 'http://127.0.0.1:%d' % config.PORT
+    app.register_blueprint(_mcp_http.build_blueprint(_mcp_kb))
+    print('[app] MCP 端点已挂载：POST /mcp（Streamable HTTP）、GET /sse + POST /messages（HTTP+SSE）'
+          '（kb_search / kb_get / kb_stats）', flush=True)
+except Exception as _mcp_e:              # noqa: BLE001
+    print(f'[app] MCP 端点挂载失败（不影响主服务）: {_mcp_e}', flush=True)
+
 # ---------- 缓存 ----------
 _stats_cache = ru.TTLCache(5)
 _conv_cache = ru.TTLCache(10)
