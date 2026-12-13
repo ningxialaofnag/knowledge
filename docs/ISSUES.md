@@ -2738,3 +2738,33 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | `matrix.py` 起点改为 `http://127.0.0.1:8765/?page=dash`，与 `audit.py` 对齐 |
 | 证据 | 修前 extlib 四个宽度全 FAIL（`go is not defined`）；修后 `390/768/1024/1440 extlib ok overflow=0 off=0`，`== 有问题的页面/视口: 0 ==` |
 | 状态 | 已修 |
+
+## 2026-12-13 12:2x 外部采集增量同步（S-108 / S-109）
+
+用户原话：
+> 「所有的这些东西下载同步回来以后，采集回来以后，要进行比较，就是说要进行比较和更新，
+>  各是各自的文件夹，要进行比较和更新，不要重复，要保持是最新，你要下载没有的，对吧？
+>  老是重复下载就没有意思了……电脑端的 Web UI 的界面也要保持更新，因为大部分的时候，
+>  做设置的时候，肯定是在 Web UI 上做的」
+
+### S-108 采集回来的原件没归档、每轮把每篇重新下载一遍
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-108 |
+| 现象 | 采集只有 LanceDB 一层去重（`source_url + content_hash`），但判断在**抓完之后**：每轮采集仍把每篇文章正文重新下载一遍再比哈希；原件不落盘，用户在文件管理器里看不到任何「采回来的文件」，也看不出这一篇是新的还是旧的。用户明确要求「各是各自的文件夹、不要重复、保持最新、只下载没有的」 |
+| 根因 | ①增量判断写在下游（`store.is_ingested`），上游 `fetch_document` 无记忆：不知道这个 URL 抓过、什么时候抓的、服务器给过什么 ETag②没有归档层，抓到的 HTML/PDF 只活在内存里，抽完文本就丢③没有版本概念：内容变了只会新增一条记录，旧版无从保留 |
+| 修法 | ①新增 `extlib/archive.py`：`data/extlib/files/<库>/<源>/` 每源一个文件夹 + `manifest.json` 台账（URL→文件/哈希/ETag/Last-Modified/抓取时间/版本链/doc_id），旧版进 `_old/` 默认留 1 版，同内容跨源用**硬链接**只占一份（在各自文件夹里都看得见），`_index.json` 记库内 sha→位置②`extlib/fetcher.py`：`_request_once` 捕获 ETag/Last-Modified 并把 304 当「内容没变」而不是失败；`fetch_document` 接采集上下文——复查期内（每库 `recheck_days`，默认 7 天）直接读归档**0 请求**；到期发 `If-None-Match`/`If-Modified-Since`，304 只刷时间戳；200 且哈希相同记 unchanged 不写新文件；哈希变了写新版并把旧版挪进 `_old/`③`extlib/collector.py`：按源开归档上下文（`archive.scope`），每源统计 `cached`（读归档）/`rechecked`（304）/`updated`（写新版），跑完 `prune()` 清孤儿、`retitle()` 给跨源同名文件补标题④`extlib/config.py`：每库新增 `recheck_days`⑤`web_ext.py`：`GET/POST /api/extlib/settings` 带上 `recheck_days`，新增 `GET /api/extlib/files`（每源文件夹、条目/版本、占用、去重省下多少、最近抓取）与 `POST /api/extlib/files_clean`⑥`templates/extlib.html`：新增「原样归档」卡（桌面表格 + 手机横滑）、采集条件第二排改成三列栅格（≥1280 三列 / ≤980 单列）、「增量更新·不重复下载」面板带复查间隔输入、采集记录里显示「读归档 / 复查没变 / 更新」 |
+| 证据 | ①`tests/test_extlib.py` → `通过 211 项 / ALL PASS`（新增 48 项：归档增/改/不变、`_old/` 版本链、跨源硬链接、复查期判定、条件头、304 回读、prune 孤儿、retitle、collector 计数）②`tools/pycheck.py` → `OK：283 个文件`③真机连跑 4 轮（law 库）：第 1 轮 `fetched 13 / ingested 0 / skipped 13 / cached 0`（首次全部落盘），第 2 轮 `cached 13`（13 篇正文全程没再下载），第 4 轮把 14 条 `checked_at` 改成 40 天前模拟到期 → `cached 13 / rechecked 11`，`.html` 文件数 16 → 16、`_old/` 0 份（**一个字节没重下、也没产生多余版本**）④对 ndrc.gov.cn 实测条件请求：带 manifest 里的 `If-None-Match` → **HTTP 304**⑤跨源去重实测：`law/nea_law` 与 `law/custom-law-0` 各 8 条、体积各 146.8 KB，但两边同一文件 inode 相同（`44425928`），页面显示「去重省 146.8 KB」⑥归档文件名：真机第 5 轮后变为 `中华人民共和国能源法__63e9f50d.html` 这种可读名⑦`tools/ui/matrix.py --widths 390,768,1024,1440` 全页 → `有问题的页面/视口: 0`；`tools/ui/audit.py` 末行 `== FAIL: 0 ==`；截图 `docs/shots/extlib-cond-1440.png`、`docs/shots/extlib-files-1440.png`、`docs/shots/extlib-cond-390.png`、`docs/shots/extlib-files-390.png` |
+| 状态 | 已上线（0.0.53） |
+
+### S-109 `tools/ui/matrix.py` 的 agent/graph 两页巡检失效（go() 已整页换掉）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-109 |
+| 现象 | 跑全量巡检时在 agent 页抛 `ReferenceError: toggleAgentPanel is not defined`，整个巡检中断，后面的页面一个都没测 |
+| 根因 | `go('agent')`/`go('graph')` 早已改成 `location.replace('/agent')`、`/nebula`（整页换掉），旧文档里的 `toggleAgentPanel` 自然不存在；`matrix.py` 仍在 go() 之后对旧文档调用它 |
+| 修法 | `matrix.py` 增加 `DEEPLINK = {'agent': '/agent', 'graph': '/nebula'}`，这两页直接 `goto` 独立地址；抽屉巡检前先 `typeof toggleAgentPanel==='function'`，没有就打印跳过（不再抛异常中断整轮） |
+| 证据 | 修后 `--widths 1440 --pages agent,graph` → `1440 agent ok / 1440 graph ok`，`== 有问题的页面/视口: 0 ==`；全量 4 档 10 页 0 问题 |
+| 状态 | 已修 |

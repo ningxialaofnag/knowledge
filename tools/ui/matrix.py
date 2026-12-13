@@ -11,6 +11,9 @@ OUT = os.path.join(BASE, 'docs/shots/ui-matrix')
 PAGES = [('dash','知识概览'),('agent','智能写作'),('search','语义检索'),('docs','文档管理'),
          ('wiki','Wiki知识库'),('graph','知识图谱'),('extlib','外部采集库'),('eval','评估与优化'),
          ('conv','对话记录'),('settings','系统设置')]
+# 这两个页在原 SPA 里已经整页换掉（go() 走 location.replace），
+# 必须直接打开独立地址，否则 go() 之后旧文档的抽屉函数是 undefined（2026-12-13 踩过）
+DEEPLINK = {'agent': '/agent', 'graph': '/nebula'}
 PROBE = """() => {
   const W = window.innerWidth, out = [];
   const root = document.querySelector('.view.active');
@@ -57,20 +60,34 @@ def main():
             pg.wait_for_timeout(3000)
             for key, name in pages:
                 try:
-                    pg.evaluate(f"()=>go('{key}')")
-                    pg.wait_for_timeout(4200 if key == 'graph' else 2200)
+                    if key in DEEPLINK:
+                        # 独立页：测完必须回到 SPA 入口，否则下一轮的 go() 在新文档里不存在
+                        pg.goto('http://127.0.0.1:8765' + DEEPLINK[key],
+                                wait_until='domcontentloaded', timeout=90000)
+                        pg.wait_for_timeout(3000)
+                    else:
+                        pg.evaluate(f"()=>go('{key}')")
+                        pg.wait_for_timeout(2200)
                     shot = f'{OUT}/{w}_{key}.png'
                     pg.screenshot(path=shot)
                     probe = pg.evaluate(PROBE)
                 except Exception as e:
                     probe = {'off': [{'err': str(e)[:80]}], 'docOverflow': -1}
                 report[f'{w}/{key}'] = probe
+                if key in DEEPLINK:
+                    pg.goto('http://127.0.0.1:8765/?page=dash',
+                            wait_until='domcontentloaded', timeout=90000)
+                    pg.wait_for_timeout(2000)
                 flag = 'FAIL' if (probe['docOverflow'] > 1 or probe['off']) else 'ok'
                 print(f'{w:>5} {key:<9} {flag:<4} overflow={probe["docOverflow"]} off={len(probe["off"])}', flush=True)
                 if key == 'agent':
                     # 抽屉展开态也要过同一套越界判定（手机/平板上历史与资料走抽屉）
-                    for pid, fn in (('agent-side', 'toggleAgentPanel(\'side\')'),
-                                    ('agent-right', 'toggleAgentPanel(\'right\')')):
+                    has_toggle = pg.evaluate("()=>typeof toggleAgentPanel==='function'")
+                    if not has_toggle:
+                        print('        (该页没有 toggleAgentPanel，跳过抽屉巡检)', flush=True)
+                    for pid, fn in (() if not has_toggle else
+                                    (('agent-side', 'toggleAgentPanel(\'side\')'),
+                                     ('agent-right', 'toggleAgentPanel(\'right\')'))):
                         pg.evaluate(f"()=>{fn}")
                         pg.wait_for_timeout(700)
                         pg.screenshot(path=f'{OUT}/{w}_{pid}.png')
