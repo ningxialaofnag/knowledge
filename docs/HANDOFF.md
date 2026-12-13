@@ -39,6 +39,23 @@ Mac 上做「macOS 原生版」（安装器、壳、平台适配、运行环境�
 3. 合并后 macOS 与 NAS 共用同一棵树：改 `plat.py` / `mac/` 之外的文件，两边都要跑一遍巡检。
 4. LICENSE 已从「保留所有权利」换成 MIT（作者同意开源）；`/api/about` 的许可串、关于页的许可行都跟着改，别再写回「保留所有权利」。
 
+**部署状态（2026-12-13 16:5x）**：
+
+| 机器 | 版本 | 怎么到的 | 验证 |
+|---|---|---|---|
+| 这台 Mac（开发/主线） | 0.0.56 · `5766ad6` | 主线分支 `sync-055` | `matrix.py --pages settings` → 0 问题；`pycheck` OK：269 文件 |
+| 飞牛 NAS（KFNAS） | 0.0.56 · `5766ad6` | bundle 上传 → `git merge --ff-only` → `./restart_app.sh` | `/api/about` version=0.0.56；`pycheck` OK：290 文件；`/donate/wechat.png` 200 |
+| 同事机 Hnas Hnas（NAS-2） | 0.0.51 | 未动 | 它有现场数据，升级要单独约时间 |
+
+NAS 的 `origin` 远端原本指向 `/vol1/@appdata/trim.knowledgehub/kb.git`，**那路径在 .18 上根本不存在**
+（push 报 `repository does not exist`）。已改成：旧远端保留为 `origin-legacy`，新增 `gitee` 指向公开仓库，
+以后 NAS 更新就是 `git pull gitee main`。发版线只有一条——见 `AGENTS.md` 第 8 节。
+
+**打赏入口（同一版）**：`设置 → 关于与版权 → ❤ 自愿打赏` 弹窗出微信/支付宝收款码。
+二维码只有一份文件（`docs/donate/*.png`），README 与界面共用；`/donate/<文件名>` 由 `app.py` 直接读该目录。
+口径：自愿、非购买、非授权，建议 100 元起。**坑**：`.gitignore` 的 `*.png` 会把它们挡在仓库外——
+第一版提交就漏了两张图，NAS 上弹窗是破图；已加 `!docs/donate/*.png` 例外。
+
 > **下面四节是合并前 macOS 线的交接原文**（编号沿用当时口径，台账对应关系以 `docs/ISSUES.md` 的 S-117~S-125 为准）。
 
 ## 多个原文件目录 + 保存即提取 2026-12-13 13:40（S-115，分支 macos）
