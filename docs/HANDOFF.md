@@ -2890,3 +2890,19 @@ fpk 在 1.4 上**装不上**（应用中心 `10237`），今晚的 1.4 升级走
 或对照 `/var/apps/trim.knowledgehub` 这个能装成的包（它的 `install_init` 是 `exit 0`），逐字段比对 manifest
 （缺 `checksum` / `desktop_appname` / `desktop_applaunchname` 等可能是线索）。
 **在没修好之前，不要用 fpk 升级任何交付机。**
+
+## 自动同步（2026-12-13 建成）：一条链，两个镜像
+
+Gitee 与 GitHub 之间不会互相自动同步（Gitee 的"镜像仓库"只能从 GitHub 拉，GitHub 无"从外部拉"），
+所以自动同步放在本机：`scripts/kb_sync_all.sh` + launchd 每 30 分钟一次。
+
+- 清单：`~/.config/knowledgehub/sync-repos.conf`（每行一个仓库路径；**只放已到发布期的项目**）。
+  当前只有 `/Users/kevin/知识中枢`。新项目要发布时加一行 + 给它配 gitee/github 两个远端。
+- 定时：`~/Library/LaunchAgents/com.kevin.kbsync.plist`（StartInterval 1800，RunAtLoad）。
+  重新安装：`launchctl bootout gui/$(id -u)/com.kevin.kbsync 2>/dev/null; launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.kevin.kbsync.plist`
+- 日志：`~/Library/Logs/kbsync.log`（超过 2000 行自动截到 500 行）；`kbsync.out.log` / `kbsync.err.log` 是 launchd 的原始输出。
+- 手动跑一次：`./scripts/kb_sync_all.sh`；只看差多少：`./scripts/kb_sync_all.sh --dry-run`。
+- 脚本会自动做三件事：① 探一个当前能通的 github.com IP 并用 CURLOPT_RESOLVE 钉住；
+  ② 把 GitHub 远端改写成 `https://github.com:443/...` 绕开 `~/.gitconfig` 里 gh-proxy 的 insteadOf 改写
+  （那条改写会把 token 送给第三方）；③ 只在远端真的落后时才推分支/tag，同步时不产生动作。
+- 已知限制：Mac 睡眠/关机期间不跑，唤醒后 launchd 补跑一次；线路全断时该轮跳过 GitHub、下轮再试（Gitee 不受影响）。
