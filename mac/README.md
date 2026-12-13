@@ -23,10 +23,10 @@ NAS 那边照旧用它的 `master`，两边的差异只落在 `mac/` 与后面�
 ## 二、怎么跑
 
 ```bash
-# ① 一次性：建 arm64 环境（约 6 分钟，1.8GB）
-python3 -m venv venv
-./venv/bin/pip install -i https://pypi.tuna.tsinghua.edu.cn/simple \
-  -r deploy/requirements-mac.txt     # = 核心依赖 + pymupdf + pyobjc-framework-Vision
+# ① 一次性：装第三方运行环境（Python 3.12 + 依赖 + 模型，约 350MB 下载 / 47 秒）
+./mac/install.sh
+# 也可以双击项目根目录的「安装知识中枢.command」，或只看还缺什么：
+./mac/install.sh --check
 
 # ② 起服务（主站 + 检索 API）
 ./mac/kbctl start
@@ -40,8 +40,10 @@ python3 -m venv venv
 open http://127.0.0.1:8765/
 ```
 
-`venv/` 是 Linux 带不过来的（NAS 上那份是 x86_64），必须在 Mac 上重建；
-版本按 `deploy/requirements-server.txt` 逐个钉死，Apple 芯片都有 arm64 轮子。
+`venv/` 是 Linux 带不过来的（NAS 上那份是 x86_64），必须在 Mac 上重建。
+重建**不再要求用户自己装 Python**：`install.sh` 会下 python-build-standalone 的
+3.12 运行时到 `runtime/python/`，解压即用，不动系统 Python（系统自带的是 3.9.6，
+装不了这些依赖）。第三方组件的来源、体积、镜像与故障处理见 `mac/安装说明.md`。
 
 ## 三、与 NAS 版的差异（就这些，别再加）
 
