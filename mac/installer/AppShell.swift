@@ -161,9 +161,10 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
     @objc func showAbout() {
         let a = NSAlert()
         a.messageText = "知识中枢 \(KBBuild.version)"
+        // 微信默认为空（开源版不留联系方式）；空着时不要留下「微信 」这一行。
+        let contact = KBBuild.wechat.isEmpty ? "" : "\n微信 \(KBBuild.wechat)"
         a.informativeText = """
-        © \(KBBuild.year) \(KBBuild.owner) · 知识中枢
-        微信 \(KBBuild.wechat)
+        © \(KBBuild.year) \(KBBuild.owner) · 知识中枢\(contact)
 
         资料目录：\(workdocsDirs().joined(separator: "\n                 "))
         服务地址：http://127.0.0.1:\(port)/（只监听本机）
