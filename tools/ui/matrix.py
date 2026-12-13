@@ -83,7 +83,7 @@ def main():
                 if key == 'settings':
                     # 设置页 2026-12-13 改成「左侧分项 + 右侧一次一节」：默认只量了「通用设置」，
                     # 不逐节量的话另外十节（尤其采集设置）等于没巡检过。
-                    secs = pg.evaluate("()=>Array.isArray(window.SET_SECS)?SET_SECS.map(s=>s[0]):[]")
+                    secs = pg.evaluate("()=>{try{return Array.isArray(SET_SECS)?SET_SECS.map(s=>s[0]):[]}catch(e){return []}}")
                     if not secs:
                         print('        (拿不到 SET_SECS，跳过设置分节巡检)', flush=True)
                     for sec in secs:
