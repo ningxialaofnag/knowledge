@@ -1,9 +1,9 @@
 #!/bin/bash
 # deploy/build_fpk.sh — 打飞牛 fpk 安装包（T3.9）
 #
-#   ./deploy/build_fpk.sh                 # 完整包（含 Node 运行时 + 嵌入模型）
+#   ./deploy/build_fpk.sh                 # 发布包（嵌入模型，不内置 Node，约 70MB）
+#   ./deploy/build_fpk.sh --with-node     # 完整包（内置 Node，约 121MB，超过 Gitee 单文件 100MB）
 #   ./deploy/build_fpk.sh --no-models     # 瘦包（模型在首次启动时提示下载，约 60MB）
-#   ./deploy/build_fpk.sh --no-node       # 用 NAS 自带 Node（不推荐，Node < 20 会跑不起来）
 #   ./deploy/build_fpk.sh --version 1.0.1
 #
 # 产物： dist/kb-agent_<version>_all.fpk
@@ -25,7 +25,7 @@ FPK="$ROOT/deploy/fpk"
 BUILD="$ROOT/deploy/.build"
 DIST="$ROOT/dist"
 VERSION="1.0.0"
-WITH_NODE=1
+WITH_NODE=0
 WITH_MODELS=1
 WITH_WEIGHTS=0
 NODE_SRC="${KB_NODE_SRC:-/vol2/@appcenter/nodejs_v22/bin/node}"
@@ -35,6 +35,7 @@ while [ $# -gt 0 ]; do
         --version)  VERSION="$2"; shift 2 ;;
         --out)      DIST="$2"; shift 2 ;;
         --no-node)  WITH_NODE=0; shift ;;
+        --with-node) WITH_NODE=1; shift ;;
         --no-models) WITH_MODELS=0; shift ;;
         --with-weights) WITH_WEIGHTS=1; shift ;;
         -h|--help)  sed -n '2,20p' "$0"; exit 0 ;;

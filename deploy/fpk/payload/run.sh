@@ -28,7 +28,16 @@ fi
 PORT="${RAG_PORT:-8765}"
 PY="${VAR}/venv/bin/python"
 [ -x "$PY" ] || PY="python3"
-export KB_NODE="${KB_NODE:-$ROOT/node/node}"
+# Node 运行时：优先包内 node，其次应用中心 nodejs_v22（飞牛自带/可装），最后 PATH。
+# 发布包默认不内置 Node（Gitee 单文件 100MB 限制），有 nodejs_v22 的机器通道照常可用。
+NODE_BIN=""
+for c in "${KB_NODE:-}" "$ROOT/node/node" \
+         /vol2/@appcenter/nodejs_v22/bin/node \
+         /usr/local/apps/@appcenter/nodejs_v22/bin/node; do
+    if [ -n "$c" ] && [ -x "$c" ]; then NODE_BIN="$c"; break; fi
+done
+[ -n "$NODE_BIN" ] || NODE_BIN="$(command -v node 2>/dev/null || true)"
+export KB_NODE="$NODE_BIN"
 export KB_ROOT="$ROOT"
 export HF_HUB_OFFLINE=1
 export PYTHONUNBUFFERED=1
