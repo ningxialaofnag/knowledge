@@ -95,7 +95,15 @@ NATIVE_MODS = ['flask', 'flask_cors', 'lancedb', 'pyarrow', 'numpy', 'pandas',
 
 
 def _native_python() -> str:
-    """本机跑程序的解释器：安装包建出来的 venv；没有就退到当前解释器。"""
+    """本机跑**本程序**的解释器。
+
+    优先用 ``sys.executable``：这个进程就是它拉起来的，它一定是那个正确的 venv。
+    别去 BASE/venv 猜——fpk 安装时 venv 建在 ``<app>/var/venv``，代码在 ``<app>/kb/``，
+    猜错一次的后果就是 2026-12-13 那个 bug 的翻版：明明 13 个库都能导入，页面报
+    "缺 13 个"。（当时就是靠"拿包内代码 + 真实 venv 跑一遍"才发现的。）
+    """
+    if sys.executable and os.path.exists(sys.executable):
+        return sys.executable
     py = os.path.join(BASE, 'venv', 'bin', 'python')
     return py if os.path.exists(py) else sys.executable
 
@@ -110,7 +118,10 @@ def _native_check() -> dict:
     """
     py = _native_python()
     venv = os.path.join(BASE, 'venv')
-    has_venv = os.path.exists(os.path.join(venv, 'bin', 'python'))
+    # "venv 在不在"要看两处：代码目录（源码/开发部署）与**当前进程是否就跑在 venv 里**
+    # （fpk 安装：代码在 kb/，venv 在 var/venv）。只看 BASE/venv 会把正常安装判成"没有环境"。
+    in_venv = sys.prefix != getattr(sys, 'base_prefix', sys.prefix)
+    has_venv = os.path.exists(os.path.join(venv, 'bin', 'python')) or in_venv
     onnx = getattr(config, 'ONNX_MODEL_PATH', os.path.join(BASE, 'models/onnx/bge-small-zh-v1.5.onnx'))
     out = {
         'ok': True, 'platform': platform_key(), 'mode': 'managed',
