@@ -711,12 +711,15 @@ function runTotals(run, sources) {
       skipped: Number(totals.skipped || 0) || 0,
       failed: Number(totals.failed || 0) || 0,
       cached: Number(totals.cached || 0) || 0,
+      rechecked: Number(totals.rechecked || 0) || 0,
       updated: Number(totals.updated || 0) || 0
     };
   }
-  const sum = {fetched: 0, ingested: 0, skipped: 0, failed: 0, cached: 0, updated: 0};
+  const sum = {fetched: 0, ingested: 0, skipped: 0, failed: 0, cached: 0,
+               rechecked: 0, updated: 0};
   sources.forEach(function (src) {
     sum.cached += Number(src.cached || 0) || 0;
+    sum.rechecked += Number(src.rechecked || 0) || 0;
     sum.updated += Number(src.updated || 0) || 0;
     sum.fetched += Number(src.fetched || 0) || 0;
     sum.ingested += Number(src.ingested || 0) || 0;
@@ -771,7 +774,8 @@ function renderRuns(runs) {
     }).join('') : '<span class="dim">—</span>';
     const sumLine = '<div class="src-nums" style="margin-top:5px">合计 抓到 ' + totals.fetched +
       ' · 入库 ' + totals.ingested + ' · 跳过 ' + totals.skipped +
-      ' · 读归档 ' + totals.cached + ' · 更新 ' + totals.updated +
+      ' · 读归档 ' + totals.cached + ' · 复查没变 ' + totals.rechecked +
+      ' · 更新 ' + totals.updated +
       ' · 失败 ' + totals.failed + '</div>';
     const errHtml = errs.length
       ? '<div class="err-text" title="' + esc(errs.join('\n')) + '">' + esc(errs.slice(0, 2).join(' · ')) + '</div>'

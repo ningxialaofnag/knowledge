@@ -347,6 +347,7 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
         failed = failed_flag
         # 增量账：cached=读归档没下载，updated=内容变了写了新版
         cached = sum(1 for c in cands if c.get('cached'))
+        rechecked = sum(1 for c in cands if c.get('rechecked'))
         updated = sum(1 for c in cands if c.get('archive_action') == 'updated')
         for cand in cands:
             item = _normalize_candidate(cand)
@@ -394,14 +395,15 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
             'filtered': filtered,
             'failed': failed,
             'cached': cached,
+            'rechecked': rechecked,
             'updated': updated,
             'errors': errors,
         })
         log_lines.append(
             '%s  source=%s (%s) fetched=%d ingested=%d skipped=%d filtered=%d'
-            ' cached=%d updated=%d failed=%d%s'
+            ' cached=%d rechecked=%d updated=%d failed=%d%s'
             % (datetime.now().isoformat(timespec='seconds'), key, cat,
-               fetched, ingested, skipped, filtered, cached, updated, failed,
+               fetched, ingested, skipped, filtered, cached, rechecked, updated, failed,
                ('  errors=' + ' | '.join(errors[:5])) if errors else ''))
 
     ended_dt = datetime.now()
@@ -413,6 +415,7 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
         'filtered': sum(s.get('filtered', 0) for s in source_results),
         'failed': sum(s['failed'] for s in source_results),
         'cached': sum(s.get('cached', 0) for s in source_results),
+        'rechecked': sum(s.get('rechecked', 0) for s in source_results),
         'updated': sum(s.get('updated', 0) for s in source_results),
         'errors': sum(len(s['errors']) for s in source_results),
     }
