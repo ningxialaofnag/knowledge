@@ -2926,3 +2926,37 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 四个包写进 `deploy/requirements-mac.txt` 并注明"不是可选依赖"；装进开发 venv 与 runtime venv 复测。 |
 | 证据 | 加之前 `[✗] 知识中枢系统方案.docx | No module named 'docx'`；加之后同一份 `[✓] 13块`，另造 `.docx/.xlsx` 各 1 篇入库成功，`.pptx` 解析出 28 字（"过短"守卫，不是解析失败）；`doc_preview.render(docx)` → 30,491 字节 HTML。 |
 | 状态 | 分支 `macos` 已提交 `d9b3d01` |
+
+### S-126 打赏入口：二维码放哪、怎么保证「只有一份图」
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-126 |
+| 现象 | 作者给了真实收款码，问放哪。要求：**不放首页**，点开才出现；README 那侧也要有；打赏后留联系方式、回一封感谢信 |
+| 根因 | 首页放二维码等于把开源项目做成乞讨页；而二维码若在界面与 README 各存一份，换码时必然漂移（换了一处、另一处还是旧码） |
+| 修法 | 两张图裁到只留白卡、缩到 480px，只存 `docs/donate/{wechat,alipay}.png`；`app.py` 加 `/donate/<fn>` 直接读该目录，README 用相对路径读同一份；入口放在「设置 → 关于与版权」卡的一行按钮，`openDonate()` 用既有 `openModal` 弹出两张码 + 口径（自愿/非购买/非授权、建议 100 元起、留联系方式回信）；README 改标题「请作者喝杯咖啡 ☕」，正文写清打赏后怎么留联系方式 |
+| 证据 | cv2 解码：`wxp://f2f00dK5lB2k…`（74 字）、`https://qr.alipay.com/fkx172335…`（45 字），480px 仍可解；NAS 实机（真实数据）点开弹窗两张图 naturalWidth=480/480、无 pageerror；`/donate/wechat.png` 200 |
+| 状态 | 已上线（0.0.56）；[docs/donate/README.md](donate/README.md) 记了换码步骤 |
+
+### S-127 二维码提交漏图：`.gitignore` 的 `*.png` 把它挡在仓库外
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-127 |
+| 现象 | 提交后 NAS 上点「❤ 自愿打赏」，弹窗里两张都是破图，`/donate/wechat.png` 404；本地却正常 |
+| 根因 | `.gitignore` 第 25 行是全局 `*.png`（当年防截图/产物流入库），`docs/donate/*.png` 没写例外，`git add -A` 静默跳过；提交清单只看了「4 files changed」没核到图上 |
+| 修法 | `.gitignore` 加 `!docs/donate/*.png`；`git check-ignore` 复核不再命中；补提交两张图（80KB / 115KB）并在 NAS 上重跑 FF 合并 |
+| 证据 | `git ls-files docs/donate` 现在列出 wechat.png + alipay.png；NAS `/donate/wechat.png` 200（改前 404） |
+| 状态 | 已修（0.0.56） |
+
+### S-128 两条开发线各自跑：版本与管理都失控
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-128 |
+| 现象 | 作者发现 Mac 侧 0.0.52、NAS 侧已经 0.0.53~0.0.55，两边各干了 30 来条提交、互相不知道；NAS 的 `origin` 远端还指向 `/vol1/.../kb.git`——**这个路径在机器上根本不存在**，push 直接报 `repository does not exist` |
+| 根因 | 没有约定「谁是主线」。NAS 上由另一个智能体直接开发并提交，Mac 上做 macOS 原生版，两条都合法但互不合并；远端配置是搬机器时留下的死路径，没人验证过 |
+| 修法 | `AGENTS.md` 新增第 8 节：主线=Mac 仓库 `sync-055`（推 `gitee main`）、Gitee 只做镜像、NAS **只拉取**（`git fetch gitee && git merge --ff-only` + `./restart_app.sh`）、同事机单独约时间；NAS 旧远端改名 `origin-legacy`、新增 `gitee` 远端并实测 fetch；主机用别名 `KFNAS`/`Hnas` 表达，内网地址不进仓库 |
+| 证据 | NAS `git rev-parse gitee/main` → `5766ad6`→`753d1cb`；`/api/about` → `v0.0.56`；NAS `pycheck` OK：290 文件；Mac `pycheck` OK：269 文件；`matrix --pages settings` → 有问题的页面/视口: 0 |
+| 状态 | 已收口（0.0.56）；同事机（Hnas，0.0.51）待单独升级 |
+
