@@ -6,7 +6,8 @@
 ------------------
 巴比每天把会话导出成 md 传到 sources/workdocs/对话/xiaomi/，但**只导对话文本**：
 对话里让它做的 PPT/PDF/表格/图，文件本体留在它自己的工作区
-/vol2/@appdata/workbuddy/workbuddy/我的助手，知识中枢这边一个都没有。
+（旧版是 workbuddy/workbuddy/我的助手，2.176 起是 workbuddy/workbuddy/<日期目录>），
+知识中枢这边一个都没有。
 于是「对话记录」里能看到「做好了 v5 了」，点不到 v5。
 
 做法
@@ -38,7 +39,42 @@ import re
 import glob
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-WB_ROOT = '/vol2/@appdata/workbuddy/workbuddy/我的助手'
+sys.path.insert(0, BASE)
+
+
+def _wb_root():
+    """WorkBuddy 客户端数据根。
+
+    以前写死 /vol2/@appdata/workbuddy/workbuddy/我的助手 —— 那是旧 NAS 的布局；
+    搬到 1.4（数据卷 /vol1）后 cron 每 10 分钟报「工作区不存在」，附件永远同步不进来。
+    现在跟着 config.APPS_ROOT 走，RAG_WB_ROOT 可覆盖；新旧两种结构都找：
+      旧版：<apps>/workbuddy/workbuddy/我的助手
+      2.176：<apps>/workbuddy/workbuddy/<日期目录>
+    """
+    env = (os.environ.get('RAG_WB_ROOT') or '').strip()
+    if env:
+        return env
+    roots = []
+    try:
+        import config
+        roots.append(config.APPS_ROOT)
+    except Exception:
+        pass
+    # 1.4 上 rag-stack 物理路径在 /vol2/apps（APPS_ROOT 会推成 /vol2），
+    # 而 WorkBuddy 在 /vol1/@appdata；HOME=<apps_root>/trim.dsh/home 能反推出来。
+    h = (os.environ.get('HOME') or '').strip()
+    if h:
+        roots.append(os.path.dirname(os.path.dirname(h)))
+    for apps in roots:
+        base = os.path.join(apps, 'workbuddy', 'workbuddy')
+        for cand in (os.path.join(base, '我的助手'), base):
+            if os.path.isdir(cand):
+                return cand
+    base = os.path.join(roots[0] if roots else '/vol1/@appdata', 'workbuddy', 'workbuddy')
+    return os.path.join(base, '我的助手')
+
+
+WB_ROOT = _wb_root()
 CONV_DIR = os.path.join(BASE, 'sources/workdocs/对话/xiaomi')
 DST_ROOT = os.path.join(CONV_DIR, '附件')
 INDEX = os.path.join(BASE, 'data/conv_xiaomi_files.json')
@@ -138,8 +174,9 @@ def _d2i(day):
 def run(dry=False, verbose=True):
     if not os.path.isdir(WB_ROOT):
         if verbose:
-            print(f'[wb-files] 工作区不存在：{WB_ROOT}')
-        return {'ok': False, 'error': 'no workspace', 'added': 0}
+            print(f'[wb-files] 工作区不存在：{WB_ROOT}'
+                  f'（WorkBuddy 还没用过就是这样；路径不对可用 RAG_WB_ROOT 指定）')
+        return {'ok': False, 'error': 'no workspace', 'added': 0, 'root': WB_ROOT}
 
     files = collect()
     mentions = _md_mentions()
