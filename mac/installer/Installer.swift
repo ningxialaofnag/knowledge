@@ -183,6 +183,57 @@ final class Model: ObservableObject {
     @Published var machine = ""
     @Published var launchable = false
 
+    // ---------- 第 7 步：配置（模型服务 + 资料目录）----------
+    // 用户 2026-12-13 两次纠正：
+    //   ① “不是 DeepSeek 可配置，DeepSeek 只是其中一项……国内的任何模型、国外都可以，
+    //      只要填入端点和 API Key，配一个测试，联通就可以保存。”
+    //      → 不做服务商单选，主界面就是「端点 + Key + 模型名」，常见地址只作快捷填写。
+    //   ② “目录它是选择目录，不是打开目录……选择它，然后确定，就是指定了这个目录。”
+    //      → 用系统的选目录面板真选一个，选定即生效，写进启动器。
+    enum Stage { case install, config }
+    @Published var stage: Stage = .install
+    @Published var endpoint = ""
+    @Published var apiKey = ""
+    @Published var modelName = ""
+    @Published var dataRoot = ""
+    @Published var cfgBusy = false
+    @Published var cfgOK = false
+    @Published var cfgMsg = ""
+    @Published var cfgDetail = ""
+    @Published var configured = false
+    @Published var savedOK = false
+    // 「测试」与「保存」是两件事（用户 2026-12-13 明确）：
+    //   先测，测通了「保存」才亮；改了任何一项都要重新测。
+    //   用签名比对，避免"测的是 A、存的是 B"。
+    @Published var testPassed = false
+    @Published var testedSig = ""
+    @Published var testedModels: [String] = []
+    var currentSig: String {
+        "\(endpoint.trimmingCharacters(in: .whitespacesAndNewlines))|" +
+        "\(apiKey.trimmingCharacters(in: .whitespacesAndNewlines))|" +
+        "\(modelName.trimmingCharacters(in: .whitespacesAndNewlines))"
+    }
+    var canSave: Bool { testPassed && testedSig == currentSig && !cfgBusy }
+    @Published var cfgDiag = ""
+    @Published var folderOK = false
+    @Published var folderMsg = ""
+    @Published var pendingRoot = ""
+    @Published var folderSaved = false
+    var canSaveFolder: Bool {
+        !pendingRoot.isEmpty && pendingRoot != dataRoot
+    }
+
+    /// 常见地址只用来一键填写端点，不限定用户只能用这几家（任何 OpenAI 兼容服务都行）
+    static let quickEndpoints: [(name: String, url: String)] = [
+        ("DeepSeek", "https://api.deepseek.com"),
+        ("OpenAI", "https://api.openai.com/v1"),
+        ("通义千问（DashScope）", "https://dashscope.aliyuncs.com/compatible-mode/v1"),
+        ("Kimi（月之暗面）", "https://api.moonshot.cn/v1"),
+        ("智谱 GLM", "https://open.bigmodel.cn/api/paas/v4"),
+        ("硅基流动 SiliconFlow", "https://api.siliconflow.cn/v1"),
+        ("本地 Ollama", "http://127.0.0.1:11434/v1"),
+    ]
+
     let log = LogStore()
     private var runner: CommandRunner?
 
@@ -328,7 +379,7 @@ final class Model: ObservableObject {
         self.allReady = notOK == 0
         self.launchable = allReady
         self.summary = allReady
-            ? "全部就绪。点右下角「启动知识中枢」就能用。"
+            ? "装好了。点右下角「下一步：配置」，填模型服务就能用。"
             : "检测出 \(notOK) 项待安装。从第一项开始，装完自动往下走。"
     }
 
@@ -413,55 +464,23 @@ final class Model: ObservableObject {
                 }
             }
 
-            let macosDir = KB.launcher + "/Contents/MacOS"
+            // 启动器只在一个地方生成（writeLauncherFile）：安装、改资料目录都走它，
+            // 免得两处模板各改一半。
+            let wd = self.dataRoot.isEmpty ? Self.defaultWorkdocs() : self.dataRoot
             do {
-                try fm.createDirectory(atPath: macosDir, withIntermediateDirectories: true)
+                try fm.createDirectory(atPath: wd, withIntermediateDirectories: true)
+                // 没有写过"知识库位置.txt"就先写默认值；壳启动时读它
+                if !fm.fileExists(atPath: Self.workdocsFile) {
+                    try (wd + "\n").write(toFile: Self.workdocsFile, atomically: true, encoding: .utf8)
+                }
             } catch {
-                self.onMain { self.log.feed("建应用目录失败：\(error.localizedDescription)\n") }
+                self.onMain { self.log.feed("建资料目录失败：\(error.localizedDescription)\n") }
                 okAll = false
             }
-
-            let plist = """
-            <?xml version="1.0" encoding="UTF-8"?>
-            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-            <plist version="1.0"><dict>
-              <key>CFBundleName</key><string>知识中枢</string>
-              <key>CFBundleDisplayName</key><string>知识中枢</string>
-              <key>CFBundleIdentifier</key><string>trim.knowledgehub.app</string>
-              <key>CFBundleExecutable</key><string>知识中枢</string>
-              <key>CFBundlePackageType</key><string>APPL</string>
-              <key>CFBundleShortVersionString</key><string>0.0.51</string>
-              <key>CFBundleVersion</key><string>51</string>
-              <key>LSMinimumSystemVersion</key><string>13.0</string>
-              <key>NSHighResolutionCapable</key><true/>
-            </dict></plist>
-            """
-            try? plist.write(toFile: KB.launcher + "/Contents/Info.plist", atomically: true, encoding: .utf8)
-
-            let script = """
-            #!/bin/bash
-            # 由安装器生成。作用：起服务 → 等健康 → 打开浏览器。
-            # 这个 .app 是本机生成的，不带隔离标记，所以双击不会被 Gatekeeper 拦。
-            SUP="$HOME/Library/Application Support/知识中枢"
-            if [ ! -x "$SUP/mac/kbctl" ]; then
-              osascript -e 'display dialog "找不到知识中枢的程序目录，请重新运行安装器。" buttons {"好"} default button 1 with icon stop'
-              exit 1
-            fi
-            cd "$SUP" || exit 1
-            mkdir -p "$SUP/logs"
-            "$SUP/mac/kbctl" start >> "$SUP/logs/启动.log" 2>&1
-            for i in $(seq 1 60); do
-              if curl -fsS --max-time 1 "http://127.0.0.1:8765/health" >/dev/null 2>&1; then
-                open "http://127.0.0.1:8765/"
-                exit 0
-              fi
-              sleep 1
-            done
-            osascript -e "display dialog \\"知识中枢没能启动。日志在：$SUP/logs/app.log\\" buttons {\\"好\\"} default button 1 with icon caution"
-            exit 1
-            """
-            try? script.write(toFile: macosDir + "/知识中枢", atomically: true, encoding: .utf8)
-            try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: macosDir + "/知识中枢")
+            if !Self.writeLauncherFile(root: KB.support) {
+                self.onMain { self.log.feed("写启动器失败\n") }
+                okAll = false
+            }
 
             // 自检：装完必须真跑一次编码，不能只看“装上了”
             let r = CommandRunner()
@@ -534,6 +553,371 @@ final class Model: ObservableObject {
         NSWorkspace.shared.open(URL(fileURLWithPath: KB.launcher))
     }
 
+    // MARK: 第 7 步 · 配置（模型服务 + 资料目录）
+    /// Python 解释器：正式安装布局在 runtime/venv，旧布局/开发布局在 venv。
+    /// 2026-12-13 实测踩过：写死 support/venv，改布局后「测试连接」直接跑不起来。
+    private var venvPy: String {
+        let rt = KB.support + "/runtime/venv/bin/python"
+        if FileManager.default.fileExists(atPath: rt) { return rt }
+        let dev = KB.support + "/venv/bin/python"
+        if FileManager.default.fileExists(atPath: dev) { return dev }
+        return rt
+    }
+
+    static func defaultWorkdocs() -> String { KB.support + "/sources/workdocs" }
+    /// 用户选的原文件目录写在这一份文件里：壳启动时读它。
+    /// 用纯文本而不是 plist/环境变量 —— 用户自己也能打开看、改，出问题好查。
+    static var workdocsFile: String { KB.support + "/知识库位置.txt" }
+
+    func openConfig() {
+        stage = .config
+        cfgMsg = "正在读取这台机器已有的配置…"
+        readLauncherRoot()
+        loadConfig()
+    }
+
+    /// 原文件目录只认这一份文件（唯一来源，改别处都不算数）
+    func readLauncherRoot() {
+        if let s = try? String(contentsOfFile: Self.workdocsFile, encoding: .utf8) {
+            let v = s.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !v.isEmpty { dataRoot = v }
+        }
+        if dataRoot.isEmpty { dataRoot = Self.defaultWorkdocs() }
+    }
+
+    // ---------- 模型服务：读已有 ----------
+    func loadConfig() {
+        let py = venvPy
+        guard FileManager.default.fileExists(atPath: py) else { cfgMsg = ""; return }
+        DispatchQueue.global().async {
+            let r = CommandRunner()
+            var out = ""
+            _ = r.run(py, ["-c", Self.probePy], cwd: KB.support,
+                      env: ["KB_ROOT": KB.support, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]) { out += $0 }
+            let obj = Self.jsonAfter(out, marker: "KBJSON")
+            self.onMain {
+                guard let o = obj else { self.cfgMsg = ""; return }
+                self.configured = (o["configured"] as? Bool) ?? false
+                if let b = o["baseUrl"] as? String, !b.isEmpty { self.endpoint = b }
+                if let m2 = o["model"] as? String, !m2.isEmpty { self.modelName = m2 }
+                if self.configured {
+                    self.cfgOK = true
+                    self.cfgMsg = "已经配置过，可以直接启动；要换服务商或 Key，改完再保存一次。"
+                } else {
+                    self.cfgOK = false
+                    self.cfgMsg = ""
+                }
+            }
+        }
+    }
+
+    // ---------- 模型服务：① 测试（不落盘）----------
+    func testConnection() {
+        guard !cfgBusy else { return }
+        var base = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+        let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let model = modelName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if base.isEmpty { cfgOK = false; cfgMsg = "先填接口地址（端点）"; return }
+        if !base.lowercased().hasPrefix("http") { base = "https://" + base }
+        endpoint = base
+        if key.isEmpty && !configured {
+            cfgOK = false; cfgMsg = "先把 API Key 填上，再点测试"; return
+        }
+        cfgBusy = true; cfgOK = false; testPassed = false; savedOK = false; cfgDiag = ""
+        cfgMsg = "正在向这个地址真实请求一次…"
+        cfgDetail = ""
+        let sig = currentSig
+        let env = ["KB_ROOT": KB.support, "KB_BASE": base, "KB_KEY": key,
+                   "KB_MODEL": model, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]
+        let py = venvPy
+        DispatchQueue.global().async {
+            let r = CommandRunner()
+            var out = ""
+            _ = r.run(py, ["-c", Self.testPy], cwd: KB.support, env: env) { s in out += s }
+            Self.feedDiag(&out, self)
+            let obj = Self.jsonAfter(out, marker: "KBJSON")
+            self.onMain {
+                self.cfgBusy = false
+                guard let o = obj else {
+                    self.cfgMsg = "测试失败：程序没返回结果，看下面「安装过程」的输出。"
+                    return
+                }
+                if (o["connected"] as? Bool) == true {
+                    self.testPassed = true
+                    self.testedSig = sig
+                    self.testedModels = (o["models"] as? [String]) ?? []
+                    let ms = (o["latency_ms"] as? Int) ?? 0
+                    self.cfgOK = true
+                    self.cfgMsg = "测试通过 · \(ms)ms · 可用模型 \(self.testedModels.count) 个，现在可以点「保存」"
+                    self.cfgDetail = self.testedModels.prefix(4).joined(separator: "、")
+                } else {
+                    self.testPassed = false
+                    self.cfgOK = false
+                    let err = (o["error"] as? String) ?? "连接失败"
+                    self.cfgMsg = "测试没通过：\(err)"
+                    self.cfgDetail = Self.hintFor(err)
+                }
+            }
+        }
+    }
+
+    // ---------- 模型服务：② 保存（测通了才允许）----------
+    func saveConfig() {
+        guard canSave else { return }
+        let base = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+        let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        var model = modelName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if model.isEmpty, let first = testedModels.first { model = first }
+        cfgBusy = true; savedOK = false; cfgDiag = ""
+        let env = ["KB_ROOT": KB.support, "KB_BASE": base, "KB_KEY": key,
+                   "KB_MODEL": model, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]
+        let py = venvPy
+        DispatchQueue.global().async {
+            let r = CommandRunner()
+            var out = ""
+            _ = r.run(py, ["-c", Self.savePy], cwd: KB.support, env: env) { s in out += s }
+            Self.feedDiag(&out, self)
+            let obj = Self.jsonAfter(out, marker: "KBJSON")
+            self.onMain {
+                self.cfgBusy = false
+                guard let o = obj, (o["ok"] as? Bool) == true else {
+                    let err = (obj?["error"] as? String) ?? "保存失败，看下面的输出"
+                    self.cfgMsg = "保存失败：\(err)"
+                    self.cfgOK = false
+                    return
+                }
+                self.savedOK = true
+                self.configured = true
+                self.cfgOK = true
+                self.cfgMsg = "已保存。以后要改，随时回来；现在可以直接启动。"
+                self.cfgDetail = ""
+                self.apiKey = ""          // 已加密落盘，界面不再留明文
+                self.testPassed = false   // 再次修改要重新测
+                self.testedSig = ""
+            }
+        }
+    }
+
+    /// 把 python 的真实报错放进「安装过程」，KBJSON 那一行留给解析、不给用户看
+    static func feedDiag(_ out: inout String, _ m: Model) {
+        let keep = out.split(separator: "\n")
+            .filter { !$0.hasPrefix("KBJSON") && !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            .joined(separator: "\n")
+        if !keep.isEmpty {
+            m.onMain {
+                m.cfgDiag = keep
+                m.log.feed(keep + "\n")
+            }
+        }
+    }
+
+    static func hintFor(_ err: String) -> String {
+        let s = err.lowercased()
+        if s.contains("401") || s.contains("invalid") || s.contains("unauthorized") {
+            return "Key 不对或已失效。回申请页重新复制一次，注意别带空格、别只复制一半。"
+        }
+        if s.contains("403") { return "这个 Key 没有权限，或者该地址在你的网络下被挡住。" }
+        if s.contains("402") || s.contains("quota") || s.contains("balance") || s.contains("insufficient") {
+            return "账户余额不足，去服务商后台充值后再试。"
+        }
+        if s.contains("404") { return "地址不对：一般要填到 /v1 这一层，别把 /chat/completions 也贴进来。" }
+        if s.contains("timed out") || s.contains("timeout") || s.contains("getaddrinfo")
+            || s.contains("ssl") || s.contains("connection") || s.contains("refused") {
+            return "连不上这个地址。检查网络；开着 VPN/代理就先关掉再试。"
+        }
+        return "把这句报错发我；也可以确认地址是不是要带 /v1、模型名是否正确。"
+    }
+
+    static func jsonAfter(_ text: String, marker: String) -> [String: Any]? {
+        for line in text.split(separator: "\n").reversed() {
+            guard let r = line.range(of: marker) else { continue }
+            let payload = String(line[r.upperBound...])
+            if let d = payload.data(using: .utf8),
+               let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] { return o }
+        }
+        return nil
+    }
+
+    // ---------- 资料目录：选一个 ----------
+    func chooseDataRoot() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = true
+        panel.prompt = "选择"
+        panel.message = "选择存放你文档的文件夹。知识中枢只从这里读原文件去提取，不改名、不删除。"
+        let cur = pendingRoot.isEmpty ? (dataRoot.isEmpty ? Self.defaultWorkdocs() : dataRoot) : pendingRoot
+        panel.directoryURL = URL(fileURLWithPath: cur)
+        guard panel.runModal() == .OK, let u = panel.url else { return }
+        pendingRoot = u.path
+        folderSaved = false
+        folderOK = false
+        folderMsg = "已选择，点「保存」生效。"
+    }
+
+    func saveDataRoot() {
+        guard canSaveFolder else { return }
+        let path = pendingRoot
+        do {
+            try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
+        } catch {
+            folderOK = false
+            folderMsg = "这个目录建不了：\(error.localizedDescription)。换一个试试。"
+            return
+        }
+        dataRoot = path
+        do {
+            try FileManager.default.createDirectory(atPath: KB.support, withIntermediateDirectories: true)
+            try (path + "\n").write(toFile: Self.workdocsFile, atomically: true, encoding: .utf8)
+        } catch {
+            folderOK = false
+            folderMsg = "写「知识库位置.txt」失败：\(error.localizedDescription)"
+            return
+        }
+        if Self.writeLauncherFile(root: KB.support) {
+            folderOK = true
+            folderSaved = true
+            pendingRoot = ""
+            folderMsg = "已保存。启动后它就是这个知识库的原文件目录。"
+        } else {
+            folderOK = false
+            folderMsg = "保存失败（写启动器出错）。再点一次；还不行就回清单点「重建」。"
+        }
+    }
+
+    // ---------- 启动器：一个真正的 App 壳 ----------
+    // 用户 2026-12-13：「不要在浏览器里打开 127.0.0.1，要做一个壳，在壳里打开。」
+    // 所以这里不再写 shell 脚本去 open 浏览器，而是把编好的 WBWebView 壳拷进 .app。
+    @discardableResult
+    static func writeLauncherFile(root: String) -> Bool {
+        let fm = FileManager.default
+        let macosDir = KB.launcher + "/Contents/MacOS"
+        do {
+            try fm.createDirectory(atPath: macosDir, withIntermediateDirectories: true)
+        } catch { return false }
+
+        let shellSrc = root + "/mac/KBShell"
+        guard fm.fileExists(atPath: shellSrc) else { return false }
+        let shellDst = macosDir + "/知识中枢"
+        try? fm.removeItem(atPath: shellDst)
+        do {
+            try fm.copyItem(atPath: shellSrc, toPath: shellDst)
+            try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: shellDst)
+        } catch { return false }
+
+        let plist = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0"><dict>
+          <key>CFBundleName</key><string>知识中枢</string>
+          <key>CFBundleDisplayName</key><string>知识中枢</string>
+          <key>CFBundleIdentifier</key><string>trim.knowledgehub.app</string>
+          <key>CFBundleExecutable</key><string>知识中枢</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleShortVersionString</key><string>\(KBBuild.version)</string>
+          <key>CFBundleVersion</key><string>\(KBBuild.version)</string>
+          <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
+          <key>CFBundleLocalizations</key><array><string>zh_CN</string><string>en</string></array>
+          <key>LSMinimumSystemVersion</key><string>13.0</string>
+          <key>NSHighResolutionCapable</key><true/>
+          <key>NSAppTransportSecurity</key><dict>
+            <key>NSAllowsLocalNetworking</key><true/>
+          </dict>
+          <key>NSHumanReadableCopyright</key><string>© \(KBBuild.year) \(KBBuild.owner) · 知识中枢 · 微信 \(KBBuild.wechat)</string>
+        </dict></plist>
+        """
+        guard (try? plist.write(toFile: KB.launcher + "/Contents/Info.plist", atomically: true, encoding: .utf8)) != nil else { return false }
+        return true
+    }
+
+    static let probePy = """
+    import os, sys, json
+    sys.path.insert(0, os.environ.get('KB_ROOT', '.'))
+    import model_manager as mm
+    d = mm.list_providers()
+    row = None
+    for p in d.get('providers', []):
+        if p.get('apiKeySet'):
+            row = p
+            break
+    out = {'configured': bool(row),
+           'baseUrl': (row or {}).get('baseUrl', ''),
+           'model': (((row or {}).get('models') or [''])[0])}
+    print('KBJSON' + json.dumps(out, ensure_ascii=False))
+    """
+
+    // 只测不写：带上 baseUrl/apiKey 的 test_provider 是"临时参数"，不会落盘
+    static let testPy = """
+    import os, sys, json, re
+    sys.path.insert(0, os.environ['KB_ROOT'])
+    import model_manager as mm
+    base = os.environ.get('KB_BASE', '').strip()
+    key = os.environ.get('KB_KEY', '').strip()
+    model = os.environ.get('KB_MODEL', '').strip()
+    if base and not re.match(r'^https?://', base, re.I):
+        base = 'https://' + base
+    pid = ''
+    for p in mm.list_providers().get('providers', []):
+        if p.get('apiKeySet'):
+            pid = p.get('id') or ''
+            break
+    payload = {'baseUrl': base, 'type': 'custom', 'model': model}
+    if pid:
+        payload['id'] = pid
+    if key:
+        payload['apiKey'] = key
+    try:
+        out = mm.test_provider(payload)
+    except Exception as e:
+        out = {'ok': False, 'connected': False, 'error': str(e)[:300]}
+    print('KBJSON' + json.dumps(out, ensure_ascii=False))
+    """
+
+    // 只写不测：测试已经在上一步做过，这里只负责加密落盘
+    static let savePy = """
+    import os, sys, json, re
+    sys.path.insert(0, os.environ['KB_ROOT'])
+    import model_manager as mm
+    base = os.environ.get('KB_BASE', '').strip()
+    key = os.environ.get('KB_KEY', '').strip()
+    model = os.environ.get('KB_MODEL', '').strip()
+    if base and not re.match(r'^https?://', base, re.I):
+        base = 'https://' + base
+    host = base.split('://', 1)[-1].split('/')[0]
+    pid = re.sub(r'[^a-z0-9_-]+', '-', host.lower()).strip('-') or 'custom'
+    payload = {'id': pid, 'type': 'custom', 'name': host or '模型服务',
+               'enabled': True, 'baseUrl': base}
+    if model:
+        payload['models'] = [model]
+    if key:
+        payload['apiKey'] = key
+    try:
+        mm.upsert(payload)
+        # model_manager 第一次读配置会种一个空的 deepseek（没 Key），而 active_provider
+        # 会挑第一个「模型名匹配」的启用服务商 —— 那个空壳会挡在前面，导致"配好了却报没配"。
+        # 所以：把没 Key 的服务商关掉，并把「当前模型」指到刚配的这一个。
+        d = mm.load()
+        changed = False
+        for pid2, p2 in d.get('providers', {}).items():
+            if pid2 != pid and p2.get('enabled', True):
+                if not (p2.get('apiKeyEnc') or p2.get('apiKey') or p2.get('apiKeyRef')):
+                    p2['enabled'] = False
+                    changed = True
+        if changed:
+            mm.save(d)
+        if model:
+            try:
+                import config_manager as cm
+                cm.set('ai.model', model)
+            except Exception:
+                pass
+        out = {'ok': True, 'id': pid, 'model': model}
+    except Exception as e:
+        out = {'ok': False, 'error': str(e)[:300]}
+    print('KBJSON' + json.dumps(out, ensure_ascii=False))
+    """
+
     func copyToPasteboard(_ s: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(s, forType: .string)
@@ -552,6 +936,14 @@ struct ContentView: View {
     @State private var showRawLog = true
 
     var body: some View {
+        Group {
+            if m.stage == .config { configView } else { installView }
+        }
+        .frame(width: 700, height: 720)
+    }
+
+    // 第 1~6 步：装
+    private var installView: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
             Divider()
@@ -563,13 +955,12 @@ struct ContentView: View {
                 }
                 .padding(.horizontal, 18).padding(.vertical, 12)
             }
-            .frame(minHeight: 300)
+            .frame(minHeight: 280)
             Divider()
             logArea
             Divider()
             footer
         }
-        .frame(width: 700, height: 740)
         .onAppear { m.bootstrap() }
     }
 
@@ -725,7 +1116,7 @@ struct ContentView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .id("tail")
                     }
-                    .frame(height: 132)
+                    .frame(height: 116)
                     .padding(7)
                     .background(RoundedRectangle(cornerRadius: 7).fill(Color.black.opacity(0.30)))
                     .onChange(of: m.log.text) { _ in
@@ -751,8 +1142,8 @@ struct ContentView: View {
                     .buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(.secondary)
                 if m.launchable {
                     Button {
-                        m.launchApp()
-                    } label: { Text("启动知识中枢").frame(width: 96) }
+                        m.openConfig()
+                    } label: { Text("下一步：配置").frame(width: 96) }
                         .buttonStyle(.borderedProminent)
                 } else {
                     Button {
@@ -761,9 +1152,221 @@ struct ContentView: View {
                         .buttonStyle(.borderedProminent).disabled(m.busy)
                 }
             }
+            copyrightLine
         }
-        .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 16)
+        .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 13)
     }
+
+    // 版权 / 作者 / 微信（2026-12-13 用户：「这个下面要带点版权信息……作者微信号」）
+    // 名字与微信号只认 config.py，由 build.sh 生成 KBBuild，不在代码里另抄一份。
+    private var copyrightLine: some View {
+        HStack(spacing: 8) {
+            Text("© \(KBBuild.year) \(KBBuild.owner) · 知识中枢 v\(KBBuild.version)")
+            Spacer(minLength: 8)
+            Text("微信 \(KBBuild.wechat)")
+        }
+        .font(.system(size: 10))
+        .foregroundStyle(.secondary)
+        .textSelection(.enabled)
+    }
+
+    // MARK: 第 7 步界面 · 第一次配置
+    private var configView: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("知识中枢 · 第一次配置").font(.system(size: 19, weight: .semibold))
+                Text(m.configured
+                     ? "这台机器已经配置过模型服务。要换 Key 就改完再保存一次，否则直接启动。"
+                     : "程序装好了。让软件能干活还差两样：模型服务、资料目录。模型先「测试连接」，通过了「保存」才会亮。")
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 13)
+
+            Divider()
+            ScrollView {
+                VStack(spacing: 12) {
+                    modelCard
+                    folderCard
+                }
+                .padding(.horizontal, 18).padding(.vertical, 14)
+            }
+            if !m.cfgDiag.isEmpty {
+                Divider()
+                logArea
+            }
+            Divider()
+            configFooter
+        }
+    }
+
+    private func field<C: View>(_ label: String, @ViewBuilder _ content: () -> C) -> some View {
+        HStack(alignment: .center, spacing: 10) {
+            Text(label).font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+                .frame(width: 116, alignment: .trailing)
+            content()
+        }
+    }
+
+    private var modelCard: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 8) {
+                Text("① 模型服务").font(.system(size: 13, weight: .semibold))
+                Spacer()
+                if m.configured {
+                    Text("已配置，可直接用").font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(.green)
+                }
+            }
+            Text("DeepSeek、通义、Kimi、智谱、OpenAI、本地 Ollama……只要服务商给的是 OpenAI 兼容接口，把地址和 Key 填进来就行。")
+                .font(.system(size: 10.5)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            field("接口地址") {
+                HStack(spacing: 6) {
+                    TextField("https://api.deepseek.com", text: $m.endpoint)
+                        .textFieldStyle(.roundedBorder)
+                    Menu("常见地址") {
+                        ForEach(Model.quickEndpoints, id: \.url) { p in
+                            Button(p.name) {
+                                m.endpoint = p.url
+                                m.cfgMsg = ""; m.cfgDetail = ""
+                            }
+                        }
+                    }
+                    .controlSize(.small)
+                    .frame(width: 84)
+                }
+            }
+
+            field("API Key") {
+                SecureField(m.configured ? "已保存（留空表示不修改）" : "粘贴服务商给你的 Key", text: $m.apiKey)
+                    .textFieldStyle(.roundedBorder)
+            }
+
+            field("模型名") {
+                TextField("留空则自动用服务商返回的第一个模型", text: $m.modelName)
+                    .textFieldStyle(.roundedBorder)
+            }
+
+            HStack(alignment: .top, spacing: 10) {
+                Button {
+                    m.testConnection()
+                } label: {
+                    Text(m.cfgBusy ? "测试中…" : "测试连接")
+                        .frame(width: 86)
+                }
+                .buttonStyle(.bordered)
+                .disabled(m.cfgBusy)
+
+                Button {
+                    m.saveConfig()
+                } label: {
+                    Text("保存").frame(width: 56)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!m.canSave)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    let stale = m.testPassed && m.testedSig != m.currentSig
+                    Text(stale
+                         ? "参数改过了，请重新点「测试连接」；不然存下去的会是没测过的配置。"
+                         : (m.cfgMsg.isEmpty
+                            ? "先点「测试连接」——它会真的请求一次这个地址，通过了「保存」才亮。"
+                            : m.cfgMsg))
+                        .font(.system(size: 11))
+                        .foregroundStyle(m.cfgOK && !stale ? Color.green : Color.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !m.cfgDetail.isEmpty {
+                        Text(m.cfgDetail)
+                            .font(.system(size: 10.5)).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            Text("Key 加密存在本机（文件权限 0600），界面上不再回显，也不写进日志。")
+                .font(.system(size: 10)).foregroundStyle(.tertiary)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 9).fill(Color.gray.opacity(0.07)))
+    }
+
+    private var folderCard: some View {
+        let shown = m.pendingRoot.isEmpty ? (m.dataRoot.isEmpty ? Model.defaultWorkdocs() : m.dataRoot) : m.pendingRoot
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text("② 原文件目录（你自己的文档放这里）").font(.system(size: 13, weight: .semibold))
+                Spacer()
+                if m.folderSaved {
+                    Text("已保存").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.green)
+                } else if !m.pendingRoot.isEmpty {
+                    Text("待保存").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.orange)
+                }
+            }
+            Text("把现有文档整理成一个文件夹，在这里选择它。以后新加的文件也放这个文件夹——知识中枢只从这里读原文件去提取，不改名、不删除、不搬走。")
+                .font(.system(size: 10.5)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 10) {
+                Text(shown)
+                    .font(.system(size: 11.5, design: .monospaced))
+                    .lineLimit(1).truncationMode(.middle)
+                    .padding(.vertical, 7).padding(.horizontal, 9)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.06)))
+                    .textSelection(.enabled)
+                Button {
+                    m.chooseDataRoot()
+                } label: {
+                    Text("选择目录…").frame(minWidth: 96)
+                }
+                .controlSize(.large)
+                Button {
+                    m.saveDataRoot()
+                } label: {
+                    Text("保存").frame(minWidth: 72)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(!m.canSaveFolder)
+            }
+
+            if !m.folderMsg.isEmpty {
+                Text(m.folderMsg)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(m.folderOK ? Color.green : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Text("索引和检索数据不放在这个文件夹里，它们在程序自己的目录：\(KB.support)/data —— 所以你的文件夹里只有你自己的文档。")
+                .font(.system(size: 10)).foregroundStyle(.tertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 9).fill(Color.gray.opacity(0.07)))
+    }
+
+    private var configFooter: some View {
+        VStack(spacing: 9) {
+            HStack(spacing: 9) {
+                Button("返回清单") { m.stage = .install }.disabled(m.cfgBusy)
+                Button("重新检测") { m.loadConfig() }.disabled(m.cfgBusy)
+                Spacer()
+                Button {
+                    m.launchApp()
+                } label: { Text("启动知识中枢").frame(width: 96) }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(m.cfgBusy)
+            }
+            copyrightLine
+        }
+        .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 13)
+    }
+
 
     // 权限 / 打不开 —— 用户不该自己去翻设置
     private var permHelp: some View {

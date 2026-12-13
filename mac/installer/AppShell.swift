@@ -1,0 +1,401 @@
+// =============================================================================
+// 知识中枢 · 桌面壳（AppShell）
+//
+// 为什么要有这个壳（用户 2026-12-13 明确）：
+//   「不要在浏览器里打开 127.0.0.1，要在壳里打开。浏览器打开就不可控了，
+//     还会跟别的地方发生冲突。」
+//
+// 所以：双击「知识中枢.app」→ 它在自己的窗口里起服务、等健康、用 WKWebView 显示界面。
+//   1. 端口自动挑：8765 被别的程序占了就换一个，绝不跟人抢
+//   2. 服务跟着窗口走：关掉窗口就把自己起的服务停掉，不留后台进程
+//   3. 起不来时给的是**可以照着做**的页面（日志在哪、怎么重试），不是白屏
+// =============================================================================
+
+import Cocoa
+import WebKit
+
+let SUP = (NSHomeDirectory() as NSString).appendingPathComponent("Library/Application Support/知识中枢")
+
+// MARK: - 端口
+/// 能不能读这个目录（macOS 对「文稿/桌面/下载」有隐私保护：没授权会卡在 scandir）
+func canReadDir(_ path: String) -> Bool {
+    (try? FileManager.default.contentsOfDirectory(atPath: path)) != nil
+}
+
+/// 用户在安装器里选的原文件目录（壳启动时读这一份文件）
+func workdocsDir() -> String {
+    let f = SUP + "/知识库位置.txt"
+    if let s = try? String(contentsOfFile: f, encoding: .utf8) {
+        let v = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !v.isEmpty { return v }
+    }
+    return SUP + "/sources/workdocs"
+}
+
+func portIsFree(_ port: Int) -> Bool {
+    let fd = socket(AF_INET, SOCK_STREAM, 0)
+    if fd < 0 { return false }
+    defer { close(fd) }
+    var yes: Int32 = 1
+    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, socklen_t(MemoryLayout<Int32>.size))
+    var addr = sockaddr_in()
+    addr.sin_family = sa_family_t(AF_INET)
+    addr.sin_port = in_port_t(UInt16(port).bigEndian)
+    addr.sin_addr.s_addr = inet_addr("127.0.0.1")
+    let r = withUnsafePointer(to: &addr) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+            bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+        }
+    }
+    if r != 0 { return false }
+    if listen(fd, 1) != 0 { return false }
+    return true
+}
+
+/// 从 preferred 开始找一个空闲端口；都不行就让系统给一个
+func pickPort(_ preferred: Int) -> Int {
+    if portIsFree(preferred) { return preferred }
+    for p in (preferred + 1)..<(preferred + 200) where portIsFree(p) { return p }
+    let fd = socket(AF_INET, SOCK_STREAM, 0)
+    if fd < 0 { return preferred }
+    defer { close(fd) }
+    var addr = sockaddr_in()
+    addr.sin_family = sa_family_t(AF_INET)
+    addr.sin_port = 0
+    addr.sin_addr.s_addr = inet_addr("127.0.0.1")
+    var len = socklen_t(MemoryLayout<sockaddr_in>.size)
+    _ = withUnsafePointer(to: &addr) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, len) }
+    }
+    _ = withUnsafeMutablePointer(to: &addr) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+            getsockname(fd, $0, &len)
+        }
+    }
+    return Int(UInt16(bigEndian: addr.sin_port))
+}
+
+// MARK: - 探活
+func httpJSON(_ url: String, timeout: TimeInterval = 2) -> [String: Any]? {
+    guard let u = URL(string: url) else { return nil }
+    var req = URLRequest(url: u)
+    req.timeoutInterval = timeout
+    let sem = DispatchSemaphore(value: 0)
+    var out: [String: Any]?
+    URLSession.shared.dataTask(with: req) { data, _, _ in
+        if let d = data, let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] {
+            out = o
+        }
+        sem.signal()
+    }.resume()
+    _ = sem.wait(timeout: .now() + timeout + 1)
+    return out
+}
+
+/// 这个端口上是不是「我们」的服务（不是别人占着）
+func isOurService(_ port: Int) -> Bool {
+    guard let o = httpJSON("http://127.0.0.1:\(port)/api/health") else { return false }
+    return o["owner"] != nil && o["version"] != nil
+}
+
+func healthOK(_ port: Int) -> Bool {
+    guard let o = httpJSON("http://127.0.0.1:\(port)/health") else { return false }
+    return (o["status"] as? String) == "ok"
+}
+
+// MARK: - 壳
+final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
+    var win: NSWindow!
+    var web: WKWebView!
+    var port = 8765
+    var apiPort = 8766
+    var ownsService = false
+    var splashShown = false
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        buildMenu()
+        buildWindow()
+        showSplash("正在启动知识中枢…", detail: "第一次启动要热身，通常 1~3 秒。")
+        DispatchQueue.global().async { self.boot() }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
+
+    func applicationWillTerminate(_ n: Notification) {
+        stopOwnService()
+    }
+
+    // ---------- 菜单 ----------
+    func buildMenu() {
+        let main = NSMenu()
+
+        let appItem = NSMenuItem()
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "关于知识中枢", action: #selector(showAbout), keyEquivalent: "")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "打开程序文件夹", action: #selector(openSupport), keyEquivalent: "")
+        appMenu.addItem(withTitle: "打开日志", action: #selector(openLog), keyEquivalent: "")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "退出知识中枢", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = appMenu
+        main.addItem(appItem)
+
+        let viewItem = NSMenuItem()
+        let viewMenu = NSMenu(title: "显示")
+        viewMenu.addItem(withTitle: "重新载入", action: #selector(reload), keyEquivalent: "r")
+        viewMenu.addItem(withTitle: "重启服务", action: #selector(restartService), keyEquivalent: "R")
+        viewItem.submenu = viewMenu
+        main.addItem(viewItem)
+
+        NSApplication.shared.mainMenu = main
+    }
+
+    @objc func showAbout() {
+        let a = NSAlert()
+        a.messageText = "知识中枢 \(KBBuild.version)"
+        a.informativeText = """
+        © \(KBBuild.year) \(KBBuild.owner) · 知识中枢
+        微信 \(KBBuild.wechat)
+
+        资料目录：\(workdocsPath())
+        服务地址：http://127.0.0.1:\(port)/（只监听本机）
+        """
+        a.addButton(withTitle: "好")
+        a.runModal()
+    }
+
+    @objc func openSupport() { NSWorkspace.shared.open(URL(fileURLWithPath: SUP)) }
+    @objc func openLog() { NSWorkspace.shared.open(URL(fileURLWithPath: SUP + "/logs/app.log")) }
+
+    @objc func reload() {
+        if healthOK(port) { loadUI() } else { restartService() }
+    }
+
+    @objc func restartService() {
+        showSplash("正在重启服务…", detail: "稍等。")
+        DispatchQueue.global().async {
+            self.stopOwnService()
+            self.boot()
+        }
+    }
+
+    // ---------- 窗口 ----------
+    func buildWindow() {
+        let rect = NSRect(x: 0, y: 0, width: 1280, height: 840)
+        win = NSWindow(contentRect: rect,
+                       styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                       backing: .buffered, defer: false)
+        win.title = "知识中枢"
+        win.minSize = NSSize(width: 900, height: 600)
+        // 让窗口和界面是"一体的"（用户 2026-12-13：上面一条白条，不像一个软件）：
+        // 标题栏透明 + 深色外观 + 窗口底色取样自界面背景 #0f1419，
+        // 这样标题栏和页面同色，红绿灯浮在上面，没有那道白边。
+        // 深色标题栏 + 窗口底色取样自界面背景，整块看起来是一个软件（不是"网页套白条"）。
+        // 不用 fullSizeContentView：那会让红绿灯压到页面左上角的侧栏标题上（试过）。
+        win.appearance = NSAppearance(named: .darkAqua)
+        win.backgroundColor = NSColor(srgbRed: 0x0f / 255.0, green: 0x14 / 255.0,
+                                      blue: 0x19 / 255.0, alpha: 1.0)
+        win.isOpaque = true
+        win.center()
+
+        let cfg = WKWebViewConfiguration()
+        cfg.preferences.setValue(true, forKey: "developerExtrasEnabled")
+        web = WKWebView(frame: win.contentView!.bounds, configuration: cfg)
+        web.autoresizingMask = [.width, .height]
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        win.contentView = web
+        win.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func showSplash(_ title: String, detail: String) {
+        let html = """
+        <!doctype html><meta charset="utf-8">
+        <style>
+          html,body{height:100%;margin:0;background:#0f1419;color:#d8e2ec;
+            font:14px/1.6 -apple-system,"PingFang SC";display:flex;align-items:center;justify-content:center}
+          .box{text-align:center}
+          .spin{width:26px;height:26px;margin:0 auto 16px;border:3px solid #2a3a4a;
+            border-top-color:#4da3ff;border-radius:50%;animation:s 1s linear infinite}
+          @keyframes s{to{transform:rotate(360deg)}}
+          h1{font-size:17px;font-weight:600;margin:0 0 6px}
+          p{color:#8798a8;margin:0;font-size:12px}
+        </style>
+        <div class="box"><div class="spin"></div><h1>\(title)</h1><p>\(detail)</p></div>
+        """
+        web.loadHTMLString(html, baseURL: nil)
+        splashShown = true
+    }
+
+    func showPermissionPage(_ path: String, denied: Bool = false) {
+        let html = """
+        <!doctype html><meta charset="utf-8">
+        <style>
+          html,body{height:100%;margin:0;background:#0f1419;color:#d8e2ec;
+            font:14px/1.8 -apple-system,"PingFang SC";display:flex;align-items:center;justify-content:center}
+          .box{max-width:620px;padding:30px}
+          h1{font-size:18px;margin:0 0 12px}
+          p{color:#9fb0c0;margin:0 0 12px;font-size:13px}
+          code{background:#1a2430;padding:2px 6px;border-radius:4px;font-size:12px;word-break:break-all}
+          .k{color:#ffd479}
+        </style>
+        <div class="box">
+          <h1>\(denied ? "还没拿到这个文件夹的权限" : "系统正在问你要权限")</h1>
+          <p>知识中枢要读你的原文件目录：</p>
+          <p><code>\(path)</code></p>
+          <p>\(denied
+              ? "刚才没等到授权。到「系统设置 → 隐私与安全性 → 文件与文件夹」，把「知识中枢」勾上；或者换一个不在「文稿/桌面/下载」里的文件夹。"
+              : "如果屏幕上弹出「知识中枢想访问『文稿』文件夹」，请点<span class=\"k\">允许</span>。允许之后会自动继续。")</p>
+          <p>菜单「显示 → 重启服务」可以再试一次。</p>
+        </div>
+        """
+        web.loadHTMLString(html, baseURL: nil)
+    }
+
+    func showError(_ msg: String) {
+        let html = """
+        <!doctype html><meta charset="utf-8">
+        <style>
+          html,body{height:100%;margin:0;background:#0f1419;color:#d8e2ec;
+            font:14px/1.7 -apple-system,"PingFang SC";display:flex;align-items:center;justify-content:center}
+          .box{max-width:560px;padding:28px}
+          h1{font-size:18px;margin:0 0 10px}
+          p{color:#9fb0c0;margin:0 0 14px;font-size:13px}
+          code{background:#1a2430;padding:2px 6px;border-radius:4px;font-size:12px}
+          a{color:#4da3ff;text-decoration:none}
+        </style>
+        <div class="box">
+          <h1>没能启动</h1>
+          <p>\(msg)</p>
+          <p>日志：<code>\(SUP)/logs/app.log</code></p>
+          <p>改好以后，菜单「显示 → 重启服务」再试一次。</p>
+        </div>
+        """
+        web.loadHTMLString(html, baseURL: nil)
+    }
+
+    func loadUI() {
+        splashShown = false
+        web.load(URLRequest(url: URL(string: "http://127.0.0.1:\(port)/")!))
+    }
+
+    // ---------- 启动流程 ----------
+    func workdocsPath() -> String { workdocsDir() }
+
+    /// 清掉上次异常退出留下的服务进程（只认我们自己 logs/ 里的 pid 文件）
+    func stopStale() {
+        let fm = FileManager.default
+        guard let files = try? fm.contentsOfDirectory(atPath: SUP + "/logs") else { return }
+        for f in files where f.hasSuffix(".pid") {
+            let path = SUP + "/logs/" + f
+            if let s = try? String(contentsOfFile: path, encoding: .utf8),
+               let pid = Int32(s.trimmingCharacters(in: .whitespacesAndNewlines)), pid > 1 {
+                kill(pid, SIGTERM)
+            }
+            try? fm.removeItem(atPath: path)
+        }
+        Thread.sleep(forTimeInterval: 0.6)
+    }
+
+    func boot() {
+        // 只起"我们自己的"服务：先清残留，再挑空闲端口（8765 被别的程序占着也照跑，不去抢）
+        stopStale()
+        port = pickPort(8765)
+        apiPort = pickPort(8766)
+        ownsService = true
+
+        DispatchQueue.main.async {
+            self.showSplash("正在启动知识中枢…", detail: "服务端口 \(self.port)，只监听本机。")
+        }
+
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: SUP + "/mac/kbctl")
+        p.arguments = ["start"]
+        let wd = workdocsDir()
+        try? FileManager.default.createDirectory(atPath: wd, withIntermediateDirectories: true)
+        // macOS 的「文稿/桌面/下载」是受保护目录。必须在 GUI 进程里先读一次，
+        // 系统才会把授权弹窗弹给用户；让后台服务去读，只会卡死在 scandir（实测）。
+        if !canReadDir(wd) {
+            DispatchQueue.main.async { self.showPermissionPage(wd) }
+            for _ in 0..<30 {
+                Thread.sleep(forTimeInterval: 2)
+                if canReadDir(wd) { break }
+            }
+            if !canReadDir(wd) {
+                DispatchQueue.main.async { self.showPermissionPage(wd, denied: true) }
+                return
+            }
+        }
+        var env = ProcessInfo.processInfo.environment
+        env["RAG_PORT"] = "\(port)"
+        env["RAG_API_PORT"] = "\(apiPort)"
+        env["RAG_WORKDOCS_DIR"] = wd
+        p.environment = env
+        let log = FileHandle(forWritingAtPath: SUP + "/logs/启动.log")
+        if let l = log { l.seekToEndOfFile(); p.standardOutput = l; p.standardError = l }
+        do { try p.run() } catch {
+            DispatchQueue.main.async { self.showError("服务脚本起不来：\(error.localizedDescription)") }
+            return
+        }
+
+        // 3) 等健康（最多 90 秒）
+        for _ in 0..<180 {
+            if healthOK(port) {
+                DispatchQueue.main.async { self.loadUI() }
+                return
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        let tail = (try? String(contentsOfFile: SUP + "/logs/app.log", encoding: .utf8))?
+            .split(separator: "\n").suffix(6).joined(separator: "\n") ?? "（没有日志）"
+        DispatchQueue.main.async {
+            self.showError("等了 90 秒服务还没准备好。日志最后几行：\n\(tail)")
+        }
+    }
+
+    func stopOwnService() {
+        guard ownsService else { return }
+        // 直接按端口找 pid 杀掉，别走 kbctl stop（它每个服务最多等 30 秒，退个程序不该卡这么久）
+        for p in [port, apiPort] {
+            for name in ["app", "api"] {
+                let f = SUP + "/logs/\(name)-\(p).pid"
+                if let s = try? String(contentsOfFile: f, encoding: .utf8),
+                   let pid = Int32(s.trimmingCharacters(in: .whitespacesAndNewlines)) {
+                    kill(pid, SIGTERM)
+                }
+            }
+        }
+        ownsService = false
+    }
+
+    // ---------- WKWebView ----------
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        if splashShown { return }
+        showError("页面加载失败：\(error.localizedDescription)")
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if let t = webView.title, !t.isEmpty { win.title = "知识中枢 · \(t)" }
+    }
+
+    // 页面里 target=_blank / window.open 的链接，留在同一个窗口里开
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction,
+                 windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let u = navigationAction.request.url { webView.load(URLRequest(url: u)) }
+        return nil
+    }
+}
+
+// MARK: - 入口
+@main
+struct KBShellApp {
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = Shell()
+        app.delegate = delegate
+        app.setActivationPolicy(.regular)
+        app.run()
+    }
+}
