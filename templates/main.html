@@ -1428,8 +1428,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 
     </nav>
     <div class="side-foot">
-      <div class="sf-c">© 2026 方志宁 · 知识中枢</div>
-      <div class="sf-w">微信 fangzn600795</div>
+      <div class="sf-c" id="sfCopyright">知识中枢</div>
+      <div class="sf-w" id="sfWechat" style="display:none"></div>
     </div>
   </aside>
 
@@ -1496,7 +1496,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <span class="pulse-dot" style="margin-left:auto"></span>
             </div>
             <div class="kpi-num" id="kDoc" style="color:#ff8a8a">0</div>
-            <div class="kpi-foot"><span class="trend" id="kDocTrend">-</span><span class="kpi-desc">已解析入库</span></div>
+            <div class="kpi-foot"><span class="trend" id="kDocTrend">-</span><span class="kpi-desc">在库文档</span></div>
             <div class="kpi-rate" id="docRate">实时同步中</div>
           </div>
           <div class="card kpi-card">
@@ -2143,11 +2143,11 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
         <div class="card" style="margin-bottom:14px" id="aboutCard">
           <div class="card-hd"><h3><span class="bar"></span>关于本系统</h3><span class="sub">版权信息</span></div>
           <table class="kv" style="width:100%;font-size:13px">
-            <tr><td style="width:96px;color:var(--dim2)">作者</td><td><b>方志宁</b></td></tr>
-            <tr><td style="color:var(--dim2)">版权</td><td><b>© 2026 方志宁 · 知识中枢</b>（保留所有权利 All rights reserved）</td></tr>
+            <tr><td style="width:96px;color:var(--dim2)">作者</td><td><b id="aboutOwner">-</b></td></tr>
+            <tr><td style="color:var(--dim2)">版权</td><td><b id="aboutCopyright">-</b>（保留所有权利 All rights reserved）</td></tr>
             <tr><td style="color:var(--dim2)">系统</td><td>知识中枢 · LLM Wiki Platform（自建，运行在本人私有 NAS 上）</td></tr>
             <tr><td style="color:var(--dim2)">版本</td><td id="aboutVer" class="mono">-</td></tr>
-            <tr><td style="color:var(--dim2)">联系</td><td><b>微信 fangzn600795</b>（如另有手机号，可用环境变量 <code>KB_MOBILE</code> 加上）</td></tr>
+            <tr><td style="color:var(--dim2)">联系</td><td id="aboutContact">未设置（部署者可用环境变量 <code>KB_WECHAT</code>／<code>KB_MOBILE</code> 配置）</td></tr>
             <tr><td style="color:var(--dim2)">归属</td><td>本系统及其全部代码、页面、模板、生成的文档，著作权归作者所有；未经作者书面同意，不得复制、转售或以作者名义对外发布。<br>
               更换交付人只需在服务环境里设 <code>KB_OWNER</code>（署名）／<code>KB_ORG</code>（单位）／<code>KB_VERSION</code>（版本），页脚与文档属性会跟着变。</td></tr>
             <tr><td style="color:var(--dim2)">生成物署名</td><td>系统导出的 Word / PPT 在“文档属性 → 作者/最后修改者”里写入作者名，并标注由本系统生成。</td></tr>
@@ -2356,7 +2356,8 @@ async function loadStats(){
     tickNum('kEdge', S.edges||0);
     tickNum('kConv', S.conv_msgs||0);
     const ds=S.doc_status||{};
-    setText('kDocTrend',(ds.completed||0)+' 已入库');
+    const _done=(ds.completed||0), _notYet=Math.max(0,(S.docs||0)-_done);
+    setText('kDocTrend', _done+' 已入库'+(_notYet?(' · '+_notYet+' 未入库'):''));
     setText('kDocSub','共 '+nfmt(S.workdocs)+' 份有效资料');
     setText('kNodeTrend',(S.types&&S.types.entity||0)+' 实体');
     setText('kEdgeTrend',((S.edges/Math.max(S.nodes,1)).toFixed(2))+' 边/节点');
@@ -2475,12 +2476,20 @@ function renderAsset(){
   const t=S.types||{};
   const order=['source','entity','concept','conversation','decision','idea'];
   const names={source:'文档',entity:'实体',concept:'概念',conversation:'对话',decision:'决策',idea:'想法'};
-  const total=order.reduce((a,k)=>a+(t[k]||0),0)||1;
-  const bar=$('assetBar');
+  const real=order.reduce((a,k)=>a+(t[k]||0),0);
+  const total=Math.max(real,1);
+  const bar=$('assetBar'), leg=$('assetLegend');
+  setText('assetTotal',nfmt(real));
+  if(!real){
+    // 空库不能显示「1 个知识资产」——以前 total 兜底成 1，空状态看着像有数据。
+    setText('assetSub','还没有知识资产');
+    bar.innerHTML='';
+    leg.innerHTML='<div class="empty" style="padding:14px 0">文档入库并编译出第一批知识页后，这里按 文档 / 实体 / 概念 / 决策 / 想法 显示构成占比</div>';
+    return;
+  }
   bar.innerHTML=order.map(k=>{const v=t[k]||0;return v?`<div style="width:${v/total*100}%;background:${COLORS[k]}" title="${names[k]} ${v}"></div>`:'';}).join('');
-  setText('assetTotal',nfmt(total));
   setText('assetSub','覆盖 '+order.filter(k=>t[k]).length+' 类知识资产');
-  $('assetLegend').innerHTML=order.map(k=>{
+  leg.innerHTML=order.map(k=>{
     const v=t[k]||0;const p=(v/total*100).toFixed(1);
     return `<div class="asset-leg"><i style="background:${COLORS[k]}"></i><span>${names[k]}</span><b>${nfmt(v)}</b><span class="pct">${p}%</span></div>`;
   }).join('');
@@ -2566,7 +2575,9 @@ function renderPipeline(){
   </div>`;
 
   const steps=[
-    {name:'文件解析',val:parsed,total:total,color:'#4dabf7'},
+    // 「文件解析」看的是文档状态（completed/failed），不是知识页编译数：
+    // 以前这里填 compiled+failed，文档明明解析完了仍显示 0%，和顶部 100% 打架。
+    {name:'文件解析',val:completed+failed,total:total,color:'#4dabf7'},
     {name:'AI 知识抽取',val:compiled,total:total,color:'#b197fc'},
     {name:'知识页生成',val:kp,total:Math.max(compiled,1),color:'#ffd43b'},
     {name:'图谱构建',val:sourceNodes,total:Math.max(completed,1),color:'#4dabf7'},
@@ -2603,9 +2614,14 @@ async function loadDoctor(){
   const dot=$('doctorDot'),ver=$('doctorVerdict'),box=$('doctorItems'),when=$('doctorWhen');
   if(!dot||!ver||!box) return;
   let d=null;
-  try{ d=await api('/api/system/doctor'); }catch(e){ d=null; }
+  // 这个接口用 ok:false 表示「还没跑过体检」——那是状态，不是请求失败。
+  // 走 api() 会被当成错误抛出，首屏就永远显示「读不到」，把「没体检」说成「坏了」。
+  try{
+    const r=await fetch((typeof KB_BASE!=='undefined'&&KB_BASE?KB_BASE:'')+'/api/system/doctor');
+    d=await r.json();
+  }catch(e){ d=null; }
   if(!d||typeof d!=='object'||d.stale===undefined&&d.verdict===undefined){
-    d={verdict:'unknown',items:[],stale:true,hint:'读不到体检结论（/api/system/doctor）'};
+    d={verdict:'unknown',items:[],stale:true,missing:false,hint:''};
   }
   const items=Array.isArray(d.items)?d.items:[];
   // 结论按「条目里最坏的那一条」算，不只信 verdict 字段：
@@ -2620,10 +2636,14 @@ async function loadDoctor(){
   else if(v==='warn') ver.textContent='基本正常，'+items.length+' 项提醒';
   else if(v==='fail') ver.textContent=Math.max(nFail,1)+' 项故障需要处理'+
     (nWarn?'，另有 '+nWarn+' 项提醒':'');
-  else ver.textContent=(d.missing?'还没跑过体检':'体检结论读不到');
+  else ver.textContent=(d.missing?'还没体检过':'体检结论暂时读不到');
   if(when) when.textContent=(d.age_s!=null?('上次体检 '+fmtAge(d.age_s)):'');
   const bits=[];
-  if(stale&&d.hint) bits.push('<div class="doctor-note" style="color:#ffdf6e">'+esc(d.hint)+'</div>');
+  if(d.missing){
+    bits.push('<div class="doctor-note">首次体检会在后台自动跑（每 30 分钟一次），跑完这里直接显示结论</div>');
+  }else if(stale&&d.hint){
+    bits.push('<div class="doctor-note" style="color:#ffdf6e">'+esc(d.hint)+'</div>');
+  }
   items.slice(0,4).forEach(x=>{
     bits.push('<div class="di'+(x.level==='FAIL'?' fail':'')+'"><b>'+esc(x.name||'')+'</b>'+
       '<span title="'+esc(x.detail||'')+'">'+esc(x.detail||'')+'</span></div>');
@@ -2635,7 +2655,7 @@ async function loadTopics(){
   try{
     const d=await api('/api/topics');
     const rows=(d.topics||[]).slice(0,10);
-    if(!rows.length){$('topicBars').innerHTML='<div class="empty">暂无主题</div>';return;}
+    if(!rows.length){$('topicBars').innerHTML='<div class="empty" style="padding:18px 0">主题来自知识页的标签。编译出第一批知识页后，这里按关联数排前十</div>';return;}
     const max=Math.max(1,...rows.map(x=>x.count));
     $('topicBars').innerHTML=rows.map((x,i)=>`<div class="topic-row"><span class="topic-name" title="${esc(x.name)}">${i+1}. ${esc(x.name)}</span><div class="topic-track"><div class="topic-fill" style="width:${Math.max(4,x.count/max*100)}%"></div></div><span class="topic-val">${x.count}</span></div>`).join('');
   }catch(e){$('topicBars').innerHTML='<div class="empty">主题加载失败</div>';}
@@ -8052,6 +8072,14 @@ window.addEventListener('resize',function(){if(window.innerWidth>900){closeSide(
 (function(){fetch('api/about').then(function(r){return r.json()}).then(function(j){
   var v=document.getElementById('aboutVer');
   if(v&&j&&j.version) v.textContent='v'+j.version+(j.org?(' · '+j.org):'');
+  var o=document.getElementById('aboutOwner'); if(o&&j&&j.owner) o.textContent=j.owner;
+  var c=document.getElementById('aboutCopyright'); if(c&&j&&j.copyright) c.textContent=j.copyright;
+  var ct=document.getElementById('aboutContact');
+  if(ct&&j&&j.contact) ct.textContent=j.contact;
+  var sf=document.getElementById('sfWechat');
+  if(sf&&j&&j.contact){ sf.textContent=j.contact; sf.style.display=''; }
+  var fc=document.getElementById('sfCopyright');
+  if(fc&&j&&j.copyright) fc.textContent=j.copyright;
 }).catch(function(){})})();
 </script>
 <script>

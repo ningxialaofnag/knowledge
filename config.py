@@ -237,14 +237,16 @@ os.environ.setdefault('HF_HUB_OFFLINE', '1')
 #
 # 归属只认这一处：页脚、关于卡片、Office 文档属性、/api/health 都从这里取。
 # 换交付人/换单位只改环境变量，别去模板里逐处替换（KB_OWNER / KB_ORG / KB_VERSION）。
-OWNER = _env('KB_OWNER', '方志宁')
+# 开源分发的代码里不留任何个人署名和联系方式：默认空，版权只写产品名。
+# 谁部署谁决定署名——设 KB_OWNER / KB_WECHAT 就出现在页脚、关于页和 Office 文档属性里。
+OWNER = _env('KB_OWNER', '')
 ORG = _env('KB_ORG', '')
-# 联系方式（2026-12-12 用户补：署名后面带上微信，别人拿到系统/文档知道找谁）
-WECHAT = _env('KB_WECHAT', 'fangzn600795')
+WECHAT = _env('KB_WECHAT', '')
 MOBILE = _env('KB_MOBILE', '')
 PRODUCT = '知识中枢'
 VERSION = _env('KB_VERSION', '0.0.52')
-COPYRIGHT = f'© {_time_mod.strftime("%Y")} {OWNER} · {PRODUCT}'
+COPYRIGHT = (f'© {_time_mod.strftime("%Y")} {OWNER} · {PRODUCT}' if OWNER
+             else f'© {_time_mod.strftime("%Y")} {PRODUCT}')
 
 
 def contact_text() -> str:
@@ -265,7 +267,9 @@ def copyright_text(with_version: bool = True, with_contact: bool = False) -> str
 
 
 def owner_line() -> str:
-    """带单位的署名：单位没配就只写名字。"""
+    """带单位的署名：没配署名就退回产品名，不让界面出现空署名。"""
+    if not OWNER:
+        return PRODUCT
     return f'{OWNER}（{ORG}）' if ORG else OWNER
 
 
