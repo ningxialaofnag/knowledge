@@ -3059,3 +3059,25 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | ① `entry.js` 改为 **TCP 透明转发**到 `/vol1/@appdata/trim.dsh/app/run/dsh.sock`（`dsh_gateway.py`）：Host/Origin 归一、token→cookie、401 重试、WebSocket/SSE 都由网关完成；18791 直接返回应用，不再 302 / 不再要令牌。保留 `/healthz`。加 `dsh-web-entry.service.d/07-gateway-deps.conf`（After/Wants=dsh-gateway）。另修 `dsh_gateway.py`：cookie 缓存绑 authority（换 IP 旧 cookie 立即作废），上游 401 无条件重试一次（旧条件只在浏览器带 cookie 时重试，换 IP 后首次无 cookie 会白等 10 分钟缓存）。② 新增 `/vol1/@appdata/workbuddy/direct-entry.js` + `workbuddy-direct.service`：18793 TCP 直转 `/var/apps/workbuddy/workbuddy.sock`（WorkBuddy 的 fnOS 网关实例，`req.__wbGw` 免 entry token）。③ 统一用名字访问：DSH `http://Hnas.local:18791/`、WorkBuddy `http://Hnas.local:18793/`、知识中枢 `http://Hnas.local:8765/`、飞牛桌面 `http://Hnas.local:5666/`；Windows 可用 `http://HNAS:...`（NetBIOS）。IP 变化由 Avahi/nmbd 自动跟随；`dsh_gateway.py` / `run-web.sh` 继续每 30 秒/启动时探测本机 IP，不写死地址。 |
 | 证据 | 2026-12-14 21:13–21:17：headless Chromium（CDP）真实加载 `http://Hnas.local:18791/` → title `DeepSeek Harness`、`__DSH_BOOT__=true`、工作区和输入框可见、`tokenPage=false`（带伪造的旧 `dsh-auth-*` cookie 访问 18791 仍 200/58,121 B）；`http://Hnas.local:18793/` → title `WorkBuddy`、正文含 5.11.0/新建任务/资料库、`/_wb/health` 返回 `{"ok":true,"ready":true}`、`GET /_wb/ws?mode=transport` → 101；`http://Hnas.local:8765/` → `/agent`、title `知识中枢 · 办公助手`、版本 v0.0.62、HTML 无硬编码 IP；`http://Hnas.local:5666/` → `/login` 登录页正常。`avahi-resolve -n Hnas.local` / `getent hosts Hnas.local` → 192.168.1.5，`nmblookup Hnas` → 192.168.1.5。`app_service` 表中 `trim.dsh` / `workbuddy` / `trim.knowledgehub` 的 url 均为 `http://${host}/app/...`。`dsh-web-entry`、`workbuddy-direct`、`dsh-gateway` active；18791/18793 监听 0.0.0.0。 |
 | 状态 | 已修（Hnas 已部署并实测；稳定入口说明写入 `新飞牛NAS-部署说明.md`）。18791/18793/8765 现为局域网内免令牌入口，按用户要求，不做公网映射。 |
+
+### S-138 只要求内部图标：DSH 内部链路改绑回环，不再依赖 LAN IP
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-138 |
+| 现象 | 2026-12-14 21:40 用户明确最终验收口径：只要求 NAS 内部（本机飞牛桌面）的 DSH、WorkBuddy、知识中枢三个图标能打开；不要求局域网其他机器解析/访问，且 IP、DNS、DHCP 怎么换都不能影响内部。此时 DSH 仍绑定 LAN IP（`--host 192.168.1.5`），内部图标链路（fnOS 网关 socket → `dsh_gateway.py` → DSH 18790）仍依赖当前 LAN 地址；换 IP 后要等 `dsh_guard` 连续 3 轮（6 分钟）重启才能恢复。 |
+| 根因 | S-137 解决的是局域网“名字访问”；内部图标实际走 fnOS 自身网关和 Unix socket，不受 LAN 名影响。但 `dsh-web` 只绑 LAN IP，`dsh_gateway.py` 的 upstream/authority 和 `dsh_guard.sh` 的探活地址也都是动态 LAN IP，内部链路仍随 IP 变化。 |
+| 修法 | ① 新增 `/etc/systemd/system/dsh-web.service.d/50-loopback.conf`：`Environment=DSH_WEB_HOST=127.0.0.1`；新增 `/etc/systemd/system/dsh-gateway.service.d/50-loopback.conf`：`DSH_WEB_HOST=127.0.0.1`、`DSH_AUTHORITY=127.0.0.1:18790`。② `dsh_guard.sh` 默认探 `http://127.0.0.1:18790/`。③ 不改 `app_service`：三个图标仍是 `http://${host}/app/...`；从本机飞牛桌面打开时 host 为 `127.0.0.1`，fnOS 网关 socket 不变。④ 备份：原 unit `.bak-loopback-20261214`、guard `.bak-loopback-20261214`。 |
+| 证据 | 2026-12-14 21:46–21:58：`dsh-web` 进程参数为 `--host 127.0.0.1 --port 18790`；`ss` 显示 `127.0.0.1:18790` + `0.0.0.0:18791`；网关日志 `-> 127.0.0.1:18790 authority=127.0.0.1:18790`；`curl 127.0.0.1:18790` 401（直连需认证，正常）、`127.0.0.1:18791` 200；fnOS 三个图标的 socket（`/var/apps/trim.dsh/dsh.sock`、`/var/apps/workbuddy/target/workbuddy.sock`、`/var/apps/trim.knowledgehub/kb.sock`）均 200；headless Chromium 真实登录飞牛桌面（账号 `fnos`）后双击三图标，iframe 分别加载 `DeepSeek Harness`、`WorkBuddy`（5.11.0）、`知识中枢 · 办公助手`。实测用 Hnas.local 打开时 iframe URL 是 `http://hnas.local:5666/app/trim.dsh/`，与“当前访问宿主”一致；`app_service` 为 `http://${host}/...`，本机用 `127.0.0.1:5666` 打开即为回环。带伪造旧 `dsh-auth-*` cookie 访问 Hnas.local:18791 仍 200（附带能力）。 |
+| 状态 | 已修（内部验收路径成立；LAN/名字入口保留但不作为验收条件；公网未映射）。 |
+
+### S-139 飞牛桌面登录账号写成大写 FNOS，实际是小写 fnos
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-139 |
+| 现象 | 2026-12-14 内部图标验证时，用上一轮回复/部署说明写的飞牛账号 `FNOS` + 密码登录，页面报「用户名或密码错误」；换小写 `fnos` 同一密码登录成功。 |
+| 根因 | 飞牛网页登录账号大小写敏感，实际用户名为小写 `fnos`（与 SSH 账号一致）；部署说明和 S-137 文本写成大写 `FNOS`。 |
+| 修法 | 部署说明中所有飞牛网页登录账号改为**小写 `fnos`**，并注明大写 `FNOS` 会报错；S-137 里的“需 FNOS 账号登录”同步更正。 |
+| 证据 | headless Chromium 登录 `http://Hnas.local:5666/`：输入 `FNOS/202627` → 客户端报 `用户名或密码错误`；输入 `fnos/202627` → 跳转飞牛桌面，页面出现 WorkBuddy / 知识中枢 / DSH 图标。 |
+| 状态 | 已修（文档已改；大写 `FNOS` 不要再使用）。 |
