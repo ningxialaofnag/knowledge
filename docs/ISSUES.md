@@ -3037,3 +3037,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 三处渲染改为 `.slice().reverse()`（不原地改数组），对话页元信息加「· 最新在上」。服务端顺序不动。 |
 | 证据 | `curl 127.0.0.1:8765/` 命中 `slice().reverse()` 3 处；`md5sum templates/main.html` 两台一致 `79927af5…`；`node --check` 内联 JS `JS_OK`。2026-12-13 23:31 已部署 1.4 并通过（页面无重启，按 mtime 热加载）。 |
 | 状态 | 已修（1.4 已上） |
+
+### S-136 Hnas 换网后 IP 从 .4 变 .5：DSH 每 2 分钟被 dsh_guard 踢掉、入口 18791 报 503
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-136 |
+| 现象 | 2026-12-14 用户带 Hnas 到单位交付，现场 DHCP 给了 192.168.1.5（前一天是 192.168.1.4）。DSH 直连 18790 报 401、入口 18791 显示「正在启动」，`systemctl status dsh-web` 是 active 但 MainPID 每 ~2 分钟换一次。WorkBuddy 在 10:37 前处于停止状态，10:37:07 点击后应用中心 20 秒拉起成功（10:37:27），其间对 workbuddy.cn 的 token 刷新有 1 条 8 秒超时，随后每小时请求均 200。知识中枢正常。 |
+| 根因 | ① DSH 三个 systemd unit、`run-web.sh`、`entry.js`、`dsh_gateway.py` 里写死 `192.168.1.4`；换 IP 后 `run-web.sh` 等不到地址、DSH 绑不上，入口跳错。② **主因**：Hnas 的 `/vol2/apps/rag-stack/scripts/dsh_guard.sh` 仍是 12-11 旧版，默认探 `http://127.0.0.1:18790/`，而 DSH 只绑 LAN IP（`--host <LAN_IP>`），cron `*/2` 必然探活失败，连续达阈值后向 DSH 主进程发 TERM，systemd `Restart=always` 5 秒重建 → 每 ~2 分钟一次。12-13 1.18 主线已修同一缺陷（S-130），Hnas 没有同步到；本轮 guard 日志 `dsh-web` 连败 282 轮，20:26:01/20:28:01/20:30:01 均为 `[RESTART] 改发 TERM`。③ 修 IP 时曾把 `entry.js` 内部探 token 的地址写成 `127.0.0.1`（DSH 不监听回环），导致 18791 全部 503，20:33 改回探测本机 LAN IP。④ `wb.service` 开机 20:06:05 因 `/vol1` 尚未挂好找不到 `/vol1/@appcenter/nodejs_v22/bin/node`，失败一次、6 秒后重试才起。 |
+| 修法 | ① 三个 unit 删掉 `Environment=DSH_WEB_HOST=192.168.1.4`；`run-web.sh` 每次启动用 `ip -4 route get 1.1.1.1` 探测本机 IPv4 后 `--host`；`entry.js`/`dsh_gateway.py` 的内部探测与 cookie authority 都用本机 LAN IP，18791 跳转目标用请求的 Host。② 从 1.18 同步修复版 `scripts/dsh_guard.sh`（默认探 LAN IP，仍可用 `DSH_PROBE_URL` 覆盖），重置 `logs/.dsh_guard_state`。③ `entry.js` 增加 `detectHost()`，探 token 走本机 LAN IP。④ 新增 `wb.service.d/05-mount-order.conf`（`RequiresMountsFor=/vol1/@appcenter/nodejs_v22 /vol1/@appdata/trim.wb/app/bridge`）和 `dsh-web`/`dsh-web-entry`/`dsh-gateway` 的 `06-vol1-deps.conf`（`RequiresMountsFor=/vol1/@appdata/trim.dsh /vol1/@appcenter/nodejs_v22`）。 |
+| 证据 | 修前 `curl 127.0.0.1:18791/healthz`=503，`dsh_guard.log` 20:26/20:28/20:32 连续 TERM，`.dsh_guard_state` dsh-web=282。修后：20:32:28 guard `[OK] 探活通过`、state 三项全 0；20:34 cron 跑过 heartbeat 更新；`dsh-web` NRestarts=5、自 20:32:12 起跨多个 cron 周期未再变；`18791/healthz`（127.0.0.1 与 192.168.1.5）均 200，`18791 → 302 → 18790` 200（标题 `DeepSeek Harness`）；fnOS 网关 socket `/app/trim.dsh/` 200 并带 `dsh-auth-…` cookie；WorkBuddy 网关 socket 返回 200/41,642 字节完整 HTML、28471 返回 200、`appcenter-cli list` 中 WorkBuddy=running；`wb.service` active，挂载顺序 drop-in 已装。 |
+| 状态 | 已修（Hnas 现场验证；部署说明已更新当前 IP 与本次记录） |
