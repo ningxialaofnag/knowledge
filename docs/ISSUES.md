@@ -3081,3 +3081,26 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 部署说明中所有飞牛网页登录账号改为**小写 `fnos`**，并注明大写 `FNOS` 会报错；S-137 里的“需 FNOS 账号登录”同步更正。 |
 | 证据 | headless Chromium 登录 `http://Hnas.local:5666/`：输入 `FNOS/202627` → 客户端报 `用户名或密码错误`；输入 `fnos/202627` → 跳转飞牛桌面，页面出现 WorkBuddy / 知识中枢 / DSH 图标。 |
 | 状态 | 已修（文档已改；大写 `FNOS` 不要再使用）。 |
+
+### S-140 S-138 验收路径不可用：NAS 没有浏览器，127.0.0.1 不能当用户入口
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-140 |
+| 现象 | 用户指出：飞牛NAS没有浏览器，不可能在NAS本机打开飞牛桌面，`127.0.0.1` 作为用户入口可用概率为0。S-138 却把“本机桌面”当成内部验收路径。 |
+| 根因 | 把“DSH 后端改绑回环、不再依赖 LAN IP”误当成“用户入口已解决”。实际必须先由接收方在**自己的电脑**上用浏览器打开飞牛桌面（客户端到 NAS 的稳定地址这一层仍存在），再点三个图标。 |
+| 修法 | 保留 DSH 回环改动；撤回“本机127桌面=用户验收路径”的结论。用户入口需另行选择：对方网络固定IP/DHCP保留、专用小路由，或私网组网/隧道（如 Tailscale）；待确认客户端是否可装客户端、公司网络是否可上外网后实施。 |
+| 证据 | 用户 2026-12-14 消息：NAS 没浏览器，也没必要打开桌面，127 概率为0。S-138 的真实浏览器测试实际上是从测试机经 `Hnas.local:5666` 访问，不是 NAS 本机 `127.0.0.1`；本机浏览器入口从未被验证。 |
+| 状态 | 未修（客户端到NAS的稳定入口待选型）；S-138 的“内部验收路径成立”结论作废。 |
+
+### S-141 WorkBuddy MCP 与消息同步去 IP：KFNAS 固定 127，Hnas 本就回环
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-141 |
+| 现象 | 2026-12-14 22:00 用户要求核查 WorkBuddy 查知识库的 MCP、以及 DSH/知识中枢消息存储、提取、同步链路是否依赖 IP。KFNAS 的 WorkBuddy MCP 桥、kb-writing 技能脚本、旧同步脚本和活动记忆/文档仍写 `192.168.1.18:8765`，换 IP 后会断；Hnas 已使用回环。 |
+| 根因 | 此前只把 DSH 后端收到 `127.0.0.1`，没有收 WorkBuddy 对知识中枢的查询/上传链路。消息存储/提取/同步本身是本地文件+SQLite，无 HTTP/IP；带 IP 的是 WorkBuddy 的 MCP 桥、技能查询脚本及手工补传脚本。 |
+| 修法 | ① KFNAS `mcp.json` 删 `KB_BASE`；`kb-mcp/server.js` 固定 `http://127.0.0.1:8765` 并忽略旧 `KB_BASE`；`ops/watchdog.cjs` 重建/修复时去掉 `KB_BASE`，并把分组探测 fetch 改 127。② `kb-mcp/kb.sh`、`kb-writing` 的 `SKILL.md`/`kb-research.cjs`/`conv-query.cjs`、`ops/sync/sync-chats.cjs`/`sync-docs.cjs`/`stress-test.cjs` 全部固定 127 并忽略环境变量里的旧地址。③ 活动文档与项目记忆 `overview.md`、`KNOWN-ISSUES.md`、`DSH-INTEGRATION.md`、`.workbuddy/memory/MEMORY.md`、`2026-12-04.md` 改 127，并注明当前自动同步走 KB 侧本地脚本。④ 备份：`ops/backups/20261214-mcp-loopback.tar.gz`、`20261214-kb-loopback-all.tar.gz`；改后归属恢复 `workbuddy:workbuddy`。⑤ Hnas 不改：`mcp.json` 原本就是 `http://127.0.0.1:8765/mcp`，DSH 已绑 127，同步脚本无 IP。 |
+| 证据 | WorkBuddy 的 daemon/sandbox 进程（7516/7546/807954/807973）netns 与宿主相同，stdio MCP 在 127 可达 KB；KFNAS：把 `KB_BASE` 故意设为不可达的 `http://192.0.2.1:8765` 启动 `kb-mcp/server.js`，仍返回 initialize、`kb_search`/`kb_get`/`kb_stats` 工具和 `kb_stats`/`kb_search` 成功结果（桥实际走 127）；临时 app home 跑 watchdog，旧 `KB_BASE` 被删且 `dsh-bus` 保留；活动目录 grep `192.168.1.4/5/18` 与 `KB_BASE` 只剩解释性文字/第三方 pip 测试样例，无功能依赖；`kb-writing` 两个脚本在伪造 `KB_BASE` 下仍查询成功。Hnas：`/mcp` initialize 200、工具为 `kb_search`/`kb_get`/`kb_stats`，`kb_stats` 返回 224 篇/8382 块；WorkBuddy 的 MCP 工具缓存含三工具，logs 显示 `custom-mcp:knowledgehub` adopt 无错误。同步：两边 `dsh_conv_sync.py`/`wb_conv_export.py`/`config.py` 无 LAN IP/HTTP 依赖，cron 每 10 分钟跑；KFNAS 状态更新到 22:10（4 个 WorkBuddy 会话/629 条消息，12-14 对话 556 条=WorkBuddy 454/DSH 26/豆包 76），Hnas 状态更新到 22:09（9 个会话/221 条消息，最新对话 12-13 共 46 条）。 |
+| 状态 | 已修并验证（KFNAS 内部查询/上传链改回环；Hnas 原本合规未改动）。消息同步为本地文件路径，不经网络。 |
+| 未动/边界 | 本次未改客户端到 fnOS 的入口（仍见 S-140）。KFNAS 的 DSH Web 仍监听 `192.168.1.18:18790`，为不打断当前 18790 会话未重启；Hnas 的 DSH 已是 `127.0.0.1:18790`。 |
