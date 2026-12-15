@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知识中枢 · 全局星云（设计样张）</title>
+<link rel="stylesheet" href="cosmos.css">
+<style>
+  .label.domain { text-align: left; }
+  .label.domain .name {
+    margin-top: 6px;
+    font-family: var(--font-serif);
+    font-size: 21px;
+    letter-spacing: .12em;
+    color: rgba(224, 239, 248, .84);
+  }
+  .label.domain .meta {
+    margin-top: 6px;
+    color: rgba(145, 169, 189, .52);
+    font: 8px/1 var(--font-mono);
+    letter-spacing: .08em;
+  }
+  .label.domain.right { text-align: right; }
+  .label.domain.right .kicker { justify-content: flex-end; }
+  .label.domain.center { transform: translateX(-50%); text-align: center; }
+  .label.domain.center .kicker { justify-content: center; }
+  .label.system .name { font-size: 10.5px; }
+  .label.system .count { font-size: 8.4px; }
+  .label.system.left { transform: translate(-100%, -50%); text-align: right; }
+  .label.system.left .kicker { justify-content: flex-end; }
+  .label.system.left .name-row { justify-content: flex-end; }
+  .label.system.right { transform: translate(0, -50%); }
+  .label.system.above { transform: translate(-50%, -100%); }
+  .label.system.above .kicker { justify-content: center; }
+  .label.system.above .name-row { justify-content: center; }
+  .label.system.below { transform: translate(-50%, 0); }
+  .label.system.below .kicker { justify-content: center; }
+  .label.system.below .name-row { justify-content: center; }
+
+  /* 四级图例：图例本身就是光晕 / 密度 / 颗粒的尺度表 */
+  .legend {
+    position: fixed;
+    z-index: 30;
+    right: 34px;
+    top: 84px;
+    display: grid;
+    grid-template-columns: 14px 26px auto;
+    align-items: center;
+    gap: 7px 5px;
+    color: rgba(141, 165, 185, .50);
+    font: 7.5px/1.25 var(--font-mono);
+    letter-spacing: .07em;
+    text-align: left;
+    pointer-events: none;
+  }
+  .legend .row { display: contents; }
+  .legend b { font-weight: 400; color: rgba(186, 210, 226, .72); }
+  .legend .desc { white-space: nowrap; }
+  .legend .key {
+    justify-self: center;
+    display: block;
+    border-radius: 50%;
+    background: rgba(168, 207, 248, .88);
+  }
+  .legend .key.l0 { width: 11px; height: 11px; background: rgba(142, 174, 248, .58); box-shadow: 0 0 11px 5px rgba(117, 144, 238, .24), 0 0 26px 13px rgba(91, 112, 220, .12); }
+  .legend .key.l1 { width: 7px; height: 7px; background: rgba(203, 224, 255, .94); box-shadow: 0 0 7px 3px rgba(124, 164, 246, .30); }
+  .legend .key.l2 { width: 3.5px; height: 3.5px; background: rgba(190, 215, 248, .86); box-shadow: 0 0 4px 1px rgba(122, 178, 244, .20); }
+  .legend .key.l3 { width: 2px; height: 2px; background: rgba(149, 184, 219, .62); box-shadow: none; }
+</style>
+</head>
+<body>
+<svg class="sr-only" aria-hidden="true">
+  <symbol id="ic-overview" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="9" ry="4.1" transform="rotate(-29 12 12)"/><circle cx="19.4" cy="6.8" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.2"/><path d="M15.6 15.6l4.5 4.5"/></symbol>
+  <symbol id="ic-docs" viewBox="0 0 24 24"><path d="M7 3.5h7.5L18.5 7v13.5H7z"/><path d="M14.5 3.5V7h4M10 12h5.6M10 15.5h5.6"/></symbol>
+  <symbol id="ic-graph" viewBox="0 0 24 24"><circle cx="6.2" cy="7.2" r="1.9"/><circle cx="18" cy="6.1" r="1.9"/><circle cx="12" cy="17.2" r="1.9"/><path d="M7.8 8.1l8.2 7.6M16 7.4l-3 7.9M7 7.1l8.8-.6"/></symbol>
+  <symbol id="ic-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9.2L4 19.8z"/><path d="M8 9h8M8 12.2h5"/></symbol>
+  <symbol id="ic-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9.1" cy="7" r="2"/><circle cx="14.8" cy="17" r="2"/></symbol>
+</svg>
+
+<aside class="rail" aria-label="主导航">
+  <svg class="rail-mark" viewBox="0 0 32 32" aria-label="知识中枢">
+    <defs>
+      <radialGradient id="railMark" cx="37%" cy="32%" r="78%">
+        <stop offset="0" stop-color="#f4feff"/><stop offset=".38" stop-color="#99e9ff"/><stop offset="1" stop-color="#2a83a3"/>
+      </radialGradient>
+    </defs>
+    <circle cx="16" cy="16" r="4.5" fill="url(#railMark)"/>
+    <ellipse cx="16" cy="16" rx="12.7" ry="5.2" transform="rotate(-27 16 16)" fill="none" stroke="rgba(158,225,247,.36)" stroke-width=".65"/>
+    <circle cx="27.1" cy="10.7" r="1" fill="#b7f2ff"/>
+  </svg>
+  <nav class="rail-nav">
+    <a class="rail-item" href="#" aria-label="总览"><svg><use href="#ic-overview"/></svg></a>
+    <a class="rail-item" href="#" aria-label="检索"><svg><use href="#ic-search"/></svg></a>
+    <a class="rail-item" href="#" aria-label="文档"><svg><use href="#ic-docs"/></svg></a>
+    <a class="rail-item active" href="#" aria-label="星云"><svg><use href="#ic-graph"/></svg></a>
+    <a class="rail-item" href="#" aria-label="对话"><svg><use href="#ic-chat"/></svg></a>
+    <div class="rail-sep"></div>
+    <a class="rail-item" href="#" aria-label="设置"><svg><use href="#ic-settings"/></svg></a>
+  </nav>
+  <div class="rail-spacer"></div>
+  <div class="rail-ver">V 0.0.79</div>
+</aside>
+
+<header class="brand">
+  <div>
+    <div class="brand-name">知识中枢</div>
+    <div class="brand-sub">KNOWLEDGE UNIVERSE OS</div>
+  </div>
+  <span class="brand-rule"></span>
+</header>
+
+<nav class="viewbar" aria-label="视图">
+  <a class="view" href="#"><span class="num">01</span>总览</a>
+  <a class="view active" href="#"><span class="num">02</span>星云</a>
+  <a class="view" href="#"><span class="num">03</span>聚焦</a>
+</nav>
+
+<div class="topmeta"><i></i>GLOBAL FIELD / L0–L3</div>
+
+<div class="scene"><canvas id="sky" aria-hidden="true"></canvas></div>
+<div class="vignette" aria-hidden="true"></div>
+<div id="labels" aria-hidden="true"></div>
+
+<div class="legend" aria-hidden="true">
+  <div class="row"><i class="key l0"></i><b>L0</b><span class="desc">知识域 · 大光场</span></div>
+  <div class="row"><i class="key l1"></i><b>L1</b><span class="desc">主题星系 · 星团核</span></div>
+  <div class="row"><i class="key l2"></i><b>L2</b><span class="desc">核心文档 · 紧致星</span></div>
+  <div class="row"><i class="key l3"></i><b>L3</b><span class="desc">细碎实体 · 星尘</span></div>
+</div>
+
+<footer class="cmd" aria-label="知识检索">
+  <svg class="cmd-icon" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.2"/><path d="M15.6 15.6l4.5 4.5"/></svg>
+  <span class="cmd-prompt">搜索知识，或追问一片 <b>星云</b>…</span>
+  <span class="cmd-key">⌘ K</span>
+  <span class="cmd-go">→</span>
+</footer>
+
+<div class="microstats"><span><b>2</b> DOMAINS</span><i></i><span><b>23</b> SYSTEMS</span><i></i><span><b>31,612</b> NODES</span><i></i><span><b>163,122</b> FILAMENTS</span></div>
+<div class="scale"><b>L0–L3</b> / 23 SYSTEMS</div>
+
+<svg id="leaders" aria-hidden="true" style="position:fixed;inset:0;z-index:19;width:100%;height:100%;pointer-events:none"></svg>
+<script src="nebula-field.js"></script>
+<script>
+(() => {
+  'use strict';
+  const TAU = Math.PI * 2;
+  const W = 1440, H = 900;
+  const labelRoot = document.getElementById('labels');
+
+  const business = [
+    ['信息化项目审批', 861], ['信息化项目可研', 627], ['数字化转型规划', 579], ['智慧企业建设', 530],
+    ['网信项目费用编制', 501], ['转型与安全材料', 463], ['信息化项目管理', 426], ['智慧发电建设', 410],
+    ['智能应用研发', 330], ['项目立项与合同', 302], ['数字信息化周报', 262], ['科技项目申报', 254],
+    ['个人桌面归档', 163], ['党建组织生活', 149]
+  ];
+  const conversation = [
+    ['DSH', 3509], ['终端', 134], ['小米', 62], ['网页', 51], ['豆包', 41],
+    ['未标来源', 8], ['企微', 7], ['飞书', 4], ['微信', 1]
+  ];
+
+  /* 星系参数沿用“双旋臂星云”的构图；颜色/丝絮交给 nebula-field 的着色器。 */
+  const galaxies = [
+    {
+      id: 'biz', name: '业务文档', total: 5857, items: business, seedN: 30017, dustN: 7781,
+      x: 505, y: 508, rot: -0.24, sy: .68, r0: 70, r1: 380, twist: 2.20, phase: -2.11,
+      lo: [0.145, 0.18, 0.56], hi: [0.63, 0.72, 1.0], intensity: 0.58, seed: 8.3, armSharp: 2.6, coreK: 40, dust: 0.58,
+      coreColor: [0.54, 0.67, 1.0], nodeColor: [0.78, 0.82, 1.0]
+    },
+    {
+      id: 'conv', name: '对话记录', total: 3817, items: conversation, seedN: 71113, dustN: 9913,
+      x: 1035, y: 455, rot: .14, sy: .68, r0: 50, r1: 280, twist: 1.92, phase: .34,
+      lo: [0.10, 0.27, 0.42], hi: [0.56, 0.85, 0.95], intensity: 0.50, seed: 21.7, armSharp: 2.35, coreK: 46, dust: 0.52,
+      coreColor: [0.40, 0.86, 0.98], nodeColor: [0.66, 0.90, 0.99]
+    }
+  ];
+
+  function rng(seed) {
+    let s = seed >>> 0;
+    return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  function armPoint(g, arm, t) {
+    const r = g.r0 + (g.r1 - g.r0) * t;
+    const ang = g.phase + arm * Math.PI + t * g.twist;
+    const x0 = Math.cos(ang) * r;
+    const y0 = Math.sin(ang) * r * g.sy;
+    const c = Math.cos(g.rot), s = Math.sin(g.rot);
+    return { x: g.x + x0 * c - y0 * s, y: g.y + x0 * s + y0 * c, angle: ang, r };
+  }
+  function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+
+  function buildNodes(g) {
+    const arr = [...g.items].sort((a, b) => b[1] - a[1]);
+    const perArm = Math.ceil(arr.length / 2);
+    const rand = rng(g.seedN);
+    g.nodes = arr.map((it, i) => {
+      const arm = i % 2;
+      const k = Math.floor(i / 2);
+      const t = perArm <= 1 ? 0 : (k + .56) / (perArm - .44);
+      const tt = Math.min(1, t + (rand() - .5) * .018);
+      const p = armPoint(g, arm, tt);
+      const jitter = (rand() - .5) * 16;
+      return {
+        name: it[0], count: it[1], x: p.x + Math.cos(p.angle + 1.2) * jitter,
+        y: p.y + Math.sin(p.angle + 1.2) * jitter * .65, arm, k, t: tt, rank: i, galaxy: g.id
+      };
+    });
+  }
+  galaxies.forEach(g => { buildNodes(g); });
+
+  const particles = [];
+  const ribbons = [];
+  function addP(x, y, size, color, alpha, spike, seed, soft) {
+    particles.push({ x, y, size, color, alpha, spike: spike || 0, seed: seed || 0, soft: soft ? 1 : 0 });
+  }
+
+  /* 背景星：没有暖色；大小差异刻意小于 L1/L2 的差异，不让背景抢层级 */
+  (() => {
+    const rand = rng(20261215);
+    for (let i = 0; i < 1600; i++) {
+      const x = rand() * W, y = rand() * H;
+      const q = rand();
+      const size = q < .91 ? 1.55 + rand() * 1.35 : 2.4 + rand() * 2.2;
+      const alpha = .055 + Math.pow(rand(), 2.1) * .34;
+      const color = rand() < .15 ? [.55, .66, 1.0] : rand() < .24 ? [.55, .88, 1.0] : [.82, .89, 1.0];
+      addP(x, y, size, color, alpha, 0, rand() * 10, 0);
+    }
+  })();
+
+  /* L0：域级光场。先是一只很大的云团，再加高密度的核心星团；
+     它靠面积、密度和弥散范围压住 L1，而不是靠更大的单颗星。 */
+  galaxies.forEach(g => {
+    const rand = rng(g.id === 'biz' ? 2801 : 4813);
+    const c = g.coreColor;
+    addP(g.x, g.y, g.id === 'biz' ? 250 : 210, c, .030, 0, rand() * 6, 1);
+    addP(g.x, g.y, g.id === 'biz' ? 168 : 142, g.hi, .038, 0, rand() * 6, 1);
+    addP(g.x, g.y, g.id === 'biz' ? 96 : 78, g.hi, .052, 0, rand() * 6, 1);
+    const n = g.id === 'biz' ? 950 : 680;
+    for (let i = 0; i < n; i++) {
+      const a = rand() * TAU;
+      const rr = Math.pow(rand(), 1.55) * (g.id === 'biz' ? 92 : 73);
+      const x = g.x + Math.cos(a) * rr;
+      const y = g.y + Math.sin(a) * rr * g.sy;
+      const color = rand() < .40 ? g.hi : rand() < .62 ? c : [.82, .88, 1.0];
+      addP(x, y, 1.45 + rand() * 2.2, color, .10 + rand() * .40, 0, rand() * 10, 0);
+    }
+    /* 核心少而亮：像一撮星，不做成单颗大星 */
+    for (let i = 0; i < 8; i++) {
+      const a = rand() * TAU, rr = 8 + rand() * 22;
+      addP(g.x + Math.cos(a) * rr, g.y + Math.sin(a) * rr * g.sy, 3.6 + rand() * 2.2, g.hi, .52 + rand() * .26, .12, rand() * 10, 0);
+    }
+  });
+
+  /* L1：主题星系。一个星团核 = 亮星 + 两层软光晕 + 尖芒；
+     大光晕用噪声撕开边缘，粒子着色器里不是圆盘。 */
+  galaxies.forEach(g => {
+    const rand = rng(g.seedN + 911);
+    g.nodes.forEach(n => {
+      const top = n.rank < 3;
+      const size = Math.min(13.2, 8.2 + Math.log10(n.count + 1) * 1.55 + (n.name === 'DSH' ? 1.4 : 0));
+      const alpha = top ? .99 : .90 + Math.min(.08, n.count / g.total * .12);
+      const color = g.nodeColor;
+      addP(n.x, n.y, size, color, alpha, .44 + Math.min(.48, Math.log10(n.count + 1) * .14), rand() * 10, 0);
+      addP(n.x, n.y, size * 11.0 + 28, g.hi, .032, 0, rand() * 10, 1);
+      addP(n.x, n.y, size * 5.4 + 14, g.hi, .052, 0, rand() * 10, 1);
+      /* 星团核周围的致密成员（仍是 L1 星团的一部分） */
+      const m = top ? 48 : 30;
+      for (let j = 0; j < m; j++) {
+        const a = rand() * TAU, rr = 6 + Math.pow(rand(), 1.4) * (size * 2.7);
+        addP(n.x + Math.cos(a) * rr, n.y + Math.sin(a) * rr * .72,
+          1.6 + rand() * 1.7, rand() < .5 ? g.hi : color, .14 + rand() * .30, 0, rand() * 10, 0);
+      }
+    });
+  });
+
+  /* L2：核心文档。每颗 L1 附近放 4 颗紧致小星，光晕半径只有 L1 的约四分之一，
+     没有大尖芒；亮度高于 L3，但不会和 L1 抢。 */
+  galaxies.forEach(g => {
+    const rand = rng(g.seedN + 311);
+    g.nodes.forEach(n => {
+      for (let j = 0; j < 4; j++) {
+        const a = rand() * TAU;
+        const rr = 8 + rand() * 15;
+        const x = n.x + Math.cos(a) * rr;
+        const y = n.y + Math.sin(a) * rr * .72;
+        const size = j === 0 ? 5.5 + rand() * 1.3 : 4.0 + rand() * 1.5;
+        const color = rand() < .5 ? g.nodeColor : (rand() < .7 ? g.hi : [.82, .88, 1.0]);
+        addP(x, y, size, color, .55 + rand() * .30, .04, rand() * 10, 0);
+        addP(x, y, 19 + rand() * 12, g.hi, .026 + rand() * .018, 0, rand() * 10, 1);
+      }
+    });
+  });
+
+  /* L3：细碎实体。星团核周围 + 旋臂上的细尘；颗粒多、单颗很暗、光晕半径最小。 */
+  galaxies.forEach(g => {
+    const rand = rng(g.seedN + 733);
+    g.nodes.forEach(n => {
+      const count = g.id === 'biz' ? 160 : 108;
+      for (let j = 0; j < count; j++) {
+        const a = rand() * TAU;
+        const rr = 11 + Math.pow(rand(), .86) * (g.id === 'biz' ? 54 : 44);
+        const color = rand() < .54 ? g.nodeColor : rand() < .80 ? g.hi : (rand() < .55 ? [.62, .72, 1.0] : [.82, .88, 1.0]);
+        addP(n.x + Math.cos(a) * rr, n.y + Math.sin(a) * rr * .68,
+          1.45 + rand() * .95, color, .075 + Math.pow(rand(), 1.8) * .30, 0, rand() * 10, 0);
+      }
+    });
+    for (let arm = 0; arm < 2; arm++) {
+      const count = g.id === 'biz' ? 3800 : 2350;
+      for (let i = 0; i < count; i++) {
+        const t = Math.pow(rand(), .82);
+        const p = armPoint(g, arm, t);
+        const side = (rand() - .5) * (64 * Math.sin(t * Math.PI + .18) + 16);
+        const x = p.x + Math.cos(p.angle + 1.57) * side;
+        const y = p.y + Math.sin(p.angle + 1.57) * side * g.sy;
+        const color = rand() < .48 ? g.nodeColor : rand() < .76 ? g.hi : (rand() < .50 ? [.58, .66, 1.0] : [.77, .84, 1.0]);
+        addP(x + (rand() - .5) * 8, y + (rand() - .5) * 6,
+          1.35 + rand() * .85, color, .040 + Math.pow(rand(), 1.7) * .20, 0, rand() * 10, 0);
+      }
+    }
+  });
+
+  /* ── 光丝：每条关系不是一根线，是 2–3 根微微错开的细丝 ───────── */
+  function addStrand(points, g, seed, strength) {
+    const c1 = g.id === 'biz' ? [.58, .65, 1.0] : [.49, .83, .97];
+    ribbons.push({ points, width: 18, alpha: .014 * strength, color: c1, layer: 0, seed, taper: .38 });
+    ribbons.push({ points, width: 4.8, alpha: .032 * strength, color: c1, layer: 1, seed: seed + .31, taper: .55 });
+    ribbons.push({ points, width: 0.95, alpha: .060 * strength, color: [.78, .86, 1.0], layer: 2, seed: seed + .73, taper: .64 });
+  }
+  function offsetCurve(points, off) {
+    return points.map((p, i) => {
+      const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];
+      const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+      const taper = Math.sin(Math.PI * i / (points.length - 1));
+      return [p[0] + (-dy / l) * off * taper, p[1] + (dx / l) * off * taper];
+    });
+  }
+  function bezier(p0, c1, c2, p3, n) {
+    const out = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, u = 1 - t;
+      out.push([
+        u * u * u * p0[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * p3[0],
+        u * u * u * p0[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * p3[1]
+      ]);
+    }
+    return out;
+  }
+  function armCurve(g, arm, a, b) {
+    const t0 = a.t, t1 = b.t;
+    const p0 = [a.x, a.y], p3 = [b.x, b.y];
+    const ma = armPoint(g, arm, t0 + (t1 - t0) * .34);
+    const mb = armPoint(g, arm, t0 + (t1 - t0) * .67);
+    return bezier(p0, [ma.x, ma.y], [mb.x, mb.y], p3, 56);
+  }
+  function centerCurve(g, arm, node) {
+    const p = armPoint(g, arm, .45);
+    const ma = armPoint(g, arm, .22);
+    const mb = armPoint(g, arm, .34 + node.t * .22);
+    return bezier([g.x, g.y], [ma.x, ma.y], [mb.x, mb.y], [node.x, node.y], 42);
+  }
+
+  galaxies.forEach(g => {
+    const rand = rng(g.id === 'biz' ? 4003 : 8207);
+    const groups = [0, 1].map(arm => g.nodes.filter(n => n.arm === arm).sort((a, b) => a.t - b.t));
+    groups.forEach(group => {
+      for (let i = 0; i < group.length - 1; i++) {
+        const pts = armCurve(g, group[i].arm, group[i], group[i + 1]);
+        addStrand(pts, g, rand() * 10, .86 + rand() * .22);
+        addStrand(offsetCurve(pts, (i % 2 ? 1 : -1) * (3.5 + rand() * 3.5)), g, rand() * 10, .48 + rand() * .15);
+      }
+      if (group[0]) {
+        const pts = centerCurve(g, group[0].arm, group[0]);
+        addStrand(pts, g, rand() * 10, .62);
+      }
+    });
+    /* 臂间少数几根暗丝，像星系里的桥，不是珠链 */
+    [1, 3].forEach((k, i) => {
+      if (!groups[0][k] || !groups[1][k]) return;
+      const a = groups[0][k], b = groups[1][k];
+      const mid = armPoint(g, 0, (a.t + b.t) * .5);
+      const pts = bezier([a.x, a.y], [mid.x, mid.y], [mid.x, mid.y], [b.x, b.y], 48);
+      addStrand(offsetCurve(pts, (i % 2 ? 1 : -1) * 5), g, rand() * 10, .40);
+    });
+    /* 沿旋臂再长两条宽而淡的气丝，让关系线和星云融在一起 */
+    for (let arm = 0; arm < 2; arm++) {
+      const pts = [];
+      for (let j = 0; j <= 70; j++) {
+        const p = armPoint(g, arm, .12 + .82 * j / 70);
+        pts.push([p.x, p.y]);
+      }
+      ribbons.push({
+        points: pts, width: 23 + arm * 4, alpha: .0075, color: g.id === 'biz' ? [.45, .52, .92] : [.40, .72, .86],
+        layer: 0, seed: rand() * 10, taper: .12
+      });
+    }
+  });
+  /* 两个域之间只留一根缓慢消失的引力丝（不是硬连接） */
+  {
+    const a = galaxies[0].nodes.find(n => n.name === '信息化项目管理') || galaxies[0].nodes[0];
+    const b = galaxies[1].nodes.find(n => n.name === '终端') || galaxies[1].nodes[0];
+    const pts = bezier([a.x, a.y], [(a.x + b.x) / 2, a.y - 96], [(a.x + b.x) / 2, b.y + 72], [b.x, b.y], 60);
+    ribbons.push({ points: pts, width: 22, alpha: .007, color: [.45, .52, .92], layer: 0, seed: 4.2, taper: .35 });
+    ribbons.push({ points: pts, width: 4.5, alpha: .012, color: [.48, .55, .95], layer: 1, seed: 4.6, taper: .45 });
+  }
+
+  /* ── 标签 ─────────────────────────────────────────────── */
+  function addLabel(x, y, cls, html) {
+    const el = document.createElement('div');
+    el.className = 'label ' + cls;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.innerHTML = html;
+    labelRoot.appendChild(el);
+  }
+  function drawLeader(ax, ay, node, bend) {
+    /* 注释引线用 SVG 叠层，不经过 WebGL：它属于观测记录，不是关系光丝。 */
+    const svg = document.getElementById('leaders');
+    const dx = node.x - ax, dy = node.y - ay, len = Math.hypot(dx, dy) || 1;
+    const cx = (ax + node.x) / 2 - dy / len * bend;
+    const cy = (ay + node.y) / 2 + dx / len * bend;
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', 'M' + ax + ' ' + ay + ' Q' + cx + ' ' + cy + ' ' + node.x + ' ' + node.y);
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke', 'rgba(155,184,215,.13)');
+    p.setAttribute('stroke-width', '.5');
+    p.setAttribute('stroke-dasharray', '1 7');
+    p.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(p);
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', ax); c.setAttribute('cy', ay); c.setAttribute('r', '.8');
+    c.setAttribute('fill', 'rgba(174,204,229,.34)');
+    svg.appendChild(c);
+  }
+  function leaderLabel(name, ax, ay, placement) {
+    const n = galaxies.flatMap(g => g.nodes).find(v => v.name === name);
+    if (!n) return;
+    const html = '<span class="kicker">L1 · 主题星系</span><div class="name-row"><span class="name">' + name +
+      '</span><span class="count">' + n.count.toLocaleString('en-US') + '</span></div>';
+    addLabel(ax, ay, 'system ' + placement, html);
+    drawLeader(ax, ay, n, placement === 'left' || placement === 'right' ? 23 : -20);
+  }
+  function drawLabels() {
+    addLabel(505, 252, 'domain center', '<span class="kicker">L0 · 知识域</span><span class="name">业务文档</span><div class="meta">5,857 篇 · 14 个主题星系</div>');
+    addLabel(1045, 212, 'domain center', '<span class="kicker">L0 · 知识域</span><span class="name">对话记录</span><div class="meta">3,817 条 · 9 个主题星系</div>');
+    leaderLabel('信息化项目审批', 318, 338, 'left');
+    leaderLabel('数字化转型规划', 664, 308, 'right');
+    leaderLabel('DSH', 1204, 348, 'right');
+  }
+
+  const canvas = document.getElementById('sky');
+  try {
+    NebulaField.render(canvas, {
+      width: W, height: H,
+      background: { enabled: true, dust: 1.0, color: [0.008, 0.011, 0.025], galaxies },
+      particles, ribbons,
+      bloom: { threshold: 0.36, gain: 0.92, strength: 0.88, exposure: 1.06, vignette: 0.24, saturation: 1.08 }
+    });
+    document.documentElement.dataset.gl = 'ok';
+  } catch (err) {
+    document.documentElement.dataset.gl = 'fail';
+    console.error(err);
+  }
+  drawLabels();
+})();
+</script>
+</body>
+</html>

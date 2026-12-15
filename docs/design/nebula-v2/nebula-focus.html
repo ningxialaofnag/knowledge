@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知识星云 · 聚焦节点（设计样张）</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  html, body { height: 100%; overflow: hidden; background: var(--bg); }
+  .scene { position: fixed; inset: 0; z-index: 0; background: #05070d; }
+  #sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .vignette { position: fixed; inset: 0; z-index: 2; pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(5, 7, 13, .84) 0%, rgba(5, 7, 13, .30) 17%, rgba(5, 7, 13, 0) 32%),
+      linear-gradient(0deg, rgba(5, 7, 13, .80) 0%, rgba(5, 7, 13, .18) 14%, rgba(5, 7, 13, 0) 28%),
+      radial-gradient(110% 100% at 48% 48%, rgba(5, 7, 13, 0) 55%, rgba(5, 7, 13, .52) 100%);
+  }
+  .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+  .rail { position: fixed; z-index: 20; inset: 0 auto 0 0; width: var(--rail);
+    display: flex; flex-direction: column; align-items: center; padding: 19px 0 17px;
+    background: linear-gradient(180deg, rgba(9, 13, 21, .92), rgba(6, 9, 15, .72));
+    border-right: 1px solid rgba(255, 255, 255, .06);
+    -webkit-backdrop-filter: blur(25px) saturate(115%); backdrop-filter: blur(25px) saturate(115%); }
+  .rail-mark { width: 28px; height: 28px; margin-bottom: 28px; filter: drop-shadow(0 0 14px rgba(105, 227, 255, .14)); }
+  .rail-nav { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+  .rail-item { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: #5d6d7c; }
+  .rail-item .ic { width: 18px; height: 18px; stroke-width: 1.35; }
+  .rail-item.active { color: var(--accent); background: rgba(255, 255, 255, .055); border: 1px solid rgba(255, 255, 255, .065); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04); }
+  .rail-item.active::before { content: ""; position: absolute; left: -10px; top: 12px; bottom: 12px; width: 2px; border-radius: 2px;
+    background: var(--accent); box-shadow: 0 0 10px rgba(105, 227, 255, .38); }
+  .rail-sep { width: 18px; height: 1px; background: rgba(255, 255, 255, .07); margin: 8px 0 6px; }
+  .rail-spacer { flex: 1; }
+  .rail-ver { margin-top: 13px; font-size: 8px; letter-spacing: .16em; color: #3f4b56; writing-mode: vertical-rl; }
+
+  .crumb { position: fixed; z-index: 15; left: 108px; top: 27px; display: flex; align-items: center; gap: 9px;
+    color: #5f6e7b; font-size: 10px; letter-spacing: .05em; }
+  .crumb b { color: #94a6b4; font-weight: 400; }
+  .crumb i { width: 3px; height: 3px; border-radius: 50%; background: #4e5b67; }
+
+  .focus-copy { position: fixed; z-index: 12; left: 108px; top: 87px; width: 390px; pointer-events: none; }
+  .focus-copy .eyebrow { color: #6d7d8b; }
+  .focus-copy h1 { margin: 14px 0 0; font-family: var(--font-serif); font-weight: 500; font-size: 31px;
+    line-height: 1.3; letter-spacing: .03em; color: rgba(236, 244, 250, .93); }
+  .focus-copy p { margin: 11px 0 0; color: #7f909e; font-size: 11px; letter-spacing: .025em; }
+  .focus-copy p b { color: #b2c2ce; font-weight: 400; }
+  .focus-copy .warm-dot { display: inline-block; width: 4px; height: 4px; margin: 0 8px 2px 0; border-radius: 50%; background: var(--selection); box-shadow: 0 0 9px rgba(244, 199, 125, .35); }
+
+  .views { position: fixed; z-index: 16; top: 22px; left: calc((100vw + var(--rail)) / 2); transform: translateX(-50%);
+    display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 13px;
+    background: rgba(8, 12, 19, .45); border: 1px solid rgba(255, 255, 255, .07);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+  .view-tab { display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 13px; border-radius: 9px;
+    color: #748391; font-size: 11px; letter-spacing: .02em; white-space: nowrap; }
+  .view-tab .dot { width: 3px; height: 3px; border-radius: 50%; background: #64717c; }
+  .view-tab.active { color: #e6f0f6; background: rgba(255, 255, 255, .075); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .045); }
+  .view-tab.active .dot { background: var(--accent); box-shadow: 0 0 7px rgba(105, 227, 255, .5); }
+
+  .top-right { position: fixed; z-index: 16; top: 22px; right: 28px; display: flex; gap: 8px; }
+  .round-btn { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, .075); color: #7e909f; background: rgba(8, 12, 19, .42);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+  .round-btn .ic { width: 14px; height: 14px; }
+
+  .label-layer { position: fixed; inset: 0; z-index: 8; pointer-events: none; }
+  .node-label { position: absolute; display: flex; flex-direction: column; align-items: flex-start; white-space: nowrap;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, .95); }
+  .node-label .tier { font-family: var(--font-mono); font-size: 8px; letter-spacing: .10em; color: rgba(128, 150, 173, .76); }
+  .node-label .name { margin-top: 3px; font-size: 10.5px; letter-spacing: .015em; color: rgba(209, 224, 238, .74); }
+  .node-label.selected { align-items: center; transform: translate(-50%, -100%); }
+  .node-label.selected .tier { color: rgba(235, 200, 142, .80); }
+  .node-label.selected .name { margin-top: 5px; font-size: 13px; color: rgba(246, 244, 237, .94); letter-spacing: .03em; }
+  .node-label.selected .meta { margin-top: 4px; font-family: var(--font-mono); font-size: 8.5px; color: rgba(190, 171, 136, .76); }
+  .node-label .tier { display: inline-flex; align-items: center; gap: 5px; }
+  .node-label .tier::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: var(--selection); opacity: .85; }
+  .node-label.ent .tier::before { background: rgba(168, 202, 246, .72); }
+  .node-label.right { transform: translate(12px, -50%); }
+  .node-label.left { transform: translate(-100%, -50%); align-items: flex-end; }
+  .node-label.below { transform: translate(-50%, 0); align-items: center; }
+  .node-label.above { transform: translate(-50%, -100%); align-items: center; }
+
+  .hint { position: fixed; z-index: 11; left: 108px; bottom: 36px; display: flex; align-items: center; gap: 9px;
+    color: #586774; font-size: 9.5px; letter-spacing: .045em; }
+  .hint i { width: 3px; height: 3px; border-radius: 50%; background: #46525e; }
+
+  /* ── 右侧文档抽屉 ───────────────────────────────────── */
+  .drawer { position: fixed; z-index: 18; top: 82px; right: 24px; bottom: 24px; width: 382px; display: flex; flex-direction: column;
+    border-radius: 20px; border: 1px solid rgba(255, 255, 255, .085);
+    background: linear-gradient(180deg, rgba(12, 17, 26, .88), rgba(7, 10, 16, .82));
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .06);
+    -webkit-backdrop-filter: blur(27px) saturate(118%); backdrop-filter: blur(27px) saturate(118%); overflow: hidden; }
+  .drawer-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 21px 22px 0; }
+  .drawer-kicker { display: flex; align-items: center; gap: 7px; color: #7f909f; font-family: var(--font-mono); font-size: 8.5px; letter-spacing: .08em; }
+  .drawer-kicker i { width: 4px; height: 4px; border-radius: 50%; background: var(--selection); box-shadow: 0 0 8px rgba(244, 199, 125, .28); }
+  .drawer-close { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .07);
+    color: #7d8d9c; background: rgba(255, 255, 255, .025); }
+  .drawer-close .ic { width: 12px; height: 12px; }
+  .drawer h2 { margin: 13px 0 0; padding: 0 22px; font-family: var(--font-serif); font-weight: 500; font-size: 20px;
+    line-height: 1.48; letter-spacing: .015em; color: rgba(239, 245, 250, .96); }
+  .drawer-path { margin: 12px 22px 0; color: #566572; font-family: var(--font-mono); font-size: 8.5px; line-height: 1.65; overflow-wrap: anywhere; }
+  .drawer-rule { height: 1px; margin: 17px 22px 0; background: rgba(255, 255, 255, .06); }
+  .drawer-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 22px 16px; scrollbar-width: none; }
+  .drawer-scroll::-webkit-scrollbar { display: none; }
+  .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 16px; }
+  .chip { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, .075); background: rgba(255, 255, 255, .025);
+    color: #a2b1bf; font-size: 9.5px; letter-spacing: .015em; }
+  .chain-sep { color: #45515c; font-size: 9px; }
+  .section { margin-top: 18px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
+  .section-title { font-size: 10.5px; color: #adbcc9; letter-spacing: .06em; }
+  .section-note { color: #586774; font-size: 9px; letter-spacing: .02em; }
+  .snippet { color: #afbecb; font-size: 11.5px; line-height: 1.85; letter-spacing: .015em; }
+  .snippet em { color: #d5e0e8; font-style: normal; }
+  .entity-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; row-gap: 0; }
+  .entity { display: flex; align-items: center; gap: 7px; height: 28px; border-bottom: 1px solid rgba(255, 255, 255, .04);
+    color: #9cadbc; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entity i { width: 3px; height: 3px; border-radius: 50%; background: rgba(164, 198, 244, .7); flex: 0 0 auto; }
+  .related { margin-top: 3px; }
+  .related-row { display: flex; align-items: flex-start; gap: 9px; padding: 7px 0; border-bottom: 1px solid rgba(255, 255, 255, .045); }
+  .related-row:last-child { border-bottom: 0; }
+  .related-dot { width: 4px; height: 4px; margin-top: 6px; border-radius: 50%; background: rgba(131, 169, 224, .6); flex: 0 0 auto; }
+  .related-name { color: #aebdca; font-size: 10.5px; line-height: 1.45; overflow-wrap: anywhere; }
+  .related-why { margin-top: 3px; color: #586774; font-size: 9px; letter-spacing: .02em; }
+  .drawer-actions { display: flex; gap: 8px; padding: 13px 22px 18px; border-top: 1px solid rgba(255, 255, 255, .06);
+    background: rgba(5, 8, 13, .28); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; border-radius: 10px; font-size: 10.5px; letter-spacing: .02em; }
+  .btn.primary { flex: 1; color: #031017; background: linear-gradient(180deg, #99efff, #59d7ef); box-shadow: 0 6px 22px rgba(83, 211, 237, .14); font-weight: 500; }
+  .btn.ghost { padding: 0 12px; border: 1px solid rgba(255, 255, 255, .08); color: #a2b2c0; background: rgba(255, 255, 255, .025); }
+  .btn .ic { width: 13px; height: 13px; }
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="ic-overview" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.4"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.4"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.4"/><rect x="14" y="14" width="6.5" height="6.5" rx="1.4"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.6 15.6l4.6 4.6"/></symbol>
+  <symbol id="ic-docs" viewBox="0 0 24 24"><path d="M7 3.5h7.5L18.5 7v13.5H7z"/><path d="M14.5 3.5V7h4"/><path d="M10 12h5.5M10 15.5h5.5"/></symbol>
+  <symbol id="ic-graph" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.1"/><circle cx="18" cy="6" r="2.1"/><circle cx="12" cy="17" r="2.1"/><path d="M7.9 8.2l8.2 7.4M16.2 7.6l-3 7.4M7 7l9-.6"/></symbol>
+  <symbol id="ic-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9.3L4 20z"/><path d="M8 9h8M8 12.2h5"/></symbol>
+  <symbol id="ic-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.1"/><circle cx="15" cy="17" r="2.1"/></symbol>
+  <symbol id="ic-pause" viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></symbol>
+  <symbol id="ic-expand" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></symbol>
+  <symbol id="ic-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="ic-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5H5V6h5"/></symbol>
+</svg>
+
+<aside class="rail" aria-label="主导航">
+  <svg class="rail-mark" viewBox="0 0 32 32" aria-label="知识中枢">
+    <defs>
+      <radialGradient id="railMark" cx="35%" cy="31%" r="75%">
+        <stop offset="0" stop-color="#f4feff"/><stop offset=".34" stop-color="#92eeff"/><stop offset="1" stop-color="#257f9d"/>
+      </radialGradient>
+    </defs>
+    <circle cx="16" cy="16" r="5.2" fill="url(#railMark)"/>
+    <ellipse cx="16" cy="16" rx="13.3" ry="5.5" transform="rotate(-29 16 16)" fill="none" stroke="rgba(150,228,255,.30)" stroke-width=".7"/>
+    <circle cx="28" cy="10.4" r="1.15" fill="#9ceeff"/>
+  </svg>
+  <div class="rail-nav">
+    <a class="rail-item" href="#" title="知识概览"><svg class="ic"><use href="#ic-overview"/></svg></a>
+    <a class="rail-item" href="#" title="语义检索"><svg class="ic"><use href="#ic-search"/></svg></a>
+    <a class="rail-item" href="#" title="文档管理"><svg class="ic"><use href="#ic-docs"/></svg></a>
+    <a class="rail-item active" href="#" title="知识图谱"><svg class="ic"><use href="#ic-graph"/></svg></a>
+    <a class="rail-item" href="#" title="对话记录"><svg class="ic"><use href="#ic-chat"/></svg></a>
+    <div class="rail-sep"></div>
+    <a class="rail-item" href="#" title="系统设置"><svg class="ic"><use href="#ic-settings"/></svg></a>
+  </div>
+  <div class="rail-spacer"></div>
+  <div class="rail-ver">v0.0.79</div>
+</aside>
+
+<div class="scene"><canvas id="sky" aria-hidden="true"></canvas></div>
+<div class="vignette" aria-hidden="true"></div>
+<div class="label-layer" id="labels" aria-hidden="true"></div>
+
+<div class="crumb"><span>知识中枢</span><i></i><b>知识星云</b><i></i><span>聚焦节点</span></div>
+
+<header class="focus-copy">
+  <div class="eyebrow">FOCUS · L2 CORE</div>
+  <h1>网信项目费用编制</h1>
+  <p><i class="warm-dot"></i>1 跳关联 <b>·</b> 当前星系 <b>501</b> 篇</p>
+</header>
+
+<nav class="views" aria-label="图谱视图">
+  <span class="view-tab"><i class="dot"></i>全局星云</span>
+  <span class="view-tab"><i class="dot"></i>当前星系</span>
+  <span class="view-tab active"><i class="dot"></i>聚焦节点</span>
+</nav>
+
+<div class="top-right">
+  <button class="round-btn" type="button" title="暂停动效" aria-label="暂停动效"><svg class="ic"><use href="#ic-pause"/></svg></button>
+  <button class="round-btn" type="button" title="全屏" aria-label="全屏"><svg class="ic"><use href="#ic-expand"/></svg></button>
+</div>
+
+<aside class="drawer" aria-label="文档详情">
+  <div class="drawer-top">
+    <div class="drawer-kicker"><i></i>DOCUMENT · 当前节点</div>
+    <button class="drawer-close" type="button" aria-label="关闭详情"><svg class="ic"><use href="#ic-close"/></svg></button>
+  </div>
+  <h2>附件2 网络安全和信息化<br>项目费用编制</h2>
+  <div class="drawer-path">2022年信息化项目 / 同步调度系统可研 / 16-国电电力本部与国华电力本部全量数据贯通可研报告 / 附件2 网络安全和信息化项目费用编制.docx</div>
+  <div class="drawer-rule"></div>
+  <div class="drawer-scroll">
+    <div class="chain">
+      <span class="chip">业务文档</span><span class="chain-sep">/</span>
+      <span class="chip">网信项目费用编制</span><span class="chain-sep">/</span>
+      <span class="chip">2022年信息化项目</span>
+    </div>
+
+    <section class="section">
+      <div class="section-head"><span class="section-title">摘要</span><span class="section-note">原文摘录</span></div>
+      <div class="snippet"><em>附件2 国家能源集团网络安全和信息化项目费用造价表。</em> 以下各表格仅供编制费用项时参考，具体填报内容应以实际项目需求为准。信息化建设项目总费用表、软硬件购置费用总表……</div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><span class="section-title">直接关联</span><span class="section-note">217 条图谱关联 · Top 8 / 44</span></div>
+      <div class="entity-grid">
+        <span class="entity"><i></i>国家能源集团</span>
+        <span class="entity"><i></i>网络安全</span>
+        <span class="entity"><i></i>工程费</span>
+        <span class="entity"><i></i>信息化建设项目总费用表</span>
+        <span class="entity"><i></i>软硬件购置费</span>
+        <span class="entity"><i></i>预备费</span>
+        <span class="entity"><i></i>建设期利息</span>
+        <span class="entity"><i></i>单项工程费</span>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><span class="section-title">相关文档</span><span class="section-note">12 篇相似 · 425 篇同主题</span></div>
+      <div class="related">
+        <div class="related-row"><i class="related-dot"></i><div><div class="related-name">网络安全和信息化项目费用编制.docx</div><div class="related-why">图谱直连 · 3 个关键实体</div></div></div>
+        <div class="related-row"><i class="related-dot"></i><div><div class="related-name">附件2网络安全和信息化项目费用编制模板.docx</div><div class="related-why">图谱直连 · 3 个关键实体</div></div></div>
+        <div class="related-row"><i class="related-dot"></i><div><div class="related-name">网络安全和信息化项目费用编制模板.docx</div><div class="related-why">图谱直连 · 3 个关键实体</div></div></div>
+        <div class="related-row"><i class="related-dot"></i><div><div class="related-name">附件2网络安全和信息化项目费用编制-20211006.docx</div><div class="related-why">图谱直连 · 3 个关键实体</div></div></div>
+      </div>
+    </section>
+  </div>
+  <div class="drawer-actions">
+    <button class="btn primary" type="button"><svg class="ic"><use href="#ic-open"/></svg>打开原文</button>
+    <button class="btn ghost" type="button">查看全部关联</button>
+  </div>
+</aside>
+
+<div class="hint"><span>点击邻居切换焦点</span><i></i><span>拖动平移</span><i></i><span>Esc 返回全局</span></div>
+
+<script>
+(() => {
+  'use strict';
+  const TAU = Math.PI * 2;
+  const canvas = document.getElementById('sky');
+  const ctx = canvas.getContext('2d');
+  const labels = document.getElementById('labels');
+  const W = innerWidth, H = innerHeight;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+
+  const selected = { x: 604, y: 472, name: '附件2 网络安全和信息化项目费用编制', count: 217 };
+  const entities = [
+    { name: '国家能源集团', x: 418, y: 310, pos: 'above' },
+    { name: '网络安全', x: 792, y: 322, pos: 'above' },
+    { name: '工程费', x: 342, y: 502, pos: 'above' },
+    { name: '信息化建设项目总费用表', x: 704, y: 636, pos: 'below' },
+    { name: '建设期利息', x: 432, y: 631, pos: 'below' },
+    { name: '软硬件购置费', x: 850, y: 506, pos: 'right' }
+  ];
+  const docs = [
+    { x: 916, y: 660 }, { x: 540, y: 350 }, { x: 748, y: 252 }
+  ];
+  const seedRng = (seed) => { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; };
+  const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+
+  function drawBackdrop() {
+    ctx.fillStyle = '#05070d'; ctx.fillRect(0, 0, W, H);
+    const rnd = seedRng(8841);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 620; i++) {
+      const x = rnd() * W, y = rnd() * H, s = rnd() < .9 ? .32 + rnd() * .55 : .7 + rnd() * .8, a = .10 + rnd() * .28;
+      ctx.fillStyle = rnd() < .14 ? rgba([156, 202, 255], a) : rgba([220, 232, 244], a);
+      ctx.beginPath(); ctx.arc(x, y, s, 0, TAU); ctx.fill();
+    }
+  }
+
+  function blob(x, y, rx, ry, rot, color, alpha) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(rx, ry);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, rgba(color, alpha)); g.addColorStop(.32, rgba(color, alpha * .72));
+    g.addColorStop(.66, rgba(color, alpha * .26)); g.addColorStop(1, rgba(color, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, TAU); ctx.fill(); ctx.restore();
+  }
+
+  function drawCloud() {
+    ctx.globalCompositeOperation = 'lighter';
+    blob(476, 510, 350, 255, -.22, [54, 78, 155], .14);
+    blob(505, 505, 190, 135, -.22, [84, 105, 190], .10);
+    blob(346, 406, 145, 96, .10, [96, 74, 148], .045);
+    blob(628, 526, 86, 56, -.22, [105, 146, 228], .07);
+    // 上一层的淡轨道，给聚焦一个空间背景
+    ctx.strokeStyle = 'rgba(155, 184, 255, .035)'; ctx.lineWidth = .7;
+    [1.05, .63].forEach(k => { ctx.beginPath(); ctx.ellipse(476, 510, 350 * k, 255 * k, -.22, .3, TAU - .8); ctx.stroke(); });
+  }
+
+  function drawContextDust() {
+    const rnd = seedRng(6612);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 480; i++) {
+      const t = Math.pow(rnd(), .7), arm = rnd() < .5 ? 0 : 1;
+      const ang = -.22 + arm * Math.PI + t * 2.2 + (rnd() - .5) * .22;
+      const rr = 150 + t * 330;
+      const x = 476 + Math.cos(ang) * rr + (rnd() - .5) * 18;
+      const y = 510 + Math.sin(ang) * rr * .72 + (rnd() - .5) * 14;
+      if (x > 1010) continue;
+      ctx.fillStyle = rgba(rnd() < .34 ? [140, 175, 247] : [190, 206, 228], .08 + rnd() * .22);
+      ctx.beginPath(); ctx.arc(x, y, .3 + rnd() * .55, 0, TAU); ctx.fill();
+    }
+  }
+
+  function link(x1, y1, x2, y2, bend, alpha, width) {
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    const mx = (x1 + x2) / 2 - dy / len * bend, my = (y1 + y2) / 2 + dx / len * bend;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2);
+    ctx.strokeStyle = 'rgba(153, 186, 240, ' + alpha + ')'; ctx.lineWidth = width || 1; ctx.stroke();
+  }
+  function pointOnQuad(x1, y1, cx, cy, x2, y2, t) {
+    const a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+    return [a * x1 + b * cx + c * x2, a * y1 + b * cy + c * y2];
+  }
+
+  function drawLinks() {
+    ctx.globalCompositeOperation = 'lighter';
+    entities.forEach((n, i) => {
+      const bend = (i % 2 ? 1 : -1) * (42 + Math.abs(n.x - selected.x) * .12);
+      // 底光 + 主线，弯曲光丝
+      link(selected.x, selected.y, n.x, n.y, bend, .08, 3.2);
+      link(selected.x, selected.y, n.x, n.y, bend, .24, .85);
+    });
+    docs.forEach((n, i) => link(selected.x, selected.y, n.x, n.y, (i % 2 ? 1 : -1) * 58, .10, .75));
+  }
+
+  function drawPulses() {
+    ctx.globalCompositeOperation = 'lighter';
+    entities.forEach((n, i) => {
+      const bend = (i % 2 ? 1 : -1) * (42 + Math.abs(n.x - selected.x) * .12);
+      const dx = n.x - selected.x, dy = n.y - selected.y, len = Math.hypot(dx, dy) || 1;
+      const cx = (selected.x + n.x) / 2 - dy / len * bend, cy = (selected.y + n.y) / 2 + dx / len * bend;
+      [.34, .73].forEach((t, j) => {
+        const [px, py] = pointOnQuad(selected.x, selected.y, cx, cy, n.x, n.y, t);
+        const g = ctx.createRadialGradient(px, py, 0, px, py, 8);
+        g.addColorStop(0, rgba([170, 220, 255], j ? .42 : .34));
+        g.addColorStop(1, rgba([140, 190, 255], 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, 8, 0, TAU); ctx.fill();
+        ctx.fillStyle = rgba([226, 245, 255], .78);
+        ctx.beginPath(); ctx.arc(px, py, 1.1, 0, TAU); ctx.fill();
+      });
+    });
+  }
+
+  function glowStar(x, y, size, glowR, glowA, alpha) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, glowR);
+    g.addColorStop(0, rgba([154, 198, 255], glowA));
+    g.addColorStop(.4, rgba([138, 177, 250], glowA * .34));
+    g.addColorStop(1, rgba([138, 177, 250], 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, glowR, 0, TAU); ctx.fill();
+    ctx.fillStyle = rgba([231, 243, 253], alpha);
+    ctx.beginPath(); ctx.arc(x, y, size, 0, TAU); ctx.fill();
+  }
+
+  function drawSelected() {
+    ctx.globalCompositeOperation = 'lighter';
+    // 选中节点：唯一暖色
+    const g = ctx.createRadialGradient(selected.x, selected.y, 0, selected.x, selected.y, 72);
+    g.addColorStop(0, rgba([244, 199, 125], .28));
+    g.addColorStop(.28, rgba([244, 199, 125], .09));
+    g.addColorStop(1, rgba([244, 199, 125], 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(selected.x, selected.y, 72, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(244, 199, 125, .28)'; ctx.lineWidth = .8;
+    ctx.beginPath(); ctx.arc(selected.x, selected.y, 28, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = 'rgba(244, 199, 125, .13)';
+    ctx.beginPath(); ctx.arc(selected.x, selected.y, 40, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 231, 187, .38)'; ctx.lineWidth = .7;
+    ctx.beginPath();
+    ctx.moveTo(selected.x - 14, selected.y); ctx.lineTo(selected.x + 14, selected.y);
+    ctx.moveTo(selected.x, selected.y - 14); ctx.lineTo(selected.x, selected.y + 14);
+    ctx.stroke();
+    ctx.fillStyle = rgba([255, 226, 178], .95);
+    ctx.beginPath(); ctx.arc(selected.x, selected.y, 3.2, 0, TAU); ctx.fill();
+    ctx.fillStyle = rgba([238, 184, 102], .95);
+    ctx.beginPath(); ctx.arc(selected.x, selected.y, 5.4, 0, TAU); ctx.fill();
+    ctx.fillStyle = rgba([255, 245, 224], .98);
+    ctx.beginPath(); ctx.arc(selected.x, selected.y, 2.2, 0, TAU); ctx.fill();
+  }
+
+  function drawNodes() {
+    ctx.globalCompositeOperation = 'lighter';
+    entities.forEach((n, i) => glowStar(n.x, n.y, 1.3 + (i === 3 || i === 0 ? .5 : 0), 16, .13, .80));
+    docs.forEach((n, i) => glowStar(n.x, n.y, 1.1, 12, .07, .52));
+    drawSelected();
+    // 少量 L3 知识点：只在聚焦时出现，低透明、无标签
+    const rnd = seedRng(991);
+    for (let i = 0; i < 38; i++) {
+      const a = rnd() * TAU, r = 250 + rnd() * 130;
+      const x = selected.x + Math.cos(a) * r, y = selected.y + Math.sin(a) * r * .72;
+      if (x > 1000 || y < 150 || y > 780) continue;
+      ctx.fillStyle = rgba(rnd() < .2 ? [150, 210, 255] : [194, 211, 231], .10 + rnd() * .18);
+      ctx.beginPath(); ctx.arc(x, y, .4 + rnd() * .7, 0, TAU); ctx.fill();
+    }
+  }
+
+  function addLabels() {
+    const mk = (className, x, y, html) => {
+      const el = document.createElement('div'); el.className = 'node-label ' + className;
+      el.style.left = x + 'px'; el.style.top = y + 'px'; el.innerHTML = html; labels.appendChild(el);
+    };
+    mk('selected', selected.x, selected.y - 44,
+      '<span class="tier">L2 · 核心文档</span><span class="name">' + selected.name + '</span><span class="meta">217 条关联 · 点击展开 1 跳</span>');
+    entities.forEach(n => {
+      const cls = n.pos === 'below' ? 'ent below' : n.pos === 'right' ? 'ent right' : 'ent above';
+      const y = n.pos === 'below' ? n.y + 18 : n.y - 18;
+      mk(cls, n.x, y, '<span class="tier">L4 · 实体</span><span class="name">' + n.name + '</span>');
+    });
+  }
+
+  function draw() {
+    canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    drawBackdrop(); drawCloud(); drawContextDust(); drawLinks(); drawPulses(); drawNodes(); addLabels();
+  }
+  draw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知识中枢 · 节点聚焦（设计样张）</title>
+<link rel="stylesheet" href="cosmos.css">
+<style>
+  #context {
+    filter: blur(.85px) saturate(.98);
+    opacity: .96;
+  }
+  #focus { z-index: 1; }
+
+  .focus-context {
+    position: fixed;
+    z-index: 30;
+    left: 92px;
+    top: 106px;
+    width: 360px;
+    pointer-events: none;
+  }
+  .focus-context .eyebrow { color: rgba(143, 170, 191, .56); }
+  .focus-context h1 {
+    margin: 15px 0 0;
+    color: rgba(235, 245, 251, .93);
+    font-family: var(--font-serif);
+    font-size: 30px;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: .055em;
+  }
+  .focus-context .meta {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 12px;
+    color: rgba(139, 163, 183, .56);
+    font: 8px/1 var(--font-mono);
+    letter-spacing: .08em;
+  }
+  .focus-context .meta i {
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: rgba(143, 230, 255, .55);
+  }
+  .focus-context .meta b { color: rgba(190, 215, 231, .76); font-weight: 400; }
+
+  .sel-label {
+    position: fixed;
+    z-index: 35;
+    left: 470px;
+    top: 238px;
+    width: 360px;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    text-shadow: 0 0 20px rgba(0, 0, 0, .96), 0 0 5px rgba(0, 0, 0, .75);
+  }
+  .sel-label .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: rgba(235, 203, 155, .76);
+    font: 7.5px/1 var(--font-mono);
+    letter-spacing: .12em;
+  }
+  .sel-label .kicker i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--warm);
+    box-shadow: 0 0 8px rgba(255, 209, 154, .55);
+  }
+  .sel-label .name {
+    margin-top: 8px;
+    color: rgba(249, 247, 241, .96);
+    font-family: var(--font-serif);
+    font-size: 17px;
+    letter-spacing: .055em;
+    line-height: 1.45;
+  }
+  .sel-label .meta {
+    margin-top: 6px;
+    color: rgba(224, 198, 161, .66);
+    font: 8px/1 var(--font-mono);
+    letter-spacing: .06em;
+  }
+  .sel-label::after {
+    content: "";
+    display: block;
+    width: 1px;
+    height: 23px;
+    margin: 9px auto 0;
+    background: linear-gradient(180deg, rgba(255, 215, 164, .30), rgba(255, 215, 164, 0));
+  }
+
+  .entity-label {
+    position: fixed;
+    z-index: 34;
+    color: rgba(198, 215, 228, .68);
+    font-size: 9.5px;
+    letter-spacing: .03em;
+    white-space: nowrap;
+    pointer-events: none;
+    text-shadow: 0 0 14px rgba(0, 0, 0, .96);
+  }
+  .entity-label::before {
+    content: "";
+    display: inline-block;
+    width: 3px;
+    height: 3px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: rgba(170, 202, 247, .70);
+    vertical-align: 1px;
+  }
+  .entity-label.left { text-align: right; }
+  .entity-label.left::before { margin-right: 0; margin-left: 6px; order: 2; }
+  .entity-label.above { transform: translate(-50%, -100%); }
+  .entity-label.below { transform: translate(-50%, 0); }
+  .entity-label .tag {
+    color: rgba(136, 160, 180, .48);
+    font: 7px var(--font-mono);
+    letter-spacing: .08em;
+    margin-left: 6px;
+  }
+
+  /* ── 玻璃抽屉：贴着右侧边缘的观测纸，不是信息卡片 ── */
+  .drawer {
+    position: fixed;
+    z-index: 70;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 432px;
+    padding: 30px 32px 22px 34px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 30px 0 0 30px;
+    border: 1px solid rgba(180, 213, 237, .11);
+    border-right: 0;
+    background:
+      linear-gradient(147deg, rgba(255, 255, 255, .055) 0%, rgba(255, 255, 255, 0) 29%),
+      linear-gradient(180deg, rgba(11, 17, 26, .66) 0%, rgba(5, 9, 15, .80) 100%);
+    box-shadow: -38px 0 100px rgba(0, 0, 0, .42), inset 1px 0 0 rgba(207, 232, 247, .10);
+    -webkit-backdrop-filter: blur(34px) saturate(121%);
+    backdrop-filter: blur(34px) saturate(121%);
+    overflow: hidden;
+  }
+  .drawer::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 44px;
+    bottom: 44px;
+    width: 1px;
+    background: linear-gradient(180deg, rgba(166, 225, 246, 0), rgba(166, 225, 246, .36) 22%, rgba(166, 225, 246, .10) 76%, rgba(166, 225, 246, 0));
+    pointer-events: none;
+  }
+  .drawer-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .drawer-kicker {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: rgba(153, 179, 199, .64);
+    font: 8px/1 var(--font-mono);
+    letter-spacing: .14em;
+  }
+  .drawer-kicker i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--warm);
+    box-shadow: 0 0 9px rgba(255, 209, 154, .38);
+  }
+  .drawer-close {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    color: rgba(171, 199, 218, .50);
+    border: 1px solid rgba(168, 203, 228, .12);
+    border-radius: 50%;
+    font: 13px/1 var(--font-mono);
+  }
+  .drawer h1 {
+    margin: 21px 0 0;
+    color: rgba(237, 246, 252, .95);
+    font-family: var(--font-serif);
+    font-size: 25px;
+    font-weight: 500;
+    line-height: 1.48;
+    letter-spacing: .045em;
+  }
+  .drawer-path {
+    margin-top: 17px;
+    color: rgba(113, 137, 158, .52);
+    font: 8px/1.8 var(--font-mono);
+    letter-spacing: .015em;
+    overflow-wrap: anywhere;
+  }
+  .drawer-now {
+    display: flex;
+    align-items: baseline;
+    gap: 11px;
+    margin-top: 23px;
+    padding-bottom: 17px;
+    border-bottom: 1px solid rgba(174, 204, 227, .10);
+  }
+  .drawer-now strong {
+    color: rgba(214, 236, 247, .86);
+    font: 22px/1 var(--font-mono);
+    font-weight: 400;
+    letter-spacing: -.04em;
+  }
+  .drawer-now span {
+    color: rgba(111, 135, 155, .56);
+    font: 8px/1 var(--font-mono);
+    letter-spacing: .07em;
+  }
+  .drawer-now em {
+    margin-left: auto;
+    color: rgba(255, 210, 157, .70);
+    font-size: 10px;
+    font-style: normal;
+    letter-spacing: .04em;
+  }
+  .drawer-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding-right: 2px;
+    scrollbar-width: none;
+  }
+  .drawer-scroll::-webkit-scrollbar { display: none; }
+  .drawer-summary {
+    margin-top: 17px;
+    color: rgba(175, 195, 211, .78);
+    font-size: 11px;
+    line-height: 1.95;
+    letter-spacing: .018em;
+  }
+  .drawer-section { margin-top: 22px; }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(174, 204, 227, .085);
+  }
+  .section-title {
+    color: rgba(185, 208, 225, .76);
+    font: 8px/1 var(--font-mono);
+    letter-spacing: .14em;
+  }
+  .section-note {
+    color: rgba(114, 138, 159, .52);
+    font: 7.5px/1 var(--font-mono);
+    letter-spacing: .04em;
+    text-align: right;
+  }
+  .entities {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 19px;
+    padding-top: 3px;
+  }
+  .entity {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 28px;
+    border-bottom: 1px solid rgba(174, 204, 227, .045);
+    color: rgba(180, 202, 218, .76);
+    font-size: 10px;
+    letter-spacing: .01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .entity i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: rgba(145, 197, 246, .68);
+    flex: 0 0 auto;
+  }
+  .nearby { padding-top: 2px; }
+  .nearby-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 0 8px;
+    border-bottom: 1px solid rgba(174, 204, 227, .045);
+  }
+  .nearby-row:last-child { border-bottom: 0; }
+  .nearby-mark {
+    width: 3px;
+    height: 3px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: rgba(143, 230, 255, .54);
+    flex: 0 0 auto;
+  }
+  .nearby-name {
+    color: rgba(180, 202, 218, .74);
+    font-size: 10px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .nearby-why {
+    margin-top: 3px;
+    color: rgba(111, 136, 157, .46);
+    font: 7.5px/1 var(--font-mono);
+    letter-spacing: .03em;
+  }
+  .drawer-foot {
+    margin-top: 14px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(174, 204, 227, .10);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .drawer-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: rgba(185, 232, 248, .84);
+    font-size: 10.5px;
+    letter-spacing: .06em;
+  }
+  .drawer-link .arrow {
+    color: rgba(143, 230, 255, .68);
+    font: 13px/1 var(--font-mono);
+  }
+  .drawer-more {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: rgba(119, 145, 166, .56);
+    font-size: 9.5px;
+    letter-spacing: .04em;
+  }
+  .drawer-more span:last-child { color: rgba(145, 171, 191, .46); font: 7.5px var(--font-mono); }
+  .drawer-rule {
+    width: 32px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(143, 230, 255, .46), rgba(143, 230, 255, 0));
+  }
+
+  .focus-hint {
+    position: fixed;
+    z-index: 50;
+    left: 92px;
+    bottom: 31px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: rgba(132, 156, 176, .44);
+    font: 7.8px/1 var(--font-mono);
+    letter-spacing: .06em;
+    white-space: nowrap;
+  }
+  .focus-hint i { width: 2px; height: 2px; border-radius: 50%; background: rgba(137, 160, 179, .4); }
+
+  /* ── v4：右侧不再是“一张玻璃卡片”，而是从深空里渐隐出来的观测层 ── */
+  #context { filter: blur(.85px) saturate(.98) brightness(.93); opacity: .96; }
+  #focus { z-index: 1; mix-blend-mode: screen; }
+  .drawer {
+    width: 444px;
+    padding: 34px 30px 24px 44px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    isolation: isolate;
+  }
+  .drawer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: auto;
+    height: auto;
+    pointer-events: none;
+    background:
+      radial-gradient(125% 105% at 100% 50%, rgba(6,10,18,.76) 0%, rgba(5,9,15,.54) 34%, rgba(5,9,15,.22) 62%, rgba(5,9,15,0) 86%),
+      linear-gradient(90deg, rgba(4,7,13,0) 0%, rgba(4,7,13,.08) 10%, rgba(4,7,13,.25) 34%, rgba(4,7,13,.44) 72%, rgba(4,7,13,.52) 100%);
+    -webkit-backdrop-filter: blur(44px) saturate(112%);
+    backdrop-filter: blur(44px) saturate(112%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.12) 4%, rgba(0,0,0,.38) 12%, rgba(0,0,0,.78) 22%, #000 34%, #000 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.12) 4%, rgba(0,0,0,.38) 12%, rgba(0,0,0,.78) 22%, #000 34%, #000 100%);
+  }
+  .drawer-close { border-color: rgba(168,203,228,.07); color: rgba(171,199,218,.38); }
+  .drawer-now, .section-head, .drawer-foot { border-color: rgba(174,204,227,.065); }
+  .entity, .nearby-row { border-bottom-color: rgba(174,204,227,.04); }
+  .entity-label .tag { color: rgba(136,160,180,.42); }
+</style>
+</head>
+<body>
+<svg class="sr-only" aria-hidden="true">
+  <symbol id="ic-overview" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="9" ry="4.1" transform="rotate(-29 12 12)"/><circle cx="19.4" cy="6.8" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.2"/><path d="M15.6 15.6l4.5 4.5"/></symbol>
+  <symbol id="ic-docs" viewBox="0 0 24 24"><path d="M7 3.5h7.5L18.5 7v13.5H7z"/><path d="M14.5 3.5V7h4M10 12h5.6M10 15.5h5.6"/></symbol>
+  <symbol id="ic-graph" viewBox="0 0 24 24"><circle cx="6.2" cy="7.2" r="1.9"/><circle cx="18" cy="6.1" r="1.9"/><circle cx="12" cy="17.2" r="1.9"/><path d="M8.8 8.6l7.2 6.8M16.2 7.4l-3 7.9M7.2 7.1l8.6-.5"/></symbol>
+  <symbol id="ic-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9.2L4 19.8z"/><path d="M8 9h8M8 12.2h5"/></symbol>
+  <symbol id="ic-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9.1" cy="7" r="2"/><circle cx="14.8" cy="17" r="2"/></symbol>
+</svg>
+
+<aside class="rail" aria-label="主导航">
+  <svg class="rail-mark" viewBox="0 0 32 32" aria-label="知识中枢">
+    <defs>
+      <radialGradient id="railMark" cx="37%" cy="32%" r="78%">
+        <stop offset="0" stop-color="#f4feff"/><stop offset=".38" stop-color="#99e9ff"/><stop offset="1" stop-color="#2a83a3"/>
+      </radialGradient>
+    </defs>
+    <circle cx="16" cy="16" r="4.5" fill="url(#railMark)"/>
+    <ellipse cx="16" cy="16" rx="12.7" ry="5.2" transform="rotate(-27 16 16)" fill="none" stroke="rgba(158,225,247,.36)" stroke-width=".65"/>
+    <circle cx="27.1" cy="10.7" r="1" fill="#b7f2ff"/>
+  </svg>
+  <nav class="rail-nav">
+    <a class="rail-item" href="#" aria-label="总览"><svg><use href="#ic-overview"/></svg></a>
+    <a class="rail-item" href="#" aria-label="检索"><svg><use href="#ic-search"/></svg></a>
+    <a class="rail-item" href="#" aria-label="文档"><svg><use href="#ic-docs"/></svg></a>
+    <a class="rail-item active" href="#" aria-label="星云"><svg><use href="#ic-graph"/></svg></a>
+    <a class="rail-item" href="#" aria-label="对话"><svg><use href="#ic-chat"/></svg></a>
+    <div class="rail-sep"></div>
+    <a class="rail-item" href="#" aria-label="设置"><svg><use href="#ic-settings"/></svg></a>
+  </nav>
+  <div class="rail-spacer"></div>
+  <div class="rail-ver">V 0.0.79</div>
+</aside>
+
+<header class="brand">
+  <div>
+    <div class="brand-name">知识中枢</div>
+    <div class="brand-sub">KNOWLEDGE UNIVERSE OS</div>
+  </div>
+  <span class="brand-rule"></span>
+</header>
+
+<nav class="viewbar" aria-label="视图">
+  <a class="view" href="#"><span class="num">01</span>总览</a>
+  <a class="view" href="#"><span class="num">02</span>星云</a>
+  <a class="view active" href="#"><span class="num">03</span>聚焦</a>
+</nav>
+
+<div class="scene">
+  <canvas id="context" aria-hidden="true"></canvas>
+  <canvas id="focus" aria-hidden="true"></canvas>
+</div>
+<div class="vignette" aria-hidden="true"></div>
+<div id="labels" aria-hidden="true"></div>
+
+<header class="focus-context">
+  <div class="eyebrow">CURRENT GALAXY / L1</div>
+  <h1>网信项目费用编制</h1>
+  <div class="meta"><span><b>501</b> 篇知识</span><i></i><span>正在展开 <b>1</b> 跳</span></div>
+</header>
+
+<div class="sel-label">
+  <div class="kicker"><i></i>L2 · 核心文档</div>
+  <div class="name">附件2 网络安全和信息化项目费用编制</div>
+  <div class="meta">217 条关联 · 44 个实体</div>
+</div>
+
+<aside class="drawer" aria-label="当前节点详情">
+  <div class="drawer-top">
+    <div class="drawer-kicker"><i></i>FOCUS / L2 · DOCUMENT</div>
+    <button class="drawer-close" type="button" aria-label="关闭详情">×</button>
+  </div>
+  <h1>附件2 网络安全和信息化<br>项目费用编制</h1>
+  <div class="drawer-path">2022年信息化项目 / 同步调度系统可研 / 16-国电电力本部与国华电力本部全量数据贯通可研报告 / 附件2 网络安全和信息化项目费用编制.docx</div>
+
+  <div class="drawer-now">
+    <strong>217</strong><span>条图谱关联</span><em>1 跳 · 当前焦点</em>
+  </div>
+
+  <div class="drawer-scroll">
+    <p class="drawer-summary">附件2 国家能源集团网络安全和信息化项目费用造价表。各表格仅供编制费用项时参考，具体填报内容应以实际项目需求为准。信息化建设项目总费用表、软硬件购置费用总表……</p>
+
+    <section class="drawer-section">
+      <div class="section-head">
+        <span class="section-title">DIRECT RELATIONS</span>
+        <span class="section-note">Top 8 / 44 实体</span>
+      </div>
+      <div class="entities">
+        <span class="entity"><i></i>国家能源集团</span>
+        <span class="entity"><i></i>网络安全</span>
+        <span class="entity"><i></i>工程费</span>
+        <span class="entity"><i></i>信息化建设项目总费用表</span>
+        <span class="entity"><i></i>软硬件购置费</span>
+        <span class="entity"><i></i>预备费</span>
+        <span class="entity"><i></i>建设期利息</span>
+        <span class="entity"><i></i>单项工程费</span>
+      </div>
+    </section>
+
+    <section class="drawer-section">
+      <div class="section-head">
+        <span class="section-title">NEARBY PATHS</span>
+        <span class="section-note">12 篇相似 · 425 篇同主题</span>
+      </div>
+      <div class="nearby">
+        <div class="nearby-row"><i class="nearby-mark"></i><div><div class="nearby-name">网络安全和信息化项目费用编制.docx</div><div class="nearby-why">图谱直连 · 3 个关键实体</div></div></div>
+        <div class="nearby-row"><i class="nearby-mark"></i><div><div class="nearby-name">附件2网络安全和信息化项目费用编制模板.docx</div><div class="nearby-why">图谱直连 · 3 个关键实体</div></div></div>
+        <div class="nearby-row"><i class="nearby-mark"></i><div><div class="nearby-name">网络安全和信息化项目费用编制模板.docx</div><div class="nearby-why">图谱直连 · 3 个关键实体</div></div></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="drawer-foot">
+    <div class="drawer-rule"></div>
+    <a class="drawer-link" href="#">打开原文 <span class="arrow">↗</span></a>
+    <div class="drawer-more"><span>查看全部 217 条关联</span><span>ENTER ↵</span></div>
+  </div>
+</aside>
+
+<div class="focus-hint"><span>点击邻居切换焦点</span><i></i><span>ESC 返回全局</span><i></i><span>1 HOP / 217 LINKS</span></div>
+
+<script src="nebula-field.js"></script>
+<script src="focus-app.js"></script>
+</body>
+</html>

@@ -3247,3 +3247,91 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 新增根 `install.sh` 透传 deploy；`deploy/install.sh` 默认自动 `snapshot_download('BAAI/bge-small-zh-v1.5')` 到 `RAG_MODEL_PATH` 并校验 config.json，增加 `--skip-model-download` 离线开关；README 顶部加一条命令说明，版本表注明最近公开包；NAS/deploy 文档去掉旧版本写死；`.gitignore` 加 `.env`。 |
 | 证据 | `tests/test_install_flow.py` 14 项全过（含 `bash -n`、`--help` 透传、自动下载/跳过开关、README 一条命令、.env 不进 git）；`./deploy/install.sh --yes --skip-deps --no-start --no-cron` 实跑通过到健康检查；`pycheck` 575 文件；版本 0.0.75。 |
 | 状态 | 已修（0.0.75，B12；`/api/version`=0.0.75；`deploy/accept.sh` 22 项全过 0 失败（三条 cron 已补登记）；安装脚本已实跑，未在全新空目录重装 6GB 依赖） |
+
+### S-155 交互/美观缺少统一底座：三层图谱标题、无焦点态/减少动效、卡片按钮反馈弱（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-155 |
+| 现象 | 知识图谱页同时出现主站顶栏、`nb-bar`、iframe 头，1440 宽下画布被压到约 686px；主站与图谱/助手三套配色；主站没有 `:focus-visible` 与 `prefers-reduced-motion`，卡片/按钮 hover 只有颜色变化，页面切换硬切。 |
+| 根因 | 历史页面各自加样式，没有统一 token 与交互状态层；`v-nebula` 仍保留独立的 `nb-bar`，iframe 与主站标题重复。 |
+| 修法 | main.html 增加 C1 视觉底座：深空蓝/极光紫/暖金 token，侧栏/顶栏/卡片/按钮/KPI 材质与光线，hover/active/focus-visible/按压/页面入场/减少动效；移除 `nb-bar`，`body.graph-page` 让 iframe 占满顶栏以下；`nebulaView` 不再操作已删除的按钮；nexus 增加「✦ 神经图」tab，neural 内嵌页增加「← 星云图谱」。 |
+| 证据 | `tools/ui/audit.py --quick` → `FAIL: 0`；`pycheck` OK 575 文件；1440×900 与 390×844 截图 `docs/shots/ux-audit/c1_kg_*.png`；`/?page=nebula` 中 `bar=False`、iframe 铺满。 |
+| 状态 | 已修（0.0.76，C1；界面已生效，待按提交顺序重启） |
+
+### S-156 知识图谱星云首页不够美/不够活：糊光斑、标签压边、无缩放、静态感（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-156 |
+| 现象 | 星云云团像模糊光斑、中心没有清晰焦点；标签压到云/核心/屏幕边缘；无图例与缩放；静态截图与实机都缺少可见动效；桌面 1440 无头渲染 22.9fps。 |
+| 根因 | 云 sprite 以大幅高斯柔光为主且没有清晰星核；噪声粒子（3120 颗）每帧在主画布重画；没有地图控制与键盘/拖拽交互；手机核心卡与域药丸分别硬算位置。 |
+| 修法 | nexus.html 重做星云：清晰星核 + 十字星芒 + 玻璃标签 + 三档云色；静态尘埃移入独立 `#dust` 层，主画布只画闪烁/流光/彗星；星核加轨道脉冲与呼吸、云悬浮光环；彗星更密；加 `#mapctl` 缩放/复位、滚轮缩放、空白拖拽、`1/2/3/0` 快捷键；手机核心卡下移、标签净空加大。 |
+| 证据 | `tools/ui/audit.py --quick` → `FAIL: 0`；1440 独立页 stage scrollWidth=clientWidth=1222；390 标签重叠 0、核心卡与药丸间距 33px；`/tmp/c2_interact2.py` 键盘 1/2/3、缩放、神经图往返通过、无 pageerror；`motion.py` 桌面 1440 一次实测 27.5fps（同机软件渲染，宿主负载有波动）。 |
+| 状态 | 已修（0.0.77，C2；已生效并巡检） |
+
+### S-157 层级星链/关系网层级弱、关系像辐条、手机标签裁切（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-157 |
+| 现象 | 星链列头几乎看不见，面包屑不可点，悬停卡片不联动链路；关系网所有线汇到空中心，像一圈辐条，邻居标签在手机左右被裁，类别按钮无计数；加载 1.1MB 图数据时只剩一句话。 |
+| 根因 | 列头只是无底色小字；面包屑是一次性 innerHTML 文本；mkNode 只对声明 onEnter 的节点挂悬停；关系网没有画 S.orbits（旧数据写了但 loop 没渲染），中心无星核；标签是纯文字。 |
+| 修法 | 星链列头改玻璃计数胶囊、面包屑 `data-cb` 可点、mkNode 统一 S.hover、L2/L3/文档挂父链路；关系网加 `drawWebOrbits`（虚线旋转+光点）与中心星核/轨道，类别按钮加全库计数，`.wl` 改玻璃铭牌并在手机端限制宽度，加载改 spinner；移动端隐藏 mapctl；删除无用的 S.orbits 空置。 |
+| 证据 | `tools/ui/audit.py --quick` → `FAIL: 0`；1440 独立页 `stage.scrollWidth=clientWidth=1222`；390 标签 off=0、over=0；`c3_web_1440/390.png`、`c3_cascade_1440/390.png`；`/tmp/check_c3_interact.py` 无 pageerror。 |
+| 状态 | 已修（0.0.78，C3） |
+
+### S-158 交互反馈收口：长操作可连点、无快速跳转、编译状态露调试串（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-158 |
+| 现象 | 「运行任务 / LLM 更新 / 立即采集 / 重建关联」请求期间按钮不锁，可连点重复启动；主站无快速跳转；知识编译状态偶尔显示后台的 `exit ok=0 fail=0`。 |
+| 根因 | onclick 没有把按钮传给处理函数，函数没有忙碌态；导航只有侧栏；`compile.current` 原样进 DOM。 |
+| 修法 | 新增 `btnBusy(btn,label)`，四个长操作入口把 `this` 传入并在 finally 恢复；顶栏加 `快速跳转` 入口与 `Ctrl/⌘+K` 面板（命令优先、语义检索兜底、↑↓/Enter/Esc 键盘可达）；`compile.current` 里退出码类调试串改显示「正在收尾…」；新增 `tests/test_ux_polish.py` 24 项。 |
+| 证据 | `tests/test_ux_polish.py` 24 项全过；`tools/ui/audit.py --quick` FAIL:0；`matrix.py --widths 390,768,1440` 0 问题；`/tmp/test_cmdk.py` 打开/过滤/回车跳图谱/搜索/关闭全通过，无 pageerror。 |
+| 状态 | 已修（0.0.79，C4） |
+
+### S-159 参考视频被做成单页元素堆叠：总览过密、轨道只是装饰、连梁默认全亮（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-159 |
+| 现象 | 上一版 `constellation-v1` 把参考视频理解成元素素材库：总览同时铺开五个大星团、五根固定连梁、五张悬浮卡、图例、统计卡和问答条；星团只是摆位，轨道是背景圆环；连梁从进场就全亮，像功能导航；三档之间缺少真正“从宏观到微观”的连续推进。 |
+| 根因 | 按参考画面的静态构成逐项复刻，没有按视频的镜头顺序建立“焦距”状态；卡片、连梁、预览和统计等 UI 都被当成默认层，而不是逐层出现的信息。 |
+| 修法 | 重做 `docs/design/constellation-v1/`：L0 默认只留核心、轨道、五个星团；星团挂在各自的椭圆轨道上并缓慢漂移；默认 `beam=0`，悬停才亮一根、聚焦只亮选中那根；L1 把选中星团拉近并让扇形光丝从星团根节点展开；L2 进入文档星团内部，核心退到画外，局部轨道/尘场与文章卡从星团方向析出；删除 `motion.css`，由 `focus.css` 接管。 |
+| 证据 | 三视角 1440×900 无头渲染 `console 0 error / pageerror 0`；状态 `beams=[0,0,0,0,0]`（总览）与 `[0.84,0,0,0,0]`（文档聚焦）；扇形锚点 `(413.72,473.16)` = 星团 `(360,470)` + 根节点 `(34,2)×1.58`；文库 `selected=documents, localOrbit=.62`；点击/键盘/暂停/减少动效/历史栈通过；三张静帧与 18.9s 动态预览已重录；`tools/ui/audit.py --quick` → `FAIL: 0`。 |
+| 状态 | 已修（设计稿 v2，2026-12-15；未接运行页） |
+
+### S-160 知识宇宙 v2.1 微调：标签/连梁/文库/侧栏/减少动效（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-160 |
+| 现象 | L0 星团标签常驻、文字压过星空；总览连梁默认 0、切换星团时旧光丝会瞬移；L2 仍是厚卡 + 指标条 + 右侧分析叠层，没有节点上限；没有显式「减少动效」开关；图例/统计/问答不在可折叠侧栏。 |
+| 根因 | 三个焦距虽然共用 state，但标签/侧栏/文库仍沿用静态稿的常驻 DOM；文档数没有归一化规则；减少动效只读 `prefers-reduced-motion`；换星团没有分层淡出，旧线会和新线同帧。 |
+| 修法 | `universe.js`：`.cluster-tag` 默认隐藏仅悬停/聚焦显示；总览梁 `.10`、悬停 +`.22`、L1 `.84`；`fanGhost` + `fanSwitchStart` + `clusterSwitchFrom` 做旧梁/旧丝 34–36% 淡尽、新层 46% 后出现；L1 非选中星团目标 opacity 0；`updateTransition` 完成补 `needsRedraw`。L2：删除白底厚卡/指标覆盖条/分析覆盖层，文档节点改为沿 `docOrbitPos()` 局部轨道排布的星体，`aggregateDocuments()` 按上限 6/6/4 自动聚合；`setDocData()` 预留真实 API 输入。新增 `#reduce` 与 `?reduce=1`，运动时间 ×0.24、尾迹/流光简化，`TRANSITION_MS=1150` 统一镜头。图例/统计/分析/静态问答收进 `#insight-panel`，默认 inert，按钮唤出。 |
+| 证据 | 冻结 `motionTime=5.0` 的总览 Canvas SHA-256；3 轮快速 `focus→focus→library→focus→overview` 后同时间重取哈希一致（`900fada53260dbc4205c3259…`），`transitions=0`、`fan=ghost:false/switching:false`、CSS running animations 0、console/pageerror 0；总览 `beams=[.10×5]`、文档聚焦 `[.84,0,0,0,0]`、扇形锚点 `(413.72,473.16)`；`?reduce=1` 下 `reduced=true/paused=false`、drawBeam/drawFan 收到 `reduced=true`、侧栏/问答/聚焦可用；500 篇/20 类输入→6 节点、2.6ms、零包围盒重叠；`tools/ui/audit.py --quick` → `== FAIL: 0 ==`；六张静帧与 30.8s MP4/720×450 WebP 已重录。 |
+| 状态 | 已修（设计稿 v2.1；运行时接入见 S-161） |
+
+### S-161 知识宇宙 v2.1 未进运行页、菜单还是旧版、页面仍是静态快照（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-161 |
+| 现象 | 用户认可的 v2.1 只存在于 `docs/design/constellation-v1/`；左侧「知识图谱」仍打开 `/nebula/nexus` 旧云图；新页里的文档 5,818、节点 31,612、关系 163,122、对话 18,613 全是写死快照，问答也只会回答「静态快照」。 |
+| 根因 | 定稿没有提升到运行目录；`universe.js` 按 1440×900 固定舞台写死，没有 iframe 等比缩放与指针/光丝坐标还原；`/api/kpages` 全量 6,127 页响应 14.7MB，侧栏只取 9 页却会拖慢首屏；`/api/doc_inventory.by_domain` 合计 5,762，比文档总数少 56 篇未归类；390px 窄屏下把 1440 舞台缩成 0.27 倍，文字不可读还出现 915px 横向滚动。 |
+| 修法 | 把定稿提升到 `static/universe/`，新增 `/nebula/universe/` 页面与资源路由（均 `no-cache`）；主站 `NEBULA_URLS.graph` 改指 `nebula/universe/?embed=1`，嵌入时隐藏重复品牌/新建按钮；舞台按 iframe 等比缩放，`pointerPos`/`measureFanTargets` 按同一比例还原；`loadLive()` 并行拉五路真实 API，`setLiveData()` 更新星团计数、L1 样本、L2 业务域、图例、指标、近 30 天对话曲线、问答口径；问答接 `/api/search`；`/api/kpages` 增加可选 `limit`；`by_domain` 差额补「未归类」；≤900px 改可读列表简版；`audit.py` 检查运行版是否就绪、实时数据是否到达、窄屏/宽屏是否正确切换。 |
+| 证据 | `node --check static/universe/*.js`、`python3 -m py_compile app.py` 通过；Flask test_client `/nebula/universe/` 200、`/api/kpages?limit=9` 返回 `total=6127` 且 `pages=9`；Playwright 1440 嵌入页 `window.__KHUniverse.liveStats()`：docs 5,818 / nodes 31,612 / edges 163,122，`docStats.sourceTotal=5,818`，console/pageerror 0；`tools/ui/audit.py --quick --pages nebula` 六档全过；`tools/ui/audit.py --pages nebula` 全 **17 档（320×568 至 1920×1080）** 末行 `== FAIL: 0 ==`。 |
+| 状态 | 已修（0.0.80，E1；17 档巡检通过；已重启，`/api/about` 与 `/health` 均报 0.0.80；重启后六档 quick 再通过） |
+
+### S-162 全站蓝紫风格与知识星图不搭、部分菜单字号偏小（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-162 |
+| 现象 | 用户实机看完知识宇宙后说：「知识图谱没问题了，整个很漂亮；就是有些菜单还字太小，就是看不清……这个风格和整个菜单样式、HTML 的整套，这个风格不搭，完全不搭……按视频的样式、风格、颜色，和知识图谱调一下；知识图谱的图的部分不要再动了」。改前主站是深蓝底 + 亮蓝/极光紫，左菜单 13.5px、子菜单 11.5px；星图嵌入后舞台约缩至 0.82 倍，顶部导航/控制条实际只有 8~10px。 |
+| 根因 | 主站、办公助手、外部采集库、运行环境各写一套颜色，CSS 与 JS 内联散落蓝/紫硬编码；主站深蓝 / 极光紫与 12-15 上线的黑金知识星图并排时割裂；星图界面字号按 1440 舞台设计，嵌入缩放后进一步变小。 |
+| 修法 | 新增 `static/cosmos-theme.css`（主站）与 `cosmos-agent.css` / `cosmos-extlib.css` / `cosmos-env.css`，把主站与三个子页统一为近黑底、暖白字、金色主按钮、发丝线玻璃卡片、衬线标题；原 CSS 中蓝/紫颜色按色相统一换成暖金系，语义绿/黄/红保留；左菜单 13.5→15.5px、子菜单 11.5→13.5px、顶栏标题 22px 衬线；办公助手会话 13→14px。星图只加 `static/universe/legibility.css` 并在 `fitStage` 里写 `--ui-scale`，让导航/控制条/观测侧栏字号按舞台缩放反向放大，星团、轨道、光丝、文档星体的坐标与 canvas 绘制未改。应用图标、PWA 主题色同步暖金。 |
+| 证据 | `tools/ui/audit.py --quick`（12 页 × 6 档）末行 `== FAIL: 0 ==`；`tools/ui/audit.py --pages nebula` 全 17 档（320×568~1920×1080）`== FAIL: 0 ==`；最终重启后 `--quick --pages dash,agent,nebula` → `== FAIL: 0 ==`；本机实测字号：`.nav-item` 15.5px、`.nav-sub-item` 13.5px、`.top-title h1` 22px；星图 0.822 倍舞台下导航中文 13px、控制条 11.5px、观测侧栏 11.5px；`/api/about` 与 `/health` 均 0.0.81；manifest `theme_color=#030303 / background_color=#050505`；`tools/pycheck.py` 576 文件 OK；四个 KPI 卡 padding 均为 18px 20px 16px。 |
+| 状态 | 已修（0.0.81，F1；重启后实测） |
