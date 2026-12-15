@@ -1,5 +1,47 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-15 20:14**（运行版本 0.0.81；全站换成与知识星图一致的深空暖金，菜单/操作字号放大，星图图形与坐标未动，见本轮节）　｜　写单原因：用户认可星图、要求把主站整套风格和菜单样式按参考视频统一；小字看不清
+更新时间：**2026-12-15 21:00**（已发布 0.0.81；合入 NAS 知识宇宙/深空暖金改版并重截公开界面图）　｜　写单原因：NAS 改版收工，按巡检流程同步、验证、发版并刷新文档与镜像
+
+## 2026-12-15 21:00 合入 NAS 知识宇宙/深空暖金改版，发布 0.0.81
+
+**来源与合流**：NAS（KFNAS）`master` = `4f4dfd85`（21 个提交，工作区干净，HEAD 有
+`handoff-lead-20261215-2019`），经 `nas-import` 合入主线 `sync-055`（合并提交 `707578c`）。
+冲突只有 `config.py` / `CHANGELOG.md` / `docs/HANDOFF.md`，按「代码以 NAS 为准、版本与发版记录
+以主线为准」处理：版本取 **0.0.81**（> 已公开 0.0.76）；CHANGELOG 把 NAS 内部 0.0.76–0.0.81
+合并为公开 0.0.81 一条，保留主线已发布的 0.0.76 审计记录。
+
+**这一版改了什么**：C1–C4 交互/美观改版（快速跳转 Ctrl/⌘+K、长操作按钮锁、层级星链/关系网重做、
+星云首页重做）＋ 知识宇宙 v2.1 接管「知识图谱」菜单（总览 / 图谱 / 文档 / 对话四视图，实时读
+`/api/stats`、`/api/topics`、`/api/doc_inventory`、`/api/conversations`、`/api/kpages?limit=9`）；
+全站统一深空暖金、菜单与操作字号放大、星图界面文字反向放大、图标与 PWA 主题色同步。
+
+**本机验证与补修**：
+- `./venv/bin/python tools/pycheck.py` → `OK：577 个文件`；`tests/test_ux_polish.py` → `all passed`。
+- Playwright 实跑：快速跳转（Ctrl/⌘+K 输入「语义」回车进语义检索）、检索（「会议纪要」1 条命中）、
+  知识宇宙四个 tab 切换、设置概览；console / pageerror 均 0。
+- 发现并修：设置页 macOS 健康条显示「内存 undefined%」（`insights._mem_info()` 补 psutil 回退、
+  模板判空）；`scripts/kb_nas_check.sh` 的 `$NAS_REPO）` 被 bash 当中文变量名导致真实报错被盖掉。
+- `tools/ui/audit.py --quick`：新页面与知识星图（nebula）全档 ok；**仅旧 `/nebula/nexus` 6 档失败**
+  （演示库没有业务文档层级，报 overview 只画出 1–3 张卡），非本轮代码问题；NAS 实库上 12 页
+  全过 `FAIL: 0`（见 NAS 提交）。
+
+**公开界面与文档刷新**（用户要求整版重截）：用 0.0.81 本机演示库现截 10 张 1600×1000 真图替换
+`docs/screenshots/`（01 概览 / 02 检索 / 03 文档 / 04 Wiki / 05 知识宇宙总览 / 07 写作 /
+08 设置），新增 `06-universe-graph.jpg`、`13-universe-docs.jpg`、`14-quickjump.jpg`，删除
+`06-neural.jpg`；同步改写 `README.md`、`README.en.md`、`docs/README.md`、两份安装说明里对旧
+「知识神经图 / 三视图」的描述。`.gitignore` 放行 `!docs/screenshots/*.jpg`。
+
+**发版证据**：
+- 包：`dist/kb-agent_0.0.81_all.fpk`（76M）、`dist/知识中枢-0.0.81-macOS.dmg`（28M）。
+- 提交：`707578c`（合并）、`b668fef`（文档/截图/补修）→ tag `v0.0.81`；gitee/main 与
+  gh/main 均推到 `b668fef`（本发版记录提交前）。
+- 发行版：Gitee id=`1458283`、GitHub id=`483224833`，两边各 2 个附件（dmg 27.7MB / fpk 76.3MB）。
+- 下载页 `docs/下载.md` 自动重生成：最新 `0.0.81`，历史保留 0.0.76 / 0.0.63 / 0.0.59 / 0.0.58 / 0.0.57 / 0.0.52。
+- 收尾校验：`kb_ver.sh --check`、`kb_download_page.py --check`、`kb_release.py --check-docs`、
+  `secret_scan.sh --rev HEAD` 见本轮汇报（本文件提交后复跑）。
+
+**已知问题**：本机可用 PTY 已耗尽（`expect` 报 `The system has no more ptys`），
+`kb_nas_check.sh` / `kb_nas_fetch.sh` 的 expect 通道不可用；本次用 `SSH_ASKPASS` 完成读取与取
+bundle，后续应把两个脚本改成不依赖 PTY。
 
 ## 2026-12-15 20:14 全站暖金换肤 · 菜单放大 · 星图绘制不动（0.0.81）
 
