@@ -726,13 +726,13 @@ def webmanifest():
         'scope': './',
         'display': 'standalone',
         'orientation': 'any',
-        'background_color': '#0b1526',
-        'theme_color': '#0b1526',
+        'background_color': '#050505',
+        'theme_color': '#030303',
         'lang': 'zh-CN',
         'icons': [
-            {'src': '/static/icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
-            {'src': '/static/icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
-            {'src': '/static/icon-maskable-512.png', 'sizes': '512x512',
+            {'src': '/static/icon-192.png?v=20261215', 'sizes': '192x192', 'type': 'image/png'},
+            {'src': '/static/icon-512.png?v=20261215', 'sizes': '512x512', 'type': 'image/png'},
+            {'src': '/static/icon-maskable-512.png?v=20261215', 'sizes': '512x512',
              'type': 'image/png', 'purpose': 'maskable'},
         ],
     }

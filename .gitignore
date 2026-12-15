@@ -60,3 +60,9 @@ runtime/
 
 # 安装器编译中间产物
 mac/installer/.build/
+
+# 应用图标属于界面资产，允许入库（*.png 默认忽略截图/数据图）
+!static/icon-192.png
+!static/icon-512.png
+!static/icon-maskable-512.png
+!static/apple-touch-icon.png
