@@ -112,6 +112,8 @@ python3 scripts/kb_download_page.py --check | head -3   # 已公开发行的最�
 
 NAS 提交信息里写了它跑过的测试与结果；本地至少复跑 `pycheck` 与新增/修改的测试。
 UI 改动还要看 1440/390 截图（NAS 的 `docs/shots/` 或本机重截）。
+若本轮改了界面：从 NAS 提交里的截图或本机重截一组，更新 `docs/screenshots/`，
+并替换 `README.md` / `docs/下载.md` / `docs/README.md` 里对应过时的图——公开页面上的图必须等于当前界面。
 
 ### 5. 打包
 
