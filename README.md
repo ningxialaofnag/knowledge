@@ -1,11 +1,31 @@
 # 知识中枢 · Knowledge Hub
 
-**简体中文** · [English](README.en.md)
+**简体中文** · [English](README.en.md) · [下载与安装](docs/下载.md) · [文档中心](docs/README.md) · [更新日志](CHANGELOG.md)
 
 [![star](https://gitee.com/pcmsc/knowledge/badge/star.svg?theme=dark)](https://gitee.com/pcmsc/knowledge/stargazers)
 [![fork](https://gitee.com/pcmsc/knowledge/badge/fork.svg?theme=dark)](https://gitee.com/pcmsc/knowledge/members)
 
-## 一条命令装起来（Linux，Python 3.10+）
+**把散落各处的知识汇进一个库：自动整理、检索、编译成知识页，再让任何智能体调用它写东西。**
+文件在硬盘、文章在公众号、对话在豆包 / WorkBuddy / DSH——都能收进来；数据不出机器，模型只用你自己配的端点。
+
+| 项 | 现状 |
+|---|---|
+| 下载 | [最新版与历史版本](docs/下载.md) —— 最新版自动置顶，旧版保留方便回退 |
+| 平台 | macOS 13+（Apple Silicon / Intel）· 飞牛 fnOS NAS · Linux（Docker / 源码）· Windows（在做） |
+| 许可 | MIT（可商用、可修改） |
+| 部署 | 自己的电脑或 NAS；知识库数据在本机，换程序不动 `data/` |
+| 文档 | [用户手册](docs/用户手册.md) · [技术架构](docs/知识中枢技术架构说明文档.md) · [常见问题](docs/faq.md) · [文档中心](docs/README.md) |
+
+![知识图谱：文档、概念、决策连在一起](docs/screenshots/05-graph.jpg)
+
+## 怎么装
+
+| 你的环境 | 怎么装 |
+|---|---|
+| **飞牛 fnOS NAS** | 应用中心先装 `nodejs_v22`，再到[下载页](docs/下载.md)拿 `kb-agent_<版本>_all.fpk` 手动安装 · [详细步骤](docs/安装-飞牛NAS.md) |
+| **macOS 13+** | 到[下载页](docs/下载.md)拿 `知识中枢-<版本>-macOS.dmg`，双击「知识中枢 安装器」 · [详细步骤](docs/安装-macOS.md) |
+| **Linux / Docker** | 下面这条命令，或 [部署手册](deploy/README.md) |
+| **Windows 10 / 11** | 🚧 还在做；现在可在 WSL2 里按 Linux 那一路装 |
 
 ```bash
 git clone https://gitee.com/pcmsc/knowledge.git && cd knowledge && ./install.sh --yes
@@ -16,10 +36,6 @@ HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模�
 装完打开 **`http://127.0.0.1:8765/agent`**，账号 `kb`、密码在 `.env` 的 `RAG_AUTH_PASS`；
 模型 Key 在网页「系统设置 → 模型服务」里填。详细步骤和排错见
 [部署手册](deploy/README.md) / [飞牛 NAS 安装说明](docs/安装-飞牛NAS.md)。
-
-> **Self-hosted personal knowledge hub** — RAG retrieval, LLM-curated wiki, knowledge graph, writing agent.
-
-`MIT 许可` · `macOS 13+` · `飞牛 NAS` · `Linux` · `Windows（在做）`
 
 > **知识中枢，不是一个"知识库"。** 知识库是往里放；中枢是把散在各处的知识——硬盘里的文件、你写过的文章、
 > 豆包 / WorkBuddy / DSH 的对话、外部采回的规范和法规——**全部汇进一个库、自动整理分类，再让任何智能体
@@ -148,11 +164,6 @@ HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模�
 | `GET /api/stats` | 规模与健康状态 |
 
 前提只有一个：知识中枢在跑（主站 `:8765`、检索 API `:8766`）。MCP 那层只是把 HTTP 包装成工具，没有额外部署。
-
-
-<p align="center">
-  <img src="docs/screenshots/06-neural.jpg" alt="知识神经图：以「中枢」为中心的知识网络">
-</p>
 
 ## 下载
 
