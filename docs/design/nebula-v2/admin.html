@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知识中枢 · 知识概览（设计样张）</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  :root { --sa: 26px; }
+  html, body { height: 100%; overflow: hidden; }
+  body { position: relative; background: var(--bg); }
+
+  #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; opacity: .74; }
+  .ambient { position: fixed; inset: -10%; z-index: 0; pointer-events: none; filter: blur(10px);
+    background:
+      radial-gradient(44% 48% at 20% 14%, rgba(50, 105, 180, .13), transparent 68%),
+      radial-gradient(34% 48% at 92% 82%, rgba(83, 56, 156, .10), transparent 70%),
+      radial-gradient(30% 30% at 70% 4%, rgba(20, 130, 160, .06), transparent 72%);
+  }
+  .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+  /* ── 侧栏 ─────────────────────────────────────────── */
+  .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 10; width: var(--side);
+    display: flex; flex-direction: column; padding: 27px 16px 20px;
+    background: linear-gradient(180deg, rgba(9, 13, 21, .82), rgba(6, 9, 15, .65));
+    border-right: 1px solid rgba(255, 255, 255, .055);
+    -webkit-backdrop-filter: blur(26px) saturate(113%); backdrop-filter: blur(26px) saturate(113%); }
+  .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 26px; }
+  .brand-mark { width: 30px; height: 30px; flex: 0 0 auto; filter: drop-shadow(0 0 15px rgba(105, 227, 255, .13)); }
+  .brand-name { font-size: 15px; font-weight: 600; letter-spacing: .06em; line-height: 1.1; }
+  .brand-sub { margin-top: 4px; font-size: 8px; font-weight: 500; letter-spacing: .24em; color: var(--text-tertiary); }
+
+  .nav { display: flex; flex-direction: column; gap: 2px; }
+  .nav-group { margin: 18px 11px 7px; font-size: 10px; letter-spacing: .18em; color: var(--text-tertiary); }
+  .nav-group:first-child { margin-top: 0; }
+  .nav-item { position: relative; display: flex; align-items: center; gap: 10px;
+    height: 36px; padding: 0 12px; border-radius: 10px; color: var(--text-secondary);
+    font-size: 12.5px; letter-spacing: .01em; transition: color .18s, background .18s; }
+  .nav-item .ic { width: 15px; height: 15px; opacity: .74; }
+  .nav-item span { white-space: nowrap; }
+  .nav-item:hover { color: var(--text-primary); background: rgba(255, 255, 255, .032); }
+  .nav-item.active { color: var(--text-primary); font-weight: 500;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .066), rgba(255, 255, 255, .036));
+    border: 1px solid rgba(255, 255, 255, .068);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+  }
+  .nav-item.active .ic { color: var(--accent); opacity: 1; }
+  .nav-item.active::before { content: ""; position: absolute; left: -1px; top: 11px; bottom: 11px; width: 2px;
+    border-radius: 2px; background: var(--accent); box-shadow: 0 0 9px rgba(105, 227, 255, .35); }
+  .side-gap { flex: 1; }
+  .side-note { padding: 13px 12px; margin: 0 0 10px; border-top: 1px solid rgba(255, 255, 255, .055); }
+  .side-online { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 11px; }
+  .side-online i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px rgba(105, 227, 255, .45); }
+  .side-ver { margin-top: 7px; font-size: 9px; letter-spacing: .08em; color: var(--text-tertiary); }
+  .side-copy { padding: 0 12px; font-size: 9px; line-height: 1.6; color: #3f4a54; }
+
+  /* ── 主区 ─────────────────────────────────────────── */
+  .workspace { position: relative; z-index: 2; margin-left: var(--side); height: 100vh;
+    padding: 27px 36px 22px; display: flex; flex-direction: column; gap: 20px; }
+  .topbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; min-height: 52px; }
+  .page-title h1 { margin: 5px 0 0; font-size: 22px; font-weight: 600; letter-spacing: .05em; line-height: 1.2; }
+  .page-title .eyebrow { display: block; }
+  .top-actions { display: flex; align-items: center; gap: 9px; padding-bottom: 2px; }
+  .quick { display: flex; align-items: center; gap: 9px; width: 196px; height: 34px; padding: 0 12px;
+    border: 1px solid var(--line); border-radius: 11px; color: var(--text-secondary);
+    background: rgba(255, 255, 255, .028); font-size: 11px;
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .quick .ic { width: 14px; height: 14px; opacity: .68; }
+  .quick kbd { margin-left: auto; padding: 2px 5px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 5px;
+    font-family: var(--font-mono); font-size: 9px; color: #7f909f; background: rgba(255, 255, 255, .025); }
+  .status-pill { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 13px; border-radius: 11px;
+    border: 1px solid rgba(105, 227, 255, .12); background: rgba(105, 227, 255, .035);
+    color: #a5b7c3; font-size: 11px; }
+  .status-pill i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 9px rgba(105, 227, 255, .45); }
+  .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+    border: 1px solid var(--line); border-radius: 11px; color: var(--text-secondary);
+    background: rgba(255, 255, 255, .028); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .icon-btn .ic { width: 14px; height: 14px; opacity: .8; }
+
+  .status-card { flex: 0 0 auto; display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 0 20px;
+    border-radius: 14px; background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .022)); }
+  .status-label { display: flex; align-items: center; gap: 9px; min-width: 131px; font-size: 11.5px; color: var(--text-secondary); }
+  .status-label i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); opacity: .8; }
+  .status-track { flex: 1; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, .065); overflow: hidden; }
+  .status-track span { display: block; height: 100%; width: 100%; border-radius: inherit;
+    background: linear-gradient(90deg, rgba(105, 227, 255, .38), var(--accent)); box-shadow: 0 0 12px rgba(105, 227, 255, .24); }
+  .status-meta { display: flex; align-items: center; gap: 10px; min-width: 225px; justify-content: flex-end;
+    font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; }
+  .status-meta b { color: var(--text-primary); font-weight: 500; font-size: 11.5px; letter-spacing: .02em; }
+  .status-done { padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(105, 227, 255, .12);
+    background: rgba(105, 227, 255, .045); color: #8fb9c6; font-size: 9.5px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .kpi { position: relative; padding: 19px 20px 18px; border-radius: var(--radius); overflow: hidden; }
+  .kpi::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(80% 100% at 8% 0%, rgba(105, 227, 255, .035), transparent 60%); }
+  .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .kpi-label { color: var(--text-secondary); font-size: 11.5px; letter-spacing: .02em; }
+  .kpi-ic { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 8px;
+    background: rgba(255, 255, 255, .032); color: #8395a5; }
+  .kpi-ic .ic { width: 14px; height: 14px; }
+  .kpi-value { display: flex; align-items: baseline; gap: 4px; margin-top: 17px; line-height: .95;
+    font-size: clamp(30px, 2.55vw, 37px); font-weight: 500; letter-spacing: -.035em;
+    font-variant-numeric: tabular-nums; }
+  .kpi-value small { font-size: 11px; font-weight: 400; letter-spacing: .04em; color: var(--text-tertiary); }
+  .kpi-sub { margin-top: 9px; color: var(--text-tertiary); font-size: 10.5px; letter-spacing: .01em; }
+
+  .charts { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px; flex: 1; min-height: 0; }
+  .chart { min-height: 0; padding: 22px 24px 19px; border-radius: var(--radius); display: flex; flex-direction: column; }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .card-head h2 { margin: 5px 0 0; font-size: 14px; font-weight: 500; letter-spacing: .04em; }
+  .card-note { padding-top: 2px; color: var(--text-tertiary); font-size: 10px; letter-spacing: .02em; white-space: nowrap; }
+  .asset-total { display: flex; align-items: baseline; gap: 7px; margin-top: 24px; }
+  .asset-total strong { font-size: 31px; font-weight: 500; letter-spacing: -.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .asset-total span { font-size: 10.5px; color: var(--text-tertiary); }
+  .asset-track { display: flex; gap: 2px; height: 5px; margin-top: 19px; border-radius: 99px; overflow: hidden; background: rgba(255, 255, 255, .045); }
+  .asset-track i { display: block; height: 100%; border-radius: 99px; }
+  .seg-entity { width: 45.6%; background: rgba(105, 227, 255, .88); }
+  .seg-concept { width: 38.2%; background: rgba(105, 227, 255, .42); }
+  .seg-doc { width: 16.0%; background: rgba(202, 219, 232, .31); }
+  .seg-other { width: .2%; min-width: 2px; background: rgba(255, 255, 255, .16); }
+  .asset-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; row-gap: 0; margin-top: 22px; }
+  .legend-row { display: flex; align-items: center; gap: 8px; height: 42px; border-bottom: 1px solid rgba(255, 255, 255, .045); font-size: 11px; }
+  .legend-row:nth-child(3), .legend-row:nth-child(4) { border-bottom: 0; }
+  .legend-dot { width: 4px; height: 4px; border-radius: 50%; flex: 0 0 auto; }
+  .legend-dot.entity { background: var(--accent); }
+  .legend-dot.concept { background: rgba(105, 227, 255, .42); }
+  .legend-dot.doc { background: rgba(202, 219, 232, .45); }
+  .legend-dot.other { background: rgba(255, 255, 255, .22); }
+  .legend-row span { color: var(--text-secondary); }
+  .legend-row b { margin-left: auto; color: #cbd8e2; font-weight: 400; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .legend-row em { width: 40px; text-align: right; color: var(--text-tertiary); font-style: normal; font-size: 9.5px; font-variant-numeric: tabular-nums; }
+  .chart-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .05); color: var(--text-tertiary); font-size: 9.5px; letter-spacing: .02em; }
+
+  .density-list { display: flex; flex-direction: column; gap: 0; margin-top: 9px; }
+  .density-row { display: grid; grid-template-columns: 24px 128px 1fr 42px; align-items: center; gap: 9px; height: 38px; }
+  .density-rank { font-family: var(--font-mono); font-size: 9px; color: #45525f; font-variant-numeric: tabular-nums; }
+  .density-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #aebdc9; font-size: 11.5px; }
+  .density-track { position: relative; height: 2px; border-radius: 99px; background: rgba(255, 255, 255, .06); }
+  .density-track i { position: absolute; inset: 0 auto 0 0; display: block; height: 100%; border-radius: inherit;
+    background: linear-gradient(90deg, rgba(105, 227, 255, .24), rgba(105, 227, 255, .75)); }
+  .density-track::after { content: ""; position: absolute; right: 0; top: -1px; width: 3px; height: 4px; border-radius: 50%;
+    background: rgba(105, 227, 255, .35); }
+  .density-value { text-align: right; color: #aebdc9; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .density-row:first-child .density-name { color: #d4e0e9; }
+  .density-row:first-child .density-value { color: var(--text-primary); }
+
+  .page-foot { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-top: 1px;
+    color: #4c5965; font-size: 9.5px; letter-spacing: .035em; }
+  .page-foot .dot { display: inline-block; width: 3px; height: 3px; margin: 0 7px 2px; border-radius: 50%; background: #63717c; }
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="ambient" aria-hidden="true"></div>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="ic-overview" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.4"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.4"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.4"/><rect x="14" y="14" width="6.5" height="6.5" rx="1.4"/></symbol>
+  <symbol id="ic-write" viewBox="0 0 24 24"><path d="M4 20l4.3-1 10.2-10.2-3.3-3.3L5 15.7 4 20z"/><path d="M13.3 6.4l4.3 4.3"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.6 15.6l4.6 4.6"/></symbol>
+  <symbol id="ic-docs" viewBox="0 0 24 24"><path d="M7 3.5h7.5L18.5 7v13.5H7z"/><path d="M14.5 3.5V7h4"/><path d="M10 12h5.5M10 15.5h5.5"/></symbol>
+  <symbol id="ic-wiki" viewBox="0 0 24 24"><path d="M4.5 5.5A2 2 0 016.5 3.5H19v17H6.5a2 2 0 00-2 2z"/><path d="M4.5 5.5v14"/><path d="M9 8h6M9 11.5h4"/></symbol>
+  <symbol id="ic-graph" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.1"/><circle cx="18" cy="6" r="2.1"/><circle cx="12" cy="17" r="2.1"/><path d="M7.9 8.2l8.2 7.4M16.2 7.6l-3 7.4M7 7l9-.6"/></symbol>
+  <symbol id="ic-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9.3L4 20z"/><path d="M8 9h8M8 12.2h5"/></symbol>
+  <symbol id="ic-tray" viewBox="0 0 24 24"><path d="M12 3.5v11"/><path d="M8 8l4-4 4 4"/><path d="M4.5 15v4.5h15V15"/></symbol>
+  <symbol id="ic-eval" viewBox="0 0 24 24"><path d="M4.5 20h15"/><path d="M7.5 16v-4.2M12 16V6.5M16.5 16V9.5"/></symbol>
+  <symbol id="ic-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.1"/><circle cx="15" cy="17" r="2.1"/></symbol>
+  <symbol id="ic-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.4 6"/><path d="M20 4.5V11h-6.5"/></symbol>
+</svg>
+
+<aside class="sidebar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-label="知识中枢">
+      <defs>
+        <radialGradient id="markGlow" cx="35%" cy="31%" r="75%">
+          <stop offset="0" stop-color="#f4feff"/>
+          <stop offset=".34" stop-color="#92eeff"/>
+          <stop offset="1" stop-color="#257f9d"/>
+        </radialGradient>
+      </defs>
+      <circle cx="16" cy="16" r="5.2" fill="url(#markGlow)"/>
+      <ellipse cx="16" cy="16" rx="13.3" ry="5.5" transform="rotate(-29 16 16)" fill="none" stroke="rgba(150,228,255,.30)" stroke-width=".7"/>
+      <circle cx="28" cy="10.4" r="1.15" fill="#9ceeff"/>
+    </svg>
+    <div>
+      <div class="brand-name">知识中枢</div>
+      <div class="brand-sub">KNOWLEDGE HUB</div>
+    </div>
+  </div>
+
+  <nav class="nav" aria-label="主导航">
+    <div class="nav-group">知识</div>
+    <a class="nav-item active" href="#"><svg class="ic"><use href="#ic-overview"/></svg><span>知识概览</span></a>
+    <a class="nav-item" href="#"><svg class="ic"><use href="#ic-write"/></svg><span>智能写作</span></a>
+    <a class="nav-item" href="#"><svg class="ic"><use href="#ic-search"/></svg><span>语义检索</span></a>
+    <a class="nav-item" href="#"><svg class="ic"><use href="#ic-docs"/></svg><span>文档管理</span></a>
+    <a class="nav-item" href="#"><svg class="ic"><use href="#ic-wiki"/></svg><span>Wiki 知识库</span></a>
+    <a class="nav-item" href="#"><svg class="ic"><use href="#ic-graph"/></svg><span>知识图谱</span></a>
+    <a class="nav-item" href="#"><svg class="ic"><use href="#ic-chat"/></svg><span>对话记录</span></a>
+
+    <div class="nav-group">管理</div>
+    <a class="nav-item" href="#"><svg class="ic"><use href="#ic-tray"/></svg><span>外部采集库</span></a>
+    <a class="nav-item" href="#"><svg class="ic"><use href="#ic-eval"/></svg><span>评估与优化</span></a>
+
+    <div class="nav-group">系统</div>
+    <a class="nav-item" href="#"><svg class="ic"><use href="#ic-settings"/></svg><span>系统设置</span></a>
+  </nav>
+
+  <div class="side-gap"></div>
+  <div class="side-note">
+    <div class="side-online"><i></i><span>服务正常</span></div>
+    <div class="side-ver">v0.0.79 · 本机知识库</div>
+  </div>
+  <div class="side-copy">© 2026 方志宁<br>知识中枢</div>
+</aside>
+
+<main class="workspace">
+  <header class="topbar">
+    <div class="page-title">
+      <span class="eyebrow">KNOWLEDGE OVERVIEW</span>
+      <h1>知识概览</h1>
+    </div>
+    <div class="top-actions">
+      <div class="quick" aria-label="快速跳转到页面">
+        <svg class="ic"><use href="#ic-search"/></svg>
+        <span>快速跳转</span>
+        <kbd>⌘ K</kbd>
+      </div>
+      <div class="status-pill"><i></i><span>服务正常</span></div>
+      <button class="icon-btn" type="button" aria-label="刷新">
+        <svg class="ic"><use href="#ic-refresh"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="status-card glass" aria-label="入库进度">
+    <div class="status-label"><i></i><span>入库进度</span></div>
+    <div class="status-track"><span></span></div>
+    <div class="status-meta">
+      <b>100%</b>
+      <span>5,818 / 5,818 篇</span>
+      <span class="status-done">全部入库完成</span>
+    </div>
+  </section>
+
+  <section class="kpis" aria-label="核心指标">
+    <article class="kpi glass">
+      <div class="kpi-top">
+        <span class="kpi-label">知识文档</span>
+        <span class="kpi-ic"><svg class="ic"><use href="#ic-docs"/></svg></span>
+      </div>
+      <div class="kpi-value">5,818 <small>篇</small></div>
+      <div class="kpi-sub">全部已入库 · 10,191 个来源索引</div>
+    </article>
+    <article class="kpi glass">
+      <div class="kpi-top">
+        <span class="kpi-label">图谱节点</span>
+        <span class="kpi-ic"><svg class="ic"><use href="#ic-graph"/></svg></span>
+      </div>
+      <div class="kpi-value">31.6k <small>点</small></div>
+      <div class="kpi-sub">实体 14,429 · 概念 12,078 · 文档 5,067</div>
+    </article>
+    <article class="kpi glass">
+      <div class="kpi-top">
+        <span class="kpi-label">关联边数</span>
+        <span class="kpi-ic"><svg class="ic"><use href="#ic-eval"/></svg></span>
+      </div>
+      <div class="kpi-value">163.1k <small>条</small></div>
+      <div class="kpi-sub">语义关系 · 每节点约 5.2 条</div>
+    </article>
+    <article class="kpi glass">
+      <div class="kpi-top">
+        <span class="kpi-label">对话记录</span>
+        <span class="kpi-ic"><svg class="ic"><use href="#ic-chat"/></svg></span>
+      </div>
+      <div class="kpi-value">18.6k <small>条</small></div>
+      <div class="kpi-sub">403 天归档 · 持续入库</div>
+    </article>
+  </section>
+
+  <section class="charts" aria-label="知识资产与主题密度">
+    <article class="chart glass">
+      <div class="card-head">
+        <div>
+          <span class="eyebrow">ASSETS</span>
+          <h2>知识资产构成</h2>
+        </div>
+        <span class="card-note">6 类 · 图谱节点</span>
+      </div>
+      <div class="asset-total"><strong>31,612</strong><span>个节点</span></div>
+      <div class="asset-track" aria-label="实体 45.6%，概念 38.2%，文档 16.0%，其他 0.2%">
+        <i class="seg-entity"></i><i class="seg-concept"></i><i class="seg-doc"></i><i class="seg-other"></i>
+      </div>
+      <div class="asset-grid">
+        <div class="legend-row"><i class="legend-dot entity"></i><span>实体</span><b>14.4k</b><em>45.6%</em></div>
+        <div class="legend-row"><i class="legend-dot concept"></i><span>概念</span><b>12.1k</b><em>38.2%</em></div>
+        <div class="legend-row"><i class="legend-dot doc"></i><span>文档</span><b>5,067</b><em>16.0%</em></div>
+        <div class="legend-row"><i class="legend-dot other"></i><span>其他</span><b>38</b><em>0.2%</em></div>
+      </div>
+      <div class="chart-foot">实体与概念合计占 83.8% · 文档是关系落点</div>
+    </article>
+
+    <article class="chart glass">
+      <div class="card-head">
+        <div>
+          <span class="eyebrow">DENSITY</span>
+          <h2>主题知识密度</h2>
+        </div>
+        <span class="card-note">Top 6 · 按关联数</span>
+      </div>
+      <div class="density-list">
+        <div class="density-row"><span class="density-rank">01</span><span class="density-name">数字化转型规划</span><div class="density-track"><i style="width:100%"></i></div><span class="density-value">508</span></div>
+        <div class="density-row"><span class="density-rank">02</span><span class="density-name">智慧企业</span><div class="density-track"><i style="width:70.5%"></i></div><span class="density-value">358</span></div>
+        <div class="density-row"><span class="density-rank">03</span><span class="density-name">网络安全</span><div class="density-track"><i style="width:58.9%"></i></div><span class="density-value">299</span></div>
+        <div class="density-row"><span class="density-rank">04</span><span class="density-name">数据治理</span><div class="density-track"><i style="width:57.9%"></i></div><span class="density-value">294</span></div>
+        <div class="density-row"><span class="density-rank">05</span><span class="density-name">智慧企业建设</span><div class="density-track"><i style="width:46.3%"></i></div><span class="density-value">235</span></div>
+        <div class="density-row"><span class="density-rank">06</span><span class="density-name">大数据</span><div class="density-track"><i style="width:44.5%"></i></div><span class="density-value">226</span></div>
+      </div>
+      <div class="chart-foot">按图谱关联数统计 · 共 23 个主题</div>
+    </article>
+  </section>
+
+  <footer class="page-foot">
+    <span>系统体检 · 基本正常 <span class="dot"></span> 2 条提示待看</span>
+    <span>最后同步 16:08 <span class="dot"></span> 数据仅从本机知识库读取</span>
+  </footer>
+</main>
+
+<script>
+  (() => {
+    const c = document.getElementById('sky');
+    const g = c.getContext('2d');
+    function paint() {
+      const W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+      c.width = W * dpr; c.height = H * dpr;
+      c.style.width = W + 'px'; c.style.height = H + 'px';
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, W, H);
+      let s = 20261215;
+      const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+      for (let i = 0; i < 460; i++) {
+        const x = rnd() * W, y = rnd() * H;
+        const r = rnd() < .93 ? .45 + rnd() * .45 : .8 + rnd() * .6;
+        const a = .10 + rnd() * .28;
+        g.beginPath();
+        g.fillStyle = rnd() < .18 ? `rgba(160,210,255,${a})` : `rgba(220,232,244,${a})`;
+        g.arc(x, y, r, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    paint();
+    addEventListener('resize', paint);
+  })();
+</script>
+</body>
+</html>
