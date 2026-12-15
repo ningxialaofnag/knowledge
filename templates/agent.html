@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#151517">
+<meta name="theme-color" content="#030303">
 <title>知识中枢 · 办公助手</title>
 <style>
   /* 设计语言对齐 DSH 桌面端：近黑底、一级浮层 #232324、输入卡 #2c2c2e、
@@ -11,8 +11,8 @@
   :root{
     --bg:#151517; --side:#1b1b1c; --layer:#232324; --layer2:#2c2c2e;
     --line:rgba(255,255,255,.12); --line-soft:rgba(255,255,255,.06);
-    --text:#f9fafb; --text2:#cfd3d6; --text3:#adb2b8; --caption:#81858c;
-    --blue:#7aaaff; --ok:#4ed17e; --warn:#f7ad31; --err:#f25a5a;
+    --text:#f6f5f4; --text2:#d9d8d6; --text3:#c0beb9; --caption:#81858c;
+    --blue:#eed49f; --ok:#4ed17e; --warn:#f7ad31; --err:#f25a5a;
     --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-panel:28px; --side-w:264px;
     /* 正文列宽（对话、文件卡、输入条共用）：桌面可以拖左右两条边改，记在 localStorage */
     --chat-w:760px;
@@ -32,7 +32,7 @@
   }
   a{color:inherit}
   button{font:inherit}
-  ::selection{background:rgba(122,170,255,.3)}
+  ::selection{background:rgba(238,212,159,.3)}
   :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
   ::-webkit-scrollbar{width:6px;height:6px}
   ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:999px}
@@ -62,7 +62,7 @@
   .brand>div{min-width:0}
   .logo{
     width:28px;height:28px;border-radius:9px;flex:none;display:grid;place-items:center;
-    background:linear-gradient(135deg,#3c4049,#232324);border:.5px solid var(--line);
+    background:linear-gradient(135deg,#383530,#232324);border:.5px solid var(--line);
     font-size:14px;font-weight:600;color:var(--text2)
   }
   .bname{font-size:13.5px;font-weight:600;line-height:1.25;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -125,7 +125,7 @@
     display:grid;place-items:center;width:24px;height:24px;border-radius:8px;
     background:rgba(255,255,255,.07);font-size:11.5px;color:var(--text3);
   }
-  body.side-rail .sess.on .av{background:rgba(122,170,255,.22);color:#cfe1ff}
+  body.side-rail .sess.on .av{background:rgba(238,212,159,.22);color:#f3efe5}
   body.side-rail .side-foot{padding:8px 0}
   body.side-rail .foot-link{width:36px;height:34px;margin:0 auto;justify-content:center;padding:0}
   body.side-rail .foot-link .fi{width:auto}
@@ -177,7 +177,7 @@
     background:transparent;transition:background .12s ease;
   }
   #chatGutL::after{right:0} #chatGutR::after{left:0}
-  .chat-gut:hover::after,.chat-gut.on::after{background:rgba(122,170,255,.5)}
+  .chat-gut:hover::after,.chat-gut.on::after{background:rgba(238,212,159,.5)}
   body.chat-drag{cursor:col-resize;user-select:none}
   body.chat-drag *{cursor:col-resize!important}
   .msg .role{
@@ -186,7 +186,7 @@
   }
   .msg.ai .role .dot{width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none}
   .msg.err .role .dot{background:var(--err)}
-  .bubble{white-space:normal;word-break:break-word;font-size:15px;line-height:1.72;color:#e9ecf2}
+  .bubble{white-space:normal;word-break:break-word;font-size:15px;line-height:1.72;color:#f4f3f1}
   .msg.user{display:flex;flex-direction:column;align-items:flex-end}
   .msg.user .role{display:none}
   .msg.user .bubble{
@@ -213,7 +213,7 @@
   .bubble strong{font-weight:600;color:var(--text)}
   .bubble code{
     font-family:var(--mono);font-size:12.5px;background:rgba(255,255,255,.09);
-    border-radius:6px;padding:1.5px 6px;color:#e9ecf2;
+    border-radius:6px;padding:1.5px 6px;color:#f4f3f1;
   }
   .md-hr{border:0;border-top:.5px solid var(--line);margin:18px 0}
   .bubble a{color:var(--blue);text-decoration:none}
@@ -235,8 +235,8 @@
   .tool-row.prog.live::after{content:'';animation:blink 1s steps(2) infinite}
 
   .sk-loaded{
-    font-size:10.5px;color:#bcd7ff;background:rgba(122,170,255,.13);
-    border:.5px solid rgba(122,170,255,.3);border-radius:999px;padding:1px 8px;margin-left:2px;
+    font-size:10.5px;color:#eee6d8;background:rgba(238,212,159,.13);
+    border:.5px solid rgba(238,212,159,.3);border-radius:999px;padding:1px 8px;margin-left:2px;
   }
   .file{
     max-width:var(--chat-w);margin:0 auto 20px;display:flex;align-items:center;gap:10px;
@@ -252,7 +252,7 @@
   .hero{width:100%;max-width:700px;margin:auto 0}
   .hero .mark{
     width:44px;height:44px;border-radius:14px;display:grid;place-items:center;margin-bottom:18px;
-    background:linear-gradient(135deg,#3c4049,#232324);border:.5px solid var(--line);
+    background:linear-gradient(135deg,#383530,#232324);border:.5px solid var(--line);
     font-size:19px;color:var(--text2);font-weight:600;
   }
   .hero h1{margin:0 0 8px;font-size:22px;line-height:1.35;font-weight:600;letter-spacing:-.01em}
@@ -286,8 +286,8 @@
   #skillBar{display:none;padding:2px 2px 6px;font-size:12px;color:var(--text3)}
   .sk-cur{
     display:inline-flex;align-items:center;gap:7px;max-width:100%;
-    background:rgba(122,170,255,.1);border:.5px solid rgba(122,170,255,.3);
-    border-radius:999px;padding:3px 10px;color:#cfe1ff;font-size:12px;
+    background:rgba(238,212,159,.1);border:.5px solid rgba(238,212,159,.3);
+    border-radius:999px;padding:3px 10px;color:#f3efe5;font-size:12px;
   }
   .sk-cur b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sk-cur .x{color:var(--caption);cursor:pointer}
@@ -297,7 +297,7 @@
   .pill .mat-n[hidden]{display:none}
   .pill .mat-n{
     display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;
-    border-radius:8px;background:rgba(122,170,255,.92);color:#0d1117;
+    border-radius:8px;background:rgba(238,212,159,.92);color:#0b0a07;
     font-size:10px;font-weight:600;line-height:1;
   }
   .mt-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 6px}
@@ -305,7 +305,7 @@
     border:1.5px dashed rgba(255,255,255,.2);border-radius:12px;padding:16px 12px;
     text-align:center;cursor:pointer;transition:border-color .12s ease,background .12s ease;
   }
-  .mt-drop.on{border-color:rgba(122,170,255,.85);background:rgba(122,170,255,.08)}
+  .mt-drop.on{border-color:rgba(238,212,159,.85);background:rgba(238,212,159,.08)}
   .mt-drop b{display:block;font-size:12.5px;color:var(--text2);font-weight:500}
   .mt-drop span{display:block;margin-top:4px;font-size:11px;color:var(--caption);line-height:1.6}
   .mt-ta{
@@ -378,7 +378,7 @@
   .mask.on{opacity:1;pointer-events:auto}
   .sheet{
     position:fixed;z-index:65;display:none;flex-direction:column;overflow:hidden;
-    background:rgba(45,46,51,.98);backdrop-filter:blur(40px) saturate(150%);
+    background:rgba(39,38,36,.98);backdrop-filter:blur(40px) saturate(150%);
     -webkit-backdrop-filter:blur(40px) saturate(150%);
     border:.5px solid rgba(255,255,255,.16);box-shadow:0 16px 52px rgba(0,0,0,.55);
     width:min(440px,calc(100vw - 24px));max-height:min(60vh,470px);
@@ -408,7 +408,7 @@
     color:inherit;cursor:pointer;min-height:52px;
   }
   .sk-row:hover{background:rgba(255,255,255,.07)}
-  .sk-row.on{background:rgba(122,170,255,.14)}
+  .sk-row.on{background:rgba(238,212,159,.14)}
   .sk-row .ico{
     width:22px;flex:none;text-align:center;font-size:13px;line-height:20px;color:var(--text3);
   }
@@ -421,7 +421,7 @@
   }
   .sk-txt i{
     display:inline-block;font-style:normal;font-family:var(--mono);font-size:10px;
-    color:var(--blue);margin-top:4px;padding:1px 6px;border-radius:5px;background:rgba(122,170,255,.1);
+    color:var(--blue);margin-top:4px;padding:1px 6px;border-radius:5px;background:rgba(238,212,159,.1);
   }
   .sk-radio{
     width:18px;height:18px;flex:none;margin-top:1px;border-radius:50%;
@@ -539,13 +539,14 @@
     *{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
   }
 </style>
+<link rel="stylesheet" href="static/cosmos-agent.css?v=20261215a">
 </head>
 <body>
 
 <aside id="side">
   <div class="side-head">
     <div class="brand">
-      <div class="logo">知</div>
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12.3" fill="none" stroke="rgba(240,236,226,.30)" stroke-width=".75"/><ellipse cx="16" cy="16" rx="12.3" ry="4.5" transform="rotate(-28 16 16)" fill="none" stroke="rgba(240,236,226,.24)" stroke-width=".65"/><circle cx="16" cy="16" r="5.2" fill="rgba(240,207,137,.10)"/><circle cx="16" cy="16" r="2.25" fill="#f0cf89"/><circle cx="26.8" cy="9.8" r=".9" fill="#fff7e4"/></svg></div>
       <div>
         <div class="bname">知识中枢</div>
         <div class="bsub">办公助手 · 带技能</div>
@@ -584,7 +585,7 @@
     <div class="hero">
       <div class="mark">知</div>
       <h1>想让它干什么，直接说</h1>
-      <div id="readiness" style="max-width:760px;margin:0 auto 16px;padding:12px 14px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.035);font-size:12.5px;line-height:1.9;text-align:left;color:#cfd3d6">正在检查模型与知识库状态…</div>
+      <div id="readiness" style="max-width:760px;margin:0 auto 16px;padding:12px 14px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.035);font-size:12.5px;line-height:1.9;text-align:left;color:#d9d8d6">正在检查模型与知识库状态…</div>
       <div class="cards">
         <button class="qcard" data-p="帮我写一份《XXX管理制度》，先给我大纲">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5"/><path d="M10 12h7M10 16h7"/></svg>
@@ -638,7 +639,7 @@
         </div>
       </div>
       <div id="hint">Shift + Enter 换行 · 生成的文件会出现在对话里，点一下就能下载</div>
-      <div id="cpr" style="text-align:center;font-size:10px;color:#41586e;margin-top:2px"><a id="kbCopyright" href="https://gitee.com/pcmsc/knowledge" target="_blank" rel="noopener" title="打开开源仓库（Gitee）" style="color:inherit;text-decoration:none;pointer-events:auto"></a></div>
+      <div id="cpr" style="text-align:center;font-size:10px;color:#685d47;margin-top:2px"><a id="kbCopyright" href="https://gitee.com/pcmsc/knowledge" target="_blank" rel="noopener" title="打开开源仓库（Gitee）" style="color:inherit;text-decoration:none;pointer-events:auto"></a></div>
 <script>(function(){try{fetch((typeof KB_BASE!=="undefined"&&KB_BASE?KB_BASE:"")+"/api/about").then(function(r){return r.json()}).then(function(j){var e=document.getElementById("kbCopyright");if(e&&j&&j.copyright_line)e.textContent=j.copyright_line}).catch(function(){})}catch(e){}})();</script>
     </div>
   </div>
@@ -1638,10 +1639,10 @@ async function loadReadiness(){
   const rows = [];
   rows.push(`<div><span style="color:${modelOk?'#4ed17e':'#f25a5a'}">●</span> ` +
     (modelOk ? `模型：<b>${esc(m.model || '已连接')}</b> 已连接`
-             : '模型：<b>未配置 / 不可用</b> <a href="/?page=settings#model" style="color:#7aaaff">去配置模型服务 →</a>') + '</div>');
+             : '模型：<b>未配置 / 不可用</b> <a href="/?page=settings#model" style="color:#eed49f">去配置模型服务 →</a>') + '</div>');
   rows.push(`<div><span style="color:${docs?'#4ed17e':'#f25a5a'}">●</span> ` +
     (docs ? `知识库：<b>${docs.toLocaleString('zh-CN')}</b> 份有效资料`
-          : '知识库：<b>还是空的</b> <a href="/?page=docs" style="color:#7aaaff">去上传资料 →</a> 或把文件拖到下面输入框') + '</div>');
+          : '知识库：<b>还是空的</b> <a href="/?page=docs" style="color:#eed49f">去上传资料 →</a> 或把文件拖到下面输入框') + '</div>');
   if (pending || backlog) {
     rows.push(`<div><span style="color:#f7ad31">●</span> 入库/编译还在跑：待处理 ${pending} 份` +
       (backlog ? `，知识页还差 ${backlog} 份` : '') + '（打开页面后会自动继续）</div>');
@@ -1652,9 +1653,9 @@ async function loadReadiness(){
     rows.push('<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)">' +
       '<b>第一次使用，三步：</b><br>' +
       '<b>①</b> 配模型：设置 → 模型服务（填 API Key，先点「测试连接」）' +
-      (modelOk ? ' <span style="color:#4ed17e">✓</span>' : ' <a href="/?page=settings#model" style="color:#7aaaff">去配 →</a>') + '<br>' +
-      '<b>②</b> 加资料：<a href="/?page=docs" style="color:#7aaaff">文档管理</a>上传 / <a href="/?page=settings#dirsync" style="color:#7aaaff">目录同步</a>（也可以直接在下面点 ＋ 传文件）' +
-      (docs ? ' <span style="color:#4ed17e">✓</span>' : ' <a href="/?page=docs" style="color:#7aaaff">去加 →</a>') + '<br>' +
+      (modelOk ? ' <span style="color:#4ed17e">✓</span>' : ' <a href="/?page=settings#model" style="color:#eed49f">去配 →</a>') + '<br>' +
+      '<b>②</b> 加资料：<a href="/?page=docs" style="color:#eed49f">文档管理</a>上传 / <a href="/?page=settings#dirsync" style="color:#eed49f">目录同步</a>（也可以直接在下面点 ＋ 传文件）' +
+      (docs ? ' <span style="color:#4ed17e">✓</span>' : ' <a href="/?page=docs" style="color:#eed49f">去加 →</a>') + '<br>' +
       '<b>③</b> 回这里直接说你要做什么，或先点一个示例试试。' +
       '</div>');
   }

@@ -37,6 +37,8 @@
     if (!isFinite(scale) || scale <= 0) scale = 1;
     stage.style.transformOrigin = '50% 50%';
     stage.style.transform = 'scale(' + scale + ')';
+    /* 只给界面文字用：CSS 按同一比例反向放大菜单字号，舞台和图形坐标不变。 */
+    stage.style.setProperty('--ui-scale', String(scale));
   }
 
   var CLUSTERS = window.KH_CLUSTERS;
