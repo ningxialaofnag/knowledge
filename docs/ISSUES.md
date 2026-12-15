@@ -3180,4 +3180,4 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 根因 | 只有页面按钮写 `conv_sync.json`，cron/自动轮不写；自动轮没有读 `conversation.auto_sync`/`sync_interval_min`；`dsh_conv_sync` 拿不到锁时返回 0；`conv_sync.run_now` 只看 returncode；顶栏文案把服务可达写成数据实时。 |
 | 修法 | `dsh_conv_sync` 新增 `_auto_gate()`（读设置开关+间隔，失败 5 分钟重试）、`_mark_run()`（每轮实际同步写 `_run.now`/`_run.dsh` 与 `conv_auto_state`）、`sync_doubao()`；cron 改 `* * * * *`，由脚本按间隔决定，删除豆包/巴比各自固定 10 分钟 cron；`conv_sync` 新增 `_sync_lock_busy()` 探测文件锁，锁占用返回 409/忙碌；状态新增 `data_updated`、`auto`；顶栏改「服务正常」，对话页显示真实同步/数据更新时间，速率无变化写「暂无新增」。 |
 | 证据 | `tests/test_conv_auto.py` 14 项全过；`test_conv_sync_lock.py`、`test_conv_sources.py`、`test_conv_dedupe.py` 通过；`pycheck` OK 569 文件；手动 `dsh_conv_sync.py --force` 实测 13.8s/新增 2 条，状态写入 `conv_sync.json`（13:33:46）与 `conv_auto_state`；版本 0.0.69。 |
-| 状态 | 已修（0.0.69，B6；待重锚 cron+重启后做运行态验证） |
+| 状态 | 已修（0.0.69，B6；已重锚 `/etc/cron.d/trim-kb` 并重启：cron 每分钟一轮、按设置 30 分钟门控；实测 13:36:15 自动轮跑完，`/api/conv/sync/status.now_run` = `13:36:15 / auto:true / 新增1条`，`data_updated=13:36:03`，豆包/巴比/DSH 三个来源 `last_run` 同时推进；浏览器对话页显示「上次同步：2026-12-15 13:36:15」，顶栏 `liveTxt=服务正常`；`tools/ui/audit.py --quick` → FAIL:0；`pycheck` OK 569；版本 0.0.69） |
