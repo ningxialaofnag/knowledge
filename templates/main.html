@@ -1632,7 +1632,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <span class="kpi-name">知识文档</span>
               <span class="pulse-dot" style="margin-left:auto"></span>
             </div>
-            <div class="kpi-num" id="kDoc" style="color:#ff8a8a">0</div>
+            <div class="kpi-num" id="kDoc" data-initial="1" style="color:#ff8a8a">—</div>
             <div class="kpi-foot"><span class="trend" id="kDocTrend">-</span><span class="kpi-desc">在库文档</span></div>
             <div class="kpi-rate" id="docRate">暂无新增</div>
           </div>
@@ -1641,7 +1641,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <span class="kpi-ico" style="background:rgba(111,192,255,.12);color:#6fc0ff">◉</span>
               <span class="kpi-name">图谱节点</span>
             </div>
-            <div class="kpi-num" id="kNode" style="color:#6fc0ff">0</div>
+            <div class="kpi-num" id="kNode" data-initial="1" style="color:#6fc0ff">—</div>
             <div class="kpi-foot"><span class="trend" id="kNodeTrend">-</span><span class="kpi-desc">实体+概念+文档</span></div>
           </div>
           <div class="card kpi-card">
@@ -1649,7 +1649,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <span class="kpi-ico" style="background:rgba(118,224,142,.12);color:#76e08e">⇄</span>
               <span class="kpi-name">关联边数</span>
             </div>
-            <div class="kpi-num" id="kEdge" style="color:#76e08e">0</div>
+            <div class="kpi-num" id="kEdge" data-initial="1" style="color:#76e08e">—</div>
             <div class="kpi-foot"><span class="trend" id="kEdgeTrend">-</span><span class="kpi-desc">语义关系</span></div>
           </div>
           <div class="card kpi-card">
@@ -1657,7 +1657,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <span class="kpi-ico" style="background:rgba(255,223,110,.12);color:#ffdf6e">◷</span>
               <span class="kpi-name">对话记录</span>
             </div>
-            <div class="kpi-num" id="kConv" style="color:#ffdf6e">0</div>
+            <div class="kpi-num" id="kConv" data-initial="1" style="color:#ffdf6e">—</div>
             <div class="kpi-foot"><span class="trend" id="kConvTrend">-</span><span class="kpi-desc" id="kConvSub">历史对话</span></div>
           </div>
         </div>
@@ -2564,13 +2564,24 @@ function pct(a,b){b=Number(b||0);if(!b)return 0;return Math.max(0,Math.min(100,M
 function bytes(n){n=Number(n||0);if(n>=1048576)return (n/1048576).toFixed(1)+' MB';if(n>=1024)return Math.round(n/1024)+' KB';return n+' B';}
 function relTime(s){if(!s)return '-';return String(s).length>16?String(s).slice(5,16):String(s);}
 function toast(msg,type='ok'){const w=$('toastWrap');const d=document.createElement('div');d.className='toast '+type;d.textContent=msg;w.appendChild(d);setTimeout(()=>{d.style.opacity='0';d.style.transform='translateX(10px)';d.style.transition='.2s';setTimeout(()=>d.remove(),220)},3200);}
+const _API_INFLIGHT=new Map();
 async function api(path,opts={}){
   if(typeof path==='string'&&path.charAt(0)==='/'&&KB_BASE&&path.indexOf(KB_BASE+'/')!==0) path=KB_BASE+path;
-  const r=await fetch(path,opts);
-  let d=null;try{d=await r.json();}catch(e){d={ok:false,error:'回包不是合法 JSON（多半是等待太久被中间网关截断，重试一次即可）'};}
-  if(!r.ok){throw new Error(d.error||('HTTP '+r.status));}
-  if(d&&d.ok===false){throw new Error(d.error||'请求失败');}
-  return d;
+  const method=String(opts.method||'GET').toUpperCase();
+  const key=(method==='GET'&&!opts.body)?path:null;
+  if(key&&_API_INFLIGHT.has(key))return _API_INFLIGHT.get(key);
+  const p=(async()=>{
+    const r=await fetch(path,opts);
+    let d=null;try{d=await r.json();}catch(e){d={ok:false,error:'回包不是合法 JSON（多半是等待太久被中间网关截断，重试一次即可）'};}
+    if(!r.ok){throw new Error(d.error||('HTTP '+r.status));}
+    if(d&&d.ok===false){throw new Error(d.error||'请求失败');}
+    return d;
+  })();
+  if(key){
+    _API_INFLIGHT.set(key,p);
+    p.then(()=>_API_INFLIGHT.delete(key),()=>_API_INFLIGHT.delete(key));
+  }
+  return p;
 }
 function debounce(fn,ms=300){let t;return function(...a){clearTimeout(t);t=setTimeout(()=>fn.apply(this,a),ms);};}
 function animateNum(el, from, to, dur){
@@ -2628,7 +2639,7 @@ function go(id,el){
   if(id==='eval')loadEval();
   if(id==='settings'){setSubOpen(true);setSec(SET_SEC,0);loadSettings();}
   if(id==='conv')loadConvPage();
-  if(id==='dash')loadDashboard();
+  if(id==='dash'){loadStats();loadDashboard();loadIngestProgress();}
 }
 function refreshPage(){
   const id=CURRENT_PAGE;
@@ -2646,6 +2657,13 @@ function refreshPage(){
 /* =====================================================================
    全局统计 / 侧栏 / 工作台
    ===================================================================== */
+function setStatsUnavailable(err){
+  ['kDoc','kNode','kEdge','kConv'].forEach(id=>setText(id,'—'));
+  setText('kDocTrend','统计暂不可用');setText('kNodeTrend','—');setText('kEdgeTrend','—');setText('kConvTrend','—');
+  setText('kDocSub','统计数据读取失败，稍后自动重试');setText('docRate','—');
+  setText('navDocCnt','—');setText('navWikiCnt','—');
+  if(err)console.warn('stats unavailable',err);
+}
 async function loadStats(){
   try{
     S=await api('/api/stats');
@@ -2670,7 +2688,7 @@ async function loadStats(){
     renderPipeline();
   }catch(e){
     setTopLive(false);
-    console.warn(e);
+    setStatsUnavailable(e);
   }
 }
 
@@ -8901,9 +8919,12 @@ setInterval(tick,1000);
 setInterval(updateRate, 5000);
 setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='docs')refreshUnlistedCount();},20000);
 setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='wiki'&&!WLIB.key)loadLibraries();},20000);tick();
-loadStats();loadDashboard();loadIngestProgress();loadLibraries();loadAgentHistory();loadAgentArchive();loadConfigForAgent();
+/* 首屏只拉导航需要的 /api/stats；当前页的数据由 go()/深链按需加载。
+   以前不管落在哪一页都同时拉 dashboard/ingest/libraries/agent 四组接口（约 20 次请求），
+   首页还 3 秒轮询 stats —— 直接把 /api/stats 打成热点（2026-12-15 审计 UI-23）。 */
+loadStats();
 async function loadConfigForAgent(){try{const c=await api('/api/config');APP_CFG=c;applyGraphConfig(c);if(CURRENT_PAGE==='graph')syncGraphPoll();setText('agentModel',c.ai?.model||'deepseek-v4-flash');}catch(e){}}
-setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadStats();},3000);
+setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadStats();},10000);
 setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadIngestProgress();},10000);
 // 体检结论由 cron 每 30 分钟刷新一次，页面 60 秒看一次就够（别把只读接口也打成热点）
 setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadDoctor();},60000);
