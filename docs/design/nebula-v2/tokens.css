@@ -1,0 +1,97 @@
+/* 知识中枢 · 深空玻璃设计令牌 v2
+ * 仅用于设计样张与后续实现；本文件不改任何运行时代码。
+ * 七个必需令牌：--bg / --glass / --accent / --text-primary / --text-secondary / --radius / --space
+ * （--space 之外再给 2/3/4 倍间距，避免页面里散落魔法数字）
+ */
+:root {
+  /* 必需 */
+  --bg: #05070d;
+  --glass: rgba(255, 255, 255, 0.055);
+  --accent: #69e3ff;
+  --text-primary: #eaf1f6;
+  --text-secondary: #8a9aa8;
+  --radius: 16px;
+  --space: 8px;
+
+  /* 表面与边界 */
+  --bg-raised: #080b13;
+  --glass-strong: rgba(255, 255, 255, 0.078);
+  --line: rgba(255, 255, 255, 0.075);
+  --line-strong: rgba(255, 255, 255, 0.135);
+  --accent-soft: rgba(105, 227, 255, 0.13);
+  --accent-faint: rgba(105, 227, 255, 0.055);
+  --text-tertiary: #586673;
+  --selection: #f4c77d; /* 只给“当前选中”这一颗星，不作为界面主色 */
+
+  /* 图谱专用 */
+  --l0: #5c6ed0;
+  --l0-2: #6d50a8;
+  --l2: #8fe8ff;
+  --l3: #c4d1e5;
+
+  /* 排版 */
+  --font-sans: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Noto Serif CJK SC", "Songti SC", "STSong", serif;
+  --font-mono: "Noto Sans Mono CJK SC", "SFMono-Regular", Consolas, monospace;
+
+  /* 尺寸 */
+  --radius-sm: 10px;
+  --radius-pill: 999px;
+  --side: 228px;
+  --rail: 72px;
+  --space-2: calc(var(--space) * 2);
+  --space-3: calc(var(--space) * 3);
+  --space-4: calc(var(--space) * 4);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+
+button, a, input { font: inherit; color: inherit; }
+a { text-decoration: none; }
+button { border: 0; background: none; padding: 0; }
+
+.ic {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.eyebrow {
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.026));
+  border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(22px) saturate(118%);
+  backdrop-filter: blur(22px) saturate(118%);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+}
+
+::selection { background: rgba(105, 227, 255, 0.22); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}

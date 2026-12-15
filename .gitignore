@@ -53,6 +53,8 @@ runtime/
 !docs/mac/*.png
 # 打赏收款码（2026-12-13）：README 与『设置→关于』弹窗都要用，必须进仓库
 !docs/donate/*.png
+# 深空知识星云 v2 设计提案的三张终稿（仅此路径例外；参考抽帧与其它截图不入库）
+!docs/design/nebula-v2/previews/*.png
 
 # 安装器编译中间产物
 mac/installer/.build/
