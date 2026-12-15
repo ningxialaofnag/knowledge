@@ -1625,6 +1625,16 @@ linkify();
 loadSessions();
 loadSkills();
 matLoad();
+// 检索页「发给智能写作」：把来源与片段带过来，停在输入框里等用户确认后再发送。
+(function(){
+  try{
+    const p = sessionStorage.getItem('kb_agent_prompt');
+    if (!p) return;
+    sessionStorage.removeItem('kb_agent_prompt');
+    const ta = $('#input');
+    if (ta){ ta.value = p; ta.dispatchEvent(new Event('input')); ta.focus(); }
+  }catch(e){}
+})();
 </script>
 </body>
 </html>
