@@ -3236,3 +3236,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | main.html 加可读性层（正文/描述 ≥12px、次要文字提亮、手机触控 ≥40px）；KPI 改蓝色；统一 Wiki/网络采集命名；去掉彩色 emoji、用户界面 PID、agent 旧编号；星云 `paintDiag` 全部正常时不显示；agent 文件图标改中性符号。 |
 | 证据 | `tests/test_visual_copy.py` 11 项全过；`pycheck` 573 文件；版本 0.0.74。 |
 | 状态 | 已修（0.0.74，B11；待重启后跑 UI 巡检/抽查对比度） |
+
+### S-154 换机安装不顺手：没有根入口/缺模型直接退出/文档版本写死/生成 .env 未忽略（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-154 |
+| 现象 | README 首页没有一条命令的源码安装路径；`deploy/install.sh` 发现没有嵌入模型时打印三条手动命令后退出；NAS 文档把 0.0.58 写成当前版本；`deploy/install.sh` 生成的 `.env` 不在 `.gitignore` 里，自动快照会把认证口令/Key 提交进仓库。 |
+| 根因 | 安装入口只放在 deploy 子目录、README 只链接多份文档；模型下载没接入脚本；文档版本是写死的；.gitignore 漏了 `.env`。 |
+| 修法 | 新增根 `install.sh` 透传 deploy；`deploy/install.sh` 默认自动 `snapshot_download('BAAI/bge-small-zh-v1.5')` 到 `RAG_MODEL_PATH` 并校验 config.json，增加 `--skip-model-download` 离线开关；README 顶部加一条命令说明，版本表注明最近公开包；NAS/deploy 文档去掉旧版本写死；`.gitignore` 加 `.env`。 |
+| 证据 | `tests/test_install_flow.py` 14 项全过（含 `bash -n`、`--help` 透传、自动下载/跳过开关、README 一条命令、.env 不进 git）；`./deploy/install.sh --yes --skip-deps --no-start --no-cron` 实跑通过到健康检查；`pycheck` 575 文件；版本 0.0.75。 |
+| 状态 | 已修（0.0.75，B12；安装脚本已实跑，未在全新空目录重装 6GB 依赖） |

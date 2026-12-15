@@ -41,7 +41,8 @@ models/
 └── onnx/bge-small-zh-v1.5.onnx                                  # 可选（入库加速）
 ```
 
-没有模型时先下载（见项目根 `docs/STANDALONE.md` 的 P1 清单，或）：
+裸机安装默认会自动下载模型（HuggingFace 国内镜像，约 100MB）；离线机器可先按下面
+手动放好，或用 `--skip-model-download` 跳过自动下载：
 
 ```bash
 pip install modelscope
@@ -52,10 +53,12 @@ modelscope download --model AI-ModelScope/bge-small-zh-v1.5 \
 ## 二、裸机
 
 ```bash
-./deploy/install.sh              # 装依赖 + 生成 .env + 启动
+./install.sh                     # 根目录入口：建 venv/装依赖/下模型/生成 .env/启动
+./deploy/install.sh --yes        # 全默认不提问（脚本/远程执行）
 ./deploy/install.sh --systemd    # 另外装 systemd 服务（需 root）
 ./deploy/install.sh --no-start   # 只装依赖
 ./deploy/install.sh --no-cron    # 不动 crontab（默认会登记自愈/台账/开机自启）
+./deploy/install.sh --skip-model-download  # 不自动下模型（离线机）
 
 ./deploy/cron.sh status         # 三条定时任务在不在（崩了自愈/台账/开机自启）
 ./deploy/cron.sh install        # 补登记，幂等，不重复
