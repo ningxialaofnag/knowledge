@@ -3280,3 +3280,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 星链列头改玻璃计数胶囊、面包屑 `data-cb` 可点、mkNode 统一 S.hover、L2/L3/文档挂父链路；关系网加 `drawWebOrbits`（虚线旋转+光点）与中心星核/轨道，类别按钮加全库计数，`.wl` 改玻璃铭牌并在手机端限制宽度，加载改 spinner；移动端隐藏 mapctl；删除无用的 S.orbits 空置。 |
 | 证据 | `tools/ui/audit.py --quick` → `FAIL: 0`；1440 独立页 `stage.scrollWidth=clientWidth=1222`；390 标签 off=0、over=0；`c3_web_1440/390.png`、`c3_cascade_1440/390.png`；`/tmp/check_c3_interact.py` 无 pageerror。 |
 | 状态 | 已修（0.0.78，C3） |
+
+### S-158 交互反馈收口：长操作可连点、无快速跳转、编译状态露调试串（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-158 |
+| 现象 | 「运行任务 / LLM 更新 / 立即采集 / 重建关联」请求期间按钮不锁，可连点重复启动；主站无快速跳转；知识编译状态偶尔显示后台的 `exit ok=0 fail=0`。 |
+| 根因 | onclick 没有把按钮传给处理函数，函数没有忙碌态；导航只有侧栏；`compile.current` 原样进 DOM。 |
+| 修法 | 新增 `btnBusy(btn,label)`，四个长操作入口把 `this` 传入并在 finally 恢复；顶栏加 `快速跳转` 入口与 `Ctrl/⌘+K` 面板（命令优先、语义检索兜底、↑↓/Enter/Esc 键盘可达）；`compile.current` 里退出码类调试串改显示「正在收尾…」；新增 `tests/test_ux_polish.py` 24 项。 |
+| 证据 | `tests/test_ux_polish.py` 24 项全过；`tools/ui/audit.py --quick` FAIL:0；`matrix.py --widths 390,768,1440` 0 问题；`/tmp/test_cmdk.py` 打开/过滤/回车跳图谱/搜索/关闭全通过，无 pageerror。 |
+| 状态 | 已修（0.0.79，C4） |

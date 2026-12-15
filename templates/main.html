@@ -1636,6 +1636,58 @@ body.graph-page #v-nebula{height:100%}
 body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px);min-height:0;border-radius:0;background:#04070c;display:block}
 @media (max-width:900px){body.graph-page #nebulaFrame{height:calc(100vh - 54px);height:calc(100dvh - 54px)}}
 @media (max-height:480px){body.graph-page #nebulaFrame{height:calc(100vh - 46px);height:calc(100dvh - 46px)}}
+
+/* =====================================================================
+   C4 · 交互反馈：快速跳转、禁用态、按压与焦点
+   ===================================================================== */
+.btn:disabled,.btn[disabled]{opacity:.52;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+.cmdk-trigger{display:flex;align-items:center;gap:7px;height:33px;padding:0 10px;border-radius:11px;
+  border:1px solid rgba(132,160,255,.13);background:rgba(255,255,255,.035);color:#9fb5d3;font-size:11.5px;
+  transition:background .18s,border-color .18s,color .18s,transform .18s,box-shadow .18s}
+.cmdk-trigger .ci{font-size:14px;color:#8fa8c9}
+.cmdk-trigger:hover{background:rgba(106,168,255,.10);border-color:rgba(106,168,255,.34);color:#e8f2ff;
+  transform:translateY(-1px);box-shadow:0 0 22px -10px rgba(106,168,255,.6)}
+.cmdk-trigger:active{transform:scale(.97)}
+.cmdk-trigger kbd{font-family:inherit;font-size:9.5px;padding:1px 5px;border-radius:5px;
+  border:1px solid rgba(132,160,255,.16);background:rgba(4,9,20,.45);color:#7f98b8}
+@media (max-width:900px){.cmdk-trigger{display:none}}
+.cmdk-mask{position:fixed;inset:0;z-index:260;display:none;align-items:flex-start;justify-content:center;
+  padding:12vh 18px 20px;background:rgba(2,6,14,.62);-webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-filter:blur(10px) saturate(1.1)}
+.cmdk-mask.show{display:flex}
+.cmdk{width:min(680px,94vw);max-height:min(72vh,640px);display:flex;flex-direction:column;overflow:hidden;
+  border-radius:20px;border:1px solid rgba(132,160,255,.18);
+  background:linear-gradient(180deg,rgba(16,28,52,.98),rgba(8,16,32,.985));
+  box-shadow:0 44px 130px -30px rgba(0,0,0,.98),inset 0 1px 0 rgba(255,255,255,.07);
+  animation:cmdkIn .18s cubic-bezier(.2,.8,.2,1)}
+@keyframes cmdkIn{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:none}}
+.cmdk-hd{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid rgba(132,160,255,.10)}
+.cmdk-hd .cmdk-ico{font-size:16px;color:#8fb0d8}
+.cmdk-hd input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:#edf4ff;font-size:15px;
+  font-family:inherit;letter-spacing:.1px}
+.cmdk-hd input::placeholder{color:#7d94b8}
+.cmdk-hd input:focus-visible{outline:none}
+.cmdk-hd kbd{font-family:inherit;font-size:9.5px;padding:2px 6px;border-radius:5px;border:1px solid rgba(132,160,255,.16);
+  background:rgba(4,9,20,.45);color:#7f98b8}
+.cmdk-list{flex:1;min-height:0;overflow-y:auto;padding:8px}
+.cmdk-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;cursor:pointer;
+  color:#b8cee9;transition:background .14s,transform .14s,box-shadow .14s}
+.cmdk-item:hover,.cmdk-item.on{background:linear-gradient(90deg,rgba(95,150,255,.17),rgba(124,108,255,.07));
+  color:#fff;box-shadow:inset 0 0 0 1px rgba(132,178,255,.18)}
+.cmdk-item.on{transform:translateX(2px)}
+.cmdk-item .ic{width:34px;height:34px;flex:0 0 auto;border-radius:10px;display:grid;place-items:center;
+  background:linear-gradient(135deg,rgba(106,168,255,.18),rgba(124,108,255,.12));
+  border:1px solid rgba(132,160,255,.14);color:#a9c9ff;font-size:15px}
+.cmdk-item .txt{flex:1;min-width:0}
+.cmdk-item .tt{font-size:13px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmdk-item .ss{font-size:11px;color:#8fa6c6;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmdk-item.on .ss,.cmdk-item:hover .ss{color:#a9c2e2}
+.cmdk-item .go{font-size:10.5px;color:#7390b3;flex:0 0 auto}
+.cmdk-empty{color:#8fa6c6;text-align:center;padding:28px 16px;font-size:12px;line-height:1.8}
+.cmdk-ft{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:9px 16px;border-top:1px solid rgba(132,160,255,.10);
+  color:#6f87a8;font-size:10.5px}
+.cmdk-ft kbd{font-family:inherit;font-size:9px;padding:0 4px;border-radius:4px;border:1px solid rgba(132,160,255,.14);
+  background:rgba(4,9,20,.45);color:#8fa8c9}
+@media (max-width:900px){.cmdk-mask{padding:8vh 10px 12px}.cmdk{max-height:78vh;border-radius:16px}.cmdk-ft{font-size:9.5px;gap:10px}}
 </style>
 </head>
 <body>
@@ -1706,6 +1758,7 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
       <div class="top-title"><h1 id="pageTitle">智能写作</h1><p id="pageSub">AI 写作 · 审稿</p></div>
       <div class="top-sp"></div>
       <div class="top-actions">
+        <button class="cmdk-trigger" onclick="openCmdk()" title="快速跳转（Ctrl/⌘ + K）"><span class="ci">⌕</span><span class="ct">快速跳转</span><kbd>⌘K</kbd></button>
         <div class="live" id="liveBox"><span class="pulse"></span><span id="liveTxt">服务正常</span></div>
         <button class="icon-btn" title="刷新当前页" onclick="refreshPage()">⟳</button>
         <button class="icon-btn" title="打开语义检索" onclick="go('search',document.querySelector('[data-page=search]'))">⌕</button>
@@ -2162,10 +2215,10 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
           <div class="card">
             <div class="card-hd"><h3><span class="bar"></span>手动执行</h3><span class="sub" id="taskHint">后台跑，不耽误你干别的</span></div>
             <div class="task-btns">
-              <button class="btn" onclick="runTask('sync_conv')">◷ 同步对话</button>
-              <button class="btn" onclick="runTask('process_inbox')">⇧ 处理收件箱</button>
-              <button class="btn" onclick="runTask('gen_kpages',50)">▥ 生成知识页 50</button>
-              <button class="btn" onclick="runTask('compile_docs',30)">▤ 编译文档 30</button>
+              <button class="btn" onclick="runTask('sync_conv',0,this)">◷ 同步对话</button>
+              <button class="btn" onclick="runTask('process_inbox',0,this)">⇧ 处理收件箱</button>
+              <button class="btn" onclick="runTask('gen_kpages',50,this)">▥ 生成知识页 50</button>
+              <button class="btn" onclick="runTask('compile_docs',30,this)">▤ 编译文档 30</button>
             </div>
             <div id="taskStatus" style="margin-top:8px;font-size:11px;color:var(--dim);line-height:1.9"></div>
           </div>
@@ -2504,7 +2557,7 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
           <div class="sp-head">
             <div><h2>网络采集</h2><p>每个库从哪采、采什么、多久采一次 · 改完保存就对这一库生效</p></div>
             <div class="sp-act">
-              <button class="btn sm" onclick="extRun('')">▶ 立即采集全部</button>
+              <button class="btn sm" onclick="extRun('',this)">▶ 立即采集全部</button>
               <button class="btn sm" onclick="openExtlib()">打开采集库 · 审核</button>
             </div>
           </div>
@@ -2565,6 +2618,18 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
     <div class="modal-hd"><h3 id="modalTitle">详情</h3><button onclick="closeModal()">✕</button></div>
     <div class="modal-body" id="modalBody"></div>
     <div class="modal-ft" id="modalFt"><button class="btn" onclick="closeModal()">关闭</button></div>
+  </div>
+</div>
+<!-- 快速跳转：Ctrl/⌘+K。页面 + 语义检索都在一个面板里，键盘可达 -->
+<div class="cmdk-mask" id="cmdkMask" onclick="if(event.target===this)closeCmdk()" role="dialog" aria-modal="true" aria-label="快速跳转">
+  <div class="cmdk">
+    <div class="cmdk-hd">
+      <span class="cmdk-ico">⌕</span>
+      <input id="cmdkInput" placeholder="跳到页面，或输入关键词搜索知识库…" autocomplete="off" spellcheck="false" aria-label="快速跳转搜索">
+      <kbd>Esc</kbd>
+    </div>
+    <div class="cmdk-list" id="cmdkList"></div>
+    <div class="cmdk-ft"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> 唤起</span></div>
   </div>
 </div>
 <!-- 交付物在线预览：远程/微信里下载常被拦，所以给「就在这一页看」的入口 -->
@@ -2699,6 +2764,13 @@ function pct(a,b){b=Number(b||0);if(!b)return 0;return Math.max(0,Math.min(100,M
 function bytes(n){n=Number(n||0);if(n>=1048576)return (n/1048576).toFixed(1)+' MB';if(n>=1024)return Math.round(n/1024)+' KB';return n+' B';}
 function relTime(s){if(!s)return '-';return String(s).length>16?String(s).slice(5,16):String(s);}
 function toast(msg,type='ok'){const w=$('toastWrap');const d=document.createElement('div');d.className='toast '+type;d.textContent=msg;w.appendChild(d);setTimeout(()=>{d.style.opacity='0';d.style.transform='translateX(10px)';d.style.transition='.2s';setTimeout(()=>d.remove(),220)},3200);}
+/* 长操作按下后先锁住按钮，避免连点重复启动；返回 restore 供 finally 调用 */
+function btnBusy(btn,label){
+  if(!btn)return ()=>{};
+  const oldTxt=btn.textContent, oldDis=btn.disabled;
+  btn.disabled=true; if(label)btn.textContent=label;
+  return ()=>{ if(!btn||!btn.parentNode)return; btn.disabled=oldDis; btn.textContent=oldTxt; };
+}
 const _API_INFLIGHT=new Map();
 async function api(path,opts={}){
   if(typeof path==='string'&&path.charAt(0)==='/'&&KB_BASE&&path.indexOf(KB_BASE+'/')!==0) path=KB_BASE+path;
@@ -2913,7 +2985,11 @@ function renderIngest(p){
       if(c.running){
         let s='· 正在编';
         if(c.total_now) s+='第 '+c.done_now+'/'+c.total_now+' 份';
-        else if(c.current) s+=esc(c.current);
+        else if(c.current){
+          // 后台脚本的收尾输出（exit/ok=/fail=）不是给用户看的状态文案
+          const raw=String(c.current).trim();
+          s=/exit|ok=|fail=/i.test(raw)?'· 正在收尾…':s+' '+esc(raw.length>40?raw.slice(0,38)+'…':raw);
+        }
         const extra=[];
         if(c.ok_now) extra.push('成功 '+nfmt(c.ok_now));
         if(c.fail_now) extra.push('失败 '+nfmt(c.fail_now));
@@ -4086,7 +4162,7 @@ function renderLibGrid(){
       </div>
       <div class="lib-foot">${pills}<span class="sp"></span>
         <button class="btn sm primary" onclick="openLib('${l.key}')">进入</button>
-        <button class="btn sm" onclick="libRefresh('${l.key}','update')" title="${esc(l.refresh_hint||'')}">${LIB_EXT_KEY(l.key)?'立即采集':'LLM 更新'}</button>
+        <button class="btn sm" onclick="libRefresh('${l.key}','update',this)" title="${esc(l.refresh_hint||'')}">${LIB_EXT_KEY(l.key)?'立即采集':'LLM 更新'}</button>
       </div>
     </div>`;
   }).join('');
@@ -4102,8 +4178,8 @@ async function openLib(key){
   setText('libName',item.name);
   setText('libMeta',`${nfmt(item.docs)} ${key==='conv'?'天':'文档'} · ${nfmt(item.chunks)} ${key==='conv'?'条消息':'知识块'} · ${nfmt(item.pages)} 页面`);
   $('libActs').innerHTML=`
-    <button class="btn sm" onclick="libRefresh('${key}','update')">${LIB_EXT_KEY(key)?'立即采集':'LLM 更新'}</button>
-    ${(key==='private'||key==='conv')?`<button class="btn sm" onclick="libRefresh('${key}','links')" title="让 LLM 重新梳理页面之间的关联关系">重建关联</button>`:''}
+    <button class="btn sm" onclick="libRefresh('${key}','update',this)">${LIB_EXT_KEY(key)?'立即采集':'LLM 更新'}</button>
+    ${(key==='private'||key==='conv')?`<button class="btn sm" onclick="libRefresh('${key}','links',this)" title="让 LLM 重新梳理页面之间的关联关系">重建关联</button>`:''}
     ${key==='private'?`<button class="btn sm" onclick="go('docs',document.querySelector('[data-page=docs]'))">文档增删</button>`:''}
     ${key==='work'?`<button class="btn sm" onclick="loadLibWork()">刷新</button>`:''}
     ${LIB_EXT_KEY(key)?`<button class="btn sm" onclick="go('extlib',document.querySelector('[data-page=extlib]'))">网络采集与审核</button>`:''}`;
@@ -4360,7 +4436,8 @@ function copySourcePath(enc){
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(()=>toast('来源路径已复制','ok')).catch(()=>toast('复制失败','err'));}
   else openModal('来源路径','<span class="mono" style="font-size:10.5px">'+esc(text)+'</span>');
 }
-async function libRefresh(key,mode){
+async function libRefresh(key,mode,btn){
+  const restore=btnBusy(btn, mode==='links'?'重建中…':'启动中…');
   try{
     await api('/api/libraries/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,mode})});
     toast(mode==='links'?'已开始重建关联关系，稍后自动刷新':'已开始更新，完成后页面自动刷新','ok');
@@ -4373,6 +4450,7 @@ async function libRefresh(key,mode){
       if(n>=18){clearInterval(LIBPOLL);LIBPOLL=null;}
     },10000);
   }catch(e){toast('启动失败：'+e.message,'err');}
+  finally{restore();}
 }
 function openWikiById(id){
   go('wiki',document.querySelector('[data-page=wiki]'));
@@ -8429,7 +8507,8 @@ async function loadTaskStatus(){
     $('taskStatus').innerHTML=html;
   }catch(e){}
 }
-async function runTask(task,limit){
+async function runTask(task,limit,btn){
+  const restore=btnBusy(btn,'启动中…');
   const st=$('taskStatus');if(st)st.innerHTML='<span style="color:#ffd43b">正在启动任务...</span>';
   try{
     const body={task};if(limit)body.limit=limit;
@@ -8437,6 +8516,7 @@ async function runTask(task,limit){
     if(st)st.innerHTML=`<span style="color:#51cf66">✓ 任务已启动：${esc(r.task)} · 后台运行</span>`;
     toast('任务已启动：'+r.task,'ok');setTimeout(loadTaskStatus,800);
   }catch(e){if(st)st.innerHTML=`<span style="color:#ff6b6b">启动失败：${esc(e.message)}</span>`;toast('启动失败：'+e.message,'err');}
+  finally{restore();}
 }
 /* =====================================================================
    文件上传（设置页）：电脑里的文件 / 文件夹
@@ -8753,7 +8833,7 @@ function extCardSch(cat){
       :'<div class="set-row"><div class="set-label">时间</div><div class="set-control"><select data-sel="hour" style="width:78px">'+h+'</select><span style="color:var(--dim2)">:</span><select data-sel="minute" style="width:78px">'+m+'</select></div></div>')
     +'<div class="ext-kv" style="margin-top:10px"><div><span>上次采集</span><b>'+last+'</b></div><div><span>下次预计</span><b>'+next+'</b></div></div>'
     +'<div style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap">'
-      +'<button class="btn sm" onclick="extRun(\''+esc(cat.key)+'\')">只采「'+esc(cat.name)+'」</button>'
+      +'<button class="btn sm" onclick="extRun(\''+esc(cat.key)+'\',this)">只采「'+esc(cat.name)+'」</button>'
       +'<button class="btn sm" onclick="openExtlib()">去看采集记录</button>'
     +'</div>'
     +'</div>';
@@ -8883,13 +8963,15 @@ async function extSave(){
     toast('网络采集已保存，下一轮按新口径执行','ok');
   }catch(e){toast('保存失败：'+e.message,'err');}
 }
-async function extRun(cat){
+async function extRun(cat,btn){
   const c=cat?extCat(cat):null;
+  const restore=btnBusy(btn,'启动中…');
   try{
     const r=await xpost('/api/extlib/run',cat?{categories:[cat]}:{});
     if(r&&r.started===false)toast('已有采集任务在运行，等它结束','err');
     else toast(c?('已开始采集「'+c.name+'」，进度看「打开采集库」'):'已开始采集全部库，进度看「打开采集库」','ok');
   }catch(e){toast('启动失败：'+e.message,'err');}
+  finally{restore();}
 }
 function convReset(){
   CONV_SRC='';
@@ -9257,6 +9339,78 @@ document.addEventListener('click',function(e){
     setTimeout(closeSide,80);
 });
 window.addEventListener('resize',function(){if(window.innerWidth>900){closeSide();closeAgentPanels();}});
+/* ================= 快速跳转（Ctrl/⌘ + K） ================= */
+(function(){
+  const CMDS=[
+    {k:'dash',ic:'◈',t:'知识概览',s:'入库进度 · 文档/知识块 · 系统体检',keys:'dash overview 概览 首页'},
+    {k:'agent',ic:'✦',t:'智能写作 / 办公助手',s:'对话 · 素材 · 写作 · 出文件',keys:'agent chat 写作 对话 助手 办公',href:true},
+    {k:'search',ic:'⌕',t:'语义检索',s:'向量 + BM25，查原文片段',keys:'search 检索 搜索'},
+    {k:'docs',ic:'▤',t:'文档管理',s:'上传 / 同步 / 下架 / 入库状态',keys:'docs 文档 文件 上传'},
+    {k:'wiki',ic:'▥',t:'Wiki 知识库',s:'私有 / 标准 / 文献 / 对话库',keys:'wiki 知识库 页面'},
+    {k:'nebula',ic:'◉',t:'知识图谱',s:'星云首页 · 层级星链 · 关系网',keys:'graph nebula 图谱 星云 关系'},
+    {k:'conv',ic:'◷',t:'对话记录',s:'豆包 / 巴比 / DSH 归档',keys:'conv 对话 聊天 归档'},
+    {k:'eval',ic:'◫',t:'评估与优化',s:'质量 · 覆盖 · 体检',keys:'eval 评估 优化'},
+    {k:'extlib',ic:'⇩',t:'外部采集库',s:'已采内容 · 审核 · 归档',keys:'extlib 外部 采集 网络'},
+    {k:'settings',ic:'⚙',t:'系统设置',s:'模型 / 目录 / 采集 / 同步 / 关于',keys:'settings 设置 配置 模型'},
+  ];
+  const mask=$('cmdkMask'), input=$('cmdkInput'), listEl=$('cmdkList');
+  if(!mask||!input||!listEl)return;
+  let items=[], idx=0;
+  const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+  function run(c){
+    closeCmdk();
+    if(!c)return;
+    if(c.run){c.run();return;}
+    if(c.href){location.href=KB_BASE+'/agent';return;}
+    if(c.k==='nebula'){APP_NB_VIEW='graph';go('nebula',document.querySelector('.nav-item[data-page="nebula"]'));return;}
+    if(c.k==='extlib'){openExtlib();return;}
+    go(c.k,document.querySelector('.nav-item[data-page="'+c.k+'"]'));
+    if(c.k==='search')setTimeout(()=>{const q=$('q');if(q){q.focus();q.select();}},60);
+  }
+  function fill(){
+    const q=norm(input.value);
+    let list=CMDS.filter(c=>!q||q.split(' ').every(tok=>norm(c.t+' '+c.s+' '+c.keys).includes(tok)));
+    if(q){
+      const sc=c=>{const t=norm(c.t),ks=norm(c.keys||'');
+        return t===q?0:t.startsWith(q)?1:t.includes(q)?2:ks.includes(q)?3:4;};
+      list=list.map((c,i)=>({c,i})).sort((a,b)=>sc(a.c)-sc(b.c)||a.i-b.i).map(x=>x.c);
+      // 命令优先、检索兜底：输入“图谱”回车先跳页面；只有想搜原文时才选最后一条
+      list.push({
+        ic:'⌕',t:'搜索知识库：'+input.value.trim(),s:'在全部知识库中检索这段文字',keys:'',
+        run:()=>{ const qq=input.value.trim(); go('search',document.querySelector('.nav-item[data-page="search"]'));
+          setTimeout(()=>{const el=$('q');if(el){el.value=qq;el.focus();}searchRun(qq);},60); }
+      });
+    }
+    items=list.slice(0,9);
+    if(idx>=items.length)idx=Math.max(0,items.length-1);
+    listEl.innerHTML=items.length?items.map((c,i)=>
+      `<div class="cmdk-item${i===idx?' on':''}" data-i="${i}">
+        <span class="ic">${c.ic}</span><span class="txt"><div class="tt">${esc(c.t)}</div><div class="ss">${esc(c.s)}</div></span>
+        <span class="go">${c.href||c.k?'↵ 打开':'↵ 检索'}</span></div>`).join('')
+      :'<div class="cmdk-empty">没有匹配的页面。<br>输入关键词可直接在全部知识库中检索。</div>';
+  }
+  function openCmdk(init){
+    if(mask.classList.contains('show'))return;
+    if(document.querySelector('.modal-mask.show,#outView.show'))return;
+    mask.classList.add('show'); input.value=init||''; idx=0; fill();
+    setTimeout(()=>{input.focus();input.select();},10);
+  }
+  function closeCmdk(){ mask.classList.remove('show'); }
+  listEl.addEventListener('click',e=>{const it=e.target.closest('.cmdk-item');if(it)run(items[+it.dataset.i]);});
+  input.addEventListener('input',()=>{idx=0;fill();});
+  input.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'){e.preventDefault();if(items.length){idx=(idx+1)%items.length;fill();}}
+    else if(e.key==='ArrowUp'){e.preventDefault();if(items.length){idx=(idx-1+items.length)%items.length;fill();}}
+    else if(e.key==='Enter'){e.preventDefault();if(items[idx])run(items[idx]);}
+    else if(e.key==='Escape'){e.preventDefault();closeCmdk();}
+  });
+  document.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==='k'||e.key==='K')){e.preventDefault();openCmdk();}
+    else if(e.key==='Escape'&&mask.classList.contains('show'))closeCmdk();
+  });
+  window.openCmdk=openCmdk; window.closeCmdk=closeCmdk;
+})();
+
 /* 深链：/?page=docs 直接落到某一页（知识图谱页左侧浮层菜单用；主程序内导航仍走 go()） */
 (function(){try{
   var p=new URLSearchParams(location.search).get('page');
