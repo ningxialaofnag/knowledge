@@ -3302,3 +3302,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 重做 `docs/design/constellation-v1/`：L0 默认只留核心、轨道、五个星团；星团挂在各自的椭圆轨道上并缓慢漂移；默认 `beam=0`，悬停才亮一根、聚焦只亮选中那根；L1 把选中星团拉近并让扇形光丝从星团根节点展开；L2 进入文档星团内部，核心退到画外，局部轨道/尘场与文章卡从星团方向析出；删除 `motion.css`，由 `focus.css` 接管。 |
 | 证据 | 三视角 1440×900 无头渲染 `console 0 error / pageerror 0`；状态 `beams=[0,0,0,0,0]`（总览）与 `[0.84,0,0,0,0]`（文档聚焦）；扇形锚点 `(413.72,473.16)` = 星团 `(360,470)` + 根节点 `(34,2)×1.58`；文库 `selected=documents, localOrbit=.62`；点击/键盘/暂停/减少动效/历史栈通过；三张静帧与 18.9s 动态预览已重录；`tools/ui/audit.py --quick` → `FAIL: 0`。 |
 | 状态 | 已修（设计稿 v2，2026-12-15；未接运行页） |
+
+### S-160 知识宇宙 v2.1 微调：标签/连梁/文库/侧栏/减少动效（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-160 |
+| 现象 | L0 星团标签常驻、文字压过星空；总览连梁默认 0、切换星团时旧光丝会瞬移；L2 仍是厚卡 + 指标条 + 右侧分析叠层，没有节点上限；没有显式「减少动效」开关；图例/统计/问答不在可折叠侧栏。 |
+| 根因 | 三个焦距虽然共用 state，但标签/侧栏/文库仍沿用静态稿的常驻 DOM；文档数没有归一化规则；减少动效只读 `prefers-reduced-motion`；换星团没有分层淡出，旧线会和新线同帧。 |
+| 修法 | `universe.js`：`.cluster-tag` 默认隐藏仅悬停/聚焦显示；总览梁 `.10`、悬停 +`.22`、L1 `.84`；`fanGhost` + `fanSwitchStart` + `clusterSwitchFrom` 做旧梁/旧丝 34–36% 淡尽、新层 46% 后出现；L1 非选中星团目标 opacity 0；`updateTransition` 完成补 `needsRedraw`。L2：删除白底厚卡/指标覆盖条/分析覆盖层，文档节点改为沿 `docOrbitPos()` 局部轨道排布的星体，`aggregateDocuments()` 按上限 6/6/4 自动聚合；`setDocData()` 预留真实 API 输入。新增 `#reduce` 与 `?reduce=1`，运动时间 ×0.24、尾迹/流光简化，`TRANSITION_MS=1150` 统一镜头。图例/统计/分析/静态问答收进 `#insight-panel`，默认 inert，按钮唤出。 |
+| 证据 | 冻结 `motionTime=5.0` 的总览 Canvas SHA-256；3 轮快速 `focus→focus→library→focus→overview` 后同时间重取哈希一致（`900fada53260dbc4205c3259…`），`transitions=0`、`fan=ghost:false/switching:false`、CSS running animations 0、console/pageerror 0；总览 `beams=[.10×5]`、文档聚焦 `[.84,0,0,0,0]`、扇形锚点 `(413.72,473.16)`；`?reduce=1` 下 `reduced=true/paused=false`、drawBeam/drawFan 收到 `reduced=true`、侧栏/问答/聚焦可用；500 篇/20 类输入→6 节点、2.6ms、零包围盒重叠；`tools/ui/audit.py --quick` → `== FAIL: 0 ==`；六张静帧与 30.8s MP4/720×450 WebP 已重录。 |
+| 状态 | 已修（设计稿 v2.1；两项优先验证通过；未接运行页，运行版本仍 0.0.79） |
