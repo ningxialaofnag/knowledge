@@ -1,0 +1,319 @@
+/* 知识中枢 · 连续聚焦知识宇宙（2026-12-15 v2.1）
+ * 在 ui.css 之上只重写「焦距」：L0 只看核心/轨道/星团，L1 聚焦一个星团，
+ * L2 进入文档星团内部。图例/统计/分析/问答默认收在右侧观测栏，星团标签悬停才出现。
+ */
+* { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* ── 三档焦距：不是三张页面，是同一个场景的三种可见层 ────────────── */
+.view-pane {
+  position: absolute; inset: 0;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .46s ease, visibility 0s linear .48s;
+}
+body[data-view="overview"] .view-pane[data-pane="overview"],
+body[data-view="focus"] .view-pane[data-pane="focus"],
+body[data-view="library"] .view-pane[data-pane="library"] {
+  opacity: 1; visibility: visible;
+  transition: opacity .56s ease, visibility 0s linear 0s;
+}
+body.is-booting .view-pane { transition: none !important; }
+
+/* ── 顶栏与面包屑 ───────────────────────────────────────────────── */
+.breadcrumb { pointer-events: auto; }
+.breadcrumb a { color: rgba(240,236,226,.46); transition: color .2s ease; }
+.breadcrumb a:hover { color: rgba(250,244,230,.86); }
+.breadcrumb a:focus-visible { outline: 1px solid rgba(255,236,199,.5); outline-offset: 3px; border-radius: 4px; }
+.breadcrumb b { color: rgba(249,243,229,.78); }
+
+/* ── L0 · 深空总览：只留核心、轨道、星团和轻标签 ─────────────────── */
+.hero-min { left: 40px; top: 104px; width: 430px; z-index: 35; }
+.hero-min h1 { font-size: 33px; margin-top: 14px; }
+.hero-min .hero-en { margin-top: 9px; }
+.hero-min .hero-counts { margin-top: 17px; }
+.hero-min .hero-hint { margin-top: 8px; }
+
+.cluster-tags { position: absolute; inset: 0; z-index: 42; pointer-events: none; }
+.cluster-tag {
+  position: absolute; left: 0; top: 0; transform: translate(-50%, 0);
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 4px 8px; border-radius: 999px; border: 1px solid transparent;
+  background: rgba(2,3,4,.20); color: rgba(246,242,232,.78);
+  font: 10.2px/1 var(--sans); letter-spacing: .055em; white-space: nowrap;
+  pointer-events: none; cursor: pointer;
+  opacity: 0;
+  text-shadow: 0 1px 8px rgba(0,0,0,.9), 0 0 20px rgba(0,0,0,.75);
+  transition: opacity .22s ease, color .24s ease, border-color .24s ease, background .24s ease, box-shadow .24s ease;
+  will-change: left, top;
+}
+.cluster-tag:hover, .cluster-tag:focus-visible, .cluster-tag.is-hovered {
+  opacity: 1; pointer-events: auto;
+  color: rgba(255,247,226,.98);
+  border-color: rgba(255,235,198,.16);
+  background: rgba(4,5,6,.54);
+  box-shadow: 0 0 24px rgba(255,220,160,.06);
+}
+.cluster-tag:focus-visible { outline: 1px solid rgba(255,236,199,.52); outline-offset: 2px; }
+.ct-dot { width: 5px; height: 5px; border-radius: 50%; flex: 0 0 auto; background: var(--cc, #f2d18a); box-shadow: 0 0 8px var(--cc, #f2d18a); }
+.ct-name { font-weight: 400; }
+.ct-count { color: rgba(240,236,226,.38); font: 7.2px/1 var(--mono); letter-spacing: .01em; }
+
+/* ── L1 · 星团引力场：左侧被拉近的星团，右侧扇形关系 ─────────────── */
+.view-focus .fan-list { left: 792px; top: 184px; width: 574px; }
+.fan-list-head { color: rgba(240,236,226,.34); }
+.fan-list-head b { color: rgba(248,243,232,.66); font-weight: 400; letter-spacing: .08em; }
+.fan-list-head em { margin-left: 4px; }
+
+.cluster-rail {
+  position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 58;
+  display: flex; align-items: center; gap: 3px; padding: 3px; pointer-events: auto;
+  border-radius: 999px; border: 1px solid rgba(255,255,255,.06);
+  background: rgba(5,6,8,.62);
+  box-shadow: 0 18px 44px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.035);
+}
+.rail-item {
+  height: 36px; padding: 0 14px; display: inline-flex; align-items: center; gap: 7px;
+  border-radius: 999px; cursor: pointer; white-space: nowrap;
+  color: rgba(240,236,226,.38); font-size: 9px; letter-spacing: .05em;
+  transition: color .24s ease, background .24s ease, box-shadow .24s ease;
+}
+.rail-item:hover { color: rgba(249,243,230,.76); }
+.rail-item.is-selected {
+  color: rgba(255,247,228,.97);
+  background: radial-gradient(ellipse at 50% 28%, rgba(255,226,170,.14), rgba(255,255,255,.015) 74%);
+  box-shadow: inset 0 0 0 1px rgba(255,236,199,.10), 0 0 26px rgba(255,218,158,.05);
+}
+.rail-item:focus-visible { outline: 1px solid rgba(255,236,199,.52); outline-offset: 2px; }
+.rail-dot { width: 5px; height: 5px; border-radius: 50%; flex: 0 0 auto; background: rgba(255,225,164,.44); }
+.rail-item.is-selected .rail-dot { background: var(--cc, #f2d18a); box-shadow: 0 0 9px var(--cc, #f2d18a); }
+.rail-count { color: rgba(240,236,226,.28); font: 7px/1 var(--mono); }
+.rail-item.is-selected .rail-count { color: rgba(242,209,138,.68); }
+
+/* ── L2 · 星团内部：文档星体顺着局部轨道排布 ─────────────────────── */
+.library-hero { left: 552px; top: 106px; width: 812px; }
+.library-hero h1 { font-size: 33px; margin-top: 12px; }
+.library-hero .sub { margin-top: 8px; }
+.doc-summary {
+  margin: 11px 0 0; color: rgba(242,209,138,.50);
+  font: 7.4px/1.4 var(--mono); letter-spacing: .06em;
+}
+
+.doc-field { position: absolute; inset: 0; z-index: 31; pointer-events: none; }
+.doc-node {
+  position: absolute; width: 184px; min-height: 50px;
+  transform: translate(-50%, -50%);
+  display: flex; align-items: center; gap: 9px;
+  padding: 5px 13px 5px 5px;
+  border: 0; border-radius: 999px;
+  background:
+    radial-gradient(120% 190% at 2% 50%, rgba(255,231,181,.18), rgba(9,10,11,.44) 40%, rgba(9,10,11,.03) 80%),
+    radial-gradient(70% 120% at 100% 50%, rgba(255,209,140,.055), transparent 72%);
+  color: inherit; text-align: left; pointer-events: auto; cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(255,235,200,.035);
+  transition: background .28s ease, box-shadow .28s ease, transform .28s ease;
+}
+.doc-node:hover, .doc-node:focus-visible, .doc-node.is-linked {
+  transform: translate(-50%, -50%) translateY(-2px);
+  background:
+    radial-gradient(120% 190% at 2% 50%, rgba(255,231,181,.30), rgba(9,10,11,.54) 43%, rgba(9,10,11,.04) 82%),
+    radial-gradient(70% 120% at 100% 50%, rgba(255,209,140,.09), transparent 72%);
+  box-shadow: inset 0 0 0 1px rgba(255,235,200,.075), 0 0 28px -12px rgba(255,207,132,.45);
+}
+.doc-node.is-selected {
+  background:
+    radial-gradient(120% 190% at 2% 50%, rgba(255,231,181,.34), rgba(9,10,11,.56) 44%, rgba(9,10,11,.04) 83%),
+    radial-gradient(70% 120% at 100% 50%, rgba(255,209,140,.10), transparent 72%);
+  box-shadow: inset 0 0 0 1px rgba(255,235,200,.16), 0 0 30px -10px rgba(255,207,132,.50);
+}
+.doc-node:focus-visible { outline: 1px solid rgba(255,236,199,.52); outline-offset: 3px; }
+.doc-star {
+  position: relative; width: 27px; height: 27px; flex: 0 0 auto; border-radius: 50%;
+  background:
+    radial-gradient(circle at 36% 31%, #fff7e2 0%, #ffd58d 20%, #bc773d 45%, #2b160b 76%, #090604 100%);
+  box-shadow: 0 0 17px rgba(255,202,126,.46), inset -4px -5px 8px rgba(20,8,2,.6);
+}
+.doc-star::before {
+  content: ""; position: absolute; inset: -6px -9px; border-radius: 50%;
+  border: 1px solid rgba(255,225,174,.14);
+  transform: rotate(-24deg) scaleY(.52);
+}
+.doc-node.is-aggregate .doc-star {
+  background:
+    radial-gradient(circle at 36% 31%, #fff7e2 0%, #ffd58d 18%, transparent 38%),
+    radial-gradient(circle at 67% 61%, rgba(255,213,146,.92) 0 13%, transparent 15%),
+    radial-gradient(circle at 25% 67%, rgba(255,224,172,.52) 0 6%, transparent 8%),
+    radial-gradient(circle at 50% 50%, #714324 0%, #2a1509 56%, #090604 100%);
+  box-shadow: 0 0 18px rgba(255,202,126,.39), inset 0 0 0 1px rgba(255,228,183,.14);
+}
+.doc-copy { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.doc-title {
+  display: block; color: rgba(249,243,229,.88); font-size: 11px; line-height: 1.32;
+  letter-spacing: .025em; text-shadow: 0 1px 10px rgba(0,0,0,.8);
+}
+.doc-meta {
+  display: block; margin-top: 3px; color: rgba(240,236,226,.34);
+  font: 6.7px/1.25 var(--mono); letter-spacing: .015em; white-space: nowrap;
+}
+.doc-count {
+  flex: 0 0 auto; text-align: right; color: rgba(255,221,164,.72);
+  font: 11px/1 var(--mono); letter-spacing: .01em;
+}
+.doc-count em { display: block; margin-top: 3px; color: rgba(240,236,226,.23); font-size: 6px; font-style: normal; letter-spacing: .08em; }
+
+.library-caption {
+  position: absolute; left: 30px; bottom: 30px; z-index: 36;
+  display: flex; align-items: baseline; gap: 10px;
+  color: rgba(246,240,228,.70); font-size: 9px; letter-spacing: .08em;
+  text-shadow: 0 1px 12px rgba(0,0,0,.8);
+}
+.library-caption em { color: rgba(240,236,226,.27); font: 6.4px/1 var(--mono); letter-spacing: .1em; }
+
+/* L2 只让标题入场；文档星体本身靠轨道定位，不做整块浮层硬切。 */
+body[data-view="library"] .library-hero {
+  animation: paneRise .74s cubic-bezier(.22,.8,.22,1) backwards;
+}
+body[data-view="library"] .library-hero { animation-delay: .10s; }
+body[data-view="focus"] .fan-list { animation: paneRise .68s cubic-bezier(.22,.8,.22,1) backwards; animation-delay: .38s; }
+body[data-view="focus"] .cluster-rail { animation: railRise .66s cubic-bezier(.22,.8,.22,1) backwards; animation-delay: .48s; }
+
+@keyframes paneRise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes railRise {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+/* 指标条只做轻微生长 */
+.metric { position: relative; overflow: hidden; }
+.metric::after {
+  content: ""; position: absolute; left: 22px; right: 22px; bottom: 2px; height: 1px;
+  transform-origin: left center; transform: scaleX(0);
+  background: linear-gradient(90deg, rgba(255,226,170,0), rgba(255,226,170,.46), rgba(255,226,170,0));
+  opacity: 0; pointer-events: none;
+}
+body.is-panel-open .metric::after { animation: metricGrow 6.4s cubic-bezier(.4,0,.2,1) infinite; }
+body.is-panel-open .metric:nth-child(1)::after { animation-delay: 0s; }
+body.is-panel-open .metric:nth-child(2)::after { animation-delay: .38s; }
+body.is-panel-open .metric:nth-child(3)::after { animation-delay: .76s; }
+body.is-panel-open .metric:nth-child(4)::after { animation-delay: 1.14s; }
+@keyframes metricGrow {
+  0% { transform: scaleX(0); opacity: 0; }
+  14% { opacity: .58; }
+  52% { transform: scaleX(1); opacity: .46; }
+  82% { transform: scaleX(1); opacity: .12; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+/* 暂停时只停装饰动画 */
+body.is-paused .metric::after { animation-play-state: paused; }
+
+/* ── 观测侧栏：图例 / 统计 / 分析 / 问答，默认收起 ───────────────── */
+.side-panel {
+  position: absolute; right: 18px; top: 96px; bottom: 18px; width: 364px; z-index: 64;
+  display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 18px; border: 1px solid rgba(255,255,255,.07);
+  background:
+    radial-gradient(110% 70% at 100% 0%, rgba(255,225,174,.055), transparent 55%),
+    linear-gradient(180deg, rgba(13,14,16,.96), rgba(6,7,9,.97));
+  box-shadow: 0 30px 80px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.045);
+  transform: translateX(calc(100% + 28px));
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: transform .44s cubic-bezier(.22,.8,.22,1), opacity .28s ease, visibility 0s linear .46s;
+}
+body.is-panel-open .side-panel {
+  transform: translateX(0); opacity: 1; visibility: visible; pointer-events: auto;
+  transition: transform .44s cubic-bezier(.22,.8,.22,1), opacity .30s ease, visibility 0s linear 0s;
+}
+.panel-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 16px 18px 13px; border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.panel-kicker { color: rgba(240,236,226,.34); font: 6.4px/1 var(--mono); letter-spacing: .14em; }
+.panel-kicker em { margin-left: 7px; color: rgba(240,236,226,.20); letter-spacing: .08em; }
+.panel-title { margin-top: 7px; color: rgba(249,243,229,.92); font-size: 15px; letter-spacing: .08em; }
+.panel-close {
+  width: 28px; height: 28px; flex: 0 0 auto; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid rgba(255,255,255,.07);
+  background: rgba(255,255,255,.025); color: rgba(240,236,226,.42); cursor: pointer;
+}
+.panel-close:hover { color: rgba(255,247,226,.92); border-color: rgba(255,236,199,.18); }
+.panel-close:focus-visible { outline: 1px solid rgba(255,236,199,.52); outline-offset: 2px; }
+.panel-close svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; }
+.panel-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 3px 18px 18px; scrollbar-width: thin; scrollbar-color: rgba(255,225,174,.16) transparent; }
+.panel-scroll::-webkit-scrollbar { width: 4px; }
+.panel-scroll::-webkit-scrollbar-thumb { border-radius: 4px; background: rgba(255,225,174,.16); }
+.side-section { padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.055); }
+.side-section:last-child { border-bottom: 0; }
+.side-title { color: rgba(240,236,226,.42); font-size: 8px; letter-spacing: .11em; }
+.side-title em { margin-left: 6px; color: rgba(240,236,226,.22); font: 6.2px/1 var(--mono); letter-spacing: .12em; }
+
+.side-panel .legend {
+  position: static; width: auto; padding: 0; border: 0; border-radius: 0;
+  background: none; box-shadow: none;
+}
+.side-panel .legend-row { padding-top: 7px; }
+.side-panel .legend-name { font-size: 9px; }
+.side-panel .legend-count { font-size: 8.2px; }
+
+.side-panel .metrics-panel {
+  position: static; width: auto; height: auto; padding: 0;
+  display: grid; grid-template-columns: 1fr 1fr;
+  border: 0; border-radius: 0; background: none; box-shadow: none;
+}
+.side-panel .metric { padding: 11px 0 3px; border-left: 0; border-top: 1px solid rgba(255,255,255,.055); }
+.side-panel .metric:nth-child(-n+2) { border-top: 0; padding-top: 7px; }
+.side-panel .metric:first-child { padding-left: 0; }
+.side-panel .metric:nth-child(even) { padding-left: 15px; border-left: 1px solid rgba(255,255,255,.055); }
+.side-panel .metric-value { margin-top: 7px; font-size: 21px; }
+
+.side-panel .analysis-panel {
+  position: static; width: auto; height: auto; padding: 0;
+  border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible;
+}
+.side-panel .analysis-panel::before { display: none; }
+.side-panel .ap-chart-wrap { margin-top: 8px; height: 78px; }
+.side-panel .ap-headline { margin-top: 13px; font-size: 11.5px; }
+.side-panel .ap-copy { margin-top: 6px; font-size: 8.2px; line-height: 1.72; }
+.side-panel .ap-tags { flex-wrap: wrap; margin-top: 9px; }
+.side-panel .ap-foot { position: static; margin-top: 12px; padding-top: 10px; }
+
+.side-panel .ask { margin-top: 10px; }
+.side-panel .ask input { font-size: 9.2px; }
+.ask-answer {
+  margin-top: 10px; padding: 10px 11px; min-height: 56px;
+  border-radius: 10px; border: 1px solid rgba(255,255,255,.055);
+  background: rgba(0,0,0,.24); color: rgba(240,236,226,.48);
+  font-size: 8.2px; line-height: 1.75; letter-spacing: .015em;
+  white-space: pre-line;
+}
+.side-panel .chips { margin-top: 8px; flex-wrap: wrap; gap: 9px; white-space: normal; }
+
+.ctrl { cursor: pointer; transition: color .2s ease; }
+.ctrl:hover { color: rgba(249,241,225,.81); }
+.ctrl:focus-visible { outline: 1px solid rgba(255,236,199,.5); outline-offset: 3px; border-radius: 999px; }
+.ctrl[aria-pressed="true"] { color: rgba(242,209,138,.78); }
+.ctrl.is-active { color: rgba(242,209,138,.82); }
+.controls { gap: 13px; }
+
+html[data-quality="low"] .metric::after { animation: none; opacity: 0; }
+
+/* 减少动效：CSS 过渡降级；Canvas 镜头仍按 1.15s 统一插值。 */
+body.is-reduced .view-pane { transition: opacity .24s ease, visibility 0s linear .02s; }
+body.is-reduced .cluster-tag, body.is-reduced .rail-item, body.is-reduced .doc-node { transition: none !important; }
+body.is-reduced .side-panel { transition: opacity .18s linear, visibility 0s linear .19s; }
+body.is-reduced.is-panel-open .side-panel { transition: opacity .18s linear, visibility 0s linear 0s; }
+body.is-reduced .library-hero, body.is-reduced .fan-list, body.is-reduced .cluster-rail,
+body.is-reduced .metric::after { animation: none !important; }
+
+/* 主站 iframe 内嵌（?embed=1）：品牌、新建/用户位收掉，主站左侧菜单只留一份；
+   顶部的主导航（总览 / 图谱 / 文档 / 对话）保留，作为三档焦距的子导航。 */
+html.embed .brand, html.embed .brand-sub, html.embed .top-actions { display: none !important; }
+html.embed .primary-nav { top: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .view-pane { transition: opacity .24s ease, visibility 0s linear .02s; }
+  .cluster-tag, .rail-item, .doc-node { transition: none !important; }
+  body .library-hero, body .fan-list, body .cluster-rail,
+  body .metric::after { animation: none !important; }
+  .metric::after { animation: none !important; }
+}

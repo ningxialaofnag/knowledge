@@ -1705,7 +1705,7 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
       <div class="nav-item" data-page="search" onclick="go('search',this)"><span class="ic">⌕</span>语义检索</div>
       <div class="nav-item" data-page="docs" title="知识库文档的添加与下架：上传/同步原始文件，勾选移出库并看入库状态" onclick="go('docs',this)"><span class="ic">▤</span>文档管理<span class="cnt" id="navDocCnt">-</span></div>
       <div class="nav-item" data-page="wiki" title="知识库列表：私有文档库 / 行业标准库 / 学术文献库 / 对话记录库，进入后可读页面并让 LLM 实时更新" onclick="go('wiki',this)"><span class="ic">▥</span>Wiki 知识库<span class="cnt" id="navWikiCnt">-</span></div>
-      <div class="nav-item" data-page="nebula" onclick="go('nebula',this)" title="知识图谱（新版云图）：逐层星链 / 星核总览 / 关系网，页内可切到知识神经图"><span class="ic">◉</span>知识图谱</div>
+      <div class="nav-item" data-page="nebula" onclick="go('nebula',this)" title="知识图谱（知识星图）：总览 → 星团引力场 → 文档星团内部，三档连续聚焦"><span class="ic">◉</span>知识图谱</div>
       <div class="nav-item" data-page="conv" onclick="convReset()" title="对话记录：点开后可在左侧按来源（豆包/巴比/DSH）进入，页内顶部也有同样的来源切换"><span class="ic">◷</span>对话记录<span class="cnt" id="navConvCnt">-</span><span class="nav-caret" id="convCaret">▸</span></div>
       <div class="nav-sub" id="convSubNav">
         <div class="nav-sub-item" data-src="doubao" onclick="convFromNav('doubao')"><span><span class="sd" style="background:#4dabf7"></span>豆包</span><span class="n" id="navConvDoubao">-</span></div>
@@ -2668,7 +2668,7 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
 /* =====================================================================
    全局状态与工具
    ===================================================================== */
-const TITLES={agent:['智能写作','AI 写作 · 审稿'],dash:['知识概览','Knowledge Overview'],docs:['文档管理','原始文件 · Raw Files'],wiki:['Wiki 知识库','知识库列表 · Libraries'],graph:['知识图谱','Knowledge Graph'],eval:['评估与优化','Quality & Evaluation'],settings:['系统设置','System Settings'],conv:['对话记录','Conversation Archive'],extlib:['外部采集库','External Collection'],search:['语义检索','Semantic Search'],nebula:['知识图谱','Knowledge Graph · Nebula']};
+const TITLES={agent:['智能写作','AI 写作 · 审稿'],dash:['知识概览','Knowledge Overview'],docs:['文档管理','原始文件 · Raw Files'],wiki:['Wiki 知识库','知识库列表 · Libraries'],graph:['知识图谱','Knowledge Graph'],eval:['评估与优化','Quality & Evaluation'],settings:['系统设置','System Settings'],conv:['对话记录','Conversation Archive'],extlib:['外部采集库','External Collection'],search:['语义检索','Semantic Search'],nebula:['知识图谱','Knowledge Graph · Universe']};
 const COLORS={source:'#cf8fa6',entity:'#79b9e6',concept:'#86cfae',conversation:'#ddc38c',decision:'#a99ae8',idea:'#dda78a'};
 const TYPE_NAMES={source:'文档',entity:'实体',concept:'概念',conversation:'对话',decision:'决策',idea:'想法'};
 const TYPE_ICONS={source:'▤',entity:'◈',concept:'◇',conversation:'◷',decision:'◆',idea:'✦'};
@@ -8614,7 +8614,7 @@ function convFromNav(k){
    /nebula/nexus，跳过去换成那条页自己的左栏；/neural 更干脆没有左栏、回不去。
    embed=1 让被嵌页面收掉自己的左栏与品牌，只留内容。 */
 var APP_NB_VIEW='';
-var NEBULA_URLS={graph:'nebula/nexus?embed=1',neural:'neural?embed=1'};
+var NEBULA_URLS={graph:'nebula/universe/?embed=1',neural:'neural?embed=1'};
 function nebulaView(k){
   k=(k==='neural')?'neural':'graph';
   APP_NB_VIEW=k;
@@ -8623,7 +8623,7 @@ function nebulaView(k){
   if(CURRENT_PAGE==='nebula'){
     const t=$('pageTitle'), s=$('pageSub');
     if(t)t.textContent=k==='neural'?'知识图谱 · 知识神经图':'知识图谱';
-    if(s)s.textContent=k==='neural'?'Knowledge Neural Map':'Knowledge Graph · Nebula';
+    if(s)s.textContent=k==='neural'?'Knowledge Neural Map':'Knowledge Graph · Universe';
   }
 }
 /* 外部采集库已并入系统设置：从设置页进入，左侧保持「系统设置」高亮，不另开窗口 */
