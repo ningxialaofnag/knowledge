@@ -3137,3 +3137,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | `deploy/fpk/cmd/package` 打包时写入 `KB_PKG_VERSION`；新装 env 写 `KB_VERSION=${KB_PKG_VERSION}`、`RAG_QUERY_ENCODER=onnx`、`RAG_QUOTA_ATTACH_MB=1024`；新增 `_sync_env_on_upgrade()` 升级时更新版本、补缺失的编码器、只把仍是旧默认 100 的配额升到 1024（保留用户改过的值/Key/路径）；`build_fpk.sh` 默认版本改为读 config.py。 |
 | 证据 | `bash -n deploy/fpk/cmd/package deploy/build_fpk.sh` OK；临时目录实测 `_write_env` → `KB_VERSION=0.0.65 / RAG_QUERY_ENCODER=onnx / RAG_QUOTA_ATTACH_MB=1024`；旧 env 升级后 `RAG_PORT=9999`/`DEEPSEEK_API_KEY=sk-keep-me`/`RAG_QUERY_ENCODER=torch` 保留，仅版本/旧配额/缺失项变化；删除 encoder 后升级补齐 onnx；`build_fpk.sh` 默认版本提取 = 0.0.65；版本 0.0.65。 |
 | 状态 | 已修（0.0.65，B3；按要求未重打 fpk，待用户验证后打包） |
+
+### S-145 私有库/覆盖率/索引来源三套口径（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-145 |
+| 现象 | `/api/libraries` 的私有文档库显示 10,099（把 4,284 个对话来源、91 个素材来源、268 个 .md 来源都算成文档），实际有效资料 5,547；`/api/docs` 的知识页覆盖按 basename 算出 5,960，设置页按相对路径是 5,517；`/api/stats.docs` 仍是向量来源 10,190，与 5,547 两套数字并存；文档管理打开后侧栏文档数被 `d.total` 覆盖成 10,190。 |
+| 根因 | 读端字段混用：`_library_items` 用 `wiki.all_sources()` 非素材来源当私有库文档；`/api/docs` 用 `source_name` basename 匹配知识页；`get_all_stats` 把 `wiki.stats.sources` 当 `docs`；`refreshFsCounts` 用 `d.total` 覆盖导航计数。 |
+| 修法 | 私有库文档/已完成/已入库统一取 `insights.inventory()` 的有效资料，页面只算 source 命中的知识页，知识块用新增的 `wiki_engine.chunk_count()` 按前缀排除「对话/」「素材与成稿/」；`/api/docs` 覆盖率和总数取 inventory 的路径口径；`/api/stats` 的 `docs` 改有效资料并新增 `index_sources`，`/api/health` 同步；星云 meta 的「来源」显式取 `index_sources`；设置/评估/私有库卡片都显示「知识页覆盖 5,517/5,547」。 |
+| 证据 | `tests/test_number_consistency.py` → 11 项全过；`tests/test_libraries.py` → all passed；进程内 `/api/stats` = `docs 5547 / index_sources 10190 / kpage_covered 5517`；`/api/docs` = `workdocs_total 5547 / kpage_covered 5517 / kpage_total 6127`；`/api/libraries.private` = `docs 5547 / pages 5612 / chunks 81304`；`/api/nebula/meta.docs` = 10190；`pycheck` OK 565 文件；版本 0.0.66。 |
+| 状态 | 已修（0.0.66，B2b；运行时验收见下一段/下一条提交） |

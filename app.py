@@ -254,6 +254,7 @@ def get_all_stats():
     st = wiki.stats()
     _conv = conv_summary()
     days = _conv.get('days') or []
+    kpage_covered = 0
     try:
         inv = insights.inventory()
         counts = inv['counts']
@@ -261,17 +262,22 @@ def get_all_stats():
         workdocs = inv['total']
         compiled = inv['compiled_total']
         kpages = ks['total']
+        kpage_covered = int(inv.get('kpage_covered') or 0)
     except Exception:
         counts, workdocs, compiled, kpages = {}, count_workdocs(), 0, 0
+    # 「文档」只指有效资料（扫描到的原始文件）；向量索引里的对话/素材/生成页
+    # 来源另算 index_sources。以前 docs 取 sources（1 万多），首页就显示 1 万多，
+    # 和文档管理的 5547 打架；B2b 统一口径。
     return {
-        'docs': st.get('sources', 0), 'chunks': st.get('chunks', 0),
+        'docs': workdocs, 'workdocs': workdocs,
+        'index_sources': int(st.get('sources') or 0),
+        'chunks': st.get('chunks', 0),
         'nodes': sum(graph_types().values()), 'edges': len(get_graph()['edges']),
         'types': graph_types(), 'conv_days': len(days),
         'conv_msgs': _conv.get('total') or sum(d['count'] for d in days),
         'nightly': night_summary(),
-        'workdocs': workdocs,
         'compiled': compiled,
-        'kpages': kpages,
+        'kpages': kpages, 'kpage_covered': kpage_covered,
         'doc_status': counts,
         'uptime_s': round(time.time() - START_TIME, 1),
     }
@@ -715,7 +721,12 @@ def _collect_health_snapshot():
     """索引侧指标（慢的一坨）：文档/块/节点/边。只在后台线程或首次请求时调用。"""
     st = wiki.stats()
     g = get_graph()
-    return {'docs': st.get('sources', 0), 'chunks': st.get('chunks', 0),
+    try:
+        workdocs = count_workdocs()
+    except Exception:
+        workdocs = 0
+    return {'docs': workdocs, 'index_sources': st.get('sources', 0),
+            'chunks': st.get('chunks', 0),
             'nodes': len(g['nodes']), 'edges': len(g['edges'])}
 
 
@@ -792,7 +803,8 @@ def health():
         except Exception as e:
             return jsonify({'status': 'error', 'error': str(e)[:200]}), 503
     return jsonify({'status': 'ok', 'service': 'rag-stack',
-                    'docs': data['docs'], 'chunks': data['chunks'],
+                    'docs': data['docs'], 'index_sources': data.get('index_sources', 0),
+                    'chunks': data['chunks'],
                     'nodes': data['nodes'], 'edges': data['edges'],
                     'uptime_s': round(time.time() - START_TIME, 1),
                     'rss_mb': rss_mb, 'stats_age_s': age,
@@ -1712,22 +1724,17 @@ def api_docs():
     # 的兜底，导致页面上永远是「已完成 8,8xx / 待处理 0 / 异常 0」的假数据）。
     counts = {'completed': 0, 'processing': 0, 'pending': 0, 'failed': 0}
     workdocs_total = 0
+    kpage_covered = kpage_total = 0
     try:
         inv = insights.inventory()
         counts = {k: int((inv.get('counts') or {}).get(k, 0)) for k in counts}
         workdocs_total = int(inv.get('total') or 0)
+        kpage_covered = int(inv.get('kpage_covered') or 0)
+        kpage_total = int(inv.get('kpage_total') or 0)
     except Exception:
         ru.log.exception('文档状态统计失败')
-    # 知识页覆盖率
-    kp = st.get('kpages', 0)
-    import glob as _g
-    knames = set()
-    for f in _g.glob(os.path.join(BASE, 'data/knowledge_pages/*.json')):
-        try:
-            d = json.load(open(f)); knames.add(d.get('source_name',''))
-        except Exception:
-            pass
-    covered = sum(1 for s in srcs if os.path.basename(s) in knames)
+    # 知识页覆盖率只用 insights.inventory() 的路径口径（相对路径匹配），
+    # 以前这里按 basename 匹配，会把同名文件/对话页算进来，数字比实际高。
     # 分页/筛选
     q = (request.args.get('q') or '').strip().lower()
     status = (request.args.get('status') or '').strip()
@@ -1761,9 +1768,11 @@ def api_docs():
     return jsonify({
         'total': len(srcs), 'filtered': total_f,
         'chunks': st.get('chunks', 0),
-        'counts': counts, 'workdocs_total': workdocs_total, 'kpage_covered': covered,
+        'counts': counts, 'workdocs_total': workdocs_total,
+        'kpage_covered': kpage_covered, 'kpage_total': kpage_total,
+        'index_sources': len(srcs),
         'offset': offset, 'limit': limit,
-        'workdocs': st.get('workdocs', 0),
+        'workdocs': workdocs_total,
         'list': page
     })
 
@@ -2408,7 +2417,8 @@ def api_settings_status():
         return jsonify({
             'ok': True, 'inventory': {'total': inv['total'], 'counts': inv['counts'],
                                        'size': inv['total_size_text'],
-                                       'kpage_covered': inv['kpage_covered']},
+                                       'kpage_covered': inv['kpage_covered'],
+                                       'kpage_total': inv['kpage_total']},
             'kpages': ks, 'graph': gs, 'services': svc, 'scheduler': sched,
             'running_tasks': running, 'uptime_s': round(time.time() - START_TIME, 1),
             'effects': cm.effects(),
@@ -2679,33 +2689,40 @@ def _library_items():
     out = []
 
     # 1) 私有文档库
-    st, srcs, pages, inv = {}, [], [], {}
+    pages, inv = [], {}
     try:
-        st = wiki.stats()
-        srcs = wiki.all_sources()
         pages = insights.load_kpages()
         inv = insights.inventory()
     except Exception:
         ru.log.exception('私有库统计失败')
     counts = (inv.get('counts') or {})
+    # 私有库只算有效资料（和文档管理同一份清单）。向量库里另有对话/素材/生成页
+    # 来源，不能算成「私有文档」；本库知识块/页面也只算属于这些有效资料的。
+    doc_paths = {str(d.get('path') or '') for d in (inv.get('docs') or [])}
+    private_pages = [p for p in pages if str(p.get('source') or '') in doc_paths]
+    try:
+        private_chunks = int(wiki.chunk_count(exclude_prefixes=('对话/', WORK_SRC_PREFIX)))
+    except Exception:
+        private_chunks = 0
     last = ''
-    for p in pages:
+    for p in private_pages:
         c = str(p.get('created') or '')
         if c > last:
             last = c
     out.append({
         'key': 'private', 'name': '私有文档库', 'kind': 'local', 'badge': '内部',
         'desc': '上传/同步进来的原始文件：解析切块入库，再编译成知识页。问答默认先查这里。',
-        # 与「文档管理」列表保持同一个口径：列表就是向量库里的全部来源
-        'docs': len([x for x in srcs if not str(x).startswith(WORK_SRC_PREFIX)])
-                or inv.get('total', 0),
-        'ingested': len([x for x in srcs if not str(x).startswith(WORK_SRC_PREFIX)]),
-        'files': inv.get('total', 0),
-        'chunks': st.get('chunks', 0), 'pages': len(pages),
+        'docs': int(inv.get('total') or 0),
+        'ingested': int(counts.get('completed') or 0),
+        'files': int(inv.get('total') or 0),
+        'chunks': private_chunks, 'pages': len(private_pages),
         'detail': {'completed': counts.get('completed', 0),
                    'processing': counts.get('processing', 0),
                    'pending': counts.get('pending', 0),
-                   'failed': counts.get('failed', 0)},
+                   'failed': counts.get('failed', 0),
+                   # 覆盖率与设置页/文档页同一口径（按相对路径匹配知识页）
+                   'kpage_covered': int(inv.get('kpage_covered') or 0),
+                   'kpage_total': int(inv.get('kpage_total') or len(pages))},
         'last': last, 'enabled': True, 'can_edit': True,
         'enter': 'pages', 'refresh_hint': '让 LLM 把新文档编译成知识页',
     })
