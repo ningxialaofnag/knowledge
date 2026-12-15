@@ -60,6 +60,10 @@
   知识编译状态不再显示 `exit ok=0 fail=0` 调试串。
 - `/api/kpages` 支持 `limit` 截断（侧栏只取最新 9 页，避免每次拉 14.7MB 全量），
   `total/all_total` 仍报真实总量；文档业务域合计补「未归类」，L2 总数不再少 56 篇。
+- **macOS 设置页健康条显示「内存 undefined%」**：`insights._mem_info()` 在没有
+  `/proc/meminfo` 的机器上改用 `psutil.virtual_memory()`，模板在缺少数值时不渲染该字段。
+- `scripts/kb_nas_check.sh`：错误信息里的 `$NAS_REPO）` 被 bash 连同中文右括号当成变量名，
+  导致真实 SSH 报错被 `unbound variable` 盖掉；改为 `${NAS_REPO}`。
 
 ## [0.0.76] - 2026-12-15
 

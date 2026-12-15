@@ -46,7 +46,7 @@ out=$(printf '%s' "$remote_cmd" | "$NAS" 2>/dev/null | tr -d '\r')
 nas_lines=$(printf '%s\n' "$out" | grep -E '^(NAS_HEAD|NAS_BRANCH|NAS_DIRTY|NAS_VERSION|NAS_LAST|NAS_HANDOFF|NAS_ERR)=' || true)
 if ! printf '%s\n' "$nas_lines" | grep -q '^NAS_HEAD='; then
   echo "STATUS=error"
-  echo "ERROR=SSH 没有拿到 NAS 仓库状态（$NAS_REPO）；原始输出："
+  echo "ERROR=SSH 没有拿到 NAS 仓库状态（${NAS_REPO}）；原始输出："
   printf '%s\n' "$out" | head -5
   exit 2
 fi

@@ -712,6 +712,14 @@ def _mem_info():
         return {'total_mb': total // 1024, 'available_mb': avail // 1024,
                 'used_pct': round((total - avail) / max(total, 1) * 100, 1)}
     except Exception:
+        pass
+    try:
+        import psutil
+        vm = psutil.virtual_memory()
+        return {'total_mb': int(vm.total // (1024 * 1024)),
+                'available_mb': int(vm.available // (1024 * 1024)),
+                'used_pct': round(vm.percent, 1)}
+    except Exception:
         return {}
 
 
