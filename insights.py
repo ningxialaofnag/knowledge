@@ -60,7 +60,7 @@ STATUS_COLOR = {
     'failed': '#ff6b6b',
 }
 
-_lock = threading.Lock()
+_lock = threading.RLock()
 _cache = {'ts': 0, 'data': None, 'sig': None}
 _kpage_cache = {'ts': 0, 'sig': None, 'pages': []}
 _eval_cache = {'ts': 0, 'data': None}
@@ -215,78 +215,82 @@ def load_kpages(force=False):
 
 
 def inventory(force=False):
-    """返回全量文档清单与统计。缓存 30s / 文件变化自动失效。"""
-    now = time.time()
+    """返回全量文档清单与统计。缓存 30s / 文件变化自动失效。
+
+    整个计算在 RLock 内完成：并发进来时只有第一个真的扫盘，其余等它算完
+    直接读缓存（30s）。以前先读缓存再放锁再扫描，10 个并发会各扫一遍。
+    """
+    start = time.time()
     with _lock:
-        if not force and _cache['data'] is not None and now - _cache['ts'] < 30:
+        if _cache['data'] is not None and (
+                (not force and start - _cache['ts'] < 30) or _cache['ts'] > start):
             return _cache['data']
-    docs = _scan_workdocs()
-    ingested = _docs_ingested()                 # 统计口径（不含对话归档）
-    ingested_any = _docs_ingested(True)          # 判定口径（含归档里的真附件）
-    compiled, failed, attempts, running = _load_states()
-    pages = load_kpages()
-    kpage_map = {}
-    for p in pages:
-        src = str(p.get('source') or '')
-        if src:
-            kpage_map.setdefault(src, {'id': p.get('id'), 'title': p.get('title'),
-                                      'category': p.get('category')})
-    for d in docs:
-        rel = d['path']
-        if rel in ingested_any:
-            d['status'] = 'completed'
-            d['progress'] = 100
-            d['status_note'] = '已解析入库，可检索'
-        elif rel in compiled:
-            d['status'] = 'processing'
-            d['progress'] = 70
-            d['status_note'] = '已抽取知识，待补向量索引'
-        elif rel in failed:
-            d['status'] = 'failed'
-            a = attempts.get(docroots.abs_of(rel), 0) if isinstance(attempts, dict) else 0
-            d['progress'] = min(90, 20 + int(a) * 20)
-            d['status_note'] = f'解析失败（已重试 {a}/3 次）'
-        else:
-            d['status'] = 'pending'
-            d['progress'] = 0
-            d['status_note'] = '等待编译排期'
-        d['status_label'] = STATUS_LABEL[d['status']]
-        d['status_color'] = STATUS_COLOR[d['status']]
-        d['kpage'] = kpage_map.get(rel)
-        d['ingested'] = rel in ingested_any
-        d['compiled'] = rel in compiled
-    counts = {k: 0 for k in STATUS_LABEL}
-    by_type = collections.Counter()
-    by_domain = collections.Counter()
-    total_size = 0
-    for d in docs:
-        counts[d['status']] = counts.get(d['status'], 0) + 1
-        by_type[d['type']] += 1
-        by_domain[d['domain']] += 1
-        total_size += d['size']
-    data = {
-        'docs': docs,
-        'total': len(docs),
-        'counts': counts,
-        'by_type': dict(by_type),
-        'by_domain': by_domain.most_common(30),
-        'total_size': total_size,
-        'total_size_text': _size_text(total_size),
-        'kpage_total': len(pages),
-        'kpage_covered': sum(1 for d in docs if d['kpage']),
-        'vector_sources': len(ingested),
-        'compiled_total': len(compiled),
-        # 按行算：只有文档清单里真的显示「异常」的才叫失败（S-24）。
-        # 以前用 len(failed) —— 那是 night_state 里的历史名单，只增不减，
-        # 实测 266 条里 262 份早在库里、2 份文件已删，真正失败的只有 2 份。
-        'failed_total': counts.get('failed', 0),
-        'failed_stale': max(0, len(failed) - counts.get('failed', 0)),
-        'running_tasks': running,
-        'generated_at': time.strftime('%Y-%m-%d %H:%M:%S'),
-    }
-    with _lock:
-        _cache.update({'ts': now, 'data': data})
-    return data
+        docs = _scan_workdocs()
+        ingested = _docs_ingested()                 # 统计口径（不含对话归档）
+        ingested_any = _docs_ingested(True)          # 判定口径（含归档里的真附件）
+        compiled, failed, attempts, running = _load_states()
+        pages = load_kpages()
+        kpage_map = {}
+        for p in pages:
+            src = str(p.get('source') or '')
+            if src:
+                kpage_map.setdefault(src, {'id': p.get('id'), 'title': p.get('title'),
+                                          'category': p.get('category')})
+        for d in docs:
+            rel = d['path']
+            if rel in ingested_any:
+                d['status'] = 'completed'
+                d['progress'] = 100
+                d['status_note'] = '已解析入库，可检索'
+            elif rel in compiled:
+                d['status'] = 'processing'
+                d['progress'] = 70
+                d['status_note'] = '已抽取知识，待补向量索引'
+            elif rel in failed:
+                d['status'] = 'failed'
+                a = attempts.get(docroots.abs_of(rel), 0) if isinstance(attempts, dict) else 0
+                d['progress'] = min(90, 20 + int(a) * 20)
+                d['status_note'] = f'解析失败（已重试 {a}/3 次）'
+            else:
+                d['status'] = 'pending'
+                d['progress'] = 0
+                d['status_note'] = '等待编译排期'
+            d['status_label'] = STATUS_LABEL[d['status']]
+            d['status_color'] = STATUS_COLOR[d['status']]
+            d['kpage'] = kpage_map.get(rel)
+            d['ingested'] = rel in ingested_any
+            d['compiled'] = rel in compiled
+        counts = {k: 0 for k in STATUS_LABEL}
+        by_type = collections.Counter()
+        by_domain = collections.Counter()
+        total_size = 0
+        for d in docs:
+            counts[d['status']] = counts.get(d['status'], 0) + 1
+            by_type[d['type']] += 1
+            by_domain[d['domain']] += 1
+            total_size += d['size']
+        data = {
+            'docs': docs,
+            'total': len(docs),
+            'counts': counts,
+            'by_type': dict(by_type),
+            'by_domain': by_domain.most_common(30),
+            'total_size': total_size,
+            'total_size_text': _size_text(total_size),
+            'kpage_total': len(pages),
+            'kpage_covered': sum(1 for d in docs if d['kpage']),
+            'vector_sources': len(ingested),
+            'compiled_total': len(compiled),
+            # 按行算：只有文档清单里真的显示「异常」的才叫失败（S-24）。
+            # 以前用 len(failed) —— 那是 night_state 里的历史名单，只增不减，
+            # 实测 266 条里 262 份早在库里、2 份文件已删，真正失败的只有 2 份。
+            'failed_total': counts.get('failed', 0),
+            'failed_stale': max(0, len(failed) - counts.get('failed', 0)),
+            'running_tasks': running,
+            'generated_at': time.strftime('%Y-%m-%d %H:%M:%S'),
+        }
+        _cache.update({'ts': time.time(), 'data': data})
+        return data
 
 
 def query_docs(q='', status='', dtype='', domain='', page=1, page_size=50,
@@ -344,7 +348,13 @@ def query_docs(q='', status='', dtype='', domain='', page=1, page_size=50,
     }
 
 
+_ks_cache = {'ts': 0.0, 'data': None}
+
+
 def kpage_summary():
+    now = time.time()
+    if _ks_cache['data'] is not None and now - _ks_cache['ts'] < 10:
+        return _ks_cache['data']
     pages = load_kpages()
     cats = collections.Counter()
     qualities = []
@@ -353,16 +363,25 @@ def kpage_summary():
         q = p.get('quality') or {}
         if isinstance(q.get('score'), (int, float)):
             qualities.append(int(q['score']))
-    return {
+    data = {
         'total': len(pages),
         'categories': cats.most_common(),
         'avg_quality': round(sum(qualities) / len(qualities)) if qualities else 0,
         'quality_checked': len(qualities),
         'with_evidence': sum(1 for p in pages if any((x or {}).get('evidence') for x in (p.get('points') or []))),
     }
+    _ks_cache.update({'ts': now, 'data': data})
+    return data
 
 
-def graph_summary():
+_gs_cache = {'ts': 0.0, 'data': None}
+
+
+def graph_summary(force=False):
+    """图谱规模/类型汇总（10s 缓存；settings 与 eval 会在同一次请求里各问一次）。"""
+    now = time.time()
+    if not force and _gs_cache['data'] is not None and now - _gs_cache['ts'] < 10:
+        return _gs_cache['data']
     g = wc.load_graph()
     types = collections.Counter(n.get('type') for n in g['nodes'].values())
     edge_types = collections.Counter(e.get('type') for e in g['edges'])
@@ -371,7 +390,7 @@ def graph_summary():
         deg[e['from']] += 1
         deg[e['to']] += 1
     iso = sum(1 for nid in g['nodes'] if deg.get(nid, 0) == 0)
-    return {
+    data = {
         'nodes': len(g['nodes']),
         'edges': len(g['edges']),
         'types': dict(types),
@@ -380,6 +399,8 @@ def graph_summary():
         'max_degree': max(deg.values()) if deg else 0,
         'density': round(len(g['edges']) / max(len(g['nodes']), 1), 3),
     }
+    _gs_cache.update({'ts': now, 'data': data})
+    return data
 
 
 def node_detail(node_id, limit=60):
@@ -656,8 +677,8 @@ def service_status():
         ok = False
         details['vector'] = {'ok': False, 'error': str(e)[:120]}
     try:
-        g = wc.load_graph()
-        details['graph'] = {'ok': True, 'nodes': len(g['nodes']), 'edges': len(g['edges'])}
+        gs = graph_summary()
+        details['graph'] = {'ok': True, 'nodes': gs['nodes'], 'edges': gs['edges']}
     except Exception as e:
         ok = False
         details['graph'] = {'ok': False, 'error': str(e)[:120]}

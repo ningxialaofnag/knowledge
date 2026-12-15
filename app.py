@@ -833,6 +833,17 @@ def api_about():
     })
 
 
+@app.route('/api/version')
+def api_version():
+    """极简版本接口：/api/about 的 endpoints 列了它，实际一直 404（DATA-13）。
+
+    给看护/升级脚本一个不必解析整份 about 的稳定入口；字段只增不减。
+    """
+    return jsonify({'ok': True, 'product': config.PRODUCT,
+                    'version': config.VERSION, 'owner': config.OWNER,
+                    'time': time.strftime('%Y-%m-%d %H:%M:%S')})
+
+
 @app.route('/api/stats')
 def api_stats():
     return jsonify(get_all_stats())

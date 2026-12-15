@@ -3181,3 +3181,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | `dsh_conv_sync` 新增 `_auto_gate()`（读设置开关+间隔，失败 5 分钟重试）、`_mark_run()`（每轮实际同步写 `_run.now`/`_run.dsh` 与 `conv_auto_state`）、`sync_doubao()`；cron 改 `* * * * *`，由脚本按间隔决定，删除豆包/巴比各自固定 10 分钟 cron；`conv_sync` 新增 `_sync_lock_busy()` 探测文件锁，锁占用返回 409/忙碌；状态新增 `data_updated`、`auto`；顶栏改「服务正常」，对话页显示真实同步/数据更新时间，速率无变化写「暂无新增」。 |
 | 证据 | `tests/test_conv_auto.py` 14 项全过；`test_conv_sync_lock.py`、`test_conv_sources.py`、`test_conv_dedupe.py` 通过；`pycheck` OK 569 文件；手动 `dsh_conv_sync.py --force` 实测 13.8s/新增 2 条，状态写入 `conv_sync.json`（13:33:46）与 `conv_auto_state`；版本 0.0.69。 |
 | 状态 | 已修（0.0.69，B6；已重锚 `/etc/cron.d/trim-kb` 并重启：cron 每分钟一轮、按设置 30 分钟门控；实测 13:36:15 自动轮跑完，`/api/conv/sync/status.now_run` = `13:36:15 / auto:true / 新增1条`，`data_updated=13:36:03`，豆包/巴比/DSH 三个来源 `last_run` 同时推进；浏览器对话页显示「上次同步：2026-12-15 13:36:15」，顶栏 `liveTxt=服务正常`；`tools/ui/audit.py --quick` → FAIL:0；`pycheck` OK 569；版本 0.0.69） |
+
+### S-149 接口并发超时、首屏 20 个请求、失败显示 0、/api/version 404（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-149 |
+| 现象 | 并发只读请求时 `/api/stats`/`/api/docs`/`/api/settings/status` 变慢或超时；首页每 3 秒轮询 stats，启动时无条件发约 20 个 API；请求失败时首页 KPI 仍显示 0；`/api/about` 列出的 `/api/version` 实际 404。 |
+| 根因 | `wiki.stats()` 5 秒缓存但无 single-flight，并发过期后每个线程各扫全库；`inventory()` 先释放锁再扫盘，无法合并并发；`graph_summary()` 每次读 8MB 图谱，settings 一次调用读两遍；前端启动把四组页面数据一起拉；KPI HTML 写死 0 且 catch 不更新；缺 `/api/version` 路由。 |
+| 修法 | `wiki.stats` 15 秒缓存 + `_stats_compute_lock` single-flight；`inventory()` 改 RLock 全程只算一次（后到线程读缓存）；`graph_summary` 10 秒缓存，`service_status` 复用；前端启动只 `loadStats()`，页面数据由 `go()` 按需加载，`api()` 对在飞 GET 复用 Promise；KPI 初值/失败态改「—/统计暂不可用」，首页 stats 轮询 10 秒；补 `/api/version`。 |
+| 证据 | `tests/test_api_stability.py` 9 项全过（/api/version、版本一致、8 并发只扫一次盘、失败态/复用/轮询源码断言）；`test_number_consistency.py`、`test_index_reconciliation.py`、`test_conv_auto.py` 通过；`pycheck` OK 569 文件；版本 0.0.70。 |
+| 状态 | 已修（0.0.70，B7；待重启后做并发/浏览器验收） |
