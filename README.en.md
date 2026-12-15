@@ -93,16 +93,21 @@ over library evidence, and disagreements are surfaced instead of smoothed over.
 
 ## Screenshots
 
-Real screenshots from a demo library (6 documents, 42 graph nodes) — not mockups.
+Real screenshots of 0.0.81 running on a local demo library (5 test documents) — not mockups.
+The whole app uses the same deep-space warm-gold theme, larger menus and the new Knowledge Universe.
 
 | View | |
 |---|---|
 | **Overview** — documents, graph nodes, edges, topic density, recent ingest | ![Overview](docs/screenshots/01-overview.jpg) |
+| **Quick jump (Ctrl/⌘+K)** — jump to a page, or search the whole library | ![Quick jump](docs/screenshots/14-quickjump.jpg) |
 | **Semantic search** — hybrid recall, source filename + score on every hit | ![Search](docs/screenshots/02-search.jpg) |
 | **Documents** — drag & drop, ingest status, dedup, read-only originals | ![Documents](docs/screenshots/03-docs.jpg) |
 | **Wiki** — knowledge pages with verbatim evidence | ![Wiki](docs/screenshots/04-wiki.jpg) |
-| **Graph** — documents, entities, concepts, decisions | ![Graph](docs/screenshots/05-graph.jpg) |
+| **Knowledge graph (Knowledge Universe)** — overview, graph, docs and chats views; cluster counts and the 30-day conversation curve come from live APIs | ![Universe](docs/screenshots/05-graph.jpg) |
+| **Knowledge Universe · Graph view** | ![Universe graph](docs/screenshots/06-universe-graph.jpg) |
+| **Knowledge Universe · Docs view** | ![Universe docs](docs/screenshots/13-universe-docs.jpg) |
 | **Writing agent** — chat to Word / PPT / Excel | ![Agent](docs/screenshots/07-agent.jpg) |
+| **Settings** — models, source folders, generation and collection | ![Settings](docs/screenshots/08-settings.jpg) |
 
 ## Knowledge sources
 

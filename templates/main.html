@@ -8463,7 +8463,7 @@ function renderSettingsStatus(st){
   if(d.vector)chips.push(`<span class="fact-chip">向量库<b>${d.vector.ok?'正常':'异常'}</b></span>`);
   if(d.graph)chips.push(`<span class="fact-chip">图谱<b>${d.graph.ok?'正常':'异常'}</b></span>`);
   if(d.disk)chips.push(`<span class="fact-chip">磁盘<b>${d.disk.used_pct}%</b></span>`);
-  if(d.memory)chips.push(`<span class="fact-chip">内存<b>${d.memory.used_pct}%</b></span>`);
+  if(d.memory&&d.memory.used_pct!=null)chips.push(`<span class="fact-chip">内存<b>${d.memory.used_pct}%</b></span>`);
   chips.push(`<span class="fact-chip">运行<b>${Math.round((st.uptime_s||0)/60)} 分钟</b></span>`);
   $('svcHealth').innerHTML=chips.join('');
 }
