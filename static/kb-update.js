@@ -27,6 +27,7 @@
   var disconnected = false;
   var lastActive = false;
   var booted = false;
+  var bootCheckTried = false;
 
   function resolveBase() {
     try { if (typeof KB_BASE === 'string') return KB_BASE; } catch (e) { /* ignore */ }
@@ -521,6 +522,13 @@
       actionError = '';
       renderEntry();
       if (modalOpen) renderModal(false);
+      // 服务刚启动、后台线程还没做首查时，页面先帮它踢一脚；只在本页踢一次。
+      if (!bootCheckTried && data && !check().checked_at && !check().last_attempt_at &&
+          check().state !== 'checking' && check().state !== 'unsupported' &&
+          check().state !== 'error' && !isActive(operation())) {
+        bootCheckTried = true;
+        doCheck();
+      }
     } catch (e) {
       disconnected = true;
       if (modalOpen) renderModal(false);
