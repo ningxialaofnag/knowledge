@@ -3324,3 +3324,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 把定稿提升到 `static/universe/`，新增 `/nebula/universe/` 页面与资源路由（均 `no-cache`）；主站 `NEBULA_URLS.graph` 改指 `nebula/universe/?embed=1`，嵌入时隐藏重复品牌/新建按钮；舞台按 iframe 等比缩放，`pointerPos`/`measureFanTargets` 按同一比例还原；`loadLive()` 并行拉五路真实 API，`setLiveData()` 更新星团计数、L1 样本、L2 业务域、图例、指标、近 30 天对话曲线、问答口径；问答接 `/api/search`；`/api/kpages` 增加可选 `limit`；`by_domain` 差额补「未归类」；≤900px 改可读列表简版；`audit.py` 检查运行版是否就绪、实时数据是否到达、窄屏/宽屏是否正确切换。 |
 | 证据 | `node --check static/universe/*.js`、`python3 -m py_compile app.py` 通过；Flask test_client `/nebula/universe/` 200、`/api/kpages?limit=9` 返回 `total=6127` 且 `pages=9`；Playwright 1440 嵌入页 `window.__KHUniverse.liveStats()`：docs 5,818 / nodes 31,612 / edges 163,122，`docStats.sourceTotal=5,818`，console/pageerror 0；`tools/ui/audit.py --quick --pages nebula` 六档全过；`tools/ui/audit.py --pages nebula` 全 **17 档（320×568 至 1920×1080）** 末行 `== FAIL: 0 ==`。 |
 | 状态 | 已修（0.0.80，E1；17 档巡检通过；已重启，`/api/about` 与 `/health` 均报 0.0.80；重启后六档 quick 再通过） |
+
+### S-162 全站蓝紫风格与知识星图不搭、部分菜单字号偏小（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-162 |
+| 现象 | 用户实机看完知识宇宙后说：「知识图谱没问题了，整个很漂亮；就是有些菜单还字太小，就是看不清……这个风格和整个菜单样式、HTML 的整套，这个风格不搭，完全不搭……按视频的样式、风格、颜色，和知识图谱调一下；知识图谱的图的部分不要再动了」。改前主站是深蓝底 + 亮蓝/极光紫，左菜单 13.5px、子菜单 11.5px；星图嵌入后舞台约缩至 0.82 倍，顶部导航/控制条实际只有 8~10px。 |
+| 根因 | 主站、办公助手、外部采集库、运行环境各写一套颜色，CSS 与 JS 内联散落蓝/紫硬编码；主站深蓝 / 极光紫与 12-15 上线的黑金知识星图并排时割裂；星图界面字号按 1440 舞台设计，嵌入缩放后进一步变小。 |
+| 修法 | 新增 `static/cosmos-theme.css`（主站）与 `cosmos-agent.css` / `cosmos-extlib.css` / `cosmos-env.css`，把主站与三个子页统一为近黑底、暖白字、金色主按钮、发丝线玻璃卡片、衬线标题；原 CSS 中蓝/紫颜色按色相统一换成暖金系，语义绿/黄/红保留；左菜单 13.5→15.5px、子菜单 11.5→13.5px、顶栏标题 22px 衬线；办公助手会话 13→14px。星图只加 `static/universe/legibility.css` 并在 `fitStage` 里写 `--ui-scale`，让导航/控制条/观测侧栏字号按舞台缩放反向放大，星团、轨道、光丝、文档星体的坐标与 canvas 绘制未改。应用图标、PWA 主题色同步暖金。 |
+| 证据 | `tools/ui/audit.py --quick`（12 页 × 6 档）末行 `== FAIL: 0 ==`；`tools/ui/audit.py --pages nebula` 全 17 档（320×568~1920×1080）`== FAIL: 0 ==`；最终重启后 `--quick --pages dash,agent,nebula` → `== FAIL: 0 ==`；本机实测字号：`.nav-item` 15.5px、`.nav-sub-item` 13.5px、`.top-title h1` 22px；星图 0.822 倍舞台下导航中文 13px、控制条 11.5px、观测侧栏 11.5px；`/api/about` 与 `/health` 均 0.0.81；manifest `theme_color=#030303 / background_color=#050505`；`tools/pycheck.py` 576 文件 OK；四个 KPI 卡 padding 均为 18px 20px 16px。 |
+| 状态 | 已修（0.0.81，F1；重启后实测） |
