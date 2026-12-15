@@ -3920,7 +3920,10 @@ async function loadLibraries(){
 function renderLibGrid(){
   $('libInner').style.display='none';
   $('libGrid').style.display='grid';
-  if(!LIBS.length){$('libGrid').innerHTML='<div class="empty"><span class="ico">▥</span>暂无知识库</div>';return;}
+  if(!LIBS.length){
+    $('libGrid').innerHTML='<div class="empty"><span class="ico">▥</span>还没有知识库<br><button class="btn sm primary" style="margin-top:10px" onclick="go(\'docs\',document.querySelector(\'[data-page=docs]\'))">去文档管理加资料</button> <button class="btn sm" style="margin-top:10px" onclick="location.href=\'/?page=settings#dirsync\'">配置目录同步</button></div>';
+    return;
+  }
   $('libGrid').innerHTML=LIBS.map(l=>{
     const m=LIB_META[l.key]||{icon:'▥',cls:'',sub:''};
     const dt=l.detail||{};
@@ -6772,7 +6775,7 @@ function renderAgentChat(){
       ? `<div class="msg-meta"><span style="color:#8bc9ff">${(m.data.outline||[]).length} 个章节</span><span>${(m.data.evidence||[]).length} 条证据</span><span>${(m.data.sources||[]).length} 份文档</span><span>${m.data.elapsed_ms||0} ms</span></div>`
       : (m.flow==='write'
         ? `<div class="msg-meta"><span style="color:#51cf66">六步流水线完成</span><span>${m.elapsed_ms||0} ms</span><span>${(m.trace||[]).length} 步</span>${(m.outputs&&Object.keys(m.outputs).length)?`<span>${Object.keys(m.outputs).length} 件交付物</span>`:''}</div>`
-        : `<div class="msg-meta">${m.insufficient?'<span style="color:#ffd43b">证据不足</span>':`<span style="color:#51cf66">置信度 ${m.confidence||0}%</span>`}<span>${m.elapsed_ms||0} ms</span><span>${(m.evidence||[]).length} 条证据</span>${m.cited&&m.cited.length?`<span>引用 ${m.cited.length} 处</span>`:''}</div>`);
+        : `<div class="msg-meta">${m.mode==='extractive'?'<span style="color:#ffd43b">模型未调用 · 原文摘录</span>':(m.insufficient?'<span style="color:#ffd43b">证据不足</span>':`<span style="color:#51cf66">置信度 ${m.confidence||0}%</span>`)}<span>${m.elapsed_ms||0} ms</span><span>${(m.evidence||[]).length} 条证据</span>${m.cited&&m.cited.length?`<span>引用 ${m.cited.length} 处</span>`:''}</div>`);
     return `<div class="msg ai"><div class="avatar">✦</div><div class="msg-body">${html}${meta}</div></div>`;
   }).join('');
   // 长回答别直接甩到最底部（那里是文件路径），把最后一条消息的顶部对到可视区上沿：
@@ -6974,11 +6977,11 @@ async function askAgent(){
     if(d&&d.async&&d.task_id)d=await pollAskJob(d.task_id);
     AGENT.messages=AGENT.messages.filter(m=>m.role!=='loading');
     if(d.error)throw new Error(d.error);
-    const msg={role:'ai',answer:d.answer,message:d.message,insufficient:d.insufficient,evidence:d.evidence||[],confidence:d.confidence||0,cited:d.cited||[],followups:d.followups||[],trace:d.trace||[],flow:d.flow||'ask',outputs:d.outputs||null,files:d.files||[],run_id:d.run_id||'',body:d.body||'',elapsed_ms:d.elapsed_ms||(Date.now()-t)};
+    const msg={role:'ai',answer:d.answer,message:d.message,insufficient:d.insufficient,evidence:d.evidence||[],confidence:d.confidence||0,cited:d.cited||[],followups:d.followups||[],trace:d.trace||[],flow:d.flow||'ask',mode:d.mode||'',outputs:d.outputs||null,files:d.files||[],run_id:d.run_id||'',body:d.body||'',elapsed_ms:d.elapsed_ms||(Date.now()-t)};
     AGENT.messages.push(msg);renderAgentChat();renderEvidence(d);renderTrace(d);
     if(d.flow==='write')toast('已按「'+(((d.workflow||{}).name)||'通用公文工作流')+'」出稿，终审'+((((d.workflow||{}).final||{}).verdict==='pass')?'通过':'未通过'),'ok');
     const hist=JSON.parse(localStorage.getItem('rag_agent_history')||'[]');
-    hist.unshift({q,time:new Date().toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}),answer:d.answer,message:d.message,insufficient:d.insufficient,evidence:d.evidence||[],confidence:d.confidence||0,trace:(d.trace||[]).map(x=>({name:x.name,status:x.status,ms:x.ms,detail:x.detail})),flow:d.flow||'ask',body:String(d.body||'').slice(0,30000),files:d.files||[],run_id:d.run_id||''});
+    hist.unshift({q,time:new Date().toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}),answer:d.answer,message:d.message,insufficient:d.insufficient,evidence:d.evidence||[],confidence:d.confidence||0,mode:d.mode||'',trace:(d.trace||[]).map(x=>({name:x.name,status:x.status,ms:x.ms,detail:x.detail})),flow:d.flow||'ask',body:String(d.body||'').slice(0,30000),files:d.files||[],run_id:d.run_id||''});
     localStorage.setItem('rag_agent_history',JSON.stringify(hist.slice(0,50)));
     loadAgentHistory();
     setText('agentElapsed',`本次 ${msg.elapsed_ms} ms`);
@@ -7168,7 +7171,7 @@ function newAgentChat(){
 }
 function restoreAgent(i){
   const h=AGENT.history[i];if(!h)return;
-  AGENT.messages=[{role:'user',text:h.q},{role:'ai',answer:h.answer,message:h.message,insufficient:h.insufficient,evidence:h.evidence,confidence:h.confidence,trace:h.trace||[],flow:h.flow||'ask',body:h.body||'',files:h.files||[],run_id:h.run_id||'',elapsed_ms:0}];
+  AGENT.messages=[{role:'user',text:h.q},{role:'ai',answer:h.answer,message:h.message,insufficient:h.insufficient,evidence:h.evidence,confidence:h.confidence,mode:h.mode||'',trace:h.trace||[],flow:h.flow||'ask',body:h.body||'',files:h.files||[],run_id:h.run_id||'',elapsed_ms:0}];
   renderAgentChat();renderEvidence({evidence:h.evidence||[]});renderTrace({trace:h.trace||[],flow:h.flow||'ask'});
 }
 
@@ -8999,6 +9002,9 @@ setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadDoctor();},60000
     /* 旧图谱入口收口：站内 ?page=graph（GLM 那版 3D 图谱）已被 /nebula 取代，
        旧标签页/书签走这条路时直接换到星座页，不再把旧页翻出来 */
     if(q==='graph'){ location.replace(KB_ROOT+'nebula'); return; }
+    /* 2026-12-15（B9）：?page=nexus 是旧书签/分享链接，之前没有这个页名，
+       会落到「未识别 → /agent」；现在直接落到星云独立页。 */
+    if(q==='nexus'){ location.replace(KB_ROOT+'nebula/nexus'); return; }
     /* 旧的「智能写作」页已并入 /agent（一个对话窗口）：旧书签进来直接换过去 */
     if(q==='agent'){ location.replace(KB_ROOT+'agent'); return; }
     var src=sp.get('source')||'';
