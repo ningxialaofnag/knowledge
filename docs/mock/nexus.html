@@ -348,6 +348,7 @@ html.embed .hint{left:18px}
     <button class="tab on" data-v="overview">星云首页</button>
     <button class="tab" data-v="cascade">层级星链</button>
     <button class="tab" data-v="web">关系网</button>
+    <button class="tab tab-neural" data-v="neural" title="知识神经图：力导向关系图">✦ 神经图</button>
   </div>
   <div class="crumb" id="crumb"></div>
 </div>
@@ -1884,6 +1885,10 @@ function dispatch(){
   else renderWeb();
 }
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', async () => {
+  if (b.dataset.v === 'neural') {
+    if (window.parent !== window && window.parent.nebulaView) { window.parent.nebulaView('neural'); return; }
+    location.href = ROOT + '/neural'; return;
+  }
   S.view = b.dataset.v; S.pick = null; syncTabs(); S.orbits = null; S.core = null;
   $('#drawer').classList.remove('show'); NAV.length = 0;
   await dispatch();

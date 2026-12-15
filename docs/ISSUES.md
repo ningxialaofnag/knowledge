@@ -3247,3 +3247,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 新增根 `install.sh` 透传 deploy；`deploy/install.sh` 默认自动 `snapshot_download('BAAI/bge-small-zh-v1.5')` 到 `RAG_MODEL_PATH` 并校验 config.json，增加 `--skip-model-download` 离线开关；README 顶部加一条命令说明，版本表注明最近公开包；NAS/deploy 文档去掉旧版本写死；`.gitignore` 加 `.env`。 |
 | 证据 | `tests/test_install_flow.py` 14 项全过（含 `bash -n`、`--help` 透传、自动下载/跳过开关、README 一条命令、.env 不进 git）；`./deploy/install.sh --yes --skip-deps --no-start --no-cron` 实跑通过到健康检查；`pycheck` 575 文件；版本 0.0.75。 |
 | 状态 | 已修（0.0.75，B12；`/api/version`=0.0.75；`deploy/accept.sh` 22 项全过 0 失败（三条 cron 已补登记）；安装脚本已实跑，未在全新空目录重装 6GB 依赖） |
+
+### S-155 交互/美观缺少统一底座：三层图谱标题、无焦点态/减少动效、卡片按钮反馈弱（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-155 |
+| 现象 | 知识图谱页同时出现主站顶栏、`nb-bar`、iframe 头，1440 宽下画布被压到约 686px；主站与图谱/助手三套配色；主站没有 `:focus-visible` 与 `prefers-reduced-motion`，卡片/按钮 hover 只有颜色变化，页面切换硬切。 |
+| 根因 | 历史页面各自加样式，没有统一 token 与交互状态层；`v-nebula` 仍保留独立的 `nb-bar`，iframe 与主站标题重复。 |
+| 修法 | main.html 增加 C1 视觉底座：深空蓝/极光紫/暖金 token，侧栏/顶栏/卡片/按钮/KPI 材质与光线，hover/active/focus-visible/按压/页面入场/减少动效；移除 `nb-bar`，`body.graph-page` 让 iframe 占满顶栏以下；`nebulaView` 不再操作已删除的按钮；nexus 增加「✦ 神经图」tab，neural 内嵌页增加「← 星云图谱」。 |
+| 证据 | `tools/ui/audit.py --quick` → `FAIL: 0`；`pycheck` OK 575 文件；1440×900 与 390×844 截图 `docs/shots/ux-audit/c1_kg_*.png`；`/?page=nebula` 中 `bar=False`、iframe 铺满。 |
+| 状态 | 已修（0.0.76，C1；界面已生效，待按提交顺序重启） |
