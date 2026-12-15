@@ -248,7 +248,7 @@ def _build():
             'shown_links': len(cand),
             'total_nodes': len(nodes),
             'total_edges': len(edges),
-            'docs': int(stats.get('docs') or 0),
+            'docs': int(stats.get('index_sources') or stats.get('docs') or 0),
         },
     }
 

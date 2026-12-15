@@ -108,12 +108,15 @@ def _main():
         else:
             L(f'对话同步: 距上次不足 {interval} 分钟, 跳过(剩余 {remain}s)')
 
-    # 2.1 豆包导出并入对话归档（幂等、纯解析不加载模型，每次跑也只要 1~2 秒）
-    rc, out, err = run([PY, 'conv_import_doubao.py'], timeout=180)
-    if out.strip():
-        L(f'豆包归档: {out.strip().splitlines()[-1][:160]}')
-    if rc != 0:
-        L(f'豆包归档失败 rc={rc}: {err[:160]}')
+    # 2.1 豆包导出并入对话归档（幂等、纯解析不加载模型，每次跑也只要 1~2 秒）。
+    # 2026-12-15（B6）：它也受 conversation.auto_sync 管；以前关掉自动同步后
+    # 这一条还在跑，设置开关就名不副实。
+    if cm.get('conversation.auto_sync', True):
+        rc, out, err = run([PY, 'conv_import_doubao.py'], timeout=180)
+        if out.strip():
+            L(f'豆包归档: {out.strip().splitlines()[-1][:160]}')
+        if rc != 0:
+            L(f'豆包归档失败 rc={rc}: {err[:160]}')
 
     # 2.5 向量库碎片合并(Q-56)
     # 每写一份资料就多一个 fragment 与一份版本，攒到上百个碎片后每次检索都刷

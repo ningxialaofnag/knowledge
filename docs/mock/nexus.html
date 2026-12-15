@@ -343,7 +343,7 @@ html.embed .hint{left:18px}
 
 <div class="hdr">
   <button class="burger" id="burger" aria-label="菜单">☰</button>
-  <div class="brand"><span class="orb"></span>知识图谱<span class="ver" id="ver">v1211-2115</span></div>
+  <div class="brand"><span class="orb"></span>知识图谱<span class="ver" id="ver"></span></div>
   <div class="tabs">
     <button class="tab on" data-v="overview">星云首页</button>
     <button class="tab" data-v="cascade">层级星链</button>
@@ -377,7 +377,7 @@ const rr = (a, b) => a + Math.random() * (b - a);
 
 const S = {
   view: 'overview',
-  tree: null, graph: null,
+  tree: null, graph: null, meta: null,
   focus: { dom: 'biz', l2: null, l3: null },
   nodes: [], links: [], parts: [], W: 0, H: 0,
   docCache: new Map(), hover: null, raf: 0, t: 0,
@@ -469,7 +469,7 @@ const withRoot = u => (u.charAt(0) === '/' ? ROOT + u : u);
    href 必须跟着 ROOT（前缀反代下写死 /nebula 会跳到域名根）。 */
 (function(){
   const NAV = [
-    ['知识', [['', '◫', '知识工作台'], ['?page=agent', '✧', '知识问答'], ['?page=search', '⌕', '语义检索'],
+    ['知识', [['?page=dash', '◫', '知识概览'], ['agent', '✧', '办公助手'], ['?page=search', '⌕', '语义检索'],
               ['?page=docs', '▤', '文档管理'], ['?page=wiki', '▦', 'Wiki 知识库'],
               ['nebula/nexus', '◉', '知识图谱'], ['?page=conv', '☷', '对话记录']]],
     ['管理', [['?page=eval', '✓', '评估与优化']]],
@@ -523,8 +523,9 @@ function paintDiag(){
   if (!d) return;
   const ks = Object.keys(DIAG);
   if (!ks.length) { d.textContent = ''; return; }
-  // 手机上「全部 ok」就不要把域名和 ok 12ms 摆在屏幕底部：它跟操作提示抢位置
-  if (S.W < 820 && ks.every(k => /^ok/.test(DIAG[k]))) { d.textContent = ''; return; }
+  // 全部正常时不把域名 / ok 12ms 这些调试信息摆出来（2026-12-15 B11）；
+  // 只有失败项才显示，方便远程排查。
+  if (ks.every(k => /^ok/.test(DIAG[k]))) { d.textContent = ''; return; }
   const entry = `<span style="color:#3f5566">${esc(location.host)}${esc(location.pathname)}</span> · `;
   d.innerHTML = entry + ks.map(k => {
     const nm = k.replace(/^\/api\/nebula\/?(\?.*)?$/, 'root').replace(/^\/api\/nebula\//, '')
@@ -572,6 +573,22 @@ function chipHtml(name, count, opt){
   return `<div class="wrap">${dot}<span class="nm">${esc(name)}</span>${bd}${ct}</div>`;
 }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function cnt(n){
+  const v = Number(n);
+  return isFinite(v) && v >= 0 ? v.toLocaleString('en-US') : '';
+}
+function coreStatsText(){
+  const m = S.meta || {};
+  return m.total_nodes ? (cnt(m.total_nodes) + ' 节点 · ' + cnt(m.total_edges) + ' 关系') : '统计暂不可用';
+}
+function crumbStatsText(doms, l2all){
+  const m = S.meta || {};
+  if (!m.total_nodes) return doms.length + ' 域 / ' + l2all.length + ' 目录';
+  const edge = m.total_edges >= 100000
+    ? (m.total_edges / 10000).toFixed(1) + ' 万条关系'
+    : cnt(m.total_edges) + ' 条关系';
+  return doms.length + ' 域 / ' + l2all.length + ' 目录 / ' + cnt(m.docs) + ' 来源 / ' + edge;
+}
 
 /* ---------------- 连线 + 流光 ---------------- */
 function curve(L){
@@ -1349,7 +1366,7 @@ function renderOverview(){
   const coreNode = mkNode({
     kind: 'core', x: cx, y: coreY,
     cls: 'core mini', mw: 220,
-    html: `<div class="wrap"><span class="nm">知识中枢</span><span class="ct">17,795 节点 · 102,036 关系</span></div>`,
+    html: `<div class="wrap"><span class="nm">知识中枢</span><span class="ct">${esc(coreStatsText())}</span></div>`,
     onClick: () => { S.view = 'cascade'; syncTabs(); renderCascade(); }
   });
 
@@ -1497,7 +1514,7 @@ function renderOverview(){
   S.links = [];                           // 星系里没有连线：一朵朵云自己就是旋臂上的节点
   buildParticles();
 
-  $('#crumb').innerHTML = `星云首页 · <b>${doms.length} 域 / ${l2all.length} 目录 / 9,674 文档 / 10.2 万条关系</b>`;
+  $('#crumb').innerHTML = `星云首页 · <b>${esc(crumbStatsText(doms, l2all))}</b>`;
   $('#hint').innerHTML = compact
     ? `点一朵云钻进层级星链 · 云大小 = 篇数 · 底部「域」直达`
     : `点一朵云钻进层级星链 · <b>云大小 = 篇数</b> · 悬停看云 · 每个云团是一层目录`;
@@ -1875,6 +1892,13 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', async
 async function boot(){
   resize();
   requestAnimationFrame(loop);
+  // 总览数字只取接口真值，不在页面里写死节点/关系数（2026-12-15 审计 UI-01）。
+  async function loadMeta(){
+    try {
+      const r = await fetchJSON(['/api/nebula/meta'], 8000);
+      if (!r.err && r.data && r.data.total_nodes) S.meta = r.data;
+    } catch (e) { /* 页面主体照常；总览只显示「统计暂不可用」 */ }
+  }
   // 树骨架拿不到就明说，不要留一片空星空
   // ①页面内嵌的树（服务端注入，连接口全被挡也能画）
   let inlineEl = document.getElementById('__boot_tree');
@@ -1890,6 +1914,7 @@ async function boot(){
         S.tree = tl;
         DIAG['tree inline'] = 'ok';
         paintDiag();
+        await loadMeta();
         await dispatch();
         return;
       }
@@ -1905,9 +1930,20 @@ async function boot(){
     showBanner('知识树没取到：<b>' + esc(why) + '</b><br>点这里重试', () => location.reload());
     return;
   }
+  await loadMeta();
   await dispatch();
 }
 boot();
+/* 版本号只从 /api/version 取，不在页面写死旧版本戳（2026-12-15 B10）。 */
+(async function(){
+  try{
+    const r = await fetchJSON(['/api/version'], 4000);
+    if (!r.err && r.data && r.data.version){
+      const el = document.getElementById('ver');
+      if (el) el.textContent = 'v' + r.data.version;
+    }
+  }catch(e){}
+})();
 </script>
 <div style="position:fixed;right:10px;bottom:5px;font-size:10px;color:#41586e;opacity:.85;pointer-events:none;z-index:9">© 2026 方志宁 · 知识中枢</div>
 </body>

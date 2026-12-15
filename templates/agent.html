@@ -584,6 +584,7 @@
     <div class="hero">
       <div class="mark">知</div>
       <h1>想让它干什么，直接说</h1>
+      <div id="readiness" style="max-width:760px;margin:0 auto 16px;padding:12px 14px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.035);font-size:12.5px;line-height:1.9;text-align:left;color:#cfd3d6">正在检查模型与知识库状态…</div>
       <div class="cards">
         <button class="qcard" data-p="帮我写一份《XXX管理制度》，先给我大纲">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5"/><path d="M10 12h7M10 16h7"/></svg>
@@ -699,7 +700,7 @@
       <div class="row"><a class="sk-btn" data-path="/?page=settings#skills">去技能库 →</a></div>
     </div>
 
-    <p class="help-note">装好的技能在「设置 → 技能库（第 10 节）」里能看、能关、能删；文件放在 NAS 的 <code>data/agent/skills/</code>，
+    <p class="help-note">装好的技能在「设置 → 技能库」里能看、能关、能删；文件放在 NAS 的 <code>data/agent/skills/</code>，
       关掉只是不加载，文件不动。带脚本的技能包只会读里面的 md / 图片 / 表格，不执行脚本。</p>
     <div class="help-st" id="helpSt"></div>
   </div>
@@ -858,7 +859,7 @@ function renderAttachments(){
   attachments.forEach((a, i) => {
     const el = document.createElement('div');
     el.className = 'chip';
-    el.innerHTML = `<span>${a.kind === 'image' ? '🖼' : '📄'}</span><b>${esc(a.name)}</b><span class="x" data-i="${i}" title="移除">✕</span>`;
+    el.innerHTML = `<span>${a.kind === 'image' ? '▧' : '▤'}</span><b>${esc(a.name)}</b><span class="x" data-i="${i}" title="移除">✕</span>`;
     el.querySelector('.x').onclick = () => { attachments.splice(i,1); renderAttachments(); };
     box.appendChild(el);
   });
@@ -900,7 +901,7 @@ function matRender(d){
   const empty = $('#mtEmpty');
   if (empty) empty.style.display = MATS.length ? 'none' : '';
   list.innerHTML = MATS.map(m => `<div class="mt-item">
-      <span class="ico">${m.ext ? '📄' : '✎'}</span>
+      <span class="ico">${m.ext ? '▤' : '✎'}</span>
       <b title="${esc(m.name)}">${esc(m.name)}</b>
       <span class="sz">${m.chars || 0} 字</span>
       <span class="x" data-id="${esc(m.id)}" title="移除">✕</span>
@@ -1035,7 +1036,7 @@ function handleEvent(ev){
     case 'file': {
       const a = document.createElement('div');
       a.className = 'file';
-      const icon = {'docx':'📄','pptx':'📊','xlsx':'📈','pdf':'📕'}[ev.kind] || '📎';
+      const icon = {'docx':'▤','pptx':'▦','xlsx':'▥','pdf':'▣'}[ev.kind] || '▤';
       /* 不弹新窗口：内嵌/远程打开时新标签页会直接报错，这里靠 Content-Disposition
          触发下载，页面本身不跳走。 */
       a.innerHTML = `${icon} <a href="${API('/api/chat/file')}?path=${encodeURIComponent(ev.path)}">${esc(ev.name || ev.path)}</a>`;
@@ -1621,10 +1622,60 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && anySheetOpen()){ closeSheet('sk'); closeSheet('help'); closeSheet('mat'); }
 });
 
+// 首次使用指路：模型服务 / 知识库是否有资料 / 入库是否完成。
+// 以前 /agent 首屏只有写作示例，没配模型或库是空的也看不出来，要等提问失败才知道。
+async function loadReadiness(){
+  const box = document.getElementById('readiness');
+  if (!box) return;
+  const get = p => fetch(API(p)).then(r => r.json()).catch(() => null);
+  const [m, st, ing] = await Promise.all([
+    get('/api/model/status'), get('/api/stats'), get('/api/ingest/progress')
+  ]);
+  const modelOk = !!(m && m.configured && m.connected);
+  const docs = Number((st && (st.workdocs ?? st.docs)) || 0);
+  const pending = Number((ing && ing.pending) || 0) + Number((ing && ing.processing) || 0);
+  const backlog = Number((ing && ing.compile && ing.compile.backlog) || 0);
+  const rows = [];
+  rows.push(`<div><span style="color:${modelOk?'#4ed17e':'#f25a5a'}">●</span> ` +
+    (modelOk ? `模型：<b>${esc(m.model || '已连接')}</b> 已连接`
+             : '模型：<b>未配置 / 不可用</b> <a href="/?page=settings#model" style="color:#7aaaff">去配置模型服务 →</a>') + '</div>');
+  rows.push(`<div><span style="color:${docs?'#4ed17e':'#f25a5a'}">●</span> ` +
+    (docs ? `知识库：<b>${docs.toLocaleString('zh-CN')}</b> 份有效资料`
+          : '知识库：<b>还是空的</b> <a href="/?page=docs" style="color:#7aaaff">去上传资料 →</a> 或把文件拖到下面输入框') + '</div>');
+  if (pending || backlog) {
+    rows.push(`<div><span style="color:#f7ad31">●</span> 入库/编译还在跑：待处理 ${pending} 份` +
+      (backlog ? `，知识页还差 ${backlog} 份` : '') + '（打开页面后会自动继续）</div>');
+  } else if (docs) {
+    rows.push('<div><span style="color:#4ed17e">●</span> 入库已完成，可以直接提问或传文件</div>');
+  }
+  if (!modelOk || !docs) {
+    rows.push('<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)">' +
+      '<b>第一次使用，三步：</b><br>' +
+      '<b>①</b> 配模型：设置 → 模型服务（填 API Key，先点「测试连接」）' +
+      (modelOk ? ' <span style="color:#4ed17e">✓</span>' : ' <a href="/?page=settings#model" style="color:#7aaaff">去配 →</a>') + '<br>' +
+      '<b>②</b> 加资料：<a href="/?page=docs" style="color:#7aaaff">文档管理</a>上传 / <a href="/?page=settings#dirsync" style="color:#7aaaff">目录同步</a>（也可以直接在下面点 ＋ 传文件）' +
+      (docs ? ' <span style="color:#4ed17e">✓</span>' : ' <a href="/?page=docs" style="color:#7aaaff">去加 →</a>') + '<br>' +
+      '<b>③</b> 回这里直接说你要做什么，或先点一个示例试试。' +
+      '</div>');
+  }
+  box.innerHTML = rows.join('');
+}
+
 linkify();
 loadSessions();
 loadSkills();
 matLoad();
+loadReadiness();
+// 检索页「发给智能写作」：把来源与片段带过来，停在输入框里等用户确认后再发送。
+(function(){
+  try{
+    const p = sessionStorage.getItem('kb_agent_prompt');
+    if (!p) return;
+    sessionStorage.removeItem('kb_agent_prompt');
+    const ta = $('#input');
+    if (ta){ ta.value = p; ta.dispatchEvent(new Event('input')); ta.focus(); }
+  }catch(e){}
+})();
 </script>
 </body>
 </html>

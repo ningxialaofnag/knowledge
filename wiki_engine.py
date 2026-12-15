@@ -14,7 +14,8 @@ _model_lock = threading.Lock()
 _local = threading.local()
 _stats_cache = {}
 _stats_lock = threading.Lock()
-STATS_TTL = 5.0
+_stats_compute_lock = threading.Lock()
+STATS_TTL = 15.0
 
 VERSION_FILE = os.path.join(config.DATA_DIR, '.ingest_version')
 WRITE_LOCK = os.path.join(config.DATA_DIR, '.lancedb.write.lock')
@@ -286,32 +287,65 @@ def _scan_sources(tbl):
 
 
 def stats(fresh=False):
-    """文档/块统计(5 秒缓存)。source_list 保持旧行为(最多50条)。"""
-    now = time.time()
+    """文档/块统计(15 秒缓存)。source_list 保持旧行为(最多50条)。
+
+    并发首查只让一个线程真的扫表（single-flight），其余等它完成后读缓存；
+    以前 5 秒过期 + 无 single-flight，首页每 3 秒轮询就能把向量库扫多次。
+    """
+    start = time.time()
     with _stats_lock:
         item = _stats_cache.get('stats')
-        if not fresh and item and now - item[0] < STATS_TTL:
+        if item and ((not fresh and start - item[0] < STATS_TTL) or item[0] >= start):
             return item[1]
-    db = get_db()
-    if table_name() not in db.table_names():
-        data = {'sources': 0, 'chunks': 0, 'source_list': []}
-    else:
-        tbl = db.open_table(table_name())
-        try:
-            n = int(tbl.count_rows())
-        except Exception:
-            df = tbl.to_pandas()          # count_rows 不可用时退回旧路径，宁可慢也不能报错
-            n = int(len(df))
-        if n == 0:
+    with _stats_compute_lock:
+        with _stats_lock:
+            item = _stats_cache.get('stats')
+            if item and ((not fresh and start - item[0] < STATS_TTL) or item[0] >= start):
+                return item[1]
+        db = get_db()
+        if table_name() not in db.table_names():
             data = {'sources': 0, 'chunks': 0, 'source_list': []}
         else:
-            srcs = _scan_sources(tbl)
-            data = {'sources': len(srcs), 'chunks': n, 'source_list': srcs[:50]}
-            with _stats_lock:
-                _stats_cache['sources_all'] = (now, srcs)
-    with _stats_lock:
-        _stats_cache['stats'] = (now, data)
-    return data
+            tbl = db.open_table(table_name())
+            try:
+                n = int(tbl.count_rows())
+            except Exception:
+                df = tbl.to_pandas()      # count_rows 不可用时退回旧路径，宁可慢也不能报错
+                n = int(len(df))
+            if n == 0:
+                data = {'sources': 0, 'chunks': 0, 'source_list': []}
+            else:
+                srcs = _scan_sources(tbl)
+                data = {'sources': len(srcs), 'chunks': n, 'source_list': srcs[:50]}
+                with _stats_lock:
+                    _stats_cache['sources_all'] = (time.time(), srcs)
+        with _stats_lock:
+            _stats_cache['stats'] = (time.time(), data)
+        return data
+
+
+def chunk_count(exclude_prefixes=()):
+    """向量块计数；可按来源前缀排除（如「对话/」「素材与成稿/」）。
+
+    分类库要显示「本库自己的知识块」：以前直接拿全库 chunks，私有库会连
+    对话/素材库的块一起算，看起来比真实规模大。LanceDB 的 count_rows 支持
+    过滤，0.02s 级，不读整表；不支持过滤时退回 all_rows(只取 source)。
+    """
+    db = get_db()
+    if table_name() not in db.table_names():
+        return 0
+    tbl = db.open_table(table_name())
+    prefixes = [str(x) for x in (exclude_prefixes or ()) if str(x)]
+    try:
+        if not prefixes:
+            return int(tbl.count_rows())
+        where = ' AND '.join('source NOT LIKE ' + ru.sql_quote(x + '%') for x in prefixes)
+        return int(tbl.count_rows(filter=where))
+    except Exception as e:
+        ru.log.warning('按前缀统计向量块失败，退回全表: %s', e)
+        rows = all_rows(columns=['source'])
+        return sum(1 for r in rows
+                   if not any(str(r.get('source') or '').startswith(x) for x in prefixes))
 
 
 def all_sources():

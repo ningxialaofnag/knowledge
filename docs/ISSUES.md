@@ -3037,3 +3037,213 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 三处渲染改为 `.slice().reverse()`（不原地改数组），对话页元信息加「· 最新在上」。服务端顺序不动。 |
 | 证据 | `curl 127.0.0.1:8765/` 命中 `slice().reverse()` 3 处；`md5sum templates/main.html` 两台一致 `79927af5…`；`node --check` 内联 JS `JS_OK`。2026-12-13 23:31 已部署 1.4 并通过（页面无重启，按 mtime 热加载）。 |
 | 状态 | 已修（1.4 已上） |
+
+### S-136 Hnas 换网后 IP 从 .4 变 .5：DSH 每 2 分钟被 dsh_guard 踢掉、入口 18791 报 503
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-136 |
+| 现象 | 2026-12-14 用户带 Hnas 到单位交付，现场 DHCP 给了 <LAN_IP>（前一天是 <HNAS_IP>）。DSH 直连 18790 报 401、入口 18791 显示「正在启动」，`systemctl status dsh-web` 是 active 但 MainPID 每 ~2 分钟换一次。WorkBuddy 在 10:37 前处于停止状态，10:37:07 点击后应用中心 20 秒拉起成功（10:37:27），其间对 workbuddy.cn 的 token 刷新有 1 条 8 秒超时，随后每小时请求均 200。知识中枢正常。 |
+| 根因 | ① DSH 三个 systemd unit、`run-web.sh`、`entry.js`、`dsh_gateway.py` 里写死 `<HNAS_IP>`；换 IP 后 `run-web.sh` 等不到地址、DSH 绑不上，入口跳错。② **主因**：Hnas 的 `/vol2/apps/rag-stack/scripts/dsh_guard.sh` 仍是 12-11 旧版，默认探 `http://127.0.0.1:18790/`，而 DSH 只绑 LAN IP（`--host <LAN_IP>`），cron `*/2` 必然探活失败，连续达阈值后向 DSH 主进程发 TERM，systemd `Restart=always` 5 秒重建 → 每 ~2 分钟一次。12-13 1.18 主线已修同一缺陷（S-130），Hnas 没有同步到；本轮 guard 日志 `dsh-web` 连败 282 轮，20:26:01/20:28:01/20:30:01 均为 `[RESTART] 改发 TERM`。③ 修 IP 时曾把 `entry.js` 内部探 token 的地址写成 `127.0.0.1`（DSH 不监听回环），导致 18791 全部 503，20:33 改回探测本机 LAN IP。④ `wb.service` 开机 20:06:05 因 `/vol1` 尚未挂好找不到 `/vol1/@appcenter/nodejs_v22/bin/node`，失败一次、6 秒后重试才起。 |
+| 修法 | ① 三个 unit 删掉 `Environment=DSH_WEB_HOST=<HNAS_IP>`；`run-web.sh` 每次启动用 `ip -4 route get 1.1.1.1` 探测本机 IPv4 后 `--host`；`entry.js`/`dsh_gateway.py` 的内部探测与 cookie authority 都用本机 LAN IP，18791 跳转目标用请求的 Host。② 从 1.18 同步修复版 `scripts/dsh_guard.sh`（默认探 LAN IP，仍可用 `DSH_PROBE_URL` 覆盖），重置 `logs/.dsh_guard_state`。③ `entry.js` 增加 `detectHost()`，探 token 走本机 LAN IP。④ 新增 `wb.service.d/05-mount-order.conf`（`RequiresMountsFor=/vol1/@appcenter/nodejs_v22 /vol1/@appdata/trim.wb/app/bridge`）和 `dsh-web`/`dsh-web-entry`/`dsh-gateway` 的 `06-vol1-deps.conf`（`RequiresMountsFor=/vol1/@appdata/trim.dsh /vol1/@appcenter/nodejs_v22`）。 |
+| 证据 | 修前 `curl 127.0.0.1:18791/healthz`=503，`dsh_guard.log` 20:26/20:28/20:32 连续 TERM，`.dsh_guard_state` dsh-web=282。修后：20:32:28 guard `[OK] 探活通过`、state 三项全 0；20:34 cron 跑过 heartbeat 更新；`dsh-web` NRestarts=5、自 20:32:12 起跨多个 cron 周期未再变；`18791/healthz`（127.0.0.1 与 <LAN_IP>）均 200，`18791 → 302 → 18790` 200（标题 `DeepSeek Harness`）；fnOS 网关 socket `/app/trim.dsh/` 200 并带 `dsh-auth-…` cookie；WorkBuddy 网关 socket 返回 200/41,642 字节完整 HTML、28471 返回 200、`appcenter-cli list` 中 WorkBuddy=running；`wb.service` active，挂载顺序 drop-in 已装。 |
+| 状态 | 已修（Hnas 现场验证；部署说明已更新当前 IP 与本次记录） |
+
+### S-137 三个应用改为主机名访问：IP 随便变也能用；18791 不再要令牌
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-137 |
+| 现象 | 2026-12-14 21:06 用户反馈 `http://<LAN_IP>:18791/` 打开仍要输入令牌；并指出路由器不给固定 IP（12-14 从 .4 变 .5），第二天带走后 IP 仍会变，要求知识中枢 / DSH / WorkBuddy 三个应用在**任意 IP** 下都能用（硬指标）。 |
+| 根因 | ① `entry.js` 旧实现只是 302 到 `http://<host>:18790/?token=…`，依赖浏览器保存 Set-Cookie；旧 cookie/换 IP/移动端时会落到 DSH 的 401「Connect to this Host」页，仍需粘贴登录令牌。飞牛桌面用的 `dsh_gateway.py` 早已在服务端换 token 注入 cookie、401 自愈、透传 WS/SSE，18791 却没走它。② 所有手工入口都写 IP（书签 `http://<LAN_IP>:...`），IP 一变就失效；主机名 `Hnas` 和 mDNS `Hnas.local` 实际一直可用（Avahi active、nmbd active）但没有作为统一入口。③ WorkBuddy 只有 28471（占位/带 entry token）和飞牛桌面图标，没有独立稳定入口。 |
+| 修法 | ① `entry.js` 改为 **TCP 透明转发**到 `/vol1/@appdata/trim.dsh/app/run/dsh.sock`（`dsh_gateway.py`）：Host/Origin 归一、token→cookie、401 重试、WebSocket/SSE 都由网关完成；18791 直接返回应用，不再 302 / 不再要令牌。保留 `/healthz`。加 `dsh-web-entry.service.d/07-gateway-deps.conf`（After/Wants=dsh-gateway）。另修 `dsh_gateway.py`：cookie 缓存绑 authority（换 IP 旧 cookie 立即作废），上游 401 无条件重试一次（旧条件只在浏览器带 cookie 时重试，换 IP 后首次无 cookie 会白等 10 分钟缓存）。② 新增 `/vol1/@appdata/workbuddy/direct-entry.js` + `workbuddy-direct.service`：18793 TCP 直转 `/var/apps/workbuddy/workbuddy.sock`（WorkBuddy 的 fnOS 网关实例，`req.__wbGw` 免 entry token）。③ 统一用名字访问：DSH `http://Hnas.local:18791/`、WorkBuddy `http://Hnas.local:18793/`、知识中枢 `http://Hnas.local:8765/`、飞牛桌面 `http://Hnas.local:5666/`；Windows 可用 `http://HNAS:...`（NetBIOS）。IP 变化由 Avahi/nmbd 自动跟随；`dsh_gateway.py` / `run-web.sh` 继续每 30 秒/启动时探测本机 IP，不写死地址。 |
+| 证据 | 2026-12-14 21:13–21:17：headless Chromium（CDP）真实加载 `http://Hnas.local:18791/` → title `DeepSeek Harness`、`__DSH_BOOT__=true`、工作区和输入框可见、`tokenPage=false`（带伪造的旧 `dsh-auth-*` cookie 访问 18791 仍 200/58,121 B）；`http://Hnas.local:18793/` → title `WorkBuddy`、正文含 5.11.0/新建任务/资料库、`/_wb/health` 返回 `{"ok":true,"ready":true}`、`GET /_wb/ws?mode=transport` → 101；`http://Hnas.local:8765/` → `/agent`、title `知识中枢 · 办公助手`、版本 v0.0.62、HTML 无硬编码 IP；`http://Hnas.local:5666/` → `/login` 登录页正常。`avahi-resolve -n Hnas.local` / `getent hosts Hnas.local` → <LAN_IP>，`nmblookup Hnas` → <LAN_IP>。`app_service` 表中 `trim.dsh` / `workbuddy` / `trim.knowledgehub` 的 url 均为 `http://${host}/app/...`。`dsh-web-entry`、`workbuddy-direct`、`dsh-gateway` active；18791/18793 监听 0.0.0.0。 |
+| 状态 | 已修（Hnas 已部署并实测；稳定入口说明写入 `新飞牛NAS-部署说明.md`）。18791/18793/8765 现为局域网内免令牌入口，按用户要求，不做公网映射。 |
+
+### S-138 只要求内部图标：DSH 内部链路改绑回环，不再依赖 LAN IP
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-138 |
+| 现象 | 2026-12-14 21:40 用户明确最终验收口径：只要求 NAS 内部（本机飞牛桌面）的 DSH、WorkBuddy、知识中枢三个图标能打开；不要求局域网其他机器解析/访问，且 IP、DNS、DHCP 怎么换都不能影响内部。此时 DSH 仍绑定 LAN IP（`--host <LAN_IP>`），内部图标链路（fnOS 网关 socket → `dsh_gateway.py` → DSH 18790）仍依赖当前 LAN 地址；换 IP 后要等 `dsh_guard` 连续 3 轮（6 分钟）重启才能恢复。 |
+| 根因 | S-137 解决的是局域网“名字访问”；内部图标实际走 fnOS 自身网关和 Unix socket，不受 LAN 名影响。但 `dsh-web` 只绑 LAN IP，`dsh_gateway.py` 的 upstream/authority 和 `dsh_guard.sh` 的探活地址也都是动态 LAN IP，内部链路仍随 IP 变化。 |
+| 修法 | ① 新增 `/etc/systemd/system/dsh-web.service.d/50-loopback.conf`：`Environment=DSH_WEB_HOST=127.0.0.1`；新增 `/etc/systemd/system/dsh-gateway.service.d/50-loopback.conf`：`DSH_WEB_HOST=127.0.0.1`、`DSH_AUTHORITY=127.0.0.1:18790`。② `dsh_guard.sh` 默认探 `http://127.0.0.1:18790/`。③ 不改 `app_service`：三个图标仍是 `http://${host}/app/...`；从本机飞牛桌面打开时 host 为 `127.0.0.1`，fnOS 网关 socket 不变。④ 备份：原 unit `.bak-loopback-20261214`、guard `.bak-loopback-20261214`。 |
+| 证据 | 2026-12-14 21:46–21:58：`dsh-web` 进程参数为 `--host 127.0.0.1 --port 18790`；`ss` 显示 `127.0.0.1:18790` + `0.0.0.0:18791`；网关日志 `-> 127.0.0.1:18790 authority=127.0.0.1:18790`；`curl 127.0.0.1:18790` 401（直连需认证，正常）、`127.0.0.1:18791` 200；fnOS 三个图标的 socket（`/var/apps/trim.dsh/dsh.sock`、`/var/apps/workbuddy/target/workbuddy.sock`、`/var/apps/trim.knowledgehub/kb.sock`）均 200；headless Chromium 真实登录飞牛桌面（账号 `fnos`）后双击三图标，iframe 分别加载 `DeepSeek Harness`、`WorkBuddy`（5.11.0）、`知识中枢 · 办公助手`。实测用 Hnas.local 打开时 iframe URL 是 `http://hnas.local:5666/app/trim.dsh/`，与“当前访问宿主”一致；`app_service` 为 `http://${host}/...`，本机用 `127.0.0.1:5666` 打开即为回环。带伪造旧 `dsh-auth-*` cookie 访问 Hnas.local:18791 仍 200（附带能力）。 |
+| 状态 | 已修（内部验收路径成立；LAN/名字入口保留但不作为验收条件；公网未映射）。 |
+
+### S-139 飞牛桌面登录账号写成大写 FNOS，实际是小写 fnos
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-139 |
+| 现象 | 2026-12-14 内部图标验证时，用上一轮回复/部署说明写的飞牛账号 `FNOS` + 密码登录，页面报「用户名或密码错误」；换小写 `fnos` 同一密码登录成功。 |
+| 根因 | 飞牛网页登录账号大小写敏感，实际用户名为小写 `fnos`（与 SSH 账号一致）；部署说明和 S-137 文本写成大写 `FNOS`。 |
+| 修法 | 部署说明中所有飞牛网页登录账号改为**小写 `fnos`**，并注明大写 `FNOS` 会报错；S-137 里的“需 FNOS 账号登录”同步更正。 |
+| 证据 | headless Chromium 登录 `http://Hnas.local:5666/`：输入 `FNOS/202627` → 客户端报 `用户名或密码错误`；输入 `fnos/202627` → 跳转飞牛桌面，页面出现 WorkBuddy / 知识中枢 / DSH 图标。 |
+| 状态 | 已修（文档已改；大写 `FNOS` 不要再使用）。 |
+
+### S-140 S-138 验收路径不可用：NAS 没有浏览器，127.0.0.1 不能当用户入口
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-140 |
+| 现象 | 用户指出：飞牛NAS没有浏览器，不可能在NAS本机打开飞牛桌面，`127.0.0.1` 作为用户入口可用概率为0。S-138 却把“本机桌面”当成内部验收路径。 |
+| 根因 | 把“DSH 后端改绑回环、不再依赖 LAN IP”误当成“用户入口已解决”。实际必须先由接收方在**自己的电脑**上用浏览器打开飞牛桌面（客户端到 NAS 的稳定地址这一层仍存在），再点三个图标。 |
+| 修法 | 保留 DSH 回环改动；撤回“本机127桌面=用户验收路径”的结论。用户入口需另行选择：对方网络固定IP/DHCP保留、专用小路由，或私网组网/隧道（如 Tailscale）；待确认客户端是否可装客户端、公司网络是否可上外网后实施。 |
+| 证据 | 用户 2026-12-14 消息：NAS 没浏览器，也没必要打开桌面，127 概率为0。S-138 的真实浏览器测试实际上是从测试机经 `Hnas.local:5666` 访问，不是 NAS 本机 `127.0.0.1`；本机浏览器入口从未被验证。 |
+| 状态 | 未修（客户端到NAS的稳定入口待选型）；S-138 的“内部验收路径成立”结论作废。 |
+
+### S-141 WorkBuddy MCP 与消息同步去 IP：KFNAS 固定 127，Hnas 本就回环
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-141 |
+| 现象 | 2026-12-14 22:00 用户要求核查 WorkBuddy 查知识库的 MCP、以及 DSH/知识中枢消息存储、提取、同步链路是否依赖 IP。KFNAS 的 WorkBuddy MCP 桥、kb-writing 技能脚本、旧同步脚本和活动记忆/文档仍写 `<KFNAS_IP>:8765`，换 IP 后会断；Hnas 已使用回环。 |
+| 根因 | 此前只把 DSH 后端收到 `127.0.0.1`，没有收 WorkBuddy 对知识中枢的查询/上传链路。消息存储/提取/同步本身是本地文件+SQLite，无 HTTP/IP；带 IP 的是 WorkBuddy 的 MCP 桥、技能查询脚本及手工补传脚本。 |
+| 修法 | ① KFNAS `mcp.json` 删 `KB_BASE`；`kb-mcp/server.js` 固定 `http://127.0.0.1:8765` 并忽略旧 `KB_BASE`；`ops/watchdog.cjs` 重建/修复时去掉 `KB_BASE`，并把分组探测 fetch 改 127。② `kb-mcp/kb.sh`、`kb-writing` 的 `SKILL.md`/`kb-research.cjs`/`conv-query.cjs`、`ops/sync/sync-chats.cjs`/`sync-docs.cjs`/`stress-test.cjs` 全部固定 127 并忽略环境变量里的旧地址。③ 活动文档与项目记忆 `overview.md`、`KNOWN-ISSUES.md`、`DSH-INTEGRATION.md`、`.workbuddy/memory/MEMORY.md`、`2026-12-04.md` 改 127，并注明当前自动同步走 KB 侧本地脚本。④ 备份：`ops/backups/20261214-mcp-loopback.tar.gz`、`20261214-kb-loopback-all.tar.gz`；改后归属恢复 `workbuddy:workbuddy`。⑤ Hnas 不改：`mcp.json` 原本就是 `http://127.0.0.1:8765/mcp`，DSH 已绑 127，同步脚本无 IP。 |
+| 证据 | WorkBuddy 的 daemon/sandbox 进程（7516/7546/807954/807973）netns 与宿主相同，stdio MCP 在 127 可达 KB；KFNAS：把 `KB_BASE` 故意设为不可达的 `http://192.0.2.1:8765` 启动 `kb-mcp/server.js`，仍返回 initialize、`kb_search`/`kb_get`/`kb_stats` 工具和 `kb_stats`/`kb_search` 成功结果（桥实际走 127）；临时 app home 跑 watchdog，旧 `KB_BASE` 被删且 `dsh-bus` 保留；活动目录 grep `<HNAS_IP>/<LAN_IP>/<KFNAS_IP>` 与 `KB_BASE` 只剩解释性文字/第三方 pip 测试样例，无功能依赖；`kb-writing` 两个脚本在伪造 `KB_BASE` 下仍查询成功。Hnas：`/mcp` initialize 200、工具为 `kb_search`/`kb_get`/`kb_stats`，`kb_stats` 返回 224 篇/8382 块；WorkBuddy 的 MCP 工具缓存含三工具，logs 显示 `custom-mcp:knowledgehub` adopt 无错误。同步：两边 `dsh_conv_sync.py`/`wb_conv_export.py`/`config.py` 无 LAN IP/HTTP 依赖，cron 每 10 分钟跑；KFNAS 状态更新到 22:10（4 个 WorkBuddy 会话/629 条消息，12-14 对话 556 条=WorkBuddy 454/DSH 26/豆包 76），Hnas 状态更新到 22:09（9 个会话/221 条消息，最新对话 12-13 共 46 条）。 |
+| 状态 | 已修并验证（KFNAS 内部查询/上传链改回环；Hnas 原本合规未改动）。消息同步为本地文件路径，不经网络。 |
+| 未动/边界 | 本次未改客户端到 fnOS 的入口（仍见 S-140）。KFNAS 的 DSH Web 仍监听 `<KFNAS_IP>:18790`，为不打断当前 18790 会话未重启；Hnas 的 DSH 已是 `127.0.0.1:18790`。 |
+
+### S-142 新机装完 Office/PDF 解析不可用：依赖清单与探针漏项（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-142 |
+| 现象 | 用户把系统拿到另一台机器跑后反馈问题多；审计 `/api/env/status` 与安装清单发现 `deploy/requirements-server.txt` 没有 python-docx/openpyxl/python-pptx/mammoth/pymupdf/olefile/xlrd/markdown/pdfplumber/pypdf/reportlab/qrcode/psutil，macOS 清单也缺 olefile/xlrd/pdfplumber 等。新机装完显示成功，但 Word/Excel/PPT/PDF 入库、预览、Agent 读 PDF、配对二维码都会报缺模块。 |
+| 根因 | 清单按「查询/页面基础包」维护，没有覆盖 `bulk_ingest`/`doc_preview`/`tools.doc_read`/`mobile_pair` 的真实 import；`env_web.NATIVE_MODS` 与 `mac/install.sh` 的探针只有 13 项，漏检 Office/PDF/qrcode，缺包时页面仍报全绿。 |
+| 修法 | `requirements-server.txt` 与 `requirements-mac.txt` 补齐运行时依赖；`env_web.py`、`mac/install.sh` 探针同步为 25 项（mac 另含 Vision）；安装/环境页/README 去掉过时的「13 个依赖/13/13」；新增 `tests/test_requirements_closure.py` 固定「清单/探针/当前 import」一致性；安装文档去掉固定依赖数量。 |
+| 证据 | `tests/test_requirements_closure.py` → `ALL PASS：70 通过 / 0 失败`；`env_web._native_check()` → `deps.ok=true, total=25, missing=[]`；`import docx/openpyxl/pptx/mammoth/fitz/olefile/xlrd/markdown/pdfplumber/pypdf/reportlab/qrcode/PIL/psutil` → OK；`pycheck.py` → OK 563 文件；`test_mobile_pair` 26/0、`test_out_view` FAIL:0、`test_doc_write_clean` ALL PASS、`test_t44_manual` 98/0；版本 0.0.63。 |
+| 状态 | 已修（0.0.63，B1；未重打 fpk，待用户确认后再打包） |
+
+### S-143 首页文档数两套口径、虚报未入库、星云总览写死假数字（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-143 |
+| 现象 | 侧栏/首页文档数用 `S.docs`（LanceDB 来源数，10.2k，含对话来源），设置/评估页用 `workdocs`（5,547）；首页还显示「5547 已入库 · 4638 未入库」，但直接由此算出；`/nebula/nexus` 写死「17,795 节点 · 102,036 关系」「9,674 文档 / 10.2 万条关系」。 |
+| 根因 | 前端混用了 `docs` 与 `workdocs`；未入库用 `docs - completed`；nexus 页面没有读取 `/api/nebula.meta`。 |
+| 修法 | `main.html` 的 `navDocCnt`/`kDoc` 改用 `S.workdocs`，未入库只算 `pending+processing`，`updateRate` 同步；新增 `GET /api/nebula/meta`；`nexus.html` 启动时拉真实 meta 渲染节点/关系/来源数，取不到显示「统计暂不可用」。 |
+| 证据 | 重启后 `/api/about` = 0.0.64；Playwright 实测 `#kDoc=5,547`、`#navDocCnt=5,547`、`#kDocTrend="5547 已入库"`，无 4638；`/nebula/nexus` core 文本 `31,612 节点 · 163,122 关系`，面包屑 `10,186 来源 / 16.3 万条关系`，源码中无 17,795/102,036/9,674；`api/nebula/meta` 返回 `{"docs":10186,"total_edges":163122,"total_nodes":31612,...}`；390 手机无横向溢出；`tools/ui/audit.py --quick` → `== FAIL: 0 ==`；`pycheck` OK 564 文件。 |
+| 状态 | 已修（0.0.64，B2a；B2b 私有库/覆盖率/索引来源口径待做） |
+
+### S-144 fpk 默认首搜失败、升级版本不更新、附件配额 100MB（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-144 |
+| 现象 | 默认 fpk（`WITH_WEIGHTS=0`）只带 ONNX，但 env 没设 `RAG_QUERY_ENCODER`，代码默认 torch → 新机首搜失败；升级保留旧 env，`/api/about` 仍显示旧版本；新装 env `RAG_QUOTA_ATTACH_MB=100`，与 config/install 的 1024 不一致；`build_fpk.sh` 默认版本 1.0.0。 |
+| 根因 | env 模板与打包默认值漏了 ONNX/配额/版本同步；升级函数只 `return 0`，不更新系统默认键；build 脚本没从 config.py 取版本。 |
+| 修法 | `deploy/fpk/cmd/package` 打包时写入 `KB_PKG_VERSION`；新装 env 写 `KB_VERSION=${KB_PKG_VERSION}`、`RAG_QUERY_ENCODER=onnx`、`RAG_QUOTA_ATTACH_MB=1024`；新增 `_sync_env_on_upgrade()` 升级时更新版本、补缺失的编码器、只把仍是旧默认 100 的配额升到 1024（保留用户改过的值/Key/路径）；`build_fpk.sh` 默认版本改为读 config.py。 |
+| 证据 | `bash -n deploy/fpk/cmd/package deploy/build_fpk.sh` OK；临时目录实测 `_write_env` → `KB_VERSION=0.0.65 / RAG_QUERY_ENCODER=onnx / RAG_QUOTA_ATTACH_MB=1024`；旧 env 升级后 `RAG_PORT=9999`/`DEEPSEEK_API_KEY=sk-keep-me`/`RAG_QUERY_ENCODER=torch` 保留，仅版本/旧配额/缺失项变化；删除 encoder 后升级补齐 onnx；`build_fpk.sh` 默认版本提取 = 0.0.65；版本 0.0.65。 |
+| 状态 | 已修（0.0.65，B3；按要求未重打 fpk，待用户验证后打包） |
+
+### S-145 私有库/覆盖率/索引来源三套口径（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-145 |
+| 现象 | `/api/libraries` 的私有文档库显示 10,099（把 4,284 个对话来源、91 个素材来源、268 个 .md 来源都算成文档），实际有效资料 5,547；`/api/docs` 的知识页覆盖按 basename 算出 5,960，设置页按相对路径是 5,517；`/api/stats.docs` 仍是向量来源 10,190，与 5,547 两套数字并存；文档管理打开后侧栏文档数被 `d.total` 覆盖成 10,190。 |
+| 根因 | 读端字段混用：`_library_items` 用 `wiki.all_sources()` 非素材来源当私有库文档；`/api/docs` 用 `source_name` basename 匹配知识页；`get_all_stats` 把 `wiki.stats.sources` 当 `docs`；`refreshFsCounts` 用 `d.total` 覆盖导航计数。 |
+| 修法 | 私有库文档/已完成/已入库统一取 `insights.inventory()` 的有效资料，页面只算 source 命中的知识页，知识块用新增的 `wiki_engine.chunk_count()` 按前缀排除「对话/」「素材与成稿/」；`/api/docs` 覆盖率和总数取 inventory 的路径口径；`/api/stats` 的 `docs` 改有效资料并新增 `index_sources`，`/api/health` 同步；星云 meta 的「来源」显式取 `index_sources`；设置/评估/私有库卡片都显示「知识页覆盖 5,517/5,547」。 |
+| 证据 | `tests/test_number_consistency.py` → 11 项全过；`tests/test_libraries.py` → all passed；进程内 `/api/stats` = `docs 5547 / index_sources 10190 / kpage_covered 5517`；`/api/docs` = `workdocs_total 5547 / kpage_covered 5517 / kpage_total 6127`；`/api/libraries.private` = `docs 5547 / pages 5612 / chunks 81304`；`/api/nebula/meta.docs` = 10190；`pycheck` OK 565 文件；版本 0.0.66。 |
+| 状态 | 已修（0.0.66，B2b；已重启到 0.0.66 并浏览器实测：文档管理侧栏/全部 5,547，Wiki 私有库卡片 5,547 文档 / 5,612 页面 / 81.3k 知识块 / 知识页 5,517/5,547，设置页知识页 6,129 覆盖 5,517/5,547；`/api/health` docs=5,547、index_sources=10,190；`tools/ui/audit.py --quick` → FAIL: 0） |
+
+### S-146 异常 0 与筛选 85、文本资料不在清单、7 个旧向量来源（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-146 |
+| 现象 | 设置页异常 0，`/api/docs?status=failed` 能筛出 85 条；`.md/.txt/.csv/.html` 可检索但文档清单不显示（268 md + 2 csv + 1 txt，另 7 个 .docx 向量记录文件已不在盘上）；一致性报告自报 `vector_only_docs=341`，且只扫 `WORKDOCS_DIR` 单目录、按 basename 对账；night_state 里还留有 2 条旧失败路径、3 条旧编译路径。 |
+| 根因 | `/api/docs` 的 failed 用 night_state basename，completed 用向量来源；`insights.CANDIDATE_EXTS` 只列 Office/PDF，和 bulk_ingest 的文本类型不一致；`audit_consistency.py` 用旧单目录/basename 逻辑，未按 docroots 与文档清单对账。 |
+| 修法 | `/api/docs` 的四档状态统一取 inventory 的路径状态；`insights.CANDIDATE_EXTS` 纳入 `.md/.markdown/.txt/.csv/.html`，同一判据 `is_document_path()` 被扫描/统计/night_state 复用；对话/素材库的文本页不算私有文档，归档真实附件保留；`audit_consistency.py` 改 path 对账并加 `--fix-orphans`（只删文件已不存在的旧来源，知识页先搬 `_orphan_<ts>/`）；`fix_night_state()` 按当前文档清单清理旧路径。已执行：7 个旧来源下架、3 张知识页归档、2 条旧失败/3 条旧编译路径清除。 |
+| 证据 | `tests/test_index_reconciliation.py` 17 项全过；`tests/test_number_consistency.py`、`test_insights_archives.py`、`test_libraries.py` 均通过；`pycheck` OK 566 文件；一致性报告 `vector.docs=5818 / index_sources=10184 / chunks=105715`、`vector_only_docs=0 / missing_files=0 / graph_only_sources=0`、`warnings=[]`；inventory `completed=5818 / failed=0 / failed_stale=0 / compiled=5535 / kpage_covered=5759`；`/api/docs?status=failed` filtered=0、completed=5818；备份 `data/reconcile_orphans_20261215_131844.json`，归档 `data/knowledge_pages/_orphan_20261215_131844/`；版本 0.0.67。 |
+| 状态 | 已修（0.0.67，B4；已重启并浏览器实测：`/api/about`=0.0.67，文档管理侧栏/全部 5,818、异常 0；私有库卡片 5,818 文档 / 5,854 页 / 81.2k 块 / 知识页 5,759/5,818；设置页知识页 6,126 覆盖 5,759/5,818；`/api/health` docs=5,818、index_sources=10,184；`/api/consistency` vector_only_docs=0、missing_files=0、warnings=[]；`tools/ui/audit.py --quick` → FAIL: 0） |
+
+### S-147 对话同一句导两遍、seq 两套、历史重复 585 条（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-147 |
+| 现象 | WorkBuddy 本机 JSONL（wb_conv_export）与旧 md（conv_import_xiaomi）都会把巴比会话导入；2026-12-14 巴比 486 条按内容实测只有 244 条唯一（审计按完全同文估算是 307 唯一、179 重复，严格口径把标题前缀/分隔线/图片标记的同一句也算重复，实际多 242 条）；全库有 585 条重复散在 9 天，同句同毫秒 seq 不同。 |
+| 根因 | `wb_conv_export.parse_jsonl()` 用 naive `datetime.fromtimestamp()`，`conv_import_xiaomi._parse_utc()` 用 aware `astimezone()`；`conv_import_doubao._entry()` 把 `dt.isoformat()` 塞进 seq，两者时间写法不同 → seq 不同；`merge_days()` 只按 `(session, seq)` 判重，正文里的标题前缀/`---`/`<image_local_path>` 差异也会绕过。 |
+| 修法 | `_entry()` 先统一成本地 aware（`dt.astimezone()`），seq 改为 `毫秒时间|角色|归一化正文`；新增 `norm_text()` 去标题前缀/图片临时标记/分隔线/多余空白，`message_key()` 作为内容身份，`merge_days()` 改按内容身份判重；新增 `conv_dedupe.py`（默认 dry-run，`--apply` 才写，写前留备份）清历史重复；唯一消息保留正文更完整的一份。已执行清理：19,117 → 18,532，去 585 条，9 天，备份 `data/conv_dedupe_20261215_132908.json`。 |
+| 证据 | `tests/test_conv_dedupe.py` 14 项全过（naive/aware 同 seq、标题/分隔线/图片不造成重复、merge 老 seq 被挡、去重后唯一消息不丢、备份可读）；`tests/test_conv_sources.py` ALL PASS；`pycheck` OK 568 文件；清理后 `conv_dedupe.py` 扫描 messages=18532 / unique=18532 / removed=0；再跑 `conv_babi_sync.py` 两条路径新增 0 条；备份 585 条，585 条仍能在现有归档中找到同内容代表；2026-12-14 总 592→350（巴比 486→244）；版本 0.0.68。 |
+| 状态 | 已修（0.0.68，B5；已重启并实测：`/api/about`=0.0.68，`/api/conversations` 总数 18,533（清理时 18,532，重启后新进 1 条），来源 豆包 11,630 / 巴比 1,440 / DSH 5,463；`conv_dedupe.py` 扫描 messages=18,533 / unique=18,533 / removed=0；`/api/libraries` 对话库 403 天 / 18,533 条；`/api/stats` docs=5,818、index_sources=10,185） |
+
+### S-148 同步状态停更、自动开关不生效、锁占用报成功（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-148 |
+| 现象 | `/api/conv/sync/status.now_run.at` 停在 2026-12-13，对话文件 12-15 还在更新；设置页「自动同步/多久同步一次」标「已生效」，但 cron 固定 `*/10` 跑 DSH/豆包/巴比，关掉设置也不会停，页面还写「每 3 分钟」；cron 占着同步锁时点「立即同步」，`run_now` 把 `[skip]` 当成功并提示新增 0；顶栏「实时同步」只表示 `/api/stats` 可达。 |
+| 根因 | 只有页面按钮写 `conv_sync.json`，cron/自动轮不写；自动轮没有读 `conversation.auto_sync`/`sync_interval_min`；`dsh_conv_sync` 拿不到锁时返回 0；`conv_sync.run_now` 只看 returncode；顶栏文案把服务可达写成数据实时。 |
+| 修法 | `dsh_conv_sync` 新增 `_auto_gate()`（读设置开关+间隔，失败 5 分钟重试）、`_mark_run()`（每轮实际同步写 `_run.now`/`_run.dsh` 与 `conv_auto_state`）、`sync_doubao()`；cron 改 `* * * * *`，由脚本按间隔决定，删除豆包/巴比各自固定 10 分钟 cron；`conv_sync` 新增 `_sync_lock_busy()` 探测文件锁，锁占用返回 409/忙碌；状态新增 `data_updated`、`auto`；顶栏改「服务正常」，对话页显示真实同步/数据更新时间，速率无变化写「暂无新增」。 |
+| 证据 | `tests/test_conv_auto.py` 14 项全过；`test_conv_sync_lock.py`、`test_conv_sources.py`、`test_conv_dedupe.py` 通过；`pycheck` OK 569 文件；手动 `dsh_conv_sync.py --force` 实测 13.8s/新增 2 条，状态写入 `conv_sync.json`（13:33:46）与 `conv_auto_state`；版本 0.0.69。 |
+| 状态 | 已修（0.0.69，B6；已重锚 `/etc/cron.d/trim-kb` 并重启：cron 每分钟一轮、按设置 30 分钟门控；实测 13:36:15 自动轮跑完，`/api/conv/sync/status.now_run` = `13:36:15 / auto:true / 新增1条`，`data_updated=13:36:03`，豆包/巴比/DSH 三个来源 `last_run` 同时推进；浏览器对话页显示「上次同步：2026-12-15 13:36:15」，顶栏 `liveTxt=服务正常`；`tools/ui/audit.py --quick` → FAIL:0；`pycheck` OK 569；版本 0.0.69） |
+
+### S-149 接口并发超时、首屏 20 个请求、失败显示 0、/api/version 404（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-149 |
+| 现象 | 并发只读请求时 `/api/stats`/`/api/docs`/`/api/settings/status` 变慢或超时；首页每 3 秒轮询 stats，启动时无条件发约 20 个 API；请求失败时首页 KPI 仍显示 0；`/api/about` 列出的 `/api/version` 实际 404。 |
+| 根因 | `wiki.stats()` 5 秒缓存但无 single-flight，并发过期后每个线程各扫全库；`inventory()` 先释放锁再扫盘，无法合并并发；`graph_summary()` 每次读 8MB 图谱，settings 一次调用读两遍；前端启动把四组页面数据一起拉；KPI HTML 写死 0 且 catch 不更新；缺 `/api/version` 路由。 |
+| 修法 | `wiki.stats` 15 秒缓存 + `_stats_compute_lock` single-flight；`inventory()` 改 RLock 全程只算一次（后到线程读缓存）；`graph_summary` 10 秒缓存，`service_status` 复用；前端启动只 `loadStats()`，页面数据由 `go()` 按需加载，`api()` 对在飞 GET 复用 Promise；KPI 初值/失败态改「—/统计暂不可用」，首页 stats 轮询 10 秒；补 `/api/version`。 |
+| 证据 | `tests/test_api_stability.py` 9 项全过（/api/version、版本一致、8 并发只扫一次盘、失败态/复用/轮询源码断言）；`test_number_consistency.py`、`test_index_reconciliation.py`、`test_conv_auto.py` 通过；`pycheck` OK 569 文件；版本 0.0.70。 |
+| 状态 | 已修（0.0.70，B7；已重启并实测：`/api/version` 200 且版本=0.0.70；`/?page=dash` 首屏 API 请求 20→9（8 个唯一）；10 并发 `/api/stats` 缓存命中 wall=1.35s、30s 缓存到期后 wall=7.8s（只触发一次 scan，未超时），串行 0.01–0.04s；`/api/settings/status` 10 并发 wall=1.99s（冷 6.8s），串行 0.00–0.05s；`/api/docs` 10 并发 wall=0.06s；阻断 `/api/stats` 时首页 KPI 显示「— / 统计暂不可用 / 服务连接失败」；`tools/ui/audit.py --quick` → FAIL:0；`pycheck` OK 570） |
+
+### S-150 检索不可信/不可操作：短查询垃圾、S-133 不命中、相似度 1.010、结果无动作（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-150 |
+| 现象 | `q=的`、`q=a` 退出一堆无关结果；`q=三条验证全部通过` 明明 BM25 命中（目标块 score 13.36），结果却被 8 条向量近邻占满；结果卡把 RRF 显示成「相似度 1.010」；检索页空提交无提示、没有示例/历史，结果不能打开原文/定位/发给写作；BM25 新入库后最多等 30 分钟才刷新。 |
+| 根因 | 无查询有效性判断；RRF 只看名次，无法让关键词强命中压过低分向量近邻；前端用 `1-score`（RRF 负值）当相似度；检索页只有输入框；BM25 刷新循环初始睡 30 分钟、之后每 30 分钟。 |
+| 修法 | `hybrid_search.query_is_meaningful()` 拦单字/虚词并返回 reason；BM25 命中原句的块加 `exact` 证据分 0.05；BM25 刷新循环改 2 分钟启动/每 5 分钟检查（5 分钟防抖）；结果卡显示 `vec_score` 并标「原文命中」；检索页加示例、最近检索、空提交提示；结果卡加打开原文/定位文档/发给智能写作（agent 预填）；`/api/search` 回传 `reason`/`exact`。 |
+| 证据 | `tests/test_search_relevance.py` 16 项全过；离线 `search_hybrid_ex('三条验证全部通过',5)` 首条=`对话/dsh/2026-12-13#a16d34c0-03`、`exact=true`、kw=13.36；`的`/`a` 返回 0 条且 reason=「查询太短或只有常见虚词」；`pycheck` 569 文件；版本 0.0.71。 |
+| 状态 | 已修（0.0.71，B8；已重启并实测：`/api/search?q=三条验证全部通过` 首条=`对话/dsh/2026-12-13#a16d34c0-03`、`exact=true`、kw=13.36、vec=0；`q=的`/`q=a` 返回 0 条且 reason=「查询太短或只有常见虚词」；浏览器结果卡显示「原文命中 · 关键词 13.4」/「相似度 0.403」，不再有 1.010；点击「打开原文」弹出原文，点击「发给智能写作」跳到 `/agent` 且输入框已预填来源+片段；`tools/ui/audit.py --quick` → FAIL:0；`pycheck` OK 571） |
+
+### S-151 首次使用不指路：/agent 无状态/引导、空 Wiki 无 CTA、?page=nexus 落 /agent、无 Key 静默降级（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-151 |
+| 现象 | 新机器打开 `/agent` 只有写作示例，看不到模型是否配好、库有没有资料、入库是否跑完，也没有「先配模型/加资料」的入口；空 Wiki 只有空提示；`?page=nexus` 没有这个页名，落到 `/agent`；没 API Key 时 QA 静默退回原文抽取，界面仍显示正常回答。 |
+| 根因 | `/agent` 首屏只渲染固定卡片，没有模型/统计/进度请求；Wiki 空态没有按钮；main.html 深链只认 TITLES 里的页名，没有 nexus；`qa_engine` 的 extractive 模式没在回答卡上展示。 |
+| 修法 | agent.html 增加 `readiness` 面板（查 `/api/model/status`、`/api/stats`、`/api/ingest/progress`），未就绪时显示三步引导（模型/文档管理/目录同步，均可点）；main.html 空 Wiki 加 CTA；深链 `?page=nexus` 重定向 `/nebula/nexus`；askAgent 保存 `mode`，extractive 在回答卡标「模型未调用 · 原文摘录」并写历史。 |
+| 证据 | `tests/test_first_use.py` 12 项全过；`pycheck` 571 文件；版本 0.0.72。 |
+| 状态 | 已修（0.0.72，B9；已重启并实测：`/agent` readiness 显示「模型 deepseek-v4-flash 已连接 / 知识库 5,818 份有效资料 / 知识页还差 12 份」；阻断 `/api/model/status` 后显示「模型未配置/不可用」并出现「第一次使用，三步」且模型/文档管理/目录同步入口可点；`/?page=nexus` 跳转到 `/nebula/nexus`（title=知识图谱 · 逐层星链）；`tools/ui/audit.py --quick` → FAIL:0） |
+
+### S-152 手机不可用/对话不可读：Markdown 原样、长对话 7.5 万像素、设置入口绕、nexus 旧壳（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-152 |
+| 现象 | 对话归档/对话库/最近对话把 `> **摘要：**`、反引号、`**` 原样显示；手机 390px 打开 114 条消息的对话，`#contentArea.scrollHeight=75,330px`；手机设置要重新开侧栏再点系统设置，第二次点还会收起分节并关抽屉；`/nebula/nexus` 左侧仍是「知识工作台/知识问答/Wiki 知识库」旧壳，标题写死 `v1211-2115`；手机文档工具条折行把列表挤出首屏、行操作在横向滚动区外。 |
+| 根因 | 归档展示只做 `esc()`；手机 `.conv-layout` 设 `height:auto` 后 `.conv-msgs` 无限高；设置分节只在侧栏里、手机自动关抽屉；nexus 菜单没有跟着主站收口；文档表工具条 `flex-wrap:wrap`、操作列最右。 |
+| 修法 | main.html 新增 `convMD()/stripMD()`，对话页/对话库/弹窗/最近预览统一渲染；手机 `.conv-msgs{max-height:62dvh;min-height:280px;overflow-y:auto}`；设置页加 `#setMobileNav` 横向分节条，`settingsNav` 手机不折叠、全局点击不对设置主项关抽屉；文档工具条手机横滑、操作列 sticky right；nexus 菜单改「知识概览/办公助手」、版本读 `/api/version`。 |
+| 证据 | `tests/test_mobile_ui.py` 13 项全过；`pycheck` 572 文件；版本 0.0.73。 |
+| 状态 | 已修（0.0.73，B10；已重启并在 390×844 实测：2026-12-14 对话 `#convMsgs.clientHeight=523`（max 62dvh）且内部可滚，`#contentArea.scrollHeight=946`（旧 75,330）；`.cm-body` innerHTML 已出现 `<b>`、无裸 `**`；手机设置顶部 `#setMobileNav` 列出 12 节，点「模型服务」切到对应面板；`/nebula/nexus` 左菜单为「知识概览/办公助手/…」、版本 `v0.0.73`；`tools/ui/audit.py --quick` → FAIL:0） |
+
+### S-153 视觉与文案不统一：暗字/9px 正文/错误红 KPI/彩色 emoji/PID/调试信息（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-153 |
+| 现象 | 次要文字 #526a82 对比不足、大量 9~11px 正文；首页「知识文档」KPI 用红色；`Wiki知识库`/`Wiki 知识库` 与「采集设置/网络采集」混用；agent 还写「第 10 节」；界面出现 📎/💾/🗑/👍 彩色 emoji、PID、星云页 `host/path · ok 12ms` 调试行。 |
+| 根因 | 视觉没有统一 token/可读性底线；KPI 颜色没有语义约束；文案在不同轮次各自命名；调试信息直接拼进 UI。 |
+| 修法 | main.html 加可读性层（正文/描述 ≥12px、次要文字提亮、手机触控 ≥40px）；KPI 改蓝色；统一 Wiki/网络采集命名；去掉彩色 emoji、用户界面 PID、agent 旧编号；星云 `paintDiag` 全部正常时不显示；agent 文件图标改中性符号。 |
+| 证据 | `tests/test_visual_copy.py` 11 项全过；`pycheck` 573 文件；版本 0.0.74。 |
+| 状态 | 已修（0.0.74，B11；已重启并跑 `tools/ui/audit.py --quick` → FAIL:0；`test_api_stability` 首屏 KPI 断言已随中性色更新并通过；`pycheck` OK 575） |
+
+### S-154 换机安装不顺手：没有根入口/缺模型直接退出/文档版本写死/生成 .env 未忽略（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-154 |
+| 现象 | README 首页没有一条命令的源码安装路径；`deploy/install.sh` 发现没有嵌入模型时打印三条手动命令后退出；NAS 文档把 0.0.58 写成当前版本；`deploy/install.sh` 生成的 `.env` 不在 `.gitignore` 里，自动快照会把认证口令/Key 提交进仓库。 |
+| 根因 | 安装入口只放在 deploy 子目录、README 只链接多份文档；模型下载没接入脚本；文档版本是写死的；.gitignore 漏了 `.env`。 |
+| 修法 | 新增根 `install.sh` 透传 deploy；`deploy/install.sh` 默认自动 `snapshot_download('BAAI/bge-small-zh-v1.5')` 到 `RAG_MODEL_PATH` 并校验 config.json，增加 `--skip-model-download` 离线开关；README 顶部加一条命令说明，版本表注明最近公开包；NAS/deploy 文档去掉旧版本写死；`.gitignore` 加 `.env`。 |
+| 证据 | `tests/test_install_flow.py` 14 项全过（含 `bash -n`、`--help` 透传、自动下载/跳过开关、README 一条命令、.env 不进 git）；`./deploy/install.sh --yes --skip-deps --no-start --no-cron` 实跑通过到健康检查；`pycheck` 575 文件；版本 0.0.75。 |
+| 状态 | 已修（0.0.75，B12；`/api/version`=0.0.75；`deploy/accept.sh` 22 项全过 0 失败（三条 cron 已补登记）；安装脚本已实跑，未在全新空目录重装 6GB 依赖） |

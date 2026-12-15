@@ -5,6 +5,18 @@
 [![star](https://gitee.com/pcmsc/knowledge/badge/star.svg?theme=dark)](https://gitee.com/pcmsc/knowledge/stargazers)
 [![fork](https://gitee.com/pcmsc/knowledge/badge/fork.svg?theme=dark)](https://gitee.com/pcmsc/knowledge/members)
 
+## 一条命令装起来（Linux，Python 3.10+）
+
+```bash
+git clone https://gitee.com/pcmsc/knowledge.git && cd knowledge && ./install.sh --yes
+```
+
+`./install.sh` 会建 `venv/`、装依赖、自动下载 `bge-small-zh-v1.5` 嵌入模型（约 100MB，走
+HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模型）、生成 `.env` 并启动。
+装完打开 **`http://127.0.0.1:8765/agent`**，账号 `kb`、密码在 `.env` 的 `RAG_AUTH_PASS`；
+模型 Key 在网页「系统设置 → 模型服务」里填。详细步骤和排错见
+[部署手册](deploy/README.md) / [飞牛 NAS 安装说明](docs/安装-飞牛NAS.md)。
+
 > **Self-hosted personal knowledge hub** — RAG retrieval, LLM-curated wiki, knowledge graph, writing agent.
 
 `MIT 许可` · `macOS 13+` · `飞牛 NAS` · `Linux` · `Windows（在做）`

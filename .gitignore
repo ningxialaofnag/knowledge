@@ -1,4 +1,5 @@
 # 大件与运行时数据：不入库，只跟踪代码与文档
+.env
 venv/
 sources/
 data/
