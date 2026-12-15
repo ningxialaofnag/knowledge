@@ -436,6 +436,21 @@ def api_nebula():
     return resp
 
 
+@app.route('/api/nebula/meta')
+def api_nebula_meta():
+    """只发星云总览数字（节点/关系/来源数），不把 1MB 全量图发给概览页。"""
+    import nebula_data
+    try:
+        data = nebula_data.payload()
+        meta = dict(data.get('meta') or {})
+    except Exception:
+        ru.log.exception('api_nebula_meta 失败')
+        return jsonify({'error': 'nebula meta unavailable'}), 503
+    resp = jsonify(meta)
+    resp.headers['Cache-Control'] = 'private, max-age=60'
+    return resp
+
+
 @app.route('/api/nebula/search')
 def api_nebula_search():
     """星云页右上「检索」：按名字搜全库节点，带回邻居（1.7 万点里找没画出来的点）。
