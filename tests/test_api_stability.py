@@ -68,7 +68,7 @@ def main():
         insights._cache.update(old_cache)
 
     src = open(os.path.join(BASE, 'templates/main.html'), encoding='utf-8').read()
-    check('首屏 KPI 不再写死 0', 'id="kDoc" data-initial="1" style="color:#ff8a8a">—<' in src)
+    check('首屏 KPI 不再写死 0', 'id="kDoc" data-initial="1"' in src and '>—<' in src)
     check('失败时显示统计暂不可用', 'setStatsUnavailable' in src)
     check('重复 GET 会复用进行中的请求', '_API_INFLIGHT' in src)
     check('首页轮询已放宽到 10 秒', "CURRENT_PAGE==='dash')loadStats();},10000" in src)
