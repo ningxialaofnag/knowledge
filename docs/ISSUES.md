@@ -3213,4 +3213,4 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 根因 | `/agent` 首屏只渲染固定卡片，没有模型/统计/进度请求；Wiki 空态没有按钮；main.html 深链只认 TITLES 里的页名，没有 nexus；`qa_engine` 的 extractive 模式没在回答卡上展示。 |
 | 修法 | agent.html 增加 `readiness` 面板（查 `/api/model/status`、`/api/stats`、`/api/ingest/progress`），未就绪时显示三步引导（模型/文档管理/目录同步，均可点）；main.html 空 Wiki 加 CTA；深链 `?page=nexus` 重定向 `/nebula/nexus`；askAgent 保存 `mode`，extractive 在回答卡标「模型未调用 · 原文摘录」并写历史。 |
 | 证据 | `tests/test_first_use.py` 12 项全过；`pycheck` 571 文件；版本 0.0.72。 |
-| 状态 | 已修（0.0.72，B9；待重启后做浏览器验收） |
+| 状态 | 已修（0.0.72，B9；已重启并实测：`/agent` readiness 显示「模型 deepseek-v4-flash 已连接 / 知识库 5,818 份有效资料 / 知识页还差 12 份」；阻断 `/api/model/status` 后显示「模型未配置/不可用」并出现「第一次使用，三步」且模型/文档管理/目录同步入口可点；`/?page=nexus` 跳转到 `/nebula/nexus`（title=知识图谱 · 逐层星链）；`tools/ui/audit.py --quick` → FAIL:0） |
