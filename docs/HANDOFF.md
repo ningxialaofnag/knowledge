@@ -39,9 +39,12 @@
 - 收尾校验：`kb_ver.sh --check`、`kb_download_page.py --check`、`kb_release.py --check-docs`、
   `secret_scan.sh --rev HEAD` 见本轮汇报（本文件提交后复跑）。
 
-**已知问题**：本机可用 PTY 已耗尽（`expect` 报 `The system has no more ptys`），
-`kb_nas_check.sh` / `kb_nas_fetch.sh` 的 expect 通道不可用；本次用 `SSH_ASKPASS` 完成读取与取
-bundle，后续应把两个脚本改成不依赖 PTY。
+**巡检通道修复**：本机可用 PTY 已耗尽（`expect` 报 `The system has no more ptys`）。
+本次用 `SSH_ASKPASS` 手工完成读取与取 bundle 后，已把本机 `~/bin/nas` 改成免 PTY 的
+SSH_ASKPASS 认证；`scripts/kb_nas_fetch.sh` 的 scp/expect 也换成 SSH_ASKPASS + `ssh cat`，
+bundle 成败改为看退出码（原来靠输出关键词，git 不打印时会误报），并修了 `$sha）` 这类中文括号
+变量名；`kb_nas_check.sh` 的同类变量名问题一并修掉。实跑：`kb_nas_check.sh` →
+`STATUS=up-to-date`；`kb_nas_fetch.sh` → 取回 `4f4dfd85`（相对 HEAD 领先 0 个提交）。
 
 ## 2026-12-15 20:14 全站暖金换肤 · 菜单放大 · 星图绘制不动（0.0.81）
 
