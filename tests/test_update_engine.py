@@ -120,6 +120,16 @@ class UpdateEngineTest(unittest.TestCase):
         self.assertEqual(r['state'], 'local_ahead')
         self.assertFalse(r['update_available'])
 
+    def test_non_git_install_is_unsupported(self):
+        plain = os.path.join(self.tmp, 'plain')
+        os.makedirs(plain)
+        with open(os.path.join(plain, 'app.py'), 'w') as f:
+            f.write('print(1)\n')
+        r = ue._evaluate_git(plain, '0.0.81', preferred_remote='origin')
+        self.assertEqual(r['state'], 'unsupported')
+        self.assertFalse(r['supported'])
+        self.assertIn('不是 Git', r['reason'])
+
     def test_same_version_remote_ahead_is_updatable(self):
         # 远端把 v0.0.82 标签移到下一个提交（版本号不变）——本地同名版本落后应能同步
         run(['git', 'fetch', '-q', '--tags', 'origin'], self.work)

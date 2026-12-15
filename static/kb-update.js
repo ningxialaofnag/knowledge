@@ -57,6 +57,20 @@
     return s ? s.slice(0, 12) : '';
   }
 
+  function verTuple(s) {
+    var m = String(s || '').match(/^v?(\d+)\.(\d+)\.(\d+)$/);
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+  }
+
+  function cmpVersion(a, b) {
+    var x = verTuple(a), y = verTuple(b);
+    if (!x || !y) return 0;
+    for (var i = 0; i < 3; i++) {
+      if (x[i] !== y[i]) return x[i] > y[i] ? 1 : -1;
+    }
+    return 0;
+  }
+
   function isActive(op) {
     return !!(op && ACTIVE[op.state]);
   }
@@ -261,9 +275,15 @@
       html += '<div class="kbu-alert err">检查更新失败：' + esc(chk.error || '未知错误') + '</div>';
       if (chk.checked_at_text) html += '<p class="kbu-note">上次成功检查：' + esc(chk.checked_at_text) + '</p>';
     } else if (key === 'ahead') {
-      html += '<div class="kbu-alert ok">当前本地版本 v' + esc(currentVersion()) +
-              ' 高于 Gitee 最新发布 v' + esc(latestVersion() || '?') +
-              '，没有可升级的版本（本地可能领先于已发布版本）。</div>';
+      var cmp = cmpVersion(currentVersion(), latestVersion());
+      if (cmp > 0) {
+        html += '<div class="kbu-alert ok">当前本地版本 v' + esc(currentVersion()) +
+                ' 高于 Gitee 最新发布 v' + esc(latestVersion() || '?') +
+                '，没有可升级的版本（本地可能领先于已发布版本）。</div>';
+      } else {
+        html += '<div class="kbu-alert ok">当前版本 v' + esc(currentVersion()) +
+                ' 与 Gitee 最新发布相同，但本地有 Gitee 尚未包含的提交（本地领先）。</div>';
+      }
     } else if (key === 'ok') {
       html += '<div class="kbu-alert ok">当前已是最新版本。Gitee 最新发布：' +
               (latestVersion() ? ('v' + esc(latestVersion())) : '—') + '</div>';
