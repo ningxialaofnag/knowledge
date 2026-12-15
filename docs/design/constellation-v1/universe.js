@@ -70,6 +70,7 @@
   var state = null;
 
   function cssRgb(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
+  function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
 
   /* ── 引力轨道 ─────────────────────────────────────────────────────
    * 五个星团不是任意摆位，各自挂在一条椭圆轨道上；核心固定，轨道缓慢进动，
@@ -88,6 +89,7 @@
     documents: [76, 74], conversations: [82, -62], knowledge: [-92, 64],
     topics: [72, 76], sources: [-78, 70]
   };
+  var BEAM_BEND = { documents: -20, conversations: 11, knowledge: 8, sources: -14, topics: 18 };
 
   function trackPos(id, t) {
     var tr = TRACKS[id];
@@ -112,7 +114,7 @@
         var p = trackPos(c.id, motionTime);
         t.clusters[c.id] = {
           x: p.x, y: p.y, scale: .82, opacity: 1, highlight: 0,
-          bend: 0, strength: 0, weight: scene.modelFor(c.id).weight
+          bend: BEAM_BEND[c.id] || 0, strength: 0, weight: scene.modelFor(c.id).weight
         };
       });
     } else if (view === 'focus') {
@@ -172,14 +174,18 @@
     return out;
   }
   function lerpState(a, b, t) {
+    /* 离场比入场更快：光丝/连梁/局部轨道先收，回到总览时不会压在新镜头上。 */
+    var beamT = b.beam < a.beam ? t * t : t;
+    var fanT = b.fanAlpha < a.fanAlpha ? t * t : t;
+    var localT = b.localOrbit < a.localOrbit ? t * t : t;
     var out = {
       core: {
         x: K.lerp(a.core.x, b.core.x, t), y: K.lerp(a.core.y, b.core.y, t),
         scale: K.lerp(a.core.scale, b.core.scale, t), opacity: K.lerp(a.core.opacity, b.core.opacity, t)
       },
       orbitAlpha: K.lerp(a.orbitAlpha, b.orbitAlpha, t),
-      beam: K.lerp(a.beam, b.beam, t), fanAlpha: K.lerp(a.fanAlpha, b.fanAlpha, t),
-      localOrbit: K.lerp(a.localOrbit, b.localOrbit, t), clusters: {}
+      beam: K.lerp(a.beam, b.beam, beamT), fanAlpha: K.lerp(a.fanAlpha, b.fanAlpha, fanT),
+      localOrbit: K.lerp(a.localOrbit, b.localOrbit, localT), clusters: {}
     };
     CARD_IDS.forEach(function (id) {
       var p = a.clusters[id], q = b.clusters[id];
@@ -220,8 +226,34 @@
       var s = state.clusters[c.id];
       s.x = p.x; s.y = p.y;
       s.scale = .82; s.opacity = 1;
-      s.highlight = 0; s.bend = 0; s.strength = 0;
+      s.highlight = 0; s.bend = BEAM_BEND[c.id] || 0; s.strength = 0;
     });
+  }
+
+  /* 每个星团脚下自己的引力轨道：整圈极暗，星团身后一段渐亮的运动尾迹。
+   * 这层只属于总览，让「星团在轨道上」不再靠装饰圆环暗示。 */
+  function drawClusterTracks(s) {
+    if (!s || s.orbitAlpha <= .02) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    CARD_IDS.forEach(function (id) {
+      var tr = TRACKS[id], cs = s.clusters[id];
+      if (!tr || cs.opacity <= .01) return;
+      var c = BY_ID[id].climate ? BY_ID[id].climate.halo : [255, 215, 145];
+      var ang = tr.angle + Math.sin(motionTime * tr.speed + tr.phase) * tr.swing;
+      var op = cs.opacity * s.orbitAlpha;
+      ctx.strokeStyle = rgba(c, .050 * op);
+      ctx.lineWidth = .58;
+      ctx.beginPath(); ctx.ellipse(CORE.x, CORE.y, tr.rx, tr.ry, tr.rot, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = rgba(c, .19 * op);
+      ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.ellipse(CORE.x, CORE.y, tr.rx, tr.ry, tr.rot, ang - .36, ang + .04); ctx.stroke();
+      ctx.strokeStyle = rgba([255, 246, 224], .19 * op);
+      ctx.lineWidth = .45;
+      ctx.beginPath(); ctx.ellipse(CORE.x, CORE.y, tr.rx, tr.ry, tr.rot, ang - .12, ang + .03); ctx.stroke();
+    });
+    ctx.restore();
   }
 
   /* ── DOM：星团标签、聚焦导轨、聚焦列表 ─────────────────────────── */
@@ -687,6 +719,7 @@
     scene.drawOrbit(ctx, s.core.x, s.core.y, s.core.scale, motionTime, s.orbitAlpha, {
       quality: quality, maxRings: currentView === 'overview' ? 0 : 9
     });
+    if (currentView === 'overview') drawClusterTracks(s);
 
     if (s.localOrbit > .01) {
       var lc = s.clusters.documents;
@@ -834,6 +867,13 @@
     beams: function () {
       if (!state) return [];
       return CARD_IDS.map(function (id) { return state.clusters[id].strength * state.beam; });
+    },
+    hovered: function () { return hoveredCluster; },
+    fanAnchor: function () {
+      if (!state || !fanTargets.length) return null;
+      var sc = state.clusters[selected], cluster = BY_ID[selected];
+      var root = cluster.graph.nodes[cluster.graph.root];
+      return { x: sc.x + root[0] * sc.scale, y: sc.y + root[1] * sc.scale };
     },
     track: function (id) { return trackPos(id, motionTime); },
     view: function () { return currentView; },
