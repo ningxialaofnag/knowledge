@@ -13,7 +13,7 @@
 #
 # 三个第三方来源（每个都实测过，见 mac/安装说明.md）：
 #   1. Python 3.12 运行时  南大镜像 python-build-standalone   22.9MB
-#   2. 13 个 Python 依赖   清华 PyPI                         约 235MB
+#   2. Python 依赖（全部）  清华 PyPI                         约 235MB
 #   3. 向量模型 ONNX       魔搭 ModelScope Xenova 导出        90.5MB + 0.4MB
 #
 # 幂等：每一步先检查是否已完成，已完成就跳过；可反复运行，也可只跑某一步。
@@ -172,7 +172,9 @@ have_venv()   { [ -x "$VENV/bin/python" ]; }
 have_deps()   { have_venv && "$VENV/bin/python" - "$@" <<'PY' >/dev/null 2>&1
 import importlib, sys
 mods = ["flask","flask_cors","lancedb","pyarrow","numpy","pandas","onnxruntime",
-        "tokenizers","jieba","rank_bm25","requests","psutil","fitz","Vision"]
+        "tokenizers","jieba","rank_bm25","requests","psutil","fitz","Vision",
+        "docx","openpyxl","pptx","mammoth","qrcode","olefile","xlrd","markdown",
+        "pdfplumber","pypdf","reportlab","PIL"]
 missing = []
 for m in mods:
     try: importlib.import_module(m)
@@ -183,7 +185,9 @@ PY
 missing_deps() { have_venv && "$VENV/bin/python" - <<'PY' 2>/dev/null
 import importlib, importlib.util
 mods = ["flask","flask_cors","lancedb","pyarrow","numpy","pandas","onnxruntime",
-        "tokenizers","jieba","rank_bm25","requests","psutil","fitz","Vision"]
+        "tokenizers","jieba","rank_bm25","requests","psutil","fitz","Vision",
+        "docx","openpyxl","pptx","mammoth","qrcode","olefile","xlrd","markdown",
+        "pdfplumber","pypdf","reportlab","PIL"]
 print(",".join(m for m in mods if not importlib.util.find_spec(m)))
 PY
 }
@@ -278,7 +282,7 @@ step_venv() {
 }
 
 # =====================================================================
-# 步骤 3：13 个依赖（约 235MB 下载 / 865MB 落地）
+# 步骤 3：全部依赖（约 235MB 下载 / 865MB 落地）
 # =====================================================================
 step_deps() {
   head1 "第 3 步 · Python 依赖（下载约 235MB，装完约 865MB）"
@@ -286,7 +290,7 @@ step_deps() {
   [ -f "$req" ] || die "缺依赖清单：$req"
 
   if have_deps; then
-    ok "13 个依赖都已装好"
+    ok "依赖都已装好"
     return 0
   fi
   have_venv || die "虚拟环境不存在，先跑：./mac/install.sh --step venv"
@@ -313,7 +317,7 @@ step_deps() {
      $VENV/bin/python -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple -r $req
      常见原因：网络代理（本机 shell 里的 HTTP_PROXY 会干扰）、磁盘满、Python 版本不是 3.12"
   have_deps || die "装完了但仍有包导入失败，请把上面的报错发给维护者"
-  ok "13 个依赖全部可导入"
+  ok "依赖全部可导入"
 }
 
 # =====================================================================
@@ -374,7 +378,9 @@ sys.path.insert(0, root)
 fail = []
 # 1) 依赖能不能导入
 for m in ["flask","flask_cors","lancedb","pyarrow","numpy","pandas","onnxruntime",
-          "tokenizers","jieba","rank_bm25","requests","psutil","fitz","Vision"]:
+          "tokenizers","jieba","rank_bm25","requests","psutil","fitz","Vision",
+          "docx","openpyxl","pptx","mammoth","qrcode","olefile","xlrd","markdown",
+          "pdfplumber","pypdf","reportlab","PIL"]:
     try: __import__(m)
     except Exception as e: fail.append(f"导入 {m} 失败: {e}")
 # 2) 编码器能不能真跑，输出是不是 512 维、归一化后范数≈1
@@ -420,7 +426,7 @@ report_text() {
   elif have_venv; then ok "Python 运行时  $(version_of)（用现成 venv：${VENV}）"
   else bad "Python 运行时  未安装（约 23MB）"; fi
   if have_venv;   then ok "虚拟环境      $VENV"; else bad "虚拟环境      未创建"; fi
-  if have_deps;   then ok "Python 依赖   13/13 可用"; else
+  if have_deps;   then ok "Python 依赖   全部可用"; else
     if have_venv; then
       local miss; miss="$(missing_deps)"
       bad "Python 依赖   缺：${miss:-（未知）}（约 235MB 下载）"

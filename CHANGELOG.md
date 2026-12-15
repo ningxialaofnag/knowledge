@@ -21,6 +21,17 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [0.0.63] - 2026-12-15
+
+### 修复
+
+- **新机器装完 Office/PDF 解析不可用**：`deploy/requirements-server.txt` 之前没有
+  `python-docx / openpyxl / python-pptx / mammoth / pymupdf / olefile / xlrd /
+  pdfplumber / pypdf / reportlab / qrcode / psutil`。在 Linux/Docker/fpk 上安装会显示
+  成功，但 Word/Excel/PPT/PDF 入库、预览、导出、Agent 读 PDF、手机配对二维码全部失败。
+  现补齐两份安装清单（服务端 + macOS），并把 `env_web.py` / `mac/install.sh` 的依赖探针
+  同步到同一套模块；新加 `tests/test_requirements_closure.py` 防止再漏。
+
 ## [0.0.62] - 2026-12-13
 
 合流 1.18 对 S-132 的改动（页顶一键同步、巴比滞后从 13 分钟降到 3 分钟），与主线的入口修复
