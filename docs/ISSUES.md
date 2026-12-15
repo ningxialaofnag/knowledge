@@ -3115,3 +3115,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | `requirements-server.txt` 与 `requirements-mac.txt` 补齐运行时依赖；`env_web.py`、`mac/install.sh` 探针同步为 25 项（mac 另含 Vision）；安装/环境页/README 去掉过时的「13 个依赖/13/13」；新增 `tests/test_requirements_closure.py` 固定「清单/探针/当前 import」一致性；安装文档去掉固定依赖数量。 |
 | 证据 | `tests/test_requirements_closure.py` → `ALL PASS：70 通过 / 0 失败`；`env_web._native_check()` → `deps.ok=true, total=25, missing=[]`；`import docx/openpyxl/pptx/mammoth/fitz/olefile/xlrd/markdown/pdfplumber/pypdf/reportlab/qrcode/PIL/psutil` → OK；`pycheck.py` → OK 563 文件；`test_mobile_pair` 26/0、`test_out_view` FAIL:0、`test_doc_write_clean` ALL PASS、`test_t44_manual` 98/0；版本 0.0.63。 |
 | 状态 | 已修（0.0.63，B1；未重打 fpk，待用户确认后再打包） |
+
+### S-143 首页文档数两套口径、虚报未入库、星云总览写死假数字（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-143 |
+| 现象 | 侧栏/首页文档数用 `S.docs`（LanceDB 来源数，10.2k，含对话来源），设置/评估页用 `workdocs`（5,547）；首页还显示「5547 已入库 · 4638 未入库」，但直接由此算出；`/nebula/nexus` 写死「17,795 节点 · 102,036 关系」「9,674 文档 / 10.2 万条关系」。 |
+| 根因 | 前端混用了 `docs` 与 `workdocs`；未入库用 `docs - completed`；nexus 页面没有读取 `/api/nebula.meta`。 |
+| 修法 | `main.html` 的 `navDocCnt`/`kDoc` 改用 `S.workdocs`，未入库只算 `pending+processing`，`updateRate` 同步；新增 `GET /api/nebula/meta`；`nexus.html` 启动时拉真实 meta 渲染节点/关系/来源数，取不到显示「统计暂不可用」。 |
+| 证据 | 重启后 `/api/about` = 0.0.64；Playwright 实测 `#kDoc=5,547`、`#navDocCnt=5,547`、`#kDocTrend="5547 已入库"`，无 4638；`/nebula/nexus` core 文本 `31,612 节点 · 163,122 关系`，面包屑 `10,186 来源 / 16.3 万条关系`，源码中无 17,795/102,036/9,674；`api/nebula/meta` 返回 `{"docs":10186,"total_edges":163122,"total_nodes":31612,...}`；390 手机无横向溢出；`tools/ui/audit.py --quick` → `== FAIL: 0 ==`；`pycheck` OK 564 文件。 |
+| 状态 | 已修（0.0.64，B2a；B2b 私有库/覆盖率/索引来源口径待做） |
