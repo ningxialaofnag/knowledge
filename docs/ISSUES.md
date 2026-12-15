@@ -3312,4 +3312,15 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 根因 | 三个焦距虽然共用 state，但标签/侧栏/文库仍沿用静态稿的常驻 DOM；文档数没有归一化规则；减少动效只读 `prefers-reduced-motion`；换星团没有分层淡出，旧线会和新线同帧。 |
 | 修法 | `universe.js`：`.cluster-tag` 默认隐藏仅悬停/聚焦显示；总览梁 `.10`、悬停 +`.22`、L1 `.84`；`fanGhost` + `fanSwitchStart` + `clusterSwitchFrom` 做旧梁/旧丝 34–36% 淡尽、新层 46% 后出现；L1 非选中星团目标 opacity 0；`updateTransition` 完成补 `needsRedraw`。L2：删除白底厚卡/指标覆盖条/分析覆盖层，文档节点改为沿 `docOrbitPos()` 局部轨道排布的星体，`aggregateDocuments()` 按上限 6/6/4 自动聚合；`setDocData()` 预留真实 API 输入。新增 `#reduce` 与 `?reduce=1`，运动时间 ×0.24、尾迹/流光简化，`TRANSITION_MS=1150` 统一镜头。图例/统计/分析/静态问答收进 `#insight-panel`，默认 inert，按钮唤出。 |
 | 证据 | 冻结 `motionTime=5.0` 的总览 Canvas SHA-256；3 轮快速 `focus→focus→library→focus→overview` 后同时间重取哈希一致（`900fada53260dbc4205c3259…`），`transitions=0`、`fan=ghost:false/switching:false`、CSS running animations 0、console/pageerror 0；总览 `beams=[.10×5]`、文档聚焦 `[.84,0,0,0,0]`、扇形锚点 `(413.72,473.16)`；`?reduce=1` 下 `reduced=true/paused=false`、drawBeam/drawFan 收到 `reduced=true`、侧栏/问答/聚焦可用；500 篇/20 类输入→6 节点、2.6ms、零包围盒重叠；`tools/ui/audit.py --quick` → `== FAIL: 0 ==`；六张静帧与 30.8s MP4/720×450 WebP 已重录。 |
-| 状态 | 已修（设计稿 v2.1；两项优先验证通过；未接运行页，运行版本仍 0.0.79） |
+| 状态 | 已修（设计稿 v2.1；运行时接入见 S-161） |
+
+### S-161 知识宇宙 v2.1 未进运行页、菜单还是旧版、页面仍是静态快照（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-161 |
+| 现象 | 用户认可的 v2.1 只存在于 `docs/design/constellation-v1/`；左侧「知识图谱」仍打开 `/nebula/nexus` 旧云图；新页里的文档 5,818、节点 31,612、关系 163,122、对话 18,613 全是写死快照，问答也只会回答「静态快照」。 |
+| 根因 | 定稿没有提升到运行目录；`universe.js` 按 1440×900 固定舞台写死，没有 iframe 等比缩放与指针/光丝坐标还原；`/api/kpages` 全量 6,127 页响应 14.7MB，侧栏只取 9 页却会拖慢首屏；`/api/doc_inventory.by_domain` 合计 5,762，比文档总数少 56 篇未归类；390px 窄屏下把 1440 舞台缩成 0.27 倍，文字不可读还出现 915px 横向滚动。 |
+| 修法 | 把定稿提升到 `static/universe/`，新增 `/nebula/universe/` 页面与资源路由（均 `no-cache`）；主站 `NEBULA_URLS.graph` 改指 `nebula/universe/?embed=1`，嵌入时隐藏重复品牌/新建按钮；舞台按 iframe 等比缩放，`pointerPos`/`measureFanTargets` 按同一比例还原；`loadLive()` 并行拉五路真实 API，`setLiveData()` 更新星团计数、L1 样本、L2 业务域、图例、指标、近 30 天对话曲线、问答口径；问答接 `/api/search`；`/api/kpages` 增加可选 `limit`；`by_domain` 差额补「未归类」；≤900px 改可读列表简版；`audit.py` 检查运行版是否就绪、实时数据是否到达、窄屏/宽屏是否正确切换。 |
+| 证据 | `node --check static/universe/*.js`、`python3 -m py_compile app.py` 通过；Flask test_client `/nebula/universe/` 200、`/api/kpages?limit=9` 返回 `total=6127` 且 `pages=9`；Playwright 1440 嵌入页 `window.__KHUniverse.liveStats()`：docs 5,818 / nodes 31,612 / edges 163,122，`docStats.sourceTotal=5,818`，console/pageerror 0；`tools/ui/audit.py --quick --pages nebula` 六档全过；`tools/ui/audit.py --pages nebula` 全 **17 档（320×568 至 1920×1080）** 末行 `== FAIL: 0 ==`。 |
+| 状态 | 已修（0.0.80，E1；17 档巡检通过，待提交后重启） |
