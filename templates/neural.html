@@ -191,6 +191,8 @@ window.KB_ROOT=(function(){var p=location.pathname;return /\/$/.test(p)?p:p.repl
      避免出现两套标题栏，也避免在 iframe 里再套一层主站 */
   html.embed header .brand,html.embed header .ghost{display:none}
   html.embed header{justify-content:flex-end;padding:8px 14px 6px}
+  .embed-back{display:none}
+  html.embed .embed-back{display:inline-flex;margin-right:auto}
 </style>
 </head>
 <body>
@@ -199,6 +201,7 @@ window.KB_ROOT=(function(){var p=location.pathname;return /\/$/.test(p)?p:p.repl
 
 <div class="wrap">
   <header>
+    <a class="btn embed-back" href="nebula/nexus?embed=1" title="回到知识图谱（星云首页）">← 星云图谱</a>
     <div class="brand">
       <div class="orb"></div>
       <div>
