@@ -23,6 +23,20 @@ GRAPH_FILE = os.path.join(config.DATA_DIR, 'graph.json')
 KPAGE_GLOB = os.path.join(config.KPAGE_DIR, '*.json')
 START_TIME = time.time()
 
+
+def _read_git_commit():
+    """当前运行代码的提交号（/api/version 用；自动升级会拿它核对是否真的切到目标版本）。"""
+    try:
+        out = subprocess.run(
+            ['git', '-C', BASE, 'rev-parse', 'HEAD'],
+            capture_output=True, text=True, timeout=3).stdout.strip()
+        return out if re.fullmatch(r'[0-9a-f]{40}', out) else ''
+    except Exception:
+        return ''
+
+
+APP_COMMIT = _read_git_commit()
+
 # --- /health 的「秒回」快照 ---------------------------------------------------
 # 健康口会被守护脚本、稳定性台账、看板每两分钟各打一次。它一旦去碰索引（哪怕只是
 # 统计），冷缓存下就可能要几百毫秒到几秒，而守护的超时是 5s —— 2026-12-05 因此
@@ -53,6 +67,14 @@ try:
     env_web.register(app)
 except Exception as _e:  # noqa: BLE001
     ru.log.warning('运行环境页注册失败: %s', _e)
+
+# 自动升级（/api/update/*）：检查 Gitee 版本标签、一键升级、自动安装开关。
+# 升级执行进程在独立的 systemd 单元里跑，模块本身只是接口和状态机。
+try:
+    import update_web
+    update_web.register(app, running_commit=APP_COMMIT)
+except Exception as _e:  # noqa: BLE001
+    ru.log.warning('自动升级模块注册失败: %s', _e)
 
 # 办公智能体路由（/agent 与 /api/chat/*）。智能体模块故障不应拖垮整站。
 try:
@@ -848,11 +870,12 @@ def api_about():
         'version': config.VERSION,
         'copyright': config.COPYRIGHT,
         'copyright_line': config.copyright_text(with_contact=True),
+        'commit': APP_COMMIT,
         'wechat': config.WECHAT,
         'mobile': config.MOBILE,
         'contact': config.contact_text(),
         'license': config.LICENSE_TEXT + '；可自由使用、修改、分发，保留版权声明即可（见仓库 LICENSE）。',
-        'endpoints': ['/api/health', '/api/version', '/api/about'],
+        'endpoints': ['/api/health', '/api/version', '/api/about', '/api/update/status'],
     })
 
 
@@ -864,6 +887,7 @@ def api_version():
     """
     return jsonify({'ok': True, 'product': config.PRODUCT,
                     'version': config.VERSION, 'owner': config.OWNER,
+                    'commit': APP_COMMIT,
                     'time': time.strftime('%Y-%m-%d %H:%M:%S')})
 
 
