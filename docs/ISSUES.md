@@ -3214,3 +3214,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | agent.html 增加 `readiness` 面板（查 `/api/model/status`、`/api/stats`、`/api/ingest/progress`），未就绪时显示三步引导（模型/文档管理/目录同步，均可点）；main.html 空 Wiki 加 CTA；深链 `?page=nexus` 重定向 `/nebula/nexus`；askAgent 保存 `mode`，extractive 在回答卡标「模型未调用 · 原文摘录」并写历史。 |
 | 证据 | `tests/test_first_use.py` 12 项全过；`pycheck` 571 文件；版本 0.0.72。 |
 | 状态 | 已修（0.0.72，B9；已重启并实测：`/agent` readiness 显示「模型 deepseek-v4-flash 已连接 / 知识库 5,818 份有效资料 / 知识页还差 12 份」；阻断 `/api/model/status` 后显示「模型未配置/不可用」并出现「第一次使用，三步」且模型/文档管理/目录同步入口可点；`/?page=nexus` 跳转到 `/nebula/nexus`（title=知识图谱 · 逐层星链）；`tools/ui/audit.py --quick` → FAIL:0） |
+
+### S-152 手机不可用/对话不可读：Markdown 原样、长对话 7.5 万像素、设置入口绕、nexus 旧壳（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-152 |
+| 现象 | 对话归档/对话库/最近对话把 `> **摘要：**`、反引号、`**` 原样显示；手机 390px 打开 114 条消息的对话，`#contentArea.scrollHeight=75,330px`；手机设置要重新开侧栏再点系统设置，第二次点还会收起分节并关抽屉；`/nebula/nexus` 左侧仍是「知识工作台/知识问答/Wiki 知识库」旧壳，标题写死 `v1211-2115`；手机文档工具条折行把列表挤出首屏、行操作在横向滚动区外。 |
+| 根因 | 归档展示只做 `esc()`；手机 `.conv-layout` 设 `height:auto` 后 `.conv-msgs` 无限高；设置分节只在侧栏里、手机自动关抽屉；nexus 菜单没有跟着主站收口；文档表工具条 `flex-wrap:wrap`、操作列最右。 |
+| 修法 | main.html 新增 `convMD()/stripMD()`，对话页/对话库/弹窗/最近预览统一渲染；手机 `.conv-msgs{max-height:62dvh;min-height:280px;overflow-y:auto}`；设置页加 `#setMobileNav` 横向分节条，`settingsNav` 手机不折叠、全局点击不对设置主项关抽屉；文档工具条手机横滑、操作列 sticky right；nexus 菜单改「知识概览/办公助手」、版本读 `/api/version`。 |
+| 证据 | `tests/test_mobile_ui.py` 13 项全过；`pycheck` 572 文件；版本 0.0.73。 |
+| 状态 | 已修（0.0.73，B10；待重启后做手机/浏览器验收） |

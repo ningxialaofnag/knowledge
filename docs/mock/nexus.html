@@ -343,7 +343,7 @@ html.embed .hint{left:18px}
 
 <div class="hdr">
   <button class="burger" id="burger" aria-label="菜单">☰</button>
-  <div class="brand"><span class="orb"></span>知识图谱<span class="ver" id="ver">v1211-2115</span></div>
+  <div class="brand"><span class="orb"></span>知识图谱<span class="ver" id="ver"></span></div>
   <div class="tabs">
     <button class="tab on" data-v="overview">星云首页</button>
     <button class="tab" data-v="cascade">层级星链</button>
@@ -469,7 +469,7 @@ const withRoot = u => (u.charAt(0) === '/' ? ROOT + u : u);
    href 必须跟着 ROOT（前缀反代下写死 /nebula 会跳到域名根）。 */
 (function(){
   const NAV = [
-    ['知识', [['', '◫', '知识工作台'], ['?page=agent', '✧', '知识问答'], ['?page=search', '⌕', '语义检索'],
+    ['知识', [['?page=dash', '◫', '知识概览'], ['agent', '✧', '办公助手'], ['?page=search', '⌕', '语义检索'],
               ['?page=docs', '▤', '文档管理'], ['?page=wiki', '▦', 'Wiki 知识库'],
               ['nebula/nexus', '◉', '知识图谱'], ['?page=conv', '☷', '对话记录']]],
     ['管理', [['?page=eval', '✓', '评估与优化']]],
@@ -1933,6 +1933,16 @@ async function boot(){
   await dispatch();
 }
 boot();
+/* 版本号只从 /api/version 取，不在页面写死旧版本戳（2026-12-15 B10）。 */
+(async function(){
+  try{
+    const r = await fetchJSON(['/api/version'], 4000);
+    if (!r.err && r.data && r.data.version){
+      const el = document.getElementById('ver');
+      if (el) el.textContent = 'v' + r.data.version;
+    }
+  }catch(e){}
+})();
 </script>
 <div style="position:fixed;right:10px;bottom:5px;font-size:10px;color:#41586e;opacity:.85;pointer-events:none;z-index:9">© 2026 方志宁 · 知识中枢</div>
 </body>
