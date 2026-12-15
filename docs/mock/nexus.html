@@ -324,6 +324,201 @@ html.embed .rail,html.embed .scrim,html.embed .burger{display:none!important}
 html.embed .hdr{left:0}
 html.embed .hdr .brand,html.embed .hdr .crumb{display:none}
 html.embed .hint{left:18px}
+
+/* =====================================================================
+   C2 · 星云图谱视觉与交互重做（2026-12-15）
+   统一主站「深空蓝 + 极光紫 + 暖金」；星云不只是背景，云、星核、轨道、
+   流光、标签要形成同一个层次；先让画布铺满，再让细节“活”起来。
+   ===================================================================== */
+:root{
+  --bg:#040812;--ink:#e8f0ff;--dim:#8ba3c4;--line:rgba(132,160,255,.15);
+  --teal:#67e8f9;--cyan:#6fb6ff;--amber:#ffc778;--violet:#a78bfa;--rose:#fb7185;
+  --card:rgba(9,17,32,.66);--card2:rgba(15,28,52,.90);
+  --glow:0 0 30px rgba(100,160,255,.34);
+  --rail:218px;
+}
+html,body{background:#040812;color:var(--ink);
+  font:400 13px/1.5 "PingFang SC","Microsoft YaHei",-apple-system,"Noto Sans CJK SC",system-ui,sans-serif}
+#bg{background:
+  radial-gradient(ellipse 68% 58% at 17% 28%,rgba(46,96,230,.20),transparent 64%),
+  radial-gradient(ellipse 52% 58% at 88% 70%,rgba(108,74,230,.16),transparent 62%),
+  radial-gradient(ellipse 42% 38% at 62% 10%,rgba(35,190,255,.08),transparent 60%),
+  linear-gradient(180deg,#040813 0%,#050b17 55%,#040712 100%)}
+#stage{background:transparent}
+#stage::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 48%,rgba(0,0,0,.46) 100%)}
+#dust{z-index:1;pointer-events:none;display:none;transform-origin:50% 50%;will-change:transform}
+#links{z-index:2}
+#nodes{z-index:3}
+#world{overflow:hidden}
+#world.enter{animation:worldIn .9s cubic-bezier(.2,.8,.2,1)}
+@keyframes worldIn{0%{opacity:0;filter:brightness(.62) saturate(.72)}55%{opacity:1}100%{opacity:1;filter:none}}
+.rail{background:linear-gradient(180deg,rgba(10,17,31,.97),rgba(7,12,22,.985));
+  border-right-color:rgba(132,161,230,.10);box-shadow:inset -1px 0 0 rgba(255,255,255,.025),12px 0 40px -28px rgba(0,0,0,.9)}
+.rail .brand s{background:linear-gradient(135deg,#5b9dff,#7c6cff);box-shadow:0 0 0 1px rgba(255,255,255,.12),0 8px 26px rgba(91,120,255,.45)}
+.rail .brand b{color:#eef4ff;letter-spacing:.16em}
+.rail .brand i{color:#7087a8}
+.rail .grp{color:#607797;letter-spacing:.2em}
+.rail .nv{border-radius:11px;transition:background .18s,color .18s,transform .18s}
+.rail .nv:hover{background:rgba(106,168,255,.08);color:#dbe9ff;transform:translateX(2px)}
+.rail .nv.on{background:linear-gradient(90deg,rgba(95,150,255,.20),rgba(124,108,255,.06));color:#dbe9ff}
+.rail .nv.on::before{background:linear-gradient(180deg,#8cc0ff,#7c6cff);box-shadow:0 0 12px rgba(110,150,255,.7)}
+.rail .nv.on s{background:linear-gradient(135deg,#5b9dff,#7c6cff);box-shadow:0 0 16px rgba(91,120,255,.55)}
+.rail .foot .st i{background:#5ee0a0}
+
+/* 浮动玻璃顶栏：不再用一条实心渐变盖住星空 */
+.hdr{left:calc(var(--rail) + 18px);right:18px;top:12px;gap:10px;
+  padding:8px 12px;border:1px solid rgba(138,166,255,.14);border-radius:16px;
+  background:linear-gradient(180deg,rgba(12,22,42,.84),rgba(7,14,28,.62));
+  -webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);
+  box-shadow:0 22px 60px -30px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.06)}
+html.embed .hdr{left:18px;right:18px;top:12px}
+.hdr .brand{font-weight:600;letter-spacing:.5px;color:#eaf2ff}
+.hdr .orb{width:18px;height:18px;position:relative;
+  background:radial-gradient(circle at 36% 32%,#fff,#a8d0ff 28%,#5b8dff 56%,#6c4dff 84%);
+  box-shadow:0 0 16px rgba(110,150,255,.80),0 0 34px rgba(90,100,255,.40)}
+.hdr .orb::after{content:"";position:absolute;inset:-5px;border-radius:50%;
+  border:1px solid rgba(150,190,255,.35);animation:orbRing 3.6s ease-out infinite}
+@keyframes orbRing{0%{transform:scale(.82);opacity:.75}72%{transform:scale(1.28);opacity:0}100%{opacity:0}}
+.hdr .tabs{gap:2px;padding:3px;border-radius:12px;background:rgba(4,9,20,.42);
+  border:1px solid rgba(130,160,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.hdr .tab{border:0;background:transparent;color:#91a8c8;border-radius:9px;padding:6px 12px;
+  font-size:12px;letter-spacing:.15px;transition:background .18s,color .18s,box-shadow .18s,transform .18s}
+.hdr .tab:hover{color:#e6f1ff;background:rgba(106,168,255,.10);transform:translateY(-1px)}
+.hdr .tab.on{color:#fff;background:linear-gradient(135deg,#4f8fff,#7d6cff);font-weight:600;
+  box-shadow:0 10px 24px -12px rgba(100,130,255,.95),inset 0 1px 0 rgba(255,255,255,.24)}
+.hdr .tab-neural{color:#c4b6ff;background:rgba(167,139,250,.07);border:1px solid rgba(167,139,250,.14);margin-left:4px}
+.hdr .tab-neural:hover{color:#eee8ff;background:rgba(167,139,250,.16);border-color:rgba(167,139,250,.34)}
+.hdr .ver{color:#7d94b8;border-color:rgba(132,160,255,.16);background:rgba(255,255,255,.025);font-size:9px}
+.hdr .crumb{margin-left:auto;color:#91a8c8;font-size:11.5px;padding:5px 10px;border-radius:999px;
+  background:rgba(5,11,24,.40);border:1px solid rgba(132,160,255,.10);max-width:38vw}
+.hdr .crumb b{color:#9fc4ff;font-weight:500}
+html.embed .hdr .crumb{display:block}
+.hdr .crumb::selection{background:rgba(106,168,255,.3)}
+.hint{left:calc(var(--rail) + 18px);bottom:14px;color:#90a7c6;font-size:11px;
+  padding:6px 12px;border-radius:999px;background:rgba(6,12,26,.58);
+  border:1px solid rgba(132,160,255,.10);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:0 10px 26px -18px rgba(0,0,0,.9);max-width:calc(100vw - var(--rail) - 150px);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint b{color:#cfe2ff;font-weight:500}
+html.embed .hint{left:18px}
+#diag{color:#4f6384;bottom:16px}
+
+/* 节点：统一的玻璃卡片 / 选中光 / 悬浮反馈 */
+.n{transition:opacity .22s,filter .22s}
+.wrap{position:relative;display:flex;align-items:center;gap:9px;padding:9px 13px;border-radius:12px;
+  background:linear-gradient(180deg,rgba(15,27,50,.80),rgba(8,16,32,.76));
+  border:1px solid rgba(132,160,255,.16);
+  -webkit-backdrop-filter:blur(10px) saturate(1.15);backdrop-filter:blur(10px) saturate(1.15);
+  box-shadow:0 12px 34px -20px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.06)}
+.n:hover .wrap{background:linear-gradient(180deg,rgba(22,40,73,.92),rgba(11,22,44,.90));
+  border-color:rgba(128,178,255,.48);box-shadow:0 16px 40px -20px rgba(0,0,0,.95),0 0 28px -8px rgba(100,160,255,.45),inset 0 1px 0 rgba(255,255,255,.10)}
+.n.on .wrap{border-color:rgba(145,190,255,.80);
+  background:linear-gradient(180deg,rgba(26,48,88,.94),rgba(12,24,48,.94));
+  box-shadow:0 0 0 1px rgba(130,180,255,.30),0 0 38px -8px rgba(100,150,255,.60),inset 0 1px 0 rgba(255,255,255,.12)}
+.n.on::before{content:"";position:absolute;left:0;top:50%;width:3px;height:58%;transform:translateY(-50%);
+  border-radius:0 3px 3px 0;background:linear-gradient(180deg,#9fc8ff,#7c6cff);box-shadow:0 0 12px rgba(110,150,255,.8)}
+.dot{width:8px;height:8px;box-shadow:0 0 14px currentColor,0 0 4px rgba(255,255,255,.35)}
+.dot.violet{background:linear-gradient(135deg,#c4b5fd,#8b6cf6);color:#a78bfa}
+.dot.amber{background:linear-gradient(135deg,#ffe0a8,#ffb457);color:#ffc778}
+.nm{letter-spacing:.1px;color:#e4eeff}
+.ct{color:#8ea6c6;font-size:10.5px;padding:2px 6px;border-radius:999px;background:rgba(255,255,255,.035);border:1px solid rgba(132,160,255,.08)}
+.bdg{background:rgba(106,168,255,.10);color:#a9c9ff;border-color:rgba(106,168,255,.20)}
+.n.sm .wrap{padding:6px 10px;border-radius:10px}
+.n.doc .wrap{background:linear-gradient(180deg,rgba(13,24,44,.74),rgba(7,14,28,.72))}
+.n.core{z-index:4}
+.n.core .wrap{position:relative;flex-direction:column;gap:2px;padding:14px 22px;border-radius:18px;
+  border-color:rgba(255,202,130,.32);
+  background:linear-gradient(135deg,rgba(58,39,18,.82),rgba(24,18,12,.90));
+  box-shadow:0 0 54px -6px rgba(255,180,96,.28),inset 0 1px 0 rgba(255,232,190,.16),inset 0 0 26px rgba(255,170,80,.07)}
+.n.core .wrap::before{content:"";position:absolute;left:16px;right:16px;top:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,220,160,.55),transparent)}
+.n.core .nm{font-size:14.5px;font-weight:600;color:#ffe3b8;letter-spacing:.3px}
+.n.core .ct{color:#f0b777;background:rgba(255,190,110,.08);border-color:rgba(255,190,110,.16)}
+.n.core.mini .wrap{padding:8px 13px;border-radius:13px;gap:3px}
+.n.core.mini .nm{font-size:12.5px}
+.n.l1 .wrap{padding:7px 12px 7px 9px;border-radius:13px}
+.ob{box-shadow:0 0 14px rgba(103,220,255,.55),inset -2px -3px 6px rgba(0,0,0,.4)}
+.ob.amber{box-shadow:0 0 14px rgba(255,180,100,.55),inset -2px -3px 6px rgba(0,0,0,.4)}
+
+/* 星云标签：不再直接拿文字压在光斑上；做成小玻璃铭牌 */
+.gal2 .lbl{padding:4px 11px 5px;border-radius:12px;
+  background:linear-gradient(180deg,rgba(10,18,35,.80),rgba(6,12,25,.68));
+  border:1px solid rgba(132,160,255,.14);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  box-shadow:0 8px 24px -16px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.05);
+  transition:border-color .18s,background .18s,box-shadow .18s}
+.gal2 .lb{font-size:12px;font-weight:500;color:#e2edff;text-shadow:none;letter-spacing:.15px;max-width:130px}
+.gal2 .num{font-size:9.5px;color:#8fa8c8;letter-spacing:.4px;text-shadow:none;margin-top:1px}
+.gal2.amber .lb{color:#ffe6c2}
+.gal2:hover .lbl,.gal2.on .lbl{border-color:rgba(128,178,255,.50);
+  background:linear-gradient(180deg,rgba(17,32,60,.92),rgba(8,16,34,.84));
+  box-shadow:0 10px 30px -12px rgba(0,0,0,.95),0 0 24px -8px rgba(100,160,255,.55),inset 0 1px 0 rgba(255,255,255,.09)}
+.gal2:hover .lb,.gal2.on .lb{color:#f4f9ff}
+.cloudhit{border-radius:50%;cursor:pointer;z-index:1}
+.gal2{cursor:pointer}
+.domchip{border-color:rgba(128,178,255,.26);background:linear-gradient(180deg,rgba(14,28,54,.86),rgba(7,15,31,.80));
+  color:#cfe0f8;box-shadow:0 8px 24px -16px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.05);
+  transition:border-color .2s,background .2s,transform .2s}
+.domchip:hover{border-color:rgba(128,178,255,.55);background:rgba(18,36,68,.92);transform:translateY(-1px)}
+.domchip.amber{border-color:rgba(255,200,130,.32);color:#ffe2b8}
+
+/* 星链表 / 抽屉：统一玻璃材质（星链表在 C3 继续） */
+#drawer{background:linear-gradient(180deg,rgba(9,17,33,.97),rgba(5,10,21,.985));
+  border-left-color:rgba(132,160,255,.14);box-shadow:-30px 0 80px -30px rgba(0,0,0,.95)}
+#drawer .dh{border-bottom-color:rgba(132,160,255,.10)}
+#drawer .dh .k{color:#7d94b8;letter-spacing:.15em}
+#drawer .dh h3{color:#edf5ff}
+#drawer .chip{border-color:rgba(132,160,255,.14);color:#a9c0dd;background:rgba(106,168,255,.06)}
+#drawer .v{background:linear-gradient(180deg,rgba(18,32,58,.7),rgba(9,18,35,.65));border-color:rgba(132,160,255,.12)}
+#drawer .v b{color:#cfe3ff}
+#drawer .lnk{border-color:rgba(132,160,255,.20);background:rgba(106,168,255,.07);color:#b8d8ff}
+#drawer .lnk:hover{background:rgba(106,168,255,.14);color:#eaf4ff}
+#drawer .sec{border-top-color:rgba(132,160,255,.10)}
+#drawer .sec h4{color:#a9c3e2}
+#drawer .ent{border-color:rgba(132,160,255,.20);background:rgba(106,168,255,.07);color:#b8d8ff}
+#drawer .ent:hover{background:rgba(106,168,255,.16);color:#eff7ff;border-color:rgba(132,178,255,.45)}
+#drawer .rel{border-color:rgba(132,160,255,.12);background:rgba(10,20,38,.6)}
+#drawer .rel:hover{background:rgba(106,168,255,.10);border-color:rgba(132,178,255,.34)}
+#drawer .rel .rn{color:#d6e6fa}
+#drawer .snip{background:rgba(8,16,32,.66);border-color:rgba(132,160,255,.10);color:#a9c0db}
+
+/* 地图控制（缩放/平移） */
+.mapctl{position:fixed;z-index:23;right:18px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:3px;
+  padding:4px;border-radius:15px;border:1px solid rgba(132,160,255,.14);
+  background:linear-gradient(180deg,rgba(12,22,42,.78),rgba(7,14,28,.70));
+  -webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25);
+  box-shadow:0 20px 50px -28px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.05)}
+.mapctl button{width:34px;height:34px;border:0;border-radius:10px;background:transparent;color:#a9c0de;
+  font-size:16px;line-height:1;cursor:pointer;transition:background .18s,color .18s,transform .18s,box-shadow .18s}
+.mapctl button:hover{background:rgba(106,168,255,.14);color:#f2f8ff;box-shadow:0 0 20px -8px rgba(106,168,255,.65);transform:translateY(-1px)}
+.mapctl button:active{transform:scale(.94)}
+.mapctl .sep{height:1px;margin:2px 5px;background:rgba(132,160,255,.12)}
+:where(button,a,input,textarea,select,[tabindex]):focus-visible{outline:2px solid rgba(126,178,255,.95);outline-offset:2px}
+body.kg-drag,body.kg-drag *{cursor:grabbing!important;user-select:none!important}
+
+/* 移动端：顶栏浮层更紧凑；星云中心卡与域药丸不再互压 */
+@media (max-width:1100px){:root{--rail:0px}}
+@media (max-width:820px){
+  .hdr,html.embed .hdr{left:10px;right:10px;top:8px;padding:7px 9px;gap:8px;border-radius:14px}
+  .hdr .tabs{padding:2px;gap:1px}
+  .hdr .tab{padding:5px 9px;font-size:11.5px}
+  .hdr .tab-neural{margin-left:2px;padding-left:10px}
+  .hdr .crumb{display:none!important}
+  html.embed .hdr .crumb{display:none!important}
+  .hint,html.embed .hint{left:12px;right:12px;max-width:none;font-size:10px;padding:5px 10px;
+    bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  .gal2 .lb{font-size:11.5px;max-width:96px}
+  .gal2 .num{font-size:9px}
+  .mapctl{display:none}
+  .n.core .wrap{padding:10px 16px;border-radius:15px}
+  .n.core .nm{font-size:13px}
+  .n.core .ct{font-size:9.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  #world.enter{animation:none}
+  .hdr .orb::after{animation:none}
+}
 </style>
 </head>
 <body>
@@ -336,6 +531,7 @@ html.embed .hint{left:18px}
 <canvas id="bg"></canvas>
 <div id="stage">
   <div id="world">
+    <canvas id="dust"></canvas>
     <canvas id="links"></canvas>
     <div id="nodes"></div>
   </div>
@@ -361,6 +557,12 @@ html.embed .hint{left:18px}
   <div class="db" id="db"></div>
 </div>
 <div id="banner"></div>
+<div class="mapctl" id="mapctl" aria-label="图谱缩放">
+  <button id="kgZoomIn" title="放大（+）" aria-label="放大">＋</button>
+  <button id="kgZoomOut" title="缩小（−）" aria-label="缩小">－</button>
+  <div class="sep"></div>
+  <button id="kgZoomFit" title="重置视图（0）" aria-label="重置视图">⌂</button>
+</div>
 
 <script>
 "use strict";
@@ -383,6 +585,7 @@ const S = {
   nodes: [], links: [], parts: [], W: 0, H: 0,
   docCache: new Map(), hover: null, raf: 0, t: 0,
   pan: { x: 0, y: 0, z: 1 }, drag: null,
+  zoom: 1, tx: 0, ty: 0,
 };
 
 /* ---------------- 背景：星空（星云雾是 #bg 的 CSS 背景） ---------------- */
@@ -423,32 +626,70 @@ addEventListener('pointermove', e => {
 });
 
 function drawStar(cx, cy, R, t){
-  // 白热核心 → 琥珀光晕 → 星芒：这一颗就是「你在知识库的中心」
-  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.75);
-  g.addColorStop(0, 'rgba(255,252,240,.98)');
-  g.addColorStop(.10, 'rgba(255,236,196,.92)');
-  g.addColorStop(.26, 'rgba(255,186,96,.55)');
-  g.addColorStop(.58, 'rgba(255,142,56,.16)');
-  g.addColorStop(1, 'rgba(255,120,40,0)');
+  // 白热核心 → 暖金光晕 → 极光紫边缘：这一颗是「知识库的中心」，也把主线配色接回来
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.95);
+  g.addColorStop(0, 'rgba(255,253,246,.99)');
+  g.addColorStop(.08, 'rgba(255,239,206,.94)');
+  g.addColorStop(.22, 'rgba(255,196,112,.58)');
+  g.addColorStop(.48, 'rgba(255,158,86,.19)');
+  g.addColorStop(.78, 'rgba(132,118,255,.07)');
+  g.addColorStop(1, 'rgba(90,80,220,0)');
   ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(cx, cy, R * 1.75, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, R * 1.95, 0, 6.283); ctx.fill();
   // 星芒
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 22; i++) {
-    const a = i / 22 * 6.283 + t * .00006;
-    const len = R * (1.18 + .72 * Math.abs(Math.sin(i * 2.3 + t * .0007)));
+  const q = S.view === 'overview' ? (RM ? .2 : 1) : 0;
+  for (let i = 0; i < 28; i++) {
+    const a = i / 28 * 6.283 + t * .00006 * (q || 1);
+    const len = R * (1.28 + .80 * Math.abs(Math.sin(i * 2.3 + t * .0007 * (q || 1))));
     const g2 = ctx.createLinearGradient(cx, cy, cx + Math.cos(a) * len, cy + Math.sin(a) * len);
-    g2.addColorStop(0, 'rgba(255,235,195,.42)');
-    g2.addColorStop(1, 'rgba(255,170,80,0)');
-    ctx.strokeStyle = g2; ctx.lineWidth = .8;
+    g2.addColorStop(0, i % 4 === 0 ? 'rgba(205,226,255,.40)' : 'rgba(255,235,195,.34)');
+    g2.addColorStop(1, i % 4 === 0 ? 'rgba(120,140,255,0)' : 'rgba(255,170,80,0)');
+    ctx.strokeStyle = g2; ctx.lineWidth = i % 4 === 0 ? .9 : .65;
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len); ctx.stroke();
   }
   // 呼吸光环
-  const pul = .5 + .5 * Math.sin(t * .0019);
-  ctx.globalAlpha = .10 + pul * .16;
+  const pul = .5 + .5 * Math.sin(t * .0019 * (q || 1));
+  ctx.globalAlpha = .12 + pul * .18;
   ctx.strokeStyle = '#ffcb85'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.arc(cx, cy, R * (.85 + pul * .16), 0, 6.283); ctx.stroke();
+  // 高亮星核
+  const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * .42);
+  core.addColorStop(0, 'rgba(255,255,252,1)');
+  core.addColorStop(.35, 'rgba(255,244,214,.85)');
+  core.addColorStop(1, 'rgba(255,200,120,0)');
+  ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, R * .42, 0, 6.283); ctx.fill();
+  ctx.restore();
+}
+
+/* 星核轨道：三道缓慢旋转的虚线椭圆，给中心一个“在公转”的参照系 */
+function drawCoreRings(t){
+  if (!S.core) return;
+  const q = RM ? .15 : 1;
+  const G = S.galDust;
+  const tilt = S.view === 'overview' && G ? G.tilt : .56;
+  ctx.save();
+  ctx.translate(S.core.x, S.core.y);
+  ctx.scale(1, Math.max(.34, tilt * .92));
+  ctx.globalCompositeOperation = 'lighter';
+  const cols = ['140,190,255', '255,208,150', '170,148,255'];
+  for (let i = 0; i < 3; i++) {
+    const R = S.core.r * (1.38 + i * .38);
+    ctx.globalAlpha = .13 - i * .022;
+    ctx.strokeStyle = 'rgba(' + cols[i] + ',1)';
+    ctx.lineWidth = .9;
+    ctx.setLineDash([2, 10 + i * 2]);
+    ctx.lineDashOffset = -t * .015 * q * (i + 1);
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.283); ctx.stroke();
+  }
+  // 一圈从星核向外扩散的脉冲（每 5 秒左右一次）：让中心像在“呼吸/发信号”
+  const ph = (t * .00019) % 1;
+  ctx.globalAlpha = (1 - ph) * .20;
+  ctx.strokeStyle = 'rgba(150,200,255,1)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(0, 0, S.core.r * (1.35 + ph * 6.4), 0, 6.283); ctx.stroke();
   ctx.restore();
 }
 
@@ -543,6 +784,23 @@ function clearStage(){
   nodesEl.innerHTML = ''; S.nodes = []; S.links = []; S.parts = []; S.hover = null;
   const st = $('#stage');
   if (st && S.W >= 820) st.scrollLeft = 0;    // 手机保留滑动位置，否则每点一次都弹回第一列
+  const d = $('#dust');
+  if (d) d.style.display = 'none';
+  // 每次重新铺开都放一次入场：颜色先收暗，再一起亮起来，切视图不再“硬切”
+  world.classList.remove('enter'); void world.offsetWidth; world.classList.add('enter');
+}
+function applyViewTf(){
+  const on = (S.view === 'overview' || S.view === 'web');
+  world.style.transformOrigin = '50% 50%';
+  world.style.transform = on
+    ? 'translate(' + (S.tx || 0).toFixed(2) + 'px,' + (S.ty || 0).toFixed(2) + 'px) scale(' + (S.zoom || 1).toFixed(3) + ')'
+    : '';
+}
+function resetViewTf(){ S.zoom = 1; S.tx = 0; S.ty = 0; applyViewTf(); }
+function zoomBy(f){
+  if (S.view === 'cascade') return;
+  S.zoom = clamp((S.zoom || 1) * f, .58, 2.6);
+  applyViewTf();
 }
 function anchor(n){ return { x: n.x + (n.tipL ? -n.w / 2 : n.w / 2), y: n.y }; }
 function anchorL(n){ return { x: n.x - n.w / 2, y: n.y }; }
@@ -1068,7 +1326,7 @@ function buildGalDust(phone, cx, cy, Rm, tilt, wrap){
   // 全烘进贴图的话整片星尘就是死的（用户说的「停在那儿」正是这个观感）；
   // 全逐帧画又太贵（3120 颗 = 21fps）。挑最亮的七八百颗出来闪，暗的烘死，两全。
   const twk = [];
-  for (let i = 0; i < list.length; i += 3) {
+  for (let i = 0; i < list.length; i += 4) {
     const d = list[i];
     if (!d.b || d.b < .38 || d.haze) continue;
     twk.push({ a: d.a, r: d.r, s: d.s, b: d.b, k: rr(.7, 1.9), p: rr(0, 6.283),
@@ -1077,7 +1335,7 @@ function buildGalDust(phone, cx, cy, Rm, tilt, wrap){
   // 会流的那一股：沿旋臂由内向外走，走完一圈从头再来（两头淡入淡出，不会「啪」一下冒出来）。
   // 烘死的贴图是骨架，这些是血 —— 用户说「停在那儿」，指的就是骨架不动、血也不动。
   const flow = [];
-  for (let i = 0; i < (phone ? 300 : 900); i++) {
+  for (let i = 0; i < (phone ? 260 : 620); i++) {
     flow.push({ arm: i % 3, f0: Math.random(), sp: rr(.045, .098),
                 ja: rr(-.085, .085), jr: rr(-6, 6),
                 s: rr(.9, 1.8), b: rr(.34, .78), warm: Math.random() < .45,
@@ -1095,8 +1353,6 @@ function drawGalaxy(t){
   ctx.globalCompositeOperation = 'lighter';
   ctx.translate(G.cx + px, G.cy + py);
   ctx.scale(br, G.tilt * br);
-  ctx.globalAlpha = .95;
-  ctx.drawImage(G.tex, -G.half, -G.half, G.half * 2, G.half * 2);
   const w = G.wrap || 2.35, Rm = G.Rm;
   for (const d of G.twk) {
     const tw = .5 + .5 * Math.sin(t * .0022 * d.k * q + d.p);
@@ -1225,6 +1481,25 @@ function makeCloudSprite(c){
     sg.addColorStop(1, 'rgba(255,220,180,0)');
     g.fillStyle = sg; g.beginPath(); g.arc(sx, sy, s.s * 2.4, 0, 6.283); g.fill();
   }
+  // 星芒：柔和云团之上给一颗“看得清”的星，而不是一团糊光
+  const spike = (len, ang, a) => {
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    const lg = g.createLinearGradient(k - ca * len, k - sa * len, k + ca * len, k + sa * len);
+    lg.addColorStop(0, 'rgba(255,246,226,0)');
+    lg.addColorStop(.5, `rgba(255,252,242,${a})`);
+    lg.addColorStop(1, 'rgba(255,246,226,0)');
+    g.strokeStyle = lg; g.lineWidth = 1.1;
+    g.beginPath(); g.moveTo(k - ca * len, k - sa * len); g.lineTo(k + ca * len, k + sa * len); g.stroke();
+  };
+  spike(c.r * 1.16, 0, (.48 * att).toFixed(3));
+  spike(c.r * 1.16, Math.PI / 2, (.34 * att).toFixed(3));
+  spike(c.r * .76, Math.PI / 4, (.14 * att).toFixed(3));
+  spike(c.r * .76, -Math.PI / 4, (.14 * att).toFixed(3));
+  const pin = g.createRadialGradient(k, k, 0, k, k, c.r * .16);
+  pin.addColorStop(0, 'rgba(255,255,250,.98)');
+  pin.addColorStop(.35, 'rgba(255,244,220,.60)');
+  pin.addColorStop(1, 'rgba(255,220,170,0)');
+  g.fillStyle = pin; g.beginPath(); g.arc(k, k, c.r * .16, 0, 6.283); g.fill();
   dither(cv);
   c.sprHalf = half;
   return cv;
@@ -1261,6 +1536,13 @@ function drawClouds(t){
     ctx.globalAlpha = clamp(a0 * (1 + .45 * fl) * (.94 + .06 * Math.sin(t * .0009 * q + c.ph)), 0, 1);
     ctx.drawImage(c.spr, -R, -R, R * 2, R * 2);
     ctx.restore();
+    if (S.hoverCloud === c.idx) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(150,210,255,.62)';
+      ctx.lineWidth = 1; ctx.setLineDash([3, 7]); ctx.lineDashOffset = -t * .018;
+      ctx.beginPath(); ctx.arc(c.x, c.y, c.r * 1.38, 0, 6.283); ctx.stroke();
+      ctx.restore();
+    }
   }
   ctx.restore();
 }
@@ -1281,9 +1563,9 @@ function cometSpawn(t){
 function drawComets(t){
   const G = S.galDust; if (!G) return;
   if (!S.comets) S.comets = [];
-  if (!S.nextComet) S.nextComet = t + 3000;
+  if (!S.nextComet) S.nextComet = t + 1000;
   if (t > S.nextComet) {
-    S.nextComet = t + (RM ? rr(24000, 44000) : rr(6000, 14000));
+    S.nextComet = t + (RM ? rr(24000, 44000) : rr(3600, 8600));
     if (!RM) S.comets.push(cometSpawn(t));
   }
   if (!S.comets.length) return;
@@ -1360,9 +1642,23 @@ function renderOverview(){
   S.galDust = buildGalDust(compact, cx, cy, Rm, tilt, wrap);
   bakeDust(S.galDust);              // 尘埃骨架烘成一张贴图：3120 次绘制 → 每帧 1 次
   S.comets = []; S.nextComet = 0;   // 换布局就重新起彗星，别从上一屏的半路接着飞
+  // 骨架不再每帧 drawImage：先画进独立的静态尘埃层，主画布只画会闪/会流的那些。
+  // 这一步把 1440×900（无头软件渲染）从 22.9fps 的瓶颈里救出来。
+  const dustCv = $('#dust');
+  if (dustCv && S.galDust.tex) {
+    dustCv.width = vw * dpr; dustCv.height = vh * dpr;
+    dustCv.style.width = vw + 'px'; dustCv.style.height = vh + 'px';
+    const dctx = dustCv.getContext('2d');
+    dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    dctx.clearRect(0, 0, vw, vh);
+    const G = S.galDust;
+    dctx.drawImage(G.tex, cx - G.half, cy - G.half, G.half * 2, G.half * 2);
+    dustCv.style.display = 'block';
+  }
 
   const star = { x: cx, y: cy, w: 0, h: 0 };
-  const coreY = Math.min(cy + Rm * tilt + (compact ? 62 : 44), vh - (tiny ? 96 : compact ? 108 : 30));
+  // 手机上核心卡要给底部域药丸让出位置：旧值 vh-108 让两者叠在一起（390×844 实测）。
+  const coreY = Math.min(cy + Rm * tilt + (compact ? 92 : 44), vh - (tiny ? 112 : compact ? 124 : 30));
   // 星核标签：手机放顶栏下面当副标题，桌面放星系下方，都不压星团
   const coreNode = mkNode({
     kind: 'core', x: cx, y: coreY,
@@ -1375,6 +1671,12 @@ function renderOverview(){
   const cloudR = c => clamp(Math.sqrt(c.n) * (compact ? 1.05 : 1.25) + 7,
                             compact ? 16 : 20, compact ? 36 : 58);
   const COL = { biz: '255,196,122', conv: '116,210,255' };
+  // 同一域的目录不再全是一个颜色：在暖金/冷青里各给三档，旋臂才像真实的星云带
+  const HUES = {
+    biz: ['255,196,122', '255,174,132', '255,216,154'],
+    conv: ['116,210,255', '130,184,255', '96,231,238'],
+  };
+  const hueFor = (dom, i) => (HUES[dom] ? HUES[dom][i % HUES[dom].length] : (COL[dom] || COL.conv));
   S.clouds = []; S.hoverCloud = null;
   const addCloud = (x, y, r, col, meta) => {
     const c = mkCloud(x, y, r, col);
@@ -1407,7 +1709,7 @@ function renderOverview(){
       b.onclick = () => { S.focus = { dom: d.id, l2: null, l3: null }; S.view = 'cascade'; syncTabs(); renderCascade(); };
       bar.appendChild(b);
     });
-    bar.style.top = Math.max(vh - (tiny ? 46 : 96), 0) + 'px';
+    bar.style.top = Math.max(vh - (tiny ? 46 : 88), 0) + 'px';
     nodesEl.appendChild(bar);
   }
 
@@ -1430,8 +1732,8 @@ function renderOverview(){
   });
   // 位置松弛：云本身可以挨在一起（那才像星云），要躲开的是「名字」和「云心」。
   // 标签元素的真实宽度 = 文字宽 + .lbl 左右各 10px 内边距；少算这 20px 就会越界 2px
-  const labW = c => Math.min(compact ? 96 : 130, c.name.length * (compact ? 10.5 : 11.5)) + 20;
-  const nameH = c => (compact ? 15 : 17) + (compact ? 12 : 13) + 6;   // + .lbl 上下内边距
+  const labW = c => Math.min(compact ? 96 : 130, c.name.length * (compact ? 10.5 : 11.5)) + 26;
+  const nameH = c => compact ? 36 : 38;   // 新玻璃标签的实测高度（上下内边距 + 两行字）
   const boxW = c => Math.max(labW(c), cloudR(c) * 1.45);
   const boxH = c => cloudR(c) * 1.55 + nameH(c) + 6;
   const iters = compact ? 130 : 260;
@@ -1478,8 +1780,9 @@ function renderOverview(){
       const half = Math.max(labW(list[i]) / 2 + 4, r * .9 + 4);
       p.x = clamp(p.x, half, vw - half);
       // 云顶不许钻到标题栏底下；名字底不许压到星核标签
+      // 核心卡高度比旧版大：底部留出 compact 44 / 桌面 30 的净空，标签才不会被卡压住
       p.y = clamp(p.y, (compact ? hdrB + 8 : 88) + r * 1.05,
-                      coreY - 26 - r * 1.32 - nameH(list[i]));
+                      coreY - (compact ? 48 : 32) - r * 1.32 - nameH(list[i]));
       // 星核禁区按「屏幕距离」算：盘是斜的（压扁 0.66），按盘面半径算会把云放到星芒里
       const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy);
       const need = coreR * 2.4 + r * .45;
@@ -1493,7 +1796,7 @@ function renderOverview(){
     name: dp.d.name, num: dp.d.n, cls: dp.d.id === 'biz' ? ' amber' : '',
     onClick: () => { S.focus = { dom: dp.d.id, l2: null, l3: null }; S.view = 'cascade'; syncTabs(); renderCascade(); }
   }));
-  list.forEach((c, i) => addCloud(pos[i].x, pos[i].y, cloudR(c), COL[c.dom] || COL.conv, {
+  list.forEach((c, i) => addCloud(pos[i].x, pos[i].y, cloudR(c), hueFor(c.dom, i), {
     name: c.name, num: c.n, cls: c.dom === 'biz' ? ' amber' : '',
     onClick: () => { S.focus = { dom: c.dom, l2: c.id, l3: null }; S.view = 'cascade'; syncTabs(); renderCascade(); }
   }));
@@ -1520,6 +1823,7 @@ function renderOverview(){
     ? `点一朵云钻进层级星链 · 云大小 = 篇数 · 底部「域」直达`
     : `点一朵云钻进层级星链 · <b>云大小 = 篇数</b> · 悬停看云 · 每个云团是一层目录`;
   redrawLinks();
+  applyViewTf();
 }
 
 /* ---------------- 视图 3：关系网（放射状中心 + 邻居，可换焦点） ---------------- */
@@ -1859,10 +2163,18 @@ function loop(t){
   S.pmx = (S.pmx || 0) + ((S.mx || 0) - (S.pmx || 0)) * .055;
   S.pmy = (S.pmy || 0) + ((S.my || 0) - (S.pmy || 0)) * .055;
   drawBg(t);
+  const dustCv = $('#dust');
+  if (S.view === 'overview' && dustCv && dustCv.style.display !== 'none' && S.galDust) {
+    // 静态尘埃层不重画，但用合成器做视差 + 极慢呼吸：便宜，却让整盘“活”起来
+    dustCv.style.transform = 'translate(' + ((S.pmx || 0) * 10).toFixed(2) + 'px,' +
+      ((S.pmy || 0) * 8).toFixed(2) + 'px) scale(' +
+      (1 + .006 * Math.sin(t * .00033 * (RM ? .15 : 1))).toFixed(4) + ')';
+  }
   if (S.view === 'overview') {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, S.cw || S.W, S.H);
     drawGalaxy(t);                   // 旋臂骨架（烘成贴图）+ 沿旋臂外流的星尘
+    if (S.core) drawCoreRings(t);    // 星核轨道：缓慢旋转的虚线椭圆
     drawClouds(t);                   // 一朵朵云：每个目录就是一团星云，浮在旋臂上
     drawComets(t);                   // 偶尔一道彗星斜穿过去
     if (S.core) drawStar(S.core.x + (S.pmx || 0) * 4, S.core.y + (S.pmy || 0) * 3, S.core.r, t);
@@ -1878,6 +2190,8 @@ function loop(t){
 
 function syncTabs(){
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
+  const mc = $('#mapctl');
+  if (mc) mc.style.display = S.view === 'cascade' ? 'none' : 'flex';
 }
 function dispatch(){
   if (S.view === 'cascade') renderCascade();
@@ -1889,10 +2203,62 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', async
     if (window.parent !== window && window.parent.nebulaView) { window.parent.nebulaView('neural'); return; }
     location.href = ROOT + '/neural'; return;
   }
-  S.view = b.dataset.v; S.pick = null; syncTabs(); S.orbits = null; S.core = null;
+  S.view = b.dataset.v; S.pick = null; resetViewTf(); syncTabs(); S.orbits = null; S.core = null;
   $('#drawer').classList.remove('show'); NAV.length = 0;
   await dispatch();
 }));
+
+/* 地图式操作：滚轮/按钮缩放，空白处拖拽平移，1/2/3 切视图、0 复位、Esc 关抽屉 */
+(function(){
+  const st = $('#stage');
+  if (!st) return;
+  const canTf = () => S.view === 'overview' || S.view === 'web';
+  st.addEventListener('wheel', e => {
+    if (!canTf() || e.target.closest('.hdr,.mapctl,#drawer')) return;
+    e.preventDefault();
+    zoomBy(Math.exp(-e.deltaY * .0012));
+  }, { passive: false });
+  let drag = null;
+  st.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || !canTf()) return;
+    if (e.target.closest('.n,.cloudhit,.dombar,.stage-tag,.mapctl,.hdr,#drawer')) return;
+    drag = { x: e.clientX, y: e.clientY, tx: S.tx || 0, ty: S.ty || 0, id: e.pointerId };
+    S.drag = drag;
+    try { st.setPointerCapture(e.pointerId); } catch (_) {}
+    document.body.classList.add('kg-drag');
+    e.preventDefault();
+  });
+  st.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    S.tx = drag.tx + (e.clientX - drag.x);
+    S.ty = drag.ty + (e.clientY - drag.y);
+    applyViewTf();
+  });
+  const up = e => {
+    if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+    drag = null; S.drag = null;
+    document.body.classList.remove('kg-drag');
+  };
+  st.addEventListener('pointerup', up);
+  st.addEventListener('pointercancel', up);
+  addEventListener('keydown', e => {
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.key === '1') { const b = document.querySelector('.tab[data-v=overview]'); b && b.click(); }
+    else if (e.key === '2') { const b = document.querySelector('.tab[data-v=cascade]'); b && b.click(); }
+    else if (e.key === '3') { const b = document.querySelector('.tab[data-v=web]'); b && b.click(); }
+    else if (e.key === '0') { resetViewTf(); }
+    else if (e.key === '+' || e.key === '=') { zoomBy(1.18); }
+    else if (e.key === '-' || e.key === '_') { zoomBy(1 / 1.18); }
+    else if (e.key === 'Escape') {
+      const dr = $('#drawer');
+      if (dr && dr.classList.contains('show')) { dr.classList.remove('show'); NAV.length = 0; }
+    }
+  });
+  const zi = $('#kgZoomIn'), zo = $('#kgZoomOut'), zf = $('#kgZoomFit');
+  if (zi) zi.onclick = () => zoomBy(1.22);
+  if (zo) zo.onclick = () => zoomBy(1 / 1.22);
+  if (zf) zf.onclick = resetViewTf;
+})();
 
 async function boot(){
   resize();
