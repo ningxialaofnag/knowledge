@@ -2649,15 +2649,17 @@ function refreshPage(){
 async function loadStats(){
   try{
     S=await api('/api/stats');
-    setText('navDocCnt',nfmt(S.docs));
+    /* 用户看到的「文档」= 有效资料（inventory），不是 LanceDB 来源数（含对话来源）。
+       docs 字段保留在接口里给检索/运维用；这里不能直接拿来当文档总数。 */
+    setText('navDocCnt',nfmt(S.workdocs));
     setText('navWikiCnt',nfmt(NAV_WIKI_TOTAL||S.kpages||0));
-    tickNum('kDoc', S.docs||0);
+    tickNum('kDoc', S.workdocs||0);
     tickNum('kNode', S.nodes||0);
     tickNum('kEdge', S.edges||0);
     tickNum('kConv', S.conv_msgs||0);
     const ds=S.doc_status||{};
-    const _done=(ds.completed||0), _notYet=Math.max(0,(S.docs||0)-_done);
-    setText('kDocTrend', _done+' 已入库'+(_notYet?(' · '+_notYet+' 未入库'):''));
+    const _done=(ds.completed||0), _notYet=(ds.pending||0)+(ds.processing||0);
+    setText('kDocTrend', _done+' 已入库'+(_notYet?(' · '+_notYet+' 待处理'):''));
     setText('kDocSub','共 '+nfmt(S.workdocs)+' 份有效资料');
     setText('kNodeTrend',(S.types&&S.types.entity||0)+' 实体');
     setText('kEdgeTrend',((S.edges/Math.max(S.nodes,1)).toFixed(2))+' 边/节点');
@@ -2826,7 +2828,7 @@ function tickNum(id, newVal){
 let _rateSample = null;
 function updateRate(){
   const now = Date.now();
-  const cur = { docs: S.docs||0, nodes: S.nodes||0, edges: S.edges||0, kp: S.kpages||0 };
+  const cur = { docs: S.workdocs||0, nodes: S.nodes||0, edges: S.edges||0, kp: S.kpages||0 };
   if(_rateSample){
     const dt = (now - _rateSample.t)/60000; // 分钟
     if(dt > 0.02){
