@@ -2422,6 +2422,14 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <button class="btn primary" onclick="doSearch()">检索</button>
             </div>
             <div style="font-size:10.5px;color:var(--dim2)">返回原文片段与来源文档，按语义相关度排序。检索结果可直接用于智能写作。</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;align-items:center">
+              <span style="font-size:10.5px;color:var(--dim2)">示例：</span>
+              <button class="btn sm" data-q="全量数据贯通的技术要求" onclick="searchRun(this.dataset.q)">全量数据贯通的技术要求</button>
+              <button class="btn sm" data-q="数据同步与调度系统" onclick="searchRun(this.dataset.q)">数据同步与调度系统</button>
+              <button class="btn sm" data-q="先别关弹窗" onclick="searchRun(this.dataset.q)">先别关弹窗</button>
+              <span style="margin-left:auto;font-size:10.5px;color:var(--dim2)">范围：全部知识库（私有文档 / 对话 / 采集库）</span>
+            </div>
+            <div id="searchHist" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;align-items:center"></div>
           </div>
           <div id="sres"></div>
         </div>
@@ -8862,14 +8870,67 @@ async function openConvModal(day){
 /* =====================================================================
    语义检索
    ===================================================================== */
+let SEARCH_RESULTS=[];
+const SEARCH_HIST_KEY='kb_search_history_v1';
+function searchRun(q){const el=$('q');if(el)el.value=q;doSearch();}
+function readSearchHist(){try{const h=JSON.parse(localStorage.getItem(SEARCH_HIST_KEY)||'[]');return Array.isArray(h)?h:[]}catch(e){return[]}}
+function renderSearchHist(){
+  const box=$('searchHist');if(!box)return;
+  const h=readSearchHist();
+  box.innerHTML=h.length?('<span style="font-size:10.5px;color:var(--dim2)">最近：</span>'+h.map(q=>`<button class="btn sm" data-q="${esc(q)}" onclick="searchRun(this.dataset.q)">${esc(q)}</button>`).join('')):'';
+}
+function rememberSearch(q){
+  try{
+    const h=[q].concat(readSearchHist().filter(x=>x!==q)).slice(0,8);
+    localStorage.setItem(SEARCH_HIST_KEY,JSON.stringify(h));
+  }catch(e){}
+  renderSearchHist();
+}
+function _resultSim(r){
+  if(r.exact)return '原文命中'+(r.kw_score?(' · 关键词 '+Number(r.kw_score).toFixed(1)):'');
+  if(typeof r.vec_score==='number'&&r.vec_score>0)return '相似度 '+Number(r.vec_score).toFixed(3);
+  if(r.kw_score)return '关键词 '+Number(r.kw_score).toFixed(1);
+  return '—';
+}
+function _resultActions(r,i){
+  const src=String(r.source||'');
+  const canLocate=src&&!src.startsWith('对话/')&&!src.startsWith('素材与成稿/');
+  return `<div class="result-acts" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">
+    <button class="btn sm" onclick="openSearchSource(${i})">打开原文</button>
+    ${canLocate?`<button class="btn sm" onclick="locateSearchResult(${i})">定位文档</button>`:''}
+    <button class="btn sm primary" onclick="searchToAgent(${i})">发给智能写作</button>
+    ${r.exact?'<span class="lib-pill">原文命中</span>':''}
+  </div>`;
+}
+function openSearchSource(i){
+  const r=SEARCH_RESULTS[i];if(!r)return;
+  openModal('原文 · '+(r.source||'').split('/').pop(),'<div class="loading"><span class="spinner"></span>读取原文...</div>');
+  api('/api/get?source='+encodeURIComponent(r.source||'')+'&max_chars=20000').then(d=>{
+    if(!d.found){$('modalBody').innerHTML='<div class="empty">原文暂时读不到（可能已被下架或附件未保留）</div>';return;}
+    $('modalBody').innerHTML=`<div style="font-size:10.5px;color:#7d93ad;margin-bottom:8px;word-break:break-all">${esc(d.source||'')}</div><div style="white-space:pre-wrap;font-size:12px;line-height:1.85;color:#c9dcee">${esc(d.content||'')}</div>`;
+  }).catch(e=>{$('modalBody').innerHTML=`<div class="empty" style="color:#ff6b6b">读取失败：${esc(e.message)}</div>`;});
+}
+function locateSearchResult(i){
+  const r=SEARCH_RESULTS[i];if(!r||!r.source)return;
+  fsOpenAt(r.source);
+}
+function searchToAgent(i){
+  const r=SEARCH_RESULTS[i];if(!r)return;
+  const prompt='请基于下面这段检索到的资料继续处理；如果要引用，请保留来源。\n\n来源：'+(r.source||'')+'\n\n'+(r.text||'').slice(0,1500);
+  try{sessionStorage.setItem('kb_agent_prompt',prompt);}catch(e){}
+  location.href=KB_ROOT+'agent';
+}
 async function doSearch(){
-  const q=$('q').value.trim();if(!q)return;
-  const box=$('sres');box.innerHTML='<div class="loading"><span class="spinner"></span>混合检索中...</div>';
+  const q=$('q').value.trim();
+  const box=$('sres');
+  if(!q){box.innerHTML='<div class="empty"><span class="ico">⌕</span>请输入问题或关键词；也可以点上面的示例开始。</div>';return;}
+  box.innerHTML='<div class="loading"><span class="spinner"></span>混合检索中...</div>';
   try{
     const d=await api('/api/search?q='+encodeURIComponent(q)+'&k=10');
-    const rs=d.results||[];
-    if(!rs.length){box.innerHTML='<div class="empty"><span class="ico">⌕</span>没有找到相关内容</div>';return;}
-    box.innerHTML=rs.map((r,i)=>`<div class="result-card"><div class="result-hd"><span class="result-src" title="${esc(r.source||'')}">📎 ${esc(r.source||'未知来源')}</span><span class="result-score">相似度 ${(1-(r.score||0)).toFixed(3)}</span></div><div class="result-text">${esc((r.text||'').slice(0,600))}</div></div>`).join('')+`<div style="text-align:center;color:#526a82;padding:12px;font-size:10.5px">${rs.length} 条结果 · ${d.elapsed_ms}ms · ${d.mode||'hybrid'}</div>`;
+    const rs=d.results||[];SEARCH_RESULTS=rs;
+    if(!rs.length){box.innerHTML='<div class="empty"><span class="ico">⌕</span>'+esc(d.reason||'没有找到相关内容')+'</div>';return;}
+    rememberSearch(q);
+    box.innerHTML=rs.map((r,i)=>`<div class="result-card"><div class="result-hd"><span class="result-src" title="${esc(r.source||'')}">📎 ${esc(r.source||'未知来源')}</span><span class="result-score">${_resultSim(r)}</span></div><div class="result-text">${esc((r.text||'').slice(0,600))}</div>${_resultActions(r,i)}</div>`).join('')+`<div style="text-align:center;color:#526a82;padding:12px;font-size:10.5px">${rs.length} 条结果 · ${d.elapsed_ms}ms · ${d.mode||'hybrid'}</div>`;
   }catch(e){box.innerHTML=`<div class="empty" style="color:#ff6b6b">检索失败：${esc(e.message)}</div>`;}
 }
 
@@ -8923,6 +8984,7 @@ setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='wiki'&&!WLIB.key)loadLibra
    以前不管落在哪一页都同时拉 dashboard/ingest/libraries/agent 四组接口（约 20 次请求），
    首页还 3 秒轮询 stats —— 直接把 /api/stats 打成热点（2026-12-15 审计 UI-23）。 */
 loadStats();
+try{renderSearchHist();}catch(e){}
 async function loadConfigForAgent(){try{const c=await api('/api/config');APP_CFG=c;applyGraphConfig(c);if(CURRENT_PAGE==='graph')syncGraphPoll();setText('agentModel',c.ai?.model||'deepseek-v4-flash');}catch(e){}}
 setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadStats();},10000);
 setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadIngestProgress();},10000);

@@ -1645,6 +1645,7 @@ def api_search():
     t = time.time()
     cached = False
     bm25_ready = False
+    reason = None
     try:
         import hybrid_search
         meta = hybrid_search.search_hybrid_ex(q, k, min_sim=min_sim,
@@ -1653,6 +1654,7 @@ def api_search():
         r = meta['results']
         cached = bool(meta.get('cached'))
         bm25_ready = bool(meta.get('bm25_ready'))
+        reason = meta.get('reason')
         mode = 'hybrid'
     except Exception as e:
         ru.log.warning('混合检索失败, 回退向量检索: %s', e)
@@ -1680,9 +1682,11 @@ def api_search():
               'score': x.get('score'),
               'vec_score': x.get('vec_score'),
               'kw_score': x.get('kw_score'),
-              'matched': x.get('matched')} for x in r]
+              'matched': x.get('matched'),
+              'exact': x.get('exact', False)} for x in r]
 
     payload = {'query': q, 'results': r, 'mode': mode, 'count': len(r),
+               'reason': reason,
                'elapsed_ms': round((time.time() - t) * 1000, 1),
                'cached': cached, 'bm25_ready': bm25_ready}
     resp = jsonify(payload)
@@ -3272,13 +3276,17 @@ def _warm_all():
     # （只重切变化的块，实测 40 秒，比全量 400 秒快一个数量级），机器忙就跳过。
     def _bm25_refresh_loop():
         import time as _t
+        # 2026-12-15（B8）：旧循环先睡 30 分钟、再每 30 分钟看一次，新入库的块
+        # 在检索里最长半小时搜不到；现在 2 分钟后开始，每 5 分钟看一眼，索引过期
+        # （并按 5 分钟最小年龄防抖）就在后台重建；机器忙/入库中照旧跳过。
+        _t.sleep(120)
         while True:
-            _t.sleep(1800)
             try:
                 import hybrid_search
-                hybrid_search.maybe_refresh()
+                hybrid_search.maybe_refresh(min_age=300)
             except Exception:
                 pass
+            _t.sleep(300)
 
     try:
         threading.Thread(target=_bm25_refresh_loop, name='bm25-refresh',

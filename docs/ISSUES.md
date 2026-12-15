@@ -3192,3 +3192,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | `wiki.stats` 15 秒缓存 + `_stats_compute_lock` single-flight；`inventory()` 改 RLock 全程只算一次（后到线程读缓存）；`graph_summary` 10 秒缓存，`service_status` 复用；前端启动只 `loadStats()`，页面数据由 `go()` 按需加载，`api()` 对在飞 GET 复用 Promise；KPI 初值/失败态改「—/统计暂不可用」，首页 stats 轮询 10 秒；补 `/api/version`。 |
 | 证据 | `tests/test_api_stability.py` 9 项全过（/api/version、版本一致、8 并发只扫一次盘、失败态/复用/轮询源码断言）；`test_number_consistency.py`、`test_index_reconciliation.py`、`test_conv_auto.py` 通过；`pycheck` OK 569 文件；版本 0.0.70。 |
 | 状态 | 已修（0.0.70，B7；已重启并实测：`/api/version` 200 且版本=0.0.70；`/?page=dash` 首屏 API 请求 20→9（8 个唯一）；10 并发 `/api/stats` 缓存命中 wall=1.35s、30s 缓存到期后 wall=7.8s（只触发一次 scan，未超时），串行 0.01–0.04s；`/api/settings/status` 10 并发 wall=1.99s（冷 6.8s），串行 0.00–0.05s；`/api/docs` 10 并发 wall=0.06s；阻断 `/api/stats` 时首页 KPI 显示「— / 统计暂不可用 / 服务连接失败」；`tools/ui/audit.py --quick` → FAIL:0；`pycheck` OK 570） |
+
+### S-150 检索不可信/不可操作：短查询垃圾、S-133 不命中、相似度 1.010、结果无动作（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-150 |
+| 现象 | `q=的`、`q=a` 退出一堆无关结果；`q=三条验证全部通过` 明明 BM25 命中（目标块 score 13.36），结果却被 8 条向量近邻占满；结果卡把 RRF 显示成「相似度 1.010」；检索页空提交无提示、没有示例/历史，结果不能打开原文/定位/发给写作；BM25 新入库后最多等 30 分钟才刷新。 |
+| 根因 | 无查询有效性判断；RRF 只看名次，无法让关键词强命中压过低分向量近邻；前端用 `1-score`（RRF 负值）当相似度；检索页只有输入框；BM25 刷新循环初始睡 30 分钟、之后每 30 分钟。 |
+| 修法 | `hybrid_search.query_is_meaningful()` 拦单字/虚词并返回 reason；BM25 命中原句的块加 `exact` 证据分 0.05；BM25 刷新循环改 2 分钟启动/每 5 分钟检查（5 分钟防抖）；结果卡显示 `vec_score` 并标「原文命中」；检索页加示例、最近检索、空提交提示；结果卡加打开原文/定位文档/发给智能写作（agent 预填）；`/api/search` 回传 `reason`/`exact`。 |
+| 证据 | `tests/test_search_relevance.py` 16 项全过；离线 `search_hybrid_ex('三条验证全部通过',5)` 首条=`对话/dsh/2026-12-13#a16d34c0-03`、`exact=true`、kw=13.36；`的`/`a` 返回 0 条且 reason=「查询太短或只有常见虚词」；`pycheck` 569 文件；版本 0.0.71。 |
+| 状态 | 已修（0.0.71，B8；待重启后做运行态/浏览器验收） |

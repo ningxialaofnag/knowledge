@@ -114,6 +114,22 @@ def _tok(text):
     return [w for w in jieba.cut(text) if w.strip()]
 
 
+# 单字/虚词查询不是「找不到」，而是「不值得检」：直接返回空，别拿向量最近邻当答案。
+_QUERY_STOP = set(
+    '的 了 和 是 在 我 你 他 她 它 我们 你们 他们 这 那 就 都 而 及 与 或 一个 什么 怎么 为什么 可以 如何 哪些 哪个 是否 请 请问 '
+    'a an the of to in is are and or for on with this that'.split()
+)
+
+
+def query_is_meaningful(query):
+    """查询是否值得检索：至少两个有效字符，且至少一个非虚词 token。"""
+    s = str(query or '').strip()
+    if len(re.sub(r'[\W_]+', '', s)) < 2:
+        return False
+    toks = [t.strip().lower() for t in _tok(s)]
+    return any(len(t) >= 2 and t not in _QUERY_STOP for t in toks)
+
+
 def _current_fingerprint():
     # 只用版本文件, 避免每次搜索都触发 LanceDB 全表 pandas 统计
     return wiki.get_version()
@@ -550,10 +566,13 @@ def _search_uncached(query, top_k, vec_weight, kw_weight, min_sim, min_bm25):
                 idx = cand[np.argsort(-scores[cand])].tolist()
             else:
                 idx = []
+            q_norm = re.sub(r'\s+', '', (query or '').strip())
             for i in idx:
                 if scores[i] > 0 and i < len(meta):
-                    kw_results.append({'source': meta[i]['source'], 'text': meta[i]['text'],
-                                       'bm25': float(scores[i])})
+                    text = meta[i]['text'] or ''
+                    exact = len(q_norm) >= 3 and q_norm in re.sub(r'\s+', '', text)
+                    kw_results.append({'source': meta[i]['source'], 'text': text,
+                                       'bm25': float(scores[i]), 'exact': exact})
 
     # RRF 融合
     fused = {}
@@ -566,9 +585,11 @@ def _search_uncached(query, top_k, vec_weight, kw_weight, min_sim, min_bm25):
     for rank, r in enumerate(kw_results):
         key = (r.get('source', ''), (r.get('text') or '')[:80])
         e = fused.setdefault(key, {'source': r.get('source'), 'text': r.get('text'),
-                                   'vec_score': 0, 'kw_score': 0, 'vec_rank': 999, 'kw_rank': 999})
+                                   'vec_score': 0, 'kw_score': 0, 'vec_rank': 999, 'kw_rank': 999,
+                                   'exact': False})
         e['kw_rank'] = rank
         e['kw_score'] = r.get('bm25', 0)
+        e['exact'] = bool(e.get('exact') or r.get('exact'))
 
     k = 60
     out = []
@@ -581,12 +602,17 @@ def _search_uncached(query, top_k, vec_weight, kw_weight, min_sim, min_bm25):
             rrf += vec_weight / (k + e['vec_rank'] + 1)
         if e['kw_rank'] < 999:
             rrf += kw_weight / (k + e['kw_rank'] + 1)
+        # 查询原句就在块里：这是比「向量最近」更强的证据（S-133 的短查询）。
+        # RRF 本身只反映名次，无法让第 2 名的关键词结果压过第 1 名的向量结果。
+        if e.get('exact'):
+            rrf += 0.05
         out.append({'source': e['source'], 'text': e['text'],
                     'score': -rrf,  # 保持与向量一致的排序方向
                     'vec_score': round(e['vec_score'], 4),
                     'kw_score': round(e['kw_score'], 2),
                     'matched': ('向量' if e['vec_rank'] < 999 else '') +
-                               ('+关键词' if e['kw_rank'] < 999 else '')})
+                               ('+关键词' if e['kw_rank'] < 999 else ''),
+                    'exact': bool(e.get('exact'))})
     out.sort(key=lambda x: x['score'])
     return out[:top_k]
 
@@ -604,6 +630,10 @@ def search_hybrid_ex(query, top_k=8, vec_weight=0.6, kw_weight=0.4,
     if not q:
         return {'results': [], 'cached': False, 'bm25_ready': info['ready'],
                 'index_size': info['chunks'], 'query': q}
+    if not query_is_meaningful(q):
+        return {'results': [], 'cached': False, 'bm25_ready': info['ready'],
+                'index_size': info['chunks'], 'query': q,
+                'reason': '查询太短或只有常见虚词，请输入更具体的词'}
 
     key = (q, top_k, round(float(vec_weight), 4), round(float(kw_weight), 4),
            round(min_sim, 4), round(min_bm25, 4))
