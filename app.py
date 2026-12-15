@@ -148,7 +148,7 @@ _graph_cache = {'key': None, 'obj': None, 'bytes': None, 'gzb': None, 'etag': No
 _rate_lock = threading.Lock()
 _rate = {}
 
-CANDIDATE_EXTS = ('.docx', '.doc', '.pdf', '.xlsx', '.pptx', '.wps')
+CANDIDATE_EXTS = insights.CANDIDATE_EXTS
 
 
 def _rate_ok(key, limit=60, window=60):
@@ -221,8 +221,8 @@ def count_workdocs():
         n = 0
         # 原文件目录可以有多个（docroots）：统计口径必须和扫描/入库一致，
         # 否则「文档数」会少算附加来源里的文件。
-        for p, _rel in docroots.walk():
-            if p.lower().endswith(CANDIDATE_EXTS):
+        for p, rel in docroots.walk():
+            if insights.is_document_path(rel):
                 try:
                     if os.path.getsize(p) == 0:
                         continue
@@ -1725,12 +1725,15 @@ def api_docs():
     counts = {'completed': 0, 'processing': 0, 'pending': 0, 'failed': 0}
     workdocs_total = 0
     kpage_covered = kpage_total = 0
+    status_by_path = {}
     try:
         inv = insights.inventory()
         counts = {k: int((inv.get('counts') or {}).get(k, 0)) for k in counts}
         workdocs_total = int(inv.get('total') or 0)
         kpage_covered = int(inv.get('kpage_covered') or 0)
         kpage_total = int(inv.get('kpage_total') or 0)
+        status_by_path = {str(d.get('path') or ''): d.get('status')
+                          for d in (inv.get('docs') or [])}
     except Exception:
         ru.log.exception('文档状态统计失败')
     # 知识页覆盖率只用 insights.inventory() 的路径口径（相对路径匹配），
@@ -1750,19 +1753,12 @@ def api_docs():
     if q:
         rows = [x for x in rows if q in x.lower()]
     if status:
-        # 状态筛选: completed 用向量库来源; 其余用夜间状态清单
-        try:
-            ns = json.load(open(os.path.join(BASE, 'data/night_state.json')))
-        except Exception:
-            ns = {}
-        if status == 'completed':
-            rows = [x for x in rows if x in set(wiki.all_sources())]
-        elif status == 'failed':
-            fails = {os.path.basename(f) for f in ns.get('failed', [])}
-            rows = [x for x in rows if os.path.basename(x) in fails]
-        elif status in ('pending', 'processing'):
-            done = {os.path.basename(f) for f in ns.get('compiled', [])} | {os.path.basename(f) for f in ns.get('failed', [])}
-            rows = [x for x in rows if os.path.basename(x) not in done]
+        # 状态筛选统一走 inventory 的路径状态：以前 completed 用向量来源、failed
+        # 用 night_state 的 basename，设置页说异常 0、这里能筛出 85 条（DATA-05）。
+        if status in ('completed', 'processing', 'pending', 'failed'):
+            rows = [x for x in rows if status_by_path.get(x) == status]
+        else:
+            rows = []
     total_f = len(rows)
     page = rows[offset:offset+limit]
     return jsonify({
