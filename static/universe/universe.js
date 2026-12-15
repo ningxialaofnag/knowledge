@@ -610,9 +610,11 @@
     g.beginPath(); chartPoints.forEach(function (p, i) { i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); });
     g.strokeStyle = 'rgba(255,243,218,.85)'; g.lineWidth = 1.0; g.shadowColor = 'rgba(255,228,177,.35)'; g.shadowBlur = 6; g.stroke();
     g.shadowBlur = 0;
-    [[3, 1.5], [9, 2.0], [18, 3.1], [25, 4.2], [32, 5.6]].forEach(function (m) {
+    var last = chartPoints.length - 1;
+    [[3, 1.5], [9, 2.0], [18, 3.1], [25, 4.2], [last, 5.6]].forEach(function (m) {
+      if (m[0] < 0 || m[0] > last) return;
       g.fillStyle = 'rgba(255,242,211,.72)';
-      g.beginPath(); g.arc(m[0] / 32 * w, chartPoints[m[0]][1], m[1], 0, TAU); g.fill();
+      g.beginPath(); g.arc(m[0] / last * w, chartPoints[m[0]][1], m[1], 0, TAU); g.fill();
     });
     g.restore();
     if (progress < 1) {
@@ -722,7 +724,7 @@
     if (docData.length <= docLimit()) {
       docSummary.textContent = '独立展示：' + fmtN(total) + ' 篇文档 · ' + nodes.length + ' 个星体';
     } else if (docData.every(function (d) { return d.kind === 'group'; })) {
-      docSummary.textContent = '自动聚合：' + docData.length + ' 个业务域 · ' + fmtN(total) + ' 篇 → ' + nodes.length + ' 个星体';
+      docSummary.textContent = '自动聚合：' + docData.length + ' 个分类 · ' + fmtN(total) + ' 篇 → ' + nodes.length + ' 个星体';
     } else {
       docSummary.textContent = '自动聚合：' + fmtN(docData.length) + ' 篇文档 → ' + nodes.length + ' 个星体';
     }
@@ -922,6 +924,95 @@
     };
     document.title = currentView === 'overview' ? '知识中枢 · 知识星图' :
       currentView === 'focus' ? ((BY_ID[selected] || {}).name + ' · 星团聚焦') : '文档库 · 星团内部 · 知识中枢';
+    renderMobile();
+  }
+
+  /* 手机 / 竖屏平板：不把 1440×900 缩小成邮票，改用可读的列表简版。
+     数据与桌面共用同一份 clusters / liveStats / docData，操作也走同一套 applyView。 */
+  var mobileRoot = document.getElementById('mobile-universe');
+  function renderMobile() {
+    if (!mobileRoot) return;
+    var view = currentView;
+    var s = liveStats || {};
+    var tabs = '<nav class="m-tabs" aria-label="知识星图视图">' +
+      '<button type="button" class="m-tab' + (view === 'overview' ? ' on' : '') + '" data-mview="overview">总览</button>' +
+      '<button type="button" class="m-tab' + (view === 'focus' ? ' on' : '') + '" data-mview="focus">图谱</button>' +
+      '<button type="button" class="m-tab' + (view === 'library' ? ' on' : '') + '" data-mview="library">文档</button>' +
+      '<button type="button" class="m-tab" data-mfocus="conversations">对话</button>' +
+      '</nav>';
+    var html = tabs;
+
+    if (view === 'overview') {
+      var top = s.types ? s.types : {};
+      var m = window.KH_METRICS || {};
+      html += '<div class="m-hero"><div class="m-kicker">L0 · 知识宇宙</div>' +
+        '<h1>让每一条链接，<br>双向生长。</h1>' +
+        '<p>五个真实星团：文档库、对话记录、知识页、数据来源、主题星系。</p></div>' +
+        '<div class="m-kpis">' +
+        '<div class="m-kpi"><b>' + fmtN(s.docs != null ? s.docs : m.docs) + '</b><span>文档 DOCS</span></div>' +
+        '<div class="m-kpi"><b>' + fmtN(s.nodes != null ? s.nodes : m.nodes) + '</b><span>节点 NODES</span></div>' +
+        '<div class="m-kpi"><b>' + fmtN(s.edges != null ? s.edges : m.edges) + '</b><span>关系 LINKS</span></div>' +
+        '<div class="m-kpi"><b>' + fmtN((window.KH_TOPICS || []).length) + '</b><span>热门主题 TOPICS</span></div>' +
+        '</div>' +
+        '<div class="m-title">五个星团</div>';
+      CLUSTERS.forEach(function (c) {
+        var root = c.climate ? c.climate.root : [242, 209, 138];
+        html += '<button type="button" class="m-cluster" data-mfocus="' + c.id + '">' +
+          '<span class="m-cname"><i class="m-cdot" style="--cc:' + cssRgb(root) + '"></i>' + escHtml(c.name) + '</span>' +
+          '<span class="m-ccount">' + escHtml(c.countText) + ' ' + escHtml(c.unit) + '</span>' +
+          '<span class="m-cmeta">' + escHtml(c.meta) + '</span></button>';
+      });
+      html += '<p class="m-note">点击星团查看它下面的真实样本；横屏 / 电脑宽度会自动切回连续聚焦的完整星图。</p>';
+    } else if (view === 'focus') {
+      var c = BY_ID[selected] || BY_ID.topics;
+      var items = (window.KH_FOCUS_ITEMS && window.KH_FOCUS_ITEMS[selected]) ||
+        (selected === 'topics' ? (window.KH_TOPICS || []) : []);
+      html += '<button type="button" class="m-back" data-mview="overview">‹ 回到总览</button>' +
+        '<div class="m-rail" aria-label="切换星团">';
+      CLUSTERS.forEach(function (x) {
+        html += '<button type="button" class="m-rail-item' + (x.id === selected ? ' on' : '') +
+          '" data-mfocus="' + x.id + '">' + escHtml(x.name) + ' ' + escHtml(x.countText) + '</button>';
+      });
+      html += '</div><div class="m-hero"><div class="m-kicker">L1 · 星团引力场</div>' +
+        '<h1>' + escHtml(c.name) + '</h1><p>' + escHtml(c.meta) + '</p></div>';
+      if (items.length) {
+        html += '<div class="m-items">';
+        items.forEach(function (it) {
+          html += '<div class="m-item"><b>' + escHtml(it.title) + '</b><span>' + escHtml(it.meta) + '</span></div>';
+        });
+        html += '</div>';
+      } else {
+        html += '<div class="m-empty">这个星团暂无样本。</div>';
+      }
+    } else {
+      var docsNodes = aggregateDocuments(docData, 10);
+      var total = docData.reduce(function (n, d) { return n + nodeCount(d); }, 0);
+      html += '<button type="button" class="m-back" data-mview="overview">‹ 回到总览</button>' +
+        '<div class="m-hero"><div class="m-kicker">L2 · 星团内部</div>' +
+        '<h1>每一篇，都留下回响。</h1><p>文档星团放大后的真实业务域分布。</p></div>' +
+        '<div class="m-doc-sum">' + docData.length + ' 个分类 · ' + fmtN(total) + ' 篇文档 → ' + docsNodes.length + ' 个聚合星体</div>' +
+        '<div class="m-items">';
+      docsNodes.forEach(function (n) {
+        html += '<div class="m-item"><b>' + escHtml(n.title) + ' · ' + fmtN(n.count) + ' 篇</b><span>' +
+          escHtml(n.kind === 'group' || n.aggregated
+            ? (n.children > 1 ? '合并 ' + n.children + ' 类' : '业务域') : (n.meta || '')) + '</span></div>';
+      });
+      html += '</div>';
+    }
+    mobileRoot.innerHTML = html;
+  }
+  if (mobileRoot) {
+    mobileRoot.addEventListener('click', function (evt) {
+      var b = evt.target.closest ? evt.target.closest('button') : null;
+      if (!b) return;
+      if (b.hasAttribute('data-mview')) {
+        evt.preventDefault();
+        applyView(b.getAttribute('data-mview'), { history: 'push' });
+      } else if (b.hasAttribute('data-mfocus')) {
+        evt.preventDefault();
+        applyView('focus', { cluster: b.getAttribute('data-mfocus'), history: 'push' });
+      }
+    });
   }
 
   /* ── 镜头切换 / 路由 ──────────────────────────────────────────────── */
@@ -982,6 +1073,7 @@
     if (opts.history === 'push') syncURL(true);
     if (opts.history === 'replace') syncURL(false);
     document.documentElement.dataset.view = view;
+    renderMobile();
   }
 
   Array.prototype.forEach.call(document.querySelectorAll('.nav-tab[data-nav]'), function (a) {
@@ -1107,7 +1199,7 @@
       if (/文档|篇|doc/i.test(q)) {
         return '实时：文档 ' + fmtN(s.docs) + ' 篇（已编译 ' + fmtN(s.compiled) + '），知识页 ' +
           fmtN(s.kpages) + ' 页、覆盖 ' + fmtN(s.kpage_covered) + ' 篇文档；L2 当前按 ' +
-          docData.length + ' 个业务域聚合成 ' + docNodes.length + ' 个文档星体。';
+          docData.length + ' 个分类聚合成 ' + docNodes.length + ' 个文档星体。';
       }
       if (/知识页|wiki|页面/i.test(q)) {
         return '实时：知识页 ' + fmtN(s.kpages) + ' 页，其中 ' + fmtN(s.kpage_covered) +
@@ -1313,8 +1405,15 @@
       var domains = (inv.by_domain || []).map(function (x) {
         return { name: x[0], count: Number(x[1]) || 0 };
       });
+      var domainCount = domains.length;
+      var domainTotal = domains.reduce(function (n, d) { return n + d.count; }, 0);
+      if (domainTotal < docs) {
+        /* /api/doc_inventory 的 by_domain 只汇总有业务域的文档；差额是尚未归类的
+           文档，不能让它从 L2 的总数里消失（否则 5,818 会显示成 5,762）。 */
+        domains.push({ name: '未归类', count: docs - domainTotal });
+      }
       var topicN = topicRows.length;
-      var domainName = domains.length ? (domains.length + ' 个业务域') : '业务域';
+      var domainName = domainCount ? (domainCount + ' 个业务域') : '业务域';
 
       var clusters = {
         documents: {
@@ -1395,7 +1494,7 @@
         return fallback;
       }
       var legend = [
-        { name: '文档', en: 'Source', count: fmtN(ty.source), color: colorFor('来源', '#a999e2') },
+        { name: '来源节点', en: 'Source', count: fmtN(ty.source), color: colorFor('来源', '#a999e2') },
         { name: '概念', en: 'Concept', count: fmtN(ty.concept), color: colorFor('概念', '#86d6d0') },
         { name: '实体', en: 'Entity', count: fmtN(ty.entity), color: colorFor('实体', '#9bd28f') },
         { name: '对话', en: 'Conversation', count: fmtN(ty.conversation), color: colorFor('对话', '#e0a2b6') },
@@ -1538,6 +1637,7 @@
     syncURL(false);
     body.classList.remove('is-booting');
     needsRedraw = true;
+    renderMobile();
     requestAnimationFrame(frame);
     loadLive();
   }
