@@ -52,44 +52,31 @@ local_bundle="${TMPDIR:-/tmp}/kb-nas-$short.bundle"
 
 # 1) NAS 上打 bundle（只读它的仓库）
 echo "→ 在 NAS 上打包 master @ $short …"
-bundle_out=$(printf 'cd %s && git bundle create %s master' "$NAS_REPO" "$remote_bundle" | "$NAS" 2>&1 | tr -d '\r' | tail -3)
-case "$bundle_out" in
-  *"Total"*|*"Writing objects"*|*"ok"*) : ;;
-  *) echo "✗ NAS 上 git bundle 失败：$bundle_out" >&2; exit 2 ;;
-esac
+bundle_out=$(printf 'cd %s && git bundle create %s master 2>&1; echo "NAS_BUNDLE_RC=$?"' "$NAS_REPO" "$remote_bundle" | "$NAS" 2>&1 | tr -d '\r')
+if ! printf '%s\n' "$bundle_out" | grep -q '^NAS_BUNDLE_RC=0$'; then
+  echo "✗ NAS 上 git bundle 失败：$(printf '%s\n' "$bundle_out" | tail -3)" >&2
+  exit 2
+fi
 
-# 2) scp 回本机（expect 免交互，密码只从文件读、不打印）
-tmp_exp=$(mktemp "${TMPDIR:-/tmp}/kb-nas-scp.XXXXXX")
-cat > "$tmp_exp" <<'EXP'
-#!/usr/bin/expect -f
-set timeout 1800
-set host [lindex $argv 0]
-set remote [lindex $argv 1]
-set local [lindex $argv 2]
-set pwfile [lindex $argv 3]
-set pw [exec cat $pwfile]
-log_user 0
-spawn scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o PreferredAuthentications=password -o PubkeyAuthentication=no "${host}:${remote}" $local
-expect {
-  -re "(P|p)assword:" { send "$pw\r" }
-  timeout { puts "TIMEOUT-AUTH"; exit 1 }
-  eof {}
-}
-log_user 1
-expect {
-  eof { puts "SCP-OK" }
-  timeout { puts "TIMEOUT-RUN"; exit 1 }
-}
-EXP
-chmod 700 "$tmp_exp"
-cp_out=$(expect "$tmp_exp" "${KB_NAS_SSH_USER:-kevin}@$HOST" "$remote_bundle" "$local_bundle" "$PASS_FILE" 2>&1)
-rm -f "$tmp_exp"
-case "$cp_out" in
-  *SCP-OK*) : ;;
-  *) echo "✗ scp 取 bundle 失败：$cp_out" >&2; exit 2 ;;
-esac
-[ -s "$local_bundle" ] || { echo "✗ 本机 bundle 是空的：$local_bundle" >&2; exit 2; }
-
+# 2) 把 bundle 取回本机（SSH_ASKPASS 免 PTY；密码只从文件读、不打印）
+# 2026-12-15：本机可用 PTY 耗尽时 expect 的 spawn ssh/scp 会报 "no more ptys"，
+# 这里改用 OpenSSH 自带的 SSH_ASKPASS（SSH_ASKPASS_REQUIRE=force），不占 PTY。
+tmp_ask=$(mktemp "${TMPDIR:-/tmp}/kb-nas-askpass.XXXXXX") || { echo "✗ mktemp 失败" >&2; exit 2; }
+printf '#!/bin/bash\nexec cat %q\n' "$PASS_FILE" > "$tmp_ask"
+chmod 700 "$tmp_ask"
+tmp_err=$(mktemp "${TMPDIR:-/tmp}/kb-nas-ssh.XXXXXX")
+SSH_ASKPASS="$tmp_ask" SSH_ASKPASS_REQUIRE=force DISPLAY="${DISPLAY:-:0}" \
+  ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
+      -o PreferredAuthentications=password -o PubkeyAuthentication=no -o ConnectTimeout=15 \
+      "${KB_NAS_SSH_USER:-kevin}@$HOST" "cat $remote_bundle" > "$local_bundle" 2>"$tmp_err"
+ssh_rc=$?
+rm -f "$tmp_ask"
+if [ "$ssh_rc" != 0 ] || [ ! -s "$local_bundle" ]; then
+  echo "✗ SSH 取 bundle 失败：$(tail -3 "$tmp_err" 2>/dev/null)" >&2
+  rm -f "$tmp_err" "$local_bundle"
+  exit 2
+fi
+rm -f "$tmp_err"
 # 3) 取进本地 nas-import 分支（不合并、不动工作区）
 git -C "$ROOT" fetch --force "$local_bundle" "master:refs/heads/nas-import" || {
   echo "✗ git fetch bundle 失败" >&2; exit 2; }
@@ -97,7 +84,7 @@ git -C "$ROOT" fetch --force "$local_bundle" "master:refs/heads/nas-import" || {
 printf 'rm -f %s' "$remote_bundle" | "$NAS" >/dev/null 2>&1 || true
 
 new_count=$(git -C "$ROOT" rev-list --count "HEAD..nas-import" 2>/dev/null || echo "?")
-echo "✓ 已取回 NAS master（$sha）到本地分支 nas-import（$local_bundle）"
+echo "✓ 已取回 NAS master（${sha}）到本地分支 nas-import（${local_bundle}）"
 echo "  相对当前 HEAD（$(git -C "$ROOT" rev-parse --short HEAD)）领先 $new_count 个提交："
 git -C "$ROOT" log --oneline "HEAD..nas-import" | head -20
 echo
