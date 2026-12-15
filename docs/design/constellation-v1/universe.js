@@ -58,8 +58,12 @@
   var quality = qualityLocked ? qOverride : 'high';
   document.documentElement.dataset.quality = quality;
 
-  var reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var paused = reducedMotion || searchParams().get('paused') === '1';
+  /* 减少动效是显式开关：开启后运动时间降到 0.24x、尾迹/光丝脉冲简化，
+   * 但镜头插值仍按统一时长走完，需要冻结画面时另用「暂停」。 */
+  var osReduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var reducedMotion = osReduced || searchParams().get('reduce') === '1';
+  var paused = searchParams().get('paused') === '1';
+  var TRANSITION_MS = 1150;
   var motionTime = 0;
   var coreFlare = 0;
   var needsRedraw = true;
@@ -90,6 +94,12 @@
     topics: [72, 76], sources: [-78, 70]
   };
   var BEAM_BEND = { documents: -20, conversations: 11, knowledge: 8, sources: -14, topics: 18 };
+  /* 总览时连梁只做弱提示；进入 L1 聚焦后才把选中那根提到 .84。 */
+  var BEAM_BASE = .10;
+  var BEAM_HOVER = .22;
+  /* L2 文档星体：挂在文档星团的外层局部轨道上，超过上限自动聚合。 */
+  var DOC_ORBIT = { cx: 330, cy: 500, rx: 595, ry: 173, rot: -.12, start: -1.12, end: 1.06 };
+  var DOC_LIMIT = { high: 8, mid: 7, low: 6 };
 
   function trackPos(id, t) {
     var tr = TRACKS[id];
@@ -110,11 +120,12 @@
       orbitAlpha: 1, beam: 0, fanAlpha: 0, localOrbit: 0, clusters: {}
     };
     if (view === 'overview') {
+      t.beam = 1;
       CLUSTERS.forEach(function (c) {
         var p = trackPos(c.id, motionTime);
         t.clusters[c.id] = {
           x: p.x, y: p.y, scale: .82, opacity: 1, highlight: 0,
-          bend: BEAM_BEND[c.id] || 0, strength: 0, weight: scene.modelFor(c.id).weight
+          bend: BEAM_BEND[c.id] || 0, strength: BEAM_BASE, weight: scene.modelFor(c.id).weight
         };
       });
     } else if (view === 'focus') {
@@ -140,11 +151,11 @@
     } else {
       /* 文档星团内部：共享核心退到画面外，文档星团本身成为局部中心。 */
       t.core = { x: -560, y: 470, scale: .96, opacity: 0 };
-      t.orbitAlpha = 0; t.beam = 0; t.fanAlpha = 0; t.localOrbit = .62;
+      t.orbitAlpha = 0; t.beam = 0; t.fanAlpha = 0; t.localOrbit = .86;
       CLUSTERS.forEach(function (c) {
         if (c.id === 'documents') {
           t.clusters[c.id] = {
-            x: 270, y: 478, scale: 2.10, opacity: 1, highlight: .52,
+            x: 330, y: 500, scale: 2.10, opacity: 1, highlight: .52,
             bend: 0, strength: 0, weight: scene.modelFor(c.id).weight
           };
         } else {
@@ -202,7 +213,7 @@
   function startTransition(target, duration) {
     var from = cloneState(state);
     var to = cloneState(target);
-    transition = { from: from, to: to, start: performance.now(), duration: duration || 1250 };
+    transition = { from: from, to: to, start: performance.now(), duration: duration || TRANSITION_MS };
     state = from;
     needsRedraw = true;
   }
@@ -226,7 +237,7 @@
       var s = state.clusters[c.id];
       s.x = p.x; s.y = p.y;
       s.scale = .82; s.opacity = 1;
-      s.highlight = 0; s.bend = BEAM_BEND[c.id] || 0; s.strength = 0;
+      s.highlight = 0; s.bend = BEAM_BEND[c.id] || 0; s.strength = BEAM_BASE;
     });
   }
 
@@ -246,12 +257,15 @@
       ctx.strokeStyle = rgba(c, .050 * op);
       ctx.lineWidth = .58;
       ctx.beginPath(); ctx.ellipse(CORE.x, CORE.y, tr.rx, tr.ry, tr.rot, 0, TAU); ctx.stroke();
-      ctx.strokeStyle = rgba(c, .19 * op);
-      ctx.lineWidth = 1.0;
-      ctx.beginPath(); ctx.ellipse(CORE.x, CORE.y, tr.rx, tr.ry, tr.rot, ang - .36, ang + .04); ctx.stroke();
-      ctx.strokeStyle = rgba([255, 246, 224], .19 * op);
-      ctx.lineWidth = .45;
-      ctx.beginPath(); ctx.ellipse(CORE.x, CORE.y, tr.rx, tr.ry, tr.rot, ang - .12, ang + .03); ctx.stroke();
+      /* 减少动效：只留整圈静态提示，不再画跟随星团的亮尾迹。 */
+      if (!reducedMotion) {
+        ctx.strokeStyle = rgba(c, .19 * op);
+        ctx.lineWidth = 1.0;
+        ctx.beginPath(); ctx.ellipse(CORE.x, CORE.y, tr.rx, tr.ry, tr.rot, ang - .36, ang + .04); ctx.stroke();
+        ctx.strokeStyle = rgba([255, 246, 224], .19 * op);
+        ctx.lineWidth = .45;
+        ctx.beginPath(); ctx.ellipse(CORE.x, CORE.y, tr.rx, tr.ry, tr.rot, ang - .12, ang + .03); ctx.stroke();
+      }
     });
     ctx.restore();
   }
@@ -261,10 +275,12 @@
   CARD_IDS.forEach(function (id) { hoverVals[id] = 0; });
   var hoveredCluster = null;
   var hoverSource = null;
+  var hoveredDocKey = null;
 
   function setHover(source, id) {
     if (!BY_ID[id]) return;
     var prev = hoveredCluster;
+    if (!source || source.indexOf('doc-') !== 0) hoveredDocKey = null;
     hoverSource = source;
     hoveredCluster = id;
     if (prev !== id && prev && tagEls[prev]) tagEls[prev].classList.remove('is-hovered');
@@ -274,6 +290,7 @@
   }
   function clearHover(source) {
     if (hoverSource !== source) return;
+    if (source && source.indexOf('doc-') === 0) hoveredDocKey = null;
     if (hoveredCluster && tagEls[hoveredCluster]) tagEls[hoveredCluster].classList.remove('is-hovered');
     hoverSource = null;
     hoveredCluster = null;
@@ -281,8 +298,8 @@
     needsRedraw = true;
   }
   function updateDocLinked() {
-    Array.prototype.forEach.call(document.querySelectorAll('.doc-card'), function (el) {
-      el.classList.toggle('is-linked', !!hoverSource && hoverSource.indexOf('doc-') === 0);
+    Array.prototype.forEach.call(document.querySelectorAll('.doc-node'), function (el) {
+      el.classList.toggle('is-linked', !!hoveredDocKey && el.getAttribute('data-doc-key') === hoveredDocKey);
     });
   }
 
@@ -345,6 +362,19 @@
   var fanBendDur = 700;
   var fanSeed = 0;
   var fanBulletsCache = [];
+  var fanGhost = null;
+  var fanSwitchStart = 0;
+
+  /* 聚焦内切换星团时，旧光丝先按原锚点干净淡出，再让新光丝从新星团起身；
+   * 两段不重叠，避免旧线残留或新线瞬移。 */
+  function captureFanGhost() {
+    if (!fanTargets.length || !fanItemsFor || fanItemsFor !== selected) return;
+    fanGhost = {
+      id: selected, targets: fanTargets.slice(), bends: fanBends.slice(),
+      start: performance.now()
+    };
+    fanSwitchStart = performance.now();
+  }
 
   function buildFanItems(id) {
     var items = window.KH_FOCUS_ITEMS[id] || window.KH_TOPICS;
@@ -408,10 +438,10 @@
 
   function selectCluster(id) {
     if (!BY_ID[id] || id === selected) return;
-    materializeSelection(id);
     if (currentView === 'focus') {
-      startTransition(makeTarget('focus', selected), 980);
-      syncURL(false);
+      applyView('focus', { cluster: id, history: 'replace' });
+    } else {
+      materializeSelection(id);
     }
     needsRedraw = true;
   }
@@ -446,16 +476,6 @@
     el.addEventListener('focus', function () { setHover('tag', id); });
     el.addEventListener('blur', function () { clearHover('tag'); });
     el.addEventListener('click', function () { applyView('focus', { cluster: id, history: 'push' }); });
-  });
-
-  /* ── 文档卡悬停：进入内部后仍能回指星团 ─────────────────────────── */
-  Array.prototype.forEach.call(document.querySelectorAll('.doc-card'), function (el) {
-    var id = el.getAttribute('data-cluster') || 'documents';
-    var src = 'doc-' + id;
-    el.addEventListener('pointerenter', function () { setHover(src, id); });
-    el.addEventListener('pointerleave', function () { clearHover(src); });
-    el.addEventListener('focus', function () { setHover(src, id); });
-    el.addEventListener('blur', function () { clearHover(src); });
   });
 
   /* ── 画布命中：总览点星团进聚焦，聚焦里点星团切星团 ─────────────── */
@@ -586,6 +606,164 @@
     if (done) { metricsState = null; setMetricsFinal(); }
   }
 
+  /* ── L2 文档星体：沿局部轨道排布 + 节点上限聚合 ──────────────────── */
+  var docField = document.getElementById('doc-field');
+  var docSummary = document.getElementById('doc-summary');
+  var docData = (window.KH_DOCS || []).slice();
+  var docNodes = [];
+  var docSelectedKey = null;
+
+  function docLimit() { return DOC_LIMIT[quality] || 8; }
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function nodeCount(d) { return Math.max(1, Number(d.count) || 1); }
+
+  /* 规则：原始文档不超过上限时逐篇展示；超过上限时按 category 聚合，
+   * 聚合后仍超过上限就只保留前 limit-1 组，其余合并成「其他 N 类」。
+   * 这条规则只依赖输入长度，不依赖接口，接入实时数据后节点数仍有硬上限。 */
+  function aggregateDocuments(items, limit) {
+    var arr = (items || []).filter(Boolean);
+    if (!arr.length) return [];
+    limit = Math.max(1, limit || 8);
+    if (arr.length <= limit) {
+      return arr.map(function (d, i) {
+        return {
+          key: d.key || ('doc-' + i), title: d.title || '未命名文档',
+          count: nodeCount(d), kind: d.kind || 'doc', type: d.type || 'DOC',
+          category: d.category || '', meta: d.meta || '', aggregated: false
+        };
+      });
+    }
+    var buckets = {}, order = [];
+    arr.forEach(function (d) {
+      var cat = d.category || d.type || '未分类';
+      if (!buckets[cat]) {
+        buckets[cat] = { key: 'group:' + cat, title: cat, count: 0, children: 0, kind: 'group', type: '文档域', category: cat, meta: '', aggregated: true };
+        order.push(cat);
+      }
+      buckets[cat].count += nodeCount(d);
+      buckets[cat].children += 1;
+    });
+    var groups = order.map(function (k) { return buckets[k]; }).sort(function (a, b) { return b.count - a.count; });
+    if (groups.length <= limit) return groups;
+    var kept = groups.slice(0, limit - 1), rest = groups.slice(limit - 1);
+    var restCount = 0, restChildren = 0;
+    rest.forEach(function (g) { restCount += g.count; restChildren += g.children; });
+    kept.push({
+      key: 'group:rest', title: '其他 ' + rest.length + ' 类', count: restCount, children: restChildren,
+      kind: 'group', type: '聚合', category: '聚合', meta: '', aggregated: true
+    });
+    return kept;
+  }
+
+  function docOrbitPos(i, n) {
+    var frac = n <= 1 ? .45 : i / (n - 1);
+    var a = DOC_ORBIT.start + (DOC_ORBIT.end - DOC_ORBIT.start) * frac;
+    var x = Math.cos(a) * DOC_ORBIT.rx, y = Math.sin(a) * DOC_ORBIT.ry;
+    var cr = Math.cos(DOC_ORBIT.rot), sr = Math.sin(DOC_ORBIT.rot);
+    return { x: DOC_ORBIT.cx + x * cr - y * sr, y: DOC_ORBIT.cy + x * sr + y * cr };
+  }
+
+  function updateDocSummary(nodes) {
+    if (!docSummary) return;
+    var total = docData.reduce(function (n, d) { return n + nodeCount(d); }, 0);
+    if (docData.length <= docLimit()) {
+      docSummary.textContent = '独立展示：' + fmtN(total) + ' 篇文档 · ' + nodes.length + ' 个星体';
+    } else {
+      docSummary.textContent = '自动聚合：' + docData.length + ' 个来源 → ' + nodes.length + ' 个星体';
+    }
+  }
+
+  function updateDocNodesSelected() {
+    Array.prototype.forEach.call(document.querySelectorAll('.doc-node'), function (el) {
+      el.classList.toggle('is-selected', el.getAttribute('data-doc-key') === docSelectedKey);
+      el.setAttribute('aria-pressed', el.getAttribute('data-doc-key') === docSelectedKey ? 'true' : 'false');
+    });
+  }
+
+  function updateDocDetail(node) {
+    if (!node) return;
+    var headline = document.getElementById('ap-headline');
+    var copy = document.getElementById('ap-copy');
+    var tags = document.getElementById('ap-tags');
+    var foot = document.getElementById('ap-foot');
+    if (headline) headline.textContent = node.title;
+    if (copy) {
+      copy.textContent = node.kind === 'group' || node.aggregated
+        ? '当前聚合 ' + node.children + ' 个分类，共 ' + fmtN(node.count) + ' 篇文档；星体沿文档星团的局部轨道排布。'
+        : (node.meta || ('文档 · ' + node.type + ' · ' + fmtN(node.count) + ' 篇'));
+    }
+    if (tags) {
+      tags.innerHTML = '<span class="ap-tag"># ' + escHtml(node.category || node.type || '文档') + '</span>' +
+        '<span class="ap-tag"># ' + (node.aggregated ? '聚合星体' : '文档星体') + '</span>' +
+        '<span class="ap-tag"># L2 文档</span>';
+    }
+    if (foot) foot.textContent = fmtN(node.count) + ' DOCS';
+  }
+
+  function renderDocNodes() {
+    if (!docField) return;
+    var limit = docLimit();
+    docNodes = aggregateDocuments(docData, limit);
+    docField.innerHTML = docNodes.map(function (node, i) {
+      var p = docOrbitPos(i, docNodes.length);
+      var isGroup = node.kind === 'group' || node.aggregated;
+      var meta = isGroup
+        ? (node.children > 1 ? node.children + ' 个分类 · 自动聚合' : '文档域 · 自动聚合')
+        : (node.meta || (node.type + ' · 独立文档'));
+      var count = isGroup ? '<span class="doc-count">' + fmtN(node.count) + '<em>篇</em></span>' : '';
+      var label = '打开文档星体：' + node.title + '，' + fmtN(node.count) + ' 篇';
+      return '<button class="doc-node' + (isGroup ? ' is-aggregate' : '') + '" type="button" ' +
+        'data-doc-key="' + escHtml(node.key) + '" data-cluster="documents" ' +
+        'style="left:' + p.x.toFixed(1) + 'px;top:' + p.y.toFixed(1) + 'px" aria-label="' + escHtml(label) + '">' +
+        '<i class="doc-star" aria-hidden="true"></i>' +
+        '<span class="doc-copy"><span class="doc-title">' + escHtml(node.title) + '</span>' +
+        '<span class="doc-meta">' + escHtml(meta) + '</span></span>' + count + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(docField.querySelectorAll('.doc-node'), function (el, i) {
+      var node = docNodes[i];
+      var src = 'doc-documents';
+      el.addEventListener('pointerenter', function () { hoveredDocKey = node.key; setHover(src, 'documents'); });
+      el.addEventListener('pointerleave', function () { clearHover(src); });
+      el.addEventListener('focus', function () { hoveredDocKey = node.key; setHover(src, 'documents'); });
+      el.addEventListener('blur', function () { clearHover(src); });
+      el.addEventListener('click', function () {
+        docSelectedKey = node.key;
+        updateDocNodesSelected();
+        updateDocDetail(node);
+        setPanel(true);
+      });
+    });
+    updateDocSummary(docNodes);
+    updateDocNodesSelected();
+    if (docSelectedKey) {
+      var current = docNodes.filter(function (n) { return n.key === docSelectedKey; })[0];
+      updateDocDetail(current || docNodes[0]);
+    } else if (docNodes[0]) {
+      updateDocDetail(docNodes[0]);
+    }
+  }
+
+  function docStats() {
+    return {
+      source: docData.length,
+      sourceTotal: docData.reduce(function (n, d) { return n + nodeCount(d); }, 0),
+      limit: docLimit(),
+      nodes: docNodes.length,
+      aggregated: docNodes.filter(function (n) { return n.kind === 'group' || n.aggregated; }).length
+    };
+  }
+
+  function setDocData(items) {
+    docData = Array.isArray(items) ? items.slice() : [];
+    docSelectedKey = null;
+    renderDocNodes();
+    return docStats();
+  }
+
   /* ── 镜头切换 / 路由 ──────────────────────────────────────────────── */
   function setViewUI(view) {
     ['view-overview', 'view-focus', 'view-library'].forEach(function (c) { body.classList.remove(c); });
@@ -617,24 +795,26 @@
   function applyView(view, opts) {
     opts = opts || {};
     if (view !== 'overview' && view !== 'focus' && view !== 'library') return;
-    if (view === 'library' && selected !== 'documents') materializeSelection('documents');
-    if (opts.cluster && BY_ID[opts.cluster] && opts.cluster !== selected) materializeSelection(opts.cluster);
-    if (view === currentView && (!opts.cluster || opts.cluster === selected)) return;
+    var nextCluster = selected;
+    if (view === 'library') nextCluster = 'documents';
+    else if (view === 'focus' && opts.cluster && BY_ID[opts.cluster]) nextCluster = opts.cluster;
+    var viewChanged = view !== currentView;
+    var clusterChanged = view === 'focus' && currentView === 'focus' && nextCluster !== selected;
+    if (!viewChanged && !clusterChanged) return;
+    if (clusterChanged) captureFanGhost();
+    if (nextCluster !== selected) materializeSelection(nextCluster);
     currentView = view;
     if (hoveredCluster && tagEls[hoveredCluster]) tagEls[hoveredCluster].classList.remove('is-hovered');
-    hoverSource = null; hoveredCluster = null;
+    hoverSource = null; hoveredCluster = null; hoveredDocKey = null;
+    if (view !== 'focus') { fanGhost = null; fanSwitchStart = 0; }
     updateDocLinked();
     canvas.style.cursor = '';
     setViewUI(view);
-    startTransition(makeTarget(view, selected), opts.duration || 1250);
+    /* 所有进出档与同档换星团共用同一个插值时长，镜头不会忽快忽慢。 */
+    startTransition(makeTarget(view, selected), TRANSITION_MS);
     needsRedraw = true;
     if (view === 'focus') {
       measureFanTargets();
-      if (fanItemsFor !== selected) materializeSelection(selected);
-    } else if (view === 'library') {
-      var now = performance.now();
-      sizeChart();
-      startMetrics(now); startChart(now);
     }
     if (opts.history === 'push') syncURL(true);
     if (opts.history === 'replace') syncURL(false);
@@ -675,7 +855,19 @@
   var pauseBtn = document.getElementById('pause');
   var pauseLabel = document.getElementById('pause-label');
   var replayBtn = document.getElementById('replay');
+  var reduceBtn = document.getElementById('reduce');
+  var reduceLabel = document.getElementById('reduce-label');
+  var panelToggle = document.getElementById('panel-toggle');
+  var panel = document.getElementById('insight-panel');
+  var panelClose = document.getElementById('panel-close');
+  var legendList = document.getElementById('legend-list');
+  var askInput = document.getElementById('ask-input');
+  var askSend = document.getElementById('ask-send');
+  var askAnswer = document.getElementById('ask-answer');
   var sourceBtn = document.getElementById('sources');
+  var panelOpen = false;
+  if (legendList && window.KH_LEGEND) legendList.innerHTML = window.KH_LEGEND();
+
   function refreshPauseUI() {
     pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
     pauseLabel.textContent = paused ? '继续 Resume' : '暂停 Pause';
@@ -686,13 +878,79 @@
     refreshPauseUI();
     needsRedraw = true;
   }
+  function refreshReduceUI() {
+    if (reduceBtn) reduceBtn.setAttribute('aria-pressed', reducedMotion ? 'true' : 'false');
+    if (reduceLabel) reduceLabel.textContent = reducedMotion ? '减少动效 On' : '减少动效 Reduce';
+    body.classList.toggle('is-reduced', reducedMotion);
+    document.documentElement.dataset.reduced = reducedMotion ? '1' : '0';
+  }
+  function setReduced(v) {
+    reducedMotion = !!v;
+    refreshReduceUI();
+    needsRedraw = true;
+  }
+
+  function setPanel(open) {
+    var next = !!open;
+    if (next === panelOpen) return;
+    panelOpen = next;
+    body.classList.toggle('is-panel-open', panelOpen);
+    if (panel) {
+      panel.setAttribute('aria-hidden', panelOpen ? 'false' : 'true');
+      panel.inert = !panelOpen;
+    }
+    if (panelToggle) {
+      panelToggle.setAttribute('aria-expanded', panelOpen ? 'true' : 'false');
+      panelToggle.classList.toggle('is-active', panelOpen);
+    }
+    if (panelOpen) {
+      sizeChart();
+      var now = performance.now();
+      if (reducedMotion) { setMetricsFinal(); drawChart(1); }
+      else { startMetrics(now); startChart(now); }
+    } else if (panel && document.activeElement && panel.contains(document.activeElement)) {
+      if (panelToggle) panelToggle.focus();
+    }
+  }
+
+  function askKnowledge() {
+    if (!askInput) return;
+    var q = (askInput.value || '').trim();
+    if (!q) return;
+    var m = window.KH_METRICS || {};
+    var answer;
+    if (/文档|篇|doc/i.test(q)) {
+      answer = '静态快照：文档 ' + (m.docs || '5,818') + ' 篇；L2 当前按业务域聚合成 ' + docNodes.length + ' 个文档星体，节点数有上限。接入实时 API 后这里会返回检索到的原文片段。';
+    } else if (/节点|关系|边|link/i.test(q)) {
+      answer = '静态快照：节点 ' + (m.nodes || '31,612') + ' 个、关系 ' + (m.edges || '163,122') + ' 条；图中默认只画聚合后的星团，细关系留在侧栏与后续检索里。';
+    } else if (/主题|领域|topic/i.test(q)) {
+      answer = '静态快照：主题 ' + (m.topics || '23') + ' 个；主题星系在 L0 只显示为一颗沿轨星团，进入 L1 才展开它的引力场。';
+    } else if (/来源|source/i.test(q)) {
+      answer = '静态快照：数据来源 ' + (m.sources || '5,067') + ' 个。点顶部「数据来源 Sources」可直接聚焦来源星团。';
+    } else {
+      answer = '这是静态稿的本地问答演示：当前只知道快照里的文档 5,818 篇、节点 31,612 个、关系 163,122 条、主题 23 个。接入实时 API 后会换成真实检索结果。';
+    }
+    if (askAnswer) askAnswer.textContent = answer;
+    askInput.value = '';
+  }
+
   pauseBtn.addEventListener('click', function (evt) { evt.preventDefault(); setPaused(!paused); });
+  if (reduceBtn) reduceBtn.addEventListener('click', function (evt) { evt.preventDefault(); setReduced(!reducedMotion); });
+  if (panelToggle) panelToggle.addEventListener('click', function (evt) { evt.preventDefault(); setPanel(!panelOpen); });
+  if (panelClose) panelClose.addEventListener('click', function (evt) { evt.preventDefault(); setPanel(false); });
+  if (askSend) askSend.addEventListener('click', function (evt) { evt.preventDefault(); askKnowledge(); });
+  if (askInput) askInput.addEventListener('keydown', function (evt) {
+    if (evt.key === 'Enter') { evt.preventDefault(); askKnowledge(); }
+  });
+  window.addEventListener('keydown', function (evt) {
+    if (evt.key === 'Escape' && panelOpen) setPanel(false);
+  });
   replayBtn.addEventListener('click', function (evt) {
     evt.preventDefault();
     motionTime = 0;
     coreFlare = 1;
     setPaused(false);
-    if (currentView === 'library') {
+    if (panelOpen) {
       var now = performance.now();
       startMetrics(now); startChart(now);
     }
@@ -704,7 +962,7 @@
   });
 
   /* ── 画 ───────────────────────────────────────────────────────────── */
-  function drawMain() {
+  function drawMain(now) {
     var s = state;
     if (!s) return;
     var q = scene.quality[quality];
@@ -723,25 +981,53 @@
 
     if (s.localOrbit > .01) {
       var lc = s.clusters.documents;
-      scene.drawOrbit(ctx, lc.x, lc.y, .585, motionTime, s.localOrbit, {
-        quality: quality, maxRings: 6, detail: .42
+      scene.drawOrbit(ctx, lc.x, lc.y, 1.70, motionTime, s.localOrbit, {
+        quality: quality, maxRings: 4, detail: .42
       });
     }
 
-    /* 连梁不是常驻导航：总览默认 0，悬停才亮一根；聚焦只亮选中那根。 */
+    /* 连梁：总览只有压低的弱提示，悬停再略提；聚焦只把选中那根提到 .84。 */
     CARD_IDS.forEach(function (id, idx) {
       var c = s.clusters[id];
-      var hoverBoost = currentView === 'overview' ? (hoverVals[id] || 0) * .78 : 0;
+      var hoverBoost = currentView === 'overview' ? (hoverVals[id] || 0) * BEAM_HOVER : 0;
       var strength = c.strength * s.beam + hoverBoost;
       if (strength <= .004) return;
       var cluster = BY_ID[id];
       var root = cluster.graph.nodes[cluster.graph.root];
       var tx = c.x + root[0] * c.scale, ty = c.y + root[1] * c.scale;
-      scene.drawBeam(ctx, s.core.x, s.core.y, tx, ty, c.bend, strength, motionTime, 30 + idx * 7, { quality: quality });
+      scene.drawBeam(ctx, s.core.x, s.core.y, tx, ty, c.bend, strength, motionTime, 30 + idx * 7, {
+        quality: quality, reduced: reducedMotion
+      });
     });
 
-    /* 扇形光丝从被放大的星团本身（根节点）出发，不是从卡片边缘出发。 */
-    if (s.fanAlpha > .01 && fanTargets.length) {
+    /* 旧光丝淡出：只持续前 34% 的镜头时间，之后不再绘制。 */
+    if (fanGhost && currentView === 'focus' && s.fanAlpha > .01) {
+      var gp = Math.max(0, Math.min(1, (now - fanGhost.start) / TRANSITION_MS));
+      var ghostAlpha = s.fanAlpha * (1 - K.smoothstep(0, .34, gp));
+      if (ghostAlpha > .01) {
+        var gsc = s.clusters[fanGhost.id];
+        var gcluster = BY_ID[fanGhost.id];
+        if (gsc && gcluster && gsc.opacity > .01) {
+          var groot = gcluster.graph.nodes[gcluster.graph.root];
+          scene.drawFan(ctx, {
+            x: gsc.x + groot[0] * gsc.scale, y: gsc.y + groot[1] * gsc.scale
+          }, fanGhost.targets, {
+            alpha: ghostAlpha, quality: quality, time: motionTime,
+            seed: fanSeed, bends: fanGhost.bends, reduced: reducedMotion
+          });
+        }
+      }
+      if (gp >= .34) fanGhost = null;
+    }
+
+    /* 新光丝从被放大的星团本身（根节点）出发；同档换团时错开旧线淡出， 46% 后才起身。 */
+    var fanAlphaNow = s.fanAlpha;
+    if (fanSwitchStart && currentView === 'focus') {
+      var fp = Math.max(0, Math.min(1, (now - fanSwitchStart) / TRANSITION_MS));
+      fanAlphaNow *= K.smoothstep(.46, .96, fp);
+      if (fp >= 1) fanSwitchStart = 0;
+    }
+    if (fanAlphaNow > .01 && fanTargets.length) {
       var sc = s.clusters[selected];
       var cluster = BY_ID[selected];
       var root = cluster.graph.nodes[cluster.graph.root];
@@ -750,8 +1036,8 @@
         y: sc.y + root[1] * sc.scale
       };
       scene.drawFan(ctx, anchor, fanTargets, {
-        alpha: s.fanAlpha, quality: quality, time: motionTime,
-        seed: fanSeed, bends: fanBends
+        alpha: fanAlphaNow, quality: quality, time: motionTime,
+        seed: fanSeed, bends: fanBends, reduced: reducedMotion
       });
     }
 
@@ -770,6 +1056,7 @@
     if (!scene.quality[q] || q === quality) return;
     quality = q;
     document.documentElement.dataset.quality = q;
+    renderDocNodes();
     needsRedraw = true;
   }
   function monitorQuality(now, rawDt) {
@@ -796,7 +1083,7 @@
     var rawDt = now - lastFrameTime;
     lastFrameTime = now;
     var dt = Math.max(0, Math.min(.1, rawDt / 1000));
-    if (!paused) motionTime += dt;
+    if (!paused) motionTime += dt * (reducedMotion ? .24 : 1);
 
     updateTransition(now);
     updateFanBends(now);
@@ -812,14 +1099,14 @@
     applyAmbientDrift();
     if (currentView === 'overview') syncTags();
 
-    if (currentView === 'library') {
+    if (panelOpen) {
       updateMetrics(now);
       updateChart(now);
     }
     monitorQuality(now, rawDt);
 
     if (!paused || transition || needsRedraw) {
-      drawMain();
+      drawMain(now);
       needsRedraw = false;
     }
     if (!readySignaled && now - bootTime > 500) markReady();
@@ -828,6 +1115,7 @@
   /* ── 初始化 ───────────────────────────────────────────────────────── */
   function init() {
     refreshPauseUI();
+    refreshReduceUI();
     currentView = loc.view;
     if (currentView === 'library') selected = 'documents';
     var initialBends = fanBendTargets(selected);
@@ -839,13 +1127,12 @@
     updateRailUI();
     updateFocusCopy();
     setViewUI(currentView);
+    renderDocNodes();
     sizeChart();
+    setMetricsFinal();
+    drawChart(1);
     measureFanTargets();
     state = cloneState(makeTarget(currentView, selected));
-    if (currentView === 'library') {
-      startMetrics(performance.now());
-      startChart(performance.now());
-    }
     document.documentElement.dataset.view = currentView;
     syncURL(false);
     body.classList.remove('is-booting');
@@ -864,6 +1151,7 @@
     time: function () { return motionTime; },
     state: function () { return cloneState(state); },
     transitions: function () { return transition ? 1 : 0; },
+    transitionDuration: function () { return TRANSITION_MS; },
     beams: function () {
       if (!state) return [];
       return CARD_IDS.map(function (id) { return state.clusters[id].strength * state.beam; });
@@ -878,6 +1166,16 @@
     track: function (id) { return trackPos(id, motionTime); },
     view: function () { return currentView; },
     selected: function () { return selected; },
+    reduced: function () { return reducedMotion; },
+    setReduced: function (v) { setReduced(v); },
+    panelOpen: function () { return panelOpen; },
+    setPanel: function (v) { setPanel(v); },
+    docs: function () { return docNodes.slice(); },
+    docStats: docStats,
+    setDocData: setDocData,
+    fan: function () {
+      return { ghost: !!fanGhost, switching: !!fanSwitchStart, alpha: state ? state.fanAlpha : 0 };
+    },
     scene: scene
   };
 
