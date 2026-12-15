@@ -30,8 +30,8 @@
       id: 'conversations', name: '对话记录', en: 'CONVERSATIONS', subtitle: '对话记忆', countText: '18,613', unit: '条',
       meta: '18,613 条 · 9 主题', icon: svg('<path d="M4 5h16v11H9.2L4 19.8z"/><path d="M8 9h8M8 12.2h5"/>'),
       climate: {
-        key: 'loose-cold', edge: [204, 224, 250], node: [224, 238, 255], root: [205, 229, 255],
-        halo: [172, 204, 245], haloScale: 0.78, haloAlpha: .68, moteMix: .18, moteScale: .9,
+        key: 'loose-cold', edge: [184, 214, 255], node: [206, 228, 255], root: [196, 224, 255],
+        halo: [156, 196, 250], haloScale: 0.78, haloAlpha: .68, moteMix: .18, moteScale: .9,
         field: 9, motion: .55, orbit: .72, spread: 1.16
       },
       graph: {
@@ -44,8 +44,8 @@
       id: 'knowledge', name: '知识页', en: 'KNOWLEDGE', subtitle: '沉淀页面', countText: '6,127', unit: '页',
       meta: '6,127 页 · 5,759 覆盖', icon: svg('<path d="M4.5 5.5h6.2c.8 0 1.3.5 1.3 1.2v12c0-.7-.5-1.2-1.3-1.2H4.5z"/><path d="M19.5 5.5h-6.2c-.8 0-1.3.5-1.3 1.2v12c0-.7.5-1.2 1.3-1.2h6.2z"/>'),
       climate: {
-        key: 'dense-cool', edge: [218, 234, 252], node: [238, 246, 255], root: [255, 231, 186],
-        halo: [188, 220, 255], haloScale: 1.04, haloAlpha: .82, moteMix: .42, moteScale: 1.15,
+        key: 'dense-cool', edge: [208, 230, 255], node: [232, 243, 255], root: [255, 226, 177],
+        halo: [176, 214, 255], haloScale: 1.04, haloAlpha: .82, moteMix: .42, moteScale: 1.15,
         field: 22, motion: .85, orbit: .86, spread: .94
       },
       graph: {
