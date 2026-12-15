@@ -371,6 +371,41 @@
     white-space: nowrap;
   }
   .focus-hint i { width: 2px; height: 2px; border-radius: 50%; background: rgba(137, 160, 179, .4); }
+
+  /* ── v4：右侧不再是“一张玻璃卡片”，而是从深空里渐隐出来的观测层 ── */
+  #context { filter: blur(.85px) saturate(.98) brightness(.93); opacity: .96; }
+  #focus { z-index: 1; mix-blend-mode: screen; }
+  .drawer {
+    width: 444px;
+    padding: 34px 30px 24px 44px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    isolation: isolate;
+  }
+  .drawer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: auto;
+    height: auto;
+    pointer-events: none;
+    background:
+      radial-gradient(125% 105% at 100% 50%, rgba(6,10,18,.76) 0%, rgba(5,9,15,.54) 34%, rgba(5,9,15,.22) 62%, rgba(5,9,15,0) 86%),
+      linear-gradient(90deg, rgba(4,7,13,0) 0%, rgba(4,7,13,.08) 10%, rgba(4,7,13,.25) 34%, rgba(4,7,13,.44) 72%, rgba(4,7,13,.52) 100%);
+    -webkit-backdrop-filter: blur(44px) saturate(112%);
+    backdrop-filter: blur(44px) saturate(112%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.12) 4%, rgba(0,0,0,.38) 12%, rgba(0,0,0,.78) 22%, #000 34%, #000 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.12) 4%, rgba(0,0,0,.38) 12%, rgba(0,0,0,.78) 22%, #000 34%, #000 100%);
+  }
+  .drawer-close { border-color: rgba(168,203,228,.07); color: rgba(171,199,218,.38); }
+  .drawer-now, .section-head, .drawer-foot { border-color: rgba(174,204,227,.065); }
+  .entity, .nearby-row { border-bottom-color: rgba(174,204,227,.04); }
+  .entity-label .tag { color: rgba(136,160,180,.42); }
 </style>
 </head>
 <body>
@@ -494,276 +529,7 @@
 
 <div class="focus-hint"><span>点击邻居切换焦点</span><i></i><span>ESC 返回全局</span><i></i><span>1 HOP / 217 LINKS</span></div>
 
-<script>
-(() => {
-  'use strict';
-  const TAU = Math.PI * 2;
-  const W = 1440, H = 900;
-  const DPR = Math.min(window.devicePixelRatio || 1, 2);
-  const ctx = document.getElementById('context').getContext('2d');
-  const fine = document.getElementById('focus').getContext('2d');
-
-  const selected = { x: 470, y: 468 };
-  const orbits = [
-    { rx: 154, ry: 68, rot: -.28 },
-    { rx: 232, ry: 105, rot: -.28 },
-    { rx: 306, ry: 142, rot: -.28 }
-  ];
-  const satellites = [
-    { name: '国家能源集团', ring: 0, angle: -1.90, type: 'entity', label: 'above' },
-    { name: '网络安全', ring: 0, angle: -1.10, type: 'entity', label: 'above' },
-    { name: '工程费', ring: 0, angle: 2.58, type: 'entity', label: 'left' },
-    { name: '信息化建设项目总费用表', ring: 1, angle: -.20, type: 'entity', label: 'below' },
-    { name: '软硬件购置费', ring: 1, angle: 2.18, type: 'entity', label: false },
-    { name: '预备费', ring: 1, angle: .83, type: 'entity', label: false },
-    { name: '建设期利息', ring: 1, angle: 1.33, type: 'entity', label: false },
-    { name: '单项工程费', ring: 1, angle: -2.46, type: 'entity', label: false },
-    { name: '网络安全和信息化项目费用编制.docx', ring: 2, angle: -2.20, type: 'doc', label: false },
-    { name: '网络安全和信息化项目费用编制模板.docx', ring: 2, angle: 2.10, type: 'doc', label: false },
-    { name: '附件2网络安全和信息化项目费用编制模板.docx', ring: 2, angle: .30, type: 'doc', label: false }
-  ];
-
-  function rng(seed) {
-    let s = seed >>> 0;
-    return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-  }
-  function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
-  function radial(c, x, y, rx, ry, rot, color, alpha) {
-    c.save();
-    c.translate(x, y);
-    c.rotate(rot);
-    c.scale(rx, ry);
-    const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-    g.addColorStop(0, rgba(color, alpha));
-    g.addColorStop(.26, rgba(color, alpha * .74));
-    g.addColorStop(.62, rgba(color, alpha * .24));
-    g.addColorStop(1, rgba(color, 0));
-    c.fillStyle = g;
-    c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill();
-    c.restore();
-  }
-  function ellipsePoint(orbit, angle) {
-    const x0 = Math.cos(angle) * orbit.rx;
-    const y0 = Math.sin(angle) * orbit.ry;
-    const co = Math.cos(orbit.rot), si = Math.sin(orbit.rot);
-    return { x: selected.x + x0 * co - y0 * si, y: selected.y + x0 * si + y0 * co };
-  }
-  satellites.forEach(s => { s.p = ellipsePoint(orbits[s.ring], s.angle); });
-  function drawEntityLabels() {
-    const labelRoot = document.getElementById('labels');
-    satellites.forEach(s => {
-      if (!s.label) return;
-      const el = document.createElement('div');
-      el.className = 'entity-label ' + s.label;
-      el.innerHTML = s.name + '<span class="tag">ENTITY</span>';
-      if (s.label === 'left') {
-        el.style.left = (s.p.x - 12) + 'px';
-        el.style.top = (s.p.y - 1) + 'px';
-      } else if (s.label === 'above') {
-        el.style.left = s.p.x + 'px';
-        el.style.top = (s.p.y - 17) + 'px';
-      } else {
-        el.style.left = s.p.x + 'px';
-        el.style.top = (s.p.y + 17) + 'px';
-      }
-      labelRoot.appendChild(el);
-    });
-  }
-
-  /* ── 背景层：被虚化的星系、尘埃和外围恒星 ───────────── */
-  function drawContext() {
-    ctx.fillStyle = '#020307';
-    ctx.fillRect(0, 0, W, H);
-
-    radial(ctx, 370, 420, 660, 520, -.30, [27, 34, 82], .54);
-    radial(ctx, 760, 620, 580, 380, .20, [31, 28, 73], .32);
-    radial(ctx, 900, 270, 560, 360, -.20, [22, 42, 70], .24);
-    radial(ctx, 1150, 500, 520, 440, .10, [25, 34, 75], .30);
-    radial(ctx, 410, 430, 380, 290, -.28, [39, 46, 112], .20);
-    radial(ctx, 600, 360, 300, 200, -.42, [57, 42, 108], .12);
-
-    /* 当前星系在海面以下：只有旋臂的模糊轮廓 */
-    const rand = rng(11900);
-    for (let arm = 0; arm < 2; arm++) {
-      for (let i = 0; i < 1100; i++) {
-        const t = Math.pow(rand(), .82);
-        const r = 120 + t * 560;
-        const ang = arm * Math.PI + t * 2.85 + (rand() - .5) * .22;
-        const x0 = Math.cos(ang) * r, y0 = Math.sin(ang) * r * .62;
-        const co = Math.cos(-.30), si = Math.sin(-.30);
-        const x = 390 + x0 * co - y0 * si + (rand() - .5) * 28;
-        const y = 455 + x0 * si + y0 * co + (rand() - .5) * 22;
-        const color = rand() < .58 ? [138, 153, 245] : rand() < .8 ? [155, 128, 232] : [130, 217, 239];
-        ctx.fillStyle = rgba(color, .045 + rand() * .16);
-        ctx.beginPath(); ctx.arc(x, y, .25 + rand() * .7, 0, TAU); ctx.fill();
-      }
-    }
-    /* 背景星点 */
-    const sr = rng(20261215);
-    ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 1820; i++) {
-      const x = sr() * W, y = sr() * H;
-      const s = sr() < .92 ? .22 + sr() * .44 : .6 + sr() * .8;
-      const a = .055 + sr() * .26;
-      const c = sr() < .16 ? [132, 160, 242] : sr() < .25 ? [131, 216, 238] : [207, 222, 238];
-      ctx.fillStyle = rgba(c, a);
-      ctx.beginPath(); ctx.arc(x, y, s, 0, TAU); ctx.fill();
-    }
-    /* 外围主题星：被虚化的星系成员，不和焦点抢 */
-    const cluster = [
-      { x: 257, y: 350, r: 3.0, c: [178, 204, 251], a: .46 },
-      { x: 710, y: 256, r: 2.4, c: [164, 213, 247], a: .38 },
-      { x: 238, y: 604, r: 2.6, c: [183, 198, 249], a: .36 },
-      { x: 760, y: 604, r: 3.2, c: [162, 209, 244], a: .42 },
-      { x: 844, y: 370, r: 2.0, c: [185, 207, 247], a: .32 },
-      { x: 630, y: 767, r: 2.2, c: [160, 207, 244], a: .28 },
-      { x: 155, y: 255, r: 1.9, c: [172, 204, 243], a: .32 },
-      { x: 900, y: 660, r: 2.7, c: [158, 190, 247], a: .28 },
-      { x: 1090, y: 365, r: 2.0, c: [164, 208, 242], a: .24 },
-      { x: 1155, y: 265, r: 2.3, c: [164, 208, 242], a: .27 },
-      { x: 1275, y: 610, r: 2.5, c: [157, 195, 244], a: .26 },
-      { x: 1190, y: 735, r: 1.8, c: [172, 207, 241], a: .22 }
-    ];
-    cluster.forEach(n => {
-      const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, 20 + n.r * 5);
-      g.addColorStop(0, rgba(n.c, n.a * .38));
-      g.addColorStop(.35, rgba(n.c, n.a * .12));
-      g.addColorStop(1, rgba(n.c, 0));
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(n.x, n.y, 28 + n.r * 4, 0, TAU); ctx.fill();
-      ctx.fillStyle = rgba([231, 241, 252], n.a);
-      ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, TAU); ctx.fill();
-    });
-  }
-
-  /* ── 前景层：轨道、光丝、焦点星 ─────────────────────── */
-  function drawOrbits() {
-    fine.save();
-    orbits.forEach((o, idx) => {
-      const segs = 160;
-      for (let i = 0; i < segs; i++) {
-        const a0 = i / segs * TAU;
-        const a1 = (i + 1.15) / segs * TAU;
-        const alpha = (idx === 0 ? .18 : idx === 1 ? .135 : .095) * (.66 + .34 * Math.sin(a0 * 2.4 + .8));
-        fine.strokeStyle = rgba(idx === 2 ? [154, 175, 243] : [143, 213, 241], Math.max(.026, alpha));
-        fine.lineWidth = idx === 0 ? .6 : .55;
-        fine.beginPath();
-        fine.ellipse(selected.x, selected.y, o.rx, o.ry, o.rot, a0, a1);
-        fine.stroke();
-      }
-    });
-    fine.restore();
-  }
-
-  function cubic(c, x1, y1, cx1, cy1, cx2, cy2, x2, y2, alpha, width, color, glow) {
-    c.strokeStyle = rgba(color, alpha * .18);
-    c.lineWidth = width * (glow || 3.4);
-    c.beginPath(); c.moveTo(x1, y1); c.bezierCurveTo(cx1, cy1, cx2, cy2, x2, y2); c.stroke();
-    c.strokeStyle = rgba([223, 236, 250], alpha);
-    c.lineWidth = width;
-    c.beginPath(); c.moveTo(x1, y1); c.bezierCurveTo(cx1, cy1, cx2, cy2, x2, y2); c.stroke();
-  }
-
-  function drawFilaments() {
-    fine.globalCompositeOperation = 'lighter';
-    satellites.forEach((s, i) => {
-      const sx = selected.x, sy = selected.y, ex = s.p.x, ey = s.p.y;
-      const dx = ex - sx, dy = ey - sy, len = Math.hypot(dx, dy) || 1;
-      const nx = -dy / len, ny = dx / len;
-      const bend = (i % 2 ? -1 : 1) * (16 + len * .11);
-      const t = .36 + (i % 3) * .05;
-      const c1x = sx + dx * t + nx * bend;
-      const c1y = sy + dy * t + ny * bend;
-      const c2x = sx + dx * (1 - t) - nx * bend * .55;
-      const c2y = sy + dy * (1 - t) - ny * bend * .55;
-      const alpha = s.type === 'doc' ? .075 : .13 + (4 - Math.min(4, i)) * .008;
-      cubic(fine, sx, sy, c1x, c1y, c2x, c2y, ex, ey, alpha, s.type === 'doc' ? .42 : .52, s.type === 'doc' ? [148, 190, 242] : [179, 204, 246]);
-      /* 沿光丝放几粒很细的光子 */
-      if (s.type === 'entity' && i < 6) {
-        const tt = .30 + (i * .13 % .48);
-        const u = 1 - tt;
-        const px = u*u*u*sx + 3*u*u*tt*c1x + 3*u*tt*tt*c2x + tt*tt*tt*ex;
-        const py = u*u*u*sy + 3*u*u*tt*c1y + 3*u*tt*tt*c2y + tt*tt*tt*ey;
-        fine.fillStyle = 'rgba(227, 240, 255, .36)';
-        fine.beginPath(); fine.arc(px, py, .75, 0, TAU); fine.fill();
-      }
-      if (s.type === 'entity') {
-        const gl = fine.createRadialGradient(ex, ey, 0, ex, ey, 16);
-        gl.addColorStop(0, 'rgba(130, 188, 255, .20)');
-        gl.addColorStop(1, 'rgba(130, 188, 255, 0)');
-        fine.fillStyle = gl;
-        fine.beginPath(); fine.arc(ex, ey, 16, 0, TAU); fine.fill();
-      }
-      fine.fillStyle = rgba([227, 241, 253], s.type === 'doc' ? .64 : .88);
-      fine.beginPath(); fine.arc(ex, ey, s.type === 'doc' ? 1.2 : 1.7, 0, TAU); fine.fill();
-    });
-  }
-
-  function drawFocusStar() {
-    fine.globalCompositeOperation = 'lighter';
-    const x = selected.x, y = selected.y;
-    /* 焦点光晕：暖色只存在于这一颗星周围 */
-    radial(fine, x, y, 208, 158, 0, [255, 199, 125], .115);
-    radial(fine, x, y, 122, 96, 0, [255, 211, 150], .20);
-    radial(fine, x, y, 58, 43, 0, [255, 232, 193], .28);
-    radial(fine, x, y, 20, 16, 0, [255, 243, 218], .60);
-
-    /* 静态脉冲：三层细环 */
-    fine.save();
-    fine.strokeStyle = 'rgba(255, 221, 172, .28)';
-    fine.lineWidth = .7;
-    fine.beginPath(); fine.arc(x, y, 24, 0, TAU); fine.stroke();
-    fine.strokeStyle = 'rgba(255, 222, 174, .12)';
-    fine.beginPath(); fine.arc(x, y, 45, 0, TAU); fine.stroke();
-    fine.strokeStyle = 'rgba(255, 222, 174, .065)';
-    fine.beginPath(); fine.arc(x, y, 66, 0, TAU); fine.stroke();
-    fine.restore();
-
-    /* 星芒：细长但克制，不做赛博 HUD */
-    const rays = [
-      { len: 124, w: .75, a: .45, angle: 0 },
-      { len: 78, w: .55, a: .29, angle: Math.PI / 2 },
-      { len: 52, w: .44, a: .18, angle: Math.PI / 4 },
-      { len: 52, w: .44, a: .18, angle: -Math.PI / 4 }
-    ];
-    rays.forEach(r => {
-      fine.save();
-      fine.translate(x, y);
-      fine.rotate(r.angle);
-      const g = fine.createLinearGradient(-r.len, 0, r.len, 0);
-      g.addColorStop(0, 'rgba(255, 221, 173, 0)');
-      g.addColorStop(.39, 'rgba(255, 225, 185, .04)');
-      g.addColorStop(.50, 'rgba(255, 238, 209, ' + r.a + ')');
-      g.addColorStop(.61, 'rgba(255, 225, 185, .04)');
-      g.addColorStop(1, 'rgba(255, 221, 173, 0)');
-      fine.strokeStyle = g;
-      fine.lineWidth = r.w;
-      fine.beginPath(); fine.moveTo(-r.len, 0); fine.lineTo(r.len, 0); fine.stroke();
-      fine.restore();
-    });
-
-    /* 选中星核 */
-    fine.fillStyle = 'rgba(255, 246, 225, .98)';
-    fine.beginPath(); fine.arc(x, y, 2.8, 0, TAU); fine.fill();
-    fine.fillStyle = 'rgba(255, 230, 190, .85)';
-    fine.beginPath(); fine.arc(x, y, 4.8, 0, TAU); fine.fill();
-    fine.fillStyle = 'rgba(255, 247, 226, .98)';
-    fine.beginPath(); fine.arc(x, y, 2.0, 0, TAU); fine.fill();
-  }
-
-  ['context', 'focus'].forEach(id => {
-    const c = document.getElementById(id);
-    const g = c.getContext('2d');
-    c.width = W * DPR;
-    c.height = H * DPR;
-    g.setTransform(DPR, 0, 0, DPR, 0, 0);
-  });
-  drawContext();
-  drawOrbits();
-  drawFilaments();
-  drawFocusStar();
-  drawEntityLabels();
-})();
-</script>
+<script src="nebula-field.js"></script>
+<script src="focus-app.js"></script>
 </body>
 </html>
