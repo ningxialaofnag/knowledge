@@ -1,0 +1,156 @@
+/* 知识中枢 · 深空暖金（Cosmos）主题补充样式
+ * 与 static/cosmos-theme.css 共用同一套色板；本文件只负责该页面。
+ * 页面 <style> 之后引入。
+ */
+
+:root {
+  --kb-black: #020202;
+  --kb-ink: #f0ece2;
+  --kb-ink-2: rgba(240, 236, 226, .66);
+  --kb-ink-3: rgba(240, 236, 226, .44);
+  --kb-ink-4: rgba(240, 236, 226, .30);
+  --kb-gold: #f2d18a;
+  --kb-gold-2: #c79b56;
+  --kb-line: rgba(240, 232, 215, .09);
+  --kb-line-2: rgba(242, 209, 138, .24);
+  --kb-panel: #0b0a08;
+  --kb-panel-2: #11100d;
+  --kb-serif: "Noto Serif CJK SC", "Songti SC", "STSong", "Noto Serif CJK JP", serif;
+  --kb-sans: "Noto Sans CJK SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+
+
+html.embed body { background: #030303; }
+
+body {
+  background:
+    radial-gradient(60% 38% at 50% 0%, rgba(255, 220, 158, .05), transparent 64%),
+    #030303 !important;
+  color: var(--kb-ink);
+  font-family: var(--kb-sans);
+}
+
+.shell { padding-top: 22px; }
+
+.title-line h1 {
+  font-family: var(--kb-serif);
+  font-size: 27px;
+  font-weight: 500;
+  letter-spacing: .10em;
+  color: #f4efe4;
+}
+
+.head-sub { color: var(--kb-ink-3); font-size: 12.5px; }
+.sub { color: var(--kb-ink-4); font-size: 11.5px; }
+.crumb { font-size: 12px; color: var(--kb-ink-3); }
+.crumb:hover { color: var(--kb-gold); }
+
+.title-line .badge {
+  border-color: rgba(242, 209, 138, .20);
+  background: rgba(242, 209, 138, .07);
+  color: #f0dfb9;
+  font-size: 11px;
+}
+
+.conn {
+  padding: 7px 12px;
+  border-color: rgba(240, 232, 215, .09);
+  background: rgba(255, 255, 255, .018);
+  color: var(--kb-ink-3);
+  font-size: 12px;
+}
+
+.card {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 222, 166, .03), transparent 54%),
+    linear-gradient(180deg, rgba(15, 14, 11, .88), rgba(7, 7, 6, .95));
+  border-color: rgba(240, 232, 215, .075);
+  border-radius: 18px;
+}
+
+.card:hover { border-color: rgba(242, 209, 138, .20); }
+
+.card-hd h3 {
+  font-family: var(--kb-serif);
+  font-size: 15.5px;
+  font-weight: 500;
+  letter-spacing: .06em;
+  color: #f1eadb;
+}
+
+.card-hd h3 .bar { width: 2px; height: 15px; background: linear-gradient(180deg, #f8e1a3, #b98e4c); }
+.card-hd .sub { color: var(--kb-ink-3); font-size: 11.5px; }
+
+.btn {
+  padding: 8px 15px;
+  border-radius: 999px;
+  border-color: rgba(240, 232, 215, .11);
+  background: rgba(255, 255, 255, .022);
+  color: rgba(240, 236, 226, .78);
+  font-size: 13px;
+}
+
+.btn:hover { background: rgba(242, 209, 138, .075); border-color: var(--kb-line-2); color: #f8f2e5; }
+
+.btn.primary {
+  border-color: transparent;
+  background: linear-gradient(180deg, #f8e1a3 0%, #dfb76b 100%);
+  color: #1d1609;
+  font-weight: 600;
+  box-shadow: 0 0 22px rgba(242, 209, 138, .18), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+
+.btn.primary:hover { background: linear-gradient(180deg, #fbe8b6 0%, #e7c37e 100%); color: #1d1609; }
+
+.btn.sm { padding: 5px 11px; font-size: 12px; }
+
+.input,
+select.input {
+  border-color: rgba(240, 232, 215, .10);
+  background: rgba(0, 0, 0, .34);
+  color: var(--kb-ink);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.input:focus { border-color: rgba(242, 209, 138, .38); box-shadow: 0 0 0 3px rgba(242, 209, 138, .07); }
+
+.lib-card {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 222, 166, .03), transparent 54%),
+    linear-gradient(180deg, rgba(15, 14, 11, .88), rgba(7, 7, 6, .95));
+  border-color: rgba(240, 232, 215, .075);
+  border-radius: 18px;
+}
+
+.lib-name,
+.lib-title h2 {
+  font-family: var(--kb-serif);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: .05em;
+  color: #f2ecdf;
+}
+
+.lib-note,
+.lib-key { color: var(--kb-ink-4); font-size: 11.5px; }
+.lib-stats .v { color: #f3eee2; }
+.lib-stats .k { color: var(--kb-ink-4); font-size: 11px; }
+
+.tag { border-radius: 999px; font-size: 11px; }
+.switch { border-radius: 999px; border-color: rgba(240, 232, 215, .09); color: var(--kb-ink-3); font-size: 12px; }
+.set-tabs .set-tab { border-radius: 999px; font-size: 12.5px; border-color: rgba(240, 232, 215, .09); color: var(--kb-ink-3); }
+.set-tab.active { background: rgba(242, 209, 138, .12); border-color: rgba(242, 209, 138, .34); color: var(--kb-gold); }
+.set-block { border-color: rgba(240, 232, 215, .07); background: rgba(255, 255, 255, .012); border-radius: 14px; }
+.set-block h4 { color: var(--kb-ink-2); font-size: 12.5px; }
+.set-block .hint { color: var(--kb-ink-4); font-size: 11.5px; }
+.set-row > label { color: var(--kb-ink-2); font-size: 12px; }
+.kw-box { background: rgba(0, 0, 0, .28); border-color: rgba(240, 232, 215, .09); }
+.kw-chip { border-color: rgba(242, 209, 138, .22); background: rgba(242, 209, 138, .09); color: #f2e2bd; border-radius: 999px; font-size: 12px; }
+.src-pick { border-color: rgba(240, 232, 215, .07); }
+.src-pick:hover { border-color: rgba(242, 209, 138, .26); background: rgba(242, 209, 138, .04); }
+.src-pick .nm { font-size: 12px; color: var(--kb-ink-2); }
+.num-input { background: rgba(0, 0, 0, .34); border-color: rgba(240, 232, 215, .10); font-size: 12.5px; }
+
+.alert { border-radius: 12px; font-size: 12.5px; }
+.alert.info { background: rgba(242, 209, 138, .06); border-color: rgba(242, 209, 138, .18); color: #f2e5c6; }

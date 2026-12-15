@@ -53,6 +53,16 @@ runtime/
 !docs/mac/*.png
 # 打赏收款码（2026-12-13）：README 与『设置→关于』弹窗都要用，必须进仓库
 !docs/donate/*.png
+# 深空知识星云 v2 设计提案的三张终稿（仅此路径例外；参考抽帧与其它截图不入库）
+!docs/design/nebula-v2/previews/*.png
+# 知识宇宙 v3 设计提案的三张终稿（仅此路径例外；参考抽帧与其它截图不入库）
+!docs/design/nebula-v3/previews/*.png
 
 # 安装器编译中间产物
 mac/installer/.build/
+
+# 应用图标属于界面资产，允许入库（*.png 默认忽略截图/数据图）
+!static/icon-192.png
+!static/icon-512.png
+!static/icon-maskable-512.png
+!static/apple-touch-icon.png

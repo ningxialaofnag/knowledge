@@ -530,15 +530,42 @@ def run(a):
                     # 必须确认 ①外层 iframe 真铺开了 ②左侧菜单还在（不是被整页跳走）
                     nb = pg.evaluate("""() => {
                         const f = document.getElementById('nebulaFrame');
+                        const w = f ? f.contentWindow : null;
+                        const u = w && w.__KHUniverse;
+                        const st = u && u.liveStats ? u.liveStats() : null;
+                        const sg = w ? w.document.getElementById('stage') : null;
+                        const mb = w ? w.document.getElementById('mobile-universe') : null;
+                        let ds = null;
+                        try { ds = u && u.docStats ? u.docStats() : null; } catch (e) {}
                         const s = document.querySelector('.side');
                         return {frame: !!f, w: f ? f.clientWidth : 0, h: f ? f.clientHeight : 0,
                                 side: s ? getComputedStyle(s).display : 'none',
-                                src: f ? f.getAttribute('src') || '' : ''};
+                                src: f ? f.getAttribute('src') || '' : '',
+                                universe: !!u,
+                                live: !!(st && st.docs && st.nodes && st.edges),
+                                docs: st ? st.docs : 0, nodes: st ? st.nodes : 0,
+                                edges: st ? st.edges : 0,
+                                docStats: ds,
+                                metrics: w ? (w.KH_METRICS || {}) : {},
+                                innerW: w ? w.innerWidth : 0,
+                                stage: sg ? getComputedStyle(sg).display : 'none',
+                                mobile: mb ? getComputedStyle(mb).display : 'none',
+                                stageBox: sg ? (() => { const r = sg.getBoundingClientRect();
+                                    return {w: Math.round(r.width), h: Math.round(r.height)}; })() : null};
                     }""")
                     rec['nebulaFrame'] = nb
                     if not nb['frame'] or nb['w'] <= 0 or nb['h'] < 200 or nb['side'] == 'none':
                         bad(f'{tag}/nebula', '云图 iframe 未铺开或左侧菜单消失', nb)
                         print(f'{tag:>9} nebula    FAIL frame={nb}', flush=True)
+                    elif not nb.get('universe') or not nb.get('live'):
+                        bad(f'{tag}/nebula', '知识星图未就绪或实时数据未加载', nb)
+                        print(f'{tag:>9} nebula    FAIL universe={nb.get("universe")} live={nb.get("live")}', flush=True)
+                    elif nb.get('innerW', 0) <= 900 and nb.get('mobile') == 'none':
+                        bad(f'{tag}/nebula', '窄屏简版未显示', nb)
+                        print(f'{tag:>9} nebula    FAIL mobile={nb.get("mobile")}', flush=True)
+                    elif nb.get('innerW', 0) > 900 and nb.get('stage') == 'none':
+                        bad(f'{tag}/nebula', '宽屏星图舞台未显示', nb)
+                        print(f'{tag:>9} nebula    FAIL stage={nb.get("stage")}', flush=True)
                 if pr['docOverflow'] > 1 or pr['off']:
                     bad(f'{tag}/{key}', '越界/硬裁', pr['off'][:3] or [pr['docOverflow']])
                     print(f'{tag:>9} {key:<9} FAIL overflow={pr["docOverflow"]} off={len(pr["off"])}', flush=True)

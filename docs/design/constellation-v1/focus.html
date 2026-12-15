@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>知识中枢 · 星团聚焦</title>
+<meta http-equiv="refresh" content="0; url=universe.html?view=focus">
+</head>
+<body style="background:#020202;color:#ece6da;font:14px/1.6 sans-serif;padding:40px">
+<p>正在进入动态知识宇宙… <a href="universe.html?view=focus" style="color:#f2d18a">直接打开</a></p>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  q.set('view', 'focus');
+  location.replace('universe.html?' + q.toString() + (location.hash || ''));
+})();
+</script>
+</body>
+</html>

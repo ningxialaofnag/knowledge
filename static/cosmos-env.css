@@ -1,0 +1,99 @@
+/* 知识中枢 · 深空暖金（Cosmos）主题补充样式
+ * 与 static/cosmos-theme.css 共用同一套色板；本文件只负责该页面。
+ * 页面 <style> 之后引入。
+ */
+
+:root {
+  --kb-black: #020202;
+  --kb-ink: #f0ece2;
+  --kb-ink-2: rgba(240, 236, 226, .66);
+  --kb-ink-3: rgba(240, 236, 226, .44);
+  --kb-ink-4: rgba(240, 236, 226, .30);
+  --kb-gold: #f2d18a;
+  --kb-gold-2: #c79b56;
+  --kb-line: rgba(240, 232, 215, .09);
+  --kb-line-2: rgba(242, 209, 138, .24);
+  --kb-panel: #0b0a08;
+  --kb-panel-2: #11100d;
+  --kb-serif: "Noto Serif CJK SC", "Songti SC", "STSong", "Noto Serif CJK JP", serif;
+  --kb-sans: "Noto Sans CJK SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+
+/* =====================================================================
+   运行环境（templates/env.html）
+   ===================================================================== */
+.wrap { max-width: 1120px; padding-top: 34px; }
+
+header h1 {
+  font-family: var(--kb-serif);
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: .12em;
+  color: #f4efe4;
+}
+
+.lead { color: var(--kb-ink-2); font-size: 13.5px; }
+.lead b { color: #f2e8d2; }
+.badge { border-color: rgba(242, 209, 138, .18); background: rgba(242, 209, 138, .06); color: #f0dfb9; font-size: 11.5px; }
+
+.card {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 222, 166, .03), transparent 54%),
+    linear-gradient(180deg, rgba(15, 14, 11, .88), rgba(7, 7, 6, .95));
+  border-color: rgba(240, 232, 215, .075);
+  border-radius: 18px;
+}
+
+.card .k { font-size: 12px; color: var(--kb-ink-3); }
+.card .v { font-size: 16px; font-weight: 500; color: #f2ecdf; }
+.card .s { font-size: 12px; color: var(--kb-ink-4); }
+
+button {
+  padding: 10px 18px;
+  border-radius: 999px;
+  border-color: rgba(240, 232, 215, .11);
+  background: rgba(255, 255, 255, .022);
+  color: rgba(240, 236, 226, .78);
+  font-size: 13.5px;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+
+button:hover:not(:disabled) { background: rgba(242, 209, 138, .075); border-color: var(--kb-line-2); color: #f8f2e5; }
+
+button.primary {
+  border-color: transparent;
+  background: linear-gradient(180deg, #f8e1a3 0%, #dfb76b 100%);
+  color: #1d1609;
+  font-weight: 600;
+  box-shadow: 0 0 22px rgba(242, 209, 138, .18), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+
+button.primary:hover:not(:disabled) { background: linear-gradient(180deg, #fbe8b6 0%, #e7c37e 100%); color: #1d1609; }
+
+.sec-hd h2 { font-family: var(--kb-serif); font-size: 17px; font-weight: 500; letter-spacing: .06em; color: #f1eadb; }
+.sec-hd .hint { font-size: 12px; color: var(--kb-ink-4); }
+.bar { color: var(--kb-ink-3); }
+
+#logbox {
+  border-color: rgba(240, 232, 215, .07);
+  border-radius: 14px;
+  background: #080706;
+  color: #cfc6b4;
+  font-size: 12px;
+}
+
+table { font-size: 13px; }
+th { color: var(--kb-ink-4); font-size: 12px; }
+th, td { border-bottom-color: rgba(240, 232, 215, .055); }
+td.size { color: var(--kb-ink-3); }
+
+.note {
+  border-color: rgba(242, 209, 138, .16);
+  background: rgba(242, 209, 138, .05);
+  color: var(--kb-ink-2);
+  border-radius: 14px;
+  font-size: 13px;
+}
+
+.note b { color: #f2e8d2; }
+.toast { background: #14110d; border-color: rgba(240, 232, 215, .10); color: #f0e7d4; border-radius: 999px; }

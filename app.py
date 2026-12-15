@@ -351,6 +351,29 @@ def nebula_page():
     return resp
 
 
+@app.route('/nebula/universe/')
+def nebula_universe_page():
+    """知识星图（三档连续聚焦）：运行版页面。
+
+    2026-12-15 把 docs/design/constellation-v1 定稿提升到 static/universe/，
+    保留相对资源路径；数据由页面内的 live 代码实时拉 /api/stats、/api/topics、
+    /api/doc_inventory、/api/conversations、/api/kpages?limit=9。
+    """
+    resp = send_from_directory(os.path.join(BASE, 'static', 'universe'),
+                               'universe.html', conditional=True)
+    resp.headers['Cache-Control'] = 'no-cache, must-revalidate'
+    return resp
+
+
+@app.route('/nebula/universe/<path:fn>')
+def nebula_universe_asset(fn):
+    """知识星图的 CSS / JS；同样不缓存，改版后不会拿旧脚本。"""
+    resp = send_from_directory(os.path.join(BASE, 'static', 'universe'), fn,
+                               max_age=0, conditional=True)
+    resp.headers['Cache-Control'] = 'no-cache, must-revalidate'
+    return resp
+
+
 @app.route('/nebula/mock')
 def nebula_mock_page():
     """已下线的效果样张 → 302 到真实的层级星链页。
@@ -703,13 +726,13 @@ def webmanifest():
         'scope': './',
         'display': 'standalone',
         'orientation': 'any',
-        'background_color': '#0b1526',
-        'theme_color': '#0b1526',
+        'background_color': '#050505',
+        'theme_color': '#030303',
         'lang': 'zh-CN',
         'icons': [
-            {'src': '/static/icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
-            {'src': '/static/icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
-            {'src': '/static/icon-maskable-512.png', 'sizes': '512x512',
+            {'src': '/static/icon-192.png?v=20261215', 'sizes': '192x192', 'type': 'image/png'},
+            {'src': '/static/icon-512.png?v=20261215', 'sizes': '512x512', 'type': 'image/png'},
+            {'src': '/static/icon-maskable-512.png?v=20261215', 'sizes': '512x512',
              'type': 'image/png', 'purpose': 'maskable'},
         ],
     }
@@ -1838,7 +1861,17 @@ def api_kpages():
         rows = [p for p in rows if q in str(p.get('title', '')).lower()
                 or q in str(p.get('summary', '')).lower()
                 or any(q in str(t).lower() for t in (p.get('tags') or []))]
-    return jsonify({'total': len(rows), 'all_total': len(pages), 'pages': rows,
+    total = len(rows)
+    # 2026-12-15：知识星图侧栏只需要最新 9 页做样本，全量 6,127 页响应 14.7MB，
+    # 首屏白等还拖慢 NAS。limit 只截返回条目，total/all_total 仍报真实总量；
+    # 不传 limit 的老调用行为不变。
+    try:
+        limit = int(request.args.get('limit', 0))
+    except (TypeError, ValueError):
+        limit = 0
+    if limit > 0:
+        rows = rows[:limit]
+    return jsonify({'total': total, 'all_total': len(pages), 'pages': rows,
                     'categories': stats['categories'], 'stats': stats})
 
 
