@@ -28,7 +28,25 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 NIGHT_STATE = os.path.join(config.DATA_DIR, 'night_state.json')
 TASK_STATE = os.path.join(config.DATA_DIR, 'task_state.json')
 
-CANDIDATE_EXTS = ('.docx', '.doc', '.pdf', '.xlsx', '.pptx', '.wps')
+# 与 bulk_ingest.EXTS / 文档文件浏览器同一套：Markdown、文本、CSV、网页也能入库，
+# 以前这里只列 Office/PDF，导致这些文件「搜得到、文档管理里没有」。
+CANDIDATE_EXTS = ('.docx', '.doc', '.pdf', '.xlsx', '.pptx', '.wps',
+                  '.md', '.markdown', '.txt', '.csv', '.html')
+TEXT_EXTS = ('.md', '.markdown', '.txt', '.csv', '.html')
+# 对话/素材库有各自的展示入口；它们的标记/网页页属于那个库，不算私有库文档。
+# 但归档里的真实附件（pdf/docx/pptx）仍算原始文件（2026-12-10 的进度条约定）。
+LIBRARY_OWNED_PREFIXES = ('对话/', '素材与成稿/')
+
+
+def is_document_path(rel):
+    """一个相对路径是否算「私有文档库的有效资料」（目录扫描/统计同一判据）。"""
+    r = str(rel or '').replace('\\', '/')
+    fn = os.path.basename(r).lower()
+    if not fn.endswith(CANDIDATE_EXTS) or not fn:
+        return False
+    if fn.endswith(TEXT_EXTS) and r.startswith(LIBRARY_OWNED_PREFIXES):
+        return False
+    return True
 STATUS_LABEL = {
     'completed': '已完成',
     'processing': '处理中',
@@ -90,7 +108,7 @@ def _scan_workdocs():
     out = []
     for p, rel in docroots.walk():
         fn = os.path.basename(p)
-        if not fn.lower().endswith(CANDIDATE_EXTS):
+        if not is_document_path(rel):
             continue
         try:
             st = os.stat(p)

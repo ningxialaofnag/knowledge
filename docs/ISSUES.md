@@ -3148,3 +3148,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 私有库文档/已完成/已入库统一取 `insights.inventory()` 的有效资料，页面只算 source 命中的知识页，知识块用新增的 `wiki_engine.chunk_count()` 按前缀排除「对话/」「素材与成稿/」；`/api/docs` 覆盖率和总数取 inventory 的路径口径；`/api/stats` 的 `docs` 改有效资料并新增 `index_sources`，`/api/health` 同步；星云 meta 的「来源」显式取 `index_sources`；设置/评估/私有库卡片都显示「知识页覆盖 5,517/5,547」。 |
 | 证据 | `tests/test_number_consistency.py` → 11 项全过；`tests/test_libraries.py` → all passed；进程内 `/api/stats` = `docs 5547 / index_sources 10190 / kpage_covered 5517`；`/api/docs` = `workdocs_total 5547 / kpage_covered 5517 / kpage_total 6127`；`/api/libraries.private` = `docs 5547 / pages 5612 / chunks 81304`；`/api/nebula/meta.docs` = 10190；`pycheck` OK 565 文件；版本 0.0.66。 |
 | 状态 | 已修（0.0.66，B2b；已重启到 0.0.66 并浏览器实测：文档管理侧栏/全部 5,547，Wiki 私有库卡片 5,547 文档 / 5,612 页面 / 81.3k 知识块 / 知识页 5,517/5,547，设置页知识页 6,129 覆盖 5,517/5,547；`/api/health` docs=5,547、index_sources=10,190；`tools/ui/audit.py --quick` → FAIL: 0） |
+
+### S-146 异常 0 与筛选 85、文本资料不在清单、7 个旧向量来源（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-146 |
+| 现象 | 设置页异常 0，`/api/docs?status=failed` 能筛出 85 条；`.md/.txt/.csv/.html` 可检索但文档清单不显示（268 md + 2 csv + 1 txt，另 7 个 .docx 向量记录文件已不在盘上）；一致性报告自报 `vector_only_docs=341`，且只扫 `WORKDOCS_DIR` 单目录、按 basename 对账；night_state 里还留有 2 条旧失败路径、3 条旧编译路径。 |
+| 根因 | `/api/docs` 的 failed 用 night_state basename，completed 用向量来源；`insights.CANDIDATE_EXTS` 只列 Office/PDF，和 bulk_ingest 的文本类型不一致；`audit_consistency.py` 用旧单目录/basename 逻辑，未按 docroots 与文档清单对账。 |
+| 修法 | `/api/docs` 的四档状态统一取 inventory 的路径状态；`insights.CANDIDATE_EXTS` 纳入 `.md/.markdown/.txt/.csv/.html`，同一判据 `is_document_path()` 被扫描/统计/night_state 复用；对话/素材库的文本页不算私有文档，归档真实附件保留；`audit_consistency.py` 改 path 对账并加 `--fix-orphans`（只删文件已不存在的旧来源，知识页先搬 `_orphan_<ts>/`）；`fix_night_state()` 按当前文档清单清理旧路径。已执行：7 个旧来源下架、3 张知识页归档、2 条旧失败/3 条旧编译路径清除。 |
+| 证据 | `tests/test_index_reconciliation.py` 17 项全过；`tests/test_number_consistency.py`、`test_insights_archives.py`、`test_libraries.py` 均通过；`pycheck` OK 566 文件；一致性报告 `vector.docs=5818 / index_sources=10184 / chunks=105715`、`vector_only_docs=0 / missing_files=0 / graph_only_sources=0`、`warnings=[]`；inventory `completed=5818 / failed=0 / failed_stale=0 / compiled=5535 / kpage_covered=5759`；`/api/docs?status=failed` filtered=0、completed=5818；备份 `data/reconcile_orphans_20261215_131844.json`，归档 `data/knowledge_pages/_orphan_20261215_131844/`；版本 0.0.67。 |
+| 状态 | 已修（0.0.67，B4；待重启后做运行态/浏览器复验） |
