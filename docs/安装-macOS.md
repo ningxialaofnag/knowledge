@@ -64,7 +64,7 @@
 | 1 | 这台电脑的环境 | 自带 | 只检测，不安装 |
 | 2 | Python 3.12 运行时 | 23 MB | 下载并解压到程序目录 |
 | 3 | 虚拟环境 | — | 用上面的 Python 建隔离环境 |
-| 4 | Python 依赖（13 个） | 235 MB | 解析 Word/Excel/PPT/PDF 的库都在这 |
+| 4 | Python 依赖（含 Word/Excel/PPT/PDF 解析） | 235 MB | 解析 Word/Excel/PPT/PDF 的库都在这 |
 | 5 | BGE 向量模型 | 91 MB | 本地算向量，断网也能检索 |
 | 6 | 知识中枢程序 | 本机生成 | 不下载，在本机生成 App |
 

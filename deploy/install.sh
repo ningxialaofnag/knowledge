@@ -8,6 +8,7 @@
 #   ./deploy/install.sh --no-start      # 只装依赖，不启动
 #   ./deploy/install.sh --systemd       # 另装 systemd 单元（需 root）
 #   ./deploy/install.sh --no-cron       # 不登记定时任务（默认会登记自愈/台账/开机自启）
+#   ./deploy/install.sh --skip-model-download  # 不自动下载嵌入模型（离线机/自己放好模型）
 #
 # 幂等：可重复执行；已有 venv/、.env 不会被覆盖。
 set -euo pipefail
@@ -21,6 +22,7 @@ CHECK=0
 ASSUME_YES=0
 SKIP_DEPS=0
 WITH_CRON=1
+AUTO_MODEL=1
 PORT_SET=""
 DATA_DIR_SET=""
 SOURCES_SET=""
@@ -32,10 +34,11 @@ while [ $# -gt 0 ]; do
     --yes|-y)      ASSUME_YES=1 ;;
     --skip-deps)   SKIP_DEPS=1 ;;
     --no-cron)     WITH_CRON=0 ;;
+    --skip-model-download|--skip-model) AUTO_MODEL=0 ;;
     --port)        PORT_SET="${2:-}"; shift ;;
     --data-dir)    DATA_DIR_SET="${2:-}"; shift ;;
     --sources)     SOURCES_SET="${2:-}"; shift ;;
-    -h|--help)     sed -n '2,16p' "$0"; exit 0 ;;
+    -h|--help)     sed -n '2,13p' "$0"; exit 0 ;;
     *) echo "未知参数: $1" >&2; exit 1 ;;
   esac
   shift
@@ -144,17 +147,49 @@ set +a
 # ---- 4. 模型检查 ----
 MODEL_DIR="${RAG_MODEL_PATH:-$HERE/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master}"
 if [ ! -f "$MODEL_DIR/config.json" ]; then
-  cat >&2 <<EOF
-[install] 缺少嵌入模型：$MODEL_DIR
-任选一种方式下载后再执行本脚本：
+  if [ "$AUTO_MODEL" = 1 ]; then
+    say "缺少嵌入模型，尝试从 HuggingFace 镜像自动下载（约 100MB，国内镜像）..."
+    mkdir -p "$MODEL_DIR"
+    if HF_ENDPOINT="${HF_ENDPOINT:-https://hf-mirror.com}" ./venv/bin/python - "$MODEL_DIR" <<'PYEOF'
+import os, sys
+try:
+    from huggingface_hub import snapshot_download
+except Exception as e:
+    sys.exit("缺少 huggingface_hub：%s" % e)
+target = sys.argv[1]
+os.makedirs(target, exist_ok=True)
+snapshot_download(repo_id="BAAI/bge-small-zh-v1.5", local_dir=target)
+if not os.path.isfile(os.path.join(target, "config.json")):
+    sys.exit("下载完成但没有 config.json")
+PYEOF
+    then
+      say "嵌入模型已下载：$MODEL_DIR"
+    else
+      cat >&2 <<EOF
+[install] 自动下载嵌入模型失败。请任选一种方式放好后重跑：
   # ModelScope（国内快）
   pip install modelscope
   modelscope download --model AI-ModelScope/bge-small-zh-v1.5 --local_dir "$MODEL_DIR"
   # 或 HuggingFace 镜像
   HF_ENDPOINT=https://hf-mirror.com huggingface-cli download BAAI/bge-small-zh-v1.5 --local-dir "$MODEL_DIR"
   # 或直接装官方 fpk（内置模型，见 deploy/build_fpk.sh）
+  # 离线机器可用 --skip-model-download 跳过下载（模型需自己放到 $MODEL_DIR）
 EOF
-  exit 1
+      exit 1
+    fi
+  else
+    cat >&2 <<EOF
+[install] 缺少嵌入模型：$MODEL_DIR
+已按 --skip-model-download 跳过自动下载；请把模型放到该目录后重跑。
+任选一种方式下载：
+  # ModelScope（国内快）
+  pip install modelscope
+  modelscope download --model AI-ModelScope/bge-small-zh-v1.5 --local_dir "$MODEL_DIR"
+  # 或 HuggingFace 镜像
+  HF_ENDPOINT=https://hf-mirror.com huggingface-cli download BAAI/bge-small-zh-v1.5 --local-dir "$MODEL_DIR"
+EOF
+    exit 1
+  fi
 fi
 
 # ---- 4.5 定时任务：崩溃自愈 / 台账采样 / 开机自启 ----

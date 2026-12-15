@@ -23,7 +23,7 @@ window.KB_ROOT=(function(){var p=location.pathname;return /\/$/.test(p)?p:p.repl
 :root{
   --bg:#0a0e17;--bg2:#0d131f;--card:#131a28;--card2:#182234;--card3:#1c2840;
   --line:#1e2a3d;--line2:rgba(77,171,247,.16);
-  --txt:#e4ecf7;--dim:#7d93ad;--dim2:#526a82;
+  --txt:#e4ecf7;--dim:#93a9c0;--dim2:#7d93ad;
   --cyan:#4dabf7;--green:#51cf66;--yellow:#ffd43b;--red:#ff6b6b;
   --purple:#b197fc;--orange:#ffa94d;--pink:#f783ac;
   --shadow:0 12px 40px rgba(0,0,0,.35);
@@ -65,7 +65,7 @@ a{color:var(--cyan);text-decoration:none}
 .side-foot .sf-c{color:#4a6379}
 .side-foot .sf-c a{color:inherit;text-decoration:none;border-bottom:1px dashed transparent;transition:color .15s,border-color .15s}
 .side-foot .sf-c a:hover{color:#7fb3e0;border-bottom-color:rgba(127,179,224,.5)}
-.side-foot .sf-w{color:#41586e}
+.side-foot .sf-w{color:#7d93ad}
 .dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0}
 .dot.ok{background:var(--green);box-shadow:0 0 0 3px rgba(81,207,102,.14)}
 .dot.warn{background:var(--yellow)}
@@ -335,11 +335,11 @@ a{color:var(--cyan);text-decoration:none}
 .lib-badge{font-size:9.5px;padding:1px 6px;border-radius:20px;background:rgba(255,255,255,.06);color:#8fa6be;font-weight:400}
 .lib-badge.ext{background:rgba(255,169,77,.14);color:#ffc078}
 .lib-badge.conv{background:rgba(134,207,174,.14);color:#86cfae}
-.lib-sub{font-size:10.5px;color:#526a82;margin-top:3px}
+.lib-sub{font-size:10.5px;color:#7d93ad;margin-top:3px}
 .lib-desc{font-size:11.5px;line-height:1.75;color:#8fa6be;min-height:40px}
 .lib-stats{display:flex;gap:18px;flex-wrap:wrap;padding:11px 0;border-top:1px solid rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.05)}
 .lib-stat b{display:block;font-size:17px;font-weight:700;color:#dcebfa;line-height:1.15;letter-spacing:-.3px}
-.lib-stat span{font-size:10px;color:#526a82}
+.lib-stat span{font-size:10px;color:#7d93ad}
 .lib-foot{display:flex;align-items:center;gap:8px;margin-top:auto;flex-wrap:wrap}
 .lib-foot .sp{flex:1}
 .lib-pill{font-size:10px;padding:2px 7px;border-radius:20px;background:rgba(81,207,102,.12);color:#8ee6a0}
@@ -348,7 +348,7 @@ a{color:var(--cyan);text-decoration:none}
 .lib-bar{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:0 2px}
 .lib-bar-title{display:flex;align-items:baseline;gap:9px;min-width:0}
 .lib-bar-title b{font-size:16px;color:#e6f0fa}
-.lib-bar-title span{font-size:11px;color:#526a82}
+.lib-bar-title span{font-size:11px;color:#7d93ad}
 
 .lib-bar-acts{margin-left:auto;display:flex;gap:7px;flex-wrap:wrap}
 
@@ -356,7 +356,7 @@ a{color:var(--cyan);text-decoration:none}
 .fs-wrap{display:grid;grid-template-columns:258px minmax(0,1fr);gap:12px;height:calc(100vh - 148px);height:calc(100dvh - 148px);min-height:460px}
 .fs-tree{display:flex;flex-direction:column;padding:0;overflow:hidden}
 .fs-tree-hd{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--line);font-size:12px;color:#c2d4e8;letter-spacing:.4px}
-.fs-tree-hd .mini{background:none;border:none;color:#526a82;cursor:pointer;font-size:13px;padding:0 3px}
+.fs-tree-hd .mini{background:none;border:none;color:#7d93ad;cursor:pointer;font-size:13px;padding:0 3px}
 .fs-tree-hd .mini:hover{color:var(--cyan)}
 .fs-tree-body{flex:1;overflow:auto;padding:6px 6px 14px}
 .fs-node{display:flex;align-items:center;gap:5px;padding:5px 8px 5px 6px;border-radius:7px;border-left:2px solid transparent;cursor:pointer;font-size:12px;color:#93a9c0;line-height:1.5;white-space:nowrap;position:relative;transition:background .12s,color .12s}
@@ -365,24 +365,24 @@ a{color:var(--cyan);text-decoration:none}
 .fs-node.active .nm{color:#fff}
 .fs-node.active .n{color:#9ecbf5;background:rgba(77,171,247,.18)}
 .fs-node.active .car{color:#9ecbf5}
-.fs-node .car{width:13px;text-align:center;font-size:9px;color:#526a82;flex-shrink:0;border-radius:4px;padding:2px 0}
+.fs-node .car{width:13px;text-align:center;font-size:9px;color:#7d93ad;flex-shrink:0;border-radius:4px;padding:2px 0}
 .fs-node .car.has:hover{background:rgba(77,171,247,.22);color:#fff}
 .fs-node .nm{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
-.fs-node .n{font-size:9.5px;color:#526a82;flex-shrink:0;min-width:16px;text-align:right;padding:0 3px;border-radius:5px}
+.fs-node .n{font-size:9.5px;color:#7d93ad;flex-shrink:0;min-width:16px;text-align:right;padding:0 3px;border-radius:5px}
 .fs-node.root{color:#c2d4e8;font-weight:600;margin-bottom:2px;padding-top:6px;padding-bottom:6px;position:sticky;top:-6px;z-index:3;background:linear-gradient(180deg,#141c2b,#131a28);backdrop-filter:blur(4px);border-bottom:1px solid rgba(77,171,247,.08)}
 .fs-kids{margin-left:9px;padding-left:3px;border-left:1px solid rgba(120,170,220,.14)}
 .fs-kids:hover{border-left-color:rgba(120,170,220,.26)}
-.fs-tree-empty{padding:7px 10px;font-size:11px;color:#526a82}
-.fs-tree-legend{display:flex;gap:8px;padding:5px 12px;font-size:10px;color:#526a82;border-bottom:1px solid var(--line);align-items:center}
+.fs-tree-empty{padding:7px 10px;font-size:11px;color:#7d93ad}
+.fs-tree-legend{display:flex;gap:8px;padding:5px 12px;font-size:10px;color:#7d93ad;border-bottom:1px solid var(--line);align-items:center}
 .fs-tree-legend .lg{flex:1}
-.fs-tree-legend .mini{background:none;border:none;color:#526a82;cursor:pointer;font-size:10px;padding:0}
+.fs-tree-legend .mini{background:none;border:none;color:#7d93ad;cursor:pointer;font-size:10px;padding:0}
 .fs-tree-legend .mini:hover{color:var(--cyan)}
 .fs-main{display:flex;flex-direction:column;padding:0;overflow:hidden;position:relative}
 .fs-bar{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .fs-crumb{display:flex;align-items:center;gap:4px;font-size:11.5px;color:#7d93ad;flex-wrap:wrap;min-width:0;flex:1}
 .fs-crumb a{color:#93a9c0;cursor:pointer;padding:1px 4px;border-radius:5px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}
 .fs-crumb a:hover{background:rgba(77,171,247,.1);color:#fff}
-.fs-crumb .sep{color:#3f566c}
+.fs-crumb .sep{color:#7d93ad}
 .fs-acts{display:flex;gap:6px;flex-wrap:wrap}
 .fs-tools{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .fs-tools .sp{flex:1}
@@ -410,20 +410,20 @@ a{color:var(--cyan);text-decoration:none}
 .dupe-row{display:grid;grid-template-columns:22px minmax(0,1fr) 92px 86px;gap:8px;padding:7px 11px;border-top:1px solid rgba(255,255,255,.045);font-size:11.5px;align-items:center}
 .dupe-row.keep{background:rgba(81,207,102,.06)}
 .dupe-row .nm{color:#dbe9f7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dupe-row .pt{font-size:9.5px;color:#526a82;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.dupe-row .pt{font-size:9.5px;color:#7d93ad;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
 .dupe-row .rs{grid-column:2 / -1;font-size:10px;color:#7d93ad;line-height:1.6}
-.dupe-empty{padding:30px;text-align:center;color:#526a82;font-size:12px;border:1px dashed rgba(255,255,255,.08);border-radius:9px}
+.dupe-empty{padding:30px;text-align:center;color:#7d93ad;font-size:12px;border:1px dashed rgba(255,255,255,.08);border-radius:9px}
 .dupe-foot{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:11.5px;color:#9db2c8;position:sticky;bottom:-17px;margin:11px -19px -17px;padding:10px 19px 12px;background:linear-gradient(180deg,rgba(16,23,37,.92),#101725);border-top:1px solid var(--line);z-index:3}
 .dupe-disk{display:inline-flex;align-items:center;gap:5px;color:#e8c69a;font-size:11px;cursor:pointer}
-.dupe-note{margin-top:8px;font-size:10.5px;color:#526a82;line-height:1.7}
-.fs-foot{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--line);font-size:10.5px;color:#526a82}
+.dupe-note{margin-top:8px;font-size:10.5px;color:#7d93ad;line-height:1.7}
+.fs-foot{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--line);font-size:10.5px;color:#7d93ad}
 .fs-drop{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:rgba(10,16,26,.86);border:2px dashed rgba(77,171,247,.55);border-radius:12px;color:#cfe0f2;font-size:14px;z-index:20;pointer-events:none}
 .fs-drop b{color:#fff}
 .fs-wrap.dragging .fs-drop{display:flex}
 .fs-row-dir{cursor:pointer}
 .fs-row-dir .doc-name{color:#cfe0f2}
 .fs-ico-dir{background:rgba(255,169,77,.12);color:var(--orange)}
-.fs-empty{padding:36px 10px;text-align:center;color:#526a82;font-size:12px}
+.fs-empty{padding:36px 10px;text-align:center;color:#7d93ad;font-size:12px}
 
 /* ---- 上传进度面板（右下角常驻）：进度条、当前文件、传到哪都在这一块里 ---- */
 .up-panel{position:fixed;right:20px;bottom:20px;width:440px;max-width:calc(100vw - 24px);z-index:999;
@@ -475,6 +475,12 @@ body.up-on .toast-wrap{right:476px}
   .fs-tree{display:none}
   .fs-main{height:calc(100vh - 214px);height:calc(100dvh - 214px);min-height:420px}
   .fs-crumb{flex:1 1 100%}
+  /* 手机：工具条横向滚动（别折成几行把列表挤出首屏）；行操作列粘在右边，
+     不用把整张表拖到最右才能点「详情/改名/删除」。 */
+  .fs-ops{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .fs-ops::-webkit-scrollbar{display:none}
+  .fs-ops-grp{flex-wrap:nowrap;flex:0 0 auto}
+  .fs-main .table td:last-child,.fs-main .table th:last-child{position:sticky;right:0;background:#121b2a;box-shadow:-7px 0 9px rgba(0,0,0,.28);z-index:2}
 }
 
 
@@ -528,7 +534,7 @@ body.ggl #graphStars{display:none}
 .legend-item{display:flex;align-items:center;gap:5px;white-space:nowrap}
 .legend-item i{width:8px;height:8px;border-radius:50%;display:inline-block}
 .legend-line{width:13px;height:2px;border-radius:2px;display:inline-block}
-.graph-hint{position:absolute;right:12px;bottom:12px;font-size:9.5px;color:#4a6076;z-index:5;background:rgba(13,19,31,.75);padding:4px 8px;border-radius:5px}
+.graph-hint{position:absolute;right:12px;bottom:12px;font-size:9.5px;color:#7d93ad;z-index:5;background:rgba(13,19,31,.75);padding:4px 8px;border-radius:5px}
 /* 悬停提示（全名）与「图谱已更新」提示 */
 .gtip{position:absolute;left:0;top:0;z-index:15;pointer-events:none;max-width:300px;padding:9px 12px;border-radius:10px;display:none;
   background:linear-gradient(150deg,rgba(16,30,50,.97),rgba(8,14,26,.98));border:1px solid rgba(146,204,255,.42);
@@ -1027,7 +1033,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
    11 个分项平铺看不出关系，现在按「内容从哪来 → 怎么变成知识 → 什么时候自己跑 → 关于」分组，
    组名只是标签、不可点；分项往里缩进一点，组与组之间留一口气。 */
 #setSubNav .nav-sub-item{padding-left:16px}
-.nav-sub-grp{font-size:9px;color:#4a6076;letter-spacing:1.1px;padding:8px 9px 3px;white-space:nowrap;user-select:none}
+.nav-sub-grp{font-size:9px;color:#7d93ad;letter-spacing:1.1px;padding:8px 9px 3px;white-space:nowrap;user-select:none}
 .nav-sub-grp::before{content:"· ";color:#3d5268}
 /* 「目录同步」：已挂的 NAS 目录（名字/路径/上次结果/三个动作）+ 三种来源说明 */
 .ds-list{display:flex;flex-direction:column;gap:9px}
@@ -1111,11 +1117,11 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .ms-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ms-title{display:flex;align-items:center;gap:8px;min-width:0}
 .ms-title b{font-size:12.5px;color:#dcebfa}
-.ms-dot{width:8px;height:8px;border-radius:50%;background:#526a82;flex-shrink:0}
+.ms-dot{width:8px;height:8px;border-radius:50%;background:#7d93ad;flex-shrink:0}
 .ms-dot.connected{background:var(--green);box-shadow:0 0 0 3px rgba(81,207,102,.14)}
 .ms-dot.failed{background:var(--red);box-shadow:0 0 0 3px rgba(255,107,107,.14)}
 .ms-dot.unconfigured,.ms-dot.untested{background:var(--yellow)}
-.ms-dot.disabled{background:#526a82}
+.ms-dot.disabled{background:#7d93ad}
 .ms-actions{margin-left:auto;display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
 .ms-meta{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:9.5px;color:var(--dim2)}
 .ms-meta b{color:#9ecbf5;font-weight:500}
@@ -1219,7 +1225,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .flow-hint .fh-link{margin-left:auto;color:var(--cyan);cursor:pointer;font-size:10.5px;white-space:nowrap}
 .flow-hint .fh-link:hover{text-decoration:underline}
 .conv-bar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-bottom:10px;flex-wrap:wrap}
-.conv-bar .sub{font-size:10px;color:#526a82}
+.conv-bar .sub{font-size:10px;color:#7d93ad}
 .conv-tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .conv-tab{padding:7px 14px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,.02);color:#a8bdd4;font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:7px}
 .conv-tab:hover{background:rgba(77,171,247,.07)}
@@ -1227,6 +1233,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .conv-tab .n{font-size:9.5px;opacity:.75}
 .conv-tab .src-dot{width:6px;height:6px;border-radius:50%}
 .conv-src{font-size:9px;padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.06);color:#9fb4ca}
+.set-mobile-nav{display:none}
 .conv-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px;height:calc(100vh - 108px);height:calc(100dvh - 108px)}
 .conv-days{padding:0;overflow:hidden;display:flex;flex-direction:column}
 .conv-day-list{flex:1;overflow-y:auto;padding:8px}
@@ -1240,6 +1247,13 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .conv-msg .cm-hd{font-size:9.5px;color:var(--dim2);margin-bottom:4px;display:flex;gap:7px}
 .conv-msg.user .cm-hd{justify-content:flex-end}
 .conv-msg .cm-body{padding:10px 13px;border-radius:9px;font-size:11.5px;line-height:1.75;color:#c2d4e8;word-break:break-word;white-space:pre-wrap}
+.cm-body.conv-md,.point-text.conv-md,.modal-body .conv-md{white-space:normal}
+.conv-md .mdq{border-left:2px solid rgba(77,171,247,.45);padding-left:9px;margin:3px 0;color:#a9c5e2}
+.conv-md .mdh{font-weight:700;color:#e3f0ff;margin:6px 0 2px}
+.conv-md code{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.06);border-radius:4px;padding:0 4px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px}
+.conv-md .mdhr{border:0;border-top:1px solid var(--line);margin:7px 0}
+.conv-md .mli{padding-left:4px}
+.conv-md .mdgap{height:4px}
 .conv-msg.user .cm-body{background:rgba(77,171,247,.1);border:1px solid rgba(77,171,247,.14)}
 .conv-msg.assistant .cm-body{background:var(--card2);border:1px solid rgba(255,255,255,.05)}
 /* 巴比对话里产出的文件（PPT/PDF/表格/图）：2026-12-08 补，之前只同步对话文本、文件没进 */
@@ -1416,6 +1430,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
   .conv-layout,.wiki-layout,.eval-top,.set-grid,.wl-grid,.gd-kv,.form-grid{grid-template-columns:1fr!important}
   .conv-layout,.wiki-layout{height:auto}
   .conv-days{max-height:200px}
+  /* 手机对话不再把整页撑到几万像素：消息区自己滚，日期/上下文留在屏幕上 */
+  .conv-msgs{max-height:62dvh;min-height:280px;overflow-y:auto;overscroll-behavior:contain}
   .search-card{max-width:none}
   .card{padding:15px 14px}
   .kpi-card>.kpi-num{font-size:29px}
@@ -1432,6 +1448,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
   .conv-msgs{padding:12px}
 }
 @media (max-width:900px){
+  .set-mobile-nav{display:flex;gap:6px;overflow-x:auto;padding:2px 1px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .set-mobile-nav::-webkit-scrollbar{display:none}
+  .set-mnav-item{flex:0 0 auto;padding:6px 11px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.02);color:#a8bdd4;font-size:11px;cursor:pointer;white-space:nowrap}
+  .set-mnav-item.active{background:rgba(77,171,247,.14);border-color:rgba(77,171,247,.35);color:#dcebfa}
   /* 图谱工具条：不挤压，改成可横向滑动 */
   .graph-toolbar{overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;gap:6px;pointer-events:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .graph-toolbar::-webkit-scrollbar{display:none}
@@ -1510,6 +1530,21 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 #aboutCard .kv td{padding:7px 10px 7px 0;border-bottom:.5px solid var(--line-soft);vertical-align:top;line-height:1.6}
 #aboutCard .kv tr:last-child td{border-bottom:0}
 #aboutCard .kv code{font-size:11.5px}
+
+/* ===== B11 可读性底线：正文不小于 12px、次要文字不再暗到看不清、手机触控 40px ===== */
+.content{font-size:12px}
+.content .lib-desc,.content .lib-sub,.content .result-text,.content .doc-path,.content .cm-body,
+.content .kpi-desc,.content .wiki-meta,.content .recent-item .nm,.content .recent-item .tm,
+.content .doc-name,.content .set-label small,.content .ev-text,.content .ev-foot{font-size:12px}
+.content .lib-desc,.content .lib-sub,.content .kpi-desc,.content .set-label small,.content .doc-path,
+.content .wiki-meta,.content .recent-item .tm,.content .empty,.content .fs-tree-legend,
+.content .card .sub,.content .set-row .dim{color:#93a9c0!important}
+.btn.sm{font-size:12px}
+@media (max-width:900px){
+  .side .nav-item{min-height:44px}
+  .btn.sm,.nav-sub-item,.conv-day,.set-mnav-item,.result-card .btn{min-height:40px}
+  .btn.sm{padding-top:6px;padding-bottom:6px}
+}
 </style>
 </head>
 <body>
@@ -1526,7 +1561,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
       <div class="nav-item" data-page="dash" onclick="go('dash',this)" title="知识概览：入库进度、文档与知识块数量、知识库健康度"><span class="ic">◈</span>知识概览</div>
       <div class="nav-item" data-page="search" onclick="go('search',this)"><span class="ic">⌕</span>语义检索</div>
       <div class="nav-item" data-page="docs" title="知识库文档的添加与下架：上传/同步原始文件，勾选移出库并看入库状态" onclick="go('docs',this)"><span class="ic">▤</span>文档管理<span class="cnt" id="navDocCnt">-</span></div>
-      <div class="nav-item" data-page="wiki" title="知识库列表：私有文档库 / 行业标准库 / 学术文献库 / 对话记录库，进入后可读页面并让 LLM 实时更新" onclick="go('wiki',this)"><span class="ic">▥</span>Wiki知识库<span class="cnt" id="navWikiCnt">-</span></div>
+      <div class="nav-item" data-page="wiki" title="知识库列表：私有文档库 / 行业标准库 / 学术文献库 / 对话记录库，进入后可读页面并让 LLM 实时更新" onclick="go('wiki',this)"><span class="ic">▥</span>Wiki 知识库<span class="cnt" id="navWikiCnt">-</span></div>
       <div class="nav-item" data-page="nebula" onclick="go('nebula',this)" title="知识图谱（新版云图）：逐层星链 / 星核总览 / 关系网，页内可切到知识神经图"><span class="ic">◉</span>知识图谱</div>
       <div class="nav-item" data-page="conv" onclick="convReset()" title="对话记录：点开后可在左侧按来源（豆包/巴比/DSH）进入，页内顶部也有同样的来源切换"><span class="ic">◷</span>对话记录<span class="cnt" id="navConvCnt">-</span><span class="nav-caret" id="convCaret">▸</span></div>
       <div class="nav-sub" id="convSubNav">
@@ -1580,7 +1615,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
       <div class="top-title"><h1 id="pageTitle">智能写作</h1><p id="pageSub">AI 写作 · 审稿</p></div>
       <div class="top-sp"></div>
       <div class="top-actions">
-        <div class="live" id="liveBox"><span class="pulse"></span><span id="liveTxt">实时同步</span></div>
+        <div class="live" id="liveBox"><span class="pulse"></span><span id="liveTxt">服务正常</span></div>
         <button class="icon-btn" title="刷新当前页" onclick="refreshPage()">⟳</button>
         <button class="icon-btn" title="打开语义检索" onclick="go('search',document.querySelector('[data-page=search]'))">⌕</button>
         <div class="clock" id="clock">--</div>
@@ -1628,20 +1663,20 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
         <div class="grid g4" style="margin-bottom:14px">
           <div class="card kpi-card live">
             <div class="kpi-head">
-              <span class="kpi-ico" style="background:rgba(255,138,138,.12);color:#ff8a8a">▤</span>
+              <span class="kpi-ico" style="background:rgba(111,192,255,.12);color:#6fc0ff">▤</span>
               <span class="kpi-name">知识文档</span>
               <span class="pulse-dot" style="margin-left:auto"></span>
             </div>
-            <div class="kpi-num" id="kDoc" style="color:#ff8a8a">0</div>
+            <div class="kpi-num" id="kDoc" data-initial="1" style="color:#6fc0ff">—</div>
             <div class="kpi-foot"><span class="trend" id="kDocTrend">-</span><span class="kpi-desc">在库文档</span></div>
-            <div class="kpi-rate" id="docRate">实时同步中</div>
+            <div class="kpi-rate" id="docRate">暂无新增</div>
           </div>
           <div class="card kpi-card">
             <div class="kpi-head">
               <span class="kpi-ico" style="background:rgba(111,192,255,.12);color:#6fc0ff">◉</span>
               <span class="kpi-name">图谱节点</span>
             </div>
-            <div class="kpi-num" id="kNode" style="color:#6fc0ff">0</div>
+            <div class="kpi-num" id="kNode" data-initial="1" style="color:#6fc0ff">—</div>
             <div class="kpi-foot"><span class="trend" id="kNodeTrend">-</span><span class="kpi-desc">实体+概念+文档</span></div>
           </div>
           <div class="card kpi-card">
@@ -1649,7 +1684,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <span class="kpi-ico" style="background:rgba(118,224,142,.12);color:#76e08e">⇄</span>
               <span class="kpi-name">关联边数</span>
             </div>
-            <div class="kpi-num" id="kEdge" style="color:#76e08e">0</div>
+            <div class="kpi-num" id="kEdge" data-initial="1" style="color:#76e08e">—</div>
             <div class="kpi-foot"><span class="trend" id="kEdgeTrend">-</span><span class="kpi-desc">语义关系</span></div>
           </div>
           <div class="card kpi-card">
@@ -1657,7 +1692,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <span class="kpi-ico" style="background:rgba(255,223,110,.12);color:#ffdf6e">◷</span>
               <span class="kpi-name">对话记录</span>
             </div>
-            <div class="kpi-num" id="kConv" style="color:#ffdf6e">0</div>
+            <div class="kpi-num" id="kConv" data-initial="1" style="color:#ffdf6e">—</div>
             <div class="kpi-foot"><span class="trend" id="kConvTrend">-</span><span class="kpi-desc" id="kConvSub">历史对话</span></div>
           </div>
         </div>
@@ -1694,7 +1729,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 
       <!-- ============================================================ 2. 文档管理 -->
       <section class="view" id="v-docs">
-        <div class="flow-hint"><span class="fh-step">原始文档 · 原料</span><span class="fh-arrow">添加 / 删除 / 查重 · 解析切块编译 →</span><span class="fh-step dim">知识页 · 成品</span><span>这一层管私有文档库的<b style="color:#a8bdd4">文件</b>：拖进来、按文件夹传、改名、移动、下架。看的是文件和它的入库状态，不改正文。编译出的知识页在「Wiki知识库 → 私有文档库」。</span><span class="fh-link" onclick="go('wiki',document.querySelector('[data-page=wiki]'))">看知识页 →</span></div>
+        <div class="flow-hint"><span class="fh-step">原始文档 · 原料</span><span class="fh-arrow">添加 / 删除 / 查重 · 解析切块编译 →</span><span class="fh-step dim">知识页 · 成品</span><span>这一层管私有文档库的<b style="color:#a8bdd4">文件</b>：拖进来、按文件夹传、改名、移动、下架。看的是文件和它的入库状态，不改正文。编译出的知识页在「Wiki 知识库 → 私有文档库」。</span><span class="fh-link" onclick="go('wiki',document.querySelector('[data-page=wiki]'))">看知识页 →</span></div>
         <div class="fs-wrap">
           <aside class="card fs-tree">
             <div class="fs-tree-hd"><span>目录</span><button class="mini" onclick="fsTreeReload()" title="重新读取目录树">↻</button></div>
@@ -1718,7 +1753,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <div class="fs-ops-grp">
                 <button class="btn sm accent" onclick="fsShowDupes()" title="在「当前目录」里按内容和版本找重复，并给出保留/删除建议">⌕ 查重<span class="ops-sub">当前目录</span></button>
                 <button class="btn sm" onclick="fsMoveSelected()" title="把勾选的文件/目录移到别处">⇄ 移动</button>
-                <button class="btn sm danger" onclick="docDeleteSelected()" title="勾选后可选择：只从知识库下架，或连磁盘文件一起删">🗑 删除</button>
+                <button class="btn sm danger" onclick="docDeleteSelected()" title="勾选后可选择：只从知识库下架，或连磁盘文件一起删">删除</button>
               </div>
               <span class="sp"></span>
               <button class="btn sm" onclick="fsReindex()" title="让这些文件重新解析入库并重编译知识页">⟳ 更新知识库</button>
@@ -1764,7 +1799,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 
       <!-- ============================================================ 2.5 外部采集库（站内嵌入） -->
       <section class="view" id="v-extlib">
-        <div class="flow-hint"><span class="fh-step">外部采集库</span><span class="fh-arrow">采集 → 审核 → 入库 →</span><span class="fh-step dim">按库检索</span><span>采集源开关、定时/手动采集、逐条审核都在这里，不影响左侧菜单；采集进来的条目在「Wiki知识库」里按库查看。</span></div>
+        <div class="flow-hint"><span class="fh-step">外部采集库</span><span class="fh-arrow">采集 → 审核 → 入库 →</span><span class="fh-step dim">按库检索</span><span>采集源开关、定时/手动采集、逐条审核都在这里，不影响左侧菜单；采集进来的条目在「Wiki 知识库」里按库查看。</span></div>
         <iframe id="extlibFrame" src="about:blank" title="外部采集库" style="width:100%;height:calc(100vh - 150px);min-height:520px;border:0;border-radius:12px;background:#0b1018"></iframe>
       </section>
 
@@ -2018,7 +2053,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
         <!-- 工具栏：只留保存/重载/最后保存；图例点开才看，平时不占视线 -->
         <div class="card settings-toolbar">
           <div class="st-left">
-            <button class="btn primary" onclick="saveAllSettings()">💾 保存全部</button>
+            <button class="btn primary" onclick="saveAllSettings()">保存全部</button>
             <button class="btn" onclick="loadSettings(true)">⟳ 重新载入</button>
             <span class="st-hint">单项改完自动存</span>
           </div>
@@ -2027,6 +2062,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
             <span class="st-saved">最后保存：<b id="setLastSaved" class="mono">-</b></span>
           </div>
         </div>
+        <!-- 手机：设置分节直接铺在内容区顶部，不用先开侧栏再点「系统设置」 -->
+        <div class="set-mobile-nav" id="setMobileNav"></div>
 
         <!-- 概览：先看家底，再决定手动跑什么 -->
         <div class="set-panel" data-sec="general">
@@ -2369,7 +2406,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <tr><td style="color:var(--dim2)">生成物署名</td><td>导出的 Word / PPT 会把作者写进「文档属性」。</td></tr>
               <tr><td style="color:var(--dim2)">支持作者</td><td>
                 这套系统是 MIT 开源、免费使用的。如果你觉得它省了时间，可以
-                <button class="btn sm" onclick="openDonate()" style="margin-left:2px">❤ 自愿打赏</button>
+                <button class="btn sm" onclick="openDonate()" style="margin-left:2px">♡ 自愿打赏</button>
                 <span class="dim">（建议 100 元起；不打赏一样用全部功能）</span></td></tr>
             </table>
           </div>
@@ -2389,7 +2426,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
             </div>
           </div>
           <div class="ext-tabs" id="extTabs"></div>
-          <div id="extBox"><div class="loading"><span class="spinner"></span>读取采集设置…</div></div>
+          <div id="extBox"><div class="loading"><span class="spinner"></span>读取网络采集…</div></div>
         </div>
       </section>
 
@@ -2397,7 +2434,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
       <section class="view" id="v-conv">
         <div class="conv-bar">
           <span class="sub" id="convSyncInfo">上次同步：-</span>
-          <button class="btn sm primary" id="convSyncBtn" onclick="convSyncNow()" title="把 DSH / WorkBuddy 的新对话收进来并入库；不开页面时每 3 分钟自动跑一次">⟳ 立即同步</button>
+          <button class="btn sm primary" id="convSyncBtn" onclick="convSyncNow()" title="把 DSH / WorkBuddy / 豆包的新对话收进来并入库；不开页面时按系统设置里的自动间隔跑">⟳ 立即同步</button>
         </div>
         <div class="conv-tabs" id="convTabs"></div>
         <div class="conv-layout">
@@ -2422,6 +2459,14 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
               <button class="btn primary" onclick="doSearch()">检索</button>
             </div>
             <div style="font-size:10.5px;color:var(--dim2)">返回原文片段与来源文档，按语义相关度排序。检索结果可直接用于智能写作。</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;align-items:center">
+              <span style="font-size:10.5px;color:var(--dim2)">示例：</span>
+              <button class="btn sm" data-q="全量数据贯通的技术要求" onclick="searchRun(this.dataset.q)">全量数据贯通的技术要求</button>
+              <button class="btn sm" data-q="数据同步与调度系统" onclick="searchRun(this.dataset.q)">数据同步与调度系统</button>
+              <button class="btn sm" data-q="先别关弹窗" onclick="searchRun(this.dataset.q)">先别关弹窗</button>
+              <span style="margin-left:auto;font-size:10.5px;color:var(--dim2)">范围：全部知识库（私有文档 / 对话 / 采集库）</span>
+            </div>
+            <div id="searchHist" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;align-items:center"></div>
           </div>
           <div id="sres"></div>
         </div>
@@ -2475,7 +2520,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 /* =====================================================================
    全局状态与工具
    ===================================================================== */
-const TITLES={agent:['智能写作','AI 写作 · 审稿'],dash:['知识概览','Knowledge Overview'],docs:['文档管理','原始文件 · Raw Files'],wiki:['Wiki知识库','知识库列表 · Libraries'],graph:['知识图谱','Knowledge Graph'],eval:['评估与优化','Quality & Evaluation'],settings:['系统设置','System Settings'],conv:['对话记录','Conversation Archive'],extlib:['外部采集库','External Collection'],search:['语义检索','Semantic Search'],nebula:['知识图谱','Knowledge Graph · Nebula']};
+const TITLES={agent:['智能写作','AI 写作 · 审稿'],dash:['知识概览','Knowledge Overview'],docs:['文档管理','原始文件 · Raw Files'],wiki:['Wiki 知识库','知识库列表 · Libraries'],graph:['知识图谱','Knowledge Graph'],eval:['评估与优化','Quality & Evaluation'],settings:['系统设置','System Settings'],conv:['对话记录','Conversation Archive'],extlib:['外部采集库','External Collection'],search:['语义检索','Semantic Search'],nebula:['知识图谱','Knowledge Graph · Nebula']};
 const COLORS={source:'#cf8fa6',entity:'#79b9e6',concept:'#86cfae',conversation:'#ddc38c',decision:'#a99ae8',idea:'#dda78a'};
 const TYPE_NAMES={source:'文档',entity:'实体',concept:'概念',conversation:'对话',decision:'决策',idea:'想法'};
 const TYPE_ICONS={source:'▤',entity:'◈',concept:'◇',conversation:'◷',decision:'◆',idea:'✦'};
@@ -2528,7 +2573,13 @@ function setSubOpen(open){
 function settingsNav(){
   const el=document.querySelector('.nav-item[data-page=settings]');
   if(CURRENT_PAGE!=='settings'){setSubOpen(true);go('settings',el);return;}
+  /* 手机：第二次点不要把分项收起+关抽屉（用户会找不到刚才那一节）；桌面保留折叠 */
+  if(window.innerWidth<=900){setSubOpen(true);return;}
   setSubOpen(!SET_SUB_OPEN);
+}
+function renderSetMobileNav(){
+  const box=$('setMobileNav');if(!box)return;
+  box.innerHTML=SET_SECS.map(([k,n])=>`<button class="set-mnav-item ${k===SET_SEC?'active':''}" onclick="setSec('${k}',1)">${esc(n)}</button>`).join('');
 }
 /* 切到某一节：k = data-sec。expand=1 时顺手展开分项（点子项时用） */
 function setSec(k,expand){
@@ -2544,6 +2595,7 @@ function setSec(k,expand){
   if(vs)vs.classList.toggle('no-toolbar',k==='collect'||k==='dirsync');
   const act=document.querySelector('#setSubNav .nav-sub-item.active');
   if(act&&act.scrollIntoView)act.scrollIntoView({block:'nearest'});
+  renderSetMobileNav();
   const t=SET_SECS.filter(x=>x[0]===k)[0]||SET_SECS[0];
   const ps=$('pageSub'); if(ps)ps.textContent=t[1];
   const ca=$('contentArea'); if(ca)ca.scrollTop=0;
@@ -2564,13 +2616,24 @@ function pct(a,b){b=Number(b||0);if(!b)return 0;return Math.max(0,Math.min(100,M
 function bytes(n){n=Number(n||0);if(n>=1048576)return (n/1048576).toFixed(1)+' MB';if(n>=1024)return Math.round(n/1024)+' KB';return n+' B';}
 function relTime(s){if(!s)return '-';return String(s).length>16?String(s).slice(5,16):String(s);}
 function toast(msg,type='ok'){const w=$('toastWrap');const d=document.createElement('div');d.className='toast '+type;d.textContent=msg;w.appendChild(d);setTimeout(()=>{d.style.opacity='0';d.style.transform='translateX(10px)';d.style.transition='.2s';setTimeout(()=>d.remove(),220)},3200);}
+const _API_INFLIGHT=new Map();
 async function api(path,opts={}){
   if(typeof path==='string'&&path.charAt(0)==='/'&&KB_BASE&&path.indexOf(KB_BASE+'/')!==0) path=KB_BASE+path;
-  const r=await fetch(path,opts);
-  let d=null;try{d=await r.json();}catch(e){d={ok:false,error:'回包不是合法 JSON（多半是等待太久被中间网关截断，重试一次即可）'};}
-  if(!r.ok){throw new Error(d.error||('HTTP '+r.status));}
-  if(d&&d.ok===false){throw new Error(d.error||'请求失败');}
-  return d;
+  const method=String(opts.method||'GET').toUpperCase();
+  const key=(method==='GET'&&!opts.body)?path:null;
+  if(key&&_API_INFLIGHT.has(key))return _API_INFLIGHT.get(key);
+  const p=(async()=>{
+    const r=await fetch(path,opts);
+    let d=null;try{d=await r.json();}catch(e){d={ok:false,error:'回包不是合法 JSON（多半是等待太久被中间网关截断，重试一次即可）'};}
+    if(!r.ok){throw new Error(d.error||('HTTP '+r.status));}
+    if(d&&d.ok===false){throw new Error(d.error||'请求失败');}
+    return d;
+  })();
+  if(key){
+    _API_INFLIGHT.set(key,p);
+    p.then(()=>_API_INFLIGHT.delete(key),()=>_API_INFLIGHT.delete(key));
+  }
+  return p;
 }
 function debounce(fn,ms=300){let t;return function(...a){clearTimeout(t);t=setTimeout(()=>fn.apply(this,a),ms);};}
 function animateNum(el, from, to, dur){
@@ -2587,7 +2650,7 @@ function animateNum(el, from, to, dur){
 
 function setText(id,v){const e=$(id);if(e)e.textContent=v;}
 /* 服务健康：显示在顶栏「实时同步」胶囊上（左下角只留版权，不再放统计块） */
-function setTopLive(ok){const b=$('liveBox');if(!b)return;b.classList.toggle('bad',!ok);setText('liveTxt',ok?'实时同步':'服务连接失败');}
+function setTopLive(ok){const b=$('liveBox');if(!b)return;b.classList.toggle('bad',!ok);setText('liveTxt',ok?'服务正常':'服务连接失败');}
 
 /* =====================================================================
    导航
@@ -2628,7 +2691,7 @@ function go(id,el){
   if(id==='eval')loadEval();
   if(id==='settings'){setSubOpen(true);setSec(SET_SEC,0);loadSettings();}
   if(id==='conv')loadConvPage();
-  if(id==='dash')loadDashboard();
+  if(id==='dash'){loadStats();loadDashboard();loadIngestProgress();}
 }
 function refreshPage(){
   const id=CURRENT_PAGE;
@@ -2646,18 +2709,27 @@ function refreshPage(){
 /* =====================================================================
    全局统计 / 侧栏 / 工作台
    ===================================================================== */
+function setStatsUnavailable(err){
+  ['kDoc','kNode','kEdge','kConv'].forEach(id=>setText(id,'—'));
+  setText('kDocTrend','统计暂不可用');setText('kNodeTrend','—');setText('kEdgeTrend','—');setText('kConvTrend','—');
+  setText('kDocSub','统计数据读取失败，稍后自动重试');setText('docRate','—');
+  setText('navDocCnt','—');setText('navWikiCnt','—');
+  if(err)console.warn('stats unavailable',err);
+}
 async function loadStats(){
   try{
     S=await api('/api/stats');
-    setText('navDocCnt',nfmt(S.docs));
+    /* 用户看到的「文档」= 有效资料（inventory），不是 LanceDB 来源数（含对话来源）。
+       docs 字段保留在接口里给检索/运维用；这里不能直接拿来当文档总数。 */
+    setText('navDocCnt',nfmt(S.workdocs));
     setText('navWikiCnt',nfmt(NAV_WIKI_TOTAL||S.kpages||0));
-    tickNum('kDoc', S.docs||0);
+    tickNum('kDoc', S.workdocs||0);
     tickNum('kNode', S.nodes||0);
     tickNum('kEdge', S.edges||0);
     tickNum('kConv', S.conv_msgs||0);
     const ds=S.doc_status||{};
-    const _done=(ds.completed||0), _notYet=Math.max(0,(S.docs||0)-_done);
-    setText('kDocTrend', _done+' 已入库'+(_notYet?(' · '+_notYet+' 未入库'):''));
+    const _done=(ds.completed||0), _notYet=(ds.pending||0)+(ds.processing||0);
+    setText('kDocTrend', _done+' 已入库'+(_notYet?(' · '+_notYet+' 待处理'):''));
     setText('kDocSub','共 '+nfmt(S.workdocs)+' 份有效资料');
     setText('kNodeTrend',(S.types&&S.types.entity||0)+' 实体');
     setText('kEdgeTrend',((S.edges/Math.max(S.nodes,1)).toFixed(2))+' 边/节点');
@@ -2668,7 +2740,7 @@ async function loadStats(){
     renderPipeline();
   }catch(e){
     setTopLive(false);
-    console.warn(e);
+    setStatsUnavailable(e);
   }
 }
 
@@ -2826,20 +2898,20 @@ function tickNum(id, newVal){
 let _rateSample = null;
 function updateRate(){
   const now = Date.now();
-  const cur = { docs: S.docs||0, nodes: S.nodes||0, edges: S.edges||0, kp: S.kpages||0 };
+  const cur = { docs: S.workdocs||0, nodes: S.nodes||0, edges: S.edges||0, kp: S.kpages||0 };
   if(_rateSample){
     const dt = (now - _rateSample.t)/60000; // 分钟
     if(dt > 0.02){
       const dDoc = (cur.docs - _rateSample.docs)/dt;
       const dNode = (cur.nodes - _rateSample.nodes)/dt;
       const dKp = (cur.kp - _rateSample.kp)/dt;
-      const fmt = (v)=> v>0.05 ? '+'+v.toFixed(1)+'/分' : '实时同步中';
+      const fmt = (v)=> v>0.05 ? '+'+v.toFixed(1)+'/分' : '暂无新增';
       const r = $('docRate');
       if(r){
         const parts=[];
         if(dKp>0.05) parts.push('知识页 +'+dKp.toFixed(1)+'/分');
         if(dNode>0.05) parts.push('节点 +'+dNode.toFixed(0)+'/分');
-        r.textContent = parts.length ? parts.join(' · ') : '实时同步中';
+        r.textContent = parts.length ? parts.join(' · ') : '暂无新增';
       }
     }
   }
@@ -2971,7 +3043,7 @@ async function loadRecentConv(){
   try{
     const d=await api('/api/conversations');
     const days=(d.days||[]).slice(0,6);
-    $('recentConv').innerHTML=days.map(x=>`<div class="recent-item" onclick="go('conv',document.querySelector('[data-page=conv]'));setTimeout(()=>openConvDay('${x.day}'),120)"><span class="mini-dot" style="background:#ffd43b"></span><span class="nm">${esc(x.day)} · ${esc((x.preview&&x.preview[0]&&x.preview[0].text||'无预览').slice(0,28))}</span><span class="tm">${x.count}</span></div>`).join('')||'<div class="empty">暂无对话</div>';
+    $('recentConv').innerHTML=days.map(x=>`<div class="recent-item" onclick="go('conv',document.querySelector('[data-page=conv]'));setTimeout(()=>openConvDay('${x.day}'),120)"><span class="mini-dot" style="background:#ffd43b"></span><span class="nm">${esc(x.day)} · ${esc(stripMD((x.preview&&x.preview[0]&&x.preview[0].text)||'无预览').slice(0,28))}</span><span class="tm">${x.count}</span></div>`).join('')||'<div class="empty">暂无对话</div>';
   }catch(e){$('recentConv').innerHTML='<div class="empty">加载失败</div>';}
 }
 function openDocFromDash(path){fsOpenAt(path||'');}
@@ -3038,10 +3110,10 @@ async function refreshFsCounts(){
   try{
     const d=await api('/api/docs?limit=1');
     FS.counts=d.counts||{};
-    setText('navDocCnt',nfmt(d.total||0));
     const c=FS.counts;
-    const pill=(k,label)=>`<div class="pill ${FS.status===k?'active':''}" data-s="${k}" onclick="setDocStatus('${k}',this)">${label}<span class="n">${nfmt(c[k]||0)}</span></div>`;
     const sum=(c.completed||0)+(c.processing||0)+(c.pending||0)+(c.failed||0);
+    setText('navDocCnt',nfmt(d.workdocs_total||sum));
+    const pill=(k,label)=>`<div class="pill ${FS.status===k?'active':''}" data-s="${k}" onclick="setDocStatus('${k}',this)">${label}<span class="n">${nfmt(c[k]||0)}</span></div>`;
     const all=`<div class="pill ${FS.status===''?'active':''}" data-s="" onclick="setDocStatus('',this)">全部<span class="n">${nfmt(d.workdocs_total||sum||d.total||0)}</span></div>`;
     $('docStatusPills').innerHTML=all+pill('completed','已完成')+pill('processing','处理中')+pill('pending','待处理')+pill('failed','异常');
   }catch(e){}
@@ -3071,7 +3143,7 @@ function fsRender(){
         <td><div class="doc-name-cell"><div class="doc-ico fs-ico-dir">▣</div><div style="min-width:0"><div class="doc-name">${esc(x.name)}</div><div class="doc-path">${x.files} 个文件</div></div></div></td>
         <td><span class="tag gray">目录</span></td>
         <td><span style="font-size:10px;color:#7d93ad">${fsBytes(x.size)}</span></td>
-        <td><span style="font-size:10px;color:#526a82">—</span></td>
+        <td><span style="font-size:10px;color:#7d93ad">—</span></td>
         <td><span style="font-size:10px;color:#7d93ad">${esc((x.updated||'').slice(0,16))}</span></td>
         <td style="white-space:nowrap">
           <button class="btn sm" onclick="event.stopPropagation();fsEnter('${fsEnc(x.path)}')">进入</button>
@@ -3094,8 +3166,8 @@ function fsRender(){
         <td><span class="tag ${r.ext==='pdf'?'red':r.ext==='docx'?'':'gray'}">${esc(r.type)}</span></td>
         <td><span style="font-size:10px;color:#7d93ad">${esc(r.size_text)}</span></td>
         <td><div class="status-cell"><div class="status-line"><span class="dot" style="background:${st.color}"></span><span style="color:${st.color}" title="${esc(r.status_note||'')}">${st.label}</span>${arc
-          ?'<span style="margin-left:auto;color:#526a82;font-size:9px">不入库</span>'
-          :`<span style="margin-left:auto;color:#526a82;font-size:9px">${r.progress||0}%</span>`}</div>${arc?'':`<div class="status-track"><div class="status-fill" style="width:${r.progress||0}%;background:${st.color}"></div></div>`}</div></td>
+          ?'<span style="margin-left:auto;color:#7d93ad;font-size:9px">不入库</span>'
+          :`<span style="margin-left:auto;color:#7d93ad;font-size:9px">${r.progress||0}%</span>`}</div>${arc?'':`<div class="status-track"><div class="status-fill" style="width:${r.progress||0}%;background:${st.color}"></div></div>`}</div></td>
         <td><span style="font-size:10px;color:#7d93ad">${esc((r.updated||'').slice(0,16))}</span></td>
         <td style="white-space:nowrap">${act}
           <button class="btn sm" data-fsact="rename" data-p="${esc(r.path)}" data-name="${esc(r.name)}">改名</button>
@@ -3564,7 +3636,7 @@ async function fsMkdirDo(){
 function fsRename(path,name){
   const oldName=name||path.split('/').pop();
   openModal('重命名',`
-    <div style="font-size:11px;color:#526a82;margin-bottom:8px">${esc(path)}</div>
+    <div style="font-size:11px;color:#7d93ad;margin-bottom:8px">${esc(path)}</div>
     <input class="input" id="fsRename" value="${esc(oldName)}" style="width:100%" onkeydown="if(event.key==='Enter')fsRenameDo('${fsEnc(path)}')">`,
     [{t:'保存',cls:'primary',fn:()=>fsRenameDo(fsEnc(path))}]);
   setTimeout(()=>{const el=$('fsRename');if(el){el.focus();el.select();}},80);
@@ -3590,9 +3662,9 @@ async function fsMovePicker(paths,to){
   const crumb=(d.trail||[]).map(t=>`<a onclick="fsMovePicker(${JSON.stringify(paths).replace(/"/g,'&quot;')},'${fsEnc(t.path)}')" style="color:#93a9c0;cursor:pointer">${esc(t.name)}</a>`).join(' / ');
   openModal('移动到…',`
     <div style="font-size:11.5px;color:#9db2c8;margin-bottom:9px">${esc(String(paths.length))} 项 · 目标：<b style="color:#fff">${esc(d.path||'文档库')}</b></div>
-    <div style="font-size:11px;color:#526a82;margin-bottom:9px">${crumb}</div>
+    <div style="font-size:11px;color:#7d93ad;margin-bottom:9px">${crumb}</div>
     <div style="max-height:320px;overflow:auto;border:1px solid rgba(255,255,255,.06);border-radius:8px">
-      ${dirs.length?dirs.map(x=>`<div style="padding:8px 11px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.04);font-size:12px;color:#cfe0f2" onmouseover="this.style.background='rgba(77,171,247,.08)'" onmouseout="this.style.background=''" onclick="fsMovePicker(${JSON.stringify(paths).replace(/"/g,'&quot;')},'${fsEnc(x.path)}')">▣ ${esc(x.name)} <span style="color:#526a82;font-size:10px">${x.files}</span></div>`).join(''):'<div style="padding:16px;text-align:center;color:#526a82;font-size:11.5px">这里没有子目录</div>'}
+      ${dirs.length?dirs.map(x=>`<div style="padding:8px 11px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.04);font-size:12px;color:#cfe0f2" onmouseover="this.style.background='rgba(77,171,247,.08)'" onmouseout="this.style.background=''" onclick="fsMovePicker(${JSON.stringify(paths).replace(/"/g,'&quot;')},'${fsEnc(x.path)}')">▣ ${esc(x.name)} <span style="color:#7d93ad;font-size:10px">${x.files}</span></div>`).join(''):'<div style="padding:16px;text-align:center;color:#7d93ad;font-size:11.5px">这里没有子目录</div>'}
     </div>`,
     [{t:'移到这里',cls:'primary',fn:()=>fsMoveDo(paths,d.path||'')}]);
 }
@@ -3665,10 +3737,10 @@ function renderDupes(){
       <span><b>${nfmt(d.group_total||0)}</b> 组重复</span>
       <span>建议清理 <b style="color:#ff9b9b">${nfmt(totalRemove)}</b> 份</span>
       <span>可回收 <b style="color:#ffc078">${fsBytes(d.reclaim||0)}</b></span>
-      <span style="color:#526a82">比对 ${nfmt((d.scan||{}).files||0)} 个文件${d.cached?'（缓存）':''}</span>
+      <span style="color:#7d93ad">比对 ${nfmt((d.scan||{}).files||0)} 个文件${d.cached?'（缓存）':''}</span>
     </div>
     <div class="dupe-list" id="dupeList">
-      ${groups.length?groups.map((g,i)=>renderDupeGroup(i)).join(''):`<div class="dupe-empty">${esc(dupeScopeText())} 里没有发现重复文件 👍</div>`}
+      ${groups.length?groups.map((g,i)=>renderDupeGroup(i)).join(''):`<div class="dupe-empty">${esc(dupeScopeText())} 里没有发现重复文件</div>`}
     </div>
     <div class="dupe-foot">
       ${d.groups&&d.groups.length>groups.length?`<button class="btn sm" onclick="DUPES.page++;renderDupes()">显示更多（${groups.length}/${d.groups.length}）</button>`:''}
@@ -3710,7 +3782,7 @@ function renderDupeGroup(i){
       ${g.safe?'':'<span class="tag orange">需你确认</span>'}
       <b style="color:#dbe9f7">${esc(g.title||'')}</b>
       <span>${esc(g.size_text||'')}</span>
-      <span style="color:#526a82">可回收 ${fsBytes(g.reclaim||0)}</span>
+      <span style="color:#7d93ad">可回收 ${fsBytes(g.reclaim||0)}</span>
       <span style="flex:1"></span>
       <button class="btn sm" onclick="dupeAdoptGroup(${i})">采纳本组</button>
     </div>
@@ -3784,7 +3856,7 @@ function docDelete(paths){
   const list=paths.slice(0,8).map(p=>`<div style="font-size:11px;color:#9db2c8;line-height:1.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">· ${esc(p)}</div>`).join('');
   openModal('删除 '+paths.length+' 项',`
     <div style="font-size:12px;line-height:1.9;color:#c9dcee">不管选哪种，都会删掉它们的<b>向量块</b>、<b>知识页</b>和<b>编译状态</b>，之后检索/问答不再命中。</div>
-    <div style="margin:10px 0;padding:10px 12px;background:rgba(255,255,255,.025);border-radius:8px;max-height:180px;overflow:auto">${list}${paths.length>8?`<div style="font-size:10.5px;color:#526a82;margin-top:6px">…等共 ${paths.length} 项</div>`:''}</div>
+    <div style="margin:10px 0;padding:10px 12px;background:rgba(255,255,255,.025);border-radius:8px;max-height:180px;overflow:auto">${list}${paths.length>8?`<div style="font-size:10.5px;color:#7d93ad;margin-top:6px">…等共 ${paths.length} 项</div>`:''}</div>
     <div style="margin-top:8px;padding:9px 12px;background:rgba(255,169,77,.09);border-left:3px solid var(--orange);border-radius:0 8px 8px 0;font-size:11px;line-height:1.8;color:#e8c69a">第一种只清知识库、<b>原始文件留在磁盘</b>（可在「已下架」里恢复）；第二种连磁盘文件一起删，<b>不可恢复</b>。</div>`,
     [{t:'只清知识库（留文件）',cls:'primary',fn:()=>doDocDelete(paths,false)},
      {t:'删文件并清知识库',cls:'danger',fn:()=>doDocDelete(paths,true)}]);
@@ -3808,18 +3880,18 @@ async function docShowUnlisted(){
   const rows=d.rows||[];
   UNLIST_ROWS=rows;
   const body=rows.length?rows.map((r,i)=>`<tr>
-      <td style="padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.05);max-width:520px"><div style="font-size:11.5px;color:#dbe9f7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</div><div style="font-size:9.5px;color:#526a82;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.source)}</div></td>
+      <td style="padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.05);max-width:520px"><div style="font-size:11.5px;color:#dbe9f7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</div><div style="font-size:9.5px;color:#7d93ad;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.source)}</div></td>
       <td style="padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.05);font-size:10px;color:#7d93ad;white-space:nowrap">${esc((r.at||'').slice(5,16))}</td>
       <td style="padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.05);font-size:10px;white-space:nowrap;color:${r.file_exists?'#8ee6a0':'#ff9b9b'}">${r.file_exists?'文件在':'文件已删'}</td>
       <td style="padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.05);text-align:right"><button class="btn sm" onclick="docRestoreOne(${i})">恢复</button></td>
-    </tr>`).join(''):'<tr><td colspan="4" style="padding:22px;text-align:center;color:#526a82;font-size:12px">没有已下架的文档</td></tr>';
+    </tr>`).join(''):'<tr><td colspan="4" style="padding:22px;text-align:center;color:#7d93ad;font-size:12px">没有已下架的文档</td></tr>';
   openModal('已下架文档（'+rows.length+'）',`
     <div style="font-size:11.5px;line-height:1.85;color:#9db2c8;margin-bottom:10px">这些来源已从知识库移出、不再被检索问答命中。<b style="color:#c9dcee">恢复</b>只是把它们从「下架名单」里拿掉，下一轮入库（≤15 分钟）会重新解析收录；文件已被删除的恢复不了。</div>
     <div style="max-height:420px;overflow:auto;border:1px solid rgba(255,255,255,.05);border-radius:9px">
       <table style="width:100%;border-collapse:collapse"><thead><tr style="background:rgba(255,255,255,.03)">
-        <th style="text-align:left;padding:7px 8px;font-size:10.5px;color:#526a82;font-weight:500">文档</th>
-        <th style="text-align:left;padding:7px 8px;font-size:10.5px;color:#526a82;font-weight:500">下架时间</th>
-        <th style="text-align:left;padding:7px 8px;font-size:10.5px;color:#526a82;font-weight:500">文件</th>
+        <th style="text-align:left;padding:7px 8px;font-size:10.5px;color:#7d93ad;font-weight:500">文档</th>
+        <th style="text-align:left;padding:7px 8px;font-size:10.5px;color:#7d93ad;font-weight:500">下架时间</th>
+        <th style="text-align:left;padding:7px 8px;font-size:10.5px;color:#7d93ad;font-weight:500">文件</th>
         <th></th></tr></thead><tbody>${body}</tbody></table></div>`,[]);
 }
 async function docRestoreOne(i){
@@ -3839,12 +3911,12 @@ async function openDocDetail(path){
   const st=STATUS[r.status]||{label:r.status,color:'#7d93ad'};
   openModal('文档详情 · '+r.name,`
     <div style="display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:11.5px;line-height:1.7">
-      <span style="color:#526a82">完整路径</span><span class="mono" style="font-size:10px;word-break:break-all">${esc(r.path)}</span>
-      <span style="color:#526a82">类型 / 大小</span><span>${esc(r.type)} · ${esc(r.size_text)}</span>
-      <span style="color:#526a82">业务域</span><span>${esc(r.domain||'-')}</span>
-      <span style="color:#526a82">更新时间</span><span>${esc(r.updated)}</span>
-      <span style="color:#526a82">状态</span><span style="color:${st.color}">${st.label} · ${r.progress||0}%<br><span style="color:#7d93ad;font-size:10.5px">${esc(r.status_note||'')}</span></span>
-      <span style="color:#526a82">知识页</span><span>${r.kpage?`<a href="javascript:openWikiById('${esc(r.kpage.id)}')">${esc(r.kpage.title)}</a>`:'未生成'}</span>
+      <span style="color:#7d93ad">完整路径</span><span class="mono" style="font-size:10px;word-break:break-all">${esc(r.path)}</span>
+      <span style="color:#7d93ad">类型 / 大小</span><span>${esc(r.type)} · ${esc(r.size_text)}</span>
+      <span style="color:#7d93ad">业务域</span><span>${esc(r.domain||'-')}</span>
+      <span style="color:#7d93ad">更新时间</span><span>${esc(r.updated)}</span>
+      <span style="color:#7d93ad">状态</span><span style="color:${st.color}">${st.label} · ${r.progress||0}%<br><span style="color:#7d93ad;font-size:10.5px">${esc(r.status_note||'')}</span></span>
+      <span style="color:#7d93ad">知识页</span><span>${r.kpage?`<a href="javascript:openWikiById('${esc(r.kpage.id)}')">${esc(r.kpage.title)}</a>`:'未生成'}</span>
     </div>
     <div style="margin-top:14px;padding:10px 12px;background:rgba(255,255,255,.025);border-radius:8px;font-size:10.5px;color:#7d93ad">${r.status==='failed'?'该文档多次解析失败，可点「重新处理」触发 OCR 兜底。':'文档已纳入知识流水线。'}</div>`,
     r.status==='failed'?[{t:'重新处理',cls:'primary',fn:()=>{closeModal();reprocessDoc(r.path);}}]
@@ -3854,7 +3926,7 @@ async function reprocessDoc(path){
   if(!confirm('重新解析该异常文档？后台将尝试 OCR 兜底并生成知识页，可能耗时数分钟。'))return;
   try{
     const r=await api('/api/reprocess',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});
-    toast(`已提交重新处理（PID ${r.pid}），完成后刷新查看`,'ok');
+    toast('已提交重新处理，完成后刷新查看','ok');
   }catch(e){toast('提交失败：'+e.message,'err');}
 }
 async function fsOpenAt(path){
@@ -3892,13 +3964,17 @@ async function loadLibraries(){
 function renderLibGrid(){
   $('libInner').style.display='none';
   $('libGrid').style.display='grid';
-  if(!LIBS.length){$('libGrid').innerHTML='<div class="empty"><span class="ico">▥</span>暂无知识库</div>';return;}
+  if(!LIBS.length){
+    $('libGrid').innerHTML='<div class="empty"><span class="ico">▥</span>还没有知识库<br><button class="btn sm primary" style="margin-top:10px" onclick="go(\'docs\',document.querySelector(\'[data-page=docs]\'))">去文档管理加资料</button> <button class="btn sm" style="margin-top:10px" onclick="location.href=\'/?page=settings#dirsync\'">配置目录同步</button></div>';
+    return;
+  }
   $('libGrid').innerHTML=LIBS.map(l=>{
     const m=LIB_META[l.key]||{icon:'▥',cls:'',sub:''};
     const dt=l.detail||{};
     let pills='';
     if(l.key==='private'){
       pills=`<span class="lib-pill">已完成 ${nfmt(dt.completed||0)}</span>`;
+      if(dt.kpage_covered!==undefined)pills+=`<span class="lib-pill">知识页 ${nfmt(dt.kpage_covered)}/${nfmt(l.docs)}</span>`;
       if(dt.pending)pills+=`<span class="lib-pill warn">待处理 ${nfmt(dt.pending)}</span>`;
       if(dt.failed)pills+=`<span class="lib-pill warn">异常 ${nfmt(dt.failed)}</span>`;
     }else if(LIB_EXT_KEY(l.key)){
@@ -3940,13 +4016,13 @@ async function openLib(key){
   $('libGrid').style.display='none';
   $('libInner').style.display='block';
   setText('libName',item.name);
-  setText('libMeta',`${nfmt(item.docs)} 文档 · ${nfmt(item.chunks)} 知识块 · ${nfmt(item.pages)} 页面`);
+  setText('libMeta',`${nfmt(item.docs)} ${key==='conv'?'天':'文档'} · ${nfmt(item.chunks)} ${key==='conv'?'条消息':'知识块'} · ${nfmt(item.pages)} 页面`);
   $('libActs').innerHTML=`
     <button class="btn sm" onclick="libRefresh('${key}','update')">${LIB_EXT_KEY(key)?'立即采集':'LLM 更新'}</button>
     ${(key==='private'||key==='conv')?`<button class="btn sm" onclick="libRefresh('${key}','links')" title="让 LLM 重新梳理页面之间的关联关系">重建关联</button>`:''}
     ${key==='private'?`<button class="btn sm" onclick="go('docs',document.querySelector('[data-page=docs]'))">文档增删</button>`:''}
     ${key==='work'?`<button class="btn sm" onclick="loadLibWork()">刷新</button>`:''}
-    ${LIB_EXT_KEY(key)?`<button class="btn sm" onclick="go('extlib',document.querySelector('[data-page=extlib]'))">采集设置与审核</button>`:''}`;
+    ${LIB_EXT_KEY(key)?`<button class="btn sm" onclick="go('extlib',document.querySelector('[data-page=extlib]'))">网络采集与审核</button>`:''}`;
   if(key==='private')await loadLibPrivate();
   else if(key==='work')await loadLibWork();
   else if(LIB_EXT_KEY(key))await loadLibExt(key);
@@ -4031,7 +4107,7 @@ async function showWorkDoc(id){
       <div class="wiki-meta"><span class="tag yellow">${kindTxt}</span>
         <span class="tag">${nfmt(doc.chars||0)} 字</span>
         <span class="tag">${nfmt(doc.chunks||0)} 知识块</span>
-        <span style="font-size:10px;color:#526a82">${esc(doc.created||'')}</span></div>
+        <span style="font-size:10px;color:#7d93ad">${esc(doc.created||'')}</span></div>
       <div class="wiki-summary">${esc(page.summary||'（暂无摘要）')}</div>
       ${points?`<div class="sec-title">正文要点（${(page.points||[]).length}）</div>${points}`:''}
       <div class="sec-title">关联关系</div>
@@ -4100,7 +4176,7 @@ async function showExtDoc(id){
         ${safeUrl(doc.source_url)?`<div>原文链接：<a href="${esc(safeUrl(doc.source_url))}" target="_blank" rel="noopener" style="color:var(--cyan)">${esc(safeUrl(doc.source_url))}</a></div>`:''}
         <div>入库时间：<b>${esc((doc.ingested_at||'').replace('T',' '))}</b></div>
         <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn sm" onclick="go('extlib',document.querySelector('[data-page=extlib]'))">去采集设置 / 审核</button>
+          <button class="btn sm" onclick="go('extlib',document.querySelector('[data-page=extlib]'))">去网络采集 / 审核</button>
         </div>
       </div>`;
     $('wikiMain').scrollTop=0;
@@ -4140,7 +4216,7 @@ async function showConvDay(day){
       <h2 class="wiki-title">${esc(day)} 的对话</h2>
       <div class="wiki-meta"><span class="tag">${rows.length} 条消息</span>
         ${Object.entries(d.counts||{}).map(([k,v])=>`<span class="tag">${esc(CN_SRC[k]||k)} ${v}</span>`).join('')}</div>
-      ${rows.map(m=>`<div class="point-card"><div class="point-hd"><div class="point-num" style="background:rgba(134,207,174,.14);color:#86cfae">${esc((CN_SRC[m.source]||m.sender||'?').slice(0,1))}</div><div style="min-width:0;flex:1"><div style="font-size:10px;color:#526a82;margin-bottom:3px">${esc(CN_SRC[m.source]||m.sender||'')} · ${esc(m.role||'')} · ${esc((m.time||'').slice(11,19))}</div><div class="point-text">${esc(m.text||'')}</div></div></div></div>`).join('')||'<div class="empty">该天没有消息</div>'}
+      ${rows.map(m=>`<div class="point-card"><div class="point-hd"><div class="point-num" style="background:rgba(134,207,174,.14);color:#86cfae">${esc((CN_SRC[m.source]||m.sender||'?').slice(0,1))}</div><div style="min-width:0;flex:1"><div style="font-size:10px;color:#7d93ad;margin-bottom:3px">${esc(CN_SRC[m.source]||m.sender||'')} · ${esc(m.role||'')} · ${esc((m.time||'').slice(11,19))}</div><div class="point-text conv-md">${convMD(m.text||'')}</div></div></div></div>`).join('')||'<div class="empty">该天没有消息</div>'}
       <div class="wiki-foot"><div>归档位置：<span class="mono" style="font-size:10px">data/conversations/${esc(day)}.json</span></div></div>`;
     $('wikiMain').scrollTop=0;
   }catch(e){$('wikiMain').innerHTML=`<div class="empty">读取失败：${esc(e.message)}</div>`;}
@@ -4174,7 +4250,7 @@ function showKPage(id){
       <span class="tag yellow">${esc(p.category||'其他')}</span>
       ${(p.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}
       ${q.score!=null?`<span class="quality-ring"><i></i>质量 ${q.score} 分</span>`:''}
-      <span style="font-size:10px;color:#526a82">生成于 ${esc((p.created||'').replace('T',' ').slice(0,16))}</span>
+      <span style="font-size:10px;color:#7d93ad">生成于 ${esc((p.created||'').replace('T',' ').slice(0,16))}</span>
     </div>
     <div class="wiki-summary">${esc(p.summary||'暂无摘要')}</div>
     <div class="sec-title">知识要点（${(p.points||[]).length} 条）</div>
@@ -4357,7 +4433,7 @@ function updateGraphStats(){
   const REL_COLORS={mentions:'#6092ba','包含':'#5696c4','负责':'#5cba96','属于':'#c4b078','实施':'#8a7cc4','依据':'#c48a68','引用':'#be849c',related:'#6ed6be',same_as:'#ffd678',co_occur:'#b08cff'};
   const ec={};GDATA.edges.forEach(e=>{ec[e.type||'related']=(ec[e.type||'related']||0)+1;});
   const top=Object.entries(ec).sort((a,b)=>b[1]-a[1]).slice(0,8);
-  $('legendRels').innerHTML='<span class="legend-title">关系</span>'+top.map(([k,v])=>`<span class="legend-item"><i class="legend-line" style="background:${REL_COLORS[k]||'#5a7288'}"></i>${esc(REL_NAMES[k]||k)} <span style="color:#526a82">${nfmt(v)}</span></span>`).join('');
+  $('legendRels').innerHTML='<span class="legend-title">关系</span>'+top.map(([k,v])=>`<span class="legend-item"><i class="legend-line" style="background:${REL_COLORS[k]||'#5a7288'}"></i>${esc(REL_NAMES[k]||k)} <span style="color:#7d93ad">${nfmt(v)}</span></span>`).join('');
 }
 let GF={types:new Set(['source','entity','concept','conversation','decision','idea']),
         minDeg:0, focus:null, path:null, pick:[]};
@@ -6251,7 +6327,7 @@ async function openGraphDetail(nid){
     $('gdTitle').textContent=n.label||nid;
     $('gdSub').textContent=`${TYPE_NAMES[t]||t} · ${nid}`;
     const neighbors=(d.neighbors||[]).map(x=>`<div class="nb-item" data-nid="${esc(x.id)}" onclick="focusGraphNode('${esc(x.id)}')"><span class="dot" style="background:${graphColor(x.type)};width:5px;height:5px"></span><span class="nm">${esc(x.label||x.id)}</span><span class="rel">${esc(x.rel||'')}${x.dir==='in'?' ←':''}</span></div>`).join('');
-    const pages=(d.related_pages||[]).map(p=>`<div class="gd-page" onclick="openWikiById('${esc(p.id)}')">${esc(p.title||p.id)}<span style="color:#526a82;font-size:9px;margin-left:6px">${esc(p.category||'')}</span></div>`).join('');
+    const pages=(d.related_pages||[]).map(p=>`<div class="gd-page" onclick="openWikiById('${esc(p.id)}')">${esc(p.title||p.id)}<span style="color:#7d93ad;font-size:9px;margin-left:6px">${esc(p.category||'')}</span></div>`).join('');
     const rels=(d.rel_stat||[]).map(([k,v])=>`<span class="gd-chip">${esc(k)} ${v}</span>`).join('');
     const topics=(d.topics||[]).map(x=>`<span class="gd-chip" style="color:#8ee6a0">${esc(x)}</span>`).join('');
     const srcs=(d.source_docs||[]).map(x=>`<span class="gd-chip" style="color:#ff9b9b">${esc(String(x).slice(0,38))}</span>`).join('');
@@ -6743,7 +6819,7 @@ function renderAgentChat(){
       ? `<div class="msg-meta"><span style="color:#8bc9ff">${(m.data.outline||[]).length} 个章节</span><span>${(m.data.evidence||[]).length} 条证据</span><span>${(m.data.sources||[]).length} 份文档</span><span>${m.data.elapsed_ms||0} ms</span></div>`
       : (m.flow==='write'
         ? `<div class="msg-meta"><span style="color:#51cf66">六步流水线完成</span><span>${m.elapsed_ms||0} ms</span><span>${(m.trace||[]).length} 步</span>${(m.outputs&&Object.keys(m.outputs).length)?`<span>${Object.keys(m.outputs).length} 件交付物</span>`:''}</div>`
-        : `<div class="msg-meta">${m.insufficient?'<span style="color:#ffd43b">证据不足</span>':`<span style="color:#51cf66">置信度 ${m.confidence||0}%</span>`}<span>${m.elapsed_ms||0} ms</span><span>${(m.evidence||[]).length} 条证据</span>${m.cited&&m.cited.length?`<span>引用 ${m.cited.length} 处</span>`:''}</div>`);
+        : `<div class="msg-meta">${m.mode==='extractive'?'<span style="color:#ffd43b">模型未调用 · 原文摘录</span>':(m.insufficient?'<span style="color:#ffd43b">证据不足</span>':`<span style="color:#51cf66">置信度 ${m.confidence||0}%</span>`)}<span>${m.elapsed_ms||0} ms</span><span>${(m.evidence||[]).length} 条证据</span>${m.cited&&m.cited.length?`<span>引用 ${m.cited.length} 处</span>`:''}</div>`);
     return `<div class="msg ai"><div class="avatar">✦</div><div class="msg-body">${html}${meta}</div></div>`;
   }).join('');
   // 长回答别直接甩到最底部（那里是文件路径），把最后一条消息的顶部对到可视区上沿：
@@ -6945,11 +7021,11 @@ async function askAgent(){
     if(d&&d.async&&d.task_id)d=await pollAskJob(d.task_id);
     AGENT.messages=AGENT.messages.filter(m=>m.role!=='loading');
     if(d.error)throw new Error(d.error);
-    const msg={role:'ai',answer:d.answer,message:d.message,insufficient:d.insufficient,evidence:d.evidence||[],confidence:d.confidence||0,cited:d.cited||[],followups:d.followups||[],trace:d.trace||[],flow:d.flow||'ask',outputs:d.outputs||null,files:d.files||[],run_id:d.run_id||'',body:d.body||'',elapsed_ms:d.elapsed_ms||(Date.now()-t)};
+    const msg={role:'ai',answer:d.answer,message:d.message,insufficient:d.insufficient,evidence:d.evidence||[],confidence:d.confidence||0,cited:d.cited||[],followups:d.followups||[],trace:d.trace||[],flow:d.flow||'ask',mode:d.mode||'',outputs:d.outputs||null,files:d.files||[],run_id:d.run_id||'',body:d.body||'',elapsed_ms:d.elapsed_ms||(Date.now()-t)};
     AGENT.messages.push(msg);renderAgentChat();renderEvidence(d);renderTrace(d);
     if(d.flow==='write')toast('已按「'+(((d.workflow||{}).name)||'通用公文工作流')+'」出稿，终审'+((((d.workflow||{}).final||{}).verdict==='pass')?'通过':'未通过'),'ok');
     const hist=JSON.parse(localStorage.getItem('rag_agent_history')||'[]');
-    hist.unshift({q,time:new Date().toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}),answer:d.answer,message:d.message,insufficient:d.insufficient,evidence:d.evidence||[],confidence:d.confidence||0,trace:(d.trace||[]).map(x=>({name:x.name,status:x.status,ms:x.ms,detail:x.detail})),flow:d.flow||'ask',body:String(d.body||'').slice(0,30000),files:d.files||[],run_id:d.run_id||''});
+    hist.unshift({q,time:new Date().toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}),answer:d.answer,message:d.message,insufficient:d.insufficient,evidence:d.evidence||[],confidence:d.confidence||0,mode:d.mode||'',trace:(d.trace||[]).map(x=>({name:x.name,status:x.status,ms:x.ms,detail:x.detail})),flow:d.flow||'ask',body:String(d.body||'').slice(0,30000),files:d.files||[],run_id:d.run_id||''});
     localStorage.setItem('rag_agent_history',JSON.stringify(hist.slice(0,50)));
     loadAgentHistory();
     setText('agentElapsed',`本次 ${msg.elapsed_ms} ms`);
@@ -7139,7 +7215,7 @@ function newAgentChat(){
 }
 function restoreAgent(i){
   const h=AGENT.history[i];if(!h)return;
-  AGENT.messages=[{role:'user',text:h.q},{role:'ai',answer:h.answer,message:h.message,insufficient:h.insufficient,evidence:h.evidence,confidence:h.confidence,trace:h.trace||[],flow:h.flow||'ask',body:h.body||'',files:h.files||[],run_id:h.run_id||'',elapsed_ms:0}];
+  AGENT.messages=[{role:'user',text:h.q},{role:'ai',answer:h.answer,message:h.message,insufficient:h.insufficient,evidence:h.evidence,confidence:h.confidence,mode:h.mode||'',trace:h.trace||[],flow:h.flow||'ask',body:h.body||'',files:h.files||[],run_id:h.run_id||'',elapsed_ms:0}];
   renderAgentChat();renderEvidence({evidence:h.evidence||[]});renderTrace({trace:h.trace||[],flow:h.flow||'ask'});
 }
 
@@ -7181,17 +7257,17 @@ function renderRisks(risks){
   $('riskList').innerHTML=risks.map(r=>`<div class="risk-item"><span class="risk-lv ${r.level}">${lv[r.level]||r.level}</span><div class="risk-body"><div class="risk-title">${esc(r.title)}</div><div class="risk-desc">${esc(r.desc)}</div><div class="risk-action">建议：${esc(r.action)}</div></div></div>`).join('');
 }
 function renderFacts(f){
-  const items=[['文档总数',nfmt(f.docs)],['已入库',nfmt(f.ingested)],['已编译',nfmt(f.compiled)],['异常',nfmt(f.failed)],['待处理',nfmt(f.pending)],['知识页',nfmt(f.kpages)],['图谱节点',nfmt(f.nodes)],['关联边',nfmt(f.edges)],['知识块',nfmt(f.chunks)],['对话消息',nfmt(f.conv_msgs)],['图谱密度',f.density||0],['孤立节点',nfmt(f.isolated)]];
+  const items=[['文档总数',nfmt(f.docs)],['已入库',nfmt(f.ingested)],['已编译',nfmt(f.compiled)],['异常',nfmt(f.failed)],['待处理',nfmt(f.pending)],['知识页',nfmt(f.kpages)],['知识页覆盖',nfmt(f.kpage_covered)+' / '+nfmt(f.docs)],['图谱节点',nfmt(f.nodes)],['关联边',nfmt(f.edges)],['知识块',nfmt(f.chunks)],['对话消息',nfmt(f.conv_msgs)],['图谱密度',f.density||0],['孤立节点',nfmt(f.isolated)]];
   $('factChips').innerHTML=items.map(([k,v])=>`<span class="fact-chip">${k}<b>${v}</b></span>`).join('');
 }
 function renderBench(b){
   const rows=b.rows||[];
   if(!rows.length){$('benchRows').innerHTML='<div class="empty">暂无抽样</div>';return;}
-  $('benchRows').innerHTML=`<div style="display:flex;justify-content:space-between;color:#526a82;font-size:9.5px;margin-bottom:5px"><span>${b.hits}/${b.queries} 命中 · 平均 ${b.avg_ms}ms</span><span>距离阈值 ≤0.95</span></div>`+rows.map(r=>`<div style="display:flex;align-items:center;gap:7px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.035)"><span class="dot" style="background:${r.hit?'#51cf66':'#ff6b6b'};width:5px;height:5px"></span><span style="flex:1;color:#a8bdd4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.q)}</span><span style="color:#526a82;font-size:9px">${r.n}条</span><span style="color:#7d93ad;font-size:9px">${r.ms}ms</span></div>`).join('');
+  $('benchRows').innerHTML=`<div style="display:flex;justify-content:space-between;color:#7d93ad;font-size:9.5px;margin-bottom:5px"><span>${b.hits}/${b.queries} 命中 · 平均 ${b.avg_ms}ms</span><span>距离阈值 ≤0.95</span></div>`+rows.map(r=>`<div style="display:flex;align-items:center;gap:7px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.035)"><span class="dot" style="background:${r.hit?'#51cf66':'#ff6b6b'};width:5px;height:5px"></span><span style="flex:1;color:#a8bdd4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.q)}</span><span style="color:#7d93ad;font-size:9px">${r.n}条</span><span style="color:#7d93ad;font-size:9px">${r.ms}ms</span></div>`).join('');
 }
 function renderProblemDocs(rows){
   if(!rows.length){$('problemDocs').innerHTML='<div class="empty" style="padding:22px"><span class="ico">✓</span>暂无异常文档</div>';return;}
-  $('problemDocs').innerHTML=rows.map(r=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.035)"><span class="dot" style="background:#ff6b6b;width:5px;height:5px"></span><div style="flex:1;min-width:0"><div style="font-size:10.5px;color:#c2d4e8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.path)}">${esc(r.name)}</div><div style="font-size:9px;color:#526a82">${esc(r.note||'')}</div></div><button class="btn sm danger" onclick="reprocessFromEval('${esc(r.path)}')">重新处理</button></div>`).join('');
+  $('problemDocs').innerHTML=rows.map(r=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.035)"><span class="dot" style="background:#ff6b6b;width:5px;height:5px"></span><div style="flex:1;min-width:0"><div style="font-size:10.5px;color:#c2d4e8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.path)}">${esc(r.name)}</div><div style="font-size:9px;color:#7d93ad">${esc(r.note||'')}</div></div><button class="btn sm danger" onclick="reprocessFromEval('${esc(r.path)}')">重新处理</button></div>`).join('');
 }
 function renderMissingKpages(rows){
   if(!rows.length){$('missingKpages').innerHTML='<div class="empty" style="padding:22px"><span class="ico">✓</span>已入库文档均有知识页</div>';return;}
@@ -7199,7 +7275,7 @@ function renderMissingKpages(rows){
 }
 async function reprocessFromEval(path){
   if(!confirm('重新处理该异常文档？'))return;
-  try{const r=await api('/api/reprocess',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});toast('已提交重新处理（PID '+r.pid+'）','ok');}
+  try{const r=await api('/api/reprocess',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});toast('已提交重新处理，完成后刷新查看','ok');}
   catch(e){toast('提交失败：'+e.message,'err');}
 }
 function locateDoc(enc){fsOpenAt(decodeURIComponent(enc||''));}
@@ -8217,7 +8293,7 @@ function renderSettingsStatus(st){
   setText('schedBadge',(sched.enable_night===false?'夜间编译已关闭 · ':'')+(sched.in_window?'窗口内 · 下次 '+sched.next_run:'窗口外 · 下次 '+sched.next_run));
   renderEffectBadges(st.effects||{});
   setLastSaved(st.config_saved_at);
-  $('kbStats').innerHTML=[['文档总数',nfmt(inv.total),'有效资料 '+inv.size],['已完成',nfmt(c.completed),'可检索'],['处理中',nfmt(c.processing),'待索引'],['待处理',nfmt(c.pending),'排队中'],['异常',nfmt(c.failed),'需处理'],['知识页',nfmt(ks.total),'平均质量 '+(ks.avg_quality||0)+' 分'],['图谱节点',nfmt(gs.nodes),'关联边 '+nfmt(gs.edges)],['知识块',nfmt((S||{}).chunks||0),'向量索引']].map(([k,v,s])=>`<div class="kb-stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  $('kbStats').innerHTML=[['文档总数',nfmt(inv.total),'有效资料 '+inv.size],['已完成',nfmt(c.completed),'可检索'],['处理中',nfmt(c.processing),'待索引'],['待处理',nfmt(c.pending),'排队中'],['异常',nfmt(c.failed),'需处理'],['知识页',nfmt(ks.total),'覆盖 '+nfmt(inv.kpage_covered)+' / '+nfmt(inv.total)+' 份；平均质量 '+(ks.avg_quality||0)+' 分'],['图谱节点',nfmt(gs.nodes),'关联边 '+nfmt(gs.edges)],['知识块',nfmt((S||{}).chunks||0),'向量索引']].map(([k,v,s])=>`<div class="kb-stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
   const svc=st.services||{},d=svc.details||{};
   const chips=[];
   chips.push(`<span class="model-status ${svc.ok?'ok':'err'}">${svc.ok?'● 服务健康':'● 服务异常'}</span>`);
@@ -8263,9 +8339,9 @@ async function loadTaskStatus(){
     const tasks=Object.entries(d.tasks||{});
     const rp=Object.entries(d.reprocess||{}).slice(-4);
     let html='';
-    if(!tasks.length&&!rp.length)html='<span style="color:#526a82">暂无运行中任务</span>';
-    tasks.forEach(([k,v])=>{html+=`<div><span class="dot ${v.alive?'ok':'warn'}" style="width:5px;height:5px;margin-right:6px"></span>${esc(k)} <span style="color:#7d93ad">PID ${v.pid||'-'} · ${v.alive?'运行中':'已结束'} · ${esc(v.started||'')}</span></div>`;});
-    rp.forEach(([k,v])=>{const c=v.status==='done'?'#51cf66':v.status==='error'?'#ff6b6b':'#ffd43b';html+=`<div><span class="dot" style="background:${c};width:5px;height:5px;margin-right:6px"></span>重新处理 ${esc(k.split('/').pop())} <span style="color:${c}">${esc(v.status||'')}</span> <span style="color:#526a82">${esc(v.updated||'')}</span></div>`;});
+    if(!tasks.length&&!rp.length)html='<span style="color:#7d93ad">暂无运行中任务</span>';
+    tasks.forEach(([k,v])=>{html+=`<div><span class="dot ${v.alive?'ok':'warn'}" style="width:5px;height:5px;margin-right:6px"></span>${esc(k)} <span style="color:#7d93ad">${v.alive?'运行中':'已结束'} · ${esc(v.started||'')}</span></div>`;});
+    rp.forEach(([k,v])=>{const c=v.status==='done'?'#51cf66':v.status==='error'?'#ff6b6b':'#ffd43b';html+=`<div><span class="dot" style="background:${c};width:5px;height:5px;margin-right:6px"></span>重新处理 ${esc(k.split('/').pop())} <span style="color:${c}">${esc(v.status||'')}</span> <span style="color:#7d93ad">${esc(v.updated||'')}</span></div>`;});
     $('taskStatus').innerHTML=html;
   }catch(e){}
 }
@@ -8274,7 +8350,7 @@ async function runTask(task,limit){
   try{
     const body={task};if(limit)body.limit=limit;
     const r=await api('/api/run_task',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    if(st)st.innerHTML=`<span style="color:#51cf66">✓ 任务已启动：${esc(r.task)} · PID ${r.pid} · 后台运行</span>`;
+    if(st)st.innerHTML=`<span style="color:#51cf66">✓ 任务已启动：${esc(r.task)} · 后台运行</span>`;
     toast('任务已启动：'+r.task,'ok');setTimeout(loadTaskStatus,800);
   }catch(e){if(st)st.innerHTML=`<span style="color:#ff6b6b">启动失败：${esc(e.message)}</span>`;toast('启动失败：'+e.message,'err');}
 }
@@ -8455,7 +8531,7 @@ function extDirty(v){
 /* ── 读：设置 + 归档账目一次拿回来，少一次往返 ── */
 async function extLoad(force){
   const box=$('extBox');
-  if(!EXT_EDIT&&box)box.innerHTML='<div class="loading"><span class="spinner"></span>读取采集设置…</div>';
+  if(!EXT_EDIT&&box)box.innerHTML='<div class="loading"><span class="spinner"></span>读取网络采集…</div>';
   try{
     const res=await Promise.all([api('/api/extlib/settings'),api('/api/extlib/files')]);
     const fresh=extNorm(res[0]);
@@ -8466,7 +8542,7 @@ async function extLoad(force){
       EXT_TAB=(EXT_EDIT.categories[0]||{}).key||'';
     extRender(); extBindOnce();
   }catch(e){
-    if(box)box.innerHTML='<div class="empty" style="color:#ff9b9b">读取采集设置失败：'+esc(e.message)+'</div>';
+    if(box)box.innerHTML='<div class="empty" style="color:#ff9b9b">读取网络采集失败：'+esc(e.message)+'</div>';
   }
 }
 
@@ -8598,7 +8674,7 @@ function extCardSch(cat){
 }
 function extFoot(){
   return '<div class="ext-foot">'
-    +'<button class="btn primary" onclick="extSave()">保存采集设置</button>'
+    +'<button class="btn primary" onclick="extSave()">保存网络采集</button>'
     +'<button class="btn" onclick="extLoad(true)">⟳ 重新载入</button>'
     +'<span class="ext-warn'+(EXT_DIRTY?' dirty':'')+'" id="extDirty">'+(EXT_DIRTY?'有未保存修改':'修改后点保存生效')+'</span>'
     +'<span style="margin-left:auto;font-size:10px;color:var(--dim2)">保存后下一轮采集生效；定时由后台 crontab 每 10 分钟检查</span>'
@@ -8718,7 +8794,7 @@ async function extSave(){
     await xpost('/api/extlib/settings',payload);
     extDirty(false);
     await extLoad(true);
-    toast('采集设置已保存，下一轮按新口径执行','ok');
+    toast('网络采集已保存，下一轮按新口径执行','ok');
   }catch(e){toast('保存失败：'+e.message,'err');}
 }
 async function extRun(cat){
@@ -8755,7 +8831,14 @@ async function convSyncStatus(){
     const at=r.at||'';
     const src=(d.sources||[]).find(x=>x.key==='dsh')||{};
     const last=at||src.last_run||'';
-    setText('convSyncInfo',last?('上次同步：'+last+(r.ok===false?'（失败）':'')):'上次同步：自动，每 3 分钟一轮');
+    const a=d.auto||{};
+    const autoTxt=a.enabled===false?'自动同步已关闭':('自动：每 '+(a.interval_min||30)+' 分钟一轮');
+    const du=d.data_updated||'';
+    let txt;
+    if(last) txt='上次同步：'+last+(r.ok===false?'（失败）':'')+(du&&du>last?' · 数据已更新到 '+du:'');
+    else if(du) txt='数据已更新到 '+du+'（'+autoTxt+'）';
+    else txt='还没有同步记录（'+autoTxt+'）';
+    setText('convSyncInfo',txt);
   }catch(e){}
 }
 
@@ -8810,13 +8893,40 @@ function convFilesHtml(files,title){
   const fs=files||[];if(!fs.length)return '';
   return `<div class="conv-files"><div class="cf-hd"><span>${esc(title||'本日产出的文件')}</span><b>${fs.length}</b></div><div class="cf-list">${convFileRows(fs)}</div></div>`;
 }
+/* 旧版对话归档只做 esc()，> **摘要：** / 反引号 / ** 都原样出现。
+   这里做一个轻量 Markdown 渲染（与 /agent 同一套阅读习惯），只用于展示，不改数据。 */
+function stripMD(t){
+  return String(t||'').replace(/\r/g,'')
+    .replace(/^#{1,4}\s+/gm,'').replace(/^>\s?/gm,'')
+    .replace(/\*\*([^*\n]+)\*\*/g,'$1').replace(/`([^`\n]+)`/g,'$1')
+    .replace(/\s+/g,' ').trim();
+}
+function convMD(text){
+  let s=esc(text||'').replace(/\r/g,'');
+  const codes=[];
+  s=s.replace(/`([^`\n]+)`/g,(m,c)=>{codes.push(c);return '\u0000C'+(codes.length-1)+'\u0000';});
+  s=s.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
+  s=s.replace(/(https?:\/\/[^\s<）)】」』，。；]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+  const out=s.split('\n').map(line=>{
+    let m=/^&gt;\s?(.*)$/.exec(line);
+    if(m)return '<div class="mdq">'+m[1]+'</div>';
+    m=/^(#{1,4})\s+(.*)$/.exec(line);
+    if(m)return '<div class="mdh">'+m[2]+'</div>';
+    if(/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line))return '<hr class="mdhr">';
+    m=/^\s*[-*•]\s+(.*)$/.exec(line);
+    if(m)return '<div class="mli">• '+m[1]+'</div>';
+    if(!line.trim())return '<div class="mdgap"></div>';
+    return '<div>'+line+'</div>';
+  }).join('');
+  return out.replace(/\u0000C(\d+)\u0000/g,(m,i)=>'<code>'+codes[+i]+'</code>');
+}
 async function openConvDay(day){
   document.querySelectorAll('.conv-day').forEach(x=>x.classList.toggle('active',x.dataset.day===day));
   setText('convTitle','对话 '+day);setText('convMeta','加载中...');
   try{
     const d=await api(convUrl('/api/conversations/'+day));
     setText('convMeta',d.count+' 条消息 · 最新在上');
-    const body=(d.messages||[]).slice().reverse().map(m=>`<div class="conv-msg ${m.role==='user'?'user':'assistant'}"><div class="cm-hd"><span class="conv-src">${esc(m.sender||'对话')}</span><span>${m.role==='user'?'用户':'助手'}</span><span>${esc(m.time||'')}</span></div><div class="cm-body">${esc(m.text||'')}</div>${convMsgFiles(m.files)}</div>`).join('');
+    const body=(d.messages||[]).slice().reverse().map(m=>`<div class="conv-msg ${m.role==='user'?'user':'assistant'}"><div class="cm-hd"><span class="conv-src">${esc(m.sender||'对话')}</span><span>${m.role==='user'?'用户':'助手'}</span><span>${esc(m.time||'')}</span></div><div class="cm-body conv-md">${convMD(m.text||'')}</div>${convMsgFiles(m.files)}</div>`).join('');
     // 没在任何一句里出现的文件（GIF、项目档案等）收在末尾，不至于凭空消失
     const rest=convFilesHtml(d.orphan,'本日其他产出的文件');
     $('convMsgs').innerHTML=body+rest||'<div class="empty">无消息</div>';
@@ -8827,21 +8937,74 @@ async function openConvModal(day){
   openModal('对话归档 · '+day,'<div class="loading"><span class="spinner"></span>加载中...</div>');
   try{
     const d=await api('/api/conversations/'+day);
-    $('modalBody').innerHTML=(d.messages||[]).slice().reverse().map(m=>`<div style="margin-bottom:10px"><div style="font-size:9.5px;color:#526a82;margin-bottom:3px">${esc(m.sender||'')} · ${m.role==='user'?'用户':'助手'} · ${esc(m.time||'')}</div><div style="padding:9px 11px;border-radius:8px;background:${m.role==='user'?'rgba(77,171,247,.08)':'rgba(255,255,255,.03)'};font-size:11px;line-height:1.75;color:#b9cce0;white-space:pre-wrap">${esc(m.text||'')}</div>${convMsgFiles(m.files)}</div>`).join('');
+    $('modalBody').innerHTML=(d.messages||[]).slice().reverse().map(m=>`<div style="margin-bottom:10px"><div style="font-size:9.5px;color:#7d93ad;margin-bottom:3px">${esc(m.sender||'')} · ${m.role==='user'?'用户':'助手'} · ${esc(m.time||'')}</div><div class="conv-md" style="padding:9px 11px;border-radius:8px;background:${m.role==='user'?'rgba(77,171,247,.08)':'rgba(255,255,255,.03)'};font-size:11px;line-height:1.75;color:#b9cce0">${convMD(m.text||'')}</div>${convMsgFiles(m.files)}</div>`).join('');
   }catch(e){$('modalBody').textContent='加载失败：'+e.message;}
 }
 
 /* =====================================================================
    语义检索
    ===================================================================== */
+let SEARCH_RESULTS=[];
+const SEARCH_HIST_KEY='kb_search_history_v1';
+function searchRun(q){const el=$('q');if(el)el.value=q;doSearch();}
+function readSearchHist(){try{const h=JSON.parse(localStorage.getItem(SEARCH_HIST_KEY)||'[]');return Array.isArray(h)?h:[]}catch(e){return[]}}
+function renderSearchHist(){
+  const box=$('searchHist');if(!box)return;
+  const h=readSearchHist();
+  box.innerHTML=h.length?('<span style="font-size:10.5px;color:var(--dim2)">最近：</span>'+h.map(q=>`<button class="btn sm" data-q="${esc(q)}" onclick="searchRun(this.dataset.q)">${esc(q)}</button>`).join('')):'';
+}
+function rememberSearch(q){
+  try{
+    const h=[q].concat(readSearchHist().filter(x=>x!==q)).slice(0,8);
+    localStorage.setItem(SEARCH_HIST_KEY,JSON.stringify(h));
+  }catch(e){}
+  renderSearchHist();
+}
+function _resultSim(r){
+  if(r.exact)return '原文命中'+(r.kw_score?(' · 关键词 '+Number(r.kw_score).toFixed(1)):'');
+  if(typeof r.vec_score==='number'&&r.vec_score>0)return '相似度 '+Number(r.vec_score).toFixed(3);
+  if(r.kw_score)return '关键词 '+Number(r.kw_score).toFixed(1);
+  return '—';
+}
+function _resultActions(r,i){
+  const src=String(r.source||'');
+  const canLocate=src&&!src.startsWith('对话/')&&!src.startsWith('素材与成稿/');
+  return `<div class="result-acts" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">
+    <button class="btn sm" onclick="openSearchSource(${i})">打开原文</button>
+    ${canLocate?`<button class="btn sm" onclick="locateSearchResult(${i})">定位文档</button>`:''}
+    <button class="btn sm primary" onclick="searchToAgent(${i})">发给智能写作</button>
+    ${r.exact?'<span class="lib-pill">原文命中</span>':''}
+  </div>`;
+}
+function openSearchSource(i){
+  const r=SEARCH_RESULTS[i];if(!r)return;
+  openModal('原文 · '+(r.source||'').split('/').pop(),'<div class="loading"><span class="spinner"></span>读取原文...</div>');
+  api('/api/get?source='+encodeURIComponent(r.source||'')+'&max_chars=20000').then(d=>{
+    if(!d.found){$('modalBody').innerHTML='<div class="empty">原文暂时读不到（可能已被下架或附件未保留）</div>';return;}
+    $('modalBody').innerHTML=`<div style="font-size:10.5px;color:#7d93ad;margin-bottom:8px;word-break:break-all">${esc(d.source||'')}</div><div style="white-space:pre-wrap;font-size:12px;line-height:1.85;color:#c9dcee">${esc(d.content||'')}</div>`;
+  }).catch(e=>{$('modalBody').innerHTML=`<div class="empty" style="color:#ff6b6b">读取失败：${esc(e.message)}</div>`;});
+}
+function locateSearchResult(i){
+  const r=SEARCH_RESULTS[i];if(!r||!r.source)return;
+  fsOpenAt(r.source);
+}
+function searchToAgent(i){
+  const r=SEARCH_RESULTS[i];if(!r)return;
+  const prompt='请基于下面这段检索到的资料继续处理；如果要引用，请保留来源。\n\n来源：'+(r.source||'')+'\n\n'+(r.text||'').slice(0,1500);
+  try{sessionStorage.setItem('kb_agent_prompt',prompt);}catch(e){}
+  location.href=KB_ROOT+'agent';
+}
 async function doSearch(){
-  const q=$('q').value.trim();if(!q)return;
-  const box=$('sres');box.innerHTML='<div class="loading"><span class="spinner"></span>混合检索中...</div>';
+  const q=$('q').value.trim();
+  const box=$('sres');
+  if(!q){box.innerHTML='<div class="empty"><span class="ico">⌕</span>请输入问题或关键词；也可以点上面的示例开始。</div>';return;}
+  box.innerHTML='<div class="loading"><span class="spinner"></span>混合检索中...</div>';
   try{
     const d=await api('/api/search?q='+encodeURIComponent(q)+'&k=10');
-    const rs=d.results||[];
-    if(!rs.length){box.innerHTML='<div class="empty"><span class="ico">⌕</span>没有找到相关内容</div>';return;}
-    box.innerHTML=rs.map((r,i)=>`<div class="result-card"><div class="result-hd"><span class="result-src" title="${esc(r.source||'')}">📎 ${esc(r.source||'未知来源')}</span><span class="result-score">相似度 ${(1-(r.score||0)).toFixed(3)}</span></div><div class="result-text">${esc((r.text||'').slice(0,600))}</div></div>`).join('')+`<div style="text-align:center;color:#526a82;padding:12px;font-size:10.5px">${rs.length} 条结果 · ${d.elapsed_ms}ms · ${d.mode||'hybrid'}</div>`;
+    const rs=d.results||[];SEARCH_RESULTS=rs;
+    if(!rs.length){box.innerHTML='<div class="empty"><span class="ico">⌕</span>'+esc(d.reason||'没有找到相关内容')+'</div>';return;}
+    rememberSearch(q);
+    box.innerHTML=rs.map((r,i)=>`<div class="result-card"><div class="result-hd"><span class="result-src" title="${esc(r.source||'')}">${esc(r.source||'未知来源')}</span><span class="result-score">${_resultSim(r)}</span></div><div class="result-text">${esc((r.text||'').slice(0,600))}</div>${_resultActions(r,i)}</div>`).join('')+`<div style="text-align:center;color:#7d93ad;padding:12px;font-size:10.5px">${rs.length} 条结果 · ${d.elapsed_ms}ms · ${d.mode||'hybrid'}</div>`;
   }catch(e){box.innerHTML=`<div class="empty" style="color:#ff6b6b">检索失败：${esc(e.message)}</div>`;}
 }
 
@@ -8891,9 +9054,13 @@ setInterval(tick,1000);
 setInterval(updateRate, 5000);
 setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='docs')refreshUnlistedCount();},20000);
 setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='wiki'&&!WLIB.key)loadLibraries();},20000);tick();
-loadStats();loadDashboard();loadIngestProgress();loadLibraries();loadAgentHistory();loadAgentArchive();loadConfigForAgent();
+/* 首屏只拉导航需要的 /api/stats；当前页的数据由 go()/深链按需加载。
+   以前不管落在哪一页都同时拉 dashboard/ingest/libraries/agent 四组接口（约 20 次请求），
+   首页还 3 秒轮询 stats —— 直接把 /api/stats 打成热点（2026-12-15 审计 UI-23）。 */
+loadStats();
+try{renderSearchHist();}catch(e){}
 async function loadConfigForAgent(){try{const c=await api('/api/config');APP_CFG=c;applyGraphConfig(c);if(CURRENT_PAGE==='graph')syncGraphPoll();setText('agentModel',c.ai?.model||'deepseek-v4-flash');}catch(e){}}
-setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadStats();},3000);
+setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadStats();},10000);
 setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadIngestProgress();},10000);
 // 体检结论由 cron 每 30 分钟刷新一次，页面 60 秒看一次就够（别把只读接口也打成热点）
 setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadDoctor();},60000);
@@ -8906,6 +9073,9 @@ setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadDoctor();},60000
     /* 旧图谱入口收口：站内 ?page=graph（GLM 那版 3D 图谱）已被 /nebula 取代，
        旧标签页/书签走这条路时直接换到星座页，不再把旧页翻出来 */
     if(q==='graph'){ location.replace(KB_ROOT+'nebula'); return; }
+    /* 2026-12-15（B9）：?page=nexus 是旧书签/分享链接，之前没有这个页名，
+       会落到「未识别 → /agent」；现在直接落到星云独立页。 */
+    if(q==='nexus'){ location.replace(KB_ROOT+'nebula/nexus'); return; }
     /* 旧的「智能写作」页已并入 /agent（一个对话窗口）：旧书签进来直接换过去 */
     if(q==='agent'){ location.replace(KB_ROOT+'agent'); return; }
     var src=sp.get('source')||'';
@@ -8994,7 +9164,10 @@ function closeAgentPanels(){
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeAgentPanels();closeSide();}});
 document.addEventListener('click',function(e){
   var t=e.target;
-  if(t&&t.closest&&t.closest('.side .nav-item,.side .nav-sub-item')&&window.innerWidth<=900)
+  if(!t||!t.closest)return;
+  // 手机点「系统设置」主项时先别关抽屉：它的分项要从同一侧栏里选
+  if(window.innerWidth<=900&&t.closest('.side .nav-item[data-page="settings"]')) return;
+  if(t.closest('.side .nav-item,.side .nav-sub-item')&&window.innerWidth<=900)
     setTimeout(closeSide,80);
 });
 window.addEventListener('resize',function(){if(window.innerWidth>900){closeSide();closeAgentPanels();}});

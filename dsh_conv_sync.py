@@ -44,6 +44,90 @@ NOISE_PREFIXES = (
 )
 
 
+AUTO_STATE = 'conv_auto_state.json'      # data/ 下的自动同步门控状态
+STATUS_FILE = 'conv_sync.json'           # 与 conv_sync.py 共用的页面状态
+
+
+def _auto_interval():
+    try:
+        import config_manager as cm
+        v = int(cm.get('conversation.sync_interval_min', 30) or 30)
+    except Exception:
+        v = 30
+    return max(1, min(v, 1440))
+
+
+def _auto_gate(now_ts=None):
+    """自动轮是否该跑。返回 (allowed, reason, interval_min)。
+
+    自动同步开关与间隔是设置页给用户的承诺，不能再由 cron 写死 10 分钟：
+    cron 现在每分钟起一次，脚本自己看设置；关掉就不进同步，没到点就安静跳过。
+    --force（手动「立即同步」）不经过这里。
+    """
+    try:
+        import config_manager as cm
+        enabled = bool(cm.get('conversation.auto_sync', True))
+    except Exception:
+        enabled = True
+    interval = _auto_interval()
+    if not enabled:
+        return False, '自动同步已关闭（系统设置 → 对话自动同步）', interval
+    st = ru.read_json(os.path.join(config.DATA_DIR, AUTO_STATE), {}) or {}
+    last = st.get('last_attempt') or st.get('last_run') or ''
+    if not last:
+        return True, '', interval
+    try:
+        ts = time.mktime(time.strptime(str(last), '%Y-%m-%d %H:%M:%S'))
+    except (ValueError, OverflowError):
+        return True, '', interval
+    now_ts = time.time() if now_ts is None else now_ts
+    wait = interval * 60
+    if st.get('last_ok') is False:
+        wait = min(wait, 300)          # 失败后最多 5 分钟重试，不等满周期
+    remain = int(wait - (now_ts - ts))
+    if remain > 0:
+        return False, '距上次 %d 分钟，未到 %d 分钟间隔' % (
+            max(0, int((now_ts - ts) // 60)), interval), interval
+    return True, '', interval
+
+
+def _mark_run(ok, msg, secs, new=0, chunks=0, auto=True):
+    """同步结束后写页面状态（cron 与手动都走这里）。
+
+    DATA-04：以前只有页面按钮写 data/conv_sync.json，cron 永远不写，页面
+    「上次同步」停在两天前；现在每次实际同步都写 _run.now / _run.dsh，并记
+    conv_auto_state 的下次门控时间。跳过（未到间隔/关闭）不写，避免伪造成功。
+    """
+    at = time.strftime('%Y-%m-%d %H:%M:%S')
+    interval = _auto_interval()
+    auto_path = os.path.join(config.DATA_DIR, AUTO_STATE)
+    st = ru.read_json(auto_path, {}) or {}
+    st.update({'last_attempt': at, 'last_ok': bool(ok), 'last_msg': str(msg or '')[:300],
+               'interval_min': interval})
+    if ok:
+        st.update({'last_run': at, 'new': int(new), 'chunks': int(chunks)})
+    try:
+        ru.write_json(auto_path, st)
+    except OSError:
+        pass
+    status_path = os.path.join(config.DATA_DIR, STATUS_FILE)
+    try:
+        cfg = ru.read_json(status_path, {}) or {}
+        runs = cfg.setdefault('_run', {})
+        rec = {'at': at, 'ok': bool(ok), 'msg': str(msg or '')[:300],
+               'new': int(new), 'chunks': int(chunks), 'secs': secs,
+               'auto': bool(auto), 'interval_min': interval}
+        runs['now'] = dict(rec)
+        # 一轮自动同步覆盖 DSH / 巴比 / 豆包；三个来源的「最后同步」一起推进，
+        # 设置页按来源显示时不再出现豆包停在几天前、实际却已同步的假象。
+        for _k in ('dsh', 'babi', 'doubao'):
+            runs[_k] = dict(rec)
+        ru.write_json(status_path, cfg)
+    except OSError:
+        pass
+    return at
+
+
 def is_noise(text):
     t = (text or '').lstrip()
     return any(t.startswith(p) for p in NOISE_PREFIXES)
@@ -230,14 +314,14 @@ def prune_noise(verbose=True):
 def sync_bus(state, verbose=True):
     """DSH ↔ 小蜜 的总线消息也按天落盘。"""
     if not os.path.exists(BUS_LOG):
-        return {}
+        return {}, 0
     try:
         lines = [l for l in open(BUS_LOG, encoding='utf-8').read().splitlines() if l.strip()]
     except Exception:
-        return {}
+        return {}, 0
     start = int(state.get('bus_seen') or 0)
     if start >= len(lines):
-        return {}
+        return {}, 0
     by_day = {}
     for line in lines[start:]:
         try:
@@ -265,7 +349,7 @@ def sync_bus(state, verbose=True):
     state['bus_seen'] = len(lines)
     if verbose and n:
         print(f'[bus] 新增 {n} 条总线消息')
-    return by_day
+    return by_day, n
 
 
 
@@ -311,6 +395,25 @@ def sync_xiaomi(state, verbose=True):
     n = int(r.get('added') or 0)
     if verbose and n:
         print(f'[xiaomi] 新增 {n} 条')
+    return n
+
+
+def sync_doubao(state, verbose=True):
+    """豆包导出并入（与 wb/xiaomi 一起挂在同一轮自动同步/手动同步下）。
+
+    以前豆包单独一条 cron，auto_sync 关掉后它还会继续自动导入，设置开关
+    就名不副实；现在由本脚本统一按开关/间隔跑。
+    """
+    try:
+        import conv_import_doubao as db
+        r = db.run(dry_run=False, verbose=False)
+    except Exception as e:
+        if verbose:
+            print(f'[doubao] 导入失败：{e}')
+        return 0
+    n = int(r.get('added') or 0)
+    if verbose and n:
+        print(f'[doubao] 新增 {n} 条')
     return n
 
 
@@ -396,27 +499,45 @@ def _single_instance():
 
 def main():
     args = set(sys.argv[1:])
+    force = '--force' in args
+    stats = '--stats' in args
+    t0 = time.time()
     lock = _single_instance()
     if lock is None:
-        if '--quiet' not in args:
-            print('[skip] 已有同步在跑，本次退出', flush=True)
-        return
+        # 手动路径给一个可识别的非零码（conv_sync.run_now 看到 2 会报忙碌，
+        # 不会把「被锁挡住没执行」当成成功）；cron 的 --quiet 仍返回 0，免得
+        # 每分钟一次的重叠给 cron 发一堆非零退出的邮件。
+        print('[skip] 已有同步在跑，本次退出', flush=True)
+        return 0 if '--quiet' in args else 2
+    if not force and not stats:
+        allowed, why, interval = _auto_gate()
+        if not allowed:
+            if '--quiet' not in args:
+                print('[skip] ' + why, flush=True)
+            return 0
     state = load_state()
-    t0 = time.time()
     prune_noise(verbose='--quiet' not in args)
     touched, new_msgs = sync_sessions(state, verbose='--quiet' not in args)
-    sync_bus(state, verbose='--quiet' not in args)
-    sync_wb(state, verbose='--quiet' not in args)
-    sync_xiaomi(state, verbose='--quiet' not in args)
+    _, bus_new = sync_bus(state, verbose='--quiet' not in args)
+    wb_new = sync_wb(state, verbose='--quiet' not in args)
+    xmi_new = sync_xiaomi(state, verbose='--quiet' not in args)
+    db_new = sync_doubao(state, verbose='--quiet' not in args)
+    total_new = new_msgs + bus_new + wb_new + xmi_new + db_new
     save_state(state)
+    chunks_added = 0
     if '--no-ingest' not in args:
-        chunk_and_ingest(state, verbose='--quiet' not in args)
+        chunks_added = chunk_and_ingest(state, verbose='--quiet' not in args) or 0
         save_state(state)
-    if '--stats' in args or '--quiet' not in args:
-        known = len([k for k in state['chunks']])
-        print(f'[done] {time.time() - t0:.1f}s  会话 {len(state["sessions"]) // 2} 个  '
-              f'已入库块 {known}  新消息 {new_msgs}')
+    known = len(state['chunks'])
+    secs = round(time.time() - t0, 1)
+    msg = f'新增 {total_new} 条消息，索引共 {known} 块（{secs}s）'
+    auto = not force
+    _mark_run(True, msg, secs, new=total_new, chunks=known, auto=auto)
+    if stats or '--quiet' not in args:
+        print(f'[done] {secs}s  会话 {len(state["sessions"]) // 2} 个  '
+              f'已入库块 {known}  新消息 {total_new}')
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

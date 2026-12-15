@@ -187,7 +187,7 @@ SOURCES = [
         'steps': [
             '填 WorkBuddy 的 .workbuddy 目录（里面应有 projects/ 与 workbuddy.db）',
             '点「立即同步」：先读它自己的会话记录，旧版 md 目录还有文件时也一并导入（幂等）',
-            'DSH 那条每 3 分钟也会顺带导一次，所以不开页面也会自动跟上',
+            '自动同步那条会按「多久同步一次」顺带导入，所以不开页面也会自动跟上',
         ],
         'help': '入口是 conv_babi_sync.py；旧机的 md 分段（YYYY-MM-DD#会话号-pNNN.md）'
                 '只要还在 sources/workdocs/对话/xiaomi 里就会被顺带导入。',
@@ -196,7 +196,7 @@ SOURCES = [
     {
         'key': 'dsh', 'name': 'DSH', 'icon': '✦', 'color': '#86cfae',
         'kind': 'dsh', 'env': 'DSH_HOME', 'check': _count_dsh,
-        'cmd': ['dsh_conv_sync.py', '--quiet'],
+        'cmd': ['dsh_conv_sync.py', '--quiet', '--force'],
         'defaults': [os.path.join(config.DSH_HOME, '.dsh'),
                      os.path.join(HOME, '.dsh')],
         'desc': 'DSH 智能体自己的会话（含它与 WorkBuddy 的总线消息）',
@@ -239,6 +239,54 @@ def _is_running(key):
     return bool(p and p.get('p') and p['p'].poll() is None)
 
 
+def _sync_lock_busy():
+    """探测 dsh_conv_sync 的单实例锁（cron 进程不在 _PROCS 里，必须看文件锁）。"""
+    try:
+        import fcntl
+        path = os.path.join(config.DATA_DIR, '.dsh_conv_sync.lock')
+        os.makedirs(config.DATA_DIR, exist_ok=True)
+        fh = open(path, 'a+')
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            fh.close()
+            return True
+        try:
+            fcntl.flock(fh, fcntl.LOCK_UN)
+        finally:
+            fh.close()
+        return False
+    except Exception:
+        return False
+
+
+def _auto_info():
+    """设置页的自动同步开关/间隔 + 最近一次成功（给前端说真话用）。"""
+    try:
+        import config_manager as cm
+        enabled = bool(cm.get('conversation.auto_sync', True))
+        interval = int(cm.get('conversation.sync_interval_min', 30) or 30)
+    except Exception:
+        enabled, interval = True, 30
+    interval = max(1, min(interval, 1440))
+    st = ru.read_json(os.path.join(config.DATA_DIR, 'conv_auto_state.json'), {}) or {}
+    return {'enabled': enabled, 'interval_min': interval,
+            'last_run': st.get('last_run'), 'last_attempt': st.get('last_attempt'),
+            'last_ok': st.get('last_ok'), 'upstream': 'dsh_conv_sync.py'}
+
+
+def _data_updated():
+    """对话归档最新一条数据的落盘时间（与状态文件独立的事实口径）。"""
+    try:
+        files = glob.glob(os.path.join(config.CONV_DIR, '*.json'))
+        if not files:
+            return ''
+        mt = max(os.path.getmtime(f) for f in files)
+        return time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(mt))
+    except OSError:
+        return ''
+
+
 def status():
     cfg = _load()
     counts = _archived_counts()
@@ -266,7 +314,8 @@ def status():
         item.update(last_run=r.get('at'), last_ok=r.get('ok'), last_msg=r.get('msg'))
         out.append(item)
     return {'ok': True, 'sources': out, 'now': time.strftime('%Y-%m-%d %H:%M:%S'),
-            'now_run': runs.get('now'),
+            'now_run': runs.get('now'), 'data_updated': _data_updated(),
+            'auto': _auto_info(),
             'state_file': os.path.relpath(STATE, BASE)}
 
 
@@ -286,6 +335,8 @@ def _watch(key, p):
             pass
         out = ''
     ok = (p.returncode == 0)
+    if '[skip]' in (out or ''):
+        ok = False
     with _LOCK:
         cfg = _load()
         cfg.setdefault('_run', {})[key] = {
@@ -306,6 +357,9 @@ def run_source(key, wait=False):
         return {'ok': False, 'error': '微信没有独立导入器：先配对通道，它会跟着 DSH / WorkBuddy 的会话进来'}
     if _is_running(key):
         return {'ok': True, 'running': True, 'msg': '正在同步，别重复点'}
+    if src['key'] == 'dsh' and _sync_lock_busy():
+        return {'ok': False, 'busy': True,
+                'error': '另一轮同步正在跑（多半是自动同步），等它结束后再点'}
     cfg = _load()
     saved = (cfg.get(key) or {}).get('dir') or ''
     used = _pick_wb(saved) if src['kind'] == 'wb' else (saved or _first_existing(src.get('defaults') or []))
@@ -340,12 +394,15 @@ def run_now():
     """
     if _is_running('now'):
         return {'ok': True, 'running': True, 'msg': '正在同步，别重复点'}
+    if _sync_lock_busy():
+        return {'ok': False, 'busy': True,
+                'error': '另一轮同步正在跑（多半是自动同步），等它结束后再点'}
     env = dict(os.environ)
     env['HF_HUB_OFFLINE'] = '1'
     env.setdefault('PYTHONUNBUFFERED', '1')
     t0 = time.time()
     try:
-        p = subprocess.Popen([PY, 'dsh_conv_sync.py'], cwd=BASE, env=env,
+        p = subprocess.Popen([PY, 'dsh_conv_sync.py', '--force'], cwd=BASE, env=env,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     except Exception as e:
         return {'ok': False, 'error': '启动失败：%s' % e}
@@ -360,6 +417,9 @@ def run_now():
         _PROCS.pop('now', None)
         return {'ok': False, 'error': '同步超过 15 分钟还没完，看 logs/ 里最后一次输出'}
     _PROCS.pop('now', None)
+    if p.returncode == 2 or '[skip]' in (out or ''):
+        return {'ok': False, 'busy': True,
+                'error': '另一轮同步正在跑，本次没有执行'}
     ok = (p.returncode == 0)
     new = 0
     m = re.search(r'新消息\s*(\d+)', out)
@@ -370,14 +430,15 @@ def run_now():
     if m2:
         chunks = int(m2.group(1))
     at = time.strftime('%Y-%m-%d %H:%M:%S')
+    secs = round(time.time() - t0, 1)
     with _LOCK:
         cfg = _load()
         cfg.setdefault('_run', {})['now'] = {
             'at': at, 'ok': ok, 'rc': p.returncode,
             'msg': _log_tail(out) or ('完成' if ok else '失败（无输出）'),
+            'new': new, 'chunks': chunks, 'secs': secs, 'auto': False,
         }
         _save(cfg)
-    secs = round(time.time() - t0, 1)
     return {'ok': ok, 'at': at, 'new': new, 'chunks': chunks, 'secs': secs,
             'msg': ('同步完成：新增 %d 条消息，索引共 %d 块（%.1fs）' % (new, chunks, secs))
                    if ok else ('同步失败：' + _log_tail(out))}
@@ -471,7 +532,8 @@ if bp is not None:
     @bp.route('/api/conv/sync/now', methods=['POST'])
     def api_conv_sync_now():
         r = run_now()
-        return jsonify(r), (200 if r.get('ok') else 500)
+        code = 200 if r.get('ok') else (409 if r.get('busy') else 500)
+        return jsonify(r), code
 
     @bp.route('/api/conv/sync/run', methods=['POST'])
     def api_conv_sync_run():
@@ -480,7 +542,8 @@ if bp is not None:
         if key == 'wb_files':
             return jsonify(run_wb_files())
         r = run_source(key)
-        return jsonify(r), (200 if r.get('ok') else 400)
+        code = 200 if r.get('ok') else (409 if r.get('busy') else 400)
+        return jsonify(r), code
 
 
 def register(app):
