@@ -272,7 +272,7 @@ html, body { background: #000; }
   color: var(--kb-ink-4);
 }
 
-.live {
+.top-actions .live {
   padding: 7px 13px;
   border-radius: 999px;
   font-size: 12px;
@@ -282,7 +282,7 @@ html, body { background: #000; }
   box-shadow: none;
 }
 
-.live .pulse { background: #9fc7a0; box-shadow: 0 0 8px rgba(159, 199, 160, .45); }
+.top-actions .live .pulse { background: #9fc7a0; box-shadow: 0 0 8px rgba(159, 199, 160, .45); }
 
 .icon-btn {
   width: 36px;
