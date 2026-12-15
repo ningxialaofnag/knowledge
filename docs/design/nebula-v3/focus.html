@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知识中枢 · 节点聚焦（设计样张）</title>
+<link rel="stylesheet" href="cosmos.css">
+<style>
+  #context {
+    filter: blur(.85px) saturate(.98);
+    opacity: .96;
+  }
+  #focus { z-index: 1; }
+
+  .focus-context {
+    position: fixed;
+    z-index: 30;
+    left: 92px;
+    top: 106px;
+    width: 360px;
+    pointer-events: none;
+  }
+  .focus-context .eyebrow { color: rgba(143, 170, 191, .56); }
+  .focus-context h1 {
+    margin: 15px 0 0;
+    color: rgba(235, 245, 251, .93);
+    font-family: var(--font-serif);
+    font-size: 30px;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: .055em;
+  }
+  .focus-context .meta {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 12px;
+    color: rgba(139, 163, 183, .56);
+    font: 8px/1 var(--font-mono);
+    letter-spacing: .08em;
+  }
+  .focus-context .meta i {
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: rgba(143, 230, 255, .55);
+  }
+  .focus-context .meta b { color: rgba(190, 215, 231, .76); font-weight: 400; }
+
+  .sel-label {
+    position: fixed;
+    z-index: 35;
+    left: 470px;
+    top: 238px;
+    width: 360px;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    text-shadow: 0 0 20px rgba(0, 0, 0, .96), 0 0 5px rgba(0, 0, 0, .75);
+  }
+  .sel-label .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: rgba(235, 203, 155, .76);
+    font: 7.5px/1 var(--font-mono);
+    letter-spacing: .12em;
+  }
+  .sel-label .kicker i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--warm);
+    box-shadow: 0 0 8px rgba(255, 209, 154, .55);
+  }
+  .sel-label .name {
+    margin-top: 8px;
+    color: rgba(249, 247, 241, .96);
+    font-family: var(--font-serif);
+    font-size: 17px;
+    letter-spacing: .055em;
+    line-height: 1.45;
+  }
+  .sel-label .meta {
+    margin-top: 6px;
+    color: rgba(224, 198, 161, .66);
+    font: 8px/1 var(--font-mono);
+    letter-spacing: .06em;
+  }
+  .sel-label::after {
+    content: "";
+    display: block;
+    width: 1px;
+    height: 23px;
+    margin: 9px auto 0;
+    background: linear-gradient(180deg, rgba(255, 215, 164, .30), rgba(255, 215, 164, 0));
+  }
+
+  .entity-label {
+    position: fixed;
+    z-index: 34;
+    color: rgba(198, 215, 228, .68);
+    font-size: 9.5px;
+    letter-spacing: .03em;
+    white-space: nowrap;
+    pointer-events: none;
+    text-shadow: 0 0 14px rgba(0, 0, 0, .96);
+  }
+  .entity-label::before {
+    content: "";
+    display: inline-block;
+    width: 3px;
+    height: 3px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: rgba(170, 202, 247, .70);
+    vertical-align: 1px;
+  }
+  .entity-label.left { text-align: right; }
+  .entity-label.left::before { margin-right: 0; margin-left: 6px; order: 2; }
+  .entity-label.above { transform: translate(-50%, -100%); }
+  .entity-label.below { transform: translate(-50%, 0); }
+  .entity-label .tag {
+    color: rgba(136, 160, 180, .48);
+    font: 7px var(--font-mono);
+    letter-spacing: .08em;
+    margin-left: 6px;
+  }
+
+  /* ── 玻璃抽屉：贴着右侧边缘的观测纸，不是信息卡片 ── */
+  .drawer {
+    position: fixed;
+    z-index: 70;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 432px;
+    padding: 30px 32px 22px 34px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 30px 0 0 30px;
+    border: 1px solid rgba(180, 213, 237, .11);
+    border-right: 0;
+    background:
+      linear-gradient(147deg, rgba(255, 255, 255, .055) 0%, rgba(255, 255, 255, 0) 29%),
+      linear-gradient(180deg, rgba(11, 17, 26, .66) 0%, rgba(5, 9, 15, .80) 100%);
+    box-shadow: -38px 0 100px rgba(0, 0, 0, .42), inset 1px 0 0 rgba(207, 232, 247, .10);
+    -webkit-backdrop-filter: blur(34px) saturate(121%);
+    backdrop-filter: blur(34px) saturate(121%);
+    overflow: hidden;
+  }
+  .drawer::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 44px;
+    bottom: 44px;
+    width: 1px;
+    background: linear-gradient(180deg, rgba(166, 225, 246, 0), rgba(166, 225, 246, .36) 22%, rgba(166, 225, 246, .10) 76%, rgba(166, 225, 246, 0));
+    pointer-events: none;
+  }
+  .drawer-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .drawer-kicker {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: rgba(153, 179, 199, .64);
+    font: 8px/1 var(--font-mono);
+    letter-spacing: .14em;
+  }
+  .drawer-kicker i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--warm);
+    box-shadow: 0 0 9px rgba(255, 209, 154, .38);
+  }
+  .drawer-close {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    color: rgba(171, 199, 218, .50);
+    border: 1px solid rgba(168, 203, 228, .12);
+    border-radius: 50%;
+    font: 13px/1 var(--font-mono);
+  }
+  .drawer h1 {
+    margin: 21px 0 0;
+    color: rgba(237, 246, 252, .95);
+    font-family: var(--font-serif);
+    font-size: 25px;
+    font-weight: 500;
+    line-height: 1.48;
+    letter-spacing: .045em;
+  }
+  .drawer-path {
+    margin-top: 17px;
+    color: rgba(113, 137, 158, .52);
+    font: 8px/1.8 var(--font-mono);
+    letter-spacing: .015em;
+    overflow-wrap: anywhere;
+  }
+  .drawer-now {
+    display: flex;
+    align-items: baseline;
+    gap: 11px;
+    margin-top: 23px;
+    padding-bottom: 17px;
+    border-bottom: 1px solid rgba(174, 204, 227, .10);
+  }
+  .drawer-now strong {
+    color: rgba(214, 236, 247, .86);
+    font: 22px/1 var(--font-mono);
+    font-weight: 400;
+    letter-spacing: -.04em;
+  }
+  .drawer-now span {
+    color: rgba(111, 135, 155, .56);
+    font: 8px/1 var(--font-mono);
+    letter-spacing: .07em;
+  }
+  .drawer-now em {
+    margin-left: auto;
+    color: rgba(255, 210, 157, .70);
+    font-size: 10px;
+    font-style: normal;
+    letter-spacing: .04em;
+  }
+  .drawer-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding-right: 2px;
+    scrollbar-width: none;
+  }
+  .drawer-scroll::-webkit-scrollbar { display: none; }
+  .drawer-summary {
+    margin-top: 17px;
+    color: rgba(175, 195, 211, .78);
+    font-size: 11px;
+    line-height: 1.95;
+    letter-spacing: .018em;
+  }
+  .drawer-section { margin-top: 22px; }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(174, 204, 227, .085);
+  }
+  .section-title {
+    color: rgba(185, 208, 225, .76);
+    font: 8px/1 var(--font-mono);
+    letter-spacing: .14em;
+  }
+  .section-note {
+    color: rgba(114, 138, 159, .52);
+    font: 7.5px/1 var(--font-mono);
+    letter-spacing: .04em;
+    text-align: right;
+  }
+  .entities {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 19px;
+    padding-top: 3px;
+  }
+  .entity {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 28px;
+    border-bottom: 1px solid rgba(174, 204, 227, .045);
+    color: rgba(180, 202, 218, .76);
+    font-size: 10px;
+    letter-spacing: .01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .entity i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: rgba(145, 197, 246, .68);
+    flex: 0 0 auto;
+  }
+  .nearby { padding-top: 2px; }
+  .nearby-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 0 8px;
+    border-bottom: 1px solid rgba(174, 204, 227, .045);
+  }
+  .nearby-row:last-child { border-bottom: 0; }
+  .nearby-mark {
+    width: 3px;
+    height: 3px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: rgba(143, 230, 255, .54);
+    flex: 0 0 auto;
+  }
+  .nearby-name {
+    color: rgba(180, 202, 218, .74);
+    font-size: 10px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .nearby-why {
+    margin-top: 3px;
+    color: rgba(111, 136, 157, .46);
+    font: 7.5px/1 var(--font-mono);
+    letter-spacing: .03em;
+  }
+  .drawer-foot {
+    margin-top: 14px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(174, 204, 227, .10);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .drawer-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: rgba(185, 232, 248, .84);
+    font-size: 10.5px;
+    letter-spacing: .06em;
+  }
+  .drawer-link .arrow {
+    color: rgba(143, 230, 255, .68);
+    font: 13px/1 var(--font-mono);
+  }
+  .drawer-more {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: rgba(119, 145, 166, .56);
+    font-size: 9.5px;
+    letter-spacing: .04em;
+  }
+  .drawer-more span:last-child { color: rgba(145, 171, 191, .46); font: 7.5px var(--font-mono); }
+  .drawer-rule {
+    width: 32px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(143, 230, 255, .46), rgba(143, 230, 255, 0));
+  }
+
+  .focus-hint {
+    position: fixed;
+    z-index: 50;
+    left: 92px;
+    bottom: 31px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: rgba(132, 156, 176, .44);
+    font: 7.8px/1 var(--font-mono);
+    letter-spacing: .06em;
+    white-space: nowrap;
+  }
+  .focus-hint i { width: 2px; height: 2px; border-radius: 50%; background: rgba(137, 160, 179, .4); }
+</style>
+</head>
+<body>
+<svg class="sr-only" aria-hidden="true">
+  <symbol id="ic-overview" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="9" ry="4.1" transform="rotate(-29 12 12)"/><circle cx="19.4" cy="6.8" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.2"/><path d="M15.6 15.6l4.5 4.5"/></symbol>
+  <symbol id="ic-docs" viewBox="0 0 24 24"><path d="M7 3.5h7.5L18.5 7v13.5H7z"/><path d="M14.5 3.5V7h4M10 12h5.6M10 15.5h5.6"/></symbol>
+  <symbol id="ic-graph" viewBox="0 0 24 24"><circle cx="6.2" cy="7.2" r="1.9"/><circle cx="18" cy="6.1" r="1.9"/><circle cx="12" cy="17.2" r="1.9"/><path d="M8.8 8.6l7.2 6.8M16.2 7.4l-3 7.9M7.2 7.1l8.6-.5"/></symbol>
+  <symbol id="ic-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9.2L4 19.8z"/><path d="M8 9h8M8 12.2h5"/></symbol>
+  <symbol id="ic-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9.1" cy="7" r="2"/><circle cx="14.8" cy="17" r="2"/></symbol>
+</svg>
+
+<aside class="rail" aria-label="主导航">
+  <svg class="rail-mark" viewBox="0 0 32 32" aria-label="知识中枢">
+    <defs>
+      <radialGradient id="railMark" cx="37%" cy="32%" r="78%">
+        <stop offset="0" stop-color="#f4feff"/><stop offset=".38" stop-color="#99e9ff"/><stop offset="1" stop-color="#2a83a3"/>
+      </radialGradient>
+    </defs>
+    <circle cx="16" cy="16" r="4.5" fill="url(#railMark)"/>
+    <ellipse cx="16" cy="16" rx="12.7" ry="5.2" transform="rotate(-27 16 16)" fill="none" stroke="rgba(158,225,247,.36)" stroke-width=".65"/>
+    <circle cx="27.1" cy="10.7" r="1" fill="#b7f2ff"/>
+  </svg>
+  <nav class="rail-nav">
+    <a class="rail-item" href="#" aria-label="总览"><svg><use href="#ic-overview"/></svg></a>
+    <a class="rail-item" href="#" aria-label="检索"><svg><use href="#ic-search"/></svg></a>
+    <a class="rail-item" href="#" aria-label="文档"><svg><use href="#ic-docs"/></svg></a>
+    <a class="rail-item active" href="#" aria-label="星云"><svg><use href="#ic-graph"/></svg></a>
+    <a class="rail-item" href="#" aria-label="对话"><svg><use href="#ic-chat"/></svg></a>
+    <div class="rail-sep"></div>
+    <a class="rail-item" href="#" aria-label="设置"><svg><use href="#ic-settings"/></svg></a>
+  </nav>
+  <div class="rail-spacer"></div>
+  <div class="rail-ver">V 0.0.79</div>
+</aside>
+
+<header class="brand">
+  <div>
+    <div class="brand-name">知识中枢</div>
+    <div class="brand-sub">KNOWLEDGE UNIVERSE OS</div>
+  </div>
+  <span class="brand-rule"></span>
+</header>
+
+<nav class="viewbar" aria-label="视图">
+  <a class="view" href="#"><span class="num">01</span>总览</a>
+  <a class="view" href="#"><span class="num">02</span>星云</a>
+  <a class="view active" href="#"><span class="num">03</span>聚焦</a>
+</nav>
+
+<div class="scene">
+  <canvas id="context" aria-hidden="true"></canvas>
+  <canvas id="focus" aria-hidden="true"></canvas>
+</div>
+<div class="vignette" aria-hidden="true"></div>
+<div id="labels" aria-hidden="true"></div>
+
+<header class="focus-context">
+  <div class="eyebrow">CURRENT GALAXY / L1</div>
+  <h1>网信项目费用编制</h1>
+  <div class="meta"><span><b>501</b> 篇知识</span><i></i><span>正在展开 <b>1</b> 跳</span></div>
+</header>
+
+<div class="sel-label">
+  <div class="kicker"><i></i>L2 · 核心文档</div>
+  <div class="name">附件2 网络安全和信息化项目费用编制</div>
+  <div class="meta">217 条关联 · 44 个实体</div>
+</div>
+
+<aside class="drawer" aria-label="当前节点详情">
+  <div class="drawer-top">
+    <div class="drawer-kicker"><i></i>FOCUS / L2 · DOCUMENT</div>
+    <button class="drawer-close" type="button" aria-label="关闭详情">×</button>
+  </div>
+  <h1>附件2 网络安全和信息化<br>项目费用编制</h1>
+  <div class="drawer-path">2022年信息化项目 / 同步调度系统可研 / 16-国电电力本部与国华电力本部全量数据贯通可研报告 / 附件2 网络安全和信息化项目费用编制.docx</div>
+
+  <div class="drawer-now">
+    <strong>217</strong><span>条图谱关联</span><em>1 跳 · 当前焦点</em>
+  </div>
+
+  <div class="drawer-scroll">
+    <p class="drawer-summary">附件2 国家能源集团网络安全和信息化项目费用造价表。各表格仅供编制费用项时参考，具体填报内容应以实际项目需求为准。信息化建设项目总费用表、软硬件购置费用总表……</p>
+
+    <section class="drawer-section">
+      <div class="section-head">
+        <span class="section-title">DIRECT RELATIONS</span>
+        <span class="section-note">Top 8 / 44 实体</span>
+      </div>
+      <div class="entities">
+        <span class="entity"><i></i>国家能源集团</span>
+        <span class="entity"><i></i>网络安全</span>
+        <span class="entity"><i></i>工程费</span>
+        <span class="entity"><i></i>信息化建设项目总费用表</span>
+        <span class="entity"><i></i>软硬件购置费</span>
+        <span class="entity"><i></i>预备费</span>
+        <span class="entity"><i></i>建设期利息</span>
+        <span class="entity"><i></i>单项工程费</span>
+      </div>
+    </section>
+
+    <section class="drawer-section">
+      <div class="section-head">
+        <span class="section-title">NEARBY PATHS</span>
+        <span class="section-note">12 篇相似 · 425 篇同主题</span>
+      </div>
+      <div class="nearby">
+        <div class="nearby-row"><i class="nearby-mark"></i><div><div class="nearby-name">网络安全和信息化项目费用编制.docx</div><div class="nearby-why">图谱直连 · 3 个关键实体</div></div></div>
+        <div class="nearby-row"><i class="nearby-mark"></i><div><div class="nearby-name">附件2网络安全和信息化项目费用编制模板.docx</div><div class="nearby-why">图谱直连 · 3 个关键实体</div></div></div>
+        <div class="nearby-row"><i class="nearby-mark"></i><div><div class="nearby-name">网络安全和信息化项目费用编制模板.docx</div><div class="nearby-why">图谱直连 · 3 个关键实体</div></div></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="drawer-foot">
+    <div class="drawer-rule"></div>
+    <a class="drawer-link" href="#">打开原文 <span class="arrow">↗</span></a>
+    <div class="drawer-more"><span>查看全部 217 条关联</span><span>ENTER ↵</span></div>
+  </div>
+</aside>
+
+<div class="focus-hint"><span>点击邻居切换焦点</span><i></i><span>ESC 返回全局</span><i></i><span>1 HOP / 217 LINKS</span></div>
+
+<script>
+(() => {
+  'use strict';
+  const TAU = Math.PI * 2;
+  const W = 1440, H = 900;
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const ctx = document.getElementById('context').getContext('2d');
+  const fine = document.getElementById('focus').getContext('2d');
+
+  const selected = { x: 470, y: 468 };
+  const orbits = [
+    { rx: 154, ry: 68, rot: -.28 },
+    { rx: 232, ry: 105, rot: -.28 },
+    { rx: 306, ry: 142, rot: -.28 }
+  ];
+  const satellites = [
+    { name: '国家能源集团', ring: 0, angle: -1.90, type: 'entity', label: 'above' },
+    { name: '网络安全', ring: 0, angle: -1.10, type: 'entity', label: 'above' },
+    { name: '工程费', ring: 0, angle: 2.58, type: 'entity', label: 'left' },
+    { name: '信息化建设项目总费用表', ring: 1, angle: -.20, type: 'entity', label: 'below' },
+    { name: '软硬件购置费', ring: 1, angle: 2.18, type: 'entity', label: false },
+    { name: '预备费', ring: 1, angle: .83, type: 'entity', label: false },
+    { name: '建设期利息', ring: 1, angle: 1.33, type: 'entity', label: false },
+    { name: '单项工程费', ring: 1, angle: -2.46, type: 'entity', label: false },
+    { name: '网络安全和信息化项目费用编制.docx', ring: 2, angle: -2.20, type: 'doc', label: false },
+    { name: '网络安全和信息化项目费用编制模板.docx', ring: 2, angle: 2.10, type: 'doc', label: false },
+    { name: '附件2网络安全和信息化项目费用编制模板.docx', ring: 2, angle: .30, type: 'doc', label: false }
+  ];
+
+  function rng(seed) {
+    let s = seed >>> 0;
+    return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+  function radial(c, x, y, rx, ry, rot, color, alpha) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(rot);
+    c.scale(rx, ry);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, rgba(color, alpha));
+    g.addColorStop(.26, rgba(color, alpha * .74));
+    g.addColorStop(.62, rgba(color, alpha * .24));
+    g.addColorStop(1, rgba(color, 0));
+    c.fillStyle = g;
+    c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill();
+    c.restore();
+  }
+  function ellipsePoint(orbit, angle) {
+    const x0 = Math.cos(angle) * orbit.rx;
+    const y0 = Math.sin(angle) * orbit.ry;
+    const co = Math.cos(orbit.rot), si = Math.sin(orbit.rot);
+    return { x: selected.x + x0 * co - y0 * si, y: selected.y + x0 * si + y0 * co };
+  }
+  satellites.forEach(s => { s.p = ellipsePoint(orbits[s.ring], s.angle); });
+  function drawEntityLabels() {
+    const labelRoot = document.getElementById('labels');
+    satellites.forEach(s => {
+      if (!s.label) return;
+      const el = document.createElement('div');
+      el.className = 'entity-label ' + s.label;
+      el.innerHTML = s.name + '<span class="tag">ENTITY</span>';
+      if (s.label === 'left') {
+        el.style.left = (s.p.x - 12) + 'px';
+        el.style.top = (s.p.y - 1) + 'px';
+      } else if (s.label === 'above') {
+        el.style.left = s.p.x + 'px';
+        el.style.top = (s.p.y - 17) + 'px';
+      } else {
+        el.style.left = s.p.x + 'px';
+        el.style.top = (s.p.y + 17) + 'px';
+      }
+      labelRoot.appendChild(el);
+    });
+  }
+
+  /* ── 背景层：被虚化的星系、尘埃和外围恒星 ───────────── */
+  function drawContext() {
+    ctx.fillStyle = '#020307';
+    ctx.fillRect(0, 0, W, H);
+
+    radial(ctx, 370, 420, 660, 520, -.30, [27, 34, 82], .54);
+    radial(ctx, 760, 620, 580, 380, .20, [31, 28, 73], .32);
+    radial(ctx, 900, 270, 560, 360, -.20, [22, 42, 70], .24);
+    radial(ctx, 1150, 500, 520, 440, .10, [25, 34, 75], .30);
+    radial(ctx, 410, 430, 380, 290, -.28, [39, 46, 112], .20);
+    radial(ctx, 600, 360, 300, 200, -.42, [57, 42, 108], .12);
+
+    /* 当前星系在海面以下：只有旋臂的模糊轮廓 */
+    const rand = rng(11900);
+    for (let arm = 0; arm < 2; arm++) {
+      for (let i = 0; i < 1100; i++) {
+        const t = Math.pow(rand(), .82);
+        const r = 120 + t * 560;
+        const ang = arm * Math.PI + t * 2.85 + (rand() - .5) * .22;
+        const x0 = Math.cos(ang) * r, y0 = Math.sin(ang) * r * .62;
+        const co = Math.cos(-.30), si = Math.sin(-.30);
+        const x = 390 + x0 * co - y0 * si + (rand() - .5) * 28;
+        const y = 455 + x0 * si + y0 * co + (rand() - .5) * 22;
+        const color = rand() < .58 ? [138, 153, 245] : rand() < .8 ? [155, 128, 232] : [130, 217, 239];
+        ctx.fillStyle = rgba(color, .045 + rand() * .16);
+        ctx.beginPath(); ctx.arc(x, y, .25 + rand() * .7, 0, TAU); ctx.fill();
+      }
+    }
+    /* 背景星点 */
+    const sr = rng(20261215);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 1820; i++) {
+      const x = sr() * W, y = sr() * H;
+      const s = sr() < .92 ? .22 + sr() * .44 : .6 + sr() * .8;
+      const a = .055 + sr() * .26;
+      const c = sr() < .16 ? [132, 160, 242] : sr() < .25 ? [131, 216, 238] : [207, 222, 238];
+      ctx.fillStyle = rgba(c, a);
+      ctx.beginPath(); ctx.arc(x, y, s, 0, TAU); ctx.fill();
+    }
+    /* 外围主题星：被虚化的星系成员，不和焦点抢 */
+    const cluster = [
+      { x: 257, y: 350, r: 3.0, c: [178, 204, 251], a: .46 },
+      { x: 710, y: 256, r: 2.4, c: [164, 213, 247], a: .38 },
+      { x: 238, y: 604, r: 2.6, c: [183, 198, 249], a: .36 },
+      { x: 760, y: 604, r: 3.2, c: [162, 209, 244], a: .42 },
+      { x: 844, y: 370, r: 2.0, c: [185, 207, 247], a: .32 },
+      { x: 630, y: 767, r: 2.2, c: [160, 207, 244], a: .28 },
+      { x: 155, y: 255, r: 1.9, c: [172, 204, 243], a: .32 },
+      { x: 900, y: 660, r: 2.7, c: [158, 190, 247], a: .28 },
+      { x: 1090, y: 365, r: 2.0, c: [164, 208, 242], a: .24 },
+      { x: 1155, y: 265, r: 2.3, c: [164, 208, 242], a: .27 },
+      { x: 1275, y: 610, r: 2.5, c: [157, 195, 244], a: .26 },
+      { x: 1190, y: 735, r: 1.8, c: [172, 207, 241], a: .22 }
+    ];
+    cluster.forEach(n => {
+      const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, 20 + n.r * 5);
+      g.addColorStop(0, rgba(n.c, n.a * .38));
+      g.addColorStop(.35, rgba(n.c, n.a * .12));
+      g.addColorStop(1, rgba(n.c, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(n.x, n.y, 28 + n.r * 4, 0, TAU); ctx.fill();
+      ctx.fillStyle = rgba([231, 241, 252], n.a);
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, TAU); ctx.fill();
+    });
+  }
+
+  /* ── 前景层：轨道、光丝、焦点星 ─────────────────────── */
+  function drawOrbits() {
+    fine.save();
+    orbits.forEach((o, idx) => {
+      const segs = 160;
+      for (let i = 0; i < segs; i++) {
+        const a0 = i / segs * TAU;
+        const a1 = (i + 1.15) / segs * TAU;
+        const alpha = (idx === 0 ? .18 : idx === 1 ? .135 : .095) * (.66 + .34 * Math.sin(a0 * 2.4 + .8));
+        fine.strokeStyle = rgba(idx === 2 ? [154, 175, 243] : [143, 213, 241], Math.max(.026, alpha));
+        fine.lineWidth = idx === 0 ? .6 : .55;
+        fine.beginPath();
+        fine.ellipse(selected.x, selected.y, o.rx, o.ry, o.rot, a0, a1);
+        fine.stroke();
+      }
+    });
+    fine.restore();
+  }
+
+  function cubic(c, x1, y1, cx1, cy1, cx2, cy2, x2, y2, alpha, width, color, glow) {
+    c.strokeStyle = rgba(color, alpha * .18);
+    c.lineWidth = width * (glow || 3.4);
+    c.beginPath(); c.moveTo(x1, y1); c.bezierCurveTo(cx1, cy1, cx2, cy2, x2, y2); c.stroke();
+    c.strokeStyle = rgba([223, 236, 250], alpha);
+    c.lineWidth = width;
+    c.beginPath(); c.moveTo(x1, y1); c.bezierCurveTo(cx1, cy1, cx2, cy2, x2, y2); c.stroke();
+  }
+
+  function drawFilaments() {
+    fine.globalCompositeOperation = 'lighter';
+    satellites.forEach((s, i) => {
+      const sx = selected.x, sy = selected.y, ex = s.p.x, ey = s.p.y;
+      const dx = ex - sx, dy = ey - sy, len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const bend = (i % 2 ? -1 : 1) * (16 + len * .11);
+      const t = .36 + (i % 3) * .05;
+      const c1x = sx + dx * t + nx * bend;
+      const c1y = sy + dy * t + ny * bend;
+      const c2x = sx + dx * (1 - t) - nx * bend * .55;
+      const c2y = sy + dy * (1 - t) - ny * bend * .55;
+      const alpha = s.type === 'doc' ? .075 : .13 + (4 - Math.min(4, i)) * .008;
+      cubic(fine, sx, sy, c1x, c1y, c2x, c2y, ex, ey, alpha, s.type === 'doc' ? .42 : .52, s.type === 'doc' ? [148, 190, 242] : [179, 204, 246]);
+      /* 沿光丝放几粒很细的光子 */
+      if (s.type === 'entity' && i < 6) {
+        const tt = .30 + (i * .13 % .48);
+        const u = 1 - tt;
+        const px = u*u*u*sx + 3*u*u*tt*c1x + 3*u*tt*tt*c2x + tt*tt*tt*ex;
+        const py = u*u*u*sy + 3*u*u*tt*c1y + 3*u*tt*tt*c2y + tt*tt*tt*ey;
+        fine.fillStyle = 'rgba(227, 240, 255, .36)';
+        fine.beginPath(); fine.arc(px, py, .75, 0, TAU); fine.fill();
+      }
+      if (s.type === 'entity') {
+        const gl = fine.createRadialGradient(ex, ey, 0, ex, ey, 16);
+        gl.addColorStop(0, 'rgba(130, 188, 255, .20)');
+        gl.addColorStop(1, 'rgba(130, 188, 255, 0)');
+        fine.fillStyle = gl;
+        fine.beginPath(); fine.arc(ex, ey, 16, 0, TAU); fine.fill();
+      }
+      fine.fillStyle = rgba([227, 241, 253], s.type === 'doc' ? .64 : .88);
+      fine.beginPath(); fine.arc(ex, ey, s.type === 'doc' ? 1.2 : 1.7, 0, TAU); fine.fill();
+    });
+  }
+
+  function drawFocusStar() {
+    fine.globalCompositeOperation = 'lighter';
+    const x = selected.x, y = selected.y;
+    /* 焦点光晕：暖色只存在于这一颗星周围 */
+    radial(fine, x, y, 208, 158, 0, [255, 199, 125], .115);
+    radial(fine, x, y, 122, 96, 0, [255, 211, 150], .20);
+    radial(fine, x, y, 58, 43, 0, [255, 232, 193], .28);
+    radial(fine, x, y, 20, 16, 0, [255, 243, 218], .60);
+
+    /* 静态脉冲：三层细环 */
+    fine.save();
+    fine.strokeStyle = 'rgba(255, 221, 172, .28)';
+    fine.lineWidth = .7;
+    fine.beginPath(); fine.arc(x, y, 24, 0, TAU); fine.stroke();
+    fine.strokeStyle = 'rgba(255, 222, 174, .12)';
+    fine.beginPath(); fine.arc(x, y, 45, 0, TAU); fine.stroke();
+    fine.strokeStyle = 'rgba(255, 222, 174, .065)';
+    fine.beginPath(); fine.arc(x, y, 66, 0, TAU); fine.stroke();
+    fine.restore();
+
+    /* 星芒：细长但克制，不做赛博 HUD */
+    const rays = [
+      { len: 124, w: .75, a: .45, angle: 0 },
+      { len: 78, w: .55, a: .29, angle: Math.PI / 2 },
+      { len: 52, w: .44, a: .18, angle: Math.PI / 4 },
+      { len: 52, w: .44, a: .18, angle: -Math.PI / 4 }
+    ];
+    rays.forEach(r => {
+      fine.save();
+      fine.translate(x, y);
+      fine.rotate(r.angle);
+      const g = fine.createLinearGradient(-r.len, 0, r.len, 0);
+      g.addColorStop(0, 'rgba(255, 221, 173, 0)');
+      g.addColorStop(.39, 'rgba(255, 225, 185, .04)');
+      g.addColorStop(.50, 'rgba(255, 238, 209, ' + r.a + ')');
+      g.addColorStop(.61, 'rgba(255, 225, 185, .04)');
+      g.addColorStop(1, 'rgba(255, 221, 173, 0)');
+      fine.strokeStyle = g;
+      fine.lineWidth = r.w;
+      fine.beginPath(); fine.moveTo(-r.len, 0); fine.lineTo(r.len, 0); fine.stroke();
+      fine.restore();
+    });
+
+    /* 选中星核 */
+    fine.fillStyle = 'rgba(255, 246, 225, .98)';
+    fine.beginPath(); fine.arc(x, y, 2.8, 0, TAU); fine.fill();
+    fine.fillStyle = 'rgba(255, 230, 190, .85)';
+    fine.beginPath(); fine.arc(x, y, 4.8, 0, TAU); fine.fill();
+    fine.fillStyle = 'rgba(255, 247, 226, .98)';
+    fine.beginPath(); fine.arc(x, y, 2.0, 0, TAU); fine.fill();
+  }
+
+  ['context', 'focus'].forEach(id => {
+    const c = document.getElementById(id);
+    const g = c.getContext('2d');
+    c.width = W * DPR;
+    c.height = H * DPR;
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  });
+  drawContext();
+  drawOrbits();
+  drawFilaments();
+  drawFocusStar();
+  drawEntityLabels();
+})();
+</script>
+</body>
+</html>
