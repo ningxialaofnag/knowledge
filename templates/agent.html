@@ -542,6 +542,7 @@
   }
 </style>
 <link rel="stylesheet" href="static/cosmos-agent.css?v=20261215b">
+<link rel="stylesheet" href="static/kb-update.css?v=20261216a">
 </head>
 <body>
 
@@ -560,6 +561,10 @@
   <div class="side-label">最近对话</div>
   <div id="sessList"></div>
   <div class="side-foot">
+    <button type="button" class="kb-upd kb-upd-side" data-kb-update="side" title="系统更新" aria-label="检查系统更新">
+      <span class="kb-upd-dot" aria-hidden="true"></span>
+      <span class="kb-upd-txt"><b>检查更新</b><small>Gitee</small></span>
+    </button>
     <a class="foot-link" href="/?page=settings#skills" data-path="/?page=settings#skills"><span class="fi">✦</span><span class="fl-t">技能库（导入 / 安装）</span></a>
     <a class="foot-link" href="/?page=settings" data-path="/?page=settings"><span class="fi">⚙</span><span class="fl-t">系统设置</span></a>
     <a class="foot-link" href="/?page=dash" data-path="/?page=dash"><span class="fi">←</span><span class="fl-t">回知识中枢</span></a>
@@ -571,6 +576,10 @@
 <div id="main">
   <header id="top">
     <button id="menuBtn" aria-label="打开侧栏">☰</button>
+    <button type="button" class="kb-upd kb-upd-top" data-kb-update="top" title="系统更新" aria-label="检查系统更新">
+      <span class="kb-upd-dot" aria-hidden="true"></span>
+      <span class="kb-upd-txt"><b>更新</b><small>Gitee</small></span>
+    </button>
     <div class="titles">
       <div class="title" id="topTitle">新对话</div>
       <div class="sub" id="topSub">知识中枢 · 办公智能体 · 带技能</div>
@@ -1680,5 +1689,6 @@ loadReadiness();
   }catch(e){}
 })();
 </script>
+<script src="static/kb-update.js?v=20261216a"></script>
 </body>
 </html>
