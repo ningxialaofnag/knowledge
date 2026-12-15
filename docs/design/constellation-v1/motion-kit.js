@@ -429,6 +429,7 @@
       strength = strength == null ? 1 : strength;
       if (strength <= .005) return;
       var q = QUALITY[opts.quality || 'high'];
+      var reduced = !!opts.reduced;
       var dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
       var nx = -dy / len, ny = dx / len;
       var mx = (x1 + x2) / 2 + nx * bend, my = (y1 + y2) / 2 + ny * bend;
@@ -447,17 +448,19 @@
       ctx.strokeStyle = 'rgba(255,233,189,' + (.24 * strength) + ')';
       ctx.lineWidth = 2.5; ctx.shadowBlur = q.shadow ? 9 : 0; ctx.stroke();
       ctx.strokeStyle = grad; ctx.lineWidth = .78; ctx.shadowBlur = 0; ctx.stroke();
-      /* 光子：沿连梁从核向星团流动，不只是一条静态线 */
-      var speed = .105 + (seed % 7) * .008;
-      var photons = q.pulses ? 4 : 2;
-      for (var i = 0; i < photons; i++) {
-        var t = ((time * speed + i / photons + (seed % 11) * .071) % 1 + 1) % 1;
-        if (t <= .02 || t >= .98) continue;
-        var p = quadPoint(x1, y1, mx, my, x2, y2, t);
-        var fade = Math.sin(Math.PI * t) * (.35 + .45 * strength);
-        drawSprite(ctx, SPRITES.warm, p[0], p[1], (2.2 + (i % 2) * 1.1) * (1 + t * 1.8), .65 * fade);
-        ctx.fillStyle = 'rgba(255,248,229,' + (.45 + .40 * fade) + ')';
-        ctx.beginPath(); ctx.arc(p[0], p[1], 1 + (i % 2) * .35, 0, TAU); ctx.fill();
+      /* 光子：沿连梁从核向星团流动；减少动效时只留静态弧，不再跑光点。 */
+      if (!reduced) {
+        var speed = .105 + (seed % 7) * .008;
+        var photons = q.pulses ? 4 : 2;
+        for (var i = 0; i < photons; i++) {
+          var t = ((time * speed + i / photons + (seed % 11) * .071) % 1 + 1) % 1;
+          if (t <= .02 || t >= .98) continue;
+          var p = quadPoint(x1, y1, mx, my, x2, y2, t);
+          var fade = Math.sin(Math.PI * t) * (.35 + .45 * strength);
+          drawSprite(ctx, SPRITES.warm, p[0], p[1], (2.2 + (i % 2) * 1.1) * (1 + t * 1.8), .65 * fade);
+          ctx.fillStyle = 'rgba(255,248,229,' + (.45 + .40 * fade) + ')';
+          ctx.beginPath(); ctx.arc(p[0], p[1], 1 + (i % 2) * .35, 0, TAU); ctx.fill();
+        }
       }
       ctx.restore();
     }
@@ -665,6 +668,7 @@
       var alpha = opts.alpha == null ? 1 : opts.alpha;
       if (alpha <= .002 || !targets || !targets.length) return;
       var q = QUALITY[opts.quality || 'high'];
+      var reduced = !!opts.reduced;
       var seed = opts.seed || 0;
       var time = opts.time || 0;
       var bends = opts.bends || [];
@@ -687,7 +691,7 @@
         grad.addColorStop(.24, 'rgba(255,227,171,.54)');
         grad.addColorStop(.78, 'rgba(255,235,202,.26)');
         grad.addColorStop(1, 'rgba(255,244,220,.32)');
-        ctx.globalAlpha = clamp(alpha * (.80 + .20 * Math.sin(time * .62 + i * .7 + seed)), 0, 1);
+        ctx.globalAlpha = clamp(alpha * (reduced ? .84 : (.80 + .20 * Math.sin(time * .62 + i * .7 + seed))), 0, 1);
         ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.bezierCurveTo(p1[0], p1[1], p2[0], p2[1], p3[0], p3[1]);
         ctx.strokeStyle = 'rgba(255,216,150,.07)';
         ctx.lineWidth = 7.2; ctx.shadowColor = 'rgba(255,214,146,.20)';
@@ -695,12 +699,14 @@
         ctx.shadowBlur = 0;
         ctx.strokeStyle = 'rgba(255,230,185,.10)'; ctx.lineWidth = 2.4; ctx.stroke();
         ctx.strokeStyle = grad; ctx.lineWidth = .72; ctx.stroke();
-        /* 沿光丝游走的微光，速度比卡片切换慢 */
-        var mt = ((time * .095 + i * .113 + seed * .017) % 1 + 1) % 1;
-        var mp = cubicPoint(p0, p1, p2, p3, mt);
-        drawSprite(ctx, SPRITES.warm, mp[0], mp[1], 6.6, .55);
-        ctx.fillStyle = 'rgba(255,249,233,.78)';
-        ctx.beginPath(); ctx.arc(mp[0], mp[1], 1.0, 0, TAU); ctx.fill();
+        /* 沿光丝游走的微光；减少动效时保留静态光丝，不跑微光。 */
+        if (!reduced) {
+          var mt = ((time * .095 + i * .113 + seed * .017) % 1 + 1) % 1;
+          var mp = cubicPoint(p0, p1, p2, p3, mt);
+          drawSprite(ctx, SPRITES.warm, mp[0], mp[1], 6.6, .55);
+          ctx.fillStyle = 'rgba(255,249,233,.78)';
+          ctx.beginPath(); ctx.arc(mp[0], mp[1], 1.0, 0, TAU); ctx.fill();
+        }
         drawSprite(ctx, SPRITES.gold, tx, ty, 7, .20);
       }
       ctx.restore();

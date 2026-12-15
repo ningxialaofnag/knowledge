@@ -157,6 +157,20 @@
     topics: window.KH_TOPICS
   };
 
+  /* L2 文档星体（静态快照按业务域先聚合；接入真实 API 时替换为文档列表，
+   * universe.js 的 aggregateDocuments() 会在超过节点上限时按 category 再聚合）。 */
+  window.KH_DOCS = window.KH_FOCUS_ITEMS.documents.map(function (d) {
+    var n = parseInt(((d.meta.match(/([\d,]+)\s*篇/) || [])[1] || '').replace(/,/g, ''), 10) || 0;
+    return {
+      title: d.title,
+      category: d.title,
+      count: n,
+      type: '文档域',
+      kind: 'group',
+      meta: d.meta
+    };
+  });
+
   window.KH_METRICS = {
     nodes: '31,612', edges: '163,122', clusters: '5', topics: '23',
     docs: '5,818', kpages: '6,127', conversations: '18,613', sources: '5,067'

@@ -69,6 +69,8 @@
   <div class="controls" aria-label="场景控制">
     <button class="ctrl" id="replay" type="button"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4"/><path d="M4.2 4.2v4.3h4.3"/></svg>重播 Replay</button>
     <button class="ctrl" id="pause" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><span id="pause-label">暂停 Pause</span></button>
+    <button class="ctrl" id="reduce" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8 12h2.2l1.2-2.6 1.6 5.2 1.2-2.6H16"/></svg><span id="reduce-label">减少动效 Reduce</span></button>
+    <button class="ctrl" id="panel-toggle" type="button" aria-controls="insight-panel" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M14 5v14M7 9h4M7 12h4"/></svg>观测侧栏 Panels</button>
     <button class="ctrl" id="sources" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg>数据来源 Sources</button>
   </div>
 
@@ -83,7 +85,7 @@
         <span><b>31,612</b> 节点 nodes</span><i></i>
         <span><b>163,122</b> 关系 links</span>
       </div>
-      <div class="hero-hint"><i></i>点击星团，连续聚焦 · Tap a cluster to fall in</div>
+      <div class="hero-hint"><i></i>悬停星团浮现名称 · 点击连续聚焦 · Hover to reveal, tap to fall in</div>
     </section>
     <div id="cluster-tags" class="cluster-tags" aria-label="五个星团"></div>
   </section>
@@ -110,58 +112,80 @@
     <section class="library-hero" aria-label="知识文库">
       <div class="kicker">L2 · 星团内部<em>INSIDE THE DOCUMENTS CLUSTER</em></div>
       <h1>每一篇，都留下回响。</h1>
-      <p class="sub">同一个文档星团，放大后析出的粒子与文章。</p>
+      <p class="sub">同一个文档星团，放大后析出的文档星体与光尘。</p>
+      <p class="doc-summary" id="doc-summary">5,818 篇 · 自动聚合中</p>
     </section>
 
-    <section class="metrics-panel panel" aria-label="知识库指标">
-      <div class="metric"><div class="metric-label">文档<em>DOCS</em></div><div class="metric-value" data-target="5818">5,818</div></div>
-      <div class="metric"><div class="metric-label">节点<em>NODES</em></div><div class="metric-value" data-target="31612">31,612</div></div>
-      <div class="metric"><div class="metric-label">关系<em>LINKS</em></div><div class="metric-value" data-target="163122">163,122</div></div>
-      <div class="metric"><div class="metric-label">主题<em>TOPICS</em></div><div class="metric-value" data-target="23">23</div></div>
-    </section>
-
-    <div class="doc-grid" aria-label="从星团中析出的文档">
-      <article class="doc-card featured" data-cluster="documents" tabindex="0" aria-label="附件2 网络安全和信息化项目费用编制">
-        <div class="doc-cover"><span class="doc-no">#01</span></div>
-        <div class="doc-body">
-          <div class="doc-title">附件2 网络安全和信息化<br>项目费用编制</div>
-          <div class="doc-type">文档<em>DOCX</em></div>
-          <div class="doc-meta"><b>2022年信息化项目</b><br>同步调度系统可研 · 217 条关联</div>
-        </div>
-      </article>
-      <article class="doc-card alt" data-cluster="documents" tabindex="0" aria-label="数字化转型规划">
-        <div class="doc-cover"><span class="doc-no">#02</span></div>
-        <div class="doc-body">
-          <div class="doc-title">数字化转型规划</div>
-          <div class="doc-type">主题<em>L1</em></div>
-          <div class="doc-meta"><b>579 篇文档</b><br>14 个主题 · 2022—2026</div>
-        </div>
-      </article>
-    </div>
-
-    <aside class="analysis-panel" aria-label="文档分析">
-      <div class="ap-top">
-        <div class="ap-kicker">分析视图<em>ANALYSIS</em></div>
-        <div class="ap-pill">DOCS · SOURCE</div>
-      </div>
-      <div class="ap-chart-wrap">
-        <canvas id="chart" aria-hidden="true"></canvas>
-        <div class="ap-chart-label">近 30 天活动 <em>activity</em></div>
-        <div class="ap-chart-meta">5,818 docs</div>
-      </div>
-      <div class="ap-chart-dates"><span>09-01</span><span>09-15</span><span>09-30</span><span>10-15</span><span>10-31</span><span>11-15</span><span>11-30</span></div>
-      <div class="ap-headline">附件2 网络安全和信息化项目费用编制</div>
-      <div class="ap-copy">2022 年信息化项目 · 同步调度系统可研。网络安全和信息化项目费用造价表，各表格仅供编制费用项时参考。</div>
-      <div class="ap-tags">
-        <span class="ap-tag"># 费用编制</span><span class="ap-tag"># 网络安全</span><span class="ap-tag"># L2 文档</span>
-      </div>
-      <div class="ap-foot">
-        <span class="ap-link">查看原文 <span>↗</span></span>
-        <em>2022-10-08 · 217 LINKS</em>
-      </div>
-    </aside>
+    <div class="doc-field" id="doc-field" aria-label="沿局部轨道排布的文档星体"></div>
     <div class="library-caption">文档库<em>DOCUMENTS · 5,818 篇 · 星团内部</em></div>
   </section>
+
+  <!-- 图例 / 统计 / 分析 / 问答：默认收起，用户主动打开侧栏才出现。 -->
+  <aside class="side-panel" id="insight-panel" aria-labelledby="panel-title" aria-hidden="true" inert>
+    <div class="panel-head">
+      <div>
+        <div class="panel-kicker">OBSERVATORY<em>2026-12-15 · 静态快照</em></div>
+        <div class="panel-title" id="panel-title">观测侧栏</div>
+      </div>
+      <button class="panel-close" id="panel-close" type="button" aria-label="收起观测侧栏">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="panel-scroll">
+      <section class="side-section" aria-label="节点图例">
+        <div class="side-title">图例 <em>LEGEND</em></div>
+        <div class="legend" id="legend-list"></div>
+      </section>
+
+      <section class="side-section" aria-label="知识库统计">
+        <div class="side-title">统计 <em>STATS</em></div>
+        <div class="metrics-panel" role="group" aria-label="知识库指标">
+          <div class="metric"><div class="metric-label">文档<em>DOCS</em></div><div class="metric-value" data-target="5818">5,818</div></div>
+          <div class="metric"><div class="metric-label">节点<em>NODES</em></div><div class="metric-value" data-target="31612">31,612</div></div>
+          <div class="metric"><div class="metric-label">关系<em>LINKS</em></div><div class="metric-value" data-target="163122">163,122</div></div>
+          <div class="metric"><div class="metric-label">主题<em>TOPICS</em></div><div class="metric-value" data-target="23">23</div></div>
+        </div>
+      </section>
+
+      <section class="side-section" aria-label="当前文档分析">
+        <div class="side-title">分析 <em>ANALYSIS</em></div>
+        <div class="analysis-panel">
+          <div class="ap-top">
+            <div class="ap-kicker">分析视图<em>ANALYSIS</em></div>
+            <div class="ap-pill">DOCS · SOURCE</div>
+          </div>
+          <div class="ap-chart-wrap">
+            <canvas id="chart" aria-hidden="true"></canvas>
+            <div class="ap-chart-label">近 30 天活动 <em>activity</em></div>
+            <div class="ap-chart-meta">5,818 docs</div>
+          </div>
+          <div class="ap-chart-dates"><span>09-01</span><span>09-15</span><span>09-30</span><span>10-15</span><span>10-31</span><span>11-15</span><span>11-30</span></div>
+          <div class="ap-headline" id="ap-headline">文档星团</div>
+          <div class="ap-copy" id="ap-copy">文档星体沿局部轨道排布，数量多时自动聚合。</div>
+          <div class="ap-tags" id="ap-tags">
+            <span class="ap-tag"># 文档</span><span class="ap-tag"># L2</span>
+          </div>
+          <div class="ap-foot">
+            <span class="ap-link">查看原文 <span>↗</span></span>
+            <em id="ap-foot">DOCS · SOURCE</em>
+          </div>
+        </div>
+      </section>
+
+      <section class="side-section" aria-label="知识库问答">
+        <div class="side-title">问答 <em>ASK</em></div>
+        <div class="ask">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/><path d="M5 7h6M5 17h6"/></svg>
+          <input id="ask-input" type="text" autocomplete="off" placeholder="问一句：文档有多少、哪个主题最多？">
+          <button id="ask-send" type="button" aria-label="发送问题">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+        <div class="ask-answer" id="ask-answer" aria-live="polite">静态稿用当前快照回答；接入实时 API 后这里返回检索到的原文片段。</div>
+        <div class="chips"><b>试试</b><i></i>文档数量<i></i>主题最多<i></i>节点与关系</div>
+      </section>
+    </div>
+  </aside>
 </div>
 <script src="clusters.js"></script>
 <script src="motion-kit.js"></script>
