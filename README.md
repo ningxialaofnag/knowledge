@@ -5,6 +5,18 @@
 [![star](https://gitee.com/pcmsc/knowledge/badge/star.svg?theme=dark)](https://gitee.com/pcmsc/knowledge/stargazers)
 [![fork](https://gitee.com/pcmsc/knowledge/badge/fork.svg?theme=dark)](https://gitee.com/pcmsc/knowledge/members)
 
+## 一条命令装起来（Linux，Python 3.10+）
+
+```bash
+git clone https://gitee.com/pcmsc/knowledge.git && cd knowledge && ./install.sh --yes
+```
+
+`./install.sh` 会建 `venv/`、装依赖、自动下载 `bge-small-zh-v1.5` 嵌入模型（约 100MB，走
+HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模型）、生成 `.env` 并启动。
+装完打开 **`http://127.0.0.1:8765/agent`**，账号 `kb`、密码在 `.env` 的 `RAG_AUTH_PASS`；
+模型 Key 在网页「系统设置 → 模型服务」里填。详细步骤和排错见
+[部署手册](deploy/README.md) / [飞牛 NAS 安装说明](docs/安装-飞牛NAS.md)。
+
 > **Self-hosted personal knowledge hub** — RAG retrieval, LLM-curated wiki, knowledge graph, writing agent.
 
 `MIT 许可` · `macOS 13+` · `飞牛 NAS` · `Linux` · `Windows（在做）`
@@ -153,6 +165,10 @@
 | **Linux**（Debian / Ubuntu / openSUSE） | 0.0.59 | Docker 镜像 / 源码 | ✅ [部署手册](deploy/README.md) |
 | **Windows 10 / 11** | — | — | 🚧 敬请期待（在做，还没出包） |
 
+> 表中是**最近一次公开安装包**的版本（0.0.59）；源码主线已继续修到当前版本，装完看
+> `http://127.0.0.1:8765/api/version` 或主页右下角。安装包会在下次发版时更新，下载前
+> 以发行版页面为准。
+>
 > 版本对不上不用慌：主页右下角显示当前版本，程序目录里也有 `VERSION` 文件。
 > **升级只换程序，`data/` 里的知识库不动。**
 

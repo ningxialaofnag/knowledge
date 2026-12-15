@@ -28,7 +28,7 @@ NAS 上多一个私有知识库应用：
 | 权限 | 应用中心管理员 | 安装第三方应用需要 |
 
 > 安装包（`.fpk`）在发行版页面下载：<https://gitee.com/pcmsc/knowledge/releases>
-> 文件名形如 `kb-agent_0.0.58_all.fpk`（当前版本）。
+> 文件名形如 `kb-agent_<版本>_all.fpk`；具体版本以发行版页面为准（源码版本见 `/api/version`）。
 
 ## 二、安装（图形界面，推荐）
 
@@ -204,7 +204,7 @@ DeepSeek、通义千问、Kimi、智谱、OpenAI，或者本机/局域网里的 
 
 ```bash
 # 在 Linux（或 NAS）上打，需要 Linux 版 Node 22 的路径
-./deploy/build_fpk.sh --version 0.0.58
+./deploy/build_fpk.sh --version <当前版本>
 # 产物：dist/kb-agent_1.0.0_all.fpk
 ```
 
