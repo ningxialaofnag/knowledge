@@ -3224,4 +3224,4 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 根因 | 归档展示只做 `esc()`；手机 `.conv-layout` 设 `height:auto` 后 `.conv-msgs` 无限高；设置分节只在侧栏里、手机自动关抽屉；nexus 菜单没有跟着主站收口；文档表工具条 `flex-wrap:wrap`、操作列最右。 |
 | 修法 | main.html 新增 `convMD()/stripMD()`，对话页/对话库/弹窗/最近预览统一渲染；手机 `.conv-msgs{max-height:62dvh;min-height:280px;overflow-y:auto}`；设置页加 `#setMobileNav` 横向分节条，`settingsNav` 手机不折叠、全局点击不对设置主项关抽屉；文档工具条手机横滑、操作列 sticky right；nexus 菜单改「知识概览/办公助手」、版本读 `/api/version`。 |
 | 证据 | `tests/test_mobile_ui.py` 13 项全过；`pycheck` 572 文件；版本 0.0.73。 |
-| 状态 | 已修（0.0.73，B10；待重启后做手机/浏览器验收） |
+| 状态 | 已修（0.0.73，B10；已重启并在 390×844 实测：2026-12-14 对话 `#convMsgs.clientHeight=523`（max 62dvh）且内部可滚，`#contentArea.scrollHeight=946`（旧 75,330）；`.cm-body` innerHTML 已出现 `<b>`、无裸 `**`；手机设置顶部 `#setMobileNav` 列出 12 节，点「模型服务」切到对应面板；`/nebula/nexus` 左菜单为「知识概览/办公助手/…」、版本 `v0.0.73`；`tools/ui/audit.py --quick` → FAIL:0） |
