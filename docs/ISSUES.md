@@ -3170,3 +3170,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | `_entry()` 先统一成本地 aware（`dt.astimezone()`），seq 改为 `毫秒时间|角色|归一化正文`；新增 `norm_text()` 去标题前缀/图片临时标记/分隔线/多余空白，`message_key()` 作为内容身份，`merge_days()` 改按内容身份判重；新增 `conv_dedupe.py`（默认 dry-run，`--apply` 才写，写前留备份）清历史重复；唯一消息保留正文更完整的一份。已执行清理：19,117 → 18,532，去 585 条，9 天，备份 `data/conv_dedupe_20261215_132908.json`。 |
 | 证据 | `tests/test_conv_dedupe.py` 14 项全过（naive/aware 同 seq、标题/分隔线/图片不造成重复、merge 老 seq 被挡、去重后唯一消息不丢、备份可读）；`tests/test_conv_sources.py` ALL PASS；`pycheck` OK 568 文件；清理后 `conv_dedupe.py` 扫描 messages=18532 / unique=18532 / removed=0；再跑 `conv_babi_sync.py` 两条路径新增 0 条；备份 585 条，585 条仍能在现有归档中找到同内容代表；2026-12-14 总 592→350（巴比 486→244）；版本 0.0.68。 |
 | 状态 | 已修（0.0.68，B5；已重启并实测：`/api/about`=0.0.68，`/api/conversations` 总数 18,533（清理时 18,532，重启后新进 1 条），来源 豆包 11,630 / 巴比 1,440 / DSH 5,463；`conv_dedupe.py` 扫描 messages=18,533 / unique=18,533 / removed=0；`/api/libraries` 对话库 403 天 / 18,533 条；`/api/stats` docs=5,818、index_sources=10,185） |
+
+### S-148 同步状态停更、自动开关不生效、锁占用报成功（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-148 |
+| 现象 | `/api/conv/sync/status.now_run.at` 停在 2026-12-13，对话文件 12-15 还在更新；设置页「自动同步/多久同步一次」标「已生效」，但 cron 固定 `*/10` 跑 DSH/豆包/巴比，关掉设置也不会停，页面还写「每 3 分钟」；cron 占着同步锁时点「立即同步」，`run_now` 把 `[skip]` 当成功并提示新增 0；顶栏「实时同步」只表示 `/api/stats` 可达。 |
+| 根因 | 只有页面按钮写 `conv_sync.json`，cron/自动轮不写；自动轮没有读 `conversation.auto_sync`/`sync_interval_min`；`dsh_conv_sync` 拿不到锁时返回 0；`conv_sync.run_now` 只看 returncode；顶栏文案把服务可达写成数据实时。 |
+| 修法 | `dsh_conv_sync` 新增 `_auto_gate()`（读设置开关+间隔，失败 5 分钟重试）、`_mark_run()`（每轮实际同步写 `_run.now`/`_run.dsh` 与 `conv_auto_state`）、`sync_doubao()`；cron 改 `* * * * *`，由脚本按间隔决定，删除豆包/巴比各自固定 10 分钟 cron；`conv_sync` 新增 `_sync_lock_busy()` 探测文件锁，锁占用返回 409/忙碌；状态新增 `data_updated`、`auto`；顶栏改「服务正常」，对话页显示真实同步/数据更新时间，速率无变化写「暂无新增」。 |
+| 证据 | `tests/test_conv_auto.py` 14 项全过；`test_conv_sync_lock.py`、`test_conv_sources.py`、`test_conv_dedupe.py` 通过；`pycheck` OK 569 文件；手动 `dsh_conv_sync.py --force` 实测 13.8s/新增 2 条，状态写入 `conv_sync.json`（13:33:46）与 `conv_auto_state`；版本 0.0.69。 |
+| 状态 | 已修（0.0.69，B6；待重锚 cron+重启后做运行态验证） |
