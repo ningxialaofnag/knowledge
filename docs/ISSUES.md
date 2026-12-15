@@ -3159,3 +3159,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | `/api/docs` 的四档状态统一取 inventory 的路径状态；`insights.CANDIDATE_EXTS` 纳入 `.md/.markdown/.txt/.csv/.html`，同一判据 `is_document_path()` 被扫描/统计/night_state 复用；对话/素材库的文本页不算私有文档，归档真实附件保留；`audit_consistency.py` 改 path 对账并加 `--fix-orphans`（只删文件已不存在的旧来源，知识页先搬 `_orphan_<ts>/`）；`fix_night_state()` 按当前文档清单清理旧路径。已执行：7 个旧来源下架、3 张知识页归档、2 条旧失败/3 条旧编译路径清除。 |
 | 证据 | `tests/test_index_reconciliation.py` 17 项全过；`tests/test_number_consistency.py`、`test_insights_archives.py`、`test_libraries.py` 均通过；`pycheck` OK 566 文件；一致性报告 `vector.docs=5818 / index_sources=10184 / chunks=105715`、`vector_only_docs=0 / missing_files=0 / graph_only_sources=0`、`warnings=[]`；inventory `completed=5818 / failed=0 / failed_stale=0 / compiled=5535 / kpage_covered=5759`；`/api/docs?status=failed` filtered=0、completed=5818；备份 `data/reconcile_orphans_20261215_131844.json`，归档 `data/knowledge_pages/_orphan_20261215_131844/`；版本 0.0.67。 |
 | 状态 | 已修（0.0.67，B4；已重启并浏览器实测：`/api/about`=0.0.67，文档管理侧栏/全部 5,818、异常 0；私有库卡片 5,818 文档 / 5,854 页 / 81.2k 块 / 知识页 5,759/5,818；设置页知识页 6,126 覆盖 5,759/5,818；`/api/health` docs=5,818、index_sources=10,184；`/api/consistency` vector_only_docs=0、missing_files=0、warnings=[]；`tools/ui/audit.py --quick` → FAIL: 0） |
+
+### S-147 对话同一句导两遍、seq 两套、历史重复 585 条（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-147 |
+| 现象 | WorkBuddy 本机 JSONL（wb_conv_export）与旧 md（conv_import_xiaomi）都会把巴比会话导入；2026-12-14 巴比 486 条按内容实测只有 244 条唯一（审计按完全同文估算是 307 唯一、179 重复，严格口径把标题前缀/分隔线/图片标记的同一句也算重复，实际多 242 条）；全库有 585 条重复散在 9 天，同句同毫秒 seq 不同。 |
+| 根因 | `wb_conv_export.parse_jsonl()` 用 naive `datetime.fromtimestamp()`，`conv_import_xiaomi._parse_utc()` 用 aware `astimezone()`；`conv_import_doubao._entry()` 把 `dt.isoformat()` 塞进 seq，两者时间写法不同 → seq 不同；`merge_days()` 只按 `(session, seq)` 判重，正文里的标题前缀/`---`/`<image_local_path>` 差异也会绕过。 |
+| 修法 | `_entry()` 先统一成本地 aware（`dt.astimezone()`），seq 改为 `毫秒时间|角色|归一化正文`；新增 `norm_text()` 去标题前缀/图片临时标记/分隔线/多余空白，`message_key()` 作为内容身份，`merge_days()` 改按内容身份判重；新增 `conv_dedupe.py`（默认 dry-run，`--apply` 才写，写前留备份）清历史重复；唯一消息保留正文更完整的一份。已执行清理：19,117 → 18,532，去 585 条，9 天，备份 `data/conv_dedupe_20261215_132908.json`。 |
+| 证据 | `tests/test_conv_dedupe.py` 14 项全过（naive/aware 同 seq、标题/分隔线/图片不造成重复、merge 老 seq 被挡、去重后唯一消息不丢、备份可读）；`tests/test_conv_sources.py` ALL PASS；`pycheck` OK 568 文件；清理后 `conv_dedupe.py` 扫描 messages=18532 / unique=18532 / removed=0；再跑 `conv_babi_sync.py` 两条路径新增 0 条；备份 585 条，585 条仍能在现有归档中找到同内容代表；2026-12-14 总 592→350（巴比 486→244）；版本 0.0.68。 |
+| 状态 | 已修（0.0.68，B5；待重启后做运行态复验） |

@@ -100,16 +100,47 @@ def parse_file(path):
     return out
 
 
+_TITLE_PREFIX = re.compile(r'^【[^\n]{1,80}】\n')
+_IMAGE_TAG = re.compile(r'<image_local_path>.*?(?:</image_local_path>|$)', re.S)
+_IMAGE_REF = re.compile(r'@image#\d+:[^\s]+')
+_HR = re.compile(r'(?m)^\s*---\s*$')
+
+
+def norm_text(text):
+    """去重/算 seq 用的正文归一化：去掉标题前缀、图片临时标记、分隔线和多余空白。
+
+    同一句话经 WorkBuddy 本机 JSONL 和旧 md 两条导入路径进来时，正文可能只差
+    一个「【会话标题】」前缀、几根 --- 或 <image_local_path> 尾巴。这些不是新消息，
+    归一化后必须得到同一个 key，否则重复项会永久留在按天文件里。
+    """
+    t = str(text or '')
+    t = _TITLE_PREFIX.sub('', t)
+    t = _IMAGE_TAG.sub('', t)
+    t = _IMAGE_REF.sub('', t)
+    t = _HR.sub('', t)
+    return re.sub(r'\s+', ' ', t).strip()
+
+
+def message_key(m):
+    """消息身份：来源 + 毫秒时间 + 角色 + 归一化正文。与 seq/datetime 写法无关。"""
+    return (str(m.get('session') or ''), int(m.get('ts') or 0),
+            str(m.get('role') or ''), norm_text(m.get('text', '')))
+
+
 def _entry(role, dt, body):
-    key = f'{dt.isoformat()}|{body}'.encode('utf-8')
+    # naive/aware 都先落到本机时区：以前 wb_conv_export 传 naive、xiaomi 传 aware，
+    # 同一句话的 isoformat 不同 → seq 不同 → 重复入库。
+    # naive 按本机时区解释；aware 转成本机时区。最后都带同一个本地 offset。
+    dt = dt.astimezone()
+    ts_ms = int(dt.timestamp() * 1000)
+    key = f'{ts_ms}|{role}|{norm_text(body)}'.encode('utf-8')
     seq = int(hashlib.sha1(key).hexdigest()[:12], 16)
     return {'session': '', 'seq': seq, 'role': role,
-            'time': dt.strftime('%H:%M:%S'),
-            'ts': int(dt.timestamp() * 1000), 'text': body}
+            'time': dt.strftime('%H:%M:%S'), 'ts': ts_ms, 'text': body}
 
 
 def merge_days(buckets):
-    """把 {day: [entries]} 并进按天文件，按 (session, seq) 去重。返回新增数。"""
+    """把 {day: [entries]} 并进按天文件，按内容身份去重。返回新增数。"""
     conv_dir = config.CONV_DIR
     os.makedirs(conv_dir, exist_ok=True)
     added = 0
@@ -118,11 +149,10 @@ def merge_days(buckets):
         existing = ru.read_json(path, []) or []
         if not isinstance(existing, list):
             existing = []
-        seen = {(m.get('session'), m.get('seq')) for m in existing
-                if isinstance(m, dict)}
+        seen = {message_key(m) for m in existing if isinstance(m, dict)}
         fresh = []
         for m in entries:
-            k = (m['session'], m['seq'])
+            k = message_key(m)
             if k in seen:
                 continue
             seen.add(k)
