@@ -91,7 +91,9 @@ def platform_key() -> str:
 # OCR 框架（pyobjc），Linux 上本来就没有，拿它判"缺依赖"是把 mac 的尺子用到 NAS 上。
 NATIVE_MODS = ['flask', 'flask_cors', 'lancedb', 'pyarrow', 'numpy', 'pandas',
                'onnxruntime', 'tokenizers', 'jieba', 'rank_bm25', 'requests',
-               'psutil', 'fitz']
+               'psutil', 'fitz', 'docx', 'openpyxl', 'pptx', 'mammoth',
+               'qrcode', 'olefile', 'xlrd', 'markdown', 'pdfplumber', 'pypdf',
+               'reportlab', 'PIL']
 
 
 def _native_python() -> str:
