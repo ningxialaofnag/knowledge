@@ -3202,4 +3202,4 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 根因 | 无查询有效性判断；RRF 只看名次，无法让关键词强命中压过低分向量近邻；前端用 `1-score`（RRF 负值）当相似度；检索页只有输入框；BM25 刷新循环初始睡 30 分钟、之后每 30 分钟。 |
 | 修法 | `hybrid_search.query_is_meaningful()` 拦单字/虚词并返回 reason；BM25 命中原句的块加 `exact` 证据分 0.05；BM25 刷新循环改 2 分钟启动/每 5 分钟检查（5 分钟防抖）；结果卡显示 `vec_score` 并标「原文命中」；检索页加示例、最近检索、空提交提示；结果卡加打开原文/定位文档/发给智能写作（agent 预填）；`/api/search` 回传 `reason`/`exact`。 |
 | 证据 | `tests/test_search_relevance.py` 16 项全过；离线 `search_hybrid_ex('三条验证全部通过',5)` 首条=`对话/dsh/2026-12-13#a16d34c0-03`、`exact=true`、kw=13.36；`的`/`a` 返回 0 条且 reason=「查询太短或只有常见虚词」；`pycheck` 569 文件；版本 0.0.71。 |
-| 状态 | 已修（0.0.71，B8；待重启后做运行态/浏览器验收） |
+| 状态 | 已修（0.0.71，B8；已重启并实测：`/api/search?q=三条验证全部通过` 首条=`对话/dsh/2026-12-13#a16d34c0-03`、`exact=true`、kw=13.36、vec=0；`q=的`/`q=a` 返回 0 条且 reason=「查询太短或只有常见虚词」；浏览器结果卡显示「原文命中 · 关键词 13.4」/「相似度 0.403」，不再有 1.010；点击「打开原文」弹出原文，点击「发给智能写作」跳到 `/agent` 且输入框已预填来源+片段；`tools/ui/audit.py --quick` → FAIL:0；`pycheck` OK 571） |
