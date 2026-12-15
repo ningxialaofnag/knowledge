@@ -24,7 +24,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FPK="$ROOT/deploy/fpk"
 BUILD="$ROOT/deploy/.build"
 DIST="$ROOT/dist"
-VERSION="1.0.0"
+# 不给 --version 时跟 config.py 走，避免手一抖打出 1.0.0 这种假版本。
+VERSION="$(sed -nE "s/.*VERSION = _env\('KB_VERSION', '([0-9]+\.[0-9]+\.[0-9]+)'\).*/\1/p" "$ROOT/config.py" | head -1)"
+[ -n "$VERSION" ] || VERSION="1.0.0"
 WITH_NODE=0
 WITH_MODELS=1
 WITH_WEIGHTS=0

@@ -3,6 +3,10 @@
 # 设计原则：数据（var/）与代码（target/）分开，升级只换 target，var 里的知识库、
 # 会话、配置一律不动；装不上时不用"删了重装"来兜底。
 
+# build_fpk.sh 打包时会把 __VERSION__ 换成包版本。升级时用它把 env 里的
+# KB_VERSION 改成新版本，避免「包升了但 /api/about 还显示旧版」。
+KB_PKG_VERSION="__VERSION__"
+
 _ensure_dirs() {
     # PKGVAR / PKGETC 由应用中心在解包后创建并 chown 给应用用户；
     # install_init 阶段它们还不存在，且脚本不是 root，不能自己 mkdir 父目录。
@@ -24,7 +28,7 @@ _write_env() {
     local pass; pass="$(_gen_pass)"; [ -n "$pass" ] || pass="kb$(date +%s)"
     cat > "${ENVFILE}" <<ENVEOF
 # 知识中枢·办公智能体 运行配置（安装时生成，改完运行 target/run.sh restart 生效）
-KB_VERSION=__VERSION__
+KB_VERSION=${KB_PKG_VERSION}
 RAG_HOST=0.0.0.0
 RAG_PORT=${PORT}
 RAG_AUTH_USER=kb
@@ -36,10 +40,12 @@ RAG_LOG_DIR=${PKGVAR}/logs
 RAG_AGENT_HOME=${PKGVAR}/data/agent
 RAG_MODEL_PATH=${TARGET}/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master
 RAG_ONNX_MODEL=${TARGET}/models/onnx/bge-small-zh-v1.5.onnx
+# 默认包只带 ONNX（不带 torch 权重），查询编码器必须走 ONNX 才能在新机首搜成功。
+RAG_QUERY_ENCODER=onnx
 KB_NODE=${TARGET}/node/node
 RAG_CHANNEL_HEALTH_PORT=${CHANNEL_PORT}
 # 配额：装到别人机器上要兜住磁盘，按需改大
-RAG_QUOTA_ATTACH_MB=100
+RAG_QUOTA_ATTACH_MB=1024
 RAG_QUOTA_INBOX_MB=20480
 RAG_QUOTA_DATA_MB=30720
 RAG_QUOTA_MAX_SESSIONS=2000
@@ -49,6 +55,23 @@ DEEPSEEK_API_KEY=
 ENVEOF
     chmod 600 "${ENVFILE}"
     print_log "已生成配置 ${ENVFILE}"
+}
+
+_sync_env_on_upgrade() {
+    # 升级时数据/Key/用户改过的值全部保留，只同步会影响可用性的系统默认项：
+    #   1) 版本号必须是包版本（否则 /api/about 永远显示第一次安装的版本）
+    #   2) 旧包没有 RAG_QUERY_ENCODER 时补 onnx（默认包没有 torch 权重）
+    #   3) 只有还是旧默认 100 的附件配额才升到 1024；用户主动改过的值不动
+    [ -f "${ENVFILE}" ] || { _write_env; return $?; }
+    if grep -q '^KB_VERSION=' "${ENVFILE}"; then
+        sed -i "s/^KB_VERSION=.*/KB_VERSION=${KB_PKG_VERSION}/" "${ENVFILE}"
+    else
+        printf '\nKB_VERSION=%s\n' "${KB_PKG_VERSION}" >> "${ENVFILE}"
+    fi
+    grep -q '^RAG_QUERY_ENCODER=' "${ENVFILE}" \
+        || printf '\nRAG_QUERY_ENCODER=onnx\n' >> "${ENVFILE}"
+    sed -i 's/^RAG_QUOTA_ATTACH_MB=100$/RAG_QUOTA_ATTACH_MB=1024/' "${ENVFILE}"
+    chmod 600 "${ENVFILE}"
 }
 
 _seed_models_json() {
@@ -235,6 +258,7 @@ upgrade_callback() {
     step_log "upgrade_callback"
     _ensure_dirs || return 1
     # 升级不覆盖用户配置，只补缺失项；依赖有变化就重装
+    _sync_env_on_upgrade || return 1
     _seed_models_json
     # 新版本的 requirements 可能变了：清标记，重装一次依赖再重新打标记
     rm -f "${PKGVAR}/.deps_ready"

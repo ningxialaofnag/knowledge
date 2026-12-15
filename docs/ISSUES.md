@@ -3126,3 +3126,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | `main.html` 的 `navDocCnt`/`kDoc` 改用 `S.workdocs`，未入库只算 `pending+processing`，`updateRate` 同步；新增 `GET /api/nebula/meta`；`nexus.html` 启动时拉真实 meta 渲染节点/关系/来源数，取不到显示「统计暂不可用」。 |
 | 证据 | 重启后 `/api/about` = 0.0.64；Playwright 实测 `#kDoc=5,547`、`#navDocCnt=5,547`、`#kDocTrend="5547 已入库"`，无 4638；`/nebula/nexus` core 文本 `31,612 节点 · 163,122 关系`，面包屑 `10,186 来源 / 16.3 万条关系`，源码中无 17,795/102,036/9,674；`api/nebula/meta` 返回 `{"docs":10186,"total_edges":163122,"total_nodes":31612,...}`；390 手机无横向溢出；`tools/ui/audit.py --quick` → `== FAIL: 0 ==`；`pycheck` OK 564 文件。 |
 | 状态 | 已修（0.0.64，B2a；B2b 私有库/覆盖率/索引来源口径待做） |
+
+### S-144 fpk 默认首搜失败、升级版本不更新、附件配额 100MB（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-144 |
+| 现象 | 默认 fpk（`WITH_WEIGHTS=0`）只带 ONNX，但 env 没设 `RAG_QUERY_ENCODER`，代码默认 torch → 新机首搜失败；升级保留旧 env，`/api/about` 仍显示旧版本；新装 env `RAG_QUOTA_ATTACH_MB=100`，与 config/install 的 1024 不一致；`build_fpk.sh` 默认版本 1.0.0。 |
+| 根因 | env 模板与打包默认值漏了 ONNX/配额/版本同步；升级函数只 `return 0`，不更新系统默认键；build 脚本没从 config.py 取版本。 |
+| 修法 | `deploy/fpk/cmd/package` 打包时写入 `KB_PKG_VERSION`；新装 env 写 `KB_VERSION=${KB_PKG_VERSION}`、`RAG_QUERY_ENCODER=onnx`、`RAG_QUOTA_ATTACH_MB=1024`；新增 `_sync_env_on_upgrade()` 升级时更新版本、补缺失的编码器、只把仍是旧默认 100 的配额升到 1024（保留用户改过的值/Key/路径）；`build_fpk.sh` 默认版本改为读 config.py。 |
+| 证据 | `bash -n deploy/fpk/cmd/package deploy/build_fpk.sh` OK；临时目录实测 `_write_env` → `KB_VERSION=0.0.65 / RAG_QUERY_ENCODER=onnx / RAG_QUOTA_ATTACH_MB=1024`；旧 env 升级后 `RAG_PORT=9999`/`DEEPSEEK_API_KEY=sk-keep-me`/`RAG_QUERY_ENCODER=torch` 保留，仅版本/旧配额/缺失项变化；删除 encoder 后升级补齐 onnx；`build_fpk.sh` 默认版本提取 = 0.0.65；版本 0.0.65。 |
+| 状态 | 已修（0.0.65，B3；按要求未重打 fpk，待用户验证后打包） |
