@@ -3225,3 +3225,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | main.html 新增 `convMD()/stripMD()`，对话页/对话库/弹窗/最近预览统一渲染；手机 `.conv-msgs{max-height:62dvh;min-height:280px;overflow-y:auto}`；设置页加 `#setMobileNav` 横向分节条，`settingsNav` 手机不折叠、全局点击不对设置主项关抽屉；文档工具条手机横滑、操作列 sticky right；nexus 菜单改「知识概览/办公助手」、版本读 `/api/version`。 |
 | 证据 | `tests/test_mobile_ui.py` 13 项全过；`pycheck` 572 文件；版本 0.0.73。 |
 | 状态 | 已修（0.0.73，B10；已重启并在 390×844 实测：2026-12-14 对话 `#convMsgs.clientHeight=523`（max 62dvh）且内部可滚，`#contentArea.scrollHeight=946`（旧 75,330）；`.cm-body` innerHTML 已出现 `<b>`、无裸 `**`；手机设置顶部 `#setMobileNav` 列出 12 节，点「模型服务」切到对应面板；`/nebula/nexus` 左菜单为「知识概览/办公助手/…」、版本 `v0.0.73`；`tools/ui/audit.py --quick` → FAIL:0） |
+
+### S-153 视觉与文案不统一：暗字/9px 正文/错误红 KPI/彩色 emoji/PID/调试信息（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-153 |
+| 现象 | 次要文字 #526a82 对比不足、大量 9~11px 正文；首页「知识文档」KPI 用红色；`Wiki知识库`/`Wiki 知识库` 与「采集设置/网络采集」混用；agent 还写「第 10 节」；界面出现 📎/💾/🗑/👍 彩色 emoji、PID、星云页 `host/path · ok 12ms` 调试行。 |
+| 根因 | 视觉没有统一 token/可读性底线；KPI 颜色没有语义约束；文案在不同轮次各自命名；调试信息直接拼进 UI。 |
+| 修法 | main.html 加可读性层（正文/描述 ≥12px、次要文字提亮、手机触控 ≥40px）；KPI 改蓝色；统一 Wiki/网络采集命名；去掉彩色 emoji、用户界面 PID、agent 旧编号；星云 `paintDiag` 全部正常时不显示；agent 文件图标改中性符号。 |
+| 证据 | `tests/test_visual_copy.py` 11 项全过；`pycheck` 573 文件；版本 0.0.74。 |
+| 状态 | 已修（0.0.74，B11；待重启后跑 UI 巡检/抽查对比度） |

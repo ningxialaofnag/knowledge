@@ -523,8 +523,9 @@ function paintDiag(){
   if (!d) return;
   const ks = Object.keys(DIAG);
   if (!ks.length) { d.textContent = ''; return; }
-  // 手机上「全部 ok」就不要把域名和 ok 12ms 摆在屏幕底部：它跟操作提示抢位置
-  if (S.W < 820 && ks.every(k => /^ok/.test(DIAG[k]))) { d.textContent = ''; return; }
+  // 全部正常时不把域名 / ok 12ms 这些调试信息摆出来（2026-12-15 B11）；
+  // 只有失败项才显示，方便远程排查。
+  if (ks.every(k => /^ok/.test(DIAG[k]))) { d.textContent = ''; return; }
   const entry = `<span style="color:#3f5566">${esc(location.host)}${esc(location.pathname)}</span> · `;
   d.innerHTML = entry + ks.map(k => {
     const nm = k.replace(/^\/api\/nebula\/?(\?.*)?$/, 'root').replace(/^\/api\/nebula\//, '')

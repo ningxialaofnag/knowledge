@@ -700,7 +700,7 @@
       <div class="row"><a class="sk-btn" data-path="/?page=settings#skills">去技能库 →</a></div>
     </div>
 
-    <p class="help-note">装好的技能在「设置 → 技能库（第 10 节）」里能看、能关、能删；文件放在 NAS 的 <code>data/agent/skills/</code>，
+    <p class="help-note">装好的技能在「设置 → 技能库」里能看、能关、能删；文件放在 NAS 的 <code>data/agent/skills/</code>，
       关掉只是不加载，文件不动。带脚本的技能包只会读里面的 md / 图片 / 表格，不执行脚本。</p>
     <div class="help-st" id="helpSt"></div>
   </div>
@@ -859,7 +859,7 @@ function renderAttachments(){
   attachments.forEach((a, i) => {
     const el = document.createElement('div');
     el.className = 'chip';
-    el.innerHTML = `<span>${a.kind === 'image' ? '🖼' : '📄'}</span><b>${esc(a.name)}</b><span class="x" data-i="${i}" title="移除">✕</span>`;
+    el.innerHTML = `<span>${a.kind === 'image' ? '▧' : '▤'}</span><b>${esc(a.name)}</b><span class="x" data-i="${i}" title="移除">✕</span>`;
     el.querySelector('.x').onclick = () => { attachments.splice(i,1); renderAttachments(); };
     box.appendChild(el);
   });
@@ -901,7 +901,7 @@ function matRender(d){
   const empty = $('#mtEmpty');
   if (empty) empty.style.display = MATS.length ? 'none' : '';
   list.innerHTML = MATS.map(m => `<div class="mt-item">
-      <span class="ico">${m.ext ? '📄' : '✎'}</span>
+      <span class="ico">${m.ext ? '▤' : '✎'}</span>
       <b title="${esc(m.name)}">${esc(m.name)}</b>
       <span class="sz">${m.chars || 0} 字</span>
       <span class="x" data-id="${esc(m.id)}" title="移除">✕</span>
@@ -1036,7 +1036,7 @@ function handleEvent(ev){
     case 'file': {
       const a = document.createElement('div');
       a.className = 'file';
-      const icon = {'docx':'📄','pptx':'📊','xlsx':'📈','pdf':'📕'}[ev.kind] || '📎';
+      const icon = {'docx':'▤','pptx':'▦','xlsx':'▥','pdf':'▣'}[ev.kind] || '▤';
       /* 不弹新窗口：内嵌/远程打开时新标签页会直接报错，这里靠 Content-Disposition
          触发下载，页面本身不跳走。 */
       a.innerHTML = `${icon} <a href="${API('/api/chat/file')}?path=${encodeURIComponent(ev.path)}">${esc(ev.name || ev.path)}</a>`;
