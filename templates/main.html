@@ -1580,7 +1580,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
       <div class="top-title"><h1 id="pageTitle">智能写作</h1><p id="pageSub">AI 写作 · 审稿</p></div>
       <div class="top-sp"></div>
       <div class="top-actions">
-        <div class="live" id="liveBox"><span class="pulse"></span><span id="liveTxt">实时同步</span></div>
+        <div class="live" id="liveBox"><span class="pulse"></span><span id="liveTxt">服务正常</span></div>
         <button class="icon-btn" title="刷新当前页" onclick="refreshPage()">⟳</button>
         <button class="icon-btn" title="打开语义检索" onclick="go('search',document.querySelector('[data-page=search]'))">⌕</button>
         <div class="clock" id="clock">--</div>
@@ -1634,7 +1634,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
             </div>
             <div class="kpi-num" id="kDoc" style="color:#ff8a8a">0</div>
             <div class="kpi-foot"><span class="trend" id="kDocTrend">-</span><span class="kpi-desc">在库文档</span></div>
-            <div class="kpi-rate" id="docRate">实时同步中</div>
+            <div class="kpi-rate" id="docRate">暂无新增</div>
           </div>
           <div class="card kpi-card">
             <div class="kpi-head">
@@ -2397,7 +2397,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
       <section class="view" id="v-conv">
         <div class="conv-bar">
           <span class="sub" id="convSyncInfo">上次同步：-</span>
-          <button class="btn sm primary" id="convSyncBtn" onclick="convSyncNow()" title="把 DSH / WorkBuddy 的新对话收进来并入库；不开页面时每 3 分钟自动跑一次">⟳ 立即同步</button>
+          <button class="btn sm primary" id="convSyncBtn" onclick="convSyncNow()" title="把 DSH / WorkBuddy / 豆包的新对话收进来并入库；不开页面时按系统设置里的自动间隔跑">⟳ 立即同步</button>
         </div>
         <div class="conv-tabs" id="convTabs"></div>
         <div class="conv-layout">
@@ -2587,7 +2587,7 @@ function animateNum(el, from, to, dur){
 
 function setText(id,v){const e=$(id);if(e)e.textContent=v;}
 /* 服务健康：显示在顶栏「实时同步」胶囊上（左下角只留版权，不再放统计块） */
-function setTopLive(ok){const b=$('liveBox');if(!b)return;b.classList.toggle('bad',!ok);setText('liveTxt',ok?'实时同步':'服务连接失败');}
+function setTopLive(ok){const b=$('liveBox');if(!b)return;b.classList.toggle('bad',!ok);setText('liveTxt',ok?'服务正常':'服务连接失败');}
 
 /* =====================================================================
    导航
@@ -2835,13 +2835,13 @@ function updateRate(){
       const dDoc = (cur.docs - _rateSample.docs)/dt;
       const dNode = (cur.nodes - _rateSample.nodes)/dt;
       const dKp = (cur.kp - _rateSample.kp)/dt;
-      const fmt = (v)=> v>0.05 ? '+'+v.toFixed(1)+'/分' : '实时同步中';
+      const fmt = (v)=> v>0.05 ? '+'+v.toFixed(1)+'/分' : '暂无新增';
       const r = $('docRate');
       if(r){
         const parts=[];
         if(dKp>0.05) parts.push('知识页 +'+dKp.toFixed(1)+'/分');
         if(dNode>0.05) parts.push('节点 +'+dNode.toFixed(0)+'/分');
-        r.textContent = parts.length ? parts.join(' · ') : '实时同步中';
+        r.textContent = parts.length ? parts.join(' · ') : '暂无新增';
       }
     }
   }
@@ -8758,7 +8758,14 @@ async function convSyncStatus(){
     const at=r.at||'';
     const src=(d.sources||[]).find(x=>x.key==='dsh')||{};
     const last=at||src.last_run||'';
-    setText('convSyncInfo',last?('上次同步：'+last+(r.ok===false?'（失败）':'')):'上次同步：自动，每 3 分钟一轮');
+    const a=d.auto||{};
+    const autoTxt=a.enabled===false?'自动同步已关闭':('自动：每 '+(a.interval_min||30)+' 分钟一轮');
+    const du=d.data_updated||'';
+    let txt;
+    if(last) txt='上次同步：'+last+(r.ok===false?'（失败）':'')+(du&&du>last?' · 数据已更新到 '+du:'');
+    else if(du) txt='数据已更新到 '+du+'（'+autoTxt+'）';
+    else txt='还没有同步记录（'+autoTxt+'）';
+    setText('convSyncInfo',txt);
   }catch(e){}
 }
 

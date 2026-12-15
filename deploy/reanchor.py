@@ -335,17 +335,17 @@ KB_CRON = """*/15 * * * * {USER} {BASE}/kb_ingest_daemon.sh >> {BASE}/logs/cron.
 # 看护清单里有它、调度里没有，于是它是一条永远不跑的自愈；体检每 30 分钟报一次
 # 「dsh_guard 没动静」，报了两天没人动。
 */2 * * * * {USER} {BASE}/scripts/dsh_guard.sh >> {BASE}/logs/dsh_guard.cron.log 2>&1
-*/10 * * * * {USER} cd {BASE} && ./venv/bin/python dsh_conv_sync.py --quiet >> {BASE}/logs/dsh_conv.log 2>&1; date '+\%F \%T' > {BASE}/logs/.conv_sync.heartbeat
+# 2026-12-15（B6）：对话自动同步统一由 dsh_conv_sync 一轮处理（DSH / WorkBuddy / 巴比 / 豆包），
+# 每分钟起一次，脚本按设置页的 auto_sync 开关和 sync_interval_min 判断是否该跑；
+# 以前固定 */10 且开关不生效，页面写的「每 3 分钟」也早过时。
+* * * * * {USER} cd {BASE} && ./venv/bin/python dsh_conv_sync.py --quiet >> {BASE}/logs/dsh_conv.log 2>&1; date '+\%F \%T' > {BASE}/logs/.conv_sync.heartbeat
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python kb_collect.py >> {BASE}/logs/kb_collect_cron.log 2>&1
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python -m extlib.collector --if-due --trigger cron >> {BASE}/logs/extlib_cron.log 2>&1
 # 2026-12-13：NAS 目录同步（系统设置 → 目录同步）。--if-due 按每条源自己的检查频率判断，
 # 页面改频率立刻生效，不用动 crontab；扫完把收件箱交给既有入库流水线。
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python dirsync.py --if-due >> {BASE}/logs/dirsync.log 2>&1
-*/10 * * * * {USER} cd {BASE} && ./venv/bin/python conv_import_doubao.py >> {BASE}/logs/doubao_import.log 2>&1
-# 2026-12-13（S-132）：巴比的「本机会话」导出。WorkBuddy 2.176 起会话落在
-# .workbuddy/projects/*.jsonl，旧的 sync-chats.cjs md 不再产生；这条以前**只在 1.4 的
-# crontab 里**，主线没有，所以任何新装的机器「巴比」来源永远是空的。
-*/10 * * * * {USER} cd {BASE} && ./venv/bin/python conv_babi_sync.py --quiet >> {BASE}/logs/wb_conv.log 2>&1
+# 豆包与巴比（conv_babi_sync）不再单独挂 10 分钟 cron：都已在 dsh_conv_sync 的自动轮里，
+# 由同一个 auto_sync 开关管；否则关掉自动同步后它们还会偷偷跑。
 # 2026-12-08：巴比的对话文本已进「对话记录」，但对话里产出的 PPT/PDF/表格还留在它的工作区。
 # 这条把成品文件搬进 sources/workdocs/对话/xiaomi/附件/，并在会话 md 里做文件名关联。
 */10 * * * * {USER} cd {BASE} && ./venv/bin/python wb_files_sync.py >> {BASE}/logs/wb_files.log 2>&1
