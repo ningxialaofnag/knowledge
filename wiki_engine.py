@@ -314,6 +314,30 @@ def stats(fresh=False):
     return data
 
 
+def chunk_count(exclude_prefixes=()):
+    """向量块计数；可按来源前缀排除（如「对话/」「素材与成稿/」）。
+
+    分类库要显示「本库自己的知识块」：以前直接拿全库 chunks，私有库会连
+    对话/素材库的块一起算，看起来比真实规模大。LanceDB 的 count_rows 支持
+    过滤，0.02s 级，不读整表；不支持过滤时退回 all_rows(只取 source)。
+    """
+    db = get_db()
+    if table_name() not in db.table_names():
+        return 0
+    tbl = db.open_table(table_name())
+    prefixes = [str(x) for x in (exclude_prefixes or ()) if str(x)]
+    try:
+        if not prefixes:
+            return int(tbl.count_rows())
+        where = ' AND '.join('source NOT LIKE ' + ru.sql_quote(x + '%') for x in prefixes)
+        return int(tbl.count_rows(filter=where))
+    except Exception as e:
+        ru.log.warning('按前缀统计向量块失败，退回全表: %s', e)
+        rows = all_rows(columns=['source'])
+        return sum(1 for r in rows
+                   if not any(str(r.get('source') or '').startswith(x) for x in prefixes))
+
+
 def all_sources():
     """完整来源列表(不截断, 复用 5 秒统计缓存)。"""
     now = time.time()

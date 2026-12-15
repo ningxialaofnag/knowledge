@@ -3040,10 +3040,10 @@ async function refreshFsCounts(){
   try{
     const d=await api('/api/docs?limit=1');
     FS.counts=d.counts||{};
-    setText('navDocCnt',nfmt(d.total||0));
     const c=FS.counts;
-    const pill=(k,label)=>`<div class="pill ${FS.status===k?'active':''}" data-s="${k}" onclick="setDocStatus('${k}',this)">${label}<span class="n">${nfmt(c[k]||0)}</span></div>`;
     const sum=(c.completed||0)+(c.processing||0)+(c.pending||0)+(c.failed||0);
+    setText('navDocCnt',nfmt(d.workdocs_total||sum));
+    const pill=(k,label)=>`<div class="pill ${FS.status===k?'active':''}" data-s="${k}" onclick="setDocStatus('${k}',this)">${label}<span class="n">${nfmt(c[k]||0)}</span></div>`;
     const all=`<div class="pill ${FS.status===''?'active':''}" data-s="" onclick="setDocStatus('',this)">全部<span class="n">${nfmt(d.workdocs_total||sum||d.total||0)}</span></div>`;
     $('docStatusPills').innerHTML=all+pill('completed','已完成')+pill('processing','处理中')+pill('pending','待处理')+pill('failed','异常');
   }catch(e){}
@@ -3901,6 +3901,7 @@ function renderLibGrid(){
     let pills='';
     if(l.key==='private'){
       pills=`<span class="lib-pill">已完成 ${nfmt(dt.completed||0)}</span>`;
+      if(dt.kpage_covered!==undefined)pills+=`<span class="lib-pill">知识页 ${nfmt(dt.kpage_covered)}/${nfmt(l.docs)}</span>`;
       if(dt.pending)pills+=`<span class="lib-pill warn">待处理 ${nfmt(dt.pending)}</span>`;
       if(dt.failed)pills+=`<span class="lib-pill warn">异常 ${nfmt(dt.failed)}</span>`;
     }else if(LIB_EXT_KEY(l.key)){
@@ -3942,7 +3943,7 @@ async function openLib(key){
   $('libGrid').style.display='none';
   $('libInner').style.display='block';
   setText('libName',item.name);
-  setText('libMeta',`${nfmt(item.docs)} 文档 · ${nfmt(item.chunks)} 知识块 · ${nfmt(item.pages)} 页面`);
+  setText('libMeta',`${nfmt(item.docs)} ${key==='conv'?'天':'文档'} · ${nfmt(item.chunks)} ${key==='conv'?'条消息':'知识块'} · ${nfmt(item.pages)} 页面`);
   $('libActs').innerHTML=`
     <button class="btn sm" onclick="libRefresh('${key}','update')">${LIB_EXT_KEY(key)?'立即采集':'LLM 更新'}</button>
     ${(key==='private'||key==='conv')?`<button class="btn sm" onclick="libRefresh('${key}','links')" title="让 LLM 重新梳理页面之间的关联关系">重建关联</button>`:''}
@@ -7183,7 +7184,7 @@ function renderRisks(risks){
   $('riskList').innerHTML=risks.map(r=>`<div class="risk-item"><span class="risk-lv ${r.level}">${lv[r.level]||r.level}</span><div class="risk-body"><div class="risk-title">${esc(r.title)}</div><div class="risk-desc">${esc(r.desc)}</div><div class="risk-action">建议：${esc(r.action)}</div></div></div>`).join('');
 }
 function renderFacts(f){
-  const items=[['文档总数',nfmt(f.docs)],['已入库',nfmt(f.ingested)],['已编译',nfmt(f.compiled)],['异常',nfmt(f.failed)],['待处理',nfmt(f.pending)],['知识页',nfmt(f.kpages)],['图谱节点',nfmt(f.nodes)],['关联边',nfmt(f.edges)],['知识块',nfmt(f.chunks)],['对话消息',nfmt(f.conv_msgs)],['图谱密度',f.density||0],['孤立节点',nfmt(f.isolated)]];
+  const items=[['文档总数',nfmt(f.docs)],['已入库',nfmt(f.ingested)],['已编译',nfmt(f.compiled)],['异常',nfmt(f.failed)],['待处理',nfmt(f.pending)],['知识页',nfmt(f.kpages)],['知识页覆盖',nfmt(f.kpage_covered)+' / '+nfmt(f.docs)],['图谱节点',nfmt(f.nodes)],['关联边',nfmt(f.edges)],['知识块',nfmt(f.chunks)],['对话消息',nfmt(f.conv_msgs)],['图谱密度',f.density||0],['孤立节点',nfmt(f.isolated)]];
   $('factChips').innerHTML=items.map(([k,v])=>`<span class="fact-chip">${k}<b>${v}</b></span>`).join('');
 }
 function renderBench(b){
@@ -8219,7 +8220,7 @@ function renderSettingsStatus(st){
   setText('schedBadge',(sched.enable_night===false?'夜间编译已关闭 · ':'')+(sched.in_window?'窗口内 · 下次 '+sched.next_run:'窗口外 · 下次 '+sched.next_run));
   renderEffectBadges(st.effects||{});
   setLastSaved(st.config_saved_at);
-  $('kbStats').innerHTML=[['文档总数',nfmt(inv.total),'有效资料 '+inv.size],['已完成',nfmt(c.completed),'可检索'],['处理中',nfmt(c.processing),'待索引'],['待处理',nfmt(c.pending),'排队中'],['异常',nfmt(c.failed),'需处理'],['知识页',nfmt(ks.total),'平均质量 '+(ks.avg_quality||0)+' 分'],['图谱节点',nfmt(gs.nodes),'关联边 '+nfmt(gs.edges)],['知识块',nfmt((S||{}).chunks||0),'向量索引']].map(([k,v,s])=>`<div class="kb-stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  $('kbStats').innerHTML=[['文档总数',nfmt(inv.total),'有效资料 '+inv.size],['已完成',nfmt(c.completed),'可检索'],['处理中',nfmt(c.processing),'待索引'],['待处理',nfmt(c.pending),'排队中'],['异常',nfmt(c.failed),'需处理'],['知识页',nfmt(ks.total),'覆盖 '+nfmt(inv.kpage_covered)+' / '+nfmt(inv.total)+' 份；平均质量 '+(ks.avg_quality||0)+' 分'],['图谱节点',nfmt(gs.nodes),'关联边 '+nfmt(gs.edges)],['知识块',nfmt((S||{}).chunks||0),'向量索引']].map(([k,v,s])=>`<div class="kb-stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
   const svc=st.services||{},d=svc.details||{};
   const chips=[];
   chips.push(`<span class="model-status ${svc.ok?'ok':'err'}">${svc.ok?'● 服务健康':'● 服务异常'}</span>`);
