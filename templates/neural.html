@@ -201,7 +201,8 @@ window.KB_ROOT=(function(){var p=location.pathname;return /\/$/.test(p)?p:p.repl
 
 <div class="wrap">
   <header>
-    <a class="btn embed-back" href="nebula/nexus?embed=1" title="回到知识图谱（星云首页）">← 星云图谱</a>
+    <button type="button" class="btn embed-back" title="回到知识图谱（星云首页）"
+      onclick="if(window.parent!==window&&window.parent.nebulaView){window.parent.nebulaView('graph');}else{location.href='nebula/nexus';}">← 星云图谱</button>
     <div class="brand">
       <div class="orb"></div>
       <div>
