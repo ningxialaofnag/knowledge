@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知识中枢 · 知识宇宙总览（设计样张）</title>
+<link rel="stylesheet" href="cosmos.css">
+<style>
+  .hero {
+    position: fixed;
+    z-index: 30;
+    left: 108px;
+    top: 129px;
+    width: 486px;
+  }
+  .hero .eyebrow { color: rgba(143, 170, 191, .56); }
+  .hero h1 {
+    margin: 23px 0 0;
+    color: rgba(239, 247, 252, .96);
+    font-family: var(--font-serif);
+    font-size: 58px;
+    font-weight: 500;
+    line-height: 1.28;
+    letter-spacing: .025em;
+    text-shadow: 0 0 50px rgba(0, 0, 0, .48);
+  }
+  .hero h1 .second { color: rgba(214, 237, 248, .88); }
+  .hero h1 .dim { color: rgba(160, 201, 224, .70); }
+  .hero p {
+    margin: 24px 0 0;
+    max-width: 402px;
+    color: rgba(160, 181, 200, .70);
+    font-size: 13px;
+    line-height: 1.95;
+    letter-spacing: .025em;
+  }
+  .hero p b { color: rgba(210, 229, 241, .84); font-weight: 400; }
+  .hero-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px 12px;
+    margin-top: 26px;
+    color: rgba(135, 158, 178, .48);
+    font: 8.5px/1.4 var(--font-mono);
+    letter-spacing: .10em;
+  }
+  .hero-stats b { color: rgba(191, 214, 230, .74); font-weight: 400; }
+  .hero-stats i { width: 2px; height: 2px; border-radius: 50%; background: rgba(143, 166, 185, .45); }
+  .hero-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 31px;
+    color: rgba(175, 222, 239, .72);
+    font-size: 10.5px;
+    letter-spacing: .09em;
+  }
+  .hero-link::before {
+    content: "";
+    width: 30px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(143, 230, 255, .66), rgba(143, 230, 255, 0));
+  }
+  .hero-link span { color: rgba(136, 160, 179, .52); font: 7.5px var(--font-mono); letter-spacing: .09em; }
+
+  .label.domain {
+    transform: translate(0, -50%);
+    text-align: left;
+  }
+  .label.domain.right { text-align: right; }
+  .label.domain.right { transform: translateX(-100%); }
+  .label.domain .name {
+    margin-top: 5px;
+    font-family: var(--font-serif);
+    font-size: 19px;
+    letter-spacing: .11em;
+    color: rgba(221, 237, 247, .82);
+  }
+  .label.domain .meta {
+    margin-top: 5px;
+    color: rgba(145, 169, 189, .52);
+    font: 8px/1 var(--font-mono);
+    letter-spacing: .08em;
+  }
+  .label.domain.right .kicker { justify-content: flex-start; }
+  .label.domain.right .name,
+  .label.domain.right .meta { text-align: right; }
+  .label.core {
+    transform: translate(-50%, -100%);
+    text-align: center;
+    opacity: .86;
+  }
+  .label.core .name {
+    margin-top: 4px;
+    font-family: var(--font-serif);
+    font-size: 11px;
+    letter-spacing: .18em;
+    color: rgba(215, 235, 247, .68);
+  }
+  .label.core .kicker { justify-content: center; }
+  .label.system .name { font-size: 10px; }
+  .label.system.above { transform: translate(-50%, -100%); text-align: center; }
+  .label.system.above .kicker { justify-content: center; }
+  .label.system.above .name-row { justify-content: center; }
+  .label.system.below { transform: translate(-50%, 0); text-align: center; }
+  .label.system.below .kicker { justify-content: center; }
+  .label.system.below .name-row { justify-content: center; }
+  .label.system.left { transform: translate(-100%, -50%); text-align: right; }
+  .label.system.left .kicker { justify-content: flex-end; }
+  .label.system.left .name-row { justify-content: flex-end; }
+  .label.system.right { transform: translate(0, -50%); }
+  .label.system.toplignt { color: rgba(233, 246, 253, .91); }
+
+  .observation {
+    position: fixed;
+    z-index: 30;
+    right: 34px;
+    top: 54%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: rgba(132, 155, 176, .42);
+    font: 7.5px/1 var(--font-mono);
+    letter-spacing: .13em;
+    writing-mode: vertical-rl;
+  }
+  .observation i {
+    width: 1px;
+    height: 42px;
+    background: linear-gradient(180deg, rgba(143, 230, 255, .32), rgba(143, 230, 255, 0));
+  }
+</style>
+</head>
+<body>
+<svg class="sr-only" aria-hidden="true">
+  <symbol id="ic-overview" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="9" ry="4.1" transform="rotate(-29 12 12)"/><circle cx="19.4" cy="6.8" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.2"/><path d="M15.6 15.6l4.5 4.5"/></symbol>
+  <symbol id="ic-docs" viewBox="0 0 24 24"><path d="M7 3.5h7.5L18.5 7v13.5H7z"/><path d="M14.5 3.5V7h4M10 12h5.6M10 15.5h5.6"/></symbol>
+  <symbol id="ic-graph" viewBox="0 0 24 24"><circle cx="6.2" cy="7.2" r="1.9"/><circle cx="18" cy="6.1" r="1.9"/><circle cx="12" cy="17.2" r="1.9"/><path d="M7.8 8.1l8.2 7.6M16 7.4l-3 7.9M7 7.1l8.8-.6"/></symbol>
+  <symbol id="ic-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9.2L4 19.8z"/><path d="M8 9h8M8 12.2h5"/></symbol>
+  <symbol id="ic-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9.1" cy="7" r="2"/><circle cx="14.8" cy="17" r="2"/></symbol>
+</svg>
+
+<aside class="rail" aria-label="主导航">
+  <svg class="rail-mark" viewBox="0 0 32 32" aria-label="知识中枢">
+    <defs>
+      <radialGradient id="railMark" cx="37%" cy="32%" r="78%">
+        <stop offset="0" stop-color="#f4feff"/><stop offset=".38" stop-color="#99e9ff"/><stop offset="1" stop-color="#2a83a3"/>
+      </radialGradient>
+    </defs>
+    <circle cx="16" cy="16" r="4.5" fill="url(#railMark)"/>
+    <ellipse cx="16" cy="16" rx="12.7" ry="5.2" transform="rotate(-27 16 16)" fill="none" stroke="rgba(158,225,247,.36)" stroke-width=".65"/>
+    <circle cx="27.1" cy="10.7" r="1" fill="#b7f2ff"/>
+  </svg>
+  <nav class="rail-nav">
+    <a class="rail-item active" href="#" aria-label="总览"><svg><use href="#ic-overview"/></svg></a>
+    <a class="rail-item" href="#" aria-label="检索"><svg><use href="#ic-search"/></svg></a>
+    <a class="rail-item" href="#" aria-label="文档"><svg><use href="#ic-docs"/></svg></a>
+    <a class="rail-item" href="#" aria-label="星云"><svg><use href="#ic-graph"/></svg></a>
+    <a class="rail-item" href="#" aria-label="对话"><svg><use href="#ic-chat"/></svg></a>
+    <div class="rail-sep"></div>
+    <a class="rail-item" href="#" aria-label="设置"><svg><use href="#ic-settings"/></svg></a>
+  </nav>
+  <div class="rail-spacer"></div>
+  <div class="rail-ver">V 0.0.79</div>
+</aside>
+
+<header class="brand">
+  <div>
+    <div class="brand-name">知识中枢</div>
+    <div class="brand-sub">KNOWLEDGE UNIVERSE OS</div>
+  </div>
+  <span class="brand-rule"></span>
+</header>
+
+<nav class="viewbar" aria-label="视图">
+  <a class="view active" href="#"><span class="num">01</span>总览</a>
+  <a class="view" href="#"><span class="num">02</span>星云</a>
+  <a class="view" href="#"><span class="num">03</span>聚焦</a>
+</nav>
+
+<div class="topmeta"><i></i>ORRERY / L0–L1</div>
+
+<div class="scene"><canvas id="sky" aria-hidden="true"></canvas></div>
+<div class="vignette" aria-hidden="true"></div>
+<div id="labels" aria-hidden="true"></div>
+
+<header class="hero">
+  <div class="eyebrow">KNOWLEDGE UNIVERSE / 01</div>
+  <h1>知识，<br><span class="second">自有引力。</span></h1>
+  <p>不是文件的仓库，而是关系、主题与记忆相互牵引的宇宙。<br><b>从结构里，看见知识。</b></p>
+  <div class="hero-stats" aria-label="知识库规模">
+    <span><b>2</b> 知识域</span><i></i>
+    <span><b>23</b> 主题星系</span><i></i>
+    <span><b>31,612</b> 节点</span><i></i>
+    <span><b>163,122</b> 关系</span>
+  </div>
+  <a class="hero-link" href="#">进入星云 <span>ENTER THE FIELD ↗</span></a>
+</header>
+
+<footer class="cmd" aria-label="知识检索">
+  <svg class="cmd-icon" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.2"/><path d="M15.6 15.6l4.5 4.5"/></svg>
+  <span class="cmd-prompt">向知识宇宙提问，或输入一条 <b>知识路径</b>…</span>
+  <span class="cmd-key">⌘ K</span>
+  <span class="cmd-go">→</span>
+</footer>
+
+<div class="microstats"><span>OBSERVATION · 2026.12.15</span><i></i><span>2 DOMAINS</span><i></i><span>23 SYSTEMS</span></div>
+<div class="scale"><b>L0–L1</b> / SKELETON</div>
+<div class="observation"><span>ORBITAL VIEW</span><i></i></div>
+
+<script>
+(() => {
+  'use strict';
+  const TAU = Math.PI * 2;
+  const W = 1440, H = 900;
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const canvas = document.getElementById('sky');
+  const ctx = canvas.getContext('2d');
+  const labelRoot = document.getElementById('labels');
+
+  /* /api/nebula/tree 2026-12-15 */
+  const business = [
+    ['信息化项目审批', 861], ['信息化项目可研', 627], ['数字化转型规划', 579], ['智慧企业建设', 530],
+    ['网信项目费用编制', 501], ['转型与安全材料', 463], ['信息化项目管理', 426], ['智慧发电建设', 410],
+    ['智能应用研发', 330], ['项目立项与合同', 302], ['数字信息化周报', 262], ['科技项目申报', 254],
+    ['个人桌面归档', 163], ['党建组织生活', 149]
+  ];
+  const conversation = [
+    ['DSH', 3509], ['终端', 134], ['小米', 62], ['网页', 51], ['豆包', 41],
+    ['未标来源', 8], ['企微', 7], ['飞书', 4], ['微信', 1]
+  ];
+
+  const center = { x: 886, y: 484 };
+  const rings = [
+    { id: 'biz', name: '业务文档', total: 5857, items: business, rx: 348, ry: 193, rot: -0.20, phase: -1.06, hue: [116, 133, 255], dotA: .92 },
+    { id: 'conv', name: '对话记录', total: 3817, items: conversation, rx: 222, ry: 124, rot: -0.20, phase: -2.17, hue: [128, 230, 255], dotA: .88 }
+  ];
+
+  function rng(seed) {
+    let s = seed >>> 0;
+    return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+  function radial(x, y, rx, ry, rot, color, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.scale(rx, ry);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, rgba(color, alpha));
+    g.addColorStop(.28, rgba(color, alpha * .72));
+    g.addColorStop(.64, rgba(color, alpha * .22));
+    g.addColorStop(1, rgba(color, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+  function ellipsePoint(ring, angle, dx, dy) {
+    const x0 = Math.cos(angle) * (ring.rx + dx);
+    const y0 = Math.sin(angle) * (ring.ry + dy);
+    const c = Math.cos(ring.rot), s = Math.sin(ring.rot);
+    return { x: center.x + x0 * c - y0 * s, y: center.y + x0 * s + y0 * c };
+  }
+
+  /* 节点按真实篇数排序，落在轨道上。半径/角度有一点点自然偏差。 */
+  function layoutRing(ring) {
+    const arr = [...ring.items].sort((a, b) => b[1] - a[1]);
+    const rand = rng(ring.id === 'biz' ? 9127 : 5721);
+    ring.nodes = arr.map((it, i) => {
+      const angle = ring.phase + (i / arr.length) * TAU + (rand() - .5) * .075;
+      const dx = (rand() - .5) * 8;
+      const dy = (rand() - .5) * 7;
+      const p = ellipsePoint(ring, angle, dx, dy);
+      return { name: it[0], count: it[1], x: p.x, y: p.y, angle, rank: i, ring: ring.id };
+    });
+  }
+  rings.forEach(layoutRing);
+
+  function drawBackdrop() {
+    ctx.fillStyle = '#020307';
+    ctx.fillRect(0, 0, W, H);
+
+    /* 深空里非常弱的一层冷色气体，避免整屏均匀发灰 */
+    radial(1010, 390, 600, 430, -0.2, [27, 38, 86], .25);
+    radial(500, 700, 490, 350, 0.1, [24, 26, 68], .15);
+    radial(1280, 760, 460, 300, 0.3, [28, 45, 83], .10);
+
+    /* 远处星系：很低的存在感，只负责空间纵深 */
+    const rand = rng(88112);
+    for (let i = 0; i < 7; i++) {
+      const x = 160 + rand() * 1260;
+      const y = 80 + rand() * 760;
+      const r = 22 + rand() * 58;
+      radial(x, y, r * 1.8, r * .42, rand() * Math.PI, [68, 84, 156], .035 + rand() * .035);
+    }
+
+    /* 背景星：主要是冷白，少量蓝紫；没有暖色 */
+    const starRand = rng(20261215);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 1500; i++) {
+      const x = starRand() * W, y = starRand() * H;
+      const s = starRand() < .91 ? .24 + starRand() * .46 : .62 + starRand() * .75;
+      const a = .06 + starRand() * .25;
+      const c = starRand() < .16 ? [139, 166, 247] : starRand() < .25 ? [146, 222, 243] : [208, 223, 239];
+      ctx.fillStyle = rgba(c, a);
+      ctx.beginPath(); ctx.arc(x, y, s, 0, TAU); ctx.fill();
+    }
+  }
+
+  function drawNebula() {
+    /* 中央气团：蓝紫 + 冷青，压得很低 */
+    radial(center.x, center.y, 470, 282, center.rot, [42, 54, 132], .115);
+    radial(center.x - 112, center.y - 66, 290, 168, -0.5, [63, 67, 160], .10);
+    radial(center.x + 104, center.y + 56, 280, 155, -0.2, [66, 47, 138], .10);
+    radial(center.x + 11, center.y - 20, 150, 82, -0.2, [90, 121, 221], .065);
+    radial(center.x - 26, center.y + 50, 210, 104, 0.2, [44, 96, 158], .08);
+
+    /* 两圈星云：沿轨道分布的碎云，保证“结构本身就是星云” */
+    const cloudRand = rng(11953);
+    const dustBand = (ring, count, scale) => {
+      for (let i = 0; i < count; i++) {
+        const a = cloudRand() * TAU;
+        const p = ellipsePoint(ring, a, (cloudRand() - .5) * 23, (cloudRand() - .5) * 17);
+        const colour = cloudRand() < .56 ? [76, 95, 190] : cloudRand() < .78 ? [99, 69, 173] : [55, 143, 167];
+        radial(p.x, p.y, (34 + cloudRand() * 44) * scale, (6 + cloudRand() * 10) * scale, a + ring.rot + 1.57, colour, .010 + cloudRand() * .012);
+      }
+    };
+    dustBand(rings[0], 150, 1.07);
+    dustBand(rings[1], 80, .88);
+
+    /* 一圈很淡的旋臂，作为轨道仪下面的“星系底片” */
+    const armRand = rng(4711);
+    for (let i = 0; i < 1200; i++) {
+      const arm = i % 2;
+      const t = Math.pow(armRand(), .75);
+      const rr = 55 + t * 395;
+      const ang = arm * Math.PI + t * 5.55 + (armRand() - .5) * .25;
+      const x0 = Math.cos(ang) * rr;
+      const y0 = Math.sin(ang) * rr * .62;
+      const c = Math.cos(center.rot), s = Math.sin(center.rot);
+      const x = center.x + x0 * c - y0 * s + (armRand() - .5) * 25;
+      const y = center.y + x0 * s + y0 * c + (armRand() - .5) * 18;
+      const colour = armRand() < .55 ? [83, 104, 204] : armRand() < .78 ? [105, 77, 179] : [58, 145, 176];
+      ctx.fillStyle = rgba(colour, .028 + armRand() * .050);
+      ctx.beginPath(); ctx.arc(x, y, .3 + armRand() * .7, 0, TAU); ctx.fill();
+    }
+  }
+
+  function drawRings() {
+    /* 外圈引导环，像观测仪器的刻度，只留很轻的一圈 */
+    ctx.save();
+    ctx.translate(center.x, center.y);
+    ctx.rotate(center.rot);
+    ctx.strokeStyle = 'rgba(166, 190, 232, .095)';
+    ctx.lineWidth = .55;
+    ctx.setLineDash([1, 8]);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rings[0].rx + 36, rings[0].ry + 23, 0, 0, TAU);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    /* 几枚很短的刻度，给 orrery 一点仪器感 */
+    for (let i = 0; i < 24; i++) {
+      const a = i / 24 * TAU;
+      const r0x = rings[0].rx + 31, r0y = rings[0].ry + 20;
+      const x1 = Math.cos(a) * r0x, y1 = Math.sin(a) * r0y;
+      const x2 = Math.cos(a) * (r0x + 5), y2 = Math.sin(a) * (r0y + 3.5);
+      ctx.strokeStyle = 'rgba(164, 188, 226, .085)';
+      ctx.lineWidth = .5;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    }
+    ctx.restore();
+
+    /* 轨道本身：细、分段明暗，不是一条完美的 UI 圆环 */
+    ctx.globalCompositeOperation = 'lighter';
+    rings.forEach(ring => {
+      const segments = 220;
+      for (let i = 0; i < segments; i++) {
+        const a0 = i / segments * TAU;
+        const a1 = (i + 1.35) / segments * TAU;
+        const alpha = (ring.id === 'biz' ? .12 : .11) * (.68 + .30 * Math.sin(a0 * 3 + 1.2) + .12 * Math.sin(a0 * 7));
+        ctx.strokeStyle = rgba(ring.hue, Math.max(.035, alpha));
+        ctx.lineWidth = .62;
+        ctx.beginPath();
+        ctx.ellipse(center.x, center.y, ring.rx, ring.ry, ring.rot, a0, a1);
+        ctx.stroke();
+      }
+    });
+  }
+
+  function pointOnQuad(x1, y1, cx, cy, x2, y2, t) {
+    const u = 1 - t;
+    return [u*u*x1 + 2*u*t*cx + t*t*x2, u*u*y1 + 2*u*t*cy + t*t*y2];
+  }
+  function filament(x1, y1, x2, y2, bend, alpha, width) {
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    const cx = (x1 + x2) / 2 - dy / len * bend;
+    const cy = (y1 + y2) / 2 + dx / len * bend;
+    ctx.strokeStyle = 'rgba(164, 189, 248, ' + alpha * .22 + ')';
+    ctx.lineWidth = (width || .6) * 3.4;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, cy, x2, y2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(204, 220, 247, ' + alpha + ')';
+    ctx.lineWidth = width || .6;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, cy, x2, y2); ctx.stroke();
+    return { cx, cy };
+  }
+
+  function drawRelations() {
+    /* 同一轨道上相邻节点之间，用向外拱起的暗光丝；不画成笔直的“连线” */
+    rings.forEach(ring => {
+      const nodes = [...ring.nodes].sort((a, b) => a.angle - b.angle);
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i], b = nodes[(i + 1) % nodes.length];
+        const bend = 23 + 15 * Math.sin((a.angle + b.angle) * .5 + 0.8);
+        filament(a.x, a.y, b.x, b.y, bend, .050 + .022 * Math.sin(i * 1.7), .48);
+      }
+    });
+    /* 中心到几颗亮星的长弧，成为一张很淡的引力网 */
+    const featured = ['信息化项目审批', '数字化转型规划', '智慧企业建设', 'DSH'];
+    const all = rings.flatMap(r => r.nodes);
+    featured.forEach((name, i) => {
+      const n = all.find(x => x.name === name);
+      if (!n) return;
+      filament(center.x, center.y, n.x, n.y, (i % 2 ? 1 : -1) * (85 + i * 12), .030, .45);
+    });
+    /* 中央附近的短弧：把两颗域核接起来 */
+    const a = ellipsePoint(rings[1], 0.21, -42, 16);
+    const b = ellipsePoint(rings[1], 2.94, 35, -11);
+    filament(a.x, a.y, b.x, b.y, 40, .045, .5);
+  }
+
+  function star(x, y, size, colour, alpha, rays) {
+    const glowR = 8 + size * 8;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, glowR);
+    g.addColorStop(0, rgba(colour, alpha * .30));
+    g.addColorStop(.32, rgba(colour, alpha * .10));
+    g.addColorStop(1, rgba(colour, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, glowR, 0, TAU); ctx.fill();
+    ctx.fillStyle = rgba([240, 247, 253], Math.min(.94, alpha + .12));
+    ctx.beginPath(); ctx.arc(x, y, size, 0, TAU); ctx.fill();
+    if (rays) {
+      const sx = rays * 3.8, sy = rays;
+      const gradH = ctx.createLinearGradient(x - sx, y, x + sx, y);
+      gradH.addColorStop(0, rgba(colour, 0));
+      gradH.addColorStop(.5, rgba(colour, alpha * .36));
+      gradH.addColorStop(1, rgba(colour, 0));
+      ctx.strokeStyle = gradH;
+      ctx.lineWidth = .55;
+      ctx.beginPath(); ctx.moveTo(x - sx, y); ctx.lineTo(x + sx, y); ctx.stroke();
+      const gradV = ctx.createLinearGradient(x, y - sy * 2.6, x, y + sy * 2.6);
+      gradV.addColorStop(0, rgba(colour, 0));
+      gradV.addColorStop(.5, rgba(colour, alpha * .28));
+      gradV.addColorStop(1, rgba(colour, 0));
+      ctx.strokeStyle = gradV;
+      ctx.beginPath(); ctx.moveTo(x, y - sy * 2.6); ctx.lineTo(x, y + sy * 2.6); ctx.stroke();
+    }
+  }
+
+  function drawCore() {
+    const x = center.x, y = center.y;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 96);
+    g.addColorStop(0, 'rgba(228,244,255,.18)');
+    g.addColorStop(.23, 'rgba(150,197,255,.095)');
+    g.addColorStop(.55, 'rgba(95,132,236,.034)');
+    g.addColorStop(1, 'rgba(47,66,154,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, 96, 0, TAU); ctx.fill();
+    radial(x, y, 215, 76, center.rot, [71, 93, 211], .07);
+    /* 核心的微光星团 */
+    const rand = rng(9901);
+    for (let i = 0; i < 70; i++) {
+      const a = rand() * TAU, r = Math.pow(rand(), 1.7) * 36;
+      ctx.fillStyle = rgba(rand() < .35 ? [167, 211, 255] : [229, 239, 251], .16 + rand() * .50);
+      ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * .58, .35 + rand() * .8, 0, TAU); ctx.fill();
+    }
+    star(x, y, 2.2, [166, 214, 255], .80, 8.5);
+  }
+
+  function drawNodes() {
+    rings.forEach(ring => {
+      ring.nodes.forEach((n, i) => {
+        const isTop = n.rank < 4;
+        const size = Math.min(2.7, .88 + Math.log10(n.count + 1) * .43);
+        const alpha = isTop ? .86 : .52 + (n.count / ring.total) * .25;
+        const colour = ring.id === 'biz' ? [194, 207, 255] : [170, 232, 255];
+        ctx.globalCompositeOperation = 'lighter';
+        star(n.x, n.y, isTop ? size + .15 : size, colour, alpha, isTop ? 2.2 + size : 0);
+      });
+    });
+    /* 星尘：主要沿两条轨道和旋臂，不是均匀撒点 */
+    const rand = rng(3321);
+    rings.forEach(ring => {
+      for (let i = 0; i < (ring.id === 'biz' ? 1800 : 1000); i++) {
+        const a = rand() * TAU;
+        const p = ellipsePoint(ring, a, (rand() - .5) * 48, (rand() - .5) * 28);
+        const c = rand() < .55 ? [145, 160, 250] : rand() < .78 ? [161, 140, 238] : [140, 221, 239];
+        ctx.fillStyle = rgba(c, .045 + rand() * .16);
+        ctx.beginPath(); ctx.arc(p.x, p.y, .22 + rand() * .54, 0, TAU); ctx.fill();
+      }
+    });
+    for (let i = 0; i < 650; i++) {
+      const arm = i % 2;
+      const t = Math.pow(rand(), .8);
+      const rr = 48 + t * 400;
+      const ang = arm * Math.PI + t * 5.55 + (rand() - .5) * .28;
+      const x0 = Math.cos(ang) * rr, y0 = Math.sin(ang) * rr * .62;
+      const c = Math.cos(center.rot), s = Math.sin(center.rot);
+      const c2 = rand() < .58 ? [136, 156, 244] : [150, 123, 233];
+      ctx.fillStyle = rgba(c2, .04 + rand() * .12);
+      ctx.beginPath(); ctx.arc(center.x + x0 * c - y0 * s, center.y + x0 * s + y0 * c, .22 + rand() * .5, 0, TAU); ctx.fill();
+    }
+  }
+
+  function addLabel(x, y, cls, html) {
+    const el = document.createElement('div');
+    el.className = 'label ' + cls;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.innerHTML = html;
+    labelRoot.appendChild(el);
+  }
+  function systemLabel(name, placement) {
+    const n = rings.flatMap(r => r.nodes).find(n => n.name === name);
+    if (!n) return;
+    const html = '<span class="kicker">L1 · 主题星系</span><div class="name-row"><span class="name">' + name +
+      '</span><span class="count">' + n.count.toLocaleString('en-US') + '</span></div>';
+    if (placement === 'left') addLabel(n.x - 11, n.y - 5, 'system left', html);
+    else if (placement === 'right') addLabel(n.x + 11, n.y - 5, 'system right', html);
+    else if (placement === 'above') addLabel(n.x, n.y - 19, 'system above', html);
+    else addLabel(n.x, n.y + 19, 'system below', html);
+  }
+
+  function drawLabels() {
+    addLabel(512, 536, 'domain right', '<span class="kicker">L0 · 知识域</span><span class="name">业务文档</span><div class="meta">5,857 篇 · 14 个主题星系</div>');
+    addLabel(1245, 650, 'domain', '<span class="kicker">L0 · 知识域</span><span class="name">对话记录</span><div class="meta">3,817 条 · 9 个主题星系</div>');
+    addLabel(center.x, center.y - 74, 'core', '<span class="kicker">CORE</span><span class="name">知识中枢</span>');
+
+    /* 只标出层级顶端的几颗，其他留给放大 */
+    systemLabel('信息化项目审批', 'above');
+    systemLabel('数字化转型规划', 'right');
+    systemLabel('智慧企业建设', 'right');
+    systemLabel('DSH', 'left');
+  }
+
+  canvas.width = W * DPR;
+  canvas.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  drawBackdrop();
+  drawNebula();
+  drawRings();
+  drawRelations();
+  drawCore();
+  drawNodes();
+  drawLabels();
+})();
+</script>
+</body>
+</html>
