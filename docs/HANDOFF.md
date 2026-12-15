@@ -1,7 +1,53 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-15 18:46**（运行版本 0.0.79；18:46 完成知识宇宙 v2.1 六项微调与两项优先验证，见本轮节）　｜　写单原因：用户要求把交互与美观也做一轮全面整改，尤其是知识图谱
+更新时间：**2026-12-15 19:17**（运行版本 0.0.80；知识宇宙 v2.1 已接真实 API 并替换左侧「知识图谱」菜单，见本轮节）　｜　写单原因：用户认可 v2.1 并要求接真实数据、直接替换知识图谱菜单
 在设置页显示空目录、点同步 0 条，用户在用的「对话记录」页又没有同步入口；两条线各自修了一半，
 1.18 与 1.4 的改动合成 0.0.62 一次发。
+
+## 2026-12-15 19:17 知识宇宙 v2.1 接真实数据 · 直接替换「知识图谱」菜单（0.0.80）
+
+用户原话：「这是做这个东西以来，有史以来做的最好的一版。你把真实的数据接进去，然后展示出来，
+我看一看效果好不好。就直接替换那个知识图谱那个菜单。」
+
+**这一版改了什么**
+
+- 菜单：主站 `NEBULA_URLS.graph` 从旧 `nebula/nexus?embed=1` 改到
+  `nebula/universe/?embed=1`；左侧「知识图谱」仍在原位，主站菜单也仍在。
+  运行页生产文件在 `static/universe/`，路由 `/nebula/universe/`（HTML 与资源均 no-cache）。
+- 真实数据：页面并行拉 `/api/stats`、`/api/topics`、`/api/doc_inventory?page_size=1`、
+  `/api/conversations`、`/api/kpages?limit=9`，更新星团计数、L1 样本、L2 业务域、
+  节点图例、四项指标、近 30 天对话曲线和问答口径；19:15 实测 docs 5,818 / nodes 31,612 /
+  edges 163,122 / conversations 18,716 / kpages 6,128。
+- L2：`by_domain` 合计比文档总数少 56 篇，补「未归类」；`docStats.sourceTotal=5,818`。
+  文档节点仍按上限自动聚合（high/mid/low 6/6/4），分类数真实。
+- 适配：iframe 内舞台按 `min(宽/1440, 高/900)` 等比缩放，`pointerPos`/`measureFanTargets`
+  按同一比例还原，点击/悬停/光丝锚点不偏；≤900px iframe 宽改用可读列表简版（总览/图谱/文档/对话），
+  不再把 1440 舞台缩成 0.27 倍，也没有横向滚动。
+- 问答：统计类问题用实时口径（文档/节点/关系/主题/来源）；其他问题走
+  `/api/search?k=3&slim=1` 返回证据片段；无结果如实说，不再显示「静态快照」。
+- 性能：`/api/kpages` 增加可选 `limit`，侧栏只取 9 页，不再拉 14.7MB；不传 limit
+  的老调用行为不变，`total/all_total` 仍报真实总量。
+- 巡检：`tools/ui/audit.py` 现在进入 iframe 查 `__KHUniverse`、`liveStats`、`docStats`、
+  宽屏/窄屏显示分支。
+
+**验证**
+
+- `node --check static/universe/*.js`、`python3 -m py_compile app.py tools/ui/audit.py` 通过。
+- `tools/ui/audit.py --pages nebula` 全 **17 档（320×568 至 1920×1080）** → `== FAIL: 0 ==`；
+  重启到 0.0.80 后 `--quick --pages nebula` 六档再跑一次 → `== FAIL: 0 ==`。
+- Playwright 1440×1000 / 390×844 直接走主站 `?page=nebula`：iframe URL 为
+  `/nebula/universe/?embed=1`，console/pageerror 0；1440 取
+  `window.__KHUniverse.liveStats()` 为 docs 5,818 / nodes 31,612 / edges 163,122；
+  `docStats.sourceTotal=5,818`；390 下 `stage:none / mobile:block`、`scrollWidth=clientWidth=390`。
+- 侧栏打开后指标最终值 5,818 / 31,612 / 163,122 / 20（主题为关联度前 20），
+  图例 5,067/12,078/14,429/8/15/15 合计 31,612，30 天对话曲线用 `/api/conversations` 每日条数。
+- 版本 0.0.80 已生效（`/api/about` 与 `/health` 均报 0.0.80）；本轮只改了知识图谱页与菜单目标，
+  未重跑其余页面的全站全档巡检。
+
+**保留与下一步**
+
+- 旧 `/nebula`、`/nebula/nexus` 仍保留作回退，但菜单不再指向；`docs/design/constellation-v1/`
+  继续作为设计样张。若要彻底退役旧路由，另做一次提交并同步改 audit 的 `graph`/`nexus` 分支。
+- 等用户实机看效果；未 push 远端、未打 fpk、未新增依赖。用户确认后再说旧路由清理与后续打磨。
 
 ## 2026-12-15 18:46 知识宇宙 v2.1 · 标签/连梁/文库/侧栏/减少动效微调（设计稿；未改运行代码）
 
