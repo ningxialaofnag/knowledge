@@ -3191,4 +3191,4 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 根因 | `wiki.stats()` 5 秒缓存但无 single-flight，并发过期后每个线程各扫全库；`inventory()` 先释放锁再扫盘，无法合并并发；`graph_summary()` 每次读 8MB 图谱，settings 一次调用读两遍；前端启动把四组页面数据一起拉；KPI HTML 写死 0 且 catch 不更新；缺 `/api/version` 路由。 |
 | 修法 | `wiki.stats` 15 秒缓存 + `_stats_compute_lock` single-flight；`inventory()` 改 RLock 全程只算一次（后到线程读缓存）；`graph_summary` 10 秒缓存，`service_status` 复用；前端启动只 `loadStats()`，页面数据由 `go()` 按需加载，`api()` 对在飞 GET 复用 Promise；KPI 初值/失败态改「—/统计暂不可用」，首页 stats 轮询 10 秒；补 `/api/version`。 |
 | 证据 | `tests/test_api_stability.py` 9 项全过（/api/version、版本一致、8 并发只扫一次盘、失败态/复用/轮询源码断言）；`test_number_consistency.py`、`test_index_reconciliation.py`、`test_conv_auto.py` 通过；`pycheck` OK 569 文件；版本 0.0.70。 |
-| 状态 | 已修（0.0.70，B7；待重启后做并发/浏览器验收） |
+| 状态 | 已修（0.0.70，B7；已重启并实测：`/api/version` 200 且版本=0.0.70；`/?page=dash` 首屏 API 请求 20→9（8 个唯一）；10 并发 `/api/stats` 缓存命中 wall=1.35s、30s 缓存到期后 wall=7.8s（只触发一次 scan，未超时），串行 0.01–0.04s；`/api/settings/status` 10 并发 wall=1.99s（冷 6.8s），串行 0.00–0.05s；`/api/docs` 10 并发 wall=0.06s；阻断 `/api/stats` 时首页 KPI 显示「— / 统计暂不可用 / 服务连接失败」；`tools/ui/audit.py --quick` → FAIL:0；`pycheck` OK 570） |
