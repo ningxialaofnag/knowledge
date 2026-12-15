@@ -3269,3 +3269,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | nexus.html 重做星云：清晰星核 + 十字星芒 + 玻璃标签 + 三档云色；静态尘埃移入独立 `#dust` 层，主画布只画闪烁/流光/彗星；星核加轨道脉冲与呼吸、云悬浮光环；彗星更密；加 `#mapctl` 缩放/复位、滚轮缩放、空白拖拽、`1/2/3/0` 快捷键；手机核心卡下移、标签净空加大。 |
 | 证据 | `tools/ui/audit.py --quick` → `FAIL: 0`；1440 独立页 stage scrollWidth=clientWidth=1222；390 标签重叠 0、核心卡与药丸间距 33px；`/tmp/c2_interact2.py` 键盘 1/2/3、缩放、神经图往返通过、无 pageerror；`motion.py` 桌面 1440 一次实测 27.5fps（同机软件渲染，宿主负载有波动）。 |
 | 状态 | 已修（0.0.77，C2；已生效并巡检） |
+
+### S-157 层级星链/关系网层级弱、关系像辐条、手机标签裁切（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-157 |
+| 现象 | 星链列头几乎看不见，面包屑不可点，悬停卡片不联动链路；关系网所有线汇到空中心，像一圈辐条，邻居标签在手机左右被裁，类别按钮无计数；加载 1.1MB 图数据时只剩一句话。 |
+| 根因 | 列头只是无底色小字；面包屑是一次性 innerHTML 文本；mkNode 只对声明 onEnter 的节点挂悬停；关系网没有画 S.orbits（旧数据写了但 loop 没渲染），中心无星核；标签是纯文字。 |
+| 修法 | 星链列头改玻璃计数胶囊、面包屑 `data-cb` 可点、mkNode 统一 S.hover、L2/L3/文档挂父链路；关系网加 `drawWebOrbits`（虚线旋转+光点）与中心星核/轨道，类别按钮加全库计数，`.wl` 改玻璃铭牌并在手机端限制宽度，加载改 spinner；移动端隐藏 mapctl；删除无用的 S.orbits 空置。 |
+| 证据 | `tools/ui/audit.py --quick` → `FAIL: 0`；1440 独立页 `stage.scrollWidth=clientWidth=1222`；390 标签 off=0、over=0；`c3_web_1440/390.png`、`c3_cascade_1440/390.png`；`/tmp/check_c3_interact.py` 无 pageerror。 |
+| 状态 | 已修（0.0.78，C3） |
