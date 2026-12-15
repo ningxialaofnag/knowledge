@@ -205,8 +205,12 @@ def installation_info(base=None, preferred_remote=None):
         'remote_url': '',
     }
     try:
-        if _git(base, ['rev-parse', '--is-inside-work-tree'], timeout=10) != 'true':
-            return out
+        inside = _git(base, ['rev-parse', '--is-inside-work-tree'], timeout=10)
+    except UpdateError:
+        return out
+    if inside != 'true':
+        return out
+    try:
         remote = _pick_remote(base, preferred_remote)
         url = _git(base, ['remote', 'get-url', remote], timeout=10)
     except UpdateError as e:
@@ -309,6 +313,7 @@ def _evaluate_git(base, current_version, preferred_remote=None):
         'remote_url': info['remote_url'],
     })
     if not info['supported']:
+        result['state'] = 'unsupported'
         return result
 
     local_commit = _git(base, ['rev-parse', 'HEAD'])
@@ -746,7 +751,9 @@ def get_snapshot(base=None, data_dir=None, current_version=None, running_commit=
     st = read_status(data_dir)
     op = read_operation(data_dir)
     settings = read_settings(data_dir)
-    cur_v = str(current_version or st.get('current_version') or local_version(base))
+    # 顶层 version 以“正在运行的进程”为准；状态文件里的 current_version 可能是上一次
+    # 检查时的值（或者刚从旧版本升级完还没重新检查）。
+    cur_v = str(current_version or local_version(base) or st.get('current_version') or '')
     auto_due_at = 0
     if st.get('update_available') and settings.get('auto_apply') and st.get('can_apply'):
         since = float(st.get('available_since') or st.get('checked_at') or 0)

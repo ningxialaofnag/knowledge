@@ -124,13 +124,15 @@
   animation: kbuSpin .75s linear infinite;
 }
 
-.kb-upd[data-state="error"] {
+.kb-upd[data-state="error"],
+.kb-upd[data-state="failed"] {
   border-color: rgba(255, 123, 123, .45);
   background: rgba(255, 123, 123, .07);
   color: #ffd0d0;
 }
 
-.kb-upd[data-state="error"] .kb-upd-dot {
+.kb-upd[data-state="error"] .kb-upd-dot,
+.kb-upd[data-state="failed"] .kb-upd-dot {
   background: var(--kbu-bad);
   box-shadow: 0 0 0 3px rgba(255, 123, 123, .13);
 }
@@ -196,10 +198,9 @@ body.side-rail .kb-upd-side .kb-upd-txt { display: none; }
   body.side-off .kb-upd-top { display: inline-flex; }
 }
 
-@media (max-width: 390px) {
+@media (max-width: 340px) {
   .kb-upd-top { padding: 0 9px; gap: 6px; }
   .kb-upd-top .kb-upd-txt { display: none; }
-  .kb-upd-top.kb-upd-dot-only { min-width: 34px; justify-content: center; }
 }
 
 @keyframes kbuPulse {
