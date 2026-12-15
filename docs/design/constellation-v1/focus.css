@@ -1,0 +1,211 @@
+/* 知识中枢 · 连续聚焦知识宇宙（2026-12-15 v2）
+ * 在 ui.css 之上只重写「焦距」：L0 只看核心/轨道/星团，L1 聚焦一个星团，
+ * L2 进入文档星团内部。固定连梁、图例、统计卡、五张浮动卡都不再默认出现。
+ */
+* { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* ── 三档焦距：不是三张页面，是同一个场景的三种可见层 ────────────── */
+.view-pane {
+  position: absolute; inset: 0;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .46s ease, visibility 0s linear .48s;
+}
+body[data-view="overview"] .view-pane[data-pane="overview"],
+body[data-view="focus"] .view-pane[data-pane="focus"],
+body[data-view="library"] .view-pane[data-pane="library"] {
+  opacity: 1; visibility: visible;
+  transition: opacity .56s ease, visibility 0s linear 0s;
+}
+body.is-booting .view-pane { transition: none !important; }
+
+/* ── 顶栏与面包屑 ───────────────────────────────────────────────── */
+.breadcrumb { pointer-events: auto; }
+.breadcrumb a { color: rgba(240,236,226,.46); transition: color .2s ease; }
+.breadcrumb a:hover { color: rgba(250,244,230,.86); }
+.breadcrumb a:focus-visible { outline: 1px solid rgba(255,236,199,.5); outline-offset: 3px; border-radius: 4px; }
+.breadcrumb b { color: rgba(249,243,229,.78); }
+
+/* ── L0 · 深空总览：只留核心、轨道、星团和轻标签 ─────────────────── */
+.hero-min { left: 40px; top: 104px; width: 430px; z-index: 35; }
+.hero-min h1 { font-size: 33px; margin-top: 14px; }
+.hero-min .hero-en { margin-top: 9px; }
+.hero-min .hero-counts { margin-top: 17px; }
+.hero-min .hero-hint { margin-top: 8px; }
+
+.cluster-tags { position: absolute; inset: 0; z-index: 42; pointer-events: none; }
+.cluster-tag {
+  position: absolute; left: 0; top: 0; transform: translate(-50%, 0);
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 4px 7px; border-radius: 999px; border: 1px solid transparent;
+  background: rgba(2,3,4,.16); color: rgba(246,242,232,.74);
+  font: 9.4px/1 var(--sans); letter-spacing: .05em; white-space: nowrap;
+  pointer-events: auto; cursor: pointer;
+  text-shadow: 0 1px 8px rgba(0,0,0,.9), 0 0 20px rgba(0,0,0,.75);
+  transition: color .24s ease, border-color .24s ease, background .24s ease, box-shadow .24s ease;
+  will-change: left, top;
+}
+.cluster-tag:hover, .cluster-tag:focus-visible, .cluster-tag.is-hovered {
+  color: rgba(255,247,226,.98);
+  border-color: rgba(255,235,198,.16);
+  background: rgba(4,5,6,.54);
+  box-shadow: 0 0 24px rgba(255,220,160,.06);
+}
+.cluster-tag:focus-visible { outline: 1px solid rgba(255,236,199,.52); outline-offset: 2px; }
+.ct-dot { width: 5px; height: 5px; border-radius: 50%; flex: 0 0 auto; background: var(--cc, #f2d18a); box-shadow: 0 0 8px var(--cc, #f2d18a); }
+.ct-name { font-weight: 400; }
+.ct-count { color: rgba(240,236,226,.34); font: 7px/1 var(--mono); letter-spacing: .01em; }
+
+/* ── L1 · 星团引力场：左侧被拉近的星团，右侧扇形关系 ─────────────── */
+.view-focus .fan-list { left: 792px; top: 184px; width: 574px; }
+.fan-list-head { color: rgba(240,236,226,.34); }
+.fan-list-head b { color: rgba(248,243,232,.66); font-weight: 400; letter-spacing: .08em; }
+.fan-list-head em { margin-left: 4px; }
+
+.cluster-rail {
+  position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 58;
+  display: flex; align-items: center; gap: 3px; padding: 3px; pointer-events: auto;
+  border-radius: 999px; border: 1px solid rgba(255,255,255,.06);
+  background: rgba(5,6,8,.62);
+  box-shadow: 0 18px 44px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.035);
+}
+.rail-item {
+  height: 36px; padding: 0 14px; display: inline-flex; align-items: center; gap: 7px;
+  border-radius: 999px; cursor: pointer; white-space: nowrap;
+  color: rgba(240,236,226,.38); font-size: 9px; letter-spacing: .05em;
+  transition: color .24s ease, background .24s ease, box-shadow .24s ease;
+}
+.rail-item:hover { color: rgba(249,243,230,.76); }
+.rail-item.is-selected {
+  color: rgba(255,247,228,.97);
+  background: radial-gradient(ellipse at 50% 28%, rgba(255,226,170,.14), rgba(255,255,255,.015) 74%);
+  box-shadow: inset 0 0 0 1px rgba(255,236,199,.10), 0 0 26px rgba(255,218,158,.05);
+}
+.rail-item:focus-visible { outline: 1px solid rgba(255,236,199,.52); outline-offset: 2px; }
+.rail-dot { width: 5px; height: 5px; border-radius: 50%; flex: 0 0 auto; background: rgba(255,225,164,.44); }
+.rail-item.is-selected .rail-dot { background: var(--cc, #f2d18a); box-shadow: 0 0 9px var(--cc, #f2d18a); }
+.rail-count { color: rgba(240,236,226,.28); font: 7px/1 var(--mono); }
+.rail-item.is-selected .rail-count { color: rgba(242,209,138,.68); }
+
+/* ── L2 · 星团内部：左侧粒子场，右侧文章 ─────────────────────────── */
+.library-hero { left: 552px; top: 106px; width: 812px; }
+.library-hero h1 { font-size: 33px; margin-top: 12px; }
+.library-hero .sub { margin-top: 8px; }
+
+.metrics-panel {
+  left: 552px; top: 246px; width: 836px; height: 78px;
+  padding: 12px 0 9px;
+}
+.metrics-panel .metric { padding: 0 22px; }
+.metrics-panel .metric:first-child { padding-left: 26px; }
+.metrics-panel .metric-value { font-size: 24px; margin-top: 8px; }
+
+.doc-grid { left: 552px; top: 350px; width: 448px; grid-template-columns: 1fr 1fr; gap: 20px; }
+.doc-grid .doc-card { height: 330px; }
+.doc-grid .doc-cover { height: 158px; }
+.doc-grid .doc-title { font-size: 12.6px; line-height: 1.52; }
+.doc-grid .doc-meta { margin-top: 21px; font-size: 6.5px; }
+.doc-grid .doc-body { padding: 13px 14px 12px; }
+
+.analysis-panel {
+  left: 1024px; top: 350px; width: 364px; height: 330px;
+  padding: 13px 14px 11px;
+  border-radius: 0;
+}
+.analysis-panel::before {
+  content: ""; position: absolute; inset: -8px -34px -10px -28px; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(62% 78% at 35% 20%, rgba(255,225,174,.05), transparent 71%),
+    linear-gradient(90deg, rgba(8,9,11,.70), rgba(8,9,11,.16) 78%, rgba(8,9,11,0) 100%);
+}
+.analysis-panel .ap-chart-wrap { height: 70px; }
+.analysis-panel .ap-headline { margin-top: 12px; font-size: 12.2px; }
+.analysis-panel .ap-copy { font-size: 8px; }
+
+.library-caption {
+  position: absolute; left: 30px; bottom: 30px; z-index: 36;
+  display: flex; align-items: baseline; gap: 10px;
+  color: rgba(246,240,228,.70); font-size: 9px; letter-spacing: .08em;
+  text-shadow: 0 1px 12px rgba(0,0,0,.8);
+}
+.library-caption em { color: rgba(240,236,226,.27); font: 6.4px/1 var(--mono); letter-spacing: .1em; }
+
+/* 文档卡从左侧星团方向析出，而不是整块面板硬切 */
+body[data-view="library"] .doc-grid .doc-card {
+  animation: docEmerge .92s cubic-bezier(.2,.8,.2,1) backwards;
+  transform-origin: -190px 68%;
+}
+body[data-view="library"] .doc-grid .doc-card.alt { animation-delay: .14s; }
+body[data-view="library"] .library-hero,
+body[data-view="library"] .metrics-panel,
+body[data-view="library"] .analysis-panel {
+  animation: paneRise .74s cubic-bezier(.22,.8,.22,1) backwards;
+}
+body[data-view="library"] .metrics-panel { animation-delay: .12s; }
+body[data-view="library"] .analysis-panel { animation-delay: .28s; }
+body[data-view="focus"] .fan-list { animation: paneRise .68s cubic-bezier(.22,.8,.22,1) backwards; }
+body[data-view="focus"] .cluster-rail { animation: railRise .66s cubic-bezier(.22,.8,.22,1) backwards; animation-delay: .08s; }
+body[data-view="overview"] .cluster-tag { animation: tagIn .7s cubic-bezier(.22,.8,.22,1) backwards; }
+
+@keyframes paneRise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes railRise {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@keyframes tagIn {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@keyframes docEmerge {
+  from { opacity: 0; transform: translate3d(-220px, 70px, 0) scale(.70); filter: blur(7px); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+}
+
+/* 文档卡悬停：与当前文档星团/光尘联动 */
+.doc-card { pointer-events: auto; cursor: pointer; transition: transform .35s ease, border-color .35s ease, box-shadow .35s ease; }
+.doc-card:hover, .doc-card.is-linked, .doc-card:focus-visible {
+  transform: translateY(-4px);
+  border-color: rgba(255,235,200,.20);
+  box-shadow: 0 24px 58px rgba(0,0,0,.36), 0 0 46px -18px rgba(255,218,158,.38), inset 0 1px 0 rgba(255,255,255,.055);
+}
+.doc-card:focus-visible { outline: 1px solid rgba(255,236,199,.52); outline-offset: 3px; }
+
+/* 指标条只做轻微生长 */
+.metric { position: relative; overflow: hidden; }
+.metric::after {
+  content: ""; position: absolute; left: 22px; right: 22px; bottom: 2px; height: 1px;
+  transform-origin: left center; transform: scaleX(0);
+  background: linear-gradient(90deg, rgba(255,226,170,0), rgba(255,226,170,.46), rgba(255,226,170,0));
+  opacity: 0; pointer-events: none;
+}
+body[data-view="library"] .metric::after { animation: metricGrow 6.4s cubic-bezier(.4,0,.2,1) infinite; }
+body[data-view="library"] .metric:nth-child(1)::after { animation-delay: 0s; }
+body[data-view="library"] .metric:nth-child(2)::after { animation-delay: .38s; }
+body[data-view="library"] .metric:nth-child(3)::after { animation-delay: .76s; }
+body[data-view="library"] .metric:nth-child(4)::after { animation-delay: 1.14s; }
+@keyframes metricGrow {
+  0% { transform: scaleX(0); opacity: 0; }
+  14% { opacity: .58; }
+  52% { transform: scaleX(1); opacity: .46; }
+  82% { transform: scaleX(1); opacity: .12; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+/* 暂停时只停装饰动画 */
+body.is-paused .metric::after { animation-play-state: paused; }
+
+.ctrl { cursor: pointer; transition: color .2s ease; }
+.ctrl:hover { color: rgba(249,241,225,.81); }
+.ctrl:focus-visible { outline: 1px solid rgba(255,236,199,.5); outline-offset: 3px; border-radius: 999px; }
+.ctrl[aria-pressed="true"] { color: rgba(242,209,138,.78); }
+
+html[data-quality="low"] .metric::after { animation: none; opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .view-pane, .cluster-tag, .rail-item, .doc-card { transition: none !important; }
+  body .library-hero, body .metrics-panel, body .analysis-panel, body .fan-list,
+  body .cluster-rail, body .cluster-tag, body .doc-grid .doc-card { animation: none !important; }
+  .metric::after { animation: none !important; }
+}

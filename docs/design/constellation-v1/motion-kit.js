@@ -165,7 +165,9 @@
   var RING_DEFS = [
     [350, 102, -.12, .13, .62], [310, 89, -.11, .18, .58], [272, 77, -.10, .18, .55],
     [228, 65, -.09, .17, .55], [186, 53, -.075, .19, .52], [144, 42, -.06, .16, .50],
-    [252, 112, .24, .085, .52], [332, 132, .13, .065, .52], [152, 74, .19, .07, .50]
+    [252, 112, .24, .085, .52], [332, 132, .13, .065, .52], [152, 74, .19, .07, .50],
+    [430, 178, -.13, .072, .55], [472, 194, -.14, .060, .52],
+    [515, 214, -.15, .050, .50], [560, 232, -.16, .040, .48]
   ];
   var BEAD_ANGLES = [.72, .88, .64, .78, .56, .92, .7, .82, .6, .9];
 
@@ -182,6 +184,11 @@
 
     clusterList.forEach(function (c) {
       var g = c.graph, rand = rng(seedOf(c.id) || 7);
+      var climate = c.climate || {
+        edge: [249, 244, 231], node: [255, 246, 225], root: [255, 222, 163],
+        halo: [255, 215, 145], haloScale: 1, haloAlpha: 1, moteMix: .5,
+        moteScale: 1, field: 0, motion: 1, orbit: 1, spread: 1
+      };
       var deg = {}, maxDeg = 1;
       g.nodes.forEach(function (_, i) { deg[i] = 0; });
       g.edges.forEach(function (e) { deg[e[0]] = (deg[e[0]] || 0) + 1; deg[e[1]] = (deg[e[1]] || 0) + 1; });
@@ -190,8 +197,8 @@
       maxRaw = Math.max(maxRaw, raw);
 
       var motes = [];
-      for (var i = 0; i < 40; i++) {
-        var gold = rand() < .52;
+      for (var i = 0; i < 58; i++) {
+        var gold = rand() < climate.moteMix;
         motes.push({
           angle: rand() * TAU,
           radius: .28 + Math.pow(rand(), .8) * .94,
@@ -199,14 +206,25 @@
           breathSpeed: .16 + rand() * .4,
           phase: rand() * TAU,
           size: .32 + Math.pow(rand(), 1.4) * .86,
-          style: rgba(gold ? [255, 218, 153] : [255, 246, 225], .12 + rand() * .5),
+          style: rgba(gold ? climate.root : climate.edge, .12 + rand() * .5),
           alpha: .22 + rand() * .5,
           warm: gold
         });
       }
+      /* 星团不是一张平面图：每团周围还有一层自己的凝结尘，密度和分布各不相同。
+       * 文档库/知识页更密，对话记录更散，来源更细，主题更少但更亮。 */
+      var field = [];
+      for (var fi = 0; fi < climate.field; fi++) {
+        var fa = rand() * TAU, fr = Math.pow(rand(), .62) * 1.18;
+        field.push({
+          angle: fa, r: fr, speed: (.028 + rand() * .055) * climate.orbit,
+          phase: rand() * TAU, size: .22 + Math.pow(rand(), 1.3) * .62,
+          warm: rand() < climate.moteMix, style: rgba(rand() < .42 ? climate.halo : climate.edge, .13 + rand() * .30)
+        });
+      }
       models[c.id] = {
         deg: deg, maxDeg: maxDeg, weights: g.nodes.map(function (_, j) { return (deg[j] || 0) / maxDeg; }),
-        raw: raw, weight: .5, motes: motes,
+        raw: raw, weight: .5, motes: motes, field: field, climate: climate,
         edgePhases: g.edges.map(function () { return rand(); }),
         edgeSpeeds: g.edges.map(function () { return .026 + rand() * .035; }),
         phase: rand() * TAU
@@ -291,7 +309,10 @@
       clusters.forEach(function (c) {
         if (c.opacity <= .01) return;
         var rad = 88 + 190 * c.scale;
-        ellipseGlow(ctx, c.x, c.y, rad, rad * .72, -.1, [255, 213, 145], .012 + .035 * c.weight * c.opacity);
+        var climate = models[c.id] && models[c.id].climate;
+        ellipseGlow(ctx, c.x, c.y, rad, rad * .72, -.1,
+          climate ? climate.halo : [255, 213, 145],
+          (.012 + .035 * c.weight * c.opacity) * (climate ? climate.haloAlpha : 1));
       });
       for (var i = 0; i < Math.min(stars.length, q.stars); i++) {
         var st = stars[i];
@@ -356,7 +377,8 @@
 
       /* 多层斜交轨道：轨道面以不同速度慢慢进动，亮弧沿椭圆环游走 */
       var white = [255, 240, 206], gold = [255, 221, 160];
-      rings.forEach(function (r, idx) {
+      var ringLimit = opts.maxRings ? Math.min(opts.maxRings, rings.length) : rings.length;
+      rings.slice(0, ringLimit).forEach(function (r, idx) {
         var rot = r.rot + Math.sin(time * r.precSpeed + r.phase) * r.precession;
         var rx = r.rx * scale, ry = r.ry * scale;
         ctx.strokeStyle = rgba(idx % 3 === 0 ? white : gold, r.alpha * .40);
@@ -447,7 +469,8 @@
       var model = models[cluster.id];
       if (!model) return;
       var q = QUALITY[opts.quality || 'high'];
-      var count = opts.count == null ? q.clusterMotes : opts.count;
+      var climate = model.climate;
+      var count = Math.round((opts.count == null ? q.clusterMotes : opts.count) * climate.moteScale);
       var alpha = opts.alpha == null ? 1 : opts.alpha;
       var attract = opts.attract || 0;
       var yScale = opts.yScale == null ? .74 : opts.yScale;
@@ -456,7 +479,7 @@
       ctx.globalCompositeOperation = 'lighter';
       for (var i = 0; i < Math.min(model.motes.length, count); i++) {
         var m = model.motes[i];
-        var a = m.angle + time * m.speed;
+        var a = m.angle + time * m.speed * climate.motion;
         var breath = .5 + .5 * Math.sin(time * m.breathSpeed + m.phase);
         var rr = radius * m.radius * (.85 + .20 * breath);
         rr *= (1 - .27 * attract);
@@ -476,6 +499,7 @@
       opts = opts || {};
       var model = models[cluster.id];
       if (!model || state.opacity <= .002) return;
+      var climate = model.climate;
       var q = QUALITY[opts.quality || 'high'];
       var opacity = state.opacity;
       var scale = Math.max(.05, state.scale);
@@ -488,19 +512,21 @@
       var g = cluster.graph;
       var phase = model.phase;
       var breath = .5 + .5 * Math.sin(time * .58 + phase);
-      var edgeColor = highlight > .45 ? [255, 239, 204] : [249, 244, 231];
-      var warm = [255, 246, 221], gold = [255, 222, 163];
+      var edgeColor = climate.edge;
+      var warm = climate.node, gold = climate.root;
+      var nodeSprite = (climate.node[2] > climate.node[0]) ? SPRITES.cool : SPRITES.white;
+      var rootSprite = (climate.root[2] > climate.root[0]) ? SPRITES.cool : SPRITES.warm;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
       /* 星团光晕：按星团权重和选中/悬停增强 */
-      var halo = (.07 + .105 * model.weight) * (0.83 + .17 * breath) * emphasis;
-      radialGradient(ctx, x, y, (126 + 68 * highlight + 40 * hover) * scale, [
-        [0, rgba([255, 222, 161], halo * .72 * opacity)],
-        [.34, rgba([255, 215, 145], halo * .38 * opacity)],
-        [.7, rgba([255, 215, 145], halo * .09 * opacity)],
-        [1, rgba([255, 215, 145], 0)]
+      var halo = (.07 + .105 * model.weight) * climate.haloAlpha * (0.83 + .17 * breath) * emphasis;
+      radialGradient(ctx, x, y, (126 + 68 * highlight + 40 * hover) * scale * climate.haloScale, [
+        [0, rgba(climate.halo, halo * .72 * opacity)],
+        [.34, rgba(climate.halo, halo * .38 * opacity)],
+        [.7, rgba(climate.halo, halo * .09 * opacity)],
+        [1, rgba(climate.halo, 0)]
       ]);
 
       if (detail > .01) {
@@ -529,7 +555,7 @@
           ctx.beginPath();
           g.edges.forEach(function (e, i) {
             var a = g.nodes[e[0]], b = g.nodes[e[1]];
-            var t = ((time * model.edgeSpeeds[i] + model.edgePhases[i]) % 1 + 1) % 1;
+            var t = ((time * model.edgeSpeeds[i] * climate.motion + model.edgePhases[i]) % 1 + 1) % 1;
             var span = .11;
             var t2 = Math.min(1, t + span);
             ctx.moveTo(x + lerp(a[0], b[0], t) * scale, y + lerp(a[1], b[1], t) * scale);
@@ -547,25 +573,44 @@
           var tw = .86 + .14 * Math.sin(time * .8 + i * 1.1 + phase);
           var a = (isRoot ? .95 : .74 + ((i * 3) % 3) * .06) * opacity * detail * tw;
           var px = x + n[0] * scale, py = y + n[1] * scale;
-          drawSprite(ctx, isRoot ? SPRITES.warm : SPRITES.white, px, py, rr * (5.2 + 2.0 * w), (.26 + .28 * w + highlight * .16) * opacity * detail);
+          drawSprite(ctx, isRoot ? rootSprite : nodeSprite, px, py, rr * (5.2 + 2.0 * w) * climate.haloScale, (.26 + .28 * w + highlight * .16) * climate.haloAlpha * opacity * detail);
           ctx.fillStyle = rgba(src, a);
           ctx.beginPath(); ctx.arc(px, py, Math.max(.65, rr), 0, TAU); ctx.fill();
           if (isRoot) {
-            ctx.fillStyle = rgba([255, 246, 227], .78 * opacity * detail);
+            ctx.fillStyle = rgba(climate.halo, .78 * opacity * detail);
             ctx.beginPath(); ctx.arc(px, py, Math.max(.5, rr * .42), 0, TAU); ctx.fill();
           }
         });
+
+        /* 星团自己的尘场：不同星团密度、色温和运动速度不同 */
+        if (model.field.length && detail > .20 && opacity > .10) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (var fi = 0; fi < model.field.length; fi++) {
+            var fp = model.field[fi];
+            var fa = fp.angle + time * fp.speed * climate.motion;
+            var fr = (78 + 70 * fp.r) * scale * climate.spread;
+            var fx = x + Math.cos(fa) * fr;
+            var fy = y + Math.sin(fa) * fr * .66;
+            var fsz = Math.max(.28, fp.size * Math.max(.65, Math.min(1.7, scale)));
+            ctx.globalAlpha = clamp(opacity * detail * (.28 + .30 * (.5 + .5 * Math.sin(time * .8 + fp.phase))), 0, 1);
+            ctx.fillStyle = fp.style;
+            if (fsz > .70) drawSprite(ctx, fp.warm ? SPRITES.gold : SPRITES.cool, fx, fy, fsz * 5.2, .26);
+            ctx.fillRect(fx - fsz * .5, fy - fsz * .5, fsz, fsz);
+          }
+          ctx.restore();
+        }
       } else {
         /* 远景：只留星团凝聚点 */
         var root = g.nodes[g.root];
         var rx = x + root[0] * scale, ry = y + root[1] * scale;
-        drawSprite(ctx, SPRITES.warm, rx, ry, 34 * Math.max(.7, scale), .45 * opacity);
-        ctx.fillStyle = rgba([255, 246, 225], .85 * opacity);
+        drawSprite(ctx, rootSprite, rx, ry, 34 * Math.max(.7, scale) * climate.haloScale, .45 * opacity);
+        ctx.fillStyle = rgba(climate.node, .85 * opacity);
         ctx.beginPath(); ctx.arc(rx, ry, Math.max(.8, 2.2 * scale), 0, TAU); ctx.fill();
       }
 
       if (detail > .06) {
-        drawMotes(ctx, cluster, x, y, 108 * scale + 8, time, {
+        drawMotes(ctx, cluster, x, y, (108 * scale + 8), time, {
           quality: opts.quality, count: q.clusterMotes, alpha: opacity * (0.65 + .35 * detail),
           attract: hover, yScale: .74, sizeScale: Math.max(.6, Math.min(1.3, scale))
         });
