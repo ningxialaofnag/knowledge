@@ -1,5 +1,19 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-15 15:05**（0.0.76；合入 NAS 2026-12-15 全面审计 B1–B12，并公开发布 macOS / 飞牛安装包）　｜　写单原因：NAS 上的 DSH 完成一轮审计与整改，用户要求同步到主线、更新两端镜像与安装包，历史版本不丢
+更新时间：**2026-12-15 16:05**（0.0.76 文档改版 + NAS 自动巡检）　｜　写单原因：用户要求参考 guitar-score 改美观文档/下载页，并定时检查 NAS 更新、自动同步发版
+
+## 2026-12-15 16:05 文档与下载页改版；NAS 巡检定时任务建成
+
+**只改文档与脚本，没动软件代码、没发新版（版本仍 0.0.76）**：
+- README 顶部改为「一句话定位 + 现状表 + 图谱主图 + 怎么装」四段（对齐 guitar-score 的项目页结构），下载入口提到页首。
+- `docs/下载.md` 重排：30 秒选对包 → 自动生成的最新版 / 历史版本 → 安装、校验、升级回退、常见问题；自动生成区与检查脚本未改。
+- 新增 `docs/README.md` 文档中心：按「开始用 / 怎么做的 / 维护与流程 / 图册 / 历史归档」列仓库里真实存在的文档。
+- 新增 `scripts/kb_nas_check.sh`（只读检查 NAS：STATUS / NAS_ROUND_DONE 等）、`scripts/kb_nas_fetch.sh`（bundle + scp 取回本地 `nas-import`，不自动合并）、`docs/NAS-更新巡检.md`（巡检与发版流程）。
+- 主机与远端仓库路径放在本机 `~/.config/knowledgehub/nas-watch.env`（600，不进仓库）；脚本只从该文件/环境变量读。
+- DSH 定时任务「巡检 NAS 更新并同步发版」（id `schedule-7e86d042-7eee-40d1-a24a-6c2b1b071169`）：每小时整点，投到独立 `new_once` 会话；只有 new-commits 且 NAS_ROUND_DONE=yes 且 LOCAL_DIRTY=0 才合并/发版，否则只报告。NAS 收工判据 = HEAD 上有 `handoff-*` 标签（AGENTS.md 收工规矩）。
+
+**验证**：`tools/pycheck.py` OK 576 文件；三份文档相对链接 0 断链；`kb_download_page.py --check` ✓ 最新 0.0.76；`kb_release.py --check-docs` ✓；`kb_ver.sh --check` ✓。
+
+**NAS 现状（15:32 查）**：第二轮 C1（`2a57193`）、C2（`d2d2a99`）已提交、工作区干净、内部版本 0.0.77；HEAD 无 handoff 标签、UX-AUDIT 还差 C3/C4 → 判「本轮未收工」，暂不同步；等它贴 `handoff-*` 后由巡检任务同步并发布（公开版本须 > 0.0.76）。
 
 ## 2026-12-15 0.0.76：合入 NAS 全面审计（B1–B12）
 
