@@ -3104,3 +3104,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 证据 | WorkBuddy 的 daemon/sandbox 进程（7516/7546/807954/807973）netns 与宿主相同，stdio MCP 在 127 可达 KB；KFNAS：把 `KB_BASE` 故意设为不可达的 `http://192.0.2.1:8765` 启动 `kb-mcp/server.js`，仍返回 initialize、`kb_search`/`kb_get`/`kb_stats` 工具和 `kb_stats`/`kb_search` 成功结果（桥实际走 127）；临时 app home 跑 watchdog，旧 `KB_BASE` 被删且 `dsh-bus` 保留；活动目录 grep `192.168.1.4/5/18` 与 `KB_BASE` 只剩解释性文字/第三方 pip 测试样例，无功能依赖；`kb-writing` 两个脚本在伪造 `KB_BASE` 下仍查询成功。Hnas：`/mcp` initialize 200、工具为 `kb_search`/`kb_get`/`kb_stats`，`kb_stats` 返回 224 篇/8382 块；WorkBuddy 的 MCP 工具缓存含三工具，logs 显示 `custom-mcp:knowledgehub` adopt 无错误。同步：两边 `dsh_conv_sync.py`/`wb_conv_export.py`/`config.py` 无 LAN IP/HTTP 依赖，cron 每 10 分钟跑；KFNAS 状态更新到 22:10（4 个 WorkBuddy 会话/629 条消息，12-14 对话 556 条=WorkBuddy 454/DSH 26/豆包 76），Hnas 状态更新到 22:09（9 个会话/221 条消息，最新对话 12-13 共 46 条）。 |
 | 状态 | 已修并验证（KFNAS 内部查询/上传链改回环；Hnas 原本合规未改动）。消息同步为本地文件路径，不经网络。 |
 | 未动/边界 | 本次未改客户端到 fnOS 的入口（仍见 S-140）。KFNAS 的 DSH Web 仍监听 `192.168.1.18:18790`，为不打断当前 18790 会话未重启；Hnas 的 DSH 已是 `127.0.0.1:18790`。 |
+
+### S-142 新机装完 Office/PDF 解析不可用：依赖清单与探针漏项（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-142 |
+| 现象 | 用户把系统拿到另一台机器跑后反馈问题多；审计 `/api/env/status` 与安装清单发现 `deploy/requirements-server.txt` 没有 python-docx/openpyxl/python-pptx/mammoth/pymupdf/olefile/xlrd/markdown/pdfplumber/pypdf/reportlab/qrcode/psutil，macOS 清单也缺 olefile/xlrd/pdfplumber 等。新机装完显示成功，但 Word/Excel/PPT/PDF 入库、预览、Agent 读 PDF、配对二维码都会报缺模块。 |
+| 根因 | 清单按「查询/页面基础包」维护，没有覆盖 `bulk_ingest`/`doc_preview`/`tools.doc_read`/`mobile_pair` 的真实 import；`env_web.NATIVE_MODS` 与 `mac/install.sh` 的探针只有 13 项，漏检 Office/PDF/qrcode，缺包时页面仍报全绿。 |
+| 修法 | `requirements-server.txt` 与 `requirements-mac.txt` 补齐运行时依赖；`env_web.py`、`mac/install.sh` 探针同步为 25 项（mac 另含 Vision）；安装/环境页/README 去掉过时的「13 个依赖/13/13」；新增 `tests/test_requirements_closure.py` 固定「清单/探针/当前 import」一致性；安装文档去掉固定依赖数量。 |
+| 证据 | `tests/test_requirements_closure.py` → `ALL PASS：70 通过 / 0 失败`；`env_web._native_check()` → `deps.ok=true, total=25, missing=[]`；`import docx/openpyxl/pptx/mammoth/fitz/olefile/xlrd/markdown/pdfplumber/pypdf/reportlab/qrcode/PIL/psutil` → OK；`pycheck.py` → OK 563 文件；`test_mobile_pair` 26/0、`test_out_view` FAIL:0、`test_doc_write_clean` ALL PASS、`test_t44_manual` 98/0；版本 0.0.63。 |
+| 状态 | 已修（0.0.63，B1；未重打 fpk，待用户确认后再打包） |
