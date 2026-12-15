@@ -584,6 +584,7 @@
     <div class="hero">
       <div class="mark">知</div>
       <h1>想让它干什么，直接说</h1>
+      <div id="readiness" style="max-width:760px;margin:0 auto 16px;padding:12px 14px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.035);font-size:12.5px;line-height:1.9;text-align:left;color:#cfd3d6">正在检查模型与知识库状态…</div>
       <div class="cards">
         <button class="qcard" data-p="帮我写一份《XXX管理制度》，先给我大纲">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5"/><path d="M10 12h7M10 16h7"/></svg>
@@ -1621,10 +1622,50 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && anySheetOpen()){ closeSheet('sk'); closeSheet('help'); closeSheet('mat'); }
 });
 
+// 首次使用指路：模型服务 / 知识库是否有资料 / 入库是否完成。
+// 以前 /agent 首屏只有写作示例，没配模型或库是空的也看不出来，要等提问失败才知道。
+async function loadReadiness(){
+  const box = document.getElementById('readiness');
+  if (!box) return;
+  const get = p => fetch(API(p)).then(r => r.json()).catch(() => null);
+  const [m, st, ing] = await Promise.all([
+    get('/api/model/status'), get('/api/stats'), get('/api/ingest/progress')
+  ]);
+  const modelOk = !!(m && m.configured && m.connected);
+  const docs = Number((st && (st.workdocs ?? st.docs)) || 0);
+  const pending = Number((ing && ing.pending) || 0) + Number((ing && ing.processing) || 0);
+  const backlog = Number((ing && ing.compile && ing.compile.backlog) || 0);
+  const rows = [];
+  rows.push(`<div><span style="color:${modelOk?'#4ed17e':'#f25a5a'}">●</span> ` +
+    (modelOk ? `模型：<b>${esc(m.model || '已连接')}</b> 已连接`
+             : '模型：<b>未配置 / 不可用</b> <a href="/?page=settings#model" style="color:#7aaaff">去配置模型服务 →</a>') + '</div>');
+  rows.push(`<div><span style="color:${docs?'#4ed17e':'#f25a5a'}">●</span> ` +
+    (docs ? `知识库：<b>${docs.toLocaleString('zh-CN')}</b> 份有效资料`
+          : '知识库：<b>还是空的</b> <a href="/?page=docs" style="color:#7aaaff">去上传资料 →</a> 或把文件拖到下面输入框') + '</div>');
+  if (pending || backlog) {
+    rows.push(`<div><span style="color:#f7ad31">●</span> 入库/编译还在跑：待处理 ${pending} 份` +
+      (backlog ? `，知识页还差 ${backlog} 份` : '') + '（打开页面后会自动继续）</div>');
+  } else if (docs) {
+    rows.push('<div><span style="color:#4ed17e">●</span> 入库已完成，可以直接提问或传文件</div>');
+  }
+  if (!modelOk || !docs) {
+    rows.push('<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)">' +
+      '<b>第一次使用，三步：</b><br>' +
+      '<b>①</b> 配模型：设置 → 模型服务（填 API Key，先点「测试连接」）' +
+      (modelOk ? ' <span style="color:#4ed17e">✓</span>' : ' <a href="/?page=settings#model" style="color:#7aaaff">去配 →</a>') + '<br>' +
+      '<b>②</b> 加资料：<a href="/?page=docs" style="color:#7aaaff">文档管理</a>上传 / <a href="/?page=settings#dirsync" style="color:#7aaaff">目录同步</a>（也可以直接在下面点 ＋ 传文件）' +
+      (docs ? ' <span style="color:#4ed17e">✓</span>' : ' <a href="/?page=docs" style="color:#7aaaff">去加 →</a>') + '<br>' +
+      '<b>③</b> 回这里直接说你要做什么，或先点一个示例试试。' +
+      '</div>');
+  }
+  box.innerHTML = rows.join('');
+}
+
 linkify();
 loadSessions();
 loadSkills();
 matLoad();
+loadReadiness();
 // 检索页「发给智能写作」：把来源与片段带过来，停在输入框里等用户确认后再发送。
 (function(){
   try{

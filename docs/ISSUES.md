@@ -3203,3 +3203,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | `hybrid_search.query_is_meaningful()` 拦单字/虚词并返回 reason；BM25 命中原句的块加 `exact` 证据分 0.05；BM25 刷新循环改 2 分钟启动/每 5 分钟检查（5 分钟防抖）；结果卡显示 `vec_score` 并标「原文命中」；检索页加示例、最近检索、空提交提示；结果卡加打开原文/定位文档/发给智能写作（agent 预填）；`/api/search` 回传 `reason`/`exact`。 |
 | 证据 | `tests/test_search_relevance.py` 16 项全过；离线 `search_hybrid_ex('三条验证全部通过',5)` 首条=`对话/dsh/2026-12-13#a16d34c0-03`、`exact=true`、kw=13.36；`的`/`a` 返回 0 条且 reason=「查询太短或只有常见虚词」；`pycheck` 569 文件；版本 0.0.71。 |
 | 状态 | 已修（0.0.71，B8；已重启并实测：`/api/search?q=三条验证全部通过` 首条=`对话/dsh/2026-12-13#a16d34c0-03`、`exact=true`、kw=13.36、vec=0；`q=的`/`q=a` 返回 0 条且 reason=「查询太短或只有常见虚词」；浏览器结果卡显示「原文命中 · 关键词 13.4」/「相似度 0.403」，不再有 1.010；点击「打开原文」弹出原文，点击「发给智能写作」跳到 `/agent` 且输入框已预填来源+片段；`tools/ui/audit.py --quick` → FAIL:0；`pycheck` OK 571） |
+
+### S-151 首次使用不指路：/agent 无状态/引导、空 Wiki 无 CTA、?page=nexus 落 /agent、无 Key 静默降级（2026-12-15）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-151 |
+| 现象 | 新机器打开 `/agent` 只有写作示例，看不到模型是否配好、库有没有资料、入库是否跑完，也没有「先配模型/加资料」的入口；空 Wiki 只有空提示；`?page=nexus` 没有这个页名，落到 `/agent`；没 API Key 时 QA 静默退回原文抽取，界面仍显示正常回答。 |
+| 根因 | `/agent` 首屏只渲染固定卡片，没有模型/统计/进度请求；Wiki 空态没有按钮；main.html 深链只认 TITLES 里的页名，没有 nexus；`qa_engine` 的 extractive 模式没在回答卡上展示。 |
+| 修法 | agent.html 增加 `readiness` 面板（查 `/api/model/status`、`/api/stats`、`/api/ingest/progress`），未就绪时显示三步引导（模型/文档管理/目录同步，均可点）；main.html 空 Wiki 加 CTA；深链 `?page=nexus` 重定向 `/nebula/nexus`；askAgent 保存 `mode`，extractive 在回答卡标「模型未调用 · 原文摘录」并写历史。 |
+| 证据 | `tests/test_first_use.py` 12 项全过；`pycheck` 571 文件；版本 0.0.72。 |
+| 状态 | 已修（0.0.72，B9；待重启后做浏览器验收） |
