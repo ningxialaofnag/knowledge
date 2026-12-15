@@ -270,7 +270,7 @@
         row.animate([
           { opacity: 0, transform: 'translateX(10px)' },
           { opacity: 1, transform: 'translateX(0)' }
-        ], { duration: 360, delay: i * 32, easing: 'cubic-bezier(.22,.8,.22,1)', fill: 'both' });
+        ], { duration: 360, delay: i * 32, easing: 'cubic-bezier(.22,.8,.22,1)', fill: 'backwards' });
       });
     }
   }
@@ -602,13 +602,19 @@
     });
     CARD_IDS.forEach(function (id) {
       cardEls[id].setAttribute('aria-pressed', (view === 'focus' && id === selected) ? 'true' : 'false');
+      cardEls[id].tabIndex = view === 'library' ? -1 : 0;
+      if (view === 'library') cardEls[id].setAttribute('aria-hidden', 'true');
+      else cardEls[id].removeAttribute('aria-hidden');
     });
     updateFocusCopy();
   }
 
   function syncURL(push) {
-    var q = '?view=' + encodeURIComponent(currentView);
-    if (currentView === 'focus') q += '&cluster=' + encodeURIComponent(selected);
+    var params = new URLSearchParams(location.search);
+    params.set('view', currentView);
+    if (currentView === 'focus') params.set('cluster', selected);
+    else params.delete('cluster');
+    var q = '?' + params.toString();
     try {
       if (push) history.pushState({ view: currentView, cluster: selected }, '', q);
       else history.replaceState({ view: currentView, cluster: selected }, '', q);
@@ -627,9 +633,10 @@
   function applyView(view, opts) {
     opts = opts || {};
     if (view !== 'overview' && view !== 'focus' && view !== 'library') return;
+    if (view === currentView && (!opts.cluster || opts.cluster === selected)) return;
     if (opts.cluster && BY_ID[opts.cluster] && opts.cluster !== selected) materializeSelection(opts.cluster);
     currentView = view;
-    if (hoverSource === 'canvas') { hoverSource = null; hoveredCluster = null; canvas.style.cursor = ''; }
+    hoverSource = null; hoveredCluster = null; canvas.style.cursor = '';
     previewActive = 'documents';
     updatePreviewActive();
     if (view !== 'library') applyCardLayout(view);
@@ -827,9 +834,10 @@
   function monitorQuality(now, rawDt) {
     if (qualityLocked || paused || document.hidden) { perf.sum = 0; perf.n = 0; perf.start = now; return; }
     if (now - perf.warm < 2600) { perf.sum = 0; perf.n = 0; perf.start = now; return; }
-    if (rawDt > 150) { perf.sum = 0; perf.n = 0; perf.start = now; return; }
+    /* 持续低帧率也要计入：只有切后台/恢复这类超长间隔才当成异常帧跳过 */
+    if (rawDt > 4000) { perf.sum = 0; perf.n = 0; perf.start = now; return; }
     perf.sum += rawDt; perf.n++;
-    if (now - perf.start >= 1900) {
+    if (now - perf.start >= 1900 && perf.n >= 3) {
       var avg = perf.sum / perf.n;
       if (quality === 'high' && avg > 26.5) setQuality('mid');
       else if (quality === 'mid' && avg > 33) setQuality('low');
@@ -918,7 +926,8 @@
     quality: function () { return quality; },
     time: function () { return motionTime; },
     state: function () { return cloneState(state); },
-    transitions: function () { return transition ? 1 : 0; }
+    transitions: function () { return transition ? 1 : 0; },
+    scene: scene
   };
 
   if (document.fonts && document.fonts.ready) {

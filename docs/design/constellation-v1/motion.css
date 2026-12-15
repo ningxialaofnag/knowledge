@@ -2,6 +2,10 @@
  * 在 ui.css 之后加载：只补动态与融合，不重排三张图的构图。
  */
 
+/* 动态场景下面再叠实时 backdrop-filter 会让每帧重算整块玻璃；玻璃感改由
+ * 半透明渐变、边缘光和内部尘光承担，背景星空保持清晰并参与星团密度变化。 */
+* { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
 /* ── 视图叠层：三套界面同时存在，只切可见性 ─────────────────────── */
 .view-pane {
   position: absolute; inset: 0;
@@ -47,8 +51,6 @@ body.view-library .cluster-card { opacity: 0; transform: translateY(28px) scale(
     radial-gradient(70% 58% at 22% 18%, rgba(255,223,166,.075), transparent 68%),
     radial-gradient(60% 55% at 92% 90%, rgba(255,230,190,.04), transparent 70%);
   opacity: .72;
-  animation: cardBreath 9s ease-in-out infinite;
-  mix-blend-mode: screen;
 }
 .cluster-card:hover { border-color: rgba(255,236,199,.18); box-shadow: 0 0 0 1px rgba(255,236,199,.05), 0 0 62px -14px rgba(255,220,164,.30), 0 18px 50px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.055); }
 .cluster-card:focus-visible { outline: 1px solid rgba(255,236,199,.52); outline-offset: 3px; }
@@ -131,12 +133,12 @@ body[data-view="library"] .metric:nth-child(4)::after { animation-delay: 1.14s; 
 /* ── 视图入场：不改变布局，只给出连续感 ─────────────────────────── */
 body[data-view="overview"] .hero,
 body[data-view="overview"] .legend,
-body[data-view="overview"] .stats-card { animation: paneRise .72s cubic-bezier(.22,.8,.22,1) both; }
+body[data-view="overview"] .stats-card { animation: paneRise .72s cubic-bezier(.22,.8,.22,1) backwards; }
 body[data-view="overview"] .legend { animation-delay: .06s; }
 body[data-view="overview"] .stats-card { animation-delay: .12s; }
 body[data-view="focus"] .breadcrumb,
 body[data-view="focus"] .fan-list,
-body[data-view="focus"] .focus-hint { animation: paneRise .7s cubic-bezier(.22,.8,.22,1) both; }
+body[data-view="focus"] .focus-hint { animation: paneRise .7s cubic-bezier(.22,.8,.22,1) backwards; }
 body[data-view="focus"] .fan-list { animation-delay: .06s; }
 body[data-view="focus"] .focus-hint { animation-delay: .12s; }
 body[data-view="library"] .library-hero,
@@ -144,7 +146,7 @@ body[data-view="library"] .five-panel,
 body[data-view="library"] .metrics-panel,
 body[data-view="library"] .search-row,
 body[data-view="library"] .doc-grid,
-body[data-view="library"] .analysis-panel { animation: paneRise .74s cubic-bezier(.22,.8,.22,1) both; }
+body[data-view="library"] .analysis-panel { animation: paneRise .74s cubic-bezier(.22,.8,.22,1) backwards; }
 body[data-view="library"] .five-panel { animation-delay: .06s; }
 body[data-view="library"] .metrics-panel { animation-delay: .12s; }
 body[data-view="library"] .search-row { animation-delay: .18s; }
@@ -172,7 +174,6 @@ html[data-quality="low"] .cluster-card::after { display: none; }
 html[data-quality="low"] .metric::after { animation: none; opacity: 0; }
 
 /* 暂停时停掉纯装饰动画（相机迁移仍由 JS 完成） */
-body.is-paused .cluster-card::after,
 body.is-paused .metric::after { animation-play-state: paused; }
 
 /* 启动时不让卡片从默认位置过渡 */
@@ -183,10 +184,6 @@ body.is-booting .view-pane { transition: none !important; }
 @keyframes paneRise {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
-}
-@keyframes cardBreath {
-  0%, 100% { opacity: .52; }
-  50% { opacity: .78; }
 }
 @keyframes metricGrow {
   0% { transform: scaleX(0); opacity: 0; }

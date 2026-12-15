@@ -2,108 +2,17 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>知识中枢 · 知识星图</title>
-<link rel="stylesheet" href="ui.css">
+<meta http-equiv="refresh" content="0; url=universe.html?view=overview">
 </head>
-<body class="view-overview">
-<div class="stage">
-  <div class="space"><canvas id="space" aria-hidden="true"></canvas></div>
-  <div class="ambient" aria-hidden="true"></div>
-
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-mark">
-        <svg viewBox="0 0 32 32" aria-label="知识中枢">
-          <circle cx="16" cy="16" r="12.3" fill="none" stroke="rgba(255,255,255,.30)" stroke-width=".75"/>
-          <ellipse cx="16" cy="16" rx="12.3" ry="4.5" transform="rotate(-28 16 16)" fill="none" stroke="rgba(255,255,255,.24)" stroke-width=".65"/>
-          <circle cx="16" cy="16" r="2.25" fill="#f0cf89"/>
-          <circle cx="16" cy="16" r="5.2" fill="rgba(240,207,137,.10)"/>
-          <circle cx="26.8" cy="9.8" r=".9" fill="#fff7e4"/>
-        </svg>
-      </div>
-      <div>
-        <div class="brand-name">知识中枢</div>
-        <div class="brand-en">KNOWLEDGE HUB</div>
-      </div>
-    </div>
-    <div class="brand-sub">项目、主题、对话与资料的知识网络<em>Projects × topics × dialogues × knowledge</em></div>
-
-    <nav class="primary-nav" aria-label="主导航">
-      <a class="nav-tab active" href="network.html">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="9" ry="4.1" transform="rotate(-29 12 12)"/><circle cx="19.2" cy="6.9" r=".8" fill="currentColor" stroke="none"/></svg>
-        <span class="zh">总览</span><span class="en">OVERVIEW</span>
-      </a>
-      <a class="nav-tab" href="focus.html">
-        <svg viewBox="0 0 24 24"><circle cx="6.2" cy="7.2" r="1.7"/><circle cx="18" cy="6.1" r="1.7"/><circle cx="12" cy="17.2" r="1.7"/><path d="M7.8 8.1l8.2 7.6M16 7.4l-3 7.9M7 7.1l8.8-.6"/></svg>
-        <span class="zh">图谱</span><span class="en">GRAPH</span>
-      </a>
-      <a class="nav-tab" href="library.html">
-        <svg viewBox="0 0 24 24"><path d="M7 3.5h7.5L18.5 7v13.5H7z"/><path d="M14.5 3.5V7h4M10 12h5.6M10 15.5h5.6"/></svg>
-        <span class="zh">文档</span><span class="en">DOCS</span>
-      </a>
-      <a class="nav-tab" href="#">
-        <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9.2L4 19.8z"/><path d="M8 9h8M8 12.2h5"/></svg>
-        <span class="zh">对话</span><span class="en">CHATS</span>
-      </a>
-    </nav>
-
-    <div class="top-actions">
-      <div class="new-btn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>新建知识页</div>
-      <div class="avatar" aria-hidden="true"></div>
-    </div>
-  </header>
-
-  <div class="controls" aria-hidden="true">
-    <span class="ctrl"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4"/><path d="M4.2 4.2v4.3h4.3"/></svg>重播 Replay</span>
-    <span class="ctrl"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>暂停 Pause</span>
-    <span class="ctrl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg>数据来源 Sources</span>
-  </div>
-
-  <section class="hero" aria-label="知识星图">
-    <div class="eyebrow"><i></i>知识图谱 · KNOWLEDGE GRAPH<em>项目 · 主题 · 资料</em></div>
-    <h1>让每一条链接，<br>双向生长。</h1>
-    <p class="hero-en">Every link grows both ways.</p>
-    <div class="hero-counts">
-      <span><b>5</b> 个星团 clusters</span><i></i>
-      <span><b>31,612</b> 节点 nodes</span><i></i>
-      <span><b>163,122</b> 关系 links</span>
-    </div>
-    <div class="hero-hint"><i></i>点击星团，展开星图 · Tap a cluster to explore</div>
-  </section>
-
-  <div id="cards"></div>
-
-  <aside class="legend" aria-label="图例">
-    <div class="legend-head">图例<em>LEGEND</em></div>
-    <div id="legend-rows"></div>
-    <div class="legend-divider"></div>
-    <div class="legend-toggles">
-      <b><i></i>双向 Multi</b>
-      <span><i></i>单向 One-way</span>
-    </div>
-    <div class="legend-foot">开放图谱 · 节点类型与文档<br>Open graph · 31,612 nodes</div>
-  </aside>
-
-  <section class="stats-card" aria-label="知识星图统计与提问">
-    <div class="stats-grid">
-      <div class="stat"><div class="stat-label">节点<em>NODES</em></div><div class="stat-value">31,612</div></div>
-      <div class="stat"><div class="stat-label">关系<em>LINKS</em></div><div class="stat-value">163,122</div></div>
-      <div class="stat"><div class="stat-label">主题<em>TOPICS</em></div><div class="stat-value">23</div></div>
-      <div class="stat"><div class="stat-label">星团<em>CLUSTERS</em></div><div class="stat-value">5</div></div>
-    </div>
-    <label class="ask">
-      <svg viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="6"/><path d="M15.2 15.2l4.5 4.5"/></svg>
-      <input type="text" placeholder="问问你的知识图谱… Ask your knowledge graph" aria-label="问问你的知识图谱" readonly>
-      <button type="button" aria-label="发送"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
-    </label>
-    <div class="chips">
-      <span><b>试试</b></span><span>费用编制模板</span><i></i><span>数字化转型</span><i></i><span>最近对话</span><i></i><span>项目可研</span><i></i><span>党建材料</span>
-    </div>
-  </section>
-</div>
-<script src="clusters.js"></script>
-<script src="scene-kit.js"></script>
-<script src="network.js"></script>
+<body style="background:#020202;color:#ece6da;font:14px/1.6 sans-serif;padding:40px">
+<p>正在进入动态知识宇宙… <a href="universe.html?view=overview" style="color:#f2d18a">直接打开</a></p>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  q.set('view', 'overview');
+  location.replace('universe.html?' + q.toString() + (location.hash || ''));
+})();
+</script>
 </body>
 </html>

@@ -170,8 +170,8 @@
   var BEAD_ANGLES = [.72, .88, .64, .78, .56, .92, .7, .82, .6, .9];
 
   var QUALITY = {
-    high: { stars: 420, dust: 1300, clusterMotes: 26, cardMotes: 15, miniMotes: 12, pulses: true, arcs: true, shadow: true, miniPulses: true },
-    mid: { stars: 300, dust: 760, clusterMotes: 18, cardMotes: 9, miniMotes: 8, pulses: true, arcs: true, shadow: true, miniPulses: true },
+    high: { stars: 420, dust: 1300, clusterMotes: 26, cardMotes: 15, miniMotes: 12, pulses: true, arcs: true, shadow: false, miniPulses: true },
+    mid: { stars: 300, dust: 760, clusterMotes: 18, cardMotes: 9, miniMotes: 8, pulses: true, arcs: true, shadow: false, miniPulses: true },
     low: { stars: 190, dust: 320, clusterMotes: 9, cardMotes: 0, miniMotes: 4, pulses: false, arcs: true, shadow: false, miniPulses: false }
   };
 
