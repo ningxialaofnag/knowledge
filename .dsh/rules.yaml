@@ -10,7 +10,7 @@ rules:
       network:
         domains:
           - "*"
-        schemes: [https, http]
+# NOTE 2026-12-15: no schemes here — CONNECT tunnels skip scheme-scoped allow rules (proxy-level cannot prove the scheme), so a schemes-scoped catch-all blocks every HTTPS request.
     action: allow
     reason: "全量放行（私有 NAS 自用；含标准平台/部委官网/学术库等外部检索）"
     id: net-accel.open
