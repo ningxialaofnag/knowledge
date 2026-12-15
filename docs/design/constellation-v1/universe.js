@@ -1,12 +1,13 @@
-/* 知识中枢 · 连续聚焦知识宇宙（2026-12-15 v2）
+/* 知识中枢 · 连续聚焦知识宇宙（2026-12-15 v2.1）
  *
  * 参考视频不是「一个页面里堆满所有星团与连梁」，而是同一个宇宙的三档焦距：
- *   L0 深空总览：只有中心核、多层引力轨道、五个沿轨道运行的星团。
- *   L1 星团引力场：一个星团被拉离轨道并放大，一根连梁点亮，扇形光丝从星团右侧展开。
- *   L2 星团内部：文档星团成为新的局部中心，内部粒子/轨道展开，文章从粒子里析出。
+ *   L0 深空总览：中心核、多层引力轨道、五个沿轨道运行的星团；连梁只留 .10 弱提示，
+ *                  星团标签默认收起，悬停/聚焦星团时才浮出。
+ *   L1 星团引力场：一个星团被拉离轨道并放大，一根连梁点亮，扇形光丝从星团根节点展开。
+ *   L2 星团内部：文档星团成为局部中心，文档星体沿局部轨道排布，超过上限自动聚合。
  *
  * 三档不是三张独立页面：所有星团和核心共用一份 state，位置、比例、透明度连续插值；
- * 页面切换时轨道/星团/光丝/核心同帧形变。默认不显示固定连梁、图例、统计卡和星团卡。
+ * 页面切换时轨道/星团/光丝/核心同帧形变。图例/统计/分析/问答默认收在观测侧栏里。
  *
  * 运行方式：
  *   ?view=overview|focus|library  直接落在一帧
@@ -99,7 +100,7 @@
   var BEAM_HOVER = .22;
   /* L2 文档星体：挂在文档星团的外层局部轨道上，超过上限自动聚合。 */
   var DOC_ORBIT = { cx: 330, cy: 500, rx: 595, ry: 173, rot: -.12, start: -1.12, end: 1.06 };
-  var DOC_LIMIT = { high: 8, mid: 7, low: 6 };
+  var DOC_LIMIT = { high: 6, mid: 6, low: 4 };
 
   function trackPos(id, t) {
     var tr = TRACKS[id];
@@ -140,10 +141,10 @@
             bend: -6, strength: .84, weight: scene.modelFor(c.id).weight
           };
         } else {
-          /* 其它星团退回自己的轨道，几乎隐去：这一档只看一个星团的引力场。 */
+          /* 其它星团退回自己的轨道并淡出：这一档只留一个星团的引力场。 */
           var p = trackPos(c.id, motionTime);
           t.clusters[c.id] = {
-            x: p.x, y: p.y, scale: .16, opacity: .10, highlight: 0,
+            x: p.x, y: p.y, scale: .12, opacity: 0, highlight: 0,
             bend: 0, strength: 0, weight: scene.modelFor(c.id).weight
           };
         }
@@ -224,6 +225,7 @@
     if (t >= 1) {
       state = transition.to;
       transition = null;
+      needsRedraw = true;
     } else {
       state = lerpState(transition.from, transition.to, e);
     }
@@ -364,6 +366,7 @@
   var fanBulletsCache = [];
   var fanGhost = null;
   var fanSwitchStart = 0;
+  var clusterSwitchFrom = null;
 
   /* 聚焦内切换星团时，旧光丝先按原锚点干净淡出，再让新光丝从新星团起身；
    * 两段不重叠，避免旧线残留或新线瞬移。 */
@@ -371,7 +374,7 @@
     if (!fanTargets.length || !fanItemsFor || fanItemsFor !== selected) return;
     fanGhost = {
       id: selected, targets: fanTargets.slice(), bends: fanBends.slice(),
-      start: performance.now()
+      seed: fanSeed, start: performance.now()
     };
     fanSwitchStart = performance.now();
   }
@@ -693,7 +696,7 @@
     if (headline) headline.textContent = node.title;
     if (copy) {
       copy.textContent = node.kind === 'group' || node.aggregated
-        ? '当前聚合 ' + node.children + ' 个分类，共 ' + fmtN(node.count) + ' 篇文档；星体沿文档星团的局部轨道排布。'
+        ? '当前聚合 ' + node.children + ' 个来源，共 ' + fmtN(node.count) + ' 篇文档；星体沿文档星团的局部轨道排布。'
         : (node.meta || ('文档 · ' + node.type + ' · ' + fmtN(node.count) + ' 篇'));
     }
     if (tags) {
@@ -712,7 +715,7 @@
       var p = docOrbitPos(i, docNodes.length);
       var isGroup = node.kind === 'group' || node.aggregated;
       var meta = isGroup
-        ? (node.children > 1 ? node.children + ' 个分类 · 自动聚合' : '文档域 · 自动聚合')
+        ? (node.children > 1 ? '聚合自 ' + node.children + ' 个来源' : '文档域')
         : (node.meta || (node.type + ' · 独立文档'));
       var count = isGroup ? '<span class="doc-count">' + fmtN(node.count) + '<em>篇</em></span>' : '';
       var label = '打开文档星体：' + node.title + '，' + fmtN(node.count) + ' 篇';
@@ -801,12 +804,15 @@
     var viewChanged = view !== currentView;
     var clusterChanged = view === 'focus' && currentView === 'focus' && nextCluster !== selected;
     if (!viewChanged && !clusterChanged) return;
-    if (clusterChanged) captureFanGhost();
+    if (clusterChanged) {
+      clusterSwitchFrom = selected;
+      captureFanGhost();
+    }
     if (nextCluster !== selected) materializeSelection(nextCluster);
     currentView = view;
     if (hoveredCluster && tagEls[hoveredCluster]) tagEls[hoveredCluster].classList.remove('is-hovered');
     hoverSource = null; hoveredCluster = null; hoveredDocKey = null;
-    if (view !== 'focus') { fanGhost = null; fanSwitchStart = 0; }
+    if (view !== 'focus') { fanGhost = null; fanSwitchStart = 0; clusterSwitchFrom = null; }
     updateDocLinked();
     canvas.style.cursor = '';
     setViewUI(view);
@@ -990,7 +996,14 @@
     CARD_IDS.forEach(function (id, idx) {
       var c = s.clusters[id];
       var hoverBoost = currentView === 'overview' ? (hoverVals[id] || 0) * BEAM_HOVER : 0;
-      var strength = c.strength * s.beam + hoverBoost;
+      var strength = c.strength * s.beam;
+      /* 同档换星团：旧梁在前 36% 内淡尽，新梁 46% 后才起身，中间不叠两层。 */
+      if (currentView === 'focus' && clusterSwitchFrom) {
+        var sp = Math.max(0, Math.min(1, (now - fanSwitchStart) / TRANSITION_MS));
+        if (id === clusterSwitchFrom) strength *= 1 - K.smoothstep(0, .36, sp);
+        else if (id === selected) strength *= K.smoothstep(.46, .96, sp);
+      }
+      strength += hoverBoost;
       if (strength <= .004) return;
       var cluster = BY_ID[id];
       var root = cluster.graph.nodes[cluster.graph.root];
@@ -1013,7 +1026,7 @@
             x: gsc.x + groot[0] * gsc.scale, y: gsc.y + groot[1] * gsc.scale
           }, fanGhost.targets, {
             alpha: ghostAlpha, quality: quality, time: motionTime,
-            seed: fanSeed, bends: fanGhost.bends, reduced: reducedMotion
+            seed: fanGhost.seed, bends: fanGhost.bends, reduced: reducedMotion
           });
         }
       }
@@ -1086,6 +1099,7 @@
     if (!paused) motionTime += dt * (reducedMotion ? .24 : 1);
 
     updateTransition(now);
+    if (!transition) clusterSwitchFrom = null;
     updateFanBends(now);
     if (coreFlare > 0.001) coreFlare *= Math.pow(.5, dt / .65); else coreFlare = 0;
 
