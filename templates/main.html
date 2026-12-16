@@ -1690,6 +1690,7 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
 @media (max-width:900px){.cmdk-mask{padding:8vh 10px 12px}.cmdk{max-height:78vh;border-radius:16px}.cmdk-ft{font-size:9.5px;gap:10px}}
 </style>
 <link rel="stylesheet" href="static/cosmos-theme.css?v=20261215b">
+<link rel="stylesheet" href="static/kb-update.css?v=20261216b">
 </head>
 <body>
 <div class="app">
@@ -1744,6 +1745,10 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
 
     </nav>
     <div class="side-foot">
+      <button type="button" class="kb-upd kb-upd-side" data-kb-update="side" title="系统更新" aria-label="检查系统更新">
+        <span class="kb-upd-dot" aria-hidden="true"></span>
+        <span class="kb-upd-txt"><b>检查更新</b><small>Gitee</small></span>
+      </button>
       <div class="sf-c"><a id="sfCopyright" href="https://gitee.com/pcmsc/knowledge" target="_blank" rel="noopener" title="打开开源仓库（Gitee）：源码、版本、问题反馈都在这里">知识中枢</a></div>
       <div class="sf-w" id="sfWechat" style="display:none"></div>
     </div>
@@ -1756,6 +1761,10 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
   <div class="main">
     <header class="topbar">
       <button class="icon-btn burger" id="navBurger" onclick="toggleSide()" title="菜单" aria-label="菜单">☰</button>
+      <button type="button" class="kb-upd kb-upd-top" data-kb-update="top" title="系统更新" aria-label="检查系统更新">
+        <span class="kb-upd-dot" aria-hidden="true"></span>
+        <span class="kb-upd-txt"><b>更新</b><small>Gitee</small></span>
+      </button>
       <div class="top-title"><h1 id="pageTitle">智能写作</h1><p id="pageSub">AI 写作 · 审稿</p></div>
       <div class="top-sp"></div>
       <div class="top-actions">
@@ -9461,5 +9470,6 @@ window.addEventListener('resize',function(){if(window.innerWidth>900){closeSide(
   }catch(e){}
 })();
 </script>
+<script src="static/kb-update.js?v=20261216d"></script>
 </body>
 </html>
