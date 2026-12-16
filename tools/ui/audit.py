@@ -139,6 +139,33 @@ GRAPHCHECK = r"""() => {
   return out;
 }"""
 
+# 窄屏知识星图三档焦距的文字标签：总览是五团名，图谱是选中团名，文档页是业务域名。
+# 2026-12-16 用户：「图是出来了，文字没了……后面几张图都没文字，都不知道是啥东西」。
+MOBILE_TABS = r"""() => new Promise(resolve => {
+  const f = document.getElementById('nebulaFrame');
+  const w = f ? f.contentWindow : null;
+  const d = w ? w.document : null;
+  if (!w || !d) return resolve({error: 'no-frame'});
+  const snap = () => {
+    const u = w.__KHUniverse;
+    const mg = u && u.mobileGraph ? u.mobileGraph() : null;
+    return mg ? {view: mg.view, selected: mg.selected, labels: mg.labels,
+                 labelText: mg.labelText} : null;
+  };
+  const click = sel => { const b = d.querySelector(sel); if (b) b.click(); };
+  const out = {};
+  click('#m-tabs [data-mview="focus"]');
+  setTimeout(() => {
+    out.focus = snap();
+    click('#m-tabs [data-mview="library"]');
+    setTimeout(() => {
+      out.library = snap();
+      click('#m-tabs [data-mview="overview"]');
+      setTimeout(() => resolve(out), 300);
+    }, 450);
+  }, 450);
+});"""
+
 PROBE = r"""() => {
   const W = window.innerWidth, H = window.innerHeight, out = [];
   const root = document.querySelector('.view.active');
@@ -535,6 +562,7 @@ def run(a):
                         const st = u && u.liveStats ? u.liveStats() : null;
                         const sg = w ? w.document.getElementById('stage') : null;
                         const mb = w ? w.document.getElementById('mobile-universe') : null;
+                        const mg = u && u.mobileGraph ? u.mobileGraph() : null;
                         let ds = null;
                         try { ds = u && u.docStats ? u.docStats() : null; } catch (e) {}
                         const s = document.querySelector('.side');
@@ -550,6 +578,7 @@ def run(a):
                                 innerW: w ? w.innerWidth : 0,
                                 stage: sg ? getComputedStyle(sg).display : 'none',
                                 mobile: mb ? getComputedStyle(mb).display : 'none',
+                                mobileGraph: mg,
                                 stageBox: sg ? (() => { const r = sg.getBoundingClientRect();
                                     return {w: Math.round(r.width), h: Math.round(r.height)}; })() : null};
                     }""")
@@ -560,12 +589,31 @@ def run(a):
                     elif not nb.get('universe') or not nb.get('live'):
                         bad(f'{tag}/nebula', '知识星图未就绪或实时数据未加载', nb)
                         print(f'{tag:>9} nebula    FAIL universe={nb.get("universe")} live={nb.get("live")}', flush=True)
-                    elif nb.get('innerW', 0) <= 900 and nb.get('mobile') == 'none':
-                        bad(f'{tag}/nebula', '窄屏简版未显示', nb)
-                        print(f'{tag:>9} nebula    FAIL mobile={nb.get("mobile")}', flush=True)
+                    elif nb.get('innerW', 0) <= 900 and (
+                            nb.get('mobile') == 'none' or not nb.get('mobileGraph') or
+                            not nb['mobileGraph'].get('shown') or
+                            nb['mobileGraph'].get('w', 0) < 150 or
+                            nb['mobileGraph'].get('h', 0) < 150 or
+                            nb['mobileGraph'].get('drawn', 0) < 1):
+                        bad(f'{tag}/nebula', '窄屏星图未显示', nb)
+                        print(f'{tag:>9} nebula    FAIL mobile={nb.get("mobile")} '
+                              f'graph={nb.get("mobileGraph")}', flush=True)
                     elif nb.get('innerW', 0) > 900 and nb.get('stage') == 'none':
                         bad(f'{tag}/nebula', '宽屏星图舞台未显示', nb)
                         print(f'{tag:>9} nebula    FAIL stage={nb.get("stage")}', flush=True)
+                    if nb.get('innerW', 0) <= 900 and nb.get('mobileGraph', {}).get('shown'):
+                        if nb['mobileGraph'].get('labels', 0) < 1:
+                            bad(f'{tag}/nebula', '窄屏星图没有文字标签', nb.get('mobileGraph'))
+                            print(f'{tag:>9} nebula    FAIL mobile labels={nb["mobileGraph"].get("labels")}',
+                                  flush=True)
+                        tabs = pg.evaluate(MOBILE_TABS)
+                        nb['mobileTabs'] = tabs
+                        rec['nebulaFrame'] = nb
+                        for mk in ('focus', 'library'):
+                            mt = (tabs or {}).get(mk) or {}
+                            if mt.get('view') != mk or mt.get('labels', 0) < 1 or not mt.get('labelText'):
+                                bad(f'{tag}/nebula', f'窄屏星图 {mk} 没有文字标签', tabs)
+                                print(f'{tag:>9} nebula    FAIL mobile {mk} labels={mt}', flush=True)
                 if pr['docOverflow'] > 1 or pr['off']:
                     bad(f'{tag}/{key}', '越界/硬裁', pr['off'][:3] or [pr['docOverflow']])
                     print(f'{tag:>9} {key:<9} FAIL overflow={pr["docOverflow"]} off={len(pr["off"])}', flush=True)

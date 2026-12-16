@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>知识中枢 · 知识星图</title>
 <link rel="stylesheet" href="ui.css">
-<link rel="stylesheet" href="focus.css">
+<link rel="stylesheet" href="focus.css?v=20261216b">
 <link rel="stylesheet" href="legibility.css?v=20261215a">
 </head>
 <body class="view-overview is-booting" data-view="overview">
@@ -190,11 +190,19 @@
   </aside>
 </div>
 
-<!-- 窄屏（手机 / 竖屏平板）：星图向下同构为可读的简版列表，不把 1440×900 的舞台缩成邮票。 -->
-<div class="mobile-universe" id="mobile-universe" aria-label="知识星图简版"></div>
+<!-- 窄屏（手机 / 竖屏平板）：同一套星图数据，改成适合竖屏的独立画布；列表放在星图下方。 -->
+<div class="mobile-universe" id="mobile-universe" aria-label="知识星图手机版">
+  <nav class="m-tabs" id="m-tabs" aria-label="知识星图视图"></nav>
+  <section class="m-graph" id="m-graph" aria-label="知识星图">
+    <canvas id="m-space" role="img" aria-label="五个星团围绕核心的知识星图"></canvas>
+    <div class="m-graph-kicker" id="m-graph-kicker" aria-hidden="true"></div>
+    <div class="m-tags" id="m-tags"></div>
+  </section>
+  <div class="m-content" id="m-content"></div>
+</div>
 
 <script src="clusters.js"></script>
 <script src="motion-kit.js"></script>
-<script src="universe.js"></script>
+<script src="universe.js?v=20261216b"></script>
 </body>
 </html>
