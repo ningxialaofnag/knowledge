@@ -1,11 +1,31 @@
 # 知识中枢 · Knowledge Hub
 
-**简体中文** · [English](README.en.md)
+**简体中文** · [English](README.en.md) · [下载与安装](docs/下载.md) · [文档中心](docs/README.md) · [更新日志](CHANGELOG.md)
 
 [![star](https://gitee.com/pcmsc/knowledge/badge/star.svg?theme=dark)](https://gitee.com/pcmsc/knowledge/stargazers)
 [![fork](https://gitee.com/pcmsc/knowledge/badge/fork.svg?theme=dark)](https://gitee.com/pcmsc/knowledge/members)
 
-## 一条命令装起来（Linux，Python 3.10+）
+**把散落各处的知识汇进一个库：自动整理、检索、编译成知识页，再让任何智能体调用它写东西。**
+文件在硬盘、文章在公众号、对话在豆包 / WorkBuddy / DSH——都能收进来；数据不出机器，模型只用你自己配的端点。
+
+| 项 | 现状 |
+|---|---|
+| 下载 | [最新版与历史版本](docs/下载.md) —— 最新版自动置顶，旧版保留方便回退 |
+| 平台 | macOS 13+（Apple Silicon / Intel）· 飞牛 fnOS NAS · Linux（Docker / 源码）· Windows（在做） |
+| 许可 | MIT（可商用、可修改） |
+| 部署 | 自己的电脑或 NAS；知识库数据在本机，换程序不动 `data/` |
+| 文档 | [用户手册](docs/用户手册.md) · [技术架构](docs/知识中枢技术架构说明文档.md) · [常见问题](docs/faq.md) · [文档中心](docs/README.md) |
+
+![知识宇宙：知识图谱新界面（深空暖金主题）](docs/screenshots/05-graph.jpg)
+
+## 怎么装
+
+| 你的环境 | 怎么装 |
+|---|---|
+| **飞牛 fnOS NAS** | 应用中心先装 `nodejs_v22`，再到[下载页](docs/下载.md)拿 `kb-agent_<版本>_all.fpk` 手动安装 · [详细步骤](docs/安装-飞牛NAS.md) |
+| **macOS 13+** | 到[下载页](docs/下载.md)拿 `知识中枢-<版本>-macOS.dmg`，双击「知识中枢 安装器」 · [详细步骤](docs/安装-macOS.md) |
+| **Linux / Docker** | 下面这条命令，或 [部署手册](deploy/README.md) |
+| **Windows 10 / 11** | 🚧 还在做；现在可在 WSL2 里按 Linux 那一路装 |
 
 ```bash
 git clone https://gitee.com/pcmsc/knowledge.git && cd knowledge && ./install.sh --yes
@@ -16,10 +36,6 @@ HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模�
 装完打开 **`http://127.0.0.1:8765/agent`**，账号 `kb`、密码在 `.env` 的 `RAG_AUTH_PASS`；
 模型 Key 在网页「系统设置 → 模型服务」里填。详细步骤和排错见
 [部署手册](deploy/README.md) / [飞牛 NAS 安装说明](docs/安装-飞牛NAS.md)。
-
-> **Self-hosted personal knowledge hub** — RAG retrieval, LLM-curated wiki, knowledge graph, writing agent.
-
-`MIT 许可` · `macOS 13+` · `飞牛 NAS` · `Linux` · `Windows（在做）`
 
 > **知识中枢，不是一个"知识库"。** 知识库是往里放；中枢是把散在各处的知识——硬盘里的文件、你写过的文章、
 > 豆包 / WorkBuddy / DSH 的对话、外部采回的规范和法规——**全部汇进一个库、自动整理分类，再让任何智能体
@@ -149,28 +165,22 @@ HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模�
 
 前提只有一个：知识中枢在跑（主站 `:8765`、检索 API `:8766`）。MCP 那层只是把 HTTP 包装成工具，没有额外部署。
 
-
-<p align="center">
-  <img src="docs/screenshots/06-neural.jpg" alt="知识神经图：以「中枢」为中心的知识网络">
-</p>
-
 ## 下载
 
-安装包放在 [发行版页面](https://gitee.com/pcmsc/knowledge/releases)（GitHub [镜像发行版](https://github.com/ningxialaofnag/knowledge/releases) 是同一份构建）。**已经出包的直接下，还没出的标清楚，别让人白找。**
+**→ [打开下载页](docs/下载.md)：飞牛 NAS / macOS / Linux 各平台的包都在那儿，最新版永远排第一，不用记版本号；要回退旧版，同一页往下有历史版本表。**
 
-| 平台 | 版本 | 安装包 | 状态 |
-|---|---|---|---|
-| **飞牛 fnOS（NAS，x86_64）** | 0.0.59 | `kb-agent_0.0.59_all.fpk`（约 67 MB） | ✅ **[下载 fpk](https://gitee.com/pcmsc/knowledge/releases/download/v0.0.59/kb-agent_0.0.59_all.fpk)** · 需先在应用中心装 `nodejs_v22` · [安装说明](docs/安装-飞牛NAS.md) |
-| **macOS 13+**（Apple Silicon / Intel） | 0.0.59 | `知识中枢-0.0.59-macOS.dmg`（约 20 MB） | ✅ **[下载 dmg](https://gitee.com/pcmsc/knowledge/releases/download/v0.0.59/%E7%9F%A5%E8%AF%86%E4%B8%AD%E6%9E%A2-0.0.59-macOS.dmg)** · [安装说明](docs/安装-macOS.md) |
-| **Linux**（Debian / Ubuntu / openSUSE） | 0.0.59 | Docker 镜像 / 源码 | ✅ [部署手册](deploy/README.md) |
-| **Windows 10 / 11** | — | — | 🚧 敬请期待（在做，还没出包） |
+镜像发行版（同一份构建）：[Gitee](https://gitee.com/pcmsc/knowledge/releases) · [GitHub](https://github.com/ningxialaofnag/knowledge/releases/latest)
 
-> 表中是**最近一次公开安装包**的版本（0.0.59）；源码主线已继续修到当前版本，装完看
-> `http://127.0.0.1:8765/api/version` 或主页右下角。安装包会在下次发版时更新，下载前
-> 以发行版页面为准。
->
-> 版本对不上不用慌：主页右下角显示当前版本，程序目录里也有 `VERSION` 文件。
-> **升级只换程序，`data/` 里的知识库不动。**
+| 平台 | 安装包 | 装之前先知道 |
+|---|---|---|
+| **飞牛 fnOS（NAS，x86_64）** | `kb-agent_<版本>_all.fpk`（约 67 MB） | 应用中心先装 `nodejs_v22` · [安装说明](docs/安装-飞牛NAS.md) |
+| **macOS 13+**（Apple Silicon / Intel） | `知识中枢-<版本>-macOS.dmg`（约 20 MB） | 双击安装器；被拦一次去「隐私与安全性」放行 · [安装说明](docs/安装-macOS.md) |
+| **Linux**（Debian / Ubuntu / openSUSE） | Docker 镜像 / 源码 | [部署手册](deploy/README.md) |
+| **Windows 10 / 11** | — | 🚧 在做，还没出包 |
+
+> 表格里**故意不写版本号**：版本号会过期，链接不会。附件名里的 `0.0.x` 是包自己的名字，
+> 发行版页面（或下载页）最上面那条就是最新版。**升级只换程序，`data/` 里的知识库不动**；
+> 主页右下角显示当前运行的版本，程序目录里也有 `VERSION` 文件。
 
 我是方志宁，这东西本来是给自己用的——资料越攒越多，找不着、记不住、又不想一股脑传给别人家的云。
 后来同事也要装，就做成了能双击安装的软件。现在开源，谁想用谁拿去用。
@@ -178,13 +188,22 @@ HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模�
 
 ## 界面一览
 
-下面这些截图是在一套演示库上截的（6 篇办公制度/流程文档，42 个图谱节点），不是效果图。
+下面这些截图是 **0.0.91 在本机演示库上现跑的界面**（5 篇测试文档），不是效果图；
+全站「深空暖金」主题、菜单字号与「知识图谱」的新界面都以这里为准。
 
 ### 知识概览：一屏看清库里有什么
 
 ![知识概览](docs/screenshots/01-overview.jpg)
 
 文档数、图谱节点、关联边、知识资产构成、主题密度、最近文档——入库进度实时同步，不用去翻日志。
+右上角的「快速跳转」可以用 **Ctrl / ⌘ + K** 唤起。
+
+### 快速跳转：Ctrl / ⌘ + K
+
+![快速跳转](docs/screenshots/14-quickjump.jpg)
+
+输入页面名回车直接打开；输入任意问题，最后一条是「搜索知识库：…」，回车去全部知识库里检索原文。
+不认识命令、找不到菜单时就用它。
 
 ### 语义检索：问一句话，给原文出处
 
@@ -205,17 +224,19 @@ HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模�
 私有文档库、素材与成稿、对话记录，外加行业标准 / 学术文献 / 法律法规 / 技术规范四个外部采集库。
 每篇文档编译成知识页：摘要 + 3~6 条要点，每条挂逐字证据。
 
-### 知识图谱：文档、概念、决策连起来
+### 知识图谱（知识宇宙）：总览 · 图谱 · 文档 · 对话
 
-![知识图谱](docs/screenshots/05-graph.jpg)
+![知识宇宙 · 总览](docs/screenshots/05-graph.jpg)
 
-六类节点（文档 / 实体 / 概念 / 决策 / 想法 / 对话），星云、层级、关系三种视图。点一个节点能看到它跟谁连着。
+「知识图谱」菜单已换成知识宇宙，打开默认落在「图谱」：总览保留五团分布（每颗星取真实子图，点星团进图谱或文档），保留左侧菜单、等比缩放铺满视口。页面底部标注文档库 / 对话记录 / 知识页 / 数据来源 / 主题星系的数量；星团计数、L2 业务域、节点图例、近 30 天对话曲线都实时读接口，不再写死示例数字。
 
-### 知识神经图：主题热度一眼看出
+![知识宇宙 · 图谱](docs/screenshots/06-universe-graph.jpg)
 
-![知识神经图](docs/screenshots/06-neural.jpg)
+「图谱」视图直接画真实节点与关系：节点按 6 类着色、按全库关联数定大小，关系线带类型（提到 / 共现 / 属于 / 负责 / 依据 / 实施 / 引用 / 包含 / 依赖 / 支撑 / 演进 / 对立 …）并按权重分档；悬停看名称、点击看右侧关系面板和相关文档，支持全库检索与平移缩放，每 30 秒自动检查增删改并高亮变化。
 
-以「中枢」为中心按关联度放射，右侧是主题热度榜——哪类知识最密集、哪些还是空白，看颜色和亮度就知道。
+![知识宇宙 · 文档](docs/screenshots/13-universe-docs.jpg)
+
+「文档」视图按文档域聚合星团；「对话」视图按天汇总对话记录。顶部切换 总览 / 图谱 / 文档 / 对话，滚轮与右下按钮可缩放平移，`0` 复位、`Esc` 关侧栏；窄屏（≤900px）自动切成可读的列表简版，星点可按。旧星云 / 关系网页面仍保留在旧路由，但已不在菜单里。
 
 ### 智能写作：对话里出文件
 
@@ -357,7 +378,7 @@ HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模�
 | 平台 | 怎么装 | 状态 |
 |---|---|---|
 | **飞牛 fnOS（NAS）** | 应用中心 fpk 安装包（`deploy/build_fpk.sh` 产出）；或 Docker；或源码 + systemd | ✅ 我自己这台长期在跑，跑得最久、最稳的一路 |
-| **macOS 13+**（Apple Silicon / Intel） | DMG 安装包，自带 Python 与运行环境；也可以从源码跑 | ✅ 双击能装，0.0.59 已出包 |
+| **macOS 13+**（Apple Silicon / Intel） | DMG 安装包，自带 Python 与运行环境；也可以从源码跑 | ✅ 双击能装，安装包见上面的「下载」 |
 | **Linux**（Debian / Ubuntu 系） | Docker；或 `deploy/install.sh` + systemd | ✅ 可用，脚本按幂等写的，重复执行不会覆盖已有配置 |
 | **openSUSE MicroOS** | Docker（同 Linux 一路，容器方式最省事） | ✅ 实测可跑；源码安装也可 |
 | **Windows** | — | 🚧 敬请期待，还没有安装包 |
@@ -481,7 +502,7 @@ done
 | 嵌入 | BGE-small-zh-v1.5，ONNX Runtime，本地 CPU |
 | 重排 | 用大模型对候选证据排一次序（可关） |
 | 知识页 | 大模型编译，逐字证据校验（`kpage_quality.py`） |
-| 知识图谱 | 文档 / 知识页 / 概念三类节点，层级星链、星核总览、关系网三种视图 |
+| 知识图谱 | 知识宇宙：总览 / 图谱 / 文档 / 对话四视图，星团计数与近 30 天对话曲线实时读接口 |
 | 大模型 | 任意 OpenAI 兼容接口（DeepSeek / 通义 / Kimi / 智谱 / 本地 Ollama 都行） |
 | 前端 | 单页 SPA（`templates/main.html`）+ 独立写作页（`templates/agent.html`），无构建步骤 |
 | 图表 | 自绘 WebGL（`static/graph-gl.js`）+ force-graph（`static/force-graph.min.js`） |
@@ -528,7 +549,7 @@ static/ templates/    前端（无构建步骤，改完刷新即可）
 
 ## 项目状态
 
-**0.0.59（2026-12-13）** —— 飞牛 NAS 与 macOS 都出了包，我自己在日用，同事也在用。
+**飞牛 NAS 与 macOS 都出了包，我自己在日用，同事也在用。**（版本号与逐版变更见 [CHANGELOG](CHANGELOG.md)，包在[下载页](docs/下载.md)）
 
 - ✅ 飞牛 fnOS：应用中心装上就能用（fpk 在 [发行版](https://gitee.com/pcmsc/knowledge/releases)），
   Python/依赖/向量模型由安装包备好，装完开 `http://<NAS地址>:8765/agent`

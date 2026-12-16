@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20fnOS%20NAS-lightgrey)](#download--install)
-[![Version](https://img.shields.io/badge/version-0.0.59-green)](CHANGELOG.md)
+[![Releases](https://img.shields.io/badge/releases-latest-green)](https://gitee.com/pcmsc/knowledge/releases)
 
 > **A self-hosted knowledge hub — not another "document store".**
 > It pulls everything you have ever written or collected — files on your disks, articles, chats with
@@ -93,16 +93,21 @@ over library evidence, and disagreements are surfaced instead of smoothed over.
 
 ## Screenshots
 
-Real screenshots from a demo library (6 documents, 42 graph nodes) — not mockups.
+Real screenshots of 0.0.91 running on a local demo library (5 test documents) — not mockups.
+The whole app uses the same deep-space warm-gold theme, larger menus and the new Knowledge Universe.
 
 | View | |
 |---|---|
 | **Overview** — documents, graph nodes, edges, topic density, recent ingest | ![Overview](docs/screenshots/01-overview.jpg) |
+| **Quick jump (Ctrl/⌘+K)** — jump to a page, or search the whole library | ![Quick jump](docs/screenshots/14-quickjump.jpg) |
 | **Semantic search** — hybrid recall, source filename + score on every hit | ![Search](docs/screenshots/02-search.jpg) |
 | **Documents** — drag & drop, ingest status, dedup, read-only originals | ![Documents](docs/screenshots/03-docs.jpg) |
 | **Wiki** — knowledge pages with verbatim evidence | ![Wiki](docs/screenshots/04-wiki.jpg) |
-| **Graph** — documents, entities, concepts, decisions | ![Graph](docs/screenshots/05-graph.jpg) |
+| **Knowledge graph (Knowledge Universe)** — overview, graph, docs and chats views; cluster counts and the 30-day conversation curve come from live APIs | ![Universe](docs/screenshots/05-graph.jpg) |
+| **Knowledge Universe · Graph view** — real nodes and typed, weighted relations; click for the relation panel, auto-refreshes every 30s | ![Universe graph](docs/screenshots/06-universe-graph.jpg) |
+| **Knowledge Universe · Docs view** | ![Universe docs](docs/screenshots/13-universe-docs.jpg) |
 | **Writing agent** — chat to Word / PPT / Excel | ![Agent](docs/screenshots/07-agent.jpg) |
+| **Settings** — models, source folders, generation and collection | ![Settings](docs/screenshots/08-settings.jpg) |
 
 ## Knowledge sources
 
@@ -117,15 +122,20 @@ Real screenshots from a demo library (6 documents, 42 graph nodes) — not mocku
 
 ## Download & install
 
-Packages are published on the [GitHub releases page](https://github.com/ningxialaofnag/knowledge/releases);
-the [Gitee releases page](https://gitee.com/pcmsc/knowledge/releases) carries the same builds.
+**→ [Download page](docs/下载.md)** (Chinese) — one place per platform, newest build first; older builds are listed underneath for rollback.
 
-| Platform | v0.0.59 package | Notes |
+Mirrors (same builds): [GitHub releases](https://github.com/ningxialaofnag/knowledge/releases/latest) ·
+[Gitee releases](https://gitee.com/pcmsc/knowledge/releases)
+
+| Platform | Package | Download |
 |---|---|---|
-| **fnOS NAS (x86_64)** | **[`kb-agent_0.0.59_all.fpk`](https://github.com/ningxialaofnag/knowledge/releases/download/v0.0.59/kb-agent_0.0.59_all.fpk)** (~67 MB) | Install `nodejs_v22` from the App Center first · [guide (zh)](docs/安装-飞牛NAS.md) |
-| **macOS 13+** (Apple Silicon / Intel) | **[`KnowledgeHub-0.0.59-macOS.dmg`](https://github.com/ningxialaofnag/knowledge/releases/download/v0.0.59/KnowledgeHub-0.0.59-macOS.dmg)** (~20 MB) | Double-click installer, native WKWebView app · [guide (zh)](docs/安装-macOS.md) |
+| **fnOS NAS (x86_64)** | `kb-agent_<version>_all.fpk` (~67 MB) | **[Latest release](https://github.com/ningxialaofnag/knowledge/releases/latest)** · Install `nodejs_v22` from the App Center first · [guide (zh)](docs/安装-飞牛NAS.md) |
+| **macOS 13+** (Apple Silicon / Intel) | `KnowledgeHub-<version>-macOS.dmg` (~20 MB) | **[Latest release](https://github.com/ningxialaofnag/knowledge/releases/latest)** · Double-click installer, native WKWebView app · [guide (zh)](docs/安装-macOS.md) |
 | **Linux** (Debian / Ubuntu / openSUSE) | Docker or source | [deploy/README.md](deploy/README.md) |
 | **Windows 10 / 11** | — | 🚧 in progress |
+
+The table carries no version numbers on purpose: **version numbers expire, links do not.** The `0.0.x` in an
+asset name is just that package's own name — the top entry on the releases page is the newest build.
 
 ### Quick start (macOS)
 
@@ -237,7 +247,7 @@ offline? Point the endpoint at local Ollama (`http://127.0.0.1:11434/v1`).
 
 ## Status
 
-**0.0.59 (2026-12-13)** — used daily by the author and a few colleagues on macOS and fnOS NAS.
+**macOS and fnOS NAS packages ship and are in daily use here** — see [CHANGELOG](CHANGELOG.md) for versions.
 APIs and data structures may still change; don't treat them as a stable protocol.
 
 ## License & contact
