@@ -56,6 +56,7 @@
   并通过真实 `import app`）。
 - `deploy/restart_all.sh` 实机跑通：kb-api → kb-app → kb-gw 全部 active/健康
   （2026-12-16 08:00，用时约 20 秒）。
+- `tools/ui/audit.py --quick`：6 档 × 12 页 **FAIL: 0**。
 - Playwright 用 mock 状态覆盖 1440×900 / 390×844 下 11 种按钮/弹窗状态及 320×568 适配，
   弹窗均在视口内、无横向溢出、无 console/pageerror；有更新时点一下入口按钮已直接发出
   `apply`（无需二次点击），自动升级开关和重新检查请求头/体正确。
