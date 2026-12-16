@@ -837,7 +837,7 @@
 
   /* ── 实时数据接入 ──────────────────────────────────────────────────
    * 首屏仍用 clusters.js 的快照兜底；/nebula/universe/ 一打开就并行拉取
-   * /api/stats、/api/topics、/api/doc_inventory、/api/conversations、
+   * /api/stats、/api/topics、/api/nebula/tree、/api/doc_inventory、/api/conversations、
    * /api/kpages?limit=9，把可见的节点计数、L1 样本、L2 业务域、图例、
    * 指标、30 天对话曲线和问答口径一次性换成真实值。 */
   function setLiveData(live) {
@@ -953,23 +953,56 @@
   var mobileContent = document.getElementById('m-content');
 
   function mobileKickerText(view) {
+    var c = BY_ID[selected] || BY_ID.topics;
     if (view === 'overview') return 'L0 · 知识宇宙';
-    if (view === 'focus') return 'L1 · 星团引力场';
+    if (view === 'focus') return 'L1 · ' + c.name + ' · 星团引力场';
     return 'L2 · 文档星团内部';
   }
 
+  /* 手机星图上的文字：总览是五团标签，聚焦是选中星团的名称/数量，
+     文档页是六个文档业务域星体。没有这些字，画布上的星座只是抽象线条。 */
+  function mobileClusterLabel(c, className, x, y) {
+    var root = c.climate ? c.climate.root : [242, 209, 138];
+    return '<div class="m-gtag ' + className + '" style="left:' + x + '%;top:' + y + '%">' +
+      '<i class="m-cdot" style="--cc:' + cssRgb(root) + '"></i>' +
+      '<b>' + escHtml(c.name) + '</b><em>' + escHtml(c.countText) + ' ' + escHtml(c.unit) + '</em></div>';
+  }
+
+  function mobileLibraryLabels() {
+    var docs = BY_ID.documents || BY_ID.topics;
+    var nodes = aggregateDocuments(docData, 6);
+    var slots = [
+      [20, 21], [50, 17], [80, 21],
+      [20, 79], [50, 83], [80, 79]
+    ];
+    var html = '';
+    nodes.slice(0, slots.length).forEach(function (n, i) {
+      html += '<div class="m-gtag m-gtag-doc" style="left:' + slots[i][0] + '%;top:' + slots[i][1] + '%" ' +
+        'title="' + escHtml(n.title + ' · ' + fmtN(n.count) + ' 篇') + '">' +
+        '<b>' + escHtml(n.title) + '</b><em>' + escHtml(fmtN(n.count)) + ' 篇</em></div>';
+    });
+    html += mobileClusterLabel(docs, 'm-gtag-cluster', 50, 92);
+    return html;
+  }
+
   function mobileTagHTML(view) {
-    if (view !== 'overview') return '';
-    return CLUSTERS.map(function (c) {
-      var p = M_POS[c.id];
-      var root = c.climate ? c.climate.root : [242, 209, 138];
-      return '<button type="button" class="m-ctag" data-mfocus="' + c.id + '" ' +
-        'style="left:' + (p.x / MW * 100).toFixed(2) + '%;top:' +
-        (p.labelY / MH * 100).toFixed(2) + '%" ' +
-        'aria-label="聚焦 ' + c.name + '，' + c.countText + ' ' + c.unit + '">' +
-        '<i class="m-cdot" style="--cc:' + cssRgb(root) + '"></i>' +
-        escHtml(c.name) + '<em>' + escHtml(c.countText) + '</em></button>';
-    }).join('');
+    if (view === 'overview') {
+      return CLUSTERS.map(function (c) {
+        var p = M_POS[c.id];
+        var root = c.climate ? c.climate.root : [242, 209, 138];
+        return '<button type="button" class="m-ctag" data-mfocus="' + c.id + '" ' +
+          'style="left:' + (p.x / MW * 100).toFixed(2) + '%;top:' +
+          (p.labelY / MH * 100).toFixed(2) + '%" ' +
+          'aria-label="聚焦 ' + c.name + '，' + c.countText + ' ' + c.unit + '">' +
+          '<i class="m-cdot" style="--cc:' + cssRgb(root) + '"></i>' +
+          escHtml(c.name) + '<em>' + escHtml(c.countText) + '</em></button>';
+      }).join('');
+    }
+    if (view === 'focus') {
+      var c = BY_ID[selected] || BY_ID.topics;
+      return mobileClusterLabel(c, 'm-gtag-focus', 50, 86);
+    }
+    return mobileLibraryLabels();
   }
 
   /* 手机三档焦距：总览五团绕核，聚焦单团放大，文档直接进入文档星团。
@@ -1125,6 +1158,8 @@
       shown: !!(mobileRoot && mobileRoot.offsetParent !== null && r.width > 0 && r.height > 0),
       w: Math.round(r.width), h: Math.round(r.height),
       view: currentView, selected: selected, drawn: mMobileDraws,
+      labels: mobileTags ? mobileTags.querySelectorAll('.m-ctag, .m-gtag').length : 0,
+      labelText: mobileTags ? (mobileTags.textContent || '').replace(/\s+/g, ' ').trim() : '',
       clusters: CARD_IDS.filter(function (id) {
         return mState && mState.clusters[id] && mState.clusters[id].opacity > .1;
       }).length
@@ -1143,6 +1178,14 @@
     if (mobileTabs) mobileTabs.innerHTML = tabs;
     if (mobileKicker) mobileKicker.textContent = mobileKickerText(view);
     if (mobileTags) mobileTags.innerHTML = mobileTagHTML(view);
+    if (mCanvas) {
+      var canvasLabel = view === 'overview'
+        ? '五个星团围绕核心的知识星图'
+        : view === 'focus'
+          ? ((BY_ID[selected] || BY_ID.topics).name + '星团引力场')
+          : '文档星团内部星图';
+      mCanvas.setAttribute('aria-label', canvasLabel);
+    }
     var html = '';
 
     if (view === 'overview') {
@@ -1187,7 +1230,7 @@
         html += '<div class="m-empty">这个星团暂无样本。</div>';
       }
     } else {
-      var docsNodes = aggregateDocuments(docData, 10);
+      var docsNodes = aggregateDocuments(docData, 6);
       var total = docData.reduce(function (n, d) { return n + nodeCount(d); }, 0);
       html += '<button type="button" class="m-back" data-mview="overview">‹ 回到总览</button>' +
         '<div class="m-hero"><div class="m-kicker">L2 · 星团内部</div>' +
@@ -1604,7 +1647,8 @@
       apiGet('/api/topics').catch(function () { return null; }),
       apiGet('/api/doc_inventory?page_size=1').catch(function () { return null; }),
       apiGet('/api/conversations').catch(function () { return null; }),
-      apiGet('/api/kpages?limit=9').catch(function () { return null; })
+      apiGet('/api/kpages?limit=9').catch(function () { return null; }),
+      apiGet('/api/nebula/tree').catch(function () { return null; })
     ]).then(function (res) {
       var stats = res[0];
       if (!stats || stats.docs == null) throw new Error('stats unavailable');
@@ -1612,6 +1656,7 @@
       var inv = res[2] || {};
       var convs = res[3] || {};
       var kp = res[4] || {};
+      var tree = res[5] || {};
       var ty = stats.types || {};
       var docs = Number(stats.docs) || 0;
       var kpN = Number(stats.kpages) || 0;
@@ -1627,7 +1672,23 @@
            文档，不能让它从 L2 的总数里消失（否则 5,818 会显示成 5,762）。 */
         domains.push({ name: '未归类', count: docs - domainTotal });
       }
-      var topicN = topicRows.length;
+      /* 五团里的「主题星系」是 /api/nebula/tree 的两个域下的 23 个星系
+         （对话来源 9 + 业务主题 14），不是 /api/topics 截断后的 20 个热门概念。
+         这两个数原先混用，手机总览把 23 显示成了 20。 */
+      var galaxies = [];
+      var galaxyDomains = (tree.domains || []).length;
+      (tree.domains || []).forEach(function (dom) {
+        (dom.children || []).forEach(function (gal) {
+          galaxies.push({
+            title: gal.name || '未命名主题',
+            n: Number(gal.n) || 0,
+            meta: (dom.id === 'conv' ? '对话来源' : '业务主题') + ' · ' +
+              fmtN(gal.n) + (dom.id === 'conv' ? ' 个会话' : ' 篇文档')
+          });
+        });
+      });
+      galaxies.sort(function (a, b) { return b.n - a.n; });
+      var galaxyN = galaxies.length;
       var domainName = domainCount ? (domainCount + ' 个业务域') : '业务域';
 
       var clusters = {
@@ -1648,8 +1709,8 @@
           meta: fmtN(srcN) + ' 个 · ' + fmtN(stats.index_sources) + ' 索引'
         },
         topics: {
-          countText: fmtN(topicN), unit: '个',
-          meta: fmtN(topicN) + ' 个热门主题'
+          countText: fmtN(galaxyN || 23), unit: '个',
+          meta: fmtN(galaxyN || 23) + ' 个 · ' + (galaxyDomains || 2) + ' 个域'
         }
       };
 
@@ -1690,9 +1751,9 @@
         { title: '决策节点', meta: '数据来源 · ' + fmtN(ty.decision) + ' 个' },
         { title: '灵感节点', meta: '数据来源 · ' + fmtN(ty.idea) + ' 个' }
       ];
-      if (topicRows.length) {
-        focus.topics = topicRows.slice(0, 9).map(function (t) {
-          return { title: t.name, meta: '知识图谱主题 · 关联 ' + fmtN(t.count) };
+      if (galaxies.length) {
+        focus.topics = galaxies.slice(0, 9).map(function (g) {
+          return { title: g.title, meta: g.meta };
         });
       }
 
@@ -1747,8 +1808,8 @@
         clusters: clusters,
         hero: { clusters: '5', nodes: fmtN(stats.nodes), edges: fmtN(stats.edges) },
         metrics: { docs: docs, nodes: Number(stats.nodes) || 0,
-                   edges: Number(stats.edges) || 0, topics: topicN },
-        topicCount: topicN,
+                   edges: Number(stats.edges) || 0, topics: galaxyN || 23 },
+        topicCount: galaxyN || 23,
         topTopic: topicRows[0] || null,
         legend: legend,
         focus: focus,
