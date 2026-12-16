@@ -66,6 +66,11 @@ CROSS_PER_PAIR = 16
 # 平均只有 1.5 个可见邻居 —— 用户点开一颗星只看到一根线，等于「关系画不出来」。
 # 把已选点的邻居补进来，边才连得成网。
 NEIGHBOR_FILL = 0
+# 实时增长：只按度数挑，新入库的知识永远在边缘，图上就永远看不出增加。
+# 额外取最近创建的一批节点，并给每个最近节点保底 2 条边，让新星星有名字、
+# 有连线，前端能看出「图谱刚刚长出来」。配额小，不改变总体密度。
+RECENT_QUOTA = 80
+RECENT_LINKS = 2
 MIN_LINK_W = 1
 
 
@@ -129,6 +134,18 @@ def _build():
     for m, _s in sorted(extra.items(), key=lambda kv: -kv[1])[:NEIGHBOR_FILL]:
         picked[m] = (nodes.get(m) or {}).get('type')
 
+    # 最近创建的节点：即使度数为 0 也试着放进画布，让知识增加在图上可见。
+    recent_ids = set()
+    if RECENT_QUOTA > 0:
+        def _created(nid):
+            return str((nodes.get(nid) or {}).get('created') or '')
+        recent = [nid for nid, n in nodes.items()
+                  if n.get('type') in TYPE2CLUSTER and nid not in picked]
+        recent.sort(key=lambda nid: (_created(nid), nid), reverse=True)
+        for nid in recent[:RECENT_QUOTA]:
+            picked[nid] = (nodes.get(nid) or {}).get('type')
+            recent_ids.add(nid)
+
     # 连线：两端都在，去重（无向），按权重降序截断
     seen = set()
     cand = []
@@ -149,6 +166,22 @@ def _build():
             continue
         cand.append((w, a, b))
     cand.sort(key=lambda x: -x[0])
+    # 最近节点的边不走跨簇配额（它们通常是新文档→老实体），否则全被高权重老边挤掉，
+    # 新节点就成孤星、被下面的 linked 检查删掉。每个最近节点保底 2 条。
+    forced = []
+    forced_keys = set()
+    if recent_ids:
+        by_node = {}
+        for t in cand:
+            by_node.setdefault(t[1], []).append(t)
+            by_node.setdefault(t[2], []).append(t)
+        for rid in sorted(recent_ids):
+            for t in by_node.get(rid, [])[:RECENT_LINKS]:
+                key = (t[1], t[2]) if t[1] < t[2] else (t[2], t[1])
+                if key in forced_keys:
+                    continue
+                forced_keys.add(key)
+                forced.append(t)
     # 每点保底 2 条边：纯按权重取，配额会被 hub 之间的边吃光，边缘点一根线都没有，
     # 用户点开只看到 1 根线（2026-12-08 实测「关联 1 · 全库 27」）。
     # 先给每个点保住前 2 条，剩下的再按权重分——网才铺得开。
@@ -156,6 +189,8 @@ def _build():
     guar, rest = [], []
     for t in cand:
         a, b = t[1], t[2]
+        if ((a, b) if a < b else (b, a)) in forced_keys:
+            continue
         if picked[a] != picked[b]:
             rest.append(t)          # 跨簇边不走保底，统一交给下面的簇对配额
             continue
@@ -183,8 +218,8 @@ def _build():
         if len(kept_cross) >= CROSS_MAX:
             break
     keep_cross = len(kept_cross)
-    budget = max(0, LINK_MAX - len(guar) - keep_cross)
-    cand = guar + kept_cross + inner[:budget]
+    budget = max(0, LINK_MAX - len(forced) - len(guar) - keep_cross)
+    cand = forced + guar + kept_cross + inner[:budget]
 
     # 一条边都没留下的点（补邻居补进来的边缘点）在图上只是游离的孤星，
     # 点了也看不到任何关系，直接不画，省得用户点了个「什么都没有」。
@@ -206,6 +241,8 @@ def _build():
             continue
         short, full = _label(nid, nodes[nid] or {})
         n = {'id': nid, 'label': short, 'cluster': cid, 'd': score(nid)}
+        if nid in recent_ids:
+            n['r'] = 1
         # 文档节点带上真实路径：关系网里点一颗文档星要能进详细页（用户 2026-12-11
         # 「关联性也没有」——从图谱点进去是最短的一条路）。只给 source，实体不需要。
         if (nodes[nid] or {}).get('type') == 'source':

@@ -25,6 +25,7 @@
   var stage = document.getElementById('stage');
   var canvas = document.getElementById('space');
   var ctx = canvas.getContext('2d');
+  var STAGE_SCALE = 1;
   var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   canvas.width = W * dpr; canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -35,6 +36,7 @@
   function fitStage() {
     var scale = Math.min(window.innerWidth / W, window.innerHeight / H);
     if (!isFinite(scale) || scale <= 0) scale = 1;
+    STAGE_SCALE = scale;
     stage.style.transformOrigin = '50% 50%';
     stage.style.transform = 'scale(' + scale + ')';
     /* 只给界面文字用：CSS 按同一比例反向放大菜单字号，舞台和图形坐标不变。 */
@@ -43,6 +45,12 @@
 
   var CLUSTERS = window.KH_CLUSTERS;
   var BY_ID = window.KH_BY_ID;
+  /* 在设计稿的假星座之上不再直接开场：先把每团缩成一个等待点，等真实
+     /api/nebula 节点到了再换成本地真实子图。避免用户先看到一轮假星星。 */
+  function relPlaceholderGraph() {
+    return { nodes: [[0, 0]], edges: [], root: 0, meta: [] };
+  }
+  CLUSTERS.forEach(function (c) { c.graph = relPlaceholderGraph(); });
   var scene = K.createScene(W, H, CLUSTERS);
   var body = document.body;
   var CARD_IDS = CLUSTERS.map(function (c) { return c.id; });
@@ -59,8 +67,12 @@
     selectedId: null, hoverId: null, outside: null,
     typeFocus: null, routeCluster: null, note: '',
     search: { q: '', items: [], total: 0, loading: false, error: '', done: false },
-    docs: {}, readerOpen: false, revealAt: 0
+    docs: {}, readerOpen: false, revealAt: 0,
+    sig: '', ts: 0, lastSync: 0, pollTimer: null, kpagesTimer: null,
+    growth: null, pendingSelect: null, pendingSelectMobile: false,
+    kpagesRaw: [], kpagesSig: ''
   };
+  var STAR_HOVER = null;
   /* 五团是信息架构，不是图谱类型；点进星团时高亮对应类型的真实节点。 */
   var REL_CLUSTER_TYPES = {
     topics: ['concept'],
@@ -632,6 +644,22 @@
     }
     if (currentView === 'library') return;
     var pp = pointerPos(evt);
+    if (currentView === 'overview') {
+      var star = starNodeAt(pp.x, pp.y, false);
+      if (star) {
+        STAR_HOVER = star;
+        setHover('canvas', star.cluster);
+        showRelTip(star.meta, pp);
+        canvas.style.cursor = 'pointer';
+        needsRedraw = true;
+        return;
+      }
+      if (STAR_HOVER) {
+        STAR_HOVER = null;
+        hideRelTip();
+        needsRedraw = true;
+      }
+    }
     var id = clusterAt(pp.x, pp.y);
     canvas.style.cursor = id ? 'pointer' : '';
     if (id) setHover('canvas', id);
@@ -644,6 +672,11 @@
       if (!relDrag) canvas.style.cursor = '';
       needsRedraw = true;
       return;
+    }
+    if (currentView === 'overview' && STAR_HOVER) {
+      STAR_HOVER = null;
+      hideRelTip();
+      needsRedraw = true;
     }
     canvas.style.cursor = '';
     if (hoverSource === 'canvas') clearHover('canvas');
@@ -668,6 +701,14 @@
     }
     if (currentView === 'library') return;
     var p2 = pointerPos(evt);
+    if (currentView === 'overview') {
+      var starHit = starNodeAt(p2.x, p2.y, false);
+      if (starHit) {
+        if (starHit.meta.kind === 'kpage') starCardOpen(starHit.meta);
+        else openGraphNode(starHit.meta.id, false);
+        return;
+      }
+    }
     var id = clusterAt(p2.x, p2.y);
     if (!id) return;
     if (currentView === 'overview') openCluster(id, 'push');
@@ -901,7 +942,7 @@
     var cam = relCameraFor(mobile);
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i], p = relScreenPos(n, mobile, cam);
-      var r = relNodeRadius(n, mobile) + (mobile ? 7 : 5);
+      var r = relNodeRadius(n, mobile) + (mobile ? 14 : 8.5);
       var dx = px - p.x, dy = py - p.y, d = dx * dx + dy * dy;
       if (d <= r * r && d < bestD) { bestD = d; best = n; }
     }
@@ -1089,7 +1130,21 @@
   }
   function relDocsHTML(node, mobile) {
     if (node.type === 'source') {
-      return '<div class="' + (mobile ? 'm-rel-empty' : 'rel-empty') + '">这是一篇文档节点，本身属于文档库；可以继续看它连着的实体和主题。</div>';
+      var sh = '<div class="' + (mobile ? 'm-rel-empty' : 'rel-empty') + '">这是一篇文档节点，本身属于文档库；可以继续看它连着的实体和主题。</div>';
+      if (node.path) {
+        var sp = relDocPreviewable(node.path);
+        if (mobile) {
+          sh += '<button type="button" class="m-rel-row" data-rel-doc="' + escHtml(node.path) +
+            '" data-rel-doc-name="' + escHtml(node.label) + '"><b>打开这篇文档</b><span>' +
+            (sp ? '可阅读' : '不支持网页预览') + '</span></button>';
+        } else {
+          sh += '<button type="button" class="rel-doc" data-rel-doc="' + escHtml(node.path) +
+            '" data-rel-doc-name="' + escHtml(node.label) + '"><span class="rel-doc-name">' +
+            escHtml(node.label) + '</span><span class="rel-doc-go">' + (sp ? '阅读 ↗' : '不支持预览') +
+            '</span></button>';
+        }
+      }
+      return sh;
     }
     var d = REL.docs[node.id];
     if (!d || d.loading) return '<div class="' + (mobile ? 'm-rel-empty' : 'rel-empty') + '">正在找这篇节点挂着的文档…</div>';
@@ -1224,7 +1279,7 @@
         '<div class="m-rel-sec">类型高亮</div><div class="m-rel-chips">' + relTypeChips(true) + '</div>' +
         (REL.note ? '<div class="m-rel-note">' + escHtml(REL.note) + '</div>' : '') +
         relClusterListHTML(true) +
-        '<div class="m-rel-note">手机端只画关联最多的 200 个节点；点图上的节点或上方检索，查看它和谁相连。</div></div>';
+        '<div class="m-rel-note">手机端画关联最多的节点和最近新增的节点（合计约 200 个）；点图上的节点或上方检索，查看它和谁相连。每 30 秒检查新知识，有新增会在图上亮一下。</div></div>';
       return h;
     }
     h += '<div class="rel-kicker">WHAT YOU SEE<em>图里是什么</em></div>' +
@@ -1234,7 +1289,7 @@
       (REL.note ? '<div class="rel-note">' + escHtml(REL.note) + '</div>' : '') +
       relClusterListHTML(false) +
       '<div class="rel-sec">怎么用<em>HOW TO</em></div>' +
-      '<div class="rel-empty">拖动平移、滚轮缩放；点节点或在右上检索。点击关系里的邻居可以继续走过去。</div>';
+      '<div class="rel-empty">拖动平移、滚轮缩放；点节点或在右上检索。点击关系里的邻居可以继续走过去。图谱每 30 秒自动检查，发现新节点/关系会亮一下并显示数量。</div>';
     return h;
   }
   function relRenderPanel() {
@@ -1269,6 +1324,8 @@
         : '<div class="m-rel-empty">正在读取知识图谱…</div>';
       return h;
     }
+    h += '<div class="m-rel-live' + (REL.growth ? ' is-new' : '') + '" id="m-rel-live">' +
+      escHtml(relLiveText()) + '</div>';
     var cards = '';
     if (REL.outside) cards = relOutsideHTML(REL.outside, true);
     else if (REL.selectedId && REL.byId[REL.selectedId]) cards = relDetailHTML(REL.byId[REL.selectedId], true);
@@ -1297,86 +1354,400 @@
     });
     return h;
   }
+  /* 把 /api/nebula 的原始数据装进 REL。首次叫是加载，之后叫是实时更新：
+     记录新增的节点/关系，给它们一段「长出来」的高亮动画。 */
+  function relApplyGraphData(d) {
+    var first = !REL.loaded;
+    var oldNodeIds = {}, oldLinkKeys = {};
+    if (!first) {
+      REL.nodes.forEach(function (n) { oldNodeIds[n.id] = 1; });
+      REL.links.forEach(function (e) { oldLinkKeys[e.from + '|' + e.to] = 1; });
+    }
+    var defs = { entity: '#38BDF8', concept: '#A78BFA', source: '#4C8DFF', conversation: '#34D399', idea: '#F472B6', decision: '#FBBF24' };
+    var types = (d.clusters || []).map(function (c) {
+      return { id: c.id, name: c.name || relTypeName(c.id), color: c.color || defs[c.id] || '#9fb3c8' };
+    });
+    if (!types.length) {
+      Object.keys(defs).forEach(function (id) { types.push({ id: id, name: relTypeName(id), color: defs[id] }); });
+    }
+    var colorMap = {};
+    types.forEach(function (t) { colorMap[t.id] = t.color; });
+    var counts = {};
+    var byId = {};
+    var nodes = (d.nodes || []).map(function (n, i) {
+      var lab = String(n.label == null ? n.id : n.label).trim() || n.id;
+      var x = Number(n.x), y = Number(n.y);
+      if (!isFinite(x) || !isFinite(y)) {
+        var a = i * 2.399 + 0.7;
+        x = Math.cos(a) * 420; y = Math.sin(a) * 420;
+      }
+      var node = {
+        id: String(n.id), label: lab, full: lab, type: n.cluster || n.type || '',
+        degree: Number(n.d) || 0, color: colorMap[n.cluster] || defs[n.cluster] || '#9fb3c8',
+        x: x, y: y, recent: !!(n.r || n.recent), path: n.p || ''
+      };
+      counts[node.type] = (counts[node.type] || 0) + 1;
+      byId[node.id] = node;
+      return node;
+    });
+    var links = [], adj = {}, maxW = 1;
+    (d.links || []).forEach(function (l) {
+      var a = byId[l.from], b = byId[l.to];
+      if (!a || !b || a === b) return;
+      var w = Number(l.w) || 1;
+      var e = { from: l.from, to: l.to, w: w, a: a, b: b };
+      links.push(e);
+      if (w > maxW) maxW = w;
+      (adj[l.from] = adj[l.from] || []).push({ id: l.to, w: w });
+      (adj[l.to] = adj[l.to] || []).push({ id: l.from, w: w });
+    });
+    var sorted = nodes.slice().sort(function (a, b) { return b.degree - a.degree; });
+    var mobileNodes = sorted.slice(0, 160);
+    var mobileSeen = {};
+    mobileNodes.forEach(function (n) { mobileSeen[n.id] = 1; });
+    sorted.filter(function (n) { return n.recent; }).slice(0, 40).forEach(function (n) {
+      if (!mobileSeen[n.id]) { mobileSeen[n.id] = 1; mobileNodes.push(n); }
+    });
+    for (var mf = 0; mf < sorted.length && mobileNodes.length < 200; mf++) {
+      if (!mobileSeen[sorted[mf].id]) { mobileSeen[sorted[mf].id] = 1; mobileNodes.push(sorted[mf]); }
+    }
+    var mobileSet = {};
+    mobileNodes.forEach(function (n) { mobileSet[n.id] = 1; });
+    var mobileLinks = links.filter(function (e) { return mobileSet[e.from] && mobileSet[e.to]; });
+    var maxDeg = 1;
+    nodes.forEach(function (n) { if (n.degree > maxDeg) maxDeg = n.degree; });
+    var ext = relExtent(nodes);
+    var newNodes = [], newLinks = [];
+    if (!first) {
+      nodes.forEach(function (n) { if (!oldNodeIds[n.id]) newNodes.push(n.id); });
+      links.forEach(function (e) { if (!oldLinkKeys[e.from + '|' + e.to]) newLinks.push(e.from + '|' + e.to); });
+    }
+    var prevSelected = REL.selectedId;
+    REL.nodes = nodes; REL.byId = byId; REL.links = links; REL.adj = adj;
+    REL.types = types; REL.counts = counts; REL.meta = d.meta || {};
+    REL.maxDeg = maxDeg; REL.maxW = maxW;
+    REL.minX = ext.minX; REL.maxX = ext.maxX; REL.minY = ext.minY; REL.maxY = ext.maxY;
+    REL.display = {
+      desktop: { nodes: nodes, links: links },
+      mobile: { nodes: mobileNodes, links: mobileLinks }
+    };
+    REL.hubs.desktop = sorted.slice(0, 48).map(function (n) { return n.id; });
+    REL.hubs.mobile = mobileNodes.slice(0, 36).map(function (n) { return n.id; });
+    if (first || !REL.cam.desktop) REL.cam.desktop = null;
+    if (first || !REL.cam.mobile) REL.cam.mobile = null;
+    if (!first) {
+      if (prevSelected && !byId[prevSelected]) { REL.selectedId = null; REL.outside = null; }
+      if (REL.outside && !byId[REL.outside.id]) REL.outside = null;
+      REL.growth = (newNodes.length || newLinks.length)
+        ? { nodes: newNodes, links: newLinks, start: performance.now() }
+        : null;
+    }
+    REL.loaded = true; REL.loading = false; REL.error = '';
+    REL.sig = String(d.sig || d.ts || '');
+    REL.ts = Number(d.ts) || 0;
+    REL.lastSync = Date.now();
+    if (first) {
+      REL.cam.desktop = null; REL.cam.mobile = null;
+      REL.revealAt = performance.now();
+      REL.growth = null;
+    }
+    return { first: first, nodes: newNodes.length, links: newLinks.length };
+  }
+  function relLiveText() {
+    if (!REL.loaded && !REL.lastSync) return '';
+    var t = REL.lastSync ? new Date(REL.lastSync) : null;
+    var hhmmss = t ? two(t.getHours()) + ':' + two(t.getMinutes()) + ':' + two(t.getSeconds()) : '--:--:--';
+    var g = REL.growth;
+    if (g && g.nodes.length + g.links.length) {
+      return '图谱刚刚更新：新增 ' + fmtN(g.nodes.length) + ' 个节点 / ' + fmtN(g.links.length) +
+        ' 条关系 · 同步 ' + hhmmss;
+    }
+    return '实时 · 上次同步 ' + hhmmss;
+  }
+  function relUpdateLiveLine() {
+    var el = document.getElementById('rel-live');
+    var txt = relLiveText();
+    if (el) {
+      el.textContent = txt;
+      el.classList.toggle('is-new', !!(REL.growth && (REL.growth.nodes.length || REL.growth.links.length)));
+    }
+    var mel = document.getElementById('m-rel-live');
+    if (mel) {
+      mel.textContent = txt;
+      mel.classList.toggle('is-new', !!(REL.growth && (REL.growth.nodes.length || REL.growth.links.length)));
+    }
+  }
+  function relAfterGraphUpdate(res) {
+    if (REL.pendingSelect && REL.byId[REL.pendingSelect]) {
+      var pid = REL.pendingSelect, pm = REL.pendingSelectMobile;
+      REL.pendingSelect = null;
+      relSelectNode(pid, { center: !pm, mobile: pm, mobileScroll: pm });
+    }
+    relApplyOverviewGraphs();
+    relRenderPanel();
+    renderMobile();
+    relUpdateLiveLine();
+    needsRedraw = true;
+    if (REL.growth) {
+      setTimeout(function () {
+        REL.growth = null;
+        relUpdateLiveLine();
+        needsRedraw = true;
+      }, 8000);
+    }
+  }
+  function relSchedulePoll() {
+    if (REL.pollTimer) clearTimeout(REL.pollTimer);
+    REL.pollTimer = setTimeout(relPoll, 30000);
+  }
+  function relPoll() {
+    if (REL.pollTimer) { clearTimeout(REL.pollTimer); REL.pollTimer = null; }
+    REL.pollTimer = null;
+    if (document.hidden) { relSchedulePoll(); return; }
+    if (!REL.loaded) { relEnsureGraph(); return; }
+    /* 每 30 秒只看一次很小的 meta；数字变了才去拉 1.2MB 的完整图。
+       这样既能发现知识/关系增长，又不会每半分钟下载一遍全图。 */
+    apiGet('/api/nebula/meta').then(function (m) {
+      var cur = REL.meta || {};
+      var changed = ['docs', 'shown_nodes', 'shown_links', 'total_nodes', 'total_edges']
+        .some(function (k) { return Number(m && m[k] || 0) !== Number(cur[k] || 0); });
+      if (!changed) {
+        REL.lastSync = Date.now();
+        relUpdateLiveLine();
+        return null;
+      }
+      return apiGet('/api/nebula').then(function (d) {
+        var sig = String(d.sig || d.ts || '');
+        if (sig && REL.sig && sig !== REL.sig) {
+          var res = relApplyGraphData(d);
+          relAfterGraphUpdate(res);
+        } else {
+          REL.lastSync = Date.now();
+          REL.ts = Number(d.ts) || REL.ts;
+          REL.meta = d.meta || REL.meta;
+          relUpdateLiveLine();
+        }
+        return null;
+      });
+    }).catch(function () {
+      /* 单次失败不打断；下一轮继续 */
+    }).then(function () {
+      relSchedulePoll();
+    });
+  }
+  function relScheduleKpagesPoll() {
+    if (REL.kpagesTimer) clearTimeout(REL.kpagesTimer);
+    REL.kpagesTimer = setTimeout(relPollKpages, 300000);
+  }
+  function relPollKpages() {
+    if (REL.kpagesTimer) { clearTimeout(REL.kpagesTimer); REL.kpagesTimer = null; }
+    REL.kpagesTimer = null;
+    if (document.hidden) { relScheduleKpagesPoll(); return; }
+    apiGet('/api/kpages?limit=9').then(function (d) {
+      var pages = (d && d.pages) || [];
+      var sig = pages.map(function (p) { return String(p.id || p.title || ''); }).join('|') + '|' +
+        pages.map(function (p) { return (p.tags || []).join(','); }).join('|');
+      if (sig !== REL.kpagesSig) {
+        REL.kpagesSig = sig;
+        REL.kpagesRaw = pages;
+        relApplyOverviewGraphs();
+        relRenderPanel();
+        renderMobile();
+        relUpdateLiveLine();
+        needsRedraw = true;
+      }
+      relScheduleKpagesPoll();
+    }).catch(function () {
+      relScheduleKpagesPoll();
+    });
+  }
   function relEnsureGraph() {
     if (REL.loaded || REL.loading) return;
     REL.loading = true;
     REL.error = '';
     relRenderPanel();
     apiGet('/api/nebula').then(function (d) {
-      var defs = { entity: '#38BDF8', concept: '#A78BFA', source: '#4C8DFF', conversation: '#34D399', idea: '#F472B6', decision: '#FBBF24' };
-      var types = (d.clusters || []).map(function (c) {
-        return { id: c.id, name: c.name || relTypeName(c.id), color: c.color || defs[c.id] || '#9fb3c8' };
-      });
-      if (!types.length) {
-        Object.keys(defs).forEach(function (id) { types.push({ id: id, name: relTypeName(id), color: defs[id] }); });
-      }
-      var colorMap = {};
-      types.forEach(function (t) { colorMap[t.id] = t.color; });
-      var counts = {};
-      var byId = {};
-      var nodes = (d.nodes || []).map(function (n, i) {
-        var lab = String(n.label == null ? n.id : n.label).trim() || n.id;
-        var x = Number(n.x), y = Number(n.y);
-        if (!isFinite(x) || !isFinite(y)) {
-          var a = i * 2.399 + 0.7;
-          x = Math.cos(a) * 420; y = Math.sin(a) * 420;
-        }
-        var node = {
-          id: String(n.id), label: lab, full: lab, type: n.cluster || n.type || '',
-          degree: Number(n.d) || 0, color: colorMap[n.cluster] || defs[n.cluster] || '#9fb3c8',
-          x: x, y: y
-        };
-        counts[node.type] = (counts[node.type] || 0) + 1;
-        byId[node.id] = node;
-        return node;
-      });
-      /* 补齐只有节点没给 type 的边。 */
-      var links = [], adj = {}, maxW = 1;
-      (d.links || []).forEach(function (l) {
-        var a = byId[l.from], b = byId[l.to];
-        if (!a || !b || a === b) return;
-        var w = Number(l.w) || 1;
-        var e = { from: l.from, to: l.to, w: w, a: a, b: b };
-        links.push(e);
-        if (w > maxW) maxW = w;
-        (adj[l.from] = adj[l.from] || []).push({ id: l.to, w: w });
-        (adj[l.to] = adj[l.to] || []).push({ id: l.from, w: w });
-      });
-      var sorted = nodes.slice().sort(function (a, b) { return b.degree - a.degree; });
-      var mobileNodes = sorted.slice(0, 200);
-      var mobileSet = {};
-      mobileNodes.forEach(function (n) { mobileSet[n.id] = 1; });
-      var mobileLinks = links.filter(function (e) { return mobileSet[e.from] && mobileSet[e.to]; });
-      var maxDeg = 1;
-      nodes.forEach(function (n) { if (n.degree > maxDeg) maxDeg = n.degree; });
-      var ext = relExtent(nodes);
-      REL.nodes = nodes; REL.byId = byId; REL.links = links; REL.adj = adj;
-      REL.types = types; REL.counts = counts; REL.meta = d.meta || {};
-      REL.maxDeg = maxDeg; REL.maxW = maxW;
-      REL.minX = ext.minX; REL.maxX = ext.maxX; REL.minY = ext.minY; REL.maxY = ext.maxY;
-      REL.display = {
-        desktop: { nodes: nodes, links: links },
-        mobile: { nodes: mobileNodes, links: mobileLinks }
-      };
-      REL.cam.desktop = null; REL.cam.mobile = null;
-      REL.hubs.desktop = sorted.slice(0, 48).map(function (n) { return n.id; });
-      REL.hubs.mobile = mobileNodes.slice(0, 36).map(function (n) { return n.id; });
-      REL.loaded = true; REL.loading = false;
-      REL.revealAt = performance.now();
+      var res = relApplyGraphData(d);
       if (currentView === 'focus' && loc.cluster && !REL.typeFocus && !REL.note) {
         REL.typeFocus = relTypesForCluster(loc.cluster);
         REL.note = relNoteForCluster(loc.cluster);
       }
-      relRenderPanel();
-      renderMobile();
-      needsRedraw = true;
+      relAfterGraphUpdate(res);
+      relSchedulePoll();
+      relScheduleKpagesPoll();
     }).catch(function (err) {
       REL.loading = false;
       REL.error = (err && err.message) || '读取失败';
       relRenderPanel();
       renderMobile();
       needsRedraw = true;
+      relSchedulePoll();
     });
+  }
+  /* ── 概览五团：每团也画真实节点（不再用手绘星座） ────────────────────
+   * 从 REL 里按类型取真实节点、真实关系，按真实坐标压进星团大小；
+   * hover/点星点直接看名字与关系，图上每颗星都能追到数据。 */
+  function relBuildGraphMini(seedTypes, seedN, ctxN) {
+    if (!REL.loaded || !REL.nodes.length) return null;
+    var seeds = REL.nodes.filter(function (n) { return seedTypes.indexOf(n.type) >= 0; })
+      .sort(function (a, b) { return b.degree - a.degree; }).slice(0, seedN);
+    if (!seeds.length) return null;
+    var chosen = {};
+    seeds.forEach(function (n) { chosen[n.id] = 1; });
+    if (ctxN) {
+      var cand = {};
+      seeds.forEach(function (n) {
+        (REL.adj[n.id] || []).forEach(function (e) {
+          if (!chosen[e.id] && REL.byId[e.id]) cand[e.id] = Math.max(cand[e.id] || 0, e.w);
+        });
+      });
+      Object.keys(cand).sort(function (a, b) { return cand[b] - cand[a]; }).slice(0, ctxN)
+        .forEach(function (id) { chosen[id] = 1; });
+    }
+    var arr = Object.keys(chosen).map(function (id) { return REL.byId[id]; }).filter(Boolean);
+    if (arr.length < 2) return null;
+    var links = REL.links.filter(function (l) { return chosen[l.from] && chosen[l.to]; });
+    if (links.length > 48) links = links.slice().sort(function (a, b) { return b.w - a.w; }).slice(0, 48);
+    var ext = relExtent(arr);
+    var w = Math.max(1, ext.maxX - ext.minX), h = Math.max(1, ext.maxY - ext.minY);
+    var s = Math.min(3, Math.min(218 / w, 190 / h));
+    var cx = (ext.minX + ext.maxX) / 2, cy = (ext.minY + ext.maxY) / 2;
+    var idx = {}, local = [], meta = [], root = 0;
+    arr.forEach(function (n, i) {
+      idx[n.id] = i;
+      local.push([(n.x - cx) * s, (n.y - cy) * s]);
+      meta.push({ kind: 'graph', id: n.id, label: n.label, type: n.type, degree: n.degree, color: n.color });
+      if (n.degree > arr[root].degree) root = i;
+    });
+    var edges = [];
+    links.forEach(function (l) {
+      if (idx[l.from] == null || idx[l.to] == null) return;
+      edges.push([idx[l.from], idx[l.to]]);
+    });
+    return { nodes: local, edges: edges, root: root, meta: meta };
+  }
+  function relBuildKpageMini() {
+    var pages = (REL.kpagesRaw || []).slice(0, 9);
+    if (!pages.length) return null;
+    var n = pages.length, nodes = [], meta = [];
+    for (var i = 0; i < n; i++) {
+      var p = pages[i], a = -Math.PI / 2 + i * TAU / n;
+      var rad = 64 + ((i * 37) % 46);
+      nodes.push([Math.cos(a) * rad, Math.sin(a) * rad * .88]);
+      meta.push({
+        kind: 'kpage', id: p.id || ('kp' + i), label: p.title || '未命名知识页',
+        type: '知识页', degree: 0, category: p.category || '其他',
+        chars: Number(p.chars) || 0, summary: p.summary || '',
+        tags: (p.tags || []).slice(), related: []
+      });
+    }
+    var pairs = [];
+    for (var x = 0; x < n; x++) {
+      for (var y = x + 1; y < n; y++) {
+        var ta = meta[x].tags, tb = meta[y].tags, shared = [];
+        ta.forEach(function (t) { if (tb.indexOf(t) >= 0) shared.push(t); });
+        var sameCat = meta[x].category === meta[y].category;
+        if (!shared.length && !sameCat) continue;
+        var w = shared.length * 2 + (sameCat ? 1 : 0);
+        pairs.push({ i: x, j: y, w: w, shared: shared, sameCat: sameCat });
+        meta[x].degree++; meta[y].degree++;
+        meta[x].related.push({ title: meta[y].label, w: w, shared: shared, sameCat: sameCat });
+        meta[y].related.push({ title: meta[x].label, w: w, shared: shared, sameCat: sameCat });
+      }
+    }
+    meta.forEach(function (m) {
+      m.related.sort(function (a, b) { return b.w - a.w; });
+      m.related = m.related.slice(0, 5);
+    });
+    pairs.sort(function (a, b) { return b.w - a.w; });
+    var root = 0;
+    meta.forEach(function (m, i) { if (m.degree > meta[root].degree) root = i; });
+    return {
+      nodes: nodes,
+      edges: pairs.slice(0, 28).map(function (e) { return [e.i, e.j]; }),
+      root: root, meta: meta
+    };
+  }
+  function relApplyOverviewGraphs() {
+    if (!REL.loaded) return;
+    var g;
+    if ((g = relBuildGraphMini(['concept'], 14, 6))) BY_ID.topics.graph = g;
+    if ((g = relBuildGraphMini(['source'], 16, 0))) BY_ID.documents.graph = g;
+    if ((g = relBuildGraphMini(['source'], 10, 10))) BY_ID.sources.graph = g;
+    if ((g = relBuildGraphMini(['conversation', 'idea', 'decision'], 12, 4))) BY_ID.conversations.graph = g;
+    if ((g = relBuildKpageMini())) BY_ID.knowledge.graph = g;
+    else BY_ID.knowledge.graph = relPlaceholderGraph();
+    scene = K.createScene(W, H, CLUSTERS);
+    window.__KHUniverse && (window.__KHUniverse.scene = scene);
+    if (mScene || mCanvas) {
+      mScene = null;
+      if (mCanvas) ensureMobileScene();
+    }
+    CARD_IDS.forEach(function (id) {
+      var w = scene.modelFor(id).weight;
+      if (state && state.clusters[id]) state.clusters[id].weight = w;
+      if (mState && mState.clusters[id]) mState.clusters[id].weight = w;
+    });
+    STAR_HOVER = null;
+    hideRelTip();
+    needsRedraw = true;
+  }
+  function starNodeAt(x, y, mobile) {
+    var st = mobile ? mState : state;
+    if (!st) return null;
+    var best = null, bestD = 1e9, reach = mobile ? 16 : 10;
+    CARD_IDS.forEach(function (id) {
+      var c = st.clusters[id], cl = BY_ID[id];
+      if (!c || c.opacity < .25 || !cl || !cl.graph || !cl.graph.meta || !cl.graph.meta.length) return;
+      var nodes = cl.graph.nodes;
+      for (var i = 0; i < nodes.length && i < cl.graph.meta.length; i++) {
+        var nx = c.x + nodes[i][0] * c.scale, ny = c.y + nodes[i][1] * c.scale;
+        var dx = x - nx, dy = y - ny, d = dx * dx + dy * dy;
+        if (d <= reach * reach && d < bestD) {
+          bestD = d;
+          best = { cluster: id, index: i, meta: cl.graph.meta[i], x: nx, y: ny };
+        }
+      }
+    });
+    return best;
+  }
+  function openGraphNode(id, mobile) {
+    if (!REL.byId[id]) return;
+    if (currentView !== 'focus') applyView('focus', { history: 'push' });
+    if (REL.loaded) relSelectNode(id, { center: !mobile, mobile: !!mobile, mobileScroll: false });
+    else { REL.pendingSelect = id; REL.pendingSelectMobile = !!mobile; }
+  }
+  function starCardOpen(meta) {
+    var el = document.getElementById('star-card');
+    if (!el || !meta) return;
+    var title = document.getElementById('star-card-title');
+    var body = document.getElementById('star-card-body');
+    if (title) title.textContent = meta.label || '知识页';
+    var h = '<div class="sc-meta">' + escHtml(meta.category || '其他') +
+      (meta.chars ? ' · ' + fmtN(meta.chars) + ' 字' : '') +
+      (meta.degree != null ? ' · 同批关联 ' + fmtN(meta.degree) + ' 页' : '') + '</div>';
+    if (meta.summary) h += '<p class="sc-sum">' + escHtml(meta.summary) + '</p>';
+    if (meta.tags && meta.tags.length) {
+      h += '<div class="sc-sec">标签<em> TAGS</em></div><div class="sc-tags">' +
+        meta.tags.map(function (t) { return '<span class="sc-tag">' + escHtml(t) + '</span>'; }).join('') + '</div>';
+    }
+    h += '<div class="sc-sec">同批知识页里和它相连的<em>RELATIONS</em></div>';
+    if (!meta.related || !meta.related.length) {
+      h += '<div class="sc-meta">最新这批知识页里没有共享标签/同分类的邻居。</div>';
+    } else {
+      meta.related.forEach(function (r) {
+        var why = r.shared && r.shared.length ? '共享：' + r.shared.join('、') : '同分类';
+        h += '<div class="sc-row"><b>' + escHtml(r.title) + '</b><em>' + escHtml(why) + '</em></div>';
+      });
+    }
+    h += '<div class="sc-sec">说明</div><div class="sc-meta">这里展示的是概览里从最新 9 篇知识页抽样出来的关系；' +
+      '不是知识页全文索引，也没有把分类目录伪装成图谱节点。</div>';
+    if (body) body.innerHTML = h;
+    el.hidden = false;
+  }
+  function starCardClose() {
+    var el = document.getElementById('star-card');
+    if (el) el.hidden = true;
   }
   function hideRelTip() {
     var t = document.getElementById('rel-tip');
@@ -1393,10 +1764,13 @@
   }
   function relDrawLabel(g, node, strong, rects) {
     var text = relShort(node.label, strong ? 22 : 16);
-    var fs = strong ? 10.5 : 9.4;
+    /* 舞台在 iframe 里会整体缩小；标签按反比例放大，落到屏幕上仍是
+       约 10~11px，否则 0.82 倍舞台上只有 7px，等于没有字。 */
+    var ui = Math.max(.7, STAGE_SCALE || 1);
+    var fs = (strong ? 11 : 10) / ui;
     g.font = (strong ? '500 ' : '400 ') + fs + 'px "Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif';
     var tw = g.measureText(text).width;
-    var bw = tw + 10, bh = fs + 8;
+    var bw = tw + fs * 0.9, bh = fs * 1.55;
     var r = relNodeRadius(node, false);
     var cand = [
       { x: node._sx + r + 6, y: node._sy - bh / 2 },
@@ -1423,7 +1797,7 @@
     g.fillStyle = strong ? 'rgba(255,247,228,.98)' : 'rgba(247,243,233,.88)';
     g.textAlign = 'left';
     g.textBaseline = 'middle';
-    g.fillText(text, pick.x + 5, pick.y + pick.h / 2 + .5);
+    g.fillText(text, pick.x + fs * 0.45, pick.y + pick.h / 2 + .5);
     rects.push(pick);
   }
   function drawRelationGraph(g, now, mobile) {
@@ -1455,6 +1829,12 @@
       reveal = Math.max(0, Math.min(1, (now - REL.revealAt) / 420));
       reveal = 1 - Math.pow(1 - reveal, 3);
     }
+    var growth = REL.growth && (now - REL.growth.start) < 8000 ? REL.growth : null;
+    var growthNodes = {}, growthLinks = {};
+    if (growth) {
+      growth.nodes.forEach(function (id) { growthNodes[id] = 1; });
+      growth.links.forEach(function (k) { growthLinks[k] = 1; });
+    }
     g.save();
     g.lineCap = 'round';
 
@@ -1478,6 +1858,19 @@
       }
       g.strokeStyle = 'rgba(158,184,220,' + baseAlphas[wi] + ')';
       g.lineWidth = baseWidths[wi];
+      g.stroke();
+    }
+    if (growth && growth.links.length) {
+      var gt = Math.max(0, Math.min(1, (now - growth.start) / 8000));
+      g.beginPath();
+      for (var gi = 0; gi < links.length; gi++) {
+        var ge = links[gi];
+        if (!growthLinks[ge.from + '|' + ge.to]) continue;
+        g.moveTo(ge.a._sx, ge.a._sy);
+        g.lineTo(ge.b._sx, ge.b._sy);
+      }
+      g.strokeStyle = 'rgba(255,226,168,' + (.72 * (1 - gt)).toFixed(3) + ')';
+      g.lineWidth = 1.8;
       g.stroke();
     }
 
@@ -1526,6 +1919,15 @@
         g.lineWidth = 1.1;
         g.beginPath();
         g.arc(n._sx, n._sy, rr + 3.2, 0, TAU);
+        g.stroke();
+      }
+      if (growthNodes[n.id]) {
+        var gp = 1 - Math.max(0, Math.min(1, (now - growth.start) / 8000));
+        g.globalAlpha = reveal;
+        g.strokeStyle = 'rgba(255,236,190,' + (.85 * gp).toFixed(3) + ')';
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.arc(n._sx, n._sy, rr + 5 + 7 * (1 - gp), 0, TAU);
         g.stroke();
       }
     }
@@ -1700,6 +2102,12 @@
     if (!live) return;
     liveStats = live.stats || liveStats;
     var i, id;
+    if (live.kpagesRaw) {
+      REL.kpagesRaw = live.kpagesRaw.slice();
+      REL.kpagesSig = REL.kpagesRaw.map(function (p) { return String(p.id || p.title || ''); }).join('|') + '|' +
+        REL.kpagesRaw.map(function (p) { return (p.tags || []).join(','); }).join('|');
+      if (REL.loaded) relApplyOverviewGraphs();
+    }
 
     if (live.clusters) {
       CARD_IDS.forEach(function (cid) {
@@ -2029,6 +2437,37 @@
     };
   }
 
+  /* 手机聚焦图里的即时节点卡：手指点一颗星，先在图上看到它叫什么、连着谁，
+     不用先滚到下面的大列表。 */
+  function relRenderMobileNodeCard() {
+    var el = document.getElementById('m-nodecard');
+    if (!el) return;
+    var n = REL.selectedId && REL.byId[REL.selectedId];
+    if (currentView !== 'focus' || !REL.loaded || !n || !mobileGraphActive()) {
+      el.hidden = true;
+      el.innerHTML = '';
+      return;
+    }
+    var adj = (REL.adj[n.id] || []).slice().sort(function (a, b) { return b.w - a.w; });
+    var h = '<div class="m-nodecard-head"><b>' + escHtml(n.label) + '</b>' +
+      '<button type="button" data-rel-clear="1" aria-label="关闭节点卡片">×</button></div>' +
+      '<div class="m-nodecard-sub"><i class="rel-dot" style="color:' + relTypeColor(n.type) +
+      ';background:' + relTypeColor(n.type) + '"></i>' + escHtml(relTypeName(n.type)) +
+      ' · 全库关联 ' + fmtN(n.degree) + '</div>';
+    if (adj.length) {
+      h += '<div class="m-nodecard-sec">它连着的节点</div>';
+      adj.slice(0, 3).forEach(function (e) {
+        var o = REL.byId[e.id];
+        if (!o) return;
+        h += '<button type="button" class="m-nodecard-row" data-rel-node="' + escHtml(o.id) + '">' +
+          escHtml(o.label) + ' <em>' + escHtml(relTypeName(o.type)) + '</em></button>';
+      });
+    }
+    h += '<button type="button" class="m-nodecard-more" data-rel-scroll-detail="1">看全部关系和文档 ↓</button>';
+    el.innerHTML = h;
+    el.hidden = false;
+  }
+
   function renderMobile() {
     if (!mobileRoot) return;
     var view = currentView;
@@ -2089,6 +2528,7 @@
       html += '</div>';
     }
     if (mobileContent) mobileContent.innerHTML = html;
+    relRenderMobileNodeCard();
     needsRedraw = true;
   }
   if (mobileRoot) {
@@ -2110,10 +2550,16 @@
         var y = (evt.clientY - r.top) / r.height * MH;
         if (currentView === 'focus') {
           var hit = relNodeAt(x, y, true);
-          if (hit) relSelectNode(hit.id, { mobileScroll: true });
+          if (hit) relSelectNode(hit.id, { mobileScroll: false });
           return;
         }
         if (currentView !== 'overview') return;
+        var starHit = starNodeAt(x, y, true);
+        if (starHit) {
+          if (starHit.meta.kind === 'kpage') starCardOpen(starHit.meta);
+          else openGraphNode(starHit.meta.id, true);
+          return;
+        }
         var id = mobileClusterAt(x, y);
         if (id) openCluster(id, 'push');
       }
@@ -2163,6 +2609,14 @@
     var relReaderClose = document.getElementById('rel-reader-close');
     if (relReaderClose) relReaderClose.addEventListener('click', relCloseReader);
   }
+  var starCardEl = document.getElementById('star-card');
+  if (starCardEl) {
+    starCardEl.addEventListener('click', function (evt) {
+      if (evt.target === starCardEl) starCardClose();
+    });
+    var starCardCloseBtn = document.getElementById('star-card-close');
+    if (starCardCloseBtn) starCardCloseBtn.addEventListener('click', starCardClose);
+  }
   document.addEventListener('click', function (evt) {
     var t = evt.target;
     if (!t || !t.closest) return;
@@ -2186,8 +2640,14 @@
     if (nodeBtn) {
       evt.preventDefault();
       relSelectNode(nodeBtn.getAttribute('data-rel-node'), {
-        center: false, mobile: mobileGraphActive(), mobileScroll: mobileGraphActive()
+        center: false, mobile: mobileGraphActive(), mobileScroll: false
       });
+      return;
+    }
+    var detailBtn = t.closest('[data-rel-scroll-detail]');
+    if (detailBtn) {
+      evt.preventDefault();
+      if (mobileContent) mobileContent.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
       return;
     }
     var typeBtn = t.closest('[data-rel-type]');
@@ -2245,6 +2705,7 @@
     }
     if (evt.key === 'Escape') {
       if (REL.readerOpen) relCloseReader();
+      else if (starCardEl && !starCardEl.hidden) starCardClose();
       else if (REL.selectedId || REL.outside) relClearSelection({ scrollTop: true });
     }
   });
@@ -2330,6 +2791,9 @@
     }
     if (hoveredCluster && tagEls[hoveredCluster]) tagEls[hoveredCluster].classList.remove('is-hovered');
     hoverSource = null; hoveredCluster = null; hoveredDocKey = null;
+    STAR_HOVER = null;
+    hideRelTip();
+    starCardClose();
     if (view !== 'focus') { fanGhost = null; fanSwitchStart = 0; clusterSwitchFrom = null; }
     updateDocLinked();
     canvas.style.cursor = view === 'focus' ? 'grab' : '';
@@ -2397,6 +2861,9 @@
     measureFanTargets();
     sizeChart();
     needsRedraw = true;
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && REL.loaded) relPoll();
   });
 
   /* ── 控件 ─────────────────────────────────────────────────────────── */
@@ -2654,6 +3121,24 @@
         quality: quality, hover: hoverVals[id] || 0
       });
     });
+    if (STAR_HOVER && currentView === 'overview') {
+      var hc = s.clusters[STAR_HOVER.cluster], hg = BY_ID[STAR_HOVER.cluster].graph;
+      var hn = hg && hg.nodes && hg.nodes[STAR_HOVER.index];
+      if (hc && hn) {
+        var hx = hc.x + hn[0] * hc.scale, hy = hc.y + hn[1] * hc.scale;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,235,190,.92)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(hx, hy, 8 + 2.2 * Math.sin(motionTime * 4.2), 0, TAU);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,238,199,.22)';
+        ctx.beginPath();
+        ctx.arc(hx, hy, 15, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
 
     scene.drawCore(ctx, s.core.x, s.core.y, s.core.scale, motionTime, s.core.opacity, coreFlare);
   }
@@ -2842,6 +3327,7 @@
         legend: legend,
         focus: focus,
         topics: topicRows,
+        kpagesRaw: (kp.pages || []).slice(),
         docs: docData,
         activity: activity,
         activityLabels: activityLabels,
@@ -3007,7 +3493,13 @@
                   total: REL.search.total, items: REL.search.items.length, error: REL.search.error },
         outside: REL.outside ? REL.outside.id : null,
         docs: Object.keys(REL.docs).length,
-        mobileLimit: REL.display.mobile ? REL.display.mobile.nodes.length : 0
+        mobileLimit: REL.display.mobile ? REL.display.mobile.nodes.length : 0,
+        sig: REL.sig, lastSync: REL.lastSync,
+        growth: REL.growth ? { nodes: REL.growth.nodes.length, links: REL.growth.links.length } : null,
+        overview: CARD_IDS.map(function (id) {
+          var g = BY_ID[id].graph;
+          return { id: id, nodes: g.meta ? g.meta.length : 0, edges: g.edges ? g.edges.length : 0 };
+        })
       };
     },
     relPoint: function (id, mobile) {
@@ -3017,6 +3509,14 @@
       return { x: p.x, y: p.y, r: relNodeRadius(n, !!mobile), label: n.label };
     },
     relSelect: function (id) { relSelectNode(id, { center: true }); },
+    starPoint: function (cluster, index, mobile) {
+      var st = mobile ? mState : state;
+      var c = st && st.clusters[cluster], g = BY_ID[cluster] && BY_ID[cluster].graph;
+      var n = g && g.nodes && g.nodes[index];
+      if (!c || !n) return null;
+      var meta = g.meta && g.meta[index];
+      return { x: c.x + n[0] * c.scale, y: c.y + n[1] * c.scale, meta: meta || null, scale: c.scale };
+    },
     scene: scene
   };
 

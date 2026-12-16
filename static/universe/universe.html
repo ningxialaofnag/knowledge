@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>知识中枢 · 知识星图</title>
 <link rel="stylesheet" href="ui.css">
-<link rel="stylesheet" href="focus.css?v=20261216d">
-<link rel="stylesheet" href="legibility.css?v=20261215a">
+<link rel="stylesheet" href="focus.css?v=20261216e">
+<link rel="stylesheet" href="legibility.css?v=20261216e">
 </head>
 <body class="view-overview is-booting" data-view="overview">
 <script>
@@ -75,6 +75,7 @@
     <button class="ctrl" id="panel-toggle" type="button" aria-controls="insight-panel" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M14 5v14M7 9h4M7 12h4"/></svg>观测侧栏 Panels</button>
     <button class="ctrl" id="sources" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg>数据来源 Sources</button>
   </div>
+  <div class="rel-tip" id="rel-tip" hidden></div>
 
   <!-- L0 · 宏观：只有核心、引力轨道、五个星团。没有固定连梁。 -->
   <section class="view-pane view-overview" data-pane="overview" aria-label="知识宇宙总览">
@@ -103,7 +104,7 @@
       <div class="eyebrow"><i></i>L1 · 真实关系图谱<em>REALITY</em></div>
       <h1>每一条线，<br>都有来处。</h1>
       <p class="rel-summary" id="rel-summary">正在读取知识图谱…</p>
-      <div class="rel-hint"><i></i>拖动平移 · 滚轮缩放 · 点节点看它连着谁</div>
+      <div class="rel-hint"><i></i>拖动平移 · 滚轮缩放 · 点节点看它连着谁 · 每 30 秒自动同步</div>
     </div>
     <aside class="rel-panel" id="rel-panel" aria-label="节点关系详情">
       <div class="rel-searchbox">
@@ -112,8 +113,7 @@
       </div>
       <div class="rel-body" id="rel-body" aria-live="polite"></div>
     </aside>
-    <div class="rel-tip" id="rel-tip" hidden></div>
-    <div class="rel-foot"><button type="button" id="rel-reset">重置视图</button><em>节点与连线均来自实时知识图谱</em></div>
+    <div class="rel-foot"><button type="button" id="rel-reset">重置视图</button><span class="rel-live" id="rel-live"></span></div>
   </section>
 
   <!-- L2 · 星团内部：文档粒子从同一个星团中析出，而不是换一张页面。 -->
@@ -210,8 +210,19 @@
     <canvas id="m-space" role="img" aria-label="五个星团围绕核心的知识星图"></canvas>
     <div class="m-graph-kicker" id="m-graph-kicker" aria-hidden="true"></div>
     <div class="m-tags" id="m-tags"></div>
+    <div class="m-nodecard" id="m-nodecard" hidden></div>
   </section>
   <div class="m-content" id="m-content"></div>
+</div>
+
+<div class="star-card" id="star-card" hidden role="dialog" aria-modal="true" aria-label="知识页详情">
+  <div class="star-card-box">
+    <div class="star-card-head">
+      <b id="star-card-title">知识页</b>
+      <button id="star-card-close" type="button" aria-label="关闭知识页详情">关闭</button>
+    </div>
+    <div class="star-card-body" id="star-card-body"></div>
+  </div>
 </div>
 
 <div class="rel-reader" id="rel-reader" hidden role="dialog" aria-modal="true" aria-label="文档阅读">
@@ -227,6 +238,6 @@
 
 <script src="clusters.js"></script>
 <script src="motion-kit.js"></script>
-<script src="universe.js?v=20261216d"></script>
+<script src="universe.js?v=20261216e"></script>
 </body>
 </html>
