@@ -1,5 +1,34 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-16 19:05**（运行版本 0.0.91；已合入 NAS 磁盘体检按序列号认盘修复）　｜　写单原因：整点巡检发现 NAS 已收工（`handoff-lead-20261216-1848`）
+更新时间：**2026-12-16 19:10**（已发布 0.0.92）　｜　写单原因：整点巡检发现 NAS 已收工（`handoff-lead-20261216-1848`）
+
+## 2026-12-16 19:10 合入 NAS 磁盘体检修复（S-163 / S-164），发布 0.0.92
+
+**来源与合流**：NAS（KFNAS）`master` = `62d0d8b`（2 个提交，工作区干净，HEAD 有
+`handoff-lead-20261216-1848`），经 `nas-import` 合入主线 `sync-055`（合并提交 `77fa543`）。
+唯一冲突在 `docs/HANDOFF.md`，两侧内容都保留；本轮 NAS 未改 `config.py` / `CHANGELOG.md`。
+版本 0.0.91 → **0.0.92**（NAS 当前运行仍显示 0.0.90，属其本机旧版本，需 NAS 侧自行 `--ff-only` 拉取）。
+
+**这一版改了什么**（NAS 提交 `19dc9e5`、`62d0d8b`）：
+- `tools/disk_health.py` 不再写死 `sda` / `sdb..sdg`：按 `/`、`/vol1` 挂载关系识别系统盘与数据盘
+  （`/vol1` 未挂载时用 `LVM2_member` 成员盘兜底）；快照记录 `serial` / `model`，跨快照按
+  **序列号**比 ICRC 增量；旧格式快照无序列号时不做跨盘对比并注明；`/vol1` 未挂载或未发现数据盘时
+  输出 WARN 提示。新增 `tests/test_disk_health.py`（7 项）。
+- 硬件记录（无代码改动）：换 SATA 线后 5 分钟压测（506.83GB）仍只在 `ata5.00`（AY2077896，
+  现 sdf）报 ICRC 18 / 链路重置 6（换线前 75/37，SMART 增量 +65→+6）；其余 5 盘零新增；
+  `/vol1` btrfs read/write/flush 0、corrupt 494；5 个已知坏块不会随换卡恢复（scrub csum=5）。
+  下一步把该盘换到卡上另一个口并重插供电，分清盘/卡口/供电（详见 `docs/ISSUES.md` S-163/S-164）。
+
+**本机验证**：
+- `./venv/bin/python tools/pycheck.py` → `OK：591 个文件，无语法错误、无未定义名字`；
+- `./venv/bin/python tests/test_disk_health.py` → `7 通过 / 0 失败`、`== DISK_HEALTH: OK ==`；
+- 本轮只改体检工具与测试，未改界面，无需重截截图 / 无需 `tools/ui/audit.py`。
+
+**发版证据**：
+- 包：`dist/kb-agent_0.0.92_all.fpk`（77M）、`dist/知识中枢-0.0.92-macOS.dmg`（29M）。
+- 提交：`77fa543`（合并）、`6e3792b`（版本/CHANGELOG）→ tag `v0.0.92`；gitee/main 与 gh/main 均为 `6e3792b`。
+- 发行版：GitHub id=`484658341`、Gitee id=`1463065`，两边各 2 个附件（29.3MB dmg / 76.5MB fpk）。
+- 下载页 `docs/下载.md` 已重生成：最新 `0.0.92`；历史保留 0.0.91 / 0.0.86 / …。
+- NAS 侧：按巡检规矩不登录修改；NAS 要自己拉取后才会显示 0.0.92。
 
 ## 2026-12-16 16:12 合入 NAS 真实关系图（0.0.86–0.0.90），统一发布 0.0.91
 
