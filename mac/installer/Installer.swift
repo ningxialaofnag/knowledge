@@ -246,12 +246,18 @@ final class Model: ObservableObject {
     // ---------- 启动 ----------
     func bootstrap() {
         busy = true
-        if FileManager.default.fileExists(atPath: KB.installSH) {
-            finishBootstrap()
-            return
-        }
-        guard let payload = Bundle.main.resourceURL?.appendingPathComponent("payload").path,
-              FileManager.default.fileExists(atPath: payload) else {
+        let wasInstalled = FileManager.default.fileExists(atPath: KB.installSH)
+        let payload = Bundle.main.resourceURL?.appendingPathComponent("payload").path
+        // 老实现：只要 KB.installSH 在就直接跳过，导致「升级」时新包里的代码永远铺不进去，
+        // 0.0.51 装过的人再开 0.0.85 安装器也还是 0.0.51（文档里的升级路径因此不成立）。
+        // 现在不论首装还是升级都铺一遍：打包时 payload 已排除 data/sources/logs/exports/
+        // shots/runtime/models/venv 等数据与运行时目录，只替换程序代码；升级后再把
+        // ~/Applications/知识中枢.app 的启动壳与 Info.plist 版本号一起刷新。
+        guard let payloadPath = payload, FileManager.default.fileExists(atPath: payloadPath) else {
+            if wasInstalled {
+                finishBootstrap()
+                return
+            }
             summary = "安装包里的程序文件不见了，请重新下载安装包。"
             busy = false
             return
@@ -259,12 +265,17 @@ final class Model: ObservableObject {
         DispatchQueue.global().async {
             try? FileManager.default.createDirectory(atPath: KB.support, withIntermediateDirectories: true)
             let r = CommandRunner()
-            let code = r.run("/usr/bin/ditto", [payload, KB.support], cwd: nil) { _ in }
+            let code = r.run("/usr/bin/ditto", [payloadPath, KB.support], cwd: nil) { _ in }
             DispatchQueue.main.async {
                 if code != 0 {
                     self.summary = "展开程序文件失败（ditto 退出码 \(code)）。"
                     self.busy = false
                 } else {
+                    if wasInstalled && !Self.writeLauncherFile(root: KB.support) {
+                        self.summary = "程序文件已展开，但刷新「知识中枢.app」启动器失败。"
+                        self.busy = false
+                        return
+                    }
                     self.finishBootstrap()
                 }
             }
