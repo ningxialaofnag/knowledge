@@ -1483,12 +1483,15 @@
     REL.types = types; REL.counts = counts; REL.meta = d.meta || {};
     REL.maxDeg = maxDeg; REL.maxW = maxW;
     REL.minX = ext.minX; REL.maxX = ext.maxX; REL.minY = ext.minY; REL.maxY = ext.maxY;
-    var pulsesAll = links.slice().sort(function (a, b) { return b.w - a.w; }).slice(0, 180);
+    var pulsesAll = links.slice().sort(function (a, b) { return b.w - a.w; }).slice(0, 90);
+    var glowSet = {};
+    sorted.slice(0, 380).forEach(function (n) { glowSet[n.id] = 1; });
+    REL.glowSet = glowSet;
     REL.display = {
       desktop: { nodes: nodes, links: links, pulses: pulsesAll },
       mobile: {
         nodes: mobileNodes, links: mobileLinks,
-        pulses: pulsesAll.filter(function (e) { return mobileSet[e.from] && mobileSet[e.to]; }).slice(0, 70)
+        pulses: pulsesAll.filter(function (e) { return mobileSet[e.from] && mobileSet[e.to]; }).slice(0, 40)
       }
     };
     REL.hubs.desktop = sorted.slice(0, 48).map(function (n) { return n.id; });
@@ -2055,6 +2058,7 @@
       if (focusNode) ga = (gn.id === focusId || nbr[gn.id]) ? 1 : .085;
       else if (hasTypeFocus) ga = REL.typeFocus.indexOf(gn.type) >= 0 ? 1 : .13;
       if (ga < .32) continue;
+      if (!mobile && !focusNode && !hasTypeFocus && REL.glowSet && !REL.glowSet[gn.id]) continue;
       var grr = relNodeRadius(gn, mobile);
       var gcol = relTypeColor(gn.type);
       var gspr = relGlowSprite(gcol);
