@@ -23,6 +23,9 @@
   `matrix.py --widths 390,768,1440` 0 个问题。Playwright 390×844：overview `labels=5`
   （主题星系 23）、focus `labels=1`（主题星系 23 个）、library `labels=7`
   （项目管理 3,393 篇…文档库 5,818 篇），320×568 无横向滚动、console/pageerror 0。
+- 已提交 `713bc19`、已重启；`/api/version` 为 `0.0.85 / 713bc19`。重启后从主站
+  `?page=nebula` 的 iframe 再测 390×844：overview `labels=5`（主题星系 23）、
+  「对话」聚焦 `labels=1`（对话记录 18,924 条）、library `labels=7`，console/pageerror 0，无横向滚动。
 - 边界：手机画布的聚焦档只标星团名，9 条样本明细仍在图下列表；文档档按 6 个聚合业务域标注
   （与图下列表一致），31 个原始分类不逐一标注，否则 360px 宽会重叠。桌面 L2 文档星体不动。
 
