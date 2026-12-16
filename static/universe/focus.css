@@ -358,6 +358,31 @@ html.embed .primary-nav { top: 10px; }
   }
   .m-ctag:active { background: rgba(255, 226, 170, .14); }
   .m-ctag .m-cdot { width: 6px; height: 6px; }
+  /* 聚焦 / 文档页星图上的文字标签。没有这些字，画布只剩抽象星座。 */
+  .m-gtag {
+    position: absolute; transform: translate(-50%, -50%);
+    display: inline-flex; align-items: center; gap: 5px;
+    max-width: 132px; padding: 6px 10px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .10);
+    background: rgba(4, 5, 6, .78);
+    color: rgba(250, 246, 236, .92);
+    font: 11px/1.15 var(--sans); letter-spacing: .01em; white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .38);
+    pointer-events: none;
+  }
+  .m-gtag b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  .m-gtag em {
+    flex: 0 0 auto; font-style: normal; font-size: 10px;
+    color: rgba(242, 209, 138, .82); white-space: nowrap;
+  }
+  .m-gtag .m-cdot { width: 6px; height: 6px; flex: 0 0 auto; }
+  .m-gtag-focus { border-color: rgba(255, 226, 170, .18); background: rgba(4, 5, 6, .86); }
+  .m-gtag-doc { max-width: 108px; padding: 4px 8px; font-size: 10px; }
+  .m-gtag-cluster {
+    border-color: rgba(242, 209, 138, .22);
+    background: rgba(4, 5, 6, .88);
+    font-size: 12px;
+  }
   .m-tabs {
     position: sticky; top: 0; z-index: 5;
     display: flex; gap: 6px; padding: 5px;
