@@ -13,7 +13,7 @@
 ## 它现在是什么样
 
 - **仓库首页**：[README](../README.md) —— 一页说清它解决什么问题、做到什么程度、走什么技术路线，带 10 张真实界面截图。
-- **界面截图**：[docs/screenshots/](screenshots/)（0.0.83 本机演示库 5 篇测试文档现跑，含知识宇宙总览 / 图谱 / 文档视图，不是效果图）与 [docs/mac/](mac/)（安装器实拍）。
+- **界面截图**：[docs/screenshots/](screenshots/)（0.0.85 本机演示库 5 篇测试文档现跑，含知识宇宙总览 / 图谱 / 文档视图，不是效果图）与 [docs/mac/](mac/)（安装器实拍）。
 - **更新日志**：[CHANGELOG.md](../CHANGELOG.md) —— 每个公开版本改了什么。
 - **当前状态与下一步**：[HANDOFF.md](HANDOFF.md) —— 最后更新时间、已验收的证据、还没解决的问题。
 - **问题台账**：[ISSUES.md](ISSUES.md)。

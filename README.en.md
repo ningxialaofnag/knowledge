@@ -93,7 +93,7 @@ over library evidence, and disagreements are surfaced instead of smoothed over.
 
 ## Screenshots
 
-Real screenshots of 0.0.83 running on a local demo library (5 test documents) — not mockups.
+Real screenshots of 0.0.85 running on a local demo library (5 test documents) — not mockups.
 The whole app uses the same deep-space warm-gold theme, larger menus and the new Knowledge Universe.
 
 | View | |
