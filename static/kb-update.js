@@ -1,6 +1,7 @@
 /* 知识中枢 · 自动升级入口（主站 / 办公助手共用，不依赖任何页面自己的 JS 全局）
  *
- * 检查由后端后台线程每 10 分钟做一次；本脚本只读取状态并触发检查/升级。
+ * 检查由后端后台线程在启动后和每天各做一次；本脚本只读取状态，
+ * 或由用户点“检查更新”时才触发检查。
  * 发现新版本后按钮变金色；点开面板可以立即升级或关闭自动升级。
  */
 (function () {
@@ -27,7 +28,6 @@
   var disconnected = false;
   var lastActive = false;
   var booted = false;
-  var bootCheckTried = false;
   var applying = false;
 
   function resolveBase() {
@@ -330,7 +330,7 @@
     if (chk.checked_at_text || chk.error) {
       var meta = [];
       if (chk.checked_at_text) meta.push('上次检查 ' + chk.checked_at_text);
-      if (data.check_interval_seconds) meta.push('每 ' + Math.round(data.check_interval_seconds / 60) + ' 分钟自动检查');
+      if (data.check_interval_seconds) meta.push(intervalLabel(data.check_interval_seconds) + '自动检查');
       if (chk.latest_tag) meta.push('来源 Gitee · ' + chk.latest_tag);
       if (meta.length) html += '<div class="kbu-meta">' + esc(meta.join(' · ')) + '</div>';
     }
@@ -515,6 +515,18 @@
     return 60000;
   }
 
+  function intervalLabel(sec) {
+    sec = Number(sec) || 0;
+    if (sec >= 86400 && sec % 86400 === 0) {
+      return sec === 86400 ? '每天' : '每 ' + (sec / 86400) + ' 天';
+    }
+    if (sec >= 3600 && sec % 3600 === 0) {
+      return sec === 3600 ? '每小时' : '每 ' + (sec / 3600) + ' 小时';
+    }
+    if (sec >= 60) return '每 ' + Math.round(sec / 60) + ' 分钟';
+    return '每 ' + sec + ' 秒';
+  }
+
   function schedule(ms) {
     clearTimeout(timer);
     timer = setTimeout(function () { refresh(); }, ms);
@@ -531,19 +543,6 @@
       actionError = '';
       renderEntry();
       if (modalOpen) renderModal(false);
-      // 页面打开时若状态已超过 1 分钟，顺手踢一次 Gitee 检查；本页只踢一次。
-      // 已知有更新时不踢，避免把金色按钮暂时切回“检查中”。
-      if (!bootCheckTried && data && !isActive(operation()) &&
-          check().state !== 'checking' && check().state !== 'unsupported' &&
-          !check().update_available) {
-        var lastAttempt = Math.max(Number(check().last_attempt_at || 0),
-                                   Number(check().checked_at || 0));
-        var nowSec = Number(data.now || (Date.now() / 1000));
-        if (!lastAttempt || nowSec - lastAttempt > 60) {
-          bootCheckTried = true;
-          doCheck();
-        }
-      }
     } catch (e) {
       disconnected = true;
       if (modalOpen) renderModal(false);

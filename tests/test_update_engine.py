@@ -156,6 +156,10 @@ class UpdateEngineTest(unittest.TestCase):
         s = ue.set_auto_apply(False, self.data)
         self.assertFalse(s['auto_apply'])
 
+    def test_default_check_interval_is_daily(self):
+        # 后台默认：启动后首查一次，之后每天一次；页面打开不再额外触发。
+        self.assertEqual(ue.CHECK_INTERVAL, 86400)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
