@@ -3358,3 +3358,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 新增 `static/cosmos-theme.css`（主站）与 `cosmos-agent.css` / `cosmos-extlib.css` / `cosmos-env.css`，把主站与三个子页统一为近黑底、暖白字、金色主按钮、发丝线玻璃卡片、衬线标题；原 CSS 中蓝/紫颜色按色相统一换成暖金系，语义绿/黄/红保留；左菜单 13.5→15.5px、子菜单 11.5→13.5px、顶栏标题 22px 衬线；办公助手会话 13→14px。星图只加 `static/universe/legibility.css` 并在 `fitStage` 里写 `--ui-scale`，让导航/控制条/观测侧栏字号按舞台缩放反向放大，星团、轨道、光丝、文档星体的坐标与 canvas 绘制未改。应用图标、PWA 主题色同步暖金。 |
 | 证据 | `tools/ui/audit.py --quick`（12 页 × 6 档）末行 `== FAIL: 0 ==`；`tools/ui/audit.py --pages nebula` 全 17 档（320×568~1920×1080）`== FAIL: 0 ==`；最终重启后 `--quick --pages dash,agent,nebula` → `== FAIL: 0 ==`；本机实测字号：`.nav-item` 15.5px、`.nav-sub-item` 13.5px、`.top-title h1` 22px；星图 0.822 倍舞台下导航中文 13px、控制条 11.5px、观测侧栏 11.5px；`/api/about` 与 `/health` 均 0.0.81；manifest `theme_color=#030303 / background_color=#050505`；`tools/pycheck.py` 576 文件 OK；四个 KPI 卡 padding 均为 18px 20px 16px。 |
 | 状态 | 已修（0.0.81，F1；重启后实测） |
+
+## 2026-12-16 18:25 换 M.2→SATA 卡（未换线）后仍报错，只集中在一块盘（S-163）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-163 |
+| 现象 | 用户只换了 M.2→SATA 卡、没换 SATA 线。开机后 6 块数据盘全识别、`/vol1` 自动挂载；但开机 2 分钟内 `ata5.00`（sdd，序列号 AY2077896，即原 sdg）仍报 `ICRC ABRT` 15 次、链路重置 6 次。5 分钟 6 盘 × 8 路 O_DIRECT 压测后内核 ICRC 90 次、链路重置 43 次，仍只在 sdd；该盘 ICRC 累计 5065→5136。其余 5 块数据盘零新增（181 / 25 / 1403 / 162 / 3），系统盘 0。 |
+| 根因 | ①新卡在 `lspci` 仍是 ASM1166 rev02；报错只落在原来 ICRC 累计最高的那一块盘上，说明换卡没有解决这条链路（未换的 SATA 线、该卡口或盘端/盘本身）。②`tools/disk_health.py` 原先写死系统盘 sda、数据盘 sdb..sdg；这次换卡后系统盘变 sdb、原 sdg 变 sdd，导致它把增量错算成 sda+181 / sdc+22 / sdd+5046 / sde+1241。 |
+| 修法 | ①`tools/disk_health.py` 改为按 `/` 与 `/vol1` 挂载关系识别系统盘/数据盘（`/vol1` 未挂载时用非系统盘的 LVM2_member 分区兜底）；快照记录 `serial`/`model`，跨快照按序列号认盘（旧快照无序列号就不再按盘符乱比）；新增 `tests/test_disk_health.py`。②硬件：先换 sdd（AY2077896）这根 SATA 线再压测；仍报则换扩展卡另一个口或对调盘位，分清线、卡口、盘。 |
+| 证据 | `lspci` ASM1166 [1b21:1166] rev02；6 条链路 `SATA link up 6.0 Gbps`；`pvs` 6 个 PV 全在，`/vol1` rw 挂载；`dmesg` 18:15:58–18:16:19 仅 `ata5.00` ICRC 15 次 / 重置 6 次，压测后 90 / 43；压测 5 分钟共读 521.71 GB，sdd 仅 40.8 GB（其余盘 54–123 GB，被重置拖慢）；`btrfs device stats /vol1` read/write/flush 0、corruption_errs 494（未增，上次 scrub 仍是 csum=5 / Uncorrectable=5）；`tests/test_disk_health.py` 7 通过 / 0 失败；真实运行盘识别为 sda/sdc/sdd/sde/sdf/sdg；`pycheck` OK 583 文件；`disk_health.py --log` 新快照已按序列号写入。盘符新旧对应（按序列号/ICRC）：sda=旧sdb、sdc=旧sdd、sdd=旧sdg、sde=旧sdf、sdf=旧sde、sdg=旧sdc，系统盘 sdb=旧sda。 |
+| 状态 | 监控已修；硬件未解决（等换该盘 SATA 线再压测） |
