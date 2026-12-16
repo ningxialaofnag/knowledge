@@ -8,7 +8,7 @@
 现在不再预先放占位点：
   · 文档节点只在 night_worker 真正抽取成功时才建；
   · 去重/改名后的对账由 graph_tools.reconcile_sources 每批编译开始时自动做；
-  · 想让还没编译的文档尽快进图谱，靠的是全天增量编译（night_run.sh），不是回填。
+  · 2026-12-16 起默认只在夜间窗口编译，新文档在窗口内由 night_run.sh 处理；不是回填。
 保留这个文件只为给老文档一个交代；运行它不会有任何效果。
 """
 import sys
@@ -16,7 +16,7 @@ import sys
 
 def main():
     print('graph_backfill.py 已停用：不再往图谱里放没有抽取结果的占位点。'
-          '文档会在 night_worker 编译成功时自动建节点（白天、夜间都在跑）。')
+          '文档会在夜间窗口内由 night_worker 编译成功后自动建节点。')
     return 0
 
 

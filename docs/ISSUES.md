@@ -3379,4 +3379,81 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 根因 | 报错盘在旧卡（旧 sdg，ata7）→ 新卡（sdd，ata5）→ 换线后（sdf，ata5）始终只有它报错。换线后错误量明显下降（同条件 5 分钟压测：内核 ICRC 75→18、链路重置 37→6；该盘 SMART ICRC 增量 +65→+6），但没有消失。线已换、卡已换，剩下最可疑的是这块 SSD 本身（SATA PHY/接口）或其供电插头/座，也可能是当前这个卡口。 |
 | 修法 | ①硬件下一步（待用户）：把这块盘换到卡上另一个口（与健康盘对调线/口），并重插供电；若报错跟着盘走→盘的问题；若留在原口→卡口/线；必要时更换该盘。②软件：`tools/disk_health.py` 已按序列号认盘（本轮 sdf=AY2077896，系统盘 sdc），无需再改。 |
 | 证据 | 开机 `dmesg` 0 ICRC / 0 reset；压测 5 分钟共读 506.83 GB、各盘 8 线程、应用层 errors=0；压测后 `dmesg` ICRC 18 / 链路重置 6，最后一条 18:47:13 在 `ata5.00`；`smartctl -l sataphy`：sdf 5143，其余 sda 25、sdb 1403、sdd 181、sde 3、sdg 162、系统盘 sdc 0；`/vol1` read/write/flush 0、corruption_errs 494 未增；`tools/disk_health.py` 末行 `== DISK: WARN ==`；原始结果 `logs/disk-stress-20261216-2.json`。 |
-| 状态 | 部分改善，未解决（线已换、卡已换；聚焦该盘/供电/卡口，下次物理隔离后复测） |
+| 状态 | 部分改善，未解决；19:00 复测仍报，见 S-165 |
+
+## 2026-12-16 19:00 再次复测：45 秒就报，仍是同一块盘（S-165）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-165 |
+| 现象 | 用户再次关机重启后复测。开机 `dmesg` 0 ICRC / 0 reset；但按 18:42 同条件开压测，45 秒内 `ata5.00` 就报 ICRC 13 次、链路重置 1 次；目标盘（序列号 AY2077896，现在 sde）SMART ICRC 5143→5144（+1），其余 5 盘零新增。已提前停止压测，未跑满 5 分钟。 |
+| 根因 | 按序列号看，接口分配与 18:42 那次完全相同：AY2077896 仍在 ata5（sde），其余盘也都在原接口；本次开机后没有观察到换口。换线后只跑 45 秒就复现 `ata5.00` ICRC/重置，说明这根线/换卡没有解决，故障仍在同一盘的同一条链路上。 |
+| 修法 | 未再做软件改动。用户若不再试物理隔离，将拔掉该盘；**注意 `/vol1` 是 6 盘 LVM linear 拼一个 btrfs 单设备，拔掉任一块后 `/vol1` 不完整、无法正常挂载**（不是剩下 5 块还能用）。若还要最后试一次：把 AY2077896 与健康盘对调卡上接口 + 线并重插供电；报错跟盘走→换盘。 |
+| 证据 | 19:00:22 `disk_health`：开机 0 ICRC/0 reset、`/vol1` 正常；启动压测 45 秒后 `dmesg` 13 ICRC / 1 reset（19:00:52，`ata5.00`）；SMART ICRC：sde 5144，其余 sdb 25、sdc 181、sdd 1403、sdf 162、sdg 3；`/vol1` read/write/flush 0、corruption_errs 494 未增。 |
+| 状态 | 未解决；用户决定不拔盘，转软件修复，见 S-166 |
+
+## 2026-12-16 19:12 软件修复尝试：队列深度 1 无效；noncq 参数改到当前接口（S-166）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-166 |
+| 现象 | 用户决定不拔盘，要求尝试软件修复。目标盘 AY2077896 现为 sde（ata5）。把 SCSI `queue_depth` 从 32 设为 1（近似限并发）后立刻开同样压测：45 秒内内核 ICRC 从 13→15、链路重置 1→3，SMART ICRC 5144→5146；随后恢复 `queue_depth` 为 32。 |
+| 根因 | ①启动参数是 `libata.force=3.0G,7.00:noncq`，`7.00` 对应旧卡时期的 ata7（现在那块 AY2077936）；换卡后目标盘在 ata5，所以目标盘实际仍开着 NCQ（queue_depth 32）。②`libata.force=3.0G` 虽打印 FORCE 3.0G，链路仍协商 6.0Gbps（ASM1166 未按限制降速），速度限制这条路无效。③`queue_depth=1` 只是 SCSI 队列深度，不等于 ATA NCQ 关闭。 |
+| 修法 | 把启动参数改成 `libata.force=3.0G,5.00:noncq`（5.00 = 当前 ata5 / AY2077896）；`/etc/default/grub.bak.20261216-1912` 已备份，`update-grub` 成功，grub.cfg 第一项已含 `5.00:noncq`。需重启后生效。 |
+| 证据 | 设置/恢复 `queue_depth` 32→1→32；压测 45 秒内 ICRC 13→15、reset 1→3、sde ICRC 5144→5146；`sata_spd` 显示 link5=6.0Gbps 而 limit=3.0Gbps；boot dmesg 有 `ata5: FORCE: PHY spd limit set to 3.0Gbps` 随后 `ata5: SATA link up 6.0 Gbps`；grub.cfg 第一项含 `5.00:noncq`。另：`smartctl` 显示该盘 ATA Error Count 794、UDMA_CRC_Error_Count 0、SMART 自评 PASS。 |
+| 状态 | 重启后 NCQ 确实关闭（queue_depth=1）但仍报，见 S-167；软件手段基本用尽 |
+
+## 2026-12-16 19:20 重启验证：NCQ 真关掉后仍报错，软件修复到此为止（S-167）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-167 |
+| 现象 | 用户重启后，`/proc/cmdline` 已含 `libata.force=3.0G,5.00:noncq`；目标盘 AY2077896 这次是 sdg（ata5），`queue_depth=1`，确认 NCQ 已关。但开机 42 秒（19:15:22）就又出现 `ata5.00` ICRC 2 次、链路重置 2 次；再开同条件压测 45 秒，累计到 ICRC 4 次、重置 4 次；该盘 SMART ICRC 5148→5150（+2），ATA Error Count 794→795。其余 5 盘零新增，已提前停止压测。 |
+| 根因 | 已经排除：更换 M.2 扩展卡（仍 ASM1166）、只换目标盘的 SATA 数据线、SATA LPM 已是 max_performance、PCIe ASPM 已 off、NCQ 真关闭（queue_depth=1 由启动参数生效）。另：全局 `libata.force=3.0G` 虽打印 `ata5: FORCE: PHY spd limit set to 3.0Gbps`，ASM1166 仍以 6.0Gbps 链路运行，限速不生效。错误始终只跟着 AY2077896 这块盘走 → 更像这块 SSD 自身的 SATA 接口/控制芯片问题，软件设置改不了。 |
+| 修法 | 未再做改动。当前保留修正后的启动参数（`5.00:noncq`，等价把原来错绑在旧接口的 NCQ 关闭设置对回本次报错盘）；原配置备份 `/etc/default/grub.bak.20261216-1912`，如需恢复可还原后 `update-grub`。未做固件刷新（无可靠官方来源/工具，风险高）。 |
+| 证据 | 本次启动 cmdline 含 `5.00:noncq`；`sdg`=AY2077896、queue_depth=1；`dmesg` 19:15:22 ICRC 2 / reset 2，压测后 4/4；`smartctl -l sataphy /dev/sdg` 累计 5150，其余盘 1403/3/162/25/181（系统盘 sde=0）；`ATA Error Count: 795`；`/vol1` read/write/flush 0、corruption_errs 494 未增；停止压测后无新增错误。 |
+| 状态 | 软件修复失败；用户决定不拔盘、不换硬件，带病继续用；体检基线已于 19:31 重记（目标盘 ICRC 5150），盘内 ICRC/ATA 错误日志保留；不再反复压测 |
+
+## 2026-12-16 21:52 飞牛 Web 版 WorkBuddy 产物无法预览/下载：已修（S-168）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-168 |
+| 现象 | 远程浏览器打开 WorkBuddy：docx 预览空白、PNG/HTML 查看器 502、下载失败；预览菜单「另存为」灰，点「用新窗口打开/打开文件夹」报错。手机端可下载。 |
+| 根因 | ①预览页使用 NAS 本机回环：office 预览 `127.0.0.1:39099`（editor_sdk），miora 查看器 `127.0.0.1:<动态端口>`；远程浏览器访问不到，与文件权限无关。②Web 产物没有 Electron 的另存为/原生文件夹能力，菜单被禁用或 RPC 无 handler。③miora 的 `assetsBase` 被误加 token 查询串；代理又把上游 Transfer-Encoding 和新建的 Content-Length 同时回传，导致 502。④静态查看器端口懒启动，iframe 首个请求会抢跑。 |
+| 修法 | `adapter/server.mjs`：为 editor_sdk 和 miora static-html 增加代理；按 WS Host 把 127 预览地址改为 `http://<host>:28471`；注入 crypto.randomUUID/secure-context polyfill；static-html 仅 viewer `.html` 加 token，assetsBase 不加；去掉 hop-by-hop 响应头；首次静态端口等待；补齐受 token 保护的 `/_wb/fs/download`，目录查看器复用已有 `/fs/list`。`adapter/shim.js`：预览头部加下载按钮；启用「另存为」并接管为下载；「用新窗口打开」改为浏览器新标签；「打开文件夹」改用自建只读目录查看器；目录内文件点击下载；给预览 iframe 补 allow。 |
+| 证据 | LAN 实测：docx 预览、PNG（miora）预览正常；头部下载和「另存为」都下载成功，docx SHA-256 与 NAS 源文件一致（`c08d7a...`）；「用新窗口打开」正常；「打开文件夹」能列出 1 目录/14 文件；`node --check server.mjs/shim.js` 通过。通过 `/app/workbuddy` 网关 WS 路径（unix socket，Host 192.168.1.18:5666）调用 `docs:getPreviewUrl` 和 `staticHtml:resolveMioraViewer`，返回均为 `http://192.168.1.18:28471/...` 且 assetsBase 无 token；日志里真实网关会话 Host 为 `192.168.1.18:28471`。 |
+| 版本 | 界面/飞牛打包修订号 `5.11.0`；实际 Linux runtime 已是 `5.11.8.45417984`，内置 Linux 更新接口返回 5.11.8（当前官方 Linux 最新）。社区帖原版 fpk 也是 5.11.0；论坛另有用户自行重打包的 5.12.3 fpk（百度网盘，非官方）未安装。 |
+| 状态 | 已修复并安装，WorkBuddy 已重启；浏览器需刷新/从飞牛桌面重开。Hnas 未动（本机连不到 Hnas.local），同版本可移植但需先比对 adapter；以后重装/升级 fpk 会覆盖这两个 adapter 文件。 |
+
+## 2026-12-16 21:46 WorkBuddy 速度慢排查（S-169，未改配置）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-169 |
+| 现象 | 用户反馈手机和 WebUI 的 WorkBuddy 都慢，WebUI 页面/预览也偶发慢。 |
+| 排查 | 同一时刻 NAS load average 11.24；`night_worker.py` 约 283% CPU、knowledgehub `app.py` 约 19%、DSH web 约 120%、WorkBuddy daemon 约 28–40%（启动时 80–90%，RSS 0.4–0.7GB）。对 `www.workbuddy.cn` 的 HTTPS TTFB 约 0.24–0.31s；本机 models.json 当前模型 DeepSeek-V4.1-Flash，reasoning 默认 high。 |
+| 结论 | WebUI 侧存在明显本机 CPU 竞争（知识中枢夜间任务）；手机/WebUI 同时慢更可能是模型/账号/上游，不能由 NAS 负载单独解释。本次文件/权限问题与慢无关。 |
+| 状态 | 仅排查，未停后台任务、未改模型/账号；待用户决定是否给 `night_worker.py` 限核/降优先级或改用低思考模型。 |
+
+## 2026-12-16 22:20 文档编译白天停（S-170）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-170 |
+| 现象 | 用户看到 21:46 NAS load 11.24/8 核，问白天是否也跑知识中枢夜间任务；查当前 `night_run.sh` 默认 `KB_DAY_COMPILE=1`，窗口外仍每 6 分钟跑 12 篇小批（不跑 OCR），设置页也写「窗口外轻轻跑」。 |
+| 根因 | 12-07 按当时要求改为全天候：白天增量默认打开，且 `KICK_MODE` 会绕过白天守卫；设置页、体检和设计文档都按全天候写。 |
+| 修法 | `night_run.sh` 默认 `DAY_COMPILE=0`；夜间窗口外提前退出（在 compact_db 之前），常驻进程跨到窗口外也退出，上传信号模式同样不绕过；`KB_DAY_COMPILE=1` 可临时恢复。设置页文案改「窗口内全速，窗口外不编译」；`doctor.py` 窗口外不再报误导的「白天增量在跑/没在动」；设计文档同步。其余入库、补知识页、对话同步等轻量守护未改。 |
+| 证据 | `bash -n`、`py_compile` 通过；隔离目录 + 假时钟 10:00 运行新脚本：`[PAUSE] 不在夜间窗口(18:00-08:30)，白天不编译；积压文档留到窗口内`，未执行 compact_db/night_worker。22:20 KB 应用重启后 `/api/version` = 0.0.93 / `6bd95e2`；22:30 新 `night_run.sh` 进程日志 `[START] 知识编译循环启动 窗口=18:00-08:30 夜间批=30 白天增量=0 白天批=12`，子进程 `night_worker.py 30 60`；完整 `tools/ui/audit.py` 于 22:37 结束、末行 `== FAIL: 0 ==`。 |
+| 状态 | 已确认并上线：白天停文档编译；夜间窗口（18:00–08:30）内仍全速。其余入库、补知识页、对话同步等轻量守护未改。 |
+
+## 2026-12-16 22:35 WorkBuddy 5.12.3 升级包来源核验（S-171，未安装）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-171 |
+| 现象 | 用户想升到 5.12.3 与手机端配套，要求先核来源与效果；同时强调不能丢 MCP、知识中枢对接/对话同步等已有工作，不能卸载重装。 |
+| 核验 | 官方 Linux 更新接口的版本索引（镜像更新到 2026-12-15）最新仍是 `5.11.8.45417984`；官方历史页 5.12.3（2026-12-03）只有 macOS/Windows。飞牛社区帖的正式包是 5.11.0；帖内 `tt****mel` 的百度分享「workbuddy飞牛修复版」含 `WorkBuddy_5.12.3-rebootfix5-x86_64.fpk`（461.3MB，修改 2026-12-02 20:37）、`WorkBuddy_5.11.8-gw_x86_64_fixed_20261128.fpk`（462.7MB）和修复说明。5.12.3 包修改时间早于官方 5.12.3 发布日，名称也不带 `gw`。 |
+| 结论 | 这个 5.12.3 fpk 是社区个人重打包，不是腾讯官方包，也没有官方签名/来源可核；官方目前没有 Linux 5.12.3。百度网盘对 >50MB 文件不提供网页下载（要求客户端），夸克分享要登录，因此本轮未取得文件，无法拆包验证来源、也无法做隔离测试。**未安装、未卸载**；当前 WorkBuddy 5.11.8-gw 与全部 MCP、知识中枢同步、对话数据未动。 |
+| 下一步 | 若要继续核：需用户把该 fpk 放到 NAS（或给出可直链）。先在隔离副本里做：备份 app/adapter 与 `.workbuddy` 配置（不删会话/MCP/知识中枢 cron）→ 拆包核对 manifest 和实际内核 → 对比 adapter 补丁 → 验证聊天、MCP、知识中枢对话同步、文件预览下载、网关 → 全过才安装；任一不过不装。另一条路是等官方 Linux 5.12.x 包。 |
+| 状态 | 仅核来源，未升级；效果未测。 |

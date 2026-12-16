@@ -1,17 +1,15 @@
 #!/bin/bash
 # LLM Wiki 知识编译 - 窗口/批大小/开关全部跟随系统设置
 #
-# 2026-12-07 审计改为全天候（用户要求：图谱有更新就要更新，不能做成死的）：
-#   夜间窗口内 —— 全速：允许 OCR，批大小跟设置；窗口快到点时这一批在窗口末尾收住，
-#                  不会带着 OCR 跑进窗口之外；
-#   夜间窗口外 —— 轻量增量：不跑 OCR（所以不占 CPU），小批快跑；
-#                 没有文字层的扫描件跳过、不记失败，留给夜里；
+# 2026-12-07 曾按用户要求改为全天候增量；2026-12-16 用户又要求白天不要跑文档编译：
+#   夜间窗口内 —— 全速：允许 OCR，批大小跟设置；窗口快到点时这一批在窗口末尾收住；
+#   夜间窗口外 —— 默认不编译，直接退出；新文档留到窗口内再编；
 #   没有待编译的 —— 不退出，常驻，每 2 分钟看一眼，新文档进来两分钟内接上。
-# cron 每小时 :05 兜底拉起一次；本脚本自带 flock，已在跑就 SKIP。
+# cron 每 10 分钟兜底拉起一次；本脚本自带 flock，已在跑就 SKIP。
 #
 # 可用环境变量覆盖（一般不用动）：
-#   KB_DAY_COMPILE=0        关掉白天增量，退回「只在夜间窗口编译」
-#   KB_DAY_BATCH / KB_DAY_MINUTES / KB_DAY_COOL_TEMP   白天批大小 / 批时限(分钟) / 温度上限
+#   KB_DAY_COMPILE=1        临时恢复旧的白天增量（默认 0 = 白天不编译）
+#   KB_DAY_BATCH / KB_DAY_MINUTES / KB_DAY_COOL_TEMP   白天增量开启时的批大小/批时限/温度上限
 #   KB_COMPILE_IDLE_SLEEP   空闲时多久看一次有没有新文档（秒）
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -84,11 +82,18 @@ in_window() {
 }
 mode_now(){ if in_window; then echo night; else echo day; fi; }
 
-DAY_COMPILE="${KB_DAY_COMPILE:-1}"
+DAY_COMPILE="${KB_DAY_COMPILE:-0}"
 DAY_BATCH="${KB_DAY_BATCH:-12}"
 DAY_MIN="${KB_DAY_MINUTES:-6}"
 DAY_COOL="${KB_DAY_COOL_TEMP:-75}"
 IDLE_SLEEP="${KB_COMPILE_IDLE_SLEEP:-120}"
+
+# 2026-12-16 用户要求：白天不跑文档编译。窗口外且未显式打开白天增量时，连
+# compact_db 也不做，直接退出，等下一次夜间 cron/上传拉起。
+if [ "$(mode_now)" = day ] && [ "${DAY_COMPILE}" != 1 ]; then
+  say "[PAUSE] 不在夜间窗口(${NIGHT_START}-${NIGHT_END})，白天不编译；积压文档留到窗口内"
+  exit 0
+fi
 
 say "[START] 知识编译循环启动 窗口=${NIGHT_START}-${NIGHT_END} 夜间批=${DOC_BATCH} 白天增量=${DAY_COMPILE} 白天批=${DAY_BATCH}"
 
@@ -96,12 +101,12 @@ say "[START] 知识编译循环启动 窗口=${NIGHT_START}-${NIGHT_END} 夜间�
 # 270 个碎片 / 597MB 就这么堆着，每次检索都要扫一堆小文件。
 ./venv/bin/python tools/compact_db.py --if-needed >> logs/compact.log 2>&1 || true
 
-# 退出条件只剩一个：白天增量关着、又不在夜间窗口（= 原来的行为，等下一次 cron 拉起）
+# 常驻进程跨到窗口外时，同样遵守「白天不编译」；白天增量显式打开则继续旧行为。
 empty_seen=0
 while true; do
   MODE=$(mode_now)
-  if [ "$KICK_MODE" != 1 ] && [ "$MODE" = day ] && [ "$DAY_COMPILE" != 1 ]; then
-    say "[PAUSE] 超出夜间窗口(${NIGHT_START}-${NIGHT_END})，白天增量未开启"
+  if [ "$MODE" = day ] && [ "$DAY_COMPILE" != 1 ]; then
+    say "[PAUSE] 超出夜间窗口(${NIGHT_START}-${NIGHT_END})，白天不编译"
     exit 0
   fi
   # 维护/暂停窗口：备份、去重、恢复这类操作期间不动图和台账
