@@ -90,6 +90,17 @@ class SelfUpdateTest(unittest.TestCase):
         self.bad_commit = run(['git', 'rev-parse', 'HEAD'], self.seed).stdout.strip()
         run(['git', 'push', '-q', 'origin', 'main'], self.seed)
         run(['git', 'push', '-q', 'origin', 'v0.0.83'], self.seed)
+        # 0.0.84 是修好 bad.py 的下一版，用来测“新版启动失败后回滚”
+        self._write_tree(self.seed, '0.0.84', extra='ok')
+        bad_py = os.path.join(self.seed, 'bad.py')
+        if os.path.exists(bad_py):
+            os.remove(bad_py)
+        run(['git', 'add', '-A'], self.seed)
+        run(['git', 'commit', '-qm', 'v0.0.84'], self.seed)
+        run(['git', 'tag', 'v0.0.84'], self.seed)
+        self.good84_commit = run(['git', 'rev-parse', 'HEAD'], self.seed).stdout.strip()
+        run(['git', 'push', '-q', 'origin', 'main'], self.seed)
+        run(['git', 'push', '-q', 'origin', 'v0.0.84'], self.seed)
 
         # 本地 HTTP 服务模拟运行中的 app：/api/version 跟当前仓库 HEAD 走
         s = socket.socket()
@@ -133,6 +144,8 @@ class SelfUpdateTest(unittest.TestCase):
         os.makedirs(os.path.join(repo, 'tools'), exist_ok=True)
         shutil.copy(os.path.join(BASE, 'tools', 'pycheck.py'),
                     os.path.join(repo, 'tools', 'pycheck.py'))
+        with open(os.path.join(repo, 'app.py'), 'w', encoding='utf-8') as f:
+            f.write("# minimal app for import preflight tests\n")
         with open(os.path.join(repo, '.gitignore'), 'w') as f:
             f.write('__pycache__/\nlogs/\ndata/\n*.pyc\n')
         if extra == 'ok':
@@ -142,7 +155,8 @@ class SelfUpdateTest(unittest.TestCase):
             with open(os.path.join(repo, 'bad.py'), 'w', encoding='utf-8') as f:
                 f.write('def broken(:\n')
 
-    def _job(self, target_version, tag, target_commit, from_version, from_commit):
+    def _job(self, target_version, tag, target_commit, from_version, from_commit,
+             restart_cmd=None):
         job = {
             'id': 'test-' + target_version,
             'base': self.work,
@@ -154,7 +168,8 @@ class SelfUpdateTest(unittest.TestCase):
             'from_version': from_version,
             'from_commit': from_commit,
             'verify_url': 'http://127.0.0.1:%d/api/version' % self.port,
-            'restart_cmd': ['bash', '-c', 'echo restarted >> %s' % shlex.quote(self.marker)],
+            'restart_cmd': restart_cmd if restart_cmd is not None else
+                           ['bash', '-c', 'echo restarted >> %s' % shlex.quote(self.marker)],
             'reason': 'test',
         }
         path = os.path.join(self.tmp, 'job-%s.json' % target_version)
@@ -169,7 +184,7 @@ class SelfUpdateTest(unittest.TestCase):
     def _read_op(self):
         return ue.read_operation(self.data)
 
-    def test_fast_forward_then_rollback_on_bad_version(self):
+    def test_fast_forward_then_preflight_rejects_bad_version(self):
         p, job = self._job('0.0.82', 'v0.0.82', self.good_commit, '0.0.81', self.old_commit)
         r = self._worker(p)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -180,17 +195,36 @@ class SelfUpdateTest(unittest.TestCase):
         self.assertIn('restarted', open(self.marker).read())
         self.assertEqual(ue.read_status(self.data)['state'], 'up_to_date')
 
-        # 下一版故意带语法错误：pycheck 失败，必须回滚到 0.0.82
+        # 下一版故意带语法错误：预检 pycheck 失败，必须不切代码、不重启
         p2, job2 = self._job('0.0.83', 'v0.0.83', self.bad_commit, '0.0.82', self.good_commit)
         r2 = self._worker(p2)
         self.assertEqual(r2.returncode, 1, r2.stdout + r2.stderr)
         self.assertEqual(run(['git', 'rev-parse', 'HEAD'], self.work).stdout.strip(), self.good_commit)
         op2 = self._read_op()
         self.assertEqual(op2['state'], 'failed')
-        self.assertTrue(op2.get('rollback_ok'))
         self.assertEqual(open(os.path.join(self.work, 'config.py')).read().count("'0.0.82'"), 1)
-        self.assertEqual(open(self.marker).read().count('restarted'), 2)
+        self.assertEqual(open(self.marker).read().count('restarted'), 1)
         self.assertFalse(os.path.exists(os.path.join(self.work, 'bad.py')))
+
+    def test_rollback_when_new_start_fails(self):
+        # 模拟“新版本 0.0.84 启动失败、旧版 0.0.81 能启动”：只让 0.0.84 的重启命令失败一次。
+        fail_new = [
+            'bash', '-c',
+            'cd "$1" || exit 1\n'
+            'if grep -q "\'0.0.84\'" config.py; then exit 1; fi\n'
+            'echo restarted >> "$2"\n',
+            'x', self.work, self.marker,
+        ]
+        p, job = self._job('0.0.84', 'v0.0.84', self.good84_commit,
+                           '0.0.81', self.old_commit, restart_cmd=fail_new)
+        r = self._worker(p)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertEqual(run(['git', 'rev-parse', 'HEAD'], self.work).stdout.strip(), self.old_commit)
+        op = self._read_op()
+        self.assertEqual(op['state'], 'failed')
+        self.assertTrue(op.get('rollback_ok'))
+        self.assertEqual(open(os.path.join(self.work, 'config.py')).read().count("'0.0.81'"), 1)
+        self.assertTrue(os.path.exists(self.marker))
 
 
 if __name__ == '__main__':
