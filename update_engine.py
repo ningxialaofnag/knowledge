@@ -37,7 +37,8 @@ TAG_RE = re.compile(r'^v(\d+)\.(\d+)\.(\d+)$')
 VERSION_RE = re.compile(r"VERSION\s*=\s*_env\(\s*'KB_VERSION'\s*,\s*'(\d+\.\d+\.\d+)'\s*\)")
 CHANGELOG_RE = re.compile(r'^## \[(\d+\.\d+\.\d+)\][^\n]*\n(.*?)(?=^## \[|\Z)', re.M | re.S)
 
-CHECK_INTERVAL = int(os.environ.get('KB_UPDATE_INTERVAL', '600'))
+# 启动后首查一次，之后每天一次；页面打开/刷新不再额外触发 Gitee 检查。
+CHECK_INTERVAL = int(os.environ.get('KB_UPDATE_INTERVAL', '86400'))
 AUTO_GRACE = int(os.environ.get('KB_UPDATE_AUTO_GRACE', '600'))
 AUTO_RETRY_COOLDOWN = int(os.environ.get('KB_UPDATE_RETRY_COOLDOWN', '21600'))
 CHECK_THROTTLE = 30
