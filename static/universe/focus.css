@@ -323,6 +323,41 @@ html.embed .primary-nav { top: 10px; }
       #020202;
     color: var(--ink);
   }
+  .m-graph {
+    position: relative; width: 100%; max-width: 430px; aspect-ratio: 360 / 500;
+    margin: 10px auto 0; overflow: hidden; border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, .07);
+    background: #020202;
+  }
+  .m-graph canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: pan-y;
+  }
+  .m-graph-kicker {
+    position: absolute; left: 12px; top: 10px; z-index: 3;
+    color: rgba(240, 236, 226, .42);
+    font: 10px/1 var(--mono); letter-spacing: .12em;
+    pointer-events: none;
+  }
+  .m-tags { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+  .m-ctag {
+    position: absolute; transform: translate(-50%, 0);
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 10px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .09);
+    background: rgba(4, 5, 6, .74);
+    color: rgba(250, 246, 236, .90);
+    font: 12px/1 var(--sans); letter-spacing: .02em; white-space: nowrap;
+    pointer-events: auto; cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .38);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .m-ctag em {
+    font-style: normal; font-size: 10px;
+    color: rgba(242, 209, 138, .76);
+  }
+  .m-ctag:active { background: rgba(255, 226, 170, .14); }
+  .m-ctag .m-cdot { width: 6px; height: 6px; }
   .m-tabs {
     position: sticky; top: 0; z-index: 5;
     display: flex; gap: 6px; padding: 5px;

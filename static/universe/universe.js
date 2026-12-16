@@ -106,6 +106,21 @@
   var transition = null;
   var state = null;
 
+  /* 手机竖屏星图：固定 360×500 设计坐标，不缩放桌面 1440×900 舞台。
+     位置、核心、轨道都用同一套 scene 绘制，手机和电脑看到的是同一批星团。 */
+  var MW = 360, MH = 500;
+  var M_CORE = { x: 180, y: 238 };
+  var M_POS = {
+    documents:     { x: 76,  y: 112, labelY: 148 },
+    conversations: { x: 284, y: 112, labelY: 148 },
+    sources:       { x: 66,  y: 305, labelY: 341 },
+    topics:        { x: 294, y: 305, labelY: 341 },
+    knowledge:     { x: 180, y: 405, labelY: 445 }
+  };
+  var mCanvas = null, mCtx = null, mDpr = 1;
+  var mScene = null, mState = null, mTransition = null;
+  var mMobileKey = '', mMobileDraws = 0;
+
   function cssRgb(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
   function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
 
@@ -929,23 +944,208 @@
     renderMobile();
   }
 
-  /* 手机 / 竖屏平板：不把 1440×900 缩小成邮票，改用可读的列表简版。
-     数据与桌面共用同一份 clusters / liveStats / docData，操作也走同一套 applyView。 */
+  /* 手机 / 竖屏平板：同一套星团数据，单独画一张 360×500 的竖屏星图。
+     列表仍在星图下方，作为可读的明细入口；数据与桌面共用 clusters / liveStats / docData。 */
   var mobileRoot = document.getElementById('mobile-universe');
+  var mobileTabs = document.getElementById('m-tabs');
+  var mobileTags = document.getElementById('m-tags');
+  var mobileKicker = document.getElementById('m-graph-kicker');
+  var mobileContent = document.getElementById('m-content');
+
+  function mobileKickerText(view) {
+    if (view === 'overview') return 'L0 · 知识宇宙';
+    if (view === 'focus') return 'L1 · 星团引力场';
+    return 'L2 · 文档星团内部';
+  }
+
+  function mobileTagHTML(view) {
+    if (view !== 'overview') return '';
+    return CLUSTERS.map(function (c) {
+      var p = M_POS[c.id];
+      var root = c.climate ? c.climate.root : [242, 209, 138];
+      return '<button type="button" class="m-ctag" data-mfocus="' + c.id + '" ' +
+        'style="left:' + (p.x / MW * 100).toFixed(2) + '%;top:' +
+        (p.labelY / MH * 100).toFixed(2) + '%" ' +
+        'aria-label="聚焦 ' + c.name + '，' + c.countText + ' ' + c.unit + '">' +
+        '<i class="m-cdot" style="--cc:' + cssRgb(root) + '"></i>' +
+        escHtml(c.name) + '<em>' + escHtml(c.countText) + '</em></button>';
+    }).join('');
+  }
+
+  /* 手机三档焦距：总览五团绕核，聚焦单团放大，文档直接进入文档星团。
+     坐标是独立的 360×500 设计坐标，不缩放 1440×900 桌面舞台。 */
+  function makeMobileTarget(view, sel) {
+    var t = {
+      core: { x: M_CORE.x, y: M_CORE.y, scale: .44, opacity: 1 },
+      orbitAlpha: 1, beam: 1, fanAlpha: 0, localOrbit: 0, clusters: {}
+    };
+    if (view === 'focus') {
+      t.core = { x: 54, y: 82, scale: .30, opacity: .82 };
+      t.orbitAlpha = .34;
+    } else if (view === 'library') {
+      t.core = { x: -120, y: 250, scale: .30, opacity: 0 };
+      t.orbitAlpha = 0; t.beam = 0; t.localOrbit = .9;
+    }
+    CARD_IDS.forEach(function (id) {
+      var weight = scene.modelFor(id).weight;
+      if (view === 'overview') {
+        var p = M_POS[id];
+        t.clusters[id] = {
+          x: p.x, y: p.y, scale: .44, opacity: 1, highlight: 0,
+          bend: (BEAM_BEND[id] || 0) * .35, strength: .20, weight: weight
+        };
+      } else if (view === 'focus') {
+        if (id === sel) {
+          t.clusters[id] = {
+            x: 180, y: 235, scale: 1.32, opacity: 1, highlight: .35,
+            bend: 0, strength: .28, weight: weight
+          };
+        } else {
+          t.clusters[id] = {
+            x: 180, y: 235, scale: .10, opacity: 0, highlight: 0,
+            bend: 0, strength: 0, weight: weight
+          };
+        }
+      } else if (id === 'documents') {
+        t.clusters[id] = {
+          x: 180, y: 250, scale: 1.05, opacity: 1, highlight: .45,
+          bend: 0, strength: 0, weight: weight
+        };
+      } else {
+        t.clusters[id] = {
+          x: 180, y: 250, scale: .10, opacity: 0, highlight: 0,
+          bend: 0, strength: 0, weight: weight
+        };
+      }
+    });
+    return t;
+  }
+
+  function syncMobileView(force) {
+    var key = currentView + '|' + selected;
+    if (!mState || force) {
+      mState = cloneState(makeMobileTarget(currentView, selected));
+      mTransition = null;
+      mMobileKey = key;
+    } else if (key !== mMobileKey) {
+      mTransition = {
+        from: cloneState(mState),
+        to: cloneState(makeMobileTarget(currentView, selected)),
+        start: performance.now(), duration: TRANSITION_MS
+      };
+      mMobileKey = key;
+    }
+    needsRedraw = true;
+  }
+
+  function updateMobileTransition(now) {
+    if (!mTransition) return;
+    var t = Math.max(0, Math.min(1, (now - mTransition.start) / mTransition.duration));
+    var e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    mState = t >= 1 ? mTransition.to : lerpState(mTransition.from, mTransition.to, e);
+    if (t >= 1) mTransition = null;
+    needsRedraw = true;
+  }
+
+  function ensureMobileScene() {
+    if (!mScene) mScene = K.createScene(MW, MH, CLUSTERS);
+  }
+
+  function setupMobileCanvas() {
+    if (!mobileRoot) return;
+    mCanvas = document.getElementById('m-space');
+    if (!mCanvas) { mCtx = null; return; }
+    mCtx = mCanvas.getContext('2d');
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var nw = Math.round(MW * dpr), nh = Math.round(MH * dpr);
+    if (mCanvas.width !== nw || mCanvas.height !== nh || mDpr !== dpr) {
+      mCanvas.width = nw; mCanvas.height = nh; mDpr = dpr;
+    }
+    if (mCtx) mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ensureMobileScene();
+  }
+
+  function mobileGraphActive() {
+    return !!(mobileRoot && mCanvas && mobileRoot.offsetParent !== null);
+  }
+
+  function mobileClusterAt(x, y) {
+    if (!mState) return null;
+    var best = null, bestD = 1e9;
+    CARD_IDS.forEach(function (id) {
+      var c = mState.clusters[id];
+      if (c.opacity < .25) return;
+      var rad = Math.max(48, 110 * c.scale);
+      var dx = x - c.x, dy = y - c.y;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d < rad && d < bestD) { bestD = d; best = id; }
+    });
+    return best;
+  }
+
+  function drawMobile(now) {
+    if (!mCtx || !mScene || !mState) return;
+    var s = mState;
+    var clustersArr = CARD_IDS.map(function (id) {
+      var c = s.clusters[id];
+      return { id: id, x: c.x, y: c.y, scale: c.scale, opacity: c.opacity, weight: c.weight };
+    });
+    mScene.drawBackground(mCtx, motionTime, clustersArr, { quality: quality });
+    mScene.drawOrbit(mCtx, s.core.x, s.core.y, s.core.scale, motionTime, s.orbitAlpha, {
+      quality: quality, maxRings: currentView === 'overview' ? 0 : 9
+    });
+    if (s.localOrbit > .01) {
+      var dc = s.clusters.documents;
+      mScene.drawOrbit(mCtx, dc.x, dc.y, .50, motionTime, s.localOrbit, {
+        quality: quality, maxRings: 4, detail: .42
+      });
+    }
+    CARD_IDS.forEach(function (id, idx) {
+      var c = s.clusters[id];
+      var strength = c.strength * s.beam;
+      if (strength <= .004) return;
+      var cluster = BY_ID[id];
+      var root = cluster.graph.nodes[cluster.graph.root];
+      var tx = c.x + root[0] * c.scale;
+      var ty = c.y + root[1] * c.scale;
+      mScene.drawBeam(mCtx, s.core.x, s.core.y, tx, ty, c.bend, strength, motionTime,
+        30 + idx * 7, { quality: quality, reduced: reducedMotion });
+    });
+    CARD_IDS.forEach(function (id) {
+      mScene.drawCluster(mCtx, BY_ID[id], s.clusters[id], motionTime, { quality: quality });
+    });
+    mScene.drawCore(mCtx, s.core.x, s.core.y, s.core.scale, motionTime, s.core.opacity, coreFlare);
+    mMobileDraws++;
+  }
+
+  function mobileGraphInfo() {
+    if (!mCanvas) return null;
+    var r = mCanvas.getBoundingClientRect();
+    return {
+      shown: !!(mobileRoot && mobileRoot.offsetParent !== null && r.width > 0 && r.height > 0),
+      w: Math.round(r.width), h: Math.round(r.height),
+      view: currentView, selected: selected, drawn: mMobileDraws,
+      clusters: CARD_IDS.filter(function (id) {
+        return mState && mState.clusters[id] && mState.clusters[id].opacity > .1;
+      }).length
+    };
+  }
+
   function renderMobile() {
     if (!mobileRoot) return;
     var view = currentView;
     var s = liveStats || {};
-    var tabs = '<nav class="m-tabs" aria-label="知识星图视图">' +
+    var tabs =
       '<button type="button" class="m-tab' + (view === 'overview' ? ' on' : '') + '" data-mview="overview">总览</button>' +
       '<button type="button" class="m-tab' + (view === 'focus' ? ' on' : '') + '" data-mview="focus">图谱</button>' +
       '<button type="button" class="m-tab' + (view === 'library' ? ' on' : '') + '" data-mview="library">文档</button>' +
-      '<button type="button" class="m-tab" data-mfocus="conversations">对话</button>' +
-      '</nav>';
-    var html = tabs;
+      '<button type="button" class="m-tab" data-mfocus="conversations">对话</button>';
+    if (mobileTabs) mobileTabs.innerHTML = tabs;
+    if (mobileKicker) mobileKicker.textContent = mobileKickerText(view);
+    if (mobileTags) mobileTags.innerHTML = mobileTagHTML(view);
+    var html = '';
 
     if (view === 'overview') {
-      var top = s.types ? s.types : {};
       var m = window.KH_METRICS || {};
       html += '<div class="m-hero"><div class="m-kicker">L0 · 知识宇宙</div>' +
         '<h1>让每一条链接，<br>双向生长。</h1>' +
@@ -964,7 +1164,7 @@
           '<span class="m-ccount">' + escHtml(c.countText) + ' ' + escHtml(c.unit) + '</span>' +
           '<span class="m-cmeta">' + escHtml(c.meta) + '</span></button>';
       });
-      html += '<p class="m-note">点击星团查看它下面的真实样本；横屏 / 电脑宽度会自动切回连续聚焦的完整星图。</p>';
+      html += '<p class="m-note">点星图里的星团或下方列表进入；横屏 / 电脑宽度自动切回完整舞台。</p>';
     } else if (view === 'focus') {
       var c = BY_ID[selected] || BY_ID.topics;
       var items = (window.KH_FOCUS_ITEMS && window.KH_FOCUS_ITEMS[selected]) ||
@@ -1001,18 +1201,28 @@
       });
       html += '</div>';
     }
-    mobileRoot.innerHTML = html;
+    if (mobileContent) mobileContent.innerHTML = html;
+    needsRedraw = true;
   }
   if (mobileRoot) {
     mobileRoot.addEventListener('click', function (evt) {
       var b = evt.target.closest ? evt.target.closest('button') : null;
-      if (!b) return;
-      if (b.hasAttribute('data-mview')) {
-        evt.preventDefault();
-        applyView(b.getAttribute('data-mview'), { history: 'push' });
-      } else if (b.hasAttribute('data-mfocus')) {
-        evt.preventDefault();
-        applyView('focus', { cluster: b.getAttribute('data-mfocus'), history: 'push' });
+      if (b) {
+        if (b.hasAttribute('data-mview')) {
+          evt.preventDefault();
+          applyView(b.getAttribute('data-mview'), { history: 'push' });
+        } else if (b.hasAttribute('data-mfocus')) {
+          evt.preventDefault();
+          applyView('focus', { cluster: b.getAttribute('data-mfocus'), history: 'push' });
+        }
+        return;
+      }
+      if (evt.target && evt.target.id === 'm-space' && currentView === 'overview' && mCanvas) {
+        var r = mCanvas.getBoundingClientRect();
+        var x = (evt.clientX - r.left) / r.width * MW;
+        var y = (evt.clientY - r.top) / r.height * MH;
+        var id = mobileClusterAt(x, y);
+        if (id) applyView('focus', { cluster: id, history: 'push' });
       }
     });
   }
@@ -1075,6 +1285,7 @@
     if (opts.history === 'push') syncURL(true);
     if (opts.history === 'replace') syncURL(false);
     document.documentElement.dataset.view = view;
+    syncMobileView(false);
     renderMobile();
   }
 
@@ -1117,6 +1328,7 @@
   });
   window.addEventListener('resize', function () {
     fitStage();
+    setupMobileCanvas();
     measureFanTargets();
     sizeChart();
     needsRedraw = true;
@@ -1598,6 +1810,7 @@
     });
 
     applyAmbientDrift();
+    updateMobileTransition(now);
     if (currentView === 'overview') syncTags();
 
     if (panelOpen) {
@@ -1606,7 +1819,12 @@
     }
     monitorQuality(now, rawDt);
 
-    if (!paused || transition || needsRedraw) {
+    if (mobileGraphActive()) {
+      if (!paused || mTransition || needsRedraw) {
+        drawMobile(now);
+        needsRedraw = false;
+      }
+    } else if (!paused || transition || needsRedraw) {
       drawMain(now);
       needsRedraw = false;
     }
@@ -1635,6 +1853,8 @@
     drawChart(1);
     measureFanTargets();
     state = cloneState(makeTarget(currentView, selected));
+    setupMobileCanvas();
+    syncMobileView(true);
     document.documentElement.dataset.view = currentView;
     syncURL(false);
     body.classList.remove('is-booting');
@@ -1682,6 +1902,7 @@
     fan: function () {
       return { ghost: !!fanGhost, switching: !!fanSwitchStart, alpha: state ? state.fanAlpha : 0 };
     },
+    mobileGraph: mobileGraphInfo,
     scene: scene
   };
 
