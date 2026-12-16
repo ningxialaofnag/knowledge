@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>知识中枢 · 知识星图</title>
 <link rel="stylesheet" href="ui.css">
-<link rel="stylesheet" href="focus.css?v=20261216b">
+<link rel="stylesheet" href="focus.css?v=20261216d">
 <link rel="stylesheet" href="legibility.css?v=20261215a">
 </head>
 <body class="view-overview is-booting" data-view="overview">
@@ -87,20 +87,33 @@
         <span><b>31,612</b> 节点 nodes</span><i></i>
         <span><b>163,122</b> 关系 links</span>
       </div>
-      <div class="hero-hint"><i></i>悬停星团浮现名称 · 点击连续聚焦 · Hover to reveal, tap to fall in</div>
+      <div class="hero-hint"><i></i>这是知识分布总览 · 点星团看内容 · 真实节点关系在「图谱」</div>
     </section>
     <div id="cluster-tags" class="cluster-tags" aria-label="五个星团"></div>
   </section>
 
-  <!-- L1 · 星团引力场：星团被放大、拉离轨道，一根连梁点亮，光丝从星团展开。 -->
-  <section class="view-pane view-focus" data-pane="focus" aria-label="星团聚焦">
+  <!-- L1 · 真实关系图谱：节点是实体/概念/文档/对话/决策/想法，线是它们之间的共现关系。 -->
+  <section class="view-pane view-focus" data-pane="focus" aria-label="知识关系图谱">
     <div class="breadcrumb" aria-label="当前位置">
       <a href="?view=overview" data-crumb="overview">‹ 知识星图</a>
       <span>/</span><b id="focus-crumb-name">主题星系</b>
       <em id="focus-crumb-en">L1 · 星团引力场</em>
     </div>
-    <div id="fan-list" class="fan-list" aria-label="星团下的内容" aria-live="polite"></div>
-    <nav id="cluster-rail" class="cluster-rail" aria-label="切换星团"></nav>
+    <div class="rel-head" aria-label="关系图谱说明">
+      <div class="eyebrow"><i></i>L1 · 真实关系图谱<em>REALITY</em></div>
+      <h1>每一条线，<br>都有来处。</h1>
+      <p class="rel-summary" id="rel-summary">正在读取知识图谱…</p>
+      <div class="rel-hint"><i></i>拖动平移 · 滚轮缩放 · 点节点看它连着谁</div>
+    </div>
+    <aside class="rel-panel" id="rel-panel" aria-label="节点关系详情">
+      <div class="rel-searchbox">
+        <input id="rel-q" type="search" autocomplete="off" placeholder="找节点：数字化转型、国电电力…" aria-label="检索节点">
+        <button id="rel-go" type="button">查找</button>
+      </div>
+      <div class="rel-body" id="rel-body" aria-live="polite"></div>
+    </aside>
+    <div class="rel-tip" id="rel-tip" hidden></div>
+    <div class="rel-foot"><button type="button" id="rel-reset">重置视图</button><em>节点与连线均来自实时知识图谱</em></div>
   </section>
 
   <!-- L2 · 星团内部：文档粒子从同一个星团中析出，而不是换一张页面。 -->
@@ -201,8 +214,19 @@
   <div class="m-content" id="m-content"></div>
 </div>
 
+<div class="rel-reader" id="rel-reader" hidden role="dialog" aria-modal="true" aria-label="文档阅读">
+  <div class="rel-reader-box">
+    <div class="rel-reader-head">
+      <b id="rel-reader-title">文档</b>
+      <button id="rel-reader-close" type="button" aria-label="关闭文档">关闭</button>
+    </div>
+    <div class="rel-reader-msg" id="rel-reader-msg" hidden></div>
+    <iframe id="rel-reader-frame" title="文档内容"></iframe>
+  </div>
+</div>
+
 <script src="clusters.js"></script>
 <script src="motion-kit.js"></script>
-<script src="universe.js?v=20261216b"></script>
+<script src="universe.js?v=20261216d"></script>
 </body>
 </html>
