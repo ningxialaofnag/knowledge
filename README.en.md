@@ -93,7 +93,7 @@ over library evidence, and disagreements are surfaced instead of smoothed over.
 
 ## Screenshots
 
-Real screenshots of 0.0.85 running on a local demo library (5 test documents) — not mockups.
+Real screenshots of 0.0.91 running on a local demo library (5 test documents) — not mockups.
 The whole app uses the same deep-space warm-gold theme, larger menus and the new Knowledge Universe.
 
 | View | |
@@ -104,7 +104,7 @@ The whole app uses the same deep-space warm-gold theme, larger menus and the new
 | **Documents** — drag & drop, ingest status, dedup, read-only originals | ![Documents](docs/screenshots/03-docs.jpg) |
 | **Wiki** — knowledge pages with verbatim evidence | ![Wiki](docs/screenshots/04-wiki.jpg) |
 | **Knowledge graph (Knowledge Universe)** — overview, graph, docs and chats views; cluster counts and the 30-day conversation curve come from live APIs | ![Universe](docs/screenshots/05-graph.jpg) |
-| **Knowledge Universe · Graph view** | ![Universe graph](docs/screenshots/06-universe-graph.jpg) |
+| **Knowledge Universe · Graph view** — real nodes and typed, weighted relations; click for the relation panel, auto-refreshes every 30s | ![Universe graph](docs/screenshots/06-universe-graph.jpg) |
 | **Knowledge Universe · Docs view** | ![Universe docs](docs/screenshots/13-universe-docs.jpg) |
 | **Writing agent** — chat to Word / PPT / Excel | ![Agent](docs/screenshots/07-agent.jpg) |
 | **Settings** — models, source folders, generation and collection | ![Settings](docs/screenshots/08-settings.jpg) |
