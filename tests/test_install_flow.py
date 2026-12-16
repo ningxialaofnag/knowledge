@@ -47,7 +47,8 @@ def main():
     check('README 一条命令', 'git clone https://gitee.com/pcmsc/knowledge.git && cd knowledge && ./install.sh --yes' in readme)
     check('README 说明建 venv/装依赖/下模型/启动',
           all(x in readme for x in ('建 `venv/`', '装依赖', '自动下载 `bge-small-zh-v1.5`', '生成 `.env` 并启动')))
-    check('README 不再把 0.0.59 说成当前版本', '最近一次公开安装包' in readme)
+    check('README 指向自动生成的下载页、不写死版本号',
+          'docs/下载.md' in readme and 'releases/download/' not in readme)
     gi = open(os.path.join(BASE, '.gitignore'), encoding='utf-8').read()
     check('installer 生成的 .env 不进 git', '\n.env\n' in gi)
 

@@ -39,6 +39,70 @@
   `/vol1` 不完整、无法正常挂载，不是剩下 5 块还能用；要保留数据就不要直接拔。
 - 详见 `docs/ISSUES.md` S-165。本轮未改代码、未推版本。
 
+更新时间：**2026-12-16 19:10**（已发布 0.0.92）　｜　写单原因：整点巡检发现 NAS 已收工（`handoff-lead-20261216-1848`）
+
+## 2026-12-16 19:10 合入 NAS 磁盘体检修复（S-163 / S-164），发布 0.0.92
+
+**来源与合流**：NAS（KFNAS）`master` = `62d0d8b`（2 个提交，工作区干净，HEAD 有
+`handoff-lead-20261216-1848`），经 `nas-import` 合入主线 `sync-055`（合并提交 `77fa543`）。
+唯一冲突在 `docs/HANDOFF.md`，两侧内容都保留；本轮 NAS 未改 `config.py` / `CHANGELOG.md`。
+版本 0.0.91 → **0.0.92**（NAS 当前运行仍显示 0.0.90，属其本机旧版本，需 NAS 侧自行 `--ff-only` 拉取）。
+
+**这一版改了什么**（NAS 提交 `19dc9e5`、`62d0d8b`）：
+- `tools/disk_health.py` 不再写死 `sda` / `sdb..sdg`：按 `/`、`/vol1` 挂载关系识别系统盘与数据盘
+  （`/vol1` 未挂载时用 `LVM2_member` 成员盘兜底）；快照记录 `serial` / `model`，跨快照按
+  **序列号**比 ICRC 增量；旧格式快照无序列号时不做跨盘对比并注明；`/vol1` 未挂载或未发现数据盘时
+  输出 WARN 提示。新增 `tests/test_disk_health.py`（7 项）。
+- 硬件记录（无代码改动）：换 SATA 线后 5 分钟压测（506.83GB）仍只在 `ata5.00`（AY2077896，
+  现 sdf）报 ICRC 18 / 链路重置 6（换线前 75/37，SMART 增量 +65→+6）；其余 5 盘零新增；
+  `/vol1` btrfs read/write/flush 0、corrupt 494；5 个已知坏块不会随换卡恢复（scrub csum=5）。
+  下一步把该盘换到卡上另一个口并重插供电，分清盘/卡口/供电（详见 `docs/ISSUES.md` S-163/S-164）。
+
+**本机验证**：
+- `./venv/bin/python tools/pycheck.py` → `OK：591 个文件，无语法错误、无未定义名字`；
+- `./venv/bin/python tests/test_disk_health.py` → `7 通过 / 0 失败`、`== DISK_HEALTH: OK ==`；
+- 本轮只改体检工具与测试，未改界面，无需重截截图 / 无需 `tools/ui/audit.py`。
+
+**发版证据**：
+- 包：`dist/kb-agent_0.0.92_all.fpk`（77M）、`dist/知识中枢-0.0.92-macOS.dmg`（29M）。
+- 提交：`77fa543`（合并）、`6e3792b`（版本/CHANGELOG）→ tag `v0.0.92`；gitee/main 与 gh/main 均为 `6e3792b`。
+- 发行版：GitHub id=`484658341`、Gitee id=`1463065`，两边各 2 个附件（29.3MB dmg / 76.5MB fpk）。
+- 下载页 `docs/下载.md` 已重生成：最新 `0.0.92`；历史保留 0.0.91 / 0.0.86 / …。
+- NAS 侧：按巡检规矩不登录修改；NAS 要自己拉取后才会显示 0.0.92。
+
+## 2026-12-16 16:12 合入 NAS 真实关系图（0.0.86–0.0.90），统一发布 0.0.91
+
+**来源与合流**：NAS（KFNAS）`master` = `2844250`（12 个提交，工作区干净，HEAD 有
+`handoff-lead-20261216-1556`），经 `nas-import`（`kb_nas_fetch.sh`）合入主线 `sync-055`
+（合并提交 `28679f7`）。唯一冲突在 `config.py` / `CHANGELOG.md` / `docs/HANDOFF.md`：
+版本号取 NAS 的 0.0.90 后用 `kb_ver.sh` 升到公开版 **0.0.91**；CHANGELOG 把 NAS 五个内部分批
+合为一条 `[0.0.91]`（保留已公开的 `[0.0.86]` 安装器修复条）；HANDOFF 两侧内容都保留。
+**内部分批对照**：NAS 0.0.86 → 本版（真实关系图）；0.0.87（星点可点、图谱实时增长）；
+0.0.88（手机常驻点按提示）；0.0.89（星点点击命中容错）；0.0.90（关系带类型、按真实增删改变化）。
+NAS 内部 0.0.86 与主线已公开的 0.0.86 内容不同，故公共序列另起 0.0.91，不撞号。
+
+**这一版改了什么**：知识图谱 L1 从手绘星座改为 `/api/nebula` 真实节点与关系（类型着色、
+按关联数定大小、点击看关系面板与相关文档、全库检索、缩放平移）；总览五团改真实子图且
+每颗星可点；图谱每 30 秒检查增删改并高亮；关系线带类型（提到/共现/属于/负责/包含/支撑…）；
+手机 34px / 桌面 18px 点选命中容错与常驻点按提示；`png_compiler` 记关系边时间戳，
+`nebula_data` 强制纳入最近节点/边并在图保存后失效重算。新增 `tests/test_nebula_recent.py`。
+
+**本机验证**：
+- `node --check static/universe/universe.js` OK；`tools/pycheck.py` → `OK：589 个文件`；
+- `./venv/bin/python -m unittest tests.test_nebula_recent -v` → 2 项 OK；
+- `./venv/bin/python tools/ui/audit.py --pages nebula` → 17 档 `== FAIL: 0 ==`；
+- 本机服务（临时 `venv/bin/python app.py`）启动后 `/api/version` → `0.0.91 / 28679f7`；
+- 用 0.0.91 本机演示库重截 `05-graph.jpg` / `06-universe-graph.jpg` / `13-universe-docs.jpg`，
+  README / README.en / docs/README 的截图版本说明改为 0.0.91，并更新图谱视图说明。
+
+**发版证据**：
+- 包：`dist/kb-agent_0.0.91_all.fpk`（76M）、`dist/知识中枢-0.0.91-macOS.dmg`（29M）。
+- 提交：`28679f7`（合并）、`1f84f2a`（版本/文档/截图）→ tag `v0.0.91`；gitee/main 与 gh/main 均推到 `1f84f2a`。
+- 发行版：GitHub id=`484449154`、Gitee id=`1461941`，两边各 2 个附件（29.3MB dmg / 76.5MB fpk）。
+- 下载页 `docs/下载.md` 自动重生成：最新 `0.0.91`；历史保留 0.0.86 / 0.0.85 / 0.0.83 / 0.0.81 / 0.0.76 / 0.0.63 …。
+- NAS 侧：本轮按巡检规矩不登录修改；合并时 NAS 在跑 0.0.90，需 NAS 侧 `--ff-only` 拉取后才会显示 0.0.91。
+- 本机：GUI 安装版仍是 0.0.86；本机 8765 现由仓库 `app.py` 起的 0.0.91 服务占用（仅用于验收）。
+
 ## 2026-12-16 18:50 换掉报错盘的 SATA 线后：仍只这一块盘报错（改善但未解决）
 
 - 用户照灯找到盘、只换它的 SATA 数据线。开机 1 分钟 `dmesg` 0 ICRC / 0 reset；6 盘识别、`/vol1` 正常。
@@ -227,6 +291,63 @@
 - 注意：服务刚重启时 `/api/nebula` 冷启动首次约 7 秒（服务端重算布局；warm 后 0.03 秒），
   页面会先显示「正在读取知识图谱…」；重启后验收或手机刷新可等几秒。
 
+## 2026-12-16 11:55 0.0.86：修 macOS 安装器升级，并先装后用（本机已装 0.0.86）
+
+- **NAS 状态**：用户说「NAS 的 DSH 又做了更新」，但本轮实查 NAS 知识中枢仓库仍是
+  `d887d29`（`master`，工作区干净，`handoff-lead-20261216-1100`，版本 0.0.85），
+  已全部合入主线（`a999763`）；NAS 正在跑的 `/api/version` 也是 `0.0.85 / 713bc19`。
+  NAS 上的 DSH 本身在 06:53 自更新到 0.3.0-rc.2（本机同为 0.3.0-rc.2），无新提交可合。
+- **发现的真问题**：本机已装版本还是 0.0.51。新版安装器 `bootstrap()` 只要见到
+  `~/Library/Application Support/知识中枢/mac/install.sh` 就直接 `finishBootstrap()`，
+  从不展开新包里的 `payload`，所以「升级」永远只是打开旧代码的安装器；文档第六节的
+  「只替换程序代码」并不成立。
+- **修法（`73b8903`）**：`bootstrap()` 改为只要 `payload` 存在就 `ditto` 到安装位置；
+  打包时 payload 已排除 `data/ sources/ logs/ exports/ shots/ runtime/ models/ venv/`，
+  所以只换程序代码；若此前已安装，再 `writeLauncherFile()` 刷新
+  `~/Applications/知识中枢.app` 的启动壳与 `Info.plist` 版本号。
+- **先装后发证据**：挂载 `dist/知识中枢-0.0.86-macOS.dmg` 并打开新安装器后，安装位置
+  `config.py` 的 VERSION 由 0.0.51 变为 0.0.86，启动器 `Info.plist` = 0.0.86，安装器窗口
+  显示「知识中枢 v0.0.86」；安装器提示缺 7 个依赖（qrcode/olefile/xlrd/markdown/
+  pdfplumber/pypdf/reportlab），用安装位置的 `mac/install.sh --step deps --yes` 补齐后
+  `全部可导入`；重启「知识中枢.app」后 `curl 127.0.0.1:8765/api/version` → `0.0.86`。
+  本机旧版 0.0.51 的进程已停，现在是已安装的 0.0.86 在 8765/8766 上服务。
+- **发版**：`config.py` 0.0.86、CHANGELOG 补条目；`deploy/build_fpk.sh` 与
+  `mac/installer/build.sh` 均重新打包；提交 `73b8903`、tag `v0.0.86`；Gitee 与 GitHub
+  `main` 均已推到 `73b8903`；发行版 GitHub id=`484237816`、Gitee id=`1460543`，两边各 2 个附件
+  （28M dmg / 76M fpk）；`kb_download_page.py` 重生成后最新 `0.0.86`。
+- **验证**：`tools/pycheck.py` → `OK：588 个文件`；`kb_ver.sh --check`、`kb_download_page.py --check`、
+  `kb_release.py --check-docs`、`secret_scan.sh --rev HEAD` 结果见本轮汇报。
+
+## 2026-12-16 11:15 合入 NAS 0.0.84/0.0.85 手机星图，发布并重截公开截图
+
+**来源与合流**：NAS（KFNAS）`master` = `d887d295`（5 个提交，工作区干净，HEAD 有
+`handoff-lead-20261216-1100`），经 `nas-import` 合入主线 `sync-055`（合并提交 `91acb54`）。
+唯一冲突在 `docs/HANDOFF.md`，两侧内容都保留（NAS 的 0.0.85/0.0.84 记录在前，主线 0.0.83 发版记录在后）。
+`config.py` 取 NAS 的 0.0.85（大于已公开 0.0.83），CHANGELOG 保留 0.0.84/0.0.85 两条。
+
+**这一版改了什么**：0.0.84 手机端知识星图（新增 360×500 手机竖屏星图画布，总览五团绕核、点星团/
+标签进入聚焦、文档页画局部轨道，列表保留在图下方；桌面 1440×900 舞台不变）；0.0.85 手机星图补文字
+（总览五团名称与数量、聚焦档星团名/数量、文档档 6 个聚合业务域标签），并把「主题星系」口径从
+`/api/topics` 的 20 个热门概念统一改为 `/api/nebula/tree` 的 23 个星系；`audit.py` 增加窄屏
+三档焦距文字标签断言。主线补一处回退：空库/星系树未构建时 `focus.topics` 退回 `/api/topics`
+的热门主题、数量用真实条数（`topicRows.length`），否则列表显示 `undefined`、数量硬编码 23。
+
+**本机验证**：
+- `node --check static/universe/universe.js`、`motion-kit.js` OK；`tools/pycheck.py` → `OK：588 个文件`；
+- `tools/ui/audit.py --pages nebula` 17 档（320×568～1920×1080）`== FAIL: 0 ==`；
+- 重启本机服务后 `/api/version` → `0.0.85 / 6c483b2`（合并提交阶段为 `91acb54`）；
+- 本机演示库截图核对：06 图谱页主题列表恢复为真实主题名、底部「主题星系 3」（本地真实值）。
+
+**公开界面与文档刷新**：用 0.0.85 本机演示库重截 05/06/13 三张 1600×1000 真图；`README.md`、
+`README.en.md`、`docs/README.md` 的截图版本说明改为 0.0.85；CHANGELOG 0.0.85 补记空树回退。
+
+**发版证据**：
+- 包：`dist/kb-agent_0.0.85_all.fpk`（76M）、`dist/知识中枢-0.0.85-macOS.dmg`（28M）。
+- 提交：`91acb54`（合并）、`6c483b2`（空树回退 + 截图/文档）→ tag `v0.0.85`；gitee/main 与 gh/main 均推到 `6c483b2`。
+- 发行版：Gitee id=`1460305`、GitHub id=`484203831`，两边各 2 个附件（dmg 27.9MB / fpk 76.4MB）。
+- 下载页 `docs/下载.md` 自动重生成：最新 `0.0.85`，历史保留 0.0.83 / 0.0.81 / 0.0.76 / 0.0.63 / 0.0.59 / 0.0.58 / 0.0.57 / 0.0.52。
+- 收尾校验结果见本轮汇报（本文件提交后复跑）。
+
 ## 2026-12-16 10:57 手机星图补文字，主题星系数量改 23（0.0.85）
 
 用户原话：「这图片我看了，图是出来了，文字没了。第一张图文字还是错的，后面几张图都没文字，
@@ -278,6 +399,42 @@
   iframe 内 `mobileGraph()` 返回 `shown=true, w=364, h=506, clusters=5`，页面无横向滚动、
   console/pageerror 0，5 个星团标签都在图内。
 - 边界：手机星图没有桌面那套 hover 与扇形列表连线，明细仍在图下列表；本轮未 push。
+
+更新时间：**2026-12-16 09:19**（已发布 0.0.83；合入 NAS 自动升级与每日检查，并重截公开界面图）　｜　写单原因：NAS 收工，按巡检流程同步、验证、发版并刷新文档与镜像
+
+## 2026-12-16 09:19 合入 NAS 自动升级（0.0.83），发布并刷新公开界面图
+
+**来源与合流**：NAS（KFNAS）`master` = `8e47276`（10 个提交，工作区干净，HEAD 有
+`handoff-lead-20261216-0849`），经 `nas-import` 合入主线 `sync-055`（合并提交 `70c9f84`）。
+唯一冲突在 `docs/HANDOFF.md`，两侧内容都保留（NAS 的 0.0.83/0.0.82 记录在前，主线 0.0.81 记录在后）；
+`config.py` 取 NAS 的 0.0.83（大于已公开 0.0.81），CHANGELOG 保留 NAS 的 0.0.83/0.0.82 两条并补注 0.0.83 的频率变更。
+
+**这一版改了什么**：Gitee 自动升级（`update_engine.py` / `update_web.py` / `deploy/self_update.py` /
+`deploy/restart_all.sh` / `static/kb-update.*`）：后台读 Gitee 版本标签，启动约 20 秒后首查一次，
+之后每天检查一次（不再每 10 分钟，页面打开/刷新不触发）；发现新版本时入口按钮提醒，默认只提示、
+点按钮才安装；点一下即拉取 → 切代码前临时目录预检（pycheck + import app）→ ff-only 合并
+（旧提交留 `refs/kb-backup/<opid>`）→ 按需装依赖 → 重启 kb-api/kb-app/kb-gw，失败自动回滚并重试；
+`/api/version`、`/api/about` 增加 `commit`。新增文档 `docs/自动升级-设计.md`，测试
+`tests/test_update_engine.py`、`tests/test_self_update.py`。
+
+**本机验证**：
+- `./venv/bin/python tools/pycheck.py` → `OK：583 个文件`；`tests.test_update_engine` + `tests.test_self_update` → 12 tests OK；
+- 重启本机服务（`./mac/kbctl restart`）后 `curl /api/version` → `0.0.83 / 70c9f84…`，`/api/update/status` → 200；
+- `tools/ui/audit.py --quick` → 仅旧 `/nebula/nexus` 6 档 FAIL（演示库无业务文档层级，0.0.81 已记录，非本轮代码问题）；
+  新代码下 console/pageerror 均为 0（首次跑出现 12 条 404 是因为本机服务仍跑 0.0.81，重启后消失）。
+
+**公开界面与文档刷新**：用 0.0.83 本机演示库重截 10 张 1600×1000 真图（01/02/03/04/05/06/07/08/13/14），
+均带新的“检查更新 / 本地领先”入口；`README.md`、`docs/README.md`、`README.en.md` 的截图版本说明改为 0.0.83；
+CHANGELOG 0.0.82 条补注 0.0.83 的频率变更。
+
+**发版证据**：
+- 包：`dist/kb-agent_0.0.83_all.fpk`（76M）、`dist/知识中枢-0.0.83-macOS.dmg`（28M）。
+- 提交：`70c9f84`（合并）、`1e7eee1`（截图/文档）→ tag `v0.0.83`；gitee/main 与 gh/main 均推到 `1e7eee1`。
+- 发行版：Gitee id=`1459846`、GitHub id=`484119089`，两边各 2 个附件（dmg 27.9MB / fpk 76.4MB）。
+- 下载页 `docs/下载.md` 自动重生成：最新 `0.0.83`，历史保留 0.0.81 / 0.0.76 / 0.0.63 / 0.0.59 / 0.0.58 / 0.0.57 / 0.0.52。
+- 收尾校验见本轮汇报（本文件提交后复跑）。
+
+更新时间：**2026-12-16 08:45**（运行版本 0.0.83；自动升级默认只提示安装，启动首查后每天检查一次）　｜　写单原因：按用户要求把检查频率降为启动首查 + 每天一次
 
 ## 2026-12-16 08:45 自动升级检查改为“启动首查 + 每天一次”（0.0.83）
 
@@ -422,6 +579,52 @@
   `commit` 就是本轮最终提交号。
 - 后续如果 Gitee 上的 `v0.0.82` 标签提交包含本轮提交，同版本发布提交也会被识别为更新
   （版本号不变但 `remote_commit` 在本地前面），升级后再核对提交号。
+更新时间：**2026-12-15 21:00**（已发布 0.0.81；合入 NAS 知识宇宙/深空暖金改版并重截公开界面图）　｜　写单原因：NAS 改版收工，按巡检流程同步、验证、发版并刷新文档与镜像
+
+## 2026-12-15 21:00 合入 NAS 知识宇宙/深空暖金改版，发布 0.0.81
+
+**来源与合流**：NAS（KFNAS）`master` = `4f4dfd85`（21 个提交，工作区干净，HEAD 有
+`handoff-lead-20261215-2019`），经 `nas-import` 合入主线 `sync-055`（合并提交 `707578c`）。
+冲突只有 `config.py` / `CHANGELOG.md` / `docs/HANDOFF.md`，按「代码以 NAS 为准、版本与发版记录
+以主线为准」处理：版本取 **0.0.81**（> 已公开 0.0.76）；CHANGELOG 把 NAS 内部 0.0.76–0.0.81
+合并为公开 0.0.81 一条，保留主线已发布的 0.0.76 审计记录。
+
+**这一版改了什么**：C1–C4 交互/美观改版（快速跳转 Ctrl/⌘+K、长操作按钮锁、层级星链/关系网重做、
+星云首页重做）＋ 知识宇宙 v2.1 接管「知识图谱」菜单（总览 / 图谱 / 文档 / 对话四视图，实时读
+`/api/stats`、`/api/topics`、`/api/doc_inventory`、`/api/conversations`、`/api/kpages?limit=9`）；
+全站统一深空暖金、菜单与操作字号放大、星图界面文字反向放大、图标与 PWA 主题色同步。
+
+**本机验证与补修**：
+- `./venv/bin/python tools/pycheck.py` → `OK：577 个文件`；`tests/test_ux_polish.py` → `all passed`。
+- Playwright 实跑：快速跳转（Ctrl/⌘+K 输入「语义」回车进语义检索）、检索（「会议纪要」1 条命中）、
+  知识宇宙四个 tab 切换、设置概览；console / pageerror 均 0。
+- 发现并修：设置页 macOS 健康条显示「内存 undefined%」（`insights._mem_info()` 补 psutil 回退、
+  模板判空）；`scripts/kb_nas_check.sh` 的 `$NAS_REPO）` 被 bash 当中文变量名导致真实报错被盖掉。
+- `tools/ui/audit.py --quick`：新页面与知识星图（nebula）全档 ok；**仅旧 `/nebula/nexus` 6 档失败**
+  （演示库没有业务文档层级，报 overview 只画出 1–3 张卡），非本轮代码问题；NAS 实库上 12 页
+  全过 `FAIL: 0`（见 NAS 提交）。
+
+**公开界面与文档刷新**（用户要求整版重截）：用 0.0.81 本机演示库现截 10 张 1600×1000 真图替换
+`docs/screenshots/`（01 概览 / 02 检索 / 03 文档 / 04 Wiki / 05 知识宇宙总览 / 07 写作 /
+08 设置），新增 `06-universe-graph.jpg`、`13-universe-docs.jpg`、`14-quickjump.jpg`，删除
+`06-neural.jpg`；同步改写 `README.md`、`README.en.md`、`docs/README.md`、两份安装说明里对旧
+「知识神经图 / 三视图」的描述。`.gitignore` 放行 `!docs/screenshots/*.jpg`。
+
+**发版证据**：
+- 包：`dist/kb-agent_0.0.81_all.fpk`（76M）、`dist/知识中枢-0.0.81-macOS.dmg`（28M）。
+- 提交：`707578c`（合并）、`b668fef`（文档/截图/补修）→ tag `v0.0.81`；gitee/main 与
+  gh/main 均推到 `b668fef`（本发版记录提交前）。
+- 发行版：Gitee id=`1458283`、GitHub id=`483224833`，两边各 2 个附件（dmg 27.7MB / fpk 76.3MB）。
+- 下载页 `docs/下载.md` 自动重生成：最新 `0.0.81`，历史保留 0.0.76 / 0.0.63 / 0.0.59 / 0.0.58 / 0.0.57 / 0.0.52。
+- 收尾校验：`kb_ver.sh --check`、`kb_download_page.py --check`、`kb_release.py --check-docs`、
+  `secret_scan.sh --rev HEAD` 见本轮汇报（本文件提交后复跑）。
+
+**巡检通道修复**：本机可用 PTY 已耗尽（`expect` 报 `The system has no more ptys`）。
+本次用 `SSH_ASKPASS` 手工完成读取与取 bundle 后，已把本机 `~/bin/nas` 改成免 PTY 的
+SSH_ASKPASS 认证；`scripts/kb_nas_fetch.sh` 的 scp/expect 也换成 SSH_ASKPASS + `ssh cat`，
+bundle 成败改为看退出码（原来靠输出关键词，git 不打印时会误报），并修了 `$sha）` 这类中文括号
+变量名；`kb_nas_check.sh` 的同类变量名问题一并修掉。实跑：`kb_nas_check.sh` →
+`STATUS=up-to-date`；`kb_nas_fetch.sh` → 取回 `4f4dfd85`（相对 HEAD 领先 0 个提交）。
 
 ## 2026-12-15 20:14 全站暖金换肤 · 菜单放大 · 星图绘制不动（0.0.81）
 
@@ -756,9 +959,132 @@ L0–L3 的亮度 / 粒子密度 / 光晕范围要拉开；聚焦页右侧面板
 **下一步**：等用户确认三张视觉方向后，才做第 2 步：安装 cosmos.gl + 300 个真实节点最小 demo；
 兼容失败则贴原始报错停下。
 
-## 2026-12-15 B 轮审计进度（历史，版本 0.0.75）
+## 2026-12-15 16:05 文档与下载页改版；NAS 巡检定时任务建成
 
-审计报告与 12 批方案：`docs/AUDIT-2026-12-15.md`。当前已完成并部署：
+**只改文档与脚本，没动软件代码、没发新版（版本仍 0.0.76）**：
+- README 顶部改为「一句话定位 + 现状表 + 图谱主图 + 怎么装」四段（对齐 guitar-score 的项目页结构），下载入口提到页首。
+- `docs/下载.md` 重排：30 秒选对包 → 自动生成的最新版 / 历史版本 → 安装、校验、升级回退、常见问题；自动生成区与检查脚本未改。
+- 新增 `docs/README.md` 文档中心：按「开始用 / 怎么做的 / 维护与流程 / 图册 / 历史归档」列仓库里真实存在的文档。
+- 新增 `scripts/kb_nas_check.sh`（只读检查 NAS：STATUS / NAS_ROUND_DONE 等）、`scripts/kb_nas_fetch.sh`（bundle + scp 取回本地 `nas-import`，不自动合并）、`docs/NAS-更新巡检.md`（巡检与发版流程）。
+- 主机与远端仓库路径放在本机 `~/.config/knowledgehub/nas-watch.env`（600，不进仓库）；脚本只从该文件/环境变量读。
+- DSH 定时任务「巡检 NAS 更新并同步发版」（id `schedule-7e86d042-7eee-40d1-a24a-6c2b1b071169`）：每小时整点，投到独立 `new_once` 会话；只有 new-commits 且 NAS_ROUND_DONE=yes 且 LOCAL_DIRTY=0 才合并/发版，否则只报告。NAS 收工判据 = HEAD 上有 `handoff-*` 标签（AGENTS.md 收工规矩）。
+
+**验证**：`tools/pycheck.py` OK 576 文件；三份文档相对链接 0 断链；`kb_download_page.py --check` ✓ 最新 0.0.76；`kb_release.py --check-docs` ✓；`kb_ver.sh --check` ✓。
+
+**NAS 现状（15:32 查）**：第二轮 C1（`2a57193`）、C2（`d2d2a99`）已提交、工作区干净、内部版本 0.0.77；HEAD 无 handoff 标签、UX-AUDIT 还差 C3/C4 → 判「本轮未收工」，暂不同步；等它贴 `handoff-*` 后由巡检任务同步并发布（公开版本须 > 0.0.76）。
+
+## 2026-12-15 0.0.76：合入 NAS 全面审计（B1–B12）
+
+**来源与合流**：NAS（KFNAS）上的 DSH 按 `docs/AUDIT-2026-12-15.md` 分 13 批修完
+（B1 / B2a / B2b / B3–B12），NAS `master` 32 个提交、工作区干净、`/api/about=0.0.75`；
+它与主线 0.0.63 之后的 6 个提交同从 0.0.62（`f932d1b`）分叉。做法：NAS `master` 整体 merge
+进主线 `sync-055`，只有 4 个文件冲突（config.py / README.md / CHANGELOG.md / HANDOFF.md）。
+**版本号取 0.0.76**：NAS 审计期间的内部版本 0.0.63–0.75 从未单独公开，其中 0.0.63 与
+主线已发布的 0.0.63 撞号；公开序列保持 0.0.63 → 0.0.76，逐批内容合在 0.0.76 一条里
+（批号与内部版本对照见下面「审计进度」表；细节在 git 历史里一应俱全）。
+
+**改了哪些文件（47 个文件，+2875/-381）**：安装依赖与换机入口（B1/B3/B12）、数字口径与
+文档清单/一致性（B2a/B2b/B4）、对话去重（B5）、同步状态（B6）、接口缓存与失败可见（B7）、
+检索（B8）、首用引导（B9）、手机端（B10）、视觉文案（B11）；另新增 11 个回归测试文件。
+
+**发版**（15:02–15:04 已完成）：`dist/知识中枢-0.0.76-macOS.dmg`（19M）+ `dist/kb-agent_0.0.76_all.fpk`（67M）；
+合并提交 `c71c5a3`、tag `v0.0.76`；Gitee 发行版 id=1456300、GitHub 发行版 id=482802985，两边各 2 个附件；
+下载页 `docs/下载.md` 自动重生成（最新 0.0.76，历史保留 0.0.63 / 59 / 58 / 57 / 52）；
+`kb_download_page.py --check` ✓；`kb_release.py --check-docs` ✓；两端 main 均为 `c71c5a3`（发版记录提交前）。
+
+**部署状态**：NAS 跑的就是 0.0.76 的代码（0.0.75 只是它的内部编号），本轮未登录、未重启
+NAS —— 它正在跑用户要求的第二轮「交互/美观/知识图谱」审计。Mac 主线本地验证见下。
+
+**下一步**：等 NAS 第二轮明确结果再做一次合并评估；本次不追第二轮。
+
+更新时间：**2026-12-14 00:40**（0.0.63；下载页改为自动生成的最新版 + 历史版本表）　｜　写单原因：1.4 交付前夜，
+1.18 的 DSH 补了「cron 从没跑过」和「对话记录顺序反了」两件事，收工后并入主线发 0.0.63；同时把 GitHub 镜像
+的推送通道从「换个能通的 IP」改成 SSH over 443（原办法对持续传输无效，见下）。
+
+## 2026-12-14 00:40 下载页：最新版 + 历史版本，两张表全自动生成
+
+**现象**：仓库首页下载表标着 0.0.59，发行版已是 0.0.63，读者照表下到旧包；0.0.57→0.0.59 也滞后过一次。
+
+**根因**：版本号与 `releases/download/v<版本>/` 直链写死在 README 里，发版流程只更新 CHANGELOG 和附件，
+没有任何一步会回头改 README —— 一处写死就长期滞后。
+
+**修法**（两层，缺一层都还会坏）：
+1. **入口不再写版本号**：新增 `docs/下载.md` 作为唯一下载页。README 双语只留「平台 / 安装包 / 装之前先知道」
+   三列 + 指向下载页；版本徽章、项目状态里写死的版本号都删掉。理由：版本号会过期，链接不会。
+2. **表由脚本从发行版生成**：`scripts/kb_download_page.py` 拉 Gitee + GitHub 发行版 API，
+   在 `<!-- AUTO:BEGIN -->`/`<!-- AUTO:END -->` 之间写两张表 ——
+   「最新版」（版本号最大的 release，fpk/dmg 各给 Gitee 主下载 + GitHub 镜像）和
+   「历史版本」（所有 release 按版本倒序，方便回退）。手写说明留在标记之外，不会被覆盖。
+   `--check` 比对「页面 == 发行版 且 最新版 == config VERSION」，落后就 exit 1。
+3. `scripts/kb_release.py` 发版收尾自动重生成下载页并跑 `--check`，
+   `--check-docs`（已加）扫 README 两版 + 下载页四类写死旧版本号；自动区段先剔除，历史版本里的旧版本号不算笔误。
+
+**证据**：
+- `python3 scripts/kb_download_page.py` → 生成 0.0.63 最新版表 + 0.0.63/0.0.59/0.0.58/0.0.57/0.0.52 历史表（含各包直链）
+- `python3 scripts/kb_download_page.py --check` → `✓ 下载页与发行版一致（最新 0.0.63）`，exit 0
+- 反向验证：把页面里最新版改成 0.0.62，`--check` 立刻报「页面与发行版不一致」exit 1；还原后 exit 0
+- `python3 scripts/kb_release.py --check-docs` → `✓`，exit 0
+- 远端 main 的 README 已无 0.0.59，`grep -c` 为 0（只剩 CHANGELOG 历史段落）
+
+## 0.0.63 2026-12-13 23:55 1.18 收工合流：cron 真跑起来 + 对话记录最新在上
+
+**为什么有这一节**：0.0.62 只是把「手点同步」补上；1.4 那台机器其实**所有定时任务都没在跑**
+（`/etc/cron.d/trim-kb` 根本不存在），自动同步一次都没发生过。这段在 1.4 上修好并验证通过后，
+1.18 的 DSH 收工，主线拉 `master`（`c73b2f5`）快进合并，发 0.0.63。
+
+**0.0.63 里有什么**（细节见 `docs/ISSUES.md` S-134 / S-135）：
+
+1. `deploy/reanchor.py` 修路径探测：装到 `/vol2/apps/rag-stack` 时不再把 `APPS_ROOT` 推成 `/vol2`
+   （那会让 unit 写成 `HOME=/vol2/trim.dsh/home`，重锚一重启 DSH 会话目录全断）；改为扫
+   `/vol*/@appdata`、`/volume*/@appdata` 找真正放着 `trim.dsh`/`trim.wb` 的根。重锚改为**保留现场写法**：
+   目录相同就不改写、`OMP_NUM_THREADS` 沿用旧值（1.4 特意降到 2 控温）。
+2. 1.4 补齐 cron：`dsh_conv_sync.py`、`conv_babi_sync.py` 各每 10 分钟；23:20:01 自动跑过一轮，心跳为证。
+3. `templates/main.html` 三处对话渲染倒序（`slice().reverse()`），元信息注明「· 最新在上」；服务端顺序不动。
+4. 安装包补齐（0.0.60~0.0.62 连续赶工没打包）：
+   - `dist/知识中枢-0.0.63-macOS.dmg`（20M，安装器 + 说明；payload 29M / 273 个 .py）
+   - `dist/kb-agent_0.0.63_all.fpk`（67M，飞牛应用中心；载荷 554 个文件，内置嵌入模型 91M）
+   - 两者都在 `dist/`（已 gitignore，不进仓库）；大小都在 Gitee 单文件 100MB 限制内。
+
+**部署状态（本次故意不动线上）**：1.4 已关机待交付，1.18 在跑 `c73b2f5`（与本版同一份代码，已验证健康）。
+本轮只出包 + 同步镜像，**没有登录、没有重启、没有改动这两台机器**。
+
+## GitHub 镜像通道：改用 SSH over 443（0.0.63 起）
+
+**旧办法为什么没用**：以前失败就换 github.com 的 IP，其实**不是 IP 被封**——逐 IP 探测全是
+「连上、返回 200、收到 64KB 后停住」。`https://github.com/` 返回的是真页面，只是**对持续传输会被掐**，
+而 `git push` 必须上传整个 pack，所以换多少个 IP 结果都一样。
+
+**实测三条事实**：`api.github.com` 0.9 秒正常；`ssh.github.com:443` 秒连上、`git ls-remote` 4.7 秒列完
+引用；`github.com` 传 64KB 后卡死。所以传输改走 **SSH over 443**，它与网页入口不是同一条路。
+
+**现状**：专用密钥 `~/.config/knowledgehub/gh_deploy_key`，已用 API 登记为该仓库的 deploy key
+（写权限，`id 173088207`，只对这一个仓库有效）。推送一律用：
+
+    ./scripts/kb_gh_push.sh              # SSH:443 优先，HTTPS 钉 IP 兜底
+    ./scripts/kb_gh_push.sh --dry-run    # 只看通道与待推内容
+    ./scripts/kb_gh_push.sh --via https  # 兜底通道
+
+密钥丢了/换机器：`ssh-keygen -t ed25519 -N '' -f ~/.config/knowledgehub/gh_deploy_key`
+然后 `python3 scripts/kb_gh_key.py`（用 PAT 走 API 登记，不需要浏览器）。
+
+**发版（安装包挂上去）**：`python3 scripts/kb_release.py`（GitHub + Gitee 一次做完，
+远端已同名同大小的附件跳过）。两个坑记在这里，别再踩：
+
+1. GitHub 附件名**只认 ASCII**，中文文件名会被过滤成 `-0.0.63-macOS.dmg`；脚本自动映射成
+   `KnowledgeHub-<ver>-macOS.dmg`（与 0.0.59 那次一致），本地 `dist/` 仍保留中文名。
+2. `uploads.github.com` 这条线路是通的（20MB 约 4 秒、67MB 约 15 秒），别以为整条 GitHub 都不行。
+
+**这一版自己的两次翻车（已修，留作教训）**：`kb_gh_push.sh` 首版在 bash 3.2 下有三处问题——
+空数组 `"${GIT_CFG[@]}"` 在 `set -u` 下报 unbound（推都没推）、`$VAR` 紧跟中文括号被当成变量名
+（与 S-133 同一类）、以及**管道吞掉了 git 的退出码导致打印「✓ 已同步」却没推送**。
+现在推完必须比对「远端 main 的 SHA == 本地 HEAD」才打印 ✓；这条规矩以后写推送脚本都要照做。
+
+## 2026-12-15 审计进度（NAS 内部版本 0.0.63–0.75；合并公开发布 0.0.76）
+
+审计报告与 13 批方案：`docs/AUDIT-2026-12-15.md`。NAS 上当前已完成并部署：
+
+> 下表「版本」是 NAS 上审计期间的**内部版本号**（0.0.63–0.75）：它们没有分别公开发行，
+> 0.0.76 是合并后的公开发行版本。
 
 | 批次 | 版本 | 结果 |
 |---|---|---|

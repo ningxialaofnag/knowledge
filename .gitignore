@@ -25,6 +25,8 @@ wiki_graph.html
 *.pdf
 *.png
 *.jpg
+# 公开文档的真实界面截图要入库（0.0.81 起新增的图也跟代码一起提交）
+!docs/screenshots/*.jpg
 # 外部导入的资料与第三方备份（含他人密钥，绝不入库）
 inbox/
 

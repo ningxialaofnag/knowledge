@@ -3409,8 +3409,8 @@
           meta: fmtN(srcN) + ' 个 · ' + fmtN(stats.index_sources) + ' 索引'
         },
         topics: {
-          countText: fmtN(galaxyN || 23), unit: '个',
-          meta: fmtN(galaxyN || 23) + ' 个 · ' + (galaxyDomains || 2) + ' 个域'
+          countText: fmtN(galaxyN || topicRows.length), unit: '个',
+          meta: fmtN(galaxyN || topicRows.length) + ' 个 · ' + (galaxyDomains || 2) + ' 个域'
         }
       };
 
@@ -3454,6 +3454,12 @@
       if (galaxies.length) {
         focus.topics = galaxies.slice(0, 9).map(function (g) {
           return { title: g.title, meta: g.meta };
+        });
+      } else if (topicRows.length) {
+        /* 星系树为空（空库 / 还没构建树）时退回 /api/topics 的热门主题，
+           否则焦点列表会落到原始 {name,count} 行，界面显示 undefined。 */
+        focus.topics = topicRows.slice(0, 9).map(function (t) {
+          return { title: t.name, meta: '知识图谱主题 · 关联 ' + fmtN(t.count) };
         });
       }
 
@@ -3508,8 +3514,8 @@
         clusters: clusters,
         hero: { clusters: '5', nodes: fmtN(stats.nodes), edges: fmtN(stats.edges) },
         metrics: { docs: docs, nodes: Number(stats.nodes) || 0,
-                   edges: Number(stats.edges) || 0, topics: galaxyN || 23 },
-        topicCount: galaxyN || 23,
+                   edges: Number(stats.edges) || 0, topics: galaxyN || topicRows.length },
+        topicCount: galaxyN || topicRows.length,
         topTopic: topicRows[0] || null,
         legend: legend,
         focus: focus,
