@@ -939,13 +939,18 @@
   function relNodeAt(px, py, mobile) {
     if (!REL.loaded) return null;
     var nodes = relDisplayNodes(mobile), best = null, bestD = 1e9;
+    var nearest = null, nearestD = 1e9;
     var cam = relCameraFor(mobile);
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i], p = relScreenPos(n, mobile, cam);
       var r = relNodeRadius(n, mobile) + (mobile ? 14 : 8.5);
       var dx = px - p.x, dy = py - p.y, d = dx * dx + dy * dy;
       if (d <= r * r && d < bestD) { bestD = d; best = n; }
+      if (d < nearestD) { nearestD = d; nearest = n; }
     }
+    /* 手指比星点大得多：点在星点旁边的空白也算点中最近的星，避免「点了没反应」。 */
+    var fallback = mobile ? 34 : 18;
+    if (!best && nearest && nearestD <= fallback * fallback) best = nearest;
     return best;
   }
   function relHubNodes(mobile, limit, includeId) {
