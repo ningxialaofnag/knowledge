@@ -75,3 +75,33 @@ html.embed .cluster-tag .ct-count { font-size: calc(9px / var(--ui-scale, 1)); }
   html.embed .m-note { font-size: 11.5px; }
   html.embed .m-doc-sum { font-size: 11px; }
 }
+
+/* L1 真实关系图 + 星图悬浮提示：这些是读数/操作界面，嵌入缩放后必须仍能看清 */
+html.embed .rel-head .eyebrow { font-size: calc(10px / var(--ui-scale, 1)); }
+html.embed .rel-summary { font-size: calc(11px / var(--ui-scale, 1)); }
+html.embed .rel-hint { font-size: calc(9.5px / var(--ui-scale, 1)); }
+html.embed .rel-kicker { font-size: calc(9px / var(--ui-scale, 1)); }
+html.embed .rel-title { font-size: calc(17px / var(--ui-scale, 1)); }
+html.embed .rel-type { font-size: calc(10.5px / var(--ui-scale, 1)); }
+html.embed .rel-meta { font-size: calc(10px / var(--ui-scale, 1)); }
+html.embed .rel-sec { font-size: calc(10.5px / var(--ui-scale, 1)); }
+html.embed .rel-sec em, html.embed .rel-kicker em { font-size: calc(8.5px / var(--ui-scale, 1)); }
+html.embed .rel-drop, html.embed .rel-empty, html.embed .rel-note { font-size: calc(11px / var(--ui-scale, 1)); }
+html.embed .rel-chip { height: 27px; font-size: calc(10.5px / var(--ui-scale, 1)); }
+html.embed .rel-chip em { font-size: calc(8.5px / var(--ui-scale, 1)); }
+html.embed .rel-reltype { font-size: calc(10px / var(--ui-scale, 1)); }
+html.embed .rel-reltype em { font-size: calc(8px / var(--ui-scale, 1)); }
+html.embed .rel-node-name { font-size: calc(12px / var(--ui-scale, 1)); }
+html.embed .rel-node-sub { font-size: calc(9.5px / var(--ui-scale, 1)); }
+html.embed .rel-tag { font-size: calc(8.5px / var(--ui-scale, 1)); }
+html.embed .rel-doc-name { font-size: calc(11px / var(--ui-scale, 1)); }
+html.embed .rel-doc-go { font-size: calc(9px / var(--ui-scale, 1)); }
+html.embed .rel-btn { height: 31px; font-size: calc(10.5px / var(--ui-scale, 1)); }
+html.embed .rel-searchbox input { height: 34px; font-size: calc(11px / var(--ui-scale, 1)); }
+html.embed .rel-searchbox button { height: 34px; font-size: calc(10.5px / var(--ui-scale, 1)); }
+html.embed .rel-tip { max-width: 280px; padding: 8px 10px; }
+html.embed .rel-tip b { font-size: calc(12px / var(--ui-scale, 1)); }
+html.embed .rel-tip span { font-size: calc(9.5px / var(--ui-scale, 1)); }
+html.embed .rel-foot { font-size: calc(9.5px / var(--ui-scale, 1)); }
+html.embed .rel-foot button { height: 27px; font-size: calc(9.5px / var(--ui-scale, 1)); }
+html.embed .rel-live { font-size: calc(9.5px / var(--ui-scale, 1)); }

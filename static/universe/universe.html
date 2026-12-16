@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>知识中枢 · 知识星图</title>
 <link rel="stylesheet" href="ui.css">
-<link rel="stylesheet" href="focus.css?v=20261216b">
-<link rel="stylesheet" href="legibility.css?v=20261215a">
+<link rel="stylesheet" href="focus.css?v=20261216h">
+<link rel="stylesheet" href="legibility.css?v=20261216h">
 </head>
 <body class="view-overview is-booting" data-view="overview">
 <script>
@@ -75,6 +75,7 @@
     <button class="ctrl" id="panel-toggle" type="button" aria-controls="insight-panel" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M14 5v14M7 9h4M7 12h4"/></svg>观测侧栏 Panels</button>
     <button class="ctrl" id="sources" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg>数据来源 Sources</button>
   </div>
+  <div class="rel-tip" id="rel-tip" hidden></div>
 
   <!-- L0 · 宏观：只有核心、引力轨道、五个星团。没有固定连梁。 -->
   <section class="view-pane view-overview" data-pane="overview" aria-label="知识宇宙总览">
@@ -87,20 +88,32 @@
         <span><b>31,612</b> 节点 nodes</span><i></i>
         <span><b>163,122</b> 关系 links</span>
       </div>
-      <div class="hero-hint"><i></i>悬停星团浮现名称 · 点击连续聚焦 · Hover to reveal, tap to fall in</div>
+      <div class="hero-hint"><i></i>这是知识分布总览 · 点星团看内容 · 真实节点关系在「图谱」</div>
     </section>
     <div id="cluster-tags" class="cluster-tags" aria-label="五个星团"></div>
   </section>
 
-  <!-- L1 · 星团引力场：星团被放大、拉离轨道，一根连梁点亮，光丝从星团展开。 -->
-  <section class="view-pane view-focus" data-pane="focus" aria-label="星团聚焦">
+  <!-- L1 · 真实关系图谱：节点是实体/概念/文档/对话/决策/想法，线是它们之间带类型的真实关系。 -->
+  <section class="view-pane view-focus" data-pane="focus" aria-label="知识关系图谱">
     <div class="breadcrumb" aria-label="当前位置">
       <a href="?view=overview" data-crumb="overview">‹ 知识星图</a>
       <span>/</span><b id="focus-crumb-name">主题星系</b>
       <em id="focus-crumb-en">L1 · 星团引力场</em>
     </div>
-    <div id="fan-list" class="fan-list" aria-label="星团下的内容" aria-live="polite"></div>
-    <nav id="cluster-rail" class="cluster-rail" aria-label="切换星团"></nav>
+    <div class="rel-head" aria-label="关系图谱说明">
+      <div class="eyebrow"><i></i>L1 · 真实关系图谱<em>REALITY</em></div>
+      <h1>每一条线，<br>都有来处。</h1>
+      <p class="rel-summary" id="rel-summary">正在读取知识图谱…</p>
+      <div class="rel-hint"><i></i>拖动平移 · 滚轮缩放 · 点节点看它连着谁 · 每 30 秒自动同步</div>
+    </div>
+    <aside class="rel-panel" id="rel-panel" aria-label="节点关系详情">
+      <div class="rel-searchbox">
+        <input id="rel-q" type="search" autocomplete="off" placeholder="找节点：数字化转型、国电电力…" aria-label="检索节点">
+        <button id="rel-go" type="button">查找</button>
+      </div>
+      <div class="rel-body" id="rel-body" aria-live="polite"></div>
+    </aside>
+    <div class="rel-foot"><button type="button" id="rel-reset">重置视图</button><span class="rel-live" id="rel-live"></span></div>
   </section>
 
   <!-- L2 · 星团内部：文档粒子从同一个星团中析出，而不是换一张页面。 -->
@@ -197,12 +210,35 @@
     <canvas id="m-space" role="img" aria-label="五个星团围绕核心的知识星图"></canvas>
     <div class="m-graph-kicker" id="m-graph-kicker" aria-hidden="true"></div>
     <div class="m-tags" id="m-tags"></div>
+    <div class="m-taphint" id="m-taphint">点任意星点 · 看名称和关系</div>
+    <div class="m-nodecard" id="m-nodecard" hidden></div>
   </section>
   <div class="m-content" id="m-content"></div>
 </div>
 
+<div class="star-card" id="star-card" hidden role="dialog" aria-modal="true" aria-label="知识页详情">
+  <div class="star-card-box">
+    <div class="star-card-head">
+      <b id="star-card-title">知识页</b>
+      <button id="star-card-close" type="button" aria-label="关闭知识页详情">关闭</button>
+    </div>
+    <div class="star-card-body" id="star-card-body"></div>
+  </div>
+</div>
+
+<div class="rel-reader" id="rel-reader" hidden role="dialog" aria-modal="true" aria-label="文档阅读">
+  <div class="rel-reader-box">
+    <div class="rel-reader-head">
+      <b id="rel-reader-title">文档</b>
+      <button id="rel-reader-close" type="button" aria-label="关闭文档">关闭</button>
+    </div>
+    <div class="rel-reader-msg" id="rel-reader-msg" hidden></div>
+    <iframe id="rel-reader-frame" title="文档内容"></iframe>
+  </div>
+</div>
+
 <script src="clusters.js"></script>
 <script src="motion-kit.js"></script>
-<script src="universe.js?v=20261216b"></script>
+<script src="universe.js?v=20261216h"></script>
 </body>
 </html>
