@@ -494,6 +494,10 @@ def api_nebula_meta():
     try:
         data = nebula_data.payload()
         meta = dict(data.get('meta') or {})
+        # sig/ts 让前端只凭这个小接口就能知道「抽样图内容是否真的变了」，
+        # 不必每 30 秒下载 1.2MB 全图；LLM 改关系类型/权重也会换 sig。
+        meta['sig'] = data.get('sig') or ''
+        meta['ts'] = data.get('ts') or 0
     except Exception:
         ru.log.exception('api_nebula_meta 失败')
         return jsonify({'error': 'nebula meta unavailable'}), 503
