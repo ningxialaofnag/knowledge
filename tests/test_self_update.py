@@ -34,6 +34,11 @@ def run(args, cwd=None, check=True, timeout=60):
     return r
 
 
+def read_text(path):
+    with open(path, encoding='utf-8') as f:
+        return f.read()
+
+
 FAKE_SERVER = r'''
 import json, re, subprocess, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -75,7 +80,7 @@ class SelfUpdateTest(unittest.TestCase):
         run(['git', 'clone', '-q', '-b', 'main', self.remote, self.work], self.tmp)
         self.old_commit = run(['git', 'rev-parse', 'HEAD'], self.work).stdout.strip()
 
-        # 模拟 Gitee 上有 0.0.82 / 0.0.83 两个版本（后者故意坏掉）
+        # 模拟 Gitee 上有 0.0.82 / 0.0.83（坏）/ 0.0.84 三个版本
         self._write_tree(self.seed, '0.0.82', extra='ok')
         run(['git', 'add', '-A'], self.seed)
         run(['git', 'commit', '-qm', 'v0.0.82'], self.seed)
@@ -192,7 +197,7 @@ class SelfUpdateTest(unittest.TestCase):
         op = self._read_op()
         self.assertEqual(op['state'], 'done')
         self.assertEqual(op['result_version'], '0.0.82')
-        self.assertIn('restarted', open(self.marker).read())
+        self.assertIn('restarted', read_text(self.marker))
         self.assertEqual(ue.read_status(self.data)['state'], 'up_to_date')
 
         # 下一版故意带语法错误：预检 pycheck 失败，必须不切代码、不重启
@@ -202,8 +207,8 @@ class SelfUpdateTest(unittest.TestCase):
         self.assertEqual(run(['git', 'rev-parse', 'HEAD'], self.work).stdout.strip(), self.good_commit)
         op2 = self._read_op()
         self.assertEqual(op2['state'], 'failed')
-        self.assertEqual(open(os.path.join(self.work, 'config.py')).read().count("'0.0.82'"), 1)
-        self.assertEqual(open(self.marker).read().count('restarted'), 1)
+        self.assertEqual(read_text(os.path.join(self.work, 'config.py')).count("'0.0.82'"), 1)
+        self.assertEqual(read_text(self.marker).count('restarted'), 1)
         self.assertFalse(os.path.exists(os.path.join(self.work, 'bad.py')))
 
     def test_rollback_when_new_start_fails(self):
@@ -223,8 +228,27 @@ class SelfUpdateTest(unittest.TestCase):
         op = self._read_op()
         self.assertEqual(op['state'], 'failed')
         self.assertTrue(op.get('rollback_ok'))
-        self.assertEqual(open(os.path.join(self.work, 'config.py')).read().count("'0.0.81'"), 1)
+        self.assertEqual(read_text(os.path.join(self.work, 'config.py')).count("'0.0.81'"), 1)
         self.assertTrue(os.path.exists(self.marker))
+
+    def test_uses_prefetched_tag_when_gitee_is_unreachable(self):
+        # 模拟检查阶段已取回目标标签，随后点“升级”时 Gitee 暂时连不上：
+        # 拉取失败应退回本地 refs/kb-update/tag，升级仍然完成（不碰旧服务）。
+        run(['git', 'fetch', '--no-tags', 'origin',
+             '+refs/tags/v0.0.82:refs/kb-update/tag'], self.work)
+        dead = self.remote + '.unreachable'
+        os.rename(self.remote, dead)
+        try:
+            p, job = self._job('0.0.82', 'v0.0.82', self.good_commit,
+                               '0.0.81', self.old_commit)
+            r = self._worker(p)
+        finally:
+            os.rename(dead, self.remote)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(run(['git', 'rev-parse', 'HEAD'], self.work).stdout.strip(), self.good_commit)
+        op = self._read_op()
+        self.assertEqual(op['state'], 'done')
+        self.assertIn('Gitee 暂时不可达', r.stdout)
 
 
 if __name__ == '__main__':

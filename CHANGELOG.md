@@ -26,17 +26,22 @@
 ### 新增
 
 - **Gitee 自动升级**：后台读取 Gitee 远端最高版本标签 `vX.Y.Z`（不追 `main`），
-  启动后约 20 秒首查、之后每 30 分钟检查；当前版本取自运行进程的 `config.VERSION`，
+  启动后约 20 秒首查、之后每 10 分钟检查（打开页面时状态超过 1 分钟也会顺手刷新）；
+  当前版本取自运行进程的 `config.VERSION`，
   同版本标签提交在本地前面也会提示“发现更新”。检查只 `git fetch` 到私有 ref，
   不动工作区、不动知识库数据。
 - **升级入口**：桌面在左下角侧栏底部，手机在左上角顶栏；发现新版本时按钮金色呼吸点，
-  检查/升级中转圈，失败红色，已是最新绿色，已升级待刷新金色。点开面板可看当前/最新
+  检查/升级中转圈，失败红色，已是最新绿色，已升级待刷新金色。**有更新时只点一下入口
+  按钮就直接拉取、预检并重启（同时显示进度面板），不用再点第二次**；面板可看当前/最新
   版本、版本说明、最近检查时间；可立即升级、重新检查，或切换“自动升级”（默认开启；
   发现更新后先亮 10 分钟，无人处理自动安装并重启）。
 - **安全升级**：执行器 `deploy/self_update.py` 在独立 `systemd-run` 单元里跑，要求
-  工作区干净、本地是目标标签祖先，只做 `git merge --ff-only`（旧提交保留为
-  `refs/kb-backup/<opid>`）；只有依赖清单变化才装依赖，先 `pycheck` 再 `restart_app.sh`，
-  用 `/api/version` 的版本号 + 提交号双重验证；失败自动 `git reset --keep` 回滚并重启旧版。
+  工作区干净、本地是目标标签祖先；拉取失败先重试，仍不行就用检查阶段已取回的同提交。
+  **切代码前先在临时目录预检目标版本**（`pycheck` + `import app` 冒烟），失败不碰线上；
+  通过后才 `git merge --ff-only`（旧提交保留为 `refs/kb-backup/<opid>`）。只有依赖清单
+  变化才装依赖；重启范围是 `deploy/restart_all.sh` 里的 kb-api / kb-app / kb-gw，
+  启动失败会再试一次；成功用 `/api/version` 的版本号 + 提交号及三个服务探活验证；
+  两次失败自动 `git reset --keep` 回滚代码/依赖并重启旧版。没有本地提交损失。
   自动升级失败后同目标 6 小时内不自动重试；提供自动升级开关。
 - `/api/version` 与 `/api/about` 增加运行代码提交号 `commit`，供升级后核对。
 - 新增设计说明 `docs/自动升级-设计.md`。
@@ -45,16 +50,22 @@
 
 - `tests/test_update_engine.py`：8 项通过（版本标签识别、dirty/分叉拦截、同版本发布、
   非 git 不支持、可用时间保持）。
-- `tests/test_self_update.py`：1 项通过（临时 git 仓库 + 本地 `/api/version`；
-  fast-forward 成功、坏版本 pycheck 失败后自动回滚到旧提交）。
-- `venv/bin/python tools/pycheck.py`：581 个文件 OK。
+- `tests/test_self_update.py`：3 项通过（临时 git 仓库 + 本地 `/api/version`；
+  ff 成功、坏版本预检失败但不切代码/不重启、新版启动失败后回滚、Gitee 不可达时用预取标签）。
+- `venv/bin/python tools/pycheck.py`：581 个文件 OK（执行器预检目标提交 291 个跟踪文件也 OK，
+  并通过真实 `import app`）。
+- `deploy/restart_all.sh` 实机跑通：kb-api → kb-app → kb-gw 全部 active/健康
+  （2026-12-16 08:00，用时约 20 秒）。
 - Playwright 用 mock 状态覆盖 1440×900 / 390×844 下 11 种按钮/弹窗状态及 320×568 适配，
-  弹窗均在视口内、无横向溢出、无 console/pageerror；自动升级开关和“立即升级”请求头/体正确。
+  弹窗均在视口内、无横向溢出、无 console/pageerror；有更新时点一下入口按钮已直接发出
+  `apply`（无需二次点击），自动升级开关和重新检查请求头/体正确。
 
 ### 限制
 
 - 只支持带 Gitee 远端的 git 源码安装；应用安装包 / 应用中心版显示“自动升级不可用”。
 - 不自动追 `main`，只跟着发版标签；发布仍需主线推 Gitee 标签。
+- 自动升级会重启 kb-api / kb-app / kb-gw；`channels/` 里独立运行的 Node IM 通道
+  不在自动重启清单内，改到通道代码时需要另行重启通道服务。
 
 ## [0.0.81] - 2026-12-15
 
