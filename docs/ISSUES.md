@@ -3390,4 +3390,15 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 根因 | 按序列号看，接口分配与 18:42 那次完全相同：AY2077896 仍在 ata5（sde），其余盘也都在原接口；本次开机后没有观察到换口。换线后只跑 45 秒就复现 `ata5.00` ICRC/重置，说明这根线/换卡没有解决，故障仍在同一盘的同一条链路上。 |
 | 修法 | 未再做软件改动。用户若不再试物理隔离，将拔掉该盘；**注意 `/vol1` 是 6 盘 LVM linear 拼一个 btrfs 单设备，拔掉任一块后 `/vol1` 不完整、无法正常挂载**（不是剩下 5 块还能用）。若还要最后试一次：把 AY2077896 与健康盘对调卡上接口 + 线并重插供电；报错跟盘走→换盘。 |
 | 证据 | 19:00:22 `disk_health`：开机 0 ICRC/0 reset、`/vol1` 正常；启动压测 45 秒后 `dmesg` 13 ICRC / 1 reset（19:00:52，`ata5.00`）；SMART ICRC：sde 5144，其余 sdb 25、sdc 181、sdd 1403、sdf 162、sdg 3；`/vol1` read/write/flush 0、corruption_errs 494 未增。 |
-| 状态 | 未解决；用户决定是否拔盘 |
+| 状态 | 未解决；用户决定不拔盘，转软件修复，见 S-166 |
+
+## 2026-12-16 19:12 软件修复尝试：队列深度 1 无效；noncq 参数改到当前接口（S-166）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-166 |
+| 现象 | 用户决定不拔盘，要求尝试软件修复。目标盘 AY2077896 现为 sde（ata5）。把 SCSI `queue_depth` 从 32 设为 1（近似限并发）后立刻开同样压测：45 秒内内核 ICRC 从 13→15、链路重置 1→3，SMART ICRC 5144→5146；随后恢复 `queue_depth` 为 32。 |
+| 根因 | ①启动参数是 `libata.force=3.0G,7.00:noncq`，`7.00` 对应旧卡时期的 ata7（现在那块 AY2077936）；换卡后目标盘在 ata5，所以目标盘实际仍开着 NCQ（queue_depth 32）。②`libata.force=3.0G` 虽打印 FORCE 3.0G，链路仍协商 6.0Gbps（ASM1166 未按限制降速），速度限制这条路无效。③`queue_depth=1` 只是 SCSI 队列深度，不等于 ATA NCQ 关闭。 |
+| 修法 | 把启动参数改成 `libata.force=3.0G,5.00:noncq`（5.00 = 当前 ata5 / AY2077896）；`/etc/default/grub.bak.20261216-1912` 已备份，`update-grub` 成功，grub.cfg 第一项已含 `5.00:noncq`。需重启后生效。 |
+| 证据 | 设置/恢复 `queue_depth` 32→1→32；压测 45 秒内 ICRC 13→15、reset 1→3、sde ICRC 5144→5146；`sata_spd` 显示 link5=6.0Gbps 而 limit=3.0Gbps；boot dmesg 有 `ata5: FORCE: PHY spd limit set to 3.0Gbps` 随后 `ata5: SATA link up 6.0 Gbps`；grub.cfg 第一项含 `5.00:noncq`。另：`smartctl` 显示该盘 ATA Error Count 794、UDMA_CRC_Error_Count 0、SMART 自评 PASS。 |
+| 状态 | 待用户重启后验证（确认 sde queue_depth=1 后跑同一压测；仍报则软件手段基本用尽） |
