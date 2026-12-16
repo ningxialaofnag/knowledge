@@ -1,4 +1,38 @@
 # 知识中枢 · 交接单（HANDOFF）
+更新时间：**2026-12-16 09:19**（已发布 0.0.83；合入 NAS 自动升级与每日检查，并重截公开界面图）　｜　写单原因：NAS 收工，按巡检流程同步、验证、发版并刷新文档与镜像
+
+## 2026-12-16 09:19 合入 NAS 自动升级（0.0.83），发布并刷新公开界面图
+
+**来源与合流**：NAS（KFNAS）`master` = `8e47276`（10 个提交，工作区干净，HEAD 有
+`handoff-lead-20261216-0849`），经 `nas-import` 合入主线 `sync-055`（合并提交 `70c9f84`）。
+唯一冲突在 `docs/HANDOFF.md`，两侧内容都保留（NAS 的 0.0.83/0.0.82 记录在前，主线 0.0.81 记录在后）；
+`config.py` 取 NAS 的 0.0.83（大于已公开 0.0.81），CHANGELOG 保留 NAS 的 0.0.83/0.0.82 两条并补注 0.0.83 的频率变更。
+
+**这一版改了什么**：Gitee 自动升级（`update_engine.py` / `update_web.py` / `deploy/self_update.py` /
+`deploy/restart_all.sh` / `static/kb-update.*`）：后台读 Gitee 版本标签，启动约 20 秒后首查一次，
+之后每天检查一次（不再每 10 分钟，页面打开/刷新不触发）；发现新版本时入口按钮提醒，默认只提示、
+点按钮才安装；点一下即拉取 → 切代码前临时目录预检（pycheck + import app）→ ff-only 合并
+（旧提交留 `refs/kb-backup/<opid>`）→ 按需装依赖 → 重启 kb-api/kb-app/kb-gw，失败自动回滚并重试；
+`/api/version`、`/api/about` 增加 `commit`。新增文档 `docs/自动升级-设计.md`，测试
+`tests/test_update_engine.py`、`tests/test_self_update.py`。
+
+**本机验证**：
+- `./venv/bin/python tools/pycheck.py` → `OK：583 个文件`；`tests.test_update_engine` + `tests.test_self_update` → 12 tests OK；
+- 重启本机服务（`./mac/kbctl restart`）后 `curl /api/version` → `0.0.83 / 70c9f84…`，`/api/update/status` → 200；
+- `tools/ui/audit.py --quick` → 仅旧 `/nebula/nexus` 6 档 FAIL（演示库无业务文档层级，0.0.81 已记录，非本轮代码问题）；
+  新代码下 console/pageerror 均为 0（首次跑出现 12 条 404 是因为本机服务仍跑 0.0.81，重启后消失）。
+
+**公开界面与文档刷新**：用 0.0.83 本机演示库重截 10 张 1600×1000 真图（01/02/03/04/05/06/07/08/13/14），
+均带新的“检查更新 / 本地领先”入口；`README.md`、`docs/README.md`、`README.en.md` 的截图版本说明改为 0.0.83；
+CHANGELOG 0.0.82 条补注 0.0.83 的频率变更。
+
+**发版证据**：
+- 包：`dist/kb-agent_0.0.83_all.fpk`（76M）、`dist/知识中枢-0.0.83-macOS.dmg`（28M）。
+- 提交：`70c9f84`（合并）、`1e7eee1`（截图/文档）→ tag `v0.0.83`；gitee/main 与 gh/main 均推到 `1e7eee1`。
+- 发行版：Gitee id=`1459846`、GitHub id=`484119089`，两边各 2 个附件（dmg 27.9MB / fpk 76.4MB）。
+- 下载页 `docs/下载.md` 自动重生成：最新 `0.0.83`，历史保留 0.0.81 / 0.0.76 / 0.0.63 / 0.0.59 / 0.0.58 / 0.0.57 / 0.0.52。
+- 收尾校验见本轮汇报（本文件提交后复跑）。
+
 更新时间：**2026-12-16 08:45**（运行版本 0.0.83；自动升级默认只提示安装，启动首查后每天检查一次）　｜　写单原因：按用户要求把检查频率降为启动首查 + 每天一次
 
 ## 2026-12-16 08:45 自动升级检查改为“启动首查 + 每天一次”（0.0.83）
