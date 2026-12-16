@@ -952,7 +952,7 @@
     var ids = REL.hubs[mobile ? 'mobile' : 'desktop'] || [];
     var nodes = relDisplayNodes(mobile), cam = relCameraFor(mobile);
     var out = [], pos = [];
-    var minGap = mobile ? 70 : 104;
+    var minGap = mobile ? 86 : 104;
     if (includeId && REL.byId[includeId]) {
       var inc = REL.byId[includeId], ip = relScreenPos(inc, mobile, cam);
       out.push(inc); pos.push(ip);
@@ -963,7 +963,7 @@
       if (!includeId && REL.typeFocus && REL.typeFocus.length && REL.typeFocus.indexOf(n.type) < 0) continue;
       var p = relScreenPos(n, mobile, cam), ok = true;
       for (var j = 0; j < pos.length; j++) {
-        if (Math.abs(pos[j].x - p.x) < minGap && Math.abs(pos[j].y - p.y) < (mobile ? 44 : 30)) { ok = false; break; }
+        if (Math.abs(pos[j].x - p.x) < minGap && Math.abs(pos[j].y - p.y) < (mobile ? 34 : 30)) { ok = false; break; }
       }
       if (!ok) continue;
       out.push(n); pos.push(p);
@@ -1342,7 +1342,7 @@
       var c = BY_ID[selected] || BY_ID.topics;
       return mobileClusterLabel(c, 'm-gtag-focus', 50, 86);
     }
-    var hubs = relHubNodes(true, 4, REL.selectedId);
+    var hubs = relHubNodes(true, 7, REL.selectedId);
     var h = '';
     hubs.forEach(function (n) {
       var p = relScreenPos(n, true);
@@ -2528,6 +2528,11 @@
       html += '</div>';
     }
     if (mobileContent) mobileContent.innerHTML = html;
+    var mhint = document.getElementById('m-taphint');
+    if (mhint) {
+      mhint.hidden = !(currentView === 'focus' && REL.loaded && !REL.selectedId &&
+        !REL.outside && !REL.search.done);
+    }
     relRenderMobileNodeCard();
     needsRedraw = true;
   }
