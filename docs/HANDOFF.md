@@ -1,5 +1,14 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-16 19:20**（运行版本 0.0.90）　｜　写单原因：NCQ 真关闭后仍报错；软件修复到尽头，硬件不动
+更新时间：**2026-12-16 21:45**（运行版本 0.0.92）　｜　写单原因：手动合流 Gitee v0.0.92，解决更新面板提示的本地分叉
+
+## 2026-12-16 21:45 合流 Gitee v0.0.92：更新面板「本地有 Gitee 尚未包含的提交」已解决
+
+- 现象：用户截图显示运行 0.0.90 / Gitee 最新 v0.0.92 /「本地有 Gitee 尚未包含的提交（分叉），不能自动升级」；`data/update/settings.json` 的自动升级已开（21:34:50）。
+- 根因：NAS `master` 在 `62d0d8b` 后有 4 个本地提交（`19883c0`、`0bff6dd`、`c323eb4`、`3bb70a2`，S-165~S-167 换线、NCQ 复测与体检基线），但只改 `docs/HANDOFF.md`、`docs/ISSUES.md`；Gitee 从同一基线合入并发布了 v0.0.91/v0.0.92（27 个提交）。更新器只允许 fast-forward，所以只提示、不能应用。
+- 修法：`git merge --no-ff gitee/main` 合入 v0.0.92（`1017cfd`）；唯一冲突 `docs/HANDOFF.md` 保留两侧记录。**未推 Gitee/GitHub**，仍按“NAS 为准、远端同步另交给另一个对话框”的规则。
+- 验证：`tools/pycheck.py` OK 586 文件；`tests/test_disk_health.py` 7/0；`test_nebula_recent`+`test_update_engine`+`test_self_update` 共 14 项 OK；`node --check static/universe/universe.js` OK；`./restart_app.sh` 后 `/api/version` = `0.0.92 / 1017cfd`；手动 `POST /api/update/check` 得到 `state=local_ahead`、`update_available=false`、`blocked_reason` 空；`tools/ui/audit.py --quick` 末行 `== FAIL: 0 ==`。
+- 内容：v0.0.92 主要把 NAS 已有的磁盘体检按序列号认盘（`19dc9e5`）公开合流；另带入内存读取 psutil 兜底、星图主题空树回退、公开文档/截图/发布脚本。NAS 代码只多出上述 4 个文档提交；版本号现统一到 0.0.92。
+- 剩余：Gitee 之后再发新标签、而本地又有提交时，仍会因 fast-forward 限制提示分叉；本轮未改更新器。要么由负责远端的对话框把本地提交同步进 Gitee，要么以后改进更新器允许本地文档提交。
 
 ## 2026-12-16 19:20 重启验证：NCQ 真关掉仍报，软件修复到尽头
 
