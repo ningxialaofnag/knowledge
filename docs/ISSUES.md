@@ -3412,4 +3412,4 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 根因 | 已经排除：更换 M.2 扩展卡（仍 ASM1166）、只换目标盘的 SATA 数据线、SATA LPM 已是 max_performance、PCIe ASPM 已 off、NCQ 真关闭（queue_depth=1 由启动参数生效）。另：全局 `libata.force=3.0G` 虽打印 `ata5: FORCE: PHY spd limit set to 3.0Gbps`，ASM1166 仍以 6.0Gbps 链路运行，限速不生效。错误始终只跟着 AY2077896 这块盘走 → 更像这块 SSD 自身的 SATA 接口/控制芯片问题，软件设置改不了。 |
 | 修法 | 未再做改动。当前保留修正后的启动参数（`5.00:noncq`，等价把原来错绑在旧接口的 NCQ 关闭设置对回本次报错盘）；原配置备份 `/etc/default/grub.bak.20261216-1912`，如需恢复可还原后 `update-grub`。未做固件刷新（无可靠官方来源/工具，风险高）。 |
 | 证据 | 本次启动 cmdline 含 `5.00:noncq`；`sdg`=AY2077896、queue_depth=1；`dmesg` 19:15:22 ICRC 2 / reset 2，压测后 4/4；`smartctl -l sataphy /dev/sdg` 累计 5150，其余盘 1403/3/162/25/181（系统盘 sde=0）；`ATA Error Count: 795`；`/vol1` read/write/flush 0、corruption_errs 494 未增；停止压测后无新增错误。 |
-| 状态 | 软件修复失败；硬件不动；不再反复压测，维持现状（系统会按盘记录 ICRC 增长） |
+| 状态 | 软件修复失败；用户决定不拔盘、不换硬件，带病继续用；体检基线已于 19:31 重记（目标盘 ICRC 5150），盘内 ICRC/ATA 错误日志保留；不再反复压测 |
