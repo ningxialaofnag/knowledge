@@ -3368,4 +3368,15 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 根因 | ①新卡在 `lspci` 仍是 ASM1166 rev02；报错只落在原来 ICRC 累计最高的那一块盘上，说明换卡没有解决这条链路（未换的 SATA 线、该卡口或盘端/盘本身）。②`tools/disk_health.py` 原先写死系统盘 sda、数据盘 sdb..sdg；这次换卡后系统盘变 sdb、原 sdg 变 sdd，导致它把增量错算成 sda+181 / sdc+22 / sdd+5046 / sde+1241。 |
 | 修法 | ①`tools/disk_health.py` 改为按 `/` 与 `/vol1` 挂载关系识别系统盘/数据盘（`/vol1` 未挂载时用非系统盘的 LVM2_member 分区兜底）；快照记录 `serial`/`model`，跨快照按序列号认盘（旧快照无序列号就不再按盘符乱比）；新增 `tests/test_disk_health.py`。②硬件：先换 sdd（AY2077896）这根 SATA 线再压测；仍报则换扩展卡另一个口或对调盘位，分清线、卡口、盘。 |
 | 证据 | `lspci` ASM1166 [1b21:1166] rev02；6 条链路 `SATA link up 6.0 Gbps`；`pvs` 6 个 PV 全在，`/vol1` rw 挂载；`dmesg` 18:15:58–18:16:19 仅 `ata5.00` ICRC 15 次 / 重置 6 次，压测后 90 / 43；压测 5 分钟共读 521.71 GB，sdd 仅 40.8 GB（其余盘 54–123 GB，被重置拖慢）；`btrfs device stats /vol1` read/write/flush 0、corruption_errs 494（未增，上次 scrub 仍是 csum=5 / Uncorrectable=5）；`tests/test_disk_health.py` 7 通过 / 0 失败；真实运行盘识别为 sda/sdc/sdd/sde/sdf/sdg；`pycheck` OK 583 文件；`disk_health.py --log` 新快照已按序列号写入。盘符新旧对应（按序列号/ICRC）：sda=旧sdb、sdc=旧sdd、sdd=旧sdg、sde=旧sdf、sdf=旧sde、sdg=旧sdc，系统盘 sdb=旧sda。 |
-| 状态 | 监控已修；硬件未解决（等换该盘 SATA 线再压测） |
+| 状态 | 监控已修；换卡未解决；已换线，结果见 S-164 |
+
+## 2026-12-16 18:50 换掉报错盘的 SATA 线后复测：仍报错，只在同一块盘（S-164）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-164 |
+| 现象 | 用户照灯找到报错盘（序列号 AY2077896）并只换了它的 SATA 数据线、重启。6 块数据盘全识别、`/vol1` 正常；本次开机 1 分钟内 `dmesg` 0 条 ICRC / 链路重置。但同条件 5 分钟压测（6 盘 × 8 路 O_DIRECT，506.83 GB）又出现 `ata5.00`（现在 sdf）ICRC 18 次、链路重置 6 次，全部落在同一块盘；它本轮累计 5136→5143（开机前 5137，压测 +6）。其余 5 块 ICRC 零新增（25 / 1403 / 181 / 3 / 162），系统盘 0。 |
+| 根因 | 报错盘在旧卡（旧 sdg，ata7）→ 新卡（sdd，ata5）→ 换线后（sdf，ata5）始终只有它报错。换线后错误量明显下降（同条件 5 分钟压测：内核 ICRC 75→18、链路重置 37→6；该盘 SMART ICRC 增量 +65→+6），但没有消失。线已换、卡已换，剩下最可疑的是这块 SSD 本身（SATA PHY/接口）或其供电插头/座，也可能是当前这个卡口。 |
+| 修法 | ①硬件下一步（待用户）：把这块盘换到卡上另一个口（与健康盘对调线/口），并重插供电；若报错跟着盘走→盘的问题；若留在原口→卡口/线；必要时更换该盘。②软件：`tools/disk_health.py` 已按序列号认盘（本轮 sdf=AY2077896，系统盘 sdc），无需再改。 |
+| 证据 | 开机 `dmesg` 0 ICRC / 0 reset；压测 5 分钟共读 506.83 GB、各盘 8 线程、应用层 errors=0；压测后 `dmesg` ICRC 18 / 链路重置 6，最后一条 18:47:13 在 `ata5.00`；`smartctl -l sataphy`：sdf 5143，其余 sda 25、sdb 1403、sdd 181、sde 3、sdg 162、系统盘 sdc 0；`/vol1` read/write/flush 0、corruption_errs 494 未增；`tools/disk_health.py` 末行 `== DISK: WARN ==`；原始结果 `logs/disk-stress-20261216-2.json`。 |
+| 状态 | 部分改善，未解决（线已换、卡已换；聚焦该盘/供电/卡口，下次物理隔离后复测） |
