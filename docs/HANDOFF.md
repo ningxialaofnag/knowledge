@@ -1,5 +1,32 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-16 11:15**（已发布 0.0.85；合入 NAS 手机星图与星图文字/主题星系口径，并重截公开截图）　｜　写单原因：NAS 收工，按巡检流程同步、验证、发版并刷新文档与镜像
+更新时间：**2026-12-16 11:55**（已发布 0.0.86；修 macOS 安装器升级不替换代码，并完成本机安装）　｜　写单原因：用户要求先打包安装，再更新两个开源站点
+
+## 2026-12-16 11:55 0.0.86：修 macOS 安装器升级，并先装后用（本机已装 0.0.86）
+
+- **NAS 状态**：用户说「NAS 的 DSH 又做了更新」，但本轮实查 NAS 知识中枢仓库仍是
+  `d887d29`（`master`，工作区干净，`handoff-lead-20261216-1100`，版本 0.0.85），
+  已全部合入主线（`a999763`）；NAS 正在跑的 `/api/version` 也是 `0.0.85 / 713bc19`。
+  NAS 上的 DSH 本身在 06:53 自更新到 0.3.0-rc.2（本机同为 0.3.0-rc.2），无新提交可合。
+- **发现的真问题**：本机已装版本还是 0.0.51。新版安装器 `bootstrap()` 只要见到
+  `~/Library/Application Support/知识中枢/mac/install.sh` 就直接 `finishBootstrap()`，
+  从不展开新包里的 `payload`，所以「升级」永远只是打开旧代码的安装器；文档第六节的
+  「只替换程序代码」并不成立。
+- **修法（`73b8903`）**：`bootstrap()` 改为只要 `payload` 存在就 `ditto` 到安装位置；
+  打包时 payload 已排除 `data/ sources/ logs/ exports/ shots/ runtime/ models/ venv/`，
+  所以只换程序代码；若此前已安装，再 `writeLauncherFile()` 刷新
+  `~/Applications/知识中枢.app` 的启动壳与 `Info.plist` 版本号。
+- **先装后发证据**：挂载 `dist/知识中枢-0.0.86-macOS.dmg` 并打开新安装器后，安装位置
+  `config.py` 的 VERSION 由 0.0.51 变为 0.0.86，启动器 `Info.plist` = 0.0.86，安装器窗口
+  显示「知识中枢 v0.0.86」；安装器提示缺 7 个依赖（qrcode/olefile/xlrd/markdown/
+  pdfplumber/pypdf/reportlab），用安装位置的 `mac/install.sh --step deps --yes` 补齐后
+  `全部可导入`；重启「知识中枢.app」后 `curl 127.0.0.1:8765/api/version` → `0.0.86`。
+  本机旧版 0.0.51 的进程已停，现在是已安装的 0.0.86 在 8765/8766 上服务。
+- **发版**：`config.py` 0.0.86、CHANGELOG 补条目；`deploy/build_fpk.sh` 与
+  `mac/installer/build.sh` 均重新打包；提交 `73b8903`、tag `v0.0.86`；Gitee 与 GitHub
+  `main` 均已推到 `73b8903`；发行版 GitHub id=`484237816`、Gitee id=`1460543`，两边各 2 个附件
+  （28M dmg / 76M fpk）；`kb_download_page.py` 重生成后最新 `0.0.86`。
+- **验证**：`tools/pycheck.py` → `OK：588 个文件`；`kb_ver.sh --check`、`kb_download_page.py --check`、
+  `kb_release.py --check-docs`、`secret_scan.sh --rev HEAD` 结果见本轮汇报。
 
 ## 2026-12-16 11:15 合入 NAS 0.0.84/0.0.85 手机星图，发布并重截公开截图
 
