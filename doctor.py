@@ -273,13 +273,19 @@ _n_hb = age_min(os.path.join(DATA, '.night.heartbeat'))
 _n_dead = _ns.get('dead')
 _n_ok_today = (_ns.get('day') or {}).get(time.strftime('%Y-%m-%d'), 0)
 _win_txt = f'{_n_start // 60:02d}:{_n_start % 60:02d}'
+_day_compile = os.environ.get('KB_DAY_COMPILE', '0') == '1'
 if _n_backlog is None:
     add('INFO', '夜间编译', '状态文件里还没有积压数（等下一次运行写入）')
 elif not _n_in:
-    # 2026-12-07 起编译全天候：窗口外是白天增量（不跑 OCR，扫描件等开窗）。心跳新鲜就是在跑。
-    if _n_hb is not None and _n_hb <= 15:
+    # 2026-12-16 起默认白天不编译；只有显式 KB_DAY_COMPILE=1 才按旧的白天增量报告。
+    if _day_compile and _n_hb is not None and _n_hb <= 15:
         add('INFO', '夜间编译',
             f'白天增量编译在跑（不跑 OCR，扫描件等 {_win_txt} 开窗），积压 {_n_backlog} 份，今日成功 {_n_ok_today} 份')
+    elif not _day_compile:
+        add('INFO', '夜间编译',
+            f'不在夜间窗口（白天不编译），积压 {_n_backlog} 份，'
+            f'{_win_txt} 开窗' + (f'（{_n_wait / 60:.1f} 小时后）' if _n_wait else '')
+            + f'；今日成功 {_n_ok_today} 份')
     else:
         add('INFO', '夜间编译',
             f'不在夜间窗口，白天增量编译当前没在动（只余扫描件或已空闲），积压 {_n_backlog} 份，'

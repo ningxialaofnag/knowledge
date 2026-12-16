@@ -3435,3 +3435,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 排查 | 同一时刻 NAS load average 11.24；`night_worker.py` 约 283% CPU、knowledgehub `app.py` 约 19%、DSH web 约 120%、WorkBuddy daemon 约 28–40%（启动时 80–90%，RSS 0.4–0.7GB）。对 `www.workbuddy.cn` 的 HTTPS TTFB 约 0.24–0.31s；本机 models.json 当前模型 DeepSeek-V4.1-Flash，reasoning 默认 high。 |
 | 结论 | WebUI 侧存在明显本机 CPU 竞争（知识中枢夜间任务）；手机/WebUI 同时慢更可能是模型/账号/上游，不能由 NAS 负载单独解释。本次文件/权限问题与慢无关。 |
 | 状态 | 仅排查，未停后台任务、未改模型/账号；待用户决定是否给 `night_worker.py` 限核/降优先级或改用低思考模型。 |
+
+## 2026-12-16 22:20 文档编译白天停（S-170）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-170 |
+| 现象 | 用户看到 21:46 NAS load 11.24/8 核，问白天是否也跑知识中枢夜间任务；查当前 `night_run.sh` 默认 `KB_DAY_COMPILE=1`，窗口外仍每 6 分钟跑 12 篇小批（不跑 OCR），设置页也写「窗口外轻轻跑」。 |
+| 根因 | 12-07 按当时要求改为全天候：白天增量默认打开，且 `KICK_MODE` 会绕过白天守卫；设置页、体检和设计文档都按全天候写。 |
+| 修法 | `night_run.sh` 默认 `DAY_COMPILE=0`；夜间窗口外提前退出（在 compact_db 之前），常驻进程跨到窗口外也退出，上传信号模式同样不绕过；`KB_DAY_COMPILE=1` 可临时恢复。设置页文案改「窗口内全速，窗口外不编译」；`doctor.py` 窗口外不再报误导的「白天增量在跑/没在动」；设计文档同步。其余入库、补知识页、对话同步等轻量守护未改。 |
+| 证据 | `bash -n night_run.sh`、`py_compile` 通过；隔离目录 + 假时钟 10:00 运行新脚本：`[PAUSE] 不在夜间窗口(18:00-08:30)，白天不编译；积压文档留到窗口内`，未执行 compact_db/night_worker。真实重启与界面巡检验证见后续状态更新。 |
+| 状态 | 代码/文案/版本 0.0.93 已改，待重启与界面巡检验证。 |
