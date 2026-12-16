@@ -637,6 +637,14 @@ html.embed .primary-nav { top: 10px; }
   }
   .m-gtag-rel:active { background: rgba(255,226,170,.14); }
   .m-gtag-rel em { color: rgba(240,236,226,.34); }
+  .m-taphint {
+    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 5;
+    padding: 6px 12px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+    border: 1px solid rgba(255,255,255,.12); background: rgba(4,5,6,.82);
+    color: rgba(250,246,236,.82); font-size: 11px; letter-spacing: .02em;
+    box-shadow: 0 4px 16px rgba(0,0,0,.38);
+  }
+  .m-taphint[hidden] { display: none; }
   .m-rel-live { margin: 6px 6px 0; color: rgba(240,236,226,.32); font: 10px/1.6 var(--mono); }
   .m-rel-live.is-new { color: rgba(242,209,138,.86); }
   .m-nodecard {
