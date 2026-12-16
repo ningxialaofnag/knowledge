@@ -71,6 +71,9 @@ NEIGHBOR_FILL = 0
 # 有连线，前端能看出「图谱刚刚长出来」。配额小，不改变总体密度。
 RECENT_QUOTA = 80
 RECENT_LINKS = 2
+# 最近新增/被修正的边（LLM 深层关联、自动跨页关联）也要进画布；它们权重通常很低，
+# 如果只按权重截断，用户永远看不到这些新逻辑关系。
+RECENT_EDGE_QUOTA = 120
 MIN_LINK_W = 1
 
 
@@ -146,14 +149,42 @@ def _build():
             picked[nid] = (nodes.get(nid) or {}).get('type')
             recent_ids.add(nid)
 
-    # 连线：两端都在，去重（无向），按权重降序截断
+    # 最近新增/被修正的关系边：LLM 深层关联（包含/依赖/支撑/演进/对立）权重通常只有 1，
+    # 如果只按权重取前 4200 条，它们永远进不了画布。这里按 created/updated 取最近一批，
+    # 连同两端节点一起纳入抽样，并在下面强制保留这些边。
+    recent_edge_keys = set()
+    recent_mark = set(recent_ids)
+    if RECENT_EDGE_QUOTA > 0:
+        redges = []
+        for e in edges:
+            ts = str(e.get('updated') or e.get('created') or '')
+            if ts:
+                redges.append((ts, e))
+        redges.sort(key=lambda x: x[0], reverse=True)
+        for _ts, e in redges[:RECENT_EDGE_QUOTA]:
+            a, b = e.get('from'), e.get('to')
+            if not a or not b or a == b:
+                continue
+            ta = (nodes.get(a) or {}).get('type')
+            tb = (nodes.get(b) or {}).get('type')
+            if ta not in TYPE2CLUSTER or tb not in TYPE2CLUSTER:
+                continue
+            picked.setdefault(a, ta)
+            picked.setdefault(b, tb)
+            et = str(e.get('type') or 'related')
+            recent_edge_keys.add((a, b, et) if a < b else (b, a, et))
+            recent_mark.add(a); recent_mark.add(b)
+
+    # 连线：两端都在，按「无向点对 + 关系类型」去重，保留高权重，按权重降序截断。
+    # 关系类型进 power payload：同一条线是「提到 / 共现 / 属于 / 负责 / 支撑」有本质区别。
     seen = set()
     cand = []
     for e in edges:
         a, b = e.get('from'), e.get('to')
         if a not in picked or b not in picked or a == b:
             continue
-        key = (a, b) if a < b else (b, a)
+        et = str(e.get('type') or 'related')
+        key = (a, b, et) if a < b else (b, a, et)
         if key in seen:
             continue
         seen.add(key)
@@ -164,12 +195,16 @@ def _build():
             w = 1.0
         if w < MIN_LINK_W:
             continue
-        cand.append((w, a, b))
+        cand.append((w, a, b, et))
     cand.sort(key=lambda x: -x[0])
     # 最近节点的边不走跨簇配额（它们通常是新文档→老实体），否则全被高权重老边挤掉，
     # 新节点就成孤星、被下面的 linked 检查删掉。每个最近节点保底 2 条。
     forced = []
     forced_keys = set()
+    cand_by_key = {}
+    for t in cand:
+        k = (t[1], t[2], t[3]) if t[1] < t[2] else (t[2], t[1], t[3])
+        cand_by_key.setdefault(k, t)
     if recent_ids:
         by_node = {}
         for t in cand:
@@ -177,11 +212,19 @@ def _build():
             by_node.setdefault(t[2], []).append(t)
         for rid in sorted(recent_ids):
             for t in by_node.get(rid, [])[:RECENT_LINKS]:
-                key = (t[1], t[2]) if t[1] < t[2] else (t[2], t[1])
+                key = (t[1], t[2], t[3]) if t[1] < t[2] else (t[2], t[1], t[3])
                 if key in forced_keys:
                     continue
                 forced_keys.add(key)
                 forced.append(t)
+    for key in recent_edge_keys:
+        if key in forced_keys:
+            continue
+        t = cand_by_key.get(key)
+        if t is None:
+            continue
+        forced_keys.add(key)
+        forced.append(t)
     # 每点保底 2 条边：纯按权重取，配额会被 hub 之间的边吃光，边缘点一根线都没有，
     # 用户点开只看到 1 根线（2026-12-08 实测「关联 1 · 全库 27」）。
     # 先给每个点保住前 2 条，剩下的再按权重分——网才铺得开。
@@ -189,7 +232,7 @@ def _build():
     guar, rest = [], []
     for t in cand:
         a, b = t[1], t[2]
-        if ((a, b) if a < b else (b, a)) in forced_keys:
+        if ((a, b, t[3]) if a < b else (b, a, t[3])) in forced_keys:
             continue
         if picked[a] != picked[b]:
             rest.append(t)          # 跨簇边不走保底，统一交给下面的簇对配额
@@ -224,14 +267,14 @@ def _build():
     # 一条边都没留下的点（补邻居补进来的边缘点）在图上只是游离的孤星，
     # 点了也看不到任何关系，直接不画，省得用户点了个「什么都没有」。
     linked = set()
-    for _w, a, b in cand:
+    for _w, a, b, _t in cand:
         linked.add(a); linked.add(b)
 
     # 每个点的可见邻居：全景靠线看「哪些簇有往来」，单点靠名字看「它跟谁有关」。
     # 画面上一个度 32 的点只连得到 2 根线，光看线会以为它很孤立——卡片里列出邻居名，
     # 关系才读得出来（2026-12-08 用户实测：点开一颗星只看到两根线）。
     nbmap = {}
-    for _w, a, b in cand:
+    for _w, a, b, _t in cand:
         nbmap.setdefault(a, []).append(b)
         nbmap.setdefault(b, []).append(a)
 
@@ -241,7 +284,7 @@ def _build():
             continue
         short, full = _label(nid, nodes[nid] or {})
         n = {'id': nid, 'label': short, 'cluster': cid, 'd': score(nid)}
-        if nid in recent_ids:
+        if nid in recent_mark:
             n['r'] = 1
         # 文档节点带上真实路径：关系网里点一颗文档星要能进详细页（用户 2026-12-11
         # 「关联性也没有」——从图谱点进去是最短的一条路）。只给 source，实体不需要。
@@ -279,7 +322,7 @@ def _build():
         'ts': int(time.time()),
         'clusters': clusters,
         'nodes': out_nodes,
-        'links': [{'from': a, 'to': b, 'w': w} for w, a, b in cand],
+        'links': [{'from': a, 'to': b, 'w': w, 't': t} for w, a, b, t in cand],
         'meta': {
             'shown_nodes': len(out_nodes),
             'shown_links': len(cand),
@@ -316,18 +359,21 @@ def _build_store():
             pass
         data = _empty()
     # 防止 </script> 截断：JSON 里的 < 统一转义成 \u003c
-    # sig：前端布局缓存（localStorage）的键。数据一变它就变，旧坐标自动作废。
-    # 只用「首尾节点 + 边首尾 + 数量」算，不掺时间戳 —— 同一份数据反复重算得到同一个键，
-    # 否则每 3 分钟后台刷新一次就会把用户缓存的布局冲掉，白算一遍力学布局。
+    # sig：前端发现「抽样图内容真的变了」的唯一凭据（加/删节点、加/删关系、权重或
+    # 关系类型变化都要让它变）。不再用「首尾节点 + 数量」这种弱哈希——LLM 修正关系
+    # 类型/权重时首尾往往不变，弱哈希会骗前端说没变化。
     try:
         _ns = data.get('nodes') or []
         _ls = data.get('links') or []
-        _kb = '%d|%d|%s|%s|%s|%s' % (
-            len(_ns), len(_ls),
-            _ns[0]['id'] if _ns else '', _ns[-1]['id'] if _ns else '',
-            _ls[0]['from'] + '>' + _ls[0]['to'] if _ls else '',
-            _ls[-1]['from'] + '>' + _ls[-1]['to'] if _ls else '')
-        data['sig'] = hashlib.md5(_kb.encode('utf-8')).hexdigest()[:10]
+        _parts = []
+        for _n in sorted(_ns, key=lambda x: str(x.get('id', ''))):
+            _parts.append('n|%s|%s|%s|%s|%s' % (
+                _n.get('id', ''), _n.get('cluster', ''), _n.get('label', ''),
+                _n.get('d', ''), _n.get('r', '')))
+        for _l in sorted(_ls, key=lambda x: (str(x.get('from', '')), str(x.get('to', '')), str(x.get('t', '')))):
+            _parts.append('l|%s|%s|%s|%s' % (
+                _l.get('from', ''), _l.get('to', ''), _l.get('w', ''), _l.get('t', '')))
+        data['sig'] = hashlib.md5('\n'.join(_parts).encode('utf-8')).hexdigest()[:12]
     except Exception:
         data['sig'] = ''
     # 坐标在服务端算（前端那份 260 轮力的 JS 实测 899ms，是「第一下很卡」的主因）。
@@ -396,6 +442,15 @@ def payload():
     if age > GRAPH_TTL:
         _spawn_refresh()          # 旧值照发，重建在后台，用户不等
     return data
+
+
+def invalidate():
+    """图谱一写入就标脏：下一次 /api/nebula* 请求会后台重算，不必等 3 分钟 TTL。
+
+    LLM 修正关系类型、增删边，或新文档入图时，wiki_compiler.save_graph() 会调用这里；
+    旧底稿先照发，重算完成后 sig 变化，前端下一轮 meta 轮询就会拉新图。"""
+    with _lock:
+        _cache['ts'] = 0.0
 
 
 def payload_js():

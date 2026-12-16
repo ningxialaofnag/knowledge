@@ -35,6 +35,12 @@ def save_graph(g):
     os.makedirs(os.path.dirname(GRAPH_FILE), exist_ok=True)
     with ru.FileLock(GRAPH_LOCK, timeout=120):
         ru.write_json(GRAPH_FILE, g, indent=1)
+    # 让星图下一轮轮询就重算（旧图先照发，后台重算完 sig 变了再更新）。
+    try:
+        import nebula_data
+        nebula_data.invalidate()
+    except Exception:
+        pass
     return GRAPH_FILE
 
 
@@ -51,11 +57,16 @@ def add_node(g, nid, ntype, label, meta=None):
 def add_edge(g, src, dst, etype, weight=1):
     if not src or not dst or src == dst:
         return
+    now = time.strftime('%Y-%m-%dT%H:%M:%S')
     for e in g['edges']:
         if e['from'] == src and e['to'] == dst and e['type'] == etype:
             e['weight'] = e.get('weight', 1) + 1
+            e['updated'] = now
             return
-    g['edges'].append({'from': src, 'to': dst, 'type': etype, 'weight': weight})
+    # created/updated 是给 nebula_data 的「最近变化」抽样用的：LLM 新加或修正的
+    # 逻辑关系（权重常常只有 1）只有带时间戳，才会被画进星图并亮出来。
+    g['edges'].append({'from': src, 'to': dst, 'type': etype,
+                       'weight': weight, 'created': now, 'updated': now})
 
 
 def slug(s):

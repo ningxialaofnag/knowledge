@@ -14,6 +14,7 @@ sys.path.insert(0, BASE)
 
 import app  # noqa: E402
 import nebula_data  # noqa: E402
+import wiki_compiler as wc  # noqa: E402
 
 
 def node(nid, created):
@@ -35,6 +36,8 @@ class RecentNodesTest(unittest.TestCase):
             self.nodes['con:' + nid] = node('con:' + nid, created)
         edges.append({'from': 'con:new1', 'to': 'con:old1', 'type': 'mentions', 'weight': 1})
         edges.append({'from': 'con:new2', 'to': 'con:old2', 'type': 'mentions', 'weight': 1})
+        edges.append({'from': 'con:new1', 'to': 'con:new2', 'type': '支撑', 'weight': 1,
+                      'created': '2026-12-16T12:00:00', 'updated': '2026-12-16T12:00:00'})
         self.graph = {'nodes': self.nodes, 'edges': edges}
 
     def test_recent_nodes_are_shown_and_linked(self):
@@ -51,7 +54,22 @@ class RecentNodesTest(unittest.TestCase):
         links = {(l['from'], l['to']) for l in d['links']}
         self.assertTrue(('con:new1', 'con:old1') in links or ('con:old1', 'con:new1') in links)
         self.assertTrue(('con:new2', 'con:old2') in links or ('con:old2', 'con:new2') in links)
+        # 关系类型必须进 payload；最近边（权重 1 的 LLM 逻辑关系）也要被强制保留
+        typed = [l for l in d['links'] if l.get('t') == '支撑']
+        self.assertTrue(typed, d['links'])
         self.assertEqual(d['meta']['shown_nodes'], len(d['nodes']))
+
+    def test_add_edge_timestamps(self):
+        g = {'nodes': {}, 'edges': []}
+        wc.add_edge(g, 'a', 'b', '支撑', 1)
+        e = g['edges'][0]
+        self.assertEqual(e['type'], '支撑')
+        self.assertTrue(e.get('created') and e.get('updated'))
+        old_created = e['created']
+        wc.add_edge(g, 'a', 'b', '支撑', 1)
+        self.assertEqual(g['edges'][0]['weight'], 2)
+        self.assertEqual(g['edges'][0]['created'], old_created)
+        self.assertTrue(g['edges'][0].get('updated'))
 
 
 if __name__ == '__main__':

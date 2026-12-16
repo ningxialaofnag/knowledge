@@ -89,6 +89,8 @@ html.embed .rel-sec em, html.embed .rel-kicker em { font-size: calc(8.5px / var(
 html.embed .rel-drop, html.embed .rel-empty, html.embed .rel-note { font-size: calc(11px / var(--ui-scale, 1)); }
 html.embed .rel-chip { height: 27px; font-size: calc(10.5px / var(--ui-scale, 1)); }
 html.embed .rel-chip em { font-size: calc(8.5px / var(--ui-scale, 1)); }
+html.embed .rel-reltype { font-size: calc(10px / var(--ui-scale, 1)); }
+html.embed .rel-reltype em { font-size: calc(8px / var(--ui-scale, 1)); }
 html.embed .rel-node-name { font-size: calc(12px / var(--ui-scale, 1)); }
 html.embed .rel-node-sub { font-size: calc(9.5px / var(--ui-scale, 1)); }
 html.embed .rel-tag { font-size: calc(8.5px / var(--ui-scale, 1)); }
