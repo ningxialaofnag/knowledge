@@ -1,5 +1,40 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-16 22:38**（运行版本 0.0.93）　｜　写单原因：白天停文档编译验收 + WorkBuddy 5.12.3 源核验（S-170/S-171）
+更新时间：**2026-12-16 23:20**（已发布 0.0.93；Gitee 附件配额已满，待处理）　｜　写单原因：整点巡检发现 NAS 已收工（`handoff-lead-20261216-2237`）
+
+## 2026-12-16 23:20 合入 NAS 0.0.93（白天不编译）+ 发版；Gitee 附件上传撞配额
+
+**来源与合流**：NAS（KFNAS）`master` = `2420a14b`（9 个提交，工作区干净，HEAD 有
+`handoff-lead-20261216-2237`），经 `nas-import` 合入主线 `sync-055`（合并提交 `d44dbd2`），
+无冲突。NAS 先把 Gitee v0.0.92 合并回自己的 master（`1017cfdd`），所以这轮合起来很干净。
+版本 0.0.92 → **0.0.93**（NAS 已改好并写了 CHANGELOG，公开序列不与 0.0.92 撞号）。
+
+**这一版改了什么**（NAS 提交 `6bd95e26`）：
+- **白天停止文档编译**：`night_run.sh` 的 `DAY_COMPILE` 默认改为 0；窗口外（默认 18:00–08:30 之外）
+  提前退出，连 `compact_db` 也不做，新文档留到夜间窗口再进图谱；`KB_DAY_COMPILE=1` 可临时恢复。
+  设置页文案、`doctor.py`、设计文档同步改为「窗口内全速，窗口外不编译」。
+- 其余为 NAS 硬件记录/台账（`docs/ISSUES.md` S-165~S-171）、自动快照与交接文档，无代码改动；
+  S-171 记录 WorkBuddy 5.12.3 为个人重打包、来源/日期未核验，未安装。
+
+**本机验证**：
+- `./venv/bin/python tools/pycheck.py` → `OK：592 个文件，无语法错误、无未定义名字`；
+- `./venv/bin/python tests/test_disk_health.py` → `7 通过 / 0 失败`；
+- `./venv/bin/python -m unittest tests.test_nebula_recent tests.test_update_engine tests.test_self_update` → `Ran 14 tests … OK`；
+- `node --check static/universe/universe.js`、`bash -n night_run.sh` 通过；
+- `./venv/bin/python tools/ui/audit.py --pages settings` → 末行 `== FAIL: 0 ==`；
+- 说明：`tools/ui/audit.py --quick` 在本机空库环境里 `nexus` 三视图仍报 6 项 FAIL（首页只画 1~3 张卡、
+  星链挂横幅、详细页没打开），本轮未改 `nexus`，属本机没有真实知识数据的既有现象；
+  NAS 22:37 在真实数据上同一检查末行为 `== FAIL: 0 ==`（记在 `2420a14b`）。
+- 本机 8765 已用新代码重启：`/api/version` → `0.0.93 / d44dbd2`。
+
+**发版证据**：
+- 包：`dist/kb-agent_0.0.93_all.fpk`（77M）、`dist/知识中枢-0.0.93-macOS.dmg`（29M）。
+- 提交：`d44dbd2`（合并 + 版本 0.0.93 + CHANGELOG）→ tag `v0.0.93`；`gitee/main` 与 `gh/main` 均 `d44dbd2`，发版记录提交见 `git log -1`。
+- GitHub 发行版 id=`485002077`，2 个附件已传 ✓。
+- **Gitee 发行版 id=`1464239` 已建，但两个附件均未上传成功**：Gitee API 返回
+  「验证失败：文件大小已超出仓库附件配额：1 GB」；重试一次仍失败。仓库与 tag 已推。
+  下载页 `docs/下载.md` 已重生成：最新 `0.0.93` 的 Gitee 栏显示「—」，只列 GitHub 链接；
+  历史版本仍指向 Gitee。**待腾出 Gitee 附件配额后补传**：`python3 scripts/kb_release.py --site gitee`。
+- NAS 侧：按巡检规矩不登录修改；NAS 当前版本 0.0.93。
 
 ## 2026-12-16 22:38 WorkBuddy 5.12.3 升级包：非官方，未安装（S-171）
 
