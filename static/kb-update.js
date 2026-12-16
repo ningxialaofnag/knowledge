@@ -1,6 +1,6 @@
 /* 知识中枢 · 自动升级入口（主站 / 办公助手共用，不依赖任何页面自己的 JS 全局）
  *
- * 检查由后端后台线程每 30 分钟做一次；本脚本只读取状态并触发检查/升级。
+ * 检查由后端后台线程每 10 分钟做一次；本脚本只读取状态并触发检查/升级。
  * 发现新版本后按钮变金色；点开面板可以立即升级或关闭自动升级。
  */
 (function () {
@@ -28,6 +28,7 @@
   var lastActive = false;
   var booted = false;
   var bootCheckTried = false;
+  var applying = false;
 
   function resolveBase() {
     try { if (typeof KB_BASE === 'string') return KB_BASE; } catch (e) { /* ignore */ }
@@ -156,11 +157,16 @@
     } else if (key === 'idle') {
       sideB = '检查更新'; sideS = 'Gitee'; topB = '更新';
     }
-    return {
-      sideB: sideB, sideS: sideS, topB: topB,
-      title: sideB + (sideS ? ' · ' + sideS : ''),
-      aria: sideB + (sideS ? '，' + sideS : '')
-    };
+    var title = sideB + (sideS ? ' · ' + sideS : '');
+    var aria = sideB + (sideS ? '，' + sideS : '');
+    if (key === 'update' && chk.can_apply) {
+      title = '点击立即升级' + (lv ? ('到 v' + lv) : '');
+      aria = title;
+    } else if (key === 'failed' && chk.update_available && chk.can_apply) {
+      title = '点击重试升级';
+      aria = title;
+    }
+    return { sideB: sideB, sideS: sideS, topB: topB, title: title, aria: aria };
   }
 
   function renderEntry() {
@@ -411,7 +417,7 @@
     if (modalBody) modalBody.scrollTop = scroll;
   }
 
-  function openModal() {
+  function openModal(skipRefresh) {
     if (isStale()) { location.reload(); return; }
     actionError = '';
     ensureModal();
@@ -422,7 +428,7 @@
     renderModal(true);
     var x = modal.querySelector('.kbu-x');
     if (x) setTimeout(function () { x.focus(); }, 30);
-    if (!refreshing) refresh();
+    if (!skipRefresh && !refreshing) refresh();
   }
 
   function closeModal() {
@@ -469,7 +475,8 @@
   }
 
   async function doApply() {
-    if (check().state !== 'update_available' || !check().can_apply) return;
+    if (applying || check().state !== 'update_available' || !check().can_apply) return;
+    applying = true;
     actionError = '';
     try {
       var res = await post('/api/update/apply', { confirm: true });
@@ -485,6 +492,8 @@
       actionError = e.message || String(e);
       renderModal(true);
       schedule(1500);
+    } finally {
+      applying = false;
     }
   }
 
@@ -522,12 +531,18 @@
       actionError = '';
       renderEntry();
       if (modalOpen) renderModal(false);
-      // 服务刚启动、后台线程还没做首查时，页面先帮它踢一脚；只在本页踢一次。
-      if (!bootCheckTried && data && !check().checked_at && !check().last_attempt_at &&
+      // 页面打开时若状态已超过 1 分钟，顺手踢一次 Gitee 检查；本页只踢一次。
+      // 已知有更新时不踢，避免把金色按钮暂时切回“检查中”。
+      if (!bootCheckTried && data && !isActive(operation()) &&
           check().state !== 'checking' && check().state !== 'unsupported' &&
-          check().state !== 'error' && !isActive(operation())) {
-        bootCheckTried = true;
-        doCheck();
+          !check().update_available) {
+        var lastAttempt = Math.max(Number(check().last_attempt_at || 0),
+                                   Number(check().checked_at || 0));
+        var nowSec = Number(data.now || (Date.now() / 1000));
+        if (!lastAttempt || nowSec - lastAttempt > 60) {
+          bootCheckTried = true;
+          doCheck();
+        }
       }
     } catch (e) {
       disconnected = true;
@@ -556,6 +571,14 @@
   function onEntryClick() {
     var key = computeState();
     if (key === 'stale') { location.reload(); return; }
+    // 有更新时，点一下就拉取并重启；先打开进度面板，避免用户不知道在动。
+    if ((key === 'update' ||
+         (key === 'failed' && check().state === 'update_available')) &&
+        check().can_apply) {
+      openModal(true);
+      doApply();
+      return;
+    }
     openModal();
     if (data && !check().checked_at && !isActive(operation()) &&
         check().state !== 'checking' && check().state !== 'unsupported') {
