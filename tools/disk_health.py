@@ -27,9 +27,8 @@ import subprocess
 import sys
 import time
 
-DATA_DISKS = ["sdb", "sdc", "sdd", "sde", "sdf", "sdg"]  # /vol1 六盘（LVM linear 拼接）
-SYS_DISKS = ["sda"]                                     # /vol2 系统盘（md0 单盘）
-ALL_DISKS = SYS_DISKS + DATA_DISKS
+SYS_MOUNT = "/"
+DATA_MOUNT = "/vol1"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG = os.path.join(ROOT, "logs", "disk-health.jsonl")
 VOL1 = "/vol1"
@@ -45,6 +44,52 @@ def run(cmd: list[str]) -> str:
         return p.stdout + p.stderr
     except Exception:
         return ""
+
+
+def _walk(node: dict):
+    """遍历 lsblk -J 的树（盘 → 分区 → lvm）。"""
+    yield node
+    for child in node.get("children") or []:
+        yield from _walk(child)
+
+
+def _collect_disks(blockdevices: list[dict]) -> tuple[list[str], list[str]]:
+    """从 lsblk -J 的 blockdevices 里挑出系统盘和 /vol1 的成员盘。
+
+    系统盘 = 子树里挂了 `/` 的顶层磁盘；数据盘 = 子树里挂了 `/vol1` 的顶层磁盘。
+    /vol1 没挂载时退一步：非系统盘、且含 LVM2_member 分区的顶层磁盘都算数据盘
+    （卡/线重插后 sdX 名字会换，所以不能写死 sdb..sdg）。
+    """
+    sys_disks: list[str] = []
+    data_disks: list[str] = []
+    for disk in blockdevices:
+        if disk.get("type") != "disk":
+            continue
+        mounts = {n.get("mountpoint") for n in _walk(disk) if n.get("mountpoint")}
+        if SYS_MOUNT in mounts:
+            sys_disks.append(disk["name"])
+        if DATA_MOUNT in mounts:
+            data_disks.append(disk["name"])
+    if not data_disks:
+        for disk in blockdevices:
+            if disk.get("type") != "disk" or disk["name"] in sys_disks:
+                continue
+            if any(n.get("fstype") == "LVM2_member" for n in _walk(disk)):
+                data_disks.append(disk["name"])
+    return sys_disks, data_disks
+
+
+def discover_disks() -> tuple[list[str], list[str]]:
+    """当前系统盘 / /vol1 数据盘（按挂载关系识别，不认盘符）。"""
+    p = subprocess.run(
+        ["lsblk", "-J", "-o", "NAME,TYPE,MOUNTPOINT,FSTYPE"],
+        capture_output=True, text=True,
+    )
+    try:
+        devs = json.loads(p.stdout).get("blockdevices", [])
+    except Exception:
+        devs = []
+    return _collect_disks(devs)
 
 
 def phy_icrc(dev: str) -> int:
@@ -68,6 +113,7 @@ def smart(dev: str) -> dict:
         "temp": (j.get("temperature") or {}).get("current"),
         "attr": attrs,
         "model": j.get("model_name") or j.get("device", {}).get("name"),
+        "serial": j.get("serial_number") or "",
         "hours": attrs.get(9),
     }
 
@@ -107,14 +153,16 @@ def scrub_summary(mnt: str) -> str:
     return " / ".join(bits) if bits else "no scrub record"
 
 
-def snapshot() -> dict:
+def snapshot(all_disks: list[str]) -> dict:
     disks = {}
-    for d in ALL_DISKS:
+    for d in all_disks:
         s = smart(d)
         disks[d] = {
             "icrc": phy_icrc(d),
             "health": s["health"],
             "temp": s["temp"],
+            "serial": s["serial"],
+            "model": s["model"],
             "realloc": s["attr"].get(5),
             "pending": s["attr"].get(197),
             "offline_unc": s["attr"].get(198),
@@ -141,6 +189,19 @@ def prev_snapshot() -> dict | None:
         return None
 
 
+def _prev_icrc(prev: dict | None, cur: dict) -> int | None:
+    """按序列号找上一份快照里的同一条盘（盘符会随换卡重排）。"""
+    if not prev:
+        return None
+    serial = cur.get("serial")
+    if not serial:
+        return None
+    for pv in (prev.get("disks") or {}).values():
+        if (pv or {}).get("serial") == serial:
+            return pv.get("icrc")
+    return None
+
+
 def verdict(cur: dict, prev: dict | None) -> tuple[str, list[str]]:
     notes: list[str] = []
     level = "OK"
@@ -154,14 +215,20 @@ def verdict(cur: dict, prev: dict | None) -> tuple[str, list[str]]:
         if (v["offline_unc"] or 0) > 0:
             level = "FAIL"
             notes.append(f"{d}: 离线不可校正 {v['offline_unc']}")
+    if cur["vol1"]["read_io_errs"] < 0:
+        if level == "OK":
+            level = "WARN"
+        notes.append("/vol1 未挂载或 btrfs 状态读不到")
     if cur["vol1"]["read_io_errs"] > 0 or cur["vol2"]["read_io_errs"] > 0:
         level = "FAIL"
         notes.append("btrfs read_io_errs > 0（有读请求真的失败了）")
 
     grew = []
     if prev:
+        if not any((pv or {}).get("serial") for pv in (prev.get("disks") or {}).values()):
+            notes.append("上次快照无序列号（旧格式），本次不做跨盘增量对比；从本次起按序列号识别")
         for d, v in cur["disks"].items():
-            old = (prev.get("disks", {}).get(d) or {}).get("icrc")
+            old = _prev_icrc(prev, v)
             if old is not None and v["icrc"] >= 0 and old >= 0 and v["icrc"] > old:
                 grew.append(f"{d}+{v['icrc'] - old}")
     else:
@@ -180,9 +247,15 @@ def verdict(cur: dict, prev: dict | None) -> tuple[str, list[str]]:
 def main() -> int:
     as_json = "--json" in sys.argv
     do_log = "--log" in sys.argv
-    cur = snapshot()
+    sys_disks, data_disks = discover_disks()
+    all_disks = sys_disks + data_disks
+    cur = snapshot(all_disks)
     prev = prev_snapshot() if (do_log or not as_json) else None
     level, notes = verdict(cur, prev)
+    if not data_disks:
+        if level == "OK":
+            level = "WARN"
+        notes.append("未发现 /vol1 数据盘（盘不在，或 /vol1 未挂载且未识别到 LVM 成员盘）")
 
     if as_json:
         print(json.dumps({"verdict": level, "notes": notes, **cur}, ensure_ascii=False, indent=2))
@@ -191,14 +264,16 @@ def main() -> int:
         print(f"== 磁盘体检 {cur['ts']} ==")
         print(f"内核(本开机)  ata ICRC={k['icrc']}  sd I/O error={k['io_err']}  链路重置={k['link_resets']}  最后一次={k['last_at'] or '无'}")
         print()
-        hdr = f"{'盘':<4}{'SMART':<7}{'温度':<5}{'ICRC累计':>9}{'本次增量':>9}{'待映射':>7}{'重映射':>7}{'通电h':>8}"
+        hdr = (f"{'盘':<4}{'序列号':<13}{'SMART':<7}{'温度':<5}{'ICRC累计':>9}"
+               f"{'本次增量':>9}{'待映射':>7}{'重映射':>7}{'通电h':>8}")
         print(hdr)
-        for d in ALL_DISKS:
+        for d in all_disks:
             v = cur["disks"][d]
-            old = ((prev or {}).get("disks", {}).get(d) or {}).get("icrc")
+            old = _prev_icrc(prev, v)
             delta = "-" if old is None or v["icrc"] < 0 or old < 0 else f"{v['icrc'] - old:+d}"
             health = "PASS" if v["health"] else ("FAIL" if v["health"] is False else "?")
-            print(f"{d:<4}{health:<7}{str(v['temp'] or '?'):<5}{v['icrc']:>9}{delta:>9}"
+            serial = (v.get("serial") or "?")[:12]
+            print(f"{d:<4}{serial:<13}{health:<7}{str(v['temp'] or '?'):<5}{v['icrc']:>9}{delta:>9}"
                   f"{str(v['pending'] if v['pending'] is not None else '?'):>7}"
                   f"{str(v['realloc']) if v['realloc'] is not None else '-':>7}"
                   f"{str(v['hours'] or '?'):>8}")
