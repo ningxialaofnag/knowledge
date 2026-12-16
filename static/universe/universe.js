@@ -1286,6 +1286,7 @@
     if (opts.history === 'replace') syncURL(false);
     document.documentElement.dataset.view = view;
     syncMobileView(false);
+    if (mobileRoot) mobileRoot.scrollTop = 0;
     renderMobile();
   }
 
