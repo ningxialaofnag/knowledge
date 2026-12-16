@@ -20,6 +20,9 @@
   6 档 × 12 页 `== FAIL: 0 ==`。Playwright 390×844：手机图 `364×506`、`drawn` 持续增加、
   5 个星团标签都在图内、console/pageerror 0；点「文档库」标签 → `focus/documents`，
   点画布星团 → `focus`，点「文档」tab → `library`；320×568、768×1024、1440×900 复测无横向滚动。
+- 重启后 `/api/version` 为 `0.0.84 / fa367df`；主站入口 390×844 再测：
+  iframe 内 `mobileGraph()` 返回 `shown=true, w=364, h=506, clusters=5`，页面无横向滚动、
+  console/pageerror 0，5 个星团标签都在图内。
 - 边界：手机星图没有桌面那套 hover 与扇形列表连线，明细仍在图下列表；本轮未 push。
 
 ## 2026-12-16 08:45 自动升级检查改为“启动首查 + 每天一次”（0.0.83）
