@@ -1,4 +1,58 @@
 # 知识中枢 · 交接单（HANDOFF）
+更新时间：**2026-12-16 10:57**（运行版本 0.0.85；手机星图补文字 + 主题星系改 23）　｜　写单原因：修手机星图只有星点、没有文字的问题
+
+## 2026-12-16 10:57 手机星图补文字，主题星系数量改 23（0.0.85）
+
+用户原话：「这图片我看了，图是出来了，文字没了。第一张图文字还是错的，后面几张图都没文字，
+都不知道是啥东西，知道不」
+
+- 根因 1：手机三档视图只在 canvas 上画星点；`mobileTagHTML()` 只有 `overview` 返回五团标签，
+  `focus` / `library` 直接返回空串，所以后两张图没有任何文字。
+- 根因 2：总览的「主题星系」数字取了 `/api/topics` 的 Top 20 热门概念数（显示 20），
+  但五团里的主题星系口径是 `/api/nebula/tree` 的 2 个域下的 23 个（对话来源 9 + 业务主题 14）。
+  桌面指标和目标值一直是 23，只有手机总览被改成了 20。
+- 修法：`universe.js` 新增 `mobileClusterLabel()` / `mobileLibraryLabels()`；聚焦档在星图内显示
+  星团名和数量，档头补上星团名；文档档显示文档库与 6 个聚合业务域（各自篇数），列表同步按 6 个
+  聚合星体显示。总览改拉 `/api/nebula/tree`，用 23 个星系统一 L0 标签、L1 标题/列表和指标；
+  聚焦的「主题星系」列表也从 Top 概念换成真实星系（对话来源 + 业务主题）。`focus.css` 新增
+  `.m-gtag` 样式，`universe.html` 给 `focus.css` / `universe.js` 加 `?v=20261216b` 强制刷新缓存。
+- 巡检：`audit.py` 的窄屏探针新增 `labels` / `labelText`，并实际点击「图谱」「文档」「总览」，
+  断言 focus 和 library 都能读到文字标签，避免再次只剩画布。
+- 验证：`node --check` OK；`tools/pycheck.py` 581 文件 OK；`audit.py --pages nebula` 17 档
+  `== FAIL: 0 ==`；`audit.py --quick` 6 档 × 12 页 `== FAIL: 0 ==`；
+  `matrix.py --widths 390,768,1440` 0 个问题。Playwright 390×844：overview `labels=5`
+  （主题星系 23）、focus `labels=1`（主题星系 23 个）、library `labels=7`
+  （项目管理 3,393 篇…文档库 5,818 篇），320×568 无横向滚动、console/pageerror 0。
+- 已提交 `713bc19`、已重启；`/api/version` 为 `0.0.85 / 713bc19`。重启后从主站
+  `?page=nebula` 的 iframe 再测 390×844：overview `labels=5`（主题星系 23）、
+  「对话」聚焦 `labels=1`（对话记录 18,924 条）、library `labels=7`，console/pageerror 0，无横向滚动。
+- 边界：手机画布的聚焦档只标星团名，9 条样本明细仍在图下列表；文档档按 6 个聚合业务域标注
+  （与图下列表一致），31 个原始分类不逐一标注，否则 360px 宽会重叠。桌面 L2 文档星体不动。
+
+## 2026-12-16 10:35 手机端知识图谱显示真实星图（0.0.84）
+
+用户原话：「我刚开始用手机看了一下，我发现手机上看不着这个图啊，这个是个问题」
+
+- 根因：0.0.80 为避免把 1440×900 舞台缩成 0.27 倍，`focus.css` 在 ≤900px 直接隐藏 `.stage`，
+  `universe.js` 只渲染可读列表；手机端没有任何星图画布。
+- 修法：`universe.html` 增加手机静态骨架（`#m-tabs`、`#m-graph > #m-space` canvas、`#m-tags`、
+  `#m-content`）；`universe.js` 新增独立的 360×500 手机星图状态/场景（`makeMobileTarget` /
+  `updateMobileTransition` / `drawMobile`），复用同一套 `KHMotion`、星团数据、核心/轨道/连梁。
+  总览五团绕核；星团标签和画布都可点，进入聚焦；聚焦放大单团；文档页画文档星团局部轨道。
+  列表保留在星图下方。桌面 1440×900 舞台不变。
+- 手机画布只在窄屏激活时绘制（桌面 `drawMain` 在窄屏跳过）；画布最大宽 430px，平板不会把图拉成 1000px 高。
+- `tools/ui/audit.py` 新增窄屏星图断言：`mobileGraph().shown`、canvas ≥150×150、`drawn≥1`，不再只看列表是否显示。
+- 版本 0.0.84；主要代码在 cron 快照 `714427f`，本节收尾提交补版本/文档。
+- 验证：`node --check static/universe/universe.js`、`motion-kit.js` OK；`tools/pycheck.py` 581 文件 OK；
+  `audit.py --pages nebula` 17 档（320×568～1920×1080）`== FAIL: 0 ==`；`audit.py --quick`
+  6 档 × 12 页 `== FAIL: 0 ==`。Playwright 390×844：手机图 `364×506`、`drawn` 持续增加、
+  5 个星团标签都在图内、console/pageerror 0；点「文档库」标签 → `focus/documents`，
+  点画布星团 → `focus`，点「文档」tab → `library`；320×568、768×1024、1440×900 复测无横向滚动。
+- 重启后 `/api/version` 为 `0.0.84 / fa367df`；主站入口 390×844 再测：
+  iframe 内 `mobileGraph()` 返回 `shown=true, w=364, h=506, clusters=5`，页面无横向滚动、
+  console/pageerror 0，5 个星团标签都在图内。
+- 边界：手机星图没有桌面那套 hover 与扇形列表连线，明细仍在图下列表；本轮未 push。
+
 更新时间：**2026-12-16 09:19**（已发布 0.0.83；合入 NAS 自动升级与每日检查，并重截公开界面图）　｜　写单原因：NAS 收工，按巡检流程同步、验证、发版并刷新文档与镜像
 
 ## 2026-12-16 09:19 合入 NAS 自动升级（0.0.83），发布并刷新公开界面图
@@ -283,7 +337,7 @@ bundle 成败改为看退出码（原来靠输出关键词，git 不打印时会
   文档节点仍按上限自动聚合（high/mid/low 6/6/4），分类数真实。
 - 适配：iframe 内舞台按 `min(宽/1440, 高/900)` 等比缩放，`pointerPos`/`measureFanTargets`
   按同一比例还原，点击/悬停/光丝锚点不偏；≤900px iframe 宽改用可读列表简版（总览/图谱/文档/对话），
-  不再把 1440 舞台缩成 0.27 倍，也没有横向滚动。
+  不再把 1440 舞台缩成 0.27 倍，也没有横向滚动。（0.0.84 已改为手机专用星图画布，见顶节）
 - 问答：统计类问题用实时口径（文档/节点/关系/主题/来源）；其他问题走
   `/api/search?k=3&slim=1` 返回证据片段；无结果如实说，不再显示「静态快照」。
 - 性能：`/api/kpages` 增加可选 `limit`，侧栏只取 9 页，不再拉 14.7MB；不传 limit
