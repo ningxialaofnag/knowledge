@@ -151,7 +151,8 @@ class UpdateEngineTest(unittest.TestCase):
         self.assertEqual(r2['available_since'], first)
         st = ue.read_status(self.data)
         self.assertEqual(st['latest_version'], '0.0.82')
-        # 关闭自动开启后写入设置
+        # 默认只提示安装；显式关闭自动安装后写入设置
+        self.assertFalse(ue.read_settings(self.data)['auto_apply'])
         s = ue.set_auto_apply(False, self.data)
         self.assertFalse(s['auto_apply'])
 

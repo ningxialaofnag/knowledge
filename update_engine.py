@@ -454,7 +454,8 @@ def active_operation(op):
 def read_settings(data_dir):
     s = _read_json(_file(data_dir, 'settings.json'), {}) or {}
     # 默认开启：发现新版本 10 分钟后自动升级（用户仍可在面板里关掉）
-    s.setdefault('auto_apply', True)
+    # 默认只提示安装，不自动安装；需要无人值守的用户可在面板里手动打开。
+    s.setdefault('auto_apply', False)
     return s
 
 
