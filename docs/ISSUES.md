@@ -13,6 +13,12 @@
 | Q-129 | 手机端知识图谱只有可读列表，看不到星图；用户 2026-12-16 实机反馈「手机上看不着这个图」 | 0.0.80 为避免 1440×900 舞台在手机上缩成邮票，`focus.css` ≤900px 直接 `display:none` 隐藏 `.stage`，`universe.js` 只渲染 `#mobile-universe` 列表，没有手机星图画布 | 0.0.84：`universe.html` 加手机静态骨架（`#m-space` canvas、`#m-tags`、`#m-content`）；`universe.js` 新增 360×500 手机星图状态/场景（复用 `KHMotion`、同一批星团/核心/轨道），总览五团绕核、聚焦单团放大、文档画局部轨道；标签与画布可点；列表保留在下方；桌面舞台不变；`audit.py` 新增窄屏星图 `shown/w/h/drawn` 断言 | 已修；`node --check` OK、`tools/pycheck.py` 581 文件 OK、`audit.py --pages nebula` 17 档 FAIL:0、`audit.py --quick` FAIL:0；Playwright 390×844 手机图 `364×506`、`drawn` 持续增加、5 个标签在图内、console/pageerror 0；点标签/画布/`文档` tab 分别进入 focus/focus/library；320×568、768×1024、1440×900 复测无横向滚动 |
 | Q-130 | 手机星图总览第一张的「主题星系」显示 20，实际是 23；图谱/文档两张图只有星点连线，没有任何文字，用户 2026-12-16 反馈「图是出来了，文字没了……都不知道是啥东西」 | 总览把 `/api/topics` 的 Top 20 热门概念数当成「主题星系」数（`/api/nebula/tree` 是 9 个对话来源 + 14 个业务主题 = 23）；手机三档标签只在总览用 DOM 画，聚焦/文档档 `mobileTagHTML` 直接返回空串；文档档还只画了文档星团星座，没标业务域 | 0.0.85：新增 `/api/nebula/tree` 读取 23 个主题星系，L0 标签、L1 标题/列表、指标全部统一为 23（9+14）；`universe.js` 新增 `mobileClusterLabel` / `mobileLibraryLabels`，聚焦档在图内列出星团名与数量，文档档列出文档库 + 6 个文档业务域及篇数；`focus.css` 加 `.m-gtag` 样式与 `focus.css?v=20261216b` 缓存参数；`audit.py` 增加三档焦距的文字标签断言 | 已修（0.0.85）；390×844 Playwright：overview `labels=5`（主题星系 23）、focus `labels=1`（主题星系 23 个）、library `labels=7`（项目管理 3,393 篇… 文档库 5,818 篇），320×568、390×844 无横向滚动；`audit.py --pages nebula` 17 档 FAIL:0、`--quick` FAIL:0、`matrix.py --widths 390,768,1440` 0 问题、`tools/pycheck.py` 581 文件 OK |
 
+## 知识图谱实数化（2026-12-16）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| Q-131 | 手机星图能看见后，用户仍指出「这个图还是独立的一个东西……只是好看，不是好用，看不出来星星点点和线它们之间是什么关系」 | 0.0.80 运行版 L1 仍画 `clusters.js` 的手绘星座；星点、星座连线是设计稿固定坐标，扇形光丝只连到右侧真实列表；`/api/nebula` 的 1,151 个真实节点 / 4,200 条关系没有进入星图，图与知识内容彼此独立 | 0.0.86：`/nebula/universe/` 默认落 L1，`universe.js` 新增 REL 模块直接渲染 `/api/nebula` 真实节点/边；节点按实体/概念/文档/对话/决策/想法 6 类着色、按全库关联数定大小；边按权重分 4 档线宽/亮度；去手绘星座和扇形光丝。桌面 hover 标签、点击右侧关系面板（全库关联/图内邻居/相关文档），点邻居继续走；全库检索、类型高亮、拖动/缩放/重置；docx/md/xlsx/xlsm/txt 页内阅读，PDF/PPTX 明确提示不支持。手机画关联最多的 200 节点，标签/画布可点，详情在下方；五团目录保留在面板中；点文档库进 L2，对话进 L1 高亮对话/想法/决策；`audit.py` nebula 探针增加 `rel` 真实数据断言 | 已修（0.0.86，代码快照 `5b6b05f`）；`node --check`、`tools/pycheck.py` 581 文件 OK；`audit.py --pages nebula` 17 档 `FAIL: 0`、`--quick` 6 档 × 12 页 `FAIL: 0`；Playwright 1440：默认 focus、`rel` 1151 节点/4200 关系、hover/点击/邻居/检索/相关文档/阅读器/PDF 提示均通过，console/pageerror 0；390：4 个图内标签、标签与画布可选中、检索 42 命中/12 条、console/pageerror 0；主站 iframe 1184×838 与 390×790 正常 |
+
 ## 智能体能力（2026-12-05 夜）
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
