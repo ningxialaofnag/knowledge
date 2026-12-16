@@ -3413,3 +3413,25 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 未再做改动。当前保留修正后的启动参数（`5.00:noncq`，等价把原来错绑在旧接口的 NCQ 关闭设置对回本次报错盘）；原配置备份 `/etc/default/grub.bak.20261216-1912`，如需恢复可还原后 `update-grub`。未做固件刷新（无可靠官方来源/工具，风险高）。 |
 | 证据 | 本次启动 cmdline 含 `5.00:noncq`；`sdg`=AY2077896、queue_depth=1；`dmesg` 19:15:22 ICRC 2 / reset 2，压测后 4/4；`smartctl -l sataphy /dev/sdg` 累计 5150，其余盘 1403/3/162/25/181（系统盘 sde=0）；`ATA Error Count: 795`；`/vol1` read/write/flush 0、corruption_errs 494 未增；停止压测后无新增错误。 |
 | 状态 | 软件修复失败；用户决定不拔盘、不换硬件，带病继续用；体检基线已于 19:31 重记（目标盘 ICRC 5150），盘内 ICRC/ATA 错误日志保留；不再反复压测 |
+
+## 2026-12-16 21:52 飞牛 Web 版 WorkBuddy 产物无法预览/下载：已修（S-168）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-168 |
+| 现象 | 远程浏览器打开 WorkBuddy：docx 预览空白、PNG/HTML 查看器 502、下载失败；预览菜单「另存为」灰，点「用新窗口打开/打开文件夹」报错。手机端可下载。 |
+| 根因 | ①预览页使用 NAS 本机回环：office 预览 `127.0.0.1:39099`（editor_sdk），miora 查看器 `127.0.0.1:<动态端口>`；远程浏览器访问不到，与文件权限无关。②Web 产物没有 Electron 的另存为/原生文件夹能力，菜单被禁用或 RPC 无 handler。③miora 的 `assetsBase` 被误加 token 查询串；代理又把上游 Transfer-Encoding 和新建的 Content-Length 同时回传，导致 502。④静态查看器端口懒启动，iframe 首个请求会抢跑。 |
+| 修法 | `adapter/server.mjs`：为 editor_sdk 和 miora static-html 增加代理；按 WS Host 把 127 预览地址改为 `http://<host>:28471`；注入 crypto.randomUUID/secure-context polyfill；static-html 仅 viewer `.html` 加 token，assetsBase 不加；去掉 hop-by-hop 响应头；首次静态端口等待；补齐受 token 保护的 `/_wb/fs/download`，目录查看器复用已有 `/fs/list`。`adapter/shim.js`：预览头部加下载按钮；启用「另存为」并接管为下载；「用新窗口打开」改为浏览器新标签；「打开文件夹」改用自建只读目录查看器；目录内文件点击下载；给预览 iframe 补 allow。 |
+| 证据 | LAN 实测：docx 预览、PNG（miora）预览正常；头部下载和「另存为」都下载成功，docx SHA-256 与 NAS 源文件一致（`c08d7a...`）；「用新窗口打开」正常；「打开文件夹」能列出 1 目录/14 文件；`node --check server.mjs/shim.js` 通过。通过 `/app/workbuddy` 网关 WS 路径（unix socket，Host 192.168.1.18:5666）调用 `docs:getPreviewUrl` 和 `staticHtml:resolveMioraViewer`，返回均为 `http://192.168.1.18:28471/...` 且 assetsBase 无 token；日志里真实网关会话 Host 为 `192.168.1.18:28471`。 |
+| 版本 | 界面/飞牛打包修订号 `5.11.0`；实际 Linux runtime 已是 `5.11.8.45417984`，内置 Linux 更新接口返回 5.11.8（当前官方 Linux 最新）。社区帖原版 fpk 也是 5.11.0；论坛另有用户自行重打包的 5.12.3 fpk（百度网盘，非官方）未安装。 |
+| 状态 | 已修复并安装，WorkBuddy 已重启；浏览器需刷新/从飞牛桌面重开。Hnas 未动（本机连不到 Hnas.local），同版本可移植但需先比对 adapter；以后重装/升级 fpk 会覆盖这两个 adapter 文件。 |
+
+## 2026-12-16 21:46 WorkBuddy 速度慢排查（S-169，未改配置）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-169 |
+| 现象 | 用户反馈手机和 WebUI 的 WorkBuddy 都慢，WebUI 页面/预览也偶发慢。 |
+| 排查 | 同一时刻 NAS load average 11.24；`night_worker.py` 约 283% CPU、knowledgehub `app.py` 约 19%、DSH web 约 120%、WorkBuddy daemon 约 28–40%（启动时 80–90%，RSS 0.4–0.7GB）。对 `www.workbuddy.cn` 的 HTTPS TTFB 约 0.24–0.31s；本机 models.json 当前模型 DeepSeek-V4.1-Flash，reasoning 默认 high。 |
+| 结论 | WebUI 侧存在明显本机 CPU 竞争（知识中枢夜间任务）；手机/WebUI 同时慢更可能是模型/账号/上游，不能由 NAS 负载单独解释。本次文件/权限问题与慢无关。 |
+| 状态 | 仅排查，未停后台任务、未改模型/账号；待用户决定是否给 `night_worker.py` 限核/降优先级或改用低思考模型。 |
