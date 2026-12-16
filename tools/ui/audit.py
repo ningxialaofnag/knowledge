@@ -565,12 +565,15 @@ def run(a):
                         const mg = u && u.mobileGraph ? u.mobileGraph() : null;
                         let ds = null;
                         try { ds = u && u.docStats ? u.docStats() : null; } catch (e) {}
+                        let rl = null;
+                        try { rl = u && u.rel ? u.rel() : null; } catch (e) {}
                         const s = document.querySelector('.side');
                         return {frame: !!f, w: f ? f.clientWidth : 0, h: f ? f.clientHeight : 0,
                                 side: s ? getComputedStyle(s).display : 'none',
                                 src: f ? f.getAttribute('src') || '' : '',
                                 universe: !!u,
                                 live: !!(st && st.docs && st.nodes && st.edges),
+                                rel: rl,
                                 docs: st ? st.docs : 0, nodes: st ? st.nodes : 0,
                                 edges: st ? st.edges : 0,
                                 docStats: ds,
@@ -589,6 +592,10 @@ def run(a):
                     elif not nb.get('universe') or not nb.get('live'):
                         bad(f'{tag}/nebula', '知识星图未就绪或实时数据未加载', nb)
                         print(f'{tag:>9} nebula    FAIL universe={nb.get("universe")} live={nb.get("live")}', flush=True)
+                    elif not (nb.get('rel') and nb['rel'].get('loaded') and
+                              nb['rel'].get('nodes', 0) > 0 and nb['rel'].get('links', 0) > 0):
+                        bad(f'{tag}/nebula', '关系图谱未加载或没有真实节点/关系', nb.get('rel'))
+                        print(f'{tag:>9} nebula    FAIL rel={nb.get("rel")}', flush=True)
                     elif nb.get('innerW', 0) <= 900 and (
                             nb.get('mobile') == 'none' or not nb.get('mobileGraph') or
                             not nb['mobileGraph'].get('shown') or
