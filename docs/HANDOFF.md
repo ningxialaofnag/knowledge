@@ -1,4 +1,27 @@
 # 知识中枢 · 交接单（HANDOFF）
+更新时间：**2026-12-17 10:05**（运行版本 0.0.93，本轮不发版）　｜　写单原因：合入 NAS 飞牛登录账号更正（S-172，纯文档）；NAS 已收工（`handoff-lead-20261217-0905`）
+
+## 2026-12-17 10:05 合入 NAS 文档更正（S-172）：飞牛登录账号是 `kevin`，旧 `fnos` 属他人
+
+**来源与合流**：NAS（KFNAS）`master` = `9182ce07`（1 个提交，工作区干净，HEAD 有 `handoff-lead-20261217-0905`），经 `nas-import` 合入主线 `sync-055`，仅 `docs/HANDOFF.md` 顶部有冲突（两边都在顶部加条目），已保留双方内容。
+
+**本轮内容**：纯文档更正（`docs/ISSUES.md` + `docs/HANDOFF.md`），无代码/界面改动。旧 `fnos` 账号已转给他人、不再使用；飞牛 Web/桌面登录账号当前为 `kevin`（全小写，密码同系统密码），S-139 中的旧明文密码已移除；新增 S-172 记录登录验证证据。凭据/登录态只在 NAS 本机 `fnos-desktop/`，不进 git。
+
+**验证与发版判断**：按 `docs/NAS-更新巡检.md` 第 3 节，只改文档、不动软件，**不递增版本号、不打包、不发新发行版**；下载页与 0.0.93 发行版不变。`./venv/bin/python tools/pycheck.py`、`git diff --check`、`./scripts/secret_scan.sh --rev HEAD`（见提交后校验）通过；两镜像 `main` 已同步。
+
+**与主线既有内容的边界**：上一轮（v0.0.93）已发布的代码/版本/发版记录不动；`docs/下载.md` 未变。
+
+## 2026-12-17 09:05 飞牛登录账号更正并验证：当前 `kevin`，旧 `fnos` 属他人（S-172）
+
+- 用户指出旧 `fnos` 账号是别人的、已经转走；此前 S-139 记错。当前飞牛 Web 登录账号是
+  `kevin`（全小写），密码同 `kevin` 的 SSH/系统密码；口述的 `kevin`/`ANG` 曾被听成 `KVN`/`NG`。
+- 验证：`getent passwd fnos` 无此用户；`kevin` 为 uid 1000 系统用户；给定密码与
+  `/etc/shadow` 的 `kevin` 哈希比对一致；headless Chromium 登录 `http://127.0.0.1:5666/` 成功，
+  桌面显示文件管理 / 系统设置 / 应用中心 / Docker / 知识中枢 / WorkBuddy 等图标。
+- 凭据与登录态只放本机 `/vol2/@appdata/trim.knowledgehub/fnos-desktop/`（`credentials.json` /
+  `storage.json`，文件 600），不进 git；S-139 的旧 `fnos` 明文密码已移除，不再使用。
+- 下一步：基于该登录态做飞牛桌面自动化脚本/技能；旧 `fnos` 账号一律不用。详见 ISSUES S-172。
+
 更新时间：**2026-12-16 23:35**（已发布 0.0.93，Gitee/GitHub 附件齐全）　｜　写单原因：整点巡检发现 NAS 已收工（`handoff-lead-20261216-2237`）；23:33 清理 Gitee 旧附件并补传 0.0.93
 
 ## 2026-12-16 23:20 合入 NAS 0.0.93（白天不编译）+ 发版；Gitee 附件上传撞配额
