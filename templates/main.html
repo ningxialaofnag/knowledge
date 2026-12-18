@@ -1701,6 +1701,7 @@ body.agent-page #v-agent{height:100%}
 <link rel="stylesheet" href="static/ui-v2/docs.css?v=20261219b">
 <link rel="stylesheet" href="static/ui-v2/dash.css?v=20261219a">
 <link rel="stylesheet" href="static/ui-v2/search.css?v=20261219a">
+<link rel="stylesheet" href="static/ui-v2/wiki.css?v=20261219a">
 </head>
 <body>
 <svg class="ui-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -1989,27 +1990,45 @@ body.agent-page #v-agent{height:100%}
 
       <!-- ============================================================ 3. Wiki知识 -->
       <section class="view" id="v-wiki">
-        <div class="flow-hint"><span class="fh-step">知识库列表</span><span class="fh-arrow">进入 →</span><span class="fh-step dim">库内页面</span><span>私有文档库、外部采集库（行业标准 / 学术文献）、对话记录库都在这一页列出来：有哪些外部库、导进来多少，一眼看全。原始文件的增删在「文档管理」。</span><span class="fh-link" onclick="go('docs',document.querySelector('[data-page=docs]'))">管原始文件 →</span></div>
-        <div id="libGrid" class="lib-grid"><div class="loading"><span class="spinner"></span>加载知识库...</div></div>
+        <div id="wikiHome">
+          <div class="wiki-hero">
+            <div class="wiki-hero-copy">
+              <span class="wiki-hero-kicker">知识库</span>
+              <h2>从资料到知识页</h2>
+              <p>内部文档、对话与外部采集按库整理；进入后左侧找页、右侧读正文。</p>
+            </div>
+            <div class="wiki-hero-aside">
+              <div class="wiki-hero-stats" aria-label="知识库汇总">
+                <div class="wiki-hero-stat"><b id="wikiLibCount">—</b><span>个知识库</span></div>
+                <div class="wiki-hero-stat"><b id="wikiPageTotal">—</b><span>个页面</span></div>
+                <div class="wiki-hero-stat"><b id="wikiChunkTotal">—</b><span>个知识块</span></div>
+              </div>
+              <button type="button" class="btn sm wiki-hero-act" onclick="go('docs',document.querySelector('[data-page=docs]'))">管理原始文件 →</button>
+            </div>
+          </div>
+          <div id="libGrid" class="lib-grid"><div class="loading"><span class="spinner"></span>加载知识库...</div></div>
+        </div>
         <div id="libInner" style="display:none">
           <div class="lib-bar">
-            <button class="btn sm" onclick="libBack()">‹ 知识库列表</button>
+            <button type="button" class="btn sm wiki-back" onclick="libBack()">‹ 知识库列表</button>
             <div class="lib-bar-title"><b id="libName">-</b><span id="libMeta">-</span></div>
+            <button type="button" class="btn sm wiki-dir-toggle" id="wikiDirToggle" onclick="wikiDirToggle(this)" aria-controls="wikiSide" aria-expanded="false">☰ 目录</button>
             <div class="lib-bar-acts" id="libActs"></div>
           </div>
           <div class="wiki-layout">
-            <div class="card wiki-side">
+            <aside class="card wiki-side" id="wikiSide" aria-label="页面目录">
               <div class="wiki-side-hd">
-                <h3><span id="libSideTitle">页面目录</span><span class="tag" id="wikiTotal">0 篇</span></h3>
+                <h3><span id="libSideTitle">页面目录</span><span class="wiki-side-tools"><span class="tag" id="wikiTotal">0 篇</span><button type="button" class="wiki-side-close" onclick="wikiDirClose()" title="收起目录" aria-label="收起目录">✕</button></span></h3>
                 <div class="wiki-cats" id="wikiCats"></div>
-                <input class="input wiki-search" id="wikiQ" placeholder="搜索标题 / 标签..." oninput="(WLIB&&WLIB.key==='work')?renderWorkList():renderWikiList()">
+                <input class="input wiki-search" id="wikiQ" placeholder="搜索标题 / 标签..." aria-label="搜索页面" oninput="(WLIB&&WLIB.key==='work')?renderWorkList():renderWikiList()">
               </div>
               <div class="wiki-list" id="wikiList"><div class="loading"><span class="spinner"></span>加载...</div></div>
-            </div>
-            <div class="card wiki-main" id="wikiMain">
+            </aside>
+            <div class="card wiki-main" id="wikiMain" aria-label="正文">
               <div class="empty"><span class="ico">▥</span>正在加载页面...</div>
             </div>
           </div>
+          <div class="wiki-dir-mask" id="wikiDirMask" onclick="wikiDirClose()"></div>
         </div>
       </section>
 
@@ -4109,6 +4128,7 @@ let LIBS=[], WLIB={key:'',item:null}, EXTLIB={docs:[],cat:''}, CONVDAYS=[], LIBP
 
 const LIB_META={
   private:{icon:'▤',cls:'',sub:'内部 · 原始文件编译成的知识页'},
+  work:{icon:'▥',cls:'',sub:'素材与成稿 · 资料提供区沉淀'},
   conv:{icon:'◷',cls:'conv',sub:'会话归档 · 豆包 / 巴比 / DSH'},
   std:{icon:'⇩',cls:'ext',sub:'外部采集 · 行业标准'},
   lit:{icon:'⇩',cls:'ext',sub:'外部采集 · 学术文献'},
@@ -4127,13 +4147,36 @@ async function loadLibraries(){
   }catch(e){$('libGrid').innerHTML=`<div class="empty">加载失败：${esc(e.message)}</div>`;}
 }
 function renderLibGrid(){
-  $('libInner').style.display='none';
-  $('libGrid').style.display='grid';
+  if(!WLIB.key){
+    $('wikiHome').style.display='block';
+    $('libInner').style.display='none';
+  }
+  $('libGrid').style.display='';
+  updateWikiHeroStats();
   if(!LIBS.length){
     $('libGrid').innerHTML='<div class="empty"><span class="ico">▥</span>还没有知识库<br><button class="btn sm primary" style="margin-top:10px" onclick="go(\'docs\',document.querySelector(\'[data-page=docs]\'))">去文档管理加资料</button> <button class="btn sm" style="margin-top:10px" onclick="location.href=\'/?page=settings#dirsync\'">配置目录同步</button></div>';
     return;
   }
-  $('libGrid').innerHTML=LIBS.map(l=>{
+  const groups=[
+    {key:'local',title:'内部知识',desc:'文档编译出的知识页、写作素材与成稿、对话归档。',libs:LIBS.filter(l=>!LIB_EXT_KEY(l.key))},
+    {key:'ext',title:'外部采集',desc:'按库采集、审核后入库，保留来源与出处。',libs:LIBS.filter(l=>LIB_EXT_KEY(l.key))}
+  ].filter(g=>g.libs.length);
+  $('libGrid').innerHTML=groups.map(g=>`<section class="lib-group ${g.key}" aria-label="${g.title}">
+    <div class="lib-group-head">
+      <div><h3>${g.title}</h3><p>${g.desc}</p></div>
+      <span class="lib-group-count">${g.libs.length} 个库</span>
+    </div>
+    <div class="lib-group-grid" style="--cols:${Math.min(g.libs.length,4)}">${g.libs.map(libCardHTML).join('')}</div>
+  </section>`).join('');
+}
+function updateWikiHeroStats(){
+  const pages=LIBS.reduce((n,l)=>n+(Number(l.pages)||0),0);
+  const chunks=LIBS.reduce((n,l)=>n+(Number(l.chunks)||0),0);
+  setText('wikiLibCount',String(LIBS.length));
+  setText('wikiPageTotal',nfmt(pages));
+  setText('wikiChunkTotal',nfmt(chunks));
+}
+function libCardHTML(l){
     const m=LIB_META[l.key]||{icon:'▥',cls:'',sub:''};
     const dt=l.detail||{};
     let pills='';
@@ -4152,7 +4195,7 @@ function renderLibGrid(){
     }
     if(l.running)pills=`<span class="lib-pill run">更新中…</span>`+pills;
     const lastTxt=l.last?(' · 更新于 '+esc(String(l.last).slice(0,16).replace('T',' '))):'';
-    return `<div class="lib-card ${m.cls} ${l.enabled===false?'off':''}">
+    return `<div class="lib-card ${m.cls} ${l.enabled===false?'off':''}" data-lib-key="${esc(l.key)}">
       <div class="lib-hd"><div class="lib-ico">${m.icon}</div>
         <div style="min-width:0;flex:1">
           <div class="lib-name">${esc(l.name)}<span class="lib-badge ${m.cls}">${esc(l.badge||'')}</span></div>
@@ -4170,7 +4213,6 @@ function renderLibGrid(){
         <button class="btn sm" onclick="libRefresh('${l.key}','update',this)" title="${esc(l.refresh_hint||'')}">${LIB_EXT_KEY(l.key)?'立即采集':'LLM 更新'}</button>
       </div>
     </div>`;
-  }).join('');
 }
 const CN_SRC={doubao:'豆包',babi:'巴比',dsh:'DSH'};
 
@@ -4178,10 +4220,12 @@ async function openLib(key){
   const item=LIBS.find(l=>l.key===key);
   if(!item)return;
   WLIB={key,item};
-  $('libGrid').style.display='none';
+  wikiDirClose();
+  $('wikiHome').style.display='none';
   $('libInner').style.display='block';
   setText('libName',item.name);
   setText('libMeta',`${nfmt(item.docs)} ${key==='conv'?'天':'文档'} · ${nfmt(item.chunks)} ${key==='conv'?'条消息':'知识块'} · ${nfmt(item.pages)} 页面`);
+  const sub=$('pageSub'); if(sub)sub.textContent=item.name+' · 知识页';
   $('libActs').innerHTML=`
     <button class="btn sm" onclick="libRefresh('${key}','update',this)">${LIB_EXT_KEY(key)?'立即采集':'LLM 更新'}</button>
     ${(key==='private'||key==='conv')?`<button class="btn sm" onclick="libRefresh('${key}','links',this)" title="让 LLM 重新梳理页面之间的关联关系">重建关联</button>`:''}
@@ -4195,9 +4239,29 @@ async function openLib(key){
 }
 function libBack(){
   WLIB={key:'',item:null};
+  wikiDirClose();
+  $('wikiHome').style.display='block';
   $('libInner').style.display='none';
-  $('libGrid').style.display='grid';
+  const sub=$('pageSub'); if(sub&&TITLES.wiki)sub.textContent=TITLES.wiki[1];
   loadLibraries();
+}
+function wikiDirOpen(){
+  const side=$('wikiSide'); if(!side)return;
+  side.classList.add('open');
+  const mask=$('wikiDirMask'); if(mask)mask.classList.add('show');
+  const btn=$('wikiDirToggle'); if(btn)btn.setAttribute('aria-expanded','true');
+  document.body.classList.add('wiki-dir-open');
+}
+function wikiDirClose(){
+  const side=$('wikiSide'); if(!side)return;
+  side.classList.remove('open');
+  const mask=$('wikiDirMask'); if(mask)mask.classList.remove('show');
+  const btn=$('wikiDirToggle'); if(btn)btn.setAttribute('aria-expanded','false');
+  document.body.classList.remove('wiki-dir-open');
+}
+function wikiDirToggle(){
+  const side=$('wikiSide');
+  if(side&&side.classList.contains('open'))wikiDirClose(); else wikiDirOpen();
 }
 
 /* --- 私有库：知识页目录 --- */
@@ -4205,7 +4269,7 @@ async function loadLibPrivate(){
   setText('libSideTitle','知识页目录');
   $('wikiQ').value='';$('wikiQ').placeholder='搜索标题 / 标签...';
   try{
-    const d=await api('/api/kpages');
+    const d=await api('/api/kpages?scope=private');
     KPAGES=d.pages||[];
     KCAT='全部';
     setText('wikiTotal',(d.all_total||KPAGES.length)+' 篇');
@@ -4258,6 +4322,7 @@ function renderWorkList(){
 }
 async function showWorkDoc(id){
   WKID=id;
+  wikiDirClose();
   document.querySelectorAll('.wiki-item').forEach(x=>x.classList.toggle('active',x.dataset.wid===id));
   try{
     const d=await api('/api/worklib/doc?id='+encodeURIComponent(id));
@@ -4317,6 +4382,7 @@ function renderExtList(){
 async function showExtDoc(id){
   const d0=EXTLIB.docs.find(x=>x.id===id);
   KID=id;
+  wikiDirClose();
   document.querySelectorAll('.wiki-item').forEach(x=>x.classList.toggle('active',x.dataset.ext===id));
   $('wikiMain').innerHTML='<div class="loading"><span class="spinner"></span>读取正文...</div>';
   try{
@@ -4371,6 +4437,7 @@ function renderConvList(){
 }
 async function showConvDay(day){
   KID=day;
+  wikiDirClose();
   document.querySelectorAll('.wiki-item').forEach(x=>x.classList.toggle('active',x.dataset.day===day));
   $('wikiMain').innerHTML='<div class="loading"><span class="spinner"></span>读取对话...</div>';
   try{
@@ -4404,6 +4471,7 @@ function showKPage(id){
   const p=KPAGES.find(x=>x.id===id);
   if(!p)return;
   KID=id;
+  wikiDirClose();
   document.querySelectorAll('.wiki-item').forEach(x=>x.classList.toggle('active',x.dataset.kid===id));
   const q=p.quality||{};
   const points=(p.points||[]).map((pt,j)=>`<div class="point-card"><div class="point-hd"><div class="point-num">${j+1}</div><div class="point-text">${esc(pt.text)}</div></div>
@@ -9458,7 +9526,8 @@ function closeAgentPanels(){
   var m=$('agentMask');if(m)m.classList.remove('show');
   ovlRelease();
 }
-document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeAgentPanels();closeSide();fsTreeClose();}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeAgentPanels();closeSide();fsTreeClose();wikiDirClose();}});
+window.addEventListener('resize',function(){if(window.innerWidth>900)wikiDirClose();});
 document.addEventListener('click',function(e){
   var t=e.target;
   if(!t||!t.closest)return;
