@@ -83,6 +83,38 @@ STANDALONE = r"""() => {
   return [...new Set(out)].slice(0, 8);
 }"""
 
+DARK_IN = r"""(sel) => {
+  const root = document.querySelector(sel);
+  if (!root) return {missing: true, dark: []};
+  const out = [];
+  for (const e of root.querySelectorAll('*')) {
+    if (!e.getClientRects().length) continue;
+    const cs = getComputedStyle(e);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width * r.height < 2500) continue;
+    let dark = false;
+    const m = cs.backgroundColor.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+    if (m) {
+      const a = m[4] === undefined ? 1 : +m[4];
+      const lum = (+m[1] * .2126 + +m[2] * .7152 + +m[3] * .0722) / 255;
+      if (a > .5 && lum < .35) dark = true;
+    }
+    const bi = cs.backgroundImage;
+    if (bi && /rgba?\(/.test(bi)) {
+      for (const s of (bi.match(/rgba?\([^)]+\)/g) || [])) {
+        const q = s.match(/(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/);
+        if (q && (+q[1] + +q[2] + +q[3]) / 3 < 70
+            && (q[4] === undefined || +q[4] > .5)) dark = true;
+      }
+    }
+    if (dark && !e.classList.contains('primary') && e.id !== 'sendBtn') {
+      out.push(e.tagName + '.' + (e.className || '').toString().slice(0, 60) + '#' + e.id);
+    }
+  }
+  return {missing: false, dark: [...new Set(out)].slice(0, 8)};
+}"""
+
 STATE = r"""() => ({
   view: (document.querySelector('.view.active') || {}).id || '',
   graph: document.body.classList.contains('graph-page'),
@@ -179,6 +211,72 @@ def main() -> int:
                 marker = active.evaluate("e => getComputedStyle(e, '::before').display")
                 check('选中项悬停仍保持选中', active_bg == 'rgb(244, 239, 228)' and marker != 'none',
                       f'{active_bg} marker={marker}')
+
+            # 过渡期深色残留：把日常藏在页面里的弹层 / 抽屉打开再量（只跑最常用的两档）。
+            if w == 1440:
+                errs.clear()
+                pg.goto(f'{BASE}/?page=dash', wait_until='domcontentloaded', timeout=90000)
+                pg.wait_for_timeout(2200)
+                pg.click('.cmdk-trigger')
+                pg.wait_for_timeout(280)
+                r = pg.evaluate(DARK_IN, '#cmdkMask')
+                check('1440 快速跳转无深色残留', not r['missing'] and not r['dark'], str(r))
+                pg.keyboard.press('Escape')
+                pg.wait_for_timeout(150)
+                pg.click('.side .kb-upd-side')
+                pg.wait_for_timeout(900)
+                r = pg.evaluate(DARK_IN, '.kbu-mask.show')
+                check('1440 更新面板无深色残留', not r['missing'] and not r['dark'], str(r))
+                pg.keyboard.press('Escape')
+                pg.wait_for_timeout(180)
+                pg.goto(f'{BASE}/?page=docs', wait_until='domcontentloaded', timeout=90000)
+                pg.wait_for_timeout(2000)
+                pg.evaluate("() => openModal('检查弹层', '<p>浅色弹层检查</p>', [])")
+                pg.wait_for_timeout(180)
+                r = pg.evaluate(DARK_IN, '#modalMask')
+                check('1440 主站弹窗无深色残留', not r['missing'] and not r['dark'], str(r))
+                pg.keyboard.press('Escape')
+                pg.wait_for_timeout(180)
+                check('1440 弹层无控制台报错', not errs, '；'.join(errs[:3]))
+
+            if w == 390:
+                errs.clear()
+                pg.goto(f'{BASE}/?page=dash', wait_until='domcontentloaded', timeout=90000)
+                pg.wait_for_timeout(2200)
+                pg.click('#navBurger')
+                pg.wait_for_timeout(400)
+                r = pg.evaluate(DARK_IN, '.side.open')
+                check('390 侧栏抽屉无深色残留', not r['missing'] and not r['dark'], str(r))
+                pg.keyboard.press('Escape')
+                pg.wait_for_timeout(220)
+                pg.goto(f'{BASE}/?page=docs', wait_until='domcontentloaded', timeout=90000)
+                pg.wait_for_timeout(2200)
+                if pg.query_selector('#fsTreeToggle'):
+                    pg.click('#fsTreeToggle')
+                    pg.wait_for_timeout(350)
+                    r = pg.evaluate(DARK_IN, '.fs-wrap.tree-open')
+                    check('390 目录树抽屉无深色残留', not r['missing'] and not r['dark'], str(r))
+                    pg.keyboard.press('Escape')
+                    pg.wait_for_timeout(200)
+                else:
+                    check('390 目录树抽屉无深色残留', False, '找不到 #fsTreeToggle')
+                pg.goto(f'{BASE}/?page=agent', wait_until='domcontentloaded', timeout=90000)
+                pg.wait_for_timeout(3200)
+                fr = None
+                for _ in range(20):
+                    fr = pg.frame(url=lambda u: '/agent' in u and 'embed=1' in u)
+                    if fr:
+                        break
+                    pg.wait_for_timeout(200)
+                check('390 智能写作面板检查前 iframe 已加载', bool(fr))
+                if fr:
+                    fr.click('#matBtn')
+                    pg.wait_for_timeout(300)
+                    r = fr.evaluate(DARK_IN, '#matPanel')
+                    check('390 智能写作素材抽屉无深色残留', not r['missing'] and not r['dark'], str(r))
+                    pg.keyboard.press('Escape')
+                    pg.wait_for_timeout(200)
+                check('390 弹层无控制台报错', not errs, '；'.join(errs[:3]))
 
             ctx.close()
         browser.close()

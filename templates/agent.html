@@ -546,6 +546,7 @@
 <link rel="stylesheet" href="static/kb-update.css?v=20261216b">
 <link rel="stylesheet" href="static/ui-v2/agent-light.css?v=20261218a">
 <link rel="stylesheet" href="static/ui-v2/agent-embed.css?v=20261219a">
+<link rel="stylesheet" href="static/ui-v2/a11y.css?v=20261219a">
 </head>
 <body>
 
@@ -666,7 +667,7 @@
 </div>
 
 <div id="skMask" class="mask"></div>
-<section id="skillPanel" class="sheet" aria-label="选择技能">
+<section id="skillPanel" class="sheet" role="dialog" aria-modal="true" aria-label="选择技能">
   <div class="sheet-grip"></div>
   <div class="sk-head"><b>选技能</b><button class="sk-x" data-close="sk" aria-label="关闭">✕</button></div>
   <div class="sk-list" id="skList"></div>
@@ -678,7 +679,7 @@
 </section>
 
 <div id="matMask" class="mask"></div>
-<section id="matPanel" class="sheet" aria-label="素材">
+<section id="matPanel" class="sheet" role="dialog" aria-modal="true" aria-label="素材">
   <div class="sheet-grip"></div>
   <div class="sk-head"><b>素材</b><span style="font-size:11px;color:var(--caption)">这个对话里每轮都带着，优先于知识库引用</span><button class="sk-x" data-close="mat" aria-label="关闭">✕</button></div>
   <div class="mt-body">
@@ -693,7 +694,7 @@
 <input type="file" id="matFile" multiple accept=".docx,.pdf,.pptx,.xlsx,.txt,.md,.markdown,.csv" style="display:none">
 
 <div id="helpMask" class="mask"></div>
-<section id="helpSheet" class="sheet" aria-label="导入技能说明">
+<section id="helpSheet" class="sheet" role="dialog" aria-modal="true" aria-label="导入技能说明">
   <div class="sheet-grip"></div>
   <div class="sk-head"><b>导入 / 安装技能</b><button class="sk-x" data-close="help" aria-label="关闭">✕</button></div>
   <div class="help-body">
@@ -1200,7 +1201,9 @@ function positionMatPanel(){
 // ---- 浮层开合（技能 / 导入说明 / 素材共用一套蒙层与动画） ----
 const SHEETS = { sk: ['#skillPanel', '#skMask'], help: ['#helpSheet', '#helpMask'],
                  mat: ['#matPanel', '#matMask'] };
+let sheetReturnFocus = null;
 function openSheet(name){
+  if (!anySheetOpen()) sheetReturnFocus = document.activeElement;
   Object.entries(SHEETS).forEach(([k, [box, mask]]) => {
     const on = k === name;
     const b = document.querySelector(box), m = document.querySelector(mask);
@@ -1211,6 +1214,10 @@ function openSheet(name){
   if (name === 'sk'){ renderSkillList(); positionSkillPanel(); }
   if (name === 'help'){ const st = $('#helpSt'); if (st) st.textContent = ''; }
   if (name === 'mat'){ matLoad(); positionMatPanel(); }
+  setTimeout(() => {
+    const x = document.querySelector(SHEETS[name][0] + ' .sk-x');
+    if (x) x.focus();
+  }, 40);
 }
 function closeSheet(name){
   const x = SHEETS[name];
@@ -1218,7 +1225,12 @@ function closeSheet(name){
   const b = document.querySelector(x[0]), m = document.querySelector(x[1]);
   if (b) b.classList.remove('show');
   if (m) m.classList.remove('on');
-  if (!anySheetOpen()) document.body.classList.remove('sheet-open');
+  if (!anySheetOpen()){
+    document.body.classList.remove('sheet-open');
+    const back = sheetReturnFocus;
+    sheetReturnFocus = null;
+    if (back && back.isConnected) { try { back.focus(); } catch (e) {} }
+  }
 }
 const anySheetOpen = () => Object.values(SHEETS).some(([b]) => {
   const el = document.querySelector(b);
@@ -1388,12 +1400,23 @@ async function openSession(sid){
 }
 
 function closeSide(){
-  $('#side').classList.remove('on');
-  $('#mask').classList.remove('on');
+  const s = $('#side'), m = $('#mask');
+  const wasOpen = !!(s && s.classList.contains('on'));
+  if (s) s.classList.remove('on');
+  if (m) m.classList.remove('on');
+  if (wasOpen && window.innerWidth <= 900) {
+    const b = $('#menuBtn');
+    if (b) b.focus();
+  }
 }
 function openSide(){
-  $('#side').classList.add('on');
-  $('#mask').classList.add('on');
+  const s = $('#side'), m = $('#mask');
+  if (s) s.classList.add('on');
+  if (m) m.classList.add('on');
+  if (window.innerWidth <= 900) {
+    const first = $('#newBtn');
+    if (first) setTimeout(() => first.focus(), 80);
+  }
 }
 
 // ---------------- 侧栏：可拖宽、可整条收起（桌面） ----------------
@@ -1659,7 +1682,9 @@ document.addEventListener('drop', e => {
 })();
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && anySheetOpen()){ closeSheet('sk'); closeSheet('help'); closeSheet('mat'); }
+  if (e.key !== 'Escape') return;
+  if (anySheetOpen()){ closeSheet('sk'); closeSheet('help'); closeSheet('mat'); return; }
+  if ($('#side')?.classList.contains('on')) closeSide();
 });
 
 // 首次使用指路：模型服务 / 知识库是否有资料 / 入库是否完成。
