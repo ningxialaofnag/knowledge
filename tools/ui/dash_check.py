@@ -169,6 +169,27 @@ def main() -> int:
         check('1440 控制台无报错', not errs, str(errs[:3]))
         ctx.close()
 
+        # ---------- 1280 窄笔记本：顶部开始并排，KPI 仍四列 ----------
+        ctx = browser.new_context(viewport={'width': 1280, 'height': 900})
+        pg = ctx.new_page()
+        errs = []
+        pg.on('console', lambda m: errs.append(m.text[:160]) if m.type == 'error' else None)
+        pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)[:160]))
+        wait_dash(pg)
+        m = metrics(pg)
+        check('1280 顶部状态区并排', m['statusCols'] == 2
+              and abs(m['ingestBox']['t'] - m['doctorBox']['t']) <= 1
+              and m['ingestBox']['r'] <= m['doctorBox']['l'] + 1,
+              f"{m['statusCols']} {m['ingestBox']} {m['doctorBox']}")
+        check('1280 四格 KPI 四列', m['kpiCols'] == 4 and m['kpiCount'] == 4,
+              f"{m['kpiCols']} / {m['kpiCount']}")
+        check('1280 底部左流水线右列表', m['bottomCols'] == 2
+              and m['pipeCardBox']['r'] <= m['docsCardBox']['l'] + 1,
+              f"{m['bottomCols']} {m['pipeCardBox']} {m['docsCardBox']}")
+        check('1280 无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
+        check('1280 控制台无报错', not errs, str(errs[:3]))
+        ctx.close()
+
         # ---------- 1024 平板 ----------
         ctx = browser.new_context(viewport={'width': 1024, 'height': 768})
         pg = ctx.new_page()
