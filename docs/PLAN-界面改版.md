@@ -1,8 +1,8 @@
 # 知识中枢 · 界面改版执行计划
 
 > 设计依据：`docs/设计文档-界面改版.md`（V1.0 定稿，KH-UI-001）
-> 状态：**P4-T5 评估优化已交付；下一步 P4-T6 系统设置**
-> 当前版本：**0.0.102**
+> 状态：**P4-T6 系统设置已交付；下一步 P4-T7 知识图谱外壳复核**
+> 当前版本：**0.0.103**
 > 负责人已定：`Wiki知识`、`评估优化`；先文档后计划。
 > **2026-12-18 用户更正执行方式：取消逐页等待确认，列计划/任务后自动推进，直到全部完成、用户统一验收。**
 > 本流程更正优先于设计文档 §3.3/§4 中原有的逐页确认条款；视觉方向、页面清单与边界仍以设计文档为准。
@@ -33,7 +33,7 @@
 | **P1.5 全站浅色整改（用户反馈）** | 内容区不再留深色半成品；所有非图谱页面与外壳浮层统一浅色；修菜单悬停/选中/主入口状态 | 0.0.95 | §1.5、§2.3「内容区」、§2.6、§2.7 | **已交付（含附属页）** |
 | **P2 智能写作** | 把 `/agent` 接入新外壳，作为默认落点；重做主页与对话视觉 | 0.0.96 | §1.2、§1.7、§2.6「智能写作」 | **已交付** |
 | **P3 文档管理** | 文档页浅色版式；文件树/筛选/列表/上传分层；不动文件业务 | 0.0.97 | §2.6「文档管理」 | **已交付** |
-| **P4 知识与设置逐页** | 知识概览、语义检索、Wiki知识、对话记录、评估优化、系统设置逐页换浅 | 0.0.98–0.1.0 | §2.6 对应页 | **进行中：P4-T5 已交付（0.0.102）** |
+| **P4 知识与设置逐页** | 知识概览、语义检索、Wiki知识、对话记录、评估优化、系统设置逐页换浅 | 0.0.98–0.1.0 | §2.6 对应页 | **进行中：P4-T6 已交付（0.0.103）；下一步 P4-T7** |
 | **P5 收尾** | 清除过渡深色外壳、可访问性复核、全站巡检与最终验收 | 按实际 | 全文 | 待 P4 |
 
 知识图谱不变：它始终是深色内容页，P1 之后保持原样，后续只验证新外壳下的 iframe 正常，
@@ -200,8 +200,8 @@ P1.5 完成后直接开始，按设计文档 §1.2「智能写作是核心」执
 | P4-T7 | 知识图谱外壳复核 | 图谱内部不变；只确认新外壳下 iframe 高度、暗色与多端正常 |
 
 **P4 进度：** T1 知识概览（0.0.98）、T2 语义检索（0.0.99）、T3 Wiki知识（0.0.100）、
-T4 对话记录（0.0.101）、T5 评估优化（0.0.102）已交付；下一步 T6 系统设置，
-随后 T7 知识图谱外壳复核。
+T4 对话记录（0.0.101）、T5 评估优化（0.0.102）、T6 系统设置（0.0.103）已交付；
+下一步 T7 知识图谱外壳复核。
 
 每张页面单先出当前页基线，再改版式，再跑三档截图与巡检，留证后自动提交下一张；不再逐页等用户确认。
 P4-T1 开始前更新一次设计对照清单，避免页面名称与菜单文案再次不一致。
@@ -242,3 +242,7 @@ P4-T1 开始前更新一次设计对照清单，避免页面名称与菜单文�
 | 2026-12-19 | P3 全部完成：文档管理桌面定宽七列不横滚；≤1040 目录树进抽屉；≤760 卡片列表、操作条换行、状态筛横滑；操作按对象分组 | `tools/ui/docs_check.py` 38/0（`== DOCS: OK ==`）；`audit.py --quick` 单独运行 `== FAIL: 0 ==`；`matrix.py --widths 390,768,1024,1440` `0` 问题；`theme_check.py`/`shell_check.py` 通过；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py` 全过、`test_mobile_ui.py` 14 项全过；`pycheck` 589 文件 OK；截图 `shots/ui-v2/p3/final-*`；0.0.97 |
 | 2026-12-19 | P4-T1 知识概览：浅色数据总览；入库+体检宽屏并排；四格数字带（1440 四列 / 1024/手机两列 / 320 单列）；资产图例满高；底部左流水线右两张列表；修流水线五条进度颜色 | `tools/ui/dash_check.py` 48/0（`== DASH: OK ==`，含 1280/1024/768/390/320）；`audit.py --pages dash --quick` 与完整 `audit.py --quick`（6 档全站 12 页）均 `== FAIL: 0 ==`；`matrix.py --pages dash --widths 320,390,768,1024,1440` 0 问题；`theme_check.py`/`shell_check.py` 通过；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py` 全过、`test_mobile_ui.py` 全过；`pycheck` 590 文件 OK；截图 `shots/ui-v2/p4/final-*`；0.0.98 |
 | 2026-12-19 | P4-T2 语义检索：进入即聚焦搜索框；桌面左侧来源筛选（全部/私有文档/对话/素材与成稿），≤1180 折叠、手机选后收起；证据卡突出类型/文件名/路径、相似度或原文命中、命中高亮；空态给下一步 | `tools/ui/search_check.py` 39/0（`== SEARCH: OK ==`，含 1440/1024/390/320）；`audit.py --pages search --quick` 与完整 `audit.py --quick`（6 档全站 12 页）均 `== FAIL: 0 ==`；`matrix.py --pages search --widths 320,390,768,1024,1440` 0 问题；`theme_check.py`/`shell_check.py` 通过；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py` 全过、`test_mobile_ui.py` 全过；`pycheck` 591 文件 OK；截图 `shots/ui-v2/p4/final-*search*.png`；0.0.99 |
+| 2026-12-19 | P4-T3 Wiki知识：浅色总览头图 + 内部知识/外部采集 7 库分组卡；库内 901px 以上两栏、正文限宽 740px，≤900 正文全宽、目录进侧滑抽屉；私有库目录按有效资料过滤并与库统计对齐；计数千分位、关键触控 44px | `tools/ui/wiki_check.py` 46/0（`== WIKI: OK ==`，含 1440/1024/390/320）；`audit.py --pages wiki --quick` 与完整 `audit.py --quick`（6 档全站 14 页）均 `== FAIL: 0 ==`；`matrix.py --pages wiki` 0 问题；`theme_check.py`/`shell_check.py` 通过；smoke 29/0、ext 32/0、visual/mobile/first_use/libraries 全过；`pycheck` 592 文件 OK；截图 `shots/ui-v2/p4/final-*wiki*.png`；0.0.100 |
+| 2026-12-19 | P4-T4 对话记录：归档摘要头、来源筛选条、按 23 个月份分组的日期列表、右侧 760px 阅读栏；单条长消息限高并在框内滚动；手机摘要头收成同步栏、来源胶囊单行横滑、日期/来源/同步按钮 44px；修复来源圆点非法 CSS 与计数千分位 | `tools/ui/conv_check.py` 49/0（`== CONV: OK ==`，含 1440/1024/768/390/320）；`audit.py --pages conv --quick` 与完整 `audit.py --quick` 均 `== FAIL: 0 ==`；`matrix.py --pages conv` 0 问题；`theme_check.py`/`shell_check.py` 通过；smoke 29/0、ext 32/0、visual/mobile/first_use/libraries 与 5 个对话回归全过；`pycheck` 593 文件 OK；截图 `shots/ui-v2/p4/final-*conv*.png`；0.0.101 |
+| 2026-12-19 | P4-T5 评估优化：评估摘要卡（综合分、七维色阶、覆盖/风险/异常/缺页四项）；七维明细/知识库事实/检索抽样/问题用例用 details 折叠，风险默认展开；分数、图表与数字共用四档颜色和等宽字级；320 下七维名称不截断，触控 44px | `tools/ui/eval_check.py` 133/0（`== EVAL: OK ==`，含 1440/1024/768/390/320）；`audit.py --pages eval --quick` 与完整 `audit.py --quick` 均 `== FAIL: 0 ==`；`matrix.py --pages eval` 0 问题；`theme_check.py`/`shell_check.py` 通过；smoke 29/0、ext 32/0、visual/mobile/first_use/libraries 与 5 个对话回归全过；`pycheck` 594 文件 OK；截图 `shots/ui-v2/p4/final-*eval*.png`；0.0.102 |
+| 2026-12-19 | P4-T6 系统设置：>900 桌面本页分节左栏（4 组 12 节、粘顶、aria-current）与右侧设置内容双栏；≤900 改为粘顶横向分节条、44px、当前节自动居中；12 个分节、全部原设置项与默认值、保存/重载/采集/技能/目录/对话等动作保留；修手机与 768 卡片标题被挤成竖排 | `tools/ui/settings_check.py` 107/0（`== SETTINGS: OK ==`，含 1440/1024/768/390/320、12 节逐一切换、接口值/原控件/动作对账）；`audit.py --pages settings --quick` 与完整 `audit.py --quick` 均 `== FAIL: 0 ==`；`matrix.py --pages settings`（12 节）0 问题；`theme_check.py` 通过；`shell_check.py` 1024 断言按 P4-T6 改为期待页内左栏后通过；smoke 29/0、ext 32/0、visual/mobile/first_use/libraries 与 5 个对话回归全过；`pycheck` 595 文件 OK；截图 `shots/ui-v2/p4/final-*settings*.png`；0.0.103 |
