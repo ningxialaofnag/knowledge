@@ -1,6 +1,25 @@
 # 知识中枢 · 交接单（HANDOFF）
 
-更新时间：**2026-12-19 03:12**（主线已发布 0.0.102；NAS 收工 `handoff-lead-20261219-0255`）　｜　写单原因：整点巡检发现 NAS 界面改版 P4-T3–P4-T5 收工（14 提交），合流并按 0.0.102 公开发行
+更新时间：**2026-12-19 04:12**（主线已发布 0.0.104；NAS 收工 `handoff-lead-20261219-0356`）　｜　写单原因：整点巡检发现 NAS 界面改版 P4-T6、P4-T7 收工（4 提交），合流并按 0.0.104 公开发行
+
+## 2026-12-19 04:12 合入 NAS P4-T6 系统设置 / P4-T7 知识图谱外壳复核（0.0.104）+ 发版
+
+**来源与合流**：NAS（KFNAS）`master` = `312a2141cbe2998d754aede0d23a869450e17e34`，`NAS_DIRTY=0`，`NAS_ROUND_DONE=yes`，`NAS_VERSION=0.0.104`，HEAD 有 `handoff-lead-20261219-0356`。`kb_nas_fetch.sh` 取回 4 个提交，`git merge --no-ff nas-import` → 合并提交 `4cece3de`（10 文件 +1150/-10）。
+- P4-T6 系统设置（NAS 内部 0.0.103，`22676777`）：新增 `static/ui-v2/settings.css`、`#v-settings` 页内分节导航；>900 桌面粘顶左栏（4 组 12 节，带 `aria-current`）与右侧设置内容双栏，≤900 粘顶横向分节条 44px、当前节自动居中；保留 12 个 `set-panel` 与全部原控件/动作；修手机 / 768 卡片标题被挤成竖排。新增 `tools/ui/settings_check.py`。
+- P4-T7 知识图谱外壳（NAS 内部 0.0.104，`fcfc6425`）：删除图谱 iframe 按 46px 顶栏算高度的旧例外，改为桌面 `calc(100dvh - 62px)`、≤900 `calc(100dvh - 54px)`，修 844×390 横屏底边多 8px、1024×400 矮桌面底边多 16px；图谱内部不变、仍深色。新增 `tools/ui/nebula_check.py`。`153accb1`、`312a2141` 为版本、台账与交接单收尾。
+- 冲突仅 `docs/HANDOFF.md`（保留双方条目，本新条目置顶）；`CHANGELOG.md` / `config.py` 自动合并，保留 NAS 的 0.0.103、0.0.104 条目与版本。公开已发行最新 0.0.102 < 0.0.104，无需再涨号。`docs/PLAN-界面改版.md` 标记 P4 完成、下一步 P5。
+
+**主线补充与证据**：
+- 验证（本机合并后 `4cece3de`，本地 127.0.0.1:8765 演示库服务）：`tools/pycheck.py` → `OK：612 个文件，无语法错误、无未定义名字`（先补装 pyflakes 4.1.0）；`tools/ui/settings_check.py` → `== SETTINGS: OK ==`（107 项 0 失败，覆盖 1440/1024/768/390/320）；`tools/ui/nebula_check.py` → `== NEBULA: OK ==`（175 项 0 失败，9 个视口）；`tools/ui/theme_check.py` → `== THEME: OK ==`；`tools/ui/shell_check.py` → `== SHELL: OK ==`；`tests/test_web_smoke.py` 29 通过 / 0 失败，`tests/test_web_ext.py` 32 通过 / 0 失败；`tests/test_visual_copy.py`、`tests/test_mobile_ui.py`、`tests/test_libraries.py` 均 all passed。
+- 公开截图：本机 0.0.104 演示库 1600×1000 重截系统设置（`docs/screenshots/08-settings.jpg`，显示新的本页分节双栏）与知识图谱（`docs/screenshots/05-graph.jpg`）；两页 `scrollWidth=1600=clientWidth`，pageerror 0。README 与 `docs/README.md` 的截图说明改为 0.0.100–0.0.104（注明 0.0.104 重截系统设置与知识图谱）。
+- 包：`dist/kb-agent_0.0.104_all.fpk`（81,198,637 B）、`dist/知识中枢-0.0.104-macOS.dmg`（34,157,789 B）。
+- 提交：`4cece3de`（合并）→ `fa905a00`（0.0.104 公开截图与说明）→ tag `v0.0.104`；`git push gitee sync-055:main` 与 `git push gitee v0.0.104` ✓，`./scripts/kb_gh_push.sh` ✓（Gitee / GitHub `main` 与 tag 均已同步到 `fa905a00`）。
+- 发布：GitHub 发行版 `v0.0.104` id=488415786（2 附件：`KnowledgeHub-0.0.104-macOS.dmg` 34,157,789 B、`kb-agent_0.0.104_all.fpk` 81,198,637 B）；Gitee 发行版 id=1476427（2 个二进制附件：`知识中枢-0.0.104-macOS.dmg` 34,157,789 B、`kb-agent_0.0.104_all.fpk` 81,198,637 B）。
+- Gitee 1GB 附件配额再次写满（fpk 上传首报「文件大小已超出仓库附件配额：1 GB」）：删除最旧的 v0.0.86 Gitee 两个二进制附件 id=4174758（dmg 29,306,604 B）、4174761（fpk 80,163,158 B），HTTP 204 腾位后重跑 `python3 scripts/kb_release.py` 成功；GitHub v0.0.86（id=484237816）两附件仍在，下载页 v0.0.86 链接已自动改指 GitHub 镜像。`docs/下载.md` 已重生成，最新版 0.0.104（2026-12-19），两站一致。
+
+**部署状态**：NAS 本地跑自己的 0.0.104（尚未拉取主线本轮新提交）；主线 / 两镜像 main = 最新发版记录提交；本机 Mac 安装版未触发升级；本地临时 8765 验证服务已停止。
+
+**下一步**：NAS 按计划进入 P5 收尾（清除过渡期深色残留、可访问性复核、全站巡检与最终验收）；下次收工继续按 `docs/NAS-更新巡检.md` 巡检同步。
 
 ## 2026-12-19 03:12 合入 NAS 界面改版 P4-T3–P4-T5（0.0.102）+ 发版
 
