@@ -1,5 +1,44 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-17 10:05**（运行版本 0.0.93，本轮不发版）　｜　写单原因：合入 NAS 飞牛登录账号更正（S-172，纯文档）；NAS 已收工（`handoff-lead-20261217-0905`）
+更新时间：**2026-12-18 14:08**（已发布 0.0.97；本机 Mac 安装版已实升到 0.0.97）　｜　写单原因：修 macOS 安装包版无法从 Gitee 自动升级 + App 无图标；v0.0.94~0.0.96 为过渡版本已撤
+
+## 2026-12-18 14:08 macOS 安装包版支持 Gitee 自动升级 + App 补图标（0.0.97，最终版）
+
+**用户报告**：Mac 上「知识中枢」的系统更新弹窗显示「当前运行 v0.0.86 / Gitee 最新发布 — / 当前不是 Git 源码安装（安装包/应用中心版请走对应更新渠道）」；且 Finder/Dock 里 App 是白板没有图标。用户问为什么不是最新、不是能从 Gitee 自动更新吗、标准 logo 呢。
+
+**根因**：
+1. 0.0.82 做的自动升级只支持 git 源码安装（`installation_info` 看 `.git`+Gitee 远端，执行器做 fast-forward）。DMG 安装器把 payload 铺到 `~/Library/Application Support/知识中枢`，没有 `.git`，被判 unsupported；之后从 0.0.86 起再没升过（最新 0.0.93）。不是网络问题。
+2. `mac/installer/build.sh` 与 `Installer.swift` 生成 App 时从未放 `.icns`、Info.plist 也没有 `CFBundleIconFile`；只有网页/PWA 有 `static/icon-512.png`。
+
+**修法（全部在 `970f01c` + 后续三个版本提交里）**：
+- `update_engine.py`：`installation_info` 对「无 `.git` 但有 `mac/kbctl`+`mac/env.mac.sh`+`mac/install.sh`」判 `mode=archive, supported=true`；新增 `_ls_remote_tags_any`（`git ls-remote --tags`，无 git 时走 Gitee 公开 tags API，分页）、`_http_get_text`、`_evaluate_archive`（最高 `vX.Y.Z` 标签 + 原始 `config.py`/`CHANGELOG.md` 校验，同版本按 `.kb-release.json` 的 commit 判补发）；`perform_check` 按 mode 分派；job 带 mode/remote_url/archive_url/raw_url。
+- `deploy/self_update.py`：`_run_archive(job)` 独立进程流程——curl 下载 `https://gitee.com/pcmsc/knowledge/repository/archive/<tag>.zip`（**必须 curl UA**，urllib 的 UA 会拿到“下载仓库”HTML 页面）→ 解压到临时目录（校验路径穿越；**跳过归档里的符号链接** `.cursorrules`/`CLAUDE.md`/`docs/shots`；zipfile 解压后按 shebang 补 755）→ `config.py` 版本==标签、不低于当前、拒绝已是同 commit → 临时目录 `tools/pycheck.py` + `import app`（依赖清单变化则跳过 import；独立临时数据目录）→ 备份旧程序文件（不改 `data/ sources/ logs/ exports/ shots/ runtime/ models/ venv/`）→ 覆盖程序文件并清理上一版清单里已删文件 → 写 `.kb-release.json` / `.kb-release-files.json` → `_refresh_launcher` 刷 `~/Applications/知识中枢.app` 的 Info.plist 版本号、`CFBundleIconFile=AppIcon` 并拷 `AppIcon.icns`（图标源 `mac/AppIcon.icns` 或 `mac/installer/AppIcon.icns` 都找）→ `mac/kbctl restart`（`_restart_cmd` 在 macOS 优先 kbctl；`_restart_env` 沿用 App 壳挑好的 `RAG_PORT`/`RAG_API_PORT`）→ `_verify` 核对版本+commit → 失败重试一次，仍失败 `_restore_program` 铺回旧程序、重启旧版、核对旧版。`_read_job` 允许 archive 首次升级无 from_commit。
+- `app.py`：`_read_git_commit()` 在 git 读不到时回退读 `.kb-release.json` 的 commit（/api/version 核对用）。
+- 图标：新增 `mac/installer/make_appicon.sh` 从 `static/icon-512.png` 生成并入库 `mac/installer/AppIcon.icns`（807278 字节，同一暖金图标）；`build.sh` 放进安装器 App 的 Resources、写 `CFBundleIconFile=AppIcon`、并复制进 payload `mac/AppIcon.icns`；`Installer.swift` 的 `writeLauncherFile` 创建 `Contents/Resources`、拷 `AppIcon.icns`、plist 写 `CFBundleIconFile=AppIcon`。
+- UI/文档：`static/kb-update.js` 的 unsupported 文案/标签改为“安装方式不支持”，说明支持 Gitee 源码安装与 macOS 安装包版；`docs/自动升级-设计.md` 新增 archive 一节、`docs/安装-macOS.md` 第六节、`mac/README.md`、`docs/ISSUES.md` Q-127/Q-127b 已修。
+
+**版本迭代（诚实记录：0.0.94/0.0.95/0.0.96 都是过渡版，已从两镜像删除发行版与 tag；main 历史保留提交，当前 tag 只有 v0.0.97 是新的）**：
+- `970f01c` 0.0.94 首版：提交后跑 `kb_release.py` 时**先建了发行版**，Gitee/GitHub 自动把 v0.0.94 tag 建在旧 main 头 `fad0e85` 上；随后本地打 tag 推 main 但远端 tag 已存在。处置：删除远端旧 tag（git push 删 Gitee；GitHub API PATCH force 到新提交）；Gitee API v5 无 git refs PATCH（404）。**教训：先 push main+tag，再跑 kb_release.py**。
+- 0.0.94 实机 0.0.86→0.0.94 在下载处失败：`Gitee 返回的不是 zip 归档（b"<!DOCTYPE html>..."）`——archive 地址对 urllib UA 回 HTML，对 curl UA 回 zip；改系统 `curl -fsSL -A curl/8.7.1` 落临时文件再读 → 0.0.95（`3ad0f07`）。
+- 0.0.95 实机在解压处失败：`版本归档不允许符号链接：knowledge-v0.0.95/.cursorrules`——Gitee 归档原样带仓库符号链接；改跳过链接条目（不按链接解压、不覆盖本机链接）→ 0.0.96（`df5b83b`）。
+- 0.0.96 实机 0.0.86→0.0.96 成功（14:03:46–14:04:01，pycheck 297→装后 1422 文件、import app rc=0、`kbctl restart` rc=0、/api/version=0.0.96 commit=df5b83b），但图标没补进去：`_refresh_launcher` 只找 payload 的 `mac/AppIcon.icns`，归档里只有 `mac/installer/AppIcon.icns`；改两处都找 + 新增 `LauncherRefreshTest` → 0.0.97（`bf27f67`）。
+- 0.0.94 发布占满 Gitee 1GB 附件配额导致 0.0.95 上传失败；每次删旧过渡版发行版腾位（Gitee DELETE /releases/<id>，GitHub DELETE release+tag，`git push gitee :refs/tags/vX`）。最终 0.0.97 两附件上传成功。
+
+**最终实机证据（本机 ~/Library/Application Support/知识中枢，数据/运行时未动）**：
+- 0.0.86→0.0.96 用 repo 的 `deploy/self_update.py --job`（安装版 venv python）实升成功：日志 `升级完成：0.0.96`，`/api/version` = 0.0.96 / `df5b83b...`，`/api/update/status` = `state=up_to_date, mode=archive, latest=v0.0.96`。
+- 0.0.96→0.0.97 走 **App 内 API 真实路径**：`POST /api/update/check` → `state=update_available, mode=archive, can_apply=true, latest=0.0.97`；`POST /api/update/apply {"confirm":true}` → operation `queued→fetching→checking→restarting→done`，14:07:13 `已升级到 0.0.97`，rollback_ok 为空错误；`/api/version` = 0.0.97 / `bf27f673c0a0...`。
+- 图标：用 repo 新版 `_refresh_launcher` 补 `~/Applications/知识中枢.app/Contents/Resources/AppIcon.icns`（807278 bytes）；`PlistBuddy` 读 `CFBundleShortVersionString=0.0.97`、`CFBundleIconFile=AppIcon`。
+- `open ~/Applications/知识中枢.app` 后进程在跑（壳 78825 / api 78865 / app 78894）；`/api/version` 0.0.97；`/api/update/status` = `state=up_to_date, mode=archive, current=latest=0.0.97, update_available=false`。
+- 面板行为：自动升级开关默认仍关（`settings.auto_apply=false`）；新版本会提示，点一下“立即升级”即装；要全自动可在面板勾选“自动升级”（10 分钟后无人处理自动装）。本次实机走的是手动 apply。
+
+**测试与构建证据**：
+- `./venv/bin/python tests/test_archive_update.py` → `Ran 6 tests ... OK`（含真实 zip 预检/换程序/重启验证/data&runtime 哨兵/坏归档不动旧代码/重启失败回滚/LauncherRefreshTest）
+- `./venv/bin/python tests/test_update_engine.py` → `Ran 9 tests ... OK`；`tests/test_self_update.py` → `Ran 3 tests ... OK`
+- `./venv/bin/python tools/pycheck.py` → `OK：594 个文件，无语法错误、无未定义名字`；`node --check static/kb-update.js` OK
+- 对真实安装目录(0.0.86) 预演 `perform_check`：`mode=archive, state=update_available, latest=0.0.93, can_apply=true`；对真实 v0.0.95 归档临时目录预检：跳过 3 个符号链接、pycheck 297 文件 OK、import app rc=0。
+- 包：`dist/知识中枢-0.0.97-macOS.dmg`（32,799,614 字节 / 约 31M，payload 42MB、安装器 1.8M）；`dist/kb-agent_0.0.97_all.fpk`（81,049,480 字节）。`./scripts/kb_ver.sh --check` ✓；`python3 scripts/kb_download_page.py --check` ✓；`python3 scripts/kb_release.py --check-docs` ✓；`./scripts/secret_scan.sh --rev HEAD` 阻断项 0。
+- 发布：commit `bf27f67`、tag `v0.0.97`；两镜像 main=bf27f67（Gitee `sync-055:main`、`kb_gh_push.sh`）；GitHub 发行版 id=487461196（2 附件 ✓）；Gitee 发行版 id=1472453（2 附件 ✓）；`docs/下载.md` 已更新随本条提交。
+
+**还需知道的边界**：archive 自升级只换 Python/静态/模板/脚本，不含编译好的 `mac/KBShell`（Gitee 源码归档里没有二进制）；以后若改了 `AppShell.swift`/安装器界面仍需重装 DMG。飞牛应用中心 fpk 仍不支持自升级（没有 `.git`、也没有 macOS `mac/` 目录）——Q-127 的 archive 支持只对 macOS 安装包版。
 
 ## 2026-12-17 10:05 合入 NAS 文档更正（S-172）：飞牛登录账号是 `kevin`，旧 `fnos` 属他人
 
