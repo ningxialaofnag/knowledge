@@ -1703,6 +1703,7 @@ body.agent-page #v-agent{height:100%}
 <link rel="stylesheet" href="static/ui-v2/search.css?v=20261219a">
 <link rel="stylesheet" href="static/ui-v2/wiki.css?v=20261219a">
 <link rel="stylesheet" href="static/ui-v2/conv.css?v=20261219a">
+<link rel="stylesheet" href="static/ui-v2/eval.css?v=20261219b">
 </head>
 <body>
 <svg class="ui-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -2116,46 +2117,108 @@ body.agent-page #v-agent{height:100%}
 
       <!-- ============================================================ 6. 评估优化 -->
       <section class="view" id="v-eval">
-        <div class="eval-top">
-          <div class="card score-card">
-            <div class="card-hd" style="width:100%;margin-bottom:2px"><h3><span class="bar"></span>综合质量分</h3><button class="btn sm" onclick="loadEval(true)">重新计算</button></div>
-            <div class="score-ring">
-              <svg width="180" height="180">
-                <circle cx="90" cy="90" r="74" fill="none" stroke="rgba(31,37,45,.08)" stroke-width="12"></circle>
-                <circle id="scoreArc" cx="90" cy="90" r="74" fill="none" stroke="#3E7D61" stroke-width="12" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="465" style="transition:stroke-dashoffset 1s ease,stroke .4s"></circle>
-              </svg>
-              <div class="score-center"><b id="scoreVal">-</b><span>QUALITY SCORE</span></div>
+        <div class="card eval-summary" id="evalSummary">
+          <div class="eval-summary-hd">
+            <div class="eval-summary-title">
+              <span class="eval-kicker">评估摘要</span>
+              <h2>综合质量分 <span class="eval-updated">更新 <b id="evalTime">-</b></span></h2>
             </div>
-            <div class="score-grade" id="scoreGrade">计算中...</div>
-            <div style="font-size:10px;color:var(--dim2);margin-top:10px;text-align:center;line-height:1.7">基于真实数据实时计算<br>文档覆盖 · 检索 · 证据 · 引用 · 拒答 · 稳定</div>
+            <button class="btn sm" onclick="loadEval(true)">重新计算</button>
           </div>
-          <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>七维质量指标</h3><span class="sub" id="evalTime">-</span></div>
-            <div id="metricRows"><div class="loading"><span class="spinner"></span>计算指标中...</div></div>
+          <div class="eval-summary-body">
+            <div class="eval-score" id="evalScore">
+              <div class="score-ring">
+                <svg viewBox="0 0 180 180" width="180" height="180" aria-hidden="true">
+                  <circle cx="90" cy="90" r="74" fill="none" stroke="rgba(31,37,45,.08)" stroke-width="12"></circle>
+                  <circle id="scoreArc" cx="90" cy="90" r="74" fill="none" stroke="#3E7D61" stroke-width="12" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="465" style="transition:stroke-dashoffset 1s ease,stroke .4s"></circle>
+                </svg>
+                <div class="score-center"><b id="scoreVal">-</b><span>QUALITY SCORE</span></div>
+              </div>
+              <div class="eval-score-meta">
+                <div class="score-grade" id="scoreGrade">计算中...</div>
+              </div>
+            </div>
+            <div class="eval-summary-main">
+              <div class="eval-section-hd">
+                <span>七维质量指标</span>
+                <span class="eval-legend" aria-label="质量分档：≥85 良好，65–84 关注，45–64 待改进，低于 45 异常">
+                  <i class="tone-good"><em></em>≥85 良好</i>
+                  <i class="tone-warn"><em></em>65–84 关注</i>
+                  <i class="tone-alert"><em></em>45–64 待改进</i>
+                  <i class="tone-bad"><em></em>&lt;45 异常</i>
+                </span>
+              </div>
+              <div id="evalSpectrum" class="eval-spectrum-grid">
+                <div class="empty" style="grid-column:1/-1">计算指标中...</div>
+              </div>
+              <div class="eval-kpis">
+                <div class="eval-kpi"><span>知识页覆盖</span><b id="evalCover">-</b></div>
+                <div class="eval-kpi"><span>风险项</span><b id="evalRiskSummary">-</b></div>
+                <div class="eval-kpi"><span>异常文档</span><b id="evalProblemSummary">-</b></div>
+                <div class="eval-kpi"><span>缺知识页</span><b id="evalMissingSummary">-</b></div>
+              </div>
+              <p class="eval-note">基于真实数据实时计算 · 文档覆盖 · 检索 · 证据 · 引用 · 拒答 · 稳定</p>
+            </div>
           </div>
         </div>
-        <div class="grid g2" style="margin-bottom:14px">
-          <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>风险预警</h3><span class="sub" id="riskCount">-</span></div>
+
+        <details class="eval-sec" id="evalMetrics">
+          <summary title="展开查看各指标的计算公式与进度">
+            <span class="eval-sec-title">七维质量指标明细</span>
+            <span class="eval-sec-hint" id="evalMetricHint">7 项</span>
+          </summary>
+          <div class="eval-sec-body">
+            <div id="metricRows" class="eval-metric-grid"><div class="loading" style="grid-column:1/-1"><span class="spinner"></span>计算指标中...</div></div>
+          </div>
+        </details>
+
+        <details class="eval-sec" id="evalRisks" open>
+          <summary>
+            <span class="eval-sec-title">风险预警</span>
+            <span class="eval-sec-hint" id="riskCount">-</span>
+          </summary>
+          <div class="eval-sec-body">
             <div id="riskList"><div class="loading"><span class="spinner"></span>分析中...</div></div>
           </div>
-          <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>知识库事实</h3><span class="sub">实时快照</span></div>
-            <div class="fact-chips" id="factChips"></div>
-            <div class="sec-title" style="margin-top:18px">检索抽样（真实验证）</div>
-            <div id="benchRows" style="font-size:11px"></div>
+        </details>
+
+        <details class="eval-sec" id="evalFacts">
+          <summary>
+            <span class="eval-sec-title">知识库事实 · 检索抽样</span>
+            <span class="eval-sec-hint">实时快照</span>
+          </summary>
+          <div class="eval-sec-body">
+            <div class="eval-facts-grid">
+              <div class="eval-subcard">
+                <div class="eval-subhd">知识库事实</div>
+                <div class="fact-chips" id="factChips"></div>
+              </div>
+              <div class="eval-subcard">
+                <div class="eval-subhd">检索抽样（真实验证）</div>
+                <div id="benchRows"></div>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="grid g2">
-          <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>问题用例定位 · 异常文档</h3><span class="sub" id="problemCount">-</span></div>
-            <div id="problemDocs"><div class="loading"><span class="spinner"></span>加载...</div></div>
+        </details>
+
+        <details class="eval-sec" id="evalProblems">
+          <summary>
+            <span class="eval-sec-title">问题用例定位</span>
+            <span class="eval-sec-hint">异常文档 <b id="problemCount">-</b> · 缺知识页 <b id="missingCount">-</b></span>
+          </summary>
+          <div class="eval-sec-body">
+            <div class="eval-problem-grid">
+              <div class="eval-problem-col">
+                <div class="eval-problem-hd">异常文档</div>
+                <div id="problemDocs"><div class="loading"><span class="spinner"></span>加载...</div></div>
+              </div>
+              <div class="eval-problem-col">
+                <div class="eval-problem-hd">缺知识页</div>
+                <div id="missingKpages"><div class="loading"><span class="spinner"></span>加载...</div></div>
+              </div>
+            </div>
           </div>
-          <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>问题用例定位 · 缺知识页</h3><span class="sub" id="missingCount">-</span></div>
-            <div id="missingKpages"><div class="loading"><span class="spinner"></span>加载...</div></div>
-          </div>
-        </div>
+        </details>
       </section>
 
       <!-- ============================================================ 7. 系统设置
@@ -7489,21 +7552,59 @@ function restoreAgent(i){
 /* =====================================================================
    评估优化
    ===================================================================== */
+const EVAL_TONE_HEX={good:'#3E7D61',warn:'#B5955F',alert:'#A66A18',bad:'#B23A3A'};
+function evalTone(v){v=Number(v)||0;return v>=85?'good':v>=65?'warn':v>=45?'alert':'bad';}
+function evalSetTone(el,tone){
+  if(!el)return;
+  el.classList.remove('tone-good','tone-warn','tone-alert','tone-bad');
+  if(tone)el.classList.add('tone-'+tone);
+}
+function evalMetricLabel(m){
+  const key=(m.key||'').trim();
+  let name=(m.name||'').trim();
+  if(key&&name.toLowerCase().startsWith(key.toLowerCase()))name=name.slice(key.length).trim();
+  return name||key||'指标';
+}
+function renderEvalSpectrum(metrics){
+  const box=$('evalSpectrum');
+  if(!box)return;
+  box.innerHTML=(metrics||[]).map(m=>{
+    const value=Math.max(0,Math.min(100,Number(m.value)||0));
+    const tone=evalTone(value);
+    const label=evalMetricLabel(m);
+    return `<div class="eval-point tone-${tone}" data-key="${esc(m.key||'')}" title="${esc(m.name||label)} · ${value}%">
+      <b>${value}%</b>
+      <span class="eval-point-track" aria-hidden="true"><i style="width:${value}%"></i></span>
+      <span class="eval-point-name">${esc(label)}</span>
+    </div>`;
+  }).join('')||'<div class="empty" style="grid-column:1/-1">暂无指标</div>';
+}
 async function loadEval(force){
   try{
     const d=await api('/api/eval'+(force?'?refresh=1':''));
-    const score=d.total_score||0;
+    const score=Number(d.total_score)||0;
+    const tone=evalTone(score);
+    const color=EVAL_TONE_HEX[tone];
     setText('scoreVal',score);
     const grade=$('scoreGrade');grade.textContent=(d.grade||'')+' · 加权七维';
-    const color=score>=85?'#3E7D61':score>=70?'#B5955F':score>=55?'#A66A18':'#B23A3A';
-    grade.style.color=color;grade.style.background=color+'18';grade.style.borderColor=color+'44';
+    evalSetTone($('evalScore'),tone);
     const arc=$('scoreArc');const circ=2*Math.PI*74;
     arc.style.stroke=color;arc.setAttribute('stroke-dasharray',circ.toFixed(1));arc.style.strokeDashoffset=(circ*(1-score/100)).toFixed(1);
     setText('evalTime',(d.generated_at||'').slice(5,16));
     const metrics=d.metrics||[];
+    renderEvalSpectrum(metrics);
+    setText('evalMetricHint',metrics.length?metrics.length+' 项':'暂无指标');
     $('metricRows').innerHTML=metrics.map(m=>{
-      const c=m.value>=85?'#3E7D61':m.value>=65?'#B5955F':m.value>=45?'#A66A18':'#B23A3A';
-      return `<div class="metric-row"><div class="metric-key">${esc(m.key||'')}</div><div class="metric-main"><div class="metric-title"><b>${esc(m.name)}</b><span style="color:${c};font-weight:700">${m.value}%</span></div><div class="metric-formula" title="${esc(m.detail||'')}">${esc(m.formula||'')}</div><div class="metric-track"><div class="metric-fill" style="width:${m.value}%;background:${c}"></div></div></div></div>`;
+      const value=Math.max(0,Math.min(100,Number(m.value)||0));
+      const mtone=evalTone(value);
+      return `<div class="metric-row tone-${mtone}" data-key="${esc(m.key||'')}">
+        <div class="metric-key">${esc(m.key||'')}</div>
+        <div class="metric-main">
+          <div class="metric-title"><b>${esc(evalMetricLabel(m))}</b><span class="metric-val">${value}%</span></div>
+          <div class="metric-formula" title="${esc(m.detail||'')}">${esc(m.formula||'')}</div>
+          <div class="metric-track"><div class="metric-fill" style="width:${value}%"></div></div>
+        </div>
+      </div>`;
     }).join('')||'<div class="empty">暂无指标</div>';
     renderRisks(d.risks||[]);
     renderFacts(d.facts||{});
@@ -7513,12 +7614,16 @@ async function loadEval(force){
     setText('problemCount',(d.problem_docs||[]).length+' 项');
     setText('missingCount',(d.missing_kpages||[]).length+' 项');
   }catch(e){
+    const grade=$('scoreGrade');if(grade)grade.textContent='加载失败';
+    evalSetTone($('evalScore'),'bad');
     $('metricRows').innerHTML=`<div class="empty">评估加载失败：${esc(e.message)}</div>`;
     toast('评估加载失败：'+e.message,'err');
   }
 }
 function renderRisks(risks){
   setText('riskCount',risks.length+' 项');
+  setText('evalRiskSummary',risks.length+' 项');
+  evalSetTone($('evalRiskSummary'),risks.some(r=>r.level==='high')?'bad':risks.length?'warn':'good');
   if(!risks.length){$('riskList').innerHTML='<div class="empty" style="padding:24px"><span class="ico">✓</span>未发现风险项</div>';return;}
   const lv={high:'高',medium:'中',low:'低'};
   $('riskList').innerHTML=risks.map(r=>`<div class="risk-item"><span class="risk-lv ${r.level}">${lv[r.level]||r.level}</span><div class="risk-body"><div class="risk-title">${esc(r.title)}</div><div class="risk-desc">${esc(r.desc)}</div><div class="risk-action">建议：${esc(r.action)}</div></div></div>`).join('');
@@ -7526,19 +7631,24 @@ function renderRisks(risks){
 function renderFacts(f){
   const items=[['文档总数',nfmt(f.docs)],['已入库',nfmt(f.ingested)],['已编译',nfmt(f.compiled)],['异常',nfmt(f.failed)],['待处理',nfmt(f.pending)],['知识页',nfmt(f.kpages)],['知识页覆盖',nfmt(f.kpage_covered)+' / '+nfmt(f.docs)],['图谱节点',nfmt(f.nodes)],['关联边',nfmt(f.edges)],['知识块',nfmt(f.chunks)],['对话消息',nfmt(f.conv_msgs)],['图谱密度',f.density||0],['孤立节点',nfmt(f.isolated)]];
   $('factChips').innerHTML=items.map(([k,v])=>`<span class="fact-chip">${k}<b>${v}</b></span>`).join('');
+  setText('evalCover',(f.docs==null)?'—':(nfmt(f.kpage_covered)+' / '+nfmt(f.docs)));
 }
 function renderBench(b){
   const rows=b.rows||[];
   if(!rows.length){$('benchRows').innerHTML='<div class="empty">暂无抽样</div>';return;}
-  $('benchRows').innerHTML=`<div style="display:flex;justify-content:space-between;color:var(--dim2);font-size:9.5px;margin-bottom:5px"><span>${b.hits}/${b.queries} 命中 · 平均 ${b.avg_ms}ms</span><span>距离阈值 ≤0.95</span></div>`+rows.map(r=>`<div style="display:flex;align-items:center;gap:7px;padding:4px 0;border-bottom:1px solid rgba(31,37,45,.035)"><span class="dot" style="background:${r.hit?'#3E7D61':'#B23A3A'};width:5px;height:5px"></span><span style="flex:1;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.q)}</span><span style="color:var(--dim2);font-size:9px">${r.n}条</span><span style="color:var(--dim2);font-size:9px">${r.ms}ms</span></div>`).join('');
+  $('benchRows').innerHTML=`<div class="eval-bench-sum"><span>${b.hits}/${b.queries} 命中 · 平均 ${b.avg_ms}ms</span><span>距离阈值 ≤0.95</span></div>`+rows.map(r=>`<div class="eval-bench-row"><span class="eval-dot tone-${r.hit?'good':'bad'}"></span><span class="eval-bench-q" title="${esc(r.q)}">${esc(r.q)}</span><span class="eval-bench-n">${r.n}条</span><span class="eval-bench-ms">${r.ms}ms</span></div>`).join('');
 }
 function renderProblemDocs(rows){
+  setText('evalProblemSummary',rows.length+' 项');
+  evalSetTone($('evalProblemSummary'),rows.length?'bad':'good');
   if(!rows.length){$('problemDocs').innerHTML='<div class="empty" style="padding:22px"><span class="ico">✓</span>暂无异常文档</div>';return;}
-  $('problemDocs').innerHTML=rows.map(r=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(31,37,45,.035)"><span class="dot" style="background:#ff6b6b;width:5px;height:5px"></span><div style="flex:1;min-width:0"><div style="font-size:10.5px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.path)}">${esc(r.name)}</div><div style="font-size:9px;color:var(--dim2)">${esc(r.note||'')}</div></div><button class="btn sm danger" onclick="reprocessFromEval('${esc(r.path)}')">重新处理</button></div>`).join('');
+  $('problemDocs').innerHTML=rows.map(r=>`<div class="eval-doc-row"><span class="eval-dot tone-bad"></span><div class="eval-doc-main"><div class="eval-doc-name" title="${esc(r.path)}">${esc(r.name)}</div><div class="eval-doc-note">${esc(r.note||'')}</div></div><button class="btn sm danger" onclick="reprocessFromEval('${esc(r.path)}')">重新处理</button></div>`).join('');
 }
 function renderMissingKpages(rows){
+  setText('evalMissingSummary',rows.length+' 项');
+  evalSetTone($('evalMissingSummary'),rows.length?'alert':'good');
   if(!rows.length){$('missingKpages').innerHTML='<div class="empty" style="padding:22px"><span class="ico">✓</span>已入库文档均有知识页</div>';return;}
-  $('missingKpages').innerHTML=rows.map(r=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(31,37,45,.035)"><span class="dot" style="background:#ffd43b;width:5px;height:5px"></span><div style="flex:1;font-size:10.5px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.path)}">${esc(r.name)}</div><button class="btn sm" onclick="locateDoc('${encodeURIComponent(r.name)}')">定位</button></div>`).join('');
+  $('missingKpages').innerHTML=rows.map(r=>`<div class="eval-doc-row"><span class="eval-dot tone-alert"></span><div class="eval-doc-main"><div class="eval-doc-name" title="${esc(r.path)}">${esc(r.name)}</div></div><button class="btn sm" onclick="locateDoc('${encodeURIComponent(r.name)}')">定位</button></div>`).join('');
 }
 async function reprocessFromEval(path){
   if(!confirm('重新处理该异常文档？'))return;
