@@ -41,6 +41,34 @@ PROBE = """() => {
   return {off: out.slice(0,20), docOverflow: document.documentElement.scrollWidth - window.innerWidth};
 }"""
 
+# 智能写作已嵌入主站外壳：iframe 自己也是独立视口，必须单独量它的溢出与页内入口。
+EMBED_PROBE = """() => {
+  const W=innerWidth,H=innerHeight,off=[];
+  const box = s => { const e=document.querySelector(s); if(!e) return null; const r=e.getBoundingClientRect();
+    return {disp:getComputedStyle(e).display,w:r.width,h:r.height,l:r.left,r:r.right,t:r.top,b:r.bottom}; };
+  for (const [name,sel] of [['输入框','#input'],['发送按钮','#sendBtn'],['输入条','#composer']]) {
+    const b=box(sel); if(!b || b.disp==='none' || b.w<2) off.push({name:name+'不可见'});
+    else if (b.r>W+1 || b.l<-1 || b.b>H+1) off.push({name:name+'出屏',l:Math.round(b.l),r:Math.round(b.r),b:Math.round(b.b)});
+  }
+  const side=document.querySelector('#side'), sideOn=!!(side&&side.classList.contains('on'));
+  if (W>900) {
+    const b=box('#side'); if(!b || b.disp==='none' || b.w<200) off.push({name:'桌面会话历史栏没显示',w:b&&Math.round(b.w)});
+    if ((box('#side .side-head')||{}).disp !== 'none') off.push({name:'桌面还露着嵌入页品牌头'});
+    if ((box('#top')||{}).disp !== 'none') off.push({name:'桌面还露着嵌入页旧顶栏'});
+  } else {
+    if (sideOn) {
+      const b=box('#side'); if(!b || b.l < -1 || b.w<200 || b.r>W+1) off.push({name:'手机会话抽屉出屏',l:b&&Math.round(b.l),w:b&&Math.round(b.w)});
+    } else {
+      for (const [name,sel] of [['最近对话','#menuBtn'],['新对话','#topNewBtn']]) {
+        const b=box(sel); if(!b || b.disp==='none' || b.w<2) off.push({name:'手机缺'+name+'入口'});
+        else if (b.r>W+1||b.l<-1||b.b>H+1) off.push({name:'手机'+name+'出屏',l:Math.round(b.l),r:Math.round(b.r)});
+      }
+    }
+  }
+  return {off, docOverflow:document.documentElement.scrollWidth-W, W, H, sideOn,
+          embed:document.documentElement.classList.contains('embed')};
+}"""
+
 def _chromium():
     """本机不一定是 Linux：按顺序找一个能用的 Chrome（KB_CHROMIUM 可显式指定）。
 
@@ -113,22 +141,29 @@ def main():
                         if sec in ('collect', 'model', 'skills'):
                             pg.screenshot(path=f'{OUT}/{w}_settings_{sec}.png')
                 if key == 'agent':
-                    # 抽屉展开态也要过同一套越界判定（手机/平板上历史与资料走抽屉）
-                    has_toggle = pg.evaluate("()=>typeof toggleAgentPanel==='function'")
-                    if not has_toggle:
-                        print('        (该页没有 toggleAgentPanel，跳过抽屉巡检)', flush=True)
-                    for pid, fn in (() if not has_toggle else
-                                    (('agent-side', 'toggleAgentPanel(\'side\')'),
-                                     ('agent-right', 'toggleAgentPanel(\'right\')'))):
-                        pg.evaluate(f"()=>{fn}")
-                        pg.wait_for_timeout(700)
-                        pg.screenshot(path=f'{OUT}/{w}_{pid}.png')
-                        pr = pg.evaluate(PROBE)
-                        report[f'{w}/{pid}'] = pr
-                        f2 = 'FAIL' if (pr['docOverflow'] > 1 or pr['off']) else 'ok'
-                        print(f'{w:>5} {pid:<9} {f2:<4} overflow={pr["docOverflow"]} off={len(pr["off"])}', flush=True)
-                        pg.evaluate("()=>closeAgentPanels()")
-                        pg.wait_for_timeout(250)
+                    # 智能写作现在在主站外壳的 iframe 里：外壳和 iframe 各量一遍。
+                    fr = None
+                    for _ in range(20):
+                        fr = pg.frame(url=lambda u: '/agent' in u and 'embed=1' in u)
+                        if fr:
+                            break
+                        pg.wait_for_timeout(300)
+                    if not fr:
+                        report[f'{w}/agent-embed'] = {'off': [{'name': 'iframe 没加载'}], 'docOverflow': -1}
+                        print(f'{w:>5} agent-embed FAIL iframe 没加载', flush=True)
+                    else:
+                        pr = fr.evaluate(EMBED_PROBE)
+                        report[f'{w}/agent-embed'] = pr
+                        f2 = 'FAIL' if (pr['docOverflow'] > 1 or pr['off'] or not pr['embed']) else 'ok'
+                        print(f'{w:>5} agent-embed {f2:<4} overflow={pr["docOverflow"]} off={len(pr["off"])}', flush=True)
+                        if w <= 900:
+                            fr.click('#menuBtn'); pg.wait_for_timeout(600)
+                            pg.screenshot(path=f'{OUT}/{w}_agent-side.png')
+                            pr = fr.evaluate(EMBED_PROBE)
+                            report[f'{w}/agent-side'] = pr
+                            f2 = 'FAIL' if (pr['docOverflow'] > 1 or pr['off']) else 'ok'
+                            print(f'{w:>5} agent-side {f2:<4} overflow={pr["docOverflow"]} off={len(pr["off"])}', flush=True)
+                            fr.click('#sideClose'); pg.wait_for_timeout(300)
             pg.close()
         b.close()
     with open(os.path.join(OUT, 'matrix.json'), 'w') as f:

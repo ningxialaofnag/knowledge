@@ -332,95 +332,93 @@ def run(a):
             for key, name in pages:
                 try:
                     if key == 'agent':
-                        # 独立页（/agent，一个对话窗口）：量输入条 + 素材按钮 + 整页溢出，
-                        # 再点开「素材」面板量一次（手机是底部抽屉，桌面浮在输入框上方）
-                        pg.goto(URL + 'agent', wait_until='domcontentloaded', timeout=90000)
-                        pg.wait_for_timeout(2400)
+                        # P2-T2：/agent 已并入主站统一外壳，交互在 /agent?embed=1 的 iframe 内。
+                        # 主站只负责外壳、菜单、顶栏；iframe 内是对话区 + 页内会话历史栏。
+                        pg.goto(URL + '?page=agent', wait_until='domcontentloaded', timeout=90000)
+                        pg.wait_for_timeout(2800)
+                        fr = None
+                        for _ in range(20):
+                            fr = pg.frame(url=lambda u: '/agent' in u and 'embed=1' in u)
+                            if fr:
+                                break
+                            pg.wait_for_timeout(300)
+                        if not fr:
+                            raise RuntimeError('智能写作 iframe 没有加载')
+                        shell = pg.evaluate("""() => ({
+                          view: (document.querySelector('.view.active') || {}).id || '',
+                          body: document.body.className,
+                          title: (document.querySelector('#pageTitle') || {}).textContent || '',
+                          groups: [...document.querySelectorAll('.side .nav-group')]
+                                  .filter(e => getComputedStyle(e).display !== 'none').length,
+                          items: [...document.querySelectorAll('.side .nav-item')]
+                                  .filter(e => getComputedStyle(e).display !== 'none').length,
+                          frame: !!document.querySelector('#agentFrame')
+                        })""")
+                        pr = fr.evaluate(AGENTPROBE)
+                        pr['shell'] = shell
                         pg.screenshot(path=f'{OUT}/{tag}_{key}.png')
-                        pr = pg.evaluate(AGENTPROBE)
+                        if shell['view'] != 'v-agent' or 'agent-page' not in shell['body']:
+                            pr.setdefault('off', []).append({'name': '主站没落到智能写作视图', **shell})
+                        if not shell['frame']:
+                            pr.setdefault('off', []).append({'name': '主站没有智能写作 iframe'})
+                        if shell['title'] != '智能写作':
+                            pr.setdefault('off', []).append({'name': '主站顶栏标题不是智能写作', 'title': shell['title']})
+                        # 素材面板
                         try:
-                            pg.evaluate("()=>{const b=document.querySelector('#matBtn'); if(b) b.click();}")
+                            fr.evaluate("()=>{const b=document.querySelector('#matBtn'); if(b) b.click();}")
                             pg.wait_for_timeout(700)
                             pg.screenshot(path=f'{OUT}/{tag}_{key}_mat.png')
-                            pr['mat'] = pg.evaluate(MATPROBE)
-                            pg.evaluate("()=>{const x=document.querySelector('#matPanel .sk-x'); if(x) x.click();}")
+                            pr['mat'] = fr.evaluate(MATPROBE)
+                            fr.evaluate("()=>{const x=document.querySelector('#matPanel .sk-x'); if(x) x.click();}")
                             pg.wait_for_timeout(250)
                         except Exception as e:
                             pr['mat'] = {'open': False, 'err': str(e)[:80]}
-                        # ---- 侧栏：桌面 ☰ 收起/展开（对话区必须因此变大），手机仍是抽屉 ----
+                        # 会话历史栏：桌面常驻（页内历史栏），手机走抽屉；新对话入口必须可达
                         try:
                             if w > 900:
-                                s0 = pg.evaluate("()=>{const sd=document.querySelector('#side');return {sw:Math.round(sd.getBoundingClientRect().width),cw:Math.round(document.querySelector('#composer').getBoundingClientRect().width)}}")
-                                pg.click('#menuBtn'); pg.wait_for_timeout(400)
-                                s1 = pg.evaluate("()=>{const sd=document.querySelector('#side');return {disp:getComputedStyle(sd).display,cw:Math.round(document.querySelector('#composer').getBoundingClientRect().width)}}")
-                                pg.screenshot(path=f'{OUT}/{tag}_{key}_noside.png')
-                                pg.click('#menuBtn'); pg.wait_for_timeout(400)
-                                s2 = pg.evaluate("()=>Math.round(document.querySelector('#side').getBoundingClientRect().width)")
-                                pr['side'] = {'w0': s0['sw'], 'off_disp': s1['disp'], 'cw0': s0['cw'], 'cw_off': s1['cw'], 'w_back': s2}
-                                if s1['disp'] != 'none':
-                                    pr.setdefault('off', []).append({'name': '☰ 收不起侧栏', 'd': s1['disp']})
-                                if s1['cw'] <= s0['cw'] + 100:
-                                    pr.setdefault('off', []).append({'name': '收起侧栏后对话区没变大', 'from': s0['cw'], 'to': s1['cw']})
-                                if abs(s2 - s0['sw']) > 1:
-                                    pr.setdefault('off', []).append({'name': '☰ 再点没恢复侧栏宽度', 'from': s0['sw'], 'to': s2})
-                                # ---- 正文列：拖右边那条边收窄 → 双击还原 → 刷新后记住 ----
-                                cwpx = "()=>Math.round(document.querySelector('#composer .inner').getBoundingClientRect().width)-32"
-                                c0 = pg.evaluate(cwpx)
-                                gb = pg.evaluate("()=>{const r=document.querySelector('#chatGutR').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+Math.min(320,r.height/2))}}")
-                                pg.mouse.move(gb['x'], gb['y']); pg.mouse.down()
-                                pg.mouse.move(gb['x'] - 200, gb['y'], steps=10); pg.mouse.up()
-                                pg.wait_for_timeout(260)
-                                c1 = pg.evaluate(cwpx)
-                                pg.screenshot(path=f'{OUT}/{tag}_{key}_narrowchat.png')
-                                pg.dblclick('#chatGutR'); pg.wait_for_timeout(240)
-                                c2 = pg.evaluate(cwpx)
-                                pg.reload(wait_until='domcontentloaded'); pg.wait_for_timeout(1800)
-                                c3 = pg.evaluate(cwpx)
-                                pr['chatcol'] = {'def': c0, 'dragged': c1, 'reset': c2, 'kept': c3}
-                                if c0 - c1 < 120:
-                                    pr.setdefault('off', []).append({'name': '拖正文右边没变窄', 'from': c0, 'to': c1})
-                                if c2 - c1 < 120:
-                                    pr.setdefault('off', []).append({'name': '双击没还原正文宽度', 'from': c1, 'to': c2})
-                                if abs(c3 - c2) > 2:
-                                    pr.setdefault('off', []).append({'name': '刷新后正文宽度没记住', 'was': c2, 'now': c3})
-                                # ---- 侧栏拖到最左吸成 56 的图标栏，再拖回来 ----
-                                gx = pg.evaluate("()=>{const r=document.querySelector('#sideSplit').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(innerHeight/2)}}")
-                                pg.mouse.move(gx['x'], gx['y']); pg.mouse.down()
-                                pg.mouse.move(2, gx['y'], steps=12); pg.mouse.up()
-                                pg.wait_for_timeout(300)
-                                r1 = pg.evaluate("()=>({w:Math.round(document.querySelector('#side').getBoundingClientRect().width),rail:document.body.classList.contains('side-rail'),lbl:(document.querySelector('#newBtn').innerText||'').trim()})")
-                                pg.screenshot(path=f'{OUT}/{tag}_{key}_rail.png')
-                                gx2 = pg.evaluate("()=>{const r=document.querySelector('#sideSplit').getBoundingClientRect();return {x:Math.round(r.left+r.width/2)}}")
-                                pg.mouse.move(gx2['x'], gx['y']); pg.mouse.down()
-                                pg.mouse.move(gx2['x'] + 300, gx['y'], steps=12); pg.mouse.up()
-                                pg.wait_for_timeout(300)
-                                r2 = pg.evaluate("()=>({w:Math.round(document.querySelector('#side').getBoundingClientRect().width),rail:document.body.classList.contains('side-rail')})")
-                                pg.dblclick('#sideSplit'); pg.wait_for_timeout(260)
-                                r3 = pg.evaluate("()=>Math.round(document.querySelector('#side').getBoundingClientRect().width)")
-                                pr['rail'] = {'rail': r1, 'back': r2, 'def': r3}
-                                if r1['w'] != 56 or not r1['rail']:
-                                    pr.setdefault('off', []).append({'name': '侧栏没吸成图标栏', 'w': r1['w'], 'rail': r1['rail']})
-                                if r1['lbl'] == '新对话':
-                                    pr.setdefault('off', []).append({'name': '图标栏里还露着「新对话」文字'})
-                                if r2['w'] < 130 or r2['rail']:
-                                    pr.setdefault('off', []).append({'name': '图标栏拖不回来', 'w': r2['w']})
-                                if abs(r3 - 264) > 1:
-                                    pr.setdefault('off', []).append({'name': '双击没把侧栏还原成 264', 'w': r3})
+                                s0 = fr.evaluate("""()=>({sw:Math.round(document.querySelector('#side').getBoundingClientRect().width),
+                                  disp:getComputedStyle(document.querySelector('#side')).display,
+                                  top:getComputedStyle(document.querySelector('#top')).display,
+                                  head:getComputedStyle(document.querySelector('#side .side-head')).display,
+                                  foot:getComputedStyle(document.querySelector('#side .side-foot')).display})""")
+                                fr.click('#newBtn'); pg.wait_for_timeout(350)
+                                s1 = fr.evaluate("()=>({title:document.querySelector('#topTitle').textContent, msgs:document.querySelector('#msgs').children.length, input:!!document.querySelector('#input')})")
+                                pr['side'] = {'desktop': s0, 'newChat': s1}
+                                if s0['disp'] == 'none' or s0['sw'] < 200:
+                                    pr.setdefault('off', []).append({'name': '桌面会话历史栏没显示', **s0})
+                                if s0['top'] != 'none':
+                                    pr.setdefault('off', []).append({'name': '嵌入页还显示了自己的旧顶栏', 'top': s0['top']})
+                                if s0['head'] != 'none' or s0['foot'] != 'none':
+                                    pr.setdefault('off', []).append({'name': '嵌入页仍显示自己的品牌/页脚入口', **s0})
+                                if s1['title'] != '新对话' or s1['msgs'] != 0 or not s1['input']:
+                                    pr.setdefault('off', []).append({'name': '新对话按钮没生效', **s1})
                             else:
-                                pg.click('#menuBtn'); pg.wait_for_timeout(500)
-                                d1 = pg.evaluate("()=>{const s=document.querySelector('#side');return {on:s.classList.contains('on'),left:Math.round(s.getBoundingClientRect().left)}}")
+                                fr.click('#menuBtn'); pg.wait_for_timeout(500)
+                                d1 = fr.evaluate("""()=>{const s=document.querySelector('#side');return {on:s.classList.contains('on'),
+                                  left:Math.round(s.getBoundingClientRect().left),mask:document.querySelector('#mask').classList.contains('on')}}""")
                                 pg.screenshot(path=f'{OUT}/{tag}_{key}_side_drawer.png')
-                                pg.click('#sideClose'); pg.wait_for_timeout(350)
-                                d2 = pg.evaluate("()=>document.querySelector('#side').classList.contains('on')")
-                                pr['side'] = {'drawer': d1, 'closed': (not d2), 'split': pg.evaluate("()=>getComputedStyle(document.querySelector('#sideSplit')).display")}
-                                if not d1['on'] or d1['left'] < -1:
-                                    pr.setdefault('off', []).append({'name': '手机 ☰ 拉不出侧栏抽屉', 'd': d1})
+                                fr.click('#sideClose'); pg.wait_for_timeout(350)
+                                d2 = fr.evaluate("()=>document.querySelector('#side').classList.contains('on')")
+                                top = fr.evaluate("""()=>({h:Math.round(document.querySelector('#top').getBoundingClientRect().height),
+                                  menu:getComputedStyle(document.querySelector('#menuBtn')).display,
+                                  newBtn:getComputedStyle(document.querySelector('#topNewBtn')).display,
+                                  label:getComputedStyle(document.querySelector('#menuBtn'),'::after').content})""")
+                                pr['side'] = {'drawer': d1, 'closed': (not d2), 'topbar': top}
+                                if not d1['on'] or d1['left'] < -1 or not d1['mask']:
+                                    pr.setdefault('off', []).append({'name': '手机「最近对话」拉不出会话抽屉', **d1})
                                 if d2:
-                                    pr.setdefault('off', []).append({'name': '手机侧栏关不上'})
-                                if pr['side']['split'] != 'none':
-                                    pr.setdefault('off', []).append({'name': '手机档仍显示拖拽条'})
+                                    pr.setdefault('off', []).append({'name': '手机会话抽屉关不上'})
+                                if top['menu'] == 'none' or top['newBtn'] == 'none':
+                                    pr.setdefault('off', []).append({'name': '手机页内顶栏缺「最近对话 / 新对话」入口', **top})
+                                if '最近对话' not in (top.get('label') or ''):
+                                    pr.setdefault('off', []).append({'name': '手机「最近对话」按钮没有文字', **top})
+                                fr.click('#topNewBtn'); pg.wait_for_timeout(350)
+                                nc = fr.evaluate("()=>({title:document.querySelector('#topTitle').textContent, msgs:document.querySelector('#msgs').children.length})")
+                                pr['side']['newChat'] = nc
+                                if nc['title'] != '新对话' or nc['msgs'] != 0:
+                                    pr.setdefault('off', []).append({'name': '手机新对话按钮没生效', **nc})
                         except Exception as e:
-                            pr.setdefault('off', []).append({'name': '侧栏开关测量失败', 'err': str(e)[:80]})
+                            pr.setdefault('off', []).append({'name': '会话历史栏测量失败', 'err': str(e)[:80]})
                         rec['pages'][key] = pr
                         why = [o.get('name') for o in pr['off']]
                         m = pr.get('mat') or {}
@@ -439,7 +437,7 @@ def run(a):
                             bad(f'{tag}/{key}', '；'.join(why), pr)
                             print(f'{tag:>9} {key:<9} FAIL {"；".join(why)}', flush=True)
                         else:
-                            print(f"{tag:>9} {key:<9} ok 素材按钮{pr['W']}px 面板{m.get('w')}x{m.get('h')} 可滚={m.get('canScroll')}", flush=True)
+                            print(f"{tag:>9} {key:<9} ok 外壳菜单{shell['groups']}组/{shell['items']}项 素材面板{m.get('w')}x{m.get('h')} 可滚={m.get('canScroll')}", flush=True)
                         pg.goto(URL + '?page=dash', wait_until='domcontentloaded', timeout=90000)
                         pg.wait_for_timeout(1600)
                         continue
