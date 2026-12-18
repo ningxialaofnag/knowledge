@@ -3518,3 +3518,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 新增 `static/ui-v2/dash.css`（仅作用 `#v-dash`）：顶部入库+体检宽屏并排、体检在平板两列；四格 KPI 合成一条数字带，1440 四列 / 1024 与手机两列 / 320 单列；入库百分比与资产总数改大字；资产图例单列满高；底部改左流水线、右两张列表；流水线改用语义类并修正五条进度颜色。模板加 `dash-status/dash-kpi/dash-compose/dash-bottom` 包装。 |
 | 证据 | 新增 `tools/ui/dash_check.py`，末行 `== DASH: OK ==`（48 项 0 失败）：1440 顶部并排、KPI 四列、底部左流水线右列表；1280/1024/768/390/320 断点、无横溢、控制台 0 报错；流水线四状态五步、颜色不少于 3 种。`audit.py --pages dash --quick` 与完整 `audit.py --quick`（6 档全站 12 页）均末行 `== FAIL: 0 ==`；`matrix.py --pages dash --widths 320,390,768,1024,1440` 0 问题；`theme_check.py`/`shell_check.py` 通过；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py` 全过、`test_mobile_ui.py` 全过；`pycheck` 590 文件 OK。 |
 | 状态 | 已修并提交（`3f34ba1`）；版本与交接见后续收尾提交。 |
+
+## 2026-12-19 01:56 语义检索：无首焦、无来源筛选、结果卡证据不突出（S-175）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-175 |
+| 现象 | 进入语义检索页搜索框不自动聚焦；结果卡只有来源一行、长文本和相似度，关键段、来源与匹配度不突出；桌面没有来源筛选，手机也没有折叠区；正文重复顶栏「语义检索」标题；范围文案写「私有文档 / 对话 / 采集库」，与混合检索实际覆盖不一致。 |
+| 根因 | 搜索页没有页面级样式与筛选状态，结果只按一段 HTML 平铺；`go('search')` 没有聚焦处理；范围说明沿用旧文案，没有按当前混合检索索引的实际前缀分类。 |
+| 修法 | 新增 `static/ui-v2/search.css`；`templates/main.html` 重构搜索页与渲染 JS：搜索框 54px/手机 48px 并自动聚焦；桌面左侧来源筛选（全部/私有文档/对话/素材与成稿），≤1180 折叠、选择后收起；结果卡拆出来源类型/文件名/路径、相似度或原文命中、证据摘录（查询词高亮）与操作；空查询、空结果、筛选无结果给下一步；一次返回 20 条供筛选；范围说明对齐实际覆盖。 |
+| 证据 | 新增 `tools/ui/search_check.py`，末行 `== SEARCH: OK ==`（39 项 0 失败，含 1440/1024/390/320）；`audit.py --pages search --quick` 与完整 `audit.py --quick`（6 档全站 12 页）均 `== FAIL: 0 ==`；`matrix.py --pages search --widths 320,390,768,1024,1440` 0 问题；`theme_check.py`/`shell_check.py` 通过；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py` 全过、`test_mobile_ui.py` 全过；`pycheck` 591 文件 OK；截图 `shots/ui-v2/p4/final-*search*.png`。 |
+| 状态 | 已修并提交（实现 `c2c4390`）；版本与交接见 0.0.99 收尾提交。 |
