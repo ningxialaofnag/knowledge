@@ -113,21 +113,24 @@ check() { # $1=name $2=url $3=restart-unit(可空)
     dump_evidence "$name" "$url"
     say "[EVIDENCE] 现场已写入 logs/hang-evidence.log"
     if [ -n "$unit" ] && [ "$NO_RESTART" != "1" ]; then
-      say "[RESTART] systemctl restart $unit"
-      if systemctl restart "$unit" >>"$LOG" 2>&1; then
+      # 2026-12-18 修：cron 的 kevin 有免密 sudo（goal-watch 12:57 实证系统级 restart 成功）。
+      # 原路径用无权限的 systemctl restart 必然失败，再退回 kill -TERM；而卡死的
+      # dsh-web 不响应 TERM，systemd 又不会自动重建（Restart=always 要等主进程退出），
+      # 结果从 21:44 卡到次日 12:56 都没自愈（458 轮探活失败）。
+      # 这里改成 sudo 直接重启；只有 sudo 也失败时才退回 TERM，并补 KILL 兜底。
+      say "[RESTART] sudo -n systemctl restart $unit"
+      if sudo -n systemctl restart "$unit" >>"$LOG" 2>&1; then
         :
       else
-        # 2026-12-12 修：cron 里的 kevin 没有 polkit 授权，`systemctl restart` 必然回
-        # 「Interactive authentication required」——15:24 实测，自动重启这条路径
-        # 从写下起就没成功过（和 S-52「收尾自检从没跑成功」同一类问题）。
-        # 但 dsh-web 是 User=kevin，kevin 能直接给主进程发 TERM（kill -0 已验），
-        # systemd 的 Restart=always + RestartSec=5 会在 5 秒内重建它。
-        # 「进程活着、事件循环卡住」时，这是不需要 root 的唯一自愈路径。
         _mp=$(systemctl show -p MainPID --value "$unit" 2>/dev/null)
         if [ -n "$_mp" ] && [ "$_mp" != "0" ] && kill -TERM "$_mp" 2>/dev/null; then
-          say "[RESTART] 改发 TERM 给主进程 pid=$_mp（等 systemd 自动重建）"
+          say "[RESTART] sudo 失败，改发 TERM 给主进程 pid=$_mp"
+          sleep 10
+          if kill -0 "$_mp" 2>/dev/null; then
+            kill -KILL "$_mp" 2>/dev/null && say "[RESTART] TERM 无效，改发 KILL pid=$_mp"
+          fi
         else
-          say "[ERROR] 重启 $unit 失败：systemctl 无授权，TERM pid=${_mp:-?} 也不行"
+          say "[ERROR] 重启 $unit 失败：sudo 和 TERM pid=${_mp:-?} 都不行"
         fi
       fi
       sleep 8
