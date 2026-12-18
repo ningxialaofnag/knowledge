@@ -76,13 +76,18 @@ def main(argv=None) -> int:
     check('配额接口可用', st == 200, str(st))
 
     print('[1] 页面本身')
+    # P2-T2：/agent 现在是主站统一外壳里的智能写作（iframe 承载 /agent?embed=1）。
     st, body, ms = call('/agent')
     html = body.decode('utf-8', 'replace')
-    check('/agent 200', st == 200, str(st))
-    check('页面有输入框', 'id="input"' in html)
-    check('页面有发送按钮', 'id="sendBtn"' in html)
-    check('页面有附件入口', 'id="fileInput"' in html)
-    check('页面没引用外网资源（离线可用）', 'http://' not in html.split('</style>')[0], '')
+    check('/agent 打开主站统一外壳 200', st == 200, str(st))
+    check('/agent 落到智能写作视图', 'id="agentFrame"' in html and 'id="v-agent"' in html)
+    st, body, ms = call('/agent?embed=1')
+    agent = body.decode('utf-8', 'replace')
+    check('/agent?embed=1 内容页 200', st == 200, str(st))
+    check('内容页有输入框', 'id="input"' in agent)
+    check('内容页有发送按钮', 'id="sendBtn"' in agent)
+    check('内容页有附件入口', 'id="fileInput"' in agent)
+    check('内容页没引用外网资源（离线可用）', 'http://' not in agent.split('</style>')[0], '')
 
     print('[2] 会话：建 / 列 / 历史')
     st, body, ms = call('/api/chat/session', 'POST', {'title': f'冒烟测试 {int(time.time())}'})
