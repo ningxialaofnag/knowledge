@@ -3546,3 +3546,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 新增 `static/ui-v2/conv.css`（仅作用 `#v-conv`）；`templates/main.html` 改为归档摘要头、来源条、左侧月份日期列表与右侧阅读栏。桌面整页落在内容区，目录和正文各自滚动；阅读宽度 760px；单条长消息限高（桌面 380px、手机 280–300px），框内滚动并显示「长消息 · 可在框内滚动阅读」，可键盘聚焦。手机摘要头收成同步栏，来源胶囊单行横滑且触控高 44px；日期行 44px。修复来源圆点与计数千分位。 |
 | 证据 | 新增 `tools/ui/conv_check.py`，末行 `== CONV: OK ==`（49 项 0 失败，覆盖 1440 / 1024 / 768 / 390 / 320）；`audit.py --pages conv --quick` 6 档 `== FAIL: 0 ==`；完整 `audit.py --quick` 6 档全站 `== FAIL: 0 ==`；`matrix.py --pages conv --widths 320,390,768,1024,1440` 末行 `== 有问题的页面/视口: 0 ==`；`theme_check.py` `== THEME: OK ==`、`shell_check.py` `== SHELL: OK ==`；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py` / `test_mobile_ui.py` / `test_first_use.py` / `test_libraries.py` 全过；`test_conv_sources.py` 等 5 个对话逻辑回归全过；`pycheck` 593 文件 OK。截图 `shots/ui-v2/p4/final-*conv*.png`，改前基线 `shots/ui-v2/p4/conv-baseline-*`。 |
 | 状态 | 已修并提交（版式 `c9b3087`、手机与计数 `3fb0775`、头部与 44px `5b99503`、验收 `a5da36c`）；版本与交接见 0.0.101。 |
+
+## 2026-12-19 02:54 评估优化：摘要与明细平铺、色档阈值两套（S-177）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-177 |
+| 现象 | 评估页虽已浅色，但综合分卡与七维指标各占一大卡，390 首屏只能看到分数和前 5 个指标；风险预警、知识库事实与检索抽样、问题用例定位全部平铺，没有可展开/收起的明细；综合分与七维指标使用两套色档阈值（85/70/55 对 85/65/45），数字与图表的颜色语言不一致。 |
+| 根因 | 评估页没有页面级样式与折叠结构，分数、指标、风险和问题卡片沿用旧模板加内联样式；JS 分别为综合分和指标计算两套阈值，颜色没有共享同一个语义层。 |
+| 修法 | 新增 `static/ui-v2/eval.css`（仅作用 `#v-eval`）；`templates/main.html` 改为顶部一张评估摘要（综合分环、七维色阶、知识页覆盖/风险/异常/缺知识页四项），下方用原生 `details` 折叠七维指标明细、知识库事实与检索抽样、问题用例定位，风险预警默认展开。JS 抽出 `evalTone()` 四档阈值与 `tone-*` 色阶，分数、环形图、色阶、指标条和问题计数共用同一组颜色，统一 `tabular-nums`；全部字段、计数与「重新计算/重新处理/定位」动作保留。 |
+| 证据 | 新增 `tools/ui/eval_check.py`，末行 `== EVAL: OK ==`（133 项 0 失败，覆盖 1440 / 1024 / 768 / 390 / 320，含接口对账、同色同字级、默认折叠、点击展开收起、展开后无横溢、重新计算真实刷新与 44px 触控）；`audit.py --pages eval --quick` 6 档 `== FAIL: 0 ==`、完整 `audit.py --quick` 全站 `== FAIL: 0 ==`；`matrix.py --pages eval` 0 问题；`theme_check.py` / `shell_check.py` 通过；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、visual / mobile / first_use / libraries 与 5 个对话回归全过；`pycheck` 594 文件 OK；改前基线 `shots/ui-v2/p4/eval-baseline-*`，改后截图 `shots/ui-v2/p4/final-*eval*.png`。 |
+| 状态 | 已修并提交（实现与断言 `fc47ac9`，版本与变更记录 `e8c73f9`）；运行版本 0.0.102。 |
