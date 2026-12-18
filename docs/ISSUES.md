@@ -3471,3 +3471,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 不再使用 `fnos`；当前飞牛 Web 登录账号为 `kevin`（全小写），密码与 `kevin` 的 SSH/系统密码一致。凭据只保存在本机 `/vol2/@appdata/trim.knowledgehub/fnos-desktop/credentials.json`（目录不进 git，文件 600）；登录态存 `fnos-desktop/storage.json`。S-139 中的旧 `fnos` 密码已移除。 |
 | 证据 | `getent passwd fnos` 无此用户；`getent passwd kevin` 为 uid 1000 系统用户；给定密码与 `/etc/shadow` 的 `kevin` 哈希比对一致；headless Chromium 登录 `http://127.0.0.1:5666/` 成功，桌面显示 文件管理 / 系统设置 / 应用中心 / Docker / 知识中枢 / WorkBuddy 等图标；截图 `fnos-desktop/desktop.png`。 |
 | 状态 | 已更正并登录验证；旧 `fnos` 账号不再使用。 |
+
+## 2026-12-18 13:06 DSH Web 卡死 15 小时：探活看门狗无权重启（S-173）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-173 |
+| 现象 | 2026-12-17 21:44 起 DSH Web 进程 3825459 仍活着但 HTTP 不响应；`dsh_guard` 每 2 分钟探活，连续 458 轮失败；`goal-watch` 从 21:45 起登录超时。12:56:59 出现一次 `sudo systemctl restart dsh-web`，12:58:30 因 stop-sigterm 90 秒超时被 SIGKILL 后重启；13:00:02 探活恢复。系统 uptime 1 天 17 小时，未重启；内存、磁盘、内核日志无 OOM/I/O 错误。 |
+| 根因 | `scripts/dsh_guard.sh` 的重启路径先执行无权限的 `systemctl restart`（日志报 Interactive authentication required），再退回 `kill -TERM`，被卡死进程忽略；且 `Restart=always` 只有主进程退出后才生效，所以 458 轮都没能自愈。 |
+| 修法 | `dsh_guard.sh` 改用 `sudo -n systemctl restart`（本次 goal-watch 12:57:14 已验证可用）；若 sudo 失败，退回 TERM 后等 10 秒再补 KILL。 |
+| 证据 | 旧日志：12:58:09 `[RESTART] systemctl restart dsh-web` 后紧接 `Failed to restart ... Interactive authentication required`，随后 `改发 TERM`；goal-watch 21:45–12:57 每 5 分钟 `login failed: TimeoutError('timed out')`；systemd 12:56:59 Stopping、12:58:30 `State 'stop-sigterm' timed out. Killing.`、12:58:30 启动。修改后 `bash -n scripts/dsh_guard.sh` 通过；13:00:02 探活恢复。 |
+| 状态 | 看门狗自动恢复路径已修。DSH 进程为何卡死没有留下错误日志（12-17 08:57/16:39 另有两次 V8 fatal `unreachable code` 的 SIGSEGV），继续观察。 |

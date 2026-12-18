@@ -40,6 +40,17 @@
 
 **还需知道的边界**：archive 自升级只换 Python/静态/模板/脚本，不含编译好的 `mac/KBShell`（Gitee 源码归档里没有二进制）；以后若改了 `AppShell.swift`/安装器界面仍需重装 DMG。飞牛应用中心 fpk 仍不支持自升级（没有 `.git`、也没有 macOS `mac/` 目录）——Q-127 的 archive 支持只对 macOS 安装包版。
 
+## 2026-12-18 13:06 DSH Web 卡死 15 小时：dsh_guard 无权重启已修（S-173）
+
+- 2026-12-17 21:44 起 DSH Web 进程 3825459 活着但 HTTP 不响应；`dsh_guard` 连续 458 轮失败。
+  12:56:59 一次 `sudo systemctl restart`，12:58:30 systemd 因 stop-sigterm 90 秒超时 SIGKILL 后重启，
+  13:00:02 探活恢复；系统未重启，内存/磁盘/内核无 OOM 或 I/O 错误。
+- 修：`scripts/dsh_guard.sh` 改用 `sudo -n systemctl restart dsh-web`，sudo 失败时 TERM 后 10 秒补 KILL；
+  `bash -n` 通过。`sudo` 可用有 goal-watch 12:57 的成功实证。
+- 插件复核：当前 29 个已装（27 个 registry + 2 个本地 link 源）全部最新，0 个可更新；
+  内核 0.3.0-rc.4（next 通道），registry latest 仍是 0.3.0-rc.3；当前启动日志无兼容性跳过。
+- 仍未定位：DSH 卡死没有错误日志；12-17 08:57/16:39 另有两次 V8 `unreachable code` SIGSEGV。继续观察。
+
 ## 2026-12-17 10:05 合入 NAS 文档更正（S-172）：飞牛登录账号是 `kevin`，旧 `fnos` 属他人
 
 **来源与合流**：NAS（KFNAS）`master` = `9182ce07`（1 个提交，工作区干净，HEAD 有 `handoff-lead-20261217-0905`），经 `nas-import` 合入主线 `sync-055`，仅 `docs/HANDOFF.md` 顶部有冲突（两边都在顶部加条目），已保留双方内容。
