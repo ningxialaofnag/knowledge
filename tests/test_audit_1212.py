@@ -152,6 +152,23 @@ def main():
                     '  *) exit 0;;\n'
                     'esac\n' % victim.pid)
         os.chmod(sctl, 0o755)
+        # 2026-12-18 修（S-173）：dsh_guard 改成 `sudo -n systemctl restart`。
+        # 测试里必须有假 sudo，否则 sudo 会用 secure_path 调真实 systemctl 去重启
+        # 宿主机上的 dsh-web；假 sudo 把 `-n` 去掉后走 PATH 里的假 systemctl。
+        sudo_sh = os.path.join(fakebin, 'sudo')
+        with open(sudo_sh, 'w', encoding='utf-8') as f:
+            f.write('#!/bin/bash\n'
+                    '[ "$1" = "-n" ] && shift\n'
+                    'exec "$@"\n')
+        os.chmod(sudo_sh, 0o755)
+        # macOS 没有 flock（dsh_guard 是 NAS 脚本）；本地跑回归时给个直通的假 flock，
+        # 否则脚本在单实例锁那一行就退出、日志不会产生。
+        import shutil as _shutil
+        if not _shutil.which('flock'):
+            fl = os.path.join(fakebin, 'flock')
+            with open(fl, 'w', encoding='utf-8') as f:
+                f.write('#!/bin/bash\nexit 0\n')
+            os.chmod(fl, 0o755)
         env = dict(os.environ)
         env['PATH'] = fakebin + os.pathsep + env['PATH']
         env['DSH_PROBE_URL'] = 'http://127.0.0.1:39999/'
@@ -165,7 +182,7 @@ def main():
         subprocess.run(['bash', os.path.join(ROOT, 'scripts', 'dsh_guard.sh')],
                        cwd=ROOT, env=env, capture_output=True, text=True, timeout=180)
         log = open(os.path.join(tmp, 'guard.log'), encoding='utf-8', errors='replace').read()
-        check('先试了 systemctl restart', '[RESTART] systemctl restart dsh-web' in log, log[-400:])
+        check('先试了 sudo -n systemctl restart', '[RESTART] sudo -n systemctl restart dsh-web' in log, log[-400:])
         check('被拒后改发 TERM（不再只记一句 ERROR）', '改发 TERM' in log, log[-400:])
         time.sleep(2)
         check('目标进程真的被 TERM 掉（systemd 才有机会按 Restart=always 重建）',
