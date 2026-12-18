@@ -23,6 +23,12 @@
 |---|---|---|---|---|
 | Q-136 | 用户 12-18 反馈后，P2 尚未完成：`/agent` 仍是独立页，根地址与主站菜单都整页跳走，智能写作没有主站 3 组 9 项外壳；改成嵌入后 `audit.py --quick` 报 6 档 agent 失败 | P1/P1.5 只换了主站外壳与 `/agent` 皮肤，没有改承载与默认落点；旧巡检把 `/agent` 当独立页在顶层文档找 `#input`，matrix 又先回 `?page=dash` 再查 agent | `main.html` 的 `#v-agent` 改 iframe 承载 `/agent?embed=1`，菜单主入口改 `go('agent')`，根地址默认 `?page=agent`，`/agent` 302 回外壳；`agent.html` 嵌入模式隐藏自己的品牌/顶栏/页脚、保留 248px 页内会话历史栏，手机顶栏加「最近对话/新对话」；写作主页加「继续上次」卡；audit/theme/matrix/shell 改按双视口检查 | 已修（0.0.96）；`shell_check.py` `== SHELL: OK ==`（含 9 项 P2 断言）、`theme_check.py` `== THEME: OK ==`、`matrix.py` 4 档 0 问题、`audit.py --quick` `== FAIL: 0 ==`、`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`pycheck` OK；截图 `shots/ui-v2/p2/` |
 
+## 界面改版 P3 · 文档管理（2026-12-19）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| Q-137 | 1440 文档列表实测 1159px 宽、内容区 861px，操作列被挤出屏；≤1040 目录树 `display:none`，手机只能横拖操作条找查重/删除；320 控制区把列表压成 0 高度 | 全局 `.table` `min-width:1050`、名称列 `min-width:380`；窄屏直接把目录树隐藏且操作条 `nowrap`；`fs-main` 固定 `calc(100vh-214px)`，控制区一换行就压扁列表 | 新增 `static/ui-v2/docs.css`：桌面定宽表格，1440 起隐藏冗余类型列、1400 起再让出大小与更新时间；≤1040 目录树改抽屉（按钮/遮罩/Esc/选目录自动收起）；≤760 列表改卡片并补 `.doc-meta`，操作条换行，状态筛单排横滑，移动/删除移到勾选后的批量条；`main.html` 增目录按钮、遮罩、`fsTreeOpen/Close/Toggle` 与 `.doc-meta`；新增 `tools/ui/docs_check.py` | 已修（0.0.97）；`docs_check.py` 38/0（`== DOCS: OK ==`）；`audit.py --quick` 单独运行 `== FAIL: 0 ==`；`matrix.py --widths 390,768,1024,1440` 0 问题；`theme_check.py`/`shell_check.py` 通过；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py` 全过、`test_mobile_ui.py` 14 项全过；`pycheck` 589 文件 OK；截图 `shots/ui-v2/p3/final-*.png` |
+
 ## 自动升级（2026-12-16）
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
