@@ -13,7 +13,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765')
-PAGES = ['dash', 'docs', 'wiki', 'conv', 'eval', 'search', 'settings']
+PAGES = ['dash', 'docs', 'wiki', 'conv', 'eval', 'search', 'settings', 'extlib']
 SIZES = [(1440, 900), (1024, 768), (390, 844)]
 FAILS: list[str] = []
 
@@ -54,6 +54,35 @@ SURFACES = r"""() => {
   return [...new Set(out)].slice(0, 8);
 }"""
 
+STANDALONE = r"""() => {
+  const out = [];
+  for (const e of document.querySelectorAll('body *')) {
+    if (!e.getClientRects().length) continue;
+    const cs = getComputedStyle(e);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width * r.height < 2500) continue;
+    const m = cs.backgroundColor.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+    let dark = false;
+    if (m) {
+      const a = m[4] === undefined ? 1 : +m[4];
+      const lum = (+m[1] * .2126 + +m[2] * .7152 + +m[3] * .0722) / 255;
+      if (a > .5 && lum < .35) dark = true;
+    }
+    const bi = cs.backgroundImage;
+    if (bi && /rgba?\(/.test(bi)) {
+      for (const s of (bi.match(/rgba?\([^)]+\)/g) || [])) {
+        const q = s.match(/(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/);
+        if (q && (+q[1] + +q[2] + +q[3]) / 3 < 70 && (q[4] === undefined || +q[4] > .5)) dark = true;
+      }
+    }
+    if (dark && !e.classList.contains('primary') && e.id !== 'sendBtn') {
+      out.push(e.tagName + '.' + (e.className || '').toString().slice(0, 60) + '#' + e.id);
+    }
+  }
+  return [...new Set(out)].slice(0, 8);
+}"""
+
 STATE = r"""() => ({
   view: (document.querySelector('.view.active') || {}).id || '',
   graph: document.body.classList.contains('graph-page'),
@@ -88,6 +117,16 @@ def main() -> int:
                 check(f'{w} {name} 无深色大块', not dark, str(dark))
                 check(f'{w} {name} 无控制台报错', not errs, '；'.join(errs[:3]))
                 check(f'{w} {name} 无横向溢出', s['overflow'] <= 1, str(s['overflow']))
+
+            # 独立页：/agent（智能写作）、/extlib（外部采集库）、/env（运行环境）
+            for path, label in [('/agent', '智能写作'), ('/extlib', '外部采集库'), ('/env', '运行环境')]:
+                errs.clear()
+                pg.goto(BASE + path, wait_until='domcontentloaded', timeout=90000)
+                pg.wait_for_timeout(2800)
+                dark = pg.evaluate(STANDALONE)
+                check(f'{w} {label} 无深色大块', not dark, str(dark))
+                check(f'{w} {label} 无控制台报错', not errs, '；'.join(errs[:3]))
+                check(f'{w} {label} 无横向溢出', pg.evaluate('document.documentElement.scrollWidth - innerWidth') <= 1)
 
             # 图谱必须仍然是深色内容 + 浅色外壳
             errs.clear()

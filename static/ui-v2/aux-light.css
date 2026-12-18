@@ -250,6 +250,8 @@ body::-webkit-scrollbar-thumb:hover { background: rgba(31, 37, 45, .26); }
   border-color: var(--lt-line);
   color: var(--lt-ink-2);
 }
+.env-page .env-table { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 4px; }
+.env-page .env-table table { margin-top: 0; }
 .env-page th { color: var(--lt-ink-3); }
 .env-page th,
 .env-page td { border-bottom-color: var(--lt-line-2); }
