@@ -4,7 +4,7 @@
 钉住：
   1. 次要文字对比度提亮、正文 12px 底线、手机触控 40px；
   2. 首页「知识文档」KPI 不再用错误红；
-  3. 同一对象一个名字（Wiki 知识库 / 网络采集），不再有旧编号/内部 PID/彩色 emoji；
+  3. 同一对象一个名字（Wiki知识 / 网络采集），不再有旧编号/内部 PID/彩色 emoji；
   4. nexus 全部正常时不显示调试信息。
 
 跑法：./venv/bin/python tests/test_visual_copy.py
