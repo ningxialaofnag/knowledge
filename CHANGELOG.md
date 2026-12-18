@@ -43,6 +43,13 @@
 - 主站弹窗、智能写作素材 / 技能抽屉缺 `role=dialog` / `aria-modal` 与关闭后焦点归还；
   文档列表的全选、目录行、文件行复选框没有可读名称。
 
+### 验收
+
+完整 `audit.py` 17 档 `FAIL: 0`；`matrix.py --widths 320,390,768,1024,1440` 0 问题；
+`a11y_check.py` 115/0、`theme_check.py` 164/0、`shell_check.py` 53/0、
+`nebula_check.py` 175/0；smoke 29/0、ext 32/0 与相关视觉/移动/首次使用/库/对话回归全过；
+`pycheck` 597 文件 OK；最终截图 `shots/ui-v2/p5/final-*`（45 张）。
+
 ## [0.0.104] - 2026-12-19
 
 ### 新增

@@ -3579,3 +3579,25 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 删掉图谱 iframe 的 46px 高度例外，只跟随实际顶栏：桌面 `calc(100dvh - 62px)`、≤900 `calc(100dvh - 54px)`。知识图谱内部与交互不变。新增 `tools/ui/nebula_check.py`：覆盖 9 个视口，逐档量 iframe 顶/底/宽、外壳浅色与图谱深色、嵌入模式、桌面关系面板与观测侧栏、手机星图与菜单入口，防止高度再次漂移。 |
 | 证据 | `nebula_check.py` 175 项 0 失败（末行 `== NEBULA: OK ==`），覆盖 1440×900 / 1280×800 / 1024×768 / 900×500 / 768×1024 / 390×844 / 320×568 / 844×390 / 1024×400；iframe 底边从 398→390、416→400；1440 下 frame 1200×838，1024 下 940×706，390 下 390×790；菜单进入后仍停在主站 `?page=dash` 视图，不整页跳走；`theme_check.py` `== THEME: OK ==`、`shell_check.py` `== SHELL: OK ==`、`audit.py --quick` `== FAIL: 0 ==`、`matrix.py --pages nebula --widths 320,390,768,1024,1440` 0 问题、`pycheck` 596 文件 OK；改前基线 `shots/ui-v2/p4-t7/baseline-*`，改后 `shots/ui-v2/p4-t7/final-*`。 |
 | 状态 | 已修并提交（实现 `fcfc642`）；版本与交接见 0.0.104。 |
+
+## 2026-12-19 05:00 P5 可访问性：焦点不可见、触控不足、抽屉键盘路径与弹层语义（S-180）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-180 |
+| 现象 | P4 完成后逐页复核发现：浅色页面上的焦点描边仍是旧深色主题的浅金 `#EFD5A3` / `#B5955F`，在暖纸底上几乎不可见；≤900 的顶栏图标、部分按钮/下拉/输入只有 27–40px；关闭的移动端侧栏虽移出屏幕但仍在 Tab 顺序里；主站弹窗与智能写作素材/技能抽屉缺对话框语义、关闭后焦点不归还；文档列表全选、目录行、文件行复选框没有可读名称；智能写作侧栏也没有 Esc 关闭路径。 |
+| 根因 | P1.5 主要替换颜色，未替换旧深色主题的 focus token 与移动端 40px 规则；抽屉用 transform 移出屏幕，没有 `visibility`；弹层与抽屉只完成了视觉，没有按键盘路径收口；主站无法跨 iframe 接住智能写作的 Esc。 |
+| 修法 | 新增 `static/ui-v2/a11y.css`，在 main / agent / extlib / env 最后加载：焦点统一 `#8F6D33` 2px，≤900 触控目标 44px（复选框/单选框除外），关闭的 `.side` / `#side` 用 `visibility:hidden`。主站与智能写作侧栏开合把焦点送进第一项/归还菜单按钮；智能写作 keydown 补 Esc 收侧栏；主站弹窗与智能写作抽屉补 `role=dialog` / `aria-modal` / 关闭按钮名称和焦点归还；快速跳转 Esc 归还焦点；文档全选/目录/文件复选框补 `aria-label`。新增 `tools/ui/a11y_check.py`；`theme_check.py` 追加 6 组隐藏弹层的深色扫描。 |
+| 证据 | `a11y_check.py` 115 项 0 失败（末行 `== A11Y: OK ==`）：390 / 320 全部主站页与 agent/extlib iframe 的可见控件 44px、可读名称、无溢出；1440 / 390 首焦点与焦点描边对比 ≥3:1；主站与智能写作侧栏焦点路径、Esc 归还；主站弹窗、快速跳转、素材抽屉语义与焦点归还；390 侧栏素材面板 44px。`theme_check.py` `== THEME: OK ==`（164 项 0 失败，含 6 组隐藏弹层）；完整 `audit.py` 17 档 `== FAIL: 0 ==`；`matrix.py --widths 320,390,768,1024,1440` 0 问题；`shell_check.py` 53/0、`nebula_check.py` 175/0；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、visual / mobile / first_use / libraries / ux_polish / nebula_recent 与 5 个对话回归全过；`pycheck` 597 文件 OK；最终截图 45 张 `shots/ui-v2/p5/final-*`。 |
+| 状态 | 已修并提交（`c2d508a`、`a1208e2`、`5c1d377`）；版本 `ed226d9`（0.0.105）；等待用户最终验收。 |
+
+## 2026-12-19 05:00 P5 全站巡检：素材面板滚动区被误报为出屏（S-181）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-181 |
+| 现象 | 完整 `audit.py` 跑到 844×390 手机横屏时，agent 报「面板里 4 个元素出屏」；改前 `quick` 6 档与该高度未覆盖，故 P4 阶段未暴露。 |
+| 根因 | `MATPROBE` 只按元素是否超出视口计数；素材面板内容区 `.mt-body` 已设置 `overflow-y:auto`，实测 `scrollHeight 249 > clientHeight 124`，添加文字按钮与空态都能在面板内滚动到达。44px 触控高度让横屏下面板内容必须滚动，属于正常布局，不是被裁死。 |
+| 修法 | `MATPROBE` 新增 `scrollable` / `reachable`：元素若位于真正可垂直或水平滚动的祖先内，不计出屏；被不可滚动祖先裁掉的仍判失败。与既有 `MAPPROBE` 的滚动判定口径一致。 |
+| 证据 | `audit.py --pages agent --profiles 844x390` 末行 `== FAIL: 0 ==`，素材面板 844×276、可滚 True；随后完整 17 档 `audit.py` 末行 `== FAIL: 0 ==`；`py_compile` 通过。 |
+| 状态 | 已修（测试判定修正，代码 `f0c8d01`）；不改界面、不改业务。 |
