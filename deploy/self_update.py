@@ -20,6 +20,8 @@ import hashlib
 import io
 import json
 import os
+import plistlib
+import re
 import shutil
 import subprocess
 import sys
@@ -28,6 +30,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
@@ -57,8 +60,10 @@ def _tail(base, n=24):
         return ''
 
 
-def _run(args, base, timeout=120):
+def _run(args, base, timeout=120, extra_env=None):
     env = _base_env()
+    if extra_env:
+        env.update({str(k): str(v) for k, v in extra_env.items()})
     return subprocess.run(args, cwd=base, capture_output=True, text=True,
                           timeout=timeout, env=env)
 
@@ -175,10 +180,13 @@ def _read_job(path):
             job = json.load(f)
     except (OSError, ValueError) as e:
         raise ue.UpdateError('读取升级任务失败：%s' % e)
-    for key in ('id', 'base', 'data_dir', 'tag', 'target_commit',
-                'target_version', 'from_commit'):
+    for key in ('id', 'base', 'data_dir', 'tag', 'target_version'):
         if not job.get(key):
             raise ue.UpdateError('升级任务缺少字段：%s' % key)
+    # git 源码版必须有起始提交（fast-forward / 回滚都靠它）；安装包版第一次升级时
+    # 还没有 .kb-release.json，from_commit 可以为空（回滚只按文件备份恢复）。
+    if job.get('mode') != 'archive' and not (job.get('target_commit') and job.get('from_commit')):
+        raise ue.UpdateError('升级任务缺少字段：from_commit / target_commit')
     return job
 
 
@@ -219,10 +227,48 @@ def _verify(url, target_version, target_commit, timeout=180):
     return False, last
 
 
+def _is_mac_base(base):
+    return (os.path.isfile(os.path.join(base, 'mac', 'kbctl')) and
+            os.path.isfile(os.path.join(base, 'mac', 'env.mac.sh')))
+
+
+def _restart_env(base, job):
+    """macOS 安装包版重启要沿用 App 壳挑好的端口（默认 8765/8766）。"""
+    if not _is_mac_base(base):
+        return None
+    env = {}
+    m = re.search(r'127\.0\.0\.1:(\d+)', job.get('verify_url') or '')
+    port = m.group(1) if m else '8765'
+    env['RAG_PORT'] = port
+    api = ''
+    logs = os.path.join(base, 'logs')
+    try:
+        names = sorted(os.listdir(logs))
+    except OSError:
+        names = []
+    for name in names:
+        mm = re.match(r'api-(\d+)\.pid$', name)
+        if not mm:
+            continue
+        try:
+            with open(os.path.join(logs, name), encoding='utf-8') as f:
+                pid = int(f.read().strip() or 0)
+            os.kill(pid, 0)
+            api = mm.group(1)
+            break
+        except (OSError, ValueError):
+            continue
+    env['RAG_API_PORT'] = api or str(int(port) + 1)
+    return env
+
+
 def _restart_cmd(base, job):
     custom = job.get('restart_cmd')
     if custom:
         return custom if isinstance(custom, list) else ['bash', '-lc', str(custom)]
+    # macOS（git 源码或安装包版）：用 mac/kbctl（flock/systemctl 在这上面没有）
+    if _is_mac_base(base):
+        return ['bash', os.path.join(base, 'mac', 'kbctl'), 'restart']
     # 整机升级要同时换主站、检索 API 和飞牛入口网关；restart_all.sh 会按顺序重启并探活。
     all_script = os.path.join(base, 'deploy', 'restart_all.sh')
     if os.path.isfile(all_script):
@@ -237,7 +283,8 @@ def _restart_cmd(base, job):
 
 
 def _restart_and_verify(base, data_dir, op_id, cmd, verify_url,
-                        target_version, target_commit, attempts=2, verify_timeout=180):
+                        target_version, target_commit, attempts=2, verify_timeout=180,
+                        extra_env=None):
     """重启并验证新版本；失败自动再试一次，两次都失败才抛给回滚。"""
     last = ''
     for n in range(1, attempts + 1):
@@ -245,7 +292,7 @@ def _restart_and_verify(base, data_dir, op_id, cmd, verify_url,
                    message='代码已就位，正在重启知识中枢（第 %d/%d 次，约 10–60 秒）…' %
                            (n, attempts))
         try:
-            p = _run(cmd, base, timeout=600)
+            p = _run(cmd, base, timeout=600, extra_env=extra_env)
             rc = p.returncode
             out = ((p.stdout or '') + (p.stderr or ''))[-800:]
         except Exception as e:  # noqa: BLE001
@@ -301,7 +348,7 @@ def _rollback(base, data_dir, op_id, job, old_commit, target_commit,
     for n in (1, 2):
         try:
             cmd = _restart_cmd(base, job)
-            p = _run(cmd, base, timeout=600)
+            p = _run(cmd, base, timeout=600, extra_env=_restart_env(base, job))
             rc = p.returncode
             out = ((p.stdout or '') + (p.stderr or ''))[-800:]
         except Exception as e:  # noqa: BLE001
@@ -322,8 +369,430 @@ def _rollback(base, data_dir, op_id, job, old_commit, target_commit,
     return False, last or '重启旧版失败'
 
 
+# ---------------------------------------------------------------------------
+# macOS 安装包版：按 Gitee 版本标签下载源码归档，只替换程序文件
+# ---------------------------------------------------------------------------
+
+ARCHIVE_MANIFEST = '.kb-release-files.json'
+
+
+def _download_archive(job, base):
+    url = (job.get('archive_url') or ue.ARCHIVE_URL_TPL).replace('{tag}', job['tag'])
+    last = ''
+    for attempt in (1, 2):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': 'kb-update-check'})
+            with urllib.request.urlopen(req, timeout=300) as r:
+                data = r.read(400 * 1024 * 1024 + 1)
+            if len(data) > 400 * 1024 * 1024:
+                raise ue.UpdateError('版本归档超过 400MB，拒绝下载')
+            if not data.startswith(b'PK'):
+                raise ue.UpdateError('Gitee 返回的不是 zip 归档（%s）' % data[:40])
+            _log(base, '已下载 %s（%.1f MB）' % (job['tag'], len(data) / 1048576.0))
+            return data
+        except Exception as e:  # noqa: BLE001
+            last = str(e)
+            _log(base, '下载版本归档第 %d 次失败：%s' % (attempt, last[:300]))
+            if attempt == 1:
+                time.sleep(2)
+    raise ue.UpdateError('下载 Gitee 版本归档失败：%s' % last[-600:])
+
+
+def _extract_archive(data, base):
+    """解到临时目录；返回 (临时根, 含 config.py 的归档顶层目录)。"""
+    stage = tempfile.mkdtemp(prefix='kb-update-archive-')
+    try:
+        try:
+            zf = zipfile.ZipFile(io.BytesIO(data))
+        except zipfile.BadZipFile as e:
+            raise ue.UpdateError('版本归档不是有效的 zip：%s' % e)
+        with zf:
+            for info in zf.infolist():
+                name = info.filename
+                if name.startswith('/') or '..' in name.split('/'):
+                    raise ue.UpdateError('版本归档包含可疑路径：%s' % name)
+                mode = (info.external_attr >> 16) & 0o170000
+                if mode == 0o120000:
+                    raise ue.UpdateError('版本归档不允许符号链接：%s' % name)
+            zf.extractall(stage)
+        root = stage
+        if not os.path.isfile(os.path.join(root, 'config.py')):
+            dirs = [os.path.join(stage, d) for d in os.listdir(stage)
+                    if os.path.isdir(os.path.join(stage, d))]
+            if len(dirs) == 1:
+                root = dirs[0]
+        if not os.path.isfile(os.path.join(root, 'config.py')):
+            raise ue.UpdateError('版本归档里找不到 config.py')
+        # zipfile 解压不保留可执行位；脚本靠 shebang 识别补回 755（kbctl 必须能直接执行）
+        for dp, _dns, fns in os.walk(root):
+            for fn in fns:
+                fp = os.path.join(dp, fn)
+                try:
+                    with open(fp, 'rb') as f:
+                        head = f.read(2)
+                    if head == b'#!':
+                        os.chmod(fp, 0o755)
+                except OSError:
+                    pass
+        return stage, root
+    except Exception:
+        shutil.rmtree(stage, ignore_errors=True)
+        raise
+
+
+def _preflight_archive(base, stage_root, target_version, deps_changed):
+    p = _run([sys.executable, 'tools/pycheck.py'], stage_root, timeout=300)
+    _log(base, '预检 pycheck rc=%s：%s' %
+         (p.returncode, ((p.stdout or p.stderr or '').strip()[-300:])))
+    if p.returncode != 0:
+        raise ue.UpdateError('新版本预检未通过（pycheck）：%s' %
+                             ((p.stdout or p.stderr or '')[-700:]))
+    if deps_changed:
+        _log(base, '依赖清单有变化，跳过 import 预检（装完依赖再走实际启动）')
+        return
+    data_root = os.path.join(stage_root, '.kb-preflight')
+    for sub in ('data', 'sources', 'inbox', 'logs'):
+        os.makedirs(os.path.join(data_root, sub), exist_ok=True)
+    env = _base_env()
+    env.update({
+        'KB_UPDATE_DISABLE': '1',
+        'HF_HUB_OFFLINE': '1',
+        'OMP_NUM_THREADS': '1',
+        'PYTHONUNBUFFERED': '1',
+        'RAG_DATA_DIR': os.path.join(data_root, 'data'),
+        'RAG_SOURCES_DIR': os.path.join(data_root, 'sources'),
+        'RAG_INBOX_DIR': os.path.join(data_root, 'inbox'),
+        'RAG_LOG_DIR': os.path.join(data_root, 'logs'),
+        'RAG_PORT': '18765',
+        'RAG_API_PORT': '18766',
+    })
+    try:
+        p = subprocess.run([sys.executable, '-c', 'import app'], cwd=stage_root,
+                           capture_output=True, text=True, timeout=240, env=env)
+    except Exception as e:  # noqa: BLE001
+        raise ue.UpdateError('新版本预检未通过（import app）：%s' % str(e)[:500])
+    _log(base, '预检 import app rc=%s：%s' %
+         (p.returncode, ((p.stdout or '') + (p.stderr or ''))[-300:]))
+    if p.returncode != 0:
+        raise ue.UpdateError('新版本预检未通过（import app）：%s' %
+                             ((p.stdout or '') + (p.stderr or ''))[-700:])
+    _log(base, '新版本预检通过（%s）' % target_version)
+
+
+def _program_files(base):
+    """程序目录里除运行数据/运行时之外的普通文件（相对路径列表）。"""
+    out = []
+    for name in sorted(os.listdir(base)):
+        if name in ue.ARCHIVE_KEEP:
+            continue
+        p = os.path.join(base, name)
+        if os.path.islink(p):
+            continue
+        if os.path.isdir(p):
+            for dp, dns, fns in os.walk(p):
+                dns[:] = sorted(d for d in dns
+                                if d not in ue.ARCHIVE_KEEP and d != '__pycache__')
+                for fn in fns:
+                    if fn.endswith('.pyc'):
+                        continue
+                    out.append(os.path.relpath(os.path.join(dp, fn), base))
+        elif os.path.isfile(p):
+            out.append(name)
+    return out
+
+
+def _archive_members(stage_root):
+    out = []
+    for dp, dns, fns in os.walk(stage_root):
+        dns[:] = sorted(d for d in dns
+                        if d not in ue.ARCHIVE_KEEP and d != '__pycache__')
+        rel_dir = os.path.relpath(dp, stage_root)
+        if rel_dir != '.' and rel_dir.split(os.sep)[0] in ue.ARCHIVE_KEEP:
+            continue
+        for fn in fns:
+            if fn.endswith('.pyc'):
+                continue
+            rel = fn if rel_dir == '.' else os.path.join(rel_dir, fn)
+            if rel.split(os.sep)[0] in ue.ARCHIVE_KEEP:
+                continue
+            out.append(rel)
+    return out
+
+
+def _backup_program(base, backup_dir):
+    for rel in _program_files(base):
+        src = os.path.join(base, rel)
+        dst = os.path.join(backup_dir, rel)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copy2(src, dst)
+
+
+def _copy_program(base, stage_root, prev_manifest):
+    """把归档里的程序文件铺到 base；成功返回写入的相对路径列表。"""
+    members = _archive_members(stage_root)
+    new_set = set(members)
+    for rel in members:
+        dst = os.path.join(base, rel)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copy2(os.path.join(stage_root, rel), dst)
+        try:
+            if open(os.path.join(stage_root, rel), 'rb').read(2) == b'#!':
+                os.chmod(dst, 0o755)
+        except OSError:
+            pass
+    # 上一版归档装过的文件、这一版已经删掉的，清理掉（不动运行时目录）
+    for rel in prev_manifest or []:
+        if rel in new_set or rel.split(os.sep)[0] in ue.ARCHIVE_KEEP:
+            continue
+        try:
+            os.remove(os.path.join(base, rel))
+        except OSError:
+            pass
+    return sorted(new_set)
+
+
+def _restore_program(base, backup_dir, old_files):
+    """回滚：先删掉新版多出来的程序文件，再把备份铺回去。"""
+    old_set = set(old_files or [])
+    for rel in _program_files(base):
+        if rel in old_set:
+            continue
+        try:
+            os.remove(os.path.join(base, rel))
+        except OSError:
+            pass
+    if not backup_dir or not os.path.isdir(backup_dir):
+        return
+    for dp, _dns, fns in os.walk(backup_dir):
+        for fn in fns:
+            src = os.path.join(dp, fn)
+            rel = os.path.relpath(src, backup_dir)
+            dst = os.path.join(base, rel)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy2(src, dst)
+
+
+def _refresh_launcher(base, version):
+    """把 ~/Applications/知识中枢.app 的版本号和图标刷到新版（顺手补老安装缺的图标）。"""
+    app = os.path.expanduser('~/Applications/知识中枢.app')
+    info_path = os.path.join(app, 'Contents', 'Info.plist')
+    if not os.path.isfile(info_path):
+        return
+    try:
+        with open(info_path, 'rb') as f:
+            info = plistlib.load(f)
+    except Exception:  # noqa: BLE001
+        return
+    if info.get('CFBundleIdentifier') != 'trim.knowledgehub.app':
+        return
+    changed = False
+    for key in ('CFBundleShortVersionString', 'CFBundleVersion'):
+        if info.get(key) != version:
+            info[key] = version
+            changed = True
+    if info.get('CFBundleIconFile') != 'AppIcon':
+        info['CFBundleIconFile'] = 'AppIcon'
+        changed = True
+    try:
+        if changed:
+            with open(info_path, 'wb') as f:
+                plistlib.dump(info, f)
+    except OSError:
+        pass
+    icon_src = os.path.join(base, 'mac', 'AppIcon.icns')
+    if os.path.isfile(icon_src):
+        try:
+            res = os.path.join(app, 'Contents', 'Resources')
+            os.makedirs(res, exist_ok=True)
+            shutil.copy2(icon_src, os.path.join(res, 'AppIcon.icns'))
+            os.utime(app, None)
+        except OSError:
+            pass
+
+
+def _archive_rollback(base, data_dir, op_id, job, old_files, backup_dir,
+                      verify_url, verify_timeout):
+    _op_update(data_dir, op_id, state='rolling_back', phase='正在回滚',
+               message='新版没起来，正在恢复升级前的程序文件…')
+    _restore_program(base, backup_dir, old_files)
+    _refresh_launcher(base, job.get('from_version') or '')
+    cmd = _restart_cmd(base, job)
+    env = _restart_env(base, job)
+    last = ''
+    for n in (1, 2):
+        try:
+            p = _run(cmd, base, timeout=600, extra_env=env)
+            rc, out = p.returncode, ((p.stdout or '') + (p.stderr or ''))[-600:]
+        except Exception as e:  # noqa: BLE001
+            rc, out = -1, str(e)[:600]
+        _log(base, '回滚重启第 %d 次 rc=%s：%s' % (n, rc, out[-400:]))
+        if rc == 0:
+            ok, detail = _verify(verify_url, job.get('from_version') or '',
+                                 job.get('from_commit') or '', timeout=verify_timeout)
+            _log(base, '回滚健康检查 ok=%s %s' % (ok, detail))
+            if ok:
+                return True, '已回滚并重启旧版'
+            last = '旧版健康检查未通过：%s' % detail
+        else:
+            last = '重启旧版失败：%s' % out
+        if n == 1:
+            time.sleep(3)
+    return False, last or '重启旧版失败'
+
+
+def _run_archive(job):
+    base = os.path.abspath(job['base'])
+    data_dir = os.path.abspath(job['data_dir'])
+    op_id = job['id']
+    verify_url = job.get('verify_url') or ue._verify_url()
+    target_version = job['target_version']
+    old_version = job.get('from_version') or ''
+    tag = job['tag']
+    target_commit = job.get('target_commit') or ''
+    verify_timeout = float(job.get('verify_timeout') or 180)
+    stage = None
+    backup_dir = None
+    old_files = []
+    copied = False
+    try:
+        _log(base, '安装包版升级开始：%s → %s (%s)' %
+             (old_version or '?', target_version, tag))
+        if not ue._is_mac_package(base):
+            raise ue.UpdateError('当前目录不是 macOS 安装包版，不能按归档升级')
+        cur = ue.local_version(base)
+        if old_version and cur and cur != old_version:
+            raise ue.UpdateError('本地版本已变化（%s → %s），请重新检查更新' % (old_version, cur))
+        if ue.parse_version(target_version) < ue.parse_version(old_version or '0.0.0'):
+            raise ue.UpdateError('拒绝降级：目标版本 %s 小于当前 %s' %
+                                 (target_version, old_version))
+        _op_update(data_dir, op_id, state='fetching', phase='正在下载 Gitee 版本',
+                   message='正在从 Gitee 下载 %s 的源码归档…' % tag, pid=os.getpid())
+        data = _download_archive(job, base)
+        _op_update(data_dir, op_id, state='checking', phase='正在预检新版本',
+                   message='解压 %s 并在临时目录跑 pycheck，不触碰线上代码…' % tag)
+        stage, stage_root = _extract_archive(data, base)
+        with open(os.path.join(stage_root, 'config.py'), encoding='utf-8') as f:
+            v_conf = ue.parse_config_version(f.read())
+        if v_conf != target_version:
+            raise ue.UpdateError('标签 %s 的 config.py 版本是 %s，预期 %s' %
+                                 (tag, v_conf, target_version))
+        marker = ue._read_release_marker(base)
+        if target_version == old_version and marker.get('commit') == target_commit and target_commit:
+            raise ue.UpdateError('当前已是 Gitee 标签 %s 指向的代码' % tag)
+
+        old_req = ''
+        new_req = ''
+        for path, which in ((os.path.join(base, 'deploy', 'requirements-server.txt'), 'old'),
+                            (os.path.join(stage_root, 'deploy', 'requirements-server.txt'), 'new')):
+            try:
+                with open(path, encoding='utf-8') as f:
+                    if which == 'old':
+                        old_req = f.read()
+                    else:
+                        new_req = f.read()
+            except OSError:
+                pass
+        deps_changed = _sha_text(old_req) != _sha_text(new_req)
+
+        _preflight_archive(base, stage_root, target_version, deps_changed)
+
+        # 备份旧程序 + 上一次的安装清单（回滚 / 清理旧文件用）
+        _op_update(data_dir, op_id, state='updating', phase='正在切换代码',
+                   message='正在用 %s 的程序文件替换本机代码（数据、运行时不动）…' % tag)
+        backup_dir = os.path.join(data_dir, 'update', 'backups', op_id)
+        os.makedirs(backup_dir, exist_ok=True)
+        old_files = _program_files(base)
+        _backup_program(base, backup_dir)
+        prev_manifest = []
+        try:
+            with open(os.path.join(base, ARCHIVE_MANIFEST), encoding='utf-8') as f:
+                prev_manifest = json.load(f).get('files') or []
+        except (OSError, ValueError):
+            prev_manifest = []
+        copied = True
+        new_files = _copy_program(base, stage_root, prev_manifest)
+        ue._write_release_marker(base, target_version, tag, target_commit)
+        ue._write_json(os.path.join(base, ARCHIVE_MANIFEST), {'files': new_files})
+        _log(base, '程序文件已切换（%d 个文件，旧 %d 个）' % (len(new_files), len(old_files)))
+
+        if deps_changed:
+            _op_update(data_dir, op_id, state='installing_deps', phase='正在安装依赖',
+                       message='依赖清单有变化，正在更新依赖…')
+            p = _run([sys.executable, '-m', 'pip', 'install', '-q',
+                      '-r', 'deploy/requirements-server.txt'], base, timeout=1800)
+            if p.returncode != 0:
+                raise ue.UpdateError('依赖安装失败：%s' % (p.stderr or p.stdout)[-700:])
+            _log(base, '依赖安装完成')
+
+        _op_update(data_dir, op_id, state='checking', phase='正在做升级前检查',
+                   message='运行 pycheck，确认新代码不会一启动就报错…')
+        p = _run([sys.executable, 'tools/pycheck.py'], base, timeout=300)
+        _log(base, 'pycheck: %s' % ((p.stdout or p.stderr or '').strip()[-400:]))
+        if p.returncode != 0:
+            raise ue.UpdateError('静态检查未通过，不重启：%s' %
+                                 (p.stdout or p.stderr)[-700:])
+
+        _refresh_launcher(base, target_version)
+        cmd = _restart_cmd(base, job)
+        _log(base, '重启命令：%s' % ' '.join(cmd))
+        _restart_and_verify(base, data_dir, op_id, cmd, verify_url,
+                            target_version, target_commit,
+                            attempts=2, verify_timeout=verify_timeout,
+                            extra_env=_restart_env(base, job))
+
+        st = ue.read_status(data_dir)
+        st.update({
+            'state': 'up_to_date',
+            'supported': True,
+            'mode': 'archive',
+            'reason': '',
+            'current_version': target_version,
+            'latest_version': target_version,
+            'latest_tag': tag,
+            'remote_commit': target_commit,
+            'local_commit': target_commit,
+            'update_available': False,
+            'can_apply': False,
+            'blocked_reason': '',
+            'version_relation': 'same',
+            'available_since': 0,
+            'checked_at': ue._now(),
+            'checked_at_text': ue._text_time(ue._now()),
+            'error': '',
+        })
+        ue._write_json(ue._file(data_dir, 'status.json'), st)
+        _op_update(data_dir, op_id, state='done', phase='升级完成',
+                   message='已升级到 %s' % target_version,
+                   result_version=target_version,
+                   finished_at=ue._now(),
+                   finished_at_text=ue._text_time(ue._now()),
+                   error='', log_tail=_tail(base))
+        _log(base, '升级完成：%s' % target_version)
+        return 0
+    except Exception as e:  # noqa: BLE001
+        reason = ue._redact(str(e))
+        _log(base, '升级失败：%s' % reason)
+        rb_ok, rb_msg = True, '未改动程序文件'
+        if copied:
+            rb_ok, rb_msg = _archive_rollback(base, data_dir, op_id, job, old_files,
+                                              backup_dir, verify_url, verify_timeout)
+            _log(base, '回滚：ok=%s %s' % (rb_ok, rb_msg))
+        err = reason + ('；' + ('回滚成功' if rb_ok else '回滚失败：' + rb_msg) if copied else '')
+        _op_update(data_dir, op_id, state='failed', phase='升级失败',
+                   message='升级失败：%s' % reason,
+                   error=err, rollback_ok=rb_ok, rollback_message=rb_msg,
+                   finished_at=ue._now(), finished_at_text=ue._text_time(ue._now()),
+                   log_tail=_tail(base))
+        return 1
+    finally:
+        if stage:
+            shutil.rmtree(stage, ignore_errors=True)
+
+
 def run(job_path):
     job = _read_job(job_path)
+    if job.get('mode') == 'archive':
+        return _run_archive(job)
     base = os.path.abspath(job['base'])
     data_dir = os.path.abspath(job['data_dir'])
     op_id = job['id']
@@ -429,7 +898,8 @@ def run(job_path):
         _log(base, '重启命令：%s' % ' '.join(cmd))
         _restart_and_verify(base, data_dir, op_id, cmd, verify_url,
                             target_version, target_commit,
-                            attempts=2, verify_timeout=verify_timeout)
+                            attempts=2, verify_timeout=verify_timeout,
+                            extra_env=_restart_env(base, job))
 
         # 8) 完成：把检查状态也改成最新，避免界面还挂着“可升级”
         st = ue.read_status(data_dir)

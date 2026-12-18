@@ -79,6 +79,17 @@ open http://127.0.0.1:8765/
       └── 安装日志.txt
     ~/Applications/知识中枢.app                  ← 安装器生成，双击即用
 
+**图标**：`mac/installer/AppIcon.icns` 由 `./mac/installer/make_appicon.sh` 从
+`static/icon-512.png`（网页同一个暖金图标）生成，和站点图标同源、不另画一份。`build.sh`
+把它放进安装器 App 的 Resources，并写进 payload 的 `mac/AppIcon.icns`；`Installer.swift`
+生成 `~/Applications/知识中枢.app` 时拷到 `Contents/Resources/AppIcon.icns` 并在
+Info.plist 写 `CFBundleIconFile=AppIcon`（0.0.94 起，老版本安装的 App 没有图标是因为漏了这一步）。
+
+**自动升级（0.0.94 起）**：安装包版没有 `.git`，不能走 git fast-forward。自升级器改成按
+Gitee `vX.Y.Z` 标签下载源码归档、临时目录预检、只替换程序文件（data/runtime/models/venv 不动）、
+`mac/kbctl restart` 验证，失败自动回滚旧程序并顺带刷新 `~/Applications/知识中枢.app` 的版本号与
+图标。设计见 `docs/自动升级-设计.md` 的 archive 一节；回归在 `tests/test_archive_update.py`。
+
 **签名**：本机 `security find-identity` 是 **0 个 Developer ID**，所以只能 ad-hoc 签名。
 后果是首次双击会被 Gatekeeper 拦一次，要去「隐私与安全性 → 安全性 → 仍要打开」。
 装完后生成的 `知识中枢.app` 是本机生成的、不带隔离标记，以后不会再拦。

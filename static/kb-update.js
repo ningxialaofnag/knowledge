@@ -145,7 +145,7 @@
     } else if (key === 'error') {
       sideB = '检查失败'; sideS = '点此重试'; topB = '失败';
     } else if (key === 'unsupported') {
-      sideB = '自动升级不可用'; sideS = '仅源码安装'; topB = '更新';
+      sideB = '自动升级不可用'; sideS = '安装方式不支持'; topB = '更新';
     } else if (key === 'no_release') {
       sideB = '暂无发布版本'; sideS = 'Gitee 未打 vX.Y.Z 标签'; topB = '更新';
     } else if (key === 'ahead') {
@@ -275,7 +275,7 @@
               '<small>只会读取 Gitee 的版本标签，不会改代码。</small></div></div>';
     } else if (key === 'unsupported') {
       html += '<div class="kbu-alert warn">' + esc(chk.reason || '当前安装方式不支持自动升级') + '</div>';
-      html += '<p class="kbu-note">自动升级目前只支持从 Gitee 克隆的源码安装。安装包 / 应用中心版本请走对应的升级渠道。</p>';
+      html += '<p class="kbu-note">自动升级支持从 Gitee 克隆的源码安装和 macOS 安装包版（DMG 安装）。飞牛应用中心 / 其它安装方式请走对应升级渠道。</p>';
     } else if (key === 'no_release') {
       html += '<div class="kbu-alert warn">' + esc(chk.reason || 'Gitee 上还没有版本标签') + '</div>';
     } else if (key === 'error') {

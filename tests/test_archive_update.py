@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""tests/test_archive_update.py — macOS 安装包版（无 .git）的 Gitee 归档升级。
+
+验证：识别 archive 模式、按标签判断更新（不联网，mock 远端）、下载 zip 归档
+→ 预检 → 只换程序文件（data/runtime 不动）→ 重启验证 → 失败自动恢复旧程序。
+跑法：./venv/bin/python tests/test_archive_update.py
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import urllib.request
+import zipfile
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, BASE)
+
+import update_engine as ue  # noqa: E402
+
+
+FAKE_SERVER = r'''
+import json, re, sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+base, port = sys.argv[1], int(sys.argv[2])
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        try:
+            txt = open(base + "/config.py", encoding="utf-8").read()
+            m = re.search(r"VERSION\s*=\s*_env\('KB_VERSION',\s*'([0-9.]+)'\)", txt)
+            ver = m.group(1) if m else ""
+            commit = ""
+            try:
+                commit = json.load(open(base + "/.kb-release.json", encoding="utf-8")).get("commit", "")
+            except Exception:
+                commit = ""
+        except Exception:
+            ver, commit = "", ""
+        body = json.dumps({"ok": True, "version": ver, "commit": commit}).encode()
+        self.send_response(200); self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
+'''
+
+
+def write_config(root, version):
+    with open(os.path.join(root, 'config.py'), 'w', encoding='utf-8') as f:
+        f.write("import os\n\n"
+                "def _env(name, default):\n"
+                "    return os.environ.get(name, default)\n\n"
+                "VERSION = _env('KB_VERSION', '%s')\n" % version)
+
+
+class ArchiveUpdateTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix='kb-archive-test-')
+        self.base = os.path.join(self.tmp, 'base')
+        self.data = os.path.join(self.tmp, 'data')
+        os.makedirs(os.path.join(self.base, 'mac'))
+        os.makedirs(os.path.join(self.base, 'deploy'))
+        os.makedirs(os.path.join(self.base, 'tools'))
+        os.makedirs(os.path.join(self.base, 'logs'))
+        os.makedirs(os.path.join(self.base, 'runtime'))
+        os.makedirs(os.path.join(self.base, 'data'))
+        os.makedirs(self.data)
+        # 标记为 macOS 安装包目录（没有 .git，但有 mac/kbctl + mac/env.mac.sh）
+        for name in ('kbctl', 'env.mac.sh', 'install.sh'):
+            with open(os.path.join(self.base, 'mac', name), 'w') as f:
+                f.write('#!/bin/bash\n' if name != 'env.mac.sh' else '# env\n')
+        write_config(self.base, '0.0.81')
+        with open(os.path.join(self.base, 'CHANGELOG.md'), 'w', encoding='utf-8') as f:
+            f.write('# Changelog\n\n## [0.0.81] - 2026-12-16\n\n- old\n')
+        with open(os.path.join(self.base, 'app.py'), 'w', encoding='utf-8') as f:
+            f.write('# minimal app\n')
+        with open(os.path.join(self.base, 'deploy', 'requirements-server.txt'), 'w') as f:
+            f.write('pyflakes\n')
+        shutil.copy(os.path.join(BASE, 'tools', 'pycheck.py'),
+                    os.path.join(self.base, 'tools', 'pycheck.py'))
+        # 运行数据 / 运行时必须有不可覆盖的哨兵
+        with open(os.path.join(self.base, 'data', 'keep.txt'), 'w') as f:
+            f.write('user-data')
+        with open(os.path.join(self.base, 'runtime', 'keep.txt'), 'w') as f:
+            f.write('runtime')
+
+    def tearDown(self):
+        for srv in getattr(self, 'servers', []):
+            try:
+                srv.terminate()
+                srv.wait(timeout=5)
+            except Exception:  # noqa: BLE001
+                pass
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _server(self):
+        import socket
+        s = socket.socket()
+        s.bind(('127.0.0.1', 0))
+        port = s.getsockname()[1]
+        s.close()
+        sp = os.path.join(self.tmp, 'fake_server.py')
+        if not os.path.exists(sp):
+            with open(sp, 'w', encoding='utf-8') as f:
+                f.write(FAKE_SERVER)
+        p = subprocess.Popen([sys.executable, sp, self.base, str(port)],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.servers = getattr(self, 'servers', []) + [p]
+        deadline = time.time() + 15
+        while time.time() < deadline:
+            try:
+                urllib.request.urlopen('http://127.0.0.1:%d/api/version' % port, timeout=1).read()
+                break
+            except Exception:  # noqa: BLE001
+                time.sleep(0.1)
+        else:
+            self.fail('fake version server did not start')
+        return port
+
+    def _zip(self, version, app_src='# minimal app\n', evil_data=False):
+        root = os.path.join(self.tmp, 'arch-%s' % version, 'knowledge-v%s' % version)
+        os.makedirs(os.path.join(root, 'deploy'), exist_ok=True)
+        os.makedirs(os.path.join(root, 'tools'), exist_ok=True)
+        os.makedirs(os.path.join(root, 'mac'), exist_ok=True)
+        write_config(root, version)
+        with open(os.path.join(root, 'CHANGELOG.md'), 'w', encoding='utf-8') as f:
+            f.write('# Changelog\n\n## [%s] - 2026-12-18\n\n- new %s\n' % (version, version))
+        with open(os.path.join(root, 'app.py'), 'w', encoding='utf-8') as f:
+            f.write(app_src)
+        with open(os.path.join(root, 'new_module.py'), 'w', encoding='utf-8') as f:
+            f.write('VALUE = %r\n' % version)
+        with open(os.path.join(root, 'deploy', 'requirements-server.txt'), 'w') as f:
+            f.write('pyflakes\n')
+        shutil.copy(os.path.join(BASE, 'tools', 'pycheck.py'),
+                    os.path.join(root, 'tools', 'pycheck.py'))
+        with open(os.path.join(root, 'mac', 'kbctl'), 'w') as f:
+            f.write('#!/bin/bash\necho kbctl-%s\n' % version)
+        with open(os.path.join(root, 'mac', 'env.mac.sh'), 'w') as f:
+            f.write('# env\n')
+        with open(os.path.join(root, 'mac', 'install.sh'), 'w') as f:
+            f.write('#!/bin/bash\n')
+        zpath = os.path.join(self.tmp, 'v%s.zip' % version)
+        with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED) as zf:
+            for dp, _dns, fns in os.walk(root):
+                for fn in fns:
+                    fp = os.path.join(dp, fn)
+                    rel = os.path.relpath(fp, os.path.dirname(root))
+                    zf.write(fp, rel)
+            if evil_data:
+                zf.writestr('knowledge-v%s/data/evil.txt' % version, 'must not overwrite')
+                zf.writestr('knowledge-v%s/runtime/evil.txt' % version, 'must not overwrite')
+        return 'file://' + zpath
+
+    def _job(self, port, url, target_version, commit, from_version='0.0.81',
+             restart_cmd=None):
+        job = {
+            'id': 'arch-' + target_version,
+            'mode': 'archive',
+            'base': self.base,
+            'data_dir': self.data,
+            'tag': 'v' + target_version,
+            'target_commit': commit,
+            'target_version': target_version,
+            'from_version': from_version,
+            'from_commit': '',
+            'verify_url': 'http://127.0.0.1:%d/api/version' % port,
+            'archive_url': url,
+            'reason': 'test',
+            'restart_cmd': restart_cmd if restart_cmd is not None
+                           else ['bash', '-c', 'echo restarted >> %s' %
+                                 os.path.join(self.tmp, 'restart.marker')],
+        }
+        path = os.path.join(self.tmp, 'job-%s.json' % target_version)
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(job, f, ensure_ascii=False)
+        return path
+
+    def _worker(self, jobpath):
+        return subprocess.run([sys.executable, os.path.join(BASE, 'deploy', 'self_update.py'),
+                               '--job', jobpath], cwd=BASE, capture_output=True,
+                              text=True, timeout=300)
+
+    def test_installation_info_detects_mac_archive(self):
+        info = ue.installation_info(self.base)
+        self.assertTrue(info['supported'])
+        self.assertEqual(info['mode'], 'archive')
+
+    def test_evaluate_archive_offline(self):
+        old = (ue._ls_remote_tags_any, ue._http_get_text)
+        try:
+            ue._ls_remote_tags_any = lambda remote_url=None: [
+                ((0, 0, 81), 'v0.0.81', 'b' * 40),
+                ((0, 0, 82), 'v0.0.82', 'a' * 40),
+            ]
+
+            def fake_get(url, timeout=30, limit=0):
+                if url.endswith('config.py'):
+                    return "VERSION = _env('KB_VERSION', '0.0.82')"
+                return '## [0.0.82] - x\n\n- 归档升级\n'
+            ue._http_get_text = fake_get
+            r = ue._evaluate_archive(self.base, '0.0.81')
+            self.assertEqual(r['mode'], 'archive')
+            self.assertTrue(r['supported'])
+            self.assertEqual(r['latest_version'], '0.0.82')
+            self.assertTrue(r['update_available'])
+            self.assertTrue(r['can_apply'])
+            self.assertIn('归档升级', r['release_notes'])
+
+            # 同版本、本机已记录同一 commit → 已是最新
+            ue._write_release_marker(self.base, '0.0.82', 'v0.0.82', 'a' * 40)
+            r2 = ue._evaluate_archive(self.base, '0.0.82')
+            self.assertEqual(r2['state'], 'up_to_date')
+            self.assertFalse(r2['update_available'])
+
+            # 同版本但标签补发了新 commit → 可更新
+            ue._write_release_marker(self.base, '0.0.82', 'v0.0.82', 'c' * 40)
+            r3 = ue._evaluate_archive(self.base, '0.0.82')
+            self.assertTrue(r3['update_available'])
+
+            # 本地高于远端 → local_ahead，不能再升
+            r4 = ue._evaluate_archive(self.base, '0.0.95')
+            self.assertEqual(r4['state'], 'local_ahead')
+            self.assertFalse(r4['update_available'])
+        finally:
+            ue._ls_remote_tags_any, ue._http_get_text = old
+
+    def test_apply_archive_replaces_code_keeps_data(self):
+        port = self._server()
+        url = self._zip('0.0.82', evil_data=True)
+        commit = 'a' * 40
+        jobpath = self._job(port, url, '0.0.82', commit)
+        r = self._worker(jobpath)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("VERSION = _env('KB_VERSION', '0.0.82')",
+                      open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+        marker = json.load(open(os.path.join(self.base, '.kb-release.json'), encoding='utf-8'))
+        self.assertEqual(marker['commit'], commit)
+        self.assertEqual(marker['tag'], 'v0.0.82')
+        self.assertIn('new_module.py', os.listdir(self.base))
+        # 数据 / 运行时未被动过，归档里的 data/、runtime/ 不会铺进来
+        self.assertEqual(open(os.path.join(self.base, 'data', 'keep.txt')).read(), 'user-data')
+        self.assertEqual(open(os.path.join(self.base, 'runtime', 'keep.txt')).read(), 'runtime')
+        self.assertFalse(os.path.exists(os.path.join(self.base, 'data', 'evil.txt')))
+        self.assertFalse(os.path.exists(os.path.join(self.base, 'runtime', 'evil.txt')))
+        op = ue.read_operation(self.data)
+        self.assertEqual(op['state'], 'done')
+        self.assertTrue(op.get('result_version') == '0.0.82')
+
+    def test_bad_archive_preflight_leaves_code_untouched(self):
+        port = self._server()
+        url = self._zip('0.0.82', app_src='def broken(:\n')
+        jobpath = self._job(port, url, '0.0.82', 'a' * 40)
+        r = self._worker(jobpath)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("KB_VERSION', '0.0.81'",
+                      open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+        self.assertFalse(os.path.exists(os.path.join(self.base, '.kb-release.json')))
+        self.assertEqual(ue.read_operation(self.data)['state'], 'failed')
+        self.assertTrue(ue.read_operation(self.data).get('rollback_ok'))
+
+    def test_restart_failure_rolls_back_program_files(self):
+        port = self._server()
+        url = self._zip('0.0.82')
+        # 前两次（新版启动尝试）失败，回滚那次成功
+        cnt = os.path.join(self.tmp, 'restart-count')
+        bad_restart = ['bash', '-c',
+                       'n=$(cat %s 2>/dev/null || echo 0); n=$((n+1)); echo $n > %s; '
+                       'if [ "$n" -le 2 ]; then exit 7; fi; exit 0' % (cnt, cnt)]
+        jobpath = self._job(port, url, '0.0.82', 'a' * 40, restart_cmd=bad_restart)
+        r = self._worker(jobpath)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("KB_VERSION', '0.0.81'",
+                      open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+        self.assertFalse(os.path.exists(os.path.join(self.base, 'new_module.py')))
+        self.assertFalse(os.path.exists(os.path.join(self.base, '.kb-release.json')))
+        self.assertEqual(open(os.path.join(self.base, 'data', 'keep.txt')).read(), 'user-data')
+        op = ue.read_operation(self.data)
+        self.assertEqual(op['state'], 'failed')
+        self.assertTrue(op.get('rollback_ok'), op.get('error'))
+
+
+if __name__ == '__main__':
+    unittest.main()

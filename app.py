@@ -25,12 +25,24 @@ START_TIME = time.time()
 
 
 def _read_git_commit():
-    """当前运行代码的提交号（/api/version 用；自动升级会拿它核对是否真的切到目标版本）。"""
+    """当前运行代码的提交号（/api/version 用；自动升级会拿它核对是否真的切到目标版本）。
+
+    git 源码安装读 HEAD；macOS 安装包版（没有 .git）读自升级器落下的
+    .kb-release.json（打标签时那个 commit）。都没有就返回空串（老安装）。
+    """
     try:
         out = subprocess.run(
             ['git', '-C', BASE, 'rev-parse', 'HEAD'],
             capture_output=True, text=True, timeout=3).stdout.strip()
-        return out if re.fullmatch(r'[0-9a-f]{40}', out) else ''
+        if re.fullmatch(r'[0-9a-f]{40}', out):
+            return out
+    except Exception:
+        pass
+    try:
+        with open(os.path.join(BASE, '.kb-release.json'), encoding='utf-8') as f:
+            marker = json.load(f)
+        commit = str((marker or {}).get('commit') or '')
+        return commit if re.fullmatch(r'[0-9a-f]{40}', commit) else ''
     except Exception:
         return ''
 

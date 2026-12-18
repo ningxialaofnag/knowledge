@@ -97,6 +97,9 @@ echo "▶ 组 App 包"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BUILD/$EXEC" "$APP/Contents/MacOS/$EXEC"
 chmod +x "$APP/Contents/MacOS/$EXEC"
+# 应用图标：网页同一个暖金图标转出来的 icns（make_appicon.sh 生成，已入库）。
+# 安装器 App 自己有图标；生成的「知识中枢.app」也从 payload 里拿同一份。
+cp "$HERE/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -107,6 +110,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>trim.knowledgehub.installer</string>
   <key>CFBundleExecutable</key><string>$EXEC</string>
   <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
@@ -130,6 +134,8 @@ find "$APP/Contents/Resources/payload" -name "*.pyc" -delete 2>/dev/null || true
 
 cp "$BUILD/KBShell" "$APP/Contents/Resources/payload/mac/KBShell"
 chmod +x "$APP/Contents/Resources/payload/mac/KBShell"
+# 启动壳生成的「知识中枢.app」用这份 icns（Installer.swift / 自升级器都会拷贝它）
+cp "$HERE/AppIcon.icns" "$APP/Contents/Resources/payload/mac/AppIcon.icns"
 
 chmod +x "$APP/Contents/Resources/payload/mac/"*.sh \
          "$APP/Contents/Resources/payload/mac/kbctl" \
