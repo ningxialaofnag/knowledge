@@ -3507,3 +3507,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | `dsh_guard.sh` 改用 `sudo -n systemctl restart`（本次 goal-watch 12:57:14 已验证可用）；若 sudo 失败，退回 TERM 后等 10 秒再补 KILL。 |
 | 证据 | 旧日志：12:58:09 `[RESTART] systemctl restart dsh-web` 后紧接 `Failed to restart ... Interactive authentication required`，随后 `改发 TERM`；goal-watch 21:45–12:57 每 5 分钟 `login failed: TimeoutError('timed out')`；systemd 12:56:59 Stopping、12:58:30 `State 'stop-sigterm' timed out. Killing.`、12:58:30 启动。修改后 `bash -n scripts/dsh_guard.sh` 通过；13:00:02 探活恢复。 |
 | 状态 | 看门狗自动恢复路径已修。DSH 进程为何卡死没有留下错误日志（12-17 08:57/16:39 另有两次 V8 fatal `unreachable code` 的 SIGSEGV），继续观察。 |
+
+## 2026-12-19 01:32 知识概览：流水线五条进度同色、版式留白失衡（S-174）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-174 |
+| 现象 | 知识概览虽已浅色，但四格 KPI 各自带框、数字不突出；底部三张卡等宽，流水线高卡把最近文档/最近对话拉高，两张列表下方出现大片空白；流水线顶部状态块和页码使用内联深色样式；五条进度的颜色值写成 `var(--x)color:`，全是非法 CSS，实际都退回同一条金色渐变，看不出各阶段差异。 |
+| 根因 | 概览没有页面级样式层，版式与颜色散落在 `templates/main.html` 内联和旧深色主题里；底部 grid 没有利用流水线高卡与两张短列表的高度差；进度条颜色字符串多拼了一个 `color:`。 |
+| 修法 | 新增 `static/ui-v2/dash.css`（仅作用 `#v-dash`）：顶部入库+体检宽屏并排、体检在平板两列；四格 KPI 合成一条数字带，1440 四列 / 1024 与手机两列 / 320 单列；入库百分比与资产总数改大字；资产图例单列满高；底部改左流水线、右两张列表；流水线改用语义类并修正五条进度颜色。模板加 `dash-status/dash-kpi/dash-compose/dash-bottom` 包装。 |
+| 证据 | 新增 `tools/ui/dash_check.py`，末行 `== DASH: OK ==`（43 项 0 失败）：1440 顶部并排、KPI 四列、底部左流水线右列表；1024/768/390/320 断点、无横溢、控制台 0 报错；流水线四状态五步、颜色不少于 3 种。 |
+| 状态 | 已修并提交（`3f34ba1`）；版本与交接见后续收尾提交。 |
