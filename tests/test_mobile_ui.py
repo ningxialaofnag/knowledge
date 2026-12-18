@@ -6,7 +6,7 @@
   2. 手机对话消息区有高度上限并内部滚动（不再撑出几万像素）；
   3. 手机设置页有自己的分节导航，点系统设置不再把抽屉关掉；
   4. /nebula/nexus 左侧旧壳（知识工作台/知识问答/v1211）清理；
-  5. 手机文档工具条横滑、操作列粘右，行按钮可见可点。
+  5. 手机文档工具条换行不横滑、列表改卡片、目录树进抽屉（P3，详见 tools/ui/docs_check.py）。
 
 跑法：./venv/bin/python tests/test_mobile_ui.py
 """
@@ -27,6 +27,7 @@ def check(name, ok, detail=''):
 
 def main():
     main = open(os.path.join(BASE, 'templates/main.html'), encoding='utf-8').read()
+    docs = open(os.path.join(BASE, 'static/ui-v2/docs.css'), encoding='utf-8').read()
     nexus = open(os.path.join(BASE, 'docs/mock/nexus.html'), encoding='utf-8').read()
     check('对话页用 convMD', main.count('convMD(m.text') >= 2)
     check('Wiki 对话库用 convMD', 'point-text conv-md' in main)
@@ -34,8 +35,9 @@ def main():
     check('手机对话区限高内部滚动', '.conv-msgs{max-height:62dvh' in main)
     check('手机设置分节导航存在', 'id="setMobileNav"' in main and 'renderSetMobileNav' in main)
     check('手机系统设置不再自动关抽屉', "nav-item[data-page=\"settings\"]" in main and 'if(window.innerWidth<=900){setSubOpen(true);return;}' in main)
-    check('手机文档工具条横滑', '.fs-ops{flex-wrap:nowrap;overflow-x:auto' in main)
-    check('手机文档行操作列粘右', '.fs-main .table td:last-child' in main)
+    check('手机文档工具条换行不横滑', '#v-docs .fs-ops { flex-wrap: wrap; overflow: visible;' in docs)
+    check('手机文档列表改卡片', '#v-docs .fs-main .table { display: block;' in docs and '#v-docs .doc-meta' in docs)
+    check('手机文档目录树有抽屉入口', 'fs-tree-toggle' in main and 'fsTreeToggle' in main and '.fs-wrap.tree-open .fs-tree' in docs)
 
     check('nexus 无旧「知识工作台」', '知识工作台' not in nexus)
     check('nexus 无旧「知识问答」', '知识问答' not in nexus)
