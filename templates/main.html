@@ -1704,6 +1704,7 @@ body.agent-page #v-agent{height:100%}
 <link rel="stylesheet" href="static/ui-v2/conv.css?v=20261219a">
 <link rel="stylesheet" href="static/ui-v2/eval.css?v=20261219b">
 <link rel="stylesheet" href="static/ui-v2/settings.css?v=20261219a">
+<link rel="stylesheet" href="static/ui-v2/a11y.css?v=20261219a">
 </head>
 <body>
 <svg class="ui-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -2730,9 +2731,9 @@ body.agent-page #v-agent{height:100%}
 </div>
 
 <!-- ================= 全局弹窗 / Toast ================= -->
-<div class="modal-mask" id="modalMask" onclick="if(event.target===this)closeModal()">
+<div class="modal-mask" id="modalMask" role="dialog" aria-modal="true" aria-labelledby="modalTitle" onclick="if(event.target===this)closeModal()">
   <div class="modal">
-    <div class="modal-hd"><h3 id="modalTitle">详情</h3><button onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><h3 id="modalTitle">详情</h3><button type="button" aria-label="关闭弹窗" onclick="closeModal()">✕</button></div>
     <div class="modal-body" id="modalBody"></div>
     <div class="modal-ft" id="modalFt"><button class="btn" onclick="closeModal()">关闭</button></div>
   </div>
@@ -9609,16 +9610,27 @@ async function doSearch(){
 /* =====================================================================
    弹窗
    ===================================================================== */
+let modalReturnFocus=null;
 function openModal(title,body,actions){
+  const mask=$('modalMask');
+  if(!mask.classList.contains('show'))modalReturnFocus=document.activeElement;
   $('modalTitle').textContent=title;
   $('modalBody').innerHTML=body;
   $('modalFt').innerHTML='';
   (actions||[]).forEach(a=>{const b=document.createElement('button');b.className='btn '+(a.cls||'');b.textContent=a.t;b.onclick=a.fn;$('modalFt').appendChild(b);});
   const close=document.createElement('button');close.className='btn';close.textContent='关闭';close.onclick=closeModal;$('modalFt').appendChild(close);
-  $('modalMask').classList.add('show');
+  mask.classList.add('show');
   if(window.ovlGuard)ovlGuard();
+  setTimeout(()=>{const x=mask.querySelector('.modal-hd button');if(x)x.focus();},30);
 }
-function closeModal(){$('modalMask').classList.remove('show');if(window.ovlRelease)ovlRelease();}
+function closeModal(){
+  const mask=$('modalMask');
+  if(!mask.classList.contains('show'))return;
+  mask.classList.remove('show');
+  if(window.ovlRelease)ovlRelease();
+  const back=modalReturnFocus;modalReturnFocus=null;
+  if(back&&back.isConnected){try{back.focus();}catch(e){}}
+}
 /* 打赏支持：入口只在「设置 → 关于与版权」，点开才出二维码——不占首页、不打扰使用。
    放这一块的道理和别的开源项目一样：不捐也能用全部功能，捐了回一封感谢信，别搞成付费墙。 */
 function openDonate(){
@@ -9746,9 +9758,18 @@ window.addEventListener('popstate',function(){
 function toggleSide(){var s=document.querySelector('.side'),m=document.getElementById('sideMask');
   if(!s)return;var open=!s.classList.contains('open');
   s.classList.toggle('open',open);if(m)m.classList.toggle('show',open);
-  if(open)ovlGuard();else ovlRelease();}
+  var narrow=window.innerWidth<=900;
+  if(open){
+    ovlGuard();
+    if(narrow){var first=s.querySelector('.nav-item');if(first)setTimeout(function(){first.focus();},80);}
+  }else{
+    ovlRelease();
+    if(narrow){var b=document.getElementById('navBurger');if(b)b.focus();}
+  }}
 function closeSide(){var s=document.querySelector('.side'),m=document.getElementById('sideMask');
-  if(s)s.classList.remove('open');if(m)m.classList.remove('show');ovlRelease();}
+  var wasOpen=!!(s&&s.classList.contains('open'));
+  if(s)s.classList.remove('open');if(m)m.classList.remove('show');ovlRelease();
+  if(wasOpen&&window.innerWidth<=900){var b=document.getElementById('navBurger');if(b)b.focus();}}
 /* 手机/平板：历史对话（左）与资料+证据（右）抽屉 */
 function toggleAgentPanel(which){
   var el=$(which==='side'?'agentSide':'agentRight'),m=$('agentMask');
@@ -9797,7 +9818,7 @@ window.addEventListener('resize',function(){if(window.innerWidth>900){closeSide(
   ];
   const mask=$('cmdkMask'), input=$('cmdkInput'), listEl=$('cmdkList');
   if(!mask||!input||!listEl)return;
-  let items=[], idx=0;
+  let items=[], idx=0, cmdkReturn=null;
   const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
   function run(c){
     closeCmdk();
@@ -9833,10 +9854,16 @@ window.addEventListener('resize',function(){if(window.innerWidth>900){closeSide(
   function openCmdk(init){
     if(mask.classList.contains('show'))return;
     if(document.querySelector('.modal-mask.show,#outView.show'))return;
+    cmdkReturn=document.activeElement;
     mask.classList.add('show'); input.value=init||''; idx=0; fill();
     setTimeout(()=>{input.focus();input.select();},10);
   }
-  function closeCmdk(){ mask.classList.remove('show'); }
+  function closeCmdk(){
+    if(!mask.classList.contains('show'))return;
+    mask.classList.remove('show');
+    const back=cmdkReturn;cmdkReturn=null;
+    if(back&&back.isConnected){try{back.focus();}catch(e){}}
+  }
   listEl.addEventListener('click',e=>{const it=e.target.closest('.cmdk-item');if(it)run(items[+it.dataset.i]);});
   input.addEventListener('input',()=>{idx=0;fill();});
   input.addEventListener('keydown',e=>{
