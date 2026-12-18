@@ -29,6 +29,12 @@
 |---|---|---|---|---|
 | Q-137 | 1440 文档列表实测 1159px 宽、内容区 861px，操作列被挤出屏；≤1040 目录树 `display:none`，手机只能横拖操作条找查重/删除；320 控制区把列表压成 0 高度 | 全局 `.table` `min-width:1050`、名称列 `min-width:380`；窄屏直接把目录树隐藏且操作条 `nowrap`；`fs-main` 固定 `calc(100vh-214px)`，控制区一换行就压扁列表 | 新增 `static/ui-v2/docs.css`：桌面定宽表格，1440 起隐藏冗余类型列、1400 起再让出大小与更新时间；≤1040 目录树改抽屉（按钮/遮罩/Esc/选目录自动收起）；≤760 列表改卡片并补 `.doc-meta`，操作条换行，状态筛单排横滑，移动/删除移到勾选后的批量条；`main.html` 增目录按钮、遮罩、`fsTreeOpen/Close/Toggle` 与 `.doc-meta`；新增 `tools/ui/docs_check.py` | 已修（0.0.97）；`docs_check.py` 38/0（`== DOCS: OK ==`）；`audit.py --quick` 单独运行 `== FAIL: 0 ==`；`matrix.py --widths 390,768,1024,1440` 0 问题；`theme_check.py`/`shell_check.py` 通过；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py` 全过、`test_mobile_ui.py` 14 项全过；`pycheck` 589 文件 OK；截图 `shots/ui-v2/p3/final-*.png` |
 
+## 界面改版 P4 · Wiki知识（2026-12-19）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| Q-138 | Wiki 首页的流程提示像内部说明、7 张库卡片高矮不齐，素材与成稿缺副标题；≤1200 目录与正文直接叠成单列，手机目录固定占 260px，390 工具栏标题被挤成竖排；私有文档库页面目录加载了 6,174 个知识页，库统计只有 5,854 页，目录还混入对话归档与素材/成稿页 | 知识库列表沿用旧平铺卡片；库内两栏在 ≤1200 被全局规则改成单列；私有库页面目录直接调用未过滤的 `/api/kpages`；素材与成稿在 `LIB_META` 里缺项 | 新增 `static/ui-v2/wiki.css`：首页改浅色总览头图 + 内部知识/外部采集分组卡片，补素材与成稿说明；库内 901px 以上保持两栏、正文限宽 740px，≤900 正文全宽、目录进侧滑抽屉（目录按钮/遮罩/关闭/Esc/选页自动收起）并统一 44px 触控；计数统一千分位；`/api/kpages` 增加可选 `scope=private`，只有 Wiki 私有库使用；新增 `tools/ui/wiki_check.py` 与确定性 `test_libraries.py` 断言 | 已修（0.0.100）；`wiki_check.py` 46/0（`== WIKI: OK ==`，覆盖 1440/1024/390/320）；`audit.py --pages wiki --quick` 6 档 `== FAIL: 0 ==`；完整 `audit.py --quick` 6 档 14 页 `== FAIL: 0 ==`；`matrix.py --pages wiki --widths 320,390,768,1024,1440` 0 问题；`theme_check.py`/`shell_check.py` 通过；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py`/`test_mobile_ui.py`/`test_first_use.py`/`test_libraries.py` 全过；`pycheck` 592 文件 OK；截图 `shots/ui-v2/p4/final-*wiki*.png` |
+
 ## 自动升级（2026-12-16）
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
