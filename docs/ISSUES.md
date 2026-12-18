@@ -9,6 +9,14 @@
 |---|---|---|---|---|
 | Q-134 | P1 改完菜单后跑 `tests/test_visual_copy.py`，有 2 项失败：「次要文字提亮」「知识文档 KPI 不用错误红」 | 测试仍钉住旧深色主题的 `--dim2:#7d93ad` 与 KPI `#6fc0ff`，现行主题已是 `--dim2:#b6ab97`、`#e8c47c`；断言未随主题 token 更新 | 将两项断言更新到现行 token，保留「KPI 不是错误红」的原意；同步新增 `评估名称统一` 命名检查，并把旧 Wiki 标签检查收紧到新文案 | 已修；`tests/test_visual_copy.py` 14 项全过；`tools/pycheck.py` OK（587 文件） |
 
+## 界面改版 P1.5 / P2 起步（2026-12-19）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| Q-135 | 用户看 0.0.94 后反馈：外壳虽浅，点菜单右侧内容仍是深色；外部采集、运行环境、智能写作仍是深色；菜单 hover 与深夜蓝主入口不协调；并要求不要逐页等回复、按计划自动推进。 | P1 按旧计划只换壳，内容区、附属页、`/agent` 留在后续；主站内联、cosmos 主题、kb-update 面板仍写死深色；hover 用暖米底、主入口用深蓝，两套状态语言；计划第 3 条写死逐页确认。 | 新增 `content-light.css`（主站 8 个视图 + 弹窗/命令面板/更新面板/Toast）与 `aux-light.css`（外部采集库、运行环境），主站和附属页内联颜色/底色 token 化；新增 `agent-light.css` 把 `/agent` 换浅色；菜单 hover 统一轻量蓝灰洗底、主入口 hover 去位移，选中态保留暖米底+金侧标；知识图谱保持深色；计划改为自动推进；新增 `theme_check.py` 并覆盖附属页；env 的窄屏来源表加滚动容器。 | 已修（0.0.95）；见下方验证；`/agent` 并入统一外壳、默认落点仍是 P2 下一单。 |
+
+**Q-135 验证**：`tools/ui/theme_check.py` 末行 `== THEME: OK ==`（1440/1024/390 主站 8 视图 + `/agent`、`/extlib`、`/env`，含 hover 一致性、图谱深色保持）；`tools/ui/matrix.py --widths 390,768,1024,1440` 末行 `== 有问题的页面/视口: 0 ==`；`tests/test_visual_copy.py`、`tests/test_mobile_ui.py`、`tests/test_web_smoke.py`、`tools/ui/shell_check.py` 全部通过；`tools/pycheck.py` OK（589 文件）；`tools/ui/audit.py --quick` 末行 `== FAIL: 0 ==`。
+
 ## 自动升级（2026-12-16）
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
