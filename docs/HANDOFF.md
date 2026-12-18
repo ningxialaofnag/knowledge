@@ -1,6 +1,28 @@
 # 知识中枢 · 交接单（HANDOFF）
 
-更新时间：**2026-12-19 02:25**（主线已发布 0.0.100；NAS 收工 `handoff-lead-20261219-0159`）　｜　写单原因：整点巡检发现 NAS 界面改版 P1–P4 收工（38 提交），合流并按 0.0.100 公开发行
+更新时间：**2026-12-19 03:12**（主线已发布 0.0.102；NAS 收工 `handoff-lead-20261219-0255`）　｜　写单原因：整点巡检发现 NAS 界面改版 P4-T3–P4-T5 收工（14 提交），合流并按 0.0.102 公开发行
+
+## 2026-12-19 03:12 合入 NAS 界面改版 P4-T3–P4-T5（0.0.102）+ 发版
+
+**来源与合流**：NAS（KFNAS）`master` = `13677c01316a698735b46b4163ea354e50cbb822`，`NAS_DIRTY=0`，HEAD 有 `handoff-lead-20261219-0255`，`NAS_ROUND_DONE=yes`，`NAS_VERSION=0.0.102`。`kb_nas_fetch.sh` 取回 14 个提交，`git merge --no-ff nas-import` → 合并提交 `b3d92b8`。NAS 这批是界面改版：
+- P4-T3（NAS 内部 0.0.100）Wiki知识浅色总览头图、7 库按内部/外部两组、库内 901px 以上两栏与 ≤900 目录抽屉；`/api/kpages` 新增 `scope=private`，私有库页面目录与库统计统一口径（只含有效资料知识页）。
+- P4-T4（NAS 内部 0.0.101）对话记录浅色档案页：归档摘要头、来源筛选、23 个月份分组与右侧 760px 阅读栏；长消息限高并在框内滚动；来源胶囊/日期行/同步按钮 44px 触控。
+- P4-T5（NAS 内部 0.0.102）评估优化：顶部一张综合摘要（综合分、七维色阶、覆盖/风险/异常/缺页四口径），七维明细、知识库事实与抽样、问题用例改用原生 `details` 折叠（风险默认展开）；综合分与七维统一四档色阶（≥85 / 65–84 / 45–64 / <45）和等宽数字。
+共 14 文件 +3691/-95。冲突仅 `CHANGELOG.md`、`config.py`、`docs/HANDOFF.md`：CHANGELOG 新建 `[0.0.102]` 收编 T3/T4/T5 三批明细，保留主线已公开的 `[0.0.100]` 条目；config 取 `0.0.102`；HANDOFF 保留双方条目。**NAS 内部分批 0.0.100/0.0.101 与主线已公开 0.0.100/0.0.101 撞号，公开版统一发 0.0.102**（大于已公开最新 0.0.100，且与 config.py 一致）。
+
+**主线补充与证据**：
+- `./scripts/kb_ver.sh --check`：config.py `0.0.102`，CHANGELOG 顶部 `0.0.102`，✓ 一致；`kb_download_page.py --check` 发版前显示页面最新版 0.0.100（发布后更新为 0.0.102）。
+- 公开截图：用本机 0.0.102 演示库服务重截 Wiki 总览（Playwright 1600×1000，7 个知识库/6 个页面/25 个知识块，横向溢出 0，pageerror 0），替换 `docs/screenshots/04-wiki.jpg`；README.md 与 docs/README.md 的截图版本说明改为「0.0.100–0.0.102」。
+- 验证：`tools/pycheck.py` → `OK：607 个文件`；`tests/test_libraries.py` → all passed；`tools/ui/eval_check.py` → `== EVAL: OK ==`（133 ok / 0 失败）；`audit.py --quick --pages wiki,conv,eval` → `== FAIL: 0 ==`（6 档）；`theme_check.py` → `== THEME: OK ==`；`shell_check.py` → `== SHELL: OK ==`；`test_web_smoke.py` 29 通过 / 0 失败；`test_web_ext.py` 32/32；`test_visual_copy.py`、`test_mobile_ui.py`、`test_first_use.py` 全过。
+- 本机空演示库的数据依赖（非本轮回归）：`tools/ui/wiki_check.py` 前 18 项 ok，随后按 NAS 真数据写死的「5,854 篇」与本机 5 篇不符、目录搜索「手册」无结果，并在后续等待有数据的目录项时超时；`tools/ui/conv_check.py` 43 项 ok、4 项 FAIL（演示库只有 1 个月/1 天记录，月份分组、可独立滚动、来源筛选后仍有正文等断言无数据支撑）。NAS 真数据下原记录：wiki_check 46/0、conv_check 49/0；本机 `eval_check` 133/0 已完整通过。
+- 包：`dist/kb-agent_0.0.102_all.fpk`（81,164,765 B）、`dist/知识中枢-0.0.102-macOS.dmg`（34,391,298 B）。
+- 提交：`b3d92b8`（合并）→ `5cac7d6`（0.0.102 版本、CHANGELOG、公开截图/说明）→ tag `v0.0.102`；`git push gitee sync-055:main` 与 `git push gitee v0.0.102` ✓；`./scripts/kb_gh_push.sh` ✓（远端 main = `5cac7d6fc1710a3f98b84f6bfdd3c0052684efb2`，与本地一致，tag v0.0.102 已同步）。
+- 发布：GitHub 发行版 `v0.0.102` id=488357771（2 附件 ✓：`KnowledgeHub-0.0.102-macOS.dmg` 34,391,298 B、`kb-agent_0.0.102_all.fpk` 81,164,765 B）；Gitee 发行版 id=1476349（2 个二进制附件 ✓：`知识中枢-0.0.102-macOS.dmg`、`kb-agent_0.0.102_all.fpk`，大小同本地包）。
+- Gitee 1GB 附件配额又满（删除前 10 个旧发行版二进制附件合计 993.7 MB，fpk 上传报「文件大小已超出仓库附件配额：1 GB」）：删除最旧的 v0.0.81 Gitee 二进制附件 id=4167425（dmg 29,035,364 B）与 4167428（fpk 80,025,870 B），HTTP 204 腾位后重跑 `python3 scripts/kb_release.py` 成功；GitHub v0.0.81（id=483224833）两附件仍在，下载页 v0.0.81 链接已自动改指 GitHub 镜像。下载页已重生成：最新版 `0.0.102`（2026-12-19），两站一致。
+
+**部署状态**：NAS 本地跑自己的 0.0.102（尚未拉取主线本轮新提交）；主线 / 两镜像 main = 最新发版记录提交；本机 Mac 安装版未触发升级；本地临时 8765 验证服务已停止。
+
+**下一步**：NAS 继续界面改版 P4-T6 系统设置、P4-T7 知识图谱外壳复核与 P5 最终验收；下次收工继续按 `docs/NAS-更新巡检.md` 巡检同步。
 
 ## 2026-12-19 02:25 合入 NAS 界面改版 P1–P4（0.0.100）+ 发版
 
@@ -28,7 +50,6 @@
 **部署状态**：NAS 上已跑它自己的 0.0.99（尚未拉 0.0.100）；主线 / 两镜像 main = 最新发版记录提交；本机 Mac 安装版未触发升级；本地临时 8765 验证服务已停止。
 
 **下一步**：NAS 下一步按 `docs/PLAN-界面改版.md` 做 P4-T3 Wiki知识、对话记录、评估优化、系统设置、知识图谱外壳复核与 P5 最终验收；下次收工继续巡检流程。可顺手让 NAS 给空库环境下 `dash_check/docs_check/search_check` 加数据跳过或提示，避免主线复跑误报。
-更新时间：**2026-12-19 02:54**（运行版本 0.0.102）　｜　写单原因：界面改版 P4-T5 评估优化摘要、折叠明细与同色同字级交付
 
 ## 2026-12-19 02:54 界面改版 P4-T5：评估摘要与可展开明细（0.0.102）
 
