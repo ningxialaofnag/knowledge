@@ -194,9 +194,12 @@ def main():
           tokens=['知识中枢', '系统设置', '外部采集库', "go('extlib'"])
     check('GET /extlib（真实 app）', site_client.get('/extlib'), 200,
           tokens=['采集设置', '下次预计', '立即采集'])
+    # P2-T2：/agent 直接访问回到主站统一外壳；内容页走 /agent?embed=1。
     agent_resp = site_client.get('/agent')
-    if agent_resp.status_code == 200:
-        check('GET /agent（办公助手）', agent_resp, 200, tokens=['外部采集库', '?page=extlib'])
+    if agent_resp.status_code in (200, 302):
+        check('GET /agent（回到主站外壳）', agent_resp, 302)
+        check('GET /agent?embed=1（办公助手内容）',
+              site_client.get('/agent?embed=1'), 200, tokens=['外部采集库', '?page=extlib'])
     else:
         print('%-38s %3s  跳过（本环境未注册 /agent）' % ('GET /agent', agent_resp.status_code))
 
