@@ -1776,7 +1776,7 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
   <!-- ================= 主区 ================= -->
   <div class="main">
     <header class="topbar">
-      <button class="icon-btn burger" id="navBurger" onclick="toggleSide()" title="菜单" aria-label="菜单">☰</button>
+      <button type="button" class="icon-btn burger" id="navBurger" onclick="toggleSide()" title="菜单" aria-label="菜单"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menu"></use></svg></button>
       <button type="button" class="kb-upd kb-upd-top" data-kb-update="top" title="系统更新" aria-label="检查系统更新">
         <span class="kb-upd-dot" aria-hidden="true"></span>
         <span class="kb-upd-txt"><b>更新</b><small>Gitee</small></span>
@@ -1784,10 +1784,10 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
       <div class="top-title"><h1 id="pageTitle">智能写作</h1><p id="pageSub">AI 写作 · 审稿</p></div>
       <div class="top-sp"></div>
       <div class="top-actions">
-        <button class="cmdk-trigger" onclick="openCmdk()" title="快速跳转（Ctrl/⌘ + K）"><span class="ci">⌕</span><span class="ct">快速跳转</span><kbd>⌘K</kbd></button>
+        <button type="button" class="cmdk-trigger" onclick="openCmdk()" title="快速跳转（Ctrl/⌘ + K）" aria-label="快速跳转"><span class="ci"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></span><span class="ct">快速跳转</span><kbd>⌘K</kbd></button>
         <div class="live" id="liveBox"><span class="pulse"></span><span id="liveTxt">服务正常</span></div>
-        <button class="icon-btn" title="刷新当前页" onclick="refreshPage()">⟳</button>
-        <button class="icon-btn" title="打开语义检索" onclick="go('search',document.querySelector('[data-page=search]'))">⌕</button>
+        <button type="button" class="icon-btn" title="刷新当前页" aria-label="刷新当前页" onclick="refreshPage()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg></button>
+        <button type="button" class="icon-btn" title="打开语义检索" aria-label="打开语义检索" onclick="go('search',document.querySelector('[data-page=search]'))"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></button>
         <div class="clock" id="clock">--</div>
       </div>
     </header>
