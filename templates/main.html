@@ -1700,6 +1700,7 @@ body.agent-page #v-agent{height:100%}
 <link rel="stylesheet" href="static/ui-v2/content-light.css?v=20261218a">
 <link rel="stylesheet" href="static/ui-v2/docs.css?v=20261219b">
 <link rel="stylesheet" href="static/ui-v2/dash.css?v=20261219a">
+<link rel="stylesheet" href="static/ui-v2/search.css?v=20261219a">
 </head>
 <body>
 <svg class="ui-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -2545,24 +2546,63 @@ body.agent-page #v-agent{height:100%}
 
       <!-- ============================================================ 扩展：语义检索 -->
       <section class="view" id="v-search">
-        <div class="search-card">
-          <div class="card" style="margin-bottom:14px">
-            <div class="card-hd"><h3><span class="bar"></span>语义检索</h3><span class="sub">Hybrid: 向量 + BM25</span></div>
-            <div class="search-big">
-              <input id="q" placeholder="输入问题或关键词，例如：全量数据贯通的技术要求" onkeydown="if(event.key==='Enter')doSearch()">
-              <button class="btn primary" onclick="doSearch()">检索</button>
+        <div class="search-shell">
+          <div class="card search-hero">
+            <div class="search-hero-top">
+              <span class="search-mode"><span class="search-mode-dot"></span>混合检索 · 向量 + 关键词</span>
+              <button type="button" class="search-filter-toggle" id="searchFilterToggle"
+                      aria-expanded="false" aria-controls="searchFilters" onclick="toggleSearchFilters()">
+                <span class="sft-ic">☰</span><span>筛选</span><span class="sft-cur" id="searchScopeCurrent">全部</span>
+              </button>
             </div>
-            <div style="font-size:10.5px;color:var(--dim2)">返回原文片段与来源文档，按语义相关度排序。检索结果可直接用于智能写作。</div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;align-items:center">
-              <span style="font-size:10.5px;color:var(--dim2)">示例：</span>
-              <button class="btn sm" data-q="全量数据贯通的技术要求" onclick="searchRun(this.dataset.q)">全量数据贯通的技术要求</button>
-              <button class="btn sm" data-q="数据同步与调度系统" onclick="searchRun(this.dataset.q)">数据同步与调度系统</button>
-              <button class="btn sm" data-q="先别关弹窗" onclick="searchRun(this.dataset.q)">先别关弹窗</button>
-              <span style="margin-left:auto;font-size:10.5px;color:var(--dim2)">范围：全部知识库（私有文档 / 对话 / 采集库）</span>
+            <div class="search-bar">
+              <span class="search-bar-ic" aria-hidden="true">⌕</span>
+              <input id="q" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
+                     placeholder="输入问题或关键词，例如：全量数据贯通的技术要求"
+                     aria-label="输入问题或关键词"
+                     onkeydown="if(event.key==='Enter')doSearch()">
+              <button type="button" class="btn primary search-go" onclick="doSearch()">检索</button>
             </div>
-            <div id="searchHist" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;align-items:center"></div>
+            <div class="search-sub">返回原文片段与来源文档，按语义相关度排序。检索结果可直接用于智能写作。</div>
+            <div class="search-sample-row">
+              <span class="search-row-label">试试</span>
+              <button class="btn sm search-chip" data-q="全量数据贯通的技术要求" onclick="searchRun(this.dataset.q)">全量数据贯通的技术要求</button>
+              <button class="btn sm search-chip" data-q="数据同步与调度系统" onclick="searchRun(this.dataset.q)">数据同步与调度系统</button>
+              <button class="btn sm search-chip" data-q="先别关弹窗" onclick="searchRun(this.dataset.q)">先别关弹窗</button>
+            </div>
+            <div class="search-hist-row" id="searchHist"></div>
           </div>
-          <div id="sres"></div>
+          <div class="search-body">
+            <aside class="card search-side" id="searchFilters" aria-label="检索筛选">
+              <div class="search-side-hd">
+                <h3>筛选</h3>
+                <button type="button" class="search-side-close" onclick="toggleSearchFilters(false)">收起</button>
+              </div>
+              <div class="search-filter-label">来源范围</div>
+              <div class="search-scopes" role="group" aria-label="来源范围">
+                <button type="button" class="search-scope" data-scope="all" aria-pressed="true" onclick="setSearchScope('all')">
+                  <span>全部</span><span class="n">0</span>
+                </button>
+                <button type="button" class="search-scope" data-scope="doc" aria-pressed="false" onclick="setSearchScope('doc')">
+                  <span>私有文档</span><span class="n">0</span>
+                </button>
+                <button type="button" class="search-scope" data-scope="conv" aria-pressed="false" onclick="setSearchScope('conv')">
+                  <span>对话</span><span class="n">0</span>
+                </button>
+                <button type="button" class="search-scope" data-scope="work" aria-pressed="false" onclick="setSearchScope('work')">
+                  <span>素材与成稿</span><span class="n">0</span>
+                </button>
+              </div>
+              <p class="search-side-note">筛选只作用于本次检索结果；换关键词后按新结果重算。</p>
+              <div class="search-side-foot">
+                <span>本次可检索</span>
+                <span class="search-side-coverage">私有文档 / 对话 / 素材与成稿</span>
+              </div>
+            </aside>
+            <div class="search-results">
+              <div id="sres" aria-live="polite"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -2788,6 +2828,7 @@ function go(id,el){
   if(id!=='graph')graphPause();
   syncGraphPoll();  $('contentArea').scrollTop=0;
   if(id==='docs')fsEnsure();
+  if(id==='search')setTimeout(()=>{const q=$('q');if(q){q.focus({preventScroll:true});if(q.value)q.select();}},90);
   if(id==='extlib'){const f=$('extlibFrame');if(f&&f.src.indexOf('extlib')<0)f.src='extlib?embed=1';}
   if(id==='nebula')nebulaView(APP_NB_VIEW||'graph');
   if(id==='wiki'){if(WLIB.key)openLib(WLIB.key);else loadLibraries();}
@@ -9078,12 +9119,14 @@ async function openConvModal(day){
    ===================================================================== */
 let SEARCH_RESULTS=[];
 const SEARCH_HIST_KEY='kb_search_history_v1';
+const SEARCH_SCOPES={all:'全部',doc:'私有文档',conv:'对话',work:'素材与成稿'};
+let SEARCH_QUERY='',SEARCH_SCOPE='all',SEARCH_MODE='',SEARCH_ELAPSED=0,SEARCH_REASON='';
 function searchRun(q){const el=$('q');if(el)el.value=q;doSearch();}
 function readSearchHist(){try{const h=JSON.parse(localStorage.getItem(SEARCH_HIST_KEY)||'[]');return Array.isArray(h)?h:[]}catch(e){return[]}}
 function renderSearchHist(){
   const box=$('searchHist');if(!box)return;
   const h=readSearchHist();
-  box.innerHTML=h.length?('<span style="font-size:10.5px;color:var(--dim2)">最近：</span>'+h.map(q=>`<button class="btn sm" data-q="${esc(q)}" onclick="searchRun(this.dataset.q)">${esc(q)}</button>`).join('')):'';
+  box.innerHTML=h.length?('<span class="search-row-label">最近</span>'+h.map(q=>`<button class="btn sm" data-q="${esc(q)}" onclick="searchRun(this.dataset.q)">${esc(q)}</button>`).join('')):'';
 }
 function rememberSearch(q){
   try{
@@ -9092,20 +9135,128 @@ function rememberSearch(q){
   }catch(e){}
   renderSearchHist();
 }
-function _resultSim(r){
-  if(r.exact)return '原文命中'+(r.kw_score?(' · 关键词 '+Number(r.kw_score).toFixed(1)):'');
-  if(typeof r.vec_score==='number'&&r.vec_score>0)return '相似度 '+Number(r.vec_score).toFixed(3);
-  if(r.kw_score)return '关键词 '+Number(r.kw_score).toFixed(1);
-  return '—';
+function _resultScope(r){
+  const src=String(r&&r.source||'');
+  if(src.startsWith('对话/'))return 'conv';
+  if(src.startsWith('素材与成稿/'))return 'work';
+  return 'doc';
+}
+function _resultMatch(r){
+  const exact=!!r.exact;
+  const kw=Number(r.kw_score)||0;
+  const vec=Number(r.vec_score)||0;
+  if(exact)return {cls:'exact',hit:'原文命中',detail:kw>0?('关键词 '+kw.toFixed(1)):''};
+  if(vec>0)return {cls:'',num:String(Math.max(0,Math.min(100,Math.round(vec*100)))),pct:'%',label:'相似度',
+    detail:'向量 '+vec.toFixed(3)+(kw>0?' · 关键词 '+kw.toFixed(1):'')};
+  if(kw>0)return {cls:'',num:kw.toFixed(1),pct:'',label:'关键词分',detail:'BM25'};
+  return {cls:'',num:'—',pct:'',label:'匹配度',detail:''};
+}
+function _searchTerms(){
+  const raw=String(SEARCH_QUERY||'').trim();
+  if(!raw)return [];
+  const base=raw.split(/[\s,，。；;、/|]+/).filter(x=>x.length>=2);
+  const terms=new Set();
+  base.forEach(t=>{
+    terms.add(t);
+    if(/[\u3400-\u9fff]/.test(t)&&t.length>2){
+      for(let i=0;i<t.length-1;i++)terms.add(t.slice(i,i+2));
+    }
+  });
+  return [...terms].filter(x=>x.length>=2).sort((a,b)=>b.length-a.length);
+}
+function _searchHighlight(text){
+  const s=String(text||'');
+  const terms=_searchTerms();
+  if(!terms.length)return esc(s);
+  const re=new RegExp('('+terms.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','gi');
+  return s.split(re).map((part,i)=>i%2?`<mark class="result-mark">${esc(part)}</mark>`:esc(part)).join('');
+}
+function _searchModeLabel(mode){
+  if(mode==='hybrid')return '混合检索';
+  if(mode==='vector')return '向量检索';
+  return '语义检索';
+}
+function renderSearchScopes(){
+  const counts={all:SEARCH_RESULTS.length,doc:0,conv:0,work:0};
+  SEARCH_RESULTS.forEach(r=>{const k=_resultScope(r);if(counts[k]!==undefined)counts[k]++;});
+  document.querySelectorAll('#searchFilters [data-scope]').forEach(btn=>{
+    const k=btn.dataset.scope;
+    btn.classList.toggle('active',k===SEARCH_SCOPE);
+    btn.setAttribute('aria-pressed',k===SEARCH_SCOPE?'true':'false');
+    const n=btn.querySelector('.n');if(n)n.textContent=SEARCH_QUERY?String(counts[k]||0):'—';
+  });
+  const cur=$('searchScopeCurrent');if(cur)cur.textContent=SEARCH_SCOPES[SEARCH_SCOPE]||'全部';
+}
+function toggleSearchFilters(force){
+  const panel=$('searchFilters'),btn=$('searchFilterToggle');if(!panel||!btn)return;
+  const open=force===undefined?!panel.classList.contains('open'):!!force;
+  panel.classList.toggle('open',open);
+  btn.setAttribute('aria-expanded',open?'true':'false');
+  if(open){const first=panel.querySelector('.search-scope.active');if(first)setTimeout(()=>first.focus({preventScroll:true}),50);}
+}
+function setSearchScope(k){
+  if(!SEARCH_SCOPES[k])return;
+  SEARCH_SCOPE=k;
+  renderSearchScopes();
+  renderSearchResults();
+  if(window.innerWidth<=1180)toggleSearchFilters(false);
+}
+function _resultCard(r,i){
+  const source=String(r.source||'未知来源');
+  const parts=source.split('/');
+  const name=parts.pop()||source;
+  const dir=parts.join('/');
+  const scope=_resultScope(r);
+  const m=_resultMatch(r);
+  const score=m.hit
+    ? `<div class="result-match exact"><div class="rm-hit">${esc(m.hit)}</div>${m.detail?`<div class="rm-detail">${esc(m.detail)}</div>`:''}</div>`
+    : `<div class="result-match"><div><span class="rm-num">${esc(m.num)}</span><span class="rm-pct">${esc(m.pct)}</span></div><div class="rm-label">${esc(m.label)}</div>${m.detail?`<div class="rm-detail">${esc(m.detail)}</div>`:''}</div>`;
+  return `<article class="result-card" data-scope="${scope}">
+    <header class="result-hd">
+      <div class="result-id">
+        <span class="result-type">${esc(SEARCH_SCOPES[scope]||'私有文档')}</span>
+        <div class="result-name" title="${esc(source)}">${esc(name)}</div>
+        ${dir?`<div class="result-path" title="${esc(source)}">${esc(dir)}</div>`:''}
+      </div>
+      ${score}
+    </header>
+    <blockquote class="result-ev">
+      <span class="result-ev-label">证据摘录</span>
+      <div class="result-text">${_searchHighlight((r.text||'').slice(0,600))}</div>
+    </blockquote>
+    ${_resultActions(r,i)}
+  </article>`;
+}
+function _searchRows(){
+  return SEARCH_RESULTS.map((r,i)=>({r,i})).filter(({r})=>SEARCH_SCOPE==='all'||_resultScope(r)===SEARCH_SCOPE);
+}
+function renderSearchResults(){
+  const box=$('sres');if(!box)return;
+  if(!SEARCH_QUERY){
+    box.innerHTML='<div class="search-intro"><span class="search-intro-ic" aria-hidden="true">⌕</span><div><b>把问题换成证据</b><p>输入问题或关键词，按语义相关度返回原文片段、来源文档和匹配度；找到的片段可以直接发给智能写作。</p></div></div>';
+    return;
+  }
+  if(!SEARCH_RESULTS.length){
+    box.innerHTML=`<div class="search-empty"><span class="ico">⌕</span>${esc(SEARCH_REASON||'没有找到相关内容')}<div class="search-empty-hint">可以换一个说法，或去掉限定词再试一次。</div></div>`;
+    return;
+  }
+  const rows=_searchRows();
+  if(!rows.length){
+    const scope=SEARCH_SCOPES[SEARCH_SCOPE]||'当前来源';
+    box.innerHTML=`<div class="search-empty"><span class="ico">⌕</span>本次检索结果里没有「${esc(scope)}」来源<div class="search-empty-hint">共 ${SEARCH_RESULTS.length} 条结果，换一个来源，或查看全部结果。</div><button class="btn sm" onclick="setSearchScope('all')">查看全部结果</button></div>`;
+    return;
+  }
+  const scopeNote=SEARCH_SCOPE==='all'?'':' · '+esc(SEARCH_SCOPES[SEARCH_SCOPE]||'');
+  const summary=`<div class="search-summary"><span><b>${rows.length}</b>${SEARCH_SCOPE==='all'?'':' / '+SEARCH_RESULTS.length} 条结果${scopeNote}</span><span>${esc(_searchModeLabel(SEARCH_MODE))}${SEARCH_ELAPSED?` · ${SEARCH_ELAPSED}ms`:''}</span></div>`;
+  box.innerHTML=summary+rows.map(({r,i})=>_resultCard(r,i)).join('');
 }
 function _resultActions(r,i){
   const src=String(r.source||'');
   const canLocate=src&&!src.startsWith('对话/')&&!src.startsWith('素材与成稿/');
-  return `<div class="result-acts" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">
+  return `<div class="result-acts">
     <button class="btn sm" onclick="openSearchSource(${i})">打开原文</button>
     ${canLocate?`<button class="btn sm" onclick="locateSearchResult(${i})">定位文档</button>`:''}
     <button class="btn sm primary" onclick="searchToAgent(${i})">发给智能写作</button>
-    ${r.exact?'<span class="lib-pill">原文命中</span>':''}
   </div>`;
 }
 function openSearchSource(i){
@@ -9131,15 +9282,24 @@ function searchToAgent(i){
 async function doSearch(){
   const q=$('q').value.trim();
   const box=$('sres');
-  if(!q){box.innerHTML='<div class="empty"><span class="ico">⌕</span>请输入问题或关键词；也可以点上面的示例开始。</div>';return;}
+  if(!q){SEARCH_RESULTS=[];SEARCH_QUERY='';SEARCH_REASON='';renderSearchScopes();renderSearchResults();return;}
   box.innerHTML='<div class="loading"><span class="spinner"></span>混合检索中...</div>';
   try{
-    const d=await api('/api/search?q='+encodeURIComponent(q)+'&k=10');
-    const rs=d.results||[];SEARCH_RESULTS=rs;
-    if(!rs.length){box.innerHTML='<div class="empty"><span class="ico">⌕</span>'+esc(d.reason||'没有找到相关内容')+'</div>';return;}
-    rememberSearch(q);
-    box.innerHTML=rs.map((r,i)=>`<div class="result-card"><div class="result-hd"><span class="result-src" title="${esc(r.source||'')}">${esc(r.source||'未知来源')}</span><span class="result-score">${_resultSim(r)}</span></div><div class="result-text">${esc((r.text||'').slice(0,600))}</div>${_resultActions(r,i)}</div>`).join('')+`<div style="text-align:center;color:var(--dim2);padding:12px;font-size:10.5px">${rs.length} 条结果 · ${d.elapsed_ms}ms · ${d.mode||'hybrid'}</div>`;
-  }catch(e){box.innerHTML=`<div class="empty" style="color:var(--red)">检索失败：${esc(e.message)}</div>`;}
+    const d=await api('/api/search?q='+encodeURIComponent(q)+'&k=20');
+    const rs=d.results||[];
+    SEARCH_RESULTS=rs;
+    SEARCH_QUERY=q;
+    SEARCH_MODE=d.mode||'';
+    SEARCH_ELAPSED=Number(d.elapsed_ms)||0;
+    SEARCH_REASON=d.reason||'';
+    if(rs.length)rememberSearch(q);
+    renderSearchScopes();
+    renderSearchResults();
+  }catch(e){
+    SEARCH_RESULTS=[];SEARCH_QUERY=q;SEARCH_REASON='';
+    renderSearchScopes();
+    box.innerHTML=`<div class="search-empty" style="color:var(--lt-red)"><span class="ico">⌕</span>检索失败：${esc(e.message)}</div>`;
+  }
 }
 
 /* =====================================================================
@@ -9174,7 +9334,7 @@ function openDonate(){
   openModal('❤ 支持这个项目', body, []);
 }
 
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeGraphDetail();closeOut();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeGraphDetail();closeOut();toggleSearchFilters(false);}});
 
 /* =====================================================================
    启动 & 时钟
@@ -9192,7 +9352,7 @@ setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='wiki'&&!WLIB.key)loadLibra
    以前不管落在哪一页都同时拉 dashboard/ingest/libraries/agent 四组接口（约 20 次请求），
    首页还 3 秒轮询 stats —— 直接把 /api/stats 打成热点（2026-12-15 审计 UI-23）。 */
 loadStats();
-try{renderSearchHist();}catch(e){}
+try{renderSearchHist();renderSearchScopes();renderSearchResults();}catch(e){}
 async function loadConfigForAgent(){try{const c=await api('/api/config');APP_CFG=c;applyGraphConfig(c);if(CURRENT_PAGE==='graph')syncGraphPoll();setText('agentModel',c.ai?.model||'deepseek-v4-flash');}catch(e){}}
 setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadStats();},10000);
 setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadIngestProgress();},10000);
