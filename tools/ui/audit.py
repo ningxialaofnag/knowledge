@@ -26,9 +26,9 @@ BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 OUT = os.path.join(BASE, 'docs/shots/ui-audit')
 URL = 'http://127.0.0.1:8765/'
 
-PAGES = [('dash', '知识概览'), ('agent', '智能对话'), ('search', '语义检索'), ('docs', '文档管理'),
-         ('wiki', 'Wiki知识库'), ('nebula', '知识图谱'), ('graph', '星云图'), ('extlib', '外部采集库'),
-         ('eval', '评估与优化'), ('conv', '对话记录'), ('settings', '系统设置'), ('nexus', '云图独立页')]
+PAGES = [('dash', '知识概览'), ('agent', '智能写作'), ('search', '语义检索'), ('docs', '文档管理'),
+         ('wiki', 'Wiki知识'), ('nebula', '知识图谱'), ('graph', '星云图'), ('extlib', '外部采集库'),
+         ('eval', '评估优化'), ('conv', '对话记录'), ('settings', '系统设置'), ('nexus', '云图独立页')]
 
 # 新版云图（/nebula/nexus）：独立页，不进 SPA。查三件事：
 # 1) 卡片有没有被顶出屏幕（上/下越界）
