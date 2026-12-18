@@ -1682,7 +1682,9 @@ document.addEventListener('drop', e => {
 })();
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && anySheetOpen()){ closeSheet('sk'); closeSheet('help'); closeSheet('mat'); }
+  if (e.key !== 'Escape') return;
+  if (anySheetOpen()){ closeSheet('sk'); closeSheet('help'); closeSheet('mat'); return; }
+  if ($('#side')?.classList.contains('on')) closeSide();
 });
 
 // 首次使用指路：模型服务 / 知识库是否有资料 / 入库是否完成。
