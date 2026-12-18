@@ -1637,6 +1637,11 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
 @media (max-width:900px){body.graph-page #nebulaFrame{height:calc(100vh - 54px);height:calc(100dvh - 54px)}}
 @media (max-height:480px){body.graph-page #nebulaFrame{height:calc(100vh - 46px);height:calc(100dvh - 46px)}}
 
+/* 智能写作接入主站统一外壳（P2-T2）：iframe 占满顶栏以下全部高度，外壳/菜单/任务栏由主站负责 */
+body.agent-page .content{padding:0;overflow:hidden}
+body.agent-page #v-agent{height:100%}
+#agentFrame{display:block;width:100%;height:100%;min-height:0;border:0;border-radius:0;background:#F3F0E9}
+
 /* =====================================================================
    C4 · 交互反馈：快速跳转、禁用态、按压与焦点
    ===================================================================== */
@@ -1719,7 +1724,7 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
     </div>
     <nav class="nav" aria-label="知识中枢菜单">
       <div class="nav-group">工作台</div>
-      <button type="button" class="nav-item primary" data-page="agent" onclick="location.href=KB_BASE+'/agent'" aria-label="智能写作" title="智能写作 / 智能助手：问答、放素材、写文件都在这一个对话里（带技能，能读写 Word/PPT/Excel）"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pen"></use></svg></span><span class="nav-label">智能写作</span></button>
+      <button type="button" class="nav-item primary" data-page="agent" onclick="go('agent',this)" aria-label="智能写作" title="智能写作 / 智能助手：问答、放素材、写文件都在这一个对话里（带技能，能读写 Word/PPT/Excel）"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pen"></use></svg></span><span class="nav-label">智能写作</span></button>
       <div class="nav-group">知识</div>
       <button type="button" class="nav-item" data-page="dash" onclick="go('dash',this)" aria-label="知识概览" title="知识概览：入库进度、文档与知识块数量、知识库健康度"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"></use></svg></span><span class="nav-label">知识概览</span></button>
       <button type="button" class="nav-item" data-page="search" onclick="go('search',this)" aria-label="语义检索" title="语义检索"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></span><span class="nav-label">语义检索</span></button>
@@ -2074,92 +2079,11 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
         </div>
       </section>
 
-      <!-- ============================================================ 5. 智能写作（原 Agent 知识问答；侧栏第一项，也是默认落地页） -->
-      <section class="view active" id="v-agent">
-        <div class="agent-layout">
-          <div class="card agent-side" id="agentSide">
-            <div class="agent-side-hd">
-              <h3><span>历史对话</span><span style="display:flex;gap:6px;align-items:center"><button class="btn sm" onclick="newAgentChat()">＋ 新对话</button><button class="ap-close" onclick="closeAgentPanels()" title="返回对话">← 返回</button></span></h3>
-            </div>
-            <div class="agent-hist" id="agentHist"></div>
-            <div class="agent-archive-hd">对话归档</div>
-            <div style="max-height:190px;overflow-y:auto" id="agentArchive"></div>
-            <div class="ap-ft"><span class="ap-ft-h">点历史项回看原问答</span><button class="btn primary sm" onclick="closeAgentPanels()">← 返回对话</button></div>
-          </div>
-          <div class="card agent-main">
-            <div class="agent-main-hd">
-              <div class="avatar" style="width:27px;height:27px;border-radius:8px;background:rgba(228,191,116,.16);color:var(--cyan);display:flex;align-items:center;justify-content:center;font-size:13px">✦</div>
-              <h3>智能写作</h3>
-              <span class="badge">证据驱动</span>
-              <button class="btn sm agent-panel-btn" onclick="toggleAgentPanel('side')" title="历史对话">☰ 历史</button>
-              <button class="btn sm agent-panel-btn" onclick="toggleAgentPanel('right')" title="资料提供区与证据工作区">▤ 资料<b id="pmCountM">0</b></button>
-              <div class="agent-tabs"><button class="atab active" data-amode="answer" onclick="setAgentMode('answer',this)">问答</button><button class="atab" data-amode="materials" onclick="setAgentMode('materials',this)">素材汇编</button></div><button class="btn sm" style="margin-left:auto" onclick="location.href=KB_BASE+'/agent'" title="工具版智能体：能读文件、写 Word/PPT/Excel，按技能干活（在当前页打开，不弹新窗口——远程/内嵌打开新窗口会报错）">✦ 办公智能体（带技能）</button><button class="btn sm wf-btn" onclick="openWorkflow()">◇ 工作流程</button><span style="font-size:9.5px;color:var(--dim2)" id="agentModel">deepseek-v4-flash</span>
-            </div>
-            <div class="agent-chat" id="agentChat">
-              <div class="agent-welcome">
-                <div class="big-ico">✦</div>
-                <h3>它能帮你做什么</h3>
-                <p class="wl-lead">只依据知识库和你给的材料作答：每条结论标出处 [1][2]，查不到就说查不到。</p>
-                <div class="wl-grid">
-                  <div class="wl-card"><b>① 问清楚</b><span>条款、数据、进度，逐条标引用。</span></div>
-                  <div class="wl-card"><b>② 写出来</b><span>通知、方案、纪要，六步流水线出四件交付物。</span></div>
-                  <div class="wl-card"><b>③ 修改润色</b><span>贴稿说「改一遍 / 压到 800 字」，保留原意。</span></div>
-                  <div class="wl-card"><b>④ 综合成文</b><span>多份材料一起给，合成一份，你的材料优先。</span></div>
-                </div>
-                <div class="wl-add"><button class="btn sm" onclick="openMaterialsPanel()">＋ 上传材料 / 粘贴文字</button><span>放进「资料提供区」，提问时优先引用、编号排最前</span></div>
-                <div class="sugg">
-                  <button onclick="askSuggested('全量数据贯通项目的技术要求有哪些？')">问：全量数据贯通的技术要求</button>
-                  <button onclick="askSuggested('网络安全和信息化项目如何审批备案？')">问：信息化项目审批流程</button>
-                  <button onclick="askSuggested('写一份关于加强项目档案管理的通知')">写：加强档案管理的通知</button>
-                  <button onclick="openWorkflow()">看它的工作流程</button>
-                </div>
-              </div>
-            </div>
-            <div class="agent-flow" id="agentFlow" style="display:none"></div>
-            <div class="agent-input-wrap">
-              <div class="agent-filters" id="agentFilters"><span class="flabel">检索范围</span><button class="fchip active" data-ext="" onclick="toggleAgentFilter(this)">全部</button><button class="fchip" data-ext="docx" onclick="toggleAgentFilter(this)">Word</button><button class="fchip" data-ext="pdf" onclick="toggleAgentFilter(this)">PDF</button><button class="fchip" data-ext="pptx" onclick="toggleAgentFilter(this)">PPT</button><button class="fchip" data-ext="xlsx" onclick="toggleAgentFilter(this)">Excel</button></div><div class="agent-attach-strip" id="agentAttachStrip" style="display:none"></div>
-              <div class="agent-input-row">
-                <button class="attach-btn" id="agentAttachBtn" onclick="agentAttach()" title="添加材料：上传附件或粘贴文字，提问时优先引用">＋<span class="ab-txt">附件</span><b id="pmCountA" style="display:none"></b></button>
-                <input class="input" id="agentQ" placeholder="输入问题，Enter 发送..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();askAgent()}">
-                <button class="btn primary" id="agentSend" onclick="askAgent()">提问</button>
-              </div>
-              <div class="agent-hint"><span>回答将附带原文证据与匹配度</span><span id="agentElapsed"></span></div>
-            </div>
-          </div>
-          <div class="agent-right" id="agentRight">
-            <div class="ap-hd">资料提供区 · 证据<button class="ap-close" onclick="closeAgentPanels()" title="返回对话">← 返回对话</button></div>
-            <div class="ap-scroll">
-            <div class="card agent-give">
-              <div class="agent-give-hd">
-                <h3>资料提供区</h3>
-                <span class="tag" id="pmCount">0 份</span>
-                <button class="pm-arch-btn" style="margin-left:auto" onclick="pmToggleArchive()">档案 <b id="pmArchCount">0</b></button>
-              </div>
-              <div class="pm-body" id="pmBody">
-                <div class="pm-drop" id="pmDrop" onclick="$('pmFile').click()"
-                     ondragover="pmDrag(event,true)" ondragleave="pmDrag(event,false)" ondrop="pmDropFile(event)">
-                  <div class="pm-dt">⇪ 拖文件到这里，或点击选择</div>
-                  <div class="pm-ds">docx · pdf · xlsx · pptx · txt · md · csv（单份 20MB）</div>
-                </div>
-                <input type="file" id="pmFile" multiple style="display:none" onchange="pmUpload(this.files)" accept=".docx,.pdf,.pptx,.xlsx,.txt,.md,.markdown,.csv">
-                <textarea class="pm-ta" id="pmText" placeholder="材料粘贴进来：会议记录、上级通知、初稿、表格数据…（Ctrl+Enter 添加）" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();pmAddText()}"></textarea>
-                <div class="pm-actions">
-                  <button class="btn sm primary" onclick="pmAddText()">＋ 添加</button>
-                  <span class="pm-tip">自动起名、自动存档，可以一直往里加</span>
-                </div>
-                <div class="pm-list" id="pmList"></div>
-                <div class="pm-arch" id="pmArch" style="display:none"></div>
-              </div>
-              <div class="pm-foot" id="pmFoot">已存入资料档案，长期保留、可复用；问答/写作时编号排最前，不混进文档库检索。</div>
-            </div>
-            <div class="card agent-ev">
-              <div class="agent-ev-hd"><h3>证据工作区</h3><span class="tag" id="evCount">0 条</span></div>
-              <div class="ev-list" id="evList"><div class="empty" style="padding:30px 12px"><span class="ico">⌕</span>提问后这里会显示引用原文、来源与匹配度</div></div>
-            </div>
-            </div>
-            <div class="ap-ft"><span class="ap-ft-h">材料已存档，随时可回对话</span><button class="btn primary sm" onclick="closeAgentPanels()">← 返回对话</button></div>
-          </div>
-        </div>
+      <!-- ============================================================ 5. 智能写作（P2-T2：主站统一外壳 + 对话 iframe）
+           外壳/菜单/顶栏由主站负责；iframe 内是 /agent?embed=1 的对话区与页内会话历史栏。
+           不再把旧问答页翻出来，也不在 iframe 里重复一套品牌/侧栏/菜单。 -->
+      <section class="view" id="v-agent">
+        <iframe id="agentFrame" src="about:blank" title="智能写作" loading="eager"></iframe>
       </section>
 
       <!-- ============================================================ 6. 评估优化 -->
@@ -2842,12 +2766,10 @@ function go(id,el){
   /* 知识图谱已整体换成平面图（/nebula）：站内旧的 3D 图谱页不再渲染，
      任何调用 go('graph') 的地方都整页换过去，旧页代码留着但进不来 */
   if(id==='graph'){ location.replace(KB_ROOT+'nebula'); return; }
-  /* 旧的「智能写作」页已并入 /agent（一个对话窗口）：任何还调用 go('agent') 的
-     老代码/老标签页都整页换过去，别把已经废弃的页再翻出来 */
-  if(id==='agent'){ location.replace(KB_ROOT+'agent'); return; }
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.body.classList.toggle('graph-page',id==='nebula');
+  document.body.classList.toggle('agent-page',id==='agent');
   const view=$('v-'+id);if(!view)return;
   view.classList.add('active');
   if(el&&el.classList)el.classList.add('active');
@@ -2870,7 +2792,7 @@ function go(id,el){
     if(!GDATA||changed)loadGraph(true);
     else if(GG){graphFitHeight();resizeGraph();graphFit();}
   },80);}
-  if(id==='agent'){loadAgentUI();}
+  if(id==='agent'){const f=$('agentFrame');if(f&&f.src.indexOf('embed=1')<0)f.src=KB_ROOT+'agent?embed=1';}
   if(id==='eval')loadEval();
   if(id==='settings'){setSubOpen(true);setSec(SET_SEC,0);loadSettings();}
   if(id==='conv')loadConvPage();
@@ -2879,6 +2801,7 @@ function go(id,el){
 function refreshPage(){
   const id=CURRENT_PAGE;
   if(id==='dash'){loadStats();loadDashboard();loadIngestProgress();}
+  else if(id==='agent'){const f=$('agentFrame');if(f&&f.contentWindow)f.contentWindow.location.reload();}
   else if(id==='docs')fsEnsure();
   else if(id==='wiki'){loadLibraries();if(WLIB.key)openLib(WLIB.key);}
   else if(id==='graph'){api('/api/config').then(c=>{APP_CFG=c;applyGraphConfig(c);syncGraphPoll();loadGraph(true);}).catch(()=>loadGraph(true));}
@@ -9187,7 +9110,9 @@ function searchToAgent(i){
   const r=SEARCH_RESULTS[i];if(!r)return;
   const prompt='请基于下面这段检索到的资料继续处理；如果要引用，请保留来源。\n\n来源：'+(r.source||'')+'\n\n'+(r.text||'').slice(0,1500);
   try{sessionStorage.setItem('kb_agent_prompt',prompt);}catch(e){}
-  location.href=KB_ROOT+'agent';
+  /* 智能写作已在主站外壳里：切到智能写作页并让 iframe 重新载入，把它带进输入框 */
+  const f=$('agentFrame'); if(f) f.src=KB_ROOT+'agent?embed=1&t='+Date.now();
+  go('agent',document.querySelector('.nav-item[data-page="agent"]'));
 }
 async function doSearch(){
   const q=$('q').value.trim();
@@ -9265,14 +9190,15 @@ setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadDoctor();},60000
   try{
     var sp=new URLSearchParams(location.search);
     var q=sp.get('page')||location.hash.replace(/^#/,'');
+    /* P2-T2：/agent 直接访问由服务端转到 /?page=agent；这里再兼容一次子路径/旧缓存。
+       ?page=agent 现在就是主站外壳里的智能写作，不再整页跳独立页。 */
+    if(!q&&/\/agent\/?$/.test(location.pathname)) q='agent';
     /* 旧图谱入口收口：站内 ?page=graph（GLM 那版 3D 图谱）已被 /nebula 取代，
        旧标签页/书签走这条路时直接换到星座页，不再把旧页翻出来 */
     if(q==='graph'){ location.replace(KB_ROOT+'nebula'); return; }
     /* 2026-12-15（B9）：?page=nexus 是旧书签/分享链接，之前没有这个页名，
        会落到「未识别 → /agent」；现在直接落到星云独立页。 */
     if(q==='nexus'){ location.replace(KB_ROOT+'nebula/nexus'); return; }
-    /* 旧的「智能写作」页已并入 /agent（一个对话窗口）：旧书签进来直接换过去 */
-    if(q==='agent'){ location.replace(KB_ROOT+'agent'); return; }
     var src=sp.get('source')||'';
     if(q==='conv'&&src&&['doubao','babi','dsh','other'].indexOf(src)>=0) CONV_SRC=src;
     var qq=sp.get('q')||'';
@@ -9292,10 +9218,12 @@ setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadDoctor();},60000
         if(t&&t.scrollIntoView) t.scrollIntoView({block:'start'});
       },350);
     },0);
-    /* 没带 ?page / #页名 时直接进唯一的对话窗口 /agent。
-       2026-12-12：用户要求「两个窗口合成一个」，对话（问答/素材/写作/出文件）只剩这一处；
-       知识概览等页面走 /?page=dash 这类直达，菜单也都在。 */
-    else location.replace(KB_ROOT+'agent');
+    /* 没带 ?page / #页名 时落到新外壳里的智能写作（默认落点），URL 归一成 ?page=agent，
+       不再整页换到独立 /agent。知识概览等页面走 /?page=dash 这类直达，菜单也都在。 */
+    else {
+      try{history.replaceState(null,'',KB_ROOT+'?page=agent');}catch(e){}
+      setTimeout(function(){go('agent',document.querySelector('.nav-item[data-page="agent"]'));},0);
+    }
   }catch(e){}
 })();
 </script>
@@ -9378,7 +9306,7 @@ window.addEventListener('resize',function(){if(window.innerWidth>900){closeSide(
 (function(){
   const CMDS=[
     {k:'dash',ic:'◈',t:'知识概览',s:'入库进度 · 文档/知识块 · 系统体检',keys:'dash overview 概览 首页'},
-    {k:'agent',ic:'✦',t:'智能写作 / 办公助手',s:'对话 · 素材 · 写作 · 出文件',keys:'agent chat 写作 对话 助手 办公',href:true},
+    {k:'agent',ic:'✦',t:'智能写作 / 办公助手',s:'对话 · 素材 · 写作 · 出文件',keys:'agent chat 写作 对话 助手 办公'},
     {k:'search',ic:'⌕',t:'语义检索',s:'向量 + BM25，查原文片段',keys:'search 检索 搜索'},
     {k:'docs',ic:'▤',t:'文档管理',s:'上传 / 同步 / 下架 / 入库状态',keys:'docs 文档 文件 上传'},
     {k:'wiki',ic:'▥',t:'Wiki知识',s:'私有 / 标准 / 文献 / 对话库',keys:'wiki 知识库 页面'},
@@ -9396,7 +9324,6 @@ window.addEventListener('resize',function(){if(window.innerWidth>900){closeSide(
     closeCmdk();
     if(!c)return;
     if(c.run){c.run();return;}
-    if(c.href){location.href=KB_BASE+'/agent';return;}
     if(c.k==='nebula'){APP_NB_VIEW='graph';go('nebula',document.querySelector('.nav-item[data-page="nebula"]'));return;}
     if(c.k==='extlib'){openExtlib();return;}
     go(c.k,document.querySelector('.nav-item[data-page="'+c.k+'"]'));
