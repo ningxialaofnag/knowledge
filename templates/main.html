@@ -1704,6 +1704,7 @@ body.agent-page #v-agent{height:100%}
 <link rel="stylesheet" href="static/ui-v2/wiki.css?v=20261219a">
 <link rel="stylesheet" href="static/ui-v2/conv.css?v=20261219a">
 <link rel="stylesheet" href="static/ui-v2/eval.css?v=20261219b">
+<link rel="stylesheet" href="static/ui-v2/settings.css?v=20261219a">
 </head>
 <body>
 <svg class="ui-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -2228,6 +2229,9 @@ body.agent-page #v-agent{height:100%}
            ③ 每一节都要「一眼看懂」：标题一句话说清这节干什么，不常动的收进「高级」。
            面板顺序 ≠ 菜单顺序：DOM 顺序无所谓（只显示 .on 那一节），菜单顺序看 #setSubNav。 -->
       <section class="view" id="v-settings">
+        <div class="set-shell">
+          <aside class="set-toc" id="setToc" aria-label="系统设置分节导航"></aside>
+          <div class="set-main">
         <!-- 工具栏：只留保存/重载/最后保存；图例点开才看，平时不占视线 -->
         <div class="card settings-toolbar">
           <div class="st-left">
@@ -2606,6 +2610,8 @@ body.agent-page #v-agent{height:100%}
           <div class="ext-tabs" id="extTabs"></div>
           <div id="extBox"><div class="loading"><span class="spinner"></span>读取网络采集…</div></div>
         </div>
+          </div><!-- /set-main -->
+        </div><!-- /set-shell -->
       </section>
 
       <!-- ============================================================ 扩展：对话记录 -->
@@ -2810,8 +2816,15 @@ const SET_SECS=[['general','概览'],
   ['dirsync','目录同步'],['files','文件上传'],['collect','网络采集'],['convsync','对话记录'],
   ['model','模型服务'],['gen','生成设置'],['graph','知识图谱'],
   ['task','自动任务'],['skills','技能库'],['mobile','手机与配对'],['about','关于与版权']];
+/* 页内分节导航分组：与左侧菜单同一条数据流（总览 → 内容来源 → 知识生产 → 运行与接入）。
+   分节清单仍以 SET_SECS 为准，未来加节时未归组的分节会落到「其他」，不会丢。 */
+const SET_GROUPS=[['总览',['general']],
+  ['内容来源',['dirsync','files','collect','convsync']],
+  ['知识生产',['model','gen','graph']],
+  ['运行与接入',['task','skills','mobile','about']]];
 let SET_SEC='general', SET_SUB_OPEN=false;
 try{window.SET_SECS=SET_SECS;}catch(e){}   /* 巡检工具要从外面读分项清单 */
+try{window.SET_GROUPS=SET_GROUPS;}catch(e){}
 try{
   SET_SEC=localStorage.getItem('kb_set_sec')||'general';
   SET_SUB_OPEN=localStorage.getItem('kb_set_sub')==='1';
@@ -2839,7 +2852,39 @@ function settingsNav(){
 }
 function renderSetMobileNav(){
   const box=$('setMobileNav');if(!box)return;
-  box.innerHTML=SET_SECS.map(([k,n])=>`<button class="set-mnav-item ${k===SET_SEC?'active':''}" onclick="setSec('${k}',1)">${esc(n)}</button>`).join('');
+  box.innerHTML=SET_SECS.map(([k,n])=>`<button type="button" class="set-mnav-item ${k===SET_SEC?'active':''}" data-sec="${k}" onclick="setSec('${k}',1)"${k===SET_SEC?' aria-current="true"':''}>${esc(n)}</button>`).join('');
+  /* 当前分节自动滚到横条中间，手机上不用自己找 */
+  const act=box.querySelector('.set-mnav-item.active');
+  if(act){
+    const r=act.getBoundingClientRect(),br=box.getBoundingClientRect();
+    if(br.width&&r.width)box.scrollLeft+=r.left-br.left-(br.width-r.width)/2;
+  }
+}
+/* 桌面页内分节导航：左栏固定在内容区（#v-settings 内），与右侧设置内容组成双栏 */
+function renderSetToc(){
+  const box=$('setToc');if(!box)return;
+  const names=Object.fromEntries(SET_SECS),seen=new Set();
+  const item=k=>`<button type="button" class="set-toc-item${k===SET_SEC?' active':''}" data-sec="${k}" onclick="setSec('${k}',1)"${k===SET_SEC?' aria-current="true"':''}><span>${esc(names[k])}</span></button>`;
+  let html='<div class="set-toc-hd"><span class="set-toc-kicker">ON THIS PAGE</span><b>本页分节</b></div>';
+  SET_GROUPS.forEach(function(g){
+    const keys=(g[1]||[]).filter(k=>names[k]&&!seen.has(k));
+    (g[1]||[]).forEach(k=>seen.add(k));
+    if(!keys.length)return;
+    html+='<div class="set-toc-grp">'+esc(g[0])+'</div>'+keys.map(item).join('');
+  });
+  const rest=SET_SECS.map(x=>x[0]).filter(k=>!seen.has(k));
+  if(rest.length)html+='<div class="set-toc-grp">其他</div>'+rest.map(item).join('');
+  html+='<div class="set-toc-foot">'+SET_SECS.length+' 个分节 · 单项改完自动保存</div>';
+  box.innerHTML=html;
+}
+function syncSetToc(){
+  document.querySelectorAll('#setToc .set-toc-item').forEach(function(x){
+    const on=x.dataset.sec===SET_SEC;
+    x.classList.toggle('active',on);
+    if(on)x.setAttribute('aria-current','true');else x.removeAttribute('aria-current');
+  });
+  const act=document.querySelector('#setToc .set-toc-item.active');
+  if(act&&act.scrollIntoView&&CURRENT_PAGE==='settings')act.scrollIntoView({block:'nearest'});
 }
 /* 切到某一节：k = data-sec。expand=1 时顺手展开分项（点子项时用） */
 function setSec(k,expand){
@@ -2856,6 +2901,8 @@ function setSec(k,expand){
   const act=document.querySelector('#setSubNav .nav-sub-item.active');
   if(act&&act.scrollIntoView)act.scrollIntoView({block:'nearest'});
   renderSetMobileNav();
+  if($('setToc')&&!$('setToc').querySelector('.set-toc-item'))renderSetToc();
+  syncSetToc();
   const t=SET_SECS.filter(x=>x[0]===k)[0]||SET_SECS[0];
   const ps=$('pageSub'); if(ps)ps.textContent=t[1];
   const ca=$('contentArea'); if(ca)ca.scrollTop=0;

@@ -169,7 +169,9 @@ def main() -> int:
         check('1024 分组文字隐藏', not s['groups'], str(s['groups']))
         check('1024 九个入口仍有可访问名称', [x['label'] for x in s['items']] == EXPECTED, str([x['label'] for x in s['items']]))
         check('1024 文字标签视觉隐藏', info(pg, "() => [...document.querySelectorAll('.side .nav-label')].every(e => getComputedStyle(e).display === 'none')"))
-        check('1024 设置页内分节条补位', info(pg, "() => getComputedStyle(document.querySelector('#setMobileNav')).display === 'flex' && document.querySelectorAll('#setMobileNav .set-mnav-item').length === 12"))
+        # P4-T6：设置页有自己的页内双栏分节导航后，1024 桌面用左栏（不再用横向分节条补位）；
+        # 12 个分节仍全部在场，手机横向条在 ≤900、由 settings_check.py 覆盖。
+        check('1024 设置页内分节导航补位', info(pg, "() => { const toc=document.querySelector('#setToc'), m=document.querySelector('#setMobileNav'); return !!toc && getComputedStyle(toc).display !== 'none' && toc.querySelectorAll('.set-toc-item').length === 12 && m && getComputedStyle(m).display === 'none'; }"))
         check('1024 顶栏 62px', s['topH'] == 62, str(s['topH']))
         check('1024 无横向溢出', s['overflow'] <= 0, str(s['overflow']))
         check('1024 控制台无报错', not errs, str(errs[:3]))
