@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""P1.5 浅色内容层断言：主站所有非图谱页面保持浅色，图谱保持深色，菜单状态一致。
+
+用法:
+    ./venv/bin/python tools/ui/theme_check.py
+前置: 服务在 127.0.0.1:8765 上跑着；改完先提交再 ./restart_app.sh。
+"""
+from __future__ import annotations
+
+import os
+import sys
+
+from playwright.sync_api import sync_playwright
+
+BASE = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765')
+PAGES = ['dash', 'agent', 'docs', 'wiki', 'conv', 'eval', 'search', 'settings', 'extlib']
+SIZES = [(1440, 900), (1024, 768), (390, 844)]
+FAILS: list[str] = []
+
+
+def check(name: str, ok: bool, detail: str = '') -> None:
+    print(('  ok   ' if ok else '  FAIL ') + name + ('' if ok else f'  {detail}'))
+    if not ok:
+        FAILS.append(name)
+
+
+def _chromium() -> str:
+    cands = [
+        os.environ.get('KB_CHROMIUM'),
+        '/usr/bin/chromium',
+        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    ]
+    return next((c for c in cands if c and os.path.exists(c)), '/usr/bin/chromium')
+
+
+# 只看可见、面积够大的“表面”；深色主按钮是设计里的唯一例外。
+SURFACES = r"""() => {
+  const out = [];
+  for (const e of document.querySelectorAll('.content *')) {
+    if (e.closest('.side') || e.closest('.topbar') || e.closest('iframe')) continue;
+    if (!e.getClientRects().length) continue;
+    const cs = getComputedStyle(e);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width * r.height < 2500) continue;
+    const m = cs.backgroundColor.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+    if (!m) continue;
+    const a = m[4] === undefined ? 1 : +m[4];
+    const lum = (+m[1] * .2126 + +m[2] * .7152 + +m[3] * .0722) / 255;
+    if (a > .5 && lum < .35 && !e.classList.contains('primary')) {
+      out.push((e.tagName + '.' + (e.className || '').toString().slice(0, 60)));
+    }
+  }
+  return [...new Set(out)].slice(0, 8);
+}"""
+
+STANDALONE = r"""() => {
+  const out = [];
+  for (const e of document.querySelectorAll('body *')) {
+    if (!e.getClientRects().length) continue;
+    const cs = getComputedStyle(e);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width * r.height < 2500) continue;
+    const m = cs.backgroundColor.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+    let dark = false;
+    if (m) {
+      const a = m[4] === undefined ? 1 : +m[4];
+      const lum = (+m[1] * .2126 + +m[2] * .7152 + +m[3] * .0722) / 255;
+      if (a > .5 && lum < .35) dark = true;
+    }
+    const bi = cs.backgroundImage;
+    if (bi && /rgba?\(/.test(bi)) {
+      for (const s of (bi.match(/rgba?\([^)]+\)/g) || [])) {
+        const q = s.match(/(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/);
+        if (q && (+q[1] + +q[2] + +q[3]) / 3 < 70 && (q[4] === undefined || +q[4] > .5)) dark = true;
+      }
+    }
+    if (dark && !e.classList.contains('primary') && e.id !== 'sendBtn') {
+      out.push(e.tagName + '.' + (e.className || '').toString().slice(0, 60) + '#' + e.id);
+    }
+  }
+  return [...new Set(out)].slice(0, 8);
+}"""
+
+STATE = r"""() => ({
+  view: (document.querySelector('.view.active') || {}).id || '',
+  graph: document.body.classList.contains('graph-page'),
+  bodyBg: getComputedStyle(document.body).backgroundColor,
+  sideBg: getComputedStyle(document.querySelector('.side')).backgroundColor,
+  sideW: Math.round(document.querySelector('.side').getBoundingClientRect().width),
+  bg: (document.querySelector('#contentArea') || {}).id ? getComputedStyle(document.querySelector('#contentArea')).backgroundColor : '',
+  frame: !!document.querySelector('#nebulaFrame') && getComputedStyle(document.querySelector('#nebulaFrame')).display !== 'none',
+  overflow: document.documentElement.scrollWidth - innerWidth,
+})"""
+
+
+def main() -> int:
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=_chromium(), args=['--no-sandbox', '--disable-dev-shm-usage'])
+
+        for w, h in SIZES:
+            print(f'== {w}x{h} ==')
+            ctx = browser.new_context(viewport={'width': w, 'height': h})
+            pg = ctx.new_page()
+            errs: list[str] = []
+            pg.on('console', lambda m: errs.append(m.text[:160]) if m.type == 'error' else None)
+            pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)[:160]))
+
+            for name in PAGES:
+                errs.clear()
+                pg.goto(f'{BASE}/?page={name}', wait_until='domcontentloaded', timeout=90000)
+                pg.wait_for_timeout(2800)
+                s = pg.evaluate(STATE)
+                dark = pg.evaluate(SURFACES)
+                check(f'{w} {name} 是浅色视图', s['view'] == 'v-' + name and not s['graph'], s['view'])
+                check(f'{w} {name} 无深色大块', not dark, str(dark))
+                check(f'{w} {name} 无控制台报错', not errs, '；'.join(errs[:3]))
+                check(f'{w} {name} 无横向溢出', s['overflow'] <= 1, str(s['overflow']))
+                if name == 'agent':
+                    # P2-T2：智能写作内容在 /agent?embed=1 的 iframe 里，浅色巡检必须进入 iframe 量，
+                    # 否则只看主站外壳会把深色内容漏过去。
+                    fr = None
+                    for _ in range(20):
+                        fr = pg.frame(url=lambda u: '/agent' in u and 'embed=1' in u)
+                        if fr:
+                            break
+                        pg.wait_for_timeout(200)
+                    check(f'{w} 智能写作 iframe 已加载', bool(fr))
+                    if fr:
+                        dark2 = fr.evaluate(STANDALONE)
+                        check(f'{w} 智能写作内容无深色大块', not dark2, str(dark2))
+                        check(f'{w} 智能写作内容无横向溢出',
+                              fr.evaluate('document.documentElement.scrollWidth - innerWidth') <= 1)
+                        check(f'{w} 智能写作内容处于嵌入模式',
+                              fr.evaluate("() => document.documentElement.classList.contains('embed')"))
+                    errs.clear()
+
+            # 独立页：智能写作内容页、/extlib（外部采集库）、/env（运行环境）
+            for path, label in [('/agent?embed=1', '智能写作内容'), ('/extlib', '外部采集库'), ('/env', '运行环境')]:
+                errs.clear()
+                pg.goto(BASE + path, wait_until='domcontentloaded', timeout=90000)
+                pg.wait_for_timeout(2800)
+                dark = pg.evaluate(STANDALONE)
+                check(f'{w} {label} 无深色大块', not dark, str(dark))
+                check(f'{w} {label} 无控制台报错', not errs, '；'.join(errs[:3]))
+                check(f'{w} {label} 无横向溢出', pg.evaluate('document.documentElement.scrollWidth - innerWidth') <= 1)
+
+            # 图谱必须仍然是深色内容 + 浅色外壳
+            errs.clear()
+            pg.goto(f'{BASE}/?page=nebula', wait_until='domcontentloaded', timeout=90000)
+            pg.wait_for_timeout(2800)
+            s = pg.evaluate(STATE)
+            check(f'{w} 图谱内容保持深色', s['graph'] and s['frame'] and s['bg'] == 'rgb(5, 4, 3)', str(s))
+            check(f'{w} 图谱外壳仍是浅色', s['sideBg'] == 'rgb(251, 250, 247)', s['sideBg'])
+
+            # 菜单：所有非主入口的 hover 必须同一种轻量蓝灰洗底，选中项悬停后保持暖米选中态
+            if w >= 1181:
+                errs.clear()
+                pg.goto(f'{BASE}/?page=dash', wait_until='domcontentloaded', timeout=90000)
+                pg.wait_for_timeout(2000)
+                labels = ['语义检索', '文档管理', 'Wiki知识', '知识图谱', '对话记录', '评估优化', '系统设置']
+                hover_bgs = set()
+                for label in labels:
+                    el = pg.query_selector(f'.side .nav-item[aria-label="{label}"]')
+                    if not el:
+                        hover_bgs.add('MISSING')
+                        continue
+                    el.hover()
+                    # 等背景过渡走完再比对；120ms 时还在过渡中，会读到 0.047/0.050 的中间值。
+                    pg.wait_for_timeout(320)
+                    hover_bgs.add(el.evaluate("e => getComputedStyle(e).backgroundColor"))
+                check('菜单 hover 统一', len(hover_bgs) == 1 and None not in hover_bgs,
+                      str(sorted(hover_bgs)))
+                active = pg.query_selector('.side .nav-item[aria-label="知识概览"]')
+                active.hover()
+                pg.wait_for_timeout(320)
+                active_bg = active.evaluate("e => getComputedStyle(e).backgroundColor")
+                marker = active.evaluate("e => getComputedStyle(e, '::before').display")
+                check('选中项悬停仍保持选中', active_bg == 'rgb(244, 239, 228)' and marker != 'none',
+                      f'{active_bg} marker={marker}')
+
+            ctx.close()
+        browser.close()
+
+    print(f'== THEME: {"OK" if not FAILS else "FAIL: " + str(len(FAILS))} ==')
+    return 0 if not FAILS else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

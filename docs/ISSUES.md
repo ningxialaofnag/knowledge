@@ -3,6 +3,32 @@
 > 规矩：发现一个修一个，当场修，不留到「以后」。每条记录：现象 → 根因 → 修法 → 状态。
 > 状态：`已修`（代码已改且有测试/实测）｜`修复中`｜`待修`（已知未动）｜`不修`（附理由）
 
+## 界面改版 P1（2026-12-18）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| Q-134 | P1 改完菜单后跑 `tests/test_visual_copy.py`，有 2 项失败：「次要文字提亮」「知识文档 KPI 不用错误红」 | 测试仍钉住旧深色主题的 `--dim2:#7d93ad` 与 KPI `#6fc0ff`，现行主题已是 `--dim2:#b6ab97`、`#e8c47c`；断言未随主题 token 更新 | 将两项断言更新到现行 token，保留「KPI 不是错误红」的原意；同步新增 `评估名称统一` 命名检查，并把旧 Wiki 标签检查收紧到新文案 | 已修；`tests/test_visual_copy.py` 14 项全过；`tools/pycheck.py` OK（587 文件） |
+
+## 界面改版 P1.5 / P2 起步（2026-12-19）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| Q-135 | 用户看 0.0.94 后反馈：外壳虽浅，点菜单右侧内容仍是深色；外部采集、运行环境、智能写作仍是深色；菜单 hover 与深夜蓝主入口不协调；并要求不要逐页等回复、按计划自动推进。 | P1 按旧计划只换壳，内容区、附属页、`/agent` 留在后续；主站内联、cosmos 主题、kb-update 面板仍写死深色；hover 用暖米底、主入口用深蓝，两套状态语言；计划第 3 条写死逐页确认。 | 新增 `content-light.css`（主站 8 个视图 + 弹窗/命令面板/更新面板/Toast）与 `aux-light.css`（外部采集库、运行环境），主站和附属页内联颜色/底色 token 化；新增 `agent-light.css` 把 `/agent` 换浅色；菜单 hover 统一轻量蓝灰洗底、主入口 hover 去位移，选中态保留暖米底+金侧标；知识图谱保持深色；计划改为自动推进；新增 `theme_check.py` 并覆盖附属页；env 的窄屏来源表加滚动容器。 | 已修（0.0.95）；见下方验证；`/agent` 并入统一外壳、默认落点仍是 P2 下一单。 |
+
+**Q-135 验证**：`tools/ui/theme_check.py` 末行 `== THEME: OK ==`（1440/1024/390 主站 8 视图 + `/agent`、`/extlib`、`/env`，含 hover 一致性、图谱深色保持）；`tools/ui/matrix.py --widths 390,768,1024,1440` 末行 `== 有问题的页面/视口: 0 ==`；`tests/test_visual_copy.py`、`tests/test_mobile_ui.py`、`tests/test_web_smoke.py`、`tools/ui/shell_check.py` 全部通过；`tools/pycheck.py` OK（589 文件）；`tools/ui/audit.py --quick` 末行 `== FAIL: 0 ==`。
+
+## 界面改版 P2（2026-12-19）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| Q-136 | 用户 12-18 反馈后，P2 尚未完成：`/agent` 仍是独立页，根地址与主站菜单都整页跳走，智能写作没有主站 3 组 9 项外壳；改成嵌入后 `audit.py --quick` 报 6 档 agent 失败 | P1/P1.5 只换了主站外壳与 `/agent` 皮肤，没有改承载与默认落点；旧巡检把 `/agent` 当独立页在顶层文档找 `#input`，matrix 又先回 `?page=dash` 再查 agent | `main.html` 的 `#v-agent` 改 iframe 承载 `/agent?embed=1`，菜单主入口改 `go('agent')`，根地址默认 `?page=agent`，`/agent` 302 回外壳；`agent.html` 嵌入模式隐藏自己的品牌/顶栏/页脚、保留 248px 页内会话历史栏，手机顶栏加「最近对话/新对话」；写作主页加「继续上次」卡；audit/theme/matrix/shell 改按双视口检查 | 已修（0.0.96）；`shell_check.py` `== SHELL: OK ==`（含 9 项 P2 断言）、`theme_check.py` `== THEME: OK ==`、`matrix.py` 4 档 0 问题、`audit.py --quick` `== FAIL: 0 ==`、`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`pycheck` OK；截图 `shots/ui-v2/p2/` |
+
+## 界面改版 P3 · 文档管理（2026-12-19）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| Q-137 | 1440 文档列表实测 1159px 宽、内容区 861px，操作列被挤出屏；≤1040 目录树 `display:none`，手机只能横拖操作条找查重/删除；320 控制区把列表压成 0 高度 | 全局 `.table` `min-width:1050`、名称列 `min-width:380`；窄屏直接把目录树隐藏且操作条 `nowrap`；`fs-main` 固定 `calc(100vh-214px)`，控制区一换行就压扁列表 | 新增 `static/ui-v2/docs.css`：桌面定宽表格，1440 起隐藏冗余类型列、1400 起再让出大小与更新时间；≤1040 目录树改抽屉（按钮/遮罩/Esc/选目录自动收起）；≤760 列表改卡片并补 `.doc-meta`，操作条换行，状态筛单排横滑，移动/删除移到勾选后的批量条；`main.html` 增目录按钮、遮罩、`fsTreeOpen/Close/Toggle` 与 `.doc-meta`；新增 `tools/ui/docs_check.py` | 已修（0.0.97）；`docs_check.py` 38/0（`== DOCS: OK ==`）；`audit.py --quick` 单独运行 `== FAIL: 0 ==`；`matrix.py --widths 390,768,1024,1440` 0 问题；`theme_check.py`/`shell_check.py` 通过；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py` 全过、`test_mobile_ui.py` 14 项全过；`pycheck` 589 文件 OK；截图 `shots/ui-v2/p3/final-*.png` |
+
 ## 自动升级（2026-12-16）
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
@@ -3482,3 +3508,25 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | `dsh_guard.sh` 改用 `sudo -n systemctl restart`（本次 goal-watch 12:57:14 已验证可用）；若 sudo 失败，退回 TERM 后等 10 秒再补 KILL。 |
 | 证据 | 旧日志：12:58:09 `[RESTART] systemctl restart dsh-web` 后紧接 `Failed to restart ... Interactive authentication required`，随后 `改发 TERM`；goal-watch 21:45–12:57 每 5 分钟 `login failed: TimeoutError('timed out')`；systemd 12:56:59 Stopping、12:58:30 `State 'stop-sigterm' timed out. Killing.`、12:58:30 启动。修改后 `bash -n scripts/dsh_guard.sh` 通过；13:00:02 探活恢复。 |
 | 状态 | 看门狗自动恢复路径已修。DSH 进程为何卡死没有留下错误日志（12-17 08:57/16:39 另有两次 V8 fatal `unreachable code` 的 SIGSEGV），继续观察。 |
+
+## 2026-12-19 01:32 知识概览：流水线五条进度同色、版式留白失衡（S-174）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-174 |
+| 现象 | 知识概览虽已浅色，但四格 KPI 各自带框、数字不突出；底部三张卡等宽，流水线高卡把最近文档/最近对话拉高，两张列表下方出现大片空白；流水线顶部状态块和页码使用内联深色样式；五条进度的颜色值写成 `var(--x)color:`，全是非法 CSS，实际都退回同一条金色渐变，看不出各阶段差异。 |
+| 根因 | 概览没有页面级样式层，版式与颜色散落在 `templates/main.html` 内联和旧深色主题里；底部 grid 没有利用流水线高卡与两张短列表的高度差；进度条颜色字符串多拼了一个 `color:`。 |
+| 修法 | 新增 `static/ui-v2/dash.css`（仅作用 `#v-dash`）：顶部入库+体检宽屏并排、体检在平板两列；四格 KPI 合成一条数字带，1440 四列 / 1024 与手机两列 / 320 单列；入库百分比与资产总数改大字；资产图例单列满高；底部改左流水线、右两张列表；流水线改用语义类并修正五条进度颜色。模板加 `dash-status/dash-kpi/dash-compose/dash-bottom` 包装。 |
+| 证据 | 新增 `tools/ui/dash_check.py`，末行 `== DASH: OK ==`（48 项 0 失败）：1440 顶部并排、KPI 四列、底部左流水线右列表；1280/1024/768/390/320 断点、无横溢、控制台 0 报错；流水线四状态五步、颜色不少于 3 种。`audit.py --pages dash --quick` 与完整 `audit.py --quick`（6 档全站 12 页）均末行 `== FAIL: 0 ==`；`matrix.py --pages dash --widths 320,390,768,1024,1440` 0 问题；`theme_check.py`/`shell_check.py` 通过；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py` 全过、`test_mobile_ui.py` 全过；`pycheck` 590 文件 OK。 |
+| 状态 | 已修并提交（`3f34ba1`）；版本与交接见后续收尾提交。 |
+
+## 2026-12-19 01:56 语义检索：无首焦、无来源筛选、结果卡证据不突出（S-175）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-175 |
+| 现象 | 进入语义检索页搜索框不自动聚焦；结果卡只有来源一行、长文本和相似度，关键段、来源与匹配度不突出；桌面没有来源筛选，手机也没有折叠区；正文重复顶栏「语义检索」标题；范围文案写「私有文档 / 对话 / 采集库」，与混合检索实际覆盖不一致。 |
+| 根因 | 搜索页没有页面级样式与筛选状态，结果只按一段 HTML 平铺；`go('search')` 没有聚焦处理；范围说明沿用旧文案，没有按当前混合检索索引的实际前缀分类。 |
+| 修法 | 新增 `static/ui-v2/search.css`；`templates/main.html` 重构搜索页与渲染 JS：搜索框 54px/手机 48px 并自动聚焦；桌面左侧来源筛选（全部/私有文档/对话/素材与成稿），≤1180 折叠、选择后收起；结果卡拆出来源类型/文件名/路径、相似度或原文命中、证据摘录（查询词高亮）与操作；空查询、空结果、筛选无结果给下一步；一次返回 20 条供筛选；范围说明对齐实际覆盖。 |
+| 证据 | 新增 `tools/ui/search_check.py`，末行 `== SEARCH: OK ==`（39 项 0 失败，含 1440/1024/390/320）；`audit.py --pages search --quick` 与完整 `audit.py --quick`（6 档全站 12 页）均 `== FAIL: 0 ==`；`matrix.py --pages search --widths 320,390,768,1024,1440` 0 问题；`theme_check.py`/`shell_check.py` 通过；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py` 全过、`test_mobile_ui.py` 全过；`pycheck` 591 文件 OK；截图 `shots/ui-v2/p4/final-*search*.png`。 |
+| 状态 | 已修并提交（实现 `c2c4390`）；版本与交接见 0.0.99 收尾提交。 |
