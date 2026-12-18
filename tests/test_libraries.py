@@ -62,6 +62,12 @@ def main():
           str(kinds))
     check('汇总字段存在', isinstance(d.get('total_pages'), int) and isinstance(d.get('total_docs'), int),
           str({k: d.get(k) for k in ('total_docs', 'total_pages')}))
+    priv = next(x for x in libs if x['key'] == 'private')
+    r = c.get('/api/kpages?scope=private&limit=1')
+    pd = r.get_json() or {}
+    check('私有库页面目录与库统计同口径',
+          pd.get('all_total') == priv.get('pages') and len(pd.get('pages') or []) <= 1,
+          f"kpages={pd.get('all_total')} library={priv.get('pages')}")
     ext = next(x for x in libs if x['key'] == 'std')
     check('外部库带启用状态', 'enabled' in ext and isinstance(ext['enabled'], bool), str(ext.get('enabled')))
     check('外部库不支持重建关联入口', 'can_edit' in ext, str(ext.get('can_edit')))
