@@ -21,6 +21,24 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [0.0.97] - 2026-12-18
+
+### 修复
+
+- **安装包版升级后 App 图标没补上**：0.0.96 实机升级成功（0.0.86 → 0.0.96）但
+  `~/Applications/知识中枢.app/Contents/Resources/AppIcon.icns` 没写进去——`_refresh_launcher`
+  只找 DMG payload 里的 `mac/AppIcon.icns`，而 Gitee 源码归档里是仓库路径
+  `mac/installer/AppIcon.icns`（两处都找不到就静默跳过）。改为两处都找，找到即拷进
+  launcher 的 `Contents/Resources/AppIcon.icns` 并写 `CFBundleIconFile=AppIcon`、刷新版本号；
+  实机已手动补上 `AppIcon.icns` 并核对 Info.plist 为 0.0.96 / AppIcon。
+- 回归新增 `LauncherRefreshTest`（6 项通过）。
+
+### 说明
+
+- 0.0.96 的归档解压/符号链接处理不变；0.0.97 为 0.0.94 以来第一个图标与更新都完整的版本。
+- 回归：`tests/test_archive_update.py` 6 项、`tests/test_update_engine.py` 9 项、
+  `tests/test_self_update.py` 3 项、`tools/pycheck.py` 通过。
+
 ## [0.0.96] - 2026-12-18
 
 ### 修复

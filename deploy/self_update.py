@@ -621,8 +621,15 @@ def _refresh_launcher(base, version):
                 plistlib.dump(info, f)
     except OSError:
         pass
-    icon_src = os.path.join(base, 'mac', 'AppIcon.icns')
-    if os.path.isfile(icon_src):
+    # DMG 安装版 payload 里是 mac/AppIcon.icns；从 Gitee 源码归档升级时只有仓库里的
+    # mac/installer/AppIcon.icns —— 两处都找（0.0.96 实机升级时漏了后一处，图标没补上）。
+    icon_src = ''
+    for cand in (os.path.join(base, 'mac', 'AppIcon.icns'),
+                 os.path.join(base, 'mac', 'installer', 'AppIcon.icns')):
+        if os.path.isfile(cand):
+            icon_src = cand
+            break
+    if icon_src:
         try:
             res = os.path.join(app, 'Contents', 'Resources')
             os.makedirs(res, exist_ok=True)
