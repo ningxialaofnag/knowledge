@@ -432,8 +432,11 @@ def _extract_archive(data, base):
                     raise ue.UpdateError('版本归档包含可疑路径：%s' % name)
                 mode = (info.external_attr >> 16) & 0o170000
                 if mode == 0o120000:
-                    raise ue.UpdateError('版本归档不允许符号链接：%s' % name)
-            zf.extractall(stage)
+                    # Gitee 归档会带仓库里的符号链接（.cursorrules -> AGENTS.md 等）；
+                    # 不按链接解压（防穿越），直接跳过：本机已有同名链接/文件保持原样。
+                    _log(base, '跳过归档里的符号链接：%s' % name)
+                    continue
+                zf.extract(info, stage)
         root = stage
         if not os.path.isfile(os.path.join(root, 'config.py')):
             dirs = [os.path.join(stage, d) for d in os.listdir(stage)
