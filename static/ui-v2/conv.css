@@ -544,7 +544,7 @@ body:not(.graph-page) #v-conv .conv-msg.user .cm-files .conv-file {
 }
 
 /* ---------- 手机 ---------- */
-@media (max-width: 900px) {
+@media (max-width: 700px) {
   body:not(.graph-page) #v-conv .conv-hero {
     align-items: flex-start;
     flex-direction: column;
@@ -558,6 +558,10 @@ body:not(.graph-page) #v-conv .conv-msg.user .cm-files .conv-file {
   body:not(.graph-page) #v-conv .conv-hero-sync { justify-content: flex-start; }
   body:not(.graph-page) #v-conv .conv-hero-sync .sub { flex: 1 1 auto; max-width: none; text-align: left; }
   body:not(.graph-page) #v-conv .conv-hero-sync .btn { min-height: 44px; }
+}
+
+@media (max-width: 900px) {
+  body:not(.graph-page) #v-conv .conv-tab { min-height: 44px; }
   body:not(.graph-page) #v-conv .conv-toolbar { gap: 8px; margin-bottom: 10px; }
   body:not(.graph-page) #v-conv .conv-layout {
     grid-template-columns: 1fr !important;
