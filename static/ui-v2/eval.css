@@ -1,0 +1,629 @@
+/* ============================================================
+   评估优化（P4-T5）
+   依据 docs/设计文档-界面改版.md §2.6「评估优化」：
+   浅色评估页；摘要在上、明细可展开；图表与数字用同一套颜色和字级。
+   仅作用于 #v-eval；不改接口、指标口径与业务动作。
+   ============================================================ */
+
+#v-eval {
+  --ev-good: #3E7D61;
+  --ev-warn: #B5955F;
+  --ev-alert: #A66A18;
+  --ev-bad: #B23A3A;
+  --ev-tone: var(--lt-ink);
+}
+#v-eval .tone-good { --ev-tone: var(--ev-good); }
+#v-eval .tone-warn { --ev-tone: var(--ev-warn); }
+#v-eval .tone-alert { --ev-tone: var(--ev-alert); }
+#v-eval .tone-bad { --ev-tone: var(--ev-bad); }
+
+/* ---------- 顶部：评估摘要 ---------- */
+#v-eval .eval-summary {
+  padding: 20px 24px 20px;
+  margin-bottom: 12px;
+  background: linear-gradient(135deg, #FFFEFB 0%, #FCF8F0 100%);
+  border-color: var(--lt-line);
+}
+#v-eval .eval-summary-hd {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+#v-eval .eval-summary-title { min-width: 0; }
+#v-eval .eval-kicker {
+  display: block;
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: .16em;
+  color: var(--lt-ink-3);
+  margin-bottom: 3px;
+}
+#v-eval .eval-summary h2 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  font-family: var(--kb-serif, "Noto Serif CJK SC", "Songti SC", serif);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: .02em;
+  color: var(--lt-ink);
+}
+#v-eval .eval-updated {
+  font-family: var(--sh-sans, "Noto Sans CJK SC", sans-serif);
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--lt-ink-3);
+  white-space: nowrap;
+}
+#v-eval .eval-updated b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--lt-ink-2);
+}
+#v-eval .eval-summary-hd .btn { flex: 0 0 auto; }
+
+#v-eval .eval-summary-body {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+}
+#v-eval .eval-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+#v-eval .score-ring { width: 148px; height: 148px; margin: 0; flex: 0 0 auto; }
+#v-eval .score-ring svg { width: 100%; height: 100%; display: block; }
+#v-eval .score-center b {
+  font-family: var(--kb-serif, "Noto Serif CJK SC", "Songti SC", serif);
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -1.5px;
+  color: var(--ev-tone);
+  font-variant-numeric: tabular-nums;
+}
+#v-eval .score-center span {
+  margin-top: 4px;
+  font-size: 8.5px;
+  letter-spacing: 1.2px;
+  color: var(--lt-ink-3);
+}
+#v-eval .eval-score-meta { text-align: center; min-width: 0; }
+#v-eval .score-grade {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 1px solid var(--lt-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .72);
+  color: var(--ev-tone);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+#v-eval .eval-note {
+  margin: 10px 0 0;
+  font-size: 10.5px;
+  line-height: 1.65;
+  color: var(--lt-ink-3);
+}
+
+#v-eval .eval-summary-main { min-width: 0; }
+#v-eval .eval-section-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+#v-eval .eval-section-hd > span:first-child {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: var(--lt-ink-2);
+}
+#v-eval .eval-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 10px;
+  color: var(--lt-ink-3);
+}
+#v-eval .eval-legend i {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-style: normal;
+  white-space: nowrap;
+}
+#v-eval .eval-legend em {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ev-tone);
+}
+
+#v-eval .eval-spectrum-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 14px;
+  align-items: end;
+}
+#v-eval .eval-point {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+#v-eval .eval-point b {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ev-tone);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#v-eval .eval-point-track {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: #EFEAE0;
+  overflow: hidden;
+}
+#v-eval .eval-point-track i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ev-tone);
+  transition: width .7s ease;
+}
+#v-eval .eval-point-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--lt-ink-2);
+}
+
+#v-eval .eval-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--lt-line);
+}
+#v-eval .eval-kpi {
+  min-width: 0;
+  padding: 0 16px;
+  border-left: 1px solid var(--lt-line-2);
+}
+#v-eval .eval-kpi:first-child { padding-left: 0; border-left: 0; }
+#v-eval .eval-kpi span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--lt-ink-3);
+}
+#v-eval .eval-kpi b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--kb-serif, "Noto Serif CJK SC", "Songti SC", serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  color: var(--ev-tone);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 数字统一使用等宽数字；颜色由 .tone-* 变量决定 */
+#v-eval .eval-summary,
+#v-eval .eval-sec { font-variant-numeric: tabular-nums; }
+
+/* ---------- 明细：可展开 ---------- */
+#v-eval .eval-sec {
+  margin-bottom: 12px;
+  border: 1px solid var(--lt-line);
+  border-radius: 14px;
+  background: var(--lt-card);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .85) inset,
+              0 18px 44px -40px rgba(31, 37, 45, .45);
+  overflow: hidden;
+}
+#v-eval .eval-sec > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 14px 20px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#v-eval .eval-sec > summary::-webkit-details-marker { display: none; }
+#v-eval .eval-sec > summary::marker { content: ""; }
+#v-eval .eval-sec > summary::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+  border-right: 1.6px solid var(--lt-ink-3);
+  border-bottom: 1.6px solid var(--lt-ink-3);
+  transform: rotate(45deg);
+  transition: transform .18s ease;
+}
+#v-eval .eval-sec[open] > summary::after { transform: rotate(225deg); }
+#v-eval .eval-sec > summary:hover { background: #FCF9F2; }
+#v-eval .eval-sec > summary:focus-visible {
+  outline: 2px solid rgba(181, 149, 95, .62);
+  outline-offset: -2px;
+}
+#v-eval .eval-sec-title {
+  font-family: var(--kb-serif, "Noto Serif CJK SC", "Songti SC", serif);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--lt-ink);
+}
+#v-eval .eval-sec-hint {
+  margin-left: auto;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--lt-ink-3);
+  white-space: nowrap;
+}
+#v-eval .eval-sec-hint b {
+  font-weight: 600;
+  color: var(--lt-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+#v-eval .eval-sec-body {
+  padding: 4px 20px 18px;
+  border-top: 1px solid var(--lt-line-2);
+}
+
+/* ---------- 七维质量指标明细 ---------- */
+#v-eval .eval-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+  padding-top: 6px;
+}
+#v-eval .eval-metric-grid .metric-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--lt-line-2);
+}
+#v-eval .eval-metric-grid .metric-row:last-child { border-bottom: 0; }
+#v-eval .metric-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: #F4EFE5;
+  color: var(--lt-ink-2);
+  font-size: 9px;
+  font-weight: 700;
+}
+#v-eval .metric-main { flex: 1; min-width: 0; }
+#v-eval .metric-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 3px;
+  font-size: 11.5px;
+  color: var(--lt-ink-2);
+}
+#v-eval .metric-title b {
+  color: var(--lt-ink);
+  font-weight: 600;
+}
+#v-eval .metric-val {
+  color: var(--ev-tone);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+#v-eval .metric-formula {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9.5px;
+  line-height: 1.5;
+  color: var(--lt-ink-3);
+}
+#v-eval .metric-track {
+  height: 5px;
+  margin-top: 5px;
+  border-radius: 3px;
+  background: #EFEAE0;
+  overflow: hidden;
+}
+#v-eval .metric-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ev-tone);
+  transition: width .7s ease;
+}
+
+/* ---------- 风险预警 ---------- */
+#v-eval #riskList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 10px;
+}
+#v-eval #riskList > .empty { grid-column: 1 / -1; }
+#v-eval .risk-item {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--lt-line);
+  border-radius: 9px;
+  background: #FDFBF7;
+}
+#v-eval .risk-lv {
+  flex: 0 0 auto;
+  height: 18px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 600;
+}
+#v-eval .risk-lv.high { background: rgba(178, 58, 58, .10); color: var(--ev-bad); }
+#v-eval .risk-lv.medium { background: rgba(181, 149, 95, .15); color: var(--lt-gold-2); }
+#v-eval .risk-lv.low { background: rgba(166, 106, 24, .10); color: var(--ev-alert); }
+#v-eval .risk-body { flex: 1; min-width: 0; }
+#v-eval .risk-title { margin-bottom: 3px; font-size: 11.5px; color: var(--lt-ink); }
+#v-eval .risk-desc { font-size: 10.5px; line-height: 1.6; color: var(--lt-ink-2); }
+#v-eval .risk-action { margin-top: 4px; font-size: 10px; line-height: 1.5; color: var(--lt-ink-3); }
+
+/* ---------- 知识库事实与检索抽样 ---------- */
+#v-eval .eval-facts-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: 24px;
+  padding-top: 12px;
+}
+#v-eval .eval-subcard { min-width: 0; }
+#v-eval .eval-subcard + .eval-subcard {
+  padding-left: 24px;
+  border-left: 1px solid var(--lt-line-2);
+}
+#v-eval .eval-subhd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--lt-ink);
+}
+#v-eval .eval-subhd span {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--lt-ink-3);
+  white-space: nowrap;
+}
+#v-eval .fact-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+#v-eval .fact-chip {
+  padding: 6px 10px;
+  border: 1px solid var(--lt-line);
+  border-radius: 7px;
+  background: #FDFBF7;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--lt-ink-2);
+}
+#v-eval .fact-chip b {
+  margin-left: 4px;
+  font-size: 12px;
+  color: var(--lt-ink);
+  font-variant-numeric: tabular-nums;
+}
+#v-eval .eval-bench-sum {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--lt-ink-3);
+}
+#v-eval .eval-bench-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--lt-line-2);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+#v-eval .eval-bench-row:last-child { border-bottom: 0; }
+#v-eval .eval-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ev-tone);
+}
+#v-eval .eval-bench-q {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lt-ink-2);
+}
+#v-eval .eval-bench-n,
+#v-eval .eval-bench-ms {
+  flex: 0 0 auto;
+  color: var(--lt-ink-3);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 问题用例定位 ---------- */
+#v-eval .eval-problem-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  padding-top: 12px;
+}
+#v-eval .eval-problem-col { min-width: 0; }
+#v-eval .eval-problem-col + .eval-problem-col {
+  padding-left: 24px;
+  border-left: 1px solid var(--lt-line-2);
+}
+#v-eval .eval-problem-hd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--lt-ink);
+}
+#v-eval .eval-problem-hd span {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--lt-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+#v-eval .eval-doc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--lt-line-2);
+}
+#v-eval .eval-doc-row:last-child { border-bottom: 0; }
+#v-eval .eval-doc-row > .btn { flex: 0 0 auto; }
+#v-eval .eval-doc-main { flex: 1; min-width: 0; }
+#v-eval .eval-doc-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--lt-ink);
+}
+#v-eval .eval-doc-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 1px;
+  font-size: 9.5px;
+  color: var(--lt-ink-3);
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 1100px) {
+  #v-eval .eval-summary-body { grid-template-columns: 170px minmax(0, 1fr); gap: 22px; }
+  #v-eval .score-ring { width: 132px; height: 132px; }
+  #v-eval .score-center b { font-size: 39px; }
+  #v-eval .eval-spectrum-grid { gap: 10px; }
+}
+
+@media (max-width: 900px) {
+  #v-eval .eval-summary-body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  #v-eval .eval-score {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 18px;
+  }
+  #v-eval .score-ring { width: 112px; height: 112px; }
+  #v-eval .score-center b { font-size: 34px; }
+  #v-eval .score-center span { font-size: 7.5px; letter-spacing: .9px; }
+  #v-eval .eval-score-meta { text-align: left; }
+  #v-eval .eval-note { margin-top: 6px; }
+  #v-eval .eval-metric-grid { grid-template-columns: minmax(0, 1fr); }
+  #v-eval .eval-metric-grid .metric-row:last-child { border-bottom: 0; }
+  #v-eval .eval-facts-grid,
+  #v-eval .eval-problem-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  #v-eval .eval-subcard + .eval-subcard,
+  #v-eval .eval-problem-col + .eval-problem-col {
+    padding-left: 0;
+    padding-top: 16px;
+    border-left: 0;
+    border-top: 1px solid var(--lt-line-2);
+  }
+}
+
+@media (max-width: 768px) {
+  #v-eval .eval-summary { padding: 16px 14px 16px; }
+  #v-eval .eval-sec > summary { padding: 12px 14px; }
+  #v-eval .eval-sec-body { padding: 4px 14px 14px; }
+  #v-eval .eval-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
+  #v-eval .eval-kpi { padding: 0 14px; }
+  #v-eval .eval-kpi:nth-child(odd) { padding-left: 0; border-left: 0; }
+  #v-eval .eval-kpi:nth-child(even) { border-left: 1px solid var(--lt-line-2); }
+  #v-eval #riskList { grid-template-columns: minmax(0, 1fr); }
+  #v-eval .eval-bench-row { gap: 6px; }
+}
+
+@media (max-width: 560px) {
+  #v-eval .eval-summary-hd { margin-bottom: 10px; }
+  #v-eval .eval-summary h2 { font-size: 15px; }
+  #v-eval .eval-summary-hd .btn { min-height: 44px; }
+  #v-eval .eval-score { gap: 14px; }
+  #v-eval .score-ring { width: 96px; height: 96px; }
+  #v-eval .score-center b { font-size: 30px; letter-spacing: -1px; }
+  #v-eval .score-center span { font-size: 7px; letter-spacing: .6px; }
+  #v-eval .eval-note { font-size: 10px; line-height: 1.55; }
+  #v-eval .eval-legend { gap: 3px 9px; font-size: 9.5px; }
+  #v-eval .eval-spectrum-grid { gap: 7px; }
+  #v-eval .eval-point b { font-size: 11.5px; }
+  #v-eval .eval-point-name { font-size: 9px; }
+  #v-eval .eval-kpi b { font-size: 19px; }
+  #v-eval .eval-sec > summary { min-height: 48px; }
+  #v-eval .eval-sec-title { font-size: 13px; }
+  #v-eval .eval-sec-hint { font-size: 10px; }
+  #v-eval .eval-bench-n,
+  #v-eval .eval-bench-ms { font-size: 9px; }
+}
+
+@media (max-width: 380px) {
+  #v-eval .eval-summary { padding-left: 12px; padding-right: 12px; }
+  #v-eval .eval-score { gap: 10px; }
+  #v-eval .score-ring { width: 86px; height: 86px; }
+  #v-eval .score-center b { font-size: 27px; }
+  #v-eval .eval-point-name {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    font-size: 8px;
+    line-height: 1.3;
+  }
+  #v-eval .eval-note { font-size: 9.5px; line-height: 1.5; }
+  #v-eval .eval-kpis { column-gap: 0; }
+}

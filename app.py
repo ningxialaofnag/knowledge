@@ -1894,7 +1894,20 @@ def api_kpages():
     stats = insights.kpage_summary()
     category = (request.args.get('category') or '').strip()
     q = (request.args.get('q') or '').strip().lower()
+    scope = (request.args.get('scope') or '').strip()
     rows = pages
+    all_total = len(pages)
+    if scope == 'private':
+        # Wiki「私有文档库」的页面目录必须和库统计同一口径：只含有效资料的
+        # 知识页，不要再混进对话归档与素材/成稿页（它们各有自己的库）。
+        try:
+            inv = insights.inventory()
+            doc_paths = {str(d.get('path') or '') for d in (inv.get('docs') or [])}
+            rows = [p for p in rows if str(p.get('source') or '') in doc_paths]
+        except Exception:
+            ru.log.exception('私有库知识页过滤失败，退回按文档后缀判断')
+            rows = [p for p in rows if insights.is_document_path(p.get('source'))]
+        all_total = len(rows)
     if category:
         rows = [p for p in rows if (p.get('category') or '其他') == category]
     if q:
@@ -1911,7 +1924,7 @@ def api_kpages():
         limit = 0
     if limit > 0:
         rows = rows[:limit]
-    return jsonify({'total': total, 'all_total': len(pages), 'pages': rows,
+    return jsonify({'total': total, 'all_total': all_total, 'pages': rows,
                     'categories': stats['categories'], 'stats': stats})
 
 

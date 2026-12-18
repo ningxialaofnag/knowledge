@@ -1,0 +1,616 @@
+/* ============================================================
+   对话记录（P4-T4）
+   依据 docs/设计文档-界面改版.md §2.6「对话记录」：
+   浅色列表 + 正文；来源标签保留；日期按月份分组；
+   长消息在消息框内滚动，手机上不把整页拉到几万像素。
+   仅作用于 #v-conv；不改接口、数据口径与业务逻辑。
+   ============================================================ */
+
+#v-conv {
+  --conv-serif: "Noto Serif CJK SC", "Songti SC", "Source Han Serif SC", serif;
+}
+
+/* ---------- 顶部：归档摘要 ---------- */
+body:not(.graph-page) #v-conv .conv-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  flex: 0 0 auto;
+  margin-bottom: 14px;
+  padding: 17px 22px;
+  border: 1px solid var(--lt-line);
+  border-radius: 18px;
+  background:
+    radial-gradient(620px 180px at 96% 0%, rgba(181, 149, 95, .11), transparent 64%),
+    linear-gradient(132deg, #FFFEFB 0%, #FCF8EE 58%, #F8F1E3 100%);
+  overflow: hidden;
+}
+body:not(.graph-page) #v-conv .conv-hero::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--lt-gold), rgba(181, 149, 95, .18));
+}
+body:not(.graph-page) #v-conv .conv-hero-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+body:not(.graph-page) #v-conv .conv-hero-kicker {
+  display: inline-block;
+  color: var(--lt-gold-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .18em;
+  line-height: 1.4;
+}
+body:not(.graph-page) #v-conv .conv-hero h2 {
+  margin: 4px 0 6px;
+  color: var(--lt-ink);
+  font-family: var(--conv-serif);
+  font-size: clamp(24px, 2.2vw, 30px);
+  font-weight: 650;
+  line-height: 1.32;
+  letter-spacing: .02em;
+}
+body:not(.graph-page) #v-conv .conv-hero p {
+  max-width: 620px;
+  margin: 0;
+  color: var(--lt-ink-2);
+  font-size: 12px;
+  line-height: 1.72;
+}
+body:not(.graph-page) #v-conv .conv-hero p span {
+  color: var(--lt-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body:not(.graph-page) #v-conv .conv-hero-side {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 9px;
+}
+body:not(.graph-page) #v-conv .conv-hero-stats {
+  display: flex;
+  border: 1px solid rgba(220, 210, 191, .72);
+  border-radius: 12px;
+  padding: 5px 2px;
+  background: rgba(255, 254, 251, .64);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75);
+}
+body:not(.graph-page) #v-conv .conv-hero-stat {
+  min-width: 86px;
+  padding: 2px 14px;
+  text-align: center;
+}
+body:not(.graph-page) #v-conv .conv-hero-stat + .conv-hero-stat {
+  border-left: 1px solid var(--lt-line);
+}
+body:not(.graph-page) #v-conv .conv-hero-stat b {
+  display: block;
+  color: var(--lt-ink);
+  font-family: var(--conv-serif);
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body:not(.graph-page) #v-conv .conv-hero-stat span {
+  display: block;
+  margin-top: 1px;
+  color: var(--lt-ink-3);
+  font-size: 10px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+body:not(.graph-page) #v-conv .conv-hero-sync {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+body:not(.graph-page) #v-conv .conv-hero-sync .sub {
+  max-width: 360px;
+  color: var(--lt-ink-3);
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-align: right;
+}
+body:not(.graph-page) #v-conv .conv-hero-sync .btn {
+  min-height: 32px;
+  border-radius: 9px;
+}
+
+/* ---------- 来源条 ---------- */
+body:not(.graph-page) #v-conv .conv-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  margin-bottom: 12px;
+  min-width: 0;
+}
+body:not(.graph-page) #v-conv .conv-toolbar-label {
+  flex: 0 0 auto;
+  color: var(--lt-ink-3);
+  font-size: 10.5px;
+  letter-spacing: .12em;
+}
+body:not(.graph-page) #v-conv .conv-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 1px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+body:not(.graph-page) #v-conv .conv-tabs::-webkit-scrollbar { display: none; }
+body:not(.graph-page) #v-conv .conv-tab {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid var(--lt-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--lt-ink-2);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+body:not(.graph-page) #v-conv .conv-tab:hover {
+  background: #F8F4EC;
+  border-color: var(--lt-line-strong);
+  color: var(--lt-ink);
+}
+body:not(.graph-page) #v-conv .conv-tab.active {
+  background: #F4EDDF;
+  border-color: #D9C6A2;
+  color: var(--lt-ink);
+}
+body:not(.graph-page) #v-conv .conv-tab .n {
+  color: var(--lt-ink-3);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+}
+body:not(.graph-page) #v-conv .conv-tab .src-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+body:not(.graph-page) #v-conv .conv-total {
+  flex: 0 0 auto;
+  color: var(--lt-ink-3);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- 主体：归档日期 + 阅读栏 ---------- */
+body:not(.graph-page) #v-conv .conv-layout {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  gap: 14px;
+  height: auto;
+  min-height: 0;
+}
+body:not(.graph-page) #v-conv .conv-days {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--lt-card);
+  border-color: var(--lt-line);
+}
+body:not(.graph-page) #v-conv .conv-panel-hd {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 15px 16px 12px;
+  border-bottom: 1px solid var(--lt-line-2);
+}
+body:not(.graph-page) #v-conv .conv-panel-hd h3 {
+  margin: 0;
+  color: var(--lt-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+body:not(.graph-page) #v-conv .conv-panel-hd p {
+  margin: 2px 0 0;
+  color: var(--lt-ink-3);
+  font-size: 10px;
+  line-height: 1.4;
+}
+body:not(.graph-page) #v-conv .conv-panel-hd .sub {
+  padding-top: 1px;
+  color: var(--lt-ink-3);
+  font-size: 10px;
+  white-space: nowrap;
+}
+body:not(.graph-page) #v-conv .conv-day-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 8px 10px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(31, 37, 45, .17) transparent;
+}
+body:not(.graph-page) #v-conv .conv-month + .conv-month { margin-top: 4px; }
+body:not(.graph-page) #v-conv .conv-month-hd {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 6px;
+  background: var(--lt-card);
+  color: var(--lt-ink-3);
+  font-size: 10px;
+  letter-spacing: .06em;
+  line-height: 1.4;
+}
+body:not(.graph-page) #v-conv .conv-month-hd .n {
+  margin-left: auto;
+  color: var(--lt-ink-4);
+  font-size: 9.5px;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+body:not(.graph-page) #v-conv .conv-day {
+  width: 100%;
+  min-height: 38px;
+  margin: 0;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--lt-ink-2);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+body:not(.graph-page) #v-conv .conv-day:hover { background: #F7F2E8; color: var(--lt-ink); }
+body:not(.graph-page) #v-conv .conv-day.active {
+  background: #F1E8D8;
+  border-color: #E2D3B8;
+  color: var(--lt-ink);
+}
+body:not(.graph-page) #v-conv .conv-day-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+body:not(.graph-page) #v-conv .conv-day-date {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+body:not(.graph-page) #v-conv .conv-day .n {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--lt-ink-3);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+body:not(.graph-page) #v-conv .conv-reader {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--lt-card);
+  border-color: var(--lt-line);
+}
+body:not(.graph-page) #v-conv .conv-reader-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: 0 0 auto;
+  padding: 13px 18px 12px;
+  border-bottom: 1px solid var(--lt-line-2);
+  background: linear-gradient(180deg, #FFFEFB 0%, #FDFAF4 100%);
+}
+body:not(.graph-page) #v-conv .conv-reader-heading { min-width: 0; }
+body:not(.graph-page) #v-conv .conv-reader-kicker {
+  display: block;
+  color: var(--lt-gold-2);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  line-height: 1.3;
+}
+body:not(.graph-page) #v-conv .conv-reader-hd h3 {
+  margin: 1px 0 0;
+  color: var(--lt-ink);
+  font-family: var(--conv-serif);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: .01em;
+}
+body:not(.graph-page) #v-conv .conv-reader-hd .sub {
+  flex: 0 0 auto;
+  color: var(--lt-ink-3);
+  font-size: 10.5px;
+  text-align: right;
+  line-height: 1.5;
+}
+body:not(.graph-page) #v-conv .conv-msgs {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 24px 40px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(31, 37, 45, .17) transparent;
+}
+body:not(.graph-page) #v-conv .conv-thread {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+body:not(.graph-page) #v-conv .conv-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 260px;
+  padding: 24px 12px;
+  color: var(--lt-ink-3);
+  font-size: 12px;
+  line-height: 1.7;
+  text-align: center;
+}
+body:not(.graph-page) #v-conv .conv-empty-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--lt-line);
+  border-radius: 50%;
+  background: #FCF9F2;
+  color: var(--lt-gold-2);
+  font-size: 17px;
+}
+
+/* ---------- 消息 ---------- */
+body:not(.graph-page) #v-conv .conv-msg {
+  max-width: 78%;
+  margin-bottom: 18px;
+}
+body:not(.graph-page) #v-conv .conv-msg.user { margin-left: auto; }
+body:not(.graph-page) #v-conv .conv-msg .cm-hd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+  color: var(--lt-ink-3);
+  font-size: 10px;
+  line-height: 1.4;
+}
+body:not(.graph-page) #v-conv .conv-msg.user .cm-hd { justify-content: flex-end; }
+body:not(.graph-page) #v-conv .conv-src {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #F4EFE5;
+  color: var(--lt-ink-2);
+  font-size: 9px;
+  line-height: 1.6;
+}
+body:not(.graph-page) #v-conv .conv-msg .cm-body {
+  padding: 11px 14px;
+  border: 1px solid var(--lt-line);
+  border-radius: 14px;
+  color: var(--lt-ink);
+  font-size: 13px;
+  line-height: 1.8;
+  word-break: break-word;
+  /* 长内容在消息框内滚动；短消息不会被裁切，也不需要滚动条 */
+  max-height: min(46vh, 380px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(31, 37, 45, .20) transparent;
+}
+body:not(.graph-page) #v-conv .conv-msg .cm-body.conv-long {
+  box-shadow: inset 0 -16px 14px -16px rgba(31, 37, 45, .12);
+}
+body:not(.graph-page) #v-conv .conv-msg.user .cm-body {
+  border-radius: 14px 4px 14px 14px;
+  background: #F5EFE2;
+  border-color: #E7DAC2;
+}
+body:not(.graph-page) #v-conv .conv-msg.assistant .cm-body {
+  border-radius: 4px 14px 14px 14px;
+  background: #FDFBF7;
+  border-color: var(--lt-line);
+}
+body:not(.graph-page) #v-conv .conv-scroll-hint {
+  margin-top: 5px;
+  color: var(--lt-ink-3);
+  font-size: 9.5px;
+  line-height: 1.5;
+  text-align: right;
+}
+body:not(.graph-page) #v-conv .conv-msg.user .conv-scroll-hint { text-align: right; }
+body:not(.graph-page) #v-conv .conv-scroll-hint[hidden] { display: none; }
+body:not(.graph-page) #v-conv .conv-md code {
+  background: #F4EFE5;
+  border-color: var(--lt-line);
+  color: var(--lt-ink-2);
+}
+body:not(.graph-page) #v-conv .conv-md .mdq {
+  margin: 3px 0;
+  padding-left: 9px;
+  border-left: 2px solid rgba(181, 149, 95, .45);
+  color: var(--lt-ink-2);
+}
+body:not(.graph-page) #v-conv .conv-md .mdh { color: var(--lt-ink); }
+body:not(.graph-page) #v-conv .conv-md .mdhr { border-top-color: var(--lt-line); }
+body:not(.graph-page) #v-conv .conv-md a { color: var(--lt-gold-2); }
+body:not(.graph-page) #v-conv .conv-md a:hover { color: var(--lt-ink); }
+
+/* 附件条：浅色而不是深色底 */
+body:not(.graph-page) #v-conv .conv-files {
+  border-color: var(--lt-line);
+  background: #FBF7EC;
+}
+body:not(.graph-page) #v-conv .conv-files .cf-hd { color: var(--lt-ink-3); }
+body:not(.graph-page) #v-conv .conv-files .cf-hd b { color: var(--lt-gold-2); }
+body:not(.graph-page) #v-conv .conv-file {
+  min-height: 40px;
+  border-color: var(--lt-line);
+  background: #fff;
+  color: var(--lt-ink-2);
+}
+body:not(.graph-page) #v-conv .conv-file:hover {
+  border-color: var(--lt-line-strong);
+  background: #FBF8F2;
+}
+body:not(.graph-page) #v-conv .conv-file .cf-eye {
+  width: 34px;
+  height: 34px;
+  border-color: var(--lt-line);
+  color: var(--lt-ink-3);
+}
+body:not(.graph-page) #v-conv .conv-file .cf-eye:hover {
+  color: var(--lt-ink);
+  border-color: var(--lt-gold);
+  background: #FBF7EC;
+}
+body:not(.graph-page) #v-conv .conv-msg.user .cm-files .conv-file {
+  border-color: #E7DAC2;
+  background: #FFFDF8;
+}
+
+/* ---------- 桌面：整页刚好落在内容区，列表和正文各自滚动 ---------- */
+@media (min-width: 901px) {
+  body:not(.graph-page) #v-conv.active {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 620px;
+  }
+  body:not(.graph-page) #v-conv .conv-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+/* ---------- 平板 / 窄桌面 ---------- */
+@media (max-width: 1180px) {
+  body:not(.graph-page) #v-conv .conv-hero {
+    gap: 16px;
+    padding: 15px 18px;
+  }
+  body:not(.graph-page) #v-conv .conv-hero-stat { min-width: 76px; padding: 2px 10px; }
+  body:not(.graph-page) #v-conv .conv-hero-sync .sub { max-width: 250px; }
+}
+
+/* ---------- 手机 ---------- */
+@media (max-width: 700px) {
+  body:not(.graph-page) #v-conv .conv-hero {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 11px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  body:not(.graph-page) #v-conv .conv-hero-side { align-items: stretch; width: 100%; }
+  body:not(.graph-page) #v-conv .conv-hero-stats { width: 100%; box-sizing: border-box; }
+  body:not(.graph-page) #v-conv .conv-hero-stat { flex: 1 1 0; min-width: 0; padding: 2px 6px; }
+  body:not(.graph-page) #v-conv .conv-hero-sync { justify-content: flex-start; }
+  body:not(.graph-page) #v-conv .conv-hero-sync .sub { flex: 1 1 auto; max-width: none; text-align: left; }
+  body:not(.graph-page) #v-conv .conv-hero-sync .btn { min-height: 44px; }
+}
+
+@media (max-width: 900px) {
+  body:not(.graph-page) #v-conv .conv-tab { min-height: 44px; }
+  body:not(.graph-page) #v-conv .conv-toolbar { gap: 8px; margin-bottom: 10px; }
+  body:not(.graph-page) #v-conv .conv-layout {
+    grid-template-columns: 1fr !important;
+    height: auto;
+    gap: 12px;
+  }
+  body:not(.graph-page) #v-conv .conv-days { max-height: 210px; }
+  body:not(.graph-page) #v-conv .conv-day { min-height: 44px; }
+  body:not(.graph-page) #v-conv .conv-msgs {
+    max-height: 62dvh;
+    min-height: 280px;
+    padding: 16px 14px 26px;
+  }
+  body:not(.graph-page) #v-conv .conv-msg { max-width: 94%; }
+  body:not(.graph-page) #v-conv .conv-msg .cm-body {
+    max-height: 300px;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.78;
+  }
+  body:not(.graph-page) #v-conv .conv-reader-hd { padding: 12px 14px 10px; }
+  body:not(.graph-page) #v-conv .conv-reader-hd h3 { font-size: 17px; }
+}
+
+@media (max-width: 560px) {
+  body:not(.graph-page) #v-conv .conv-hero-kicker { font-size: 9.5px; }
+  body:not(.graph-page) #v-conv .conv-hero h2 { font-size: 23px; margin-bottom: 4px; }
+  body:not(.graph-page) #v-conv .conv-hero p { font-size: 11px; line-height: 1.6; }
+  body:not(.graph-page) #v-conv .conv-hero-stat:nth-child(3) { display: none; }
+  /* 手机顶部已有页标题：摘要头收成一条同步栏，把首屏留给归档日期和正文 */
+  body:not(.graph-page) #v-conv .conv-hero {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+  }
+  body:not(.graph-page) #v-conv .conv-hero-copy,
+  body:not(.graph-page) #v-conv .conv-hero-stats { display: none; }
+  body:not(.graph-page) #v-conv .conv-hero-side { flex-direction: row; align-items: center; width: 100%; }
+  body:not(.graph-page) #v-conv .conv-hero-sync { width: 100%; gap: 8px; flex-wrap: nowrap; }
+  body:not(.graph-page) #v-conv .conv-hero-sync .sub {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body:not(.graph-page) #v-conv .conv-toolbar-label { display: none; }
+  body:not(.graph-page) #v-conv .conv-total { font-size: 10px; }
+  body:not(.graph-page) #v-conv .conv-msg { max-width: 100%; }
+  body:not(.graph-page) #v-conv .conv-msg .cm-body { max-height: 280px; }
+}

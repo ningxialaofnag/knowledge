@@ -29,6 +29,12 @@
 |---|---|---|---|---|
 | Q-137 | 1440 文档列表实测 1159px 宽、内容区 861px，操作列被挤出屏；≤1040 目录树 `display:none`，手机只能横拖操作条找查重/删除；320 控制区把列表压成 0 高度 | 全局 `.table` `min-width:1050`、名称列 `min-width:380`；窄屏直接把目录树隐藏且操作条 `nowrap`；`fs-main` 固定 `calc(100vh-214px)`，控制区一换行就压扁列表 | 新增 `static/ui-v2/docs.css`：桌面定宽表格，1440 起隐藏冗余类型列、1400 起再让出大小与更新时间；≤1040 目录树改抽屉（按钮/遮罩/Esc/选目录自动收起）；≤760 列表改卡片并补 `.doc-meta`，操作条换行，状态筛单排横滑，移动/删除移到勾选后的批量条；`main.html` 增目录按钮、遮罩、`fsTreeOpen/Close/Toggle` 与 `.doc-meta`；新增 `tools/ui/docs_check.py` | 已修（0.0.97）；`docs_check.py` 38/0（`== DOCS: OK ==`）；`audit.py --quick` 单独运行 `== FAIL: 0 ==`；`matrix.py --widths 390,768,1024,1440` 0 问题；`theme_check.py`/`shell_check.py` 通过；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py` 全过、`test_mobile_ui.py` 14 项全过；`pycheck` 589 文件 OK；截图 `shots/ui-v2/p3/final-*.png` |
 
+## 界面改版 P4 · Wiki知识（2026-12-19）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| Q-138 | Wiki 首页的流程提示像内部说明、7 张库卡片高矮不齐，素材与成稿缺副标题；≤1200 目录与正文直接叠成单列，手机目录固定占 260px，390 工具栏标题被挤成竖排；私有文档库页面目录加载了 6,174 个知识页，库统计只有 5,854 页，目录还混入对话归档与素材/成稿页 | 知识库列表沿用旧平铺卡片；库内两栏在 ≤1200 被全局规则改成单列；私有库页面目录直接调用未过滤的 `/api/kpages`；素材与成稿在 `LIB_META` 里缺项 | 新增 `static/ui-v2/wiki.css`：首页改浅色总览头图 + 内部知识/外部采集分组卡片，补素材与成稿说明；库内 901px 以上保持两栏、正文限宽 740px，≤900 正文全宽、目录进侧滑抽屉（目录按钮/遮罩/关闭/Esc/选页自动收起）并统一 44px 触控；计数统一千分位；`/api/kpages` 增加可选 `scope=private`，只有 Wiki 私有库使用；新增 `tools/ui/wiki_check.py` 与确定性 `test_libraries.py` 断言 | 已修（0.0.100）；`wiki_check.py` 46/0（`== WIKI: OK ==`，覆盖 1440/1024/390/320）；`audit.py --pages wiki --quick` 6 档 `== FAIL: 0 ==`；完整 `audit.py --quick` 6 档 14 页 `== FAIL: 0 ==`；`matrix.py --pages wiki --widths 320,390,768,1024,1440` 0 问题；`theme_check.py`/`shell_check.py` 通过；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py`/`test_mobile_ui.py`/`test_first_use.py`/`test_libraries.py` 全过；`pycheck` 592 文件 OK；截图 `shots/ui-v2/p4/final-*wiki*.png` |
+
 ## 自动升级（2026-12-16）
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
@@ -3530,3 +3536,25 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 新增 `static/ui-v2/search.css`；`templates/main.html` 重构搜索页与渲染 JS：搜索框 54px/手机 48px 并自动聚焦；桌面左侧来源筛选（全部/私有文档/对话/素材与成稿），≤1180 折叠、选择后收起；结果卡拆出来源类型/文件名/路径、相似度或原文命中、证据摘录（查询词高亮）与操作；空查询、空结果、筛选无结果给下一步；一次返回 20 条供筛选；范围说明对齐实际覆盖。 |
 | 证据 | 新增 `tools/ui/search_check.py`，末行 `== SEARCH: OK ==`（39 项 0 失败，含 1440/1024/390/320）；`audit.py --pages search --quick` 与完整 `audit.py --quick`（6 档全站 12 页）均 `== FAIL: 0 ==`；`matrix.py --pages search --widths 320,390,768,1024,1440` 0 问题；`theme_check.py`/`shell_check.py` 通过；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py` 全过、`test_mobile_ui.py` 全过；`pycheck` 591 文件 OK；截图 `shots/ui-v2/p4/final-*search*.png`。 |
 | 状态 | 已修并提交（实现 `c2c4390`）；版本与交接见 0.0.99 收尾提交。 |
+
+## 2026-12-19 02:33 对话记录：无归档摘要、日期未分组、长消息只靠外部滚动（S-176）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-176 |
+| 现象 | 对话记录页虽已浅色，但顶部只有同步按钮，缺少归档摘要；日期把 407 天平铺，没有月份分组；来源胶囊在手机换两行；长消息只靠外层消息区滚动，本身没有框内滚动与提示；侧栏与来源计数未千分位；日期来源圆点的 CSS 值写成 `var(--yellow)color:`，实际不显示。 |
+| 根因 | 页面没有页面级样式层，顶部、日期列表与正文沿用旧模板和内联样式；长消息只给 `.conv-msgs` 限高，未按单条消息限高；月份分组、长消息提示和来源圆点修复此前未做。 |
+| 修法 | 新增 `static/ui-v2/conv.css`（仅作用 `#v-conv`）；`templates/main.html` 改为归档摘要头、来源条、左侧月份日期列表与右侧阅读栏。桌面整页落在内容区，目录和正文各自滚动；阅读宽度 760px；单条长消息限高（桌面 380px、手机 280–300px），框内滚动并显示「长消息 · 可在框内滚动阅读」，可键盘聚焦。手机摘要头收成同步栏，来源胶囊单行横滑且触控高 44px；日期行 44px。修复来源圆点与计数千分位。 |
+| 证据 | 新增 `tools/ui/conv_check.py`，末行 `== CONV: OK ==`（49 项 0 失败，覆盖 1440 / 1024 / 768 / 390 / 320）；`audit.py --pages conv --quick` 6 档 `== FAIL: 0 ==`；完整 `audit.py --quick` 6 档全站 `== FAIL: 0 ==`；`matrix.py --pages conv --widths 320,390,768,1024,1440` 末行 `== 有问题的页面/视口: 0 ==`；`theme_check.py` `== THEME: OK ==`、`shell_check.py` `== SHELL: OK ==`；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py` / `test_mobile_ui.py` / `test_first_use.py` / `test_libraries.py` 全过；`test_conv_sources.py` 等 5 个对话逻辑回归全过；`pycheck` 593 文件 OK。截图 `shots/ui-v2/p4/final-*conv*.png`，改前基线 `shots/ui-v2/p4/conv-baseline-*`。 |
+| 状态 | 已修并提交（版式 `c9b3087`、手机与计数 `3fb0775`、头部与 44px `5b99503`、验收 `a5da36c`）；版本与交接见 0.0.101。 |
+
+## 2026-12-19 02:54 评估优化：摘要与明细平铺、色档阈值两套（S-177）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-177 |
+| 现象 | 评估页虽已浅色，但综合分卡与七维指标各占一大卡，390 首屏只能看到分数和前 5 个指标；风险预警、知识库事实与检索抽样、问题用例定位全部平铺，没有可展开/收起的明细；综合分与七维指标使用两套色档阈值（85/70/55 对 85/65/45），数字与图表的颜色语言不一致。 |
+| 根因 | 评估页没有页面级样式与折叠结构，分数、指标、风险和问题卡片沿用旧模板加内联样式；JS 分别为综合分和指标计算两套阈值，颜色没有共享同一个语义层。 |
+| 修法 | 新增 `static/ui-v2/eval.css`（仅作用 `#v-eval`）；`templates/main.html` 改为顶部一张评估摘要（综合分环、七维色阶、知识页覆盖/风险/异常/缺知识页四项），下方用原生 `details` 折叠七维指标明细、知识库事实与检索抽样、问题用例定位，风险预警默认展开。JS 抽出 `evalTone()` 四档阈值与 `tone-*` 色阶，分数、环形图、色阶、指标条和问题计数共用同一组颜色，统一 `tabular-nums`；全部字段、计数与「重新计算/重新处理/定位」动作保留。 |
+| 证据 | 新增 `tools/ui/eval_check.py`，末行 `== EVAL: OK ==`（133 项 0 失败，覆盖 1440 / 1024 / 768 / 390 / 320，含接口对账、同色同字级、默认折叠、点击展开收起、展开后无横溢、重新计算真实刷新与 44px 触控）；`audit.py --pages eval --quick` 6 档 `== FAIL: 0 ==`、完整 `audit.py --quick` 全站 `== FAIL: 0 ==`；`matrix.py --pages eval` 0 问题；`theme_check.py` / `shell_check.py` 通过；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、visual / mobile / first_use / libraries 与 5 个对话回归全过；`pycheck` 594 文件 OK；改前基线 `shots/ui-v2/p4/eval-baseline-*`，改后截图 `shots/ui-v2/p4/final-*eval*.png`。 |
+| 状态 | 已修并提交（实现与断言 `fc47ac9`，版本与变更记录 `e8c73f9`）；运行版本 0.0.102。 |

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import os
 import sys
+from unittest.mock import patch
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE)
@@ -62,6 +63,24 @@ def main():
           str(kinds))
     check('汇总字段存在', isinstance(d.get('total_pages'), int) and isinstance(d.get('total_docs'), int),
           str({k: d.get(k) for k in ('total_docs', 'total_pages')}))
+    # 私有库页面目录只保留属于私有资料的页面；不带 scope 的老调用保持原样。
+    fake_pages = [
+        {'id': 'doc-a', 'title': 'A', 'source': 'docs/a.docx', 'category': '项目'},
+        {'id': 'conv-b', 'title': 'B', 'source': '对话/xiaomi/2026-12-18.md', 'category': '项目'},
+    ]
+    with patch.object(app_mod.insights, 'load_kpages', return_value=fake_pages), \
+            patch.object(app_mod.insights, 'inventory',
+                         return_value={'docs': [{'path': 'docs/a.docx'}]}), \
+            patch.object(app_mod.insights, 'kpage_summary',
+                         return_value={'categories': [], 'total': 2}):
+        pd = (c.get('/api/kpages?scope=private').get_json() or {})
+        pd_all = (c.get('/api/kpages').get_json() or {})
+    check('私有库页面目录只保留私有资料',
+          pd.get('all_total') == 1 and [p['id'] for p in (pd.get('pages') or [])] == ['doc-a'],
+          str(pd)[:160])
+    check('不带 scope 的知识页接口保持原样',
+          pd_all.get('all_total') == 2 and len(pd_all.get('pages') or []) == 2,
+          str(pd_all)[:160])
     ext = next(x for x in libs if x['key'] == 'std')
     check('外部库带启用状态', 'enabled' in ext and isinstance(ext['enabled'], bool), str(ext.get('enabled')))
     check('外部库不支持重建关联入口', 'can_edit' in ext, str(ext.get('can_edit')))
