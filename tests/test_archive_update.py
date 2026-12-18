@@ -281,5 +281,40 @@ class ArchiveUpdateTest(unittest.TestCase):
         self.assertTrue(op.get('rollback_ok'), op.get('error'))
 
 
+
+
+class LauncherRefreshTest(unittest.TestCase):
+    def test_refresh_uses_repo_installer_icon(self):
+        import importlib.util
+        import plistlib
+        spec = importlib.util.spec_from_file_location(
+            'kb_self_update', os.path.join(BASE, 'deploy', 'self_update.py'))
+        su = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(su)
+        tmp = tempfile.mkdtemp(prefix='kb-launcher-test-')
+        old_home = os.environ.get('HOME')
+        try:
+            os.environ['HOME'] = tmp
+            base = os.path.join(tmp, 'base')
+            os.makedirs(os.path.join(base, 'mac', 'installer'))
+            with open(os.path.join(base, 'mac', 'installer', 'AppIcon.icns'), 'wb') as f:
+                f.write(b'icns-test')
+            app = os.path.join(tmp, 'Applications', '知识中枢.app')
+            os.makedirs(os.path.join(app, 'Contents', 'Resources'))
+            with open(os.path.join(app, 'Contents', 'Info.plist'), 'wb') as f:
+                plistlib.dump({'CFBundleIdentifier': 'trim.knowledgehub.app',
+                               'CFBundleShortVersionString': '0.0.86'}, f)
+            su._refresh_launcher(base, '0.0.97')
+            with open(os.path.join(app, 'Contents', 'Info.plist'), 'rb') as f:
+                info = plistlib.load(f)
+            self.assertEqual(info['CFBundleShortVersionString'], '0.0.97')
+            self.assertEqual(info['CFBundleIconFile'], 'AppIcon')
+            with open(os.path.join(app, 'Contents', 'Resources', 'AppIcon.icns'), 'rb') as f:
+                self.assertEqual(f.read(), b'icns-test')
+        finally:
+            if old_home is not None:
+                os.environ['HOME'] = old_home
+            shutil.rmtree(tmp, ignore_errors=True)
+
 if __name__ == '__main__':
     unittest.main()
