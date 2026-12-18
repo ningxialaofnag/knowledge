@@ -21,6 +21,19 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [0.0.98] - 2026-12-18
+
+### 修复
+
+- **DSH 看门狗卡死后的自动重启没有生效（NAS 实机，S-173）**：2026-12-17 21:44 起 NAS 上的
+  DSH Web 进程还活着但 HTTP 不响应，`scripts/dsh_guard.sh` 连续 458 轮探活失败都没有把它拉起来。
+  根因是看门狗先跑无权限的 `systemctl restart`（日志 `Interactive authentication required`），
+  退回 `kill -TERM` 又被卡死的进程无视。现在改为 `sudo -n systemctl restart <unit>`；sudo 也失败
+  时退回 TERM，等 10 秒仍活着再补 KILL。NAS 上 12:57 的 sudo 重启与 13:00:02 探活恢复是实机证据。
+- 本次只改 `scripts/dsh_guard.sh` 与 NAS 侧的 `docs/ISSUES.md` / `docs/HANDOFF.md`；知识中枢
+  主程序的界面与数据链路没有改动；另记录 DSH 卡死本身未留下错误日志（12-17 有两次 V8 fatal
+  SIGSEGV），继续观察。
+
 ## [0.0.97] - 2026-12-18
 
 ### 修复
