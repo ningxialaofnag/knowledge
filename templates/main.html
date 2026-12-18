@@ -1702,6 +1702,7 @@ body.agent-page #v-agent{height:100%}
 <link rel="stylesheet" href="static/ui-v2/dash.css?v=20261219a">
 <link rel="stylesheet" href="static/ui-v2/search.css?v=20261219a">
 <link rel="stylesheet" href="static/ui-v2/wiki.css?v=20261219a">
+<link rel="stylesheet" href="static/ui-v2/conv.css?v=20261219a">
 </head>
 <body>
 <svg class="ui-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -2546,20 +2547,51 @@ body.agent-page #v-agent{height:100%}
 
       <!-- ============================================================ 扩展：对话记录 -->
       <section class="view" id="v-conv">
-        <div class="conv-bar">
-          <span class="sub" id="convSyncInfo">上次同步：-</span>
-          <button class="btn sm primary" id="convSyncBtn" onclick="convSyncNow()" title="把 DSH / WorkBuddy / 豆包的新对话收进来并入库；不开页面时按系统设置里的自动间隔跑">⟳ 立即同步</button>
+        <div class="conv-hero">
+          <div class="conv-hero-copy">
+            <span class="conv-hero-kicker">CONVERSATION ARCHIVE</span>
+            <h2>历史对话</h2>
+            <p>按日期回看豆包、巴比与 DSH 的对话，找得到、读得顺。最新归档 <span id="convHeroLatest">-</span>。</p>
+          </div>
+          <div class="conv-hero-side">
+            <div class="conv-hero-stats">
+              <div class="conv-hero-stat"><b id="convHeroTotal">-</b><span>归档消息</span></div>
+              <div class="conv-hero-stat"><b id="convHeroDays">-</b><span>有记录日期</span></div>
+              <div class="conv-hero-stat"><b id="convHeroSources">-</b><span>对话来源</span></div>
+            </div>
+            <div class="conv-hero-sync">
+              <span class="sub" id="convSyncInfo">上次同步：-</span>
+              <button class="btn sm primary" id="convSyncBtn" onclick="convSyncNow()" title="把 DSH / WorkBuddy / 豆包的新对话收进来并入库；不开页面时按系统设置里的自动间隔跑">⟳ 立即同步</button>
+            </div>
+          </div>
         </div>
-        <div class="conv-tabs" id="convTabs"></div>
+        <div class="conv-toolbar">
+          <span class="conv-toolbar-label">来源</span>
+          <div class="conv-tabs" id="convTabs"></div>
+          <span class="conv-total" id="convTotal">-</span>
+        </div>
         <div class="conv-layout">
-          <div class="card conv-days">
-            <div class="card-hd" style="padding:14px 15px 10px;margin:0;border-bottom:1px solid var(--line)"><h3><span class="bar"></span>归档日期</h3><span class="sub" id="convTotal">-</span></div>
+          <aside class="card conv-days" aria-label="归档日期">
+            <div class="conv-panel-hd">
+              <div><h3>归档日期</h3><p>按月份分组</p></div>
+              <span class="sub" id="convDayTotal">-</span>
+            </div>
             <div class="conv-day-list" id="convDayList"><div class="loading"><span class="spinner"></span>加载...</div></div>
-          </div>
-          <div class="card" style="padding:0;overflow:hidden;display:flex;flex-direction:column">
-            <div class="card-hd" style="padding:13px 18px;margin:0;border-bottom:1px solid var(--line)"><h3><span class="bar"></span><span id="convTitle">对话详情</span></h3><span class="sub" id="convMeta">-</span></div>
-            <div class="conv-msgs" id="convMsgs"><div class="empty"><span class="ico">◷</span>左侧选择日期查看对话</div></div>
-          </div>
+          </aside>
+          <article class="card conv-reader">
+            <div class="conv-reader-hd">
+              <div class="conv-reader-heading">
+                <span class="conv-reader-kicker">SELECTED DAY</span>
+                <h3 id="convTitle">对话详情</h3>
+              </div>
+              <span class="sub" id="convMeta">-</span>
+            </div>
+            <div class="conv-msgs" id="convMsgs">
+              <div class="conv-thread" id="convThread">
+                <div class="conv-empty"><span class="conv-empty-ico">◷</span>左侧选择日期查看对话</div>
+              </div>
+            </div>
+          </article>
         </div>
       </section>
 
@@ -8666,12 +8698,28 @@ async function setUploadList(items){
    ===================================================================== */
 let CONV_DAYS=[], CONV_SRC='', CONV_SRCS=[];
 function convUrl(u){return CONV_SRC?u+(u.includes('?')?'&':'?')+'source='+encodeURIComponent(CONV_SRC):u}
-function convDot(){const x=CONV_SRCS.find(v=>v.key===CONV_SRC);return x?x.color:'var(--yellow)color:'}
+function convDot(){const x=CONV_SRCS.find(v=>v.key===CONV_SRC);return x?x.color:'var(--lt-gold)'}
+function convMonthLabel(ym){
+  const p=String(ym||'').split('-');
+  return p.length===2?p[0]+'年'+parseInt(p[1],10)+'月':(ym||'未知月份');
+}
+function convDayRows(days){
+  return (days||[]).map(x=>`<button type="button" class="conv-day" data-day="${esc(x.day)}" aria-pressed="false" onclick="openConvDay(this.dataset.day)"><span class="conv-day-dot" style="background:${convDot()}"></span><span class="conv-day-date">${esc(x.day)}</span><span class="n">${Number(x.count||0).toLocaleString('zh-CN')}</span></button>`).join('');
+}
+function renderConvDays(days){
+  const groups=[], at={};
+  (days||[]).forEach(x=>{
+    const ym=String(x.day||'').slice(0,7);
+    if(!at[ym]){at[ym]={ym,days:[]};groups.push(at[ym]);}
+    at[ym].days.push(x);
+  });
+  return groups.map(g=>`<section class="conv-month" aria-label="${esc(convMonthLabel(g.ym))}"><div class="conv-month-hd"><span>${esc(convMonthLabel(g.ym))}</span><span class="n">${g.days.length} 天</span></div>${convDayRows(g.days)}</section>`).join('');
+}
 function renderConvTabs(){
   const box=$('convTabs');if(!box)return;
   const all=CONV_SRCS.reduce((a,b)=>a+(b.count||0),0);
-  const items=[{key:'',name:'全部',color:'var(--yellow)color:',count:all}].concat(CONV_SRCS);
-  box.innerHTML=items.map(t=>`<div class="conv-tab ${((t.key||'')===CONV_SRC)?'active':''}" data-src="${esc(t.key||'')}" onclick="setConvSrc(this.dataset.src)"><span class="src-dot" style="background:${esc(t.color||'var(--yellow)')}"></span>${esc(t.name)}<span class="n">${t.count||0}</span></div>`).join('');
+  const items=[{key:'',name:'全部',color:'var(--lt-gold)',count:all}].concat(CONV_SRCS);
+  box.innerHTML=items.map(t=>`<button type="button" class="conv-tab ${((t.key||'')===CONV_SRC)?'active':''}" data-src="${esc(t.key||'')}" aria-pressed="${((t.key||'')===CONV_SRC)?'true':'false'}" onclick="setConvSrc(this.dataset.src)"><span class="src-dot" style="background:${esc(t.color||'var(--lt-gold)')}"></span>${esc(t.name)}<span class="n">${Number(t.count||0).toLocaleString('zh-CN')}</span></button>`).join('');
 }
 function setConvSrc(k){
   CONV_SRC=k||'';
@@ -9106,15 +9154,22 @@ async function loadConvPage(force){
     CONV_DAYS=d.days||[];CONV_SRCS=d.sources||[];
     renderConvTabs();
     syncConvNav();
-    setText('convTotal',(d.total||0)+' 条');
-    $('convDayList').innerHTML=CONV_DAYS.map(x=>`<div class="conv-day" data-day="${x.day}" onclick="openConvDay('${x.day}')"><span class="dot" style="background:${convDot()};width:5px;height:5px"></span>${esc(x.day)}<span class="n">${x.count}</span></div>`).join('')||'<div class="empty">该分类下暂无归档</div>';
+    const total=Number(d.total||0);
+    const sourceCount=CONV_SRCS.filter(x=>(x.count||0)>0).length;
+    setText('convTotal',total.toLocaleString('zh-CN')+' 条');
+    setText('convHeroTotal',total.toLocaleString('zh-CN'));
+    setText('convHeroDays',Number(CONV_DAYS.length||0).toLocaleString('zh-CN'));
+    setText('convHeroSources',String(sourceCount));
+    setText('convHeroLatest',CONV_DAYS.length?CONV_DAYS[0].day:'暂无');
+    setText('convDayTotal',CONV_DAYS.length?(CONV_DAYS.length.toLocaleString('zh-CN')+' 天'):'-');
+    $('convDayList').innerHTML=renderConvDays(CONV_DAYS)||'<div class="conv-empty">该来源下暂无归档</div>';
     if(CONV_DAYS.length){
       openConvDay(CONV_DAYS[0].day);
     }else{
-      $('convMsgs').innerHTML='<div class="empty"><span class="ico">◷</span>该分类下暂无归档</div>';
+      $('convThread').innerHTML='<div class="conv-empty"><span class="conv-empty-ico">◷</span>该来源下暂无归档</div>';
       setText('convTitle','对话详情');setText('convMeta','-');
     }
-  }catch(e){$('convDayList').innerHTML='<div class="empty">加载失败</div>';}
+  }catch(e){$('convDayList').innerHTML='<div class="conv-empty">加载失败</div>';}
 }
 function convFileRows(files){
   // 一行 = 文件名（点一下直接下载）+ 大小 + 预览（新窗口，PDF/图能直接看）
@@ -9162,17 +9217,41 @@ function convMD(text){
   return out.replace(/\u0000C(\d+)\u0000/g,(m,i)=>'<code>'+codes[+i]+'</code>');
 }
 async function openConvDay(day){
-  document.querySelectorAll('.conv-day').forEach(x=>x.classList.toggle('active',x.dataset.day===day));
+  document.querySelectorAll('.conv-day').forEach(x=>{
+    const on=x.dataset.day===day;
+    x.classList.toggle('active',on);
+    x.setAttribute('aria-pressed',on?'true':'false');
+  });
   setText('convTitle','对话 '+day);setText('convMeta','加载中...');
   try{
     const d=await api(convUrl('/api/conversations/'+day));
-    setText('convMeta',d.count+' 条消息 · 最新在上');
-    const body=(d.messages||[]).slice().reverse().map(m=>`<div class="conv-msg ${m.role==='user'?'user':'assistant'}"><div class="cm-hd"><span class="conv-src">${esc(m.sender||'对话')}</span><span>${m.role==='user'?'用户':'助手'}</span><span>${esc(m.time||'')}</span></div><div class="cm-body conv-md">${convMD(m.text||'')}</div>${convMsgFiles(m.files)}</div>`).join('');
+    setText('convMeta',Number(d.count||0).toLocaleString('zh-CN')+' 条消息 · 最新在上');
+    const body=(d.messages||[]).slice().reverse().map(m=>`<div class="conv-msg ${m.role==='user'?'user':'assistant'}"><div class="cm-hd"><span class="conv-src">${esc(m.sender||'对话')}</span><span>${m.role==='user'?'用户':'助手'}</span><span>${esc(m.time||'')}</span></div><div class="cm-body conv-md">${convMD(m.text||'')}</div><div class="conv-scroll-hint" hidden>长消息 · 可在框内滚动阅读 ↕</div>${convMsgFiles(m.files)}</div>`).join('');
     // 没在任何一句里出现的文件（GIF、项目档案等）收在末尾，不至于凭空消失
     const rest=convFilesHtml(d.orphan,'本日其他产出的文件');
-    $('convMsgs').innerHTML=body+rest||'<div class="empty">无消息</div>';
+    $('convThread').innerHTML=body+rest||'<div class="conv-empty"><span class="conv-empty-ico">◷</span>无消息</div>';
     $('convMsgs').scrollTop=0;
-  }catch(e){setText('convMeta','加载失败');$('convMsgs').innerHTML=`<div class="empty">${esc(e.message)}</div>`;}
+    convMarkLongMessages();
+  }catch(e){setText('convMeta','加载失败');$('convThread').innerHTML=`<div class="conv-empty">${esc(e.message)}</div>`;}
+}
+function convMarkLongMessages(){
+  requestAnimationFrame(()=>{
+    document.querySelectorAll('#convThread .cm-body').forEach(el=>{
+      const long=el.scrollHeight>el.clientHeight+2;
+      el.classList.toggle('conv-long',long);
+      const hint=el.parentElement.querySelector('.conv-scroll-hint');
+      if(hint)hint.hidden=!long;
+      if(long){
+        el.tabIndex=0;
+        el.setAttribute('role','region');
+        el.setAttribute('aria-label','长消息，可在框内滚动阅读');
+      }else{
+        el.removeAttribute('tabindex');
+        el.removeAttribute('role');
+        el.removeAttribute('aria-label');
+      }
+    });
+  });
 }
 async function openConvModal(day){
   openModal('对话归档 · '+day,'<div class="loading"><span class="spinner"></span>加载中...</div>');
