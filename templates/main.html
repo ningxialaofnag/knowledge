@@ -1699,6 +1699,7 @@ body.agent-page #v-agent{height:100%}
 <link rel="stylesheet" href="static/ui-v2/shell.css?v=20261218b">
 <link rel="stylesheet" href="static/ui-v2/content-light.css?v=20261218a">
 <link rel="stylesheet" href="static/ui-v2/docs.css?v=20261219b">
+<link rel="stylesheet" href="static/ui-v2/dash.css?v=20261219a">
 </head>
 <body>
 <svg class="ui-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -1803,8 +1804,10 @@ body.agent-page #v-agent{height:100%}
 
       <!-- ============================================================ 1. 知识概览（原「知识工作台」） -->
       <section class="view" id="v-dash">
+        <!-- P4-T1：状态区 = 入库进度 + 系统体检；宽屏并排，窄屏叠放 -->
+        <div class="dash-status">
         <!-- 入库进度：放在最顶部第一栏之前，进页面第一眼就能看到「还差多少、在啃哪份」 -->
-        <div class="card ingest-card" id="ingestCard" style="margin-bottom:14px">
+        <div class="card ingest-card" id="ingestCard">
           <div class="ingest-hd">
             <h3><span class="bar"></span>入库进度</h3>
             <span class="ingest-badge" id="ingestBadge">加载中…</span>
@@ -1836,8 +1839,9 @@ body.agent-page #v-agent{height:100%}
             <span class="doctor-items" id="doctorItems"></span>
           </div>
         </div>
+        </div>
 
-        <div class="grid g4" style="margin-bottom:14px">
+        <div class="grid g4 dash-kpi" style="margin-bottom:14px">
           <div class="card kpi-card live">
             <div class="kpi-head">
               <span class="kpi-ico" style="background:rgba(232,196,124,.10);color:var(--cyan)">▤</span>
@@ -1875,7 +1879,7 @@ body.agent-page #v-agent{height:100%}
         </div>
 
 
-        <div class="grid g2" style="margin-bottom:14px">
+        <div class="grid g2 dash-compose" style="margin-bottom:14px">
           <div class="card">
             <div class="card-hd"><h3><span class="bar"></span>知识资产构成</h3><span class="sub" id="assetSub">-</span></div>
             <div class="asset-total"><b id="assetTotal">-</b><span>个知识资产</span></div>
@@ -1888,7 +1892,7 @@ body.agent-page #v-agent{height:100%}
           </div>
         </div>
 
-        <div class="grid kpi4">
+        <div class="grid kpi4 dash-bottom">
           <div class="card">
             <div class="card-hd"><h3><span class="bar"></span>知识构建流水线</h3><span class="sub" id="pipeSub">-</span></div>
             <div id="pipeline"></div>
@@ -3043,38 +3047,30 @@ function renderPipeline(){
   const sourceNodes=(S.types&&S.types.source)||0;
   const kp=S.kpages||0;
 
-  // 顶部实时状态条
-  const liveBar = `<div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:11px">
-    <div style="flex:1;min-width:78px;background:rgba(81,207,102,.11);border:1px solid rgba(81,207,102,.3);border-radius:7px;padding:7px 10px;text-align:center">
-      <div style="font-size:17px;font-weight:700;color:var(--green)">${nfmt(completed)}</div>
-      <div style="font-size:10.5px;color:var(--dim2)">已完成</div></div>
-    <div style="flex:1;min-width:78px;background:rgba(242,209,138,.10);border:1px solid rgba(242,209,138,.30);border-radius:7px;padding:7px 10px;text-align:center">
-      <div style="font-size:17px;font-weight:700;color:var(--cyan)">${nfmt(processing)}</div>
-      <div style="font-size:10.5px;color:var(--dim2)"><span class="live-dot"></span>处理中</div></div>
-    <div style="flex:1;min-width:78px;background:rgba(255,255,255,.04);border:1px solid rgba(31,37,45,.1);border-radius:7px;padding:7px 10px;text-align:center">
-      <div style="font-size:17px;font-weight:700;color:var(--dim)">${nfmt(pending)}</div>
-      <div style="font-size:10.5px;color:var(--dim2)">待处理</div></div>
-    <div style="flex:1;min-width:78px;background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.28);border-radius:7px;padding:7px 10px;text-align:center">
-      <div style="font-size:17px;font-weight:700;color:var(--red)">${nfmt(failed)}</div>
-      <div style="font-size:10.5px;color:var(--dim2)">失败</div></div>
+  // 顶部实时状态条（P4-T1：浅色样式改用语义类，由 dash.css 接管）
+  const liveBar = `<div class="pipe-stats">
+    <div class="pipe-stat done"><b>${nfmt(completed)}</b><span>已完成</span></div>
+    <div class="pipe-stat run"><b>${nfmt(processing)}</b><span><span class="live-dot"></span>处理中</span></div>
+    <div class="pipe-stat pending"><b>${nfmt(pending)}</b><span>待处理</span></div>
+    <div class="pipe-stat fail"><b>${nfmt(failed)}</b><span>失败</span></div>
   </div>`;
 
   const steps=[
     // 「文件解析」看的是文档状态（completed/failed），不是知识页编译数：
     // 以前这里填 compiled+failed，文档明明解析完了仍显示 0%，和顶部 100% 打架。
-    {name:'文件解析',val:completed+failed,total:total,color:'var(--cyan)color:'},
-    {name:'AI 知识抽取',val:compiled,total:total,color:'var(--dim)color:'},
-    {name:'知识页生成',val:kp,total:Math.max(compiled,1),color:'var(--yellow)color:'},
-    {name:'图谱构建',val:sourceNodes,total:Math.max(completed,1),color:'var(--cyan)color:'},
-    {name:'向量索引',val:completed,total:total,color:'var(--green)color:'}
+    {name:'文件解析',val:completed+failed,total:total,color:'var(--lt-gold)'},
+    {name:'AI 知识抽取',val:compiled,total:total,color:'var(--lt-gold-2)'},
+    {name:'知识页生成',val:kp,total:Math.max(compiled,1),color:'var(--lt-amber)'},
+    {name:'图谱构建',val:sourceNodes,total:Math.max(completed,1),color:'var(--lt-green)'},
+    {name:'向量索引',val:completed,total:total,color:'var(--lt-green)'}
   ];
   setText('pipeSub',`${nfmt(completed)} / ${nfmt(total)} 可检索 · ${nfmt(processing)} 处理中`);
   $('pipeline').innerHTML = liveBar + steps.map((s,i)=>{
     const p=Math.min(100,Math.round(s.val/Math.max(s.total,1)*100));
-    return `<div class="pipe-row"><div class="pipe-step" style="${p>=100?'background:rgba(81,207,102,.12);border-color:rgba(81,207,102,.3);color:var(--green)':''}">${i+1}</div>
+    return `<div class="pipe-row${p>=100?' is-done':''}"><div class="pipe-step">${i+1}</div>
       <div class="pipe-body"><div class="pipe-head"><b>${s.name}</b><span class="pct">${p}%</span></div>
       <div class="pipe-track"><div class="pipe-fill" style="width:${p}%;background:${s.color}"></div></div>
-      <div style="font-size:9.5px;color:var(--dim2);margin-top:4px">${nfmt(s.val)} / ${nfmt(s.total)}</div></div></div>`;
+      <div class="pipe-meta">${nfmt(s.val)} / ${nfmt(s.total)}</div></div></div>`;
   }).join('');
 }
 
