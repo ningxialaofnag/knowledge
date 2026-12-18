@@ -9365,6 +9365,14 @@ document.addEventListener('click',function(e){
     setTimeout(closeSide,80);
 });
 window.addEventListener('resize',function(){if(window.innerWidth>900){closeSide();closeAgentPanels();}});
+/* 平板（901–1180）：侧栏收成 76px 图标栏；样式在 static/ui-v2/shell.css */
+(function(){
+  var mq=window.matchMedia('(min-width: 901px) and (max-width: 1180px)');
+  function syncSideRail(){document.body.classList.toggle('side-rail',mq.matches);}
+  syncSideRail();
+  if(mq.addEventListener)mq.addEventListener('change',syncSideRail);
+  else if(mq.addListener)mq.addListener(syncSideRail);
+})();
 /* ================= 快速跳转（Ctrl/⌘ + K） ================= */
 (function(){
   const CMDS=[
