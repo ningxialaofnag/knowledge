@@ -1926,13 +1926,13 @@ body.agent-page #v-agent{height:100%}
             <div class="fs-ops">
               <div class="fs-ops-grp">
                 <button class="btn sm primary" onclick="fsPickFiles()" title="选文件加进当前目录（可多选，也可直接把文件拖进列表）">＋ 添加文件</button>
-                <button class="btn sm" onclick="fsPickFolder()" title="选一个文件夹，里面所有文件连同子目录结构一起传上来；浏览器会再弹一次「上传全部文件」让你确认">⊞ 上传整个文件夹</button>
+                <button class="btn sm" onclick="fsPickFolder()" title="选一个文件夹，里面所有文件连同子目录结构一起传上来；浏览器会再弹一次「上传全部文件」让你确认">⊞ 上传<span class="fs-opt">整个</span>文件夹</button>
                 <button class="btn sm" onclick="fsMkdir()">▣ 新建文件夹</button>
               </div>
               <div class="fs-ops-grp">
                 <button class="btn sm accent" onclick="fsShowDupes()" title="在「当前目录」里按内容和版本找重复，并给出保留/删除建议">⌕ 查重<span class="ops-sub">当前目录</span></button>
-                <button class="btn sm" onclick="fsMoveSelected()" title="把勾选的文件/目录移到别处">⇄ 移动</button>
-                <button class="btn sm danger" onclick="docDeleteSelected()" title="勾选后可选择：只从知识库下架，或连磁盘文件一起删">删除</button>
+                <button class="btn sm fs-batch-only" onclick="fsMoveSelected()" title="把勾选的文件/目录移到别处">⇄ 移动</button>
+                <button class="btn sm danger fs-batch-only" onclick="docDeleteSelected()" title="勾选后可选择：只从知识库下架，或连磁盘文件一起删">删除</button>
               </div>
               <span class="sp"></span>
               <button class="btn sm" onclick="fsReindex()" title="让这些文件重新解析入库并重编译知识页">⟳ 更新知识库</button>
