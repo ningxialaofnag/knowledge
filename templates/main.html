@@ -4272,7 +4272,7 @@ async function loadLibPrivate(){
     const d=await api('/api/kpages?scope=private');
     KPAGES=d.pages||[];
     KCAT='全部';
-    setText('wikiTotal',(d.all_total||KPAGES.length)+' 篇');
+    setText('wikiTotal',nfmt(d.all_total||KPAGES.length)+' 篇');
     renderWikiCats();renderWikiList();
     if(KPAGES.length){const first=KPAGES.find(p=>p.id===KID)||KPAGES[0];showKPage(first.id);}
     else $('wikiMain').innerHTML='<div class="empty"><span class="ico">▥</span>还没有知识页：点右上「LLM 更新」让 LLM 编译</div>';
@@ -4284,7 +4284,7 @@ function renderWikiCats(){
   const order=['全部','制度','技术方案','项目','汇报','规范','其他'];
   const extra=Object.keys(cats).filter(k=>!order.includes(k));
   const keys=order.concat(extra);
-  $('wikiCats').innerHTML=keys.map(k=>`<div class="pill ${KCAT===k?'active':''}" onclick="setWikiCat('${esc(k)}')">${esc(k)}<span class="n">${k==='全部'?KPAGES.length:(cats[k]||0)}</span></div>`).join('');
+  $('wikiCats').innerHTML=keys.map(k=>`<div class="pill ${KCAT===k?'active':''}" onclick="setWikiCat('${esc(k)}')">${esc(k)}<span class="n">${nfmt(k==='全部'?KPAGES.length:(cats[k]||0))}</span></div>`).join('');
 }
 function setWikiCat(c){KCAT=c;renderWikiCats();renderWikiList();}
 let WKID='';
@@ -4302,9 +4302,9 @@ async function loadLibWork(){
     WLIBDOCS=d.docs||[];
     const st=d.stats||{};
     setText('libMeta',`${nfmt(st.materials||0)} 份材料 · ${nfmt(st.outputs||0)} 份成稿 · ${nfmt(st.chunks||0)} 知识块`);
-    setText('wikiTotal',WLIBDOCS.length+' 条');
+    setText('wikiTotal',nfmt(WLIBDOCS.length)+' 条');
     $('wikiCats').innerHTML=[['','全部'],['material','素材'],['output','成稿']].map(([k,n])=>
-      `<div class="pill ${WKIND===k?'active':''}" onclick="WKIND='${k}';renderWorkList()">${n}<span class="n">${k?WLIBDOCS.filter(x=>x.kind===k).length:WLIBDOCS.length}</span></div>`).join('');
+      `<div class="pill ${WKIND===k?'active':''}" onclick="WKIND='${k}';renderWorkList()">${n}<span class="n">${nfmt(k?WLIBDOCS.filter(x=>x.kind===k).length:WLIBDOCS.length)}</span></div>`).join('');
     renderWorkList();
     if(WLIBDOCS.length)showWorkDoc(WLIBDOCS[0].id);
     else $('wikiMain').innerHTML='<div class="empty"><span class="ico">▤</span>还没有材料。到「智能写作 → 资料提供区」传文件或粘贴文字，材料会自动进这里，并被问答检索到。</div>';
@@ -4366,7 +4366,7 @@ async function loadLibExt(cat){
   try{
     const d=await api(`/api/extlib/docs?cat=${encodeURIComponent(cat)}&limit=500`);
     EXTLIB={docs:d.docs||[],cat};
-    setText('wikiTotal',EXTLIB.docs.length+' 篇');
+    setText('wikiTotal',nfmt(EXTLIB.docs.length)+' 篇');
     renderExtList();
     if(EXTLIB.docs.length)showExtDoc(EXTLIB.docs[0].id);
     else $('wikiMain').innerHTML='<div class="empty"><span class="ico">⇩</span>这个外部库还没有条目：点「立即采集」，或到「外部采集库」加来源</div>';
@@ -4422,7 +4422,7 @@ async function loadLibConv(){
   try{
     const d=await api('/api/conversations');
     CONVDAYS=d.days||[];
-    setText('wikiTotal',CONVDAYS.length+' 天');
+    setText('wikiTotal',nfmt(CONVDAYS.length)+' 天');
     renderConvList();
     if(CONVDAYS.length)showConvDay(CONVDAYS[0].day);
     else $('wikiMain').innerHTML='<div class="empty"><span class="ico">◷</span>还没有对话归档</div>';
