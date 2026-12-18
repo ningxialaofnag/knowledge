@@ -279,9 +279,22 @@ MATPROBE = r"""() => {
   const r = p.getBoundingClientRect();
   const parts = ['#mtDrop', '#mtText', '#mtAddText'].filter(s => !document.querySelector(s));
   const body = p.querySelector('.mt-body');
+  const scrollable = (el) => {
+    const cs = getComputedStyle(el);
+    return (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 2
+      || (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 2;
+  };
+  const reachable = (el) => {
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      if (scrollable(a)) return true;
+    }
+    return false;
+  };
   const over = [...p.querySelectorAll('*')].filter(e => {
     const b = e.getBoundingClientRect();
     if (!b.width && !b.height) return false;
+    // 面板内容区自己可滚动时，位于视口外的按钮属于「可滚动到达」，不是被裁死。
+    if (reachable(e)) return false;
     return b.right > W + 2 || b.left < -2 || b.bottom > H + 2;
   }).length;
   return {open: true, left: Math.round(r.left), right: Math.round(r.right),

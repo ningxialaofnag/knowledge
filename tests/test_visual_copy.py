@@ -2,7 +2,7 @@
 """tests/test_visual_copy.py — B11 视觉/文案统一回归（源码约定）。
 
 钉住：
-  1. 次要文字对比度提亮、正文 12px 底线、手机触控 40px；
+  1. 次要文字对比度提亮、正文 12px 底线、手机触控 44px（P5 无障碍层）；
   2. 首页「知识文档」KPI 不再用错误红；
   3. 同一对象一个名字（Wiki知识 / 网络采集），不再有旧编号/内部 PID/彩色 emoji；
   4. nexus 全部正常时不显示调试信息。
@@ -28,10 +28,12 @@ def main():
     main = open(os.path.join(BASE, 'templates/main.html'), encoding='utf-8').read()
     agent = open(os.path.join(BASE, 'templates/agent.html'), encoding='utf-8').read()
     nexus = open(os.path.join(BASE, 'docs/mock/nexus.html'), encoding='utf-8').read()
+    a11y = open(os.path.join(BASE, 'static/ui-v2/a11y.css'), encoding='utf-8').read()
 
     check('次要文字提亮', '--dim2:#b6ab97' in main and '#526a82' not in main)
     check('正文 12px 底线', '.content{font-size:12px}' in main)
-    check('手机触控 40px', 'min-height:40px' in main and '.side .nav-item{min-height:44px}' in main)
+    check('手机触控 44px', 'min-height: 44px !important' in a11y
+          and '.side .nav-item{min-height:44px}' in main)
     # P1.5：内联色已统一到主题 token；只要不再是红/错误色即可。
     check('知识文档 KPI 不用错误红', 'id="kDoc"' in main
           and 'id="kDoc" data-initial="1" style="color:var(--cyan)"' in main
