@@ -32,7 +32,10 @@ def main():
     check('次要文字提亮', '--dim2:#b6ab97' in main and '#526a82' not in main)
     check('正文 12px 底线', '.content{font-size:12px}' in main)
     check('手机触控 40px', 'min-height:40px' in main and '.side .nav-item{min-height:44px}' in main)
-    check('知识文档 KPI 不用错误红', 'id="kDoc"' in main and 'id="kDoc" data-initial="1" style="color:#e8c47c"' in main)
+    # P1.5：内联色已统一到主题 token；只要不再是红/错误色即可。
+    check('知识文档 KPI 不用错误红', 'id="kDoc"' in main
+          and 'id="kDoc" data-initial="1" style="color:var(--cyan)"' in main
+          and 'id="kDoc" data-initial="1" style="color:#e8c47c"' not in main)
     check('Wiki 名称统一', 'Wiki知识库' not in main and 'Wiki 知识库' not in main and 'Wiki知识' in main)
     check('评估名称统一', '评估与优化' not in main and '评估优化' in main)
     check('采集名称统一', '采集设置与审核' not in main and '网络采集与审核' in main)
