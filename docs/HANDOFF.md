@@ -1,5 +1,16 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-17 09:05**（运行版本 0.0.93）　｜　写单原因：更正飞牛登录账号记录（旧 `fnos` 属他人，当前 `kevin`）并完成无头浏览器登录验证（S-172）
+更新时间：**2026-12-18 13:06**（运行版本 0.0.93）　｜　写单原因：修 DSH 卡死后的看门狗自愈路径（S-173）；复核插件版本 29 个全部最新
+
+## 2026-12-18 13:06 DSH Web 卡死 15 小时：dsh_guard 无权重启已修（S-173）
+
+- 2026-12-17 21:44 起 DSH Web 进程 3825459 活着但 HTTP 不响应；`dsh_guard` 连续 458 轮失败。
+  12:56:59 一次 `sudo systemctl restart`，12:58:30 systemd 因 stop-sigterm 90 秒超时 SIGKILL 后重启，
+  13:00:02 探活恢复；系统未重启，内存/磁盘/内核无 OOM 或 I/O 错误。
+- 修：`scripts/dsh_guard.sh` 改用 `sudo -n systemctl restart dsh-web`，sudo 失败时 TERM 后 10 秒补 KILL；
+  `bash -n` 通过。`sudo` 可用有 goal-watch 12:57 的成功实证。
+- 插件复核：当前 29 个已装（27 个 registry + 2 个本地 link 源）全部最新，0 个可更新；
+  内核 0.3.0-rc.4（next 通道），registry latest 仍是 0.3.0-rc.3；当前启动日志无兼容性跳过。
+- 仍未定位：DSH 卡死没有错误日志；12-17 08:57/16:39 另有两次 V8 `unreachable code` SIGSEGV。继续观察。
 
 ## 2026-12-17 09:05 飞牛登录账号更正并验证：当前 `kevin`，旧 `fnos` 属他人（S-172）
 
