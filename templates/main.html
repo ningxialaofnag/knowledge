@@ -1701,6 +1701,9 @@ body.agent-page #v-agent{height:100%}
 <link rel="stylesheet" href="static/ui-v2/docs.css?v=20261219b">
 <link rel="stylesheet" href="static/ui-v2/dash.css?v=20261219a">
 <link rel="stylesheet" href="static/ui-v2/search.css?v=20261219a">
+<link rel="stylesheet" href="static/ui-v2/wiki.css?v=20261219a">
+<link rel="stylesheet" href="static/ui-v2/conv.css?v=20261219a">
+<link rel="stylesheet" href="static/ui-v2/eval.css?v=20261219b">
 </head>
 <body>
 <svg class="ui-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -1989,27 +1992,45 @@ body.agent-page #v-agent{height:100%}
 
       <!-- ============================================================ 3. Wiki知识 -->
       <section class="view" id="v-wiki">
-        <div class="flow-hint"><span class="fh-step">知识库列表</span><span class="fh-arrow">进入 →</span><span class="fh-step dim">库内页面</span><span>私有文档库、外部采集库（行业标准 / 学术文献）、对话记录库都在这一页列出来：有哪些外部库、导进来多少，一眼看全。原始文件的增删在「文档管理」。</span><span class="fh-link" onclick="go('docs',document.querySelector('[data-page=docs]'))">管原始文件 →</span></div>
-        <div id="libGrid" class="lib-grid"><div class="loading"><span class="spinner"></span>加载知识库...</div></div>
+        <div id="wikiHome">
+          <div class="wiki-hero">
+            <div class="wiki-hero-copy">
+              <span class="wiki-hero-kicker">知识库</span>
+              <h2>从资料到知识页</h2>
+              <p>内部文档、对话与外部采集按库整理；进入后左侧找页、右侧读正文。</p>
+            </div>
+            <div class="wiki-hero-aside">
+              <div class="wiki-hero-stats" aria-label="知识库汇总">
+                <div class="wiki-hero-stat"><b id="wikiLibCount">—</b><span>个知识库</span></div>
+                <div class="wiki-hero-stat"><b id="wikiPageTotal">—</b><span>个页面</span></div>
+                <div class="wiki-hero-stat"><b id="wikiChunkTotal">—</b><span>个知识块</span></div>
+              </div>
+              <button type="button" class="btn sm wiki-hero-act" onclick="go('docs',document.querySelector('[data-page=docs]'))">管理原始文件 →</button>
+            </div>
+          </div>
+          <div id="libGrid" class="lib-grid"><div class="loading"><span class="spinner"></span>加载知识库...</div></div>
+        </div>
         <div id="libInner" style="display:none">
           <div class="lib-bar">
-            <button class="btn sm" onclick="libBack()">‹ 知识库列表</button>
+            <button type="button" class="btn sm wiki-back" onclick="libBack()">‹ 知识库列表</button>
             <div class="lib-bar-title"><b id="libName">-</b><span id="libMeta">-</span></div>
+            <button type="button" class="btn sm wiki-dir-toggle" id="wikiDirToggle" onclick="wikiDirToggle(this)" aria-controls="wikiSide" aria-expanded="false">☰ 目录</button>
             <div class="lib-bar-acts" id="libActs"></div>
           </div>
           <div class="wiki-layout">
-            <div class="card wiki-side">
+            <aside class="card wiki-side" id="wikiSide" aria-label="页面目录">
               <div class="wiki-side-hd">
-                <h3><span id="libSideTitle">页面目录</span><span class="tag" id="wikiTotal">0 篇</span></h3>
+                <h3><span id="libSideTitle">页面目录</span><span class="wiki-side-tools"><span class="tag" id="wikiTotal">0 篇</span><button type="button" class="wiki-side-close" onclick="wikiDirClose()" title="收起目录" aria-label="收起目录">✕</button></span></h3>
                 <div class="wiki-cats" id="wikiCats"></div>
-                <input class="input wiki-search" id="wikiQ" placeholder="搜索标题 / 标签..." oninput="(WLIB&&WLIB.key==='work')?renderWorkList():renderWikiList()">
+                <input class="input wiki-search" id="wikiQ" placeholder="搜索标题 / 标签..." aria-label="搜索页面" oninput="(WLIB&&WLIB.key==='work')?renderWorkList():renderWikiList()">
               </div>
               <div class="wiki-list" id="wikiList"><div class="loading"><span class="spinner"></span>加载...</div></div>
-            </div>
-            <div class="card wiki-main" id="wikiMain">
+            </aside>
+            <div class="card wiki-main" id="wikiMain" aria-label="正文">
               <div class="empty"><span class="ico">▥</span>正在加载页面...</div>
             </div>
           </div>
+          <div class="wiki-dir-mask" id="wikiDirMask" onclick="wikiDirClose()"></div>
         </div>
       </section>
 
@@ -2096,46 +2117,108 @@ body.agent-page #v-agent{height:100%}
 
       <!-- ============================================================ 6. 评估优化 -->
       <section class="view" id="v-eval">
-        <div class="eval-top">
-          <div class="card score-card">
-            <div class="card-hd" style="width:100%;margin-bottom:2px"><h3><span class="bar"></span>综合质量分</h3><button class="btn sm" onclick="loadEval(true)">重新计算</button></div>
-            <div class="score-ring">
-              <svg width="180" height="180">
-                <circle cx="90" cy="90" r="74" fill="none" stroke="rgba(31,37,45,.08)" stroke-width="12"></circle>
-                <circle id="scoreArc" cx="90" cy="90" r="74" fill="none" stroke="#3E7D61" stroke-width="12" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="465" style="transition:stroke-dashoffset 1s ease,stroke .4s"></circle>
-              </svg>
-              <div class="score-center"><b id="scoreVal">-</b><span>QUALITY SCORE</span></div>
+        <div class="card eval-summary" id="evalSummary">
+          <div class="eval-summary-hd">
+            <div class="eval-summary-title">
+              <span class="eval-kicker">评估摘要</span>
+              <h2>综合质量分 <span class="eval-updated">更新 <b id="evalTime">-</b></span></h2>
             </div>
-            <div class="score-grade" id="scoreGrade">计算中...</div>
-            <div style="font-size:10px;color:var(--dim2);margin-top:10px;text-align:center;line-height:1.7">基于真实数据实时计算<br>文档覆盖 · 检索 · 证据 · 引用 · 拒答 · 稳定</div>
+            <button class="btn sm" onclick="loadEval(true)">重新计算</button>
           </div>
-          <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>七维质量指标</h3><span class="sub" id="evalTime">-</span></div>
-            <div id="metricRows"><div class="loading"><span class="spinner"></span>计算指标中...</div></div>
+          <div class="eval-summary-body">
+            <div class="eval-score" id="evalScore">
+              <div class="score-ring">
+                <svg viewBox="0 0 180 180" width="180" height="180" aria-hidden="true">
+                  <circle cx="90" cy="90" r="74" fill="none" stroke="rgba(31,37,45,.08)" stroke-width="12"></circle>
+                  <circle id="scoreArc" cx="90" cy="90" r="74" fill="none" stroke="#3E7D61" stroke-width="12" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="465" style="transition:stroke-dashoffset 1s ease,stroke .4s"></circle>
+                </svg>
+                <div class="score-center"><b id="scoreVal">-</b><span>QUALITY SCORE</span></div>
+              </div>
+              <div class="eval-score-meta">
+                <div class="score-grade" id="scoreGrade">计算中...</div>
+              </div>
+            </div>
+            <div class="eval-summary-main">
+              <div class="eval-section-hd">
+                <span>七维质量指标</span>
+                <span class="eval-legend" aria-label="质量分档：≥85 良好，65–84 关注，45–64 待改进，低于 45 异常">
+                  <i class="tone-good"><em></em>≥85 良好</i>
+                  <i class="tone-warn"><em></em>65–84 关注</i>
+                  <i class="tone-alert"><em></em>45–64 待改进</i>
+                  <i class="tone-bad"><em></em>&lt;45 异常</i>
+                </span>
+              </div>
+              <div id="evalSpectrum" class="eval-spectrum-grid">
+                <div class="empty" style="grid-column:1/-1">计算指标中...</div>
+              </div>
+              <div class="eval-kpis">
+                <div class="eval-kpi"><span>知识页覆盖</span><b id="evalCover">-</b></div>
+                <div class="eval-kpi"><span>风险项</span><b id="evalRiskSummary">-</b></div>
+                <div class="eval-kpi"><span>异常文档</span><b id="evalProblemSummary">-</b></div>
+                <div class="eval-kpi"><span>缺知识页</span><b id="evalMissingSummary">-</b></div>
+              </div>
+              <p class="eval-note">基于真实数据实时计算 · 文档覆盖 · 检索 · 证据 · 引用 · 拒答 · 稳定</p>
+            </div>
           </div>
         </div>
-        <div class="grid g2" style="margin-bottom:14px">
-          <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>风险预警</h3><span class="sub" id="riskCount">-</span></div>
+
+        <details class="eval-sec" id="evalMetrics">
+          <summary title="展开查看各指标的计算公式与进度">
+            <span class="eval-sec-title">七维质量指标明细</span>
+            <span class="eval-sec-hint" id="evalMetricHint">7 项</span>
+          </summary>
+          <div class="eval-sec-body">
+            <div id="metricRows" class="eval-metric-grid"><div class="loading" style="grid-column:1/-1"><span class="spinner"></span>计算指标中...</div></div>
+          </div>
+        </details>
+
+        <details class="eval-sec" id="evalRisks" open>
+          <summary>
+            <span class="eval-sec-title">风险预警</span>
+            <span class="eval-sec-hint" id="riskCount">-</span>
+          </summary>
+          <div class="eval-sec-body">
             <div id="riskList"><div class="loading"><span class="spinner"></span>分析中...</div></div>
           </div>
-          <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>知识库事实</h3><span class="sub">实时快照</span></div>
-            <div class="fact-chips" id="factChips"></div>
-            <div class="sec-title" style="margin-top:18px">检索抽样（真实验证）</div>
-            <div id="benchRows" style="font-size:11px"></div>
+        </details>
+
+        <details class="eval-sec" id="evalFacts">
+          <summary>
+            <span class="eval-sec-title">知识库事实 · 检索抽样</span>
+            <span class="eval-sec-hint">实时快照</span>
+          </summary>
+          <div class="eval-sec-body">
+            <div class="eval-facts-grid">
+              <div class="eval-subcard">
+                <div class="eval-subhd">知识库事实</div>
+                <div class="fact-chips" id="factChips"></div>
+              </div>
+              <div class="eval-subcard">
+                <div class="eval-subhd">检索抽样（真实验证）</div>
+                <div id="benchRows"></div>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="grid g2">
-          <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>问题用例定位 · 异常文档</h3><span class="sub" id="problemCount">-</span></div>
-            <div id="problemDocs"><div class="loading"><span class="spinner"></span>加载...</div></div>
+        </details>
+
+        <details class="eval-sec" id="evalProblems">
+          <summary>
+            <span class="eval-sec-title">问题用例定位</span>
+            <span class="eval-sec-hint">异常文档 <b id="problemCount">-</b> · 缺知识页 <b id="missingCount">-</b></span>
+          </summary>
+          <div class="eval-sec-body">
+            <div class="eval-problem-grid">
+              <div class="eval-problem-col">
+                <div class="eval-problem-hd">异常文档</div>
+                <div id="problemDocs"><div class="loading"><span class="spinner"></span>加载...</div></div>
+              </div>
+              <div class="eval-problem-col">
+                <div class="eval-problem-hd">缺知识页</div>
+                <div id="missingKpages"><div class="loading"><span class="spinner"></span>加载...</div></div>
+              </div>
+            </div>
           </div>
-          <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>问题用例定位 · 缺知识页</h3><span class="sub" id="missingCount">-</span></div>
-            <div id="missingKpages"><div class="loading"><span class="spinner"></span>加载...</div></div>
-          </div>
-        </div>
+        </details>
       </section>
 
       <!-- ============================================================ 7. 系统设置
@@ -2527,20 +2610,51 @@ body.agent-page #v-agent{height:100%}
 
       <!-- ============================================================ 扩展：对话记录 -->
       <section class="view" id="v-conv">
-        <div class="conv-bar">
-          <span class="sub" id="convSyncInfo">上次同步：-</span>
-          <button class="btn sm primary" id="convSyncBtn" onclick="convSyncNow()" title="把 DSH / WorkBuddy / 豆包的新对话收进来并入库；不开页面时按系统设置里的自动间隔跑">⟳ 立即同步</button>
+        <div class="conv-hero">
+          <div class="conv-hero-copy">
+            <span class="conv-hero-kicker">CONVERSATION ARCHIVE</span>
+            <h2>历史对话</h2>
+            <p>按日期回看豆包、巴比与 DSH 的对话，找得到、读得顺。最新归档 <span id="convHeroLatest">-</span>。</p>
+          </div>
+          <div class="conv-hero-side">
+            <div class="conv-hero-stats">
+              <div class="conv-hero-stat"><b id="convHeroTotal">-</b><span>归档消息</span></div>
+              <div class="conv-hero-stat"><b id="convHeroDays">-</b><span>有记录日期</span></div>
+              <div class="conv-hero-stat"><b id="convHeroSources">-</b><span>对话来源</span></div>
+            </div>
+            <div class="conv-hero-sync">
+              <span class="sub" id="convSyncInfo">上次同步：-</span>
+              <button class="btn sm primary" id="convSyncBtn" onclick="convSyncNow()" title="把 DSH / WorkBuddy / 豆包的新对话收进来并入库；不开页面时按系统设置里的自动间隔跑">⟳ 立即同步</button>
+            </div>
+          </div>
         </div>
-        <div class="conv-tabs" id="convTabs"></div>
+        <div class="conv-toolbar">
+          <span class="conv-toolbar-label">来源</span>
+          <div class="conv-tabs" id="convTabs"></div>
+          <span class="conv-total" id="convTotal">-</span>
+        </div>
         <div class="conv-layout">
-          <div class="card conv-days">
-            <div class="card-hd" style="padding:14px 15px 10px;margin:0;border-bottom:1px solid var(--line)"><h3><span class="bar"></span>归档日期</h3><span class="sub" id="convTotal">-</span></div>
+          <aside class="card conv-days" aria-label="归档日期">
+            <div class="conv-panel-hd">
+              <div><h3>归档日期</h3><p>按月份分组</p></div>
+              <span class="sub" id="convDayTotal">-</span>
+            </div>
             <div class="conv-day-list" id="convDayList"><div class="loading"><span class="spinner"></span>加载...</div></div>
-          </div>
-          <div class="card" style="padding:0;overflow:hidden;display:flex;flex-direction:column">
-            <div class="card-hd" style="padding:13px 18px;margin:0;border-bottom:1px solid var(--line)"><h3><span class="bar"></span><span id="convTitle">对话详情</span></h3><span class="sub" id="convMeta">-</span></div>
-            <div class="conv-msgs" id="convMsgs"><div class="empty"><span class="ico">◷</span>左侧选择日期查看对话</div></div>
-          </div>
+          </aside>
+          <article class="card conv-reader">
+            <div class="conv-reader-hd">
+              <div class="conv-reader-heading">
+                <span class="conv-reader-kicker">SELECTED DAY</span>
+                <h3 id="convTitle">对话详情</h3>
+              </div>
+              <span class="sub" id="convMeta">-</span>
+            </div>
+            <div class="conv-msgs" id="convMsgs">
+              <div class="conv-thread" id="convThread">
+                <div class="conv-empty"><span class="conv-empty-ico">◷</span>左侧选择日期查看对话</div>
+              </div>
+            </div>
+          </article>
         </div>
       </section>
 
@@ -4109,6 +4223,7 @@ let LIBS=[], WLIB={key:'',item:null}, EXTLIB={docs:[],cat:''}, CONVDAYS=[], LIBP
 
 const LIB_META={
   private:{icon:'▤',cls:'',sub:'内部 · 原始文件编译成的知识页'},
+  work:{icon:'▥',cls:'',sub:'素材与成稿 · 资料提供区沉淀'},
   conv:{icon:'◷',cls:'conv',sub:'会话归档 · 豆包 / 巴比 / DSH'},
   std:{icon:'⇩',cls:'ext',sub:'外部采集 · 行业标准'},
   lit:{icon:'⇩',cls:'ext',sub:'外部采集 · 学术文献'},
@@ -4127,13 +4242,36 @@ async function loadLibraries(){
   }catch(e){$('libGrid').innerHTML=`<div class="empty">加载失败：${esc(e.message)}</div>`;}
 }
 function renderLibGrid(){
-  $('libInner').style.display='none';
-  $('libGrid').style.display='grid';
+  if(!WLIB.key){
+    $('wikiHome').style.display='block';
+    $('libInner').style.display='none';
+  }
+  $('libGrid').style.display='';
+  updateWikiHeroStats();
   if(!LIBS.length){
     $('libGrid').innerHTML='<div class="empty"><span class="ico">▥</span>还没有知识库<br><button class="btn sm primary" style="margin-top:10px" onclick="go(\'docs\',document.querySelector(\'[data-page=docs]\'))">去文档管理加资料</button> <button class="btn sm" style="margin-top:10px" onclick="location.href=\'/?page=settings#dirsync\'">配置目录同步</button></div>';
     return;
   }
-  $('libGrid').innerHTML=LIBS.map(l=>{
+  const groups=[
+    {key:'local',title:'内部知识',desc:'文档编译出的知识页、写作素材与成稿、对话归档。',libs:LIBS.filter(l=>!LIB_EXT_KEY(l.key))},
+    {key:'ext',title:'外部采集',desc:'按库采集、审核后入库，保留来源与出处。',libs:LIBS.filter(l=>LIB_EXT_KEY(l.key))}
+  ].filter(g=>g.libs.length);
+  $('libGrid').innerHTML=groups.map(g=>`<section class="lib-group ${g.key}" aria-label="${g.title}">
+    <div class="lib-group-head">
+      <div><h3>${g.title}</h3><p>${g.desc}</p></div>
+      <span class="lib-group-count">${g.libs.length} 个库</span>
+    </div>
+    <div class="lib-group-grid" style="--cols:${Math.min(g.libs.length,4)}">${g.libs.map(libCardHTML).join('')}</div>
+  </section>`).join('');
+}
+function updateWikiHeroStats(){
+  const pages=LIBS.reduce((n,l)=>n+(Number(l.pages)||0),0);
+  const chunks=LIBS.reduce((n,l)=>n+(Number(l.chunks)||0),0);
+  setText('wikiLibCount',String(LIBS.length));
+  setText('wikiPageTotal',nfmt(pages));
+  setText('wikiChunkTotal',nfmt(chunks));
+}
+function libCardHTML(l){
     const m=LIB_META[l.key]||{icon:'▥',cls:'',sub:''};
     const dt=l.detail||{};
     let pills='';
@@ -4152,7 +4290,7 @@ function renderLibGrid(){
     }
     if(l.running)pills=`<span class="lib-pill run">更新中…</span>`+pills;
     const lastTxt=l.last?(' · 更新于 '+esc(String(l.last).slice(0,16).replace('T',' '))):'';
-    return `<div class="lib-card ${m.cls} ${l.enabled===false?'off':''}">
+    return `<div class="lib-card ${m.cls} ${l.enabled===false?'off':''}" data-lib-key="${esc(l.key)}">
       <div class="lib-hd"><div class="lib-ico">${m.icon}</div>
         <div style="min-width:0;flex:1">
           <div class="lib-name">${esc(l.name)}<span class="lib-badge ${m.cls}">${esc(l.badge||'')}</span></div>
@@ -4170,7 +4308,6 @@ function renderLibGrid(){
         <button class="btn sm" onclick="libRefresh('${l.key}','update',this)" title="${esc(l.refresh_hint||'')}">${LIB_EXT_KEY(l.key)?'立即采集':'LLM 更新'}</button>
       </div>
     </div>`;
-  }).join('');
 }
 const CN_SRC={doubao:'豆包',babi:'巴比',dsh:'DSH'};
 
@@ -4178,10 +4315,12 @@ async function openLib(key){
   const item=LIBS.find(l=>l.key===key);
   if(!item)return;
   WLIB={key,item};
-  $('libGrid').style.display='none';
+  wikiDirClose();
+  $('wikiHome').style.display='none';
   $('libInner').style.display='block';
   setText('libName',item.name);
   setText('libMeta',`${nfmt(item.docs)} ${key==='conv'?'天':'文档'} · ${nfmt(item.chunks)} ${key==='conv'?'条消息':'知识块'} · ${nfmt(item.pages)} 页面`);
+  const sub=$('pageSub'); if(sub)sub.textContent=item.name+' · 知识页';
   $('libActs').innerHTML=`
     <button class="btn sm" onclick="libRefresh('${key}','update',this)">${LIB_EXT_KEY(key)?'立即采集':'LLM 更新'}</button>
     ${(key==='private'||key==='conv')?`<button class="btn sm" onclick="libRefresh('${key}','links',this)" title="让 LLM 重新梳理页面之间的关联关系">重建关联</button>`:''}
@@ -4195,9 +4334,29 @@ async function openLib(key){
 }
 function libBack(){
   WLIB={key:'',item:null};
+  wikiDirClose();
+  $('wikiHome').style.display='block';
   $('libInner').style.display='none';
-  $('libGrid').style.display='grid';
+  const sub=$('pageSub'); if(sub&&TITLES.wiki)sub.textContent=TITLES.wiki[1];
   loadLibraries();
+}
+function wikiDirOpen(){
+  const side=$('wikiSide'); if(!side)return;
+  side.classList.add('open');
+  const mask=$('wikiDirMask'); if(mask)mask.classList.add('show');
+  const btn=$('wikiDirToggle'); if(btn)btn.setAttribute('aria-expanded','true');
+  document.body.classList.add('wiki-dir-open');
+}
+function wikiDirClose(){
+  const side=$('wikiSide'); if(!side)return;
+  side.classList.remove('open');
+  const mask=$('wikiDirMask'); if(mask)mask.classList.remove('show');
+  const btn=$('wikiDirToggle'); if(btn)btn.setAttribute('aria-expanded','false');
+  document.body.classList.remove('wiki-dir-open');
+}
+function wikiDirToggle(){
+  const side=$('wikiSide');
+  if(side&&side.classList.contains('open'))wikiDirClose(); else wikiDirOpen();
 }
 
 /* --- 私有库：知识页目录 --- */
@@ -4205,10 +4364,10 @@ async function loadLibPrivate(){
   setText('libSideTitle','知识页目录');
   $('wikiQ').value='';$('wikiQ').placeholder='搜索标题 / 标签...';
   try{
-    const d=await api('/api/kpages');
+    const d=await api('/api/kpages?scope=private');
     KPAGES=d.pages||[];
     KCAT='全部';
-    setText('wikiTotal',(d.all_total||KPAGES.length)+' 篇');
+    setText('wikiTotal',nfmt(d.all_total||KPAGES.length)+' 篇');
     renderWikiCats();renderWikiList();
     if(KPAGES.length){const first=KPAGES.find(p=>p.id===KID)||KPAGES[0];showKPage(first.id);}
     else $('wikiMain').innerHTML='<div class="empty"><span class="ico">▥</span>还没有知识页：点右上「LLM 更新」让 LLM 编译</div>';
@@ -4220,7 +4379,7 @@ function renderWikiCats(){
   const order=['全部','制度','技术方案','项目','汇报','规范','其他'];
   const extra=Object.keys(cats).filter(k=>!order.includes(k));
   const keys=order.concat(extra);
-  $('wikiCats').innerHTML=keys.map(k=>`<div class="pill ${KCAT===k?'active':''}" onclick="setWikiCat('${esc(k)}')">${esc(k)}<span class="n">${k==='全部'?KPAGES.length:(cats[k]||0)}</span></div>`).join('');
+  $('wikiCats').innerHTML=keys.map(k=>`<div class="pill ${KCAT===k?'active':''}" onclick="setWikiCat('${esc(k)}')">${esc(k)}<span class="n">${nfmt(k==='全部'?KPAGES.length:(cats[k]||0))}</span></div>`).join('');
 }
 function setWikiCat(c){KCAT=c;renderWikiCats();renderWikiList();}
 let WKID='';
@@ -4238,9 +4397,9 @@ async function loadLibWork(){
     WLIBDOCS=d.docs||[];
     const st=d.stats||{};
     setText('libMeta',`${nfmt(st.materials||0)} 份材料 · ${nfmt(st.outputs||0)} 份成稿 · ${nfmt(st.chunks||0)} 知识块`);
-    setText('wikiTotal',WLIBDOCS.length+' 条');
+    setText('wikiTotal',nfmt(WLIBDOCS.length)+' 条');
     $('wikiCats').innerHTML=[['','全部'],['material','素材'],['output','成稿']].map(([k,n])=>
-      `<div class="pill ${WKIND===k?'active':''}" onclick="WKIND='${k}';renderWorkList()">${n}<span class="n">${k?WLIBDOCS.filter(x=>x.kind===k).length:WLIBDOCS.length}</span></div>`).join('');
+      `<div class="pill ${WKIND===k?'active':''}" onclick="WKIND='${k}';renderWorkList()">${n}<span class="n">${nfmt(k?WLIBDOCS.filter(x=>x.kind===k).length:WLIBDOCS.length)}</span></div>`).join('');
     renderWorkList();
     if(WLIBDOCS.length)showWorkDoc(WLIBDOCS[0].id);
     else $('wikiMain').innerHTML='<div class="empty"><span class="ico">▤</span>还没有材料。到「智能写作 → 资料提供区」传文件或粘贴文字，材料会自动进这里，并被问答检索到。</div>';
@@ -4258,6 +4417,7 @@ function renderWorkList(){
 }
 async function showWorkDoc(id){
   WKID=id;
+  wikiDirClose();
   document.querySelectorAll('.wiki-item').forEach(x=>x.classList.toggle('active',x.dataset.wid===id));
   try{
     const d=await api('/api/worklib/doc?id='+encodeURIComponent(id));
@@ -4301,7 +4461,7 @@ async function loadLibExt(cat){
   try{
     const d=await api(`/api/extlib/docs?cat=${encodeURIComponent(cat)}&limit=500`);
     EXTLIB={docs:d.docs||[],cat};
-    setText('wikiTotal',EXTLIB.docs.length+' 篇');
+    setText('wikiTotal',nfmt(EXTLIB.docs.length)+' 篇');
     renderExtList();
     if(EXTLIB.docs.length)showExtDoc(EXTLIB.docs[0].id);
     else $('wikiMain').innerHTML='<div class="empty"><span class="ico">⇩</span>这个外部库还没有条目：点「立即采集」，或到「外部采集库」加来源</div>';
@@ -4317,6 +4477,7 @@ function renderExtList(){
 async function showExtDoc(id){
   const d0=EXTLIB.docs.find(x=>x.id===id);
   KID=id;
+  wikiDirClose();
   document.querySelectorAll('.wiki-item').forEach(x=>x.classList.toggle('active',x.dataset.ext===id));
   $('wikiMain').innerHTML='<div class="loading"><span class="spinner"></span>读取正文...</div>';
   try{
@@ -4356,7 +4517,7 @@ async function loadLibConv(){
   try{
     const d=await api('/api/conversations');
     CONVDAYS=d.days||[];
-    setText('wikiTotal',CONVDAYS.length+' 天');
+    setText('wikiTotal',nfmt(CONVDAYS.length)+' 天');
     renderConvList();
     if(CONVDAYS.length)showConvDay(CONVDAYS[0].day);
     else $('wikiMain').innerHTML='<div class="empty"><span class="ico">◷</span>还没有对话归档</div>';
@@ -4371,6 +4532,7 @@ function renderConvList(){
 }
 async function showConvDay(day){
   KID=day;
+  wikiDirClose();
   document.querySelectorAll('.wiki-item').forEach(x=>x.classList.toggle('active',x.dataset.day===day));
   $('wikiMain').innerHTML='<div class="loading"><span class="spinner"></span>读取对话...</div>';
   try{
@@ -4404,6 +4566,7 @@ function showKPage(id){
   const p=KPAGES.find(x=>x.id===id);
   if(!p)return;
   KID=id;
+  wikiDirClose();
   document.querySelectorAll('.wiki-item').forEach(x=>x.classList.toggle('active',x.dataset.kid===id));
   const q=p.quality||{};
   const points=(p.points||[]).map((pt,j)=>`<div class="point-card"><div class="point-hd"><div class="point-num">${j+1}</div><div class="point-text">${esc(pt.text)}</div></div>
@@ -7389,21 +7552,59 @@ function restoreAgent(i){
 /* =====================================================================
    评估优化
    ===================================================================== */
+const EVAL_TONE_HEX={good:'#3E7D61',warn:'#B5955F',alert:'#A66A18',bad:'#B23A3A'};
+function evalTone(v){v=Number(v)||0;return v>=85?'good':v>=65?'warn':v>=45?'alert':'bad';}
+function evalSetTone(el,tone){
+  if(!el)return;
+  el.classList.remove('tone-good','tone-warn','tone-alert','tone-bad');
+  if(tone)el.classList.add('tone-'+tone);
+}
+function evalMetricLabel(m){
+  const key=(m.key||'').trim();
+  let name=(m.name||'').trim();
+  if(key&&name.toLowerCase().startsWith(key.toLowerCase()))name=name.slice(key.length).trim();
+  return name||key||'指标';
+}
+function renderEvalSpectrum(metrics){
+  const box=$('evalSpectrum');
+  if(!box)return;
+  box.innerHTML=(metrics||[]).map(m=>{
+    const value=Math.max(0,Math.min(100,Number(m.value)||0));
+    const tone=evalTone(value);
+    const label=evalMetricLabel(m);
+    return `<div class="eval-point tone-${tone}" data-key="${esc(m.key||'')}" title="${esc(m.name||label)} · ${value}%">
+      <b>${value}%</b>
+      <span class="eval-point-track" aria-hidden="true"><i style="width:${value}%"></i></span>
+      <span class="eval-point-name">${esc(label)}</span>
+    </div>`;
+  }).join('')||'<div class="empty" style="grid-column:1/-1">暂无指标</div>';
+}
 async function loadEval(force){
   try{
     const d=await api('/api/eval'+(force?'?refresh=1':''));
-    const score=d.total_score||0;
+    const score=Number(d.total_score)||0;
+    const tone=evalTone(score);
+    const color=EVAL_TONE_HEX[tone];
     setText('scoreVal',score);
     const grade=$('scoreGrade');grade.textContent=(d.grade||'')+' · 加权七维';
-    const color=score>=85?'#3E7D61':score>=70?'#B5955F':score>=55?'#A66A18':'#B23A3A';
-    grade.style.color=color;grade.style.background=color+'18';grade.style.borderColor=color+'44';
+    evalSetTone($('evalScore'),tone);
     const arc=$('scoreArc');const circ=2*Math.PI*74;
     arc.style.stroke=color;arc.setAttribute('stroke-dasharray',circ.toFixed(1));arc.style.strokeDashoffset=(circ*(1-score/100)).toFixed(1);
     setText('evalTime',(d.generated_at||'').slice(5,16));
     const metrics=d.metrics||[];
+    renderEvalSpectrum(metrics);
+    setText('evalMetricHint',metrics.length?metrics.length+' 项':'暂无指标');
     $('metricRows').innerHTML=metrics.map(m=>{
-      const c=m.value>=85?'#3E7D61':m.value>=65?'#B5955F':m.value>=45?'#A66A18':'#B23A3A';
-      return `<div class="metric-row"><div class="metric-key">${esc(m.key||'')}</div><div class="metric-main"><div class="metric-title"><b>${esc(m.name)}</b><span style="color:${c};font-weight:700">${m.value}%</span></div><div class="metric-formula" title="${esc(m.detail||'')}">${esc(m.formula||'')}</div><div class="metric-track"><div class="metric-fill" style="width:${m.value}%;background:${c}"></div></div></div></div>`;
+      const value=Math.max(0,Math.min(100,Number(m.value)||0));
+      const mtone=evalTone(value);
+      return `<div class="metric-row tone-${mtone}" data-key="${esc(m.key||'')}">
+        <div class="metric-key">${esc(m.key||'')}</div>
+        <div class="metric-main">
+          <div class="metric-title"><b>${esc(evalMetricLabel(m))}</b><span class="metric-val">${value}%</span></div>
+          <div class="metric-formula" title="${esc(m.detail||'')}">${esc(m.formula||'')}</div>
+          <div class="metric-track"><div class="metric-fill" style="width:${value}%"></div></div>
+        </div>
+      </div>`;
     }).join('')||'<div class="empty">暂无指标</div>';
     renderRisks(d.risks||[]);
     renderFacts(d.facts||{});
@@ -7413,12 +7614,16 @@ async function loadEval(force){
     setText('problemCount',(d.problem_docs||[]).length+' 项');
     setText('missingCount',(d.missing_kpages||[]).length+' 项');
   }catch(e){
+    const grade=$('scoreGrade');if(grade)grade.textContent='加载失败';
+    evalSetTone($('evalScore'),'bad');
     $('metricRows').innerHTML=`<div class="empty">评估加载失败：${esc(e.message)}</div>`;
     toast('评估加载失败：'+e.message,'err');
   }
 }
 function renderRisks(risks){
   setText('riskCount',risks.length+' 项');
+  setText('evalRiskSummary',risks.length+' 项');
+  evalSetTone($('evalRiskSummary'),risks.some(r=>r.level==='high')?'bad':risks.length?'warn':'good');
   if(!risks.length){$('riskList').innerHTML='<div class="empty" style="padding:24px"><span class="ico">✓</span>未发现风险项</div>';return;}
   const lv={high:'高',medium:'中',low:'低'};
   $('riskList').innerHTML=risks.map(r=>`<div class="risk-item"><span class="risk-lv ${r.level}">${lv[r.level]||r.level}</span><div class="risk-body"><div class="risk-title">${esc(r.title)}</div><div class="risk-desc">${esc(r.desc)}</div><div class="risk-action">建议：${esc(r.action)}</div></div></div>`).join('');
@@ -7426,19 +7631,24 @@ function renderRisks(risks){
 function renderFacts(f){
   const items=[['文档总数',nfmt(f.docs)],['已入库',nfmt(f.ingested)],['已编译',nfmt(f.compiled)],['异常',nfmt(f.failed)],['待处理',nfmt(f.pending)],['知识页',nfmt(f.kpages)],['知识页覆盖',nfmt(f.kpage_covered)+' / '+nfmt(f.docs)],['图谱节点',nfmt(f.nodes)],['关联边',nfmt(f.edges)],['知识块',nfmt(f.chunks)],['对话消息',nfmt(f.conv_msgs)],['图谱密度',f.density||0],['孤立节点',nfmt(f.isolated)]];
   $('factChips').innerHTML=items.map(([k,v])=>`<span class="fact-chip">${k}<b>${v}</b></span>`).join('');
+  setText('evalCover',(f.docs==null)?'—':(nfmt(f.kpage_covered)+' / '+nfmt(f.docs)));
 }
 function renderBench(b){
   const rows=b.rows||[];
   if(!rows.length){$('benchRows').innerHTML='<div class="empty">暂无抽样</div>';return;}
-  $('benchRows').innerHTML=`<div style="display:flex;justify-content:space-between;color:var(--dim2);font-size:9.5px;margin-bottom:5px"><span>${b.hits}/${b.queries} 命中 · 平均 ${b.avg_ms}ms</span><span>距离阈值 ≤0.95</span></div>`+rows.map(r=>`<div style="display:flex;align-items:center;gap:7px;padding:4px 0;border-bottom:1px solid rgba(31,37,45,.035)"><span class="dot" style="background:${r.hit?'#3E7D61':'#B23A3A'};width:5px;height:5px"></span><span style="flex:1;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.q)}</span><span style="color:var(--dim2);font-size:9px">${r.n}条</span><span style="color:var(--dim2);font-size:9px">${r.ms}ms</span></div>`).join('');
+  $('benchRows').innerHTML=`<div class="eval-bench-sum"><span>${b.hits}/${b.queries} 命中 · 平均 ${b.avg_ms}ms</span><span>距离阈值 ≤0.95</span></div>`+rows.map(r=>`<div class="eval-bench-row"><span class="eval-dot tone-${r.hit?'good':'bad'}"></span><span class="eval-bench-q" title="${esc(r.q)}">${esc(r.q)}</span><span class="eval-bench-n">${r.n}条</span><span class="eval-bench-ms">${r.ms}ms</span></div>`).join('');
 }
 function renderProblemDocs(rows){
+  setText('evalProblemSummary',rows.length+' 项');
+  evalSetTone($('evalProblemSummary'),rows.length?'bad':'good');
   if(!rows.length){$('problemDocs').innerHTML='<div class="empty" style="padding:22px"><span class="ico">✓</span>暂无异常文档</div>';return;}
-  $('problemDocs').innerHTML=rows.map(r=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(31,37,45,.035)"><span class="dot" style="background:#ff6b6b;width:5px;height:5px"></span><div style="flex:1;min-width:0"><div style="font-size:10.5px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.path)}">${esc(r.name)}</div><div style="font-size:9px;color:var(--dim2)">${esc(r.note||'')}</div></div><button class="btn sm danger" onclick="reprocessFromEval('${esc(r.path)}')">重新处理</button></div>`).join('');
+  $('problemDocs').innerHTML=rows.map(r=>`<div class="eval-doc-row"><span class="eval-dot tone-bad"></span><div class="eval-doc-main"><div class="eval-doc-name" title="${esc(r.path)}">${esc(r.name)}</div><div class="eval-doc-note">${esc(r.note||'')}</div></div><button class="btn sm danger" onclick="reprocessFromEval('${esc(r.path)}')">重新处理</button></div>`).join('');
 }
 function renderMissingKpages(rows){
+  setText('evalMissingSummary',rows.length+' 项');
+  evalSetTone($('evalMissingSummary'),rows.length?'alert':'good');
   if(!rows.length){$('missingKpages').innerHTML='<div class="empty" style="padding:22px"><span class="ico">✓</span>已入库文档均有知识页</div>';return;}
-  $('missingKpages').innerHTML=rows.map(r=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(31,37,45,.035)"><span class="dot" style="background:#ffd43b;width:5px;height:5px"></span><div style="flex:1;font-size:10.5px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.path)}">${esc(r.name)}</div><button class="btn sm" onclick="locateDoc('${encodeURIComponent(r.name)}')">定位</button></div>`).join('');
+  $('missingKpages').innerHTML=rows.map(r=>`<div class="eval-doc-row"><span class="eval-dot tone-alert"></span><div class="eval-doc-main"><div class="eval-doc-name" title="${esc(r.path)}">${esc(r.name)}</div></div><button class="btn sm" onclick="locateDoc('${encodeURIComponent(r.name)}')">定位</button></div>`).join('');
 }
 async function reprocessFromEval(path){
   if(!confirm('重新处理该异常文档？'))return;
@@ -8598,12 +8808,28 @@ async function setUploadList(items){
    ===================================================================== */
 let CONV_DAYS=[], CONV_SRC='', CONV_SRCS=[];
 function convUrl(u){return CONV_SRC?u+(u.includes('?')?'&':'?')+'source='+encodeURIComponent(CONV_SRC):u}
-function convDot(){const x=CONV_SRCS.find(v=>v.key===CONV_SRC);return x?x.color:'var(--yellow)color:'}
+function convDot(){const x=CONV_SRCS.find(v=>v.key===CONV_SRC);return x?x.color:'var(--lt-gold)'}
+function convMonthLabel(ym){
+  const p=String(ym||'').split('-');
+  return p.length===2?p[0]+'年'+parseInt(p[1],10)+'月':(ym||'未知月份');
+}
+function convDayRows(days){
+  return (days||[]).map(x=>`<button type="button" class="conv-day" data-day="${esc(x.day)}" aria-pressed="false" onclick="openConvDay(this.dataset.day)"><span class="conv-day-dot" style="background:${convDot()}"></span><span class="conv-day-date">${esc(x.day)}</span><span class="n">${Number(x.count||0).toLocaleString('zh-CN')}</span></button>`).join('');
+}
+function renderConvDays(days){
+  const groups=[], at={};
+  (days||[]).forEach(x=>{
+    const ym=String(x.day||'').slice(0,7);
+    if(!at[ym]){at[ym]={ym,days:[]};groups.push(at[ym]);}
+    at[ym].days.push(x);
+  });
+  return groups.map(g=>`<section class="conv-month" aria-label="${esc(convMonthLabel(g.ym))}"><div class="conv-month-hd"><span>${esc(convMonthLabel(g.ym))}</span><span class="n">${g.days.length} 天</span></div>${convDayRows(g.days)}</section>`).join('');
+}
 function renderConvTabs(){
   const box=$('convTabs');if(!box)return;
   const all=CONV_SRCS.reduce((a,b)=>a+(b.count||0),0);
-  const items=[{key:'',name:'全部',color:'var(--yellow)color:',count:all}].concat(CONV_SRCS);
-  box.innerHTML=items.map(t=>`<div class="conv-tab ${((t.key||'')===CONV_SRC)?'active':''}" data-src="${esc(t.key||'')}" onclick="setConvSrc(this.dataset.src)"><span class="src-dot" style="background:${esc(t.color||'var(--yellow)')}"></span>${esc(t.name)}<span class="n">${t.count||0}</span></div>`).join('');
+  const items=[{key:'',name:'全部',color:'var(--lt-gold)',count:all}].concat(CONV_SRCS);
+  box.innerHTML=items.map(t=>`<button type="button" class="conv-tab ${((t.key||'')===CONV_SRC)?'active':''}" data-src="${esc(t.key||'')}" aria-pressed="${((t.key||'')===CONV_SRC)?'true':'false'}" onclick="setConvSrc(this.dataset.src)"><span class="src-dot" style="background:${esc(t.color||'var(--lt-gold)')}"></span>${esc(t.name)}<span class="n">${Number(t.count||0).toLocaleString('zh-CN')}</span></button>`).join('');
 }
 function setConvSrc(k){
   CONV_SRC=k||'';
@@ -8993,8 +9219,8 @@ function setConvSub(open){
 function syncConvNav(){
   const box=$('convSubNav');if(!box)return;
   const m={};CONV_SRCS.forEach(x=>m[x.key]=x.count);
-  ['doubao','babi','dsh'].forEach(k=>setText('navConv'+k[0].toUpperCase()+k.slice(1),m[k]||0));
-  setText('navConvCnt',CONV_SRCS.reduce((a,b)=>a+(b.count||0),0));
+  ['doubao','babi','dsh'].forEach(k=>setText('navConv'+k[0].toUpperCase()+k.slice(1),Number(m[k]||0).toLocaleString('zh-CN')));
+  setText('navConvCnt',CONV_SRCS.reduce((a,b)=>a+(b.count||0),0).toLocaleString('zh-CN'));
   box.querySelectorAll('.nav-sub-item').forEach(x=>x.classList.toggle('active',x.dataset.src===CONV_SRC));
 }
 async function convSyncStatus(){
@@ -9012,6 +9238,7 @@ async function convSyncStatus(){
     else if(du) txt='数据已更新到 '+du+'（'+autoTxt+'）';
     else txt='还没有同步记录（'+autoTxt+'）';
     setText('convSyncInfo',txt);
+    const infoEl=$('convSyncInfo');if(infoEl)infoEl.title=txt;
   }catch(e){}
 }
 
@@ -9038,15 +9265,22 @@ async function loadConvPage(force){
     CONV_DAYS=d.days||[];CONV_SRCS=d.sources||[];
     renderConvTabs();
     syncConvNav();
-    setText('convTotal',(d.total||0)+' 条');
-    $('convDayList').innerHTML=CONV_DAYS.map(x=>`<div class="conv-day" data-day="${x.day}" onclick="openConvDay('${x.day}')"><span class="dot" style="background:${convDot()};width:5px;height:5px"></span>${esc(x.day)}<span class="n">${x.count}</span></div>`).join('')||'<div class="empty">该分类下暂无归档</div>';
+    const total=Number(d.total||0);
+    const sourceCount=CONV_SRCS.filter(x=>(x.count||0)>0).length;
+    setText('convTotal',total.toLocaleString('zh-CN')+' 条');
+    setText('convHeroTotal',total.toLocaleString('zh-CN'));
+    setText('convHeroDays',Number(CONV_DAYS.length||0).toLocaleString('zh-CN'));
+    setText('convHeroSources',String(sourceCount));
+    setText('convHeroLatest',CONV_DAYS.length?CONV_DAYS[0].day:'暂无');
+    setText('convDayTotal',CONV_DAYS.length?(CONV_DAYS.length.toLocaleString('zh-CN')+' 天'):'-');
+    $('convDayList').innerHTML=renderConvDays(CONV_DAYS)||'<div class="conv-empty">该来源下暂无归档</div>';
     if(CONV_DAYS.length){
       openConvDay(CONV_DAYS[0].day);
     }else{
-      $('convMsgs').innerHTML='<div class="empty"><span class="ico">◷</span>该分类下暂无归档</div>';
+      $('convThread').innerHTML='<div class="conv-empty"><span class="conv-empty-ico">◷</span>该来源下暂无归档</div>';
       setText('convTitle','对话详情');setText('convMeta','-');
     }
-  }catch(e){$('convDayList').innerHTML='<div class="empty">加载失败</div>';}
+  }catch(e){$('convDayList').innerHTML='<div class="conv-empty">加载失败</div>';}
 }
 function convFileRows(files){
   // 一行 = 文件名（点一下直接下载）+ 大小 + 预览（新窗口，PDF/图能直接看）
@@ -9094,17 +9328,41 @@ function convMD(text){
   return out.replace(/\u0000C(\d+)\u0000/g,(m,i)=>'<code>'+codes[+i]+'</code>');
 }
 async function openConvDay(day){
-  document.querySelectorAll('.conv-day').forEach(x=>x.classList.toggle('active',x.dataset.day===day));
+  document.querySelectorAll('.conv-day').forEach(x=>{
+    const on=x.dataset.day===day;
+    x.classList.toggle('active',on);
+    x.setAttribute('aria-pressed',on?'true':'false');
+  });
   setText('convTitle','对话 '+day);setText('convMeta','加载中...');
   try{
     const d=await api(convUrl('/api/conversations/'+day));
-    setText('convMeta',d.count+' 条消息 · 最新在上');
-    const body=(d.messages||[]).slice().reverse().map(m=>`<div class="conv-msg ${m.role==='user'?'user':'assistant'}"><div class="cm-hd"><span class="conv-src">${esc(m.sender||'对话')}</span><span>${m.role==='user'?'用户':'助手'}</span><span>${esc(m.time||'')}</span></div><div class="cm-body conv-md">${convMD(m.text||'')}</div>${convMsgFiles(m.files)}</div>`).join('');
+    setText('convMeta',Number(d.count||0).toLocaleString('zh-CN')+' 条消息 · 最新在上');
+    const body=(d.messages||[]).slice().reverse().map(m=>`<div class="conv-msg ${m.role==='user'?'user':'assistant'}"><div class="cm-hd"><span class="conv-src">${esc(m.sender||'对话')}</span><span>${m.role==='user'?'用户':'助手'}</span><span>${esc(m.time||'')}</span></div><div class="cm-body conv-md">${convMD(m.text||'')}</div><div class="conv-scroll-hint" hidden>长消息 · 可在框内滚动阅读 ↕</div>${convMsgFiles(m.files)}</div>`).join('');
     // 没在任何一句里出现的文件（GIF、项目档案等）收在末尾，不至于凭空消失
     const rest=convFilesHtml(d.orphan,'本日其他产出的文件');
-    $('convMsgs').innerHTML=body+rest||'<div class="empty">无消息</div>';
+    $('convThread').innerHTML=body+rest||'<div class="conv-empty"><span class="conv-empty-ico">◷</span>无消息</div>';
     $('convMsgs').scrollTop=0;
-  }catch(e){setText('convMeta','加载失败');$('convMsgs').innerHTML=`<div class="empty">${esc(e.message)}</div>`;}
+    convMarkLongMessages();
+  }catch(e){setText('convMeta','加载失败');$('convThread').innerHTML=`<div class="conv-empty">${esc(e.message)}</div>`;}
+}
+function convMarkLongMessages(){
+  requestAnimationFrame(()=>{
+    document.querySelectorAll('#convThread .cm-body').forEach(el=>{
+      const long=el.scrollHeight>el.clientHeight+2;
+      el.classList.toggle('conv-long',long);
+      const hint=el.parentElement.querySelector('.conv-scroll-hint');
+      if(hint)hint.hidden=!long;
+      if(long){
+        el.tabIndex=0;
+        el.setAttribute('role','region');
+        el.setAttribute('aria-label','长消息，可在框内滚动阅读');
+      }else{
+        el.removeAttribute('tabindex');
+        el.removeAttribute('role');
+        el.removeAttribute('aria-label');
+      }
+    });
+  });
 }
 async function openConvModal(day){
   openModal('对话归档 · '+day,'<div class="loading"><span class="spinner"></span>加载中...</div>');
@@ -9458,7 +9716,8 @@ function closeAgentPanels(){
   var m=$('agentMask');if(m)m.classList.remove('show');
   ovlRelease();
 }
-document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeAgentPanels();closeSide();fsTreeClose();}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeAgentPanels();closeSide();fsTreeClose();wikiDirClose();}});
+window.addEventListener('resize',function(){if(window.innerWidth>900)wikiDirClose();});
 document.addEventListener('click',function(e){
   var t=e.target;
   if(!t||!t.closest)return;
