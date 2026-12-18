@@ -1428,13 +1428,7 @@ function sideToggle(){ sideOff = !sideOff; sideApply(); sideSave(); }
     sideOff = false;
     if (w < SIDE_SNAP) sideW = SIDE_RAIL;
     else sideW = Math.max(SIDE_MIN, w);
-/* 嵌入主站统一外壳时，本页的会话栏是「页内历史栏」，不再沿用独立的收起/图标栏状态；
-   主站已经有自己的侧栏和 3 组 9 项菜单。仍保留桌面可拖宽和手机抽屉行为。 */
-if (document.documentElement.classList.contains('embed')) {
-  sideOff = false;
-  sideW = 248;
-}
-sideApply();
+    sideApply();
   });
   const end = e => {
     if (!d) return;
@@ -1516,6 +1510,12 @@ function chatSave(){ try { localStorage.setItem('kb.chatW', String(chatShown()))
   let rt = 0;
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(chatApply, 120); });
 })();
+/* 嵌入主站统一外壳时，本页的会话栏是「页内历史栏」，不再沿用独立的收起/图标栏状态；
+   主站已经有自己的侧栏和 3 组 9 项菜单。仍保留桌面可拖宽和手机抽屉行为。 */
+if (document.documentElement.classList.contains('embed')) {
+  sideOff = false;
+  sideW = 248;
+}
 sideApply();
 chatApply();
 
