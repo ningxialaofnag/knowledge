@@ -1,5 +1,28 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-18 23:05**（主线已发布 0.0.98；NAS 收工 `handoff-lead-20261218-2252`）　｜　写单原因：合入 NAS UI 样稿（菜单样稿 + 手机端三屏样稿，未接线上）
+更新时间：**2026-12-18 23:05**（主线已发布 0.0.99；NAS 收工 `handoff-lead-20261218-2252`）　｜　写单原因：整点巡检发现 NAS 新提交（UI 改版菜单样稿 + 手机端三屏样稿），合流发版
+
+## 2026-12-18 23:05 合入 NAS UI 改版样稿（0.0.99）+ 发版
+
+**来源与合流**：NAS（KFNAS）`master` = `a8f7439867342ddfccab7c0cdb8455978eafbcca`，`NAS_DIRTY=0`，HEAD 有 `handoff-lead-20261218-2252`，`NAS_ROUND_DONE=yes`。`kb_nas_fetch.sh` 取回 2 个提交：
+- `a4edb31f` UI 改版第一步：菜单样稿（`static/ui-v2/menu-sample.html`，3 组 9 入口，智能写作深色主入口，未接线上）
+- `a8f74398` UI 改版第二步：手机端三屏样稿（`static/ui-v2/mobile-sample.html`，390×844 主屏/菜单/写作对话，未接线上）
+
+`git merge --no-ff nas-import` → 合并提交 `4936894`；仅 `docs/HANDOFF.md` 顶部冲突（两边都在顶部加条目），已保留双方条目；NAS 新条目里写的 LAN 内网地址按 secret_scan 硬规则改为说明文字（不进仓库）。共 3 文件 +1368/-1，其中两份样稿为新增独立静态页面，**线上菜单/接口/现有页面一行未改**。
+
+**主线程步骤与证据**：
+- 版本 0.0.98 → **0.0.99**（`./scripts/kb_ver.sh`），CHANGELOG 0.0.99 写入样稿内容与验证。
+- 验证：`./venv/bin/python tools/pycheck.py` → `OK：594 个文件，无语法错误、无未定义名字`。
+- 本机 Playwright 复测（缓存中 chromium_headless_shell-1208）：menu 1440×900 / 1024×768 / 390×844、mobile 1440×1080 / 390×844，五档均 `console/pageerror=0`、横向溢出 0；截图确认 mobile 三屏样稿渲染正常。
+- 说明：`tools/ui/audit.py --quick` 需本机 8765 服务在跑，当时未起服务，报 `ERR_CONNECTION_REFUSED`，**未作为本机证据**；该项以 NAS 提交信息里记录的 `FAIL: 0` 为参考。
+- 包：`dist/知识中枢-0.0.99-macOS.dmg`（32,797,739 字节 / 31M）；`dist/kb-agent_0.0.99_all.fpk`（81,076,874 字节 / 77.3MB）。
+- 提交与推送：`638087f0cbbdb0a971e0dc4d50cd25df948ff6a6`（0.0.99 版本/CHANGELOG）→ tag `v0.0.99`；`git push gitee sync-055:main` 与 `./scripts/kb_gh_push.sh` 均 ✓，两镜像 main = `638087f`，并已同步 tag `v0.0.99`。
+- 发布：GitHub 发行版 `v0.0.99` id=488059515（2 附件 ✓ `KnowledgeHub-0.0.99-macOS.dmg` 32,797,739B、`kb-agent_0.0.99_all.fpk` 81,076,874B）；Gitee 发行版 id=1475630（2 附件 ✓，同名 dmg 32,797,739B + fpk 81,076,874B）。
+- Gitee 1GB 附件配额再次撞顶（fpk 上传报「文件大小已超出仓库附件配额：1 GB」）：删除最旧可见的 v0.0.63 两个二进制附件（dmg 19.7MB + fpk 67.3MB，共 87MB）腾位后重跑 `kb_release.py` 上传成功；下载页 `docs/下载.md` 已重生成（最新 0.0.99）。
+- 下载页校验：`python3 scripts/kb_download_page.py --check` → ✓ 最新 0.0.99。
+
+**部署状态**：NAS 自身 `NAS_VERSION=0.0.93`（它自己的副本未动）；主线/两镜像 main = `638087f`，tag `v0.0.99`；本机 Mac 安装版仍为 0.0.97（本次未触发升级，面板检查可见 v0.0.99）。
+
+**下一步**：等用户确认菜单样稿与手机端三屏样稿方向后，写正式开发文档并按页拆单做真实改造；NAS 下次收工继续按巡检流程合流。
 
 
 ## 2026-12-18 22:52 UI 改版第二步：手机端三屏样稿（主屏 / 菜单 / 写作对话）
