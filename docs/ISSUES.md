@@ -3568,3 +3568,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 新增 `static/ui-v2/settings.css`（仅作用 `#v-settings`）。>900：`set-shell` 双栏，左侧粘顶「本页分节」（由 `SET_SECS`/`SET_GROUPS` 生成 4 组 12 节，按钮可聚焦、当前项 `aria-current`），右侧保留原工具条与内容；≤900：左栏隐藏，改用粘顶横向分节条（44px、可横滑、当前节自动居中）。分节标题改衬线 20/19px，卡片改 16px 圆角与轻阴影；修正卡片头部，只让直接子标题换行，h3 内计数保持同行。12 个 `set-panel`、工具条、全部原控件 ID、当前设置值与保存/重载/目录/采集/对话/技能/上传/手机/关于等动作全部保留；`tools/ui/shell_check.py` 的 1024 断言按 P4-T6 改为期待页内左栏。 |
 | 证据 | 新增 `tools/ui/settings_check.py`，末行 `== SETTINGS: OK ==`（107 项 0 失败，覆盖 1440 / 1024 / 768 / 390 / 320）：12 节与 4 组、桌面双栏/手机横条、粘顶、横滑、44px、点击切换与逐节无横溢、接口当前值对齐、原控件 ID 与原动作入口对账、卡片标题不竖排；`audit.py --pages settings --quick` 6 档 `== FAIL: 0 ==`、完整 `audit.py --quick` `== FAIL: 0 ==`；`matrix.py --pages settings`（12 节）0 问题；`theme_check.py` `== THEME: OK ==`；`shell_check.py` `== SHELL: OK ==`；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0；visual / mobile / first_use / libraries 与 5 个对话回归全过；`pycheck` 595 文件 OK。改前基线 `shots/ui-v2/p4/settings-baseline-*`，改后截图 `shots/ui-v2/p4/final-*settings*.png`。 |
 | 状态 | 已修并提交（实现 `2267677`）；版本与交接见 0.0.103。 |
+
+## 2026-12-19 03:47 知识图谱外壳：横屏 / 矮屏 iframe 底边被裁（S-179）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-179 |
+| 现象 | P4-T7 复核新浅色外壳下的知识图谱：1440 / 1024 / 768 / 390 / 320 等常规高度正常，但 844×390 横屏手机与 1024×400 矮桌面打开主站「知识图谱」时，iframe 底边分别比视口多出 8px / 16px，底部内容被裁掉。 |
+| 根因 | 图谱 iframe 的旧 CSS 在 `max-height:480px` 时按 46px 顶栏算高度；P1 浅色外壳落地后，手机顶栏固定 54px、桌面 62px（`shell.css` 加载在内联规则之后），46px 的例外让 iframe 比实际剩余高度多算 8/16px。旧巡检没有量 iframe 底边与视口的关系。 |
+| 修法 | 删掉图谱 iframe 的 46px 高度例外，只跟随实际顶栏：桌面 `calc(100dvh - 62px)`、≤900 `calc(100dvh - 54px)`。知识图谱内部与交互不变。新增 `tools/ui/nebula_check.py`：覆盖 9 个视口，逐档量 iframe 顶/底/宽、外壳浅色与图谱深色、嵌入模式、桌面关系面板与观测侧栏、手机星图与菜单入口，防止高度再次漂移。 |
+| 证据 | `nebula_check.py` 175 项 0 失败（末行 `== NEBULA: OK ==`），覆盖 1440×900 / 1280×800 / 1024×768 / 900×500 / 768×1024 / 390×844 / 320×568 / 844×390 / 1024×400；iframe 底边从 398→390、416→400；1440 下 frame 1200×838，1024 下 940×706，390 下 390×790；菜单进入后仍停在主站 `?page=dash` 视图，不整页跳走；`theme_check.py` `== THEME: OK ==`、`shell_check.py` `== SHELL: OK ==`、`audit.py --quick` `== FAIL: 0 ==`、`matrix.py --pages nebula --widths 320,390,768,1024,1440` 0 问题、`pycheck` 596 文件 OK；改前基线 `shots/ui-v2/p4-t7/baseline-*`，改后 `shots/ui-v2/p4-t7/final-*`。 |
+| 状态 | 已修并提交（实现 `fcfc642`）；版本与交接见 0.0.104。 |
