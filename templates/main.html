@@ -9109,8 +9109,8 @@ function setConvSub(open){
 function syncConvNav(){
   const box=$('convSubNav');if(!box)return;
   const m={};CONV_SRCS.forEach(x=>m[x.key]=x.count);
-  ['doubao','babi','dsh'].forEach(k=>setText('navConv'+k[0].toUpperCase()+k.slice(1),m[k]||0));
-  setText('navConvCnt',CONV_SRCS.reduce((a,b)=>a+(b.count||0),0));
+  ['doubao','babi','dsh'].forEach(k=>setText('navConv'+k[0].toUpperCase()+k.slice(1),Number(m[k]||0).toLocaleString('zh-CN')));
+  setText('navConvCnt',CONV_SRCS.reduce((a,b)=>a+(b.count||0),0).toLocaleString('zh-CN'));
   box.querySelectorAll('.nav-sub-item').forEach(x=>x.classList.toggle('active',x.dataset.src===CONV_SRC));
 }
 async function convSyncStatus(){
@@ -9128,6 +9128,7 @@ async function convSyncStatus(){
     else if(du) txt='数据已更新到 '+du+'（'+autoTxt+'）';
     else txt='还没有同步记录（'+autoTxt+'）';
     setText('convSyncInfo',txt);
+    const infoEl=$('convSyncInfo');if(infoEl)infoEl.title=txt;
   }catch(e){}
 }
 

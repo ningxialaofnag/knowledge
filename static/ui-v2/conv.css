@@ -587,6 +587,24 @@ body:not(.graph-page) #v-conv .conv-msg.user .cm-files .conv-file {
   body:not(.graph-page) #v-conv .conv-hero h2 { font-size: 23px; margin-bottom: 4px; }
   body:not(.graph-page) #v-conv .conv-hero p { font-size: 11px; line-height: 1.6; }
   body:not(.graph-page) #v-conv .conv-hero-stat:nth-child(3) { display: none; }
+  /* 手机顶部已有页标题：摘要头收成一条同步栏，把首屏留给归档日期和正文 */
+  body:not(.graph-page) #v-conv .conv-hero {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+  }
+  body:not(.graph-page) #v-conv .conv-hero-copy,
+  body:not(.graph-page) #v-conv .conv-hero-stats { display: none; }
+  body:not(.graph-page) #v-conv .conv-hero-side { flex-direction: row; align-items: center; width: 100%; }
+  body:not(.graph-page) #v-conv .conv-hero-sync { width: 100%; gap: 8px; flex-wrap: nowrap; }
+  body:not(.graph-page) #v-conv .conv-hero-sync .sub {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   body:not(.graph-page) #v-conv .conv-toolbar-label { display: none; }
   body:not(.graph-page) #v-conv .conv-total { font-size: 10px; }
   body:not(.graph-page) #v-conv .conv-msg { max-width: 100%; }
