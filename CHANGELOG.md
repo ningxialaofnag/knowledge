@@ -21,6 +21,37 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [0.0.94] - 2026-12-18
+
+### 新增
+
+- **macOS 安装包版（DMG 安装）支持从 Gitee 自动升级**：安装包版没有 `.git`，以前“系统更新”只会显示
+  “当前不是 Git 源码安装”，用安装器装的 Mac App 一直停在旧版（实机停在 0.0.86，最新已是 0.0.93）。
+  现在自动识别 macOS 安装包目录（有 `mac/kbctl`、没有 `.git`），检查 Gitee 最高 `vX.Y.Z` 标签
+  （`git ls-remote`，没有 git 时走 Gitee 公开 tags API），点“立即升级”后由独立进程下载该标签的源码归档，
+  临时目录 `pycheck` + `import app` 预检，备份旧程序后只替换程序文件——`data/ sources/ logs/ exports/
+  runtime/ models/ venv/` 一个都不动；写 `.kb-release.json` 供 `/api/version` 的 commit 核对，随后
+  `mac/kbctl restart` 并核对版本，起不来就自动把旧程序铺回去重启旧版。升级面板/自动升级开关与 git
+  源码版共用。飞牛应用中心 fpk 仍是“不支持自动升级”的渠道边界。
+- **Mac App 有了真正的图标**：`make_appicon.sh` 从网页同一个 `static/icon-512.png` 生成
+  `mac/installer/AppIcon.icns`（入库）；安装器 App 与生成的 `~/Applications/知识中枢.app` 都带上
+  `AppIcon.icns` 并写 `CFBundleIconFile=AppIcon`；安装包版自升级时也会给老安装补图标、刷新版本号。
+  以前生成 App 时从未放 `.icns`，Finder/Dock 里是空白占位图标。
+
+### 修复
+
+- macOS 上自动升级的重启入口优先用 `mac/kbctl restart`（以前会先命中 `deploy/restart_all.sh` /
+  `restart_app.sh`，那些是 NAS/Linux 的 systemd 脚本），并沿用 App 壳为本次启动挑好的
+  `RAG_PORT` / `RAG_API_PORT`。
+- `/api/version` 的 `commit` 字段在没有 `.git` 的安装包版上改读 `.kb-release.json`（以前恒为空）。
+
+### 说明
+
+- 归档升级只换代码，不含编译好的窗口外壳 `mac/KBShell`；改了 `AppShell.swift` / 安装器
+  界面的版本仍需重装 DMG（本次外壳代码未变）。
+- 回归：`tests/test_archive_update.py`（5 项）、`tests/test_update_engine.py`（9 项）、
+  `tests/test_self_update.py`（3 项）、`tools/pycheck.py` 全部通过。
+
 ## [0.0.93] - 2026-12-16
 
 ### 新增

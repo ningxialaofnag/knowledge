@@ -25,6 +25,8 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.request
 import uuid
 from datetime import datetime
 
@@ -42,6 +44,23 @@ CHECK_INTERVAL = int(os.environ.get('KB_UPDATE_INTERVAL', '86400'))
 AUTO_GRACE = int(os.environ.get('KB_UPDATE_AUTO_GRACE', '600'))
 AUTO_RETRY_COOLDOWN = int(os.environ.get('KB_UPDATE_RETRY_COOLDOWN', '21600'))
 CHECK_THROTTLE = 30
+
+# macOS 安装包版（DMG 安装器铺的代码目录，没有 .git）的自动升级来源。
+# 版本标签、config.py、CHANGELOG 都从 Gitee 公开仓库取；不改任何本机 git 状态。
+GITEE_URL = os.environ.get('KB_UPDATE_GITEE_URL') or 'https://gitee.com/pcmsc/knowledge.git'
+ARCHIVE_URL_TPL = (os.environ.get('KB_UPDATE_ARCHIVE_URL') or
+                   'https://gitee.com/pcmsc/knowledge/repository/archive/{tag}.zip')
+RAW_URL_TPL = (os.environ.get('KB_UPDATE_RAW_URL') or
+               'https://gitee.com/pcmsc/knowledge/raw/{tag}/{path}')
+GITEE_API_TPL = (os.environ.get('KB_UPDATE_GITEE_API') or
+                 'https://gitee.com/api/v5/repos/pcmsc/knowledge/tags?per_page=100&page={page}')
+RELEASE_MARKER = '.kb-release.json'
+# 升级只换程序文件；这些是运行数据 / 本机运行时，永远不进归档覆盖范围。
+ARCHIVE_KEEP = {
+    'data', 'sources', 'logs', 'exports', 'shots', 'runtime', 'models', 'venv',
+    'inbox', 'backups', 'attic', 'run', 'dist', 'wiki', 'node_modules', '.git',
+    '__pycache__', '.build', '.kb-preflight',
+}
 
 ACTIVE_OP_STATES = {
     'queued', 'fetching', 'updating', 'installing_deps', 'checking',
@@ -196,20 +215,31 @@ def _pick_remote(base, preferred=None):
 
 
 def installation_info(base=None, preferred_remote=None):
-    """返回当前安装是否支持自升级。目前只支持带 Gitee 远端的 git 源码安装。"""
+    """返回当前安装是否支持自升级：带 Gitee 远端的 git 源码安装，或 macOS 安装包版（archive）。"""
     base = base or default_base()
     out = {
         'supported': False,
         'mode': 'unsupported',
-        'reason': '当前不是 Git 源码安装（安装包/应用中心版请走对应更新渠道）',
+        'reason': '当前安装方式不支持自动升级（仅支持 Gitee 源码安装 / macOS 安装包版）',
         'remote': '',
         'remote_url': '',
     }
     try:
         inside = _git(base, ['rev-parse', '--is-inside-work-tree'], timeout=10)
     except UpdateError:
-        return out
+        inside = ''
     if inside != 'true':
+        # macOS 安装包版（DMG 安装器铺进 ~/Library/Application Support/知识中枢 的
+        # payload）没有 .git，但有 mac/kbctl + mac/env.mac.sh。它也走 Gitee 的
+        # vX.Y.Z 标签升级：下载源码归档、只换程序文件（数据/运行时不动）。
+        if _is_mac_package(base):
+            out.update({
+                'supported': True,
+                'mode': 'archive',
+                'reason': '',
+                'remote': 'gitee',
+                'remote_url': _safe_remote_url(GITEE_URL),
+            })
         return out
     try:
         remote = _pick_remote(base, preferred_remote)
@@ -425,6 +455,161 @@ def _evaluate_git(base, current_version, preferred_remote=None):
     return result
 
 
+def _is_mac_package(base):
+    """DMG 安装出来的 macOS 程序目录（不是 git clone）。"""
+    return (os.path.isfile(os.path.join(base, 'mac', 'kbctl')) and
+            os.path.isfile(os.path.join(base, 'mac', 'env.mac.sh')) and
+            os.path.isfile(os.path.join(base, 'mac', 'install.sh')))
+
+
+def _read_release_marker(base):
+    data = _read_json(os.path.join(base, RELEASE_MARKER), {})
+    return data if isinstance(data, dict) else {}
+
+
+def _write_release_marker(base, version, tag, commit):
+    _write_json(os.path.join(base, RELEASE_MARKER), {
+        'version': version,
+        'tag': tag,
+        'commit': commit,
+        'installed_at': _now(),
+    })
+
+
+def _http_get_text(url, timeout=30, limit=2 * 1024 * 1024):
+    req = urllib.request.Request(url, headers={'User-Agent': 'kb-update-check'})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            data = r.read(limit + 1)
+    except Exception as e:  # noqa: BLE001
+        raise UpdateError('访问 Gitee 失败：%s' % _redact(str(e)))
+    if len(data) > limit:
+        raise UpdateError('Gitee 返回内容过大：%s' % _redact(url))
+    return data.decode('utf-8', 'replace')
+
+
+def _tags_from_gitee_api(tpl=None, max_pages=20):
+    """Gitee 公开 tags API（不依赖本机 git）。返回 [(ver_tuple, tag, sha)]。"""
+    tpl = tpl or GITEE_API_TPL
+    out = []
+    for page in range(1, max_pages + 1):
+        try:
+            data = json.loads(_http_get_text(tpl.format(page=page), timeout=30, limit=4 * 1024 * 1024))
+        except UpdateError:
+            break
+        except ValueError:
+            break
+        if not isinstance(data, list) or not data:
+            break
+        for item in data:
+            name = str((item or {}).get('name') or '')
+            m = TAG_RE.match(name)
+            if not m:
+                continue
+            sha = str((item.get('commit') or {}).get('sha') or '')
+            out.append((tuple(int(x) for x in m.groups()), name, sha))
+        if len(data) < 100:
+            break
+    return out
+
+
+def _ls_remote_tags_any(remote_url=None):
+    """最高版本标签 + commit。优先 git ls-remote；没有 git 时走 Gitee API。"""
+    url = remote_url or GITEE_URL
+    try:
+        p = subprocess.run(
+            ['git', 'ls-remote', '--tags', '--refs', url, 'refs/tags/v*'],
+            capture_output=True, text=True, timeout=45, env=_git_env())
+        if p.returncode == 0:
+            rows = []
+            for line in p.stdout.splitlines():
+                parts = line.split('\t')
+                if len(parts) != 2:
+                    continue
+                tag = parts[1].rsplit('/', 1)[-1]
+                m = TAG_RE.match(tag)
+                if m:
+                    rows.append((tuple(int(x) for x in m.groups()), tag, parts[0]))
+            if rows:
+                return rows
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    rows = _tags_from_gitee_api()
+    if rows:
+        return rows
+    return []
+
+
+def _evaluate_archive(base, current_version, remote_url=None):
+    """macOS 安装包版：按 Gitee 最高 vX.Y.Z 标签判断更新（只读，不下载归档）。"""
+    result = _blank_status(current_version)
+    result.update({
+        'supported': True,
+        'mode': 'archive',
+        'reason': '',
+        'remote': 'gitee',
+        'remote_url': _safe_remote_url(remote_url or GITEE_URL),
+    })
+    cur_v = parse_version(current_version)
+    if not cur_v:
+        raise UpdateError('当前版本号格式不对：%r' % current_version)
+    marker = _read_release_marker(base)
+    local_commit = str(marker.get('commit') or '')
+    result.update({'local_commit': local_commit, 'dirty': False, 'local_branch': ''})
+
+    rows = _ls_remote_tags_any(remote_url)
+    if not rows:
+        result.update({
+            'state': 'no_release',
+            'reason': 'Gitee 上还没有 vX.Y.Z 版本标签',
+        })
+        return result
+    tag_v, tag, sha = max(rows, key=lambda x: x[0])
+    latest = '%d.%d.%d' % tag_v
+    result.update({'latest_version': latest, 'latest_tag': tag, 'remote_commit': sha})
+    if tag_v < cur_v:
+        result.update({'state': 'local_ahead', 'version_relation': 'older'})
+        return result
+
+    conf = _http_get_text(RAW_URL_TPL.format(tag=tag, path='config.py'), timeout=30)
+    remote_v_text = parse_config_version(conf)
+    remote_v = parse_version(remote_v_text)
+    if not remote_v:
+        raise UpdateError('Gitee 标签 %s 指向的 config.py 里没有版本号' % tag)
+    if remote_v != tag_v:
+        raise UpdateError('版本标签不一致：标签 %s，config.py 里是 %s' %
+                          (latest, remote_v_text))
+    notes = ''
+    try:
+        notes = extract_changelog(
+            _http_get_text(RAW_URL_TPL.format(tag=tag, path='CHANGELOG.md'), timeout=30),
+            latest)
+    except UpdateError:
+        pass
+
+    update = False
+    relation = 'same'
+    if tag_v > cur_v:
+        relation = 'newer'
+        update = True
+    else:
+        # 同版本：只有「本机上次装的 commit」和标签现在指向的 commit 不同，
+        # 才当作补发更新（没有标记的老安装只比版本号，不贸然重装）。
+        if local_commit and sha and local_commit != sha:
+            update = True
+    result.update({
+        'state': 'update_available' if update else 'up_to_date',
+        'update_available': bool(update),
+        'can_apply': bool(update),
+        'blocked_reason': '',
+        'version_relation': relation,
+        'commit_subject': '',
+        'release_notes': notes,
+        'behind_commits': '',
+    })
+    return result
+
+
 def _read_status(data_dir):
     data = _read_json(_file(data_dir, 'status.json'), {})
     return data if isinstance(data, dict) else {}
@@ -535,7 +720,11 @@ def perform_check(base=None, data_dir=None, current_version=None, remote=None):
         _write_json(_file(data_dir, 'status.json'), checking)
 
         try:
-            result = _evaluate_git(base, current_version, remote)
+            _info = installation_info(base, remote)
+            if _info.get('mode') == 'archive':
+                result = _evaluate_archive(base, current_version, remote)
+            else:
+                result = _evaluate_git(base, current_version, remote)
         except Exception as e:  # noqa: BLE001
             failed = dict(prev or _blank_status(current_version))
             failed.update({
@@ -681,6 +870,10 @@ def _make_job(base, data_dir, check_status, reason):
         'target_version': check_status.get('latest_version') or '',
         'from_version': check_status.get('current_version') or '',
         'from_commit': check_status.get('local_commit') or '',
+        'mode': check_status.get('mode') or 'git',
+        'remote_url': check_status.get('remote_url') or '',
+        'archive_url': ARCHIVE_URL_TPL,
+        'raw_url': RAW_URL_TPL,
         'reason': reason,
         'verify_url': _verify_url(),
     }

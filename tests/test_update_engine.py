@@ -128,7 +128,7 @@ class UpdateEngineTest(unittest.TestCase):
         r = ue._evaluate_git(plain, '0.0.81', preferred_remote='origin')
         self.assertEqual(r['state'], 'unsupported')
         self.assertFalse(r['supported'])
-        self.assertIn('不是 Git', r['reason'])
+        self.assertIn('不支持自动升级', r['reason'])
 
     def test_same_version_remote_ahead_is_updatable(self):
         # 远端把 v0.0.82 标签移到下一个提交（版本号不变）——本地同名版本落后应能同步

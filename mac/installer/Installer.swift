@@ -885,8 +885,10 @@ final class Model: ObservableObject {
     static func writeLauncherFile(root: String) -> Bool {
         let fm = FileManager.default
         let macosDir = KB.launcher + "/Contents/MacOS"
+        let resDir = KB.launcher + "/Contents/Resources"
         do {
             try fm.createDirectory(atPath: macosDir, withIntermediateDirectories: true)
+            try fm.createDirectory(atPath: resDir, withIntermediateDirectories: true)
         } catch { return false }
 
         let shellSrc = root + "/mac/KBShell"
@@ -898,6 +900,15 @@ final class Model: ObservableObject {
             try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: shellDst)
         } catch { return false }
 
+        // 应用图标：以前 Info.plist 里没有 CFBundleIconFile，Finder/Dock 里就是个
+        // 白板占位图标（用户 2026-12-18 指出）。拷贝 payload 里那份同一来源的 icns。
+        let iconSrc = root + "/mac/AppIcon.icns"
+        let iconDst = resDir + "/AppIcon.icns"
+        if fm.fileExists(atPath: iconSrc) {
+            try? fm.removeItem(atPath: iconDst)
+            try? fm.copyItem(atPath: iconSrc, toPath: iconDst)
+        }
+
         let plist = """
         <?xml version="1.0" encoding="UTF-8"?>
         <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -907,6 +918,7 @@ final class Model: ObservableObject {
           <key>CFBundleIdentifier</key><string>trim.knowledgehub.app</string>
           <key>CFBundleExecutable</key><string>知识中枢</string>
           <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleIconFile</key><string>AppIcon</string>
           <key>CFBundleShortVersionString</key><string>\(KBBuild.version)</string>
           <key>CFBundleVersion</key><string>\(KBBuild.version)</string>
           <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
