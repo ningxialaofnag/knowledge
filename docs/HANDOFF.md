@@ -1,5 +1,28 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-18 14:08**（已发布 0.0.97；本机 Mac 安装版已实升到 0.0.97）　｜　写单原因：修 macOS 安装包版无法从 Gitee 自动升级 + App 无图标；v0.0.94~0.0.96 为过渡版本已撤
+更新时间：**2026-12-18 14:25**（已发布 0.0.98；NAS 收工 `handoff-lead-20261218-1306`）　｜　写单原因：整点巡检发现 NAS 新提交（S-173 dsh_guard 自愈修复），合流发版
+
+## 2026-12-18 14:25 合入 NAS 0.0.98（S-173 dsh_guard 看门狗自愈）+ 发版
+
+**来源与合流**：NAS（KFNAS）`master` = `6fe75fec`（1 个提交，工作区干净 `NAS_DIRTY=0`，HEAD 有 `handoff-lead-20261218-1306`，NAS_ROUND_DONE=yes）。`kb_nas_fetch.sh` 取回到 `nas-import`，`git merge --no-ff` → 合并提交 `50c55cb2`；只有 `docs/HANDOFF.md` 顶部冲突（两边都在顶部加条目），保留双方条目并把 NAS 的 13:06 条目排在 0.0.97 条目之后、旧条目之前；`docs/ISSUES.md` 自动合并（NAS 追加 S-173，主线 Q-127/Q-127b 保留）。
+
+**本轮 NAS 改了什么**（`scripts/dsh_guard.sh` + ISSUES/HANDOFF，共 3 文件 36+/11-）：
+- 现象：2026-12-17 21:44 起 NAS 上 DSH Web 进程活着但 HTTP 不响应，`dsh_guard` 每 2 分钟探活、连续 458 轮失败未自愈；12-18 12:58 一次 sudo restart 后才恢复（13:00:02 探活恢复）。DSH 卡死本身未留错误日志（12-17 有两次 V8 fatal SIGSEGV 的 SIGSEGV），继续观察。
+- 根因：看门狗先跑无权限的 `systemctl restart`（`Interactive authentication required`），退回 `kill -TERM` 又被卡死进程无视；systemd `Restart=always` 只在主进程退出后生效。
+- 修法：`dsh_guard.sh` 改为 `sudo -n systemctl restart "$unit"`（NAS 12:57 实证 sudo 可用）；sudo 也失败时退回 TERM，等 10 秒仍活着补 `kill -KILL`。知识中枢 app 主程序界面/数据链路未改。
+
+**主线程步骤与证据**：
+- 版本 0.0.97 → **0.0.98**（`./scripts/kb_ver.sh`），CHANGELOG 0.0.98 写入上面内容。
+- 验证：`bash -n scripts/dsh_guard.sh` OK；`tools/pycheck.py` → OK：594 个文件，无语法错误、无未定义名字；`tests/test_cron_watch.py` → ALL PASS 17 项；`tests/test_audit_1212.py` 初跑失败（旧断言 + 测试没有假 sudo，且 macOS 无 flock 提前退出），修测试后第 6 节 7 项 ok、ALL PASS。
+- **测试修复（bfdb443a，仅测试、不改产品/版本）**：`tests/test_audit_1212.py` 增加假 `sudo`（去掉 `-n` 后 exec PATH 里的假 systemctl，避免调用真实 systemctl 重启宿主机服务）；macOS 无 `flock` 时放直通假 flock；断言改为 `[RESTART] sudo -n systemctl restart dsh-web` + `改发 TERM`。
+- 包：`dist/知识中枢-0.0.98-macOS.dmg`（32,803,220 字节 / 31M，payload 42MB）；`dist/kb-agent_0.0.98_all.fpk`（81,056,166 字节）。
+- 提交：`db1876ac`（0.0.98 版本/CHANGELOG）→ tag `v0.0.98`；测试修复 `bfdb443a`；两镜像 main 已到 `bfdb443a`（Gitee `sync-055:main` + `kb_gh_push.sh` 均 ✓；核对远端 main = 本地 HEAD）。
+- 发布：GitHub 发行版 `v0.0.98` id=487466813（2 附件 ✓ `KnowledgeHub-0.0.98-macOS.dmg`、`kb-agent_0.0.98_all.fpk`）；Gitee 发行版 id=1472483（2 附件 ✓）。
+- Gitee 1GB 附件配额再次撞顶：删了最旧可见的 v0.0.83、v0.0.85 的 4 个二进制附件（dmg/fpk，共 ~218MB）腾空间后重跑 `kb_release.py` 上传成功；下载页 `docs/下载.md` 已重生成（v0.0.98），历史表这两行会显示缺 Gitee 附件（GitHub 仍可下）。
+- 下载页：`kb_download_page.py --check` → ✓ 最新 0.0.98；`kb_release.py --check-docs` → ✓ 文档里没有陈旧下载链接；`kb_ver.sh --check` → ✓ 一致。
+
+**部署状态**：NAS 侧脚本在 13:06 已生效（12:57 sudo restart 成功、13:00:02 探活恢复，NAS `NAS_VERSION=0.0.93` 是它自己的主线副本，不受本次主线 0.0.98 影响）；主线代码/两镜像 main = `bfdb443a`，tag `v0.0.98` = `db1876ac`。本机 Mac 安装版仍在 0.0.97（本次未触发升级；它下次检查会看到 v0.0.98 可升）。
+
+**下一步**：继续观察 DSH 卡死（V8 SIGSEGV 无线索）；NAS 下次收工继续按巡检流程合流。
 
 ## 2026-12-18 14:08 macOS 安装包版支持 Gitee 自动升级 + App 补图标（0.0.97，最终版）
 
