@@ -142,6 +142,9 @@ def main():
                             pg.screenshot(path=f'{OUT}/{w}_settings_{sec}.png')
                 if key == 'agent':
                     # 智能写作现在在主站外壳的 iframe 里：外壳和 iframe 各量一遍。
+                    # 前面的 DEEPLINK 分支已回到 ?page=dash，这里重新打开一次再进 iframe。
+                    pg.goto('http://127.0.0.1:8765/agent', wait_until='domcontentloaded', timeout=90000)
+                    pg.wait_for_timeout(2800)
                     fr = None
                     for _ in range(20):
                         fr = pg.frame(url=lambda u: '/agent' in u and 'embed=1' in u)
