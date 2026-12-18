@@ -13,7 +13,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765')
-PAGES = ['dash', 'docs', 'wiki', 'conv', 'eval', 'search', 'settings', 'extlib']
+PAGES = ['dash', 'agent', 'docs', 'wiki', 'conv', 'eval', 'search', 'settings', 'extlib']
 SIZES = [(1440, 900), (1024, 768), (390, 844)]
 FAILS: list[str] = []
 
@@ -117,9 +117,27 @@ def main() -> int:
                 check(f'{w} {name} 无深色大块', not dark, str(dark))
                 check(f'{w} {name} 无控制台报错', not errs, '；'.join(errs[:3]))
                 check(f'{w} {name} 无横向溢出', s['overflow'] <= 1, str(s['overflow']))
+                if name == 'agent':
+                    # P2-T2：智能写作内容在 /agent?embed=1 的 iframe 里，浅色巡检必须进入 iframe 量，
+                    # 否则只看主站外壳会把深色内容漏过去。
+                    fr = None
+                    for _ in range(20):
+                        fr = pg.frame(url=lambda u: '/agent' in u and 'embed=1' in u)
+                        if fr:
+                            break
+                        pg.wait_for_timeout(200)
+                    check(f'{w} 智能写作 iframe 已加载', bool(fr))
+                    if fr:
+                        dark2 = fr.evaluate(STANDALONE)
+                        check(f'{w} 智能写作内容无深色大块', not dark2, str(dark2))
+                        check(f'{w} 智能写作内容无横向溢出',
+                              fr.evaluate('document.documentElement.scrollWidth - innerWidth') <= 1)
+                        check(f'{w} 智能写作内容处于嵌入模式',
+                              fr.evaluate("() => document.documentElement.classList.contains('embed')"))
+                    errs.clear()
 
-            # 独立页：/agent（智能写作）、/extlib（外部采集库）、/env（运行环境）
-            for path, label in [('/agent', '智能写作'), ('/extlib', '外部采集库'), ('/env', '运行环境')]:
+            # 独立页：智能写作内容页、/extlib（外部采集库）、/env（运行环境）
+            for path, label in [('/agent?embed=1', '智能写作内容'), ('/extlib', '外部采集库'), ('/env', '运行环境')]:
                 errs.clear()
                 pg.goto(BASE + path, wait_until='domcontentloaded', timeout=90000)
                 pg.wait_for_timeout(2800)
