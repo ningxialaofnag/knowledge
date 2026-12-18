@@ -108,6 +108,9 @@
   #v-docs #docStatusPills::-webkit-scrollbar { display: none; }
   #v-docs .fs-tools .sp { display: none; }
 
+  /* 卡片高度随内容长，列表至少留 55vh，不再被上方筛选挤成零高度 */
+  #v-docs .fs-main { height: auto; min-height: 0; }
+  #v-docs .fs-main .table-scroll { flex: 0 1 auto; max-height: 55vh; overflow: auto; }
   #v-docs .fs-main .table { display: block; table-layout: auto; }
   #v-docs .fs-main .table thead { display: none; }
   #v-docs .fs-main .table tbody { display: block; }
