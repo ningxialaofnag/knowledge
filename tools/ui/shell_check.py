@@ -123,6 +123,36 @@ def main() -> int:
         check('侧栏检查更新能开面板', info(pg, "() => !!document.querySelector('.kbu-mask.show')"))
         pg.keyboard.press('Escape')
         pg.wait_for_timeout(200)
+
+        # ---------- P2-T2：智能写作已进主站统一外壳 ----------
+        pg.goto(BASE + '/?page=dash', wait_until='domcontentloaded', timeout=90000)
+        pg.wait_for_timeout(1800)
+        pg.evaluate("() => { window.__kbStay = 1; }")
+        pg.click('.side .nav-item[data-page="agent"]')
+        pg.wait_for_timeout(2800)
+        check('智能写作入口不再整页跳转', info(pg, "() => window.__kbStay === 1"))
+        check('智能写作视图在主站内激活', info(pg, "() => document.querySelector('.view.active')?.id") == 'v-agent')
+        check('智能写作顶栏标题', info(pg, "() => document.querySelector('#pageTitle').textContent") == '智能写作')
+        check('智能写作 iframe 地址', 'agent?embed=1' in info(pg, "() => document.querySelector('#agentFrame')?.getAttribute('src') || ''"))
+        fr = None
+        for _ in range(20):
+            fr = pg.frame(url=lambda u: '/agent' in u and 'embed=1' in u)
+            if fr:
+                break
+            pg.wait_for_timeout(200)
+        check('智能写作 iframe 已加载', bool(fr))
+        check('iframe 内是对话输入', bool(fr) and fr.evaluate("() => !!document.querySelector('#input')"))
+
+        pg.goto(BASE + '/', wait_until='domcontentloaded', timeout=90000)
+        pg.wait_for_timeout(2600)
+        check('根地址默认落点智能写作', info(pg, "() => document.querySelector('.view.active')?.id") == 'v-agent')
+        check('根地址默认落点已归一 URL', 'page=agent' in pg.url, pg.url)
+        pg.goto(BASE + '/agent', wait_until='domcontentloaded', timeout=90000)
+        pg.wait_for_timeout(2600)
+        check('/agent 直接访问也进主站外壳',
+              'page=agent' in pg.url and info(pg, "() => document.querySelector('.view.active')?.id") == 'v-agent',
+              pg.url)
+
         check('1440 控制台无报错', not errs, str(errs[:3]))
         ctx.close()
 
