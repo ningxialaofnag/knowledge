@@ -3535,3 +3535,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 新增 `static/ui-v2/search.css`；`templates/main.html` 重构搜索页与渲染 JS：搜索框 54px/手机 48px 并自动聚焦；桌面左侧来源筛选（全部/私有文档/对话/素材与成稿），≤1180 折叠、选择后收起；结果卡拆出来源类型/文件名/路径、相似度或原文命中、证据摘录（查询词高亮）与操作；空查询、空结果、筛选无结果给下一步；一次返回 20 条供筛选；范围说明对齐实际覆盖。 |
 | 证据 | 新增 `tools/ui/search_check.py`，末行 `== SEARCH: OK ==`（39 项 0 失败，含 1440/1024/390/320）；`audit.py --pages search --quick` 与完整 `audit.py --quick`（6 档全站 12 页）均 `== FAIL: 0 ==`；`matrix.py --pages search --widths 320,390,768,1024,1440` 0 问题；`theme_check.py`/`shell_check.py` 通过；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py` 全过、`test_mobile_ui.py` 全过；`pycheck` 591 文件 OK；截图 `shots/ui-v2/p4/final-*search*.png`。 |
 | 状态 | 已修并提交（实现 `c2c4390`）；版本与交接见 0.0.99 收尾提交。 |
+
+## 2026-12-19 02:33 对话记录：无归档摘要、日期未分组、长消息只靠外部滚动（S-176）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-176 |
+| 现象 | 对话记录页虽已浅色，但顶部只有同步按钮，缺少归档摘要；日期把 407 天平铺，没有月份分组；来源胶囊在手机换两行；长消息只靠外层消息区滚动，本身没有框内滚动与提示；侧栏与来源计数未千分位；日期来源圆点的 CSS 值写成 `var(--yellow)color:`，实际不显示。 |
+| 根因 | 页面没有页面级样式层，顶部、日期列表与正文沿用旧模板和内联样式；长消息只给 `.conv-msgs` 限高，未按单条消息限高；月份分组、长消息提示和来源圆点修复此前未做。 |
+| 修法 | 新增 `static/ui-v2/conv.css`（仅作用 `#v-conv`）；`templates/main.html` 改为归档摘要头、来源条、左侧月份日期列表与右侧阅读栏。桌面整页落在内容区，目录和正文各自滚动；阅读宽度 760px；单条长消息限高（桌面 380px、手机 280–300px），框内滚动并显示「长消息 · 可在框内滚动阅读」，可键盘聚焦。手机摘要头收成同步栏，来源胶囊单行横滑且触控高 44px；日期行 44px。修复来源圆点与计数千分位。 |
+| 证据 | 新增 `tools/ui/conv_check.py`，末行 `== CONV: OK ==`（49 项 0 失败，覆盖 1440 / 1024 / 768 / 390 / 320）；`audit.py --pages conv --quick` 6 档 `== FAIL: 0 ==`；完整 `audit.py --quick` 6 档全站 `== FAIL: 0 ==`；`matrix.py --pages conv --widths 320,390,768,1024,1440` 末行 `== 有问题的页面/视口: 0 ==`；`theme_check.py` `== THEME: OK ==`、`shell_check.py` `== SHELL: OK ==`；`test_web_smoke.py` 29/0、`test_web_ext.py` 32/0、`test_visual_copy.py` / `test_mobile_ui.py` / `test_first_use.py` / `test_libraries.py` 全过；`test_conv_sources.py` 等 5 个对话逻辑回归全过；`pycheck` 593 文件 OK。截图 `shots/ui-v2/p4/final-*conv*.png`，改前基线 `shots/ui-v2/p4/conv-baseline-*`。 |
+| 状态 | 已修并提交（版式 `c9b3087`、手机与计数 `3fb0775`、头部与 44px `5b99503`、验收 `a5da36c`）；版本与交接见 0.0.101。 |
