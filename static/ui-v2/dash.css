@@ -18,6 +18,7 @@ body:not(.graph-page) #v-dash .dash-status > .card { margin-bottom: 0; }
 body:not(.graph-page) #v-dash .ingest-card {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   padding: 22px 24px 20px;
   background: linear-gradient(135deg, #FFFEFB 0%, #FCF8F0 100%);
   border-color: var(--lt-line);
@@ -117,7 +118,7 @@ body:not(.graph-page) #v-dash .ingest-cur {
 }
 body:not(.graph-page) #v-dash .ingest-cur .fn { color: var(--lt-ink-2); }
 body:not(.graph-page) #v-dash .ingest-sub {
-  margin-top: auto;
+  margin-top: 12px;
   padding-top: 12px;
   border-top-color: var(--lt-line-2);
 }
@@ -352,7 +353,12 @@ body:not(.graph-page) #v-dash .dash-bottom > .card:nth-child(3) {
   grid-column: 2;
   grid-row: 2;
 }
-body:not(.graph-page) #v-dash .dash-bottom #pipeline { flex: 1; }
+body:not(.graph-page) #v-dash .dash-bottom #pipeline {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+}
 body:not(.graph-page) #v-dash .pipe-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -455,7 +461,7 @@ body:not(.graph-page) #v-dash .dash-bottom .recent-item .tm { font-size: 11px; }
 /* ---------- 响应式 ---------- */
 @media (min-width: 1280px) {
   body:not(.graph-page) #v-dash .dash-status {
-    grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   }
 }
 @media (min-width: 901px) and (max-width: 1279px) {
