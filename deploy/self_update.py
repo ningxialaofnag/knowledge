@@ -377,25 +377,44 @@ ARCHIVE_MANIFEST = '.kb-release-files.json'
 
 
 def _download_archive(job, base):
+    """下载标签源码归档（zip）。用 curl 取：Gitee 的 archive 地址对浏览器 UA 返回
+    下载引导 HTML，对 curl 才直接给 zip（2026-12-18 实测）；带回退到 urllib。"""
     url = (job.get('archive_url') or ue.ARCHIVE_URL_TPL).replace('{tag}', job['tag'])
     last = ''
-    for attempt in (1, 2):
+    fd, tmp = tempfile.mkstemp(prefix='kb-update-dl-', suffix='.zip')
+    os.close(fd)
+    try:
+        for attempt in (1, 2):
+            try:
+                curl = shutil.which('curl') or '/usr/bin/curl'
+                p = subprocess.run(
+                    [curl, '-fsSL', '--max-time', '300', '-A', 'curl/8.7.1',
+                     '-o', tmp, url],
+                    capture_output=True, text=True, timeout=330)
+                if p.returncode != 0 or not os.path.isfile(tmp):
+                    raise ue.UpdateError('curl rc=%s %s' %
+                                         (p.returncode, (p.stderr or '')[-200:]))
+                size = os.path.getsize(tmp)
+                if size <= 0 or size > 400 * 1024 * 1024:
+                    raise ue.UpdateError('版本归档大小异常：%s 字节' % size)
+                with open(tmp, 'rb') as f:
+                    head = f.read(4)
+                    if not head.startswith(b'PK'):
+                        raise ue.UpdateError('Gitee 返回的不是 zip 归档（%r）' % head)
+                    data = f.read()
+                _log(base, '已下载 %s（%.1f MB）' % (job['tag'], (size + 4) / 1048576.0))
+                return head + data
+            except Exception as e:  # noqa: BLE001
+                last = str(e)
+                _log(base, '下载版本归档第 %d 次失败：%s' % (attempt, last[:300]))
+                if attempt == 1:
+                    time.sleep(2)
+        raise ue.UpdateError('下载 Gitee 版本归档失败：%s' % last[-600:])
+    finally:
         try:
-            req = urllib.request.Request(url, headers={'User-Agent': 'kb-update-check'})
-            with urllib.request.urlopen(req, timeout=300) as r:
-                data = r.read(400 * 1024 * 1024 + 1)
-            if len(data) > 400 * 1024 * 1024:
-                raise ue.UpdateError('版本归档超过 400MB，拒绝下载')
-            if not data.startswith(b'PK'):
-                raise ue.UpdateError('Gitee 返回的不是 zip 归档（%s）' % data[:40])
-            _log(base, '已下载 %s（%.1f MB）' % (job['tag'], len(data) / 1048576.0))
-            return data
-        except Exception as e:  # noqa: BLE001
-            last = str(e)
-            _log(base, '下载版本归档第 %d 次失败：%s' % (attempt, last[:300]))
-            if attempt == 1:
-                time.sleep(2)
-    raise ue.UpdateError('下载 Gitee 版本归档失败：%s' % last[-600:])
+            os.unlink(tmp)
+        except OSError:
+            pass
 
 
 def _extract_archive(data, base):
