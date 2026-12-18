@@ -35,8 +35,8 @@
   #v-docs .fs-main .table tbody td:nth-child(3) { display: none; }
 }
 
-/* 平板：再让出大小和更新时间，名称优先；目录树改为抽屉 */
-@media (max-width: 1180px) {
+/* 1400 以下：再让出大小和更新时间，给名称列留够宽度 */
+@media (max-width: 1400px) {
   #v-docs .fs-main .table thead th:nth-child(4),
   #v-docs .fs-main .table tbody td:nth-child(4),
   #v-docs .fs-main .table thead th:nth-child(6),
@@ -79,7 +79,7 @@
   /* 操作条换行完整展示：添加 / 上传 / 新建 / 查重 / 移动 / 删除 / 更新 / 已下架都看得见 */
   #v-docs .fs-ops { flex-wrap: wrap; overflow: visible; row-gap: 8px; }
   #v-docs .fs-ops .sp { display: none; }
-  #v-docs .fs-ops-grp { flex-wrap: wrap; row-gap: 6px; }
+  #v-docs .fs-ops-grp { flex: 0 1 auto; max-width: 100%; flex-wrap: wrap; row-gap: 6px; }
   #v-docs .fs-ops-grp:last-of-type { border-right: 0; }
   #v-docs .fs-tools { row-gap: 8px; }
   /* 表格能一次看全，不再需要把操作列粘在右侧 */
@@ -89,6 +89,25 @@
 
 /* 手机：表格改为卡片列表，名称 / 元信息 / 操作分三层；每个操作都换行可点 */
 @media (max-width: 760px) {
+  /* 添加 / 上传 / 新建 一行；查重 / 更新 / 已下架 一行；移动、删除随勾选后的批量条出现 */
+  #v-docs .fs-opt,
+  #v-docs .ops-sub,
+  #v-docs .fs-batch-only { display: none; }
+  #v-docs .fs-ops-grp .btn.sm { padding-left: 8px; padding-right: 8px; }
+  /* 搜索与排序同一行，状态筛单一排横滑，别把列表挤到屏幕外 */
+  #v-docs .fs-tools .search-wrap { flex: 1 1 0; min-width: 0; max-width: none; }
+  #v-docs #fsSort { flex: 0 0 96px; width: 96px !important; }
+  #v-docs #docStatusPills {
+    flex: 1 1 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  #v-docs #docStatusPills::-webkit-scrollbar { display: none; }
+  #v-docs .fs-tools .sp { display: none; }
+
   #v-docs .fs-main .table { display: block; table-layout: auto; }
   #v-docs .fs-main .table thead { display: none; }
   #v-docs .fs-main .table tbody { display: block; }
