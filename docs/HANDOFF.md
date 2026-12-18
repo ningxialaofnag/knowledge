@@ -1,6 +1,33 @@
 # 知识中枢 · 交接单（HANDOFF）
 
-更新时间：**2026-12-19 01:56**（运行版本 0.0.99）　｜　写单原因：界面改版 P4-T2 语义检索首焦与证据卡交付
+更新时间：**2026-12-19 02:25**（主线已发布 0.0.100；NAS 收工 `handoff-lead-20261219-0159`）　｜　写单原因：整点巡检发现 NAS 界面改版 P1–P4 收工（38 提交），合流并按 0.0.100 公开发行
+
+## 2026-12-19 02:25 合入 NAS 界面改版 P1–P4（0.0.100）+ 发版
+
+**来源与合流**：NAS（KFNAS）`master` = `3c910eb25df0eb5a8acb0ce88978fbe2a7a87472`，`NAS_DIRTY=0`，HEAD 有 `handoff-lead-20261219-0159`，`NAS_ROUND_DONE=yes`，`NAS_VERSION=0.0.99`。`kb_nas_fetch.sh` 取回 38 个提交，`git merge --no-ff nas-import` → 合并提交 `2835d14f`。NAS 这批是界面改版 P1–P4：
+- P1（NAS 内部 0.0.94）浅色外壳 + 3 组 9 项菜单 + 多端外壳（≥1181 / 901–1180 / ≤900）；
+- P1.5（0.0.95）全站非图谱页面、外部采集库、运行环境、`/agent` 换浅色，知识图谱内容区仍深色；
+- P2（0.0.96）`/` 与 `/agent` 都落到主站外壳里的智能写作（iframe），默认落点改智能写作，写作主页加「继续上次」；
+- P3（0.0.97）文档管理定宽表格、≤1040 目录抽屉、≤760 手机卡片列表；
+- P4-T1（0.0.98）知识概览浅色数据总览（入库/体检并排、数字带、流水线颜色修复）；
+- P4-T2（0.0.99）语义检索首焦、来源筛选、证据卡。
+共 37 文件 +6646/-1079。冲突仅 `CHANGELOG.md` 与 `docs/HANDOFF.md`：CHANGELOG 新建 `[0.0.100]` 条目收编 NAS 各阶段明细（保留主线已发布 0.0.95–0.0.99 条目）；HANDOFF 保留双方条目；无 LAN 地址。**NAS 内部分批 0.0.94–0.0.99 的版本号与已公开主线重叠，公开版统一发 0.0.100。**
+
+**主线补充与证据**：
+- `./scripts/kb_ver.sh 0.0.100`（config.py 0.0.100，CHANGELOG 顶部 0.0.100，check ✓）。
+- 公开截图仍是 0.0.91 深色旧界面：在用本机演示库（5 篇文档）的 0.0.100 服务上，用 Playwright 以 1600×1000 重截 10 张界面图（知识概览、语义检索、文档管理、Wiki、知识图谱总览/图谱/文档、智能写作、系统设置、快速跳转），替换 `docs/screenshots/01,02,03,04,05,06,07,08,13,14`；README / docs/README.md 的对应文案改为 0.0.100 浅色外壳。
+- 顺带修：1600 宽（>1500 保留类型列）文档管理的类型列 64px 太窄，「Markdown」标记压到大小列 → `static/ui-v2/docs.css` 该列宽 64→96px，1600 重截不重叠、0 溢出。
+- 验证（本机 0.0.100 服务 `venv/bin/python app.py`，commit 2835d14f）：`tools/pycheck.py` → `OK：599 个文件`（合并后；含 docs/css 改动后复跑 `OK：604 个文件`）；脚本测试 `test_mobile_ui`、`test_visual_copy`、`test_libraries`、`test_web_ext`（32/0）全过；`test_web_smoke.py` → `29 通过 / 0 失败`；`tools/ui/audit.py --quick --pages`（11 页 × 6 档：320/375/390/768/1024/1440，排除已知空库依赖的旧 `/nebula/nexus`）→ `== FAIL: 0 ==`；`shell_check.py` `== SHELL: OK ==`；`theme_check.py` `== THEME: OK ==`；截图采集 console/pageerror 0。
+- 已知空库环境限制（非本轮回归）：`audit.py --quick` 全量时旧 `/nebula/nexus` 6 档 FAIL（本机演示库无业务文档层级，截图「业务文档这个域下没有目录」；旧 0.0.81 与 NAS P1 记录已有）；`dash_check.py` 3 项（缺知识编译行/资产主题数据、空库进度 width:0）、`docs_check.py`（0 个目录，抽屉断言数据不足后超时）、`search_check.py`（空库无结果，取 matches[0] 报 IndexError）在本机演示库不通过；NAS 真数据下四脚本原记录全部 OK。这些脚本默认找 `/usr/bin/chromium`，本机需 `KB_CHROMIUM=<缓存 headless shell>`。
+- 包：`dist/kb-agent_0.0.100_all.fpk`（81,139,052 B）、`dist/知识中枢-0.0.100-macOS.dmg`（33,915,301 B）。
+- 提交：`2835d14f`（合并）→ `0b5b7de3`（0.0.100 版本/CHANGELOG/截图/宽屏修正）→ tag `v0.0.100`；`git push gitee sync-055:main` 与 `git push gitee v0.0.100` ✓；`./scripts/kb_gh_push.sh` ✓（main 与 tag 均同步）→ 两镜像 main = `0b5b7de3`。
+- 发布：GitHub 发行版 `v0.0.100` id=488300661（2 附件 ✓：`KnowledgeHub-0.0.100-macOS.dmg` 33,915,301 B、`kb-agent_0.0.100_all.fpk` 81,139,052 B）；Gitee 发行版 id=1476296（2 附件 ✓：`知识中枢-0.0.100-macOS.dmg` 33,915,301 B、`kb-agent_0.0.100_all.fpk` 81,139,052 B）。
+- Gitee 1GB 附件配额又满（fpk 上传报「文件大小已超出仓库附件配额：1 GB」）：删除 v0.0.63 之后最老的 v0.0.76 两个 Gitee 二进制附件（dmg 19,614,460 B + fpk 70,589,023 B，HTTP 204）腾位后重跑 `kb_release.py` 成功；下载页对 v0.0.76/0.0.63 自动改指 GitHub 镜像。
+- 下载页 `docs/下载.md` 已重生成，最新版 `0.0.100`（2026-12-19）。
+
+**部署状态**：NAS 上已跑它自己的 0.0.99（尚未拉 0.0.100）；主线 / 两镜像 main = 最新发版记录提交；本机 Mac 安装版未触发升级；本地临时 8765 验证服务已停止。
+
+**下一步**：NAS 下一步按 `docs/PLAN-界面改版.md` 做 P4-T3 Wiki知识、对话记录、评估优化、系统设置、知识图谱外壳复核与 P5 最终验收；下次收工继续巡检流程。可顺手让 NAS 给空库环境下 `dash_check/docs_check/search_check` 加数据跳过或提示，避免主线复跑误报。
 
 ## 2026-12-19 01:56 界面改版 P4-T2：语义检索首焦、来源筛选与证据卡（0.0.99）
 
