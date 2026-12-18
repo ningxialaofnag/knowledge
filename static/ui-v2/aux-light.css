@@ -1,0 +1,274 @@
+/* ============================================================
+   知识中枢 · 附属页浅色层（P1.5）
+   适用范围：templates/extlib.html（外部采集库）、templates/env.html（运行环境）。
+   与主站 content-light.css 同一套暖纸/墨色/金 token；不改能力与布局。
+   ============================================================ */
+:root {
+  --lt-paper: #F3F0E9;
+  --lt-paper-2: #FBFAF7;
+  --lt-card: #FFFEFB;
+  --lt-card-2: #F8F5EF;
+  --lt-line: #E8E2D6;
+  --lt-line-2: #F0ECE3;
+  --lt-line-strong: #DCD2BF;
+  --lt-ink: #1F252D;
+  --lt-ink-2: #4D555E;
+  --lt-ink-3: #7F868D;
+  --lt-ink-4: #A6A29A;
+  --lt-gold: #B5955F;
+  --lt-gold-2: #8F6D33;
+  --lt-navy: #1E2D3E;
+  --lt-navy-2: #2A3D52;
+  --lt-green: #3E7D61;
+  --lt-red: #B23A3A;
+  --lt-amber: #A66A18;
+
+  --bg: var(--lt-paper);
+  --bg2: var(--lt-paper-2);
+  --card: var(--lt-card);
+  --card2: var(--lt-card-2);
+  --card3: #EFEAE0;
+  --line: var(--lt-line);
+  --line2: rgba(181, 149, 95, .38);
+  --txt: var(--lt-ink);
+  --dim: var(--lt-ink-2);
+  --dim2: var(--lt-ink-3);
+  --cyan: var(--lt-gold);
+  --green: var(--lt-green);
+  --yellow: var(--lt-amber);
+  --red: var(--lt-red);
+  --purple: #7A5B22;
+  --orange: #A66A18;
+  --pink: #9B4A6E;
+  --shadow: 0 22px 60px -40px rgba(31, 37, 45, .40);
+
+  --kb-black: var(--lt-paper);
+  --kb-ink: var(--lt-ink);
+  --kb-ink-2: var(--lt-ink-2);
+  --kb-ink-3: var(--lt-ink-3);
+  --kb-ink-4: #A6A29A;
+  --kb-gold: var(--lt-gold);
+  --kb-gold-2: var(--lt-gold-2);
+  --kb-line: var(--lt-line);
+  --kb-line-2: rgba(181, 149, 95, .36);
+  --kb-panel: var(--lt-card);
+  --kb-panel-2: var(--lt-card-2);
+}
+
+html, body { background: var(--lt-paper) !important; }
+body {
+  background:
+    radial-gradient(ellipse 70% 46% at 50% -18%, rgba(255, 255, 255, .62), transparent 66%),
+    linear-gradient(180deg, #F7F4EE 0%, var(--lt-paper) 46%, var(--lt-paper) 100%) !important;
+  color: var(--lt-ink);
+}
+body ::selection { background: rgba(181, 149, 95, .26); color: var(--lt-ink); }
+body::-webkit-scrollbar-thumb { background: rgba(31, 37, 45, .16); }
+body::-webkit-scrollbar-thumb:hover { background: rgba(31, 37, 45, .26); }
+
+/* ---------- 外部采集库 ---------- */
+.extlib-page .shell { color: var(--lt-ink); }
+.extlib-page .crumb,
+.extlib-page .head-sub,
+.extlib-page .sub,
+.extlib-page .lib-key,
+.extlib-page .lib-note,
+.extlib-page .lib-stats .k,
+.extlib-page .docs-meta,
+.extlib-page .foot { color: var(--lt-ink-3); }
+.extlib-page .crumb:hover { color: var(--lt-gold-2); }
+.extlib-page .title-line h1,
+.extlib-page .lib-title h2,
+.extlib-page .lib-name { color: var(--lt-ink); }
+.extlib-page .badge {
+  background: #F5EFE2;
+  border-color: #E2D2B5;
+  color: #7A5B22;
+}
+.extlib-page .conn {
+  background: #FBFAF7;
+  border-color: var(--lt-line);
+  color: var(--lt-ink-2);
+}
+.extlib-page .alert.error { background: rgba(178, 58, 58, .07); color: #8F2C2C; border-color: rgba(178, 58, 58, .28); }
+.extlib-page .alert.ok { background: rgba(62, 125, 97, .08); color: #2F5F49; border-color: rgba(62, 125, 97, .28); }
+.extlib-page .alert.info { background: #FBF5E8; color: #6B5428; border-color: #E6D5B5; }
+
+.extlib-page .card {
+  background: var(--lt-card);
+  border-color: var(--lt-line);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .85) inset, 0 18px 44px -40px rgba(31, 37, 45, .45);
+}
+.extlib-page .card:hover { border-color: var(--lt-line-strong); }
+.extlib-page .card-hd h3 { color: var(--lt-ink); }
+.extlib-page .card-hd h3 .bar { background: var(--lt-gold); }
+
+.extlib-page .btn {
+  background: #fff;
+  border-color: var(--lt-line);
+  color: var(--lt-ink-2);
+  box-shadow: none;
+}
+.extlib-page .btn:hover { background: #F8F4EC; border-color: var(--lt-line-strong); color: var(--lt-ink); }
+.extlib-page .btn.primary {
+  background: var(--lt-navy);
+  border-color: var(--lt-navy);
+  color: #fff;
+  box-shadow: 0 10px 22px -16px rgba(30, 45, 62, .8);
+}
+.extlib-page .btn.primary:hover { background: var(--lt-navy-2); border-color: var(--lt-navy-2); color: #fff; }
+.extlib-page .btn.danger { color: var(--lt-red); background: rgba(178, 58, 58, .05); border-color: rgba(178, 58, 58, .20); }
+.extlib-page .btn.danger:hover { background: rgba(178, 58, 58, .10); color: #8F2C2C; }
+.extlib-page .input,
+.extlib-page select.input,
+.extlib-page .num-input {
+  background: #fff;
+  border-color: var(--lt-line);
+  color: var(--lt-ink);
+}
+.extlib-page .input:focus,
+.extlib-page .num-input:focus { border-color: var(--lt-gold); box-shadow: 0 0 0 3px rgba(181, 149, 95, .12); }
+
+.extlib-page .lib-ico {
+  border-color: var(--lt-line);
+  color: #7A5B22;
+  background: #F5EFE2;
+}
+.extlib-page .lib-ico.lit { background: #F4EFE4; color: var(--lt-ink-2); }
+.extlib-page .lib-ico.law { background: #FBF1E4; color: #9A5A16; }
+.extlib-page .lib-ico.spec { background: #F0F6F2; color: var(--lt-green); }
+.extlib-page .lib-stats,
+.extlib-page .lib-foot { border-top-color: var(--lt-line); }
+.extlib-page .lib-stats .v { color: var(--lt-ink); }
+.extlib-page .lib-stats .k { color: var(--lt-ink-3); }
+
+.extlib-page .switch {
+  background: #fff;
+  border-color: var(--lt-line);
+  color: var(--lt-ink-2);
+}
+.extlib-page .switch .knob { background: rgba(31, 37, 45, .18); }
+.extlib-page .switch .knob::after { background: #fff; box-shadow: 0 1px 2px rgba(31, 37, 45, .25); }
+.extlib-page .switch.on { color: var(--lt-green); border-color: rgba(62, 125, 97, .32); background: rgba(62, 125, 97, .08); }
+.extlib-page .switch.on .knob { background: rgba(62, 125, 97, .30); }
+.extlib-page .switch.off { color: var(--lt-red); border-color: rgba(178, 58, 58, .24); background: rgba(178, 58, 58, .05); }
+.extlib-page .switch.off .knob::after { background: #fff; }
+
+.extlib-page .tag { background: #F4EEE2; color: #7A5B22; }
+.extlib-page .tag.green { background: rgba(62, 125, 97, .10); color: var(--lt-green); }
+.extlib-page .tag.red { background: rgba(178, 58, 58, .09); color: var(--lt-red); }
+.extlib-page .tag.yellow { background: rgba(166, 106, 24, .10); color: var(--lt-amber); }
+.extlib-page .tag.purple { background: rgba(122, 91, 34, .10); color: #7A5B22; }
+.extlib-page .tag.gray { background: rgba(77, 85, 94, .07); color: var(--lt-ink-2); }
+
+.extlib-page .set-tabs .set-tab {
+  background: #fff;
+  border-color: var(--lt-line);
+  color: var(--lt-ink-2);
+}
+.extlib-page .set-tab:hover { border-color: var(--lt-line-strong); color: var(--lt-ink); }
+.extlib-page .set-tab.active { background: #F4EDDF; border-color: #D9C6A2; color: var(--lt-ink); }
+.extlib-page .set-tab.active .n { color: var(--lt-ink-3); }
+.extlib-page .set-block { background: #FDFBF7; border-color: var(--lt-line); }
+.extlib-page .set-block h4 { color: var(--lt-ink); }
+.extlib-page .set-block .hint { color: var(--lt-ink-3); }
+.extlib-page .src-pick { background: #fff; border-color: var(--lt-line); }
+.extlib-page .src-pick:hover { background: #FBF8F2; border-color: var(--lt-line-strong); }
+.extlib-page .src-pick.on { background: #F6F0E4; border-color: #DCC9A7; }
+.extlib-page .src-pick .nm { color: var(--lt-ink); }
+.extlib-page .src-pick .go { color: var(--lt-ink-3); }
+.extlib-page .kw-box { background: #fff; border-color: var(--lt-line); }
+.extlib-page .kw-chip { background: #F5EFE2; border-color: #E2D2B5; color: #7A5B22; }
+.extlib-page .kw-chip .x { color: #9A7A3E; }
+.extlib-page .kw-box input { color: var(--lt-ink); }
+.extlib-page .kw-box input::placeholder { color: var(--lt-ink-4); }
+
+.extlib-page .table thead th {
+  background: #F8F5EF;
+  border-color: var(--lt-line);
+  color: var(--lt-ink-3);
+}
+.extlib-page .table tbody td { border-bottom-color: var(--lt-line-2); color: var(--lt-ink-2); }
+.extlib-page .table tbody tr:hover td { background: #FBF8F2; }
+.extlib-page .cell-main,
+.extlib-page .doc-title { color: var(--lt-ink); }
+.extlib-page .doc-sub { color: var(--lt-ink-3); }
+.extlib-page .folder-path { color: var(--lt-ink-3); }
+.extlib-page .pill { background: #fff; border-color: var(--lt-line); color: var(--lt-ink-2); }
+.extlib-page .pill:hover { border-color: var(--lt-line-strong); color: var(--lt-ink); }
+.extlib-page .pill.active { background: #F4EDDF; border-color: #D9C6A2; color: #7A5B22; }
+.extlib-page .modal-mask { background: rgba(31, 37, 45, .28); }
+.extlib-page .modal { background: var(--lt-card); border-color: var(--lt-line); color: var(--lt-ink); }
+.extlib-page .modal h3 { color: var(--lt-ink); }
+.extlib-page .modal p { color: var(--lt-ink-2); }
+.extlib-page .zh-summary { background: #FDFBF7; border-color: var(--lt-line); color: var(--lt-ink-2); }
+.extlib-page .term-chip { background: #F5EFE2; border-color: #E2D2B5; color: var(--lt-ink); }
+.extlib-page .orig-block,
+.extlib-page .set-foot { border-color: var(--lt-line); }
+.extlib-page .zh-empty { background: #FBF5E8; border-color: #E6D5B5; color: var(--lt-ink-2); }
+.extlib-page .loading,
+.extlib-page .empty { color: var(--lt-ink-3); }
+
+/* ---------- 运行环境 ---------- */
+.env-page header h1 { color: var(--lt-ink); }
+.env-page .badge { background: #F5EFE2; border-color: #E2D2B5; color: #7A5B22; }
+.env-page .lead { color: var(--lt-ink-2); }
+.env-page .lead b { color: var(--lt-ink); }
+.env-page .card {
+  background: var(--lt-card);
+  border-color: var(--lt-line);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .85) inset, 0 18px 44px -40px rgba(31, 37, 45, .45);
+}
+.env-page .card .k { color: var(--lt-ink-3); }
+.env-page .card .v { color: var(--lt-ink); }
+.env-page .card .s { color: var(--lt-ink-3); }
+.env-page .dot.ok { box-shadow: none; }
+.env-page .dot.no { box-shadow: none; }
+.env-page button {
+  background: #fff;
+  border-color: var(--lt-line);
+  color: var(--lt-ink-2);
+}
+.env-page button:hover:not(:disabled) {
+  background: #F8F4EC;
+  border-color: var(--lt-line-strong);
+  color: var(--lt-ink);
+}
+.env-page button.primary {
+  background: var(--lt-navy);
+  border-color: var(--lt-navy);
+  color: #fff;
+  box-shadow: 0 10px 22px -16px rgba(30, 45, 62, .8);
+}
+.env-page button.primary:hover:not(:disabled) { background: var(--lt-navy-2); border-color: var(--lt-navy-2); color: #fff; }
+.env-page button.danger { border-color: rgba(178, 58, 58, .30); color: var(--lt-red); }
+.env-page button.danger:hover:not(:disabled) { background: rgba(178, 58, 58, .08); }
+.env-page .sec-hd h2 { color: var(--lt-ink); }
+.env-page .sec-hd .hint { color: var(--lt-ink-3); }
+.env-page #logbox {
+  background: #FDFBF7;
+  border-color: var(--lt-line);
+  color: var(--lt-ink-2);
+}
+.env-page th { color: var(--lt-ink-3); }
+.env-page th,
+.env-page td { border-bottom-color: var(--lt-line-2); }
+.env-page td.size { color: var(--lt-ink-3); }
+.env-page .note {
+  background: #FBF5E8;
+  border-color: #E6D5B5;
+  color: var(--lt-ink-2);
+}
+.env-page .note b { color: var(--lt-ink); }
+.env-page .toast {
+  background: var(--lt-card);
+  border-color: var(--lt-line);
+  color: var(--lt-ink);
+  box-shadow: 0 20px 50px -30px rgba(31, 37, 45, .55);
+}
+.env-page .toast.err { color: var(--lt-red); }
+.env-page .spinner { border-color: var(--lt-line); border-top-color: var(--lt-gold); }
+
+@media (max-width: 900px) {
+  .extlib-page .shell { padding: 18px 14px 34px; }
+}
