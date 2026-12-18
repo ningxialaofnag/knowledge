@@ -1,0 +1,549 @@
+/* ============================================================
+   知识概览（P4-T1）
+   依据 docs/设计文档-界面改版.md §2.6「知识概览」：
+   浅色数据总览；顶部状态/进度，随后关键数字与构成；大字数字、留白，
+   减少无意义边框与重复标题；指标、体检、最近文档/对话全部保留。
+   仅作用于 #v-dash；不改接口、数据口径与业务逻辑。
+   ============================================================ */
+
+/* ---------- 顶部：入库进度 + 系统体检 ---------- */
+body:not(.graph-page) #v-dash .dash-status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+body:not(.graph-page) #v-dash .dash-status > .card { margin-bottom: 0; }
+
+body:not(.graph-page) #v-dash .ingest-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 22px 24px 20px;
+  background: linear-gradient(135deg, #FFFEFB 0%, #FCF8F0 100%);
+  border-color: var(--lt-line);
+}
+body:not(.graph-page) #v-dash .ingest-hd {
+  align-items: flex-start;
+  gap: 8px 10px;
+  margin-bottom: 15px;
+}
+body:not(.graph-page) #v-dash .ingest-hd h3,
+body:not(.graph-page) #v-dash .doctor-hd h3 {
+  font-size: 14px;
+  letter-spacing: .02em;
+}
+body:not(.graph-page) #v-dash .ingest-hd h3 .bar,
+body:not(.graph-page) #v-dash .doctor-hd h3 .bar {
+  width: 3px;
+  height: 15px;
+}
+body:not(.graph-page) #v-dash .ingest-badge {
+  padding: 4px 10px;
+  border: 1px solid var(--lt-line);
+  background: #F8F5EF;
+  color: var(--lt-ink-3);
+  font-size: 11px;
+  line-height: 1.25;
+}
+body:not(.graph-page) #v-dash .ingest-badge.done {
+  background: #F0F6F2;
+  border-color: #DFEAE2;
+  color: var(--lt-green);
+}
+body:not(.graph-page) #v-dash .ingest-badge.run {
+  background: #F0F6F2;
+  border-color: #DFEAE2;
+  color: var(--lt-green);
+}
+body:not(.graph-page) #v-dash .ingest-badge.idle {
+  background: #FBF6EC;
+  border-color: #EFE2CA;
+  color: var(--lt-amber);
+}
+body:not(.graph-page) #v-dash .ingest-pct {
+  margin-left: auto;
+  font-family: var(--kb-serif, "Noto Serif CJK SC", "Songti SC", serif);
+  font-size: 46px;
+  font-weight: 600;
+  line-height: .9;
+  letter-spacing: -1.6px;
+  color: var(--lt-ink);
+  font-variant-numeric: tabular-nums;
+}
+body:not(.graph-page) #v-dash .ingest-pct small {
+  margin-left: 5px;
+  font-family: var(--sh-sans, "Noto Sans CJK SC", sans-serif);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--lt-ink-3);
+}
+body:not(.graph-page) #v-dash .ingest-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #EFEAE0;
+}
+body:not(.graph-page) #v-dash .ingest-fill {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #C8A668, #B5955F);
+}
+body:not(.graph-page) #v-dash .ingest-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin-top: 15px;
+  font-size: 12px;
+  color: var(--lt-ink-3);
+}
+body:not(.graph-page) #v-dash .ingest-meta .dot { display: none; }
+body:not(.graph-page) #v-dash .ingest-meta > span {
+  padding-left: 18px;
+  border-left: 1px solid var(--lt-line-2);
+}
+body:not(.graph-page) #v-dash .ingest-meta > span:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+body:not(.graph-page) #v-dash .ingest-meta b {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--lt-ink);
+}
+body:not(.graph-page) #v-dash .ingest-cur {
+  margin-top: 12px;
+  margin-bottom: 14px;
+  font-size: 11.5px;
+  color: var(--lt-ink-3);
+}
+body:not(.graph-page) #v-dash .ingest-cur .fn { color: var(--lt-ink-2); }
+body:not(.graph-page) #v-dash .ingest-sub {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top-color: var(--lt-line-2);
+}
+
+body:not(.graph-page) #v-dash .doctor-card {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 22px;
+  background: var(--lt-card);
+}
+body:not(.graph-page) #v-dash .doctor-hd { margin-bottom: 12px; }
+body:not(.graph-page) #v-dash .doctor-when {
+  margin-left: auto;
+  flex-basis: auto;
+  font-size: 11px;
+  color: var(--lt-ink-3);
+}
+body:not(.graph-page) #v-dash .doctor-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px 9px;
+  flex-wrap: nowrap;
+  font-size: 12px;
+  line-height: 1.65;
+}
+body:not(.graph-page) #v-dash .doctor-dot {
+  width: 9px;
+  height: 9px;
+  margin-top: 6px;
+}
+body:not(.graph-page) #v-dash .doctor-verdict {
+  font-family: var(--kb-serif, "Noto Serif CJK SC", "Songti SC", serif);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: normal;
+}
+body:not(.graph-page) #v-dash .doctor-items {
+  grid-column: 1 / -1;
+  gap: 0;
+}
+body:not(.graph-page) #v-dash .doctor-items .di {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--lt-line-2);
+}
+body:not(.graph-page) #v-dash .doctor-items .di:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+body:not(.graph-page) #v-dash .doctor-items .di:last-child { padding-bottom: 0; }
+body:not(.graph-page) #v-dash .doctor-items .di b {
+  color: var(--lt-amber);
+  font-weight: 600;
+  line-height: 1.65;
+}
+body:not(.graph-page) #v-dash .doctor-items .di.fail b { color: var(--lt-red); }
+body:not(.graph-page) #v-dash .doctor-items .di span { color: var(--lt-ink-3); }
+body:not(.graph-page) #v-dash .doctor-note {
+  padding-top: 7px;
+  font-size: 11px;
+  color: var(--lt-ink-3);
+}
+
+/* ---------- 家底：四格数字带 ---------- */
+body:not(.graph-page) #v-dash .dash-kpi {
+  gap: 1px !important;
+  overflow: hidden;
+  background: var(--lt-line-2);
+  border: 1px solid var(--lt-line);
+  border-radius: 18px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .85) inset,
+              0 18px 44px -40px rgba(31, 37, 45, .45);
+}
+body:not(.graph-page) #v-dash .dash-kpi .kpi-card {
+  display: flex !important;
+  flex-direction: column;
+  min-height: 174px;
+  padding: 22px 24px 20px;
+  border: 0;
+  border-radius: 0;
+  background: var(--lt-card);
+  box-shadow: none;
+  transform: none;
+  transition: background .18s;
+}
+body:not(.graph-page) #v-dash .dash-kpi .kpi-card:hover {
+  border: 0;
+  background: #FCFAF5;
+  box-shadow: none;
+  transform: none;
+}
+body:not(.graph-page) #v-dash .kpi-head {
+  gap: 9px;
+  margin-bottom: 18px;
+}
+body:not(.graph-page) #v-dash .kpi-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+body:not(.graph-page) #v-dash .kpi-name {
+  font-size: 13px;
+  letter-spacing: .02em;
+  color: var(--lt-ink-2);
+}
+body:not(.graph-page) #v-dash .kpi-num {
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -1.5px;
+}
+body:not(.graph-page) #v-dash .kpi-foot {
+  gap: 8px;
+  margin-top: 13px;
+}
+body:not(.graph-page) #v-dash .kpi-desc { font-size: 11.5px; }
+body:not(.graph-page) #v-dash .kpi-rate {
+  margin-top: 13px;
+  padding-top: 9px;
+  font-size: 11px;
+  border-top-color: var(--lt-line-2);
+}
+
+/* ---------- 构成与主题 ---------- */
+body:not(.graph-page) #v-dash .dash-compose > .card,
+body:not(.graph-page) #v-dash .dash-bottom > .card {
+  padding: 20px 22px;
+}
+body:not(.graph-page) #v-dash .card-hd {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-bottom: 15px;
+}
+body:not(.graph-page) #v-dash .card-hd .sub[onclick] {
+  color: var(--lt-gold-2);
+  font-weight: 600;
+}
+body:not(.graph-page) #v-dash .asset-total {
+  gap: 10px;
+  margin: 2px 0 17px;
+}
+body:not(.graph-page) #v-dash .asset-total b {
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -1.4px;
+  color: var(--lt-ink);
+}
+body:not(.graph-page) #v-dash .asset-total span {
+  margin-bottom: 3px;
+  font-size: 12px;
+  color: var(--lt-ink-3);
+}
+body:not(.graph-page) #v-dash .stack {
+  height: 16px;
+  gap: 3px;
+  border-radius: 8px;
+  background: #EFEAE0;
+}
+body:not(.graph-page) #v-dash .asset-legend {
+  grid-template-columns: 1fr;
+  gap: 0;
+  margin-top: 16px;
+}
+body:not(.graph-page) #v-dash .asset-leg {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--lt-line-2);
+  font-size: 12.5px;
+  color: var(--lt-ink-2);
+}
+body:not(.graph-page) #v-dash .asset-leg:last-child { border-bottom: 0; }
+body:not(.graph-page) #v-dash .asset-leg i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+body:not(.graph-page) #v-dash .asset-leg b {
+  font-size: 13px;
+  color: var(--lt-ink);
+}
+body:not(.graph-page) #v-dash .asset-leg .pct {
+  width: 46px;
+  font-size: 11px;
+  color: var(--lt-ink-3);
+}
+body:not(.graph-page) #v-dash .topic-row {
+  gap: 10px;
+  padding: 7px 0;
+  font-size: 12.5px;
+}
+body:not(.graph-page) #v-dash .topic-name {
+  width: 132px;
+  color: var(--lt-ink-2);
+}
+body:not(.graph-page) #v-dash .topic-track {
+  height: 7px;
+  border-radius: 4px;
+  background: #EFEAE0;
+}
+body:not(.graph-page) #v-dash .topic-val {
+  width: 34px;
+  font-size: 11.5px;
+  color: var(--lt-ink-3);
+}
+body:not(.graph-page) #v-dash .topic-row:nth-child(-n+3) .topic-val {
+  color: var(--lt-ink);
+  font-weight: 600;
+}
+
+/* ---------- 流水线与最近列表：左流水线、右两张列表 ---------- */
+body:not(.graph-page) #v-dash .dash-bottom {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+body:not(.graph-page) #v-dash .dash-bottom > .card:nth-child(1) {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+}
+body:not(.graph-page) #v-dash .dash-bottom > .card:nth-child(2) {
+  grid-column: 2;
+  grid-row: 1;
+}
+body:not(.graph-page) #v-dash .dash-bottom > .card:nth-child(3) {
+  grid-column: 2;
+  grid-row: 2;
+}
+body:not(.graph-page) #v-dash .dash-bottom #pipeline {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+}
+body:not(.graph-page) #v-dash .pipe-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+body:not(.graph-page) #v-dash .pipe-stat {
+  min-width: 0;
+  padding: 10px 7px 9px;
+  border: 1px solid var(--lt-line);
+  border-radius: 11px;
+  background: #FAF8F4;
+  text-align: center;
+}
+body:not(.graph-page) #v-dash .pipe-stat b {
+  display: block;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -.4px;
+  color: var(--lt-ink);
+}
+body:not(.graph-page) #v-dash .pipe-stat span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--lt-ink-3);
+  white-space: nowrap;
+}
+body:not(.graph-page) #v-dash .pipe-stat.done {
+  background: #F1F6F2;
+  border-color: #DFEAE2;
+}
+body:not(.graph-page) #v-dash .pipe-stat.done b { color: var(--lt-green); }
+body:not(.graph-page) #v-dash .pipe-stat.run {
+  background: #FBF6EC;
+  border-color: #EFE2CA;
+}
+body:not(.graph-page) #v-dash .pipe-stat.run b { color: var(--lt-gold-2); }
+body:not(.graph-page) #v-dash .pipe-stat.pending {
+  background: #F8F6F1;
+  border-color: #EEE9DF;
+}
+body:not(.graph-page) #v-dash .pipe-stat.fail {
+  background: #FCF3F2;
+  border-color: #F0DEDA;
+}
+body:not(.graph-page) #v-dash .pipe-stat.fail b { color: var(--lt-red); }
+body:not(.graph-page) #v-dash .pipe-row {
+  gap: 12px;
+  padding: 12px 0;
+}
+body:not(.graph-page) #v-dash .pipe-step {
+  width: 26px;
+  height: 26px;
+  border-color: #E6D7BA;
+  background: #F7F1E6;
+  color: var(--lt-gold-2);
+  font-size: 11.5px;
+}
+body:not(.graph-page) #v-dash .pipe-row.is-done .pipe-step {
+  border-color: #DFEAE2;
+  background: #F1F6F2;
+  color: var(--lt-green);
+}
+body:not(.graph-page) #v-dash .pipe-head {
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  color: var(--lt-ink-2);
+}
+body:not(.graph-page) #v-dash .pipe-head b {
+  font-weight: 600;
+  color: var(--lt-ink);
+}
+body:not(.graph-page) #v-dash .pipe-head .pct {
+  font-weight: 600;
+  color: var(--lt-gold-2);
+}
+body:not(.graph-page) #v-dash .pipe-track {
+  height: 6px;
+  border-radius: 4px;
+  background: #EFEAE0;
+}
+body:not(.graph-page) #v-dash .pipe-fill { border-radius: 4px; }
+body:not(.graph-page) #v-dash .pipe-meta {
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--lt-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+body:not(.graph-page) #v-dash .dash-bottom .recent-item {
+  padding: 8px 0;
+  font-size: 12px;
+}
+body:not(.graph-page) #v-dash .dash-bottom .recent-item .nm { color: var(--lt-ink-2); }
+body:not(.graph-page) #v-dash .dash-bottom .recent-item .tm { font-size: 11px; }
+
+/* ---------- 响应式 ---------- */
+@media (min-width: 1280px) {
+  body:not(.graph-page) #v-dash .dash-status {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+@media (min-width: 901px) and (max-width: 1279px) {
+  body:not(.graph-page) #v-dash .doctor-items {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 18px;
+  }
+  body:not(.graph-page) #v-dash .doctor-items .di:nth-child(2) {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+@media (max-width: 1200px) {
+  body:not(.graph-page) #v-dash .dash-kpi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  body:not(.graph-page) #v-dash .dash-status { gap: 12px; margin-bottom: 12px; }
+  body:not(.graph-page) #v-dash .ingest-card { padding: 18px 16px 16px; }
+  body:not(.graph-page) #v-dash .doctor-card { padding: 17px 16px 16px; }
+  body:not(.graph-page) #v-dash .dash-compose > .card,
+  body:not(.graph-page) #v-dash .dash-bottom > .card { padding: 16px 15px; }
+  body:not(.graph-page) #v-dash .dash-kpi .kpi-card {
+    min-height: 146px;
+    padding: 17px 15px 15px;
+  }
+  body:not(.graph-page) #v-dash .kpi-num { font-size: 35px; }
+  body:not(.graph-page) #v-dash .ingest-pct { font-size: 38px; }
+  body:not(.graph-page) #v-dash .asset-total b { font-size: 36px; }
+  body:not(.graph-page) #v-dash .dash-bottom {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+  body:not(.graph-page) #v-dash .dash-bottom > .card:nth-child(n) {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  body:not(.graph-page) #v-dash .dash-bottom > .card:nth-child(1) { display: block; }
+  body:not(.graph-page) #v-dash .dash-bottom #pipeline { flex: none; }
+}
+@media (max-width: 560px) {
+  body:not(.graph-page) #v-dash .dash-kpi {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  body:not(.graph-page) #v-dash .dash-kpi .kpi-card {
+    min-height: 138px;
+    padding: 15px 13px 14px;
+  }
+  body:not(.graph-page) #v-dash .kpi-head { margin-bottom: 14px; }
+  body:not(.graph-page) #v-dash .kpi-num { font-size: 33px; }
+  body:not(.graph-page) #v-dash .kpi-foot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    margin-top: 10px;
+  }
+  body:not(.graph-page) #v-dash .kpi-rate { margin-top: 10px; }
+  body:not(.graph-page) #v-dash .ingest-card { padding: 17px 14px 15px; }
+  body:not(.graph-page) #v-dash .doctor-card { padding: 16px 14px 15px; }
+  body:not(.graph-page) #v-dash .ingest-pct { font-size: 36px; }
+  body:not(.graph-page) #v-dash .ingest-meta {
+    gap: 7px 14px;
+    font-size: 11.5px;
+  }
+  body:not(.graph-page) #v-dash .ingest-meta > span { padding-left: 14px; }
+  body:not(.graph-page) #v-dash .doctor-verdict { font-size: 14px; }
+  body:not(.graph-page) #v-dash .doctor-items .di { padding: 7px 0; }
+  body:not(.graph-page) #v-dash .topic-name { width: 104px; }
+  body:not(.graph-page) #v-dash .topic-row { gap: 8px; }
+  body:not(.graph-page) #v-dash .pipe-stats { gap: 6px; }
+  body:not(.graph-page) #v-dash .pipe-stat { padding: 9px 4px 8px; }
+  body:not(.graph-page) #v-dash .pipe-stat b { font-size: 18px; }
+  body:not(.graph-page) #v-dash .pipe-stat span { font-size: 10.5px; }
+  body:not(.graph-page) #v-dash .pipe-row { padding: 11px 0; }
+}
+@media (max-width: 360px) {
+  body:not(.graph-page) #v-dash .dash-kpi {
+    grid-template-columns: 1fr !important;
+  }
+  body:not(.graph-page) #v-dash .dash-kpi .kpi-card { min-height: 0; }
+  body:not(.graph-page) #v-dash .ingest-pct { font-size: 32px; }
+  body:not(.graph-page) #v-dash .doctor-when { flex-basis: 100%; margin-left: 0; }
+}

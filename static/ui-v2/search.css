@@ -1,0 +1,544 @@
+/* ============================================================
+   语义检索（P4-T2）
+   依据 docs/设计文档-界面改版.md §2.6「语义检索」：
+   搜索框第一焦点；范围选择用轻量胶囊；结果卡突出证据/来源/匹配度；
+   桌面侧栏筛选，平板/手机收成折叠区。
+   仅作用于 #v-search；不改接口、数据口径与业务逻辑。
+   ============================================================ */
+
+body:not(.graph-page) #v-search .search-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+/* ---------- 搜索区 ---------- */
+body:not(.graph-page) #v-search .search-hero {
+  margin-bottom: 16px;
+  padding: 18px 20px 16px;
+  background: linear-gradient(135deg, #FFFEFB 0%, #FCF8F0 100%);
+  border-color: var(--lt-line);
+}
+body:not(.graph-page) #v-search .search-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 24px;
+  margin-bottom: 12px;
+}
+body:not(.graph-page) #v-search .search-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--lt-ink-3);
+  font-size: 11.5px;
+  letter-spacing: .01em;
+}
+body:not(.graph-page) #v-search .search-mode-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--lt-gold);
+  box-shadow: 0 0 0 3px rgba(181, 149, 95, .12);
+}
+body:not(.graph-page) #v-search .search-filter-toggle { display: none; }
+body:not(.graph-page) #v-search .search-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+body:not(.graph-page) #v-search .search-bar-ic {
+  position: absolute;
+  left: 17px;
+  top: 50%;
+  z-index: 1;
+  transform: translateY(-50%);
+  color: var(--lt-gold-2);
+  font-size: 20px;
+  line-height: 1;
+  pointer-events: none;
+}
+body:not(.graph-page) #v-search .search-bar input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 54px;
+  padding: 0 16px 0 45px;
+  border: 1px solid var(--lt-line-strong);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--lt-ink);
+  font-size: 15px;
+  line-height: 1.4;
+  outline: none;
+  box-shadow: inset 0 1px 0 rgba(31, 37, 45, .025);
+  transition: border-color .16s ease, box-shadow .16s ease;
+  appearance: none;
+  -webkit-appearance: none;
+}
+body:not(.graph-page) #v-search .search-bar input::placeholder { color: var(--lt-ink-4); }
+body:not(.graph-page) #v-search .search-bar input:focus {
+  border-color: var(--lt-gold);
+  box-shadow: 0 0 0 4px rgba(181, 149, 95, .13), inset 0 1px 0 rgba(31, 37, 45, .02);
+}
+body:not(.graph-page) #v-search .search-go {
+  flex: 0 0 auto;
+  height: 54px;
+  padding: 0 25px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  letter-spacing: .04em;
+}
+body:not(.graph-page) #v-search .search-sub {
+  margin-top: 10px;
+  color: var(--lt-ink-3);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+body:not(.graph-page) #v-search .search-sample-row,
+body:not(.graph-page) #v-search .search-hist-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 8px;
+  margin-top: 11px;
+}
+body:not(.graph-page) #v-search .search-hist-row {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--lt-line);
+}
+body:not(.graph-page) #v-search .search-hist-row:empty { display: none; }
+body:not(.graph-page) #v-search .search-row-label {
+  flex: 0 0 auto;
+  color: var(--lt-ink-3);
+  font-size: 11px;
+}
+body:not(.graph-page) #v-search .search-chip,
+body:not(.graph-page) #v-search .search-hist-row .btn.sm {
+  min-height: 30px;
+  padding: 4px 11px;
+  border: 1px solid var(--lt-line);
+  border-radius: 999px;
+  background: #FBF8F2;
+  color: var(--lt-ink-2);
+  font-size: 11.5px;
+}
+body:not(.graph-page) #v-search .search-chip:hover,
+body:not(.graph-page) #v-search .search-hist-row .btn.sm:hover {
+  border-color: var(--lt-line-strong);
+  background: #F6F0E4;
+  color: var(--lt-ink);
+}
+
+/* ---------- 筛选侧栏 ---------- */
+body:not(.graph-page) #v-search .search-body {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+body:not(.graph-page) #v-search .search-side {
+  position: sticky;
+  top: 0;
+  padding: 16px 14px 14px;
+  background: #FFFEFB;
+  border-color: var(--lt-line);
+  box-shadow: 0 14px 34px -30px rgba(31, 37, 45, .35);
+}
+body:not(.graph-page) #v-search .search-side-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+body:not(.graph-page) #v-search .search-side-hd h3 {
+  margin: 0;
+  color: var(--lt-ink);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+body:not(.graph-page) #v-search .search-side-close { display: none; }
+body:not(.graph-page) #v-search .search-filter-label {
+  margin-bottom: 8px;
+  color: var(--lt-ink-3);
+  font-size: 10.5px;
+  letter-spacing: .04em;
+}
+body:not(.graph-page) #v-search .search-scopes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+body:not(.graph-page) #v-search .search-scope {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 11px;
+  border: 1px solid var(--lt-line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--lt-ink-2);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, color .15s ease;
+}
+body:not(.graph-page) #v-search .search-scope:hover {
+  border-color: var(--lt-line-strong);
+  background: #FBF8F2;
+}
+body:not(.graph-page) #v-search .search-scope.active {
+  background: #F4EDDF;
+  border-color: #D9C6A2;
+  color: #7A5B22;
+  font-weight: 600;
+}
+body:not(.graph-page) #v-search .search-scope .n {
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #F5F1E8;
+  color: var(--lt-ink-3);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+body:not(.graph-page) #v-search .search-scope.active .n {
+  background: rgba(181, 149, 95, .18);
+  color: #7A5B22;
+}
+body:not(.graph-page) #v-search .search-side-note {
+  margin: 14px 0 0;
+  color: var(--lt-ink-3);
+  font-size: 11px;
+  line-height: 1.65;
+}
+body:not(.graph-page) #v-search .search-side-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 14px;
+  padding-top: 11px;
+  border-top: 1px solid var(--lt-line-2);
+  color: var(--lt-ink-4);
+  font-size: 10.5px;
+}
+body:not(.graph-page) #v-search .search-side-coverage {
+  color: var(--lt-ink-3);
+  line-height: 1.55;
+}
+
+/* ---------- 结果区 ---------- */
+body:not(.graph-page) #v-search .search-results { min-width: 0; }
+body:not(.graph-page) #v-search .search-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 2px 9px;
+  color: var(--lt-ink-3);
+  font-size: 11px;
+}
+body:not(.graph-page) #v-search .search-summary b {
+  color: var(--lt-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+body:not(.graph-page) #v-search .result-card {
+  margin-bottom: 12px;
+  padding: 16px 18px 14px;
+  border: 1px solid var(--lt-line);
+  border-radius: 12px;
+  background: #FFFEFB;
+  box-shadow: 0 12px 30px -28px rgba(31, 37, 45, .38);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+body:not(.graph-page) #v-search .result-card:hover {
+  border-color: var(--lt-line-strong);
+  box-shadow: 0 16px 34px -28px rgba(31, 37, 45, .42);
+}
+body:not(.graph-page) #v-search .result-hd {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+body:not(.graph-page) #v-search .result-id {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+body:not(.graph-page) #v-search .result-type {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 1px 7px;
+  border: 1px solid var(--lt-line);
+  border-radius: 5px;
+  background: #F8F5EF;
+  color: var(--lt-ink-3);
+  font-size: 10px;
+  line-height: 1.25;
+  letter-spacing: .02em;
+}
+body:not(.graph-page) #v-search .result-name {
+  margin-top: 5px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--lt-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  word-break: break-all;
+}
+body:not(.graph-page) #v-search .result-path {
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--lt-ink-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body:not(.graph-page) #v-search .result-match {
+  flex: 0 0 auto;
+  width: 136px;
+  text-align: right;
+}
+body:not(.graph-page) #v-search .rm-num {
+  color: var(--lt-ink);
+  font-family: var(--kb-serif, "Noto Serif CJK SC", "Songti SC", serif);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.4px;
+  font-variant-numeric: tabular-nums;
+}
+body:not(.graph-page) #v-search .rm-pct {
+  margin-left: 1px;
+  color: var(--lt-ink-3);
+  font-size: 12px;
+  font-weight: 500;
+}
+body:not(.graph-page) #v-search .rm-label {
+  margin-top: 3px;
+  color: var(--lt-ink-3);
+  font-size: 10px;
+  line-height: 1.3;
+  letter-spacing: .06em;
+}
+body:not(.graph-page) #v-search .rm-detail {
+  margin-top: 2px;
+  color: var(--lt-ink-4);
+  font-size: 9.5px;
+  line-height: 1.35;
+  word-break: break-word;
+}
+body:not(.graph-page) #v-search .result-match.exact .rm-hit {
+  color: var(--lt-gold-2);
+  font-family: var(--kb-serif, "Noto Serif CJK SC", "Songti SC", serif);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+body:not(.graph-page) #v-search .result-ev {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 2px solid var(--lt-gold);
+  border-radius: 0 8px 8px 0;
+  background: #FBF8F2;
+}
+body:not(.graph-page) #v-search .result-ev-label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--lt-ink-3);
+  font-size: 9.5px;
+  line-height: 1.3;
+  letter-spacing: .08em;
+}
+body:not(.graph-page) #v-search .result-text {
+  max-height: 160px;
+  overflow: hidden;
+  color: var(--lt-ink-2);
+  font-size: 12.5px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+body:not(.graph-page) #v-search .result-text .result-mark {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: rgba(181, 149, 95, .20);
+  color: var(--lt-ink);
+}
+body:not(.graph-page) #v-search .result-acts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* ---------- 空态 / 引导 ---------- */
+body:not(.graph-page) #v-search .search-intro,
+body:not(.graph-page) #v-search .search-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 20px;
+  border: 1px dashed var(--lt-line-strong);
+  border-radius: 12px;
+  background: rgba(255, 254, 251, .56);
+}
+body:not(.graph-page) #v-search .search-empty {
+  display: block;
+  padding: 30px 18px;
+  text-align: center;
+  color: var(--lt-ink-3);
+  font-size: 12px;
+  line-height: 1.7;
+}
+body:not(.graph-page) #v-search .search-intro-ic,
+body:not(.graph-page) #v-search .search-empty .ico {
+  flex: 0 0 auto;
+  color: var(--lt-gold-2);
+  font-size: 24px;
+  line-height: 1;
+}
+body:not(.graph-page) #v-search .search-empty .ico {
+  display: block;
+  margin-bottom: 8px;
+}
+body:not(.graph-page) #v-search .search-intro b {
+  color: var(--lt-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+body:not(.graph-page) #v-search .search-intro p {
+  margin: 5px 0 0;
+  color: var(--lt-ink-3);
+  font-size: 12px;
+  line-height: 1.7;
+}
+body:not(.graph-page) #v-search .search-empty-hint {
+  margin-top: 4px;
+  color: var(--lt-ink-4);
+  font-size: 11px;
+}
+body:not(.graph-page) #v-search .search-empty .btn { margin-top: 12px; }
+
+/* ---------- 平板 / 手机：筛选折叠 ---------- */
+@media (max-width: 1180px) {
+  body:not(.graph-page) #v-search .search-body { grid-template-columns: minmax(0, 1fr); }
+  body:not(.graph-page) #v-search .search-side {
+    display: none;
+    position: static;
+    width: 100%;
+  }
+  body:not(.graph-page) #v-search .search-side.open { display: block; }
+  body:not(.graph-page) #v-search .search-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 5px 12px;
+    border: 1px solid var(--lt-line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--lt-ink-2);
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  body:not(.graph-page) #v-search .search-filter-toggle:hover { border-color: var(--lt-line-strong); }
+  body:not(.graph-page) #v-search .search-filter-toggle[aria-expanded="true"] {
+    border-color: #D9C6A2;
+    background: #F4EDDF;
+    color: #7A5B22;
+  }
+  body:not(.graph-page) #v-search .sft-ic { color: var(--lt-gold-2); font-size: 12px; }
+  body:not(.graph-page) #v-search .sft-cur {
+    padding-left: 6px;
+    border-left: 1px solid var(--lt-line);
+    color: var(--lt-ink-3);
+  }
+  body:not(.graph-page) #v-search .search-side-close {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 3px 8px;
+    border: 0;
+    background: transparent;
+    color: var(--lt-ink-3);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  body:not(.graph-page) #v-search .search-side-close:hover { color: var(--lt-ink); }
+  body:not(.graph-page) #v-search .search-scope { min-height: 42px; }
+}
+
+@media (max-width: 760px) {
+  body:not(.graph-page) #v-search .search-hero { padding: 15px 14px 13px; }
+  body:not(.graph-page) #v-search .search-bar { gap: 8px; }
+  body:not(.graph-page) #v-search .search-bar-ic { left: 14px; font-size: 18px; }
+  body:not(.graph-page) #v-search .search-bar input {
+    height: 48px;
+    padding-left: 40px;
+    font-size: 14px;
+  }
+  body:not(.graph-page) #v-search .search-go {
+    height: 48px;
+    padding: 0 16px;
+    font-size: 13px;
+  }
+  body:not(.graph-page) #v-search .result-card { padding: 14px 13px 12px; }
+  body:not(.graph-page) #v-search .result-hd { gap: 10px; }
+  body:not(.graph-page) #v-search .result-match { width: 112px; }
+  body:not(.graph-page) #v-search .rm-num { font-size: 23px; }
+  body:not(.graph-page) #v-search .rm-detail { font-size: 9px; }
+  body:not(.graph-page) #v-search .result-text { max-height: 150px; font-size: 12px; line-height: 1.75; }
+  body:not(.graph-page) #v-search .search-scope { min-height: 44px; }
+  body:not(.graph-page) #v-search .search-filter-toggle { min-height: 42px; }
+  body:not(.graph-page) #v-search .search-side-close { min-height: 40px; }
+  body:not(.graph-page) #v-search .result-acts .btn.sm { min-height: 38px; }
+}
+
+@media (max-width: 560px) {
+  body:not(.graph-page) #v-search .search-mode { display: none; }
+  body:not(.graph-page) #v-search .search-hero-top { justify-content: stretch; margin-bottom: 8px; }
+  body:not(.graph-page) #v-search .search-filter-toggle { width: 100%; }
+}
+
+@media (max-width: 520px) {
+  body:not(.graph-page) #v-search .result-hd {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  body:not(.graph-page) #v-search .result-match {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 3px 9px;
+    width: auto;
+    text-align: left;
+  }
+  body:not(.graph-page) #v-search .rm-label { margin-top: 0; }
+  body:not(.graph-page) #v-search .rm-detail { margin-top: 0; }
+  body:not(.graph-page) #v-search .result-match.exact .rm-hit { font-size: 14px; }
+}
+
+@media (max-width: 360px) {
+  body:not(.graph-page) #v-search .search-go { padding: 0 12px; }
+  body:not(.graph-page) #v-search .result-card { padding: 13px 11px 11px; }
+  body:not(.graph-page) #v-search .result-ev { padding: 10px 11px; }
+}

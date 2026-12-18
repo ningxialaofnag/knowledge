@@ -21,8 +21,8 @@ import os
 import time
 import traceback
 
-from flask import (Blueprint, Response, jsonify, render_template,
-                   request, send_file)
+from flask import (Blueprint, Response, jsonify, redirect, render_template,
+                   request, send_file, url_for)
 
 import config
 import rag_utils as ru
@@ -69,7 +69,12 @@ def _attach_dir() -> str:
 
 @agent_bp.route('/agent')
 def page():
-    return render_template('agent.html')
+    # P2-T2：智能写作接入主站统一外壳。
+    #   /agent?embed=1  主站 iframe 内容（本页对话区 + 页内会话栏）
+    #   /agent          直接访问则回主站外壳里的智能写作，不再出现两套壳
+    if request.args.get('embed') == '1':
+        return render_template('agent.html')
+    return redirect(url_for('index', page='agent'))
 
 
 @agent_bp.route('/api/chat/session', methods=['POST'])
