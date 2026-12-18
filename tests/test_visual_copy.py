@@ -43,6 +43,7 @@ def main():
     check('用户界面不显示 PID', 'PID ' not in main)
     check('agent 不吃旧编号', '第 10 节' not in agent)
     check('agent 文件图标不依赖 emoji', '📄' not in agent and '▤' in agent)
+    check('agent 主页有继续上次卡', 'id="continueCard"' in agent and 'ccTitle' in agent and '继续上次' in agent)
     check('nexus 全部正常时不显示调试行', "ks.every(k => /^ok/.test(DIAG[k]))" in nexus and "d.textContent = ''" in nexus)
 
     print()
