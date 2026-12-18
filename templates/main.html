@@ -1694,31 +1694,46 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
 <link rel="stylesheet" href="static/ui-v2/shell.css?v=20261218a">
 </head>
 <body>
+<svg class="ui-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4.2 19.8l4.4-1 10.2-10.2a2.1 2.1 0 0 0-3-3L5.6 15.8l-1.4 4z"/><path d="M13.7 6.9l3.4 3.4"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"/><path d="M20 20l-4.3-4.3"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.2a2 2 0 0 1 2-2h3.7l2 2.1h7.3a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.2z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.6C10.5 4.9 8 4.1 4.5 4.1v13.4c3.5 0 6 .8 7.5 2.5 1.5-1.7 4-2.5 7.5-2.5V4.1c-3.5 0-6 .8-7.5 2.5z"/><path d="M12 6.6v13.4"/></symbol>
+  <symbol id="i-graph" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.1"/><circle cx="18" cy="7" r="2.1"/><circle cx="12" cy="18" r="2.1"/><path d="M8 6.3l7.9.4M7.3 7.9l3.6 8.1M16.8 8.8l-3.4 7.1"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6.6A2.6 2.6 0 0 1 6.6 4h10.8A2.6 2.6 0 0 1 20 6.6v6.8a2.6 2.6 0 0 1-2.6 2.6H10l-4.6 3.6V16H6.6A2.6 2.6 0 0 1 4 13.4V6.6z"/><path d="M8 8.2h8M8 11.4h5.6"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h8.5M17 7h3M4 17h3M11.5 17h8.5"/><circle cx="15" cy="7" r="2"/><circle cx="9.5" cy="17" r="2"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7"/><path d="M20 5v6h-6"/></symbol>
+</svg>
 <div class="app">
   <!-- ================= 侧边栏 ================= -->
   <aside class="side">
     <div class="logo">
-      <div class="logo-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12.3" fill="none" stroke="rgba(240,236,226,.30)" stroke-width=".75"/><ellipse cx="16" cy="16" rx="12.3" ry="4.5" transform="rotate(-28 16 16)" fill="none" stroke="rgba(240,236,226,.24)" stroke-width=".65"/><circle cx="16" cy="16" r="5.2" fill="rgba(240,207,137,.10)"/><circle cx="16" cy="16" r="2.25" fill="#f0cf89"/><circle cx="26.8" cy="9.8" r=".9" fill="#fff7e4"/></svg></div>
-      <div><b>知识中枢</b><span>Knowledge Hub</span></div>
+      <div class="logo-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12.3" fill="none" stroke="rgba(37,44,52,.28)" stroke-width=".75"/><ellipse cx="16" cy="16" rx="12.3" ry="4.5" transform="rotate(-28 16 16)" fill="none" stroke="rgba(37,44,52,.20)" stroke-width=".65"/><circle cx="16" cy="16" r="5.2" fill="rgba(181,149,95,.15)"/><circle cx="16" cy="16" r="2.25" fill="#B5955F"/><circle cx="26.8" cy="9.8" r=".9" fill="#C4A46E"/></svg></div>
+      <div class="brand-text"><b>知识中枢</b><span>Knowledge Hub</span></div>
+      <button type="button" class="side-close" onclick="closeSide()" title="关闭菜单" aria-label="关闭菜单"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
-    <nav class="nav">
+    <nav class="nav" aria-label="知识中枢菜单">
+      <div class="nav-group">工作台</div>
+      <button type="button" class="nav-item primary" data-page="agent" onclick="location.href=KB_BASE+'/agent'" aria-label="智能写作" title="智能写作 / 智能助手：问答、放素材、写文件都在这一个对话里（带技能，能读写 Word/PPT/Excel）"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pen"></use></svg></span><span class="nav-label">智能写作</span></button>
       <div class="nav-group">知识</div>
-      <div class="nav-item active" data-page="agent" onclick="location.href=KB_BASE+'/agent'" title="智能写作 / 智能助手：问答、放素材、写文件都在这一个对话里（带技能，能读写 Word/PPT/Excel）"><span class="ic">✦</span>智能写作</div>
-      <div class="nav-item" data-page="dash" onclick="go('dash',this)" title="知识概览：入库进度、文档与知识块数量、知识库健康度"><span class="ic">◈</span>知识概览</div>
-      <div class="nav-item" data-page="search" onclick="go('search',this)"><span class="ic">⌕</span>语义检索</div>
-      <div class="nav-item" data-page="docs" title="知识库文档的添加与下架：上传/同步原始文件，勾选移出库并看入库状态" onclick="go('docs',this)"><span class="ic">▤</span>文档管理<span class="cnt" id="navDocCnt">-</span></div>
-      <div class="nav-item" data-page="wiki" title="知识库列表：私有文档库 / 行业标准库 / 学术文献库 / 对话记录库，进入后可读页面并让 LLM 实时更新" onclick="go('wiki',this)"><span class="ic">▥</span>Wiki 知识库<span class="cnt" id="navWikiCnt">-</span></div>
-      <div class="nav-item" data-page="nebula" onclick="go('nebula',this)" title="知识图谱（知识星图）：总览 → 星团引力场 → 文档星团内部，三档连续聚焦"><span class="ic">◉</span>知识图谱</div>
-      <div class="nav-item" data-page="conv" onclick="convReset()" title="对话记录：点开后可在左侧按来源（豆包/巴比/DSH）进入，页内顶部也有同样的来源切换"><span class="ic">◷</span>对话记录<span class="cnt" id="navConvCnt">-</span><span class="nav-caret" id="convCaret">▸</span></div>
+      <button type="button" class="nav-item" data-page="dash" onclick="go('dash',this)" aria-label="知识概览" title="知识概览：入库进度、文档与知识块数量、知识库健康度"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"></use></svg></span><span class="nav-label">知识概览</span></button>
+      <button type="button" class="nav-item" data-page="search" onclick="go('search',this)" aria-label="语义检索" title="语义检索"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></span><span class="nav-label">语义检索</span></button>
+      <button type="button" class="nav-item" data-page="docs" aria-label="文档管理" title="知识库文档的添加与下架：上传/同步原始文件，勾选移出库并看入库状态" onclick="go('docs',this)"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"></use></svg></span><span class="nav-label">文档管理</span><span class="cnt" id="navDocCnt">-</span></button>
+      <button type="button" class="nav-item" data-page="wiki" aria-label="Wiki知识" title="知识库列表：私有文档库 / 行业标准库 / 学术文献库 / 对话记录库，进入后可读页面并让 LLM 实时更新" onclick="go('wiki',this)"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"></use></svg></span><span class="nav-label">Wiki知识</span><span class="cnt" id="navWikiCnt">-</span></button>
+      <button type="button" class="nav-item" data-page="nebula" onclick="go('nebula',this)" aria-label="知识图谱" title="知识图谱（知识星图）：总览 → 星团引力场 → 文档星团内部，三档连续聚焦"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-graph"></use></svg></span><span class="nav-label">知识图谱</span></button>
+      <button type="button" class="nav-item" data-page="conv" onclick="convReset()" aria-label="对话记录" title="对话记录：点开后可在左侧按来源（豆包/巴比/DSH）进入，页内顶部也有同样的来源切换"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"></use></svg></span><span class="nav-label">对话记录</span><span class="cnt" id="navConvCnt">-</span><span class="nav-caret" id="convCaret">▸</span></button>
       <div class="nav-sub" id="convSubNav">
         <div class="nav-sub-item" data-src="doubao" onclick="convFromNav('doubao')"><span><span class="sd" style="background:#e4bf74"></span>豆包</span><span class="n" id="navConvDoubao">-</span></div>
         <div class="nav-sub-item" data-src="babi" onclick="convFromNav('babi')"><span><span class="sd" style="background:#ffd43b"></span>巴比</span><span class="n" id="navConvBabi">-</span></div>
         <div class="nav-sub-item" data-src="dsh" onclick="convFromNav('dsh')"><span><span class="sd" style="background:#86cfae"></span>DSH</span><span class="n" id="navConvDsh">-</span></div>
       </div>
       <div class="nav-group">管理</div>
-      <div class="nav-item" data-page="eval" onclick="go('eval',this)"><span class="ic">◫</span>评估与优化</div>
-      <div class="nav-group" style="margin-top:10px">系统</div>
-      <div class="nav-item" data-page="settings" id="navSettings" onclick="settingsNav()" title="系统设置：文件从哪进 / 知识怎么生成 / 什么时候自己跑。点一下展开分项，再点一下收起"><span class="ic">⚙</span>系统设置<span class="nav-caret" id="setCaret">▸</span></div>
+      <button type="button" class="nav-item" data-page="eval" onclick="go('eval',this)" aria-label="评估优化" title="评估优化：质量 · 覆盖 · 体检"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sliders"></use></svg></span><span class="nav-label">评估优化</span></button>
+      <button type="button" class="nav-item" data-page="settings" id="navSettings" onclick="settingsNav()" aria-label="系统设置" title="系统设置：文件从哪进 / 知识怎么生成 / 什么时候自己跑。点一下展开分项，再点一下收起"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cog"></use></svg></span><span class="nav-label">系统设置</span><span class="nav-caret" id="setCaret">▸</span></button>
       <!-- 2026-12-13 用户：「左边的子菜单顺序不合理，仔细按逻辑关系调整」。
            按数据流排：概览 → 内容来源（目录/文件夹/采集/对话）→ 知识生产（模型/生成/图谱）
            → 运行与接入（自动任务/技能/手机）→ 关于。组名不可点，只用来分堆。 -->
@@ -1742,7 +1757,7 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
       <!-- 「运行环境」只对 macOS 版有意义：发行包里只有代码，Python/依赖/模型得现下现装。
            飞牛 NAS / Windows 上这些由应用安装包（或根本没有发行版）处理，菜单项默认隐藏，
            由下面的脚本按 /api/env/status 的 platform 决定是否显示。 -->
-      <div class="nav-item" id="navEnv" data-page="env" style="display:none" onclick="location.href=KB_BASE+'/env'" title="运行环境：Python / 依赖 / 向量模型的实际状态，缺哪块点一下就能补装（装在本机，不联网也能看状态）"><span class="ic">⛭</span>运行环境<span class="cnt" id="navEnvCnt" style="display:none">缺</span></div>
+      <button type="button" class="nav-item" id="navEnv" data-page="env" style="display:none" onclick="location.href=KB_BASE+'/env'" aria-label="运行环境" title="运行环境：Python / 依赖 / 向量模型的实际状态，缺哪块点一下就能补装（装在本机，不联网也能看状态）"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cog"></use></svg></span><span class="nav-label">运行环境</span><span class="cnt" id="navEnvCnt" style="display:none">缺</span></button>
 
     </nav>
     <div class="side-foot">
@@ -1884,7 +1899,7 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
 
       <!-- ============================================================ 2. 文档管理 -->
       <section class="view" id="v-docs">
-        <div class="flow-hint"><span class="fh-step">原始文档 · 原料</span><span class="fh-arrow">添加 / 删除 / 查重 · 解析切块编译 →</span><span class="fh-step dim">知识页 · 成品</span><span>这一层管私有文档库的<b style="color:#d6cdbb">文件</b>：拖进来、按文件夹传、改名、移动、下架。看的是文件和它的入库状态，不改正文。编译出的知识页在「Wiki 知识库 → 私有文档库」。</span><span class="fh-link" onclick="go('wiki',document.querySelector('[data-page=wiki]'))">看知识页 →</span></div>
+        <div class="flow-hint"><span class="fh-step">原始文档 · 原料</span><span class="fh-arrow">添加 / 删除 / 查重 · 解析切块编译 →</span><span class="fh-step dim">知识页 · 成品</span><span>这一层管私有文档库的<b style="color:#d6cdbb">文件</b>：拖进来、按文件夹传、改名、移动、下架。看的是文件和它的入库状态，不改正文。编译出的知识页在「Wiki知识 → 私有文档库」。</span><span class="fh-link" onclick="go('wiki',document.querySelector('[data-page=wiki]'))">看知识页 →</span></div>
         <div class="fs-wrap">
           <aside class="card fs-tree">
             <div class="fs-tree-hd"><span>目录</span><button class="mini" onclick="fsTreeReload()" title="重新读取目录树">↻</button></div>
@@ -1954,11 +1969,11 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
 
       <!-- ============================================================ 2.5 外部采集库（站内嵌入） -->
       <section class="view" id="v-extlib">
-        <div class="flow-hint"><span class="fh-step">外部采集库</span><span class="fh-arrow">采集 → 审核 → 入库 →</span><span class="fh-step dim">按库检索</span><span>采集源开关、定时/手动采集、逐条审核都在这里，不影响左侧菜单；采集进来的条目在「Wiki 知识库」里按库查看。</span></div>
+        <div class="flow-hint"><span class="fh-step">外部采集库</span><span class="fh-arrow">采集 → 审核 → 入库 →</span><span class="fh-step dim">按库检索</span><span>采集源开关、定时/手动采集、逐条审核都在这里，不影响左侧菜单；采集进来的条目在「Wiki知识」里按库查看。</span></div>
         <iframe id="extlibFrame" src="about:blank" title="外部采集库" style="width:100%;height:calc(100vh - 150px);min-height:520px;border:0;border-radius:12px;background:#0a0907"></iframe>
       </section>
 
-      <!-- ============================================================ 3. Wiki 知识库 -->
+      <!-- ============================================================ 3. Wiki知识 -->
       <section class="view" id="v-wiki">
         <div class="flow-hint"><span class="fh-step">知识库列表</span><span class="fh-arrow">进入 →</span><span class="fh-step dim">库内页面</span><span>私有文档库、外部采集库（行业标准 / 学术文献）、对话记录库都在这一页列出来：有哪些外部库、导进来多少，一眼看全。原始文件的增删在「文档管理」。</span><span class="fh-link" onclick="go('docs',document.querySelector('[data-page=docs]'))">管原始文件 →</span></div>
         <div id="libGrid" class="lib-grid"><div class="loading"><span class="spinner"></span>加载知识库...</div></div>
@@ -2146,7 +2161,7 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
         </div>
       </section>
 
-      <!-- ============================================================ 6. 评估与优化 -->
+      <!-- ============================================================ 6. 评估优化 -->
       <section class="view" id="v-eval">
         <div class="eval-top">
           <div class="card score-card">
@@ -2679,7 +2694,7 @@ body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px
 /* =====================================================================
    全局状态与工具
    ===================================================================== */
-const TITLES={agent:['智能写作','AI 写作 · 审稿'],dash:['知识概览','Knowledge Overview'],docs:['文档管理','原始文件 · Raw Files'],wiki:['Wiki 知识库','知识库列表 · Libraries'],graph:['知识图谱','Knowledge Graph'],eval:['评估与优化','Quality & Evaluation'],settings:['系统设置','System Settings'],conv:['对话记录','Conversation Archive'],extlib:['外部采集库','External Collection'],search:['语义检索','Semantic Search'],nebula:['知识图谱','Knowledge Graph · Universe']};
+const TITLES={agent:['智能写作','AI 写作 · 审稿'],dash:['知识概览','Knowledge Overview'],docs:['文档管理','原始文件 · Raw Files'],wiki:['Wiki知识','知识库列表 · Libraries'],graph:['知识图谱','Knowledge Graph'],eval:['评估优化','Quality & Evaluation'],settings:['系统设置','System Settings'],conv:['对话记录','Conversation Archive'],extlib:['外部采集库','External Collection'],search:['语义检索','Semantic Search'],nebula:['知识图谱','Knowledge Graph · Universe']};
 const COLORS={source:'#c98fa0',entity:'#e5bf79',concept:'#8fbf9d',conversation:'#b08f6a',decision:'#b9a6c7',idea:'#d49a7e'};
 const TYPE_NAMES={source:'文档',entity:'实体',concept:'概念',conversation:'对话',decision:'决策',idea:'想法'};
 const TYPE_ICONS={source:'▤',entity:'◈',concept:'◇',conversation:'◷',decision:'◆',idea:'✦'};
@@ -4109,7 +4124,7 @@ async function fsOpenAt(path){
 }
 
 /* =====================================================================
-   Wiki 知识库 —— 库列表 → 库内页面
+   Wiki知识 —— 库列表 → 库内页面
    ===================================================================== */
 let LIBS=[], WLIB={key:'',item:null}, EXTLIB={docs:[],cat:''}, CONVDAYS=[], LIBPOLL=null;
 
@@ -7393,7 +7408,7 @@ function restoreAgent(i){
 }
 
 /* =====================================================================
-   评估与优化
+   评估优化
    ===================================================================== */
 async function loadEval(force){
   try{
@@ -9357,10 +9372,10 @@ window.addEventListener('resize',function(){if(window.innerWidth>900){closeSide(
     {k:'agent',ic:'✦',t:'智能写作 / 办公助手',s:'对话 · 素材 · 写作 · 出文件',keys:'agent chat 写作 对话 助手 办公',href:true},
     {k:'search',ic:'⌕',t:'语义检索',s:'向量 + BM25，查原文片段',keys:'search 检索 搜索'},
     {k:'docs',ic:'▤',t:'文档管理',s:'上传 / 同步 / 下架 / 入库状态',keys:'docs 文档 文件 上传'},
-    {k:'wiki',ic:'▥',t:'Wiki 知识库',s:'私有 / 标准 / 文献 / 对话库',keys:'wiki 知识库 页面'},
+    {k:'wiki',ic:'▥',t:'Wiki知识',s:'私有 / 标准 / 文献 / 对话库',keys:'wiki 知识库 页面'},
     {k:'nebula',ic:'◉',t:'知识图谱',s:'星云首页 · 层级星链 · 关系网',keys:'graph nebula 图谱 星云 关系'},
     {k:'conv',ic:'◷',t:'对话记录',s:'豆包 / 巴比 / DSH 归档',keys:'conv 对话 聊天 归档'},
-    {k:'eval',ic:'◫',t:'评估与优化',s:'质量 · 覆盖 · 体检',keys:'eval 评估 优化'},
+    {k:'eval',ic:'◫',t:'评估优化',s:'质量 · 覆盖 · 体检',keys:'eval 评估 优化'},
     {k:'extlib',ic:'⇩',t:'外部采集库',s:'已采内容 · 审核 · 归档',keys:'extlib 外部 采集 网络'},
     {k:'settings',ic:'⚙',t:'系统设置',s:'模型 / 目录 / 采集 / 同步 / 关于',keys:'settings 设置 配置 模型'},
   ];

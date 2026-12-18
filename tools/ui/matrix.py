@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(BASE, 'docs/shots/ui-matrix')
 PAGES = [('dash','知识概览'),('agent','智能写作'),('search','语义检索'),('docs','文档管理'),
-         ('wiki','Wiki知识库'),('graph','知识图谱'),('extlib','外部采集库'),('eval','评估与优化'),
+         ('wiki','Wiki知识'),('graph','知识图谱'),('extlib','外部采集库'),('eval','评估优化'),
          ('conv','对话记录'),('settings','系统设置')]
 # 这两个页在原 SPA 里已经整页换掉（go() 走 location.replace），
 # 必须直接打开独立地址，否则 go() 之后旧文档的抽屉函数是 undefined（2026-12-13 踩过）
