@@ -21,6 +21,23 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [0.0.95] - 2026-12-18
+
+### 修复
+
+- **macOS 安装包版自动升级下载归档 0.0.94 会失败**：Gitee 的 `repository/archive/<tag>.zip`
+  对 Python urllib 的 UA 返回的是“下载仓库”HTML 页面而不是 zip（实机从 0.0.86 升 0.0.94 时
+  日志：`Gitee 返回的不是 zip 归档（b"<!DOCTYPE html>..."）`）。改为调用系统 `curl -fsSL`
+  并用 curl 的 UA 下载（实测同 URL 返回 18.1MB zip），下载后仍校验 `PK` 头/大小/内容；
+  测试里的 `file://` 归档也用 curl 下载。0.0.94 是过渡版本，请用 0.0.95。
+- 归档下载改为先落临时文件再读入（不再把整包读进 urllib 的 bytes 缓冲），失败重试 2 次。
+
+### 说明
+
+- 其余 0.0.94 的内容（archive 自动升级、App 图标、mac/kbctl 重启、commit 标记）不变。
+- 回归：`tests/test_archive_update.py`、`tests/test_update_engine.py`、`tests/test_self_update.py`、
+  `tools/pycheck.py` 全部通过。
+
 ## [0.0.94] - 2026-12-18
 
 ### 新增
