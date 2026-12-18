@@ -10,6 +10,8 @@ html.embed #side .side-head { display: none; }
 html.embed #side .side-foot { display: none; }
 html.embed #newBtn { margin-top: 16px; }
 html.embed #side { border-right: 1px solid var(--lt-line); }
+/* 独立页不使用这个按钮；嵌入 + 手机时它是「新对话」快捷入口 */
+#topNewBtn { display: none; }
 
 /* 手机：主站已有自己的顶栏和抽屉；这里只留一个「历史」入口，打开本页的会话栏。
    不加第二层 52px 顶栏，避免和主站顶栏打架。 */
@@ -28,14 +30,43 @@ html.embed #side { border-right: 1px solid var(--lt-line); }
   }
   html.embed #top > * { display: none !important; }
   html.embed #top > #menuBtn {
-    display: grid !important;
-    width: 36px;
-    height: 36px;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    height: 34px;
     margin: 0;
-    border-radius: 10px;
+    padding: 0 11px;
+    border-radius: 999px;
     border: 1px solid var(--lt-line);
     background: var(--lt-card);
     color: var(--lt-ink-2);
+    font-size: 0;
+  }
+  html.embed #top > #menuBtn::before {
+    content: '☰';
+    font-size: 13px;
+    line-height: 1;
+  }
+  html.embed #top > #menuBtn::after {
+    content: '最近对话';
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: .02em;
+  }
+  html.embed #top > #topNewBtn {
+    display: inline-flex !important;
+    align-items: center;
+    height: 34px;
+    margin-left: auto;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--lt-navy);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
   }
   html.embed #side .side-head {
     display: flex;

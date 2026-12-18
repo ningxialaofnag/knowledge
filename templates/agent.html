@@ -579,6 +579,7 @@
 <div id="main">
   <header id="top">
     <button id="menuBtn" aria-label="打开侧栏">☰</button>
+    <button type="button" id="topNewBtn" aria-label="新对话">＋ 新对话</button>
     <button type="button" class="kb-upd kb-upd-top" data-kb-update="top" title="系统更新" aria-label="检查系统更新">
       <span class="kb-upd-dot" aria-hidden="true"></span>
       <span class="kb-upd-txt"><b>更新</b><small>Gitee</small></span>
@@ -1566,6 +1567,7 @@ async function send(){
 // 事件绑定
 $('#sendBtn').onclick = send;
 $('#menuBtn').onclick = () => (mqNarrow.matches ? openSide() : sideToggle());
+$('#topNewBtn').onclick = () => $('#newBtn').click();
 $('#sideClose').onclick = closeSide;
 $('#mask').onclick = closeSide;
 $('#newBtn').onclick = () => {
