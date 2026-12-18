@@ -1,0 +1,243 @@
+/* ============================================================
+   系统设置（P4-T6）
+   依据 docs/设计文档-界面改版.md §2.6「系统设置」：
+   保留按数据流分组的分节；页面内本页分节导航；桌面双栏、手机横向分节条；
+   全部分节、设置项、默认值与修改动作保留。
+   仅作用于 #v-settings；不改接口、默认值与业务口径。
+   ============================================================ */
+
+#v-settings {
+  --set-serif: "Noto Serif CJK SC", "Songti SC", "Source Han Serif SC", serif;
+  --set-toc-w: 204px;
+}
+
+/* ---------- 桌面：页内分节导航（左）+ 设置内容（右） ---------- */
+#v-settings .set-shell {
+  display: grid;
+  grid-template-columns: var(--set-toc-w) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+#v-settings .set-main { min-width: 0; }
+
+#v-settings .set-toc {
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 12px 14px;
+  border: 1px solid var(--lt-line);
+  border-radius: 16px;
+  background:
+    radial-gradient(360px 120px at 100% 0%, rgba(181, 149, 95, .08), transparent 68%),
+    linear-gradient(160deg, #FFFEFB 0%, #FBF7EE 100%);
+  box-shadow: 0 20px 50px -44px rgba(31, 37, 45, .55);
+  scrollbar-width: thin;
+}
+#v-settings .set-toc-hd {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 8px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--lt-line-2);
+}
+#v-settings .set-toc-kicker {
+  font-size: 9px;
+  line-height: 1.4;
+  letter-spacing: .16em;
+  color: var(--lt-ink-3);
+}
+#v-settings .set-toc-hd b {
+  font-family: var(--set-serif);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: .02em;
+  color: var(--lt-ink);
+}
+#v-settings .set-toc-grp {
+  padding: 14px 9px 5px;
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: .12em;
+  color: var(--lt-ink-3);
+}
+#v-settings .set-toc-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--lt-ink-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+#v-settings .set-toc-item:hover {
+  background: rgba(181, 149, 95, .08);
+  color: var(--lt-ink);
+}
+#v-settings .set-toc-item.active {
+  background: #F4EDDF;
+  color: #7A5B22;
+  font-weight: 650;
+}
+#v-settings .set-toc-item.active::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--lt-gold);
+}
+#v-settings .set-toc-item:focus-visible {
+  outline: 2px solid var(--lt-gold);
+  outline-offset: -2px;
+}
+#v-settings .set-toc-foot {
+  margin: 10px 9px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--lt-line-2);
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--lt-ink-3);
+}
+
+/* ---------- 工具条、分节标题与卡片 ---------- */
+#v-settings .settings-toolbar {
+  border-radius: 16px;
+  padding: 13px 17px;
+}
+#v-settings .sp-head {
+  align-items: flex-end;
+  margin: 4px 0 16px;
+  padding: 0 2px;
+}
+#v-settings .sp-head h2 {
+  gap: 10px;
+  font-family: var(--set-serif);
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: .02em;
+}
+#v-settings .sp-head h2::before {
+  width: 4px;
+  height: 20px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--lt-gold), rgba(181, 149, 95, .25));
+}
+#v-settings .sp-head p {
+  margin-top: 6px;
+  padding-left: 14px;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--lt-ink-3);
+}
+#v-settings .set-panel > .card {
+  border-radius: 16px;
+  border-color: var(--lt-line);
+  box-shadow: 0 22px 60px -56px rgba(31, 37, 45, .42);
+}
+#v-settings .set-panel > .card > .card-hd { margin-bottom: 14px; }
+#v-settings .set-panel > .card .card-hd h3 { line-height: 1.45; }
+
+/* 设置行与控件：正文更清楚，单项改完自动保存的提示仍留在页首 */
+#v-settings .set-row {
+  padding: 11px 0;
+  font-size: 12.5px;
+}
+#v-settings .set-label { line-height: 1.5; }
+#v-settings .set-label small { line-height: 1.65; }
+#v-settings .set-control select,
+#v-settings .set-control input[type=number],
+#v-settings .set-control input[type=time] {
+  font-size: 12px;
+  padding: 7px 10px;
+}
+
+/* ---------- 手机 / 平板窄屏：本页分节改横向条，粘在内容区顶部 ---------- */
+#v-settings .set-mobile-nav {
+  display: none;
+}
+
+@media (max-width: 1180px) and (min-width: 901px) {
+  #v-settings { --set-toc-w: 176px; }
+  #v-settings .set-shell { gap: 18px; }
+  #v-settings .set-toc { padding: 14px 10px 12px; }
+  #v-settings .set-toc-item { font-size: 12px; }
+}
+
+@media (max-width: 1020px) and (min-width: 901px) {
+  /* 901–1020 的窄桌面：两列任务卡会压到 280px 以下，改回单列 */
+  #v-settings .set-panel .set-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 900px) {
+  #v-settings .set-shell { display: block; }
+  #v-settings .set-toc { display: none; }
+  #v-settings .set-mobile-nav {
+    position: sticky;
+    /* 内容区顶部有 16px 内边距；-1px 会粘在内边距下方留 15px 缝。
+       用 -16px 抵掉内边距，滚动后紧贴内容区顶边（内容区顶边在顶栏下方）。 */
+    top: -16px;
+    z-index: 9;
+    display: flex;
+    gap: 7px;
+    margin: 0 -2px 6px;
+    padding: 9px 2px 11px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: var(--lt-paper);
+    box-shadow: 0 1px 0 rgba(220, 210, 191, .62);
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  #v-settings .set-mobile-nav::-webkit-scrollbar { display: none; }
+  #v-settings .set-mobile-nav .set-mnav-item {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 15px;
+    border-radius: 999px;
+    background: #fff;
+    border-color: var(--lt-line);
+    color: var(--lt-ink-2);
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  #v-settings .set-mobile-nav .set-mnav-item.active {
+    background: #F4EDDF;
+    border-color: #D9C6A2;
+    color: #7A5B22;
+    font-weight: 650;
+  }
+  #v-settings .set-mobile-nav .set-mnav-item:focus-visible {
+    outline: 2px solid var(--lt-gold);
+    outline-offset: 2px;
+  }
+  #v-settings .settings-toolbar .btn { min-height: 44px; }
+  #v-settings .set-row { padding: 12px 0; }
+  #v-settings .set-control .btn { min-height: 44px; }
+  #v-settings .sp-head h2 { font-size: 19px; }
+  #v-settings .set-panel .card-hd { gap: 8px; }
+  #v-settings .set-panel .card-hd h3 { flex-wrap: wrap; min-width: 0; }
+  /* 子标题在手机折到下一行可以，但 h3 里的计数（如「服务商 1 个」）不能被挤成竖排 */
+  #v-settings .set-panel .card-hd h3 .sub { flex: 0 1 auto; }
+}
+
+@media (max-width: 560px) {
+  #v-settings .settings-toolbar { padding: 12px 13px; }
+  #v-settings .set-panel > .card { padding: 16px 14px; }
+  #v-settings .set-panel .card-hd h3 { flex: 1 1 100%; }
+}
