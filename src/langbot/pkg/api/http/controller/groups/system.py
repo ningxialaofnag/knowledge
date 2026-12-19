@@ -9,7 +9,6 @@ from .....cloud.banner import resolve_cloud_banner
 from .....entity.persistence.metadata import WorkspaceMetadata
 from ...authz import Permission
 from ...context import PrincipalType, RequestContext
-from .....provider.tools.loaders.mcp_policy import stdio_mcp_enabled
 from .....workspace.invitation_delivery import InvitationDeliveryService
 
 
@@ -90,16 +89,6 @@ SYSTEM_CAPABILITY_OPERATIONS = (
     'skill.package.publish',
     'skill.install.github',
     'skill.install.upload',
-    'mcp_server.list',
-    'mcp_server.get',
-    'mcp_server.create',
-    'mcp_server.update',
-    'mcp_server.delete',
-    'mcp_server.resources',
-    'mcp_server.resource_templates',
-    'mcp_server.resource_read',
-    'mcp_server.logs',
-    'mcp_server.test',
     'schedule.list',
     'schedule.get',
     'schedule.preview',
@@ -240,9 +229,6 @@ class SystemRouterGroup(group.RouterGroup):
                     'disable_models_service': self.ap.instance_config.data.get('space', {}).get(
                         'disable_models_service', False
                     ),
-                    # Exposed independently of Box status so the WebUI cannot
-                    # infer stdio permission from sandbox availability.
-                    'mcp_stdio_enabled': stdio_mcp_enabled(self.ap),
                     'limitation': self.ap.instance_config.data.get('system', {}).get('limitation', {}),
                     'outbound_ips': outbound_ips,
                     'invitation_delivery': invitation_delivery_service.capability(),

@@ -251,15 +251,11 @@ class PipelineService:
             pipeline_data['config'] = self._messaging_config(pipeline_data['config'])
         RunnerConfigResolver.validate_pipeline_config(pipeline_data['config'])
 
-        # Ensure extensions_preferences is set with enable_all_plugins and enable_all_mcp_servers=True by default
+        # Ensure extensions_preferences is set with enable_all_plugins=True by default
         if 'extensions_preferences' not in pipeline_data:
             pipeline_data['extensions_preferences'] = {
                 'enable_all_plugins': True,
-                'enable_all_mcp_servers': True,
                 'plugins': [],
-                'mcp_servers': [],
-                'mcp_resources': [],
-                'mcp_resource_agent_read_enabled': True,
                 'allowed_platform_tools': default_pipeline_platform_tools(),
             }
         else:
@@ -526,14 +522,9 @@ class PipelineService:
             skills = []
         return {
             'enable_all_plugins': prefs.get('enable_all_plugins', True),
-            'enable_all_mcp_servers': prefs.get('enable_all_mcp_servers', True),
             'enable_all_skills': prefs.get('enable_all_skills', True),
             'bound_plugins': prefs.get('plugins', []),
             'available_plugins': redact_secrets(plugins),
-            'bound_mcp_servers': prefs.get('mcp_servers', []),
-            'available_mcp_servers': await self.ap.mcp_service.get_mcp_servers(context, contain_runtime_info=True),
-            'bound_mcp_resources': prefs.get('mcp_resources', []),
-            'mcp_resource_agent_read_enabled': prefs.get('mcp_resource_agent_read_enabled', True),
             'bound_skills': prefs.get('skills', []),
             'available_skills': skills,
             'workspace_operations': prefs.get('workspace_operations', []),
@@ -549,18 +540,14 @@ class PipelineService:
         context: TenantContext,
         pipeline_uuid: str,
         bound_plugins: list[dict],
-        bound_mcp_servers: list[str] = None,
         enable_all_plugins: bool = True,
-        enable_all_mcp_servers: bool = True,
         bound_skills: list[str] = None,
         enable_all_skills: bool = True,
-        bound_mcp_resources: list[dict] = None,
-        mcp_resource_agent_read_enabled: bool | None = None,
         workspace_operations: list[str] | None = None,
         allowed_platform_tools: list[str] | None = None,
         allow_reminders: bool | None = None,
     ) -> None:
-        """Update the bound plugins and MCP servers for a pipeline"""
+        """Update the bound plugins and skills for a pipeline"""
         workspace_uuid = require_workspace_uuid(context)
         if allowed_platform_tools is not None:
             from ....agent.runner.platform_tools import PLATFORM_TOOLS_BY_NAME
@@ -571,26 +558,17 @@ class PipelineService:
                 raise ValueError('Invalid Bot tool selection')
         extension_updates: dict[str, typing.Any] = {
             'enable_all_plugins': enable_all_plugins,
-            'enable_all_mcp_servers': enable_all_mcp_servers,
             'enable_all_skills': enable_all_skills,
             'plugins': bound_plugins,
         }
-        if bound_mcp_servers is not None:
-            extension_updates['mcp_servers'] = bound_mcp_servers
         if bound_skills is not None:
             extension_updates['skills'] = bound_skills
-        if bound_mcp_resources is not None:
-            extension_updates['mcp_resources'] = bound_mcp_resources
-        if mcp_resource_agent_read_enabled is not None:
-            extension_updates['mcp_resource_agent_read_enabled'] = mcp_resource_agent_read_enabled
         self._validate_extension_preferences(
             extension_updates,
             context='Pipeline extension',
             field_aliases={
                 'plugins': 'bound_plugins',
-                'mcp_servers': 'bound_mcp_servers',
                 'skills': 'bound_skills',
-                'mcp_resources': 'bound_mcp_resources',
             },
         )
         # Get current pipeline
@@ -611,17 +589,10 @@ class PipelineService:
         # Update extensions_preferences
         extensions_preferences = normalize_extension_preferences(pipeline.extensions_preferences)
         extensions_preferences['enable_all_plugins'] = enable_all_plugins
-        extensions_preferences['enable_all_mcp_servers'] = enable_all_mcp_servers
         extensions_preferences['enable_all_skills'] = enable_all_skills
         extensions_preferences['plugins'] = bound_plugins
-        if mcp_resource_agent_read_enabled is not None:
-            extensions_preferences['mcp_resource_agent_read_enabled'] = mcp_resource_agent_read_enabled
-        if bound_mcp_servers is not None:
-            extensions_preferences['mcp_servers'] = bound_mcp_servers
         if bound_skills is not None:
             extensions_preferences['skills'] = bound_skills
-        if bound_mcp_resources is not None:
-            extensions_preferences['mcp_resources'] = bound_mcp_resources
 
         old_ops = extensions_preferences.get('workspace_operations', [])
         if allowed_platform_tools is not None:
@@ -673,10 +644,5 @@ class PipelineService:
             value,
             context=context,
             field_aliases=field_aliases,
-        )
-        RunnerConfigResolver.validate_mcp_resource_attachments(
-            validated.get('mcp_resources'),
-            context=context,
-            field_name='mcp_resources',
         )
         return validated

@@ -140,3 +140,15 @@
 | S-259（F-5，low） | `runtime.json` 生成时间早于最后一次源码修改 9 秒，证据与最终树不完全一致。 | 最后改 `build_app.py` 注释后未重跑 smoke。 | 在最后代码修改后重跑 `smoke_step10.py`、`check.sh`、`smoke_webchat.py`；证据时间戳晚于源码。 | 已修；复验确认 F-5 关闭。 |
 
 **最终复验结论：pass**（无 blocker/high/medium；F-1–F-5 全部关闭）。复核记录见 `docs/evidence/step-10/review.md`。
+
+## 第 11 步
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-260 | 删除 MCP 服务/加载器后，pipeline 扩展偏好、插件 handler、marketplace 的 MCP 安装、space-share 的 MCP 分享、云目录投影、system/extensions/plugins/llms.txt、旧操作审计与旧迁移仍引用 `mcp_service`/`mcp_tool_loader` 或保留 MCP 入口，调用即 AttributeError 或死入口。 | 第 11 步只删主文件，未按依赖顺序收掉所有调用面与旧 HTTP 入口。 | 删除 `pkg/api/mcp/**`、`api/http/service/mcp.py`、`resources/mcp.py`、`mcp*.py` 与 `loaders/constants.py`；`HTTPController` 去 `MCPMount`，`Application`/`build_app` 去 `mcp_service`，`ToolManager` 去 `mcp_tool_loader`；清理 Pipeline/Runner/插件/应用操作/文档/旧 HTTP 组/审计/迁移/space-share/云投影中的 MCP 调用或入口；`workflow_usage` 的 tool source 去掉 `mcp`。 | 已修；`./scripts/check.sh` 619+53 passed；`smoke_step11` 13/13；真实 boot `/mcp` 与 `/api/v1/mcp/*` 全 404、`mcp_service`/`mcp_tool_loader`/`mcp_mount` 均未构造。 |
+| S-261 | 旧插件 manifest 仍可能声明 `mcp` capability；若直接按能力表索引会在安装/授权/描述路径 KeyError，或让旧授权继续生效。 | SDK `PluginPermissions` 仍接受 `mcp` 字面量，但本 fork 已移除该能力。 | `expand_declaration` 用 `_known_capabilities` 过滤已下线能力；`installation_context` 用 `CAPABILITY_PERMISSIONS.get()`；`list_tools` 只认 `plugin_tools`/`sandbox`；`validate_grant_change` 拒绝新增 `mcp`。 | 已修；实测 `['mcp','sandbox'] → ['sandbox']`，无 KeyError；旧 grant 不再授予。 |
+| S-262 | 旧 Pipeline/Runner 配置仍带 `mcp-resources`/`mcp-resource-agent-read-enabled`/`mcp_servers`/`mcp_resources`/`enable_all_mcp_servers`；扩展偏好原样保留这些键，legacy Agent 迁移还会重新写入。 | 只删读取方，没有清写入方与迁移兼容。 | `extension_preferences` 显式 pop retired MCP 键；Pipeline 默认偏好、实体默认值、产品配置生成去掉 MCP；`legacy_config_migration` 删除 MCP 字段与 `_assemble` 写入；`pipeline_migration` 迁移时 pop 旧 MCP Runner 字段；插件 capability 过滤。 | 已修；第 11 步回归 9 项通过；真实 boot LocalAgent 配置与实例配置均无 MCP。 |
+| S-263（复核 F-1/F-2，medium/low） | `templates/config.yaml` 仍保留生效的 `mcp:` 段与 MCP 注释，且会播种为新 `data/config.yaml`；9 个语言包各留 3 个 MCP key。 | 只按代码入口清理，漏了模板默认配置与 i18n 文案。 | 删除模板 `mcp:` 段及全部 MCP 文案；删除 9×3 个语言包 key（27 个，JSON 全部可解析）；`smoke_step11` 增加 `instance_config_no_mcp`，回归测试增加模板/语言包 0 MCP 断言。 | 已修；模板与语言包 `grep -i mcp` 均 0；真实 boot 实例配置无 `mcp`。 |
+| S-264（复核 F-3/F-4，low） | BRAND 第 8 节与 `mcp-scan.txt` 的计数未区分 `.py` 与非 `.py` 文档，`assistant_skill_catalog`/`localagent` 的残留表述不准确；复核记录 `review.md` 缺失。 | 分类只统计了 `.py`，且复核结论尚未落盘。 | 计数改为 `.py` 109 行、全文件 433 行：assistant_skill_catalog 309 行/109 文件、localagent 全文件 24 行；补 `mcp-scan` 的“迁移兼容/第三方 9”分项；补写 `docs/evidence/step-11/review.md` 并更新 README。 | 已修；复核专员重新归类与当前树一致，最终 verdict = pass。 |
+
+**第 11 步独立复核结论：pass**（首轮 1 medium + 2 low 全部关闭）。详见 `docs/evidence/step-11/review.md`。

@@ -22,7 +22,7 @@ from langbot_plugin.api.entities.builtin.runner.input import AgentInput
 from ....agent.runner.config_resolver import RunnerConfigResolver
 from ....agent.runner.config_schema import extract_prompt_config
 from ....agent.runner.errors import RunnerNotFoundError
-from ....agent.runner.execution_context import build_execution_query, project_mcp_resource_config
+from ....agent.runner.execution_context import build_execution_query
 from ....agent.runner.host_models import (
     AgentBinding,
     AgentEventEnvelope,
@@ -81,7 +81,6 @@ class AgentService:
                 host_tools = await get_tool_catalog(
                     context,
                     include_skill_authoring=True,
-                    include_mcp_resource_tools=True,
                 )
             except Exception as exc:
                 self.ap.logger.warning(f'Failed to load Agent Host tool catalog: {exc}')
@@ -384,7 +383,6 @@ class AgentService:
             name='default',
             messages=[provider_message.Message(**message) for message in copy.deepcopy(prompt_config)],
         )
-        project_mcp_resource_config(execution_query, runner_config)
 
         output_items: list[dict[str, typing.Any]] = []
         execution_events: list[dict[str, typing.Any]] = []

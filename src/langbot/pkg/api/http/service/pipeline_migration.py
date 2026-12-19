@@ -31,7 +31,6 @@ from ....agent.runner import config_schema
 from ....agent.runner.resource_builder import AgentResourceBuilder
 from ....agent.runner.resource_policy import ResourcePolicyProjector
 from ....entity.persistence.model import LLMModel, ASRModel, TTSModel
-from ....entity.persistence.mcp import MCPServer
 from ....core.taskmgr import TaskContext
 from ....entity.persistence.pipeline import LegacyPipeline
 from ....entity.persistence.agent_interaction import AgentInteraction
@@ -691,14 +690,14 @@ class PipelineMigrationService:
         config = plan['config']
         RunnerConfigResolver.validate_pipeline_config(config)
         runner_config = config['ai']['runner_config'][plan['target_runner_id']]
+        for retired in ('mcp-resources', 'mcp-resource-agent-read-enabled'):
+            runner_config.pop(retired, None)
         schema = {item['name']: item for item in descriptor.config_schema}
         # Host fields have their own scope/capability checks below; plugin
         # schema defaults must never implicitly authorize a foreign resource.
         host_fields = {
             'enable-all-tools': 'boolean',
             'tools': 'array',
-            'mcp-resources': 'array',
-            'mcp-resource-agent-read-enabled': 'boolean',
         }
         for name, value in runner_config.items():
             field = schema.get(name)
@@ -812,8 +811,7 @@ class PipelineMigrationService:
             target_cls = ASRModel if model_type == 'asr' else (TTSModel if model_type == 'tts' else LLMModel)
             await require_row(target_cls, model_uuid)
 
-        # Dangling tool / MCP references (deleted in 4.10) are pruned rather
-        # than blocking the migration.
+        # Dangling tool references are pruned rather than blocking the migration.
 
         tool_names = runner_config.get('tools', [])
         if not isinstance(tool_names, list):
@@ -824,7 +822,6 @@ class PipelineMigrationService:
         tool_grant = (
             runner_config.get('enable-all-tools', False)
             or tool_names
-            or runner_config.get('mcp-resource-agent-read-enabled', False)
         )
         if tool_grant:
             if not config_schema.uses_host_tools(descriptor) or 'call' not in getattr(permissions, 'tools', []):
@@ -843,19 +840,6 @@ class PipelineMigrationService:
             available = {tool['tool_name'] for tool in tools}
             if 'tools' in runner_config:
                 runner_config['tools'] = [v for v in tool_names if v in available]
-
-        if 'mcp-resources' in runner_config:
-            kept = []
-            for attachment in runner_config.get('mcp-resources') or []:
-                if not isinstance(attachment, dict):
-                    continue
-                identifier = attachment.get('server_uuid') or attachment.get('server_id')
-                name = attachment.get('server_name')
-                if (identifier and await has_row(MCPServer, identifier)) or (
-                    not identifier and name and await has_row(MCPServer, name, column=MCPServer.name)
-                ):
-                    kept.append(attachment)
-            runner_config['mcp-resources'] = kept
 
     async def _lock(self, ctx, pipeline_uuid, session):
         # Every pending producer shares this row and revalidates its captured

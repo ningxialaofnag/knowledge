@@ -246,10 +246,6 @@ class DirectoryProjectionService:
             snapshot.workspaces,
             requested_workspace_uuids=requested,
         )
-        self._publish_runtime_execution_projection(
-            snapshot.workspaces,
-            affected_workspace_uuids=requested,
-        )
         self._request_model_catalog_sync()
         self._record_batch_cardinality(
             active_workspaces=active_workspace_count,
@@ -454,7 +450,6 @@ class DirectoryProjectionService:
             await session.flush()
 
         await self._reconcile_entitlement_snapshot_set(snapshot)
-        self._publish_runtime_execution_projection(snapshot.workspaces)
         self._request_model_catalog_sync()
         self._record_batch_cardinality(
             active_workspaces=active_workspace_count,
@@ -560,10 +555,6 @@ class DirectoryProjectionService:
             returned.values(),
             requested_workspace_uuids=requested,
         )
-        self._publish_runtime_execution_projection(
-            returned.values(),
-            affected_workspace_uuids=requested,
-        )
         self._request_model_catalog_sync()
         self._record_batch_cardinality(
             active_workspaces=active_workspace_count,
@@ -581,41 +572,6 @@ class DirectoryProjectionService:
         request_sync = getattr(service, 'request_sync', None)
         if callable(request_sync):
             request_sync()
-
-    def _publish_runtime_execution_projection(
-        self,
-        workspaces: Iterable[DirectoryWorkspace],
-        *,
-        affected_workspace_uuids: set[str] | None = None,
-    ) -> None:
-        """Retire stale runtime scopes without per-session database polling.
-
-        The signed directory transaction is already committed when this hook
-        runs. Runtime calls still validate the database fence before and after
-        side effects; this notification only releases idle resources promptly.
-        """
-
-        tool_manager = getattr(self.ap, 'tool_mgr', None)
-        mcp_loader = getattr(tool_manager, 'mcp_tool_loader', None)
-        reconcile = getattr(mcp_loader, 'reconcile_execution_projection', None)
-        if not callable(reconcile):
-            return
-        active_generations = {
-            workspace.uuid: workspace.execution_generation
-            for workspace in workspaces
-            if workspace.status == WorkspaceStatus.ACTIVE.value
-        }
-        try:
-            reconcile(
-                self.instance_uuid,
-                active_generations,
-                affected_workspace_uuids=affected_workspace_uuids,
-            )
-        except Exception:
-            # Runtime retirement is a resource cleanup path, not an execution
-            # admission boundary. Database-backed call-time fences remain
-            # authoritative if a local runtime hook fails.
-            self.ap.logger.exception('Failed to publish the Cloud execution projection to MCP runtimes')
 
     async def _reconcile_entitlement_snapshot_set(
         self,

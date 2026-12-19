@@ -1,4 +1,4 @@
-"""User-confirmed migration only; deliberately not API-key/MCP accessible."""
+"""User-confirmed migration only; deliberately not API-key accessible."""
 
 import quart
 

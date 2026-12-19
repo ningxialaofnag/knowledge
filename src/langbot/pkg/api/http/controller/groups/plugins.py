@@ -88,8 +88,7 @@ class PluginsRouterGroup(group.RouterGroup):
         max_extensions = limitation.get('max_extensions', -1)
         if max_extensions >= 0:
             plugins = await self.ap.plugin_connector.list_plugins()
-            mcp_servers = await self.ap.mcp_service.get_mcp_servers(request_context)
-            total_extensions = len(plugins) + len(mcp_servers)
+            total_extensions = len(plugins)
             if total_extensions >= max_extensions:
                 return self.http_status(
                     400,

@@ -65,8 +65,8 @@ def _builtin_descriptor_template() -> RunnerDescriptor:
     permissions = RunnerPermissions.model_validate(spec.get('permissions') or {})
     capabilities = RunnerCapabilities.model_validate(spec.get('capabilities') or {})
     # The built-in runner runs in the Host process; it never receives Plugin
-    # Runtime workspace-operation or MCP grants, only the resources it needs:
-    # Host models, tools, history and structured interactions.
+    # Runtime workspace-operation grants, only the resources it needs: Host
+    # models, tools, history and structured interactions.
     permissions = RunnerPermissions(
         models=list(permissions.models),
         tools=list(permissions.tools),

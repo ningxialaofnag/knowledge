@@ -74,8 +74,6 @@ _RUNTIME_POLICY_DEFAULTS = {
             'workspaces': [],
         },
     },
-    # Keep an omitted switch unset across config dumps. Its default follows box.backend.
-    'mcp': {'stdio': {}},
     'alerts': {'enabled': True, 'tick_seconds': 30},
     'monitoring': {
         'query_limits': {
@@ -281,8 +279,6 @@ def _apply_env_overrides_to_config(cfg: dict) -> dict:
                         # Valid scalar value - convert and set it
                         converted_value = convert_value(env_value, current[key])
                         current[key] = converted_value
-                elif env_key == 'MCP__STDIO__ENABLED':
-                    current[key] = convert_value(env_value, False)
                 elif env_key in ('DATABASE__POSTGRESQL__POOL_SIZE', 'DATABASE__POSTGRESQL__MAX_OVERFLOW'):
                     # Pool defaults depend on the deployment mode, resolved after config loading.
                     current[key] = convert_value(env_value, 0)

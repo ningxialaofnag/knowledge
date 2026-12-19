@@ -92,15 +92,11 @@ class PreProcessor(stage.PipelineStage):
         query: pipeline_query.Query,
         runner_config: dict[str, typing.Any],
         bound_plugins: list[str] | None,
-        bound_mcp_servers: list[str] | None,
-        include_mcp_resource_tools: bool,
     ) -> list[typing.Any]:
         catalog = await self.ap.tool_mgr.get_resolved_tool_catalog(
             get_query_execution_context(query),
             bound_plugins,
-            bound_mcp_servers,
             include_skill_authoring=True,
-            include_mcp_resource_tools=include_mcp_resource_tools,
         )
         policy = ResourcePolicyProjector.from_runner_config(
             runner_config,
@@ -263,8 +259,6 @@ class PreProcessor(stage.PipelineStage):
         )
         query.variables = query.variables or {}
         bound_plugins = query.variables.get('_pipeline_bound_plugins', None)
-        bound_mcp_servers = query.variables.get('_pipeline_bound_mcp_servers', None)
-        include_mcp_resource_tools = query.variables.get('_pipeline_mcp_resource_agent_read_enabled', True) is True
         descriptor = await self._get_runner_descriptor(query, runner_id, bound_plugins)
 
         session = await self.ap.sess_mgr.get_session(query)
@@ -346,12 +340,9 @@ class PreProcessor(stage.PipelineStage):
                         query,
                         runner_config,
                         bound_plugins,
-                        bound_mcp_servers,
-                        include_mcp_resource_tools,
                     )
 
                     self.ap.logger.debug(f'Bound plugins: {bound_plugins}')
-                    self.ap.logger.debug(f'Bound MCP servers: {bound_mcp_servers}')
                     self.ap.logger.debug(f'Use funcs: {query.use_funcs}')
 
             # If primary model doesn't support func_call but fallback models exist,
@@ -361,20 +352,15 @@ class PreProcessor(stage.PipelineStage):
                     query,
                     runner_config,
                     bound_plugins,
-                    bound_mcp_servers,
-                    include_mcp_resource_tools,
                 )
         elif uses_host_tools:
             query.use_funcs = await self._resolve_host_tools(
                 query,
                 runner_config,
                 bound_plugins,
-                bound_mcp_servers,
-                include_mcp_resource_tools,
             )
 
             self.ap.logger.debug(f'Bound plugins: {bound_plugins}')
-            self.ap.logger.debug(f'Bound MCP servers: {bound_mcp_servers}')
             self.ap.logger.debug(f'Use funcs: {query.use_funcs}')
 
         sender_name = ''

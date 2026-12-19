@@ -104,7 +104,7 @@ class WorkspaceSandboxSelection(Mapping):
     platform_config: CloudSandboxConfigSnapshot | None = field(default=None, repr=False)
 
     def __getitem__(self, key):
-        # Runner and MCP contexts carry the historical serializable selection fields.
+        # Runner contexts carry the historical serializable selection fields.
         if key == 'backend':
             return self.backend
         if key == 'e2b':
@@ -225,7 +225,7 @@ class BoxService:
             self._connector_error = 'Box runtime is disabled in config (box.enabled = false)'
             self.ap.logger.info(
                 'Box runtime disabled by config; sandbox features (exec/read/write/edit, '
-                'stdio MCP, executable package scripts) will be unavailable.'
+                'executable package scripts) will be unavailable.'
             )
             return
         try:

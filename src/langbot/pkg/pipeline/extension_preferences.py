@@ -7,9 +7,7 @@ import typing
 
 _BOOLEAN_FIELDS = (
     'enable_all_plugins',
-    'enable_all_mcp_servers',
     'enable_all_skills',
-    'mcp_resource_agent_read_enabled',
 )
 
 
@@ -37,23 +35,24 @@ def normalize_extension_preferences(value: typing.Any) -> dict[str, typing.Any]:
     if not isinstance(value, dict):
         return {
             'enable_all_plugins': False,
-            'enable_all_mcp_servers': False,
             'enable_all_skills': False,
-            'mcp_resource_agent_read_enabled': False,
             'plugins': [],
-            'mcp_servers': [],
             'skills': [],
-            'mcp_resources': [],
             'workspace_operations': [],
             'allowed_platform_tools': [],
             'allow_reminders': True,
         }
 
     normalized = dict(value)
+    for retired in (
+        'enable_all_mcp_servers',
+        'mcp_servers',
+        'mcp_resources',
+        'mcp_resource_agent_read_enabled',
+    ):
+        normalized.pop(retired, None)
     normalized['enable_all_plugins'] = value.get('enable_all_plugins', True) is True
-    normalized['enable_all_mcp_servers'] = value.get('enable_all_mcp_servers', True) is True
     normalized['enable_all_skills'] = value.get('enable_all_skills', True) is True
-    normalized['mcp_resource_agent_read_enabled'] = value.get('mcp_resource_agent_read_enabled', True) is True
 
     plugins = value.get('plugins', [])
     plugins_are_valid = isinstance(plugins, list) and all(_valid_plugin_binding(plugin) for plugin in plugins)
@@ -61,25 +60,11 @@ def normalize_extension_preferences(value: typing.Any) -> dict[str, typing.Any]:
     if not plugins_are_valid:
         normalized['enable_all_plugins'] = False
 
-    mcp_servers = value.get('mcp_servers', [])
-    mcp_servers_are_valid = isinstance(mcp_servers, list) and all(_valid_name(server) for server in mcp_servers)
-    normalized['mcp_servers'] = list(mcp_servers) if mcp_servers_are_valid else []
-    if not mcp_servers_are_valid:
-        normalized['enable_all_mcp_servers'] = False
-
     skills = value.get('skills', [])
     skills_are_valid = isinstance(skills, list) and all(_valid_name(skill) for skill in skills)
     normalized['skills'] = list(skills) if skills_are_valid else []
     if not skills_are_valid:
         normalized['enable_all_skills'] = False
-
-    mcp_resources = value.get('mcp_resources', [])
-    mcp_resources_are_valid = isinstance(mcp_resources, list) and all(
-        isinstance(resource, dict) for resource in mcp_resources
-    )
-    normalized['mcp_resources'] = list(mcp_resources) if mcp_resources_are_valid else []
-    if not mcp_resources_are_valid:
-        normalized['mcp_resource_agent_read_enabled'] = False
 
     workspace_operations = value.get('workspace_operations', [])
     ops_are_valid = isinstance(workspace_operations, list) and all(_valid_name(op) for op in workspace_operations)
@@ -119,26 +104,10 @@ def validate_extension_preferences(
     )
     _validate_list_field(
         value,
-        'mcp_servers',
-        aliases.get('mcp_servers', 'mcp_servers'),
-        _valid_name,
-        'a non-empty string',
-        context,
-    )
-    _validate_list_field(
-        value,
         'skills',
         aliases.get('skills', 'skills'),
         _valid_name,
         'a non-empty string',
-        context,
-    )
-    _validate_list_field(
-        value,
-        'mcp_resources',
-        aliases.get('mcp_resources', 'mcp_resources'),
-        lambda item: isinstance(item, dict),
-        'an object',
         context,
     )
     _validate_list_field(

@@ -522,7 +522,7 @@ async def box_errors(ap, context, payload):
 
 
 async def tools_list(ap, context, payload):
-    bound_plugins = bound_mcp_servers = None
+    bound_plugins = None
     if payload.pipeline_uuid:
         pipeline = await ap.pipeline_service.get_pipeline(context, payload.pipeline_uuid)
         if pipeline is None:
@@ -530,10 +530,8 @@ async def tools_list(ap, context, payload):
         prefs = normalize_extension_preferences(pipeline.get('extensions_preferences'))
         if not prefs['enable_all_plugins']:
             bound_plugins = [f'{plugin["author"]}/{plugin["name"]}' for plugin in prefs['plugins']]
-        if not prefs['enable_all_mcp_servers']:
-            bound_mcp_servers = prefs['mcp_servers']
     return await ap.tool_mgr.get_resolved_tool_catalog(
-        context, bound_plugins, bound_mcp_servers, include_skill_authoring=True
+        context, bound_plugins, include_skill_authoring=True
     )
 
 
@@ -549,10 +547,8 @@ async def extensions_list(ap, context, payload):
         await ap.plugin_connector.require_workspace_context(context)
     # Keep failures visible to programmatic callers instead of returning a partial catalog.
     plugins = await ap.plugin_connector.list_plugins()
-    servers = await ap.mcp_service.get_mcp_servers(context, contain_runtime_info=True)
     skills = await ap.skill_service.list_skills(context)
     extensions = [{'type': 'plugin', 'plugin': redact_secrets(plugin)} for plugin in plugins]
-    extensions += [{'type': 'mcp', 'server': server} for server in servers]
     extensions += [{'type': 'skill', 'skill': skill} for skill in skills]
     return extensions
 

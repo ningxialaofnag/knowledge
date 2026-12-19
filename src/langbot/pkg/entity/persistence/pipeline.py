@@ -34,11 +34,7 @@ class LegacyPipeline(Base):
         nullable=False,
         default={
             'enable_all_plugins': True,
-            'enable_all_mcp_servers': True,
             'plugins': [],
-            'mcp_servers': [],
-            'mcp_resources': [],
-            'mcp_resource_agent_read_enabled': True,
         },
     )
     # Settings that moved to the bot message policy, exactly as this row held

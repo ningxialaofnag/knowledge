@@ -95,7 +95,6 @@ class RuntimeHeartbeatSource:
             ws: {
                 'pipeline_count': 0,
                 'plugin_count': self.plugins.installation_count(ws),
-                'mcp_server_count': 0,
                 'skill_count': 0,
                 'execution_generation': binding.placement_generation,
             }
@@ -108,16 +107,12 @@ class RuntimeHeartbeatSource:
         for pipeline in self.pipelines.pipelines:
             if pipeline.workspace_uuid in counts:
                 counts[pipeline.workspace_uuid]['pipeline_count'] += 1
-        for session in self.tools.mcp_tool_loader.sessions.values():
-            ws = session.execution_context.workspace_uuid
-            if ws in counts:
-                counts[ws]['mcp_server_count'] += 1
         for ws, skill_count in self.skills.iter_cached_skill_counts():
             if ws in counts:
                 counts[ws]['skill_count'] += skill_count
         for ws, resource in counts.items():
             resource.update(bot_features(bots.get(ws, ())))
-            resource['extension_count'] = resource['plugin_count'] + resource['mcp_server_count']
+            resource['extension_count'] = resource['plugin_count']
         return counts
 
     async def _standalone_resources(self, workspace_uuid: str) -> dict:

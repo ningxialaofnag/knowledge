@@ -468,7 +468,7 @@ class SpaceService:
         filename: str = 'artifact.zip',
         icon: bytes | None = None,
     ) -> dict:
-        """Submit a skill / remote MCP / prompt for Space review (LANG-439)."""
+        """Submit a skill / prompt for Space review (LANG-439)."""
         import json as _json
 
         form = aiohttp.FormData()

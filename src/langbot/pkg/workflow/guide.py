@@ -132,7 +132,7 @@ STEPS: dict[str, tuple[str, str, str, dict]] = {
         {'target_type': 'agent', 'target_uuid': 'uuid of an existing Agent', 'deliver': 'reply'},
     ),
     'tool': (
-        'One tool of a plugin or MCP server.',
+        'One tool of a plugin.',
         'tool, source, source_id (from topic "tools"), params',
         'text result',
         {'tool': 'search', 'source': 'plugin', 'source_id': 'author/name', 'params': {'query': '{{ trigger.text }}'}},

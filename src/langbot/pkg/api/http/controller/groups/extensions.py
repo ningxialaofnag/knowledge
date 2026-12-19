@@ -11,7 +11,7 @@ from .. import group
 
 @group.group_class('extensions', '/api/v1/extensions')
 class ExtensionsRouterGroup(group.RouterGroup):
-    """Unified API for installed extensions (plugins, MCP servers, skills)."""
+    """Unified API for installed extensions (plugins, skills)."""
 
     async def initialize(self) -> None:
         @self.route(
@@ -31,11 +31,8 @@ class ExtensionsRouterGroup(group.RouterGroup):
                         return await operation()
                 return await operation()
 
-            plugins, mcp_servers, skills = await asyncio.gather(
+            plugins, skills = await asyncio.gather(
                 read_in_task_scope(self.ap.plugin_connector.list_plugins),
-                read_in_task_scope(
-                    lambda: self.ap.mcp_service.get_mcp_servers(request_context, contain_runtime_info=True)
-                ),
                 read_in_task_scope(lambda: self.ap.skill_service.list_skills(request_context)),
                 return_exceptions=True,
             )
@@ -52,8 +49,6 @@ class ExtensionsRouterGroup(group.RouterGroup):
                         .get('name', '')
                         .lower()
                     )
-                elif item['type'] == 'mcp':
-                    name = (item['server'].get('name') or '').lower()
                 elif item['type'] == 'skill':
                     name = (item['skill'].get('display_name') or item['skill'].get('name') or '').lower()
                 return (is_debug, name)
@@ -62,9 +57,6 @@ class ExtensionsRouterGroup(group.RouterGroup):
             if isinstance(plugins, list):
                 for plugin in plugins:
                     extensions.append({'type': 'plugin', 'plugin': redact_secrets(plugin)})
-            if isinstance(mcp_servers, list):
-                for server in mcp_servers:
-                    extensions.append({'type': 'mcp', 'server': server})
             if isinstance(skills, list):
                 for skill in skills:
                     extensions.append({'type': 'skill', 'skill': skill})

@@ -254,7 +254,7 @@ def _value(item) -> typing.Any:
 
 
 def tool_output(result) -> dict:
-    """Plugins and MCP servers answer with text, JSON or content parts."""
+    """Plugins answer with text, JSON or content parts."""
     value = _value(result)
     parts = value if isinstance(value, list) else [value]
     if all(isinstance(part, dict) and part.get('type') in ('text', 'image_url', 'image_base64') for part in parts):
@@ -319,7 +319,7 @@ def tool_parameters(schema, raw) -> dict:
 
 
 async def call_tool(ap, context, data) -> dict:
-    """Run one tool of a plugin or MCP server for a workflow."""
+    """Run one tool of a plugin for a workflow."""
     from ..agent.runner.execution_context import build_execution_query
 
     runtime = context.runtime
@@ -351,7 +351,7 @@ async def find_tool(ap, execution, name, source=None, source_id=None) -> dict:
         None,
     )
     if item is None:
-        raise ValueError('The tool is not available; check its plugin or MCP server')
+        raise ValueError('The tool is not available; check its plugin')
     return item
 
 

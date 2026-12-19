@@ -14,7 +14,7 @@ from .....telemetry import usage
 
 @group.group_class('space_share', '/api/v1/space-share')
 class SpaceShareRouterGroup(group.RouterGroup):
-    """Share Skills, remote MCP servers, prompts and workflows to LangBot Space,
+    """Share Skills, prompts and workflows to LangBot Space,
     and use the Space prompt and workflow libraries (LANG-439, LANG-816).
 
     Prompt library reads are public on Space; favorites belong to the LangBot
@@ -39,14 +39,11 @@ class SpaceShareRouterGroup(group.RouterGroup):
             if rule.endswith('/preview') or rule in (
                 '/prompts',
                 '/skills/<skill_name>',
-                '/mcp/<path:server_name>',
                 '/workflows/<workflow_uuid>',
             ):
                 content_type = (
                     'skill'
                     if rule.startswith('/skills/')
-                    else 'mcp'
-                    if rule.startswith('/mcp/')
                     else 'workflow'
                     if rule.startswith('/workflows/')
                     else 'prompt'
@@ -289,60 +286,6 @@ class SpaceShareRouterGroup(group.RouterGroup):
             quart.g.operation_log_resource_id = f'skill:{skill_name}'
             return self.success(data=result)
 
-        async def _mcp_payload(server_name: str, request_context: RequestContext, overrides: dict | None) -> dict:
-            execution_context = await self.ap.mcp_service._execution_context(request_context)
-            raw = await self.ap.mcp_service._get_mcp_server_by_name_raw(execution_context, server_name)
-            if raw is None:
-                raise space_share.ShareError('MCP server not found', status=404)
-            runtime_info = await self.ap.mcp_service.get_runtime_info(request_context, server_name)
-            if not runtime_info or runtime_info.get('status') != 'connected':
-                raise space_share.ShareError(
-                    'Connect the MCP server successfully before sharing it, so its tool list can be published'
-                )
-            return space_share.sanitize_mcp_server(raw, runtime_info, overrides)
-
-        @self.route(
-            '/mcp/<path:server_name>/preview',
-            methods=['POST'],
-            auth_type=group.AuthType.USER_TOKEN_OR_API_KEY,
-            permission=Permission.RESOURCE_MANAGE,
-        )
-        async def _(server_name: str, request_context: RequestContext) -> str:
-            try:
-                data = await quart.request.get_json(silent=True) or {}
-                result = await _mcp_payload(server_name, request_context, data.get('overrides'))
-            except Exception as exc:
-                return self._fail(exc)
-            return self.success(data=result)
-
-        @self.route(
-            '/mcp/<path:server_name>',
-            methods=['POST'],
-            auth_type=group.AuthType.USER_TOKEN_OR_API_KEY,
-            permission=Permission.RESOURCE_MANAGE,
-        )
-        async def _(server_name: str, request_context: RequestContext) -> str:
-            try:
-                data = await self._body()
-                meta = space_share.validate_share_metadata(data)
-                icon = space_share.decode_share_icon(data.get('icon'))
-                sanitized = await _mcp_payload(server_name, request_context, data.get('overrides'))
-                token, _slug = await space_share.require_creator_token(self.ap, request_context)
-                result = await self.ap.space_service.submit_content(
-                    token,
-                    'mcp',
-                    {
-                        **meta,
-                        'payload': sanitized['payload'],
-                        'source_client': f'LangBot {self.ap.ver_mgr.get_current_version()}',
-                    },
-                    icon=icon,
-                )
-            except Exception as exc:
-                return self._fail(exc)
-            quart.g.operation_log_resource_id = f'mcp:{server_name}'
-            return self.success(data=result)
-
         # ---------------- workflow templates (LANG-816) ----------------
         @self.route(
             '/workflows/library',
@@ -469,8 +412,8 @@ class SpaceShareRouterGroup(group.RouterGroup):
             if not token:
                 return self.success(data={'available': False, 'items': []})
             item_type = quart.request.args.get('type')
-            if item_type not in (None, '', 'prompt', 'skill', 'mcp', 'workflow'):
-                return self.http_status(400, -1, 'type must be prompt, skill, mcp or workflow')
+            if item_type not in (None, '', 'prompt', 'skill', 'workflow'):
+                return self.http_status(400, -1, 'type must be prompt, skill or workflow')
             try:
                 data = await self.ap.space_service.space_api(
                     'GET',

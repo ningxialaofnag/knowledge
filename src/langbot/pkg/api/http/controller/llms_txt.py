@@ -7,9 +7,9 @@ published from ``docs/`` on every merge. Keep it that way: do not copy guide
 text in here, link to it.
 
 When an agent-facing entry point changes (a path in ``AGENT_ENDPOINTS``, the
-API-key headers, the MCP mount, how API keys are obtained), update this module
-in the same PR. ``tests/unit_tests/api/http/test_llms_txt.py`` fails when a
-listed endpoint is no longer registered.
+API-key headers, how API keys are obtained), update this module in the same PR.
+``tests/unit_tests/api/http/test_llms_txt.py`` fails when a listed endpoint is
+no longer registered.
 """
 
 from __future__ import annotations
@@ -54,9 +54,6 @@ AGENT_ENDPOINTS: tuple[AgentEndpoint, ...] = (
         'Run one operation with a JSON body matching its input schema.',
     ),
 )
-
-MCP_PATH = '/mcp'
-
 
 def configured_origin(instance_config: typing.Any) -> str:
     """Return the server-configured public origin, or '' when only a loopback default is set.
@@ -123,8 +120,7 @@ def render(*, version: str, edition: str, cloud: bool, origin: str) -> str:
         f'Workspace and `lbctl capabilities` before changing anything. Current syntax: {CLI_REPO}.',
         '3. Call the Service API directly when the CLI does not cover a task. Send the key as `X-API-Key: <key>` '
         'or `Authorization: Bearer <key>`.',
-        '4. Or connect over MCP (streamable HTTP) with the same API key.',
-        '5. Confirm before deleting data, overwriting configuration or incurring charges. Verify changes by '
+        '4. Confirm before deleting data, overwriting configuration or incurring charges. Verify changes by '
         'reading them back and with a real test message and reply on the target platform.',
         '',
         '## Endpoints on this instance',
@@ -132,7 +128,6 @@ def render(*, version: str, edition: str, cloud: bool, origin: str) -> str:
     ]
     for endpoint in AGENT_ENDPOINTS:
         lines.append(f'- `{endpoint.method} {base}{endpoint.path}` ({endpoint.auth}): {endpoint.summary}')
-    lines.append(f'- `{base}{MCP_PATH}` (API key): LangBot MCP server for bots, processors, workflows and monitoring.')
     lines += [
         '',
         'Operation names, fields and permissions come from the live catalog above, so they always match this '
@@ -149,7 +144,6 @@ def render(*, version: str, edition: str, cloud: bool, origin: str) -> str:
             f'[Service API OpenAPI]({DOCS_BASE}/openapi/service-api-{language}.json)'
         )
     lines += [
-        f'- MCP server guide: {DOCS_BASE}/en/deploy/mcp-server.md',
         '',
         "Replace `/en/` with `/zh/` or `/ja/` in guide URLs to match the user's language.",
         '',

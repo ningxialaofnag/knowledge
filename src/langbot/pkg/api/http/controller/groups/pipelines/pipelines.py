@@ -181,13 +181,9 @@ class PipelinesRouterGroup(group.RouterGroup):
                 canonical: json_data[field]
                 for field, canonical in {
                     'bound_plugins': 'plugins',
-                    'bound_mcp_servers': 'mcp_servers',
                     'bound_skills': 'skills',
-                    'bound_mcp_resources': 'mcp_resources',
                     'enable_all_plugins': 'enable_all_plugins',
-                    'enable_all_mcp_servers': 'enable_all_mcp_servers',
                     'enable_all_skills': 'enable_all_skills',
-                    'mcp_resource_agent_read_enabled': 'mcp_resource_agent_read_enabled',
                 }.items()
                 if field in json_data
             }
@@ -207,13 +203,9 @@ class PipelinesRouterGroup(group.RouterGroup):
                         canonical: json_data[field]
                         for field, canonical in {
                             'bound_plugins': 'plugins',
-                            'bound_mcp_servers': 'mcp_servers',
                             'bound_skills': 'skills',
-                            'bound_mcp_resources': 'mcp_resources',
                             'enable_all_plugins': 'enable_all_plugins',
-                            'enable_all_mcp_servers': 'enable_all_mcp_servers',
                             'enable_all_skills': 'enable_all_skills',
-                            'mcp_resource_agent_read_enabled': 'mcp_resource_agent_read_enabled',
                             'workspace_operations': 'workspace_operations',
                         }.items()
                         if field in json_data
@@ -221,22 +213,16 @@ class PipelinesRouterGroup(group.RouterGroup):
                     context='Pipeline extension',
                     field_aliases={
                         'plugins': 'bound_plugins',
-                        'mcp_servers': 'bound_mcp_servers',
                         'skills': 'bound_skills',
-                        'mcp_resources': 'bound_mcp_resources',
                     },
                 )
                 await self.ap.pipeline_service.update_pipeline_extensions(
                     request_context,
                     pipeline_uuid,
                     json_data.get('bound_plugins', []),
-                    json_data.get('bound_mcp_servers', []),
-                    json_data.get('enable_all_plugins', True),
-                    json_data.get('enable_all_mcp_servers', True),
+                    enable_all_plugins=json_data.get('enable_all_plugins', True),
                     bound_skills=json_data.get('bound_skills', []),
                     enable_all_skills=json_data.get('enable_all_skills', True),
-                    bound_mcp_resources=json_data.get('bound_mcp_resources'),
-                    mcp_resource_agent_read_enabled=json_data.get('mcp_resource_agent_read_enabled'),
                     workspace_operations=json_data.get('workspace_operations'),
                     allowed_platform_tools=json_data.get('allowed_platform_tools'),
                     allow_reminders=json_data.get('allow_reminders'),

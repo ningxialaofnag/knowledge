@@ -528,19 +528,6 @@ async def _manager(app: SimpleNamespace) -> tuple[ToolManager, HostToolLoader, d
                 }
             ],
         ),
-        'mcp': _AnyStubLoader(
-            [],
-            [
-                {
-                    'name': 'mcp_echo',
-                    'description': 'm',
-                    'human_desc': 'm',
-                    'parameters': {},
-                    'source': 'mcp',
-                    'source_name': 'MCP Y',
-                }
-            ],
-        ),
         'skill': _AnyStubLoader([_llm_tool('skill_echo')]),
         'platform': _AnyStubLoader(
             [_llm_tool('platform_echo')],
@@ -558,7 +545,6 @@ async def _manager(app: SimpleNamespace) -> tuple[ToolManager, HostToolLoader, d
     }
     manager.native_tool_loader = stubs['native']
     manager.plugin_tool_loader = stubs['plugin']
-    manager.mcp_tool_loader = stubs['mcp']
     manager.skill_tool_loader = stubs['skill']
     manager.platform_tool_loader = stubs['platform']
     return manager, host, stubs
@@ -598,7 +584,6 @@ async def test_tool_manager_exposes_and_routes_host_source(monkeypatch):
             assert by_name[name]['source_name'] == '知识中枢'
             assert by_name[name]['parameters'] == registry.get(name).parameters
         assert by_name['plugin_echo']['source'] == 'plugin'
-        assert by_name['mcp_echo']['source'] == 'mcp'
         assert by_name['platform_echo']['source'] == 'platform'
 
         tool = await manager.get_tool_by_name(context, 'kb_search')
@@ -683,7 +668,6 @@ async def test_tool_manager_initialize_constructs_host_loader(monkeypatch):
     for module_name, attr in (
         ('native', 'NativeToolLoader'),
         ('plugin', 'PluginToolLoader'),
-        ('mcp', 'MCPLoader'),
         ('skill_authoring', 'SkillToolLoader'),
         ('platform', 'PlatformToolLoader'),
     ):
@@ -704,7 +688,6 @@ async def test_tool_manager_initialize_constructs_host_loader(monkeypatch):
         assert isinstance(manager.host_tool_loader, HostToolLoader)
         assert manager.native_tool_loader.initialized
         assert manager.plugin_tool_loader.initialized
-        assert manager.mcp_tool_loader.initialized
         assert manager.skill_tool_loader.initialized
         assert manager.platform_tool_loader.initialized
         tools = await manager.host_tool_loader.get_tools()

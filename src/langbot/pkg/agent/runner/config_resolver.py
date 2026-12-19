@@ -10,7 +10,6 @@ from .id import BUILTIN_LOCAL_AGENT_RUNNER_ID, parse_runner_id
 
 HOST_SECURITY_BOOLEAN_FIELDS = (
     'enable-all-tools',
-    'mcp-resource-agent-read-enabled',
 )
 
 
@@ -82,29 +81,7 @@ class RunnerConfigResolver:
             if field_name in runner_config and not isinstance(runner_config[field_name], bool):
                 raise ValueError(f'{context} field {field_name!r} must be a boolean')
 
-        RunnerConfigResolver.validate_mcp_resource_attachments(
-            runner_config.get('mcp-resources'),
-            context=context,
-            field_name='mcp-resources',
-        )
         return runner_config
-
-    @staticmethod
-    def validate_mcp_resource_attachments(
-        resources: typing.Any,
-        *,
-        context: str,
-        field_name: str,
-    ) -> typing.Any:
-        """Validate explicit attachment enable flags shared by Agent and Pipeline inputs."""
-        if not isinstance(resources, list):
-            return resources
-        for index, resource in enumerate(resources):
-            if not isinstance(resource, dict) or 'enabled' not in resource:
-                continue
-            if not isinstance(resource['enabled'], bool):
-                raise ValueError(f"{context} field '{field_name}[{index}].enabled' must be a boolean")
-        return resources
 
     @classmethod
     def validate_pipeline_config(cls, config: typing.Any) -> dict[str, typing.Any]:

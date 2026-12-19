@@ -754,7 +754,7 @@ def split_tool_content(result: typing.Any) -> tuple[list[ContentElement], list[C
 
 
 def _serialize_text_content_elements(result: typing.Any) -> str | None:
-    """Flatten MCP-style text-only ContentElement lists for model tool messages."""
+    """Flatten text-only ContentElement lists for model tool messages."""
     if not isinstance(result, (list, tuple)) or not result:
         return None
 

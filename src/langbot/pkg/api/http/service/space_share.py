@@ -1,8 +1,8 @@
 """Share Workspace content to LangBot Space for review (LANG-439).
 
-Skills, remote MCP servers, prompts and workflows are packaged here, credentials are
-removed before anything leaves the instance, and the submission is sent with
-the LangBot Account bound to the requesting member or the Workspace owner.
+Skills, prompts and workflows are packaged here, credentials are removed before
+anything leaves the instance, and the submission is sent with the LangBot
+Account bound to the requesting member or the Workspace owner.
 Space re-validates everything; this module is the first line, not the only
 one.
 """
@@ -15,7 +15,6 @@ import math
 import re
 import typing
 import zipfile
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from ...graph_secrets import credential_literals
 from ...secrets import is_sensitive_key
@@ -218,133 +217,6 @@ def build_prompt_payload(data: dict) -> tuple[dict, list[dict]]:
         'variables': variables,
     }
     return payload, findings
-
-
-def sanitize_mcp_server(server: dict, runtime_info: dict | None, overrides: dict | None = None) -> dict:
-    """Turn a stored MCP server into a credential-free, publishable config.
-
-    Every header / query parameter whose name looks sensitive or whose value
-    looks like a credential becomes a ``${VAR}`` placeholder declared in
-    ``required_inputs``. URL userinfo is refused. Returns the payload plus a
-    ``redactions`` list describing each replacement for the preview UI.
-    """
-    overrides = overrides or {}
-    mode = str(server.get('mode') or '')
-    if mode not in ('remote', 'http', 'sse'):
-        raise ShareError('Only remote MCP servers can be shared for now; stdio servers stay private.')
-    extra = server.get('extra_args') or {}
-    url = str(extra.get('url') or '').strip()
-    parts = urlsplit(url)
-    if parts.scheme != 'https' or not parts.hostname:
-        raise ShareError('Only https MCP servers with a public address can be shared')
-    host = parts.hostname.lower()
-    if (
-        re.fullmatch(r'[\d.]+|\[?[0-9a-f:]+\]?', host)
-        or host == 'localhost'
-        or '.' not in host
-        or host.endswith(('.local', '.internal', '.lan', '.localhost'))
-    ):
-        raise ShareError('The MCP server URL must be a public domain name')
-    if parts.username or parts.password:
-        raise ShareError('Remove the username/password from the MCP server URL before sharing')
-
-    used: set[str] = set(PLACEHOLDER.findall(url))
-    inputs: dict[str, dict] = {}
-    redactions: list[dict] = []
-    input_meta = overrides.get('inputs') or {}
-
-    def declare(name: str, label: str, secret: bool = True) -> None:
-        meta = input_meta.get(name) or {}
-        inputs[name] = {
-            'name': name,
-            'label': str(meta.get('label') or label)[:120],
-            'description': str(meta.get('description') or '')[:500],
-            'secret': secret,
-            'required': True,
-        }
-
-    # Existing placeholders the user typed themselves.
-    for name in list(used):
-        declare(name, name)
-
-    query = []
-    for key, value in parse_qsl(parts.query, keep_blank_values=True):
-        if PLACEHOLDER.fullmatch(value.strip()):
-            query.append((key, value))
-            continue
-        if SENSITIVE_KEY.search(key) or looks_like_secret(value):
-            var = _var_name(key, used)
-            declare(var, key)
-            query.append((key, '${' + var + '}'))
-            redactions.append({'where': f'url?{key}', 'placeholder': var})
-        else:
-            query.append((key, value))
-    path_segments = []
-    for seg in parts.path.split('/'):
-        if seg and looks_like_secret(seg):
-            var = _var_name('URL_TOKEN', used)
-            declare(var, 'URL token')
-            path_segments.append('${' + var + '}')
-            redactions.append({'where': 'url path', 'placeholder': var})
-        else:
-            path_segments.append(seg)
-    clean_url = urlunsplit((parts.scheme, parts.netloc, '/'.join(path_segments), urlencode(query, safe='${}'), ''))
-
-    headers: dict[str, str] = {}
-    for key, value in (extra.get('headers') or {}).items():
-        key, value = str(key), str(value)
-        stripped = value.strip()
-        if PLACEHOLDER.search(stripped) and not looks_like_secret(PLACEHOLDER.sub('', stripped)):
-            for name in PLACEHOLDER.findall(stripped):
-                if name not in inputs:
-                    used.add(name)
-                    declare(name, name)
-            headers[key] = stripped
-            continue
-        if SENSITIVE_KEY.search(key) or looks_like_secret(stripped):
-            var = _var_name(key, used)
-            declare(var, key)
-            scheme = ''
-            m = re.match(r'^(Bearer|Basic|Token)\s+', stripped, re.I)
-            if m:
-                scheme = m.group(0)
-            headers[key] = scheme + '${' + var + '}'
-            redactions.append({'where': f'header {key}', 'placeholder': var})
-        else:
-            headers[key] = value
-
-    tools = []
-    for tool in (runtime_info or {}).get('tools') or []:
-        tools.append(
-            {
-                'name': str(tool.get('name') or ''),
-                'description': str(tool.get('description') or '')[:2000],
-                'parameters': tool.get('parameters') or {},
-            }
-        )
-    readme = overrides.get('readme')
-    if readme is None:
-        readme = server.get('readme') or ''
-    payload: dict[str, typing.Any] = {
-        'mode': 'remote',
-        'url': clean_url,
-        'headers': headers,
-        'required_inputs': list(inputs.values()),
-        'tools': tools[:200],
-        'readme': str(readme)[: 64 * 1024],
-    }
-    timeout = extra.get('timeout')
-    if isinstance(timeout, (int, float)) and 0 < timeout <= 600:
-        payload['timeout'] = int(timeout)
-    repository = str(overrides.get('repository') or '').strip()
-    if repository:
-        payload['repository'] = repository[:300]
-    # Final guard: nothing that still looks like a credential may leave.
-    leftovers = scan_text(clean_url + '\n' + '\n'.join(headers.values()), where='config')
-    blocking = [f for f in leftovers if f['severity'] == 'block']
-    if blocking:
-        raise ShareError('The MCP configuration still contains a credential', findings=blocking)
-    return {'payload': payload, 'redactions': redactions}
 
 
 def inspect_skill_zip(package: bytes) -> dict:

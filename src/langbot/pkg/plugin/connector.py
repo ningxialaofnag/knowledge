@@ -1944,60 +1944,6 @@ class PluginRuntimeConnector(ManagedRuntimeConnector):
                     return binding
         raise ValueError(f'Plugin {component_kind} {component_name!r} was not found in this Workspace')
 
-    @usage.observe_install('mcp', 'market')
-    async def _install_mcp_from_marketplace(
-        self,
-        execution_context: ExecutionContext,
-        mcp_data: dict[str, Any],
-        task_context: taskmgr.TaskContext | None = None,
-    ):
-        """Install an MCP server from marketplace data.
-
-        Marketplace MCP records carry the runtime-ready ``mode`` and
-        ``extra_args`` directly (the same shape LangBot stores in
-        ``mcp_servers``), so they are used as-is rather than reconstructed.
-        For ``stdio`` this preserves ``command``/``args``/``env``/``box``;
-        for ``http``/``sse`` it preserves ``url``/``headers``/``timeout``/
-        ``ssereadtimeout``.
-        """
-        mode = mcp_data.get('mode') or 'stdio'
-        extra_args = mcp_data.get('extra_args') or {}
-        # The MCP transport selection was simplified to two modes: 'stdio'
-        # (local, Box-sandboxed) and 'remote' (the runtime auto-detects
-        # Streamable HTTP vs. legacy SSE from the URL). Marketplace records may
-        # still carry the older 'http'/'sse' modes — normalize them to 'remote'
-        # so the installed server shows up correctly in the two-option UI. The
-        # connection args (url/headers/timeout/ssereadtimeout) are preserved and
-        # consumed by the auto-detecting remote transport regardless.
-        if mode in ('http', 'sse'):
-            mode = 'remote'
-        # Marketplace records carry the rendered README markdown; persist it so
-        # the detail page Docs tab works offline and without a marketplace round-trip.
-        readme = mcp_data.get('readme') or ''
-        # Use __ instead of / to avoid URL routing issues with slashes
-        name = f'{mcp_data.get("author", "")}__{mcp_data.get("name", "")}'
-
-        existing = await self.ap.mcp_service.get_mcp_server_by_name(execution_context, name)
-        if existing is not None:
-            self.ap.logger.info(f'MCP server {name} already exists, skipping installation')
-            return
-
-        # Community-published MCP servers carry ``${VAR}`` placeholders instead
-        # of credentials (LANG-439). Install them disabled so nothing connects
-        # with a placeholder; the WebUI asks for the values before enabling.
-        required_inputs = mcp_data.get('required_inputs') or []
-        server_data = {
-            'name': name,
-            'enable': not required_inputs,
-            'mode': mode,
-            'extra_args': extra_args,
-            'readme': readme,
-        }
-
-        await self.ap.mcp_service.create_mcp_server(execution_context, server_data)
-
-        self.ap.logger.info(f'Installed MCP server {name} from marketplace')
-
     async def _install_skill_from_zip(
         self,
         execution_context: ExecutionContext,
@@ -2599,7 +2545,7 @@ class PluginRuntimeConnector(ManagedRuntimeConnector):
         task_context: taskmgr.TaskContext | None,
         version: str | None = None,
     ) -> tuple[bytes | None, str | None]:
-        """Return a plugin package, or install an MCP/skill and return none."""
+        """Return a plugin package, or install a skill and return none."""
 
         space_url = self.ap.instance_config.data.get('space', {}).get('url', 'https://space.langbot.app').rstrip('/')
         async with httpx.AsyncClient(
@@ -2623,31 +2569,6 @@ class PluginRuntimeConnector(ManagedRuntimeConnector):
                     task_context=task_context,
                 )
                 return package, version
-
-            mcp_status, mcp_body = await _marketplace_get(
-                client,
-                f'{space_url}/api/v1/marketplace/mcps/{plugin_author}/{plugin_name}',
-                max_bytes=_MARKETPLACE_METADATA_MAX_BYTES,
-                allow_not_found=True,
-            )
-            if mcp_status == 200:
-                usage.install_source.set('market')
-                mcp_payload = _decode_json_object(mcp_body, subject='Marketplace MCP metadata')
-                mcp_data = mcp_payload.get('data', {}).get('mcp', {})
-                if not isinstance(mcp_data, dict):
-                    raise ValueError(f'MCP {plugin_author}/{plugin_name} metadata is invalid')
-                if not mcp_data.get('mode'):
-                    raise ValueError(f'MCP {plugin_author}/{plugin_name} has no mode')
-                await self._install_mcp_from_marketplace(execution_context, mcp_data, task_context)
-                try:
-                    async with client.stream(
-                        'POST',
-                        f'{space_url}/api/v1/marketplace/mcps/{plugin_author}/{plugin_name}/install',
-                    ):
-                        pass
-                except Exception as report_err:
-                    self.ap.logger.debug(f'Failed to report MCP install: {report_err}')
-                return None, None
 
             skill_status, _skill_body = await _marketplace_get(
                 client,

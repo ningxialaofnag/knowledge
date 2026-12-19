@@ -34,7 +34,6 @@ from ..api.http.service import pipeline as pipeline_service
 from ..api.http.service import workflow as workflow_service
 from ..api.http.service import agent as agent_service
 from ..api.http.service import bot as bot_service
-from ..api.http.service import mcp as mcp_service
 from ..api.http.service import apikey as apikey_service
 from ..api.http.service import webhook as webhook_service
 from ..api.http.service import monitoring as monitoring_service
@@ -215,8 +214,6 @@ class Application:
 
     bot_service: bot_service.BotService = None
 
-    mcp_service: mcp_service.MCPService = None
-
     apikey_service: apikey_service.ApiKeyService = None
 
     webhook_service: webhook_service.WebhookService = None
@@ -328,27 +325,6 @@ class Application:
                 and getattr(self.plugin_connector, '_runtime_available', lambda: False)()
             ),
         }
-        mcp_loader = getattr(self.tool_mgr, 'mcp_tool_loader', None)
-        runtime_stats.update(
-            {
-                'mcp_sessions': len(getattr(mcp_loader, '_sessions', {})),
-                'mcp_host_tasks': len(getattr(mcp_loader, '_hosted_mcp_tasks', ())),
-                'mcp_dispatch_tasks': len(getattr(mcp_loader, '_host_dispatch_tasks', ())),
-                'mcp_projection_retirements': len(getattr(mcp_loader, '_pending_projection_retirements', ())),
-                'mcp_projection_reconcile_active': int(
-                    (
-                        projection_task := getattr(
-                            mcp_loader,
-                            '_projection_reconcile_task',
-                            None,
-                        )
-                    )
-                    is not None
-                    and not projection_task.done()
-                ),
-            }
-        )
-
         directory_stats = {}
         directory_snapshot = getattr(self.directory_projection_service, 'resource_snapshot', None)
         if callable(directory_snapshot):
@@ -886,10 +862,6 @@ class Application:
             if self.gc_maintainer is not None:
                 with contextlib.suppress(Exception):
                     await self.gc_maintainer.stop()
-            mcp_mount = getattr(self.http_ctrl, 'mcp_mount', None)
-            if mcp_mount is not None:
-                with contextlib.suppress(Exception):
-                    await mcp_mount.stop_session_manager()
             if self.scheduler_mgr is not None:
                 with contextlib.suppress(Exception):
                     await self.scheduler_mgr.shutdown(drain_timeout=10.0)

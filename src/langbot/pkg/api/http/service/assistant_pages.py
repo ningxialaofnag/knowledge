@@ -37,7 +37,7 @@ SETTINGS = {
     'alerts': 'showAlerts',
 }
 #: Pages with a list in the sidebar rather than a page of their own.
-NEEDS_ID = {'processor', 'plugin', 'mcp_server', 'skill'}
+NEEDS_ID = {'processor', 'plugin', 'skill'}
 WITH_ID = NEEDS_ID | {'bot', 'settings'}
 
 
@@ -49,7 +49,6 @@ class OpenPage(BaseModel):
         'processor',
         'extensions',
         'plugin',
-        'mcp_server',
         'skill',
         'add_extension',
         'settings',
@@ -59,7 +58,7 @@ class OpenPage(BaseModel):
         min_length=1,
         max_length=255,
         description='Which one. Processors (Agents, Chats, workflows, plugin processors) and bots: uuid. '
-        'Plugins: author/name. MCP servers and skills: name. Settings: ' + ', '.join(SETTINGS) + '.',
+        'Plugins: author/name. Skills: name. Settings: ' + ', '.join(SETTINGS) + '.',
     )
 
     @model_validator(mode='after')
@@ -83,7 +82,6 @@ class CurrentPage(BaseModel):
         'processor',
         'extensions',
         'plugin',
-        'mcp_server',
         'skill',
         'add_extension',
     ]
@@ -100,7 +98,6 @@ _KINDS = {
     'event_processor': 'plugin processor',
     'command_processor': 'command processor',
     'bot': 'bot',
-    'mcp_server': 'MCP server',
     'skill': 'skill',
     'plugin': 'plugin',
     'workflow': 'workflow',
@@ -112,7 +109,6 @@ _LISTS = {
     'bot': ('/home/bots', 'the bots page'),
     'processor': ('/home/agents', 'the processors page'),
     'plugin': ('/home/extensions', 'the list of installed extensions'),
-    'mcp_server': ('/home/mcp', 'the MCP servers page'),
     'skill': ('/home/skills', 'the skills page'),
 }
 
@@ -141,7 +137,6 @@ async def _find(ap, context, page: str, ident: str) -> tuple[str, str, dict]:
         return '/home/extensions', 'plugin', {'name': name}
     read = {
         'bot': lambda: ap.bot_service.get_bot,
-        'mcp_server': lambda: ap.mcp_service.get_mcp_server_by_name,
         'skill': lambda: ap.skill_service.get_skill,
     }[page]()
     found = await read(context, ident)

@@ -34,7 +34,6 @@ required_deps = {
     'dashscope': 'dashscope',
     'telegram': 'python-telegram-bot',
     'certifi': 'certifi',
-    'mcp': 'mcp',
     'sqlmodel': 'sqlmodel',
     'telegramify_markdown': 'telegramify-markdown',
     'slack_sdk': 'slack_sdk',

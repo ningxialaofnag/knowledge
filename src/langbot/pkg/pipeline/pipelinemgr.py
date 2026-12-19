@@ -110,14 +110,8 @@ class RuntimePipeline:
     bound_plugins: list[str] | None
     """绑定到此流水线的插件列表（格式：author/plugin_name），None表示启用所有"""
 
-    bound_mcp_servers: list[str] | None
-    """绑定到此流水线的MCP服务器列表（格式：uuid），None表示启用所有"""
-
     enable_all_plugins: bool
     """是否启用所有插件"""
-
-    enable_all_mcp_servers: bool
-    """是否启用所有MCP服务器"""
 
     execution_context: ExecutionContext
 
@@ -155,43 +149,18 @@ class RuntimePipeline:
         self.workspace_uuid = self.execution_context.workspace_uuid
         self.placement_generation = self.execution_context.placement_generation
 
-        # Extract bound plugins and MCP servers from extensions_preferences
+        # Extract bound plugins and skills from extensions_preferences
         extensions_prefs = normalize_extension_preferences(pipeline_entity.extensions_preferences)
         self.enable_all_plugins = extensions_prefs['enable_all_plugins'] is True
-        self.enable_all_mcp_servers = extensions_prefs['enable_all_mcp_servers'] is True
         self.workspace_operations = extensions_prefs.get('workspace_operations', [])
         self.allowed_platform_tools = extensions_prefs.get('allowed_platform_tools', [])
         self.allow_reminders = extensions_prefs.get('allow_reminders', True)
-        pipeline_config = pipeline_entity.config or {}
-        runner_config: dict[str, typing.Any] = {}
-        runner_id = RunnerConfigResolver.resolve_runner_id(pipeline_config)
-        if runner_id:
-            resolved = RunnerConfigResolver.resolve_runner_config(pipeline_config, runner_id)
-            if isinstance(resolved, dict):
-                runner_config = resolved
-        self.mcp_resource_attachments = runner_config.get(
-            'mcp-resources',
-            extensions_prefs['mcp_resources'],
-        )
-        self.mcp_resource_agent_read_enabled = (
-            runner_config.get(
-                'mcp-resource-agent-read-enabled',
-                extensions_prefs['mcp_resource_agent_read_enabled'],
-            )
-            is True
-        )
 
         if self.enable_all_plugins:
             # None indicates to use all available plugins
             self.bound_plugins = None
         else:
             self.bound_plugins = [f'{plugin["author"]}/{plugin["name"]}' for plugin in extensions_prefs['plugins']]
-
-        if self.enable_all_mcp_servers:
-            # None indicates to use all available MCP servers
-            self.bound_mcp_servers = None
-        else:
-            self.bound_mcp_servers = extensions_prefs['mcp_servers']
 
     async def _assert_execution_active(
         self,
@@ -244,16 +213,13 @@ class RuntimePipeline:
             if isinstance(self.persisted_config, dict):
                 object.__setattr__(query, '_raw_pipeline_config', copy.deepcopy(self.persisted_config))
             policy = await self.ap.message_policy_mgr.bind_query(query, self.pipeline_entity.config)
-            # Store bound plugins and MCP servers in query for filtering
+            # Store bound plugins in query for filtering
             query.variables['_pipeline_bound_plugins'] = self.bound_plugins
             invalidate_execution_binding_lease()
             if policy is await self.ap.message_policy_mgr.neutral_runtime():
                 # No bot policy (debug chat, pipeline.run): there is no bot plugin
                 # selection, so the Chat's plugin list keeps choosing the listeners.
                 object.__setattr__(query, '_listener_plugins', self.bound_plugins)
-            query.variables['_pipeline_bound_mcp_servers'] = self.bound_mcp_servers
-            query.variables['_pipeline_mcp_resource_attachments'] = self.mcp_resource_attachments
-            query.variables['_pipeline_mcp_resource_agent_read_enabled'] = self.mcp_resource_agent_read_enabled
             query.variables['_pipeline_workspace_operations'] = self.workspace_operations
             query.variables['_pipeline_allowed_platform_tools'] = self.allowed_platform_tools
             query.variables['_pipeline_allow_reminders'] = self.allow_reminders
@@ -265,8 +231,6 @@ class RuntimePipeline:
                 telemetry_resources.note_pipeline(
                     plugins=self.bound_plugins,
                     plugins_all=self.enable_all_plugins,
-                    mcp_servers=self.bound_mcp_servers,
-                    mcp_all=self.enable_all_mcp_servers,
                 )
             except Exception:
                 pass

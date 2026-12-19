@@ -17,7 +17,6 @@ from .errors import ToolNotFoundError
 
 if TYPE_CHECKING:
     from langbot.pkg.provider.tools.loaders import host as host_loader
-    from langbot.pkg.provider.tools.loaders import mcp as mcp_loader
     from langbot.pkg.provider.tools.loaders import native as native_loader
     from langbot.pkg.provider.tools.loaders import plugin as plugin_loader
     from langbot.pkg.provider.tools.loaders import skill_authoring as skill_authoring_loader
@@ -43,7 +42,6 @@ class ToolManager:
     native_tool_loader: native_loader.NativeToolLoader
     host_tool_loader: host_loader.HostToolLoader
     plugin_tool_loader: plugin_loader.PluginToolLoader
-    mcp_tool_loader: mcp_loader.MCPLoader
     skill_tool_loader: skill_authoring_loader.SkillToolLoader
     platform_tool_loader: typing.Any
 
@@ -136,7 +134,6 @@ class ToolManager:
     async def initialize(self):
         from langbot.pkg.provider.tools import loaders
         from langbot.pkg.provider.tools.loaders import host as host_loader
-        from langbot.pkg.provider.tools.loaders import mcp as mcp_loader
         from langbot.pkg.provider.tools.loaders import native as native_loader
         from langbot.pkg.provider.tools.loaders import plugin as plugin_loader
         from langbot.pkg.provider.tools.loaders import skill_authoring as skill_authoring_loader
@@ -152,8 +149,6 @@ class ToolManager:
 
         self.plugin_tool_loader = plugin_loader.PluginToolLoader(self.ap)
         await self.plugin_tool_loader.initialize()
-        self.mcp_tool_loader = mcp_loader.MCPLoader(self.ap)
-        await self.mcp_tool_loader.initialize()
         self.skill_tool_loader = skill_authoring_loader.SkillToolLoader(self.ap)
         await self.skill_tool_loader.initialize()
         from langbot.pkg.provider.tools.loaders import platform as platform_loader
@@ -165,9 +160,7 @@ class ToolManager:
         self,
         context: TenantContext,
         bound_plugins: list[str] | None = None,
-        bound_mcp_servers: list[str] | None = None,
         include_skill_authoring: bool = False,
-        include_mcp_resource_tools: bool = True,
     ) -> list[resource_tool.LLMTool]:
         host_context = self._host_context(context)
         context = host_context.execution_context
@@ -181,13 +174,6 @@ class ToolManager:
         if include_skill_authoring:
             all_functions.extend(await self.skill_tool_loader.get_tools(sandbox_available=sandbox_available))
         all_functions.extend(await self.plugin_tool_loader.get_tools(bound_plugins))
-        all_functions.extend(
-            await self.mcp_tool_loader.get_tools(
-                context,
-                bound_mcp_servers,
-                include_resource_tools=include_mcp_resource_tools,
-            )
-        )
         platform_loader = getattr(self, 'platform_tool_loader', None)
         if platform_loader is not None:
             all_functions.extend(await platform_loader.get_tools(host_context))
@@ -198,9 +184,7 @@ class ToolManager:
         self,
         context: TenantContext,
         bound_plugins: list[str] | None = None,
-        bound_mcp_servers: list[str] | None = None,
         include_skill_authoring: bool = False,
-        include_mcp_resource_tools: bool = False,
     ) -> list[dict[str, typing.Any]]:
         host_context = self._host_context(context)
         context = host_context.execution_context
@@ -232,14 +216,6 @@ class ToolManager:
             )
         catalog.extend(await self.plugin_tool_loader.get_tool_catalog(bound_plugins))
 
-        if self.mcp_tool_loader:
-            for item in await self.mcp_tool_loader.get_tool_catalog(
-                context,
-                bound_mcp_servers,
-                include_resource_tools=include_mcp_resource_tools,
-            ):
-                catalog.append(item)
-
         platform_loader = getattr(self, 'platform_tool_loader', None)
         if platform_loader is not None:
             catalog.extend(await platform_loader.get_tool_catalog(host_context))
@@ -250,9 +226,7 @@ class ToolManager:
         self,
         context: TenantContext,
         bound_plugins: list[str] | None = None,
-        bound_mcp_servers: list[str] | None = None,
         include_skill_authoring: bool = True,
-        include_mcp_resource_tools: bool = False,
     ) -> list[dict[str, typing.Any]]:
         """Return scoped tools with one unambiguous implementation per name.
 
@@ -264,9 +238,7 @@ class ToolManager:
         catalog = await self.get_tool_catalog(
             context,
             bound_plugins,
-            bound_mcp_servers,
             include_skill_authoring=include_skill_authoring,
-            include_mcp_resource_tools=include_mcp_resource_tools,
         )
         tools_by_name: dict[str, list[dict[str, typing.Any]]] = {}
         for item in catalog:
@@ -393,7 +365,7 @@ class ToolManager:
             if tool:
                 return tool
 
-        return await self.mcp_tool_loader.get_tool(context, name)
+        return None
 
     async def get_tool_schema(
         self,
@@ -467,8 +439,6 @@ class ToolManager:
             if not source_id:
                 return None
             return await self.plugin_tool_loader.get_tool(name, source_id=source_id)
-        if source == 'mcp':
-            return await self.mcp_tool_loader.get_tool(context, name, source_id=source_id)
         if source == 'platform':
             platform_loader = getattr(self, 'platform_tool_loader', None)
             if platform_loader is None:
@@ -642,7 +612,7 @@ class ToolManager:
     ) -> None:
         """Report one tool invocation as its own step of the execution chain.
 
-        Every tool call a Run makes - sandbox, skill, plugin or MCP - is the
+        Every tool call a Run makes - sandbox, skill, plugin or host - is the
         observable action of that Run, so the chain shows it under the step that
         issued it instead of collapsing the Run into a single opaque node.
 
@@ -719,15 +689,6 @@ class ToolManager:
                 telemetry_source = 'plugin'
                 uses_source_id = True
                 exists = await loader.has_tool(name, source_id=source_id)
-            elif source == 'mcp':
-                loader = self.mcp_tool_loader
-                telemetry_source = 'mcp'
-                uses_source_id = True
-                exists = await loader.has_tool(
-                    execution_context,
-                    name,
-                    source_id=source_id,
-                )
             elif source == 'platform':
                 loader = getattr(self, 'platform_tool_loader', None)
                 if loader is None:
@@ -744,13 +705,6 @@ class ToolManager:
                 query.variables['_skill_execution_available'] = sandbox_available
 
             async def invoke_selected_tool() -> typing.Any:
-                if source == 'mcp':
-                    return await loader.invoke_tool(
-                        name,
-                        parameters,
-                        query,
-                        source_id=source_id,
-                    )
                 if source == 'platform':
                     return await loader.invoke_tool(name, parameters, query)
                 if uses_source_id:
@@ -793,14 +747,6 @@ class ToolManager:
                 query=query,
                 invoke=lambda: self.plugin_tool_loader.invoke_tool(name, parameters, query),
             )
-        if await self.mcp_tool_loader.has_tool(execution_context, name):
-            return await self._invoke_tool_with_monitoring(
-                source='mcp',
-                name=name,
-                parameters=parameters,
-                query=query,
-                invoke=lambda: self.mcp_tool_loader.invoke_tool(name, parameters, query),
-            )
         if await self.skill_tool_loader.has_tool(name, sandbox_available=sandbox_available):
             variables = getattr(query, 'variables', None)
             if isinstance(variables, dict):
@@ -825,7 +771,6 @@ class ToolManager:
         await self.native_tool_loader.shutdown()
         await self.host_tool_loader.shutdown()
         await self.plugin_tool_loader.shutdown()
-        await self.mcp_tool_loader.shutdown()
         await self.skill_tool_loader.shutdown()
         platform_loader = getattr(self, 'platform_tool_loader', None)
         if platform_loader is not None:

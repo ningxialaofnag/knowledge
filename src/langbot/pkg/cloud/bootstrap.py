@@ -145,8 +145,6 @@ class VerifiedCloudDeployment:
         ):
             supported = ', '.join(str(item) for item in sorted(SUPPORTED_PGVECTOR_DIMENSIONS))
             raise CloudBootstrapError(f'Cloud pgvector allowed_dimensions must be a non-empty subset of: {supported}')
-        if config.get('mcp', {}).get('stdio', {}).get('enabled', True) is not False:
-            raise CloudBootstrapError('Cloud runtime requires mcp.stdio.enabled=false')
         plugin_worker = config.get('plugin', {}).get('worker', {})
         if plugin_worker.get('require_hard_limits') is not True:
             raise CloudBootstrapError('Cloud Runtime requires plugin.worker.require_hard_limits=true')

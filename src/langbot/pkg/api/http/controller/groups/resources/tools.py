@@ -16,7 +16,6 @@ class ToolsRouterGroup(group.RouterGroup):
     ) -> list[dict] | None:
         pipeline_uuid = quart.request.args.get('pipeline_uuid') or quart.request.args.get('pipeline_id')
         bound_plugins: list[str] | None = None
-        bound_mcp_servers: list[str] | None = None
 
         if pipeline_uuid:
             pipeline = await self.ap.pipeline_service.get_pipeline(
@@ -29,13 +28,10 @@ class ToolsRouterGroup(group.RouterGroup):
             extensions_prefs = normalize_extension_preferences(pipeline.get('extensions_preferences'))
             if not extensions_prefs['enable_all_plugins']:
                 bound_plugins = [f'{plugin["author"]}/{plugin["name"]}' for plugin in extensions_prefs['plugins']]
-            if not extensions_prefs['enable_all_mcp_servers']:
-                bound_mcp_servers = extensions_prefs['mcp_servers']
 
         return await self.ap.tool_mgr.get_resolved_tool_catalog(
             request_context,
             bound_plugins,
-            bound_mcp_servers,
             include_skill_authoring=True,
         )
 
