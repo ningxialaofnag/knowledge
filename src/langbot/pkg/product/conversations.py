@@ -41,6 +41,14 @@ def _iso(value: datetime.datetime | None) -> str | None:
     return value.astimezone(datetime.timezone.utc).isoformat()
 
 
+def _epoch(value: datetime.datetime | None) -> int | None:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=datetime.timezone.utc)
+    return int(value.timestamp())
+
+
 def _title(value: Any) -> str:
     return str(value or '').strip().replace('\n', ' ').replace('\r', ' ')[:MAX_TITLE_LENGTH]
 
@@ -63,6 +71,9 @@ class ProductConversationStore:
                 meta = json.loads(row.meta_json)
             except json.JSONDecodeError:
                 meta = None
+        channel = row.source
+        if isinstance(meta, dict) and meta.get('legacy_channel'):
+            channel = str(meta['legacy_channel'])
         return {
             'id': row.uuid,
             'uuid': row.uuid,
@@ -70,16 +81,21 @@ class ProductConversationStore:
             'title': row.title,
             'kind': row.kind,
             'source': row.source,
+            # 旧 /api/chat/sessions 用 channel 做渠道标签与 console/probe 隐藏；
+            # 新产品新会话的 channel 与 source 相同，旧会话保留原渠道名。
+            'channel': channel,
             'agent_uuid': row.agent_uuid,
             'model_uuid': row.model_uuid,
             'material_sid': row.material_sid,
             'legacy': bool(row.legacy),
             'read_only': bool(row.read_only),
             'archived': bool(row.archived),
-            'created_at': _iso(row.created_at),
-            'updated_at': _iso(row.updated_at),
-            # 旧 /api/chat/sessions 契约字段；新页面仍可用 updated_at。
-            'updated': _iso(row.updated_at),
+            # 旧前端按 epoch 秒渲染日期；额外提供 ISO 字段给新页面。
+            'created_at': _epoch(row.created_at),
+            'updated_at': _epoch(row.updated_at),
+            'updated': _epoch(row.updated_at),
+            'created_at_iso': _iso(row.created_at),
+            'updated_at_iso': _iso(row.updated_at),
             'meta': meta,
         }
 
@@ -238,6 +254,11 @@ class ProductConversationStore:
         return self._serialize(await self._row(workspace_uuid, conversation_uuid))
 
     async def touch(self, workspace_uuid: str, conversation_uuid: str, *, title: str | None = None) -> None:
+        row = await self._row(workspace_uuid, conversation_uuid)
+        if row is None:
+            return
+        if row.read_only:
+            raise ProductConversationError('会话为只读，不能修改')
         values: dict[str, Any] = {'updated_at': _utcnow()}
         if title:
             values['title'] = _title(title)
@@ -308,11 +329,7 @@ class ProductConversationStore:
             if tool_calls is None:
                 tool_calls = full.get('toolCalls')
             created_iso = _iso(row.created_at)
-            created_epoch = (
-                int(row.created_at.replace(tzinfo=datetime.timezone.utc).timestamp())
-                if row.created_at
-                else None
-            )
+            created_epoch = _epoch(row.created_at)
             out.append(
                 {
                     'id': row.transcript_id,
@@ -324,8 +341,9 @@ class ProductConversationStore:
                     'attachments': attachment_refs or [],
                     'run_id': row.run_id,
                     'runner_id': row.runner_id,
-                    'created_at': created_iso,
                     # 旧前端契约：created_at 为 epoch 秒，另给 ISO 字段。
+                    'created_at': created_epoch,
+                    'created_at_iso': created_iso,
                     'created': created_epoch,
                     'tokens': full.get('tokens'),
                     'tool_calls': tool_calls,
@@ -351,6 +369,9 @@ class ProductConversationStore:
 
         from ..agent.runner.transcript_store import TranscriptStore
 
+        row = await self._row(workspace_uuid, conversation_uuid)
+        if row is not None and row.read_only:
+            raise ProductConversationError('会话为只读，不能写入消息')
         store = TranscriptStore(self.ap.persistence_mgr.get_db_engine())
         await store.append_transcript(
             transcript_id=str(uuid.uuid4()),

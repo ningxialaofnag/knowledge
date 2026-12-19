@@ -545,6 +545,34 @@ class ProductFileService:
                     return dict(item)
         return None
 
+    def find_any_by_slot(
+        self,
+        name: str,
+        sha256: str,
+        *,
+        conversation_id: str | None = None,
+        role: str = "input",
+    ) -> dict[str, Any] | None:
+        """同 ``find_by_slot``，但把 superseded 历史也算上。
+
+        旧数据迁移重跑时同一槽位可能已有多个版本；应复用旧记录而不是再追加
+        一条新记录。正常上传仍用 active-only 的 ``find_by_slot``。
+        """
+        path_value = f"artifact://{self._safe_name(name)}"
+        with self._guard(exclusive=False):
+            matches = [
+                item
+                for item in self._load()
+                if item.get("path") == path_value
+                and item.get("conversation_id") == conversation_id
+                and item.get("role") == role
+                and item.get("sha256") == sha256
+            ]
+        if not matches:
+            return None
+        active = next((item for item in matches if not item.get("superseded_by")), None)
+        return dict(active if active is not None else matches[0])
+
     def list(
         self,
         conversation_id: str | None = None,

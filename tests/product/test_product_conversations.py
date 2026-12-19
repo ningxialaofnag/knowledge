@@ -112,6 +112,29 @@ async def test_read_only_conversation_rejects_update(store):
     )
     with pytest.raises(ProductConversationError):
         await store.update('ws-1', conversation['uuid'], title='不允许')
+    with pytest.raises(ProductConversationError):
+        await store.touch('ws-1', conversation['uuid'], title='不允许')
+    with pytest.raises(ProductConversationError):
+        await store.append_message(
+            'ws-1', conversation['uuid'], role='user', content='不允许写入'
+        )
+
+
+async def test_session_and_message_keep_old_frontend_timestamp_and_channel_contract(store):
+    conversation = await store.ensure('ws-1', kind='chat', meta={'legacy_channel': 'console'})
+    assert conversation['channel'] == 'console'
+    assert isinstance(conversation['created_at'], int)
+    assert isinstance(conversation['updated_at'], int)
+    assert conversation['updated'] == conversation['updated_at']
+    assert conversation['created_at_iso'].startswith('20')
+
+    plain = await store.ensure('ws-1', kind='chat')
+    assert plain['channel'] == 'web'
+    await store.append_message('ws-1', plain['uuid'], role='user', content='你好')
+    messages = await store.list_messages('ws-1', plain['uuid'])
+    assert isinstance(messages[0]['created_at'], int)
+    assert messages[0]['created_at'] == messages[0]['created']
+    assert messages[0]['created_at_iso'].startswith('20')
 
 
 async def test_ensure_recovers_from_concurrent_insert_conflict():

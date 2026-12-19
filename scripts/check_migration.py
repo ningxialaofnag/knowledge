@@ -13,6 +13,7 @@ import json
 import os
 import sqlite3
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -61,6 +62,7 @@ def _load_snapshot(
     dict[str, dict[str, Any]],
     dict[str, list[dict[str, Any]]],
     list[dict[str, Any]],
+    dict[str, list[dict[str, Any]]],
 ]:
     connection = sqlite3.connect(f'file:{snapshot}?mode=ro', uri=True)
     connection.row_factory = sqlite3.Row
@@ -70,13 +72,50 @@ def _load_snapshot(
         for row in connection.execute('SELECT * FROM messages ORDER BY session_id, seq, id'):
             messages.setdefault(str(row['session_id']), []).append(dict(row))
         attachments = [dict(row) for row in connection.execute('SELECT * FROM attachments')]
+        summaries: dict[str, list[dict[str, Any]]] = {}
+        for row in connection.execute('SELECT * FROM summaries ORDER BY to_seq, id'):
+            summaries.setdefault(str(row['session_id']), []).append(
+                {
+                    'from_seq': row['from_seq'],
+                    'to_seq': row['to_seq'],
+                    'summary': row['summary'],
+                    'created_at': row['created_at'],
+                }
+            )
     finally:
         connection.close()
-    return {str(item['id']): item for item in sessions}, messages, attachments
+    return {str(item['id']): item for item in sessions}, messages, attachments, summaries
 
 
-def _check_sessions(product_db: Path, snapshot: Path, service, failures: list[dict[str, Any]]) -> dict[str, Any]:
-    sessions, messages, attachments = _load_snapshot(snapshot)
+def _resolve_legacy_file(legacy_root: Path, raw_path: str) -> Path | None:
+    if not raw_path:
+        return None
+    candidates = [Path(raw_path)]
+    base = os.path.basename(raw_path)
+    if base:
+        for directory in (
+            legacy_root / 'data' / 'agent' / 'im_inbox',
+            legacy_root / 'data' / 'agent' / 'attachments',
+        ):
+            candidates.append(directory / base)
+    for candidate in candidates:
+        try:
+            if candidate.is_file():
+                return candidate.resolve()
+        except OSError:
+            continue
+    return None
+
+
+def _check_sessions(
+    product_db: Path,
+    snapshot: Path,
+    service,
+    legacy_root: Path,
+    sessions_report: dict[str, Any],
+    failures: list[dict[str, Any]],
+) -> dict[str, Any]:
+    sessions, messages, attachments, summaries = _load_snapshot(snapshot)
     connection = sqlite3.connect(f'file:{product_db}?mode=ro', uri=True)
     connection.row_factory = sqlite3.Row
     try:
@@ -88,7 +127,8 @@ def _check_sessions(product_db: Path, snapshot: Path, service, failures: list[di
         }
         transcripts: dict[str, list[dict[str, Any]]] = {}
         for row in connection.execute(
-            'SELECT transcript_id, conversation_id, seq, role, item_type, content, attachment_refs_json '
+            'SELECT transcript_id, conversation_id, seq, role, item_type, content, content_json, '
+            'attachment_refs_json '
             'FROM transcript ORDER BY conversation_id, seq, id'
         ):
             transcripts.setdefault(str(row['conversation_id']), []).append(dict(row))
@@ -104,6 +144,22 @@ def _check_sessions(product_db: Path, snapshot: Path, service, failures: list[di
     artifacts_ok = 0
     artifacts_failed = 0
     summaries_declared = 0
+    summaries_mismatched = 0
+    content_json_mismatched = 0
+    report_failures = sessions_report.get('failures') or []
+    failure_keys = {
+        (str(item.get('conversation_id') or ''), str(item.get('name') or ''))
+        for item in report_failures
+        if item.get('reason') == 'attachment_missing'
+    }
+    for item in report_failures:
+        if item.get('reason') != 'attachment_missing':
+            failures.append(
+                {
+                    'reason': 'unexpected_session_migration_failure',
+                    'detail': item,
+                }
+            )
     for sid, old_session in sessions.items():
         conversation = conversations.get(sid)
         if conversation is None or not conversation.get('legacy') or not conversation.get('read_only'):
@@ -114,7 +170,11 @@ def _check_sessions(product_db: Path, snapshot: Path, service, failures: list[di
             mismatch_sessions += 1
             failures.append({'session_id': sid, 'reason': 'material_sid_mismatch'})
         meta = json.loads(conversation.get('meta_json') or '{}')
-        summaries_declared += len(meta.get('legacy_summaries') or [])
+        declared_summaries = meta.get('legacy_summaries') or []
+        summaries_declared += len(declared_summaries)
+        if declared_summaries != summaries.get(sid, []):
+            summaries_mismatched += 1
+            failures.append({'session_id': sid, 'reason': 'legacy_summaries_mismatch'})
         old_messages = messages.get(sid, [])
         new_messages = transcripts.get(sid, [])
         if len(old_messages) != len(new_messages):
@@ -146,6 +206,30 @@ def _check_sessions(product_db: Path, snapshot: Path, service, failures: list[di
                     }
                 )
                 break
+            try:
+                full_content = json.loads(new_message.get('content_json') or '{}')
+            except json.JSONDecodeError:
+                full_content = {}
+            old_tool_calls = None
+            if old_message.get('tool_calls'):
+                try:
+                    old_tool_calls = json.loads(old_message['tool_calls'])
+                except json.JSONDecodeError:
+                    old_tool_calls = old_message['tool_calls']
+            if (
+                full_content.get('role') != role
+                or full_content.get('content') != (old_message.get('content') or '')
+                or full_content.get('tokens') != int(old_message.get('tokens') or 0)
+                or (old_tool_calls is not None and full_content.get('tool_calls') != old_tool_calls)
+            ):
+                content_json_mismatched += 1
+                failures.append(
+                    {
+                        'session_id': sid,
+                        'seq': int(old_message.get('seq')),
+                        'reason': 'content_json_full_content_mismatch',
+                    }
+                )
             refs = json.loads(new_message.get('attachment_refs_json') or '[]')
             for ref in refs:
                 if not isinstance(ref, dict):
@@ -155,6 +239,14 @@ def _check_sessions(product_db: Path, snapshot: Path, service, failures: list[di
                 if not artifact_id:
                     if ref.get('missing'):
                         attachment_missing += 1
+                        if (sid, str(ref.get('name') or '')) not in failure_keys:
+                            failures.append(
+                                {
+                                    'session_id': sid,
+                                    'name': str(ref.get('name') or ''),
+                                    'reason': 'missing_attachment_not_reported',
+                                }
+                            )
                     else:
                         artifacts_failed += 1
                         failures.append({'session_id': sid, 'reason': 'attachment_without_artifact_id'})
@@ -176,6 +268,41 @@ def _check_sessions(product_db: Path, snapshot: Path, service, failures: list[di
                         failures.append({'session_id': sid, 'reason': 'attachment_sha_mismatch'})
                     else:
                         artifacts_ok += 1
+
+    resolved_attachments = 0
+    declared_missing_attachments = 0
+    for row in attachments:
+        session_id = str(row.get('session_id') or '')
+        name = str(row.get('name') or '')
+        resolved = _resolve_legacy_file(legacy_root, str(row.get('path') or ''))
+        if resolved is None:
+            declared_missing_attachments += 1
+            if (session_id, name) not in failure_keys:
+                failures.append(
+                    {
+                        'session_id': session_id,
+                        'name': name,
+                        'reason': 'unreported_missing_attachment_row',
+                    }
+                )
+            continue
+        digest = _sha256_file(resolved)
+        record = service.find_any_by_slot(
+            name,
+            digest,
+            conversation_id=session_id,
+            role='attachment',
+        )
+        if record is None:
+            failures.append(
+                {
+                    'session_id': session_id,
+                    'name': name,
+                    'reason': 'attachment_table_row_not_imported',
+                }
+            )
+        else:
+            resolved_attachments += 1
     return {
         'old_sessions': len(sessions),
         'old_messages': sum(len(items) for items in messages.values()),
@@ -188,6 +315,10 @@ def _check_sessions(product_db: Path, snapshot: Path, service, failures: list[di
         'mismatch_messages': mismatch_messages,
         'roles': role_counts,
         'legacy_summary_records_in_meta': summaries_declared,
+        'legacy_summaries_mismatched': summaries_mismatched,
+        'content_json_mismatched': content_json_mismatched,
+        'attachments_table_resolved': resolved_attachments,
+        'attachments_table_missing_declared': declared_missing_attachments,
         'attachment_refs': attachment_refs,
         'attachment_refs_missing': attachment_missing,
         'attachment_artifacts_ok': artifacts_ok,
@@ -297,15 +428,14 @@ def _check_materials(
     old_root = legacy_root / 'data' / 'agent_materials'
     new_root = product_root / 'materials'
     old_indexes = sorted(old_root.glob('*/index.json'))
-    new_indexes = sorted(new_root.glob('*/index.json'))
     old_sids = {path.parent.name for path in old_indexes}
-    new_sids = {path.parent.name for path in new_indexes}
-    if old_sids != new_sids:
+    new_sids = {path.parent.name for path in new_root.glob('*/index.json')}
+    missing_old = sorted(old_sids - new_sids)
+    if missing_old:
         failures.append(
             {
                 'reason': 'material_index_set_mismatch',
-                'old': sorted(old_sids),
-                'new': sorted(new_sids),
+                'missing_old': missing_old,
             }
         )
     sources = 0
@@ -314,7 +444,11 @@ def _check_materials(
     for index_path in old_indexes:
         sid = index_path.parent.name
         old_payload = _read_json(index_path)
-        new_payload = _read_json(new_root / sid / 'index.json')
+        new_index = new_root / sid / 'index.json'
+        if not new_index.is_file():
+            failures.append({'conversation_id': sid, 'reason': 'material_index_missing'})
+            continue
+        new_payload = _read_json(new_index)
         old_items = old_payload.get('items') if isinstance(old_payload, dict) else []
         new_items = new_payload.get('items') if isinstance(new_payload, dict) else []
         if not isinstance(old_items, list):
@@ -337,6 +471,10 @@ def _check_materials(
         failures.append({'reason': 'old_material_directory_changed'})
     if report.get('old_unchanged') is not True:
         failures.append({'reason': 'migration_report_old_unchanged_is_false'})
+    if report.get('mismatches'):
+        failures.append({'reason': 'materials_report_has_mismatches', 'detail': report['mismatches']})
+    if report.get('ok') is not True:
+        failures.append({'reason': 'materials_migration_report_not_ok'})
     return {
         'source_items': sources,
         'migrated_items': migrated,
@@ -366,10 +504,53 @@ def main(argv: list[str] | None = None) -> int:
         env = dict(os.environ)
         env['KB_PROFILE'] = 'prod'
         service = ProductFileService(root=product_root, env=env)
-        result['checks']['sessions'] = _check_sessions(product_db, snapshot, service, failures)
+        result['checks']['sessions'] = _check_sessions(
+            product_db,
+            snapshot,
+            service,
+            legacy_root,
+            sessions_report,
+            failures,
+        )
         result['checks']['materials'] = _check_materials(
             legacy_root, product_root, service, failures, materials_report
         )
+        files_path = product_root / 'product_files' / 'index.json'
+        if files_path.is_file():
+            files_payload = _read_json(files_path)
+            files = files_payload.get('files') if isinstance(files_payload, dict) else []
+            if not isinstance(files, list):
+                files = []
+            slots = Counter(
+                (
+                    str(item.get('conversation_id') or ''),
+                    str(item.get('role') or ''),
+                    str(item.get('path') or ''),
+                    str(item.get('sha256') or ''),
+                )
+                for item in files
+                if isinstance(item, dict) and item.get('role') in {'attachment', 'material'}
+            )
+            duplicates = {key: count for key, count in slots.items() if count > 1}
+            result['checks']['product_files'] = {
+                'records': len(files),
+                'migration_records': sum(slots.values()),
+                'duplicate_slots': len(duplicates),
+            }
+            for key, count in list(duplicates.items())[:20]:
+                failures.append(
+                    {
+                        'reason': 'duplicate_migration_artifact_records',
+                        'count': count,
+                        'conversation_id': key[0],
+                        'role': key[1],
+                        'name': key[2],
+                    }
+                )
+        result['migration_failures'] = {
+            'sessions': sessions_report.get('failures') or [],
+            'materials': materials_report.get('failures') or [],
+        }
         result['reports'] = {
             'sessions': {
                 'source_counts': sessions_report.get('source_counts'),
@@ -416,6 +597,14 @@ def main(argv: list[str] | None = None) -> int:
         )
         for failure in failures[:20]:
             print(' -', json.dumps(failure, ensure_ascii=False)[:300])
+        migration_failures = result.get('migration_failures') or {}
+        for kind in ('sessions', 'materials'):
+            items = migration_failures.get(kind) or []
+            if not items:
+                continue
+            print(f'迁移失败清单[{kind}] {len(items)} 项:')
+            for item in items[:20]:
+                print('  -', json.dumps(item, ensure_ascii=False)[:300])
     return 0 if result['ok'] else 1
 
 

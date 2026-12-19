@@ -143,10 +143,39 @@ def test_materials_migration_copies_bytes_text_and_archive(tmp_path):
     assert archive_index['items'][0]['text_path'].startswith(str(product))
     assert Path(archive_index['items'][0]['text_path']).read_text(encoding='utf-8') == archive_text
 
+    files_before_rerun = len(service.list())
     second = module._migrate_materials(legacy, product)
     assert second['ok'] is True
     assert second['old_unchanged'] is True
     assert module._file_manifest(legacy / 'data' / 'agent_materials') == legacy_manifest_before
+    assert len(service.list()) == files_before_rerun
+
+
+def test_legacy_attachment_importer_rerun_reuses_existing_artifacts(tmp_path):
+    module = _load_script('migrate_legacy')
+    legacy = tmp_path / 'legacy'
+    inbox = legacy / 'data' / 'agent' / 'im_inbox'
+    inbox.mkdir(parents=True)
+    (inbox / 'a.docx').write_bytes(b'v1')
+    (inbox / 'b.docx').write_bytes(b'v2')
+    product = tmp_path / 'product'
+    service = ProductFileService(root=product, env={**os.environ, 'KB_PROFILE': 'prod'})
+    raw_items = [
+        {'name': '测试.docx', 'kind': 'file', 'path': '/old/a.docx', 'size': 2},
+        {'name': '测试.docx', 'kind': 'file', 'path': '/old/b.docx', 'size': 2},
+    ]
+    first = module._LegacyAttachmentImporter(service, legacy)
+    refs_first = first.refs('s1', raw_items)
+    assert first.imported == 2
+    assert len(service.list()) == 2
+
+    second = module._LegacyAttachmentImporter(service, legacy)
+    refs_second = second.refs('s1', raw_items)
+    assert second.imported == 0
+    assert len(service.list()) == 2
+    assert [item['artifact_id'] for item in refs_second] == [
+        item['artifact_id'] for item in refs_first
+    ]
 
 
 def test_legacy_helpers_truncate_source_and_find_recovered_attachment(tmp_path):
@@ -221,8 +250,6 @@ async def test_upload_stores_bytes_and_indexes_material(tmp_path, monkeypatch):
 
     monkeypatch.setattr(kb_materials, 'BASE_DIR', str(tmp_path / 'materials'))
     service = _service(tmp_path)
-    service.conversations.legacy = None
-    service.conversations.ensure = _ensure_new
     result = await service.upload_attachment(
         session_id=None,
         filename='汇报.txt',
@@ -233,26 +260,110 @@ async def test_upload_stores_bytes_and_indexes_material(tmp_path, monkeypatch):
     assert attachment['artifact_id'].startswith('art_')
     assert attachment['material_added'] is True
     assert attachment['product_artifact_only'] is True
+    draft_sid = str(result['draft_material_sid'])
+    assert result['session'] is None
+    assert draft_sid
+    assert attachment['draft_material_sid'] == draft_sid
     assert service.read_file(attachment['artifact_id'])[1] == '汇报正文\n第二段'.encode()
     index = json.loads(
-        (tmp_path / 'materials' / 'conv-1' / 'index.json').read_text(encoding='utf-8')
+        (tmp_path / 'materials' / draft_sid / 'index.json').read_text(encoding='utf-8')
     )
     assert index['items'][0]['artifact_id'] == attachment['artifact_id']
     assert index['items'][0]['chunks'] == ['汇报正文\n第二段']
 
+    # 首条消息建会话后把草稿资料搬到正式会话，草稿目录清空。
+    await service._adopt_draft_materials(
+        {'uuid': 'conv-1', 'material_sid': 'conv-1'}, [attachment]
+    )
+    target = json.loads(
+        (tmp_path / 'materials' / 'conv-1' / 'index.json').read_text(encoding='utf-8')
+    )
+    assert [item['name'] for item in target['items']] == ['汇报.txt']
+    draft = json.loads(
+        (tmp_path / 'materials' / draft_sid / 'index.json').read_text(encoding='utf-8')
+    )
+    assert draft['items'] == []
 
-async def _ensure_new(workspace_uuid, conversation_uuid=None, **kwargs):
-    return {
-        'id': 'conv-1',
-        'uuid': 'conv-1',
-        'workspace_uuid': workspace_uuid,
-        'title': kwargs.get('title') or '新对话',
-        'kind': 'chat',
-        'source': 'web',
-        'material_sid': 'conv-1',
-        'legacy': False,
-        'read_only': False,
-    }
+
+class _RecordingConversations:
+    def __init__(self) -> None:
+        self.rows: dict[str, dict] = {}
+        self.ensure_calls: list[str | None] = []
+
+    async def get(self, workspace_uuid, conversation_uuid):
+        del workspace_uuid
+        return self.rows.get(conversation_uuid)
+
+    async def ensure(self, workspace_uuid, conversation_uuid=None, **kwargs):
+        self.ensure_calls.append(conversation_uuid)
+        row = {
+            'id': conversation_uuid,
+            'uuid': conversation_uuid,
+            'workspace_uuid': workspace_uuid,
+            'title': kwargs.get('title') or '新对话',
+            'kind': 'chat',
+            'source': 'web',
+            'material_sid': conversation_uuid,
+            'legacy': False,
+            'read_only': False,
+        }
+        self.rows[str(conversation_uuid)] = row
+        return row
+
+    async def touch(self, workspace_uuid, conversation_uuid, *, title=None):
+        del workspace_uuid, conversation_uuid, title
+
+
+async def test_upload_binds_client_session_id_instead_of_creating_orphan(tmp_path, monkeypatch):
+    from kb_core import materials as kb_materials
+
+    monkeypatch.setattr(kb_materials, 'BASE_DIR', str(tmp_path / 'materials'))
+    conversations = _RecordingConversations()
+    service = ProductWebChatService(
+        SimpleNamespace(workspace_service=_Workspace()),
+        router=ProductRouter(),
+        conversations=conversations,
+    )
+    service._file_service = ProductFileService(root=tmp_path / 'langbot-data')
+    result = await service.upload_attachment(
+        session_id='client-chosen',
+        filename='资料.txt',
+        data='正文'.encode(),
+        mime_type='text/plain',
+    )
+    assert conversations.ensure_calls == ['client-chosen']
+    assert result['session']['uuid'] == 'client-chosen'
+    assert (tmp_path / 'materials' / 'client-chosen' / 'index.json').is_file()
+
+
+async def test_upload_rejects_large_image_that_agent_cannot_read(tmp_path, monkeypatch):
+    from kb_core import materials as kb_materials
+
+    monkeypatch.setattr(kb_materials, 'BASE_DIR', str(tmp_path / 'materials'))
+    service = _service(tmp_path)
+    with pytest.raises(ProductChatError, match='10MB'):
+        await service.upload_attachment(
+            session_id=None,
+            filename='big.png',
+            data=b'x' * (10 * 1024 * 1024 + 1),
+            mime_type='image/png',
+        )
+
+
+def test_attachment_notice_mentions_product_only_upload():
+    notice = ProductWebChatService._attachment_notice(
+        [
+            {'name': '图片.png', 'product_artifact_only': True, 'material_added': False},
+            {'name': '文档.docx', 'product_artifact_only': True, 'material_added': True},
+            {'name': '附件.pdf', 'product_artifact_only': False},
+        ]
+    )
+    assert '图片.png' in notice
+    assert '文档.docx' not in notice
+    assert '附件.pdf' not in notice
+    assert ProductWebChatService._attachment_notice(
+        [{'name': '文档.docx', 'material_added': True}]
+    ) == ''
 
 
 async def test_chat_runner_uses_agent_artifact_and_skips_product_only():

@@ -126,6 +126,29 @@ def _data_manifest(root: Path) -> dict:
     }
 
 
+def _product_file_count(product: Path) -> int:
+    path = product / 'product_files' / 'index.json'
+    if not path.is_file():
+        return 0
+    payload = json.loads(path.read_text(encoding='utf-8'))
+    files = payload.get('files') if isinstance(payload, dict) else []
+    return len(files) if isinstance(files, list) else 0
+
+
+def _sse_events(body: str) -> list[dict]:
+    events = []
+    for line in body.splitlines():
+        if not line.startswith('data: '):
+            continue
+        try:
+            item = json.loads(line[6:])
+        except json.JSONDecodeError:
+            continue
+        if isinstance(item, dict):
+            events.append(item)
+    return events
+
+
 async def run(base: Path) -> dict:
     legacy = base / 'legacy'
     product = base / 'product'
@@ -151,11 +174,13 @@ async def run(base: Path) -> dict:
         ['sessions', '--legacy-root', str(legacy), '--product-data-root', str(product), '--json'],
         env,
     )
+    files_after_sessions_1 = _product_file_count(product)
     sessions_2 = _run_script(
         'migrate_legacy.py',
         ['sessions', '--legacy-root', str(legacy), '--product-data-root', str(product), '--json'],
         env,
     )
+    files_after_sessions_2 = _product_file_count(product)
     checks['sessions_source_counts'] = sessions_1.get('source_counts') == {
         'sessions': 247,
         'messages': 1577,
@@ -170,7 +195,9 @@ async def run(base: Path) -> dict:
     checks['sessions_idempotent'] = (
         sessions_2.get('imported', {}).get('sessions_created') == 0
         and sessions_2.get('imported', {}).get('messages_created') == 0
+        and sessions_2.get('imported', {}).get('attachments') == 0
         and sessions_2.get('product_counts') == sessions_1.get('product_counts')
+        and files_after_sessions_1 == files_after_sessions_2
     )
     checks['sessions_missing_attachment_reported'] = any(
         item.get('reason') == 'attachment_missing' for item in sessions_1.get('failures', [])
@@ -192,11 +219,13 @@ async def run(base: Path) -> dict:
         ['materials', '--legacy-root', str(legacy), '--product-data-root', str(product), '--json'],
         env,
     )
+    files_after_materials_1 = _product_file_count(product)
     materials_2 = _run_script(
         'migrate_legacy.py',
         ['materials', '--legacy-root', str(legacy), '--product-data-root', str(product), '--json'],
         env,
     )
+    files_after_materials_2 = _product_file_count(product)
     checks['materials_counts'] = materials_1.get('items') == {
         'source': 7,
         'new': 7,
@@ -209,6 +238,7 @@ async def run(base: Path) -> dict:
     checks['materials_no_mismatch'] = (
         materials_1.get('failures') == [] and materials_1.get('mismatches') == []
     )
+    checks['materials_rerun_index_stable'] = files_after_materials_1 == files_after_materials_2
     result['materials_1'] = {
         'items': materials_1.get('items'),
         'old_unchanged': materials_1.get('old_unchanged'),
@@ -432,6 +462,64 @@ async def run(base: Path) -> dict:
         else:
             checks['new_history_attachment_downloadable'] = False
             checks['new_history_attachment_same_id'] = False
+
+        # 旧前端流程：还没会话就上传（不带 session_id），首条消息建会话后
+        # 资料必须搬到新会话，不能生成孤儿会话或让资料区缺文件。
+        with sqlite3.connect(f'file:{product / "langbot.db"}?mode=ro', uri=True) as conn:
+            conversation_count_before_draft = conn.execute(
+                'select count(*) from product_conversations'
+            ).fetchone()[0]
+        draft_upload = await client.post(
+            '/api/chat/upload',
+            files={'file': FileStorage(stream=io.BytesIO(docx_data), filename='旧前端草稿.docx')},
+        )
+        draft_body = await draft_upload.get_json()
+        draft_attachment = draft_body.get('attachment') or {}
+        checks['old_frontend_upload_without_session'] = bool(
+            draft_upload.status_code == 200
+            and draft_body.get('ok') is True
+            and draft_body.get('session') is None
+            and draft_attachment.get('draft_material_sid')
+        )
+        draft_stream = await client.post(
+            '/api/chat/stream',
+            json={
+                'text': '只回复一个字：好',
+                'attachments': [draft_attachment] if draft_attachment else [],
+            },
+        )
+        draft_stream_body = (await draft_stream.get_data()).decode('utf-8')
+        draft_events = _sse_events(draft_stream_body)
+        draft_session_id = ''
+        for event in draft_events:
+            if event.get('type') == 'session':
+                draft_session_id = str(event.get('session_id') or '')
+                break
+        checks['old_frontend_stream_ok'] = bool(
+            draft_stream.status_code == 200
+            and draft_session_id
+            and any(
+                event.get('type') == 'run_end' and event.get('status') == 'completed'
+                for event in draft_events
+            )
+        )
+        draft_index = product / 'materials' / draft_session_id / 'index.json'
+        checks['old_frontend_draft_material_adopted'] = bool(
+            draft_session_id
+            and draft_index.is_file()
+            and any(
+                item.get('name') == '旧前端草稿.docx'
+                for item in (json.loads(draft_index.read_text(encoding='utf-8')).get('items') or [])
+            )
+        )
+        with sqlite3.connect(f'file:{product / "langbot.db"}?mode=ro', uri=True) as conn:
+            conversation_count_after_draft = conn.execute(
+                'select count(*) from product_conversations'
+            ).fetchone()[0]
+        checks['old_frontend_no_orphan_session'] = (
+            conversation_count_after_draft == conversation_count_before_draft + 1
+        )
+        result['draft_session_id'] = draft_session_id
 
         # 生成文件：真实 Host 工具写 KB_OUTPUT_DIR → 登记 artifact + 持久化字节。
         loader = HostToolLoader(ap)

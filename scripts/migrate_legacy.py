@@ -400,13 +400,23 @@ def _migrate_one_material(
         )
         return None
 
-    rec = service.put_bytes(
+    digest = hashlib.sha256(data).hexdigest()
+    existed = service.find_any_by_slot(
         name,
-        data,
+        digest,
         conversation_id=conversation_id,
         role='material',
-        mime_type=mime,
     )
+    if existed is not None and existed.get('content_ref'):
+        rec = existed
+    else:
+        rec = service.put_bytes(
+            name,
+            data,
+            conversation_id=conversation_id,
+            role='material',
+            mime_type=mime,
+        )
     new_item = dict(item)
     new_item.pop('path', None)
     new_item['artifact_id'] = rec['artifact_id']
@@ -475,15 +485,25 @@ def _migrate_materials(legacy_root: Path, product_root: Path) -> dict[str, Any]:
                 failures.append({'conversation_id': sid, 'name': '', 'reason': 'invalid_item'})
                 continue
             source_items += 1
-            converted = _migrate_one_material(
-                service,
-                item,
-                conversation_id=sid,
-                new_text_path=None,
-                failures=failures,
-                mismatches=mismatches,
-                old_root=old_root,
-            )
+            try:
+                converted = _migrate_one_material(
+                    service,
+                    item,
+                    conversation_id=sid,
+                    new_text_path=None,
+                    failures=failures,
+                    mismatches=mismatches,
+                    old_root=old_root,
+                )
+            except Exception as exc:  # noqa: BLE001 - 单项资料失败不终止整批
+                failures.append(
+                    {
+                        'conversation_id': sid,
+                        'name': str(item.get('name') or ''),
+                        'reason': f'material_import_failed:{type(exc).__name__}',
+                    }
+                )
+                continue
             if converted is None:
                 continue
             migrated.append(converted)
@@ -512,15 +532,25 @@ def _migrate_materials(legacy_root: Path, product_root: Path) -> dict[str, Any]:
                     continue
                 source_items += 1
                 aid = str(item.get('id') or item.get('artifact_id') or 'item')
-                converted = _migrate_one_material(
-                    service,
-                    item,
-                    conversation_id='archive',
-                    new_text_path=new_texts / f'{aid}.txt',
-                    failures=failures,
-                    mismatches=mismatches,
-                    old_root=old_root,
-                )
+                try:
+                    converted = _migrate_one_material(
+                        service,
+                        item,
+                        conversation_id='archive',
+                        new_text_path=new_texts / f'{aid}.txt',
+                        failures=failures,
+                        mismatches=mismatches,
+                        old_root=old_root,
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    failures.append(
+                        {
+                            'conversation_id': 'archive',
+                            'name': str(item.get('name') or ''),
+                            'reason': f'material_import_failed:{type(exc).__name__}',
+                        }
+                    )
+                    continue
                 if converted is None:
                     continue
                 migrated_archive.append(converted)
@@ -638,31 +668,55 @@ class _LegacyAttachmentImporter:
             key = (conversation_id, str(resolved))
             cached = self.cache.get(key)
             if cached is None:
-                data = resolved.read_bytes()
-                digest = hashlib.sha256(data).hexdigest()
-                existed = self.service.find_by_slot(
-                    name,
-                    digest,
-                    conversation_id=conversation_id,
-                    role='attachment',
-                )
-                rec = self.service.put_bytes(
-                    name,
-                    data,
-                    conversation_id=conversation_id,
-                    role='attachment',
-                    mime_type=mimetypes.guess_type(name)[0] or None,
-                )
-                cached = {
-                    'artifact_id': rec['artifact_id'],
-                    'name': name,
-                    'kind': kind,
-                    'size': len(data),
-                    'mime_type': rec.get('mime_type') or '',
-                    'sha256': rec.get('sha256') or '',
-                }
+                try:
+                    data = resolved.read_bytes()
+                    digest = hashlib.sha256(data).hexdigest()
+                    existed = self.service.find_any_by_slot(
+                        name,
+                        digest,
+                        conversation_id=conversation_id,
+                        role='attachment',
+                    )
+                    if existed is None or not existed.get('content_ref'):
+                        rec = self.service.put_bytes(
+                            name,
+                            data,
+                            conversation_id=conversation_id,
+                            role='attachment',
+                            mime_type=mimetypes.guess_type(name)[0] or None,
+                        )
+                        created = True
+                    else:
+                        rec = existed
+                        created = False
+                    cached = {
+                        'artifact_id': rec['artifact_id'],
+                        'name': name,
+                        'kind': kind,
+                        'size': len(data),
+                        'mime_type': rec.get('mime_type') or '',
+                        'sha256': rec.get('sha256') or '',
+                    }
+                except Exception as exc:  # noqa: BLE001 - 单个附件失败不终止整批迁移
+                    out.append(
+                        {
+                            'artifact_id': '',
+                            'name': name,
+                            'kind': kind,
+                            'size': size,
+                            'missing': True,
+                        }
+                    )
+                    self.failures.append(
+                        {
+                            'conversation_id': conversation_id,
+                            'name': name,
+                            'reason': f'attachment_import_failed:{type(exc).__name__}',
+                        }
+                    )
+                    continue
                 self.cache[key] = cached
-                if existed is None and cached['artifact_id'] not in self.cached_artifacts:
+                if created and cached['artifact_id'] not in self.cached_artifacts:
                     self.cached_artifacts.add(cached['artifact_id'])
                     self.imported += 1
             out.append(dict(cached))

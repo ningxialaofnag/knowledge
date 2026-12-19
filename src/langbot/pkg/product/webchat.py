@@ -843,22 +843,40 @@ class ProductWebChatService:
         allowed = set(kb_materials.ALLOWED_EXT) | IMAGE_EXTENSIONS | {'.doc', '.ppt', '.xls'}
         if ext not in allowed:
             raise ProductChatError(f'不支持的文件类型 {ext or "（无扩展名）"}')
+        parseable = ext in (set(kb_materials.TEXT_EXT) | set(kb_materials.DOC_EXT))
+        if not parseable and len(data) > 10 * 1024 * 1024:
+            raise ProductChatError(
+                '超过 10MB 的图片/旧 Office 附件暂不能交给模型，请压缩或转换后再上传'
+            )
 
         execution = await self._execution_context()
+        session_value = str(session_id or '').strip() or None
         conversation = None
-        if session_id:
-            conversation = await self.conversations.get(execution.workspace_uuid, session_id)
-        if conversation is None:
-            conversation = await self.conversations.ensure(
-                execution.workspace_uuid,
-                kind='chat',
-                source='web',
-                title=name,
-            )
-        if conversation.get('read_only'):
+        draft_material_sid = ''
+        if session_value:
+            if len(session_value) > 255:
+                raise ProductConversationError('会话 id 过长')
+            conversation = await self.conversations.get(execution.workspace_uuid, session_value)
+            if conversation is None:
+                # 客户端已选了会话 id 就沿用；不能另建一个 UUID，避免前端后续
+                # 用同一 id 聊天时资料留在孤儿会话。
+                conversation = await self.conversations.ensure(
+                    execution.workspace_uuid,
+                    session_value,
+                    kind='chat',
+                    source='web',
+                    title=name,
+                )
+        else:
+            # 仿旧前端：还没建会话时先挂草稿，首条消息建会话后由
+            # _adopt_draft_materials 搬过去，不产生垃圾会话。
+            draft_material_sid = 'draft-' + uuid.uuid4().hex[:16]
+        if conversation is not None and conversation.get('read_only'):
             raise ProductConversationError('旧版会话为只读，不能上传资料')
 
-        parseable = ext in (set(kb_materials.TEXT_EXT) | set(kb_materials.DOC_EXT))
+        if conversation is None and not parseable:
+            # 草稿阶段没有会话可承载资料；图片/旧 Office 仍可走 Agent 附件通道。
+            draft_material_sid = ''
         text = ''
         if parseable:
             text = await asyncio.to_thread(_extract_upload_text, data, ext)
@@ -867,10 +885,11 @@ class ProductWebChatService:
 
         file_service = self.file_service()
         digest = hashlib.sha256(data).hexdigest()
+        record_conversation_id = str(conversation['uuid']) if conversation is not None else None
         existing = file_service.find_by_slot(
             name,
             digest,
-            conversation_id=str(conversation['uuid']),
+            conversation_id=record_conversation_id,
             role='input',
         )
         agent_artifact_id = ''
@@ -883,7 +902,7 @@ class ProductWebChatService:
             record = file_service.put_bytes(
                 name,
                 data,
-                conversation_id=str(conversation['uuid']),
+                conversation_id=record_conversation_id,
                 role='input',
                 mime_type=mime_type or None,
                 artifact_id=agent_artifact_id or None,
@@ -901,7 +920,10 @@ class ProductWebChatService:
         material_item = None
         material_added = False
         if text:
-            material_sid = str(conversation.get('material_sid') or conversation['uuid'])
+            if conversation is not None:
+                material_sid = str(conversation.get('material_sid') or conversation['uuid'])
+            else:
+                material_sid = draft_material_sid
             try:
                 material_item = await asyncio.to_thread(
                     kb_materials.add_file,
@@ -929,14 +951,49 @@ class ProductWebChatService:
             attachment['agent_artifact_id'] = agent_artifact_id
         else:
             attachment['product_artifact_only'] = True
+        if draft_material_sid:
+            attachment['draft_material_sid'] = draft_material_sid
         return {
             'attachment': attachment,
             'material': material_item,
             'session': conversation,
+            'draft_material_sid': draft_material_sid or None,
         }
 
     def read_file(self, artifact_id: str) -> tuple[dict[str, Any], bytes]:
         return self.file_service().read_bytes(artifact_id)
+
+    @staticmethod
+    def _attachment_notice(attachments: list[dict[str, Any]] | None) -> str:
+        names: list[str] = []
+        for item in attachments or []:
+            if not isinstance(item, dict):
+                continue
+            if item.get('product_artifact_only') and not item.get('material_added'):
+                name = str(item.get('name') or '附件').strip()
+                if name and name not in names:
+                    names.append(name)
+        if not names:
+            return ''
+        return '用户本轮上传了以下附件（已保存，可下载；未解析出可加入资料区的文本）：' + '、'.join(names[:10])
+
+    async def _adopt_draft_materials(
+        self,
+        conversation: dict[str, Any],
+        attachments: list[dict[str, Any]],
+    ) -> None:
+        drafts = [
+            str(item.get('draft_material_sid') or '').strip()
+            for item in attachments
+            if isinstance(item, dict) and str(item.get('draft_material_sid') or '').strip()
+        ]
+        if not drafts:
+            return
+        from kb_core import materials as kb_materials
+
+        target = str(conversation.get('material_sid') or conversation['uuid'])
+        for draft in dict.fromkeys(drafts):
+            await asyncio.to_thread(kb_materials.move, draft, target)
 
     @staticmethod
     def _guess_upload_mime(name: str) -> str:
@@ -986,6 +1043,9 @@ class ProductWebChatService:
                 conversation['uuid'],
                 title=conversation.get('title') if conversation.get('title') != '新对话' else stripped[:30],
             )
+
+        if attachments:
+            await self._adopt_draft_materials(conversation, attachments)
 
         if route['kind'] == 'chat' and str(model_uuid or '').strip():
             await self.apply_session_model(
@@ -1048,7 +1108,13 @@ class ProductWebChatService:
                 except Exception as exc:  # noqa: BLE001 - 资料上下文失败不阻断对话
                     logger.warning('读取会话资料上下文失败：%s', exc)
                 prompt_extra = '\n\n'.join(
-                    part for part in (str(skill_context.get('text') or '').strip(), material_block) if part
+                    part
+                    for part in (
+                        str(skill_context.get('text') or '').strip(),
+                        material_block,
+                        self._attachment_notice(attachments),
+                    )
+                    if part
                 )
                 request = {
                     'context': await self._request_context(workspace_uuid=execution.workspace_uuid),
