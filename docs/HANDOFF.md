@@ -1,5 +1,21 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-19 14:15**（运行版本 0.0.109）　｜　写单原因：用户确认 v1.2 为最终施工依据；已制定严格施工计划并进入第 0 步；方案不再等评审
+更新时间：**2026-12-19 14:25**（运行版本 0.0.109）　｜　写单原因：第 0 步 V0A 通过，下一步第 1 步基线封存
+
+## 2026-12-19 14:25 第 0 步 V0A 通过：原生 Agent 同进程最小原型
+
+- 触发：用户确认 v1.2 最终版并按计划执行；第 0 步作为硬门先跑。
+- 配置：独立工作区 `/vol2/@appdata/trim.knowledgehub/kb-next-step0`（有独立 git 历史，不是产品仓库）；Python 3.12.16；局部 `.venv` 装 `langbot-plugin==0.7.36`；按 `requirements-step0.txt` 可重装。
+- 结果：`tools/smoke_native_core.py --no-plugin-runtime --real` **PASS V0A**，5 组测试全过：
+  - `core`：真实 `AgentLoop`/`LangBotModelAdapter`/`LangBotToolExecutor`；2 次模型 turn、1 次进程内 `kb_search`、历史与工具结果顺序正确。
+  - `context_budget`：真实 `ContextCompactor` 产生 summary；当前用户与工具结果保留（第 6 步接真实 tokenizer）。
+  - `cancel`：task 取消后 0 工具调用、1 模型调用，无成功结束。
+  - `concurrency`：两独立会话并发完成，文本无串线。
+  - `real_model`：真实 DeepSeek `deepseek-v4-flash`，2 次模型调用、1 次 `kb_search`、给出真实答案；key 只在进程内从旧加密配置解密，无回显、无落盘证据。
+- 守卫证据：`RunnerAPIProxy` 实例化 0、`WebSocketConnection` 初始化 0、`Popen` 0；8765/8766/8767 连接 0、被禁连接 0；唯一本地连接是策略代理 `127.0.0.1:42347`（DeepSeek 出站）；`rag-stack/data` 写入 0（只读旧模型配置）。
+- 关键发现：导入 `pkg.agent_core` 会传递加载 `langbot_plugin.runtime.*` 模块（只是模块加载，不是 RPC）；`AgentLoop` 流式更新是跨 turn 累积快照，第 7 步映射旧 SSE 时必须转为增量（详见 `HOST-API-MAP.md`）。
+- 产物：`kb-next-step0/docs/GATE-0.md`、`docs/HOST-API-MAP.md`、`evidence/step-0/report.json`、`evidence/step-0/run.log`；证据报告内含 PID/版本/commit/事件/快照/usage。
+- 边界：第 0 步是原型，未接 Host 账本、历史分页、附件/Box、真实 tokenizer；这些在第 6 步 G2 验证；未创建 `kb-next`，未改现网。
+- 下一步：进入第 1 步（基线、路由、cron/worker 清单）；产品仓库仍在第 2 步创建。
 
 ## 2026-12-19 14:15 方案/手册 v1.2 转为施工依据；严格计划落盘，启动第 0 步
 
