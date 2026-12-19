@@ -111,6 +111,150 @@ def test_duplicate_registration_is_idempotent(tmp_path):
     assert changed["sha256"] == hashlib.sha256(b"# changed\n").hexdigest()
     assert len(service.list(conversation_id="c1", role="output")) == 2
     assert service.get(first["artifact_id"]) is not None
+    # 只有同槽位（path+role+conversation）的旧记录被取代，其他槽位不受影响。
+    assert "superseded_by" not in service.get(other_conv["artifact_id"])
+    assert "superseded_by" not in service.get(other_role["artifact_id"])
+
+
+def test_inplace_overwrite_supersedes_previous_record(tmp_path):
+    """验收 M-1：doc_add_image 就地覆盖 doc_write 的同一 docx 后旧记录必须标为 superseded。"""
+    docx = _write(tmp_path / "outputs" / "report.docx", b"v1-docx-bytes")
+    service = _service(tmp_path)
+
+    first = service.put_path(docx, conversation_id="conv-1", role="output")
+    _write(docx, b"v2-docx-bytes-with-image")
+    second = service.put_path(docx, conversation_id="conv-1", role="output")
+
+    assert second["artifact_id"] != first["artifact_id"]
+    assert second["path"] == first["path"]
+    assert second["size"] == docx.stat().st_size
+    assert second["sha256"] == hashlib.sha256(b"v2-docx-bytes-with-image").hexdigest()
+    assert "superseded_by" not in second
+
+    stale = service.get(first["artifact_id"])
+    assert stale is not None
+    assert stale["superseded_by"] == second["artifact_id"]
+    assert stale["superseded_at"] == second["created_at"]
+    assert datetime.fromisoformat(stale["superseded_at"].replace("Z", "+00:00")).tzinfo is not None
+    # 旧记录的元数据保持登记时快照，便于追溯；磁盘当前内容由新 active 记录描述。
+    assert stale["size"] == len(b"v1-docx-bytes")
+    assert stale["sha256"] == hashlib.sha256(b"v1-docx-bytes").hexdigest()
+
+    # list/get 仍能查到所有记录（含 superseded），status 区分总数与 active 数。
+    rows = service.list(conversation_id="conv-1", role="output")
+    assert [row["artifact_id"] for row in rows] == [first["artifact_id"], second["artifact_id"]]
+    assert service.get(second["artifact_id"]) == second
+    status = service.status()
+    assert status["count"] == 2
+    assert status["active"] == 1
+
+    # 重新打开索引后 superseded 标记仍在。
+    reopened = _service(tmp_path)
+    assert reopened.get(first["artifact_id"])["superseded_by"] == second["artifact_id"]
+    assert reopened.status()["active"] == 1
+
+
+def test_three_overwrites_form_chain_and_keep_history(tmp_path):
+    target = _write(tmp_path / "outputs" / "chain.txt", b"v1")
+    service = _service(tmp_path)
+
+    r1 = service.put_path(target, conversation_id="c", role="output")
+    _write(target, b"v2")
+    r2 = service.put_path(target, conversation_id="c", role="output")
+    r1_after_r2 = service.get(r1["artifact_id"])
+    _write(target, b"v3")
+    r3 = service.put_path(target, conversation_id="c", role="output")
+
+    r1_now = service.get(r1["artifact_id"])
+    r2_now = service.get(r2["artifact_id"])
+    assert r1_now["superseded_by"] == r2["artifact_id"]
+    assert r2_now["superseded_by"] == r3["artifact_id"]
+    assert "superseded_by" not in r3
+    # 旧记录的后继链不被覆盖：r1 仍指向 r2，且 superseded_at 保持当时时间。
+    assert r1_now["superseded_by"] != r3["artifact_id"]
+    assert r1_now["superseded_at"] == r1_after_r2["superseded_at"]
+
+    rows = service.list(conversation_id="c", role="output")
+    assert [row["artifact_id"] for row in rows] == [r1["artifact_id"], r2["artifact_id"], r3["artifact_id"]]
+    assert {row["sha256"] for row in rows} == {hashlib.sha256(v).hexdigest() for v in (b"v1", b"v2", b"v3")}
+    status = service.status()
+    assert status["count"] == 3
+    assert status["active"] == 1
+
+
+def test_same_content_repeat_is_idempotent_and_rollback_creates_new_record(tmp_path):
+    target = _write(tmp_path / "outputs" / "rollback.txt", b"AAA")
+    service = _service(tmp_path)
+
+    a1 = service.put_path(target, conversation_id="c")
+    assert service.put_path(target, conversation_id="c") == a1
+    _write(target, b"BBB")
+    b = service.put_path(target, conversation_id="c")
+    assert b["artifact_id"] != a1["artifact_id"]
+
+    # 内容回退到旧内容：不得返回已 superseded 的 a1，而是生成新记录并续链。
+    _write(target, b"AAA")
+    a2 = service.put_path(target, conversation_id="c")
+    assert a2["artifact_id"] != a1["artifact_id"]
+    assert a2["artifact_id"] != b["artifact_id"]
+    assert a2["sha256"] == hashlib.sha256(b"AAA").hexdigest()
+    assert service.get(a1["artifact_id"])["superseded_by"] == b["artifact_id"]
+    assert service.get(b["artifact_id"])["superseded_by"] == a2["artifact_id"]
+    assert "superseded_by" not in service.get(a2["artifact_id"])
+
+    # 回退后的内容重复登记幂等返回当前新记录。
+    assert service.put_path(target, conversation_id="c") == a2
+    assert len(service.list(conversation_id="c")) == 3
+    assert service.status()["active"] == 1
+
+
+def test_concurrent_in_place_overwrites_keep_single_active_chain(tmp_path):
+    target = tmp_path / "outputs" / "concurrent-overwrite.txt"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    service = _service(tmp_path)
+    barrier = threading.Barrier(8)
+    write_lock = threading.Lock()
+
+    def worker(index: int) -> dict:
+        barrier.wait()
+        payload = f"version-{index}".encode()
+        with write_lock:
+            target.write_bytes(payload)
+        return service.put_path(target, conversation_id="c", role="output")
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(worker, range(8)))
+
+    # 并发写后追加一个确定不同的新版本，保证至少有两条历史记录。
+    _write(target, b"sentinel-final")
+    final = service.put_path(target, conversation_id="c", role="output")
+
+    rows = service.list(conversation_id="c", role="output")
+    assert 2 <= len(rows) <= 9
+    assert len({row["artifact_id"] for row in rows}) == len(rows)
+    by_id = {row["artifact_id"]: row for row in rows}
+    assert {result["artifact_id"] for result in results} <= set(by_id)
+    active_rows = [row for row in rows if not row.get("superseded_by")]
+    assert active_rows == [final]
+
+    # 所有记录串成一条链：head 无前驱，每个节点的后继存在且最终走到 active。
+    chain = {row["artifact_id"]: row["superseded_by"] for row in rows if row.get("superseded_by")}
+    assert len(chain) == len(rows) - 1
+    heads = [row_id for row_id in by_id if row_id not in set(chain.values())]
+    assert heads == [rows[0]["artifact_id"]]
+    visited = set()
+    cursor = heads[0]
+    while cursor in chain:
+        assert cursor not in visited
+        visited.add(cursor)
+        assert chain[cursor] in by_id
+        cursor = chain[cursor]
+    assert cursor == final["artifact_id"]
+    assert visited | {cursor} == set(by_id)
+    status = service.status()
+    assert status["ready"] is True
+    assert status["count"] == len(rows)
+    assert status["active"] == 1
 
 
 def test_list_filters_limit_and_offset(tmp_path):
@@ -238,6 +382,7 @@ def test_status_reports_root_index_and_count(tmp_path):
     assert status["index_path"] == str(service.root / "product_files" / INDEX_FILENAME)
     assert status["index_exists"] is False
     assert status["count"] == 0
+    assert status["active"] == 0
     assert status["storage"] == "metadata-only"
     assert status["version"] == 1
 
@@ -246,6 +391,7 @@ def test_status_reports_root_index_and_count(tmp_path):
     assert after["ready"] is True
     assert after["index_exists"] is True
     assert after["count"] == 1
+    assert after["active"] == 1
 
 
 def test_corrupt_index_fails_loudly_and_status_reports_not_ready(tmp_path):

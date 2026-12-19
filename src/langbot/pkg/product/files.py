@@ -1,5 +1,16 @@
 """产品层文件产物登记：第 5 步的最小前置实现，第 14 步由 ArtifactService 持久化字节。
 
+登记语义（t5 / 验收 M-1 收口）：
+- 以 ``(path, role, conversation_id)`` 作为一个“文件槽位”；每个槽位同一时刻只有一条
+  未 superseded 的 active 记录（当前版本）；
+- 同一槽位内容变化（``sha256``/``size`` 不同）时，``put_path`` 追加一条新记录，并把该槽位
+  原有的 active 记录标记为 ``superseded_by=<新 artifact_id>``、``superseded_at=<UTC 时间>``；
+  已被 superseded 的旧记录不再改动，形成 A→B→C 的历史链，不覆盖历史；
+- 幂等判定只匹配 active（未 superseded）且 path/role/conversation/sha256/size 全等的记录；
+  内容回退到旧版本时生成新记录，不会重新激活或返回旧的 superseded 记录；
+- ``get``/``list`` 返回所有记录（含 superseded），调用方用 ``superseded_by`` 区分当前与历史；
+- ``status()["count"]`` 仍是总记录数（兼容旧口径），另给 ``status()["active"]`` 表示当前版本数。
+
 边界（第 5 步）：
 - 只做元数据登记，不复制、不改写文件字节；``path`` 保留原始绝对路径供第 14 步迁移；
 - 不依赖数据库；索引是 ``<root>/product_files/index.json``，写入走临时文件 + ``os.replace``；
@@ -10,8 +21,13 @@
 
 与第 14 步的衔接：
 - ``put_path`` 生成的记录含 ``id/artifact_id/name/path/size/sha256/mime_type/role/
-  conversation_id/created_at``；第 14 步的 ``ArtifactService`` 可按 ``path`` 读取字节、
-  用 ``sha256``/``size`` 校验后创建 Artifact，并在 ``product_file_refs`` 中回填新 ID；
+  conversation_id/created_at``（历史记录另有 ``superseded_by/superseded_at``）；第 14 步的
+  ``ArtifactService`` 应在登记的同时把字节写入内容寻址存储，并把真实 Artifact ID 回填到
+  ``product_file_refs``/索引；回填或替换 ``artifact_id`` 时须同步 ``superseded_by`` 引用，
+  或保留“旧 ID → 新 Artifact ID”的映射，避免历史链断裂；
+- 本步只存元数据：旧版本被就地覆盖后，其原始字节可能已不在磁盘。若需保留历史版本字节，
+  必须在每次 ``put_path`` 时即持久化（ArtifactService 负责），不能事后按 ``path`` 补读；
+  只迁移 active 记录时可按 ``path`` 读字节并用 ``sha256``/``size`` 校验后再创建 Artifact；
 - 本模块不启动任何 HTTP/服务，不调用旧 8766/MCP。
 """
 
@@ -220,7 +236,8 @@ class ProductFileService:
     ) -> dict[str, Any] | None:
         for item in files:
             if (
-                item.get("path") == path
+                not item.get("superseded_by")
+                and item.get("path") == path
                 and item.get("conversation_id") == conversation_id
                 and item.get("role") == role
                 and item.get("sha256") == sha256
@@ -228,6 +245,31 @@ class ProductFileService:
             ):
                 return item
         return None
+
+    @staticmethod
+    def _supersede_active(
+        files: list[dict[str, Any]],
+        *,
+        path: str,
+        conversation_id: str | None,
+        role: str,
+        successor_id: str,
+        when: str,
+    ) -> list[str]:
+        """把同一槽位仍为 active 的旧记录标记为 superseded；已 superseded 的记录不动。"""
+        marked: list[str] = []
+        for item in files:
+            if item.get("superseded_by"):
+                continue
+            if (
+                item.get("path") == path
+                and item.get("conversation_id") == conversation_id
+                and item.get("role") == role
+            ):
+                item["superseded_by"] = successor_id
+                item["superseded_at"] = when
+                marked.append(str(item.get("artifact_id")))
+        return marked
 
     @staticmethod
     def _new_artifact_id(files: list[dict[str, Any]]) -> str:
@@ -245,7 +287,11 @@ class ProductFileService:
         role: str = "output",
         mime_type: str | None = None,
     ) -> dict[str, Any]:
-        """登记一个已存在的文件产物，返回元数据记录（不复制字节）。"""
+        """登记一个已存在的文件产物，返回当前 active 记录（不复制字节）。
+
+        同槽位内容未变且存在 active 记录时幂等返回该记录；内容变化时追加新记录，
+        并把该槽位原 active 记录标记为 superseded（见模块 docstring）。
+        """
         source = Path(path).expanduser()
         try:
             resolved = source.resolve(strict=True)
@@ -277,6 +323,15 @@ class ProductFileService:
             if existing is not None:
                 return dict(existing)
             artifact_id = self._new_artifact_id(files)
+            now = _utc_now()
+            self._supersede_active(
+                files,
+                path=path_value,
+                conversation_id=conversation_value,
+                role=role_value,
+                successor_id=artifact_id,
+                when=now,
+            )
             record = {
                 "id": artifact_id,
                 "artifact_id": artifact_id,
@@ -287,7 +342,7 @@ class ProductFileService:
                 "mime_type": mime,
                 "role": role_value,
                 "conversation_id": conversation_value,
-                "created_at": _utc_now(),
+                "created_at": now,
             }
             files.append(record)
             self._store(files)
@@ -295,7 +350,7 @@ class ProductFileService:
 
     # ------------------------------------------------------------------ 查询
     def get(self, file_id: str) -> dict[str, Any] | None:
-        """按 ``id`` 或 ``artifact_id`` 查询；不存在返回 ``None``。"""
+        """按 ``id`` 或 ``artifact_id`` 查询（含 superseded 记录）；不存在返回 ``None``。"""
         if not isinstance(file_id, str) or not file_id:
             return None
         with self._guard(exclusive=False):
@@ -311,7 +366,7 @@ class ProductFileService:
         limit: int | None = None,
         offset: int = 0,
     ) -> list[dict[str, Any]]:
-        """按登记顺序列出记录，可按会话/角色过滤，支持 limit/offset。"""
+        """按登记顺序列出记录（含 superseded），可按会话/角色过滤，支持 limit/offset。"""
         if limit is not None and int(limit) < 0:
             raise ValueError("limit 不能为负")
         if offset and int(offset) < 0:
@@ -330,15 +385,21 @@ class ProductFileService:
         return rows[start : start + int(limit)]
 
     def status(self) -> dict[str, Any]:
-        """服务状态：根目录、索引路径、记录数；索引损坏时 ready=false。"""
+        """服务状态：根目录、索引路径、记录数；索引损坏时 ready=false。
+
+        ``count`` 保持总记录数（含 superseded，兼容旧口径）；``active`` 为未 superseded 数。
+        """
         with self._guard(exclusive=False):
             exists = self._index_path.exists()
             count = 0
+            active = 0
             ready = True
             index_error = None
             if exists:
                 try:
-                    count = len(self._load())
+                    files = self._load()
+                    count = len(files)
+                    active = sum(1 for item in files if not item.get("superseded_by"))
                 except ProductFileError as e:
                     ready = False
                     index_error = str(e)
@@ -348,6 +409,7 @@ class ProductFileService:
             "index_path": str(self._index_path),
             "index_exists": exists,
             "count": count,
+            "active": active,
             "storage": "metadata-only",
             "version": INDEX_VERSION,
         }
