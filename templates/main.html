@@ -2981,7 +2981,7 @@ function setSec(k,expand){
   const t=SET_SECS.filter(x=>x[0]===k)[0]||SET_SECS[0];
   const ps=$('pageSub'); if(ps)ps.textContent=t[1];
   const ca=$('contentArea'); if(ca)ca.scrollTop=0;
-  setTopbarTucked(false); TOPBAR_LAST_Y=0;
+  setTopbarTucked(false);
   /* 采集设置第一次点开才去读接口，没点过就不占带宽 */
   if(k==='collect'){ if(!EXT_EDIT)extLoad(true); else if(!EXT_BOUND)extBindOnce(); }
   /* 目录同步同理：点开才读，没挂过也不占带宽 */
@@ -2990,7 +2990,8 @@ function setSec(k,expand){
 
 const $=id=>document.getElementById(id);
 /* 顶栏进退场：向下滚收进顶部，向上滚回来；切换页面时强制回到显示态。 */
-let TOPBAR_TUCKED=false, TOPBAR_LAST_Y=0;
+let TOPBAR_TUCKED=false;
+const TOPBAR_SCROLL_LAST=new WeakMap();
 function setTopbarTucked(v){
   v=!!v;
   const main=document.querySelector('.main');
@@ -3002,17 +3003,20 @@ function setTopbarTucked(v){
   main.classList.toggle('chrome-tucked',v);
   if(tb)tb.inert=v;
 }
-function syncTopbarScroll(){
-  const c=$('contentArea'); if(!c)return;
-  const y=c.scrollTop||0;
+function syncTopbarScroll(e){
+  const t=e&&e.target;
+  if(!t||t.nodeType!==1||!t.closest||!t.closest('#contentArea'))return;
+  const y=t.scrollTop||0;
+  const last=TOPBAR_SCROLL_LAST.get(t)||0;
   if(y<=12){setTopbarTucked(false);}
-  else if(y>TOPBAR_LAST_Y+6 && y>72){setTopbarTucked(true);}
-  else if(y<TOPBAR_LAST_Y-6){setTopbarTucked(false);}
-  TOPBAR_LAST_Y=y;
+  else if(y>last+6 && y>72){setTopbarTucked(true);}
+  else if(y<last-6){setTopbarTucked(false);}
+  TOPBAR_SCROLL_LAST.set(t,y);
 }
 (function(){
   const c=$('contentArea');
-  if(c)c.addEventListener('scroll',syncTopbarScroll,{passive:true});
+  /* 捕获阶段：总览正文、对话消息、知识页正文等内层滚动都算内容滚动 */
+  if(c)c.addEventListener('scroll',syncTopbarScroll,{passive:true,capture:true});
 })();
 // 挂载点自适应：/ 、/kb/ 、/app/trim.knowledgehub/ 都能用（2026-12-06）
 const KB_BASE=(function(){const p=location.pathname;const i=p.lastIndexOf('/');return i<=0?'':p.slice(0,i);})();
@@ -3116,7 +3120,7 @@ function go(id,el){
   setConvSub(id==='conv');
   if(id!=='graph')graphPause();
   syncGraphPoll();  $('contentArea').scrollTop=0;
-  setTopbarTucked(false); TOPBAR_LAST_Y=0;
+  setTopbarTucked(false);
   if(id==='docs')fsEnsure();
   if(id==='search')setTimeout(()=>{const q=$('q');if(q){q.focus({preventScroll:true});if(q.value)q.select();}},90);
   if(id==='extlib'){const f=$('extlibFrame');if(f&&f.src.indexOf('extlib')<0)f.src='extlib?embed=1';}

@@ -147,6 +147,8 @@ def main() -> int:
         pg.wait_for_timeout(200)
 
         # ---------- P6 续修：顶栏随滚动退场；对话记录二级菜单可开可收 ----------
+        pg.click('.side .nav-item[data-page="dash"]')
+        pg.wait_for_timeout(800)
         pg.evaluate("() => { const c=document.querySelector('#contentArea'); c.scrollTop=500; }")
         pg.wait_for_timeout(450)
         check('1440 顶栏下滚收起', info(pg, "() => document.querySelector('.main').classList.contains('chrome-tucked')"))
