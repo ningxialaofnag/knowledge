@@ -1,5 +1,15 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-19 14:46**（旧系统运行版本 0.0.109；kb-next 开发版本 0.1.0-dev.1）　｜　写单原因：第 2 步 V1+G1 通过，下一步第 3 步抽离 kb_core
+更新时间：**2026-12-19 15:01**（旧系统运行版本 0.0.109；kb-next 开发版本 0.1.0-dev.1）　｜　写单原因：合入 NAS 重大改版方案与第 0–2 步记录，保留 0.0.109 公开发行
+
+## 2026-12-19 15:01 合入 NAS 重大改版方案与 kb-next 第 0–2 步记录（0.0.109，文档同步）
+
+- 来源：NAS `master` = `cf97146616861d296ec690646d71980b4014d29a`，`NAS_DIRTY=0`，`NAS_ROUND_DONE=yes`，`NAS_VERSION=0.0.109`，`NAS_LAST=2026-12-19T14:45:11+08:00`，HEAD 有 `handoff-lead-20261219-1445`。取回 10 个提交（`0e0b04ea..cf971466`）；`git merge --no-ff nas-import` → 合并提交 `159e5124`。共 13 个文件、全部在 `docs/` 下（+8775/-3）；唯一冲突 `docs/HANDOFF.md`，保留 NAS 新增的 13:05–14:46 条目与主线 13:00 同步记录，`docs/ISSUES.md` 自动追加。
+- 内容：新增重大改版技术方案 v1.0 / v1.2、开发手册 v1.0 / v1.2、严格施工计划、0.0.109 基线、路由清单、cron/渠道清单与第 0–1 步证据。HANDOFF 记录：用户确认 v1.2 为施工依据；第 0 步 V0A、第 1 步 V0/G0 复核、第 2 步 V1+G1 已通过；独立仓库 `/vol2/@appdata/trim.knowledgehub/kb-next`（`main`，开发版本 `0.1.0-dev.1`）已导入 LangBot v4.12.3 源/SDK/LocalAgent、许可与品牌/第三方清单、最小开发核心和网关；下一步第 3 步抽离 `kb_core`。旧 `rag-stack` 的业务代码/数据/服务/入口未改，仍运行 0.0.109，未切生产。新增问题 `S-182`（旧看护表“对话导入”映射陈旧、cron 重复，已记录未修，第 20 步切生产前须处理）。
+- 版本与发布：本轮仅文档改动，无代码、模板、测试、界面或安装包变化；运行版本保持 **0.0.109**，等于已公开发行最新。按 `docs/NAS-更新巡检.md` 的文档-only 规则不涨号、不重打安装包、不新建同版本发行版；两站现有 0.0.109 发行版及附件保持不变，下载页最新仍为 0.0.109。上述方案/手册与 `kb-next` 记录只作规划和交接材料，`kb-next` 是独立仓库，未并入本仓库。
+- 验证：`./venv/bin/python tools/pycheck.py` → `OK：616 个文件，无语法错误、无未定义名字`；`./scripts/kb_ver.sh --check` → `✓ 一致`（0.0.109）；`python3 scripts/kb_download_page.py --check` → `✓ 下载页与发行版一致（最新 0.0.109）`；`python3 scripts/kb_release.py --check-docs` → `✓ 文档里没有陈旧的版本下载链接（当前 0.0.109）`；`./scripts/secret_scan.sh --rev HEAD` → `阻断项=0 提示项=2`。`git diff --check` 仅对 NAS 原文中的 Markdown 行尾两空格及原始命令输出报 trailing whitespace，未改导入原文，不影响运行代码。
+- 同步：合并提交 `159e5124` 已推送至 Gitee `main`（`git ls-remote gitee refs/heads/main` = `159e5124`）和 GitHub 镜像（`kb_gh_push.sh` 报 `远端 main = 159e5124…（与本地 HEAD 一致）`）；本交接单提交后补推两镜像，最终以远端 `main` = 本地 HEAD 收尾。
+
+## 2026-12-19 14:46 第 2 步通过（V1 + G1）：kb-next 仓库、最小开发核心、许可/品牌清单
 
 ## 2026-12-19 14:46 第 2 步通过（V1 + G1）：kb-next 仓库、最小开发核心、许可/品牌清单
 
