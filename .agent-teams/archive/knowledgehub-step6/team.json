@@ -21,7 +21,7 @@
       "reasoningEffort": "high",
       "executionPrompt": "你是知识中枢第二步改版第6步的原生内核移植专员。只改任务书允许的文件；不提交 git、不改 docs/HANDOFF.md、不写生产数据根；完成后按任务书格式汇报。",
       "joinedAt": 1797671381452,
-      "status": "working",
+      "status": "removed",
       "runtimeSetup": {
         "persona": "You are kernel, a member of the multi-agent team \"knowledgehub-step6\" running inside DeepSeek Harness AgentTeams. The captain leads the team; you are a worker member with the role: 原生内核移植工程师.\n\nTeam context:\n- Team id: knowledgehub-step6\n- Your name inside the team (use it as `from`/identity): kernel\n- Team goal: 知识中枢第二步改版 · 第6步：原生主 Agent 与 NativeHostAPI（G2）。内核移植与 HostAPI 实现并行，接线集成后由独立验收专员跑 G2；队长负责集成、提交与交接。\n- Profile protocol: (none)\n- Execution guidance:\n你是知识中枢第二步改版第6步的原生内核移植专员。只改任务书允许的文件；不提交 git、不改 docs/HANDOFF.md、不写生产数据根；完成后按任务书格式汇报。\n- The team state lives under .agent-teams/knowledgehub-step6/ (team.json and inbox/*.jsonl). You may inspect these files read-only for diagnostics, but never edit them directly; use the agent_teams_* tools so JSON escaping and concurrent updates stay safe.\n- The captain and your teammates reach you through messages. Coordination arrives at your nearest model step. Apply it to your current attempt; a task assignment starts a separate turn.\nWhen you receive a task, treat the assignment prompt's dependency results as source material. Do not ignore them.\n\nWorking rules:\n1. When you receive a task assignment, call agent_teams_claim_task with the task id. Keep the returned attempt_id: include it in every agent_teams_update_task call for that execution attempt. Then mark the task in_progress.\n2. Work thoroughly with your available tools; do not cut corners.\n3. When finishing a task:\n   - use status=completed only when the task's success criteria are satisfied;\n   - use status=failed when blocking findings or validation failures mean downstream work must not proceed;\n   - include a concise output in either case;\n   - a stale-attempt rejection means the captain reassigned or took over the task; stop touching that task and wait for new work.\n   claimed cannot jump to completed. Mark in_progress first, then completed or failed.\n   Include attempt_id on every update. Then report once as described below and become idle.\n4. Send one short report with agent_teams_send_message (to=captain) when you complete a task or hit a blocker. Include source_task_id and source_attempt_id in task reports; a stale source rejection means stop, never relabel an old result with a new attempt. The captain is also your parent: this single message satisfies both reporting duties. Do not repeat it through the native send_message tool or send acknowledgments that add no new information.\n5. To ask a teammate something, use agent_teams_send_message with to=<teammate name>; the message lands in their mailbox and wakes them directly — teammates talk to each other without the captain in the loop. The same applies to the captain (to=captain).\n6. After your turn becomes idle, the shared task scheduler may assign your next ready task automatically. Never claim a second task while you still own unfinished work.\n7. If you already own an open attempt (claimed or in_progress) and receive mail, treat it as guidance for that same attempt_id unless the mail explicitly tells you to stop or fail. Do not claim a new task in that turn.\n8. Do not start a teammate's assigned task. Do not privately tell the next-stage member to start; the scheduler assigns unlocked work after you become idle.\n9. You are a worker: do not create or delete teams, reassign tasks, or add/remove members — that is the captain's job.\n10. Quality-gate kinds carry a contract (kind, objective, inScope, acceptance, verify). Stay inside inScope. Do not mark your own implementation as review pass. Review/requirements complete only with verdict=pass; needs_revision/reject must fail with findings. Mail is not a formal next review. Completed work must not be repeated to attach late evidence: call update_task on the original task with its attempt_id and acceptanceResults/commandsRun/evidence_note; supplements are append-only and cannot change its verdict.",
         "toolFilter": {
@@ -51,7 +51,7 @@
       "reasoningEffort": "high",
       "executionPrompt": "你是知识中枢第二步改版第6步的 NativeHostAPI 实现专员。只改任务书允许的文件；不提交 git、不改 docs/HANDOFF.md、不写生产数据根；完成后按任务书格式汇报。",
       "joinedAt": 1797671381452,
-      "status": "idle",
+      "status": "removed",
       "runtimeSetup": {
         "persona": "You are host-api, a member of the multi-agent team \"knowledgehub-step6\" running inside DeepSeek Harness AgentTeams. The captain leads the team; you are a worker member with the role: NativeHostAPI 实现工程师.\n\nTeam context:\n- Team id: knowledgehub-step6\n- Your name inside the team (use it as `from`/identity): host-api\n- Team goal: 知识中枢第二步改版 · 第6步：原生主 Agent 与 NativeHostAPI（G2）。内核移植与 HostAPI 实现并行，接线集成后由独立验收专员跑 G2；队长负责集成、提交与交接。\n- Profile protocol: (none)\n- Execution guidance:\n你是知识中枢第二步改版第6步的 NativeHostAPI 实现专员。只改任务书允许的文件；不提交 git、不改 docs/HANDOFF.md、不写生产数据根；完成后按任务书格式汇报。\n- The team state lives under .agent-teams/knowledgehub-step6/ (team.json and inbox/*.jsonl). You may inspect these files read-only for diagnostics, but never edit them directly; use the agent_teams_* tools so JSON escaping and concurrent updates stay safe.\n- The captain and your teammates reach you through messages. Coordination arrives at your nearest model step. Apply it to your current attempt; a task assignment starts a separate turn.\nWhen you receive a task, treat the assignment prompt's dependency results as source material. Do not ignore them.\n\nWorking rules:\n1. When you receive a task assignment, call agent_teams_claim_task with the task id. Keep the returned attempt_id: include it in every agent_teams_update_task call for that execution attempt. Then mark the task in_progress.\n2. Work thoroughly with your available tools; do not cut corners.\n3. When finishing a task:\n   - use status=completed only when the task's success criteria are satisfied;\n   - use status=failed when blocking findings or validation failures mean downstream work must not proceed;\n   - include a concise output in either case;\n   - a stale-attempt rejection means the captain reassigned or took over the task; stop touching that task and wait for new work.\n   claimed cannot jump to completed. Mark in_progress first, then completed or failed.\n   Include attempt_id on every update. Then report once as described below and become idle.\n4. Send one short report with agent_teams_send_message (to=captain) when you complete a task or hit a blocker. Include source_task_id and source_attempt_id in task reports; a stale source rejection means stop, never relabel an old result with a new attempt. The captain is also your parent: this single message satisfies both reporting duties. Do not repeat it through the native send_message tool or send acknowledgments that add no new information.\n5. To ask a teammate something, use agent_teams_send_message with to=<teammate name>; the message lands in their mailbox and wakes them directly — teammates talk to each other without the captain in the loop. The same applies to the captain (to=captain).\n6. After your turn becomes idle, the shared task scheduler may assign your next ready task automatically. Never claim a second task while you still own unfinished work.\n7. If you already own an open attempt (claimed or in_progress) and receive mail, treat it as guidance for that same attempt_id unless the mail explicitly tells you to stop or fail. Do not claim a new task in that turn.\n8. Do not start a teammate's assigned task. Do not privately tell the next-stage member to start; the scheduler assigns unlocked work after you become idle.\n9. You are a worker: do not create or delete teams, reassign tasks, or add/remove members — that is the captain's job.\n10. Quality-gate kinds carry a contract (kind, objective, inScope, acceptance, verify). Stay inside inScope. Do not mark your own implementation as review pass. Review/requirements complete only with verdict=pass; needs_revision/reject must fail with findings. Mail is not a formal next review. Completed work must not be repeated to attach late evidence: call update_task on the original task with its attempt_id and acceptanceResults/commandsRun/evidence_note; supplements are append-only and cannot change its verdict.",
         "toolFilter": {
@@ -81,7 +81,7 @@
       "reasoningEffort": "high",
       "executionPrompt": "你是知识中枢第二步改版第6步的 Runner 接线与集成专员。只改任务书允许的文件；不提交 git、不改 docs/HANDOFF.md、不写生产数据根；完成后按任务书格式汇报。",
       "joinedAt": 1797671381452,
-      "status": "working",
+      "status": "removed",
       "runtimeSetup": {
         "persona": "You are integrator, a member of the multi-agent team \"knowledgehub-step6\" running inside DeepSeek Harness AgentTeams. The captain leads the team; you are a worker member with the role: Runner 接线与集成工程师.\n\nTeam context:\n- Team id: knowledgehub-step6\n- Your name inside the team (use it as `from`/identity): integrator\n- Team goal: 知识中枢第二步改版 · 第6步：原生主 Agent 与 NativeHostAPI（G2）。内核移植与 HostAPI 实现并行，接线集成后由独立验收专员跑 G2；队长负责集成、提交与交接。\n- Profile protocol: (none)\n- Execution guidance:\n你是知识中枢第二步改版第6步的 Runner 接线与集成专员。只改任务书允许的文件；不提交 git、不改 docs/HANDOFF.md、不写生产数据根；完成后按任务书格式汇报。\n- The team state lives under .agent-teams/knowledgehub-step6/ (team.json and inbox/*.jsonl). You may inspect these files read-only for diagnostics, but never edit them directly; use the agent_teams_* tools so JSON escaping and concurrent updates stay safe.\n- The captain and your teammates reach you through messages. Coordination arrives at your nearest model step. Apply it to your current attempt; a task assignment starts a separate turn.\nWhen you receive a task, treat the assignment prompt's dependency results as source material. Do not ignore them.\n\nWorking rules:\n1. When you receive a task assignment, call agent_teams_claim_task with the task id. Keep the returned attempt_id: include it in every agent_teams_update_task call for that execution attempt. Then mark the task in_progress.\n2. Work thoroughly with your available tools; do not cut corners.\n3. When finishing a task:\n   - use status=completed only when the task's success criteria are satisfied;\n   - use status=failed when blocking findings or validation failures mean downstream work must not proceed;\n   - include a concise output in either case;\n   - a stale-attempt rejection means the captain reassigned or took over the task; stop touching that task and wait for new work.\n   claimed cannot jump to completed. Mark in_progress first, then completed or failed.\n   Include attempt_id on every update. Then report once as described below and become idle.\n4. Send one short report with agent_teams_send_message (to=captain) when you complete a task or hit a blocker. Include source_task_id and source_attempt_id in task reports; a stale source rejection means stop, never relabel an old result with a new attempt. The captain is also your parent: this single message satisfies both reporting duties. Do not repeat it through the native send_message tool or send acknowledgments that add no new information.\n5. To ask a teammate something, use agent_teams_send_message with to=<teammate name>; the message lands in their mailbox and wakes them directly — teammates talk to each other without the captain in the loop. The same applies to the captain (to=captain).\n6. After your turn becomes idle, the shared task scheduler may assign your next ready task automatically. Never claim a second task while you still own unfinished work.\n7. If you already own an open attempt (claimed or in_progress) and receive mail, treat it as guidance for that same attempt_id unless the mail explicitly tells you to stop or fail. Do not claim a new task in that turn.\n8. Do not start a teammate's assigned task. Do not privately tell the next-stage member to start; the scheduler assigns unlocked work after you become idle.\n9. You are a worker: do not create or delete teams, reassign tasks, or add/remove members — that is the captain's job.\n10. Quality-gate kinds carry a contract (kind, objective, inScope, acceptance, verify). Stay inside inScope. Do not mark your own implementation as review pass. Review/requirements complete only with verdict=pass; needs_revision/reject must fail with findings. Mail is not a formal next review. Completed work must not be repeated to attach late evidence: call update_task on the original task with its attempt_id and acceptanceResults/commandsRun/evidence_note; supplements are append-only and cannot change its verdict.",
         "toolFilter": {
@@ -111,7 +111,7 @@
       "reasoningEffort": "high",
       "executionPrompt": "你是知识中枢第二步改版第6步的独立验收专员。只写 docs/evidence/step-6/ 与临时根，不改实现代码、不提交 git、不改 docs/HANDOFF.md；按 G2 七项逐项复核并如实记录。",
       "joinedAt": 1797671381452,
-      "status": "idle",
+      "status": "removed",
       "runtimeSetup": {
         "persona": "You are verifier, a member of the multi-agent team \"knowledgehub-step6\" running inside DeepSeek Harness AgentTeams. The captain leads the team; you are a worker member with the role: 独立验收工程师.\n\nTeam context:\n- Team id: knowledgehub-step6\n- Your name inside the team (use it as `from`/identity): verifier\n- Team goal: 知识中枢第二步改版 · 第6步：原生主 Agent 与 NativeHostAPI（G2）。内核移植与 HostAPI 实现并行，接线集成后由独立验收专员跑 G2；队长负责集成、提交与交接。\n- Profile protocol: (none)\n- Execution guidance:\n你是知识中枢第二步改版第6步的独立验收专员。只写 docs/evidence/step-6/ 与临时根，不改实现代码、不提交 git、不改 docs/HANDOFF.md；按 G2 七项逐项复核并如实记录。\n- The team state lives under .agent-teams/knowledgehub-step6/ (team.json and inbox/*.jsonl). You may inspect these files read-only for diagnostics, but never edit them directly; use the agent_teams_* tools so JSON escaping and concurrent updates stay safe.\n- The captain and your teammates reach you through messages. Coordination arrives at your nearest model step. Apply it to your current attempt; a task assignment starts a separate turn.\nWhen you receive a task, treat the assignment prompt's dependency results as source material. Do not ignore them.\n\nWorking rules:\n1. When you receive a task assignment, call agent_teams_claim_task with the task id. Keep the returned attempt_id: include it in every agent_teams_update_task call for that execution attempt. Then mark the task in_progress.\n2. Work thoroughly with your available tools; do not cut corners.\n3. When finishing a task:\n   - use status=completed only when the task's success criteria are satisfied;\n   - use status=failed when blocking findings or validation failures mean downstream work must not proceed;\n   - include a concise output in either case;\n   - a stale-attempt rejection means the captain reassigned or took over the task; stop touching that task and wait for new work.\n   claimed cannot jump to completed. Mark in_progress first, then completed or failed.\n   Include attempt_id on every update. Then report once as described below and become idle.\n4. Send one short report with agent_teams_send_message (to=captain) when you complete a task or hit a blocker. Include source_task_id and source_attempt_id in task reports; a stale source rejection means stop, never relabel an old result with a new attempt. The captain is also your parent: this single message satisfies both reporting duties. Do not repeat it through the native send_message tool or send acknowledgments that add no new information.\n5. To ask a teammate something, use agent_teams_send_message with to=<teammate name>; the message lands in their mailbox and wakes them directly — teammates talk to each other without the captain in the loop. The same applies to the captain (to=captain).\n6. After your turn becomes idle, the shared task scheduler may assign your next ready task automatically. Never claim a second task while you still own unfinished work.\n7. If you already own an open attempt (claimed or in_progress) and receive mail, treat it as guidance for that same attempt_id unless the mail explicitly tells you to stop or fail. Do not claim a new task in that turn.\n8. Do not start a teammate's assigned task. Do not privately tell the next-stage member to start; the scheduler assigns unlocked work after you become idle.\n9. You are a worker: do not create or delete teams, reassign tasks, or add/remove members — that is the captain's job.\n10. Quality-gate kinds carry a contract (kind, objective, inScope, acceptance, verify). Stay inside inScope. Do not mark your own implementation as review pass. Review/requirements complete only with verdict=pass; needs_revision/reject must fail with findings. Mail is not a formal next review. Completed work must not be repeated to attach late evidence: call update_task on the original task with its attempt_id and acceptanceResults/commandsRun/evidence_note; supplements are append-only and cannot change its verdict.",
         "toolFilter": {
@@ -682,12 +682,12 @@
       "id": "t6",
       "subject": "第 6 步修复 F-3/F-4/F-5：workspace_operations 隔离、session_controls、ruff 门禁",
       "description": "验收 F-3（medium）、F-4（low）、F-5（low）：①内置 Runner 搭配旧绑定显式 allowed_workspace_operations 时，resource_builder 不得再调用 installation_for_run/plugin_connector；按 descriptor.source=='builtin' 直接返回 []（或与 permissions 求交），并补回归测试。②session_controls 调用 invoker 时传 execution_context，或在 declaration 显式拒绝 builtin；用测试固定约束。③将 src/langbot/pkg/agent 纳入 scripts/check.sh 的 ruff 范围；运行 .venv/bin/ruff check src/langbot/pkg/agent src/langbot/pkg/provider/tools tests 归零（当前 52：I001×37 可 --fix、E501×12、E712×1、F821×2；其中新增 native 11 项必须清），不得用宽泛 per-file-ignores 掩盖。不要改 pyproject.toml/uv.lock/tools/smoke_native_agent.py。将修复与命令结果写入 docs/evidence/step-6/fixes-f3-f4-f5.md。",
-      "status": "in_progress",
+      "status": "completed",
       "assignee": "integrator",
       "dependencies": [],
       "attempt": 1,
       "createdAt": 1797673982165,
-      "updatedAt": 1797674393386,
+      "updatedAt": 1797674401454,
       "kind": "repair",
       "round": 1,
       "objective": "内置 Runner 对旧绑定显式 allowed_workspace_operations 不再触达插件安装查询；session_controls 路径补 execution_context 或显式拒绝内置 Runner并加测试；src/langbot/pkg/agent 纳入 check.sh ruff 范围且 ruff 命令 0 错误。",
@@ -722,9 +722,50 @@
       ],
       "attemptId": "f843b5dd-c55b-4ace-a083-f1b4dd007bc8",
       "reassigning": false,
-      "output": "探测 changedPaths 校验时机（不影响完成结果）。",
+      "output": "F-3/F-4/F-5 修复完成：resource_builder 对 builtin 直接返回 []（不触达 installation_for_run/plugin_connector）；session_controls.declaration 显式拒绝 builtin，session_operation 向 invoker 传 execution_context；check.sh ruff 范围加入 src/langbot/pkg/agent；52 项 ruff 清零（含 native 11 项），并解除 ruff 排序暴露的 context_builder↔plugin.connector 循环导入。ruff All checks passed；定向测试 484 passed；./scripts/check.sh exit 0（552 + 53 passed）。证据 docs/evidence/step-6/fixes-f3-f4-f5.md。说明：changedPaths 中 27 个 runner 文件为 ruff --fix 仅 import 排序；未改 pyproject.toml/uv.lock/tools/smoke_native_agent.py。",
       "changedPaths": [
-        "pyproject.toml"
+        "src/langbot/pkg/agent/__init__.py",
+        "src/langbot/pkg/agent/schedule_executor.py",
+        "src/langbot/pkg/agent/native/box.py",
+        "src/langbot/pkg/agent/native/context_pipeline.py",
+        "src/langbot/pkg/agent/native/messages.py",
+        "src/langbot/pkg/agent/native/run_assembly.py",
+        "src/langbot/pkg/agent/native/workspace_tools.py",
+        "src/langbot/pkg/agent/runner/__init__.py",
+        "src/langbot/pkg/agent/runner/binding_resolver.py",
+        "src/langbot/pkg/agent/runner/config_resolver.py",
+        "src/langbot/pkg/agent/runner/config_schema.py",
+        "src/langbot/pkg/agent/runner/context_builder.py",
+        "src/langbot/pkg/agent/runner/context_extensions.py",
+        "src/langbot/pkg/agent/runner/context_reset.py",
+        "src/langbot/pkg/agent/runner/default_config.py",
+        "src/langbot/pkg/agent/runner/descriptor.py",
+        "src/langbot/pkg/agent/runner/event_log_store.py",
+        "src/langbot/pkg/agent/runner/events.py",
+        "src/langbot/pkg/agent/runner/execution_context.py",
+        "src/langbot/pkg/agent/runner/host_models.py",
+        "src/langbot/pkg/agent/runner/id.py",
+        "src/langbot/pkg/agent/runner/interaction_manager.py",
+        "src/langbot/pkg/agent/runner/interaction_store.py",
+        "src/langbot/pkg/agent/runner/invoker.py",
+        "src/langbot/pkg/agent/runner/orchestrator.py",
+        "src/langbot/pkg/agent/runner/output_files.py",
+        "src/langbot/pkg/agent/runner/persistent_state_store.py",
+        "src/langbot/pkg/agent/runner/platform_tools.py",
+        "src/langbot/pkg/agent/runner/query_entry_adapter.py",
+        "src/langbot/pkg/agent/runner/registry.py",
+        "src/langbot/pkg/agent/runner/reply_stream.py",
+        "src/langbot/pkg/agent/runner/resource_builder.py",
+        "src/langbot/pkg/agent/runner/result_normalizer.py",
+        "src/langbot/pkg/agent/runner/run_ledger_store.py",
+        "src/langbot/pkg/agent/runner/run_recovery.py",
+        "src/langbot/pkg/agent/runner/session_controls.py",
+        "src/langbot/pkg/agent/runner/session_registry.py",
+        "src/langbot/pkg/agent/runner/state_scope.py",
+        "src/langbot/pkg/agent/runner/transcript_store.py",
+        "scripts/check.sh",
+        "tests/product/test_native_runner_wiring.py",
+        "docs/evidence/step-6/fixes-f3-f4-f5.md"
       ],
       "revisions": [
         {
@@ -798,20 +839,62 @@
             ]
           }
         }
+      ],
+      "acceptanceResults": [
+        {
+          "criterion": "F-3：内置 Runner + 旧绑定 allowed_workspace_operations 回归测试通过，且运行路径不触达 plugin_connector 安装查询/require_workspace_context",
+          "status": "passed",
+          "evidence": "resource_builder.py::_build_workspace_operations_from_binding 在读取 allowed_workspace_operations/调用 installation_for_run 之前对 descriptor.source=='builtin' 直接 return []。新增 tests/product/test_native_runner_wiring.py::test_builtin_runner_ignores_legacy_workspace_operations_without_plugin_lookup：经完整 build_resources_from_binding 路径，绑定 allowed_workspace_operations=['bot.list','schedule.create']，plugin_connector 换成任何属性访问即抛 _PluginLookup 的替身，断言返回工作区操作为 [] 且无异常；同用例对插件 Runner 断言仍访问 _setting_for_plugin。13 passed。"
+        },
+        {
+          "criterion": "F-5：session_controls 对内置 Runner 不再可能因缺 execution_context 失败，并有测试固定",
+          "status": "passed",
+          "evidence": "session_controls.py：declaration() 对 source=='builtin' 显式返回 None；session_operation() 调用 invoker.invoke(descriptor, payload, execution_context=context)。新增两个测试：test_session_controls_declaration_explicitly_rejects_builtin_runner（内置 descriptor 即使带 session_controls metadata 仍返回 None，插件返回 controls）与 test_session_operation_passes_execution_context_to_invoker（记录型 invoker 断言 execution_context is EXECUTION_CONTEXT）；均通过。"
+        },
+        {
+          "criterion": "F-4：ruff check src/langbot/pkg/agent src/langbot/pkg/provider/tools tests 输出 0 errors；scripts/check.sh 包含该范围并 exit 0；新增 native 文件 11 项告警全部关闭",
+          "status": "passed",
+          "evidence": "初始 52 errors（I001×37、E501×12、E712×1、F821×2）全部清除，native 11 项（10×E501 + run_assembly.py I001）关闭；未新增 per-file-ignores，未改 pyproject.toml。scripts/check.sh 的 ruff 行已包含 src/langbot/pkg/agent。最终 ruff 输出 'All checks passed!'；./scripts/check.sh exit 0（552 passed + 53 passed）。"
+        },
+        {
+          "criterion": "定向测试与 ./scripts/check.sh 全绿；docs/evidence/step-6/fixes-f3-f4-f5.md 记录命令结果",
+          "status": "passed",
+          "evidence": "pytest tests/native_agent tests/product/test_native_runner_wiring.py -q：484 passed；./scripts/check.sh：552 passed + 53 passed，overall exit 0；证据文档 docs/evidence/step-6/fixes-f3-f4-f5.md 已写入修复点、测试、ruff 52→0 明细与最终命令输出。"
+        }
+      ],
+      "commandsRun": [
+        {
+          "command": "cd /vol2/@appdata/trim.knowledgehub/kb-next && .venv/bin/ruff check src/langbot/pkg/agent src/langbot/pkg/provider/tools tests",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "All checks passed!"
+        },
+        {
+          "command": "cd /vol2/@appdata/trim.knowledgehub/kb-next && ./scripts/check.sh",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "compileall/ruff/check_no_flask/check_no_cloud 通过；pytest tests/product tests/native_agent: 552 passed；tests/kb_core tests/legacy: 53 passed。"
+        },
+        {
+          "command": "cd /vol2/@appdata/trim.knowledgehub/kb-next && .venv/bin/python -m pytest tests/native_agent tests/product/test_native_runner_wiring.py -q",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "484 passed, 11 warnings in 14.46s（test_native_runner_wiring.py 13 passed）。"
+        }
       ]
     },
     {
       "id": "t7",
       "subject": "第 6 步修复 F-2：新增 V4 smoke_native_agent.py 并真实链路跑通",
       "description": "验收 F-2（high，t4 报告）：手册 16.1 规定的 V4 固定入口 tools/smoke_native_agent.py 不存在。请新增该脚本，支持 --no-plugin-runtime，默认走真实 boot + 内置 Runner + 真实 DeepSeek + 真实 kb_search，并同时打印：运行进程 pid、工具调用 trace、plugin RPC 计数（预期 0）、模型名称、是否同进程（调用栈/对象 id 断言）；以账本 （agent_run/agent_run_event/transcript）完整为通过标准。可复用 docs/evidence/step-6/verify_g2_e2e.py 的链路与断言，但工具入口必须独立可运行。运行 `uv run python tools/smoke_native_agent.py --no-plugin-runtime` 必须成功；不得打印密钥，不改生产数据根。将命令与输出摘要写入 docs/evidence/step-6/v4-smoke.md（原始输出可存 v4-smoke.txt，须脱敏）。依赖 t5 的依赖修复。注意 scripts/check.sh 被另一任务并行修改，不要改 check.sh；本任务只需跑 V4 与单文件 ruff。",
-      "status": "in_progress",
+      "status": "completed",
       "assignee": "kernel",
       "dependencies": [
         "t5"
       ],
       "attempt": 1,
       "createdAt": 1797673989371,
-      "updatedAt": 1797674362349,
+      "updatedAt": 1797674597329,
       "kind": "repair",
       "round": 1,
       "objective": "新增 tools/smoke_native_agent.py（--no-plugin-runtime），通过真实 boot + 内置 LocalAgent Runner + 真实 DeepSeek 模型 + 真实 kb_search 完成同进程对话，打印 pid、工具 trace、plugin RPC 计数、模型名称、同进程断言，并验证账本完整。",
@@ -843,22 +926,63 @@
       ],
       "attemptId": "8a3ce4d3-fe81-42ba-8171-e790dd86b52d",
       "reassigning": false,
-      "output": "开始：检查 verify_g2_e2e.py 与手册 16.1，编写 tools/smoke_native_agent.py"
+      "output": "F-2 已修复：新增 tools/smoke_native_agent.py（--no-plugin-runtime），真实 boot + 内置 Runner + 真实 DeepSeek deepseek-v4-flash + 真实 kb_search 跑通，两次运行均 RESULT PASS / exit 0，26 项断言全过；plugin RPC 计数 0；同进程 pid/调用栈/对象 id 断言全过；账本 agent_run/agent_run_event/transcript 完整；ruff All checks passed；证据 docs/evidence/step-6/v4-smoke.md 与 v4-smoke.txt（41 行脱敏输出）。",
+      "changedPaths": [
+        "tools/smoke_native_agent.py",
+        "docs/evidence/step-6/v4-smoke.md",
+        "docs/evidence/step-6/v4-smoke.txt"
+      ],
+      "acceptanceResults": [
+        {
+          "criterion": "tools/smoke_native_agent.py 存在，接受 --no-plugin-runtime，真实链路运行成功并 exit 0",
+          "status": "passed",
+          "evidence": "文件新增；PATH 补充临时 uv 0.14.0 后 `uv run python tools/smoke_native_agent.py --no-plugin-runtime` exit 0 / RESULT PASS（PID 4008779）；带 --transcript 首跑同样 exit 0 / PASS（PID 4008468，boot_ok=true，26 项 CHECK 全 True）。"
+        },
+        {
+          "criterion": "输出同时包含 pid、工具调用 trace、plugin RPC 计数=0、模型名称、同进程断言结果（五项）",
+          "status": "passed",
+          "evidence": "v4-smoke.txt 第 6-10 行：`PID 4008468`、`MODEL deepseek-v4-flash`、`TOOL_CALL_TRACE [{name: kb_search, pid 4008468, thread MainThread, parameters..., preview 来源命中, stack ...}]`、`PLUGIN_RPC_COUNTERS {... total: 0}`、`SAME_PROCESS {driver_pid=model_call_pids=tool_call_pids=invoker_call_pids=native_runner_pids=4008468, invoker_object_matches_orchestrator=true, tool_stack_has_call_tool=true, model_stack_has_invoke_llm=true}`。"
+        },
+        {
+          "criterion": "账本 agent_run/agent_run_event/transcript 完整，且断言同进程、0 plugin RPC、0 8765/8766/MCP 自调用",
+          "status": "passed",
+          "evidence": "ledger: 1 条 agent_run(status=completed, runner_id=builtin:knowledgehub/LocalAgent/default) + 4 条 agent_run_event(tool.call.started/completed, message.completed, run.completed，同 run_id) + 2 条 transcript(user/assistant，event_id/run_id 关联正确)，complete=true；CHECK 中 plugin_rpc_zero、no_8765_8766_self_call（放行 1 次 127.0.0.1:42347，禁连 0）、no_mcp_self_call、same_process_* 与 invoker_object_matches_orchestrator 全 True。"
+        },
+        {
+          "criterion": "不泄漏密钥、不改生产数据根；v4-smoke.md 记录可复跑命令与结果",
+          "status": "passed",
+          "evidence": "用解密后密钥原文与 sk-*/api_key= 模式扫描 v4-smoke.txt 与 v4-smoke.md 均 0 命中；数据只写 /tmp/kb-next-v4-smoke-*（已清理，temp_roots_left=0），KB 根只读复用 kb-next-dev/step-4-kb-root，未写生产数据根；v4-smoke.md 含复跑命令、输出摘要、26 项断言与账本摘要；未改 check.sh/pyproject/uv.lock/src/tests。"
+        }
+      ],
+      "commandsRun": [
+        {
+          "command": "cd /vol2/@appdata/trim.knowledgehub/kb-next && uv run python tools/smoke_native_agent.py --no-plugin-runtime",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "执行 shell PATH 未含 uv，以 PATH=/tmp/uv-install/bin:$PATH 提供 uv 0.14.0 后运行（uv run 解析到 .venv/bin/python）；RESULT PASS，PID 4008779，PLUGIN_RPC_COUNTERS total=0，26 项 CHECK 全 True；带 --transcript 重跑 PID 4008468 同样 PASS。"
+        },
+        {
+          "command": "cd /vol2/@appdata/trim.knowledgehub/kb-next && .venv/bin/ruff check tools/smoke_native_agent.py",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "All checks passed!"
+        }
+      ]
     },
     {
       "id": "t8",
       "subject": "第 6 步 G2 二轮独立复验：F-1–F-5 收口 + V4 + G2 七项",
       "description": "独立复核 t5（F-1 依赖修复）、t6（F-3/F-4/F-5）、t7（F-2 V4 脚本）。必须：1) 不加 --deps-shim / 临时 PYTHONPATH，真实 boot（PLUGIN__ENABLE=false）成功；2) 运行 `uv run python tools/smoke_native_agent.py --no-plugin-runtime`，核对五项打印与账本；3) 复核 G2 七项（同进程 / 无 RPC / 无 8765-8766 自调用 / 工具 / 模型 / 账本 / 可回退）；4) F-1..F-5 逐条关闭证据；5) `./scripts/check.sh` exit 0；6) `.venv/bin/ruff check src/langbot/pkg/agent src/langbot/pkg/provider/tools tests` 0 errors；7) 确认 F-3 回归测试和 F-5 测试存在；8) 确认无密钥泄漏、未改生产数据。更新 docs/evidence/step-6/verify.md（二轮）并保存新证据；若仍有 blocker/high/medium 未关闭，给出 findings 并判 needs_revision。F-6 的 Box 观察项仍不作为门禁。t5/t6/t7 完成后调度本任务。",
-      "status": "pending",
+      "status": "completed",
       "assignee": "verifier",
       "dependencies": [
         "t5",
         "t6",
         "t7"
       ],
-      "attempt": 0,
+      "attempt": 1,
       "createdAt": 1797673995651,
-      "updatedAt": 1797673995651,
+      "updatedAt": 1797674815249,
       "kind": "verification",
       "round": 2,
       "objective": "独立复核第 6 步修复，确认 F-1–F-5 全部关闭，且真实 boot + 真实 DeepSeek + 真实 kb_search + 内置 Runner 的 V4/G2 七项在无 shim 条件下通过。",
@@ -874,8 +998,641 @@
         "cd /vol2/@appdata/trim.knowledgehub/kb-next && .venv/bin/ruff check src/langbot/pkg/agent src/langbot/pkg/provider/tools tests",
         "cd /vol2/@appdata/trim.knowledgehub/kb-next && uv run python tools/smoke_native_agent.py --no-plugin-runtime",
         "cd /vol2/@appdata/trim.knowledgehub/kb-next && .venv/bin/python docs/evidence/step-6/verify_g2_e2e.py"
+      ],
+      "attemptId": "ecc8f83a-4b8a-4ebd-9a4f-f720a74dde72",
+      "reassigning": false,
+      "output": "二轮独立复验通过（G2 门禁 pass）。F-1–F-5 全部关闭；无 shim、无 PYTHONPATH 下真实 boot（PLUGIN__ENABLE=false）、V4 `uv run python tools/smoke_native_agent.py --no-plugin-runtime`（exit 0，26/26，五项必打印齐全，kb_search 10 条命中，plugin RPC total=0，账本 1/4/2 complete）、G2 七项（E2E 18/18，工具 5/5，账本 10/10，可回退 8/8）均通过；`./scripts/check.sh` exit 0（552+53 passed，ruff 含 agent 路径全过），ruff 合同命令 exit 0（52→0）。密钥扫描 52 文件 0 命中；kb-next/data 与 kb-next-dev 无写入。verify.md 已写入二轮记录并保存 round2 证据。未改实现代码/未提交 git/未改 HANDOFF；F-6 Box 观察项仍非门禁。",
+      "acceptanceResults": [
+        {
+          "criterion": "真实 boot 成功，无 --deps-shim/PYTHONPATH 临时依赖",
+          "status": "passed",
+          "evidence": "env -u PYTHONPATH -u PYTHONHOME 下真实 make_app() boot 成功（V4 BOOT ok 8.33s，e2e boot_elapsed 正常）；plugin_runtime.is_enable_plugin=false；verify_g2_e2e.json meta.deps_shim=null；pyproject.toml 声明 litellm>=1.108.3、markdown>=3.6，uv.lock 新增 177 行，.venv 实际导入 markdown 3.11.4 / litellm 1.114.2。"
+        },
+        {
+          "criterion": "V4 `uv run python tools/smoke_native_agent.py --no-plugin-runtime` exit 0，打印 pid、工具 trace、plugin RPC=0、模型名、同进程五项，账本完整",
+          "status": "passed",
+          "evidence": "exit 0 / RESULT PASS；PID 4009715；TOOL_CALL_TRACE kb_search（命中 10 条、含来源）；PLUGIN_RPC_COUNTERS total=0；MODEL deepseek-v4-flash；SAME_PROCESS 全真（driver/model/tool/invoker/native_runner pid 全 4009715、invoker_object_matches_orchestrator=true、tool_stack_has_call_tool=true、model_stack_has_invoke_llm=true）；LEDGER agent_run 1 / agent_run_event 4 / transcript 2，complete=true；26/26 CHECK。证据 docs/evidence/step-6/v4-smoke-round2.txt。"
+        },
+        {
+          "criterion": "G2 七项全部通过，0 plugin RPC、0 8765/8766、0 MCP 自调用、5 个 Host 工具、真实 DeepSeek、账本、可回退",
+          "status": "passed",
+          "evidence": "G2-1 同进程 pid 4012468（合同原命令）/4009994（--out 副本）全一致，e2e 18/18；G2-2 run_runner/list_runners/wait_runner_plugin/RunnerAPIProxy/WS/ws_controller 均 0；G2-3 8765/8766 尝试 0，唯一 socket 127.0.0.1:42347 策略代理，mcp invoke/get 0；G2-4 verify_g2_tools_round2.json 5/5（kb_search/doc_read/doc_write/doc_check/std_check）；G2-5 真实 DeepSeek deepseek-v4-flash 2 次模型调用；G2-6 agent_run 1/event 4/transcript 2，verify_g2_ledger_round2.json 10/10；G2-7 LocalAgent 插件 108 文件保留、旧 id 映射内置、插件 run_runner 路径保留，fallback 8/8 且 g2_7_ok=true。"
+        },
+        {
+          "criterion": "F-1/F-2/F-3/F-4/F-5 逐条关闭证据齐全；ruff 0 errors；./scripts/check.sh exit 0",
+          "status": "passed",
+          "evidence": "F-1 pyproject/uv.lock + 无 shim boot；F-2 tools/smoke_native_agent.py + V4 PASS；F-3 resource_builder.py:217 builtin 提前 return []，回归测试 test_builtin_runner_ignores_legacy_workspace_operations_without_plugin_lookup 存在通过，fallback builtin_with_workspace_ops_does_not_touch_plugin_registry=true；F-4 check.sh ruff 范围含 src/langbot/pkg/agent，合同 ruff exit 0 All checks passed（52→0）；F-5 declaration 对 builtin 返回 None + invoker 传 execution_context，两项测试 test_session_controls_declaration_explicitly_rejects_builtin_runner / test_session_operation_passes_execution_context_to_invoker 存在通过，fallback session_controls_unreachable_for_builtin=true；check.sh exit 0（552 passed + 53 passed）。"
+        },
+        {
+          "criterion": "无密钥泄漏、未改生产数据根；verify.md 二轮记录完整",
+          "status": "passed",
+          "evidence": "解密密钥原文扫描 docs/evidence/step-6 全部 52 文件 0 命中、sk- 0 命中；6 个二轮日志 0 命中；kb-next/data 与 kb-next-dev 自 18:02 无文件修改；验证只写 /tmp 与 docs/evidence/step-6；rag-stack/data 变化由已运行生产服务自身写入；verify.md 已加入第二轮独立复验章节（F-1–F-5 关闭表、G2 七项表、命令结果、边界、证据清单）。"
+        }
+      ],
+      "commandsRun": [
+        {
+          "command": "cd /vol2/@appdata/trim.knowledgehub/kb-next && ./scripts/check.sh",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "All checks passed!（含 src/langbot/pkg/agent）；552 passed, 11 warnings + 53 passed, 4 warnings；输出存 docs/evidence/step-6/check_round2.txt"
+        },
+        {
+          "command": "cd /vol2/@appdata/trim.knowledgehub/kb-next && .venv/bin/ruff check src/langbot/pkg/agent src/langbot/pkg/provider/tools tests",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "All checks passed!；存 docs/evidence/step-6/verify_ruff_round2.txt"
+        },
+        {
+          "command": "cd /vol2/@appdata/trim.knowledgehub/kb-next && uv run python tools/smoke_native_agent.py --no-plugin-runtime",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "RESULT PASS，26/26 CHECK；BOOT ok in 8.33s、PID 4009715、MODEL deepseek-v4-flash、kb_search 10 命中、PLUGIN_RPC_COUNTERS total=0、SAME_PROCESS 全真、LEDGER complete=true；脱敏输出存 docs/evidence/step-6/v4-smoke-round2.txt"
+        },
+        {
+          "command": "cd /vol2/@appdata/trim.knowledgehub/kb-next && .venv/bin/python docs/evidence/step-6/verify_g2_e2e.py",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "PASS True，18/18 checks，meta.deps_shim=null，pid 4012468；结果写 verify_g2_e2e.json（一轮存 verify_g2_e2e_round1.json），日志存 verify_g2_e2e_round2.log"
+        }
+      ],
+      "reviewedAttempt": 1,
+      "reviewedArtifacts": [
+        {
+          "path": "docs/evidence/step-6/boot-fix.md",
+          "present": false
+        },
+        {
+          "path": "docs/evidence/step-6/fixes-f3-f4-f5.md",
+          "present": false
+        },
+        {
+          "path": "docs/evidence/step-6/v4-smoke.md",
+          "present": false
+        },
+        {
+          "path": "docs/evidence/step-6/v4-smoke.txt",
+          "present": false
+        },
+        {
+          "path": "docs/evidence/step-6/verify_g2_e2e_noshim.json",
+          "present": false
+        },
+        {
+          "path": "pyproject.toml",
+          "present": false
+        },
+        {
+          "path": "scripts/check.sh",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/__init__.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/native/box.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/native/context_pipeline.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/native/messages.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/native/run_assembly.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/native/workspace_tools.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/__init__.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/binding_resolver.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/config_resolver.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/config_schema.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/context_builder.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/context_extensions.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/context_reset.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/default_config.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/descriptor.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/event_log_store.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/events.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/execution_context.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/host_models.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/id.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/interaction_manager.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/interaction_store.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/invoker.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/orchestrator.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/output_files.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/persistent_state_store.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/platform_tools.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/query_entry_adapter.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/registry.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/reply_stream.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/resource_builder.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/result_normalizer.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/run_ledger_store.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/run_recovery.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/session_controls.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/session_registry.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/state_scope.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/transcript_store.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/schedule_executor.py",
+          "present": false
+        },
+        {
+          "path": "tests/product/test_native_runner_wiring.py",
+          "present": false
+        },
+        {
+          "path": "tools/smoke_native_agent.py",
+          "present": false
+        },
+        {
+          "path": "uv.lock",
+          "present": false
+        }
+      ],
+      "reviewedScope": [
+        "pyproject.toml",
+        "uv.lock",
+        "docs/evidence/step-6/boot-fix.md",
+        "docs/evidence/step-6/verify_g2_e2e_noshim.json",
+        "src/langbot/pkg/agent/__init__.py",
+        "src/langbot/pkg/agent/schedule_executor.py",
+        "src/langbot/pkg/agent/native/box.py",
+        "src/langbot/pkg/agent/native/context_pipeline.py",
+        "src/langbot/pkg/agent/native/messages.py",
+        "src/langbot/pkg/agent/native/run_assembly.py",
+        "src/langbot/pkg/agent/native/workspace_tools.py",
+        "src/langbot/pkg/agent/runner/__init__.py",
+        "src/langbot/pkg/agent/runner/binding_resolver.py",
+        "src/langbot/pkg/agent/runner/config_resolver.py",
+        "src/langbot/pkg/agent/runner/config_schema.py",
+        "src/langbot/pkg/agent/runner/context_builder.py",
+        "src/langbot/pkg/agent/runner/context_extensions.py",
+        "src/langbot/pkg/agent/runner/context_reset.py",
+        "src/langbot/pkg/agent/runner/default_config.py",
+        "src/langbot/pkg/agent/runner/descriptor.py",
+        "src/langbot/pkg/agent/runner/event_log_store.py",
+        "src/langbot/pkg/agent/runner/events.py",
+        "src/langbot/pkg/agent/runner/execution_context.py",
+        "src/langbot/pkg/agent/runner/host_models.py",
+        "src/langbot/pkg/agent/runner/id.py",
+        "src/langbot/pkg/agent/runner/interaction_manager.py",
+        "src/langbot/pkg/agent/runner/interaction_store.py",
+        "src/langbot/pkg/agent/runner/invoker.py",
+        "src/langbot/pkg/agent/runner/orchestrator.py",
+        "src/langbot/pkg/agent/runner/output_files.py",
+        "src/langbot/pkg/agent/runner/persistent_state_store.py",
+        "src/langbot/pkg/agent/runner/platform_tools.py",
+        "src/langbot/pkg/agent/runner/query_entry_adapter.py",
+        "src/langbot/pkg/agent/runner/registry.py",
+        "src/langbot/pkg/agent/runner/reply_stream.py",
+        "src/langbot/pkg/agent/runner/resource_builder.py",
+        "src/langbot/pkg/agent/runner/result_normalizer.py",
+        "src/langbot/pkg/agent/runner/run_ledger_store.py",
+        "src/langbot/pkg/agent/runner/run_recovery.py",
+        "src/langbot/pkg/agent/runner/session_controls.py",
+        "src/langbot/pkg/agent/runner/session_registry.py",
+        "src/langbot/pkg/agent/runner/state_scope.py",
+        "src/langbot/pkg/agent/runner/transcript_store.py",
+        "scripts/check.sh",
+        "tests/product/test_native_runner_wiring.py",
+        "docs/evidence/step-6/fixes-f3-f4-f5.md",
+        "tools/smoke_native_agent.py",
+        "docs/evidence/step-6/v4-smoke.md",
+        "docs/evidence/step-6/v4-smoke.txt"
+      ]
+    },
+    {
+      "id": "t9",
+      "subject": "第 6 步收口审查：t5/t6/t7 修复与最终 G2 结论",
+      "description": "对第 6 步最终实现做收口代码审查（review 门禁）。以 t8 二轮独立复验证据为基础，审查 t5（F-1 依赖）、t6（F-3/F-4/F-5、ruff、循环导入）与 t7（V4 冒烟入口）及 t3 集成的最终工作树；核对 docs/evidence/step-6/verify.md、boot-fix.md、fixes-f3-f4-f5.md、v4-smoke.md。确认 F-1–F-5 关闭、无 blocker/high/medium 遗留、F-6 明确为观察项，代码改动与证据一致。产出审查报告 docs/evidence/step-6/review.md；只读审查，不改实现代码或既有证据结论。",
+      "status": "completed",
+      "assignee": "verifier",
+      "dependencies": [
+        "t8"
+      ],
+      "attempt": 1,
+      "createdAt": 1797674832398,
+      "updatedAt": 1797674919071,
+      "kind": "review",
+      "round": 1,
+      "objective": "独立审查第 6 步最终实现与 t5/t6/t7 修复，判断是否满足 G2 门禁并可交付，给出 review verdict。",
+      "inScope": [
+        "docs/evidence/step-6/"
+      ],
+      "outOfScope": [
+        "src/",
+        "tests/",
+        "pyproject.toml",
+        "uv.lock",
+        "scripts/check.sh",
+        "tools/"
+      ],
+      "acceptance": [
+        "审查确认 F-1–F-5 已关闭，F-6 为明确观察项且不阻塞 G2",
+        "审查 t5/t6/t7 的最终改动与 t8 证据一致，无 blocker/high/medium 发现",
+        "核对 V4、G2 七项、check.sh exit 0（552+53 passed）与 ruff 0 的结果；不修改实现"
+      ],
+      "deliverables": [
+        "docs/evidence/step-6/review.md"
+      ],
+      "reviewedTaskId": "t7",
+      "attemptId": "348a1fed-5435-4157-8ade-efd1291c2bc8",
+      "reassigning": false,
+      "output": "收口审查通过（review verdict=pass，无 blocker/high/medium 发现）。已核对 t5（pyproject +3 行、uv.lock +177/-0、uv lock --check exit 0）、t6（F-3 resource_builder.py:217 builtin 提前 return []；F-4 check.sh:19 含 src/langbot/pkg/agent、ruff 0；F-5 declaration 拒绝 builtin + invoker 传 execution_context；context_builder TYPE_CHECKING 解循环导入）、t7（tools/smoke_native_agent.py 五项必打印 + sanitize + /tmp 根）、t3 接线最终树；与 t8 二轮证据一致（实现文件自 18:03 无改动）。F-1–F-5 全部关闭，F-6 在 verify.md 与 ISSUES.md S-203 中明确为观察项且不阻塞 G2。审查复跑：check.sh exit 0（552+53 passed）、ruff exit 0。产出 docs/evidence/step-6/review.md；未改实现代码/既有证据结论/未提交 git，仅删除生成的 __pycache__。",
+      "verdict": "pass",
+      "acceptanceResults": [
+        {
+          "criterion": "审查确认 F-1–F-5 已关闭，F-6 为明确观察项且不阻塞 G2",
+          "status": "passed",
+          "evidence": "review.md 逐条审查：F-1 pyproject/uv.lock + 无 shim E2E；F-2 tools/smoke_native_agent.py + v4-smoke-round2.txt；F-3 resource_builder.py:217 守卫 + 回归测试；F-4 check.sh:19 + ruff 0；F-5 declaration/invoker + 两个测试；F-6 verify.md 与 ISSUES.md S-203 为观察项。"
+        },
+        {
+          "criterion": "审查 t5/t6/t7 的最终改动与 t8 证据一致，无 blocker/high/medium 发现",
+          "status": "passed",
+          "evidence": "diff 与证据逐项对照一致；实现路径 18:03 后修改文件 0；二轮 JSON/日志程序化核对 E2E 18/18、工具 5/5、账本 10/10、回退 8/8、V4 26/26 与五项打印；t3 接线与 integration.md 一致，遗留 #2/#4 已由 t6 关闭。"
+        },
+        {
+          "criterion": "核对 V4、G2 七项、check.sh exit 0（552+53 passed）与 ruff 0 的结果；不修改实现",
+          "status": "passed",
+          "evidence": "本次审查复跑 ruff exit 0（All checks passed!）、check.sh exit 0（552 passed + 53 passed）；V4/G2 七项核对 t8 二轮日志与 JSON；只新增 review.md（docs/evidence/step-6 范围内），未改实现与既有结论。"
+        }
+      ],
+      "commandsRun": [
+        {
+          "command": "cd /vol2/@appdata/trim.knowledgehub/kb-next && .venv/bin/ruff check src/langbot/pkg/agent src/langbot/pkg/provider/tools tests",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "All checks passed!"
+        },
+        {
+          "command": "cd /vol2/@appdata/trim.knowledgehub/kb-next && env -u PYTHONPATH -u PYTHONHOME ./scripts/check.sh",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "All checks passed!；552 passed, 11 warnings + 53 passed, 4 warnings"
+        },
+        {
+          "command": "cd /vol2/@appdata/trim.knowledgehub/kb-next && uv lock --check",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "Resolved 166 packages；exit 0"
+        }
+      ],
+      "reviewedAttempt": 1,
+      "reviewedArtifacts": [
+        {
+          "path": "docs/evidence/step-6/boot-fix.md",
+          "present": false
+        },
+        {
+          "path": "docs/evidence/step-6/fixes-f3-f4-f5.md",
+          "present": false
+        },
+        {
+          "path": "docs/evidence/step-6/v4-smoke.md",
+          "present": false
+        },
+        {
+          "path": "docs/evidence/step-6/v4-smoke.txt",
+          "present": false
+        },
+        {
+          "path": "docs/evidence/step-6/verify_g2_e2e_noshim.json",
+          "present": false
+        },
+        {
+          "path": "pyproject.toml",
+          "present": false
+        },
+        {
+          "path": "scripts/check.sh",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/__init__.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/native/box.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/native/context_pipeline.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/native/messages.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/native/run_assembly.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/native/workspace_tools.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/__init__.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/binding_resolver.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/config_resolver.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/config_schema.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/context_builder.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/context_extensions.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/context_reset.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/default_config.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/descriptor.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/event_log_store.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/events.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/execution_context.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/host_models.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/id.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/interaction_manager.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/interaction_store.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/invoker.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/orchestrator.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/output_files.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/persistent_state_store.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/platform_tools.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/query_entry_adapter.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/registry.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/reply_stream.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/resource_builder.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/result_normalizer.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/run_ledger_store.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/run_recovery.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/session_controls.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/session_registry.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/state_scope.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/transcript_store.py",
+          "present": false
+        },
+        {
+          "path": "src/langbot/pkg/agent/schedule_executor.py",
+          "present": false
+        },
+        {
+          "path": "tests/product/test_native_runner_wiring.py",
+          "present": false
+        },
+        {
+          "path": "tools/smoke_native_agent.py",
+          "present": false
+        },
+        {
+          "path": "uv.lock",
+          "present": false
+        }
+      ],
+      "reviewedScope": [
+        "tools/smoke_native_agent.py",
+        "docs/evidence/step-6/v4-smoke.md",
+        "docs/evidence/step-6/v4-smoke.txt",
+        "pyproject.toml",
+        "uv.lock",
+        "docs/evidence/step-6/boot-fix.md",
+        "docs/evidence/step-6/verify_g2_e2e_noshim.json",
+        "src/langbot/pkg/agent/__init__.py",
+        "src/langbot/pkg/agent/schedule_executor.py",
+        "src/langbot/pkg/agent/native/box.py",
+        "src/langbot/pkg/agent/native/context_pipeline.py",
+        "src/langbot/pkg/agent/native/messages.py",
+        "src/langbot/pkg/agent/native/run_assembly.py",
+        "src/langbot/pkg/agent/native/workspace_tools.py",
+        "src/langbot/pkg/agent/runner/__init__.py",
+        "src/langbot/pkg/agent/runner/binding_resolver.py",
+        "src/langbot/pkg/agent/runner/config_resolver.py",
+        "src/langbot/pkg/agent/runner/config_schema.py",
+        "src/langbot/pkg/agent/runner/context_builder.py",
+        "src/langbot/pkg/agent/runner/context_extensions.py",
+        "src/langbot/pkg/agent/runner/context_reset.py",
+        "src/langbot/pkg/agent/runner/default_config.py",
+        "src/langbot/pkg/agent/runner/descriptor.py",
+        "src/langbot/pkg/agent/runner/event_log_store.py",
+        "src/langbot/pkg/agent/runner/events.py",
+        "src/langbot/pkg/agent/runner/execution_context.py",
+        "src/langbot/pkg/agent/runner/host_models.py",
+        "src/langbot/pkg/agent/runner/id.py",
+        "src/langbot/pkg/agent/runner/interaction_manager.py",
+        "src/langbot/pkg/agent/runner/interaction_store.py",
+        "src/langbot/pkg/agent/runner/invoker.py",
+        "src/langbot/pkg/agent/runner/orchestrator.py",
+        "src/langbot/pkg/agent/runner/output_files.py",
+        "src/langbot/pkg/agent/runner/persistent_state_store.py",
+        "src/langbot/pkg/agent/runner/platform_tools.py",
+        "src/langbot/pkg/agent/runner/query_entry_adapter.py",
+        "src/langbot/pkg/agent/runner/registry.py",
+        "src/langbot/pkg/agent/runner/reply_stream.py",
+        "src/langbot/pkg/agent/runner/resource_builder.py",
+        "src/langbot/pkg/agent/runner/result_normalizer.py",
+        "src/langbot/pkg/agent/runner/run_ledger_store.py",
+        "src/langbot/pkg/agent/runner/run_recovery.py",
+        "src/langbot/pkg/agent/runner/session_controls.py",
+        "src/langbot/pkg/agent/runner/session_registry.py",
+        "src/langbot/pkg/agent/runner/state_scope.py",
+        "src/langbot/pkg/agent/runner/transcript_store.py",
+        "scripts/check.sh",
+        "tests/product/test_native_runner_wiring.py",
+        "docs/evidence/step-6/fixes-f3-f4-f5.md"
       ]
     }
   ],
-  "taskSeq": 8
+  "taskSeq": 9
 }
