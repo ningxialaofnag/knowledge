@@ -154,7 +154,9 @@ def build_document(title: str, sections: list, *, subtitle: str = '',
 
 # 模型经常自己把日期写进文件名（「关于XX的通知_20261205」），再拼一次时间戳
 # 就成了「..._20261205_20261205_172606」。这里先把尾部日期剥掉，只留一个时间戳。
-_TAIL_DATE_RE = re.compile(r'[-_ ]?\d{8}(?:[-_ ]\d{4,6})?$')
+# 只剥看起来像公历日期的尾部（19xx/20xx + 8 位）；随便 8 位数字或十六进制
+# 片段（例如 host-tool-real-04037880 里的随机数）不能被误当成日期。
+_TAIL_DATE_RE = re.compile(r'[-_ ]?(?:19|20)\d{6}(?:[-_ ]\d{4,6})?$')
 
 
 def save_document(builder, title: str, filename: str = '') -> str:
