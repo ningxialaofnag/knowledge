@@ -1,5 +1,16 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-19 14:46**（旧系统运行版本 0.0.109；kb-next 开发版本 0.1.0-dev.1）　｜　写单原因：第 2 步 V1+G1 通过，下一步第 3 步抽离 kb_core
+更新时间：**2026-12-19 16:12**（旧系统运行版本 0.0.109；kb-next 开发版本 0.1.0-dev.1）　｜　写单原因：kb-next 第 4 步通过，旧系统继续保持运行
+
+## 2026-12-19 16:12 第二步进度：kb-next 第 4 步通过（旧系统未切）
+
+- 触发：按严格施工计划连续完成第 3、4 步；旧 0.0.109 全程运行，旧业务代码/数据/服务/入口未改。
+- 当前施工控制：`kb-next/docs/HANDOFF.md`、`kb-next/docs/施工计划-第二步智能体改版.md`（v1.3）；kb-next 提交 `64f6944`，标签 `handoff-lead-20261219-1610`。
+- 第 3 步：`kb_core` 68 个 `.py`；26 个工具注册；`tests/kb_core tests/legacy` 50 passed；`check_no_flask` 68 文件 0 违规。
+- 第 4 步：产品核心同进程初始化 `kb_core`，`KnowledgeService` 有界线程池（默认 4）；停 `kb-api`（8766 无监听）后 `/api/search`、`/api/ask`、`/api/search/stats` 仍 200；冒烟拦截 8765/8766 自调用 0 次；真查询（旧数据根副本、107122 块）命中 5 条。
+- 回归：`kb-next/scripts/check.sh` 全绿（product/native 31 passed、kb_core/legacy 51 passed、ruff、`check_no_flask` 69 文件、`check_no_cloud` 77 文件）。
+- 本步修掉 S-183（`kb_core` 延迟导入旧名 `embed_onnx`）与 S-184（`tokenizers` 1.0 API 不兼容，钉 `<1.0`）；详见 `docs/ISSUES.md` 与 `kb-next/docs/evidence/step-4/`。
+- 旧系统：0.0.109 8765 `/api/health status=ok`、8766 `/health status=ok`、kb-app/kb-api/kb-gw 均 active；旧仓库业务代码/数据未改；未打 fpk、未推镜像。
+- 下一步：kb-next 第 5 步（26 个 Host 工具接入、schema/结果/错误/进度口径、文件产物登记）。
 
 ## 2026-12-19 14:46 第 2 步通过（V1 + G1）：kb-next 仓库、最小开发核心、许可/品牌清单
 
