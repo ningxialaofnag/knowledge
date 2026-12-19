@@ -135,6 +135,8 @@ SNAP = """() => {
     view: (q('.view.active') || {}).id || '',
     title: (q('#pageTitle') || {}).textContent || '',
     graph: document.body.classList.contains('graph-page'),
+    pageHead: (q('#v-eval .page-head h1') || {}).textContent || '',
+    summaryAfterHead: (() => { const ph=q('#v-eval .page-head'); return !!(ph && ph.nextElementSibling && ph.nextElementSibling.id === 'evalSummary'); })(),
     firstChild: q('#v-eval').firstElementChild && q('#v-eval').firstElementChild.id,
     summaryCount: qa('#v-eval .eval-summary').length,
     summaryBox: box(summary),
@@ -247,8 +249,8 @@ def main() -> int:
             check(f'{w} 评估页为当前页', m['view'] == 'v-eval' and m['title'] == '评估优化',
                   f"{m['view']} {m['title']}")
             check(f'{w} 非图谱页，浅色内容', not m['graph'], 'body.graph-page')
-            check(f'{w} 摘要为页面第一块', m['firstChild'] == 'evalSummary' and m['summaryCount'] == 1,
-                  f"{m['firstChild']} cards={m['summaryCount']}")
+            check(f'{w} 编辑式标题后紧跟评估摘要', '有据可依' in m['pageHead'] and m['summaryAfterHead'] and m['summaryCount'] == 1,
+                  f"{m['pageHead']} / after={m['summaryAfterHead']} cards={m['summaryCount']}")
             check(f'{w} 摘要浅色暖纸底', 'rgb(255, 254, 251)' in m['summaryBg'],
                   m['summaryBg'][:90])
             check(f'{w} 摘要在上、明细在下',

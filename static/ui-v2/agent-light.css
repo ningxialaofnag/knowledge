@@ -3,21 +3,21 @@
    以现有 /agent 布局与能力为基础，只换皮肤；后续 P2 再并入统一外壳。
    ============================================================ */
 :root {
-  --lt-paper: #F3F0E9;
-  --lt-paper-2: #FBFAF7;
-  --lt-card: #FFFEFB;
-  --lt-card-2: #F8F5EF;
-  --lt-line: #E8E2D6;
-  --lt-line-2: #F0ECE3;
-  --lt-line-strong: #DCD2BF;
-  --lt-ink: #1F252D;
-  --lt-ink-2: #4D555E;
-  --lt-ink-3: #7F868D;
-  --lt-ink-4: #A6A29A;
-  --lt-gold: #B5955F;
-  --lt-gold-2: #8F6D33;
-  --lt-navy: #1E2D3E;
-  --lt-navy-2: #2A3D52;
+  --lt-paper: #F4F2ED;
+  --lt-paper-2: #FAF9F5;
+  --lt-card: #FFFDFA;
+  --lt-card-2: #F7F5EF;
+  --lt-line: #E3E5E6;
+  --lt-line-2: #EEF0F1;
+  --lt-line-strong: #CCD6DF;
+  --lt-ink: #202D3A;
+  --lt-ink-2: #4C5D6E;
+  --lt-ink-3: #5C6B7A;
+  --lt-ink-4: #5F7080;
+  --lt-gold: #3A678E;
+  --lt-gold-2: #2E5478;
+  --lt-navy: #325B7F;
+  --lt-navy-2: #3E6C93;
   --lt-green: #3E7D61;
   --lt-red: #B23A3A;
   --lt-amber: #A66A18;
@@ -54,7 +54,8 @@ html, body { background: var(--lt-paper) !important; }
 body {
   background:
     radial-gradient(ellipse 74% 44% at 52% -18%, rgba(255, 255, 255, .70), transparent 64%),
-    linear-gradient(180deg, #F7F4EE 0%, var(--lt-paper) 48%, var(--lt-paper) 100%) !important;
+    radial-gradient(ellipse 48% 40% at 94% 10%, rgba(168, 203, 234, .22), transparent 66%),
+    linear-gradient(180deg, #F7F5F1 0%, var(--lt-paper) 48%, #F3F0EA 100%) !important;
   color: var(--lt-ink);
 }
 body ::selection { background: rgba(181, 149, 95, .26); color: var(--lt-ink); }
