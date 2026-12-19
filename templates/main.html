@@ -2976,6 +2976,31 @@ function setTopLive(ok){const b=$('liveBox');if(!b)return;b.classList.toggle('ba
 /* =====================================================================
    导航
    ===================================================================== */
+/* 当前项指示块：位置在 JS 里量，CSS 负责滑动。
+   视频第 1 步「选中背景会滑过去」——不是每个条目各自切一次底色。 */
+function syncNavIndicator(instant){
+  var nav=document.querySelector('.side .nav'), ind=document.getElementById('navIndicator');
+  if(!nav||!ind)return;
+  var item=nav.querySelector('.nav-item.active:not(.primary)');
+  if(!item||getComputedStyle(item).display==='none'||item.getBoundingClientRect().width<8){
+    ind.classList.remove('show');
+    return;
+  }
+  var nr=nav.getBoundingClientRect(), r=item.getBoundingClientRect();
+  var x=Math.round(r.left-nr.left+nav.scrollLeft), y=Math.round(r.top-nr.top+nav.scrollTop);
+  if(instant){
+    var old=ind.style.transition;
+    ind.style.transition='none';
+    ind.style.width=r.width+'px'; ind.style.height=r.height+'px';
+    ind.style.transform='translate('+x+'px,'+y+'px)';
+    void ind.offsetWidth;
+    ind.style.transition=old;
+  }else{
+    ind.style.width=r.width+'px'; ind.style.height=r.height+'px';
+    ind.style.transform='translate('+x+'px,'+y+'px)';
+  }
+  ind.classList.add('show');
+}
 function go(id,el){
   if(!TITLES[id])return;
   /* 知识图谱已整体换成平面图（/nebula）：站内旧的 3D 图谱页不再渲染，
@@ -9765,31 +9790,6 @@ window.addEventListener('popstate',function(){
   OVL_SENTINEL=false;
 });
 /* 小窗/手机：侧栏抽屉 */
-/* 当前项指示块：位置在 JS 里量，CSS 负责滑动。
-   视频第 1 步「选中背景会滑过去」——不是每个条目各自切一次底色。 */
-function syncNavIndicator(instant){
-  var nav=document.querySelector('.side .nav'), ind=document.getElementById('navIndicator');
-  if(!nav||!ind)return;
-  var item=nav.querySelector('.nav-item.active:not(.primary)');
-  if(!item||getComputedStyle(item).display==='none'||item.getBoundingClientRect().width<8){
-    ind.classList.remove('show');
-    return;
-  }
-  var nr=nav.getBoundingClientRect(), r=item.getBoundingClientRect();
-  var x=Math.round(r.left-nr.left+nav.scrollLeft), y=Math.round(r.top-nr.top+nav.scrollTop);
-  if(instant){
-    var old=ind.style.transition;
-    ind.style.transition='none';
-    ind.style.width=r.width+'px'; ind.style.height=r.height+'px';
-    ind.style.transform='translate('+x+'px,'+y+'px)';
-    void ind.offsetWidth;
-    ind.style.transition=old;
-  }else{
-    ind.style.width=r.width+'px'; ind.style.height=r.height+'px';
-    ind.style.transform='translate('+x+'px,'+y+'px)';
-  }
-  ind.classList.add('show');
-}
 window.addEventListener('resize',function(){setTimeout(function(){syncNavIndicator();},60);});
 window.addEventListener('load',function(){setTimeout(function(){syncNavIndicator();},80);});
 
