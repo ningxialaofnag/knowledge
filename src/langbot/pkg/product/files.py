@@ -1,0 +1,356 @@
+"""产品层文件产物登记：第 5 步的最小前置实现，第 14 步由 ArtifactService 持久化字节。
+
+边界（第 5 步）：
+- 只做元数据登记，不复制、不改写文件字节；``path`` 保留原始绝对路径供第 14 步迁移；
+- 不依赖数据库；索引是 ``<root>/product_files/index.json``，写入走临时文件 + ``os.replace``；
+- 线程安全（进程内 ``RLock``）且多进程安全（``index.lock`` 上的 ``flock``）；
+- ``artifact_id`` 采用 LangBot ArtifactService 同形格式 ``art_<32 位十六进制>``，
+  第 14 步创建真实 Artifact 后把索引里的 ``artifact_id`` 换成 ArtifactService 返回的 ID 即可；
+- 默认不写生产数据根（``KB_PROFILE=prod`` 时才允许指向生产数据根）。
+
+与第 14 步的衔接：
+- ``put_path`` 生成的记录含 ``id/artifact_id/name/path/size/sha256/mime_type/role/
+  conversation_id/created_at``；第 14 步的 ``ArtifactService`` 可按 ``path`` 读取字节、
+  用 ``sha256``/``size`` 校验后创建 Artifact，并在 ``product_file_refs`` 中回填新 ID；
+- 本模块不启动任何 HTTP/服务，不调用旧 8766/MCP。
+"""
+
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import json
+import mimetypes
+import os
+import tempfile
+import threading
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Iterator, Mapping
+
+try:  # 非 POSIX 平台退化为仅进程内锁
+    import fcntl
+except ImportError:  # pragma: no cover - 本机为 Linux
+    fcntl = None  # type: ignore[assignment]
+
+from .settings import repo_root
+
+INDEX_DIRNAME = "product_files"
+INDEX_FILENAME = "index.json"
+LOCK_FILENAME = "index.lock"
+INDEX_VERSION = 1
+ARTIFACT_ID_PREFIX = "art_"
+HASH_CHUNK_SIZE = 1024 * 1024
+DEFAULT_MIME_TYPE = "application/octet-stream"
+PRODUCTION_DATA_ROOT = Path("/vol2/@appdata/trim.knowledgehub/rag-stack/data")
+
+
+class ProductFileError(RuntimeError):
+    """文件登记索引损坏、参数非法或指向受保护的生产数据根。"""
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def _default_dev_root() -> Path:
+    return repo_root().parent / "kb-next-dev"
+
+
+def resolve_root(root: str | os.PathLike[str] | None = None, env: Mapping[str, str] | None = None) -> Path:
+    """解析登记根：显式 root > ``LANGBOT_DATA_ROOT`` > 与 ProductSettings 一致的默认根。"""
+    env = os.environ if env is None else env
+    if root is not None:
+        return Path(root).expanduser()
+    configured = env.get("LANGBOT_DATA_ROOT")
+    if configured:
+        return Path(configured).expanduser()
+    profile = (env.get("KB_PROFILE") or "dev").strip().lower()
+    if profile == "prod":
+        kb_root = Path(env.get("KB_ROOT") or "/vol2/@appdata/trim.knowledgehub/rag-stack").expanduser()
+        return kb_root / "data" / "product"
+    return _default_dev_root() / "langbot-data"
+
+
+def _guard_not_production(root: Path, env: Mapping[str, str]) -> None:
+    profile = (env.get("KB_PROFILE") or "dev").strip().lower()
+    if profile == "prod":
+        return
+    resolved = root.resolve()
+    production = PRODUCTION_DATA_ROOT.resolve()
+    if resolved == production or production in resolved.parents:
+        raise ProductFileError(f"非 prod 模式禁止把文件登记根指向生产数据根：{root}")
+
+
+class ProductFileService:
+    """文件产物元数据登记服务（线程安全、无数据库、原子索引）。"""
+
+    def __init__(
+        self,
+        root: str | os.PathLike[str] | None = None,
+        *,
+        env: Mapping[str, str] | None = None,
+    ) -> None:
+        env = os.environ if env is None else env
+        self._env = dict(env)
+        self._root = resolve_root(root, env)
+        _guard_not_production(self._root, env)
+        self._index_dir = self._root / INDEX_DIRNAME
+        self._index_path = self._index_dir / INDEX_FILENAME
+        self._lock_path = self._index_dir / LOCK_FILENAME
+        self._lock = threading.RLock()
+        self._index_dir.mkdir(parents=True, exist_ok=True)
+        # 启动时校验既有索引，损坏就明确报错而不是静默丢历史。
+        with self._guard(exclusive=False):
+            self._load()
+
+    # ------------------------------------------------------------------ 基本属性
+    @property
+    def root(self) -> Path:
+        return self._root
+
+    @property
+    def index_path(self) -> Path:
+        return self._index_path
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str] | None = None) -> "ProductFileService":
+        """按 ``LANGBOT_DATA_ROOT``（或默认开发根）创建服务。"""
+        return cls(env=env)
+
+    # ------------------------------------------------------------------ 锁与索引
+    @contextlib.contextmanager
+    def _guard(self, *, exclusive: bool = True) -> Iterator[None]:
+        with self._lock:
+            self._index_dir.mkdir(parents=True, exist_ok=True)
+            fd = os.open(self._lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+            try:
+                if fcntl is not None:
+                    fcntl.flock(fd, fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
+                yield
+            finally:
+                if fcntl is not None:
+                    try:
+                        fcntl.flock(fd, fcntl.LOCK_UN)
+                    except OSError:  # pragma: no cover - 解锁失败不掩盖业务错误
+                        pass
+                os.close(fd)
+
+    def _load(self) -> list[dict[str, Any]]:
+        if not self._index_path.exists():
+            return []
+        try:
+            raw = self._index_path.read_text(encoding="utf-8")
+            payload = json.loads(raw)
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+            raise ProductFileError(f"文件登记索引无法解析：{self._index_path}（{e}）") from e
+        if not isinstance(payload, dict):
+            raise ProductFileError(f"文件登记索引格式错误：{self._index_path}")
+        version = payload.get("version")
+        if version != INDEX_VERSION:
+            raise ProductFileError(f"文件登记索引版本不支持：{version!r}（{self._index_path}）")
+        files = payload.get("files")
+        if not isinstance(files, list) or any(not isinstance(item, dict) for item in files):
+            raise ProductFileError(f"文件登记索引 files 字段格式错误：{self._index_path}")
+        for item in files:
+            for key in ("id", "artifact_id", "name", "path", "size", "sha256"):
+                if key not in item:
+                    raise ProductFileError(f"文件登记记录缺少字段 {key}：{self._index_path}")
+        return files
+
+    def _store(self, files: list[dict[str, Any]]) -> None:
+        payload = {
+            "version": INDEX_VERSION,
+            "updated_at": _utc_now(),
+            "files": files,
+        }
+        data = json.dumps(payload, ensure_ascii=False, indent=1, sort_keys=True).encode("utf-8")
+        fd, tmp_name = tempfile.mkstemp(prefix=".index-", suffix=".tmp", dir=str(self._index_dir))
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(data)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(tmp_name, self._index_path)
+            dir_fd = os.open(self._index_dir, os.O_RDONLY)
+            try:
+                os.fsync(dir_fd)
+            finally:
+                os.close(dir_fd)
+        except BaseException:
+            with contextlib.suppress(OSError):
+                os.unlink(tmp_name)
+            raise
+
+    # ------------------------------------------------------------------ 登记
+    @staticmethod
+    def _digest(path: Path) -> tuple[int, str]:
+        digest = hashlib.sha256()
+        size = 0
+        with path.open("rb") as handle:
+            while True:
+                chunk = handle.read(HASH_CHUNK_SIZE)
+                if not chunk:
+                    break
+                digest.update(chunk)
+                size += len(chunk)
+        return size, digest.hexdigest()
+
+    @staticmethod
+    def _normalize_name(path: Path) -> str:
+        return path.name or "file"
+
+    @staticmethod
+    def _guess_mime(name: str, mime_type: str | None) -> str:
+        if mime_type:
+            return str(mime_type)
+        guessed, _encoding = mimetypes.guess_type(name)
+        return guessed or DEFAULT_MIME_TYPE
+
+    @staticmethod
+    def _find_existing(
+        files: list[dict[str, Any]],
+        *,
+        path: str,
+        conversation_id: str | None,
+        role: str,
+        sha256: str,
+        size: int,
+    ) -> dict[str, Any] | None:
+        for item in files:
+            if (
+                item.get("path") == path
+                and item.get("conversation_id") == conversation_id
+                and item.get("role") == role
+                and item.get("sha256") == sha256
+                and item.get("size") == size
+            ):
+                return item
+        return None
+
+    @staticmethod
+    def _new_artifact_id(files: list[dict[str, Any]]) -> str:
+        existing = {item.get("artifact_id") for item in files} | {item.get("id") for item in files}
+        while True:
+            candidate = ARTIFACT_ID_PREFIX + uuid.uuid4().hex
+            if candidate not in existing:
+                return candidate
+
+    def put_path(
+        self,
+        path: str | os.PathLike[str],
+        *,
+        conversation_id: str | None = None,
+        role: str = "output",
+        mime_type: str | None = None,
+    ) -> dict[str, Any]:
+        """登记一个已存在的文件产物，返回元数据记录（不复制字节）。"""
+        source = Path(path).expanduser()
+        try:
+            resolved = source.resolve(strict=True)
+        except FileNotFoundError:
+            raise FileNotFoundError(f"待登记的文件不存在：{source}") from None
+        if not resolved.is_file():
+            raise IsADirectoryError(f"待登记的路径不是普通文件：{resolved}")
+
+        role_value = "output" if role is None else str(role)
+        if not role_value.strip():
+            raise ValueError("role 不能为空")
+        conversation_value = None if conversation_id is None else str(conversation_id)
+
+        size, sha256 = self._digest(resolved)
+        name = self._normalize_name(resolved)
+        mime = self._guess_mime(name, mime_type)
+        path_value = str(resolved)
+
+        with self._guard(exclusive=True):
+            files = self._load()
+            existing = self._find_existing(
+                files,
+                path=path_value,
+                conversation_id=conversation_value,
+                role=role_value,
+                sha256=sha256,
+                size=size,
+            )
+            if existing is not None:
+                return dict(existing)
+            artifact_id = self._new_artifact_id(files)
+            record = {
+                "id": artifact_id,
+                "artifact_id": artifact_id,
+                "name": name,
+                "path": path_value,
+                "size": size,
+                "sha256": sha256,
+                "mime_type": mime,
+                "role": role_value,
+                "conversation_id": conversation_value,
+                "created_at": _utc_now(),
+            }
+            files.append(record)
+            self._store(files)
+            return dict(record)
+
+    # ------------------------------------------------------------------ 查询
+    def get(self, file_id: str) -> dict[str, Any] | None:
+        """按 ``id`` 或 ``artifact_id`` 查询；不存在返回 ``None``。"""
+        if not isinstance(file_id, str) or not file_id:
+            return None
+        with self._guard(exclusive=False):
+            for item in self._load():
+                if item.get("id") == file_id or item.get("artifact_id") == file_id:
+                    return dict(item)
+        return None
+
+    def list(
+        self,
+        conversation_id: str | None = None,
+        role: str | None = None,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[dict[str, Any]]:
+        """按登记顺序列出记录，可按会话/角色过滤，支持 limit/offset。"""
+        if limit is not None and int(limit) < 0:
+            raise ValueError("limit 不能为负")
+        if offset and int(offset) < 0:
+            raise ValueError("offset 不能为负")
+        with self._guard(exclusive=False):
+            files = self._load()
+        rows = [
+            dict(item)
+            for item in files
+            if (conversation_id is None or item.get("conversation_id") == conversation_id)
+            and (role is None or item.get("role") == role)
+        ]
+        start = int(offset or 0)
+        if limit is None:
+            return rows[start:]
+        return rows[start : start + int(limit)]
+
+    def status(self) -> dict[str, Any]:
+        """服务状态：根目录、索引路径、记录数；索引损坏时 ready=false。"""
+        with self._guard(exclusive=False):
+            exists = self._index_path.exists()
+            count = 0
+            ready = True
+            index_error = None
+            if exists:
+                try:
+                    count = len(self._load())
+                except ProductFileError as e:
+                    ready = False
+                    index_error = str(e)
+        payload: dict[str, Any] = {
+            "ready": ready,
+            "root": str(self._root),
+            "index_path": str(self._index_path),
+            "index_exists": exists,
+            "count": count,
+            "storage": "metadata-only",
+            "version": INDEX_VERSION,
+        }
+        if index_error is not None:
+            payload["index_error"] = index_error
+        return payload
