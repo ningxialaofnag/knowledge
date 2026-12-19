@@ -1,5 +1,16 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-19 14:32**（运行版本 0.0.109）　｜　写单原因：第 1 步通过，下一步第 2 步建 kb-next
+更新时间：**2026-12-19 14:46**（旧系统运行版本 0.0.109；kb-next 开发版本 0.1.0-dev.1）　｜　写单原因：第 2 步 V1+G1 通过，下一步第 3 步抽离 kb_core
+
+## 2026-12-19 14:46 第 2 步通过（V1 + G1）：kb-next 仓库、最小开发核心、许可/品牌清单
+
+- 触发：第 1 步通过后按严格计划 v1.2 执行第 2 步。
+- 仓库：`/vol2/@appdata/trim.knowledgehub/kb-next`（独立 git，`main`，产品版本 0.1.0-dev.1，Python 3.12.16 + uv）。
+- 上游：LangBot v4.12.3，commit `df40f3d9e209f8bd3f2ad08bc26d296103fa6da8`；导入 `src/langbot` 1547 文件、`sdk` 606 文件、LocalAgent 0.2.22（71 文件）；按 v1.2 第 2 步**不导入/不构建 React 控制台**。
+- 交付：`UPSTREAM.md`、`LICENSES/`（LangBot/SDK Apache-2.0 原文）、`THIRD-PARTY-NOTICES.md`、`docs/THIRD-PARTY-INVENTORY.md`（78 包、0 unknown）、`docs/BRAND-EXTERNAL-LIST.md`（1960 文件扫描，LangBot 4812 次、space.langbot.app 253 次、api.langbot.cloud 4 次）；`gateway/kb_gateway.py` 已从旧仓库迁入（生产 systemd 单元留第 20 步）。
+- 验收：`./scripts/check.sh` 通过（compileall + ruff + **16 passed**）；dev core `127.0.0.1:18765` 启动，`/healthz`/`/health`/`/api/health`/`/api/version`/`/api/about`/`/api/product/status`/`/` 200，`/admin`、`/admin/`、`/api/v1/*`、`/mcp` 404；网关 Unix socket 转发到 18765 通过（`/healthz` 200、带 `/app/trim.knowledgehub` 前缀 `/api/version` 200、`/admin` 404）。证据：`kb-next/docs/evidence/step-2/`。
+- 第 0 步 V0A 原型/测试/旧证据已迁入并复跑：4 场景通过，plugin proxy/subprocess/local-service 连接均 0，`old_data_writes=[]`。
+- 旧系统边界：本步未改 `rag-stack` 业务代码/数据/服务/入口，未停旧服务；0.0.109 仍运行；生产 profile 未启用；未打 fpk、未推镜像。
+- 下一步：**第 3 步**（抽离 `kb_core`，codemod import、去 Flask/请求上下文、接 `model_port`，V3）；详细见 `kb-next/docs/施工计划-第二步智能体改版.md` 与手册 v1.2 第 5 章。
 
 ## 2026-12-19 14:32 第 1 步通过（V0 / G0 复核）：基线、路由、cron、渠道清单
 
