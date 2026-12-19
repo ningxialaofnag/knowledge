@@ -15,10 +15,6 @@ spec:
   legacy: true
   categories:
     - china
-  help_links:
-    zh: https://langbot.app/docs/zh/usage/platforms/wxoa
-    en: https://langbot.app/docs/en/usage/platforms/wxoa
-    ja: https://langbot.app/docs/ja/usage/platforms/wxoa
   config:
     - name: webhook_url
       label:

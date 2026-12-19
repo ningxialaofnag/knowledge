@@ -38,10 +38,10 @@ from ...application.workflow_catalog import step_operations
 from ...application.workflow_operations import bind
 from ....workflow.runtime import WorkflowRuntime
 from ....workflow.values import YES_NO
-from ....telemetry.execution import describe_exception, is_cancellation
-from ....telemetry.execution import ingress as execution_ingress
-from ....telemetry.execution import record as record_execution
-from ....telemetry.trace import stage_scope
+from ....execution_trace.execution import describe_exception, is_cancellation
+from ....execution_trace.execution import ingress as execution_ingress
+from ....execution_trace.execution import record as record_execution
+from ....execution_trace.trace import stage_scope
 from ....i18n.workspace import get_workspace_language
 from ....entity.persistence.model import ASRModel, LLMModel, TTSModel
 from ....storage.media import MediaCache

@@ -7,21 +7,14 @@ import os
 
 from langbot.pkg.utils import paths
 
-# ASCII art banner
+# 知识中枢产品横幅（上游 LangBot 品牌文案已清退）
 asciiart = r"""
- _                   ___      _   
-| |   __ _ _ _  __ _| _ ) ___| |_ 
-| |__/ _` | ' \/ _` | _ \/ _ \  _|
-|____\__,_|_||_\__, |___/\___/\__|
-               |___/              
-
-⭐️ Open Source 开源地址: https://github.com/langbot-app/LangBot
-📖 Documentation 文档地址: https://langbot.app/docs
+知识中枢 · Knowledge Hub
 """
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description='LangBot')
+    parser = argparse.ArgumentParser(description='Knowledge Hub')
     parser.add_argument(
         '--standalone-runtime',
         action='store_true',

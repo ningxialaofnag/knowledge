@@ -416,7 +416,7 @@ class AgentService:
         # execution's inbound boundary, so the chain is opened here with the real
         # event id and marked as a debug WebUI/API execution. The Runner inside
         # then joins this chain instead of becoming a trace origin of its own.
-        from ....telemetry.execution import ingress as execution_ingress
+        from ....execution_trace.execution import ingress as execution_ingress
 
         principal_type = str(getattr(getattr(context, 'principal', None), 'principal_type', '') or '')
         origin = 'api' if principal_type == 'api_key' else 'webui'

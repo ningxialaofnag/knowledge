@@ -220,8 +220,6 @@ async def system_info(ap, context, payload):
 
 
 async def workspace_current(ap, context, payload):
-    from ...cloud.message_quota import message_quota_display
-
     workspace = await ap.workspace_service.get_workspace(context.workspace_uuid)
     result = {
         'workspace': _workspace(workspace),
@@ -230,29 +228,13 @@ async def workspace_current(ap, context, payload):
         'membership': None,
         'plan_name': None,
         'current_plan': None,
-        'message_quota': await message_quota_display(ap, context.workspace_uuid),
+        'message_quota': None,
         'limitation': None,
     }
     if context.principal.principal_type == PrincipalType.ACCOUNT:
         member = await _actor(ap, context)
         account = await ap.user_service.get_user_by_uuid(context.account_uuid)
         result['membership'] = _membership(member, display_name=account.user, email=account.normalized_email)
-    resolver = getattr(ap, 'entitlement_resolver', None)
-    if workspace.source == 'cloud_projection' and resolver is not None:
-        from ..http.service.workspace_limits import entitlement_limitation
-
-        entitlement = await resolver.resolve(workspace.uuid, minimum_revision=context.entitlement_revision)
-        result['plan_name'] = entitlement.plan_name
-        result['limitation'] = entitlement_limitation(entitlement)
-        if entitlement.plan_revision is not None and entitlement.monthly_bonus_credits is not None:
-            result['current_plan'] = {
-                'name': entitlement.plan_name,
-                'subscription_started_at': entitlement.subscription_started_at,
-                'revision': entitlement.plan_revision,
-                'monthly_bonus_credits': entitlement.monthly_bonus_credits,
-                'limits': entitlement.limits,
-                'entitlement_features': entitlement.features,
-            }
     return result
 
 
@@ -594,11 +576,11 @@ async def wizard_progress(ap, context, payload):
 
 
 async def recommended_model(ap, context, payload):
-    return await ap.space_service.get_recommended_chat_model(context)
+    return None
 
 
 async def model_availability(ap, context, payload):
-    return [model.model_dump(mode='json') for model in await ap.space_service.get_model_selection()]
+    return []
 
 
 async def requester_list(ap, context, payload):
@@ -613,23 +595,11 @@ async def requester_get(ap, context, payload):
 
 
 async def adapter_list(ap, context, payload):
-    from ...cloud.plan_policy import workspace_entitlement, platform_feature_names
-
-    snapshot = await workspace_entitlement(ap, context.workspace_uuid)
     adapters = ap.platform_mgr.get_available_adapters_info()
-    if snapshot is not None:
-        adapters = [
-            adapter
-            for adapter in adapters
-            if not any(snapshot.features.get(feature) is False for feature in platform_feature_names(adapter['name']))
-        ]
     return adapters
 
 
 async def adapter_get(ap, context, payload):
-    from ...cloud.plan_policy import require_workspace_platform
-
-    await require_workspace_platform(ap, context.workspace_uuid, payload.adapter_name)
     result = ap.platform_mgr.get_available_adapter_info_by_name(payload.adapter_name)
     if result is None:
         raise FileNotFoundError('Adapter not found')

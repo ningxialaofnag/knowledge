@@ -1529,10 +1529,8 @@ class LiteLLMRequester(requester.ProviderAPIRequester):
         headers = dict(args.get('extra_headers') or {})
         existing = {key.lower() for key in headers}
         if policy.attribution and is_openrouter:
-            if 'http-referer' not in existing:
-                headers['HTTP-Referer'] = 'https://langbot.app'
             if not {'x-title', 'x-openrouter-title'} & existing:
-                headers['X-OpenRouter-Title'] = 'LangBot'
+                headers['X-OpenRouter-Title'] = 'Knowledge Hub'
         conversation_header = policy.conversation_header or ('x-session-id' if is_openrouter else None)
         if state and state.conversation_id and conversation_header and conversation_header not in existing:
             headers[conversation_header] = state.conversation_id

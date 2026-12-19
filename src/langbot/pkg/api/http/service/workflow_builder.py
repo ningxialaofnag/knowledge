@@ -25,7 +25,6 @@ from ...graph_secrets import redact_graph
 from ..context import ExecutionContext
 from .workflow import keep_secrets
 
-LANGBOT_MODELS = 'space-chat-completions'
 LOCAL_AGENT = BUILTIN_LOCAL_AGENT_RUNNER_ID
 AGENT_KEYS = ('instructions', 'model_uuid', 'tools')
 MODEL_STEPS = ('llm', 'classify', 'extract')
@@ -83,9 +82,9 @@ async def default_agent(ap, context) -> dict:
 
 
 def callable_model(model) -> bool:
-    """LangBot Models are listed before an account is connected, but cannot be called."""
-    provider = model.get('provider') or {}
-    return provider.get('requester') != LANGBOT_MODELS or any(provider.get('api_keys') or [])
+    """本产品只使用本地 provider；所有已配置模型都可调用。"""
+    del model
+    return True
 
 
 async def default_model(ap, context) -> str | None:

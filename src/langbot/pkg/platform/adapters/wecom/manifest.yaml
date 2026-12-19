@@ -17,10 +17,6 @@ spec:
   categories:
     - popular
     - china
-  help_links:
-    zh: https://langbot.app/docs/zh/usage/platforms/wecom/wecom
-    en: https://langbot.app/docs/en/usage/platforms/wecom/wecom
-    ja: https://langbot.app/docs/ja/usage/platforms/wecom/wecom
   config:
     - name: __system.outbound_ips
       label:

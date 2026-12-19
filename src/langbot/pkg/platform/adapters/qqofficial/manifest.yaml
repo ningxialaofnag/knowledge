@@ -16,10 +16,6 @@ metadata:
 spec:
   categories:
     - china
-  help_links:
-    zh: https://langbot.app/docs/zh/usage/platforms/qq/official_webhook
-    en: https://langbot.app/docs/en/usage/platforms/qq/official_webhook
-    ja: https://langbot.app/docs/ja/usage/platforms/qq/official_webhook
   config:
     - name: __system.outbound_ips
       label:

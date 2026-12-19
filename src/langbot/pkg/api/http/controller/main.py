@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import importlib
 import logging
 import os
 import re
@@ -12,29 +11,10 @@ import quart_cors
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from ....core import app, entities as core_entities
-from ....utils import importutil
 
-from . import groups
-from . import group
-from .groups import provider as groups_provider
-from .groups import platform as groups_platform
-from .groups import pipelines as groups_pipelines
-from .groups import resources as groups_resources
-from .groups import workflows as groups_workflows
-
-importutil.import_modules_in_pkg(groups)
-importutil.import_modules_in_pkg(groups_provider)
-importutil.import_modules_in_pkg(groups_platform)
-importutil.import_modules_in_pkg(groups_pipelines)
-importutil.import_modules_in_pkg(groups_resources)
-importutil.import_modules_in_pkg(groups_workflows)
-
-# The traceability subsystem is self-contained and auto-registers its routes
-# through ``group.group_class``. Importing it here (instead of from within the
-# ``groups`` package) keeps the feature decoupled: the Core controller package
-# contains no code that depends on it, only this single bootstrap import. It
-# runs after the package scan so its routes join the same registry.
-importlib.import_module('langbot.pkg.operation_trace.routes')
+# 第 12 步：LangBot 的 /api/v1 后台/登录/市场/云路由不再注册。
+# 产品路由只由 pkg/product 显式挂载；这里只保留进程健康检查。
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
 
 
 class BoundedJSONRequest(quart.Request):
@@ -43,7 +23,7 @@ class BoundedJSONRequest(quart.Request):
     def __init__(self, method, scheme, path, *args, max_content_length=None, **kwargs):
         if method == 'POST' and path == '/api/v1/artifacts':
             # Allow bounded multipart overhead while the route enforces the file byte limit.
-            max_content_length = group.MAX_FILE_SIZE + 64 * 1024
+            max_content_length = MAX_FILE_SIZE + 64 * 1024
         super().__init__(method, scheme, path, *args, max_content_length=max_content_length, **kwargs)
         self.max_content_length = max_content_length
 
@@ -87,7 +67,7 @@ class HTTPController:
         quart_cors.cors(self.quart_app, allow_origin='*')
 
         # Set maximum content length to prevent large file uploads
-        self.quart_app.config['MAX_CONTENT_LENGTH'] = group.MAX_FILE_SIZE
+        self.quart_app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE
 
         self._routes_registered: bool = False
 
@@ -152,7 +132,7 @@ class HTTPController:
         config.accesslog.addFilter(HTTPStatusFilter())
         config.bind = [f'{host}:{port}']
         config.errorlog = logging.getLogger('hypercorn.error')
-        config.websocket_max_message_size = group.MAX_FILE_SIZE
+        config.websocket_max_message_size = MAX_FILE_SIZE
 
         asgi_app = self.quart_app
 
@@ -184,122 +164,5 @@ class HTTPController:
                 'msg': 'ok',
                 'resources': (get_resource_stats() if callable(get_resource_stats) else {}),
             }
-
-        for g in group.preregistered_groups:
-            ginst = g(self.ap, self.quart_app)
-            await ginst.initialize()
-
-        from ....utils import paths
-
-        frontend_path = paths.get_frontend_path()
-
-        async def frontend_index():
-            from .social_preview import cloud_preview_html
-
-            response = await quart.send_from_directory(
-                frontend_path, 'index.html', mimetype='text/html', conditional=False
-            )
-            if quart.request.host.split(':', 1)[0].lower() == 'cloud.langbot.app':
-                response.set_data(cloud_preview_html(await response.get_data(as_text=True), quart.request.host))
-                response.headers.pop('ETag', None)
-                response.headers.pop('Last-Modified', None)
-            return response
-
-        @self.quart_app.route('/')
-        async def index():
-            response = await frontend_index()
-            response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
-            response.headers['Pragma'] = 'no-cache'
-            response.headers['Expires'] = '0'
-            return response
-
-        @self.quart_app.route('/llms.txt')
-        async def llms_txt():
-            from .llms_txt import render_for_app
-
-            response = quart.Response(render_for_app(self.ap), mimetype='text/plain')
-            response.headers['Cache-Control'] = 'no-cache'
-            response.headers['Access-Control-Allow-Origin'] = '*'
-            return response
-
-        @self.quart_app.route('/<path:path>')
-        async def static_file(path: str):
-            if not (
-                os.path.exists(os.path.join(frontend_path, path)) and os.path.isfile(os.path.join(frontend_path, path))
-            ):
-                if os.path.exists(os.path.join(frontend_path, path + '.html')):
-                    path += '.html'
-                elif not path.startswith('api/'):
-                    # SPA fallback: serve index.html for all non-API, non-static routes
-                    # so that React Router can handle client-side routing (Vite SPA).
-                    # For /home/* sub-routes, first try parent .html files (pre-rendered pages).
-                    if path.startswith('home/'):
-                        segments = path.rstrip('/').split('/')
-                        for i in range(len(segments) - 1, 0, -1):
-                            parent_path = '/'.join(segments[:i]) + '.html'
-                            if os.path.exists(os.path.join(frontend_path, parent_path)):
-                                response = await quart.send_from_directory(
-                                    frontend_path, parent_path, mimetype='text/html'
-                                )
-                                response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
-                                response.headers['Pragma'] = 'no-cache'
-                                response.headers['Expires'] = '0'
-                                return response
-
-                    # Fallback to index.html for SPA client-side routing
-                    response = await frontend_index()
-                    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
-                    response.headers['Pragma'] = 'no-cache'
-                    response.headers['Expires'] = '0'
-                    return response
-                else:
-                    return await quart.send_from_directory(frontend_path, '404.html')
-
-            mimetype = None
-
-            if path.endswith('.html'):
-                mimetype = 'text/html'
-            elif path.endswith('.js'):
-                mimetype = 'application/javascript'
-            elif path.endswith('.css'):
-                mimetype = 'text/css'
-            elif path.endswith('.png'):
-                mimetype = 'image/png'
-            elif path.endswith('.jpg'):
-                mimetype = 'image/jpeg'
-            elif path.endswith('.jpeg'):
-                mimetype = 'image/jpeg'
-            elif path.endswith('.gif'):
-                mimetype = 'image/gif'
-            elif path.endswith('.svg'):
-                mimetype = 'image/svg+xml'
-            elif path.endswith('.ico'):
-                mimetype = 'image/x-icon'
-            elif path.endswith('.json'):
-                mimetype = 'application/json'
-            elif path.endswith('.txt'):
-                mimetype = 'text/plain'
-
-            compressible = mimetype in ('application/javascript', 'text/css')
-            use_gzip = (
-                compressible
-                and quart.request.accept_encodings.quality('gzip') > 0
-                and os.path.isfile(os.path.join(frontend_path, path + '.gz'))
-            )
-            response = await quart.send_from_directory(
-                frontend_path, path + '.gz' if use_gzip else path, mimetype=mimetype
-            )
-            if compressible:
-                response.vary.add('Accept-Encoding')
-            if use_gzip:
-                response.headers['Content-Encoding'] = 'gzip'
-            if path.startswith('assets/') and re.search(r'-[A-Za-z0-9_-]{8,}\.[^.]+$', path):
-                response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
-                response.headers.pop('Expires', None)
-            else:
-                response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
-                response.headers['Pragma'] = 'no-cache'
-                response.headers['Expires'] = '0'
-            return response
 
         self._routes_registered = True

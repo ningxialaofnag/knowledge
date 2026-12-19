@@ -17,14 +17,6 @@ from ...notification import email as email_notification
 
 
 _RUNTIME_POLICY_DEFAULTS = {
-    'cloud': {
-        'directory': {
-            'max_active_workspaces': 1000,
-            'max_snapshot_workspaces': 1000,
-            'max_snapshot_memberships': 20000,
-            'max_response_bytes': 33554432,
-        }
-    },
     'database': {
         'postgresql': {
             'pool_timeout_seconds': 30,
@@ -63,15 +55,6 @@ _RUNTIME_POLICY_DEFAULTS = {
             # Cloud-only optional overrides; null inherits the unified policy.
             'dedicated': dict.fromkeys(('max_cpus', 'max_memory_mb', 'max_pids', 'max_open_files', 'max_file_size_mb')),
             'shared': dict.fromkeys(('max_cpus', 'max_memory_mb', 'max_pids', 'max_open_files', 'max_file_size_mb')),
-        },
-        # Operator-only: upgrade the listed Marketplace plugins in every
-        # Workspace after the shared Runtime connects. Empty disables it.
-        'marketplace_upgrade': {
-            'plugins': [],
-            'concurrency': 2,
-            'start_delay_seconds': 120.0,
-            'confirm_permissions': True,
-            'workspaces': [],
         },
     },
     'alerts': {'enabled': True, 'tick_seconds': 30},

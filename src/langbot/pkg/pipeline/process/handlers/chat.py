@@ -279,7 +279,7 @@ class ChatMessageHandler(handler.MessageHandler):
                 elif strategy == 'hide':
                     user_notice = None
                 elif strategy == 'show-error':
-                    from ....telemetry.execution import redact_text
+                    from ....execution_trace.execution import redact_text
 
                     first_line = (
                         str(e)
@@ -338,7 +338,7 @@ class ChatMessageHandler(handler.MessageHandler):
                 # trace closes, so only attach the execution-scoped fields this
                 # lane knows here.
                 try:
-                    from ....telemetry.trace import current as current_trace
+                    from ....execution_trace.trace import current as current_trace
 
                     state = current_trace()
                     if state is not None:

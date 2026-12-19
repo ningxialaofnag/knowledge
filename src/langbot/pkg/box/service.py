@@ -26,13 +26,11 @@ import pydantic
 
 from langbot_plugin.box.client import BoxRuntimeClient
 from langbot_plugin.entities.io.context import ActionContext
-from .admission import SandboxAdmissionController
 from .backend_policy import BackendPolicy, E2BPlatform
 from .billing import SandboxBilling
-from ..cloud.box_policy import cloud_box_policy
 from .connector import BoxRuntimeConnector, _get_box_config
 from .export_errors import export_error, script_export_error, transport_export_error
-from ..telemetry import features as telemetry_features
+from ..execution_trace import features as telemetry_features
 from ..utils import perf
 from ..api.http.context import ExecutionContext
 from ..api.http.service.tenant import TenantContext, require_workspace_uuid
@@ -89,7 +87,6 @@ def _validate_filename_component(value: str) -> str:
 if TYPE_CHECKING:
     from langbot_plugin.box.models import E2BConnectionConfig
 
-    from ..cloud.sandbox_config import CloudSandboxConfigSnapshot
     from ..core import app as core_app
     import langbot_plugin.api.entities.builtin.pipeline.query as pipeline_query
 
@@ -101,7 +98,7 @@ class WorkspaceSandboxSelection(Mapping):
     settings_revision: str | None
     e2b_config: Mapping | None = field(repr=False)
     limits: Mapping
-    platform_config: CloudSandboxConfigSnapshot | None = field(default=None, repr=False)
+    platform_config: object | None = field(default=None, repr=False)
 
     def __getitem__(self, key):
         # Runner contexts carry the historical serializable selection fields.
@@ -159,16 +156,9 @@ class BoxService:
         self.custom_image = self._load_custom_image()
         self.workspace_quota_mb = self._load_workspace_quota_mb()
         self.default_env = self._load_default_env()
-        self._admission_policy = cloud_box_policy(_get_box_config(ap)) if self._cloud_managed else None
-        self._admission = (
-            SandboxAdmissionController(
-                ap,
-                self.client,
-                policy=self._admission_policy,
-            )
-            if self._cloud_managed and self._admission_policy is not None
-            else None
-        )
+        # 第 12 步：云端托管沙箱调度/计费已清退；本地 Box 不构造准入控制器。
+        self._admission_policy = None
+        self._admission = None
         self._recent_errors: collections.deque[dict] = collections.deque(maxlen=_MAX_RECENT_ERRORS)
         self._shutdown_task = None
         self._reconnect_task: asyncio.Task | None = None

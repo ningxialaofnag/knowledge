@@ -6,7 +6,6 @@ from urllib.parse import urlsplit
 
 import sqlalchemy
 
-from ....cloud.model_catalog import LANGBOT_MODELS_PROVIDER_REQUESTER
 from ....core import app
 from ....core.task_boundary import create_detached_task
 from ....entity.persistence import model as persistence_model
@@ -80,7 +79,8 @@ class ModelProviderService:
         return getattr(mode, 'value', None) == 'cloud_runtime'
 
     def _system_requester_is_reserved(self, requester: object) -> bool:
-        return self._is_cloud_runtime() and requester == LANGBOT_MODELS_PROVIDER_REQUESTER
+        del requester
+        return False
 
     async def _assert_provider_mutable(self, context: TenantContext, provider_uuid: str) -> None:
         if not self._is_cloud_runtime():
@@ -193,8 +193,6 @@ class ModelProviderService:
         """Create a new provider"""
         self._validate_provider_data(provider_data, require_requester=True)
         provider_data = provider_data.copy()
-        if self._system_requester_is_reserved(provider_data.get('requester')):
-            raise ValueError('space-chat-completions is reserved for the Cloud-managed LangBot Models provider')
         if contains_secret_placeholder({'base_url': provider_data.get('base_url')}):
             raise ValueError('Masked URL secret has no existing value')
         validate_config(provider_data)
@@ -232,8 +230,6 @@ class ModelProviderService:
         self._validate_provider_data(provider_data, allow_masked_api_keys=True)
         await self._assert_provider_mutable(context, provider_uuid)
         provider_data = provider_data.copy()
-        if self._system_requester_is_reserved(provider_data.get('requester')):
-            raise ValueError('space-chat-completions is reserved for the Cloud-managed LangBot Models provider')
         provider_data.pop('uuid', None)
         provider_data.pop('workspace_uuid', None)
         if {'requester', 'base_url', 'api_keys'} & provider_data.keys():
@@ -421,8 +417,6 @@ class ModelProviderService:
         api_keys: list,
     ) -> str:
         """Find existing provider or create new one"""
-        if self._system_requester_is_reserved(requester):
-            raise ValueError('space-chat-completions is reserved for the Cloud-managed LangBot Models provider')
         workspace_uuid = require_workspace_uuid(context)
         api_keys = self._normalize_api_keys(restore_secret_placeholders(api_keys, sensitive=True))
 

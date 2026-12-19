@@ -6,7 +6,6 @@ from dataclasses import dataclass, field
 from io import BytesIO
 from PIL import Image
 
-from ..cloud.model_catalog import models_gateway
 from ..persistence.workspace_metadata import get_workspace_metadata
 from ..utils.workspace_cipher import cipher
 from .client import RenderError, request, select_endpoint, space_endpoint
@@ -23,10 +22,9 @@ class Card:
 
 
 async def account_key(ap, context):
-    if ap.instance_config.data.get('space', {}).get('disable_models_service'):
-        return ''
-    gateway = await models_gateway(ap, context.workspace_uuid)
-    return gateway[1] if gateway else ''
+    """云端渲染账户已清退，渲染只走本地/自定义端点。"""
+    del ap, context
+    return ''
 
 
 async def stored(ap, workspace):

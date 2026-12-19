@@ -35,7 +35,6 @@ from ....entity.errors import account as account_errors
 from ....workspace.collaboration import normalize_email
 from ....workspace.errors import WorkspaceNotFoundError
 from ....utils import bounded_executor
-from ....workspace.space_dedicated import SpaceDedicatedMembers, SpaceMembershipLookupError
 
 if typing.TYPE_CHECKING:
     from ....core.app import Application
@@ -819,22 +818,9 @@ class UserService:
                 await self._lookup_dedicated_role(dedicated, access_token)
             return created_user
 
-    def _space_dedicated_members(self) -> SpaceDedicatedMembers | None:
-        """Return the dedicated-member helper only on dedicated Cloud instances."""
-        dedicated = getattr(self, '_space_dedicated', None)
-        if dedicated is None:
-            dedicated = SpaceDedicatedMembers(self.ap)
-            self._space_dedicated = dedicated
-        if not dedicated.enabled() or not hasattr(self.ap.persistence_mgr, 'get_db_engine'):
-            return None
-        return dedicated
-
-    async def _lookup_dedicated_role(self, dedicated: SpaceDedicatedMembers, access_token: str) -> typing.Any:
-        try:
-            return await dedicated.lookup_role(access_token)
-        except SpaceMembershipLookupError:
-            self.ap.logger.warning('Space dedicated membership lookup failed; keeping current access')
-            return _DEDICATED_ROLE_UNKNOWN
+    def _space_dedicated_members(self):
+        """云端专用成员投影已清退。"""
+        return None
 
     async def _update_projected_space_user(
         self,
@@ -885,33 +871,9 @@ class UserService:
     async def authenticate_space_user(
         self, access_token: str, refresh_token: str, expires_in: int = 0
     ) -> typing.Tuple[str, user.User]:
-        """Authenticate with Space and return JWT token"""
-        # Get user info from Space using raw API (token just obtained, no need to validate)
-        user_info = await self.ap.space_service.get_user_info_raw(access_token)
-
-        account = user_info.get('account', {})
-        api_key = user_info.get('api_key', '')
-
-        space_account_uuid = account.get('uuid')
-        email = account.get('email')
-
-        if not space_account_uuid or not email:
-            raise ValueError('Invalid Space user info')
-
-        # Create or update Space user in local database
-        user_obj = await self.create_or_update_space_user(
-            space_account_uuid=space_account_uuid,
-            email=email,
-            access_token=access_token,
-            refresh_token=refresh_token,
-            api_key=api_key,
-            expires_in=expires_in,
-        )
-
-        # Generate JWT token
-        jwt_token = await self.generate_jwt_token(user_obj)
-
-        return jwt_token, user_obj
+        """Space 账号登录已随云端服务清退；产品只使用隐藏本地主体。"""
+        del access_token, refresh_token, expires_in
+        raise ValueError('LangBot Space 账号登录已清退')
 
     async def get_first_user(self) -> user.User | None:
         """Get the first user (for single-user mode)"""
@@ -972,83 +934,9 @@ class UserService:
         )
 
     async def bind_space_account(self, user_email: str, code: str, *, redirect_uri: str = '') -> user.User:
-        """Bind Space account to existing local account"""
-        self._require_local_directory()
-        local_account = await self.get_user_by_email(user_email)
-        if local_account is None:
-            raise ValueError('User not found')
-        # Exchange code for tokens and bind both installation and the active
-        # OSS Workspace as independent identities.
-        workspace_service = getattr(self.ap, 'workspace_service', None)
-        if workspace_service is not None:
-            binding = await workspace_service.get_execution_binding()
-            created_at = binding.workspace_created_at
-            created_ts = (
-                int(created_at.replace(tzinfo=datetime.timezone.utc).timestamp())
-                if created_at.tzinfo is None
-                else int(created_at.timestamp())
-            )
-            token_data = await self.ap.space_service.exchange_oauth_code(
-                code,
-                [binding.workspace_uuid],
-                {binding.workspace_uuid: created_ts},
-                redirect_uri=redirect_uri,
-            )
-        else:
-            # Compatibility for early/bootstrap call sites that have not wired
-            # WorkspaceService yet; old Space servers still derive the legacy
-            # Workspace identity from instance_id when the field is omitted.
-            token_data = await self.ap.space_service.exchange_oauth_code(code, redirect_uri=redirect_uri)
-        access_token = token_data.get('access_token')
-        refresh_token = token_data.get('refresh_token')
-        expires_in = token_data.get('expires_in', 0)
-
-        if not access_token:
-            raise ValueError('Failed to get access token from Space')
-
-        expires_at = datetime.datetime.now() + datetime.timedelta(seconds=expires_in) if expires_in > 0 else None
-
-        # Get Space user info (token just obtained, use raw API)
-        user_info = await self.ap.space_service.get_user_info_raw(access_token)
-        account = user_info.get('account', {})
-        api_key = user_info.get('api_key', '')
-
-        space_account_uuid = account.get('uuid')
-        space_email = account.get('email')
-
-        if not space_account_uuid or not space_email:
-            raise ValueError('Invalid Space user info')
-        if normalize_email(space_email) != normalize_email(user_email) and not await self._can_replace_local_email(
-            local_account
-        ):
-            raise account_errors.AccountEmailMismatchError()
-
-        # Check if this Space account is already bound to another user
-        existing_space_user = await self.get_user_by_space_account_uuid(space_account_uuid)
-        if existing_space_user and existing_space_user.uuid != local_account.uuid:
-            raise ValueError('This LangBot Account is already bound to another user')
-
-        # Update local account to Space account
-        await self._identity_execute(
-            sqlalchemy.update(user.User)
-            .where(user.User.uuid == local_account.uuid)
-            .values(
-                user=normalize_email(space_email),  # Update email to Space email
-                normalized_email=normalize_email(space_email),
-                account_type='space',
-                space_account_uuid=space_account_uuid,
-                space_access_token=access_token,
-                space_refresh_token=refresh_token,
-                space_api_key=api_key,
-                space_access_token_expires_at=expires_at,
-            ),
-            f'uuid:{local_account.uuid}',
-        )
-
-        # Update Space model provider API keys
-        await self._update_space_provider_for_account(local_account, api_key)
-
-        return await self.get_user_by_uuid(local_account.uuid)
+        """Space 账号绑定已随云端服务清退。"""
+        del user_email, code, redirect_uri
+        raise ValueError('LangBot Space 账号绑定已清退')
 
     async def _can_replace_local_email(self, account: user.User) -> bool:
         """Allow only the sole, unbound OSS local Account to adopt its Space email."""

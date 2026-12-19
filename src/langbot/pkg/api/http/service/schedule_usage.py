@@ -13,7 +13,7 @@ import datetime as dt
 import functools
 from typing import Any
 
-from ....telemetry import usage
+from ....execution_trace import usage
 from ...context import PrincipalType
 
 # Bucket limits and labels of a duration (the same as workflow and assistant runs).

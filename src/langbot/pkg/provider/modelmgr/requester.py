@@ -12,7 +12,7 @@ from ...api.http.context import ExecutionContext
 from ...entity.persistence import model as persistence_model
 from ...workspace.errors import WorkspaceInvariantError
 from ...platform.image_urls import refresh_model_images
-from ...telemetry import features as telemetry_features
+from ...execution_trace import features as telemetry_features
 import langbot_plugin.api.entities.builtin.resource.tool as resource_tool
 from . import token
 from . import reasoning

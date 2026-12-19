@@ -162,7 +162,7 @@ class ProductRouter:
         if not stripped:
             return {**base, 'kind': 'chat', 'reason': '空消息', 'hint': ''}
         if self._command(original):
-            return {**base, 'kind': 'command', 'reason': '命令由 LangBot 命令处理器先行处理'}
+            return {**base, 'kind': 'command', 'reason': '命令由知识中枢命令处理器先行处理'}
         for rule in self.config['rules']:
             if self._rule_matches(stripped, rule['match']):
                 kind = rule['kind']

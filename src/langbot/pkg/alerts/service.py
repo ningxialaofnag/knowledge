@@ -31,8 +31,8 @@ from ..entity.persistence.user import AccountStatus, User
 from ..entity.persistence.webhook import Webhook
 from ..entity.persistence.workspace import MembershipStatus, WorkspaceMembership
 from ..notification.email import EmailService
-from ..telemetry import usage
-from ..telemetry.execution import redact_text
+from ..execution_trace import usage
+from ..execution_trace.execution import redact_text
 from . import render, rules
 
 if typing.TYPE_CHECKING:
@@ -681,10 +681,8 @@ class AlertService:
         ]
 
     def _space_available(self) -> bool:
-        if getattr(getattr(self.ap, 'deployment', None), 'mode', 'oss') == 'cloud':
-            # Multi-tenant Cloud mails through the platform-configured service.
-            return False
-        return getattr(self.ap, 'space_service', None) is not None
+        """Space 邮件通道已随云端服务清退。"""
+        return False
 
     async def channel_state(self, workspace_uuid: str, settings: dict | None = None) -> dict[str, typing.Any]:
         settings = settings or await self._settings(workspace_uuid)
@@ -837,24 +835,8 @@ class AlertService:
 
     async def _send_via_space(self, kind: str, recipient: dict, payload: dict) -> dict:
         target = mask_email(recipient['email'])
-        space_service = getattr(self.ap, 'space_service', None)
-        try:
-            token = await space_service.get_valid_access_token(recipient['login'])
-        except Exception:
-            token = None
-        if not token:
-            return self._delivery(kind, 'space', target, 'failed', 'space_token_unavailable')
-        try:
-            status, data = await space_service.send_alert_email(token, payload)
-        except Exception as exc:
-            return self._delivery(kind, 'space', target, 'failed', f'space_unreachable: {exc.__class__.__name__}')
-        if 200 <= status < 300:
-            return self._delivery(kind, 'space', target, 'sent', None)
-        if status == 429:
-            return self._delivery(kind, 'space', target, 'rate_limited', data.get('msg') or 'space_quota_exceeded')
-        if status == 404:
-            return self._delivery(kind, 'space', target, 'failed', 'space_endpoint_unavailable')
-        return self._delivery(kind, 'space', target, 'failed', f'space_http_{status}: {data.get("msg", "")}')
+        del payload, recipient
+        return self._delivery(kind, 'space', target, 'failed', 'space_channel_removed')
 
     async def _send_webhooks(self, workspace_uuid, workspace_name, kind, settings, incidents) -> list[dict]:
         wanted = set(settings['webhook_ids'])

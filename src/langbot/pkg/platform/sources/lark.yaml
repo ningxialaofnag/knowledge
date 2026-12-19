@@ -19,10 +19,6 @@ spec:
     - popular
     - china
     - global
-  help_links:
-    zh: https://langbot.app/docs/zh/usage/platforms/lark
-    en: https://langbot.app/docs/en/usage/platforms/lark
-    ja: https://langbot.app/docs/ja/usage/platforms/lark
   config:
     - name: domain
       label:

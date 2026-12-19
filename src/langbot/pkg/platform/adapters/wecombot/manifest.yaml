@@ -16,10 +16,6 @@ metadata:
 spec:
   categories:
     - china
-  help_links:
-    zh: https://langbot.app/docs/zh/usage/platforms/wecom/wecombot
-    en: https://langbot.app/docs/en/usage/platforms/wecom/wecombot
-    ja: https://langbot.app/docs/ja/usage/platforms/wecom/wecombot
   config:
     - name: one-click-create
       label:

@@ -17,7 +17,7 @@ from langbot_plugin.api.entities.builtin.provider.message import Message
 from ....entity.persistence.assistant import AssistantConversation as Conversation
 from ....provider.modelmgr.errors import RequesterError
 from ....provider.modelmgr.request_policy import llm_call_observer
-from ....telemetry import usage
+from ....execution_trace import usage
 from ...application.operation_docs import get_operation_doc
 from ...application.search_settings import stored as search_settings
 from ..authz import Permission, has_permission, require_permission
@@ -658,16 +658,8 @@ class AssistantService:
 
     async def recommended_model(self, context):
         require_permission(context, Permission.RUNTIME_OPERATE)
-        try:
-            recommended = await self.ap.space_service.get_recommended_assistant_model(context)
-            model = await self.ap.model_mgr.get_model_by_uuid(
-                ExecutionContext.from_request(context), recommended['uuid']
-            )
-            if 'func_call' not in (model.model_entity.abilities or []):
-                raise ValueError('Recommended model does not support tools')
-            return {'uuid': recommended['uuid'], 'name': model.model_entity.name}
-        except Exception as exc:
-            raise AssistantError('model_unavailable', 503) from exc
+        # 第 12 步：云端推荐模型已清退；由本地模型设置选择默认模型。
+        raise AssistantError('model_unavailable', 503)
 
     async def _invoke(self, model, kwargs, on_event):
         if on_event is None:

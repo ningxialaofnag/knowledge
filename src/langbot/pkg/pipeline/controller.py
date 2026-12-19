@@ -173,7 +173,7 @@ class Controller:
 
     def _settle_telemetry_handoff(self, query, error: str = '', *, merged: bool = False) -> None:
         try:
-            from ..telemetry import execution as telemetry_execution
+            from ..execution_trace import execution as telemetry_execution
 
             telemetry_execution.release_handoff(
                 self.ap,

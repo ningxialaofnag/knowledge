@@ -15,10 +15,6 @@ spec:
   legacy: true
   categories:
     - china
-  help_links:
-    zh: https://langbot.app/docs/zh/usage/platforms/wecom/wecomcs
-    en: https://langbot.app/docs/en/usage/platforms/wecom/wecomcs
-    ja: https://langbot.app/docs/ja/usage/platforms/wecom/wecomcs
   config:
     - name: webhook_url
       label:

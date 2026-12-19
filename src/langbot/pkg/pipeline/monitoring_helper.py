@@ -642,7 +642,7 @@ class MonitoringHelper:
         reached monitoring. The row is parented to the command's ingress event
         and, for command processors, joins its run.
         """
-        from ..telemetry import trace
+        from ..execution_trace import trace
 
         variables = getattr(query, 'variables', None) or {}
         trace_state = trace.current()

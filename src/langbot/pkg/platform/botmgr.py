@@ -2,12 +2,10 @@ from __future__ import annotations
 
 from .proactive import proactive_info
 from . import event_waiting
-from ..cloud.plan_policy import require_workspace_platform
-
 from ..i18n import language_scope, t
 from ..command.permissions import builtin_settings, command_allowed, commands_bypass_group_rules
 from ..command.catalog import DESCRIPTIONS
-from ..telemetry.message_policy import observe
+from ..execution_trace.message_policy import observe
 from ..i18n.workspace import get_workspace_language
 
 import asyncio
@@ -194,7 +192,6 @@ class RuntimeBot:
     async def assert_execution_active(self) -> None:
         """Fail closed when this long-lived adapter belongs to a stale placement."""
 
-        await require_workspace_platform(self.ap, self.workspace_uuid, self.bot_entity.adapter)
         await self.ap.workspace_service.get_execution_binding(
             self.workspace_uuid,
             expected_generation=self.placement_generation,
@@ -602,8 +599,8 @@ class RuntimeBot:
         log_method = getattr(self.logger, level, self.logger.info)
         await log_method(text, metadata=metadata)
         if status in {'delivered', 'failed'}:
-            from ..telemetry import trace as trace_mod
-            from ..telemetry.execution import record
+            from ..execution_trace import trace as trace_mod
+            from ..execution_trace.execution import record
 
             state = trace_mod.current()
             detail = ''
@@ -1119,8 +1116,8 @@ class RuntimeBot:
     ) -> None:
         # One inbound event owns one execution trace; every stage recorded while
         # it is handled (routing, runner, platform API calls) joins that trace.
-        from ..telemetry import trace as trace_mod
-        from ..telemetry.execution import ingress
+        from ..execution_trace import trace as trace_mod
+        from ..execution_trace.execution import ingress
 
         await self.assert_execution_active()
         event.bot_uuid = self.bot_entity.uuid
@@ -1159,7 +1156,7 @@ class RuntimeBot:
 
     @staticmethod
     def _summarize_event_delivery(results: list[typing.Any]) -> tuple[str, str]:
-        from ..telemetry.execution import describe_exception, is_cancellation
+        from ..execution_trace.execution import describe_exception, is_cancellation
 
         failure_detail = ''
         cancel_detail = ''
@@ -1179,7 +1176,7 @@ class RuntimeBot:
         return 'success', ''
 
     def _record_platform_event(self, event, adapter, outcome: str, error_detail: str, node: str = '') -> None:
-        from ..telemetry.execution import record
+        from ..execution_trace.execution import record
 
         record(
             getattr(self, 'ap', None),
@@ -1464,7 +1461,7 @@ class RuntimeBot:
         matched = await self._match_plugin_command(event)
         if matched is None:
             return await self._try_handle_workflow_command(event, adapter, node)
-        from ..telemetry import trace as trace_mod
+        from ..execution_trace import trace as trace_mod
 
         trace_mod.admit()
         plugin_id, cmd_name, cmd_text, full_cmd_text, cmd_config, processor_uuid = matched
@@ -1674,7 +1671,7 @@ class RuntimeBot:
             'event_pattern': event_type,
         }
 
-        from ..telemetry import trace as trace_mod
+        from ..execution_trace import trace as trace_mod
 
         trace_mod.admit()
         await self._record_event_route_trace(
@@ -1820,7 +1817,7 @@ class RuntimeBot:
                 query, command_handled = await self._begin_message(event, adapter)
                 if command_handled:
                     from ..pipeline import monitoring_helper
-                    from ..telemetry import trace as trace_mod
+                    from ..execution_trace import trace as trace_mod
 
                     if event._selected_route and event._selected_route.get('target_type') != 'discard':
                         trace_mod.admit()
@@ -1900,7 +1897,7 @@ class RuntimeBot:
                 # another subscriber or the primary route from receiving the event.
                 results.extend(await asyncio.gather(*tasks, return_exceptions=True))
         except BaseException as exc:
-            from ..telemetry.execution import describe_exception, is_cancellation
+            from ..execution_trace.execution import describe_exception, is_cancellation
 
             self._record_platform_event(
                 event, adapter, 'cancelled' if is_cancellation(exc) else 'failed', describe_exception(exc), node
@@ -1984,8 +1981,8 @@ class RuntimeBot:
             if not patterns or not self._agent_supports_event_type(patterns, event_type):
                 return
         except Exception as exc:
-            from ..telemetry import trace as trace_mod
-            from ..telemetry.execution import describe_exception
+            from ..execution_trace import trace as trace_mod
+            from ..execution_trace.execution import describe_exception
 
             # No matching declaration was resolved: log locally without
             # reporting a failed delivery for every unrelated incoming event.
@@ -2057,7 +2054,7 @@ class RuntimeBot:
             )
 
         target_type = event_binding.get('target_type')
-        from ..telemetry import trace as trace_mod
+        from ..execution_trace import trace as trace_mod
 
         if target_type != 'discard':
             # Matching precedes target lookup/execution, so genuine delivery
@@ -2073,7 +2070,7 @@ class RuntimeBot:
         )
         if target_type == 'discard':
             if isinstance(event, platform_events.MessageReceivedEvent):
-                from ..telemetry import trace as trace_mod
+                from ..execution_trace import trace as trace_mod
 
                 with trace_mod.suppress_reporting(), trace_mod.scope(route_ref=self._route_ref(event_binding)):
                     await self._dispatch_eba_message_to_pipeline(
@@ -2124,7 +2121,7 @@ class RuntimeBot:
                     reason='Pipeline target not found',
                     text=f'Event {event_type} target Pipeline not found: {pipeline_uuid or ""}'.strip(),
                 )
-            from ..telemetry import trace as trace_mod
+            from ..execution_trace import trace as trace_mod
 
             # The routing step opens before delivery so the queued Pipeline
             # lane nests under it and runs after it in the chain order.
@@ -2149,7 +2146,7 @@ class RuntimeBot:
                     node=route_node,
                 )
         if target_type == 'workflow':
-            from ..telemetry import trace as trace_mod
+            from ..execution_trace import trace as trace_mod
 
             async with contextlib.AsyncExitStack() as stack:
                 query = getattr(event, '_entry_query', None)
@@ -2203,7 +2200,7 @@ class RuntimeBot:
         try:
             binding = self._agent_product_to_binding(agent, event_binding, event_type, self.bot_entity.uuid)
         except Exception as exc:
-            from ..telemetry.execution import describe_exception
+            from ..execution_trace.execution import describe_exception
 
             return await self._record_event_route_trace(
                 event_type=event_type,
@@ -2328,7 +2325,7 @@ class RuntimeBot:
                 # Use the SDK wire format for Source timestamps and nested chains.
                 # Pydantic's enclosing event serializer bypasses model_dump overrides.
                 envelope.data['message_chain'] = event.message_chain.model_dump()
-        from ..telemetry import trace as trace_mod
+        from ..execution_trace import trace as trace_mod
 
         # The routing step opens before the Agent runs, so the run nests under it.
         with trace_mod.stage_scope() as route_node:
@@ -2369,7 +2366,7 @@ class RuntimeBot:
                             # Results are journaled by the orchestrator; platform sends require explicit actions.
                             pass
             except Exception as exc:
-                from ..telemetry.execution import describe_exception
+                from ..execution_trace.execution import describe_exception
 
                 return await self._record_event_route_trace(
                     event_type=event_type,
@@ -2503,7 +2500,7 @@ class RuntimeBot:
         return await self._run_workflow_command(event, adapter, workflow, trigger, body, rest, node)
 
     async def _run_workflow_command(self, event, adapter, workflow, trigger, body, rest, node):
-        from ..telemetry import trace as trace_mod
+        from ..execution_trace import trace as trace_mod
         from ..workflow.triggers import parse_command_args
 
         trace_mod.admit()
@@ -2768,7 +2765,7 @@ class RuntimeBot:
 
     async def _run_chat(self, event, adapter, pipeline_uuid, text, deliver, timeout=300):
         """Run a message through a Chat and wait; its answers are sent only when ``deliver`` is set."""
-        from ..telemetry import execution as telemetry_execution
+        from ..execution_trace import execution as telemetry_execution
         from ..workflow.delivery import ChatAnswers
 
         if not isinstance(event, platform_events.MessageReceivedEvent):
@@ -2835,7 +2832,7 @@ class RuntimeBot:
         self, event, adapter, binding, query=None, altered=None, node=None, command=None, listening=False
     ):
         from ..api.http.service.workflow import WorkflowExecutionFailedError
-        from ..telemetry import trace as trace_mod
+        from ..execution_trace import trace as trace_mod
         from ..workflow.entities import MessageContext
         from ..workflow.operations import platform_session
         from ..workflow.runtime import WorkflowRuntime
@@ -3214,7 +3211,7 @@ class RuntimeBot:
         )
 
     async def initialize(self):
-        from ..telemetry.platform import observe_adapter
+        from ..execution_trace.platform import observe_adapter
 
         observe_adapter(self.ap, self.execution_context, self.adapter)
 
@@ -3924,7 +3921,6 @@ class PlatformManager:
             bot_entity = persistence_bot.Bot(**{key: value for key, value in bot_entity.items() if key in columns})
 
         execution_context = self._normalize_execution_context(context, bot_uuid=bot_entity.uuid)
-        await require_workspace_platform(self.ap, execution_context.workspace_uuid, bot_entity.adapter)
         if bot_entity.workspace_uuid != execution_context.workspace_uuid:
             raise WorkspaceRequiredError('Bot entity Workspace does not match its runtime context')
         if not _binding_validated:
@@ -4005,7 +4001,6 @@ class PlatformManager:
         bot = self._bots_by_key.get(key)
         if bot is None or bot.placement_generation != execution_context.placement_generation:
             return None
-        await require_workspace_platform(self.ap, execution_context.workspace_uuid, bot.bot_entity.adapter)
         return bot if self._bots_by_key.get(key) is bot else None
 
     async def resolve_public_bot(self, route_key: str) -> RuntimeBot | None:

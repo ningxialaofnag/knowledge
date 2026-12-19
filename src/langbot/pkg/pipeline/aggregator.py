@@ -183,7 +183,7 @@ class MessageAggregator:
         # Hand the in-flight execution chain to the queued query: the Pipeline
         # lane resumes the same chain, so one inbound event stays one chain
         # across the queue and the detached debounce task.
-        from ..telemetry import execution as telemetry_execution
+        from ..execution_trace import execution as telemetry_execution
 
         handoff = telemetry_execution.handoff(self.ap)
         if handoff:
@@ -345,7 +345,7 @@ class MessageAggregator:
         if not buffer.messages:
             return
 
-        from ..telemetry import execution as telemetry_execution
+        from ..execution_trace import execution as telemetry_execution
 
         try:
             message = buffer.messages[0] if len(buffer.messages) == 1 else self._merge_messages(buffer.messages)
@@ -401,7 +401,7 @@ class MessageAggregator:
                     object.__setattr__(existing, '_execution_context', query['execution_context'])
                 await self.ap.query_pool.enqueue_registered(existing)
         except BaseException as exc:
-            from ..telemetry import execution as telemetry_execution
+            from ..execution_trace import execution as telemetry_execution
 
             telemetry_execution.release_handoff(self.ap, handoff, error=telemetry_execution.describe_exception(exc))
             raise

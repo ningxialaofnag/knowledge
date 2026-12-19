@@ -1,7 +1,6 @@
 import asyncio
 import datetime
 import json
-from urllib.parse import urlencode
 
 import sqlalchemy as sa
 
@@ -114,13 +113,11 @@ async def info(ap, scope, *, dismiss=False):
     result = {'policy': None, 'notice_at': notice}
     if current:
         days, active, eligible = current
-        space = ap.instance_config.data.get('space', {}).get('url', 'https://space.langbot.app').rstrip('/')
-        query = urlencode({'environment': 'new', 'step': 'subscription', 'workspace': scope})
         result['policy'] = {
             'idle_tombstone_days': days,
             'last_active_at': active.isoformat() + 'Z',
             'tombstone_eligible_at': eligible.isoformat() + 'Z',
-            'upgrade_url': f'{space}/cloud?{query}' if ap.deployment.mode == 'cloud' else None,
+            'upgrade_url': None,
         }
     return result
 

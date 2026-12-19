@@ -9,7 +9,7 @@ from dataclasses import replace
 import langbot_plugin.api.entities.builtin.resource.tool as resource_tool
 
 from ....api.http.context import ExecutionContext
-from ....telemetry import features as telemetry_features
+from ....execution_trace import features as telemetry_features
 from .. import loader
 
 # Align with Claude Code's Skill tool design:

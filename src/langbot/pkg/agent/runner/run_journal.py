@@ -165,7 +165,7 @@ class AgentRunJournal:
         authorization: dict[str, typing.Any],
     ) -> dict[str, typing.Any]:
         """Create the Host-owned run ledger record."""
-        from ...telemetry import trace
+        from ...execution_trace import trace
 
         trace_state = trace.current()
         runtime = context.get('runtime') if isinstance(context, dict) else {}

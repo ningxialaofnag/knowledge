@@ -93,7 +93,8 @@ async def run(root: Path, say) -> dict:
         )
 
         llms = await client.get('/llms.txt')
-        checks['llms_txt_no_mcp'] = llms.status_code == 200 and 'mcp' not in (await llms.get_data(as_text=True)).lower()
+        # 第 12 步起旧 LangBot API 文档入口 /llms.txt 随 /api/v1 一并下线。
+        checks['legacy_llms_txt_retired'] = llms.status_code == 404
 
         from langbot.pkg.agent.native.descriptor import build_builtin_local_agent_descriptor
         from langbot.pkg.agent.runner import config_schema

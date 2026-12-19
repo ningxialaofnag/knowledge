@@ -9,8 +9,8 @@ import typing
 A2UI_CATALOG_ID = 'https://dingtalk.com/card/a2ui/catalogs/public/catalog.json'
 A2UI_MESSAGE_VERSION = 'v1.0'
 A2UI_PROTOCOL_VERSION = '1.0'
-LANGBOT_LOGO_URL = 'https://langbot.app/logo-blue.png'
-LANGBOT_CARD_URL = 'https://langbot.app?utm_source=dingtalk&utm_medium=bot_card&utm_campaign=langbot'
+LANGBOT_LOGO_URL = ''
+LANGBOT_CARD_URL = ''
 
 
 def binding(path: str) -> dict[str, str]:
@@ -36,10 +36,8 @@ def brand_components() -> list[dict[str, typing.Any]]:
         {
             'id': 'langbot-brand-link',
             'component': 'Text',
-            'text': 'LangBot',
+            'text': '知识中枢',
             'variant': 'caption',
-            'icon': {'url': LANGBOT_LOGO_URL},
-            'onLinkClick': {'functionCall': {'call': 'openUrl', 'args': {'url': LANGBOT_CARD_URL}}},
         },
     ]
 

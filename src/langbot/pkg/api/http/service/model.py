@@ -8,7 +8,6 @@ import uuid
 import sqlalchemy
 from langbot_plugin.api.entities.builtin.provider import message as provider_message
 
-from ....cloud.model_catalog import LANGBOT_MODELS_PROVIDER_REQUESTER
 from ....core import app
 from ....entity.persistence import model as persistence_model
 from ....entity.persistence import pipeline as persistence_pipeline
@@ -260,11 +259,8 @@ async def _assert_cloud_managed_provider_mutable(
     context: TenantContext,
     provider_uuid: str,
 ) -> None:
-    if not _is_cloud_runtime(ap):
-        return
-    provider = await _require_workspace_provider(ap, context, provider_uuid)
-    if provider.get('requester') == LANGBOT_MODELS_PROVIDER_REQUESTER:
-        raise ValueError('LangBot Models is managed by Cloud and cannot be modified')
+    """单机产品没有云端托管 provider，所有 provider 均可本地维护。"""
+    del ap, context, provider_uuid
 
 
 async def _require_runtime_provider(
@@ -345,19 +341,8 @@ class LLMModelsService:
         )
 
     async def get_default_model(self, context: TenantContext) -> str | None:
-        starred = await self.get_starred_model(context)
-        if starred:
-            return starred
-        if self.ap.instance_config.data.get('space', {}).get('disable_models_service', False):
-            return None
-        owner = await self.ap.user_service.get_workspace_owner(require_workspace_uuid(context))
-        cloud = getattr(getattr(self.ap, 'deployment', None), 'mode', 'oss') == 'cloud'
-        if not cloud and not (owner and owner.space_account_uuid):
-            return None
-        try:
-            return (await self.ap.space_service.get_recommended_chat_model(context))['uuid']
-        except Exception:
-            return None
+        # 第 12 步：不再回退到云端推荐模型；工作区默认模型由本地模型服务维护。
+        return await self.get_starred_model(context)
 
     async def apply_default_model(self, context: TenantContext, schema: list[dict], parameters: dict) -> dict:
         fields = [

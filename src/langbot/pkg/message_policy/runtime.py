@@ -371,7 +371,7 @@ class MessagePolicyRuntime:
             message_chain.insert(0, platform_message.At(target=message_event.sender.id))
 
     async def record_output(self, query, actions):
-        from ..telemetry.message_policy import observe
+        from ..execution_trace.message_policy import observe
 
         context = getattr(query, '_execution_context', None)
         if not context:

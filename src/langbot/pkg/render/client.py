@@ -24,22 +24,19 @@ class Endpoint:
 
 
 def space_endpoint(ap, key: str) -> Endpoint:
-    base = ap.instance_config.data.get('space', {}).get('models_gateway_api_url', 'https://api.langbot.cloud/v1')
-    return Endpoint(base.rstrip('/') + '/tools/render', key, space=True)
+    del ap, key
+    raise RenderError('render_cloud_removed', 503, '云端渲染服务已清退')
 
 
 def select_endpoint(ap, settings: dict, space_key: str) -> Endpoint:
-    cloud = getattr(getattr(ap, 'deployment', None), 'mode', 'oss') == 'cloud'
     provider = settings.get('provider')
     if provider == 'custom' and settings.get('url'):
-        return Endpoint(settings['url'].rstrip('/'), settings.get('token') or '', validate_url=cloud)
-    if provider is None and not cloud:
+        return Endpoint(settings['url'].rstrip('/'), settings.get('token') or '')
+    if provider is None:
         config = ap.instance_config.data.get('render', {})
         url = os.getenv('RENDER__URL') or config.get('url')
         if url:
             return Endpoint(url.rstrip('/'), config.get('token') or '')
-    if provider in (None, 'space') and space_key:
-        return space_endpoint(ap, space_key)
     raise RenderError()
 
 

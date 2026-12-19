@@ -74,7 +74,11 @@ async def run(root: Path, say) -> dict:
         checks['embedding_rerank_routes_removed'] = not any(
             '/models/embedding' in rule or '/models/rerank' in rule for rule in core_rules
         )
-        checks['llm_model_route_kept'] = any('/api/v1/provider/models/llm' in rule for rule in core_rules)
+        # 第 12 步起 LangBot 旧 HTTP 路由整体下线；LLM 模型管理由服务层保留，
+        # 由第 13 步的产品模型 API 承接，不再以 /api/v1 路由暴露。
+        checks['llm_model_management_kept'] = (
+            getattr(ap, 'llm_model_service', None) is not None and getattr(ap, 'model_mgr', None) is not None
+        )
 
         retired_attrs = {name: hasattr(ap, name) for name in RETIRED_ATTRS}
         checks['retired_services_not_constructed'] = not any(retired_attrs.values())

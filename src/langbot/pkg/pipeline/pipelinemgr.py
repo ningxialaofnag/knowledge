@@ -226,7 +226,7 @@ class RuntimePipeline:
             # Telemetry: the bindings this lane runs with. None means "all enabled",
             # which the *_all flags make explicit in the chain record.
             try:
-                from ..telemetry import resources as telemetry_resources
+                from ..execution_trace import resources as telemetry_resources
 
                 telemetry_resources.note_pipeline(
                     plugins=self.bound_plugins,
@@ -637,12 +637,12 @@ class RuntimePipeline:
             return await self._process_query_with_language(query)
 
     async def _process_query_with_language(self, query: pipeline_query.Query):
-        from ..telemetry import trace as trace_mod
-        from ..telemetry.execution import HANDOFF_EVENT_KEY, HANDOFF_SUPPRESSED_KEY, describe_exception, ingress
-        from ..telemetry.execution import record as record_execution
-        from ..telemetry.execution import resume as resume_execution
-        from ..telemetry.platform import processing_mode
-        from ..telemetry.trace import stage_scope
+        from ..execution_trace import trace as trace_mod
+        from ..execution_trace.execution import HANDOFF_EVENT_KEY, HANDOFF_SUPPRESSED_KEY, describe_exception, ingress
+        from ..execution_trace.execution import record as record_execution
+        from ..execution_trace.execution import resume as resume_execution
+        from ..execution_trace.platform import processing_mode
+        from ..execution_trace.trace import stage_scope
 
         token = processing_mode.set('pipeline')
         variables = query.variables if isinstance(getattr(query, 'variables', None), dict) else {}
@@ -923,7 +923,7 @@ class RuntimePipeline:
         except WorkspaceError as e:
             query.variables['_monitoring_has_error'] = True
             self.ap.logger.info(f'Dropped query {query.query_id} because its Workspace execution binding is stale: {e}')
-            from ..telemetry.execution import describe_exception
+            from ..execution_trace.execution import describe_exception
 
             self._record_lane_failure(query, describe_exception(e))
         except Exception as e:
@@ -933,7 +933,7 @@ class RuntimePipeline:
             self.ap.logger.error(f'Traceback: {traceback.format_exc()}')
             # The lane itself broke: land the reason on the execution trace so the
             # chain is uploaded even though the error never became a StageProcessResult.
-            from ..telemetry.execution import describe_exception
+            from ..execution_trace.execution import describe_exception
 
             self._record_lane_failure(query, describe_exception(e))
 
@@ -970,7 +970,7 @@ class RuntimePipeline:
         place that named the adapter on the chain.
         """
         try:
-            from ..telemetry.trace import current as current_trace
+            from ..execution_trace.trace import current as current_trace
 
             state = current_trace()
             adapter = getattr(query, 'adapter', None)
@@ -987,7 +987,7 @@ class RuntimePipeline:
         lane that broke before the chat handler never engaged it.
         """
         try:
-            from ..telemetry.trace import current as current_trace
+            from ..execution_trace.trace import current as current_trace
 
             state = current_trace()
             return (state.runner or '') if state is not None else ''
@@ -997,9 +997,9 @@ class RuntimePipeline:
     def _record_lane_failure(self, query: pipeline_query.Query, reason: str) -> None:
         """Land one failed ``runner/execute`` stage on the owning execution trace."""
         try:
-            from ..telemetry.execution import record as record_execution
-            from ..telemetry.trace import current as current_trace
-            from ..telemetry.trace import stage_scope
+            from ..execution_trace.execution import record as record_execution
+            from ..execution_trace.trace import current as current_trace
+            from ..execution_trace.trace import stage_scope
 
             detail = reason or 'pipeline_lane_failed'
             state = current_trace()

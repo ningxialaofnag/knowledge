@@ -255,9 +255,6 @@ class PersistenceManager:
 
         install(engine.sync_engine)
 
-        if self.mode == PersistenceMode.OSS_COMPAT:
-            await self.write_space_model_providers()
-
     async def shutdown(self) -> None:
         """Dispose the owned database engine when initialization or runtime ends."""
 
@@ -1616,73 +1613,6 @@ class PersistenceManager:
                 }
             }
         return policies
-
-    async def write_space_model_providers(self):
-        # Only a single-Workspace deployment may own the process-level
-        # compatibility provider. Genuine multi-tenant Cloud runs in CLOUD_RUNTIME
-        # persistence mode and never reaches this method, but a dedicated
-        # environment is `edition=cloud` on top of OSS persistence, so gating on
-        # the edition alone left it without the provider row -- and the Space OAuth
-        # callback then failed with "Provider not found" on every login.
-        deployment = getattr(self.ap, 'deployment', None)
-        if deployment is not None and getattr(deployment, 'multi_workspace_enabled', False):
-            # SaaS Workspace/provider linkage is explicit control-plane state;
-            # a process-level compatibility provider must never be projected
-            # into an arbitrary cloud Workspace.
-            return
-
-        space_models_gateway_api_url = self.ap.instance_config.data.get('space', {}).get(
-            'models_gateway_api_url', 'https://api.langbot.cloud/v1'
-        )
-
-        workspace_result = await self.execute_async(
-            sqlalchemy.select(persistence_workspace.Workspace.uuid).where(
-                persistence_workspace.Workspace.instance_uuid == constants.instance_id,
-                persistence_workspace.Workspace.source == persistence_workspace.WorkspaceSource.LOCAL.value,
-            )
-        )
-        workspace_uuids = workspace_result.scalars().all()
-        if len(workspace_uuids) != 1:
-            raise RuntimeError(
-                f'The fixed LangBot Models provider requires exactly one local Workspace; found {len(workspace_uuids)}'
-            )
-        workspace_uuid = workspace_uuids[0]
-
-        # The compatibility Space provider belongs to the OSS singleton
-        # Workspace.  It must never be discovered or inserted globally.
-        result = await self.execute_async(
-            sqlalchemy.select(persistence_model.ModelProvider).where(
-                persistence_model.ModelProvider.workspace_uuid == workspace_uuid,
-                persistence_model.ModelProvider.requester == 'space-chat-completions',
-            )
-        )
-        exists_space_chat_completions_model_provider = result.first()
-
-        # api keys will be set/updated when the oauth callback
-        if exists_space_chat_completions_model_provider is None:
-            self.ap.logger.info('Creating space model providers...')
-            space_chat_completions_model_provider = {
-                'uuid': '00000000-0000-0000-0000-000000000000',
-                'workspace_uuid': workspace_uuid,
-                'name': 'LangBot Models',
-                'requester': 'space-chat-completions',
-                'base_url': space_models_gateway_api_url,
-                'api_keys': [],
-            }
-
-            await self.execute_async(
-                sqlalchemy.insert(persistence_model.ModelProvider).values(space_chat_completions_model_provider)
-            )
-        else:
-            if exists_space_chat_completions_model_provider.base_url != space_models_gateway_api_url:
-                await self.execute_async(
-                    sqlalchemy.update(persistence_model.ModelProvider)
-                    .where(
-                        persistence_model.ModelProvider.workspace_uuid == workspace_uuid,
-                        persistence_model.ModelProvider.uuid == exists_space_chat_completions_model_provider.uuid,
-                    )
-                    .values({'base_url': space_models_gateway_api_url})
-                )
 
     # =================================
 

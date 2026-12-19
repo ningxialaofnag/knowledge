@@ -19,7 +19,8 @@ class BuiltinSkill:
 
 
 SKILL_ROOT = files(__package__).joinpath('assistant_skill_catalog')
-_SKILL_DIRS = tuple(sorted(item for item in SKILL_ROOT.iterdir() if item.is_dir()))
+# 第 12 步：旧的助手帮助文档目录（含 LangBot 帮助链接）已清退。
+_SKILL_DIRS = tuple(sorted(item for item in SKILL_ROOT.iterdir() if item.is_dir())) if SKILL_ROOT.is_dir() else ()
 RESOURCE_SUFFIXES = {'.md', '.txt'}
 
 

@@ -16,10 +16,6 @@ spec:
   legacy: true
   categories:
     - china
-  help_links:
-    zh: https://langbot.app/docs/zh/usage/platforms/kook
-    en: https://langbot.app/docs/en/usage/platforms/kook
-    ja: https://langbot.app/docs/ja/usage/platforms/kook
   config:
     - name: token
       label:

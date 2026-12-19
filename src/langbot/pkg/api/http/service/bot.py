@@ -26,7 +26,6 @@ from .tenant import TenantContext, require_workspace_uuid, scope_statement
 from ....utils import httpclient
 from ....platform.sources import http_bot_signing
 from ....platform.adapter_names import canonical_adapter_name
-from ....cloud.plan_policy import require_workspace_platform
 from ....agent.runner.errors import RunnerNotFoundError
 from ....message_policy import schema as message_policy_schema
 
@@ -1326,7 +1325,6 @@ class BotService:
                 raise ValueError(f'Maximum number of bots ({max_bots}) reached')
 
         bot_data = await self._prepare_bot_data(context, bot_data, include_uuid=True)
-        await require_workspace_platform(self.ap, workspace_uuid, bot_data['adapter'])
         bot_data['uuid'] = str(uuid.uuid4())
         bot_data['workspace_uuid'] = workspace_uuid
         if not bot_data.get('event_bindings'):
@@ -1393,8 +1391,6 @@ class BotService:
                 update_data['platform_command_sync'] = {}
             if 'adapter' in update_data or update_data.get('enable'):
                 adapter = update_data['adapter'] if 'adapter' in update_data else current['adapter']
-                await require_workspace_platform(self.ap, workspace_uuid, adapter)
-
         result = await self.ap.persistence_mgr.execute_async(
             scope_statement(
                 sqlalchemy.update(persistence_bot.Bot).values(update_data).where(persistence_bot.Bot.uuid == bot_uuid),

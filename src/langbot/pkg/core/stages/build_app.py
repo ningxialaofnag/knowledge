@@ -17,7 +17,6 @@ from ...persistence.repositories.schedule import SchedulerRepository
 from ...schedule.engine import SchedulerEngine
 from ...api.http.controller import main as http_controller
 from ...api.http.service import user as user_service
-from ...api.http.service import space as space_service
 from ...api.http.service import totp as totp_service
 from ...api.http.service import model as model_service
 from ...api.http.service import provider as provider_service
@@ -38,25 +37,16 @@ from ...discover import engine as discover_engine
 from ...storage import mgr as storagemgr
 from ...utils import logcache
 from .. import taskmgr
-from ...telemetry import telemetry as telemetry_module
-from ...survey import manager as survey_module
 from ...agent.runner import RunnerRegistry, AgentRunOrchestrator, RunnerDefaultConfigService
 from ...workspace import service as workspace_service_module
 from ...workspace import collaboration as workspace_collaboration_module
 from ...workspace import invitation_delivery as invitation_delivery_module
 from ...notification import email as email_notification_module
 from ...alerts import service as alert_service_module
-from ...cloud import bootstrap as cloud_bootstrap
-from ...cloud import launch as cloud_launch_module
-from ...cloud import support_admin as cloud_support_admin_module
-from ...cloud.directory import directory_projection_limits_from_config
-from ...cloud.directory_projection import DirectoryProjectionService
-from ...cloud.entitlements import EntitlementResolver
-from ...cloud.model_catalog import CloudModelCatalogSyncService
 from ...api.http.context import ExecutionContext, PrincipalContext, PrincipalType
 from ...api.application import ApplicationAPI
-from ...api.http.authz import WorkspaceRequiredError
 from ...product import knowledge as product_knowledge
+from ...product.deployment import LocalDeployment
 
 
 @stage.stage_class('BuildAppStage')
@@ -77,37 +67,10 @@ class BuildAppStage(stage.BootingStage):
             ap.kb = product_knowledge.build_knowledge_service()
             lap('product_knowledge')
 
-        # Multi-Workspace mode is selected only by an installed closed
-        # bootstrap that returns a verified Manifest receipt. Mutable values
-        # such as system.edition are intentionally absent from this boundary.
-        deployment = await cloud_bootstrap.resolve_deployment(
-            instance_uuid=constants.instance_id,
-            instance_config=ap.instance_config.data,
-        )
-        lap('resolve_deployment')
+        # 第 12 步：产品固定为单机本地部署，不再解析任何云端 Manifest。
+        deployment = LocalDeployment()
+        lap('local_deployment')
         ap.deployment = deployment
-        ap.deployment_admission = cloud_bootstrap.DeploymentAdmissionGuard(
-            constants.instance_id,
-            deployment,
-        )
-        ap.manifest_refresh_service = (
-            cloud_bootstrap.CloudManifestRefreshService(
-                ap.deployment_admission,
-                deployment.manifest_provider,
-                ap.logger,
-            )
-            if deployment.multi_workspace_enabled
-            else None
-        )
-        ap.entitlement_resolver = (
-            EntitlementResolver(
-                constants.instance_id,
-                deployment.entitlement_provider,
-                deployment_admission=ap.deployment_admission.require_active,
-            )
-            if deployment.multi_workspace_enabled
-            else None
-        )
 
         ap.task_mgr = taskmgr.AsyncTaskManager(ap)
 
@@ -115,9 +78,6 @@ class BuildAppStage(stage.BootingStage):
         discover.discover_blueprint('templates/components.yaml')
         ap.discover = discover
         lap('discover_blueprint')
-
-        space_service_inst = space_service.SpaceService(ap)
-        ap.space_service = space_service_inst
 
         llm_model_service_inst = model_service.LLMModelsService(ap)
         ap.llm_model_service = llm_model_service_inst
@@ -200,68 +160,15 @@ class BuildAppStage(stage.BootingStage):
 
         from ...persistence import bot_command_migration
 
-        if deployment.multi_workspace_enabled:
-            directory_projection_service = DirectoryProjectionService(
-                ap,
-                deployment.directory_provider,
-                constants.instance_id,
-                limits=directory_projection_limits_from_config(ap.instance_config.data),
-            )
-            await directory_projection_service.initialize()
-            lap('directory_projection')
-            ap.directory_projection_service = directory_projection_service
-            # Startup continues for a while after the first snapshot: platform
-            # ports reconnect, skills and pipelines reload, and a cold
-            # shared Runtime restore may still be running. Workspace admission
-            # fails closed once the projection is older than its staleness
-            # window, so keep refreshing it from the moment the first snapshot
-            # is committed instead of after the rest of this stage.
-            ap.directory_projection_task = ap.task_mgr.create_task(
-                directory_projection_service.run(),
-                name='cloud-directory-projection',
-                scopes=[core_entities.LifecycleControlScope.APPLICATION],
-            )
-
         workspace_policy = deployment.workspace_policy
         workspace_service_inst = workspace_service_module.WorkspaceService(
             ap,
             policy=workspace_policy,
         )
-        if not workspace_policy.multi_workspace_enabled:
-            await workspace_service_inst.ensure_singleton_workspace()
+        await workspace_service_inst.ensure_singleton_workspace()
         ap.workspace_service = workspace_service_inst
         await bot_command_migration.migrate_global_command_config(ap)
         lap('workspace_service')
-        if workspace_policy.multi_workspace_enabled:
-            # Directory refresh starts in Application.run(), after this serial
-            # build graph. Share one validated immutable binding snapshot
-            # across model/platform/pipeline/RAG/plugin initialization instead
-            # of repeating tenant validation for every manager.
-            await workspace_service_inst.prime_startup_execution_bindings()
-            lap('startup_execution_bindings')
-
-            if not isinstance(deployment, cloud_bootstrap.VerifiedCloudDeployment):
-                raise RuntimeError('Multi-Workspace runtime requires a verified Cloud deployment')
-            cloud_model_catalog_service = CloudModelCatalogSyncService(
-                ap,
-                deployment.model_catalog_provider,
-                constants.instance_id,
-            )
-            await cloud_model_catalog_service.initialize()
-            lap('cloud_model_catalog')
-            ap.cloud_model_catalog_service = cloud_model_catalog_service
-            if deployment.sandbox_config_provider is not None:
-                from ...cloud.sandbox_config import CloudSandboxConfigSyncService
-
-                cloud_sandbox_config_service = CloudSandboxConfigSyncService(
-                    ap,
-                    deployment.sandbox_config_provider,
-                    constants.instance_id,
-                )
-                await cloud_sandbox_config_service.initialize()
-                lap('cloud_sandbox_config')
-                ap.cloud_sandbox_config_service = cloud_sandbox_config_service
-            ap.cloud_usage_reporter = deployment.usage_reporter
 
         # Persistence and the Workspace directory are both ready now. Open the
         # cheap global traceability gate if any Workspace already has tracing
@@ -277,8 +184,8 @@ class BuildAppStage(stage.BootingStage):
         ap.email_service = email_notification_module.EmailService(ap)
         ap.invitation_delivery_service = invitation_delivery_module.InvitationDeliveryService(ap)
         ap.alert_service = alert_service_module.AlertService(ap)
-        ap.support_admin_session_service = cloud_support_admin_module.SupportAdminSessionService(ap)
-        ap.space_launch_service = cloud_launch_module.SpaceLaunchService(ap)
+        ap.support_admin_session_service = None
+        ap.space_launch_service = None
 
         user_service_inst = user_service.UserService(ap)
         ap.user_service = user_service_inst
@@ -286,8 +193,6 @@ class BuildAppStage(stage.BootingStage):
         ap.totp_service = totp_service.TotpService(ap)
 
         async def resolve_singleton_execution_context() -> ExecutionContext:
-            if workspace_policy.multi_workspace_enabled:
-                raise WorkspaceRequiredError('Cloud runtime work requires an explicit Workspace context')
             binding = await workspace_service_inst.get_local_execution_binding()
             return ExecutionContext(
                 instance_uuid=binding.instance_uuid,
@@ -303,20 +208,14 @@ class BuildAppStage(stage.BootingStage):
             max_queries_per_workspace=int(concurrency_config.get('pending_queries_per_workspace', 100)),
         )
 
-        # Telemetry manager: attach to app so other components can call via self.ap.telemetry
-        telemetry_inst = telemetry_module.TelemetryManager(ap)
-        ap.telemetry = telemetry_inst
-        await telemetry_inst.initialize()
-
-        # Survey manager
-        survey_inst = survey_module.SurveyManager(ap)
-        await survey_inst.initialize()
-        ap.survey = survey_inst
+        # 第 12 步：遥测发送器、survey、云账号均已清退；本地执行轨迹只落在进程内。
+        ap.telemetry = None
+        ap.survey = None
 
         cmd_mgr_inst = cmdmgr.CommandManager(ap)
         await cmd_mgr_inst.initialize()
         ap.cmd_mgr = cmd_mgr_inst
-        lap('telemetry_survey_commands')
+        lap('commands')
 
         llm_model_mgr_inst = llm_model_mgr.ModelManager(ap)
         ap.model_mgr = llm_model_mgr_inst
@@ -392,16 +291,6 @@ class BuildAppStage(stage.BootingStage):
 
         async def runtime_disconnect_callback(connector: plugin_connector.PluginRuntimeConnector) -> None:
             connector.schedule_reconnect()
-
-        if ap.directory_projection_service is not None and getattr(ap, 'directory_projection_task', None) is None:
-            # Fallback for a deployment that reached this point without the
-            # startup task (see the projection start right after the first
-            # snapshot is committed).
-            ap.directory_projection_task = ap.task_mgr.create_task(
-                ap.directory_projection_service.run(),
-                name='cloud-directory-projection',
-                scopes=[core_entities.LifecycleControlScope.APPLICATION],
-            )
 
         plugin_connector_inst = plugin_connector.PluginRuntimeConnector(ap, runtime_disconnect_callback)
         ap.plugin_connector = plugin_connector_inst

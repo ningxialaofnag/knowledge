@@ -928,7 +928,7 @@ async def execute_platform_tool(
         normalized = _event_params(definition, context, normalized)
     # Plugin/RPC actions run outside the ingress context, so bind the owning
     # execution id here: nested adapter observations then join its trace.
-    from ...telemetry.execution import record, reset_execution_id, set_execution_id
+    from ...execution_trace.execution import record, reset_execution_id, set_execution_id
 
     execution_id = str(session.get('run_id') or '').strip()
     execution_token = set_execution_id(execution_id)
@@ -1080,7 +1080,7 @@ async def execute_platform_tool(
                 if message_chain is not None
                 else platform_message.MessageChain([platform_message.Plain(text=_require_string(normalized, 'text'))]),
             }
-        from ...telemetry.platform import processing_mode
+        from ...execution_trace.platform import processing_mode
 
         token = processing_mode.set(authorization.get('processor_type', 'none'))
         delivery_error = None

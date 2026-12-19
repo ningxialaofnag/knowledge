@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import re
 
-from ....telemetry import usage
+from ....execution_trace import usage
 from ...application.operation_docs import OPERATION_DOCS
 from .assistant_builtin_skills import list_builtin_skills
 from .assistant_disclosure import is_write

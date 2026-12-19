@@ -894,7 +894,7 @@ class ExecutionAPI:
                 action_handler = getattr(handler, '_raw_actions', {}).get(
                     operation.action, handler.actions[operation.action]
                 )
-                from ...telemetry import usage
+                from ...execution_trace import usage
 
                 retrieval_origin = 'plugin'
                 if context.run_id is not None:

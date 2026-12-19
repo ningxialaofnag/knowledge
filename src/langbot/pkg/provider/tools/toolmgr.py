@@ -10,8 +10,8 @@ import langbot_plugin.api.entities.builtin.resource.tool as resource_tool
 from langbot_plugin.api.entities.events import pipeline_query
 
 from ...api.http.service.tenant import TenantContext
+from ...execution_trace import features as telemetry_features
 from ...pipeline.pool import get_query_execution_context
-from ...telemetry import features as telemetry_features
 from . import loader as tool_loader
 from .errors import ToolNotFoundError
 
@@ -622,8 +622,8 @@ class ToolManager:
         """
         # Imported here: telemetry pulls the application, and the tool manager is
         # constructed while the application is still assembling.
-        from ...telemetry.execution import record as record_execution
-        from ...telemetry.platform import processing_mode
+        from ...execution_trace.execution import record as record_execution
+        from ...execution_trace.platform import processing_mode
 
         try:
             record_execution(

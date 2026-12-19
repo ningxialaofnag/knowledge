@@ -16,10 +16,6 @@ spec:
   categories:
     - popular
     - china
-  help_links:
-    zh: https://langbot.app/docs/zh/usage/platforms/dingtalk
-    en: https://langbot.app/docs/en/usage/platforms/dingtalk
-    ja: https://langbot.app/docs/ja/usage/platforms/dingtalk
   config:
     - name: one-click-create
       label:

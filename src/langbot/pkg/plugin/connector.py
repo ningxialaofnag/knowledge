@@ -24,7 +24,7 @@ from urllib.parse import urljoin, urlparse
 from langbot_plugin.api.entities.builtin.pipeline.query import provider_session
 
 from ..core import app
-from ..telemetry import usage
+from ..execution_trace import usage
 from . import handler
 from . import runtime_ops
 from langbot import __version__
@@ -1118,24 +1118,6 @@ class PluginRuntimeConnector(ManagedRuntimeConnector):
                         }
                     )
 
-    def _schedule_marketplace_upgrade(self) -> None:
-        """Start the operator-configured Marketplace upgrade once per process."""
-
-        if getattr(self, '_marketplace_upgrade_task', None) is not None:
-            return
-        from .marketplace_upgrade import MarketplaceUpgradeConfig, run_configured_sweep
-
-        if MarketplaceUpgradeConfig.from_instance_config(self.ap.instance_config.data) is None:
-            return
-
-        async def sweep() -> None:
-            try:
-                await run_configured_sweep(self.ap)
-            except Exception as exc:
-                self.ap.logger.error(f'Marketplace upgrade sweep failed: {exc!r}')
-
-        self._marketplace_upgrade_task = asyncio.create_task(sweep(), name='plugin-marketplace-upgrade')
-
     async def _prepare_connected_runtime(self) -> None:
         """Handshake follow-up: pin OSS compatibility, then replay authority."""
 
@@ -1152,7 +1134,6 @@ class PluginRuntimeConnector(ManagedRuntimeConnector):
             await self.reconcile_projected_workspaces(
                 self._execution_from_binding(binding) for binding in projected_bindings
             )
-            self._schedule_marketplace_upgrade()
             self._start_tombstone_sweep()
             return
 
@@ -1483,15 +1464,12 @@ class PluginRuntimeConnector(ManagedRuntimeConnector):
                     await runtime_handler.ping()
                     if self.runtime_identity is None or self.worker_policy is None:  # pragma: no cover
                         raise RuntimeError('Plugin Runtime identity or worker policy was not loaded')
-                    space_url = self.ap.instance_config.data.get('space', {}).get('url', '').rstrip('/')
                     await runtime_handler.set_runtime_config(
                         runtime_identity=self.runtime_identity,
                         worker_policy=self.worker_policy,
                         runtime_profile=self.runtime_profile,
-                        cloud_service_url=space_url or None,
+                        cloud_service_url=None,
                     )
-                    if space_url:
-                        self.ap.logger.info(f'Pushed marketplace URL to plugin runtime: {space_url}')
                     await self._prepare_connected_runtime()
                     if generation == self._generation and not self._closing:
                         connection_ready = True
@@ -2547,7 +2525,9 @@ class PluginRuntimeConnector(ManagedRuntimeConnector):
     ) -> tuple[bytes | None, str | None]:
         """Return a plugin package, or install a skill and return none."""
 
-        space_url = self.ap.instance_config.data.get('space', {}).get('url', 'https://space.langbot.app').rstrip('/')
+        space_url = self.ap.instance_config.data.get('space', {}).get('url', '').rstrip('/')
+        if not space_url:
+            raise ValueError('Plugin marketplace is not available in this product')
         async with httpx.AsyncClient(
             trust_env=True,
             timeout=15,

@@ -13,14 +13,13 @@ from cryptography.fernet import InvalidToken
 from pydantic import Field
 from typing_extensions import TypedDict
 
-from ...cloud.model_catalog import models_gateway
 from ...utils import httpclient
 from ...utils.web_page import WebPage, WebPageError, read_page
 from ..authz import Permission
 from .contracts import Input, Operation
 from . import search_settings
 from ..context import PrincipalType
-from ...telemetry import usage
+from ...execution_trace import usage
 
 #: Billed per call by the gateway; not a chat model, so it is in no catalog.
 SEARCH_MODEL = 'langbot-web-search'
@@ -92,13 +91,8 @@ def _limit(workspace_uuid: str, kind: str, maximum: int) -> None:
 
 
 async def _gateway(ap, context) -> tuple[str, str]:
-    """Where the Workspace reaches LangBot Models, and its key there."""
-    if ap.instance_config.data.get('space', {}).get('disable_models_service'):
-        _fail('web_search_disabled', 'Web search is turned off on this instance', 503)
-    gateway = await models_gateway(ap, context.workspace_uuid)
-    if not gateway:
-        _fail('web_search_needs_account', 'Web search needs a LangBot account; log in to LangBot Space', 409)
-    return gateway
+    """云端搜索已清退；只保留本地 DeepSeek 搜索配置。"""
+    _fail('web_search_disabled', '云端搜索未接入本产品，请改用本地搜索配置', 503)
 
 
 async def search(ap, context, payload):

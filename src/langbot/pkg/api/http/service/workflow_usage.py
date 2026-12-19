@@ -11,7 +11,7 @@ from __future__ import annotations
 import functools
 from collections import Counter
 
-from ....telemetry import resources, usage
+from ....execution_trace import resources, usage
 from ....workflow.graph import CATALOG, TABLE_ACTIONS
 from ...application.operation_docs import OPERATION_DOCS
 from ...application.workflow_catalog import EXECUTION

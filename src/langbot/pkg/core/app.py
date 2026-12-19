@@ -26,7 +26,6 @@ from ..utils import version as version_mgr, proxy as proxy_mgr, httpclient
 from ..persistence import mgr as persistencemgr
 from ..api.http.controller import main as http_controller
 from ..api.http.service import user as user_service
-from ..api.http.service import space as space_service
 from ..api.http.service import totp as totp_service
 from ..api.http.service import model as model_service
 from ..api.http.service import provider as provider_service
@@ -48,26 +47,16 @@ from ..schedule.engine import SchedulerEngine
 from . import taskmgr
 from . import entities as core_entities
 from ..skill import repository as skill_repository
-from ..telemetry import telemetry as telemetry_module
-from ..survey import manager as survey_module
 from ..skill import manager as skill_mgr
 from ..workspace import service as workspace_service_module
 from ..workspace import collaboration as workspace_collaboration_module
 from ..workspace import invitation_delivery as invitation_delivery_module
 from ..notification import email as email_notification_module
 from ..alerts import service as alert_service_module
-from ..cloud import bootstrap as cloud_bootstrap_module
-from ..cloud import launch as cloud_launch_module
-from ..cloud import sandbox_config as cloud_sandbox_config_module
-from ..cloud import support_admin as cloud_support_admin_module
-from ..cloud import directory_projection as cloud_directory_projection_module
-from ..cloud import entitlements as cloud_entitlements_module
-from ..cloud import model_catalog as cloud_model_catalog_module
 from ..api.http.context import ExecutionContext, PrincipalContext, PrincipalType
 from ..api.application import ApplicationAPI
 
 if TYPE_CHECKING:
-    from ..telemetry.heartbeat import HeartbeatSource
     from ..workflow.scheduler import WorkflowScheduler
     from ..agent.runner import RunnerRegistry, AgentRunOrchestrator, RunnerDefaultConfigService
     from .startup_timing import StartupTimer
@@ -162,20 +151,20 @@ class Application:
 
     alert_service: alert_service_module.AlertService = None
 
-    space_launch_service: cloud_launch_module.SpaceLaunchService = None
+    space_launch_service: object | None = None
 
-    support_admin_session_service: cloud_support_admin_module.SupportAdminSessionService = None
+    support_admin_session_service: object | None = None
 
-    deployment: cloud_bootstrap_module.OpenSourceDeployment | cloud_bootstrap_module.VerifiedCloudDeployment = None
+    deployment: object = None
 
-    deployment_admission: cloud_bootstrap_module.DeploymentAdmissionGuard = None
-    directory_projection_service: cloud_directory_projection_module.DirectoryProjectionService | None = None
-    cloud_model_catalog_service: cloud_model_catalog_module.CloudModelCatalogSyncService | None = None
-    cloud_sandbox_config_service: cloud_sandbox_config_module.CloudSandboxConfigSyncService | None = None
-    cloud_usage_reporter: cloud_sandbox_config_module.CloudUsageReporter | None = None
-    manifest_refresh_service: cloud_bootstrap_module.CloudManifestRefreshService | None = None
+    deployment_admission = None
+    directory_projection_service = None
+    cloud_model_catalog_service = None
+    cloud_sandbox_config_service = None
+    cloud_usage_reporter = None
+    manifest_refresh_service = None
 
-    entitlement_resolver: cloud_entitlements_module.EntitlementResolver | None = None
+    entitlement_resolver = None
 
     http_ctrl: http_controller.HTTPController = None
 
@@ -189,8 +178,6 @@ class Application:
 
     user_service: user_service.UserService = None
     totp_service: totp_service.TotpService = None
-
-    space_service: space_service.SpaceService = None
 
     llm_model_service: model_service.LLMModelsService = None
 
@@ -221,9 +208,9 @@ class Application:
     workflow_service: workflow_service.WorkflowService = None
     workflow_scheduler: WorkflowScheduler | None = None
 
-    telemetry: telemetry_module.TelemetryManager = None
+    telemetry: object | None = None
 
-    survey: survey_module.SurveyManager = None
+    survey: object | None = None
 
     monitoring_service: monitoring_service.MonitoringService = None
 
@@ -252,29 +239,6 @@ class Application:
         self._stopping = False
         self._shutdown_task: asyncio.Task | None = None
         self.event_loop_monitor = event_loop_monitor.EventLoopLagMonitor()
-
-    def heartbeat_source(self) -> HeartbeatSource:
-        """Wire the heartbeat after boot, once the plugin and skill managers exist."""
-        from ..telemetry import usage
-        from .heartbeat import RuntimeHeartbeatSource
-
-        def set_default_workspace(workspace_uuid: str) -> None:
-            self._telemetry_default_workspace = workspace_uuid
-
-        return RuntimeHeartbeatSource(
-            config=self.instance_config,
-            persistence=self.persistence_mgr,
-            workspaces=self.workspace_service,
-            platform=self.platform_mgr,
-            pipelines=self.pipeline_mgr,
-            plugins=self.plugin_connector,
-            tools=self.tool_mgr,
-            skills=self.skill_mgr,
-            box=self.box_service,
-            alerts=self.alert_service,
-            enabled=lambda: usage.enabled(self),
-            set_default_workspace=set_default_workspace,
-        )
 
     def get_runtime_resource_stats(self) -> dict[str, object]:
         """Return aggregate O(1) counters for liveness and soak validation."""
@@ -340,13 +304,8 @@ class Application:
         if runtime_ops_reporter is not None:
             runtime_ops_stats = runtime_ops_reporter.get_stats()
 
+        # 外发遥测已清退；此处保留空结构以兼容运维接口字段。
         telemetry_stats = {}
-        telemetry_health = getattr(self.telemetry, 'health', None)
-        if callable(telemetry_health):
-            try:
-                telemetry_stats = telemetry_health()
-            except Exception:
-                telemetry_stats = {}
 
         return {
             'asyncio_tasks': asyncio_tasks,
@@ -416,34 +375,6 @@ class Application:
             scopes=[core_entities.LifecycleControlScope.APPLICATION],
         )
         try:
-            if (
-                self.directory_projection_service is not None
-                and getattr(self, 'directory_projection_task', None) is None
-            ):
-                self.directory_projection_task = self.task_mgr.create_task(
-                    self.directory_projection_service.run(),
-                    name='cloud-directory-projection',
-                    scopes=[core_entities.LifecycleControlScope.APPLICATION],
-                )
-            if self.cloud_model_catalog_service is not None:
-                self.task_mgr.create_task(
-                    self.cloud_model_catalog_service.run(),
-                    name='cloud-model-catalog-sync',
-                    scopes=[core_entities.LifecycleControlScope.APPLICATION],
-                )
-            if self.cloud_sandbox_config_service is not None:
-                self.task_mgr.create_task(
-                    self.cloud_sandbox_config_service.run(),
-                    name='cloud-sandbox-config-sync',
-                    scopes=[core_entities.LifecycleControlScope.APPLICATION],
-                )
-            if self.manifest_refresh_service is not None:
-                self.task_mgr.create_task(
-                    self.manifest_refresh_service.run(),
-                    name='cloud-manifest-refresh',
-                    scopes=[core_entities.LifecycleControlScope.APPLICATION],
-                )
-
             # 后续可能会允许动态重启其他任务
             # 故为了防止程序在非 Ctrl-C 情况下退出，这里创建一个不会结束的协程
             async def never_ending():
@@ -495,19 +426,6 @@ class Application:
                         name='workflow-schedule-projection',
                         scopes=[core_entities.LifecycleControlScope.APPLICATION],
                     )
-
-            # Telemetry instance heartbeat (startup + daily); respects
-            # space.disable_telemetry via TelemetryManager.send().
-            if self.telemetry is not None:
-                from ..telemetry import heartbeat as telemetry_heartbeat
-
-                self.task_mgr.create_task(
-                    telemetry_heartbeat.heartbeat_loop(
-                        self.heartbeat_source(), send=self.telemetry.send, logger=self.logger
-                    ),
-                    name='telemetry-heartbeat',
-                    scopes=[core_entities.LifecycleControlScope.APPLICATION],
-                )
 
             monitoring_cfg = self.instance_config.data.get('monitoring', {})
             auto_cleanup_cfg = monitoring_cfg.get('auto_cleanup', {})
@@ -880,16 +798,9 @@ class Application:
             if self.plugin_connector is not None:
                 with contextlib.suppress(Exception):
                     await self.plugin_connector.aclose()
-            if self.telemetry is not None:
-                with contextlib.suppress(Exception):
-                    await self.telemetry.shutdown()
             if self.storage_mgr is not None:
                 with contextlib.suppress(Exception):
                     await self.storage_mgr.shutdown()
-            manifest_provider = getattr(self.deployment, 'manifest_provider', None)
-            if manifest_provider is not None:
-                with contextlib.suppress(Exception):
-                    await manifest_provider.aclose()
 
             if self.task_mgr is not None:
                 tasks = [wrapper.task for wrapper in self.task_mgr.tasks if not wrapper.task.done()]
@@ -937,10 +848,7 @@ class Application:
         frontend_path = paths.get_frontend_path()
 
         if not os.path.exists(frontend_path):
-            self.logger.warning('WebUI 文件缺失，请根据文档部署：https://langbot.app/docs/zh')
-            self.logger.warning(
-                'WebUI files are missing, please deploy according to the documentation: https://langbot.app/docs/en'
-            )
+            self.logger.warning('知识中枢不提供旧 LangBot WebUI；请使用产品入口访问。')
             return
 
         host_ip = '127.0.0.1'

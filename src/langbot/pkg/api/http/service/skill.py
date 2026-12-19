@@ -19,7 +19,7 @@ from ...context import RequestContext
 from ....workspace.errors import WorkspaceNotFoundError
 from ....core import app
 from ....i18n import t
-from ....telemetry import usage
+from ....execution_trace import usage
 from ....skill.utils import parse_frontmatter
 from ....utils import httpclient
 from ..context import ExecutionContext

@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""第 4 步产品面云/市场/品牌边界扫描。
+"""第 12 步云/市场/品牌绑定扫描。
 
-第 4 步只装配 kb_core 与最小产品壳；LangBot 上游里用于云/市场/遥测的模块要到
-第 10–12 步才裁剪，所以这里先锁定**运行中的产品面**：kb_core、产品胶水层、
-网关与入口不得出现 LangBot 云/市场域名，用户首屏不得出现上游品牌。
-第 12 步再把扫描范围扩到整棵导入图，并纳入管理端/云模型/市场入口。
+第 12 步已清退 Space/Cloud/遥测/市场与默认云模型网关，扫描范围扩大到整棵
+``src/`` 与 ``gateway/``：任何文件都不得再出现 LangBot 云/市场域名。
+产品首屏也不得出现上游品牌。
 """
 
 from __future__ import annotations
@@ -16,8 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCAN_DIRS = [
-    ROOT / "src" / "kb_core",
-    ROOT / "src" / "langbot" / "pkg" / "product",
+    ROOT / "src",
     ROOT / "gateway",
     ROOT / "config",
 ]
@@ -94,7 +92,7 @@ def main() -> int:
         print("\n".join(problems))
         print(f"FAIL: {len(problems)}")
         return 1
-    print(f"OK: 扫描 {count} 个产品面文件，无 LangBot 云/市场域名；首屏无上游品牌")
+    print(f"OK: 扫描 {count} 个 src/gateway 文件，无 LangBot 云/市场域名；首屏无上游品牌")
     return 0
 
 

@@ -21,7 +21,7 @@ import sqlalchemy as sa
 
 from ....entity.persistence.assistant import AssistantConversation, AssistantTurn
 from ....persistence.workspace_metadata import get_workspace_metadata, upsert_workspace_metadata
-from ....telemetry import usage
+from ....execution_trace import usage
 from ..authz import Permission, require_permission
 from ..context import PrincipalType
 

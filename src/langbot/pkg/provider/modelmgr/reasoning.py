@@ -154,15 +154,6 @@ def model_with_reasoning_level(
     if level is None:
         return model
     abilities = set(model.model_entity.abilities or [])
-    # Managed Space models are read-only. Their detected capability is also what
-    # the model API and UI expose, even when the catalog omits the ability flag.
-    # Custom providers still require the user's explicit ability setting.
-    if (
-        'reasoning' not in abilities
-        and model.provider.provider_entity.requester == 'space-chat-completions'
-        and model.provider.requester.get_reasoning_capabilities(model).get('supported') is True
-    ):
-        abilities.add('reasoning')
     config = validate_reasoning_config({'level': level}, abilities, model.model_entity.extra_args)
     scoped_model = copy.copy(model)
     scoped_model.reasoning_config_override = copy.deepcopy(config)

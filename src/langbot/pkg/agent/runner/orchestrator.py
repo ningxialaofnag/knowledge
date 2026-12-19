@@ -21,16 +21,16 @@ from langbot_plugin.entities.io.actions.enums import PluginToRuntimeAction
 from ...api.context import PrincipalContext, PrincipalType
 from ...api.http.context import ExecutionContext
 from ...core import app
+from ...execution_trace import resources as telemetry_resources
+from ...execution_trace import trace as trace_mod
+from ...execution_trace.execution import bind_trace as bind_execution_trace
+from ...execution_trace.execution import close_trace as close_execution_trace
+from ...execution_trace.execution import record as record_execution
 from ...i18n import t
 from ...i18n.workspace import get_workspace_language
 from ...persistence.dialect import PersistenceWriteTimeoutError, persistence_write_deadline
 from ...pipeline.pool import get_query_execution_context
 from ...provider.tools.loaders import skill as skill_loader
-from ...telemetry import resources as telemetry_resources
-from ...telemetry import trace as trace_mod
-from ...telemetry.execution import bind_trace as bind_execution_trace
-from ...telemetry.execution import close_trace as close_execution_trace
-from ...telemetry.execution import record as record_execution
 from ...utils import perf
 from ...utils.execution_lease import defer_run_outcome, terminal_run_outcome
 from . import input_spool, session_controls
@@ -951,7 +951,7 @@ class AgentRunOrchestrator:
                 status = finalized.get('status', 'unknown')
                 execution_outcome = 'success' if status == 'completed' else status
             # A chain that broke must always carry a reason, even for a bare exception.
-            from ...telemetry.execution import describe_exception
+            from ...execution_trace.execution import describe_exception
 
             execution_error = describe_exception(exc)
             failed_usage = terminal_usage
@@ -1165,7 +1165,7 @@ class AgentRunOrchestrator:
     def _note_runner_on_trace(runner_id: str, binding) -> None:
         """Attach the Runner identity to the execution chain this run belongs to."""
         try:
-            from ...telemetry import trace as trace_mod
+            from ...execution_trace import trace as trace_mod
             from ...utils import runner as runner_utils
 
             state = trace_mod.current()

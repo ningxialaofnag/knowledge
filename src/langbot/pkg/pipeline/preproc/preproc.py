@@ -108,7 +108,7 @@ class PreProcessor(stage.PipelineStage):
         catalog = ResourcePolicyProjector.filter_tools(catalog, policy)
         ToolManager.bind_query_tool_sources(query, catalog)
         try:
-            from ...telemetry import resources as telemetry_resources
+            from ...execution_trace import resources as telemetry_resources
 
             telemetry_resources.note_pipeline(tools=catalog, tools_all=policy.allow_all_tools)
         except Exception:
@@ -440,7 +440,7 @@ class PreProcessor(stage.PipelineStage):
 
             query.variables['_pipeline_bound_skills'] = bound_skills
             try:
-                from ...telemetry import resources as telemetry_resources
+                from ...execution_trace import resources as telemetry_resources
 
                 telemetry_resources.note_pipeline(skills=bound_skills)
             except Exception:
