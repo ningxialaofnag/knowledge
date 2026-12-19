@@ -1,0 +1,117 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from langbot.pkg.product.app import create_app
+from langbot.pkg.product.settings import load_settings
+from langbot.pkg.product.version import PRODUCT_VERSION
+
+
+def _settings(tmp_path: Path):
+    return load_settings(
+        {
+            "KB_PROFILE": "test",
+            "KB_ROOT": str(tmp_path / "kb-root"),
+            "KB_OUTPUT_DIR": str(tmp_path / "outputs"),
+            "LANGBOT_DATA_ROOT": str(tmp_path / "langbot-data"),
+        }
+    )
+
+
+@pytest.fixture()
+def app(tmp_path: Path):
+    settings = _settings(tmp_path)
+    settings.ensure_directories()
+    return create_app(settings)
+
+
+async def test_healthz(app):
+    client = app.test_client()
+    response = await client.get("/healthz")
+    data = await response.get_json()
+    assert response.status_code == 200
+    assert data["code"] == 0
+    assert data["msg"] == "ok"
+    assert data["status"] == "ok"
+    assert data["service"] == "kb-next"
+    assert data["version"] == PRODUCT_VERSION
+
+
+async def test_health_alias(app):
+    client = app.test_client()
+    for path in ("/health", "/api/health"):
+        response = await client.get(path)
+        data = await response.get_json()
+        assert response.status_code == 200
+        assert data["status"] == "ok"
+        assert data["service"] == "kb-next"
+
+
+async def test_version_and_about(app):
+    client = app.test_client()
+    version = await (await client.get("/api/version")).get_json()
+    assert version["ok"] is True
+    assert version["version"] == PRODUCT_VERSION
+    assert version["product"] == "知识中枢"
+    assert version["edition"] == "kb-next"
+
+    about = await (await client.get("/api/about")).get_json()
+    assert about["license"] == "MIT"
+    assert about["third_party"][0]["name"] == "LangBot"
+    assert about["third_party"][0]["license"] == "Apache-2.0"
+
+
+async def test_product_status(app):
+    response = await app.test_client().get("/api/product/status")
+    data = await response.get_json()
+    assert response.status_code == 200
+    assert data["edition"] == "kb-next"
+    assert data["stage"] == "step-2-minimal-core"
+    assert data["storage"]["data_roots_configured"] is True
+
+
+async def test_admin_old_api_and_mcp_are_not_mounted(app):
+    client = app.test_client()
+    for path in ("/admin", "/admin/", "/admin/agents", "/api/v1/knowledge", "/api/v1/models", "/mcp"):
+        response = await client.get(path)
+        data = await response.get_json()
+        assert response.status_code == 404, path
+        assert data["ok"] is False
+        assert data["error"] == "not_found"
+        assert "管理端不挂载" in data["message"]
+
+
+async def test_root_has_no_upstream_brand(app):
+    response = await app.test_client().get("/")
+    html = await response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert "知识中枢" in html
+    assert "LangBot" not in html
+
+
+def test_dev_profile_refuses_production_data(tmp_path: Path):
+    with pytest.raises(ValueError):
+        load_settings(
+            {
+                "KB_PROFILE": "dev",
+                "KB_ROOT": str(tmp_path),
+                "KB_DATA_DIR": "/vol2/@appdata/trim.knowledgehub/rag-stack/data",
+                "LANGBOT_DATA_ROOT": str(tmp_path / "langbot-data"),
+            }
+        )
+
+
+def test_directory_creation(tmp_path: Path):
+    settings = _settings(tmp_path)
+    settings.ensure_directories()
+    for path in (
+        settings.kb_root,
+        settings.kb_data_dir,
+        settings.kb_sources_dir,
+        settings.kb_output_dir,
+        settings.langbot_data_root,
+    ):
+        assert path.is_dir()
+

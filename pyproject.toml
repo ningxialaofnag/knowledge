@@ -1,0 +1,60 @@
+[project]
+name = "knowledgehub"
+version = "0.1.0-dev.1"
+description = "知识中枢 · 智能体改版（kb-next）"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12,<4"
+dependencies = [
+    "hypercorn>=0.17.3",
+    "langbot-plugin==0.7.36",
+    "openai>1.0.0",
+    "pydantic>=2.0",
+    "pyyaml>=6.0.2",
+    "quart>=0.20.0",
+]
+
+[project.scripts]
+knowledgehub = "langbot.pkg.product.entry:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.0",
+    "pytest-asyncio>=1.0.0",
+    "ruff>=0.11.9",
+]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.package-data]
+"langbot" = [
+    "templates/**",
+    "pkg/i18n/locales/*.json",
+    "pkg/provider/modelmgr/requesters/*",
+    "pkg/platform/sources/*",
+    "pkg/platform/adapters/**",
+    "pkg/api/http/service/assistant_skill_catalog/**",
+    "pkg/persistence/alembic/**",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["langbot", "langbot.*", "kb_core", "kb_core.*"]
+
+[tool.uv.sources]
+langbot-plugin = { path = "sdk", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
