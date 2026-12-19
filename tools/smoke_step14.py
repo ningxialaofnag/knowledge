@@ -290,15 +290,27 @@ async def run(base: Path) -> dict:
             checks['legacy_attachment_refs_imported'] = False
             checks['legacy_attachment_downloadable'] = False
 
+        legacy_target_id = str(listed[0]['uuid'])
+        with sqlite3.connect(f'file:{product / "langbot.db"}?mode=ro', uri=True) as conn:
+            legacy_updated_before = conn.execute(
+                'select updated_at, title from product_conversations where uuid = ?',
+                (legacy_target_id,),
+            ).fetchone()
         legacy_stream = await client.post(
             '/api/chat/stream',
-            json={'text': '继续这个旧会话', 'session_id': list(listed)[0]['uuid']},
+            json={'text': '继续这个旧会话', 'session_id': legacy_target_id},
         )
         legacy_stream_body = (await legacy_stream.get_data()).decode('utf-8')
+        with sqlite3.connect(f'file:{product / "langbot.db"}?mode=ro', uri=True) as conn:
+            legacy_updated_after = conn.execute(
+                'select updated_at, title from product_conversations where uuid = ?',
+                (legacy_target_id,),
+            ).fetchone()
         checks['legacy_stream_rejected'] = (
             legacy_stream.status_code == 200
             and '旧版会话为只读' in legacy_stream_body
             and '"status":"error"' in legacy_stream_body
+            and legacy_updated_before == legacy_updated_after
         )
 
         created = await client.post('/api/chat/session', json={'title': '第14步新会话'})
@@ -397,9 +409,29 @@ async def run(base: Path) -> dict:
                 for item in messages
             )
         )
-        checks['new_history_has_attachment'] = any(
-            item.get('role') == 'user' and item.get('attachments') for item in messages
-        )
+        new_attachment_refs = [
+            ref
+            for item in messages
+            if item.get('role') == 'user'
+            for ref in (item.get('attachments') or [])
+            if isinstance(ref, dict)
+        ]
+        checks['new_history_has_attachment'] = bool(new_attachment_refs)
+        if new_attachment_refs:
+            agent_ref_id = str(
+                new_attachment_refs[0].get('ref') or new_attachment_refs[0].get('artifact_id') or ''
+            )
+            history_download = await client.get(
+                f'/api/chat/file?artifact_id={agent_ref_id}'
+            )
+            checks['new_history_attachment_downloadable'] = bool(
+                history_download.status_code == 200
+                and (await history_download.get_data()) == docx_data
+            )
+            checks['new_history_attachment_same_id'] = agent_ref_id == upload_artifact_id
+        else:
+            checks['new_history_attachment_downloadable'] = False
+            checks['new_history_attachment_same_id'] = False
 
         # 生成文件：真实 Host 工具写 KB_OUTPUT_DIR → 登记 artifact + 持久化字节。
         loader = HostToolLoader(ap)

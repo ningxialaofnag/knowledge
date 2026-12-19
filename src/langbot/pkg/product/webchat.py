@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -807,6 +808,19 @@ class ProductWebChatService:
             logger.warning('创建 Agent 输入附件失败（退回资料上下文）：%s', exc)
             return ''
 
+    async def _agent_artifact_available(self, artifact_id: str) -> bool:
+        if not artifact_id:
+            return False
+        artifact_service = getattr(self.ap, 'artifact_service', None)
+        if artifact_service is None:
+            return False
+        try:
+            context = await self._request_context()
+            await artifact_service.get(context, artifact_id)
+            return True
+        except Exception:  # noqa: BLE001 - 旧产品 artifact 不是 Agent artifact
+            return False
+
     async def upload_attachment(
         self,
         *,
@@ -852,13 +866,37 @@ class ProductWebChatService:
                 raise ProductChatError(f'没能从《{name}》里解析出文字（可能是扫描件或加密文件）')
 
         file_service = self.file_service()
-        record = file_service.put_bytes(
+        digest = hashlib.sha256(data).hexdigest()
+        existing = file_service.find_by_slot(
             name,
-            data,
+            digest,
             conversation_id=str(conversation['uuid']),
             role='input',
-            mime_type=mime_type or None,
         )
+        agent_artifact_id = ''
+        if existing is None:
+            # 先建 Agent Artifact，再把它作为产品文件记录的 artifact_id：
+            # 上传结果、资料索引、transcript 附件引用与下载共用同一个 ID。
+            agent_artifact_id = await self._create_agent_artifact(
+                name, data, mime_type or self._guess_upload_mime(name)
+            )
+            record = file_service.put_bytes(
+                name,
+                data,
+                conversation_id=str(conversation['uuid']),
+                role='input',
+                mime_type=mime_type or None,
+                artifact_id=agent_artifact_id or None,
+            )
+            if agent_artifact_id and record['artifact_id'] != agent_artifact_id:
+                # 并发/重复上传抢先写入了同内容记录；不要制造对不上的引用。
+                agent_artifact_id = ''
+        else:
+            record = existing
+        if not agent_artifact_id and await self._agent_artifact_available(
+            str(record.get('artifact_id') or '')
+        ):
+            agent_artifact_id = str(record['artifact_id'])
 
         material_item = None
         material_added = False
@@ -877,9 +915,6 @@ class ProductWebChatService:
             except ValueError as exc:
                 raise ProductChatError(str(exc)) from exc
 
-        agent_artifact_id = await self._create_agent_artifact(
-            name, data, str(record.get('mime_type') or 'application/octet-stream')
-        )
         attachment: dict[str, Any] = {
             'id': record['artifact_id'],
             'artifact_id': record['artifact_id'],
@@ -902,6 +937,12 @@ class ProductWebChatService:
 
     def read_file(self, artifact_id: str) -> tuple[dict[str, Any], bytes]:
         return self.file_service().read_bytes(artifact_id)
+
+    @staticmethod
+    def _guess_upload_mime(name: str) -> str:
+        import mimetypes
+
+        return mimetypes.guess_type(name)[0] or 'application/octet-stream'
 
     # ------------------------------------------------------------------ 主事件流
     async def stream_events(
@@ -1531,7 +1572,22 @@ class ProductWebChatService:
             try:
                 record, data = service.read_bytes(artifact_id)
             except ProductFileError:
-                return jsonify({'ok': False, 'error': '文件不存在'}), 404
+                # 兼容 Agent 输入附件（transcript 里的 ref）：同一内容在
+                # LangBot ArtifactService 中时也可按同一 artifact_id 下载。
+                artifact_service = getattr(self.ap, 'artifact_service', None)
+                if artifact_service is None:
+                    return jsonify({'ok': False, 'error': '文件不存在'}), 404
+                try:
+                    context = await self._request_context()
+                    result = await artifact_service.read(context, artifact_id)
+                except Exception:  # noqa: BLE001
+                    return jsonify({'ok': False, 'error': '文件不存在'}), 404
+                metadata = result.get('metadata') or {}
+                record = {
+                    'name': metadata.get('name') or 'file',
+                    'mime_type': metadata.get('mime_type') or 'application/octet-stream',
+                }
+                data = result.get('content') or b''
             name = str(record.get('name') or 'file')
             ascii_name = ''.join(ch if ch.isascii() and ch not in '"\\\r\n' else '_' for ch in name) or 'file'
             disposition = (
