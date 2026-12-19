@@ -1,0 +1,219 @@
+{
+  "metadata": {
+    "timestamp": "2026-12-19T06:23:47.675894+00:00",
+    "pid": 3802997,
+    "python": "3.12.16",
+    "platform": "Linux-6.18.18.c1274-trim-x86_64-with-glibc2.36",
+    "langbot_root": "/vol2/@appdata/trim.knowledgehub/langbot-research/LangBot",
+    "langbot_commit": "df40f3d9e209f8bd3f2ad08bc26d296103fa6da8",
+    "localagent_src": "/vol2/@appdata/trim.knowledgehub/langbot-research/LangBot/plugins/Runner/LocalAgent",
+    "localagent_version": "0.2.22",
+    "langbot_plugin_version": "0.7.36",
+    "repo_root": "/vol2/@appdata/trim.knowledgehub/kb-next-step0"
+  },
+  "kb_file": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-0/data/kb.json",
+  "tests": [
+    {
+      "name": "core",
+      "passed": true,
+      "final_text": "关于「网络安全等级保护」的检索已完成。知识库返回：{\"query\": \"网络安全等级保护\", \"hits\": [{\"id\": \"doc-1\", \"title\": \"网络安全等级保护要点\", \"snippet\": \"网络安全等级保护制度要求落实定级、备案、建设整改、等级测评和监督检查。第三级的核心要求包括身份鉴别、访问控制、安全审计、入侵防范和集中管控。\"}], \"pid\": 3802997}",
+      "model_calls": [
+        {
+          "stage": "stream",
+          "model_id": "scripted-local-model",
+          "pid": 3802997,
+          "roles": [
+            "system",
+            "user",
+            "assistant",
+            "user"
+          ]
+        },
+        {
+          "stage": "stream",
+          "model_id": "scripted-local-model",
+          "pid": 3802997,
+          "roles": [
+            "system",
+            "user",
+            "assistant",
+            "user",
+            "assistant",
+            "tool"
+          ]
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool_name": "kb_search",
+          "parameters": {
+            "query": "网络安全等级保护"
+          },
+          "pid": 3802997,
+          "session_id": "main",
+          "elapsed_ms": 0.117,
+          "result_preview": "{'query': '网络安全等级保护', 'hits': [{'id': 'doc-1', 'title': '网络安全等级保护要点', 'snippet': '网络安全等级保护制度要求落实定级、备案、建设整改、等级测评和监督检查。第三级的核心要求包括身份鉴别、访问控制、安全审计、入侵防范和集中管控。'}], 'pid': 3802997}"
+        }
+      ],
+      "stream_snapshots_by_turn": {
+        "0": [
+          "我先查一下",
+          "我先查一下知识库。"
+        ],
+        "1": [
+          "我先查一下知识库。关于「网络安全等级保护」的检索已完成。知识库返回：{\"query\": \"网络安全等级保护\", \"hits\": [{\"id\": \"do",
+          "我先查一下知识库。关于「网络安全等级保护」的检索已完成。知识库返回：{\"query\": \"网络安全等级保护\", \"hits\": [{\"id\": \"doc-1\", \"title\": \"网络安全等级保护要点\", \"snippet\": \"网络安全等级保护制度要求落实定级、备案、建设整改、等级测评和监督检查。第三级的核心要求包括身份鉴别、访问控制、安全审计、入侵防范和集中管控。\"}], \"pid\": 3802997}"
+        ]
+      },
+      "event_types": [
+        "agent_start",
+        "turn_start",
+        "message_start",
+        "message_update",
+        "message_update",
+        "message_end",
+        "tool_execution_start",
+        "tool_execution_end",
+        "message_start",
+        "message_end",
+        "turn_end",
+        "turn_start",
+        "message_start",
+        "message_update",
+        "message_update",
+        "message_end",
+        "turn_end",
+        "agent_end"
+      ],
+      "pid": 3802997
+    },
+    {
+      "name": "context_budget",
+      "passed": true,
+      "prepared_roles_turn_1": [
+        "system",
+        "assistant",
+        "user"
+      ],
+      "prepared_chars_turn_1": [
+        170,
+        414,
+        19
+      ],
+      "summary_present": true,
+      "tool_result_retained_turn_2": true,
+      "model_calls": 2,
+      "tool_calls": 1,
+      "final_text": "关于「网络安全等级保护」的检索已完成。知识库返回：{\"query\": \"网络安全等级保护\", \"hits\": [{\"id\": \"doc-1\", \"title\": \"网络安全等级保护要点\", \"snippet\": \"网络安全等级保护制度要求落实定级、备案、建设整改、等级测评和监督检查。第三级的核心要求包括身份鉴别、访问控制、安全审计、入侵防范和集中管控。\"}], \"pid\": 3802997}"
+    },
+    {
+      "name": "cancel",
+      "passed": true,
+      "cancel_elapsed_seconds": 0.0,
+      "tool_calls": 0,
+      "model_calls": 1
+    },
+    {
+      "name": "concurrency",
+      "passed": true,
+      "elapsed_seconds": 0.214,
+      "sessions": {
+        "concurrent-a": {
+          "query": "网络安全等级保护",
+          "model_calls": 2,
+          "tool_calls": 1,
+          "final_text": "关于「网络安全等级保护」的检索已完成。知识库返回：{\"query\": \"网络安全等级保护\", \"hits\": [{\"id\": \"doc-1\", \"title\": \"网络安全等级保护要点\", \"snippet\": \"网络安全等级保护制度要求落实定级、备案、建设整改、等级测评和监督检查。第三级的核心要求包括身份鉴别、访问控制、安全审计、入侵防范和集中管控。\"}], \"pid\": 3802997}",
+          "tool_session_ids": [
+            "concurrent-a"
+          ]
+        },
+        "concurrent-b": {
+          "query": "数据分类分级",
+          "model_calls": 2,
+          "tool_calls": 1,
+          "final_text": "关于「数据分类分级」的检索已完成。知识库返回：{\"query\": \"数据分类分级\", \"hits\": [{\"id\": \"doc-2\", \"title\": \"数据分类分级指南\", \"snippet\": \"数据分类分级按重要程度和敏感程度划分，核心数据、重要数据和一般数据采取不同保护措施。\"}], \"pid\": 3802997}",
+          "tool_session_ids": [
+            "concurrent-b"
+          ]
+        }
+      }
+    },
+    {
+      "name": "real_model",
+      "passed": true,
+      "provider_base_url": "https://api.deepseek.com",
+      "model": "deepseek-v4-flash",
+      "model_call_count": 2,
+      "tool_call_count": 1,
+      "real_tool_used": true,
+      "final_text": "一句话要点：网络安全等级保护制度要求落实定级、备案、建设整改、等级测评和监督检查，其中第三级核心要求涵盖身份鉴别、访问控制、安全审计、入侵防范与集中管控。",
+      "usage": [
+        {
+          "completion_tokens": 61,
+          "prompt_tokens": 347,
+          "total_tokens": 408,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": null,
+            "audio_tokens": null,
+            "reasoning_tokens": 21,
+            "rejected_prediction_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 219
+        },
+        {
+          "completion_tokens": 49,
+          "prompt_tokens": 503,
+          "total_tokens": 552,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": null,
+            "audio_tokens": null,
+            "reasoning_tokens": 5,
+            "rejected_prediction_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 256,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 256,
+          "prompt_cache_miss_tokens": 247
+        }
+      ],
+      "pid": 3802997
+    }
+  ],
+  "guards": {
+    "local_service_ports_denied": [
+      8765,
+      8766,
+      8767
+    ],
+    "local_connects": [
+      {
+        "host": "127.0.0.1",
+        "port": 42347,
+        "path": null
+      }
+    ],
+    "all_connect_count": 1,
+    "write_paths_outside_allowed_roots": [],
+    "plugin_proxy_init_attempts": 0,
+    "ws_connection_init_attempts": 0,
+    "subprocess_attempts": 0,
+    "blocked_local_service_connects": 0,
+    "old_data_writes": []
+  },
+  "passed": true
+}
