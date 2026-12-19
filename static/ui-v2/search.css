@@ -542,3 +542,85 @@ body:not(.graph-page) #v-search .search-empty .btn { margin-top: 12px; }
   body:not(.graph-page) #v-search .result-card { padding: 13px 11px 11px; }
   body:not(.graph-page) #v-search .result-ev { padding: 10px 11px; }
 }
+
+/* ============================================================
+   P6-E · 语义检索精修（2026-12-19）
+   页面大标题先建立层级；搜索卡是唯一焦点，输入区加大但保持克制；
+   筛选降为辅助，结果卡继续使用同一套纸面语言。
+   ============================================================ */
+body:not(.graph-page) #v-search .search-shell { max-width: 1180px; }
+
+body:not(.graph-page) #v-search .search-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 24px 28px 22px;
+  margin-bottom: 18px;
+  border-radius: 24px;
+  border-color: var(--p6-line);
+  background:
+    radial-gradient(90% 130% at 100% 0%, rgba(216, 184, 120, .13), transparent 52%),
+    linear-gradient(135deg, #FFFDFA 0%, #FBF6EC 100%);
+  box-shadow: var(--p6-shadow);
+}
+body:not(.graph-page) #v-search .search-hero::before {
+  content: "";
+  display: block;
+  position: absolute;
+  right: -90px;
+  top: -140px;
+  width: 300px;
+  height: 300px;
+  border: 1px solid rgba(176, 138, 85, .14);
+  border-radius: 50%;
+  box-shadow: 0 0 0 38px rgba(176, 138, 85, .035), 0 0 0 76px rgba(176, 138, 85, .02);
+  pointer-events: none;
+}
+body:not(.graph-page) #v-search .search-hero > * { position: relative; z-index: 1; }
+body:not(.graph-page) #v-search .search-hero-top { margin-bottom: 15px; }
+body:not(.graph-page) #v-search .search-mode { font-size: 11px; color: #8A8275; letter-spacing: .03em; }
+body:not(.graph-page) #v-search .search-mode-dot { background: var(--p6-gold); box-shadow: 0 0 0 4px rgba(176, 138, 85, .12); }
+body:not(.graph-page) #v-search .search-bar input {
+  height: 58px;
+  padding-left: 48px;
+  border-color: rgba(31, 37, 45, .10);
+  border-radius: 14px;
+  background: #FFFEFC;
+  font-size: 15px;
+  box-shadow: 0 10px 26px -24px rgba(27, 36, 48, .45);
+}
+body:not(.graph-page) #v-search .search-bar-ic { left: 18px; font-size: 21px; color: #A17B45; }
+body:not(.graph-page) #v-search .search-go {
+  height: 58px;
+  padding: 0 28px;
+  border-radius: 14px;
+  font-size: 13px;
+  letter-spacing: .06em;
+}
+body:not(.graph-page) #v-search .search-sample-row,
+body:not(.graph-page) #v-search .search-hist-row { margin-top: 14px; }
+body:not(.graph-page) #v-search .search-chip {
+  min-height: 32px;
+  border-color: transparent;
+  background: rgba(31, 37, 45, .045);
+  color: #5E6670;
+  font-size: 11px;
+}
+body:not(.graph-page) #v-search .search-chip:hover { background: #F2E8D7; color: #5E451C; }
+body:not(.graph-page) #v-search .search-body { gap: 18px; }
+body:not(.graph-page) #v-search .search-side { border-radius: 20px; background: #FFFDFA; }
+body:not(.graph-page) #v-search .search-intro {
+  border-radius: 20px;
+  border-color: var(--p6-line);
+  background: linear-gradient(135deg, #FFFDFA 0%, #FAF6EE 100%);
+  box-shadow: var(--p6-shadow);
+  padding: 30px 26px;
+}
+body:not(.graph-page) #v-search .search-intro b { font-family: var(--p6-serif); font-size: 18px; letter-spacing: .01em; }
+body:not(.graph-page) #v-search .search-intro p { color: #7C7F84; font-size: 12px; line-height: 1.8; }
+
+@media (max-width: 900px) {
+  body:not(.graph-page) #v-search .search-hero { padding: 18px 16px 16px; border-radius: 20px; }
+  body:not(.graph-page) #v-search .search-bar input { height: 54px; font-size: 14px; }
+  body:not(.graph-page) #v-search .search-go { height: 54px; padding: 0 20px; }
+  body:not(.graph-page) #v-search .search-intro { padding: 22px 18px; }
+}

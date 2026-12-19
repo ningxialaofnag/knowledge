@@ -1941,6 +1941,16 @@ body.agent-page #v-agent{height:100%}
 
       <!-- ============================================================ 2. 文档管理 -->
       <section class="view" id="v-docs">
+        <div class="page-head">
+          <div class="ph-copy">
+            <div class="pk"><span class="pk-num">03</span> SOURCE LIBRARY</div>
+            <h1>资料，<em>各就各位</em></h1>
+            <p class="lead">上传、整理、下架原始文件；解析、切块、编译成知识页。这里看的是文件和入库状态，不改正文。</p>
+            <div class="ph-actions">
+              <button type="button" class="btn" onclick="go('wiki',document.querySelector('[data-page=wiki]'))">看知识页 <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+        </div>
         <div class="flow-hint"><span class="fh-step">原始文档 · 原料</span><span class="fh-arrow">添加 / 删除 / 查重 · 解析切块编译 →</span><span class="fh-step dim">知识页 · 成品</span><span>这一层管私有文档库的<b style="color:var(--dim)">文件</b>：拖进来、按文件夹传、改名、移动、下架。看的是文件和它的入库状态，不改正文。编译出的知识页在「Wiki知识 → 私有文档库」。</span><span class="fh-link" onclick="go('wiki',document.querySelector('[data-page=wiki]'))">看知识页 →</span></div>
         <div class="fs-wrap">
           <aside class="card fs-tree" id="fsTreePanel" aria-label="目录树">
@@ -2020,9 +2030,9 @@ body.agent-page #v-agent{height:100%}
       <!-- ============================================================ 3. Wiki知识 -->
       <section class="view" id="v-wiki">
         <div id="wikiHome">
-          <div class="wiki-hero">
+          <div class="wiki-hero dark-focus">
             <div class="wiki-hero-copy">
-              <span class="wiki-hero-kicker">知识库</span>
+              <span class="wiki-hero-kicker"><span class="pk-num">04</span> KNOWLEDGE LIBRARY</span>
               <h2>从资料到知识页</h2>
               <p>内部文档、对话与外部采集按库整理；进入后左侧找页、右侧读正文。</p>
             </div>
@@ -2144,6 +2154,13 @@ body.agent-page #v-agent{height:100%}
 
       <!-- ============================================================ 6. 评估优化 -->
       <section class="view" id="v-eval">
+        <div class="page-head">
+          <div class="ph-copy">
+            <div class="pk"><span class="pk-num">06</span> QUALITY &amp; EVALUATION</div>
+            <h1>质量，<em>有据可依</em></h1>
+            <p class="lead">以真实数据计算覆盖、检索、证据、引用、拒答与稳定；既能看总分，也能回到每个指标和问题用例。</p>
+          </div>
+        </div>
         <div class="card eval-summary" id="evalSummary">
           <div class="eval-summary-hd">
             <div class="eval-summary-title">
@@ -2153,7 +2170,7 @@ body.agent-page #v-agent{height:100%}
             <button class="btn sm" onclick="loadEval(true)">重新计算</button>
           </div>
           <div class="eval-summary-body">
-            <div class="eval-score" id="evalScore">
+            <div class="eval-score dark-focus" id="evalScore">
               <div class="score-ring">
                 <svg viewBox="0 0 180 180" width="180" height="180" aria-hidden="true">
                   <circle cx="90" cy="90" r="74" fill="none" stroke="rgba(31,37,45,.08)" stroke-width="12"></circle>
@@ -2255,6 +2272,13 @@ body.agent-page #v-agent{height:100%}
            ③ 每一节都要「一眼看懂」：标题一句话说清这节干什么，不常动的收进「高级」。
            面板顺序 ≠ 菜单顺序：DOM 顺序无所谓（只显示 .on 那一节），菜单顺序看 #setSubNav。 -->
       <section class="view" id="v-settings">
+        <div class="page-head compact">
+          <div class="ph-copy">
+            <div class="pk"><span class="pk-num">07</span> SYSTEM SETTINGS</div>
+            <h1>系统，<em>按你的方式运转</em></h1>
+            <p class="lead">数据从哪里进来、知识怎么生成、什么时候自己跑；每个分节都能单独保存。</p>
+          </div>
+        </div>
         <div class="set-shell">
           <aside class="set-toc" id="setToc" aria-label="系统设置分节导航"></aside>
           <div class="set-main">
@@ -2644,7 +2668,7 @@ body.agent-page #v-agent{height:100%}
       <section class="view" id="v-conv">
         <div class="conv-hero">
           <div class="conv-hero-copy">
-            <span class="conv-hero-kicker">CONVERSATION ARCHIVE</span>
+            <span class="conv-hero-kicker"><span class="pk-num">05</span> CONVERSATION ARCHIVE</span>
             <h2>历史对话</h2>
             <p>按日期回看豆包、巴比与 DSH 的对话，找得到、读得顺。最新归档 <span id="convHeroLatest">-</span>。</p>
           </div>
@@ -2693,6 +2717,13 @@ body.agent-page #v-agent{height:100%}
       <!-- ============================================================ 扩展：语义检索 -->
       <section class="view" id="v-search">
         <div class="search-shell">
+          <div class="page-head">
+            <div class="ph-copy">
+              <div class="pk"><span class="pk-num">02</span> SEMANTIC SEARCH</div>
+              <h1>把问题，<em>换成证据</em></h1>
+              <p class="lead">从私有文档、对话、素材与成稿里找回原文片段；每条结果标明来源与匹配度，可直接交给智能写作。</p>
+            </div>
+          </div>
           <div class="card search-hero">
             <div class="search-hero-top">
               <span class="search-mode"><span class="search-mode-dot"></span>混合检索 · 向量 + 关键词</span>
@@ -2709,7 +2740,6 @@ body.agent-page #v-agent{height:100%}
                      onkeydown="if(event.key==='Enter')doSearch()">
               <button type="button" class="btn primary search-go" onclick="doSearch()">检索</button>
             </div>
-            <div class="search-sub">返回原文片段与来源文档，按语义相关度排序。检索结果可直接用于智能写作。</div>
             <div class="search-sample-row">
               <span class="search-row-label">试试</span>
               <button class="btn sm search-chip" data-q="全量数据贯通的技术要求" onclick="searchRun(this.dataset.q)">全量数据贯通的技术要求</button>
@@ -3705,6 +3735,8 @@ function docToggleAll(el){
 function fsSelUI(){
   const n=FS.sel.size,bar=$('fsSelBar');
   if(bar)bar.style.display=n?'inline-flex':'none';
+  const wrap=document.querySelector('#v-docs .fs-wrap');
+  if(wrap)wrap.classList.toggle('has-sel',n>0);
   setText('fsSelN',n);
   const all=$('docSelAll');
   if(all){
@@ -9605,7 +9637,7 @@ function _searchRows(){
 function renderSearchResults(){
   const box=$('sres');if(!box)return;
   if(!SEARCH_QUERY){
-    box.innerHTML='<div class="search-intro"><span class="search-intro-ic" aria-hidden="true">⌕</span><div><b>把问题换成证据</b><p>输入问题或关键词，按语义相关度返回原文片段、来源文档和匹配度；找到的片段可以直接发给智能写作。</p></div></div>';
+    box.innerHTML='<div class="search-intro"><span class="search-intro-ic" aria-hidden="true">⌕</span><div><b>检索结果会显示在这里</b><p>输入问题或关键词，按语义相关度返回原文片段、来源文档和匹配度；找到的片段可以直接发给智能写作。</p></div></div>';
     return;
   }
   if(!SEARCH_RESULTS.length){

@@ -166,3 +166,82 @@
   #v-docs .fs-main .table-scroll { overflow-x: visible; }
   #v-docs .fs-foot { padding-left: 12px; padding-right: 12px; }
 }
+
+/* ============================================================
+   P6-E · 文档管理精修（2026-12-19）
+   页标题取代旧流程提示条；主操作保持显眼，次要操作降为轻按钮；
+   批量移动/删除只在勾选后出现；行内操作桌面悬停/聚焦才显示。
+   ============================================================ */
+body:not(.graph-page) #v-docs .flow-hint { display: none; }
+
+@media (min-width: 901px) {
+  body:not(.graph-page) #v-docs .fs-wrap {
+    height: calc(100dvh - 392px);
+    min-height: 430px;
+  }
+}
+
+/* 页面主操作：一个实心主按钮 + 轻量次要按钮，减少“满屏按钮”的后台感 */
+body:not(.graph-page) #v-docs .fs-ops .btn:not(.primary) {
+  border-color: transparent;
+  background: transparent;
+  color: #5D646C;
+  box-shadow: none;
+}
+body:not(.graph-page) #v-docs .fs-ops .btn:not(.primary):hover {
+  border-color: #DED4C2;
+  background: #FAF6EE;
+  color: var(--lt-ink);
+  box-shadow: none;
+}
+body:not(.graph-page) #v-docs .fs-ops .btn.danger:not(.primary) { color: #A15353; }
+body:not(.graph-page) #v-docs .fs-ops .btn:not(.primary):focus-visible {
+  border-color: var(--p6-gold, #B08A55);
+  background: #FFFDFA;
+}
+
+/* 批量操作：未勾选时不占位置；勾选后出现在操作条上（手机仍用批量条） */
+body:not(.graph-page) #v-docs .fs-batch-only { display: none; }
+@media (min-width: 761px) {
+  body:not(.graph-page) #v-docs .fs-wrap.has-sel .fs-batch-only { display: inline-flex; }
+}
+
+/* 行内操作：桌面默认收起，悬停/键盘聚焦时出现；触屏仍直接显示 */
+@media (hover: hover) and (min-width: 900px) {
+  body:not(.graph-page) #v-docs .fs-main .table tbody td:last-child .btn {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(3px);
+    transition: opacity .15s ease, transform .15s ease;
+  }
+  body:not(.graph-page) #v-docs .fs-main .table tbody tr:hover td:last-child .btn,
+  body:not(.graph-page) #v-docs .fs-main .table tbody tr:focus-within td:last-child .btn {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+}
+
+/* 列表本身：更轻的线、更舒展的行 */
+body:not(.graph-page) #v-docs .fs-main .table thead th {
+  font-size: 10.5px;
+  letter-spacing: .06em;
+  color: #8B887F;
+  background: transparent;
+  border-bottom-color: var(--lt-line);
+}
+body:not(.graph-page) #v-docs .fs-main .table tbody tr {
+  border-bottom-color: var(--lt-line-2);
+  transition: background .15s ease;
+}
+body:not(.graph-page) #v-docs .fs-main .table tbody tr:hover { background: #FBF7EF; }
+body:not(.graph-page) #v-docs .fs-main .table tbody td { padding-top: 12px; padding-bottom: 12px; }
+body:not(.graph-page) #v-docs .fs-main .table tbody td:last-child .btn.sm {
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+body:not(.graph-page) #v-docs .doc-name { font-size: 12.5px; }
+body:not(.graph-page) #v-docs .fs-bar,
+body:not(.graph-page) #v-docs .fs-ops,
+body:not(.graph-page) #v-docs .fs-tools { background: transparent; }
