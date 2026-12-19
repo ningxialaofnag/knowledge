@@ -3369,7 +3369,7 @@ function renderPipeline(){
     // 「文件解析」看的是文档状态（completed/failed），不是知识页编译数：
     // 以前这里填 compiled+failed，文档明明解析完了仍显示 0%，和顶部 100% 打架。
     {name:'文件解析',val:completed+failed,total:total,color:'var(--lt-gold)'},
-    {name:'AI 知识抽取',val:compiled,total:total,color:'var(--lt-gold-2)'},
+    {name:'AI 知识抽取',val:compiled,total:total,color:'#5B87AD'},
     {name:'知识页生成',val:kp,total:Math.max(compiled,1),color:'var(--lt-amber)'},
     {name:'图谱构建',val:sourceNodes,total:Math.max(completed,1),color:'var(--lt-green)'},
     {name:'向量索引',val:completed,total:total,color:'var(--lt-green)'}
