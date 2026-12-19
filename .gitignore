@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.env
+/logs/
+/run/
+*.docx
+*.fpk
+*.zst
+dist/
+.DS_Store
+
