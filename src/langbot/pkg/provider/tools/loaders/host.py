@@ -82,8 +82,15 @@ def _output_root() -> str:
     return os.path.realpath(kb_config.KB_OUTPUT_ROOT)
 
 
+_MTIME_TOLERANCE_SECONDS = 0.05
+
+
 def _as_output_file(candidate: str, root: str, started_at: float) -> str | None:
-    """校验候选路径：绝对路径、真实存在、位于输出根内、mtime 不早于调用开始。"""
+    """校验候选路径：绝对路径、真实存在、位于输出根内、mtime 不早于调用开始。
+
+    文件系统 mtime 可能只有粗粒度时钟，紧贴调用开始写入的产物其 mtime
+    会比 ``started_at`` 早几毫秒；留出 50ms 容差，避免偶发漏登记。
+    """
     if not candidate or not os.path.isabs(candidate):
         return None
     try:
@@ -92,7 +99,7 @@ def _as_output_file(candidate: str, root: str, started_at: float) -> str | None:
             return None
         if not os.path.isfile(real):
             return None
-        if os.stat(real).st_mtime < started_at:
+        if os.stat(real).st_mtime < started_at - _MTIME_TOLERANCE_SECONDS:
             return None
     except OSError:
         return None

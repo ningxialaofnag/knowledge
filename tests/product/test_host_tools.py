@@ -403,6 +403,19 @@ def test_extract_output_files_handles_trailing_punctuation_and_filename_parens()
     assert found == [os.path.realpath(spaced_path)]
 
 
+def test_extract_output_files_tolerates_coarse_mtime_clock():
+    started_at = time.time()
+    # 某些文件系统 mtime 粒度较粗，紧贴调用开始写入的产物可能早于 started_at 数毫秒
+    path = _write_output_file(f'coarse-{uuid.uuid4().hex[:6]}.docx', mtime=started_at - 0.01)
+    found = extract_output_files('doc_render', f'产物：{path}。', started_at)
+    assert found == [os.path.realpath(path)]
+
+    # 明显早于调用开始的文件仍视为旧文件，不登记
+    old = _write_output_file(f'old-coarse-{uuid.uuid4().hex[:6]}.docx', mtime=started_at - 1)
+    found = extract_output_files('doc_render', f'产物：{old}。', started_at)
+    assert found == []
+
+
 @pytest.mark.asyncio
 async def test_host_tool_worker_pool_is_bounded_and_shutdown(monkeypatch):
     monkeypatch.setenv('KB_TOOL_WORKERS', '2')
