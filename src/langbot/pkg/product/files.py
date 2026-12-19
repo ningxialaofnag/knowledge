@@ -573,6 +573,59 @@ class ProductFileService:
         active = next((item for item in matches if not item.get("superseded_by")), None)
         return dict(active if active is not None else matches[0])
 
+    def set_agent_artifact(self, file_id: str, agent_artifact_id: str) -> bool:
+        """把 ``LangBot ArtifactService`` 的附件 id 记到产品文件记录上。
+
+        Agent Artifact 上限 10MB，而产品文件上限 30MB；当同一条产品文件记录
+        后续补建 Agent Artifact 时，记录两者映射，避免每次重传都新建一个。
+        """
+        if not file_id or not agent_artifact_id:
+            return False
+        with self._guard(exclusive=True):
+            files = self._load()
+            changed = False
+            for item in files:
+                if item.get("id") == file_id or item.get("artifact_id") == file_id:
+                    item["agent_artifact_id"] = str(agent_artifact_id)
+                    changed = True
+            if changed:
+                self._store(files)
+            return changed
+
+    def rebind_conversation(self, from_conversation_id: str, to_conversation_id: str) -> int:
+        """草稿上传转正：把 active 记录从草稿会话改绑到新会话。
+
+        只改绑目标会话同槽位没有 active 记录的记录；避免把另一个版本悄悄变成
+        第二条 active 或制造重复槽位。返回改绑条数。
+        """
+        if not from_conversation_id or not to_conversation_id:
+            return 0
+        if from_conversation_id == to_conversation_id:
+            return 0
+        with self._guard(exclusive=True):
+            files = self._load()
+            target_slots = {
+                (item.get("path"), item.get("role"))
+                for item in files
+                if not item.get("superseded_by")
+                and item.get("conversation_id") == to_conversation_id
+            }
+            changed = 0
+            for item in files:
+                if item.get("superseded_by"):
+                    continue
+                if item.get("conversation_id") != from_conversation_id:
+                    continue
+                slot = (item.get("path"), item.get("role"))
+                if slot in target_slots:
+                    continue
+                item["conversation_id"] = to_conversation_id
+                target_slots.add(slot)
+                changed += 1
+            if changed:
+                self._store(files)
+            return changed
+
     def list(
         self,
         conversation_id: str | None = None,

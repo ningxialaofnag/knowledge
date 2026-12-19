@@ -606,6 +606,13 @@ def _truncate_content(value: Any, limit: int = 4000) -> str:
     return text
 
 
+def _safe_int(value: Any) -> int:
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def _resolve_legacy_attachment(legacy_root: Path, raw_path: str) -> Path | None:
     if not raw_path:
         return None
@@ -645,7 +652,7 @@ class _LegacyAttachmentImporter:
             name = str(item.get('name') or os.path.basename(str(item.get('path') or '')) or '附件')
             kind = str(item.get('kind') or 'file')
             raw_path = str(item.get('path') or '')
-            size = int(item.get('size') or 0)
+            size = _safe_int(item.get('size'))
             resolved = _resolve_legacy_attachment(self.legacy_root, raw_path)
             if resolved is None:
                 out.append(

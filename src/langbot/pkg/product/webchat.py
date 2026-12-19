@@ -19,7 +19,9 @@ import hashlib
 import json
 import logging
 import os
+import re
 import secrets
+import shutil
 import tempfile
 import time
 import uuid
@@ -51,6 +53,7 @@ DEFAULT_HISTORY_LIMIT = 200
 MAX_TEXT_LENGTH = 20_000
 MAX_UPLOAD_BYTES = 30 * 1024 * 1024
 IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'}
+DRAFT_MATERIAL_RE = re.compile(r'^draft-[0-9a-f]{16}$')
 SSE_HEADERS = {
     'Cache-Control': 'no-cache',
     'X-Accel-Buffering': 'no',
@@ -874,9 +877,6 @@ class ProductWebChatService:
         if conversation is not None and conversation.get('read_only'):
             raise ProductConversationError('旧版会话为只读，不能上传资料')
 
-        if conversation is None and not parseable:
-            # 草稿阶段没有会话可承载资料；图片/旧 Office 仍可走 Agent 附件通道。
-            draft_material_sid = ''
         text = ''
         if parseable:
             text = await asyncio.to_thread(_extract_upload_text, data, ext)
@@ -885,7 +885,9 @@ class ProductWebChatService:
 
         file_service = self.file_service()
         digest = hashlib.sha256(data).hexdigest()
-        record_conversation_id = str(conversation['uuid']) if conversation is not None else None
+        record_conversation_id = (
+            str(conversation['uuid']) if conversation is not None else draft_material_sid
+        )
         existing = file_service.find_by_slot(
             name,
             digest,
@@ -916,6 +918,19 @@ class ProductWebChatService:
             str(record.get('artifact_id') or '')
         ):
             agent_artifact_id = str(record['artifact_id'])
+        if not agent_artifact_id and existing is not None and len(data) <= 10 * 1024 * 1024:
+            # 旧记录（产品文件存在但当时没有 Agent Artifact）重传时补建并回填映射。
+            stored_agent_id = str(existing.get('agent_artifact_id') or '')
+            if stored_agent_id and await self._agent_artifact_available(stored_agent_id):
+                agent_artifact_id = stored_agent_id
+            else:
+                agent_artifact_id = await self._create_agent_artifact(
+                    name, data, mime_type or self._guess_upload_mime(name)
+                )
+                if agent_artifact_id:
+                    file_service.set_agent_artifact(
+                        str(record['artifact_id']), agent_artifact_id
+                    )
 
         material_item = None
         material_added = False
@@ -982,18 +997,48 @@ class ProductWebChatService:
         conversation: dict[str, Any],
         attachments: list[dict[str, Any]],
     ) -> None:
-        drafts = [
-            str(item.get('draft_material_sid') or '').strip()
-            for item in attachments
-            if isinstance(item, dict) and str(item.get('draft_material_sid') or '').strip()
-        ]
+        drafts: list[str] = []
+        material_drafts: set[str] = set()
+        for item in attachments:
+            if not isinstance(item, dict):
+                continue
+            draft = str(item.get('draft_material_sid') or '').strip()
+            if not DRAFT_MATERIAL_RE.fullmatch(draft):
+                # 只接受上传接口签发的 draft-<16 hex>；绝不把任意会话 id/archive
+                # 当草稿搬运目标。
+                continue
+            drafts.append(draft)
+            if item.get('material_added'):
+                material_drafts.add(draft)
         if not drafts:
             return
         from kb_core import materials as kb_materials
 
         target = str(conversation.get('material_sid') or conversation['uuid'])
         for draft in dict.fromkeys(drafts):
-            await asyncio.to_thread(kb_materials.move, draft, target)
+            if draft in material_drafts:
+                await asyncio.to_thread(kb_materials.move, draft, target)
+            await asyncio.to_thread(
+                self.file_service().rebind_conversation, draft, target
+            )
+            await asyncio.to_thread(self._cleanup_draft_dir, draft, kb_materials)
+
+    @staticmethod
+    def _cleanup_draft_dir(draft: str, kb_materials) -> None:
+        """草稿资料搬空后移除临时资料目录，避免每次无会话上传留下空目录。"""
+        base = Path(kb_materials.BASE_DIR).resolve()
+        directory = (base / kb_materials.norm_sid(draft)).resolve()
+        if directory.parent != base:
+            return
+        index = directory / 'index.json'
+        if index.is_file():
+            try:
+                payload = json.loads(index.read_text(encoding='utf-8'))
+            except (OSError, json.JSONDecodeError):
+                return
+            if isinstance(payload, dict) and payload.get('items'):
+                return
+        shutil.rmtree(directory, ignore_errors=True)
 
     @staticmethod
     def _guess_upload_mime(name: str) -> str:

@@ -161,7 +161,7 @@ def test_legacy_attachment_importer_rerun_reuses_existing_artifacts(tmp_path):
     product = tmp_path / 'product'
     service = ProductFileService(root=product, env={**os.environ, 'KB_PROFILE': 'prod'})
     raw_items = [
-        {'name': '测试.docx', 'kind': 'file', 'path': '/old/a.docx', 'size': 2},
+        {'name': '测试.docx', 'kind': 'file', 'path': '/old/a.docx', 'size': 'bad'},
         {'name': '测试.docx', 'kind': 'file', 'path': '/old/b.docx', 'size': 2},
     ]
     first = module._LegacyAttachmentImporter(service, legacy)
@@ -279,10 +279,8 @@ async def test_upload_stores_bytes_and_indexes_material(tmp_path, monkeypatch):
         (tmp_path / 'materials' / 'conv-1' / 'index.json').read_text(encoding='utf-8')
     )
     assert [item['name'] for item in target['items']] == ['汇报.txt']
-    draft = json.loads(
-        (tmp_path / 'materials' / draft_sid / 'index.json').read_text(encoding='utf-8')
-    )
-    assert draft['items'] == []
+    assert not (tmp_path / 'materials' / draft_sid).exists()
+    assert service.file_service().get(attachment['artifact_id'])['conversation_id'] == 'conv-1'
 
 
 class _RecordingConversations:
@@ -348,6 +346,59 @@ async def test_upload_rejects_large_image_that_agent_cannot_read(tmp_path, monke
             data=b'x' * (10 * 1024 * 1024 + 1),
             mime_type='image/png',
         )
+
+
+async def test_reupload_product_only_record_backfills_agent_artifact(tmp_path, monkeypatch):
+    from kb_core import materials as kb_materials
+
+    monkeypatch.setattr(kb_materials, 'BASE_DIR', str(tmp_path / 'materials'))
+    conversations = _RecordingConversations()
+    service = ProductWebChatService(
+        SimpleNamespace(workspace_service=_Workspace()),
+        router=ProductRouter(),
+        conversations=conversations,
+    )
+    service._file_service = ProductFileService(root=tmp_path / 'langbot-data')
+    data = b'\x89PNG\r\n\x1a\nfake'
+    first = await service.upload_attachment(
+        session_id='s1', filename='pic.png', data=data, mime_type='image/png'
+    )
+    assert first['attachment']['product_artifact_only'] is True
+
+    async def fake_create(name, payload, mime_type):
+        del name, payload, mime_type
+        return 'art_agent_123'
+
+    async def fake_available(artifact_id):
+        del artifact_id
+        return False
+
+    monkeypatch.setattr(service, '_create_agent_artifact', fake_create)
+    monkeypatch.setattr(service, '_agent_artifact_available', fake_available)
+    second = await service.upload_attachment(
+        session_id='s1', filename='pic.png', data=data, mime_type='image/png'
+    )
+    assert second['attachment']['agent_artifact_id'] == 'art_agent_123'
+    assert 'product_artifact_only' not in second['attachment']
+    stored = service.file_service().get(second['attachment']['artifact_id'])
+    assert stored['agent_artifact_id'] == 'art_agent_123'
+
+
+async def test_adopt_rejects_non_issued_draft_ids(tmp_path, monkeypatch):
+    from kb_core import materials as kb_materials
+
+    monkeypatch.setattr(kb_materials, 'BASE_DIR', str(tmp_path / 'materials'))
+    kb_materials.add_text('s_other', '别人的资料', '不应被搬走')
+    service = _service(tmp_path)
+    await service._adopt_draft_materials(
+        {'uuid': 'conv-1', 'material_sid': 'conv-1'},
+        [{'draft_material_sid': 's_other', 'material_added': True}],
+    )
+    other = json.loads(
+        (tmp_path / 'materials' / 's_other' / 'index.json').read_text(encoding='utf-8')
+    )
+    assert len(other['items']) == 1
+    assert not (tmp_path / 'materials' / 'conv-1' / 'index.json').exists()
 
 
 def test_attachment_notice_mentions_product_only_upload():
