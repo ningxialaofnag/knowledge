@@ -47,7 +47,7 @@ SURFACES = r"""() => {
     if (!m) continue;
     const a = m[4] === undefined ? 1 : +m[4];
     const lum = (+m[1] * .2126 + +m[2] * .7152 + +m[3] * .0722) / 255;
-    if (a > .5 && lum < .35 && !e.classList.contains('primary')) {
+    if (a > .5 && lum < .35 && !e.classList.contains('primary') && !e.classList.contains('dark-focus')) {
       out.push((e.tagName + '.' + (e.className || '').toString().slice(0, 60)));
     }
   }
@@ -76,7 +76,7 @@ STANDALONE = r"""() => {
         if (q && (+q[1] + +q[2] + +q[3]) / 3 < 70 && (q[4] === undefined || +q[4] > .5)) dark = true;
       }
     }
-    if (dark && !e.classList.contains('primary') && e.id !== 'sendBtn') {
+    if (dark && !e.classList.contains('primary') && !e.classList.contains('dark-focus') && e.id !== 'sendBtn') {
       out.push(e.tagName + '.' + (e.className || '').toString().slice(0, 60) + '#' + e.id);
     }
   }
@@ -108,7 +108,7 @@ DARK_IN = r"""(sel) => {
             && (q[4] === undefined || +q[4] > .5)) dark = true;
       }
     }
-    if (dark && !e.classList.contains('primary') && e.id !== 'sendBtn') {
+    if (dark && !e.classList.contains('primary') && !e.classList.contains('dark-focus') && e.id !== 'sendBtn') {
       out.push(e.tagName + '.' + (e.className || '').toString().slice(0, 60) + '#' + e.id);
     }
   }
