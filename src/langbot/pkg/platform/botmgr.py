@@ -2690,7 +2690,7 @@ class RuntimeBot:
             await self.logger.warning(f'Failed to record a workflow conversation: {exc}')
 
     async def _call_from_workflow(
-        self, runtime, event, adapter, binding, kind, target, text, deliver, dispatch
+        self, runtime, event, adapter, binding, kind, target, text, deliver, dispatch, conversation_id=''
     ) -> dict[str, typing.Any]:
         """Run a processor for a workflow step and return what it answered."""
         from ..workflow.runtime import WorkflowRuntime
@@ -2717,8 +2717,25 @@ class RuntimeBot:
                 setattr(child, name, getattr(runtime, name))
             child.pause, child.idle = runtime.pause, runtime.idle
             child.delivery = runtime.delivery if deliver else None
-            child.call = lambda *args: self._call_from_workflow(child, event, adapter, binding, *args, dispatch)
+
+            async def call_child(child_kind, child_target, child_text, child_deliver, child_conversation_id=''):
+                return await self._call_from_workflow(
+                    child,
+                    event,
+                    adapter,
+                    binding,
+                    child_kind,
+                    child_target,
+                    child_text,
+                    child_deliver,
+                    dispatch,
+                    child_conversation_id,
+                )
+
+            child.call = call_child
             message = runtime.message.model_copy(update={'message_content': text})
+            if conversation_id:
+                message = message.model_copy(update={'conversation_id': conversation_id})
             await self.ap.workflow_service.execute_workflow(
                 self.execution_context,
                 target,
@@ -2909,9 +2926,9 @@ class RuntimeBot:
                     **({'_entry_query': query} if query is not None else {}),
                 }
 
-            async def call(kind, target, text, deliver):
+            async def call(kind, target, text, deliver, conversation_id=''):
                 return await self._call_from_workflow(
-                    runtime, event, adapter, binding, kind, target, text, deliver, dispatch
+                    runtime, event, adapter, binding, kind, target, text, deliver, dispatch, conversation_id
                 )
 
             runtime.call = call

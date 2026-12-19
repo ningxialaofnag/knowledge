@@ -249,6 +249,10 @@ def _pending_md(spec, draft_res, audit_result, revise_res, materials, out_dir) -
         n += 1
         lines.append('%d. **起草门禁未过**：%s  \n   - 处理：已照常出稿，请在定稿里补足该项'
                      % (n, str(r)[:160]))
+    for w in draft_res.get('gate_warns') or []:
+        n += 1
+        lines.append('%d. **起草门禁警告**：%s  \n   - 处理：已照常出稿，请在定稿里核对'
+                     % (n, str(w)[:160]))
     for s in revise_res.get('skipped') or []:
         n += 1
         lines.append('%d. **核查表第 %s 条未能自动改**：%s  \n   - 原因：%s'
@@ -324,12 +328,14 @@ def _materials_md(materials, route_res, out_dir, spec=None) -> str:
 
 
 def pack(run_id: str, spec: dict, route_res: dict, draft_res: dict,
-         audit_result: dict, revise_res: dict, out_dir: str | None = None) -> dict:
+         audit_result: dict, revise_res: dict, out_dir: str | None = None,
+         run_root: str | None = None) -> dict:
     """步骤6。返回 4 个交付物路径 + 运行记录路径。"""
     materials = route_res.get('materials') or []
     out_dir = out_dir or os.path.join(OUT_ROOT, run_id)
     os.makedirs(out_dir, exist_ok=True)
-    os.makedirs(RUN_ROOT, exist_ok=True)
+    run_root = run_root or RUN_ROOT
+    os.makedirs(run_root, exist_ok=True)
     title = _title_of(spec)
 
     sections = draft_res.get('sections') or []
@@ -361,7 +367,7 @@ def pack(run_id: str, spec: dict, route_res: dict, draft_res: dict,
         'libs_used': route_res.get('libs_used') or [],
         'conflicts': route_res.get('conflicts') or [],
     }
-    run_json = os.path.join(RUN_ROOT, '%s.json' % run_id)
+    run_json = os.path.join(run_root, '%s.json' % run_id)
     with open(run_json, 'w', encoding='utf-8') as f:
         json.dump(record, f, ensure_ascii=False, indent=1)
     record['run_json'] = run_json

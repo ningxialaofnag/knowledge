@@ -5,10 +5,11 @@ import base64
 import contextlib
 import json
 import operator
+import os
 
 import aiohttp
 import regex
-from langbot_plugin.api.entities.builtin.platform.message import At, Image, MessageChain, Plain, Voice
+from langbot_plugin.api.entities.builtin.platform.message import At, File, Image, MessageChain, Plain, Voice
 
 from ..utils.outbound_url import assert_safe_outbound_url
 from . import access, structured
@@ -123,16 +124,24 @@ async def via_api(kind, step_id, config, message, ap, runtime):
             raise ValueError('There is nothing to ask the Agent')
         if fields:
             text += '\n\n' + structured.instructions(fields)
-        result = await api(
-            'run_agent',
-            {
-                'agent': config.get('agent') or {},
-                'text': text,
-                # Structured answers are data for later steps, not something to send.
-                'deliver': config.get('deliver') == 'reply' and not fields,
-                'use_history': config.get('use_history', True),
-                'step_id': step_id,
-            },
+        try:
+            timeout = int(config.get('timeout_seconds') or os.environ.get('KB_WORKFLOW_AGENT_TIMEOUT_SECONDS') or 1800)
+        except (TypeError, ValueError):
+            timeout = 1800
+        timeout = max(1, min(7200, timeout))
+        result = await asyncio.wait_for(
+            api(
+                'run_agent',
+                {
+                    'agent': config.get('agent') or {},
+                    'text': text,
+                    # Structured answers are data for later steps, not something to send.
+                    'deliver': config.get('deliver') == 'reply' and not fields,
+                    'use_history': config.get('use_history', True),
+                    'step_id': step_id,
+                },
+            ),
+            timeout=timeout,
         )
         if not fields:
             return {'text': result['text']}
@@ -385,6 +394,30 @@ async def run_step(
                         continue
                     await asyncio.to_thread(assert_safe_outbound_url, ref)
                     parts.append(Image(url=ref) if part['type'] == 'image' else Voice(url=ref))
+                case 'file':
+                    artifact_id = str(part.get('artifact_id') or part.get('id') or '').strip()
+                    if not artifact_id:
+                        raise ValueError('文件消息缺少 artifact_id')
+                    from ..product.files import ProductFileService
+
+                    service = getattr(ap, 'product_files', None)
+                    if not isinstance(service, ProductFileService):
+                        service = ProductFileService.from_env()
+                        ap.product_files = service
+                    record = service.get(artifact_id)
+                    if record is None:
+                        raise ValueError(f'文件产物不存在：{artifact_id}')
+                    path = str(record.get('path') or '')
+                    if not path:
+                        raise ValueError(f'文件产物没有本地路径：{artifact_id}')
+                    parts.append(
+                        File(
+                            id=str(record.get('artifact_id') or artifact_id),
+                            name=str(record.get('name') or ''),
+                            size=int(record.get('size') or 0),
+                            path=path,
+                        )
+                    )
                 case _:
                     raise ValueError('Unknown workflow message part')
         chain = MessageChain(parts)

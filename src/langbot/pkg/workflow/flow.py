@@ -1,12 +1,13 @@
 """Walk one path of a validated workflow and collect its step records."""
 
 import asyncio
+import logging
+import os
 from datetime import datetime, timezone
 
 from .graph import CATALOG, reachable, render, settings_value, validate
 from .steps import run_step
 from .templates import single_reference
-
 
 # Config whose lone references keep their type instead of becoming text.
 NATIVE = {
@@ -23,11 +24,46 @@ NATIVE = {
 # These read or compute, so trying again cannot do anything twice.
 RETRYABLE = {'llm', 'agent', 'classify', 'extract', 'knowledge', 'tts', 'asr', 'code', 'history', 'http', 'tool'}
 NO_FALLBACK = {'start', 'condition', 'handoff'}
-RUN_SECONDS = 600
+# Kept for compatibility; a run may override it with product.workspace.run_timeout_seconds.
+RUN_SECONDS = 3600
+MAX_RUN_SECONDS = 7200
 # Every step a run takes, counting each pass through a loop.
 MAX_STEPS = 1000
 # Waiting for a person or a delay does not use up the time of the run.
 WAITING = ('ask', 'delay')
+
+
+def run_seconds(runtime) -> int:
+    override = getattr(runtime, 'run_timeout_seconds', None)
+    if override is None:
+        try:
+            override = int(os.environ.get('KB_WORKFLOW_RUN_TIMEOUT_SECONDS') or RUN_SECONDS)
+        except (TypeError, ValueError):
+            override = RUN_SECONDS
+    return max(1, min(MAX_RUN_SECONDS, int(override)))
+
+
+async def notify_step(runtime, step, state):
+    listener = getattr(runtime, 'step_listener', None)
+    if listener is None:
+        return
+    try:
+        payload = {
+            'state': state,
+            'node_id': step.get('node_id'),
+            'node_type': step.get('node_type'),
+            'node_name': step.get('node_name'),
+            'error': step.get('error'),
+        }
+        started = step.get('started_at')
+        finished = step.get('finished_at')
+        if started is not None and finished is not None and state != 'started':
+            payload['elapsed_ms'] = max(0, int((finished - started).total_seconds() * 1000))
+        result = listener(payload)
+        if asyncio.iscoroutine(result):
+            await result
+    except Exception:  # noqa: BLE001 - progress reporting must never break a run
+        logging.getLogger(__name__).warning('workflow step listener failed', exc_info=True)
 
 
 def failed_outputs(kind, config):
@@ -89,8 +125,9 @@ async def execute_flow(
     }
     # Loops being walked, innermost last: their step id, items, position and collected results.
     loops = []
+    timeout_seconds = run_seconds(runtime)
     try:
-        async with asyncio.timeout(RUN_SECONDS) as budget:
+        async with asyncio.timeout(timeout_seconds) as budget:
             while current is not None:
                 if len(steps) >= MAX_STEPS:
                     return steps, f'Workflow ran more than {MAX_STEPS} steps'
@@ -109,6 +146,7 @@ async def execute_flow(
                     error=None,
                 )
                 steps.append(step)
+                await notify_step(runtime, step, 'started')
                 inputs = {}
                 remaining = None
                 try:
@@ -198,6 +236,8 @@ async def execute_flow(
                     if failures is not None:
                         failures[step['seq']] = type(exc).__name__
                     if kind in NO_FALLBACK or node['config'].get('on_error') != 'continue':
+                        step['finished_at'] = datetime.now(timezone.utc).replace(tzinfo=None)
+                        await notify_step(runtime, step, 'failed')
                         return steps, f'{step["node_name"]}: {step["error"]}'
                     outputs = {**failed_outputs(kind, inputs), 'error': step['error']}
                     branch = 'else' if CATALOG[kind]['branches'] != 'none' else None
@@ -209,8 +249,10 @@ async def execute_flow(
                 if kind in ('condition', 'http'):
                     step['error'] = outputs.get('error')
                 if kind == 'http' and step['error'] and inputs.get('on_error') != 'continue':
+                    await notify_step(runtime, step, 'failed')
                     return steps, f'{step["node_name"]}: {step["error"]}'
                 step['status'] = 'failed' if kind != 'condition' and step['error'] else 'completed'
+                await notify_step(runtime, step, 'completed' if step['status'] == 'completed' else 'failed')
                 results[current] = outputs
                 if kind == 'handoff':
                     break
@@ -237,6 +279,8 @@ async def execute_flow(
                     results[frame['id']] = loop_outputs
     except TimeoutError:
         if steps:
-            steps[-1]['error'] = f'Workflow timed out after {RUN_SECONDS} seconds'
-        return steps, f'Workflow timed out after {RUN_SECONDS} seconds'
+            steps[-1]['error'] = f'Workflow timed out after {timeout_seconds} seconds'
+            steps[-1]['finished_at'] = datetime.now(timezone.utc).replace(tzinfo=None)
+            await notify_step(runtime, steps[-1], 'failed')
+        return steps, f'Workflow timed out after {timeout_seconds} seconds'
     return steps, None

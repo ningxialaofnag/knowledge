@@ -423,6 +423,36 @@ def codemod(text: str, src: str) -> str:
     text = text.replace("getattr(config, 'WORKDOCS_DIR', '')", "config.KB_WORKDOCS_DIR")
     text = text.replace("getattr(config, 'INBOX_DIR', '')", "config.KB_INBOX_DIR")
 
+    # 4b) 写作运行记录允许产品层重定向到产品数据根，避免写旧知识数据根。
+    if src == "writing_v2/pack.py":
+        text = text.replace(
+            "         audit_result: dict, revise_res: dict, out_dir: str | None = None) -> dict:",
+            "         audit_result: dict, revise_res: dict, out_dir: str | None = None,\n"
+            "         run_root: str | None = None) -> dict:",
+        )
+        text = text.replace(
+            "    os.makedirs(RUN_ROOT, exist_ok=True)",
+            "    run_root = run_root or RUN_ROOT\n    os.makedirs(run_root, exist_ok=True)",
+        )
+        text = text.replace(
+            "    run_json = os.path.join(RUN_ROOT, '%s.json' % run_id)",
+            "    run_json = os.path.join(run_root, '%s.json' % run_id)",
+        )
+        text = text.replace(
+            "    for r in draft_res.get('gate_failed') or []:\n"
+            "        n += 1\n"
+            "        lines.append('%d. **起草门禁未过**：%s  \\n   - 处理：已照常出稿，请在定稿里补足该项'\n"
+            "                     % (n, str(r)[:160]))",
+            "    for r in draft_res.get('gate_failed') or []:\n"
+            "        n += 1\n"
+            "        lines.append('%d. **起草门禁未过**：%s  \\n   - 处理：已照常出稿，请在定稿里补足该项'\n"
+            "                     % (n, str(r)[:160]))\n"
+            "    for w in draft_res.get('gate_warns') or []:\n"
+            "        n += 1\n"
+            "        lines.append('%d. **起草门禁警告**：%s  \\n   - 处理：已照常出稿，请在定稿里核对'\n"
+            "                     % (n, str(w)[:160]))",
+        )
+
     # 4) 旧 agent 运行时的仓库根/落盘目录改到 kb_core 的数据根。
     text = text.replace(
         "_REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))",

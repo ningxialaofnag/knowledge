@@ -158,6 +158,7 @@ async def run(args, say):
         result['router_kind_qa'] = service.router.classify('公司差旅制度有哪些要求')['kind']
         result['router_kind_writing'] = service.router.classify('写一份关于举办培训的通知')['kind']
         result['default_agent_uuid'] = await service.ensure_default_chat_agent()
+        result['writing_workflow_uuid'] = await service.writing.ensure_workflow()
         result['route_workflow_uuid'] = await service.ensure_route_workflow()
         request_context = await service._request_context()
         route_workflow = await ap.workflow_service.get_workflow(
@@ -169,7 +170,17 @@ async def run(args, say):
         result['route_workflow_chat_binding'] = (
             (route_nodes.get('chat') or {}).get('config', {}).get('conversation_id')
         )
-        result['route_workflow_marker'] = 'route=v1' in str((route_workflow or {}).get('description') or '')
+        result['route_workflow_writing_target'] = (
+            (route_nodes.get('writing') or {}).get('config', {}).get('target_uuid')
+        )
+        result['route_workflow_writing_conversation_binding'] = (
+            (route_nodes.get('writing') or {}).get('config', {}).get('conversation_id')
+        )
+        from langbot.pkg.product.webchat import ROUTE_WORKFLOW_MARKER
+
+        result['route_workflow_marker'] = ROUTE_WORKFLOW_MARKER in str(
+            (route_workflow or {}).get('description') or ''
+        )
         classify = await ap.application_api.execute(
             'product.intent.classify', request_context, {'text': '写一份关于举办培训的通知'}
         )
@@ -281,6 +292,12 @@ async def run(args, say):
             'default_agent_created': bool(result.get('default_agent_uuid')),
             'route_workflow_created': bool(result.get('route_workflow_uuid')),
             'route_workflow_binds_product_conversation': result.get('route_workflow_chat_binding')
+            == '{{ ensure.result.uuid }}',
+            'route_workflow_writing_targets_default_workflow': result.get('route_workflow_writing_target')
+            == result.get('writing_workflow_uuid'),
+            'route_workflow_writing_binds_product_conversation': result.get(
+                'route_workflow_writing_conversation_binding'
+            )
             == '{{ ensure.result.uuid }}',
             'route_workflow_marker': result.get('route_workflow_marker') is True,
             'product_operation_classify': result.get('product_operation_kind') == 'writing',

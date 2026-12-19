@@ -1,0 +1,93 @@
+{
+  "time": "2026-12-19 20:09:55",
+  "pid": 4126939,
+  "pass": true,
+  "checks": {
+    "boot_ok": true,
+    "route_writing_targets_default_workflow": true,
+    "route_writing_has_conversation_binding": true,
+    "route_execution_completed": true,
+    "route_has_ensure_and_writing": true,
+    "product_conversation_created": true,
+    "case_bound_to_product_conversation": true,
+    "case_has_materials": true,
+    "case_deliverables_present": true,
+    "artifacts_bound_to_conversation": true,
+    "real_model_called": true,
+    "reply_captured": true,
+    "kb_data_root_untouched": true
+  },
+  "root": "/tmp/kb-next-v5-route-_meyzkqz",
+  "root_info": {
+    "root": "/tmp/kb-next-v5-route-_meyzkqz",
+    "kb_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+    "kb_root_readonly_reused": true,
+    "onnx_model": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+    "embed_model_dir": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+    "env": {
+      "LANGBOT_DATA_ROOT": "/tmp/kb-next-v5-route-_meyzkqz/data",
+      "KB_PROFILE": "dev",
+      "KB_ROOT": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+      "KB_DATA_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/data",
+      "KB_SOURCES_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/sources",
+      "KB_OUTPUT_DIR": "/tmp/kb-next-v5-route-_meyzkqz/outputs",
+      "KB_AGENT_HOME": "/tmp/kb-next-v5-route-_meyzkqz/agent-home",
+      "PLUGIN__ENABLE": "false",
+      "BOX__ENABLED": "false",
+      "API__HOST": "127.0.0.1",
+      "API__PORT": "18899",
+      "SYSTEM__ENABLE_ACCESS_CONTROL": "false",
+      "KB_ONNX_MODEL": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+      "KB_MODEL_PATH": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master"
+    }
+  },
+  "boot_ok": true,
+  "boot_elapsed_s": 11.62,
+  "workflow_uuid": "e0dab196-3b38-4719-9e92-79be2b327da2",
+  "route_workflow_uuid": "f08b9052-7a3c-4e7d-a0e4-2d7f6dc197a0",
+  "route_writing_target": "e0dab196-3b38-4719-9e92-79be2b327da2",
+  "route_writing_conversation_binding": "{{ ensure.result.uuid }}",
+  "route_execution": {
+    "run_id": "5135b729-1180-425d-8f8b-cb892588ea8f",
+    "status": "completed",
+    "step_count": 5,
+    "node_ids": [
+      "start",
+      "ensure",
+      "route",
+      "branch",
+      "writing"
+    ]
+  },
+  "conversation_uuid": "5401aa77-2497-5809-a468-6ad5c05a4b7a",
+  "writing_call_text": "本次写作在终审未通过（第 2 轮），已输出未通过说明、未通过稿和核查表；未通过稿不是定稿。",
+  "case": {
+    "case_id": "c2ce5eb8d6a34e79aeb74a0ac1b44b51",
+    "status": "not_passed",
+    "round": 2,
+    "conversation_id": "5401aa77-2497-5809-a468-6ad5c05a4b7a",
+    "materials_count": 16,
+    "deliverables": [
+      "audit_xlsx",
+      "draft",
+      "notice"
+    ]
+  },
+  "conversation_files": [
+    {
+      "name": "未通过说明.md",
+      "conversation_id": "5401aa77-2497-5809-a468-6ad5c05a4b7a"
+    },
+    {
+      "name": "未通过稿.md",
+      "conversation_id": "5401aa77-2497-5809-a468-6ad5c05a4b7a"
+    },
+    {
+      "name": "合规差异核查表.xlsx",
+      "conversation_id": "5401aa77-2497-5809-a468-6ad5c05a4b7a"
+    }
+  ],
+  "model_calls": 10,
+  "reply_text": "本次写作在终审未通过（第 2 轮），已输出未通过说明、未通过稿和核查表；未通过稿不是定稿。",
+  "kb_data_root_new_files": []
+}

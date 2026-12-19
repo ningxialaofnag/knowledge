@@ -95,7 +95,7 @@ async def run_workflow(
     runtime.platform_session = _mock_session(platform_context)
 
     def caller(parent):
-        async def run(kind, target, text, deliver):
+        async def run(kind, target, text, deliver, conversation_id=''):
             """Run a processor like on a bot; its answers stay in this test."""
             answers: list[MessageChain] = []
             if kind == 'chat':
@@ -115,12 +115,15 @@ async def run_workflow(
                 child.platform_session = parent.platform_session
                 child.call = caller(child)
                 child.dispatch = dispatcher(child, text)
+                child_message = message_context.model_copy(update={'message_content': text})
+                if conversation_id:
+                    child_message = child_message.model_copy(update={'conversation_id': conversation_id})
                 await ap.workflow_service.execute_workflow(
                     execution_context,
                     target,
                     trigger_type='workflow',
                     session_id=session_id,
-                    message_context=message_context.model_copy(update={'message_content': text}),
+                    message_context=child_message,
                     runtime=child,
                 )
                 answers = child.replies

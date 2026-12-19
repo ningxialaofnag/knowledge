@@ -30,12 +30,13 @@ from ..api.context import ExecutionContext, PrincipalContext, PrincipalType, Req
 from ..utils import constants
 from .conversations import ProductConversationError, ProductConversationStore
 from .router import ProductRouter
+from .writing import ProductWritingService
 
 logger = logging.getLogger(__name__)
 
 CHAT_AGENT_NAME = '知识中枢对话助手'
 ROUTE_WORKFLOW_NAME = '知识中枢路由（默认）'
-ROUTE_WORKFLOW_VERSION = 1
+ROUTE_WORKFLOW_VERSION = 2
 ROUTE_WORKFLOW_MARKER = f'route=v{ROUTE_WORKFLOW_VERSION}'
 HIDDEN_ACCOUNT_EMAIL = 'local-service@knowledgehub.invalid'
 CHAT_PROMPT_PATH = Path(__file__).with_name('prompts') / 'chat_assistant.md'
@@ -236,6 +237,10 @@ class ProductWebChatService:
         # workflow-backed implementation.
         self.chat_runner: Callable[..., Awaitable[dict[str, Any]]] | None = self._default_chat_runner
         self.writing_runner: Callable[..., Awaitable[dict[str, Any]]] | None = None
+        # 第 8 步：默认写作 Workflow（5 角色、强制自检、有界两轮、文件交付）。
+        self.writing = ProductWritingService(ap, self)
+        ap.product_writing = self.writing
+        self.writing_runner = self.writing.run
         # Filled by step 9: async callable(text) -> extra system prompt text.
         self.skill_provider: Callable[[str], Awaitable[str]] | None = None
 
@@ -246,6 +251,7 @@ class ProductWebChatService:
         try:
             await self.ensure_local_owner()
             await self.ensure_default_chat_agent()
+            await self.writing.ensure_workflow()
             await self.ensure_route_workflow()
         except Exception as exc:  # noqa: BLE001 - a missing model must not kill boot
             logger.warning('产品 Web 服务初始化失败（首次使用时重试）：%s', exc)
@@ -338,6 +344,29 @@ class ProductWebChatService:
                 description = str((stored or {}).get('description') or '')
                 graph = (stored or {}).get('graph') or {}
                 if ROUTE_WORKFLOW_MARKER not in description:
+                    if 'route=v1' in description:
+                        # 第 8 步把写作分支从占位提示升级为真实默认写作流程。
+                        # 只升级已知的 v1 内置图；无标记或未知版本仍然 fail-closed。
+                        agent_uuid = await self.ensure_default_chat_agent()
+                        writing_uuid = await self.writing.ensure_workflow()
+                        graph = self._route_workflow_graph(agent_uuid, writing_uuid)
+                        issues = await self.ap.workflow_service.validate_graph(request_context, graph)
+                        errors = [issue for issue in issues if issue.get('severity') == 'error']
+                        if errors:
+                            raise ProductChatError(f'默认路由 Workflow 升级校验失败：{errors[:3]}')
+                        await self.ap.workflow_service.update_workflow(
+                            request_context,
+                            workflow_uuid,
+                            {
+                                'description': (
+                                    '知识中枢内置：先绑定产品会话，再按意图分到对话助手或默认写作流程。'
+                                    f'{ROUTE_WORKFLOW_MARKER}'
+                                ),
+                                'graph': graph,
+                            },
+                        )
+                        self.route_workflow_uuid = workflow_uuid
+                        return self.route_workflow_uuid
                     raise ProductChatError(
                         f'默认路由 Workflow 版本不一致（缺少 {ROUTE_WORKFLOW_MARKER}），请由产品升级流程重建'
                     )
@@ -348,7 +377,8 @@ class ProductWebChatService:
                 self.route_workflow_uuid = workflow_uuid
                 return self.route_workflow_uuid
             agent_uuid = await self.ensure_default_chat_agent()
-            graph = self._route_workflow_graph(agent_uuid)
+            writing_uuid = await self.writing.ensure_workflow()
+            graph = self._route_workflow_graph(agent_uuid, writing_uuid)
             issues = await self.ap.workflow_service.validate_graph(request_context, graph)
             errors = [item for item in issues if item.get('severity') == 'error']
             if errors:
@@ -358,8 +388,8 @@ class ProductWebChatService:
                 {
                     'name': ROUTE_WORKFLOW_NAME,
                     'description': (
-                        '知识中枢内置：先绑定产品会话，再按意图分到对话助手；'
-                        f'写作分支由第 8 步接入。{ROUTE_WORKFLOW_MARKER}'
+                        '知识中枢内置：先绑定产品会话，再按意图分到对话助手或默认写作流程。'
+                        f'{ROUTE_WORKFLOW_MARKER}'
                     ),
                     'emoji': '🧭',
                     'graph': graph,
@@ -370,7 +400,7 @@ class ProductWebChatService:
             return self.route_workflow_uuid
 
     @staticmethod
-    def _route_workflow_graph(agent_uuid: str) -> dict[str, Any]:
+    def _route_workflow_graph(agent_uuid: str, writing_uuid: str = '') -> dict[str, Any]:
         return {
             'nodes': [
                 {'id': 'start', 'type': 'start', 'name': '收到消息', 'config': {'type': 'message'}},
@@ -438,16 +468,15 @@ class ProductWebChatService:
                     'config': {'content': [{'type': 'text', 'text': '{{ chat.text }}'}]},
                 },
                 {
-                    'id': 'reply_writing',
-                    'type': 'reply',
-                    'name': '写作分支（第 8 步接入）',
+                    'id': 'writing',
+                    'type': 'call',
+                    'name': '默认写作流程',
                     'config': {
-                        'content': [
-                            {
-                                'type': 'text',
-                                'text': '这条消息已识别为写作任务；默认写作流程将在第 8 步接入。',
-                            }
-                        ]
+                        'target_type': 'workflow',
+                        'target_uuid': writing_uuid,
+                        'text': '{{ trigger.text }}',
+                        'deliver': 'reply',
+                        'conversation_id': '{{ ensure.result.uuid }}',
                     },
                 },
                 {
@@ -463,7 +492,7 @@ class ProductWebChatService:
                 {'from': 'route', 'to': 'branch'},
                 {'from': 'branch', 'branch': 'chat', 'to': 'chat'},
                 {'from': 'chat', 'to': 'reply_chat'},
-                {'from': 'branch', 'branch': 'writing', 'to': 'reply_writing'},
+                {'from': 'branch', 'branch': 'writing', 'to': 'writing'},
                 {'from': 'branch', 'branch': 'else', 'to': 'reply_else'},
             ],
         }
@@ -615,6 +644,10 @@ class ProductWebChatService:
         session_id: str | None = None,
         attachments: list[dict[str, Any]] | None = None,
         source: str = 'web',
+        profile: str = '',
+        materials: list[dict[str, Any]] | None = None,
+        writing_model_uuid: str = '',
+        retrieval: bool = True,
     ) -> AsyncIterator[dict[str, Any]]:
         """Yield old-contract SSE event dicts, always ending with run_end."""
 
@@ -654,7 +687,16 @@ class ProductWebChatService:
             yield _event('run_end', run_id='', status='error', reason='command', steps=0, elapsed_ms=0)
             return
         if route['kind'] == 'writing':
-            async for event in self._stream_writing(execution, conversation, stripped, attachments):
+            async for event in self._stream_writing(
+                execution,
+                conversation,
+                stripped,
+                attachments,
+                profile=profile,
+                materials=materials,
+                writing_model_uuid=writing_model_uuid,
+                retrieval=retrieval,
+            ):
                 yield event
             return
         async for event in self._stream_chat(execution, conversation, stripped, attachments):
@@ -894,6 +936,11 @@ class ProductWebChatService:
         conversation: dict[str, Any],
         text: str,
         attachments: list[dict[str, Any]],
+        *,
+        profile: str = '',
+        materials: list[dict[str, Any]] | None = None,
+        writing_model_uuid: str = '',
+        retrieval: bool = True,
     ) -> AsyncIterator[dict[str, Any]]:
         runner = self.writing_runner
         if runner is None:
@@ -927,13 +974,20 @@ class ProductWebChatService:
                         'conversation': conversation,
                         'text': text,
                         'attachments': attachments,
+                        'profile': profile,
+                        'materials': materials or [],
+                        'writing_model_uuid': writing_model_uuid,
+                        'retrieval': retrieval,
                     },
                     emit,
                 )
                 assistant_text = str((result or {}).get('final_text') or '')
                 await queue.put(('result', result or {}))
             except asyncio.CancelledError:
-                raise
+                current = asyncio.current_task()
+                if current is not None and current.cancelling():
+                    raise
+                await queue.put(('exception', ProductChatError('写作运行被取消')))
             except Exception as exc:  # noqa: BLE001
                 await queue.put(('exception', exc))
             finally:
@@ -1123,6 +1177,12 @@ class ProductWebChatService:
             attachments = body.get('attachments')
             if not isinstance(attachments, list):
                 attachments = []
+            materials = body.get('materials')
+            if not isinstance(materials, list):
+                materials = []
+            retrieval = body.get('retrieval')
+            if retrieval is None:
+                retrieval = True
 
             async def generate():
                 try:
@@ -1131,6 +1191,10 @@ class ProductWebChatService:
                         session_id=str(body.get('session_id') or '').strip() or None,
                         attachments=attachments,
                         source=str(body.get('source') or 'web'),
+                        profile=str(body.get('profile') or ''),
+                        materials=materials,
+                        writing_model_uuid=str(body.get('writing_model_uuid') or ''),
+                        retrieval=bool(retrieval),
                     ):
                         yield sse(event)
                 except Exception as exc:  # noqa: BLE001
@@ -1147,7 +1211,13 @@ class ProductWebChatService:
                         )
                     )
 
-            return Response(generate(), mimetype='text/event-stream', headers=SSE_HEADERS)
+            response = Response(generate(), mimetype='text/event-stream', headers=SSE_HEADERS)
+            # Long-running Agent/Workflow streams must not be cut by Quart's
+            # default 60-second whole-response timeout.
+            response.timeout = None
+            return response
+
+        self.writing.register_routes(app)
 
 
 __all__ = [

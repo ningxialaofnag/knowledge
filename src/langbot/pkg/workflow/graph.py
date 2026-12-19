@@ -33,7 +33,9 @@ CATALOG = {
         'logic',
         'trigger text sender_id sender_name is_group group_id chat_type chat_id message_id platform bot_uuid images voice args event event_type payload target',
     ),
-    'agent': _step('ai', 'text', 'agent input deliver use_history fields on_error retry'),
+    'agent': _step(
+        'ai', 'text', 'agent input deliver use_history fields on_error retry instructions timeout_seconds'
+    ),
     'tool': _step('action', 'text result', 'tool source source_id params on_error retry'),
     'operation': _step('action', 'text result', 'operation params on_error'),
     'call': _step('ai', 'text', 'target_type target_uuid text deliver conversation_id on_error'),

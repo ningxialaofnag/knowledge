@@ -406,8 +406,16 @@ async def test_writing_branch_emits_role_progress_file_and_writes_once():
     assert conversations.messages[events[0]['session_id']][-1]['content'] == '已生成《通知》。'
 
 
-async def test_writing_branch_reports_not_ready_until_step_8():
+def test_writing_runner_is_wired_by_default():
+    service, _ = _service()
+    assert service.writing_runner is not None
+    assert service.writing_runner == service.writing.run
+    assert service.writing is not None
+
+
+async def test_writing_branch_reports_not_ready_when_runner_missing():
     service, conversations = _service()
+    service.writing_runner = None
     events = await _collect(service, '写一份关于举办培训的通知')
     assert events[1]['kind'] == 'writing'
     assert any(event['type'] == 'error' and event['code'] == 'writing_not_ready' for event in events)
@@ -415,6 +423,19 @@ async def test_writing_branch_reports_not_ready_until_step_8():
     assert events[-1]['status'] == 'error'
     # A failed writing run must not fabricate an assistant message.
     assert conversations.messages.get(events[0]['session_id'], []) == []
+
+
+async def test_writing_runner_internal_cancel_emits_error_and_run_end():
+    service, _ = _service()
+
+    async def cancel_writing(request, emit):
+        raise asyncio.CancelledError()
+
+    service.writing_runner = cancel_writing
+    events = await _collect(service, '写一份关于举办培训的通知')
+    assert any(event['type'] == 'error' for event in events)
+    assert events[-1]['type'] == 'run_end'
+    assert events[-1]['status'] == 'error'
 
 
 async def test_http_routes_register_and_stream():

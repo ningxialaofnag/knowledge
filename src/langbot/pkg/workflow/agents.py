@@ -192,6 +192,15 @@ async def run_processor(ap, context, data) -> dict:
         raise ValueError('This processor cannot be called here')
     if runtime.depth >= MAX_DEPTH:
         raise ValueError(f'Processors call each other more than {MAX_DEPTH} levels deep')
+    conversation_id = getattr(data, 'conversation_id', '') or ''
+    if conversation_id:
+        try:
+            return await runtime.call(
+                data.target_type, data.target_uuid, data.text, data.deliver, conversation_id
+            )
+        except TypeError as exc:
+            if 'positional argument' not in str(exc):
+                raise
     return await runtime.call(data.target_type, data.target_uuid, data.text, data.deliver)
 
 

@@ -1,0 +1,441 @@
+"""第 8 步：默认写作 Workflow 的结构、门禁与未通过不假通过。"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from langbot.pkg.product.files import ProductFileService
+from langbot.pkg.product.writing import (
+    ProductWritingError,
+    ProductWritingService,
+    WritingCaseStore,
+    _final_rows,
+    _issue_rows,
+    _issue_rows_checked,
+    build_writing_graph,
+    load_profiles,
+    select_profile,
+    validate_writing_skeleton,
+)
+from langbot.pkg.workflow.flow import run_seconds
+from langbot.pkg.workflow.graph import validate
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+PASS_TEXT = (
+    '各生产单位：\n'
+    '【小节】通知缘由\n'
+    '为做好冬季安全生产工作，举办本次培训。' + '培训安排见有关事项。' * 20 + '\n'
+    '【小节】有关事项\n'
+    '一、培训时间地点：2026年12月22日上午9:00，办公楼三楼会议室。' + '请按时参加。' * 20 + '\n'
+    '二、名单报送：于2026年12月20日前报送名单。\n'
+    '【小节】工作要求\n'
+    '一、各生产单位负责人带队参加。请于2026年12月20日前将名单报送安全环保部。'
+    '联系人：张工；联系电话：020-12345678。\n'
+    '【小节】联系方式\n'
+    '联系人：张工；联系电话：020-12345678；报名邮箱：safe@example.com。\n'
+)
+SHORT_WARN_TEXT = (
+    '各生产单位：\n'
+    '【小节】通知缘由\n'
+    '为做好冬季安全生产工作，举办本次培训。' + '请各单位认真组织落实。' * 14 + '\n'
+    '【小节】有关事项\n'
+    '一、培训安排。请于2026年12月20日前报送名单。\n'
+    '【小节】工作要求\n'
+    '联系人：张工；联系电话：020-12345678。\n'
+    '【小节】联系方式\n'
+    '联系人：张工；联系电话：020-12345678。\n'
+)
+MATERIAL = [
+    {
+        'title': '培训安排',
+        'source': '安全环保部',
+        'text': (
+            '主送各生产单位。定于2026年12月22日上午9:00在办公楼三楼会议室举办培训。'
+            '请于2026年12月20日前报送名单。联系人：张工；联系电话：020-12345678。'
+        ),
+    }
+]
+
+
+def test_builtin_profiles_and_prompts() -> None:
+    profiles = load_profiles()
+    assert len(profiles) == 10
+    assert profiles['notice']['sections'] == ['通知缘由', '有关事项', '工作要求', '联系方式']
+    assert select_profile(profiles, {'genre': '通知'}, '写一份通知')['id'] == 'notice'
+    assert select_profile(profiles, {'genre': '其他'}, '随便写点', 'notice')['id'] == 'notice'
+    with pytest.raises(ProductWritingError):
+        select_profile(profiles, {}, 'x', 'no-such-profile')
+
+
+def test_workflow_run_budget_defaults_caps_and_overrides(monkeypatch) -> None:
+    monkeypatch.delenv('KB_WORKFLOW_RUN_TIMEOUT_SECONDS', raising=False)
+    assert run_seconds(SimpleNamespace()) == 3600
+    monkeypatch.setenv('KB_WORKFLOW_RUN_TIMEOUT_SECONDS', '99999')
+    assert run_seconds(SimpleNamespace()) == 7200
+    monkeypatch.setenv('KB_WORKFLOW_RUN_TIMEOUT_SECONDS', '0')
+    assert run_seconds(SimpleNamespace()) == 1
+    assert run_seconds(SimpleNamespace(run_timeout_seconds=42)) == 42
+
+
+def test_writing_graph_structure_and_two_bounded_rounds() -> None:
+    graph = build_writing_graph()
+    issues = validate(graph)
+    assert not [issue for issue in issues if issue['severity'] == 'error']
+    nodes = {node['id']: node for node in graph['nodes']}
+    assert nodes['round1_pass']['type'] == 'condition'
+    assert nodes['round2_pass']['type'] == 'condition'
+    assert nodes['draft_short']['type'] == 'condition'
+    assert 'gate_final2' in nodes and 'review_final2' in nodes
+    assert 'revise' in nodes
+    # 只有一套 revise，两轮之后没有回环。
+    revise_sources = [edge['from'] for edge in graph['edges'] if edge['to'] == 'revise']
+    assert revise_sources == ['round1_pass']
+    assert any(
+        edge['from'] == 'draft_short' and edge.get('branch') == 'short' and edge['to'] == 'pack_fail'
+        for edge in graph['edges']
+    )
+    assert 'pack_fail' in nodes and 'reply_fail' in nodes
+    # 角色节点统一 collect / 无历史；审核角色不会写回用户 transcript。
+    agents = [node for node in graph['nodes'] if node['type'] == 'agent']
+    assert {node['config']['role'] for node in agents} == {'draft', 'initial', 'detailed', 'final', 'revise'}
+    assert all(node['config']['deliver'] == 'collect' for node in agents)
+    assert all(node['config']['use_history'] is False for node in agents)
+    assert 'gate_draft2.result.summary' in nodes['review_initial2']['config']['input']
+    assert 'gate_draft.result.summary' not in nodes['review_initial2']['config']['input']
+    # 没有 MCP / 旧知识库节点。
+    assert not any(node['type'] in {'knowledge', 'tool'} for node in graph['nodes'])
+    # 交付 reply 支持文件部件，并且失败稿文件与成稿文件分开。
+    pass_parts = nodes['reply_pass']['config']['content']
+    fail_parts = nodes['reply_fail']['config']['content']
+    assert sum(1 for part in pass_parts if part['type'] == 'file') == 5
+    assert sum(1 for part in fail_parts if part['type'] == 'file') == 3
+    assert 'pack_fail.result.summary' in next(part['text'] for part in fail_parts if part['type'] == 'text')
+    validate_writing_skeleton(graph)
+    tampered = json.loads(json.dumps(graph))
+    tampered['nodes'] = [node for node in tampered['nodes'] if node['id'] != 'selfcheck']
+    tampered['edges'] = [
+        edge for edge in tampered['edges'] if 'selfcheck' not in (edge['from'], edge['to'])
+    ]
+    with pytest.raises(ProductWritingError):
+        validate_writing_skeleton(tampered)
+    tampered = json.loads(json.dumps(graph))
+    next(node for node in tampered['nodes'] if node['id'] == 'gate_final2')['config']['params']['round'] = 1
+    with pytest.raises(ProductWritingError):
+        validate_writing_skeleton(tampered)
+    tampered = json.loads(json.dumps(graph))
+    next(node for node in tampered['nodes'] if node['id'] == 'draft')['config']['agent']['allowed_tools'] = [
+        'doc_write'
+    ]
+    with pytest.raises(ProductWritingError):
+        validate_writing_skeleton(tampered)
+
+
+def test_committed_writing_json_matches_builder() -> None:
+    committed = json.loads((REPO_ROOT / 'builtin' / 'workflows' / 'writing.json').read_text(encoding='utf-8'))
+    assert committed == build_writing_graph()
+
+
+def test_model_status_is_owned_by_product_operation() -> None:
+    issues = _issue_rows(
+        '{"issues":[{"loc":"某句","problem":"问题","severity":"high","fix":"改法","status":"fixed"}]}'
+    )
+    assert issues[0]['status'] == 'open'
+    items, verdict, error = _final_rows(
+        '{"items":[{"name":"检查","verdict":"pass","note":"ok"}],"verdict":"needs_revision"}'
+    )
+    assert error is None
+    assert verdict == 'needs_revision'
+    assert any(item['verdict'] == 'fail' for item in items)
+    items, verdict, error = _final_rows('not json')
+    assert items == [] and verdict == '' and error
+    rows, error = _issue_rows_checked('{"foo":1}')
+    assert rows == [] and error
+    rows, error = _issue_rows_checked('{"issues":"none"}')
+    assert rows == [] and error
+    items, verdict, error = _final_rows('{"verdict":"pass","items":"none"}')
+    assert items == [] and verdict == '' and error
+    items, verdict, error = _final_rows('{"verdict":"pass","items":[]}')
+    assert items == [] and verdict == '' and error
+
+
+def test_review_and_final_gates_reject_missing_arrays(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
+    service = ProductWritingService(SimpleNamespace(), SimpleNamespace(), cases=WritingCaseStore(tmp_path / 'cases'))
+    prepared = asyncio.run(
+        service.prepare_case(
+            {
+                'text': '写一份关于冬季培训的通知。',
+                'profile': 'notice',
+                'materials': MATERIAL,
+                'retrieval': False,
+            }
+        )
+    )
+    case_id = prepared['case_id']
+    review = asyncio.run(
+        service.gate_review_case(
+            {
+                'case_id': case_id,
+                'stage': 'initial',
+                'round': 1,
+                'text': '{"foo":1}',
+                'draft': PASS_TEXT,
+            }
+        )
+    )
+    assert review['pass'] is False and review['parse_error']
+    final = asyncio.run(
+        service.gate_final_case(
+            {
+                'case_id': case_id,
+                'round': 1,
+                'items': '{"verdict":"pass","items":"none"}',
+                'draft': PASS_TEXT,
+            }
+        )
+    )
+    assert final['pass'] is False and final['all_pass'] is False
+    assert final['parse_error']
+
+
+def test_failed_case_can_never_be_packed_as_pass(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
+    store = WritingCaseStore(tmp_path / 'cases')
+    service = ProductWritingService(SimpleNamespace(), SimpleNamespace(), cases=store)
+    case = {
+        'case_id': 'case-fail',
+        'task_text': '写一份通知',
+        'conversation_id': 'conv-1',
+        'profile': {'doc': '通知', 'sections': []},
+        'spec': {'task_text': '写一份通知'},
+        'draft': {'text': '很短的未通过稿'},
+        'audit': {'rows': [], 'score': 100},
+        'round': 2,
+        'finals': {'2': {'all_pass': False, 'items': []}},
+        'reviews': {},
+        'route': {},
+    }
+    store.save(case)
+    with pytest.raises(ProductWritingError):
+        asyncio.run(service.pack_case({'case_id': 'case-fail'}, success=True))
+
+
+def test_gate_flow_marks_missing_must_and_failed_final(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
+    service = ProductWritingService(SimpleNamespace(), SimpleNamespace(), cases=WritingCaseStore(tmp_path / 'cases'))
+    prepared = asyncio.run(
+        service.prepare_case(
+            {
+                'text': '写一份关于冬季培训的通知，不要编造。',
+                'profile': 'notice',
+                'materials': MATERIAL,
+                'retrieval': False,
+                'conversation_id': 'conv-1',
+            }
+        )
+    )
+    case_id = prepared['case_id']
+    checked = asyncio.run(service.selfcheck_case({'case_id': case_id, 'draft': PASS_TEXT}))
+    assert checked['ungrounded'] == 0
+    draft_gate = asyncio.run(
+        service.gate_draft_case({'case_id': case_id, 'text': PASS_TEXT, 'unsupported': checked['ungrounded']})
+    )
+    assert draft_gate['pass'] is True
+    initial = asyncio.run(
+        service.gate_review_case(
+            {
+                'case_id': case_id,
+                'stage': 'initial',
+                'round': 1,
+                'text': '{"issues":[]}',
+                'draft': PASS_TEXT,
+            }
+        )
+    )
+    detailed = asyncio.run(
+        service.gate_review_case(
+            {
+                'case_id': case_id,
+                'stage': 'detailed',
+                'round': 1,
+                'text': '{"issues":[]}',
+                'draft': PASS_TEXT,
+            }
+        )
+    )
+    assert initial['pass'] is True and detailed['pass'] is True
+    final = asyncio.run(
+        service.gate_final_case(
+            {
+                'case_id': case_id,
+                'round': 1,
+                'items': '{"items":[{"name":"检查","verdict":"pass","note":""}],"verdict":"pass"}',
+                'draft': PASS_TEXT,
+            }
+        )
+    )
+    assert final['all_pass'] is True
+    # 强制失败：终审返回 needs_revision，产品门禁不得把它包装成通过。
+    failed = asyncio.run(
+        service.gate_final_case(
+            {
+                'case_id': case_id,
+                'round': 1,
+                'items': '{"items":[],"verdict":"needs_revision"}',
+                'draft': PASS_TEXT,
+            }
+        )
+    )
+    assert failed['all_pass'] is False
+    assert failed['pass'] is False
+    # profile 允许的修订轮数为 1 时，第一轮不通过不得进入 revise。
+    case = service.cases.get(case_id)
+    case['profile']['max_rounds'] = 1
+    service.cases.save(case)
+    no_revision = asyncio.run(
+        service.gate_final_case(
+            {
+                'case_id': case_id,
+                'round': 1,
+                'items': '{"items":[],"verdict":"needs_revision"}',
+                'draft': PASS_TEXT,
+            }
+        )
+    )
+    assert no_revision['all_pass'] is False
+    assert no_revision['should_revise'] is False
+
+
+def test_failed_reports_are_named_not_final(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
+    monkeypatch.setenv('KB_OUTPUT_DIR', str(tmp_path / 'outputs'))
+    monkeypatch.setenv('KB_DATA_DIR', str(tmp_path / 'kb-data'))
+    monkeypatch.setenv('KB_ROOT', str(tmp_path / 'kb'))
+    service = ProductWritingService(SimpleNamespace(), SimpleNamespace(), cases=WritingCaseStore(tmp_path / 'cases'))
+    service._file_service = ProductFileService(root=tmp_path / 'files')
+    case = {
+        'case_id': 'case-fail-pack',
+        'task_text': '写一份通知',
+        'conversation_id': 'conv-1',
+        'profile': {'doc': '通知', 'sections': []},
+        'spec': {'task_text': '写一份通知'},
+        'draft': {'text': '正文' * 120},
+        'audit': {'rows': [], 'score': 100},
+        'round': 2,
+        'finals': {'2': {'all_pass': False, 'items': [{'name': '篇幅', 'verdict': 'fail', 'note': '太短'}]}},
+        'reviews': {},
+        'route': {},
+    }
+    service.cases.save(case)
+    packed = asyncio.run(service.pack_case({'case_id': case['case_id']}, success=False))
+    names = [item['name'] for item in packed['deliverables'].values()]
+    assert any('未通过说明' in name for name in names)
+    assert any('未通过稿' in name for name in names)
+    assert not any('定稿' in name for name in names)
+    assert '未通过' in packed['summary']
+
+
+def test_draft_gate_warnings_persist_and_clear_after_revision(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
+    service = ProductWritingService(SimpleNamespace(), SimpleNamespace(), cases=WritingCaseStore(tmp_path / 'cases'))
+    prepared = asyncio.run(
+        service.prepare_case(
+            {
+                'text': '写一份关于冬季培训的通知。',
+                'profile': 'notice',
+                'materials': MATERIAL,
+                'retrieval': False,
+            }
+        )
+    )
+    case_id = prepared['case_id']
+    gate = asyncio.run(
+        service.gate_draft_case(
+            {'case_id': case_id, 'text': SHORT_WARN_TEXT, 'unsupported': 0}
+        )
+    )
+    assert gate['pass'] is True
+    assert gate['warns']
+    case = service.cases.get(case_id)
+    assert case['draft']['gate_failed'] == []
+    assert case['draft']['gate_warns'] == gate['warns']
+    asyncio.run(
+        service.collect_revision(
+            {
+                'case_id': case_id,
+                'round': 2,
+                'text': json.dumps({'revised': PASS_TEXT, 'changes': []}, ensure_ascii=False),
+            }
+        )
+    )
+    case = service.cases.get(case_id)
+    assert case['draft']['gate_failed'] == []
+    assert case['draft']['gate_warns'] == []
+    assert case['draft']['missing_sections'] == []
+
+
+def test_failed_report_does_not_claim_final_when_draft_blocked(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
+    monkeypatch.setenv('KB_OUTPUT_DIR', str(tmp_path / 'outputs'))
+    service = ProductWritingService(SimpleNamespace(), SimpleNamespace(), cases=WritingCaseStore(tmp_path / 'cases'))
+    service._file_service = ProductFileService(root=tmp_path / 'files')
+    case = {
+        'case_id': 'case-draft-short',
+        'task_text': '写一份通知',
+        'conversation_id': 'conv-1',
+        'profile': {'doc': '通知', 'sections': []},
+        'spec': {'task_text': '写一份通知'},
+        'draft': {'text': '太短'},
+        'audit': {'rows': [], 'score': 100},
+        'round': 1,
+        'gates': {'draft': {'pass': False, 'too_short': True}},
+        'finals': {},
+        'reviews': {},
+        'route': {},
+    }
+    service.cases.save(case)
+    packed = asyncio.run(service.pack_case({'case_id': case['case_id']}, success=False))
+    notice = Path(packed['deliverables']['notice']['path']).read_text(encoding='utf-8')
+    assert '起草门禁' in notice
+    assert '终审未通过' not in notice
+    assert '终审' not in packed['summary']
+
+
+def test_failed_report_names_review_gate_not_final(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
+    monkeypatch.setenv('KB_OUTPUT_DIR', str(tmp_path / 'outputs'))
+    service = ProductWritingService(SimpleNamespace(), SimpleNamespace(), cases=WritingCaseStore(tmp_path / 'cases'))
+    service._file_service = ProductFileService(root=tmp_path / 'files')
+    case = {
+        'case_id': 'case-review-failed',
+        'task_text': '写一份通知',
+        'conversation_id': 'conv-1',
+        'profile': {'doc': '通知', 'sections': []},
+        'spec': {'task_text': '写一份通知'},
+        'draft': {'text': PASS_TEXT},
+        'audit': {'rows': [], 'score': 100},
+        'round': 1,
+        'finals': {
+            '1': {
+                'pass': True,
+                'all_pass': False,
+                'items': [{'name': '终审项', 'verdict': 'pass', 'note': ''}],
+            }
+        },
+        'reviews': {
+            'initial': {'1': {'pass': False, 'issues': [{'severity': 'high', 'problem': '缺项'}]}},
+            'detailed': {'1': {'pass': True, 'issues': []}},
+        },
+        'route': {},
+    }
+    service.cases.save(case)
+    packed = asyncio.run(service.pack_case({'case_id': case['case_id']}, success=False))
+    notice = Path(packed['deliverables']['notice']['path']).read_text(encoding='utf-8')
+    assert '初审/详审门禁' in notice
+    assert '终审未通过' not in notice
+    assert '初审/详审门禁' in packed['summary']

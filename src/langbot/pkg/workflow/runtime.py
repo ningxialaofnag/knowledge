@@ -69,7 +69,7 @@ class WorkflowRuntime:
     """The Agent envelope of the platform event that started the workflow."""
     delivery: dict | None = None
     """What an Agent needs to answer the user itself, with streaming and files."""
-    call: typing.Callable[[str, str, str, bool], typing.Awaitable[dict]] | None = None
+    call: typing.Callable[..., typing.Awaitable[dict]] | None = None
     """Run a chat, workflow or plugin processor and return what it answered."""
     message: typing.Any = None
     """The message context the workflow started with."""
@@ -81,6 +81,12 @@ class WorkflowRuntime:
     """Nesting depth of call_workflow invocations."""
     platform_session: dict | None = None
     """Host-frozen event context for platform and event actions, shaped like an Agent run session."""
+
+    step_listener: typing.Callable[[dict], typing.Awaitable[None]] | None = None
+    """Optional observer for step start/end (used by product writing role progress)."""
+
+    run_timeout_seconds: int | None = None
+    """Optional run budget override; the product layer supplies product.workspace.run_timeout_seconds."""
 
     async def reply(self, chain: platform_message.MessageChain, quote_origin: bool = False) -> str | None:
         if self.reply_sender is not None:

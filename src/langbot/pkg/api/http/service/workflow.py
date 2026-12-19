@@ -748,6 +748,8 @@ class WorkflowService:
         if test:
             by_api_key = getattr(principal, 'principal_type', None) == PrincipalType.API_KEY
             origin = 'api' if by_api_key else 'webui'
+        elif trigger == 'webchat':
+            origin = 'webui'
         else:
             origin = 'api' if trigger == 'webhook' else 'platform'
         execution_uuid = str(uuid.uuid4())
@@ -868,7 +870,9 @@ class WorkflowService:
             trigger='event' if event_data else trigger_type if trigger_type not in ('test', 'workflow') else 'message',
             bot_uuid=execution_context.bot_uuid or '',
             args=(trigger_data or {}).get('args', {}) if trigger_type in ('command', 'test') else {},
-            payload=(trigger_data or {}).get('payload', {}) if trigger_type in ('webhook', 'test') else {},
+            payload=(trigger_data or {}).get('payload', {})
+            if trigger_type in ('webhook', 'test', 'webchat')
+            else {},
             target=(trigger_data or {}).get('target', {}) if trigger_type in ('schedule', 'test') else {},
             event=event_data,
             event_type=event_data.get('type', ''),
@@ -1106,7 +1110,7 @@ class WorkflowService:
         nodes = [
             node['id'] for node in graph.get('nodes', []) if isinstance(node, dict) and node.get('type') == 'start'
         ]
-        if trigger_type in ('test', 'workflow') and len(nodes) == 1:
+        if trigger_type in ('test', 'workflow', 'webchat') and len(nodes) == 1:
             return nodes[0]
         if len(nodes) <= 1:
             # An unusable single start is reported by validation.

@@ -49,6 +49,8 @@ async def conversation_ensure(ap, context, payload: ConversationEnsureInput) -> 
 
 
 def operations() -> list[Operation]:
+    from .writing_operations import operations as writing_operations
+
     return [
         Operation(
             'product.intent.classify',
@@ -65,4 +67,5 @@ def operations() -> list[Operation]:
             dict[str, Any],
             side_effect=True,
         ),
+        *writing_operations(),
     ]
