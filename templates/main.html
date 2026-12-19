@@ -1965,7 +1965,7 @@ body.agent-page #v-agent{height:100%}
         <div class="flow-hint"><span class="fh-step">原始文档 · 原料</span><span class="fh-arrow">添加 / 删除 / 查重 · 解析切块编译 →</span><span class="fh-step dim">知识页 · 成品</span><span>这一层管私有文档库的<b style="color:var(--dim)">文件</b>：拖进来、按文件夹传、改名、移动、下架。看的是文件和它的入库状态，不改正文。编译出的知识页在「Wiki知识 → 私有文档库」。</span><span class="fh-link" onclick="go('wiki',document.querySelector('[data-page=wiki]'))">看知识页 →</span></div>
         <div class="fs-wrap">
           <aside class="card fs-tree" id="fsTreePanel" aria-label="目录树">
-            <div class="fs-tree-hd"><span>目录</span><span class="fs-tree-hd-acts"><button class="mini" onclick="fsTreeReload()" title="重新读取目录树">↻</button><button class="mini fs-tree-close" onclick="fsTreeClose()" title="收起目录" aria-label="收起目录">✕</button></span></div>
+            <div class="fs-tree-hd"><span>目录</span><span class="fs-tree-hd-acts"><button class="mini" onclick="fsTreeReload()" title="重新读取目录树" aria-label="重新读取目录树"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg></button><button class="mini fs-tree-close" onclick="fsTreeClose()" title="收起目录" aria-label="收起目录"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"></use></svg></button></span></div>
             <div class="fs-tree-legend"><span class="lg" id="fsTreeStat">—</span><button class="mini" onclick="fsCollapseAll()" title="收起所有子目录（只留顶层）">收起</button></div>
             <div class="fs-tree-body" id="fsTree"><div class="loading"><span class="spinner"></span></div></div>
           </aside>
@@ -1974,7 +1974,7 @@ body.agent-page #v-agent{height:100%}
             <div class="fs-bar">
               <div class="fs-crumb" id="fsCrumb"></div>
               <div class="fs-acts">
-                <button class="btn sm fs-tree-toggle" id="fsTreeToggle" onclick="fsTreeToggle()" title="打开目录树" aria-controls="fsTreePanel" aria-expanded="false">☰ 目录</button>
+                <button class="btn sm fs-tree-toggle" id="fsTreeToggle" onclick="fsTreeToggle()" title="打开目录树" aria-controls="fsTreePanel" aria-expanded="false"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menu"></use></svg>目录</button>
                 <button class="btn sm" onclick="fsUp()" title="回到上一级目录">↑ 上一级</button>
                 <button class="btn sm" onclick="fsLoad(true)" title="重新读取本目录">↻ 刷新</button>
               </div>
@@ -1995,7 +1995,7 @@ body.agent-page #v-agent{height:100%}
               <button class="btn sm" id="docUnlBtn" onclick="docShowUnlisted()" title="已从知识库下架、但文件还留在磁盘上的文档"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"></use></svg>已下架 <span id="docUnlN">0</span></button>
             </div>
             <div class="fs-tools">
-              <div class="search-wrap" style="max-width:240px"><span class="ico">⌕</span><input class="input" id="docQ" placeholder="在当前目录搜索…" oninput="onDocSearch()"></div>
+              <div class="search-wrap" style="max-width:240px"><span class="ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></span><input class="input" id="docQ" placeholder="在当前目录搜索…" oninput="onDocSearch()"></div>
               <select class="input" id="fsSort" onchange="fsSetSort(this.value)" style="width:118px">
                 <option value="name">按名称</option><option value="time">按时间</option>
                 <option value="size">按大小</option><option value="status">按状态</option>
@@ -2062,13 +2062,13 @@ body.agent-page #v-agent{height:100%}
           <div class="lib-bar">
             <button type="button" class="btn sm wiki-back" onclick="libBack()">‹ 知识库列表</button>
             <div class="lib-bar-title"><b id="libName">-</b><span id="libMeta">-</span></div>
-            <button type="button" class="btn sm wiki-dir-toggle" id="wikiDirToggle" onclick="wikiDirToggle(this)" aria-controls="wikiSide" aria-expanded="false">☰ 目录</button>
+            <button type="button" class="btn sm wiki-dir-toggle" id="wikiDirToggle" onclick="wikiDirToggle(this)" aria-controls="wikiSide" aria-expanded="false"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menu"></use></svg>目录</button>
             <div class="lib-bar-acts" id="libActs"></div>
           </div>
           <div class="wiki-layout">
             <aside class="card wiki-side" id="wikiSide" aria-label="页面目录">
               <div class="wiki-side-hd">
-                <h3><span id="libSideTitle">页面目录</span><span class="wiki-side-tools"><span class="tag" id="wikiTotal">0 篇</span><button type="button" class="wiki-side-close" onclick="wikiDirClose()" title="收起目录" aria-label="收起目录">✕</button></span></h3>
+                <h3><span id="libSideTitle">页面目录</span><span class="wiki-side-tools"><span class="tag" id="wikiTotal">0 篇</span><button type="button" class="wiki-side-close" onclick="wikiDirClose()" title="收起目录" aria-label="收起目录"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"></use></svg></button></span></h3>
                 <div class="wiki-cats" id="wikiCats"></div>
                 <input class="input wiki-search" id="wikiQ" placeholder="搜索标题 / 标签..." aria-label="搜索页面" oninput="(WLIB&&WLIB.key==='work')?renderWorkList():renderWikiList()">
               </div>
@@ -2297,7 +2297,7 @@ body.agent-page #v-agent{height:100%}
         <div class="card settings-toolbar">
           <div class="st-left">
             <button class="btn primary" onclick="saveAllSettings()">保存全部</button>
-            <button class="btn" onclick="loadSettings(true)">⟳ 重新载入</button>
+            <button class="btn" onclick="loadSettings(true)"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>重新载入</button>
             <span class="st-hint">单项改完自动存</span>
           </div>
           <div class="st-right">
@@ -2312,7 +2312,7 @@ body.agent-page #v-agent{height:100%}
         <div class="set-panel" data-sec="general">
           <div class="sp-head">
             <div><h2>概览</h2><p>库有多大 · 服务正常吗 · 要手动跑一下什么</p></div>
-            <div class="sp-act"><button class="btn sm" onclick="loadSettings(true)">⟳ 刷新</button></div>
+            <div class="sp-act"><button class="btn sm" onclick="loadSettings(true)"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>刷新</button></div>
           </div>
           <div class="card">
             <div class="card-hd"><h3><span class="bar"></span>库与服务</h3><span class="sub" id="setGeneratedAt">-</span></div>
@@ -2337,7 +2337,7 @@ body.agent-page #v-agent{height:100%}
           <div class="sp-head">
             <div><h2>目录同步</h2><p>把 NAS 上的目录挂进来，自动同步进知识库 · 可以挂多个</p></div>
             <div class="sp-act">
-              <button class="btn sm primary" onclick="dsAdd()">＋ 添加目录</button>
+              <button class="btn sm primary" onclick="dsAdd()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"></use></svg>添加目录</button>
               <button class="btn sm" onclick="dsScanAll()">▶ 立即同步全部</button>
             </div>
           </div>
@@ -2366,7 +2366,7 @@ body.agent-page #v-agent{height:100%}
               <h3><span class="bar"></span>服务商 <span class="sub" id="providerCount">-</span></h3>
               <div class="pill-row">
                 <span id="modelBadge" class="model-status wait">检测中</span>
-                <button class="btn sm primary" onclick="openProviderEditor()">＋ 添加服务商</button>
+                <button class="btn sm primary" onclick="openProviderEditor()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"></use></svg>添加服务商</button>
               </div>
             </div>
             <div id="modelProviders" class="ms-list">
@@ -2560,7 +2560,7 @@ body.agent-page #v-agent{height:100%}
         <div class="set-panel" data-sec="mobile">
           <div class="sp-head">
             <div><h2>手机与配对</h2><p>手机怎么用 · 微信扫码 / 飞书 / 企业微信</p></div>
-            <div class="sp-act"><button class="btn sm" onclick="mbLoad(true)">⟳ 刷新</button></div>
+            <div class="sp-act"><button class="btn sm" onclick="mbLoad(true)"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>刷新</button></div>
           </div>
           <div class="card">
             <div class="card-hd">
@@ -2586,7 +2586,7 @@ body.agent-page #v-agent{height:100%}
         <div class="set-panel" data-sec="convsync">
           <div class="sp-head">
             <div><h2>对话记录</h2><p>豆包 / 巴比 / DSH：数据在哪、同步没有、一键同步</p></div>
-            <div class="sp-act"><button class="btn sm" onclick="csLoad(true)">⟳ 刷新状态</button></div>
+            <div class="sp-act"><button class="btn sm" onclick="csLoad(true)"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>刷新状态</button></div>
           </div>
           <div class="card">
             <div class="card-hd">
@@ -2603,11 +2603,11 @@ body.agent-page #v-agent{height:100%}
           <div class="sp-head">
             <div><h2>技能库</h2><p>干活前先读的「打法」· 开一个多一门手艺</p></div>
             <div class="sp-act">
-              <button class="btn sm primary" onclick="skEdit('')">＋ 新建技能</button>
+              <button class="btn sm primary" onclick="skEdit('')"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"></use></svg>新建技能</button>
               <button class="btn sm" onclick="skImportPick()">导入技能包</button>
               <button class="btn sm" onclick="skImportUrl()">从链接导入</button>
               <button class="btn sm" onclick="skFromDoc()">书 → 技能</button>
-              <button class="btn sm" onclick="skLoad(true)">⟳ 刷新</button>
+              <button class="btn sm" onclick="skLoad(true)"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>刷新</button>
             </div>
           </div>
           <div class="card">
@@ -2691,7 +2691,7 @@ body.agent-page #v-agent{height:100%}
             </div>
             <div class="conv-hero-sync">
               <span class="sub" id="convSyncInfo">上次同步：-</span>
-              <button class="btn sm primary" id="convSyncBtn" onclick="convSyncNow()" title="把 DSH / WorkBuddy / 豆包的新对话收进来并入库；不开页面时按系统设置里的自动间隔跑">⟳ 立即同步</button>
+              <button class="btn sm primary" id="convSyncBtn" onclick="convSyncNow()" title="把 DSH / WorkBuddy / 豆包的新对话收进来并入库；不开页面时按系统设置里的自动间隔跑"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>立即同步</button>
             </div>
           </div>
         </div>
@@ -3571,7 +3571,7 @@ function fsRender(){
     return x.name.localeCompare(y.name,'zh');
   });
   if(!dirs.length&&!files.length){
-    $('fsBody').innerHTML=`<tr><td colspan="7"><div class="fs-empty">${FS.q||FS.status?'没有匹配的文件':'这个目录还是空的：把文件拖进来，或点上方「＋ 添加文件」/「⊞ 上传整个文件夹」'}</div></td></tr>`;
+    $('fsBody').innerHTML=`<tr><td colspan="7"><div class="fs-empty">${FS.q||FS.status?'没有匹配的文件':'这个目录还是空的：把文件拖进来，或点上方「添加文件」/「上传整个文件夹」'}</div></td></tr>`;
   }else{
     const rows=[];
     dirs.forEach(x=>{
@@ -8090,7 +8090,7 @@ function skRender(){
   const sum=$('skSummary');
   if(sum) sum.textContent=`${SKLIST.enabled||0}/${SKLIST.total||0} 个已启用`;
   if(!list.length){
-    g.innerHTML='<div class="sk-desc" style="grid-column:1/-1">技能库是空的。点「＋ 新建技能」写一个，或检查 skills/ 目录。</div>';
+    g.innerHTML='<div class="sk-desc" style="grid-column:1/-1">技能库是空的。点「新建技能」写一个，或检查 skills/ 目录。</div>';
     return;
   }
   g.innerHTML=list.map(skCard).join('');
@@ -8703,7 +8703,7 @@ function dsRender(){
     ?'<div class="ds-empty" style="text-align:left;padding:2px 2px 8px"><span class="spinner" style="width:11px;height:11px;display:inline-block;vertical-align:-1px"></span> 正在同步…（只搬新增/改过的文件，没改的跳过）</div>'
     :'';
   if(!list.length){
-    box.innerHTML=running+'<div class="ds-empty">还没有挂目录。点右上角「＋ 添加目录」，选一个 NAS 上的文件夹（例如 <span class="mono">/vol2/共享/制度文件</span>）。</div>';
+    box.innerHTML=running+'<div class="ds-empty">还没有挂目录。点右上角「添加目录」，选一个 NAS 上的文件夹（例如 <span class="mono">/vol2/共享/制度文件</span>）。</div>';
     return;
   }
   box.innerHTML=running+list.map(dsCard).join('');
@@ -9246,7 +9246,7 @@ function extCardSch(cat){
 function extFoot(){
   return '<div class="ext-foot">'
     +'<button class="btn primary" onclick="extSave()">保存网络采集</button>'
-    +'<button class="btn" onclick="extLoad(true)">⟳ 重新载入</button>'
+    +'<button class="btn" onclick="extLoad(true)"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>重新载入</button>'
     +'<span class="ext-warn'+(EXT_DIRTY?' dirty':'')+'" id="extDirty">'+(EXT_DIRTY?'有未保存修改':'修改后点保存生效')+'</span>'
     +'<span style="margin-left:auto;font-size:10px;color:var(--dim2)">保存后下一轮采集生效；定时由后台 crontab 每 10 分钟检查</span>'
     +'</div>';
