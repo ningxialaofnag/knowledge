@@ -249,6 +249,9 @@ class AgentRunOrchestrator:
                 messages=[provider_message.Message(**item) for item in copy.deepcopy(prompt_config)],
             )
             project_mcp_resource_config(execution_query, binding.runner_config)
+        skill_catalog = (adapter_context or {}).get('_product_skill_catalog')
+        if isinstance(skill_catalog, dict):
+            execution_query.variables['_product_skill_catalog'] = skill_catalog
         object.__setattr__(execution_query, '_execution_context', execution_context)
         object.__setattr__(execution_query, '_run_files_closing', False)
         object.__setattr__(execution_query, '_activity_notices_allowed', binding.processor_type == 'pipeline')

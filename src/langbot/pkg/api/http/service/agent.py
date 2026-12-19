@@ -165,6 +165,7 @@ class AgentService:
         *,
         on_result: typing.Callable[[dict[str, typing.Any]], typing.Awaitable[None]] | None = None,
         prompt_extra: str = '',
+        skill_catalog: dict[str, typing.Any] | None = None,
     ) -> dict[str, typing.Any]:
         """Execute one synthetic event against a configured Agent.
 
@@ -374,6 +375,8 @@ class AgentService:
         if prompt_extra:
             prompt_config = [*prompt_config, {'role': 'system', 'content': str(prompt_extra)}]
         execution_query = build_execution_query(event, [], execution_context)
+        if skill_catalog:
+            execution_query.variables['_product_skill_catalog'] = skill_catalog
         if artifact_ids:
             object.__setattr__(execution_query, '_input_artifact_context', context)
             object.__setattr__(execution_query, '_input_artifact_ids', frozenset(artifact_ids))

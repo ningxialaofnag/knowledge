@@ -30,6 +30,7 @@ from ..api.context import ExecutionContext, PrincipalContext, PrincipalType, Req
 from ..utils import constants
 from .conversations import ProductConversationError, ProductConversationStore
 from .router import ProductRouter
+from .skills import ProductSkillPreloader, ProductSkillService
 from .writing import ProductWritingService
 
 logger = logging.getLogger(__name__)
@@ -237,6 +238,14 @@ class ProductWebChatService:
         # workflow-backed implementation.
         self.chat_runner: Callable[..., Awaitable[dict[str, Any]]] | None = self._default_chat_runner
         self.writing_runner: Callable[..., Awaitable[dict[str, Any]]] | None = None
+        # 第 9 步：Skill 权威源是产品 SkillRepository；预加载器按触发词注入。
+        self.skills = ProductSkillService(ap)
+        self.skill_preloader = ProductSkillPreloader(self.skills)
+        try:
+            ap.product_skills = self.skills
+            ap.product_skill_preloader = self.skill_preloader
+        except Exception:  # noqa: BLE001 - 测试替身可能不接受新属性
+            pass
         # 第 8 步：默认写作 Workflow（5 角色、强制自检、有界两轮、文件交付）。
         self.writing = ProductWritingService(ap, self)
         ap.product_writing = self.writing
@@ -249,6 +258,10 @@ class ProductWebChatService:
         """Best-effort boot hook: ensure the persistent chat Agent exists."""
 
         try:
+            try:
+                await self.skills.ensure_seeded()
+            except Exception as exc:  # noqa: BLE001 - 缺 Skill 不阻断基础对话
+                logger.warning('内置 Skill 种子发布失败（首次使用时重试）：%s', exc)
             await self.ensure_local_owner()
             await self.ensure_default_chat_agent()
             await self.writing.ensure_workflow()
@@ -518,7 +531,16 @@ class ProductWebChatService:
 
     @staticmethod
     def _chat_prompt() -> str:
-        return CHAT_PROMPT_PATH.read_text(encoding='utf-8').strip()
+        prompt = CHAT_PROMPT_PATH.read_text(encoding='utf-8').strip()
+        try:
+            from kb_core import profile as legacy_profile
+
+            block = legacy_profile.prompt_block()
+            if block:
+                prompt += '\n\n' + block
+        except Exception:  # noqa: BLE001 - 单位档案读取失败不阻断对话
+            pass
+        return prompt
 
     @staticmethod
     def _default_chat_tools() -> list[str]:
@@ -545,6 +567,7 @@ class ProductWebChatService:
             'skill_list',
             'skill_load',
             'skill_read_file',
+            'activate',
             'std_check',
             'web_search',
             'profile_get',
@@ -722,13 +745,15 @@ class ProductWebChatService:
         async def run() -> None:
             try:
                 agent_uuid = conversation.get('agent_uuid') or await self.ensure_default_chat_agent()
+                skill_context = await self._skill_context(text)
                 request = {
                     'context': await self._request_context(workspace_uuid=execution.workspace_uuid),
                     'agent_uuid': agent_uuid,
                     'text': text,
                     'conversation': conversation,
                     'attachments': attachments,
-                    'prompt_extra': await self._skill_prompt(text),
+                    'prompt_extra': skill_context.get('text') or '',
+                    'skill_catalog': skill_context.get('catalog') or None,
                 }
                 result = await runner(request, on_result)
             except asyncio.CancelledError:
@@ -1080,6 +1105,18 @@ class ProductWebChatService:
             logger.warning('自动 Skill 注入失败：%s', exc)
             return ''
 
+    async def _skill_context(self, text: str) -> dict[str, Any]:
+        """返回本轮注入文本和冻结快照；自定义 provider 仍兼容旧的字符串接口。"""
+        if self.skill_provider is not None:
+            return {'text': await self._skill_prompt(text), 'catalog': None}
+        if getattr(self.ap, 'skill_repository', None) is None:
+            return {'text': '', 'catalog': None}
+        try:
+            return await self.skill_preloader.prepare(text)
+        except Exception as exc:  # noqa: BLE001 - Skill 注入失败不阻断对话
+            logger.warning('自动 Skill 注入失败：%s', exc)
+            return {'text': '', 'catalog': None}
+
     async def _default_chat_runner(
         self,
         request_data: dict[str, Any],
@@ -1098,16 +1135,29 @@ class ProductWebChatService:
         }
         if artifact_ids:
             payload['artifact_ids'] = artifact_ids
+        extra: dict[str, Any] = {'prompt_extra': request_data.get('prompt_extra') or ''}
+        if request_data.get('skill_catalog'):
+            extra['skill_catalog'] = request_data['skill_catalog']
         try:
             return await self.ap.agent_service.debug_agent(
                 request_data['context'],
                 request_data['agent_uuid'],
                 payload,
                 on_result=on_result,
-                prompt_extra=request_data.get('prompt_extra') or '',
+                **extra,
             )
         except TypeError as exc:
-            if 'prompt_extra' not in str(exc):
+            message = str(exc)
+            if 'skill_catalog' in message:
+                extra.pop('skill_catalog', None)
+                return await self.ap.agent_service.debug_agent(
+                    request_data['context'],
+                    request_data['agent_uuid'],
+                    payload,
+                    on_result=on_result,
+                    **extra,
+                )
+            if 'prompt_extra' not in message:
                 raise
             return await self.ap.agent_service.debug_agent(
                 request_data['context'],

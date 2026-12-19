@@ -68,6 +68,7 @@ ROLE_ALLOWED_TOOLS = {
     'skill_list',
     'skill_load',
     'skill_read_file',
+    'activate',
 }
 ROLE_TOOL_NAMES = {
     'kb_search',
@@ -92,6 +93,7 @@ ROLE_TOOL_NAMES = {
     'skill_list',
     'skill_load',
     'skill_read_file',
+    'activate',
     'std_check',
     'web_search',
     'profile_get',
@@ -513,15 +515,26 @@ def _normalize_materials(items: Any) -> list[dict[str, Any]]:
     return result[:12]
 
 
-def _brief(spec: dict[str, Any], profile: dict[str, Any], materials: list[dict[str, Any]]) -> str:
+def _brief(
+    spec: dict[str, Any],
+    profile: dict[str, Any],
+    materials: list[dict[str, Any]],
+    skill_block: str = '',
+) -> str:
+    from kb_core import profile as legacy_profile
+
     lines = [
         '【任务】',
         str(spec.get('task_text') or ''),
         '',
         profile_context(profile),
-        '',
-        '【素材（唯一事实来源）】',
     ]
+    unit_profile = legacy_profile.prompt_block()
+    if unit_profile:
+        lines.extend(['', unit_profile])
+    if skill_block:
+        lines.extend(['', skill_block])
+    lines.extend(['', '【素材（唯一事实来源）】'])
     if not materials:
         lines.append('（本次没有任何可用素材）')
     for index, material in enumerate(materials[:12], 1):
@@ -1167,6 +1180,7 @@ class ProductWritingService:
     def __init__(self, ap, webchat, *, cases: WritingCaseStore | None = None) -> None:
         self.ap = ap
         self.webchat = webchat
+        self.skill_preloader = getattr(webchat, 'skill_preloader', None)
         self.cases = cases or WritingCaseStore()
         self._workflow_uuid: str | None = None
         self._workflow_lock = asyncio.Lock()
@@ -1376,6 +1390,23 @@ class ProductWritingService:
             route_result['libs_used'] = list(dict.fromkeys(['用户提供资料', *route_result['libs_used']]))
         route_result['materials'] = materials
         case_id = uuid.uuid4().hex
+        skill_hit: dict[str, Any] = {}
+        skill_block = ''
+        if self.skill_preloader is not None:
+            try:
+                prepared_skill = await self.skill_preloader.prepare(text, kind='docx')
+                skill_block = str(prepared_skill.get('text') or '')
+                if prepared_skill.get('id'):
+                    skill_hit = {
+                        'id': prepared_skill.get('id'),
+                        'name': prepared_skill.get('name'),
+                        'reason': prepared_skill.get('reason'),
+                        'score': prepared_skill.get('score'),
+                    }
+            except Exception as exc:  # noqa: BLE001 - 缺 Skill 不阻断写作，必须留痕
+                logger.warning('写作 Skill 预加载失败：%s', exc)
+                skill_hit = {'error': f'{type(exc).__name__}: {exc}'[:200]}
+        brief = _brief(spec, profile, materials, skill_block=skill_block)
         case = {
             'case_id': case_id,
             'created_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
@@ -1384,6 +1415,12 @@ class ProductWritingService:
             'model_uuid': model_uuid,
             'profile_id': profile['id'],
             'profile': profile,
+            'skills': [skill_hit] if skill_hit else [],
+            'skill_injection': {
+                'ids': [str(skill_hit.get('id'))] if skill_hit.get('id') else [],
+                'brief_has_skill': '【本轮已加载技能：' in skill_block,
+                'brief_chars': len(skill_block),
+            },
             'spec': spec,
             'route': route_result,
             'materials': materials,
@@ -1395,7 +1432,6 @@ class ProductWritingService:
             'status': 'prepared',
         }
         self.cases.save(case)
-        brief = _brief(spec, profile, materials)
         return {
             'case_id': case_id,
             'profile_id': profile['id'],
@@ -2105,6 +2141,15 @@ class ProductWritingService:
             workflow_name=WRITING_WORKFLOW_NAME,
             run_timeout_seconds=run_timeout_seconds(),
         )
+        if self.skill_preloader is not None:
+            try:
+                prepared_skill = await self.skill_preloader.prepare(text, kind='docx')
+            except Exception as exc:  # noqa: BLE001 - 缺 Skill 不阻断写作
+                logger.warning('写作 Skill 预加载失败：%s', exc)
+            else:
+                runtime.skill_catalog = prepared_skill.get('catalog') or None
+                # prepare_case 会把命中 Skill 注入 brief；角色 Agent 不再重复拼接。
+                runtime.skill_prompt_injected = True
         final_state = {'text': '', 'files': []}
         step_meta: dict[str, dict[str, Any]] = {}
         for node in graph.get('nodes') or []:

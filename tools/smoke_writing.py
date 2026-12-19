@@ -283,6 +283,8 @@ async def run_once(args, say) -> dict:
             'round': case.get('round'),
             'profile_id': case.get('profile_id'),
             'materials_count': len(case.get('materials') or []),
+            'skills': case.get('skills') or [],
+            'skill_injection': case.get('skill_injection') or {},
             'final': (case.get('finals') or {}).get(str(case.get('round') or 1)) or {},
             'deliverables': case.get('deliverables') or {},
         }

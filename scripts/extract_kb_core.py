@@ -384,6 +384,217 @@ def postprocess_step5(text: str, src: str) -> str:
     return text
 
 
+def postprocess_step9_skills(text: str, src: str) -> str:
+    """第 9 步：Skill 运行期快照、新 frontmatter 与用户 Skill 目录。
+
+    这些行为属于新产品的 Skill 仓库语义，旧 `agent/skills.py` 没有；留在抽取
+    后处理里，避免重跑本脚本时把第 9 步改动抹掉。
+    """
+    if src != "agent/skills.py":
+        return text
+
+    text = _replace_once(
+        text,
+        "import tempfile\nimport time\nimport zipfile\n",
+        "import tempfile\nimport threading\nimport time\nimport zipfile\nfrom contextlib import contextmanager\n",
+        src,
+        "第 9 步运行时快照所需导入",
+    )
+    text = _replace_once(
+        text,
+        "_STATE_LOCK = None\n",
+        "_STATE_LOCK = None\n"
+        "_RUNTIME_CATALOG = threading.local()\n"
+        "\n"
+        "\n"
+        "def _runtime_catalog() -> dict | None:\n"
+        '    """Return the product runtime snapshot installed by the host tool loader."""\n'
+        "    catalog = getattr(_RUNTIME_CATALOG, 'catalog', None)\n"
+        "    return catalog if isinstance(catalog, dict) else None\n"
+        "\n"
+        "\n"
+        "@contextmanager\n"
+        "def using_catalog(catalog: dict | None):\n"
+        '    """Temporarily read skills from a frozen product SkillRepository snapshot.\n'
+        "\n"
+        "    The product runs Skill tools on a worker thread, where the caller installs\n"
+        "    the snapshot captured at run start.  Tests and legacy callers keep the\n"
+        "    filesystem source when no snapshot is active.\n"
+        '    """\n'
+        "    previous = getattr(_RUNTIME_CATALOG, 'catalog', None)\n"
+        "    _RUNTIME_CATALOG.catalog = catalog\n"
+        "    try:\n"
+        "        yield\n"
+        "    finally:\n"
+        "        _RUNTIME_CATALOG.catalog = previous\n",
+        src,
+        "运行时 Skill 快照上下文",
+    )
+    text = _replace_once(
+        text,
+        "    for d in (config.KB_BUILTIN_SKILLS_DIR,\n"
+        "              os.path.join(config.KB_AGENT_HOME, 'skills')):\n",
+        "    for d in (config.KB_BUILTIN_SKILLS_DIR,\n"
+        "              config.KB_USER_SKILLS_DIR,\n"
+        "              os.path.join(config.KB_AGENT_HOME, 'skills')):\n",
+        src,
+        "用户 Skill 源目录",
+    )
+    text = _replace_once(
+        text,
+        "    return [x.strip() for x in re.split(r'[,，、;；]', v or '') if x.strip()]\n"
+        "\n"
+        "\n"
+        "def _parse_meta(text: str) -> dict:\n",
+        "    return [x.strip() for x in re.split(r'[,，、;；]', v or '') if x.strip()]\n"
+        "\n"
+        "\n"
+        "def _default_enabled(value) -> bool:\n"
+        "    if isinstance(value, bool):\n"
+        "        return value\n"
+        "    return str(value or '').strip().lower() not in ('false', '0', 'no', 'off')\n"
+        "\n"
+        "\n"
+        "def _parse_meta(text: str) -> dict:\n",
+        src,
+        "enabled 布尔兜底",
+    )
+    text = _replace_once(
+        text,
+        "    if not m:\n        return {}\n    meta: dict = {}\n",
+        "    if not m:\n        return {}\n"
+        "    try:\n"
+        "        import yaml\n"
+        "\n"
+        "        loaded = yaml.safe_load(m.group(1))\n"
+        "        if isinstance(loaded, dict):\n"
+        "            meta = dict(loaded)\n"
+        "            for key in ('triggers', 'tools'):\n"
+        "                if key in meta:\n"
+        "                    value = meta[key]\n"
+        "                    if isinstance(value, str):\n"
+        "                        meta[key] = _split_list(value)\n"
+        "                    elif isinstance(value, list):\n"
+        "                        meta[key] = [str(x).strip() for x in value if str(x).strip()]\n"
+        "            return meta\n"
+        "    except Exception:  # noqa: BLE001 - malformed YAML falls back to the flat reader\n"
+        "        pass\n"
+        "    meta = {}\n",
+        src,
+        "frontmatter 优先按 YAML 解析",
+    )
+    text = _replace_once(
+        text,
+        "    name = (meta.get('name') or sid).strip()\n"
+        "    return {\n"
+        "        'id': sid,\n"
+        "        'name': name,\n",
+        "    name = (meta.get('display_name') or meta.get('name') or sid).strip()\n"
+        "    return {\n"
+        "        'id': sid,\n"
+        "        'name': name,\n",
+        src,
+        "单文件 Skill display_name",
+    )
+    text = _replace_once(
+        text,
+        "        'id': sid,\n"
+        "        'name': (meta.get('name') or sid).strip(),\n"
+        "        'kind': (meta.get('kind') or 'writing').strip(),\n",
+        "        'id': sid,\n"
+        "        'name': (meta.get('display_name') or meta.get('name') or sid).strip(),\n"
+        "        'kind': (meta.get('kind') or 'writing').strip(),\n",
+        src,
+        "Skill 包 display_name",
+    )
+    text = _replace_once(
+        text,
+        "        'package': False,\n"
+        "        'dir': '',\n"
+        "        'files': [],\n"
+        "        'default_enabled': meta.get('enabled', '').lower() not in ('false', '0', 'no'),\n",
+        "        'package': False,\n"
+        "        'dir': '',\n"
+        "        'files': [],\n"
+        "        'default_enabled': _default_enabled(meta.get('enabled')),\n"
+        "        'legacy_id': str(meta.get('legacy_id') or '').strip(),\n"
+        "        'aliases': [str(meta.get('legacy_id')).strip()] if meta.get('legacy_id') else [],\n",
+        src,
+        "单文件 enabled/legacy_id/aliases 记录",
+    )
+    text = _replace_once(
+        text,
+        "        'package': True,\n"
+        "        'dir': path,\n"
+        "        'files': files,\n"
+        "        'default_enabled': meta.get('enabled', '').lower() not in ('false', '0', 'no'),\n",
+        "        'package': True,\n"
+        "        'dir': path,\n"
+        "        'files': files,\n"
+        "        'default_enabled': _default_enabled(meta.get('enabled')),\n"
+        "        'legacy_id': str(meta.get('legacy_id') or '').strip(),\n"
+        "        'aliases': [str(meta.get('legacy_id')).strip()] if meta.get('legacy_id') else [],\n",
+        src,
+        "包 enabled/legacy_id/aliases 记录",
+    )
+    text = _replace_once(
+        text,
+        "    if os.path.basename((rel or '').replace('\\\\', '/')).lower() in SKILL_FILE_NAMES:\n"
+        "        return ''            # 入口文件用 skill_load 读，资源入口只给附件\n"
+        "    p = _safe_rel(s['dir'], rel)\n",
+        "    if os.path.basename((rel or '').replace('\\\\', '/')).lower() in SKILL_FILE_NAMES:\n"
+        "        return ''            # 入口文件用 skill_load 读，资源入口只给附件\n"
+        "    normalized = (rel or '').replace('\\\\', '/').lstrip('/')\n"
+        "    runtime = _runtime_catalog()\n"
+        "    if runtime is not None:\n"
+        "        if os.path.splitext(normalized)[1].lower() not in ('.md', '.markdown', '.txt', '.csv'):\n"
+        "            return ''\n"
+        "        content = (s.get('contents') or {}).get(normalized)\n"
+        "        return str(content or '')[:limit]\n"
+        "    p = _safe_rel(s['dir'], rel)\n",
+        src,
+        "运行时章节读取",
+    )
+    text = _replace_once(
+        text,
+        "def all_skills(*, include_disabled: bool = False) -> dict[str, dict]:\n"
+        '    """id -> 记录。同名 id 用户目录覆盖内置。"""\n'
+        "    state = _load_state()\n",
+        "def all_skills(*, include_disabled: bool = False) -> dict[str, dict]:\n"
+        '    """id -> 记录。同名 id 用户目录覆盖内置。"""\n'
+        "    catalog = _runtime_catalog()\n"
+        "    if catalog is not None:\n"
+        "        out = {str(k): dict(v) for k, v in catalog.items()}\n"
+        "        if not include_disabled:\n"
+        "            out = {k: v for k, v in out.items() if v.get('enabled', True)}\n"
+        "        return out\n"
+        "    state = _load_state()\n",
+        src,
+        "运行时 Skill 目录读取",
+    )
+    text = _replace_once(
+        text,
+        "    for k, v in alls.items():\n"
+        "        if k.lower() == low or v['name'] == sid:\n"
+        "            return v\n"
+        "    for k, v in alls.items():\n",
+        "    for k, v in alls.items():\n"
+        "        if k.lower() == low or v['name'] == sid:\n"
+        "            return v\n"
+        "    for k, v in alls.items():\n"
+        "        aliases = [str(x).strip() for x in (v.get('aliases') or []) if str(x).strip()]\n"
+        "        legacy = str(v.get('legacy_id') or '').strip()\n"
+        "        if sid == legacy or sid in aliases:\n"
+        "            return v\n"
+        "        if any(alias.lower() == low for alias in aliases):\n"
+        "            return v\n"
+        "    for k, v in alls.items():\n",
+        src,
+        "旧 id 别名查询",
+    )
+    return text
+
+
 def codemod(text: str, src: str) -> str:
     # 1) 顶层模块导入改成 kb_core.*，不留下依赖工作目录的裸 import。
     text = re.sub(r"(?m)^(\s*)from tools import \(", r"\1from kb_core.tools import (", text)
@@ -546,6 +757,7 @@ def codemod(text: str, src: str) -> str:
 
     # 8) 第 5 步收口（t4）：模型端口失败、渲染产物路径、网络失败口径。
     text = postprocess_step5(text, src)
+    text = postprocess_step9_skills(text, src)
 
     return text
 

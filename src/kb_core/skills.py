@@ -36,8 +36,10 @@ import os
 import re
 import shutil
 import tempfile
+import threading
 import time
 import zipfile
+from contextlib import contextmanager
 
 from kb_core import config
 
@@ -51,6 +53,29 @@ INDEX_LIMIT_SKILLS = 60
 _ID_RE = re.compile(r'^[A-Za-z0-9\u4e00-\u9fa5][A-Za-z0-9_.\-\u4e00-\u9fa5]{0,47}$')
 _FM_RE = re.compile(r'^---\s*\n(.*?)\n---\s*\n', re.S)
 _STATE_LOCK = None
+_RUNTIME_CATALOG = threading.local()
+
+
+def _runtime_catalog() -> dict | None:
+    """Return the product runtime snapshot installed by the host tool loader."""
+    catalog = getattr(_RUNTIME_CATALOG, 'catalog', None)
+    return catalog if isinstance(catalog, dict) else None
+
+
+@contextmanager
+def using_catalog(catalog: dict | None):
+    """Temporarily read skills from a frozen product SkillRepository snapshot.
+
+    The product runs Skill tools on a worker thread, where the caller installs
+    the snapshot captured at run start.  Tests and legacy callers keep the
+    filesystem source when no snapshot is active.
+    """
+    previous = getattr(_RUNTIME_CATALOG, 'catalog', None)
+    _RUNTIME_CATALOG.catalog = catalog
+    try:
+        yield
+    finally:
+        _RUNTIME_CATALOG.catalog = previous
 
 
 def _state_path() -> str:
@@ -78,6 +103,7 @@ def skill_dirs() -> list[tuple[str, str]]:
     builtin = os.path.realpath(config.KB_BUILTIN_SKILLS_DIR)
     out: list[tuple[str, str]] = []
     for d in (config.KB_BUILTIN_SKILLS_DIR,
+              config.KB_USER_SKILLS_DIR,
               os.path.join(config.KB_AGENT_HOME, 'skills')):
         if not os.path.isdir(d):
             continue
@@ -90,11 +116,33 @@ def _split_list(v: str) -> list[str]:
     return [x.strip() for x in re.split(r'[,，、;；]', v or '') if x.strip()]
 
 
+def _default_enabled(value) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value or '').strip().lower() not in ('false', '0', 'no', 'off')
+
+
 def _parse_meta(text: str) -> dict:
     m = _FM_RE.match(text or '')
     if not m:
         return {}
-    meta: dict = {}
+    try:
+        import yaml
+
+        loaded = yaml.safe_load(m.group(1))
+        if isinstance(loaded, dict):
+            meta = dict(loaded)
+            for key in ('triggers', 'tools'):
+                if key in meta:
+                    value = meta[key]
+                    if isinstance(value, str):
+                        meta[key] = _split_list(value)
+                    elif isinstance(value, list):
+                        meta[key] = [str(x).strip() for x in value if str(x).strip()]
+            return meta
+    except Exception:  # noqa: BLE001 - malformed YAML falls back to the flat reader
+        pass
+    meta = {}
     for line in m.group(1).splitlines():
         if ':' not in line:
             continue
@@ -125,7 +173,7 @@ def _record(path: str, source: str) -> dict | None:
     sid = (meta.get('id') or os.path.splitext(os.path.basename(path))[0]).strip()
     if not sid:
         return None
-    name = (meta.get('name') or sid).strip()
+    name = (meta.get('display_name') or meta.get('name') or sid).strip()
     return {
         'id': sid,
         'name': name,
@@ -142,7 +190,9 @@ def _record(path: str, source: str) -> dict | None:
         'package': False,
         'dir': '',
         'files': [],
-        'default_enabled': meta.get('enabled', '').lower() not in ('false', '0', 'no'),
+        'default_enabled': _default_enabled(meta.get('enabled')),
+        'legacy_id': str(meta.get('legacy_id') or '').strip(),
+        'aliases': [str(meta.get('legacy_id')).strip()] if meta.get('legacy_id') else [],
     }
 
 
@@ -185,7 +235,7 @@ def _record_package(path: str, source: str) -> dict | None:
     files.sort(key=lambda x: x['path'])
     return {
         'id': sid,
-        'name': (meta.get('name') or sid).strip(),
+        'name': (meta.get('display_name') or meta.get('name') or sid).strip(),
         'kind': (meta.get('kind') or 'writing').strip(),
         'doctype': (meta.get('doctype') or '').strip(),
         'summary': (meta.get('summary') or meta.get('description') or '').strip(),
@@ -199,7 +249,9 @@ def _record_package(path: str, source: str) -> dict | None:
         'package': True,
         'dir': path,
         'files': files,
-        'default_enabled': meta.get('enabled', '').lower() not in ('false', '0', 'no'),
+        'default_enabled': _default_enabled(meta.get('enabled')),
+        'legacy_id': str(meta.get('legacy_id') or '').strip(),
+        'aliases': [str(meta.get('legacy_id')).strip()] if meta.get('legacy_id') else [],
     }
 
 
@@ -226,6 +278,13 @@ def resource_text(sid: str, rel: str, limit: int = RESOURCE_READ_LIMIT) -> str:
         return ''
     if os.path.basename((rel or '').replace('\\', '/')).lower() in SKILL_FILE_NAMES:
         return ''            # 入口文件用 skill_load 读，资源入口只给附件
+    normalized = (rel or '').replace('\\', '/').lstrip('/')
+    runtime = _runtime_catalog()
+    if runtime is not None:
+        if os.path.splitext(normalized)[1].lower() not in ('.md', '.markdown', '.txt', '.csv'):
+            return ''
+        content = (s.get('contents') or {}).get(normalized)
+        return str(content or '')[:limit]
     p = _safe_rel(s['dir'], rel)
     if not p:
         return ''
@@ -450,6 +509,12 @@ def set_enabled(sid: str, on: bool) -> dict:
 
 def all_skills(*, include_disabled: bool = False) -> dict[str, dict]:
     """id -> 记录。同名 id 用户目录覆盖内置。"""
+    catalog = _runtime_catalog()
+    if catalog is not None:
+        out = {str(k): dict(v) for k, v in catalog.items()}
+        if not include_disabled:
+            out = {k: v for k, v in out.items() if v.get('enabled', True)}
+        return out
     state = _load_state()
     out: dict[str, dict] = {}
     for d, source in skill_dirs():
@@ -487,6 +552,13 @@ def get(sid: str, *, include_disabled: bool = True) -> dict | None:
     low = sid.lower()
     for k, v in alls.items():
         if k.lower() == low or v['name'] == sid:
+            return v
+    for k, v in alls.items():
+        aliases = [str(x).strip() for x in (v.get('aliases') or []) if str(x).strip()]
+        legacy = str(v.get('legacy_id') or '').strip()
+        if sid == legacy or sid in aliases:
+            return v
+        if any(alias.lower() == low for alias in aliases):
             return v
     for k, v in alls.items():
         if low and (low in v['name'].lower() or sid in v['triggers']):

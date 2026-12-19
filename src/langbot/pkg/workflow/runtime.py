@@ -85,6 +85,11 @@ class WorkflowRuntime:
     step_listener: typing.Callable[[dict], typing.Awaitable[None]] | None = None
     """Optional observer for step start/end (used by product writing role progress)."""
 
+    skill_catalog: dict | None = None
+    """Frozen SkillRepository snapshot for Host skill_* tools during this run."""
+    skill_prompt_injected: bool = False
+    """The workflow already put matched Skill text into the Agent prompt."""
+
     run_timeout_seconds: int | None = None
     """Optional run budget override; the product layer supplies product.workspace.run_timeout_seconds."""
 

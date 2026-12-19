@@ -31,6 +31,7 @@ import langbot_plugin.api.entities.builtin.resource.tool as resource_tool
 from langbot_plugin.api.entities.events import pipeline_query
 
 from kb_core import config as kb_config
+from kb_core import skills as kb_skills
 from kb_core.tools import registry as registry_module
 
 from .. import loader
@@ -54,6 +55,7 @@ OUTPUT_FILE_TOOLS = frozenset(
 
 HOST_TOOL_PROGRESS_KEY = '_host_tool_progress'
 HOST_TOOL_FILES_KEY = '_host_tool_files'
+SKILL_CATALOG_KEY = '_product_skill_catalog'
 
 DEFAULT_WORKERS = 4
 WORKERS_ENV = 'KB_TOOL_WORKERS'
@@ -372,8 +374,18 @@ class HostToolLoader(loader.ToolLoader):
     ) -> registry_module.ToolResult:
         """在线程池线程里同步执行：设置进度出口 → registry.invoke → 文件登记。"""
         registry_module.set_progress_sink(self._progress_sink(query, loop))
+        variables = getattr(query, 'variables', None)
+        catalog = variables.get(SKILL_CATALOG_KEY) if isinstance(variables, dict) else None
+        if not isinstance(catalog, dict):
+            product_skills = getattr(self.ap, 'product_skills', None)
+            cached = getattr(product_skills, 'cached_catalog', None)
+            if callable(cached):
+                value = cached()
+                if isinstance(value, dict):
+                    catalog = value
         try:
-            result = registry_module.registry.invoke(name, parameters)
+            with kb_skills.using_catalog(catalog if isinstance(catalog, dict) else None):
+                result = registry_module.registry.invoke(name, parameters)
             if result.status == 'ok':
                 self._register_output_files(name, result, query, started_at)
             return result

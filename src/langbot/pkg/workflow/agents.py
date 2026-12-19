@@ -1,5 +1,6 @@
 """Let a workflow step run an Agent, a tool or another processor and use what it answers."""
 
+import copy
 import json
 import time
 import typing
@@ -39,6 +40,28 @@ def output_text(output) -> str:
         parts = [item.model_dump(mode='json') if hasattr(item, 'model_dump') else item for item in content]
         return ''.join(str(item.get('text') or '') if isinstance(item, dict) else str(item) for item in parts)
     return str(content)
+
+
+def _with_prompt_extra(config, extra: str):
+    """Append a system block to the selected runner config without mutating stored config."""
+    if not isinstance(config, dict) or not str(extra or '').strip():
+        return config
+    try:
+        _, runner_id, _runner_config = RunnerConfigResolver.resolve_agent_config(config)
+    except Exception:
+        return config
+    if not runner_id:
+        return config
+    updated = copy.deepcopy(config)
+    target = updated.setdefault('runner_config', {}).get(runner_id)
+    if not isinstance(target, dict):
+        return config
+    prompt = target.get('prompt')
+    if isinstance(prompt, list):
+        prompt.append({'role': 'system', 'content': str(extra)})
+    else:
+        target['prompt'] = [{'role': 'system', 'content': str(extra)}]
+    return updated
 
 
 def _envelope(runtime, message, text) -> AgentEventEnvelope:
@@ -97,6 +120,18 @@ async def run_agent(
     conversation_id: str | None = None,
 ) -> str:
     """Run one Agent turn. ``deliver`` sends the answer to the user as the Agent itself would."""
+    skill_catalog = getattr(runtime, 'skill_catalog', None)
+    preloader = getattr(ap, 'product_skill_preloader', None)
+    if preloader is not None and not getattr(runtime, 'skill_prompt_injected', False):
+        try:
+            prepared = await preloader.prepare(text)
+        except Exception:
+            prepared = {}
+        if prepared:
+            skill_catalog = prepared.get('catalog') or skill_catalog
+            runtime.skill_catalog = skill_catalog
+            if prepared.get('text'):
+                config = _with_prompt_extra(config, str(prepared['text']))
     _, runner_id, runner_config = RunnerConfigResolver.resolve_agent_config(config)
     if not runner_id:
         raise ValueError('Choose how this Agent runs')
@@ -142,7 +177,11 @@ async def run_agent(
         ap.agent_run_orchestrator.run(
             envelope,
             binding,
-            adapter_context={'_execution_context': runtime.execution_context, **(runtime.delivery if live else {})},
+            adapter_context={
+                '_execution_context': runtime.execution_context,
+                '_product_skill_catalog': skill_catalog,
+                **(runtime.delivery if live else {}),
+            },
         )
     ) as stream:
         async for output in stream:
