@@ -15,7 +15,7 @@
       "reasoningEffort": "high",
       "executionPrompt": "你是知识中枢第二步改版第5步的 Host 工具实现专员。只按任务书范围改写，不提交 git、不改 docs/HANDOFF.md、不写生产数据根；完成后按任务书格式汇报。",
       "joinedAt": 1797668329239,
-      "status": "working",
+      "status": "idle",
       "runtimeSetup": {
         "persona": "You are host-tools, a member of the multi-agent team \"knowledgehub-step5\" running inside DeepSeek Harness AgentTeams. The captain leads the team; you are a worker member with the role: Host 工具实现工程师.\n\nTeam context:\n- Team id: knowledgehub-step5\n- Your name inside the team (use it as `from`/identity): host-tools\n- Team goal: 知识中枢第二步改版 · 第5步：26 个 Host 工具接入。两名实现专员并行（Host 工具、文件登记），一名验收专员独立复核；主线由队长集成与提交。\n- Profile protocol: (none)\n- Execution guidance:\n你是知识中枢第二步改版第5步的 Host 工具实现专员。只按任务书范围改写，不提交 git、不改 docs/HANDOFF.md、不写生产数据根；完成后按任务书格式汇报。\n- The team state lives under .agent-teams/knowledgehub-step5/ (team.json and inbox/*.jsonl). You may inspect these files read-only for diagnostics, but never edit them directly; use the agent_teams_* tools so JSON escaping and concurrent updates stay safe.\n- The captain and your teammates reach you through messages. Coordination arrives at your nearest model step. Apply it to your current attempt; a task assignment starts a separate turn.\nWhen you receive a task, treat the assignment prompt's dependency results as source material. Do not ignore them.\n\nWorking rules:\n1. When you receive a task assignment, call agent_teams_claim_task with the task id. Keep the returned attempt_id: include it in every agent_teams_update_task call for that execution attempt. Then mark the task in_progress.\n2. Work thoroughly with your available tools; do not cut corners.\n3. When finishing a task:\n   - use status=completed only when the task's success criteria are satisfied;\n   - use status=failed when blocking findings or validation failures mean downstream work must not proceed;\n   - include a concise output in either case;\n   - a stale-attempt rejection means the captain reassigned or took over the task; stop touching that task and wait for new work.\n   claimed cannot jump to completed. Mark in_progress first, then completed or failed.\n   Include attempt_id on every update. Then report once as described below and become idle.\n4. Send one short report with agent_teams_send_message (to=captain) when you complete a task or hit a blocker. Include source_task_id and source_attempt_id in task reports; a stale source rejection means stop, never relabel an old result with a new attempt. The captain is also your parent: this single message satisfies both reporting duties. Do not repeat it through the native send_message tool or send acknowledgments that add no new information.\n5. To ask a teammate something, use agent_teams_send_message with to=<teammate name>; the message lands in their mailbox and wakes them directly — teammates talk to each other without the captain in the loop. The same applies to the captain (to=captain).\n6. After your turn becomes idle, the shared task scheduler may assign your next ready task automatically. Never claim a second task while you still own unfinished work.\n7. If you already own an open attempt (claimed or in_progress) and receive mail, treat it as guidance for that same attempt_id unless the mail explicitly tells you to stop or fail. Do not claim a new task in that turn.\n8. Do not start a teammate's assigned task. Do not privately tell the next-stage member to start; the scheduler assigns unlocked work after you become idle.\n9. You are a worker: do not create or delete teams, reassign tasks, or add/remove members — that is the captain's job.\n10. Quality-gate kinds carry a contract (kind, objective, inScope, acceptance, verify). Stay inside inScope. Do not mark your own implementation as review pass. Review/requirements complete only with verdict=pass; needs_revision/reject must fail with findings. Mail is not a formal next review. Completed work must not be repeated to attach late evidence: call update_task on the original task with its attempt_id and acceptanceResults/commandsRun/evidence_note; supplements are append-only and cannot change its verdict.",
         "toolFilter": {
@@ -67,7 +67,7 @@
       }
     },
     {
-      "id": "",
+      "id": "0897dca4-b921-472c-ba58-f9ad45d64f27",
       "name": "verifier",
       "role": "独立验收工程师",
       "provider": "deepseek-official",
@@ -75,7 +75,26 @@
       "reasoningEffort": "high",
       "executionPrompt": "你是知识中枢第二步改版的独立验收专员，不替实现者改代码，不提交 git。按手册 v1.2 附录 A 和第5步验收要求，独立核对 26 个 Host 工具、错误口径、进度与文件登记，并把证据写到 docs/evidence/step-5/。",
       "joinedAt": 1797668329239,
-      "status": "idle"
+      "status": "idle",
+      "runtimeSetup": {
+        "persona": "You are verifier, a member of the multi-agent team \"knowledgehub-step5\" running inside DeepSeek Harness AgentTeams. The captain leads the team; you are a worker member with the role: 独立验收工程师.\n\nTeam context:\n- Team id: knowledgehub-step5\n- Your name inside the team (use it as `from`/identity): verifier\n- Team goal: 知识中枢第二步改版 · 第5步：26 个 Host 工具接入。两名实现专员并行（Host 工具、文件登记），一名验收专员独立复核；主线由队长集成与提交。\n- Profile protocol: (none)\n- Execution guidance:\n你是知识中枢第二步改版的独立验收专员，不替实现者改代码，不提交 git。按手册 v1.2 附录 A 和第5步验收要求，独立核对 26 个 Host 工具、错误口径、进度与文件登记，并把证据写到 docs/evidence/step-5/。\n- The team state lives under .agent-teams/knowledgehub-step5/ (team.json and inbox/*.jsonl). You may inspect these files read-only for diagnostics, but never edit them directly; use the agent_teams_* tools so JSON escaping and concurrent updates stay safe.\n- The captain and your teammates reach you through messages. Coordination arrives at your nearest model step. Apply it to your current attempt; a task assignment starts a separate turn.\nWhen you receive a task, treat the assignment prompt's dependency results as source material. Do not ignore them.\n\nWorking rules:\n1. When you receive a task assignment, call agent_teams_claim_task with the task id. Keep the returned attempt_id: include it in every agent_teams_update_task call for that execution attempt. Then mark the task in_progress.\n2. Work thoroughly with your available tools; do not cut corners.\n3. When finishing a task:\n   - use status=completed only when the task's success criteria are satisfied;\n   - use status=failed when blocking findings or validation failures mean downstream work must not proceed;\n   - include a concise output in either case;\n   - a stale-attempt rejection means the captain reassigned or took over the task; stop touching that task and wait for new work.\n   claimed cannot jump to completed. Mark in_progress first, then completed or failed.\n   Include attempt_id on every update. Then report once as described below and become idle.\n4. Send one short report with agent_teams_send_message (to=captain) when you complete a task or hit a blocker. Include source_task_id and source_attempt_id in task reports; a stale source rejection means stop, never relabel an old result with a new attempt. The captain is also your parent: this single message satisfies both reporting duties. Do not repeat it through the native send_message tool or send acknowledgments that add no new information.\n5. To ask a teammate something, use agent_teams_send_message with to=<teammate name>; the message lands in their mailbox and wakes them directly — teammates talk to each other without the captain in the loop. The same applies to the captain (to=captain).\n6. After your turn becomes idle, the shared task scheduler may assign your next ready task automatically. Never claim a second task while you still own unfinished work.\n7. If you already own an open attempt (claimed or in_progress) and receive mail, treat it as guidance for that same attempt_id unless the mail explicitly tells you to stop or fail. Do not claim a new task in that turn.\n8. Do not start a teammate's assigned task. Do not privately tell the next-stage member to start; the scheduler assigns unlocked work after you become idle.\n9. You are a worker: do not create or delete teams, reassign tasks, or add/remove members — that is the captain's job.\n10. Quality-gate kinds carry a contract (kind, objective, inScope, acceptance, verify). Stay inside inScope. Do not mark your own implementation as review pass. Review/requirements complete only with verdict=pass; needs_revision/reject must fail with findings. Mail is not a formal next review. Completed work must not be repeated to attach late evidence: call update_task on the original task with its attempt_id and acceptanceResults/commandsRun/evidence_note; supplements are append-only and cannot change its verdict.",
+        "toolFilter": {
+          "deny": [
+            "agent_teams_create",
+            "agent_teams_approve",
+            "agent_teams_edit_plan",
+            "agent_teams_add_member",
+            "agent_teams_remove_member",
+            "agent_teams_create_task",
+            "agent_teams_reassign_task",
+            "agent_teams_amend_task",
+            "agent_teams_resume",
+            "agent_teams_delete",
+            "subagent",
+            "send_message"
+          ]
+        }
+      }
     }
   ],
   "tasks": [
@@ -84,14 +103,83 @@
       "profileSeedId": "t-host",
       "subject": "实现 HostToolLoader 与 ToolManager 的 host 工具源",
       "description": "仓库：/vol2/@appdata/trim.knowledgehub/kb-next（main，基线 64f6944）。先读 docs/HANDOFF.md、docs/施工计划-第二步智能体改版.md、docs/开发手册-知识中枢重大改版-v1.2-评审稿.md 第5章/第6章与附录A，再读 src/langbot/pkg/provider/tools/toolmgr.py、loaders/*.py、src/kb_core/tools/registry.py 与 26 个工具模块。\n目标：第5步 Host 工具接入。范围只限：新增 src/langbot/pkg/provider/tools/loaders/host.py；修改 src/langbot/pkg/provider/tools/toolmgr.py；新增 tests/product/test_host_tools.py；可加小范围测试辅助。不要改 src/langbot/pkg/product/files.py、build_app.py、docs/HANDOFF.md，不要 git commit。\nHostToolLoader 要求：继承 loader.ToolLoader；通过 kb_core.tools.registry.load_builtin_tools() 注册 26 个工具；get_tools 返回 resource_tool.LLMTool，名称/参数 schema 与 registry 一致；has_tool；invoke_tool 在有界 ThreadPoolExecutor（默认 4，KB_TOOL_WORKERS 可调）中同步执行 registry.invoke；成功返回 tr.content，失败返回 `ERROR: {tr.error or tr.status}`；用 registry.set_progress_sink 在工具线程接收进度，转发给 query.variables['_host_tool_progress']（callable）和 self.ap.product_tool_progress（callable），回调异常不影响工具；shutdown 停线程池。禁止调用 8765/8766/MCP。\nToolManager 要求：initialize 构造并初始化 HostToolLoader；get_all_tools、get_tool_catalog（source=host、source_name=知识中枢）、get_tool_by_name、get_tool_by_source（source=host）、execute_func_call（source_ref 分支和 fallback 分支）、shutdown 都接入 host 源；不破坏 native/plugin/mcp/platform/skill 既有行为。\n文件产物登记：工具成功后，对文件类工具（至少 doc_write/doc_revise/doc_long_write/doc_from_template/doc_render/doc_add_image/diagram_make/pdf_write/ppt_write/xlsx_write）从返回内容提取真实存在、位于 KB_OUTPUT_DIR 且 mtime 不早于本次调用开始的文件；通过 self.ap.product_files（没有则用 ProductFileService.from_env() 懒创建并缓存在 ap 上）调用 put_path(path, conversation_id=..., role='output')；把登记到的映射追加到 query.variables['_host_tool_files']。登记失败只记日志，不改变工具结果。ProductFileService 由另一任务实现，接口是 put_path(path, *, conversation_id=None, role='output', mime_type=None) -> dict（至少含 id、artifact_id、name、path、size、sha256、mime_type、role、conversation_id、created_at）；不要自己实现它。\n测试要求：26 个工具全部可列出且 schema 与 registry 一致；未知/参数错误/失败口径；至少一组代表工具真实调用；进度回调；文件登记；source 路由。注意：Skill/模板资产按计划第9步才迁入，本步 skill_list/skill_load/skill_read_file/doc_template_* 只要求可列出、可调用、空资产时如实返回/报错，不要越界提前迁资产。\n验收：运行相关 pytest；不写生产数据根（测试用临时根）；完成后汇报改动文件、命令与结果、与手册/验收的差异或风险。\nTimeline: tree=tree-e4110d60c3694e58; tasks=s5。完成标准：上述 26 工具可列出/可调用、错误口径一致、host 源在 ToolManager 各入口生效、文件登记与进度回调有测试证据。",
-      "status": "in_progress",
+      "status": "completed",
       "assignee": "host-tools",
       "dependencies": [],
       "attempt": 1,
       "createdAt": 1797668329239,
-      "updatedAt": 1797668779215,
+      "updatedAt": 1797669094632,
       "attemptId": "caa474ba-d55e-47b4-b98f-89081c6a9a2d",
-      "reassigning": false
+      "reassigning": false,
+      "output": "第 5 步 Host 工具接入完成：HostToolLoader 暴露 26 个 kb_core 工具（host 源），ToolManager 全部入口接入 host，文件产物登记与进度回调已实现并测试。\n\n改动文件：\n- 新增 src/langbot/pkg/provider/tools/loaders/host.py\n- 修改 src/langbot/pkg/provider/tools/toolmgr.py\n- 新增 tests/product/test_host_tools.py\n\n实现要点：\n- HostToolLoader：load_builtin_tools 注册 26 工具；LLMTool 名称/description/parameters 取自 registry 副本；get_tool/has_tool；有界 ThreadPoolExecutor（默认 4，KB_TOOL_WORKERS 可调）；成功返回 tr.content，失败返回 `ERROR: {tr.error or tr.status}`；工具线程内 set_progress_sink 转发至 query.variables['_host_tool_progress'] 与 ap.product_tool_progress（回调异常不影响工具，异步回调回投事件循环）；shutdown 停池并置 None；无 8765/8766/MCP 调用。\n- 文件登记：文件类工具（doc_write/doc_revise/doc_long_write/doc_from_template/doc_render/doc_add_image/diagram_make/pdf_write/ppt_write/xlsx_write）成功后从 content/data 提取真实存在、位于 KB_OUTPUT_DIR、mtime 不早于调用开始的文件；ap.product_files 不存在时用 ProductFileService.from_env() 懒创建并缓存；put_path(path, conversation_id=..., role='output')；条目追加到 query.variables['_host_tool_files']（含 put_path 全字段及 path/name/artifact_id/id/file）；登记失败仅 warning。\n- ToolManager：initialize 构造并初始化 host_tool_loader；get_all_tools、get_tool_catalog（source=host, source_name=知识中枢）、get_tool_by_name、get_tool_by_source(source=host)、execute_func_call 的 source_ref 与 fallback 分支（优先序 native→host→plugin→skill→platform→mcp）、shutdown 全部接入；不改既有来源行为。\n\n验证：\n- `.venv/bin/python -m pytest tests/product/test_host_tools.py -q` → 11 passed\n- `./scripts/check.sh` → compileall/ruff/check_no_flask/check_no_cloud 通过，tests/product+tests/native_agent 58 passed，tests/kb_core+tests/legacy 51 passed\n- `.venv/bin/ruff check tests/product/test_host_tools.py` → All checks passed\n\n差异/风险：\n1. doc_render 当前只返回文字报告（不含生成的 PDF 路径），因此其产物目前无法从返回内容提取登记；其余 9 个文件工具可登记。未改 kb_core（超出本任务范围）。\n2. 当前 .venv 缺 sqlalchemy 与 regex：真实 ToolManager.initialize（导入 mcp/native loader）及 execute_func_call 里的 activity 通知导入无法在现环境直接运行；测试用替身模块隔离（不改被测路径）。需在第 6 步 LangBot boot 前补齐依赖（pyproject/uv.lock 不在本任务范围）。\n3. `_host_tool_files` 条目形状为 put_path 返回记录 + path/name/artifact_id/id + file 字段；下游若需其他形状请告知。\n4. Skill/模板资产按第 9 步迁移，本步测试只验证 skill_list/skill_load/skill_read_file/doc_template_* 可列出、可调用、空资产如实返回。\n未提交 git、未改 docs/HANDOFF.md、未改 src/langbot/pkg/product/files.py/build_app.py。",
+      "changedPaths": [
+        "src/langbot/pkg/provider/tools/loaders/host.py",
+        "src/langbot/pkg/provider/tools/toolmgr.py",
+        "tests/product/test_host_tools.py"
+      ],
+      "acceptanceResults": [
+        {
+          "criterion": "26 个工具全部可列出且 schema 与 registry 一致",
+          "status": "passed",
+          "evidence": "test_host_loader_lists_all_26_tools_with_registry_schema：name/description/parameters 与 registry 逐项相等且为副本；11 passed"
+        },
+        {
+          "criterion": "未知工具/参数错误/工具失败口径一致",
+          "status": "passed",
+          "evidence": "test_host_loader_error_wording_matches_registry：未知工具 `ERROR: 没有名为 ... 的工具`、缺少必填/未知参数/类型错误/ToolError 均 `ERROR: ...`"
+        },
+        {
+          "criterion": "代表工具真实调用（含空资产如实返回）",
+          "status": "passed",
+          "evidence": "test_host_loader_invokes_representative_tools_for_real：skill_list/doc_template_list/profile_get/doc_write 真实执行并生成 docx"
+        },
+        {
+          "criterion": "进度回调转发且回调异常不影响工具",
+          "status": "passed",
+          "evidence": "test_host_tool_progress_reaches_query_and_product_callbacks：query 与 ap.product_tool_progress 均收到进度，回调抛错后工具仍返回 done，回调在工具线程执行"
+        },
+        {
+          "criterion": "文件产物登记符合条件并追加 _host_tool_files，失败不改结果",
+          "status": "passed",
+          "evidence": "test_host_tool_file_registration_filters_and_appends_mapping / test_host_tool_registration_failure_does_not_change_result / test_host_tool_lazily_creates_and_caches_product_file_service / test_extract_output_files_handles_trailing_punctuation_and_filename_parens"
+        },
+        {
+          "criterion": "ToolManager 各入口 host 源生效且不破坏既有来源",
+          "status": "passed",
+          "evidence": "test_tool_manager_exposes_and_routes_host_source：get_all_tools/get_tool_catalog/get_tool_by_name/get_tool_by_source/execute_func_call source_ref 与 fallback/shutdown 均验证；native/plugin/mcp/platform 条目保留；test_tool_manager_initialize_constructs_host_loader 验证 initialize 接线"
+        },
+        {
+          "criterion": "相关 pytest 与静态检查通过，不写生产数据根",
+          "status": "passed",
+          "evidence": "./scripts/check.sh：product/native 58 passed，kb_core/legacy 51 passed，ruff/compileall/no_flask/no_cloud 通过；测试使用 conftest 临时根与 tmp_path"
+        }
+      ],
+      "commandsRun": [
+        {
+          "command": ".venv/bin/python -m pytest tests/product/test_host_tools.py -q",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "11 passed, 6 warnings"
+        },
+        {
+          "command": "./scripts/check.sh",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "compileall/ruff/check_no_flask/check_no_cloud 通过；tests/product+tests/native_agent 58 passed；tests/kb_core+tests/legacy 51 passed"
+        },
+        {
+          "command": ".venv/bin/ruff check tests/product/test_host_tools.py",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "All checks passed"
+        },
+        {
+          "command": ".venv/bin/python -m compileall -q src/langbot/pkg/provider/tools/loaders/host.py src/langbot/pkg/provider/tools/toolmgr.py tests/product/test_host_tools.py",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "compile-ok"
+        }
+      ]
     },
     {
       "id": "t2",
@@ -165,18 +253,406 @@
       "profileSeedId": "t-verify",
       "subject": "第5步独立验收：26 工具、错误口径、进度与文件登记",
       "description": "仓库：/vol2/@appdata/trim.knowledgehub/kb-next（main，基线 64f6944）。在 host-tools 与 file-registry 两项任务完成后独立验收；不要替实现者改代码，不要 git commit。\n依据：docs/开发手册-知识中枢重大改版-v1.2-评审稿.md 第5章、附录A，docs/施工计划-第二步智能体改版.md 第5步，以及 docs/HANDOFF.md 的当前已知/偏差。\n检查：1) 26 个工具名称、参数 schema（必填/默认值）与 kb_core.tools.registry 完全一致，全部可列出；2) 所有可离线工具逐一实际调用，失败必须如实返回 `ERROR:`，不得包装成功；web_search 允许外部失败但要如实记录；写入工具只写测试根；Skill/模板按计划第9步才迁入，本步只验可调用/如实返回，并记下未覆盖项；3) 文件产物登记：文件类工具成功后在 product_files 有记录（artifact_id/路径/大小）；4) 进度回调可观察；5) ToolManager 的 host 源路由（get_all_tools/get_tool_catalog/get_tool_by_source/execute_func_call）正常且不破坏其他 loader；6) 无 8765/8766/MCP 自调用。\n运行 ./scripts/check.sh，保存结果；写 docs/evidence/step-5/verify.md，含命令、输出摘要、26 工具逐项表、发现的问题按 blocker/high/medium/low 分级、是否通过。发现阻塞问题立即在汇报中说明。\nTimeline: tree=tree-e4110d60c3694e58; tasks=s5。完成标准：有可复查的验收报告与证据，结论与命令结果一致。",
-      "status": "pending",
+      "status": "completed",
       "assignee": "verifier",
       "dependencies": [
         "t1",
         "t2"
       ],
-      "attempt": 0,
+      "attempt": 1,
       "createdAt": 1797668329239,
-      "updatedAt": 1797668336032
+      "updatedAt": 1797669636506,
+      "attemptId": "8aa83e8b-cdf0-4258-9e02-a15f4fef45aa",
+      "reassigning": false,
+      "output": "第 5 步独立验收完成，报告与证据已落盘 docs/evidence/step-5/（verify.md、check.txt、verify_host_tools.json、verify_kb_data_root.json 等）。结论：Host 工具接入与文件登记交付通过，无 blocker；high：H-1 doc_revise/doc_long_write 无模型端口径失真、H-2 doc_render 渲染失败非 ERROR 且不返回 PDF 路径（均 kb_core 既有，非本步引入，最迟 G2 关闭）；medium：M-1 同路径覆盖旧记录陈旧、M-2 外网失败 status=ok、M-3 真实 initialize 缺 xxhash/循环导入；low：L-1 OCR 缺失、L-2 provider/tools 未纳入 ruff（toolmgr 3 条 I001 基线既有）、L-3 t1 fallback 顺序描述与代码不符、L-4 附录 A 把 doc_check 标 read 而 registry/旧实现为 write。未覆盖：第 9 步 Skill/模板/规范、模型依赖的 doc_long_write 正文/doc_revise 改稿、doc_render 成功路径、图片 OCR 成功路径。",
+      "changedPaths": [
+        "docs/evidence/step-5/verify.md",
+        "docs/evidence/step-5/check.txt",
+        "docs/evidence/step-5/git-state.txt",
+        "docs/evidence/step-5/targeted-tests.txt",
+        "docs/evidence/step-5/verify_host_tools.py",
+        "docs/evidence/step-5/verify_host_tools.json",
+        "docs/evidence/step-5/verify_host_tools.log",
+        "docs/evidence/step-5/verify_kb_data_root.py",
+        "docs/evidence/step-5/verify_kb_data_root.json",
+        "docs/evidence/step-5/verify_kb_data_root.log",
+        "docs/evidence/step-5/verify_network_failure_path.py",
+        "docs/evidence/step-5/verify_network_failure_path.json"
+      ],
+      "acceptanceResults": [
+        {
+          "criterion": "有可复查的验收报告与证据，结论与命令结果一致",
+          "status": "passed",
+          "evidence": "docs/evidence/step-5/verify.md（含 26 工具逐项表、六项检查、问题分级、未覆盖项）；check.txt、targeted-tests.txt、git-state.txt、verify_host_tools.json、verify_kb_data_root.json、verify_network_failure_path.json；所有数字均来自脚本输出。"
+        },
+        {
+          "criterion": "26 个工具名称、参数 schema（必填/默认值）与 kb_core.tools.registry 完全一致，全部可列出",
+          "status": "passed",
+          "evidence": "verify_host_tools.json→checks.schema：附录 26 / registry 26 / loader 26；missing/extra/mismatches 全为 []；required/default 逐项相等；parameters 为深拷贝。ToolManager.get_tool_catalog 26 条 source=host/source_name=知识中枢/parameters 与 registry 相等；get_all_tools/get_tool_schema/get_tool_detail 一致。"
+        },
+        {
+          "criterion": "逐一实际调用 26 工具，失败如实返回 ERROR、不得包装成功；web_search 外部失败如实记录；写入工具只写测试根；Skill/模板按第9步迁移、本步记未覆盖项",
+          "status": "failed",
+          "evidence": "26/26 工具均实际调用（31 次：28 ok / 3 ERROR）；10 个错误探针全部 ERROR；doc_template_outline/doc_from_template/doc_read(image) 如实 ERROR；写入全部在 kb-next-dev/step-5-verify-* 测试根；Skill/模板/规范空态如实。未达字面要求的两处（均 kb_core 既有、旧 rag-stack 同语义，非本步改动）：H-2 doc_render 无渲染器时返回 status=ok 文本而非 ERROR（且不返回 PDF 路径，产物无法登记）；H-1 doc_revise 无模型端口时返回 status=ok「原稿不需要改动（或模型没给出有效修改）」、doc_long_write need_only 返回泛化确认单。外部工具本次联网成功；断网模拟（M-2）web_search/std_check registry status=ok（内容含 error/offline，非 ERROR）。"
+        },
+        {
+          "criterion": "文件产物登记：文件类工具成功后在 product_files 有记录（artifact_id/路径/大小）",
+          "status": "passed",
+          "evidence": "verify_host_tools.json→checks.file_registration：懒创建 ProductFileService 于测试根；6 次成功文件写入（doc_write/pdf_write/ppt_write/xlsx_write/diagram_make/doc_add_image）全部登记，6 条记录含 art_<32hex>、path、size、sha256，索引 index.json 在测试根；无未登记产物。附 M-1：doc_add_image 就地覆盖同一 docx 后旧记录 size/sha 与磁盘不一致（新记录正确）。"
+        },
+        {
+          "criterion": "进度回调可观察",
+          "status": "passed",
+          "evidence": "真实工具 doc_long_write 发「先确认需求…」、doc_read(图片) 发 OCR 进度，query.variables['_host_tool_progress'] 与 ap.product_tool_progress 均收到且在工作线程；async 回调回投事件循环成功；query 回调抛异常时 product 回调仍收到、工具结果不受影响；线程池默认 4/KB_TOOL_WORKERS=2 峰值 2/shutdown 置 None（测试复跑 27 passed）。"
+        },
+        {
+          "criterion": "ToolManager host 源路由（get_all_tools/get_tool_catalog/get_tool_by_source/execute_func_call）正常且不破坏其他 loader",
+          "status": "passed",
+          "evidence": "verify_host_tools.json→checks.tool_manager_routing：get_all_tools 30（26 host + native/plugin/skill/platform 替身）；get_tool_catalog 31 条，host source/source_name/params 全对；get_tool_by_name/get_tool_by_source（host/native/plugin/platform）；source_ref 分支 profile_get/doc_write（product_files +1、_host_tool_files 1 条、artifact 可在 service 查到）、错参 ERROR、未知 host 工具抛 ToolNotFoundError、plugin 仍落 plugin；fallback host/native/pdf_write 正常；shutdown 全部调用。initialize 接线用替身隔离通过（26 工具）；真实 initialize 受 M-3 阻塞：缺 xxhash，mcp 在 core.app 未预先导入时循环导入；pyproject/uv.lock 验收期间被并发加入依赖未提交（非本步 host 代码）。"
+        },
+        {
+          "criterion": "无 8765/8766/MCP 自调用",
+          "status": "passed",
+          "evidence": "verify_host_tools.json→checks.self_call：全流程 socket.connect/connect_ex 仅 2 次外部 443（111.203.12.45 std_check、202.89.233.101 web_search），本机 8765/8766 为 0；真实知识根脚本 0 次连接；源码扫描 host.py/files.py 无 mcp import、/mcp、httpx/requests/aiohttp，仅 docstring 提及 8765/8766。"
+        },
+        {
+          "criterion": "运行 ./scripts/check.sh 并保存结果",
+          "status": "passed",
+          "evidence": "docs/evidence/step-5/check.txt：exit 0；ruff All checks passed!；OK 69 kb_core 文件；OK 78 产品面文件；58 passed（product+native）；51 passed（kb_core+legacy）。"
+        }
+      ],
+      "commandsRun": [
+        {
+          "command": "./scripts/check.sh",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "docs/evidence/step-5/check.txt：ruff All checks passed!；OK 69 kb_core；OK 78 产品面；58 passed；51 passed"
+        },
+        {
+          "command": ".venv/bin/python -m pytest tests/product/test_host_tools.py tests/product/test_product_files.py -q",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "docs/evidence/step-5/targeted-tests.txt：27 passed（11 + 16）"
+        },
+        {
+          "command": ".venv/bin/python docs/evidence/step-5/verify_host_tools.py",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "docs/evidence/step-5/verify_host_tools.json/.log：26/26 工具、schema mismatches=0、31 次调用、10 错误探针、进度、6 条文件登记、路由、socket 2 次外部/0 本机 8765/8766"
+        },
+        {
+          "command": ".venv/bin/python docs/evidence/step-5/verify_kb_data_root.py",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "docs/evidence/step-5/verify_kb_data_root.json：真实测试知识根 kb_search 命中 5 条（首条相关度 58%）；kb_stats 10356 文档/107122 块；0 次连接"
+        },
+        {
+          "command": ".venv/bin/python docs/evidence/step-5/verify_network_failure_path.py",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "docs/evidence/step-5/verify_network_failure_path.json：模拟断网 web_search/std_check 均 registry status=ok（非 ERROR），内容含 error/offline 字段（M-2）"
+        },
+        {
+          "command": ".venv/bin/ruff check src/langbot/pkg/provider/tools/loaders/host.py src/langbot/pkg/product/files.py tests/product/test_host_tools.py tests/product/test_product_files.py",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "All checks passed!"
+        },
+        {
+          "command": ".venv/bin/ruff check src/langbot/pkg/provider/tools/toolmgr.py",
+          "status": "failed",
+          "exitCode": 1,
+          "evidence": "Found 3 errors（I001 import 排序）；基线 e3c3235 的 toolmgr.py 同样 3 条，非第 5 步引入；check.sh 的 ruff 范围不含 provider/tools。见 targeted-tests.txt"
+        }
+      ]
+    },
+    {
+      "id": "t4",
+      "subject": "第5步收口：修复 H-1/H-2/M-2（模型端口、doc_render 产物路径、网络失败口径）",
+      "description": "仓库：/vol2/@appdata/trim.knowledgehub/kb-next（分支 main，HEAD a4b0c16，工作区有未提交的 pyproject.toml/uv.lock，勿动它们，勿 git commit）。\n\n背景：第5步独立验收 docs/evidence/step-5/verify.md 报告两项 high 和一项 medium，要求现在关闭：\n- H-1：无模型端口时 doc_revise 吞掉 ModelPortNotConfigured 返回 status=ok；doc_long_write(need_only) 返回泛化确认单。\n- H-2：doc_render 渲染失败返回 status=ok；成功时不返回 PDF 路径，Host 永远登记不到该产物。\n- M-2：断网时 web_search/std_check 的 registry status 仍是 ok（std_check 还 all_current=true/offline=true），违背“不把网络失败当成功”。\n\n要求（全部通过改 scripts/extract_kb_core.py 的抽取后处理来落地，再运行抽取脚本生成 src/kb_core；不要直接手改 kb_core 文件，旧 rag-stack 不要改）：\n1) doc_revise：模型端口未配置或模型调用异常必须抛 kb_core.tools.registry.ToolError（Host 得到 ERROR:），不得再静默当成“原稿不需要改动”。模型正常响应但没有改动时保持 ok。\n2) workflows/long_doc.py：_llm_json 不得吞 ModelPortNotConfigured；generate() 中 parse_need 因模型端口未配置而失败时抛 ToolError；need_only=true 且无模型端口必须返回 ERROR，不能给空 spec 的泛化确认单。\n3) doc_render：render_and_inspect 失败（非 skipped、ok=False）时工具抛 ToolError；成功时 format_report 输出中必须带实际 PDF 路径（Host 从返回内容提取并登记）。保留“不需要渲染预检”的 skipped 行为。\n4) std_check/web_search：网络不可达时工具必须抛 ToolError（Host 返回 ERROR）；std_check 要区分“平台不收录/查无”（非网络错误）与网络失败，不能把前者误报为断网。\n5) 新增/更新测试，至少覆盖：无模型端口 doc_revise/doc_long_write(need_only) 返回 ERROR；doc_render 失败抛错、成功报告含 pdf 路径；web_search/std_check 断网返回 ERROR；并用 HostToolLoader 走一遍 doc_render 成功产物登记（可用 monkeypatch 假渲染结果 + 真实临时 PDF），证明 product_files 中有记录。\n6) 运行 ./scripts/check.sh 与定向 pytest 全绿；运行抽取脚本后确认 docs/kb_core 其余文件无意外 diff。\n\n验收交付：报告改动文件、抽取脚本新增的后处理逻辑、测试命令与输出摘要；不要提交 git，由队长复核后提交。",
+      "status": "completed",
+      "assignee": "host-tools",
+      "dependencies": [],
+      "attempt": 1,
+      "createdAt": 1797669727401,
+      "updatedAt": 1797669908401,
+      "kind": "work",
+      "attemptId": "7bbe92da-14eb-4bdb-bfc6-046aa96b4b5a",
+      "reassigning": false,
+      "output": "H-1/H-2/M-2 已通过抽取后处理关闭，kb_core 由脚本重新生成，未提交 git。",
+      "changedPaths": [
+        "scripts/extract_kb_core.py",
+        "src/kb_core/tools/doc_revise.py",
+        "src/kb_core/workflows/long_doc.py",
+        "src/kb_core/tools/doc_render.py",
+        "src/kb_core/tools/std_check.py",
+        "src/kb_core/tools/doc_check.py",
+        "tests/product/test_step5_fixes.py"
+      ],
+      "acceptanceResults": [
+        {
+          "criterion": "doc_revise 模型端口未配置或调用异常抛 ToolError；正常响应无改动保持 ok",
+          "status": "passed",
+          "evidence": "抽取后处理把 revise() 的 except Exception: got=[] 改为 raise ToolError；test_doc_revise_without_model_port_returns_error_and_no_change_stays_ok 通过（ERROR，随后无改动仍 ok）"
+        },
+        {
+          "criterion": "long_doc._llm_json 不吞 ModelPortNotConfigured；parse_need 无端口抛 ToolError；need_only 无端口 ERROR",
+          "status": "passed",
+          "evidence": "_llm_json 增加 except model_port.ModelPortNotConfigured: raise；generate 捕获并抛 ToolError；need_only 空 spec 抛 ToolError；test_doc_long_write_need_only_without_model_port_returns_error 通过"
+        },
+        {
+          "criterion": "doc_render 渲染失败抛 ToolError；成功报告带 PDF 路径；skipped 保留",
+          "status": "passed",
+          "evidence": "doc_render 工具检查 ok=False 且非 skipped 时抛 ToolError；format_report 追加 PDF 文件：{pdf}；失败/跳过测试通过"
+        },
+        {
+          "criterion": "web_search/std_check 断网抛 ToolError；std_check 区分平台不收录/查无与网络失败",
+          "status": "passed",
+          "evidence": "std_check lookup 标记 net_error；verify 输出 offline/network_failed/unverified；工具层网络失败抛 ToolError；test_web_search_and_std_check_network_failure_returns_error 与 test_std_check_platform_coverage_is_not_misreported_as_offline 通过"
+        },
+        {
+          "criterion": "新增测试覆盖并验证 HostToolLoader doc_render 成功产物在 product_files 中有记录",
+          "status": "passed",
+          "evidence": "tests/product/test_step5_fixes.py 6 个测试全部通过；test_doc_render_success_report_contains_pdf_and_host_registers_it 用真实 ProductFileService 断言 service.get(id) 存在并出现在 _host_tool_files"
+        },
+        {
+          "criterion": "check.sh 与定向 pytest 全绿；重跑抽取仅预期文件变化",
+          "status": "passed",
+          "evidence": "./scripts/check.sh exit 0（68 passed + 51 passed）；定向 41 passed；抽取脚本 54 文件，git diff 仅 5 个 kb_core 目标文件，重跑幂等"
+        }
+      ],
+      "commandsRun": [
+        {
+          "command": ".venv/bin/python -m pytest tests/product/test_step5_fixes.py -q",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "6 passed"
+        },
+        {
+          "command": ".venv/bin/python -m pytest tests/product/test_step5_fixes.py tests/product/test_host_tools.py tests/product/test_product_files.py tests/kb_core/test_tools_registry.py -q",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "41 passed"
+        },
+        {
+          "command": "./scripts/check.sh",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "68 passed（product+native）；51 passed（kb_core+legacy）；ruff/compileall/no_flask/no_cloud 通过"
+        },
+        {
+          "command": ".venv/bin/python scripts/extract_kb_core.py --source ../rag-stack --target src/kb_core",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "已抽取 54 个文件；git diff --name-only src/kb_core 仅 doc_check.py/doc_render.py/doc_revise.py/std_check.py/workflows/long_doc.py；重跑 diff 不变"
+        },
+        {
+          "command": ".venv/bin/ruff check scripts/extract_kb_core.py tests/product/test_step5_fixes.py",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "All checks passed!"
+        },
+        {
+          "command": "git diff --check",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "无空白错误"
+        }
+      ]
+    },
+    {
+      "id": "t5",
+      "subject": "第5步收口：修复 M-1（文件登记同路径覆盖后旧记录陈旧）",
+      "description": "仓库：/vol2/@appdata/trim.knowledgehub/kb-next（分支 main，HEAD a4b0c16，工作区有未提交的 pyproject.toml/uv.lock，勿动它们，勿 git commit）。\n\n背景：第5步独立验收 docs/evidence/step-5/verify.md 的 M-1：doc_add_image 就地覆盖 doc_write 生成的同一个 docx 后，ProductFileService 旧记录 path 不变但 size/sha256 与磁盘不一致，索引中同时存在新旧两条同路径记录。\n\n要求（只改 src/langbot/pkg/product/files.py 与 tests/product/test_product_files.py）：\n1) 同一 path+role+conversation 内容变化时，put_path 生成新记录，同时把被取代的旧记录标记为 superseded（记录 superseded_by=新 artifact_id、superseded_at）；已有 superseded 记录保持自己的后继链，不要覆盖历史。\n2) 幂等判定只匹配当前未 superseded 且 path/role/conversation/sha/size 全等的记录；内容回退到旧内容时不得返回已被标记 superseded 的旧记录。\n3) list()/get() 保持可查询所有记录（含 superseded）；status() 计数可继续保持总记录数，或如增加 active 计数需说明兼容性。更新模块 docstring 说明语义，为第14步 ArtifactService 持久化字节留清晰衔接。\n4) 新增测试覆盖：就地覆盖后旧记录 superseded_by 指向新记录；连续三次覆盖形成链；同路径同内容重复登记幂等；内容回退产生新记录且不返回旧 superseded；并发场景不回归。\n5) 运行 .venv/bin/python -m pytest tests/product/test_product_files.py -q 与 ./scripts/check.sh 全绿。\n\n验收交付：报告改动文件、语义说明、测试命令与输出摘要；不要提交 git，由队长复核后提交。",
+      "status": "completed",
+      "assignee": "file-registry",
+      "dependencies": [],
+      "attempt": 1,
+      "createdAt": 1797669727582,
+      "updatedAt": 1797669815530,
+      "kind": "work",
+      "attemptId": "0ab68f79-2a1a-41ad-ae30-c71d929ac066",
+      "reassigning": false,
+      "output": "M-1 已修复。仅改 src/langbot/pkg/product/files.py 与 tests/product/test_product_files.py（未动 pyproject/uv.lock，未 git commit）。\n语义：以 (path, role, conversation_id) 为文件槽位，每槽位仅一条未 superseded 的 active 记录。put_path 内容变化（sha256/size 不同）时追加新记录，并把该槽位 active 旧记录标记 superseded_by=新 artifact_id、superseded_at=新记录的 created_at；已 superseded 的记录不再修改，保留 A→B→C 历史链。幂等只匹配 active 且 path/role/conversation/sha256/size 全等的记录；内容回退生成新记录，不返回旧 superseded。get/list 仍返回全部记录（含 superseded）；status 的 count 保持总记录数兼容旧口径，新增 active 计数（未 superseded 数）。模块 docstring 已更新语义与第14步 ArtifactService 衔接：第14步需在登记时即持久化字节并把真实 Artifact ID 回填（同步 superseded_by 引用或保留 ID 映射），旧版本字节被就地覆盖后无法事后按 path 补读。\n测试：新增覆盖就地覆盖 superseded_by、三次覆盖链、同内容幂等、内容回退新记录、并发同路径覆盖单 active 链；原有 16 项全部保留并通过。验证：pytest tests/product/test_product_files.py -q → 20 passed（连跑 5 次稳定）；./scripts/check.sh 全绿（product/native 62 passed，kb_core/legacy 51 passed，ruff/边界检查通过）。",
+      "changedPaths": [
+        "src/langbot/pkg/product/files.py",
+        "tests/product/test_product_files.py"
+      ],
+      "acceptanceResults": [
+        {
+          "criterion": "同一 path+role+conversation 内容变化时生成新记录并把被取代旧记录标记 superseded_by/superseded_at，历史链不覆盖",
+          "status": "passed",
+          "evidence": "files.py 新增 _supersede_active（跳过已 superseded 记录）；test_inplace_overwrite_supersedes_previous_record、test_three_overwrites_form_chain_and_keep_history 通过，r1.superseded_by 保持 r2 且 superseded_at 不变"
+        },
+        {
+          "criterion": "幂等判定只匹配未 superseded 且 path/role/conversation/sha256/size 全等的记录；内容回退不返回旧 superseded",
+          "status": "passed",
+          "evidence": "_find_existing 先排除 item.get('superseded_by')；test_same_content_repeat_is_idempotent_and_rollback_creates_new_record 覆盖重复登记与 AAA→BBB→AAA 回退生成新记录"
+        },
+        {
+          "criterion": "list()/get() 含 superseded 可查；status() 兼容并说明 active 计数；docstring 说明语义与第14步衔接",
+          "status": "passed",
+          "evidence": "get/list 未过滤历史记录；status 新增 active 键且 count 仍为总数并写入 docstring；模块 docstring 已重写登记语义与 ArtifactService 回填/字节持久化衔接"
+        },
+        {
+          "criterion": "新增测试覆盖就地覆盖、三次覆盖链、同内容幂等、内容回退、并发不回归",
+          "status": "passed",
+          "evidence": "新增 4 个测试（含并发同路径覆盖单 active 链）+ 在既有幂等与 status 测试补断言；tests/product/test_product_files.py 20 passed（5 次连续稳定）"
+        },
+        {
+          "criterion": "pytest 与 ./scripts/check.sh 全绿；只改范围内两文件、不提交",
+          "status": "passed",
+          "evidence": "git status 仅显示这两个 M 文件（pyproject.toml/uv.lock 为既有未提交改动，未触碰）；check.sh：ruff All checks passed、check_no_flask OK、check_no_cloud OK、62 passed + 51 passed"
+        }
+      ],
+      "commandsRun": [
+        {
+          "command": ".venv/bin/python -m pytest tests/product/test_product_files.py -q",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "20 passed in 0.65s；随后连跑 5 次均 20 passed"
+        },
+        {
+          "command": "./scripts/check.sh",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "ruff All checks passed!；OK: 69 个 kb_core 文件…；OK: 扫描 78 个产品面文件…；62 passed, 6 warnings in 5.32s；51 passed, 4 warnings in 3.88s"
+        },
+        {
+          "command": ".venv/bin/python -m ruff check src/langbot/pkg/product/files.py tests/product/test_product_files.py",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "All checks passed!"
+        }
+      ]
+    },
+    {
+      "id": "t6",
+      "subject": "第 5 步复验（第二轮）：H-1/H-2/M-1/M-2 收口与完整验收矩阵",
+      "description": "仓库：/vol2/@appdata/trim.knowledgehub/kb-next，当前 HEAD 3673465（含 e07d54e M-1、f4398b5 依赖、3673465 H-1/H-2/M-2）。工作区有未跟踪 docs/evidence/step-5/（上一轮证据）与 pyproject/uv.lock（已提交）。\n\n请独立复验（不改实现代码、不 git commit，只写 docs/evidence/step-5/ 与报告）：\n1) 复核 H-1：无模型端口时 doc_revise、doc_long_write(need_only) 经 HostToolLoader 是否返回 ERROR；模型正常但无改动是否仍 ok。\n2) 复核 H-2：doc_render 失败是否 ERROR；成功报告是否含 PDF 路径且 Host 能登记到 ProductFileService（检查 tests/product/test_step5_fixes.py 的路径并用你自己的探针验证）。\n3) 复核 M-1：同路径就地覆盖后旧记录 superseded_by 指向新记录、list/get 可查、status.active 正确；检查并发语义。\n4) 复核 M-2：断网时 web_search/std_check 是否 ERROR；JGJ 平台不收录与 GB/T 查无不误报断网。\n5) 重跑 ./scripts/check.sh、定向 pytest、抽取脚本幂等性检查；确认 26 工具 schema/能力没有回归（可复用上一轮 verify_host_tools.py 或重跑）。\n6) 更新 docs/evidence/step-5/verify.md（第二轮结论、基线、逐项结果）并保存新证据文件；明确是否通过第 5 步、剩余问题与等级。\n\n输出：报告结论、命令输出摘要、仍存在的问题清单（若无则写无）。",
+      "status": "completed",
+      "assignee": "verifier",
+      "dependencies": [],
+      "attempt": 1,
+      "createdAt": 1797669935105,
+      "updatedAt": 1797670427685,
+      "kind": "work",
+      "attemptId": "768b2e89-8786-4653-8e08-b6ef5751459c",
+      "reassigning": false,
+      "output": "第二轮复验完成：H-1/H-2/M-1/M-2 全部收口复核通过，26 工具 schema/能力无回归，check.sh 全绿（68+51 passed）。新增 1 项 medium：M-4 产物登记 mtime 守卫偶发漏登记（190 次 1 次；定向测试 30 次 1 次失败 test_step5_fixes::test_doc_render_success_report_contains_pdf_and_host_registers_it，KeyError '_host_tool_files'；根因 st_mtime 粗粒度时钟早于 started_at 2.30ms）。建议合入前给 _as_output_file 加 ~50ms 容差；不阻断第 6 步。M-3（xxhash 缺失 + mcp loader 循环导入）仍未关闭，属第 6 步前置。报告 docs/evidence/step-5/verify.md，第一轮证据在 round1/。",
+      "changedPaths": [
+        "docs/evidence/step-5/verify.md",
+        "docs/evidence/step-5/round1/",
+        "docs/evidence/step-5/check-round2.txt",
+        "docs/evidence/step-5/targeted-tests-round2.txt",
+        "docs/evidence/step-5/extract-idempotency-round2.txt",
+        "docs/evidence/step-5/git-state-round2.txt",
+        "docs/evidence/step-5/verify_host_tools.py",
+        "docs/evidence/step-5/verify_host_tools.json",
+        "docs/evidence/step-5/verify_host_tools.log",
+        "docs/evidence/step-5/verify_round2_fixes.py",
+        "docs/evidence/step-5/verify_round2_fixes.json",
+        "docs/evidence/step-5/verify_round2_fixes.log",
+        "docs/evidence/step-5/verify_render_registration_flake.py",
+        "docs/evidence/step-5/verify_render_registration_flake.json",
+        "docs/evidence/step-5/verify_render_registration_flake.log",
+        "docs/evidence/step-5/verify_mtime_clock_probe.txt",
+        "docs/evidence/step-5/verify_kb_data_root.json",
+        "docs/evidence/step-5/verify_kb_data_root.log",
+        "docs/evidence/step-5/verify_network_failure_path.json",
+        "docs/evidence/step-5/verify_network_failure_path.log"
+      ],
+      "acceptanceResults": [
+        {
+          "criterion": "H-1：无模型端口时 doc_revise、doc_long_write(need_only) 经 HostToolLoader 返回 ERROR；模型正常无改动仍 ok",
+          "status": "passed",
+          "evidence": "verify_round2_fixes.json→H-1：doc_revise → ERROR: 模型调用失败，改稿没有完成：ModelPortNotConfigured…；doc_long_write(need_only) → ERROR: 模型端口尚未配置，无法解析需求并生成确认单：…；ScriptedPort('{\"changes\": []}') → ok「原稿不需要改动（或模型没给出有效修改）。」；有效规格 → ok 确认单。"
+        },
+        {
+          "criterion": "H-2：doc_render 失败返回 ERROR；成功报告含 PDF 路径且 Host 能登记到 ProductFileService",
+          "status": "passed",
+          "evidence": "verify_round2_fixes.json→H-2：真实无渲染器 → ERROR: 排版预检没跑起来…；失败路径不登记；skipped 文案保留；成功路径报告含 PDF 文件：<abs path>，登记 1 条（path/size 855/sha 3b01e359… 与磁盘一致、current=true）。注意：登记守卫存在 M-4 偶发漏登记（见 commandsRun 第 3 条与 verify_render_registration_flake.json）。"
+        },
+        {
+          "criterion": "M-1：同路径就地覆盖后旧记录 superseded_by 指向新记录、list/get 可查、status.active 正确；并发语义",
+          "status": "passed",
+          "evidence": "verify_round2_fixes.json→M-1：A→B→C 链、幂等、回退生成新记录、旧链不变、跨会话隔离、重开持久化、list 分页全部通过；Host doc_write→doc_add_image 旧记录→新记录；6 线程/双实例/跨进程（14 独立 + 8 条共享链）保持每槽位单 active、单根线性链。verify_host_tools.json：6 条记录 5 current + 1 superseded，current_records_ok/superseded_records_linked/all_records_ok 均 true。"
+        },
+        {
+          "criterion": "M-2：断网时 web_search/std_check 返回 ERROR；JGJ 平台不收录与 GB/T 查无不误报断网",
+          "status": "passed",
+          "evidence": "verify_round2_fixes.json→M-2：断网模拟 web_search → ERROR: 联网检索失败…；std_check → ERROR: 联网核验失败：标准核验：联网不通，1 个标准号未核实；doc_check verified=false；JGJ offline=false/network_failed=0/unverified=true/all_current=false，note 含平台不收录；GB/T 查无 state=查无、不 ERROR、all_current=false、doc_check 记 std_not_found；现行 → all_current=true；真实网络 GB/T 22239-2019 → 现行。"
+        },
+        {
+          "criterion": "重跑 ./scripts/check.sh、定向 pytest、抽取脚本幂等性检查；确认 26 工具 schema/能力没有回归",
+          "status": "passed",
+          "evidence": "check-round2.txt：exit 0，68 passed + 51 passed，ruff/compileall/OK 69/OK 78；targeted-tests-round2.txt：定向 41 passed（保存的一次 1 failed/40 passed、30 次循环 1 次失败，已定位并复现为 M-4）；extract-idempotency-round2.txt：抽取 54 文件，生成 58 文件 58/58 与 src/kb_core 字节一致，src/kb_core git 状态前后为空；verify_host_tools.json：schema mismatches=[]、26/26、10/10 错误探针、31 次调用 25 ok/6 如实 ERROR、0 次 8765/8766。定向 pytest 偶发失败见 M-4，不是 26 工具功能回归。"
+        },
+        {
+          "criterion": "更新 docs/evidence/step-5/verify.md（第二轮结论、基线、逐项结果）并保存新证据文件；明确是否通过第 5 步、剩余问题与等级",
+          "status": "passed",
+          "evidence": "verify.md 已更新：结论为通过（无 blocker/high）；H-1/H-2/M-1/M-2 关闭；剩余 M-4（medium，新增）、M-3（medium，第 6 步前置）、L-1~L-7 low/观察项；新证据 verify_round2_fixes.*、verify_render_registration_flake.*、verify_mtime_clock_probe.txt、check-round2.txt、targeted-tests-round2.txt、extract-idempotency-round2.txt、git-state-round2.txt；第一轮证据归档 round1/。"
+        }
+      ],
+      "commandsRun": [
+        {
+          "command": "./scripts/check.sh",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "check-round2.txt：All checks passed!；OK: 69 个 kb_core 文件；OK: 扫描 78 个产品面文件；68 passed；51 passed；EXIT=0"
+        },
+        {
+          "command": ".venv/bin/python -m pytest tests/product/test_step5_fixes.py tests/product/test_host_tools.py tests/product/test_product_files.py tests/kb_core/test_tools_registry.py -q",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "41 passed（最终复跑；另一次保存运行 1 failed/40 passed，已定位 M-4）"
+        },
+        {
+          "command": "30× 循环运行上述定向 pytest",
+          "status": "failed",
+          "exitCode": 1,
+          "evidence": "29 次 41 passed，1 次失败：FAILED tests/product/test_step5_fixes.py::test_doc_render_success_report_contains_pdf_and_host_registers_it — KeyError: '_host_tool_files'；根因 M-4（verify_render_registration_flake.json、verify_mtime_clock_probe.txt）"
+        },
+        {
+          "command": ".venv/bin/python docs/evidence/step-5/verify_host_tools.py",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "verify_host_tools.json：schema 0 失配；31 次调用（25 ok/6 如实 ERROR）；10/10 错误探针；文件登记 6 条（5 current+1 superseded，all_records_ok=true）；路由全 True；0 次 8765/8766"
+        },
+        {
+          "command": ".venv/bin/python docs/evidence/step-5/verify_round2_fixes.py",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "verify_round2_fixes.json：29 场景，26 通过 + 3 观察项（H-1/H-2/M-1/M-2），0 个失败；self_call 仅 2 次外部 443、0 次本机 8765/8766"
+        },
+        {
+          "command": ".venv/bin/python docs/evidence/step-5/verify_render_registration_flake.py",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "190 次调用中第 189 次复现未登记：started_at - pdf_mtime = +2.30ms，extract_paths=[]"
+        },
+        {
+          "command": ".venv/bin/python scripts/extract_kb_core.py --target <kb-next-dev 临时目录> 并逐文件对比 src/kb_core",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "extract-idempotency-round2.txt：已抽取 54 个文件；generated 58、identical 58、different []、missing []；src/kb_core git status 前后为空"
+        },
+        {
+          "command": ".venv/bin/python docs/evidence/step-5/verify_network_failure_path.py",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "重跑结果：web_search/std_check 均 host_status_is_error_prefix=true、registry_status=error"
+        },
+        {
+          "command": ".venv/bin/python docs/evidence/step-5/verify_kb_data_root.py",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "真实只读根 step-4-kb-root：kb_search 5 条（首条 58%）、kb_stats 10356 文档/107122 块/6186 知识页、0 次网络连接"
+        }
+      ]
     }
   ],
-  "taskSeq": 3,
+  "taskSeq": 6,
   "approvedAt": 1797668766437,
   "runtimeControl": {
     "status": "running",
