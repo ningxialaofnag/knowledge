@@ -21,6 +21,9 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+import yaml
+
+from ...utils.workspace_secret import decrypt_keys_with_secret, is_encrypted
 from .generator import data_root_path
 
 LEGACY_CONFIG_DIR = Path('data/config')
@@ -141,9 +144,13 @@ def _read_database(db: Path) -> dict[str, Any]:
         }
         if not {'model_providers', 'llm_models'}.issubset(tables):
             raise LegacyProjectionError('产品库缺少 model_providers/llm_models 表')
+        provider_columns = {row[1] for row in conn.execute('pragma table_info(model_providers)')}
+        fields = ['uuid', 'name', 'requester', 'base_url', 'api_keys']
+        if 'workspace_uuid' in provider_columns:
+            fields.append('workspace_uuid')
         providers = [
-            dict(zip(('uuid', 'name', 'requester', 'base_url', 'api_keys'), row))
-            for row in conn.execute('select uuid, name, requester, base_url, api_keys from model_providers')
+            dict(zip(fields, row))
+            for row in conn.execute(f'select {", ".join(fields)} from model_providers')
         ]
         models = [
             dict(zip(('uuid', 'provider_uuid', 'name', 'prefered_ranking'), row))
@@ -162,7 +169,23 @@ def _read_database(db: Path) -> dict[str, Any]:
                 "select value from workspace_metadata where key = 'starred_llm_model' and value != '' limit 1"
             ).fetchone()
             starred = str(row[0] or '') if row else ''
-    return {'providers': providers, 'models': models, 'starred': starred, 'updated_at': updated_at}
+    secret = ''
+    config_path = db.with_name('config.yaml')
+    if config_path.is_file():
+        try:
+            loaded_config = yaml.safe_load(config_path.read_text(encoding='utf-8'))
+            secret = str(
+                ((loaded_config or {}).get('system') or {}).get('jwt', {}).get('secret') or ''
+            )
+        except (OSError, yaml.YAMLError):
+            secret = ''
+    return {
+        'providers': providers,
+        'models': models,
+        'starred': starred,
+        'updated_at': updated_at,
+        'secret': secret,
+    }
 
 
 def build_projection(
@@ -193,7 +216,19 @@ def build_projection(
             provider_models,
             key=lambda item: (-int(item.get('prefered_ranking') or 0), str(item.get('name') or '')),
         )
-        plain_key = _first_key(provider['api_keys'])
+        raw_key = _first_key(provider['api_keys'])
+        plain_key = raw_key
+        if is_encrypted(raw_key):
+            workspace_uuid = str(provider.get('workspace_uuid') or '')
+            secret = str(data.get('secret') or '')
+            if not workspace_uuid or not secret:
+                raise LegacyProjectionError('无法解密产品模型密钥：缺少工作区或实例密钥')
+            try:
+                plain_key = _first_key(
+                    decrypt_keys_with_secret(secret, workspace_uuid, [raw_key])
+                )
+            except Exception as exc:  # noqa: BLE001 - 保留上一个有效投影
+                raise LegacyProjectionError('无法解密产品模型密钥') from exc
         existing_provider = {}
         if isinstance(existing_models, dict):
             existing_provider = (existing_models.get('providers') or {}).get(key) or {}

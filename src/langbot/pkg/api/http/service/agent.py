@@ -20,7 +20,11 @@ from langbot_plugin.api.entities.builtin.runner.event import (
 from langbot_plugin.api.entities.builtin.runner.input import AgentInput
 
 from ....agent.runner.config_resolver import RunnerConfigResolver
-from ....agent.runner.config_schema import extract_prompt_config
+from ....agent.runner.config_schema import (
+    extract_model_selection,
+    extract_prompt_config,
+    set_llm_model_selection,
+)
 from ....agent.runner.errors import RunnerNotFoundError
 from ....agent.runner.execution_context import build_execution_query
 from ....agent.runner.host_models import (
@@ -165,6 +169,7 @@ class AgentService:
         on_result: typing.Callable[[dict[str, typing.Any]], typing.Awaitable[None]] | None = None,
         prompt_extra: str = '',
         skill_catalog: dict[str, typing.Any] | None = None,
+        model_uuid: str = '',
     ) -> dict[str, typing.Any]:
         """Execute one synthetic event against a configured Agent.
 
@@ -204,6 +209,7 @@ class AgentService:
         _, runner_id, runner_config = RunnerConfigResolver.resolve_agent_config(config)
         if not runner_id:
             raise ValueError('Agent has no configured runner')
+        runner_config = copy.deepcopy(runner_config)
 
         artifact_ids = payload.get('artifact_ids', [])
         if (
@@ -335,6 +341,22 @@ class AgentService:
                     **target_metadata,
                 }
             event.data = typed_event.model_dump(mode='json', exclude={'source_platform_object', 'legacy_event'})
+        execution_context = ExecutionContext.from_request(
+            context,
+            query_uuid=event_id,
+        )
+        descriptor = await self.ap.runner_registry.get(execution_context, runner_id)
+        requested_model = str(model_uuid or '').strip()
+        if requested_model:
+            if not set_llm_model_selection(descriptor, runner_config, requested_model):
+                raise ValueError('Agent runner has no model selector for the requested model')
+        else:
+            primary, _fallbacks = extract_model_selection(descriptor, runner_config)
+            if not primary and getattr(self.ap, 'llm_model_service', None) is not None:
+                default_model_uuid = await self.ap.llm_model_service.get_default_model(context)
+                if default_model_uuid:
+                    set_llm_model_selection(descriptor, runner_config, str(default_model_uuid))
+
         binding = AgentBinding(
             binding_id=(
                 f'event_processor:{agent_uuid}'
@@ -363,13 +385,8 @@ class AgentService:
             processor_type=agent.get('kind', 'agent'),
             processor_id=agent_uuid,
         )
-        execution_context = ExecutionContext.from_request(
-            context,
-            query_uuid=event_id,
-        )
         # Debug bypasses pipeline preprocessing, so supply the selected Runner's
         # prompt before advertising the Host prompt API. Keep explicit [] intact.
-        descriptor = await self.ap.runner_registry.get(execution_context, runner_id)
         prompt_config = extract_prompt_config(descriptor, runner_config, [])
         if prompt_extra:
             prompt_config = [*prompt_config, {'role': 'system', 'content': str(prompt_extra)}]

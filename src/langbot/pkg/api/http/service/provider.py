@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import uuid
 from urllib.parse import urlsplit
 
@@ -8,17 +9,18 @@ import sqlalchemy
 
 from ....core import app
 from ....core.task_boundary import create_detached_task
-from ....entity.persistence import model as persistence_model
 from ....entity.errors import provider as provider_errors
+from ....entity.persistence import model as persistence_model
 from ....i18n import t
-from ....workspace.errors import WorkspaceNotFoundError
+from ....provider.modelmgr.codex_auth import LOGIN_REQUIRED as CODEX_LOGIN_REQUIRED
+from ....provider.modelmgr.codex_auth import REQUESTER as CODEX_REQUESTER
 from ....provider.modelmgr.codex_auth import (
     CodexAuth,
-    LOGIN_REQUIRED as CODEX_LOGIN_REQUIRED,
-    REQUESTER as CODEX_REQUESTER,
     validate_config,
 )
 from ....provider.modelmgr.codex_errors import CodexProviderError
+from ....utils.workspace_secret import decrypt_keys, encrypt_keys
+from ....workspace.errors import WorkspaceNotFoundError
 from .secrets import (
     SECRET_MASK,
     contains_secret_placeholder,
@@ -28,6 +30,8 @@ from .secrets import (
     restore_url_secret_placeholders,
 )
 from .tenant import TenantContext, require_workspace_uuid, scope_statement
+
+logger = logging.getLogger(__name__)
 
 
 def _url_authority(base_url: str) -> str:
@@ -62,6 +66,18 @@ def _restore_provider_url(submitted: str, current: str) -> str:
     if (before.scheme, before.hostname, before.port) != (after.scheme, after.hostname, after.port):
         raise ValueError('Provide explicit URL credentials when changing the provider endpoint')
     return restored
+
+
+async def _notify_product_model_projection(ap, reason: str) -> None:
+    """Keep the one-way legacy worker projection in sync after committed writes."""
+
+    sync = getattr(ap, 'product_model_sync', None)
+    if sync is None:
+        return
+    try:
+        await sync.after_change(reason)
+    except Exception:  # noqa: BLE001 - projection failure must not undo the write
+        logger.exception('legacy worker model projection failed after %s', reason)
 
 
 class ModelProviderService:
@@ -150,7 +166,11 @@ class ModelProviderService:
                     provider_dict['api_keys'] = json.loads(provider_dict['api_keys'])
                 except Exception:
                     provider_dict['api_keys'] = []
-            if not include_secret:
+            if include_secret:
+                provider_dict['api_keys'] = decrypt_keys(
+                    self.ap, require_workspace_uuid(context), provider_dict.get('api_keys') or []
+                )
+            else:
                 provider_dict = redact_provider(provider_dict)
             providers_list.append(provider_dict)
         return providers_list
@@ -183,7 +203,11 @@ class ModelProviderService:
                 provider_dict['api_keys'] = json.loads(provider_dict['api_keys'])
             except Exception:
                 provider_dict['api_keys'] = []
-        if not include_secret:
+        if include_secret:
+            provider_dict['api_keys'] = decrypt_keys(
+                self.ap, require_workspace_uuid(context), provider_dict.get('api_keys') or []
+            )
+        else:
             provider_dict = redact_provider(provider_dict)
         return provider_dict
 
@@ -196,8 +220,12 @@ class ModelProviderService:
         validate_config(provider_data)
         provider_data['uuid'] = str(uuid.uuid4())
         provider_data['workspace_uuid'] = require_workspace_uuid(context)
-        provider_data['api_keys'] = self._normalize_api_keys(
-            restore_secret_placeholders(provider_data.get('api_keys'), sensitive=True)
+        provider_data['api_keys'] = encrypt_keys(
+            self.ap,
+            provider_data['workspace_uuid'],
+            self._normalize_api_keys(
+                restore_secret_placeholders(provider_data.get('api_keys'), sensitive=True)
+            ),
         )
         if provider_data.get('requester') == CODEX_REQUESTER:
             async with self.ap.persistence_mgr.tenant_uow(provider_data['workspace_uuid']):
@@ -221,6 +249,7 @@ class ModelProviderService:
         # load to runtime
         runtime_provider = await self.ap.model_mgr.load_provider(context, provider_data)
         await self.ap.model_mgr.cache_provider(context, runtime_provider)
+        await _notify_product_model_projection(self.ap, 'provider.create')
         return provider_data['uuid']
 
     async def update_provider(self, context: TenantContext, provider_uuid: str, provider_data: dict) -> None:
@@ -248,8 +277,14 @@ class ModelProviderService:
                 provider_data['base_url'] = merged['base_url']
                 provider_data['api_keys'] = []
             if 'api_keys' in provider_data:
-                provider_data['api_keys'] = self._normalize_api_keys(
-                    restore_secret_placeholders(provider_data['api_keys'], current.get('api_keys', []), sensitive=True)
+                provider_data['api_keys'] = encrypt_keys(
+                    self.ap,
+                    require_workspace_uuid(context),
+                    self._normalize_api_keys(
+                        restore_secret_placeholders(
+                            provider_data['api_keys'], current.get('api_keys', []), sensitive=True
+                        )
+                    ),
                 )
         result = await self.ap.persistence_mgr.execute_async(
             scope_statement(
@@ -266,6 +301,7 @@ class ModelProviderService:
             await self.ap.model_mgr.reload_provider(context, provider_uuid)
         except provider_errors.ProviderNotFoundError as exc:
             raise WorkspaceNotFoundError('Provider not found') from exc
+        await _notify_product_model_projection(self.ap, 'provider.update')
 
     async def delete_provider(self, context: TenantContext, provider_uuid: str, cascade: bool = False) -> None:
         """Delete a provider, optionally deleting all its Workspace-scoped models."""
@@ -349,6 +385,7 @@ class ModelProviderService:
                         await getattr(self.ap.model_mgr, remover)(context, model_uuid)
                 # This also closes the requester's HTTP client; models go first.
                 await self.ap.model_mgr.remove_provider(context, provider_uuid)
+                await _notify_product_model_projection(self.ap, 'provider.delete')
 
         if persistence.current_session() is None:
             await remove_runtime()
@@ -428,7 +465,8 @@ class ModelProviderService:
             )
         )
         for provider in result.all():
-            if sorted(provider.api_keys or []) == sorted(api_keys or []):
+            stored = decrypt_keys(self.ap, workspace_uuid, provider.api_keys or [])
+            if sorted(stored) == sorted(api_keys or []):
                 return provider.uuid
 
         # Create new provider
@@ -450,7 +488,11 @@ class ModelProviderService:
             scope_statement(
                 sqlalchemy.update(persistence_model.ModelProvider)
                 .where(persistence_model.ModelProvider.uuid == '00000000-0000-0000-0000-000000000000')
-                .values(api_keys=self._normalize_api_keys(api_key)),
+                .values(
+                    api_keys=encrypt_keys(
+                        self.ap, require_workspace_uuid(context), self._normalize_api_keys(api_key)
+                    )
+                ),
                 persistence_model.ModelProvider,
                 context,
             )

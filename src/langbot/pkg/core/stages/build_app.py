@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+
 from .. import stage, app, entities as core_entities
 from ...utils import version, proxy, constants
 from ...pipeline import pool, controller, pipelinemgr
@@ -365,11 +367,27 @@ class BuildAppStage(stage.BootingStage):
         ap.product_web_chat.register_routes(http_ctrl.quart_app)
         lap('product_web_chat')
 
+        from ...product.model_bridge import LangBotModelBridge
+        from ...product.models import ProductModelService, ProductModelSync
+        from kb_core import model_port
+
+        ap.product_model_sync = ProductModelSync(ap)
+        ap.product_models = ProductModelService(ap)
+        ap.product_model_bridge = LangBotModelBridge(
+            ap,
+            loop=asyncio.get_running_loop(),
+            context_factory=ap.product_web_chat._request_context,
+        )
+        model_port.set_port(ap.product_model_bridge)
+        lap('product_model_bridge')
+
         from ...product.settings.api import register_routes as register_product_settings_routes
+        from ...product.settings.models_api import register_routes as register_product_model_routes
         from ...product.settings.store import ProductSettingsStore
 
         ap.product_settings = ProductSettingsStore(ap)
         register_product_settings_routes(http_ctrl.quart_app, ap)
+        register_product_model_routes(http_ctrl.quart_app, ap)
         lap('product_settings')
 
         ctrl = controller.Controller(ap)

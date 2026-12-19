@@ -18,10 +18,10 @@ from ...core import app
 from ...discover import engine
 from ...entity.errors import provider as provider_errors
 from ...entity.persistence import model as persistence_model
+from ...utils.workspace_secret import decrypt_keys
 from ...workspace.entities import WorkspaceExecutionBinding
-from ...workspace.errors import WorkspaceError, WorkspaceInvariantError, WorkspaceNotFoundError
+from ...workspace.errors import WorkspaceInvariantError, WorkspaceNotFoundError
 from . import requester, token
-
 
 _CacheKey = tuple[str, str, int, str]
 
@@ -758,8 +758,8 @@ class ModelManager:
         )
         return self._build_tts_model(execution_context, model_entity, runtime_provider)
 
-    @staticmethod
     def _coerce_provider(
+        self,
         provider_info: persistence_model.ModelProvider | sqlalchemy.Row | dict,
         context: ExecutionContext,
     ) -> persistence_model.ModelProvider:
@@ -772,6 +772,9 @@ class ModelManager:
         else:
             provider_entity = provider_info
         ModelManager._ensure_entity_workspace(provider_entity, context, resource='Provider')
+        provider_entity.api_keys = decrypt_keys(
+            self.ap, context.workspace_uuid, provider_entity.api_keys or []
+        )
         return provider_entity
 
     async def _build_provider(

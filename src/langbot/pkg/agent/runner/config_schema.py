@@ -197,6 +197,44 @@ def iter_config_model_refs(
                 yield 'tts', value
 
 
+def set_llm_model_selection(
+    descriptor: RunnerDescriptor,
+    runner_config: dict[str, typing.Any],
+    model_uuid: str,
+) -> bool:
+    """Set the first schema-defined LLM selector to model_uuid.
+
+    Used for request-scoped overrides (conversation model selection, or the
+    workspace default when an Agent selector is empty). Fallbacks and
+    per-model reasoning levels stay untouched; the selected UUID is removed
+    from the fallback list to keep the ordered candidates distinct.
+    """
+
+    for item in iter_schema_items(descriptor, LLM_MODEL_SELECTOR_TYPES):
+        field_name = item.get('name')
+        if not field_name:
+            continue
+        value = runner_config.get(field_name, item.get('default'))
+        item_type = normalize_schema_item_type(item.get('type'))
+        if item_type == 'model-fallback-selector':
+            if isinstance(value, dict):
+                fallbacks = value.get('fallbacks', [])
+                fallbacks = [item for item in fallbacks if isinstance(item, str) and item != model_uuid]
+                reasoning = value.get('reasoning')
+                runner_config[field_name] = {
+                    'primary': model_uuid,
+                    'fallbacks': fallbacks,
+                    **({'reasoning': reasoning} if isinstance(reasoning, dict) else {}),
+                }
+            else:
+                runner_config[field_name] = {'primary': model_uuid, 'fallbacks': []}
+            return True
+        if item_type in ('llm-model-selector', 'select-llm-model'):
+            runner_config[field_name] = model_uuid
+            return True
+    return False
+
+
 def set_empty_llm_model_selection(
     descriptor: RunnerDescriptor,
     runner_config: dict[str, typing.Any],

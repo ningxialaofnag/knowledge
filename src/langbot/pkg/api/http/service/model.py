@@ -3,7 +3,10 @@ from __future__ import annotations
 from ....i18n import t
 
 import copy
+import logging
 import uuid
+
+logger = logging.getLogger(__name__)
 
 import sqlalchemy
 from langbot_plugin.api.entities.builtin.provider import message as provider_message
@@ -308,6 +311,18 @@ async def _prepare_new_model(
     return data
 
 
+async def _notify_product_model_projection(ap, reason: str) -> None:
+    """Keep the one-way legacy worker projection in sync after committed writes."""
+
+    sync = getattr(ap, 'product_model_sync', None)
+    if sync is None:
+        return
+    try:
+        await sync.after_change(reason)
+    except Exception:  # noqa: BLE001 - projection failure must not undo the write
+        logger.exception('legacy worker model projection failed after %s', reason)
+
+
 class LLMModelsService:
     ap: app.Application
 
@@ -339,6 +354,12 @@ class LLMModelsService:
             'starred_llm_model',
             model_uuid or '',
         )
+        await _notify_product_model_projection(self.ap, 'model.default')
+
+    async def set_default_model(self, context: TenantContext, model_uuid: str | None) -> None:
+        """手册 4.4 的工作区默认模型入口（与 starred 是同一份存储）。"""
+
+        await self.set_starred_model(context, model_uuid)
 
     async def get_default_model(self, context: TenantContext) -> str | None:
         # 第 12 步：不再回退到云端推荐模型；工作区默认模型由本地模型服务维护。
@@ -471,6 +492,7 @@ class LLMModelsService:
                                 {'config': pipeline.config},
                             )
 
+        await _notify_product_model_projection(self.ap, 'model.create')
         return model_data['uuid']
 
     async def get_llm_model(
@@ -586,6 +608,7 @@ class LLMModelsService:
             runtime_provider,
         )
         await self.ap.model_mgr.cache_llm_model(context, runtime_llm_model)
+        await _notify_product_model_projection(self.ap, 'model.update')
 
     async def delete_llm_model(self, context: TenantContext, model_uuid: str) -> None:
         """Delete an LLM model"""
@@ -604,6 +627,7 @@ class LLMModelsService:
         if getattr(result, 'rowcount', None) == 0:
             raise WorkspaceNotFoundError('Model not found')
         await self.ap.model_mgr.remove_llm_model(context, model_uuid)
+        await _notify_product_model_projection(self.ap, 'model.delete')
 
     async def test_llm_model(self, context: TenantContext, model_uuid: str, model_data: dict) -> None:
         """Test an LLM model"""

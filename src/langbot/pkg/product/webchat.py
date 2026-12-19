@@ -658,6 +658,69 @@ class ProductWebChatService:
         )
         return {'session': conversation, 'messages': messages}
 
+    @staticmethod
+    def _public_model(item: dict[str, Any], *, default_uuid: str) -> dict[str, Any]:
+        provider = item.get('provider') if isinstance(item.get('provider'), dict) else {}
+        return {
+            'uuid': str(item.get('uuid') or ''),
+            'name': str(item.get('name') or ''),
+            'provider_uuid': str(item.get('provider_uuid') or ''),
+            'provider_name': str(provider.get('name') or ''),
+            'abilities': [str(value) for value in (item.get('abilities') or [])],
+            'reasoning_config': item.get('reasoning_config') or {'level': 'provider_default'},
+            'is_default': str(item.get('uuid') or '') == default_uuid,
+        }
+
+    async def list_models(self, *, session_id: str = '') -> dict[str, Any]:
+        """List usable models for the chat page without any provider secret."""
+
+        execution = await self._execution_context()
+        service = getattr(self.ap, 'llm_model_service', None)
+        if service is None:
+            return {'models': [], 'default_model_uuid': '', 'session_model_uuid': ''}
+        context = await self._request_context(workspace_uuid=execution.workspace_uuid)
+        rows = await service.get_llm_models(context, include_secret=False)
+        default_uuid = str(await service.get_default_model(context) or '')
+        session_model = ''
+        if session_id:
+            conversation = await self.conversations.get(execution.workspace_uuid, session_id)
+            if conversation is not None:
+                session_model = str(conversation.get('model_uuid') or '')
+        return {
+            'models': [self._public_model(row, default_uuid=default_uuid) for row in rows],
+            'default_model_uuid': default_uuid,
+            'session_model_uuid': session_model,
+        }
+
+    async def apply_session_model(
+        self,
+        workspace_uuid: str,
+        conversation: dict[str, Any],
+        model_uuid: str,
+    ) -> dict[str, Any]:
+        """Persist a per-conversation model selection (never a role/system change)."""
+
+        value = str(model_uuid or '').strip()
+        service = getattr(self.ap, 'llm_model_service', None)
+        if service is None:
+            raise ProductChatError('模型服务不可用')
+        context = await self._request_context(workspace_uuid=workspace_uuid)
+        if value and await service.get_llm_model(context, value) is None:
+            raise ProductChatError('所选模型不存在')
+        updated = await self.conversations.update(
+            workspace_uuid, str(conversation['uuid']), model_uuid=value
+        )
+        return updated if isinstance(updated, dict) else conversation
+
+    async def set_session_model(self, session_id: str, model_uuid: str | None) -> dict[str, Any]:
+        execution = await self._execution_context()
+        conversation = await self.conversations.get(execution.workspace_uuid, session_id)
+        if conversation is None:
+            raise ProductConversationError('会话不存在')
+        return await self.apply_session_model(
+            execution.workspace_uuid, conversation, str(model_uuid or '')
+        )
+
     # ------------------------------------------------------------------ 主事件流
     async def stream_events(
         self,
@@ -668,6 +731,7 @@ class ProductWebChatService:
         source: str = 'web',
         profile: str = '',
         materials: list[dict[str, Any]] | None = None,
+        model_uuid: str = '',
         writing_model_uuid: str = '',
         retrieval: bool = True,
     ) -> AsyncIterator[dict[str, Any]]:
@@ -698,6 +762,11 @@ class ProductWebChatService:
                 title=conversation.get('title') if conversation.get('title') != '新对话' else stripped[:30],
             )
 
+        if str(model_uuid or '').strip():
+            await self.apply_session_model(
+                execution.workspace_uuid, conversation, str(model_uuid).strip()
+            )
+            conversation = await self.conversations.get(execution.workspace_uuid, conversation['uuid']) or conversation
         yield _event('session', session_id=conversation['uuid'], conversation=conversation)
         yield _event(
             'route',
@@ -751,6 +820,7 @@ class ProductWebChatService:
                     'text': text,
                     'conversation': conversation,
                     'attachments': attachments,
+                    'model_uuid': str(conversation.get('model_uuid') or ''),
                     'prompt_extra': skill_context.get('text') or '',
                     'skill_catalog': skill_context.get('catalog') or None,
                 }
@@ -1135,6 +1205,8 @@ class ProductWebChatService:
         if artifact_ids:
             payload['artifact_ids'] = artifact_ids
         extra: dict[str, Any] = {'prompt_extra': request_data.get('prompt_extra') or ''}
+        if request_data.get('model_uuid'):
+            extra['model_uuid'] = str(request_data['model_uuid'])
         if request_data.get('skill_catalog'):
             extra['skill_catalog'] = request_data['skill_catalog']
         try:
@@ -1242,6 +1314,7 @@ class ProductWebChatService:
                         source=str(body.get('source') or 'web'),
                         profile=str(body.get('profile') or ''),
                         materials=materials,
+                        model_uuid=str(body.get('model_uuid') or ''),
                         writing_model_uuid=str(body.get('writing_model_uuid') or ''),
                         retrieval=bool(retrieval),
                     ):
@@ -1265,6 +1338,36 @@ class ProductWebChatService:
             # default 60-second whole-response timeout.
             response.timeout = None
             return response
+
+        @app.get('/api/chat/models')
+        async def chat_models_get():
+            try:
+                payload = await self.list_models(
+                    session_id=str(request.args.get('session_id') or '').strip()
+                )
+            except Exception as exc:  # noqa: BLE001
+                logger.warning('读取模型列表失败：%s', exc)
+                return jsonify({'ok': False, 'error': 'models_unavailable', 'message': '模型列表暂不可用'}), 503
+            return jsonify({'ok': True, **payload})
+
+        @app.post('/api/chat/models')
+        async def chat_models_post():
+            body = await request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return jsonify({'ok': False, 'error': '请求体必须是对象'}), 400
+            session_id = str(body.get('session_id') or '').strip()
+            if not session_id:
+                return jsonify({'ok': False, 'error': '缺少 session_id'}), 400
+            try:
+                session = await self.set_session_model(session_id, str(body.get('model_uuid') or ''))
+            except ProductConversationError as exc:
+                return jsonify({'ok': False, 'error': str(exc)}), 404
+            except ProductChatError as exc:
+                return jsonify({'ok': False, 'error': str(exc)}), 400
+            except Exception as exc:  # noqa: BLE001
+                logger.warning('保存会话模型失败：%s', exc)
+                return jsonify({'ok': False, 'error': 'model_selection_failed', 'message': '会话模型保存失败'}), 500
+            return jsonify({'ok': True, 'session': session})
 
         self.writing.register_routes(app)
 

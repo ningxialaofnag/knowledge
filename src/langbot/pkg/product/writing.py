@@ -1181,6 +1181,46 @@ def _event(type_: str, **fields: Any) -> dict[str, Any]:
     return event
 
 
+def _node_model_uuid(node: dict[str, Any]) -> str:
+    """Return the node's configured primary model UUID (for execution logs)."""
+
+    config = node.get('config') if isinstance(node.get('config'), dict) else {}
+    agent = config.get('agent') if isinstance(config.get('agent'), dict) else {}
+    runner_id = str((agent.get('runner') or {}).get('id') or '')
+    values = (agent.get('runner_config') or {}).get(runner_id) if runner_id else None
+    if not isinstance(values, dict):
+        return ''
+    selection = values.get('model')
+    if isinstance(selection, dict):
+        selection = selection.get('primary')
+    return str(selection or '')
+
+
+def _role_progress_payload(event: dict[str, Any], node: dict[str, Any]) -> dict[str, Any] | None:
+    """Build the role progress event, including the configured model UUID."""
+
+    state = str(event.get('state') or '')
+    role, label, round_no = _stage_label(node)
+    if role in ('', 'start') or state not in ('started', 'completed', 'failed'):
+        return None
+    payload: dict[str, Any] = {
+        'role': role,
+        'label': label,
+        'state': state,
+        'node_id': str(event.get('node_id') or ''),
+    }
+    node_model = _node_model_uuid(node)
+    if node_model:
+        payload['model_uuid'] = node_model
+    if round_no is not None:
+        payload['round'] = round_no
+    if event.get('elapsed_ms') is not None:
+        payload['elapsed_ms'] = event['elapsed_ms']
+    if event.get('error'):
+        payload['error'] = str(event['error'])[:300]
+    return payload
+
+
 def _stage_label(node: dict[str, Any]) -> tuple[str, str, int | None]:
     config = node.get('config') if isinstance(node.get('config'), dict) else {}
     role = str(config.get('role') or '')
@@ -1277,6 +1317,25 @@ class ProductWritingService:
             )
             self._workflow_uuid = str(workflow_uuid)
             return self._workflow_uuid
+
+    async def apply_default_model_to_unset_roles(self, model_uuid: str = '') -> bool:
+        """Fill empty role selectors with the chosen/workspace default model.
+
+        Existing per-role models are preserved; this is never a role override.
+        """
+
+        workflow_uuid, stored = await self._stored_workflow()
+        graph = copy.deepcopy(stored.get('graph') or {})
+        validate_writing_skeleton(graph)
+        chosen = str(model_uuid or '').strip() or await self._default_model()
+        if not chosen:
+            return False
+        if not self._set_role_models(graph, chosen):
+            return False
+        await self.ap.workflow_service.update_workflow(
+            await self._request_context(), workflow_uuid, {'graph': graph}
+        )
+        return True
 
     async def _stored_workflow(self) -> tuple[str, dict[str, Any]]:
         workflow_uuid = await self.ensure_workflow()
@@ -2175,24 +2234,10 @@ class ProductWritingService:
         async def on_step(event: dict[str, Any]) -> None:
             if not isinstance(event, dict):
                 return
-            state = str(event.get('state') or '')
             node_id = str(event.get('node_id') or '')
-            node = step_meta.get(node_id) or {}
-            role, label, round_no = _stage_label(node)
-            if role in ('', 'start') or state not in ('started', 'completed', 'failed'):
+            payload = _role_progress_payload(event, step_meta.get(node_id) or {})
+            if payload is None:
                 return
-            payload: dict[str, Any] = {
-                'role': role,
-                'label': label,
-                'state': state,
-                'node_id': node_id,
-            }
-            if round_no is not None:
-                payload['round'] = round_no
-            if event.get('elapsed_ms') is not None:
-                payload['elapsed_ms'] = event['elapsed_ms']
-            if event.get('error'):
-                payload['error'] = str(event['error'])[:300]
             await emit(_event('role_progress', **payload))
 
         async def on_reply(chain, quote_origin=False) -> str | None:
