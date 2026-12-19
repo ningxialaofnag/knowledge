@@ -43,3 +43,25 @@ def test_registry_has_all_26_tools_and_schemas():
     # 每个工具的参数都是可序列化的 JSON Schema 对象。
     import json
     json.dumps(schemas, ensure_ascii=False)
+
+
+def test_wiki_engine_lazy_onnx_import_uses_kb_core(monkeypatch):
+    """抽取后函数内的 embed_onnx 延迟导入必须落到 kb_core.embedding。
+
+    这个分支只在「没有 torch / 配置 onnx 查询编码器 / 查询时报错回退」时才走，
+    模块级 import 检查发现不了，所以用假编码器真正触发 get_model()。
+    """
+    from kb_core import embedding, wiki_engine
+
+    class FakeOnnxEncoder:
+        def __init__(self, model_dir, onnx_path, threads=4):
+            self.args = (model_dir, onnx_path, threads)
+
+    monkeypatch.setattr(embedding, "OnnxEncoder", FakeOnnxEncoder)
+    monkeypatch.setenv("RAG_QUERY_ENCODER", "onnx")
+    monkeypatch.setattr(wiki_engine, "_model", None)
+    try:
+        model = wiki_engine.get_model()
+        assert isinstance(model, FakeOnnxEncoder)
+    finally:
+        monkeypatch.setattr(wiki_engine, "_model", None)

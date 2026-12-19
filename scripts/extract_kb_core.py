@@ -74,6 +74,10 @@ IMPORT_REWRITES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^import wiki_engine(?: as (\w+))?\b"),
      lambda m: "from kb_core import wiki_engine as " + (m.group(1) or "wiki_engine")),
     (re.compile(r"^import bm25_fast\b"), "from kb_core import bm25 as bm25_fast"),
+    # 旧 embed_onnx.py 在新仓库改名为 kb_core.embedding；函数内的延迟导入也要改。
+    (re.compile(r"^from embed_onnx import (.+)$"), r"from kb_core.embedding import \1"),
+    (re.compile(r"^import embed_onnx(?: as (\w+))?\b"),
+     lambda m: "from kb_core import embedding" + (f" as {m.group(1)}" if m.group(1) else "")),
     (re.compile(r"^import workflow_config(?: as (\w+))?\b"),
      lambda m: "from kb_core import workflow_config as " + (m.group(1) or "workflow_config")),
     (re.compile(r"^import insights\b"), "from kb_core import stats"),

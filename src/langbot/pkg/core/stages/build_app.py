@@ -61,6 +61,7 @@ from ...cloud.model_catalog import CloudModelCatalogSyncService
 from ...api.http.context import ExecutionContext, PrincipalContext, PrincipalType
 from ...api.application import ApplicationAPI
 from ...api.http.authz import WorkspaceRequiredError
+from ...product import knowledge as product_knowledge
 
 
 @stage.stage_class('BuildAppStage')
@@ -74,6 +75,12 @@ class BuildAppStage(stage.BootingStage):
         def lap(name: str) -> None:
             if timer is not None:
                 timer.lap(name)
+
+        # 产品知识内核先于 LangBot 服务构造完成初始化：主核心是同进程用户，
+        # ap.kb 提供检索/问答/统计的线程化入口；第 6 步原生 Runner 也复用这里。
+        if getattr(ap, 'kb', None) is None:
+            ap.kb = product_knowledge.build_knowledge_service()
+            lap('product_knowledge')
 
         # Multi-Workspace mode is selected only by an installed closed
         # bootstrap that returns a verified Manifest receipt. Mutable values

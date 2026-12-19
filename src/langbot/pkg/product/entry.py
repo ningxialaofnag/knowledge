@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 
-from .app import create_app
 from .settings import load_settings
 from .version import PRODUCT_NAME, PRODUCT_VERSION
 
@@ -21,6 +20,10 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     settings = load_settings(profile=args.profile, host=args.host, port=args.port)
     settings.ensure_directories()
+    settings.apply_to_env()
+    # kb_core 首次 import 时读取 KB_* 环境变量，因此必须在导入 app 之前设置环境。
+    from .app import create_app
+
     app = create_app(settings)
     print(
         f"{PRODUCT_NAME} {PRODUCT_VERSION} 启动：http://{settings.host}:{settings.port} "

@@ -18,5 +18,7 @@ fi
   tests tools main.py
 "${UV}" run --frozen ruff check src/langbot/pkg/product src/kb_core gateway \
   tests tools
+"${UV}" run --frozen python tools/check_no_flask.py
+"${UV}" run --frozen python tools/check_no_cloud.py
 "${UV}" run --frozen pytest tests/product tests/native_agent -q
 "${UV}" run --frozen pytest tests/kb_core tests/legacy -q

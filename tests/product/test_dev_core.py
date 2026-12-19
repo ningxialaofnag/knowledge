@@ -37,6 +37,7 @@ async def test_healthz(app):
     assert data["status"] == "ok"
     assert data["service"] == "kb-next"
     assert data["version"] == PRODUCT_VERSION
+    assert data["knowledge_ready"] is True
 
 
 async def test_health_alias(app):
@@ -61,6 +62,8 @@ async def test_version_and_about(app):
     assert about["license"] == "MIT"
     assert about["third_party"][0]["name"] == "LangBot"
     assert about["third_party"][0]["license"] == "Apache-2.0"
+    for path in ("/api/search", "/api/search/stats", "/api/get", "/api/ask", "/api/knowledge/stats"):
+        assert path in about["endpoints"]
 
 
 async def test_product_status(app):
@@ -68,8 +71,10 @@ async def test_product_status(app):
     data = await response.get_json()
     assert response.status_code == 200
     assert data["edition"] == "kb-next"
-    assert data["stage"] == "step-2-minimal-core"
+    assert data["stage"] == "step-4-knowledge-service"
     assert data["storage"]["data_roots_configured"] is True
+    assert data["capabilities"]["knowledge"] is True
+    assert data["knowledge"]["ready"] is True
 
 
 async def test_admin_old_api_and_mcp_are_not_mounted(app):

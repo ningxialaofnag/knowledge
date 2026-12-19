@@ -1,0 +1,16 @@
+=== 2026-12-19 16:08:44 CST 旧系统收尾状态 ===
+-- 8765 /api/health --
+{"chunks":107122,"copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","docs":5818,"edges":163122,"index_sources":10356,"mobile":"","nodes":31612,"owner":"\u65b9\u5fd7\u5b81","rss_mb":2050,"service":"rag-stack","stats_age_s":3.6,"status":"ok","time":"2026-12-19 16:08:44","uptime_s":18734.0,"version":"0.0.109","wechat":""}
+
+-- 8766 /health --
+{"backend":"lancedb","chunks":107122,"model":"bge-small-zh-v1.5","sources":10356,"status":"ok"}
+
+-- systemd --
+active active active 
+-- old repo --
+cf97146 第 2 步 V1+G1 通过：kb-next 仓库、最小核心与网关
+-- listeners --
+LISTEN 0      128                0.0.0.0:8765       0.0.0.0:*    users:(("python",pid=3618346,fd=5))                                                                                                                                                                                                     
+LISTEN 0      128                0.0.0.0:8766       0.0.0.0:*    users:(("python",pid=3892897,fd=12))                                                                                                                                                                                                    
+-- kb-next test process --
+none

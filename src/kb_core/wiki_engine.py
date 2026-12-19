@@ -44,7 +44,7 @@ def get_model():
                 backend = (os.environ.get('RAG_QUERY_ENCODER') or 'torch').strip().lower()
                 if backend != 'torch':
                     try:
-                        from embed_onnx import OnnxEncoder
+                        from kb_core.embedding import OnnxEncoder
                         _model = OnnxEncoder(config.KB_MODEL_PATH, config.KB_ONNX_MODEL_PATH,
                                              threads=2)
                         ru.log.info('查询编码器: ONNX (device=%s)', os.environ.get(
@@ -58,7 +58,7 @@ def get_model():
                     # 没装 torch 的机器（macOS 桌面版）没有 ST 可回退，
                     # ONNX 是唯一路径；这里再试一次以免把「缺依赖」报成「模型坏了」。
                     ru.log.warning('没有 sentence-transformers，改用 ONNX 查询编码器: %s', e)
-                    from embed_onnx import OnnxEncoder
+                    from kb_core.embedding import OnnxEncoder
                     _model = OnnxEncoder(config.KB_MODEL_PATH, config.KB_ONNX_MODEL_PATH,
                                          threads=2)
                     return _model

@@ -28,7 +28,7 @@ dependencies = [
     "rank-bm25>=0.2.2",
     "reportlab>=4.2",
     "scipy>=1.13",
-    "tokenizers>=0.20",
+    "tokenizers>=0.20,<1.0",
 ]
 
 [project.scripts]

@@ -46,6 +46,22 @@ class ProductSettings:
         ):
             path.mkdir(parents=True, exist_ok=True)
 
+    def apply_to_env(self) -> dict[str, str]:
+        """把产品设置投影到 kb_core 读取的环境变量。
+
+        ``kb_core.config`` 在首次 import 时按环境变量计算路径，所以产品入口必须在
+        导入产品 app / kb_core 之前调用本方法。模型路径（KB_MODEL_PATH/KB_ONNX_MODEL）
+        不由这里覆盖：第 4 步真实检索可由调用方把模型指向只读的旧仓库模型目录。
+        """
+        values = {
+            "KB_ROOT": str(self.kb_root),
+            "KB_DATA_DIR": str(self.kb_data_dir),
+            "KB_SOURCES_DIR": str(self.kb_sources_dir),
+            "KB_OUTPUT_DIR": str(self.kb_output_dir),
+        }
+        os.environ.update(values)
+        return values
+
     def validate(self) -> None:
         if self.profile not in PROFILES:
             raise ValueError(f"KB_PROFILE 必须是 {', '.join(PROFILES)} 之一：{self.profile}")

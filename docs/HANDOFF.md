@@ -1,35 +1,63 @@
 # 知识中枢 · kb-next 交接单
 
-更新时间：**2026-12-19 15:58**（产品版本 0.1.0-dev.1）
+更新时间：**2026-12-19 16:09**（产品版本 0.1.0-dev.1）
 
 ## 当前状态
 
-- **第 3 步 V3 通过**：`kb_core` 已从旧 `rag-stack` 抽离，纯知识内核无 Flask/Quart/LangBot（68 个 `.py`，其中 54 个为映射生成文件）；26 个内置工具注册齐全。
-- V3：`tests/kb_core tests/legacy` **50 passed**；`tools/check_no_flask.py` 扫描 68 个文件 **0 违规**；`./scripts/check.sh` 全绿（product/native 16 + kb_core/legacy 50）。
-- 第 2 步仍成立：`kb-next` 可启动；LangBot v4.12.3 源/SDK/LocalAgent/许可已导入；`/admin`、`/api/v1/knowledge*`、`/mcp` 仍未挂载。
-- 旧 `rag-stack` 0.0.109 仍在生产运行（`/api/health status=ok`）；本步未改旧业务代码/数据/服务/入口，未打 fpk，未推镜像。
+- **第 4 步通过（知识同进程 + 线程化）**：产品核心启动即初始化 `kb_core`；
+  `app.kb` 提供 `search()/answer()/stats()`，同步重活走有界线程池（默认 4）。
+  检索、问答、统计、取原文直接读本地 LanceDB / BM25 / 图谱，不启 8766、不调 `/mcp`。
+- 实测：`kb-api.service` 停掉、8766 无监听时，产品 `/api/search`、`/api/ask`、
+  `/api/search/stats` 仍 200；冒烟拦截 `socket.socket.connect`，本地
+  8765/8766 自调用 **0 次**。
+- 回归：`./scripts/check.sh` 全绿 —— product/native **31 passed**、kb_core/legacy
+  **51 passed**、ruff 全绿、`check_no_flask` 69 文件 0 违规、`check_no_cloud`
+  77 个产品面文件 0 违规。
+- 真查询（旧数据根副本，107122 块）：`网络安全等级保护` 返回 5 条，来源/片段可读，
+  `/api/get` 取到 1200 字；`/api/ask` 因模型端口尚未注入走抽取式降级（第 13 步接模型）。
+- 旧 `rag-stack` 0.0.109 仍在生产运行（8765 `status=ok`、8766 `health ok`、
+  kb-app/kb-api/kb-gw 均 active）；旧仓库 `cf97146`、工作区干净；本步未改旧业务
+  代码/数据/服务/入口，未打 fpk，未推镜像。
 
-## 本步交付（第 3 步）
+## 本步交付（第 4 步）
 
 | 项 | 结果 |
 |---|---|
-| 抽取范围 | 检索（hybrid_search/BM25/embedding/wiki_engine）、问答、统计、写作门禁/规格/路由/修订/打包、资料、Skills、Profile、Delivery、知识读取、26 个工具 |
-| 入口/适配 | `kb_core/config.py`（`CODE_ROOT`/`KB_ROOT`/`KB_DATA_ROOT`/`KB_OUTPUT_ROOT` 分离）、`model_port.py`（注入式同步模型端口）、`stats.py`、`ingest.py`、`workflow_config.py`（只读旧 ask 配置） |
-| 模型端口 | `llm_client.*` 调用点全部改到 `kb_core.model_port.*`；不再读旧 `models.json`、不 import `model_manager`/`config_manager` |
-| 资料归口 | `materials.add_file` 只接收 `artifact_id` + 解析文本，不复制上传文件字节；缺少 `artifact_id` 直接拒绝（旧 bytes 入口已移除） |
-| Codemod | `scripts/extract_kb_core.py` 可重复执行；自动改导入/`config` 属性/路径/模型端口，末尾跑 `ruff --fix` |
-| 边界扫描 | `tools/check_no_flask.py`：AST 查 Flask/Quart/LangBot/旧模型管理器导入，另查 8765/8766/`/mcp` 自调用字符串 |
-| V3 | `docs/evidence/step-3/v3.txt`：50 passed；`boundary.txt`：68 文件 0 违规；`tools.txt`：26 个工具名；`check-sh.txt`：V1 全绿 |
-| 旧版 | `docs/evidence/step-3/old-state.txt`：0.0.109 `status=ok`，旧仓库 `cf97146`、工作区干净 |
+| 产品知识服务 | `src/langbot/pkg/product/knowledge.py`：`KnowledgeService` + 有界 `ThreadPoolExecutor`；`search_ex/search/get/answer/search_stats/stats`；`aclose()` 先停池再释放 kb_core 资源 |
+| 产品 API | `app.py` 新增 `/api/search`、`/api/search/stats`、`/api/get`、`/api/ask`、`/api/knowledge/stats`；`capabilities.knowledge=true`；`knowledge_ready` 进健康检查 |
+| 同进程接线 | `BuildAppStage` 早于 LangBot 服务创建 `ap.kb`；`Application.shutdown()` 关闭；最小产品入口 `entry.py` 先 `settings.apply_to_env()` 再导入 app |
+| 环境投影 | `ProductSettings.apply_to_env()` 写入 `KB_ROOT/KB_DATA_DIR/KB_SOURCES_DIR/KB_OUTPUT_DIR`；模型路径留给调用方（第 4 步只读复用旧 `rag-stack/models/`） |
+| 资源释放 | `src/kb_core/resources.py`：退出时丢 BM25 内存索引、查询缓存、查询编码器引用与当前线程 LanceDB 连接 |
+| 边界扫描 | `tools/check_no_flask.py`、`tools/check_no_cloud.py`；均加入 `scripts/check.sh` |
+| 测试 | `tests/product/test_knowledge_service.py`（线程池/上限/关闭/无自调用）、`test_knowledge_api.py`（5 条 API 合同与错误口径）、kb_core 新增 ONNX 延迟导入回归 |
+| 冒烟 | `tools/smoke_step4_knowledge.py`：真数据 root、直接 `app.kb.*` + HTTP、socket 自调用拦截 |
+| 证据 | `docs/evidence/step-4/`：`STEP4.md`、`check.txt`、`smoke.json`、`core-http.txt`、`8766-stopped.txt`、`old-state.txt` |
+
+## 本步实测修掉的缺陷
+
+- **S-183**：`kb_core/wiki_engine.py` 函数内延迟导入仍是 `from embed_onnx import OnnxEncoder`；
+  抽取脚本加延迟导入重写并重跑，新增假编码器回归测试。
+- **S-184**：`tokenizers` 被解析到 1.0.0，API 移除 `enable_truncation/encode_batch`，真查询报错；
+  已在 `pyproject.toml` 钉 `tokenizers>=0.20,<1.0`，`uv.lock` 锁到 0.23.3，真查询恢复。
+  全局台账见 `rag-stack/docs/ISSUES.md`。
 
 ## 当前已知 / 偏差
 
-- 旧后台解析/向量化 worker 不在第 3 步迁移范围（手册 5.3/10.0）；`kb_ingest` 只写入知识收件箱并登记待入库，工具回执如实说明 worker 尚未迁入。第 4/5 步接产品后台任务时再补。
-- 11 个内置 Skill、用户 Skill、8 套模板、规则与写 profile 的原文件迁移属于第 9 步；本步只建立读取接口与 `builtin/` 目标路径（`skill_list`/`doc_template_*` 在未迁文件前为空）。
-- 旧嵌入模型文件（`rag-stack/models/`）未复制进 kb-next。第 4 步做真实检索联调前，把 `KB_MODEL_PATH`/`KB_ONNX_MODEL` 指向实际模型目录；旧仓库模型可先只读复用，索引不迁移/不重算。
-- 外部采集库 `extlib` 不在第 3 步清单；`writing.route` 在 extlib 不存在时按旧逻辑降级为仅内部库，不编造。
-- 旧 `/api/v1/*`、`/mcp` 仍只是"未挂载"，不是已清退；第 10/11 步在替代能力验证后再删除 LangBot 自带实现。
+- `kb_core.model_port` 仍为空；`/api/ask` 的 `mode=extractive` 是诚实降级，不是 LLM 综合。
+  第 13 步注入 LangBot 模型桥后恢复。
+- 第 4 步 `/api/ask` 只做知识问答；写作分流、资料提供区、`/api/ask_result` 在第 7 步接入。
+- `BuildAppStage` 的 `ap.kb` 要等第 6 步产品入口切换到 LangBot boot 才实际执行；
+  当前 `main.py` 仍是最小 Quart 核心。
+- 真实检索使用旧数据根副本 `kb-next-dev/step-4-kb-root`；旧 `rag-stack/data` 未改。
+  嵌入模型仍只读复用旧仓库 `models/`，未复制进 kb-next。
+- 旧后台解析/向量化 worker 仍未迁入（第 3 步起登记）；`kb_ingest` 只落收件箱，
+  回执如实说明 worker 未迁。
+- 第 9 步的 11 个内置 Skill/8 套模板/规则/写 profile 原文件仍未迁；`skill_list`/
+  `doc_template_*` 在文件未到前为空。`extlib` 仍不在清单，`writing.route` 降级为仅内部库。
+- 旧 `/api/v1/*`、`/mcp` 仍只是未挂载，不是已清退；第 10/11 步在替代能力验证后删除。
+- `check_no_cloud.py` 第 4 步只扫描产品面；第 12 步扩展到整棵导入图、管理端、云模型与市场入口。
 
 ## 下一步
 
-**第 4 步**：`kb_core` 同进程初始化；`KnowledgeService` 线程化（统一 `asyncio.to_thread`/有界池）；检索、问答、统计不启 8766 或 MCP；停 8766 后仍可用；补无 8765/8766 自调用断言。详细验收以 `docs/施工计划-第二步智能体改版.md` 与手册 v1.2 第 5 章为准。
+**第 5 步**：接入 26 个 Host 工具；schema/结果/错误/进度口径统一；文件产物登记。
+验收以 `docs/施工计划-第二步智能体改版.md` 与手册 v1.2 附录 A 为准。

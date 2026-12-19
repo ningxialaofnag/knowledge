@@ -103,6 +103,9 @@ class Application:
     rag_mgr: rag_mgr.RAGManager = None
     rag_runtime_service: RAGRuntimeService = None
 
+    # 产品同进程知识服务（kb_core）；与上面 LangBot 自带的 rag_mgr 不是一回事。
+    kb: object | None = None
+
     # TODO move to pipeline
     tool_mgr: llm_tool_mgr.ToolManager = None
     box_service: box_service_module.BoxService = None
@@ -883,6 +886,9 @@ class Application:
 
             if self.task_mgr is not None:
                 self.task_mgr.cancel_by_scope(core_entities.LifecycleControlScope.APPLICATION)
+            if getattr(self, 'kb', None) is not None:
+                with contextlib.suppress(Exception):
+                    await self.kb.aclose()
             plugin_runtime_task = getattr(self, '_plugin_runtime_initialization_task', None)
             if plugin_runtime_task is not None and not plugin_runtime_task.done():
                 plugin_runtime_task.cancel()
