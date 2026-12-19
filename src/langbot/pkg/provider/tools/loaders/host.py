@@ -342,7 +342,9 @@ class HostToolLoader(loader.ToolLoader):
         registered = False
         for path in paths:
             try:
-                ref = service.put_path(path, conversation_id=conversation_id, role='output')
+                ref = service.put_path(
+                    path, conversation_id=conversation_id, role='output', persist=True
+                )
             except Exception as e:  # noqa: BLE001 登记失败只记日志，不改变工具结果
                 self._log('warning', f'Host tool {tool_name} failed to register {path}: {e}')
                 continue

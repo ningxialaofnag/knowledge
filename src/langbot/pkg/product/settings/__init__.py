@@ -33,6 +33,7 @@ class ProductSettings:
     kb_data_dir: Path
     kb_sources_dir: Path
     kb_output_dir: Path
+    kb_materials_dir: Path
     langbot_data_root: Path
     repo_root: Path
 
@@ -42,6 +43,7 @@ class ProductSettings:
             self.kb_data_dir,
             self.kb_sources_dir,
             self.kb_output_dir,
+            self.kb_materials_dir,
             self.langbot_data_root,
         ):
             path.mkdir(parents=True, exist_ok=True)
@@ -58,6 +60,7 @@ class ProductSettings:
             "KB_DATA_DIR": str(self.kb_data_dir),
             "KB_SOURCES_DIR": str(self.kb_sources_dir),
             "KB_OUTPUT_DIR": str(self.kb_output_dir),
+            "KB_MATERIALS_DIR": str(self.kb_materials_dir),
         }
         os.environ.update(values)
         return values
@@ -69,7 +72,13 @@ class ProductSettings:
             raise ValueError(f"PRODUCT_PORT 越界：{self.port}")
         if self.profile != "prod":
             production_data = Path("/vol2/@appdata/trim.knowledgehub/rag-stack/data")
-            dev_roots = (self.kb_root, self.kb_data_dir, self.kb_sources_dir, self.langbot_data_root)
+            dev_roots = (
+                self.kb_root,
+                self.kb_data_dir,
+                self.kb_sources_dir,
+                self.langbot_data_root,
+                self.kb_materials_dir,
+            )
             for path in dev_roots:
                 if path.resolve() == production_data or production_data.resolve() in path.resolve().parents:
                     raise ValueError(f"{self.profile} 模式禁止把数据根指向生产数据：{path}")
@@ -131,6 +140,9 @@ def load_settings(
         kb_data_dir=kb_data_dir,
         kb_sources_dir=kb_sources_dir,
         kb_output_dir=Path(_env(env, "KB_OUTPUT_DIR", default_output)).expanduser(),
+        kb_materials_dir=Path(
+            _env(env, "KB_MATERIALS_DIR", str(langbot_data_root / "materials"))
+        ).expanduser(),
         langbot_data_root=langbot_data_root,
         repo_root=repo_root(),
     )
@@ -142,4 +154,3 @@ def with_overrides(settings: ProductSettings, **changes) -> ProductSettings:
     updated = replace(settings, **changes)
     updated.validate()
     return updated
-

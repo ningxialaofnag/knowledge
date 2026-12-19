@@ -78,6 +78,8 @@ class ProductConversationStore:
             'archived': bool(row.archived),
             'created_at': _iso(row.created_at),
             'updated_at': _iso(row.updated_at),
+            # 旧 /api/chat/sessions 契约字段；新页面仍可用 updated_at。
+            'updated': _iso(row.updated_at),
             'meta': meta,
         }
 
@@ -301,6 +303,16 @@ class ProductConversationStore:
                     attachment_refs = json.loads(row.attachment_refs_json)
                 except json.JSONDecodeError:
                     attachment_refs = None
+            full = content_json if isinstance(content_json, dict) else {}
+            tool_calls = full.get('tool_calls')
+            if tool_calls is None:
+                tool_calls = full.get('toolCalls')
+            created_iso = _iso(row.created_at)
+            created_epoch = (
+                int(row.created_at.replace(tzinfo=datetime.timezone.utc).timestamp())
+                if row.created_at
+                else None
+            )
             out.append(
                 {
                     'id': row.transcript_id,
@@ -312,7 +324,12 @@ class ProductConversationStore:
                     'attachments': attachment_refs or [],
                     'run_id': row.run_id,
                     'runner_id': row.runner_id,
-                    'created_at': _iso(row.created_at),
+                    'created_at': created_iso,
+                    # 旧前端契约：created_at 为 epoch 秒，另给 ISO 字段。
+                    'created': created_epoch,
+                    'tokens': full.get('tokens'),
+                    'tool_calls': tool_calls,
+                    'tool_call_id': full.get('tool_call_id') or full.get('toolCallId'),
                 }
             )
         return out

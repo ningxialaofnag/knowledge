@@ -40,6 +40,9 @@ KB_VAULT_DIR = _env("KB_VAULT_DIR", "RAG_VAULT_DIR",
                     default=os.path.join(KB_DATA_ROOT, "wiki"))
 KB_AGENT_HOME = _env("KB_AGENT_HOME", "RAG_AGENT_HOME",
                      default=os.path.join(KB_DATA_ROOT, "agent"))
+# 会话资料索引根。第 14 步起新产品使用 data/product/materials；未设置时沿用
+# 旧口径 KB_DATA_ROOT/agent_materials，保证旧调用与回归测试兼容。
+KB_MATERIALS_DIR = _env("KB_MATERIALS_DIR", default=os.path.join(KB_DATA_ROOT, "agent_materials"))
 
 KB_MODEL_PATH = _env(
     "KB_MODEL_PATH", "RAG_MODEL_PATH",

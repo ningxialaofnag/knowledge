@@ -22,7 +22,7 @@ import time
 from kb_core import config
 from kb_core import rag_utils as ru
 
-BASE_DIR = os.path.join(config.KB_DATA_ROOT, 'agent_materials')
+BASE_DIR = config.KB_MATERIALS_DIR
 MAX_ARCHIVE = 500                              # 档案最多留 500 份，超了淘汰最老的
 SKIP_ARCHIVE_PREFIXES = ('test', 'apitest', 'uitest', 'uittest')   # 测试会话不进真实档案
 MAX_ITEMS = 20                 # 一个会话最多挂 20 份资料

@@ -105,13 +105,14 @@ class _FakeFileService:
         self.calls: list[dict] = []
         self.fail = fail
 
-    def put_path(self, path, *, conversation_id=None, role='output', mime_type=None):
+    def put_path(self, path, *, conversation_id=None, role='output', mime_type=None, persist=False):
         self.calls.append(
             {
                 'path': str(path),
                 'conversation_id': conversation_id,
                 'role': role,
                 'mime_type': mime_type,
+                'persist': persist,
             }
         )
         if self.fail:

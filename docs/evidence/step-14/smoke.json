@@ -1,0 +1,185 @@
+{
+  "checks": {
+    "models_migration_ok": true,
+    "sessions_source_counts": true,
+    "sessions_imported_counts": true,
+    "sessions_idempotent": true,
+    "sessions_missing_attachment_reported": true,
+    "materials_counts": true,
+    "materials_old_unchanged": true,
+    "materials_no_mismatch": true,
+    "check_migration_pass": true,
+    "file_service_ap_matches": true,
+    "materials_root_configured": true,
+    "legacy_sessions_api": true,
+    "legacy_history_readable": true,
+    "legacy_attachment_refs_imported": true,
+    "legacy_attachment_downloadable": true,
+    "legacy_stream_rejected": true,
+    "new_session_created": true,
+    "upload_ok": true,
+    "upload_bytes_persisted": true,
+    "upload_bytes_match": true,
+    "upload_download_match": true,
+    "upload_indexed_in_materials": true,
+    "upload_agent_artifact_created": true,
+    "chat_stream_ok": true,
+    "new_history_persisted": true,
+    "new_history_has_attachment": true,
+    "generate_tool_ok": true,
+    "generated_bytes_persisted": true,
+    "generated_downloadable": true,
+    "restart_history_persisted": true,
+    "restart_upload_downloadable": true,
+    "restart_generated_downloadable": true,
+    "restart_file_index_persisted": true,
+    "old_agent_data_unchanged": true,
+    "old_material_data_unchanged": true
+  },
+  "sessions_1": {
+    "source_counts": {
+      "sessions": 247,
+      "messages": 1577,
+      "attachments": 13,
+      "summaries": 32
+    },
+    "imported": {
+      "sessions_created": 247,
+      "messages_created": 1577,
+      "attachments": 6
+    },
+    "skipped": {
+      "sessions": 0,
+      "messages": 0
+    },
+    "product_counts": {
+      "legacy_conversations": 247,
+      "legacy_read_only": 247,
+      "legacy_messages": 1577
+    },
+    "source_changed_during_migration": false
+  },
+  "sessions_1_failures": [
+    {
+      "conversation_id": "adhoc",
+      "name": "冒烟测试.txt",
+      "reason": "attachment_missing"
+    }
+  ],
+  "materials_1": {
+    "items": {
+      "source": 7,
+      "new": 7,
+      "archive": 3,
+      "artifacts": 7
+    },
+    "old_unchanged": true,
+    "failures": [],
+    "mismatches": []
+  },
+  "v8": {
+    "ok": true,
+    "failures": [],
+    "checks": {
+      "sessions": {
+        "old_sessions": 247,
+        "old_messages": 1577,
+        "old_attachments": 13,
+        "product_legacy_conversations": 247,
+        "product_legacy_messages": 1577,
+        "mismatch_sessions": 0,
+        "mismatch_messages": 0,
+        "roles": {
+          "user": 492,
+          "assistant": 693,
+          "tool": 392
+        },
+        "legacy_summary_records_in_meta": 32,
+        "attachment_refs": 11,
+        "attachment_refs_missing": 0,
+        "attachment_artifacts_ok": 11,
+        "attachment_artifacts_failed": 0
+      },
+      "materials": {
+        "source_items": 7,
+        "migrated_items": 7,
+        "material_artifacts_ok": 7,
+        "old_directory_manifest": {
+          "files": 19,
+          "bytes": 4084,
+          "sha256": "ef24e9be514ad57c061c3ef8e125bab821ffe6918499fa5c3e4a1fde59fbcf74"
+        },
+        "old_directory_matches_report": true
+      }
+    },
+    "reports": {
+      "sessions": {
+        "source_counts": {
+          "attachments": 13,
+          "messages": 1577,
+          "sessions": 247,
+          "summaries": 32
+        },
+        "imported": {
+          "attachments": 4,
+          "messages_created": 0,
+          "sessions_created": 0
+        },
+        "skipped": {
+          "messages": 1577,
+          "sessions": 247
+        },
+        "product_counts": {
+          "legacy_conversations": 247,
+          "legacy_messages": 1577,
+          "legacy_read_only": 247
+        },
+        "failures": 1,
+        "source_changed_during_migration": false
+      },
+      "materials": {
+        "items": {
+          "archive": 3,
+          "artifacts": 7,
+          "new": 7,
+          "source": 7
+        },
+        "failures": 0,
+        "mismatches": 0,
+        "old_unchanged": true
+      }
+    }
+  },
+  "legacy_sessions_listed": 200,
+  "legacy_with_attachment": "s_f08b538009324716",
+  "upload_response": {
+    "status": 200,
+    "ok": true,
+    "attachment": {
+      "agent_artifact_id": "art_9a61c9daf2a4451185e03b909813286b",
+      "artifact_id": "art_89730b855ea947cf953285d485c9725e",
+      "id": "art_89730b855ea947cf953285d485c9725e",
+      "kind": "file",
+      "material_added": true,
+      "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "name": "上传验收.docx",
+      "sha256": "47de8aead4cb4dea1adfb604dfa6e27fdceef9759f5d8ac54ec9c83dbb18fa77",
+      "size": 36684
+    },
+    "material_id": "m953438281883"
+  },
+  "new_history": [
+    {
+      "role": "user",
+      "content": "只回复两个字：收到",
+      "attachments": 1
+    },
+    {
+      "role": "assistant",
+      "content": "已回复“收到”。",
+      "attachments": 0
+    }
+  ],
+  "generated_content": "已生成 Word 文档：/tmp/kb-next-step14-o8sndq0z/legacy/outputs/step14-generated_20261219_234907.docx\n标题：第14步生成验收｜章节：1 个｜大小：38 KB\n打开后如提示「更新域」，选「是」即可生成带页码的目录。",
+  "pass": true
+}

@@ -1907,6 +1907,7 @@ class ProductWritingService:
             path,
             conversation_id=case.get('conversation_id') or None,
             role='output',
+            persist=True,
         )
         suffix = Path(path).suffix.lstrip('.').lower()
         return {

@@ -17,11 +17,14 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import secrets
+import tempfile
 import time
 import uuid
 from pathlib import Path
 from typing import Any, AsyncIterator, Awaitable, Callable
+from urllib.parse import quote
 
 from quart import Response, jsonify, request
 
@@ -29,6 +32,7 @@ from ..api.authz import permissions_for_role
 from ..api.context import ExecutionContext, PrincipalContext, PrincipalType, RequestContext, WorkspaceContext
 from ..utils import constants
 from .conversations import ProductConversationError, ProductConversationStore
+from .files import ProductFileError, ProductFileService
 from .router import ProductRouter
 from .skills import ProductSkillPreloader, ProductSkillService
 from .writing import ProductWritingService
@@ -44,6 +48,8 @@ CHAT_PROMPT_PATH = Path(__file__).with_name('prompts') / 'chat_assistant.md'
 CHAT_DEFAULT_TOOL_EXCLUDE = {'doc_long_write'}
 DEFAULT_HISTORY_LIMIT = 200
 MAX_TEXT_LENGTH = 20_000
+MAX_UPLOAD_BYTES = 30 * 1024 * 1024
+IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'}
 SSE_HEADERS = {
     'Cache-Control': 'no-cache',
     'X-Accel-Buffering': 'no',
@@ -57,6 +63,26 @@ class ProductChatError(RuntimeError):
 
 def _utc_ms() -> int:
     return int(time.time() * 1000)
+
+
+def _extract_upload_text(data: bytes, ext: str) -> str:
+    """把上传字节写临时文件后复用 kb_core.materials 的解析逻辑。"""
+    from kb_core import config as kb_config
+    from kb_core import materials as kb_materials
+
+    # doc_read 只接受可读根内的路径；临时文件放在交付根下并立即清理。
+    base = kb_config.KB_OUTPUT_ROOT
+    os.makedirs(base, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(prefix='.kb-upload-', suffix=ext, dir=base)
+    try:
+        with os.fdopen(fd, 'wb') as handle:
+            handle.write(data)
+        return kb_materials.extract_text(temp_name, ext) or ''
+    finally:
+        try:
+            os.unlink(temp_name)
+        except OSError:
+            pass
 
 
 def _event(type_: str, **fields: Any) -> dict[str, Any]:
@@ -250,8 +276,22 @@ class ProductWebChatService:
         self.writing = ProductWritingService(ap, self)
         ap.product_writing = self.writing
         self.writing_runner = self.writing.run
+        self._file_service: ProductFileService | None = None
         # Filled by step 9: async callable(text) -> extra system prompt text.
         self.skill_provider: Callable[[str], Awaitable[str]] | None = None
+
+    def file_service(self) -> ProductFileService:
+        if self._file_service is None:
+            existing = getattr(self.ap, 'product_files', None)
+            if isinstance(existing, ProductFileService):
+                self._file_service = existing
+            else:
+                self._file_service = ProductFileService.from_env()
+                try:
+                    self.ap.product_files = self._file_service
+                except Exception:  # noqa: BLE001
+                    pass
+        return self._file_service
 
     # ------------------------------------------------------------------ 启动
     async def initialize(self) -> None:
@@ -721,6 +761,148 @@ class ProductWebChatService:
             execution.workspace_uuid, conversation, str(model_uuid or '')
         )
 
+    # ------------------------------------------------------------------ 上传与文件
+    @staticmethod
+    def _upload_kind(name: str) -> str:
+        ext = os.path.splitext(str(name or ''))[1].lower()
+        return 'image' if ext in IMAGE_EXTENSIONS else 'file'
+
+    async def _create_agent_artifact(self, name: str, data: bytes, mime_type: str) -> str:
+        """为 Agent 输入附件创建一个持久 Artifact；不可用时返回空串。
+
+        上传原文仍由 ProductFileService 保存；这里只让模型/工具能经 LangBot
+        输入附件通道读取同一份字节。>10MB 或内容存储不可用时退回资料上下文注入，
+        不影响资料区与下载。
+        """
+        if len(data) > 10 * 1024 * 1024:
+            return ''
+        artifact_service = getattr(self.ap, 'artifact_service', None)
+        if artifact_service is None:
+            return ''
+        try:
+            import sqlalchemy
+
+            from ..entity.persistence.artifact import Artifact
+
+            context = await self._request_context()
+            metadata = await artifact_service.create(
+                context, name, data, mime_type, ttl_seconds=604800
+            )
+            artifact_id = str((metadata or {}).get('id') or '')
+            if not artifact_id:
+                return ''
+            # create() 只允许最长 7 天 TTL；对话附件需要与产品库同寿命，
+            # 在同一持久化边界内把 expires_at 清空（字节已在 content_objects）。
+            async with self.ap.persistence_mgr.tenant_uow(context.workspace_uuid) as uow:
+                await uow.execute(
+                    sqlalchemy.update(Artifact)
+                    .where(
+                        Artifact.id == artifact_id,
+                        Artifact.workspace_uuid == context.workspace_uuid,
+                    )
+                    .values(expires_at=None)
+                )
+            return artifact_id
+        except Exception as exc:  # noqa: BLE001 - 附件通道失败不阻断资料区/下载
+            logger.warning('创建 Agent 输入附件失败（退回资料上下文）：%s', exc)
+            return ''
+
+    async def upload_attachment(
+        self,
+        *,
+        session_id: str | None = None,
+        filename: str = '',
+        data: bytes = b'',
+        mime_type: str = '',
+    ) -> dict[str, Any]:
+        """Web 上传：字节落 ProductFileService，文本进 materials，可下载。"""
+        from kb_core import materials as kb_materials
+
+        if not filename:
+            raise ProductChatError('没有文件')
+        if not data:
+            raise ProductChatError('文件是空的')
+        if len(data) > MAX_UPLOAD_BYTES:
+            raise ProductChatError(f'文件超过 {MAX_UPLOAD_BYTES // (1024 * 1024)}MB')
+        name = ProductFileService._safe_name(filename)
+        ext = os.path.splitext(name)[1].lower()
+        allowed = set(kb_materials.ALLOWED_EXT) | IMAGE_EXTENSIONS | {'.doc', '.ppt', '.xls'}
+        if ext not in allowed:
+            raise ProductChatError(f'不支持的文件类型 {ext or "（无扩展名）"}')
+
+        execution = await self._execution_context()
+        conversation = None
+        if session_id:
+            conversation = await self.conversations.get(execution.workspace_uuid, session_id)
+        if conversation is None:
+            conversation = await self.conversations.ensure(
+                execution.workspace_uuid,
+                kind='chat',
+                source='web',
+                title=name,
+            )
+        if conversation.get('read_only'):
+            raise ProductConversationError('旧版会话为只读，不能上传资料')
+
+        parseable = ext in (set(kb_materials.TEXT_EXT) | set(kb_materials.DOC_EXT))
+        text = ''
+        if parseable:
+            text = await asyncio.to_thread(_extract_upload_text, data, ext)
+            if not text.strip():
+                raise ProductChatError(f'没能从《{name}》里解析出文字（可能是扫描件或加密文件）')
+
+        file_service = self.file_service()
+        record = file_service.put_bytes(
+            name,
+            data,
+            conversation_id=str(conversation['uuid']),
+            role='input',
+            mime_type=mime_type or None,
+        )
+
+        material_item = None
+        material_added = False
+        if text:
+            material_sid = str(conversation.get('material_sid') or conversation['uuid'])
+            try:
+                material_item = await asyncio.to_thread(
+                    kb_materials.add_file,
+                    material_sid,
+                    artifact_id=str(record['artifact_id']),
+                    name=name,
+                    mime=str(record.get('mime_type') or ''),
+                    text=text,
+                )
+                material_added = True
+            except ValueError as exc:
+                raise ProductChatError(str(exc)) from exc
+
+        agent_artifact_id = await self._create_agent_artifact(
+            name, data, str(record.get('mime_type') or 'application/octet-stream')
+        )
+        attachment: dict[str, Any] = {
+            'id': record['artifact_id'],
+            'artifact_id': record['artifact_id'],
+            'name': name,
+            'size': record['size'],
+            'sha256': record['sha256'],
+            'mime_type': record.get('mime_type') or '',
+            'kind': self._upload_kind(name),
+            'material_added': material_added,
+        }
+        if agent_artifact_id:
+            attachment['agent_artifact_id'] = agent_artifact_id
+        else:
+            attachment['product_artifact_only'] = True
+        return {
+            'attachment': attachment,
+            'material': material_item,
+            'session': conversation,
+        }
+
+    def read_file(self, artifact_id: str) -> tuple[dict[str, Any], bytes]:
+        return self.file_service().read_bytes(artifact_id)
+
     # ------------------------------------------------------------------ 主事件流
     async def stream_events(
         self,
@@ -756,6 +938,8 @@ class ProductWebChatService:
                 title=stripped[:30],
             )
         else:
+            if conversation.get('read_only'):
+                raise ProductChatError('旧版会话为只读，不能继续对话')
             await self.conversations.touch(
                 execution.workspace_uuid,
                 conversation['uuid'],
@@ -814,6 +998,17 @@ class ProductWebChatService:
             try:
                 agent_uuid = conversation.get('agent_uuid') or await self.ensure_default_chat_agent()
                 skill_context = await self._skill_context(text)
+                material_block = ''
+                try:
+                    from kb_core import materials as kb_materials
+
+                    material_sid = str(conversation.get('material_sid') or conversation['uuid'])
+                    material_block = await asyncio.to_thread(kb_materials.context_block, material_sid)
+                except Exception as exc:  # noqa: BLE001 - 资料上下文失败不阻断对话
+                    logger.warning('读取会话资料上下文失败：%s', exc)
+                prompt_extra = '\n\n'.join(
+                    part for part in (str(skill_context.get('text') or '').strip(), material_block) if part
+                )
                 request = {
                     'context': await self._request_context(workspace_uuid=execution.workspace_uuid),
                     'agent_uuid': agent_uuid,
@@ -821,7 +1016,7 @@ class ProductWebChatService:
                     'conversation': conversation,
                     'attachments': attachments,
                     'model_uuid': str(conversation.get('model_uuid') or ''),
-                    'prompt_extra': skill_context.get('text') or '',
+                    'prompt_extra': prompt_extra,
                     'skill_catalog': skill_context.get('catalog') or None,
                 }
                 result = await runner(request, on_result)
@@ -1193,10 +1388,13 @@ class ProductWebChatService:
     ) -> dict[str, Any]:
         attachments = request_data.get('attachments') or []
         artifact_ids = [
-            str(item.get('artifact_id'))
+            str(item.get('agent_artifact_id') or (
+                '' if item.get('product_artifact_only') else item.get('artifact_id') or ''
+            ))
             for item in attachments
-            if isinstance(item, dict) and item.get('artifact_id')
+            if isinstance(item, dict)
         ]
+        artifact_ids = [value for value in artifact_ids if value]
         payload: dict[str, Any] = {
             'text': request_data['text'],
             'conversation_id': request_data['conversation']['uuid'],
@@ -1284,6 +1482,67 @@ class ProductWebChatService:
             except ProductConversationError as exc:
                 return jsonify({'ok': False, 'error': str(exc)}), 404
             return jsonify({'ok': True, **payload})
+
+        @app.post('/api/chat/upload')
+        async def chat_upload():
+            try:
+                files = await request.files
+                form = await request.form
+            except Exception:  # noqa: BLE001
+                return jsonify({'ok': False, 'error': '上传表单无法解析'}), 400
+            upload = files.get('file') or files.get('files')
+            if upload is None or not getattr(upload, 'filename', ''):
+                return jsonify({'ok': False, 'error': '没有文件'}), 400
+            try:
+                data = await asyncio.to_thread(upload.stream.read)
+            except Exception:  # noqa: BLE001
+                return jsonify({'ok': False, 'error': '读取上传文件失败'}), 400
+            try:
+                result = await self.upload_attachment(
+                    session_id=str(form.get('session_id') or '').strip() or None,
+                    filename=str(upload.filename or ''),
+                    data=data,
+                    mime_type=str(getattr(upload, 'mimetype', '') or ''),
+                )
+            except ProductConversationError as exc:
+                return jsonify({'ok': False, 'error': str(exc)}), 400
+            except ProductChatError as exc:
+                return jsonify({'ok': False, 'error': str(exc)}), 400
+            except Exception as exc:  # noqa: BLE001
+                logger.exception('上传文件失败')
+                return jsonify({'ok': False, 'error': f'上传失败：{str(exc)[:200]}'}), 500
+            return jsonify({'ok': True, **result})
+
+        @app.get('/api/chat/file')
+        async def chat_file():
+            artifact_id = str(
+                request.args.get('artifact_id') or request.args.get('id') or ''
+            ).strip()
+            service = self.file_service()
+            record = None
+            if not artifact_id:
+                path = str(request.args.get('path') or '').strip()
+                if not path:
+                    return jsonify({'ok': False, 'error': '缺少 artifact_id'}), 400
+                record = service.find_by_path(path)
+                if record is None:
+                    return jsonify({'ok': False, 'error': '文件不允许下载'}), 404
+                artifact_id = str(record.get('artifact_id') or '')
+            try:
+                record, data = service.read_bytes(artifact_id)
+            except ProductFileError:
+                return jsonify({'ok': False, 'error': '文件不存在'}), 404
+            name = str(record.get('name') or 'file')
+            ascii_name = ''.join(ch if ch.isascii() and ch not in '"\\\r\n' else '_' for ch in name) or 'file'
+            disposition = (
+                f'attachment; filename="{ascii_name}"; '
+                f"filename*=UTF-8''{quote(name, safe='')}"
+            )
+            return Response(
+                data,
+                mimetype=str(record.get('mime_type') or 'application/octet-stream'),
+                headers={'Content-Disposition': disposition},
+            )
 
         @app.post('/api/chat/stream')
         async def chat_stream():

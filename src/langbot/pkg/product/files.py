@@ -55,10 +55,12 @@ from .settings import repo_root
 INDEX_DIRNAME = "product_files"
 INDEX_FILENAME = "index.json"
 LOCK_FILENAME = "index.lock"
+ARTIFACT_DIRNAME = "artifacts"
 INDEX_VERSION = 1
 ARTIFACT_ID_PREFIX = "art_"
 HASH_CHUNK_SIZE = 1024 * 1024
 DEFAULT_MIME_TYPE = "application/octet-stream"
+MAX_UPLOAD_BYTES = 30 * 1024 * 1024
 PRODUCTION_DATA_ROOT = Path("/vol2/@appdata/trim.knowledgehub/rag-stack/data")
 
 
@@ -225,6 +227,60 @@ class ProductFileService:
         return guessed or DEFAULT_MIME_TYPE
 
     @staticmethod
+    def _safe_name(name: str) -> str:
+        """只保留文件名本身（去掉路径与控制字符），超长截断。"""
+        candidate = os.path.basename(str(name or "").replace("\\", "/")).strip()
+        candidate = "".join(ch for ch in candidate if ch >= " " and ch != "\x7f")
+        if not candidate or candidate in {".", ".."}:
+            raise ValueError("文件名不能为空")
+        if len(candidate) > 255:
+            stem, suffix = os.path.splitext(candidate)
+            suffix = suffix[:32]
+            candidate = stem[: 255 - len(suffix)] + suffix
+        return candidate
+
+    @staticmethod
+    def _artifact_relpath(sha256: str) -> str:
+        return f"{ARTIFACT_DIRNAME}/{sha256[:2]}/{sha256}"
+
+    def _store_bytes_file(self, data: bytes, sha256: str) -> str:
+        """内容寻址落盘；已存在同内容文件时不重写。返回相对根目录的 content_ref。"""
+        relpath = self._artifact_relpath(sha256)
+        target = self._root / relpath
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not target.exists():
+            fd, tmp_name = tempfile.mkstemp(prefix=".artifact-", suffix=".tmp", dir=str(target.parent))
+            try:
+                with os.fdopen(fd, "wb") as handle:
+                    handle.write(data)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                os.replace(tmp_name, target)
+            except BaseException:
+                with contextlib.suppress(OSError):
+                    os.unlink(tmp_name)
+                raise
+        return relpath
+
+    def _bytes_from_record(self, record: dict[str, Any]) -> bytes:
+        """优先读已持久化的 artifact 字节；元数据-only 旧记录回退到原路径。"""
+        content_ref = str(record.get("content_ref") or "")
+        expected = str(record.get("sha256") or "")
+        if content_ref:
+            path = self._root / content_ref
+            if not path.is_file():
+                raise ProductFileError(f"文件内容不存在：{content_ref}")
+            data = path.read_bytes()
+        else:
+            raw_path = str(record.get("path") or "")
+            if not raw_path or not os.path.isabs(raw_path) or not os.path.isfile(raw_path):
+                raise ProductFileError("文件内容不可用")
+            data = Path(raw_path).read_bytes()
+        if expected and hashlib.sha256(data).hexdigest() != expected:
+            raise ProductFileError("文件内容校验失败")
+        return data
+
+    @staticmethod
     def _find_existing(
         files: list[dict[str, Any]],
         *,
@@ -286,11 +342,14 @@ class ProductFileService:
         conversation_id: str | None = None,
         role: str = "output",
         mime_type: str | None = None,
+        persist: bool = False,
     ) -> dict[str, Any]:
-        """登记一个已存在的文件产物，返回当前 active 记录（不复制字节）。
+        """登记一个已存在的文件产物，返回当前 active 记录。
 
         同槽位内容未变且存在 active 记录时幂等返回该记录；内容变化时追加新记录，
         并把该槽位原 active 记录标记为 superseded（见模块 docstring）。
+        ``persist=True`` 时同时把字节写入 ``artifacts/`` 内容寻址存储，供重启后下载；
+        默认保持第 5 步的「只登记元数据」口径。
         """
         source = Path(path).expanduser()
         try:
@@ -321,6 +380,11 @@ class ProductFileService:
                 size=size,
             )
             if existing is not None:
+                if persist and not existing.get("content_ref"):
+                    content_ref = self._store_bytes_file(resolved.read_bytes(), sha256)
+                    existing["content_ref"] = content_ref
+                    existing["stored"] = True
+                    self._store(files)
                 return dict(existing)
             artifact_id = self._new_artifact_id(files)
             now = _utc_now()
@@ -344,9 +408,97 @@ class ProductFileService:
                 "conversation_id": conversation_value,
                 "created_at": now,
             }
+            if persist:
+                record["content_ref"] = self._store_bytes_file(resolved.read_bytes(), sha256)
+                record["stored"] = True
             files.append(record)
             self._store(files)
             return dict(record)
+
+    def put_bytes(
+        self,
+        name: str,
+        data: bytes,
+        *,
+        conversation_id: str | None = None,
+        role: str = "input",
+        mime_type: str | None = None,
+        artifact_id: str | None = None,
+    ) -> dict[str, Any]:
+        """登记上传/迁移的字节内容并写入内容寻址存储。
+
+        同一会话、角色、文件名且内容未变时幂等返回 active 记录；内容变化时追加并
+        supersede 旧记录，历史字节仍可按 artifact_id 读取。
+        """
+        if not isinstance(data, (bytes, bytearray)):
+            raise ValueError("文件内容必须是 bytes")
+        payload = bytes(data)
+        if len(payload) > MAX_UPLOAD_BYTES:
+            raise ProductFileError(f"文件超过 {MAX_UPLOAD_BYTES // (1024 * 1024)}MB")
+        safe_name = self._safe_name(name)
+        role_value = str(role or "").strip()
+        if not role_value:
+            raise ValueError("role 不能为空")
+        conversation_value = None if conversation_id is None else str(conversation_id)
+        sha256 = hashlib.sha256(payload).hexdigest()
+        size = len(payload)
+        mime = self._guess_mime(safe_name, mime_type)
+        path_value = f"artifact://{safe_name}"
+
+        with self._guard(exclusive=True):
+            files = self._load()
+            existing = self._find_existing(
+                files,
+                path=path_value,
+                conversation_id=conversation_value,
+                role=role_value,
+                sha256=sha256,
+                size=size,
+            )
+            if existing is not None and not existing.get("content_ref"):
+                existing["content_ref"] = self._store_bytes_file(payload, sha256)
+                existing["stored"] = True
+                self._store(files)
+            if existing is not None:
+                return dict(existing)
+            new_id = str(artifact_id or "").strip() or self._new_artifact_id(files)
+            known = {item.get("artifact_id") for item in files} | {item.get("id") for item in files}
+            if new_id in known:
+                raise ProductFileError(f"artifact_id 已存在：{new_id}")
+            now = _utc_now()
+            self._supersede_active(
+                files,
+                path=path_value,
+                conversation_id=conversation_value,
+                role=role_value,
+                successor_id=new_id,
+                when=now,
+            )
+            content_ref = self._store_bytes_file(payload, sha256)
+            record = {
+                "id": new_id,
+                "artifact_id": new_id,
+                "name": safe_name,
+                "path": path_value,
+                "size": size,
+                "sha256": sha256,
+                "mime_type": mime,
+                "role": role_value,
+                "conversation_id": conversation_value,
+                "created_at": now,
+                "content_ref": content_ref,
+                "stored": True,
+            }
+            files.append(record)
+            self._store(files)
+            return dict(record)
+
+    def read_bytes(self, file_id: str) -> tuple[dict[str, Any], bytes]:
+        """按 id/artifact_id 读取字节；不存在抛 ProductFileError。"""
+        record = self.get(file_id)
+        if record is None:
+            raise ProductFileError("文件不存在")
+        return record, self._bytes_from_record(record)
 
     # ------------------------------------------------------------------ 查询
     def get(self, file_id: str) -> dict[str, Any] | None:
@@ -356,6 +508,40 @@ class ProductFileService:
         with self._guard(exclusive=False):
             for item in self._load():
                 if item.get("id") == file_id or item.get("artifact_id") == file_id:
+                    return dict(item)
+        return None
+
+    def find_by_path(self, path: str | os.PathLike[str]) -> dict[str, Any] | None:
+        """按真实文件路径查当前 active 记录（旧下载链接兼容，不接受任意路径）。"""
+        try:
+            target = str(Path(path).expanduser().resolve())
+        except OSError:
+            return None
+        with self._guard(exclusive=False):
+            for item in reversed(self._load()):
+                if not item.get("superseded_by") and item.get("path") == target:
+                    return dict(item)
+        return None
+
+    def find_by_slot(
+        self,
+        name: str,
+        sha256: str,
+        *,
+        conversation_id: str | None = None,
+        role: str = "input",
+    ) -> dict[str, Any] | None:
+        """按会话/角色/文件名/内容查 active 记录（迁移幂等计数用）。"""
+        path_value = f"artifact://{self._safe_name(name)}"
+        with self._guard(exclusive=False):
+            for item in self._load():
+                if (
+                    not item.get("superseded_by")
+                    and item.get("path") == path_value
+                    and item.get("conversation_id") == conversation_id
+                    and item.get("role") == role
+                    and item.get("sha256") == sha256
+                ):
                     return dict(item)
         return None
 
