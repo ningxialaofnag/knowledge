@@ -3,21 +3,21 @@
    以现有 /agent 布局与能力为基础，只换皮肤；后续 P2 再并入统一外壳。
    ============================================================ */
 :root {
-  --lt-paper: #F3F0E9;
-  --lt-paper-2: #FBFAF7;
-  --lt-card: #FFFEFB;
-  --lt-card-2: #F8F5EF;
-  --lt-line: #E8E2D6;
-  --lt-line-2: #F0ECE3;
-  --lt-line-strong: #DCD2BF;
-  --lt-ink: #1F252D;
+  --lt-paper: #F5F1E9;
+  --lt-paper-2: #FAF7F1;
+  --lt-card: #FFFDFA;
+  --lt-card-2: #F8F4EC;
+  --lt-line: #EAE2D5;
+  --lt-line-2: #F1ECE2;
+  --lt-line-strong: #D8CCB8;
+  --lt-ink: #1B2430;
   --lt-ink-2: #4D555E;
-  --lt-ink-3: #7F868D;
+  --lt-ink-3: #7D848C;
   --lt-ink-4: #A6A29A;
-  --lt-gold: #B5955F;
-  --lt-gold-2: #8F6D33;
-  --lt-navy: #1E2D3E;
-  --lt-navy-2: #2A3D52;
+  --lt-gold: #B08A55;
+  --lt-gold-2: #8C682F;
+  --lt-navy: #1B2A3A;
+  --lt-navy-2: #273B50;
   --lt-green: #3E7D61;
   --lt-red: #B23A3A;
   --lt-amber: #A66A18;
