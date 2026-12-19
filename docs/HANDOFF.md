@@ -1,6 +1,6 @@
 # 知识中枢 · kb-next 交接单
 
-更新时间：**2026-12-20 01:00**（产品版本 0.1.0-dev.1；第 15 步代码完成，独立复核首轮已修复，待最终复验）
+更新时间：**2026-12-20 01:05**（产品版本 0.1.0-dev.1；第 15 步通过；独立复核 pass；标签 `handoff-lead-20261220-0105`）
 
 ## 当前状态
 
@@ -11,7 +11,7 @@
 - **白名单**：空名单拒绝、未命中拒绝、群聊默认拒绝、读取失败 fail-closed；完整路由 Workflow v3 在 `ensure`/Agent/模型前执行 `product.inbound.gate`，未授权只回提示、不建会话、不调模型。适配器在下载 CDN 媒体前做无审计预检，未授权不触发下载；正式门禁仍负责审计与放行。
 - **适配器**：`openclaw_weixin` 入站文本/图片/文件下载与 MIME/大小检查，下载失败或超 10MB 明确降级；出站 File 与失败提示；token 过期重登；单轮询 flock。异常日志统一脱敏（含 JSON `bot_token` 形式）。
 - **验证（2026-12-20 00:56）**：定向 `tests/product/test_step15_channels.py + test_wechat_file.py` **43 passed**；`tools/smoke_channel.py --json` **31/31**；`./scripts/check.sh` EXIT=0 = **705 passed + 54 passed**。证据见 `docs/evidence/step-15/`。
-- **独立复核**：`step15-verifier` 首轮对 `cfc1a33` 给出 needs_revision（4 medium + lows）；`ce81468` 修复 F1–F4/F7、`ec1eda2` 关闭未授权下载、`78cd4f2` 修复 F9 自身轮询锁误伤并加固日志；**待最终复验**，结论写入 `docs/evidence/step-15/review.md`。
+- **独立复核**：`step15-verifier` 首轮对 `cfc1a33` 给出 needs_revision（4 medium + lows）；`ce81468` 修复 F1–F4/F7、`ec1eda2` 关闭未授权下载、`78cd4f2` 修复 F9 自身轮询锁误伤并加固日志；最终对 `c115b39`（代码 HEAD `78cd4f2`）给出 **pass**（0 blocker/high/medium，3 项非阻塞低风险见 `review.md`）。
 - **旧系统**：`rag-stack` 0.0.109 仍运行，工作区未改；8765 `/api/health status=ok`、8767 旧通道 `ok=true`。旧 Node 桥仍在轮询，**真实微信扫码/收发要等切换窗口**；本步未停旧智能体、未打 fpk、未推镜像。
 
 ## 本步交付（第 15 步）
@@ -47,4 +47,4 @@
 
 ## 下一步
 
-先完成 `step15-verifier` 最终复验并归档 `docs/evidence/step-15/review.md`；复验通过后进入 **第 16 步：用户壳迁 Quart、路由逐条去向、`/writing` 与飞牛入口**。真实微信扫码切换窗口并入第 20 步（需用户确认）；在此之前不停旧智能体。
+进入 **第 16 步：用户壳迁 Quart、路由逐条去向、`/writing` 与飞牛入口**。真实微信扫码切换窗口并入第 20 步（需用户确认）；在此之前不停旧智能体。第 15 步非阻塞低风险项见 `docs/evidence/step-15/review.md`，群聊/锁身份等留待第 17A/19 步统一收口。
