@@ -14,6 +14,6 @@ if [ ! -x .venv/bin/python ]; then
 fi
 
 "${UV}" run --frozen python -m compileall -q \
-  src/langbot/pkg/product src/native_probe tests tools main.py
-"${UV}" run --frozen ruff check src/langbot/pkg/product tests
+  src/langbot/pkg/product src/native_probe gateway tests tools main.py
+"${UV}" run --frozen ruff check src/langbot/pkg/product gateway tests
 "${UV}" run --frozen pytest tests/product tests/native_agent -q

@@ -17,6 +17,7 @@
 - `GET /api/product/status`：当前阶段与能力开关（知识/Agent/写作/渠道此时均为 `false`）。
 - `GET /`：最小占位页（用户壳在第 16 步迁入）。
 - `/admin`、`/admin/`、旧 `/api/v1/*`、`/mcp` 一律 404；本 fork 不挂 LangBot React 管理端。
+- `gateway/kb_gateway.py` 已从旧仓库迁入（Unix socket → 127.0.0.1:`PRODUCT_PORT`，默认 8765；开发用 18765）。生产系统单元在第 20 步落盘，本步未安装/未启动网关服务。
 
 已导入 LangBot 源、SDK、LocalAgent 0.2.22 与许可证；第 0 步 V0A 原型、测试和证据已迁入。`kb_core` 在第 3 步抽离，原生 Runner 收编在第 6 步。
 
@@ -48,6 +49,7 @@ src/langbot/                  LangBot v4.12.3 自有分支（裁剪/接入逐步
   pkg/agent/native/localagent LocalAgent 0.2.22 源码副本
 sdk/                          LangBot Plugin SDK 0.7.36
 src/native_probe/             第 0 步 V0A 原型适配（第 6 步收编）
+gateway/kb_gateway.py         飞牛入口 Unix socket 网关（第 20 步切生产）
 main.py                       产品入口（第 6 步前先起最小核心）
 builtin/  kb_core/            第 3/9 步建立
 tests/{product,native_agent}  当前验收

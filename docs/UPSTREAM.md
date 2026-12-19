@@ -38,7 +38,7 @@
 | `src/langbot/pkg/product/**` | 新增产品胶水与最小核心 | 本步交付 |
 | `src/native_probe/**`、`tools/smoke_native_core.py` | 第 0 步原型迁入，路径/元数据适配 | 0-7 要求 |
 
-除此之外上游文件未手工修改；LocalAgent 未改。`src/langbot/templates/config.yaml` 里仍有 `banner.dedicated_url`/`repository_url` 等品牌链接（banner 已关闭，且将在第 12 步清理）；完整清单见 `docs/BRAND-EXTERNAL-INVENTORY.md`。
+除此之外上游文件未手工修改；LocalAgent 未改。`src/langbot/templates/config.yaml` 里仍有 `banner.dedicated_url`/`repository_url` 等品牌链接（banner 已关闭，且将在第 12 步清理）；完整清单见 `docs/BRAND-EXTERNAL-LIST.md`。
 
 ## 4. 复核命令
 
@@ -56,4 +56,3 @@ grep -n 'version: 0.2.22' src/langbot/pkg/agent/native/localagent/manifest.yaml
 - 先固定新上游 tag/commit，按文件对比本仓库自有修改，再逐项迁移；不直接覆盖。
 - 每次上游升级必须更新本文件、`THIRD-PARTY-NOTICES.md` 与品牌/外链扫描证据。
 - 第 10–12 步删除 LangBot 自带 RAG/MCP/云/市场之前，保留上述原始来源可查。
-

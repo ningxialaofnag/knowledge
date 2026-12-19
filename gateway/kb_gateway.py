@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""知识中枢 飞牛网关桥 (unix socket -> 127.0.0.1:PRODUCT_PORT)
+
+飞牛的应用入口 /app/<appname>/... 由 trim_http_cgi 校验登录态后,
+按 entry.gateway_socket 转发到本 socket。这里把它转给真正跑着的产品核心，
+同时补上 X-Forwarded-Prefix,让页面里的 /api/、/static/ 绝对路径能被
+用户路由的 _apply_path_prefix 改写成外部前缀,从而在子路径下正常工作。
+
+用法: python3 kb_gateway.py [socket路径] [--prefix /app/trim.knowledgehub]
+
+环境变量：
+  PRODUCT_PORT       上游产品核心端口（开发 18765，生产 8765；默认 8765）
+  KB_GATEWAY_SOCKET  Unix socket 路径（默认 gateway/run/kb.sock）
+  KB_GATEWAY_PREFIX  外部路径前缀（默认 /app/trim.knowledgehub）
+
+2026-12-05（T4.1 预演）：上游端口与 socket 路径以前写死为 8765 与本机
+/vol2/... 绝对路径 —— 装到别处 socket 建不出来，换端口后桥接打到空处。
+现在两者都由环境变量/脚本位置决定。
+
+第 2 步迁入 kb-next 时保持协议不变；生产切换在第 20 步，继续使用原有
+socket 路径/entry，系统单元届时再落盘，旧 kb-gw.service 留作回退。
+"""
+import argparse
+import asyncio
+import os
+import signal
+import sys
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+UPSTREAM_PORT = int(os.environ.get("PRODUCT_PORT") or 8765)
+UPSTREAM = ("127.0.0.1", UPSTREAM_PORT)
+DEFAULT_SOCK = os.environ.get("KB_GATEWAY_SOCKET") or os.path.join(BASE, "run", "kb.sock")
+DEFAULT_PREFIX = os.environ.get("KB_GATEWAY_PREFIX") or "/app/trim.knowledgehub"
+SOCK = DEFAULT_SOCK
+PREFIX = DEFAULT_PREFIX
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="知识中枢飞牛网关桥")
+    parser.add_argument("socket", nargs="?", default=DEFAULT_SOCK, help="Unix socket 路径")
+    parser.add_argument("--prefix", default=DEFAULT_PREFIX, help="外部路径前缀")
+    return parser.parse_args(argv)
+
+
+async def read_head(reader):
+    try:
+        return await reader.readuntil(b"\r\n\r\n")
+    except asyncio.IncompleteReadError as e:
+        return e.partial or b""
+    except Exception:
+        return b""
+
+
+def header_value(head: bytes, name: bytes):
+    for line in head.split(b"\r\n")[1:]:
+        if b":" not in line:
+            continue
+        k, v = line.split(b":", 1)
+        if k.strip().lower() == name:
+            return v.strip()
+    return None
+
+
+async def handle(ureader, uwriter):
+    try:
+        head = await read_head(ureader)
+        if not head:
+            return
+        lines = head.split(b"\r\n")
+        method, path, version = (lines[0].split(b" ") + [b"", b"", b""])[:3]
+
+        # 网关可能把 /app/trim.knowledgehub 前缀原样送来，也可能已经剥掉；
+        # 两种都兼容：带前缀就删掉，交给后面的 Flask 处理。
+        raw_path = path or b"/"
+        query = b""
+        if b"?" in raw_path:
+            raw_path, query = raw_path.split(b"?", 1)
+            query = b"?" + query
+        if PREFIX and raw_path.startswith(PREFIX.encode()):
+            raw_path = raw_path[len(PREFIX):] or b"/"
+            if not raw_path.startswith(b"/"):
+                raw_path = b"/" + raw_path
+            path = raw_path + query
+
+        clen = header_value(head, b"content-length")
+        body = b""
+        if clen and clen.isdigit():
+            body = await ureader.readexactly(int(clen))
+
+        # 收原始 Host（外部访问域名），用于 X-Forwarded-Host
+        orig_host = header_value(head, b"host") or b""
+        proto = header_value(head, b"x-forwarded-proto") or b"http"
+
+        keep = [line for line in lines[1:] if line.strip()]
+        drop = {b"connection", b"keep-alive", b"proxy-connection",
+                b"x-forwarded-prefix", b"host", b"content-length"}
+        out = [b"%s %s %s" % (method or b"GET", path or b"/", b"HTTP/1.1")]
+        for line in keep:
+            name = line.split(b":", 1)[0].strip().lower()
+            if name in drop:
+                continue
+            out.append(line)
+        out.append(b"Host: %s:%d" % (UPSTREAM[0].encode(), UPSTREAM[1]))
+        out.append(b"Connection: close")
+        if PREFIX:
+            out.append(b"X-Forwarded-Prefix: " + PREFIX.encode())
+        if orig_host:
+            out.append(b"X-Forwarded-Host: " + orig_host)
+        out.append(b"X-Forwarded-Proto: " + proto)
+        if body:
+            out.append(b"Content-Length: %d" % len(body))
+        out.append(b"")
+        out.append(b"")
+
+        try:
+            r, w = await asyncio.open_connection(*UPSTREAM)
+        except Exception:
+            uwriter.write(b"HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/plain\r\n"
+                          b"Content-Length: 22\r\nConnection: close\r\n\r\nknowledgehub-502-bad-gw")
+            await uwriter.drain()
+            return
+
+        w.write(b"\r\n".join(out))
+        if body:
+            w.write(body)
+        await w.drain()
+
+        while True:
+            chunk = await r.read(65536)
+            if not chunk:
+                break
+            uwriter.write(chunk)
+            await uwriter.drain()
+
+        w.close()
+        try:
+            await w.wait_closed()
+        except Exception:
+            pass
+    except (BrokenPipeError, ConnectionResetError):
+        pass
+    except Exception as e:  # noqa
+        sys.stderr.write("kb-gateway err: %r\n" % (e,))
+    finally:
+        try:
+            uwriter.close()
+        except Exception:
+            pass
+
+
+async def main():
+    global SOCK, PREFIX
+    parsed = parse_args(sys.argv[1:])
+    SOCK = parsed.socket
+    PREFIX = parsed.prefix.rstrip("/")
+    os.makedirs(os.path.dirname(SOCK) or ".", exist_ok=True)
+    if os.path.exists(SOCK):
+        os.unlink(SOCK)
+    server = await asyncio.start_unix_server(handle, path=SOCK)
+    os.chmod(SOCK, 0o666)
+    sys.stderr.write("kb-gateway listening on %s -> %s:%d prefix=%s\n"
+                     % (SOCK, UPSTREAM[0], UPSTREAM[1], PREFIX))
+    sys.stderr.flush()
+    stop = asyncio.Event()
+    loop = asyncio.get_event_loop()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            loop.add_signal_handler(sig, stop.set)
+        except NotImplementedError:
+            pass
+    async with server:
+        await stop.wait()
+
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass

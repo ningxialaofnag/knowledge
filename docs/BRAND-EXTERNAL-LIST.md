@@ -75,3 +75,7 @@
 | 11 | 删 MCP 服务端/客户端/路由/配置 |
 | 12 | 删 Space/Cloud/遥测/更新/市场/云模型代码，白牌替换品牌/链接/favicon；品牌扫描通过 |
 | 17 | 自研设置六节；不引入 LangBot React |
+
+## 6. 产品自有代码
+
+`grep -RInE "LangBot|langbot\\.app|space\\.langbot|api\\.langbot" src/langbot/pkg/product gateway main.py tests` 的命中仅为许可署名（`/api/about`）、版本来源常量、测试断言与文档；没有云服务域名。第二组扫描 `space.langbot.app|api.langbot.cloud|cloud.langbot.app|langbot.cloud` 在产品自有代码/网关/入口/测试中 **0 命中**。证据：`docs/evidence/step-2/product-brand-grep.txt`。

@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+import asyncio
+import os
+import signal
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+async def _http_get(port: int, path: str) -> tuple[int, bytes]:
+    reader, writer = await asyncio.open_connection("127.0.0.1", port)
+    try:
+        writer.write(f"GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n".encode())
+        await writer.drain()
+        data = await reader.read()
+    finally:
+        writer.close()
+    head, _, body = data.partition(b"\r\n\r\n")
+    status = int(head.split(b" ", 2)[1])
+    return status, body
+
+
+async def _unix_get(sock_path: Path, path: str) -> tuple[int, bytes]:
+    reader, writer = await asyncio.open_unix_connection(str(sock_path))
+    try:
+        writer.write(f"GET {path} HTTP/1.1\r\nHost: external.example\r\nConnection: close\r\n\r\n".encode())
+        await writer.drain()
+        data = await reader.read()
+    finally:
+        writer.close()
+    head, _, body = data.partition(b"\r\n\r\n")
+    status = int(head.split(b" ", 2)[1])
+    return status, body
+
+
+def _stop(proc: subprocess.Popen) -> None:
+    if proc.poll() is not None:
+        return
+    try:
+        os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+    except ProcessLookupError:
+        return
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+        proc.wait(timeout=5)
+
+
+@pytest.mark.asyncio
+async def test_gateway_forwards_prefix_to_dev_core(tmp_path: Path) -> None:
+    port = _free_port()
+    env = os.environ.copy()
+    env.update(
+        {
+            "KB_PROFILE": "dev",
+            "KB_ROOT": str(tmp_path / "kb-root"),
+            "KB_OUTPUT_DIR": str(tmp_path / "outputs"),
+            "LANGBOT_DATA_ROOT": str(tmp_path / "langbot-data"),
+            "PRODUCT_HOST": "127.0.0.1",
+            "PRODUCT_PORT": str(port),
+        }
+    )
+    core_log = (tmp_path / "core.log").open("wb")
+    gateway_log = (tmp_path / "gateway.log").open("wb")
+    core = subprocess.Popen(
+        [
+            sys.executable,
+            str(ROOT / "main.py"),
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+            "--profile",
+            "dev",
+        ],
+        cwd=ROOT,
+        env=env,
+        stdout=core_log,
+        stderr=subprocess.STDOUT,
+        start_new_session=True,
+    )
+    socket_path = tmp_path / "kb.sock"
+    gateway = subprocess.Popen(
+        [
+            sys.executable,
+            str(ROOT / "gateway" / "kb_gateway.py"),
+            str(socket_path),
+            "--prefix",
+            "/app/trim.knowledgehub",
+        ],
+        cwd=ROOT,
+        env=env,
+        stdout=gateway_log,
+        stderr=subprocess.STDOUT,
+        start_new_session=True,
+    )
+    try:
+        for _ in range(80):
+            try:
+                status, _body = await _http_get(port, "/healthz")
+                if status == 200:
+                    break
+            except (ConnectionError, OSError):
+                pass
+            await asyncio.sleep(0.05)
+        else:
+            pytest.fail(f"核心未启动：{(tmp_path / 'core.log').read_text(errors='replace')[-2000:]}")
+
+        for _ in range(80):
+            try:
+                status, body = await _unix_get(socket_path, "/healthz")
+                if status == 200 and b"kb-next" in body:
+                    break
+            except (ConnectionError, OSError):
+                pass
+            await asyncio.sleep(0.05)
+        else:
+            pytest.fail(f"网关未启动：{(tmp_path / 'gateway.log').read_text(errors='replace')[-2000:]}")
+
+        status, body = await _unix_get(socket_path, "/app/trim.knowledgehub/api/version")
+        assert status == 200
+        assert b"0.1.0-dev.1" in body
+
+        status, _body = await _unix_get(socket_path, "/admin")
+        assert status == 404
+        status, _body = await _unix_get(socket_path, "/app/trim.knowledgehub/admin")
+        assert status == 404
+    finally:
+        _stop(gateway)
+        _stop(core)
+        gateway_log.close()
+        core_log.close()
+
