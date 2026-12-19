@@ -270,6 +270,8 @@ async def test_upload_stores_bytes_and_indexes_material(tmp_path, monkeypatch):
     )
     assert index['items'][0]['artifact_id'] == attachment['artifact_id']
     assert index['items'][0]['chunks'] == ['汇报正文\n第二段']
+    marker = tmp_path / 'materials' / '_drafts' / f'{draft_sid}.json'
+    assert marker.is_file()
 
     # 首条消息建会话后把草稿资料搬到正式会话，草稿目录清空。
     await service._adopt_draft_materials(
@@ -281,6 +283,7 @@ async def test_upload_stores_bytes_and_indexes_material(tmp_path, monkeypatch):
     assert [item['name'] for item in target['items']] == ['汇报.txt']
     assert not (tmp_path / 'materials' / draft_sid).exists()
     assert service.file_service().get(attachment['artifact_id'])['conversation_id'] == 'conv-1'
+    assert not marker.exists()
 
 
 class _RecordingConversations:
@@ -392,7 +395,13 @@ async def test_adopt_rejects_non_issued_draft_ids(tmp_path, monkeypatch):
     service = _service(tmp_path)
     await service._adopt_draft_materials(
         {'uuid': 'conv-1', 'material_sid': 'conv-1'},
-        [{'draft_material_sid': 's_other', 'material_added': True}],
+        [
+            {'draft_material_sid': 's_other', 'material_added': True},
+            {
+                'draft_material_sid': 'draft-0123456789abcdef',
+                'material_added': True,
+            },
+        ],
     )
     other = json.loads(
         (tmp_path / 'materials' / 's_other' / 'index.json').read_text(encoding='utf-8')

@@ -968,6 +968,7 @@ class ProductWebChatService:
             attachment['product_artifact_only'] = True
         if draft_material_sid:
             attachment['draft_material_sid'] = draft_material_sid
+            self._register_draft(draft_material_sid, kb_materials)
         return {
             'attachment': attachment,
             'material': material_item,
@@ -991,6 +992,19 @@ class ProductWebChatService:
         if not names:
             return ''
         return '用户本轮上传了以下附件（已保存，可下载；未解析出可加入资料区的文本）：' + '、'.join(names[:10])
+
+    @staticmethod
+    def _draft_marker_path(kb_materials, draft: str) -> Path:
+        return Path(kb_materials.BASE_DIR) / '_drafts' / f'{draft}.json'
+
+    @classmethod
+    def _register_draft(cls, draft: str, kb_materials) -> None:
+        marker = cls._draft_marker_path(kb_materials, draft)
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text(
+            json.dumps({'draft': draft, 'created_at': _utc_ms()}, ensure_ascii=False),
+            encoding='utf-8',
+        )
 
     async def _adopt_draft_materials(
         self,
@@ -1016,12 +1030,21 @@ class ProductWebChatService:
 
         target = str(conversation.get('material_sid') or conversation['uuid'])
         for draft in dict.fromkeys(drafts):
+            marker = self._draft_marker_path(kb_materials, draft)
+            if not marker.is_file():
+                # 只认上传接口签发的 draft；客户端自选同格式 id 建普通会话
+                # 也无法触发搬运。
+                continue
             if draft in material_drafts:
                 await asyncio.to_thread(kb_materials.move, draft, target)
             await asyncio.to_thread(
                 self.file_service().rebind_conversation, draft, target
             )
             await asyncio.to_thread(self._cleanup_draft_dir, draft, kb_materials)
+            try:
+                marker.unlink()
+            except OSError:
+                pass
 
     @staticmethod
     def _cleanup_draft_dir(draft: str, kb_materials) -> None:
