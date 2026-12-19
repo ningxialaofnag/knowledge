@@ -1695,7 +1695,7 @@ body.agent-page #v-agent{height:100%}
 </style>
 <link rel="stylesheet" href="static/cosmos-theme.css?v=20261215b">
 <link rel="stylesheet" href="static/kb-update.css?v=20261216b">
-<link rel="stylesheet" href="static/ui-v2/shell.css?v=20261219e">
+<link rel="stylesheet" href="static/ui-v2/shell.css?v=20261219f">
 <link rel="stylesheet" href="static/ui-v2/content-light.css?v=20261219e">
 <link rel="stylesheet" href="static/ui-v2/docs.css?v=20261219d">
 <link rel="stylesheet" href="static/ui-v2/dash.css?v=20261219f">
@@ -1751,7 +1751,7 @@ body.agent-page #v-agent{height:100%}
       <button type="button" class="nav-item" data-page="docs" aria-label="文档管理" title="知识库文档的添加与下架：上传/同步原始文件，勾选移出库并看入库状态" onclick="go('docs',this)"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"></use></svg></span><span class="nav-label">文档管理</span><span class="cnt" id="navDocCnt">-</span></button>
       <button type="button" class="nav-item" data-page="wiki" aria-label="Wiki知识" title="知识库列表：私有文档库 / 行业标准库 / 学术文献库 / 对话记录库，进入后可读页面并让 LLM 实时更新" onclick="go('wiki',this)"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"></use></svg></span><span class="nav-label">Wiki知识</span><span class="cnt" id="navWikiCnt">-</span></button>
       <button type="button" class="nav-item" data-page="nebula" onclick="go('nebula',this)" aria-label="知识图谱" title="知识图谱（知识星图）：总览 → 星团引力场 → 文档星团内部，三档连续聚焦"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-graph"></use></svg></span><span class="nav-label">知识图谱</span></button>
-      <button type="button" class="nav-item" data-page="conv" onclick="convReset()" aria-label="对话记录" title="对话记录：点开后可在左侧按来源（豆包/巴比/DSH）进入，页内顶部也有同样的来源切换"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"></use></svg></span><span class="nav-label">对话记录</span><span class="cnt" id="navConvCnt">-</span><span class="nav-caret" id="convCaret">▸</span></button>
+      <button type="button" class="nav-item" data-page="conv" onclick="convNav()" aria-label="对话记录" title="对话记录：点开后可在左侧按来源（豆包/巴比/DSH）进入；再点一次收起来源，页内顶部也有同样的来源切换"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"></use></svg></span><span class="nav-label">对话记录</span><span class="cnt" id="navConvCnt">-</span><span class="nav-caret" id="convCaret">▸</span></button>
       <div class="nav-sub" id="convSubNav">
         <div class="nav-sub-item" data-src="doubao" onclick="convFromNav('doubao')"><span><span class="sd" style="background:#e4bf74"></span>豆包</span><span class="n" id="navConvDoubao">-</span></div>
         <div class="nav-sub-item" data-src="babi" onclick="convFromNav('babi')"><span><span class="sd" style="background:#ffd43b"></span>巴比</span><span class="n" id="navConvBabi">-</span></div>
@@ -2922,8 +2922,7 @@ function setSubOpen(open){
 function settingsNav(){
   const el=document.querySelector('.nav-item[data-page=settings]');
   if(CURRENT_PAGE!=='settings'){setSubOpen(false);go('settings',el);return;}
-  /* 手机：第二次点不要把分项收起+关抽屉（用户会找不到刚才那一节）；桌面保留折叠 */
-  if(window.innerWidth<=900){setSubOpen(true);return;}
+  /* 已在系统设置页：再点一次就收起分项，桌面/手机一致；抽屉本身不关 */
   setSubOpen(!SET_SUB_OPEN);
 }
 function renderSetMobileNav(){
@@ -2982,6 +2981,7 @@ function setSec(k,expand){
   const t=SET_SECS.filter(x=>x[0]===k)[0]||SET_SECS[0];
   const ps=$('pageSub'); if(ps)ps.textContent=t[1];
   const ca=$('contentArea'); if(ca)ca.scrollTop=0;
+  setTopbarTucked(false); TOPBAR_LAST_Y=0;
   /* 采集设置第一次点开才去读接口，没点过就不占带宽 */
   if(k==='collect'){ if(!EXT_EDIT)extLoad(true); else if(!EXT_BOUND)extBindOnce(); }
   /* 目录同步同理：点开才读，没挂过也不占带宽 */
@@ -2989,6 +2989,31 @@ function setSec(k,expand){
 }
 
 const $=id=>document.getElementById(id);
+/* 顶栏进退场：向下滚收进顶部，向上滚回来；切换页面时强制回到显示态。 */
+let TOPBAR_TUCKED=false, TOPBAR_LAST_Y=0;
+function setTopbarTucked(v){
+  v=!!v;
+  const main=document.querySelector('.main');
+  if(!main)return;
+  const tb=main.querySelector(':scope > .topbar');
+  if(v===TOPBAR_TUCKED)return;
+  if(v && tb && tb.contains(document.activeElement))return;
+  TOPBAR_TUCKED=v;
+  main.classList.toggle('chrome-tucked',v);
+  if(tb)tb.inert=v;
+}
+function syncTopbarScroll(){
+  const c=$('contentArea'); if(!c)return;
+  const y=c.scrollTop||0;
+  if(y<=12){setTopbarTucked(false);}
+  else if(y>TOPBAR_LAST_Y+6 && y>72){setTopbarTucked(true);}
+  else if(y<TOPBAR_LAST_Y-6){setTopbarTucked(false);}
+  TOPBAR_LAST_Y=y;
+}
+(function(){
+  const c=$('contentArea');
+  if(c)c.addEventListener('scroll',syncTopbarScroll,{passive:true});
+})();
 // 挂载点自适应：/ 、/kb/ 、/app/trim.knowledgehub/ 都能用（2026-12-06）
 const KB_BASE=(function(){const p=location.pathname;const i=p.lastIndexOf('/');return i<=0?'':p.slice(0,i);})();
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -3091,6 +3116,7 @@ function go(id,el){
   setConvSub(id==='conv');
   if(id!=='graph')graphPause();
   syncGraphPoll();  $('contentArea').scrollTop=0;
+  setTopbarTucked(false); TOPBAR_LAST_Y=0;
   if(id==='docs')fsEnsure();
   if(id==='search')setTimeout(()=>{const q=$('q');if(q){q.focus({preventScroll:true});if(q.value)q.select();}},90);
   if(id==='extlib'){const f=$('extlibFrame');if(f&&f.src.indexOf('extlib')<0)f.src='extlib?embed=1';}
@@ -9432,7 +9458,8 @@ async function extRun(cat,btn){
   }catch(e){toast('启动失败：'+e.message,'err');}
   finally{restore();}
 }
-function convReset(){
+function convNav(){
+  if(CURRENT_PAGE==='conv'){setConvSub(!CONV_SUB_OPEN);return;}
   CONV_SRC='';
   go('conv',document.querySelector('[data-page=conv]'));
 }

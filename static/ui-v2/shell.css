@@ -784,3 +784,32 @@
   .topbar .top-user { height: 34px; }
   .topbar .top-user .tu-avatar { width: 28px; height: 28px; }
 }
+
+/* ============================================================
+   P6 顶栏收口（2026-12-19 用户反馈）
+   问题：顶栏是一条永远压在上方的独立白条，和纸面打架。
+   做法：非图谱页的顶栏不再画独立底色/硬分隔，让它成为纸面的一部分；
+   内容向下滚时顶栏整体收起、给功能区腾出高度；向上滚回时再出现。
+   图谱页仍保留原有顶栏（图谱内容必须保持深色）。
+   ============================================================ */
+.main > .topbar {
+  min-height: 0;
+  transition: flex-basis .22s cubic-bezier(.2, .8, .2, 1),
+              height .22s cubic-bezier(.2, .8, .2, 1),
+              opacity .16s ease, border-bottom-width .22s ease;
+  will-change: height;
+}
+body:not(.graph-page) .main > .topbar {
+  background-color: rgba(251, 250, 247, 0);
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
+body:not(.graph-page) .main.chrome-tucked > .topbar {
+  flex-basis: 0;
+  height: 0;
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  border-bottom-width: 0;
+  pointer-events: none;
+}
