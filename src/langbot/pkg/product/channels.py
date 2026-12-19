@@ -192,18 +192,29 @@ class ProductChannelService:
     def _append_audit_sync(self, record: dict[str, Any]) -> None:
         path = self._audit_path()
         path.parent.mkdir(parents=True, exist_ok=True)
-        existing: list[str] = []
-        if path.is_file():
+        with self._audit_lock:
+            existing: list[str] = []
+            if path.is_file():
+                try:
+                    existing = path.read_text(encoding='utf-8').splitlines()
+                except (OSError, UnicodeDecodeError):
+                    existing = []
+            existing.append(json.dumps(record, ensure_ascii=False, sort_keys=True))
+            if len(existing) > INBOUND_LOG_LIMIT:
+                existing = existing[-INBOUND_LOG_LIMIT:]
+            # 并发入站经 asyncio.to_thread 进来；用锁串行化，临时名再加 pid/线程，
+            # 避免多个写者共用同一个 .tmp 导致覆盖或 replace 失败。
+            temporary = path.with_name(
+                f'{path.name}.{os.getpid()}.{threading.get_ident()}.tmp'
+            )
             try:
-                existing = path.read_text(encoding='utf-8').splitlines()
-            except (OSError, UnicodeDecodeError):
-                existing = []
-        existing.append(json.dumps(record, ensure_ascii=False, sort_keys=True))
-        if len(existing) > INBOUND_LOG_LIMIT:
-            existing = existing[-INBOUND_LOG_LIMIT:]
-        temporary = path.with_suffix('.jsonl.tmp')
-        temporary.write_text('\n'.join(existing) + '\n', encoding='utf-8')
-        temporary.replace(path)
+                temporary.write_text('\n'.join(existing) + '\n', encoding='utf-8')
+                temporary.replace(path)
+            finally:
+                try:
+                    temporary.unlink()
+                except FileNotFoundError:
+                    pass
 
     async def record_inbound(self, record: dict[str, Any]) -> None:
         payload = {
@@ -699,6 +710,10 @@ class ProductChannelService:
                 ]
                 if not managed or len(existing_bindings) != 1:
                     updates['event_bindings'] = bindings
+                if not enable and existing.get('enable'):
+                    # 扫码冲突时调用 enable=False：必须真正停用已启用的同账号 Bot，
+                    # 否则响应说“已保存为停用”，实际仍在轮询。
+                    updates['enable'] = False
                 if updates:
                     context = await self._context()
                     await self.ap.bot_service.update_bot(context, bot_uuid, updates)
@@ -757,31 +772,34 @@ class ProductChannelService:
         enabled: bool | None = None,
     ) -> dict[str, Any]:
         context = await self._context()
-        current = await self.ap.bot_service.get_bot(context, bot_uuid, include_secret=True)
-        if current is None:
-            raise ChannelNotFound('渠道 Bot 不存在')
-        platform = platform_for_adapter(current.get('adapter'))
-        if platform != WECHAT_PLATFORM and (adapter_config is not None or enabled is not None):
-            raise ChannelUnsupported('当前只支持配置文件中的微信渠道；其他平台保留适配器但未配置')
-        updates: dict[str, Any] = {}
-        if name is not None and str(name).strip():
-            updates['name'] = str(name).strip()[:80]
-        if adapter_config is not None:
-            current_config = current.get('adapter_config') if isinstance(current.get('adapter_config'), dict) else {}
-            merged = set(adapter_config) & {'token', 'base_url', 'account_id', 'poll_timeout'}
-            if not merged:
-                raise ChannelInvalid('adapter_config 至少要包含 token/base_url/account_id/poll_timeout')
-            config = self._desired_adapter_config(current_config, adapter_config)
-            if config != current_config:
-                updates['adapter_config'] = config
-        if enabled is not None:
-            if enabled and not current.get('enable'):
-                target = {**current, **updates}
+        async with self._mutate_lock:
+            current = await self.ap.bot_service.get_bot(context, bot_uuid, include_secret=True)
+            if current is None:
+                raise ChannelNotFound('渠道 Bot 不存在')
+            platform = platform_for_adapter(current.get('adapter'))
+            if platform != WECHAT_PLATFORM and (adapter_config is not None or enabled is not None):
+                raise ChannelUnsupported('当前只支持配置文件中的微信渠道；其他平台保留适配器但未配置')
+            updates: dict[str, Any] = {}
+            if name is not None and str(name).strip():
+                updates['name'] = str(name).strip()[:80]
+            if adapter_config is not None:
+                current_config = (
+                    current.get('adapter_config') if isinstance(current.get('adapter_config'), dict) else {}
+                )
+                merged = set(adapter_config) & {'token', 'base_url', 'account_id', 'poll_timeout'}
+                if not merged:
+                    raise ChannelInvalid('adapter_config 至少要包含 token/base_url/account_id/poll_timeout')
+                config = self._desired_adapter_config(current_config, adapter_config)
+                if config != current_config:
+                    updates['adapter_config'] = config
+            final_enable = bool(current.get('enable')) if enabled is None else bool(enabled)
+            if final_enable:
+                target = {**current, **updates, 'enable': True}
                 await self._ensure_no_poller_conflict(target)
-            if bool(enabled) != bool(current.get('enable')):
-                updates['enable'] = bool(enabled)
-        if updates:
-            await self.ap.bot_service.update_bot(context, bot_uuid, updates)
+            if enabled is not None and final_enable != bool(current.get('enable')):
+                updates['enable'] = final_enable
+            if updates:
+                await self.ap.bot_service.update_bot(context, bot_uuid, updates)
         fresh = await self.ap.bot_service.get_bot(context, bot_uuid, include_secret=True)
         return await self.public_channel(fresh or current)
 

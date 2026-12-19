@@ -662,7 +662,12 @@ class OpenClawWeixinClient:
                         status=resp.status,
                     )
                 data = await _response_json(resp)
-                logger.debug('QR status poll response: %s', data)
+                # Never log the raw response: a confirmed login contains bot_token.
+                logger.debug(
+                    'QR status poll response: status=%s bot_token_present=%s',
+                    data.get('status'),
+                    bool(data.get('bot_token')),
+                )
         except (asyncio.TimeoutError, aiohttp.ServerTimeoutError):
             return QRStatusResponse(status='wait')
 

@@ -19,7 +19,7 @@ from ..entity.persistence.product import ProductConversation
 from ..entity.persistence.transcript import Transcript
 
 KINDS = {'chat', 'writing', 'channel'}
-SOURCES = {'web', 'wechat', 'qq', 'wecom', 'feishu', 'legacy'}
+SOURCES = {'web', 'wechat', 'qq', 'wecom', 'dingtalk', 'feishu', 'legacy'}
 DEFAULT_TITLE = '新对话'
 MAX_TITLE_LENGTH = 80
 MAX_LIST_LIMIT = 200

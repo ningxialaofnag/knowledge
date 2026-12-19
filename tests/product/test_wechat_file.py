@@ -13,6 +13,7 @@ import langbot_plugin.api.definition.abstract.platform.event_logger as abstract_
 import langbot_plugin.api.entities.builtin.platform.message as platform_message
 import pytest
 
+from langbot.libs.openclaw_weixin_api import client as weixin_client_module
 from langbot.libs.openclaw_weixin_api.client import OpenClawWeixinClient
 from langbot.libs.openclaw_weixin_api.types import (
     CDNMedia,
@@ -629,3 +630,42 @@ async def test_login_result_carries_owner_user_id(monkeypatch):
     assert result.token == 'bot-token'
     assert result.account_id == 'bot@im.bot'
     assert result.user_id == 'owner@im.wechat'
+
+
+class _FakeResponse:
+    status = 200
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *args):
+        return False
+
+
+class _FakeSession:
+    def get(self, *args, **kwargs):
+        return _FakeResponse()
+
+
+async def test_qr_status_debug_log_does_not_expose_bot_token(monkeypatch, caplog):
+    client = OpenClawWeixinClient('https://example.invalid', '')
+
+    async def fake_get_session():
+        return _FakeSession()
+
+    async def fake_response_json(_response):
+        return {
+            'status': 'confirmed',
+            'bot_token': 'super-secret-bot-token',
+            'ilink_bot_id': 'bot@im.bot',
+            'ilink_user_id': 'owner@im.wechat',
+        }
+
+    monkeypatch.setattr(client, '_get_session', fake_get_session)
+    monkeypatch.setattr(weixin_client_module, '_response_json', fake_response_json)
+    with caplog.at_level(logging.DEBUG, logger='openclaw-weixin-sdk'):
+        status = await client.poll_qrcode_status('qr-1')
+
+    assert status.bot_token == 'super-secret-bot-token'
+    assert 'super-secret-bot-token' not in caplog.text
+    assert 'status=confirmed' in caplog.text

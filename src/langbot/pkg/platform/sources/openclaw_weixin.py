@@ -17,7 +17,6 @@ import logging
 import mimetypes
 import os
 import re
-import traceback
 import typing
 
 import aiohttp
@@ -509,7 +508,7 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
             else:
                 await persist()
         except Exception as e:
-            await self.logger.warning(f'Failed to persist adapter config: {e}')
+            await self.logger.warning(f'Failed to persist adapter config: {_safe_error_summary(e)}')
 
     async def _do_login(self) -> None:
         """Run the QR code login flow via client.login() and update config."""
@@ -711,9 +710,9 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
                     )
                     raise OpenClawWeixinUnsupportedComponentError(unsupported_message)
 
-            except Exception:
+            except Exception as exc:
                 await self.logger.error(
-                    f'Failed to send component {type(component).__name__}: {traceback.format_exc()}'
+                    f'Failed to send component {type(component).__name__}: {_safe_error_summary(exc)}'
                 )
                 raise
 
@@ -843,7 +842,7 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
                 try:
                     await self._do_login()
                 except Exception as e:
-                    await self.logger.error(f'QR code login failed: {e}')
+                    await self.logger.error(f'QR code login failed: {_safe_error_summary(e)}')
                     raise
 
             # Rebuild client with the (possibly updated) config
@@ -920,12 +919,13 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
                             get_updates_buf = ''
                             backoff_delay = 1.0
                             continue
-                        except Exception:
-                            await self.logger.error(f'Re-login failed: {traceback.format_exc()}')
+                        except Exception as exc:
+                            await self.logger.error(f'Re-login failed: {_safe_error_summary(exc)}')
                             break
 
                     await self.logger.error(
-                        f'OpenClaw getUpdates failed: ret={resp.ret} errcode={resp.errcode} errmsg={resp.errmsg}'
+                        f'OpenClaw getUpdates failed: ret={resp.ret} errcode={resp.errcode} '
+                        f'errmsg={_sanitize_error_text(str(resp.errmsg))}'
                     )
                     await asyncio.sleep(backoff_delay)
                     backoff_delay = min(backoff_delay * 2, max_backoff)
@@ -939,13 +939,13 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
                 for msg in resp.msgs:
                     try:
                         await self._handle_inbound_message(msg)
-                    except Exception:
-                        await self.logger.error(f'Error handling message: {traceback.format_exc()}')
+                    except Exception as exc:
+                        await self.logger.error(f'Error handling message: {_safe_error_summary(exc)}')
 
             except asyncio.CancelledError:
                 break
-            except Exception:
-                await self.logger.error(f'OpenClaw poll error: {traceback.format_exc()}')
+            except Exception as exc:
+                await self.logger.error(f'OpenClaw poll error: {_safe_error_summary(exc)}')
                 await asyncio.sleep(backoff_delay)
                 backoff_delay = min(backoff_delay * 2, max_backoff)
 
