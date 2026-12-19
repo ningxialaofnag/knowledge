@@ -23,8 +23,8 @@ body:not(.graph-page) #v-conv .conv-hero {
   border: 1px solid var(--lt-line);
   border-radius: 18px;
   background:
-    radial-gradient(620px 180px at 96% 0%, rgba(181, 149, 95, .11), transparent 64%),
-    linear-gradient(132deg, #FFFEFB 0%, #FCF8EE 58%, #F8F1E3 100%);
+    radial-gradient(620px 180px at 96% 0%, rgba(168, 203, 234, .28), transparent 64%),
+    linear-gradient(132deg, #FFFEFC 0%, #F3F8FC 58%, #EAF2F9 100%);
   overflow: hidden;
 }
 body:not(.graph-page) #v-conv .conv-hero::before {
@@ -34,7 +34,7 @@ body:not(.graph-page) #v-conv .conv-hero::before {
   top: 0;
   bottom: 0;
   width: 4px;
-  background: linear-gradient(180deg, var(--lt-gold), rgba(181, 149, 95, .18));
+  background: linear-gradient(180deg, var(--p6-blue, #3A678E), rgba(58, 103, 142, .16));
 }
 body:not(.graph-page) #v-conv .conv-hero-copy {
   flex: 1 1 auto;
@@ -173,14 +173,14 @@ body:not(.graph-page) #v-conv .conv-tab {
   transition: background .15s ease, border-color .15s ease, color .15s ease;
 }
 body:not(.graph-page) #v-conv .conv-tab:hover {
-  background: #F8F4EC;
+  background: #F4F8FC;
   border-color: var(--lt-line-strong);
   color: var(--lt-ink);
 }
 body:not(.graph-page) #v-conv .conv-tab.active {
-  background: #F4EDDF;
-  border-color: #D9C6A2;
-  color: var(--lt-ink);
+  background: var(--p6-blue-soft, #E8F0F7);
+  border-color: var(--p6-blue-line, #CDD9E4);
+  color: var(--p6-blue-2, #2E5478);
 }
 body:not(.graph-page) #v-conv .conv-tab .n {
   color: var(--lt-ink-3);
@@ -297,11 +297,11 @@ body:not(.graph-page) #v-conv .conv-day {
   cursor: pointer;
   transition: background .15s ease, border-color .15s ease, color .15s ease;
 }
-body:not(.graph-page) #v-conv .conv-day:hover { background: #F7F2E8; color: var(--lt-ink); }
+body:not(.graph-page) #v-conv .conv-day:hover { background: #F4F8FC; color: var(--lt-ink); }
 body:not(.graph-page) #v-conv .conv-day.active {
-  background: #F1E8D8;
-  border-color: #E2D3B8;
-  color: var(--lt-ink);
+  background: var(--p6-blue-soft, #E8F0F7);
+  border-color: var(--p6-blue-line, #CDD9E4);
+  color: var(--p6-blue-2, #2E5478);
 }
 body:not(.graph-page) #v-conv .conv-day-dot {
   width: 5px;
@@ -449,16 +449,16 @@ body:not(.graph-page) #v-conv .conv-msg .cm-body {
   scrollbar-color: rgba(31, 37, 45, .20) transparent;
 }
 body:not(.graph-page) #v-conv .conv-msg .cm-body.conv-long {
-  box-shadow: inset 0 -16px 14px -16px rgba(31, 37, 45, .12);
+  box-shadow: inset 0 -16px 14px -16px rgba(22, 47, 72, .12);
 }
 body:not(.graph-page) #v-conv .conv-msg.user .cm-body {
   border-radius: 14px 4px 14px 14px;
-  background: #F5EFE2;
-  border-color: #E7DAC2;
+  background: #EEF4FA;
+  border-color: #D8E6F2;
 }
 body:not(.graph-page) #v-conv .conv-msg.assistant .cm-body {
   border-radius: 4px 14px 14px 14px;
-  background: #FDFBF7;
+  background: #FFFEFC;
   border-color: var(--lt-line);
 }
 body:not(.graph-page) #v-conv .conv-scroll-hint {
@@ -478,7 +478,7 @@ body:not(.graph-page) #v-conv .conv-md code {
 body:not(.graph-page) #v-conv .conv-md .mdq {
   margin: 3px 0;
   padding-left: 9px;
-  border-left: 2px solid rgba(181, 149, 95, .45);
+  border-left: 2px solid rgba(58, 103, 142, .45);
   color: var(--lt-ink-2);
 }
 body:not(.graph-page) #v-conv .conv-md .mdh { color: var(--lt-ink); }
@@ -624,16 +624,16 @@ body:not(.graph-page) #v-conv .conv-hero {
   border-color: var(--p6-line);
   border-radius: 22px;
   background:
-    radial-gradient(640px 200px at 92% 0%, rgba(216, 184, 120, .14), transparent 62%),
-    linear-gradient(132deg, #FFFDFA 0%, #FBF7EF 62%, #F7F0E4 100%);
+    radial-gradient(640px 200px at 92% 0%, rgba(168, 203, 234, .28), transparent 62%),
+    linear-gradient(132deg, #FFFEFC 0%, #F4F8FC 58%, #EBF2F9 100%);
   box-shadow: var(--p6-shadow);
 }
-body:not(.graph-page) #v-conv .conv-hero::before { background: linear-gradient(180deg, var(--p6-gold), rgba(176, 138, 85, .12)); }
+body:not(.graph-page) #v-conv .conv-hero::before { background: linear-gradient(180deg, var(--p6-blue), rgba(58, 103, 142, .10)); }
 body:not(.graph-page) #v-conv .conv-hero-kicker {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #9E8C72;
+  color: #7F8E9D;
   font-size: 10px;
   font-weight: 650;
   letter-spacing: .2em;
@@ -645,10 +645,10 @@ body:not(.graph-page) #v-conv .conv-hero-kicker .pk-num {
   justify-content: center;
   width: 26px;
   height: 26px;
-  border: 1px solid #DCCBAF;
+  border: 1px solid var(--p6-blue-line);
   border-radius: 9px;
   background: rgba(255, 253, 250, .55);
-  color: #A17C46;
+  color: var(--p6-blue-2);
   font-family: var(--conv-serif);
   font-size: 11px;
   letter-spacing: 0;

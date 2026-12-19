@@ -263,7 +263,7 @@ def main() -> int:
             check(f'{w} 系统设置为当前页', m['view'] == 'v-settings' and m['title'] == '系统设置',
                   f"{m['view']} {m['title']}")
             check(f'{w} 非图谱页，浅色纸面', not m['graph'] and m['cardBg'] == 'rgb(255, 253, 250)'
-                  and m['cardColor'] == 'rgb(27, 36, 48)',
+                  and m['cardColor'] == 'rgb(32, 45, 58)',
                   f"{m['graph']} {m['cardBg']} {m['cardColor']}")
             check(f'{w} 12 个分节全部保留且顺序不变',
                   m['secCount'] == 12 and m['secs'] == SECTION_KEYS

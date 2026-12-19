@@ -7,40 +7,48 @@
    ============================================================ */
 
 :root {
-  --p6-paper: #F5F1E9;
-  --p6-paper-deep: #F0EBE1;
-  --p6-surface: #FFFDFA;
-  --p6-surface-2: #FBF8F1;
-  --p6-ink: #1B2430;
-  --p6-ink-2: #505860;
-  --p6-ink-3: #7E858C;
-  --p6-gold: #B08A55;
-  --p6-gold-2: #8C682F;
+  --p6-paper: #F4F2ED;
+  --p6-paper-deep: #EEEAE2;
+  --p6-surface: #FFFEFC;
+  --p6-surface-2: #FAF8F3;
+  --p6-ink: #1E2E3D;
+  --p6-ink-2: #4E6071;
+  --p6-ink-3: #7A8997;
+  /* 蓝做主色：大块面板与交互都用它；暖金只留作页面标题/小线条的点睛 */
+  --p6-blue: #3A678E;
+  --p6-blue-2: #2E5478;
+  --p6-blue-deep: #2A4A66;
+  --p6-blue-soft: #E8F0F7;
+  --p6-blue-line: #CDD9E4;
+  --p6-gold: #A5814C;
+  --p6-gold-2: #86622E;
   --p6-gold-soft: #E1CDAA;
-  --p6-navy: #1B2A3A;
-  --p6-navy-2: #273B50;
-  --p6-line: rgba(31, 37, 45, .075);
-  --p6-line-strong: rgba(31, 37, 45, .14);
+  --p6-navy: #335B7E;
+  --p6-navy-2: #3E6C93;
+  --p6-line: rgba(30, 56, 82, .10);
+  --p6-line-strong: rgba(30, 56, 82, .18);
   --p6-serif: "Noto Serif CJK SC", "Songti SC", "STSong", "Noto Serif CJK JP", serif;
   --p6-sans: "Noto Sans CJK SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
-  --p6-shadow: 0 1px 0 rgba(255, 255, 255, .92) inset, 0 26px 60px -46px rgba(27, 36, 48, .42);
-  --p6-shadow-lift: 0 1px 0 rgba(255, 255, 255, .95) inset, 0 34px 72px -42px rgba(27, 36, 48, .48);
+  --p6-shadow: 0 1px 0 rgba(255, 255, 255, .92) inset, 0 24px 52px -42px rgba(22, 47, 72, .34);
+  --p6-shadow-lift: 0 1px 0 rgba(255, 255, 255, .95) inset, 0 32px 64px -38px rgba(22, 47, 72, .40);
 
-  /* 覆盖浅色层的语义 token：纸色更干净、墨色更深、金更偏香槟 */
-  --lt-paper: #F4F0E8;
-  --lt-paper-2: #FAF7F1;
+  /* 覆盖浅色层的语义 token：纸面略收冷、墨色偏蓝黑、主动作从暖金切到钢蓝 */
+  --lt-paper: #F4F2ED;
+  --lt-paper-2: #FAF9F5;
   --lt-card: #FFFDFA;
-  --lt-card-2: #F8F4EC;
-  --lt-line: #EAE2D5;
-  --lt-line-2: #F1ECE2;
-  --lt-line-strong: #D8CCB8;
-  --lt-ink: #1B2430;
-  --lt-ink-2: #4D555E;
-  --lt-ink-3: #7D848C;
-  --lt-gold: #B08A55;
-  --lt-gold-2: #8C682F;
-  --lt-navy: #1B2A3A;
-  --lt-navy-2: #273B50;
+  --lt-card-2: #F7F5EF;
+  --lt-line: #E3E5E6;
+  --lt-line-2: #EEF0F1;
+  --lt-line-strong: #CCD6DF;
+  --lt-ink: #202D3A;
+  --lt-ink-2: #4C5D6E;
+  --lt-ink-3: #7A8795;
+  /* 兼容旧组件：旧 --lt-gold 承担的是「主强调色」，P6 起统一映射为钢蓝；
+     真正要暖金的地方显式使用 --p6-gold。 */
+  --lt-gold: #3A678E;
+  --lt-gold-2: #2E5478;
+  --lt-navy: #325B7F;
+  --lt-navy-2: #3E6C93;
 }
 
 body:not(.graph-page):not(.agent-page) .content {
@@ -52,6 +60,12 @@ body:not(.graph-page):not(.agent-page) .content {
 body:not(.graph-page):not(.agent-page) .content > .view {
   max-width: 1520px;
   margin: 0 auto;
+}
+body:not(.graph-page) .main {
+  background:
+    radial-gradient(ellipse 64% 46% at 84% -12%, rgba(168, 198, 225, .36), transparent 62%),
+    radial-gradient(ellipse 48% 42% at 4% 104%, rgba(216, 194, 156, .14), transparent 64%),
+    linear-gradient(180deg, #F8F6F2 0%, var(--p6-paper) 48%, #F3F0EA 100%);
 }
 
 /* ---------- 页面开头的编辑式标题 ---------- */
@@ -65,12 +79,26 @@ body:not(.graph-page):not(.agent-page) .content > .view {
   margin-bottom: 22px;
   border-bottom: 1px solid var(--p6-line);
 }
+.page-head::after {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 2px;
+  bottom: -1px;
+  width: 150px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--p6-blue) 0 118px, rgba(58, 103, 142, 0) 119px,
+              var(--p6-gold) 122px 150px);
+  opacity: .85;
+  pointer-events: none;
+}
 .page-head .ph-copy { min-width: 0; }
 .page-head .pk {
   display: flex;
   align-items: center;
   gap: 11px;
-  color: #9A8E7C;
+  color: #7E8C9A;
   font-size: 10.5px;
   font-weight: 650;
   letter-spacing: .2em;
@@ -83,13 +111,13 @@ body:not(.graph-page):not(.agent-page) .content > .view {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border: 1px solid #DCCBAF;
+  border: 1px solid var(--p6-blue-line);
   border-radius: 9px;
-  color: #A17C46;
+  color: var(--p6-blue-2);
   font-family: var(--p6-serif);
   font-size: 11px;
   letter-spacing: 0;
-  background: rgba(255, 253, 250, .55);
+  background: rgba(255, 254, 252, .72);
 }
 .page-head h1,
 .page-head .ph-h1 {
@@ -149,7 +177,8 @@ body:not(.graph-page) .status-card,
 body:not(.graph-page) .point-card {
   border-radius: 22px;
   border-color: var(--p6-line);
-  background: var(--lt-card);
+  background-color: var(--lt-card);
+  background-image: linear-gradient(180deg, rgba(58, 103, 142, .032) 0, rgba(58, 103, 142, 0) 80px);
   box-shadow: var(--p6-shadow);
   transition: border-color .18s ease, box-shadow .22s ease, background .18s ease, transform .22s ease;
 }
@@ -177,7 +206,7 @@ body:not(.graph-page) .doctor-hd .bar {
   width: 3px;
   height: 15px;
   border-radius: 2px;
-  background: var(--p6-gold);
+  background: linear-gradient(180deg, #4B7BA3, #335E84);
 }
 body:not(.graph-page) .card .sub,
 body:not(.graph-page) .card-hd .sub,
@@ -190,46 +219,46 @@ body:not(.graph-page) .card-hd .sub:hover {
 /* ---------- 按钮与输入：统一高度、圆角与反馈 ---------- */
 body:not(.graph-page) .btn {
   border-radius: 11px;
-  border-color: rgba(31, 37, 45, .085);
+  border-color: rgba(30, 56, 82, .13);
   background: #FFFEFC;
-  color: #4D555E;
+  color: #405263;
   font-weight: 500;
   transition: background .16s ease, border-color .16s ease, color .16s ease,
               transform .16s ease, box-shadow .16s ease;
 }
 body:not(.graph-page) .btn:hover {
   background: #FFF;
-  border-color: #D8CCB8;
+  border-color: #C4D3E1;
   color: var(--p6-ink);
   transform: translateY(-1px);
-  box-shadow: 0 14px 24px -22px rgba(27, 36, 48, .42);
+  box-shadow: 0 14px 24px -22px rgba(22, 47, 72, .35);
 }
 body:not(.graph-page) .btn:active { transform: translateY(0) scale(.98); }
 body:not(.graph-page) .btn.primary {
-  background: linear-gradient(135deg, #273C52 0%, #1B2A3A 100%);
-  border-color: #1B2A3A;
+  background: linear-gradient(135deg, #3B6A92 0%, #2C5074 100%);
+  border-color: #2C5074;
   color: #FFFDF8;
-  box-shadow: 0 16px 28px -20px rgba(27, 42, 58, .9), inset 0 1px 0 rgba(255, 255, 255, .12);
+  box-shadow: 0 16px 28px -20px rgba(27, 61, 94, .72), inset 0 1px 0 rgba(255, 255, 255, .16);
 }
 body:not(.graph-page) .btn.primary:hover {
-  background: linear-gradient(135deg, #2D455E 0%, #1F3145 100%);
-  border-color: #1F3145;
+  background: linear-gradient(135deg, #43759F 0%, #31587D 100%);
+  border-color: #31587D;
   color: #FFF;
-  box-shadow: 0 20px 34px -20px rgba(27, 42, 58, .95);
+  box-shadow: 0 20px 34px -20px rgba(27, 61, 94, .80);
 }
 body:not(.graph-page) .btn.sm { padding: 6px 11px; border-radius: 9px; }
 body:not(.graph-page) .input,
 body:not(.graph-page) select.input,
 body:not(.graph-page) textarea.input {
-  border-color: rgba(31, 37, 45, .085);
+  border-color: rgba(30, 56, 82, .13);
   border-radius: 11px;
   background-color: #FFFEFC;
 }
 body:not(.graph-page) .input:focus,
 body:not(.graph-page) select.input:focus,
 body:not(.graph-page) textarea.input:focus {
-  border-color: rgba(176, 138, 85, .55);
-  box-shadow: 0 0 0 3px rgba(176, 138, 85, .10);
+  border-color: rgba(58, 103, 142, .58);
+  box-shadow: 0 0 0 3px rgba(58, 103, 142, .11);
   outline: none;
 }
 
@@ -239,14 +268,14 @@ body:not(.graph-page) .tag {
   border-radius: 999px;
 }
 body:not(.graph-page) .pill.active {
-  background: #F1E7D6;
-  border-color: #DECBA9;
-  color: #6C5126;
+  background: var(--p6-blue-soft);
+  border-color: var(--p6-blue-line);
+  color: var(--p6-blue-2);
 }
 body:not(.graph-page) .tag {
-  background: #F4EFE6;
-  border-color: #EBE2D4;
-  color: #7E7466;
+  background: #F1F5F9;
+  border-color: #DCE6EF;
+  color: #617488;
 }
 
 /* ---------- 小反馈：滑动指示、卡片悬停、页面入场 ---------- */

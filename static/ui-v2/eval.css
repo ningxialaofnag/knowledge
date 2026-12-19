@@ -21,7 +21,7 @@
 #v-eval .eval-summary {
   padding: 20px 24px 20px;
   margin-bottom: 12px;
-  background: linear-gradient(135deg, #FFFEFB 0%, #FCF8F0 100%);
+  background: linear-gradient(135deg, #FFFEFB 0%, #F6F9FC 58%, #EEF4F9 100%);
   border-color: var(--lt-line);
 }
 #v-eval .eval-summary-hd {
@@ -271,9 +271,9 @@
   transition: transform .18s ease;
 }
 #v-eval .eval-sec[open] > summary::after { transform: rotate(225deg); }
-#v-eval .eval-sec > summary:hover { background: #FCF9F2; }
+#v-eval .eval-sec > summary:hover { background: #F4F8FC; }
 #v-eval .eval-sec > summary:focus-visible {
-  outline: 2px solid rgba(181, 149, 95, .62);
+  outline: 2px solid rgba(44, 95, 138, .72);
   outline-offset: -2px;
 }
 #v-eval .eval-sec-title {
@@ -669,9 +669,10 @@ body:not(.graph-page) #v-eval .eval-score {
   border-radius: 22px;
   color: #F7F0E3;
   background:
-    radial-gradient(90% 100% at 100% 0%, rgba(216, 184, 120, .20), transparent 55%),
-    linear-gradient(140deg, #22364B 0%, #1B2A3A 62%, #172432 100%);
-  box-shadow: 0 24px 44px -32px rgba(18, 29, 42, .85), inset 0 1px 0 rgba(255, 255, 255, .08);
+    radial-gradient(90% 100% at 100% 0%, rgba(184, 216, 243, .20), transparent 55%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .032) 0 1px, transparent 1px 40px),
+    linear-gradient(140deg, #416E95 0%, #33587B 58%, #2A4A68 100%);
+  box-shadow: 0 22px 42px -30px rgba(21, 47, 72, .62), inset 0 1px 0 rgba(255, 255, 255, .08);
 }
 body:not(.graph-page) #v-eval .eval-score::after {
   content: "";
@@ -681,9 +682,9 @@ body:not(.graph-page) #v-eval .eval-score::after {
   top: -90px;
   width: 190px;
   height: 190px;
-  border: 1px solid rgba(222, 201, 164, .18);
+  border: 1px solid rgba(195, 219, 241, .20);
   border-radius: 50%;
-  box-shadow: 0 0 0 30px rgba(222, 201, 164, .035);
+  box-shadow: 0 0 0 30px rgba(195, 219, 241, .045);
   pointer-events: none;
 }
 body:not(.graph-page) #v-eval .eval-score > * { position: relative; z-index: 1; }
@@ -703,7 +704,7 @@ body:not(.graph-page) #v-eval .score-center b {
 body:not(.graph-page) #v-eval .score-grade {
   border-color: rgba(255, 255, 255, .18);
   background: rgba(255, 255, 255, .08);
-  color: #F2E7D2;
+  color: #E7F1FA;
 }
 body:not(.graph-page) #v-eval .eval-summary-main { align-self: center; }
 body:not(.graph-page) #v-eval .eval-section-hd > span:first-child { font-size: 12px; letter-spacing: .05em; }

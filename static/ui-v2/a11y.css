@@ -5,11 +5,11 @@
    知识图谱 iframe 内部不加载本文件，保持原样。
    ============================================================ */
 
-/* 焦点：沿用设计里的深金 #8F6D33，对暖纸与卡片底的对比度都超过 3:1。
+/* 焦点：P6 起用可访问的钢蓝 #2C5F8A，对暖纸与卡片底的对比度 > 5:1。
    旧浅金 #EFD5A3 / #B5955F 在浅底上几乎看不见，这里统一覆盖。 */
 :where(button, a[href], input, textarea, select, summary,
        [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
-  outline: 2px solid #8F6D33 !important;
+  outline: 2px solid #2C5F8A !important;
   outline-offset: 2px !important;
 }
 
