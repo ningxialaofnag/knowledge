@@ -1,5 +1,21 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-19 14:25**（运行版本 0.0.109）　｜　写单原因：第 0 步 V0A 通过，下一步第 1 步基线封存
+更新时间：**2026-12-19 14:32**（运行版本 0.0.109）　｜　写单原因：第 1 步通过，下一步第 2 步建 kb-next
+
+## 2026-12-19 14:32 第 1 步通过（V0 / G0 复核）：基线、路由、cron、渠道清单
+
+- 触发：第 0 步 V0A 通过后按严格计划执行第 1 步；只读旧系统，只在旧仓库 `docs/` 增文档，不改旧业务代码/数据/入口/服务。
+- 交付：
+  - `docs/BASELINE-0.0.109.md`（环境、拓扑、数据、健康、G0、遗留项）；
+  - `docs/ROUTE-MAP.md`（初稿，逐条覆盖 197 个路径+方法行）与 `docs/evidence/step-01/routes.json`；
+  - `docs/cron-inventory.md`（`/etc/cron.d/trim-kb` 21 条 + 用户 crontab managed block + 第 20 步切换前置）；
+  - `docs/CHANNEL-INVENTORY.md`（微信 live、历史渠道计数、4 个对话同步来源）；
+  - `docs/evidence/step-01/baseline.txt`（原样命令输出）。
+- 旧系统健康：`/health` 返回 status=ok、version=0.0.109；`kb-app`/`kb-api`/`kb-gw` 均 active；8767 通道 ok、微信已登录；`doctor.py --brief` 为“基本正常，2 项警告（不阻塞）”。
+- 数据基线（只读）：sessions 247 / messages 1577 / attachments 13 / tool_runs 382 / summaries 32；知识 docs 5818 / chunks 107099 / nodes 31612 / edges 163122 / kpages 6181；`data` 1.1G、`sources` 9.6G。本步没有对旧数据发起写操作；旧 worker 仍按 cron 自行写。
+- **方案核对发现**：手册写“app.py 125 路由”；实测 `app.py` 是 125 个路由装饰器（126 路径+方法行），另实际注册蓝图 71 个装饰器；旧 8765 主站实际 **196 个装饰器 / 197 个路径+方法行**，还有 8766 `api_server.py` 5 条。`/agent`、`/api/chat/*`、`/api/skills*`、`/api/im/*`、`/api/mobile/*` 等都在蓝图里。ROUTE-MAP 已覆盖全量；第 16 步按全量表复核，v1.2 文本不改。
+- 只记录、不在第 1 步修的旧系统问题：`doctor` 的 2 条 WARN 来自 `tools/cron_watch.py` 的 `对话导入` 旧映射（B6 已换成 `dsh_conv_sync.py`，心跳正常）；用户 crontab 与 cron.d 的 `health_guard`/`stability` 重复；`health_guard`（用户 crontab 版）/`restart_app daily-cron`/`kb_entry_health` 会在切生产时拉回旧主站；第 20 步前必须处置旧主站看护，但不能停旧知识 worker（见 cron-inventory 第 3 节）。
+- 未做：未创建 `kb-next`、未改 `app.py` 等业务代码、未改 `data/`/`sources/`、未重启旧服务、未改入口、未打 fpk、未推镜像。
+- 下一步：**第 2 步**（建 `kb-next` 仓库，导入 LangBot v4.12.3 源/SDK/许可，Python 3.12/uv，最小开发核心，V1+G1）；第 1 步没有未决门禁。
 
 ## 2026-12-19 14:25 第 0 步 V0A 通过：原生 Agent 同进程最小原型
 

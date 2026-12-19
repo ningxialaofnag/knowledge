@@ -9,7 +9,7 @@
 v1.2 手册与施工计划写作「旧 app.py 的 125 个路由」。实测：
 
 - `app.py` 内 `@app.*` 路由装饰器：**125** 个（与手册的 125 相同）；按路径+方法展开是 **126** 行（`/api/ingest/trigger` 同时挂 GET/POST 两个方法）；
-- 另在 `app.py` 注册的蓝图：**71** 个路由装饰器（71 行；每个一条方法），其中 `agent/web.py` 25、`extlib/web_ext.py` 20、`mobile_pair.py` 7、`conv_sync.py` 5、`mcp_http.py` 5、`env_web.py` 5、`update_web.py` 4；
+- 另在 `app.py` 注册的蓝图：**71** 个路由装饰器（71 行；每个一条方法），其中 `agent/web.py` 25、`web_ext.py` 20、`mobile_pair.py` 7、`conv_sync.py` 5、`mcp_http.py` 5、`env_web.py` 5、`update_web.py` 4；
 - 因此旧 8765 主站实际是 **196** 个路由装饰器 / **197** 个路径+方法行，不是 125 个；`/agent` 与 `/api/chat/*` 本身就在蓝图中，不在 `app.py` 的 125 个里；
 - 旧 8766 `api_server.py` 另有 **5** 条独立检索 API；不在主站路由表内，随 8766 退役；
 - `graph_server.py` / `unified_server.py` 在本基线未运行，不列入 8765 主站路由。
@@ -34,11 +34,11 @@ v1.2 手册与施工计划写作「旧 app.py 的 125 个路由」。实测：
 | 1 | app.py:326 | `/` | GET | 页面 | 外壳/健康 | 保留 | product/web_user/routes_shell.py | 用户壳首页 |
 | 2 | app.py:339 | `/neural` | GET | 页面 | 知识图谱 | 保留 | product/web_user/routes_knowledge.py | 神经图总览；深色图谱样式调整暂缓 |
 | 3 | app.py:349 | `/api/neural` | GET | API | 知识图谱 | 保留 | product/web_user/routes_knowledge.py | 图谱数据接口；深色图谱保持 |
-| 4 | app.py:363 | `/nebula` | GET | 页面 | 知识图谱 | 保留 | product/web_user/routes_knowledge.py | 图谱页；mock 保留 302，样式调整暂缓 |
-| 5 | app.py:377 | `/nebula/universe/` | GET | 页面 | 知识图谱 | 保留 | product/web_user/routes_knowledge.py | 图谱页；mock 保留 302，样式调整暂缓 |
+| 4 | app.py:363 | `/nebula` | GET | 页面 | 知识图谱 | 保留 | product/web_user/routes_knowledge.py | 知识星云页；深色图谱样式调整暂缓 |
+| 5 | app.py:377 | `/nebula/universe/` | GET | 页面 | 知识图谱 | 保留 | product/web_user/routes_knowledge.py | 知识星图页；深色图谱样式调整暂缓 |
 | 6 | app.py:391 | `/nebula/universe/<path:fn>` | GET | 资源 | 知识图谱 | 保留 | product/web_user/routes_knowledge.py | 星图静态资源 |
-| 7 | app.py:400 | `/nebula/mock` | GET | 页面 | 知识图谱 | 保留 | product/web_user/routes_knowledge.py | 图谱页；mock 保留 302，样式调整暂缓 |
-| 8 | app.py:414 | `/nebula/nexus` | GET | 页面 | 知识图谱 | 保留 | product/web_user/routes_knowledge.py | 图谱页；mock 保留 302，样式调整暂缓 |
+| 7 | app.py:400 | `/nebula/mock` | GET | 页面 | 知识图谱 | 保留 | product/web_user/routes_knowledge.py | 旧效果样张 302 到真实星图 |
+| 8 | app.py:414 | `/nebula/nexus` | GET | 页面 | 知识图谱 | 保留 | product/web_user/routes_knowledge.py | 关系视图页（层级星链/星核总览/关系网） |
 | 9 | app.py:455 | `/api/nebula.js` | GET | API | 知识图谱 | 保留 | product/web_user/routes_knowledge.py | 图谱数据接口；深色图谱保持 |
 | 10 | app.py:477 | `/api/nebula` | GET | API | 知识图谱 | 保留 | product/web_user/routes_knowledge.py | 图谱数据接口；深色图谱保持 |
 | 11 | app.py:491 | `/api/nebula/meta` | GET | API | 知识图谱 | 保留 | product/web_user/routes_knowledge.py | 图谱数据接口；深色图谱保持 |
@@ -241,7 +241,7 @@ v1.2 手册与施工计划写作「旧 app.py 的 125 个路由」。实测：
 
 ## 4. 第 16 步前必须复核的初稿假设
 
-1. **数量口径**：最终迁移清单按 196 条主站路由（125 app.py + 71 蓝图）复核；v1.2 的「125」只覆盖 `app.py`，蓝图路由不能漏。
+1. **数量口径**：最终迁移清单按 196 个主站路由装饰器（app.py 125 + 蓝图 71；按方法展开 197 个路径+方法行）复核；v1.2 的「125」只覆盖 `app.py`，蓝图路由不能漏。
 2. **蓝图路由的归属**：`/agent`、`/api/chat/*`、`/api/skills*`、`/api/im/*`、`/api/mobile/*`、`/api/conv/sync/*`、`/api/extlib/*`、`/api/env/*`、`/api/update/*`、`/mcp` 必须逐条进表，不能用 125 条的表替代。
 3. **路由文件命名**：`routes_agent.py` 等拟新增文件名、以及 `routes_settings.py` 承载的设置 API，以第 16 步实际实现为准；若改名，必须回写本表。
 4. **保留/替换边界**：`/api/extlib/*`、`/api/conv/sync/*`、`/api/mobile/*` 是「功能迁入设置」还是「旧路径保留为兼容 API」，第 16 步按新版设置页的调用方式定稿；本初稿一律先标迁入设置。
