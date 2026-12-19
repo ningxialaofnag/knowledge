@@ -1705,6 +1705,7 @@ body.agent-page #v-agent{height:100%}
 <link rel="stylesheet" href="static/ui-v2/eval.css?v=20261219b">
 <link rel="stylesheet" href="static/ui-v2/settings.css?v=20261219a">
 <link rel="stylesheet" href="static/ui-v2/a11y.css?v=20261219a">
+<link rel="stylesheet" href="static/ui-v2/premium.css?v=20261219a">
 </head>
 <body>
 <svg class="ui-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -1813,10 +1814,22 @@ body.agent-page #v-agent{height:100%}
 
       <!-- ============================================================ 1. 知识概览（原「知识工作台」） -->
       <section class="view" id="v-dash">
+        <div class="page-head">
+          <div class="ph-copy">
+            <div class="pk"><span class="pk-num">01</span> KNOWLEDGE OVERVIEW</div>
+            <h1>知识，<em>一眼看清</em></h1>
+            <p class="lead">资料、节点与关系汇成一页；需要写作或查证时，从这里一步出发。</p>
+            <div class="ph-actions">
+              <button type="button" class="btn primary" onclick="go('agent',document.querySelector('.nav-item[data-page=agent]'))">继续写作 <span aria-hidden="true">→</span></button>
+              <button type="button" class="btn" onclick="go('search',document.querySelector('.nav-item[data-page=search]'))">语义检索</button>
+            </div>
+          </div>
+        </div>
         <!-- P4-T1：状态区 = 入库进度 + 系统体检；宽屏并排，窄屏叠放 -->
         <div class="dash-status">
         <!-- 入库进度：放在最顶部第一栏之前，进页面第一眼就能看到「还差多少、在啃哪份」 -->
         <div class="card ingest-card" id="ingestCard">
+          <div class="ingest-kicker">CURRENT FOCUS</div>
           <div class="ingest-hd">
             <h3><span class="bar"></span>入库进度</h3>
             <span class="ingest-badge" id="ingestBadge">加载中…</span>
@@ -1838,6 +1851,7 @@ body.agent-page #v-agent{height:100%}
         <!-- 系统体检：结论来自 data/doctor_last.json（cron 每 30 分钟跑 doctor.py --brief）。
              坏了没人知道的地方就在这里 —— 体检自己停摆也会显示出来（S-78）。 -->
         <div class="card doctor-card" id="doctorCard">
+          <div class="doctor-kicker">SYSTEM HEALTH</div>
           <div class="doctor-hd">
             <h3><span class="bar"></span>系统体检</h3>
             <span class="doctor-when" id="doctorWhen">加载中…</span>
@@ -1891,9 +1905,12 @@ body.agent-page #v-agent{height:100%}
         <div class="grid g2 dash-compose" style="margin-bottom:14px">
           <div class="card">
             <div class="card-hd"><h3><span class="bar"></span>知识资产构成</h3><span class="sub" id="assetSub">-</span></div>
-            <div class="asset-total"><b id="assetTotal">-</b><span>个知识资产</span></div>
-            <div class="stack" id="assetBar"></div>
-            <div class="asset-legend" id="assetLegend"></div>
+            <div class="asset-viz">
+              <div class="asset-donut" id="assetDonut" aria-hidden="true">
+                <div class="asset-donut-center"><b id="assetTotal">-</b><span>个知识资产</span></div>
+              </div>
+              <div class="asset-legend" id="assetLegend"></div>
+            </div>
           </div>
           <div class="card">
             <div class="card-hd"><h3><span class="bar"></span>主题知识密度</h3><span class="sub">Top 10 主题 · 按关联数</span></div>
@@ -1902,17 +1919,22 @@ body.agent-page #v-agent{height:100%}
         </div>
 
         <div class="grid kpi4 dash-bottom">
-          <div class="card">
+          <div class="card pipeline-card">
             <div class="card-hd"><h3><span class="bar"></span>知识构建流水线</h3><span class="sub" id="pipeSub">-</span></div>
             <div id="pipeline"></div>
           </div>
-          <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>最近文档</h3><span class="sub" style="cursor:pointer" onclick="go('docs',document.querySelector('[data-page=docs]'))">全部 →</span></div>
-            <div id="recentDocs"><div class="loading"><span class="spinner"></span>加载...</div></div>
-          </div>
-          <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>最近对话</h3><span class="sub" style="cursor:pointer" onclick="go('conv',document.querySelector('[data-page=conv]'))">全部 →</span></div>
-            <div id="recentConv"><div class="loading"><span class="spinner"></span>加载...</div></div>
+          <div class="card dash-timeline">
+            <div class="card-hd"><h3><span class="bar"></span>最近动态</h3><span class="sub">文档与对话 · 按时间回看</span></div>
+            <div class="timeline-cols">
+              <section class="timeline-col">
+                <div class="tl-hd"><span class="tl-pip tl-doc"></span><b>最近文档</b><button type="button" class="tl-more" onclick="go('docs',document.querySelector('[data-page=docs]'))">全部 →</button></div>
+                <div id="recentDocs"><div class="loading"><span class="spinner"></span>加载...</div></div>
+              </section>
+              <section class="timeline-col">
+                <div class="tl-hd"><span class="tl-pip tl-conv"></span><b>最近对话</b><button type="button" class="tl-more" onclick="go('conv',document.querySelector('[data-page=conv]'))">全部 →</button></div>
+                <div id="recentConv"><div class="loading"><span class="spinner"></span>加载...</div></div>
+              </section>
+            </div>
           </div>
         </div>
       </section>
@@ -3202,22 +3224,32 @@ function renderAsset(){
   const t=S.types||{};
   const order=['source','entity','concept','conversation','decision','idea'];
   const names={source:'文档',entity:'实体',concept:'概念',conversation:'对话',decision:'决策',idea:'想法'};
+  const pc={source:'#B47A86',entity:'#D8B878',concept:'#8FA88F',conversation:'#A88864',decision:'#A594AE',idea:'#C98F7A'};
   const real=order.reduce((a,k)=>a+(t[k]||0),0);
   const total=Math.max(real,1);
-  const bar=$('assetBar'), leg=$('assetLegend');
+  const donut=$('assetDonut'), leg=$('assetLegend');
   setText('assetTotal',nfmt(real));
   if(!real){
     // 空库不能显示「1 个知识资产」——以前 total 兜底成 1，空状态看着像有数据。
     setText('assetSub','还没有知识资产');
-    bar.innerHTML='';
+    if(donut){donut.style.background='conic-gradient(#EFEAE0 0deg 360deg)';donut.classList.add('is-empty');}
     leg.innerHTML='<div class="empty" style="padding:14px 0">文档入库并编译出第一批知识页后，这里按 文档 / 实体 / 概念 / 决策 / 想法 显示构成占比</div>';
     return;
   }
-  bar.innerHTML=order.map(k=>{const v=t[k]||0;return v?`<div style="width:${v/total*100}%;background:${COLORS[k]}" title="${names[k]} ${v}"></div>`:'';}).join('');
+  let acc=0;
+  const stops=order.map(k=>{
+    const v=t[k]||0; if(!v)return '';
+    const a=acc/total*360; acc+=v; const b=acc/total*360;
+    return `${pc[k]} ${a.toFixed(2)}deg ${b.toFixed(2)}deg`;
+  }).filter(Boolean);
+  if(donut){
+    donut.classList.remove('is-empty');
+    donut.style.background='conic-gradient(from -90deg, '+stops.join(',')+')';
+  }
   setText('assetSub','覆盖 '+order.filter(k=>t[k]).length+' 类知识资产');
   leg.innerHTML=order.map(k=>{
     const v=t[k]||0;const p=(v/total*100).toFixed(1);
-    return `<div class="asset-leg"><i style="background:${COLORS[k]}"></i><span>${names[k]}</span><b>${nfmt(v)}</b><span class="pct">${p}%</span></div>`;
+    return `<div class="asset-leg"><i style="background:${pc[k]}"></i><span>${names[k]}</span><b>${nfmt(v)}</b><span class="pct">${p}%</span></div>`;
   }).join('');
 }
 
