@@ -952,3 +952,30 @@ body:not(.graph-page) #v-dash .dash-bottom #pipeline { flex: 1; }
   body:not(.graph-page) #v-dash .asset-viz { grid-template-columns: 1fr; justify-items: center; }
   body:not(.graph-page) #v-dash .asset-legend { width: 100%; }
 }
+
+/* 主题默认只显示前 6 项，展开后看 Top 10；让两张图卡高度对齐 */
+body:not(.graph-page) #v-dash .topic-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--p6-line, rgba(31, 37, 45, .075));
+  border-radius: 999px;
+  background: #FFFDFA;
+  color: var(--lt-gold-2);
+  font: inherit;
+  font-size: 10.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+body:not(.graph-page) #v-dash .topic-more:hover {
+  background: #F7F1E6;
+  border-color: #DDD0B8;
+  color: #6D4E22;
+}
+body:not(.graph-page) #v-dash .topic-more:focus-visible {
+  outline: 2px solid var(--p6-gold, #B08A55);
+  outline-offset: 2px;
+}
