@@ -655,6 +655,7 @@ async def run_agent(ap, context, data):
         target_uuid=(Text, ...),
         text=(str, ''),
         deliver=(bool, True),
+        conversation_id=(str, ''),
         step_id=(str, ''),
     ),
     _output('ExecutionRunProcessorOutput', text=(str, ...)),

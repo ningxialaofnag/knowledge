@@ -126,7 +126,8 @@ STEPS: dict[str, tuple[str, str, str, dict]] = {
     ),
     'call': (
         'Run an existing Agent, Chat, workflow or plugin processor and go on.',
-        'target_type: agent | chat | workflow | event_processor, target_uuid, text?, deliver: reply | collect',
+        'target_type: agent | chat | workflow | event_processor, target_uuid, text?, deliver: reply | collect, '
+        'conversation_id? (Agent transcript scope; defaults to the event conversation)',
         'text',
         {'target_type': 'agent', 'target_uuid': 'uuid of an existing Agent', 'deliver': 'reply'},
     ),

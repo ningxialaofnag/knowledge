@@ -80,6 +80,8 @@ build-backend = "setuptools.build_meta"
     "pkg/platform/adapters/**",
     "pkg/api/http/service/assistant_skill_catalog/**",
     "pkg/persistence/alembic/**",
+    "pkg/product/*.json",
+    "pkg/product/prompts/*.md",
 ]
 
 [tool.setuptools.packages.find]

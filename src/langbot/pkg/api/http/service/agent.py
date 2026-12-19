@@ -1,17 +1,16 @@
 from __future__ import annotations
 
-from ....i18n import t
-
-from contextlib import aclosing
-
-import datetime
 import copy
+import datetime
 import fnmatch
 import time
-import uuid
 import typing
+import uuid
+from contextlib import aclosing
 
 import sqlalchemy
+from langbot_plugin.api.entities.builtin.provider import message as provider_message
+from langbot_plugin.api.entities.builtin.provider import prompt as provider_prompt
 from langbot_plugin.api.entities.builtin.runner.delivery import DeliveryContext
 from langbot_plugin.api.entities.builtin.runner.event import (
     ActorContext,
@@ -19,12 +18,8 @@ from langbot_plugin.api.entities.builtin.runner.event import (
     SubjectContext,
 )
 from langbot_plugin.api.entities.builtin.runner.input import AgentInput
-from langbot_plugin.api.entities.builtin.provider import message as provider_message
-from langbot_plugin.api.entities.builtin.provider import prompt as provider_prompt
 
-from ....core import app
 from ....agent.runner.config_resolver import RunnerConfigResolver
-from ....agent.runner.id import BUILTIN_LOCAL_AGENT_RUNNER_ID
 from ....agent.runner.config_schema import extract_prompt_config
 from ....agent.runner.errors import RunnerNotFoundError
 from ....agent.runner.execution_context import build_execution_query, project_mcp_resource_config
@@ -35,7 +30,7 @@ from ....agent.runner.host_models import (
     DeliveryPolicy,
     StatePolicy,
 )
-from ....agent.runner.resource_policy import ResourcePolicyProjector
+from ....agent.runner.id import BUILTIN_LOCAL_AGENT_RUNNER_ID
 from ....agent.runner.platform_tools import (
     PLATFORM_TOOL_DEFINITIONS,
     default_agent_platform_tools,
@@ -43,18 +38,20 @@ from ....agent.runner.platform_tools import (
     resolve_agent_platform_tool_names,
     validate_debug_mock_options,
 )
+from ....agent.runner.resource_policy import ResourcePolicyProjector
 from ....command import processor as command_processor
 from ....command import runs as command_runs
+from ....core import app
 from ....entity.persistence import agent as persistence_agent
+from ....i18n import t
 from ....storage.artifacts import ArtifactError
 from ....workspace.errors import WorkspaceNotFoundError
 from ...application.contracts import ApplicationAPIException
 from ...application.errors import error_from_exception
-from ...application.tool_grants import get_workspace_operations_catalog, validate_operation_preferences
 from ...application.plugin_permissions import workspace_operation_grants
+from ...application.tool_grants import get_workspace_operations_catalog, validate_operation_preferences
 from ..context import ExecutionContext, RequestContext
 from .tenant import TenantContext, require_workspace_uuid, scope_statement
-
 
 AGENT_KIND_AGENT = 'agent'
 AGENT_KIND_PIPELINE = 'pipeline'
@@ -167,6 +164,7 @@ class AgentService:
         payload: dict[str, typing.Any],
         *,
         on_result: typing.Callable[[dict[str, typing.Any]], typing.Awaitable[None]] | None = None,
+        prompt_extra: str = '',
     ) -> dict[str, typing.Any]:
         """Execute one synthetic event against a configured Agent.
 
@@ -373,6 +371,8 @@ class AgentService:
         # prompt before advertising the Host prompt API. Keep explicit [] intact.
         descriptor = await self.ap.runner_registry.get(execution_context, runner_id)
         prompt_config = extract_prompt_config(descriptor, runner_config, [])
+        if prompt_extra:
+            prompt_config = [*prompt_config, {'role': 'system', 'content': str(prompt_extra)}]
         execution_query = build_execution_query(event, [], execution_context)
         if artifact_ids:
             object.__setattr__(execution_query, '_input_artifact_context', context)
@@ -458,6 +458,7 @@ class AgentService:
             'final_text': final_text,
             'outputs': output_items,
             'execution_events': execution_events,
+            'host_tool_files': list(execution_query.variables.get('_host_tool_files') or []),
         }
 
     @staticmethod

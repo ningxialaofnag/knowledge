@@ -1,0 +1,1162 @@
+"""Web 对话入口：会话、路由、SSE 事件和默认对话助手。
+
+本模块把旧的 ``/api/chat/*`` 契约接到新核心：
+
+- 会话写 ``product_conversations``，消息复用 LangBot 的 ``transcript``；
+- chat 分支通过 ``AgentRunOrchestrator`` 跑默认对话助手，按协议帧实时映射
+  ``text_delta`` / ``tool_call`` / ``tool_result`` / ``progress`` / ``usage`` / ``run_end``；
+- writing 分支交给注入的写作运行器（第 8 步接入默认写作 Workflow），
+  把 ``role_progress``、最终 ``text``/``file`` 转发出去；
+- 任何异常都补一个 ``error`` + ``run_end(status=error)``，不让前端悬挂。
+
+路由判定直接使用 :class:`ProductRouter`，不调用模型。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import secrets
+import time
+import uuid
+from pathlib import Path
+from typing import Any, AsyncIterator, Awaitable, Callable
+
+from quart import Response, jsonify, request
+
+from ..api.authz import permissions_for_role
+from ..api.context import ExecutionContext, PrincipalContext, PrincipalType, RequestContext, WorkspaceContext
+from ..utils import constants
+from .conversations import ProductConversationError, ProductConversationStore
+from .router import ProductRouter
+
+logger = logging.getLogger(__name__)
+
+CHAT_AGENT_NAME = '知识中枢对话助手'
+ROUTE_WORKFLOW_NAME = '知识中枢路由（默认）'
+ROUTE_WORKFLOW_VERSION = 1
+ROUTE_WORKFLOW_MARKER = f'route=v{ROUTE_WORKFLOW_VERSION}'
+HIDDEN_ACCOUNT_EMAIL = 'local-service@knowledgehub.invalid'
+CHAT_PROMPT_PATH = Path(__file__).with_name('prompts') / 'chat_assistant.md'
+CHAT_DEFAULT_TOOL_EXCLUDE = {'doc_long_write'}
+DEFAULT_HISTORY_LIMIT = 200
+MAX_TEXT_LENGTH = 20_000
+SSE_HEADERS = {
+    'Cache-Control': 'no-cache',
+    'X-Accel-Buffering': 'no',
+    'Connection': 'keep-alive',
+}
+
+
+class ProductChatError(RuntimeError):
+    """Web chat request or a missing product dependency."""
+
+
+def _utc_ms() -> int:
+    return int(time.time() * 1000)
+
+
+def _event(type_: str, **fields: Any) -> dict[str, Any]:
+    event: dict[str, Any] = {'type': type_, 'ts': _utc_ms()}
+    event.update(fields)
+    return event
+
+
+def sse(event: dict[str, Any]) -> str:
+    return 'data: ' + json.dumps(event, ensure_ascii=False, separators=(',', ':')) + '\n\n'
+
+
+def _content_text(content: Any) -> str:
+    """Extract plain text from a provider message/chunk content or a JSON dump."""
+
+    if content is None:
+        return ''
+    if isinstance(content, str):
+        return content
+    if isinstance(content, (list, tuple)):
+        parts: list[str] = []
+        for item in content:
+            if isinstance(item, str):
+                parts.append(item)
+                continue
+            if hasattr(item, 'model_dump'):
+                item = item.model_dump(mode='json')
+            if isinstance(item, dict):
+                if item.get('type') in {'text', None} and item.get('text') is not None:
+                    parts.append(str(item.get('text') or ''))
+                elif isinstance(item.get('content'), str):
+                    parts.append(item['content'])
+        return ''.join(parts)
+    if hasattr(content, 'model_dump'):
+        return _content_text(content.model_dump(mode='json'))
+    if isinstance(content, dict):
+        if 'content' in content:
+            text = _content_text(content.get('content'))
+            if text:
+                return text
+        if isinstance(content.get('all_content'), str):
+            return content['all_content']
+    return ''
+
+
+def message_text(message: Any) -> str:
+    """Plain text of a full message (``message.completed.data.message``)."""
+
+    if message is None:
+        return ''
+    if hasattr(message, 'model_dump'):
+        message = message.model_dump(mode='json')
+    if isinstance(message, dict):
+        text = _content_text(message.get('content'))
+        if text:
+            return text
+        if isinstance(message.get('all_content'), str):
+            return message['all_content']
+        if isinstance(message.get('message'), dict):
+            return message_text(message['message'])
+    return _content_text(message)
+
+
+def chunk_text(chunk: Any) -> str:
+    """Plain text of a streamed message chunk (``message.delta.data.chunk``)."""
+
+    if chunk is None:
+        return ''
+    if hasattr(chunk, 'model_dump'):
+        chunk = chunk.model_dump(mode='json')
+    if isinstance(chunk, dict):
+        text = _content_text(chunk.get('content'))
+        if text:
+            return text
+        if isinstance(chunk.get('all_content'), str):
+            return chunk['all_content']
+    return _content_text(chunk)
+
+
+def tool_preview(result: Any, error: Any = None) -> str:
+    if error:
+        return str(error)[:300]
+    if result is None:
+        return ''
+    if isinstance(result, str):
+        return result[:300]
+    try:
+        return json.dumps(result, ensure_ascii=False, default=str)[:300]
+    except (TypeError, ValueError):
+        return str(result)[:300]
+
+
+def _usage_fields(usage: Any) -> dict[str, Any]:
+    if not isinstance(usage, dict):
+        return {'prompt_tokens': 0, 'completion_tokens': 0, 'total_tokens': 0}
+    prompt = int(usage.get('prompt_tokens') or usage.get('input_tokens') or 0)
+    completion = int(usage.get('completion_tokens') or usage.get('output_tokens') or 0)
+    return {
+        'prompt_tokens': prompt,
+        'completion_tokens': completion,
+        'total_tokens': int(usage.get('total_tokens') or prompt + completion),
+    }
+
+
+def _longest_prefix_suffix(snapshot: str, existing: str) -> int:
+    """Length of the longest prefix of ``snapshot`` that is a suffix of ``existing``."""
+
+    if not snapshot or not existing:
+        return 0
+    combined = snapshot + '\x00' + existing
+    prefix = [0] * len(combined)
+    for index in range(1, len(combined)):
+        candidate = prefix[index - 1]
+        while candidate and combined[index] != combined[candidate]:
+            candidate = prefix[candidate - 1]
+        if combined[index] == combined[candidate]:
+            candidate += 1
+        prefix[index] = candidate
+    return prefix[-1]
+
+
+def append_snapshot(existing: str, snapshot: str) -> str:
+    """Append only the new suffix of an accumulated snapshot.
+
+    Native streaming snapshots are cumulative for the current turn and include
+    the visible prefix of previous tool turns. The old Web contract expects
+    incremental text, so the product layer must send only the unseen suffix.
+    A shorter snapshot is a rollback of already-sent text and contributes
+    nothing; a reset to a new turn contributes its new tail after the overlap.
+    """
+
+    if not snapshot or snapshot == existing:
+        return ''
+    if existing.startswith(snapshot):
+        # Shorter/equal snapshot: the frontend already has it.
+        return ''
+    if snapshot.startswith(existing):
+        return snapshot[len(existing) :]
+    overlap = _longest_prefix_suffix(snapshot, existing)
+    return snapshot[overlap:]
+
+
+class _ChatStreamState:
+    def __init__(self) -> None:
+        self.run_id = ''
+        self.run_started = False
+        self.deltas = 0
+        self.text = ''
+        self.final_text = ''
+        self.last_snapshot = ''
+        self.frame_completed = False
+        self.usage: dict[str, Any] | None = None
+        self.file_paths: set[str] = set()
+        self.ended = False
+        self.tool_names: dict[str, str] = {}
+
+
+class ProductWebChatService:
+    """Product Web chat service owned by the application (``ap.product_web_chat``)."""
+
+    def __init__(
+        self,
+        ap,
+        *,
+        router: ProductRouter | None = None,
+        conversations: ProductConversationStore | None = None,
+    ) -> None:
+        self.ap = ap
+        self.router = router or ProductRouter()
+        self.conversations = conversations or ProductConversationStore(ap)
+        self.default_agent_uuid: str | None = None
+        self.route_workflow_uuid: str | None = None
+        self.local_account_uuid: str | None = None
+        self._agent_lock = asyncio.Lock()
+        self._owner_lock = asyncio.Lock()
+        self._route_lock = asyncio.Lock()
+        self._routes_registered = False
+        # Tests/step-8 can replace these callables with doubles or the real
+        # workflow-backed implementation.
+        self.chat_runner: Callable[..., Awaitable[dict[str, Any]]] | None = self._default_chat_runner
+        self.writing_runner: Callable[..., Awaitable[dict[str, Any]]] | None = None
+        # Filled by step 9: async callable(text) -> extra system prompt text.
+        self.skill_provider: Callable[[str], Awaitable[str]] | None = None
+
+    # ------------------------------------------------------------------ 启动
+    async def initialize(self) -> None:
+        """Best-effort boot hook: ensure the persistent chat Agent exists."""
+
+        try:
+            await self.ensure_local_owner()
+            await self.ensure_default_chat_agent()
+            await self.ensure_route_workflow()
+        except Exception as exc:  # noqa: BLE001 - a missing model must not kill boot
+            logger.warning('产品 Web 服务初始化失败（首次使用时重试）：%s', exc)
+
+    async def ensure_local_owner(self) -> str:
+        """Create/resolve the hidden local owner used by product requests.
+
+        No password or token from this account is ever exposed.  The password
+        is random and discarded after hashing; the account is only an internal
+        Workspace owner for the no-login product.
+        """
+
+        if self.local_account_uuid:
+            return self.local_account_uuid
+        async with self._owner_lock:
+            if self.local_account_uuid:
+                return self.local_account_uuid
+            binding = await self._binding()
+            workspace_uuid = str(binding.workspace_uuid)
+            owner = await self.ap.user_service.get_workspace_owner(workspace_uuid)
+            if owner is not None:
+                self.local_account_uuid = str(owner.uuid)
+                return self.local_account_uuid
+            from ..api.http.service.user import PublicRegistrationClosedError
+
+            existing = await self.ap.user_service.get_user_by_email(HIDDEN_ACCOUNT_EMAIL)
+            if existing is None:
+                try:
+                    account = await self.ap.user_service.create_initial_account(
+                        HIDDEN_ACCOUNT_EMAIL, secrets.token_urlsafe(48)
+                    )
+                except PublicRegistrationClosedError as exc:
+                    owner = await self.ap.user_service.get_workspace_owner(workspace_uuid)
+                    if owner is not None:
+                        self.local_account_uuid = str(owner.uuid)
+                        return self.local_account_uuid
+                    existing = await self.ap.user_service.get_user_by_email(HIDDEN_ACCOUNT_EMAIL)
+                    if existing is None:
+                        raise ProductChatError('工作区存在账号但没有 owner，无法初始化隐藏服务主体') from exc
+                else:
+                    self.local_account_uuid = str(account.uuid)
+                    return self.local_account_uuid
+            await self.ap.workspace_service.bootstrap_local_account(str(existing.uuid))
+            self.local_account_uuid = str(existing.uuid)
+            return self.local_account_uuid
+
+    async def ensure_default_chat_agent(self) -> str:
+        """Return the persistent chat Agent id, creating it once if needed."""
+
+        async with self._agent_lock:
+            if self.default_agent_uuid:
+                return self.default_agent_uuid
+            execution = await self._execution_context()
+            agents = await self.ap.agent_service.get_agents(execution)
+            for item in agents:
+                if item.get('name') == CHAT_AGENT_NAME and item.get('kind') == 'agent':
+                    uuid_value = str(item.get('uuid') or item.get('id') or '')
+                    if uuid_value:
+                        self.default_agent_uuid = uuid_value
+                        return uuid_value
+            config = await self._build_chat_agent_config(execution)
+            created = await self.ap.agent_service.create_agent(
+                execution,
+                {
+                    'name': CHAT_AGENT_NAME,
+                    'description': '知识中枢默认对话助手：先检索、有据作答、交付文件。',
+                    'emoji': '💬',
+                    'kind': 'agent',
+                    'config': config,
+                },
+            )
+            self.default_agent_uuid = str(created['uuid'])
+            return self.default_agent_uuid
+
+    async def ensure_route_workflow(self) -> str:
+        """Accept the product route Workflow once; never let the UI rebuild it."""
+
+        if self.route_workflow_uuid:
+            return self.route_workflow_uuid
+        async with self._route_lock:
+            if self.route_workflow_uuid:
+                return self.route_workflow_uuid
+            request_context = await self._request_context()
+            workflows = await self.ap.workflow_service.get_workflows(request_context)
+            for item in workflows:
+                if item.get('name') != ROUTE_WORKFLOW_NAME:
+                    continue
+                workflow_uuid = str(item.get('uuid') or '')
+                stored = await self.ap.workflow_service.get_workflow(request_context, workflow_uuid)
+                description = str((stored or {}).get('description') or '')
+                graph = (stored or {}).get('graph') or {}
+                if ROUTE_WORKFLOW_MARKER not in description:
+                    raise ProductChatError(
+                        f'默认路由 Workflow 版本不一致（缺少 {ROUTE_WORKFLOW_MARKER}），请由产品升级流程重建'
+                    )
+                issues = await self.ap.workflow_service.validate_graph(request_context, graph)
+                errors = [issue for issue in issues if issue.get('severity') == 'error']
+                if errors:
+                    raise ProductChatError(f'默认路由 Workflow 校验失败：{errors[:3]}')
+                self.route_workflow_uuid = workflow_uuid
+                return self.route_workflow_uuid
+            agent_uuid = await self.ensure_default_chat_agent()
+            graph = self._route_workflow_graph(agent_uuid)
+            issues = await self.ap.workflow_service.validate_graph(request_context, graph)
+            errors = [item for item in issues if item.get('severity') == 'error']
+            if errors:
+                raise ProductChatError(f'默认路由 Workflow 校验失败：{errors[:3]}')
+            workflow_uuid = await self.ap.workflow_service.create_workflow(
+                request_context,
+                {
+                    'name': ROUTE_WORKFLOW_NAME,
+                    'description': (
+                        '知识中枢内置：先绑定产品会话，再按意图分到对话助手；'
+                        f'写作分支由第 8 步接入。{ROUTE_WORKFLOW_MARKER}'
+                    ),
+                    'emoji': '🧭',
+                    'graph': graph,
+                    'is_enabled': True,
+                },
+            )
+            self.route_workflow_uuid = str(workflow_uuid)
+            return self.route_workflow_uuid
+
+    @staticmethod
+    def _route_workflow_graph(agent_uuid: str) -> dict[str, Any]:
+        return {
+            'nodes': [
+                {'id': 'start', 'type': 'start', 'name': '收到消息', 'config': {'type': 'message'}},
+                {
+                    'id': 'ensure',
+                    'type': 'operation',
+                    'name': '绑定产品会话',
+                    'config': {
+                        'operation': 'product.conversation.ensure',
+                        'params': {
+                            'source': 'wechat',
+                            'external_key': (
+                                '{{ trigger.bot_uuid }}:{{ trigger.chat_type }}:'
+                                '{{ trigger.chat_id }}:{{ trigger.sender_id }}'
+                            ),
+                            'kind': 'channel',
+                            'title': '',
+                            'agent_uuid': agent_uuid,
+                        },
+                    },
+                },
+                {
+                    'id': 'route',
+                    'type': 'operation',
+                    'name': '意图分流',
+                    'config': {'operation': 'product.intent.classify', 'params': {'text': '{{ trigger.text }}'}},
+                },
+                {
+                    'id': 'branch',
+                    'type': 'condition',
+                    'name': 'chat / writing',
+                    'config': {
+                        'cases': [
+                            {
+                                'id': 'chat',
+                                'label': '对话',
+                                'match': 'all',
+                                'rules': [{'left': '{{ route.result.kind }}', 'op': 'equals', 'right': 'chat'}],
+                            },
+                            {
+                                'id': 'writing',
+                                'label': '写作',
+                                'match': 'all',
+                                'rules': [{'left': '{{ route.result.kind }}', 'op': 'equals', 'right': 'writing'}],
+                            },
+                        ]
+                    },
+                },
+                {
+                    'id': 'chat',
+                    'type': 'call',
+                    'name': '对话助手',
+                    'config': {
+                        'target_type': 'agent',
+                        'target_uuid': agent_uuid,
+                        'text': '{{ trigger.text }}',
+                        'deliver': 'collect',
+                        'conversation_id': '{{ ensure.result.uuid }}',
+                    },
+                },
+                {
+                    'id': 'reply_chat',
+                    'type': 'reply',
+                    'name': '回复对话',
+                    'config': {'content': [{'type': 'text', 'text': '{{ chat.text }}'}]},
+                },
+                {
+                    'id': 'reply_writing',
+                    'type': 'reply',
+                    'name': '写作分支（第 8 步接入）',
+                    'config': {
+                        'content': [
+                            {
+                                'type': 'text',
+                                'text': '这条消息已识别为写作任务；默认写作流程将在第 8 步接入。',
+                            }
+                        ]
+                    },
+                },
+                {
+                    'id': 'reply_else',
+                    'type': 'reply',
+                    'name': '兜底',
+                    'config': {'content': [{'type': 'text', 'text': '这条消息没有匹配到可处理的入口。'}]},
+                },
+            ],
+            'edges': [
+                {'from': 'start', 'to': 'ensure'},
+                {'from': 'ensure', 'to': 'route'},
+                {'from': 'route', 'to': 'branch'},
+                {'from': 'branch', 'branch': 'chat', 'to': 'chat'},
+                {'from': 'chat', 'to': 'reply_chat'},
+                {'from': 'branch', 'branch': 'writing', 'to': 'reply_writing'},
+                {'from': 'branch', 'branch': 'else', 'to': 'reply_else'},
+            ],
+        }
+
+    async def _build_chat_agent_config(self, execution: ExecutionContext) -> dict[str, Any]:
+        from ..api.http.service.workflow_builder import default_agent
+
+        config = await default_agent(self.ap, execution)
+        runner_id = str((config.get('runner') or {}).get('id') or '')
+        if not runner_id:
+            raise ProductChatError('默认对话助手没有可用 Runner')
+        runner_config = config['runner_config'].setdefault(runner_id, {})
+        prompt = self._chat_prompt()
+        runner_config['prompt'] = [{'role': 'system', 'content': prompt}]
+        runner_config.setdefault('knowledge-bases', [])
+        runner_config['box-enabled'] = False
+        runner_config.setdefault('remove-think', True)
+        config['allowed_tools'] = self._default_chat_tools()
+        config['allowed_platform_tools'] = []
+        config['allowed_workspace_operations'] = []
+        config['max_concurrent_runs'] = 0
+        return config
+
+    @staticmethod
+    def _chat_prompt() -> str:
+        return CHAT_PROMPT_PATH.read_text(encoding='utf-8').strip()
+
+    @staticmethod
+    def _default_chat_tools() -> list[str]:
+        tools = [
+            'kb_search',
+            'kb_ingest',
+            'kb_stats',
+            'kb_list_folders',
+            'doc_read',
+            'doc_write',
+            'doc_long_write',
+            'doc_revise',
+            'doc_render',
+            'doc_from_template',
+            'doc_template_list',
+            'doc_template_outline',
+            'doc_add_image',
+            'doc_check',
+            'doc_rules',
+            'pdf_write',
+            'ppt_write',
+            'xlsx_write',
+            'diagram_make',
+            'skill_list',
+            'skill_load',
+            'skill_read_file',
+            'std_check',
+            'web_search',
+            'profile_get',
+            'profile_set',
+        ]
+        return [name for name in tools if name not in CHAT_DEFAULT_TOOL_EXCLUDE]
+
+    # ------------------------------------------------------------------ 上下文
+    async def _binding(self):
+        return await self.ap.workspace_service.get_local_execution_binding()
+
+    async def _execution_context(self, *, workspace_uuid: str | None = None) -> ExecutionContext:
+        if workspace_uuid:
+            binding = await self._binding()
+            if str(binding.workspace_uuid) != workspace_uuid:
+                raise ProductChatError('只能操作当前本地工作区')
+        else:
+            binding = await self._binding()
+        return ExecutionContext(
+            instance_uuid=constants.instance_id,
+            workspace_uuid=str(binding.workspace_uuid),
+            placement_generation=int(binding.placement_generation),
+        )
+
+    async def _request_context(self, *, workspace_uuid: str | None = None) -> RequestContext:
+        execution = await self._execution_context(workspace_uuid=workspace_uuid)
+        account_uuid = await self.ensure_local_owner()
+        return RequestContext(
+            instance_uuid=execution.instance_uuid,
+            placement_generation=execution.placement_generation,
+            request_id=uuid.uuid4().hex,
+            auth_type='product-web',
+            principal=PrincipalContext(
+                principal_type=PrincipalType.ACCOUNT,
+                account_uuid=account_uuid,
+            ),
+            workspace=WorkspaceContext(
+                execution.workspace_uuid,
+                membership_uuid=None,
+                role='owner',
+                permissions=permissions_for_role('owner'),
+            ),
+        )
+
+    # ------------------------------------------------------------------ 会话接口
+    async def create_session(
+        self,
+        *,
+        session_id: str | None = None,
+        kind: str = 'chat',
+        source: str = 'web',
+        title: str = '',
+        agent_uuid: str | None = None,
+    ) -> dict[str, Any]:
+        execution = await self._execution_context()
+        if kind not in {'chat', 'writing'}:
+            raise ProductConversationError(f'不支持会话类型：{kind}')
+        if session_id and len(session_id) > 255:
+            raise ProductConversationError('会话 id 过长')
+        # Do not let an unknown client-supplied id overwrite another
+        # workspace's conversation; only an existing row is returned.
+        existing = None
+        if session_id:
+            existing = await self.conversations.get(execution.workspace_uuid, session_id)
+        if existing is not None:
+            return existing
+        return await self.conversations.ensure(
+            execution.workspace_uuid,
+            session_id,
+            kind=kind,
+            source=source,
+            title=title,
+            agent_uuid=agent_uuid,
+        )
+
+    async def list_sessions(self, *, source: str | None = None, kind: str | None = None, limit: int = 30) -> list[dict]:
+        execution = await self._execution_context()
+        return await self.conversations.list(
+            execution.workspace_uuid, source=source, kind=kind, limit=limit
+        )
+
+    async def history(self, session_id: str, *, limit: int = DEFAULT_HISTORY_LIMIT) -> dict[str, Any]:
+        execution = await self._execution_context()
+        conversation = await self.conversations.get(execution.workspace_uuid, session_id)
+        if conversation is None:
+            raise ProductConversationError('会话不存在')
+        messages = await self.conversations.list_messages(
+            execution.workspace_uuid, conversation['uuid'], limit=limit
+        )
+        return {'session': conversation, 'messages': messages}
+
+    # ------------------------------------------------------------------ 主事件流
+    async def stream_events(
+        self,
+        text: str,
+        *,
+        session_id: str | None = None,
+        attachments: list[dict[str, Any]] | None = None,
+        source: str = 'web',
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Yield old-contract SSE event dicts, always ending with run_end."""
+
+        stripped = str(text or '').strip()
+        attachments = list(attachments or [])
+        if not stripped:
+            raise ProductChatError('消息不能为空')
+        if len(stripped) > MAX_TEXT_LENGTH:
+            raise ProductChatError(f'消息过长（最多 {MAX_TEXT_LENGTH} 字）')
+        execution = await self._execution_context()
+        route = self.router.classify(stripped, attachments)
+        conversation = None
+        if session_id:
+            conversation = await self.conversations.get(execution.workspace_uuid, session_id)
+        if conversation is None:
+            conversation = await self.conversations.ensure(
+                execution.workspace_uuid,
+                kind='writing' if route['kind'] == 'writing' else 'chat',
+                source=source,
+                title=stripped[:30],
+            )
+        else:
+            await self.conversations.touch(
+                execution.workspace_uuid,
+                conversation['uuid'],
+                title=conversation.get('title') if conversation.get('title') != '新对话' else stripped[:30],
+            )
+
+        yield _event('session', session_id=conversation['uuid'], conversation=conversation)
+        yield _event(
+            'route',
+            **{key: route[key] for key in ('kind', 'is_task', 'task_type', 'genre', 'reason', 'hint')},
+        )
+
+        if route['kind'] == 'command':
+            yield _event('error', message='命令请交给命令处理器处理，Web 对话不执行命令', code='command')
+            yield _event('run_end', run_id='', status='error', reason='command', steps=0, elapsed_ms=0)
+            return
+        if route['kind'] == 'writing':
+            async for event in self._stream_writing(execution, conversation, stripped, attachments):
+                yield event
+            return
+        async for event in self._stream_chat(execution, conversation, stripped, attachments):
+            yield event
+
+    async def _stream_chat(
+        self,
+        execution: ExecutionContext,
+        conversation: dict[str, Any],
+        text: str,
+        attachments: list[dict[str, Any]],
+    ) -> AsyncIterator[dict[str, Any]]:
+        runner = self.chat_runner
+        if runner is None:
+            yield _event('error', message='对话运行器未配置', code='chat_runner_missing')
+            yield _event('run_end', run_id='', status='error', reason='chat_runner_missing', steps=0, elapsed_ms=0)
+            return
+        queue: asyncio.Queue[tuple[str, Any]] = asyncio.Queue()
+
+        async def on_result(frame: dict[str, Any]) -> None:
+            await queue.put(('frame', frame))
+
+        async def run() -> None:
+            try:
+                agent_uuid = conversation.get('agent_uuid') or await self.ensure_default_chat_agent()
+                request = {
+                    'context': await self._request_context(workspace_uuid=execution.workspace_uuid),
+                    'agent_uuid': agent_uuid,
+                    'text': text,
+                    'conversation': conversation,
+                    'attachments': attachments,
+                    'prompt_extra': await self._skill_prompt(text),
+                }
+                result = await runner(request, on_result)
+            except asyncio.CancelledError:
+                current = asyncio.current_task()
+                if current is not None and current.cancelling():
+                    raise
+                await queue.put(('exception', ProductChatError('对话运行被取消')))
+            except Exception as exc:  # noqa: BLE001 - converted to an SSE error below
+                await queue.put(('exception', exc))
+            else:
+                await queue.put(('result', result or {}))
+            finally:
+                await queue.put(('done', None))
+
+        task = asyncio.create_task(run())
+        state = _ChatStreamState()
+        started = time.monotonic()
+        try:
+            while True:
+                kind, payload = await queue.get()
+                if kind == 'done':
+                    break
+                if kind == 'exception':
+                    if not state.ended:
+                        yield _event('error', message=str(payload)[:500], code='exception')
+                        yield _event(
+                            'run_end',
+                            run_id=state.run_id,
+                            status='error',
+                            reason='exception',
+                            steps=0,
+                            elapsed_ms=int((time.monotonic() - started) * 1000),
+                        )
+                        state.ended = True
+                    continue
+                if kind == 'result':
+                    payload = payload if isinstance(payload, dict) else {}
+                    final = str(payload.get('final_text') or '')
+                    if final.strip() and not state.ended:
+                        delta = append_snapshot(state.text, final)
+                        if delta:
+                            state.text += delta
+                            state.deltas += 1
+                            yield _event('text_delta', text=delta)
+                    if not state.ended:
+                        raw_files = payload.get('host_tool_files')
+                        files = raw_files if isinstance(raw_files, list) else []
+                        for item in files:
+                            if not isinstance(item, dict):
+                                continue
+                            path = str(item.get('path') or '')
+                            if not path or path in state.file_paths:
+                                continue
+                            state.file_paths.add(path)
+                            name = str(item.get('name') or Path(path).name)
+                            kind = str(item.get('kind') or '') or Path(path).suffix.lstrip('.').lower()
+                            event: dict[str, Any] = {
+                                'path': path,
+                                'name': name,
+                                'kind': kind,
+                            }
+                            if item.get('artifact_id'):
+                                event['artifact_id'] = str(item['artifact_id'])
+                            yield _event('file', **event)
+                        usage = state.usage
+                        if usage is None and isinstance(payload.get('usage'), dict):
+                            usage = payload['usage']
+                        if usage:
+                            yield _event('usage', **_usage_fields(usage))
+                        yield _event(
+                            'run_end',
+                            run_id=state.run_id,
+                            status='completed',
+                            reason='',
+                            steps=0,
+                            elapsed_ms=int((time.monotonic() - started) * 1000),
+                        )
+                        state.ended = True
+                    continue
+                if not isinstance(payload, dict):
+                    continue
+                for event in self.map_chat_frame(payload, state, conversation['uuid']):
+                    yield event
+        finally:
+            if not task.done():
+                task.cancel()
+                try:
+                    await task
+                except (asyncio.CancelledError, Exception):  # noqa: BLE001
+                    pass
+
+    def map_chat_frame(
+        self,
+        frame: dict[str, Any],
+        state: _ChatStreamState,
+        session_id: str,
+    ) -> list[dict[str, Any]]:
+        """Map one Runner protocol frame to old frontend SSE events."""
+
+        result: list[dict[str, Any]] = []
+        frame_type = str(frame.get('type') or '')
+        data = frame.get('data') if isinstance(frame.get('data'), dict) else {}
+        frame_run_id = str(frame.get('run_id') or '')
+        if frame_run_id and not state.run_id:
+            state.run_id = frame_run_id
+        if state.run_id and not state.run_started:
+            state.run_started = True
+            result.append(_event('run_start', run_id=state.run_id, session_id=session_id, model=None))
+
+        if frame_type == 'message.delta':
+            text = chunk_text(data.get('chunk'))
+            if text:
+                state.last_snapshot = text
+                delta = append_snapshot(state.text, text)
+                if delta:
+                    state.deltas += 1
+                    state.text += delta
+                    result.append(_event('text_delta', text=delta))
+        elif frame_type == 'message.completed':
+            message = data.get('message')
+            final = message_text(message)
+            if final.strip():
+                state.final_text = final
+                delta = append_snapshot(state.text, final)
+                if delta:
+                    state.deltas += 1
+                    state.text += delta
+                    result.append(_event('text_delta', text=delta))
+        elif frame_type == 'tool.call.started':
+            name = str(data.get('tool_name') or data.get('name') or '')
+            call_id = str(data.get('tool_call_id') or data.get('id') or '')
+            if call_id:
+                state.tool_names[call_id] = name
+            result.append(
+                _event(
+                    'tool_call',
+                    id=call_id,
+                    name=name,
+                    args=data.get('parameters') if isinstance(data.get('parameters'), dict) else {},
+                )
+            )
+        elif frame_type == 'tool.call.completed':
+            call_id = str(data.get('tool_call_id') or data.get('id') or '')
+            name = str(data.get('tool_name') or state.tool_names.get(call_id) or '')
+            error = data.get('error')
+            result.append(
+                _event(
+                    'tool_result',
+                    id=call_id,
+                    name=name,
+                    status='error' if error else 'ok',
+                    preview=tool_preview(data.get('result'), error),
+                    elapsed_ms=0,
+                )
+            )
+        elif frame_type == 'run.progress':
+            message = str(data.get('message') or data.get('stage') or '').strip()
+            if message:
+                result.append(_event('progress', text=message, tool=''))
+        elif frame_type == 'run.completed':
+            usage = frame.get('usage')
+            if isinstance(usage, dict) and usage:
+                state.usage = usage
+            message = message_text(data.get('message'))
+            if message.strip():
+                state.final_text = message
+                delta = append_snapshot(state.text, message)
+                if delta:
+                    state.deltas += 1
+                    state.text += delta
+                    result.append(_event('text_delta', text=delta))
+            state.frame_completed = True
+        elif frame_type == 'run.failed':
+            message = str(data.get('error') or '运行失败')
+            result.append(_event('error', message=message, code=str(data.get('code') or 'runner_error')))
+            result.append(
+                _event(
+                    'run_end',
+                    run_id=state.run_id,
+                    status='error',
+                    reason=str(data.get('code') or 'runner_error'),
+                    steps=0,
+                    elapsed_ms=0,
+                )
+            )
+            state.ended = True
+        elif frame_type == 'run.cancelled':
+            if not state.ended:
+                result.append(
+                    _event(
+                        'run_end',
+                        run_id=state.run_id,
+                        status='cancelled',
+                        reason=str(data.get('reason') or 'cancelled'),
+                        steps=0,
+                        elapsed_ms=0,
+                    )
+                )
+                state.ended = True
+        return result
+
+    async def _stream_writing(
+        self,
+        execution: ExecutionContext,
+        conversation: dict[str, Any],
+        text: str,
+        attachments: list[dict[str, Any]],
+    ) -> AsyncIterator[dict[str, Any]]:
+        runner = self.writing_runner
+        if runner is None:
+            yield _event('error', message='默认写作流程尚未接入（第 8 步），本次没有成稿', code='writing_not_ready')
+            yield _event(
+                'run_end', run_id='', status='error', reason='writing_not_ready', steps=0, elapsed_ms=0
+            )
+            return
+        queue: asyncio.Queue[tuple[str, Any]] = asyncio.Queue()
+
+        async def emit(event: dict[str, Any]) -> None:
+            await queue.put(('event', event))
+
+        started = time.monotonic()
+        await self.conversations.append_message(
+            execution.workspace_uuid,
+            conversation['uuid'],
+            role='user',
+            content=text,
+            attachment_refs=attachments,
+            metadata={'source': 'writing'},
+        )
+        assistant_text = ''
+
+        async def run() -> None:
+            nonlocal assistant_text
+            try:
+                result = await runner(
+                    {
+                        'context': await self._request_context(workspace_uuid=execution.workspace_uuid),
+                        'conversation': conversation,
+                        'text': text,
+                        'attachments': attachments,
+                    },
+                    emit,
+                )
+                assistant_text = str((result or {}).get('final_text') or '')
+                await queue.put(('result', result or {}))
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001
+                await queue.put(('exception', exc))
+            finally:
+                await queue.put(('done', None))
+
+        task = asyncio.create_task(run())
+        final_text = ''
+        text_emitted = False
+        file_paths: set[str] = set()
+        try:
+            while True:
+                kind, payload = await queue.get()
+                if kind == 'done':
+                    break
+                if kind == 'event' and isinstance(payload, dict):
+                    if payload.get('type') == 'text':
+                        final_text = str(payload.get('text') or '')
+                        text_emitted = True
+                    elif payload.get('type') == 'file':
+                        path = str(payload.get('path') or '')
+                        if path:
+                            file_paths.add(path)
+                    yield payload
+                elif kind == 'result':
+                    result = payload if isinstance(payload, dict) else {}
+                    final_text = str(result.get('final_text') or final_text)
+                    result_files = result.get('files') if isinstance(result.get('files'), list) else []
+                    for item in result_files:
+                        if isinstance(item, dict):
+                            path = str(item.get('path') or '')
+                            if path and path in file_paths:
+                                continue
+                            if path:
+                                file_paths.add(path)
+                            yield _event(
+                                'file',
+                                path=path,
+                                name=str(item.get('name') or ''),
+                                kind=str(item.get('kind') or ''),
+                            )
+                    if final_text and not assistant_text:
+                        assistant_text = final_text
+                    if final_text and not text_emitted:
+                        yield _event('text', text=final_text)
+                        text_emitted = True
+                    run_id = str(result.get('run_id') or '')
+                    if result.get('usage'):
+                        yield _event('usage', **_usage_fields(result.get('usage')))
+                    if final_text:
+                        await self.conversations.append_message(
+                            execution.workspace_uuid,
+                            conversation['uuid'],
+                            role='assistant',
+                            content=final_text,
+                            run_id=run_id or None,
+                            metadata={'source': 'writing'},
+                        )
+                    yield _event(
+                        'run_end',
+                        run_id=run_id,
+                        status='completed',
+                        reason='',
+                        steps=int(result.get('steps') or 0),
+                        elapsed_ms=int((time.monotonic() - started) * 1000),
+                    )
+                elif kind == 'exception':
+                    yield _event('error', message=str(payload)[:500], code='exception')
+                    yield _event(
+                        'run_end',
+                        run_id='',
+                        status='error',
+                        reason='exception',
+                        steps=0,
+                        elapsed_ms=int((time.monotonic() - started) * 1000),
+                    )
+        finally:
+            if not task.done():
+                task.cancel()
+                try:
+                    await task
+                except (asyncio.CancelledError, Exception):  # noqa: BLE001
+                    pass
+
+    async def _skill_prompt(self, text: str) -> str:
+        if self.skill_provider is None:
+            return ''
+        try:
+            return str(await self.skill_provider(text) or '')
+        except Exception as exc:  # noqa: BLE001 - skill injection must not break chat
+            logger.warning('自动 Skill 注入失败：%s', exc)
+            return ''
+
+    async def _default_chat_runner(
+        self,
+        request_data: dict[str, Any],
+        on_result: Callable[[dict[str, Any]], Awaitable[None]],
+    ) -> dict[str, Any]:
+        attachments = request_data.get('attachments') or []
+        artifact_ids = [
+            str(item.get('artifact_id'))
+            for item in attachments
+            if isinstance(item, dict) and item.get('artifact_id')
+        ]
+        payload: dict[str, Any] = {
+            'text': request_data['text'],
+            'conversation_id': request_data['conversation']['uuid'],
+            'event_type': 'message.received',
+        }
+        if artifact_ids:
+            payload['artifact_ids'] = artifact_ids
+        try:
+            return await self.ap.agent_service.debug_agent(
+                request_data['context'],
+                request_data['agent_uuid'],
+                payload,
+                on_result=on_result,
+                prompt_extra=request_data.get('prompt_extra') or '',
+            )
+        except TypeError as exc:
+            if 'prompt_extra' not in str(exc):
+                raise
+            return await self.ap.agent_service.debug_agent(
+                request_data['context'],
+                request_data['agent_uuid'],
+                payload,
+                on_result=on_result,
+            )
+
+    # ------------------------------------------------------------------ HTTP
+    def register_routes(self, app) -> None:
+        if self._routes_registered or 'product_web_chat_routes' in app.extensions:
+            return
+        app.extensions['product_web_chat_routes'] = True
+        self._routes_registered = True
+
+        @app.post('/api/chat/session')
+        async def chat_session():
+            body = await request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return jsonify({'ok': False, 'error': '请求体必须是对象'}), 400
+            try:
+                session = await self.create_session(
+                    session_id=str(body.get('session_id') or '').strip() or None,
+                    kind=str(body.get('kind') or 'chat'),
+                    source=str(body.get('source') or 'web'),
+                    title=str(body.get('title') or ''),
+                    agent_uuid=str(body.get('agent_uuid') or '').strip() or None,
+                )
+            except ProductConversationError as exc:
+                return jsonify({'ok': False, 'error': str(exc)}), 400
+            return jsonify({'ok': True, 'session': session})
+
+        @app.get('/api/chat/sessions')
+        async def chat_sessions():
+            try:
+                limit = int(request.args.get('limit', 30))
+            except (TypeError, ValueError):
+                limit = 30
+            sessions = await self.list_sessions(
+                source=(request.args.get('channel') or request.args.get('source') or '').strip() or None,
+                kind=(request.args.get('kind') or '').strip() or None,
+                limit=limit,
+            )
+            return jsonify({'ok': True, 'sessions': sessions})
+
+        @app.get('/api/chat/history')
+        async def chat_history():
+            session_id = str(request.args.get('session_id') or '').strip()
+            if not session_id:
+                return jsonify({'ok': False, 'error': '缺少 session_id'}), 400
+            try:
+                payload = await self.history(session_id)
+            except ProductConversationError as exc:
+                return jsonify({'ok': False, 'error': str(exc)}), 404
+            return jsonify({'ok': True, **payload})
+
+        @app.post('/api/chat/stream')
+        async def chat_stream():
+            body = await request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return jsonify({'ok': False, 'error': '请求体必须是对象'}), 400
+            text = str(body.get('text') or '').strip()
+            if not text:
+                return jsonify({'ok': False, 'error': '消息不能为空'}), 400
+            if len(text) > MAX_TEXT_LENGTH:
+                return jsonify({'ok': False, 'error': f'消息过长（最多 {MAX_TEXT_LENGTH} 字）'}), 400
+            attachments = body.get('attachments')
+            if not isinstance(attachments, list):
+                attachments = []
+
+            async def generate():
+                try:
+                    async for event in self.stream_events(
+                        text,
+                        session_id=str(body.get('session_id') or '').strip() or None,
+                        attachments=attachments,
+                        source=str(body.get('source') or 'web'),
+                    ):
+                        yield sse(event)
+                except Exception as exc:  # noqa: BLE001
+                    logger.exception('Web 对话流失败')
+                    yield sse(_event('error', message=str(exc)[:500], code='exception'))
+                    yield sse(
+                        _event(
+                            'run_end',
+                            run_id='',
+                            status='error',
+                            reason='exception',
+                            steps=0,
+                            elapsed_ms=0,
+                        )
+                    )
+
+            return Response(generate(), mimetype='text/event-stream', headers=SSE_HEADERS)
+
+
+__all__ = [
+    'CHAT_AGENT_NAME',
+    'CHAT_DEFAULT_TOOL_EXCLUDE',
+    'ProductChatError',
+    'ProductWebChatService',
+    'chunk_text',
+    'message_text',
+    'sse',
+    'tool_preview',
+]

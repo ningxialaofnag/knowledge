@@ -48,6 +48,10 @@ DOMAINS: dict[str, dict] = {
         'label': {'zh_Hans': '工作流', 'en_US': 'Workflow'},
         'summary': 'Build, test and inspect the workflows of this workspace.',
     },
+    'product': {
+        'label': {'zh_Hans': '产品路由', 'en_US': 'Product routing'},
+        'summary': 'Product intent routing and channel conversation binding.',
+    },
     'artifact': {
         'label': {'zh_Hans': '资产', 'en_US': 'Artifact'},
         'summary': 'Create and access caller-owned files in the authenticated Workspace.',
@@ -160,6 +164,22 @@ DOMAINS: dict[str, dict] = {
 
 
 OPERATION_DOCS: dict[str, OperationDoc] = {
+    'product.intent.classify': OperationDoc(
+        domain='product',
+        label={'en_US': 'Classify Intent', 'zh_Hans': '意图分流'},
+        summary='Classify a message as chat, writing or command.',
+        description='Deterministic product routing over writing_v2 rules; never calls a model.',
+        risk='read',
+        exposure='all',
+    ),
+    'product.conversation.ensure': OperationDoc(
+        domain='product',
+        label={'en_US': 'Ensure Conversation', 'zh_Hans': '绑定产品会话'},
+        summary='Create or read the product conversation for a channel event.',
+        description='Idempotent by workspace/source/external key; uses transcript for messages.',
+        risk='write',
+        exposure='all',
+    ),
     'render.convert': OperationDoc(
         'render',
         {'zh_Hans': '消息转换', 'en_US': 'Convert message'},

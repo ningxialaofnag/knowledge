@@ -83,7 +83,19 @@ def _envelope(runtime, message, text) -> AgentEventEnvelope:
     )
 
 
-async def run_agent(ap, runtime, message, *, config, text, deliver, use_history, step_id, processor_id) -> str:
+async def run_agent(
+    ap,
+    runtime,
+    message,
+    *,
+    config,
+    text,
+    deliver,
+    use_history,
+    step_id,
+    processor_id,
+    conversation_id: str | None = None,
+) -> str:
     """Run one Agent turn. ``deliver`` sends the answer to the user as the Agent itself would."""
     _, runner_id, runner_config = RunnerConfigResolver.resolve_agent_config(config)
     if not runner_id:
@@ -93,6 +105,8 @@ async def run_agent(ap, runtime, message, *, config, text, deliver, use_history,
     envelope.workspace_id = runtime.execution_context.workspace_uuid
     if not use_history:
         envelope.conversation_id = None
+    elif conversation_id:
+        envelope.conversation_id = conversation_id
     elif runtime.test and runtime.session_id:
         envelope.conversation_id = f'workflow-test:{runtime.session_id}'
     event_type = envelope.event_type
@@ -171,6 +185,7 @@ async def run_processor(ap, context, data) -> dict:
                 use_history=True,
                 step_id=f'{context.workflow_uuid}:{data.step_id}',
                 processor_id=data.target_uuid,
+                conversation_id=data.conversation_id or None,
             )
         }
     if runtime.call is None:

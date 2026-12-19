@@ -146,6 +146,7 @@ async def via_api(kind, step_id, config, message, ap, runtime):
                 'target_uuid': config['target_uuid'],
                 'text': config.get('text') or message.get('text') or '',
                 'deliver': config.get('deliver', 'reply') == 'reply',
+                'conversation_id': config.get('conversation_id') or '',
                 'step_id': step_id,
             },
         )

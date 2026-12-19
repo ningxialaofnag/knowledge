@@ -34,6 +34,7 @@ class ApplicationAPI:
             from .workspace_streams import operations as workspace_streams
             from .artifact_operations import operations as artifact_operations
             from .assistant_operations import operations as assistant_operations
+            from .product_operations import operations as product_operations
             from .web_operations import operations as web_operations
             from .render_operations import operations as render_operations
 
@@ -48,6 +49,7 @@ class ApplicationAPI:
                 *web_operations(),
                 *render_operations(),
                 *assistant_operations(),
+                *product_operations(),
                 *reminder_operations(),
             ]
         self._operations: dict[str, Operation] = {}

@@ -142,6 +142,8 @@ def build_execution_query(
         entry_query.user_message = provider_message.Message(role='user', content=user_content)
         entry_query.messages = []
         entry_query.variables[AUTHORIZED_SKILLS_VARIABLE] = list(dict.fromkeys(authorized_skill_names))
+        if event.conversation_id:
+            entry_query.variables['conversation_id'] = event.conversation_id
         return entry_query
 
     query = pipeline_query.Query(
@@ -165,6 +167,8 @@ def build_execution_query(
         resp_messages=[],
     )
     query.variables[AUTHORIZED_SKILLS_VARIABLE] = list(dict.fromkeys(authorized_skill_names))
+    if event.conversation_id:
+        query.variables['conversation_id'] = event.conversation_id
     return query
 
 

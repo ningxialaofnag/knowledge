@@ -1,0 +1,492 @@
+"""第 7 步：Web 对话入口的会话、SSE 映射与不重复写 transcript。"""
+
+from __future__ import annotations
+
+import asyncio
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from quart import Quart
+
+from langbot.pkg.product.conversations import ProductConversationError
+from langbot.pkg.product.router import ProductRouter
+from langbot.pkg.product.webchat import ProductChatError, ProductWebChatService, sse
+
+
+class _Workspace:
+    async def get_local_execution_binding(self):
+        return SimpleNamespace(workspace_uuid='ws-1', placement_generation=1)
+
+
+class _Conversations:
+    """In-memory stand-in for ProductConversationStore; records every write."""
+
+    def __init__(self) -> None:
+        self.rows: dict[str, dict[str, Any]] = {}
+        self.messages: dict[str, list[dict[str, Any]]] = {}
+        self.appends: list[dict[str, Any]] = []
+
+    async def ensure(self, workspace_uuid, conversation_uuid=None, **kwargs):
+        conversation_uuid = conversation_uuid or f'conv-{len(self.rows) + 1}'
+        if conversation_uuid in self.rows:
+            return self.rows[conversation_uuid]
+        row = {
+            'id': conversation_uuid,
+            'uuid': conversation_uuid,
+            'workspace_uuid': workspace_uuid,
+            'title': kwargs.get('title') or '新对话',
+            'kind': kwargs.get('kind') or 'chat',
+            'source': kwargs.get('source') or 'web',
+            'agent_uuid': kwargs.get('agent_uuid') or 'agent-1',
+            'model_uuid': None,
+            'material_sid': conversation_uuid,
+            'legacy': False,
+            'read_only': False,
+            'archived': False,
+            'created_at': '2026-12-19T00:00:00+00:00',
+            'updated_at': '2026-12-19T00:00:00+00:00',
+            'meta': None,
+        }
+        self.rows[conversation_uuid] = row
+        self.messages.setdefault(conversation_uuid, [])
+        return row
+
+    async def get(self, workspace_uuid, conversation_uuid):
+        return self.rows.get(conversation_uuid)
+
+    async def touch(self, workspace_uuid, conversation_uuid, *, title=None):
+        row = self.rows.get(conversation_uuid)
+        if row and title:
+            row['title'] = title
+
+    async def list(self, workspace_uuid, *, source=None, kind=None, limit=30):
+        return list(self.rows.values())[:limit]
+
+    async def list_messages(self, workspace_uuid, conversation_uuid, *, limit=200):
+        return list(self.messages.get(conversation_uuid, []))[-limit:]
+
+    async def append_message(self, workspace_uuid, conversation_uuid, **kwargs):
+        item = {
+            'id': f'm-{len(self.appends) + 1}',
+            'seq': len(self.appends) + 1,
+            'role': kwargs.get('role'),
+            'item_type': 'message',
+            'content': kwargs.get('content'),
+            'content_json': None,
+            'attachments': list(kwargs.get('attachment_refs') or []),
+            'run_id': kwargs.get('run_id'),
+            'runner_id': kwargs.get('runner_id'),
+            'created_at': '2026-12-19T00:00:00+00:00',
+        }
+        self.appends.append(item)
+        self.messages.setdefault(conversation_uuid, []).append(item)
+
+
+def _service() -> tuple[ProductWebChatService, _Conversations]:
+    conversations = _Conversations()
+    service = ProductWebChatService(
+        SimpleNamespace(workspace_service=_Workspace()),
+        router=ProductRouter(),
+        conversations=conversations,
+    )
+    service.local_account_uuid = 'acct-1'
+    return service, conversations
+
+
+async def _chat_frames(request, on_result):
+    """Emit realistic cumulative snapshots with a visible prefix after a tool turn."""
+
+    for text, frame_type in (
+        ('你', 'message.delta'),
+        ('你好', 'message.delta'),
+        ('你好我查一下。', 'message.delta'),
+        ('你好我查一下。答案', 'message.delta'),
+    ):
+        await on_result(
+            {
+                'type': frame_type,
+                'run_id': 'run-1',
+                'data': {'chunk': {'role': 'assistant', 'content': [{'type': 'text', 'text': text}]}},
+            }
+        )
+    await on_result(
+        {
+            'type': 'tool.call.started',
+            'run_id': 'run-1',
+            'data': {'tool_call_id': 'call-1', 'tool_name': 'kb_search', 'parameters': {'q': '等保'}},
+        }
+    )
+    await on_result(
+        {
+            'type': 'tool.call.completed',
+            'run_id': 'run-1',
+            'data': {'tool_call_id': 'call-1', 'tool_name': 'kb_search', 'result': {'hits': 2}},
+        }
+    )
+    # The final message is only the last assistant turn, not the visible prefix.
+    await on_result(
+        {
+            'type': 'message.completed',
+            'run_id': 'run-1',
+            'data': {'message': {'role': 'assistant', 'content': [{'type': 'text', 'text': '我查一下。答案'}]}},
+        }
+    )
+    await on_result(
+        {
+            'type': 'run.completed',
+            'run_id': 'run-1',
+            'data': {'finish_reason': 'stop'},
+            'usage': {'prompt_tokens': 10, 'completion_tokens': 20, 'total_tokens': 30},
+        }
+    )
+    return {'final_text': '我查一下。答案', 'run_id': 'run-1'}
+
+
+async def _collect(service: ProductWebChatService, text: str, **kwargs) -> list[dict[str, Any]]:
+    return [event async for event in service.stream_events(text, **kwargs)]
+
+
+async def test_chat_stream_maps_events_and_reuses_the_session():
+    service, conversations = _service()
+    service.chat_runner = _chat_frames
+    conversations.rows['conv-existing'] = {
+        'id': 'conv-existing',
+        'uuid': 'conv-existing',
+        'workspace_uuid': 'ws-1',
+        'title': '旧会话',
+        'kind': 'chat',
+        'source': 'web',
+        'agent_uuid': 'agent-1',
+        'model_uuid': None,
+        'material_sid': 'conv-existing',
+        'legacy': False,
+        'read_only': False,
+        'archived': False,
+        'created_at': '2026-12-19T00:00:00+00:00',
+        'updated_at': '2026-12-19T00:00:00+00:00',
+        'meta': None,
+    }
+    conversations.messages['conv-existing'] = []
+
+    events = await _collect(service, '公司差旅制度有哪些要求', session_id='conv-existing')
+    types = [event['type'] for event in events]
+
+    assert events[0]['type'] == 'session'
+    assert events[0]['session_id'] == 'conv-existing'
+    assert events[1]['type'] == 'route'
+    assert events[1]['kind'] == 'chat'
+    assert 'text_delta' in types
+    assert any(event['type'] == 'tool_call' and event['name'] == 'kb_search' for event in events)
+    assert any(event['type'] == 'tool_result' and event['status'] == 'ok' for event in events)
+    assert any(event['type'] == 'usage' and event['total_tokens'] == 30 for event in events)
+    assert types[-1] == 'run_end'
+    assert events[-1]['status'] == 'completed'
+    # Only one run_end, and no duplicate final text after deltas.
+    assert types.count('run_end') == 1
+    assert ''.join(event['text'] for event in events if event['type'] == 'text_delta') == '你好我查一下。答案'
+
+
+async def test_stream_never_hangs_on_runner_error():
+    service, _ = _service()
+
+    async def broken(request, on_result):
+        raise RuntimeError('模拟中断')
+
+    service.chat_runner = broken
+    events = await _collect(service, '你好')
+    types = [event['type'] for event in events]
+    assert 'error' in types
+    assert types[-1] == 'run_end'
+    assert events[-1]['status'] == 'error'
+
+
+async def test_runner_cancelled_error_still_terminates_with_run_end():
+    service, _ = _service()
+
+    async def cancelled(request, on_result):
+        await on_result(
+            {
+                'type': 'message.delta',
+                'run_id': 'run-cancelled',
+                'data': {'chunk': {'role': 'assistant', 'content': [{'type': 'text', 'text': '开始'}]}},
+            }
+        )
+        raise asyncio.CancelledError()
+
+    service.chat_runner = cancelled
+    events = await _collect(service, '你好')
+    types = [event['type'] for event in events]
+    assert 'error' in types
+    assert types[-1] == 'run_end'
+    assert events[-1]['status'] == 'error'
+
+
+async def test_cumulative_snapshot_and_rollback_emit_only_new_text():
+    service, _ = _service()
+
+    async def snapshots(request, on_result):
+        for text in ('你', '你好', '你', '你好', '我先查一下。', '我先查一下。答案'):
+            await on_result(
+                {
+                    'type': 'message.delta',
+                    'run_id': 'run-snap',
+                    'data': {'chunk': {'role': 'assistant', 'content': [{'type': 'text', 'text': text}]}},
+                }
+            )
+        await on_result(
+            {'type': 'run.completed', 'run_id': 'run-snap', 'data': {'finish_reason': 'stop'}}
+        )
+        return {'final_text': '我先查一下。答案', 'run_id': 'run-snap'}
+
+    service.chat_runner = snapshots
+    events = await _collect(service, '公司差旅制度有哪些要求')
+    assert ''.join(event['text'] for event in events if event['type'] == 'text_delta') == '你好我先查一下。答案'
+
+
+async def test_final_message_reconciles_tail_missing_from_deltas():
+    service, _ = _service()
+
+    async def final_only_tail(request, on_result):
+        await on_result(
+            {
+                'type': 'message.delta',
+                'run_id': 'run-tail',
+                'data': {'chunk': {'role': 'assistant', 'content': [{'type': 'text', 'text': '你'}]}},
+            }
+        )
+        await on_result(
+            {
+                'type': 'message.completed',
+                'run_id': 'run-tail',
+                'data': {'message': {'role': 'assistant', 'content': [{'type': 'text', 'text': '你好！'}]}},
+            }
+        )
+        await on_result({'type': 'run.completed', 'run_id': 'run-tail', 'data': {'finish_reason': 'stop'}})
+        return {'final_text': '你好！', 'run_id': 'run-tail'}
+
+    service.chat_runner = final_only_tail
+    events = await _collect(service, '你好')
+    assert ''.join(event['text'] for event in events if event['type'] == 'text_delta') == '你好！'
+
+
+async def test_final_newline_after_tool_prefix_is_not_duplicated():
+    service, _ = _service()
+
+    async def final_with_newline(request, on_result):
+        await on_result(
+            {
+                'type': 'message.delta',
+                'run_id': 'run-newline',
+                'data': {'chunk': {'role': 'assistant', 'content': [{'type': 'text', 'text': '我先查一下。\n'}]}},
+            }
+        )
+        await on_result(
+            {
+                'type': 'message.completed',
+                'run_id': 'run-newline',
+                'data': {'message': {'role': 'assistant', 'content': [{'type': 'text', 'text': '答案\n'}]}},
+            }
+        )
+        await on_result({'type': 'run.completed', 'run_id': 'run-newline', 'data': {'finish_reason': 'stop'}})
+        return {'final_text': '答案\n', 'run_id': 'run-newline'}
+
+    service.chat_runner = final_with_newline
+    events = await _collect(service, '查一下')
+    assert ''.join(event['text'] for event in events if event['type'] == 'text_delta') == '我先查一下。\n答案\n'
+
+
+async def test_host_tool_files_become_file_events_before_run_end():
+    service, _ = _service()
+
+    async def writes_file(request, on_result):
+        await on_result(
+            {
+                'type': 'message.delta',
+                'run_id': 'run-file',
+                'data': {'chunk': {'role': 'assistant', 'content': [{'type': 'text', 'text': '已完成'}]}},
+            }
+        )
+        await on_result({'type': 'run.completed', 'run_id': 'run-file', 'data': {'finish_reason': 'stop'}})
+        return {
+            'final_text': '已完成',
+            'run_id': 'run-file',
+            'host_tool_files': [
+                {
+                    'path': '/tmp/out/通知.docx',
+                    'name': '通知.docx',
+                    'artifact_id': 'art_0123456789abcdef0123456789abcdef',
+                }
+            ],
+        }
+
+    service.chat_runner = writes_file
+    events = await _collect(service, '查一下这份通知的格式')
+    types = [event['type'] for event in events]
+    file_event = next(event for event in events if event['type'] == 'file')
+    assert file_event['path'] == '/tmp/out/通知.docx'
+    assert file_event['name'] == '通知.docx'
+    assert file_event['kind'] == 'docx'
+    assert file_event['artifact_id'].startswith('art_')
+    assert types.index('file') < types.index('run_end')
+    assert types[-1] == 'run_end'
+
+
+async def test_long_message_is_rejected_before_runner():
+    service, _ = _service()
+    with pytest.raises(ProductChatError):
+        await _collect(service, 'x' * 20_001)
+
+
+async def test_empty_message_is_rejected():
+    service, _ = _service()
+    with pytest.raises(ProductChatError):
+        await _collect(service, '   ')
+
+
+async def test_command_does_not_enter_chat_or_writing():
+    service, _ = _service()
+    called = False
+
+    async def shouldn_be_called(request, on_result):  # pragma: no cover
+        nonlocal called
+        called = True
+        return {}
+
+    service.chat_runner = shouldn_be_called
+    events = await _collect(service, '/help')
+    types = [event['type'] for event in events]
+    assert events[1]['kind'] == 'command'
+    assert 'error' in types
+    assert types[-1] == 'run_end'
+    assert not called
+
+
+async def test_create_session_accepts_an_explicit_safe_id():
+    service, _ = _service()
+    session = await service.create_session(session_id='client-conv-1', kind='chat', title='客户指定')
+    assert session['uuid'] == 'client-conv-1'
+    assert session['title'] == '客户指定'
+    with pytest.raises(ProductConversationError):
+        await service.create_session(session_id='x' * 256)
+
+
+async def test_writing_branch_emits_role_progress_file_and_writes_once():
+    service, conversations = _service()
+
+    async def fake_writing(request, emit):
+        await emit({'type': 'role_progress', 'role': 'draft', 'state': 'started', 'label': '起草'})
+        await emit({'type': 'role_progress', 'role': 'draft', 'state': 'completed', 'label': '起草'})
+        await emit(
+            {
+                'type': 'file',
+                'path': '/tmp/out/通知.docx',
+                'name': '通知.docx',
+                'kind': 'docx',
+            }
+        )
+        await emit({'type': 'text', 'text': '已生成《通知》。'})
+        return {
+            'final_text': '已生成《通知》。',
+            'run_id': 'write-1',
+            'files': [{'path': '/tmp/out/通知.docx', 'name': '通知.docx', 'kind': 'docx'}],
+        }
+
+    service.writing_runner = fake_writing
+    events = await _collect(service, '写一份关于举办培训的通知')
+    types = [event['type'] for event in events]
+
+    assert events[1]['kind'] == 'writing'
+    assert types.count('role_progress') == 2
+    assert types.count('file') == 1
+    assert types.count('text') == 1
+    assert types[-1] == 'run_end'
+    assert events[-1]['status'] == 'completed'
+    assert [item['role'] for item in conversations.messages[events[0]['session_id']]] == ['user', 'assistant']
+    assert conversations.messages[events[0]['session_id']][-1]['content'] == '已生成《通知》。'
+
+
+async def test_writing_branch_reports_not_ready_until_step_8():
+    service, conversations = _service()
+    events = await _collect(service, '写一份关于举办培训的通知')
+    assert events[1]['kind'] == 'writing'
+    assert any(event['type'] == 'error' and event['code'] == 'writing_not_ready' for event in events)
+    assert events[-1]['type'] == 'run_end'
+    assert events[-1]['status'] == 'error'
+    # A failed writing run must not fabricate an assistant message.
+    assert conversations.messages.get(events[0]['session_id'], []) == []
+
+
+async def test_http_routes_register_and_stream():
+    service, _ = _service()
+    service.chat_runner = _chat_frames
+    app = Quart(__name__)
+    service.register_routes(app)
+    client = app.test_client()
+
+    response = await client.post('/api/chat/session', json={'kind': 'chat', 'title': '测试'})
+    data = await response.get_json()
+    assert response.status_code == 200
+    assert data['session']['id']
+
+    stream_response = await client.post('/api/chat/stream', json={'text': '你好'})
+    assert stream_response.status_code == 200
+    body = (await stream_response.get_data()).decode('utf-8')
+    assert 'data: ' in body
+    assert '"type":"text_delta"' in body
+    assert '"type":"run_end"' in body
+
+    too_long = await client.post('/api/chat/stream', json={'text': 'x' * 20_001})
+    assert too_long.status_code == 400
+
+
+async def test_default_chat_runner_passes_conversation_prompt_and_artifacts():
+    calls = []
+
+    class _AgentService:
+        async def debug_agent(self, context, agent_uuid, payload, *, on_result=None, prompt_extra=''):
+            calls.append(
+                {
+                    'context': context,
+                    'agent_uuid': agent_uuid,
+                    'payload': payload,
+                    'on_result': on_result,
+                    'prompt_extra': prompt_extra,
+                }
+            )
+            return {'final_text': 'ok'}
+
+    service, conversations = _service()
+    service.ap.agent_service = _AgentService()
+    conversation = await conversations.ensure('ws-1', kind='chat', title='测试')
+    context = SimpleNamespace(workspace_uuid='ws-1')
+
+    async def on_result(frame):
+        return None
+
+    result = await service._default_chat_runner(
+        {
+            'context': context,
+            'agent_uuid': 'agent-1',
+            'text': '你好',
+            'conversation': conversation,
+            'attachments': [{'artifact_id': 'art-1'}],
+            'prompt_extra': '技能正文',
+        },
+        on_result,
+    )
+    assert result == {'final_text': 'ok'}
+    assert calls[0]['agent_uuid'] == 'agent-1'
+    assert calls[0]['payload']['conversation_id'] == conversation['uuid']
+    assert calls[0]['payload']['artifact_ids'] == ['art-1']
+    assert calls[0]['prompt_extra'] == '技能正文'
+    assert calls[0]['on_result'] is on_result
+
+
+def test_sse_is_valid_json_lines():
+    line = sse({'type': 'text_delta', 'text': '你好', 'ts': 1})
+    assert line.startswith('data: ')
+    assert line.endswith('\n\n')
+    import json
+
+    assert json.loads(line[6:].strip())['text'] == '你好'

@@ -484,6 +484,21 @@ class BuildAppStage(stage.BootingStage):
         ap.scheduler_mgr.run_observer = schedule_run_observer(ap)
         await agent_run_orchestrator_inst.interaction_manager.store.cancel_orphaned_pending(set())
 
+        from ...product.conversations import ProductConversationStore
+        from ...product.router import ProductRouter
+        from ...product.webchat import ProductWebChatService
+
+        ap.product_router = ProductRouter()
+        ap.product_conversations = ProductConversationStore(ap)
+        ap.product_web_chat = ProductWebChatService(
+            ap,
+            router=ap.product_router,
+            conversations=ap.product_conversations,
+        )
+        await ap.product_web_chat.initialize()
+        ap.product_web_chat.register_routes(http_ctrl.quart_app)
+        lap('product_web_chat')
+
         ctrl = controller.Controller(ap)
         ap.ctrl = ctrl
         lap('finalize')

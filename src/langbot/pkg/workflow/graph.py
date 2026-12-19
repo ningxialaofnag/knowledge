@@ -36,7 +36,7 @@ CATALOG = {
     'agent': _step('ai', 'text', 'agent input deliver use_history fields on_error retry'),
     'tool': _step('action', 'text result', 'tool source source_id params on_error retry'),
     'operation': _step('action', 'text result', 'operation params on_error'),
-    'call': _step('ai', 'text', 'target_type target_uuid text deliver on_error'),
+    'call': _step('ai', 'text', 'target_type target_uuid text deliver conversation_id on_error'),
     'llm': _step(
         'ai',
         'text error',
