@@ -7,11 +7,28 @@ license = "MIT"
 requires-python = ">=3.12,<4"
 dependencies = [
     "hypercorn>=0.17.3",
+    "jieba>=0.42.1",
     "langbot-plugin==0.7.36",
+    "lancedb>=0.42.1",
+    "numpy>=2.0",
+    "onnxruntime>=1.20",
     "openai>1.0.0",
+    "openpyxl>=3.1.5",
+    "pandas>=2.2",
+    "pdfplumber>=0.11.11",
+    "pillow>=11.0",
+    "pymupdf>=1.24",
+    "pypdf>=5.0",
+    "python-docx>=1.2.0",
+    "python-pptx>=1.0.2",
     "pydantic>=2.0",
     "pyyaml>=6.0.2",
+    "pyarrow>=18",
     "quart>=0.20.0",
+    "rank-bm25>=0.2.2",
+    "reportlab>=4.2",
+    "scipy>=1.13",
+    "tokenizers>=0.20",
 ]
 
 [project.scripts]
@@ -58,3 +75,8 @@ line-length = 120
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+# 这些文件从旧 rag-stack 抽取，行为经过回归；保留其原有长行/未用变量等历史形态，
+# 新写的 kb_core 代码仍按上述规则检查。抽取脚本会先跑 ruff --fix 清理可自动修的项。
+"src/kb_core/**/*.py" = ["E501", "E731", "E402", "F841"]

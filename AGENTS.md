@@ -31,8 +31,9 @@ git tag handoff-<名字>-$(date +%Y%m%d-%H%M)
 - tag 前确认 `git status` 干净。
 - 版本号只认真实值：`pyproject.toml`、`src/langbot/pkg/product/version.py` 与 git 历史。
 
-## 第 2 步边界
+## 当前步骤边界（第 4 步）
 
-- 允许：导入上游、最小开发核心、V0A 原型/证据迁入、许可/品牌/外链清单。
-- 不允许：`kb_core` 抽离（第 3 步）、真实主 Agent 接管（第 6 步）、用户壳/管理设置（第 16/17 步）、删除 LangBot RAG/MCP/云功能（第 10–12 步）。
-
+- 已完成：第 3 步 `kb_core` 抽离、26 工具注册、`model_port`、V3 与边界扫描。
+- 第 4 步允许：`BuildAppStage` 同进程初始化 `kb_core`、`KnowledgeService` 线程化、检索/问答/统计接同进程服务、无 8765/8766/MCP 自调用断言。
+- 不允许：真实主 Agent 接管（第 6 步）、用户壳/管理设置（第 16/17 步）、删除 LangBot RAG/MCP/云功能（第 10–12 步）、提前切生产或打 fpk。
+- 第 3 步留下的 worker/内置 Skill/模板/嵌入模型/extlib 不在本步擅自扩围；按手册后续步骤处理。

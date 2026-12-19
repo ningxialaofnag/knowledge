@@ -260,7 +260,9 @@ async def test_scripted_core(tools: list, tool_funcs: dict, kb_file: Path) -> di
         "passed": True,
         "final_text": final_text,
         "model_calls": [
-            {"stage": call["stage"], "model_id": call["model_id"], "pid": call["pid"], "roles": [m["role"] for m in call["messages"]]}
+            {"stage": call["stage"], "model_id": call["model_id"],
+             "pid": call["pid"],
+             "roles": [m["role"] for m in call["messages"]]}
             for call in api.model_calls
         ],
         "tool_calls": api.tool_calls,
@@ -408,7 +410,8 @@ async def test_concurrency(tools: list, tool_funcs: dict) -> dict:
         require(
             len(api.tool_calls) == 1,
             f"{session_id} 工具调用次数异常：{len(api.tool_calls)}；"
-            f"model_calls={len(api.model_calls)}；final={content_text(run.final_message.content) if run.final_message else None!r}",
+            f"model_calls={len(api.model_calls)}；"
+            f"final={content_text(run.final_message.content) if run.final_message else None!r}",
         )
         final_text = content_text(run.final_message.content) if run.final_message else ""
         require(query in final_text, f"{session_id} 最终文本未包含自己的检索词")
@@ -441,7 +444,9 @@ async def test_real_model(tools: list, tool_funcs: dict, *, models_cfg: Path, mo
         session_id="real",
         model_id=model_name,
         messages=[
-            Message(role="system", content="你是知识中枢的原生 Agent 测试助手。涉及知识库的问题，先调用 kb_search 再回答。"),
+            Message(role="system",
+                    content="你是知识中枢的原生 Agent 测试助手。"
+                            "涉及知识库的问题，先调用 kb_search 再回答。"),
             Message(role="user", content=f"请必须调用 kb_search 工具检索《{query}》，然后用一句话回答要点。"),
         ],
         streaming=False,
@@ -532,7 +537,10 @@ async def run(args: argparse.Namespace) -> dict:
     require(guard_summary["ws_connection_init_attempts"] == 0, "发生了 Plugin Runtime WebSocket 初始化")
     require(guard_summary["subprocess_attempts"] == 0, "运行期间启动了子进程")
     require(guard_summary["blocked_local_service_connects"] == 0, "发生了被禁止的本机服务/MCP 连接")
-    require(not guard_summary["local_connects"] or all(c["port"] not in (8765, 8766, 8767) for c in guard_summary["local_connects"]), "连接了本机旧服务端口")
+    require(not guard_summary["local_connects"]
+            or all(c["port"] not in (8765, 8766, 8767)
+                   for c in guard_summary["local_connects"]),
+            "连接了本机旧服务端口")
     old_data_writes = [p for p in guards.state.write_paths if str(p).startswith(str(DEFAULT_MODELS_CFG.parents[1]))]
     require(not old_data_writes, f"写入了旧数据目录：{old_data_writes[:3]}")
     report["guards"]["old_data_writes"] = old_data_writes

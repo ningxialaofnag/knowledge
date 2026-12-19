@@ -8,6 +8,10 @@ __pycache__/
 .env
 /logs/
 /run/
+/data/
+/sources/
+/exports/
+/inbox/
 *.docx
 *.fpk
 *.zst
