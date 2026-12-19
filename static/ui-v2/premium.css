@@ -1,0 +1,296 @@
+/* ============================================================
+   知识中枢 · P6 精修视觉层
+   依据 docs/PLAN-界面精修.md：参考视频不是换色，而是构图、层级、
+   图形、留白、材质与反馈。本文件承载全局版本，页面专属规则在各页 CSS。
+   加载顺序：content-light → 各页 CSS → a11y → 本文件。
+   只改呈现，不改接口/数据/业务。
+   ============================================================ */
+
+:root {
+  --p6-paper: #F5F1E9;
+  --p6-paper-deep: #F0EBE1;
+  --p6-surface: #FFFDFA;
+  --p6-surface-2: #FBF8F1;
+  --p6-ink: #1B2430;
+  --p6-ink-2: #505860;
+  --p6-ink-3: #7E858C;
+  --p6-gold: #B08A55;
+  --p6-gold-2: #8C682F;
+  --p6-gold-soft: #E1CDAA;
+  --p6-navy: #1B2A3A;
+  --p6-navy-2: #273B50;
+  --p6-line: rgba(31, 37, 45, .075);
+  --p6-line-strong: rgba(31, 37, 45, .14);
+  --p6-serif: "Noto Serif CJK SC", "Songti SC", "STSong", "Noto Serif CJK JP", serif;
+  --p6-sans: "Noto Sans CJK SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --p6-shadow: 0 1px 0 rgba(255, 255, 255, .92) inset, 0 26px 60px -46px rgba(27, 36, 48, .42);
+  --p6-shadow-lift: 0 1px 0 rgba(255, 255, 255, .95) inset, 0 34px 72px -42px rgba(27, 36, 48, .48);
+
+  /* 覆盖浅色层的语义 token：纸色更干净、墨色更深、金更偏香槟 */
+  --lt-paper: #F4F0E8;
+  --lt-paper-2: #FAF7F1;
+  --lt-card: #FFFDFA;
+  --lt-card-2: #F8F4EC;
+  --lt-line: #EAE2D5;
+  --lt-line-2: #F1ECE2;
+  --lt-line-strong: #D8CCB8;
+  --lt-ink: #1B2430;
+  --lt-ink-2: #4D555E;
+  --lt-ink-3: #7D848C;
+  --lt-gold: #B08A55;
+  --lt-gold-2: #8C682F;
+  --lt-navy: #1B2A3A;
+  --lt-navy-2: #273B50;
+}
+
+body:not(.graph-page) .content {
+  padding: 30px 34px 52px;
+  font-size: 13.5px;
+  line-height: 1.68;
+  color: var(--p6-ink);
+}
+body:not(.graph-page) .content > .view {
+  max-width: 1520px;
+  margin: 0 auto;
+}
+
+/* ---------- 页面开头的编辑式标题 ---------- */
+.page-head {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 6px 2px 24px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--p6-line);
+}
+.page-head .ph-copy { min-width: 0; }
+.page-head .pk {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #9A8E7C;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+.page-head .pk-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #DCCBAF;
+  border-radius: 9px;
+  color: #A17C46;
+  font-family: var(--p6-serif);
+  font-size: 11px;
+  letter-spacing: 0;
+  background: rgba(255, 253, 250, .55);
+}
+.page-head h1,
+.page-head .ph-h1 {
+  margin: 13px 0 11px;
+  color: var(--p6-ink);
+  font-family: var(--p6-serif);
+  font-size: clamp(34px, 3.05vw, 48px);
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+.page-head h1 em,
+.page-head .ph-h1 em {
+  font-style: normal;
+  color: var(--p6-gold);
+}
+.page-head .lead {
+  max-width: 760px;
+  margin: 0;
+  color: #616870;
+  font-size: 13.5px;
+  line-height: 1.85;
+}
+.page-head .ph-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin-top: 18px;
+}
+.page-head .ph-side {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 4px;
+}
+.page-head .ph-mark {
+  width: 92px;
+  height: 92px;
+  border-radius: 26px;
+  border: 1px solid rgba(31, 37, 45, .07);
+  background:
+    radial-gradient(circle at 64% 30%, rgba(255, 255, 255, .92), transparent 55%),
+    linear-gradient(145deg, #FBF7EE, #EFE5D4);
+  box-shadow: 0 20px 36px -30px rgba(27, 36, 48, .36);
+}
+.page-head.compact { padding-bottom: 18px; margin-bottom: 18px; }
+.page-head.compact h1 { font-size: clamp(28px, 2.4vw, 38px); margin: 10px 0 7px; }
+
+/* ---------- 卡片材质：更白、更轻线、更柔的落地阴影 ---------- */
+body:not(.graph-page) .card,
+body:not(.graph-page) .lib-card,
+body:not(.graph-page) .kpi-card,
+body:not(.graph-page) .status-card,
+body:not(.graph-page) .point-card {
+  border-radius: 22px;
+  border-color: var(--p6-line);
+  background: var(--lt-card);
+  box-shadow: var(--p6-shadow);
+  transition: border-color .18s ease, box-shadow .22s ease, background .18s ease, transform .22s ease;
+}
+body:not(.graph-page) .card:hover,
+body:not(.graph-page) .lib-card:hover,
+body:not(.graph-page) .kpi-card:hover,
+body:not(.graph-page) .status-card:hover,
+body:not(.graph-page) .point-card:hover {
+  border-color: var(--lt-line-strong);
+  box-shadow: var(--p6-shadow-lift);
+}
+body:not(.graph-page) .card-hd h3,
+body:not(.graph-page) .ingest-hd h3,
+body:not(.graph-page) .doctor-hd h3,
+body:not(.graph-page) .wiki-side-hd h3 {
+  font-family: var(--p6-serif);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: .035em;
+  color: var(--p6-ink);
+}
+body:not(.graph-page) .card-hd h3 .bar,
+body:not(.graph-page) .ingest-hd .bar,
+body:not(.graph-page) .doctor-hd .bar {
+  width: 3px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--p6-gold);
+}
+body:not(.graph-page) .card .sub,
+body:not(.graph-page) .card-hd .sub,
+body:not(.graph-page) .card-hd .sub:hover {
+  color: #8C8A83;
+  font-size: 11px;
+  letter-spacing: .02em;
+}
+
+/* ---------- 按钮与输入：统一高度、圆角与反馈 ---------- */
+body:not(.graph-page) .btn {
+  border-radius: 11px;
+  border-color: rgba(31, 37, 45, .085);
+  background: #FFFEFC;
+  color: #4D555E;
+  font-weight: 500;
+  transition: background .16s ease, border-color .16s ease, color .16s ease,
+              transform .16s ease, box-shadow .16s ease;
+}
+body:not(.graph-page) .btn:hover {
+  background: #FFF;
+  border-color: #D8CCB8;
+  color: var(--p6-ink);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 24px -22px rgba(27, 36, 48, .42);
+}
+body:not(.graph-page) .btn:active { transform: translateY(0) scale(.98); }
+body:not(.graph-page) .btn.primary {
+  background: linear-gradient(135deg, #273C52 0%, #1B2A3A 100%);
+  border-color: #1B2A3A;
+  color: #FFFDF8;
+  box-shadow: 0 16px 28px -20px rgba(27, 42, 58, .9), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+body:not(.graph-page) .btn.primary:hover {
+  background: linear-gradient(135deg, #2D455E 0%, #1F3145 100%);
+  border-color: #1F3145;
+  color: #FFF;
+  box-shadow: 0 20px 34px -20px rgba(27, 42, 58, .95);
+}
+body:not(.graph-page) .btn.sm { padding: 6px 11px; border-radius: 9px; }
+body:not(.graph-page) .input,
+body:not(.graph-page) select.input,
+body:not(.graph-page) textarea.input {
+  border-color: rgba(31, 37, 45, .085);
+  border-radius: 11px;
+  background-color: #FFFEFC;
+}
+body:not(.graph-page) .input:focus,
+body:not(.graph-page) select.input:focus,
+body:not(.graph-page) textarea.input:focus {
+  border-color: rgba(176, 138, 85, .55);
+  box-shadow: 0 0 0 3px rgba(176, 138, 85, .10);
+  outline: none;
+}
+
+/* ---------- 通用标签、计数、徽章 ---------- */
+body:not(.graph-page) .pill,
+body:not(.graph-page) .tag {
+  border-radius: 999px;
+}
+body:not(.graph-page) .pill.active {
+  background: #F1E7D6;
+  border-color: #DECBA9;
+  color: #6C5126;
+}
+body:not(.graph-page) .tag {
+  background: #F4EFE6;
+  border-color: #EBE2D4;
+  color: #7E7466;
+}
+
+/* ---------- 小反馈：滑动指示、卡片悬停、页面入场 ---------- */
+body:not(.graph-page) .kpi-card:hover,
+body:not(.graph-page) .lib-card:hover { transform: translateY(-2px); }
+body:not(.graph-page) .card a,
+body:not(.graph-page) .btn,
+body:not(.graph-page) .pill,
+body:not(.graph-page) .nav-item { -webkit-tap-highlight-color: transparent; }
+
+@media (max-width: 1280px) {
+  body:not(.graph-page) .content { padding: 24px 24px 40px; }
+}
+@media (max-width: 900px) {
+  body:not(.graph-page) .content { padding: 18px 14px 30px; }
+  body:not(.graph-page) .content > .view { max-width: none; }
+  .page-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    padding: 0 1px 16px;
+    margin-bottom: 15px;
+  }
+  .page-head h1,
+  .page-head .ph-h1 { font-size: 31px; margin: 11px 0 8px; }
+  .page-head .lead { font-size: 12.5px; line-height: 1.75; }
+  .page-head .ph-actions { margin-top: 13px; }
+  .page-head .pk { font-size: 9.5px; letter-spacing: .16em; }
+  .page-head .pk-num { width: 24px; height: 24px; font-size: 10px; }
+  .page-head .ph-mark { width: 58px; height: 58px; border-radius: 18px; }
+  body:not(.graph-page) .card,
+  body:not(.graph-page) .lib-card,
+  body:not(.graph-page) .kpi-card,
+  body:not(.graph-page) .status-card,
+  body:not(.graph-page) .point-card { border-radius: 18px; }
+}
+@media (max-width: 420px) {
+  .page-head h1,
+  .page-head .ph-h1 { font-size: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(.graph-page) .card:hover,
+  body:not(.graph-page) .lib-card:hover,
+  body:not(.graph-page) .kpi-card:hover,
+  body:not(.graph-page) .btn:hover { transform: none; }
+}
