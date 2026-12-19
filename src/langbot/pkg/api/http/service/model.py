@@ -755,6 +755,10 @@ class EmbeddingModelsService:
         if provider:
             provider_dict = self.ap.persistence_mgr.serialize_model(persistence_model.ModelProvider, provider)
             provider_dict = _parse_provider_api_keys(provider_dict)
+            if include_secret:
+                provider_dict['api_keys'] = decrypt_keys(
+                    self.ap, require_workspace_uuid(context), provider_dict.get('api_keys') or []
+                )
             model_dict['provider'] = provider_dict
 
         if not include_secret:
@@ -967,6 +971,10 @@ class RerankModelsService:
         if provider:
             provider_dict = self.ap.persistence_mgr.serialize_model(persistence_model.ModelProvider, provider)
             provider_dict = _parse_provider_api_keys(provider_dict)
+            if include_secret:
+                provider_dict['api_keys'] = decrypt_keys(
+                    self.ap, require_workspace_uuid(context), provider_dict.get('api_keys') or []
+                )
             model_dict['provider'] = provider_dict
 
         if not include_secret:
@@ -1191,6 +1199,10 @@ class ASRModelsService:
         if provider:
             provider_dict = self.ap.persistence_mgr.serialize_model(persistence_model.ModelProvider, provider)
             provider_dict = _parse_provider_api_keys(provider_dict)
+            if include_secret:
+                provider_dict['api_keys'] = decrypt_keys(
+                    self.ap, require_workspace_uuid(context), provider_dict.get('api_keys') or []
+                )
             model_dict['provider'] = provider_dict
 
         if not include_secret:
@@ -1397,6 +1409,10 @@ class TTSModelsService:
         if provider:
             provider_dict = self.ap.persistence_mgr.serialize_model(persistence_model.ModelProvider, provider)
             provider_dict = _parse_provider_api_keys(provider_dict)
+            if include_secret:
+                provider_dict['api_keys'] = decrypt_keys(
+                    self.ap, require_workspace_uuid(context), provider_dict.get('api_keys') or []
+                )
             model_dict['provider'] = provider_dict
 
         if not include_secret:

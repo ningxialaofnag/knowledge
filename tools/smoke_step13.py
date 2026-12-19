@@ -552,8 +552,15 @@ def main() -> int:
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--out', default='')
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix='kb-next-step13-') as tmp:
-        result = asyncio.run(run(Path(tmp)))
+    original_stdout = sys.stdout
+    if args.json:
+        # 启动日志走 stderr；--json 的 stdout 只输出结果，方便自动化解析。
+        sys.stdout = sys.stderr
+    try:
+        with tempfile.TemporaryDirectory(prefix='kb-next-step13-') as tmp:
+            result = asyncio.run(run(Path(tmp)))
+    finally:
+        sys.stdout = original_stdout
     if args.out:
         Path(args.out).write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
     if args.json:

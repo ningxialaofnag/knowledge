@@ -313,11 +313,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
+        key_state = '与旧配置一致' if result['provider'].get('key_matches_legacy') else '已设置但与旧配置不同'
+        if not result['provider'].get('key_matches_legacy'):
+            print('WARN: 已有 provider 密钥与旧配置不同；如需覆盖请加 --force-key', file=sys.stderr)
         print(
-            'OK: 已迁移 provider={uuid} model={model} key已设置；默认={default}；'
+            'OK: 已迁移 provider={uuid} model={model} key={key}；默认={default}；'
             '绑定 chat_agent={chat} writing_roles={writing}；投影={sha}'.format(
                 uuid=result['provider']['uuid'],
                 model=result['model']['name'],
+                key=key_state,
                 default=result['default_model_uuid'],
                 chat=result['bindings'].get('chat_agent'),
                 writing=result['bindings'].get('writing_roles'),
