@@ -627,3 +627,96 @@
   #v-eval .eval-note { font-size: 9.5px; line-height: 1.5; }
   #v-eval .eval-kpis { column-gap: 0; }
 }
+
+/* ============================================================
+   P6-D · 评估优化精修（2026-12-19）
+   页面大标题先给结论；综合分从「白卡里的小环」升级为深色焦点块，
+   环形分数放在暖白圆章上，颜色仍由原有 tones 决定；七维图与明细不动。
+   ============================================================ */
+body:not(.graph-page) #v-eval .eval-summary {
+  padding: 24px 26px 22px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #FFFEFB 0%, #FCF8F0 100%);
+  border-color: var(--p6-line);
+  box-shadow: var(--p6-shadow);
+}
+body:not(.graph-page) #v-eval .eval-summary-hd { margin-bottom: 16px; }
+body:not(.graph-page) #v-eval .eval-kicker {
+  color: #9E917C;
+  font-size: 9.5px;
+  letter-spacing: .2em;
+  margin-bottom: 5px;
+}
+body:not(.graph-page) #v-eval .eval-summary h2 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+body:not(.graph-page) #v-eval .eval-summary-body {
+  grid-template-columns: minmax(180px, 208px) minmax(0, 1fr);
+  gap: 30px;
+  align-items: stretch;
+}
+body:not(.graph-page) #v-eval .eval-score {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  padding: 20px 10px 18px;
+  border-radius: 22px;
+  color: #F7F0E3;
+  background:
+    radial-gradient(90% 100% at 100% 0%, rgba(216, 184, 120, .20), transparent 55%),
+    linear-gradient(140deg, #22364B 0%, #1B2A3A 62%, #172432 100%);
+  box-shadow: 0 24px 44px -32px rgba(18, 29, 42, .85), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+body:not(.graph-page) #v-eval .eval-score::after {
+  content: "";
+  display: block;
+  position: absolute;
+  right: -70px;
+  top: -90px;
+  width: 190px;
+  height: 190px;
+  border: 1px solid rgba(222, 201, 164, .18);
+  border-radius: 50%;
+  box-shadow: 0 0 0 30px rgba(222, 201, 164, .035);
+  pointer-events: none;
+}
+body:not(.graph-page) #v-eval .eval-score > * { position: relative; z-index: 1; }
+body:not(.graph-page) #v-eval .score-ring {
+  width: 166px;
+  height: 166px;
+  padding: 7px;
+  border-radius: 50%;
+  background: #FFFDFA;
+  box-shadow: 0 14px 28px -22px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .10);
+}
+body:not(.graph-page) #v-eval .score-ring svg { width: 100%; height: 100%; }
+body:not(.graph-page) #v-eval .score-center b {
+  color: var(--ev-tone);
+  font-size: 44px;
+}
+body:not(.graph-page) #v-eval .score-grade {
+  border-color: rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .08);
+  color: #F2E7D2;
+}
+body:not(.graph-page) #v-eval .eval-summary-main { align-self: center; }
+body:not(.graph-page) #v-eval .eval-section-hd > span:first-child { font-size: 12px; letter-spacing: .05em; }
+body:not(.graph-page) #v-eval .eval-kpi b { font-family: var(--kb-serif, var(--p6-serif)); font-size: 26px; }
+body:not(.graph-page) #v-eval .eval-note { color: #939086; }
+
+@media (max-width: 900px) {
+  body:not(.graph-page) #v-eval .eval-summary { padding: 18px 16px; border-radius: 20px; }
+  body:not(.graph-page) #v-eval .eval-summary-body {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  body:not(.graph-page) #v-eval .eval-score { padding: 16px 12px 15px; border-radius: 18px; }
+  body:not(.graph-page) #v-eval .score-ring { width: 150px; height: 150px; }
+  body:not(.graph-page) #v-eval .eval-summary h2 { font-size: 18px; }
+}
