@@ -156,16 +156,15 @@ def test_builtin_descriptor_is_copied_from_local_agent_manifest_and_strips_plugi
     assert descriptor.config_schema == manifest['spec']['config']
     assert descriptor.supports_streaming() is True
     assert descriptor.supports_tool_calling() is True
-    assert descriptor.supports_knowledge_retrieval() is True
     assert descriptor.usages == ['agent']
     assert is_builtin(descriptor) and is_local_agent(descriptor)
 
     dumped = descriptor.permissions.model_dump()
     assert 'workspace_operations' not in dumped
     assert 'mcp' not in dumped
-    assert dumped['models'] == ['count_tokens', 'invoke', 'stream', 'rerank']
+    assert dumped['models'] == ['count_tokens', 'invoke', 'stream']
     assert dumped['tools'] == ['detail', 'call']
-    assert dumped['knowledge_bases'] == ['list', 'retrieve']
+    assert dumped['knowledge_bases'] == []
     assert dumped['history'] == ['page']
     assert dumped['interactions'] == ['request']
     assert dumped['events'] == []
@@ -451,16 +450,11 @@ async def test_configure_local_agent_writes_builtin_id_and_carries_legacy_settin
         async def get_model_by_uuid(self, context, model_uuid):
             return SimpleNamespace(uuid=model_uuid)
 
-    class _KnowledgeService:
-        async def get_knowledge_base(self, context, kb_uuid):
-            return SimpleNamespace(uuid=kb_uuid)
-
     builtin = build_builtin_local_agent_descriptor()
     app = SimpleNamespace(
         logger=_Logger(),
         runner_registry=_StaticRegistry([builtin]),
         model_mgr=_ModelMgr(),
-        knowledge_service=_KnowledgeService(),
     )
     pipeline = {
         'uuid': 'pipeline-1',
@@ -486,7 +480,6 @@ async def test_configure_local_agent_writes_builtin_id_and_carries_legacy_settin
         'pipeline-1',
         'model-new',
         'new system prompt',
-        ['kb-new'],
     )
     ai = service.updated['config']['ai']
     assert ai['runner']['id'] == BUILTIN_LOCAL_AGENT_RUNNER_ID
@@ -497,7 +490,7 @@ async def test_configure_local_agent_writes_builtin_id_and_carries_legacy_settin
         'reasoning': {'a': 1},
     }
     assert local['prompt'] == [{'role': 'system', 'content': 'new system prompt'}]
-    assert local['knowledge-bases'] == ['kb-new']
+    assert 'knowledge-bases' not in local
     assert local['remove-think'] is True
     assert local['box-enabled'] is False
 

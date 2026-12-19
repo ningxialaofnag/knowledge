@@ -34,7 +34,6 @@ from ..api.http.service import pipeline as pipeline_service
 from ..api.http.service import workflow as workflow_service
 from ..api.http.service import agent as agent_service
 from ..api.http.service import bot as bot_service
-from ..api.http.service import knowledge as knowledge_service
 from ..api.http.service import mcp as mcp_service
 from ..api.http.service import apikey as apikey_service
 from ..api.http.service import webhook as webhook_service
@@ -49,9 +48,6 @@ from ..persistence.repositories.schedule import SchedulerRepository
 from ..schedule.engine import SchedulerEngine
 from . import taskmgr
 from . import entities as core_entities
-from ..rag.knowledge import kbmgr as rag_mgr
-from ..rag.service import RAGRuntimeService
-from ..vector import mgr as vectordb_mgr
 from ..skill import repository as skill_repository
 from ..telemetry import telemetry as telemetry_module
 from ..survey import manager as survey_module
@@ -100,10 +96,7 @@ class Application:
 
     model_mgr: llm_model_mgr.ModelManager = None
 
-    rag_mgr: rag_mgr.RAGManager = None
-    rag_runtime_service: RAGRuntimeService = None
-
-    # 产品同进程知识服务（kb_core）；与上面 LangBot 自带的 rag_mgr 不是一回事。
+    # 产品同进程知识服务（kb_core）；LangBot 自带 RAG 已清退。
     kb: object | None = None
 
     # TODO move to pipeline
@@ -185,8 +178,6 @@ class Application:
 
     entitlement_resolver: cloud_entitlements_module.EntitlementResolver | None = None
 
-    vector_db_mgr: vectordb_mgr.VectorDBManager = None
-
     http_ctrl: http_controller.HTTPController = None
 
     log_cache: logcache.LogCache = None
@@ -223,8 +214,6 @@ class Application:
     schedule_service = None
 
     bot_service: bot_service.BotService = None
-
-    knowledge_service: knowledge_service.KnowledgeService = None
 
     mcp_service: mcp_service.MCPService = None
 
@@ -283,7 +272,6 @@ class Application:
             pipelines=self.pipeline_mgr,
             plugins=self.plugin_connector,
             tools=self.tool_mgr,
-            rag=self.rag_mgr,
             skills=self.skill_mgr,
             box=self.box_service,
             alerts=self.alert_service,
@@ -320,7 +308,6 @@ class Application:
         runtime_stats = {
             'bots': len(getattr(self.platform_mgr, '_bots_by_key', {})),
             'pipelines': len(getattr(self.pipeline_mgr, '_pipelines_by_key', {})),
-            'knowledge_bases': len(getattr(self.rag_mgr, 'knowledge_bases', {})),
             'message_aggregation_buffers': len(getattr(self.msg_aggregator, 'buffers', {})),
             'message_aggregation_scopes': len(
                 getattr(
@@ -924,9 +911,6 @@ class Application:
             if self.telemetry is not None:
                 with contextlib.suppress(Exception):
                     await self.telemetry.shutdown()
-            if self.vector_db_mgr is not None:
-                with contextlib.suppress(Exception):
-                    await self.vector_db_mgr.shutdown()
             if self.storage_mgr is not None:
                 with contextlib.suppress(Exception):
                     await self.storage_mgr.shutdown()

@@ -19,19 +19,15 @@ def runner_diagnostics(
     descriptor: RunnerDescriptor, binding: AgentBinding, context: dict[str, typing.Any]
 ) -> dict[str, typing.Any]:
     """Report the negotiated run, without copying prompts, grants, schemas or credentials."""
-    from .config_schema import extract_selected_resources
-
     apis = context['context']['available_apis']
     resources = context['resources']
     policy = binding.resource_policy
-    selected = extract_selected_resources(descriptor, binding.runner_config)
     requested = {
-        'knowledge_bases': set(selected.get('knowledge_bases', ())) | set(policy.allowed_kb_uuids or ()),
         'tools': set(policy.allowed_tool_names or ()),
         'skills': set(policy.allowed_skill_names or ()),
         'workspace_operations': set(policy.allowed_workspace_operations),
     }
-    ids = {'tools': 'tool_name', 'skills': 'skill_name', 'knowledge_bases': 'kb_id', 'workspace_operations': 'id'}
+    ids = {'tools': 'tool_name', 'skills': 'skill_name', 'workspace_operations': 'id'}
     granted = {}
     unavailable = {}
     for kind, key in ids.items():

@@ -54,12 +54,8 @@ _FIELDS = {
         'max-round',
         'prompt',
         'box-session-id-template',
-        'rerank-model',
-        'rerank-top-k',
         'enable-all-tools',
         'tools',
-        'knowledge-bases',
-        'knowledge-base',
         'mcp-resources',
         'mcp-resource-agent-read-enabled',
     },
@@ -123,8 +119,8 @@ _BOOLEANS = {
     'subagent-enabled',
     'web-search-enabled',
 }
-_INTEGERS = {'max-round', 'rerank-top-k', 'max-concurrent-subagents', 'recursion-limit'}
-_NAME_LISTS = {'tools', 'knowledge-bases', 'knowledge-base-ids'}
+_INTEGERS = {'max-round', 'max-concurrent-subagents', 'recursion-limit'}
+_NAME_LISTS = {'tools', 'knowledge-base-ids'}
 _DEERFLOW_DEFAULTS = {
     'api-key': '',
     'auth-header': '',
@@ -150,9 +146,6 @@ _LOCAL_DEFAULTS = {
     'advanced-settings': False,
     'date-grounding': True,
     'timeout': 300,
-    'retrieval-top-k': 5,
-    'rerank-model': '',
-    'rerank-top-k': 5,
     'max-tool-iterations': 100,
     'tool-execution-mode': 'serial',
     'max-tool-result-chars': 20000,
@@ -163,7 +156,6 @@ _LOCAL_DEFAULTS = {
     'context-summary-tokens': 8000,
     'enable-all-tools': True,
     'tools': [],
-    'knowledge-bases': [],
 }
 _DEFAULTS = {
     'local-agent': _LOCAL_DEFAULTS,
@@ -454,7 +446,6 @@ def _normalize_local(result, section):
         _warn(result, 'local.prompt_normalized', f'{prefix}.prompt')
     _warn(result, 'local.context_defaults', f'{prefix}.max-round')
     _warn(result, 'local.serial_tools_preserved', f'{prefix}.tools')
-    _warn(result, 'local.retrieval_defaults', f'{prefix}.knowledge-bases')
     template = section.get('box-session-id-template', _DEFAULT_BOX_TEMPLATE)
     valid_template = type(template) is str and bool(template.strip())
     if valid_template:
@@ -705,10 +696,6 @@ def _assemble(result, legacy, section, remove_think, preferences):
         selected['user-id-source'] = _IDENTITY_SOURCES[legacy]
     if legacy == 'local-agent':
         selected.pop('max-round', None)
-        singular = selected.pop('knowledge-base', '')
-        if not selected['knowledge-bases'] and type(singular) is str and singular and singular != '__none__':
-            selected['knowledge-bases'] = [singular]
-            _warn(result, 'migration.alias_repaired', f'{prefix}.knowledge-base')
         preferences = preferences if type(preferences) is dict else {}
         resources = preferences.get('mcp_resources', [])
         read = preferences.get('mcp_resource_agent_read_enabled', True)
@@ -723,7 +710,6 @@ def _assemble(result, legacy, section, remove_think, preferences):
             {
                 'enable-all-tools': False,
                 'tools': [],
-                'knowledge-bases': [],
                 'mcp-resources': [],
                 'mcp-resource-agent-read-enabled': False,
             }

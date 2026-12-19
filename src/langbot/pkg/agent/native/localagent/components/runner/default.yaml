@@ -6,8 +6,8 @@ metadata:
     en_US: Local Agent
     zh_Hans: 本地 Agent
   description:
-    en_US: Built-in agent with model fallback, tools, and knowledge retrieval.
-    zh_Hans: 内置 Agent，支持模型 fallback、工具调用和知识库检索。
+    en_US: Built-in agent with model fallback and tools.
+    zh_Hans: 内置 Agent，支持模型 fallback 和工具调用。
 spec:
   resume: true
   resume_checkpoint: committed_events
@@ -35,13 +35,6 @@ spec:
       default:
         - role: system
           content: "You are a helpful assistant."
-    - name: knowledge-bases
-      label:
-        en_US: Knowledge Bases
-        zh_Hans: 知识库
-      type: knowledge-base-multi-selector
-      required: false
-      default: []
     - name: box-enabled
       label:
         en_US: Sandbox
@@ -141,8 +134,8 @@ spec:
         en_US: Advanced Settings
         zh_Hans: 高级设置
       description:
-        en_US: Show tuning controls for retrieval, tools, timeouts, and context management.
-        zh_Hans: 显示检索、工具、超时和上下文管理的调优选项。
+        en_US: Show tuning controls for tools, timeouts, and context management.
+        zh_Hans: 显示工具、超时和上下文管理的调优选项。
       type: boolean
       required: false
       default: false
@@ -170,39 +163,6 @@ spec:
       type: integer
       required: false
       default: 300
-      show_if:
-        field: advanced-settings
-        operator: eq
-        value: true
-    - name: retrieval-top-k
-      label:
-        en_US: Retrieval Top K
-        zh_Hans: 知识库检索数量
-      type: integer
-      required: false
-      default: 5
-      show_if:
-        field: advanced-settings
-        operator: eq
-        value: true
-    - name: rerank-model
-      label:
-        en_US: Rerank Model
-        zh_Hans: 重排序模型
-      type: rerank-model-selector
-      required: false
-      default: ''
-      show_if:
-        field: advanced-settings
-        operator: eq
-        value: true
-    - name: rerank-top-k
-      label:
-        en_US: Rerank Top K
-        zh_Hans: 重排序保留数量
-      type: integer
-      required: false
-      default: 5
       show_if:
         field: advanced-settings
         operator: eq
@@ -324,7 +284,6 @@ spec:
   capabilities:
     streaming: true
     tool_calling: true
-    knowledge_retrieval: true
     multimodal_input: true
     skill_authoring: true
     interrupt: true
@@ -335,13 +294,9 @@ spec:
       - count_tokens
       - invoke
       - stream
-      - rerank
     tools:
       - detail
       - call
-    knowledge_bases:
-      - list
-      - retrieve
     history:
       - page
     interactions:

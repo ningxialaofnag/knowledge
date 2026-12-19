@@ -24,7 +24,6 @@ API_STEPS = {
     'tool',
     'operation',
     'code',
-    'knowledge',
     'history',
     'tts',
     'asr',
@@ -176,23 +175,6 @@ async def via_api(kind, step_id, config, message, ap, runtime):
         return await getattr(agents, kind)(step_id, config, message, ap, runtime)
     if kind == 'code':
         return (await api('run_code', {'code': config['code'], 'inputs': config.get('inputs') or {}}))['result']
-    if kind == 'knowledge':
-        limit = int(config.get('top_k', 5))
-        if limit < 1:
-            raise ValueError('top_k must be positive')
-        found = await api(
-            'retrieve_knowledge', {'kb_id': config['kb_uuid'], 'query_text': config['query'], 'top_k': limit}
-        )
-        chunks = [
-            {
-                'id': entry['id'],
-                'text': '\n'.join(
-                    part['text'] for part in entry['content'] if part.get('type') == 'text' and part.get('text')
-                ),
-            }
-            for entry in found['results'][:limit]
-        ]
-        return {'chunks': chunks, 'text': '\n'.join(chunk['text'] for chunk in chunks)}
     if kind == 'history':
         payload = {'scope': config.get('scope') or 'conversation', 'limit': int(config.get('limit', 200))}
         if 'since_hours' in config:

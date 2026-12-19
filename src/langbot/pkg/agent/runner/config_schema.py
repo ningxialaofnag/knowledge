@@ -3,16 +3,13 @@
 from __future__ import annotations
 
 import typing
-from copy import deepcopy
 
 from .descriptor import RunnerDescriptor
 
 FORM_ITEM_TYPE_ALIASES = {
     'select-llm-model': 'llm-model-selector',
-    'select-knowledge-bases': 'knowledge-base-multi-selector',
 }
 LLM_MODEL_SELECTOR_TYPES = {'model-fallback-selector', 'llm-model-selector'}
-KB_SELECTOR_TYPES = {'knowledge-base-multi-selector'}
 PROMPT_EDITOR_TYPES = {'prompt-editor'}
 NONE_SENTINELS = {'', '__none__', '__none'}
 
@@ -21,7 +18,6 @@ NONE_SENTINELS = {'', '__none__', '__none'}
 # this is a registry, not a fixed list: a new selector type is one line here and
 # is then reported by telemetry without touching the extraction call sites.
 RESOURCE_SELECTOR_TYPES: dict[str, str] = {
-    'knowledge-base-multi-selector': 'knowledge_bases',
     'tool-multi-selector': 'tools',
     'mcp-server-multi-selector': 'mcp_servers',
     'skill-multi-selector': 'skills',
@@ -107,11 +103,6 @@ def uses_host_tools(descriptor: RunnerDescriptor | None) -> bool:
     return descriptor is not None and descriptor.supports_tool_calling()
 
 
-def uses_host_knowledge_bases(descriptor: RunnerDescriptor | None) -> bool:
-    """Return whether LangBot should expose knowledge-base resources to this runner."""
-    return descriptor is not None and descriptor.supports_knowledge_retrieval()
-
-
 def supports_skill_authoring(descriptor: RunnerDescriptor | None) -> bool:
     """Return whether the runner wants Host skill-authoring tools."""
     if descriptor is None:
@@ -169,51 +160,6 @@ def extract_model_selection(
     return primary_uuid, fallback_uuids
 
 
-def extract_knowledge_base_uuids(
-    descriptor: RunnerDescriptor | None,
-    runner_config: dict[str, typing.Any],
-) -> list[str]:
-    """Extract configured knowledge-base UUIDs from schema-defined fields."""
-    if not uses_host_knowledge_bases(descriptor):
-        return []
-
-    kb_uuids: list[str] = []
-    for item in iter_schema_items(descriptor, KB_SELECTOR_TYPES):
-        field_name = item.get('name')
-        if not field_name:
-            continue
-        value = runner_config.get(field_name, item.get('default', []))
-        if isinstance(value, list):
-            kb_uuids.extend(kb_uuid for kb_uuid in value if isinstance(kb_uuid, str) and kb_uuid not in NONE_SENTINELS)
-
-    return list(dict.fromkeys(kb_uuids))
-
-
-def project_automatic_knowledge_bases(
-    descriptor: RunnerDescriptor,
-    runner_config: dict[str, typing.Any],
-    selected_ids: list[str],
-    authorized_ids: list[str],
-) -> dict[str, typing.Any]:
-    """Project the automatic retrieval selection onto an isolated run config.
-
-    Resource authorization is built independently from the stored binding.
-    Hooks can suppress automatic retrieval while explicit retrieval keeps using
-    the frozen resource grants.
-    """
-
-    projected = deepcopy(runner_config)
-    selected = set(selected_ids) & set(authorized_ids)
-    for item in iter_schema_items(descriptor, KB_SELECTOR_TYPES):
-        field_name = item.get('name')
-        if not field_name:
-            continue
-        configured = runner_config.get(field_name, item.get('default', []))
-        values = configured if isinstance(configured, list) else []
-        projected[field_name] = [value for value in values if isinstance(value, str) and value in selected]
-    return projected
-
-
 def iter_config_model_refs(
     descriptor: RunnerDescriptor,
     runner_config: dict[str, typing.Any],
@@ -244,9 +190,6 @@ def iter_config_model_refs(
         elif field_type == 'llm-model-selector':
             if isinstance(value, str) and value not in NONE_SENTINELS:
                 yield 'llm', value
-        elif field_type == 'rerank-model-selector':
-            if isinstance(value, str) and value not in NONE_SENTINELS:
-                yield 'rerank', value
         elif field_type == 'asr-model-selector':
             if isinstance(value, str) and value not in NONE_SENTINELS:
                 yield 'asr', value

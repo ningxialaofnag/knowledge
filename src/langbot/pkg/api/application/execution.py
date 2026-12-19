@@ -207,13 +207,6 @@ TokenSuffix = _input('ExecutionTokenSuffix', start=(Nonnegative, ...), max_token
 CountTokens = create_model(
     'ExecutionCountTokensInput', __base__=ModelCall, suffix=(TokenSuffix, None), history_budget=(Nonnegative, None)
 )
-Retrieval = _input(
-    'ExecutionRetrievalInput',
-    kb_id=(Text, ...),
-    query_text=(str, ...),
-    top_k=(Positive, 5),
-    filters=(Object | None, None),
-)
 Storage = _input(
     'ExecutionStorageInput',
     owner_type=(Literal['plugin', 'workspace'], ...),
@@ -254,7 +247,6 @@ EmptyOutput = _output('ExecutionEmptyOutput')
 ValueOutput = _output('ExecutionValueOutput', value=(JsonValue, ...))
 ResultOutput = _output('ExecutionResultOutput', result=(JsonValue, ...))
 ItemsOutput = _output('ExecutionItemsOutput', items=(list[JsonValue], ...))
-ResultsOutput = _output('ExecutionResultsOutput', results=(list[JsonValue], ...))
 KeysOutput = _output('ExecutionKeysOutput', keys=(list[str], ...))
 PageOutput = _output(
     'ExecutionPageOutput',
@@ -404,125 +396,6 @@ EXECUTION_OPERATIONS = (
         'get_config_file',
         _input('ExecutionConfigFileInput', file_key=(Text, ...)),
         _output('ExecutionConfigFileOutput', file_base64=(str, ...)),
-    ),
-    ExecutionOperation(
-        'invoke_embedding',
-        _input('ExecutionEmbeddingInput', embedding_model_uuid=(Text, ...), texts=(list[str], ...)),
-        _output('ExecutionEmbeddingOutput', vectors=(list[list[float]], ...)),
-        'plugin_or_run',
-        True,
-    ),
-    ExecutionOperation(
-        'invoke_rerank',
-        _input(
-            'ExecutionRerankInput',
-            rerank_model_uuid=(Text, ...),
-            query=(str, ...),
-            documents=(list[str], ...),
-            top_k=(Positive | None, None),
-            extra_args=(Object, {}),
-        ),
-        ResultsOutput,
-        'plugin_or_run',
-        True,
-    ),
-    ExecutionOperation(
-        'vector_upsert',
-        _input(
-            'ExecutionVectorUpsertInput',
-            collection_id=(Text, ...),
-            ids=(list[str], ...),
-            vectors=(list[list[float]], ...),
-            documents=(list[str] | None, None),
-            metadata=(list[Object] | None, None),
-        ),
-        EmptyOutput,
-        side_effect=True,
-    ),
-    ExecutionOperation(
-        'vector_search',
-        _input(
-            'ExecutionVectorSearchInput',
-            collection_id=(Text, ...),
-            query_vector=(list[float], ...),
-            top_k=(Positive, ...),
-            filters=(Object | None, None),
-            query_text=(str, ''),
-            search_type=(str, 'vector'),
-            vector_weight=(float | None, 0.5),
-        ),
-        ResultsOutput,
-        shared_admission=True,
-    ),
-    ExecutionOperation(
-        'vector_delete',
-        _input(
-            'ExecutionVectorDeleteInput',
-            collection_id=(Text, ...),
-            file_ids=(list[str] | None, None),
-            filters=(Object | None, None),
-        ),
-        _output('ExecutionVectorDeleteOutput', count=(int, ...)),
-        side_effect=True,
-    ),
-    ExecutionOperation(
-        'vector_list',
-        _input(
-            'ExecutionVectorListInput',
-            collection_id=(Text, ...),
-            filters=(Object | None, None),
-            limit=(Positive, 20),
-            offset=(Nonnegative, 0),
-        ),
-        _output('ExecutionVectorListOutput', items=(list[JsonValue], ...), total=(int, ...)),
-    ),
-    ExecutionOperation(
-        'get_knowledge_file_stream',
-        _input('ExecutionKnowledgeFileInput', storage_path=(Text, ...)),
-        _output('ExecutionKnowledgeFileOutput', file_key=(str, ...)),
-        side_effect=True,
-    ),
-    ExecutionOperation(
-        'list_parsers',
-        _input('ExecutionParsersInput', mime_type=(str | None, None)),
-        _output('ExecutionParsersOutput', parsers=(list[JsonValue], ...)),
-    ),
-    ExecutionOperation(
-        'invoke_parser',
-        _input(
-            'ExecutionParserInput',
-            plugin_author=(Text, ...),
-            plugin_name=(Text, ...),
-            storage_path=(Text, ...),
-            filename=(str, ''),
-            mime_type=(str, 'application/octet-stream'),
-            metadata=(Object, {}),
-        ),
-        JSONOutput,
-        side_effect=True,
-    ),
-    ExecutionOperation(
-        'list_knowledge_bases', Empty, _output('ExecutionKnowledgeBasesOutput', knowledge_bases=(list[JsonValue], ...))
-    ),
-    ExecutionOperation('retrieve_knowledge', Retrieval, ResultsOutput, 'plugin_or_run'),
-    ExecutionOperation(
-        'list_pipeline_knowledge_bases',
-        Query,
-        _output('ExecutionPipelineKnowledgeBasesOutput', knowledge_bases=(list[JsonValue], ...)),
-    ),
-    ExecutionOperation(
-        'retrieve_knowledge_base',
-        _input(
-            'ExecutionPipelineRetrievalInput',
-            kb_id=(Text, ...),
-            query_text=(str, ...),
-            query_id=(QueryID | None, None),
-            query_uuid=(Text | None, None),
-            top_k=(Positive, 5),
-            filters=(Object | None, None),
-        ),
-        ResultsOutput,
-        'plugin_or_run',
     ),
     ExecutionOperation('get_prompt', Empty, _output('ExecutionPromptOutput', prompt=(list[Object], ...)), 'run'),
     ExecutionOperation('history_page', Page, PageOutput, 'run'),

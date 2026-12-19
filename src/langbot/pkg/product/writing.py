@@ -549,7 +549,6 @@ def _runner_agent_config(prompt: str, *, model_uuid: str = '', timeout: int | No
     timeout = timeout or agent_timeout_seconds()
     runner_config = {
         'model': {'primary': model_uuid, 'fallbacks': [], 'reasoning': {}},
-        'knowledge-bases': [],
         'box-enabled': False,
         'max-tool-iterations': 4,
         'timeout': timeout,

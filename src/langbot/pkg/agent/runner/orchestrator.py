@@ -36,7 +36,7 @@ from ...utils.execution_lease import defer_run_outcome, terminal_run_outcome
 from . import input_spool, session_controls
 from .binding_resolver import AgentBindingResolver
 from .concurrency import AgentConcurrency
-from .config_schema import extract_prompt_config, project_automatic_knowledge_bases
+from .config_schema import extract_prompt_config
 from .context_builder import RunnerContextBuilder, RunnerContextPayload
 from .context_extensions import prepare_run_context
 from .descriptor import RunnerDescriptor
@@ -329,15 +329,6 @@ class AgentRunOrchestrator:
             context['context']['available_apis']['steering_ack'] = False
         context['context']['available_apis']['box'] = box_allowed
         context['context']['available_apis']['storage'] = any(resources['storage'].values())
-        query_variables = execution_query.variables or {}
-        if binding.processor_type == 'pipeline' and '_knowledge_base_uuids' in query_variables:
-            selected_kbs = query_variables['_knowledge_base_uuids']
-            context['config'] = project_automatic_knowledge_bases(
-                descriptor,
-                binding.runner_config,
-                selected_kbs if isinstance(selected_kbs, list) else [],
-                [kb['kb_id'] for kb in resources.get('knowledge_bases', [])],
-            )
         recovery = (adapter_context or {}).get('_recovery')
         if recovery:
             context['run_id'] = recovery['run_id']

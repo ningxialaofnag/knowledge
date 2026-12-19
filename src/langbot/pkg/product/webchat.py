@@ -520,7 +520,6 @@ class ProductWebChatService:
         runner_config = config['runner_config'].setdefault(runner_id, {})
         prompt = self._chat_prompt()
         runner_config['prompt'] = [{'role': 'system', 'content': prompt}]
-        runner_config.setdefault('knowledge-bases', [])
         runner_config['box-enabled'] = False
         runner_config.setdefault('remove-think', True)
         config['allowed_tools'] = self._default_chat_tools()

@@ -86,61 +86,6 @@ def _normalize_model_id(model_id: typing.Any) -> str | None:
     return model_id
 
 
-def get_knowledge_base_ids(
-    config: dict[str, typing.Any],
-    allowed_kb_ids: set[str],
-) -> list[str]:
-    """Get knowledge base IDs from config, filtered by allowed set.
-
-    Args:
-        config: Runner configuration
-        allowed_kb_ids: Set of authorized KB IDs from ctx.resources
-
-    Returns:
-        List of KB IDs to use (intersection of config and allowed)
-    """
-    kb_ids: list[str] = []
-
-    config_kbs = config.get("knowledge-bases", [])
-    if not isinstance(config_kbs, list):
-        return kb_ids
-
-    for kb_id in config_kbs:
-        if isinstance(kb_id, str) and kb_id and kb_id != "__none__":
-            if kb_id in allowed_kb_ids and kb_id not in kb_ids:
-                kb_ids.append(kb_id)
-
-    return kb_ids
-
-
-def get_rerank_config(
-    config: dict[str, typing.Any],
-) -> tuple[str | None, int]:
-    """Get rerank model configuration.
-
-    Args:
-        config: Runner configuration
-
-    Returns:
-        Tuple of (rerank_model_id, rerank_top_k)
-        rerank_model_id is None if not configured or set to "__none__"
-    """
-    rerank_model_id = config.get("rerank-model")
-    if not isinstance(rerank_model_id, str) or not rerank_model_id or rerank_model_id == "__none__":
-        rerank_model_id = None
-
-    rerank_top_k = config.get("rerank-top-k", 5)
-    if not isinstance(rerank_top_k, int) or rerank_top_k < 1:
-        rerank_top_k = 5
-
-    return rerank_model_id, rerank_top_k
-
-
-def get_retrieval_top_k(config: dict[str, typing.Any]) -> int:
-    """Get the number of retrieval results requested per knowledge base."""
-    return _positive_int(config.get("retrieval-top-k"), default=5)
-
-
 def get_max_tool_iterations(config: dict[str, typing.Any]) -> int:
     """Get the maximum number of tool-call follow-up iterations."""
     return _positive_int(config.get("max-tool-iterations"), default=DEFAULT_MAX_TOOL_ITERATIONS)

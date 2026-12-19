@@ -418,26 +418,6 @@ class PreProcessor(stage.PipelineStage):
 
         query.user_message = provider_message.Message(role='user', content=content_list)
 
-        # Extract configured KB UUIDs into query variables so PromptPreProcessing
-        # plugins can still adjust the authorized retrieval set before run_runner.
-        configured_kb_uuids = config_schema.extract_knowledge_base_uuids(descriptor, runner_config)
-        query.variables['_knowledge_base_uuids'] = configured_kb_uuids
-        # Management commands need the Pipeline binding even when a prompt
-        # hook narrows the effective retrieval list. Plugins cannot set _host_ vars.
-        query.variables['_host_configured_knowledge_base_uuids'] = configured_kb_uuids.copy()
-        # Telemetry: the knowledge bases this lane may retrieve from, plus the
-        # schema-declared selector fields that selected them.
-        try:
-            from ...telemetry import resources as telemetry_resources
-
-            telemetry_resources.note_pipeline(
-                knowledge_bases=query.variables['_knowledge_base_uuids'],
-                runner_id=descriptor.id if descriptor is not None else '',
-                selectors=config_schema.extract_selected_resources(descriptor, runner_config),
-            )
-        except Exception:
-            pass
-
         # Emit PromptPreProcessing before the runner receives the query.
 
         original_system_messages = system_messages(query.messages)

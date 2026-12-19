@@ -428,25 +428,7 @@ ACTION_RULE_TABLE: typing.Final[tuple[ActionRule, ...]] = (
         bucket='write',
         resource_type='skill',
     ),
-    # --- Knowledge & MCP -------------------------------------------------
-    ActionRule(
-        action='knowledge_base_view',
-        category='knowledge',
-        bucket='read',
-        resource_type='knowledge_base',
-    ),
-    ActionRule(
-        action='knowledge_base_update',
-        category='knowledge',
-        bucket='write',
-        resource_type='knowledge_base',
-    ),
-    ActionRule(
-        action='knowledge_base_delete',
-        category='knowledge',
-        bucket='write',
-        resource_type='knowledge_base',
-    ),
+    # --- MCP -------------------------------------------------------------
     ActionRule(
         action='mcp_view',
         category='integration',
@@ -659,12 +641,7 @@ _ROUTE_RULES: typing.Final[tuple[tuple[tuple[str, ...], str, str | None, str | N
     # the read bucket where a mutation-level Workspace never persisted it.
     (('/skills/', '/install'), 'skill_view', 'skill_install', None, 'skill_view'),
     (('/skills',), 'skill_view', 'skill_update', 'skill_uninstall', 'skill_view'),
-    # --- Ingestion helpers (data flowing in, not a definition change) ----
-    # Ordered before the knowledge-base rule so a file upload or an index is not
-    # mislabelled as a knowledge-base definition update.
-    (('/knowledge/', '/files'), 'file_view', 'ingest', 'file_delete', 'file_view'),
-    # --- Knowledge bases & MCP servers ----------------------------------
-    (('/knowledge/',), 'knowledge_base_view', 'knowledge_base_update', 'knowledge_base_delete', 'knowledge_base_view'),
+    # --- MCP servers -----------------------------------------------------
     (('/mcp/', '/config'), 'mcp_view', 'mcp_config', None, 'mcp_view'),
     (('/mcp',), 'mcp_view', 'mcp_config', 'mcp_delete', 'mcp_view'),
     # --- Member management ----------------------------------------------
@@ -973,7 +950,6 @@ _IDENTITY_KEY_GROUPS: typing.Final[tuple[tuple[str, ...], ...]] = (
     ('owner', 'repo'),
     ('author', 'name'),
     ('skill_uuid',),
-    ('knowledge_base_uuid',),
     ('server_uuid',),
     ('pipeline_uuid',),
     ('provider_uuid',),

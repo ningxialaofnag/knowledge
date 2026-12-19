@@ -38,7 +38,7 @@ SETTINGS = {
 }
 #: Pages with a list in the sidebar rather than a page of their own.
 NEEDS_ID = {'processor', 'plugin', 'mcp_server', 'skill'}
-WITH_ID = NEEDS_ID | {'bot', 'knowledge_base', 'settings'}
+WITH_ID = NEEDS_ID | {'bot', 'settings'}
 
 
 class OpenPage(BaseModel):
@@ -47,7 +47,6 @@ class OpenPage(BaseModel):
         'dashboard',
         'bot',
         'processor',
-        'knowledge_base',
         'extensions',
         'plugin',
         'mcp_server',
@@ -59,7 +58,7 @@ class OpenPage(BaseModel):
         default=None,
         min_length=1,
         max_length=255,
-        description='Which one. Processors (Agents, Chats, workflows, plugin processors), bots and knowledge bases: uuid. '
+        description='Which one. Processors (Agents, Chats, workflows, plugin processors) and bots: uuid. '
         'Plugins: author/name. MCP servers and skills: name. Settings: ' + ', '.join(SETTINGS) + '.',
     )
 
@@ -82,7 +81,6 @@ class CurrentPage(BaseModel):
         'dashboard',
         'bot',
         'processor',
-        'knowledge_base',
         'extensions',
         'plugin',
         'mcp_server',
@@ -102,7 +100,6 @@ _KINDS = {
     'event_processor': 'plugin processor',
     'command_processor': 'command processor',
     'bot': 'bot',
-    'knowledge_base': 'knowledge base',
     'mcp_server': 'MCP server',
     'skill': 'skill',
     'plugin': 'plugin',
@@ -114,7 +111,6 @@ _LISTS = {
     'add_extension': ('/home/add-extension', 'the page for adding extensions'),
     'bot': ('/home/bots', 'the bots page'),
     'processor': ('/home/agents', 'the processors page'),
-    'knowledge_base': ('/home/knowledge', 'the knowledge bases page'),
     'plugin': ('/home/extensions', 'the list of installed extensions'),
     'mcp_server': ('/home/mcp', 'the MCP servers page'),
     'skill': ('/home/skills', 'the skills page'),
@@ -145,7 +141,6 @@ async def _find(ap, context, page: str, ident: str) -> tuple[str, str, dict]:
         return '/home/extensions', 'plugin', {'name': name}
     read = {
         'bot': lambda: ap.bot_service.get_bot,
-        'knowledge_base': lambda: ap.knowledge_service.get_knowledge_base,
         'mcp_server': lambda: ap.mcp_service.get_mcp_server_by_name,
         'skill': lambda: ap.skill_service.get_skill,
     }[page]()

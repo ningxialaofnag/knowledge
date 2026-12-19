@@ -25,9 +25,6 @@ CAPABILITY_PERMISSIONS: dict[str, frozenset[Permission]] = {
     'models.invoke': frozenset({Permission.RUNTIME_OPERATE}),
     'storage.plugin': frozenset({Permission.RESOURCE_MANAGE}),
     'storage.workspace': frozenset({Permission.RESOURCE_MANAGE}),
-    'knowledge.read': frozenset({Permission.RESOURCE_VIEW}),
-    'knowledge.vector': frozenset({Permission.RESOURCE_MANAGE}),
-    'knowledge.parser': frozenset({Permission.RUNTIME_OPERATE}),
     'config.read': frozenset({Permission.RESOURCE_VIEW}),
     'plugin_tools': frozenset({Permission.RUNTIME_OPERATE}),
     'mcp': frozenset({Permission.RUNTIME_OPERATE}),
@@ -36,9 +33,9 @@ CAPABILITY_PERMISSIONS: dict[str, frozenset[Permission]] = {
 }
 
 # Capabilities that only mean something to a plugin: its own storage and config
-# files, model inference for Runners, cooperation between knowledge engines and
-# parsers, tool and Box execution, native platform calls, the version check and
-# inbound agent context. These are first-class plugin APIs, not a legacy path.
+# files, model inference for Runners, tool and Box execution, native platform
+# calls, the version check and inbound agent context. These are first-class
+# plugin APIs, not a legacy path.
 PLUGIN_NATIVE_CAPABILITIES = frozenset(
     {
         'agent.context',
@@ -47,8 +44,6 @@ PLUGIN_NATIVE_CAPABILITIES = frozenset(
         'models.invoke',
         'storage.plugin',
         'storage.workspace',
-        'knowledge.vector',
-        'knowledge.parser',
         'config.read',
         'plugin_tools',
         'mcp',
@@ -57,13 +52,11 @@ PLUGIN_NATIVE_CAPABILITIES = frozenset(
 )
 
 # Capabilities whose methods mirror Workspace operations. They keep working;
-# new plugins may request either. knowledge.read also covers
-# get_knowledge_file_stream, which knowledge engines use and has no operation.
+# new plugins may request either.
 WORKSPACE_ALIAS_CAPABILITIES: dict[str, tuple[str, ...]] = {
     'bot.read': ('bot.list', 'bot.get'),
     'bot.message.send': ('bot.message.send',),
     'models.read': ('model.llm.list',),
-    'knowledge.read': ('knowledge.base.list', 'knowledge.base.retrieve'),
     'plugin.read': ('plugin.list', 'plugin.commands.list'),
 }
 
@@ -78,9 +71,6 @@ COMPATIBILITY_DEFAULT_GRANTS = frozenset(
         'models.invoke',
         'storage.plugin',
         'storage.workspace',
-        'knowledge.read',
-        'knowledge.vector',
-        'knowledge.parser',
         'config.read',
         'plugin_tools',
         'mcp',
@@ -105,8 +95,6 @@ CAPABILITY_ACTIONS = {
         PluginAction.INVOKE_LLM,
         PluginAction.INVOKE_LLM_STREAM,
         PluginAction.COUNT_TOKENS,
-        PluginAction.INVOKE_EMBEDDING,
-        PluginAction.INVOKE_RERANK,
     ),
     'storage.plugin': (
         PluginAction.GET_PLUGIN_STORAGE,
@@ -120,20 +108,6 @@ CAPABILITY_ACTIONS = {
         PluginAction.DELETE_WORKSPACE_STORAGE,
         PluginAction.GET_WORKSPACE_STORAGE_KEYS,
     ),
-    'knowledge.read': (
-        PluginAction.LIST_KNOWLEDGE_BASES,
-        PluginAction.LIST_PIPELINE_KNOWLEDGE_BASES,
-        PluginAction.RETRIEVE_KNOWLEDGE,
-        PluginAction.RETRIEVE_KNOWLEDGE_BASE,
-        PluginAction.GET_KNOWLEDEGE_FILE_STREAM,
-    ),
-    'knowledge.vector': (
-        PluginAction.VECTOR_UPSERT,
-        PluginAction.VECTOR_SEARCH,
-        PluginAction.VECTOR_DELETE,
-        PluginAction.VECTOR_LIST,
-    ),
-    'knowledge.parser': (PluginAction.LIST_PARSERS, PluginAction.INVOKE_PARSER),
     'config.read': (PluginAction.GET_CONFIG_FILE,),
     'plugin_tools': (PluginAction.LIST_TOOLS, PluginAction.GET_TOOL_DETAIL, PluginAction.CALL_TOOL),
     'mcp': (),

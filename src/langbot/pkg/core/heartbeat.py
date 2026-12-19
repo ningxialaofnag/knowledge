@@ -20,17 +20,9 @@ if TYPE_CHECKING:
     from ..platform.botmgr import PlatformManager
     from ..plugin.connector import PluginRuntimeConnector
     from ..provider.tools.toolmgr import ToolManager
-    from ..rag.knowledge.kbmgr import RAGManager
     from ..skill.manager import SkillManager
     from ..workspace.entities import WorkspaceExecutionBinding
     from ..workspace.service import WorkspaceService
-
-
-def _knowledge_engine_id(kb) -> str:
-    try:
-        return kb.get_knowledge_engine_plugin_id()[:64]
-    except Exception:
-        return ''
 
 
 @dataclass(kw_only=True, slots=True, frozen=True)
@@ -44,7 +36,6 @@ class RuntimeHeartbeatSource:
     pipelines: PipelineManager
     plugins: PluginRuntimeConnector
     tools: ToolManager
-    rag: RAGManager
     skills: SkillManager
     box: BoxService | None
     alerts: AlertService | None
@@ -103,8 +94,6 @@ class RuntimeHeartbeatSource:
         counts: dict[str, dict] = {
             ws: {
                 'pipeline_count': 0,
-                'knowledge_base_count': 0,
-                'kb_file_count': -1,
                 'plugin_count': self.plugins.installation_count(ws),
                 'mcp_server_count': 0,
                 'skill_count': 0,
@@ -119,13 +108,6 @@ class RuntimeHeartbeatSource:
         for pipeline in self.pipelines.pipelines:
             if pipeline.workspace_uuid in counts:
                 counts[pipeline.workspace_uuid]['pipeline_count'] += 1
-        engines = defaultdict(set)
-        for kb in self.rag.knowledge_bases.values():
-            ws = kb.execution_context.workspace_uuid
-            if ws in counts:
-                counts[ws]['knowledge_base_count'] += 1
-                if engine := _knowledge_engine_id(kb):
-                    engines[ws].add(engine)
         for session in self.tools.mcp_tool_loader.sessions.values():
             ws = session.execution_context.workspace_uuid
             if ws in counts:
@@ -135,7 +117,6 @@ class RuntimeHeartbeatSource:
                 counts[ws]['skill_count'] += skill_count
         for ws, resource in counts.items():
             resource.update(bot_features(bots.get(ws, ())))
-            resource['kb_engines'] = sorted(engines.get(ws, ()))[:16]
             resource['extension_count'] = resource['plugin_count'] + resource['mcp_server_count']
         return counts
 
@@ -160,13 +141,4 @@ class RuntimeHeartbeatSource:
                 features['skill_count'] = self.skills.total_cached_skill_count()
             except Exception:
                 pass
-        try:
-            engines = {
-                engine
-                for kb in self.rag.knowledge_bases.values()
-                if kb.execution_context.workspace_uuid == workspace_uuid and (engine := _knowledge_engine_id(kb))
-            }
-            features['kb_engines'] = sorted(engines)[:16]
-        except Exception:
-            features['kb_engines'] = []
         return features

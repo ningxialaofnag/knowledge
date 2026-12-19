@@ -130,9 +130,6 @@ class ResourcePolicy(pydantic.BaseModel):
     allow_all_tools: bool = False
     """Whether all tools visible to the current Host scope are granted."""
 
-    allowed_kb_uuids: list[str] | None = None
-    """Additional knowledge base UUID grants. None means no additional KB grants."""
-
     allowed_skill_names: list[str] | None = None
     """Allowed skill names. None means all currently visible skills are allowed."""
 

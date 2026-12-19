@@ -18,9 +18,8 @@ MAX_STEERING_QUEUE_ITEMS = 100
 STEERING_LEASE_SECONDS = 30
 
 DEFAULT_RESOURCE_OPERATIONS: dict[str, set[str]] = {
-    'model': {'invoke', 'stream', 'rerank', 'count_tokens'},
+    'model': {'invoke', 'stream', 'count_tokens'},
     'tool': {'detail', 'call'},
-    'knowledge_base': {'list', 'retrieve'},
     'skill': {'activate'},
 }
 
@@ -230,7 +229,6 @@ class AgentRunSessionRegistry:
         return {
             'model': {m.get('model_id') for m in resources.get('models', [])},
             'tool': {t.get('tool_name') for t in resources.get('tools', [])},
-            'knowledge_base': {kb.get('kb_id') for kb in resources.get('knowledge_bases', [])},
             'skill': {s.get('skill_name') for s in resources.get('skills', [])},
         }
 
@@ -249,11 +247,6 @@ class AgentRunSessionRegistry:
                 t.get('tool_name'): self._resource_operations('tool', t)
                 for t in resources.get('tools', [])
                 if t.get('tool_name')
-            },
-            'knowledge_base': {
-                kb.get('kb_id'): self._resource_operations('knowledge_base', kb)
-                for kb in resources.get('knowledge_bases', [])
-                if kb.get('kb_id')
             },
             'skill': {
                 s.get('skill_name'): self._resource_operations('skill', s)
@@ -570,7 +563,7 @@ class AgentRunSessionRegistry:
 
         Args:
             session: AgentRunSession to check
-            resource_type: Resource type ('model', 'tool', 'knowledge_base', 'storage')
+            resource_type: Resource type ('model', 'tool', 'storage')
             resource_id: Resource identifier (model_id, tool_name, kb_id, 'plugin'/'workspace')
             operation: Optional operation to check within the authorized resource
 
@@ -581,7 +574,7 @@ class AgentRunSessionRegistry:
         authorized_ids = authorization['authorized_ids']
         resources = authorization['resources']
 
-        if resource_type in ('model', 'tool', 'knowledge_base', 'skill'):
+        if resource_type in ('model', 'tool', 'skill'):
             if resource_id not in authorized_ids.get(resource_type, set()):
                 return False
             if operation is None:

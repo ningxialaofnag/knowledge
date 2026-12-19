@@ -82,7 +82,6 @@ def _make_ctx(
         ctx.resources = types.SimpleNamespace(
             models=list(resources.models),
             tools=list(resources.tools),
-            knowledge_bases=list(getattr(resources, "knowledge_bases", [])),
             skills=list(getattr(resources, "skills", [])),
             storage=getattr(resources, "storage", None),
             platform_capabilities=getattr(resources, "platform_capabilities", {}),
@@ -194,7 +193,6 @@ def test_tool_name_bidirectional_mapping():
         ("stats.basic", "ws_stats__basic"),
         ("pipeline.extensions.update", "ws_pipeline__extensions__update"),
         ("monitoring.metrics.query", "ws_monitoring__metrics__query"),
-        ("knowledge.documents.chunks.list", "ws_knowledge__documents__chunks__list"),
     ]
     for op_id, expected_tool_name in cases:
         tool_name = operation_id_to_tool_name(op_id)
@@ -682,7 +680,6 @@ async def test_e2e_progressive_mode_agent_run():
         _make_op("bot.list", summary="List all configured chat bots.", risk="read"),
         _make_op("bot.create", summary="Create a new bot.", risk="write"),
         _make_op("bot.delete", summary="Delete a bot from the workspace.", risk="dangerous"),
-        _make_op("knowledge.list", summary="List all knowledge bases.", risk="read"),
         _make_op("model.llm.list", summary="List configured language models.", risk="read"),
     ]
     ctx = _make_ctx(workspace_ops=ops)

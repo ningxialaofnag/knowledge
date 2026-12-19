@@ -17,14 +17,12 @@ from langbot_plugin.api.entities.builtin.runner import RunnerContext
 from langbot_plugin.api.entities.builtin.runner.errors import AgentAPIException
 
 from . import perf
-from .config import get_knowledge_base_ids, get_rerank_config, get_retrieval_top_k
 from .messages import (
     REMINDER_RULE,
     build_date_guidance,
     build_event_context_message,
     build_platform_tools_system_message,
     build_prompt_messages,
-    build_rag_context_message,
     build_schedule_instruction,
     build_skills_system_message,
     build_user_message,
@@ -38,7 +36,6 @@ DEFAULT_CONTEXT_WINDOW_TOKENS = 200_000
 DEFAULT_CONTEXT_RESERVE_TOKENS = 16_384
 DEFAULT_CONTEXT_KEEP_RECENT_TOKENS = 20_000
 DEFAULT_CONTEXT_SUMMARY_TOKENS = 8_000
-RAG_CONTEXT_MAX_INPUT_FRACTION = 4
 HOST_TOKEN_COUNT_TIMEOUT = 5.0
 
 ESTIMATED_CHARS_PER_TOKEN = 4
@@ -266,7 +263,6 @@ class ContextAssembly:
             prompt_tokens=await count(self.frame.prompt),
             summary_tokens=await count(self.frame.summaries),
             history_tokens=await count(self.frame.history),
-            rag_tokens=await count(self.frame.rag),
             current_tokens=await count(self.frame.current),
         )
 
@@ -278,12 +274,10 @@ class ContextFrame:
     prompt: list[Message] = field(default_factory=list)
     summaries: list[Message] = field(default_factory=list)
     history: list[Message] = field(default_factory=list)
-    rag: list[Message] = field(default_factory=list)
     current: list[Message] = field(default_factory=list)
-    rag_chunks: list[RagChunk] = field(default_factory=list)
 
     def to_messages(self) -> list[Message]:
-        return self.prompt + self.summaries + self.history + self.rag + self.current
+        return self.prompt + self.summaries + self.history + self.current
 
 
 @dataclass(frozen=True)
@@ -295,7 +289,6 @@ class ContextDiagnostics:
     prompt_tokens: int | None = None
     summary_tokens: int | None = None
     history_tokens: int | None = None
-    rag_tokens: int | None = None
     current_tokens: int | None = None
     compacted_message_count: int = 0
 
@@ -615,15 +608,14 @@ class ContextAssembler:
     async def load_frame(self) -> ContextFrame:
         """Fetch once per run. Every model candidate budgets this same input."""
         user_text = self.ctx.input.to_text()
-        # Only history pagination depends on the checkpoint. Keep the three
+        # Only history pagination depends on the checkpoint. Keep the two
         # independent reads within this run, including on failure or cancellation.
         reads = (
             asyncio.create_task(self._load_history()),
             asyncio.create_task(self._get_prompt_config()),
-            asyncio.create_task(self._retrieve_rag_chunks(user_text)),
         )
         try:
-            history, prompt, rag_chunks = await asyncio.gather(*reads)
+            history, prompt = await asyncio.gather(*reads)
         except BaseException:
             for task in reads:
                 task.cancel()
@@ -631,9 +623,7 @@ class ContextAssembler:
             raise
 
         checkpoint, history_messages, history_cursors = history
-        rag_message = build_rag_context_message(format_rag_chunks(rag_chunks))
         prompt_messages = build_prompt_messages(prompt)
-        prompt_messages = prune_redundant_memory_records(prompt_messages, rag_chunks)
         system_instructions = []
         if self.ctx.config.get("date-grounding", True) is not False:
             # Runtime clock, not the event timestamp: replayed events may be old.
@@ -665,7 +655,6 @@ class ContextAssembler:
                 prompt_messages.insert(0, Message(role="system", content=guidance))
         checkpoint_messages = self._checkpoint_messages(checkpoint)
         checkpoint_cursors = [checkpoint.covers_until for _ in checkpoint_messages] if checkpoint else []
-        rag_messages = [rag_message] if rag_message is not None else []
         current_messages = []
         event_message = build_event_context_message(self.ctx)
         if event_message is not None:
@@ -717,9 +706,7 @@ class ContextAssembler:
 
         self._checkpoint = checkpoint
         self._cursors = checkpoint_cursors + history_cursors
-        return _initial_frame(
-            prompt_messages, checkpoint_messages + history_messages, current_messages, rag_messages, rag_chunks
-        )
+        return _initial_frame(prompt_messages, checkpoint_messages + history_messages, current_messages)
 
     async def _get_prompt_config(self) -> list[dict[str, typing.Any]]:
         with perf.span("agent.prompt"):
@@ -734,26 +721,6 @@ class ContextAssembler:
                 except Exception:
                     logger.debug("Host prompt_get failed; falling back to static prompt", exc_info=True)
             return get_effective_prompt_config(self.ctx)
-
-    async def _retrieve_rag_chunks(self, user_text: str) -> list[RagChunk]:
-        with perf.span("agent.retrieval"):
-            allowed_kb_ids = set(kb.kb_id for kb in self.api.get_allowed_knowledge_bases())
-            # TODO(agentic-rag): when AgenticRAG disables naive retrieval, Host should
-            # pass no configured KBs here, or expose an explicit retrieval mode that
-            # tells this runner to skip automatic RAG and rely on the query tool.
-            kb_ids = get_knowledge_base_ids(self.ctx.config, allowed_kb_ids)
-            if not kb_ids or not user_text:
-                return []
-
-            rerank_model_id, rerank_top_k = get_rerank_config(self.ctx.config)
-            return await retrieve_rag_chunks(
-                api=self.api,
-                kb_ids=kb_ids,
-                query_text=user_text,
-                top_k=get_retrieval_top_k(self.ctx.config),
-                rerank_model_id=rerank_model_id,
-                rerank_top_k=rerank_top_k,
-            )
 
     async def _get_history_messages(
         self,
@@ -913,10 +880,8 @@ class ContextCompactor:
         prompt_messages: list[Message],
         history_messages: list[Message],
         current_messages: list[Message],
-        rag_messages: list[Message] | None = None,
-        rag_chunks: list[RagChunk] | None = None,
     ) -> ContextAssembly:
-        frame = _initial_frame(prompt_messages, history_messages, current_messages, rag_messages, rag_chunks)
+        frame = _initial_frame(prompt_messages, history_messages, current_messages)
         return await self.compact_frame_async(frame)
 
     async def compact_frame_async(self, frame: ContextFrame, *, retain_frame: bool = True) -> ContextAssembly:
@@ -942,13 +907,10 @@ class ContextCompactor:
 
     async def _summarize_frame_async(self, frame: ContextFrame) -> tuple[ContextFrame, int]:
         prompt, history, current = frame.prompt, frame.history, frame.current
-        rag = await self._fit_rag_before_history_budget_async(
-            prompt=prompt, history=history, rag=frame.rag, current=current
-        )
         if not history:
-            return replace(frame, rag=rag), 0
+            return frame, 0
 
-        history_budget = self.budget.input_tokens - await self._count_request_async(prompt + rag + current)
+        history_budget = self.budget.input_tokens - await self._count_request_async(prompt + current)
         if history_budget <= 0:
             summary_budget = self.budget.summary_tokens
             first_kept_index = len(history)
@@ -957,7 +919,7 @@ class ContextCompactor:
             first_kept_index = await self._select_first_kept_index_async(history, history_budget - summary_budget)
 
         summary = await self._build_summary_message_async(history[:first_kept_index], summary_budget)
-        trimmed = replace(frame, rag=rag, history=history[first_kept_index:], summaries=[summary] if summary else [])
+        trimmed = replace(frame, history=history[first_kept_index:], summaries=[summary] if summary else [])
         return trimmed, first_kept_index
 
     async def _build_assembly_async(
@@ -1004,29 +966,6 @@ class ContextCompactor:
             diagnostics=diagnostics,
         )
 
-    async def _fit_rag_before_history_budget_async(
-        self,
-        *,
-        prompt: list[Message],
-        history: list[Message],
-        rag: list[Message],
-        current: list[Message],
-    ) -> list[Message]:
-        if not self.budget.enabled or not rag:
-            return rag
-
-        available_after_fixed = self.budget.input_tokens - await self._count_request_async(prompt + current)
-        if available_after_fixed <= 0:
-            return []
-
-        if not history:
-            return await self._fit_messages_to_budget_async(rag, available_after_fixed, keep_tail=False)
-
-        history_reserve = min(self.budget.keep_recent_tokens, max(1, available_after_fixed // 2))
-        rag_budget = max(available_after_fixed - history_reserve, 0)
-        rag_budget = min(rag_budget, max(1, self.budget.input_tokens // RAG_CONTEXT_MAX_INPUT_FRACTION))
-        return await self._fit_messages_to_budget_async(rag, rag_budget, keep_tail=False)
-
     async def _fit_frame_to_budget_async(self, frame: ContextFrame) -> ContextFrame:
         budget = self.budget.input_tokens
         if not self.budget.enabled or await self._count_request_async(frame.to_messages()) <= budget:
@@ -1034,7 +973,7 @@ class ContextCompactor:
 
         # Trim lower-priority sections first. Recount the assembled request because
         # provider framing and tool schemas are not additive across sections.
-        for name, keep_tail in (("rag", False), ("summaries", False), ("history", True), ("prompt", True)):
+        for name, keep_tail in (("summaries", False), ("history", True), ("prompt", True)):
             section = getattr(frame, name)
             if not section:
                 continue
@@ -1057,7 +996,7 @@ class ContextCompactor:
         if not frame.current or budget <= 0:
             return frame
         current = await self._fit_messages_to_budget_async(frame.current, budget, keep_tail=True)
-        fitted = ContextFrame(current=current, rag_chunks=frame.rag_chunks)
+        fitted = ContextFrame(current=current)
         if not current:
             return fitted
 
@@ -1071,8 +1010,7 @@ class ContextCompactor:
         remaining = max(remaining - await self._count_slice(summaries), 0)
         history = await self._fit_messages_to_budget_async(frame.history, remaining, keep_tail=True)
         remaining = max(remaining - await self._count_slice(history), 0)
-        rag = await self._fit_messages_to_budget_async(frame.rag, remaining, keep_tail=False)
-        return replace(fitted, prompt=prompt, summaries=summaries, history=history, rag=rag)
+        return replace(fitted, prompt=prompt, summaries=summaries, history=history)
 
     def _summary_budget(self, history_budget: int) -> int:
         if self.budget.summary_tokens <= 0:
@@ -1513,16 +1451,12 @@ def _initial_frame(
     prompt_messages: list[Message],
     history_messages: list[Message],
     current_messages: list[Message],
-    rag_messages: list[Message] | None,
-    rag_chunks: list[RagChunk] | None,
 ) -> ContextFrame:
     prompt, summaries = _partition_summary_messages(sanitize_provider_messages(prompt_messages))
     return ContextFrame(
         prompt=prompt,
         history=summaries + sanitize_provider_messages(history_messages),
         current=sanitize_provider_messages(current_messages),
-        rag=sanitize_provider_messages(rag_messages or []),
-        rag_chunks=list(rag_chunks or []),
     )
 
 
@@ -1981,291 +1915,3 @@ def _positive_usage_int(value: typing.Any) -> int | None:
     if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
         return None
     return value
-
-
-# --- Knowledge retrieval helpers (from LocalAgent pkg/rag.py) ---
-
-logger = logging.getLogger(__name__)
-
-_MEMORY_BLOCK_RE = re.compile(r"(.*?<memory-records>\n?)(.*?)(\n?</memory-records>.*)", re.DOTALL)
-_MEMORY_TEXT_RE = re.compile(r"<mem>(.*?)</mem>", re.DOTALL)
-_MEMORY_INDEX_PREFIX_RE = re.compile(r"^\[\d+\]\s*")
-
-
-@dataclass(frozen=True)
-class RagChunk:
-    """Structured retrieval chunk kept by the runner before prompt rendering."""
-
-    kb_id: str
-    content: str
-    source_index: int
-    chunk_id: str | None = None
-    score: float | None = None
-    rerank_score: float | None = None
-    metadata: dict[str, typing.Any] = field(default_factory=dict)
-
-
-async def retrieve_from_knowledge_bases(
-    api: typing.Any,
-    kb_ids: list[str],
-    query_text: str,
-    top_k: int = 5,
-    rerank_model_id: str | None = None,
-    rerank_top_k: int = 5,
-) -> str:
-    """Retrieve context from authorized knowledge bases with optional reranking.
-
-    This compatibility wrapper returns only the stable model-facing text. Use
-    retrieve_rag_chunks() when the caller needs source metadata.
-    """
-    return format_rag_chunks(
-        await retrieve_rag_chunks(
-            api=api,
-            kb_ids=kb_ids,
-            query_text=query_text,
-            top_k=top_k,
-            rerank_model_id=rerank_model_id,
-            rerank_top_k=rerank_top_k,
-        )
-    )
-
-
-async def retrieve_rag_chunks(
-    api: typing.Any,
-    kb_ids: list[str],
-    query_text: str,
-    top_k: int = 5,
-    rerank_model_id: str | None = None,
-    rerank_top_k: int = 5,
-) -> list[RagChunk]:
-    """Retrieve authorized knowledge chunks while preserving source metadata."""
-    if not kb_ids or not query_text:
-        return []
-
-    chunks: list[RagChunk] = []
-
-    for kb_id in kb_ids:
-        try:
-            results = await api.retrieve_knowledge(
-                kb_id=kb_id,
-                query_text=query_text,
-                top_k=top_k,
-            )
-            if results:
-                for entry in results:
-                    chunk = _chunk_from_result(kb_id, len(chunks), entry)
-                    if chunk is not None:
-                        chunks.append(chunk)
-        except Exception as exc:
-            if is_permission_denied_error(exc):
-                logger.debug("Knowledge base is not authorized for this run: %s", kb_id)
-                continue
-            logger.warning("Knowledge base retrieval failed: %s", kb_id, exc_info=True)
-            continue
-
-    if not chunks:
-        return []
-
-    chunks = deduplicate_rag_chunks(chunks)
-
-    if rerank_model_id:
-        try:
-            scores = await api.invoke_rerank(
-                rerank_model_uuid=rerank_model_id,
-                query=query_text,
-                documents=[chunk.content for chunk in chunks],
-                top_k=rerank_top_k,
-            )
-            if scores:
-                reranked = _reranked_chunks(chunks, scores)
-                if reranked:
-                    chunks = reranked
-        except Exception as exc:
-            if is_permission_denied_error(exc):
-                logger.debug("Rerank model is not authorized for this run: %s", rerank_model_id)
-            else:
-                logger.warning("Knowledge rerank failed: %s", rerank_model_id, exc_info=True)
-
-    max_chunks = rerank_top_k if rerank_model_id else top_k
-    return chunks[: max(1, max_chunks)]
-
-
-def _normalize_whitespace_lower(text: str) -> str:
-    return " ".join(text.casefold().split())
-
-
-def deduplicate_rag_chunks(chunks: list[RagChunk]) -> list[RagChunk]:
-    """Drop duplicate chunks with identical normalized content across knowledge bases."""
-    seen: set[str] = set()
-    unique: list[RagChunk] = []
-    for chunk in chunks:
-        key = _normalize_whitespace_lower(chunk.content)
-        if not key or key in seen:
-            continue
-        seen.add(key)
-        unique.append(chunk)
-    return unique
-
-
-def prune_redundant_memory_records(
-    prompt_messages: list[Message],
-    rag_chunks: list[RagChunk],
-) -> list[Message]:
-    """Remove LTM records whose <mem> quote already appears verbatim in RAG chunks.
-
-    Records with deterministic date hints or explicit update signals are kept so
-    temporal grounding and newer corrections are never lost.
-    """
-    if not prompt_messages or not rag_chunks:
-        return prompt_messages
-
-    normalized_rag = [text for chunk in rag_chunks if (text := _normalize_whitespace_lower(chunk.content))]
-    if not normalized_rag:
-        return prompt_messages
-
-    updated_messages: list[Message] = []
-    for msg in prompt_messages:
-        if getattr(msg, "role", None) != "system" or not isinstance(getattr(msg, "content", None), str):
-            updated_messages.append(msg)
-            continue
-        match = _MEMORY_BLOCK_RE.match(msg.content)
-        if not match:
-            updated_messages.append(msg)
-            continue
-
-        prefix, body, suffix = match.groups()
-        raw_records = [entry.strip() for entry in body.strip().split("\n\n") if entry.strip()]
-        kept: list[str] = []
-        for entry in raw_records:
-            mem_match = _MEMORY_TEXT_RE.search(entry)
-            if mem_match:
-                header = entry[: mem_match.start()]
-                norm_mem = _normalize_whitespace_lower(mem_match.group(1))
-                has_special_hint = "date_hint:" in header or "signal:update" in header
-                if (
-                    len(norm_mem) >= 24
-                    and not has_special_hint
-                    and any(norm_mem in rag_text for rag_text in normalized_rag)
-                ):
-                    continue
-            kept.append(_MEMORY_INDEX_PREFIX_RE.sub("", entry, count=1))
-
-        if not kept:
-            continue
-
-        renumbered = "\n\n".join(f"[{idx}] {entry}" for idx, entry in enumerate(kept, start=1))
-        new_content = f"{prefix}{renumbered}{suffix}"
-        if hasattr(msg, "model_copy"):
-            updated_messages.append(msg.model_copy(update={"content": new_content}))
-        else:
-            updated_messages.append(Message(role=msg.role, content=new_content))
-
-    return updated_messages
-
-
-def format_rag_chunks(chunks: list[RagChunk]) -> str:
-    """Render retrieval chunks for the model without volatile source metadata."""
-    if not chunks:
-        return ""
-
-    return json.dumps(
-        {
-            "chunks": [
-                {
-                    "index": index,
-                    "content": chunk.content,
-                }
-                for index, chunk in enumerate(chunks, start=1)
-            ]
-        },
-        ensure_ascii=False,
-    )
-
-
-def _chunk_from_result(kb_id: str, source_index: int, entry: typing.Any) -> RagChunk | None:
-    content = _extract_text_content(_model_or_mapping_get(entry, "content", ""))
-    if not content:
-        return None
-
-    metadata = _model_or_mapping_get(entry, "metadata", {})
-    if not isinstance(metadata, dict):
-        metadata = {}
-
-    return RagChunk(
-        kb_id=kb_id,
-        content=content,
-        source_index=source_index,
-        chunk_id=_optional_str(
-            _model_or_mapping_get(
-                entry,
-                "chunk_id",
-                _model_or_mapping_get(entry, "id", _model_or_mapping_get(entry, "document_id")),
-            )
-        ),
-        score=_optional_float(_model_or_mapping_get(entry, "score", _model_or_mapping_get(entry, "similarity"))),
-        metadata=dict(metadata),
-    )
-
-
-def _reranked_chunks(chunks: list[RagChunk], scores: typing.Any) -> list[RagChunk]:
-    reranked: list[RagChunk] = []
-    seen: set[int] = set()
-
-    for score_item in scores:
-        index = _model_or_mapping_get(score_item, "index")
-        if isinstance(index, bool) or not isinstance(index, int):
-            continue
-        if index < 0 or index >= len(chunks) or index in seen:
-            continue
-        seen.add(index)
-        reranked.append(
-            replace(
-                chunks[index],
-                rerank_score=_optional_float(
-                    _model_or_mapping_get(
-                        score_item,
-                        "score",
-                        _model_or_mapping_get(score_item, "relevance_score"),
-                    )
-                ),
-            )
-        )
-
-    return reranked
-
-
-def _extract_text_content(content: typing.Any) -> str:
-    if isinstance(content, str):
-        return content
-    if isinstance(content, list):
-        text_parts: list[str] = []
-        for part in content:
-            if isinstance(part, dict):
-                if part.get("type") == "text" and isinstance(part.get("text"), str):
-                    text_parts.append(part["text"])
-            elif isinstance(part, str):
-                text_parts.append(part)
-            elif getattr(part, "type", None) == "text" and isinstance(getattr(part, "text", None), str):
-                text_parts.append(part.text)
-        return " ".join(part for part in text_parts if part)
-    return ""
-
-
-def _model_or_mapping_get(value: typing.Any, key: str, default: typing.Any = None) -> typing.Any:
-    if isinstance(value, dict):
-        return value.get(key, default)
-    return getattr(value, key, default)
-
-
-def _optional_str(value: typing.Any) -> str | None:
-    if isinstance(value, str) and value:
-        return value
-    return None
-
-
-def _optional_float(value: typing.Any) -> float | None:
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int | float):
-        return float(value)
-    return None

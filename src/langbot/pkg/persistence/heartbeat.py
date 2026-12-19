@@ -115,7 +115,6 @@ async def standalone_counts(
     from ..entity.persistence.bot import Bot
     from ..entity.persistence.mcp import MCPServer
     from ..entity.persistence.pipeline import LegacyPipeline
-    from ..entity.persistence.rag import File, KnowledgeBase
 
     async def count(model, *conditions):
         try:
@@ -128,8 +127,6 @@ async def standalone_counts(
     counts = {
         'pipeline_count': await count(LegacyPipeline),
         'mcp_server_count': await count(MCPServer),
-        'knowledge_base_count': await count(KnowledgeBase),
-        'kb_file_count': await count(File, File.workspace_uuid == workspace_uuid),
     }
     if include_bots:
         counts['bot_count'] = await count(Bot)

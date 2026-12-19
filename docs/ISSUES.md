@@ -120,3 +120,23 @@
 | S-249（S9-V4，medium） | 证据目录缺 `runtime.json`；V5 的 case 摘要不含 `skills`/`brief`，无法从证据核对 gongwen 注入。 | `smoke_skills.py` 先 `chdir` 再按相对路径写 `--out`，文件写进临时根后被清理；`smoke_writing` 只截取 case 的旧字段。 | `smoke_skills.py` 在 chdir 前解析输出路径；`prepare_case` 记录 `skill_injection`；`smoke_writing` 输出 `case.skills` 与 `skill_injection`；重跑 runtime、V5 pass/fail 并更新 README/HANDOFF。 | 已修；`runtime.json` 存在且 23 项全 true；V5 两版 `case.skills=[gongwen]`、`brief_has_skill=true`。 |
 | S-250（S9-V5，medium） | `src/kb_core/skills.py` 标为 extractor 生成，但重跑 extractor 会抹掉 `using_catalog`、用户 Skill 目录、新 frontmatter 与运行时章节读取。 | 第 9 步直接改了生成文件，`scripts/extract_kb_core.py` 只有第 5 步后处理。 | 新增 `postprocess_step9_skills`：补运行时 snapshot、用户目录、YAML/display_name/legacy_id/aliases、运行时资源读取；重抽后与工作树 diff 为空（`extract-check.txt`）。 | 已修；`scripts/extract_kb_core.py --target /tmp/kb9-extract3` 输出 54 文件，`diff -u` exit 0。 |
 | S-251（S9-V6，low） | 第 9 步测试只手工把 catalog 传给 HostToolLoader、桩掉 `debug_agent`，8 项全绿却漏掉写作角色/route/activate 问题。 | 测试覆盖停在组件函数，没有走 `WorkflowRuntime -> run_agent -> adapter_context` 与默认工具白名单。 | 补 4 项：写作 runtime 绑定 catalog 且跳过重复注入；`run_agent` 注入 prompt/catalog；activate 在 chat 与角色允许列；证据 `case.skills/skill_injection`。 | 已修；`tests/product/test_skills.py` 共 11 项，全量 627+53 通过。 |
+
+## 第 10 步
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-252 | 删除 LangBot RAG 后，LocalAgent manifest/config、Pipeline `configure_local_agent`、产品对话/写作构造和提交的 `builtin/workflows/writing.json` 仍会写入空 `knowledge-bases`（历史 Runner 还带 `retrieval-top-k`/`rerank-*`），旧 Chat 迁移会把已清退字段带入新 Runner。 | 第 6/8/9 步为兼容旧 RAG 在多个构造点保留了空字段；第 10 步只删引擎，没有同步这些写入口。 | LocalAgent manifest 删除 `knowledge-bases`/`retrieval-top-k`/`rerank-model`/`rerank-top-k` 及对应权限；`configure_local_agent` 复制旧 Runner 设置后显式 pop 这 5 个字段；产品 chat/writing 不再写空字段；`builtin/workflows/writing.json` 全量去掉；新增回归测试。 | 已修；`test_native_runner_wiring.py` 与 `test_step10_retirement.py` 通过；第 10 步 smoke 显示 LocalAgent 无 RAG 字段。 |
+| S-253 | 删除 `pkg/rag`/`pkg/vector`/知识库 controller 后，Plugin Runtime 的 vector/parser/knowledge 回调、NativeHostAPI 的 `retrieve_knowledge`/`invoke_rerank`、application 的 embedding/rerank 操作与 `/api/v1/provider/models/embedding`、`/rerank` 路由仍指向已删服务；只要被调用就会 AttributeError。 | 清退只做了主入口，未按依赖顺序收掉插件/Agent/旧 API 的调用面。 | 删除 connector/handler 的 RAG/parser 调用与 action 权限，删除 NativeHostAPI 的知识库/重排方法，删除 application 的 embedding/rerank 共享操作与文档、embedding/rerank 模型路由，保留 LLM 模型路由；`check_routes` 与 smoke 断言 embedding/rerank 路由不存在且 LLM 路由仍在。 | 已修；`check.sh` 610+53 passed；真实 boot `/api/v1/knowledge*` 404、路由表无 knowledge、embedding/rerank 模型路由已删。 |
+| S-254 | 旧监控/遥测的 embedding 调用记录仍带 `knowledge_base_id`（含 `knowledgeBaseId` 过滤参数）；知识库入口既已清退，监控 API 继续暴露该字段会误导并留下死入口。 | 旧 `/api/v1/monitoring` 与 `MonitoringEmbeddingCall` 是 LangBot 上游功能，未随 RAG 一起收口。 | 请求参数、服务方法、导出字段与操作文档去掉 `knowledge_base_id`；保留旧 DB 列与实体作迁移历史；旧表/旧 API 的其余知识库残留登记在 `BRAND-EXTERNAL-LIST.md` 第 7 节。 | 已修；产品与 core boot 通过；`monitoring` 运行时不再接受/返回该字段。 |
+
+### 第 10 步独立复验
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-255（F-1，low） | BRAND 第 7 节「第 11 步范围」只写了 `mcp.py`/`service_operations`/`declarative`，漏了 `core/app.py` 的 `mcp_service` 字段与 `build_app.py` 的 `MCPService` 构造两条接线，导致“命中全部属于上表”不成立。 | 允许残留登记按类别写，未按扫描命中补齐接线路径。 | 在 BRAND 第 7 节该行补入两处路径，并核对实际文件行号。 | 已修；复验确认 F-1 关闭。 |
+| S-256（F-2，low） | 旧 `/api/v1/monitoring/embedding-calls` 路由、export embedding-calls 分支、`monitoring.embedding_calls`/`monitoring.export.embedding_calls` 操作与 operation doc 仍存在；虽未挂产品面，但清退说明不完整。 | 只删了 provider 模型路由，未清旧监控的 embedding 调用入口。 | 删除旧监控路由、导出分支、application 操作、operation doc 与 MCP declarative 映射；服务内部方法与旧表列登记为迁移历史。 | 已修；复验确认 F-2 关闭。 |
+| S-257（F-3，low） | 旧 embedding/rerank 模型后端、`vdb` 配置、`assistant_disclosure` 旧助手死映射未登记；`maintenance._monitoring_counts` 也读旧表。 | 这些项不在 10.1 第 4 条扫描模式内，但属于“无产品入口的旧后端/旧 API”。 | BRAND 第 7 节新增「旧模型后端/配置」「旧助手文案/映射」两行，并把 `maintenance._monitoring_counts` 补入旧表行；不删这些非产品可达项。 | 已修；复验确认 F-3 关闭。 |
+| S-258（F-4，low） | `test_g2_smoke`/`test_run_assembly`/`test_workspace_tools` 仍保留 `rag_mgr`/`knowledge_bases`/`knowledge-bases` 旧夹具，虽不影响测试但可能掩盖字段回流。 | 第 6/7 步测试夹具未随 RAG 清退更新。 | 删除旧夹具字段；非 RAG 上下文、工具授权、模型配置与 SSE 回归保留；复跑 61 项相关测试通过。 | 已修；复验确认 F-4 关闭。 |
+| S-259（F-5，low） | `runtime.json` 生成时间早于最后一次源码修改 9 秒，证据与最终树不完全一致。 | 最后改 `build_app.py` 注释后未重跑 smoke。 | 在最后代码修改后重跑 `smoke_step10.py`、`check.sh`、`smoke_webchat.py`；证据时间戳晚于源码。 | 已修；复验确认 F-5 关闭。 |
+
+**最终复验结论：pass**（无 blocker/high/medium；F-1–F-5 全部关闭）。复核记录见 `docs/evidence/step-10/review.md`。

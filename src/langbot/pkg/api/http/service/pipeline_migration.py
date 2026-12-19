@@ -30,8 +30,7 @@ from ....agent.runner.config_resolver import RunnerConfigResolver
 from ....agent.runner import config_schema
 from ....agent.runner.resource_builder import AgentResourceBuilder
 from ....agent.runner.resource_policy import ResourcePolicyProjector
-from ....entity.persistence.model import LLMModel, RerankModel, EmbeddingModel, ASRModel, TTSModel
-from ....entity.persistence.rag import KnowledgeBase
+from ....entity.persistence.model import LLMModel, ASRModel, TTSModel
 from ....entity.persistence.mcp import MCPServer
 from ....core.taskmgr import TaskContext
 from ....entity.persistence.pipeline import LegacyPipeline
@@ -698,7 +697,6 @@ class PipelineMigrationService:
         host_fields = {
             'enable-all-tools': 'boolean',
             'tools': 'array',
-            'knowledge-bases': 'knowledge-base-multi-selector',
             'mcp-resources': 'array',
             'mcp-resource-agent-read-enabled': 'boolean',
         }
@@ -721,8 +719,6 @@ class PipelineMigrationService:
                         'secret',
                         'select',
                         'llm-model-selector',
-                        'embedding-model-selector',
-                        'rerank-model-selector',
                         'asr-model-selector',
                         'tts-model-selector',
                     )
@@ -736,8 +732,6 @@ class PipelineMigrationService:
                     in (
                         'array',
                         'multi-select',
-                        'knowledge-base-selector',
-                        'knowledge-base-multi-selector',
                         'prompt-editor',
                     )
                     and isinstance(value, list)
@@ -812,37 +806,14 @@ class PipelineMigrationService:
         permissions = getattr(descriptor, 'permissions', None)
         for model_type, model_uuid in config_schema.iter_config_model_refs(descriptor, runner_config):
             allowed = set(getattr(permissions, 'models', []))
-            needed = (
-                {'rerank'}
-                if model_type == 'rerank'
-                else ({'asr'} if model_type == 'asr' else ({'tts'} if model_type == 'tts' else {'invoke', 'stream'}))
-            )
+            needed = {'asr'} if model_type == 'asr' else ({'tts'} if model_type == 'tts' else {'invoke', 'stream'})
             if not (allowed & needed):
                 raise MigrationError('runner_resource_unavailable')
-            target_cls = (
-                RerankModel
-                if model_type == 'rerank'
-                else (ASRModel if model_type == 'asr' else (TTSModel if model_type == 'tts' else LLMModel))
-            )
+            target_cls = ASRModel if model_type == 'asr' else (TTSModel if model_type == 'tts' else LLMModel)
             await require_row(target_cls, model_uuid)
-        for field in config_schema.iter_schema_items(descriptor, {'embedding-model-selector'}):
-            value = runner_config.get(field['name'])
-            if value and value not in config_schema.NONE_SENTINELS:
-                await require_row(EmbeddingModel, value)
 
-        # Dangling knowledge base / tool / MCP references (deleted in 4.10)
-        # are pruned rather than blocking the migration.
-        kb_ids = runner_config.get('knowledge-bases', [])
-        if not isinstance(kb_ids, list):
-            kb_ids = []
-        kb_ids = [v for v in kb_ids if isinstance(v, str) and v and await has_row(KnowledgeBase, v)]
-        if 'knowledge-bases' in runner_config:
-            runner_config['knowledge-bases'] = kb_ids
-        if kb_ids:
-            if not config_schema.uses_host_knowledge_bases(descriptor) or 'retrieve' not in getattr(
-                permissions, 'knowledge_bases', []
-            ):
-                raise MigrationError('runner_resource_unavailable')
+        # Dangling tool / MCP references (deleted in 4.10) are pruned rather
+        # than blocking the migration.
 
         tool_names = runner_config.get('tools', [])
         if not isinstance(tool_names, list):

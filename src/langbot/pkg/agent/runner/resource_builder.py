@@ -12,7 +12,6 @@ from ...utils import perf
 from . import config_schema
 from .context_builder import (
     AgentResources,
-    KnowledgeBaseResource,
     ModelResource,
     SkillResource,
     StorageResource,
@@ -31,7 +30,6 @@ class AgentResourceBuilder:
     - Apply manifest permissions intersected with binding resource policy
     - Build models list from authorized models
     - Build tools list from bound plugins/MCP servers
-    - Build knowledge_bases list from config
     - Build storage access summary
 
     Note: This only builds the resource declaration. The actual proxy actions
@@ -40,7 +38,6 @@ class AgentResourceBuilder:
     Resource field names match the plugin SDK payload:
     - ModelResource: model_id, model_type, provider
     - ToolResource: tool_name, tool_type, description
-    - KnowledgeBaseResource: kb_id, kb_name, kb_type
     - SkillResource: skill_name, display_name, description
     - StorageResource: plugin_storage, workspace_storage
     """
@@ -127,13 +124,6 @@ class AgentResourceBuilder:
             tool_catalog,
             platform_tool_catalog=platform_catalog,
         )
-        knowledge_bases = await self._build_knowledge_bases_from_binding(
-            execution_context,
-            manifest_perms,
-            resource_policy,
-            descriptor,
-            runner_config,
-        )
         if getattr(self.ap, 'skill_mgr', None) is not None:
             await self.ap.skill_mgr.reload_skills(execution_context)
         skills = self._build_skills_from_binding(
@@ -149,7 +139,6 @@ class AgentResourceBuilder:
         resources: AgentResources = {
             'models': models,
             'tools': tools,
-            'knowledge_bases': knowledge_bases,
             'skills': skills,
             'storage': storage,
             'platform_capabilities': platform_capabilities,
@@ -189,8 +178,6 @@ class AgentResourceBuilder:
             platform['authorized_tools'] = visible
         if 'models.invoke' not in grants:
             resources['models'] = []
-        if 'knowledge.read' not in grants:
-            resources['knowledge_bases'] = []
         if 'sandbox' not in grants:
             resources['skills'] = []
         if 'storage.plugin' not in grants:
@@ -240,9 +227,8 @@ class AgentResourceBuilder:
 
         model_perms = set(manifest_perms.models)
         include_llm = bool({'invoke', 'stream', 'count_tokens'} & model_perms)
-        include_rerank = 'rerank' in model_perms
         llm_operations = [operation for operation in ('invoke', 'stream', 'count_tokens') if operation in model_perms]
-        if not include_llm and not include_rerank:
+        if not include_llm:
             return models
 
         # Get additional model UUID grants from resource policy.
@@ -256,7 +242,6 @@ class AgentResourceBuilder:
             descriptor=descriptor,
             runner_config=runner_config,
             include_llm=include_llm,
-            include_rerank=include_rerank,
             llm_operations=llm_operations,
         )
 
@@ -398,54 +383,6 @@ class AgentResourceBuilder:
             'source_id': source_id if isinstance(source_id, str) and source_id else None,
         }
 
-    async def _build_knowledge_bases_from_binding(
-        self,
-        execution_context: ExecutionContext,
-        manifest_perms: typing.Any,
-        resource_policy: typing.Any,
-        descriptor: RunnerDescriptor,
-        runner_config: dict[str, typing.Any],
-    ) -> list[KnowledgeBaseResource]:
-        """Build knowledge bases list from binding."""
-        kb_resources: list[KnowledgeBaseResource] = []
-        kb_perms = set(manifest_perms.knowledge_bases)
-        if not ({'list', 'retrieve'} & kb_perms):
-            return kb_resources
-        kb_operations = [operation for operation in ('list', 'retrieve') if operation in kb_perms]
-
-        if not config_schema.uses_host_knowledge_bases(descriptor):
-            return kb_resources
-
-        # Get KB UUID grants from schema-defined config fields.
-        kb_uuids = config_schema.extract_knowledge_base_uuids(descriptor, runner_config)
-
-        # Also include resource policy grants.
-        allowed_uuids = resource_policy.allowed_kb_uuids
-        if allowed_uuids:
-            kb_uuids = list(dict.fromkeys([*kb_uuids, *allowed_uuids]))
-
-        for kb_uuid in kb_uuids:
-            try:
-                kb = await self.ap.rag_mgr.get_knowledge_base_by_uuid(
-                    execution_context,
-                    kb_uuid,
-                )
-                if kb:
-                    kb_resources.append(
-                        {
-                            'kb_id': kb_uuid,
-                            'kb_name': kb.get_name(),
-                            'kb_type': kb.knowledge_base_entity.kb_type
-                            if hasattr(kb.knowledge_base_entity, 'kb_type')
-                            else None,
-                            'operations': kb_operations,
-                        }
-                    )
-            except Exception as e:
-                self.ap.logger.warning(f'Failed to build knowledge base resource {kb_uuid}: {e}')
-
-        return kb_resources
-
     def _build_skills_from_binding(
         self,
         execution_context: ExecutionContext,
@@ -504,7 +441,6 @@ class AgentResourceBuilder:
         descriptor: RunnerDescriptor,
         runner_config: dict[str, typing.Any],
         include_llm: bool,
-        include_rerank: bool,
         llm_operations: list[str],
     ) -> None:
         """Authorize model-like values selected through DynamicForm fields."""
@@ -516,13 +452,6 @@ class AgentResourceBuilder:
                     seen_model_ids,
                     model_uuid,
                     llm_operations,
-                )
-            elif model_type == 'rerank' and include_rerank:
-                await self._append_rerank_model_resource(
-                    execution_context,
-                    models,
-                    seen_model_ids,
-                    model_uuid,
                 )
 
     async def _append_llm_model_resource(
@@ -555,34 +484,3 @@ class AgentResourceBuilder:
                 seen_model_ids.add(model_uuid)
         except Exception as e:
             self.ap.logger.warning(f'Failed to build LLM model resource {model_uuid}: {e}')
-
-    async def _append_rerank_model_resource(
-        self,
-        execution_context: ExecutionContext,
-        models: list[ModelResource],
-        seen_model_ids: set[str],
-        model_uuid: str | None,
-    ) -> None:
-        """Append a rerank model resource if it exists and has not been added."""
-        if not model_uuid or model_uuid == '__none__' or model_uuid in seen_model_ids:
-            return
-
-        try:
-            model = await self.ap.model_mgr.get_rerank_model_by_uuid(
-                execution_context,
-                model_uuid,
-            )
-            if model and model.model_entity:
-                models.append(
-                    {
-                        'model_id': model_uuid,
-                        'model_type': getattr(model.model_entity, 'model_type', 'rerank') or 'rerank',
-                        'provider': getattr(model.provider_entity, 'name', None)
-                        if hasattr(model, 'provider_entity')
-                        else None,
-                        'operations': ['rerank'],
-                    }
-                )
-                seen_model_ids.add(model_uuid)
-        except Exception as e:
-            self.ap.logger.warning(f'Failed to build rerank model resource {model_uuid}: {e}')

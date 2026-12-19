@@ -303,45 +303,6 @@ class MonitoringRouterGroup(group.RouterGroup):
             )
 
         @self.route(
-            '/embedding-calls',
-            methods=['GET'],
-            auth_type=group.AuthType.USER_TOKEN_OR_API_KEY,
-            permission=Permission.RESOURCE_VIEW,
-        )
-        async def get_embedding_calls(request_context: RequestContext) -> str:
-            """Get embedding call records"""
-            # Parse query parameters
-            start_time_str = quart.request.args.get('startTime')
-            end_time_str = quart.request.args.get('endTime')
-            knowledge_base_id = quart.request.args.get('knowledgeBaseId')
-            limit, offset = self.ap.monitoring_service.normalize_page_window(
-                quart.request.args.get('limit', 100), quart.request.args.get('offset', 0)
-            )
-
-            # Parse datetime
-            start_time = parse_iso_datetime(start_time_str)
-            end_time = parse_iso_datetime(end_time_str)
-            validate_monitoring_window(start_time, end_time)
-
-            embedding_calls, total = await self.ap.monitoring_service.get_embedding_calls(
-                request_context,
-                start_time=start_time,
-                end_time=end_time,
-                knowledge_base_id=knowledge_base_id if knowledge_base_id else None,
-                limit=limit,
-                offset=offset,
-            )
-
-            return self.success(
-                data={
-                    'embedding_calls': embedding_calls,
-                    'total': total,
-                    'limit': limit,
-                    'offset': offset,
-                }
-            )
-
-        @self.route(
             '/session-candidates',
             methods=['GET'],
             auth_type=group.AuthType.USER_TOKEN_OR_API_KEY,
@@ -718,29 +679,6 @@ class MonitoringRouterGroup(group.RouterGroup):
                     'session_id',
                     'message_id',
                     'error_message',
-                ]
-            elif export_type == 'embedding-calls':
-                data = await self.ap.monitoring_service.export_embedding_calls(
-                    request_context,
-                    start_time=start_time,
-                    end_time=end_time,
-                    limit=limit,
-                )
-                headers = [
-                    'id',
-                    'timestamp',
-                    'model_name',
-                    'prompt_tokens',
-                    'total_tokens',
-                    'duration_ms',
-                    'input_count',
-                    'status',
-                    'error_message',
-                    'knowledge_base_id',
-                    'query_text',
-                    'session_id',
-                    'message_id',
-                    'call_type',
                 ]
             elif export_type == 'errors':
                 data = await self.ap.monitoring_service.export_errors(

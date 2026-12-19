@@ -10,8 +10,6 @@ from ...command import cmdmgr
 from ...provider.session import sessionmgr as llm_session_mgr
 from ...provider.modelmgr import modelmgr as llm_model_mgr
 from ...provider.tools import toolmgr as llm_tool_mgr
-from ...rag.knowledge import kbmgr as rag_mgr
-from ...rag.service import RAGRuntimeService
 from ...platform import botmgr as im_mgr
 from ...platform.webhook_pusher import WebhookPusher
 from ...persistence import mgr as persistencemgr
@@ -28,7 +26,6 @@ from ...api.http.service import workflow as workflow_service
 from ...api.http.service import agent as agent_service
 from ...api.http.service import schedule as schedule_service
 from ...api.http.service import bot as bot_service
-from ...api.http.service import knowledge as knowledge_service
 from ...api.http.service import mcp as mcp_service
 from ...api.http.service import apikey as apikey_service
 from ...api.http.service import webhook as webhook_service
@@ -41,7 +38,6 @@ from ...api.http.service import maintenance as maintenance_service
 from ...discover import engine as discover_engine
 from ...storage import mgr as storagemgr
 from ...utils import logcache
-from ...vector import mgr as vectordb_mgr
 from .. import taskmgr
 from ...telemetry import telemetry as telemetry_module
 from ...survey import manager as survey_module
@@ -155,9 +151,6 @@ class BuildAppStage(stage.BootingStage):
         bot_service_inst = bot_service.BotService(ap)
         ap.bot_service = bot_service_inst
 
-        knowledge_service_inst = knowledge_service.KnowledgeService(ap)
-        ap.knowledge_service = knowledge_service_inst
-
         mcp_service_inst = mcp_service.MCPService(ap)
         ap.mcp_service = mcp_service_inst
 
@@ -222,7 +215,7 @@ class BuildAppStage(stage.BootingStage):
             lap('directory_projection')
             ap.directory_projection_service = directory_projection_service
             # Startup continues for a while after the first snapshot: platform
-            # ports reconnect, knowledge bases and pipelines reload, and a cold
+            # ports reconnect, skills and pipelines reload, and a cold
             # shared Runtime restore may still be running. Workspace admission
             # fails closed once the projection is older than its staleness
             # window, so keep refreshing it from the moment the first snapshot
@@ -389,18 +382,6 @@ class BuildAppStage(stage.BootingStage):
         await skill_mgr_inst.initialize()
         ap.skill_mgr = skill_mgr_inst
         lap('skill_manager')
-
-        rag_mgr_inst = rag_mgr.RAGManager(ap)
-        await rag_mgr_inst.initialize()
-        ap.rag_mgr = rag_mgr_inst
-        lap('rag_manager')
-
-        # Initialize RAG Runtime Service for plugins
-        ap.rag_runtime_service = RAGRuntimeService(ap)
-
-        # 初始化向量数据库管理器
-        vectordb_mgr_inst = vectordb_mgr.VectorDBManager(ap)
-        ap.vector_db_mgr = vectordb_mgr_inst
 
         http_ctrl = http_controller.HTTPController(ap)
         ap.http_ctrl = http_ctrl

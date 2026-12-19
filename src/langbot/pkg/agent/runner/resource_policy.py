@@ -37,7 +37,6 @@ class ResourcePolicyProjector:
         resolved_model_uuids: collections.abc.Iterable[typing.Any] | None = None,
         resolved_tool_names: collections.abc.Iterable[typing.Any] | None = None,
         resolved_tool_sources: typing.Mapping[str, typing.Any] | None = None,
-        resolved_kb_uuids: collections.abc.Iterable[typing.Any] | None = None,
         resolved_skill_names: collections.abc.Iterable[typing.Any] | None = None,
         allowed_platform_tool_names: collections.abc.Iterable[typing.Any] | None = None,
         allowed_host_tool_names: collections.abc.Iterable[typing.Any] | None = None,
@@ -78,13 +77,6 @@ class ResourcePolicyProjector:
             allowed = set(allowed_tool_names or [])
             allowed_tool_sources = {name: ref for name, ref in allowed_tool_sources.items() if name in allowed}
 
-        if resolved_kb_uuids is not None:
-            allowed_kb_uuids = cls.normalize_names(resolved_kb_uuids)
-        elif 'knowledge-bases' in config:
-            allowed_kb_uuids = cls.normalize_names(config.get('knowledge-bases'))
-        else:
-            allowed_kb_uuids = None
-
         if allowed_workspace_operations is not None:
             normalized_workspace_operations = cls.normalize_names(allowed_workspace_operations)
         elif 'allowed_workspace_operations' in config:
@@ -98,7 +90,6 @@ class ResourcePolicyProjector:
             allowed_tool_sources=allowed_tool_sources,
             allowed_platform_tool_names=cls.normalize_names(allowed_platform_tool_names),
             allow_all_tools=allow_all_tools,
-            allowed_kb_uuids=allowed_kb_uuids,
             allowed_skill_names=cls.normalize_optional_names(resolved_skill_names),
             allowed_workspace_operations=normalized_workspace_operations,
         )

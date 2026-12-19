@@ -331,37 +331,6 @@ class _ToolManager:
         raise RuntimeError(f"unknown tool {name}")
 
 
-class _RagEntry:
-    def __init__(self, text):
-        self.text = text
-
-    def model_dump(self, mode="json"):
-        return {"content": self.text, "score": 0.9}
-
-
-class _KnowledgeBase:
-    def __init__(self):
-        self.retrieve_calls: list[dict] = []
-
-    def get_name(self):
-        return "KB One"
-
-    def get_knowledge_engine_plugin_id(self):
-        return "kb-engine"
-
-    async def retrieve(self, execution_context, query_text, settings=None):
-        self.retrieve_calls.append({"query_text": query_text, "settings": settings})
-        return [_RagEntry("chunk from KB")]
-
-
-class _RagMgr:
-    def __init__(self):
-        self.kb = _KnowledgeBase()
-
-    async def get_knowledge_base_by_uuid(self, execution_context, kb_id):
-        return self.kb if kb_id == "kb-1" else None
-
-
 class _FakeBoxClient:
     def __init__(self, sessions):
         self.sessions = sessions
@@ -452,7 +421,6 @@ class _App:
         self.artifact_service = _ArtifactService()
         self.model_mgr = _ModelMgr()
         self.tool_mgr = _ToolManager()
-        self.rag_mgr = _RagMgr()
         self.box_service = None
 
 
@@ -464,7 +432,7 @@ EXECUTION_CONTEXT = ExecutionContext(
 )
 
 
-def _resources(*, model_operations=None, tools=None, kbs=None):
+def _resources(*, model_operations=None, tools=None):
     return {
         "models": [
             {
@@ -496,9 +464,6 @@ def _resources(*, model_operations=None, tools=None, kbs=None):
                 "source_id": None,
             },
         ],
-        "knowledge_bases": kbs
-        if kbs is not None
-        else [{"kb_id": "kb-1", "kb_name": "KB One", "kb_type": "local", "operations": ["list", "retrieve"]}],
         "skills": [],
         "storage": {"plugin_storage": False, "workspace_storage": False},
         "platform_capabilities": {},
@@ -646,9 +611,7 @@ async def test_resources_are_frozen_and_no_plugin_runtime_is_used(engine, _no_lo
     models = api.get_allowed_models()
     assert [model.model_id for model in models] == ["model-1", "model-2"]
     assert [tool.tool_name for tool in api.get_allowed_tools()] == ["kb_search", "doc_read"]
-    assert [kb.kb_id for kb in api.get_allowed_knowledge_bases()] == ["kb-1"]
     assert [item["name"] for item in await api.list_tools()] == ["kb_search"]
-    assert [item["uuid"] for item in await api.list_knowledge_bases()] == ["kb-1"]
 
     # Callers receive copies; mutating them cannot widen the frozen grant.
     models[0].model_id = "tampered"
@@ -746,9 +709,6 @@ async def test_model_permission_operation_and_unavailable_provider(engine):
 
     with pytest.raises(HostAPIPermissionDenied):
         await api.count_tokens("model-1", [Message(role="user", content="x")])
-
-    with pytest.raises(HostAPIPermissionDenied):
-        await api.invoke_rerank("rerank-1", "q", ["doc"])
 
     # A provider without token counting is reported, not silently estimated.
     app.model_mgr.models["model-1"] = _Model("model-1", _Provider())
@@ -1046,22 +1006,6 @@ async def test_input_attachment_reads_and_render(engine):
     assert app.plugin_connector.calls == []
 
 
-async def test_knowledge_retrieval_uses_granted_kb_and_context(engine):
-    app = _App(engine)
-    run_id = _unused_run_id()
-    resources = _resources()
-    await _register_session(run_id, resources)
-    _, api = _api(app, run_id, resources)
-
-    results = await api.retrieve_knowledge("kb-1", "网络安全", top_k=3)
-    assert results[0]["content"] == "chunk from KB"
-    call = app.rag_mgr.kb.retrieve_calls[-1]
-    assert call["query_text"] == "网络安全"
-    assert call["settings"]["top_k"] == 3
-    assert call["settings"]["bot_uuid"] == "bot-1"
-
-    with pytest.raises(HostAPIPermissionDenied):
-        await api.retrieve_knowledge("kb-other", "q")
 
 
 async def test_build_host_api_binds_runner_context_and_run_id(engine):
@@ -1089,7 +1033,6 @@ async def test_native_agent_runner_end_to_end_uses_in_process_host_api(engine):
         config={
             "model": "model-1",
             "timeout": 0,
-            "knowledge-bases": ["kb-1"],
             "max-tool-iterations": 3,
         },
     )

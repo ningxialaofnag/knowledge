@@ -898,7 +898,6 @@ class MonitoringService(ExecutionDetailsMixin):
         input_count: int,
         status: str = 'success',
         error_message: str | None = None,
-        knowledge_base_id: str | None = None,
         query_text: str | None = None,
         session_id: str | None = None,
         message_id: str | None = None,
@@ -918,7 +917,6 @@ class MonitoringService(ExecutionDetailsMixin):
             'input_count': input_count,
             'status': status,
             'error_message': error_message,
-            'knowledge_base_id': knowledge_base_id,
             'query_text': query_text,
             'session_id': session_id,
             'message_id': message_id,
@@ -2610,7 +2608,6 @@ class MonitoringService(ExecutionDetailsMixin):
         context: TenantContext,
         start_time: datetime.datetime | None = None,
         end_time: datetime.datetime | None = None,
-        knowledge_base_id: str | None = None,
         limit: int = 100,
         offset: int = 0,
         execution_statuses: list[str] | None = None,
@@ -2630,9 +2627,6 @@ class MonitoringService(ExecutionDetailsMixin):
             conditions.append(persistence_monitoring.MonitoringEmbeddingCall.timestamp >= start_time)
         if end_time:
             conditions.append(persistence_monitoring.MonitoringEmbeddingCall.timestamp <= end_time)
-        if knowledge_base_id:
-            conditions.append(persistence_monitoring.MonitoringEmbeddingCall.knowledge_base_id == knowledge_base_id)
-
         # Get total count
         count_query = sqlalchemy.select(sqlalchemy.func.count(persistence_monitoring.MonitoringEmbeddingCall.id))
         if conditions:
@@ -3448,7 +3442,6 @@ class MonitoringService(ExecutionDetailsMixin):
         context: TenantContext,
         start_time: datetime.datetime | None = None,
         end_time: datetime.datetime | None = None,
-        knowledge_base_id: str | None = None,
         limit: int = 100000,
     ) -> list[dict]:
         """Export embedding calls as list of dictionaries for CSV conversion"""
@@ -3460,9 +3453,6 @@ class MonitoringService(ExecutionDetailsMixin):
             conditions.append(persistence_monitoring.MonitoringEmbeddingCall.timestamp >= start_time)
         if end_time:
             conditions.append(persistence_monitoring.MonitoringEmbeddingCall.timestamp <= end_time)
-        if knowledge_base_id:
-            conditions.append(persistence_monitoring.MonitoringEmbeddingCall.knowledge_base_id == knowledge_base_id)
-
         query = sqlalchemy.select(persistence_monitoring.MonitoringEmbeddingCall).order_by(
             persistence_monitoring.MonitoringEmbeddingCall.timestamp.desc()
         )
@@ -3485,7 +3475,6 @@ class MonitoringService(ExecutionDetailsMixin):
                 'input_count': row[0].input_count if isinstance(row, tuple) else row.input_count,
                 'status': row[0].status if isinstance(row, tuple) else row.status,
                 'error_message': row[0].error_message if isinstance(row, tuple) else row.error_message,
-                'knowledge_base_id': row[0].knowledge_base_id if isinstance(row, tuple) else row.knowledge_base_id,
                 'query_text': row[0].query_text if isinstance(row, tuple) else row.query_text,
                 'session_id': row[0].session_id if isinstance(row, tuple) else row.session_id,
                 'message_id': row[0].message_id if isinstance(row, tuple) else row.message_id,

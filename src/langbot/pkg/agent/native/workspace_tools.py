@@ -282,7 +282,7 @@ class WorkspaceToolsManager:
                     "domain": {
                         "type": "string",
                         "description": (
-                            "Optional domain filter (e.g. 'bot', 'pipeline', 'monitoring', 'knowledge', 'model')."
+                            "Optional domain filter (e.g. 'bot', 'pipeline', 'monitoring', 'model')."
                         ),
                     },
                     "limit": {

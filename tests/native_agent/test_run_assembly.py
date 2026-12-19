@@ -232,7 +232,7 @@ async def test_assembler_includes_delivery_guidance_in_model_system_prompt(autom
     )
     # Workspace tools come from the operations LangBot selected for this run.
     ctx.resources = SimpleNamespace(
-        **{name: getattr(ctx.resources, name) for name in ("models", "tools", "knowledge_bases", "skills")},
+        **{name: getattr(ctx.resources, name) for name in ("models", "tools", "skills")},
         workspace_operations=[{"id": "bot.list"}] if workspace_mode else [],
     )
     ctx.delivery.automatic_reply = automatic_reply

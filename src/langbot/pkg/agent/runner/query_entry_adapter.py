@@ -156,7 +156,6 @@ class QueryEntryAdapter:
             resolved_model_uuids=cls._extract_allowed_models(query),
             resolved_tool_names=cls._extract_allowed_tools(query),
             resolved_tool_sources=cls._extract_allowed_tool_sources(query),
-            resolved_kb_uuids=cls._extract_allowed_kbs(query),
             resolved_skill_names=cls._extract_allowed_skills(query),
             allowed_workspace_operations=cls._extract_allowed_workspace_operations(query),
             allowed_platform_tool_names=platform_tool_names,
@@ -597,19 +596,6 @@ class QueryEntryAdapter:
             return None
         refs = variables.get(TOOL_SOURCE_REFS_QUERY_KEY)
         return refs if isinstance(refs, dict) else None
-
-    @classmethod
-    def _extract_allowed_kbs(
-        cls,
-        query: pipeline_query.Query,
-    ) -> list[str] | None:
-        """Extract allowed knowledge base UUIDs from query."""
-        variables = getattr(query, 'variables', None)
-        if not variables:
-            return None
-        if '_knowledge_base_uuids' not in variables:
-            return None
-        return ResourcePolicyProjector.normalize_names(variables.get('_knowledge_base_uuids'))
 
     @classmethod
     def _extract_allowed_skills(

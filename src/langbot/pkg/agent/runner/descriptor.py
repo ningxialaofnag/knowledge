@@ -46,7 +46,7 @@ class RunnerDescriptor(pydantic.BaseModel):
     """Configuration schema using DynamicForm format"""
 
     capabilities: RunnerCapabilities = pydantic.Field(default_factory=RunnerCapabilities)
-    """Runner capabilities: streaming, tool_calling, knowledge_retrieval, etc."""
+    """Runner capabilities: streaming, tool_calling, etc."""
 
     permissions: RunnerPermissions = pydantic.Field(default_factory=RunnerPermissions)
     """Requested LangBot resource permissions."""
@@ -73,10 +73,6 @@ class RunnerDescriptor(pydantic.BaseModel):
     def supports_tool_calling(self) -> bool:
         """Check if runner supports tool calling."""
         return self.capabilities.tool_calling
-
-    def supports_knowledge_retrieval(self) -> bool:
-        """Check if runner supports knowledge retrieval."""
-        return self.capabilities.knowledge_retrieval
 
     def supports_interactions(self) -> bool:
         return self.capabilities.interactions and 'request' in self.permissions.interactions

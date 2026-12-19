@@ -22,7 +22,7 @@ NATIVE = {
     'table': ('values', 'filters'),
 }
 # These read or compute, so trying again cannot do anything twice.
-RETRYABLE = {'llm', 'agent', 'classify', 'extract', 'knowledge', 'tts', 'asr', 'code', 'history', 'http', 'tool'}
+RETRYABLE = {'llm', 'agent', 'classify', 'extract', 'tts', 'asr', 'code', 'history', 'http', 'tool'}
 NO_FALLBACK = {'start', 'condition', 'handoff'}
 # Kept for compatibility; a run may override it with product.workspace.run_timeout_seconds.
 RUN_SECONDS = 3600

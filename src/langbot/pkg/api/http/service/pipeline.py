@@ -297,16 +297,11 @@ class PipelineService:
         pipeline_uuid: str,
         model_uuid: str,
         system_prompt: str,
-        knowledge_base_uuids: list[str],
     ) -> str:
         pipeline = await self.get_pipeline(context, pipeline_uuid, include_secret=True)
         if pipeline is None:
             raise WorkspaceNotFoundError('Pipeline not found')
         await self.ap.model_mgr.get_model_by_uuid(context, model_uuid)
-        for kb_uuid in knowledge_base_uuids:
-            if await self.ap.knowledge_service.get_knowledge_base(context, kb_uuid) is None:
-                raise WorkspaceNotFoundError('Knowledge base not found')
-
         runner_id = BUILTIN_LOCAL_AGENT_RUNNER_ID
 
         def section(parent, key):
@@ -326,6 +321,10 @@ class PipelineService:
             # A Chat created before LocalAgent was installed has no LocalAgent
             # values yet: start from the same defaults a new Chat gets.
             local = await self._new_chat_runner_values(context, runner_id)
+        # LangBot's built-in RAG is retired: legacy retrieval fields must not
+        # survive into the new runner config.
+        for retired_key in ('knowledge-bases', 'knowledge-base', 'retrieval-top-k', 'rerank-model', 'rerank-top-k'):
+            local.pop(retired_key, None)
         model = section(local, 'model')
         local['model'] = {
             'primary': model_uuid,
@@ -333,7 +332,6 @@ class PipelineService:
             'reasoning': section(model, 'reasoning'),
         }
         local['prompt'] = [{'role': 'system', 'content': system_prompt}]
-        local['knowledge-bases'] = knowledge_base_uuids
         ai['runner'] = {**runner, 'id': runner_id, 'expire-time': runner.get('expire-time', 0)}
         ai['runner_config'] = {**configs, runner_id: local}
         ai.pop('local-agent', None)

@@ -230,12 +230,11 @@ async def test_tail_stops_counting_when_the_last_message_uses_the_entire_budget(
 @pytest.mark.asyncio
 async def test_section_counts_are_opt_in_and_keep_provider_semantics():
     api = FakeRunnerAPIProxy()
-    api.count_tokens = AsyncMock(side_effect=[100, 11, 7, 22, 33, 44])
+    api.count_tokens = AsyncMock(side_effect=[100, 11, 7, 22, 33])
     counter = HostContextTokenCounter(api, "model-1")
     assembly = await ContextCompactor(ContextBudget(), token_counter=counter).compact_async(
         prompt_messages=[Message(role="system", content="instructions")],
         history_messages=[Message(role="assistant", content="previous answer")],
-        rag_messages=[Message(role="user", content="retrieval")],
         current_messages=[Message(role="user", content="question")],
     )
     api.count_tokens.assert_awaited_once()
@@ -248,17 +247,15 @@ async def test_section_counts_are_opt_in_and_keep_provider_semantics():
         ["instructions"],
         [],
         ["previous answer"],
-        ["retrieval"],
         ["question"],
     ]
     assert details.tokens_after == 100
     assert details.prompt_tokens == 11
     assert details.summary_tokens == 7  # The provider may count framing even for an empty section.
     assert details.history_tokens == 22
-    assert details.rag_tokens == 33
-    assert details.current_tokens == 44
+    assert details.current_tokens == 33
     assert await assembly.count_token_breakdown(counter) == details
-    assert api.count_tokens.await_count == 6
+    assert api.count_tokens.await_count == 5
 
 
 @pytest.mark.asyncio

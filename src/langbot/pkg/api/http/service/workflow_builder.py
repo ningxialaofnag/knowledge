@@ -27,7 +27,7 @@ from .workflow import keep_secrets
 
 LANGBOT_MODELS = 'space-chat-completions'
 LOCAL_AGENT = BUILTIN_LOCAL_AGENT_RUNNER_ID
-AGENT_KEYS = ('instructions', 'model_uuid', 'tools', 'knowledge_bases')
+AGENT_KEYS = ('instructions', 'model_uuid', 'tools')
 MODEL_STEPS = ('llm', 'classify', 'extract')
 # Run for real in a dry run: they only compute, or answer inside it.
 COMPUTED = {'start', 'condition', 'set', 'transform', 'random', 'remember', 'history', 'reply', 'platform'}
@@ -131,11 +131,6 @@ async def _expand_agent(ap, context, config, stored, model_uuid) -> dict:
             )
             if fallback:
                 values[name].setdefault('fallbacks', [])
-    if 'knowledge_bases' in short:
-        field = _selector(schema, 'knowledge-base-multi-selector', 'select-knowledge-bases')
-        if field is None:
-            raise DraftError('This Agent runner cannot use knowledge bases')
-        values[field['name']] = list(short['knowledge_bases'] or [])
     if 'tools' in short:
         agent['allowed_tools'] = [str(name) for name in short['tools'] or []]
     config['agent'] = agent
@@ -153,8 +148,6 @@ async def _compact_agent(ap, context, config) -> dict:
     if selector := _selector(schema, 'model-fallback-selector', 'llm-model-selector', 'select-llm-model'):
         model = values.get(selector['name'])
         result['model_uuid'] = model.get('primary') if isinstance(model, dict) else model
-    if field := _selector(schema, 'knowledge-base-multi-selector', 'select-knowledge-bases'):
-        result['knowledge_bases'] = values.get(field['name']) or []
     result['tools'] = agent.get('allowed_tools') or []
     result['runner'] = runner_id
     return result
@@ -263,7 +256,7 @@ def _explain(graph, issues):
 
 
 async def _resource_issues(ap, context, graph):
-    """What validation of a graph does not look up: tools, knowledge bases, bots and Agent models."""
+    """What validation of a graph does not look up: tools, bots and Agent models."""
     issues = []
     nodes = graph['nodes']
 
@@ -299,12 +292,6 @@ async def _resource_issues(ap, context, graph):
             compact = await _compact_agent(ap, context, config)
             if 'model_uuid' in compact:
                 check_model(node, compact['model_uuid'])
-            knowledge = compact.get('knowledge_bases') or []
-        else:
-            knowledge = [config['kb_uuid']] if node['type'] == 'knowledge' and config.get('kb_uuid') else []
-        for uuid in knowledge:
-            if '{{' not in str(uuid) and await ap.knowledge_service.get_knowledge_base(context, uuid) is None:
-                add(node, 'knowledge_bases', f'The knowledge base {uuid} does not exist')
         if node['type'] in MODEL_STEPS:
             check_model(node, config.get('model_uuid'))
         bot = config.get('bot_uuid')
@@ -375,8 +362,6 @@ def _sample(samples, replies):
             replies.append(str(config.get('text') or ''))
         elif kind == 'http':
             outputs = {'status': 200, 'body': '', 'json': None}
-        elif kind == 'knowledge':
-            outputs = {'text': '(knowledge)', 'chunks': []}
         elif kind == 'code':
             outputs = {key: '' for key in config.get('outputs') or []}
         elif kind == 'send':
@@ -614,7 +599,6 @@ def _detail(node) -> str:
         'call': f'{config.get("target_type")} {config.get("target_uuid")}',
         'code': str(config.get('code') or ''),
         'llm': str(config.get('prompt') or ''),
-        'knowledge': str(config.get('query') or ''),
     }.get(kind)
     if text is None:
         text = str(config.get('text') or config.get('input') or '')

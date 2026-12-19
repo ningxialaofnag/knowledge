@@ -147,22 +147,6 @@ async def get_llm_models(ap, context, data):
     return {'llm_models': await capabilities.list_llm_models(ap, context.execution)}
 
 
-@shared('invoke_embedding')
-async def invoke_embedding(ap, context, data):
-    model = await capabilities.embedding_model(ap, context.execution, data.embedding_model_uuid)
-    return {'vectors': await capabilities.invoke_embedding(context.execution, model, data.texts)}
-
-
-@shared('invoke_rerank')
-async def invoke_rerank(ap, context, data):
-    model = await capabilities.rerank_model(ap, context.execution, data.rerank_model_uuid)
-    return {
-        'results': await capabilities.invoke_rerank(
-            context.execution, model, data.query, data.documents, top_k=data.top_k, extra_args=data.extra_args
-        )
-    }
-
-
 @own(
     'invoke_tts',
     _input('ExecutionSpeechInput', tts_model_uuid=(Text, ...), text=(Text, ...), voice=(str, '')),
@@ -187,73 +171,6 @@ async def invoke_asr(ap, context, data):
     from ...workflow import operations
 
     return await operations.asr({'model_uuid': data.asr_model_uuid, 'voice': data.voice}, ap, context.runtime)
-
-
-# Knowledge
-
-
-@shared('list_knowledge_bases')
-async def list_knowledge_bases(ap, context, data):
-    return {'knowledge_bases': await capabilities.list_knowledge_bases(ap, context.execution)}
-
-
-@shared('retrieve_knowledge')
-async def retrieve_knowledge(ap, context, data):
-    kb = await capabilities.knowledge_base(ap, context.execution, data.kb_id)
-    entries = await kb.retrieve(
-        context.execution, data.query_text, settings={'top_k': data.top_k, 'filters': data.filters or {}}
-    )
-    return {'results': [entry.model_dump(mode='json') for entry in entries]}
-
-
-@shared('list_parsers')
-async def list_parsers(ap, context, data):
-    return {'parsers': capabilities.plain(await ap.knowledge_service.list_parsers(context.execution, data.mime_type))}
-
-
-@shared('vector_search')
-async def vector_search(ap, context, data):
-    return {
-        'results': capabilities.plain(
-            await ap.rag_runtime_service.vector_search(
-                context.execution,
-                data.collection_id,
-                data.query_vector,
-                data.top_k,
-                data.filters,
-                data.search_type,
-                data.query_text,
-                vector_weight=data.vector_weight,
-            )
-        )
-    }
-
-
-@shared('vector_upsert')
-async def vector_upsert(ap, context, data):
-    for rows in (data.vectors, data.metadata, data.documents):
-        if rows is not None and len(rows) != len(data.ids):
-            raise ValueError('ids, vectors, metadata and documents must have the same length')
-    await ap.rag_runtime_service.vector_upsert(
-        context.execution, data.collection_id, data.vectors, data.ids, data.metadata, data.documents
-    )
-
-
-@shared('vector_delete')
-async def vector_delete(ap, context, data):
-    return {
-        'count': await ap.rag_runtime_service.vector_delete(
-            context.execution, data.collection_id, data.file_ids, data.filters
-        )
-    }
-
-
-@shared('vector_list')
-async def vector_list(ap, context, data):
-    items, total = await ap.rag_runtime_service.vector_list(
-        context.execution, data.collection_id, data.filters, data.limit, data.offset
-    )
-    return {'items': capabilities.plain(items), 'total': total}
 
 
 # Bots, messages and platforms

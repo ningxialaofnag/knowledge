@@ -106,15 +106,6 @@ class ToolResource(typing.TypedDict):
     source_id: typing.NotRequired[str | None]
 
 
-class KnowledgeBaseResource(typing.TypedDict):
-    """Knowledge base resource payload."""
-
-    kb_id: str
-    kb_name: str | None
-    kb_type: str | None
-    operations: list[str]
-
-
 class SkillResource(typing.TypedDict):
     """Skill resource payload."""
 
@@ -150,7 +141,6 @@ class AgentResources(typing.TypedDict, total=False):
 
     models: list[ModelResource]
     tools: list[ToolResource]
-    knowledge_bases: list[KnowledgeBaseResource]
     skills: list[SkillResource]
     storage: StorageResource
     platform_capabilities: dict[str, typing.Any]

@@ -19,12 +19,11 @@ from langbot_plugin.api.entities.builtin.provider.message import Message
 
 from ...entity.persistence.bot import Bot
 from ...entity.persistence.bstorage import BinaryStorage
-from ...entity.persistence.model import EmbeddingModel, LLMModel, RerankModel
+from ...entity.persistence.model import LLMModel
 from ...persistence.dialect import upsert_insert
 
 DEFAULT_STORAGE_VALUE_BYTES = 10 * 1024 * 1024
 HARD_MAX_STORAGE_VALUE_BYTES = 64 * 1024 * 1024
-MAX_RERANK_DOCUMENTS = 64
 
 
 class CapabilityError(ValueError):
@@ -90,54 +89,6 @@ async def invoke_llm(ap, context, model, messages, *, query=None, funcs=(), extr
     )
 
 
-async def _exists(ap, model, workspace_uuid: str, uuid: str) -> bool:
-    result = await ap.persistence_mgr.execute_async(
-        sqlalchemy.select(model.uuid)
-        .select_from(model)
-        .where(model.workspace_uuid == workspace_uuid)
-        .where(model.uuid == uuid)
-        .limit(1)
-    )
-    return result.first() is not None
-
-
-async def _special_model(ap, context, entity, kind: str, uuid: str):
-    error = f'{kind.capitalize()} model with {kind}_model_uuid {uuid} not found'
-    if not await _exists(ap, entity, context.workspace_uuid, uuid):
-        raise CapabilityError(error)
-    try:
-        model = await getattr(ap.model_mgr, f'get_{kind}_model_by_uuid')(context, uuid)
-    except ValueError as exc:
-        raise CapabilityError(error) from exc
-    if not _owned(model, context):
-        raise CapabilityError(error)
-    return model
-
-
-async def embedding_model(ap, context, uuid: str):
-    return await _special_model(ap, context, EmbeddingModel, 'embedding', uuid)
-
-
-async def rerank_model(ap, context, uuid: str):
-    return await _special_model(ap, context, RerankModel, 'rerank', uuid)
-
-
-async def invoke_embedding(context, model, texts: list[str]):
-    return await model.provider.invoke_embedding(model, texts, execution_context=context)
-
-
-async def invoke_rerank(context, model, query: str, documents: list[str], *, top_k=None, extra_args=None) -> list:
-    scores = await model.provider.invoke_rerank(
-        model=model,
-        query=query,
-        documents=documents[:MAX_RERANK_DOCUMENTS],
-        extra_args=merge_model_extra_args(model, extra_args or {}),
-        execution_context=context,
-    )
-    scored = sorted(scores, key=lambda item: item.get('relevance_score', 0), reverse=True)
-    return scored if top_k is None else scored[: int(top_k)]
-
-
 async def list_llm_models(ap, context) -> list[str]:
     result = await ap.persistence_mgr.execute_async(
         sqlalchemy.select(LLMModel.uuid).where(LLMModel.workspace_uuid == context.workspace_uuid)
@@ -150,20 +101,6 @@ async def list_bots(ap, context) -> list[dict]:
         sqlalchemy.select(Bot).where(Bot.workspace_uuid == context.workspace_uuid)
     )
     return [ap.persistence_mgr.serialize_model(Bot, bot, ['adapter_config']) for bot in result.all()]
-
-
-async def list_knowledge_bases(ap, context) -> list[dict]:
-    return [
-        {'uuid': kb['uuid'], 'name': kb['name'], 'description': kb.get('description') or ''}
-        for kb in await ap.rag_mgr.get_all_knowledge_base_details(context)
-    ]
-
-
-async def knowledge_base(ap, context, uuid: str):
-    kb = await ap.rag_mgr.get_knowledge_base_by_uuid(context, uuid)
-    if not kb:
-        raise CapabilityError(f'Knowledge base {uuid} not found')
-    return kb
 
 
 async def running_bot(ap, context, bot_uuid: str):

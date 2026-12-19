@@ -77,7 +77,6 @@
                 "fallbacks": [],
                 "reasoning": {}
               },
-              "knowledge-bases": [],
               "box-enabled": false,
               "max-tool-iterations": 4,
               "timeout": 1800,
@@ -181,7 +180,6 @@
                 "fallbacks": [],
                 "reasoning": {}
               },
-              "knowledge-bases": [],
               "box-enabled": false,
               "max-tool-iterations": 4,
               "timeout": 1800,
@@ -242,7 +240,6 @@
                 "fallbacks": [],
                 "reasoning": {}
               },
-              "knowledge-bases": [],
               "box-enabled": false,
               "max-tool-iterations": 4,
               "timeout": 1800,
@@ -303,7 +300,6 @@
                 "fallbacks": [],
                 "reasoning": {}
               },
-              "knowledge-bases": [],
               "box-enabled": false,
               "max-tool-iterations": 4,
               "timeout": 1800,
@@ -414,7 +410,6 @@
                 "fallbacks": [],
                 "reasoning": {}
               },
-              "knowledge-bases": [],
               "box-enabled": false,
               "max-tool-iterations": 4,
               "timeout": 1800,
@@ -500,7 +495,6 @@
                 "fallbacks": [],
                 "reasoning": {}
               },
-              "knowledge-bases": [],
               "box-enabled": false,
               "max-tool-iterations": 4,
               "timeout": 1800,
@@ -561,7 +555,6 @@
                 "fallbacks": [],
                 "reasoning": {}
               },
-              "knowledge-bases": [],
               "box-enabled": false,
               "max-tool-iterations": 4,
               "timeout": 1800,
@@ -622,7 +615,6 @@
                 "fallbacks": [],
                 "reasoning": {}
               },
-              "knowledge-bases": [],
               "box-enabled": false,
               "max-tool-iterations": 4,
               "timeout": 1800,

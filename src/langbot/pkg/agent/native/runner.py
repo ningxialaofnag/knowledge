@@ -9,7 +9,7 @@ Supports:
 - Model fallback (primary + fallbacks)
 - Streaming and non-streaming
 - Tool calling loop with max iterations
-- Host-authorized tools and knowledge retrieval
+- Host-authorized tools
 - Protocol v1 RunnerResult output (same frame shapes as LocalAgent)
 """
 

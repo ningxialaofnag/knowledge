@@ -246,7 +246,6 @@ class _App:
         self.artifact_service = _ArtifactService()
         self.model_mgr = _ModelMgr()
         self.tool_mgr = _ToolManager()
-        self.rag_mgr = None
         self.box_service = None
 
 
@@ -271,9 +270,6 @@ def _resources():
                 'source': 'host',
                 'source_id': None,
             }
-        ],
-        'knowledge_bases': [
-            {'kb_id': 'kb-1', 'kb_name': 'KB One', 'kb_type': 'local', 'operations': ['list', 'retrieve']}
         ],
         'skills': [],
         'storage': {'plugin_storage': False, 'workspace_storage': False},
@@ -403,7 +399,6 @@ async def test_default_agent_runs_native_runner_and_kb_search_with_plugin_runtim
     runner_config = default_config['runner_config'][BUILTIN_LOCAL_AGENT_RUNNER_ID]
     assert runner_config['model'] == {'primary': '', 'fallbacks': [], 'reasoning': {}}
     runner_config['model'] = {'primary': 'model-1', 'fallbacks': [], 'reasoning': {}}
-    runner_config['knowledge-bases'] = ['kb-1']
     runner_config['timeout'] = 0
     runner_config['max-tool-iterations'] = 3
     runner_config['box-enabled'] = False

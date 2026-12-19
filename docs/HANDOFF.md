@@ -1,45 +1,42 @@
 # 知识中枢 · kb-next 交接单
 
-更新时间：**2026-12-19 20:50**（产品版本 0.1.0-dev.1；第 9 步通过，标签 `handoff-lead-20261219-2050`）
+更新时间：**2026-12-19 21:30**（产品版本 0.1.0-dev.1；第 10 步通过，标签 `handoff-lead-20261219-2130`）
 
 ## 当前状态
 
-- **第 9 步通过（Skill、模板、规则、profile 和提示词迁移 / G3）**：11 个内置 Skill 已包化为 `builtin/skills/<slug>/SKILL.md`；旧用户 Skill 迁为 `builtin/user_skills/capital-21c/`（10 个 chapters，旧 id `21世纪资本论` 保留别名）；8 套 `doc_templates`、7 份 `writing_rules` 已迁入；10 个写作 profile 与 5 个角色提示词沿用第 8 步落盘结果并纳入本次验收。
-- 运行时权威源已切换为 LangBot `SkillRepository`：`ProductSkillService` 负责种子发布、仓库快照、旧 id 别名和编辑版本；`ProductSkillPreloader` 按旧触发词逻辑确定性注入；旧 `skill_list` / `skill_load` / `skill_read_file` Host 工具在 snapshot 下读取仓库，写作/对话共用。
-- `tools/seed_builtin.py` 可把 12 个 Skill 发布到 `skills.root` 命名空间；默认只补缺失，`--force` 重发。`tools/smoke_skills.py` 一条命令复跑 boot、12 Skill、8 模板、7 规则、10 profile、旧 id 别名、chapters、activate 与写作注入。
-- `./scripts/check.sh` exit 0：**627 passed + 53 passed**；ruff 通过。第 7 步 Web 冒烟 29/29 回归通过；第 8 步 V5 在注入 gongwen 后复跑：pass 5 次真实调用 / 1 轮直通 / 5 个交付物，fail 10 次调用 / 2 轮后未通过 / 3 个未通过文件。
-- 证据在 `docs/evidence/step-9/`；第 9 步独立复核 S9-V1–V6 已全部修复并复验，结论见 `docs/evidence/step-9/review.md`。问题台账见 `docs/ISSUES.md`（S-243–S-251）。
+- **第 10 步通过（清退 LangBot 自带 RAG / 知识库 / embedding / rerank 入口）**：`pkg/rag`、`pkg/vector`、`api/http/controller/groups/knowledge`、`api/http/service/knowledge.py` 已删除；知识库 controller/service、application 的 knowledge/vector/parser/embedding/rerank 共享操作、Plugin Runtime 的 RAG/parser 调用与权限、NativeHostAPI 的 `retrieve_knowledge`/`invoke_rerank`、embedding/rerank 模型路由均已清退。
+- **Agent/Pipeline/Workflow 去知识库字段**：LocalAgent manifest/config 与权限不再有 `knowledge-bases`/`retrieval-top-k`/`rerank-*`/`knowledge_bases`；`config_schema` 不再识别知识库/重排选择器；ResourceBuilder/SessionRegistry/RunJournal/Preproc/Orchestrator/WorkflowBuilder/LegacyMigration 去掉知识库槽位；`workflow` 的 `knowledge` 节点、`guide.py` 说明、`workflow_catalog` 相关项均已删除；`builtin/workflows/writing.json` 不带旧字段。
+- **产品知识能力保留**：`kb_core` 独立检索/问答/统计、`product/knowledge.py`、26 个 Host 工具全部保留；真实 boot 中 `kb_search('网络安全等级保护', top_k=3)` 返回 3 条真实来源。
+- `./scripts/check.sh` exit 0：**610 passed + 53 passed**；ruff、compileall、`check_no_flask`、`check_no_cloud` 全过。`tools/check_routes.py` exit 0（产品 13 条路由，无 `/api/v1`、`/mcp`、`/admin`、`/home/knowledge`，禁用路径均 404）；`tools/smoke_step10.py` 10/10；`tools/smoke_webchat.py` 29/29。
+- 证据在 `docs/evidence/step-10/`；第 10 步独立复核结论见 `docs/evidence/step-10/review.md`。问题台账见 `docs/ISSUES.md`（S-252–S-254 及复核收口项）。
 - 旧 `rag-stack` 0.0.109 仍在生产运行；本步未改旧业务代码/数据/服务/入口，未打 fpk，未推镜像。
 
-## 本步交付（第 9 步）
+## 本步交付（第 10 步）
 
 | 项 | 结果 |
 |---|---|
-| 内置 Skill | 11 个：`biaoshu`、`excel`、`fangan`、`gongwen`、`guifan`、`jiancha`、`jishu-wendang`、`lunwen`、`ppt`、`zhaobiao`、`zhidu`；frontmatter 保留 `display_name`、`description`（含触发词）、`kind`、`doctype`、`summary`、`triggers`、`source`、`legacy_id`；旧正文原样保留。 |
-| 用户 Skill | `capital-21c`，显示名「21世纪资本论」，`source=user`，`legacy_id=21世纪资本论`，chapters 10 个原样保留；`builtin/skills/aliases.json` 提供旧 id 映射。 |
-| 模板/规则/Profile | 8 套模板（含 `style` 字段与 styles 空目录）迁入 `builtin/doc_templates`；7 份规范迁入 `builtin/writing_rules`；10 个 profile 在 `builtin/writing_profiles`；`doc_template_list` / `doc_rules` 读取新路径，返回口径不变。 |
-| 种子与仓库 | `ProductSkillService.ensure_seeded()` 启动时补缺失，发布成功后刷新 `SkillManager`；`tools/seed_builtin.py` 支持 `--data-root/--skills-root/--instance-id/--workspace-uuid/--force`；连续第二次全部 `skipped`。 |
-| 旧 id 与 chapters | `skill_load("21世纪资本论")` 返回「21世纪资本论」全文；`skill_read_file("21世纪资本论","chapters/ch01.md")` 返回章节；11 个内置逐个 `skill_load` 均返回正文。 |
-| 确定性注入 | `ProductSkillPreloader` 按 `kb_core.skills.select` 的触发词/意图词逻辑；Web 对话把注入块和冻结 catalog 传给 Runner；写作 `prepare` 把命中 Skill 和 profile 写入 case/brief，写作 runtime 绑定 catalog；渠道/route 的 Agent 由 `run_agent` 做同一注入并带快照；`activate` 已进入 chat/角色允许列。 |
-| 版本 | 管理端服务层 `update_skill` / `write_skill_file` 产生新 revision；旧运行持有的 catalog 快照保持旧 revision/正文，下一次运行读到新版本。 |
-| 测试/证据 | `tests/product/test_skills.py`（11 项）；`tools/smoke_skills.py`（23 项）；证据 `docs/evidence/step-9/`（seed / runtime / webchat / v5-pass / v5-fail / extract-check；8 套模板逐个生成）。 |
+| 引擎删除 | `pkg/rag`、`pkg/vector` 整体删除；`core/app.py`、`build_app.py` 不再构造 `rag_mgr`/`rag_runtime_service`/`knowledge_service`/`vector_db_mgr`；旧表模型与 alembic 迁移保留（手册要求不删旧 DB 表）。 |
+| 路由/API 清退 | 删除 knowledge controller group 与 service；`/api/v1/knowledge*`、`/home/knowledge` 真实 boot 404；删除 application 的 knowledge/vector/parser/embedding/rerank 操作与文档、`knowledge.*` 插件权限、embedding/rerank provider 模型路由；LLM 模型路由保留。 |
+| Agent/Pipeline/Workflow | LocalAgent manifest/descriptor/config_schema、ResourceBuilder/SessionRegistry/RunJournal、Preproc/Orchestrator、WorkflowBuilder/Workflow graph/steps/guide、legacy config migration 去知识库字段；`pipeline.configure_local_agent` 明确 pop 旧 RAG 字段；产品 chat/writing 不再写空 `knowledge-bases`。 |
+| 保留与登记 | 旧 DB 表/迁移、上游 LocalAgent 参考副本、LangBot 助手文档、第 11 步 MCPService 接线、WeKnora 外部字段、旧遥测/旧 API、旧 embedding/rerank 后端与 vdb 配置等允许残留，全部登记在 `docs/BRAND-EXTERNAL-LIST.md` 第 7 节。 |
+| 测试/证据 | 新增 `tests/product/test_step10_retirement.py`（5 项）、`tools/check_routes.py`、`tools/smoke_step10.py`；重跑 `check.sh`、`smoke_webchat`；证据见 `docs/evidence/step-10/`。 |
 
 ## 本步实测修掉的缺陷
 
-- **S-243**：`kb_core.skills` 未纳入 `KB_USER_SKILLS_DIR`，且逐行 frontmatter 解析读不出 YAML 列表/`display_name`/`legacy_id`；直接文件源只看到 11 个、触发词为空。已改 YAML 优先、保留旧兜底、纳入用户 Skill 目录并支持运行时 snapshot。
-- **S-244**：`SkillManager` 先加载 0 个，随后才由 `ProductSkillService` 种子发布，缓存仍旧。已在发布后调用 `reload_skills`，首次全新 boot 可看到 12 个。
-- **S-245**：`ProductSkillService.update_skill` 把 `base_revision` 同时放进 payload，可能污染 Skill metadata；已只作为关键字参数传递。
-- 逐条见 `docs/ISSUES.md`（S-243–S-251）；独立复验 6 项（写作角色 catalog、activate、渠道 route 注入、证据、extractor、测试假绿）已修复。
+- **S-252**：清退后 LocalAgent/Pipeline/产品写作仍会写空 `knowledge-bases`（历史 Runner 还带 retrieval/rerank 字段），旧 Chat 迁移会把已清退字段带入新 Runner。已从 manifest、构造点、已提交写作工作流与 legacy 迁移中移除，`configure_local_agent` 显式 pop。
+- **S-253**：删除引擎后，Plugin Runtime 的 vector/parser/knowledge 回调、NativeHostAPI 的知识库/重排方法、application 的 embedding/rerank 操作与模型路由仍指向已删服务。已删除调用面与权限；LLM 模型路由保留。
+- **S-254**：旧监控/遥测仍带 `knowledge_base_id` 过滤与字段。已从 embedding 调用记录的运行时参数、导出与服务接口删除；旧 DB 列保留，旧 API 路由按 BRAND 第 7 节登记。
+- 独立复核 5 条 low（F-1–F-5）已收口：补 BRAND 登记、删除旧监控 embedding-calls 路由/操作、登记旧模型后端/vdb/旧助手/旧测试夹具、清理陈旧测试夹具、在最后代码修改后重跑 smoke 证据。
 
 ## 当前已知 / 偏差
 
-- “设置→智能体→插件与 Skill”页面属于第 17B 步；本步交付服务层列表/读取/编辑/版本与种子，页面级验收留到 17B。
-- 产品运行配置需要 `skills.persistence: filesystem` 与 `skills.root`（手册第 3 章示例）；本轮完整 boot 冒烟显式设置这两个环境变量，配置字段归属与 `config.yaml` 生成归第 12B 步。
-- 本机旧 `data/agent/profile.json` 不存在，没有可迁移的真实单位档案；`profile_get` / `profile_set` 仍读写 `KB_AGENT_HOME/profile.json`，第 9 步已把单位档案注入对话提示词和写作 brief。
-- Skill 编辑目前只有服务层，不含旧聊天页 `/api/skills*` 写入口；旧入口按手册在第 16 步只保留只读或迁入设置页。
-- 真实模型 V5 的通过/失败证据来自临时根；未写生产数据根。真实 ArtifactService/下载 API 归第 14/16 步；微信实发归第 15 步。
-- 旧后台解析/向量化 worker 未迁入；旧 0.0.109 生产未动；未打 fpk、未推镜像。
+- 产品入口仍只挂 13 条产品路由；LangBot `/api/v1` 不挂载。核心 boot 仍会加载旧 HTTP 控制器，但知识库路由已全部删除，`/api/v1/knowledge*` 404。
+- embedding/rerank 模型后端服务仍被 `build_app` 构造，模型管理内部类仍在，但已无产品路由、无 Agent 配置选择器、无 Host/插件 capability；按 BRAND 第 7 节留待第 12/13 步清理。LLM 模型管理保留。
+- 旧 DB 表（`knowledge_bases`/`knowledge_base_files`/`knowledge_base_chunks`/`langbot_vectors` 及监控 embedding 表）未删；按手册只清入口，迁移历史保留。
+- `native/localagent/**` 上游参考副本与 `assistant_skill_catalog/**` 文档仍含上游 knowledge 字样；产品运行不构建、不发布，已登记。SDK 的 `knowledge_retrieval`/`knowledge_bases` 契约字段保留，插件运行时默认禁用，待第 11 步与 SDK MCP 清理同口径评估。
+- 第 11 步 MCP 服务端/客户端/`/mcp` 仍存在；`/mcp` 仅核心 HTTP 会挂载，产品入口不挂。按施工顺序下一步清退。
+- 旧 `rag-stack` 0.0.109 生产未动；知识维护 worker 继续由旧 cron 运行（手册 10.0 范围边界）；未打 fpk、未推镜像。
 
 ## 下一步
 
-**第 10 步：清退 LangBot 自带 RAG/知识库/embedding/rerank** —— 按手册第 10 章核对 `kb_core` 同进程知识服务已完整替代；目标 `/api/v1/knowledge*` 404，26 个 Host 工具仍可用；删除/停用自带知识库入口与依赖，保留产品知识能力。验收以 `docs/施工计划-第二步智能体改版.md` 与手册 v1.2 第 10 章为准。
+**第 11 步：清退 LangBot MCP 服务端、客户端、界面与配置** —— 删除/停用 `MCPMount` 与 `/mcp` 端点、`pkg/api/mcp/`、资源 MCP 路由、MCP client loader 与 MCP 工具/权限/配置入口；`workflow tool` 不再有 `source=mcp`；保留产品 `kb_core` 资料/检索能力与 26 个 Host 工具。验收以 `docs/施工计划-第二步智能体改版.md` 与手册 v1.2 第 10.2 节为准。

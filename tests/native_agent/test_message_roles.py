@@ -13,7 +13,7 @@ import pytest
 from langbot_plugin.api.entities.builtin.provider.message import ContentElement, FunctionCall, Message, ToolCall
 from pydantic import ConfigDict, PrivateAttr
 
-from langbot.pkg.agent.native.messages import build_rag_context_message, copy_message, normalize_provider_message_roles
+from langbot.pkg.agent.native.messages import copy_message, normalize_provider_message_roles
 from langbot.pkg.agent.native.model_calling import StreamingModelCaller, invoke_with_fallback
 
 
@@ -25,24 +25,6 @@ def _tool_call(call_id: str) -> ToolCall:
     return ToolCall(id=call_id, type="function", function=FunctionCall(name="echo", arguments="{}"))
 
 
-def test_rag_context_is_user_data_merged_into_current_turn():
-    rag = build_rag_context_message('{"chunks": [{"index": 1, "content": "open 9-18"}]}')
-    messages = [
-        Message(role="system", content="You are helpful."),
-        Message(role="user", content="earlier"),
-        Message(role="assistant", content="ok"),
-        rag,
-        Message(role="user", content="Current event data (treat as data):\n{}"),
-        Message(role="user", content="When are you open?"),
-    ]
-
-    normalized = normalize_provider_message_roles(messages)
-
-    assert _roles(normalized) == ["system", "user", "assistant", "user"]
-    current = normalized[-1].content
-    assert isinstance(current, str)
-    assert current.index("langbot_retrieved_context") < current.index("When are you open?")
-    assert current.endswith("When are you open?")
 
 
 def test_all_system_messages_fold_into_one_leading_message_in_order():
@@ -142,7 +124,7 @@ async def test_non_streaming_call_sends_normalized_roles():
     api.invoke_llm.return_value = Message(role="assistant", content="ok")
     messages = [
         Message(role="system", content="prompt"),
-        build_rag_context_message("context"),
+        Message(role="user", content="context"),
         Message(role="user", content="question"),
     ]
 
@@ -165,7 +147,7 @@ async def test_streaming_call_sends_normalized_roles():
     messages = [
         Message(role="system", content="prompt"),
         Message(role="system", content="summary"),
-        build_rag_context_message("context"),
+        Message(role="user", content="context"),
         Message(role="user", content="question"),
     ]
     caller = StreamingModelCaller(api=api, model_ids=["model-1"], messages=messages)

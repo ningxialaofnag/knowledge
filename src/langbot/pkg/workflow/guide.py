@@ -108,9 +108,9 @@ STEPS: dict[str, tuple[str, str, str, dict]] = {
         {'input': '{{ trigger.text }}', 'fields': [{'key': 'order', 'type': 'text', 'description': 'Order number'}]},
     ),
     'agent': (
-        'An AI that thinks and uses tools and knowledge. The usual way to let AI answer.',
+        'An AI that thinks and uses tools. The usual way to let AI answer.',
         'instructions (its system prompt), input, deliver: reply (sends the answer, streaming) | collect (only for later '
-        'steps), use_history?, model_uuid?, tools? [names from topic "tools"], knowledge_bases? [uuid], '
+        'steps), use_history?, model_uuid?, tools? [names from topic "tools"], '
         'fields? (answer as separate fields, like extract)',
         'text, and the field keys with ok. With fields the answer is only those fields: add one for what to tell the user and '
         'reply with it, not with text',
@@ -131,12 +131,6 @@ STEPS: dict[str, tuple[str, str, str, dict]] = {
         'text',
         {'target_type': 'agent', 'target_uuid': 'uuid of an existing Agent', 'deliver': 'reply'},
     ),
-    'knowledge': (
-        'Search a knowledge base.',
-        'kb_uuid, query, top_k?',
-        'text chunks',
-        {'kb_uuid': 'uuid of an existing knowledge base', 'query': '{{ trigger.text }}', 'top_k': 5},
-    ),
     'tool': (
         'One tool of a plugin or MCP server.',
         'tool, source, source_id (from topic "tools"), params',
@@ -144,7 +138,7 @@ STEPS: dict[str, tuple[str, str, str, dict]] = {
         {'tool': 'search', 'source': 'plugin', 'source_id': 'author/name', 'params': {'query': '{{ trigger.text }}'}},
     ),
     'operation': (
-        'One operation of LangBot itself: storage, bots, chats, knowledge bases, monitoring.',
+        'One operation of LangBot itself: storage, bots, chats, monitoring.',
         'operation (from topic "operations"), params',
         'text result',
         {

@@ -79,9 +79,8 @@ __all__ = [
 ]
 
 DEFAULT_RESOURCE_OPERATIONS: dict[str, frozenset[str]] = {
-    "model": frozenset({"invoke", "stream", "rerank", "count_tokens"}),
+    "model": frozenset({"invoke", "stream", "count_tokens"}),
     "tool": frozenset({"detail", "call"}),
-    "knowledge_base": frozenset({"list", "retrieve"}),
 }
 
 _UNSET = object()
@@ -115,7 +114,6 @@ class NativeHostAPI:
         self._granted_resources = copy.deepcopy(ctx.resources)
         self._allowed_model_ids = frozenset(model.model_id for model in self._granted_resources.models)
         self._allowed_tool_names = frozenset(tool.tool_name for tool in self._granted_resources.tools)
-        self._allowed_kb_ids = frozenset(kb.kb_id for kb in self._granted_resources.knowledge_bases)
         self._allowed_model_operations = {
             model.model_id: self._normalize_operations("model", model.operations)
             for model in self._granted_resources.models
@@ -123,10 +121,6 @@ class NativeHostAPI:
         self._allowed_tool_operations = {
             tool.tool_name: self._normalize_operations("tool", tool.operations)
             for tool in self._granted_resources.tools
-        }
-        self._allowed_kb_operations = {
-            kb.kb_id: self._normalize_operations("knowledge_base", kb.operations)
-            for kb in self._granted_resources.knowledge_bases
         }
 
     # ------------------------------------------------------------------
@@ -251,10 +245,6 @@ class NativeHostAPI:
             allowed_ids = self._allowed_tool_names
             allowed_operations = self._allowed_tool_operations
             label = "Tool"
-        elif resource_type == "knowledge_base":
-            allowed_ids = self._allowed_kb_ids
-            allowed_operations = self._allowed_kb_operations
-            label = "Knowledge base"
         else:
             raise HostAPIError(f"Unknown resource type: {resource_type}")
 
@@ -300,9 +290,6 @@ class NativeHostAPI:
     def get_allowed_tools(self) -> list[typing.Any]:
         return copy.deepcopy(self._granted_resources.tools)
 
-    def get_allowed_knowledge_bases(self) -> list[typing.Any]:
-        return copy.deepcopy(self._granted_resources.knowledge_bases)
-
     async def get_llm_models(self) -> list[str]:
         return [model.model_id for model in self.get_allowed_models()]
 
@@ -317,13 +304,6 @@ class NativeHostAPI:
             }
             for tool in self.get_allowed_tools()
             if "call" in self._allowed_tool_operations[tool.tool_name]
-        ]
-
-    async def list_knowledge_bases(self) -> list[dict[str, typing.Any]]:
-        return [
-            {"uuid": kb.kb_id, "name": kb.kb_name, "type": kb.kb_type}
-            for kb in self.get_allowed_knowledge_bases()
-            if "list" in self._allowed_kb_operations[kb.kb_id]
         ]
 
     # ------------------------------------------------------------------
@@ -998,105 +978,6 @@ class NativeHostAPI:
                     exc_info=True,
                 )
         return {"acknowledged": acknowledged, "unknown": unknown}
-
-    # ------------------------------------------------------------------
-    # Knowledge / rerank
-    # ------------------------------------------------------------------
-    async def retrieve_knowledge(
-        self,
-        kb_id: str,
-        query_text: str,
-        top_k: int = 5,
-        filters: dict[str, typing.Any] | None = None,
-    ) -> list[dict[str, typing.Any]]:
-        await self._validate_resource("knowledge_base", kb_id, "retrieve")
-        session = await self._session()
-        if session is not None:
-            session = await self._require_session("Retrieve knowledge")
-        execution_context = await self._execution_context(session)
-        query = None
-        if session is not None:
-            query = await self._run_query(session)
-        else:
-            query = await self._run_query()
-        try:
-            kb = await self.ap.rag_mgr.get_knowledge_base_by_uuid(execution_context, kb_id)
-        except Exception as exc:
-            raise HostAPIError(f"Knowledge base {kb_id} lookup failed: {exc}") from exc
-        if not kb:
-            raise HostAPIError(f"Knowledge base {kb_id} not found")
-        try:
-            settings: dict[str, typing.Any] = {"top_k": top_k, "filters": filters or {}}
-            if query is not None:
-                session_obj = getattr(query, "session", None)
-                if session_obj is not None:
-                    launcher_type = getattr(session_obj.launcher_type, "value", session_obj.launcher_type)
-                    settings.update(
-                        {
-                            "session_name": f"{launcher_type}_{session_obj.launcher_id}",
-                            "bot_uuid": query.bot_uuid or "",
-                            "sender_id": str(query.sender_id),
-                        }
-                    )
-            from langbot.pkg.telemetry import features as telemetry_features
-
-            telemetry_features.increment(self.ap, "kb", "retrievals", query=query, execution_id=self.run_id)
-            from langbot.pkg.pipeline.activity import activity_enabled, notify_activity
-
-            if activity_enabled(query, "knowledge"):
-                await notify_activity(
-                    self.ap,
-                    query,
-                    "knowledge",
-                    kb.get_name(),
-                    source="plugin",
-                    source_name=kb.get_knowledge_engine_plugin_id(),
-                )
-            entries = await kb.retrieve(execution_context, query_text, settings=settings)
-            return [entry.model_dump(mode="json") for entry in entries]
-        except HostAPIError:
-            raise
-        except Exception as exc:
-            self.ap.logger.warning(
-                f"Knowledge base retrieval failed: kb={kb_id} "
-                f"engine={kb.get_knowledge_engine_plugin_id()} {type(exc).__name__}: {exc}"
-            )
-            raise HostAPIError(f"Knowledge base retrieval failed: {type(exc).__name__}: {exc}") from exc
-
-    async def invoke_rerank(
-        self,
-        rerank_model_uuid: str,
-        query: str,
-        documents: list[str],
-        top_k: int | None = None,
-        extra_args: dict[str, typing.Any] | None = None,
-        timeout: float = 30.0,
-    ) -> list[dict[str, typing.Any]]:
-        await self._validate_resource("model", rerank_model_uuid, "rerank")
-        execution_context = await self._execution_context()
-        try:
-            rerank_model = await host_services.capabilities.rerank_model(
-                self.ap, execution_context, rerank_model_uuid
-            )
-        except Exception as exc:
-            raise HostAPIError(str(exc)) from exc
-        try:
-            return await self._run_with_timeout(
-                host_services.capabilities.invoke_rerank(
-                    execution_context,
-                    rerank_model,
-                    query,
-                    documents,
-                    top_k=top_k,
-                    extra_args=extra_args or {},
-                ),
-                default=30.0,
-                requested=timeout,
-            )
-        except HostAPIError:
-            raise
-        except Exception as exc:
-            raise HostAPIError(f"Rerank failed: {type(exc).__name__}: {exc}") from exc
 
     # ------------------------------------------------------------------
     # Box / files / input attachments
