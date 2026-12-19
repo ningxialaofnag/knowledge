@@ -545,13 +545,22 @@ class ProductChannelService:
             )
         return conflicts
 
-    async def _ensure_no_poller_conflict(self, bot: dict[str, Any]) -> None:
+    async def _ensure_no_poller_conflict(
+        self,
+        bot: dict[str, Any],
+        *,
+        check_lock: bool = True,
+    ) -> None:
         conflicts = await self.poller_conflicts(bot)
         if conflicts:
             kinds = ','.join(str(item.get('kind')) for item in conflicts)
             raise ChannelConflict(
                 f'同一 iLink 账号已有轮询者（{kinds}）；先停止旧 Node 桥或停用同账号 Bot，再启用新通道'
             )
+        if not check_lock:
+            # 目标 Bot 已启用且账号未变时，适配器自己正持有这把 flock；
+            # 此时跨进程 flock 探测会误报“已有轮询者”，不能当作自冲突。
+            return
         # 另一个新进程/实例可能刚拿到同一账号的文件锁；提前探测并给出同一种错误。
         lock_file = self._poller_lock_path(self._account_id(bot))
         try:
@@ -717,9 +726,13 @@ class ProductChannelService:
                     existing.get('adapter_config') if isinstance(existing.get('adapter_config'), dict) else {}
                 )
                 config = self._desired_adapter_config(current_config, credentials)
+                account_changed = self._account_id(existing) != self._account_id(
+                    {'adapter_config': config}
+                )
                 if enable:
                     await self._ensure_no_poller_conflict(
-                        {**existing, 'adapter_config': config}
+                        {**existing, 'adapter_config': config},
+                        check_lock=not bool(existing.get('enable')) or account_changed,
                     )
                 updates: dict[str, Any] = {}
                 if config != current_config:
@@ -783,7 +796,10 @@ class ProductChannelService:
             raise ChannelNotFound('渠道 Bot 不存在')
         async with self._mutate_lock:
             if enabled:
-                await self._ensure_no_poller_conflict(bot)
+                await self._ensure_no_poller_conflict(
+                    bot,
+                    check_lock=not bool(bot.get('enable')),
+                )
             await self.ap.bot_service.update_bot(context, bot_uuid, {'enable': bool(enabled)})
         fresh = await self.ap.bot_service.get_bot(context, bot_uuid, include_secret=True)
         return await self.public_channel(fresh or bot)
@@ -815,12 +831,18 @@ class ProductChannelService:
                 if not merged:
                     raise ChannelInvalid('adapter_config 至少要包含 token/base_url/account_id/poll_timeout')
                 config = self._desired_adapter_config(current_config, adapter_config)
+                account_changed = current_config.get('account_id', '') != config.get('account_id', '')
                 if config != current_config:
                     updates['adapter_config'] = config
+            else:
+                account_changed = False
             final_enable = bool(current.get('enable')) if enabled is None else bool(enabled)
             if final_enable:
                 target = {**current, **updates, 'enable': True}
-                await self._ensure_no_poller_conflict(target)
+                await self._ensure_no_poller_conflict(
+                    target,
+                    check_lock=not bool(current.get('enable')) or account_changed,
+                )
             if enabled is not None and final_enable != bool(current.get('enable')):
                 updates['enable'] = final_enable
             if updates:

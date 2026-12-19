@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fcntl
 import json
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
@@ -457,3 +458,57 @@ async def test_update_channel_rejects_conflict_for_enabled_config_change(tmp_pat
 
     assert app.bot_service.updates == []
     assert bots[0]['adapter_config']['account_id'] == 'acct-1'
+
+
+async def test_enabled_channel_updates_while_its_own_poller_lock_is_held(tmp_path):
+    bots = [_wechat_bot('bot-a', 'acct-1', enabled=True)]
+    app = _app({'inbound_allowlist_json': {}, 'feature_flags_json': {}})
+    app.bot_service = _MutableBotService(bots)
+    service = ProductChannelService(app, data_root=tmp_path, legacy_health_url='')
+    lock_path = service._poller_lock_path('acct-1')
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    handle = lock_path.open('a+')
+    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        channel = await service.update_channel(
+            'bot-a',
+            name='改名',
+            adapter_config={'token': 'new-token'},
+        )
+    finally:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        handle.close()
+
+    assert channel['name'] == '改名'
+    assert channel['enabled'] is True
+    assert bots[0]['adapter_config']['token'] == 'new-token'
+
+
+async def test_qr_rescan_of_enabled_bot_ignores_its_own_poller_lock(tmp_path):
+    bots = [_wechat_bot('bot-a', 'acct-1', enabled=True)]
+    app = _app({'inbound_allowlist_json': {}, 'feature_flags_json': {}})
+    app.bot_service = _MutableBotService(bots)
+    app.credential_setup_service = _Credential(
+        {
+            'status': 'success',
+            'token': 'new-token',
+            'base_url': 'https://ilinkai.weixin.qq.com',
+            'account_id': 'acct-1',
+            'user_id': 'owner@im.wechat',
+        }
+    )
+    service = ProductChannelService(app, data_root=tmp_path, legacy_health_url='')
+    lock_path = service._poller_lock_path('acct-1')
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    handle = lock_path.open('a+')
+    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        result = await service.poll_wechat_qr('qr-1')
+    finally:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        handle.close()
+
+    assert result['status'] == 'success'
+    assert result['enabled'] is True
+    assert bots[0]['enable'] is True
+    assert bots[0]['adapter_config']['token'] == 'new-token'

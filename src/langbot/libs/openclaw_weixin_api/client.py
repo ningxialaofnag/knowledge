@@ -15,6 +15,7 @@ import io
 import json
 import logging
 import os
+import re
 import struct
 import typing
 import uuid
@@ -70,6 +71,17 @@ MAX_CDN_MEDIA_BYTES = 10 * 1024 * 1024
 CDN_UPLOAD_MAX_ATTEMPTS = 3
 CDN_UPLOAD_ATTEMPT_TIMEOUT = 60
 CDN_UPLOAD_RETRY_BASE_DELAY = 1.0
+
+_SECRET_PARAM_RE = re.compile(
+    r'(?i)(?<![A-Za-z0-9_])'
+    r'(["\']?(?:bot_token|access_token|refresh_token|token|aes_key|aeskey|'
+    r'encrypt_query_param|authorization|signature|sign|key)["\']?\s*[:=]\s*["\']?)'
+    r'([^\s&,;"\']+)'
+)
+
+
+def _redact_secrets(text: typing.Any) -> str:
+    return _SECRET_PARAM_RE.sub(r'\1<redacted>', str(text))
 
 
 async def _response_text(response: aiohttp.ClientResponse) -> str:
@@ -143,7 +155,7 @@ async def _post_cdn_upload(session: aiohttp.ClientSession, cdn_url: URL, encrypt
                         'CDN upload client error: status=%d attempt=%d error=%s',
                         resp.status,
                         attempt,
-                        error_message[:200],
+                        _redact_secrets(error_message)[:200],
                     )
                     raise ApiError(f'CDN upload failed: HTTP {resp.status}', status=resp.status)
                 else:
@@ -152,14 +164,14 @@ async def _post_cdn_upload(session: aiohttp.ClientSession, cdn_url: URL, encrypt
                             'CDN upload failed: status=%d attempts=%d error=%s',
                             resp.status,
                             attempt,
-                            error_message[:200],
+                            _redact_secrets(error_message)[:200],
                         )
                         raise ApiError(f'CDN upload failed: HTTP {resp.status}', status=resp.status)
                     logger.warning(
                         'CDN upload server error, retrying: status=%d attempt=%d error=%s',
                         resp.status,
                         attempt,
-                        error_message[:200],
+                        _redact_secrets(error_message)[:200],
                     )
         except (asyncio.TimeoutError, aiohttp.ClientConnectionError) as exc:
             if is_last:
@@ -717,7 +729,7 @@ class OpenClawWeixinClient:
                     if asyncio.iscoroutine(result) or asyncio.isfuture(result):
                         await result
                 except Exception as e:
-                    logger.warning('on_qrcode callback error: %s', e)
+                    logger.warning('on_qrcode callback error: %s', _redact_secrets(e))
 
             # Poll until confirmed / expired / timeout
             loop = asyncio.get_running_loop()
@@ -727,7 +739,7 @@ class OpenClawWeixinClient:
                 try:
                     status_resp = await self.poll_qrcode_status(qr_resp.qrcode)
                 except Exception as e:
-                    logger.error('Error polling QR status: %s', e)
+                    logger.error('Error polling QR status: %s', _redact_secrets(e))
                     await asyncio.sleep(2)
                     continue
 
@@ -737,7 +749,7 @@ class OpenClawWeixinClient:
                         if asyncio.iscoroutine(cb_result) or asyncio.isfuture(cb_result):
                             await cb_result
                     except Exception as e:
-                        logger.warning('on_status callback error: %s', e)
+                        logger.warning('on_status callback error: %s', _redact_secrets(e))
 
                 if status_resp.status == 'confirmed' and status_resp.bot_token:
                     new_base_url = status_resp.baseurl or self.base_url

@@ -50,6 +50,10 @@ _URL_RE = re.compile(r'https?://[^\s\'"]+')
 _SECRET_RE = re.compile(
     r'(?i)(token|aes_key|aeskey|encrypt_query_param|authorization|sign|signature|key)=([^\s&,;"\']+)'
 )
+_SECRET_JSON_RE = re.compile(
+    r'(?i)("(?:[^"]*(?:token|secret|aes_key|aeskey|encrypt_query_param|authorization|signature|sign|key)[^"]*)"'
+    r'\s*:\s*")[^"]*(")'
+)
 _BEARER_RE = re.compile(r'(?i)bearer\s+\S+')
 
 
@@ -78,6 +82,7 @@ def _sanitize_error_text(text: str) -> str:
     sanitized = _URL_RE.sub('<url>', text)
     sanitized = _BEARER_RE.sub('bearer <redacted>', sanitized)
     sanitized = _SECRET_RE.sub('<redacted>', sanitized)
+    sanitized = _SECRET_JSON_RE.sub(r'\1<redacted>\2', sanitized)
     return sanitized[:300]
 
 

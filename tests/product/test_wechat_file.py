@@ -15,7 +15,7 @@ import langbot_plugin.api.entities.builtin.platform.message as platform_message
 import pytest
 
 from langbot.libs.openclaw_weixin_api import client as weixin_client_module
-from langbot.libs.openclaw_weixin_api.client import OpenClawWeixinClient
+from langbot.libs.openclaw_weixin_api.client import OpenClawWeixinClient, _redact_secrets
 from langbot.libs.openclaw_weixin_api.types import (
     CDNMedia,
     FileItem,
@@ -36,6 +36,7 @@ from langbot.pkg.platform.sources.openclaw_weixin import (
     OpenClawWeixinMessageConverter,
     OpenClawWeixinPollerLockError,
     OpenClawWeixinUnsupportedComponentError,
+    _sanitize_error_text,
 )
 
 MAX_BYTES = 10 * 1024 * 1024
@@ -698,3 +699,9 @@ async def test_media_download_is_gated_before_conversion(monkeypatch, allowed, e
     await adapter._handle_inbound_message(message)
 
     assert len(calls) == expected_downloads
+
+
+def test_secret_redaction_handles_json_and_query():
+    assert 'abc123' not in _redact_secrets('{"bot_token": "abc123"}')
+    assert 'abc123' not in _redact_secrets('token=abc123&x=1')
+    assert 'abc123' not in _sanitize_error_text('{"bot_token": "abc123"}')
