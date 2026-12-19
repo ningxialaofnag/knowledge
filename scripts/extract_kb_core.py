@@ -163,6 +163,22 @@ def postprocess_step5(text: str, src: str) -> str:
     elif src == "agent/workflows/long_doc.py":
         text = _replace_once(
             text,
+            "def generate(topic: str, *, template_id: str | None = None,\n",
+            "def _spec_has_content(spec: dict) -> bool:\n"
+            "    \"\"\"确认单至少要有实质内容，模型返回全空字段时视为不可用。\"\"\"\n"
+            "    if not spec:\n"
+            "        return False\n"
+            "    text_keys = ('doctype', 'template', 'subject', 'title', 'audience', 'purpose')\n"
+            "    return any(str(spec.get(k) or '').strip() for k in text_keys) or any(\n"
+            "        spec.get(k) for k in ('constraints', 'assumptions', 'clarify'))\n"
+            "\n"
+            "\n"
+            "def generate(topic: str, *, template_id: str | None = None,\n",
+            src,
+            "need_only 判定规格是否为空",
+        )
+        text = _replace_once(
+            text,
             "        try:\n"
             "            raw = _llm(system, user, max_tokens=cap, temperature=temperature)\n"
             "        except Exception as e:  # noqa: BLE001\n"
@@ -199,7 +215,7 @@ def postprocess_step5(text: str, src: str) -> str:
             "                _log(f'ERROR parse_need {type(e).__name__}: {e}')\n"
             "                spec = {}\n"
             "    if need_only:\n"
-            "        if not spec:\n"
+            "        if not spec or not _spec_has_content(spec):\n"
             "            raise ToolError('没能解析出需求规格（模型不可用或未返回有效结果），'\n"
             "                            '无法生成确认单；请稍后重试，或直接传 need_spec。')\n"
             "        return {'ok': True, 'spec': spec, 'report': NS.render_card(spec),\n"
@@ -209,6 +225,18 @@ def postprocess_step5(text: str, src: str) -> str:
             "parse_need 无模型端口必须报错；need_only 不返回空确认单",
         )
     elif src == "tools/doc_render.py":
+        text = _replace_once(
+            text,
+            "    if not facts:\n"
+            "        return '排版预检没跑起来：' + '；'.join(p['text'] for p in res.get('problems') or [])\n",
+            "    if not facts:\n"
+            "        texts = [p['text'] for p in res.get('problems') or []]\n"
+            "        if len(texts) == 1 and texts[0].startswith('排版预检没跑起来'):\n"
+            "            return texts[0]\n"
+            "        return '排版预检没跑起来：' + '；'.join(texts)\n",
+            src,
+            "预检失败文案不重复前缀",
+        )
         text = _replace_once(
             text,
             "    lines = [f\"渲染成 PDF：{facts.get('pages')} 页，\"\n"

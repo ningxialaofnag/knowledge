@@ -1063,6 +1063,15 @@ def _prune_drafts(keep: int = 40) -> None:
         pass
 
 
+def _spec_has_content(spec: dict) -> bool:
+    """确认单至少要有实质内容，模型返回全空字段时视为不可用。"""
+    if not spec:
+        return False
+    text_keys = ('doctype', 'template', 'subject', 'title', 'audience', 'purpose')
+    return any(str(spec.get(k) or '').strip() for k in text_keys) or any(
+        spec.get(k) for k in ('constraints', 'assumptions', 'clarify'))
+
+
 def generate(topic: str, *, template_id: str | None = None,
              outline: list | None = None, title: str = '', subtitle: str = '',
              target_words: int = 6000, author: str = '', date_text: str = '',
@@ -1096,7 +1105,7 @@ def generate(topic: str, *, template_id: str | None = None,
                 _log(f'ERROR parse_need {type(e).__name__}: {e}')
                 spec = {}
     if need_only:
-        if not spec:
+        if not spec or not _spec_has_content(spec):
             raise ToolError('没能解析出需求规格（模型不可用或未返回有效结果），'
                             '无法生成确认单；请稍后重试，或直接传 need_spec。')
         return {'ok': True, 'spec': spec, 'report': NS.render_card(spec),

@@ -279,7 +279,10 @@ def format_report(res: dict) -> str:
     if res.get('skipped'):
         return '这份格式不需要渲染预检。'
     if not facts:
-        return '排版预检没跑起来：' + '；'.join(p['text'] for p in res.get('problems') or [])
+        texts = [p['text'] for p in res.get('problems') or []]
+        if len(texts) == 1 and texts[0].startswith('排版预检没跑起来'):
+            return texts[0]
+        return '排版预检没跑起来：' + '；'.join(texts)
     lines = [f"渲染成 PDF：{facts.get('pages')} 页，"
              f"{facts.get('chars')} 字"
              + (f"，渲染引擎 {res.get('backend')}" if res.get('backend') else '')]

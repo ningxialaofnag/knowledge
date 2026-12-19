@@ -150,6 +150,7 @@ async def test_doc_render_failure_returns_error_and_skipped_is_preserved(monkeyp
     try:
         failed = await loader.invoke_tool('doc_render', {'path': _make_docx()}, query)
         assert failed.startswith('ERROR: 排版预检没跑起来')
+        assert failed.count('排版预检没跑起来') == 1
         assert HOST_TOOL_FILES_KEY not in query.variables
 
         monkeypatch.setattr(
