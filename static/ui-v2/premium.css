@@ -294,3 +294,23 @@ body:not(.graph-page) .nav-item { -webkit-tap-highlight-color: transparent; }
   body:not(.graph-page) .kpi-card:hover,
   body:not(.graph-page) .btn:hover { transform: none; }
 }
+
+/* ---------- 统一线性图标（页内操作 / 指标 / 搜索） ---------- */
+body:not(.graph-page) .content .ui-ic {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+}
+body:not(.graph-page) .btn .ui-ic { width: 15px; height: 15px; }
+body:not(.graph-page) .kpi-ico .ui-ic { width: 18px; height: 18px; }
+body:not(.graph-page) #v-docs .fs-ops .btn .ui-ic { margin-right: 1px; }
+body:not(.graph-page) #v-docs .doc-ico .ui-ic { width: 16px; height: 16px; margin: auto; }
+body:not(.graph-page) #v-search .search-bar-ic .ui-ic { width: 20px; height: 20px; }
+body:not(.graph-page) #v-search .search-filter-toggle .ui-ic { width: 15px; height: 15px; }
+body:not(.graph-page) #v-search .sft-ic { display: inline-flex; align-items: center; }

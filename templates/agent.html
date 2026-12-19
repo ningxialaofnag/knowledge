@@ -652,9 +652,9 @@
           aria-label="输入要办的事" autocomplete="off" autocapitalize="sentences"
           autocorrect="on" spellcheck="false" enterkeyhint="send" inputmode="text"></textarea>
         <div class="bar">
-          <button class="round" id="fileBtn" title="上传图片或文档" aria-label="上传附件">＋</button>
-          <button class="pill" id="matBtn" title="素材：把文件或文字递给它，这个对话里一直带着、优先引用"><span>▤ 素材</span><b class="mat-n" id="matCnt" hidden>0</b></button>
-          <button class="pill" id="skillBtn" title="选技能：不选就按你说的话自动匹配">✦ 技能 · 自动</button>
+          <button class="round" id="fileBtn" title="上传图片或文档" aria-label="上传附件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button class="pill" id="matBtn" title="素材：把文件或文字递给它，这个对话里一直带着、优先引用"><span><svg class="pill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-8.4 8.4a4.2 4.2 0 0 1-6-6L14.8 4.6a2.8 2.8 0 0 1 4 4L9.6 17.6a1.4 1.4 0 0 1-2-2l8.5-8.5"/></svg> 素材</span><b class="mat-n" id="matCnt" hidden>0</b></button>
+          <button class="pill" id="skillBtn" title="选技能：不选就按你说的话自动匹配"><svg class="pill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.8L18 9.5l-4.2 1.7L12 16l-1.8-4.8L6 9.5l4.2-1.7z"/><path d="M18 15l.9 2.4L21 18l-2.1.8L18 21l-.9-2.2L15 18l2.1-.6z"/></svg> 技能 · 自动</button>
           <span class="bar-spacer"></span>
           <span class="kbd-hint">Enter 发送</span>
           <button id="sendBtn" aria-label="发送" title="发送">
@@ -1099,6 +1099,7 @@ function handleEvent(ev){
 
 // ---- 技能（skills/）：默认自动匹配，点「技能」可以指名 -------------------
 let SKILLS = [], curSkill = '';
+const SKILL_ICON = '<svg class="pill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.8L18 9.5l-4.2 1.7L12 16l-1.8-4.8L6 9.5l4.2-1.7z"/><path d="M18 15l.9 2.4L21 18l-2.1.8L18 21l-.9-2.2L15 18l2.1-.6z"/></svg>';
 
 function renderSkillBar(){
   const bar = $('#skillBar'), btn = $('#skillBtn');
@@ -1106,7 +1107,7 @@ function renderSkillBar(){
   if (!curSkill){
     bar.style.display = 'none';
     bar.innerHTML = '';
-    btn.textContent = '✦ 技能 · 自动';
+    btn.innerHTML = SKILL_ICON + ' 技能 · 自动';
     btn.title = '不选就按你说的话自动匹配最合适的一个';
     return;
   }
@@ -1119,7 +1120,7 @@ function renderSkillBar(){
   el.innerHTML = `<span>技能：<b>${esc(name)}</b></span><span class="x" title="改回自动">✕</span>`;
   el.querySelector('.x').onclick = () => { curSkill = ''; renderSkillBar(); renderSkillList(); };
   bar.appendChild(el);
-  btn.textContent = '✦ ' + name;
+  btn.innerHTML = SKILL_ICON + ' ' + esc(name);
   btn.title = '本轮指定技能：' + name;
 }
 

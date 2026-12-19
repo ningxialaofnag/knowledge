@@ -97,3 +97,8 @@
 @media (max-width: 420px) {
   .hero h1 { font-size: 27px; }
 }
+
+/* 输入条图标与素材/技能胶囊统一线性风格 */
+.round svg { width: 16px; height: 16px; display: block; }
+.pill .pill-ic { width: 14px; height: 14px; flex: 0 0 auto; }
+.pill span { display: inline-flex; align-items: center; gap: 5px; }
