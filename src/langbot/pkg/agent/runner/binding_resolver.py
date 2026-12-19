@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .host_models import AgentConfig, AgentBinding, AgentEventEnvelope, BindingScope
+from .host_models import AgentBinding, AgentConfig, AgentEventEnvelope, BindingScope
 
 
 class AgentBindingResolutionError(Exception):

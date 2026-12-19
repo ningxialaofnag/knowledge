@@ -60,6 +60,10 @@ from ..agent.runner.session_registry import get_session_registry
 from ..provider.modelmgr.reasoning import model_with_reasoning_level
 from ..agent.runner.config_resolver import RunnerConfigResolver
 from ..agent.runner import config_schema
+from ..agent.runner.host_services import (
+    MAX_TOKEN_HISTORY_MESSAGES,
+    count_history_suffix as _count_history_suffix,
+)
 from ..agent.runner.platform_tools import execute_platform_tool, resolve_platform_api_call
 from ..pipeline.pool import get_query_execution_context
 from ..schedule.spi import RecursionGuard
@@ -122,33 +126,6 @@ DEFAULT_TOOL_CALL_TIMEOUT_SECONDS = 180.0
 # Core waits slightly longer than the Runtime so that the Runtime's own timeout
 # (and its error message) surfaces first instead of a bare Core-side timeout.
 TOOL_CALL_TIMEOUT_MARGIN_SECONDS = 10.0
-# A single history request can issue at most eleven sequential tokenizer calls.
-MAX_TOKEN_HISTORY_MESSAGES = 1024
-
-
-async def _count_history_suffix(
-    messages: list[provider_message.Message], budget: int, count: typing.Callable
-) -> dict[str, int | None]:
-    """Match the Runner's whole-suffix search without splitting tool results from their call."""
-    if any(isinstance(m.content, list) and any(part.type != 'text' for part in m.content) for m in messages):
-        raise ValueError('History counting requires text-only messages')
-    starts = [i for i, message in enumerate(messages) if message.role != 'tool']
-    lo, hi = 0, len(starts)
-    selected = len(messages)
-    tokens = None
-    while budget > 0 and lo < hi:
-        mid = (lo + hi) // 2
-        start = starts[mid]
-        # A requester may mutate its inputs. Each probe must see the original history.
-        measured = await count(copy.deepcopy(messages[start:]), [])
-        if measured <= budget:
-            selected, tokens = start, measured
-            hi = mid
-        else:
-            lo = mid + 1
-    return {'history_start': selected, 'tokens': tokens}
-
-
 def _tool_call_timeout_seconds(ap: Any) -> float:
     """Resolve ``plugin.tool_call_timeout_seconds`` with a safe fallback."""
     instance_config = getattr(ap, 'instance_config', None)
@@ -328,7 +305,7 @@ def _validate_frozen_tool_source_identity(
             )
         )
         if has_complete_shape:
-            if source in {'builtin', 'native', 'skill'} and source_id is None:
+            if source in {'builtin', 'native', 'host', 'skill'} and source_id is None:
                 source_ref = {'source': source, 'source_id': None}
             elif source == 'plugin' and isinstance(source_id, str):
                 source_ref = {'source': source, 'source_id': source_id}

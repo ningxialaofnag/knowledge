@@ -9,17 +9,20 @@ import typing
 
 from langbot_plugin.entities.io.errors import ActionCallTimeoutError
 
+from ...api.http.context import ExecutionContext
 from ...core import app
 from .context_builder import RunnerContextPayload
-from .descriptor import RunnerDescriptor
+from .descriptor import RunnerDescriptor, is_builtin
 from .errors import RunnerExecutionError
 
 
 class RunnerInvoker:
-    """Invoke an Runner through the plugin runtime.
+    """Invoke a Runner, built-in or plugin-provided.
 
-    This keeps runtime transport, deadline enforcement, and transport error
-    mapping out of the orchestration state machine.
+    Built-in Runners execute in-process through ``NativeAgentRunner``; plugin
+    Runners keep the existing Plugin Runtime transport. This keeps runtime
+    transport, deadline enforcement, and transport error mapping out of the
+    orchestration state machine.
     """
 
     ap: app.Application
@@ -27,13 +30,36 @@ class RunnerInvoker:
     def __init__(self, ap: app.Application):
         self.ap = ap
 
+    def _native_runner(
+        self,
+        descriptor: RunnerDescriptor,
+        execution_context: ExecutionContext | None,
+    ):
+        """Build the in-process runner for a built-in descriptor.
+
+        The orchestrator passes the run's ``ExecutionContext`` when it has one;
+        the Host API factory forwards it, so built-in runs do not depend on the
+        Plugin Runtime or its run-session lookup for workspace context.
+        """
+        from ..native.host_api import build_host_api
+        from ..native.runner import NativeAgentRunner
+
+        host_api_factory = None
+        if execution_context is not None:
+
+            def host_api_factory(ap, ctx):
+                return build_host_api(ap, ctx, execution_context=execution_context)
+
+        return NativeAgentRunner(self.ap, host_api_factory=host_api_factory)
+
     async def invoke(
         self,
         descriptor: RunnerDescriptor,
         context: RunnerContextPayload,
+        execution_context: ExecutionContext | None = None,
     ) -> typing.AsyncGenerator[dict[str, typing.Any], None]:
         """Invoke the runner and yield raw result dictionaries."""
-        if not self.ap.plugin_connector.is_enable_plugin:
+        if not is_builtin(descriptor) and not self.ap.plugin_connector.is_enable_plugin:
             raise RunnerExecutionError(
                 descriptor.id,
                 'Plugin system is disabled',
@@ -41,12 +67,16 @@ class RunnerInvoker:
             )
 
         try:
-            gen = self.ap.plugin_connector.run_runner(
-                plugin_author=descriptor.plugin_author,
-                plugin_name=descriptor.plugin_name,
-                runner_name=descriptor.runner_name,
-                context=context,
-            )
+            if is_builtin(descriptor):
+                # Built-in Runners never cross the Plugin Runtime boundary.
+                gen = self._native_runner(descriptor, execution_context).invoke(context)
+            else:
+                gen = self.ap.plugin_connector.run_runner(
+                    plugin_author=descriptor.plugin_author,
+                    plugin_name=descriptor.plugin_name,
+                    runner_name=descriptor.runner_name,
+                    context=context,
+                )
 
             next_result = None
             try:

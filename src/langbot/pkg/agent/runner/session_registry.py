@@ -4,16 +4,15 @@ from __future__ import annotations
 
 import asyncio
 import copy
-import typing
-import time
 import threading
+import time
+import typing
 from uuid import uuid4
 
 from langbot_plugin.api.entities.builtin.pipeline import query as pipeline_query
 
-from .context_builder import AgentResources
 from ...provider.tools.toolmgr import ToolSourceRef
-
+from .context_builder import AgentResources
 
 MAX_STEERING_QUEUE_ITEMS = 100
 STEERING_LEASE_SECONDS = 30

@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
-import uuid
 import time
 import typing
+import uuid
 
 from ...api.http.context import ExecutionContext
-from ...core import app
 from ...utils import perf
 from .descriptor import RunnerDescriptor
+from .host_models import AgentBinding, AgentEventEnvelope
 from .persistent_state_store import get_persistent_state_store
-from .host_models import AgentEventEnvelope, AgentBinding
 
+if typing.TYPE_CHECKING:
+    from ...core import app
 
 DEFAULT_RUNNER_TIMEOUT_SECONDS = 300
 

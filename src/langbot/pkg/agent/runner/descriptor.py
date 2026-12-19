@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import typing
-import pydantic
 
+import pydantic
 from langbot_plugin.api.entities.builtin.runner.manifest import (
     RunnerCapabilities,
     RunnerPermissions,
@@ -19,9 +19,9 @@ class RunnerDescriptor(pydantic.BaseModel):
     """
 
     id: str
-    """Unique runner ID: plugin:author/plugin_name/runner_name"""
+    """Unique runner ID: <source>:author/plugin_name/runner_name"""
 
-    source: typing.Literal['plugin']
+    source: typing.Literal['plugin', 'builtin']
     """Runner source type"""
 
     label: dict[str, str]
@@ -89,14 +89,23 @@ class RunnerDescriptor(pydantic.BaseModel):
         return bool(getattr(self.capabilities, 'steering', False))
 
 
+def is_builtin(descriptor: RunnerDescriptor | None) -> bool:
+    """Check if descriptor represents a built-in Runner."""
+    return descriptor is not None and getattr(descriptor, 'source', None) == 'builtin'
+
+
 def is_local_agent(descriptor: RunnerDescriptor | None) -> bool:
-    """Check if descriptor represents LocalAgent."""
+    """Check if descriptor represents LocalAgent (built-in or legacy plugin)."""
     if descriptor is None:
         return False
     runner_id = getattr(descriptor, 'id', '')
-    if runner_id == 'defaultrunner' or runner_id == 'plugin:langbot-team/LocalAgent/default':
+    if runner_id in (
+        'defaultrunner',
+        'plugin:langbot-team/LocalAgent/default',
+        'builtin:knowledgehub/LocalAgent/default',
+    ):
         return True
     return (
-        getattr(descriptor, 'plugin_author', None) == 'langbot-team'
+        getattr(descriptor, 'plugin_author', None) in ('langbot-team', 'knowledgehub')
         and getattr(descriptor, 'plugin_name', None) == 'LocalAgent'
     )

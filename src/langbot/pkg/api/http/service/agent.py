@@ -24,6 +24,7 @@ from langbot_plugin.api.entities.builtin.provider import prompt as provider_prom
 
 from ....core import app
 from ....agent.runner.config_resolver import RunnerConfigResolver
+from ....agent.runner.id import BUILTIN_LOCAL_AGENT_RUNNER_ID
 from ....agent.runner.config_schema import extract_prompt_config
 from ....agent.runner.errors import RunnerNotFoundError
 from ....agent.runner.execution_context import build_execution_query, project_mcp_resource_config
@@ -948,10 +949,17 @@ class AgentService:
                 if getattr(self.ap, 'logger', None):
                     self.ap.logger.warning(f'Failed to load plugin agent runners for default agent config: {e}')
 
-        if not runners:
-            return {'runner': {'id': '', 'expire-time': 0}, 'runner_config': {}}
+        if not any(runner.id == BUILTIN_LOCAL_AGENT_RUNNER_ID for runner in runners):
+            # The built-in Runner is part of the product; a missing or disabled
+            # plugin runtime must not leave a new Agent without a Runner.
+            from ....agent.native.descriptor import get_builtin_local_agent_descriptor
 
-        selected_runner = runners[0]
+            runners = [*runners, get_builtin_local_agent_descriptor()]
+
+        selected_runner = next(
+            (runner for runner in runners if runner.id == BUILTIN_LOCAL_AGENT_RUNNER_ID),
+            runners[0],
+        )
         return {
             'runner': {'id': selected_runner.id, 'expire-time': 0},
             'runner_config': {

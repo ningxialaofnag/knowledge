@@ -2,21 +2,19 @@
 
 from __future__ import annotations
 
-import json
 import datetime
+import json
+import time
 import typing
 import uuid
-import time
 
 import sqlalchemy
-from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from ...entity.persistence.agent_run import AgentRun
+from ...entity.persistence.event_log import EventLog
 from ...persistence.datetime_utils import as_naive_utc
 from ...persistence.dialect import json_text, run_write_transaction, upsert_insert
-
-from ...entity.persistence.event_log import EventLog
-from ...entity.persistence.agent_run import AgentRun
-
 
 UTC = datetime.timezone.utc
 

@@ -5,9 +5,8 @@ from __future__ import annotations
 import typing
 
 from ...i18n import t
-from .id import parse_runner_id
 from .concurrency import MAX_CONCURRENT_RUNS
-
+from .id import BUILTIN_LOCAL_AGENT_RUNNER_ID, parse_runner_id
 
 HOST_SECURITY_BOOLEAN_FIELDS = (
     'enable-all-tools',
@@ -172,7 +171,11 @@ class RunnerConfigResolver:
         from ...pipeline.legacy_config_migration import _TARGETS
 
         target = _TARGETS.get(runner_id)
-        return f'plugin:langbot-team/{target[0]}/default' if target else None
+        if not target:
+            return None
+        if target[0] == 'LocalAgent':
+            return BUILTIN_LOCAL_AGENT_RUNNER_ID
+        return f'plugin:langbot-team/{target[0]}/default'
 
     @classmethod
     def validate_runner_id(cls, runner_id: str) -> None:
@@ -187,8 +190,8 @@ class RunnerConfigResolver:
                     f'select {target!r} instead or migrate the pipeline with the pipeline migration assistant'
                 ) from exc
             raise ValueError(
-                f"Pipeline config field 'ai.runner.id' must be a plugin Runner ID "
-                f"('plugin:<author>/<plugin>/<runner>'), got {runner_id!r}"
+                f"Pipeline config field 'ai.runner.id' must be a Runner ID "
+                f"('builtin:<author>/<plugin>/<runner>' or 'plugin:<author>/<plugin>/<runner>'), got {runner_id!r}"
             ) from exc
 
     @staticmethod

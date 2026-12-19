@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "time": "2026-12-19 17:46:51",
+    "root": "/tmp/kb-next-step6-ledger-zb4tgivf"
+  },
+  "scenarios": {
+    "cancel_created": {
+      "ok": true,
+      "status": "running"
+    },
+    "cancel_requested": {
+      "ok": true,
+      "cancel_requested_at": 1797673611
+    },
+    "cancel_finalized": {
+      "ok": true,
+      "status": "cancelled"
+    },
+    "cancel_cannot_be_overwritten_by_completed": {
+      "ok": true,
+      "raised": "TerminalRunTransitionError: Cannot transition terminal run g2-ledger-cancel-1 from cancelled to completed",
+      "status_after": "cancelled"
+    },
+    "duplicate_append_idempotent": {
+      "ok": true,
+      "event_count": 2
+    },
+    "retry_requeued_preserves_history": {
+      "ok": true,
+      "status": "queued",
+      "event_count": 2,
+      "retry_count": 1
+    },
+    "retry_then_complete_no_duplicate_events": {
+      "ok": true,
+      "status": "completed",
+      "event_count": 2
+    },
+    "completed_cannot_be_overwritten_by_cancelled": {
+      "ok": true,
+      "raised": "TerminalRunTransitionError: Cannot transition terminal run g2-ledger-cancel-1 from completed to cancelled",
+      "status_after": "completed"
+    },
+    "retry_active_run_rejected": {
+      "ok": true,
+      "error": "Run g2-ledger-active-1 is not terminal and cannot be retried"
+    },
+    "cancel_on_terminal_is_noop": {
+      "ok": true,
+      "result": null
+    }
+  },
+  "pass": true
+}
+PASS True

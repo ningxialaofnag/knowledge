@@ -20,6 +20,9 @@ def is_setting(name: str) -> bool:
 
 def declaration(descriptor, config):
     """Only opted-in bindings use exclusive admission. The plugin rechecks access."""
+    # Built-in Runners have no plugin installation behind session controls.
+    if getattr(descriptor, 'source', None) == 'builtin':
+        return None
     manifest = getattr(descriptor, 'raw_manifest', None)
     if not isinstance(manifest, dict):
         return None
@@ -118,7 +121,9 @@ async def session_operation(orchestrator, context, event, binding, descriptor, o
             payload['state'] = {'conversation': payload['state']['conversation']}
             async with (
                 asyncio.timeout(30),
-                contextlib.aclosing(orchestrator.invoker.invoke(descriptor, payload)) as stream,
+                contextlib.aclosing(
+                    orchestrator.invoker.invoke(descriptor, payload, execution_context=context)
+                ) as stream,
             ):
                 result = await anext(stream, None)
                 if not result or result.get('type') != 'run.completed' or result.get('run_id') != payload['run_id']:

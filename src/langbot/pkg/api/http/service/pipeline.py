@@ -9,6 +9,7 @@ import copy
 
 from ....core import app
 from ....agent.runner.config_resolver import RunnerConfigResolver
+from ....agent.runner.id import BUILTIN_LOCAL_AGENT_RUNNER_ID, LEGACY_LOCAL_AGENT_RUNNER_ID
 from ....agent.runner.errors import RunnerNotFoundError
 from ....entity.persistence import pipeline as persistence_pipeline
 from ....message_policy import schema as message_policy_schema
@@ -101,9 +102,14 @@ class PipelineService:
             except Exception as exc:
                 self.ap.logger.warning(f'Failed to load Runner defaults for pipeline config: {exc}')
                 return config
-            if not runners:
-                return config
-            selected = runners[0]
+            if not any(runner.id == BUILTIN_LOCAL_AGENT_RUNNER_ID for runner in runners):
+                from ....agent.native.descriptor import get_builtin_local_agent_descriptor
+
+                runners = [*runners, get_builtin_local_agent_descriptor()]
+            selected = next(
+                (runner for runner in runners if runner.id == BUILTIN_LOCAL_AGENT_RUNNER_ID),
+                runners[0],
+            )
         ai_config = config.setdefault('ai', {})
         runner_config = ai_config.setdefault('runner', {})
         runner_config['id'] = selected.id
@@ -301,7 +307,7 @@ class PipelineService:
             if await self.ap.knowledge_service.get_knowledge_base(context, kb_uuid) is None:
                 raise WorkspaceNotFoundError('Knowledge base not found')
 
-        runner_id = 'plugin:langbot-team/LocalAgent/default'
+        runner_id = BUILTIN_LOCAL_AGENT_RUNNER_ID
 
         def section(parent, key):
             value = parent.get(key)
@@ -311,7 +317,11 @@ class PipelineService:
         runner = section(ai, 'runner')
         configs = section(ai, 'runner_config')
         if isinstance(configs.get(runner_id), dict):
-            local = configs[runner_id]
+            local = copy.deepcopy(configs[runner_id])
+        elif isinstance(configs.get(LEGACY_LOCAL_AGENT_RUNNER_ID), dict):
+            # Carry the settings from a Chat saved with the legacy plugin Runner
+            # ID into the built-in Runner instead of resetting them to defaults.
+            local = copy.deepcopy(configs[LEGACY_LOCAL_AGENT_RUNNER_ID])
         else:
             # A Chat created before LocalAgent was installed has no LocalAgent
             # values yet: start from the same defaults a new Chat gets.

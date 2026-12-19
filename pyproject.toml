@@ -52,6 +52,9 @@ dependencies = [
     "python-multipart>=0.0.32",
     "webauthn>=3.0.0",
     "qrcode>=7.4",
+    # 对齐上游 LangBot 4.12.3：真实 make_app() boot 所需
+    "litellm>=1.108.3",
+    "markdown>=3.6",
 ]
 
 [project.scripts]

@@ -4,24 +4,24 @@ from __future__ import annotations
 
 import typing
 
-from ...core import app
-from ...utils import perf
 from ...api.http.context import ExecutionContext
-from .descriptor import RunnerDescriptor
-from .context_builder import (
-    AgentResources,
-    ModelResource,
-    ToolResource,
-    KnowledgeBaseResource,
-    SkillResource,
-    StorageResource,
-    model_context,
-)
-from . import config_schema
-from .host_models import AgentEventEnvelope, AgentBinding
-from .resource_policy import ResourcePolicyProjector
+from ...core import app
 from ...provider.tools.loaders.constants import MCP_TOOL_LIST_RESOURCES, MCP_TOOL_READ_RESOURCE
 from ...provider.tools.toolmgr import ToolSourceRef
+from ...utils import perf
+from . import config_schema
+from .context_builder import (
+    AgentResources,
+    KnowledgeBaseResource,
+    ModelResource,
+    SkillResource,
+    StorageResource,
+    ToolResource,
+    model_context,
+)
+from .descriptor import RunnerDescriptor
+from .host_models import AgentBinding, AgentEventEnvelope
+from .resource_policy import ResourcePolicyProjector
 
 
 class AgentResourceBuilder:
@@ -208,9 +208,14 @@ class AgentResourceBuilder:
         setting=None,
     ) -> list[dict[str, typing.Any]] | None:
         """Deliver the selected subset of installation grants as model preferences."""
-        from ...api.application.plugin_permissions import installation_context
         from ...api.application.granted_operations import list_granted
+        from ...api.application.plugin_permissions import installation_context
 
+        # Built-in Runners are product components with no plugin installation.
+        # Never resolve workspace grants through the Plugin Runtime, even when
+        # a legacy binding still names allowed operations.
+        if descriptor.source == 'builtin':
+            return []
         selected = binding.resource_policy.allowed_workspace_operations or []
         if not selected:
             return []

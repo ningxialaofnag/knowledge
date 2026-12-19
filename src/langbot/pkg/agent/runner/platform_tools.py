@@ -2,21 +2,19 @@
 
 from __future__ import annotations
 
-from functools import partial
-
 import copy
 import fnmatch
 import time
 import typing
 import uuid
 from dataclasses import dataclass
+from functools import partial
 
 import langbot_plugin.api.entities.builtin.platform.message as platform_message
 from langbot_plugin.api.entities.builtin.platform import entities as platform_entities
 from langbot_plugin.api.entities.builtin.platform import events as platform_events
 
 from .host_models import AgentEventEnvelope
-
 
 JsonSchema = dict[str, typing.Any]
 
@@ -205,9 +203,11 @@ PLATFORM_TOOL_DEFINITIONS: tuple[PlatformToolDefinition, ...] = (
         'write',
         {'zh_Hans': '回复当前会话', 'en_US': 'Reply to current conversation'},
         {
-            'zh_Hans': '向触发当前事件的会话发送回复或任务进度。目标由 LangBot 固定，Agent 无法改写。'
+            'zh_Hans': '向触发当前事件的会话发送回复或任务进度。'
+            '目标由 LangBot 固定，Agent 无法改写。'
             '需要显式发送消息时请调用此工具；独立 Agent 的文本输出也可能自动回复。',
-            'en_US': 'Send a reply or task progress to the conversation that triggered this run. LangBot fixes the target. '
+            'en_US': 'Send a reply or task progress to the conversation that triggered this run. '
+            'LangBot fixes the target. '
             'Call this tool to send an explicit message. Direct Agent text output may also be delivered automatically.',
         },
         _object_schema({'text': {**_TEXT, 'description': 'Reply text'}}, ['text']),

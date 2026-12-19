@@ -6,17 +6,17 @@ These are Host-internal models, not exposed to SDK.
 from __future__ import annotations
 
 import typing
+
 import pydantic
-
-from .concurrency import MAX_CONCURRENT_RUNS
-
+from langbot_plugin.api.entities.builtin.runner.delivery import DeliveryContext
 from langbot_plugin.api.entities.builtin.runner.event import (
     ActorContext,
-    SubjectContext,
     RawEventRef,
+    SubjectContext,
 )
 from langbot_plugin.api.entities.builtin.runner.input import AgentInput
-from langbot_plugin.api.entities.builtin.runner.delivery import DeliveryContext
+
+from .concurrency import MAX_CONCURRENT_RUNS
 
 
 class LegacyRunnerIdentity(pydantic.BaseModel):

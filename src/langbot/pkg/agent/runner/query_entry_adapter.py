@@ -11,31 +11,32 @@ import math
 import typing
 
 from langbot_plugin.api.entities.builtin.pipeline import query as pipeline_query
+from langbot_plugin.api.entities.builtin.runner.delivery import DeliveryContext
 from langbot_plugin.api.entities.builtin.runner.event import (
+    ActorContext,
     AgentEventContext,
     ConversationContext,
-    ActorContext,
-    SubjectContext,
     RawEventRef,
+    SubjectContext,
 )
 from langbot_plugin.api.entities.builtin.runner.input import AgentInput
-from langbot_plugin.api.entities.builtin.runner.delivery import DeliveryContext
 
-from .host_models import (
-    AgentConfig,
-    AgentEventEnvelope,
-    LegacyRunnerIdentity,
-    StatePolicy,
-    DeliveryPolicy,
-)
-from .config_resolver import RunnerConfigResolver
-from .resource_policy import ResourcePolicyProjector
-from .platform_tools import resolve_agent_platform_tool_names
-from . import events as runner_events
+from ...persistence.session_summary_contract import conversation_scope
 from ...pipeline.pool import get_query_execution_context
 from ...provider.tools.toolmgr import TOOL_SOURCE_REFS_QUERY_KEY
+from . import events as runner_events
 from . import input_media
-from ...persistence.session_summary_contract import conversation_scope
+from .config_resolver import RunnerConfigResolver
+from .host_models import (
+    AgentBinding,
+    AgentConfig,
+    AgentEventEnvelope,
+    DeliveryPolicy,
+    LegacyRunnerIdentity,
+    StatePolicy,
+)
+from .platform_tools import resolve_agent_platform_tool_names
+from .resource_policy import ResourcePolicyProjector
 
 
 class QueryEntryAdapter:

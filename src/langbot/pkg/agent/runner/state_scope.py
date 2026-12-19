@@ -9,7 +9,6 @@ import typing
 from .descriptor import RunnerDescriptor
 from .host_models import AgentBinding, AgentEventEnvelope
 
-
 VALID_STATE_SCOPES = ('conversation', 'actor', 'subject', 'runner')
 
 STATE_KEY_ALIASES = {

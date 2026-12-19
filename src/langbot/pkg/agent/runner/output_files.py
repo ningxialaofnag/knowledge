@@ -17,7 +17,6 @@ from ...api.context import ExecutionContext, PrincipalContext, PrincipalType
 from ...i18n import t
 from ...storage.artifacts import MAX_ARTIFACT_BYTES
 
-
 MAX_RUN_OUTPUT_BYTES = 50 * 1024 * 1024
 MAX_RUN_OUTPUT_FILES = 100
 

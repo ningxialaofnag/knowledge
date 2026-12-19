@@ -13,9 +13,7 @@ from langbot_plugin.api.entities.builtin.provider import message as provider_mes
 from langbot_plugin.api.entities.builtin.provider import session as provider_session
 
 from ...api.http.context import ExecutionContext
-
 from .host_models import AgentEventEnvelope
-
 
 AUTHORIZED_SKILLS_VARIABLE = '_pipeline_bound_skills'
 MCP_RESOURCE_ATTACHMENTS_VARIABLE = '_pipeline_mcp_resource_attachments'

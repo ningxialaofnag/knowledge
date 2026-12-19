@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-import copy
-import contextlib
 import asyncio
+import contextlib
+import copy
 import json
 import time
 import typing
 
 import pydantic
-
 from langbot_plugin.api.entities.builtin.platform import message as platform_message
 from langbot_plugin.api.entities.builtin.runner.interaction import (
     InteractionDeliveryCapabilities,
@@ -21,7 +20,6 @@ from langbot_plugin.api.entities.builtin.runner.interaction import (
 
 from .errors import RunnerProtocolError
 from .interaction_store import InteractionStore
-
 
 INTERACTION_PAYLOAD_MAX_BYTES = 256 * 1024
 DEFAULT_INTERACTION_TTL_SECONDS = 30 * 60

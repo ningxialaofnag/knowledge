@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 MESSAGE_RECEIVED = 'message.received'
 """A normal message entered the current Pipeline."""
 

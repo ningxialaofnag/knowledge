@@ -5,27 +5,26 @@ This module provides a database-backed state store for event-first Protocol v1.
 
 from __future__ import annotations
 
-import typing
 import json
 import threading
+import typing
 from datetime import datetime
 
 import sqlalchemy
-from sqlalchemy.ext.asyncio import AsyncEngine
-from sqlalchemy import select, delete, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncEngine
 
+from ...entity.persistence.runner_state import RunnerState
+from ...persistence.dialect import is_supported_dialect, run_write_transaction, upsert_insert
 from .descriptor import RunnerDescriptor
-from .host_models import AgentEventEnvelope, AgentBinding
+from .host_models import AgentBinding, AgentEventEnvelope
 from .state_scope import (
     VALID_STATE_SCOPES,
     build_state_scope_key,
     get_binding_identity,
     normalize_state_key,
 )
-from ...entity.persistence.runner_state import RunnerState
-from ...persistence.dialect import is_supported_dialect, run_write_transaction, upsert_insert
-
 
 # Maximum value_json size (256KB)
 MAX_VALUE_JSON_BYTES = 256 * 1024

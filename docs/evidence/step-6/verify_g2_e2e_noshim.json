@@ -1,0 +1,278 @@
+{
+  "meta": {
+    "time": "2026-12-19 17:57:42",
+    "pid": 4003802,
+    "repo": "/vol2/@appdata/trim.knowledgehub/kb-next",
+    "deps_shim": null,
+    "python": "3.12.16"
+  },
+  "pass": true,
+  "root": {
+    "root": "/tmp/kb-next-step6-e2e-j7nyolwi",
+    "kb_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+    "kb_root_readonly_reused": true,
+    "onnx_model": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+    "embed_model_dir": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+    "env": {
+      "LANGBOT_DATA_ROOT": "/tmp/kb-next-step6-e2e-j7nyolwi/data",
+      "KB_PROFILE": "dev",
+      "KB_ROOT": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+      "KB_DATA_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/data",
+      "KB_SOURCES_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/sources",
+      "KB_OUTPUT_DIR": "/tmp/kb-next-step6-e2e-j7nyolwi/outputs",
+      "KB_AGENT_HOME": "/tmp/kb-next-step6-e2e-j7nyolwi/agent-home",
+      "PLUGIN__ENABLE": "false",
+      "BOX__ENABLED": "false",
+      "API__HOST": "127.0.0.1",
+      "API__PORT": "18899",
+      "SYSTEM__ENABLE_ACCESS_CONTROL": "false",
+      "KB_ONNX_MODEL": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+      "KB_MODEL_PATH": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master"
+    }
+  },
+  "box_enabled": false,
+  "boot_ok": true,
+  "boot_elapsed_s": 8.26,
+  "plugin_runtime": {
+    "is_enable_plugin": false,
+    "connector_type": "PluginRuntimeConnector"
+  },
+  "runner_registry": {
+    "has_builtin": "builtin"
+  },
+  "workspace_uuid": "03a79001-ae4c-4bf4-b42b-d161f98e941f",
+  "model": {
+    "name": "deepseek-v4-flash",
+    "base_url": "https://api.deepseek.com",
+    "key_loaded": true,
+    "provider_uuid": "c968db1c-66a1-4400-8cd6-e22a25c20c66",
+    "model_uuid": "16fe1e29-faa3-43f4-bef7-b01ff578781e"
+  },
+  "run": {
+    "elapsed_s": 4.43,
+    "items": 1,
+    "error": null,
+    "item_types": [
+      "Message"
+    ],
+    "assistant_text": "网络安全等级保护测评是指通过检测和评估信息系统安全状况，找出重要信息系统的安全保护能力与国家等级保护要求之间的安全等级差距，为信息系统的建设、整改、检查与监督提供依据。依据《网络安全等级保护基本要求》等标准，测评包括两方面的内容：按安全物理环境、安全通信网络等十个单元开展的单元测评，以及系统整体测评（来源：《2022山西新能源等保测评项目审批及备案申请表.docx》等各分公司等保测评和风险评估项目审批及备案申请表）。"
+  },
+  "ledger": {
+    "agent_run": [
+      {
+        "run_id": "295d01be-d94f-4fcb-bb78-76e4ef496547",
+        "runner_id": "builtin:knowledgehub/LocalAgent/default",
+        "status": "completed",
+        "status_reason": "stop",
+        "workspace_id": "03a79001-ae4c-4bf4-b42b-d161f98e941f",
+        "conversation_id": "g2-conv-e2e"
+      }
+    ],
+    "agent_run_event": [
+      {
+        "run_id": "295d01be-d94f-4fcb-bb78-76e4ef496547",
+        "sequence": 1,
+        "type": "tool.call.started",
+        "source": "runner"
+      },
+      {
+        "run_id": "295d01be-d94f-4fcb-bb78-76e4ef496547",
+        "sequence": 2,
+        "type": "tool.call.completed",
+        "source": "runner"
+      },
+      {
+        "run_id": "295d01be-d94f-4fcb-bb78-76e4ef496547",
+        "sequence": 3,
+        "type": "message.completed",
+        "source": "runner"
+      },
+      {
+        "run_id": "295d01be-d94f-4fcb-bb78-76e4ef496547",
+        "sequence": 4,
+        "type": "run.completed",
+        "source": "runner"
+      }
+    ],
+    "transcript": [
+      {
+        "transcript_id": "7217cd4e-da15-4b2f-a5da-b7d999eeb13b",
+        "event_id": "g2-evt-e2e",
+        "role": "user",
+        "conversation_id": "g2-conv-e2e",
+        "run_id": null,
+        "content": "请先调用 kb_search 工具检索“网络安全等级保护”，再根据检索到的资料用一两句话回答。"
+      },
+      {
+        "transcript_id": "e4ef1324-8486-4b13-9c59-96b8f68fb414",
+        "event_id": "d9f3604a-4f84-48c7-844f-6e0d6c6b7149",
+        "role": "assistant",
+        "conversation_id": "g2-conv-e2e",
+        "run_id": "295d01be-d94f-4fcb-bb78-76e4ef496547",
+        "content": "网络安全等级保护测评是指通过检测和评估信息系统安全状况，找出重要信息系统的安全保护能力与国家等级保护要求之间的安全等级差距，为信息系统的建设、整改、检查与监督提供依据。依据《网络安全等级保护基本要求》等标准，测评包括两方面的内容：按安全物理"
+      }
+    ]
+  },
+  "checks": {
+    "boot_ok": true,
+    "plugin_runtime_disabled": true,
+    "model_call_ok": true,
+    "kb_search_called": true,
+    "kb_search_returned_hits": true,
+    "no_local_8765_8766": true,
+    "no_runner_api_proxy": true,
+    "no_websocket_connections": true,
+    "no_run_runner_rpc": true,
+    "no_mcp_tool_calls": true,
+    "same_process_tool": true,
+    "same_process_model": true,
+    "builtin_invoker_path": true,
+    "native_runner_invoked": true,
+    "no_run_error": true,
+    "ledger_agent_run_written": true,
+    "ledger_events_written": true,
+    "ledger_transcript_written": true
+  },
+  "stats": {
+    "ppid": 4003802,
+    "socket_connects": [
+      {
+        "kind": "connect",
+        "host": "127.0.0.1",
+        "port": 42347
+      }
+    ],
+    "forbidden_socket_attempts": [],
+    "runner_api_proxy_inits": 0,
+    "websocket_connects": 0,
+    "ws_controller_inits": 0,
+    "connector_run_runner_calls": 0,
+    "connector_list_runners_calls": 0,
+    "connector_wait_runner_plugin_calls": 0,
+    "invoker_calls": [
+      {
+        "descriptor_id": "builtin:knowledgehub/LocalAgent/default",
+        "source": "builtin",
+        "invoker_object_id": 140095961968000,
+        "pid": 4003802,
+        "thread": "MainThread",
+        "stack": [
+          "counted_invoke",
+          "timed_runner_results",
+          "_run_admitted",
+          "_run",
+          "run",
+          "main",
+          "_run",
+          "_run_once",
+          "run_forever",
+          "run_until_complete"
+        ]
+      }
+    ],
+    "native_runner_invocations": [
+      {
+        "runner_object_id": 140096273581840,
+        "pid": 4003802,
+        "thread": "MainThread",
+        "stack": [
+          "counted_runner_invoke",
+          "_run",
+          "_run_once",
+          "run_forever",
+          "run_until_complete",
+          "run",
+          "run",
+          "<module>"
+        ]
+      }
+    ],
+    "model_calls": [
+      {
+        "pid": 4003802,
+        "thread": "MainThread",
+        "stack": [
+          "counted_provider_invoke",
+          "invoke_llm",
+          "invoke_llm_model",
+          "wait_for",
+          "_run_with_timeout",
+          "invoke_llm_with_usage",
+          "attempt",
+          "_first_response",
+          "_invoke",
+          "invoke_with_fallback_result"
+        ],
+        "model_name": "deepseek-v4-flash"
+      },
+      {
+        "pid": 4003802,
+        "thread": "MainThread",
+        "stack": [
+          "counted_provider_invoke",
+          "invoke_llm",
+          "invoke_llm_model",
+          "wait_for",
+          "_run_with_timeout",
+          "invoke_llm_with_usage",
+          "attempt",
+          "_first_response",
+          "_invoke",
+          "invoke_with_fallback_result"
+        ],
+        "model_name": "deepseek-v4-flash"
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "kb_search",
+        "parameters": {
+          "query": "网络安全等级保护",
+          "top_k": 5
+        },
+        "pid": 4003802,
+        "thread": "MainThread",
+        "stack": [
+          "counted_execute_func_call",
+          "call_tool",
+          "execute",
+          "_execute_prepared_tool_call",
+          "_execute_tool_batch",
+          "run",
+          "_run_loop_stream",
+          "_run",
+          "_run_once",
+          "run_forever",
+          "run_until_complete",
+          "run",
+          "run",
+          "<module>"
+        ],
+        "result_preview": "检索「网络安全等级保护」，命中 5 条：\n\n[1] 来源：2022山西新能源等保测评项目审批及备案申请表.docx\n    相关度：58%\n    内容：全状况，识别重要信息系统的安全保护能力与国家等级保护要求之间的安全等级差距，为信息系统的建设、整改、检查与监督工作提供依据。\n技术标准：《网络安全等级保护基本要求》、《电力行业信息安全等级保护管理办法》、《电力行业信息系统安全等级保护定级工作指导意见》、《电力监控系统安全防护总体方案》等。测评内容主要包括两个方面：一是单元测评，对安全物理环境、安全通信网络、安全区域边界、安全计算环境、安全管理中心、安全管理制度、安全管理机构、安全管理人员、安全建设管理、安全运维管理十个单元进行评估；二是系统整体测评，主要测评分析信息系统的整体安全性。\n项目建设的必要性和可行性说明 | 与国家能源集团网络安全和信息化总体规划中信息系统的关系（是否有冲突） ",
+        "result_is_error": false
+      }
+    ],
+    "mcp_invoke_calls": 0,
+    "mcp_get_tools_calls": 0
+  },
+  "same_process": {
+    "driver_pid": 4003802,
+    "model_call_pids": [
+      4003802
+    ],
+    "tool_call_pids": [
+      4003802
+    ],
+    "tool_threads": [
+      "MainThread"
+    ],
+    "tool_stack_has_host_api": true,
+    "model_stack_has_host_api": true,
+    "invoker_object_ids": [
+      140095961968000
+    ],
+    "native_runner_object_ids": [
+      140096273581840
+    ]
+  }
+}

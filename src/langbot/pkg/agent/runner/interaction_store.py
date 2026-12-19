@@ -15,9 +15,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from ...entity.persistence.agent_interaction import AgentInteraction
-from ...persistence.tenant_uow import TenantUnitOfWork
 from ...persistence.pipeline_admission import lock_pipeline_admission
-
+from ...persistence.tenant_uow import TenantUnitOfWork
 
 UTC = datetime.timezone.utc
 INTERACTION_STATUSES = {'pending', 'submitted', 'expired', 'cancelled', 'delivery_failed'}

@@ -2,19 +2,25 @@
 
 from __future__ import annotations
 
-import typing
 import asyncio
+import typing
 
 from langbot_plugin.api.entities.builtin.runner.manifest import (
     RunnerManifest,
 )
 
-from ...core import app
 from ...api.http.context import ExecutionContext
 from ...api.http.service.tenant import TenantContext
+from ...core import app
+from ...plugin.errors import PluginRuntimeNotConnectedError
 from .descriptor import RunnerDescriptor
-from .id import parse_runner_id, format_runner_id
 from .errors import RunnerNotFoundError
+from .id import (
+    BUILTIN_RUNNER_ALIASES,
+    canonical_runner_id,
+    format_runner_id,
+    parse_runner_id,
+)
 
 
 class RunnerRegistry:
@@ -51,6 +57,43 @@ class RunnerRegistry:
 
     async def _resolve_context(self, context: TenantContext) -> ExecutionContext:
         return await self.ap.plugin_connector.require_workspace_context(context)
+
+    async def _listing_context(self, context: TenantContext) -> tuple[ExecutionContext, bool]:
+        """Resolve the Workspace context and whether plugin runners can be listed.
+
+        Built-in runners are product components. If the Plugin Runtime is
+        enabled but currently exited/reconnecting, listing still succeeds with
+        the built-in descriptors instead of failing the whole Agent surface.
+        """
+        try:
+            return await self._resolve_context(context), True
+        except PluginRuntimeNotConnectedError:
+            validate = getattr(self.ap.plugin_connector, 'validate_workspace_context', None)
+            if not callable(validate):
+                raise
+            return await validate(context), False
+
+    @staticmethod
+    def _builtin_runners() -> dict[str, RunnerDescriptor]:
+        """Return the product's built-in runners, independent of the plugin runtime."""
+        from ..native.descriptor import builtin_runner_descriptors
+
+        return {descriptor.id: descriptor for descriptor in builtin_runner_descriptors()}
+
+    def _with_builtin_runners(self, runners: dict[str, RunnerDescriptor]) -> dict[str, RunnerDescriptor]:
+        """Merge built-in runners ahead of plugin runners.
+
+        The legacy ``plugin:langbot-team/LocalAgent/default`` entry is only a
+        migration-compatible alias of the built-in LocalAgent, so a discovered
+        plugin copy is not listed as a second Runner.
+        """
+        builtin = self._builtin_runners()
+        merged = dict(builtin)
+        for runner_id, descriptor in runners.items():
+            if runner_id in builtin or runner_id in BUILTIN_RUNNER_ALIASES:
+                continue
+            merged[runner_id] = descriptor
+        return merged
 
     async def _discover_runners(self) -> dict[str, RunnerDescriptor]:
         """Discover runners from plugin runtime.
@@ -144,8 +187,11 @@ class RunnerRegistry:
         Always discovers ALL runners (no bound_plugins filter).
         The cache contains unfiltered discovery results.
         """
-        execution_context = await self._resolve_context(context)
-        runners = await self._discover_runners()
+        execution_context, plugin_runtime_available = await self._listing_context(context)
+        if not plugin_runtime_available:
+            # Do not cache a plugin-less snapshot: the runtime may reconnect.
+            return
+        runners = self._with_builtin_runners(await self._discover_runners())
         async with self._cache_lock:
             self._cache[self._cache_key(execution_context)] = runners
 
@@ -165,7 +211,13 @@ class RunnerRegistry:
         Returns:
             List of runner descriptors
         """
-        execution_context = await self._resolve_context(context)
+        execution_context, plugin_runtime_available = await self._listing_context(context)
+        if not plugin_runtime_available:
+            return [
+                runner
+                for runner in self._builtin_runners().values()
+                if usage is None or usage in runner.usages
+            ]
         cache_key = self._cache_key(execution_context)
         cached = self._cache.get(cache_key)
         if use_cache and cached:
@@ -174,12 +226,12 @@ class RunnerRegistry:
             # first metadata request arrives.
             return [
                 r
-                for r in self._filter_runners_by_bound_plugins(cached, bound_plugins)
+                for r in self._filter_runners_by_bound_plugins(self._with_builtin_runners(cached), bound_plugins)
                 if usage is None or usage in r.usages
             ]
 
-        # Discover fresh (always full list)
-        runners = await self._discover_runners()
+        # Discover fresh (always full list), then merge the built-in runners.
+        runners = self._with_builtin_runners(await self._discover_runners())
 
         # Update cache (full list, unfiltered)
         async with self._cache_lock:
@@ -213,6 +265,10 @@ class RunnerRegistry:
         allowed_plugin_ids = set(bound_plugins)
         filtered = []
         for descriptor in runners.values():
+            if descriptor.source == 'builtin':
+                # Built-in runners are product components, not bound plugins.
+                filtered.append(descriptor)
+                continue
             plugin_id = descriptor.get_plugin_id()
             if plugin_id in allowed_plugin_ids:
                 filtered.append(descriptor)
@@ -237,11 +293,21 @@ class RunnerRegistry:
         Raises:
             RunnerNotFoundError: If runner not found
         """
+        # The legacy LocalAgent plugin ID is only a migration-compatible alias.
+        runner_id = canonical_runner_id(runner_id)
+
+        # Built-in runners never wait for the plugin runtime.
+        builtin = self._builtin_runners().get(runner_id)
+        if builtin is not None:
+            return builtin
+
         # Parse and validate runner ID format
         try:
             parsed = parse_runner_id(runner_id)
         except ValueError as e:
             raise RunnerNotFoundError(runner_id) from e
+        if parsed.source == 'builtin':
+            raise RunnerNotFoundError(runner_id, 'Built-in Runner is not registered.')
 
         runners = await self.list_runners(context, bound_plugins=None, usage=None)
         descriptor = next((item for item in runners if item.id == runner_id), None)

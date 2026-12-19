@@ -16,7 +16,7 @@ fi
 "${UV}" run --frozen python -m compileall -q \
   src/langbot/pkg/product src/native_probe src/kb_core gateway \
   tests tools main.py
-"${UV}" run --frozen ruff check src/langbot/pkg/product src/langbot/pkg/provider/tools src/kb_core gateway \
+"${UV}" run --frozen ruff check src/langbot/pkg/agent src/langbot/pkg/product src/langbot/pkg/provider/tools src/kb_core gateway \
   tests tools
 "${UV}" run --frozen python tools/check_no_flask.py
 "${UV}" run --frozen python tools/check_no_cloud.py

@@ -7,7 +7,6 @@ from copy import deepcopy
 
 from .descriptor import RunnerDescriptor
 
-
 FORM_ITEM_TYPE_ALIASES = {
     'select-llm-model': 'llm-model-selector',
     'select-knowledge-bases': 'knowledge-base-multi-selector',

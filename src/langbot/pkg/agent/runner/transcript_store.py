@@ -2,20 +2,18 @@
 
 from __future__ import annotations
 
-import json
 import datetime
+import json
 import typing
 import uuid
 
 import sqlalchemy
+from langbot_plugin.api.entities.builtin.provider import message as provider_message
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
+from ...entity.persistence.transcript import Transcript
 from ...persistence.datetime_utils import as_naive_utc
 from ...persistence.dialect import reserve_write_lock, run_write_transaction
-
-from ...entity.persistence.transcript import Transcript
-from langbot_plugin.api.entities.builtin.provider import message as provider_message
-
 
 UTC = datetime.timezone.utc
 

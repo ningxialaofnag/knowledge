@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import sqlalchemy
 
-from ...core import app
 from ...api.http.service.tenant import TenantContext, require_workspace_uuid
+from ...core import app
 from ...entity.persistence import pipeline as persistence_pipeline
 from . import config_schema
 from .config_resolver import RunnerConfigResolver
@@ -40,7 +40,7 @@ class RunnerDefaultConfigService:
         result = await self.ap.persistence_mgr.execute_async(
             sqlalchemy.select(persistence_pipeline.LegacyPipeline).where(
                 persistence_pipeline.LegacyPipeline.workspace_uuid == require_workspace_uuid(context),
-                persistence_pipeline.LegacyPipeline.is_default == True,
+                persistence_pipeline.LegacyPipeline.is_default,
             )
         )
         pipeline = result.first()

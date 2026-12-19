@@ -12,6 +12,7 @@ import json
 import re
 from datetime import datetime, timezone
 
+from ....agent.runner.id import BUILTIN_LOCAL_AGENT_RUNNER_ID
 from ....workflow import access, guide
 from ....workflow.flow import blocking_issue, execute_flow
 from ....workflow.graph import CATALOG
@@ -25,7 +26,7 @@ from ..context import ExecutionContext
 from .workflow import keep_secrets
 
 LANGBOT_MODELS = 'space-chat-completions'
-LOCAL_AGENT = 'plugin:langbot-team/LocalAgent/default'
+LOCAL_AGENT = BUILTIN_LOCAL_AGENT_RUNNER_ID
 AGENT_KEYS = ('instructions', 'model_uuid', 'tools', 'knowledge_bases')
 MODEL_STEPS = ('llm', 'classify', 'extract')
 # Run for real in a dry run: they only compute, or answer inside it.
@@ -63,9 +64,11 @@ async def default_agent(ap, context) -> dict:
         runners = await ap.runner_registry.list_runners(context, bound_plugins=None)
     except Exception:
         runners = []
-    runner = next((item for item in runners if item.id == LOCAL_AGENT), runners[0] if runners else None)
+    runner = next((item for item in runners if item.id == LOCAL_AGENT), None)
     if runner is None:
-        raise DraftError('No Agent runner is installed. Install langbot-team/LocalAgent first.')
+        from ....agent.native.descriptor import get_builtin_local_agent_descriptor
+
+        runner = get_builtin_local_agent_descriptor()
     values = ap.pipeline_service._get_default_values_from_schema(runner.config_schema)
     if 'remove-think' in values:
         # Answers are read by people and by later steps.

@@ -1,8 +1,8 @@
 """Scoped context reset markers, independent of retained monitoring history."""
 
+import datetime
 import hashlib
 import json
-import datetime
 import uuid
 
 import sqlalchemy as sa

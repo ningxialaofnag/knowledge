@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "time": "2026-12-19 17:46:19",
+    "pid": 3992022,
+    "repo": "/vol2/@appdata/trim.knowledgehub/kb-next",
+    "deps_shim": null,
+    "python": "3.12.16"
+  },
+  "pass": false,
+  "note_before_boot": "markdown missing from baseline venv (plain boot expected to fail)",
+  "root": {
+    "root": "/tmp/kb-next-step6-e2e-n65jzpd0",
+    "kb_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+    "kb_root_readonly_reused": true,
+    "onnx_model": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+    "embed_model_dir": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+    "env": {
+      "LANGBOT_DATA_ROOT": "/tmp/kb-next-step6-e2e-n65jzpd0/data",
+      "KB_PROFILE": "dev",
+      "KB_ROOT": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+      "KB_DATA_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/data",
+      "KB_SOURCES_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/sources",
+      "KB_OUTPUT_DIR": "/tmp/kb-next-step6-e2e-n65jzpd0/outputs",
+      "KB_AGENT_HOME": "/tmp/kb-next-step6-e2e-n65jzpd0/agent-home",
+      "PLUGIN__ENABLE": "false",
+      "BOX__ENABLED": "false",
+      "API__HOST": "127.0.0.1",
+      "API__PORT": "18899",
+      "SYSTEM__ENABLE_ACCESS_CONTROL": "false",
+      "KB_ONNX_MODEL": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+      "KB_MODEL_PATH": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master"
+    }
+  },
+  "boot_ok": false,
+  "boot_error": "ModuleNotFoundError: No module named 'markdown'",
+  "boot_elapsed_s": 1.72,
+  "fatal": "ModuleNotFoundError: No module named 'markdown'"
+}

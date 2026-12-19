@@ -2,67 +2,65 @@
 
 from __future__ import annotations
 
-import time
-import sys
 import asyncio
 import contextlib
-import re
 import copy
 import dataclasses
-import uuid
+import re
+import sys
+import time
 import typing
+import uuid
 from uuid import uuid4
 
+from langbot_plugin.api.entities.builtin.pipeline import query as pipeline_query
 from langbot_plugin.api.entities.builtin.provider import message as provider_message
 from langbot_plugin.api.entities.builtin.provider import prompt as provider_prompt
-from langbot_plugin.api.entities.builtin.pipeline import query as pipeline_query
-
 from langbot_plugin.entities.io.actions.enums import PluginToRuntimeAction
-from .reply_stream import ReplyStreamRequest, ReplyStreamSession
-from .context_extensions import prepare_run_context
-from ...utils import perf
+
+from ...api.context import PrincipalContext, PrincipalType
+from ...api.http.context import ExecutionContext
 from ...core import app
 from ...i18n import t
 from ...i18n.workspace import get_workspace_language
-from ...api.http.context import ExecutionContext
-from ...api.context import PrincipalContext, PrincipalType
 from ...persistence.dialect import PersistenceWriteTimeoutError, persistence_write_deadline
 from ...pipeline.pool import get_query_execution_context
-from .binding_resolver import AgentBindingResolver
-from .concurrency import AgentConcurrency
-from .context_builder import RunnerContextBuilder, RunnerContextPayload
-from .descriptor import RunnerDescriptor
-from . import input_spool
-from .errors import RunnerExecutionError
-from .config_schema import extract_prompt_config, project_automatic_knowledge_bases
-from .execution_context import (
-    append_mcp_resource_context_to_event,
-    build_mcp_resource_context_addition,
-    build_execution_query,
-    prepare_execution_query,
-    project_mcp_resource_config,
-)
-from .host_models import AgentBinding, AgentEventEnvelope
-from .invoker import RunnerInvoker
-from .interaction_manager import InteractionManager
-from .query_bridge import QueryRunBridge
-from .registry import RunnerRegistry
-from .resource_builder import AgentResourceBuilder
-from .platform_tools import PLATFORM_TOOLS_BY_NAME, freeze_platform_context
-from .result_normalizer import AgentResultNormalizer
-from .run_journal import AgentRunJournal, runner_diagnostics
-from .run_ledger_store import TerminalRunTransitionError, TerminalWriteDeferred
-from ...utils.execution_lease import defer_run_outcome, terminal_run_outcome
-from .session_registry import AgentRunSessionRegistry, get_session_registry
-from .state_scope import build_state_context
-from . import session_controls
 from ...provider.tools.loaders import skill as skill_loader
 from ...telemetry import resources as telemetry_resources
 from ...telemetry import trace as trace_mod
 from ...telemetry.execution import bind_trace as bind_execution_trace
 from ...telemetry.execution import close_trace as close_execution_trace
 from ...telemetry.execution import record as record_execution
-
+from ...utils import perf
+from ...utils.execution_lease import defer_run_outcome, terminal_run_outcome
+from . import input_spool, session_controls
+from .binding_resolver import AgentBindingResolver
+from .concurrency import AgentConcurrency
+from .config_schema import extract_prompt_config, project_automatic_knowledge_bases
+from .context_builder import RunnerContextBuilder, RunnerContextPayload
+from .context_extensions import prepare_run_context
+from .descriptor import RunnerDescriptor
+from .errors import RunnerExecutionError
+from .execution_context import (
+    append_mcp_resource_context_to_event,
+    build_execution_query,
+    build_mcp_resource_context_addition,
+    prepare_execution_query,
+    project_mcp_resource_config,
+)
+from .host_models import AgentBinding, AgentEventEnvelope
+from .interaction_manager import InteractionManager
+from .invoker import RunnerInvoker
+from .platform_tools import PLATFORM_TOOLS_BY_NAME, freeze_platform_context
+from .query_bridge import QueryRunBridge
+from .registry import RunnerRegistry
+from .reply_stream import ReplyStreamRequest, ReplyStreamSession
+from .resource_builder import AgentResourceBuilder
+from .result_normalizer import AgentResultNormalizer
+from .run_journal import AgentRunJournal, runner_diagnostics
+from .run_ledger_store import TerminalRunTransitionError, TerminalWriteDeferred
+from .session_registry import AgentRunSessionRegistry, get_session_registry
+from .state_scope import build_state_context
 
 _TERMINAL_WRITE_SECONDS = 10.0
 _THINK_BLOCK_PATTERN = re.compile(r'<think>.*?(?:</think>|$)', re.IGNORECASE | re.DOTALL)
@@ -282,7 +280,13 @@ class AgentRunOrchestrator:
             execution_event = event.model_copy(deep=True)
             append_mcp_resource_context_to_event(execution_event, resource_addition)
 
-        installation = await self.resource_builder.installation_for_run(execution_context, descriptor)
+        # Built-in Runners are product components: they have no plugin
+        # installation whose grants could narrow the resources.
+        installation = (
+            None
+            if descriptor.source == 'builtin'
+            else await self.resource_builder.installation_for_run(execution_context, descriptor)
+        )
         resources = await self.resource_builder.build_resources_from_binding(
             execution_context=execution_context,
             event=event,
@@ -605,7 +609,9 @@ class AgentRunOrchestrator:
                     started = time.monotonic()
                     first_result = first_delta = perf.start()
                     try:
-                        async with contextlib.aclosing(self.invoker.invoke(descriptor, context)) as results:
+                        async with contextlib.aclosing(
+                            self.invoker.invoke(descriptor, context, execution_context=execution_context)
+                        ) as results:
                             async for result_dict in results:
                                 if first_result:
                                     perf.record('runner.first_result', first_result, run_id=run_id)
@@ -1545,9 +1551,11 @@ class AgentRunOrchestrator:
         self,
         descriptor: RunnerDescriptor,
         context: RunnerContextPayload,
+        *,
+        execution_context: ExecutionContext | None = None,
     ) -> typing.AsyncGenerator[dict[str, typing.Any], None]:
         """Compatibility delegate for older tests and internal callers."""
-        async for result in self.invoker.invoke(descriptor, context):
+        async for result in self.invoker.invoke(descriptor, context, execution_context=execution_context):
             yield result
 
     async def _next_with_deadline(

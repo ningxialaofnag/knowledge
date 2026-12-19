@@ -9,8 +9,8 @@ from langbot_plugin.api.entities.builtin.runner.result import (
     ActionRequestedPayload,
     MessageCompletedPayload,
     MessageDeltaPayload,
-    RunCompletedPayload,
     ProcessorLogPayload,
+    RunCompletedPayload,
     RunFailedPayload,
     StateUpdatedPayload,
     ToolCallCompletedPayload,
@@ -19,8 +19,8 @@ from langbot_plugin.api.entities.builtin.runner.result import (
 
 try:
     from langbot_plugin.api.entities.builtin.runner.result import (
-        RunProgressPayload,
         RunCancelledPayload,
+        RunProgressPayload,
     )
 except ImportError:
 
@@ -40,7 +40,6 @@ from langbot_plugin.api.entities.builtin.provider import message as provider_mes
 from ...core import app
 from .descriptor import RunnerDescriptor
 from .errors import RunnerExecutionError, RunnerProtocolError
-
 
 # Maximum size for a single result payload (prevent memory exhaustion)
 MAX_RESULT_SIZE_BYTES = 1024 * 1024  # 1 MB
