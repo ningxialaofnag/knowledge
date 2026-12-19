@@ -39,6 +39,10 @@ export KB_DATA_DIR="${KB_DATA_DIR:-${KB_ROOT}/data}"
 export KB_SOURCES_DIR="${KB_SOURCES_DIR:-${KB_ROOT}/sources}"
 export KB_OUTPUT_DIR="${KB_OUTPUT_DIR:-${DEV_BASE}/outputs}"
 export LANGBOT_DATA_ROOT="${LANGBOT_DATA_ROOT:-${DEV_BASE}/langbot-data}"
+# 开发检索默认复用旧仓库只读向量模型；生产由部署配置明确指定，不在脚本里猜。
+OLD_MODELS="${KB_OLD_MODELS:-/vol2/@appdata/trim.knowledgehub/rag-stack/models}"
+export KB_MODEL_PATH="${KB_MODEL_PATH:-${OLD_MODELS}/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master}"
+export KB_ONNX_MODEL="${KB_ONNX_MODEL:-${OLD_MODELS}/onnx/bge-small-zh-v1.5.onnx}"
 
 PID_FILE="${ROOT}/run/kbp-${PROFILE}.pid"
 LOG_FILE="${ROOT}/logs/kbp-${PROFILE}.log"
@@ -61,7 +65,8 @@ if [ "${ACTION}" = "up" ]; then
   nohup "${ROOT}/.venv/bin/python" "${ROOT}/main.py" --host "${HOST}" --port "${PORT}" --profile dev \
     >>"${LOG_FILE}" 2>&1 &
   echo "$!" > "${PID_FILE}"
-  for _ in $(seq 1 40); do
+  # 第 16 步起 main.py 走完整 boot（冷启动可达 15~20s）；等待上限调到 60s。
+  for _ in $(seq 1 240); do
     if healthy; then
       echo "up pid=$(cat "${PID_FILE}") ${HEALTH_URL}"
       exit 0

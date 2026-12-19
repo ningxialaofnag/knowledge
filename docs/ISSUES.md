@@ -250,3 +250,17 @@
 | S-312（复核 F9，medium） | 已启用 Bot 自身持 flock 时，改名/换 token/重扫都报 `poller_conflict`，重扫还会错误停用 Bot。 | `_ensure_no_poller_conflict` 无条件探测 flock，未排除目标自身。 | 仅“停→启”或 account_id 变化时探测 flock；已启用同账号只查 DB/旧桥。补“持锁改名/换 token”“持锁重扫仍启用”测试。 | 已修（78cd4f2）；定向 43 passed，smoke 31/31，check 705+54。 |
 
 **第 15 步验证：** 定向 43 passed；`tools/smoke_channel.py --json` 31/31；`./scripts/check.sh` EXIT=0 = 705 passed + 54 passed；旧 `rag-stack` 未改，旧 8765/8767 仍运行。真实扫码/收发未做，列为切换窗口残余；独立复核结论见 `docs/evidence/step-15/review.md`。
+
+## 第 16 步（用户壳迁移与 /writing）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-313（high） | 用户壳虽在测试 boot 中挂上，但 `main.py` 仍只启动第 4 步最小产品壳；按生产启动路径 `/api/chat/*`、用户壳之外的 Agent/渠道能力不可用。 | 第 4 步入口只在最小核心上验证；第 6 步后 `BootStage` 已能构造完整核心，但入口未切换。 | `product/entry.py` 按手册 3.3 先装配 `KB_*`/`LANGBOT_DATA_ROOT`/`API__HOST/PORT`，再调用 `langbot.__main__.main()`；`BuildAppStage` 注册同一套 `web_user`。 | 已修；`main.py --profile dev --port 18766` 启动，`/healthz` 200，`/api/chat/sessions` 200，`/admin/`/`/api/v1` 404；证据 `docs/evidence/step-16/entry-start.log`。 |
+| S-314（high） | 切成完整 boot 后产品启动被 14 个可选渠道依赖门禁拦下：anthropic、qq-botpy、nakuru、ollama、pycryptodome 等，非核心功能却阻断整个产品。 | 上游 `bootutils/deps.py` 把可选渠道依赖全部列为启动必需。 | 启动门禁只保留核心运行时依赖；可选渠道缺少依赖时由对应适配器加载时报错，不拖垮主站。 | 已修；完整 boot 入口可启动；真实微信/核心路径不受影响。 |
+| S-315（medium） | 新知识设置 `POST /api/config` 保存数值字段 500，`Object of type function is not JSON serializable`。 | `_int`/`_float` 校验工厂返回的检查函数未被调用，返回函数对象写入配置。 | 数值/浮点校验器改为调用返回的 check；补 `test_knowledge_config_whitelist`。 | 已修；定向 6 passed；非法字段仍 400。 |
+| S-316（medium） | `/static/*` 返回 404，页面样式/脚本加载失败。 | Quart 自带默认静态路由先于后注册的 `/static/<path>` 匹配，默认目录指向空目录。 | 用户壳注册时把 `app.static_folder` 指向 `static_user`，复用默认静态路由；静态响应 no-cache。 | 已修；`/static/ui-v2/shell.css`、`/static/universe/ui.css` 200；UI 巡检无资源 404。 |
+| S-317（medium） | `/writing` 浏览器控制台报 404，缺 `static/cosmos-agent.css`。 | 只复制了 `ui-v2`/universe 资源，漏了旧 writing 页外壳主题。 | 将 `cosmos-agent.css` 纳入 `static_user/`；矩阵巡检 agent 页 console error 归零。 | 已修；2 档矩阵与 5 档全量巡检 console error 0。 |
+| S-318（medium） | 新壳知识概览/设置页截图中侧栏当前项文字不可见、主入口“智能写作”白字浅底。 | 旧 `shell.css` 依赖深色 `.nav-indicator` 给 active 白字；新壳没有该指示器，却继承了 `.nav-item.active` 的白字与 `.primary .nav-label` 的白字。 | 用新壳自身浅色设计覆盖 active/primary 侧栏规则，保留“智能写作”深色主卡；仅改 CSS，不动旧图谱样式。 | 已修；1440/390 截图复核；UI 巡检 PASS。 |
+| S-319（low/test） | 第 16 步冒烟给资料区加测试文本后，`kb_core` 顺手写入 dev 知识根的 `worklib`。 | 资料区默认把归档材料也进“素材与成稿”库。 | 冒烟在 boot 前设置 `WORKLIB_DISABLE=1`，测试仍验资料区往返但不污染只读 dev 知识根。 | 已修；`tools/smoke_step16.py` 不再写 dev worklib；已清理 01:09 冒烟在 dev 知识根留下的 `冒烟资料` 工作库条目、知识页、源文件与向量行。 |
+| S-320（test/medium） | 切到完整 boot 后 `test_gateway_forwards_prefix_to_dev_core` 失败：核心冷启动超过测试 4 秒等待；且 `/healthz` 不再包含 `kb-next` 字段。 | 网关测试按第 2 步最小核心的启动时长与健康口径写死；完整 boot 需要约 9~15 秒，且上游健康口只有 `code/msg/resources`。 | 测试等待放宽到 30 秒；HTTP 控制器 `/healthz` 在保留上游字段的同时追加 `status/service/version/knowledge_ready`，与最小核心/网关/第 20 步看护同一口径。 | 已修；`test_gateway.py` 通过；`kbp.sh` 与网关仍按 `/healthz` 200 判断。 |
+| S-321（high/运维） | `./scripts/kbp.sh up` 在完整 boot 下超时并被判失败：日志显示迁移与启动仍在进行，脚本 10 秒后杀进程。 | 开发启停脚本按最小核心 4~10 秒冷启动写死等待；产品入口已是完整 boot（首次迁移约 15~20 秒）。 | 等待上限从 10 秒提高到 60 秒；`up/status` 成功后用 `/healthz` 200 判定。 | 已修；`kbp.sh up` 返回 pid 且 `/`、`/api/chat/sessions` 均 200，`down` 正常。 |

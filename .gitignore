@@ -17,3 +17,6 @@ __pycache__/
 *.zst
 dist/
 .DS_Store
+
+# UI 巡检全量截图只在本机复现；关键截图放 docs/evidence/step-16/
+docs/shots/

@@ -13,7 +13,7 @@ import subprocess
 import time
 from datetime import datetime
 
-from quart import Quart, Response, jsonify, request
+from quart import Quart, jsonify, request
 
 from .knowledge import KnowledgeService, KnowledgeServiceError
 from .settings import ProductSettings, load_settings
@@ -78,24 +78,6 @@ def create_app(settings: ProductSettings | None = None, *, knowledge=None) -> Qu
             "time": _now(),
             "knowledge_ready": bool(getattr(service, "ready", False)),
         }
-
-    @app.get("/")
-    async def index() -> Response:
-        body = (
-            "<!doctype html>\n"
-            '<html lang="zh-CN"><head><meta charset="utf-8">'
-            "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-            f"<title>{PRODUCT_NAME} · 新核心</title></head><body>"
-            f"<h1>{PRODUCT_NAME}</h1>"
-            f"<p>新核心 {PRODUCT_VERSION} · 开发阶段（{settings.profile}）</p>"
-            "<p>知识检索、问答与统计已同进程接入；用户界面将在第 16 步迁入。</p>"
-            '<p><a href="/api/version">/api/version</a> · '
-            '<a href="/healthz">/healthz</a> · '
-            '<a href="/api/search?q=网络安全等级保护">/api/search</a> · '
-            '<a href="/api/search/stats">/api/search/stats</a></p>'
-            "</body></html>"
-        )
-        return Response(body, mimetype="text/html")
 
     @app.get("/healthz")
     async def healthz():
@@ -361,6 +343,10 @@ def create_app(settings: ProductSettings | None = None, *, knowledge=None) -> Qu
         close = getattr(service, "aclose", None)
         if callable(close):
             await close()
+
+    from .web_user import register_user_shell
+
+    register_user_shell(app, settings=settings)
 
     @app.errorhandler(404)
     async def not_found(error):

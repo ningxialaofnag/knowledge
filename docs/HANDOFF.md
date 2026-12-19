@@ -1,50 +1,51 @@
 # 知识中枢 · kb-next 交接单
 
-更新时间：**2026-12-20 01:05**（产品版本 0.1.0-dev.1；第 15 步通过；独立复核 pass；标签 `handoff-lead-20261220-0105`）
+更新时间：**2026-12-20 01:30**（产品版本 0.1.0-dev.1；第 16 步施工完成，待独立复核；标签提交后补）
 
 ## 当前状态
 
-- **用户 2026-12-20 变更（优先）**：旧智能体整体停用；**不做旧微信 `token.json` 登录态迁移/映射**；新版本升级后重新扫码登录。旧 Node 通道只保留“是否仍在轮询”的健康探测，用于阻止同账号双轮询；切换时停用，**不再作为回退**。旧会话/资料第 14 步只读导入不受影响。
-- **第 15 步（微信渠道接入）代码完成**：产品层扫码登录、入站白名单、同一 iLink 账号单轮询者、适配器文件/图片收发与失败降级、token 过期重登。旧 token 迁移入口不存在（`migrate_legacy.py` 仅有 `models/sessions/materials`；产品 API 无 `import-legacy`）。
-- **扫码登录**：`POST /api/product/settings/channels/wechat/qr` 启动，`GET .../wechat/qr/<session_id>` 轮询，`POST .../cancel` 取消。扫码确认后服务端把 token/baseUrl/accountId 写入 LangBot bot，客户端响应不回显 token；登录结果新增 `ilink_user_id`，作为产品白名单 owner 种子。
-- **单轮询者**：同 iLink 账号已有 enabled Bot 或旧 Node 桥仍轮询（健康口同 accountId）时，启用/改配置返回 409 `poller_conflict`；扫码已成功但冲突时先保存为停用。已启用 Bot 自身持有的 flock 不再误判为冲突：改名/换 token/重新扫码不会把本无其他轮询者的 Bot 停用。
-- **白名单**：空名单拒绝、未命中拒绝、群聊默认拒绝、读取失败 fail-closed；完整路由 Workflow v3 在 `ensure`/Agent/模型前执行 `product.inbound.gate`，未授权只回提示、不建会话、不调模型。适配器在下载 CDN 媒体前做无审计预检，未授权不触发下载；正式门禁仍负责审计与放行。
-- **适配器**：`openclaw_weixin` 入站文本/图片/文件下载与 MIME/大小检查，下载失败或超 10MB 明确降级；出站 File 与失败提示；token 过期重登；单轮询 flock。异常日志统一脱敏（含 JSON `bot_token` 形式）。
-- **验证（2026-12-20 00:56）**：定向 `tests/product/test_step15_channels.py + test_wechat_file.py` **43 passed**；`tools/smoke_channel.py --json` **31/31**；`./scripts/check.sh` EXIT=0 = **705 passed + 54 passed**。证据见 `docs/evidence/step-15/`。
-- **独立复核**：`step15-verifier` 首轮对 `cfc1a33` 给出 needs_revision（4 medium + lows）；`ce81468` 修复 F1–F4/F7、`ec1eda2` 关闭未授权下载、`78cd4f2` 修复 F9 自身轮询锁误伤并加固日志；最终对 `c115b39`（代码 HEAD `78cd4f2`）给出 **pass**（0 blocker/high/medium，3 项非阻塞低风险见 `review.md`）。
-- **旧系统**：`rag-stack` 0.0.109 仍运行，工作区未改；8765 `/api/health status=ok`、8767 旧通道 `ok=true`。旧 Node 桥仍在轮询，**真实微信扫码/收发要等切换窗口**；本步未停旧智能体、未打 fpk、未推镜像。
+- **用户变更（优先）**：旧智能体整体停用；**不做旧微信 `token.json` 登录态迁移**，新版重新扫码；文件管理（第三步）按用户要求暂缓；知识图谱保持深色、只迁移数据接入，不做样式改版。
+- **第 16 步用户壳落地**：Quart 产品壳提供智能写作、知识概览、语义检索、只读文档库、知识页读数、深色知识星图、评估优化（基础口径）、系统设置五个知识节；旧 `/agent` 302 到 `/writing`；`/admin/`、`/api/v1`、`/mcp`、`/api/im/*`、`/api/update/*` 继续 404。
+- **用户壳包**：新增 `src/langbot/pkg/product/web_user/`（shell/knowledge/graph/materials 路由 + prefix/template 工具）。模板与静态资源在 `src/langbot/templates_user/`、`src/langbot/static_user/`；星图复用旧 `universe` 深色页，写作页复用旧 `agent.html` 并移除技能导入入口。
+- **产品入口（手册 3.3）**：`main.py` 先装配 `KB_*`/`LANGBOT_DATA_ROOT`/`API__HOST/PORT`，再调用 `langbot.__main__.main()`；完整 boot 在 `BuildAppStage` 注册同一套用户壳。开发启动门禁只检查核心运行时依赖（可选渠道依赖不拖垮主站）。
+- **知识能力**：`KnowledgeService` 新增 `overview()`/`inventory()`/`kpages()`/`graph()`，用户壳检索/问答/文档/知识页/主题/图谱统计走同一线程池；不启 8766、不调用 MCP、无 HTTP 自调用。
+- **设置知识节**：`product/knowledge_settings.py` 读写 `data/config/system.json` 里的知识侧白名单字段；拒绝 `ai.model`、模型密钥等智能体字段；模型/渠道/流程/扩展六节留到第 17/18 步。
+- **路由地图**：`docs/ROUTE-MAP.md` 覆盖旧站 197 个路径+方法行，逐条写明保留/替换/删除/迁入设置/暂缓；`docs/legacy-routes.json` 是机器清单，`scripts/map_routes.py` 可重建。**71 条暂缓**（文件管理第三步、目录同步、外部采集、旧对话同步、运行环境、旧知识管理页等），不是隐藏 404。
+- **旧系统**：`rag-stack` 0.0.109 仍运行，未改业务代码/数据/服务；8765/8767 仍在；生产入口切换、飞牛桌面另机验收、关直连 8765、停旧智能体/旧桥归第 20 步用户确认。未打 fpk、未推镜像。
 
-## 本步交付（第 15 步）
+## 本步验证（施工自测）
+
+- `tools/smoke_step16.py`：真实 LangBot boot + Quart test client，**33/33 checks pass**（见 `docs/evidence/step-16/smoke.json`）。
+- 定向 `tests/product/test_step16_user_shell.py` 等 **40 passed**；用户壳单测覆盖首页/写作页/旧 agent 302/知识接口/资料区/技能只读/知识参数白名单/前缀改写/静态资源。
+- `./scripts/check.sh` EXIT=0：**711 passed + 54 passed**（完整 boot 入口、用户壳、知识页/评估与 gateway 适配后最终重跑；`docs/evidence/step-16/check.txt`）。
+- UI 巡检：`matrix.py` 与 `audit.py` 覆盖 320/390/768/1024/1440 × 12 个页面，**各 60 项 `FAIL: 0`**；有模型路径的 dev 服务下搜索 `503` 已排除（首次巡检仅因未设 `KB_ONNX_MODEL`）；矩阵/审计日志与 10 张关键截图在 `docs/evidence/step-16/`。
+- 产品入口真实启动：`main.py --profile dev --port 18766`，`/healthz` 200、`/`、`/writing`、`/api/chat/sessions` 200；`/admin/`、`/api/v1` 404。`./scripts/kbp.sh up` 启动成功、`/`/`/api/chat/sessions` 200、`down` 正常。
+- 网关：`tests/product/test_gateway.py` 通过，验证 Unix socket → 127.0.0.1、`/app/trim.knowledgehub` 前缀转发与 `/admin` 404；飞牛桌面另机验收仍在第 20 步。
+
+## 本步交付
 
 | 项 | 结果 |
 |---|---|
-| 扫码登录 | `product/channels.py` 的 `start_wechat_qr`/`poll_wechat_qr`/`cancel_wechat_qr`；`settings/channels_api.py` 三个路由；token 只在服务端，响应无回声。 |
-| 白名单 | `inbound_allowlist_json`；`gate_decision`/`inbound_gate`/`precheck_inbound`；路由 Workflow v3 首节点门禁；审计 `channels/inbound-audit.jsonl`。 |
-| 单轮询者 | DB enabled Bot 查重、旧桥健康口探测、账号 flock；仅“停→启”或 account_id 变化时探测 flock，避免目标自身误伤。 |
-| 适配器 | `openclaw_weixin.py` 入站图片/文件/语音下载、出站 File、失败提示、token 过期重登、单轮询锁、日志脱敏、下载前预检。 |
-| 登录结果 | `openclaw_weixin_api/types.py` `LoginResult.user_id`；`client.py` 从 `ilink_user_id` 填充；`credential_setup.py` 存入扫码会话。 |
-| 操作/文档 | 注册 `product.inbound.gate` 操作与 `OPERATION_DOCS`；施工计划 v1.7；开发手册 2026-12-20 渠道变更加注。 |
-| 测试/证据 | `tests/product/test_step15_channels.py`、`test_wechat_file.py`、`tools/smoke_channel.py`、`docs/evidence/step-15/`。 |
+| 用户壳 | `web_user/routes_shell.py`、`routes_knowledge.py`、`routes_graph.py`、`routes_materials.py`；`templates_user/main.html`、`agent.html`；`static_user/**` |
+| 产品入口 | `product/entry.py` 调完整 LangBot boot；`core/stages/build_app.py` 注册用户壳；`core/bootutils/deps.py` 只门禁核心依赖 |
+| 知识设置 | `product/knowledge_settings.py`；`/api/config` GET/POST；`/api/settings/status` |
+| 知识服务 | `KnowledgeService.overview()/inventory()/kpages()/graph()`；`routes_knowledge.py` 检索/问答/文档/知识页/主题/评估 |
+| 星图 | 旧 `universe` 静态页 + `nebula_data`/`nebula_tree`/`nebula_layout` 适配 `kb_core`；`/api/nebula*` |
+| 写作页 | `/writing`（旧 `/agent` 302）；旧 `agent.html` 去掉技能导入；资料区兼容 `/api/agent/materials*` |
+| 路由地图 | `docs/ROUTE-MAP.md`（197 行）、`docs/legacy-routes.json`、`scripts/map_routes.py` |
+| 测试/巡检 | `tests/product/test_step16_user_shell.py`、`tools/smoke_step16.py`、`tools/ui/{matrix,audit}.py`、`docs/evidence/step-16/` |
+| 缺陷台账 | S-313–S-321（入口、依赖门禁、静态、配置校验、写作页资源、侧栏样式、冒烟污染、网关/启停等待） |
 
-## 本步实测修掉的缺陷
+## 已知 / 偏差（不藏）
 
-- **S-304**（复核 F1）：QR 调试日志打印原始响应可带 `bot_token`；改为只记 status+token 是否存在，适配器异常日志统一脱敏并移除 traceback。
-- **S-305**（复核 F2）：入站审计读改写并发可能丢行/共用临时文件；加 `_audit_lock` 并改用 pid/线程唯一临时文件。
-- **S-306**（复核 F3）：扫码成功但旧桥冲突时，已启用 Bot 实际未停用；`enable=False` 现在真正写 `enable=False`。
-- **S-307**（复核 F4）：已启用 Bot 改配置可绕过单轮询检查；`update_channel` 持锁并按最终 config+enable 检查。
-- **S-308**（复核 F5）：初版提交信息写 42/42（实际 31/31）且声称删除了基线不存在的迁移入口；在 `ce81468` 提交信息中更正。
-- **S-309**（复核 F6）：HANDOFF/手册仍写旧 token 映射与回退；本文件已重写，手册表行改为“不导入、重新扫码”。
-- **S-310**（复核 F7）：`SOURCES` 缺 `dingtalk`，钉钉放行后会卡在 ensure；已补。
-- **S-311**（复核 F8）：未授权发送者仍触发适配器 CDN 下载；新增下载前预检（无审计、正式门禁不替代）。
-- **S-312**（复核 F9）：已启用 Bot 自身 flock 被当冲突，改名/换 token/重扫失败甚至被停用；仅停→启或换账号时探测 flock，补自身持锁回归测试。另补 JSON 形式令牌脱敏。
-
-## 当前已知 / 偏差
-
-- **真实微信扫码、真实文本/图片/文件收发、真实 token 过期重登**未做：旧 Node 桥仍在轮询同一账号，须用户约定的切换窗口先停旧智能体/旧桥，再扫码；不得双跑。模拟扫码由 `tools/smoke_channel.py` 的 `FakeCredentialSetup` 提供，不能替代真实 iLink。
-- 渠道设置页二维码 UI 属第 17A 步；本步做到 API。QQ/企微/钉钉/飞书适配器保留但未配置、未验证，不在验收单写“可用”。
-- 旧会话/资料只读导入保留；旧智能体停用是切换动作，本步未执行。真实生产迁移、入口切换、fpk、镜像均未做；旧知识维护 worker 继续由旧 cron 运行。
-- 用户壳 `main.py` 仍是第 4 步最小开发核心；页面（`/agent`、资料区、设置六节、`/writing`）与飞牛入口按 WBS 在第 16/17 步接线并经另机验收。
+- **文件管理第三步**：按用户要求暂缓；文档库只读，上传/目录树/新建改名移动删除/查重/入库触发未迁入（见 `ROUTE-MAP` 中“暂缓”逐条）。
+- **其他暂缓**：目录同步、外部采集、旧对话记录同步、运行环境页、完整评估器与图谱节点详情未迁入；本步只做用户壳核心与基础评估口径，不冒充完整知识管理后台。
+- **飞牛入口**：本步验证了网关代码与前缀改写；实际从另一台电脑经飞牛桌面访问、关直连 8765、systemd/网关生产单元按计划在用户确认后的第 20 步执行。
+- **第 17 步**：智能体六节（模型/对话助手/渠道/流程与角色/插件与 Skill/权限与出站）尚未接；旧模型/技能写/手机配对入口已移除。
+- **真实微信扫码与收发**：仍在第 20 步切换窗口。
+- **检索模型路径**：本步不会复制/生成向量模型；真实检索需要 `KB_ONNX_MODEL` / `KB_MODEL_PATH` 指向只读模型文件（当前在旧仓库 `rag-stack/models/` 下）。未设置时 `/api/search` 会诚实返回 503（UI 巡检会报 console error），设置后 200；生产切换时在部署配置里补齐。
+- **独立复核**：第 16 步尚未给出独立复核结论（本交接单不声称 pass）。
 
 ## 下一步
 
-进入 **第 16 步：用户壳迁 Quart、路由逐条去向、`/writing` 与飞牛入口**。真实微信扫码切换窗口并入第 20 步（需用户确认）；在此之前不停旧智能体。第 15 步非阻塞低风险项见 `docs/evidence/step-15/review.md`，群聊/锁身份等留待第 17A/19 步统一收口。
+等独立复核；通过后进入 **第 17 步：管理端/系统设置六节（17A/17B）**。复核若指出缺口，先按第 16 步范围修复，不在第 17 步偷偷补。

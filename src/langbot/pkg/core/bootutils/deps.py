@@ -2,21 +2,19 @@ import importlib.util
 
 # Check dependencies to prevent users from not installing
 # Left is the import name, right is the dependency name
+# 产品只要求核心运行时；QQ/飞书/钉钉/Telegram/Slack 等可选渠道的依赖不在启动门禁内。
+# 渠道配置后若缺少对应依赖，会由该适配器在加载时明确报错，而不是拖垮整个产品启动。
 required_deps = {
     'requests': 'requests',
     'openai': 'openai',
-    'anthropic': 'anthropic',
     'colorlog': 'colorlog',
     'aiocqhttp': 'aiocqhttp',
-    'botpy': 'qq-botpy-rc',
     'PIL': 'pillow',
-    'nakuru': 'nakuru-project-idk',
     'tiktoken': 'tiktoken',
     'yaml': 'pyyaml',
     'aiohttp': 'aiohttp',
     'psutil': 'psutil',
     'async_lru': 'async-lru',
-    'ollama': 'ollama',
     'quart': 'quart',
     'quart_cors': 'quart-cors',
     'sqlalchemy': 'sqlalchemy[asyncio]',
@@ -25,19 +23,9 @@ required_deps = {
     'aioshutil': 'aioshutil',
     'argon2': 'argon2-cffi',
     'jwt': 'pyjwt',
-    'Crypto': 'pycryptodome',
-    'lark_oapi': 'lark-oapi',
-    'discord': 'discord.py',
     'cryptography': 'cryptography',
-    'gewechat_client': 'gewechat-client',
-    'dingtalk_stream': 'dingtalk_stream',
-    'dashscope': 'dashscope',
-    'telegram': 'python-telegram-bot',
     'certifi': 'certifi',
     'sqlmodel': 'sqlmodel',
-    'telegramify_markdown': 'telegramify-markdown',
-    'slack_sdk': 'slack_sdk',
-    'asyncpg': 'asyncpg',
     'litellm': 'litellm',
     'xxhash': 'xxhash',
 }

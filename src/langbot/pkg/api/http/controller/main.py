@@ -159,10 +159,26 @@ class HTTPController:
                 'get_runtime_resource_stats',
                 None,
             )
-            return {
+            payload = {
                 'code': 0,
                 'msg': 'ok',
                 'resources': (get_resource_stats() if callable(get_resource_stats) else {}),
             }
+            # 产品入口与最小核心保持同一健康口径（scripts/kbp.sh、网关与第 20 步
+            # 的看护都以 /healthz 为入口）；上游字段保留，只追加产品字段。
+            try:
+                from ....product.version import PRODUCT_VERSION
+
+                payload.update(
+                    {
+                        'status': 'ok',
+                        'service': 'kb-next',
+                        'version': PRODUCT_VERSION,
+                        'knowledge_ready': bool(getattr(getattr(self.ap, 'kb', None), 'ready', False)),
+                    }
+                )
+            except Exception:  # noqa: BLE001 - 健康口不因字段补充失败而不可用
+                pass
+            return payload
 
         self._routes_registered = True

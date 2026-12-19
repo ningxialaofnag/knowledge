@@ -268,6 +268,54 @@ class KnowledgeService:
     async def stats(self) -> dict:
         return await self._run(self._stats_sync)
 
+    # ------------------------------------------------------------------ 用户壳概览
+    def _inventory_sync(self, force: bool) -> dict:
+        mods = self._require_modules()
+        return mods["stats"].inventory(force=force)
+
+    async def inventory(self, *, force: bool = False) -> dict:
+        """扫描文档目录并归类入库状态（只读、无模型调用）。"""
+        return await self._run(self._inventory_sync, force)
+
+    def _kpages_sync(self) -> list[dict]:
+        mods = self._require_modules()
+        return mods["stats"].load_kpages()
+
+    async def kpages(self) -> list[dict]:
+        return await self._run(self._kpages_sync)
+
+    def _overview_sync(self) -> dict:
+        mods = self._require_modules()
+        stats_mod = mods["stats"]
+        inv = stats_mod.inventory()
+        vector = stats_mod.vector_stats()
+        graph = stats_mod.graph_stats()
+        pages = stats_mod.load_kpages()
+        return {
+            'docs': int(inv.get('total') or 0),
+            'workdocs': int(inv.get('total') or 0),
+            'chunks': int(vector.get('chunks') or 0),
+            'index_sources': int(vector.get('sources') or 0),
+            'nodes': int(graph.get('nodes') or 0),
+            'edges': int(graph.get('edges') or 0),
+            'kpages': len(pages),
+            'counts': inv.get('counts') or {},
+            'graph': graph,
+            'vector': vector,
+        }
+
+    async def overview(self) -> dict:
+        """用户壳概览：文档/知识块/图谱/知识页/入库状态一次取齐。"""
+        return await self._run(self._overview_sync)
+
+    def _graph_sync(self) -> dict:
+        from kb_core.knowledge import wiki_compiler
+
+        return wiki_compiler.load_graph() or {'nodes': {}, 'edges': []}
+
+    async def graph(self) -> dict:
+        return await self._run(self._graph_sync)
+
 
 def build_knowledge_service(
     settings: ProductSettings | None = None,

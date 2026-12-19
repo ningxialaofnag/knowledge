@@ -8,17 +8,20 @@
 | 上游 | LangBot v4.12.3，commit `df40f3d9e209f8bd3f2ad08bc26d296103fa6da8` |
 | 运行时 | uv 托管 Python 3.12.16 |
 | 开发端口 | `127.0.0.1:18765` |
-| 当前阶段 | 第 3 步：纯知识内核 `kb_core` 已抽离（V3 通过）；`/api/product/status` 仍报 `step-2-minimal-core`，第 4 步接入同进程知识服务 |
+| 当前阶段 | 第 16 步：用户壳、`/writing`、深色知识星图与知识设置已落地（待独立复核）；文件管理第三步暂缓 |
 
 ## 当前能做什么
 
-- `GET /healthz`、`GET /health`、`GET /api/health`：存活与版本。
-- `GET /api/version`、`GET /api/about`：产品版本、MIT 许可与 LangBot 署名。
-- `GET /api/product/status`：当前阶段与能力开关（知识/Agent/写作/渠道此时均为 `false`）。
-- `GET /`：最小占位页（用户壳在第 16 步迁入）。
-- `/admin`、`/admin/`、旧 `/api/v1/*`、`/mcp` 一律 404；本 fork 不挂 LangBot React 管理端。
-- `gateway/kb_gateway.py` 已从旧仓库迁入（Unix socket → 127.0.0.1:`PRODUCT_PORT`，默认 8765；开发用 18765）。生产系统单元在第 20 步落盘，本步未安装/未启动网关服务。
-- `src/kb_core/`：检索/问答/统计/写作门禁/资料/26 个内置工具，纯 Python 内核；不 import Flask/Quart/LangBot，不读旧 `models.json`，模型调用只走 `kb_core.model_port`。当前尚未接到产品的 HTTP/Agent 入口（第 4/5/6 步接入）。
+- `GET /`：产品用户壳。智能写作、知识概览、语义检索、只读文档库、深色知识星图、知识设置。
+- `GET /writing`：智能写作（旧 `/agent` 302 到这里）；会话、资料区、附件、流式写作与产物下载。
+- `src/kb_core/`：检索/问答/统计/写作门禁/资料/26 个内置工具，纯 Python 内核；同进程接入，模型调用只走 `kb_core.model_port`。
+- `GET /api/knowledge/*`、`/api/search`、`/api/chat/*`、`/api/agent/materials*`、`/api/nebula*`：用户壳所需知识、对话、资料与星图接口；`/api/config` 只读写知识侧白名单字段。
+- `/admin`、`/admin/`、旧 `/api/v1/*`、`/mcp`、`/api/im/*`、`/api/update/*` 一律 404；本 fork 不挂 LangBot React 管理端。
+- `src/langbot/pkg/product/web_user/`：第 16 步迁移的 Quart 用户壳（模板/静态资源在 `templates_user/`、`static_user/`）；旧 `main.html` 的页面结构、浅色外壳与深色星图样式保留。
+- `main.py`：按手册 3.3 先装配 `KB_*`/`LANGBOT_DATA_ROOT`/`API__HOST/PORT`，再进入完整 `langbot.__main__.main()`；用户壳、产品 API、渠道与 Agent 同进程。
+- `gateway/kb_gateway.py`：飞牛入口 Unix socket 网关（第 20 步切生产）。
+- 文件管理（第三步）按用户要求暂缓；旧站 197 条路由去向见 `docs/ROUTE-MAP.md`。
+- 开发检索需要向量模型：`scripts/kbp.sh` 默认指向旧仓库只读模型目录；生产由部署配置显式给出 `KB_MODEL_PATH`/`KB_ONNX_MODEL`，缺失时 `/api/search` 如实返回 503。
 
 已导入 LangBot 源、SDK、LocalAgent 0.2.22 与许可证；第 0 步 V0A 原型、测试和证据已迁入。`kb_core` 已在第 3 步抽离，原生 Runner 收编在第 6 步。
 
@@ -50,13 +53,13 @@ uv run --frozen python tools/smoke_native_core.py --no-plugin-runtime \
 
 ```text
 src/langbot/                  LangBot v4.12.3 自有分支（裁剪/接入逐步进行）
-  pkg/product/                产品胶水；当前为最小开发核心
+  pkg/product/                产品胶水：知识服务、对话/写作、渠道、设置与用户壳
   pkg/agent/native/localagent LocalAgent 0.2.22 源码副本
 sdk/                          LangBot Plugin SDK 0.7.36
 src/kb_core/                  第 3 步抽离的纯知识内核（68 个 py，26 个工具）
 src/native_probe/             第 0 步 V0A 原型适配（第 6 步收编）
 gateway/kb_gateway.py         飞牛入口 Unix socket 网关（第 20 步切生产）
-main.py                       产品入口（第 6 步前先起最小核心）
+main.py                       产品入口（完整 LangBot boot + 产品用户壳）
 builtin/                      第 9 步迁入 11 Skill / 8 模板 / 规则 / 写 profile
 tests/{product,native_agent,kb_core,legacy}  当前验收
 docs/                         施工计划、UPSTREAM、许可/品牌清单、证据
@@ -67,6 +70,8 @@ tools/                        V0A 冒烟、上游品牌/外链与第三方包扫
 ## 边界
 
 - 不在本仓库写旧 `rag-stack/data`；本仓库不包含 `web/`（LangBot React 管理端）。
+- 用户壳：`/`、`/writing`（智能写作）、知识概览、语义检索、只读文档库、深色知识星图、知识设置；`/agent` 302 到 `/writing`。
+- 文件管理（第三步）按用户要求暂缓；本步文档库只读。旧管理入口与页面去向见 `docs/ROUTE-MAP.md`。
 - 开发/验收写操作只进 `kb-next-dev` 根（`../kb-next-dev`）；生产 profile 在第 19/20 步前不启用。
 - 未过当前步骤门禁，不进入下一步；证据写 `docs/evidence/step-<n>/`。
 - 规范与硬规矩见 `AGENTS.md`；当前施工控制文件见 `docs/施工计划-第二步智能体改版.md`。

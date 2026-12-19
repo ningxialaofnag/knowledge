@@ -108,7 +108,8 @@ async def test_gateway_forwards_prefix_to_dev_core(tmp_path: Path) -> None:
         start_new_session=True,
     )
     try:
-        for _ in range(80):
+        # 第 16 步起 main.py 走完整 LangBot boot（冷启动约 9~15s），不再是 4 秒级最小壳。
+        for _ in range(600):
             try:
                 status, _body = await _http_get(port, "/healthz")
                 if status == 200:

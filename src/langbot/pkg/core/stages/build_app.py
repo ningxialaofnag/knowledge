@@ -394,6 +394,11 @@ class BuildAppStage(stage.BootingStage):
         register_product_channel_routes(http_ctrl.quart_app, ap)
         lap('product_settings')
 
+        from ...product.web_user import register_user_shell
+
+        register_user_shell(http_ctrl.quart_app, ap)
+        lap('product_user_shell')
+
         ctrl = controller.Controller(ap)
         ap.ctrl = ctrl
         lap('finalize')
