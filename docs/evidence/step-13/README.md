@@ -23,11 +23,11 @@ cd /vol2/@appdata/trim.knowledgehub/kb-next
 
 ## 结果（最终冻结）
 
-- `smoke_step13.py`：**29/29 全 true**（`smoke.json`）；真实 `deepseek-v4-flash`
-  调用非空、约 **0.97s**；临时库迁移 **2 次幂等**，provider/model UUID 与投影
-  哈希一致，默认模型未被二次迁移改回。
-- 专项：`test_step13_models.py` **8 passed**；与 12B 回归合计 **16 passed**。
-- 全量：`./scripts/check.sh` EXIT=0 = **642 passed + 53 passed**；`check_no_flask`
+- `smoke_step13.py`：**37/37 全 true**（`smoke.json`）；真实 `deepseek-v4-flash`
+  调用非空；临时库迁移 **2 次幂等**，provider/model UUID 与投影哈希一致，默认
+  模型未被二次迁移改回；`--json` 的 stdout 已是纯 JSON（smoke 严格 `json.loads`）。
+- 专项：`test_step13_models.py` **13 passed**；与 12B 回归合计 **21 passed**。
+- 全量：`./scripts/check.sh` EXIT=0 = **647 passed + 53 passed**；`check_no_flask`
   69 文件、`check_no_cloud` 1159 文件通过。
 - 模型状态：`knowledgehub-deepseek` + `deepseek-v4-flash`=工作区默认；
   provider 密钥在 `model_providers.api_keys` 中以 `wsec:v1:` Fernet 密文存储
@@ -43,8 +43,9 @@ cd /vol2/@appdata/trim.knowledgehub/kb-next
   不变）；`role_progress` 带角色模型 UUID。
 - 旧 worker 投影：`models.json` 默认 `deepseek-v4-flash`、`system.ai.model`
   一致、`apiKeyEnc` 可被旧方案解密且与产品 provider 明文相同；4 个投影哈希/
-  默认模型已在 `product_schema_meta`。模型/provider 写入后由服务钩子自动重投影；
-  手工改投影会被下一次写入覆盖；空模型拒绝覆盖。
+  默认模型已在 `product_schema_meta`。模型/provider 写入后由服务钩子自动重投影
+  （smoke 用临时模型改默认后核对 `system.ai.model`，再删除并恢复）；手工改投影会
+  被下一次写入覆盖；空模型/解密失败拒绝覆盖。
 - 无云网关：`space.disable_models_service=true`、`space_service=None`、无
   space/cloud provider。
 
@@ -65,10 +66,14 @@ cd /vol2/@appdata/trim.knowledgehub/kb-next
 
 - 产品壳 `main.py` 仍是第 4 步最小核心；模型设置 **页面** 与系统设置六节接线按
   WBS 在第 17A 步做，本步交付其后端 API 与真实 core boot 证据。
+- 通用管道（非 Web debug）空 Agent 模型选择器也已补工作区默认兜底
+  （`pipeline/preproc/preproc.py`），避免第 15 步渠道/流水线接入时断链。
 - 生产 `rag-stack` 的旧 worker 投影尚未真实切换；本步在临时副本验证命令与幂等，
   实际生产迁移按第 20 步切换窗口执行（需用户确认）。
 - 旧知识维护 worker 继续由旧 cron 运行（手册 10.0 范围边界）。
 
 ## 独立复核
 
-见 `docs/evidence/step-13/review.md`（待复核时更新）。
+`step13-verifier` 对施工快照 e762a2d 只读复核 **verdict=pass**（无 blocker/high/
+medium，7 项 low）；7 项 low 已在 c259d96 收尾关闭；复核又提示 2 项非阻塞残余 low，
+已在 b30f818 关闭；最终 pass，见 `docs/evidence/step-13/review.md`。

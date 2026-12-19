@@ -180,3 +180,19 @@
 | S-280 | `kb_core` 的同步 `model_port` 没有产品注入，`qa`/`doc_long_write` 等同步调用没有可用模型桥；旧 `extra.thinking` 也没有映射到 LangBot 推理档位。 | 第 13 步前只有 `ScriptedPort` 测试替身；知识线程池与 Agent 事件循环之间缺同步桥。 | 新增 `LangBotModelBridge`：工作线程用 `asyncio.run_coroutine_threadsafe` 回到 LangBot 循环；model_ref 支持空（工作区默认）、UUID、模型名、provider 别名；`thinking`/`reasoning_config` 映射推理档位，不可映射告警并按默认；单次调用超时 + 重试；在 `BuildAppStage` 注入 `kb_core.model_port`。 | 已修；真实 `deepseek-v4-flash` 经 `kb_core.model_port.chat` 返回非空（约 0.97s）；超时、重试、映射单测 8 项通过。 |
 
 **第 13 步验证：** `smoke_step13.py` 29/29；`tests/product/test_step13_models.py` 8 passed；全量 `check.sh` 642+53 passed；真实 DeepSeek 调用成功，未配置云网关。
+
+### 第 13 步独立复核（7 项 low，已关闭）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-281 | 迁移遇到已存在同名 provider 时无条件报告 `key_set:true`；旧配置模型按 `models[0]` 取，未优先合同模型。 | 写迁移时按“已建即成功”，未校验 provider 密钥/地址；模型只取列表首项。 | 已有 provider 校验 requester/base_url/可解密密钥，缺失则补写、可 `--force-key`；输出 `key_set`/`key_matches_legacy`；模型优先 `deepseek-v4-flash`。 | 已修；smoke `migration_key_set_and_matches` 通过；单测 `test_migration_prefers_contract_model_over_old_order`。 |
+| S-282 | 写作本次统一模型覆盖会丢掉角色原有 fallback/reasoning；`writing.run` 把请求 `model_uuid` 也当写作覆盖；webchat 对写作请求也写会话模型。 | `_set_role_models` 用 `{primary, fallbacks: [], reasoning: {}}` 重建；run 有 `or request.get('model_uuid')`；会话模型写入未按路由分支。 | 覆盖只改 primary，保留并去重 fallback、保留 reasoning；run 只认 `writing_model_uuid`；webchat 仅 `route.kind == 'chat'` 写会话模型。 | 已修；单测 `test_writing_run_ignores_chat_model_uuid`、`test_writing_request_does_not_apply_chat_session_model`、`test_writing_role_model_override_is_request_scoped`。 |
+| S-283 | 通用 pipeline 路径遇到空 Agent 模型选择器直接 `_resolve_llm_model('')`，无工作区默认兜底（Web debug 已有）。 | 默认兜底只在 `AgentService.debug_agent`，管道预处理未覆盖。 | `preproc._effective_primary_uuid` 在空/`__none__` 时取工作区默认；不覆盖显式模型。 | 已修；单测 `test_pipeline_empty_agent_falls_back_to_workspace_default`。 |
+| S-284 | `LLMModelService.get_llm_model(include_secret=True)` 返回的 `provider.api_keys` 仍是 `wsec:v1:` 密文，与 provider 服务语义不一致。 | 模型服务在嵌入 provider 时未解密。 | 模型 get 与 model list 的 `include_secret=True` 分支解密 provider 密钥；非 secret 分支继续脱敏。 | 已修；smoke `model_service_secret_read_decrypts` 通过。 |
+| S-285 | `migrate_legacy.py --json` 的 stdout 混有 LangBot 启动日志，自动化无法直接解析。 | 上游 logging 写 stdout，与 CLI JSON 输出共用流。 | JSON 模式启动/执行期间把 sys.stdout 指向 stderr，结束后恢复并只向原 stdout 打 JSON。 | 已修；smoke 已改为严格 `json.loads(stdout)` 并解析成功。 |
+| S-286 | 复核指出自动测试缺“服务写入自动重投影、`/api/chat/models` HTTP、空 Agent 默认兜底、Agent 覆盖保留 fallback”。 | 第 13 步首版测试偏重直接服务/单元，未覆盖部分端到端路径。 | smoke 扩到 37 项（钩子重投影+恢复、provider/model API 创建、`/api/chat/models` GET/POST、空 Agent 默认、include_secret 解密）；`test_step13_models.py` 扩到 13 项（含上述覆盖口径单测）。 | 已修；`smoke_step13` 37/37；定向测试 21 passed；全量 647+53 passed。 |
+
+| S-287 | 复核修复后仍发现 embedding/rerank/asr/tts 单条 `get_xxx_model(include_secret=True)` 返回密文 provider 密钥（LLM 已解密），语义不一致。 | 首轮只给 LLM 单条/列表补了解密，其他模型类型沿用旧嵌入逻辑。 | 四类模型 get 的 include_secret 分支统一调用 `decrypt_keys`。 | 已修（b30f818）；与 LLM 同模式；全量检查 647+53 passed。 |
+| S-288 | 迁移非 JSON 输出固定“key已设置”，不显示与旧配置是否一致；`smoke_step13 --json` stdout 仍混启动日志。 | 人类输出沿用固定文案；smoke 未重定向日志。 | 迁移输出“与旧配置一致/已设置但与旧配置不同”，不同时 stderr 告警并提示 `--force-key`；smoke JSON 模式日志转 stderr、stdout 纯 JSON。 | 已修（b30f818）；smoke `--json` stdout 可严格 `json.loads`，37/37；check 647+53。 |
+
+**第 13 步独立复核结论：pass**（e762a2d，无 blocker/high/medium；7 项 low 已在 c259d96 关闭；复核残余 2 项 low 已在 b30f818 关闭）。见 `docs/evidence/step-13/review.md`。

@@ -1,9 +1,10 @@
 {
-  "time": "2026-12-19 23:10:28",
+  "time": "2026-12-19 23:31:37",
   "pass": true,
   "checks": {
     "migration_first_created": true,
     "migration_idempotent": true,
+    "migration_key_set_and_matches": true,
     "workspace_default_imported": true,
     "imported_provider_present": true,
     "imported_model_present": true,
@@ -14,12 +15,18 @@
     "projection_hash_recorded": true,
     "projection_key_matches": true,
     "provider_key_encrypted_at_rest": true,
+    "model_service_secret_read_decrypts": true,
     "api_provider_list_redacted": true,
     "api_model_list_default": true,
     "api_default_put": true,
+    "model_write_triggers_projection": true,
+    "projection_default_restored": true,
     "model_port_injected": true,
     "real_model_call": true,
+    "api_provider_create": true,
+    "api_model_create": true,
     "session_model_stored": true,
+    "chat_models_http": true,
     "session_chat_completed": true,
     "session_used_selected_model": true,
     "session_switch_kept_default": true,
@@ -27,6 +34,7 @@
     "session_switch_kept_writing": true,
     "fallback_model_succeeded": true,
     "fallback_used_primary_then_fallback": true,
+    "empty_agent_uses_workspace_default": true,
     "roles_ab_distinct": true,
     "normal_run_keeps_role_models": true,
     "writing_override_scoped": true,
@@ -36,17 +44,19 @@
     "first": {
       "ok": true,
       "provider": {
-        "uuid": "0648b3b1-1ac8-4f8e-8dcf-97ea730049d6",
+        "uuid": "0ad87a56-7219-4ad8-bccd-3ad076fa735a",
         "name": "knowledgehub-deepseek",
         "created": true,
-        "key_set": true
+        "updated": false,
+        "key_set": true,
+        "key_matches_legacy": true
       },
       "model": {
-        "uuid": "b4486039-cbf3-49b6-a53b-8a439821bde2",
+        "uuid": "7808f2e5-0a93-470d-8f35-7ee9cad437eb",
         "name": "deepseek-v4-flash",
         "created": true
       },
-      "default_model_uuid": "b4486039-cbf3-49b6-a53b-8a439821bde2",
+      "default_model_uuid": "7808f2e5-0a93-470d-8f35-7ee9cad437eb",
       "default_changed": true,
       "bindings": {
         "chat_agent": true,
@@ -54,7 +64,7 @@
       },
       "projection": {
         "ok": true,
-        "projection_sha256": "5c2af6d11fb0edea67642765c9b1b04758cb8020d03ee65bf768e5979a1a5fbc",
+        "projection_sha256": "82dda49088ba7134cf89e1816bf9b580e889d37c95854fe34cbfe3d8dbfceba3",
         "default_model": "deepseek-v4-flash"
       }
     },
@@ -68,7 +78,7 @@
     "name": "deepseek-v4-flash",
     "reply_chars": 2,
     "nonempty": true,
-    "elapsed_s": 0.97
+    "elapsed_s": 0.96
   },
   "role_progress_example": {
     "draft": {
@@ -76,7 +86,7 @@
       "label": "起草",
       "state": "started",
       "node_id": "draft",
-      "model_uuid": "b4486039-cbf3-49b6-a53b-8a439821bde2",
+      "model_uuid": "7808f2e5-0a93-470d-8f35-7ee9cad437eb",
       "round": 1
     },
     "initial": {
@@ -84,7 +94,7 @@
       "label": "初审",
       "state": "started",
       "node_id": "review_initial",
-      "model_uuid": "1c1b4c1d-5661-4897-806a-80ce9ea219a9",
+      "model_uuid": "26ce9528-0298-4fc4-bfe3-ec377c76ce17",
       "round": 1
     }
   }

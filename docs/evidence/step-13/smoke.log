@@ -8,65 +8,69 @@ apply env override to config: env_key: BOX__ENABLED
 apply env override to config: env_key: API__HOST
 apply env override to config: env_key: API__PORT
 apply env override to config: env_key: SYSTEM__ENABLE_ACCESS_CONTROL
-LangBot instance id: instance_66343039-afed-48c3-af2c-b2a3609a7e55
+LangBot instance id: instance_a25e021e-89fa-4bf5-bdb4-711adda89fa1
 LangBot edition: community
-[2026-12-19 23:10:52.821916+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [109472][MainThread/Task-1][ws=-][-] Startup phase LoadConfigStage took 0.26s (t+0.3s)
-[2026-12-19 23:10:52.822177+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [109472][MainThread/Task-1][ws=-][-] Startup phase GenKeysStage took 0.00s (t+0.3s)
-[2026-12-19 23:10:52.822347+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase SetupLoggerStage took 0.00s (t+0.3s)
+[2026-12-19 23:32:01.893572+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [129367][MainThread/Task-1][ws=-][-] Startup phase LoadConfigStage took 0.26s (t+0.3s)
+[2026-12-19 23:32:01.893832+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [129367][MainThread/Task-1][ws=-][-] Startup phase GenKeysStage took 0.00s (t+0.3s)
+[2026-12-19 23:32:01.893975+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase SetupLoggerStage took 0.00s (t+0.3s)
 Building prefix dict from the default dictionary ...
-[2026-12-19 23:10:52.892927+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:113) [109472][MainThread/Task-1][ws=-][-] Building prefix dict from the default dictionary ...
 Loading model from cache /tmp/jieba.cache
-[2026-12-19 23:10:52.893224+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:132) [109472][MainThread/Task-1][ws=-][-] Loading model from cache /tmp/jieba.cache
-Loading model cost 0.636 seconds.
+[2026-12-19 23:32:02.014418+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:113) [129367][MainThread/Task-1][ws=-][-] Building prefix dict from the default dictionary ...
+[2026-12-19 23:32:02.014675+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:132) [129367][MainThread/Task-1][ws=-][-] Loading model from cache /tmp/jieba.cache
+Loading model cost 0.709 seconds.
 Prefix dict has been built successfully.
-[2026-12-19 23:10:53.528790+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:164) [109472][MainThread/Task-1][ws=-][-] Loading model cost 0.636 seconds.
-[2026-12-19 23:10:53.528995+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:166) [109472][MainThread/Task-1][ws=-][-] Prefix dict has been built successfully.
-[2026-12-19 23:10:53.529947+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase product_knowledge took 0.71s (t+1.0s)
-[2026-12-19 23:10:53.530162+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase local_deployment took 0.00s (t+1.0s)
-[2026-12-19 23:10:53.992710+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase discover_blueprint took 0.46s (t+1.4s)
-[2026-12-19 23:10:54.172189+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase construct_services took 0.18s (t+1.6s)
-[2026-12-19 23:10:54.172496+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase proxy_and_version took 0.00s (t+1.6s)
-[2026-12-19 23:10:54.173334+08:00] INFO  [CORE.STORAGE] initialize (mgr.py:417) [109472][MainThread/Task-1][ws=-][-] Initialized local storage backend.
-[2026-12-19 23:10:54.173538+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase storage took 0.00s (t+1.6s)
-[2026-12-19 23:10:54.174021+08:00] INFO  [CORE.PERSISTENCE] initialize (mgr.py:214) [109472][MainThread/Task-1][ws=-][-] Initializing database type: sqlite...
-[2026-12-19 23:10:54.372252+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1638) [109472][MainThread/Task-1][ws=-][-] Alembic migrations completed at head.
-[2026-12-19 23:10:54.396931+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:92) [109472][MainThread/Task-1][ws=-][-] Completing SQLite startup WAL checkpoint before starting producers...
-[2026-12-19 23:10:54.402682+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:94) [109472][MainThread/Task-1][ws=-][-] SQLite startup WAL checkpoint completed.
-[2026-12-19 23:10:54.404202+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase persistence took 0.23s (t+1.8s)
-[2026-12-19 23:10:54.415484+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase workspace_service took 0.01s (t+1.9s)
-[2026-12-19 23:10:54.425807+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase commands took 0.01s (t+1.9s)
-[2026-12-19 23:10:57.708157+08:00] INFO  [CORE.PROVIDER] load_models_from_db (modelmgr.py:358) [109472][MainThread/Task-1][ws=-][-] Loading models from db...
-[2026-12-19 23:10:57.723548+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase model_manager took 3.30s (t+5.2s)
-[2026-12-19 23:10:57.724047+08:00] INFO  [CORE.BOX] initialize (service.py:216) [109472][MainThread/Task-1][ws=-][-] Box runtime disabled by config; sandbox features (exec/read/write/edit, executable package scripts) will be unavailable.
-[2026-12-19 23:10:57.724270+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase session_and_box took 0.00s (t+5.2s)
-[2026-12-19 23:10:57.726856+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase skill_and_storage_migrations took 0.00s (t+5.2s)
-[2026-12-19 23:10:57.737654+08:00] WARN  [CORE.PROVIDER] initialize (native.py:72) [109472][MainThread/Task-1][ws=-][-] Native sandbox tools (exec/read/write/edit/glob/grep) are NOT available. No sandbox backend (Docker/nsjail/E2B) is ready. Trusted local development may explicitly select box.backend=host. The LLM will not have access to code execution or file operation tools.
-[2026-12-19 23:10:57.793018+08:00] INFO  [CORE.PROVIDER] initialize (skill_authoring.py:61) [109472][MainThread/Task-1][ws=-][-] Skill tools are unavailable because the Core SkillRepository is not initialized.
-[2026-12-19 23:10:57.793281+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase tool_manager took 0.07s (t+5.2s)
-[2026-12-19 23:10:57.794398+08:00] INFO  [CORE.PLATFORM] load_bots_from_db (botmgr.py:3795) [109472][MainThread/Task-1][ws=-][-] Loading bots from db...
-[2026-12-19 23:10:57.821654+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase platform_manager took 0.03s (t+5.3s)
-[2026-12-19 23:10:57.821934+08:00] INFO  [CORE.PIPELINE] load_pipelines_from_db (pipelinemgr.py:1094) [109472][MainThread/Task-1][ws=-][-] Loading pipelines from db...
-[2026-12-19 23:10:57.824619+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase pipeline_manager took 0.00s (t+5.3s)
-[2026-12-19 23:10:57.843940+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [109472][MainThread/Task-1][ws=-][-] Loaded 12 skills for Workspace 66343039-afed-48c3-af2c-b2a3609a7e55
-[2026-12-19 23:10:57.844193+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase skill_manager took 0.02s (t+5.3s)
-[2026-12-19 23:10:57.845762+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase http_controller took 0.00s (t+5.3s)
-[2026-12-19 23:10:58.281859+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase product_web_chat took 0.44s (t+5.7s)
-[2026-12-19 23:10:58.283036+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase product_model_bridge took 0.00s (t+5.7s)
-[2026-12-19 23:10:58.289664+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase product_settings took 0.01s (t+5.7s)
-[2026-12-19 23:10:58.289907+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase finalize took 0.00s (t+5.7s)
-[2026-12-19 23:10:58.343769+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase BuildAppStage took 5.52s (t+5.8s)
-[2026-12-19 23:10:58.344117+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [109472][MainThread/Task-1][ws=-][-] Startup phase ShowNotesStage took 0.00s (t+5.8s)
-[2026-12-19 23:10:58.344959+08:00] INFO  [CORE.STAGES] ayield_note (show_notes.py:31) [109472][MainThread/launch-note-PrintVersion][ws=-][-] Current Version: v0.1.0.dev1
-[2026-12-19 23:10:59.631258+08:00] INFO  [CORE.BOX] resolve_workspace_selection (service.py:1611) [109472][MainThread/Task-153][ws=-][-] box_selection_timing workspace_uuid=66343039-afed-48c3-af2c-b2a3609a7e55 settings_ms=2.863 backend_info_ms=0.000 backend_cache_hit=False total_ms=2.883
-[2026-12-19 23:10:59.663771+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [109472][MainThread/Task-153][ws=-][-] Loaded 12 skills for Workspace 66343039-afed-48c3-af2c-b2a3609a7e55
-[2026-12-19 23:11:00.037597+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [109472][MainThread/Task-176][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=2 tools=32 conversion_ms=0.081 tools_ms=0.019 counter_ms=307.311 queue_ms=0.125 tokenizer_ms=306.954 total_ms=307.422
-[2026-12-19 23:11:00.615835+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [109472][MainThread/Task-199][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=1 tools=0 conversion_ms=0.065 tools_ms=0.000 counter_ms=1.302 queue_ms=0.125 tokenizer_ms=1.051 total_ms=1.377
-[2026-12-19 23:11:00.618933+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [109472][MainThread/Task-199][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=4 tools=32 conversion_ms=0.112 tools_ms=0.021 counter_ms=2.700 queue_ms=0.113 tokenizer_ms=2.467 total_ms=2.840
-[2026-12-19 23:11:01.091392+08:00] INFO  [CORE.AGENT] timed_runner_results (orchestrator.py:592) [109472][MainThread/Task-153][ws=-][-] agent_runner_timing run_id=2eec5aa3-f77a-4895-8685-243f7286054d runner=builtin:knowledgehub/LocalAgent/default duration_ms=1378.180
-[2026-12-19 23:11:01.215196+08:00] INFO  [CORE.BOX] resolve_workspace_selection (service.py:1611) [109472][MainThread/Task-1][ws=-][-] box_selection_timing workspace_uuid=66343039-afed-48c3-af2c-b2a3609a7e55 settings_ms=2.642 backend_info_ms=0.000 backend_cache_hit=False total_ms=2.661
-[2026-12-19 23:11:01.245861+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [109472][MainThread/Task-1][ws=-][-] Loaded 12 skills for Workspace 66343039-afed-48c3-af2c-b2a3609a7e55
-[2026-12-19 23:11:01.285380+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [109472][MainThread/Task-267][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=2 tools=7 conversion_ms=0.081 tools_ms=0.008 counter_ms=5.567 queue_ms=0.103 tokenizer_ms=5.289 total_ms=5.664
-[2026-12-19 23:11:01.318679+08:00] WARN  [CORE.AGENT] run (loop.py:292) [109472][MainThread/Task-267][ws=-][-] Model 4f5c1552-926f-4f86-a175-55b30bd121ec failed before output, trying b4486039-cbf3-49b6-a53b-8a439821bde2 ModelSetupError: All models failed. Last error: Model request failed: Internal server error
+[2026-12-19 23:32:02.724079+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:164) [129367][MainThread/Task-1][ws=-][-] Loading model cost 0.709 seconds.
+[2026-12-19 23:32:02.724418+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:166) [129367][MainThread/Task-1][ws=-][-] Prefix dict has been built successfully.
+[2026-12-19 23:32:02.725632+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase product_knowledge took 0.83s (t+1.1s)
+[2026-12-19 23:32:02.725858+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase local_deployment took 0.00s (t+1.1s)
+[2026-12-19 23:32:03.157177+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase discover_blueprint took 0.43s (t+1.5s)
+[2026-12-19 23:32:03.327978+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase construct_services took 0.17s (t+1.7s)
+[2026-12-19 23:32:03.328243+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase proxy_and_version took 0.00s (t+1.7s)
+[2026-12-19 23:32:03.329021+08:00] INFO  [CORE.STORAGE] initialize (mgr.py:417) [129367][MainThread/Task-1][ws=-][-] Initialized local storage backend.
+[2026-12-19 23:32:03.329188+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase storage took 0.00s (t+1.7s)
+[2026-12-19 23:32:03.329618+08:00] INFO  [CORE.PERSISTENCE] initialize (mgr.py:214) [129367][MainThread/Task-1][ws=-][-] Initializing database type: sqlite...
+[2026-12-19 23:32:03.523085+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1638) [129367][MainThread/Task-1][ws=-][-] Alembic migrations completed at head.
+[2026-12-19 23:32:03.547484+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:92) [129367][MainThread/Task-1][ws=-][-] Completing SQLite startup WAL checkpoint before starting producers...
+[2026-12-19 23:32:03.554435+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:94) [129367][MainThread/Task-1][ws=-][-] SQLite startup WAL checkpoint completed.
+[2026-12-19 23:32:03.556126+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase persistence took 0.23s (t+1.9s)
+[2026-12-19 23:32:03.567192+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase workspace_service took 0.01s (t+1.9s)
+[2026-12-19 23:32:03.577292+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase commands took 0.01s (t+1.9s)
+[2026-12-19 23:32:07.023135+08:00] INFO  [CORE.PROVIDER] load_models_from_db (modelmgr.py:358) [129367][MainThread/Task-1][ws=-][-] Loading models from db...
+[2026-12-19 23:32:07.042818+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase model_manager took 3.47s (t+5.4s)
+[2026-12-19 23:32:07.043307+08:00] INFO  [CORE.BOX] initialize (service.py:216) [129367][MainThread/Task-1][ws=-][-] Box runtime disabled by config; sandbox features (exec/read/write/edit, executable package scripts) will be unavailable.
+[2026-12-19 23:32:07.043474+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase session_and_box took 0.00s (t+5.4s)
+[2026-12-19 23:32:07.045058+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase skill_and_storage_migrations took 0.00s (t+5.4s)
+[2026-12-19 23:32:07.055386+08:00] WARN  [CORE.PROVIDER] initialize (native.py:72) [129367][MainThread/Task-1][ws=-][-] Native sandbox tools (exec/read/write/edit/glob/grep) are NOT available. No sandbox backend (Docker/nsjail/E2B) is ready. Trusted local development may explicitly select box.backend=host. The LLM will not have access to code execution or file operation tools.
+[2026-12-19 23:32:07.107119+08:00] INFO  [CORE.PROVIDER] initialize (skill_authoring.py:61) [129367][MainThread/Task-1][ws=-][-] Skill tools are unavailable because the Core SkillRepository is not initialized.
+[2026-12-19 23:32:07.107357+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase tool_manager took 0.06s (t+5.5s)
+[2026-12-19 23:32:07.108544+08:00] INFO  [CORE.PLATFORM] load_bots_from_db (botmgr.py:3795) [129367][MainThread/Task-1][ws=-][-] Loading bots from db...
+[2026-12-19 23:32:07.134537+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase platform_manager took 0.03s (t+5.5s)
+[2026-12-19 23:32:07.134788+08:00] INFO  [CORE.PIPELINE] load_pipelines_from_db (pipelinemgr.py:1094) [129367][MainThread/Task-1][ws=-][-] Loading pipelines from db...
+[2026-12-19 23:32:07.137587+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase pipeline_manager took 0.00s (t+5.5s)
+[2026-12-19 23:32:07.158017+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [129367][MainThread/Task-1][ws=-][-] Loaded 12 skills for Workspace a25e021e-89fa-4bf5-bdb4-711adda89fa1
+[2026-12-19 23:32:07.158228+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase skill_manager took 0.02s (t+5.5s)
+[2026-12-19 23:32:07.159598+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase http_controller took 0.00s (t+5.5s)
+[2026-12-19 23:32:07.568839+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase product_web_chat took 0.41s (t+5.9s)
+[2026-12-19 23:32:07.569934+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase product_model_bridge took 0.00s (t+5.9s)
+[2026-12-19 23:32:07.575973+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase product_settings took 0.01s (t+5.9s)
+[2026-12-19 23:32:07.576218+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase finalize took 0.00s (t+5.9s)
+[2026-12-19 23:32:07.627409+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase BuildAppStage took 5.73s (t+6.0s)
+[2026-12-19 23:32:07.627695+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [129367][MainThread/Task-1][ws=-][-] Startup phase ShowNotesStage took 0.00s (t+6.0s)
+[2026-12-19 23:32:07.628422+08:00] INFO  [CORE.STAGES] ayield_note (show_notes.py:31) [129367][MainThread/launch-note-PrintVersion][ws=-][-] Current Version: v0.1.0.dev1
+[2026-12-19 23:32:09.130241+08:00] INFO  [CORE.BOX] resolve_workspace_selection (service.py:1611) [129367][MainThread/Task-209][ws=-][-] box_selection_timing workspace_uuid=a25e021e-89fa-4bf5-bdb4-711adda89fa1 settings_ms=3.040 backend_info_ms=0.000 backend_cache_hit=False total_ms=3.061
+[2026-12-19 23:32:09.160483+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [129367][MainThread/Task-209][ws=-][-] Loaded 12 skills for Workspace a25e021e-89fa-4bf5-bdb4-711adda89fa1
+[2026-12-19 23:32:09.543344+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [129367][MainThread/Task-232][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=2 tools=32 conversion_ms=0.091 tools_ms=0.022 counter_ms=309.455 queue_ms=0.170 tokenizer_ms=309.075 total_ms=309.580
+[2026-12-19 23:32:10.184023+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [129367][MainThread/Task-255][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=1 tools=0 conversion_ms=0.060 tools_ms=0.000 counter_ms=1.283 queue_ms=0.119 tokenizer_ms=1.062 total_ms=1.353
+[2026-12-19 23:32:10.187152+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [129367][MainThread/Task-255][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=4 tools=32 conversion_ms=0.114 tools_ms=0.022 counter_ms=2.697 queue_ms=0.123 tokenizer_ms=2.441 total_ms=2.839
+[2026-12-19 23:32:11.116382+08:00] INFO  [CORE.AGENT] timed_runner_results (orchestrator.py:592) [129367][MainThread/Task-209][ws=-][-] agent_runner_timing run_id=b9b48e86-d906-4a17-a5c5-9e53dcee3b9a runner=builtin:knowledgehub/LocalAgent/default duration_ms=1902.851
+[2026-12-19 23:32:11.271604+08:00] INFO  [CORE.BOX] resolve_workspace_selection (service.py:1611) [129367][MainThread/Task-1][ws=-][-] box_selection_timing workspace_uuid=a25e021e-89fa-4bf5-bdb4-711adda89fa1 settings_ms=2.009 backend_info_ms=0.000 backend_cache_hit=False total_ms=2.027
+[2026-12-19 23:32:11.301875+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [129367][MainThread/Task-1][ws=-][-] Loaded 12 skills for Workspace a25e021e-89fa-4bf5-bdb4-711adda89fa1
+[2026-12-19 23:32:11.339797+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [129367][MainThread/Task-315][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=2 tools=7 conversion_ms=0.076 tools_ms=0.007 counter_ms=4.797 queue_ms=0.103 tokenizer_ms=4.538 total_ms=4.888
+
+[1;31mGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new[0m
+LiteLLM.Info: If you need to debug this error, use `litellm.turn_on_debug()'.
+
+[2026-12-19 23:32:11.469165+08:00] WARN  [CORE.AGENT] run (loop.py:292) [129367][MainThread/Task-315][ws=-][-] Model a3ceab92-5f88-4a89-acaf-b2b28963baa0 failed before output, trying 7808f2e5-0a93-470d-8f35-7ee9cad437eb ModelSetupError: All models failed. Last error: Model request failed: Internal server error
 	Traceback (most recent call last):
 	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/llms/custom_httpx/llm_http_handler.py", line 1083, in _make_common_async_call
 	    response = await async_httpx_client.post(
@@ -161,7 +165,7 @@ Prefix dict has been built successfully.
 	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/api/application/capabilities.py", line 81, in invoke_llm
 	    return await model.provider.invoke_llm(
 	           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-	  File "/vol2/@appdata/trim.knowledgehub/kb-next/tools/smoke_step13.py", line 294, in counted
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/tools/smoke_step13.py", line 338, in counted
 	    return await original_invoke(self, *args, **kwargs)
 	           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/provider/modelmgr/requester.py", line 231, in invoke_llm
@@ -196,102 +200,13 @@ Prefix dict has been built successfully.
 	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/agent/native/model_calling.py", line 166, in _first_response
 	    raise ModelSetupError(f"All models failed. Last error: {exc}", retryable=True) from exc
 	langbot.pkg.agent.native.model_calling.ModelSetupError: All models failed. Last error: Model request failed: Internal server error
-[2026-12-19 23:11:01.343436+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [109472][MainThread/Task-267][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=2 tools=7 conversion_ms=0.082 tools_ms=0.008 counter_ms=0.632 queue_ms=0.107 tokenizer_ms=0.416 total_ms=0.730
-[2026-12-19 23:11:02.086024+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [109472][MainThread/Task-288][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=1 tools=0 conversion_ms=0.096 tools_ms=0.000 counter_ms=1.665 queue_ms=0.356 tokenizer_ms=0.861 total_ms=1.774
-[2026-12-19 23:11:02.092591+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [109472][MainThread/Task-288][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=4 tools=7 conversion_ms=0.177 tools_ms=0.012 counter_ms=5.456 queue_ms=1.335 tokenizer_ms=3.733 total_ms=5.658
-[2026-12-19 23:11:03.159244+08:00] INFO  [CORE.AGENT] timed_runner_results (orchestrator.py:592) [109472][MainThread/Task-1][ws=-][-] agent_runner_timing run_id=01afa411-9a5c-4741-ab3d-175643ba92ac runner=builtin:knowledgehub/LocalAgent/default duration_ms=1889.178
-
-[1;31mGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new[0m
-LiteLLM.Info: If you need to debug this error, use `litellm.turn_on_debug()'.
-
-{
-  "time": "2026-12-19 23:10:28",
-  "pass": true,
-  "checks": {
-    "migration_first_created": true,
-    "migration_idempotent": true,
-    "workspace_default_imported": true,
-    "imported_provider_present": true,
-    "imported_model_present": true,
-    "no_cloud_gateway": true,
-    "chat_agent_bound_to_imported": true,
-    "writing_roles_bound_to_imported": true,
-    "projection_default_model": true,
-    "projection_hash_recorded": true,
-    "projection_key_matches": true,
-    "provider_key_encrypted_at_rest": true,
-    "api_provider_list_redacted": true,
-    "api_model_list_default": true,
-    "api_default_put": true,
-    "model_port_injected": true,
-    "real_model_call": true,
-    "session_model_stored": true,
-    "session_chat_completed": true,
-    "session_used_selected_model": true,
-    "session_switch_kept_default": true,
-    "session_switch_kept_agent": true,
-    "session_switch_kept_writing": true,
-    "fallback_model_succeeded": true,
-    "fallback_used_primary_then_fallback": true,
-    "roles_ab_distinct": true,
-    "normal_run_keeps_role_models": true,
-    "writing_override_scoped": true,
-    "role_progress_distinguishes_models": true
-  },
-  "migration": {
-    "first": {
-      "ok": true,
-      "provider": {
-        "uuid": "0648b3b1-1ac8-4f8e-8dcf-97ea730049d6",
-        "name": "knowledgehub-deepseek",
-        "created": true,
-        "key_set": true
-      },
-      "model": {
-        "uuid": "b4486039-cbf3-49b6-a53b-8a439821bde2",
-        "name": "deepseek-v4-flash",
-        "created": true
-      },
-      "default_model_uuid": "b4486039-cbf3-49b6-a53b-8a439821bde2",
-      "default_changed": true,
-      "bindings": {
-        "chat_agent": true,
-        "writing_roles": true
-      },
-      "projection": {
-        "ok": true,
-        "projection_sha256": "5c2af6d11fb0edea67642765c9b1b04758cb8020d03ee65bf768e5979a1a5fbc",
-        "default_model": "deepseek-v4-flash"
-      }
-    },
-    "second_created_flags": {
-      "provider": false,
-      "model": false,
-      "default_changed": false
-    }
-  },
-  "real_model": {
-    "name": "deepseek-v4-flash",
-    "reply_chars": 2,
-    "nonempty": true,
-    "elapsed_s": 0.97
-  },
-  "role_progress_example": {
-    "draft": {
-      "role": "draft",
-      "label": "起草",
-      "state": "started",
-      "node_id": "draft",
-      "model_uuid": "b4486039-cbf3-49b6-a53b-8a439821bde2",
-      "round": 1
-    },
-    "initial": {
-      "role": "initial",
-      "label": "初审",
-      "state": "started",
-      "node_id": "review_initial",
-      "model_uuid": "1c1b4c1d-5661-4897-806a-80ce9ea219a9",
-      "round": 1
-    }
-  }
-}
+[2026-12-19 23:32:11.490701+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [129367][MainThread/Task-315][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=2 tools=7 conversion_ms=0.075 tools_ms=0.008 counter_ms=0.600 queue_ms=0.113 tokenizer_ms=0.378 total_ms=0.690
+[2026-12-19 23:32:12.054455+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [129367][MainThread/Task-336][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=1 tools=0 conversion_ms=0.057 tools_ms=0.000 counter_ms=1.183 queue_ms=0.191 tokenizer_ms=0.814 total_ms=1.247
+[2026-12-19 23:32:12.056445+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [129367][MainThread/Task-336][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=4 tools=7 conversion_ms=0.103 tools_ms=0.008 counter_ms=1.631 queue_ms=0.104 tokenizer_ms=1.403 total_ms=1.747
+[2026-12-19 23:32:12.556578+08:00] INFO  [CORE.AGENT] timed_runner_results (orchestrator.py:592) [129367][MainThread/Task-1][ws=-][-] agent_runner_timing run_id=c581b129-a217-4ad4-84af-36ebb0eaeec8 runner=builtin:knowledgehub/LocalAgent/default duration_ms=1230.585
+[2026-12-19 23:32:12.569611+08:00] INFO  [CORE.BOX] resolve_workspace_selection (service.py:1611) [129367][MainThread/Task-1][ws=-][-] box_selection_timing workspace_uuid=a25e021e-89fa-4bf5-bdb4-711adda89fa1 settings_ms=2.083 backend_info_ms=0.000 backend_cache_hit=False total_ms=2.099
+[2026-12-19 23:32:12.596332+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [129367][MainThread/Task-1][ws=-][-] Loaded 12 skills for Workspace a25e021e-89fa-4bf5-bdb4-711adda89fa1
+[2026-12-19 23:32:12.629815+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [129367][MainThread/Task-379][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=2 tools=7 conversion_ms=0.078 tools_ms=0.007 counter_ms=0.619 queue_ms=0.098 tokenizer_ms=0.418 total_ms=0.711
+[2026-12-19 23:32:13.221795+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [129367][MainThread/Task-397][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=1 tools=0 conversion_ms=0.064 tools_ms=0.000 counter_ms=1.322 queue_ms=0.212 tokenizer_ms=0.979 total_ms=1.395
+[2026-12-19 23:32:13.224699+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [129367][MainThread/Task-397][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=4 tools=7 conversion_ms=0.122 tools_ms=0.011 counter_ms=2.464 queue_ms=0.139 tokenizer_ms=2.069 total_ms=2.604
+[2026-12-19 23:32:13.691800+08:00] INFO  [CORE.AGENT] timed_runner_results (orchestrator.py:592) [129367][MainThread/Task-1][ws=-][-] agent_runner_timing run_id=2b827db7-46e0-4858-9647-a89911faec5e runner=builtin:knowledgehub/LocalAgent/default duration_ms=1072.148
