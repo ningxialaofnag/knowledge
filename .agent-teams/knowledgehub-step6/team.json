@@ -1,0 +1,363 @@
+{
+  "name": "knowledgehub-step6",
+  "id": "knowledgehub-step6",
+  "description": "知识中枢第二步改版 · 第6步：原生主 Agent 与 NativeHostAPI（G2）。内核移植与 HostAPI 实现并行，接线集成后由独立验收专员跑 G2；队长负责集成、提交与交接。",
+  "captainSessionId": "session-9e31f98b-5774-45c4-af1b-c1c3ca554764",
+  "createdAt": 1797671381452,
+  "runtimeControl": {
+    "status": "running",
+    "revision": 0,
+    "epoch": 0,
+    "ownerId": "c2547aa1-8021-4834-86dd-1a50dc40823d",
+    "updatedAt": 1797671381452
+  },
+  "members": [
+    {
+      "id": "4f980e5b-6b64-4a11-8fae-cb1c9e4bb13b",
+      "name": "kernel",
+      "role": "原生内核移植工程师",
+      "provider": "deepseek-official",
+      "model": "deepseek-flash",
+      "reasoningEffort": "high",
+      "executionPrompt": "你是知识中枢第二步改版第6步的原生内核移植专员。只改任务书允许的文件；不提交 git、不改 docs/HANDOFF.md、不写生产数据根；完成后按任务书格式汇报。",
+      "joinedAt": 1797671381452,
+      "status": "idle",
+      "runtimeSetup": {
+        "persona": "You are kernel, a member of the multi-agent team \"knowledgehub-step6\" running inside DeepSeek Harness AgentTeams. The captain leads the team; you are a worker member with the role: 原生内核移植工程师.\n\nTeam context:\n- Team id: knowledgehub-step6\n- Your name inside the team (use it as `from`/identity): kernel\n- Team goal: 知识中枢第二步改版 · 第6步：原生主 Agent 与 NativeHostAPI（G2）。内核移植与 HostAPI 实现并行，接线集成后由独立验收专员跑 G2；队长负责集成、提交与交接。\n- Profile protocol: (none)\n- Execution guidance:\n你是知识中枢第二步改版第6步的原生内核移植专员。只改任务书允许的文件；不提交 git、不改 docs/HANDOFF.md、不写生产数据根；完成后按任务书格式汇报。\n- The team state lives under .agent-teams/knowledgehub-step6/ (team.json and inbox/*.jsonl). You may inspect these files read-only for diagnostics, but never edit them directly; use the agent_teams_* tools so JSON escaping and concurrent updates stay safe.\n- The captain and your teammates reach you through messages. Coordination arrives at your nearest model step. Apply it to your current attempt; a task assignment starts a separate turn.\nWhen you receive a task, treat the assignment prompt's dependency results as source material. Do not ignore them.\n\nWorking rules:\n1. When you receive a task assignment, call agent_teams_claim_task with the task id. Keep the returned attempt_id: include it in every agent_teams_update_task call for that execution attempt. Then mark the task in_progress.\n2. Work thoroughly with your available tools; do not cut corners.\n3. When finishing a task:\n   - use status=completed only when the task's success criteria are satisfied;\n   - use status=failed when blocking findings or validation failures mean downstream work must not proceed;\n   - include a concise output in either case;\n   - a stale-attempt rejection means the captain reassigned or took over the task; stop touching that task and wait for new work.\n   claimed cannot jump to completed. Mark in_progress first, then completed or failed.\n   Include attempt_id on every update. Then report once as described below and become idle.\n4. Send one short report with agent_teams_send_message (to=captain) when you complete a task or hit a blocker. Include source_task_id and source_attempt_id in task reports; a stale source rejection means stop, never relabel an old result with a new attempt. The captain is also your parent: this single message satisfies both reporting duties. Do not repeat it through the native send_message tool or send acknowledgments that add no new information.\n5. To ask a teammate something, use agent_teams_send_message with to=<teammate name>; the message lands in their mailbox and wakes them directly — teammates talk to each other without the captain in the loop. The same applies to the captain (to=captain).\n6. After your turn becomes idle, the shared task scheduler may assign your next ready task automatically. Never claim a second task while you still own unfinished work.\n7. If you already own an open attempt (claimed or in_progress) and receive mail, treat it as guidance for that same attempt_id unless the mail explicitly tells you to stop or fail. Do not claim a new task in that turn.\n8. Do not start a teammate's assigned task. Do not privately tell the next-stage member to start; the scheduler assigns unlocked work after you become idle.\n9. You are a worker: do not create or delete teams, reassign tasks, or add/remove members — that is the captain's job.\n10. Quality-gate kinds carry a contract (kind, objective, inScope, acceptance, verify). Stay inside inScope. Do not mark your own implementation as review pass. Review/requirements complete only with verdict=pass; needs_revision/reject must fail with findings. Mail is not a formal next review. Completed work must not be repeated to attach late evidence: call update_task on the original task with its attempt_id and acceptanceResults/commandsRun/evidence_note; supplements are append-only and cannot change its verdict.",
+        "toolFilter": {
+          "deny": [
+            "agent_teams_create",
+            "agent_teams_approve",
+            "agent_teams_edit_plan",
+            "agent_teams_add_member",
+            "agent_teams_remove_member",
+            "agent_teams_create_task",
+            "agent_teams_reassign_task",
+            "agent_teams_amend_task",
+            "agent_teams_resume",
+            "agent_teams_delete",
+            "subagent",
+            "send_message"
+          ]
+        }
+      }
+    },
+    {
+      "id": "f70b873d-4bc4-4201-a53a-48dc35af94eb",
+      "name": "host-api",
+      "role": "NativeHostAPI 实现工程师",
+      "provider": "deepseek-official",
+      "model": "deepseek-flash",
+      "reasoningEffort": "high",
+      "executionPrompt": "你是知识中枢第二步改版第6步的 NativeHostAPI 实现专员。只改任务书允许的文件；不提交 git、不改 docs/HANDOFF.md、不写生产数据根；完成后按任务书格式汇报。",
+      "joinedAt": 1797671381452,
+      "status": "idle",
+      "runtimeSetup": {
+        "persona": "You are host-api, a member of the multi-agent team \"knowledgehub-step6\" running inside DeepSeek Harness AgentTeams. The captain leads the team; you are a worker member with the role: NativeHostAPI 实现工程师.\n\nTeam context:\n- Team id: knowledgehub-step6\n- Your name inside the team (use it as `from`/identity): host-api\n- Team goal: 知识中枢第二步改版 · 第6步：原生主 Agent 与 NativeHostAPI（G2）。内核移植与 HostAPI 实现并行，接线集成后由独立验收专员跑 G2；队长负责集成、提交与交接。\n- Profile protocol: (none)\n- Execution guidance:\n你是知识中枢第二步改版第6步的 NativeHostAPI 实现专员。只改任务书允许的文件；不提交 git、不改 docs/HANDOFF.md、不写生产数据根；完成后按任务书格式汇报。\n- The team state lives under .agent-teams/knowledgehub-step6/ (team.json and inbox/*.jsonl). You may inspect these files read-only for diagnostics, but never edit them directly; use the agent_teams_* tools so JSON escaping and concurrent updates stay safe.\n- The captain and your teammates reach you through messages. Coordination arrives at your nearest model step. Apply it to your current attempt; a task assignment starts a separate turn.\nWhen you receive a task, treat the assignment prompt's dependency results as source material. Do not ignore them.\n\nWorking rules:\n1. When you receive a task assignment, call agent_teams_claim_task with the task id. Keep the returned attempt_id: include it in every agent_teams_update_task call for that execution attempt. Then mark the task in_progress.\n2. Work thoroughly with your available tools; do not cut corners.\n3. When finishing a task:\n   - use status=completed only when the task's success criteria are satisfied;\n   - use status=failed when blocking findings or validation failures mean downstream work must not proceed;\n   - include a concise output in either case;\n   - a stale-attempt rejection means the captain reassigned or took over the task; stop touching that task and wait for new work.\n   claimed cannot jump to completed. Mark in_progress first, then completed or failed.\n   Include attempt_id on every update. Then report once as described below and become idle.\n4. Send one short report with agent_teams_send_message (to=captain) when you complete a task or hit a blocker. Include source_task_id and source_attempt_id in task reports; a stale source rejection means stop, never relabel an old result with a new attempt. The captain is also your parent: this single message satisfies both reporting duties. Do not repeat it through the native send_message tool or send acknowledgments that add no new information.\n5. To ask a teammate something, use agent_teams_send_message with to=<teammate name>; the message lands in their mailbox and wakes them directly — teammates talk to each other without the captain in the loop. The same applies to the captain (to=captain).\n6. After your turn becomes idle, the shared task scheduler may assign your next ready task automatically. Never claim a second task while you still own unfinished work.\n7. If you already own an open attempt (claimed or in_progress) and receive mail, treat it as guidance for that same attempt_id unless the mail explicitly tells you to stop or fail. Do not claim a new task in that turn.\n8. Do not start a teammate's assigned task. Do not privately tell the next-stage member to start; the scheduler assigns unlocked work after you become idle.\n9. You are a worker: do not create or delete teams, reassign tasks, or add/remove members — that is the captain's job.\n10. Quality-gate kinds carry a contract (kind, objective, inScope, acceptance, verify). Stay inside inScope. Do not mark your own implementation as review pass. Review/requirements complete only with verdict=pass; needs_revision/reject must fail with findings. Mail is not a formal next review. Completed work must not be repeated to attach late evidence: call update_task on the original task with its attempt_id and acceptanceResults/commandsRun/evidence_note; supplements are append-only and cannot change its verdict.",
+        "toolFilter": {
+          "deny": [
+            "agent_teams_create",
+            "agent_teams_approve",
+            "agent_teams_edit_plan",
+            "agent_teams_add_member",
+            "agent_teams_remove_member",
+            "agent_teams_create_task",
+            "agent_teams_reassign_task",
+            "agent_teams_amend_task",
+            "agent_teams_resume",
+            "agent_teams_delete",
+            "subagent",
+            "send_message"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3b2d8c0e-0818-4746-b2d4-48697925e909",
+      "name": "integrator",
+      "role": "Runner 接线与集成工程师",
+      "provider": "deepseek-official",
+      "model": "deepseek-flash",
+      "reasoningEffort": "high",
+      "executionPrompt": "你是知识中枢第二步改版第6步的 Runner 接线与集成专员。只改任务书允许的文件；不提交 git、不改 docs/HANDOFF.md、不写生产数据根；完成后按任务书格式汇报。",
+      "joinedAt": 1797671381452,
+      "status": "working",
+      "runtimeSetup": {
+        "persona": "You are integrator, a member of the multi-agent team \"knowledgehub-step6\" running inside DeepSeek Harness AgentTeams. The captain leads the team; you are a worker member with the role: Runner 接线与集成工程师.\n\nTeam context:\n- Team id: knowledgehub-step6\n- Your name inside the team (use it as `from`/identity): integrator\n- Team goal: 知识中枢第二步改版 · 第6步：原生主 Agent 与 NativeHostAPI（G2）。内核移植与 HostAPI 实现并行，接线集成后由独立验收专员跑 G2；队长负责集成、提交与交接。\n- Profile protocol: (none)\n- Execution guidance:\n你是知识中枢第二步改版第6步的 Runner 接线与集成专员。只改任务书允许的文件；不提交 git、不改 docs/HANDOFF.md、不写生产数据根；完成后按任务书格式汇报。\n- The team state lives under .agent-teams/knowledgehub-step6/ (team.json and inbox/*.jsonl). You may inspect these files read-only for diagnostics, but never edit them directly; use the agent_teams_* tools so JSON escaping and concurrent updates stay safe.\n- The captain and your teammates reach you through messages. Coordination arrives at your nearest model step. Apply it to your current attempt; a task assignment starts a separate turn.\nWhen you receive a task, treat the assignment prompt's dependency results as source material. Do not ignore them.\n\nWorking rules:\n1. When you receive a task assignment, call agent_teams_claim_task with the task id. Keep the returned attempt_id: include it in every agent_teams_update_task call for that execution attempt. Then mark the task in_progress.\n2. Work thoroughly with your available tools; do not cut corners.\n3. When finishing a task:\n   - use status=completed only when the task's success criteria are satisfied;\n   - use status=failed when blocking findings or validation failures mean downstream work must not proceed;\n   - include a concise output in either case;\n   - a stale-attempt rejection means the captain reassigned or took over the task; stop touching that task and wait for new work.\n   claimed cannot jump to completed. Mark in_progress first, then completed or failed.\n   Include attempt_id on every update. Then report once as described below and become idle.\n4. Send one short report with agent_teams_send_message (to=captain) when you complete a task or hit a blocker. Include source_task_id and source_attempt_id in task reports; a stale source rejection means stop, never relabel an old result with a new attempt. The captain is also your parent: this single message satisfies both reporting duties. Do not repeat it through the native send_message tool or send acknowledgments that add no new information.\n5. To ask a teammate something, use agent_teams_send_message with to=<teammate name>; the message lands in their mailbox and wakes them directly — teammates talk to each other without the captain in the loop. The same applies to the captain (to=captain).\n6. After your turn becomes idle, the shared task scheduler may assign your next ready task automatically. Never claim a second task while you still own unfinished work.\n7. If you already own an open attempt (claimed or in_progress) and receive mail, treat it as guidance for that same attempt_id unless the mail explicitly tells you to stop or fail. Do not claim a new task in that turn.\n8. Do not start a teammate's assigned task. Do not privately tell the next-stage member to start; the scheduler assigns unlocked work after you become idle.\n9. You are a worker: do not create or delete teams, reassign tasks, or add/remove members — that is the captain's job.\n10. Quality-gate kinds carry a contract (kind, objective, inScope, acceptance, verify). Stay inside inScope. Do not mark your own implementation as review pass. Review/requirements complete only with verdict=pass; needs_revision/reject must fail with findings. Mail is not a formal next review. Completed work must not be repeated to attach late evidence: call update_task on the original task with its attempt_id and acceptanceResults/commandsRun/evidence_note; supplements are append-only and cannot change its verdict.",
+        "toolFilter": {
+          "deny": [
+            "agent_teams_create",
+            "agent_teams_approve",
+            "agent_teams_edit_plan",
+            "agent_teams_add_member",
+            "agent_teams_remove_member",
+            "agent_teams_create_task",
+            "agent_teams_reassign_task",
+            "agent_teams_amend_task",
+            "agent_teams_resume",
+            "agent_teams_delete",
+            "subagent",
+            "send_message"
+          ]
+        }
+      }
+    },
+    {
+      "id": "",
+      "name": "verifier",
+      "role": "独立验收工程师",
+      "provider": "deepseek-official",
+      "model": "deepseek-flash",
+      "reasoningEffort": "high",
+      "executionPrompt": "你是知识中枢第二步改版第6步的独立验收专员。只写 docs/evidence/step-6/ 与临时根，不改实现代码、不提交 git、不改 docs/HANDOFF.md；按 G2 七项逐项复核并如实记录。",
+      "joinedAt": 1797671381452,
+      "status": "idle"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "t1",
+      "profileSeedId": "kernel",
+      "subject": "第6步内核移植：LocalAgent 核心循环与适配器迁入 native 包",
+      "description": "目标：把 LocalAgent 0.2.22 核心循环迁到 kb-next 核心进程，产出可被 RunnerInvoker 直接调用的原生 Runner，不依赖 Plugin Runtime RPC。\n\n依据：kb-next/docs/开发手册-知识中枢重大改版-v1.2-评审稿.md 第 6.2/6.5 节；kb-next/docs/HOST-API-MAP.md；上游源码 /vol2/@appdata/trim.knowledgehub/langbot-research/LangBot/plugins/Runner/LocalAgent。\n\n文件范围（仅这些，可新建）：\n- src/langbot/pkg/agent/native/__init__.py、loop.py、types.py、config.py、context_pipeline.py、messages.py、model_calling.py、run_assembly.py、workspace_tools.py、box.py、perf.py\n- model_adapter.py、tool_adapter.py（来自 agent_core/langbot.py）\n- runner.py（NativeAgentRunner）\n- tests/native_agent/**\n不改 host_api.py、descriptor.py、agent/runner/ 下文件、core/app.py、api/http/service/**、agent/native/localagent/**。\n\n实现要求：\n1. 按手册 6.2 映射复制 pkg.* 到 agent/native/*；import 改为 langbot.pkg.agent.native.*；SDK 纯数据类型继续使用。移除 Runtime RPC 客户端运行依赖（langbot_plugin.api.proxies.runner 只能出现在 TYPE_CHECKING/类型标注中，不能实例化/调用）。\n2. NativeAgentRunner 可由 RunnerInvoker 构造并调用；构造参数接收 ap 与 host API 工厂/实例（与 host-api 专员对齐）；输出 LocalAgent 同协议（run.started/message.delta/message.completed/tool.call.started/completed/run.*/progress/log）。保留取消/超时/Box 文件回填行为。\n3. 将上游关键单测迁到 tests/native_agent（至少 test_agent_core、test_runner、test_model_calling、test_run_assembly；能迁的尽量迁），用 fake host api；不得依赖 Plugin Runtime。\n4. 测试使用临时/独立数据根，不写 rag-stack/data，不启 Plugin Runtime。\n5. 写 docs/evidence/step-6/kernel.md：文件映射、移除的 RPC 依赖、接口约定、测试命令/结果、未解决项。\n\n验收：tests/native_agent 通过；./scripts/check.sh 全绿；运行路径无 RunnerAPIProxy/run_runner。与 host-api 专员对齐接口后标完成。",
+      "status": "completed",
+      "assignee": "kernel",
+      "dependencies": [],
+      "attempt": 1,
+      "createdAt": 1797671381452,
+      "updatedAt": 1797672082908,
+      "attemptId": "46ca6917-718d-4696-83de-7ad9a35d3d99",
+      "reassigning": false,
+      "output": "内核移植完成：LocalAgent 0.2.22 核心循环/适配器/run_assembly/box/context_pipeline 已迁入 src/langbot/pkg/agent/native/；新增 NativeAgentRunner(ap, host_api_factory=None, *, host_api=None).invoke(context) 输出协议 dict 帧（message.delta/message.completed/tool.call.*/run.completed/run.failed，保留取消/超时/Box file_ids 回填）；移除插件 Runner 基类、_results 队列、SDK 代理 import 与 AgentRunExternalTools（原生 _RunReaderTools）。tests/native_agent 469 passed（含 host-api 的 test_host_api 11 项）；./scripts/check.sh exit 0（537+53 passed）；native/*.py 禁用字样扫描 CLEAN，运行探针 RunnerAPIProxy 构造 0 次。证据 docs/evidence/step-6/kernel.md。host-api 接口已对齐（build_host_api(ap, ctx)、ctx._api 绑定、HostAPIPermissionDenied）。注：LocalAgent 0.2.22 不发 run.started，取消为 run.failed+code=cancelled（与上游一致）；SDK 实体 import 仍经包初始化传递加载代理模块（无实例化/调用）；host_api.py、test_host_api.py、agent/runner/host_services.py、plugin/handler.py 为 host-api 改动，未计入本清单。",
+      "changedPaths": [
+        "src/langbot/pkg/agent/native/__init__.py",
+        "src/langbot/pkg/agent/native/box.py",
+        "src/langbot/pkg/agent/native/config.py",
+        "src/langbot/pkg/agent/native/context_pipeline.py",
+        "src/langbot/pkg/agent/native/loop.py",
+        "src/langbot/pkg/agent/native/messages.py",
+        "src/langbot/pkg/agent/native/model_adapter.py",
+        "src/langbot/pkg/agent/native/model_calling.py",
+        "src/langbot/pkg/agent/native/perf.py",
+        "src/langbot/pkg/agent/native/run_assembly.py",
+        "src/langbot/pkg/agent/native/runner.py",
+        "src/langbot/pkg/agent/native/tool_adapter.py",
+        "src/langbot/pkg/agent/native/types.py",
+        "src/langbot/pkg/agent/native/workspace_tools.py",
+        "tests/native_agent/__init__.py",
+        "tests/native_agent/test_agent_core.py",
+        "tests/native_agent/test_behavior_replay.py",
+        "tests/native_agent/test_box.py",
+        "tests/native_agent/test_box_lazy.py",
+        "tests/native_agent/test_box_recovery.py",
+        "tests/native_agent/test_explicit_export_loop.py",
+        "tests/native_agent/test_localagent_state_machine_and_fuzz.py",
+        "tests/native_agent/test_master_parity.py",
+        "tests/native_agent/test_message_roles.py",
+        "tests/native_agent/test_model_calling.py",
+        "tests/native_agent/test_native_boundary.py",
+        "tests/native_agent/test_native_runner_invoke.py",
+        "tests/native_agent/test_run_assembly.py",
+        "tests/native_agent/test_run_controls.py",
+        "tests/native_agent/test_runner.py",
+        "tests/native_agent/test_schedule_event.py",
+        "tests/native_agent/test_skills_prompt.py",
+        "tests/native_agent/test_stream_consumption.py",
+        "tests/native_agent/test_token_count_fallback.py",
+        "tests/native_agent/test_token_count_reuse.py",
+        "tests/native_agent/test_tool_batch_close.py",
+        "tests/native_agent/test_turn_contracts.py",
+        "tests/native_agent/test_workspace_tools.py",
+        "docs/evidence/step-6/kernel.md"
+      ],
+      "acceptanceResults": [
+        {
+          "criterion": "tests/native_agent 通过",
+          "status": "passed",
+          "evidence": ".venv/bin/python -m pytest tests/native_agent -q => 469 passed（含 host-api 的 test_host_api.py 11 项）；21 个上游功能测试迁移 + test_native_runner_invoke/test_native_boundary"
+        },
+        {
+          "criterion": "./scripts/check.sh 全绿",
+          "status": "passed",
+          "evidence": "./scripts/check.sh exit 0：compileall/ruff/check_no_flask/check_no_cloud 通过，pytest product+native_agent 537 passed，kb_core+legacy 53 passed"
+        },
+        {
+          "criterion": "运行路径无 RunnerAPIProxy/run_runner",
+          "status": "passed",
+          "evidence": "grep -RInE 'RunnerAPIProxy|plugin_connector|PluginRuntimeConnector|proxies\\.runner|run_runner' src/langbot/pkg/agent/native --include='*.py' | grep -v localagent => 无输出；探针打桩 RunnerAPIProxy.__init__ 后 invoke 仍输出 ['message.delta','message.completed','run.completed']，proxy_init_attempts=0"
+        },
+        {
+          "criterion": "与 host-api 专员对齐接口",
+          "status": "passed",
+          "evidence": "NativeHostAPI(ap, ctx, *, execution_context=None) / build_host_api(ap, ctx) 已在 host_api.py 就位；runner 懒加载并绑定 ctx._api；HostAPIPermissionDenied 以 PermissionError/类名识别；边界测试通过"
+        },
+        {
+          "criterion": "docs/evidence/step-6/kernel.md 写入",
+          "status": "passed",
+          "evidence": "已写：文件映射、移除的 RPC 依赖、接口约定、测试命令/结果、未解决项"
+        }
+      ],
+      "commandsRun": [
+        {
+          "command": ".venv/bin/python -m pytest tests/native_agent -q",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "469 passed, 11 warnings in 12.99s"
+        },
+        {
+          "command": "./scripts/check.sh",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "537 passed (product+native_agent) + 53 passed (kb_core+legacy)"
+        },
+        {
+          "command": ".venv/bin/ruff check tests/native_agent",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "All checks passed!"
+        },
+        {
+          "command": "grep -RInE 'RunnerAPIProxy|plugin_connector|PluginRuntimeConnector|proxies\\.runner|run_runner' src/langbot/pkg/agent/native --include='*.py' | grep -v '/localagent/'",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "无输出（clean）"
+        }
+      ]
+    },
+    {
+      "id": "t2",
+      "profileSeedId": "hostapi",
+      "subject": "第6步 HostAPI：NativeHostAPI 直连核心服务（模型/工具/历史/状态/Box/产物）",
+      "description": "目标：实现产品内 NativeHostAPI，覆盖 LocalAgent 实际使用的 Host API 子集，所有方法直接调用核心服务，不经 Plugin Runtime RPC。\n\n依据：手册 6.4；HOST-API-MAP；上游 LocalAgent pkg/agent_core/langbot.py、model_calling.py、context_pipeline.py、box.py、components/runner/default.py 的实际调用。\n\n文件范围：\n- 新增/实现 src/langbot/pkg/agent/native/host_api.py（主实现）\n- 可新增 src/langbot/pkg/agent/runner/host_services.py\n- 必要时改 src/langbot/pkg/plugin/handler.py、agent_pull_actions.py、agent_state_actions.py、runner_actions.py（仅抽共享逻辑，保持插件 action 行为不变）\n- tests/product/test_native_host_api.py 或 tests/native_agent/test_host_api.py\n- docs/evidence/step-6/host-api.md\n不改 kernel 文件、descriptor/registry/invoker/core/app/api/http/service/AgentService。\n\n必须覆盖：\n- 资源：get_allowed_models、get_allowed_tools、get_allowed_knowledge_bases（按 run 冻结 grants/ctx.resources 校验）\n- 模型：invoke_llm、invoke_llm_with_usage、invoke_llm_stream(_events)、count_tokens；如 LocalAgent 需要则补 count_tokens_with_suffix/find_history_suffix\n- 工具：get_tool_detail、call_tool（经 ToolManager；Host 工具直接执行；插件工具路径允许保留，但测试不启用第三方工具）\n- 历史/运行：history_page（TranscriptStore 或现有 transcript_store，权限校验）、run_get（RunLedgerStore）、state_get/state_set、steering_ack、get_prompt\n- Box/附件/输出：get_box_status、acquire_box、bind_box、import_box_attachments、export_box_files、register_run_output、read_input_attachment；按 BoxService/ArtifactService/ProductFileService 实现；产品层不可用的能力返回明确错误，不静默成功\n- 可选：list_tools/workspace 等 LocalAgent 外部工具需要的属性，确保 AgentRunExternalTools 能工作\n\n要求：\n- 不构造 RunnerAPIProxy，不调用 plugin_connector.call_action/run_runner 等 RPC。\n- 模型复用 LangBot 模型管理/备用模型/推理档位/token 计数能力；权限与校验尽量复用插件 handler 的可复用逻辑，不能复用的点记录原因。\n- 提供清晰构造接口（例如 NativeHostAPI(ap, ctx, execution_context=...)）供 integrator 接线；接口与 kernel 专员对齐。\n- 测试用临时数据根、fake/脚本模型；断言 0 次 plugin RPC、0 次 8765/8766。\n- 写 docs/evidence/step-6/host-api.md。\n\n验收：定向测试通过；./scripts/check.sh 全绿；真实写入只在临时根。",
+      "status": "completed",
+      "assignee": "host-api",
+      "dependencies": [],
+      "attempt": 1,
+      "createdAt": 1797671381452,
+      "updatedAt": 1797672205710,
+      "attemptId": "2baf28e1-f596-40fc-ab97-9af38c43b318",
+      "reassigning": false,
+      "output": "NativeHostAPI 已实现在 kb-next/src/langbot/pkg/agent/native/host_api.py：NativeHostAPI(ap, ctx, *, execution_context=None)/build_host_api(ap, ctx)，直连模型、工具、历史、RunLedger、状态、steering、Box/Artifact/输入附件等核心服务，权限按 ctx.resources 冻结 grants + run session 校验，无插件 RPC/8765/8766。新增 host_services.py 共享模型/token/附件读取 helper；handler.py 仅抽 count_history_suffix 并修复 Host 工具 source='host' 冻结来源校验。定向测试 12 passed；./scripts/check.sh exit 0（538+53 passed）；证据 docs/evidence/step-6/host-api.md。未提交 git；真实模型/Box 冒烟留 G2。",
+      "changedPaths": [
+        "src/langbot/pkg/agent/native/host_api.py",
+        "src/langbot/pkg/agent/runner/host_services.py",
+        "src/langbot/pkg/plugin/handler.py",
+        "tests/native_agent/test_host_api.py",
+        "docs/evidence/step-6/host-api.md"
+      ],
+      "acceptanceResults": [
+        {
+          "criterion": "定向测试通过",
+          "status": "passed",
+          "evidence": ".venv/bin/python -m pytest tests/native_agent/test_host_api.py -q => 12 passed"
+        },
+        {
+          "criterion": "./scripts/check.sh 全绿",
+          "status": "passed",
+          "evidence": "./scripts/check.sh => exit 0；product+native_agent 538 passed；kb_core+legacy 53 passed；compileall/ruff/check_no_flask/check_no_cloud 全过"
+        },
+        {
+          "criterion": "真实写入只在临时根",
+          "status": "passed",
+          "evidence": "测试 SQLite 建在 pytest tmp_path；tests/conftest.py 已把 KB_TEST_ROOT/KB_DATA_DIR 等指向临时目录；未写生产 data/ 或知识数据根"
+        },
+        {
+          "criterion": "0 次 plugin RPC，0 次 8765/8766",
+          "status": "passed",
+          "evidence": "测试 ap.plugin_connector 为 tripwire 且断言 calls==[]；autouse fixture 拦截 socket.socket.connect 到 127.0.0.1/localhost/::1 的 8765/8766 并直接 AssertionError；native 禁用字样扫描无输出"
+        },
+        {
+          "criterion": "NativeHostAPI 覆盖模型/工具/历史/状态/Box/产物/附件",
+          "status": "passed",
+          "evidence": "tests/native_agent/test_host_api.py 覆盖 invoke_llm(_with_usage/stream/count_tokens/suffix/history)、call_tool/get_tool_detail、history_page/search/get_prompt、run_get、state_get/set、steering_pull/ack、Box status/acquire/bind/import/export、register/read/commit run output、read_input_attachment(_chunk/_content)、retrieve_knowledge、build_host_api 与 NativeAgentRunner 端到端"
+        }
+      ],
+      "commandsRun": [
+        {
+          "command": ".venv/bin/python -m pytest tests/native_agent/test_host_api.py -q",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "12 passed, 11 warnings"
+        },
+        {
+          "command": "./scripts/check.sh",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "exit 0；538 passed + 53 passed"
+        },
+        {
+          "command": ".venv/bin/python -m ruff check tests/native_agent/test_host_api.py src/langbot/pkg/agent/native/host_api.py src/langbot/pkg/agent/runner/host_services.py",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "All checks passed!"
+        },
+        {
+          "command": "grep -RInE 'RunnerAPIProxy|plugin_connector|PluginRuntimeConnector|proxies\\.runner|run_runner' src/langbot/pkg/agent/native --include='*.py' | grep -v '/localagent/'",
+          "status": "passed",
+          "exitCode": 1,
+          "evidence": "无输出（exit 1 表示无匹配）"
+        }
+      ]
+    },
+    {
+      "id": "t3",
+      "profileSeedId": "integration",
+      "subject": "第6步接线：内置 Runner 描述符、Registry、Invoker 与默认 Agent 切换",
+      "description": "目标：把内置 Runner 接入产品，默认 Agent 使用它，插件运行时禁用时仍能运行；保留插件 Runner 回退。\n\n依赖 kernel、hostapi 完成。\n\n文件范围：\n- 新增 src/langbot/pkg/agent/native/descriptor.py\n- src/langbot/pkg/agent/runner/descriptor.py、id.py、registry.py、invoker.py、orchestrator.py、config_resolver.py、default_config.py\n- src/langbot/pkg/api/http/service/agent.py、pipeline.py、workflow_builder.py 中默认 Runner/兼容映射\n- 可改 src/langbot/pkg/core/app.py、src/langbot/pkg/core/stages/build_app.py 注册内置描述符\n- tests/product/test_native_runner_wiring.py、tests/native_agent/test_g2_smoke.py（或等价）\n- docs/evidence/step-6/integration.md\n\n要求：\n1. RunnerDescriptor.source 扩展支持 builtin；内置 descriptor id 为 builtin:knowledgehub/LocalAgent/default，source=builtin，plugin_author=knowledgehub、plugin_name=LocalAgent、runner_name=default，label 中英；config_schema 从 LocalAgent components/runner/default.yaml 的 config 复制；capabilities 含 streaming/tool_calling；permissions 去掉 workspace_operations/MCP，保留工具/模型/Box/文件所需最小集合。\n2. parse_runner_id/format_runner_id 支持 builtin；RunnerRegistry.list() 始终合并内置 descriptor（插件运行时禁用时仍返回），get() 支持内置且不等待插件；旧 plugin:langbot-team/LocalAgent/default 只作迁移兼容别名，默认配置用内置 id。\n3. RunnerInvoker：descriptor.source == builtin 时直接调用 NativeAgentRunner；不得调 plugin_connector.run_runner；需要 execution_context 时由 orchestrator 传入；插件路径保持不变。\n4. 默认对话 Agent、默认 pipeline、新 Chat 的 configure_local_agent 使用内置 id；AgentService._get_default_agent_config 在无插件 runner 时不返回空。\n5. 禁用 Plugin Runtime（plugin.enable=false 或等价不可用状态）下，用脚本模型跑一次含 kb_search 的完整端到端对话，验证模型+工具都走原生链路；不启 8765/8766。\n6. 不删除 LocalAgent 回退源码/配置，不启用 Plugin Runtime，不改第三方面板/React。\n7. 写 docs/evidence/step-6/integration.md：改动点、默认切换与兼容说明、端到端命令/结果、未解决项。\n\n验收：定向测试通过；./scripts/check.sh 全绿；默认 Agent 在插件运行时禁用时可用；无 RPC 调用。",
+      "status": "in_progress",
+      "assignee": "integrator",
+      "dependencies": [
+        "t1",
+        "t2"
+      ],
+      "attempt": 1,
+      "createdAt": 1797671381452,
+      "updatedAt": 1797672218238,
+      "attemptId": "0ae03737-704d-43fb-bb70-8a130c64a356",
+      "reassigning": false,
+      "output": "开始：巡检 runner 现有实现与 native 接口，随后接线 descriptor/registry/invoker/默认 Agent。"
+    },
+    {
+      "id": "t4",
+      "subject": "第6步独立验收：G2 七项（同进程/无 RPC/无自调用/工具/模型/账本/可回退）",
+      "description": "对 kb-next 第 6 步当前 HEAD 做独立验收，按手册 6.6 逐项复核 G2 七项，写 docs/evidence/step-6/verify.md 与可复跑证据。不改实现代码、不 git commit。\n\nG2 七项：\n1. 同进程：Plugin Runtime 禁用/退出时，含模型调用+知识工具调用的对话成功完成。\n2. 无 RPC：运行期间无 plugin_connector.run_runner 调用；RunnerAPIProxy 实例化/WebSocket 连接计数为 0；抓取/日志显示主 Agent 无 Plugin Runtime RPC。\n3. 无 HTTP/MCP 自调用：知识工具调用不产生 8765/8766/MCP 请求；check_no_flask.py、check_no_cloud.py 通过。\n4. 工具回归：kb_search、doc_read、doc_write、doc_check、std_check 等代表性 Host 工具可调用，结果口径与旧一致。\n5. 模型回归：DeepSeek 主模型成功；备用模型切换、推理档位、最大工具轮数、超时、取消、历史分页、附件读取、输出文件登记均通过（上游 LocalAgent 单测迁移 + 1 个真实模型冒烟；密钥不得回显/落盘）。\n6. 账本：agent_run/agent_run_event/transcript 写入正常；重试/取消不产生重复副作用的假成功。\n7. 可回退：LocalAgent 插件仍作为回退路径保留在源码/配置中，G2 通过前不删除。\n\n验证命令至少包括：\ncd /vol2/@appdata/trim.knowledgehub/kb-next && ./scripts/check.sh\ncd /vol2/@appdata/trim.knowledgehub/kb-next && .venv/bin/pytest tests/native_agent tests/product/test_native_runner_wiring.py -q（文件名以实现为准）\n真实模型与端到端冒烟脚本按集成结果执行；所有写入使用独立临时根，不写 rag-stack/data、不启生产服务。\n\n交付：docs/evidence/step-6/verify.md（逐项结论+命令+证据路径）、相关脚本/输出、verify_round* 修复复核。若发现阻塞项，用 agent_teams_update_task verdict=needs_revision 并列出 findings（severity 必填）。",
+      "status": "pending",
+      "assignee": "verifier",
+      "dependencies": [
+        "t3"
+      ],
+      "attempt": 0,
+      "createdAt": 1797671386724,
+      "updatedAt": 1797671386724,
+      "kind": "verification",
+      "objective": "独立复核 kb-next 第 6 步（原生主 Agent、内置 Runner、NativeHostAPI）是否满足 V4 + G2 七项；对当前代码 HEAD 给出 pass 或 needs_revision，并为每项附可复现命令与证据。",
+      "inScope": [
+        "docs/evidence/step-6/"
+      ],
+      "outOfScope": [
+        "src/",
+        "tests/",
+        "docs/HANDOFF.md",
+        "docs/ISSUES.md",
+        "rag-stack/data/",
+        "production services"
+      ],
+      "acceptance": [
+        "G2-1 同进程：Plugin Runtime 禁用时一次含模型+知识工具的对话成功完成",
+        "G2-2 无 RPC：run_runner=0、RunnerAPIProxy 实例化=0、无 Plugin Runtime RPC 证据",
+        "G2-3 无自调用：kb 工具 0 次 8765/8766/MCP；check_no_flask/check_no_cloud 通过",
+        "G2-4 工具回归：至少 kb_search/doc_read/doc_write/doc_check/std_check 通过",
+        "G2-5 模型回归：真实 DeepSeek + 备用/推理档位/最大轮数/超时/取消/历史分页/附件读取/输出登记",
+        "G2-6 账本：agent_run/agent_run_event/transcript 写入正常，重试/取消无假成功",
+        "G2-7 可回退：LocalAgent 插件源码/配置仍保留为回退路径",
+        "./scripts/check.sh 全绿；验证只写 docs/evidence/step-6 与临时根"
+      ],
+      "verify": [
+        "cd /vol2/@appdata/trim.knowledgehub/kb-next && ./scripts/check.sh",
+        "cd /vol2/@appdata/trim.knowledgehub/kb-next && .venv/bin/pytest tests/native_agent tests/product -q",
+        "cd /vol2/@appdata/trim.knowledgehub/kb-next && .venv/bin/ruff check src/langbot/pkg/agent src/langbot/pkg/provider/tools tests"
+      ]
+    }
+  ],
+  "taskSeq": 4
+}
