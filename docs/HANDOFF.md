@@ -1,5 +1,15 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-19 12:10**（运行版本 0.0.109）　｜　写单原因：LangBot P0 隔离试跑完成，待用户决定是否进入 P1
+更新时间：**2026-12-19 13:00**（运行版本 0.0.109）　｜　写单原因：合入 NAS LangBot P0 隔离试跑记录，保留 0.0.109 公开发行
+
+## 2026-12-19 13:00 合入 NAS LangBot P0 隔离试跑记录（0.0.109，文档同步）
+
+- 来源：NAS `master` = `49225a4fea73fce804e65541fd5c6f1bcf95cdbc`，`NAS_DIRTY=0`，`NAS_ROUND_DONE=yes`，`NAS_VERSION=0.0.109`，`NAS_LAST=2026-12-19T12:10:56+08:00`，HEAD 有 `handoff-lead-20261219-1210`。取回 1 个提交 `49225a4f`，仅改 `docs/HANDOFF.md`（+33/-1）；`git merge --no-ff nas-import` → 合并提交 `f50b1222`。唯一冲突 `docs/HANDOFF.md`，保留 NAS 新增的 12:10 条目与主线原有 12:04 同步记录。
+- 内容：NAS 完成 LangBot 4.12.3 P0 隔离试跑（`langbot-trial`，Docker Compose，core 只绑 `127.0.0.1:15300`，密钥未进 git）。已打通同源 DeepSeek 模型、知识中枢远程 MCP（`kb_search` / `kb_get` / `kb_stats`，检索问答 15.6s）、Box 与 docx/pptx/xlsx skills、HTTP Bot 签名回调（10 段 HMAC 通过）和上传 docx 读取（7.0s）；生成 Word 86.3s/38KB、4 页 PPT 166.7s/129KB。同题现有智能写作 29.9s 出 docx+xlsx，但提示条件不完全相同，不能当作严格 A/B。结论：可行，值得进入 P1；保留现有对话框，LangBot 经 HTTP Bot 接在后台；**未接现网、未改业务代码**，试跑栈暂留待用户拍板。
+- 版本与发布：本轮仅文档改动，无代码、模板、测试或界面变化；运行版本保持 **0.0.109**，等于已公开发行最新。按 `docs/NAS-更新巡检.md` 的文档-only 规则不涨号、不重打安装包、不新建同版本发行版；两站现有 0.0.109 发行版及附件保持不变，下载页最新仍为 0.0.109。
+- 验证：`git diff --check` 通过；`./venv/bin/python tools/pycheck.py` → `OK：616 个文件，无语法错误、无未定义名字`；`python3 scripts/kb_download_page.py --check` → `✓ 下载页与发行版一致（最新 0.0.109）`；`python3 scripts/kb_release.py --check-docs` → `✓ 文档里没有陈旧的版本下载链接（当前 0.0.109）`；`./scripts/secret_scan.sh --rev HEAD` → `阻断项=0 提示项=2`。
+- 同步：合并提交 `f50b1222` 已推送至 Gitee `main`（`git ls-remote gitee refs/heads/main` = `f50b1222`）和 GitHub 镜像（`kb_gh_push.sh` 报 `远端 main = f50b1222…（与本地 HEAD 一致）`）；本交接单提交后补推两镜像，最终以远端 `main` = 本地 HEAD 收尾。
+
+## 2026-12-19 12:10 LangBot P0 隔离试跑（未接现网，无业务代码改动）
 
 ## 2026-12-19 12:10 LangBot P0 隔离试跑（未接现网，无业务代码改动）
 
