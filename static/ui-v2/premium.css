@@ -314,3 +314,13 @@ body:not(.graph-page) #v-docs .doc-ico .ui-ic { width: 16px; height: 16px; margi
 body:not(.graph-page) #v-search .search-bar-ic .ui-ic { width: 20px; height: 20px; }
 body:not(.graph-page) #v-search .search-filter-toggle .ui-ic { width: 15px; height: 15px; }
 body:not(.graph-page) #v-search .sft-ic { display: inline-flex; align-items: center; }
+
+/* 小尺寸辅助图标：目录树刷新/关闭、搜索框、侧滑关闭 */
+body:not(.graph-page) .content .mini .ui-ic { width: 14px; height: 14px; }
+body:not(.graph-page) .content .search-wrap .ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+body:not(.graph-page) .content .search-wrap .ico .ui-ic { width: 14px; height: 14px; }
+body:not(.graph-page) #v-wiki .wiki-side-close .ui-ic { width: 14px; height: 14px; }
