@@ -1,0 +1,26 @@
+{
+ "test_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round3-k9v4jgxy",
+ "git": {
+  "head": "3c2c37a",
+  "head_subject": "第 5 步缺陷台账：登记 S-185–S-197",
+  "recent": [
+   "3c2c37a 第 5 步缺陷台账：登记 S-185–S-197",
+   "d6ca6fb 第 5 步收口（L-4）：手册附录 A 的 doc_check 权限改为 write",
+   "0968a95 第 5 步收口（L-5/L-6）：预检文案去重，空规格不再返回确认单",
+   "dbda1a3 第 5 步收口（L-2）：ruff 范围纳入 provider/tools 并清理既有告警",
+   "0fe5763 第 5 步前置（M-3）：补齐宿主运行依赖并消除 MCP 循环导入",
+   "61f737e 第 5 步收口（M-4）：产物登记容忍 mtime 粗粒度时钟",
+   "3673465 第 5 步收口（H-1/H-2/M-2）：模型端口与网络失败如实报错，doc_render 回传产物路径",
+   "f4398b5 第 5 步：补齐 LangBot 宿主运行依赖锁文件"
+  ],
+  "status_porcelain": [
+   "?? docs/evidence/step-5/"
+  ]
+ },
+ "summary": {
+  "total": 7,
+  "passed": 7,
+  "failed": []
+ }
+}
+JSON -> /vol2/@appdata/trim.knowledgehub/kb-next/docs/evidence/step-5/verify_round3_fixes.json
