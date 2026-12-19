@@ -232,3 +232,21 @@
 | S-303（既有测试抖动） | check.sh 偶发 test_host_tools 失败：`host-tool-real-<8位hex>.docx` 被改成 `host-tool-real_日期.docx`；随机后缀恰为全数字时触发。 | `doc_write._TAIL_DATE_RE` 用 `\d{8}` 匹配尾部，把任意 8 位数字当日期剥掉。 | 限定年份前缀 `19/20` 后再接 6 位数字；新增 `tests/kb_core/test_doc_write_filename.py`。 | 已修（9f11ae7）；check.sh 连续通过 662 passed + 54 passed。 |
 
 **最终验证（2026-12-20 00:23）：** `smoke_step14.py` 42/42；定向 74 passed；`./scripts/check.sh` 662 passed + 54 passed；V8 摘要 32/32、content_json 0 差异、附件表 12 解析/1 声明缺失、消息附件 11/11、资料 7/7、重复迁移槽位 0。`step14-verifier` 第 3 轮复核 **pass**（0 blocker/high/medium，残差 low 已在 d79991e 关闭）。
+
+## 第 15 步（微信渠道：扫码登录、白名单、单轮询者）
+
+> 用户 2026-12-20 变更：旧智能体整体停用；不做旧 `token.json` 迁移/映射；新版微信重新扫码；旧 Node 通道只作双轮询探测，不作回退。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-304（复核 F1，medium） | QR 状态调试日志打印原始响应，响应含 `bot_token`；适配器异常日志直接拼异常/堆栈。 | 上游 client 把整个 `get_qrcode_status` 响应当 debug；适配器未统一脱敏。 | client 只记 status + token 是否存在；适配器异常日志统一 `_safe_error_summary`/`_sanitize_error_text`，移除 traceback 输出；补 QR debug 不含 token 的单测。 | 已修（ce81468）；`test_qr_status_debug_log_does_not_expose_bot_token` 通过。 |
+| S-305（复核 F2，medium） | 并发入站时审计读改写丢行/共用 `.jsonl.tmp` 覆盖。 | `_audit_lock` 定义未使用，`asyncio.to_thread` 多线程并发读改写。 | `_append_audit_sync` 用锁串行，临时文件改 pid/线程唯一名；补 64 线程并发测试。 | 已修（ce81468）；64 行无丢失。 |
+| S-306（复核 F3，medium） | 扫码成功但旧桥冲突时，已启用 Bot 实际未停用；响应却写 `saved_disabled`。 | `create_or_update_wechat(enable=False)` 只处理“由停到启”，不处理“由启到停”。 | 已启用 Bot 在 `enable=False` 时同一次更新写入 `enable=False`；补 existing enabled Bot 冲突测试。 | 已修（ce81468）；返回 `saved_disabled` 且实际 `enable=False`。 |
+| S-307（复核 F4，medium） | 已启用 Bot 改 `adapter_config` 绕过单轮询检查；`update_channel` 无锁。 | 只在“从停到启”时检查冲突。 | `update_channel` 持 `_mutate_lock`，按最终 config+enable 在写库前检查冲突；补撞账号测试。 | 已修（ce81468）；撞另一个启用 Bot 抛 409 且不改库；自身持锁回归见 S-312。 |
+| S-308（复核 F5，low） | 初版提交信息写 smoke 42/42，实际 31/31；并称删除了基线中不存在的迁移入口。 | 沿用旧步骤数字；施工中先加后删的入口在提交时已不存在。 | 在 `ce81468` 提交信息更正计数与“基线无该入口”；证据 README 统一为 31/31。 | 已更正（ce81468）。 |
+| S-309（复核 F6，low） | HANDOFF 仍写旧 token 映射/保留回退；手册第 3 节表仍写“第 15 步导入”。 | 用户 2026-12-20 改变渠道登录口径，文档未同步。 | HANDOFF 全量重写为扫码登录/不迁移/不回退；手册表行改为“不导入、重新扫码”。 | 已修（本文件、`docs/HANDOFF.md`）。 |
+| S-310（复核 F7，low） | `SOURCES` 含 wechat/qq/wecom/feishu，缺 dingtalk；钉钉放行后会卡在 ensure。 | 会话来源表漏平台。 | `SOURCES` 增加 `dingtalk`。 | 已修（ce81468）。 |
+| S-311（复核 F8，low） | 适配器在路由前下载入站图片/文件，未授权发送者也能触发 10MB CDN 下载。 | 白名单只在路由 Workflow 首节点，下载发生在其前。 | 产品服务新增无审计 `precheck_inbound`；适配器下载前预检，未授权跳过下载但仍交路由门禁正式记录/拒绝；预检异常也跳过下载。 | 已修（ec1eda2）；参数化单测：未授权 0 次、授权 1 次下载。 |
+| S-312（复核 F9，medium） | 已启用 Bot 自身持 flock 时，改名/换 token/重扫都报 `poller_conflict`，重扫还会错误停用 Bot。 | `_ensure_no_poller_conflict` 无条件探测 flock，未排除目标自身。 | 仅“停→启”或 account_id 变化时探测 flock；已启用同账号只查 DB/旧桥。补“持锁改名/换 token”“持锁重扫仍启用”测试。 | 已修（78cd4f2）；定向 43 passed，smoke 31/31，check 705+54。 |
+
+**第 15 步验证：** 定向 43 passed；`tools/smoke_channel.py --json` 31/31；`./scripts/check.sh` EXIT=0 = 705 passed + 54 passed；旧 `rag-stack` 未改，旧 8765/8767 仍运行。真实扫码/收发未做，列为切换窗口残余；独立复核结论见 `docs/evidence/step-15/review.md`。

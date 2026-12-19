@@ -1,48 +1,50 @@
 # 知识中枢 · kb-next 交接单
 
-更新时间：**2026-12-20 00:25**（产品版本 0.1.0-dev.1；第 14 步通过；独立复核 pass；标签 `handoff-lead-20261220-0023`）
+更新时间：**2026-12-20 01:00**（产品版本 0.1.0-dev.1；第 15 步代码完成，独立复核首轮已修复，待最终复验）
 
 ## 当前状态
 
-- **第 14 步（会话、资料、文件迁移）通过**：`scripts/migrate_legacy.py sessions/materials` 只读导入旧数据；旧 DB/旧资料未改。`data/product/legacy/agent.db.snapshot` 为一致性快照。
-- **旧会话**：`product_conversations` 247 条（`legacy=1/read_only=1/material_sid=旧 sid`），`transcript` 1577 条；角色 **user 492 / assistant 693 / tool 392**；`content` 按 LangBot 4000 字截断，`content_json` 保留完整正文/tool_calls/tokens；旧 `summaries` 32 条只进 meta，不作活动摘要。旧会话列表/历史可读，stream/upload/store 写入口都拒绝写入；旧会话先判只读再 touch。
-- **旧资料/附件**：旧 `data/agent_materials` 7 项（含档案 3 项）迁到 `data/product/materials` 新索引，artifact 字节落 `data/product/artifacts/` 并登记 `product_files/index.json`；旧目录 manifest 迁移前后一致。旧附件 13 条中 12 条按旧根文件名回退找回（去重 6 个 artifact），11 处消息附件引用全部可下载；1 个确实缺失的 `冒烟测试.txt` 标 `missing=true` 并入失败清单，未丢弃。
-- **新文件链路**：`/api/chat/upload`（30MB 上限；文本/Office/PDF 解析后进 materials，图片/旧 Office 走 Agent Artifact）→ `ProductFileService.put_bytes` 内容寻址 → `kb_core.materials`；`/api/chat/file` 按 artifact_id 或已登记 active path 下载，Agent artifact 回退 `ArtifactService.read`；真实 `doc_write` 生成文件由 `HostToolLoader` 登记并持久化字节，重启后仍可下载。
-- **旧前端兼容**：会话输出 `channel`（旧会话取 `meta.legacy_channel`，console/probe 可继续隐藏）与 epoch 秒 `created_at/updated_at/updated`（另给 `*_iso`）；消息 `created_at` 为 epoch 秒并带 `created_at_iso/tokens/tool_calls/tool_call_id`。无 session_id 上传返回 `session=null + draft_material_sid`，首条消息建会话后 `materials.move` 搬草稿，不产生孤儿会话。
-- **数据根**：产品 `KB_MATERIALS_DIR=$LANGBOT_DATA_ROOT/materials`；旧 `data/agent_materials` 只读迁移输入/回退点；`storage.use=local` 未改，Agent 输入附件用 `ArtifactService.create` + 同事务清空 `expires_at` 持久化。字段归属见 `docs/FIELD-OWNERSHIP.md` 4.1 新增条目。
-- **模型/写作前序**：第 13 步模型体系（`knowledgehub-deepseek` + `deepseek-v4-flash`、默认/备用、会话与写作覆盖、模型桥、密钥 `wsec:v1:` 密文、旧 worker 投影）保持通过，本步未回归。
-- **验证**：`smoke_step14.py` **42/42**（临时旧数据副本 + 临时产品根；会话/资料各跑两次验幂等；真实 DeepSeek；上传/旧前端草稿采纳/生成/下载/重启；V8）；定向 **74 passed**；`./scripts/check.sh` EXIT=0 = **662 passed + 54 passed**（ruff/compileall、`check_no_flask` 69 文件、`check_no_cloud` 1159 文件）；未写生产 `rag-stack`、未打 fpk、未推镜像。
-- **独立复核**：`step14-verifier` 首轮对 95610b6 给出 **needs_revision**（1 high/3 medium/3 low）；3b006d6、9a3ce45 修复后第 2 轮 **pass**；4 项 low 在 79a42fe 关闭，d79991e 再关闭草稿签发残差 low；最终证据见 `docs/evidence/step-14/review.md`。
+- **用户 2026-12-20 变更（优先）**：旧智能体整体停用；**不做旧微信 `token.json` 登录态迁移/映射**；新版本升级后重新扫码登录。旧 Node 通道只保留“是否仍在轮询”的健康探测，用于阻止同账号双轮询；切换时停用，**不再作为回退**。旧会话/资料第 14 步只读导入不受影响。
+- **第 15 步（微信渠道接入）代码完成**：产品层扫码登录、入站白名单、同一 iLink 账号单轮询者、适配器文件/图片收发与失败降级、token 过期重登。旧 token 迁移入口不存在（`migrate_legacy.py` 仅有 `models/sessions/materials`；产品 API 无 `import-legacy`）。
+- **扫码登录**：`POST /api/product/settings/channels/wechat/qr` 启动，`GET .../wechat/qr/<session_id>` 轮询，`POST .../cancel` 取消。扫码确认后服务端把 token/baseUrl/accountId 写入 LangBot bot，客户端响应不回显 token；登录结果新增 `ilink_user_id`，作为产品白名单 owner 种子。
+- **单轮询者**：同 iLink 账号已有 enabled Bot 或旧 Node 桥仍轮询（健康口同 accountId）时，启用/改配置返回 409 `poller_conflict`；扫码已成功但冲突时先保存为停用。已启用 Bot 自身持有的 flock 不再误判为冲突：改名/换 token/重新扫码不会把本无其他轮询者的 Bot 停用。
+- **白名单**：空名单拒绝、未命中拒绝、群聊默认拒绝、读取失败 fail-closed；完整路由 Workflow v3 在 `ensure`/Agent/模型前执行 `product.inbound.gate`，未授权只回提示、不建会话、不调模型。适配器在下载 CDN 媒体前做无审计预检，未授权不触发下载；正式门禁仍负责审计与放行。
+- **适配器**：`openclaw_weixin` 入站文本/图片/文件下载与 MIME/大小检查，下载失败或超 10MB 明确降级；出站 File 与失败提示；token 过期重登；单轮询 flock。异常日志统一脱敏（含 JSON `bot_token` 形式）。
+- **验证（2026-12-20 00:56）**：定向 `tests/product/test_step15_channels.py + test_wechat_file.py` **43 passed**；`tools/smoke_channel.py --json` **31/31**；`./scripts/check.sh` EXIT=0 = **705 passed + 54 passed**。证据见 `docs/evidence/step-15/`。
+- **独立复核**：`step15-verifier` 首轮对 `cfc1a33` 给出 needs_revision（4 medium + lows）；`ce81468` 修复 F1–F4/F7、`ec1eda2` 关闭未授权下载、`78cd4f2` 修复 F9 自身轮询锁误伤并加固日志；**待最终复验**，结论写入 `docs/evidence/step-15/review.md`。
+- **旧系统**：`rag-stack` 0.0.109 仍运行，工作区未改；8765 `/api/health status=ok`、8767 旧通道 `ok=true`。旧 Node 桥仍在轮询，**真实微信扫码/收发要等切换窗口**；本步未停旧智能体、未打 fpk、未推镜像。
 
-## 本步交付（第 14 步）
+## 本步交付（第 15 步）
 
 | 项 | 结果 |
 |---|---|
-| 迁移 | `scripts/migrate_legacy.py sessions`（agent.db 快照、legacy/read_only、transcript、summaries→meta、附件 artifact/缺失清单）、`materials`（新索引/档案/字节、失败清单）；`models` 保留。 |
-| V8 | `scripts/check_migration.py`：247/1577 逐会话对照、摘要全文、content_json 全文、附件表 12/1、资料 7/7 字节与 sha、旧目录 manifest、重复迁移记录 0。 |
-| 文件存储 | `ProductFileService.put_bytes/read_bytes/find_any_by_slot` + `artifacts/`；`put_path(persist=True)`；生成文件登记持久化。 |
-| 会话/兼容 | `conversations.py` 旧前端 channel/epoch 字段；store 层只读保护；`KB_MATERIALS_DIR`。 |
-| 上传/下载 | `webchat.py` `/api/chat/upload`、`/api/chat/file`、draft 上传/首条消息采纳、资料上下文与附件提示、Agent Artifact 持久化、下载回退 ArtifactService。 |
-| 测试/证据 | `tests/product/test_step14_legacy.py`（新增）、`tools/smoke_step14.py`、`docs/evidence/step-14/`（smoke.json/log、check.txt、step14-tests.txt、review.md）。 |
+| 扫码登录 | `product/channels.py` 的 `start_wechat_qr`/`poll_wechat_qr`/`cancel_wechat_qr`；`settings/channels_api.py` 三个路由；token 只在服务端，响应无回声。 |
+| 白名单 | `inbound_allowlist_json`；`gate_decision`/`inbound_gate`/`precheck_inbound`；路由 Workflow v3 首节点门禁；审计 `channels/inbound-audit.jsonl`。 |
+| 单轮询者 | DB enabled Bot 查重、旧桥健康口探测、账号 flock；仅“停→启”或 account_id 变化时探测 flock，避免目标自身误伤。 |
+| 适配器 | `openclaw_weixin.py` 入站图片/文件/语音下载、出站 File、失败提示、token 过期重登、单轮询锁、日志脱敏、下载前预检。 |
+| 登录结果 | `openclaw_weixin_api/types.py` `LoginResult.user_id`；`client.py` 从 `ilink_user_id` 填充；`credential_setup.py` 存入扫码会话。 |
+| 操作/文档 | 注册 `product.inbound.gate` 操作与 `OPERATION_DOCS`；施工计划 v1.7；开发手册 2026-12-20 渠道变更加注。 |
+| 测试/证据 | `tests/product/test_step15_channels.py`、`test_wechat_file.py`、`tools/smoke_channel.py`、`docs/evidence/step-15/`。 |
 
 ## 本步实测修掉的缺陷
 
-- **S-289**：上传 docx 临时文件落在 `/tmp`，`doc_read` 可读根拒绝导致解析失败 → 临时文件改放 `KB_OUTPUT_ROOT` 并清理。
-- **S-290**：`storage.use=local` 下 `create_legacy_upload` 不返回 artifact → 用 `ArtifactService.create` 并清空 expires_at。
-- **S-291**：旧附件路径指向 `trim.openclaw` 根全缺 → 按当前旧根文件名回退，12/13 找回，1 个缺失入清单。
-- **S-292**：旧会话 stream 先 touch 再判只读 → 只读判断前移，旧会话 updated_at/title 不变。
-- **S-293**：上传的产品 artifact 与 Agent artifact 两个 id，历史附件下载 404 → 先建 Agent Artifact 并复用同一 id，下载加 ArtifactService 回退。
-- **S-294–S-300（复核 H1/M1/M2/M3/L1/L2/L3）**：上传孤儿会话、旧前端 channel/epoch 契约、迁移重跑重复 artifact、>10MB 不可解析附件不可见、store 层只读、V8 覆盖与失败清单、单附件异常中止整批；均已修复并补测试/检查。
+- **S-304**（复核 F1）：QR 调试日志打印原始响应可带 `bot_token`；改为只记 status+token 是否存在，适配器异常日志统一脱敏并移除 traceback。
+- **S-305**（复核 F2）：入站审计读改写并发可能丢行/共用临时文件；加 `_audit_lock` 并改用 pid/线程唯一临时文件。
+- **S-306**（复核 F3）：扫码成功但旧桥冲突时，已启用 Bot 实际未停用；`enable=False` 现在真正写 `enable=False`。
+- **S-307**（复核 F4）：已启用 Bot 改配置可绕过单轮询检查；`update_channel` 持锁并按最终 config+enable 检查。
+- **S-308**（复核 F5）：初版提交信息写 42/42（实际 31/31）且声称删除了基线不存在的迁移入口；在 `ce81468` 提交信息中更正。
+- **S-309**（复核 F6）：HANDOFF/手册仍写旧 token 映射与回退；本文件已重写，手册表行改为“不导入、重新扫码”。
+- **S-310**（复核 F7）：`SOURCES` 缺 `dingtalk`，钉钉放行后会卡在 ensure；已补。
+- **S-311**（复核 F8）：未授权发送者仍触发适配器 CDN 下载；新增下载前预检（无审计、正式门禁不替代）。
+- **S-312**（复核 F9）：已启用 Bot 自身 flock 被当冲突，改名/换 token/重扫失败甚至被停用；仅停→启或换账号时探测 flock，补自身持锁回归测试。另补 JSON 形式令牌脱敏。
 
 ## 当前已知 / 偏差
 
+- **真实微信扫码、真实文本/图片/文件收发、真实 token 过期重登**未做：旧 Node 桥仍在轮询同一账号，须用户约定的切换窗口先停旧智能体/旧桥，再扫码；不得双跑。模拟扫码由 `tools/smoke_channel.py` 的 `FakeCredentialSetup` 提供，不能替代真实 iLink。
+- 渠道设置页二维码 UI 属第 17A 步；本步做到 API。QQ/企微/钉钉/飞书适配器保留但未配置、未验证，不在验收单写“可用”。
+- 旧会话/资料只读导入保留；旧智能体停用是切换动作，本步未执行。真实生产迁移、入口切换、fpk、镜像均未做；旧知识维护 worker 继续由旧 cron 运行。
 - 用户壳 `main.py` 仍是第 4 步最小开发核心；页面（`/agent`、资料区、设置六节、`/writing`）与飞牛入口按 WBS 在第 16/17 步接线并经另机验收。
-- 生产 `rag-stack` 的模型/会话/资料真实迁移尚未执行；本步在临时副本验证命令、幂等与旧数据不变。**第 20 步切换窗口**执行生产迁移，需用户确认；旧知识维护 worker 继续由旧 cron 运行。
-- 旧会话默认只读、不可续写；续写需用户明确批准后另行迁移（手册 11.1）。
-- >10MB 的图片/旧 Office 上传明确报错（不假装成功）；<=10MB 图片/旧 Office 只走 Agent 附件通道、不解析文本；可解析为文本的大文件走 materials 上下文。
-- 第 14 步沿用 `src/kb_core/**` 同进程知识服务、26 个 Host 工具与 LangBot 许可署名；未打 fpk、未推镜像。
-- 第 15 步需按手册 11.4 处理旧 Node 微信桥与 LangBot `openclaw_weixin` 单轮询者切换；本步未触碰旧通道登录态。
 
 ## 下一步
 
-**第 15 步：微信渠道接入（单轮询者）** —— 按手册 11.4：旧 `data/agent/channel/wechat/auth/token.json` 映射到 LangBot bot 配置；补 `openclaw_weixin` 入站文件/图片下载与降级、出站 File、超限/token 过期测试；入站白名单；同一 iLink 账号只允许一个轮询者（无测试号时与用户约短切换窗口并保留回退）。第 13/14 步的模型、会话、资料与文件链路继续作为前提，不回归。
+先完成 `step15-verifier` 最终复验并归档 `docs/evidence/step-15/review.md`；复验通过后进入 **第 16 步：用户壳迁 Quart、路由逐条去向、`/writing` 与飞牛入口**。真实微信扫码切换窗口并入第 20 步（需用户确认）；在此之前不停旧智能体。
