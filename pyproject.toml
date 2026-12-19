@@ -29,6 +29,10 @@ dependencies = [
     "reportlab>=4.2",
     "scipy>=1.13",
     "tokenizers>=0.20,<1.0",
+    "sqlalchemy[asyncio]>=2.0.40,<2.2",
+    "regex>=2026.1.15",
+    "mcp>=1.30.0,<2.0.0",
+    "aiocqhttp>=1.4.4",
 ]
 
 [project.scripts]
