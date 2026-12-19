@@ -1,0 +1,26 @@
+=== baseline: step-01 ===
+2026-12-19 14:29:57 Sat CST
+host: KFNAS
+Linux 6.18.18.c1274-trim
+=== versions ===
+system python: Python 3.11.2
+venv python: Python 3.11.2
+uv: uv 0.14.0 (x86_64-unknown-linux-gnu)
+node: v24.22.3
+=== git ===
+1b255a58436deccf3ddc7d408e4346fb543e1355
+1b255a5 2026-12-19 14:24:45 +0800 第 0 步 V0A 通过：记录证据并推进到第 1 步
+be8e8a0 2026-12-19 14:13:41 +0800 用户确认 v1.2 定稿：落盘严格施工计划并启动第 0 步
+4ea624f 2026-12-19 14:08:05 +0800 完成改版方案与开发手册 v1.2 评审稿
+status:
+?? docs/ROUTE-MAP.md
+?? docs/evidence/
+recent refs: handoff-lead-20261219-1424 handoff-lead-20261219-1410 handoff-lead-20261219-1306 handoff-lead-20261219-1210 handoff-lead-20261219-1138 
+=== app version ===
+0.0.109
+{"commit":"ad2e29aac3e4d400a23531f02826b15c69ec2dc7","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-19 14:29:57","version":"0.0.109"}
+
+=== health ===
+{"chunks":107099,"copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","docs":5818,"edges":163122,"index_sources":10353,"mobile":"","nodes":31612,"owner":"\u65b9\u5fd7\u5b81","rss_mb":2135,"service":"rag-stack","stats_age_s":22.9,"status":"ok","time":"2026-12-19 14:29:57","uptime_s":12807.5,"version":"0.0.109","wechat":""}
+
+=== doctor brief ===
