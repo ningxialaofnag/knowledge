@@ -333,7 +333,10 @@ def _validate_frozen_tool_source_identity(
             elif source == 'plugin' and isinstance(source_id, str):
                 source_ref = {'source': source, 'source_id': source_id}
             elif source == 'mcp':
-                from ..provider.tools.loaders.mcp import MCP_TOOL_LIST_RESOURCES, MCP_TOOL_READ_RESOURCE
+                from ..provider.tools.loaders.constants import (
+                    MCP_TOOL_LIST_RESOURCES,
+                    MCP_TOOL_READ_RESOURCE,
+                )
 
                 if isinstance(source_id, str) or tool_name in {
                     MCP_TOOL_LIST_RESOURCES,

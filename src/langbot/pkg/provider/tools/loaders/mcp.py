@@ -34,7 +34,6 @@ from pydantic import AnyUrl
 
 from .. import loader
 from ..errors import ToolExecutionDeniedError
-from ....core import app
 from ....core.task_boundary import create_detached_task, run_in_workspace_uow
 from ....api.http.context import ExecutionContext
 from ....api.http.service.tenant import TenantContext, require_workspace_uuid
@@ -51,11 +50,11 @@ from .mcp_stdio import (
 )
 from .mcp_policy import require_stdio_mcp_enabled, stdio_mcp_enabled
 
-# Synthesized LLM tools for MCP resources (not from server tools/list).
-# Dispatched in MCPLoader.invoke_tool; placeholder func on LLMTool is never used.
-# Prefixed with langbot_ to avoid clashing with MCP server tool names.
-MCP_TOOL_LIST_RESOURCES = 'langbot_mcp_list_resources'
-MCP_TOOL_READ_RESOURCE = 'langbot_mcp_read_resource'
+# 保留这两个名字从 mcp 模块导出；定义在 constants 里避免循环导入。
+from .constants import MCP_TOOL_LIST_RESOURCES, MCP_TOOL_READ_RESOURCE
+
+if typing.TYPE_CHECKING:
+    from ....core import app
 
 MCP_RESOURCE_DISCOVERY_MAX_PAGES = 20
 MCP_RESOURCE_CACHE_TTL_SECONDS = 30
