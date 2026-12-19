@@ -125,6 +125,7 @@ def main() -> int:
         check('系统设置 12 个分节保留', info(pg, "() => document.querySelectorAll('#setSubNav .nav-sub-item').length") == 12)
         pg.click('.side .nav-item[data-page="settings"]')
         pg.wait_for_timeout(250)
+        check('系统设置二级菜单再点可收起', not info(pg, "() => document.querySelector('#setSubNav').classList.contains('open')"))
 
         # 顶栏动作都在
         check('顶栏统一搜索存在', bool(info(pg, "() => !!document.querySelector('.cmdk-trigger')")) )
@@ -144,6 +145,20 @@ def main() -> int:
         check('侧栏检查更新能开面板', info(pg, "() => !!document.querySelector('.kbu-mask.show')"))
         pg.keyboard.press('Escape')
         pg.wait_for_timeout(200)
+
+        # ---------- P6 续修：顶栏随滚动退场；对话记录二级菜单可开可收 ----------
+        pg.evaluate("() => { const c=document.querySelector('#contentArea'); c.scrollTop=500; }")
+        pg.wait_for_timeout(450)
+        check('1440 顶栏下滚收起', info(pg, "() => document.querySelector('.main').classList.contains('chrome-tucked')"))
+        pg.evaluate("() => { const c=document.querySelector('#contentArea'); c.scrollTop=0; }")
+        pg.wait_for_timeout(450)
+        check('1440 顶栏回顶恢复', info(pg, "() => !document.querySelector('.main').classList.contains('chrome-tucked')"))
+        pg.click('.side .nav-item[data-page="conv"]')
+        pg.wait_for_timeout(850)
+        check('对话记录二级菜单可展开', info(pg, "() => document.querySelector('#convSubNav').classList.contains('open')"))
+        pg.click('.side .nav-item[data-page="conv"]')
+        pg.wait_for_timeout(300)
+        check('对话记录二级菜单再点可收起', not info(pg, "() => document.querySelector('#convSubNav').classList.contains('open')"))
 
         # ---------- P2-T2：智能写作已进主站统一外壳 ----------
         pg.goto(BASE + '/?page=dash', wait_until='domcontentloaded', timeout=90000)
