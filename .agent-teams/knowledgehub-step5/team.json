@@ -650,9 +650,102 @@
           "evidence": "真实只读根 step-4-kb-root：kb_search 5 条（首条 58%）、kb_stats 10356 文档/107122 块/6186 知识页、0 次网络连接"
         }
       ]
+    },
+    {
+      "id": "t7",
+      "subject": "第5步第三轮复核：M-4/M-3/L-2/L-5/L-6 收口",
+      "description": "对 kb-next 当前 HEAD 做第 5 步收口复核并更新 docs/evidence/step-5/verify.md（追加第三轮）。重点：\n1) M-4（61f737e）：host.py mtime 容差 50ms；重复运行 test_step5_fixes.py::test_doc_render_success_report_contains_pdf_and_host_registers_it 200 次，应 0 失败；新增 test_extract_output_files_tolerates_coarse_mtime_clock 通过。\n2) M-3（0fe5763）：`import langbot.pkg.provider.tools.loaders.mcp` 不再循环导入；xxhash 已锁；ToolManager.initialize() 在最小 stub（persistence_mgr/workspace_service）下所有 loader 初始化并 shutdown 成功；真实 LangBot boot 复验明确留第 6 步 G2，不在本轮冒充。\n3) L-2（dbda1a3）：check.sh ruff 范围已含 provider/tools，ruff 全过。\n4) L-5/L-6（0968a95）：doc_render 失败文案不重复前缀；空规格 need_only 报错、非空约束规格可用；新增 tests/kb_core/test_long_doc_need_only.py。\n5) 重跑 ./scripts/check.sh，记录产物/退出码；不改实现代码、不 commit。\n报告写 docs/evidence/step-5/verify.md 第三轮小节与新增证据文件，列出仍开放项（L-1/L-3/L-4/L-7）是否已登记在 docs/ISSUES.md 的核对结论。",
+      "status": "completed",
+      "dependencies": [],
+      "attempt": 2,
+      "createdAt": 1797670842426,
+      "updatedAt": 1797671115673,
+      "kind": "verification",
+      "objective": "独立复核 M-4、M-3、L-2、L-5、L-6 的修复，并确认 ./scripts/check.sh 全绿；M-3 的真实 LangBot boot 复验留第 6 步 G2。",
+      "acceptance": [
+        "M-4 目标用例连续 200 次 0 失败，新增粗粒度 mtime 用例通过",
+        "mcp loader 直接导入成功，xxhash/运行依赖可 import，ToolManager.initialize 最小 stub 下全 loader 成功",
+        "check.sh ruff 范围覆盖 provider/tools 且全过",
+        "L-5 文案有且仅有一个前缀；L-6 空规格 need_only 报 ERROR，约束-only 规格可返回确认单",
+        "docs/evidence/step-5/verify.md 追加第三轮结论与证据；仍开放项清单准确"
+      ],
+      "verify": [
+        "cd /vol2/@appdata/trim.knowledgehub/kb-next && ./scripts/check.sh",
+        "cd /vol2/@appdata/trim.knowledgehub/kb-next && for i in $(seq 1 200); do .venv/bin/pytest tests/product/test_step5_fixes.py::test_doc_render_success_report_contains_pdf_and_host_registers_it -q >/dev/null || exit 1; done",
+        "cd /vol2/@appdata/trim.knowledgehub/kb-next && .venv/bin/python -c \"import langbot.pkg.provider.tools.loaders.mcp; import xxhash; print('ok')\""
+      ],
+      "deliverables": [
+        "docs/evidence/step-5/verify.md（第三轮）",
+        "第三轮新增证据文件"
+      ],
+      "assignee": "verifier",
+      "reassigning": false,
+      "attemptId": "ca5b7e79-aa41-4a26-8cc9-0419f36465ab",
+      "output": "第三轮收口复核通过：M-4/M-3/L-2/L-5/L-6 全部关闭。check.sh exit 0（69+53 passed，ruff 全过）；M-4 目标用例 200 次 0 失败（195s），粗粒度 mtime 用例通过；mcp loader 直接导入 + xxhash 4.1.0 + 0fe5763 新增 19 个依赖可 import，最小 stub 下 ToolManager.initialize() 6 个 loader 全成功并 shutdown；L-5 失败文案前缀计数=1；L-6 不可解析/全空规格经 Host 报 ERROR、约束-only 可出确认单（verify_round3_fixes 7/7）；verify.md 已追加第三轮。仍开放项已核对 ISSUES @3c2c37a：L-1 未修(S-194)、L-3 已澄清(S-195)、L-4 已修 d6ca6fb(S-196)、L-7 保留(S-197)；真实 LangBot boot 按约定留第 6 步 G2，未冒充。未改实现代码、未 commit。",
+      "changedPaths": [
+        "docs/evidence/step-5/verify.md",
+        "docs/evidence/step-5/verify_round3_fixes.py",
+        "docs/evidence/step-5/verify_round3_fixes.json",
+        "docs/evidence/step-5/verify_round3_fixes.log",
+        "docs/evidence/step-5/m3_toolmgr_init.py",
+        "docs/evidence/step-5/m3_toolmgr_init.log",
+        "docs/evidence/step-5/check-round3.txt",
+        "docs/evidence/step-5/targeted-tests-round3.txt",
+        "docs/evidence/step-5/m4-repeat-200-round3.txt",
+        "docs/evidence/step-5/deps-import-round3.txt",
+        "docs/evidence/step-5/ruff-round3.txt",
+        "docs/evidence/step-5/git-state-round3.txt"
+      ],
+      "acceptanceResults": [
+        {
+          "criterion": "M-4 目标用例连续 200 次 0 失败，新增粗粒度 mtime 用例通过",
+          "status": "passed",
+          "evidence": "m4-repeat-200-round3.txt: runs=200 fails=0 elapsed=195s（HEAD 3c2c37a）；targeted-tests-round3.txt: test_extract_output_files_tolerates_coarse_mtime_clock PASSED；host.py 新增 _MTIME_TOLERANCE_SECONDS=0.05 与 st_mtime < started_at - 0.05（61f737e）"
+        },
+        {
+          "criterion": "mcp loader 直接导入成功，xxhash/运行依赖可 import，ToolManager.initialize 最小 stub 下全 loader 成功",
+          "status": "passed",
+          "evidence": "`.venv/bin/python -c \"import langbot.pkg.provider.tools.loaders.mcp; import xxhash; print('ok')\"` → ok 4.1.0 exit 0；deps-import-round3.txt 19 个依赖全部 OK 且版本可查、core.app 可导入；m3_toolmgr_init.log: INIT OK 6 loaders（native/host/plugin/mcp/skill/platform），SHUTDOWN OK，exit 0；真实 LangBot boot 按任务约定留第 6 步 G2，未在本轮冒充"
+        },
+        {
+          "criterion": "check.sh ruff 范围覆盖 provider/tools 且全过",
+          "status": "passed",
+          "evidence": "scripts/check.sh:19 ruff 范围含 src/langbot/pkg/provider/tools；ruff-round3.txt: ruff 0.17.8 对同范围与 provider/tools 均 All checks passed! exit 0，--select I001 toolmgr.py 通过；check-round3.txt exit 0"
+        },
+        {
+          "criterion": "L-5 文案有且仅有一个前缀；L-6 空规格 need_only 报 ERROR，约束-only 规格可返回确认单",
+          "status": "passed",
+          "evidence": "verify_round3_fixes.json（7/7）: L-5 Host 失败文案 prefix_count=1、starts_with_error_prefix=true；L-6 Host 下不可解析与全空 dict 均 ERROR: 没能解析出需求规格 且无确认单，constraints-only 非 ERROR 且含「不超过 2000 字」，有效规格 ok，无端口保持 ERROR；pytest tests/kb_core/test_long_doc_need_only.py 2 passed，L-5 回归断言 count==1"
+        },
+        {
+          "criterion": "docs/evidence/step-5/verify.md 追加第三轮结论与证据；仍开放项清单准确",
+          "status": "passed",
+          "evidence": "verify.md:209 起为「第三轮复核（收口复验）」含结论/逐项表/命令/开放项核对/证据清单，第 7 行有指针；ISSUES.md @3c2c37a: L-1 S-194 未修（实测 import ocr_engine 仍 ModuleNotFoundError）、L-3 S-195 已澄清（execute_func_call fallback 实测 native→host→plugin→mcp→skill、无 platform）、L-4 S-196 已修 d6ca6fb（手册第 1716 行为 write，doc_check.py:1044 PERM_WRITE）、L-7 S-197 保留；证据 git-state-round3.txt"
+        }
+      ],
+      "commandsRun": [
+        {
+          "command": "cd /vol2/@appdata/trim.knowledgehub/kb-next && ./scripts/check.sh",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "check-round3.txt @ HEAD 3c2c37a：All checks passed!；OK: 69 个 kb_core 文件；OK: 扫描 78 个产品面文件；69 passed (5.51s) + 53 passed (3.96s)；EXIT=0"
+        },
+        {
+          "command": "cd /vol2/@appdata/trim.knowledgehub/kb-next && for i in $(seq 1 200); do .venv/bin/pytest tests/product/test_step5_fixes.py::test_doc_render_success_report_contains_pdf_and_host_registers_it -q >/dev/null || exit 1; done",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "m4-repeat-200-round3.txt：runs=200 fails=0 elapsed=195s（0 失败）"
+        },
+        {
+          "command": "cd /vol2/@appdata/trim.knowledgehub/kb-next && .venv/bin/python -c \"import langbot.pkg.provider.tools.loaders.mcp; import xxhash; print('ok')\"",
+          "status": "passed",
+          "exitCode": 0,
+          "evidence": "输出 ok 4.1.0，exit=0；直接导入无循环导入错误"
+        }
+      ]
     }
   ],
-  "taskSeq": 6,
+  "taskSeq": 7,
   "approvedAt": 1797668766437,
   "runtimeControl": {
     "status": "running",

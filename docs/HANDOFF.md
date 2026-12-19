@@ -1,5 +1,16 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-19 16:12**（旧系统运行版本 0.0.109；kb-next 开发版本 0.1.0-dev.1）　｜　写单原因：kb-next 第 4 步通过，旧系统继续保持运行
+更新时间：**2026-12-19 17:10**（旧系统运行版本 0.0.109；kb-next 开发版本 0.1.0-dev.1）　｜　写单原因：kb-next 第 5 步通过，旧系统继续保持运行
+
+## 2026-12-19 17:10 第二步进度：kb-next 第 5 步通过（旧系统未切）
+
+- 触发：按严格施工计划完成第 5 步（26 个 Host 工具接入、文件产物登记）并经三轮独立验收；旧 0.0.109 全程运行，旧业务代码/数据/服务/入口未改。
+- 当前施工控制：`kb-next/docs/HANDOFF.md`、`kb-next/docs/施工计划-第二步智能体改版.md`（v1.4）；kb-next 实现 HEAD `3c2c37a`，标签 `handoff-lead-20261219-1710`。
+- 第 5 步：`HostToolLoader` 接入 26 个 `kb_core` 工具；`ProductFileService` 登记 `doc_render` 等文件产物（同槽位内容变化旧记录标 `superseded_by`）；`ToolManager` 6 个 loader 在最小 stub 下初始化/关闭成功。
+- 回归：`kb-next/scripts/check.sh` 全绿（product/native **69 passed**、kb_core/legacy **53 passed**、ruff、`check_no_flask` 69 文件、`check_no_cloud` 78 文件）；M-4 目标用例连续 200 次 0 失败；26/26 工具实调、10/10 错误探针通过、0 次 8765/8766 自调用。
+- 验收结论：H-1/H-2/M-1/M-2/M-3/M-4 与 L-2/L-4/L-5/L-6 全部关闭，无 blocker/high/medium 遗留；证据 `kb-next/docs/evidence/step-5/verify.md`。
+- 缺陷台账：S-185–S-193、S-196 已修/澄清；S-194（OCR 缺 `ocr_engine`）未修，不阻塞第 6 步；S-197 保留严格口径；S-189 的真实 LangBot boot 复验并入第 6 步 G2。
+- 旧系统：0.0.109 的 8765 `/api/health status=ok`、8766 `/health status=ok`，kb-app/kb-api/kb-gw 均 active；未打 fpk、未推镜像。
+- 下一步：kb-next 第 6 步（内置 Runner、NativeHostAPI、Invoker 分流；V4 + G2 七项：同进程/无 RPC/无自调用/工具/模型/账本/可回退）。
 
 ## 2026-12-19 16:12 第二步进度：kb-next 第 4 步通过（旧系统未切）
 
