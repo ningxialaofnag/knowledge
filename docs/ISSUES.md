@@ -3612,3 +3612,14 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | `MATPROBE` 新增 `scrollable` / `reachable`：元素若位于真正可垂直或水平滚动的祖先内，不计出屏；被不可滚动祖先裁掉的仍判失败。与既有 `MAPPROBE` 的滚动判定口径一致。 |
 | 证据 | `audit.py --pages agent --profiles 844x390` 末行 `== FAIL: 0 ==`，素材面板 844×276、可滚 True；随后完整 17 档 `audit.py` 末行 `== FAIL: 0 ==`；`py_compile` 通过。 |
 | 状态 | 已修（测试判定修正，代码 `f0c8d01`）；不改界面、不改业务。 |
+
+## 2026-12-19 14:32 第 1 步基线发现：旧看护表的「对话导入」陈旧 + cron 重复（S-182）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-182 |
+| 现象 | 旧 `doctor.py --brief` 报 2 条 WARN：`定时链路 1/16 条没动静：对话导入（97.0 小时没动静）`、`调度对账 清单里有、cron 里没有：对话导入`；同时 kevin crontab 的 `kb-agent managed cron` 块与 `/etc/cron.d/trim-kb` 各有一条 `health_guard`、各有一条 `stability`，`logs/channel_guard.log` 每轮可见 4 条相同 CHECK。 |
+| 根因 | B6 已把豆包/WorkBuddy/DSH 的对话自动同步统一到 `dsh_conv_sync.py`，心跳写 `logs/.conv_sync.heartbeat`；但 `doctor.py` 的 `_CRON_WATCH` 和 `tools/cron_watch.py` 仍保留旧 `对话导入 -> conv_import_doubao.py / logs/doubao_import.log` 映射；`deploy/cron.sh` 生成的 managed cron 块又与 `deploy/reanchor.py` 生成的 `/etc/cron.d/trim-kb` 重叠。 |
+| 修法 | 旧系统维护窗口单独提交：① 从看护表/对账表移除已合并的 `对话导入` 旧项（或正确映射到 `dsh_conv_sync.py` 且不与 `conv_sync` 重复），并补/改测试；② 清理 crontab managed 块与 cron.d 的重复调度，只留一套；③ 跑 `doctor.py --brief`、`tools/cron_watch.py` 测试、对话同步心跳/通道健康检查，确认全绿且 worker 心跳正常。 |
+| 证据 | `docs/evidence/step-01/baseline.txt`（doctor、crontab、cron 行）；`logs/channel_guard.log` 14:22–14:30 每轮 4 条相同 CHECK；`logs/.conv_sync.heartbeat` 14:26 仍在更新；`logs/doubao_import.log` 停在 2026-12-15 13:30。 |
+| 状态 | **未修**：第 1 步计划明确「旧仓库只加计划/证据/交接文档，不改业务代码」；本项不阻塞 V0（服务 active、/health ok、同步/通道正常）。已列入旧系统收尾，须在第 20 步切生产前单独处理并复测；不得把“基本正常”写成“全绿”。 |
