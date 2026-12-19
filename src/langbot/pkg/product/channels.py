@@ -256,6 +256,31 @@ class ProductChannelService:
         return await asyncio.to_thread(_read)
 
     # ------------------------------------------------------------------ gate
+    async def precheck_inbound(
+        self,
+        *,
+        platform: Any,
+        sender_id: Any,
+        chat_type: Any,
+    ) -> dict[str, Any]:
+        """Cheap precheck for the adapter (e.g. skip media download).
+
+        This does not write an audit row; the route Workflow's
+        ``product.inbound.gate`` remains the authoritative gate and audit.
+        """
+
+        try:
+            values = await self._settings().values()
+        except Exception as exc:  # noqa: BLE001 - 预检失败按拒绝处理，正式门禁仍会记录
+            logger.warning('读取产品入站白名单失败（预检）：%s', type(exc).__name__)
+            return {'allowed': False, 'code': 'gate_unavailable', 'reason': '入站白名单暂不可用'}
+        return self.gate_decision(
+            values,
+            platform=platform,
+            sender_id=sender_id,
+            chat_type=chat_type,
+        )
+
     @staticmethod
     def gate_decision(
         values: dict[str, Any],

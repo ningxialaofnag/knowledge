@@ -956,8 +956,10 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
             while len(self._context_tokens) > 4096:
                 self._context_tokens.pop(next(iter(self._context_tokens)), None)
 
-        # Download CDN media (files, images) before converting to LangBot events
-        await self._download_media_items(msg)
+        # 授权预检：未授权发送者不触发 CDN 下载；正式门禁仍在路由 Workflow 首节点，
+        # 并负责补审计与真实放行/拒绝。预检失败时宁可跳过下载。
+        if await self._product_precheck_allows(msg):
+            await self._download_media_items(msg)
 
         event = await OpenClawWeixinEventConverter.target2yiri(msg)
         if event is None:
@@ -965,6 +967,22 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
 
         if type(event) in self.listeners:
             await self.listeners[type(event)](event, self)
+
+    async def _product_precheck_allows(self, msg: WeixinMessage) -> bool:
+        ap = getattr(self.logger, 'ap', None)
+        service = getattr(ap, 'product_channels', None) if ap is not None else None
+        if service is None:
+            return True
+        try:
+            decision = await service.precheck_inbound(
+                platform='openclaw-weixin',
+                sender_id=msg.from_user_id or '',
+                chat_type='group' if msg.group_id else 'private',
+            )
+        except Exception as exc:  # noqa: BLE001 - 预检异常时跳过下载，正式门禁仍会处理
+            logger.warning('Product inbound precheck failed: %s', _safe_error_summary(exc))
+            return False
+        return bool(decision.get('allowed'))
 
     async def _download_media_items(self, msg: WeixinMessage):
         """Download CDN media for image, voice and file items in the message."""

@@ -6,6 +6,7 @@ import contextlib
 import logging
 import socket
 from pathlib import Path
+from types import SimpleNamespace
 
 import aiohttp
 import aiohttp.web
@@ -669,3 +670,31 @@ async def test_qr_status_debug_log_does_not_expose_bot_token(monkeypatch, caplog
     assert status.bot_token == 'super-secret-bot-token'
     assert 'super-secret-bot-token' not in caplog.text
     assert 'status=confirmed' in caplog.text
+
+
+@pytest.mark.parametrize(('allowed', 'expected_downloads'), [(False, 0), (True, 1)])
+async def test_media_download_is_gated_before_conversion(monkeypatch, allowed, expected_downloads):
+    adapter, logger = make_adapter()
+
+    class _ProductChannels:
+        async def precheck_inbound(self, **kwargs):
+            assert kwargs == {
+                'platform': 'openclaw-weixin',
+                'sender_id': 'user-1',
+                'chat_type': 'private',
+            }
+            return {'allowed': allowed}
+
+    logger.ap = SimpleNamespace(product_channels=_ProductChannels())
+    calls: list[WeixinMessage] = []
+
+    async def fake_download(msg):
+        calls.append(msg)
+
+    monkeypatch.setattr(adapter, '_download_media_items', fake_download)
+    message = make_message(
+        MessageItem(type=MessageItem.IMAGE, image_item=ImageItem(media=make_media()))
+    )
+    await adapter._handle_inbound_message(message)
+
+    assert len(calls) == expected_downloads
