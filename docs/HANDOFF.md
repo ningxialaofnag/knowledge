@@ -1,5 +1,27 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-19 11:22**（运行版本 0.0.109）　｜　写单原因：用户验收后修顶栏常驻与二级菜单回不去，等待复核
+更新时间：**2026-12-19 12:01**（主线已发布 0.0.109；NAS 收工 `handoff-lead-20261219-1121`）　｜　写单原因：用户要求立即同步 P6 界面精修并公开发行
+
+## 2026-12-19 12:01 合入 NAS P6 界面精修与顶栏退场（0.0.109）+ 发版
+
+**来源与合流**：NAS（KFNAS）`master` = `490c9279566f15624b7bd5814f0e2a749e295a24`，`NAS_DIRTY=0`，`NAS_ROUND_DONE=yes`，`NAS_VERSION=0.0.109`，HEAD 有 `handoff-lead-20261219-1121`。`kb_nas_fetch.sh` 取回 20 个提交（0.0.106–0.0.109），`git merge --no-ff nas-import` → 合并提交 `a8ab27c1`（31 文件 +2696/-223）。唯一冲突 `docs/HANDOFF.md`，保留 NAS 新条目与主线 0.0.105 发版记录；`config.py` / `CHANGELOG.md` 自动合并且版本一致为 **0.0.109**（公开已发行最新 0.0.105 < 0.0.109，无需再涨号）。
+- P6 外壳与视觉（0.0.106–0.0.107）：侧栏 >1180 可收为 76px 并记忆，当前项滑动指示块；顶栏收为面包屑 + 统一搜索 + 状态/刷新/工作区；页面大标题/导语、纸面与卡片材质、深色焦点块、知识概览环图与时间轴、检索三步空态、评估综合分焦点卡、文档按需行内操作、统一线性 SVG 图标；配色转为中钢蓝主导、暖金点睛、蓝灰细边与蓝金细线，焦点环改可访问钢蓝，修复智能写作 iframe 被通用 padding 挤窄。
+- P6 数据与可读性（0.0.108）：知识概览新增基于 `/api/conversations` 真实归档天数的最近 14 个自然日柱图与合计/最新/峰值；流水线标明文档状态与四类真实计数；弱文字 token 加深到 AA 基准；趋势柱宽与仪表弱文字收口；无新框架或业务假字段。
+- P6 体验修正（0.0.109）：非图谱页顶栏融进纸面，内容下滚（含对话消息、知识页正文等内层滚动）超过 72px 时高度收为 0 并 `inert`，向上滚回恢复；对话记录与系统设置二级菜单二次点击可收起；补 `shell_check` 四条与 `test_mobile_ui` 源码约定。
+
+**主线补充与验证**：
+- 本机用隔离演示库 `~/Library/Caches/kb-ui-demo-0.0.109`（运行时短别名 `/tmp/kbd109`，验证后已停止服务）。原 `/tmp/kb-demo` 的 Lance 数据文件被系统临时目录清理掉，故重新复制仓库 5 篇演示文档；仅在该本地缓存夹具补齐目录、主题、编译与来源节点，未改仓库 `data/` / `sources/` 或业务代码。
+- `./venv/bin/python tools/pycheck.py` → `OK：616 个文件，无语法错误、无未定义名字`。
+- 单测：`tests/test_mobile_ui.py` 14/0；`test_visual_copy.py`、`test_first_use.py`、`test_libraries.py` 均 all passed；`test_web_smoke.py` 29/0；`test_web_ext.py` 32/0。
+- UI 专项（本机隔离演示库，0.0.109）：`theme_check.py` `== THEME: OK ==`；`a11y_check.py` `== A11Y: OK ==`；`shell_check.py` `== SHELL: OK ==`；`settings_check.py` `== SETTINGS: OK ==`；`dash_check.py` `== DASH: OK ==`；`docs_check.py` `== DOCS: OK ==`；`eval_check.py` `== EVAL: OK ==`。`audit.py --quick --pages dash,agent,search,docs,wiki,nebula,graph,extlib,eval,conv,settings` → `== FAIL: 0 ==`（11 页 × 6 档）。
+- 公开截图：用 0.0.109 隔离演示库在 1600×1000 重截 10 张界面图（`01/02/03/04/05/06/07/08/13/14`），10 张均 `sw=cw=1600`、pageerrors/console errors 0；替换 `docs/screenshots/`，README / docs/README 的截图版本说明改为 0.0.109，提交 `0737085b`。
+- 包：`dist/kb-agent_0.0.109_all.fpk`（81,395,327 B）、`dist/知识中枢-0.0.109-macOS.dmg`（34,110,711 B）。构建输出：fpk 载荷 684 文件；DMG 验收通过、通用二进制 arm64+x86_64。
+- 提交与镜像：`a8ab27c1`（合并）→ `0737085b`（公开截图与说明）→ tag `v0.0.109`；`git push gitee sync-055:main`、`git push gitee v0.0.109` ✓；`./scripts/kb_gh_push.sh` ✓（SSH over 443，远端 main = `0737085ba0e76bc4389ce46b9735f887698e07b2`，tag 已同步）。本交接单与下载页生成结果随后提交并推两镜像。
+- 发布：GitHub 发行版 `v0.0.109` id=488758019（2 附件 ✓：`kb-agent_0.0.109_all.fpk` 81,395,327 B id=904313731、`KnowledgeHub-0.0.109-macOS.dmg` 34,110,711 B id=904313548）；Gitee 发行版 id=1477436（2 个二进制附件 ✓：`知识中枢-0.0.109-macOS.dmg` 34,110,711 B id=4230298、`kb-agent_0.0.109_all.fpk` 81,395,327 B id=4230316）。
+- Gitee 1GB 附件配额又满（fpk 上传首报「文件大小已超出仓库附件配额：1 GB」）：核对 GitHub `v0.0.92` 两附件仍在（release id=484658341，asset id=890046598 fpk 80,217,091 B、890046151 dmg 30,686,136 B），删除 Gitee `v0.0.92` 两附件 id=4184694、4184698（均 HTTP 204）腾位后重跑 `kb_release.py` 成功；`docs/下载.md` 已重生成，最新 0.0.109，v0.0.92 的下载链接自动改指 GitHub；Gitee 二进制附件占用约 976.2 MiB。
+
+**部署状态**：NAS 本地运行自己的 0.0.109（尚未拉取主线本次发版记录提交）；主线 / 两镜像 main 继续同步；本机 Mac 安装版未触发升级；本地临时 8765 演示服务已停止。
+
+**下一步**：用户在 0.0.109 上复核顶栏退场与二级菜单收放；后续 NAS 收工继续按 `docs/NAS-更新巡检.md` 同步。
 
 ## 2026-12-19 11:22 P6 体验修正：顶栏退场 + 二级菜单可收（0.0.109）
 
