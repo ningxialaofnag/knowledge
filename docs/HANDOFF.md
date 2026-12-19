@@ -1,5 +1,37 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-19 12:04**（运行版本 0.0.109）　｜　写单原因：补同步 NAS 界面冻结与 LangBot 调研记录，保留 0.0.109 公开发行
+更新时间：**2026-12-19 12:10**（运行版本 0.0.109）　｜　写单原因：LangBot P0 隔离试跑完成，待用户决定是否进入 P1
+
+## 2026-12-19 12:10 LangBot P0 隔离试跑（未接现网，无业务代码改动）
+
+- 触发：用户批准按 P0 在隔离环境试跑 LangBot 4.12.3；目标只验证可行性，不做替换。
+- 环境：`/vol2/@appdata/trim.knowledgehub/langbot-trial`，Docker Compose，
+  core/plugin-runtime/box 均固定 `rockchin/langbot:v4.12.3`，沙箱镜像
+  `rockchin/langbot-sandbox:latest`；core 只绑 `127.0.0.1:15300`；
+  admin 和 HTTP Bot 密钥在 `langbot-trial/secrets/`，未进 git。rag-stack
+  仍是 0.0.109、工作区干净。
+- 已打通并实测：
+  - 用现有 `data/config/models.json` 的 DeepSeek（`deepseek-v4-flash`）在
+    LangBot 建同源 provider/model，装官方市场认证的 LocalAgent 0.2.22，模型调用正常。
+  - 远程 MCP 接知识中枢 `http://host.docker.internal:8765/mcp`，能看到
+    `kb_search` / `kb_get` / `kb_stats`；检索问答带原文来源成功（15.6s）。
+  - Box（Docker 后端）可用；装 Anthropic 的 docx/pptx/xlsx 三个第三方
+    skill。默认沙箱镜像含 Node/Python，但不含 pandoc、LibreOffice、
+    pdftoppm、docx、pptxgenjs；技能首次运行会自行安装 npm 包，较慢。
+  - HTTP Bot 已绑定 Chat；`/sync` 和签名回调都验证通过：异步回调 10 段、
+    HMAC 全通过、末段 `is_final=true`；上传文件后读取 docx 也成功。
+  - 实测：基础对话 3.5s；生成 Word 86.3s（38KB）；生成 4 页 16:9 PPT
+    166.7s（129KB）；读取上传的 docx 7.0s。样本在
+    `langbot-trial/outputs/`。
+  - A/B：同一题让现有智能写作写“一页 Word＋对照表”，29.9s 出 docx+xlsx；
+    现有流程有封面/Heading/4 列表格/来源与待补项，LangBot 默认 Office
+    技能是 A4、普通样式、1 张 4×2 表，中文结构更简。此次给 LangBot 的
+    提示较短，不是严格同条件；但接入时必须把我们的写作规范、模板和文档
+    工具迁过去，不能直接换引擎。
+- 结论：可行，值得进 P1；网页嵌入组件缺通用文件收发，继续保留现有对话框，
+  LangBot 经 HTTP Bot 接在后台。试跑栈暂留 `127.0.0.1:15300`，待用户拍板；
+  不继续时在 trial 目录 `docker compose --profile default down`（数据保留）。
+- 未做：BFF/UI 接线、把 `doc_write` 等工具暴露到 MCP、会话语料/资料区映射、
+  生产改动。
 
 ## 2026-12-19 12:04 合入 NAS 界面冻结与 LangBot 调研记录（0.0.109，文档同步）
 
