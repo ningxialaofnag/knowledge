@@ -624,3 +624,56 @@ body:not(.graph-page) #v-search .search-intro p { color: #7C7F84; font-size: 12p
   body:not(.graph-page) #v-search .search-go { height: 54px; padding: 0 20px; }
   body:not(.graph-page) #v-search .search-intro { padding: 22px 18px; }
 }
+
+/* 空态：从虚线占位改成一张可读的引导卡 + 三步说明 */
+body:not(.graph-page) #v-search .search-intro {
+  border-style: solid;
+  border-color: var(--p6-line);
+  align-items: center;
+  gap: 18px;
+}
+body:not(.graph-page) #v-search .search-empty { border-style: solid; }
+body:not(.graph-page) #v-search .search-intro-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid #E2D4BC;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #FBF7EE, #F2E8D8);
+  color: #A17B45;
+}
+body:not(.graph-page) #v-search .search-intro-ic .ui-ic { width: 20px; height: 20px; }
+body:not(.graph-page) #v-search .search-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 14px;
+}
+body:not(.graph-page) #v-search .search-steps span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px 5px 6px;
+  border: 1px solid var(--p6-line);
+  border-radius: 999px;
+  background: #FFFDFA;
+  color: #6A7179;
+  font-size: 11px;
+  line-height: 1;
+}
+body:not(.graph-page) #v-search .search-steps i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #F3ECDF;
+  color: #9A763F;
+  font-family: var(--p6-serif);
+  font-size: 10px;
+  font-style: normal;
+}

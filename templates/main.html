@@ -9665,7 +9665,7 @@ function _searchRows(){
 function renderSearchResults(){
   const box=$('sres');if(!box)return;
   if(!SEARCH_QUERY){
-    box.innerHTML='<div class="search-intro"><span class="search-intro-ic" aria-hidden="true">⌕</span><div><b>检索结果会显示在这里</b><p>输入问题或关键词，按语义相关度返回原文片段、来源文档和匹配度；找到的片段可以直接发给智能写作。</p></div></div>';
+    box.innerHTML='<div class="search-intro"><span class="search-intro-ic" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><use href="#i-search"></use></svg></span><div><b>检索结果会显示在这里</b><p>输入问题或关键词，按语义相关度返回原文片段、来源文档和匹配度；找到的片段可以直接发给智能写作。</p><div class="search-steps"><span><i>1</i>输入问题</span><span><i>2</i>看来源与匹配度</span><span><i>3</i>交给智能写作</span></div></div></div>';
     return;
   }
   if(!SEARCH_RESULTS.length){
