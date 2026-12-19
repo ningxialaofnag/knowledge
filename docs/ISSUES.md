@@ -3622,3 +3622,20 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 修法 | 旧系统维护窗口单独提交：① 从看护表/对账表移除已合并的 `对话导入` 旧项（或正确映射到 `dsh_conv_sync.py` 且不与 `conv_sync` 重复），并补/改测试；② 清理 crontab managed 块与 cron.d 的重复调度，只留一套；③ 跑 `doctor.py --brief`、`tools/cron_watch.py` 测试、对话同步心跳/通道健康检查，确认全绿且 worker 心跳正常。 |
 | 证据 | `docs/evidence/step-01/baseline.txt`（doctor、crontab、cron 行）；`logs/channel_guard.log` 14:22–14:30 每轮 4 条相同 CHECK；`logs/.conv_sync.heartbeat` 14:26 仍在更新；`logs/doubao_import.log` 停在 2026-12-15 13:30。 |
 | 状态 | **未修**：第 1 步计划明确「旧仓库只加计划/证据/交接文档，不改业务代码」；本项不阻塞 V0（服务 active、/health ok、同步/通道正常）。已列入旧系统收尾，须在第 20 步切生产前单独处理并复测；不得把“基本正常”写成“全绿”。 |
+
+## 2026-12-19 16:09 第 4 步真查询暴露：kb_core 延迟导入仍用旧名 + tokenizers 1.0 不兼容（S-183、S-184）
+
+| 项 | 内容 |
+|---|---|
+| 编号 | S-183 |
+| 现象 | 第 4 步在 kb-next 的真实数据根副本上跑「网络安全等级保护」，查询编码器走 ONNX 分支时 `wiki_engine.get_model()` 报 `ModuleNotFoundError: embed_onnx`；无 torch 的 kb-next venv 无法检索。 |
+| 根因 | `scripts/extract_kb_core.py` 只重写了模块顶层 import，`wiki_engine.py` 两处函数内延迟导入仍是旧名 `from embed_onnx import OnnxEncoder`；抽取后文件名已改为 `kb_core.embedding`。第 3 步模块级导入测试没有触发这条懒加载分支。 |
+| 修法 | 抽取脚本加入延迟导入重写并重跑；`tests/kb_core/test_import_boundaries.py` 新增 `test_wiki_engine_lazy_onnx_import_uses_kb_core`，用假编码器真正触发 `get_model()` 的 ONNX 分支。 |
+| 证据 | 修复后真查询成功加载 ONNX，BM25 107122 块，命中 5 条（`kb-next/docs/evidence/step-4/smoke.json`）；`check.sh` 51 passed、69 文件边界扫描 0 违规。 |
+| 状态 | 已修（kb-next 第 4 步；抽取脚本 + 回归测试）；旧 rag-stack 业务代码未改。 |
+| 编号 | S-184 |
+| 现象 | S-183 修复后真实查询报 `AttributeError: 'tokenizers.Tokenizer' object has no attribute 'enable_truncation'`；`uv.lock` 解析到 tokenizers 1.0.0。 |
+| 根因 | kb-next 依赖写的是 `tokenizers>=0.20`，2026-12-16 发布的 1.0.0 更换了 Tokenizer API（移除 `enable_truncation`/`encode_batch`）；`kb_core/embedding.py` 的无 torch 适配器按 0.x API 编写。 |
+| 修法 | kb-next `pyproject.toml` 钉 `tokenizers>=0.20,<1.0`，重新 `uv lock`/`uv sync`，锁到 0.23.3；与旧系统查询编码器口径一致。 |
+| 证据 | `uv.lock` tokenizers 0.23.3；真查询成功（`docs/evidence/step-4/smoke.json`）；`check.sh` 全绿。 |
+| 状态 | 已修（kb-next 第 4 步）；旧 rag-stack 未改依赖。 |
