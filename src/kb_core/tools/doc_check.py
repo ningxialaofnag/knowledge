@@ -445,7 +445,8 @@ def check_standard_refs(paras, issues: list[Issue], online: bool = False,
                         f'（doc_check(verify_standards=true) 可核现行性）'}
 
     res = _verify(text=text, limit=limit)
-    res['verified'] = not res.get('offline')
+    res['verified'] = (not res.get('offline') and not res.get('network_failed')
+                       and not res.get('unverified'))
     res['note'] = _note(res)
     idx = 0
     for it in res.get('items') or []:

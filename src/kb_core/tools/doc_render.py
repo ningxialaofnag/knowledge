@@ -283,6 +283,8 @@ def format_report(res: dict) -> str:
     lines = [f"渲染成 PDF：{facts.get('pages')} 页，"
              f"{facts.get('chars')} 字"
              + (f"，渲染引擎 {res.get('backend')}" if res.get('backend') else '')]
+    if res.get('pdf'):
+        lines.append(f"PDF 文件：{res['pdf']}")
     if facts.get('fonts_requested'):
         lines.append('文件要求字体：' + '、'.join(facts['fonts_requested'][:8]))
     if facts.get('fonts_used'):
@@ -322,8 +324,11 @@ def _register_tool():
     )
     def doc_render(path: str, out_dir: str = '') -> str:
         from kb_core.tools.doc_read import safe_path
+        from kb_core.tools.registry import ToolError
         p = safe_path(path)
         res = render_and_inspect(p, out_dir=out_dir or os.path.dirname(p))
+        if not res.get('ok') and not res.get('skipped'):
+            raise ToolError(format_report(res))
         return format_report(res)
 
 

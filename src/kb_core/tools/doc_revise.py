@@ -147,8 +147,9 @@ def revise(path: str, instruction: str) -> dict:
     for bi, batch in enumerate(batches, 1):
         try:
             got = _ask_batch(ins, batch, title)
-        except Exception:
-            got = []
+        except Exception as e:  # noqa: BLE001 模型端口未配置或调用失败必须如实报错
+            raise ToolError(
+                f'模型调用失败，改稿没有完成：{type(e).__name__}: {e}') from e
         for c in got:
             if c['i'] in seen:
                 continue

@@ -125,6 +125,237 @@ ATTR_REWRITES = {
 }
 
 
+def _replace_once(text: str, old: str, new: str, src: str, label: str) -> str:
+    """按精确片段替换；旧仓库源码变化时立刻失败，避免抽取结果悄悄漂移。"""
+    count = text.count(old)
+    if count != 1:
+        raise SystemExit(
+            f"抽取后处理失配：{src} · {label}（命中 {count} 处）；"
+            f"旧仓库源码已变化，请更新 scripts/extract_kb_core.py"
+        )
+    return text.replace(old, new, 1)
+
+
+def postprocess_step5(text: str, src: str) -> str:
+    """第 5 步收口（t4）：模型端口失败、doc_render 产物路径、网络失败口径。
+
+    kb_core 由本脚本生成，不手改；以上行为差异都在抽取后处理里落地。
+    """
+    if src == "tools/doc_revise.py":
+        text = _replace_once(
+            text,
+            "    for bi, batch in enumerate(batches, 1):\n"
+            "        try:\n"
+            "            got = _ask_batch(ins, batch, title)\n"
+            "        except Exception:\n"
+            "            got = []\n"
+            "        for c in got:\n",
+            "    for bi, batch in enumerate(batches, 1):\n"
+            "        try:\n"
+            "            got = _ask_batch(ins, batch, title)\n"
+            "        except Exception as e:  # noqa: BLE001 模型端口未配置或调用失败必须如实报错\n"
+            "            raise ToolError(\n"
+            "                f'模型调用失败，改稿没有完成：{type(e).__name__}: {e}') from e\n"
+            "        for c in got:\n",
+            src,
+            "模型失败不得吞成无改动",
+        )
+    elif src == "agent/workflows/long_doc.py":
+        text = _replace_once(
+            text,
+            "        try:\n"
+            "            raw = _llm(system, user, max_tokens=cap, temperature=temperature)\n"
+            "        except Exception as e:  # noqa: BLE001\n"
+            "            _log(f'ERROR llm_json cap={cap} {type(e).__name__}: {e}')\n"
+            "            raw = ''\n",
+            "        try:\n"
+            "            raw = _llm(system, user, max_tokens=cap, temperature=temperature)\n"
+            "        except model_port.ModelPortNotConfigured:\n"
+            "            raise\n"
+            "        except Exception as e:  # noqa: BLE001\n"
+            "            _log(f'ERROR llm_json cap={cap} {type(e).__name__}: {e}')\n"
+            "            raw = ''\n",
+            src,
+            "_llm_json 不得吞 ModelPortNotConfigured",
+        )
+        text = _replace_once(
+            text,
+            "            try:\n"
+            "                spec = NS.parse_need(topic, template_hint=(template_id or ''))\n"
+            "            except Exception as e:  # noqa: BLE001\n"
+            "                _log(f'ERROR parse_need {type(e).__name__}: {e}')\n"
+            "                spec = {}\n"
+            "    if need_only:\n"
+            "        return {'ok': True, 'spec': spec, 'report': NS.render_card(spec),\n"
+            "                'note': '确认无误就再次调用并传 need_spec（可改），'\n"
+            "                        '或直接说「开始写」；不对的地方改完再传回来。'}\n",
+            "            try:\n"
+            "                spec = NS.parse_need(topic, template_hint=(template_id or ''))\n"
+            "            except model_port.ModelPortNotConfigured as e:\n"
+            "                _log(f'ERROR parse_need {type(e).__name__}: {e}')\n"
+            "                raise ToolError(\n"
+            "                    f'模型端口尚未配置，无法解析需求并生成确认单：{e}') from e\n"
+            "            except Exception as e:  # noqa: BLE001\n"
+            "                _log(f'ERROR parse_need {type(e).__name__}: {e}')\n"
+            "                spec = {}\n"
+            "    if need_only:\n"
+            "        if not spec:\n"
+            "            raise ToolError('没能解析出需求规格（模型不可用或未返回有效结果），'\n"
+            "                            '无法生成确认单；请稍后重试，或直接传 need_spec。')\n"
+            "        return {'ok': True, 'spec': spec, 'report': NS.render_card(spec),\n"
+            "                'note': '确认无误就再次调用并传 need_spec（可改），'\n"
+            "                        '或直接说「开始写」；不对的地方改完再传回来。'}\n",
+            src,
+            "parse_need 无模型端口必须报错；need_only 不返回空确认单",
+        )
+    elif src == "tools/doc_render.py":
+        text = _replace_once(
+            text,
+            "    lines = [f\"渲染成 PDF：{facts.get('pages')} 页，\"\n"
+            "             f\"{facts.get('chars')} 字\"\n"
+            "             + (f\"，渲染引擎 {res.get('backend')}\" if res.get('backend') else '')]\n",
+            "    lines = [f\"渲染成 PDF：{facts.get('pages')} 页，\"\n"
+            "             f\"{facts.get('chars')} 字\"\n"
+            "             + (f\"，渲染引擎 {res.get('backend')}\" if res.get('backend') else '')]\n"
+            "    if res.get('pdf'):\n"
+            "        lines.append(f\"PDF 文件：{res['pdf']}\")\n",
+            src,
+            "成功报告带 PDF 路径",
+        )
+        text = _replace_once(
+            text,
+            "    def doc_render(path: str, out_dir: str = '') -> str:\n"
+            "        from kb_core.tools.doc_read import safe_path\n"
+            "        p = safe_path(path)\n"
+            "        res = render_and_inspect(p, out_dir=out_dir or os.path.dirname(p))\n"
+            "        return format_report(res)\n",
+            "    def doc_render(path: str, out_dir: str = '') -> str:\n"
+            "        from kb_core.tools.doc_read import safe_path\n"
+            "        from kb_core.tools.registry import ToolError\n"
+            "        p = safe_path(path)\n"
+            "        res = render_and_inspect(p, out_dir=out_dir or os.path.dirname(p))\n"
+            "        if not res.get('ok') and not res.get('skipped'):\n"
+            "            raise ToolError(format_report(res))\n"
+            "        return format_report(res)\n",
+            src,
+            "渲染失败抛 ToolError",
+        )
+    elif src == "tools/std_check.py":
+        text = _replace_once(
+            text,
+            "    except Exception as e:  # noqa: BLE001\n"
+            "        res['note'] = f'查询失败（{type(e).__name__}），不当作引用错误'\n"
+            "        return res\n",
+            "    except Exception as e:  # noqa: BLE001\n"
+            "        res['note'] = f'查询失败（{type(e).__name__}），不当作引用错误'\n"
+            "        res['net_error'] = type(e).__name__\n"
+            "        return res\n",
+            src,
+            "标记网络失败（与平台不收录/查无区分）",
+        )
+        text = _replace_once(
+            text,
+            "    checked = [lookup(it['code'], it.get('year'), timeout=timeout)\n"
+            "               for it in uniq[:max(0, limit)]]\n"
+            "    bad = [c for c in checked if c['state'] in ('废止', '被代替', '查无')]\n"
+            "    return {'total': len(uniq), 'checked': len(checked), 'items': checked,\n"
+            "            'ok': not bad, 'problems': bad,\n"
+            "            'offline': bool(checked) and all(c['source'] == '' for c in checked)}\n",
+            "    checked = [lookup(it['code'], it.get('year'), timeout=timeout)\n"
+            "               for it in uniq[:max(0, limit)]]\n"
+            "    bad = [c for c in checked if c['state'] in ('废止', '被代替', '查无')]\n"
+            "    net_failed = [c for c in checked if c.get('net_error')]\n"
+            "    return {'total': len(uniq), 'checked': len(checked), 'items': checked,\n"
+            "            'ok': not bad, 'problems': bad,\n"
+            "            'offline': bool(checked) and len(net_failed) == len(checked),\n"
+            "            'network_failed': len(net_failed),\n"
+            "            'unverified': bool(checked) and all(c['source'] == '' for c in checked)}\n",
+            src,
+            "offline/network_failed/unverified 分离",
+        )
+        text = _replace_once(
+            text,
+            "def note(res: dict) -> str:\n"
+            "    \"\"\"一行中文结论，给交付报告用。\"\"\"\n"
+            "    if not res or not res.get('items'):\n"
+            "        return ''\n"
+            "    if res.get('offline'):\n"
+            "        return f'标准核验：联网不通，{res[\"total\"]} 个标准号未核实'\n"
+            "    bad = res.get('problems') or []\n"
+            "    parts = []\n"
+            "    for b in bad[:4]:\n"
+            "        parts.append(f'{b.get(\"label\") or b[\"code\"]} {b[\"state\"]}'\n"
+            "                     + (f'→{b[\"current\"]}' if b.get('current') else ''))\n"
+            "    if not bad:\n"
+            "        return f'标准核验：{res[\"checked\"]}/{res[\"total\"]} 个标准号均为现行'\n"
+            "    return (f'标准核验：{len(bad)} 个有问题（' + '；'.join(parts)\n"
+            "            + f'），共核 {res[\"checked\"]} 个')\n",
+            "def note(res: dict) -> str:\n"
+            "    \"\"\"一行中文结论，给交付报告用。\"\"\"\n"
+            "    if not res or not res.get('items'):\n"
+            "        return ''\n"
+            "    if res.get('offline'):\n"
+            "        return f'标准核验：联网不通，{res[\"total\"]} 个标准号未核实'\n"
+            "    nf = res.get('network_failed') or 0\n"
+            "    bad = res.get('problems') or []\n"
+            "    parts = []\n"
+            "    for b in bad[:4]:\n"
+            "        parts.append(f'{b.get(\"label\") or b[\"code\"]} {b[\"state\"]}'\n"
+            "                     + (f'→{b[\"current\"]}' if b.get('current') else ''))\n"
+            "    if not bad:\n"
+            "        if not any(it.get('source') for it in res.get('items') or []):\n"
+            "            return f'标准核验：{res[\"checked\"]} 个标准号平台不收录，未核实（不是网络故障）'\n"
+            "        tail = f'（另有 {nf} 个因网络失败未核实）' if nf else ''\n"
+            "        return f'标准核验：{res[\"checked\"] - nf}/{res[\"total\"]} 个标准号均为现行{tail}'\n"
+            "    tail = f'（另有 {nf} 个因网络失败未核实）' if nf else ''\n"
+            "    return (f'标准核验：{len(bad)} 个有问题（' + '；'.join(parts)\n"
+            "            + f'），共核 {res[\"checked\"] - nf} 个{tail}')\n",
+            src,
+            "note 区分未核实与断网",
+        )
+        text = _replace_once(
+            text,
+            "        codes = [c.strip() for c in re.split(r'[,，、;；\\n]+', code) if c.strip()] if code else None\n"
+            "        res = verify(text=text, codes=codes, limit=limit)\n"
+            "        # verify() 的 ok=「没有问题」，但注册表把 ok=False 当成工具执行失败。\n"
+            "        # 这里改名，避免「查出废止」被模型理解成「工具挂了」。\n"
+            "        res['all_current'] = res.pop('ok', True)\n",
+            "        codes = [c.strip() for c in re.split(r'[,，、;；\\n]+', code) if c.strip()] if code else None\n"
+            "        res = verify(text=text, codes=codes, limit=limit)\n"
+            "        if res.get('network_failed'):\n"
+            "            from kb_core.tools.registry import ToolError\n"
+            "            raise ToolError('联网核验失败：' + (note(res) or '网络不可用'))\n"
+            "        # verify() 的 ok=「没有问题」，但注册表把 ok=False 当成工具执行失败。\n"
+            "        # 这里改名，避免「查出废止」被模型理解成「工具挂了」。\n"
+            "        res['all_current'] = res.pop('ok', True) and not res.get('unverified')\n",
+            src,
+            "std_check 断网抛 ToolError；未核实不算全现行",
+        )
+        text = _replace_once(
+            text,
+            "    def web_search(query: str, top_k: int = 5) -> dict:\n"
+            "        return search(query, top_k=top_k)\n",
+            "    def web_search(query: str, top_k: int = 5) -> dict:\n"
+            "        res = search(query, top_k=top_k)\n"
+            "        if res.get('error'):\n"
+            "            from kb_core.tools.registry import ToolError\n"
+            "            raise ToolError('联网检索失败，未能查到资料：' + str(res['error']))\n"
+            "        return res\n",
+            src,
+            "web_search 断网抛 ToolError",
+        )
+    elif src == "tools/doc_check.py":
+        text = _replace_once(
+            text,
+            "    res['verified'] = not res.get('offline')\n",
+            "    res['verified'] = (not res.get('offline') and not res.get('network_failed')\n"
+            "                       and not res.get('unverified'))\n",
+            src,
+            "同口径更新 doc_check 的 verified",
+        )
+    return text
+
+
 def codemod(text: str, src: str) -> str:
     # 1) 顶层模块导入改成 kb_core.*，不留下依赖工作目录的裸 import。
     text = re.sub(r"(?m)^(\s*)from tools import \(", r"\1from kb_core.tools import (", text)
@@ -254,6 +485,9 @@ def codemod(text: str, src: str) -> str:
     text = text.replace("insights.load_kpages", "stats.load_kpages")
     # 7) 模型调用统一走 kb_core.model_port，不再有 llm_client 这个执行入口。
     text = text.replace("llm_client.", "model_port.")
+
+    # 8) 第 5 步收口（t4）：模型端口失败、渲染产物路径、网络失败口径。
+    text = postprocess_step5(text, src)
 
     return text
 

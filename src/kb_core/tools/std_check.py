@@ -192,6 +192,7 @@ def lookup(code: str, year: str | None = None, timeout: float = DEFAULT_TIMEOUT)
                else _lookup_industry(qtext, timeout))
     except Exception as e:  # noqa: BLE001
         res['note'] = f'查询失败（{type(e).__name__}），不当作引用错误'
+        res['net_error'] = type(e).__name__
         return res
 
     res['source'] = got['source']
@@ -272,9 +273,12 @@ def verify(text: str = '', codes: list[str] | None = None, limit: int = 8,
     checked = [lookup(it['code'], it.get('year'), timeout=timeout)
                for it in uniq[:max(0, limit)]]
     bad = [c for c in checked if c['state'] in ('废止', '被代替', '查无')]
+    net_failed = [c for c in checked if c.get('net_error')]
     return {'total': len(uniq), 'checked': len(checked), 'items': checked,
             'ok': not bad, 'problems': bad,
-            'offline': bool(checked) and all(c['source'] == '' for c in checked)}
+            'offline': bool(checked) and len(net_failed) == len(checked),
+            'network_failed': len(net_failed),
+            'unverified': bool(checked) and all(c['source'] == '' for c in checked)}
 
 
 def note(res: dict) -> str:
@@ -283,15 +287,20 @@ def note(res: dict) -> str:
         return ''
     if res.get('offline'):
         return f'标准核验：联网不通，{res["total"]} 个标准号未核实'
+    nf = res.get('network_failed') or 0
     bad = res.get('problems') or []
     parts = []
     for b in bad[:4]:
         parts.append(f'{b.get("label") or b["code"]} {b["state"]}'
                      + (f'→{b["current"]}' if b.get('current') else ''))
     if not bad:
-        return f'标准核验：{res["checked"]}/{res["total"]} 个标准号均为现行'
+        if not any(it.get('source') for it in res.get('items') or []):
+            return f'标准核验：{res["checked"]} 个标准号平台不收录，未核实（不是网络故障）'
+        tail = f'（另有 {nf} 个因网络失败未核实）' if nf else ''
+        return f'标准核验：{res["checked"] - nf}/{res["total"]} 个标准号均为现行{tail}'
+    tail = f'（另有 {nf} 个因网络失败未核实）' if nf else ''
     return (f'标准核验：{len(bad)} 个有问题（' + '；'.join(parts)
-            + f'），共核 {res["checked"]} 个')
+            + f'），共核 {res["checked"] - nf} 个{tail}')
 
 
 # --- 检索（白名单优先） ---------------------------------------------------
@@ -352,9 +361,12 @@ if tool is not None:
         # 按空格切会把「GB/T」和「22239-2008」拆成两个不存在的标准号。
         codes = [c.strip() for c in re.split(r'[,，、;；\n]+', code) if c.strip()] if code else None
         res = verify(text=text, codes=codes, limit=limit)
+        if res.get('network_failed'):
+            from kb_core.tools.registry import ToolError
+            raise ToolError('联网核验失败：' + (note(res) or '网络不可用'))
         # verify() 的 ok=「没有问题」，但注册表把 ok=False 当成工具执行失败。
         # 这里改名，避免「查出废止」被模型理解成「工具挂了」。
-        res['all_current'] = res.pop('ok', True)
+        res['all_current'] = res.pop('ok', True) and not res.get('unverified')
         res['note'] = note(res)
         return res
 
@@ -371,4 +383,8 @@ if tool is not None:
               'required': ['query'],
           }, permission='read', timeout=60)
     def web_search(query: str, top_k: int = 5) -> dict:
-        return search(query, top_k=top_k)
+        res = search(query, top_k=top_k)
+        if res.get('error'):
+            from kb_core.tools.registry import ToolError
+            raise ToolError('联网检索失败，未能查到资料：' + str(res['error']))
+        return res

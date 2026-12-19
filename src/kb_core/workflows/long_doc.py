@@ -142,6 +142,8 @@ def _llm_json(system: str, user: str, cap: int = 3000,
     for i in range(tries):
         try:
             raw = _llm(system, user, max_tokens=cap, temperature=temperature)
+        except model_port.ModelPortNotConfigured:
+            raise
         except Exception as e:  # noqa: BLE001
             _log(f'ERROR llm_json cap={cap} {type(e).__name__}: {e}')
             raw = ''
@@ -1086,10 +1088,17 @@ def generate(topic: str, *, template_id: str | None = None,
             progress('先确认需求…')
             try:
                 spec = NS.parse_need(topic, template_hint=(template_id or ''))
+            except model_port.ModelPortNotConfigured as e:
+                _log(f'ERROR parse_need {type(e).__name__}: {e}')
+                raise ToolError(
+                    f'模型端口尚未配置，无法解析需求并生成确认单：{e}') from e
             except Exception as e:  # noqa: BLE001
                 _log(f'ERROR parse_need {type(e).__name__}: {e}')
                 spec = {}
     if need_only:
+        if not spec:
+            raise ToolError('没能解析出需求规格（模型不可用或未返回有效结果），'
+                            '无法生成确认单；请稍后重试，或直接传 need_spec。')
         return {'ok': True, 'spec': spec, 'report': NS.render_card(spec),
                 'note': '确认无误就再次调用并传 need_spec（可改），'
                         '或直接说「开始写」；不对的地方改完再传回来。'}
