@@ -5,7 +5,7 @@ import copy
 import json
 import logging
 from typing import Any
-from langbot.pkg.utils import bounded_executor, constants
+from langbot.pkg.utils import bounded_executor, constants, paths
 import yaml
 import importlib.resources as resources
 import uuid
@@ -321,7 +321,18 @@ class LoadConfigStage(stage.BootingStage):
     async def run(self, ap: app.Application):
         """Load config file"""
 
-        ap.instance_config = await config.load_yaml_config('data/config.yaml', 'config.yaml', completion=False)
+        # 单机产品的启动不访问外部成本表（LiteLLM 默认会拉 GitHub）；模型调用本身
+        # 仍由 DeepSeek 等供应商完成。该开关在任何 litellm import 之前生效。
+        os.environ.setdefault('LITELLM_LOCAL_MODEL_COST_MAP', 'True')
+
+        # 第 12B 步：config.yaml 是生成物。启动时先按环境 + 安全默认重写，
+        # 手改内容不会被当作第二真值；路径固定在 LANGBOT_DATA_ROOT 下。
+        from ...product.settings.generator import write_generated_config
+
+        generated_config = write_generated_config()
+        ap.instance_config = await config.load_yaml_config(
+            str(generated_config['path']), 'config.yaml', completion=False
+        )
 
         # workspace.invitations.email moved to the shared top-level email
         # section; the dump below persists the move.
@@ -336,6 +347,10 @@ class LoadConfigStage(stage.BootingStage):
         # Apply environment variable overrides to data/config.yaml
         ap.instance_config.data = _apply_env_overrides_to_config(ap.instance_config.data)
         ap.instance_config.data = _apply_certification_key_ring_env(ap.instance_config.data)
+        # 环境变量也不能把安全基线改回 LAN/云/市场/遥测。
+        from ...product.settings.generator import enforce_safe_baseline
+
+        enforce_safe_baseline(ap.instance_config.data)
         _warn_and_ignore_deprecated_box_config(ap.instance_config.data, getattr(ap, 'logger', None))
 
         # The persistent provider must not create a missing legacy volume before
@@ -344,6 +359,8 @@ class LoadConfigStage(stage.BootingStage):
             required = ap.instance_config.data[section]['migration']['require_source']
             if not isinstance(required, bool):
                 raise ValueError(f'{section}.migration.require_source must be a boolean')
+        # 旧 0.0.109 的本地存储源仅用于迁移检测，保持旧 cwd 相对路径；
+        # 运行期存储已走 LANGBOT_DATA_ROOT。
         source = os.path.join('data', 'storage')
         ap.legacy_storage_source_exists = os.path.lexists(source)
 
@@ -360,7 +377,7 @@ class LoadConfigStage(stage.BootingStage):
         # load or generate instance id
         # Priority:
         # 1. system.instance_id from config.yaml (can be set via SYSTEM__INSTANCE_ID env var)
-        # 2. data/labels/instance_id.json (if file exists)
+        # 2. $LANGBOT_DATA_ROOT/labels/instance_id.json (if file exists)
         # 3. Generate new and save to file
         config_instance_id = ap.instance_config.data.get('system', {}).get('instance_id', '')
 
@@ -369,7 +386,7 @@ class LoadConfigStage(stage.BootingStage):
             constants.instance_id = config_instance_id
             # Still load/create the file for backward compat, but don't use its value
             ap.instance_id = await config.load_json_config(
-                'data/labels/instance_id.json',
+                paths.get_data_path('labels', 'instance_id.json'),
                 template_data={
                     'instance_id': f'instance_{str(uuid.uuid4())}',
                     'instance_create_ts': int(time.time()),
@@ -378,11 +395,11 @@ class LoadConfigStage(stage.BootingStage):
             )
         else:
             # Try loading file-based instance id
-            instance_id_path = os.path.join('data', 'labels', 'instance_id.json')
+            instance_id_path = paths.get_data_path('labels', 'instance_id.json')
             if os.path.exists(instance_id_path):
                 # File exists, read it
                 ap.instance_id = await config.load_json_config(
-                    'data/labels/instance_id.json',
+                    instance_id_path,
                     template_data={
                         'instance_id': '',
                         'instance_create_ts': 0,
@@ -394,7 +411,7 @@ class LoadConfigStage(stage.BootingStage):
                 # Neither config nor file, generate new and save to file
                 new_id = f'instance_{str(uuid.uuid4())}'
                 ap.instance_id = await config.load_json_config(
-                    'data/labels/instance_id.json',
+                    instance_id_path,
                     template_data={
                         'instance_id': new_id,
                         'instance_create_ts': int(time.time()),
@@ -420,7 +437,7 @@ class LoadConfigStage(stage.BootingStage):
         await ap.instance_id.dump_config()
 
         ap.sensitive_meta = await config.load_json_config(
-            'data/metadata/sensitive-words.json',
+            paths.get_data_path('metadata', 'sensitive-words.json'),
             'metadata/sensitive-words.json',
         )
         await ap.sensitive_meta.dump_config()

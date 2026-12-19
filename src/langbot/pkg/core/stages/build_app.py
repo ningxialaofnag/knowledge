@@ -365,6 +365,25 @@ class BuildAppStage(stage.BootingStage):
         ap.product_web_chat.register_routes(http_ctrl.quart_app)
         lap('product_web_chat')
 
+        from ...product.settings.api import register_routes as register_product_settings_routes
+        from ...product.settings.store import ProductSettingsStore
+
+        ap.product_settings = ProductSettingsStore(ap)
+        register_product_settings_routes(http_ctrl.quart_app, ap)
+        lap('product_settings')
+
         ctrl = controller.Controller(ap)
         ap.ctrl = ctrl
         lap('finalize')
+        try:
+            import hashlib
+
+            from ...product.settings.generator import config_path
+            from ...product.settings.schema import FIELD_OWNERSHIP_VERSION
+
+            config_hash = hashlib.sha256(config_path().read_bytes()).hexdigest()
+            await ap.product_settings.set_meta('generated_config_sha256', config_hash)
+            await ap.product_settings.set_meta('field_ownership_version', FIELD_OWNERSHIP_VERSION)
+        except Exception as exc:  # noqa: BLE001 - 观测元数据不阻断启动
+            if ap.logger is not None:
+                ap.logger.warning(f'Failed to record generated config hash: {exc}')

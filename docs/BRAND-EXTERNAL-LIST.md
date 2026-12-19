@@ -120,3 +120,29 @@ Agent/Pipeline/插件侧同时清退：`mcp-resources`/`mcp-resource-agent-read-
 | 依赖声明 | `pyproject.toml`/`uv.lock` 的 `mcp` 包 | 当前 `src/langbot` 已无 `import mcp`；保留以兼容 SDK MCP 边界，SDK 清理时一并评估 |
 
 清退后 `grep -RInE 'MCPMount|MCPService|mcp_service|mcp_tool_loader|api/mcp|/mcp' src/langbot gateway --include='*.py'` 仅 4 行，均为注释/说明文案（`telemetry/trace.py` 注释与 `product/app.py`、`product/knowledge.py` 的“不挂载 /mcp”说明）；`gateway` 0 行。`src/langbot/**/*.py` 的 `mcp` 命中 109 行，分类为：迁移历史 54、旧遥测 18、旧表计数 14、上游 LocalAgent 参考 `.py` 9、产品说明 5、迁移兼容/第三方库/旧说明 9。把非 `.py` 文档也算上，`src/langbot/**` 全文件命中 433 行：`assistant_skill_catalog/**` 309 行/109 文件、`localagent/**` 24 行、其余 100 行均属上述允许类别。`templates/config.yaml` 的 `mcp:` 段与 `i18n/locales/*.json` 的 27 个 MCP 键已删除。
+
+## 9. 第 12 步清退后的允许残留（2026-12-19）
+
+第 12 步已删除 `pkg/cloud/**`、`pkg/survey/**`、`pkg/api/http/controller/groups/**`、`api/http/controller/group.py`、`llms_txt.py`、`social_preview.py`、`api/http/service/space.py`、`space_share.py`、`assistant_skill_catalog/**`、`plugin/marketplace_upgrade.py`、`box/admission.py`、`provider/modelmgr/requesters/spacechatcmpl.yaml` 与 `space.webp`。`pkg/telemetry` 已改名为 `pkg/execution_trace`，外发 `TelemetryManager` 与 `heartbeat.py` 删除；`Application`/`BuildAppStage` 不再构造 Space/Cloud/Survey/遥测管理器，旧 `/api/v1`、`/llms.txt`、`/mcp`、`/admin` 不再注册。`LocalDeployment`（`mode=local`，单工作区）替代云 bootstrap；旧数据库不删表/迁移。
+
+**实际扫描（2026-12-19）：**
+
+- `grep -RInE 'space\.langbot\.app|api\.langbot\.cloud|langbot\.app|cloud\.langbot\.app|langbot\.cloud' src gateway` = **0 行**（含 `.py` 与非 `.py` 文本）；`tools/check_no_cloud.py` 扫描 1155 个 `src/gateway` 文件通过。
+- `grep -RInE 'TelemetryManager|SurveyManager|MCPMount|RAGRuntimeService|(?<!work)space_service' src/langbot --include='*.py'`（最后一项用 PCRE 排除 `workspace_service`）= **0 行**。
+- `grep -RIn 'disable_telemetry' src/langbot --include='*.py'` = **5 行**：`product/settings/generator.py` 两处安全默认（生成值 + 环境后强制基线）、`execution_trace/execution.py` 的本地 `_enabled` 判断、`execution_trace/usage.py` 的本地计数判断、`plugin/runtime_ops.py` 的说明文字。外发管理器已不存在，这 5 处不会产生网络请求。
+- `src/langbot/**/*.py` 的 `mcp` 命中 94 行、非 `.py` 10 行，全部沿用第 8 节允许类别（旧表/迁移、LocalAgent 参考副本、迁移兼容/第三方库、产品说明）；`assistant_skill_catalog` 已删除，相关旧文档不再保留。
+- 旧 `i18n` 仍含 LangBot 品牌文案；它们属于未挂载的旧 LangBot 控制台/旧错误文案，产品首屏、关于页、标题与用户壳使用“知识中枢/Knowledge Hub”。第 16/17 步随用户壳迁移统一替换或下线。
+
+| 类别 | 路径 | 保留原因 |
+|---|---|---|
+| 本地执行轨迹 | `pkg/execution_trace/**`（原 `pkg/telemetry` 的 `execution.py`/`trace.py`/`resources.py`/`features.py`/`usage.py`/`platform.py`/`message_policy.py`/`identity.py`） | 只保留进程内执行身份/资源/日志观测；无 `TelemetryManager`、无 heartbeat、无 HTTP 发送；`disable_telemetry` 仍用于兼容旧配置键 |
+| 旧 LangBot 助手后端 | `api/http/service/assistant*.py`、`api/application/assistant_operations.py`、`box/assistant*.py`、`assistant_disclosure.py` 等 | 旧工作区助手后端未挂载 `/api/v1`/产品 UI；帮助目录已删除；`assistant_web` 的 LangBot 文档特权地址已清空；不是产品入口 |
+| 旧市场安装代码路径 | `plugin/connector.py` 的 `_download_marketplace_package`/`_marketplace_get` 等 | 市场操作不注册、无产品路由，`plugin.enable_marketplace=false`、`runtime_ops.enabled=false`；第 18 步扩展中心改走 GitHub/Gitee/Release，旧下载路径不再被调用 |
+| 旧云端运维上报代码 | `plugin/runtime_ops.py` | 仅在 `deployment.mode == 'cloud'` 时启用；本产品固定 `local`，真实 boot 未构造/未上报；模板默认 `enabled: false` |
+| 旧表/迁移历史 | `entity/persistence/mcp.py`、`persistence/alembic/versions/**`（含 mcp/marketplace/space 相关迁移）、旧 `model_providers` 行 | 不删除旧 DB 表；产品新库不播种 `space-chat-completions` provider；旧库/旧模型行在第 13 步迁移清理 |
+| 许可与上游署名 | `LICENSES/LangBot-Apache-2.0.txt`、`LICENSES/LangBot-Plugin-SDK-Apache-2.0.txt`、`UPSTREAM.md`、`product/version.py`、`/api/about` 的 `third_party` | 手册要求保留许可页原文与版权声明；不是产品品牌入口 |
+| 上游开发参考 | `src/langbot/pkg/agent/native/localagent/**`、`sdk/**` 的 MCP/旧云适配代码 | 手册 10.2 第 5 条与上游源码副本边界；产品不构建、不启用；单独登记，不与主链混提交 |
+| 旧渠道帮助链接清理 | `platform/adapters/*/manifest.yaml`、`platform/sources/*.yaml` | 已删除 `help_links`/`docs` 块中全部 LangBot 链接，改为纯文本/无外链；渠道卡片不再指向上游帮助页 |
+| 旧模板残留 | `templates/embed/widget.js`、`templates/config.yaml` 的 `LangBot` 注释 | 嵌入组件已改白牌（用户可见标题/页脚为知识中枢）；`config.yaml` 只有注释提及，生成器不保留云端 URL |
+
+补充（第 12B 复核后）：未挂载旧代码中的 `LangBot Models`/`space-chat-completions` 死字符串已清理（`api/http/service/provider.py` 的旧云端保留分支、`assistant.py` 的 official 判定、`web_operations.py` 文案、`litellmchat.py` 注释）；仅 `persistence/alembic/versions/0055_pgvector_dimension_2048.py` 的旧迁移历史注释保留，属迁移历史，无运行入口。

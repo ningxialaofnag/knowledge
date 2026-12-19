@@ -2,33 +2,34 @@ from __future__ import annotations
 
 import os
 import shutil
+from pathlib import Path
 
 
 required_files = {
-    'data/config.yaml': 'templates/config.yaml',
+    'config.yaml': 'templates/config.yaml',
 }
 
 required_paths = [
     'temp',
-    'data',
-    'data/metadata',
-    'data/logs',
-    'data/labels',
+    'metadata',
+    'logs',
+    'labels',
 ]
 
 
 async def generate_files() -> list[str]:
     from ...utils import paths as path_utils
 
-    for path in required_paths:
-        if not os.path.exists(path):
-            os.mkdir(path)
+    data_root = Path(path_utils.get_data_root())
+    data_root.mkdir(parents=True, exist_ok=True)
+    for rel in required_paths:
+        (data_root / rel).mkdir(parents=True, exist_ok=True)
 
     generated_files = []
-    for file in required_files:
-        if not os.path.exists(file):
-            template_path = path_utils.get_resource_path(required_files[file])
-            shutil.copyfile(template_path, file)
-            generated_files.append(file)
-
+    for name, template in required_files.items():
+        target = data_root / name
+        if not target.exists():
+            template_path = path_utils.get_resource_path(template)
+            shutil.copyfile(template_path, target)
+            generated_files.append(str(target))
     return generated_files

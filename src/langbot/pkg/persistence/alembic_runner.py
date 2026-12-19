@@ -18,6 +18,8 @@ from typing import TYPE_CHECKING
 from alembic.config import Config
 from alembic import command
 from alembic.runtime.migration import MigrationContext
+
+from ..utils import paths as path_utils
 from alembic.script import ScriptDirectory
 
 if TYPE_CHECKING:
@@ -129,8 +131,7 @@ if __name__ == '__main__':
 
         try:
             import yaml
-
-            with open('data/config.yaml') as f:
+            with open(path_utils.get_data_path('config.yaml')) as f:
                 config = yaml.safe_load(f)
             db_cfg = config.get('database', {})
             db_type = db_cfg.get('use', 'sqlite')
@@ -141,10 +142,10 @@ if __name__ == '__main__':
                     f'@{pg.get("host", "127.0.0.1")}:{pg.get("port", 5432)}/{pg.get("database", "postgres")}'
                 )
             else:
-                path = db_cfg.get('sqlite', {}).get('path', 'data/langbot.db')
+                path = db_cfg.get('sqlite', {}).get('path', path_utils.get_data_path('langbot.db'))
                 url = f'sqlite+aiosqlite:///{path}'
         except Exception:
-            url = 'sqlite+aiosqlite:///data/langbot.db'
+            url = f'sqlite+aiosqlite:///{path_utils.get_data_path("langbot.db")}'
 
         return create_async_engine(url)
 

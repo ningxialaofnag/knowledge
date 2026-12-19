@@ -229,7 +229,7 @@ async def initialize_storage_migration(ap, *, source_required=False):
             raise FileNotFoundError('The required or pending legacy storage volume is unavailable')
         # A new replica cannot declare an unseen legacy volume completely imported.
         return {'files': 0, 'bytes': 0}
-    root = Path(localstorage.LOCAL_STORAGE_PATH).absolute()
+    root = Path(localstorage.legacy_storage_path()).absolute()
     if not contexts:
         inventory, _fingerprint, _source = await run_blocking_atomic(_inventory, root, [], None)
         if not source_required and not inventory:

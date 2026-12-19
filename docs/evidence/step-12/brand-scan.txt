@@ -1,0 +1,10 @@
+$ grep -RInE "space\\.langbot\\.app|api\\.langbot\\.cloud|langbot\\.app|cloud\\.langbot\\.app|langbot\\.cloud" src gateway
+
+$ grep -RInP "(?<!work)space_service|TelemetryManager|SurveyManager|MCPMount|RAGRuntimeService" src/langbot --include=*.py
+
+$ grep -RIn "disable_telemetry" src/langbot --include=*.py
+src/langbot/pkg/plugin/runtime_ops.py:9:telemetry so ``space.disable_telemetry`` cannot blind operations. Sending is
+src/langbot/pkg/product/settings/generator.py:39:        'disable_telemetry': True,
+src/langbot/pkg/product/settings/generator.py:154:    space['disable_telemetry'] = True
+src/langbot/pkg/execution_trace/execution.py:441:        return bool(cfg) and not cfg.get('disable_telemetry', False) and bool(cfg.get('url'))
+src/langbot/pkg/execution_trace/usage.py:219:        return not ap.instance_config.data.get('space', {}).get('disable_telemetry', False)

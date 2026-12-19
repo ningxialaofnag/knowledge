@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ..utils.image import DEFAULT_BASE64_MEDIA_LIMIT, has_inline_images, inline_image_payload
+from ..utils import paths
 
 if TYPE_CHECKING:
     from ...core import app
@@ -166,7 +167,7 @@ class MediaCache:
         """Update access/modified time of a media file for LRU tracking."""
         provider = getattr(self.storage_mgr, 'storage_provider', None)
         if provider is not None and provider.__class__.__name__ == 'LocalStorageProvider':
-            full_path = os.path.join('data', 'storage', storage_key)
+            full_path = os.path.join(paths.get_data_path('storage'), storage_key)
             if os.path.exists(full_path):
                 now = datetime.datetime.now().timestamp()
                 try:
@@ -198,7 +199,7 @@ class MediaCache:
             # Retained legacy files are an upgrade recovery source.
             return {'expired_deleted': 0, 'size_deleted': 0, 'bytes_freed': 0}
 
-        target_dir = Path('data/storage') / MEDIA_DIR
+        target_dir = Path(paths.get_data_path('storage')) / MEDIA_DIR
         if not target_dir.exists() or not target_dir.is_dir():
             return {'expired_deleted': 0, 'size_deleted': 0, 'bytes_freed': 0}
 

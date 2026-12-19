@@ -1,44 +1,52 @@
 # 知识中枢 · kb-next 交接单
 
-更新时间：**2026-12-19 21:41**（产品版本 0.1.0-dev.1；第 11 步通过，标签 `handoff-lead-20261219-2141`）
+更新时间：**2026-12-19 22:50**（产品版本 0.1.0-dev.1；第 12 步 + 12B 通过，G4 pass；标签 `handoff-lead-20261219-2250`）
 
 ## 当前状态
 
-- **第 11 步通过（清退 LangBot MCP 服务端/客户端/界面/配置）**：删除 `pkg/api/mcp/**`、`api/http/service/mcp.py`、`api/http/controller/groups/resources/mcp.py`、`provider/tools/loaders/mcp.py`、`mcp_stdio.py`、`mcp_policy.py`、`loaders/constants.py`；`HTTPController` 不再构造 `MCPMount`、不包装 ASGI、不启 session manager；`Application`/`build_app` 不再构造 `mcp_service`；`ToolManager` 不再构造/调用 `mcp_tool_loader`。
-- **工具与配置入口清退**：`get_all_tools`/目录/执行路径无 `source=mcp`；Runner 的 `mcp-resources`、`mcp-resource-agent-read-enabled` 与 MCP 资源选择器、扩展偏好、Pipeline 配置、插件能力表、application operations、operation docs、旧 HTTP 组（system/extensions/plugins/resources/tools/llms.txt/assistant_pages）、旧操作审计映射、legacy Agent 迁移与 pipeline migration 均已清 MCP；`templates/config.yaml` 的 `mcp:` 段与 9 个语言包 27 个 MCP 键已删除；真实 boot 实例配置无 `mcp`。
-- **真实 boot 验收**：`/mcp`、`/mcp/`、`/api/v1/mcp/servers`、`/api/v1/mcp/servers/test` 均 404，路由表 MCP 规则 0；`mcp_service`/`mcp_tool_loader`/`mcp_mount` 均未构造；application operations 无 `mcp.*`；插件能力表无 `mcp`；`/llms.txt` 无 MCP 文案。
-- **产品知识能力保留且同进程硬耦合**：`src/kb_core/**`、`product/knowledge.py`、26 个 Host 工具全部保留；Host 工具直接 import `kb_core.tools.registry` 同进程执行，产品知识服务直接调用 `kb_core`，不经过 MCP、HTTP 自调用、插件运行时或 8766；真实 boot 中 `kb_search('网络安全等级保护', top_k=3)` 返回 3 条真实来源。
-- `./scripts/check.sh` exit 0：**619 passed + 53 passed**；ruff、compileall、`check_no_flask`（69）、`check_no_cloud`（85）全过。`tools/check_routes.py` exit 0（产品 13 条路由，无 `/api/v1`、`/mcp`、`/admin`、`/home/knowledge`）；`tools/smoke_step11.py` **13/13**；`tools/smoke_step10.py` 10/10；`tools/smoke_webchat.py` 29/29。
-- 证据在 `docs/evidence/step-11/`；第 11 步独立复核最终 **pass**（首轮 1 medium + 2 low 全部关闭），见 `docs/evidence/step-11/review.md`。问题台账见 `docs/ISSUES.md`（S-260–S-264）。
-- 旧 `rag-stack` 0.0.109 仍在生产运行；本步未改旧业务代码/数据/服务/入口，未打 fpk，未推镜像。
+- **第 12 步（清退云/遥测/市场并白牌）通过**：删除 `pkg/cloud/**`、`pkg/survey/**`、外发 `TelemetryManager`/heartbeat、`api/http/controller/groups/**`、`group.py`、`llms_txt.py`、`social_preview.py`、`api/http/service/space.py`/`space_share.py`、`assistant_skill_catalog/**`、`plugin/marketplace_upgrade.py`、`box/admission.py`、`provider/modelmgr/requesters/spacechatcmpl.yaml`/`space.webp`；本地执行轨迹改到 `pkg/execution_trace/**`（无网络）；`LocalDeployment(mode=local, single workspace)` 替代云 bootstrap；`Application`/`BuildAppStage` 不再构造 Space/Cloud/Survey/遥测/云模型目录/云目录投影/SupportAdmin/云启动器；默认云 provider 与 Space 模型同步、旧市场操作与 `/api/v1` 控制面全部下线。
+- **真实 boot 验收**：`smoke_step12.py` **38/38**；`/api/v1/users`、`/api/v1/user/login`、`/api/v1/agents`、`/api/v1/mcp/servers`、`/api/v1/workflows`、`/api/v1/provider/models/llm`、`/llms.txt`、`/mcp`、`/mcp/`、`/admin`、`/admin/`、`/home/knowledge` 全 404；真实路由 11 条（chat/settings/writing/healthz/static）；无 telemetry/survey/space/cloud 对象；无 `space-chat-completions` provider；26 个 Host 工具保留且 `kb_search` 命中 3 条。
+- **品牌/白牌**：`src gateway` 的 LangBot 云/市场域名扫描 **0 行**；`check_no_cloud.py` 扫描 1155 个文件通过；产品首屏/关于页为“知识中枢”；渠道 `help_links`/`docs` 33 块、旧助手帮助目录、AI 卡、嵌入组件、邀请邮件、OpenRouter 署名、旧入口横幅与模板 `cloud:`/Space 地址已清；`LICENSES/LangBot-*`、`UPSTREAM.md`、`/api/about` 的 LangBot 许可署名保留。
+- **第 12B 步（字段归属与配置适配器）通过**：`product_settings` 与 `product_schema_meta` 迁移 `0075`；白名单只允许 6 个键（`outbound_allowlist_json`、`inbound_allowlist_json`、`feature_flags_json`、`product_name`、`run_timeout_seconds`、`max_audit_rounds`）；仅 `ProductSettingsStore.write()` 写表；`/api/product/settings/schema` 固定六节/16 行/6 键；`/api/product/settings/policy` GET/PUT；`run_timeout_seconds`/`max_audit_rounds` 下次 run 生效；未知键 400；不回传绝对路径。
+- **生成物**：`$LANGBOT_DATA_ROOT/config.yaml` 由生成器在启动前重写（模板+环境+安全默认，手改被覆盖）；实例 `instance_id/recovery_key/jwt.secret` 保留；`system.edition` 按模板/环境生成（不继承旧云端 edition）；`database.sqlite.path`、`skills.root`、labels/metadata/logs/storage/temp 全走 `LANGBOT_DATA_ROOT`；旧 `data/storage` 只作为迁移输入。真实 boot 数据根专项 `smoke_step12_data_root` **10/10**。
+- **旧 worker 投影**：`scripts/render_legacy_worker_cfg.py` / `legacy_projection.py` 读产品模型表（`model_providers`/`llm_models`/`starred_llm_model` UUID），写旧 `models.json` + `system.json:ai.model`；双模型默认 UUID 正确；`apiKeyEnc` 旧格式 `enc:v1:`（确定性 nonce，0600），不打印密钥；空模型拒绝覆盖；4 个投影哈希/默认模型写 `product_schema_meta`。
+- **验证**：`./scripts/check.sh` exit 0 = **634 passed + 53 passed**（ruff/compileall/`check_no_flask` 69 文件/`check_no_cloud` 1155 文件全过）；第 12 专项 **15 passed**；`check_routes` 13 条产品路由；真实 boot 出的 10 分钟出站观察 `outbound.json` pass（600 秒/120 采样，非回环对端 0，LangBot 云域名日志 0，EXIT=0）；旧 `rag-stack` 0.0.109 未读写；未打 fpk、未推镜像。
+- **G4 独立复核**：`step12-verifier` 独立只读复核，最终 **verdict = pass**；发现（投影 UUID 默认模型、edition 文档、数据根残留、观察脚本临时根、BRAND 计数与证据时间戳）已修并复核/记录，见 `docs/evidence/step-12/review.md`。问题台账见 `docs/ISSUES.md`（S-265–S-275）。
 
-## 本步交付（第 11 步）
+## 本步交付（第 12 步 + 12B）
 
 | 项 | 结果 |
 |---|---|
-| 服务端/客户端删除 | `pkg/api/mcp/**`、MCP controller group、`api/http/service/mcp.py`、`mcp.py`/`mcp_stdio.py`/`mcp_policy.py`、`loaders/constants.py` 删除；`HTTPController`/`Application`/`build_app`/`ToolManager` 去 MCP 接线。 |
-| 工具/工作流 | `ToolManager` 全部目录/执行/冻结来源路径无 `source=mcp`；`workflow_usage` 的 tool source 白名单去掉 `mcp`；旧冻结 MCP 来源按无效身份拒绝，不会 KeyError。 |
-| 配置/权限/UI/文档 | Runner 安全字段/资源选择器、`config_schema`、`extension_preferences`、Pipeline 配置与迁移、插件能力表、`service_operations`、`operation_docs`、旧 HTTP 组、旧操作审计、助手页面、模板 `config.yaml`、i18n 均无 MCP 入口；旧插件 `mcp` capability 被过滤。 |
-| 旧数据兼容 | 旧 `mcp_servers` 表与 alembic 迁移保留（不删旧表）；`extension_preferences` 与旧 Agent 迁移显式 `pop` 旧 MCP 键；旧插件声明的 `mcp` capability 不再授予。 |
-| 保留与登记 | 旧表/迁移、上游 LocalAgent 参考副本、assistant 文档、SDK MCP 兼容边界、旧遥测（第 12 步）、迁移兼容与第三方库说明、`pyproject` 的 `mcp` 依赖，全部登记在 `docs/BRAND-EXTERNAL-LIST.md` 第 8 节。 |
-| 测试/证据 | 新增 `tests/product/test_step11_retirement.py`（9 项）、`tools/smoke_step11.py`（13 项）；重跑 `check.sh`、`check_routes`、`smoke_webchat`、`smoke_step10`；证据见 `docs/evidence/step-11/`。 |
+| 云/遥测/市场/更新 | 云/Space/Survey/外发遥测/市场升级/在线更新/云模型网关/旧市场操作全部清退或不再注册；`/api/v1`、`/mcp`、`/admin`、`/llms.txt` 不注册。 |
+| 本地部署 | `LocalDeployment` 固定本地单工作区；配置安全基线（监听 127.0.0.1、市场/运行期云上报/遥测/更新/模型服务关闭）；`box.backend=local`。 |
+| 白牌/许可 | 用户可见面改“知识中枢/Knowledge Hub”；渠道外链/帮助目录/旧模板清理；许可与上游署名保留。 |
+| 字段归属 | `FIELD-OWNERSHIP.md` + `settings/schema.py` 六节/16 行/6 键；`product_settings` 单写入口；`settings/policy` API。 |
+| 配置适配 | `settings/generator.py` 生成 `$LANGBOT_DATA_ROOT/config.yaml`（手改覆盖、身份保留、环境不能削弱基线）；数据根隔离（labels/metadata/logs/storage/SQLite）。 |
+| 旧 worker 投影 | `scripts/render_legacy_worker_cfg.py` + `settings/legacy_projection.py`；单向、确定性、空模型拒绝、密钥不打印、哈希落库。 |
+| 测试/证据 | `tests/product/test_step12_retirement.py`（6）、`test_step12b_settings.py`（8）、`test_step12_data_root.py`（1）、`tools/smoke_step12.py`（38）、`tools/smoke_step12_data_root.py`（10）、`tools/observe_step12_outbound.py`（600 秒）；证据在 `docs/evidence/step-12/`。 |
 
 ## 本步实测修掉的缺陷
 
-- **S-260**：删除 MCP 服务/加载器后，pipeline 扩展偏好、插件 handler、marketplace 的 MCP 安装、space-share 的 MCP 分享、云目录投影、system/extensions/plugins/llms.txt、旧操作审计与旧迁移仍引用已删对象或保留 MCP 入口。已按依赖顺序清掉全部调用面与入口；真实 boot 无 `/mcp`、无 MCP 操作/能力。
-- **S-261**：旧插件 manifest 仍可声明 `mcp` capability，直接索引能力表会 KeyError 或让旧授权继续生效。`expand_declaration` 过滤已下线能力，`installation_context` 用 `.get()`，`list_tools` 只认已知能力，`validate_grant_change` 拒绝新增 `mcp`。
-- **S-262**：旧 Pipeline/Runner 配置仍带 MCP 字段，扩展偏好原样保留且 legacy Agent 迁移会重新写入。已从默认值、normalizer、Pipeline 配置、legacy 迁移与 pipeline migration 中清掉，迁移时显式 `pop`。
-- **S-263（复核 F-1/F-2）**：模板 `config.yaml` 仍保留生效的 `mcp:` 段/注释，9 个语言包各留 3 个 MCP key。已删除并加断言；模板与语言包 0 命中，真实 boot 实例配置无 `mcp`。
-- **S-264（复核 F-3/F-4）**：BRAND 第 8 节与扫描证据未区分 `.py`/非 `.py` 残留，`review.md` 缺失。已改为 `.py` 109 行、全文件 433 行（assistant_skill_catalog 309 行/109 文件、localagent 全文件 24 行），并补写复核记录。
+- **S-265**：删除 cloud/telemetry/survey 后，应用服务/API/旧路由/市场操作/云端 provider 仍有残留调用面。已按依赖顺序清理并真实 boot 验证；无 `/api/v1`、`/mcp`、`/admin`，无云 provider/市场操作。
+- **S-266**：品牌域名散落渠道 manifest、模板、助手文档、AI 卡、嵌入组件、邀请邮件等。已删除/白牌；`src gateway` 域名 0 行。
+- **S-267**：config 仍按 cwd 读 `data/config.yaml`、DB 相对路径，产品数据根不隔离。已改 `$LANGBOT_DATA_ROOT` 生成和加载，数据库/skills 路径固定数据根。
+- **S-268**：生成器会丢失实例身份（instance_id/recovery_key/jwt.secret）。已保留；`edition` 按模板/环境重新生成，不继承旧云端值。
+- **S-269**：旧 worker 投影每次随机 nonce/当前时间，哈希不稳定。已确定性 nonce + 用模型表 max(updated_at)，并优先复用同密钥旧密文。
+- **S-270**：第 10/11 步 smoke 依赖旧 `/api/v1` 路由与 `/llms.txt` 200；按第 12 步合同更新为服务层断言与旧入口 404。
+- **S-271（G4 F-1，medium）**：`starred_llm_model` 是 UUID，投影却按名称比较，双模型默认总退首个。已按 UUID 查 name；双模型测试断言 `deepseek-reasoner`。
+- **S-272（G4 F-2，low）**：FIELD-OWNERSHIP/ISSUES 说保留 `system.edition` 但代码未保留。已统一为不继承并更正文档。
+- **S-273（G4 F-3，medium）**：cwd≠数据根父目录时 labels/metadata/logs/storage/media/maintenance/SQLite 默认路径仍碰旧 `data/`。已全部走 `paths.get_data_path`；数据根 smoke 10/10；旧 `data/storage` 仅作迁移输入。
+- **S-274（G4 F-1，low）**：观察脚本临时根有只读文件删不净，8 个旧 `/tmp` 根残留，JSON 记 root。已递归补权限清理、清旧根、结果不再输出 root。
+- **S-275（G4 F-2，low）**：BRAND `disable_telemetry` 4 行实际 5 行；扫描证据早于最后源码。已更新并刷新全部扫描/运行证据。
 
 ## 当前已知 / 偏差
 
-- 产品入口仍只挂 13 条产品路由；LangBot `/api/v1` 不挂载。核心 boot 仍会加载旧 HTTP 控制器，但 MCP 路由与操作已全部删除，`/mcp` 与 `/api/v1/mcp/*` 404。
-- 旧 DB 表（含 `mcp_servers` 与 MCP 资源偏好迁移）未删；按手册只清入口，迁移历史保留，BRAND 第 8 节登记。
-- SDK 的 `sdk/src/langbot_plugin/**` MCP 桥接代码保留（386 行 MCP 命中），按手册 10.2 第 5 条不启用、不出现在产品 UI/配置；SDK 清理单独登记，不与主链混提交。`pyproject.toml`/`uv.lock` 的 `mcp` 依赖暂保留以兼容该边界。
-- 旧遥测（`pkg/telemetry/**` 18 行 MCP 命中）与云/市场/品牌清理留待第 12 步；`native/localagent/**` 上游参考副本与 `assistant_skill_catalog/**` 文档仍含 MCP 字样，产品不构建、不发布。
+- 用户壳 `main.py` 仍是第 4 步最小开发核心；第 12B 的 settings/policy API 与 config 生成在 LangBot core boot 上已验证。**第 16/17 步必须把产品壳接线并经飞牛入口验证**，不能把“core boot 已验证”当作产品壳已可用。
+- 模型/对话助手/渠道/流程与角色/插件与 Skill 五节的写服务按 WBS 在第 13、15、17、18 步接入；当前只有 `run_timeout_seconds`/`max_audit_rounds` 有运行期消费方，`product_name`/白名单/开关已存/校验/返回但消费方随渠道/用户壳接入。
+- 旧 worker 投影脚本已交付，但首次真实模型 provider/模型迁移在第 13 步；产品库为空时脚本拒绝覆盖，不会制造空模型。旧 `data/config/models.json`/`.models_secret` 保留作迁移/回退输入，不作为 UI 模型列表来源。
+- 旧 `i18n` 品牌文案、未挂载的旧 LangBot 助手后端/市场下载/`space-chat-completions` 死字符串、旧表/迁移、SDK/上游参考副本保留，登记在 `docs/BRAND-EXTERNAL-LIST.md` 第 9 节；无产品入口、无外发。
 - 旧 `rag-stack` 0.0.109 生产未动；知识维护 worker 继续由旧 cron 运行（手册 10.0 范围边界）；未打 fpk、未推镜像。
 
 ## 下一步
 
-**第 12 步：清退 Space/Cloud/遥测/更新/市场/云模型并白牌（与 12B 一起 G4）** —— 按手册 10.3 切断 Space/Cloud 登录与账号、市场、遥测、survey、版本更新、默认云模型网关；删除/停用 `pkg/cloud`、`pkg/telemetry`、`pkg/survey`、市场升级与更新检查；移除旧遥测里残留的 MCP 字段与市场 MCP 入口（本步已删市场 MCP 安装主路径）；完成品牌/链接/页面替换、出站观察与路由清单。保留 `src/kb_core/**` 同进程知识服务、26 个 Host 工具与许可页的 LangBot 署名。
+**第 13 步：模型体系（DeepSeek 导入 / 默认/备用/角色/会话覆盖 / 旧 worker 投影）** —— 按手册 10.4 与 4.4/4.3：`scripts/migrate_legacy.py models` 读旧 `models.json`/`.models_secret`，创建 `knowledgehub-deepseek` provider 与模型、设工作区默认；删除/停用云 provider；验证默认/备用/角色/会话/写作本次覆盖；模型变更触发 `render_legacy_worker_cfg.py` 并写投影哈希；用真实 `deepseek-v4-flash` 冒烟，不配置云网关。保持 `src/kb_core/**` 同进程知识服务、26 个 Host 工具与许可署名。

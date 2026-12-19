@@ -220,6 +220,15 @@ def _int_env(name: str, default: int, maximum: int) -> int:
 
 
 def run_timeout_seconds() -> int:
+    # 第 12B 步：产品设置优先（下次 run 生效），环境变量只作为回退。
+    try:
+        from .settings.generator import read_product_settings_sync
+
+        configured = read_product_settings_sync().get('run_timeout_seconds')
+        if isinstance(configured, int) and not isinstance(configured, bool):
+            return max(1, min(MAX_RUN_TIMEOUT_SECONDS, configured))
+    except Exception:
+        pass
     return _int_env('KB_WORKFLOW_RUN_TIMEOUT_SECONDS', DEFAULT_RUN_TIMEOUT_SECONDS, MAX_RUN_TIMEOUT_SECONDS)
 
 
@@ -251,7 +260,16 @@ def load_profiles() -> dict[str, dict[str, Any]]:
             raise ProductWritingError(f'写作 profile 格式错误：{path}')
         profile_id = str(data.get('id') or path.stem)
         data['id'] = profile_id
-        data['max_rounds'] = min(MAX_ROUNDS, max(1, int(data.get('max_rounds') or MAX_ROUNDS)))
+        max_rounds = min(MAX_ROUNDS, max(1, int(data.get('max_rounds') or MAX_ROUNDS)))
+        try:
+            from .settings.generator import read_product_settings_sync
+
+            configured = read_product_settings_sync().get('max_audit_rounds')
+            if isinstance(configured, int) and not isinstance(configured, bool):
+                max_rounds = min(max_rounds, max(1, configured))
+        except Exception:
+            pass
+        data['max_rounds'] = max_rounds
         data['max_marked_ratio'] = float(data.get('max_marked_ratio') or 0.35)
         data['sections'] = [str(item) for item in data.get('sections') or []]
         data['must'] = [[str(word) for word in group] for group in data.get('must') or [] if isinstance(group, list)]

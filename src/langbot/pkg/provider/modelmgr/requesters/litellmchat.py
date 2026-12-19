@@ -1342,7 +1342,7 @@ class LiteLLMRequester(requester.ProviderAPIRequester):
             'insufficient_quota',
             'quota_exceeded',
             'billing_hard_limit_reached',
-            # New API / One API (LangBot Models gateway)
+            # New API / One API gateway
             'insufficient_user_quota',
             'pre_consume_token_quota_failed',
             'token_quota_exhausted',

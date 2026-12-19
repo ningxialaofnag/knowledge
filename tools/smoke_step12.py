@@ -34,7 +34,9 @@ EXPECTED_TOOLS = {
 }
 RETIRED_PATHS = (
     '/api/v1/users',
+    '/api/v1/user/login',
     '/api/v1/agents',
+    '/api/v1/mcp/servers',
     '/api/v1/workflows',
     '/api/v1/provider/models/llm',
     '/llms.txt',
@@ -96,7 +98,9 @@ async def run(root: Path, say) -> dict:
         cfg = ap.instance_config.data
         space = cfg.get('space') or {}
         checks['space_urls_empty'] = (
-            space.get('url') == '' and space.get('models_gateway_api_url') == '' and space.get('oauth_authorize_url') == ''
+            space.get('url') == ''
+            and space.get('models_gateway_api_url') == ''
+            and space.get('oauth_authorize_url') == ''
         )
         checks['space_switches_disabled'] = (
             space.get('disable_telemetry') is True
@@ -109,6 +113,7 @@ async def run(root: Path, say) -> dict:
         checks['no_space_cloud_provider'] = False
         try:
             import sqlalchemy
+
             from langbot.pkg.entity.persistence import model as persistence_model
 
             rows = await ap.persistence_mgr.execute_async(
@@ -128,11 +133,89 @@ async def run(root: Path, say) -> dict:
         bad_ops = [
             name
             for name in operation_ids
-            if name.startswith(('plugin.marketplace', 'plugin.install.marketplace', 'space.', 'cloud.'))
+            if name.startswith(
+                ('plugin.marketplace', 'plugin.install.marketplace', 'plugin.upgrade', 'space.', 'cloud.')
+            )
         ]
         result['cloud_or_market_operations'] = bad_ops
         checks['no_cloud_or_market_operations'] = bad_ops == []
         checks['no_legacy_llms_txt_rule'] = not any(rule == '/llms.txt' for rule in rules)
+
+        # 12B：六节字段契约、policy 白名单写入口、生成物覆盖。
+        schema_resp = await client.get('/api/product/settings/schema')
+        schema_body = await schema_resp.get_json()
+        schema = schema_body.get('schema') if isinstance(schema_body, dict) else {}
+        checks['settings_schema_200'] = schema_resp.status_code == 200 and isinstance(schema, dict)
+        checks['settings_schema_six_sections'] = [item.get('id') for item in schema.get('sections', [])] == [
+            'models', 'chat', 'channels', 'workflow', 'extensions', 'policy'
+        ]
+        checks['settings_schema_16_rows'] = len(schema.get('field_ownership', [])) == 16
+        checks['settings_schema_allowed_keys'] = sorted(schema.get('allowed_setting_keys', {})) == [
+            'feature_flags_json', 'inbound_allowlist_json', 'max_audit_rounds',
+            'outbound_allowlist_json', 'product_name', 'run_timeout_seconds'
+        ]
+
+        policy_resp = await client.get('/api/product/settings/policy')
+        policy_body = await policy_resp.get_json()
+        policy_values = policy_body.get('values') if isinstance(policy_body, dict) else {}
+        checks['settings_policy_defaults'] = (
+            policy_resp.status_code == 200
+            and policy_values.get('run_timeout_seconds') == 3600
+            and policy_values.get('max_audit_rounds') == 2
+            and policy_values.get('product_name') == '知识中枢'
+        )
+
+        put_resp = await client.put(
+            '/api/product/settings/policy',
+            json={
+                'run_timeout_seconds': 1234,
+                'max_audit_rounds': 1,
+                'inbound_allowlist_json': {'wechat': ['u1']},
+            },
+        )
+        put_body = await put_resp.get_json()
+        checks['settings_policy_put_ok'] = put_resp.status_code == 200 and put_body.get('ok') is True
+        checks['settings_policy_put_values'] = (
+            (put_body.get('values') or {}).get('run_timeout_seconds') == 1234
+            and (put_body.get('values') or {}).get('max_audit_rounds') == 1
+            and (put_body.get('values') or {}).get('inbound_allowlist_json') == {'wechat': ['u1']}
+        )
+        checks['settings_no_absolute_path'] = 'path' not in (put_body.get('generated') or {})
+
+        bad_resp = await client.put('/api/product/settings/policy', json={'not_allowed': 1})
+        checks['settings_policy_rejects_unknown'] = bad_resp.status_code == 400
+
+        from langbot.pkg.product.writing import load_profiles, run_timeout_seconds
+
+        checks['run_timeout_setting_effective'] = run_timeout_seconds() == 1234
+        default_profile = load_profiles().get('default') or {}
+        checks['max_audit_rounds_effective'] = int(default_profile.get('max_rounds') or 99) <= 1
+
+        # 手改 config.yaml 后，下一次设置写回必须重新生成并覆盖。
+        import yaml
+
+        config_file = Path(os.environ['LANGBOT_DATA_ROOT']) / 'config.yaml'
+        edited = yaml.safe_load(config_file.read_text(encoding='utf-8'))
+        edited['api']['host'] = '0.0.0.0'
+        edited['space']['disable_telemetry'] = False
+        edited['plugin']['enable_marketplace'] = True
+        config_file.write_text(yaml.safe_dump(edited, allow_unicode=True, sort_keys=False), encoding='utf-8')
+        await client.put('/api/product/settings/policy', json={'product_name': '知识中枢'})
+        cfg_after = yaml.safe_load(config_file.read_text(encoding='utf-8'))
+        checks['config_manual_edit_overwritten'] = (
+            cfg_after['api']['host'] == '127.0.0.1'
+            and cfg_after['space']['disable_telemetry'] is True
+            and cfg_after['plugin']['enable_marketplace'] is False
+        )
+        meta = await ap.product_settings.meta()
+        import hashlib
+
+        from langbot.pkg.product.settings.schema import FIELD_OWNERSHIP_VERSION
+
+        checks['config_hash_recorded'] = (
+            meta.get('generated_config_sha256') == hashlib.sha256(config_file.read_bytes()).hexdigest()
+        )
+        checks['field_ownership_version_recorded'] = meta.get('field_ownership_version') == FIELD_OWNERSHIP_VERSION
 
         from langbot.pkg.agent.native.descriptor import build_builtin_local_agent_descriptor
 

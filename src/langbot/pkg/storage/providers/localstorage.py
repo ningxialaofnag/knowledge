@@ -5,11 +5,19 @@ import os
 import shutil
 
 from ...core import app
-from ...utils import bounded_executor
+from ...utils import bounded_executor, paths
 from .. import provider
 
 
-LOCAL_STORAGE_PATH = os.path.join('data', 'storage')
+def local_storage_path() -> str:
+    return paths.get_data_path('storage')
+
+
+def legacy_storage_path() -> str:
+    """旧 0.0.109 worker 的本地存储位置（迁移输入，非运行期写入）。"""
+    return os.path.join('data', 'storage')
+
+
 
 
 def _safe_resolve(base: str, key: str) -> str:
@@ -37,15 +45,16 @@ def _read_file(path: str, max_bytes: int) -> bytes:
 class LocalStorageProvider(provider.StorageProvider):
     def __init__(self, ap: app.Application):
         super().__init__(ap)
-        if not os.path.exists(LOCAL_STORAGE_PATH):
-            os.makedirs(LOCAL_STORAGE_PATH)
+        root = local_storage_path()
+        if not os.path.exists(root):
+            os.makedirs(root)
 
     async def save(
         self,
         key: str,
         value: bytes,
     ):
-        resolved = await asyncio.to_thread(_safe_resolve, LOCAL_STORAGE_PATH, key)
+        resolved = await asyncio.to_thread(_safe_resolve, local_storage_path(), key)
         parent = os.path.dirname(resolved)
         await bounded_executor.run_blocking_atomic(os.makedirs, parent, exist_ok=True)
         await bounded_executor.run_blocking_atomic(_write_file, resolved, value)
@@ -63,7 +72,7 @@ class LocalStorageProvider(provider.StorageProvider):
         max_bytes: int,
     ) -> bytes:
         max_bytes = provider.normalize_read_limit(max_bytes)
-        resolved = await asyncio.to_thread(_safe_resolve, LOCAL_STORAGE_PATH, key)
+        resolved = await asyncio.to_thread(_safe_resolve, local_storage_path(), key)
         value = await bounded_executor.run_blocking_atomic(_read_file, resolved, max_bytes)
         if len(value) > max_bytes:
             raise ValueError(f'Storage object exceeds the {max_bytes}-byte read limit')
@@ -73,21 +82,21 @@ class LocalStorageProvider(provider.StorageProvider):
         self,
         key: str,
     ) -> bool:
-        resolved = await asyncio.to_thread(_safe_resolve, LOCAL_STORAGE_PATH, key)
+        resolved = await asyncio.to_thread(_safe_resolve, local_storage_path(), key)
         return await bounded_executor.run_blocking_atomic(os.path.exists, resolved)
 
     async def delete(
         self,
         key: str,
     ):
-        resolved = await asyncio.to_thread(_safe_resolve, LOCAL_STORAGE_PATH, key)
+        resolved = await asyncio.to_thread(_safe_resolve, local_storage_path(), key)
         await bounded_executor.run_blocking_atomic(os.remove, resolved)
 
     async def size(
         self,
         key: str,
     ) -> int:
-        resolved = await asyncio.to_thread(_safe_resolve, LOCAL_STORAGE_PATH, key)
+        resolved = await asyncio.to_thread(_safe_resolve, local_storage_path(), key)
         return await bounded_executor.run_blocking_atomic(os.path.getsize, resolved)
 
     async def delete_dir_recursive(
@@ -96,7 +105,7 @@ class LocalStorageProvider(provider.StorageProvider):
     ):
         resolved = await asyncio.to_thread(
             _safe_resolve,
-            LOCAL_STORAGE_PATH,
+            local_storage_path(),
             dir_path,
         )
         if await bounded_executor.run_blocking_atomic(os.path.exists, resolved):

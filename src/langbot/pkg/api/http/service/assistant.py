@@ -1401,7 +1401,7 @@ class AssistantService:
                 row,
                 conversation,
                 stopped=bool(self._runs.get(conversation['uuid'], {}).get('stopping')),
-                official=getattr(provider, 'requester', None) == 'space-chat-completions',
+                official=False,
             )
             await asyncio.shield(
                 asyncio.create_task(self._in_own_scope(context, lambda: shared_records(self.ap).write(context, row)))

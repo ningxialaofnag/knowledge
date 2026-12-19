@@ -805,7 +805,6 @@ def operations() -> list[Operation]:
         Operation('plugin.github.refs', view, github_refs, GithubRepoInput, dict),
         Operation('plugin.github.releases', view, github_releases, GithubRepoInput, dict),
         Operation('plugin.github.assets', view, github_assets, GithubAssetsInput, dict),
-        Operation('plugin.upgrade', manage, upgrade, PluginInput, TaskResult, side_effect=True),
         Operation('plugin.delete', manage, delete, DeleteInput, TaskResult, side_effect=True),
         Operation('plugin.install.github', manage, install_github, GithubInstallInput, TaskResult, side_effect=True),
         Operation('plugin.install.local', manage, install_local, LocalInstallInput, TaskResult, side_effect=True),

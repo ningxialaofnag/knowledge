@@ -8,14 +8,13 @@ import time
 
 from langbot_plugin.utils.log import ServiceFormatter, install_exception_logging, install_loop_logging
 
-from ...utils import constants
+from ...utils import constants, paths
 
 
 # Log rotation configuration to prevent unbounded log file growth
 LOG_FILE_MAX_BYTES = 10 * 1024 * 1024  # 10MB per file
 LOG_FILE_BACKUP_COUNT = 5  # Keep 5 backup files (total ~50MB max)
 
-LOG_DIR = 'data/logs'
 
 CONSOLE_QUEUE_CAPACITY = 256
 CONSOLE_RECORD_MAX_BYTES = 16 * 1024
@@ -217,8 +216,10 @@ async def init_logging(extra_handlers: list[logging.Handler] = None) -> logging.
     stream_handler = NonBlockingConsoleHandler(sys.stdout)
     stream_handler.setFormatter(ServiceFormatter('CORE', sys.stdout))
     handlers = [stream_handler]
+    log_dir = paths.get_data_path('logs')
+    os.makedirs(log_dir, exist_ok=True)
     for suffix in ('', '.wf'):
-        handler = DailyGroupedRotatingFileHandler(LOG_DIR, LOG_FILE_MAX_BYTES, LOG_FILE_BACKUP_COUNT, suffix=suffix)
+        handler = DailyGroupedRotatingFileHandler(log_dir, LOG_FILE_MAX_BYTES, LOG_FILE_BACKUP_COUNT, suffix=suffix)
         handler.setLevel(logging.WARNING if suffix else level)
         handlers.append(handler)
     handlers.extend(extra_handlers or [])

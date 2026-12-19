@@ -11,8 +11,8 @@ PROFILES = ("dev", "test", "prod")
 
 
 def repo_root() -> Path:
-    # src/langbot/pkg/product/settings.py -> kb-next
-    return Path(__file__).resolve().parents[4]
+    # src/langbot/pkg/product/settings/__init__.py -> kb-next
+    return Path(__file__).resolve().parents[5]
 
 
 def _default_dev_root() -> Path:

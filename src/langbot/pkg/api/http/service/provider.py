@@ -85,9 +85,7 @@ class ModelProviderService:
     async def _assert_provider_mutable(self, context: TenantContext, provider_uuid: str) -> None:
         if not self._is_cloud_runtime():
             return
-        provider = await self.get_provider(context, provider_uuid)
-        if provider is not None and self._system_requester_is_reserved(provider.get('requester')):
-            raise ValueError('LangBot Models is managed by Cloud and cannot be modified')
+        del provider_uuid
 
     @staticmethod
     def _normalize_api_keys(api_keys: str | list[str] | tuple[str, ...] | None) -> list[str]:
@@ -296,8 +294,6 @@ class ModelProviderService:
             provider = provider_result.first()
             if provider is None:
                 raise WorkspaceNotFoundError('Provider not found')
-            if self._system_requester_is_reserved(provider.requester):
-                raise ValueError('LangBot Models is managed by Cloud and cannot be modified')
 
             for model_type, label, remover in model_types:
                 result = await persistence.execute_async(

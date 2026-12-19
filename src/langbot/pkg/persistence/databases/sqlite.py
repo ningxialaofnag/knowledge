@@ -3,6 +3,8 @@ from __future__ import annotations
 import sqlalchemy
 import sqlalchemy.ext.asyncio as sqlalchemy_asyncio
 
+from ...utils import paths
+
 from .. import alembic_runner, database, perf_events, sqlite_migration_backup, sqlite_reclamation, sqlite_startup
 from ..write_admission import enable_sqlite_write_queue, enable_sqlite_write_timing
 
@@ -48,7 +50,7 @@ class SQLiteDatabaseManager(database.BaseDatabaseManager):
 
     async def initialize(self) -> None:
         config = self.ap.instance_config.data.get('database', {}).get('sqlite', {})
-        db_file_path = config.get('path', 'data/langbot.db')
+        db_file_path = config.get('path', paths.get_data_path('langbot.db'))
         engine_url = f'sqlite+aiosqlite:///{db_file_path}'
         self.engine = sqlalchemy_asyncio.create_async_engine(engine_url)
         perf_events.install(self.engine)

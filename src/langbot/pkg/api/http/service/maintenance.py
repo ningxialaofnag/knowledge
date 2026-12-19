@@ -11,6 +11,7 @@ from typing import Any
 import sqlalchemy
 
 from ....storage.media import DEFAULT_MAX_SIZE_MB
+from ....utils import paths
 
 from ....core import app
 from ....entity.persistence import bstorage as persistence_bstorage
@@ -142,19 +143,21 @@ class MaintenanceService:
         database_cfg = self.ap.instance_config.data.get('database', {})
         database_type = database_cfg.get('use', 'sqlite')
         database_path = (
-            Path(database_cfg.get('sqlite', {}).get('path', 'data/langbot.db')) if database_type == 'sqlite' else None
+            Path(database_cfg.get('sqlite', {}).get('path', paths.get_data_path('langbot.db')))
+            if database_type == 'sqlite'
+            else None
         )
         is_oss_singleton = await self._is_oss_singleton(context)
         if is_oss_singleton:
             roots: list[tuple[str, Path | None]] = [
                 ('database', database_path),
-                ('logs', Path('data/logs')),
-                ('storage', Path('data/storage')),
-                ('vector_store', Path('data/chroma')),
-                ('temp', Path('data/temp')),
+                ('logs', Path(paths.get_data_path('logs'))),
+                ('storage', Path(paths.get_data_path('storage'))),
+                ('vector_store', Path(paths.get_data_path('chroma'))),
+                ('temp', Path(paths.get_data_path('temp'))),
             ]
         else:
-            scoped_storage_path = Path('data/storage') / self.ap.storage_mgr.scoped_prefix(context)
+            scoped_storage_path = Path(paths.get_data_path('storage')) / self.ap.storage_mgr.scoped_prefix(context)
             roots = [('storage', scoped_storage_path)]
 
         skill_repository = getattr(self.ap, 'skill_repository', None)
@@ -489,7 +492,7 @@ class MaintenanceService:
         retention_days: int,
         include_paths: bool = False,
     ) -> list[dict[str, Any]]:
-        storage_root = Path('data/storage')
+        storage_root = Path(paths.get_data_path('storage'))
         cutoff = datetime.datetime.now().timestamp() - retention_days * 86400
         candidates = []
         max_candidates = self._max_files_per_run()
@@ -523,7 +526,7 @@ class MaintenanceService:
         return candidates
 
     def _expired_log_candidates(self, retention_days: int, include_paths: bool = False) -> list[dict[str, Any]]:
-        log_root = Path('data/logs')
+        log_root = Path(paths.get_data_path('logs'))
         if not log_root.exists():
             return []
 

@@ -44,4 +44,30 @@ class ProductConversation(Base):
     )
 
 
-__all__ = ['ProductConversation']
+class ProductSetting(Base):
+    """产品域全局设置（字段归属矩阵的唯一主）。
+
+    ``key`` 必须在 ``product.settings.schema.PRODUCT_SETTING_KEYS`` 白名单内；
+    模型/Agent/Workflow/渠道/插件等实体不写此表。
+    """
+
+    __tablename__ = 'product_settings'
+
+    key = sqlalchemy.Column(sqlalchemy.String(128), primary_key=True)
+    value_json = sqlalchemy.Column(sqlalchemy.Text, nullable=False)
+    updated_at = sqlalchemy.Column(sqlalchemy.DateTime, nullable=False, default=_utcnow, onupdate=_utcnow)
+    updated_by = sqlalchemy.Column(sqlalchemy.String(128), nullable=False, default='local-service')
+    description = sqlalchemy.Column(sqlalchemy.Text, nullable=True)
+
+
+class ProductSchemaMeta(Base):
+    """字段归属版本、生成物哈希等产品元数据。"""
+
+    __tablename__ = 'product_schema_meta'
+
+    key = sqlalchemy.Column(sqlalchemy.String(128), primary_key=True)
+    value_json = sqlalchemy.Column(sqlalchemy.Text, nullable=False)
+    updated_at = sqlalchemy.Column(sqlalchemy.DateTime, nullable=False, default=_utcnow, onupdate=_utcnow)
+
+
+__all__ = ['ProductConversation', 'ProductSetting', 'ProductSchemaMeta']
