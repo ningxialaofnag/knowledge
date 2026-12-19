@@ -9,8 +9,9 @@ from ....api.http.context import ExecutionContext
 from ....utils.python_workspace import wrap_python_command_with_env
 
 if typing.TYPE_CHECKING:
-    from ....core import app
     from langbot_plugin.api.entities.events import pipeline_query
+
+    from ....core import app
 
 ACTIVATED_SKILLS_KEY = '_activated_skills'
 ACTIVATED_SKILL_NAMES_STATE_KEY = 'host.activated_skills'
@@ -126,7 +127,7 @@ async def get_persisted_skill_revision(ap: app.Application, query: pipeline_quer
     session = getattr(query, '_agent_run_session', None)
     if not isinstance(session, dict):
         return None
-    from ....agent.runner.run_ledger_store import RunLedgerStore, TERMINAL_STATUSES
+    from ....agent.runner.run_ledger_store import TERMINAL_STATUSES, RunLedgerStore
 
     context = getattr(query, '_execution_context', None)
     workspace_id = str(getattr(context, 'workspace_uuid', None) or getattr(query, 'workspace_uuid', '') or '')

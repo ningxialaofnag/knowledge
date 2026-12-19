@@ -1,57 +1,57 @@
 from __future__ import annotations
 
-from ....i18n import t
-
+import asyncio
+import base64
 import contextvars
 import dataclasses
-import base64
 import enum
+import hashlib
+import ipaddress
 import json
 import math
 import re
 import time
+import traceback
 import typing
-import ipaddress
-from functools import lru_cache
-from urllib.parse import unquote, urlparse
+import uuid as uuid_module
 from contextlib import AsyncExitStack, asynccontextmanager
 from datetime import timedelta
-import traceback
-from langbot_plugin.api.entities.events import pipeline_query
-import sqlalchemy
-import asyncio
-import hashlib
+from functools import lru_cache
+from urllib.parse import unquote, urlparse
+
 import anyio
 import httpx
-
-import uuid as uuid_module
-from mcp import ClientSession, StdioServerParameters, types as mcp_types
-from mcp.client.stdio import stdio_client
+import langbot_plugin.api.entities.builtin.provider.message as provider_message
+import langbot_plugin.api.entities.builtin.resource.tool as resource_tool
+import sqlalchemy
+from langbot_plugin.api.entities.events import pipeline_query
+from mcp import ClientSession, StdioServerParameters
+from mcp import types as mcp_types
 from mcp.client.sse import sse_client
+from mcp.client.stdio import stdio_client
 from mcp.client.streamable_http import streamable_http_client
 from mcp.shared.exceptions import McpError
 from pydantic import AnyUrl
 
-from .. import loader
-from ..errors import ToolExecutionDeniedError
-from ....core.task_boundary import create_detached_task, run_in_workspace_uow
 from ....api.http.context import ExecutionContext
 from ....api.http.service.tenant import TenantContext, require_workspace_uuid
-from ....workspace.errors import WorkspaceError, WorkspaceInvariantError
-import langbot_plugin.api.entities.builtin.resource.tool as resource_tool
-import langbot_plugin.api.entities.builtin.provider.message as provider_message
+from ....core.task_boundary import create_detached_task, run_in_workspace_uow
 from ....entity.persistence import mcp as persistence_mcp
+from ....i18n import t
+from ....workspace.errors import WorkspaceError, WorkspaceInvariantError
+from .. import loader
+from ..errors import ToolExecutionDeniedError
+
+# 保留这两个名字从 mcp 模块导出；定义在 constants 里避免循环导入。
+from .constants import MCP_TOOL_LIST_RESOURCES, MCP_TOOL_READ_RESOURCE
+from .mcp_policy import require_stdio_mcp_enabled, stdio_mcp_enabled
 from .mcp_stdio import (
     BoxStdioSessionRuntime,
-    MCPServerBoxConfig as MCPServerBoxConfig,  # noqa: F401 - public re-export
     MCPSessionErrorPhase,
     _ColdStartRetry,
     _get_default_memory_mb,
 )
-from .mcp_policy import require_stdio_mcp_enabled, stdio_mcp_enabled
-
-# 保留这两个名字从 mcp 模块导出；定义在 constants 里避免循环导入。
-from .constants import MCP_TOOL_LIST_RESOURCES, MCP_TOOL_READ_RESOURCE
+from .mcp_stdio import MCPServerBoxConfig as MCPServerBoxConfig  # noqa: F401 - public re-export
 
 if typing.TYPE_CHECKING:
     from ....core import app
@@ -1337,7 +1337,10 @@ class RuntimeMCPSession:
                             'server_name': self.server_name,
                             'server_uuid': self.server_uuid,
                             'resource': resource_link,
-                            'message': 'Resource link captured. Read it only if the task needs this additional context.',
+                            'message': (
+                                'Resource link captured. Read it only if the task needs '
+                                'this additional context.'
+                            ),
                         },
                         ensure_ascii=False,
                         indent=2,
@@ -2359,7 +2362,9 @@ class MCPLoader(loader.ToolLoader):
             )
         except Exception as e:
             self.ap.logger.error(
-                f'Failed to load MCP server from db: {server_config["name"]}({server_config["uuid"]}): {e}\n{traceback.format_exc()}'
+                f'Failed to load MCP server from db: '
+                f'{server_config["name"]}({server_config["uuid"]}): {e}\n'
+                f'{traceback.format_exc()}'
             )
             return
 
@@ -2369,7 +2374,9 @@ class MCPLoader(loader.ToolLoader):
             await session.start()
         except Exception as e:
             self.ap.logger.error(
-                f'Failed to start MCP server {server_config["name"]}({server_config["uuid"]}): {e}\n{traceback.format_exc()}'
+                f'Failed to start MCP server '
+                f'{server_config["name"]}({server_config["uuid"]}): {e}\n'
+                f'{traceback.format_exc()}'
             )
             return
 
@@ -2466,7 +2473,8 @@ class MCPLoader(loader.ToolLoader):
                 human_desc='List MCP resource URIs for a server (MCP resources/list).',
                 description=(
                     'Lists resources and resource templates exposed by an MCP server. '
-                    'Call langbot_mcp_read_resource with a listed resource URI or a URI constructed from a listed template. '
+                    'Call langbot_mcp_read_resource with a listed resource URI or a URI '
+                    'constructed from a listed template. '
                     'Use the server name from LangBot pipeline MCP bindings or admin configuration.'
                 ),
                 parameters=MCP_LIST_RESOURCES_SCHEMA,

@@ -1,13 +1,14 @@
 from __future__ import annotations
 
-import enum
 import asyncio
+import enum
 from contextlib import AsyncExitStack, asynccontextmanager
 from typing import TYPE_CHECKING, Any
 
 import pydantic
 from mcp import ClientSession
 from mcp.client.websocket import websocket_client
+
 from ....box.workspace import BoxWorkspaceSession
 
 if TYPE_CHECKING:
@@ -354,7 +355,7 @@ class BoxStdioSessionRuntime:
             if stderr_text and stderr_text != self.owner._last_stderr_text:
                 # Find new lines not in the previous snapshot
                 old_lines = set(self.owner._last_stderr_text.splitlines()) if self.owner._last_stderr_text else set()
-                new_lines = [l for l in stderr_text.splitlines() if l and l not in old_lines]
+                new_lines = [line for line in stderr_text.splitlines() if line and line not in old_lines]
                 self.owner._last_stderr_text = stderr_text
 
                 import time as _time

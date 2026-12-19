@@ -9,8 +9,8 @@ import typing
 import langbot_plugin.api.entities.builtin.resource.tool as resource_tool
 from langbot_plugin.api.entities.events import pipeline_query
 
-from .. import loader
 from ....agent.runner import platform_tools
+from .. import loader
 
 
 @dataclasses.dataclass(frozen=True)

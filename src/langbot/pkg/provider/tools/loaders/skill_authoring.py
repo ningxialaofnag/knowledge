@@ -1,16 +1,16 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import replace
 import json
 import posixpath
 import typing
+from dataclasses import replace
 
 import langbot_plugin.api.entities.builtin.resource.tool as resource_tool
 
-from .. import loader
 from ....api.http.context import ExecutionContext
 from ....telemetry import features as telemetry_features
+from .. import loader
 
 # Align with Claude Code's Skill tool design:
 # - activate: Activate a skill via Tool Call, returns SKILL.md content
@@ -252,7 +252,10 @@ class SkillToolLoader(loader.ToolLoader):
         result_content += '\n## Runtime Context\n'
         result_content += '- Use `list_skill_resources` and `read_skill_resource` for read-only package resources.\n'
         if windows_host:
-            result_content += '- Skill script execution is not supported on the local Windows host backend; use WSL, Docker, or E2B.\n'
+            result_content += (
+                '- Skill script execution is not supported on the local Windows host backend; '
+                'use WSL, Docker, or E2B.\n'
+            )
         if execution_available:
             result_content += f'- Package files will be prepared read-only at {mount_path} before execution.\n'
         else:
@@ -577,11 +580,17 @@ class SkillToolLoader(loader.ToolLoader):
                 'properties': {
                     'path': {
                         'type': 'string',
-                        'description': 'Directory path under /workspace containing the skill package (must have SKILL.md)',
+                        'description': (
+                            'Directory path under /workspace containing the skill package '
+                            '(must have SKILL.md)'
+                        ),
                     },
                     'name': {
                         'type': 'string',
-                        'description': 'Optional skill name override. Defaults to the name in SKILL.md or directory name.',
+                        'description': (
+                            'Optional skill name override. Defaults to the name in SKILL.md '
+                            'or directory name.'
+                        ),
                     },
                     'display_name': {
                         'type': 'string',

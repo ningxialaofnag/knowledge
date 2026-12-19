@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import Any
 
-
 MCP_STDIO_DISABLED_CODE = 'mcp_stdio_disabled'
 MCP_STDIO_DISABLED_MESSAGE = 'Stdio MCP is disabled by instance policy'
 

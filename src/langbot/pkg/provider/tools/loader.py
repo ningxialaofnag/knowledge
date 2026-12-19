@@ -5,8 +5,8 @@ import dataclasses
 import typing
 from typing import TYPE_CHECKING
 
-from langbot_plugin.api.entities.events import pipeline_query
 import langbot_plugin.api.entities.builtin.resource.tool as resource_tool
+from langbot_plugin.api.entities.events import pipeline_query
 
 if TYPE_CHECKING:
     from ...core import app

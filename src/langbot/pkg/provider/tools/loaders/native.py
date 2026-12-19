@@ -5,14 +5,14 @@ import json
 import posixpath
 
 import langbot_plugin.api.entities.builtin.resource.tool as resource_tool
-from langbot_plugin.api.entities.events import pipeline_query
 import regex
+from langbot_plugin.api.entities.events import pipeline_query
 
+from ....api.http.context import ExecutionContext
 from .. import loader
 from ..errors import ToolNotFoundError
-from .availability import is_box_backend_available
 from . import skill as skill_loader
-from ....api.http.context import ExecutionContext
+from .availability import is_box_backend_available
 
 EXEC_TOOL_NAME = 'exec'
 READ_TOOL_NAME = 'read'
@@ -251,7 +251,8 @@ class NativeToolLoader(loader.ToolLoader):
         command = (
             'PYTHON_BIN=$(command -v python3 || true); '
             'if [ -z "$PYTHON_BIN" ]; then '
-            'printf \'%s\\n\' \'{"ok": false, "error": "Python 3 interpreter not found in Box (python3 required for native file tools)"}\'; '
+            'printf \'%s\\n\' \'{"ok": false, "error": '
+            '"Python 3 interpreter not found in Box (python3 required for native file tools)"}\'; '
             'exit 0; '
             'fi; '
             f'"$PYTHON_BIN" - <<\'PY\'\n{script}\nPY'
@@ -447,11 +448,11 @@ else:
     if count == 0:
         print(json.dumps({{'ok': False, 'error': 'old_string not found in file.'}}))
     elif count > 1:
-        print(json.dumps({{'ok': False, 'error': f'old_string matches {{count}} locations; provide a more unique string.'}}))
+        print(json.dumps({{'ok': False, 'error': f'old_string matches {{count}} locations; provide a unique string.'}}))
     else:
         new_content = content.replace(old_string, new_string, 1)
         if len(new_content.encode('utf-8')) > {_MAX_HOST_EDIT_FILE_BYTES}:
-            print(json.dumps({{'ok': False, 'error': 'Edited file exceeds the {_MAX_HOST_EDIT_FILE_BYTES}-byte limit.'}}))
+            print(json.dumps({{'ok': False, 'error': 'File exceeds the {_MAX_HOST_EDIT_FILE_BYTES}-byte limit.'}}))
             raise SystemExit(0)
         with open(path, 'w', encoding='utf-8') as f:
             f.write(new_content)

@@ -1,29 +1,28 @@
 from __future__ import annotations
 
-import typing
-import time
 import asyncio
 import inspect
+import time
+import typing
 from typing import TYPE_CHECKING
 
 import langbot_plugin.api.entities.builtin.resource.tool as resource_tool
 from langbot_plugin.api.entities.events import pipeline_query
 
+from ...api.http.service.tenant import TenantContext
+from ...pipeline.pool import get_query_execution_context
+from ...telemetry import features as telemetry_features
 from . import loader as tool_loader
 from .errors import ToolNotFoundError
-from ...pipeline.pool import get_query_execution_context
-from ...api.http.service.tenant import TenantContext
-from ...telemetry import features as telemetry_features
 
 if TYPE_CHECKING:
+    from langbot.pkg.provider.tools.loaders import host as host_loader
+    from langbot.pkg.provider.tools.loaders import mcp as mcp_loader
+    from langbot.pkg.provider.tools.loaders import native as native_loader
+    from langbot.pkg.provider.tools.loaders import plugin as plugin_loader
+    from langbot.pkg.provider.tools.loaders import skill_authoring as skill_authoring_loader
+
     from ...core import app
-    from langbot.pkg.provider.tools.loaders import (
-        host as host_loader,
-        mcp as mcp_loader,
-        native as native_loader,
-        plugin as plugin_loader,
-        skill_authoring as skill_authoring_loader,
-    )
 
 
 TOOL_SOURCE_REFS_QUERY_KEY = '_host_tool_source_refs'
@@ -135,15 +134,13 @@ class ToolManager:
         }
 
     async def initialize(self):
-        from langbot.pkg.utils import importutil
         from langbot.pkg.provider.tools import loaders
-        from langbot.pkg.provider.tools.loaders import (
-            host as host_loader,
-            mcp as mcp_loader,
-            native as native_loader,
-            plugin as plugin_loader,
-            skill_authoring as skill_authoring_loader,
-        )
+        from langbot.pkg.provider.tools.loaders import host as host_loader
+        from langbot.pkg.provider.tools.loaders import mcp as mcp_loader
+        from langbot.pkg.provider.tools.loaders import native as native_loader
+        from langbot.pkg.provider.tools.loaders import plugin as plugin_loader
+        from langbot.pkg.provider.tools.loaders import skill_authoring as skill_authoring_loader
+        from langbot.pkg.utils import importutil
 
         importutil.import_modules_in_pkg(loaders)
 

@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import typing
 
+import langbot_plugin.api.entities.builtin.resource.tool as resource_tool
 from langbot_plugin.api.entities.events import pipeline_query
 
 from .. import loader
-import langbot_plugin.api.entities.builtin.resource.tool as resource_tool
 
 
 # @loader.loader_class('plugin-tool-loader')
