@@ -201,3 +201,4 @@ class LoginResult:
     base_url: str
     account_id: str
     qr_image_base64: Optional[str] = None  # data URI of the last QR code shown
+    user_id: str = ''  # iLink user id of the person who scanned the QR code

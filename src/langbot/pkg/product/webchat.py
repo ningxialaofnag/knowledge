@@ -44,7 +44,7 @@ logger = logging.getLogger(__name__)
 
 CHAT_AGENT_NAME = '知识中枢对话助手'
 ROUTE_WORKFLOW_NAME = '知识中枢路由（默认）'
-ROUTE_WORKFLOW_VERSION = 2
+ROUTE_WORKFLOW_VERSION = 3
 ROUTE_WORKFLOW_MARKER = f'route=v{ROUTE_WORKFLOW_VERSION}'
 HIDDEN_ACCOUNT_EMAIL = 'local-service@knowledgehub.invalid'
 CHAT_PROMPT_PATH = Path(__file__).with_name('prompts') / 'chat_assistant.md'
@@ -401,9 +401,10 @@ class ProductWebChatService:
                 description = str((stored or {}).get('description') or '')
                 graph = (stored or {}).get('graph') or {}
                 if ROUTE_WORKFLOW_MARKER not in description:
-                    if 'route=v1' in description:
-                        # 第 8 步把写作分支从占位提示升级为真实默认写作流程。
-                        # 只升级已知的 v1 内置图；无标记或未知版本仍然 fail-closed。
+                    if 'route=v1' in description or 'route=v2' in description:
+                        # 第 8 步把写作分支从占位提示升级为真实默认写作流程；
+                        # 第 15 步在绑定会话前加入入站白名单门禁。
+                        # 只升级已知的内置图；无标记或未知版本仍然 fail-closed。
                         agent_uuid = await self.ensure_default_chat_agent()
                         writing_uuid = await self.writing.ensure_workflow()
                         graph = self._route_workflow_graph(agent_uuid, writing_uuid)
@@ -462,13 +463,44 @@ class ProductWebChatService:
             'nodes': [
                 {'id': 'start', 'type': 'start', 'name': '收到消息', 'config': {'type': 'message'}},
                 {
+                    'id': 'gate',
+                    'type': 'operation',
+                    'name': '入站白名单门禁',
+                    'config': {
+                        'operation': 'product.inbound.gate',
+                        'params': {
+                            'platform': '{{ trigger.platform }}',
+                            'sender_id': '{{ trigger.sender_id }}',
+                            'chat_type': '{{ trigger.chat_type }}',
+                            'chat_id': '{{ trigger.chat_id }}',
+                        },
+                    },
+                },
+                {
+                    'id': 'gate_branch',
+                    'type': 'condition',
+                    'name': '允许入站',
+                    'config': {
+                        'cases': [
+                            {
+                                'id': 'allowed',
+                                'label': '允许',
+                                'match': 'all',
+                                'rules': [
+                                    {'left': '{{ gate.result.allowed }}', 'op': 'is_true'},
+                                ],
+                            },
+                        ]
+                    },
+                },
+                {
                     'id': 'ensure',
                     'type': 'operation',
                     'name': '绑定产品会话',
                     'config': {
                         'operation': 'product.conversation.ensure',
                         'params': {
-                            'source': 'wechat',
+                            'source': '{{ gate.result.platform }}',
                             'external_key': (
                                 '{{ trigger.bot_uuid }}:{{ trigger.chat_type }}:'
                                 '{{ trigger.chat_id }}:{{ trigger.sender_id }}'
@@ -542,9 +574,18 @@ class ProductWebChatService:
                     'name': '兜底',
                     'config': {'content': [{'type': 'text', 'text': '这条消息没有匹配到可处理的入口。'}]},
                 },
+                {
+                    'id': 'reply_denied',
+                    'type': 'reply',
+                    'name': '未授权',
+                    'config': {'content': [{'type': 'text', 'text': '未授权：该发送者不在入站白名单，未进入对话。'}]},
+                },
             ],
             'edges': [
-                {'from': 'start', 'to': 'ensure'},
+                {'from': 'start', 'to': 'gate'},
+                {'from': 'gate', 'to': 'gate_branch'},
+                {'from': 'gate_branch', 'branch': 'allowed', 'to': 'ensure'},
+                {'from': 'gate_branch', 'branch': 'else', 'to': 'reply_denied'},
                 {'from': 'ensure', 'to': 'route'},
                 {'from': 'route', 'to': 'branch'},
                 {'from': 'branch', 'branch': 'chat', 'to': 'chat'},

@@ -377,6 +377,7 @@ class CredentialSetupService:
                 'token': None,
                 'base_url': None,
                 'account_id': None,
+                'user_id': None,
                 'error': None,
                 'created_at': time.time(),
             }
@@ -424,6 +425,7 @@ class CredentialSetupService:
                     session['token'] = result.token
                     session['base_url'] = result.base_url
                     session['account_id'] = result.account_id
+                    session['user_id'] = getattr(result, 'user_id', '') or ''
                 except Exception as e:
                     error_message = str(e)
                     if 'expired' in error_message.lower() or 'max retries exceeded' in error_message.lower():
@@ -489,6 +491,7 @@ class CredentialSetupService:
                 data['token'] = session['token']
                 data['base_url'] = session['base_url']
                 data['account_id'] = session['account_id']
+                data['user_id'] = session.get('user_id') or ''
                 _weixin_login_sessions.pop(session_id, None)
             elif session['status'] == 'error':
                 data['error'] = session['error']

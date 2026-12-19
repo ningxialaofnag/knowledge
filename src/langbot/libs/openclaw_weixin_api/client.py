@@ -744,6 +744,7 @@ class OpenClawWeixinClient:
                         base_url=new_base_url,
                         account_id=status_resp.ilink_bot_id or '',
                         qr_image_base64=last_qr_base64,
+                        user_id=status_resp.ilink_user_id or '',
                     )
 
                 if status_resp.status == 'expired':

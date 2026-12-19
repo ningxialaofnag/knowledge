@@ -11,11 +11,21 @@ from __future__ import annotations
 import asyncio
 import base64
 import contextlib
-import os
+import fcntl
+import hashlib
 import logging
+import mimetypes
+import os
+import re
 import traceback
 import typing
 
+import aiohttp
+import langbot_plugin.api.definition.abstract.platform.adapter as abstract_platform_adapter
+import langbot_plugin.api.definition.abstract.platform.event_logger as abstract_platform_logger
+import langbot_plugin.api.entities.builtin.platform.entities as platform_entities
+import langbot_plugin.api.entities.builtin.platform.events as platform_events
+import langbot_plugin.api.entities.builtin.platform.message as platform_message
 import pydantic
 import sqlalchemy
 
@@ -28,19 +38,95 @@ from langbot.libs.openclaw_weixin_api.types import (
     MessageItem,
     WeixinMessage,
 )
+from langbot.pkg.api.http.context import ExecutionContext
 from langbot.pkg.entity.persistence import bot as persistence_bot
 from langbot.pkg.utils import httpclient
-
-import langbot_plugin.api.definition.abstract.platform.adapter as abstract_platform_adapter
-import langbot_plugin.api.definition.abstract.platform.event_logger as abstract_platform_logger
-import langbot_plugin.api.entities.builtin.platform.entities as platform_entities
-import langbot_plugin.api.entities.builtin.platform.events as platform_events
-import langbot_plugin.api.entities.builtin.platform.message as platform_message
-
-from langbot.pkg.api.http.context import ExecutionContext
+from langbot.pkg.utils.paths import get_data_root
 
 _MAX_OPENCLAW_COMPONENT_BYTES = 10 * 1024 * 1024
 logger = logging.getLogger('langbot.openclaw-weixin')
+
+_POLL_LOCK_DIRNAME = 'channel-locks'
+_URL_RE = re.compile(r'https?://[^\s\'"]+')
+_SECRET_RE = re.compile(
+    r'(?i)(token|aes_key|aeskey|encrypt_query_param|authorization|sign|signature|key)=([^\s&,;"\']+)'
+)
+_BEARER_RE = re.compile(r'(?i)bearer\s+\S+')
+
+
+class OpenClawWeixinAdapterError(RuntimeError):
+    """Base error for explicit OpenClaw WeChat adapter failures."""
+
+
+class OpenClawWeixinPollerLockError(OpenClawWeixinAdapterError):
+    """Raised when another poller already owns the account lock."""
+
+
+class OpenClawWeixinLegacyBridgeError(OpenClawWeixinAdapterError):
+    """Raised when the legacy Node bridge is still polling the same account."""
+
+
+class OpenClawWeixinDeliveryError(OpenClawWeixinAdapterError):
+    """Raised when an outbound component cannot be delivered."""
+
+
+class OpenClawWeixinUnsupportedComponentError(OpenClawWeixinAdapterError):
+    """Raised when an outbound component type is not supported by this adapter."""
+
+
+def _sanitize_error_text(text: str) -> str:
+    """Remove tokens, signatures and signed URLs from log text."""
+    sanitized = _URL_RE.sub('<url>', text)
+    sanitized = _BEARER_RE.sub('bearer <redacted>', sanitized)
+    sanitized = _SECRET_RE.sub('<redacted>', sanitized)
+    return sanitized[:300]
+
+
+def _safe_error_summary(exc: BaseException) -> str:
+    return f'{type(exc).__name__}: {_sanitize_error_text(str(exc))}'
+
+
+def _parse_item_size(raw: typing.Any) -> int:
+    """Parse a message size field that may be an int or a numeric string."""
+    if raw is None:
+        return 0
+    try:
+        value = int(str(raw).strip())
+    except (TypeError, ValueError):
+        return 0
+    return value if value > 0 else 0
+
+
+def _detect_image_mime(data: bytes) -> str:
+    """Detect the real image MIME type from magic bytes."""
+    if data.startswith(b'\x89PNG\r\n\x1a\n'):
+        return 'image/png'
+    if data.startswith(b'\xff\xd8\xff'):
+        return 'image/jpeg'
+    if data.startswith((b'GIF87a', b'GIF89a')):
+        return 'image/gif'
+    if len(data) >= 12 and data[:4] == b'RIFF' and data[8:12] == b'WEBP':
+        return 'image/webp'
+    return 'application/octet-stream'
+
+
+def _guess_file_mime(name: str) -> str:
+    mime, _ = mimetypes.guess_type(name or '')
+    return mime or 'application/octet-stream'
+
+
+def _encode_data_url(mime: str, data: bytes) -> str:
+    encoded = base64.b64encode(data).decode('ascii')
+    return f'data:{mime};base64,{encoded}'
+
+
+def _media_download_error(media: typing.Any) -> typing.Optional[str]:
+    """Return a safe failure reason when CDN media cannot be downloaded."""
+    if media is None:
+        return '缺少 media 字段'
+    if not getattr(media, 'encrypt_query_param', None) or not getattr(media, 'aes_key', None):
+        return '缺少 media 下载参数'
+    return None
 
 
 class OpenClawWeixinMessageConverter(abstract_platform_adapter.AbstractMessageConverter):
@@ -119,17 +205,17 @@ class OpenClawWeixinMessageConverter(abstract_platform_adapter.AbstractMessageCo
 
                 components.append(platform_message.Plain(text=text))
 
-            elif item.type == MessageItem.IMAGE and item.image_item:
-                if hasattr(item.image_item, '_downloaded_bytes') and item.image_item._downloaded_bytes:
-                    b64 = (
-                        await asyncio.to_thread(
-                            base64.b64encode,
-                            item.image_item._downloaded_bytes,
-                        )
-                    ).decode('utf-8')
-                    components.append(platform_message.Image(base64=f'data:image/jpeg;base64,{b64}'))
+            elif item.type == MessageItem.IMAGE:
+                if not item.image_item:
+                    components.append(platform_message.Unknown(text='[图片下载失败: 缺少图片内容]'))
+                elif getattr(item.image_item, '_downloaded_bytes', None):
+                    image_bytes = item.image_item._downloaded_bytes
+                    image_mime = _detect_image_mime(image_bytes)
+                    image_data_url = await asyncio.to_thread(_encode_data_url, image_mime, image_bytes)
+                    components.append(platform_message.Image(base64=image_data_url))
                 else:
-                    components.append(platform_message.Unknown(text='[Image]'))
+                    reason = getattr(item.image_item, '_download_error', None) or '缺少媒体内容'
+                    components.append(platform_message.Unknown(text=f'[图片下载失败: {reason}]'))
 
             elif item.type == MessageItem.VOICE and item.voice_item:
                 if hasattr(item.voice_item, '_downloaded_bytes') and item.voice_item._downloaded_bytes:
@@ -158,29 +244,26 @@ class OpenClawWeixinMessageConverter(abstract_platform_adapter.AbstractMessageCo
                 else:
                     components.append(platform_message.Unknown(text='[Voice]'))
 
-            elif item.type == MessageItem.FILE and item.file_item:
-                components.append(platform_message.Unknown(text=f'[File: {item.file_item.file_name or ""}]'))
-
-            # TODO: enable after full testing
-            # elif item.type == MessageItem.FILE and item.file_item:
-            #     file_name = item.file_item.file_name or ''
-            #     file_size = int(item.file_item.len) if item.file_item.len else 0
-            #     if hasattr(item.file_item, '_downloaded_bytes') and item.file_item._downloaded_bytes:
-            #         b64 = base64.b64encode(item.file_item._downloaded_bytes).decode('utf-8')
-            #         components.append(
-            #             platform_message.File(
-            #                 name=file_name,
-            #                 size=file_size,
-            #                 base64=b64,
-            #             )
-            #         )
-            #     else:
-            #         components.append(
-            #             platform_message.File(
-            #                 name=file_name,
-            #                 size=file_size,
-            #             )
-            #         )
+            elif item.type == MessageItem.FILE:
+                if not item.file_item:
+                    components.append(platform_message.Unknown(text='[文件下载失败: 缺少文件内容]'))
+                elif getattr(item.file_item, '_downloaded_bytes', None):
+                    file_bytes = item.file_item._downloaded_bytes
+                    file_name = item.file_item.file_name or ''
+                    file_size = _parse_item_size(item.file_item.len)
+                    file_mime = _guess_file_mime(file_name)
+                    file_data_url = await asyncio.to_thread(_encode_data_url, file_mime, file_bytes)
+                    components.append(
+                        platform_message.File(
+                            name=file_name,
+                            size=file_size,
+                            base64=file_data_url,
+                        )
+                    )
+                else:
+                    reason = getattr(item.file_item, '_download_error', None) or '缺少媒体内容'
+                    file_name = item.file_item.file_name or '未知文件'
+                    components.append(platform_message.Unknown(text=f'[文件下载失败: {file_name}] {reason}'))
 
             elif item.type == MessageItem.VIDEO and item.video_item:
                 components.append(platform_message.Unknown(text='[Video]'))
@@ -265,6 +348,7 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
     _polling: bool = pydantic.PrivateAttr(default=False)
     _poll_task: typing.Optional[asyncio.Task] = pydantic.PrivateAttr(default=None)
     _bot_uuid: typing.Optional[str] = pydantic.PrivateAttr(default=None)
+    _poll_lock_fd: typing.Optional[int] = pydantic.PrivateAttr(default=None)
 
     listeners: typing.Dict[
         typing.Type[platform_events.Event],
@@ -288,6 +372,105 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
     def set_bot_uuid(self, bot_uuid: str):
         """Called by BotManager to provide the bot's UUID for config persistence."""
         self._bot_uuid = bot_uuid
+
+    def _poll_lock_identity(self) -> str:
+        """Return the lock identity: iLink account id, else sha256(base_url + token)."""
+        account_id = str(self.config.get('account_id') or '').strip()
+        if account_id:
+            safe = re.sub(r'[^A-Za-z0-9_.-]', '_', account_id)
+            if safe != account_id:
+                digest = hashlib.sha256(account_id.encode('utf-8')).hexdigest()[:16]
+                safe = f'{(safe or "account")[:40]}-{digest}'
+            return safe
+        base_url = str(self.config.get('base_url') or DEFAULT_BASE_URL)
+        token = str(self.config.get('token') or '')
+        return hashlib.sha256(f'{base_url}{token}'.encode('utf-8')).hexdigest()
+
+    def _poll_lock_path(self) -> str:
+        data_root = os.environ.get('LANGBOT_DATA_ROOT', '').strip()
+        if not data_root:
+            data_root = get_data_root()
+        else:
+            data_root = os.path.expanduser(data_root)
+        return os.path.join(
+            data_root,
+            _POLL_LOCK_DIRNAME,
+            f'openclaw-weixin-{self._poll_lock_identity()}.lock',
+        )
+
+    async def _acquire_poll_lock(self) -> None:
+        """Take an exclusive non-blocking flock so only one poller runs per account."""
+        if self._poll_lock_fd is not None:
+            return
+        lock_path = self._poll_lock_path()
+        os.makedirs(os.path.dirname(lock_path), exist_ok=True)
+        fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            os.close(fd)
+            message = (
+                'Another OpenClaw WeChat poller is already running for this account '
+                f'({self._poll_lock_identity()}); refusing to start a second poller'
+            )
+            logger.error(message)
+            await self.logger.error(message)
+            raise OpenClawWeixinPollerLockError(message) from exc
+        try:
+            os.ftruncate(fd, 0)
+            os.write(fd, f'{os.getpid()}\n'.encode('ascii'))
+        except OSError:
+            pass
+        self._poll_lock_fd = fd
+
+    def _release_poll_lock(self) -> None:
+        fd = self._poll_lock_fd
+        if fd is None:
+            return
+        self._poll_lock_fd = None
+        try:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        except OSError:
+            pass
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+
+    async def _check_legacy_channel_bridge(self) -> None:
+        """Refuse to start when the legacy Node bridge is still polling this account."""
+        health_url = str(self.config.get('legacy_channel_health_url') or '').strip()
+        if not health_url:
+            health_url = os.environ.get('KB_LEGACY_CHANNEL_HEALTH_URL', '').strip()
+        if not health_url:
+            return
+        account_id = str(self.config.get('account_id') or '').strip()
+        try:
+            timeout = aiohttp.ClientTimeout(total=2)
+            async with aiohttp.ClientSession(timeout=timeout) as session:
+                async with session.get(health_url) as resp:
+                    if resp.status != 200:
+                        logger.warning(
+                            f'Legacy channel health check returned HTTP {resp.status}; '
+                            'assuming legacy bridge is not running'
+                        )
+                        return
+                    payload = await resp.json(content_type=None)
+        except Exception as exc:
+            logger.info(
+                f'Legacy channel health check unavailable ({type(exc).__name__}); assuming legacy bridge is not running'
+            )
+            return
+        detail = payload.get('adapterDetail') if isinstance(payload, dict) else None
+        legacy_account = detail.get('accountId') if isinstance(detail, dict) else None
+        if account_id and legacy_account and str(legacy_account) == account_id:
+            message = (
+                f'旧 Node 桥正在轮询账号 {account_id}（legacy Node WeChat bridge is still polling）；'
+                '拒绝启动 LangBot 微信轮询'
+            )
+            logger.error(message)
+            await self.logger.error(message)
+            raise OpenClawWeixinLegacyBridgeError(message)
 
     async def _persist_config(self) -> None:
         """Persist current self.config to the database so token survives restart."""
@@ -385,9 +568,7 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
                     await self.client.send_image(target_id, img_bytes, context_token)
 
                 elif isinstance(component, platform_message.File):
-                    file_bytes = await self._get_component_bytes(component)
-                    if file_bytes:
-                        await self.client.send_file(target_id, file_bytes, component.name or 'file', context_token)
+                    await self._send_file_component(target_id, component, context_token)
 
                 elif isinstance(component, platform_message.Voice):
                     voice_bytes = await self._get_component_bytes(component)
@@ -426,7 +607,8 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
                                         f'Failed to transcode voice to SILK: {exc}; falling back to audio file.'
                                     )
                                     await self.logger.warning(
-                                        f'Failed to transcode voice to SILK: {exc}; gracefully falling back to audio file.'
+                                        f'Failed to transcode voice to SILK: {exc}; '
+                                        'gracefully falling back to audio file.'
                                     )
 
                                 if silk_bytes:
@@ -445,14 +627,16 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
                                             context_token=context_token,
                                         )
                                         logger.info(
-                                            f'Successfully sent SILK voice message to {target_id} (playtime={playtime_ms}ms)'
+                                            f'Successfully sent SILK voice message to {target_id} '
+                                            f'(playtime={playtime_ms}ms)'
                                         )
                                     except Exception as exc:
                                         logger.warning(
                                             f'Failed to send WeChat voice: {exc}; falling back to audio file.'
                                         )
                                         await self.logger.warning(
-                                            f'Failed to send WeChat voice: {exc}; gracefully falling back to audio file.'
+                                            f'Failed to send WeChat voice: {exc}; '
+                                            'gracefully falling back to audio file.'
                                         )
                                         # Deliver as playable MP3 file
                                         out_bytes = voice_bytes
@@ -515,11 +699,63 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
                         if node.message_chain:
                             await self.send_message(target_type, target_id, node.message_chain)
 
+                else:
+                    component_name = type(component).__name__
+                    unsupported_message = f'OpenClaw WeChat 不支持的消息组件: {component_name}'
+                    logger.warning(unsupported_message)
+                    await self.logger.warning(unsupported_message)
+                    await self.client.send_text(
+                        target_id,
+                        f'[暂不支持] 当前微信渠道不支持发送 {component_name} 类型消息。',
+                        context_token,
+                    )
+                    raise OpenClawWeixinUnsupportedComponentError(unsupported_message)
+
             except Exception:
                 await self.logger.error(
                     f'Failed to send component {type(component).__name__}: {traceback.format_exc()}'
                 )
                 raise
+
+    async def _notify_file_not_sent(
+        self,
+        target_id: str,
+        file_name: str,
+        reason: str,
+        context_token: str,
+    ) -> None:
+        notice = f'[文件未能回传] 文件“{file_name}”{reason}，无法通过微信发送。请在 Web 端下载该文件。'
+        await self.client.send_text(target_id, notice, context_token)
+
+    async def _send_file_component(
+        self,
+        target_id: str,
+        component: platform_message.File,
+        context_token: str,
+    ) -> None:
+        file_name = component.name or 'file'
+        try:
+            file_bytes = await self._get_component_bytes(component)
+        except ValueError as exc:
+            if 'size limit' in str(exc):
+                reason = '超过 10MB 限制'
+            else:
+                reason = '内容无法读取'
+            await self._notify_file_not_sent(target_id, file_name, reason, context_token)
+            raise OpenClawWeixinDeliveryError(f'File not sent: {file_name} ({reason})') from exc
+        except Exception as exc:
+            await self._notify_file_not_sent(target_id, file_name, '内容读取失败', context_token)
+            raise OpenClawWeixinDeliveryError(
+                f'File not sent: {file_name} ({type(exc).__name__})'
+            ) from exc
+
+        if not file_bytes:
+            await self._notify_file_not_sent(target_id, file_name, '文件为空', context_token)
+            raise OpenClawWeixinDeliveryError(f'File not sent: {file_name} (empty content)')
+        if len(file_bytes) > _MAX_OPENCLAW_COMPONENT_BYTES:
+            await self._notify_file_not_sent(target_id, file_name, '超过 10MB 限制', context_token)
+            raise OpenClawWeixinDeliveryError(f'File not sent: {file_name} (exceeds 10MB limit)')
+        await self.client.send_file(target_id, file_bytes, file_name, context_token)
 
     async def reply_message(
         self,
@@ -595,42 +831,49 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
 
     async def run_async(self):
         """Start the adapter. If no token is configured, trigger QR code login first."""
-        base_url = self.config.get('base_url', DEFAULT_BASE_URL)
-        token = self.config.get('token', '')
-
         await self.logger.info('OpenClaw WeChat adapter starting...')
-
-        # QR code login flow when no token is provided
-        if not token:
-            await self.logger.info('No token configured, starting QR code login...')
-            try:
-                await self._do_login()
-            except Exception as e:
-                await self.logger.error(f'QR code login failed: {e}')
-                raise
-
-        # Rebuild client with the (possibly updated) config
-        self.client = OpenClawWeixinClient(
-            base_url=self.config.get('base_url', base_url),
-            token=self.config.get('token', token),
-        )
-        self.bot_account_id = self.config.get('account_id', 'openclaw-weixin')
-        from langbot.libs.openclaw_weixin_api.typing_indicator import TypingIndicator
-
-        self._typing_indicator = TypingIndicator(self.client, lambda peer: self._context_tokens.get(peer, ''))
-        self._polling = True
-
-        # Start the long-poll loop
-        self._poll_task = asyncio.create_task(self._poll_loop())
-        await self.logger.info('OpenClaw WeChat adapter running')
-
+        await self._acquire_poll_lock()
         try:
-            await self._poll_task
-        except asyncio.CancelledError:
-            pass
+            base_url = self.config.get('base_url', DEFAULT_BASE_URL)
+            token = self.config.get('token', '')
+
+            # QR code login flow when no token is provided
+            if not token:
+                await self.logger.info('No token configured, starting QR code login...')
+                try:
+                    await self._do_login()
+                except Exception as e:
+                    await self.logger.error(f'QR code login failed: {e}')
+                    raise
+
+            # Rebuild client with the (possibly updated) config
+            self.client = OpenClawWeixinClient(
+                base_url=self.config.get('base_url', base_url),
+                token=self.config.get('token', token),
+            )
+            self.bot_account_id = self.config.get('account_id', 'openclaw-weixin')
+
+            await self._check_legacy_channel_bridge()
+
+            from langbot.libs.openclaw_weixin_api.typing_indicator import TypingIndicator
+
+            self._typing_indicator = TypingIndicator(self.client, lambda peer: self._context_tokens.get(peer, ''))
+            self._polling = True
+
+            # Start the long-poll loop
+            self._poll_task = asyncio.create_task(self._poll_loop())
+            await self.logger.info('OpenClaw WeChat adapter running')
+
+            try:
+                await self._poll_task
+            except asyncio.CancelledError:
+                pass
         finally:
+            self._polling = False
             if self._typing_indicator is not None:
                 await self._typing_indicator.close()
+                self._typing_indicator = None
+            self._release_poll_lock()
 
     async def _poll_loop(self):
         """Long-poll loop: call getUpdates continuously.
@@ -724,39 +967,98 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
             await self.listeners[type(event)](event, self)
 
     async def _download_media_items(self, msg: WeixinMessage):
-        """Download CDN media for image items in the message."""
+        """Download CDN media for image, voice and file items in the message."""
         if not msg.item_list:
             return
 
         for item in msg.item_list:
             try:
                 if item.type == MessageItem.IMAGE and item.image_item:
-                    if (
-                        item.image_item.media
-                        and item.image_item.media.encrypt_query_param
-                        and item.image_item.media.aes_key
-                    ):
-                        img_bytes = await self.client.download_media(item.image_item.media)
-                        item.image_item._downloaded_bytes = img_bytes
+                    image_item = item.image_item
+                    declared_size = max(
+                        _parse_item_size(image_item.mid_size),
+                        _parse_item_size(image_item.hd_size),
+                        _parse_item_size(image_item.thumb_size),
+                    )
+                    if declared_size > _MAX_OPENCLAW_COMPONENT_BYTES:
+                        image_item._download_error = '超过 10MB 限制'
+                        logger.warning('Image media exceeds the 10MB limit; skipping download')
+                        await self.logger.warning('Image media exceeds the 10MB limit; skipping download')
+                        continue
+                    media_error = _media_download_error(image_item.media)
+                    if media_error:
+                        image_item._download_error = media_error
+                        logger.warning(f'Image media cannot be downloaded: {media_error}')
+                        continue
+                    try:
+                        img_bytes = await self.client.download_media(image_item.media)
+                    except Exception as exc:
+                        summary = _safe_error_summary(exc)
+                        image_item._download_error = '下载异常'
+                        logger.warning(f'Failed to download image media ({summary})')
+                        await self.logger.warning('Failed to download image media; reporting failure to user')
+                        continue
+                    if not img_bytes:
+                        image_item._download_error = '下载结果为空'
+                        logger.warning('Image media download returned no bytes')
+                        continue
+                    if len(img_bytes) > _MAX_OPENCLAW_COMPONENT_BYTES:
+                        image_item._download_error = '超过 10MB 限制'
+                        logger.warning('Downloaded image media exceeds the 10MB limit')
+                        continue
+                    image_item._downloaded_bytes = img_bytes
 
                 elif item.type == MessageItem.VOICE and item.voice_item and item.voice_item.media:
                     if item.voice_item.media.encrypt_query_param and item.voice_item.media.aes_key:
                         voice_bytes = await self.client.download_media(item.voice_item.media)
                         item.voice_item._downloaded_bytes = voice_bytes
 
+                elif item.type == MessageItem.FILE and item.file_item:
+                    file_item = item.file_item
+                    file_name = file_item.file_name or ''
+                    declared_size = _parse_item_size(file_item.len)
+                    if declared_size > _MAX_OPENCLAW_COMPONENT_BYTES:
+                        file_item._download_error = '超过 10MB 限制'
+                        logger.warning(
+                            f'File media exceeds the 10MB limit; skipping download (file={file_name})'
+                        )
+                        await self.logger.warning(f'File media exceeds the 10MB limit: {file_name}')
+                        continue
+                    media_error = _media_download_error(file_item.media)
+                    if media_error:
+                        file_item._download_error = media_error
+                        logger.warning(f'File media cannot be downloaded: {media_error} (file={file_name})')
+                        continue
+                    try:
+                        file_bytes = await self.client.download_media(file_item.media)
+                    except Exception as exc:
+                        summary = _safe_error_summary(exc)
+                        file_item._download_error = '下载异常'
+                        logger.warning(f'Failed to download file media ({summary}) (file={file_name})')
+                        await self.logger.warning(
+                            f'Failed to download file media; reporting failure to user: {file_name}'
+                        )
+                        continue
+                    if not file_bytes:
+                        file_item._download_error = '下载结果为空'
+                        logger.warning(f'File media download returned no bytes (file={file_name})')
+                        continue
+                    if len(file_bytes) > _MAX_OPENCLAW_COMPONENT_BYTES:
+                        file_item._download_error = '超过 10MB 限制'
+                        logger.warning(f'Downloaded file media exceeds the 10MB limit (file={file_name})')
+                        continue
+                    file_item._downloaded_bytes = file_bytes
+
                 # TODO: enable after full testing
-                # elif item.type == MessageItem.FILE and item.file_item and item.file_item.media:
-                #     if item.file_item.media.encrypt_query_param and item.file_item.media.aes_key:
-                #         file_bytes = await self.client.download_media(item.file_item.media)
-                #         item.file_item._downloaded_bytes = file_bytes
-                #
                 # elif item.type == MessageItem.VIDEO and item.video_item and item.video_item.media:
                 #     if item.video_item.media.encrypt_query_param and item.video_item.media.aes_key:
                 #         video_bytes = await self.client.download_media(item.video_item.media)
                 #         item.video_item._downloaded_bytes = video_bytes
 
-            except Exception:
-                await self.logger.warning(f'Failed to download CDN media: {traceback.format_exc()}')
+            except Exception as exc:
+                summary = _safe_error_summary(exc)
+                logger.warning(f'Failed to download CDN media ({summary})')
+                await self.logger.warning(f'Failed to download CDN media ({summary})')
 
     async def kill(self) -> bool:
         """Stop the adapter."""
@@ -770,6 +1072,7 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
             except asyncio.CancelledError:
                 pass
         self._poll_task = None
+        self._release_poll_lock()
         self._context_tokens.clear()
         await self.client.close()
         await self.logger.info('OpenClaw WeChat adapter stopped')

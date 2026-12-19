@@ -176,6 +176,17 @@ OPERATION_DOCS: dict[str, OperationDoc] = {
         risk='write',
         exposure='all',
     ),
+    'product.inbound.gate': OperationDoc(
+        domain='product',
+        label={'en_US': 'Inbound Gate', 'zh_Hans': '入站白名单门禁'},
+        summary='Apply the product inbound allowlist before any conversation or model call.',
+        description=(
+            'Empty allowlist denies; group chats stay closed unless explicitly enabled. '
+            'Writes an audit record.'
+        ),
+        risk='write',
+        exposure='all',
+    ),
     'product.writing.prepare': OperationDoc(
         domain='writing',
         label={'en_US': 'Prepare Writing', 'zh_Hans': '准备写作'},

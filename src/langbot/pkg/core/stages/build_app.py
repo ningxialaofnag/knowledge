@@ -382,12 +382,16 @@ class BuildAppStage(stage.BootingStage):
         lap('product_model_bridge')
 
         from ...product.settings.api import register_routes as register_product_settings_routes
+        from ...product.settings.channels_api import register_routes as register_product_channel_routes
         from ...product.settings.models_api import register_routes as register_product_model_routes
         from ...product.settings.store import ProductSettingsStore
+        from ...product.channels import ProductChannelService
 
         ap.product_settings = ProductSettingsStore(ap)
         register_product_settings_routes(http_ctrl.quart_app, ap)
         register_product_model_routes(http_ctrl.quart_app, ap)
+        ap.product_channels = ProductChannelService(ap)
+        register_product_channel_routes(http_ctrl.quart_app, ap)
         lap('product_settings')
 
         ctrl = controller.Controller(ap)
