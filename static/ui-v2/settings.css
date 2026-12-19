@@ -241,3 +241,32 @@
   #v-settings .set-panel > .card { padding: 16px 14px; }
   #v-settings .set-panel .card-hd h3 { flex: 1 1 100%; }
 }
+
+/* P6 色彩收束：设置页的分节与当前项从暖米改为钢蓝，和外壳/焦点一致 */
+body:not(.graph-page) #v-settings .set-toc {
+  border-radius: 22px;
+  border-color: var(--p6-line, rgba(30, 56, 82, .10));
+  background:
+    radial-gradient(360px 120px at 100% 0%, rgba(168, 203, 234, .22), transparent 68%),
+    linear-gradient(160deg, #FFFEFC 0%, #F6F9FC 100%);
+  box-shadow: var(--p6-shadow, 0 24px 52px -42px rgba(22, 47, 72, .34));
+}
+body:not(.graph-page) #v-settings .set-toc-item:hover {
+  background: rgba(58, 103, 142, .07);
+  color: var(--lt-ink);
+}
+body:not(.graph-page) #v-settings .set-toc-item.active {
+  background: var(--p6-blue-soft, #E8F0F7);
+  color: var(--p6-blue-2, #2E5478);
+}
+body:not(.graph-page) #v-settings .set-toc-item.active::before {
+  background: var(--p6-blue, #3A678E);
+}
+body:not(.graph-page) #v-settings .sp-head h2::before {
+  background: linear-gradient(180deg, #4B7BA3, #335E84);
+}
+body:not(.graph-page) #v-settings .set-mnav-item.active {
+  background: var(--p6-blue-soft, #E8F0F7);
+  border-color: var(--p6-blue-line, #CDD9E4);
+  color: var(--p6-blue-2, #2E5478);
+}

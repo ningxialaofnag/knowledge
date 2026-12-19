@@ -191,12 +191,12 @@ body:not(.graph-page) #v-search .search-scope {
 }
 body:not(.graph-page) #v-search .search-scope:hover {
   border-color: var(--lt-line-strong);
-  background: #FBF8F2;
+  background: #F4F8FC;
 }
 body:not(.graph-page) #v-search .search-scope.active {
-  background: #F4EDDF;
-  border-color: #D9C6A2;
-  color: #7A5B22;
+  background: var(--p6-blue-soft, #E8F0F7);
+  border-color: var(--p6-blue-line, #CDD9E4);
+  color: var(--p6-blue-2, #2E5478);
   font-weight: 600;
 }
 body:not(.graph-page) #v-search .search-scope .n {
@@ -211,8 +211,8 @@ body:not(.graph-page) #v-search .search-scope .n {
   font-variant-numeric: tabular-nums;
 }
 body:not(.graph-page) #v-search .search-scope.active .n {
-  background: rgba(181, 149, 95, .18);
-  color: #7A5B22;
+  background: rgba(58, 103, 142, .14);
+  color: var(--p6-blue-2, #2E5478);
 }
 body:not(.graph-page) #v-search .search-side-note {
   margin: 14px 0 0;
@@ -355,7 +355,7 @@ body:not(.graph-page) #v-search .result-ev {
   padding: 12px 14px;
   border-left: 2px solid var(--lt-gold);
   border-radius: 0 8px 8px 0;
-  background: #FBF8F2;
+  background: #F4F8FC;
 }
 body:not(.graph-page) #v-search .result-ev-label {
   display: block;
@@ -377,7 +377,7 @@ body:not(.graph-page) #v-search .result-text {
 body:not(.graph-page) #v-search .result-text .result-mark {
   padding: 0 1px;
   border-radius: 2px;
-  background: rgba(181, 149, 95, .20);
+  background: rgba(58, 103, 142, .18);
   color: var(--lt-ink);
 }
 body:not(.graph-page) #v-search .result-acts {
@@ -461,9 +461,9 @@ body:not(.graph-page) #v-search .search-empty .btn { margin-top: 12px; }
   }
   body:not(.graph-page) #v-search .search-filter-toggle:hover { border-color: var(--lt-line-strong); }
   body:not(.graph-page) #v-search .search-filter-toggle[aria-expanded="true"] {
-    border-color: #D9C6A2;
-    background: #F4EDDF;
-    color: #7A5B22;
+    border-color: var(--p6-blue-line, #CDD9E4);
+    background: var(--p6-blue-soft, #E8F0F7);
+    color: var(--p6-blue-2, #2E5478);
   }
   body:not(.graph-page) #v-search .sft-ic { color: var(--lt-gold-2); font-size: 12px; }
   body:not(.graph-page) #v-search .sft-cur {
@@ -558,8 +558,9 @@ body:not(.graph-page) #v-search .search-hero {
   border-radius: 24px;
   border-color: var(--p6-line);
   background:
-    radial-gradient(90% 130% at 100% 0%, rgba(216, 184, 120, .13), transparent 52%),
-    linear-gradient(135deg, #FFFDFA 0%, #FBF6EC 100%);
+    radial-gradient(90% 130% at 100% 0%, rgba(168, 203, 234, .34), transparent 54%),
+    repeating-linear-gradient(90deg, rgba(58, 103, 142, .045) 0 1px, transparent 1px 44px),
+    linear-gradient(135deg, #FFFEFC 0%, #F4F8FC 56%, #EAF2F9 100%);
   box-shadow: var(--p6-shadow);
 }
 body:not(.graph-page) #v-search .search-hero::before {
@@ -570,25 +571,25 @@ body:not(.graph-page) #v-search .search-hero::before {
   top: -140px;
   width: 300px;
   height: 300px;
-  border: 1px solid rgba(176, 138, 85, .14);
+  border: 1px solid rgba(58, 103, 142, .14);
   border-radius: 50%;
-  box-shadow: 0 0 0 38px rgba(176, 138, 85, .035), 0 0 0 76px rgba(176, 138, 85, .02);
+  box-shadow: 0 0 0 38px rgba(58, 103, 142, .035), 0 0 0 76px rgba(58, 103, 142, .02);
   pointer-events: none;
 }
 body:not(.graph-page) #v-search .search-hero > * { position: relative; z-index: 1; }
 body:not(.graph-page) #v-search .search-hero-top { margin-bottom: 15px; }
-body:not(.graph-page) #v-search .search-mode { font-size: 11px; color: #8A8275; letter-spacing: .03em; }
-body:not(.graph-page) #v-search .search-mode-dot { background: var(--p6-gold); box-shadow: 0 0 0 4px rgba(176, 138, 85, .12); }
+body:not(.graph-page) #v-search .search-mode { font-size: 11px; color: #7E8C9B; letter-spacing: .03em; }
+body:not(.graph-page) #v-search .search-mode-dot { background: var(--p6-blue); box-shadow: 0 0 0 4px rgba(58, 103, 142, .12); }
 body:not(.graph-page) #v-search .search-bar input {
   height: 58px;
   padding-left: 48px;
-  border-color: rgba(31, 37, 45, .10);
+  border-color: rgba(30, 56, 82, .12);
   border-radius: 14px;
   background: #FFFEFC;
   font-size: 15px;
-  box-shadow: 0 10px 26px -24px rgba(27, 36, 48, .45);
+  box-shadow: 0 10px 26px -24px rgba(22, 47, 72, .34);
 }
-body:not(.graph-page) #v-search .search-bar-ic { left: 18px; font-size: 21px; color: #A17B45; }
+body:not(.graph-page) #v-search .search-bar-ic { left: 18px; font-size: 21px; color: #3A678E; }
 body:not(.graph-page) #v-search .search-go {
   height: 58px;
   padding: 0 28px;
@@ -601,17 +602,17 @@ body:not(.graph-page) #v-search .search-hist-row { margin-top: 14px; }
 body:not(.graph-page) #v-search .search-chip {
   min-height: 32px;
   border-color: transparent;
-  background: rgba(31, 37, 45, .045);
+  background: rgba(58, 103, 142, .07);
   color: #5E6670;
   font-size: 11px;
 }
-body:not(.graph-page) #v-search .search-chip:hover { background: #F2E8D7; color: #5E451C; }
+body:not(.graph-page) #v-search .search-chip:hover { background: #E8F0F7; color: #2E5478; }
 body:not(.graph-page) #v-search .search-body { gap: 18px; }
-body:not(.graph-page) #v-search .search-side { border-radius: 20px; background: #FFFDFA; }
+body:not(.graph-page) #v-search .search-side { border-radius: 20px; background: #FFFEFC; }
 body:not(.graph-page) #v-search .search-intro {
   border-radius: 20px;
   border-color: var(--p6-line);
-  background: linear-gradient(135deg, #FFFDFA 0%, #FAF6EE 100%);
+  background: linear-gradient(135deg, #FFFEFC 0%, #F4F8FC 100%);
   box-shadow: var(--p6-shadow);
   padding: 30px 26px;
 }
@@ -639,10 +640,10 @@ body:not(.graph-page) #v-search .search-intro-ic {
   justify-content: center;
   width: 48px;
   height: 48px;
-  border: 1px solid #E2D4BC;
+  border: 1px solid var(--p6-blue-line);
   border-radius: 16px;
-  background: linear-gradient(145deg, #FBF7EE, #F2E8D8);
-  color: #A17B45;
+  background: linear-gradient(145deg, #F7FBFF, #E5EFF8);
+  color: #35658F;
 }
 body:not(.graph-page) #v-search .search-intro-ic .ui-ic { width: 20px; height: 20px; }
 body:not(.graph-page) #v-search .search-steps {
@@ -659,7 +660,7 @@ body:not(.graph-page) #v-search .search-steps span {
   padding: 5px 11px 5px 6px;
   border: 1px solid var(--p6-line);
   border-radius: 999px;
-  background: #FFFDFA;
+  background: #FFFEFC;
   color: #6A7179;
   font-size: 11px;
   line-height: 1;
@@ -671,8 +672,8 @@ body:not(.graph-page) #v-search .search-steps i {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #F3ECDF;
-  color: #9A763F;
+  background: #E8F0F7;
+  color: #2E5478;
   font-family: var(--p6-serif);
   font-size: 10px;
   font-style: normal;

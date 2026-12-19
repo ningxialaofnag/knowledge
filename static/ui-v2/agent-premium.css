@@ -22,7 +22,7 @@
   align-items: center;
   gap: 10px;
   margin-bottom: 12px;
-  color: #9C8F7A;
+  color: #7F8E9D;
   font-size: 10px;
   font-weight: 650;
   letter-spacing: .2em;
@@ -34,10 +34,10 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border: 1px solid #DCCBAF;
+  border: 1px solid #C8D8E6;
   border-radius: 9px;
-  background: rgba(255, 253, 250, .55);
-  color: #A17C46;
+  background: rgba(255, 254, 252, .72);
+  color: #2E5478;
   font-family: var(--kb-serif, "Noto Serif CJK SC", "Songti SC", serif);
   font-size: 11px;
   letter-spacing: 0;
@@ -53,7 +53,7 @@
 }
 .hero h1 em {
   font-style: normal;
-  color: var(--lt-gold);
+  color: #A5814C;
 }
 .hero .hero-lead {
   max-width: 580px;

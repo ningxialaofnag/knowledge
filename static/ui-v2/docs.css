@@ -189,15 +189,15 @@ body:not(.graph-page) #v-docs .fs-ops .btn:not(.primary) {
   box-shadow: none;
 }
 body:not(.graph-page) #v-docs .fs-ops .btn:not(.primary):hover {
-  border-color: #DED4C2;
-  background: #FAF6EE;
+  border-color: #C9D8E5;
+  background: #F4F8FC;
   color: var(--lt-ink);
   box-shadow: none;
 }
 body:not(.graph-page) #v-docs .fs-ops .btn.danger:not(.primary) { color: #A15353; }
 body:not(.graph-page) #v-docs .fs-ops .btn:not(.primary):focus-visible {
-  border-color: var(--p6-gold, #B08A55);
-  background: #FFFDFA;
+  border-color: var(--p6-blue, #3A678E);
+  background: #FFFEFC;
 }
 
 /* 批量操作：未勾选时不占位置；勾选后出现在操作条上（手机仍用批量条） */
@@ -234,7 +234,7 @@ body:not(.graph-page) #v-docs .fs-main .table tbody tr {
   border-bottom-color: var(--lt-line-2);
   transition: background .15s ease;
 }
-body:not(.graph-page) #v-docs .fs-main .table tbody tr:hover { background: #FBF7EF; }
+body:not(.graph-page) #v-docs .fs-main .table tbody tr:hover { background: #F4F8FC; }
 body:not(.graph-page) #v-docs .fs-main .table tbody td { padding-top: 12px; padding-bottom: 12px; }
 body:not(.graph-page) #v-docs .fs-main .table tbody td:last-child .btn.sm {
   padding: 4px 8px;

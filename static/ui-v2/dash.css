@@ -576,9 +576,10 @@ body:not(.graph-page) #v-dash .ingest-card {
   border-radius: 24px;
   color: #F4EBDD;
   background:
-    radial-gradient(100% 100% at 100% 0%, rgba(216, 184, 120, .14), transparent 52%),
-    linear-gradient(140deg, #22364B 0%, #1B2A3A 62%, #172432 100%);
-  box-shadow: 0 30px 60px -38px rgba(18, 29, 42, .85),
+    radial-gradient(100% 100% at 100% 0%, rgba(186, 215, 241, .18), transparent 52%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .03) 0 1px, transparent 1px 48px),
+    linear-gradient(140deg, #416E95 0%, #33587B 58%, #2A4A68 100%);
+  box-shadow: 0 28px 56px -34px rgba(21, 47, 72, .62),
               inset 0 1px 0 rgba(255, 255, 255, .08);
 }
 body:not(.graph-page) #v-dash .ingest-card::before {
@@ -589,9 +590,9 @@ body:not(.graph-page) #v-dash .ingest-card::before {
   top: -170px;
   width: 380px;
   height: 380px;
-  border: 1px solid rgba(222, 201, 164, .16);
+  border: 1px solid rgba(195, 219, 241, .20);
   border-radius: 50%;
-  box-shadow: 0 0 0 46px rgba(222, 201, 164, .035), 0 0 0 92px rgba(222, 201, 164, .02);
+  box-shadow: 0 0 0 46px rgba(195, 219, 241, .045), 0 0 0 92px rgba(195, 219, 241, .025);
   pointer-events: none;
 }
 body:not(.graph-page) #v-dash .ingest-card::after {
@@ -603,8 +604,8 @@ body:not(.graph-page) #v-dash .ingest-card::after {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #DCC294;
-  box-shadow: 0 0 0 7px rgba(220, 194, 148, .10);
+  background: #C5DDF3;
+  box-shadow: 0 0 0 7px rgba(197, 221, 243, .12);
   pointer-events: none;
 }
 body:not(.graph-page) #v-dash .ingest-card > * { position: relative; z-index: 1; }
@@ -616,7 +617,7 @@ body:not(.graph-page) #v-dash .doctor-kicker {
   line-height: 1;
   color: #A99C88;
 }
-body:not(.graph-page) #v-dash .ingest-kicker { margin-bottom: 12px; color: rgba(222, 201, 164, .78); }
+body:not(.graph-page) #v-dash .ingest-kicker { margin-bottom: 12px; color: rgba(194, 220, 243, .82); }
 body:not(.graph-page) #v-dash .ingest-hd {
   align-items: center;
   gap: 9px;
@@ -627,7 +628,7 @@ body:not(.graph-page) #v-dash .ingest-hd h3 {
   font-size: 15px;
   letter-spacing: .05em;
 }
-body:not(.graph-page) #v-dash .ingest-hd h3 .bar { background: #D9BE91; }
+body:not(.graph-page) #v-dash .ingest-hd h3 .bar { background: #AFD0EE; }
 body:not(.graph-page) #v-dash .ingest-badge {
   padding: 4px 10px;
   border-color: rgba(255, 255, 255, .12);
@@ -641,9 +642,9 @@ body:not(.graph-page) #v-dash .ingest-badge.done {
   color: #C7E2D0;
 }
 body:not(.graph-page) #v-dash .ingest-badge.run {
-  border-color: rgba(222, 201, 164, .26);
-  background: rgba(222, 201, 164, .12);
-  color: #F1DDB9;
+  border-color: rgba(189, 215, 239, .30);
+  background: rgba(189, 215, 239, .13);
+  color: #D8E8F7;
 }
 body:not(.graph-page) #v-dash .ingest-badge.idle {
   border-color: rgba(228, 178, 122, .24);
@@ -668,7 +669,7 @@ body:not(.graph-page) #v-dash .ingest-fill {
 body:not(.graph-page) #v-dash .ingest-meta {
   gap: 8px 22px;
   margin-top: 16px;
-  color: rgba(255, 255, 255, .56);
+  color: rgba(255, 255, 255, .72);
   font-size: 11.5px;
 }
 body:not(.graph-page) #v-dash .ingest-meta > span { border-left-color: rgba(255, 255, 255, .12); }
@@ -676,22 +677,22 @@ body:not(.graph-page) #v-dash .ingest-meta b { color: #F7F1E5; font-size: 13px; 
 body:not(.graph-page) #v-dash .ingest-cur {
   margin-top: 30px;
   margin-bottom: 0;
-  color: rgba(255, 255, 255, .56);
+  color: rgba(255, 255, 255, .72);
   font-size: 11.5px;
 }
 body:not(.graph-page) #v-dash .ingest-cur .fn { color: #EFE5D3; }
 body:not(.graph-page) #v-dash .ingest-cur .spin,
-body:not(.graph-page) #v-dash .ingest-cur .pause { color: #D9BE91; }
+body:not(.graph-page) #v-dash .ingest-cur .pause { color: #B9D4EE; }
 body:not(.graph-page) #v-dash .ingest-sub {
   margin-top: 14px;
   padding-top: 13px;
   border-top-color: rgba(255, 255, 255, .11);
-  color: rgba(255, 255, 255, .55);
+  color: rgba(255, 255, 255, .72);
   font-size: 11px;
 }
 body:not(.graph-page) #v-dash .ingest-sub b { color: #F7F1E5; }
 body:not(.graph-page) #v-dash .ingest-sub .cc-warn { color: #E7BD86; }
-body:not(.graph-page) #v-dash .ingest-sub .cc-idle { color: rgba(255, 255, 255, .52); }
+body:not(.graph-page) #v-dash .ingest-sub .cc-idle { color: rgba(255, 255, 255, .68); }
 body:not(.graph-page) #v-dash .ingest-card .loading,
 body:not(.graph-page) #v-dash .ingest-card .empty { color: rgba(255, 255, 255, .6); }
 
@@ -714,7 +715,7 @@ body:not(.graph-page) #v-dash .doctor-card::after {
   width: 170px;
   height: 170px;
   border-radius: 50%;
-  border: 1px solid rgba(176, 138, 85, .12);
+  border: 1px solid rgba(58, 103, 142, .14);
   pointer-events: none;
 }
 body:not(.graph-page) #v-dash .doctor-kicker { margin-bottom: 11px; }
@@ -726,7 +727,7 @@ body:not(.graph-page) #v-dash .doctor-dot {
   width: 10px;
   height: 10px;
   margin-top: 8px;
-  box-shadow: 0 0 0 4px rgba(176, 138, 85, .10);
+  box-shadow: 0 0 0 4px rgba(58, 103, 142, .10);
 }
 body:not(.graph-page) #v-dash .doctor-verdict {
   font-family: var(--p6-serif, var(--kb-serif));
@@ -759,8 +760,8 @@ body:not(.graph-page) #v-dash .kpi-ico {
   width: 34px;
   height: 34px;
   border-radius: 11px;
-  background: #F6F1E8 !important;
-  color: #A27C48 !important;
+  background: #EEF4FA !important;
+  color: #3A668E !important;
   font-size: 14px;
 }
 body:not(.graph-page) #v-dash .kpi-name { font-size: 12.5px; letter-spacing: .05em; color: #5D646B; }
@@ -837,7 +838,7 @@ body:not(.graph-page) #v-dash .topic-row { gap: 12px; padding: 8px 0; }
 body:not(.graph-page) #v-dash .topic-name { width: 142px; font-size: 12px; color: #4E565E; }
 body:not(.graph-page) #v-dash .topic-track { height: 6px; background: #F0EBE2; }
 body:not(.graph-page) #v-dash .topic-fill {
-  background: linear-gradient(90deg, #C8A66E, #D9BE91);
+  background: linear-gradient(90deg, #4A79A1, #7FA6C7);
   border-radius: 999px;
 }
 body:not(.graph-page) #v-dash .topic-val { width: 36px; font-size: 11px; }
@@ -979,3 +980,7 @@ body:not(.graph-page) #v-dash .topic-more:focus-visible {
   outline: 2px solid var(--p6-gold, #B08A55);
   outline-offset: 2px;
 }
+
+/* 深蓝卡内的「进图谱」行：旧内联 .cc-txt 用的是浅底墨色，必须显式改回浅字 */
+body:not(.graph-page) #v-dash .ingest-card .ingest-sub .cc-txt { color: rgba(255, 255, 255, .74); }
+body:not(.graph-page) #v-dash .ingest-card .ingest-sub .cc-txt b { color: #F7F1E5; }
