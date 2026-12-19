@@ -1,0 +1,99 @@
+=== baseline: step-01 ===
+2026-12-19 14:30:10 Sat CST
+host: KFNAS
+Linux 6.18.18.c1274-trim
+=== versions ===
+system python: Python 3.11.2
+venv python: Python 3.11.2
+uv: uv 0.14.0 (x86_64-unknown-linux-gnu)
+node: v24.22.3
+=== git ===
+be0caa1560fe597546052bbcf8d712cf6d09eea5
+be0caa1 2026-12-19 14:30:01 +0800 snapshot: 12-19 14:30 · 3 files · ROUTE-MAP.md,baseline.txt routes.json
+1b255a5 2026-12-19 14:24:45 +0800 第 0 步 V0A 通过：记录证据并推进到第 1 步
+be8e8a0 2026-12-19 14:13:41 +0800 用户确认 v1.2 定稿：落盘严格施工计划并启动第 0 步
+status:
+ M docs/evidence/step-01/baseline.txt
+recent refs: handoff-lead-20261219-1424 handoff-lead-20261219-1410 handoff-lead-20261219-1306 handoff-lead-20261219-1210 handoff-lead-20261219-1138 
+=== app version ===
+0.0.109
+{"commit":"ad2e29aac3e4d400a23531f02826b15c69ec2dc7","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-19 14:30:10","version":"0.0.109"}
+
+=== health ===
+{"chunks":107099,"copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","docs":5818,"edges":163122,"index_sources":10353,"mobile":"","nodes":31612,"owner":"\u65b9\u5fd7\u5b81","rss_mb":2132,"service":"rag-stack","stats_age_s":5.9,"status":"ok","time":"2026-12-19 14:30:10","uptime_s":12820.6,"version":"0.0.109","wechat":""}
+
+=== doctor brief ===
+! 定时链路           1/16 条没动静：对话导入（10 分钟一次，97.0 小时没动静）
+! 调度对账           清单里有、cron 里没有：对话导入 —— 体检会一直报它们没心跳，其实是没人叫它们跑（改 deploy/reanchor.py 的 cron 模板，别再手改 cron.d）
+· 警告台账 +1 条 -> logs/doctor-warn.log
+结论: 基本正常，2 项警告（不阻塞）
+=== stats ===
+{"chunks":107099,"compiled":5535,"conv_days":407,"conv_msgs":19511,"doc_status":{"completed":5818,"failed":0,"pending":0,"processing":0},"docs":5818,"edges":163122,"index_sources":10353,"kpage_covered":5759,"kpages":6181,"nightly":{"compiled":5535,"failed":12,"total":5547},"nodes":31612,"types":{"concept":12078,"conversation":8,"decision":15,"entity":14429,"idea":15,"source":5067},"uptime_s":12825.5,"workdocs":5818}
+
+=== sizes ===
+1.1G	data
+11M	data/agent
+76K	data/agent_materials
+323M	data/lancedb
+263M	data/bm25_fast
+35M	data/knowledge_pages
+24M	data/conversations
+9.6G	sources
+data files: 14885
+source files: 7347
+=== agent db counts (read-only) ===
+sessions=247
+messages=1577
+tool_runs=382
+summaries=32
+attachments=13
+im_bindings=1
+im_inbox=140
+im_runs=141
+im_picks=1
+=== listeners/processes ===
+LISTEN 0      128                0.0.0.0:8765       0.0.0.0:*    users:(("python",pid=3618346,fd=5))     
+LISTEN 0      128                0.0.0.0:8766       0.0.0.0:*    users:(("python",pid=2864078,fd=12))    
+LISTEN 0      511              127.0.0.1:8767       0.0.0.0:*    users:(("MainThread",pid=8799,fd=22))   
+   8799  2-19:14:12 /usr/bin/node /vol2/@appdata/trim.knowledgehub/rag-stack/channels/node/src/index.mjs --adapter wechat --home /vol2/@appdata/trim.knowledgehub/rag-stack/data/agent/channel --base http://127.0.0.1:8765
+2864078  2-08:19:27 ./venv/bin/python api_server.py
+3618346    03:33:46 ./venv/bin/python app.py
+=== unit status ===
+kb-app: active
+kb-api: active
+kb-gw: active
+=== cron jobs ===
+/etc/cron.d/trim-kb jobs: 21
+kevin crontab KB lines:
+  15:# >>> kb-agent managed cron (T4.2) — deploy/cron.sh 生成，勿手改 >>>
+  16:# kb-agent: services=start,guard,ledger boot=./start.sh
+  17:*/2 * * * * cd /vol2/@appdata/trim.knowledgehub/rag-stack && ./health_guard.sh >> /vol2/@appdata/trim.knowledgehub/rag-stack/logs/cron.log 2>&1
+  18:*/10 * * * * cd /vol2/@appdata/trim.knowledgehub/rag-stack && . ./env.sh >/dev/null 2>&1; ./venv/bin/python stability.py --sample >> /vol2/@appdata/trim.knowledgehub/rag-stack/logs/stability-sample.log 2>&1
+  19:@reboot sleep 25 && cd /vol2/@appdata/trim.knowledgehub/rag-stack && ./start.sh >> /vol2/@appdata/trim.knowledgehub/rag-stack/logs/cron.log 2>&1
+  20:# <<< kb-agent managed cron <<<
+=== channel ===
+{
+ "checked_at": 1797661802,
+ "agent": {
+  "ok": true,
+  "tools": 26,
+  "running": 0
+ },
+ "channel": {
+  "ok": true,
+  "adapter": "wechat",
+  "queued": 0,
+  "inbox": 0,
+  "active": 0,
+  "uptime": 242039
+ },
+ "channel_down": false,
+ "agent_down": false,
+ "wechat_logged_out": false
+}
+=== langbot upstream ===
+df40f3d9e209f8bd3f2ad08bc26d296103fa6da8
+v4.12.3
+=== v1.2 docs sha256 ===
+f731021dde78afec0eac7a46b954302258cd17eb113d283ecb4d81cf0648f112  docs/开发手册-知识中枢重大改版-v1.2-评审稿.md
+f899ba4da56e1d6d4a0a8dbe32e6f36a457c92897b5d393eec427105f1712e95  docs/PLAN-知识中枢重大改版技术方案-v1.2-评审稿.md

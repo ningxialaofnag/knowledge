@@ -1,5 +1,123 @@
 # 知识中枢 · 交接单（HANDOFF）
-更新时间：**2026-12-19 13:00**（运行版本 0.0.109）　｜　写单原因：合入 NAS LangBot P0 隔离试跑记录，保留 0.0.109 公开发行
+更新时间：**2026-12-19 14:46**（旧系统运行版本 0.0.109；kb-next 开发版本 0.1.0-dev.1）　｜　写单原因：第 2 步 V1+G1 通过，下一步第 3 步抽离 kb_core
+
+## 2026-12-19 14:46 第 2 步通过（V1 + G1）：kb-next 仓库、最小开发核心、许可/品牌清单
+
+- 触发：第 1 步通过后按严格计划 v1.2 执行第 2 步。
+- 仓库：`/vol2/@appdata/trim.knowledgehub/kb-next`（独立 git，`main`，产品版本 0.1.0-dev.1，Python 3.12.16 + uv）。
+- 上游：LangBot v4.12.3，commit `df40f3d9e209f8bd3f2ad08bc26d296103fa6da8`；导入 `src/langbot` 1547 文件、`sdk` 606 文件、LocalAgent 0.2.22（71 文件）；按 v1.2 第 2 步**不导入/不构建 React 控制台**。
+- 交付：`UPSTREAM.md`、`LICENSES/`（LangBot/SDK Apache-2.0 原文）、`THIRD-PARTY-NOTICES.md`、`docs/THIRD-PARTY-INVENTORY.md`（78 包、0 unknown）、`docs/BRAND-EXTERNAL-LIST.md`（1960 文件扫描，LangBot 4812 次、space.langbot.app 253 次、api.langbot.cloud 4 次）；`gateway/kb_gateway.py` 已从旧仓库迁入（生产 systemd 单元留第 20 步）。
+- 验收：`./scripts/check.sh` 通过（compileall + ruff + **16 passed**）；dev core `127.0.0.1:18765` 启动，`/healthz`/`/health`/`/api/health`/`/api/version`/`/api/about`/`/api/product/status`/`/` 200，`/admin`、`/admin/`、`/api/v1/*`、`/mcp` 404；网关 Unix socket 转发到 18765 通过（`/healthz` 200、带 `/app/trim.knowledgehub` 前缀 `/api/version` 200、`/admin` 404）。证据：`kb-next/docs/evidence/step-2/`。
+- 第 0 步 V0A 原型/测试/旧证据已迁入并复跑：4 场景通过，plugin proxy/subprocess/local-service 连接均 0，`old_data_writes=[]`。
+- 旧系统边界：本步未改 `rag-stack` 业务代码/数据/服务/入口，未停旧服务；0.0.109 仍运行；生产 profile 未启用；未打 fpk、未推镜像。
+- 下一步：**第 3 步**（抽离 `kb_core`，codemod import、去 Flask/请求上下文、接 `model_port`，V3）；详细见 `kb-next/docs/施工计划-第二步智能体改版.md` 与手册 v1.2 第 5 章。
+
+## 2026-12-19 14:32 第 1 步通过（V0 / G0 复核）：基线、路由、cron、渠道清单
+
+- 触发：第 0 步 V0A 通过后按严格计划执行第 1 步；只读旧系统，只在旧仓库 `docs/` 增文档，不改旧业务代码/数据/入口/服务。
+- 交付：
+  - `docs/BASELINE-0.0.109.md`（环境、拓扑、数据、健康、G0、遗留项）；
+  - `docs/ROUTE-MAP.md`（初稿，逐条覆盖 197 个路径+方法行）与 `docs/evidence/step-01/routes.json`；
+  - `docs/cron-inventory.md`（`/etc/cron.d/trim-kb` 21 条 + 用户 crontab managed block + 第 20 步切换前置）；
+  - `docs/CHANNEL-INVENTORY.md`（微信 live、历史渠道计数、4 个对话同步来源）；
+  - `docs/evidence/step-01/baseline.txt`（原样命令输出）。
+- 旧系统健康：`/health` 返回 status=ok、version=0.0.109；`kb-app`/`kb-api`/`kb-gw` 均 active；8767 通道 ok、微信已登录；`doctor.py --brief` 为“基本正常，2 项警告（不阻塞）”。
+- 数据基线（只读）：sessions 247 / messages 1577 / attachments 13 / tool_runs 382 / summaries 32；知识 docs 5818 / chunks 107099 / nodes 31612 / edges 163122 / kpages 6181；`data` 1.1G、`sources` 9.6G。本步没有对旧数据发起写操作；旧 worker 仍按 cron 自行写。
+- **方案核对发现**：手册写“app.py 125 路由”；实测 `app.py` 是 125 个路由装饰器（126 路径+方法行），另实际注册蓝图 71 个装饰器；旧 8765 主站实际 **196 个装饰器 / 197 个路径+方法行**，还有 8766 `api_server.py` 5 条。`/agent`、`/api/chat/*`、`/api/skills*`、`/api/im/*`、`/api/mobile/*` 等都在蓝图里。ROUTE-MAP 已覆盖全量；第 16 步按全量表复核，v1.2 文本不改。
+- 只记录、不在第 1 步修的旧系统问题：`doctor` 的 2 条 WARN 来自 `tools/cron_watch.py` 的 `对话导入` 旧映射（B6 已换成 `dsh_conv_sync.py`，心跳正常）；用户 crontab 与 cron.d 的 `health_guard`/`stability` 重复；`health_guard`（用户 crontab 版）/`restart_app daily-cron`/`kb_entry_health` 会在切生产时拉回旧主站；第 20 步前必须处置旧主站看护，但不能停旧知识 worker（见 cron-inventory 第 3 节）。
+- 未做：未创建 `kb-next`、未改 `app.py` 等业务代码、未改 `data/`/`sources/`、未重启旧服务、未改入口、未打 fpk、未推镜像。
+- 下一步：**第 2 步**（建 `kb-next` 仓库，导入 LangBot v4.12.3 源/SDK/许可，Python 3.12/uv，最小开发核心，V1+G1）；第 1 步没有未决门禁。
+
+## 2026-12-19 14:25 第 0 步 V0A 通过：原生 Agent 同进程最小原型
+
+- 触发：用户确认 v1.2 最终版并按计划执行；第 0 步作为硬门先跑。
+- 配置：独立工作区 `/vol2/@appdata/trim.knowledgehub/kb-next-step0`（有独立 git 历史，不是产品仓库）；Python 3.12.16；局部 `.venv` 装 `langbot-plugin==0.7.36`；按 `requirements-step0.txt` 可重装。
+- 结果：`tools/smoke_native_core.py --no-plugin-runtime --real` **PASS V0A**，5 组测试全过：
+  - `core`：真实 `AgentLoop`/`LangBotModelAdapter`/`LangBotToolExecutor`；2 次模型 turn、1 次进程内 `kb_search`、历史与工具结果顺序正确。
+  - `context_budget`：真实 `ContextCompactor` 产生 summary；当前用户与工具结果保留（第 6 步接真实 tokenizer）。
+  - `cancel`：task 取消后 0 工具调用、1 模型调用，无成功结束。
+  - `concurrency`：两独立会话并发完成，文本无串线。
+  - `real_model`：真实 DeepSeek `deepseek-v4-flash`，2 次模型调用、1 次 `kb_search`、给出真实答案；key 只在进程内从旧加密配置解密，无回显、无落盘证据。
+- 守卫证据：`RunnerAPIProxy` 实例化 0、`WebSocketConnection` 初始化 0、`Popen` 0；8765/8766/8767 连接 0、被禁连接 0；唯一本地连接是策略代理 `127.0.0.1:42347`（DeepSeek 出站）；`rag-stack/data` 写入 0（只读旧模型配置）。
+- 关键发现：导入 `pkg.agent_core` 会传递加载 `langbot_plugin.runtime.*` 模块（只是模块加载，不是 RPC）；`AgentLoop` 流式更新是跨 turn 累积快照，第 7 步映射旧 SSE 时必须转为增量（详见 `HOST-API-MAP.md`）。
+- 产物：`kb-next-step0/docs/GATE-0.md`、`docs/HOST-API-MAP.md`、`evidence/step-0/report.json`、`evidence/step-0/run.log`；证据报告内含 PID/版本/commit/事件/快照/usage。
+- 边界：第 0 步是原型，未接 Host 账本、历史分页、附件/Box、真实 tokenizer；这些在第 6 步 G2 验证；未创建 `kb-next`，未改现网。
+- 下一步：进入第 1 步（基线、路由、cron/worker 清单）；产品仓库仍在第 2 步创建。
+
+## 2026-12-19 14:15 方案/手册 v1.2 转为施工依据；严格计划落盘，启动第 0 步
+
+- 触发：用户明确“1.2 就是最终版”，要求按 v1.2 开发手册制定严格计划并一步一步执行。此前“待用户与沃克爸评审”的阻塞条件解除。
+- 依据：
+  - `docs/PLAN-知识中枢重大改版技术方案-v1.2-评审稿.md`（文件名保留历史字样，内容为最终施工依据）；
+  - `docs/开发手册-知识中枢重大改版-v1.2-评审稿.md`；
+  - 新落盘 `docs/施工计划-第二步智能体改版.md`（v1.0，严格顺序、门禁、第 0 步细化）。
+- 当前只做第 0 步（原生 Agent 同进程最小原型，V0A）；第 0 步不通过不进入第 1 步，后续 20 步全部未开始。
+- 环境准备：uv 0.14.0 安装在 `/vol2/@appdata/trim.knowledgehub/tools/uv-venv/`；由 uv 托管的 Python 3.12.16 已安装，系统 Python 仍为 3.11.2。
+- 现网：未创建 `kb-next`；未改 `rag-stack` 业务代码、数据、服务、入口；未打 fpk；0.0.109 继续运行。
+- 下一步：第 0 步的独立原型与 V0A 验证；证据先保存在步骤 0 工作区，第 2 步随工程迁入 `kb-next/docs/evidence/step-0/`。
+
+## 2026-12-19 14:10 方案/手册 v1.2（评审稿，未实施）
+
+- 触发：用户要求按评审意见完善方案，并据此编写开发手册，发给他转沃克爸继续完善。
+- 交付：
+  - `docs/PLAN-知识中枢重大改版技术方案-v1.2-评审稿.md`（999 行，约 90KB）+ 同名 `.docx`（37 页）；
+  - `docs/开发手册-知识中枢重大改版-v1.2-评审稿.md`（1798 行，约 158KB）+ 同名 `.docx`（60 页）；
+  - DOCX 按仓库 `.gitignore` 的 `*.docx` 规则不入版本库，作为评审附件单独发送。
+  - 旧 v1.0 方案/手册已加“历史稿”提示，不再作为施工依据。
+- 主要收口（均以用户此前确认的评审意见为准）：
+  1. 智能体设置页放在知识中枢系统设置内，自研固定表单六节（模型/对话助手/渠道/流程与角色/插件与 Skill/权限与出站）；不构建 LangBot React、不挂 `/admin/`、不做通用 Workflow 编辑器；第 17 步分 17A/17B。
+  2. 单一真值改为“同一数据库、字段级单一主”：全局配置归 `product_settings`，模型/Agent/Workflow/渠道/插件/Skill 实体仍归 LangBot 表/服务；适配器只生成全局运行配置与旧 worker 单向投影；`config.yaml` 是生成物；手册 4.9 为字段矩阵。
+  3. 产品界面无登录；主后端只监听 127.0.0.1；外部只经飞牛网关；关闭 LAN 直连 8765；内部使用隐藏本地服务主体；渠道入站白名单；手机/平板只走飞牛入口。
+  4. 知识维护 worker 继续保留旧仓库运行，第 20 步不停止；旧 worker 模型配置由模型设置单向投影；迁移放到第三步。
+  5. 模型口径写死：系统默认=工作区默认；对话会话覆盖；写作本次统一覆盖、不写回角色；不另设 `product.default_model_uuid`。
+  6. 清掉 v1.1 的旧管理端文字；第 6 章不再说成 LangBot 自带能力；v1.1 的“定稿”改回“评审稿”。
+- 验证：两份 DOCX 压缩包完整性通过；python-docx 读出方案 520 段/20 表、手册 1057 段/24 表；LibreOffice Kit 抽查 PDF 渲染：方案 37 页、手册 60 页。**未改业务代码、未启动/停止服务、未动数据、未切入口、未打 fpk**；现网仍 0.0.109。
+- 下一步：用户/沃克爸评审 v1.2；定稿后再按第 0 步（原生 Agent 同进程、2–3 天时间盒）开工；在此之前不改代码。
+
+## 2026-12-19 13:52 v1.1 技术方案收到（评审中，未实施）
+
+- 用户发来《知识中枢重大改版技术方案》v1.1 定稿，要求先评审是否合适，再定方案。
+- v1.1 的主要变化：LangBot 前端不进发布包，对话页与设置子菜单自研；配置单一真值 + 12B 配置适配器；单用户免登录、只监听 127.0.0.1；第 9 章新增第 0 步前置硬门（原生 Agent 同进程先跑通）；第 6 章明确不再扩写；第 5 章新增六条耦合线。
+- 初步意见（详见会话）：方向认可（第 0 步、六条耦合线、单一真值、自研对话页目标）；但**不能按现文本直接定稿**：4.3/5.2/7.2/8.3 仍有“LangBot 管理端/LangBot 设置管理/保留界面”的旧文字，与 D7（LangBot 前端不打包）矛盾；自研五个设置子菜单（模型/渠道/流程与角色/插件与Skill/权限与出站）工作量被低估，需明确“固定表单”还是“通用 Workflow 编辑器”；D11/12B 把 Agent/Workflow/渠道/插件等实体也当“生成配置”，会丢掉 LangBot 的版本、运行记录、调度，建议这些实体仍以 LangBot 表/服务为单一真值；127.0.0.1 + 免登录与“知识页面沿用现有访问方式”冲突，需确认直连局域网是否要保留，并补渠道入站白名单/内部服务主体；知识维护 worker 仍未纳入 20 步；模型“对话页选择 > 角色默认”与“不改变写作角色配置”需澄清。
+- 状态：方案评审未定，**不进入实施**；之前按 v1.0 写的开发手册草案仅留作参考，待 v1.1 定稿后按差异重写。无业务代码/数据/服务/入口改动。
+- 下一步：用户就上述几点做决定（或让沃克爸再改）；定稿后更新方案/手册，再按第 0 步前置硬门开始。
+
+## 2026-12-19 13:50 开发手册 v1.0（评审/施工稿）
+
+- 触发：用户说“继续”；此前要求在最终版方案下发前不写开发手册。最终版方案未落到仓库，本轮按现行技术方案 v1.0 先把施工手册写出来，供用户改方案时一并校对；**未进入实施**。
+- 交付：`docs/开发手册-知识中枢重大改版.md`（v1.0，约 124KB，17 章 + 4 附录）。按方案 v1.0 编写：独立 `kb-next` 工程、Python 3.12/uv 前置、20 步 WBS、26 工具 Host 化、原生主 Agent 移植、写作角色工作流、Skill/模板/profile 迁移、RAG/MCP/云清退、会话/资料/文件/渠道、用户壳与管理端、扩展/许可、测试命令、风险与回退。
+- 手册提出的施工决策（待用户最终版方案确认）：独立 `kb-next` 仓库；运行数据 `rag-stack/data/product`；`/admin/` 用 Vite base/basename 独立挂载；用户端沿用局域网免登录/本地受信主体；旧 Agent 会话只读导入；ArtifactService 做持久文件存储、旧 `agent_materials` 原样保留；**知识维护 worker（自动入库/对话同步/夜间编译等）本期保留旧仓库运行**。
+- 已识别、需回写最终版方案的缺口：1) NAS 只有 Python 3.11.2，LangBot 要求 ≥3.11.5，需安装/托管 3.12；2) 旧知识维护 worker 不在方案 20 步内，手册按“保留旧 worker”处理；3) 管理端 `/admin/` 与飞牛子路径的分工；4) 用户端本地受信主体（免登录）与管理员登录的边界；5) 当前仅个人微信已配置，且 LangBot 的 WeChat 适配器入站文件支持是缺的，需要测试号/切换窗口。
+- 未做：**未改任何业务代码、未启动/停止现网服务、未动数据、未切入口、未打 fpk**。当前运行版本仍为 0.0.109；旧服务保持运行。
+- 下一步：用户审阅手册并下发最终版方案；按手册 17.3 做方案—手册差异对齐；过 G0 后才进入第 2 步（建 `kb-next` 工程），不跳过第 1 步基线/门禁。
+- 证据：`wc -l -c docs/开发手册-知识中枢重大改版.md`（1555 行、约 124KB）；`git status --short` 显示只新增该手册；旧 0.0.109 未动。
+
+## 2026-12-19 13:20 改版优先级确认（第二步智能体优先）
+
+- 用户确认今天三件事的顺序：1) 菜单/外壳/配色改版基本验收，知识图谱仍别扭、留待以后改；2) 智能体改版作为当前第二件、方案基本确定；3) 文件管理第三步先放一放。
+- 当前推进：仅第二步（智能体）。文件管理（第三步）暂缓；知识图谱样式后改。
+- 状态澄清：第二步目前只完成技术方案（v1.0 评审稿与 Word 版），主 Agent 替换/开发尚未开始；现网仍 0.0.109。下一步按方案先写《开发手册》，再按 20 步实施。
+
+## 2026-12-19 13:18 技术方案转 Word 版（评审稿，未实施）
+
+- 触发：用户要求把 `docs/PLAN-知识中枢重大改版技术方案.md` 转成 Word 文档并发送。
+- 交付：`docs/知识中枢重大改版技术方案-v1.0-评审稿.docx`（33 页；A4 21×29.7cm；含封面、方案信息表、15 张表、21 行架构图、56 个标题；正文与 Markdown 评审稿一致）。
+- 生成与验证：使用 DSH Univer Office 生成（未用 python-docx 写 docx）；Univer 读出 920 段/15 表；Word 结构核验 15 表、A4、标题/表格样式正常；PDF 渲染 33 页，抽查第 1–4、8–10、12–19、22–25 页；docx 压缩包完整性通过；无残留 Markdown 标记。
+- 未做：未改业务代码、未动数据、未动现网服务、未打 fpk。当前运行版本仍为 0.0.109。
+- 下一步：用户查看 Word 版并评审方案；评审通过后写开发手册。
+
+## 2026-12-19 13:05 重大改版技术方案（评审稿，未实施）
+
+- 触发：用户要求基于已对齐目标，研究 LangBot 源码与文档，编写《知识中枢重大改版技术方案》，之后再据方案编写开发手册。
+- 交付：`docs/PLAN-知识中枢重大改版技术方案.md`（v1.0 评审稿，约 53KB）。本方案取代 P0 中“保留旧对话框、LangBot 经 HTTP Bot 接在后面”的倾向结论。
+- 方案要点：
+  - LangBot v4.12.3 源码成为自有产品分支；知识中枢知识/写作内核与主 Agent 进入同一核心进程，同进程函数直调，知识对接不走 MCP/HTTP API。
+  - 自建 Agent 运行时退役；主 Agent 用原生 Runner；写作走 LangBot 工作流，角色按“起草→初审→详审→终审→交付”串行，质量门禁用我们的原生工具。
+  - 去掉 LangBot RAG、知识库、MCP、Space/Cloud、市场、遥测、在线更新和原品牌依赖；保留 Agent 设置、模型、渠道、插件/Skill 运行时和 Box。
+  - 用户端保留知识中枢 0.0.109 外壳；管理端使用裁剪白牌后的 LangBot 界面；插件/Skill 来源为内置 + GitHub/Gitee 开源仓库/Release，不自建市场后台。
+  - 20 步实施、7 道阶段门；评审通过后才编写开发手册并开始实施；0.0.109 不先行删除，验收前不打 fpk。
+- 未做：**未改任何业务代码、未动数据、未动现网服务、未打安装包**。当前运行版本仍为 0.0.109。
+- 下一步：用户评审技术方案；评审通过后编写开发手册；再按方案分步实施。
 
 ## 2026-12-19 13:00 合入 NAS LangBot P0 隔离试跑记录（0.0.109，文档同步）
 
@@ -8,8 +126,6 @@
 - 版本与发布：本轮仅文档改动，无代码、模板、测试或界面变化；运行版本保持 **0.0.109**，等于已公开发行最新。按 `docs/NAS-更新巡检.md` 的文档-only 规则不涨号、不重打安装包、不新建同版本发行版；两站现有 0.0.109 发行版及附件保持不变，下载页最新仍为 0.0.109。
 - 验证：`git diff --check` 通过；`./venv/bin/python tools/pycheck.py` → `OK：616 个文件，无语法错误、无未定义名字`；`python3 scripts/kb_download_page.py --check` → `✓ 下载页与发行版一致（最新 0.0.109）`；`python3 scripts/kb_release.py --check-docs` → `✓ 文档里没有陈旧的版本下载链接（当前 0.0.109）`；`./scripts/secret_scan.sh --rev HEAD` → `阻断项=0 提示项=2`。
 - 同步：合并提交 `f50b1222` 已推送至 Gitee `main`（`git ls-remote gitee refs/heads/main` = `f50b1222`）和 GitHub 镜像（`kb_gh_push.sh` 报 `远端 main = f50b1222…（与本地 HEAD 一致）`）；本交接单提交后补推两镜像，最终以远端 `main` = 本地 HEAD 收尾。
-
-## 2026-12-19 12:10 LangBot P0 隔离试跑（未接现网，无业务代码改动）
 
 ## 2026-12-19 12:10 LangBot P0 隔离试跑（未接现网，无业务代码改动）
 
