@@ -1,12 +1,8 @@
 from __future__ import annotations
 
-from ....i18n import t
-
 import copy
 import logging
 import uuid
-
-logger = logging.getLogger(__name__)
 
 import sqlalchemy
 from langbot_plugin.api.entities.builtin.provider import message as provider_message
@@ -14,12 +10,16 @@ from langbot_plugin.api.entities.builtin.provider import message as provider_mes
 from ....core import app
 from ....entity.persistence import model as persistence_model
 from ....entity.persistence import pipeline as persistence_pipeline
-from ....provider.modelmgr import requester as model_requester
+from ....i18n import t
 from ....provider.modelmgr import reasoning as model_reasoning
+from ....provider.modelmgr import requester as model_requester
+from ....utils.workspace_secret import decrypt_keys
 from ....workspace.errors import WorkspaceNotFoundError
 from . import provider as provider_service
 from .secrets import redact_secrets, restore_secret_placeholders
 from .tenant import TenantContext, require_workspace_uuid, scope_statement
+
+logger = logging.getLogger(__name__)
 
 
 def _parse_provider_api_keys(provider_dict: dict) -> dict:
@@ -167,7 +167,13 @@ async def _list_models_with_providers(ap, context: TenantContext, model_type, in
     for provider in result.all():
         if provider.uuid in referenced:
             data = _parse_provider_api_keys(ap.persistence_mgr.serialize_model(provider_type, provider))
-            providers[provider.uuid] = data if include_secret else provider_service.redact_provider(data)
+            if include_secret:
+                data['api_keys'] = decrypt_keys(
+                    ap, require_workspace_uuid(context), data.get('api_keys') or []
+                )
+            else:
+                data = provider_service.redact_provider(data)
+            providers[provider.uuid] = data
 
     runtime_models = None
     if model_type is persistence_model.LLMModel:
@@ -529,6 +535,10 @@ class LLMModelsService:
         if provider:
             provider_dict = self.ap.persistence_mgr.serialize_model(persistence_model.ModelProvider, provider)
             provider_dict = _parse_provider_api_keys(provider_dict)
+            if include_secret:
+                provider_dict['api_keys'] = decrypt_keys(
+                    self.ap, require_workspace_uuid(context), provider_dict.get('api_keys') or []
+                )
             model_dict['provider'] = provider_dict
 
         if not include_secret:

@@ -59,7 +59,13 @@ def _legacy_deepseek(legacy_root: Path) -> dict[str, Any]:
     if not chosen:
         raise MigrationError('旧模型配置没有 DeepSeek provider')
     models = chosen.get('models') if isinstance(chosen.get('models'), list) else []
-    model_name = str(models[0]) if models else DEFAULT_MODEL
+    names = [str(item) for item in models if str(item)]
+    if DEFAULT_MODEL in names:
+        model_name = DEFAULT_MODEL
+    elif names:
+        model_name = names[0]
+    else:
+        model_name = DEFAULT_MODEL
     api_key_enc = str(chosen.get('apiKeyEnc') or '')
     if not api_key_enc:
         raise MigrationError('旧 DeepSeek provider 没有 apiKeyEnc')
@@ -80,7 +86,13 @@ def _decrypt_key(legacy_root: Path, token: str) -> str:
     return key
 
 
-async def _migrate_models(legacy_root: Path, product_root: Path, *, force_default: bool = False) -> dict[str, Any]:
+async def _migrate_models(
+    legacy_root: Path,
+    product_root: Path,
+    *,
+    force_default: bool = False,
+    force_key: bool = False,
+) -> dict[str, Any]:
     from langbot.pkg.product.settings.generator import write_generated_config
     from langbot.pkg.product.settings.legacy_projection import render_legacy_worker_config
 
@@ -114,6 +126,9 @@ async def _migrate_models(legacy_root: Path, product_root: Path, *, force_defaul
         )
         provider_uuid = str(provider.get('uuid') or '') if provider else ''
         provider_created = False
+        provider_updated = False
+        key_set = True
+        key_matches_legacy = True
         if not provider_uuid:
             provider_uuid = await ap.provider_service.create_provider(
                 context,
@@ -126,12 +141,50 @@ async def _migrate_models(legacy_root: Path, product_root: Path, *, force_defaul
             )
             provider_created = True
         else:
-            # 迁移不重复创建；已有 provider 不改动密钥。仅保证 base_url 不为空。
-            current = await ap.provider_service.get_provider(context, provider_uuid, include_secret=False)
-            if current is not None and not str(current.get('base_url') or '').strip():
-                await ap.provider_service.update_provider(
-                    context, provider_uuid, {'base_url': legacy['base_url']}
+            # 迁移不重复创建。已有 provider 要保证 requester/baseUrl/密钥有效，
+            # 不能把“已有 provider”直接当成“密钥已正确设置”。
+            try:
+                current = await ap.provider_service.get_provider(
+                    context, provider_uuid, include_secret=True
                 )
+            except Exception as exc:  # noqa: BLE001 - 已有密钥无法解密必须明确失败
+                raise MigrationError(
+                    f'已有 provider 密钥无法解密，未改动配置：{type(exc).__name__}'
+                ) from exc
+            if current is None:
+                raise MigrationError('迁移目标 provider 在创建后消失')
+            updates: dict[str, Any] = {}
+            if str(current.get('requester') or '') != REQUESTER:
+                updates['requester'] = REQUESTER
+            if str(current.get('base_url') or '') != legacy['base_url']:
+                updates['base_url'] = legacy['base_url']
+            current_keys = [
+                str(item)
+                for item in (current.get('api_keys') or [])
+                if isinstance(item, str) and item.strip()
+            ]
+            key_matches_legacy = api_key in current_keys
+            if not current_keys:
+                updates['api_keys'] = [api_key]
+                key_matches_legacy = True
+            elif force_key and not key_matches_legacy:
+                updates['api_keys'] = [api_key]
+                key_matches_legacy = True
+            if updates:
+                await ap.provider_service.update_provider(context, provider_uuid, updates)
+                provider_updated = True
+            # 重新读取确认（不回显密钥）。
+            verified = await ap.provider_service.get_provider(
+                context, provider_uuid, include_secret=True
+            )
+            verified_keys = [
+                str(item)
+                for item in ((verified or {}).get('api_keys') or [])
+                if isinstance(item, str) and item.strip()
+            ]
+            if not verified_keys:
+                raise MigrationError('provider 密钥为空且补写失败')
+            key_set = True
 
         models = await ap.llm_model_service.get_llm_models(context, include_secret=False)
         model = next(
@@ -179,7 +232,9 @@ async def _migrate_models(legacy_root: Path, product_root: Path, *, force_defaul
                 'uuid': provider_uuid,
                 'name': PROVIDER_NAME,
                 'created': provider_created,
-                'key_set': True,
+                'updated': provider_updated,
+                'key_set': key_set,
+                'key_matches_legacy': key_matches_legacy,
             },
             'model': {
                 'uuid': model_uuid,
@@ -215,6 +270,7 @@ def build_parser() -> argparse.ArgumentParser:
     models.add_argument('--legacy-root', default=os.environ.get('KB_ROOT') or '')
     models.add_argument('--product-data-root', default=os.environ.get('LANGBOT_DATA_ROOT') or '')
     models.add_argument('--force-default', action='store_true', help='把工作区默认改回导入模型')
+    models.add_argument('--force-key', action='store_true', help='用旧模型配置的 Key 覆盖已有 provider Key')
     models.add_argument('--json', action='store_true')
     return parser
 
@@ -233,9 +289,18 @@ def main(argv: list[str] | None = None) -> int:
         if args.product_data_root
         else legacy_root / 'data' / 'product'
     )
+    original_stdout = sys.stdout
+    if args.json:
+        # LangBot 的启动日志也写 stdout；JSON 模式下定向到 stderr，保证 stdout 只有 JSON。
+        sys.stdout = sys.stderr
     try:
         result = asyncio.run(
-            _migrate_models(legacy_root, product_root, force_default=bool(args.force_default))
+            _migrate_models(
+                legacy_root,
+                product_root,
+                force_default=bool(args.force_default),
+                force_key=bool(args.force_key),
+            )
         )
     except MigrationError as exc:
         print(f'FAIL: {exc}', file=sys.stderr)
@@ -243,6 +308,8 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:  # noqa: BLE001 - 不打印堆栈中可能出现的请求内容
         print(f'FAIL: {type(exc).__name__}: {exc}', file=sys.stderr)
         return 1
+    finally:
+        sys.stdout = original_stdout
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:

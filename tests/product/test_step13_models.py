@@ -3,14 +3,20 @@
 from __future__ import annotations
 
 import asyncio
+import importlib.util
+import json
 import threading
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from langbot_plugin.api.entities.builtin.provider.message import Message
 
+from langbot.pkg.agent.runner.config_schema import set_llm_model_selection
+from langbot.pkg.api.context import ExecutionContext
 from langbot.pkg.product.model_bridge import LangBotModelBridge, ModelBridgeError, ModelBridgeTimeout
+from langbot.pkg.product.webchat import ProductWebChatService
 from langbot.pkg.product.writing import (
     ProductWritingService,
     WritingCaseStore,
@@ -117,6 +123,31 @@ def test_provider_keys_are_encrypted_at_rest_and_legacy_plaintext_still_reads() 
     assert 'sk-plain-secret' not in encrypted[0]
     assert decrypt_keys(ap, 'ws-1', encrypted) == ['sk-plain-secret']
     assert decrypt_keys(ap, 'ws-1', ['sk-legacy-plaintext']) == ['sk-legacy-plaintext']
+
+
+def test_request_model_override_preserves_fallbacks_and_reasoning() -> None:
+    descriptor = SimpleNamespace(
+        config_schema=[
+            {
+                'name': 'model',
+                'type': 'model-fallback-selector',
+                'default': {'primary': '', 'fallbacks': [], 'reasoning': {}},
+            }
+        ]
+    )
+    config = {
+        'model': {
+            'primary': 'm-old',
+            'fallbacks': ['fb-1', 'm-new', 'fb-2'],
+            'reasoning': {'m-old': 'low'},
+        }
+    }
+    assert set_llm_model_selection(descriptor, config, 'm-new') is True
+    assert config['model'] == {
+        'primary': 'm-new',
+        'fallbacks': ['fb-1', 'fb-2'],
+        'reasoning': {'m-old': 'low'},
+    }
 
 
 def test_model_bridge_resolves_default_name_and_provider_alias() -> None:
@@ -300,6 +331,163 @@ def test_chat_request_uses_conversation_model_override() -> None:
     assert captured['model_uuid'] == 'm2'
 
 
+def test_migration_prefers_contract_model_over_old_order(tmp_path) -> None:
+    spec = importlib.util.spec_from_file_location(
+        'migrate_legacy_for_test',
+        str(Path(__file__).resolve().parents[2] / 'scripts' / 'migrate_legacy.py'),
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    config = tmp_path / 'data' / 'config'
+    config.mkdir(parents=True)
+    (config / 'models.json').write_text(
+        json.dumps(
+            {
+                'providers': {
+                    'deepseek': {
+                        'name': 'DeepSeek',
+                        'type': 'deepseek',
+                        'baseUrl': 'https://api.deepseek.com',
+                        'models': ['some-other-model', 'deepseek-v4-flash'],
+                        'apiKeyEnc': 'enc:v1:placeholder',
+                    }
+                }
+            }
+        ),
+        encoding='utf-8',
+    )
+    legacy = module._legacy_deepseek(tmp_path)
+    assert legacy['model_name'] == 'deepseek-v4-flash'
+
+
+def _async_value(value):
+    async def _inner():
+        return value
+
+    return _inner()
+
+
+def test_writing_run_ignores_chat_model_uuid(tmp_path, monkeypatch) -> None:
+    class _WorkflowService:
+        async def execute_workflow(self, execution, workflow_uuid, **kwargs):
+            return 'exec-1', kwargs['runtime']
+
+        async def get_execution(self, context, workflow_uuid, execution_uuid):
+            return {'steps': []}
+
+    ap = SimpleNamespace(workflow_service=_WorkflowService())
+    webchat = SimpleNamespace(
+        skill_preloader=None,
+        ensure_local_owner=lambda: _async_value('acct-1'),
+        _request_context=lambda: _async_value(None),
+    )
+    writing = ProductWritingService(ap, webchat, cases=WritingCaseStore(tmp_path / 'cases'))
+    seen: list[str] = []
+
+    async def _ensure() -> str:
+        return 'wf-1'
+
+    async def _graph(model_uuid=''):
+        seen.append(model_uuid)
+        return {'nodes': [], 'edges': []}, 'chosen'
+
+    async def _execution(workspace_uuid):
+        return ExecutionContext(instance_uuid='i', workspace_uuid='w', placement_generation=1)
+
+    monkeypatch.setattr(writing, 'ensure_workflow', _ensure)
+    monkeypatch.setattr(writing, '_graph_for_run', _graph)
+    monkeypatch.setattr(writing, '_execution_context', _execution)
+    result = asyncio.run(
+        writing.run(
+            {
+                'context': SimpleNamespace(workspace_uuid='w'),
+                'conversation': {'uuid': 'conv-1'},
+                'text': '写一份通知',
+                'model_uuid': 'session-only-model',
+            },
+            lambda event: _async_value(None),
+        )
+    )
+    assert result['status'] == 'completed'
+    assert seen == ['']
+
+
+def test_pipeline_empty_agent_falls_back_to_workspace_default() -> None:
+    from langbot.pkg.pipeline.preproc.preproc import PreProcessor
+
+    class _LLM:
+        async def get_default_model(self, context):
+            return 'workspace-default'
+
+    ap = SimpleNamespace(
+        llm_model_service=_LLM(),
+        logger=SimpleNamespace(debug=lambda *args, **kwargs: None),
+    )
+    processor = PreProcessor(ap)
+    context = ExecutionContext(
+        instance_uuid='i', workspace_uuid='w', placement_generation=1
+    )
+    query = SimpleNamespace(
+        _execution_context=context, bot_uuid=None, pipeline_uuid=None, query_uuid=None
+    )
+    assert asyncio.run(processor._effective_primary_uuid(query, '')) == 'workspace-default'
+    assert asyncio.run(processor._effective_primary_uuid(query, 'explicit')) == 'explicit'
+
+
+def test_writing_request_does_not_apply_chat_session_model() -> None:
+    class _Conversations:
+        def __init__(self):
+            self.rows = {}
+
+        async def ensure(self, workspace_uuid, conversation_uuid=None, **kwargs):
+            conversation_uuid = conversation_uuid or 'conv-writing'
+            row = {
+                'uuid': conversation_uuid,
+                'title': kwargs.get('title') or '新对话',
+                'kind': kwargs.get('kind') or 'writing',
+                'source': 'web',
+                'agent_uuid': None,
+                'model_uuid': None,
+            }
+            self.rows[conversation_uuid] = row
+            return row
+
+        async def get(self, workspace_uuid, conversation_uuid):
+            return self.rows.get(conversation_uuid)
+
+        async def touch(self, workspace_uuid, conversation_uuid, *, title=None):
+            return None
+
+    route = {
+        'kind': 'writing',
+        'is_task': True,
+        'task_type': 'doc',
+        'genre': '通知',
+        'reason': '写作请求',
+        'hint': '',
+    }
+    service = ProductWebChatService(
+        SimpleNamespace(workspace_service=_Workspace()),
+        router=SimpleNamespace(classify=lambda text, attachments: dict(route)),
+        conversations=_Conversations(),
+    )
+    applied: list[str] = []
+
+    async def _apply(workspace_uuid, conversation, model_uuid):
+        applied.append(model_uuid)
+
+    service.apply_session_model = _apply
+    service.writing_runner = None
+
+    async def _run() -> list[dict]:
+        return [event async for event in service.stream_events('写一份通知', model_uuid='m2')]
+
+    events = asyncio.run(_run())
+    assert applied == []
+    assert any(event.get('type') == 'error' for event in events)
+
+
 def _graph_with_role_models() -> dict:
     graph = build_writing_graph()
     for node in graph['nodes']:
@@ -311,8 +499,8 @@ def _graph_with_role_models() -> dict:
         model_uuid = 'm-draft' if role == 'draft' else 'm-review'
         agent['runner_config'][runner_id]['model'] = {
             'primary': model_uuid,
-            'fallbacks': [],
-            'reasoning': {},
+            'fallbacks': ['fb-draft'] if role == 'draft' else [],
+            'reasoning': {'m-draft': 'low'} if role == 'draft' else {},
         }
     return graph
 
@@ -364,7 +552,11 @@ def test_writing_role_model_override_is_request_scoped(tmp_path, monkeypatch) ->
         for node in overridden['nodes']:
             if node.get('type') == 'agent':
                 runner_id = node['config']['agent']['runner']['id']
-                assert node['config']['agent']['runner_config'][runner_id]['model']['primary'] == 'm-once'
+                selection = node['config']['agent']['runner_config'][runner_id]['model']
+                assert selection['primary'] == 'm-once'
+                if node['config']['role'] == 'draft':
+                    assert selection['fallbacks'] == ['fb-draft']
+                    assert selection['reasoning'] == {'m-draft': 'low'}
         # 存储中的角色配置没有因本次覆盖改变。
         assert stored['graph']['nodes'] == graph['nodes']
 

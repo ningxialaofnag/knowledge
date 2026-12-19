@@ -75,6 +75,24 @@ class PreProcessor(stage.PipelineStage):
             self.ap.logger.warning(f'LLM model {primary_uuid} not found or not configured')
             return None
 
+    async def _effective_primary_uuid(self, query: pipeline_query.Query, primary_uuid: str) -> str:
+        """Use the Workspace default when an Agent has no explicit primary model.
+
+        Debug/Web chat resolves the same fallback in ``AgentService.debug_agent``;
+        the generic pipeline path must not treat an empty selector as "no model".
+        """
+
+        if primary_uuid and primary_uuid not in config_schema.NONE_SENTINELS:
+            return primary_uuid
+        service = getattr(self.ap, 'llm_model_service', None)
+        if service is None:
+            return primary_uuid
+        try:
+            default_uuid = await service.get_default_model(get_query_execution_context(query))
+        except Exception:  # noqa: BLE001 - 无默认模型时保持原样
+            return primary_uuid
+        return str(default_uuid or primary_uuid or '')
+
     async def _resolve_fallback_models(self, query: pipeline_query.Query, fallback_uuids: list[str]) -> list[str]:
         valid_fallbacks = []
         for fallback_uuid in fallback_uuids:
@@ -277,6 +295,7 @@ class PreProcessor(stage.PipelineStage):
                     **query.pipeline_config,
                     'ai': {**ai, 'runner_config': {**ai.get('runner_config', {}), runner_id: runner_config}},
                 }
+            primary_uuid = await self._effective_primary_uuid(query, primary_uuid)
             llm_model = await self._resolve_llm_model(query, primary_uuid)
             valid_fallbacks = await self._resolve_fallback_models(query, fallback_uuids)
             if valid_fallbacks:

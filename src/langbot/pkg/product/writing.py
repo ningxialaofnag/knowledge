@@ -1376,13 +1376,29 @@ class ProductWritingService:
                 continue
             values = (agent.setdefault('runner_config', {})).setdefault(runner_id, {})
             current = values.get('model')
-            primary = current.get('primary') if isinstance(current, dict) else current
+            selection = current if isinstance(current, dict) else {}
+            primary = selection.get('primary') if selection else current
             if primary and not override:
                 continue
-            if primary == model_uuid:
+            if primary == model_uuid and not override:
                 continue
-            values['model'] = {'primary': model_uuid, 'fallbacks': [], 'reasoning': {}}
-            changed = True
+            fallbacks = [
+                item
+                for item in (selection.get('fallbacks') or [])
+                if isinstance(item, str) and item != model_uuid
+            ]
+            reasoning = selection.get('reasoning')
+            new_model: dict[str, Any] = {
+                'primary': model_uuid,
+                'fallbacks': fallbacks,
+            }
+            if isinstance(reasoning, dict):
+                new_model['reasoning'] = reasoning
+            else:
+                new_model['reasoning'] = {}
+            if values.get('model') != new_model:
+                values['model'] = new_model
+                changed = True
         return changed
 
     async def _graph_for_run(self, model_uuid: str = '') -> tuple[dict[str, Any], str]:
@@ -2195,7 +2211,7 @@ class ProductWritingService:
         attachments = request.get('attachments') or []
         materials = request.get('materials') or []
         profile = str(request.get('profile') or '')
-        model_uuid = str(request.get('writing_model_uuid') or request.get('model_uuid') or '')
+        model_uuid = str(request.get('writing_model_uuid') or '')
         workflow_uuid = await self.ensure_workflow()
         graph, chosen_model = await self._graph_for_run(model_uuid)
         execution = await self._execution_context(str(context.workspace_uuid))

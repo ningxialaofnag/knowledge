@@ -85,17 +85,8 @@ def _run_migration(legacy: Path, product: Path, env: dict[str, str]) -> dict:
     text = completed.stdout.strip()
     try:
         return json.loads(text)
-    except json.JSONDecodeError:
-        # LangBot 启动日志与 --json 输出共用 stdout；取最后一个顶层 JSON 对象。
-        start = text.rfind('\n{\n')
-        if start < 0:
-            start = text.find('{\n')
-        if start >= 0:
-            try:
-                return json.loads(text[start + (1 if text[start] == '\n' else 0):])
-            except json.JSONDecodeError:
-                pass
-        raise RuntimeError(f'迁移输出不是 JSON：{text[-1000:]}')
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f'--json stdout 不是纯 JSON：{text[-1000:]}') from exc
 
 
 def _provider_key(provider: dict) -> str:
@@ -136,6 +127,10 @@ async def run(base: Path) -> dict:
         and migration_2['default_changed'] is False
         and migration_2['projection']['projection_sha256']
         == migration_1['projection']['projection_sha256']
+    )
+    checks['migration_key_set_and_matches'] = bool(
+        migration_1['provider'].get('key_set') is True
+        and migration_1['provider'].get('key_matches_legacy') is True
     )
 
     ap = None
@@ -219,6 +214,13 @@ async def run(base: Path) -> dict:
         checks['provider_key_encrypted_at_rest'] = bool(
             plain_key and plain_key not in raw_keys and 'wsec:v1:' in raw_keys
         )
+        secret_model = await ap.llm_model_service.get_llm_model(
+            context, model_uuid, include_secret=True
+        )
+        secret_model_keys = (
+            (secret_model or {}).get('provider', {}).get('api_keys') or []
+        )
+        checks['model_service_secret_read_decrypts'] = bool(plain_key in secret_model_keys)
 
         # 产品 API（设置页后端）：列表不回显密钥，默认写入成功，会话模型接口可用。
         client = ap.http_ctrl.quart_app.test_client()
@@ -242,6 +244,34 @@ async def run(base: Path) -> dict:
         )
         checks['api_default_put'] = default_resp.status_code == 200
 
+        # 服务层写入自动触发旧 worker 投影（默认变化 → system.ai.model 变化）。
+        probe = await ap.product_models.create_model(
+            {
+                'provider_uuid': provider_uuid,
+                'name': 'step13-hook-probe',
+                'abilities': ['func_call'],
+            }
+        )
+        probe_uuid = str(probe.get('uuid') or '')
+        await ap.product_models.set_default(probe_uuid)
+        system_after_probe = json.loads(system_file.read_text(encoding='utf-8'))
+        models_after_probe = json.loads(models_file.read_text(encoding='utf-8'))
+        probe_names = {
+            name
+            for value in (models_after_probe.get('providers') or {}).values()
+            for name in (value.get('models') or [])
+        }
+        checks['model_write_triggers_projection'] = bool(
+            system_after_probe.get('ai', {}).get('model') == 'step13-hook-probe'
+            and 'step13-hook-probe' in probe_names
+        )
+        await ap.product_models.set_default(model_uuid)
+        await ap.product_models.delete_model(probe_uuid)
+        system_after_probe_restore = json.loads(system_file.read_text(encoding='utf-8'))
+        checks['projection_default_restored'] = (
+            system_after_probe_restore.get('ai', {}).get('model') == 'deepseek-v4-flash'
+        )
+
         # kb_core 模型端口由 LangBotModelBridge 提供，真实调用 DeepSeek。
         from kb_core import model_port
 
@@ -264,24 +294,38 @@ async def run(base: Path) -> dict:
         checks['real_model_call'] = bool(str(real_text or '').strip())
 
         # 第二个真实模型用于会话切换/角色 A/B（同一供应商，临时库内）。
-        switch_provider_uuid = await ap.provider_service.create_provider(
-            context,
-            {
+        # 走产品 HTTP API，验证设置页后端写入路径。
+        switch_provider_resp = await client.post(
+            '/api/product/settings/models/providers',
+            json={
                 'name': 'kb-step13-switch',
                 'requester': 'deepseek-chat-completions',
                 'base_url': 'https://api.deepseek.com',
                 'api_keys': [plain_key],
             },
         )
-        switch_model_uuid = await ap.llm_model_service.create_llm_model(
-            context,
-            {
+        switch_provider_body = await switch_provider_resp.get_json()
+        switch_provider_uuid = str(
+            (switch_provider_body.get('provider') or {}).get('uuid') or ''
+        )
+        checks['api_provider_create'] = bool(
+            switch_provider_resp.status_code == 201
+            and switch_provider_uuid
+            and plain_key not in json.dumps(switch_provider_body, ensure_ascii=False)
+        )
+        switch_model_resp = await client.post(
+            '/api/product/settings/models/llm',
+            json={
                 'name': 'deepseek-v4-flash',
                 'provider_uuid': switch_provider_uuid,
                 'abilities': ['func_call', 'reasoning'],
                 'extra_args': {},
             },
-            auto_set_to_default_pipeline=False,
+        )
+        switch_model_body = await switch_model_resp.get_json()
+        switch_model_uuid = str((switch_model_body.get('model') or {}).get('uuid') or '')
+        checks['api_model_create'] = bool(
+            switch_model_resp.status_code == 201 and switch_model_uuid
         )
 
         calls: list[str] = []
@@ -303,11 +347,35 @@ async def run(base: Path) -> dict:
         RuntimeProvider.invoke_llm_stream = counted_stream
 
         # 会话级切换：仅写产品会话，不改默认/对话助手/写作角色；实际调用走所选模型。
-        session = await webchat.create_session(title='step13-session-switch')
-        updated = await webchat.set_session_model(session['uuid'], switch_model_uuid)
-        checks['session_model_stored'] = updated.get('model_uuid') == switch_model_uuid
+        session_resp = await client.post(
+            '/api/chat/session', json={'title': 'step13-session-switch', 'kind': 'chat'}
+        )
+        session = (await session_resp.get_json()).get('session') or {}
+        session_id = str(session.get('uuid') or '')
+        select_resp = await client.post(
+            '/api/chat/models',
+            json={'session_id': session_id, 'model_uuid': switch_model_uuid},
+        )
+        selected = (await select_resp.get_json()).get('session') or {}
+        checks['session_model_stored'] = bool(
+            session_resp.status_code == 200
+            and select_resp.status_code == 200
+            and selected.get('model_uuid') == switch_model_uuid
+        )
+        models_http_resp = await client.get(
+            f'/api/chat/models?session_id={session_id}'
+        )
+        models_http_body = await models_http_resp.get_json()
+        checks['chat_models_http'] = bool(
+            models_http_resp.status_code == 200
+            and models_http_body.get('session_model_uuid') == switch_model_uuid
+            and any(
+                item.get('uuid') == switch_model_uuid
+                for item in models_http_body.get('models') or []
+            )
+        )
         chat_events = [
-            event async for event in webchat.stream_events('只回复两个字：你好', session_id=session['uuid'])
+            event async for event in webchat.stream_events('只回复两个字：你好', session_id=session_id)
         ]
         checks['session_chat_completed'] = any(
             event.get('type') == 'run_end' and event.get('status') == 'completed' for event in chat_events
@@ -384,6 +452,35 @@ async def run(base: Path) -> dict:
             broken_model_uuid in calls
             and model_uuid in calls
             and calls.index(broken_model_uuid) < calls.index(model_uuid)
+        )
+
+        # 空 Agent 模型选择器 → 工作区默认模型（通用 debug/管道入口）。
+        empty_config = await default_agent(ap, execution)
+        empty_runner = empty_config['runner']['id']
+        empty_values = empty_config['runner_config'][empty_runner]
+        empty_values['prompt'] = [{'role': 'system', 'content': '你是测试助手，只按要求回复。'}]
+        empty_values['model'] = {'primary': '', 'fallbacks': [], 'reasoning': {}}
+        empty_config['allowed_tools'] = []
+        empty_config['allowed_platform_tools'] = []
+        empty_config['allowed_workspace_operations'] = []
+        empty_agent = await ap.agent_service.create_agent(
+            context,
+            {
+                'name': 'kb-step13-empty-model',
+                'description': '空模型默认兜底验收',
+                'kind': 'agent',
+                'config': empty_config,
+            },
+        )
+        calls.clear()
+        empty_result = await ap.agent_service.debug_agent(
+            context,
+            empty_agent['uuid'],
+            {'text': '只回复两个字：你好', 'event_type': 'message.received'},
+        )
+        checks['empty_agent_uses_workspace_default'] = bool(
+            str(empty_result.get('final_text') or '').strip()
+            and model_uuid in calls
         )
 
         # 写作角色 A/B 不同模型 + 本次统一覆盖不写回。

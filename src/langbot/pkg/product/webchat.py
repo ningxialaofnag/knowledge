@@ -762,7 +762,7 @@ class ProductWebChatService:
                 title=conversation.get('title') if conversation.get('title') != '新对话' else stripped[:30],
             )
 
-        if str(model_uuid or '').strip():
+        if route['kind'] == 'chat' and str(model_uuid or '').strip():
             await self.apply_session_model(
                 execution.workspace_uuid, conversation, str(model_uuid).strip()
             )
