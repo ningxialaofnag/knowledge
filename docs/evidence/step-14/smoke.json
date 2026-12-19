@@ -8,6 +8,7 @@
     "materials_counts": true,
     "materials_old_unchanged": true,
     "materials_no_mismatch": true,
+    "materials_rerun_index_stable": true,
     "check_migration_pass": true,
     "file_service_ap_matches": true,
     "materials_root_configured": true,
@@ -26,6 +27,12 @@
     "chat_stream_ok": true,
     "new_history_persisted": true,
     "new_history_has_attachment": true,
+    "new_history_attachment_downloadable": true,
+    "new_history_attachment_same_id": true,
+    "old_frontend_upload_without_session": true,
+    "old_frontend_stream_ok": true,
+    "old_frontend_draft_material_adopted": true,
+    "old_frontend_no_orphan_session": true,
     "generate_tool_ok": true,
     "generated_bytes_persisted": true,
     "generated_downloadable": true,
@@ -95,6 +102,10 @@
           "tool": 392
         },
         "legacy_summary_records_in_meta": 32,
+        "legacy_summaries_mismatched": 0,
+        "content_json_mismatched": 0,
+        "attachments_table_resolved": 12,
+        "attachments_table_missing_declared": 1,
         "attachment_refs": 11,
         "attachment_refs_missing": 0,
         "attachment_artifacts_ok": 11,
@@ -110,7 +121,22 @@
           "sha256": "ef24e9be514ad57c061c3ef8e125bab821ffe6918499fa5c3e4a1fde59fbcf74"
         },
         "old_directory_matches_report": true
+      },
+      "product_files": {
+        "records": 13,
+        "migration_records": 13,
+        "duplicate_slots": 0
       }
+    },
+    "migration_failures": {
+      "sessions": [
+        {
+          "conversation_id": "adhoc",
+          "name": "冒烟测试.txt",
+          "reason": "attachment_missing"
+        }
+      ],
+      "materials": []
     },
     "reports": {
       "sessions": {
@@ -121,7 +147,7 @@
           "summaries": 32
         },
         "imported": {
-          "attachments": 4,
+          "attachments": 0,
           "messages_created": 0,
           "sessions_created": 0
         },
@@ -156,17 +182,17 @@
     "status": 200,
     "ok": true,
     "attachment": {
-      "agent_artifact_id": "art_9a61c9daf2a4451185e03b909813286b",
-      "artifact_id": "art_89730b855ea947cf953285d485c9725e",
-      "id": "art_89730b855ea947cf953285d485c9725e",
+      "agent_artifact_id": "art_0cce669a55ba42169fd0a4f60500e39a",
+      "artifact_id": "art_0cce669a55ba42169fd0a4f60500e39a",
+      "id": "art_0cce669a55ba42169fd0a4f60500e39a",
       "kind": "file",
       "material_added": true,
       "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       "name": "上传验收.docx",
-      "sha256": "47de8aead4cb4dea1adfb604dfa6e27fdceef9759f5d8ac54ec9c83dbb18fa77",
+      "sha256": "f286c889b2469f9f38e4bdf8669e55c94e360a9b512cf406e5340b851ee31700",
       "size": 36684
     },
-    "material_id": "m953438281883"
+    "material_id": "m973868152f7e"
   },
   "new_history": [
     {
@@ -176,10 +202,11 @@
     },
     {
       "role": "assistant",
-      "content": "已回复“收到”。",
+      "content": "已回复「收到」",
       "attachments": 0
     }
   ],
-  "generated_content": "已生成 Word 文档：/tmp/kb-next-step14-o8sndq0z/legacy/outputs/step14-generated_20261219_234907.docx\n标题：第14步生成验收｜章节：1 个｜大小：38 KB\n打开后如提示「更新域」，选「是」即可生成带页码的目录。",
+  "draft_session_id": "2e8f74be-8562-4bc5-895a-fcafd764e2c9",
+  "generated_content": "已生成 Word 文档：/tmp/kb-next-step14-2tpomu8v/legacy/outputs/step14-generated_20261220_002311.docx\n标题：第14步生成验收｜章节：1 个｜大小：38 KB\n打开后如提示「更新域」，选「是」即可生成带页码的目录。",
   "pass": true
 }

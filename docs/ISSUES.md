@@ -196,3 +196,39 @@
 | S-288 | 迁移非 JSON 输出固定“key已设置”，不显示与旧配置是否一致；`smoke_step13 --json` stdout 仍混启动日志。 | 人类输出沿用固定文案；smoke 未重定向日志。 | 迁移输出“与旧配置一致/已设置但与旧配置不同”，不同时 stderr 告警并提示 `--force-key`；smoke JSON 模式日志转 stderr、stdout 纯 JSON。 | 已修（b30f818）；smoke `--json` stdout 可严格 `json.loads`，37/37；check 647+53。 |
 
 **第 13 步独立复核结论：pass**（e762a2d，无 blocker/high/medium；7 项 low 已在 c259d96 关闭；复核残余 2 项 low 已在 b30f818 关闭）。见 `docs/evidence/step-13/review.md`。
+
+### 第 14 步（会话、资料、文件迁移）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-289 | 上传 docx 在真实 boot 下返回“没能解析出文字”，而同样字节用 python-docx 可读。 | 上传字节先写到系统 `/tmp` 再复用 `doc_read`；`doc_read.safe_path()` 只接受 `KB_OUTPUT_ROOT`/收件箱等可读根，`/tmp` 被拒。 | 临时解析文件改写到 `kb_core.config.KB_OUTPUT_ROOT` 下（前缀 `.kb-upload-`）并在 finally 删除；仍复用 `kb_core.materials.extract_text` 的 docx/pdf/pptx/xlsx 解析。 | 已修；smoke 上传 docx 成功、材料索引 chunks 含正文、字节/下载/重启均通过。 |
+| S-290 | 上传附件无法进入 Agent 输入附件通道：`storage.use=local` 时 `ArtifactService.create_legacy_upload()` 返回 `artifact=None`，只拿到 file_key。 | 该兼容入口要求 `persistent_content`（`storage.use=persistent`），而字段归属矩阵固定 `storage.use=local`，不能改配置绕过。 | 改用 `artifact_service.create()`（内容存储 backend=database，恒可用）创建 Artifact，再在同一 tenant UoW 内清空 `expires_at` 使附件与产品库同寿命；不改变 `storage.use=local`。 | 已修；smoke `upload_agent_artifact_created=true`，transcript 用户消息带附件引用，附件可下载。 |
+| S-291 | 旧附件记录路径全部指向 `/vol2/@appdata/trim.openclaw/rag-stack/...`，直接按 path 读取得到 13 个缺失；实际旧数据已迁到当前 `trim.knowledgehub` 根。 | 旧库是迁移前路径快照，文件名仍在当前根 `data/agent/im_inbox/`、`data/agent/attachments/`；直接按旧绝对路径 fail。 | 迁移按原路径 → 当前旧根 im_inbox → attachments 文件名回退（`_resolve_legacy_attachment`）；找回 12 个文件（去重 6 个 artifact）、11 处消息引用全部可下载；真正缺失的 `冒烟测试.txt` 保留 `missing=true` 引用并进失败清单，不丢弃。 | 已修；smoke `legacy_attachment_refs_imported/legacy_attachment_downloadable` 通过，V8 附件 11/11 可读。 |
+| S-292 | 对旧会话发消息时，虽然 UI 应禁用输入，但服务端仍先 `touch()` 再判只读，会改旧会话更新时间/标题；写作/上传入口也可能进入。 | 只读判断写在会话获取之后、`touch()` 之后，且仅覆盖了模型更新路径。 | `stream_events` 在 touch 前判断 `read_only` 并抛 `旧版会话为只读`；`upload_attachment` 在新建/取会话后同样拒绝；`ProductConversationStore.update` 保留只读拦截。 | 已修；smoke 旧会话 stream 返回 `status=error` + 只读提示，旧会话 `updated_at` 未被流式请求修改。 |
+
+**第 14 步验证：** `smoke_step14.py` 35/35；`tests/product/test_step14_legacy.py` 等定向 67 passed；`./scripts/check.sh` 655 passed + 53 passed；`check_migration.py` V8 PASS（247/1577、7 项资料、11 附件引用）。
+
+### 第 14 步复核修复（首轮 needs_revision：1 high / 3 medium / 3 low）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-293 | 上传附件响应里的产品 artifact_id 与 transcript 用户消息里的 Agent artifact_id 不一致，按历史消息附件引用下载会 404。 | 上传先写 ProductFileService（自生成 id），再另建 LangBot Artifact 给 Agent，两条引用链分离。 | 先建 Agent Artifact，再用它的 id 调 `put_bytes`；重复上传复用已有记录并校验其是否为可用 Agent Artifact；`/api/chat/file` 在产品索引查不到时回退 `ArtifactService.read`。 | 已修；smoke `new_history_attachment_same_id/downloadable`。 |
+| S-294（复核 H1） | 上传显式传的 `session_id` 未传给 `ensure`，会话不存在或未传时新建 UUID 会话；旧前端首条消息再建一个会话，资料留在孤儿会话。 | 上传无会话时先自行建会话，且未沿用客户端 id。 | 显式 `session_id` 走 `ensure(..., session_id)`（不存在时用同 id 建）；无 session_id 时不建会话，返回 `session=null` + `draft_material_sid`；首条消息后 `materials.move` 搬入新会话。 | 已修；smoke `old_frontend_*`（无孤儿会话、资料采纳）与单测。 |
+| S-295（复核 M1） | 旧前端 `loadSessions` 用 `channel` 隐藏 console/probe、用 `Number(ts)*1000` 渲染 epoch 秒；新实现缺 `channel` 且时间戳是 ISO，显示 Invalid Date、渠道标签丢失。 | 第 14 步序列化只考虑新字段，未保留旧 `/api/chat/sessions` 的 channel/epoch 类型。 | 会话输出 `channel`（旧会话取 meta.legacy_channel）与 epoch 秒 `created_at/updated_at/updated`，另给 ISO 别名；消息 `created_at` 改回 epoch 秒并保留 `created_at_iso`、tokens、tool_calls、tool_call_id。 | 已修；`test_product_conversations` 契约测试。 |
+| S-296（复核 M2） | sessions 重跑反复生成附件 artifact：4 个同名不同内容的测试公文每次重跑都重新创建并 supersede，product_files 记录 6→10→14，`imported.attachments` 重跑仍为 4。 | 迁移去重只看 active 记录；同名多版本被 superseded 后再也匹配不到。 | `ProductFileService.find_any_by_slot`（含 superseded，优先 active）用于 sessions/materials 迁移；重跑复用旧记录，不新增、不改状态；smoke/V8 断言记录数不变、重复槽位 0。 | 已修；smoke `sessions_idempotent`、`materials_rerun_index_stable`；V8 `duplicate_slots=0`。 |
+| S-297（复核 M3） | 上传上限 30MB，但 Agent Artifact 硬上限 10MB；>10MB 图片/旧 Office 返回成功却对模型完全不可见，product-only 附件也不告诉模型文件名。 | 两层上限未对齐，且无会话/不可解析附件只进产品库与下载，不进模型上下文。 | >10MB 的图片/旧 Office 在上传时明确报错（可解析为文本的大文件仍走 materials）；<=10MB 图片/旧 Office 走 Agent Artifact；product-only 且未入资料的附件名注入提示词。 | 已修；单测 `test_upload_rejects_large_image_that_agent_cannot_read`、`test_attachment_notice_mentions_product_only_upload`。 |
+| S-298（复核 L1） | 只读旧会话的写入保护只在 API 调用方，store 层 `touch`/`append_message` 可直接写旧会话。 | 只读判断未下沉到存储服务。 | `touch`/`append_message` 先查会话，`read_only` 时抛 `ProductConversationError`；调用方提示保留。 | 已修；`test_read_only_conversation_rejects_update` 覆盖。 |
+| S-299（复核 L2） | V8 只打印摘要数量，未逐条对照 meta 摘要；未比 content_json 全文；未核对 attachments 表 2 条 adhoc；只比较全部 material sid，正常使用后新增会话目录会误报；默认输出不列迁移报告的失败项。 | 检查脚本按“最小计数”写；REST 口径未区分旧资料 sid 与新增会话。 | V8 增加 meta 摘要逐条对照、content_json 全文/角色/tokens/tool_calls 对照、attachments 表 12 解析/1 缺失声明校验、旧 sid 子集比较、重复迁移 artifact 槽位检查、materials report 状态校验；非 JSON 输出打印迁移失败清单。 | 已修；V8 `legacy_summaries_mismatched=0`、`content_json_mismatched=0`、附件表 12/1、`duplicate_slots=0`。 |
+| S-300（复核 L3） | 旧附件 >30MB 时 `put_bytes` 抛 `ProductFileError`，整个 sessions 迁移异常退出且不生成报告/失败清单。 | 附件导入循环未捕获单项异常。 | 附件/资料导入逐项 try/except，失败写入失败清单并保留 missing 引用/跳过该资料，继续整批；对应单测。 | 已修；`test_legacy_attachment_importer_rerun_reuses_existing_artifacts` 及异常路径。 |
+
+**复核后验证：** `smoke_step14.py` 42/42；定向 74 passed；`./scripts/check.sh` 662 passed + 54 passed（详见文末最终验证）。
+
+### 第 14 步复核收尾（复查后 pass；再关闭 2 项 low 与 1 项既有测试抖动）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-301（复核 low-1/2/3/4） | 9a3ce45 复核仍有 4 项 low：草稿附件记录不随会话迁移、空草稿目录残留；旧 product-only 记录重传不补建 Agent artifact；客户端自传 draft_material_sid 只验格式未验签发；附件 size 非数字在 try 外转换中止整批。 | adopt 只 move materials 不重绑文件记录/不清理；Agent artifact 只在新建时创建；draft 无签发登记；size 转换未兜底。 | `rebind_conversation` + `set_agent_artifact`；adopt 校验签发标记、按 material_added move、重绑 active 记录并删空草稿目录与标记；重传 product-only 记录补建 Agent artifact 并回填；`_safe_int`。 | 已修（79a42fe、d79991e）；定向 74 passed，smoke 42/42。 |
+| S-302（复核残差 low） | draft 只做格式校验，客户端可用 `/api/chat/session` 自选同格式 id 建普通会话再当 draft 搬运。 | 格式校验不等于服务端签发。 | 无会话上传成功时写 `KB_MATERIALS_DIR/_drafts/<draft>.json` 签发标记；adopt 只处理标记存在的 draft，转正后删除标记；同格式伪造 id 直接忽略。 | 已修（d79991e）；新增单测（标记存在→转正删除、同格式未登记 id 不搬）。 |
+| S-303（既有测试抖动） | check.sh 偶发 test_host_tools 失败：`host-tool-real-<8位hex>.docx` 被改成 `host-tool-real_日期.docx`；随机后缀恰为全数字时触发。 | `doc_write._TAIL_DATE_RE` 用 `\d{8}` 匹配尾部，把任意 8 位数字当日期剥掉。 | 限定年份前缀 `19/20` 后再接 6 位数字；新增 `tests/kb_core/test_doc_write_filename.py`。 | 已修（9f11ae7）；check.sh 连续通过 662 passed + 54 passed。 |
+
+**最终验证（2026-12-20 00:23）：** `smoke_step14.py` 42/42；定向 74 passed；`./scripts/check.sh` 662 passed + 54 passed；V8 摘要 32/32、content_json 0 差异、附件表 12 解析/1 声明缺失、消息附件 11/11、资料 7/7、重复迁移槽位 0。`step14-verifier` 第 3 轮复核 **pass**（0 blocker/high/medium，残差 low 已在 d79991e 关闭）。

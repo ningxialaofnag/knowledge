@@ -93,6 +93,12 @@ policy 写入口**；模型/对话助手/渠道/流程与角色/插件与 Skill 
   本地上传/媒体缓存、维护扫描与 SQLite/Alembic 默认路径全部走该根，不再按 cwd
   读写相对 `data/`。旧的 `data/storage` 只作为迁移输入（`storage/migration.py`），
   不写运行期数据。`tools/smoke_step12_data_root.py` 覆盖 cwd≠数据根父目录。
+- 会话资料与文件（第 14 步）：产品设置把 `KB_MATERIALS_DIR` 固定指向
+  `$LANGBOT_DATA_ROOT/materials`，旧 `KB_DATA_DIR/agent_materials` 只作为只读
+  迁移输入/回退点；上传与生成文件字节按内容寻址落在 `$LANGBOT_DATA_ROOT/artifacts/`
+  并由 `$LANGBOT_DATA_ROOT/product_files/index.json` 登记（`ProductFileService`）。
+  会话/消息主表是 `$LANGBOT_DATA_ROOT/langbot.db` 的 `product_conversations` /
+  `transcript`；旧 `data/agent/agent.db` 不被新产品写入。
 
 ### 4.2 旧 worker 模型投影
 
