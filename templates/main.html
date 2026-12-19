@@ -1730,6 +1730,7 @@ body.agent-page #v-agent{height:100%}
       <button type="button" class="side-close" onclick="closeSide()" title="关闭菜单" aria-label="关闭菜单"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
     <nav class="nav" aria-label="知识中枢菜单">
+      <div class="nav-indicator" id="navIndicator" aria-hidden="true"></div>
       <div class="nav-group">工作台</div>
       <button type="button" class="nav-item primary" data-page="agent" onclick="go('agent',this)" aria-label="智能写作" title="智能写作 / 智能助手：问答、放素材、写文件都在这一个对话里（带技能，能读写 Word/PPT/Excel）"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pen"></use></svg></span><span class="nav-label">智能写作</span></button>
       <div class="nav-group">知识</div>
@@ -1778,6 +1779,7 @@ body.agent-page #v-agent{height:100%}
         <span class="kb-upd-dot" aria-hidden="true"></span>
         <span class="kb-upd-txt"><b>检查更新</b><small>Gitee</small></span>
       </button>
+      <div class="side-clock"><span class="sc-label">本地时间</span><span class="clock" id="clock">--</span></div>
       <div class="sf-c"><a id="sfCopyright" href="https://gitee.com/pcmsc/knowledge" target="_blank" rel="noopener" title="打开开源仓库（Gitee）：源码、版本、问题反馈都在这里">知识中枢</a></div>
       <div class="sf-w" id="sfWechat" style="display:none"></div>
     </div>
@@ -1789,19 +1791,21 @@ body.agent-page #v-agent{height:100%}
   <!-- ================= 主区 ================= -->
   <div class="main">
     <header class="topbar">
-      <button type="button" class="icon-btn burger" id="navBurger" onclick="toggleSide()" title="菜单" aria-label="菜单"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menu"></use></svg></button>
+      <button type="button" class="icon-btn burger" id="navBurger" onclick="toggleSide()" title="收起侧栏" aria-label="切换侧栏" aria-expanded="true"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menu"></use></svg></button>
       <button type="button" class="kb-upd kb-upd-top" data-kb-update="top" title="系统更新" aria-label="检查系统更新">
         <span class="kb-upd-dot" aria-hidden="true"></span>
         <span class="kb-upd-txt"><b>更新</b><small>Gitee</small></span>
       </button>
-      <div class="top-title"><h1 id="pageTitle">智能写作</h1><p id="pageSub">AI 写作 · 审稿</p></div>
+      <div class="top-title">
+        <div class="crumb-line"><span class="crumb-group" id="crumbGroup">工作台</span><span class="crumb-sep" aria-hidden="true">/</span><h1 id="pageTitle">智能写作</h1></div>
+        <p id="pageSub">AI 写作 · 审稿</p>
+      </div>
       <div class="top-sp"></div>
       <div class="top-actions">
-        <button type="button" class="cmdk-trigger" onclick="openCmdk()" title="快速跳转（Ctrl/⌘ + K）" aria-label="快速跳转"><span class="ci"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></span><span class="ct">快速跳转</span><kbd>⌘K</kbd></button>
+        <button type="button" class="cmdk-trigger" onclick="openCmdk()" title="搜索知识或跳转（Ctrl/⌘ + K）" aria-label="搜索或跳转"><span class="ci"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></span><span class="ct">搜索知识或跳转</span><kbd>⌘K</kbd></button>
         <div class="live" id="liveBox"><span class="pulse"></span><span id="liveTxt">服务正常</span></div>
         <button type="button" class="icon-btn" title="刷新当前页" aria-label="刷新当前页" onclick="refreshPage()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg></button>
-        <button type="button" class="icon-btn" title="打开语义检索" aria-label="打开语义检索" onclick="go('search',document.querySelector('[data-page=search]'))"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></button>
-        <div class="clock" id="clock">--</div>
+        <button type="button" class="top-user" onclick="go('settings',document.querySelector('[data-page=settings]'))" title="本地工作区 · 系统设置" aria-label="本地工作区设置"><span class="tu-avatar" aria-hidden="true">知</span><span class="tu-name">本地工作区</span></button>
       </div>
     </header>
 
@@ -2827,7 +2831,8 @@ try{window.SET_SECS=SET_SECS;}catch(e){}   /* 巡检工具要从外面读分项�
 try{window.SET_GROUPS=SET_GROUPS;}catch(e){}
 try{
   SET_SEC=localStorage.getItem('kb_set_sec')||'general';
-  SET_SUB_OPEN=localStorage.getItem('kb_set_sub')==='1';
+  /* P6：设置页已有页内分节导航；侧栏子菜单默认收起，避免同一屏出现两套分节。 */
+  SET_SUB_OPEN=false;
 }catch(e){}
 if(!SET_SECS.some(x=>x[0]===SET_SEC))SET_SEC='general';
 
@@ -2841,11 +2846,13 @@ function setSubOpen(open){
     const act=document.querySelector('#setSubNav .nav-sub-item.active');
     if(act&&act.scrollIntoView)act.scrollIntoView({block:'nearest'});
   }
+  setTimeout(function(){try{syncNavIndicator();}catch(e){}}, 20);
 }
-/* 点左侧「系统设置」：不在这一页 → 进来并展开分项；已经在这一页 → 展开/收回 */
+/* 点左侧「系统设置」：不在这一页 → 进页（页内有自己的分节导航，不重复展开侧栏子菜单）；
+   已经在这一页 → 展开/收回分项，保留原来的二级菜单能力。 */
 function settingsNav(){
   const el=document.querySelector('.nav-item[data-page=settings]');
-  if(CURRENT_PAGE!=='settings'){setSubOpen(true);go('settings',el);return;}
+  if(CURRENT_PAGE!=='settings'){setSubOpen(false);go('settings',el);return;}
   /* 手机：第二次点不要把分项收起+关抽屉（用户会找不到刚才那一节）；桌面保留折叠 */
   if(window.innerWidth<=900){setSubOpen(true);return;}
   setSubOpen(!SET_SUB_OPEN);
@@ -2984,6 +2991,8 @@ function go(id,el){
   else{document.querySelectorAll('.nav-item').forEach(n=>{if(n.dataset.page===id)n.classList.add('active');});}
   $('pageTitle').textContent=TITLES[id][0];
   $('pageSub').textContent=TITLES[id][1];
+  var _grp=document.getElementById('crumbGroup');
+  if(_grp)_grp.textContent=(id==='agent')?'工作台':((id==='eval'||id==='settings')?'管理':'知识');
   CURRENT_PAGE=id;
   setConvSub(id==='conv');
   if(id!=='graph')graphPause();
@@ -3003,9 +3012,10 @@ function go(id,el){
   },80);}
   if(id==='agent'){const f=$('agentFrame');if(f&&f.src.indexOf('embed=1')<0)f.src=KB_ROOT+'agent?embed=1';}
   if(id==='eval')loadEval();
-  if(id==='settings'){setSubOpen(true);setSec(SET_SEC,0);loadSettings();}
+  if(id==='settings'){setSec(SET_SEC,0);loadSettings();}
   if(id==='conv')loadConvPage();
   if(id==='dash'){loadStats();loadDashboard();loadIngestProgress();}
+  syncNavIndicator();
 }
 function refreshPage(){
   const id=CURRENT_PAGE;
@@ -9755,8 +9765,49 @@ window.addEventListener('popstate',function(){
   OVL_SENTINEL=false;
 });
 /* 小窗/手机：侧栏抽屉 */
+/* 当前项指示块：位置在 JS 里量，CSS 负责滑动。
+   视频第 1 步「选中背景会滑过去」——不是每个条目各自切一次底色。 */
+function syncNavIndicator(instant){
+  var nav=document.querySelector('.side .nav'), ind=document.getElementById('navIndicator');
+  if(!nav||!ind)return;
+  var item=nav.querySelector('.nav-item.active:not(.primary)');
+  if(!item||getComputedStyle(item).display==='none'||item.getBoundingClientRect().width<8){
+    ind.classList.remove('show');
+    return;
+  }
+  var nr=nav.getBoundingClientRect(), r=item.getBoundingClientRect();
+  var x=Math.round(r.left-nr.left+nav.scrollLeft), y=Math.round(r.top-nr.top+nav.scrollTop);
+  if(instant){
+    var old=ind.style.transition;
+    ind.style.transition='none';
+    ind.style.width=r.width+'px'; ind.style.height=r.height+'px';
+    ind.style.transform='translate('+x+'px,'+y+'px)';
+    void ind.offsetWidth;
+    ind.style.transition=old;
+  }else{
+    ind.style.width=r.width+'px'; ind.style.height=r.height+'px';
+    ind.style.transform='translate('+x+'px,'+y+'px)';
+  }
+  ind.classList.add('show');
+}
+window.addEventListener('resize',function(){setTimeout(function(){syncNavIndicator();},60);});
+window.addEventListener('load',function(){setTimeout(function(){syncNavIndicator();},80);});
+
 function toggleSide(){var s=document.querySelector('.side'),m=document.getElementById('sideMask');
-  if(!s)return;var open=!s.classList.contains('open');
+  if(!s)return;
+  /* 桌面宽屏：收起成图标栏，主内容跟着变宽，并把选择记到本机 */
+  if(window.innerWidth>1180){
+    var collapsed=document.documentElement.classList.toggle('side-collapsed');
+    var bb=document.getElementById('navBurger');
+    if(bb){
+      bb.title=collapsed?'展开侧栏':'收起侧栏';
+      bb.setAttribute('aria-expanded',collapsed?'false':'true');
+    }
+    try{localStorage.setItem('kb_side_collapsed',collapsed?'1':'0');}catch(e){}
+    setTimeout(function(){syncNavIndicator();},40);
+    return;
+  }
+  var open=!s.classList.contains('open');
   s.classList.toggle('open',open);if(m)m.classList.toggle('show',open);
   var narrow=window.innerWidth<=900;
   if(open){
@@ -9802,6 +9853,16 @@ window.addEventListener('resize',function(){if(window.innerWidth>900){closeSide(
   if(mq.addEventListener)mq.addEventListener('change',syncSideRail);
   else if(mq.addListener)mq.addListener(syncSideRail);
 })();
+/* P6-A：桌面侧栏收起偏好 + 首次指示块定位 */
+(function(){
+  var collapsed=false;
+  try{collapsed=localStorage.getItem('kb_side_collapsed')==='1';}catch(e){}
+  if(collapsed)document.documentElement.classList.add('side-collapsed');
+  var b=document.getElementById('navBurger');
+  if(b&&collapsed){b.title='展开侧栏';b.setAttribute('aria-expanded','false');}
+  setTimeout(function(){try{syncNavIndicator(true);}catch(e){}},180);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){try{syncNavIndicator();}catch(e){}});
+})();
 /* ================= 快速跳转（Ctrl/⌘ + K） ================= */
 (function(){
   const CMDS=[
@@ -9815,6 +9876,7 @@ window.addEventListener('resize',function(){if(window.innerWidth>900){closeSide(
     {k:'eval',ic:'◫',t:'评估优化',s:'质量 · 覆盖 · 体检',keys:'eval 评估 优化'},
     {k:'extlib',ic:'⇩',t:'外部采集库',s:'已采内容 · 审核 · 归档',keys:'extlib 外部 采集 网络'},
     {k:'settings',ic:'⚙',t:'系统设置',s:'模型 / 目录 / 采集 / 同步 / 关于',keys:'settings 设置 配置 模型'},
+    {ic:'↻',t:'刷新当前页',s:'重新读取本页数据与状态',keys:'refresh reload 刷新 重载',run:()=>refreshPage()},
   ];
   const mask=$('cmdkMask'), input=$('cmdkInput'), listEl=$('cmdkList');
   if(!mask||!input||!listEl)return;
@@ -9848,7 +9910,7 @@ window.addEventListener('resize',function(){if(window.innerWidth>900){closeSide(
     listEl.innerHTML=items.length?items.map((c,i)=>
       `<div class="cmdk-item${i===idx?' on':''}" data-i="${i}">
         <span class="ic">${c.ic}</span><span class="txt"><div class="tt">${esc(c.t)}</div><div class="ss">${esc(c.s)}</div></span>
-        <span class="go">${c.href||c.k?'↵ 打开':'↵ 检索'}</span></div>`).join('')
+        <span class="go">${c.href||c.k||c.run?'↵ 打开':'↵ 检索'}</span></div>`).join('')
       :'<div class="cmdk-empty">没有匹配的页面。<br>输入关键词可直接在全部知识库中检索。</div>';
   }
   function openCmdk(init){

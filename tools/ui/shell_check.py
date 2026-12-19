@@ -88,6 +88,24 @@ def main() -> int:
         check('1440 页面无横向溢出', s['overflow'] <= 0, str(s['overflow']))
         side_text = info(pg, "() => document.querySelector('.side').innerText")
         check('侧栏无旧文案', '评估与优化' not in side_text and 'Wiki 知识库' not in side_text and 'Wiki知识库' not in side_text)
+        check('1440 当前项指示块可见', info(pg, """() => {
+            const i=document.getElementById('navIndicator'), a=document.querySelector('.side .nav-item.active:not(.primary)');
+            if(!i||!a||!i.classList.contains('show'))return false;
+            const r=a.getBoundingClientRect(), x=i.getBoundingClientRect();
+            return Math.abs(r.top-x.top)<=2 && Math.abs(r.height-x.height)<=2 && Math.abs(r.left-x.left)<=2;
+        }"""))
+
+        # P6-A：桌面可收起侧栏，主内容跟着变宽；选中项仍是横向图标栏
+        w0 = info(pg, "() => Math.round(document.querySelector('.main').getBoundingClientRect().width)")
+        pg.click('#navBurger')
+        pg.wait_for_timeout(500)
+        check('1440 侧栏可收起为图标栏', s['sideW'] == 232 and info(pg, "() => Math.round(document.querySelector('.side').getBoundingClientRect().width)") == 76)
+        w1 = info(pg, "() => Math.round(document.querySelector('.main').getBoundingClientRect().width)")
+        check('1440 收起后内容区变宽', w1 - w0 == 156, f'{w0} -> {w1}')
+        check('1440 收起后当前项仍有指示块', info(pg, "() => document.getElementById('navIndicator').classList.contains('show')"))
+        pg.click('#navBurger')
+        pg.wait_for_timeout(500)
+        check('1440 侧栏可再展开', info(pg, "() => Math.round(document.querySelector('.side').getBoundingClientRect().width)") == 232)
 
         # 入口仍能到对应页
         pg.click('.side .nav-item[data-page="eval"]')
@@ -100,22 +118,25 @@ def main() -> int:
         pg.click('.side .nav-item[data-page="settings"]')
         pg.wait_for_timeout(700)
         check('点击系统设置进入页面', info(pg, "() => document.querySelector('#pageTitle').textContent") == '系统设置')
-        check('系统设置二级菜单可展开', info(pg, "() => document.querySelector('#setSubNav').classList.contains('open')"))
+        check('系统设置默认由页内分节导航承担', info(pg, "() => { const t=document.querySelector('#setToc'); return !!t && getComputedStyle(t).display !== 'none'; }"))
+        pg.click('.side .nav-item[data-page="settings"]')
+        pg.wait_for_timeout(350)
+        check('系统设置二级菜单仍可按需展开', info(pg, "() => document.querySelector('#setSubNav').classList.contains('open')"))
         check('系统设置 12 个分节保留', info(pg, "() => document.querySelectorAll('#setSubNav .nav-sub-item').length") == 12)
+        pg.click('.side .nav-item[data-page="settings"]')
+        pg.wait_for_timeout(250)
 
         # 顶栏动作都在
-        check('顶栏快速跳转会打开', bool(info(pg, "() => !!document.querySelector('.cmdk-trigger')")) )
+        check('顶栏统一搜索存在', bool(info(pg, "() => !!document.querySelector('.cmdk-trigger')")) )
         pg.click('.cmdk-trigger')
         pg.wait_for_timeout(250)
         check('快速跳转面板可打开', info(pg, "() => document.querySelector('#cmdkMask').classList.contains('show')"))
         pg.keyboard.press('Escape')
         pg.wait_for_timeout(200)
-        check('顶栏刷新/检索/状态/时钟保留', info(pg, """() => !![...document.querySelectorAll('.topbar button')].find(b => b.getAttribute('aria-label') === '刷新当前页')
-          && !![...document.querySelectorAll('.topbar button')].find(b => b.getAttribute('aria-label') === '打开语义检索')
-          && !!document.querySelector('#liveBox') && !!document.querySelector('#clock')"""))
-        check('顶栏检索按钮可用', info(pg, "() => { const b=[...document.querySelectorAll('.topbar button')].find(x=>x.getAttribute('aria-label')==='打开语义检索'); b.click(); return true; }"))
-        pg.wait_for_timeout(450)
-        check('顶栏检索跳到语义检索', info(pg, "() => document.querySelector('#pageTitle').textContent") == '语义检索')
+        check('顶栏刷新/状态/时钟保留', info(pg, """() => !![...document.querySelectorAll('.topbar button')].find(b => b.getAttribute('aria-label') === '刷新当前页')
+          && !!document.querySelector('.topbar #liveBox') && !!document.querySelector('.side #clock')"""))
+        check('顶栏不再重复语义检索入口', info(pg, "() => ![...document.querySelectorAll('.topbar button')].some(b => b.getAttribute('aria-label') === '打开语义检索')"))
+        check('顶栏搜索可输入并检索', info(pg, "() => { const i=document.getElementById('cmdkInput'); return !!i; }"))
         pg.click('.top-actions button[aria-label="刷新当前页"]')
         pg.wait_for_timeout(250)
         pg.click('.side .kb-upd-side')

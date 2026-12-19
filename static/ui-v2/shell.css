@@ -547,3 +547,240 @@
     color: #f5f2eb;
   }
 }
+
+/* ============================================================
+   P6-A · 外壳精修（2026-12-19）
+   参考视频第 1–2 步：导航可收起、选中态滑动、顶栏只留一组主工具、
+   用「面包屑 + 搜索 + 状态 + 头像」替代原来的多个重复入口。
+   本段最后加载，只覆盖外壳，不碰任何页面内容。
+   ============================================================ */
+.side {
+  background-color: #FBFAF7;
+  background-image: linear-gradient(180deg, #FDFCF9 0%, #FBFAF7 58%, #F7F4EE 100%);
+  border-right-color: rgba(31, 37, 45, .075);
+  box-shadow: 18px 0 48px -46px rgba(31, 37, 45, .32);
+}
+.side .logo { min-height: 64px; padding: 6px 8px 17px; }
+.side .logo-mark { width: 40px; height: 40px; flex-basis: 40px; }
+.side .logo b { font-size: 20.5px; letter-spacing: .15em; color: #1D2732; }
+.side .logo span { color: #9B958B; letter-spacing: .22em; }
+
+.side .nav { position: relative; }
+.side .nav-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 12px;
+  opacity: 0;
+  background: linear-gradient(135deg, #2A3F55 0%, #1B2A3A 100%);
+  box-shadow: 0 16px 26px -20px rgba(30, 45, 62, .95),
+              inset 0 1px 0 rgba(255, 255, 255, .10);
+  transition: transform .32s cubic-bezier(.2, .8, .2, 1), width .24s ease,
+              height .24s ease, opacity .18s ease;
+}
+.side .nav-indicator.show { opacity: 1; }
+.side .nav-item { z-index: 1; min-height: 44px; border-radius: 12px; }
+.side .nav-item.active:not(.primary) {
+  background: transparent;
+  border-color: transparent;
+  color: #FFFDF7;
+  box-shadow: none;
+}
+.side .nav-item.active:not(.primary):hover {
+  background: transparent;
+  border-color: transparent;
+  color: #FFFDF7;
+}
+.side .nav-item.active:not(.primary)::before { display: none; }
+.side .nav-item.active:not(.primary) .ic { color: #ECD5A9; }
+.side .nav-item.active:not(.primary) .cnt { color: rgba(255, 253, 247, .62); }
+.side .nav-item.active:not(.primary) .nav-caret { color: rgba(255, 253, 247, .52); }
+.side .nav-item.primary.active {
+  box-shadow: 0 18px 30px -22px rgba(30, 45, 62, .85),
+              0 0 0 1px rgba(222, 201, 164, .46),
+              inset 0 1px 0 rgba(255, 255, 255, .10);
+}
+.side .nav-item.primary {
+  background:
+    radial-gradient(130% 130% at 100% 0%, rgba(222, 201, 164, .16), transparent 48%),
+    linear-gradient(135deg, #26394E 0%, #1B2A3A 100%);
+}
+.side .nav-group {
+  font-size: 10px;
+  letter-spacing: .2em;
+  color: #A39C90;
+}
+
+/* 侧栏底部：升级/版本入口做成「本地工作区」状态卡，时间收进这里 */
+.side .side-foot { padding: 13px 8px 3px; }
+.side .kb-upd {
+  min-height: 54px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  background: #FFFDF9;
+  border-color: rgba(31, 37, 45, .075);
+  box-shadow: 0 14px 28px -24px rgba(31, 37, 45, .38);
+}
+.side .kb-upd:hover { transform: translateY(-1px); box-shadow: 0 18px 30px -22px rgba(31, 37, 45, .38); }
+.side .kb-upd .kb-upd-dot { width: 7px; height: 7px; }
+.side .kb-upd .kb-upd-txt b { font-size: 12px; letter-spacing: .03em; }
+.side .kb-upd .kb-upd-txt small { font-size: 10px; }
+.side .side-clock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 3px 1px;
+  color: #A19A8D;
+  font-size: 10px;
+  letter-spacing: .03em;
+}
+.side .side-clock .clock { min-width: 0; font-size: 10px; color: #8F8A81; text-align: right; font-variant-numeric: tabular-nums; }
+.side .side-foot .sf-c { margin-top: 2px; font-size: 9.5px; }
+
+/* 顶栏：面包屑 + 统一搜索 + 状态 + 头像 */
+.topbar {
+  background: rgba(251, 250, 247, .88);
+  border-bottom-color: rgba(31, 37, 45, .07);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 12px 30px -30px rgba(31, 37, 45, .28);
+  -webkit-backdrop-filter: blur(18px) saturate(1.08);
+  backdrop-filter: blur(18px) saturate(1.08);
+}
+.topbar .burger { display: none; }
+.topbar .crumb-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.topbar .crumb-group {
+  color: #9D968A;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  white-space: nowrap;
+}
+.topbar .crumb-sep { color: #C7BFAF; font-size: 11px; }
+.topbar .top-title h1 {
+  font-family: var(--sh-serif);
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: .035em;
+}
+.topbar .top-title p { display: none; }
+.topbar .kb-upd-top { display: none !important; }
+.topbar .top-actions { gap: 8px; }
+.topbar .cmdk-trigger {
+  width: 260px;
+  height: 38px;
+  justify-content: flex-start;
+  padding: 0 10px 0 12px;
+  gap: 8px;
+  border: 1px solid rgba(31, 37, 45, .075);
+  border-radius: 12px;
+  background: #FFFDFA;
+  color: #8F8A80;
+  cursor: text;
+  box-shadow: 0 8px 20px -20px rgba(31, 37, 45, .35);
+}
+.topbar .cmdk-trigger:hover { background: #FFF; border-color: #D9CFBD; color: #5B636C; }
+.topbar .cmdk-trigger .ci { color: #9B8C71; }
+.topbar .cmdk-trigger .ct { text-align: left; flex: 1; }
+.topbar .cmdk-trigger kbd { background: #F4EFE5; border-color: #EBE3D6; color: #A39A8A; }
+.topbar .live {
+  height: 32px;
+  padding: 0 11px;
+  background: rgba(255, 253, 248, .7);
+  border-color: rgba(31, 37, 45, .07);
+  color: #7E7A72;
+}
+.topbar .live .pulse { background: #4F8A6E; }
+.topbar .top-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 3px 11px 3px 4px;
+  border: 1px solid rgba(31, 37, 45, .075);
+  border-radius: 999px;
+  background: #FFFDFA;
+  color: #4C545D;
+  font: inherit;
+  font-size: 11.5px;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px -20px rgba(31, 37, 45, .35);
+  transition: background .16s, border-color .16s, transform .16s, box-shadow .16s;
+}
+.topbar .top-user:hover { background: #fff; border-color: #D9CFBD; transform: translateY(-1px); }
+.topbar .top-user .tu-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2B4056, #1B2A3A);
+  color: #ECD5A9;
+  font-family: var(--sh-serif);
+  font-size: 13px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+
+/* 桌面可收起：>1180 显示折叠按钮，收起后内容区跟着变宽 */
+@media (min-width: 1181px) {
+  body:not(.graph-page) .topbar .burger { display: inline-flex; }
+  html.side-collapsed .side { width: 76px; flex-basis: 76px; padding: 18px 10px 12px; }
+  html.side-collapsed .side .logo { justify-content: center; gap: 0; padding: 2px 0 16px; }
+  html.side-collapsed .side .logo .brand-text { display: none; }
+  html.side-collapsed .side .nav { padding: 0; }
+  html.side-collapsed .side .nav-group { display: none; }
+  html.side-collapsed .side .nav-item {
+    justify-content: center; gap: 0; min-height: 46px; padding: 8px; font-size: 0;
+  }
+  html.side-collapsed .side .nav-item.primary {
+    width: 48px; height: 48px; min-height: 48px; margin: 0 auto; padding: 0; border-radius: 14px;
+  }
+  html.side-collapsed .side .nav-label,
+  html.side-collapsed .side .nav-item .cnt,
+  html.side-collapsed .side .nav-item .nav-caret { display: none; }
+  html.side-collapsed .side .nav-sub { display: none !important; }
+  html.side-collapsed .side .nav-indicator { border-radius: 14px; }
+  html.side-collapsed .side .side-foot {
+    display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0 2px;
+  }
+  html.side-collapsed .side .side-clock,
+  html.side-collapsed .side .side-foot .sf-c,
+  html.side-collapsed .side .side-foot .sf-w { display: none; }
+  html.side-collapsed .side .kb-upd {
+    width: 40px; min-width: 40px; min-height: 38px; height: 38px; margin: 0 auto;
+    padding: 0; justify-content: center; border-radius: 11px;
+  }
+  html.side-collapsed .side .kb-upd .kb-upd-txt { display: none; }
+}
+
+@media (max-width: 1180px) {
+  .topbar .cmdk-trigger { width: 220px; }
+  .topbar .top-user .tu-name { display: none; }
+}
+@media (max-width: 900px) {
+  .topbar .burger { display: inline-flex !important; }
+  .topbar .cmdk-trigger {
+    display: inline-flex !important;
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .topbar .cmdk-trigger .ct,
+  .topbar .cmdk-trigger kbd { display: none; }
+  .topbar .live,
+  .topbar .top-actions > .icon-btn { display: none; }
+  .topbar .top-user { padding: 3px; }
+  .topbar .crumb-group,
+  .topbar .crumb-sep { display: none; }
+  .side .side-clock .clock { display: inline-block; }
+}
+@media (max-width: 420px) {
+  .topbar .top-actions { gap: 5px; }
+  .topbar .top-user { height: 34px; }
+  .topbar .top-user .tu-avatar { width: 28px; height: 28px; }
+}
