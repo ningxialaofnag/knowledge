@@ -22,7 +22,7 @@
   align-items: center;
   gap: 10px;
   margin-bottom: 12px;
-  color: #7F8E9D;
+  color: var(--lt-ink-3);
   font-size: 10px;
   font-weight: 650;
   letter-spacing: .2em;
@@ -58,7 +58,7 @@
 .hero .hero-lead {
   max-width: 580px;
   margin: 0 0 4px;
-  color: #666D75;
+  color: var(--lt-ink-2);
   font-size: 13px;
   line-height: 1.8;
 }

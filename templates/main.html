@@ -1695,17 +1695,17 @@ body.agent-page #v-agent{height:100%}
 </style>
 <link rel="stylesheet" href="static/cosmos-theme.css?v=20261215b">
 <link rel="stylesheet" href="static/kb-update.css?v=20261216b">
-<link rel="stylesheet" href="static/ui-v2/shell.css?v=20261219d">
-<link rel="stylesheet" href="static/ui-v2/content-light.css?v=20261218a">
+<link rel="stylesheet" href="static/ui-v2/shell.css?v=20261219e">
+<link rel="stylesheet" href="static/ui-v2/content-light.css?v=20261219e">
 <link rel="stylesheet" href="static/ui-v2/docs.css?v=20261219d">
-<link rel="stylesheet" href="static/ui-v2/dash.css?v=20261219d">
+<link rel="stylesheet" href="static/ui-v2/dash.css?v=20261219e">
 <link rel="stylesheet" href="static/ui-v2/search.css?v=20261219d">
 <link rel="stylesheet" href="static/ui-v2/wiki.css?v=20261219d">
 <link rel="stylesheet" href="static/ui-v2/conv.css?v=20261219d">
 <link rel="stylesheet" href="static/ui-v2/eval.css?v=20261219d">
 <link rel="stylesheet" href="static/ui-v2/settings.css?v=20261219d">
 <link rel="stylesheet" href="static/ui-v2/a11y.css?v=20261219d">
-<link rel="stylesheet" href="static/ui-v2/premium.css?v=20261219d">
+<link rel="stylesheet" href="static/ui-v2/premium.css?v=20261219e">
 </head>
 <body>
 <svg class="ui-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -1915,7 +1915,7 @@ body.agent-page #v-agent{height:100%}
 
         <div class="grid g2 dash-compose" style="margin-bottom:14px">
           <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>知识资产构成</h3><span class="sub" id="assetSub">-</span></div>
+            <div class="card-hd"><h3><span class="bar"></span>知识资产构成</h3><span class="sub" id="assetSub">-</span><button type="button" class="topic-more" onclick="go('nebula',document.querySelector('.nav-item[data-page=nebula]'))">看图谱 →</button></div>
             <div class="asset-viz">
               <div class="asset-donut" id="assetDonut" aria-hidden="true">
                 <div class="asset-donut-center"><b id="assetTotal">-</b><span>个知识资产</span></div>
@@ -1929,9 +1929,15 @@ body.agent-page #v-agent{height:100%}
           </div>
         </div>
 
+        <!-- P6 续修：按天归档的对话趋势；只使用 /api/conversations 的真实天数，不造样本数据。 -->
+        <div class="card dash-trend" id="convTrendCard">
+          <div class="card-hd"><h3><span class="bar"></span>对话归档趋势</h3><span class="sub" id="convTrendSub">最近 14 天</span><button type="button" class="topic-more" onclick="go('conv',document.querySelector('[data-page=conv]'))">查看对话 →</button></div>
+          <div class="conv-trend" id="convTrend"><div class="loading"><span class="spinner"></span>正在统计对话归档...</div></div>
+        </div>
+
         <div class="grid kpi4 dash-bottom">
           <div class="card pipeline-card">
-            <div class="card-hd"><h3><span class="bar"></span>知识构建流水线</h3><span class="sub" id="pipeSub">-</span></div>
+            <div class="card-hd"><h3><span class="bar"></span>知识构建流水线</h3><span class="sub" id="pipeSub">-</span><button type="button" class="topic-more" onclick="go('docs',document.querySelector('[data-page=docs]'))">看文档 →</button></div>
             <div id="pipeline"></div>
           </div>
           <div class="card dash-timeline">
@@ -3358,11 +3364,11 @@ function renderPipeline(){
   const kp=S.kpages||0;
 
   // 顶部实时状态条（P4-T1：浅色样式改用语义类，由 dash.css 接管）
-  const liveBar = `<div class="pipe-stats">
+  const liveBar = `<div class="pipe-stats-hd"><span>文档状态</span><small>共 ${nfmt(total)} 份</small></div><div class="pipe-stats">
     <div class="pipe-stat done"><b>${nfmt(completed)}</b><span>已完成</span></div>
     <div class="pipe-stat run"><b>${nfmt(processing)}</b><span><span class="live-dot"></span>处理中</span></div>
     <div class="pipe-stat pending"><b>${nfmt(pending)}</b><span>待处理</span></div>
-    <div class="pipe-stat fail"><b>${nfmt(failed)}</b><span>失败</span></div>
+    <div class="pipe-stat fail"><b>${nfmt(failed)}</b><span>异常</span></div>
   </div>`;
 
   const steps=[
@@ -3478,9 +3484,57 @@ async function loadRecentDocs(){
 async function loadRecentConv(){
   try{
     const d=await api('/api/conversations');
-    const days=(d.days||[]).slice(0,6);
+    const allDays=d.days||[];
+    renderConvTrend(allDays);
+    const days=allDays.slice(0,6);
     $('recentConv').innerHTML=days.map(x=>`<div class="recent-item" onclick="go('conv',document.querySelector('[data-page=conv]'));setTimeout(()=>openConvDay('${x.day}'),120)"><span class="mini-dot" style="background:#ffd43b"></span><span class="nm">${esc(x.day)} · ${esc(stripMD((x.preview&&x.preview[0]&&x.preview[0].text)||'无预览').slice(0,28))}</span><span class="tm">${x.count}</span></div>`).join('')||'<div class="empty">暂无对话</div>';
-  }catch(e){$('recentConv').innerHTML='<div class="empty">加载失败</div>';}
+  }catch(e){
+    $('recentConv').innerHTML='<div class="empty">加载失败</div>';
+    renderConvTrend(null,true);
+  }
+}
+/* 按天归档趋势：只用 /api/conversations 真实天数；最近 14 个自然日，缺日按 0 补齐 */
+function renderConvTrend(days,failed){
+  const box=$('convTrend'), sub=$('convTrendSub');
+  if(!box)return;
+  if(failed){box.innerHTML='<div class="empty">对话趋势加载失败</div>';if(sub)sub.textContent='数据暂不可用';return;}
+  const rows=(Array.isArray(days)?days:[]).slice().sort((a,b)=>String(b.day||'').localeCompare(String(a.day||'')));
+  if(!rows.length){box.innerHTML='<div class="empty">还没有可归档的对话</div>';if(sub)sub.textContent='暂无数据';return;}
+  const byDay=new Map(rows.map(x=>[String(x.day||''),Number(x.count)||0]));
+  const latest=String(rows[0].day||'');
+  if(!latest){box.innerHTML='<div class="empty">对话日期不可用</div>';return;}
+  const parse=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,(m||1)-1,dd||1);};
+  const fmt=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const arr=[];
+  for(let i=13;i>=0;i--){
+    const d=parse(latest);d.setDate(d.getDate()-i);
+    const key=fmt(d);
+    arr.push({day:key,count:byDay.get(key)||0});
+  }
+  const max=Math.max(1,...arr.map(x=>x.count));
+  const total=arr.reduce((a,x)=>a+x.count,0);
+  const last=arr[arr.length-1];
+  const peak=arr.reduce((a,x)=>x.count>a.count?x:a,arr[0]);
+  const shortDay=s=>s.slice(5);
+  const label=`最近 14 天对话归档，共 ${nfmt(total)} 条消息，单日峰值 ${nfmt(peak.count)} 条（${peak.day}）`;
+  const bars=arr.map(x=>{
+    const h=x.count?Math.max(4,Math.round(x.count/max*100)):0;
+    const style=h?`height:${h}%`:'height:2px';
+    return `<div class="conv-col" title="${esc(x.day)} · ${nfmt(x.count)} 条消息"><div class="conv-bar${x.count?'':' zero'}" style="${style}"></div></div>`;
+  }).join('');
+  const axis=[arr[0].day,arr[7].day,arr[13].day].map(d=>`<span>${shortDay(d)}</span>`).join('');
+  box.innerHTML=`<div class="conv-viz">
+    <div class="conv-chart">
+      <div class="conv-bars" role="img" aria-label="${esc(label)}">${bars}</div>
+      <div class="conv-axis" aria-hidden="true">${axis}</div>
+    </div>
+    <div class="conv-stats">
+      <div class="conv-stat"><span>14 天合计</span><b>${nfmt(total)}</b><small>条消息</small></div>
+      <div class="conv-stat"><span>最新一日</span><b>${nfmt(last.count)}</b><small>${shortDay(last.day)}</small></div>
+      <div class="conv-stat"><span>单日峰值</span><b>${nfmt(peak.count)}</b><small>${shortDay(peak.day)}</small></div>
+    </div>
+  </div>`;
+  if(sub)sub.textContent=`最近 14 天 · 截至 ${shortDay(last.day)}`;
 }
 function openDocFromDash(path){fsOpenAt(path||'');}
 async function fsEnsure(){

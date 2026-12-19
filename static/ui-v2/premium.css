@@ -13,7 +13,7 @@
   --p6-surface-2: #FAF8F3;
   --p6-ink: #1E2E3D;
   --p6-ink-2: #4E6071;
-  --p6-ink-3: #7A8997;
+  --p6-ink-3: #5C6B7A;
   /* 蓝做主色：大块面板与交互都用它；暖金只留作页面标题/小线条的点睛 */
   --p6-blue: #3A678E;
   --p6-blue-2: #2E5478;
@@ -42,7 +42,8 @@
   --lt-line-strong: #CCD6DF;
   --lt-ink: #202D3A;
   --lt-ink-2: #4C5D6E;
-  --lt-ink-3: #7A8795;
+  --lt-ink-3: #5C6B7A;
+  --lt-ink-4: #5F7080;
   /* 兼容旧组件：旧 --lt-gold 承担的是「主强调色」，P6 起统一映射为钢蓝；
      真正要暖金的地方显式使用 --p6-gold。 */
   --lt-gold: #3A678E;
@@ -98,7 +99,7 @@ body:not(.graph-page) .main {
   display: flex;
   align-items: center;
   gap: 11px;
-  color: #7E8C9A;
+  color: var(--lt-ink-3);
   font-size: 10.5px;
   font-weight: 650;
   letter-spacing: .2em;
@@ -211,7 +212,7 @@ body:not(.graph-page) .doctor-hd .bar {
 body:not(.graph-page) .card .sub,
 body:not(.graph-page) .card-hd .sub,
 body:not(.graph-page) .card-hd .sub:hover {
-  color: #8C8A83;
+  color: var(--lt-ink-3);
   font-size: 11px;
   letter-spacing: .02em;
 }
