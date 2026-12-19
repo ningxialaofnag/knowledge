@@ -37,6 +37,7 @@ def wait_dash(pg) -> None:
     try:
         pg.wait_for_function(
             "() => document.querySelectorAll('#pipeline .pipe-row').length === 5"
+            " && document.querySelectorAll('#convTrend .conv-bar').length === 14"
             " && document.querySelector('#v-dash').classList.contains('active')"
             " && document.querySelector('#kDoc') &&"
             " document.querySelector('#kDoc').textContent.trim() !== '—'",
@@ -68,7 +69,7 @@ def metrics(pg) -> dict:
         title: (q('#pageTitle') || {}).textContent || '',
         body: document.body.className,
         missing: ['#ingestCard', '#doctorCard', '#kDoc', '#kNode', '#kEdge', '#kConv',
-                  '#assetDonut', '#assetLegend', '#topicBars', '#pipeline',
+                  '#assetDonut', '#assetLegend', '#topicBars', '#convTrend', '#pipeline',
                   '#recentDocs', '#recentConv']
                  .filter(sel => !q('#v-dash ' + sel)).map(sel => sel),
         pageHead: (q('#v-dash .page-head h1') || {}).textContent || '',
@@ -104,6 +105,9 @@ def metrics(pg) -> dict:
         })),
         recentDocs: card('#recentDocs').children.length,
         recentConv: card('#recentConv').children.length,
+        convBars: qa('#convTrend .conv-bar').length,
+        convSub: (q('#convTrendSub') || {}).textContent || '',
+        docStatusTitle: (q('#v-dash .pipe-stats-hd') || {}).textContent || '',
         bottomCols: cols(q('#v-dash .dash-bottom')),
         pipeCardBox: box(card('#pipeline').closest('.card')),
         docsCardBox: box(card('#recentDocs').closest('.card')),
@@ -133,7 +137,7 @@ def main() -> int:
         check('1440 落在知识概览', m['view'] == 'v-dash' and m['title'] == '知识概览',
               f"{m['view']} / {m['title']}")
         check('1440 编辑式页面标题存在', '一眼看清' in m['pageHead'], m['pageHead'])
-        check('1440 核心模块齐全', not m['missing'] and m['cardCount'] == 10,
+        check('1440 核心模块齐全', not m['missing'] and m['cardCount'] == 11,
               f"{m['missing']} cards={m['cardCount']}")
         check('1440 入库/体检并排', m['statusCols'] == 2
               and abs(m['ingestBox']['t'] - m['doctorBox']['t']) <= 1
@@ -150,6 +154,10 @@ def main() -> int:
               and all(x and x != '—' for x in m['kpiValues']), str(m['kpiNumSizes']))
         check('1440 资产构成环形图/主题有数据', m['assetLegs'] >= 5 and 'conic-gradient' in m['assetDonut']
               and m['topicRows'] >= 5, f"{m['assetLegs']} / {m['assetDonut'][:40]} / {m['topicRows']}")
+        check('1440 文档状态四类真实计数', '文档状态' in m['docStatusTitle'] and m['pipeStats'] == 4,
+              f"{m['docStatusTitle']} / {m['pipeStats']}")
+        check('1440 对话趋势 14 天柱图', m['convBars'] == 14 and '最近 14 天' in m['convSub'],
+              f"{m['convBars']} / {m['convSub']}")
         check('1440 流水线四状态五步', m['pipeStats'] == 4 and m['pipeRows'] == 5,
               f"{m['pipeStats']} / {m['pipeRows']}")
         check('1440 五条进度条都有颜色', len(m['pipeFills']) == 5 and all(
@@ -242,8 +250,10 @@ def main() -> int:
         m = metrics(pg)
         check('390 顶部状态区叠放', m['statusCols'] == 1,
               f"{m['statusCols']} {m['ingestBox']} {m['doctorBox']}")
-        check('390 全部模块齐全', not m['missing'] and m['cardCount'] == 10,
+        check('390 全部模块齐全', not m['missing'] and m['cardCount'] == 11,
               f"{m['missing']} cards={m['cardCount']}")
+        check('390 对话趋势保留 14 天', m['convBars'] == 14,
+              f"{m['convBars']} / {m['convSub']}")
         check('390 KPI 两列而不是一列', m['kpiCols'] == 2 and m['kpiCount'] == 4,
               f"{m['kpiCols']} / {m['kpiCount']}")
         check('390 KPI 数字仍为大字', all(x >= 30 for x in m['kpiNumSizes']),
