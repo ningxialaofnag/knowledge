@@ -43,13 +43,13 @@
   --lt-navy-2: #273B50;
 }
 
-body:not(.graph-page) .content {
+body:not(.graph-page):not(.agent-page) .content {
   padding: 30px 34px 52px;
   font-size: 13.5px;
   line-height: 1.68;
   color: var(--p6-ink);
 }
-body:not(.graph-page) .content > .view {
+body:not(.graph-page):not(.agent-page) .content > .view {
   max-width: 1520px;
   margin: 0 auto;
 }
@@ -258,11 +258,11 @@ body:not(.graph-page) .pill,
 body:not(.graph-page) .nav-item { -webkit-tap-highlight-color: transparent; }
 
 @media (max-width: 1280px) {
-  body:not(.graph-page) .content { padding: 24px 24px 40px; }
+  body:not(.graph-page):not(.agent-page) .content { padding: 24px 24px 40px; }
 }
 @media (max-width: 900px) {
-  body:not(.graph-page) .content { padding: 18px 14px 30px; }
-  body:not(.graph-page) .content > .view { max-width: none; }
+  body:not(.graph-page):not(.agent-page) .content { padding: 18px 14px 30px; }
+  body:not(.graph-page):not(.agent-page) .content > .view { max-width: none; }
   .page-head {
     align-items: flex-start;
     flex-direction: column;
