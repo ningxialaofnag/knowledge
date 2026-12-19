@@ -18,6 +18,7 @@ from ...telemetry import features as telemetry_features
 if TYPE_CHECKING:
     from ...core import app
     from langbot.pkg.provider.tools.loaders import (
+        host as host_loader,
         mcp as mcp_loader,
         native as native_loader,
         plugin as plugin_loader,
@@ -41,6 +42,7 @@ class ToolManager:
     ap: app.Application
 
     native_tool_loader: native_loader.NativeToolLoader
+    host_tool_loader: host_loader.HostToolLoader
     plugin_tool_loader: plugin_loader.PluginToolLoader
     mcp_tool_loader: mcp_loader.MCPLoader
     skill_tool_loader: skill_authoring_loader.SkillToolLoader
@@ -136,6 +138,7 @@ class ToolManager:
         from langbot.pkg.utils import importutil
         from langbot.pkg.provider.tools import loaders
         from langbot.pkg.provider.tools.loaders import (
+            host as host_loader,
             mcp as mcp_loader,
             native as native_loader,
             plugin as plugin_loader,
@@ -146,6 +149,9 @@ class ToolManager:
 
         self.native_tool_loader = native_loader.NativeToolLoader(self.ap)
         await self.native_tool_loader.initialize()
+
+        self.host_tool_loader = host_loader.HostToolLoader(self.ap)
+        await self.host_tool_loader.initialize()
 
         self.plugin_tool_loader = plugin_loader.PluginToolLoader(self.ap)
         await self.plugin_tool_loader.initialize()
@@ -174,6 +180,7 @@ class ToolManager:
         sandbox_available = await self._workspace_sandbox_available(context)
         if sandbox_available:
             all_functions.extend(await self.native_tool_loader.get_tools())
+        all_functions.extend(await self.host_tool_loader.get_tools())
         if include_skill_authoring:
             all_functions.extend(await self.skill_tool_loader.get_tools(sandbox_available=sandbox_available))
         all_functions.extend(await self.plugin_tool_loader.get_tools(bound_plugins))
@@ -219,6 +226,7 @@ class ToolManager:
         sandbox_available = await self._workspace_sandbox_available(context)
         if sandbox_available:
             append_tools('builtin', 'LangBot', await self.native_tool_loader.get_tools())
+        append_tools('host', '知识中枢', await self.host_tool_loader.get_tools())
         if include_skill_authoring:
             append_tools(
                 'skill',
@@ -371,6 +379,9 @@ class ToolManager:
             tool = await self.native_tool_loader.get_tool(name)
             if tool:
                 return tool
+        tool = await self.host_tool_loader.get_tool(name)
+        if tool:
+            return tool
         for active_loader in (self.plugin_tool_loader,):
             tool = await active_loader.get_tool(name)
             if tool:
@@ -450,6 +461,8 @@ class ToolManager:
         source_id = source_ref.get('source_id')
         if source in {'builtin', 'native'}:
             return await self.native_tool_loader.get_tool(name)
+        if source == 'host':
+            return await self.host_tool_loader.get_tool(name)
         if source == 'skill':
             sandbox_available = await self._workspace_sandbox_available(context)
             return await self.skill_tool_loader.get_tool(name, sandbox_available=sandbox_available)
@@ -694,6 +707,10 @@ class ToolManager:
                 loader = self.native_tool_loader
                 telemetry_source = 'native'
                 exists = await loader.has_tool(name)
+            elif source == 'host':
+                loader = self.host_tool_loader
+                telemetry_source = 'host'
+                exists = await loader.has_tool(name)
             elif source == 'skill':
                 if not sandbox_available and self.skill_tool_loader.is_sandbox_tool(name):
                     raise ToolNotFoundError(name)
@@ -763,6 +780,14 @@ class ToolManager:
                 query=query,
                 invoke=lambda: self.native_tool_loader.invoke_tool(name, parameters, query),
             )
+        if await self.host_tool_loader.has_tool(name):
+            return await self._invoke_tool_with_monitoring(
+                source='host',
+                name=name,
+                parameters=parameters,
+                query=query,
+                invoke=lambda: self.host_tool_loader.invoke_tool(name, parameters, query),
+            )
         if await self.plugin_tool_loader.has_tool(name):
             return await self._invoke_tool_with_monitoring(
                 source='plugin',
@@ -801,6 +826,7 @@ class ToolManager:
 
     async def shutdown(self):
         await self.native_tool_loader.shutdown()
+        await self.host_tool_loader.shutdown()
         await self.plugin_tool_loader.shutdown()
         await self.mcp_tool_loader.shutdown()
         await self.skill_tool_loader.shutdown()
