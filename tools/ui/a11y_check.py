@@ -22,8 +22,8 @@ PAGES = ['dash', 'agent', 'search', 'docs', 'wiki', 'conv', 'eval', 'settings', 
 FAILS: list[str] = []
 TOTAL = 0
 
-# 设计文档的弱文字是 #7F868D；焦点用更深的同色系 #8F6D33，对暖纸底 4.19:1。
-FOCUS_RGB = (143, 109, 51)
+# P6 起焦点统一用可访问的钢蓝 #2C5F8A，对暖纸底约 5.9:1。
+FOCUS_RGB = (44, 95, 138)
 
 
 def check(name: str, ok: bool, detail: Any = '') -> None:

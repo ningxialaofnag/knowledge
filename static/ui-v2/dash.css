@@ -547,3 +547,534 @@ body:not(.graph-page) #v-dash .dash-bottom .recent-item .tm { font-size: 11px; }
   body:not(.graph-page) #v-dash .ingest-pct { font-size: 32px; }
   body:not(.graph-page) #v-dash .doctor-when { flex-basis: 100%; margin-left: 0; }
 }
+
+/* ============================================================
+   P6-C · 知识概览精修（2026-12-19）
+   参考视频第 3–4、6 步：先给「当前状态」一个视觉焦点，再把
+   占比变环形图、比较变横向条、最近内容收成时间轴。数据口径不变。
+   ============================================================ */
+
+body:not(.graph-page) #v-dash .dash-status {
+  gap: 18px;
+  margin-bottom: 18px;
+}
+@media (min-width: 1280px) {
+  body:not(.graph-page) #v-dash .dash-status {
+    grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+  }
+}
+
+/* 深色焦点卡：当前最该看的一件事（入库/编译状态） */
+body:not(.graph-page) #v-dash .ingest-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow: hidden;
+  padding: 24px 26px 24px;
+  border-color: rgba(255, 255, 255, .09);
+  border-radius: 24px;
+  color: #F4EBDD;
+  background:
+    radial-gradient(100% 100% at 100% 0%, rgba(186, 215, 241, .18), transparent 52%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .03) 0 1px, transparent 1px 48px),
+    linear-gradient(140deg, #416E95 0%, #33587B 58%, #2A4A68 100%);
+  box-shadow: 0 28px 56px -34px rgba(21, 47, 72, .62),
+              inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+body:not(.graph-page) #v-dash .ingest-card::before {
+  content: "";
+  display: block;
+  position: absolute;
+  right: -128px;
+  top: -170px;
+  width: 380px;
+  height: 380px;
+  border: 1px solid rgba(195, 219, 241, .20);
+  border-radius: 50%;
+  box-shadow: 0 0 0 46px rgba(195, 219, 241, .045), 0 0 0 92px rgba(195, 219, 241, .025);
+  pointer-events: none;
+}
+body:not(.graph-page) #v-dash .ingest-card::after {
+  content: "";
+  display: block;
+  position: absolute;
+  right: 100px;
+  bottom: 58px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #C5DDF3;
+  box-shadow: 0 0 0 7px rgba(197, 221, 243, .12);
+  pointer-events: none;
+}
+body:not(.graph-page) #v-dash .ingest-card > * { position: relative; z-index: 1; }
+body:not(.graph-page) #v-dash .ingest-kicker,
+body:not(.graph-page) #v-dash .doctor-kicker {
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: .21em;
+  line-height: 1;
+  color: #A99C88;
+}
+body:not(.graph-page) #v-dash .ingest-kicker { margin-bottom: 12px; color: rgba(194, 220, 243, .82); }
+body:not(.graph-page) #v-dash .ingest-hd {
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 16px;
+}
+body:not(.graph-page) #v-dash .ingest-hd h3 {
+  color: #F7F0E3;
+  font-size: 15px;
+  letter-spacing: .05em;
+}
+body:not(.graph-page) #v-dash .ingest-hd h3 .bar { background: #AFD0EE; }
+body:not(.graph-page) #v-dash .ingest-badge {
+  padding: 4px 10px;
+  border-color: rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .06);
+  color: #E7DBC6;
+  font-size: 10.5px;
+}
+body:not(.graph-page) #v-dash .ingest-badge.done {
+  border-color: rgba(164, 207, 178, .26);
+  background: rgba(143, 191, 157, .12);
+  color: #C7E2D0;
+}
+body:not(.graph-page) #v-dash .ingest-badge.run {
+  border-color: rgba(189, 215, 239, .30);
+  background: rgba(189, 215, 239, .13);
+  color: #D8E8F7;
+}
+body:not(.graph-page) #v-dash .ingest-badge.idle {
+  border-color: rgba(228, 178, 122, .24);
+  background: rgba(228, 178, 122, .10);
+  color: #F1D3B0;
+}
+body:not(.graph-page) #v-dash .ingest-pct {
+  color: #FBF5E9;
+  font-size: 68px;
+  line-height: .88;
+  letter-spacing: -2.4px;
+}
+body:not(.graph-page) #v-dash .ingest-pct small { color: rgba(255, 255, 255, .58); font-size: 14px; }
+body:not(.graph-page) #v-dash .ingest-track {
+  height: 7px;
+  background: rgba(255, 255, 255, .13);
+}
+body:not(.graph-page) #v-dash .ingest-fill {
+  background: linear-gradient(90deg, #C9A66E, #E4C998);
+  box-shadow: 0 0 16px rgba(222, 201, 164, .32);
+}
+body:not(.graph-page) #v-dash .ingest-meta {
+  gap: 8px 22px;
+  margin-top: 16px;
+  color: rgba(255, 255, 255, .72);
+  font-size: 11.5px;
+}
+body:not(.graph-page) #v-dash .ingest-meta > span { border-left-color: rgba(255, 255, 255, .12); }
+body:not(.graph-page) #v-dash .ingest-meta b { color: #F7F1E5; font-size: 13px; }
+body:not(.graph-page) #v-dash .ingest-cur {
+  margin-top: 30px;
+  margin-bottom: 0;
+  color: rgba(255, 255, 255, .72);
+  font-size: 11.5px;
+}
+body:not(.graph-page) #v-dash .ingest-cur .fn { color: #EFE5D3; }
+body:not(.graph-page) #v-dash .ingest-cur .spin,
+body:not(.graph-page) #v-dash .ingest-cur .pause { color: #B9D4EE; }
+body:not(.graph-page) #v-dash .ingest-sub {
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top-color: rgba(255, 255, 255, .11);
+  color: rgba(255, 255, 255, .72);
+  font-size: 11px;
+}
+body:not(.graph-page) #v-dash .ingest-sub b { color: #F7F1E5; }
+body:not(.graph-page) #v-dash .ingest-sub .cc-warn { color: #E7BD86; }
+body:not(.graph-page) #v-dash .ingest-sub .cc-idle { color: rgba(255, 255, 255, .68); }
+body:not(.graph-page) #v-dash .ingest-card .loading,
+body:not(.graph-page) #v-dash .ingest-card .empty { color: rgba(255, 255, 255, .6); }
+
+/* 体检卡：和深色焦点并排，保持轻，结论要一眼读到 */
+body:not(.graph-page) #v-dash .doctor-card {
+  position: relative;
+  overflow: hidden;
+  padding: 24px 24px 22px;
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 100% at 100% 0%, rgba(255, 255, 255, .9), transparent 56%),
+    #FFFDFA;
+}
+body:not(.graph-page) #v-dash .doctor-card::after {
+  content: "";
+  display: block;
+  position: absolute;
+  right: -70px;
+  top: -70px;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  border: 1px solid rgba(58, 103, 142, .14);
+  pointer-events: none;
+}
+body:not(.graph-page) #v-dash .doctor-kicker { margin-bottom: 11px; }
+body:not(.graph-page) #v-dash .doctor-hd { margin-bottom: 15px; }
+body:not(.graph-page) #v-dash .doctor-hd h3 { font-size: 15px; }
+body:not(.graph-page) #v-dash .doctor-when { color: var(--lt-ink-3); }
+body:not(.graph-page) #v-dash .doctor-body { gap: 12px 10px; }
+body:not(.graph-page) #v-dash .doctor-dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 8px;
+  box-shadow: 0 0 0 4px rgba(58, 103, 142, .10);
+}
+body:not(.graph-page) #v-dash .doctor-verdict {
+  font-family: var(--p6-serif, var(--kb-serif));
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: .01em;
+}
+body:not(.graph-page) #v-dash .doctor-items { margin-top: 4px; }
+body:not(.graph-page) #v-dash .doctor-items .di { gap: 2px 10px; padding: 8px 0; border-top-color: var(--lt-line-2); }
+body:not(.graph-page) #v-dash .doctor-items .di b { color: #9B6E2F; font-weight: 600; }
+body:not(.graph-page) #v-dash .doctor-items .di span { color: #6F767C; font-size: 11.5px; }
+
+/* 四格数据带：单一白卡、细线分栏、衬线大数字 */
+body:not(.graph-page) #v-dash .dash-kpi {
+  gap: 1px;
+  border-radius: 22px;
+  border-color: var(--lt-line);
+  background: var(--lt-line-2);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 26px 60px -48px rgba(27, 36, 48, .42);
+}
+body:not(.graph-page) #v-dash .dash-kpi .kpi-card {
+  min-height: 186px;
+  padding: 22px 24px 19px;
+  background: #FFFDFA;
+}
+body:not(.graph-page) #v-dash .dash-kpi .kpi-card:hover { background: #FFFEFC; }
+body:not(.graph-page) #v-dash .kpi-head { margin-bottom: 19px; }
+body:not(.graph-page) #v-dash .kpi-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: #EEF4FA !important;
+  color: #3A668E !important;
+  font-size: 14px;
+}
+body:not(.graph-page) #v-dash .kpi-name { font-size: 12.5px; letter-spacing: .05em; color: #5D646B; }
+body:not(.graph-page) #v-dash .kpi-num {
+  font-family: var(--p6-serif, var(--kb-serif));
+  font-size: 54px;
+  font-weight: 600;
+  line-height: .98;
+  letter-spacing: -1.8px;
+}
+body:not(.graph-page) #v-dash .kpi-foot { margin-top: 14px; }
+body:not(.graph-page) #v-dash .kpi-foot .trend {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #F3EEE4;
+  color: #6E675D;
+  font-size: 10.5px;
+}
+body:not(.graph-page) #v-dash .kpi-rate { margin-top: 12px; color: var(--lt-ink-3); }
+
+/* 资产构成：环形图 + 图例；主题比较：横向条 */
+body:not(.graph-page) #v-dash .dash-compose {
+  grid-template-columns: minmax(0, .96fr) minmax(0, 1.04fr);
+  gap: 18px;
+  margin-bottom: 18px !important;
+}
+body:not(.graph-page) #v-dash .dash-compose > .card { padding: 22px 24px; }
+body:not(.graph-page) #v-dash .dash-compose .card-hd { margin-bottom: 12px; }
+body:not(.graph-page) #v-dash .asset-viz {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 26px;
+  padding: 8px 0 3px;
+}
+body:not(.graph-page) #v-dash .asset-donut {
+  position: relative;
+  width: 168px;
+  height: 168px;
+  flex: 0 0 168px;
+  border-radius: 50%;
+  background: conic-gradient(#EFEAE0 0deg 360deg);
+  box-shadow: inset 0 0 0 1px rgba(31, 37, 45, .04), 0 18px 32px -28px rgba(27, 36, 48, .40);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+body:not(.graph-page) #v-dash .asset-donut-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: #FFFDFA;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 8px 18px -14px rgba(27, 36, 48, .35);
+}
+body:not(.graph-page) #v-dash .asset-donut-center b {
+  font-family: var(--p6-serif, var(--kb-serif));
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -1px;
+  color: var(--lt-ink);
+}
+body:not(.graph-page) #v-dash .asset-donut-center span { margin-top: 5px; color: var(--lt-ink-3); font-size: 10px; }
+body:not(.graph-page) #v-dash .asset-legend { margin-top: 0; }
+body:not(.graph-page) #v-dash .asset-leg { padding: 7px 0; }
+body:not(.graph-page) #v-dash .asset-leg i { width: 9px; height: 9px; border-radius: 3px; }
+body:not(.graph-page) #v-dash .asset-leg b { font-size: 12.5px; }
+body:not(.graph-page) #v-dash .asset-leg .pct { width: 46px; }
+body:not(.graph-page) #v-dash .topic-row { gap: 12px; padding: 8px 0; }
+body:not(.graph-page) #v-dash .topic-name { width: 142px; font-size: 12px; color: #4E565E; }
+body:not(.graph-page) #v-dash .topic-track { height: 6px; background: #F0EBE2; }
+body:not(.graph-page) #v-dash .topic-fill {
+  background: linear-gradient(90deg, #4A79A1, #7FA6C7);
+  border-radius: 999px;
+}
+body:not(.graph-page) #v-dash .topic-val { width: 36px; font-size: 11px; }
+
+/* 对话归档趋势：真实按天计数，最近 14 个自然日 */
+body:not(.graph-page) #v-dash .dash-trend {
+  margin-bottom: 18px;
+  padding: 22px 24px;
+}
+body:not(.graph-page) #v-dash .conv-trend { min-height: 154px; }
+body:not(.graph-page) #v-dash .conv-viz {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 236px;
+  gap: 28px;
+  align-items: stretch;
+}
+body:not(.graph-page) #v-dash .conv-chart { min-width: 0; }
+body:not(.graph-page) #v-dash .conv-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+  height: 142px;
+  padding: 8px 2px 0;
+  border-bottom: 1px solid var(--p6-line);
+}
+body:not(.graph-page) #v-dash .conv-col {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+body:not(.graph-page) #v-dash .conv-bar {
+  width: 100%;
+  max-width: 44px;
+  min-width: 4px;
+  border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(180deg, #6F95B8 0%, #3A678E 100%);
+  transition: filter .15s ease, transform .15s ease;
+}
+body:not(.graph-page) #v-dash .conv-bar:hover { filter: brightness(1.08); transform: translateY(-1px); }
+body:not(.graph-page) #v-dash .conv-bar.zero { background: #E3EBF2; min-width: 10px; }
+body:not(.graph-page) #v-dash .conv-axis {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 2px 0;
+  color: var(--lt-ink-3);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+body:not(.graph-page) #v-dash .conv-stats {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+  align-content: center;
+}
+body:not(.graph-page) #v-dash .conv-stat {
+  padding-left: 12px;
+  border-left: 2px solid #D9E4EE;
+}
+body:not(.graph-page) #v-dash .conv-stat span { display: block; color: var(--lt-ink-3); font-size: 10px; letter-spacing: .08em; }
+body:not(.graph-page) #v-dash .conv-stat b {
+  display: block;
+  margin-top: 2px;
+  color: var(--p6-ink);
+  font-family: var(--p6-serif, var(--kb-serif));
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -.5px;
+  font-variant-numeric: tabular-nums;
+}
+body:not(.graph-page) #v-dash .conv-stat small { display: block; margin-top: 2px; color: var(--lt-ink-3); font-size: 10px; }
+
+/* 底部：左流水线，右「最近动态」时间轴（文档与对话收在一张卡） */
+body:not(.graph-page) #v-dash .dash-bottom {
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr);
+  gap: 18px;
+  align-items: stretch;
+}
+body:not(.graph-page) #v-dash .dash-bottom > .card:nth-child(n) {
+  grid-column: auto;
+  grid-row: auto;
+}
+body:not(.graph-page) #v-dash .dash-bottom > .pipeline-card { grid-column: 1; display: flex; flex-direction: column; }
+body:not(.graph-page) #v-dash .dash-bottom > .dash-timeline { grid-column: 2; display: flex; flex-direction: column; }
+body:not(.graph-page) #v-dash .dash-bottom > .card { padding: 22px 24px; }
+body:not(.graph-page) #v-dash .dash-bottom > .dash-timeline { background: #FFFDFA; }
+body:not(.graph-page) #v-dash .timeline-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px;
+  flex: 1;
+  min-height: 0;
+}
+body:not(.graph-page) #v-dash .timeline-col { min-width: 0; }
+body:not(.graph-page) #v-dash .tl-hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--lt-line-2);
+}
+body:not(.graph-page) #v-dash .tl-hd b { font-size: 12px; font-weight: 600; color: #4B535B; }
+body:not(.graph-page) #v-dash .tl-pip { width: 6px; height: 6px; border-radius: 50%; background: #B47A86; }
+body:not(.graph-page) #v-dash .tl-pip.tl-conv { background: #D8B878; }
+body:not(.graph-page) #v-dash .tl-more {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--lt-gold-2);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+body:not(.graph-page) #v-dash .tl-more:hover { color: var(--lt-gold); }
+body:not(.graph-page) #v-dash .dash-timeline .recent-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--lt-line-2);
+  cursor: pointer;
+}
+body:not(.graph-page) #v-dash .dash-timeline .recent-item:last-child { border-bottom: 0; }
+body:not(.graph-page) #v-dash .dash-timeline .recent-item:hover .nm { color: var(--lt-gold-2); }
+body:not(.graph-page) #v-dash .dash-timeline .recent-item .mini-dot { width: 6px; height: 6px; flex: 0 0 6px; }
+body:not(.graph-page) #v-dash .dash-timeline .recent-item .nm { flex: 1; min-width: 0; font-size: 11.5px; color: #4D555D; }
+body:not(.graph-page) #v-dash .dash-timeline .recent-item .tm { flex: 0 0 auto; color: var(--lt-ink-3); font-size: 10px; }
+body:not(.graph-page) #v-dash .dash-bottom .pipe-stats { gap: 7px; margin-bottom: 14px; }
+body:not(.graph-page) #v-dash .pipe-stats-hd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: var(--lt-ink-3);
+  font-size: 10px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+body:not(.graph-page) #v-dash .pipe-stats-hd small {
+  color: var(--lt-ink-3);
+  font-size: 10.5px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+body:not(.graph-page) #v-dash .dash-bottom .pipe-stat { padding: 10px 6px 9px; border-radius: 12px; }
+body:not(.graph-page) #v-dash .dash-bottom .pipe-stat b { font-family: var(--p6-serif, var(--kb-serif)); font-size: 21px; }
+body:not(.graph-page) #v-dash .dash-bottom .pipe-row { padding: 12px 0; }
+body:not(.graph-page) #v-dash .dash-bottom #pipeline { flex: 1; }
+
+@media (max-width: 1280px) {
+  body:not(.graph-page) #v-dash .dash-kpi .kpi-num { font-size: 46px; }
+  body:not(.graph-page) #v-dash .ingest-pct { font-size: 58px; }
+  body:not(.graph-page) #v-dash .asset-viz { gap: 18px; }
+  body:not(.graph-page) #v-dash .asset-donut { width: 146px; height: 146px; flex-basis: 146px; }
+  body:not(.graph-page) #v-dash .asset-donut-center { width: 90px; height: 90px; }
+  body:not(.graph-page) #v-dash .asset-donut-center b { font-size: 23px; }
+}
+@media (max-width: 1100px) {
+  body:not(.graph-page) #v-dash .dash-status { grid-template-columns: 1fr; }
+  body:not(.graph-page) #v-dash .dash-compose { grid-template-columns: 1fr; }
+  body:not(.graph-page) #v-dash .dash-bottom { grid-template-columns: 1fr; }
+  body:not(.graph-page) #v-dash .dash-bottom > .pipeline-card,
+  body:not(.graph-page) #v-dash .dash-bottom > .dash-timeline { grid-column: auto; }
+}
+@media (max-width: 900px) {
+  body:not(.graph-page) #v-dash .ingest-card,
+  body:not(.graph-page) #v-dash .doctor-card { padding: 20px 17px; border-radius: 19px; }
+  body:not(.graph-page) #v-dash .ingest-pct { font-size: 48px; }
+  body:not(.graph-page) #v-dash .doctor-verdict { font-size: 19px; }
+  body:not(.graph-page) #v-dash .dash-kpi .kpi-card { min-height: 156px; padding: 18px 16px 15px; }
+  body:not(.graph-page) #v-dash .kpi-num { font-size: 40px; }
+  body:not(.graph-page) #v-dash .dash-compose > .card,
+  body:not(.graph-page) #v-dash .dash-bottom > .card { padding: 18px 17px; }
+  body:not(.graph-page) #v-dash .asset-viz { grid-template-columns: auto minmax(0, 1fr); gap: 20px; }
+  body:not(.graph-page) #v-dash .timeline-cols { gap: 16px; }
+  body:not(.graph-page) #v-dash .dash-trend { padding: 18px 17px; }
+  body:not(.graph-page) #v-dash .conv-viz { grid-template-columns: 1fr; gap: 16px; }
+  body:not(.graph-page) #v-dash .conv-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  body:not(.graph-page) #v-dash .conv-stat b { font-size: 22px; }
+}
+@media (max-width: 640px) {
+  body:not(.graph-page) #v-dash .dash-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  body:not(.graph-page) #v-dash .kpi-num { font-size: 34px; letter-spacing: -1.2px; }
+  body:not(.graph-page) #v-dash .ingest-card { padding: 18px 15px 17px; }
+  body:not(.graph-page) #v-dash .ingest-pct { font-size: 44px; }
+  body:not(.graph-page) #v-dash .doctor-card { padding: 18px 15px 17px; }
+  body:not(.graph-page) #v-dash .asset-viz { gap: 16px; }
+  body:not(.graph-page) #v-dash .asset-donut { width: 132px; height: 132px; flex-basis: 132px; }
+  body:not(.graph-page) #v-dash .asset-donut-center { width: 82px; height: 82px; }
+  body:not(.graph-page) #v-dash .asset-donut-center b { font-size: 21px; }
+  body:not(.graph-page) #v-dash .asset-donut-center span { font-size: 9.5px; }
+  body:not(.graph-page) #v-dash .timeline-cols { grid-template-columns: 1fr; gap: 18px; }
+  body:not(.graph-page) #v-dash .dash-timeline .recent-item { min-height: 38px; }
+  body:not(.graph-page) #v-dash .conv-bars { height: 110px; gap: 4px; }
+  body:not(.graph-page) #v-dash .conv-bar { max-width: 18px; }
+  body:not(.graph-page) #v-dash .conv-stat b { font-size: 20px; }
+}
+@media (max-width: 360px) {
+  body:not(.graph-page) #v-dash .dash-kpi { grid-template-columns: 1fr !important; }
+  body:not(.graph-page) #v-dash .asset-viz { grid-template-columns: 1fr; justify-items: center; }
+  body:not(.graph-page) #v-dash .asset-legend { width: 100%; }
+}
+
+/* 主题默认只显示前 6 项，展开后看 Top 10；让两张图卡高度对齐 */
+body:not(.graph-page) #v-dash .topic-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--p6-line, rgba(31, 37, 45, .075));
+  border-radius: 999px;
+  background: #FFFDFA;
+  color: var(--lt-gold-2);
+  font: inherit;
+  font-size: 10.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+body:not(.graph-page) #v-dash .topic-more:hover {
+  background: #E8F0F7;
+  border-color: #CDD9E4;
+  color: #2E5478;
+}
+body:not(.graph-page) #v-dash .topic-more:focus-visible {
+  outline: 2px solid #2C5F8A;
+  outline-offset: 2px;
+}
+
+/* 深蓝卡内的「进图谱」行：旧内联 .cc-txt 用的是浅底墨色，必须显式改回浅字 */
+body:not(.graph-page) #v-dash .ingest-card .ingest-sub .cc-txt { color: rgba(255, 255, 255, .74); }
+body:not(.graph-page) #v-dash .ingest-card .ingest-sub .cc-txt b { color: #F7F1E5; }

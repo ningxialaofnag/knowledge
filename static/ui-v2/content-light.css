@@ -18,8 +18,8 @@
   --lt-line-strong: #DCD2BF;
   --lt-ink: #1F252D;
   --lt-ink-2: #4D555E;
-  --lt-ink-3: #7F868D;
-  --lt-ink-4: #A6A29A;
+  --lt-ink-3: #5C6B7A;
+  --lt-ink-4: #5F7080;
   --lt-gold: #B5955F;
   --lt-gold-2: #8F6D33;
   --lt-navy: #1E2D3E;
@@ -51,7 +51,7 @@
   --kb-ink: var(--lt-ink);
   --kb-ink-2: var(--lt-ink-2);
   --kb-ink-3: var(--lt-ink-3);
-  --kb-ink-4: #A6A29A;
+  --kb-ink-4: var(--lt-ink-4);
   --kb-gold: var(--lt-gold);
   --kb-gold-2: var(--lt-gold-2);
   --kb-line: var(--lt-line);
