@@ -207,10 +207,16 @@ def main() -> int:
                 active = pg.query_selector('.side .nav-item[aria-label="知识概览"]')
                 active.hover()
                 pg.wait_for_timeout(320)
-                active_bg = active.evaluate("e => getComputedStyle(e).backgroundColor")
-                marker = active.evaluate("e => getComputedStyle(e, '::before').display")
-                check('选中项悬停仍保持选中', active_bg == 'rgb(244, 239, 228)' and marker != 'none',
-                      f'{active_bg} marker={marker}')
+                sel = pg.evaluate("""() => {
+                  const a=document.querySelector('.side .nav-item.active:not(.primary)');
+                  const i=document.getElementById('navIndicator');
+                  if(!a||!i)return null;
+                  const r=a.getBoundingClientRect(),x=i.getBoundingClientRect();
+                  return {bg:getComputedStyle(a).backgroundColor, color:getComputedStyle(a).color,
+                          show:i.classList.contains('show'), same:Math.abs(r.top-x.top)<=2&&Math.abs(r.height-x.height)<=2};
+                }""")
+                check('选中项悬停仍保持选中', bool(sel) and sel['bg'] in ('rgba(0, 0, 0, 0)', 'transparent')
+                      and sel['color'] == 'rgb(255, 253, 247)' and sel['show'] and sel['same'], str(sel))
 
             # 过渡期深色残留：把日常藏在页面里的弹层 / 抽屉打开再量（只跑最常用的两档）。
             if w == 1440:
