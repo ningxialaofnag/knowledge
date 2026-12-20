@@ -2948,9 +2948,9 @@ function setSec(k,expand){
   if(CURRENT_PAGE!=='settings'){go('settings',document.querySelector('.nav-item[data-page=settings]'));return;}
   document.querySelectorAll('#v-settings .set-panel').forEach(function(p){p.classList.toggle('on',p.dataset.sec===k);});
   document.querySelectorAll('#setSubNav .nav-sub-item').forEach(function(x){x.classList.toggle('active',x.dataset.sec===k);});
-  /* 采集设置 / 目录同步各有自己的一份保存，顶部全局「保存全部」在这两节只会误导 —— 收起它 */
+  /* 采集设置 / 目录同步 / 智能写作各有自己的一份保存，顶部全局「保存全部」在这些节只会误导 —— 收起它 */
   const vs=$('v-settings');
-  if(vs)vs.classList.toggle('no-toolbar',k==='collect'||k==='dirsync');
+  if(vs)vs.classList.toggle('no-toolbar',k==='collect'||k==='dirsync'||k.indexOf('agent_')===0);
   const act=document.querySelector('#setSubNav .nav-sub-item.active');
   if(act&&act.scrollIntoView)act.scrollIntoView({block:'nearest'});
   renderSetMobileNav();
