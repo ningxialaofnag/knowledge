@@ -210,3 +210,27 @@ async def test_runs_endpoint_returns_workflow_runs() -> None:
     assert runs['executions'][0]['uuid'] == 'run-1'
     assert runs['total_executions'] == 3
     assert runs['cases'] == []
+
+
+def test_provider_key_status_field_matches_settings_ui() -> None:
+    from langbot.pkg.product.models import public_provider
+
+    row = public_provider(
+        {
+            'uuid': 'provider-1',
+            'name': 'DeepSeek',
+            'requester': 'deepseek-chat-completions',
+            'base_url': 'https://api.deepseek.com',
+            'api_keys': ['sk-test-not-real'],
+        }
+    )
+    assert row['api_keys_set'] is True
+    assert row['api_key_count'] == 1
+    assert 'api_keys' not in row
+
+    script = (
+        Path(__file__).resolve().parents[2]
+        / 'src' / 'langbot' / 'static_user' / 'ui-v2' / 'settings-agent.js'
+    ).read_text(encoding='utf-8')
+    assert 'p.api_keys_set' in script
+    assert 'p.api_key_set' not in script

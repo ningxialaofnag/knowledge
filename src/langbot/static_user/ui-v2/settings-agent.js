@@ -57,7 +57,7 @@
           <b>${esc(p.name || '未命名')}</b>
           <div class="agent-code">${esc(p.requester || '')}${p.base_url ? ' · ' + esc(p.base_url) : ''}</div>
         </div>
-        <span class="agent-op ${p.api_key_set ? 'ok' : 'bad'}">${p.api_key_set ? 'Key 已设置' : '未设置 Key'}</span>
+        <span class="agent-op ${p.api_keys_set ? 'ok' : 'bad'}">${p.api_keys_set ? 'Key 已设置' : '未设置 Key'}</span>
         <button type="button" class="btn sm" onclick="agentEditProvider('${esc(p.uuid)}')">编辑</button>
         <button type="button" class="btn sm" onclick="agentDeleteProvider('${esc(p.uuid)}')">删除</button>
       </div>`).join('') : '<div class="empty">还没有 Provider。先添加一个兼容 OpenAI/DeepSeek 的 Provider。</div>';
