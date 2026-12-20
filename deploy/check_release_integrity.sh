@@ -19,6 +19,10 @@ need kb-next/main.py
 need kb-next/uv.lock
 need kb-next/pyproject.toml
 need kb-next/sdk/pyproject.toml
+need kb-next/sdk/src/langbot_plugin/runtime/__init__.py
+need kb-next/sdk/src/langbot_plugin/runtime/bounded_executor.py
+need kb-next/src/langbot/pkg/platform/sources/satori.yaml
+need kb-next/sdk/src/langbot_plugin/cli/run/__init__.py
 need kb-next/src/langbot/pkg/product/web_user/routes_shell.py
 need kb-next/gateway/kb_gateway.py
 need deploy/requirements-agent.txt
