@@ -5,7 +5,7 @@
     ./venv/bin/python tools/ui/settings_check.py
 前置: 知识中枢在 127.0.0.1:8765 上跑着。
 
-只查呈现：12 个分节、原有控件 ID 与动作、当前设置值全部保留；
+只查呈现：15 个分节、原有控件 ID 与动作、当前设置值全部保留；
 桌面（>900）页内分节导航 + 内容双栏，手机（≤900）横向分节条可横滑、44px、吸顶。
 不改接口、默认值、保存逻辑与业务口径。
 """
@@ -20,34 +20,32 @@ from playwright.sync_api import sync_playwright
 BASE = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765')
 FAILS: list[str] = []
 
-SECTION_NAMES = ['概览', '目录同步', '文件上传', '网络采集', '对话记录', '模型服务',
-                 '生成设置', '知识图谱', '自动任务', '技能库', '手机与配对', '关于与版权']
-SECTION_KEYS = ['general', 'dirsync', 'files', 'collect', 'convsync', 'model',
-                'gen', 'graph', 'task', 'skills', 'mobile', 'about']
-GROUP_NAMES = ['总览', '内容来源', '知识生产', '运行与接入']
+SECTION_NAMES = ['概览', '目录同步', '文件上传', '网络采集', '对话记录',
+                 '生成设置', '知识图谱', '自动任务', '模型', '对话助手', '渠道',
+                 '流程与角色', '插件与 Skill', '权限与出站', '关于与版权']
+SECTION_KEYS = ['general', 'dirsync', 'files', 'collect', 'convsync',
+                'gen', 'graph', 'task', 'agent_model', 'agent_chat', 'agent_channels',
+                'agent_flow', 'agent_ext', 'agent_policy', 'about']
+GROUP_NAMES = ['总览', '内容来源', '知识生产', '运行与接入', '智能写作', '关于']
 
 # 原有设置项 ID：一个都不能少（保存/重载、概览、目录、模型、生成、任务、图谱、上传、手机、对话、技能、关于）
 ORIGINAL_IDS = [
     'setLastSaved', 'setLastSavedFooter', 'setGeneratedAt', 'kbStats', 'svcHealth', 'taskStatus',
     'setMobileNav', 'setToc',
     'dsList', 'dsSummary',
-    'modelProviders', 'modelBadge', 'cfgModel', 'modelLatency', 'modelBase', 'providerCount',
     'cfgTemp', 'tempVal', 'cfgTokens', 'cfgPoints', 'cfgDocBatch', 'cfgKpageBatch',
     'swNight', 'cfgNightStart', 'cfgNightEnd', 'swKpage', 'schedBadge',
     'swConvSync', 'cfgSyncMin', 'swExtractD', 'swExtractI',
     'swAutoLink', 'cfgThreshold', 'thVal', 'cfgMaxNodes', 'cfgRefresh',
     'dropzone', 'fileInput', 'dirInput', 'swAutoIngest', 'swKeepOriginal', 'inboxPath', 'docPath',
-    'mbChannels', 'mbLanUrl', 'mbLanQr',
     'convSyncBox', 'csWbRow',
-    'skillGrid', 'skSummary',
     'aboutOwner', 'aboutCopyright', 'aboutContact', 'aboutVer',
     'extTabs', 'extBox',
 ]
 # 原有关键动作仍在（onclick 以函数名出现；只查存在，不点保存/删除/采集）
 REQUIRED_ACTIONS = ['saveAllSettings', 'loadSettings', 'runTask', 'dsAdd', 'dsScanAll',
-                    'openProviderEditor', 'checkModel', 'setUploadFiles', 'setUploadFolder',
-                    'showOpenHint', 'mbLoad', 'csLoad', 'skEdit', 'skImportPick', 'skImportUrl',
-                    'skFromDoc', 'skLoad', 'extRun', 'openExtlib']
+                    'setUploadFiles', 'setUploadFolder', 'showOpenHint', 'csLoad',
+                    'extRun', 'openExtlib']
 
 
 def check(name: str, ok: bool, detail: str = '') -> None:
@@ -80,8 +78,7 @@ def wait_settings(pg) -> None:
             document.querySelector('#setLastSaved').textContent.trim() !== '-' &&
             document.querySelectorAll('#setToc .set-toc-item').length > 0 &&
             document.querySelectorAll('#setMobileNav .set-mnav-item').length > 0 &&
-            document.querySelector('#kbStats .kb-stat') &&
-            document.querySelector('#cfgModel') && document.querySelector('#cfgModel').options.length > 0;
+            document.querySelector('#kbStats .kb-stat');
         }""",
         timeout=60000,
     )
@@ -116,7 +113,7 @@ SNAP = """() => {
   const txt = id => (q('#' + id) || {}).value || '';
   const onOff = id => { const e = q('#' + id); return !!(e && e.classList.contains('on')); };
   const cfg = {
-    model: txt('cfgModel'), temperature: num('cfgTemp'), max_tokens: num('cfgTokens'),
+    temperature: num('cfgTemp'), max_tokens: num('cfgTokens'),
     points_per_page: num('cfgPoints'), doc_batch: num('cfgDocBatch'),
     kpage_batch: num('cfgKpageBatch'), night_start: txt('cfgNightStart'), night_end: txt('cfgNightEnd'),
     link_threshold: num('cfgThreshold'), max_nodes_display: num('cfgMaxNodes'),
@@ -200,7 +197,6 @@ def expected_cfg(api: dict) -> dict:
     upload = api.get('upload') or {}
     # 与 templates/main.html 的 applyConfig() 同一套回退值
     return {
-        'model': str(ai.get('model') or 'deepseek-v4-flash'),
         'temperature': float(ai.get('temperature', 0.2)),
         'max_tokens': float(ai.get('max_tokens') or 4000),
         'points_per_page': float(ai.get('points_per_page') or 6),
@@ -265,18 +261,18 @@ def main() -> int:
             check(f'{w} 非图谱页，浅色纸面', not m['graph'] and m['cardBg'] == 'rgb(255, 253, 250)'
                   and m['cardColor'] == 'rgb(30, 46, 61)',
                   f"{m['graph']} {m['cardBg']} {m['cardColor']}")
-            check(f'{w} 12 个分节全部保留且顺序不变',
-                  m['secCount'] == 12 and m['secs'] == SECTION_KEYS
+            check(f'{w} 15 个分节全部保留且顺序不变',
+                  m['secCount'] == 15 and m['secs'] == SECTION_KEYS
                   and m['secNames'] == SECTION_NAMES,
                   f"{m['secCount']} {m['secs']} {m['secNames']}")
-            check(f'{w} 页内导航与手机单独导航全部 12 节',
+            check(f'{w} 页内导航与手机单独导航全部 15 节',
                   [x['sec'] for x in m['tocItems']] == SECTION_KEYS
                   and [x['text'] for x in m['tocItems']] == SECTION_NAMES
                   and [x['sec'] for x in m['mnavItems']] == SECTION_KEYS
                   and [x['text'] for x in m['mnavItems']] == SECTION_NAMES,
                   f"toc={len(m['tocItems'])} mnav={m['mnavCount']}")
-            check(f'{w} 导航分组 4 组齐全',
-                  m['tocGroups'] == GROUP_NAMES and '12 个分节' in m['tocFoot'],
+            check(f'{w} 导航分组 6 组齐全',
+                  m['tocGroups'] == GROUP_NAMES and '15 个分节' in m['tocFoot'],
                   f"{m['tocGroups']} / {m['tocFoot']}")
             check(f'{w} 导航按钮可焦点化',
                   all(x['tag'] == 'BUTTON' for x in m['tocItems'])
@@ -320,8 +316,8 @@ def main() -> int:
                       m['tocDisplay'] == 'none' and m['mnavDisplay'] == 'flex'
                       and m['mnavPos'] == 'sticky' and m['mnavOverflowX'] == 'auto',
                       f"{m['tocDisplay']} {m['mnavDisplay']} {m['mnavPos']} {m['mnavOverflowX']}")
-                check(f'{w} 分节条可横滑且 12 节都在',
-                      m['mnavCount'] == 12 and m['mnavScrollW'] > m['mnavClientW']
+                check(f'{w} 分节条可横滑且 15 节都在',
+                      m['mnavCount'] == 15 and m['mnavScrollW'] > m['mnavClientW']
                       and m['mnavBox']['h'] >= 44,
                       f"{m['mnavCount']} {m['mnavScrollW']}/{m['mnavClientW']} h={m['mnavBox']['h']}")
                 item_h = pg.evaluate("() => [...document.querySelectorAll('#setMobileNav .set-mnav-item')].map(e => Math.round(e.getBoundingClientRect().height))")
@@ -382,14 +378,14 @@ def main() -> int:
                                          s['wide'], s['scroll']))
                 if not desktop and not (s['fit'] and s['fit']['fully']):
                     overflow_bad.append((key + '-nav', s['fit']))
-            check(f'{w} 12 节逐一切换，标题/高亮/面包屑同步', all_ok)
+            check(f'{w} 15 节逐一切换，标题/高亮/面包屑同步', all_ok)
             check(f'{w} 每节切换后无横向溢出且回到顶部', not overflow_bad, str(overflow_bad[:3]))
 
             # 点击真实入口：桌面点左栏分节；手机点横向分节条
             if desktop:
-                pg.locator('#setToc .set-toc-item', has_text='模型服务').first.click()
+                pg.locator('#setToc .set-toc-item[data-sec="agent_model"]').first.click()
             else:
-                pg.locator('#setMobileNav .set-mnav-item', has_text='模型服务').first.click()
+                pg.locator('#setMobileNav .set-mnav-item[data-sec="agent_model"]').first.click()
             pg.wait_for_timeout(300)
             clicked = pg.evaluate("""() => {
               const on=document.querySelector('#v-settings .set-panel.on');
@@ -399,8 +395,8 @@ def main() -> int:
                       h2:on?((on.querySelector('.sp-head h2')||{}).textContent||'').trim():''};
             }""")
             check(f'{w} 点击分节导航可切换并同步高亮',
-                  clicked['current'] == 'model' and clicked['toc'] == 'model'
-                  and clicked['mnav'] == 'model' and clicked['h2'] == '模型服务',
+                  clicked['current'] == 'agent_model' and clicked['toc'] == 'agent_model'
+                  and clicked['mnav'] == 'agent_model' and clicked['h2'] == '模型',
                   str(clicked))
             if desktop:
                 check(f'{w} 当前分节 aria-current 同步',

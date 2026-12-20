@@ -1,4 +1,41 @@
 # 知识中枢 · 交接单（HANDOFF）
+
+> **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
+
+更新时间：**2026-12-20 20:18**（旧系统运行版本 **0.0.110**；旧站 8770 + 旧 API 8766 + 新智能体 8765 混合入口；S-404 旧站设置接回已收口）　｜　写单原因：用户要求智能体融合收口并发布新版本
+
+## 2026-12-20 20:18 S-404：旧站系统设置接回智能写作（发布 0.0.110）
+
+- 用户要求：只做智能体替换；旧知识中枢页面/菜单/知识设置保持原样；新智能体代码和数据保留；融合收口。
+- 旧站改动：`templates/main.html` 系统设置移除旧“模型服务/技能库/手机与配对”可见入口，新增“智能写作”六节（模型/对话助手/渠道/流程与角色/插件与 Skill/权限与出站）；六节通过 iframe 懒加载新智能体 `/agent-settings?embed=1&only=agent#<节>`；`static/ui-v2/settings.css` 增加内嵌容器样式。
+- 旧站“保存全部”不再回写 `ai.model`；旧 worker 模型由新智能体模型设置单向投影。
+- 验证：kb-next `check.sh` **747 passed + 57 passed**；旧站 `settings_check.py` 5 档全 ok、`audit.py --pages settings --quick` **FAIL: 0**；六节 iframe 6/6 加载且 console 0 error；网关 `/agent-settings`、设置 JS、产品设置 API、旧 `/api/conversations` 全 200；`kb-app-legacy`/`kb-api`/`kb-next`/`kb-next-gw` active，App Center running，微信渠道 running。证据：`kb-next/docs/evidence/step-20/s404/`。
+- 版本发布：`kb_ver.sh` 升到 **0.0.110**，CHANGELOG 已补；`kb_ver.sh --check` 一致；旧站重启后 `/api/about` 返回 `0.0.110`。未打 fpk、未推 Gitee/GitHub 镜像。
+- 提交口径：旧仓库 S-404 代码由 cron 自动存档 `fb78f5b` 收录；内嵌页隐藏旧保存栏由 `bcd39a6` 提交；交接记录 `b39818a`；版本发布 `1b9c883`。kb-next 侧由 `44008b8`/`4fe1491`/`2fa3bdc` 提交。旧仓库仍按 S-403 混合入口运行，不新增进程或端口。
+- 下一步：回到 S-377 内容细抠与用户侧验收；旧站其他页面不再改。
+
+## 2026-12-19 17:10 第二步进度：kb-next 第 5 步通过（旧系统未切）
+
+- 触发：按严格施工计划完成第 5 步（26 个 Host 工具接入、文件产物登记）并经三轮独立验收；旧 0.0.109 全程运行，旧业务代码/数据/服务/入口未改。
+- 当前施工控制：`kb-next/docs/HANDOFF.md`、`kb-next/docs/施工计划-第二步智能体改版.md`（v1.4）；kb-next 实现 HEAD `3c2c37a`，标签 `handoff-lead-20261219-1710`。
+- 第 5 步：`HostToolLoader` 接入 26 个 `kb_core` 工具；`ProductFileService` 登记 `doc_render` 等文件产物（同槽位内容变化旧记录标 `superseded_by`）；`ToolManager` 6 个 loader 在最小 stub 下初始化/关闭成功。
+- 回归：`kb-next/scripts/check.sh` 全绿（product/native **69 passed**、kb_core/legacy **53 passed**、ruff、`check_no_flask` 69 文件、`check_no_cloud` 78 文件）；M-4 目标用例连续 200 次 0 失败；26/26 工具实调、10/10 错误探针通过、0 次 8765/8766 自调用。
+- 验收结论：H-1/H-2/M-1/M-2/M-3/M-4 与 L-2/L-4/L-5/L-6 全部关闭，无 blocker/high/medium 遗留；证据 `kb-next/docs/evidence/step-5/verify.md`。
+- 缺陷台账：S-185–S-193、S-196 已修/澄清；S-194（OCR 缺 `ocr_engine`）未修，不阻塞第 6 步；S-197 保留严格口径；S-189 的真实 LangBot boot 复验并入第 6 步 G2。
+- 旧系统：0.0.109 的 8765 `/api/health status=ok`、8766 `/health status=ok`，kb-app/kb-api/kb-gw 均 active；未打 fpk、未推镜像。
+- 下一步：kb-next 第 6 步（内置 Runner、NativeHostAPI、Invoker 分流；V4 + G2 七项：同进程/无 RPC/无自调用/工具/模型/账本/可回退）。
+
+## 2026-12-19 16:12 第二步进度：kb-next 第 4 步通过（旧系统未切）
+
+- 触发：按严格施工计划连续完成第 3、4 步；旧 0.0.109 全程运行，旧业务代码/数据/服务/入口未改。
+- 当前施工控制：`kb-next/docs/HANDOFF.md`、`kb-next/docs/施工计划-第二步智能体改版.md`（v1.3）；kb-next 提交 `64f6944`，标签 `handoff-lead-20261219-1610`。
+- 第 3 步：`kb_core` 68 个 `.py`；26 个工具注册；`tests/kb_core tests/legacy` 50 passed；`check_no_flask` 68 文件 0 违规。
+- 第 4 步：产品核心同进程初始化 `kb_core`，`KnowledgeService` 有界线程池（默认 4）；停 `kb-api`（8766 无监听）后 `/api/search`、`/api/ask`、`/api/search/stats` 仍 200；冒烟拦截 8765/8766 自调用 0 次；真查询（旧数据根副本、107122 块）命中 5 条。
+- 回归：`kb-next/scripts/check.sh` 全绿（product/native 31 passed、kb_core/legacy 51 passed、ruff、`check_no_flask` 69 文件、`check_no_cloud` 77 文件）。
+- 本步修掉 S-183（`kb_core` 延迟导入旧名 `embed_onnx`）与 S-184（`tokenizers` 1.0 API 不兼容，钉 `<1.0`）；详见 `docs/ISSUES.md` 与 `kb-next/docs/evidence/step-4/`。
+- 旧系统：0.0.109 8765 `/api/health status=ok`、8766 `/health status=ok`、kb-app/kb-api/kb-gw 均 active；旧仓库业务代码/数据未改；未打 fpk、未推镜像。
+- 下一步：kb-next 第 5 步（26 个 Host 工具接入、schema/结果/错误/进度口径、文件产物登记）。
+
 更新时间：**2026-12-19 15:01**（旧系统运行版本 0.0.109；kb-next 开发版本 0.1.0-dev.1）　｜　写单原因：合入 NAS 重大改版方案与第 0–2 步记录，保留 0.0.109 公开发行
 
 ## 2026-12-19 15:01 合入 NAS 重大改版方案与 kb-next 第 0–2 步记录（0.0.109，文档同步）
@@ -8,9 +45,6 @@
 - 版本与发布：本轮仅文档改动，无代码、模板、测试、界面或安装包变化；运行版本保持 **0.0.109**，等于已公开发行最新。按 `docs/NAS-更新巡检.md` 的文档-only 规则不涨号、不重打安装包、不新建同版本发行版；两站现有 0.0.109 发行版及附件保持不变，下载页最新仍为 0.0.109。上述方案/手册与 `kb-next` 记录只作规划和交接材料，`kb-next` 是独立仓库，未并入本仓库。
 - 验证：`./venv/bin/python tools/pycheck.py` → `OK：616 个文件，无语法错误、无未定义名字`；`./scripts/kb_ver.sh --check` → `✓ 一致`（0.0.109）；`python3 scripts/kb_download_page.py --check` → `✓ 下载页与发行版一致（最新 0.0.109）`；`python3 scripts/kb_release.py --check-docs` → `✓ 文档里没有陈旧的版本下载链接（当前 0.0.109）`；`./scripts/secret_scan.sh --rev HEAD` → `阻断项=0 提示项=2`。`git diff --check` 仅对 NAS 原文中的 Markdown 行尾两空格及原始命令输出报 trailing whitespace，未改导入原文，不影响运行代码。
 - 同步：合并提交 `159e5124` 已推送至 Gitee `main`（`git ls-remote gitee refs/heads/main` = `159e5124`）和 GitHub 镜像（`kb_gh_push.sh` 报 `远端 main = 159e5124…（与本地 HEAD 一致）`）；本交接单提交后补推两镜像，最终以远端 `main` = 本地 HEAD 收尾。
-
-## 2026-12-19 14:46 第 2 步通过（V1 + G1）：kb-next 仓库、最小开发核心、许可/品牌清单
-
 ## 2026-12-19 14:46 第 2 步通过（V1 + G1）：kb-next 仓库、最小开发核心、许可/品牌清单
 
 - 触发：第 1 步通过后按严格计划 v1.2 执行第 2 步。
@@ -129,14 +163,6 @@
 - 未做：**未改任何业务代码、未动数据、未动现网服务、未打安装包**。当前运行版本仍为 0.0.109。
 - 下一步：用户评审技术方案；评审通过后编写开发手册；再按方案分步实施。
 
-## 2026-12-19 13:00 合入 NAS LangBot P0 隔离试跑记录（0.0.109，文档同步）
-
-- 来源：NAS `master` = `49225a4fea73fce804e65541fd5c6f1bcf95cdbc`，`NAS_DIRTY=0`，`NAS_ROUND_DONE=yes`，`NAS_VERSION=0.0.109`，`NAS_LAST=2026-12-19T12:10:56+08:00`，HEAD 有 `handoff-lead-20261219-1210`。取回 1 个提交 `49225a4f`，仅改 `docs/HANDOFF.md`（+33/-1）；`git merge --no-ff nas-import` → 合并提交 `f50b1222`。唯一冲突 `docs/HANDOFF.md`，保留 NAS 新增的 12:10 条目与主线原有 12:04 同步记录。
-- 内容：NAS 完成 LangBot 4.12.3 P0 隔离试跑（`langbot-trial`，Docker Compose，core 只绑 `127.0.0.1:15300`，密钥未进 git）。已打通同源 DeepSeek 模型、知识中枢远程 MCP（`kb_search` / `kb_get` / `kb_stats`，检索问答 15.6s）、Box 与 docx/pptx/xlsx skills、HTTP Bot 签名回调（10 段 HMAC 通过）和上传 docx 读取（7.0s）；生成 Word 86.3s/38KB、4 页 PPT 166.7s/129KB。同题现有智能写作 29.9s 出 docx+xlsx，但提示条件不完全相同，不能当作严格 A/B。结论：可行，值得进入 P1；保留现有对话框，LangBot 经 HTTP Bot 接在后台；**未接现网、未改业务代码**，试跑栈暂留待用户拍板。
-- 版本与发布：本轮仅文档改动，无代码、模板、测试或界面变化；运行版本保持 **0.0.109**，等于已公开发行最新。按 `docs/NAS-更新巡检.md` 的文档-only 规则不涨号、不重打安装包、不新建同版本发行版；两站现有 0.0.109 发行版及附件保持不变，下载页最新仍为 0.0.109。
-- 验证：`git diff --check` 通过；`./venv/bin/python tools/pycheck.py` → `OK：616 个文件，无语法错误、无未定义名字`；`python3 scripts/kb_download_page.py --check` → `✓ 下载页与发行版一致（最新 0.0.109）`；`python3 scripts/kb_release.py --check-docs` → `✓ 文档里没有陈旧的版本下载链接（当前 0.0.109）`；`./scripts/secret_scan.sh --rev HEAD` → `阻断项=0 提示项=2`。
-- 同步：合并提交 `f50b1222` 已推送至 Gitee `main`（`git ls-remote gitee refs/heads/main` = `f50b1222`）和 GitHub 镜像（`kb_gh_push.sh` 报 `远端 main = f50b1222…（与本地 HEAD 一致）`）；本交接单提交后补推两镜像，最终以远端 `main` = 本地 HEAD 收尾。
-
 ## 2026-12-19 12:10 LangBot P0 隔离试跑（未接现网，无业务代码改动）
 
 - 触发：用户批准按 P0 在隔离环境试跑 LangBot 4.12.3；目标只验证可行性，不做替换。
@@ -169,35 +195,6 @@
 - 未做：BFF/UI 接线、把 `doc_write` 等工具暴露到 MCP、会话语料/资料区映射、
   生产改动。
 
-## 2026-12-19 12:04 合入 NAS 界面冻结与 LangBot 调研记录（0.0.109，文档同步）
-
-- 来源：NAS `master` = `ec8d2c72c5493009095cad74e42dcb867bf4fe38`，`NAS_DIRTY=0`，`NAS_ROUND_DONE=yes`，`NAS_VERSION=0.0.109`，HEAD 有 `handoff-lead-20261219-1138`。取回 1 个提交 `ec8d2c7`，仅改 `docs/HANDOFF.md`（+23/-1），`git merge --no-ff nas-import` 合并；保留主线 0.0.109 发版记录与 NAS 新条目。
-- 内容：用户确认 0.0.109 界面阶段交付；后续无用户明确要求不再改界面；NAS 添加阶段 tag `ui-redesign-v1` 指向 `490c9279`。同时归档 LangBot v4.12.3 调研：页面机器人组件（400×600 浮动气泡）不能直接替代支持文件收发的整页对话；现有 `/mcp` 已能列 `kb_search` / `kb_get` / `kb_stats`，完整 Office 工具仍须经 MCP 暴露；未部署、未接现网、未改业务代码，待用户讨论。
-- 版本与发布：本轮无代码、模板、测试或界面改动，运行版本仍为 0.0.109（等于已公开发行最新）；按 `docs/NAS-更新巡检.md` 文档-only 规则不涨号、不重打安装包、不新建同版本发行版。主线和 Gitee / GitHub 镜像与阶段 tag 已同步；下载页最新仍为 0.0.109。
-- 校验：`git diff --check` 通过；收尾四项（`kb_ver --check`、`kb_download_page.py --check`、`kb_release.py --check-docs`、`secret_scan.sh --rev HEAD`）全部通过。
-
-## 2026-12-19 12:01 合入 NAS P6 界面精修与顶栏退场（0.0.109）+ 发版
-
-**来源与合流**：NAS（KFNAS）`master` = `490c9279566f15624b7bd5814f0e2a749e295a24`，`NAS_DIRTY=0`，`NAS_ROUND_DONE=yes`，`NAS_VERSION=0.0.109`，HEAD 有 `handoff-lead-20261219-1121`。`kb_nas_fetch.sh` 取回 20 个提交（0.0.106–0.0.109），`git merge --no-ff nas-import` → 合并提交 `a8ab27c1`（31 文件 +2696/-223）。唯一冲突 `docs/HANDOFF.md`，保留 NAS 新条目与主线 0.0.105 发版记录；`config.py` / `CHANGELOG.md` 自动合并且版本一致为 **0.0.109**（公开已发行最新 0.0.105 < 0.0.109，无需再涨号）。
-- P6 外壳与视觉（0.0.106–0.0.107）：侧栏 >1180 可收为 76px 并记忆，当前项滑动指示块；顶栏收为面包屑 + 统一搜索 + 状态/刷新/工作区；页面大标题/导语、纸面与卡片材质、深色焦点块、知识概览环图与时间轴、检索三步空态、评估综合分焦点卡、文档按需行内操作、统一线性 SVG 图标；配色转为中钢蓝主导、暖金点睛、蓝灰细边与蓝金细线，焦点环改可访问钢蓝，修复智能写作 iframe 被通用 padding 挤窄。
-- P6 数据与可读性（0.0.108）：知识概览新增基于 `/api/conversations` 真实归档天数的最近 14 个自然日柱图与合计/最新/峰值；流水线标明文档状态与四类真实计数；弱文字 token 加深到 AA 基准；趋势柱宽与仪表弱文字收口；无新框架或业务假字段。
-- P6 体验修正（0.0.109）：非图谱页顶栏融进纸面，内容下滚（含对话消息、知识页正文等内层滚动）超过 72px 时高度收为 0 并 `inert`，向上滚回恢复；对话记录与系统设置二级菜单二次点击可收起；补 `shell_check` 四条与 `test_mobile_ui` 源码约定。
-
-**主线补充与验证**：
-- 本机用隔离演示库 `~/Library/Caches/kb-ui-demo-0.0.109`（运行时短别名 `/tmp/kbd109`，验证后已停止服务）。原 `/tmp/kb-demo` 的 Lance 数据文件被系统临时目录清理掉，故重新复制仓库 5 篇演示文档；仅在该本地缓存夹具补齐目录、主题、编译与来源节点，未改仓库 `data/` / `sources/` 或业务代码。
-- `./venv/bin/python tools/pycheck.py` → `OK：616 个文件，无语法错误、无未定义名字`。
-- 单测：`tests/test_mobile_ui.py` 14/0；`test_visual_copy.py`、`test_first_use.py`、`test_libraries.py` 均 all passed；`test_web_smoke.py` 29/0；`test_web_ext.py` 32/0。
-- UI 专项（本机隔离演示库，0.0.109）：`theme_check.py` `== THEME: OK ==`；`a11y_check.py` `== A11Y: OK ==`；`shell_check.py` `== SHELL: OK ==`；`settings_check.py` `== SETTINGS: OK ==`；`dash_check.py` `== DASH: OK ==`；`docs_check.py` `== DOCS: OK ==`；`eval_check.py` `== EVAL: OK ==`。`audit.py --quick --pages dash,agent,search,docs,wiki,nebula,graph,extlib,eval,conv,settings` → `== FAIL: 0 ==`（11 页 × 6 档）。
-- 公开截图：用 0.0.109 隔离演示库在 1600×1000 重截 10 张界面图（`01/02/03/04/05/06/07/08/13/14`），10 张均 `sw=cw=1600`、pageerrors/console errors 0；替换 `docs/screenshots/`，README / docs/README 的截图版本说明改为 0.0.109，提交 `0737085b`。
-- 包：`dist/kb-agent_0.0.109_all.fpk`（81,395,327 B）、`dist/知识中枢-0.0.109-macOS.dmg`（34,110,711 B）。构建输出：fpk 载荷 684 文件；DMG 验收通过、通用二进制 arm64+x86_64。
-- 提交与镜像：`a8ab27c1`（合并）→ `0737085b`（公开截图与说明）→ tag `v0.0.109`；`git push gitee sync-055:main`、`git push gitee v0.0.109` ✓；`./scripts/kb_gh_push.sh` ✓（SSH over 443，远端 main = `0737085ba0e76bc4389ce46b9735f887698e07b2`，tag 已同步）。本交接单与下载页生成结果随后提交并推两镜像。
-- 发布：GitHub 发行版 `v0.0.109` id=488758019（2 附件 ✓：`kb-agent_0.0.109_all.fpk` 81,395,327 B id=904313731、`KnowledgeHub-0.0.109-macOS.dmg` 34,110,711 B id=904313548）；Gitee 发行版 id=1477436（2 个二进制附件 ✓：`知识中枢-0.0.109-macOS.dmg` 34,110,711 B id=4230298、`kb-agent_0.0.109_all.fpk` 81,395,327 B id=4230316）。
-- Gitee 1GB 附件配额又满（fpk 上传首报「文件大小已超出仓库附件配额：1 GB」）：核对 GitHub `v0.0.92` 两附件仍在（release id=484658341，asset id=890046598 fpk 80,217,091 B、890046151 dmg 30,686,136 B），删除 Gitee `v0.0.92` 两附件 id=4184694、4184698（均 HTTP 204）腾位后重跑 `kb_release.py` 成功；`docs/下载.md` 已重生成，最新 0.0.109，v0.0.92 的下载链接自动改指 GitHub；Gitee 二进制附件占用约 976.2 MiB。
-
-**部署状态**：NAS 本地运行自己的 0.0.109（尚未拉取主线本次发版记录提交）；主线 / 两镜像 main 继续同步；本机 Mac 安装版未触发升级；本地临时 8765 演示服务已停止。
-
-**下一步**：用户在 0.0.109 上复核顶栏退场与二级菜单收放；后续 NAS 收工继续按 `docs/NAS-更新巡检.md` 同步。
-
 ## 2026-12-19 11:38 界面暂停（0.0.109 冻结）＋ LangBot 调研
 
 - 用户确认 0.0.109 界面整体满意，界面改版到此告一段落；已加阶段 tag
@@ -218,6 +215,7 @@
   - 倾向方案：保留现有对话框、历史与文件界面，LangBot 作为后端引擎，经
     HTTP Bot 签名回调接入；先隔离验证，再由用户拍板是否切换。
 - 下一步：把方案与取舍交给用户讨论；未批准前不动现网、不改知识中枢代码。
+
 
 ## 2026-12-19 11:22 P6 体验修正：顶栏退场 + 二级菜单可收（0.0.109）
 
@@ -353,26 +351,6 @@
   然后请用户看截图/真机验收；若用户仍觉得不够高级，继续按视频第 3–6 步在对应业务页加深，
   不要把「全站浅色 + 好看」当成终点。
 
-## 2026-12-19 06:28 合入 NAS 界面改版 P5 收尾（0.0.105）+ 发版
-
-**来源与合流**：NAS（KFNAS）`master` = `eb24dbfea034bc94aea48343572cb270779f6db4`，`NAS_DIRTY=0`，`NAS_ROUND_DONE=yes`，`NAS_VERSION=0.0.105`，HEAD 有 `handoff-lead-20261219-0500`。`kb_nas_fetch.sh` 取回 7 个提交，`git merge --no-ff nas-import` → 合并提交 `1424e7ce`（14 文件 +707/-30；冲突仅 `docs/HANDOFF.md`，保留双方）。
-- P5 可访问性：新增 `static/ui-v2/a11y.css`（主站 / 智能写作 / 外部采集库 / 运行环境最后加载）——焦点统一深金 2px `#8F6D33`（对暖纸底 4.19:1）；≤900 按钮、标签页、列表入口、下拉与输入框最小 44px（复选框 / 单选框除外）；关闭的移动端侧栏 `visibility:hidden` 移出 Tab；主站弹窗 / 快速跳转 / 智能写作素材与技能抽屉补 `role=dialog`、`aria-modal`、关闭按钮名称和焦点归还；文档全选 / 目录 / 文件复选框补 `aria-label`。
-- P5 验收：新增 `tools/ui/a11y_check.py`（115 项）；`theme_check.py` 追加 6 组隐藏弹层 / 抽屉深色残留检查（164 项）；`audit.py` 素材面板检查尊重滚动内容区；`test_visual_copy.py` 改用 `a11y.css` 的 44px 断言。
-- 版本与文档：NAS 已把 `config.py` / CHANGELOG 推到 0.0.105；本机确认公开已发行最新 0.0.104 < 0.0.105，无需再涨号。`docs/PLAN-界面改版.md` 标 P5 已交付、P1–P5 完成，待用户最终验收。
-
-**主线补充与证据**：
-- 验证（本机隔离演示库，5 篇测试文档，版本 0.0.105）：`tools/pycheck.py` → `OK：615 个文件，无语法错误、无未定义名字`；`tests/test_visual_copy.py` → `all passed`；`tests/test_web_smoke.py` → `29 通过 / 0 失败`；`tests/test_web_ext.py` → `32/0`；`tests/test_mobile_ui.py`、`tests/test_first_use.py`、`tests/test_libraries.py` → `all passed`；`tools/ui/a11y_check.py` → `== A11Y: OK ==`（115/0）；`theme_check.py` → `== THEME: OK ==`（164/0）；`shell_check.py` → `== SHELL: OK ==`；`settings_check.py` → `== SETTINGS: OK ==`（107/0）；`nebula_check.py` → `== NEBULA: OK ==`（175/0）；`audit.py --quick --pages dash,agent,search,docs,wiki,nebula,graph,extlib,eval,conv,settings` → `== FAIL: 0 ==`。
-- 诚实记录：本机完整 `audit.py` 17 档只有旧独立页 `/nebula/nexus` 17 档 FAIL（320–600px 只 1 张卡、820px 以上 3 张卡，cascade 无数据）；合并前 0.0.104 的基线 `/tmp/kb-audit-0100.log` 同 6 档同因（本机演示库业务层级不足），其余页面 / 视口全 ok。NAS 真数据上原记录完整 `audit.py` 17 档 `== FAIL: 0 ==`（238 个页面档）；该旧页不在本轮改动范围。
-- 公开截图：本机 0.0.105 隔离演示库 1600×1000 重截 10 张界面图（`01/02/03/04/05/06/07/08/13/14`），pageerrors 0，已替换 `docs/screenshots/`；README 与 `docs/README.md` 的截图说明改为 0.0.105 现跑。提交 `dd09f516`。
-- 包：`dist/kb-agent_0.0.105_all.fpk`（81,221,187 B）、`dist/知识中枢-0.0.105-macOS.dmg`（34,160,854 B）。
-- 提交与镜像：`1424e7ce`（合并）→ `dd09f516`（0.0.105 公开截图与说明）→ tag `v0.0.105`；`git push gitee sync-055:main` 与 `git push gitee v0.0.105` ✓；`./scripts/kb_gh_push.sh` ✓（SSH over 443；远端 main = `dd09f516c2717a851d01a99f6a5c4097ad135e2d`，与当时本地一致，tag 已同步）。
-- 发布：GitHub 发行版 `v0.0.105` id=488546635（2 附件 ✓：`kb-agent_0.0.105_all.fpk` 81,221,187 B id=903308239、`KnowledgeHub-0.0.105-macOS.dmg` 34,160,854 B id=903307855）；Gitee 发行版 id=1476538（2 个二进制附件 ✓：`知识中枢-0.0.105-macOS.dmg` 34,160,854 B id=4227355、`kb-agent_0.0.105_all.fpk` 81,221,187 B id=4227358）。
-- Gitee 1GB 附件配额再次写满（fpk 上传首报「文件大小已超出仓库附件配额：1 GB」）：核对 GitHub `v0.0.91` 两附件仍在（id=889376878 dmg 30,687,141 B、889377879 fpk 80,209,565 B），删除 Gitee `v0.0.91` 两个二进制附件 id=4181125（dmg）、4181130（fpk），HTTP 204 腾位后重跑 `kb_release.py` 成功；`docs/下载.md` v0.0.91 已自动改指 GitHub 镜像，已重生成并确认最新 0.0.105、两站一致。
-
-**部署状态**：NAS 本地运行自己的 0.0.105（尚未拉取主线本次发版记录提交）；主线 / 两镜像 main 继续同步；本机 Mac 安装版未触发升级；本地临时 8765 演示服务已停止。
-
-**下一步**：界面改版 P1–P5 已交付并公开发行，等待用户统一验收；后续 NAS 收工继续按 `docs/NAS-更新巡检.md` 同步。
-
 ## 2026-12-19 05:00 界面改版 P5：收尾、可访问性与全站验收（0.0.105）
 
 - 基线：P4 已把 9 个主站视图、智能写作、文档、Wiki、对话、评估、设置换为浅色，知识图谱保持深色；
@@ -404,77 +382,6 @@
   本单版本/文档收尾提交；运行版本 0.0.105，`git status` 干净；未推远端。
 - 下一步：界面改版 P1–P5 全部交付，内部全站验收通过；等待用户做最终验收。知识图谱仍保持深色，
   不推 Gitee/GitHub 镜像。
-
-## 2026-12-19 04:12 合入 NAS P4-T6 系统设置 / P4-T7 知识图谱外壳复核（0.0.104）+ 发版
-
-**来源与合流**：NAS（KFNAS）`master` = `312a2141cbe2998d754aede0d23a869450e17e34`，`NAS_DIRTY=0`，`NAS_ROUND_DONE=yes`，`NAS_VERSION=0.0.104`，HEAD 有 `handoff-lead-20261219-0356`。`kb_nas_fetch.sh` 取回 4 个提交，`git merge --no-ff nas-import` → 合并提交 `4cece3de`（10 文件 +1150/-10）。
-- P4-T6 系统设置（NAS 内部 0.0.103，`22676777`）：新增 `static/ui-v2/settings.css`、`#v-settings` 页内分节导航；>900 桌面粘顶左栏（4 组 12 节，带 `aria-current`）与右侧设置内容双栏，≤900 粘顶横向分节条 44px、当前节自动居中；保留 12 个 `set-panel` 与全部原控件/动作；修手机 / 768 卡片标题被挤成竖排。新增 `tools/ui/settings_check.py`。
-- P4-T7 知识图谱外壳（NAS 内部 0.0.104，`fcfc6425`）：删除图谱 iframe 按 46px 顶栏算高度的旧例外，改为桌面 `calc(100dvh - 62px)`、≤900 `calc(100dvh - 54px)`，修 844×390 横屏底边多 8px、1024×400 矮桌面底边多 16px；图谱内部不变、仍深色。新增 `tools/ui/nebula_check.py`。`153accb1`、`312a2141` 为版本、台账与交接单收尾。
-- 冲突仅 `docs/HANDOFF.md`（保留双方条目，本新条目置顶）；`CHANGELOG.md` / `config.py` 自动合并，保留 NAS 的 0.0.103、0.0.104 条目与版本。公开已发行最新 0.0.102 < 0.0.104，无需再涨号。`docs/PLAN-界面改版.md` 标记 P4 完成、下一步 P5。
-
-**主线补充与证据**：
-- 验证（本机合并后 `4cece3de`，本地 127.0.0.1:8765 演示库服务）：`tools/pycheck.py` → `OK：612 个文件，无语法错误、无未定义名字`（先补装 pyflakes 4.1.0）；`tools/ui/settings_check.py` → `== SETTINGS: OK ==`（107 项 0 失败，覆盖 1440/1024/768/390/320）；`tools/ui/nebula_check.py` → `== NEBULA: OK ==`（175 项 0 失败，9 个视口）；`tools/ui/theme_check.py` → `== THEME: OK ==`；`tools/ui/shell_check.py` → `== SHELL: OK ==`；`tests/test_web_smoke.py` 29 通过 / 0 失败，`tests/test_web_ext.py` 32 通过 / 0 失败；`tests/test_visual_copy.py`、`tests/test_mobile_ui.py`、`tests/test_libraries.py` 均 all passed。
-- 公开截图：本机 0.0.104 演示库 1600×1000 重截系统设置（`docs/screenshots/08-settings.jpg`，显示新的本页分节双栏）与知识图谱（`docs/screenshots/05-graph.jpg`）；两页 `scrollWidth=1600=clientWidth`，pageerror 0。README 与 `docs/README.md` 的截图说明改为 0.0.100–0.0.104（注明 0.0.104 重截系统设置与知识图谱）。
-- 包：`dist/kb-agent_0.0.104_all.fpk`（81,198,637 B）、`dist/知识中枢-0.0.104-macOS.dmg`（34,157,789 B）。
-- 提交：`4cece3de`（合并）→ `fa905a00`（0.0.104 公开截图与说明）→ tag `v0.0.104`；`git push gitee sync-055:main` 与 `git push gitee v0.0.104` ✓，`./scripts/kb_gh_push.sh` ✓（Gitee / GitHub `main` 与 tag 均已同步到 `fa905a00`）。
-- 发布：GitHub 发行版 `v0.0.104` id=488415786（2 附件：`KnowledgeHub-0.0.104-macOS.dmg` 34,157,789 B、`kb-agent_0.0.104_all.fpk` 81,198,637 B）；Gitee 发行版 id=1476427（2 个二进制附件：`知识中枢-0.0.104-macOS.dmg` 34,157,789 B、`kb-agent_0.0.104_all.fpk` 81,198,637 B）。
-- Gitee 1GB 附件配额再次写满（fpk 上传首报「文件大小已超出仓库附件配额：1 GB」）：删除最旧的 v0.0.86 Gitee 两个二进制附件 id=4174758（dmg 29,306,604 B）、4174761（fpk 80,163,158 B），HTTP 204 腾位后重跑 `python3 scripts/kb_release.py` 成功；GitHub v0.0.86（id=484237816）两附件仍在，下载页 v0.0.86 链接已自动改指 GitHub 镜像。`docs/下载.md` 已重生成，最新版 0.0.104（2026-12-19），两站一致。
-
-**部署状态**：NAS 本地跑自己的 0.0.104（尚未拉取主线本轮新提交）；主线 / 两镜像 main = 最新发版记录提交；本机 Mac 安装版未触发升级；本地临时 8765 验证服务已停止。
-
-**下一步**：NAS 按计划进入 P5 收尾（清除过渡期深色残留、可访问性复核、全站巡检与最终验收）；下次收工继续按 `docs/NAS-更新巡检.md` 巡检同步。
-
-## 2026-12-19 03:12 合入 NAS 界面改版 P4-T3–P4-T5（0.0.102）+ 发版
-
-**来源与合流**：NAS（KFNAS）`master` = `13677c01316a698735b46b4163ea354e50cbb822`，`NAS_DIRTY=0`，HEAD 有 `handoff-lead-20261219-0255`，`NAS_ROUND_DONE=yes`，`NAS_VERSION=0.0.102`。`kb_nas_fetch.sh` 取回 14 个提交，`git merge --no-ff nas-import` → 合并提交 `b3d92b8`。NAS 这批是界面改版：
-- P4-T3（NAS 内部 0.0.100）Wiki知识浅色总览头图、7 库按内部/外部两组、库内 901px 以上两栏与 ≤900 目录抽屉；`/api/kpages` 新增 `scope=private`，私有库页面目录与库统计统一口径（只含有效资料知识页）。
-- P4-T4（NAS 内部 0.0.101）对话记录浅色档案页：归档摘要头、来源筛选、23 个月份分组与右侧 760px 阅读栏；长消息限高并在框内滚动；来源胶囊/日期行/同步按钮 44px 触控。
-- P4-T5（NAS 内部 0.0.102）评估优化：顶部一张综合摘要（综合分、七维色阶、覆盖/风险/异常/缺页四口径），七维明细、知识库事实与抽样、问题用例改用原生 `details` 折叠（风险默认展开）；综合分与七维统一四档色阶（≥85 / 65–84 / 45–64 / <45）和等宽数字。
-共 14 文件 +3691/-95。冲突仅 `CHANGELOG.md`、`config.py`、`docs/HANDOFF.md`：CHANGELOG 新建 `[0.0.102]` 收编 T3/T4/T5 三批明细，保留主线已公开的 `[0.0.100]` 条目；config 取 `0.0.102`；HANDOFF 保留双方条目。**NAS 内部分批 0.0.100/0.0.101 与主线已公开 0.0.100/0.0.101 撞号，公开版统一发 0.0.102**（大于已公开最新 0.0.100，且与 config.py 一致）。
-
-**主线补充与证据**：
-- `./scripts/kb_ver.sh --check`：config.py `0.0.102`，CHANGELOG 顶部 `0.0.102`，✓ 一致；`kb_download_page.py --check` 发版前显示页面最新版 0.0.100（发布后更新为 0.0.102）。
-- 公开截图：用本机 0.0.102 演示库服务重截 Wiki 总览（Playwright 1600×1000，7 个知识库/6 个页面/25 个知识块，横向溢出 0，pageerror 0），替换 `docs/screenshots/04-wiki.jpg`；README.md 与 docs/README.md 的截图版本说明改为「0.0.100–0.0.102」。
-- 验证：`tools/pycheck.py` → `OK：607 个文件`；`tests/test_libraries.py` → all passed；`tools/ui/eval_check.py` → `== EVAL: OK ==`（133 ok / 0 失败）；`audit.py --quick --pages wiki,conv,eval` → `== FAIL: 0 ==`（6 档）；`theme_check.py` → `== THEME: OK ==`；`shell_check.py` → `== SHELL: OK ==`；`test_web_smoke.py` 29 通过 / 0 失败；`test_web_ext.py` 32/32；`test_visual_copy.py`、`test_mobile_ui.py`、`test_first_use.py` 全过。
-- 本机空演示库的数据依赖（非本轮回归）：`tools/ui/wiki_check.py` 前 18 项 ok，随后按 NAS 真数据写死的「5,854 篇」与本机 5 篇不符、目录搜索「手册」无结果，并在后续等待有数据的目录项时超时；`tools/ui/conv_check.py` 43 项 ok、4 项 FAIL（演示库只有 1 个月/1 天记录，月份分组、可独立滚动、来源筛选后仍有正文等断言无数据支撑）。NAS 真数据下原记录：wiki_check 46/0、conv_check 49/0；本机 `eval_check` 133/0 已完整通过。
-- 包：`dist/kb-agent_0.0.102_all.fpk`（81,164,765 B）、`dist/知识中枢-0.0.102-macOS.dmg`（34,391,298 B）。
-- 提交：`b3d92b8`（合并）→ `5cac7d6`（0.0.102 版本、CHANGELOG、公开截图/说明）→ tag `v0.0.102`；`git push gitee sync-055:main` 与 `git push gitee v0.0.102` ✓；`./scripts/kb_gh_push.sh` ✓（远端 main = `5cac7d6fc1710a3f98b84f6bfdd3c0052684efb2`，与本地一致，tag v0.0.102 已同步）。
-- 发布：GitHub 发行版 `v0.0.102` id=488357771（2 附件 ✓：`KnowledgeHub-0.0.102-macOS.dmg` 34,391,298 B、`kb-agent_0.0.102_all.fpk` 81,164,765 B）；Gitee 发行版 id=1476349（2 个二进制附件 ✓：`知识中枢-0.0.102-macOS.dmg`、`kb-agent_0.0.102_all.fpk`，大小同本地包）。
-- Gitee 1GB 附件配额又满（删除前 10 个旧发行版二进制附件合计 993.7 MB，fpk 上传报「文件大小已超出仓库附件配额：1 GB」）：删除最旧的 v0.0.81 Gitee 二进制附件 id=4167425（dmg 29,035,364 B）与 4167428（fpk 80,025,870 B），HTTP 204 腾位后重跑 `python3 scripts/kb_release.py` 成功；GitHub v0.0.81（id=483224833）两附件仍在，下载页 v0.0.81 链接已自动改指 GitHub 镜像。下载页已重生成：最新版 `0.0.102`（2026-12-19），两站一致。
-
-**部署状态**：NAS 本地跑自己的 0.0.102（尚未拉取主线本轮新提交）；主线 / 两镜像 main = 最新发版记录提交；本机 Mac 安装版未触发升级；本地临时 8765 验证服务已停止。
-
-**下一步**：NAS 继续界面改版 P4-T6 系统设置、P4-T7 知识图谱外壳复核与 P5 最终验收；下次收工继续按 `docs/NAS-更新巡检.md` 巡检同步。
-
-## 2026-12-19 02:25 合入 NAS 界面改版 P1–P4（0.0.100）+ 发版
-
-**来源与合流**：NAS（KFNAS）`master` = `3c910eb25df0eb5a8acb0ce88978fbe2a7a87472`，`NAS_DIRTY=0`，HEAD 有 `handoff-lead-20261219-0159`，`NAS_ROUND_DONE=yes`，`NAS_VERSION=0.0.99`。`kb_nas_fetch.sh` 取回 38 个提交，`git merge --no-ff nas-import` → 合并提交 `2835d14f`。NAS 这批是界面改版 P1–P4：
-- P1（NAS 内部 0.0.94）浅色外壳 + 3 组 9 项菜单 + 多端外壳（≥1181 / 901–1180 / ≤900）；
-- P1.5（0.0.95）全站非图谱页面、外部采集库、运行环境、`/agent` 换浅色，知识图谱内容区仍深色；
-- P2（0.0.96）`/` 与 `/agent` 都落到主站外壳里的智能写作（iframe），默认落点改智能写作，写作主页加「继续上次」；
-- P3（0.0.97）文档管理定宽表格、≤1040 目录抽屉、≤760 手机卡片列表；
-- P4-T1（0.0.98）知识概览浅色数据总览（入库/体检并排、数字带、流水线颜色修复）；
-- P4-T2（0.0.99）语义检索首焦、来源筛选、证据卡。
-共 37 文件 +6646/-1079。冲突仅 `CHANGELOG.md` 与 `docs/HANDOFF.md`：CHANGELOG 新建 `[0.0.100]` 条目收编 NAS 各阶段明细（保留主线已发布 0.0.95–0.0.99 条目）；HANDOFF 保留双方条目；无 LAN 地址。**NAS 内部分批 0.0.94–0.0.99 的版本号与已公开主线重叠，公开版统一发 0.0.100。**
-
-**主线补充与证据**：
-- `./scripts/kb_ver.sh 0.0.100`（config.py 0.0.100，CHANGELOG 顶部 0.0.100，check ✓）。
-- 公开截图仍是 0.0.91 深色旧界面：在用本机演示库（5 篇文档）的 0.0.100 服务上，用 Playwright 以 1600×1000 重截 10 张界面图（知识概览、语义检索、文档管理、Wiki、知识图谱总览/图谱/文档、智能写作、系统设置、快速跳转），替换 `docs/screenshots/01,02,03,04,05,06,07,08,13,14`；README / docs/README.md 的对应文案改为 0.0.100 浅色外壳。
-- 顺带修：1600 宽（>1500 保留类型列）文档管理的类型列 64px 太窄，「Markdown」标记压到大小列 → `static/ui-v2/docs.css` 该列宽 64→96px，1600 重截不重叠、0 溢出。
-- 验证（本机 0.0.100 服务 `venv/bin/python app.py`，commit 2835d14f）：`tools/pycheck.py` → `OK：599 个文件`（合并后；含 docs/css 改动后复跑 `OK：604 个文件`）；脚本测试 `test_mobile_ui`、`test_visual_copy`、`test_libraries`、`test_web_ext`（32/0）全过；`test_web_smoke.py` → `29 通过 / 0 失败`；`tools/ui/audit.py --quick --pages`（11 页 × 6 档：320/375/390/768/1024/1440，排除已知空库依赖的旧 `/nebula/nexus`）→ `== FAIL: 0 ==`；`shell_check.py` `== SHELL: OK ==`；`theme_check.py` `== THEME: OK ==`；截图采集 console/pageerror 0。
-- 已知空库环境限制（非本轮回归）：`audit.py --quick` 全量时旧 `/nebula/nexus` 6 档 FAIL（本机演示库无业务文档层级，截图「业务文档这个域下没有目录」；旧 0.0.81 与 NAS P1 记录已有）；`dash_check.py` 3 项（缺知识编译行/资产主题数据、空库进度 width:0）、`docs_check.py`（0 个目录，抽屉断言数据不足后超时）、`search_check.py`（空库无结果，取 matches[0] 报 IndexError）在本机演示库不通过；NAS 真数据下四脚本原记录全部 OK。这些脚本默认找 `/usr/bin/chromium`，本机需 `KB_CHROMIUM=<缓存 headless shell>`。
-- 包：`dist/kb-agent_0.0.100_all.fpk`（81,139,052 B）、`dist/知识中枢-0.0.100-macOS.dmg`（33,915,301 B）。
-- 提交：`2835d14f`（合并）→ `0b5b7de3`（0.0.100 版本/CHANGELOG/截图/宽屏修正）→ tag `v0.0.100`；`git push gitee sync-055:main` 与 `git push gitee v0.0.100` ✓；`./scripts/kb_gh_push.sh` ✓（main 与 tag 均同步）→ 两镜像 main = `0b5b7de3`。
-- 发布：GitHub 发行版 `v0.0.100` id=488300661（2 附件 ✓：`KnowledgeHub-0.0.100-macOS.dmg` 33,915,301 B、`kb-agent_0.0.100_all.fpk` 81,139,052 B）；Gitee 发行版 id=1476296（2 附件 ✓：`知识中枢-0.0.100-macOS.dmg` 33,915,301 B、`kb-agent_0.0.100_all.fpk` 81,139,052 B）。
-- Gitee 1GB 附件配额又满（fpk 上传报「文件大小已超出仓库附件配额：1 GB」）：删除 v0.0.63 之后最老的 v0.0.76 两个 Gitee 二进制附件（dmg 19,614,460 B + fpk 70,589,023 B，HTTP 204）腾位后重跑 `kb_release.py` 成功；下载页对 v0.0.76/0.0.63 自动改指 GitHub 镜像。
-- 下载页 `docs/下载.md` 已重生成，最新版 `0.0.100`（2026-12-19）。
-
-**部署状态**：NAS 上已跑它自己的 0.0.99（尚未拉 0.0.100）；主线 / 两镜像 main = 最新发版记录提交；本机 Mac 安装版未触发升级；本地临时 8765 验证服务已停止。
-
-**下一步**：NAS 下一步按 `docs/PLAN-界面改版.md` 做 P4-T3 Wiki知识、对话记录、评估优化、系统设置、知识图谱外壳复核与 P5 最终验收；下次收工继续巡检流程。可顺手让 NAS 给空库环境下 `dash_check/docs_check/search_check` 加数据跳过或提示，避免主线复跑误报。
-更新时间：**2026-12-19 03:54**（运行版本 0.0.104）　｜　写单原因：界面改版 P4-T7 知识图谱外壳复核交付，P4 完成
-
-更新时间：**2026-12-19 05:00**（运行版本 0.0.105）　｜　写单原因：界面改版 P5 收尾交付，P1–P5 全部完成，等待用户最终验收
 
 ## 2026-12-19 03:54 界面改版 P4-T7：知识图谱外壳复核（0.0.104）
 
@@ -801,29 +708,6 @@
 - 下一步：用户确认 §1.3 两条边界（页面内文仍深色；`/agent` 和根地址不动）后，按 `PLAN` 的 P1-T0 开始基线，
   再 P1-T1～T6 逐张交付。实装前不应先改线上菜单。
 
-## 2026-12-18 23:05 合入 NAS UI 改版样稿（0.0.99）+ 发版
-
-**来源与合流**：NAS（KFNAS）`master` = `a8f7439867342ddfccab7c0cdb8455978eafbcca`，`NAS_DIRTY=0`，HEAD 有 `handoff-lead-20261218-2252`，`NAS_ROUND_DONE=yes`。`kb_nas_fetch.sh` 取回 2 个提交：
-- `a4edb31f` UI 改版第一步：菜单样稿（`static/ui-v2/menu-sample.html`，3 组 9 入口，智能写作深色主入口，未接线上）
-- `a8f74398` UI 改版第二步：手机端三屏样稿（`static/ui-v2/mobile-sample.html`，390×844 主屏/菜单/写作对话，未接线上）
-
-`git merge --no-ff nas-import` → 合并提交 `4936894`；仅 `docs/HANDOFF.md` 顶部冲突（两边都在顶部加条目），已保留双方条目；NAS 新条目里写的 LAN 内网地址按 secret_scan 硬规则改为说明文字（不进仓库）。共 3 文件 +1368/-1，其中两份样稿为新增独立静态页面，**线上菜单/接口/现有页面一行未改**。
-
-**主线程步骤与证据**：
-- 版本 0.0.98 → **0.0.99**（`./scripts/kb_ver.sh`），CHANGELOG 0.0.99 写入样稿内容与验证。
-- 验证：`./venv/bin/python tools/pycheck.py` → `OK：594 个文件，无语法错误、无未定义名字`。
-- 本机 Playwright 复测（缓存中 chromium_headless_shell-1208）：menu 1440×900 / 1024×768 / 390×844、mobile 1440×1080 / 390×844，五档均 `console/pageerror=0`、横向溢出 0；截图确认 mobile 三屏样稿渲染正常。
-- 说明：`tools/ui/audit.py --quick` 需本机 8765 服务在跑，当时未起服务，报 `ERR_CONNECTION_REFUSED`，**未作为本机证据**；该项以 NAS 提交信息里记录的 `FAIL: 0` 为参考。
-- 包：`dist/知识中枢-0.0.99-macOS.dmg`（32,797,739 字节 / 31M）；`dist/kb-agent_0.0.99_all.fpk`（81,076,874 字节 / 77.3MB）。
-- 提交与推送：`638087f0cbbdb0a971e0dc4d50cd25df948ff6a6`（0.0.99 版本/CHANGELOG）→ tag `v0.0.99`；`git push gitee sync-055:main` 与 `./scripts/kb_gh_push.sh` 均 ✓，两镜像 main = `638087f`，并已同步 tag `v0.0.99`。
-- 发布：GitHub 发行版 `v0.0.99` id=488059515（2 附件 ✓ `KnowledgeHub-0.0.99-macOS.dmg` 32,797,739B、`kb-agent_0.0.99_all.fpk` 81,076,874B）；Gitee 发行版 id=1475630（2 附件 ✓，同名 dmg 32,797,739B + fpk 81,076,874B）。
-- Gitee 1GB 附件配额再次撞顶（fpk 上传报「文件大小已超出仓库附件配额：1 GB」）：删除最旧可见的 v0.0.63 两个二进制附件（dmg 19.7MB + fpk 67.3MB，共 87MB）腾位后重跑 `kb_release.py` 上传成功；下载页 `docs/下载.md` 已重生成（最新 0.0.99）。
-- 下载页校验：`python3 scripts/kb_download_page.py --check` → ✓ 最新 0.0.99。
-
-**部署状态**：NAS 自身 `NAS_VERSION=0.0.93`（它自己的副本未动）；主线/两镜像 main = `638087f`，tag `v0.0.99`；本机 Mac 安装版仍为 0.0.97（本次未触发升级，面板检查可见 v0.0.99）。
-
-**下一步**：等用户确认菜单样稿与手机端三屏样稿方向后，写正式开发文档并按页拆单做真实改造；NAS 下次收工继续按巡检流程合流。
-
 ## 2026-12-18 22:52 UI 改版第二步：手机端三屏样稿（主屏 / 菜单 / 写作对话）
 
 - 用户看完菜单样稿后要求补手机端例子；并指出桌面样稿比原来强，但高级感与参考视频仍有差距。
@@ -836,7 +720,7 @@
 - 验证：Playwright 1440×1080 截图三屏总览（`shots/ui-v2/mobile-showcase-1440.png`、
   `mobile-screens-1440.png`、`mobile-390-*.png`）；`console`/`pageerror` 0；三屏内部和 390×844 整体页无横向溢出；
   实测 3 组 / 9 个入口；屏内抽屉打开、关闭均通过。样稿地址 `/static/ui-v2/mobile-sample.html`
-  （LAN 地址不进仓库，本机浏览器用 NAS 的 8765 端口访问）。
+  （LAN: `http://<NAS_HOST>:8765/static/ui-v2/mobile-sample.html`）。
 - 全站快速巡检 `venv/bin/python tools/ui/audit.py --quick` 末行 `== FAIL: 0 ==`；本轮未改现有页面、未重启、未推远端。
 - 待用户确认：三屏方向、主屏密度、抽屉宽度、写作对话稿卡。确认后把菜单样稿和手机端样稿合并写进
   正式开发文档，再按页拆单进真实改造；这轮先覆盖智能写作核心三屏，其余知识 / 管理页沿用同一套抽屉和卡片规则。
@@ -850,73 +734,10 @@
 - 验证：Playwright 在 1440x900、1024x768、390x844 渲染截图（`shots/ui-v2/menu-*.png`），
   `console`/`pageerror` 0，三档均无横向溢出；数到 3 个分组 / 9 个入口；
   手机抽屉打开、遮罩关闭、关闭按钮、Esc 均实测通过。样稿地址
-  `/static/ui-v2/menu-sample.html`（本机浏览器用 NAS 的 8765 端口访问）。
+  `/static/ui-v2/menu-sample.html`（LAN: `http://<NAS_HOST>:8765/static/ui-v2/menu-sample.html`）。
 - 这次只新增独立样稿，改的是静态新文件，**现有页面一行未改、未重启、未跑全站巡检**；
   样稿通过后先写正式开发文档，再按单改真实菜单。
 - 待用户确认：配色/层级/图标/主入口是否可行；确认后再进入真实菜单改造。
-更新时间：**2026-12-18 14:25**（已发布 0.0.98；NAS 收工 `handoff-lead-20261218-1306`）　｜　写单原因：整点巡检发现 NAS 新提交（S-173 dsh_guard 自愈修复），合流发版
-
-## 2026-12-18 14:25 合入 NAS 0.0.98（S-173 dsh_guard 看门狗自愈）+ 发版
-
-**来源与合流**：NAS（KFNAS）`master` = `6fe75fec`（1 个提交，工作区干净 `NAS_DIRTY=0`，HEAD 有 `handoff-lead-20261218-1306`，NAS_ROUND_DONE=yes）。`kb_nas_fetch.sh` 取回到 `nas-import`，`git merge --no-ff` → 合并提交 `50c55cb2`；只有 `docs/HANDOFF.md` 顶部冲突（两边都在顶部加条目），保留双方条目并把 NAS 的 13:06 条目排在 0.0.97 条目之后、旧条目之前；`docs/ISSUES.md` 自动合并（NAS 追加 S-173，主线 Q-127/Q-127b 保留）。
-
-**本轮 NAS 改了什么**（`scripts/dsh_guard.sh` + ISSUES/HANDOFF，共 3 文件 36+/11-）：
-- 现象：2026-12-17 21:44 起 NAS 上 DSH Web 进程活着但 HTTP 不响应，`dsh_guard` 每 2 分钟探活、连续 458 轮失败未自愈；12-18 12:58 一次 sudo restart 后才恢复（13:00:02 探活恢复）。DSH 卡死本身未留错误日志（12-17 有两次 V8 fatal SIGSEGV 的 SIGSEGV），继续观察。
-- 根因：看门狗先跑无权限的 `systemctl restart`（`Interactive authentication required`），退回 `kill -TERM` 又被卡死进程无视；systemd `Restart=always` 只在主进程退出后生效。
-- 修法：`dsh_guard.sh` 改为 `sudo -n systemctl restart "$unit"`（NAS 12:57 实证 sudo 可用）；sudo 也失败时退回 TERM，等 10 秒仍活着补 `kill -KILL`。知识中枢 app 主程序界面/数据链路未改。
-
-**主线程步骤与证据**：
-- 版本 0.0.97 → **0.0.98**（`./scripts/kb_ver.sh`），CHANGELOG 0.0.98 写入上面内容。
-- 验证：`bash -n scripts/dsh_guard.sh` OK；`tools/pycheck.py` → OK：594 个文件，无语法错误、无未定义名字；`tests/test_cron_watch.py` → ALL PASS 17 项；`tests/test_audit_1212.py` 初跑失败（旧断言 + 测试没有假 sudo，且 macOS 无 flock 提前退出），修测试后第 6 节 7 项 ok、ALL PASS。
-- **测试修复（bfdb443a，仅测试、不改产品/版本）**：`tests/test_audit_1212.py` 增加假 `sudo`（去掉 `-n` 后 exec PATH 里的假 systemctl，避免调用真实 systemctl 重启宿主机服务）；macOS 无 `flock` 时放直通假 flock；断言改为 `[RESTART] sudo -n systemctl restart dsh-web` + `改发 TERM`。
-- 包：`dist/知识中枢-0.0.98-macOS.dmg`（32,803,220 字节 / 31M，payload 42MB）；`dist/kb-agent_0.0.98_all.fpk`（81,056,166 字节）。
-- 提交：`db1876ac`（0.0.98 版本/CHANGELOG）→ tag `v0.0.98`；测试修复 `bfdb443a`；两镜像 main 已到 `bfdb443a`（Gitee `sync-055:main` + `kb_gh_push.sh` 均 ✓；核对远端 main = 本地 HEAD）。
-- 发布：GitHub 发行版 `v0.0.98` id=487466813（2 附件 ✓ `KnowledgeHub-0.0.98-macOS.dmg`、`kb-agent_0.0.98_all.fpk`）；Gitee 发行版 id=1472483（2 附件 ✓）。
-- Gitee 1GB 附件配额再次撞顶：删了最旧可见的 v0.0.83、v0.0.85 的 4 个二进制附件（dmg/fpk，共 ~218MB）腾空间后重跑 `kb_release.py` 上传成功；下载页 `docs/下载.md` 已重生成（v0.0.98），历史表这两行会显示缺 Gitee 附件（GitHub 仍可下）。
-- 下载页：`kb_download_page.py --check` → ✓ 最新 0.0.98；`kb_release.py --check-docs` → ✓ 文档里没有陈旧下载链接；`kb_ver.sh --check` → ✓ 一致。
-
-**部署状态**：NAS 侧脚本在 13:06 已生效（12:57 sudo restart 成功、13:00:02 探活恢复，NAS `NAS_VERSION=0.0.93` 是它自己的主线副本，不受本次主线 0.0.98 影响）；主线代码/两镜像 main = `bfdb443a`，tag `v0.0.98` = `db1876ac`。本机 Mac 安装版仍在 0.0.97（本次未触发升级；它下次检查会看到 v0.0.98 可升）。
-
-**下一步**：继续观察 DSH 卡死（V8 SIGSEGV 无线索）；NAS 下次收工继续按巡检流程合流。
-
-## 2026-12-18 14:08 macOS 安装包版支持 Gitee 自动升级 + App 补图标（0.0.97，最终版）
-
-**用户报告**：Mac 上「知识中枢」的系统更新弹窗显示「当前运行 v0.0.86 / Gitee 最新发布 — / 当前不是 Git 源码安装（安装包/应用中心版请走对应更新渠道）」；且 Finder/Dock 里 App 是白板没有图标。用户问为什么不是最新、不是能从 Gitee 自动更新吗、标准 logo 呢。
-
-**根因**：
-1. 0.0.82 做的自动升级只支持 git 源码安装（`installation_info` 看 `.git`+Gitee 远端，执行器做 fast-forward）。DMG 安装器把 payload 铺到 `~/Library/Application Support/知识中枢`，没有 `.git`，被判 unsupported；之后从 0.0.86 起再没升过（最新 0.0.93）。不是网络问题。
-2. `mac/installer/build.sh` 与 `Installer.swift` 生成 App 时从未放 `.icns`、Info.plist 也没有 `CFBundleIconFile`；只有网页/PWA 有 `static/icon-512.png`。
-
-**修法（全部在 `970f01c` + 后续三个版本提交里）**：
-- `update_engine.py`：`installation_info` 对「无 `.git` 但有 `mac/kbctl`+`mac/env.mac.sh`+`mac/install.sh`」判 `mode=archive, supported=true`；新增 `_ls_remote_tags_any`（`git ls-remote --tags`，无 git 时走 Gitee 公开 tags API，分页）、`_http_get_text`、`_evaluate_archive`（最高 `vX.Y.Z` 标签 + 原始 `config.py`/`CHANGELOG.md` 校验，同版本按 `.kb-release.json` 的 commit 判补发）；`perform_check` 按 mode 分派；job 带 mode/remote_url/archive_url/raw_url。
-- `deploy/self_update.py`：`_run_archive(job)` 独立进程流程——curl 下载 `https://gitee.com/pcmsc/knowledge/repository/archive/<tag>.zip`（**必须 curl UA**，urllib 的 UA 会拿到“下载仓库”HTML 页面）→ 解压到临时目录（校验路径穿越；**跳过归档里的符号链接** `.cursorrules`/`CLAUDE.md`/`docs/shots`；zipfile 解压后按 shebang 补 755）→ `config.py` 版本==标签、不低于当前、拒绝已是同 commit → 临时目录 `tools/pycheck.py` + `import app`（依赖清单变化则跳过 import；独立临时数据目录）→ 备份旧程序文件（不改 `data/ sources/ logs/ exports/ shots/ runtime/ models/ venv/`）→ 覆盖程序文件并清理上一版清单里已删文件 → 写 `.kb-release.json` / `.kb-release-files.json` → `_refresh_launcher` 刷 `~/Applications/知识中枢.app` 的 Info.plist 版本号、`CFBundleIconFile=AppIcon` 并拷 `AppIcon.icns`（图标源 `mac/AppIcon.icns` 或 `mac/installer/AppIcon.icns` 都找）→ `mac/kbctl restart`（`_restart_cmd` 在 macOS 优先 kbctl；`_restart_env` 沿用 App 壳挑好的 `RAG_PORT`/`RAG_API_PORT`）→ `_verify` 核对版本+commit → 失败重试一次，仍失败 `_restore_program` 铺回旧程序、重启旧版、核对旧版。`_read_job` 允许 archive 首次升级无 from_commit。
-- `app.py`：`_read_git_commit()` 在 git 读不到时回退读 `.kb-release.json` 的 commit（/api/version 核对用）。
-- 图标：新增 `mac/installer/make_appicon.sh` 从 `static/icon-512.png` 生成并入库 `mac/installer/AppIcon.icns`（807278 字节，同一暖金图标）；`build.sh` 放进安装器 App 的 Resources、写 `CFBundleIconFile=AppIcon`、并复制进 payload `mac/AppIcon.icns`；`Installer.swift` 的 `writeLauncherFile` 创建 `Contents/Resources`、拷 `AppIcon.icns`、plist 写 `CFBundleIconFile=AppIcon`。
-- UI/文档：`static/kb-update.js` 的 unsupported 文案/标签改为“安装方式不支持”，说明支持 Gitee 源码安装与 macOS 安装包版；`docs/自动升级-设计.md` 新增 archive 一节、`docs/安装-macOS.md` 第六节、`mac/README.md`、`docs/ISSUES.md` Q-127/Q-127b 已修。
-
-**版本迭代（诚实记录：0.0.94/0.0.95/0.0.96 都是过渡版，已从两镜像删除发行版与 tag；main 历史保留提交，当前 tag 只有 v0.0.97 是新的）**：
-- `970f01c` 0.0.94 首版：提交后跑 `kb_release.py` 时**先建了发行版**，Gitee/GitHub 自动把 v0.0.94 tag 建在旧 main 头 `fad0e85` 上；随后本地打 tag 推 main 但远端 tag 已存在。处置：删除远端旧 tag（git push 删 Gitee；GitHub API PATCH force 到新提交）；Gitee API v5 无 git refs PATCH（404）。**教训：先 push main+tag，再跑 kb_release.py**。
-- 0.0.94 实机 0.0.86→0.0.94 在下载处失败：`Gitee 返回的不是 zip 归档（b"<!DOCTYPE html>..."）`——archive 地址对 urllib UA 回 HTML，对 curl UA 回 zip；改系统 `curl -fsSL -A curl/8.7.1` 落临时文件再读 → 0.0.95（`3ad0f07`）。
-- 0.0.95 实机在解压处失败：`版本归档不允许符号链接：knowledge-v0.0.95/.cursorrules`——Gitee 归档原样带仓库符号链接；改跳过链接条目（不按链接解压、不覆盖本机链接）→ 0.0.96（`df5b83b`）。
-- 0.0.96 实机 0.0.86→0.0.96 成功（14:03:46–14:04:01，pycheck 297→装后 1422 文件、import app rc=0、`kbctl restart` rc=0、/api/version=0.0.96 commit=df5b83b），但图标没补进去：`_refresh_launcher` 只找 payload 的 `mac/AppIcon.icns`，归档里只有 `mac/installer/AppIcon.icns`；改两处都找 + 新增 `LauncherRefreshTest` → 0.0.97（`bf27f67`）。
-- 0.0.94 发布占满 Gitee 1GB 附件配额导致 0.0.95 上传失败；每次删旧过渡版发行版腾位（Gitee DELETE /releases/<id>，GitHub DELETE release+tag，`git push gitee :refs/tags/vX`）。最终 0.0.97 两附件上传成功。
-
-**最终实机证据（本机 ~/Library/Application Support/知识中枢，数据/运行时未动）**：
-- 0.0.86→0.0.96 用 repo 的 `deploy/self_update.py --job`（安装版 venv python）实升成功：日志 `升级完成：0.0.96`，`/api/version` = 0.0.96 / `df5b83b...`，`/api/update/status` = `state=up_to_date, mode=archive, latest=v0.0.96`。
-- 0.0.96→0.0.97 走 **App 内 API 真实路径**：`POST /api/update/check` → `state=update_available, mode=archive, can_apply=true, latest=0.0.97`；`POST /api/update/apply {"confirm":true}` → operation `queued→fetching→checking→restarting→done`，14:07:13 `已升级到 0.0.97`，rollback_ok 为空错误；`/api/version` = 0.0.97 / `bf27f673c0a0...`。
-- 图标：用 repo 新版 `_refresh_launcher` 补 `~/Applications/知识中枢.app/Contents/Resources/AppIcon.icns`（807278 bytes）；`PlistBuddy` 读 `CFBundleShortVersionString=0.0.97`、`CFBundleIconFile=AppIcon`。
-- `open ~/Applications/知识中枢.app` 后进程在跑（壳 78825 / api 78865 / app 78894）；`/api/version` 0.0.97；`/api/update/status` = `state=up_to_date, mode=archive, current=latest=0.0.97, update_available=false`。
-- 面板行为：自动升级开关默认仍关（`settings.auto_apply=false`）；新版本会提示，点一下“立即升级”即装；要全自动可在面板勾选“自动升级”（10 分钟后无人处理自动装）。本次实机走的是手动 apply。
-
-**测试与构建证据**：
-- `./venv/bin/python tests/test_archive_update.py` → `Ran 6 tests ... OK`（含真实 zip 预检/换程序/重启验证/data&runtime 哨兵/坏归档不动旧代码/重启失败回滚/LauncherRefreshTest）
-- `./venv/bin/python tests/test_update_engine.py` → `Ran 9 tests ... OK`；`tests/test_self_update.py` → `Ran 3 tests ... OK`
-- `./venv/bin/python tools/pycheck.py` → `OK：594 个文件，无语法错误、无未定义名字`；`node --check static/kb-update.js` OK
-- 对真实安装目录(0.0.86) 预演 `perform_check`：`mode=archive, state=update_available, latest=0.0.93, can_apply=true`；对真实 v0.0.95 归档临时目录预检：跳过 3 个符号链接、pycheck 297 文件 OK、import app rc=0。
-- 包：`dist/知识中枢-0.0.97-macOS.dmg`（32,799,614 字节 / 约 31M，payload 42MB、安装器 1.8M）；`dist/kb-agent_0.0.97_all.fpk`（81,049,480 字节）。`./scripts/kb_ver.sh --check` ✓；`python3 scripts/kb_download_page.py --check` ✓；`python3 scripts/kb_release.py --check-docs` ✓；`./scripts/secret_scan.sh --rev HEAD` 阻断项 0。
-- 发布：commit `bf27f67`、tag `v0.0.97`；两镜像 main=bf27f67（Gitee `sync-055:main`、`kb_gh_push.sh`）；GitHub 发行版 id=487461196（2 附件 ✓）；Gitee 发行版 id=1472453（2 附件 ✓）；`docs/下载.md` 已更新随本条提交。
-
-**还需知道的边界**：archive 自升级只换 Python/静态/模板/脚本，不含编译好的 `mac/KBShell`（Gitee 源码归档里没有二进制）；以后若改了 `AppShell.swift`/安装器界面仍需重装 DMG。飞牛应用中心 fpk 仍不支持自升级（没有 `.git`、也没有 macOS `mac/` 目录）——Q-127 的 archive 支持只对 macOS 安装包版。
 
 ## 2026-12-18 13:06 DSH Web 卡死 15 小时：dsh_guard 无权重启已修（S-173）
 
@@ -929,16 +750,6 @@
   内核 0.3.0-rc.4（next 通道），registry latest 仍是 0.3.0-rc.3；当前启动日志无兼容性跳过。
 - 仍未定位：DSH 卡死没有错误日志；12-17 08:57/16:39 另有两次 V8 `unreachable code` SIGSEGV。继续观察。
 
-## 2026-12-17 10:05 合入 NAS 文档更正（S-172）：飞牛登录账号是 `kevin`，旧 `fnos` 属他人
-
-**来源与合流**：NAS（KFNAS）`master` = `9182ce07`（1 个提交，工作区干净，HEAD 有 `handoff-lead-20261217-0905`），经 `nas-import` 合入主线 `sync-055`，仅 `docs/HANDOFF.md` 顶部有冲突（两边都在顶部加条目），已保留双方内容。
-
-**本轮内容**：纯文档更正（`docs/ISSUES.md` + `docs/HANDOFF.md`），无代码/界面改动。旧 `fnos` 账号已转给他人、不再使用；飞牛 Web/桌面登录账号当前为 `kevin`（全小写，密码同系统密码），S-139 中的旧明文密码已移除；新增 S-172 记录登录验证证据。凭据/登录态只在 NAS 本机 `fnos-desktop/`，不进 git。
-
-**验证与发版判断**：按 `docs/NAS-更新巡检.md` 第 3 节，只改文档、不动软件，**不递增版本号、不打包、不发新发行版**；下载页与 0.0.93 发行版不变。`./venv/bin/python tools/pycheck.py`、`git diff --check`、`./scripts/secret_scan.sh --rev HEAD`（见提交后校验）通过；两镜像 `main` 已同步。
-
-**与主线既有内容的边界**：上一轮（v0.0.93）已发布的代码/版本/发版记录不动；`docs/下载.md` 未变。
-
 ## 2026-12-17 09:05 飞牛登录账号更正并验证：当前 `kevin`，旧 `fnos` 属他人（S-172）
 
 - 用户指出旧 `fnos` 账号是别人的、已经转走；此前 S-139 记错。当前飞牛 Web 登录账号是
@@ -949,47 +760,6 @@
 - 凭据与登录态只放本机 `/vol2/@appdata/trim.knowledgehub/fnos-desktop/`（`credentials.json` /
   `storage.json`，文件 600），不进 git；S-139 的旧 `fnos` 明文密码已移除，不再使用。
 - 下一步：基于该登录态做飞牛桌面自动化脚本/技能；旧 `fnos` 账号一律不用。详见 ISSUES S-172。
-
-更新时间：**2026-12-16 23:35**（已发布 0.0.93，Gitee/GitHub 附件齐全）　｜　写单原因：整点巡检发现 NAS 已收工（`handoff-lead-20261216-2237`）；23:33 清理 Gitee 旧附件并补传 0.0.93
-
-## 2026-12-16 23:20 合入 NAS 0.0.93（白天不编译）+ 发版；Gitee 附件上传撞配额
-
-**来源与合流**：NAS（KFNAS）`master` = `2420a14b`（9 个提交，工作区干净，HEAD 有
-`handoff-lead-20261216-2237`），经 `nas-import` 合入主线 `sync-055`（合并提交 `d44dbd2`），
-无冲突。NAS 先把 Gitee v0.0.92 合并回自己的 master（`1017cfdd`），所以这轮合起来很干净。
-版本 0.0.92 → **0.0.93**（NAS 已改好并写了 CHANGELOG，公开序列不与 0.0.92 撞号）。
-
-**这一版改了什么**（NAS 提交 `6bd95e26`）：
-- **白天停止文档编译**：`night_run.sh` 的 `DAY_COMPILE` 默认改为 0；窗口外（默认 18:00–08:30 之外）
-  提前退出，连 `compact_db` 也不做，新文档留到夜间窗口再进图谱；`KB_DAY_COMPILE=1` 可临时恢复。
-  设置页文案、`doctor.py`、设计文档同步改为「窗口内全速，窗口外不编译」。
-- 其余为 NAS 硬件记录/台账（`docs/ISSUES.md` S-165~S-171）、自动快照与交接文档，无代码改动；
-  S-171 记录 WorkBuddy 5.12.3 为个人重打包、来源/日期未核验，未安装。
-
-**本机验证**：
-- `./venv/bin/python tools/pycheck.py` → `OK：592 个文件，无语法错误、无未定义名字`；
-- `./venv/bin/python tests/test_disk_health.py` → `7 通过 / 0 失败`；
-- `./venv/bin/python -m unittest tests.test_nebula_recent tests.test_update_engine tests.test_self_update` → `Ran 14 tests … OK`；
-- `node --check static/universe/universe.js`、`bash -n night_run.sh` 通过；
-- `./venv/bin/python tools/ui/audit.py --pages settings` → 末行 `== FAIL: 0 ==`；
-- 说明：`tools/ui/audit.py --quick` 在本机空库环境里 `nexus` 三视图仍报 6 项 FAIL（首页只画 1~3 张卡、
-  星链挂横幅、详细页没打开），本轮未改 `nexus`，属本机没有真实知识数据的既有现象；
-  NAS 22:37 在真实数据上同一检查末行为 `== FAIL: 0 ==`（记在 `2420a14b`）。
-- 本机 8765 已用新代码重启：`/api/version` → `0.0.93 / d44dbd2`。
-
-**发版证据**：
-- 包：`dist/kb-agent_0.0.93_all.fpk`（77M）、`dist/知识中枢-0.0.93-macOS.dmg`（29M）。
-- 提交：`d44dbd2`（合并 + 版本 0.0.93 + CHANGELOG）→ tag `v0.0.93`；发版记录 `933d90a`，两镜像 main 都已跟上（以 `git log -1` 为准）。
-- **收尾发现并修复**：`secret_scan` 在 `docs/ISSUES.md` 发现一处内网地址（同段 3 次），已替换为 `<NAS_IP>` 并提交，HEAD 扫描阻断项恢复 0。该地址仍存在于已推送的本轮历史提交（NAS `b604dd90`、合并 `d44dbd2`）中，本机未重写历史；若要彻底从公开历史清除，需要重写并强推两个镜像（未做，待定）。
-- GitHub 发行版 id=`485002077`，2 个附件已传 ✓。
-- **Gitee 发行版 id=`1464239` 已补传两个附件**：首次上传撞「仓库附件配额 1 GB」后，
-  23:33 删除最旧的 5 个附件腾空间（v0.0.52/0.0.57 的 dmg、v0.0.58 的 fpk、v0.0.59 的 fpk+dmg，
-  共约 203 MB）后，`python3 scripts/kb_release.py --site gitee` 两个附件均上传成功
-  （dmg 30.3 MB、fpk 80.2 MB）；Gitee 当前 18 个附件共 907.1 MiB，低于 1 GB 配额。
-  代价：v0.0.58 及更早的 Gitee 附件已删除（v0.0.59 及以后仍可从 GitHub 发行版下载），
-  v0.0.58 原先也只有 Gitee 附件，故历史表这两行现在显示「—」。下载页已重生成，
-  最新 0.0.93 的 Gitee 栏是直链，`kb_download_page.py --check` 通过。
-- NAS 侧：按巡检规矩不登录修改；NAS 当前版本 0.0.93。
 
 ## 2026-12-16 22:38 WorkBuddy 5.12.3 升级包：非官方，未安装（S-171）
 
