@@ -1,0 +1,33 @@
+{
+  "source": "production API /api/chat/stream (retrieval=true)",
+  "session_id": "e4054a36-31a0-4111-a580-d1328a0a4217",
+  "session_title": "S-377 知识库检索验收（2026-12-20，可删）",
+  "case_id": "69b882ae86d84bb6a9c723a3a745ecdd",
+  "libs_used": [
+    "用户提供资料",
+    "内部私有库"
+  ],
+  "provided_materials": 1,
+  "internal_materials": 16,
+  "total_materials": 17,
+  "retrieval_error": "",
+  "doc_title": "安全环保部关于2026年冬季安全生产培训的通知",
+  "doc_style": "gongwen",
+  "format_audit": {
+    "pass": true,
+    "issues": []
+  },
+  "final_pass": true,
+  "final_all_pass": true,
+  "final_warns": [
+    "参训人员条限定范围",
+    "时限与口径一致性",
+    "会场纪律条可照办性",
+    "章节标记【小节】"
+  ],
+  "final_fails": [],
+  "format_audit_recheck": {
+    "pass": true,
+    "issues": []
+  }
+}
