@@ -57,6 +57,34 @@ def _utcnow():
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
+def _message_chain_fallback_text(chain) -> str:
+    """Plain text for a message whose only content is an image, file or voice.
+
+    The platform MessageContext carries only Plain text. Attachment-only messages
+    therefore reach a workflow with an empty ``trigger.text`` and cannot ask an
+    Agent. Keep the media labels for routing/Agent input; the actual media stays
+    in the event envelope attachments.
+    """
+    parts: list[str] = []
+    labels = {'Image': '[图片]', 'Voice': '[语音]', 'Face': '[表情]', 'Video': '[视频]'}
+    for part in chain or []:
+        if not isinstance(part, dict):
+            continue
+        kind = str(part.get('type') or '')
+        if kind in ('Plain', 'text'):
+            parts.append(str(part.get('text') or ''))
+        elif kind == 'File':
+            name = str(part.get('name') or '').strip()
+            parts.append(f'[文件: {name}]' if name else '[文件]')
+        elif kind == 'Unknown':
+            parts.append(str(part.get('text') or '[未知消息]'))
+        elif kind in labels:
+            parts.append(labels[kind])
+        elif kind:
+            parts.append(f'[{kind}]')
+    return ''.join(parts).strip()
+
+
 def _notify_inflight(workspace):
     try:
         from ....utils.inflight import inflight_hub
@@ -886,6 +914,8 @@ class WorkflowService:
             message['voice'] = next(
                 (part['url'] for part in chain if part.get('type') == 'Voice' and part.get('url')), None
             )
+            if not str(message.get('text') or '').strip():
+                message['text'] = _message_chain_fallback_text(chain) or message['text']
         model = persistence_workflow.WorkflowExecution
         db = self.ap.persistence_mgr.execute_async
         await db(
