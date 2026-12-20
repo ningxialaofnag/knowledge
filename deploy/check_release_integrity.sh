@@ -47,7 +47,10 @@ case "$MODE" in
     need mac/kbctl
     grep -q 'start_agent' "$ROOT/mac/kbctl" 2>/dev/null \
         || { echo "[integrity] macOS 启动器没有拉起新智能体" >&2; fail=1; }
-    grep -q 'kb-next/gateway/kb_gateway.py' "$ROOT/mac/kbctl" 2>/dev/null \
+    # kbctl 通过 AGENT_ROOT（默认 $ROOT/kb-next）拼网关路径，源码里是
+    # "$AGENT_ROOT/gateway/kb_gateway.py"；检查实际引用并另核 AGENT_ROOT 默认值。
+    grep -q 'gateway/kb_gateway.py' "$ROOT/mac/kbctl" 2>/dev/null \
+        && grep -q 'AGENT_ROOT="\${KB_AGENT_ROOT:-\$ROOT/kb-next}"' "$ROOT/mac/kbctl" 2>/dev/null \
         || { echo "[integrity] macOS 启动器没有拉起混合网关" >&2; fail=1; }
     ;;
   source)
