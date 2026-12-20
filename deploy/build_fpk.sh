@@ -72,11 +72,12 @@ chmod +x "$BUILD/stage/cmd/"*
 # （AUDIT/TASK/PHASE 报告、交接说明、原始会话存档），也不带本机部署产物。
 echo "[build] 复制程序文件"
 rsync -a --delete \
-    --exclude='.git' --exclude='venv' --exclude='data' --exclude='logs' \
+    --exclude='.git' --exclude='venv' --exclude='/data' --exclude='/logs' \
     --exclude='.venv' --exclude='kb-next/docs' --exclude='kb-next/tests' \
-    --exclude='sources' --exclude='inbox' --exclude='backups' --exclude='exports' \
-    --exclude='shots' --exclude='attic' --exclude='run' --exclude='wiki' \
-    --exclude='models' --exclude='dist' --exclude='__pycache__' --exclude='*.pyc' \
+    --exclude='/sources' --exclude='/inbox' --exclude='/backups' --exclude='/exports' \
+    --exclude='/shots' --exclude='/attic' --exclude='/run' --exclude='/wiki' \
+    --exclude='/models' --exclude='/dist' --exclude='/runtime' \
+    --exclude='__pycache__' --exclude='*.pyc' \
     --exclude='*.bak.*' --exclude='.env' --exclude='.build' \
     --exclude='deploy/fpk' --exclude='deploy/.build' \
     --exclude='_nas-deploy' --exclude='_case-collisions' --exclude='.dsh-wiki-rag' \
