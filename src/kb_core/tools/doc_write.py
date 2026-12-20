@@ -81,7 +81,8 @@ def build_document(title: str, sections: list, *, subtitle: str = '',
                    author: str = '', date_text: str = '', doc_no: str = '',
                    style: str | None = None, toc: bool = True,
                    cover: bool = True, header_text: str = '',
-                   page_numbers: bool = True, lead: str = '') -> tuple[str, int]:
+                   page_numbers: bool = True, lead: str = '',
+                   recipient: str = '') -> tuple[str, int]:
     """真正的构建逻辑，改稿/模板/长文档都复用它。返回 (文本摘要, 章节数)。"""
     secs = _normalize_sections(sections)
     if not secs and not lead:
@@ -104,8 +105,11 @@ def build_document(title: str, sections: list, *, subtitle: str = '',
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.space_after = Pt(14)
         set_run_font(p.add_run(title.strip()), b.cfg['font_cover'],
-                     b.cfg['size_h1'] + 8, bold=True)
+                     b.cfg.get('size_title') or b.cfg['size_h1'] + 8,
+                     bold=b.cfg.get('title_bold', True))
 
+    if recipient and recipient.strip():
+        b.recipient(recipient.strip())
     if lead and lead.strip():
         b.para(lead.strip())
 
@@ -227,6 +231,7 @@ def save_document(builder, title: str, filename: str = '') -> str:
             'author': {'type': 'string', 'description': '落款单位/作者', 'default': ''},
             'date_text': {'type': 'string', 'description': '成文日期，如 2026年12月5日', 'default': ''},
             'doc_no': {'type': 'string', 'description': '文号，如 X办发〔2026〕12号', 'default': ''},
+            'recipient': {'type': 'string', 'description': '主送机关（公文标题下顶格），如「各生产单位：」', 'default': ''},
             'style': {'type': 'string', 'description': '版式：default/gongwen/bid', 'default': 'default'},
             'toc': {'type': 'boolean', 'description': '是否生成目录，默认 true', 'default': True},
             'cover': {'type': 'boolean', 'description': '是否生成封面，默认 true', 'default': True},
@@ -240,7 +245,7 @@ def save_document(builder, title: str, filename: str = '') -> str:
 def doc_write(title: str, sections: list, subtitle: str = '', author: str = '',
               date_text: str = '', doc_no: str = '', style: str = 'default',
               toc: bool = True, cover: bool = True, header_text: str = '',
-              filename: str = '') -> str:
+              filename: str = '', recipient: str = '') -> str:
     if not title or not str(title).strip():
         raise ToolError('缺少文档标题')
     if not isinstance(sections, list) or not sections:
@@ -258,7 +263,7 @@ def doc_write(title: str, sections: list, subtitle: str = '', author: str = '',
     builder, written = build_document(
         str(title).strip(), sections, subtitle=subtitle, author=author,
         date_text=date_text, doc_no=doc_no, style=style, toc=toc,
-        cover=cover, header_text=header_text)
+        cover=cover, header_text=header_text, recipient=recipient)
     out = save_document(builder, title, filename)
     size_kb = os.path.getsize(out) / 1024
     heads = sum(1 for s in _normalize_sections(sections) if s['heading'])

@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
@@ -22,6 +23,108 @@ from kb_core import config
 RUN_ROOT = os.path.join(config.KB_DATA_ROOT, 'writing_v2', 'runs')
 OUT_ROOT = os.path.join(config.KB_OUTPUT_ROOT, 'writing_v2')
 FIELDS = ['原文片段', '规范原文', '不符合点', '修改建议', '来源库']
+
+# 正式公文走 gongwen 版式；其它文种继续用通用版式。
+_GONGWEN_STYLE_GENRES = {'通知', '通报', '请示', '批复', '函', '意见', '会议纪要',
+                         '纪要', '决议', '决定', '公告', '通告', '议案', '报告'}
+_GENERIC_GENRES = {'', '其他', '文稿', '通用', '未知', '未定'}
+_DATE_LINE_RE = re.compile(r'^\d{4}年\d{1,2}月\d{1,2}日$')
+_RECIPIENT_MARKERS = ('各', '单位', '部门', '公司', '局', '委', '办', '中心', '学校',
+                      '学院', '集团', '处', '科', '室', '政府', '党委', '党支部', '总支', '所')
+
+
+def _doc_style(spec: dict) -> str:
+    genre = str((spec or {}).get('genre') or '').strip()
+    return 'gongwen' if genre in _GONGWEN_STYLE_GENRES else 'default'
+
+
+def _looks_like_title(text: str, genre: str) -> bool:
+    s = str(text or '').strip().strip('《》 ')
+    if not (4 <= len(s) <= 80):
+        return False
+    if s.endswith(('：', ':', '。', '；', ';', '！', '!', '？', '?')):
+        return False
+    if re.match(r'^(?:[一二三四五六七八九十]+、|（[一二三四五六七八九十]+）|\d+[.、])', s):
+        return False
+    if '关于' not in s:
+        return False
+    g = str(genre or '').strip()
+    return not g or g in _GENERIC_GENRES or g in s
+
+
+def _reconcile_title(title: str, sections: list, genre: str) -> tuple[str, list]:
+    """以正文首行里的正式标题为准，并从正文里去掉重复的标题行。"""
+    title = str(title or '').strip()
+    for sec in sections or []:
+        if sec.get('heading'):
+            break
+        paras = list(sec.get('paragraphs') or [])
+        idx = next((i for i, p in enumerate(paras) if str(p or '').strip()), None)
+        if idx is None:
+            continue
+        raw = str(paras[idx]).strip()
+        cand = raw.strip('《》 ')
+        if not cand:
+            break
+        if not (cand == title or (title and (cand.endswith(title) or title.endswith(cand)))
+                or _looks_like_title(cand, genre)):
+            break
+        # 谁包含谁就留更完整的那个：正文的“机关+关于……的通知”优先，
+        # 任务原话里的“关于……的通知”不覆盖它。
+        if title and (title == cand or title.endswith(cand)) and not cand.endswith(title):
+            new_title = title
+        else:
+            new_title = cand
+        paras.pop(idx)
+        sec['paragraphs'] = paras
+        return (new_title or title or '文稿'), sections
+    return title, sections
+
+
+def _take_recipient(sections: list) -> tuple[str, list]:
+    """取标题后首行末尾带冒号的主送机关（“各生产单位：”），顶格排。"""
+    for sec in sections or []:
+        if sec.get('heading'):
+            break
+        paras = list(sec.get('paragraphs') or [])
+        idx = next((i for i, p in enumerate(paras) if str(p or '').strip()), None)
+        if idx is None:
+            continue
+        cand = str(paras[idx]).strip()
+        if not (cand.endswith(('：', ':')) and 2 <= len(cand) <= 30):
+            return '', sections
+        if any(x in cand for x in ('如下', '现将', '特此', '通知如下')):
+            return '', sections
+        if '，' in cand or ',' in cand or not any(x in cand for x in _RECIPIENT_MARKERS):
+            return '', sections
+        paras.pop(idx)
+        sec['paragraphs'] = paras
+        return cand, sections
+    return '', sections
+
+
+def _take_signoff(sections: list) -> tuple[str, str, list]:
+    """取文末“落款单位 + 成文日期”两行，改由版式右对齐，避免正文缩进。"""
+    tail = []
+    for si, sec in enumerate(sections or []):
+        for pi, para in enumerate(sec.get('paragraphs') or []):
+            txt = str(para or '').strip()
+            if txt:
+                tail.append((si, pi, txt))
+    if len(tail) < 2:
+        return '', '', sections
+    (si_date, pi_date, date_text), (si_unit, pi_unit, unit) = tail[-1], tail[-2]
+    if not _DATE_LINE_RE.match(date_text):
+        return '', '', sections
+    if not (2 <= len(unit) <= 40):
+        return '', '', sections
+    if any(x in unit for x in ('。', '；', ';', '，', ',', '：', ':', '！', '!', '？', '?')):
+        return '', '', sections
+    for si, pi in sorted(((si_date, pi_date), (si_unit, pi_unit)), reverse=True):
+        paras = list(sections[si].get('paragraphs') or [])
+        paras.pop(pi)
+        sections[si]['paragraphs'] = paras
+    return unit, date_text, sections
 
 
 def _safe(name: str, fallback: str = '文稿') -> str:
@@ -178,12 +281,14 @@ def _into(path: str, out_dir: str, want_name: str) -> str:
         return path
 
 
-def _docx(spec, sections, title, out_dir) -> str:
+def _docx(spec, sections, title, out_dir, *, style='default',
+          recipient='', author='', date_text='') -> str:
     try:
         from kb_core.tools.doc_write import doc_write
         out = doc_write(title=title, sections=sections or [{'heading': '',
                                                             'paragraphs': ['（无内容）']}],
-                        author='', toc=False, cover=False,
+                        author=author, date_text=date_text,
+                        recipient=recipient, style=style, toc=False, cover=False,
                         filename=_safe(title) + '_定稿.docx')
         # doc_write 返回的是一段中文摘要（「已生成 Word 文档：/path/…docx」），
         # 不是路径本身——上个版本直接把它当路径返回，测试里 os.path.exists 直接挂。
@@ -203,6 +308,88 @@ def _docx(spec, sections, title, out_dir) -> str:
                 for para in s.get('paragraphs') or []:
                     f.write(para + '\n\n')
         return p
+
+
+def _format_audit(path: str, title: str = '', recipient: str = '',
+                  author: str = '', date_text: str = '') -> dict:
+    """生成后自动核对公文 DOCX 版式，避免“正文看着对、Word 排版不对”。"""
+    if not path or not os.path.exists(path) or not path.endswith('.docx'):
+        return {'pass': False, 'issues': ['未找到可检查的 Word 文件']}
+    try:
+        from docx import Document
+        from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
+        doc = Document(path)
+    except Exception as exc:  # noqa: BLE001
+        return {'pass': False, 'issues': ['打开 Word 失败：%s' % exc]}
+    issues: list[str] = []
+    sec = doc.sections[0] if doc.sections else None
+    if sec:
+        got = (sec.top_margin.cm, sec.bottom_margin.cm, sec.left_margin.cm, sec.right_margin.cm)
+        want = (3.7, 3.5, 2.8, 2.6)
+        for name, actual, expected in zip(('上', '下', '左', '右'), got, want):
+            if abs(actual - expected) > 0.06:
+                issues.append('%s边距 %.2fcm，应为 %.1fcm' % (name, actual, expected))
+    paras = [p for p in doc.paragraphs if p.text.strip()]
+    if not paras:
+        issues.append('Word 正文为空')
+    if title:
+        hits = [p for p in paras if p.text.strip() == title]
+        if not hits:
+            issues.append('标题缺失或与交付记录不一致')
+        elif len(hits) > 1:
+            issues.append('标题在正文中出现 %d 次（重复）' % len(hits))
+        if paras and paras[0].text.strip() != title:
+            issues.append('标题不在正文首段')
+    if title and paras:
+        title_para = paras[0]
+        if title_para.alignment != WD_ALIGN_PARAGRAPH.CENTER:
+            issues.append('标题未居中')
+        runs = [r for r in title_para.runs if str(r.text or '').strip()]
+        if not runs:
+            issues.append('标题没有文字段')
+        else:
+            r = runs[0]
+            if r.font.name != '方正小标宋简体':
+                issues.append('标题字体不是方正小标宋简体')
+            if not r.font.size or abs(r.font.size.pt - 22) > 0.1:
+                issues.append('标题不是 2 号（22pt）')
+            if r.bold:
+                issues.append('标题不应加粗')
+    signoff = {x for x in (author, date_text) if x}
+    for i, p in enumerate(paras):
+        if i == 0:
+            continue
+        text = p.text.strip()
+        runs = [r for r in p.runs if str(r.text or '').strip()]
+        if not runs:
+            continue
+        font = runs[0].font.name
+        size = runs[0].font.size.pt if runs[0].font.size else None
+        if p.style.name.startswith('Heading'):
+            if font != '黑体' or size is None or abs(size - 16) > 0.1:
+                issues.append('章节标题字体/字号不符：%s' % text[:20])
+            continue
+        if recipient and text == recipient:
+            indent = p.paragraph_format.first_line_indent
+            if indent is not None and indent.pt > 0.05:
+                issues.append('主送机关未顶格：%s' % text[:20])
+            if p.alignment not in (WD_ALIGN_PARAGRAPH.LEFT, None):
+                issues.append('主送机关未左对齐')
+        elif text in signoff:
+            if p.alignment != WD_ALIGN_PARAGRAPH.RIGHT:
+                issues.append('落款/成文日期未右对齐：%s' % text[:20])
+        else:
+            indent = p.paragraph_format.first_line_indent
+            if indent is not None and indent.pt > 0.05 and abs(indent.pt - 32) > 0.5:
+                issues.append('正文首行缩进不是 2 字：%s' % text[:20])
+            pf = p.paragraph_format
+            if (pf.line_spacing_rule != WD_LINE_SPACING.EXACTLY
+                    or pf.line_spacing is None
+                    or abs(pf.line_spacing.pt - 28) > 0.5):
+                issues.append('正文行距不是固定 28 磅：%s' % text[:20])
+        if font != '仿宋_GB2312' or size is None or abs(size - 16) > 0.1:
+            issues.append('正文字体/字号不符（应为仿宋_GB2312 三号）：%s' % text[:20])
+    return {'pass': not issues, 'issues': issues}
 
 
 def _xlsx(audit_result, out_dir) -> str:
@@ -230,7 +417,8 @@ def _xlsx(audit_result, out_dir) -> str:
         return p
 
 
-def _pending_md(spec, draft_res, audit_result, revise_res, materials, out_dir) -> str:
+def _pending_md(spec, draft_res, audit_result, revise_res, materials, out_dir,
+                format_audit=None) -> str:
     lines = ['# 待人工确认疑点清单', '',
              '- 任务：%s' % (spec.get('task_text') or ''),
              '- 类型：%s ｜ 体裁：%s' % (spec.get('task_type'), spec.get('genre')),
@@ -261,6 +449,16 @@ def _pending_md(spec, draft_res, audit_result, revise_res, materials, out_dir) -
         n += 1
         lines.append('%d. **漏写章节已补占位**：%s（内容待补）'
                      % (n, '、'.join(draft_res['missing_sections'])))
+    if format_audit is not None:
+        fmt_issues = list(format_audit.get('issues') or [])
+        if fmt_issues:
+            n += 1
+            lines.append('%d. **公文版式自动校验未通过**（%d 项）'
+                         % (n, len(fmt_issues)))
+            for issue in fmt_issues[:12]:
+                lines.append('   - %s' % issue)
+        else:
+            lines.append('- 公文版式自动校验：通过')
     if not n:
         lines.append('本轮未发现需要人工确认的疑点（仍建议通读一遍）。')
     p = os.path.join(out_dir, '待人工确认疑点清单.md')
@@ -345,14 +543,28 @@ def pack(run_id: str, spec: dict, route_res: dict, draft_res: dict,
         from kb_core.writing.draft import _parse_sections
         sections = _parse_sections(revise_res['text'])
 
-    docx_path = _docx(spec, sections, title, out_dir)
+    sections = copy.deepcopy(sections)
+    style = _doc_style(spec)
+    title, sections = _reconcile_title(title, sections, str((spec or {}).get('genre') or ''))
+    recipient, author, date_text = '', '', ''
+    if style == 'gongwen':
+        recipient, sections = _take_recipient(sections)
+        author, date_text, sections = _take_signoff(sections)
+
+    docx_path = _docx(spec, sections, title, out_dir, style=style,
+                      recipient=recipient, author=author, date_text=date_text)
+    format_audit = (_format_audit(docx_path, title, recipient, author, date_text)
+                    if style == 'gongwen' else None)
     audit_xlsx = _xlsx(audit_result, out_dir)
-    pending_md = _pending_md(spec, draft_res, audit_result, revise_res, materials, out_dir)
+    pending_md = _pending_md(spec, draft_res, audit_result, revise_res, materials, out_dir,
+                             format_audit=format_audit)
     materials_md = _materials_md(materials, route_res, out_dir, spec)
 
     record = {
         'run_id': run_id, 'created': time.strftime('%Y-%m-%d %H:%M:%S'),
-        'title': title, 'spec': spec,
+        'title': title, 'doc_style': style, 'doc_recipient': recipient,
+        'doc_author': author, 'doc_date': date_text, 'spec': spec,
+        'format_audit': format_audit,
         'outputs': {'docx': docx_path, 'audit_xlsx': audit_xlsx,
                     'pending_md': pending_md, 'materials_md': materials_md,
                     'dir': os.path.abspath(out_dir)},

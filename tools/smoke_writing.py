@@ -277,6 +277,7 @@ async def run_once(args, say) -> dict:
         ]
 
         case = _latest_case(ap)
+        pack_record = case.get('pack_record') or {}
         result['case'] = {
             'case_id': case.get('case_id'),
             'status': case.get('status'),
@@ -287,6 +288,12 @@ async def run_once(args, say) -> dict:
             'skill_injection': case.get('skill_injection') or {},
             'final': (case.get('finals') or {}).get(str(case.get('round') or 1)) or {},
             'deliverables': case.get('deliverables') or {},
+            'doc_title': pack_record.get('title'),
+            'doc_style': pack_record.get('doc_style'),
+            'doc_recipient': pack_record.get('doc_recipient'),
+            'doc_author': pack_record.get('doc_author'),
+            'doc_date': pack_record.get('doc_date'),
+            'format_audit': pack_record.get('format_audit'),
         }
         result['deliverable_names'] = [
             item.get('name') for item in (case.get('deliverables') or {}).values() if isinstance(item, dict)
@@ -362,6 +369,11 @@ async def run_once(args, say) -> dict:
                     'deliverable_history': any('修订历史' in name for name in result['deliverable_names']),
                     'summary_not_failed': '通过' in result.get('final_text', '')
                     and '未通过' not in result.get('final_text', ''),
+                    'docx_gongwen_style': result['case'].get('doc_style') == 'gongwen',
+                    'docx_format_audit': (result['case'].get('format_audit') or {}).get('pass') is True,
+                    'docx_formal_title': bool(result['case'].get('doc_recipient'))
+                    and bool(result['case'].get('doc_author'))
+                    and bool(result['case'].get('doc_date')),
                 }
             )
         else:

@@ -47,6 +47,8 @@ PRESETS = {
         'font_body': '仿宋_GB2312',
         'font_heading': '黑体',
         'font_cover': '方正小标宋简体',
+        'size_title': 22,          # 标题 2 号小标宋
+        'title_bold': False,
         'size_body': 16,          # 三号
         'size_h1': 16, 'size_h2': 16, 'size_h3': 16,
         'line_spacing': 1.0,
@@ -439,9 +441,9 @@ class DocBuilder:
         r = p.add_run(t)
         size = {1: self.cfg['size_h1'], 2: self.cfg['size_h2'],
                 3: self.cfg['size_h3']}.get(level, self.cfg['size_body'] + 1)
-        # 公文一级标题居中、其余左对齐
+        # 公文一级标题顶格（黑体 3 号），不居中；其余级别左对齐。
         if self.cfg.get('font_body', '').startswith('仿宋'):
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER if level == 1 else WD_ALIGN_PARAGRAPH.LEFT
+            p.alignment = WD_ALIGN_PARAGRAPH.LEFT
         set_run_font(r, self.cfg['font_heading'], size, bold=True)
         _set_outline_level(p, level)
         self._heading_texts.append((level, t))
@@ -462,6 +464,25 @@ class DocBuilder:
             rb = p.add_run(bold_prefix)
             set_run_font(rb, self.cfg['font_body'], self.cfg['size_body'], bold=True)
         r = p.add_run(text)
+        set_run_font(r, self.cfg['font_body'], self.cfg['size_body'])
+        return p
+
+    def recipient(self, text: str):
+        """公文主送机关：顶格、无首行缩进。"""
+        t = (text or '').strip()
+        if not t:
+            return None
+        p = self.doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        pf = p.paragraph_format
+        pf.first_line_indent = Pt(0)
+        pf.space_after = Pt(6)
+        if self.cfg.get('line_exact_pt'):
+            pf.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+            pf.line_spacing = Pt(self.cfg['line_exact_pt'])
+        else:
+            pf.line_spacing = self.cfg.get('line_spacing', 1.5)
+        r = p.add_run(t)
         set_run_font(r, self.cfg['font_body'], self.cfg['size_body'])
         return p
 
@@ -564,18 +585,19 @@ class DocBuilder:
                      color=RGBColor(0x59, 0x59, 0x59))
 
     def sign_off(self, unit: str = '', date_text: str = ''):
+        sign_size = self.cfg['size_body'] + (0 if self.cfg.get('line_exact_pt') else 0.5)
         if unit and unit.strip():
             p = self.doc.add_paragraph()
             p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             p.paragraph_format.space_before = Pt(24)
             r = p.add_run(unit.strip())
-            set_run_font(r, self.cfg['font_body'], self.cfg['size_body'] + 0.5)
+            set_run_font(r, self.cfg['font_body'], sign_size)
         if date_text and date_text.strip():
             p = self.doc.add_paragraph()
             p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             p.paragraph_format.space_before = Pt(4)
             r = p.add_run(date_text.strip())
-            set_run_font(r, self.cfg['font_body'], self.cfg['size_body'] + 0.5)
+            set_run_font(r, self.cfg['font_body'], sign_size)
 
     # -- 收尾 --------------------------------------------------------------
     def finish(self, header_text: str = '', page_numbers: bool = True):
