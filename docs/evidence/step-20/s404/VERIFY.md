@@ -22,6 +22,7 @@
 - 网关验证：`/agent-settings?embed=1&only=agent`、`/static/ui-v2/settings-agent.js`、`/api/product/settings/schema`、`/writing`、`/api/chat/models`、`/api/conversations?source=dsh` 全部 200。
 - 服务：`kb-next`、`kb-next-gw`、`kb-app-legacy`、`kb-api` 全 active；App Center `running`；新智能体微信渠道 `running`。
 - 旧对话记录：DSH 来源 6274 条，2026-12-20 191 条；与恢复前后同源，未删改。
+- 版本：旧站已发布 **0.0.110**，`kb_ver.sh --check` 显示 config.py/CHANGELOG 一致；重启后 `/api/about` 返回 `0.0.110`。未打 fpk、未推镜像。
 - 截图：`desktop-agent-model.png`、`mobile-agent-model.png`。渠道截图含真实微信账号/发送者 ID，未放入仓库。
 
 ## 边界
