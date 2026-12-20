@@ -1,5 +1,32 @@
 # 知识中枢 · 交接单（HANDOFF）
 
+更新时间：**2026-12-21 04:22**（已发布 **0.0.111**，发版完整性修复完成；公开两站只有 v0.0.111，旧发行包按政策清理，Git 历史与标签保留）　｜　写单原因：NAS 发版完整性修复收工，主线同步、验证、构建并发布新版本
+
+## 2026-12-21 04:22 公开发行 v0.0.111（发版完整性修复完成）
+
+- **来源与提交连续性**：NAS `rag-stack` 03:33 在 `master` 交接收工（`af0ec2c5`，标签 `handoff-lead-20261221-0330`，工作区干净；运行态四服务正常）。`kb_nas_fetch.sh` 取回到 `nas-import`；相对主线旧 HEAD `8a18519f` 带入 **127 个提交**（含以 subtree 合入的 kb-next 全历史），主线 `sync-055` 合并提交 `3c551676`（无冲突）。未改写、未压缩任一仓历史。
+- **版本**：根仓 `config.py` / CHANGELOG 与新智能体 `pyproject.toml` / `product/version.py` / `kb_core` / uv.lock 统一为 **0.0.111**；`v0.0.111` 标签指向打包源提交 `2ff611064ffebd05b028d58bfb260a10e130c529`。第二轮智能写作仍暂停，后续完成时才升 **0.0.112**。
+- **NAS 修复范围**：停止将 0.0.110 的单仓包当作完整交付；旧站、新智能体（8 角色+设置）、混合网关纳入同一发布树和同一启动器；FPK / macOS 安装器同时准备两套 venv 和依赖，统一启停与健康检查；增加发版完整性门禁；去除新智能体生产数据/输出路径的 NAS 硬编码。计划与证据见 `docs/发版完整性修复计划.md`、`docs/evidence/release-integrity/`。
+- **打包端新增收口（均在主线提交）**：
+  - `5675a651`：kb-next 回归适配 macOS（生产根用仓库相对路径、realpath、短 `/tmp` socket、自建数据根夹具；缺未入库 step-19 样例显式 skip 1 项）；根 `pycheck` 明确只扫旧站，kb-next 用自己的 `check.sh`。
+  - `ac4622f1`：修正 macOS 网关门禁误杀（按 kbctl 的 `AGENT_ROOT` 实际引用检查）；DMG 排除 `.venv`、`kb-next/docs`、`kb-next/tests`。
+  - `6e437379`：公开前脱敏——16 个文件里真实 NAS 内网 IP 改 RFC5737 文档保留地址，systemd 网关监听改 `0.0.0.0`，模板默认口令改占位符；`secret_scan` 收紧手机号边界、放过企微 URL 自身变量拼接，已用合成用例验证真手机号/真令牌仍阻断。
+  - `2ff61106`：两套打包脚本的 rsync 排除只作用于发布根目录（`/runtime` `/sources` `/data` `/run` 等），不再误删 `kb-next/sdk/src/langbot_plugin/runtime`、`pkg/platform/sources`、`cli/run`；门禁新增这些必查文件。
+- **验证**：
+  - 静态：`deploy/check_release_integrity.sh "$PWD" source` → OK；`./venv/bin/python tools/pycheck.py` → OK 616 文件；8 个打包/安装/扫描脚本 `bash -n` 全过；`kb_ver.sh --check` ✓；`secret_scan.sh --rev HEAD` → 阻断 0、提示 2（历史已接受的 /vol 路径与 trim.* 标识）。
+  - 新智能体：`kb-next/scripts/check.sh` → **762 passed + 56 passed + 1 skipped**，compileall/ruff/check_no_flask/check_no_cloud 全过；唯一跳过是未入库的 step-19 私有 docx 验收样例，不写成已回归。
+  - 门禁正反测：source/mac 完整夹具 rc=0；删 `routes_shell.py` 或 `main.py` 均 rc=1 且明确报缺件。
+  - **DMG 干净安装验收**：挂载最终 DMG，只取 `.app/Contents/Resources/payload` 到全新 `/tmp/kb-clean-0111b/app`；全新 `KB_RUNTIME_DIR` 下 `mac/install.sh --yes` rc=0（独立 Python 3.12.16、旧站 862M+新智能体 1.3G venv、ONNX 权重校验、两套依赖与编码器自检全过）。
+  - **DMG 干净启动验收**：隔离数据根/输出/端口 28766/28770/28771/28765 下 `mac/kbctl start` rc=0，旧 API、旧站、新智能体、混合网关全就绪；`/`、`/api/about`（version 0.0.111）、`/api/conversations?limit=1`、`/api/stats`、`/writing`、`/agent-settings?embed=1&only=agent`、`/api/chat/models` 全 **200**；真实浏览器逐节打开六个“智能写作”设置 iframe（6/6）全部加载且正文非空、无 console/pageerror、无 4xx/5xx；`/writing` 标题“知识中枢 · 智能写作”加载成功。`mac/kbctl stop` rc=0，四个端口全部释放。
+  - **FPK**：最终包解包核对含 `kb-next/sdk/src/langbot_plugin/runtime/__init__.py`、`bounded_executor.py`、`pkg/platform/sources/satori.yaml`、`sdk/src/langbot_plugin/cli/run/__init__.py`，载荷文件 2973，无 `.venv`、无 `kb-next/docs`；门禁 OK。**尚未在飞牛真机重新安装**（本轮按用户要求只读 NAS，不重启/不改生产）。
+- **构建产物（dist/，不进 git）**：
+  - `kb-agent_0.0.111_all.fpk`：**91,148,247 字节**（约 87 MB），SHA-256 `1c9fa1d3527b2a7e1686ad1804f556195cb79ff5ffe0513ae500db683c8690f3`；`./deploy/build_fpk.sh` rc=0。
+  - `知识中枢-0.0.111-macOS.dmg`：**62,638,043 字节**（约 60 MB），SHA-256 `4ba0945abfd8f3f22eae5efd46defa1a398f44814c5c8554906bd0a4f021016c`；`./mac/installer/build.sh` rc=0（ad-hoc 签名自检通过）。
+- **推送与发行**：`v0.0.111` 标签与分支已推 Gitee（`sync-055:main`、tag）和 GitHub（`kb_gh_push.sh`），推送时两站 `main` 均为 `2ff611064ffebd05b028d58bfb260a10e130c529`。`python3 scripts/kb_release.py` rc=0：GitHub 发行版 id=`490370481`（`KnowledgeHub-0.0.111-macOS.dmg` 62,638,043 + `kb-agent_0.0.111_all.fpk` 91,148,247；清理旧 v0.0.110 id=490281509）；Gitee 发行版 id=`1486242`（同名 DMG 62,638,043 + FPK 91,148,247；attach_files 核对一致；清理旧 v0.0.110 id=1486118）。两站发行版列表现只有 **v0.0.111**；Git 标签 `v0.0.110` 等仍保留（抽查 v0.0.105/v0.0.110/v0.0.111 两站可达）。
+- **下载验证**：两站四个公开附件 URL 均 HEAD **200**，`Content-Length` 与本地字节数一致（GitHub FPK 首次 HEAD 线路超时，重试后 200/91,148,247；DMG 200/62,638,043）；`kb_download_page.py --check` ✓（最新 0.0.111，两站各两包）；`kb_release.py --check-docs` ✓；`secret_scan --rev HEAD` ✓。`docs/下载.md` 由脚本重建，手工大小说明同步为 87MB/60MB。
+- **当前状态与后续**：0.0.111 公开发布完成；NAS 生产仍是原四服务混合入口（本轮不改动、不重启）；KB 第二轮智能写作优化继续暂停；新智能体独立仓仍仅作历史归档，后续以 `rag-stack/kb-next/` 发布树为准。旧 0.0.110 的安装包已按“只保留当前主线发行包”清理，Git 历史/标签与 CHANGELOG 仍在。旧数据、旧会话、旧知识库、微信渠道未改。
+- **本轮巡检**：完成后暂停 `schedule-7e86d042-7eee-40d1-a24a-6c2b1b071169`（NAS 巡检），不再按小时轮询。
+
 ## 2026-12-21 02:30 开始监视 NAS 后续修正；完成后迭代下一版
 
 - 用户指令：已通知 NAS 上的 DSH 继续清理、修正；本地每 1–2 小时只读检查，等它收工并确认运行正常后，立即同步、构建并发布在 0.0.110 基础上的下一版。要保证提交连续、历史可查，不遗漏本轮工作。
@@ -32,9 +59,9 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-21 03:30**（发版完整性修复中；目标版本 **0.0.111**；0.0.110 停发；生产仍为四服务混合入口，未重启、未切路径）　｜　写单原因：用户要求先把“安装包只带旧站、设置页 404”的完整性问题解决，再做后续优化
+更新时间：**2026-12-21 03:30（NAS 端历史交接：源码修复完成，待 Mac 打包端验证）**（目标版本 **0.0.111**；0.0.110 停发；生产仍为四服务混合入口，未重启、未切路径）　｜　写单原因：用户要求先把“安装包只带旧站、设置页 404”的完整性问题解决，再做后续优化
 
-## 2026-12-21 03:30 发版完整性修复（停发 0.0.110；版本 0.0.111；进行中）
+## 2026-12-21 03:30 发版完整性修复（NAS 端交接；最终发布状态见顶部 04:22）
 
 - **用户指令**：先把 0.0.110 的发布完整性问题解决，确保 Git、软件与系统完整，之后再继续智能写作第二轮优化。用户 2026-12-21 定：发版完整性修复完成的版本为 **0.0.111**（不是 0.0.110）；第二轮完善完成后升 **0.0.112**。当前第二轮已暂停，见 `docs/施工计划-智能写作第二轮完善.md`。
 - **问题**：旧站 `0.0.110` 的系统设置六节指向 `/agent-settings?embed=1&only=agent`，该路由只在 `kb-next`；旧 FPK/macOS 打包脚本只打旧仓，单独安装后六个设置节 404，新智能体缺失。生产 NAS 正常只是因为旧站、旧 API、新智能体、网关四个服务拼在一起。
