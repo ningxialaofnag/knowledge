@@ -18,6 +18,7 @@
 - 浏览器逐节验证六个内嵌页：6/6 加载成功，iframe 内为对应 `set-panel.on`，新壳导航/顶栏/设置标签均为 `display:none`，页面与 iframe 控制台 0 error。见 `frames-check.log`。
 - 移动端 390×844：模型/渠道内嵌页无横向溢出，旧保存栏隐藏。见 `mobile-check.log`。
 - 旧站 `tools/ui/audit.py --pages settings --quick`（当前 8765 是新智能体，使用临时副本把巡检基址指向网关；未改仓库工具）：6 档 settings 全 ok，末行 `== FAIL: 0 ==`。见 `legacy-audit-settings.log`。
+- 深链与入口：`/?page=settings#agent_model` 直接加载旧站“模型”分节和内嵌页；写作页“管理模型”链接为 `/app/trim.knowledgehub/?page=settings#agent_model`，点击后落到同一分节，console 0 error。见 `link-check.log`。
 - 网关验证：`/agent-settings?embed=1&only=agent`、`/static/ui-v2/settings-agent.js`、`/api/product/settings/schema`、`/writing`、`/api/chat/models`、`/api/conversations?source=dsh` 全部 200。
 - 服务：`kb-next`、`kb-next-gw`、`kb-app-legacy`、`kb-api` 全 active；App Center `running`；新智能体微信渠道 `running`。
 - 旧对话记录：DSH 来源 6274 条，2026-12-20 191 条；与恢复前后同源，未删改。
