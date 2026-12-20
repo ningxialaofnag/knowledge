@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# kb-next 主站健康守护：取代旧 health_guard.sh 的主站部分；只守新产品，不动旧 worker。
+# kb-next 主站健康守护：守新智能体 + 旧知识中枢 UI/API；不动旧 worker。
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LOG="${KB_NEXT_GUARD_LOG:-$ROOT/logs/health_guard.log}"
@@ -8,6 +8,9 @@ mkdir -p "$ROOT/logs"
 date '+%Y-%m-%d %H:%M:%S' > "$ROOT/logs/.health_guard.heartbeat" 2>/dev/null || true
 WEB_URL="${KB_NEXT_WEB_URL:-http://127.0.0.1:8765/healthz}"
 FAIL_FILE="${KB_NEXT_FAIL_FILE:-$ROOT/logs/.web_fail.count}"
+LEGACY_WEB_URL="${KB_LEGACY_WEB_URL:-http://127.0.0.1:8770/health}"
+LEGACY_API_URL="${KB_LEGACY_API_URL:-http://127.0.0.1:8766/health}"
+LEGACY_FAIL_FILE="${KB_LEGACY_FAIL_FILE:-$ROOT/logs/.legacy_fail.count}"
 GUARD_LOCK="${KB_NEXT_GUARD_LOCK:-$ROOT/logs/.guard.lock}"
 ts() { date '+%Y-%m-%d %H:%M:%S'; }
 
@@ -17,6 +20,34 @@ flock -w 3 9 || exit 0
 probe() {
   curl -fsS --max-time 12 "$WEB_URL" 2>/dev/null | grep -q '"code"[[:space:]]*:[[:space:]]*0'
 }
+
+legacy_probe() {
+  curl -fsS --max-time 8 "$LEGACY_WEB_URL" >/dev/null 2>&1 && \
+    curl -fsS --max-time 8 "$LEGACY_API_URL" >/dev/null 2>&1
+}
+
+if legacy_probe; then
+  rm -f "$LEGACY_FAIL_FILE"
+else
+  LFAILS=$(cat "$LEGACY_FAIL_FILE" 2>/dev/null || echo 0)
+  case "${LFAILS:-0}" in ''|*[!0-9]*) LFAILS=0 ;; esac
+  LFAILS=$((LFAILS + 1))
+  echo "$LFAILS" > "$LEGACY_FAIL_FILE"
+  if [ "$LFAILS" -lt 2 ]; then
+    echo "$(ts) [WARN] 旧知识中枢/API 健康检查失败(第${LFAILS}次)，下一轮仍失败才重启" >> "$LOG"
+  else
+    echo "$(ts) [WARN] 旧知识中枢/API 连续 ${LFAILS} 次失败，重启 kb-api kb-app-legacy" >> "$LOG"
+    sudo -n systemctl restart kb-api kb-app-legacy >> "$LOG" 2>&1 || systemctl restart kb-api kb-app-legacy >> "$LOG" 2>&1 || true
+    rm -f "$LEGACY_FAIL_FILE"
+    for _ in $(seq 1 30); do
+      sleep 2
+      if legacy_probe; then
+        echo "$(ts) [OK] 旧知识中枢/API 已恢复" >> "$LOG"
+        break
+      fi
+    done
+  fi
+fi
 
 if probe; then
   rm -f "$FAIL_FILE"

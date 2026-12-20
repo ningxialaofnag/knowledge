@@ -1,0 +1,16 @@
+#!/bin/bash
+# fnOS 应用生命周期入口：旧知识中枢 UI/API + 新智能体核心/入口网关
+CTL=/usr/local/sbin/trim-app-ctl
+APP=trim.knowledgehub
+case "${1:-}" in
+  start|stop|restart)
+    sudo -n "$CTL" "$APP" "$1" && exit 0
+    [ "$(id -u)" -eq 0 ] && "$CTL" "$APP" "$1" && exit 0
+    exit 1 ;;
+  status)
+    for u in kb-api kb-app-legacy kb-next kb-next-gw; do
+      systemctl is-active --quiet "$u" || { echo "$(date) S 3"; exit 3; }
+    done
+    echo "$(date) S 0"; exit 0 ;;
+  *) exit 0 ;;
+esac
