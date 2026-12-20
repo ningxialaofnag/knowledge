@@ -1,0 +1,22 @@
+.venv/
+*.egg-info/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.env
+/logs/
+/run/
+/data/
+/sources/
+/exports/
+/inbox/
+*.docx
+*.fpk
+*.zst
+dist/
+.DS_Store
+
+# UI 巡检全量截图只在本机复现；关键截图放 docs/evidence/step-16/
+docs/shots/

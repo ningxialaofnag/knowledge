@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""知识中枢 飞牛网关桥 (unix socket -> 127.0.0.1:PRODUCT_PORT)
+
+飞牛的应用入口 /app/<appname>/... 由 trim_http_cgi 校验登录态后,
+按 entry.gateway_socket 转发到本 socket。这里把它转给真正跑着的产品核心，
+同时补上 X-Forwarded-Prefix,让页面里的 /api/、/static/ 绝对路径能被
+用户路由的 _apply_path_prefix 改写成外部前缀,从而在子路径下正常工作。
+
+2026-12-20 用户要求局域网旧入口 http://<nas>:8765 恢复可访问。核心
+仍只监听 127.0.0.1:8765；本进程可选地在 KB_GATEWAY_TCP_HOST:KB_GATEWAY_TCP_PORT
+（生产即 NAS 局域网 IP:8765）开一个直连监听，继续按“旧站页面 + 智能写作”
+混合路由，不带 /app/... 前缀。Unix socket/飞牛入口不变。
+
+用法: python3 kb_gateway.py [socket路径] [--prefix /app/trim.knowledgehub]
+
+环境变量：
+  PRODUCT_PORT       上游产品核心端口（开发 18765，生产 8765；默认 8765）
+  KB_GATEWAY_SOCKET  Unix socket 路径（默认 gateway/run/kb.sock）
+  KB_GATEWAY_PREFIX  外部路径前缀（默认 /app/trim.knowledgehub）
+  KB_GATEWAY_TCP_HOST 可选：额外 TCP 直连监听地址（生产设为 NAS 局域网 IP）
+  KB_GATEWAY_TCP_PORT 可选：额外 TCP 直连监听端口（生产 8765）
+
+2026-12-05（T4.1 预演）：上游端口与 socket 路径以前写死为 8765 与本机
+/vol2/... 绝对路径 —— 装到别处 socket 建不出来，换端口后桥接打到空处。
+现在两者都由环境变量/脚本位置决定。
+
+第 2 步迁入 kb-next 时保持协议不变；生产切换在第 20 步，继续使用原有
+socket 路径/entry，系统单元届时再落盘，旧 kb-gw.service 留作回退。
+"""
+import argparse
+import asyncio
+import os
+import signal
+import sys
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+UPSTREAM_PORT = int(os.environ.get("PRODUCT_PORT") or 8765)
+UPSTREAM = ("127.0.0.1", UPSTREAM_PORT)
+LEGACY_PORT = int(os.environ.get("KB_LEGACY_PORT") or 0)
+DEFAULT_SOCK = os.environ.get("KB_GATEWAY_SOCKET") or os.path.join(BASE, "run", "kb.sock")
+DEFAULT_PREFIX = os.environ.get("KB_GATEWAY_PREFIX") or "/app/trim.knowledgehub"
+SOCK = DEFAULT_SOCK
+PREFIX = DEFAULT_PREFIX
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="知识中枢飞牛网关桥")
+    parser.add_argument("socket", nargs="?", default=DEFAULT_SOCK, help="Unix socket 路径")
+    parser.add_argument("--prefix", default=DEFAULT_PREFIX, help="外部路径前缀")
+    return parser.parse_args(argv)
+
+
+async def read_head(reader):
+    try:
+        return await reader.readuntil(b"\r\n\r\n")
+    except asyncio.IncompleteReadError as e:
+        return e.partial or b""
+    except Exception:
+        return b""
+
+
+def header_value(head: bytes, name: bytes):
+    for line in head.split(b"\r\n")[1:]:
+        if b":" not in line:
+            continue
+        k, v = line.split(b":", 1)
+        if k.strip().lower() == name:
+            return v.strip()
+    return None
+
+
+def is_agent_path(path: bytes) -> bool:
+    """只把智能体页面和它自己的接口交给新产品，其余仍由旧知识中枢处理。"""
+    if path in (b"/agent", b"/agent/", b"/writing", b"/writing/", b"/agent-settings", b"/agent-settings/"):
+        return True
+    if path == b"/api/model/status":
+        return True
+    if path == b"/api/skills" or path.startswith(b"/api/skills/"):
+        return True
+    if path in (b"/static/ui-v2/agent-premium.css", b"/static/ui-v2/settings-agent.js"):
+        return True
+    return path.startswith((
+        b"/api/chat/",
+        b"/api/agent/materials",
+        b"/api/product/",
+        b"/api/writing/",
+    ))
+
+
+async def handle(ureader, uwriter, prefix=None):
+    try:
+        head = await read_head(ureader)
+        if not head:
+            return
+        # Unix socket 走飞牛子路径，需要保留并补 X-Forwarded-Prefix；
+        # TCP 直连是根路径访问，不能把 /app/... 前缀带进页面。
+        active_prefix = PREFIX if prefix is None else prefix
+        lines = head.split(b"\r\n")
+        method, path, version = (lines[0].split(b" ") + [b"", b"", b""])[:3]
+
+        # 网关可能把 /app/trim.knowledgehub 前缀原样送来，也可能已经剥掉；
+        # 两种都兼容：带前缀就删掉，交给后面的 Flask 处理。
+        raw_path = path or b"/"
+        query = b""
+        if b"?" in raw_path:
+            raw_path, query = raw_path.split(b"?", 1)
+            query = b"?" + query
+        if active_prefix and raw_path.startswith(active_prefix.encode()):
+            raw_path = raw_path[len(active_prefix):] or b"/"
+            if not raw_path.startswith(b"/"):
+                raw_path = b"/" + raw_path
+        path = raw_path + query
+
+        # 纠偏后的混合部署：旧知识中枢负责全部旧页面；智能体只接回
+        # “智能写作”入口。设置 KB_LEGACY_PORT 后，非智能体路径全部走旧站。
+        upstream = UPSTREAM
+        if LEGACY_PORT:
+            if is_agent_path(raw_path):
+                if raw_path in (b"/agent", b"/agent/"):
+                    path = b"/writing" + query
+                upstream = ("127.0.0.1", UPSTREAM_PORT)
+            else:
+                upstream = ("127.0.0.1", LEGACY_PORT)
+
+        clen = header_value(head, b"content-length")
+        body = b""
+        if clen and clen.isdigit():
+            body = await ureader.readexactly(int(clen))
+
+        # 收原始 Host（外部访问域名），用于 X-Forwarded-Host
+        orig_host = header_value(head, b"host") or b""
+        proto = header_value(head, b"x-forwarded-proto") or b"http"
+
+        keep = [line for line in lines[1:] if line.strip()]
+        drop = {b"connection", b"keep-alive", b"proxy-connection",
+                b"x-forwarded-prefix", b"host", b"content-length"}
+        out = [b"%s %s %s" % (method or b"GET", path or b"/", b"HTTP/1.1")]
+        for line in keep:
+            name = line.split(b":", 1)[0].strip().lower()
+            if name in drop:
+                continue
+            out.append(line)
+        out.append(b"Host: %s:%d" % (upstream[0].encode(), upstream[1]))
+        out.append(b"Connection: close")
+        if active_prefix:
+            out.append(b"X-Forwarded-Prefix: " + active_prefix.encode())
+        if orig_host:
+            out.append(b"X-Forwarded-Host: " + orig_host)
+        out.append(b"X-Forwarded-Proto: " + proto)
+        if body:
+            out.append(b"Content-Length: %d" % len(body))
+        out.append(b"")
+        out.append(b"")
+
+        try:
+            r, w = await asyncio.open_connection(*upstream)
+        except Exception:
+            uwriter.write(b"HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/plain\r\n"
+                          b"Content-Length: 22\r\nConnection: close\r\n\r\nknowledgehub-502-bad-gw")
+            await uwriter.drain()
+            return
+
+        w.write(b"\r\n".join(out))
+        if body:
+            w.write(body)
+        await w.drain()
+
+        while True:
+            chunk = await r.read(65536)
+            if not chunk:
+                break
+            uwriter.write(chunk)
+            await uwriter.drain()
+
+        w.close()
+        try:
+            await w.wait_closed()
+        except Exception:
+            pass
+    except (BrokenPipeError, ConnectionResetError):
+        pass
+    except Exception as e:  # noqa
+        sys.stderr.write("kb-gateway err: %r\n" % (e,))
+    finally:
+        try:
+            uwriter.close()
+        except Exception:
+            pass
+
+
+async def main():
+    global SOCK, PREFIX
+    parsed = parse_args(sys.argv[1:])
+    SOCK = parsed.socket
+    PREFIX = parsed.prefix.rstrip("/")
+    os.makedirs(os.path.dirname(SOCK) or ".", exist_ok=True)
+    if os.path.exists(SOCK):
+        os.unlink(SOCK)
+    server = await asyncio.start_unix_server(handle, path=SOCK)
+    os.chmod(SOCK, 0o666)
+    sys.stderr.write("kb-gateway listening on %s -> product=%s:%d legacy=%s prefix=%s\n"
+                     % (SOCK, UPSTREAM[0], UPSTREAM[1], LEGACY_PORT or "off", PREFIX))
+    sys.stderr.flush()
+    # 可选的局域网直连监听：与 Unix socket、飞牛入口并存，不新增进程/端口；
+    # 生产用 NAS 局域网 IP:8765，核心仍占 127.0.0.1:8765，因此同端口不冲突。
+    servers = [server]
+    tcp_host = (os.environ.get("KB_GATEWAY_TCP_HOST") or "").strip()
+    tcp_port = int(os.environ.get("KB_GATEWAY_TCP_PORT") or 0)
+    if tcp_host and tcp_port:
+        try:
+            tcp_server = await asyncio.start_server(
+                lambda r, w: handle(r, w, prefix=""), tcp_host, tcp_port
+            )
+        except OSError as exc:
+            sys.stderr.write("kb-gateway tcp listener failed on %s:%d: %r\n"
+                             % (tcp_host, tcp_port, exc))
+            sys.stderr.flush()
+        else:
+            servers.append(tcp_server)
+            sys.stderr.write("kb-gateway direct listening on %s:%d (no prefix)\n"
+                             % (tcp_host, tcp_port))
+            sys.stderr.flush()
+    stop = asyncio.Event()
+    loop = asyncio.get_event_loop()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            loop.add_signal_handler(sig, stop.set)
+        except NotImplementedError:
+            pass
+    try:
+        await stop.wait()
+    finally:
+        for srv in servers:
+            srv.close()
+        for srv in servers:
+            await srv.wait_closed()
+
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass

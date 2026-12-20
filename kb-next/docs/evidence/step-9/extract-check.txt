@@ -1,0 +1,4 @@
+$ python scripts/extract_kb_core.py --target /tmp/kb9-extract3
+已抽取 54 个文件 → /tmp/kb9-extract3
+$ diff -u /tmp/kb9-extract3/skills.py src/kb_core/skills.py
+EXIT=0

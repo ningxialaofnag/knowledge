@@ -1,0 +1,101 @@
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: API__HOST
+apply env override to config: env_key: API__PORT
+apply env override to config: env_key: SYSTEM__ENABLE_ACCESS_CONTROL
+LangBot instance id: instance_facf8d0f-ad84-44bd-ac16-a395c72300e9
+LangBot edition: community
+[2026-12-19 17:49:22.611435+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [3994865][MainThread/Task-1][ws=-][-] Startup phase LoadConfigStage took 0.14s (t+0.1s)
+[2026-12-19 17:49:22.611699+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [3994865][MainThread/Task-1][ws=-][-] Startup phase GenKeysStage took 0.03s (t+0.2s)
+[2026-12-19 17:49:22.611882+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase SetupLoggerStage took 0.00s (t+0.2s)
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+[2026-12-19 17:49:22.680965+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:113) [3994865][MainThread/Task-1][ws=-][-] Building prefix dict from the default dictionary ...
+[2026-12-19 17:49:22.681415+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:132) [3994865][MainThread/Task-1][ws=-][-] Loading model from cache /tmp/jieba.cache
+Loading model cost 0.621 seconds.
+Prefix dict has been built successfully.
+[2026-12-19 17:49:23.302261+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:164) [3994865][MainThread/Task-1][ws=-][-] Loading model cost 0.621 seconds.
+[2026-12-19 17:49:23.302475+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:166) [3994865][MainThread/Task-1][ws=-][-] Prefix dict has been built successfully.
+[2026-12-19 17:49:23.303379+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase product_knowledge took 0.69s (t+0.9s)
+[2026-12-19 17:49:23.315419+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase resolve_deployment took 0.01s (t+0.9s)
+[2026-12-19 17:49:23.877642+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase discover_blueprint took 0.56s (t+1.4s)
+[2026-12-19 17:49:24.057244+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase construct_services took 0.18s (t+1.6s)
+[2026-12-19 17:49:24.057529+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase proxy_and_version took 0.00s (t+1.6s)
+[2026-12-19 17:49:24.058306+08:00] INFO  [CORE.STORAGE] initialize (mgr.py:413) [3994865][MainThread/Task-1][ws=-][-] Initialized persistent content storage; local provider is reserved for legacy maintenance.
+[2026-12-19 17:49:24.058500+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase storage took 0.00s (t+1.6s)
+[2026-12-19 17:49:24.058985+08:00] INFO  [CORE.PERSISTENCE] initialize (mgr.py:214) [3994865][MainThread/Task-1][ws=-][-] Initializing database type: sqlite...
+[2026-12-19 17:49:24.763903+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1700) [3994865][MainThread/Task-1][ws=-][-] Alembic: no revision found, stamping baseline...
+[2026-12-19 17:49:24.868889+08:00] INFO  [CORE.PERSISTENCE] run_verified_migration (sqlite.py:148) [3994865][MainThread/Task-1][ws=-][-] Created verified SQLite migration backup /tmp/kb-next-step6-e2e-8xvnr9md/data/migration-backups/langbot-pre-0009_workspace_tenancy-from-0001_baseline-2026-12-19T09-49-24.803283Z-b4e69f71.sqlite3 before 0009_workspace_tenancy.
+[2026-12-19 17:49:24.972777+08:00] INFO  [CORE.PERSISTENCE] run_verified_migration (sqlite.py:148) [3994865][MainThread/Task-1][ws=-][-] Created verified SQLite migration backup /tmp/kb-next-step6-e2e-8xvnr9md/data/migration-backups/langbot-pre-0010_scope_resources-from-0009_workspace_tenancy-2026-12-19T09-49-24.950850Z-c638c111.sqlite3 before 0010_scope_resources.
+[2026-12-19 17:49:25.399842+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1708) [3994865][MainThread/Task-1][ws=-][-] Alembic migrations completed at 0010_scope_resources.
+[2026-12-19 17:49:26.868818+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1708) [3994865][MainThread/Task-1][ws=-][-] Alembic migrations completed at head.
+[2026-12-19 17:49:26.895617+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:90) [3994865][MainThread/Task-1][ws=-][-] Completing SQLite startup WAL checkpoint before starting producers...
+[2026-12-19 17:49:26.901107+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:92) [3994865][MainThread/Task-1][ws=-][-] SQLite startup WAL checkpoint completed.
+[2026-12-19 17:49:26.911361+08:00] INFO  [CORE.PERSISTENCE] write_space_model_providers (mgr.py:1663) [3994865][MainThread/Task-1][ws=-][-] Creating space model providers...
+[2026-12-19 17:49:26.956727+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase persistence took 2.90s (t+4.5s)
+[2026-12-19 17:49:26.967565+08:00] INFO  [CORE.PERSISTENCE] migrate_global_command_config (bot_command_migration.py:161) [3994865][MainThread/Task-1][ws=-][-] Migrated legacy global command config (enabled=True, prefixes=['/']) to bot entities and removed legacy keys from data/config.yaml.
+[2026-12-19 17:49:26.967839+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase workspace_service took 0.01s (t+4.5s)
+[2026-12-19 17:49:26.980477+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase telemetry_survey_commands took 0.01s (t+4.5s)
+[2026-12-19 17:49:30.258174+08:00] INFO  [CORE.PROVIDER] load_models_from_db (modelmgr.py:397) [3994865][MainThread/Task-1][ws=-][-] Loading models from db...
+[2026-12-19 17:49:30.273271+08:00] INFO  [CORE.PROVIDER] initialize (modelmgr.py:350) [3994865][MainThread/Task-1][ws=-][-] LangBot Space Models service is disabled, skipping sync.
+[2026-12-19 17:49:30.273570+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase model_manager took 3.29s (t+7.8s)
+[2026-12-19 17:49:30.274057+08:00] INFO  [CORE.BOX] _start_local_stdio (connector.py:259) [3994865][MainThread/Task-1][ws=-][-] Use stdio to connect to box runtime
+[2026-12-19 17:49:30.791585+08:00] INFO  [BOX.RUNTIME] _select_backend (runtime.py:4472) [3995046][MainThread/Task-1][ws=-][-] LangBot Box using backend: docker (forced via box.backend=local)
+[2026-12-19 17:49:30.791955+08:00] INFO  [BOX.BACKEND] cleanup_orphaned_containers (backend.py:1032) [3995046][MainThread/Task-1][ws=-][-] Box cleanup scoped to instance instance_facf8d0f-ad84-44bd-ac16-a395c72300e9; other owners and unlabeled containers are retained
+[2026-12-19 17:49:30.807819+08:00] INFO  [BOX.SERVER] _run_server (server.py:1509) [3995046][MainThread/Task-1][ws=-][-] Box server listening on 0.0.0.0:5410
+[2026-12-19 17:49:30.940286+08:00] INFO  [CORE.BOX] new_connection_callback (connector.py:442) [3994865][MainThread/Task-41][ws=-][-] Connected to Box runtime via stdio.
+[2026-12-19 17:49:30.942502+08:00] INFO  [CORE.BOX] initialize (service.py:242) [3994865][MainThread/Task-1][ws=-][-] LangBot Box runtime initialized: profile=default
+[2026-12-19 17:49:30.942722+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase session_and_box took 0.67s (t+8.5s)
+[2026-12-19 17:49:30.962920+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase skill_and_storage_migrations took 0.02s (t+8.5s)
+[2026-12-19 17:49:31.015372+08:00] INFO  [BOX.RUNTIME] _select_backend (runtime.py:4472) [3995046][MainThread/Task-17][ws=-][Y-5cbab97b56424050] LangBot Box using backend: docker (forced via box.backend=local)
+[2026-12-19 17:49:31.060423+08:00] INFO  [CORE.PROVIDER] initialize (native.py:70) [3994865][MainThread/Task-1][ws=-][-] Native sandbox tools (exec/read/write/edit/glob/grep) are available.
+[2026-12-19 17:49:31.121997+08:00] INFO  [CORE.PROVIDER] load_mcp_servers_from_db (mcp.py:2162) [3994865][MainThread/Task-1][ws=-][-] Loading MCP servers from db...
+[2026-12-19 17:49:31.124992+08:00] INFO  [CORE.PROVIDER] initialize (skill_authoring.py:61) [3994865][MainThread/Task-1][ws=-][-] Skill tools are unavailable because the Core SkillRepository is not initialized.
+[2026-12-19 17:49:31.125271+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase tool_manager took 0.16s (t+8.7s)
+[2026-12-19 17:49:31.126176+08:00] INFO  [CORE.PLATFORM] load_bots_from_db (botmgr.py:3781) [3994865][MainThread/Task-1][ws=-][-] Loading bots from db...
+[2026-12-19 17:49:31.147243+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase platform_manager took 0.02s (t+8.7s)
+[2026-12-19 17:49:31.147500+08:00] INFO  [CORE.PIPELINE] load_pipelines_from_db (pipelinemgr.py:1130) [3994865][MainThread/Task-1][ws=-][-] Loading pipelines from db...
+[2026-12-19 17:49:31.150038+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase pipeline_manager took 0.00s (t+8.7s)
+[2026-12-19 17:49:31.157869+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [3994865][MainThread/Task-1][ws=-][-] Loaded 0 skills for Workspace facf8d0f-ad84-44bd-ac16-a395c72300e9
+[2026-12-19 17:49:31.158103+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase skill_manager took 0.01s (t+8.7s)
+[2026-12-19 17:49:31.158239+08:00] INFO  [CORE.RAG] load_knowledge_bases_from_db (kbmgr.py:1120) [3994865][MainThread/Task-1][ws=-][-] Loading knowledge bases from db...
+[2026-12-19 17:49:31.160859+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase rag_manager took 0.00s (t+8.7s)
+[2026-12-19 17:49:31.656704+08:00] INFO  [CORE.API] initialize (main.py:126) [3994865][MainThread/Task-1][ws=-][-] LangBot MCP server mounted at /mcp (API-key authenticated).
+[2026-12-19 17:49:31.656935+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase http_controller took 0.50s (t+9.2s)
+[2026-12-19 17:49:31.664643+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase finalize took 0.01s (t+9.2s)
+[2026-12-19 17:49:31.664887+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase BuildAppStage took 9.05s (t+9.2s)
+[2026-12-19 17:49:31.665080+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3994865][MainThread/Task-1][ws=-][-] Startup phase ShowNotesStage took 0.00s (t+9.2s)
+[2026-12-19 17:49:31.666618+08:00] INFO  [CORE.STAGES] ayield_note (show_notes.py:31) [3994865][MainThread/launch-note-PrintVersion][ws=-][-] Current Version: v0.1.0.dev1
+[2026-12-19 17:49:32.282049+08:00] INFO  [CORE.BOX] resolve_workspace_selection (service.py:1621) [3994865][MainThread/Task-1][ws=-][-] box_selection_timing workspace_uuid=facf8d0f-ad84-44bd-ac16-a395c72300e9 settings_ms=2.695 backend_info_ms=0.000 backend_cache_hit=True total_ms=2.718
+[2026-12-19 17:49:32.359691+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [3994865][MainThread/Task-1][ws=-][-] Loaded 0 skills for Workspace facf8d0f-ad84-44bd-ac16-a395c72300e9
+[2026-12-19 17:49:33.952098+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1802) [3994865][MainThread/Task-82][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=2 tools=2 conversion_ms=0.078 tools_ms=0.007 counter_ms=274.522 queue_ms=0.107 tokenizer_ms=274.180 total_ms=274.619
+[2026-12-19 17:49:36,428] WARNING rag: 没有 sentence-transformers，改用 ONNX 查询编码器: No module named 'sentence_transformers'
+[embed] 推理设备: CPUExecutionProvider（threads=2）
+[2026-12-19 17:49:36.798492+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1802) [3994865][MainThread/Task-112][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=1 tools=0 conversion_ms=0.074 tools_ms=0.000 counter_ms=3.363 queue_ms=0.151 tokenizer_ms=3.041 total_ms=3.449
+[2026-12-19 17:49:36.801023+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1802) [3994865][MainThread/Task-112][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=4 tools=2 conversion_ms=0.131 tools_ms=0.007 counter_ms=2.089 queue_ms=0.149 tokenizer_ms=1.788 total_ms=2.235
+[2026-12-19 17:49:37.560278+08:00] INFO  [CORE.AGENT] timed_runner_results (orchestrator.py:626) [3994865][MainThread/Task-1][ws=-][-] agent_runner_timing run_id=f788cc99-6e51-4e4a-a9dc-001e87cf8b34 runner=builtin:knowledgehub/LocalAgent/default duration_ms=4156.227
+[2026-12-19 17:49:37.837379+08:00] INFO  [CORE.PROVIDER] shutdown (mcp.py:3011) [3994865][MainThread/Task-1][ws=-][-] Shutting down all MCP sessions...
+[2026-12-19 17:49:37.837603+08:00] INFO  [CORE.PROVIDER] shutdown (mcp.py:3014) [3994865][MainThread/Task-1][ws=-][-] All MCP sessions shutdown complete
+[2026-12-19 17:49:37.840168+08:00] ERROR [BOX.RUNTIME] receive (stdio.py:311) [3995046][MainThread/Task-1][ws=-][-] Error receiving message: 标准输出流已关闭。
+RESULT_JSON /vol2/@appdata/trim.knowledgehub/kb-next/docs/evidence/step-6/verify_g2_e2e_box.json
+PASS True
+CHECK boot_ok = True
+CHECK plugin_runtime_disabled = True
+CHECK model_call_ok = True
+CHECK kb_search_called = True
+CHECK kb_search_returned_hits = True
+CHECK no_local_8765_8766 = True
+CHECK no_runner_api_proxy = True
+CHECK no_websocket_connections = True
+CHECK no_run_runner_rpc = True
+CHECK no_mcp_tool_calls = True
+CHECK same_process_tool = True
+CHECK same_process_model = True
+CHECK builtin_invoker_path = True
+CHECK native_runner_invoked = True
+CHECK no_run_error = True
+CHECK ledger_agent_run_written = True
+CHECK ledger_events_written = True
+CHECK ledger_transcript_written = True
+TOOL_TRACE [{"name": "kb_search", "error": null, "preview": "检索「网络安全等级保护」，命中 5 条：\n\n[1] 来源：2022山西新能源等保测评项目审批及备案申请表.docx\n    相关度：58%\n    内容：全状况，识别重要信息系统的安全保护能力与国家等级保护要求之间的安全等级差距，为信息系统", "pid": 3994865}]
+RPC_COUNTERS {"run_runner": 0, "list_runners": 0, "wait_runner_plugin": 0, "runner_api_proxy_inits": 0, "websocket_connects": 0, "ws_controller_inits": 0, "mcp_invoke_calls": 0, "forbidden_socket_attempts": 0, "socket_connects": [{"kind": "connect", "host": "127.0.0.1", "port": 42347}]}

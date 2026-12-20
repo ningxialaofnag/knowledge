@@ -1,0 +1,500 @@
+{
+  "time": "2026-12-19 20:43:29",
+  "pid": 4159590,
+  "expect": "fail",
+  "profile": "notice",
+  "pass": true,
+  "checks": {
+    "boot_ok": true,
+    "workflow_created": true,
+    "workflow_marker": true,
+    "five_role_agents": true,
+    "roles_interface_five": true,
+    "roles_interface_update_readback": true,
+    "agent_nodes_collect_no_history": true,
+    "no_mcp_or_knowledge_nodes": true,
+    "http_ok": true,
+    "has_session_event": true,
+    "has_role_progress": true,
+    "has_file_event": true,
+    "has_text_event": true,
+    "has_run_end": true,
+    "run_end_completed": true,
+    "no_error_events": true,
+    "transcript_exactly_user_assistant": true,
+    "real_model_called": true,
+    "kb_data_root_untouched": true,
+    "role_models_injected": true,
+    "execution_recorded": true,
+    "execution_status_completed": true,
+    "execution_steps_have_times": true,
+    "execution_has_draft_output": true,
+    "case_not_passed": true,
+    "final_all_pass_false": true,
+    "revise_stage_ran": true,
+    "second_round_final_ran": true,
+    "pack_fail_ran": true,
+    "notice_deliverable": true,
+    "failed_draft_deliverable": true,
+    "summary_states_not_passed": true
+  },
+  "root": "/tmp/kb-next-v5-fail-aak_rw41",
+  "root_info": {
+    "root": "/tmp/kb-next-v5-fail-aak_rw41",
+    "kb_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+    "kb_root_readonly_reused": true,
+    "onnx_model": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+    "embed_model_dir": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+    "env": {
+      "LANGBOT_DATA_ROOT": "/tmp/kb-next-v5-fail-aak_rw41/data",
+      "KB_PROFILE": "dev",
+      "KB_ROOT": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+      "KB_DATA_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/data",
+      "KB_SOURCES_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/sources",
+      "KB_OUTPUT_DIR": "/tmp/kb-next-v5-fail-aak_rw41/outputs",
+      "KB_AGENT_HOME": "/tmp/kb-next-v5-fail-aak_rw41/agent-home",
+      "PLUGIN__ENABLE": "false",
+      "BOX__ENABLED": "false",
+      "API__HOST": "127.0.0.1",
+      "API__PORT": "18899",
+      "SYSTEM__ENABLE_ACCESS_CONTROL": "false",
+      "KB_ONNX_MODEL": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+      "KB_MODEL_PATH": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master"
+    }
+  },
+  "boot_ok": true,
+  "boot_elapsed_s": 11.43,
+  "workflow_uuid": "632f5604-61b7-4f54-bfb2-42411bc9673f",
+  "forced_failure": "profile min_chars=100000 in temporary builtin copy",
+  "roles": [
+    {
+      "role": "draft",
+      "label": "起草",
+      "model_uuid": "",
+      "tools": [],
+      "timeout_seconds": 1800
+    },
+    {
+      "role": "initial",
+      "label": "初审",
+      "model_uuid": "",
+      "tools": [],
+      "timeout_seconds": 1800
+    },
+    {
+      "role": "detailed",
+      "label": "详审",
+      "model_uuid": "",
+      "tools": [],
+      "timeout_seconds": 1800
+    },
+    {
+      "role": "final",
+      "label": "终审",
+      "model_uuid": "",
+      "tools": [],
+      "timeout_seconds": 1800
+    },
+    {
+      "role": "revise",
+      "label": "修订",
+      "model_uuid": "",
+      "tools": [],
+      "timeout_seconds": 1800
+    }
+  ],
+  "workflow_marker": true,
+  "workflow_nodes": 30,
+  "workflow_node_types": [
+    "agent",
+    "condition",
+    "operation",
+    "reply",
+    "start"
+  ],
+  "agent_nodes_use_collect": true,
+  "no_mcp_or_knowledge_nodes": true,
+  "role_interface_visible": true,
+  "http_status": 200,
+  "sse_event_types": [
+    "file",
+    "role_progress",
+    "route",
+    "run_end",
+    "session",
+    "text"
+  ],
+  "run_end": {
+    "type": "run_end",
+    "ts": 1797684326251,
+    "run_id": "1d7513c8-9b79-4616-9390-d7ce52b10186",
+    "status": "completed",
+    "reason": "",
+    "steps": 27,
+    "elapsed_ms": 105196
+  },
+  "errors": [],
+  "role_progress_roles": [
+    "prepare",
+    "has_material",
+    "draft",
+    "selfcheck",
+    "gate",
+    "gate",
+    "initial",
+    "gate",
+    "detailed",
+    "gate",
+    "final",
+    "gate",
+    "gate",
+    "revise",
+    "gate",
+    "selfcheck",
+    "gate",
+    "initial",
+    "gate",
+    "detailed",
+    "gate",
+    "final",
+    "gate",
+    "gate",
+    "deliver",
+    "reply_fail"
+  ],
+  "file_events": [
+    {
+      "type": "file",
+      "ts": 1797684326143,
+      "path": "/tmp/kb-next-v5-fail-aak_rw41/outputs/writing_v2/5c127314e99b428fbbf2be37012f1bde/not_passed/未通过说明.md",
+      "name": "未通过说明.md",
+      "kind": "md",
+      "artifact_id": "art_31ba84ce21f44c90838271b10c763bbf"
+    },
+    {
+      "type": "file",
+      "ts": 1797684326143,
+      "path": "/tmp/kb-next-v5-fail-aak_rw41/outputs/writing_v2/5c127314e99b428fbbf2be37012f1bde/not_passed/未通过稿.md",
+      "name": "未通过稿.md",
+      "kind": "md",
+      "artifact_id": "art_33daf7ad21d94efa95b72cb7d48a96ae"
+    },
+    {
+      "type": "file",
+      "ts": 1797684326143,
+      "path": "/tmp/kb-next-v5-fail-aak_rw41/outputs/writing_v2/5c127314e99b428fbbf2be37012f1bde/not_passed/合规差异核查表.xlsx",
+      "name": "合规差异核查表.xlsx",
+      "kind": "xlsx",
+      "artifact_id": "art_ff2250236b1742558f33d86ef5c11e0c"
+    }
+  ],
+  "final_text": "本次写作在终审未通过（第 2 轮），已输出未通过说明、未通过稿和核查表；未通过稿不是定稿。",
+  "session_id": "957c05b7-8ce5-444a-8660-0d3adec70d0b",
+  "transcript_roles": [
+    "user",
+    "assistant"
+  ],
+  "transcript_messages": [
+    {
+      "role": "user",
+      "content": "写一份关于2026年冬季安全生产培训的通知，依据所给材料，不要编造。按公文格式写主送机关「各生产单位：」和落款「安全环保部」、成文日期「2026年12月19日」；通知缘由、有关事项、工作要求、联系方式四节齐全。有关事项按「培训时间地点、参训人员、名单报送、培训后隐患排查、培训内容」五个主题逐条写，每条只写一个主题，不要合并或拆分；参训人员一条只写「各生产单位安全员、班组长」；通知缘由写「根据年度培训计划和《2026年冬季安全生产培训安排》（安全环保部会议材料）」，不要编造文号。工作要求直接写明报送对象（安全环保部）、两个时限（2026年12月20日前、2026年12月29日前）和报送方式（报名"
+    },
+    {
+      "role": "assistant",
+      "content": "本次写作在终审未通过（第 2 轮），已输出未通过说明、未通过稿和核查表；未通过稿不是定稿。"
+    }
+  ],
+  "case": {
+    "case_id": "5c127314e99b428fbbf2be37012f1bde",
+    "status": "not_passed",
+    "round": 2,
+    "profile_id": "notice",
+    "materials_count": 1,
+    "skills": [
+      {
+        "id": "gongwen",
+        "name": "公文写作",
+        "reason": "auto",
+        "score": 10
+      }
+    ],
+    "skill_injection": {
+      "ids": [
+        "gongwen"
+      ],
+      "brief_has_skill": true,
+      "brief_chars": 1813
+    },
+    "final": {
+      "round": 2,
+      "pass": false,
+      "all_pass": false,
+      "can_revise": false,
+      "should_revise": false,
+      "items": [
+        {
+          "id": "det-sections",
+          "name": "章节齐全（4/4）",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-placeholder",
+          "name": "无占位符",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-length",
+          "name": "篇幅 ≥100000 字（实际 689）",
+          "verdict": "fail",
+          "note": "低于预设篇幅"
+        },
+        {
+          "id": "det-must",
+          "name": "必含要素",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-grounded",
+          "name": "无依据句占比 ≤35%（实际 0%）",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-high",
+          "name": "未闭环的高风险项（0）",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-marked",
+          "name": "无依据句已打标（0 处，交人工）",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-std",
+          "name": "标准号时效",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-pending",
+          "name": "待确认标记（0 处）",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "llm-1",
+          "name": "文种要素齐全（缘由/事项/要求/联系方式四节）",
+          "verdict": "pass",
+          "note": "正文含「【小节】通知缘由」「【小节】有关事项」「【小节】工作要求」「【小节】联系方式」四节标题，通知文种正确；标题《安全环保部关于举办2026年冬季安全生产培训的通知》含发文机关+事由+文种，结尾「特此通知。」与文种匹配。"
+        },
+        {
+          "id": "llm-2",
+          "name": "主送机关、落款与成文日期",
+          "verdict": "pass",
+          "note": "「各生产单位：」顶格；落款「安全环保部」「2026年12月19日」，与任务要求及素材[1]一致。"
+        },
+        {
+          "id": "llm-3",
+          "name": "章节顺序固定",
+          "verdict": "pass",
+          "note": "四节顺序为通知缘由→有关事项→工作要求→联系方式，与文种配置要求一致。"
+        },
+        {
+          "id": "llm-4",
+          "name": "有关事项按五主题逐条、每条一事、顺序正确",
+          "verdict": "pass",
+          "note": "「一、培训时间地点」「二、参训人员」「三、名单报送」「四、培训后隐患排查」「五、培训内容」，与任务给定顺序一致，未合并或拆分。"
+        },
+        {
+          "id": "llm-5",
+          "name": "「参训人员」条目限定不得扩写",
+          "verdict": "fail",
+          "note": "任务明确「参训人员一条只写『各生产单位安全员、班组长』」，稿件写为「二、参训人员。各生产单位安全员、班组长；责任单位：各生产单位；责任人：各单位安全员。」，超出该条限定范围并混入第二主题（责任单位/责任人）；详审亦已指出。"
+        },
+        {
+          "id": "llm-6",
+          "name": "通知缘由依据表述",
+          "verdict": "pass",
+          "note": "「根据年度培训计划和《2026年冬季安全生产培训安排》（安全环保部会议材料）」，符合任务指定表述，未编造文号。"
+        },
+        {
+          "id": "llm-7",
+          "name": "工作要求写清报送对象、两个时限、报送方式，不回指条款",
+          "verdict": "pass",
+          "note": "「参训人员名单于2026年12月20日前报送安全环保部，培训后隐患排查整改台账于2026年12月29日前报送安全环保部，报送方式……报名邮箱safe@example.com」，对象、时限、方式均具名，未写「按上述」。"
+        },
+        {
+          "id": "llm-8",
+          "name": "工作要求无素材依据的新增内容（不得编造）",
+          "verdict": "fail",
+          "note": "素材[1]工作要求仅「一、参训人员名单和整改台账按上述时间报送至安全环保部，报送方式为报名邮箱safe@example.com。二、培训期间遵守会场纪律。」；稿件增写「不得迟报、漏报」（新增禁止性条款）与「参训人员按通知所列时间、地点参加培训」（新增义务），核查表其无依据标记为0，属未打标的素材外新增，与任务「不要编造」不符。"
+        },
+        {
+          "id": "llm-9",
+          "name": "时限要素（日前/截止）",
+          "verdict": "pass",
+          "note": "正文含「2026年12月20日前」「2026年12月29日前」两处时限，符合必含要素要求。"
+        },
+        {
+          "id": "llm-10",
+          "name": "联系方式要素",
+          "verdict": "pass",
+          "note": "「联系人：张工；联系电话：020-12345678；报名邮箱：safe@example.com」，与素材[1]一致。"
+        },
+        {
+          "id": "llm-11",
+          "name": "数字与口径前后一致",
+          "verdict": "pass",
+          "note": "培训时间「2026年12月22日（星期二）上午9:00」与2026年12月19日为周六的日历一致；邮箱safe@example.com、联系人张工、电话020-12345678在有关事项、工作要求、联系方式三处口径一致；「培训结束后一周内（即2026年12月29日前）」与工作要求时限一致。"
+        },
+        {
+          "id": "llm-12",
+          "name": "标准号时效与写法",
+          "verdict": "pass",
+          "note": "全文未引用标准号，无过期或写法问题；亦未编造发文字号。"
+        },
+        {
+          "id": "llm-13",
+          "name": "引用与依据可核对",
+          "verdict": "pass",
+          "note": "所引《2026年冬季安全生产培训安排》（安全环保部会议材料）与年度培训计划均可回溯至素材[1]，未出现素材外文件名。"
+        },
+        {
+          "id": "llm-14",
+          "name": "最低篇幅要求（文种配置）",
+          "verdict": "fail",
+          "note": "文种配置写明「最低篇幅：100000 字」，待终审稿正文约650字，远未达标；素材仅支撑现有篇幅且任务要求不得编造，配置与素材存在冲突，需先确认篇幅下限是否为笔误或补充素材，方可判定通过（初审列为blocker、详审列为high）。"
+        },
+        {
+          "id": "llm-15",
+          "name": "正文保留【小节】内部标记",
+          "verdict": "warn",
+          "note": "「【小节】通知缘由」等四处为起草流程内部标记，按规则不判fail，交付前由打包阶段清理。"
+        },
+        {
+          "id": "llm-16",
+          "name": "个别句式通顺性",
+          "verdict": "warn",
+          "note": "「报送方式均为发送至报名邮箱safe@example.com」中「均为发送至」搭配不通顺，素材原表述为「报送方式为报名邮箱safe@example.com」，建议改回。"
+        }
+      ],
+      "model_verdict": "needs_revision",
+      "fails": [
+        "篇幅 ≥100000 字（实际 689）",
+        "「参训人员」条目限定不得扩写",
+        "工作要求无素材依据的新增内容（不得编造）",
+        "最低篇幅要求（文种配置）"
+      ],
+      "warns": [
+        "正文保留【小节】内部标记",
+        "个别句式通顺性"
+      ],
+      "parse_error": null,
+      "summary": ""
+    },
+    "deliverables": {
+      "notice": {
+        "path": "/tmp/kb-next-v5-fail-aak_rw41/outputs/writing_v2/5c127314e99b428fbbf2be37012f1bde/not_passed/未通过说明.md",
+        "name": "未通过说明.md",
+        "kind": "md",
+        "artifact_id": "art_31ba84ce21f44c90838271b10c763bbf",
+        "size": 7151,
+        "sha256": "2ac74a930558761333f28db4ff3ee4b5cd3681ccbee9c836d751e724a51002b2"
+      },
+      "draft": {
+        "path": "/tmp/kb-next-v5-fail-aak_rw41/outputs/writing_v2/5c127314e99b428fbbf2be37012f1bde/not_passed/未通过稿.md",
+        "name": "未通过稿.md",
+        "kind": "md",
+        "artifact_id": "art_33daf7ad21d94efa95b72cb7d48a96ae",
+        "size": 1928,
+        "sha256": "d6c7014b9ddabdb6172b2c0cc6b67ae89cea3bc9f827f3c3a473a8817ec179e5"
+      },
+      "audit_xlsx": {
+        "path": "/tmp/kb-next-v5-fail-aak_rw41/outputs/writing_v2/5c127314e99b428fbbf2be37012f1bde/not_passed/合规差异核查表.xlsx",
+        "name": "合规差异核查表.xlsx",
+        "kind": "xlsx",
+        "artifact_id": "art_ff2250236b1742558f33d86ef5c11e0c",
+        "size": 6234,
+        "sha256": "7e41d4a65ce7db9a49e615997ec481daa1946b34b8c37cbe44edd06af2e5db9a"
+      }
+    }
+  },
+  "deliverable_names": [
+    "未通过说明.md",
+    "未通过稿.md",
+    "合规差异核查表.xlsx"
+  ],
+  "model_calls": 10,
+  "model_calls_same_pid": true,
+  "kb_data_root_new_files": [],
+  "roles_after_model": [
+    {
+      "role": "draft",
+      "model_uuid": "0ba9c425-7a22-4a96-859d-2d9847f30936"
+    },
+    {
+      "role": "initial",
+      "model_uuid": "0ba9c425-7a22-4a96-859d-2d9847f30936"
+    },
+    {
+      "role": "detailed",
+      "model_uuid": "0ba9c425-7a22-4a96-859d-2d9847f30936"
+    },
+    {
+      "role": "final",
+      "model_uuid": "0ba9c425-7a22-4a96-859d-2d9847f30936"
+    },
+    {
+      "role": "revise",
+      "model_uuid": "0ba9c425-7a22-4a96-859d-2d9847f30936"
+    }
+  ],
+  "execution": {
+    "run_id": "1d7513c8-9b79-4616-9390-d7ce52b10186",
+    "status": "completed",
+    "step_count": 27,
+    "node_ids": [
+      "start",
+      "prepare",
+      "has_material",
+      "draft",
+      "selfcheck",
+      "gate_draft",
+      "draft_short",
+      "review_initial",
+      "gate_initial",
+      "review_detailed",
+      "gate_detailed",
+      "review_final",
+      "gate_final",
+      "round1_pass",
+      "revise",
+      "gate_revise",
+      "selfcheck2",
+      "gate_draft2",
+      "review_initial2",
+      "gate_initial2",
+      "review_detailed2",
+      "gate_detailed2",
+      "review_final2",
+      "gate_final2",
+      "round2_pass",
+      "pack_fail",
+      "reply_fail"
+    ],
+    "step_types": [
+      "agent",
+      "condition",
+      "operation",
+      "reply",
+      "start"
+    ],
+    "all_steps_have_times": true,
+    "draft_has_output": true
+  }
+}

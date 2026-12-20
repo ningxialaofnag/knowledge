@@ -1,0 +1,100 @@
+{
+ "started_at": "2026-12-19 17:01:50 +0800",
+ "test_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round3-k9v4jgxy",
+ "git": {
+  "head": "3c2c37a",
+  "head_subject": "第 5 步缺陷台账：登记 S-185–S-197",
+  "recent": [
+   "3c2c37a 第 5 步缺陷台账：登记 S-185–S-197",
+   "d6ca6fb 第 5 步收口（L-4）：手册附录 A 的 doc_check 权限改为 write",
+   "0968a95 第 5 步收口（L-5/L-6）：预检文案去重，空规格不再返回确认单",
+   "dbda1a3 第 5 步收口（L-2）：ruff 范围纳入 provider/tools 并清理既有告警",
+   "0fe5763 第 5 步前置（M-3）：补齐宿主运行依赖并消除 MCP 循环导入",
+   "61f737e 第 5 步收口（M-4）：产物登记容忍 mtime 粗粒度时钟",
+   "3673465 第 5 步收口（H-1/H-2/M-2）：模型端口与网络失败如实报错，doc_render 回传产物路径",
+   "f4398b5 第 5 步：补齐 LangBot 宿主运行依赖锁文件"
+  ],
+  "status_porcelain": [
+   "?? docs/evidence/step-5/"
+  ]
+ },
+ "python": "3.12.16",
+ "sections": {
+  "L-5": {
+   "scenarios": [
+    {
+     "id": "l5_render_failure_single_prefix",
+     "expect": "ERROR: 排版预检没跑起来（…），文案只有一个前缀",
+     "is_error": true,
+     "prefix_count": 1,
+     "starts_with_error_prefix": true,
+     "text_head": "ERROR: 排版预检没跑起来（既没有 dsh 渲染器也没有 LibreOffice，无法渲染），本次只按结构判版式",
+     "passed": true
+    },
+    {
+     "id": "l5_format_report_direct",
+     "expect": "单问题已带前缀原样返回；多问题/无前缀仍加一个总前缀",
+     "direct_single": "排版预检没跑起来（X），本次只按结构判版式",
+     "single_prefix_count": 1,
+     "direct_multi": "排版预检没跑起来：磁盘满了；渲染器退出",
+     "multi_prefix_count": 1,
+     "passed": true
+    }
+   ],
+   "renderer_available": false,
+   "renderer": null,
+   "soffice": null
+  },
+  "L-6": {
+   "scenarios": [
+    {
+     "id": "l6_need_only_model_unparsable",
+     "expect": "ERROR: 没能解析出需求规格（模型可达但返回不可解析内容）",
+     "is_error": true,
+     "starts_correctly": true,
+     "mentions_need_spec": true,
+     "text_head": "ERROR: 没能解析出需求规格（模型不可用或未返回有效结果），无法生成确认单；请稍后重试，或直接传 need_spec。",
+     "passed": true
+    },
+    {
+     "id": "l6_need_only_empty_spec_dict",
+     "expect": "ERROR: 没能解析出需求规格（全空字段 dict 不再返回泛化确认单）",
+     "is_error": true,
+     "starts_correctly": true,
+     "not_confirm_card": true,
+     "text_head": "ERROR: 没能解析出需求规格（模型不可用或未返回有效结果），无法生成确认单；请稍后重试，或直接传 need_spec。",
+     "passed": true
+    },
+    {
+     "id": "l6_need_only_constraints_only_spec",
+     "expect": "约束-only 规格返回确认单、非 ERROR",
+     "is_error": false,
+     "contains_constraint": true,
+     "text_head": "我理解你要写的是一份**文件**。\n\n你提的 1 条硬要求，我会逐条落进正文并核对：\n　R1. 不超过 2000 字",
+     "passed": true
+    },
+    {
+     "id": "l6_need_only_valid_spec_regression",
+     "expect": "有效规格仍返回 ok 确认单",
+     "is_error": false,
+     "contains_subject": true,
+     "text_head": "我理解你要写的是一份**招标文件**：机房巡检机器人采购。\n　受众 潜在投标人，用途 采购\n\n你提的 1 条硬要求，我会逐条落进正文并核对：\n　R1. 预算180万元\n\n你没提、我按惯例先按这样写（不对就说一声）：\n　· 公开招标（常规采购方式）",
+     "passed": true
+    },
+    {
+     "id": "l6_need_only_no_model_port_regression",
+     "expect": "无模型端口仍 ERROR",
+     "is_error": true,
+     "text_head": "ERROR: 模型端口尚未配置，无法解析需求并生成确认单：kb_core 模型端口尚未注入；产品层请调用 kb_core.model_port.set_port()",
+     "passed": true
+    }
+   ]
+  }
+ },
+ "finished_at": "2026-12-19 17:01:51 +0800",
+ "summary": {
+  "total": 7,
+  "passed": 7,
+  "failed": []
+ }
+}

@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "command": "materials",
+  "source": "/vol2/@appdata/trim.knowledgehub/rag-stack/data/agent_materials",
+  "target": "/vol2/@appdata/trim.knowledgehub/rag-stack/data/product/materials",
+  "source_manifest": {
+    "files": 19,
+    "bytes": 4084,
+    "sha256": "ef24e9be514ad57c061c3ef8e125bab821ffe6918499fa5c3e4a1fde59fbcf74"
+  },
+  "old_unchanged": true,
+  "items": {
+    "source": 7,
+    "new": 7,
+    "archive": 3,
+    "artifacts": 7
+  },
+  "failures": [],
+  "mismatches": []
+}

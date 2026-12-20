@@ -1,0 +1,30 @@
+#!/bin/bash
+# trim-app-ctl <app> <start|stop|restart|status>
+# fnOS 应用生命周期助手：应用以 package 用户身份运行 cmd/main，无权直接操作 systemd，
+# 因此由本脚本以 root 代为启停。只允许已知应用与已知动作。
+set -u
+APP="${1:-}"; ACT="${2:-}"
+START_UNITS=""; STOP_UNITS=""; PROBE=""
+case "$APP" in
+  trim.dsh)          START_UNITS="dsh-web dsh-web-entry"; STOP_UNITS="dsh-web-entry dsh-web";   PROBE="dsh-web" ;;
+  trim.knowledgehub) START_UNITS="kb-api kb-app-legacy kb-next kb-next-gw"; STOP_UNITS="kb-next-gw kb-next kb-app-legacy kb-api"; PROBE="kb-api kb-app-legacy kb-next kb-next-gw" ;;
+  trim.wb)           START_UNITS="wb";                    STOP_UNITS="wb";                      PROBE="wb" ;;
+  *) echo "trim-app-ctl: unknown app '$APP'" >&2; exit 2 ;;
+esac
+case "$ACT" in
+  start|stop|restart|status) : ;;
+  *) echo "usage: trim-app-ctl <trim.dsh|trim.knowledgehub|trim.wb> <start|stop|restart|status>" >&2; exit 2 ;;
+esac
+# status 不需要 root
+if [ "$ACT" = "status" ]; then
+  for u in $PROBE; do
+    systemctl is-active --quiet "$u" || exit 3
+  done
+  exit 0
+fi
+[ "$(id -u)" -eq 0 ] || { echo "trim-app-ctl: '$ACT' 需要 root" >&2; exit 4; }
+case "$ACT" in
+  start)   exec systemctl start $START_UNITS ;;
+  stop)    exec systemctl stop $STOP_UNITS ;;
+  restart) systemctl stop $STOP_UNITS; exec systemctl start $START_UNITS ;;
+esac

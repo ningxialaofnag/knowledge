@@ -1,0 +1,35 @@
+# /etc/systemd/system/kb-next.service
+[Unit]
+Description=Knowledge Hub kb-next product core (127.0.0.1:8765)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kevin
+WorkingDirectory=/vol2/@appdata/trim.knowledgehub/kb-next
+Environment=HOME=/home/kevin
+Environment=PYTHONUNBUFFERED=1
+Environment=HF_HUB_OFFLINE=1
+Environment=OMP_NUM_THREADS=8
+Environment=KB_PROFILE=prod
+Environment=KB_ROOT=/vol2/@appdata/trim.knowledgehub/rag-stack
+Environment=KB_DATA_DIR=/vol2/@appdata/trim.knowledgehub/rag-stack/data
+Environment=KB_SOURCES_DIR=/vol2/@appdata/trim.knowledgehub/rag-stack/sources
+Environment=KB_OUTPUT_DIR=/vol2/1000/输出文件/知识中枢输出文件
+Environment=LANGBOT_DATA_ROOT=/vol2/@appdata/trim.knowledgehub/rag-stack/data/product
+Environment=KB_MODEL_PATH=/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master
+Environment=KB_ONNX_MODEL=/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx
+Environment=PRODUCT_HOST=127.0.0.1
+Environment=PRODUCT_PORT=8765
+Environment=PLUGIN__ENABLE=true
+Environment=SYSTEM__ENABLE_ACCESS_CONTROL=false
+Environment=BOX__ENABLED=false
+ExecStart=/vol2/@appdata/trim.knowledgehub/kb-next/.venv/bin/python main.py --host 127.0.0.1 --port 8765 --profile prod
+Restart=always
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+$ grep -RInE "LangBot|langbot\.app|space\.langbot|api\.langbot" src/langbot/pkg/product gateway main.py tests
+src/langbot/pkg/product/version.py:7:UPSTREAM_NAME = "LangBot"
+src/langbot/pkg/product/app.py:4:管理端（/admin）和旧 LangBot API（/api/v1、/mcp）在本 fork 中不挂载。
+src/langbot/pkg/product/app.py:130:                        "notice": "THIRD-PARTY-NOTICES.md / LICENSES/LangBot-Apache-2.0.txt",
+main.py:4:第 6 步接入 LangBot boot 与原生 LocalAgent Runner 后，这里再改为先装配
+tests/product/test_dev_core.py:62:    assert about["third_party"][0]["name"] == "LangBot"
+tests/product/test_dev_core.py:91:    assert "LangBot" not in html
+tests/product/test_upstream.py:61:    assert (ROOT / "LICENSES" / "LangBot-Apache-2.0.txt").is_file()
+tests/product/test_upstream.py:62:    assert (ROOT / "LICENSES" / "LangBot-Plugin-SDK-Apache-2.0.txt").is_file()
+tests/product/test_upstream.py:64:    assert "Apache License" in (ROOT / "LICENSES" / "LangBot-Apache-2.0.txt").read_text(encoding="utf-8")
+exit=0
+
+$ grep -RInE "space\.langbot\.app|api\.langbot\.cloud|cloud\.langbot\.app|langbot\.cloud" src/langbot/pkg/product gateway main.py tests
+exit=1

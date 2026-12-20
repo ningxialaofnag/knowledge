@@ -1,0 +1,19 @@
+# 第 2 步命令与退出码（2026-12-19，kb-next）
+$ ./scripts/check.sh
+exit=0  # All checks passed! 16 passed in 1.90s
+$ uv run --frozen python -V
+exit=0  # Python 3.12.16
+$ .venv/bin/python tools/smoke_native_core.py --no-plugin-runtime --kb-root /vol2/@appdata/trim.knowledgehub/kb-next-dev/step-2-native --evidence-dir docs/evidence/step-2/native-core
+exit=0  # 4 scenarios PASS; guards all 0
+$ ./scripts/kbp.sh up
+exit=0  # up pid=3818909 http://127.0.0.1:18765/healthz
+$ curl -sS http://127.0.0.1:18765/healthz
+exit=0  # 200 code=0 service=kb-next version=0.1.0-dev.1
+$ curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:18765/admin
+exit=0  # 404
+$ ./scripts/kbp.sh down
+exit=0  # down pid=3818909
+$ .venv/bin/python -m pytest tests/product/test_gateway.py -q
+exit=0  # 1 passed (Unix socket -> 18765; /app/trim.knowledgehub prefix; /admin 404)
+$ git status --short
+exit=0  # 空（提交后）

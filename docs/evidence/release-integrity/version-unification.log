@@ -1,0 +1,14 @@
+# 版本统一检查（2026-12-21 03:30）
+# 说明：现有开发 venv 的 knowledgehub 元数据仍是旧 1.0.0rc1；测试用临时 dist-info 模拟干净安装后的 0.0.111 元数据，真正安装元数据在干净安装验收时验证。
+config.py VERSION = 0.0.111
+CHANGELOG 顶部    = 0.0.111
+✓ 一致
+--- version sources ---
+config.py 0.0.111
+kb-next/pyproject 0.0.111
+kb-next PRODUCT_VERSION 0.0.111
+kb-next kb_core 0.0.111
+uv.lock project 0.0.111
+--- pytest ---
+...................................                                      [100%]
+35 passed in 4.43s

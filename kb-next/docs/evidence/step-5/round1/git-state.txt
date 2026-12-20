@@ -1,0 +1,48 @@
+date: 2026-12-19 16:38:35 +0800
+HEAD: a4b0c16f6ca9213c85a0c4613e1dfc8e658078c5
+HEAD subject: 第 5 步（t1）：HostToolLoader 接入 26 个知识中枢工具
+--- git log --oneline -4
+a4b0c16 第 5 步（t1）：HostToolLoader 接入 26 个知识中枢工具
+e3c3235 第 5 步（t2）：ProductFileService 文件产物登记
+64f6944 第 4 步通过：知识内核同进程，KnowledgeService 线程化，停 8766 可用
+20c42cb 第 3 步 V3 通过：抽离 kb_core，26 工具与 50 项回归
+--- git status --short
+ M pyproject.toml
+ M uv.lock
+?? docs/evidence/step-5/
+--- git diff --stat
+ pyproject.toml |   4 +
+ uv.lock        | 531 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 535 insertions(+)
+--- pyproject dependency diff
+diff --git a/pyproject.toml b/pyproject.toml
+index b24d08d..13998af 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -29,6 +29,10 @@ dependencies = [
+     "reportlab>=4.2",
+     "scipy>=1.13",
+     "tokenizers>=0.20,<1.0",
++    "sqlalchemy[asyncio]>=2.0.40,<2.2",
++    "regex>=2026.1.15",
++    "mcp>=1.30.0,<2.0.0",
++    "aiocqhttp>=1.4.4",
+ ]
+ 
+ [project.scripts]
+--- python
+Python 3.12.16
+--- python packages relevant
+/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+  warnings.warn(
+sqlalchemy OK 2.1.10
+regex OK 2026.12.19
+mcp OK 
+xxhash MISSING ModuleNotFoundError No module named 'xxhash'
+langbot_plugin OK 
+docx OK 1.2.0
+pptx OK 1.0.2
+openpyxl OK 3.1.5
+PIL OK 13.0.0
+fitz OK 2.3
+pypdf OK 7.4.1

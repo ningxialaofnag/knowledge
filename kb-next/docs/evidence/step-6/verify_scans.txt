@@ -1,0 +1,8 @@
+=== check_no_flask ===
+OK: 69 个 kb_core 文件，无 Flask/Quart/LangBot/旧模型管理器/自调用
+EXIT=0
+=== check_no_cloud ===
+OK: 扫描 78 个产品面文件，无 LangBot 云/市场域名；首屏无上游品牌
+EXIT=0
+=== native forbidden scan ===
+SCAN_DONE

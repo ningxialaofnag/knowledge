@@ -1,0 +1,18 @@
+{
+  "time": "2026-12-20 14:03:15",
+  "pass": true,
+  "console_errors": [],
+  "page_errors": [],
+  "catalog_rows": 7,
+  "catalog_has_examples": true,
+  "runtime_hint_present": true,
+  "upload_installed": true,
+  "plugin_tools_listed": true,
+  "attach_visible": true,
+  "chat_tools_contains_ui_ping": true,
+  "detach_visible": true,
+  "uninstall_visible": true,
+  "plugin_runtime_connected": true,
+  "license_buttons": 3,
+  "license_text_loaded": true
+}

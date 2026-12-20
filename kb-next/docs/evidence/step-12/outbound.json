@@ -1,0 +1,16 @@
+{
+  "seconds": 600,
+  "pass": true,
+  "boot_elapsed_s": 10.76,
+  "deployment": "local",
+  "telemetry_none": true,
+  "survey_none": true,
+  "space_none": true,
+  "runtime_ops_enabled": false,
+  "samples": 120,
+  "non_loopback_peers": [],
+  "loopback_peers": [],
+  "log_domain_hits": [],
+  "log_lines": 7,
+  "runtime_task_done": false
+}

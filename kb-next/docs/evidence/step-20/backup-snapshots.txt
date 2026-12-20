@@ -1,0 +1,6 @@
+切换前备份根：/vol2/@appdata/trim.knowledgehub/kb-backups/product-switch-20261220/
+- 20261220_151236_old-data：15450 文件，1,078,004,368 字节，归档 sha256 795f1a115786e7b016b16f47ebb8a207621a6c4da95e72ef1ef7dbaa3ebd4705
+- 20261220_151402_old-sources：7396 文件，10,268,544,145 字节，归档 sha256 425497a3d6249bb9d00d915f6163c46985542d3206e674eb530f05f40ab79d06（首次运行被打断；归档 tar -tzf EXIT=0，manifest 由归档逐文件生成）
+- 20261220_153052_new-product-initial.HPqA2n：107 文件，16,871,690 字节，归档 sha256 7184c71ad16dff46a0bb363a938ccddde52ac5456d9cb1574992411a14abc5f4
+- units-and-cron-20261220/：旧 systemd 单元（kb-app/kb-api/kb-gw）、旧 trim-app-ctl、旧 app cmd/main、/etc/cron.d/trim-kb 与 kevin crontab 备份。
+- 旧 git HEAD 记录在 units-and-cron-20261220/old-git-head.txt。

@@ -1,0 +1,247 @@
+/* ============================================================
+   知识中枢 · 文档管理（P3）
+   目标：文件树 / 筛选 / 列表 / 上传在主区清楚分层；
+   1440 七列不横滚，平板/手机目录树进抽屉，手机列表改为卡片，
+   操作条不再靠横向拖动找「查重 / 删除」。不改接口和文件业务。
+   加载顺序：main.html 内联样式 → content-light.css → 本文件。
+   ============================================================ */
+
+/* 默认（桌面）：目录树常驻；目录按钮、遮罩、手机元信息行不显示 */
+#v-docs .fs-tree-hd-acts { display: flex; align-items: center; gap: 2px; }
+#v-docs .fs-tree-close,
+#v-docs .fs-tree-toggle,
+#v-docs .fs-tree-mask,
+#v-docs .doc-meta { display: none; }
+
+/* 表格定宽：名称列吃剩余空间，其余列按内容给宽度，避免 1440 把「操作」挤出屏 */
+#v-docs .fs-main .table { min-width: 0; table-layout: fixed; }
+#v-docs .fs-main .table thead th,
+#v-docs .fs-main .table tbody td { padding-left: 10px; padding-right: 10px; }
+#v-docs .fs-main .table thead th:nth-child(1) { width: 34px; }
+#v-docs .fs-main .table thead th:nth-child(2) { width: auto; min-width: 0; }
+#v-docs .fs-main .table thead th:nth-child(3) { width: 64px; }
+#v-docs .fs-main .table thead th:nth-child(4) { width: 58px; }
+#v-docs .fs-main .table thead th:nth-child(5) { width: 136px; }
+#v-docs .fs-main .table thead th:nth-child(6) { width: 110px; }
+#v-docs .fs-main .table thead th:nth-child(7) { width: 224px; }
+#v-docs .fs-main .table td:last-child .btn.sm { padding-left: 8px; padding-right: 8px; }
+#v-docs .doc-name-cell { min-width: 0; max-width: none; }
+#v-docs .doc-path { max-width: 100%; }
+#v-docs .status-cell { min-width: 0; }
+
+/* 1440 常见桌面：类型已有图标和扩展名，先让出类型列，保留大小 / 状态 / 时间 / 操作 */
+@media (max-width: 1500px) {
+  #v-docs .fs-main .table thead th:nth-child(3),
+  #v-docs .fs-main .table tbody td:nth-child(3) { display: none; }
+}
+
+/* 1400 以下：再让出大小和更新时间，给名称列留够宽度 */
+@media (max-width: 1400px) {
+  #v-docs .fs-main .table thead th:nth-child(4),
+  #v-docs .fs-main .table tbody td:nth-child(4),
+  #v-docs .fs-main .table thead th:nth-child(6),
+  #v-docs .fs-main .table tbody td:nth-child(6) { display: none; }
+}
+
+@media (max-width: 1040px) {
+  #v-docs .fs-wrap { position: relative; }
+  #v-docs .fs-tree {
+    display: flex;
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: min(330px, 82%);
+    max-width: calc(100% - 46px);
+    z-index: 25;
+    visibility: hidden;
+    transform: translateX(-105%);
+    transition: transform .22s ease, visibility .22s;
+    border-radius: 12px;
+    background: var(--lt-card);
+    box-shadow: 14px 0 34px rgba(70, 52, 20, .18);
+  }
+  #v-docs .fs-wrap.tree-open .fs-tree { visibility: visible; transform: none; }
+  #v-docs .fs-tree-close { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; }
+  #v-docs .fs-tree-toggle { display: inline-flex; align-items: center; gap: 4px; }
+  #v-docs .fs-tree-mask {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 24;
+    background: rgba(31, 25, 14, .28);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s;
+  }
+  #v-docs .fs-wrap.tree-open .fs-tree-mask { opacity: 1; pointer-events: auto; }
+
+  /* 操作条换行完整展示：添加 / 上传 / 新建 / 查重 / 移动 / 删除 / 更新 / 已下架都看得见 */
+  #v-docs .fs-ops { flex-wrap: wrap; overflow: visible; row-gap: 8px; }
+  #v-docs .fs-ops .sp { display: none; }
+  #v-docs .fs-ops-grp { flex: 0 1 auto; max-width: 100%; flex-wrap: wrap; row-gap: 6px; }
+  #v-docs .fs-ops-grp:last-of-type { border-right: 0; }
+  #v-docs .fs-tools { row-gap: 8px; }
+  /* 表格能一次看全，不再需要把操作列粘在右侧 */
+  #v-docs .fs-main .table tbody td:last-child,
+  #v-docs .fs-main .table thead th:last-child { position: static; box-shadow: none; }
+}
+
+/* 手机：表格改为卡片列表，名称 / 元信息 / 操作分三层；每个操作都换行可点 */
+@media (max-width: 760px) {
+  /* 添加 / 上传 / 新建 一行；查重 / 更新 / 已下架 一行；移动、删除随勾选后的批量条出现 */
+  #v-docs .fs-opt,
+  #v-docs .ops-sub,
+  #v-docs .fs-batch-only { display: none; }
+  #v-docs .fs-ops-grp .btn.sm { padding-left: 8px; padding-right: 8px; }
+  /* 搜索与排序同一行，状态筛单一排横滑，别把列表挤到屏幕外 */
+  #v-docs .fs-tools .search-wrap { flex: 1 1 0; min-width: 0; max-width: none; }
+  #v-docs #fsSort { flex: 0 0 96px; width: 96px !important; }
+  #v-docs #docStatusPills {
+    flex: 1 1 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent);
+  }
+  #v-docs #docStatusPills::-webkit-scrollbar { display: none; }
+  #v-docs .fs-tools .sp { display: none; }
+
+  /* 卡片高度随内容长，列表至少留 55vh，不再被上方筛选挤成零高度 */
+  #v-docs .fs-main { height: auto; min-height: 0; }
+  #v-docs .fs-main .table-scroll { flex: 0 1 auto; max-height: 55vh; overflow: auto; }
+  #v-docs .fs-main .table { display: block; table-layout: auto; }
+  #v-docs .fs-main .table thead { display: none; }
+  #v-docs .fs-main .table tbody { display: block; }
+  #v-docs .fs-main .table tbody tr {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 8px;
+    padding: 12px;
+    border-bottom: 1px solid var(--lt-line-2);
+  }
+  #v-docs .fs-main .table tbody tr:hover td { background: transparent; }
+  #v-docs .fs-main .table tbody td {
+    display: block;
+    min-width: 0;
+    padding: 0 !important;
+    border: 0;
+    background: transparent !important;
+  }
+  #v-docs .fs-main .table tbody td:nth-child(1) { grid-column: 1; grid-row: 1; padding-top: 6px !important; text-align: center; }
+  #v-docs .fs-main .table tbody td:nth-child(2) { grid-column: 2; grid-row: 1; }
+  #v-docs .fs-main .table tbody td:nth-child(3),
+  #v-docs .fs-main .table tbody td:nth-child(4),
+  #v-docs .fs-main .table tbody td:nth-child(5),
+  #v-docs .fs-main .table tbody td:nth-child(6) { display: none; }
+  #v-docs .fs-main .table tbody td:nth-child(7) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-left: 36px !important;
+    white-space: normal !important;
+  }
+  #v-docs .fs-main .table tbody td[colspan] { grid-column: 1 / -1; grid-row: 1; text-align: left; }
+  #v-docs .fs-main .table tbody td:nth-child(7) .btn.sm { flex: 0 0 auto; }
+  #v-docs .doc-meta {
+    display: block;
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--lt-ink-3);
+    overflow-wrap: anywhere;
+  }
+  #v-docs .doc-meta .dot { vertical-align: middle; margin-right: 4px; }
+  #v-docs .doc-name { font-size: 13px; }
+  #v-docs .doc-path { font-size: 11px; }
+  #v-docs .fs-bar,
+  #v-docs .fs-ops,
+  #v-docs .fs-tools { padding-left: 12px; padding-right: 12px; }
+  #v-docs .fs-main .table-scroll { overflow-x: visible; }
+  #v-docs .fs-foot { padding-left: 12px; padding-right: 12px; }
+}
+
+/* ============================================================
+   P6-E · 文档管理精修（2026-12-19）
+   页标题取代旧流程提示条；主操作保持显眼，次要操作降为轻按钮；
+   批量移动/删除只在勾选后出现；行内操作桌面悬停/聚焦才显示。
+   ============================================================ */
+body:not(.graph-page) #v-docs .flow-hint { display: none; }
+
+@media (min-width: 901px) {
+  body:not(.graph-page) #v-docs .fs-wrap {
+    height: calc(100dvh - 392px);
+    min-height: 430px;
+  }
+}
+
+/* 页面主操作：一个实心主按钮 + 轻量次要按钮，减少“满屏按钮”的后台感 */
+body:not(.graph-page) #v-docs .fs-ops .btn:not(.primary) {
+  border-color: transparent;
+  background: transparent;
+  color: #5D646C;
+  box-shadow: none;
+}
+body:not(.graph-page) #v-docs .fs-ops .btn:not(.primary):hover {
+  border-color: #C9D8E5;
+  background: #F4F8FC;
+  color: var(--lt-ink);
+  box-shadow: none;
+}
+body:not(.graph-page) #v-docs .fs-ops .btn.danger:not(.primary) { color: #A15353; }
+body:not(.graph-page) #v-docs .fs-ops .btn:not(.primary):focus-visible {
+  border-color: var(--p6-blue, #3A678E);
+  background: #FFFEFC;
+}
+
+/* 批量操作：未勾选时不占位置；勾选后出现在操作条上（手机仍用批量条） */
+body:not(.graph-page) #v-docs .fs-batch-only { display: none; }
+@media (min-width: 761px) {
+  body:not(.graph-page) #v-docs .fs-wrap.has-sel .fs-batch-only { display: inline-flex; }
+}
+
+/* 行内操作：桌面默认收起，悬停/键盘聚焦时出现；触屏仍直接显示 */
+@media (hover: hover) and (min-width: 900px) {
+  body:not(.graph-page) #v-docs .fs-main .table tbody td:last-child .btn {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(3px);
+    transition: opacity .15s ease, transform .15s ease;
+  }
+  body:not(.graph-page) #v-docs .fs-main .table tbody tr:hover td:last-child .btn,
+  body:not(.graph-page) #v-docs .fs-main .table tbody tr:focus-within td:last-child .btn {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+}
+
+/* 列表本身：更轻的线、更舒展的行 */
+body:not(.graph-page) #v-docs .fs-main .table thead th {
+  font-size: 10.5px;
+  letter-spacing: .06em;
+  color: #8B887F;
+  background: transparent;
+  border-bottom-color: var(--lt-line);
+}
+body:not(.graph-page) #v-docs .fs-main .table tbody tr {
+  border-bottom-color: var(--lt-line-2);
+  transition: background .15s ease;
+}
+body:not(.graph-page) #v-docs .fs-main .table tbody tr:hover { background: #F4F8FC; }
+body:not(.graph-page) #v-docs .fs-main .table tbody td { padding-top: 12px; padding-bottom: 12px; }
+body:not(.graph-page) #v-docs .fs-main .table tbody td:last-child .btn.sm {
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+body:not(.graph-page) #v-docs .doc-name { font-size: 12.5px; }
+body:not(.graph-page) #v-docs .fs-bar,
+body:not(.graph-page) #v-docs .fs-ops,
+body:not(.graph-page) #v-docs .fs-tools { background: transparent; }

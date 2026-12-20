@@ -1,0 +1,30 @@
+from langbot_plugin.api.definition.components.runner import (
+    Runner,
+    RunnerContext,
+    RunnerResult,
+)
+from langbot_plugin.api.entities.builtin.provider.message import Message
+
+
+class {{ runner_attr }}(Runner):
+    async def run(self, ctx: RunnerContext):
+        text = ctx.input.to_text()
+        reply = f"Received: {text}"
+        selected = ctx.config.get("knowledge-bases", [])
+        if selected and text.strip():
+            passages = []
+            for kb_id in selected:
+                # The run-bound API checks access before retrieval.
+                hits = await ctx.api.retrieve_knowledge(
+                    kb_id=kb_id, query_text=text, top_k=1
+                )
+                for hit in hits:
+                    passages.extend(
+                        part["text"] for part in hit["content"]
+                        if part["type"] == "text" and part.get("text")
+                    )
+            reply = "\n\n".join(passages) or "No matching text."
+
+        yield RunnerResult.run_completed(
+            ctx.run_id, message=Message(role="assistant", content=reply)
+        )

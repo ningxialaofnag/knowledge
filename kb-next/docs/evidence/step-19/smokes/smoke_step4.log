@@ -1,0 +1,48 @@
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+Loading model cost 0.743 seconds.
+Prefix dict has been built successfully.
+[2026-12-20 14:44:43,347] INFO rag: BM25 索引已加载(107122 块, 1.3s, 新格式)
+[2026-12-20 14:44:45,005] WARNING rag: 没有 sentence-transformers，改用 ONNX 查询编码器: No module named 'sentence_transformers'
+[embed] 推理设备: CPUExecutionProvider（threads=2）
+[2026-12-20 14:44:45,530] WARNING rag: qa 重排失败, 保持原序: kb_core 模型端口尚未注入；产品层请调用 kb_core.model_port.set_port()
+[2026-12-20 14:44:45,530] WARNING rag: qa LLM 合成失败, 回退抽取式: kb_core 模型端口尚未注入；产品层请调用 kb_core.model_port.set_port()
+[2026-12-20 14:44:45,535] WARNING rag: qa 重排失败, 保持原序: kb_core 模型端口尚未注入；产品层请调用 kb_core.model_port.set_port()
+[2026-12-20 14:44:45,535] WARNING rag: qa LLM 合成失败, 回退抽取式: kb_core 模型端口尚未注入；产品层请调用 kb_core.model_port.set_port()
+{
+  "query": "网络安全等级保护",
+  "elapsed_s": 3.62,
+  "kb_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+  "kb_data_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/data",
+  "model_path": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+  "onnx_model": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+  "direct_search_count": 5,
+  "direct_answer_mode": "extractive",
+  "direct_answer_evidence": 8,
+  "search": {
+    "status": 200,
+    "count": 5,
+    "mode": "hybrid",
+    "bm25_ready": true,
+    "source": "2022年信息化项目/项目审核/2022年信息化项目/基层单位/30-河北新能源（河南分公司）没盖章/河北新能源2022年信息化项目立项投资计划/2022河北新能源康保风电场网络安全等级保护测评/2022河北新能源康保风电场网络安全等级保护测评审批及备案申请表.docx",
+    "snippet": "国家能源集团子（分）公司\n网络安全和信息化项目审批及备案申请表\n注：随申请表提交《国家能源集团网络安全和信息化项目可行性研究报告》\n项目名称 | 项目名称 | 2022河北新能源康保风电场网络安全等级保护测评 | 2022河北新能源康保风电场网络安全等级保护测评 | 2022河北新能源康保风电场网络安全等级保护测评 |"
+  },
+  "ask": {
+    "status": 200,
+    "ok": true,
+    "mode": "extractive",
+    "answer": "根据知识库中与「网络安全等级保护」最相关的 8 条证据：\n\n| 网络安全等级保护测评通过检测、评估信息系统安全状况，识别重要信息系统的安全保护能力与国家等级保护要求之间的安全等级差距，为信息系统的建设、整改、检查与监督工作提供依据。\n技术标准：《网络安全等级保护基本要求》、《电力行业信息安全等级保护管理办法》、《电力行业信息系统安全等级保护定级工作指导意见》、《电力监控系统安全防护总体方案》等。测",
+    "evidence": 8
+  },
+  "stats": {
+    "status": 200,
+    "chunks": 107122,
+    "ready": true
+  },
+  "get": {
+    "status": 200,
+    "found": true,
+    "chars": 1200
+  },
+  "local_8765_8766_connect_attempts": 0
+}

@@ -1,0 +1,613 @@
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: API__HOST
+apply env override to config: env_key: API__PORT
+apply env override to config: env_key: SYSTEM__ENABLE_ACCESS_CONTROL
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: API__HOST
+apply env override to config: env_key: API__PORT
+apply env override to config: env_key: SYSTEM__ENABLE_ACCESS_CONTROL
+LangBot instance id: instance_c0a2a6a6-1d62-450b-bd6a-0211aa736edf
+LangBot edition: community
+[2026-12-20 14:38:44.418963+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [280373][MainThread/Task-1][ws=-][-] Startup phase LoadConfigStage took 0.18s (t+0.2s)
+[2026-12-20 14:38:44.419185+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [280373][MainThread/Task-1][ws=-][-] Startup phase GenKeysStage took 0.02s (t+0.2s)
+[2026-12-20 14:38:44.419346+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase SetupLoggerStage took 0.00s (t+0.2s)
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+[2026-12-20 14:38:44.483126+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:113) [280373][MainThread/Task-1][ws=-][-] Building prefix dict from the default dictionary ...
+[2026-12-20 14:38:44.483548+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:132) [280373][MainThread/Task-1][ws=-][-] Loading model from cache /tmp/jieba.cache
+Loading model cost 0.618 seconds.
+Prefix dict has been built successfully.
+[2026-12-20 14:38:45.101624+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:164) [280373][MainThread/Task-1][ws=-][-] Loading model cost 0.618 seconds.
+[2026-12-20 14:38:45.101822+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:166) [280373][MainThread/Task-1][ws=-][-] Prefix dict has been built successfully.
+[2026-12-20 14:38:45.102758+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase product_knowledge took 0.68s (t+0.9s)
+[2026-12-20 14:38:45.102958+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase local_deployment took 0.00s (t+0.9s)
+[2026-12-20 14:38:45.579971+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase discover_blueprint took 0.48s (t+1.4s)
+[2026-12-20 14:38:45.795144+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase construct_services took 0.22s (t+1.6s)
+[2026-12-20 14:38:45.795483+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase proxy_and_version took 0.00s (t+1.6s)
+[2026-12-20 14:38:45.796440+08:00] INFO  [CORE.STORAGE] initialize (mgr.py:417) [280373][MainThread/Task-1][ws=-][-] Initialized local storage backend.
+[2026-12-20 14:38:45.796658+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase storage took 0.00s (t+1.6s)
+[2026-12-20 14:38:45.797579+08:00] INFO  [CORE.PERSISTENCE] initialize (mgr.py:214) [280373][MainThread/Task-1][ws=-][-] Initializing database type: sqlite...
+[2026-12-20 14:38:46.611718+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1630) [280373][MainThread/Task-1][ws=-][-] Alembic: no revision found, stamping baseline...
+[2026-12-20 14:38:46.723232+08:00] INFO  [CORE.PERSISTENCE] run_verified_migration (sqlite.py:150) [280373][MainThread/Task-1][ws=-][-] Created verified SQLite migration backup /tmp/kb-next-v5-pass-zyiu6vpj/data/migration-backups/langbot-pre-0009_workspace_tenancy-from-0001_baseline-2026-12-20T06-38-46.655413Z-79554fc4.sqlite3 before 0009_workspace_tenancy.
+[2026-12-20 14:38:46.956326+08:00] INFO  [CORE.PERSISTENCE] run_verified_migration (sqlite.py:150) [280373][MainThread/Task-1][ws=-][-] Created verified SQLite migration backup /tmp/kb-next-v5-pass-zyiu6vpj/data/migration-backups/langbot-pre-0010_scope_resources-from-0009_workspace_tenancy-2026-12-20T06-38-46.932799Z-4bcc0d5e.sqlite3 before 0010_scope_resources.
+[2026-12-20 14:38:47.442822+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1638) [280373][MainThread/Task-1][ws=-][-] Alembic migrations completed at 0010_scope_resources.
+[2026-12-20 14:38:48.914315+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1638) [280373][MainThread/Task-1][ws=-][-] Alembic migrations completed at head.
+[2026-12-20 14:38:48.946924+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:92) [280373][MainThread/Task-1][ws=-][-] Completing SQLite startup WAL checkpoint before starting producers...
+[2026-12-20 14:38:48.953398+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:94) [280373][MainThread/Task-1][ws=-][-] SQLite startup WAL checkpoint completed.
+[2026-12-20 14:38:48.955987+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase persistence took 3.16s (t+4.7s)
+[2026-12-20 14:38:49.014236+08:00] INFO  [CORE.PERSISTENCE] migrate_global_command_config (bot_command_migration.py:161) [280373][MainThread/Task-1][ws=-][-] Migrated legacy global command config (enabled=True, prefixes=['/']) to bot entities and removed legacy keys from data/config.yaml.
+[2026-12-20 14:38:49.014513+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase workspace_service took 0.06s (t+4.8s)
+[2026-12-20 14:38:49.026512+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase commands took 0.01s (t+4.8s)
+[2026-12-20 14:38:53.021413+08:00] INFO  [CORE.PROVIDER] load_models_from_db (modelmgr.py:358) [280373][MainThread/Task-1][ws=-][-] Loading models from db...
+[2026-12-20 14:38:53.035145+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase model_manager took 4.01s (t+8.8s)
+[2026-12-20 14:38:53.035681+08:00] INFO  [CORE.BOX] initialize (service.py:216) [280373][MainThread/Task-1][ws=-][-] Box runtime disabled by config; sandbox features (exec/read/write/edit, executable package scripts) will be unavailable.
+[2026-12-20 14:38:53.035853+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase session_and_box took 0.00s (t+8.8s)
+[2026-12-20 14:38:53.037730+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase skill_and_storage_migrations took 0.00s (t+8.8s)
+[2026-12-20 14:38:53.049290+08:00] WARN  [CORE.PROVIDER] initialize (native.py:72) [280373][MainThread/Task-1][ws=-][-] Native sandbox tools (exec/read/write/edit/glob/grep) are NOT available. No sandbox backend (Docker/nsjail/E2B) is ready. Trusted local development may explicitly select box.backend=host. The LLM will not have access to code execution or file operation tools.
+[2026-12-20 14:38:53.105871+08:00] INFO  [CORE.PROVIDER] initialize (skill_authoring.py:61) [280373][MainThread/Task-1][ws=-][-] Skill tools are unavailable because the Core SkillRepository is not initialized.
+[2026-12-20 14:38:53.106183+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase tool_manager took 0.07s (t+8.9s)
+[2026-12-20 14:38:53.107202+08:00] INFO  [CORE.PLATFORM] load_bots_from_db (botmgr.py:3795) [280373][MainThread/Task-1][ws=-][-] Loading bots from db...
+[2026-12-20 14:38:53.136777+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase platform_manager took 0.03s (t+8.9s)
+[2026-12-20 14:38:53.137065+08:00] INFO  [CORE.PIPELINE] load_pipelines_from_db (pipelinemgr.py:1094) [280373][MainThread/Task-1][ws=-][-] Loading pipelines from db...
+[2026-12-20 14:38:53.140234+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase pipeline_manager took 0.00s (t+8.9s)
+[2026-12-20 14:38:53.151682+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [280373][MainThread/Task-1][ws=-][-] Loaded 0 skills for Workspace c0a2a6a6-1d62-450b-bd6a-0211aa736edf
+[2026-12-20 14:38:53.151924+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase skill_manager took 0.01s (t+8.9s)
+[2026-12-20 14:38:53.153420+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase http_controller took 0.00s (t+8.9s)
+[2026-12-20 14:38:53.420628+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [280373][MainThread/Task-1][ws=-][-] Loaded 12 skills for Workspace c0a2a6a6-1d62-450b-bd6a-0211aa736edf
+[2026-12-20 14:38:54.069617+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase product_web_chat took 0.92s (t+9.9s)
+[2026-12-20 14:38:54.071196+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase product_model_bridge took 0.00s (t+9.9s)
+[2026-12-20 14:38:54.096465+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase product_settings took 0.03s (t+9.9s)
+[2026-12-20 14:38:54.128264+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase product_user_shell took 0.03s (t+9.9s)
+[2026-12-20 14:38:54.128623+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase finalize took 0.00s (t+9.9s)
+[2026-12-20 14:38:54.139132+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase BuildAppStage took 9.72s (t+9.9s)
+[2026-12-20 14:38:54.139529+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [280373][MainThread/Task-1][ws=-][-] Startup phase ShowNotesStage took 0.00s (t+9.9s)
+BOOT ok in 11.84s root=/tmp/kb-next-v5-pass-zyiu6vpj
+[2026-12-20 14:38:54.141356+08:00] INFO  [CORE.STAGES] ayield_note (show_notes.py:31) [280373][MainThread/launch-note-PrintVersion][ws=-][-] Current Version: v0.1.0.dev1
+[2026-12-20 14:38:54.183783+08:00] WARN  [CORE.PRODUCT] after_change (models.py:270) [280373][MainThread/Task-1][ws=-][-] 旧 worker 模型投影失败（provider.create）：产品模型设置尚为空，拒绝覆盖旧 worker 配置
+MODEL deepseek-v4-flash provider=f7016eab-9a48-44e4-bc8f-8eccf316c8e2 model=0df436e5-0bfc-43b9-a2ed-86f79d2190e7
+[2026-12-20 14:38:55.010163+08:00] WARN  [CORE.PY] _showwarnmsg (warnings.py:112) [280373][MainThread/Task-152][ws=-][-] /vol2/@appdata/trim.knowledgehub/kb-next/src/kb_core/writing/spec.py:158: RuntimeWarning: coroutine 'LangBotModelBridge._invoke' was never awaited   return None
+[2026-12-20 14:38:55.060394+08:00] INFO  [CORE.BOX] resolve_workspace_selection (service.py:1611) [280373][MainThread/Task-152][ws=-][-] box_selection_timing workspace_uuid=c0a2a6a6-1d62-450b-bd6a-0211aa736edf settings_ms=4.460 backend_info_ms=0.000 backend_cache_hit=False total_ms=4.490
+[2026-12-20 14:38:55.090124+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [280373][MainThread/Task-152][ws=-][-] Loaded 12 skills for Workspace c0a2a6a6-1d62-450b-bd6a-0211aa736edf
+[2026-12-20 14:38:55.490842+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [280373][MainThread/Task-188][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=2 tools=0 conversion_ms=0.113 tools_ms=0.000 counter_ms=346.672 queue_ms=0.146 tokenizer_ms=346.314 total_ms=346.799
+[2026-12-20 14:39:01.444035+08:00] INFO  [CORE.AGENT] timed_runner_results (orchestrator.py:592) [280373][MainThread/Task-152][ws=-][-] agent_runner_timing run_id=bc3efaa6-985c-4ef8-bfbc-2a76fb663992 runner=builtin:knowledgehub/LocalAgent/default duration_ms=6312.396
+[2026-12-20 14:39:04.202003+08:00] INFO  [CORE.BOX] resolve_workspace_selection (service.py:1611) [280373][MainThread/Task-152][ws=-][-] box_selection_timing workspace_uuid=c0a2a6a6-1d62-450b-bd6a-0211aa736edf settings_ms=2.445 backend_info_ms=0.000 backend_cache_hit=False total_ms=2.470
+[2026-12-20 14:39:04.227188+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [280373][MainThread/Task-152][ws=-][-] Loaded 12 skills for Workspace c0a2a6a6-1d62-450b-bd6a-0211aa736edf
+[2026-12-20 14:39:04.260932+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [280373][MainThread/Task-248][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=2 tools=0 conversion_ms=0.099 tools_ms=0.000 counter_ms=8.217 queue_ms=0.134 tokenizer_ms=7.888 total_ms=8.330
+[2026-12-20 14:39:10.605187+08:00] INFO  [CORE.AGENT] timed_runner_results (orchestrator.py:592) [280373][MainThread/Task-152][ws=-][-] agent_runner_timing run_id=d742a339-ba34-4e67-8cca-29274dac4aec runner=builtin:knowledgehub/LocalAgent/default duration_ms=6360.673
+[2026-12-20 14:39:10.679435+08:00] INFO  [CORE.BOX] resolve_workspace_selection (service.py:1611) [280373][MainThread/Task-152][ws=-][-] box_selection_timing workspace_uuid=c0a2a6a6-1d62-450b-bd6a-0211aa736edf settings_ms=1.962 backend_info_ms=0.000 backend_cache_hit=False total_ms=1.977
+[2026-12-20 14:39:10.700889+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [280373][MainThread/Task-152][ws=-][-] Loaded 12 skills for Workspace c0a2a6a6-1d62-450b-bd6a-0211aa736edf
+[2026-12-20 14:39:10.730980+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [280373][MainThread/Task-301][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=2 tools=0 conversion_ms=0.078 tools_ms=0.000 counter_ms=7.392 queue_ms=0.111 tokenizer_ms=7.097 total_ms=7.478
+[2026-12-20 14:39:21.063076+08:00] INFO  [CORE.AGENT] timed_runner_results (orchestrator.py:592) [280373][MainThread/Task-152][ws=-][-] agent_runner_timing run_id=db7216b3-d699-4f82-adfa-78c003bbdf6a runner=builtin:knowledgehub/LocalAgent/default duration_ms=10346.300
+[2026-12-20 14:39:21.161093+08:00] INFO  [CORE.BOX] resolve_workspace_selection (service.py:1611) [280373][MainThread/Task-152][ws=-][-] box_selection_timing workspace_uuid=c0a2a6a6-1d62-450b-bd6a-0211aa736edf settings_ms=2.663 backend_info_ms=0.000 backend_cache_hit=False total_ms=2.684
+[2026-12-20 14:39:21.187574+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [280373][MainThread/Task-152][ws=-][-] Loaded 12 skills for Workspace c0a2a6a6-1d62-450b-bd6a-0211aa736edf
+[2026-12-20 14:39:21.229075+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [280373][MainThread/Task-370][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=2 tools=0 conversion_ms=0.093 tools_ms=0.000 counter_ms=9.836 queue_ms=0.131 tokenizer_ms=9.504 total_ms=9.938
+[2026-12-20 14:39:36.755056+08:00] INFO  [CORE.AGENT] timed_runner_results (orchestrator.py:592) [280373][MainThread/Task-152][ws=-][-] agent_runner_timing run_id=3a6cc5ef-5d92-4a72-8ca9-ea5dddf812fb runner=builtin:knowledgehub/LocalAgent/default duration_ms=15543.832
+[2026-12-20 14:39:37.240890+08:00] INFO  [CORE.API] _observe_run (workflow.py:1074) [280373][MainThread/Task-152][ws=-][-] workflow_run run_id=c96ff68b-4ef6-4a7a-9c79-2fba0f02da45 workflow=14dfd40c-7863-4836-8395-2f9e7f6b043c trigger=webchat outcome=ok steps=16 duration_ms=42448
+{
+  "time": "2026-12-20 14:38:42",
+  "pid": 280373,
+  "expect": "pass",
+  "profile": "notice",
+  "pass": true,
+  "checks": {
+    "boot_ok": true,
+    "workflow_created": true,
+    "workflow_marker": true,
+    "five_role_agents": true,
+    "roles_interface_five": true,
+    "roles_interface_update_readback": true,
+    "agent_nodes_collect_no_history": true,
+    "no_mcp_or_knowledge_nodes": true,
+    "http_ok": true,
+    "has_session_event": true,
+    "has_role_progress": true,
+    "has_file_event": true,
+    "has_text_event": true,
+    "has_run_end": true,
+    "run_end_completed": true,
+    "no_error_events": true,
+    "transcript_exactly_user_assistant": true,
+    "real_model_called": true,
+    "kb_data_root_untouched": true,
+    "role_models_injected": true,
+    "execution_recorded": true,
+    "execution_status_completed": true,
+    "execution_steps_have_times": true,
+    "execution_has_draft_output": true,
+    "case_delivered": true,
+    "final_all_pass": true,
+    "five_deliverables": true,
+    "deliverable_docx": true,
+    "deliverable_xlsx": true,
+    "deliverable_history": true,
+    "summary_not_failed": true
+  },
+  "root": "/tmp/kb-next-v5-pass-zyiu6vpj",
+  "root_info": {
+    "root": "/tmp/kb-next-v5-pass-zyiu6vpj",
+    "kb_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+    "kb_root_readonly_reused": true,
+    "onnx_model": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+    "embed_model_dir": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+    "env": {
+      "LANGBOT_DATA_ROOT": "/tmp/kb-next-v5-pass-zyiu6vpj/data",
+      "KB_PROFILE": "dev",
+      "KB_ROOT": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+      "KB_DATA_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/data",
+      "KB_SOURCES_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/sources",
+      "KB_OUTPUT_DIR": "/tmp/kb-next-v5-pass-zyiu6vpj/outputs",
+      "KB_AGENT_HOME": "/tmp/kb-next-v5-pass-zyiu6vpj/agent-home",
+      "PLUGIN__ENABLE": "false",
+      "BOX__ENABLED": "false",
+      "API__HOST": "127.0.0.1",
+      "API__PORT": "18899",
+      "SYSTEM__ENABLE_ACCESS_CONTROL": "false",
+      "KB_ONNX_MODEL": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+      "KB_MODEL_PATH": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master"
+    }
+  },
+  "boot_ok": true,
+  "boot_elapsed_s": 11.84,
+  "workflow_uuid": "14dfd40c-7863-4836-8395-2f9e7f6b043c",
+  "roles": [
+    {
+      "role": "draft",
+      "label": "起草",
+      "model_uuid": "",
+      "tools": [],
+      "timeout_seconds": 1800
+    },
+    {
+      "role": "initial",
+      "label": "初审",
+      "model_uuid": "",
+      "tools": [],
+      "timeout_seconds": 1800
+    },
+    {
+      "role": "detailed",
+      "label": "详审",
+      "model_uuid": "",
+      "tools": [],
+      "timeout_seconds": 1800
+    },
+    {
+      "role": "final",
+      "label": "终审",
+      "model_uuid": "",
+      "tools": [],
+      "timeout_seconds": 1800
+    },
+    {
+      "role": "revise",
+      "label": "修订",
+      "model_uuid": "",
+      "tools": [],
+      "timeout_seconds": 1800
+    }
+  ],
+  "workflow_marker": true,
+  "workflow_nodes": 30,
+  "workflow_node_types": [
+    "agent",
+    "condition",
+    "operation",
+    "reply",
+    "start"
+  ],
+  "agent_nodes_use_collect": true,
+  "no_mcp_or_knowledge_nodes": true,
+  "role_interface_visible": true,
+  "http_status": 200,
+  "sse_event_types": [
+    "file",
+    "role_progress",
+    "route",
+    "run_end",
+    "session",
+    "text"
+  ],
+  "run_end": {
+    "type": "run_end",
+    "ts": 1797748777262,
+    "run_id": "c96ff68b-4ef6-4a7a-9c79-2fba0f02da45",
+    "status": "completed",
+    "reason": "",
+    "steps": 16,
+    "elapsed_ms": 42567
+  },
+  "errors": [],
+  "role_progress_roles": [
+    "prepare",
+    "has_material",
+    "draft",
+    "selfcheck",
+    "gate",
+    "gate",
+    "initial",
+    "gate",
+    "detailed",
+    "gate",
+    "final",
+    "gate",
+    "gate",
+    "deliver",
+    "reply_pass"
+  ],
+  "file_events": [
+    {
+      "type": "file",
+      "ts": 1797748777172,
+      "path": "/tmp/kb-next-v5-pass-zyiu6vpj/outputs/writing_v2/f39640de96d146b6a1f8d6e438db66c8/关于2026年冬季安全生产培训的通知_定稿.docx",
+      "name": "关于2026年冬季安全生产培训的通知_定稿.docx",
+      "kind": "docx",
+      "artifact_id": "art_4a0b7488d1b743d8959da63194c269da"
+    },
+    {
+      "type": "file",
+      "ts": 1797748777172,
+      "path": "/tmp/kb-next-v5-pass-zyiu6vpj/outputs/writing_v2/f39640de96d146b6a1f8d6e438db66c8/合规差异核查表.xlsx",
+      "name": "合规差异核查表.xlsx",
+      "kind": "xlsx",
+      "artifact_id": "art_9a658e4d7efc4e6f9f4626e231cf2991"
+    },
+    {
+      "type": "file",
+      "ts": 1797748777172,
+      "path": "/tmp/kb-next-v5-pass-zyiu6vpj/outputs/writing_v2/f39640de96d146b6a1f8d6e438db66c8/待人工确认疑点清单.md",
+      "name": "待人工确认疑点清单.md",
+      "kind": "md",
+      "artifact_id": "art_6177c1effb93476b9e36b1d6930dfa3e"
+    },
+    {
+      "type": "file",
+      "ts": 1797748777172,
+      "path": "/tmp/kb-next-v5-pass-zyiu6vpj/outputs/writing_v2/f39640de96d146b6a1f8d6e438db66c8/素材索引清单.md",
+      "name": "素材索引清单.md",
+      "kind": "md",
+      "artifact_id": "art_563c0a39795f447e80898aa99ae6765f"
+    },
+    {
+      "type": "file",
+      "ts": 1797748777172,
+      "path": "/tmp/kb-next-v5-pass-zyiu6vpj/outputs/writing_v2/f39640de96d146b6a1f8d6e438db66c8/修订历史.md",
+      "name": "修订历史.md",
+      "kind": "md",
+      "artifact_id": "art_d95366d408bb4c8f9526e38c3fd512d4"
+    }
+  ],
+  "final_text": "《关于2026年冬季安全生产培训的通知》已通过起草、初审、详审、终审门禁并完成交付；附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。",
+  "session_id": "9a59e2d8-7dd4-4166-b1a2-46ef3a4b05ac",
+  "transcript_roles": [
+    "user",
+    "assistant"
+  ],
+  "transcript_messages": [
+    {
+      "role": "user",
+      "content": "写一份关于2026年冬季安全生产培训的通知，依据所给材料，不要编造。按公文格式写主送机关「各生产单位：」和落款「安全环保部」、成文日期「2026年12月19日」；通知缘由、有关事项、工作要求、联系方式四节齐全。有关事项按「培训时间地点、参训人员、名单报送、培训后隐患排查、培训内容」五个主题逐条写，每条只写一个主题，不要合并或拆分；参训人员一条只写「各生产单位安全员、班组长」；通知缘由写「根据年度培训计划和《2026年冬季安全生产培训安排》（安全环保部会议材料）」，不要编造文号。工作要求直接写明报送对象（安全环保部）、两个时限（2026年12月20日前、2026年12月29日前）和报送方式（报名"
+    },
+    {
+      "role": "assistant",
+      "content": "《关于2026年冬季安全生产培训的通知》已通过起草、初审、详审、终审门禁并完成交付；附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。"
+    }
+  ],
+  "case": {
+    "case_id": "f39640de96d146b6a1f8d6e438db66c8",
+    "status": "delivered",
+    "round": 1,
+    "profile_id": "notice",
+    "materials_count": 1,
+    "skills": [
+      {
+        "id": "gongwen",
+        "name": "公文写作",
+        "reason": "auto",
+        "score": 10
+      }
+    ],
+    "skill_injection": {
+      "ids": [
+        "gongwen"
+      ],
+      "brief_has_skill": true,
+      "brief_chars": 1813
+    },
+    "final": {
+      "round": 1,
+      "pass": true,
+      "all_pass": true,
+      "can_revise": true,
+      "should_revise": false,
+      "items": [
+        {
+          "id": "det-sections",
+          "name": "章节齐全（4/4）",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-placeholder",
+          "name": "无占位符",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-length",
+          "name": "篇幅 ≥480 字（实际 706）",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-must",
+          "name": "必含要素",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-grounded",
+          "name": "无依据句占比 ≤35%（实际 0%）",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-high",
+          "name": "未闭环的高风险项（0）",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-marked",
+          "name": "无依据句已打标（0 处，交人工）",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-std",
+          "name": "标准号时效",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-pending",
+          "name": "待确认标记（0 处）",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "llm-1",
+          "name": "文种与标题",
+          "verdict": "pass",
+          "note": "标题「安全环保部关于2026年冬季安全生产培训的通知」未加书名号，标题要素完整，文种选为通知，符合任务要求。"
+        },
+        {
+          "id": "llm-2",
+          "name": "主送机关",
+          "verdict": "pass",
+          "note": "「各生产单位：」顶格并带冒号，与任务一致。"
+        },
+        {
+          "id": "llm-3",
+          "name": "章节完整与顺序",
+          "verdict": "pass",
+          "note": "通知缘由、有关事项、工作要求、联系方式四节齐全，顺序与文种配置一致。"
+        },
+        {
+          "id": "llm-4",
+          "name": "通知缘由与依据可核对",
+          "verdict": "pass",
+          "note": "「根据年度培训计划和《2026年冬季安全生产培训安排》（安全环保部会议材料）」与素材[1]相符，未编造文号。"
+        },
+        {
+          "id": "llm-5",
+          "name": "有关事项五条逐条列清",
+          "verdict": "pass",
+          "note": "一至五条分别对应培训时间地点、参训人员、名单报送、培训后隐患排查、培训内容，一条一主题，未合并未拆分。"
+        },
+        {
+          "id": "llm-6",
+          "name": "参训人员条目表述",
+          "verdict": "warn",
+          "note": "任务要求该条只写「各生产单位安全员、班组长」，稿件另加「责任单位为各生产单位，责任人为各单位安全员」；内容出自素材，不与素材矛盾，只作提示。"
+        },
+        {
+          "id": "llm-7",
+          "name": "工作要求三要素",
+          "verdict": "pass",
+          "note": "「报送对象均为安全环保部，报送方式为报名邮箱safe@example.com」「2026年12月20日前」「2026年12月29日前」，三个要素已直接写明，没有写「按上述」或回指条款。"
+        },
+        {
+          "id": "llm-8",
+          "name": "时限与报送要求明确",
+          "verdict": "pass",
+          "note": "两个时限均已写明；第四条「培训结束后一周内，即2026年12月29日前」按12月22日培训推算一致。"
+        },
+        {
+          "id": "llm-9",
+          "name": "联系方式",
+          "verdict": "pass",
+          "note": "「联系人：张工；联系电话：020-12345678；报名邮箱：safe@example.com」与素材一致，必含的联系人和联系电话齐全。"
+        },
+        {
+          "id": "llm-10",
+          "name": "数字与日期口径一致",
+          "verdict": "pass",
+          "note": "成文2026年12月19日、培训2026年12月22日（星期二）、名单12月20日前、台账12月29日前，与素材一致，2026-12-22确为星期二。"
+        },
+        {
+          "id": "llm-11",
+          "name": "材料名称一致性",
+          "verdict": "warn",
+          "note": "工作要求称「培训后隐患排查整改台账」，第四条称「整改台账」，同一报送物名称前后不一致；素材表述为「整改台账」。"
+        },
+        {
+          "id": "llm-12",
+          "name": "称谓统一",
+          "verdict": "warn",
+          "note": "第四条用「各单位」，其余各条用「各生产单位」；素材[1]原文即「各单位」，属于措辞不统一，不算矛盾。"
+        },
+        {
+          "id": "llm-13",
+          "name": "责任分工句式统一",
+          "verdict": "warn",
+          "note": "五条末「责任单位是…」与「责任单位为…」混用，且「此项工作的」重复，属于冗余套话；素材未要求统一写法，不判fail。"
+        },
+        {
+          "id": "llm-14",
+          "name": "引用与依据可核对",
+          "verdict": "pass",
+          "note": "强制自检：差异0、无依据标记0；正文依据的措辞均能在素材[1]中对应，无凭空添加的数据或标准号。"
+        },
+        {
+          "id": "llm-15",
+          "name": "无依据句打标",
+          "verdict": "pass",
+          "note": "稿件中没有无依据的句子，强制自检核查表标注无依据标数为0，符合「无依据句占比上限0.35」要求。"
+        },
+        {
+          "id": "llm-16",
+          "name": "章节标记残留",
+          "verdict": "warn",
+          "note": "正文4处残留「【小节】」内部标记，按硬规矩不判fail，交付前需由打包阶段清理。"
+        },
+        {
+          "id": "llm-17",
+          "name": "落款与成文日期",
+          "verdict": "pass",
+          "note": "「安全环保部」「2026年12月19日」齐全，与任务一致。"
+        },
+        {
+          "id": "llm-18",
+          "name": "结尾用语",
+          "verdict": "pass",
+          "note": "「特此通知。」与通知文种匹配，未写成「特此通知如下」。"
+        },
+        {
+          "id": "llm-19",
+          "name": "篇幅",
+          "verdict": "pass",
+          "note": "正文约600字，超过最低480字要求。"
+        }
+      ],
+      "model_verdict": "pass",
+      "fails": [],
+      "warns": [
+        "参训人员条目表述",
+        "材料名称一致性",
+        "称谓统一",
+        "责任分工句式统一",
+        "章节标记残留"
+      ],
+      "parse_error": null,
+      "summary": ""
+    },
+    "deliverables": {
+      "docx": {
+        "path": "/tmp/kb-next-v5-pass-zyiu6vpj/outputs/writing_v2/f39640de96d146b6a1f8d6e438db66c8/关于2026年冬季安全生产培训的通知_定稿.docx",
+        "name": "关于2026年冬季安全生产培训的通知_定稿.docx",
+        "kind": "docx",
+        "artifact_id": "art_4a0b7488d1b743d8959da63194c269da",
+        "size": 38430,
+        "sha256": "e5d0bceed7b9ca820645850654426ad9538755b9adf3970c0685778061098867"
+      },
+      "audit_xlsx": {
+        "path": "/tmp/kb-next-v5-pass-zyiu6vpj/outputs/writing_v2/f39640de96d146b6a1f8d6e438db66c8/合规差异核查表.xlsx",
+        "name": "合规差异核查表.xlsx",
+        "kind": "xlsx",
+        "artifact_id": "art_9a658e4d7efc4e6f9f4626e231cf2991",
+        "size": 5492,
+        "sha256": "77fffb22341e0fa8ea3ab5bfe045bc668e5b0645fe9ed2d7dc8abaf6ee820f30"
+      },
+      "pending_md": {
+        "path": "/tmp/kb-next-v5-pass-zyiu6vpj/outputs/writing_v2/f39640de96d146b6a1f8d6e438db66c8/待人工确认疑点清单.md",
+        "name": "待人工确认疑点清单.md",
+        "kind": "md",
+        "artifact_id": "art_6177c1effb93476b9e36b1d6930dfa3e",
+        "size": 1180,
+        "sha256": "8c5d11dd0a7c1d164574011234149929d156e1ab2d9c373df323db7ecf6a3c2c"
+      },
+      "materials_md": {
+        "path": "/tmp/kb-next-v5-pass-zyiu6vpj/outputs/writing_v2/f39640de96d146b6a1f8d6e438db66c8/素材索引清单.md",
+        "name": "素材索引清单.md",
+        "kind": "md",
+        "artifact_id": "art_563c0a39795f447e80898aa99ae6765f",
+        "size": 1023,
+        "sha256": "d6906f62d9b15005cc210fa58223ba0461b0386c75c074cb8f5bf5fd710eabaf"
+      },
+      "history_md": {
+        "path": "/tmp/kb-next-v5-pass-zyiu6vpj/outputs/writing_v2/f39640de96d146b6a1f8d6e438db66c8/修订历史.md",
+        "name": "修订历史.md",
+        "kind": "md",
+        "artifact_id": "art_d95366d408bb4c8f9526e38c3fd512d4",
+        "size": 2875,
+        "sha256": "cb5932bba2dbec3b230d47b77287d5b2ea06c2dbc0a7946ddf35831055a2c9a3"
+      }
+    }
+  },
+  "deliverable_names": [
+    "关于2026年冬季安全生产培训的通知_定稿.docx",
+    "合规差异核查表.xlsx",
+    "待人工确认疑点清单.md",
+    "素材索引清单.md",
+    "修订历史.md"
+  ],
+  "model_calls": 5,
+  "model_calls_same_pid": true,
+  "kb_data_root_new_files": [],
+  "roles_after_model": [
+    {
+      "role": "draft",
+      "model_uuid": "0df436e5-0bfc-43b9-a2ed-86f79d2190e7"
+    },
+    {
+      "role": "initial",
+      "model_uuid": "0df436e5-0bfc-43b9-a2ed-86f79d2190e7"
+    },
+    {
+      "role": "detailed",
+      "model_uuid": "0df436e5-0bfc-43b9-a2ed-86f79d2190e7"
+    },
+    {
+      "role": "final",
+      "model_uuid": "0df436e5-0bfc-43b9-a2ed-86f79d2190e7"
+    },
+    {
+      "role": "revise",
+      "model_uuid": "0df436e5-0bfc-43b9-a2ed-86f79d2190e7"
+    }
+  ],
+  "execution": {
+    "run_id": "c96ff68b-4ef6-4a7a-9c79-2fba0f02da45",
+    "status": "completed",
+    "step_count": 16,
+    "node_ids": [
+      "start",
+      "prepare",
+      "has_material",
+      "draft",
+      "selfcheck",
+      "gate_draft",
+      "draft_short",
+      "review_initial",
+      "gate_initial",
+      "review_detailed",
+      "gate_detailed",
+      "review_final",
+      "gate_final",
+      "round1_pass",
+      "pack_pass",
+      "reply_pass"
+    ],
+    "step_types": [
+      "agent",
+      "condition",
+      "operation",
+      "reply",
+      "start"
+    ],
+    "all_steps_have_times": true,
+    "draft_has_output": true
+  }
+}

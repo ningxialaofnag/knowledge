@@ -1,0 +1,356 @@
+/* ============================================================
+   知识中枢 · P6 精修视觉层
+   依据 docs/PLAN-界面精修.md：参考视频不是换色，而是构图、层级、
+   图形、留白、材质与反馈。本文件承载全局版本，页面专属规则在各页 CSS。
+   加载顺序：content-light → 各页 CSS → a11y → 本文件。
+   只改呈现，不改接口/数据/业务。
+   ============================================================ */
+
+:root {
+  --p6-paper: #F4F2ED;
+  --p6-paper-deep: #EEEAE2;
+  --p6-surface: #FFFEFC;
+  --p6-surface-2: #FAF8F3;
+  --p6-ink: #1E2E3D;
+  --p6-ink-2: #4E6071;
+  --p6-ink-3: #5C6B7A;
+  /* 蓝做主色：大块面板与交互都用它；暖金只留作页面标题/小线条的点睛 */
+  --p6-blue: #3A678E;
+  --p6-blue-2: #2E5478;
+  --p6-blue-deep: #2A4A66;
+  --p6-blue-soft: #E8F0F7;
+  --p6-blue-line: #CDD9E4;
+  --p6-gold: #A5814C;
+  --p6-gold-2: #86622E;
+  --p6-gold-soft: #E1CDAA;
+  --p6-navy: #335B7E;
+  --p6-navy-2: #3E6C93;
+  --p6-line: rgba(30, 56, 82, .10);
+  --p6-line-strong: rgba(30, 56, 82, .18);
+  --p6-serif: "Noto Serif CJK SC", "Songti SC", "STSong", "Noto Serif CJK JP", serif;
+  --p6-sans: "Noto Sans CJK SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --p6-shadow: 0 1px 0 rgba(255, 255, 255, .92) inset, 0 24px 52px -42px rgba(22, 47, 72, .34);
+  --p6-shadow-lift: 0 1px 0 rgba(255, 255, 255, .95) inset, 0 32px 64px -38px rgba(22, 47, 72, .40);
+
+  /* 覆盖浅色层的语义 token：纸面略收冷、墨色偏蓝黑、主动作从暖金切到钢蓝 */
+  --lt-paper: #F4F2ED;
+  --lt-paper-2: #FAF9F5;
+  --lt-card: #FFFDFA;
+  --lt-card-2: #F7F5EF;
+  --lt-line: #E3E5E6;
+  --lt-line-2: #EEF0F1;
+  --lt-line-strong: #CCD6DF;
+  --lt-ink: #202D3A;
+  --lt-ink-2: #4C5D6E;
+  --lt-ink-3: #5C6B7A;
+  --lt-ink-4: #5F7080;
+  /* 兼容旧组件：旧 --lt-gold 承担的是「主强调色」，P6 起统一映射为钢蓝；
+     真正要暖金的地方显式使用 --p6-gold。 */
+  --lt-gold: #3A678E;
+  --lt-gold-2: #2E5478;
+  --lt-navy: #325B7F;
+  --lt-navy-2: #3E6C93;
+}
+
+body:not(.graph-page):not(.agent-page) .content {
+  padding: 30px 34px 52px;
+  font-size: 13.5px;
+  line-height: 1.68;
+  color: var(--p6-ink);
+}
+body:not(.graph-page):not(.agent-page) .content > .view {
+  max-width: 1520px;
+  margin: 0 auto;
+}
+body:not(.graph-page) .main {
+  background:
+    radial-gradient(ellipse 64% 46% at 84% -12%, rgba(168, 198, 225, .36), transparent 62%),
+    radial-gradient(ellipse 48% 42% at 4% 104%, rgba(216, 194, 156, .14), transparent 64%),
+    linear-gradient(180deg, #F8F6F2 0%, var(--p6-paper) 48%, #F3F0EA 100%);
+}
+
+/* ---------- 页面开头的编辑式标题 ---------- */
+.page-head {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 6px 2px 24px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--p6-line);
+}
+.page-head::after {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 2px;
+  bottom: -1px;
+  width: 150px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--p6-blue) 0 118px, rgba(58, 103, 142, 0) 119px,
+              var(--p6-gold) 122px 150px);
+  opacity: .85;
+  pointer-events: none;
+}
+.page-head .ph-copy { min-width: 0; }
+.page-head .pk {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--lt-ink-3);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+.page-head .pk-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--p6-blue-line);
+  border-radius: 9px;
+  color: var(--p6-blue-2);
+  font-family: var(--p6-serif);
+  font-size: 11px;
+  letter-spacing: 0;
+  background: rgba(255, 254, 252, .72);
+}
+.page-head h1,
+.page-head .ph-h1 {
+  margin: 13px 0 11px;
+  color: var(--p6-ink);
+  font-family: var(--p6-serif);
+  font-size: clamp(34px, 3.05vw, 48px);
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+.page-head h1 em,
+.page-head .ph-h1 em {
+  font-style: normal;
+  color: var(--p6-gold);
+}
+.page-head .lead {
+  max-width: 760px;
+  margin: 0;
+  color: #616870;
+  font-size: 13.5px;
+  line-height: 1.85;
+}
+.page-head .ph-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin-top: 18px;
+}
+.page-head .ph-side {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 4px;
+}
+.page-head .ph-mark {
+  width: 92px;
+  height: 92px;
+  border-radius: 26px;
+  border: 1px solid rgba(31, 37, 45, .07);
+  background:
+    radial-gradient(circle at 64% 30%, rgba(255, 255, 255, .92), transparent 55%),
+    linear-gradient(145deg, #FBF7EE, #EFE5D4);
+  box-shadow: 0 20px 36px -30px rgba(27, 36, 48, .36);
+}
+.page-head.compact { padding-bottom: 18px; margin-bottom: 18px; }
+.page-head.compact h1 { font-size: clamp(28px, 2.4vw, 38px); margin: 10px 0 7px; }
+
+/* ---------- 卡片材质：更白、更轻线、更柔的落地阴影 ---------- */
+body:not(.graph-page) .card,
+body:not(.graph-page) .lib-card,
+body:not(.graph-page) .kpi-card,
+body:not(.graph-page) .status-card,
+body:not(.graph-page) .point-card {
+  border-radius: 22px;
+  border-color: var(--p6-line);
+  background-color: var(--lt-card);
+  background-image: linear-gradient(180deg, rgba(58, 103, 142, .032) 0, rgba(58, 103, 142, 0) 80px);
+  box-shadow: var(--p6-shadow);
+  transition: border-color .18s ease, box-shadow .22s ease, background .18s ease, transform .22s ease;
+}
+body:not(.graph-page) .card:hover,
+body:not(.graph-page) .lib-card:hover,
+body:not(.graph-page) .kpi-card:hover,
+body:not(.graph-page) .status-card:hover,
+body:not(.graph-page) .point-card:hover {
+  border-color: var(--lt-line-strong);
+  box-shadow: var(--p6-shadow-lift);
+}
+body:not(.graph-page) .card-hd h3,
+body:not(.graph-page) .ingest-hd h3,
+body:not(.graph-page) .doctor-hd h3,
+body:not(.graph-page) .wiki-side-hd h3 {
+  font-family: var(--p6-serif);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: .035em;
+  color: var(--p6-ink);
+}
+body:not(.graph-page) .card-hd h3 .bar,
+body:not(.graph-page) .ingest-hd .bar,
+body:not(.graph-page) .doctor-hd .bar {
+  width: 3px;
+  height: 15px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #4B7BA3, #335E84);
+}
+body:not(.graph-page) .card .sub,
+body:not(.graph-page) .card-hd .sub,
+body:not(.graph-page) .card-hd .sub:hover {
+  color: var(--lt-ink-3);
+  font-size: 11px;
+  letter-spacing: .02em;
+}
+
+/* ---------- 按钮与输入：统一高度、圆角与反馈 ---------- */
+body:not(.graph-page) .btn {
+  border-radius: 11px;
+  border-color: rgba(30, 56, 82, .13);
+  background: #FFFEFC;
+  color: #405263;
+  font-weight: 500;
+  transition: background .16s ease, border-color .16s ease, color .16s ease,
+              transform .16s ease, box-shadow .16s ease;
+}
+body:not(.graph-page) .btn:hover {
+  background: #FFF;
+  border-color: #C4D3E1;
+  color: var(--p6-ink);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 24px -22px rgba(22, 47, 72, .35);
+}
+body:not(.graph-page) .btn:active { transform: translateY(0) scale(.98); }
+body:not(.graph-page) .btn.primary {
+  background: linear-gradient(135deg, #3B6A92 0%, #2C5074 100%);
+  border-color: #2C5074;
+  color: #FFFDF8;
+  box-shadow: 0 16px 28px -20px rgba(27, 61, 94, .72), inset 0 1px 0 rgba(255, 255, 255, .16);
+}
+body:not(.graph-page) .btn.primary:hover {
+  background: linear-gradient(135deg, #43759F 0%, #31587D 100%);
+  border-color: #31587D;
+  color: #FFF;
+  box-shadow: 0 20px 34px -20px rgba(27, 61, 94, .80);
+}
+body:not(.graph-page) .btn.sm { padding: 6px 11px; border-radius: 9px; }
+body:not(.graph-page) .input,
+body:not(.graph-page) select.input,
+body:not(.graph-page) textarea.input {
+  border-color: rgba(30, 56, 82, .13);
+  border-radius: 11px;
+  background-color: #FFFEFC;
+}
+body:not(.graph-page) .input:focus,
+body:not(.graph-page) select.input:focus,
+body:not(.graph-page) textarea.input:focus {
+  border-color: rgba(58, 103, 142, .58);
+  box-shadow: 0 0 0 3px rgba(58, 103, 142, .11);
+  outline: none;
+}
+
+/* ---------- 通用标签、计数、徽章 ---------- */
+body:not(.graph-page) .pill,
+body:not(.graph-page) .tag {
+  border-radius: 999px;
+}
+body:not(.graph-page) .pill.active {
+  background: var(--p6-blue-soft);
+  border-color: var(--p6-blue-line);
+  color: var(--p6-blue-2);
+}
+body:not(.graph-page) .tag {
+  background: #F1F5F9;
+  border-color: #DCE6EF;
+  color: #617488;
+}
+
+/* ---------- 小反馈：滑动指示、卡片悬停、页面入场 ---------- */
+body:not(.graph-page) .kpi-card:hover,
+body:not(.graph-page) .lib-card:hover { transform: translateY(-2px); }
+body:not(.graph-page) .card a,
+body:not(.graph-page) .btn,
+body:not(.graph-page) .pill,
+body:not(.graph-page) .nav-item { -webkit-tap-highlight-color: transparent; }
+
+@media (max-width: 1280px) {
+  body:not(.graph-page):not(.agent-page) .content { padding: 24px 24px 40px; }
+}
+@media (max-width: 900px) {
+  body:not(.graph-page):not(.agent-page) .content { padding: 18px 14px 30px; }
+  body:not(.graph-page):not(.agent-page) .content > .view { max-width: none; }
+  .page-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    padding: 0 1px 16px;
+    margin-bottom: 15px;
+  }
+  .page-head h1,
+  .page-head .ph-h1 { font-size: 31px; margin: 11px 0 8px; }
+  .page-head .lead { font-size: 12.5px; line-height: 1.75; }
+  .page-head .ph-actions { margin-top: 13px; }
+  .page-head .pk { font-size: 9.5px; letter-spacing: .16em; }
+  .page-head .pk-num { width: 24px; height: 24px; font-size: 10px; }
+  .page-head .ph-mark { width: 58px; height: 58px; border-radius: 18px; }
+  body:not(.graph-page) .card,
+  body:not(.graph-page) .lib-card,
+  body:not(.graph-page) .kpi-card,
+  body:not(.graph-page) .status-card,
+  body:not(.graph-page) .point-card { border-radius: 18px; }
+}
+@media (max-width: 420px) {
+  .page-head h1,
+  .page-head .ph-h1 { font-size: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(.graph-page) .card:hover,
+  body:not(.graph-page) .lib-card:hover,
+  body:not(.graph-page) .kpi-card:hover,
+  body:not(.graph-page) .btn:hover { transform: none; }
+}
+
+/* ---------- 统一线性图标（页内操作 / 指标 / 搜索） ---------- */
+body:not(.graph-page) .content .ui-ic {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+}
+body:not(.graph-page) .btn .ui-ic { width: 15px; height: 15px; }
+body:not(.graph-page) .kpi-ico .ui-ic { width: 18px; height: 18px; }
+body:not(.graph-page) #v-docs .fs-ops .btn .ui-ic { margin-right: 1px; }
+body:not(.graph-page) #v-docs .doc-ico .ui-ic { width: 16px; height: 16px; margin: auto; }
+body:not(.graph-page) #v-search .search-bar-ic .ui-ic { width: 20px; height: 20px; }
+body:not(.graph-page) #v-search .search-filter-toggle .ui-ic { width: 15px; height: 15px; }
+body:not(.graph-page) #v-search .sft-ic { display: inline-flex; align-items: center; }
+
+/* 小尺寸辅助图标：目录树刷新/关闭、搜索框、侧滑关闭 */
+body:not(.graph-page) .content .mini .ui-ic { width: 14px; height: 14px; }
+body:not(.graph-page) .content .search-wrap .ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+body:not(.graph-page) .content .search-wrap .ico .ui-ic { width: 14px; height: 14px; }
+body:not(.graph-page) #v-wiki .wiki-side-close .ui-ic { width: 14px; height: 14px; }

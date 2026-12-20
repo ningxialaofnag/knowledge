@@ -1,0 +1,128 @@
+{
+  "time": "2026-12-19 21:20:36",
+  "pid": 3433,
+  "pass": true,
+  "checks": {
+    "boot_ok": true,
+    "router_qa_chat": true,
+    "router_task_writing": true,
+    "default_agent_created": true,
+    "route_workflow_created": true,
+    "route_workflow_binds_product_conversation": true,
+    "route_workflow_writing_targets_default_workflow": true,
+    "route_workflow_writing_binds_product_conversation": true,
+    "route_workflow_marker": true,
+    "product_operation_classify": true,
+    "channel_ensure_idempotent": true,
+    "channel_ensure_source_kind": true,
+    "session_api_ok": true,
+    "chat_stream_ok": true,
+    "chat_has_text_delta": true,
+    "chat_has_run_end": true,
+    "chat_joined_text_not_duplicated": true,
+    "chat_second_ok": true,
+    "chat_second_has_text_delta": true,
+    "chat_transcript_four_messages": true,
+    "writing_stream_ok": true,
+    "writing_has_role_progress": true,
+    "writing_has_file": true,
+    "writing_has_text": true,
+    "writing_has_run_end": true,
+    "writing_session_created": true,
+    "writing_transcript_exactly_user_assistant": true,
+    "sessions_api_ok": true,
+    "sessions_count_ge_2": true
+  },
+  "root": "/tmp/kb-next-step7-8jogiyo2",
+  "root_info": {
+    "root": "/tmp/kb-next-step7-8jogiyo2",
+    "kb_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+    "kb_root_readonly_reused": true,
+    "onnx_model": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+    "embed_model_dir": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+    "env": {
+      "LANGBOT_DATA_ROOT": "/tmp/kb-next-step7-8jogiyo2/data",
+      "KB_PROFILE": "dev",
+      "KB_ROOT": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+      "KB_DATA_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/data",
+      "KB_SOURCES_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/sources",
+      "KB_OUTPUT_DIR": "/tmp/kb-next-step7-8jogiyo2/outputs",
+      "KB_AGENT_HOME": "/tmp/kb-next-step7-8jogiyo2/agent-home",
+      "PLUGIN__ENABLE": "false",
+      "BOX__ENABLED": "false",
+      "API__HOST": "127.0.0.1",
+      "API__PORT": "18899",
+      "SYSTEM__ENABLE_ACCESS_CONTROL": "false",
+      "KB_ONNX_MODEL": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+      "KB_MODEL_PATH": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master"
+    }
+  },
+  "boot_ok": true,
+  "boot_elapsed_s": 14.07,
+  "router_kind_qa": "chat",
+  "router_kind_writing": "writing",
+  "default_agent_uuid": "9e9afddb-800e-45cd-b908-a77fc573cca6",
+  "writing_workflow_uuid": "a54ec126-0d49-4772-a943-5988cd4a0ecc",
+  "route_workflow_uuid": "88a8d0bf-6725-4e5e-81f6-180de5bdec91",
+  "route_workflow_chat_binding": "{{ ensure.result.uuid }}",
+  "route_workflow_writing_target": "a54ec126-0d49-4772-a943-5988cd4a0ecc",
+  "route_workflow_writing_conversation_binding": "{{ ensure.result.uuid }}",
+  "route_workflow_marker": true,
+  "product_operation_kind": "writing",
+  "channel_conversation": {
+    "uuid": "2202e4e8-7c4f-58f1-8cff-086a52797033",
+    "source": "wechat",
+    "kind": "channel",
+    "idempotent": true
+  },
+  "chat_session": "e788f9c2-a31a-44a9-a345-04d11a7040e1",
+  "session_status": 200,
+  "chat_stream_status": 200,
+  "chat_has_text_delta": true,
+  "chat_has_run_end": true,
+  "chat_joined_text": "已检索并回答。",
+  "chat_second_status": 200,
+  "chat_second_has_text_delta": true,
+  "chat_history": [
+    {
+      "role": "user",
+      "content": "公司差旅制度有哪些要求"
+    },
+    {
+      "role": "assistant",
+      "content": "已检索并回答。"
+    },
+    {
+      "role": "user",
+      "content": "那报销标准呢"
+    },
+    {
+      "role": "assistant",
+      "content": "已检索并回答。"
+    }
+  ],
+  "chat_transcript_roles": [
+    "user",
+    "assistant",
+    "user",
+    "assistant"
+  ],
+  "writing_stream_status": 200,
+  "writing_has_role_progress": true,
+  "writing_has_file": true,
+  "writing_has_text": true,
+  "writing_has_run_end": true,
+  "writing_session": "a8d6aeb7-b1af-47cd-a1af-f055e6627fd8",
+  "writing_transcript": [
+    {
+      "role": "user",
+      "content": "写一份关于举办培训的通知"
+    },
+    {
+      "role": "assistant",
+      "content": "已生成《通知》。"
+    }
+  ],
+  "sessions_status": 200,
+  "sessions_count": 3
+}

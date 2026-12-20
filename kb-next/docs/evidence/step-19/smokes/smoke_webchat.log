@@ -1,0 +1,195 @@
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: API__HOST
+apply env override to config: env_key: API__PORT
+apply env override to config: env_key: SYSTEM__ENABLE_ACCESS_CONTROL
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: API__HOST
+apply env override to config: env_key: API__PORT
+apply env override to config: env_key: SYSTEM__ENABLE_ACCESS_CONTROL
+LangBot instance id: instance_269c498c-2944-46d6-9338-e24a56ad08f9
+LangBot edition: community
+[2026-12-20 14:30:55.875615+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [272965][MainThread/Task-1][ws=-][-] Startup phase LoadConfigStage took 0.21s (t+0.2s)
+[2026-12-20 14:30:55.875886+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [272965][MainThread/Task-1][ws=-][-] Startup phase GenKeysStage took 0.03s (t+0.2s)
+[2026-12-20 14:30:55.876086+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase SetupLoggerStage took 0.00s (t+0.2s)
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+[2026-12-20 14:30:55.948368+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:113) [272965][MainThread/Task-1][ws=-][-] Building prefix dict from the default dictionary ...
+[2026-12-20 14:30:55.948826+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:132) [272965][MainThread/Task-1][ws=-][-] Loading model from cache /tmp/jieba.cache
+Loading model cost 0.729 seconds.
+Prefix dict has been built successfully.
+[2026-12-20 14:30:56.677680+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:164) [272965][MainThread/Task-1][ws=-][-] Loading model cost 0.729 seconds.
+[2026-12-20 14:30:56.677907+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:166) [272965][MainThread/Task-1][ws=-][-] Prefix dict has been built successfully.
+[2026-12-20 14:30:56.678962+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase product_knowledge took 0.80s (t+1.0s)
+[2026-12-20 14:30:56.679204+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase local_deployment took 0.00s (t+1.0s)
+[2026-12-20 14:30:57.205698+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase discover_blueprint took 0.53s (t+1.6s)
+[2026-12-20 14:30:57.415770+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase construct_services took 0.21s (t+1.8s)
+[2026-12-20 14:30:57.416095+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase proxy_and_version took 0.00s (t+1.8s)
+[2026-12-20 14:30:57.417062+08:00] INFO  [CORE.STORAGE] initialize (mgr.py:417) [272965][MainThread/Task-1][ws=-][-] Initialized local storage backend.
+[2026-12-20 14:30:57.417283+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase storage took 0.00s (t+1.8s)
+[2026-12-20 14:30:57.418211+08:00] INFO  [CORE.PERSISTENCE] initialize (mgr.py:214) [272965][MainThread/Task-1][ws=-][-] Initializing database type: sqlite...
+[2026-12-20 14:30:58.263314+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1630) [272965][MainThread/Task-1][ws=-][-] Alembic: no revision found, stamping baseline...
+[2026-12-20 14:30:58.377479+08:00] INFO  [CORE.PERSISTENCE] run_verified_migration (sqlite.py:150) [272965][MainThread/Task-1][ws=-][-] Created verified SQLite migration backup /tmp/kb-next-step7-h4ogdted/data/migration-backups/langbot-pre-0009_workspace_tenancy-from-0001_baseline-2026-12-20T06-30-58.310142Z-10252722.sqlite3 before 0009_workspace_tenancy.
+[2026-12-20 14:30:58.600895+08:00] INFO  [CORE.PERSISTENCE] run_verified_migration (sqlite.py:150) [272965][MainThread/Task-1][ws=-][-] Created verified SQLite migration backup /tmp/kb-next-step7-h4ogdted/data/migration-backups/langbot-pre-0010_scope_resources-from-0009_workspace_tenancy-2026-12-20T06-30-58.577436Z-9ac045e8.sqlite3 before 0010_scope_resources.
+[2026-12-20 14:30:59.082084+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1638) [272965][MainThread/Task-1][ws=-][-] Alembic migrations completed at 0010_scope_resources.
+[2026-12-20 14:31:00.868427+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1638) [272965][MainThread/Task-1][ws=-][-] Alembic migrations completed at head.
+[2026-12-20 14:31:00.896055+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:92) [272965][MainThread/Task-1][ws=-][-] Completing SQLite startup WAL checkpoint before starting producers...
+[2026-12-20 14:31:00.901689+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:94) [272965][MainThread/Task-1][ws=-][-] SQLite startup WAL checkpoint completed.
+[2026-12-20 14:31:00.904124+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase persistence took 3.49s (t+5.3s)
+[2026-12-20 14:31:00.960435+08:00] INFO  [CORE.PERSISTENCE] migrate_global_command_config (bot_command_migration.py:161) [272965][MainThread/Task-1][ws=-][-] Migrated legacy global command config (enabled=True, prefixes=['/']) to bot entities and removed legacy keys from data/config.yaml.
+[2026-12-20 14:31:00.960723+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase workspace_service took 0.06s (t+5.3s)
+[2026-12-20 14:31:00.974225+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase commands took 0.01s (t+5.3s)
+[2026-12-20 14:31:04.380504+08:00] INFO  [CORE.PROVIDER] load_models_from_db (modelmgr.py:358) [272965][MainThread/Task-1][ws=-][-] Loading models from db...
+[2026-12-20 14:31:04.391068+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase model_manager took 3.42s (t+8.8s)
+[2026-12-20 14:31:04.391521+08:00] INFO  [CORE.BOX] initialize (service.py:216) [272965][MainThread/Task-1][ws=-][-] Box runtime disabled by config; sandbox features (exec/read/write/edit, executable package scripts) will be unavailable.
+[2026-12-20 14:31:04.391684+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase session_and_box took 0.00s (t+8.8s)
+[2026-12-20 14:31:04.393148+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase skill_and_storage_migrations took 0.00s (t+8.8s)
+[2026-12-20 14:31:04.401793+08:00] WARN  [CORE.PROVIDER] initialize (native.py:72) [272965][MainThread/Task-1][ws=-][-] Native sandbox tools (exec/read/write/edit/glob/grep) are NOT available. No sandbox backend (Docker/nsjail/E2B) is ready. Trusted local development may explicitly select box.backend=host. The LLM will not have access to code execution or file operation tools.
+[2026-12-20 14:31:04.453761+08:00] INFO  [CORE.PROVIDER] initialize (skill_authoring.py:61) [272965][MainThread/Task-1][ws=-][-] Skill tools are unavailable because the Core SkillRepository is not initialized.
+[2026-12-20 14:31:04.454002+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase tool_manager took 0.06s (t+8.8s)
+[2026-12-20 14:31:04.454877+08:00] INFO  [CORE.PLATFORM] load_bots_from_db (botmgr.py:3795) [272965][MainThread/Task-1][ws=-][-] Loading bots from db...
+[2026-12-20 14:31:04.484462+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase platform_manager took 0.03s (t+8.8s)
+[2026-12-20 14:31:04.484731+08:00] INFO  [CORE.PIPELINE] load_pipelines_from_db (pipelinemgr.py:1094) [272965][MainThread/Task-1][ws=-][-] Loading pipelines from db...
+[2026-12-20 14:31:04.487594+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase pipeline_manager took 0.00s (t+8.9s)
+[2026-12-20 14:31:04.497889+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [272965][MainThread/Task-1][ws=-][-] Loaded 0 skills for Workspace 269c498c-2944-46d6-9338-e24a56ad08f9
+[2026-12-20 14:31:04.498103+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase skill_manager took 0.01s (t+8.9s)
+[2026-12-20 14:31:04.499475+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase http_controller took 0.00s (t+8.9s)
+[2026-12-20 14:31:04.745358+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [272965][MainThread/Task-1][ws=-][-] Loaded 12 skills for Workspace 269c498c-2944-46d6-9338-e24a56ad08f9
+[2026-12-20 14:31:05.332457+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase product_web_chat took 0.83s (t+9.7s)
+[2026-12-20 14:31:05.334076+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase product_model_bridge took 0.00s (t+9.7s)
+[2026-12-20 14:31:05.356885+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase product_settings took 0.02s (t+9.7s)
+[2026-12-20 14:31:05.390074+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase product_user_shell took 0.03s (t+9.8s)
+[2026-12-20 14:31:05.390399+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase finalize took 0.00s (t+9.8s)
+[2026-12-20 14:31:05.400733+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase BuildAppStage took 9.52s (t+9.8s)
+[2026-12-20 14:31:05.401056+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [272965][MainThread/Task-1][ws=-][-] Startup phase ShowNotesStage took 0.00s (t+9.8s)
+BOOT ok in 12.01s root=/tmp/kb-next-step7-h4ogdted
+[2026-12-20 14:31:05.402386+08:00] INFO  [CORE.STAGES] ayield_note (show_notes.py:31) [272965][MainThread/launch-note-PrintVersion][ws=-][-] Current Version: v0.1.0.dev1
+{
+  "time": "2026-12-20 14:30:53",
+  "pid": 272965,
+  "pass": true,
+  "checks": {
+    "boot_ok": true,
+    "router_qa_chat": true,
+    "router_task_writing": true,
+    "default_agent_created": true,
+    "route_workflow_created": true,
+    "route_workflow_binds_product_conversation": true,
+    "route_workflow_writing_targets_default_workflow": true,
+    "route_workflow_writing_binds_product_conversation": true,
+    "route_workflow_marker": true,
+    "product_operation_classify": true,
+    "channel_ensure_idempotent": true,
+    "channel_ensure_source_kind": true,
+    "session_api_ok": true,
+    "chat_stream_ok": true,
+    "chat_has_text_delta": true,
+    "chat_has_run_end": true,
+    "chat_joined_text_not_duplicated": true,
+    "chat_second_ok": true,
+    "chat_second_has_text_delta": true,
+    "chat_transcript_four_messages": true,
+    "writing_stream_ok": true,
+    "writing_has_role_progress": true,
+    "writing_has_file": true,
+    "writing_has_text": true,
+    "writing_has_run_end": true,
+    "writing_session_created": true,
+    "writing_transcript_exactly_user_assistant": true,
+    "sessions_api_ok": true,
+    "sessions_count_ge_2": true
+  },
+  "root": "/tmp/kb-next-step7-h4ogdted",
+  "root_info": {
+    "root": "/tmp/kb-next-step7-h4ogdted",
+    "kb_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+    "kb_root_readonly_reused": true,
+    "onnx_model": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+    "embed_model_dir": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+    "env": {
+      "LANGBOT_DATA_ROOT": "/tmp/kb-next-step7-h4ogdted/data",
+      "KB_PROFILE": "dev",
+      "KB_ROOT": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+      "KB_DATA_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/data",
+      "KB_SOURCES_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/sources",
+      "KB_OUTPUT_DIR": "/tmp/kb-next-step7-h4ogdted/outputs",
+      "KB_AGENT_HOME": "/tmp/kb-next-step7-h4ogdted/agent-home",
+      "PLUGIN__ENABLE": "false",
+      "BOX__ENABLED": "false",
+      "API__HOST": "127.0.0.1",
+      "API__PORT": "18899",
+      "SYSTEM__ENABLE_ACCESS_CONTROL": "false",
+      "KB_ONNX_MODEL": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+      "KB_MODEL_PATH": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master"
+    }
+  },
+  "boot_ok": true,
+  "boot_elapsed_s": 12.01,
+  "router_kind_qa": "chat",
+  "router_kind_writing": "writing",
+  "default_agent_uuid": "7d37d56a-753c-4ce2-8e78-e6b6c0e170ba",
+  "writing_workflow_uuid": "43fef2d9-96af-46ff-af25-12881da52014",
+  "route_workflow_uuid": "dd95ca8b-a9c2-4603-974b-30a6cf8e1516",
+  "route_workflow_chat_binding": "{{ ensure.result.uuid }}",
+  "route_workflow_writing_target": "43fef2d9-96af-46ff-af25-12881da52014",
+  "route_workflow_writing_conversation_binding": "{{ ensure.result.uuid }}",
+  "route_workflow_marker": true,
+  "product_operation_kind": "writing",
+  "channel_conversation": {
+    "uuid": "6581a3e7-34fd-5f52-b6fa-1b1306720336",
+    "source": "wechat",
+    "kind": "channel",
+    "idempotent": true
+  },
+  "chat_session": "3b59b2ce-6262-435d-9b48-ef3f25b792f4",
+  "session_status": 200,
+  "chat_stream_status": 200,
+  "chat_has_text_delta": true,
+  "chat_has_run_end": true,
+  "chat_joined_text": "已检索并回答。",
+  "chat_second_status": 200,
+  "chat_second_has_text_delta": true,
+  "chat_history": [
+    {
+      "role": "user",
+      "content": "公司差旅制度有哪些要求"
+    },
+    {
+      "role": "assistant",
+      "content": "已检索并回答。"
+    },
+    {
+      "role": "user",
+      "content": "那报销标准呢"
+    },
+    {
+      "role": "assistant",
+      "content": "已检索并回答。"
+    }
+  ],
+  "chat_transcript_roles": [
+    "user",
+    "assistant",
+    "user",
+    "assistant"
+  ],
+  "writing_stream_status": 200,
+  "writing_has_role_progress": true,
+  "writing_has_file": true,
+  "writing_has_text": true,
+  "writing_has_run_end": true,
+  "writing_session": "8df4efa7-c9ba-472e-9934-5b336b25cafa",
+  "writing_transcript": [
+    {
+      "role": "user",
+      "content": "写一份关于举办培训的通知"
+    },
+    {
+      "role": "assistant",
+      "content": "已生成《通知》。"
+    }
+  ],
+  "sessions_status": 200,
+  "sessions_count": 3
+}
