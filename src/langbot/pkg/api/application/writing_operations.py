@@ -35,6 +35,7 @@ class WritingPrepareInput(Input):
     model_uuid: str = Field(default='', max_length=64)
     retrieval: bool = True
     skill: str = Field(default='', max_length=64)
+    prep: dict[str, Any] = Field(default_factory=dict)
 
 
 class WritingCaseInput(Input):
@@ -66,6 +67,7 @@ class WritingGateFinalInput(WritingCaseInput):
     round: int = 1
     items: str = Field(default='', max_length=100_000)
     draft: str = Field(default='', max_length=200_000)
+    ignore_reviews: bool = False
 
 
 async def prepare(ap, context, payload: WritingPrepareInput) -> dict[str, Any]:

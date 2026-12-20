@@ -502,29 +502,38 @@
     return labels[role] || role;
   }
 
-  function renderFlowRoles(data) {
-    const box = $('#agentFlowRoles');
+  function roleCard(role, allowed, models, group) {
+    const selected = new Set(role.tools || []);
+    const toolRows = (allowed || []).map(name => `
+      <label><input type="checkbox" class="agent-role-tool" data-role="${esc(role.role)}" value="${esc(name)}"${selected.has(name) ? ' checked' : ''}> ${esc(name)}</label>`).join('');
+    const modelOptions = (models || []).map(m => option(m.uuid, m.name, m.uuid === role.model_uuid)).join('');
+    return `<div class="agent-box agent-role" data-role="${esc(role.role)}" data-group="${esc(group)}">
+      <div class="agent-line"><div class="grow"><b>${esc(role.label || role.role)}</b> <span class="agent-code">${esc(role.role)}</span></div><span class="agent-op">下次 run</span></div>
+      <div class="agent-note">提示词</div>
+      <textarea class="agent-textarea agent-role-prompt" data-role="${esc(role.role)}" style="min-height:100px">${esc(role.instructions || '')}</textarea>
+      ${group === 'prep' ? '<div class="agent-note">提示词末尾的输出协议由程序读取；改词时请保留，否则无法交接。</div>' : ''}
+      <div class="set-row"><div class="set-label"><b>模型</b><small>只改这个角色</small></div><div class="set-control"><select class="agent-role-model" data-role="${esc(role.role)}"><option value="">跟随工作区默认</option>${modelOptions}</select></div></div>
+      <div class="agent-sub">工具权限</div>
+      <div class="agent-tools">${toolRows || '<div class="empty">没有可用工具</div>'}</div>
+      <div class="set-row"><div class="set-label"><b>超时（秒）</b><small>60~7200</small></div><div class="set-control"><input type="number" class="agent-role-timeout" data-role="${esc(role.role)}" min="60" max="7200" step="1" value="${Number(role.timeout_seconds) || 1800}"></div></div>
+      <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentRole('${esc(role.role)}','${esc(group)}')">保存 ${esc(role.label || role.role)}</button></div>
+    </div>`;
+  }
+
+  function renderRolesInto(selector, roles, allowed, models, group, emptyText) {
+    const box = $(selector);
     if (!box) return;
-    const labels = {};
-    (data.roles || []).forEach(r => { labels[r.role] = r.label || r.role; });
-    const allowed = data.allowed_tools || [];
-    const models = data.models || [];
-    box.innerHTML = (data.roles || []).map(role => {
-      const selected = new Set(role.tools || []);
-      const toolRows = allowed.map(name => `
-        <label><input type="checkbox" class="agent-role-tool" data-role="${esc(role.role)}" value="${esc(name)}"${selected.has(name) ? ' checked' : ''}> ${esc(name)}</label>`).join('');
-      const modelOptions = (models || []).map(m => option(m.uuid, m.name, m.uuid === role.model_uuid)).join('');
-      return `<div class="agent-box agent-role" data-role="${esc(role.role)}">
-        <div class="agent-line"><div class="grow"><b>${esc(role.label || role.role)}</b> <span class="agent-code">${esc(role.role)}</span></div><span class="agent-op">下次 run</span></div>
-        <div class="agent-note">提示词</div>
-        <textarea class="agent-textarea agent-role-prompt" data-role="${esc(role.role)}" style="min-height:100px">${esc(role.instructions || '')}</textarea>
-        <div class="set-row"><div class="set-label"><b>模型</b><small>只改这个角色</small></div><div class="set-control"><select class="agent-role-model" data-role="${esc(role.role)}"><option value="">跟随工作区默认</option>${modelOptions}</select></div></div>
-        <div class="agent-sub">工具权限</div>
-        <div class="agent-tools">${toolRows || '<div class="empty">没有可用工具</div>'}</div>
-        <div class="set-row"><div class="set-label"><b>超时（秒）</b><small>60~7200</small></div><div class="set-control"><input type="number" class="agent-role-timeout" data-role="${esc(role.role)}" min="60" max="7200" step="1" value="${Number(role.timeout_seconds) || 1800}"></div></div>
-        <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentRole('${esc(role.role)}')">保存 ${esc(role.label || role.role)}</button></div>
-      </div>`;
-    }).join('') || '<div class="empty">没有读取到写作角色</div>';
+    box.innerHTML = (roles || []).map(role => roleCard(role, allowed, models, group)).join('')
+      || `<div class="empty">${esc(emptyText)}</div>`;
+  }
+
+  function renderFlowRoles(data) {
+    renderRolesInto('#agentFlowRoles', data.roles || [], data.allowed_tools || [], data.models || [], 'workflow', '没有读取到写作角色');
+    const box = $('#agentPrepRoles');
+    if (!box) return;
+    const allowed = data.prep_allowed_tools || {};
+    box.innerHTML = (data.prep_roles || []).map(role => roleCard(role, allowed[role.role] || [], data.models || [], 'prep')).join('')
+      || `<div class="empty">${esc(data.prep_roles_error || '没有读取到写前角色')}</div>`;
   }
 
   function renderFlowRuns(data) {
@@ -567,6 +576,10 @@
       if (revise) revise.checked = Number(policy.max_audit_rounds || 2) >= 2;
       const timeout = $('#agentFlowTimeout');
       if (timeout) timeout.value = policy.run_timeout_seconds == null ? 3600 : policy.run_timeout_seconds;
+      const prepMin = $('#agentPrepMin');
+      if (prepMin) prepMin.value = policy.prep_min_rounds == null ? 2 : policy.prep_min_rounds;
+      const prepMax = $('#agentPrepMax');
+      if (prepMax) prepMax.value = policy.prep_max_rounds == null ? 5 : policy.prep_max_rounds;
       setState('agentFlowState', '已载入');
     } catch (e) {
       setState('agentFlowState', '读取失败：' + e.message);
@@ -574,7 +587,7 @@
     }
   }
 
-  async function saveAgentRole(role) {
+  async function saveAgentRole(role, group) {
     const card = document.querySelector(`.agent-role[data-role="${role}"]`);
     if (!card) return;
     const prompt = card.querySelector('.agent-role-prompt').value.trim();
@@ -585,9 +598,13 @@
     if (!Number.isFinite(timeout)) { setState('agentFlowState', '超时必须是数字'); return; }
     setState('agentFlowState', '保存角色…');
     try {
-      await api('/api/product/settings/workflow', {
-        method: 'PUT', body: JSON.stringify({ role, instructions: prompt, model_uuid: model, tools, timeout_seconds: timeout })
-      });
+      const endpoint = group === 'prep'
+        ? '/api/product/settings/workflow/prep/' + encodeURIComponent(role)
+        : '/api/product/settings/workflow';
+      const body = group === 'prep'
+        ? { instructions: prompt, model_uuid: model, tools, timeout_seconds: timeout }
+        : { role, instructions: prompt, model_uuid: model, tools, timeout_seconds: timeout };
+      await api(endpoint, { method: 'PUT', body: JSON.stringify(body) });
       await loadAgentFlow();
       setState('agentFlowState', '角色已保存');
     } catch (e) { setState('agentFlowState', '保存失败：' + e.message); }
@@ -596,13 +613,19 @@
   async function applyAgentFlowUnifiedModel() {
     const model = $('#agentFlowUnifiedModel').value;
     if (!model) { setState('agentFlowState', '先选择统一模型'); return; }
-    if (!window.confirm('把这个模型应用到全部五个写作角色？提示词和其他设置不变。')) return;
+    if (!window.confirm('把这个模型应用到全部八个写作角色？提示词和其他设置不变。')) return;
     const roles = (S.flow && S.flow.roles) || [];
+    const prepRoles = (S.flow && S.flow.prep_roles) || [];
     setState('agentFlowState', '应用到全部角色…');
     try {
       for (const role of roles) {
         await api('/api/product/settings/workflow', {
           method: 'PUT', body: JSON.stringify({ role: role.role, model_uuid: model })
+        });
+      }
+      for (const role of prepRoles) {
+        await api('/api/product/settings/workflow/prep/' + encodeURIComponent(role.role), {
+          method: 'PUT', body: JSON.stringify({ model_uuid: model })
         });
       }
       await loadAgentFlow();
@@ -613,15 +636,21 @@
   async function saveAgentFlowPolicy() {
     const revise = $('#agentFlowRevise').checked;
     const timeout = Number($('#agentFlowTimeout').value);
+    const prepMin = Number($('#agentPrepMin')?.value || 2);
+    const prepMax = Number($('#agentPrepMax')?.value || 5);
     if (!Number.isFinite(timeout) || timeout < 1 || timeout > 7200) {
       setState('agentFlowState', '超时需在 1~7200 秒之间');
+      return;
+    }
+    if (!Number.isInteger(prepMin) || !Number.isInteger(prepMax) || prepMin < 1 || prepMin > 5 || prepMax < 2 || prepMax > 8 || prepMin > prepMax) {
+      setState('agentFlowState', '访谈轮数需满足 1≤最少≤最多≤8');
       return;
     }
     setState('agentFlowState', '保存流程策略…');
     try {
       await api('/api/product/settings/policy', {
         method: 'PUT',
-        body: JSON.stringify({ values: { max_audit_rounds: revise ? 2 : 1, run_timeout_seconds: timeout } })
+        body: JSON.stringify({ values: { max_audit_rounds: revise ? 2 : 1, run_timeout_seconds: timeout, prep_min_rounds: prepMin, prep_max_rounds: prepMax } })
       });
       await loadAgentFlow();
       setState('agentFlowState', '流程策略已保存');

@@ -96,6 +96,17 @@ def test_writing_graph_structure_and_two_bounded_rounds() -> None:
     assert nodes['draft_short']['type'] == 'condition'
     assert 'gate_final2' in nodes and 'review_final2' in nodes
     assert 'revise' in nodes
+    assert 'revise1' in nodes and 'gate_revise1' in nodes and 'review_final' in nodes
+    # 修订在终审前；A8 只签最终稿；结构审和事实审彼此看不到结论。
+    targets_by_edge = {(edge['from'], edge['to']) for edge in graph['edges']}
+    assert ('gate_detailed', 'revise1') in targets_by_edge
+    assert ('gate_revise1', 'selfcheck_after1') in targets_by_edge
+    assert ('selfcheck_after1', 'review_final') not in targets_by_edge
+    assert ('gate_draft_after1', 'review_final') in targets_by_edge
+    assert 'gate_initial' not in nodes['review_detailed']['config']['input']
+    assert 'gate_initial2' not in nodes['review_detailed2']['config']['input']
+    assert nodes['gate_final']['config']['params'].get('ignore_reviews') is True
+    assert nodes['gate_final2']['config']['params'].get('ignore_reviews') is True
     # 只有一套 revise，两轮之后没有回环。
     revise_sources = [edge['from'] for edge in graph['edges'] if edge['to'] == 'revise']
     assert revise_sources == ['round1_pass']
@@ -508,3 +519,72 @@ def test_failed_report_names_review_gate_not_final(tmp_path, monkeypatch) -> Non
     assert '初审/详审门禁' in notice
     assert '终审未通过' not in notice
     assert '初审/详审门禁' in packed['summary']
+
+
+def test_v1_graph_migrates_roles_tools_and_models_without_losing_old_archive(tmp_path) -> None:
+    import copy
+
+    old = copy.deepcopy(build_writing_graph())
+    # 去掉 v2 新增节点/连接，模拟上一版 v1 的图；迁移本身不校验旧图，但角色配置要被保留。
+    for node_id in ('revise1', 'gate_revise1', 'selfcheck_after1', 'gate_draft_after1'):
+        old['nodes'] = [node for node in old['nodes'] if node.get('id') != node_id]
+    remove = {('gate_detailed', 'revise1'), ('revise1', 'gate_revise1'), ('gate_revise1', 'selfcheck_after1'),
+              ('selfcheck_after1', 'gate_draft_after1'), ('gate_draft_after1', 'review_final')}
+    old['edges'] = [edge for edge in old['edges'] if (edge['from'], edge['to']) not in remove]
+    old['edges'].append({'from': 'gate_detailed', 'to': 'review_final'})
+    draft = next(node for node in old['nodes'] if node['id'] == 'draft')
+    draft['config']['agent']['runner_config']['builtin:knowledgehub/LocalAgent/default']['model'] = {
+        'primary': 'model-old',
+        'fallbacks': [],
+        'reasoning': {},
+    }
+    draft['config']['timeout_seconds'] = 333
+    draft['config']['agent']['allowed_tools'] = ['kb_search', 'doc_read']
+    old['nodes'] = [node for node in old['nodes'] if 'prep' not in (node.get('config') or {}).get('params', {})]
+    service = ProductWritingService(SimpleNamespace(), SimpleNamespace(), cases=WritingCaseStore(tmp_path / 'cases'))
+    new = service._migrate_v1_graph(old)
+    validate_writing_skeleton(new)
+    migrated = next(node for node in new['nodes'] if node['id'] == 'draft')
+    config = migrated['config']
+    model = config['agent']['runner_config']['builtin:knowledgehub/LocalAgent/default']['model']
+    assert model['primary'] == 'model-old'
+    assert config['timeout_seconds'] == 333
+    assert config['agent']['allowed_tools'] == ['kb_search', 'doc_read']
+
+
+def test_final_gate_can_sign_the_revised_draft_after_old_review_flags(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
+    service = ProductWritingService(SimpleNamespace(), SimpleNamespace(), cases=WritingCaseStore(tmp_path / 'cases'))
+    prepared = asyncio.run(
+        service.prepare_case(
+            {
+                'text': '写一份关于冬季培训的通知。',
+                'profile': 'notice',
+                'materials': MATERIAL,
+                'retrieval': False,
+            }
+        )
+    )
+    case_id = prepared['case_id']
+    case = service.cases.get(case_id)
+    case['reviews'] = {
+        'initial': {'1': {'pass': False, 'issues': [{'severity': 'high'}]}},
+        'detailed': {'1': {'pass': True, 'issues': []}},
+    }
+    service.cases.save(case)
+    import json as _json
+    items = _json.dumps(
+        {'items': [{'name': '检查', 'verdict': 'pass', 'note': ''}], 'verdict': 'pass'},
+        ensure_ascii=False,
+    )
+    # 默认旧口径仍要求三审都过，兼容旧调用。
+    old = asyncio.run(service.gate_final_case({'case_id': case_id, 'round': 1, 'items': items, 'draft': PASS_TEXT}))
+    assert old['all_pass'] is False
+    # 新工作流在 A7 修订后由 A8 签最终稿；旧的盲审结论只作提示，不否决最终稿。
+    new = asyncio.run(
+        service.gate_final_case(
+            {'case_id': case_id, 'round': 1, 'items': items, 'draft': PASS_TEXT, 'ignore_reviews': True}
+        )
+    )
+    assert new['all_pass'] is True
+    assert new['pass'] is True

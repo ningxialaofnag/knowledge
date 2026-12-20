@@ -31,7 +31,7 @@ from .settings import repo_root
 logger = logging.getLogger(__name__)
 
 WRITING_WORKFLOW_NAME = '知识中枢写作（默认）'
-WRITING_WORKFLOW_VERSION = 1
+WRITING_WORKFLOW_VERSION = 2
 WRITING_WORKFLOW_MARKER = f'writing=v{WRITING_WORKFLOW_VERSION}'
 MAX_ROUNDS = 2
 DEFAULT_RUN_TIMEOUT_SECONDS = 3600
@@ -39,7 +39,7 @@ MAX_RUN_TIMEOUT_SECONDS = 7200
 DEFAULT_AGENT_TIMEOUT_SECONDS = 1800
 MAX_AGENT_TIMEOUT_SECONDS = 7200
 MAX_CASE_ID_LENGTH = 64
-ROLE_ORDER = ('draft', 'initial', 'detailed', 'final', 'revise')
+ROLE_ORDER = ('draft', 'initial', 'detailed', 'revise', 'final')
 ROLE_LABELS = {
     'draft': '起草',
     'initial': '初审',
@@ -112,6 +112,10 @@ REQUIRED_WRITING_NODES = {
     'gate_initial': 'operation',
     'review_detailed': 'agent',
     'gate_detailed': 'operation',
+    'revise1': 'agent',
+    'gate_revise1': 'operation',
+    'selfcheck_after1': 'operation',
+    'gate_draft_after1': 'operation',
     'review_final': 'agent',
     'gate_final': 'operation',
     'round1_pass': 'condition',
@@ -136,8 +140,10 @@ REQUIRED_WRITING_OPERATIONS = {
     'prepare': 'product.writing.prepare',
     'selfcheck': 'product.writing.selfcheck',
     'selfcheck2': 'product.writing.selfcheck',
+    'selfcheck_after1': 'product.writing.selfcheck',
     'gate_draft': 'product.writing.gate.draft',
     'gate_draft2': 'product.writing.gate.draft',
+    'gate_draft_after1': 'product.writing.gate.draft',
     'gate_initial': 'product.writing.gate.review',
     'gate_initial2': 'product.writing.gate.review',
     'gate_detailed': 'product.writing.gate.review',
@@ -145,6 +151,7 @@ REQUIRED_WRITING_OPERATIONS = {
     'gate_final': 'product.writing.gate.final',
     'gate_final2': 'product.writing.gate.final',
     'gate_revise': 'product.writing.revise.collect',
+    'gate_revise1': 'product.writing.revise.collect',
     'pack_pass': 'product.writing.pack.pass',
     'pack_fail': 'product.writing.pack.fail',
 }
@@ -161,7 +168,11 @@ REQUIRED_WRITING_EDGES = {
     ('review_initial', None, 'gate_initial'),
     ('gate_initial', None, 'review_detailed'),
     ('review_detailed', None, 'gate_detailed'),
-    ('gate_detailed', None, 'review_final'),
+    ('gate_detailed', None, 'revise1'),
+    ('revise1', None, 'gate_revise1'),
+    ('gate_revise1', None, 'selfcheck_after1'),
+    ('selfcheck_after1', None, 'gate_draft_after1'),
+    ('gate_draft_after1', None, 'review_final'),
     ('review_final', None, 'gate_final'),
     ('gate_final', None, 'round1_pass'),
     ('round1_pass', 'pass', 'pack_pass'),
@@ -187,6 +198,7 @@ REQUIRED_AGENT_ROLES = {
     'review_initial': 'initial',
     'review_detailed': 'detailed',
     'review_final': 'final',
+    'revise1': 'revise',
     'revise': 'revise',
     'review_initial2': 'initial',
     'review_detailed2': 'detailed',
@@ -541,6 +553,7 @@ def _brief(
     profile: dict[str, Any],
     materials: list[dict[str, Any]],
     skill_block: str = '',
+    prep: dict[str, Any] | None = None,
 ) -> str:
     from kb_core import profile as legacy_profile
 
@@ -555,6 +568,21 @@ def _brief(
         lines.extend(['', unit_profile])
     if skill_block:
         lines.extend(['', skill_block])
+    if isinstance(prep, dict) and prep:
+        # 需求单/方案/证据台账是用户确认过的；放在素材前，角色先看约束再看事实。
+        for title, key in (
+            ('已确认的需求单', 'brief'),
+            ('已确认的写作方案', 'plan'),
+            ('证据台账', 'evidence'),
+        ):
+            value = prep.get(key)
+            if value in (None, '', [], {}):
+                continue
+            try:
+                rendered = json.dumps(value, ensure_ascii=False, indent=1)
+            except (TypeError, ValueError):
+                rendered = str(value)
+            lines.extend(['', f'【{title}】', rendered[:16000]])
     lines.extend(['', '【素材（唯一事实来源）】'])
     if not materials:
         lines.append('（本次没有任何可用素材）')
@@ -625,6 +653,9 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
     audit1 = '【强制自检核查表】\n{{ selfcheck.result.summary }}'
     audit2 = '【强制自检核查表】\n{{ selfcheck2.result.summary }}'
     gate_draft = '【起草门禁】\n{{ gate_draft.result.summary }}'
+    gate_draft2 = '【第二轮起草门禁】\n{{ gate_draft2.result.summary }}'
+    audit_after1 = '【修订后强制自检核查表】\n{{ selfcheck_after1.result.summary }}'
+    gate_after1 = '【修订后起草门禁】\n{{ gate_draft_after1.result.summary }}'
     gate_initial = '【初审问题】\n{{ gate_initial.result.summary }}'
     gate_detailed = '【详审问题】\n{{ gate_detailed.result.summary }}'
     gate_final = '【终审结果】\n{{ gate_final.result.summary }}'
@@ -649,6 +680,7 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
                     'model_uuid': '{{ trigger.payload.model_uuid }}',
                     'retrieval': '{{ trigger.payload.retrieval }}',
                     'skill': '{{ trigger.payload.skill }}',
+                    'prep': '{{ trigger.payload.prep }}',
                 },
             },
         },
@@ -751,7 +783,7 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
             'detailed',
             1,
             prompts['detailed'],
-            f'{task}\n\n{audit1}\n\n{gate_initial}\n\n【待审稿】\n{draft}\n\n只输出 JSON issues。',
+            f'{task}\n\n{audit1}\n\n{gate_draft}\n\n【待审稿】\n{draft}\n\n只输出 JSON issues。',
         ),
         {
             'id': 'gate_detailed',
@@ -770,13 +802,68 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
             },
         },
         _agent_node(
+            'revise1',
+            'revise',
+            1,
+            prompts['revise'],
+            (
+                f'{task}\n\n{audit1}\n\n{gate_initial}\n\n{gate_detailed}\n\n'
+                f'【当前正文】\n{draft}\n\n'
+                '只按给定问题修订，并做不改变事实、结构、语气和篇幅的轻量润色；'
+                '输出 JSON revised/changes。'
+            ),
+        ),
+        {
+            'id': 'gate_revise1',
+            'type': 'operation',
+            'name': '收集第 1 轮修订稿',
+            'config': {
+                'role': 'gate',
+                'operation': 'product.writing.revise.collect',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'round': 1,
+                    'text': '{{ revise1.text }}',
+                },
+            },
+        },
+        {
+            'id': 'selfcheck_after1',
+            'type': 'operation',
+            'name': '修订后强制自检',
+            'config': {
+                'role': 'selfcheck',
+                'operation': 'product.writing.selfcheck',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'draft': '{{ gate_revise1.result.text }}',
+                },
+            },
+        },
+        {
+            'id': 'gate_draft_after1',
+            'type': 'operation',
+            'name': '修订后起草门禁',
+            'config': {
+                'role': 'gate',
+                'operation': 'product.writing.gate.draft',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'text': '{{ selfcheck_after1.result.text }}',
+                    'unsupported': '{{ selfcheck_after1.result.ungrounded }}',
+                },
+            },
+        },
+        _agent_node(
             'review_final',
             'final',
             1,
             prompts['final'],
             (
-                f'{task}\n\n{audit1}\n\n{gate_initial}\n\n{gate_detailed}\n\n'
-                f'【待终审稿】\n{draft}\n\n只输出 JSON items/verdict。'
+                f'{task}\n\n{audit_after1}\n\n{gate_initial}\n\n{gate_detailed}\n\n'
+                f'【第 1 轮修订摘要】\n{{{{ gate_revise1.result.summary }}}}\n\n'
+                f'{gate_after1}\n\n【待终审稿】\n{{{{ selfcheck_after1.result.text }}}}\n\n'
+                '只输出 JSON items/verdict。'
             ),
         ),
         {
@@ -790,10 +877,12 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
                     'case_id': '{{ prepare.result.case_id }}',
                     'round': 1,
                     'items': '{{ review_final.text }}',
-                    'draft': draft,
+                    'draft': '{{ selfcheck_after1.result.text }}',
+                    'ignore_reviews': True,
                 },
             },
         },
+
         {
             'id': 'round1_pass',
             'type': 'condition',
@@ -834,8 +923,10 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
             2,
             prompts['revise'],
             (
-                f'{task}\n\n{audit1}\n\n{gate_initial}\n\n{gate_detailed}\n\n{gate_final}\n\n'
-                f'【当前正文】\n{draft}\n\n只修问题，输出 JSON revised/changes。'
+                f'{task}\n\n{audit_after1}\n\n{gate_initial}\n\n{gate_detailed}\n\n'
+                f'{gate_final}\n\n【第 1 轮修订摘要】\n{{{{ gate_revise1.result.summary }}}}\n\n'
+                f'{gate_after1}\n\n【当前正文】\n{{{{ selfcheck_after1.result.text }}}}\n\n'
+                '只修终审指出的问题并保留已修订内容，输出 JSON revised/changes。'
             ),
         ),
         {
@@ -910,7 +1001,7 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
             'detailed',
             2,
             prompts['detailed'],
-            f'{task}\n\n{audit2}\n\n{gate_initial2}\n\n【待审稿】\n{draft2}\n\n只输出 JSON issues。',
+            f'{task}\n\n{audit2}\n\n{gate_draft2}\n\n【待审稿】\n{draft2}\n\n只输出 JSON issues。',
         ),
         {
             'id': 'gate_detailed2',
@@ -935,6 +1026,7 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
             prompts['final'],
             (
                 f'{task}\n\n{audit2}\n\n{gate_initial2}\n\n{gate_detailed2}\n\n'
+                '【上一轮终审】\n' + gate_final + '\n\n'
                 f'【待终审稿】\n{draft2}\n\n只输出 JSON items/verdict。'
             ),
         ),
@@ -950,6 +1042,7 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
                     'round': 2,
                     'items': '{{ review_final2.text }}',
                     'draft': draft2,
+                    'ignore_reviews': True,
                 },
             },
         },
@@ -1053,7 +1146,11 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
         {'from': 'review_initial', 'to': 'gate_initial'},
         {'from': 'gate_initial', 'to': 'review_detailed'},
         {'from': 'review_detailed', 'to': 'gate_detailed'},
-        {'from': 'gate_detailed', 'to': 'review_final'},
+        {'from': 'gate_detailed', 'to': 'revise1'},
+        {'from': 'revise1', 'to': 'gate_revise1'},
+        {'from': 'gate_revise1', 'to': 'selfcheck_after1'},
+        {'from': 'selfcheck_after1', 'to': 'gate_draft_after1'},
+        {'from': 'gate_draft_after1', 'to': 'review_final'},
         {'from': 'review_final', 'to': 'gate_final'},
         {'from': 'gate_final', 'to': 'round1_pass'},
         {'from': 'round1_pass', 'branch': 'pass', 'to': 'pack_pass'},
@@ -1078,11 +1175,12 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
 
 
 def _ensure_prepare_skill_param(graph: dict[str, Any]) -> bool:
-    """给旧的默认写作 Workflow 补上 prepare 的 skill 参数（固定骨架升级）。
+    """给旧的默认写作 Workflow 补齐 prepare 的新参数（固定骨架升级）。
 
-    只补缺失的新参数，不覆盖用户能改的角色/模型字段；补完仍要过
+    只补缺失的 skill/prep，不覆盖用户能改的角色/模型字段；补完仍要过
     ``validate_writing_skeleton``，其他改动照旧会被拒绝。
     """
+    changed = False
     for node in (graph or {}).get('nodes') or []:
         if not isinstance(node, dict) or node.get('id') != 'prepare':
             continue
@@ -1090,11 +1188,15 @@ def _ensure_prepare_skill_param(graph: dict[str, Any]) -> bool:
         if config.get('operation') != 'product.writing.prepare':
             return False
         params = config.get('params')
-        if not isinstance(params, dict) or 'skill' in params:
+        if not isinstance(params, dict):
             return False
-        params['skill'] = '{{ trigger.payload.skill }}'
-        return True
-    return False
+        if 'skill' not in params:
+            params['skill'] = '{{ trigger.payload.skill }}'
+            changed = True
+        if 'prep' not in params:
+            params['prep'] = '{{ trigger.payload.prep }}'
+            changed = True
+    return changed
 
 
 def validate_writing_skeleton(graph: dict[str, Any]) -> None:
@@ -1286,6 +1388,69 @@ class ProductWritingService:
         return await self.webchat._execution_context(workspace_uuid=workspace_uuid)
 
     # ------------------------------------------------------------------ Workflow
+    def _backup_v1_workflow(self, workflow_uuid: str, stored: dict[str, Any]) -> None:
+        """Upgrade 前把旧图留档；备份出现在产品数据根，不进 git。"""
+
+        try:
+            target = self.cases.root.parent / 'writing-workflow-v1-backup.json'
+            if target.exists():
+                return
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(
+                json.dumps(
+                    {
+                        'workflow_uuid': workflow_uuid,
+                        'description': str(stored.get('description') or ''),
+                        'graph': stored.get('graph') or {},
+                    },
+                    ensure_ascii=False,
+                    indent=1,
+                ),
+                encoding='utf-8',
+            )
+        except Exception as exc:  # noqa: BLE001 - 留档失败不阻塞升级，但记日志
+            logger.warning('写作 Workflow v1 留档失败：%s', exc)
+
+    def _migrate_v1_graph(self, old_graph: dict[str, Any]) -> dict[str, Any]:
+        """v1→v2：保留角色模型/只读工具/超时，提示词按新角色契约升级。"""
+
+        graph = build_writing_graph()
+        old_by_role: dict[str, dict[str, Any]] = {}
+        for node in (old_graph or {}).get('nodes') or []:
+            if not isinstance(node, dict) or node.get('type') != 'agent':
+                continue
+            role = str((node.get('config') or {}).get('role') or '')
+            if role and role not in old_by_role:
+                old_by_role[role] = node
+        for node in graph.get('nodes') or []:
+            if not isinstance(node, dict) or node.get('type') != 'agent':
+                continue
+            config = node.get('config') or {}
+            role = str(config.get('role') or '')
+            old = old_by_role.get(role)
+            if not old:
+                continue
+            old_config = old.get('config') or {}
+            old_agent = old_config.get('agent') if isinstance(old_config.get('agent'), dict) else {}
+            old_runner_id = str((old_agent.get('runner') or {}).get('id') or '')
+            old_values = (old_agent.get('runner_config') or {}).get(old_runner_id) or {}
+            agent = config.get('agent') if isinstance(config.get('agent'), dict) else {}
+            runner_id = str((agent.get('runner') or {}).get('id') or '')
+            values = (agent.get('runner_config') or {}).get(runner_id) or {}
+            if isinstance(old_values, dict) and old_values.get('model'):
+                values['model'] = copy.deepcopy(old_values['model'])
+            old_tools = old_agent.get('allowed_tools')
+            if isinstance(old_tools, list):
+                agent['allowed_tools'] = [
+                    str(item) for item in old_tools if str(item) in ROLE_ALLOWED_TOOLS
+                ]
+            old_timeout = _as_int(old_config.get('timeout_seconds'), 0)
+            if old_timeout:
+                config['timeout_seconds'] = max(60, min(MAX_AGENT_TIMEOUT_SECONDS, old_timeout))
+                if runner_id:
+                    values['timeout'] = config['timeout_seconds']
+        return graph
+
     async def ensure_workflow(self) -> str:
         if self._workflow_uuid:
             return self._workflow_uuid
@@ -1301,11 +1466,22 @@ class ProductWritingService:
                 stored = await self.ap.workflow_service.get_workflow(context, uuid_value)
                 description = str((stored or {}).get('description') or '')
                 graph = (stored or {}).get('graph') or {}
+                migrated = False
                 if WRITING_WORKFLOW_MARKER not in description:
-                    raise ProductWritingError(
-                        f'默认写作 Workflow 版本不一致（缺少 {WRITING_WORKFLOW_MARKER}），请由产品升级流程重建'
+                    if 'writing=v1' not in description:
+                        raise ProductWritingError(
+                            f'默认写作 Workflow 版本不一致（缺少 {WRITING_WORKFLOW_MARKER}），请由产品升级流程重建'
+                        )
+                    self._backup_v1_workflow(uuid_value, stored)
+                    graph = self._migrate_v1_graph(graph)
+                    description = (
+                        '知识中枢内置：写前 Grill Me 需求访谈→方案/证据并行；'
+                        '起草→自检→结构审→事实审→修订润色→终审；未通过最多再走一轮。'
+                        f'{WRITING_WORKFLOW_MARKER}'
                     )
-                migrated = _ensure_prepare_skill_param(graph)
+                    migrated = True
+                else:
+                    migrated = _ensure_prepare_skill_param(graph)
                 validate_writing_skeleton(graph)
                 issues = await self.ap.workflow_service.validate_graph(context, graph)
                 errors = [issue for issue in issues if issue.get('severity') == 'error']
@@ -1316,9 +1492,10 @@ class ProductWritingService:
                     model_uuid and self._set_role_models(graph, model_uuid)
                 )
                 if migrated or model_changed:
-                    await self.ap.workflow_service.update_workflow(
-                        context, uuid_value, {'graph': graph}
-                    )
+                    payload: dict[str, Any] = {'graph': graph}
+                    if migrated:
+                        payload['description'] = description
+                    await self.ap.workflow_service.update_workflow(context, uuid_value, payload)
                 self._workflow_uuid = uuid_value
                 return uuid_value
             graph = build_writing_graph()
@@ -1335,8 +1512,9 @@ class ProductWritingService:
                 {
                     'name': WRITING_WORKFLOW_NAME,
                     'description': (
-                        '知识中枢内置：起草→强制自检→初审→详审→终审；'
-                        f'未通过时修订一轮再复核，最多两轮。{WRITING_WORKFLOW_MARKER}'
+                        '知识中枢内置：写前 Grill Me 需求访谈→方案/证据并行；'
+                        '起草→自检→结构审→事实审→修订润色→终审；未通过最多再走一轮。'
+                        f'{WRITING_WORKFLOW_MARKER}'
                     ),
                     'emoji': '✍️',
                     'graph': graph,
@@ -1513,6 +1691,7 @@ class ProductWritingService:
         skill_hit: dict[str, Any] = {}
         skill_block = ''
         explicit_skill = str(payload.get('skill') or '').strip()
+        prep = payload.get('prep') if isinstance(payload.get('prep'), dict) else {}
         if self.skill_preloader is not None:
             try:
                 prepared_skill = await self.skill_preloader.prepare(
@@ -1529,7 +1708,7 @@ class ProductWritingService:
             except Exception as exc:  # noqa: BLE001 - 缺 Skill 不阻断写作，必须留痕
                 logger.warning('写作 Skill 预加载失败：%s', exc)
                 skill_hit = {'error': f'{type(exc).__name__}: {exc}'[:200]}
-        brief = _brief(spec, profile, materials, skill_block=skill_block)
+        brief = _brief(spec, profile, materials, skill_block=skill_block, prep=prep)
         case = {
             'case_id': case_id,
             'created_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
@@ -1546,6 +1725,7 @@ class ProductWritingService:
             },
             'spec': spec,
             'route': route_result,
+            'prep': prep,
             'materials': materials,
             'draft': {},
             'audit': {},
@@ -1821,7 +2001,8 @@ class ProductWritingService:
                         }
                     )
         current = str((case.get('draft') or {}).get('text') or '')
-        prior_round = str(payload.get('round') or 2)
+        revision_round = 1 if _as_int(payload.get('round'), 1) <= 1 else 2
+        prior_round = str(revision_round)
         applied = bool(revised) and not error
         fallback = ''
         if applied:
@@ -1838,7 +2019,7 @@ class ProductWritingService:
             revised = current
         record = {'text': revised, 'changes': changes, 'applied': applied, 'error': error or fallback}
         case.setdefault('revisions', {})[prior_round] = record
-        case['round'] = 2
+        case['round'] = revision_round
         case['status'] = 'revised' if applied else 'revision_failed'
         draft_record = dict(case.get('draft') or {})
         draft_record['text'] = revised
@@ -1863,6 +2044,7 @@ class ProductWritingService:
 
         case = self.cases.get(str(payload.get('case_id') or ''))
         round_no = 1 if _as_int(payload.get('round'), 1) <= 1 else 2
+        ignore_reviews = bool(payload.get('ignore_reviews'))
         text = _clean_draft(str(payload.get('draft') or ''))
         model_items, model_verdict, parse_error = _final_rows(str(payload.get('items') or ''))
         deterministic = legacy_agents._det_items(text, case.get('profile') or {}, case.get('audit') or {})
@@ -1885,7 +2067,12 @@ class ProductWritingService:
         reviews = case.get('reviews') or {}
         initial = ((reviews.get('initial') or {}).get(str(round_no)) or {})
         detailed = ((reviews.get('detailed') or {}).get(str(round_no)) or {})
-        all_pass = bool(gate.get('pass')) and bool(initial.get('pass')) and bool(detailed.get('pass'))
+        # 新版流程里 A5/A6 是盲审输入，A7 修订后由 A8 对最终稿签字；
+        # 旧结论可以提示，但不能越过 A8 对修订后的最终稿下结论。旧调用默认
+        # 仍沿用“三审都过”的兼容口径。
+        all_pass = bool(gate.get('pass')) if ignore_reviews else (
+            bool(gate.get('pass')) and bool(initial.get('pass')) and bool(detailed.get('pass'))
+        )
         max_rounds = min(MAX_ROUNDS, max(1, int((case.get('profile') or {}).get('max_rounds') or MAX_ROUNDS)))
         can_revise = round_no == 1 and max_rounds >= 2
         result = {
@@ -2245,6 +2432,7 @@ class ProductWritingService:
         profile = str(request.get('profile') or '')
         model_uuid = str(request.get('writing_model_uuid') or '')
         skill = str(request.get('skill') or '').strip()
+        prep = request.get('prep') if isinstance(request.get('prep'), dict) else {}
         workflow_uuid = await self.ensure_workflow()
         graph, chosen_model = await self._graph_for_run(model_uuid)
         execution = await self._execution_context(str(context.workspace_uuid))
@@ -2326,6 +2514,7 @@ class ProductWritingService:
                 'model_uuid': chosen_model,
                 'retrieval': request.get('retrieval', True),
                 'skill': skill,
+                'prep': prep,
             },
         }
         execution_uuid = ''

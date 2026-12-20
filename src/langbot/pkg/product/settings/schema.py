@@ -53,6 +53,22 @@ PRODUCT_SETTING_KEYS: dict[str, dict[str, Any]] = {
         'maximum': 2,
         'section': 'workflow',
     },
+    'prep_min_rounds': {
+        'type': 'integer',
+        'description': '写前需求访谈最少问答轮数',
+        'default': 2,
+        'minimum': 1,
+        'maximum': 5,
+        'section': 'workflow',
+    },
+    'prep_max_rounds': {
+        'type': 'integer',
+        'description': '写前需求访谈最多问答轮数',
+        'default': 5,
+        'minimum': 2,
+        'maximum': 8,
+        'section': 'workflow',
+    },
 }
 
 # 每行对应手册 4.9 的一条；matrix_id 用于测试与文档对照。
@@ -147,7 +163,7 @@ FIELD_OWNERSHIP: list[dict[str, Any]] = [
         'effect': '重启/下次 run',
         'writable': True,
         'mode': 'table',
-        'keys': ['product_name', 'run_timeout_seconds', 'max_audit_rounds'],
+        'keys': ['product_name', 'run_timeout_seconds', 'max_audit_rounds', 'prep_min_rounds', 'prep_max_rounds'],
     },
     {
         'id': 10,
@@ -262,7 +278,7 @@ SETTINGS_SECTIONS: list[dict[str, Any]] = [
         'id': 'workflow',
         'title': '流程与角色',
         'order': 4,
-        'description': '固定写作流程的五个写作角色与可调高级参数。',
+        'description': '固定写作流程的八个角色、写前访谈轮数与可调高级参数。',
         'entries': [
             {'id': 'roles', 'label': '角色与模型', 'owner': 'LangBot agents（写作角色）', 'writable': True},
             {'id': 'skeleton', 'label': '固定骨架', 'owner': 'Workflow 种子', 'writable': False},
@@ -273,6 +289,8 @@ SETTINGS_SECTIONS: list[dict[str, Any]] = [
                 'writable': True,
             },
             {'id': 'max_audit_rounds', 'label': '审改轮数', 'owner': 'product_settings', 'writable': True},
+            {'id': 'prep_min_rounds', 'label': '写前访谈最少轮数', 'owner': 'product_settings', 'writable': True},
+            {'id': 'prep_max_rounds', 'label': '写前访谈最多轮数', 'owner': 'product_settings', 'writable': True},
         ],
     },
     {

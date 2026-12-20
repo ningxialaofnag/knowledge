@@ -9,8 +9,11 @@
 | LangBot | v4.12.3（`df40f3d9e209f8bd3f2ad08bc26d296103fa6da8`） | https://github.com/langbot-app/LangBot | Apache-2.0 | `LICENSES/LangBot-Apache-2.0.txt` |
 | LangBot Plugin SDK（`langbot-plugin`） | 0.7.36 | 同上，`sdk/` | Apache-2.0 | `LICENSES/LangBot-Plugin-SDK-Apache-2.0.txt` |
 | LocalAgent | 0.2.22 | 同上，`plugins/Runner/LocalAgent` | Apache-2.0（随 LangBot 仓库） | 同 LangBot |
+| 写作需求访谈 Skill（Grill Me / grilling） | 上游 main（按 2026-12-20 抓取） | https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling | MIT | `LICENSES/mattpocock-skills-MIT.txt` |
 
 我们对 LangBot 源树的改动记录在 `docs/UPSTREAM.md`，包括版本元数据适配、云/遥测/市场默认值断开、新增 `pkg/product` 与 V0A 原型迁入。
+
+写作需求访谈 Skill 按 Matt Pocock 的 `grilling` 做了中文写作化改编，保留 MIT 许可和版权声明；原文见仓库 `skills/productivity/grilling/SKILL.md`，本项目内置版本位于 `builtin/skills/grilling/SKILL.md`。
 
 ## 当前 Python 依赖
 

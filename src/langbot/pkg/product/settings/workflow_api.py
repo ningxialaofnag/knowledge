@@ -13,6 +13,7 @@ from quart import jsonify, request
 
 from ..models import ProductModelService
 from ..writing import ROLE_ALLOWED_TOOLS, ROLE_ORDER, ProductWritingError
+from ..writing_prep import PREP_ALLOWED_TOOLS, PREP_ROLE_ORDER, ProductWritingPrepError
 from .audit import record as audit_record
 from .store import ProductSettingsStore
 
@@ -63,6 +64,15 @@ def _recent_cases(root: Path, limit: int = 10) -> list[dict]:
 
 async def _payload(ap, writing) -> dict:
     roles = await writing.list_roles()
+    prep = getattr(ap, 'product_writing_prep', None)
+    prep_roles: list[dict] = []
+    prep_error = ''
+    if prep is not None:
+        try:
+            prep_roles = await prep.list_roles()
+        except Exception as exc:  # noqa: BLE001 - 写前角色读取失败不阻断流程设置页
+            prep_error = f'{type(exc).__name__}: {exc}'[:200]
+            prep_roles = []
     workflow_uuid, stored = await writing._stored_workflow()
     executions, total_executions = await _executions(ap, writing, workflow_uuid)
     models = []
@@ -83,14 +93,19 @@ async def _payload(ap, writing) -> dict:
             'uuid': workflow_uuid,
             'name': str(stored.get('name') or ''),
             'locked': True,
-            'note': '固定五步骨架；不提供节点/分支/画布编辑。',
+            'note': '固定八角色骨架；不提供节点/分支/画布编辑。',
         },
         'roles': roles,
+        'prep_roles': prep_roles,
+        'prep_roles_error': prep_error,
         'models': models,
         'allowed_tools': sorted(ROLE_ALLOWED_TOOLS),
+        'prep_allowed_tools': {role: sorted(PREP_ALLOWED_TOOLS.get(role, ())) for role in PREP_ROLE_ORDER},
         'policy': {
             'max_audit_rounds': values.get('max_audit_rounds', 2),
             'run_timeout_seconds': values.get('run_timeout_seconds', 3600),
+            'prep_min_rounds': values.get('prep_min_rounds', 2),
+            'prep_max_rounds': values.get('prep_max_rounds', 5),
         },
         'recent_runs': {
             'executions': executions,
@@ -232,6 +247,54 @@ def register_routes(app, ap) -> None:
             if getattr(ap, 'logger', None) is not None:
                 ap.logger.exception('写作角色设置保存失败')
             return _error(f'写作角色设置保存失败：{type(exc).__name__}', 500)
+
+    @app.put('/api/product/settings/workflow/prep/<role>')
+    async def product_workflow_prep_role_put(role: str):
+        prep = getattr(ap, 'product_writing_prep', None)
+        if prep is None:
+            return _error('写前角色服务尚未就绪', 503)
+        if role not in PREP_ROLE_ORDER:
+            return _error('未知写前角色')
+        body = await request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return _error('请求体必须是 JSON 对象')
+        allowed = {'role', 'instructions', 'model_uuid', 'tools', 'timeout_seconds'}
+        unknown = sorted(set(body) - allowed)
+        if unknown:
+            return _error(f'未知字段：{unknown[:3]}')
+        fields = [name for name in ('instructions', 'model_uuid', 'tools', 'timeout_seconds') if name in body]
+        if not fields:
+            return _error('没有可保存的字段')
+        tools = body.get('tools')
+        if tools is not None and not isinstance(tools, list):
+            return _error('tools 必须是数组')
+        timeout = body.get('timeout_seconds')
+        if timeout is not None:
+            try:
+                timeout = int(timeout)
+            except (TypeError, ValueError):
+                return _error('timeout_seconds 必须是整数')
+        try:
+            await prep.update_role(
+                role,
+                instructions=body.get('instructions'),
+                model_uuid=body.get('model_uuid'),
+                tools=tools,
+                timeout_seconds=timeout,
+            )
+        except ProductWritingPrepError as exc:
+            return _error(str(exc)[:300])
+        except ValueError as exc:
+            return _error(str(exc)[:300])
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('写前角色设置保存失败')
+            return _error(f'写前角色设置保存失败：{type(exc).__name__}', 500)
+        try:
+            audit_record(ap, action='workflow.prep_role.update', object_id=role, fields=fields)
+        except Exception:  # noqa: BLE001 - 审计失败不阻断保存
+            pass
+        return jsonify(await _payload(ap, _writing(ap)))
 
 
 __all__ = ['ROUTE_EXTENSION', 'register_routes']
