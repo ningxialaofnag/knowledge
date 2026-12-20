@@ -1123,6 +1123,7 @@ class ProductWebChatService:
         model_uuid: str | None = None,
         writing_model_uuid: str = '',
         retrieval: bool = True,
+        skill: str = '',
     ) -> AsyncIterator[dict[str, Any]]:
         """Yield old-contract SSE event dicts, always ending with run_end."""
 
@@ -1183,10 +1184,13 @@ class ProductWebChatService:
                 materials=materials,
                 writing_model_uuid=writing_model_uuid,
                 retrieval=retrieval,
+                skill=skill,
             ):
                 yield event
             return
-        async for event in self._stream_chat(execution, conversation, stripped, attachments):
+        async for event in self._stream_chat(
+            execution, conversation, stripped, attachments, skill=skill
+        ):
             yield event
 
     async def _stream_chat(
@@ -1195,6 +1199,7 @@ class ProductWebChatService:
         conversation: dict[str, Any],
         text: str,
         attachments: list[dict[str, Any]],
+        skill: str = '',
     ) -> AsyncIterator[dict[str, Any]]:
         runner = self.chat_runner
         if runner is None:
@@ -1209,7 +1214,7 @@ class ProductWebChatService:
         async def run() -> None:
             try:
                 agent_uuid = conversation.get('agent_uuid') or await self.ensure_default_chat_agent()
-                skill_context = await self._skill_context(text)
+                skill_context = await self._skill_context(text, explicit=skill)
                 material_block = ''
                 try:
                     from kb_core import materials as kb_materials
@@ -1448,6 +1453,7 @@ class ProductWebChatService:
         materials: list[dict[str, Any]] | None = None,
         writing_model_uuid: str = '',
         retrieval: bool = True,
+        skill: str = '',
     ) -> AsyncIterator[dict[str, Any]]:
         runner = self.writing_runner
         if runner is None:
@@ -1505,6 +1511,7 @@ class ProductWebChatService:
                         'materials': writing_materials,
                         'writing_model_uuid': writing_model_uuid,
                         'retrieval': retrieval,
+                        'skill': skill,
                     },
                     emit,
                 )
@@ -1607,14 +1614,14 @@ class ProductWebChatService:
             logger.warning('自动 Skill 注入失败：%s', exc)
             return ''
 
-    async def _skill_context(self, text: str) -> dict[str, Any]:
+    async def _skill_context(self, text: str, *, explicit: str = '') -> dict[str, Any]:
         """返回本轮注入文本和冻结快照；自定义 provider 仍兼容旧的字符串接口。"""
         if self.skill_provider is not None:
             return {'text': await self._skill_prompt(text), 'catalog': None}
         if getattr(self.ap, 'skill_repository', None) is None:
             return {'text': '', 'catalog': None}
         try:
-            return await self.skill_preloader.prepare(text)
+            return await self.skill_preloader.prepare(text, explicit=explicit)
         except Exception as exc:  # noqa: BLE001 - Skill 注入失败不阻断对话
             logger.warning('自动 Skill 注入失败：%s', exc)
             return {'text': '', 'catalog': None}
@@ -1819,6 +1826,7 @@ class ProductWebChatService:
             model_uuid = None
             if 'model_uuid' in body:
                 model_uuid = str(body.get('model_uuid') or '').strip()
+            skill = str(body.get('skill') or '').strip()[:64]
 
             async def generate():
                 try:
@@ -1832,6 +1840,7 @@ class ProductWebChatService:
                         model_uuid=model_uuid,
                         writing_model_uuid=str(body.get('writing_model_uuid') or ''),
                         retrieval=bool(retrieval),
+                        skill=skill,
                     ):
                         yield sse(event)
                 except Exception as exc:  # noqa: BLE001

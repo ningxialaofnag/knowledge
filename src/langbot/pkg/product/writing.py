@@ -648,6 +648,7 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
                     'conversation_id': '{{ trigger.payload.conversation_id or trigger.chat_id }}',
                     'model_uuid': '{{ trigger.payload.model_uuid }}',
                     'retrieval': '{{ trigger.payload.retrieval }}',
+                    'skill': '{{ trigger.payload.skill }}',
                 },
             },
         },
@@ -1076,6 +1077,26 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
     return {'nodes': nodes, 'edges': edges}
 
 
+def _ensure_prepare_skill_param(graph: dict[str, Any]) -> bool:
+    """给旧的默认写作 Workflow 补上 prepare 的 skill 参数（固定骨架升级）。
+
+    只补缺失的新参数，不覆盖用户能改的角色/模型字段；补完仍要过
+    ``validate_writing_skeleton``，其他改动照旧会被拒绝。
+    """
+    for node in (graph or {}).get('nodes') or []:
+        if not isinstance(node, dict) or node.get('id') != 'prepare':
+            continue
+        config = node.get('config') or {}
+        if config.get('operation') != 'product.writing.prepare':
+            return False
+        params = config.get('params')
+        if not isinstance(params, dict) or 'skill' in params:
+            return False
+        params['skill'] = '{{ trigger.payload.skill }}'
+        return True
+    return False
+
+
 def validate_writing_skeleton(graph: dict[str, Any]) -> None:
     """固定骨架校验：角色/门禁/自检/两轮不能被改图绕过。"""
 
@@ -1284,13 +1305,17 @@ class ProductWritingService:
                     raise ProductWritingError(
                         f'默认写作 Workflow 版本不一致（缺少 {WRITING_WORKFLOW_MARKER}），请由产品升级流程重建'
                     )
+                migrated = _ensure_prepare_skill_param(graph)
                 validate_writing_skeleton(graph)
                 issues = await self.ap.workflow_service.validate_graph(context, graph)
                 errors = [issue for issue in issues if issue.get('severity') == 'error']
                 if errors:
                     raise ProductWritingError(f'默认写作 Workflow 校验失败：{errors[:3]}')
                 model_uuid = await self._default_model()
-                if model_uuid and self._set_role_models(graph, model_uuid):
+                model_changed = bool(
+                    model_uuid and self._set_role_models(graph, model_uuid)
+                )
+                if migrated or model_changed:
                     await self.ap.workflow_service.update_workflow(
                         context, uuid_value, {'graph': graph}
                     )
@@ -1487,9 +1512,12 @@ class ProductWritingService:
         case_id = uuid.uuid4().hex
         skill_hit: dict[str, Any] = {}
         skill_block = ''
+        explicit_skill = str(payload.get('skill') or '').strip()
         if self.skill_preloader is not None:
             try:
-                prepared_skill = await self.skill_preloader.prepare(text, kind='docx')
+                prepared_skill = await self.skill_preloader.prepare(
+                    text, kind='docx', explicit=explicit_skill
+                )
                 skill_block = str(prepared_skill.get('text') or '')
                 if prepared_skill.get('id'):
                     skill_hit = {
@@ -2216,6 +2244,7 @@ class ProductWritingService:
         materials = request.get('materials') or []
         profile = str(request.get('profile') or '')
         model_uuid = str(request.get('writing_model_uuid') or '')
+        skill = str(request.get('skill') or '').strip()
         workflow_uuid = await self.ensure_workflow()
         graph, chosen_model = await self._graph_for_run(model_uuid)
         execution = await self._execution_context(str(context.workspace_uuid))
@@ -2239,7 +2268,9 @@ class ProductWritingService:
         )
         if self.skill_preloader is not None:
             try:
-                prepared_skill = await self.skill_preloader.prepare(text, kind='docx')
+                prepared_skill = await self.skill_preloader.prepare(
+                    text, kind='docx', explicit=skill
+                )
             except Exception as exc:  # noqa: BLE001 - 缺 Skill 不阻断写作
                 logger.warning('写作 Skill 预加载失败：%s', exc)
             else:
@@ -2294,6 +2325,7 @@ class ProductWritingService:
                 'conversation_id': str(conversation.get('uuid') or ''),
                 'model_uuid': chosen_model,
                 'retrieval': request.get('retrieval', True),
+                'skill': skill,
             },
         }
         execution_uuid = ''

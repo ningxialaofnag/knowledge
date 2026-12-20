@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import importlib.util
 import os
 import signal
 import socket
@@ -11,6 +12,19 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_gateway_routes_skill_catalog_to_product() -> None:
+    spec = importlib.util.spec_from_file_location(
+        'kb_gateway_skill_routing', str(ROOT / 'gateway' / 'kb_gateway.py')
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.is_agent_path(b'/api/skills')
+    assert module.is_agent_path(b'/api/skills/get')
+    assert not module.is_agent_path(b'/api/skills-export')
+    assert not module.is_agent_path(b'/api/conversations')
 
 
 def _free_port() -> int:

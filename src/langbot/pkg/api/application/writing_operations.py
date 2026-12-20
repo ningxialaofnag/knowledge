@@ -34,6 +34,7 @@ class WritingPrepareInput(Input):
     conversation_id: str = Field(default='', max_length=255)
     model_uuid: str = Field(default='', max_length=64)
     retrieval: bool = True
+    skill: str = Field(default='', max_length=64)
 
 
 class WritingCaseInput(Input):

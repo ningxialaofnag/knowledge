@@ -22,7 +22,8 @@
           "attachments": "{{ trigger.payload.attachments }}",
           "conversation_id": "{{ trigger.payload.conversation_id or trigger.chat_id }}",
           "model_uuid": "{{ trigger.payload.model_uuid }}",
-          "retrieval": "{{ trigger.payload.retrieval }}"
+          "retrieval": "{{ trigger.payload.retrieval }}",
+          "skill": "{{ trigger.payload.skill }}"
         }
       }
     },

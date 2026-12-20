@@ -344,6 +344,51 @@ async def test_empty_message_is_rejected():
         await _collect(service, '   ')
 
 
+async def test_stream_events_forwards_explicit_skill_to_chat_preloader():
+    service, _ = _service()
+    calls = []
+
+    class _Preloader:
+        async def prepare(self, text, **kwargs):
+            calls.append(kwargs)
+            return {
+                'text': 'SKILL-INJECTED',
+                'catalog': {'ppt': {'id': 'ppt', 'body': 'x'}},
+                'id': 'ppt',
+                'name': '演示文稿',
+                'reason': 'explicit',
+                'score': 99,
+            }
+
+    service.skill_preloader = _Preloader()
+    service.ap.skill_repository = object()
+    captured: dict[str, Any] = {}
+
+    async def runner(request, on_result):
+        captured['prompt_extra'] = request['prompt_extra']
+        captured['skill_catalog'] = request['skill_catalog']
+        return {'final_text': 'ok'}
+
+    service.chat_runner = runner
+    await _collect(service, '公司差旅制度有哪些要求', skill='ppt')
+    assert calls and calls[0]['explicit'] == 'ppt'
+    assert 'SKILL-INJECTED' in captured['prompt_extra']
+    assert captured['skill_catalog']['ppt']['id'] == 'ppt'
+
+
+async def test_stream_events_forwards_explicit_skill_to_writing_runner():
+    service, _ = _service()
+    captured: dict[str, Any] = {}
+
+    async def fake_writing(request, emit):
+        captured.update(request)
+        return {'final_text': 'ok'}
+
+    service.writing_runner = fake_writing
+    await _collect(service, '写一份关于举办培训的通知', skill='ppt')
+    assert captured.get('skill') == 'ppt'
+
+
 async def test_command_does_not_enter_chat_or_writing():
     service, _ = _service()
     called = False

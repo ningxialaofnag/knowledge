@@ -266,6 +266,19 @@
     font-size:10.5px;color:var(--text);background:rgba(238,212,159,.13);
     border:.5px solid rgba(238,212,159,.3);border-radius:999px;padding:1px 8px;margin-left:2px;
   }
+  /* 选中的技能提示；不选时按消息内容自动匹配。 */
+  #skillBar{display:none;padding:2px 2px 6px;font-size:12px;color:var(--text3)}
+  .sk-cur{
+    display:inline-flex;align-items:center;gap:7px;max-width:100%;
+    background:rgba(238,212,159,.1);border:.5px solid rgba(238,212,159,.3);
+    border-radius:999px;padding:3px 10px;color:var(--text);font-size:12px;
+  }
+  .sk-cur b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sk-cur .x{
+    border:0;background:transparent;padding:0;font:inherit;cursor:pointer;
+    color:var(--caption);
+  }
+  .sk-cur .x:hover{color:var(--text)}
   .file{
     max-width:var(--chat-w);margin:0 auto 20px;display:flex;align-items:center;gap:10px;
     background:rgba(255,255,255,.04);border:.5px solid var(--line);border-radius:12px;padding:10px 13px;
@@ -374,6 +387,9 @@
     transition:background .12s ease,border-color .12s ease,color .12s ease;
   }
   .pill:hover{background:rgba(255,255,255,.06);border-color:rgba(31,37,45,.22);color:var(--text)}
+  /* 模型选择已移入输入条（2026-12-20 用户要求：放在回车确认前）。 */
+  #modelBar{margin:0;flex:0 1 auto;flex-wrap:nowrap;gap:6px;min-width:0}
+  #modelBar .model-manage{margin-left:0}
   .bar-spacer{flex:1;min-width:4px}
   .kbd-hint{font-size:10.5px;color:var(--caption);white-space:nowrap;margin-right:2px}
   #sendBtn{
@@ -543,9 +559,16 @@
     .sub{font-size:10.5px}
     #sendBtn{width:34px;height:34px}
     .pill{max-width:58%}
+    #modelBar{gap:5px}
+    #modelBar .model-lab,#modelBar .model-manage,#modelBar .model-scope{display:none}
+    #modelSelect{width:96px;max-width:96px}
     .bubble{font-size:14.5px}
     .bubble .md-h1{font-size:18px}
     .bubble .md-h2{font-size:16px}
+  }
+  @media (max-width:380px){
+    #matBtn .pill-t,#skillBtn .pill-t{display:none}
+    #matBtn,#skillBtn{width:32px;padding:0;justify-content:center;max-width:none}
   }
   @media (max-width:340px){
     .cards{grid-template-columns:minmax(0,1fr)}
@@ -659,29 +682,31 @@
   <div id="composer">
     <div class="inner">
       <div id="attaches"></div>
+      <div id="skillBar"></div>
       <div id="box">
         <textarea id="input" rows="1" placeholder="说说要办的事，比如：读这份材料，出个初稿"
           aria-label="输入要办的事" autocomplete="off" autocapitalize="sentences"
           autocorrect="on" spellcheck="false" enterkeyhint="send" inputmode="text"></textarea>
         <div class="bar">
           <button class="round" id="fileBtn" title="上传图片或文档" aria-label="上传附件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-          <button class="pill" id="matBtn" title="素材：把文件或文字递给它，这个对话里一直带着、优先引用"><span><svg class="pill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-8.4 8.4a4.2 4.2 0 0 1-6-6L14.8 4.6a2.8 2.8 0 0 1 4 4L9.6 17.6a1.4 1.4 0 0 1-2-2l8.5-8.5"/></svg> 素材</span><b class="mat-n" id="matCnt" hidden>0</b></button>
+          <button class="pill" id="matBtn" title="素材：把文件或文字递给它，这个对话里一直带着、优先引用"><span><svg class="pill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-8.4 8.4a4.2 4.2 0 0 1-6-6L14.8 4.6a2.8 2.8 0 0 1 4 4L9.6 17.6a1.4 1.4 0 0 1-2-2l8.5-8.5"/></svg><span class="pill-t">素材</span></span><b class="mat-n" id="matCnt" hidden>0</b></button>
+          <button class="pill" id="skillBtn" type="button" title="选技能：不选就按这句话自动匹配" aria-label="选择技能" aria-haspopup="dialog" aria-controls="skillPanel"><span><svg class="pill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.8L18 9.5l-4.2 1.7L12 16l-1.8-4.8L6 9.5l4.2-1.7z"/><path d="M18 15l.9 2.4L21 18l-2.1.8L18 21l-.9-2.2L15 18l2.1-.6z"/></svg><span class="pill-t">技能</span></span></button>
           <span class="bar-spacer"></span>
+          <div id="modelBar" class="model-bar">
+            <label class="model-lab" for="modelSelect">模型</label>
+            <select id="modelSelect" class="model-select" aria-label="选择模型"
+              title="默认继承系统设置；对话会记住到当前会话，写作仅本次使用" disabled>
+              <option value="">默认（继承系统设置）</option>
+            </select>
+            <span class="model-scope" id="modelScope" hidden>对话记住 · 写作仅本次</span>
+            <a class="model-manage" href="/?page=settings#agent_model" target="_parent"
+              title="在系统设置里添加或切换模型">管理模型</a>
+          </div>
           <span class="kbd-hint">Enter 发送</span>
           <button id="sendBtn" aria-label="发送" title="发送">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
           </button>
         </div>
-      </div>
-      <div id="modelBar" class="model-bar">
-        <label class="model-lab" for="modelSelect">模型</label>
-        <select id="modelSelect" class="model-select" aria-label="选择模型"
-          title="默认继承系统设置；对话会记住到当前会话，写作仅本次使用" disabled>
-          <option value="">默认（继承系统设置）</option>
-        </select>
-        <span class="model-scope" id="modelScope" hidden>对话记住 · 写作仅本次</span>
-        <a class="model-manage" href="/?page=settings#agent_model" target="_parent"
-          title="在系统设置里添加或切换模型">管理模型</a>
       </div>
       <div id="hint">Shift + Enter 换行 · 生成的文件会出现在对话里，点一下就能下载</div>
       <div id="cpr" style="text-align:center;font-size:10px;color:var(--text3);margin-top:2px"><a id="kbCopyright" href="https://gitee.com/pcmsc/knowledge" target="_blank" rel="noopener" title="打开开源仓库（Gitee）" style="color:inherit;text-decoration:none;pointer-events:auto"></a></div>
@@ -703,6 +728,13 @@
   </div>
   <div class="sk-foot"><span class="n" id="mtCount"></span><button class="sk-btn pri" data-close="mat">完成</button></div>
 </section>
+<div id="skMask" class="mask"></div>
+<section id="skillPanel" class="sheet" role="dialog" aria-modal="true" aria-label="选择技能">
+  <div class="sheet-grip"></div>
+  <div class="sk-head"><b>选技能</b><span style="font-size:11px;color:var(--caption)">不选就按这句话自动匹配</span><button class="sk-x" data-close="sk" aria-label="关闭">✕</button></div>
+  <div class="sk-list" id="skList"></div>
+  <div class="sk-foot"><span class="n" id="skCount"></span><button class="sk-btn pri" data-close="sk">完成</button></div>
+</section>
 <input type="file" id="matFile" multiple accept=".docx,.pdf,.pptx,.xlsx,.txt,.md,.markdown,.csv" style="display:none">
 
 <input type="file" id="fileInput" multiple accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.docx,.doc,.pdf,.pptx,.ppt,.xlsx,.xls,.txt,.md,.csv" style="display:none">
@@ -718,6 +750,7 @@ let modelLoadSeq = 0;
 let attachments = [];
 let busy = false;
 let curBubble = null;
+let SKILLS = [], curSkill = '';
 
 /* 模型选择（2026-12-20 用户纠偏）：默认继承系统设置；可选模型来自系统设置。
    对话走会话级 model_uuid，写作走本次 writing_model_uuid，均不写回角色/系统。 */
@@ -1174,8 +1207,98 @@ function positionMatPanel(){
   box.style.bottom = Math.max(12, innerHeight - r.top + 10) + 'px';
 }
 
+function positionSkillPanel(){
+  const box = $('#skillPanel'), btn = $('#skillBtn');
+  if (!box || !btn) return;
+  if (innerWidth <= 900){          // 手机/平板：底部抽屉，位置交给 CSS
+    box.style.left = box.style.right = box.style.bottom = box.style.width = '';
+    return;
+  }
+  const r = btn.getBoundingClientRect();
+  const w = Math.min(460, innerWidth - 24);
+  box.style.width = w + 'px';
+  box.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + 'px';
+  box.style.bottom = Math.max(12, innerHeight - r.top + 10) + 'px';
+}
+
+// ---- 技能：默认自动匹配，点「技能」可以指名本轮用哪一个 ----
+function renderSkillBar(){
+  const bar = $('#skillBar'), btn = $('#skillBtn');
+  if (!bar || !btn) return;
+  if (!curSkill){
+    bar.style.display = 'none';
+    bar.innerHTML = '';
+    btn.title = '选技能：不选就按这句话自动匹配';
+    btn.setAttribute('aria-label', '选择技能');
+    return;
+  }
+  const s = SKILLS.find(x => x.id === curSkill);
+  const name = s ? s.name : curSkill;
+  bar.style.display = 'block';
+  bar.innerHTML = '';
+  const el = document.createElement('div');
+  el.className = 'sk-cur';
+  el.innerHTML = `<span>技能：<b>${esc(name)}</b></span><button type="button" class="x" aria-label="改回自动匹配">✕</button>`;
+  el.querySelector('.x').onclick = () => { curSkill = ''; renderSkillBar(); renderSkillList(); };
+  bar.appendChild(el);
+  btn.title = '本轮指定技能：' + name;
+  btn.setAttribute('aria-label', '选择技能，当前：' + name);
+}
+
+async function loadSkills(){
+  try {
+    const r = await fetch('/api/skills');
+    const d = await r.json();
+    SKILLS = (d && d.ok && Array.isArray(d.skills) ? d.skills : [])
+      .filter(x => x && x.enabled !== false);
+  } catch(e) { SKILLS = []; }
+  if (curSkill && !SKILLS.some(x => x.id === curSkill)) curSkill = '';
+  renderSkillBar();
+  renderSkillList();
+}
+
+function renderSkillList(){
+  const list = $('#skList');
+  if (!list) return;
+  const rows = [
+    `<button class="sk-row${curSkill === '' ? ' on' : ''}" data-id="" type="button">
+      <span class="ico">✦</span>
+      <span class="sk-txt"><b>自动匹配</b><em>不指定时，按你说的话挑最合适的一个</em></span>
+      <span class="sk-radio"></span>
+    </button>`
+  ];
+  SKILLS.forEach(s => {
+    const tri = (s.triggers || []).slice(0, 5).join('、');
+    rows.push(`<button class="sk-row${curSkill === s.id ? ' on' : ''}" data-id="${esc(s.id)}" type="button">
+      <span class="ico">◈</span>
+      <span class="sk-txt"><b>${esc(s.name || s.id)}</b>
+        <em>${esc(s.summary || '没写简介')}</em>
+        ${tri ? `<i>触发：${esc(tri)}</i>` : ''}
+      </span>
+      <span class="sk-radio"></span>
+    </button>`);
+  });
+  if (!SKILLS.length){
+    rows.push(`<div class="sk-row" style="cursor:default">
+      <span class="ico">!</span>
+      <span class="sk-txt"><b>技能库是空的</b><em>可在系统设置 → 智能写作 → 插件与 Skill 中安装或启用</em></span>
+    </div>`);
+  }
+  list.innerHTML = rows.join('');
+  list.querySelectorAll('.sk-row[data-id]').forEach(el => {
+    el.onclick = () => {
+      curSkill = el.dataset.id || '';
+      renderSkillBar();
+      renderSkillList();
+      closeSheet('sk');
+    };
+  });
+  const n = $('#skCount');
+  if (n) n.textContent = SKILLS.length ? `${SKILLS.length} 个可用技能` : '';
+}
+
 // ---- 素材浮层 ----
-const SHEETS = { mat: ['#matPanel', '#matMask'] };
+const SHEETS = { sk: ['#skillPanel', '#skMask'], mat: ['#matPanel', '#matMask'] };
 let sheetReturnFocus = null;
 function openSheet(name){
   if (!anySheetOpen()) sheetReturnFocus = document.activeElement;
@@ -1186,6 +1309,7 @@ function openSheet(name){
     if (m) m.classList.toggle('on', on);
   });
   document.body.classList.add('sheet-open');
+  if (name === 'sk'){ renderSkillList(); positionSkillPanel(); }
   if (name === 'mat'){ matLoad(); positionMatPanel(); }
   setTimeout(() => {
     const x = document.querySelector(SHEETS[name][0] + ' .sk-x');
@@ -1211,11 +1335,15 @@ const anySheetOpen = () => Object.values(SHEETS).some(([b]) => {
 });
 
 window.addEventListener('resize', () => {
+  const sk = $('#skillPanel');
+  if (sk && sk.classList.contains('show')) positionSkillPanel();
   const mb = $('#matPanel');
   if (mb && mb.classList.contains('show')) positionMatPanel();
 });
 window.addEventListener('orientationchange', () => setTimeout(() => {
   if (!anySheetOpen()) return;
+  const sk = $('#skillPanel');
+  if (sk && sk.classList.contains('show')) positionSkillPanel();
   const box = $('#matPanel');
   if (box && box.classList.contains('show')) positionMatPanel();
 }, 150));
@@ -1223,14 +1351,15 @@ document.addEventListener('click', e => {
   if (!anySheetOpen()) return;
   const t = e.target;
   if (!t || !t.closest) return;
-  if (t.closest('.sheet, #matBtn, #fileBtn, input[type=file]')) return;
-  closeSheet('mat');
+  if (t.closest('.sheet, #skillBtn, #matBtn, #fileBtn, input[type=file]')) return;
+  closeSheet('sk'); closeSheet('mat');
 });
 
 document.querySelectorAll('[data-close]').forEach(b => {
   b.onclick = () => closeSheet(b.dataset.close);
 });
 $('#matMask').onclick = () => closeSheet('mat');
+$('#skMask').onclick = () => closeSheet('sk');
 
 const hm = ts => {
   const d = new Date(Number(ts) * 1000), now = new Date();
@@ -1493,13 +1622,14 @@ async function send(){
 
   const atts = attachments.slice();
   attachments = []; renderAttachments();
+  const chosenSkill = curSkill;
 
   try {
     await modelTask;
     await ensureSession(text);
     await matAdopt();                 // 先加素材、后建会话时，把素材搬进这个会话
     if ($('#topTitle').textContent === '新对话') $('#topTitle').textContent = text.slice(0, 30);
-    const payload = {session_id: SID, text, attachments: atts};
+    const payload = {session_id: SID, text, attachments: atts, skill: chosenSkill || ''};
     if (modelReady) {
       payload.model_uuid = modelChoice;
       payload.writing_model_uuid = modelChoice;
@@ -1579,6 +1709,12 @@ $('#matBtn').onclick = (e) => {
   if (box.classList.contains('show')) return closeSheet('mat');
   openSheet('mat');
 };
+$('#skillBtn').onclick = (e) => {
+  e.stopPropagation();
+  const box = $('#skillPanel');
+  if (box.classList.contains('show')) return closeSheet('sk');
+  openSheet('sk');
+};
 $('#mtDrop').onclick = () => $('#matFile').click();
 $('#matFile').onchange = e => { matUpload(e.target.files); e.target.value = ''; };
 $('#mtAddText').onclick = matAddText;
@@ -1637,7 +1773,7 @@ document.addEventListener('drop', e => {
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (anySheetOpen()){ closeSheet('mat'); return; }
+  if (anySheetOpen()){ closeSheet('sk'); closeSheet('mat'); return; }
   if ($('#side')?.classList.contains('on')) closeSide();
 });
 
@@ -1681,6 +1817,7 @@ async function loadReadiness(){
 modelTask = loadModels('');
 loadSessions();
 matLoad();
+loadSkills();
 loadReadiness();
 // 检索页「发给智能写作」：把来源与片段带过来，停在输入框里等用户确认后再发送。
 (function(){
