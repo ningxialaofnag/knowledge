@@ -28,6 +28,7 @@
 ## 已完成验证
 
 - 方向：新智能体设置/文件服务定向测试：`29 passed`（`tests/product/test_dev_core.py`、`tests/product/test_product_files.py`，在合并后源码上用现有 3.12 运行环境、隔离数据根执行）。
+- 版本统一：`kb_ver.sh --check` 一致；根仓 `config.py`、新智能体 `pyproject.toml`/`version.py`/`kb_core/__init__.py`/`uv.lock` 全为 **0.0.111**；版本相关测试 `35 passed`（用临时 `dist-info` 模拟干净安装后的 0.0.111 元数据，既有 venv 的安装元数据仍是旧候选号，真正安装元数据在干净安装验收时验证）。日志：`version-unification.log`。
 - 完整性门禁：`bash deploy/check_release_integrity.sh "$PWD" source` → `OK`。
 - 完整启动器验收（`fpk-launcher-isolated.log`）：用 `git archive HEAD` 生成完整代码树，临时数据根
   `/tmp/kb-runsh-check2.*`，临时端口 18765/18770/18766/18771，不触碰生产 8765/8766/8770：
