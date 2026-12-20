@@ -140,7 +140,9 @@ def _write_output_file(name: str, *, mtime: float | None = None) -> str:
         f.write('x')
     if mtime is not None:
         os.utime(path, (mtime, mtime))
-    return path
+    # 产物登记服务保存规范化后的绝对路径；macOS 的 /var 是 /private/var 的
+    # 符号链接，测试也按同一路径口径比较，不能把平台别名算成回归。
+    return os.path.realpath(path)
 
 
 async def _loader(app: SimpleNamespace) -> HostToolLoader:

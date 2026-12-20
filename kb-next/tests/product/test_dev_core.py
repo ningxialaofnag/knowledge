@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from langbot.pkg.product.app import create_app
+from langbot.pkg.product.files import PRODUCTION_DATA_ROOT
 from langbot.pkg.product.settings import load_settings
 from langbot.pkg.product.version import PRODUCT_VERSION
 
@@ -102,7 +103,7 @@ def test_dev_profile_refuses_production_data(tmp_path: Path):
             {
                 "KB_PROFILE": "dev",
                 "KB_ROOT": str(tmp_path),
-                "KB_DATA_DIR": "/vol2/@appdata/trim.knowledgehub/rag-stack/data",
+                "KB_DATA_DIR": str(PRODUCTION_DATA_ROOT),
                 "LANGBOT_DATA_ROOT": str(tmp_path / "langbot-data"),
             }
         )

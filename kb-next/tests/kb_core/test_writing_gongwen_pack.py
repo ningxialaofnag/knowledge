@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
 
@@ -99,6 +100,10 @@ def test_notice_pack_uses_gongwen_layout_and_one_formal_title(tmp_path, monkeypa
 def test_format_audit_catches_the_accepted_sample_defects():
     sample = (REPO_ROOT / 'docs/evidence/step-19/user-acceptance/notice/'
               '关于2026年冬季安全生产培训的通知_定稿.docx')
+    if not sample.is_file():
+        # 该旧验收样例是 .gitignore 排除的 .docx，只在 NAS 开发目录存在，
+        # 干净检出（含本发布树）没有它；依赖本机私有样例的检查不能冒充已回归。
+        pytest.skip('缺少未入库的 step-19 验收样例 docx，跳过依赖私有样例的格式审计')
     result = P._format_audit(str(sample), TITLE)
     assert result['pass'] is False
     text = '；'.join(result['issues'])

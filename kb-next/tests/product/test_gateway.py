@@ -3,10 +3,12 @@ from __future__ import annotations
 import asyncio
 import importlib.util
 import os
+import shutil
 import signal
 import socket
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -109,7 +111,10 @@ async def test_gateway_forwards_prefix_to_dev_core(tmp_path: Path) -> None:
         stderr=subprocess.STDOUT,
         start_new_session=True,
     )
-    socket_path = tmp_path / "kb.sock"
+    # macOS 的 AF_UNIX 路径上限约 104 字节；pytest 的 tmp_path 在 macOS 上
+    # 常超过上限。socket 放到短临时目录，日志和测试数据仍留在 tmp_path。
+    sock_dir = Path(tempfile.mkdtemp(prefix="kbg-", dir="/tmp"))
+    socket_path = sock_dir / "kb.sock"
     gateway = subprocess.Popen(
         [
             sys.executable,
@@ -192,3 +197,4 @@ async def test_gateway_forwards_prefix_to_dev_core(tmp_path: Path) -> None:
         _stop(core)
         gateway_log.close()
         core_log.close()
+        shutil.rmtree(sock_dir, ignore_errors=True)
