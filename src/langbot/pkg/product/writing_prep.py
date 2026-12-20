@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import re
@@ -70,6 +71,14 @@ PREP_MAX_TOOL_ITERATIONS = {'interview': 3, 'plan': 1, 'evidence': 2}
 DEFAULT_MIN_ROUNDS = 2
 DEFAULT_MAX_ROUNDS = 3
 MAX_AGENT_TOOLS_ITERATIONS = 3
+PREP_AGENT_VERSION = '20261220-2'
+# 2026-12-20 首次发布的三只写前 Agent 的提示词指纹；仅当指令仍是旧默认时迁移，
+# 用户手工改过的提示词保留（版本标记后不再自动覆盖）。
+PREP_LEGACY_PROMPT_SHA256 = {
+    'interview': {'714943d67ee29fe4a6e544220b9ed492ac6c014a67ce174d646a7ebf3d707384'},
+    'plan': {'bf70bb552929427c61e05d7a988cbe8a7234994d5e122c3068cbce22f4990140'},
+    'evidence': {'9b5eb1c24f923851a23bdd6bbb3a064b8acd2f6ace08f6166de74e5e6c0c0849'},
+}
 PREP_AGENT_TIMEOUT_SECONDS = 180
 MAX_INTERVIEW_INPUT = 18000
 MAX_MATERIAL_CHARS = 14000
@@ -339,7 +348,37 @@ class ProductWritingPrepService:
         config['allowed_platform_tools'] = []
         config['allowed_workspace_operations'] = []
         config['max_concurrent_runs'] = 0
+        config['prep_version'] = PREP_AGENT_VERSION
         return config
+
+    def _instructions_for(self, config: dict[str, Any]) -> str:
+        runner_id = str(((config.get('runner') or {}).get('id')) or '')
+        values = (config.get('runner_config') or {}).get(runner_id) if runner_id else {}
+        prompt = (values or {}).get('prompt') if isinstance(values, dict) else []
+        if isinstance(prompt, list) and prompt:
+            return str((prompt[0] or {}).get('content') or '')
+        return ''
+
+    async def _upgrade_agent(self, execution, role: str, agent_uuid: str, agent: dict[str, Any]) -> None:
+        config = json.loads(json.dumps(agent.get('config') or {}))
+        if config.get('prep_version') == PREP_AGENT_VERSION:
+            return
+        instructions = self._instructions_for(config)
+        digest = hashlib.sha256(instructions.encode()).hexdigest()
+        legacy = digest in PREP_LEGACY_PROMPT_SHA256.get(role, set())
+        if legacy:
+            # 只迁移仍是旧默认的角色；保留用户已选的模型和超时。
+            runner_id = str(((config.get('runner') or {}).get('id')) or '')
+            if runner_id:
+                values = config.setdefault('runner_config', {}).setdefault(runner_id, {})
+                values['prompt'] = [{'role': 'system', 'content': self._prompt(role)}]
+                values['max-tool-iterations'] = PREP_MAX_TOOL_ITERATIONS.get(role, MAX_AGENT_TOOLS_ITERATIONS)
+                config['allowed_tools'] = list(PREP_ALLOWED_TOOLS.get(role, ()))
+                config['allowed_platform_tools'] = []
+                config['allowed_workspace_operations'] = []
+        # 无论是否迁移，都记下版本，之后用户再改提示词/工具不会被代码升级覆盖。
+        config['prep_version'] = PREP_AGENT_VERSION
+        await self.ap.agent_service.update_agent(execution, agent_uuid, {'config': config})
 
     async def ensure_agents(self) -> dict[str, str]:
         async with self._agent_lock:
@@ -352,7 +391,11 @@ class ProductWritingPrepService:
                 name = PREP_AGENT_NAMES[role]
                 item = by_name.get(name)
                 if item is not None:
-                    self._agents[role] = str(item.get('uuid') or item.get('id') or '')
+                    agent_uuid = str(item.get('uuid') or item.get('id') or '')
+                    self._agents[role] = agent_uuid
+                    detailed = await self.ap.agent_service.get_agent(execution, agent_uuid)
+                    if detailed:
+                        await self._upgrade_agent(execution, role, agent_uuid, detailed)
                     continue
                 config = await self._build_agent_config(role, self._prompt(role))
                 created = await self.ap.agent_service.create_agent(
