@@ -39,8 +39,9 @@ fi
 [ -d "$SOURCE" ] || { echo "备份源不存在: $SOURCE" >&2; exit 2; }
 [ -n "$OUT_DIR" ] || OUT_DIR="/vol2/@appdata/trim.knowledgehub/kb-backups/product"
 STAMP="$(date +%Y%m%d_%H%M%S)"
-SNAP="${OUT_DIR}/${STAMP}_${LABEL}"
-mkdir -p "$SNAP"
+mkdir -p "$OUT_DIR"
+# mktemp 原子创建，避免同一秒+同一标签覆盖已有快照
+SNAP="$(mktemp -d "${OUT_DIR}/${STAMP}_${LABEL}.XXXXXX")"
 ARCHIVE="$SNAP/payload.tar.gz"
 
 # 只排除可重建的 Python 缓存；业务数据、DB、配置、日志、审计原样保留。

@@ -35,7 +35,7 @@ UI 证据沿用第 18 步复核第 2 轮（该轮之后只有写作解析、版�
 - 脚本：`scripts/backup.sh`（目录 tar 快照 + manifest sha256）、`scripts/restore.sh`（归档 sha256 → 清单逐文件 → SQLite integrity）。
 - 真实数据根演练：`kb-next-dev/langbot-data`，71 个文件、11,341,320 字节；归档 sha256 `f8441828…`；恢复后清单 71/71、SQLite integrity ok（`backup-restore/backup.log`、`restore.log`、`manifest.json`）。
 - 确定性副本演练：源复制到 `/tmp` 后备份/恢复，`diff -r` 0 行；恢复不留下 `-wal/-shm`（`backup-restore/backup-copy.log`、`restore-copy.log`、`diff-copy.log`、`manifest-copy.json`）。
-- 旧数据/旧服务未动：旧 `kb-app`、`kb-api`、`kb-gw` 仍 active，旧 cron `/etc/cron.d/trim-kb` 仍在；旧 `/api/about` 200。新 `kb-next-gw` inactive。
+- 旧数据/旧服务未动：旧 `kb-app`、`kb-gw` 仍 active，旧 cron `/etc/cron.d/trim-kb` 仍在；旧 `/api/about` 200。**注意：`kb-api.service` 实际在重启循环（MainPID=0，NRestarts=1043；journal 当日 1048 次 Address already in use），8766 实际由 PID 2016 的孤儿 `api_server.py` 服务（10:57:24 启动，早于第 19 步，属旧系统既有问题 S-378）**。新 `kb-next-gw` inactive。
 
 ## 待办（G5 未通过前不写成通过）
 

@@ -24,7 +24,7 @@
 | UI 多端 | 第 18 步复核第 2 轮 audit/matrix 各 100 项；浏览器交互 | FAIL:0；此后界面未改 |
 | 扩展中心 | `smoke_step18`、`smoke_settings` | 53/53、28/28 |
 | 安全/品牌/许可 | `check.sh` 内 check_no_cloud/check_no_flask 等；关于页许可 | 通过；无云/市场/品牌残留 |
-| 旧服务/旧 worker | systemd `kb-app/kb-api/kb-gw` active；`/etc/cron.d/trim-kb` 完整；`kb-next-gw` 未启用 | 旧系统仍在运行，新系统未接管 |
+| 旧服务/旧 worker | `kb-app`/`kb-gw` active；`kb-api` 在重启循环（MainPID=0，NRestarts=1043），8766 由孤儿 `api_server.py` PID 2016 服务（旧系统既有问题 S-378）；`/etc/cron.d/trim-kb` 完整；`kb-next-gw` 未启用 | 旧系统仍在运行，新系统未接管；切换时需停 kb-api 并清孤儿 |
 | 性能 | 检索 3.62s（基线 3.32s）；写作 pass 42.57s（基线 45.59s）；fail 91.77s（基线 95.91s）；原生 Agent 5.12s | 无明显退化 |
 | 备份/恢复 | 71 文件、11.34MB；归档 sha、清单、SQLite integrity；副本恢复 diff 0 行 | 通过 |
 | 自动化测试 | `./scripts/check.sh` | 733 passed + 54 passed，EXIT=0 |
@@ -41,7 +41,7 @@
 
 ## 回退点
 
-- 生产仍是旧系统：旧 `kb-app.service`、`kb-api.service`、`kb-gw.service` 均 active；旧 worker cron 未改；旧 `/api/about` 200。
+- 生产仍是旧系统：旧 `kb-app.service`、`kb-gw.service` active；`kb-api.service` 重启循环（S-378），8766 由孤儿 `api_server.py` PID 2016 服务；旧 worker cron 未改；旧 `/api/about` 200。
 - 新系统只跑了 dev/临时根，未写生产知识数据；旧 `kb-backups` 快照仍在。候选可整体丢弃，不影响旧系统。
 - 第 20 步切换前的正式备份/回退演练另做（需用户明确确认）。
 

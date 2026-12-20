@@ -33,7 +33,7 @@
 
 | 文件 | 改动 | 原因 |
 |---|---|---|
-| `src/langbot/__init__.py` | 版本读取从 `langbot` distribution 改为 `knowledgehub`（找不到时回退 `0.1.0-dev.1`） | 产品包名与旧 LangBot 区分，避免安装元数据缺失时报错 |
+| `src/langbot/__init__.py` | 版本读取从 `langbot` distribution 改为 `knowledgehub`（找不到时回退 `1.0.0-rc.1`） | 产品包名与旧 LangBot 区分，避免安装元数据缺失时报错 |
 | `src/langbot/templates/config.yaml` | `space.url` / `models_gateway_api_url` / `oauth_authorize_url` 置空；关闭 models service、release check、telemetry、execution trace、plugin marketplace 与 GitHub mirror | 手册要求第 2 步先断云/遥测/市场默认值，第 12 步再删代码 |
 | `src/langbot/pkg/product/**` | 新增产品胶水与最小核心 | 本步交付 |
 | `src/native_probe/**`、`tools/smoke_native_core.py` | 第 0 步原型迁入，路径/元数据适配 | 0-7 要求 |

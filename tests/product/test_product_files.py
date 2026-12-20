@@ -458,10 +458,11 @@ def test_resolve_root_matches_product_settings_defaults(tmp_path, monkeypatch):
 
 def test_production_root_is_refused_outside_prod_profile(tmp_path, monkeypatch):
     monkeypatch.delenv("KB_PROFILE", raising=False)
-    guard_target = PRODUCTION_DATA_ROOT / "product"
+    # 生产切换后 data/product 已真实存在；用一个不存在的子目录验证拒绝且不创建。
+    guard_target = PRODUCTION_DATA_ROOT / "product" / "guard-should-not-exist"
     with pytest.raises(ProductFileError):
         ProductFileService(root=guard_target)
-    assert not (guard_target / "product_files").exists()
+    assert not guard_target.exists()
 
     # prod 模式显式允许（只构造，不写入任何文件：用不存在的临时路径验证放行逻辑）。
     monkeypatch.setenv("KB_PROFILE", "prod")

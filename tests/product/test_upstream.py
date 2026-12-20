@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from importlib.metadata import version
 from pathlib import Path
 
 import yaml
+from packaging.version import Version
 
 from langbot.pkg.product.version import (
     PRODUCT_VERSION,
@@ -21,6 +23,7 @@ def test_upstream_pins() -> None:
     assert UPSTREAM_LOCALAGENT_VERSION == "0.2.22"
     assert UPSTREAM_SDK_VERSION == "0.7.36"
     assert PRODUCT_VERSION == "1.0.0-rc.1"
+    assert Version(PRODUCT_VERSION) == Version(version("knowledgehub"))
     assert (ROOT / "src" / "langbot" / "pkg" / "core" / "boot.py").is_file()
     assert (ROOT / "sdk" / "pyproject.toml").is_file()
 

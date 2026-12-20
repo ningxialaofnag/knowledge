@@ -55,7 +55,7 @@
 - 写作真实模型：pass 42.57s（基线 45.59s）、fail 91.77s（基线 95.91s）；首次 pass 终审 JSON parse_error 后 fail-closed，已加固 `_parse_json_object` 并重跑 pass；fail 冒烟仍如实未通过。
 - 备份/恢复：新增 `scripts/backup.sh`、`scripts/restore.sh`；真实数据根 71 文件/11.34MB 演练，归档 sha256、清单逐文件、SQLite integrity 全通过；副本恢复 `diff -r` 0 行（`docs/evidence/step-19/backup-restore/`）。
 - 产品版本候选：`1.0.0-rc.1`（pyproject/version.py/`__init__`/测试同步；正式 1.0.0 待 G5 用户确认）。发布内容清单、回退点、Open Issues 见 `docs/REGRESSION-1.0.0-rc.1.md`；用户验收记录模板 `docs/evidence/step-19/USER-ACCEPTANCE.md`（待填）。
-- 旧系统保护：旧 `kb-app/kb-api/kb-gw` 仍 active，旧 cron 完整，旧 `/api/about` 200；新 `kb-next-gw` inactive；未打 fpk、未切换生产。
+- 旧系统保护：旧 `kb-app`/`kb-gw` active，旧 cron 完整，旧 `/api/about` 200；`kb-api.service` 重启循环（S-378），8766 由孤儿 `api_server.py` PID 2016 服务；新 `kb-next-gw` inactive；未打 fpk、未切换生产。切换时需停 kb-api 并清孤儿。
 - **未完成**：用户真实 3–5 稿验收、终审失败稿验收、渠道窗口实测、G5 独立复核。G5 通过前不写成通过；第 20 步切换需用户另行明确确认。
 
 ## 本步交付

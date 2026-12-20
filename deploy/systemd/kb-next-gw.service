@@ -1,0 +1,22 @@
+[Unit]
+Description=Knowledge Hub kb-next fnOS entry gateway
+After=network-online.target kb-next.service
+Wants=kb-next.service
+
+[Service]
+Type=simple
+User=kevin
+WorkingDirectory=/vol2/@appdata/trim.knowledgehub/kb-next
+Environment=HOME=/home/kevin
+Environment=PYTHONUNBUFFERED=1
+Environment=PRODUCT_PORT=8765
+Environment=KB_GATEWAY_SOCKET=/vol2/@appdata/trim.knowledgehub/rag-stack/run/kb.sock
+Environment=KB_GATEWAY_PREFIX=/app/trim.knowledgehub
+ExecStart=/vol2/@appdata/trim.knowledgehub/kb-next/.venv/bin/python gateway/kb_gateway.py
+Restart=always
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

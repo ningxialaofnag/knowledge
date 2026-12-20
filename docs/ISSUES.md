@@ -359,3 +359,19 @@
 | S-376（观察，low） | `smoke_step11` 首次运行打印 pass 后进程退出码 139，二次/三次重跑均 EXIT=0。 | 未复现；可能为 ONNX/解释器退出阶段偶发，日志无 Python traceback。 | 记录为观察项，继续在第 19/20 步关注；当前不判产品功能失败。 | 观察中。 |
 
 **第 19 步自动化回归（2026-12-20）：** smoke_step4/10/11/12/12_data_root/13/14/16/18、skills、channel、settings、webchat、native_core、native_agent、writing pass/fail、writing_route 全部通过；check.sh 733+54 EXIT=0；备份/恢复演练 71 文件、sha256 一致、SQLite integrity ok；版本候选 `1.0.0-rc.1`。用户验收与 G5 独立复核待做。
+
+### 第 19 步用户验收结论与后置专项
+
+- **用户验收（2026-12-20）**：真实通知样张“总体还行”；但排版格式、内容严谨性不足，未经过知识库相关内容校准，模板与写作流程校核缺失。用户指示“暂时先这样，继续下一步，等干完了我们来抠这个细节”。G5 用户侧按有条件通过记录；写作质量细节不丢失，列为第 20 步后专项。
+- **S-377（后置专项，open）**：写作质量细抠——版式/公文格式自动校验、知识库规范与素材校准、模板约束、五角色/流程校核强化、3–5 稿真实用户验收。计划在第 20 步生产切换完成后逐项做，未完成前不得宣称写作能力已达标。
+
+### 第 19 步复核与第 20 步切换准备
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-378（复核 M1 / 旧系统既有） | 文档写“旧 kb-api active”，实际 kb-api.service 进入重启循环（NRestarts 1043→1111），8766 由 PID 2016 孤儿 api_server.py 服务；journal 当日 1048 次 Address already in use。 | 旧系统历史遗留的孤儿进程占端口；systemd unit 仍 Restart=always，形成 active/auto-restart 抖动。 | 修正 step19 README、REGRESSION、HANDOFF 表述并记台账；第 20 步切换时停 kb-api 并清孤儿，不再让旧 API 占 8766。 | 文档已修；第 20 步清理。 |
+| S-379（复核 L5） | 同秒同标签备份会覆盖已有快照目录。 | 快照目录名只有时间戳+标签，先检查后 mkdir 有竞态。 | scripts/backup.sh 改用 `mktemp -d` 原子创建唯一快照；备份/恢复小样验证 diff 0。 | 已修。 |
+| S-380（复核 L1/L2） | README/UPSTREAM/kb_core 仍写 0.1.0-dev.1；dist metadata 为规范化 1.0.0rc1 与 PRODUCT_VERSION 字符串不同且无测试。 | 版本候选只改了主链，未清外围引用；PEP 440 规范化未纳入断言。 | README、UPSTREAM 说明、kb_core `__version__` 统一 1.0.0-rc.1；新增 `Version(PRODUCT_VERSION)==Version(metadata)` 断言。 | 已修。 |
+| S-381（第 20 步准备） | `test_production_root_is_refused_outside_prod_profile` 在真实 `data/product` 已存在后失败（断言 product_files 不存在）。 | 第 14 步写的测试假设生产数据根尚未创建；第 20 步真实迁移后该假设失效。 | 改为断言 guard 不创建不存在的唯一子目录；check.sh 733+54 EXIT=0。 | 已修。 |
+
+**第 19 步 G5 独立复核（自动化部分）**：`docs/evidence/step-19/review-g5-automated.md` 结论 **pass**（0 blocker/0 high/1 medium/5 low）；M1 与 L1/L2/L5 已修（S-378–S-380），L3/L4 记录为观察项。用户已给有条件验收并指示“继续下一步”；写作细节列为 S-377。
