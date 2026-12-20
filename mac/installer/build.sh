@@ -43,13 +43,14 @@ DMG="$OUT/知识中枢-$VERSION-macOS.dmg"
 # 与 deploy/build_fpk.sh 的载荷排除保持同一套：两个包发给同一批人，
 # 一边剔了、一边漏了，等于没剔。
 EXCLUDES=(
-  venv models data sources logs exports shots runtime dist wiki inbox backups attic run
+  venv .venv models data sources logs exports shots runtime dist wiki inbox backups attic run
   .git .dsh-wiki-rag _nas-deploy _case-collisions node_modules __pycache__ .build
   "*.pyc" ".DS_Store" "*.log" "*.tar.gz" "npm-debug.log*"
   "docs/会话存档"
   "AUDIT_REPORT.md" "AUDIT_TASK.md" "IMPROVEMENT_REPORT.md"
   "PHASE*_REPORT.md" "VERIFY_REPORT.md" "TASK_*.md" "复制说明-*"
   "docs/交接-*" "docs/接手说明-*" "docs/交付-*"
+  "kb-next/docs" "kb-next/tests"
 )
 
 echo "▶ 版本 $VERSION  ·  $COPYRIGHT_LINE"
