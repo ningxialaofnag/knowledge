@@ -441,3 +441,10 @@
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-405 | 用户打开 `http://192.168.1.18:8765` 连接失败。 | 第 20 步把新核心限制在 `127.0.0.1:8765`、`kb-next-gw` 只监听 Unix socket；用户熟悉的旧 LAN 直连入口没有保留。 | 复用现有 `kb-next-gw` 进程，增加可选 TCP 直连监听（`KB_GATEWAY_TCP_HOST=192.168.1.18`、`KB_GATEWAY_TCP_PORT=8765`）；局域网 8765 根路径走旧站+智能写作混合路由且不带 `/app` 前缀，核心仍 `127.0.0.1:8765`，飞牛 socket/5667 不变；不新增服务、进程、端口。 | **已修（2026-12-20 20:38）**：用户地址 `/`、`/writing`、`/agent-settings`、`/api/version`、`/api/conversations`、`/api/chat/models` 全 200；旧站菜单 `conv`/`env` 保留，Chromium console/pageerror 0；监听 `192.168.1.18:8765`（网关）与 `127.0.0.1:8765`（核心）；四服务 active、App Center running；`test_gateway.py` 1 passed、`check.sh` 747+57 EXIT=0。提交 `0e779b4`；证据 `docs/evidence/step-20/s405/`。约束：绑定当前 NAS 局域网 IP，IP 变化需同步改 systemd。 |
+
+## 2026-12-20 21:00–21:44 第一版收口后的用户补充（S-406/S-407）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-406 | 用户指出“最近对话”栏无法收起，占着位置；要求在最近对话处加开关，一点收起、再点弹出，让对话框变大。 | 嵌入旧知识中枢时桌面端 `#top` 与 `.side-head` 被隐藏，没有可见的收起入口；收起后正文列默认仍固定 760px。 | “最近对话”标题加 `#sideToggle`，收起后主区左侧保留“最近对话”门把手 `#sideOpen`；嵌入态用独立 localStorage 状态；桌面收起时正文默认放宽到 920px；修 1024 下入口被正文拖拽条挡住和首次宽度测量过早。 | **已完成并上线（2026-12-20 21:38）**：生产 1440/1024/768/390/320、独立/嵌入页及旧壳 iframe 巡检 **11/11 PASS**；console/pageerror 0；旧抽屉行为保留；不新增进程/端口。提交 `78f3a43`、`10211ee`；证据 `docs/evidence/step-20/writing-sidebar/`。 |
+| S-407 | 用户要求把模型选择等从输入框下方移到输入条回车确认前；在素材后加“技能”按钮，点击列出技能可选。 | 模型栏仍在输入框外单独一行；写作页无技能入口，发送请求不带 skill；网关未把 `/api/skills` 路由到新核心。 | 模型栏移入 `.bar` 且在发送按钮前；素材后加技能按钮、技能列表浮层、已选提示；发送携带 `skill`，`/api/chat/stream` 透传到对话/写作，`ProductSkillPreloader` 按 explicit 注入；旧写作 Workflow 自动补 skill 参数；网关转发 `/api/skills*`。 | **已完成并上线（2026-12-20 21:40）**：check **753+57** EXIT=0；生产输入条巡检（5 档×独立/嵌入、选中技能、请求携带、无溢出/报错）**10/10 PASS**；audit quick `FAIL: 0`；smoke_step16 RESULT PASS；生产 `/api/skills` 返回 12 项。提交 `bcacfe1`；证据 `docs/evidence/step-20/writing-composer/`。小屏隐藏模型文字标签/管理链接与素材/技能文字，保留图标控件。 |

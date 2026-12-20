@@ -112,6 +112,13 @@ def _case(browser, base: str, width: int, embed: bool, out: Path) -> dict:
             page.screenshot(path=str(out / 'composer-1440.png'), full_page=False)
         page.locator('#skillBtn').click()
         page.wait_for_timeout(300)
+        try:
+            page.wait_for_function(
+                "document.querySelectorAll('#skList .sk-row[data-id]').length >= 2",
+                timeout=5000,
+            )
+        except Exception:  # noqa: BLE001 - 由下面的数量断言给出明确失败原因
+            pass
         options = page.locator('#skList .sk-row[data-id]')
         count = options.count()
         result['skillOptions'] = count
@@ -128,6 +135,8 @@ def _case(browser, base: str, width: int, embed: bool, out: Path) -> dict:
                 result['failures'].append('选择技能后未显示技能提示')
             else:
                 result['chip'] = chip.inner_text().strip()
+        else:
+            page.locator('#skillPanel .sk-x').click()
         if width == 1440 and embed:
             page.screenshot(path=str(out / 'composer-1440-selected.png'), full_page=False)
         page.locator('#input').fill('帮我整理一下这段内容')
