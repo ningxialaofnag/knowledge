@@ -1,0 +1,47 @@
+{
+  "time": "2026-12-20 11:40:22",
+  "pass": true,
+  "checks": {
+    "schema_200": true,
+    "schema_six_sections": true,
+    "policy_200": true,
+    "providers_200": true,
+    "provider_created": true,
+    "provider_hides_key": true,
+    "model_created": true,
+    "default_model_set": true,
+    "chat_agent_200": true,
+    "chat_agent_tools": true,
+    "chat_agent_saved": true,
+    "chat_agent_reloaded": true,
+    "chat_agent_unknown_tool_rejected": true,
+    "chat_agent_bad_iterations_rejected": true,
+    "channels_200": true,
+    "channels_inbound_200": true,
+    "policy_write_200": true,
+    "admin_404": true,
+    "api_v1_404": true
+  },
+  "root": "/tmp/kb-next-step17a-17r_3vbe",
+  "kb_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+  "boot_elapsed_s": 12.55,
+  "model_create_status": 201,
+  "model_create_payload": {
+    "model": {
+      "abilities": [
+        "func_call"
+      ],
+      "context_length": null,
+      "extra_args": {},
+      "is_default": false,
+      "name": "smoke-model",
+      "prefered_ranking": 0,
+      "provider_uuid": "02d1d802-9e07-43ac-94c2-9988040fb5b7",
+      "reasoning_config": {
+        "level": "provider_default"
+      },
+      "uuid": "eb8447b6-fd82-4e01-b3d0-c003785ce5c3"
+    },
+    "ok": true
+  }
+}

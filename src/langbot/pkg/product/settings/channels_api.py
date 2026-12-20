@@ -17,8 +17,16 @@ from ..channels import (
     ChannelNotFound,
     ChannelUnsupported,
 )
+from .audit import record as audit_record
 
 ROUTE_EXTENSION = 'product_channel_settings_routes'
+
+
+def _audit(ap, action: str, object_id: str = '', fields=()) -> None:
+    try:
+        audit_record(ap, action=action, object_id=object_id, fields=fields)
+    except Exception:  # noqa: BLE001 - 审计失败不阻断保存
+        pass
 
 
 def _service(ap):
@@ -145,6 +153,7 @@ def register_routes(app, ap) -> None:
             if getattr(ap, 'logger', None) is not None:
                 ap.logger.exception('渠道创建失败')
             return jsonify({'ok': False, 'error': 'channel_create_failed', 'message': '渠道创建失败'}), 500
+        _audit(ap, 'channel.create', str(channel.get('uuid') or ''), ['platform', 'owner_sender_id', 'enable'])
         return jsonify({'ok': True, **channel}), 201
 
     @app.post('/api/product/settings/channels/wechat/qr')
@@ -221,6 +230,7 @@ def register_routes(app, ap) -> None:
             if getattr(ap, 'logger', None) is not None:
                 ap.logger.exception('渠道配置保存失败')
             return jsonify({'ok': False, 'error': 'channel_update_failed', 'message': '渠道配置保存失败'}), 500
+        _audit(ap, 'channel.update', bot_uuid, ['name', 'adapter_config', 'enabled'])
         return jsonify({'ok': True, 'channel': channel})
 
     async def _set_enabled(bot_uuid: str, enabled: bool):
@@ -233,6 +243,7 @@ def register_routes(app, ap) -> None:
             if getattr(ap, 'logger', None) is not None:
                 ap.logger.exception('渠道启停失败')
             return jsonify({'ok': False, 'error': 'channel_toggle_failed', 'message': '渠道启停失败'}), 500
+        _audit(ap, 'channel.enable' if enabled else 'channel.disable', bot_uuid, ['enabled'])
         return jsonify({'ok': True, 'channel': channel})
 
     @app.post('/api/product/settings/channels/<bot_uuid>/enable')

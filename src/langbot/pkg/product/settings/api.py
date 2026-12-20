@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from quart import jsonify, request
 
+from .audit import record as audit_record
 from .generator import write_generated_config
 from .schema import FIELD_OWNERSHIP_VERSION, PRODUCT_SETTING_KEYS
 from .store import ProductSettingsError, ProductSettingsStore
@@ -76,6 +77,10 @@ def register_routes(app, ap) -> None:
             if getattr(ap, 'logger', None) is not None:
                 ap.logger.exception('Product settings write failed')
             return jsonify({'ok': False, 'error': 'settings_write_failed', 'message': '设置保存失败'}), 500
+        try:
+            audit_record(ap, action='policy.update', object_id='policy', fields=sorted(values.keys()))
+        except Exception:  # noqa: BLE001 - 审计失败不阻断保存
+            pass
         if hasattr(ap, 'product_name'):
             ap.product_name = result.get('product_name', '知识中枢')
         return jsonify(

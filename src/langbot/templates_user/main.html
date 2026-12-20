@@ -107,6 +107,26 @@
   .set-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;padding:0;border-bottom:1px solid var(--line)}
   .set-tabs button{border:0;background:transparent;color:var(--dim2);padding:10px 14px;border-bottom:2px solid transparent;margin-bottom:-1px;font-size:12.5px}
   .set-tabs button.on{color:var(--txt);border-bottom-color:var(--cyan);font-weight:600}
+  .agent-op{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:10px;border:1px solid var(--line);color:var(--dim2);white-space:nowrap}
+  .agent-op.ok{color:var(--green);border-color:rgba(62,125,97,.3);background:rgba(62,125,97,.08)}
+  .agent-op.bad{color:var(--red);border-color:rgba(178,58,58,.3);background:rgba(178,58,58,.07)}
+  .agent-op.warn{color:var(--yellow);border-color:rgba(166,106,24,.3);background:rgba(166,106,24,.07)}
+  .agent-note{font-size:11.5px;line-height:1.8;color:var(--dim2);padding:2px 0 8px}
+  .agent-box{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;background:var(--card2)}
+  .agent-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line2);font-size:12px;min-width:0}
+  .agent-line:last-child{border-bottom:0}
+  .agent-line .grow{flex:1;min-width:200px;overflow-wrap:anywhere}
+  .agent-meta{font-size:11px;color:var(--dim2);overflow-wrap:anywhere}
+  .agent-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;color:var(--dim2);word-break:break-all}
+  .agent-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 12px;max-height:260px;overflow:auto;padding:4px 0}
+  .agent-tools label{font-size:11px;color:var(--dim);display:flex;gap:6px;align-items:center}
+  .agent-textarea{width:100%;min-height:150px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--txt);font:12px/1.75 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical;outline:none}
+  .agent-textarea:focus{border-color:var(--line2);box-shadow:0 0 0 3px rgba(181,149,95,.10)}
+  .agent-details{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+  .agent-details summary{cursor:pointer;font-size:12px;color:var(--cyan);margin-bottom:8px}
+  .agent-details .set-row{padding:8px 0}
+  .set-tabs .set-tab-sep{display:inline-flex;align-items:center;padding:0 6px;font-size:10px;letter-spacing:.08em;color:var(--dim2);border-left:1px solid var(--line);margin-left:4px}
+  .agent-sub{font-size:11px;color:var(--dim2);margin:10px 0 2px;padding-top:8px;border-top:1px dashed var(--line)}
   .set-panel{display:none}
   .set-panel.on{display:block}
   .set-card{margin-bottom:14px}
@@ -387,6 +407,10 @@
             <button type="button" data-set="graph" onclick="setSettingsTab('graph')">知识图谱</button>
             <button type="button" data-set="task" onclick="setSettingsTab('task')">自动任务</button>
             <button type="button" data-set="dirsync" onclick="setSettingsTab('dirsync')">采集与同步</button>
+            <span class="set-tab-sep" aria-hidden="true">智能体</span>
+            <button type="button" data-set="agent_model" onclick="setSettingsTab('agent_model')">模型</button>
+            <button type="button" data-set="agent_chat" onclick="setSettingsTab('agent_chat')">对话助手</button>
+            <button type="button" data-set="agent_channels" onclick="setSettingsTab('agent_channels')">渠道</button>
             <button type="button" data-set="about" onclick="setSettingsTab('about')">关于与版权</button>
           </div>
 
@@ -437,6 +461,92 @@
             </div>
           </div>
 
+          <div class="set-panel" data-set="agent_model">
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>模型 Provider <span class="agent-meta" id="agentProviderCount"></span></div>
+              <div id="agentProviders"><div class="loading">读取模型 Provider…</div></div>
+              <details class="agent-details">
+                <summary>添加 / 编辑 Provider</summary>
+                <div class="set-row"><div class="set-label"><b>名称</b><small>例如 DeepSeek</small></div><div class="set-control"><input id="agentProvName" type="text" placeholder="DeepSeek"></div></div>
+                <div class="set-row"><div class="set-label"><b>Requester</b><small>OpenAI 兼容用 openai-chat-completions；DeepSeek 用 deepseek-chat-completions</small></div><div class="set-control"><input id="agentProvRequester" type="text" list="agentRequesterList" placeholder="deepseek-chat-completions"></div></div>
+                <div class="set-row"><div class="set-label"><b>Base URL</b><small>例如 https://api.deepseek.com</small></div><div class="set-control"><input id="agentProvBase" type="text" placeholder="https://api.deepseek.com"></div></div>
+                <div class="set-row"><div class="set-label"><b>API Key</b><small>不回显；编辑时留空表示保留原 Key</small></div><div class="set-control"><input id="agentProvKey" type="password" autocomplete="new-password" placeholder="只写入，不回显"></div></div>
+                <datalist id="agentRequesterList"><option value="deepseek-chat-completions"></option><option value="openai-chat-completions"></option></datalist>
+                <div class="set-actions"><button type="button" class="btn primary" onclick="agentSaveProvider()">保存 Provider</button><button type="button" class="btn" onclick="agentResetProvider()">清空</button><span class="state" id="agentProvState"></span></div>
+              </details>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>模型列表</div>
+              <div id="agentModels"><div class="loading">读取模型…</div></div>
+              <div class="set-row">
+                <div class="set-label"><b>系统默认模型</b><small>对话、写作与旧 worker 投影的默认选择</small></div>
+                <div class="set-control"><select id="agentDefaultModel"></select><button type="button" class="btn sm" onclick="agentSetDefault()">设为默认</button></div>
+              </div>
+              <details class="agent-details">
+                <summary>添加模型</summary>
+                <div class="set-row"><div class="set-label"><b>Provider</b><small>先添加 Provider</small></div><div class="set-control"><select id="agentModelProvider"></select></div></div>
+                <div class="set-row"><div class="set-label"><b>模型名称</b><small>provider 里的模型 ID</small></div><div class="set-control"><input id="agentModelName" type="text" placeholder="deepseek-chat"></div></div>
+                <div class="set-row"><div class="set-label"><b>能力</b><small>函数调用用于工具/知识检索</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentModelFunc" checked> 函数调用</label> <label class="check" style="margin-left:12px"><input type="checkbox" id="agentModelVision"> 视觉</label></div></div>
+                <div class="set-row"><div class="set-label"><b>思考档位</b><small>按模型能力选择</small></div><div class="set-control"><select id="agentModelReasoning"><option value="provider_default">provider 默认</option><option value="disabled">关闭</option><option value="low">低</option><option value="medium">中</option><option value="high">高</option></select></div></div>
+                <div class="set-actions"><button type="button" class="btn primary" onclick="agentSaveModel()">保存模型</button><span class="state" id="agentModelState"></span></div>
+              </details>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>旧 worker 投影</div>
+              <div id="agentProjection" class="agent-meta">读取中…</div>
+            </div>
+            <div class="set-actions"><button type="button" class="btn" onclick="loadAgentModel()">重新载入</button><span class="state" id="agentModelReload"></span></div>
+          </div>
+
+          <div class="set-panel" data-set="agent_chat">
+            <div class="card set-card">
+              <div class="agent-note">对话助手固定为“知识中枢 · 对话助手”，只作用于 chat 分支；不改写作角色，也不创建任意 Agent。</div>
+              <div class="set-row"><div class="set-label"><b>提示词</b><small>系统提示词，保存后下一次对话生效</small></div><div class="set-control"><span class="agent-op">下次 run</span></div></div>
+              <textarea id="agentChatPrompt" class="agent-textarea" placeholder="对话助手的系统提示词"></textarea>
+              <div class="set-row"><div class="set-label"><b>模型</b><small>不选则跟随工作区默认模型</small></div><div class="set-control"><select id="agentChatModel"></select></div></div>
+              <div class="agent-sub">工具</div>
+              <div id="agentChatTools" class="agent-tools"><div class="loading">读取工具…</div></div>
+              <div class="set-row"><div class="set-label"><b>最大工具轮数</b><small>1~100</small></div><div class="set-control"><input id="agentChatIterations" type="number" min="1" max="100" step="1"></div></div>
+              <div class="set-row"><div class="set-label"><b>空闲超时（秒）</b><small>30~7200</small></div><div class="set-control"><input id="agentChatTimeout" type="number" min="30" max="7200" step="1"></div></div>
+              <div class="agent-sub">上下文压缩</div>
+              <div class="grid g2">
+                <div class="set-row"><div class="set-label"><b>窗口 tokens</b></div><div class="set-control"><input id="agentChatWindow" type="number" min="0" max="4000000" step="1000"></div></div>
+                <div class="set-row"><div class="set-label"><b>输出保留 tokens</b></div><div class="set-control"><input id="agentChatReserve" type="number" min="0" max="4000000" step="1000"></div></div>
+                <div class="set-row"><div class="set-label"><b>最近上下文 tokens</b></div><div class="set-control"><input id="agentChatRecent" type="number" min="0" max="4000000" step="1000"></div></div>
+                <div class="set-row"><div class="set-label"><b>摘要 tokens</b></div><div class="set-control"><input id="agentChatSummary" type="number" min="0" max="4000000" step="1000"></div></div>
+              </div>
+              <div class="agent-note">首次超窗时自动摘要；没有单独的压缩开关，避免把上下文截断与提示词混在一起。</div>
+              <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentChat()">保存对话助手</button><button type="button" class="btn" onclick="testAgentChat()">测试模型连通性</button><button type="button" class="btn" onclick="loadAgentChat()">重新载入</button><span class="state" id="agentChatState"></span></div>
+            </div>
+          </div>
+
+          <div class="set-panel" data-set="agent_channels">
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>微信 iLink 渠道</div>
+              <div id="agentChannels"><div class="loading">读取渠道…</div></div>
+              <div class="set-actions"><button type="button" class="btn" onclick="loadAgentChannels()">刷新状态</button><button type="button" class="btn primary" onclick="agentStartQr()">微信扫码登录</button><span class="state" id="agentChannelsState"></span></div>
+              <div id="agentQrBox" class="agent-box" hidden>
+                <img id="agentQrImg" alt="微信扫码登录二维码" style="width:180px;height:180px;background:#fff;border-radius:10px;display:block">
+                <div id="agentQrState" class="agent-meta" style="margin-top:8px"></div>
+                <button type="button" class="btn sm" onclick="agentCancelQr()">取消扫码</button>
+              </div>
+              <div class="agent-note">单账号单轮询：同一 iLink 账号只允许一个启用 Bot；旧 Node 桥未停时，新登录会先保存为停用，待旧桥停掉后再启用。</div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>入站白名单</div>
+              <div class="set-row"><div class="set-label"><b>微信发送者 ID</b><small>逗号分隔；留空表示只允许已绑定的所有者</small></div><div class="set-control" style="max-width:70%;display:flex;gap:8px"><input id="agentInboundWechat" type="text" placeholder="user-id-1, user-id-2"><button type="button" class="btn sm" onclick="saveInbound()">保存</button></div></div>
+              <div id="agentInboundMeta" class="agent-meta"></div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>最近入站日志</div>
+              <div id="agentInboundLogs"><div class="loading">读取日志…</div></div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>旧桥与轮询状态</div>
+              <div id="agentLegacyBridge" class="agent-meta">读取中…</div>
+            </div>
+          </div>
+
           <div class="set-panel" data-set="about">
             <div class="card set-card">
               <dl class="about-kv" id="aboutKv"><dt>读取中</dt><dd>…</dd></dl>
@@ -466,7 +576,7 @@
     settings: {title:'系统设置', sub:'知识生成、调度与图谱参数', group:'管理'},
     unavailable: {title:'入口暂缓', sub:'该页面尚未接入或已按计划暂缓', group:'提示'}
   };
-  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'采集与同步', about:'关于与版权'};
+  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'采集与同步', agent_model:'模型', agent_chat:'对话助手', agent_channels:'渠道', about:'关于与版权'};
   let current = 'agent';
   let cfg = null;
   let inflight = false;
@@ -745,6 +855,7 @@
     if (!SET_TITLES[key]) key = 'general';
     $$('.set-tabs button').forEach(b => b.classList.toggle('on', b.dataset.set === key));
     $$('.set-panel').forEach(p => p.classList.toggle('on', p.dataset.set === key));
+    if (window.KB_AGENT_LOAD && key.indexOf('agent_') === 0) window.KB_AGENT_LOAD(key);
     try { history.replaceState(null, '', location.pathname + '?page=settings#' + key); } catch(e){}
   }
   function setCheck(id, value){ const el = $('#' + id); if (el) el.checked = !!value; }
@@ -830,5 +941,6 @@
   });
 })();
 </script>
+<script src="/static/ui-v2/settings-agent.js"></script>
 </body>
 </html>

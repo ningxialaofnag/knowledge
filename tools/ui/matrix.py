@@ -42,6 +42,9 @@ PAGES = [
     ('settings-task', '/?page=settings#task'),
     ('settings-about', '/?page=settings#about'),
     ('settings-dirsync', '/?page=settings#dirsync'),
+    ('settings-agent_model', '/?page=settings#agent_model'),
+    ('settings-agent_chat', '/?page=settings#agent_chat'),
+    ('settings-agent_channels', '/?page=settings#agent_channels'),
     ('unavailable', '/?page=extlib'),
 ]
 

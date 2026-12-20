@@ -13,8 +13,16 @@ from ..models import (
     ProductModelNotFound,
     ProductModelService,
 )
+from .audit import record as audit_record
 
 ROUTE_EXTENSION = 'product_model_settings_routes'
+
+
+def _audit(ap, action: str, object_id: str = '', fields=()) -> None:
+    try:
+        audit_record(ap, action=action, object_id=object_id, fields=fields)
+    except Exception:  # noqa: BLE001 - 审计失败不阻断保存
+        pass
 
 
 def _service(ap) -> ProductModelService:
@@ -65,6 +73,7 @@ def register_routes(app, ap) -> None:
             if getattr(ap, 'logger', None) is not None:
                 ap.logger.exception('创建模型 provider 失败')
             return jsonify({'ok': False, 'error': 'provider_create_failed', 'message': 'provider 创建失败'}), 500
+        _audit(ap, 'model.provider.create', str(row.get('uuid') or ''), ['name', 'requester', 'base_url', 'api_keys'])
         return jsonify({'ok': True, 'provider': row}), 201
 
     @app.put('/api/product/settings/models/providers/<provider_uuid>')
@@ -77,6 +86,7 @@ def register_routes(app, ap) -> None:
             if mapped is not None:
                 return mapped
             return jsonify({'ok': False, 'error': 'provider_update_failed', 'message': 'provider 保存失败'}), 500
+        _audit(ap, 'model.provider.update', provider_uuid, ['name', 'requester', 'base_url', 'api_keys'])
         return jsonify({'ok': True, 'provider': row})
 
     @app.delete('/api/product/settings/models/providers/<provider_uuid>')
@@ -88,6 +98,7 @@ def register_routes(app, ap) -> None:
             if mapped is not None:
                 return mapped
             return jsonify({'ok': False, 'error': 'provider_delete_failed', 'message': 'provider 删除失败'}), 500
+        _audit(ap, 'model.provider.delete', provider_uuid, [])
         return jsonify({'ok': True})
 
     @app.get('/api/product/settings/models/llm')
@@ -110,6 +121,10 @@ def register_routes(app, ap) -> None:
             if getattr(ap, 'logger', None) is not None:
                 ap.logger.exception('创建模型失败')
             return jsonify({'ok': False, 'error': 'model_create_failed', 'message': '模型创建失败'}), 500
+        _audit(
+            ap, 'model.llm.create', str(row.get('uuid') or ''),
+            ['name', 'provider_uuid', 'abilities', 'reasoning_config'],
+        )
         return jsonify({'ok': True, 'model': row}), 201
 
     @app.put('/api/product/settings/models/llm/<model_uuid>')
@@ -122,6 +137,7 @@ def register_routes(app, ap) -> None:
             if mapped is not None:
                 return mapped
             return jsonify({'ok': False, 'error': 'model_update_failed', 'message': '模型保存失败'}), 500
+        _audit(ap, 'model.llm.update', model_uuid, ['name', 'abilities', 'reasoning_config'])
         return jsonify({'ok': True, 'model': row})
 
     @app.delete('/api/product/settings/models/llm/<model_uuid>')
@@ -133,6 +149,7 @@ def register_routes(app, ap) -> None:
             if mapped is not None:
                 return mapped
             return jsonify({'ok': False, 'error': 'model_delete_failed', 'message': '模型删除失败'}), 500
+        _audit(ap, 'model.llm.delete', model_uuid, [])
         return jsonify({'ok': True})
 
     @app.post('/api/product/settings/models/llm/<model_uuid>/test')
@@ -164,6 +181,7 @@ def register_routes(app, ap) -> None:
             if mapped is not None:
                 return mapped
             return jsonify({'ok': False, 'error': 'default_model_failed', 'message': '默认模型保存失败'}), 500
+        _audit(ap, 'model.default.set', model_uuid, ['model_uuid'])
         return jsonify({'ok': True, 'default_model_uuid': value or ''})
 
     app.add_url_rule(
