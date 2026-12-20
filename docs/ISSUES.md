@@ -3657,3 +3657,9 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | S-195（L-3） | 交接描述 fallback 顺序与实际不符。 | 口头摘要未与代码核对。 | 以代码为准澄清：`native→host→plugin→mcp→skill`，platform 无 fallback 分支。 | 已澄清（文档口径）。 |
 | S-196（L-4） | 手册附录 A 将 `doc_check` 标为 read。 | 手册笔误；旧实现与 registry 均为 write。 | 改手册为 write。 | 已修（`d6ca6fb`）。 |
 | S-197（L-7） | 部分标准联网失败时 `std_check` 整体返回 ERROR，尽管有可用结果。 | 多标准查询口径偏严格但安全。 | 已评估；保持严格口径，文案如实列出未核实项。 | 保留（非缺陷）。 |
+
+## 2026-12-21 发版完整性修复（详见 `kb-next/docs/ISSUES.md` S-413/S-414）
+
+- **S-413（发版阻断，进行中）**：旧仓 0.0.110 单独安装时旧站六节“智能写作”设置全部 404、新智能体不在包内。已将 `kb-next` 以保留历史的方式纳入同仓、统一四组件启动器、补上完整性门禁，并用隔离数据根/端口验证四组件启动与路由 200；尚未完成干净依赖安装、FPK/macOS 重新出包和用户验收，0.0.110 仍停发。
+- **S-414（已修，`0684d43`）**：新智能体 prod profile 硬编码 `/vol2/1000/…` 输出目录与 NAS 数据根，换机/隔离启动失败；已改为与旧站共用输出目录解析，定向测试 29 passed。
+- 详细记录、提交与交接见 `docs/HANDOFF.md` 顶部与 `docs/evidence/release-integrity/`。
