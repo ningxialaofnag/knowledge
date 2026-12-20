@@ -1,5 +1,7 @@
 # 第 16 步证据：用户壳迁移与 /writing
 
+> 复核后修复（2026-12-20）：独立复核为 needs_revision，B1/B2/H1/H2 与 M1–M7 已修复并重新验证。最终结果：smoke 44/44、定向 36 passed、check 715+54、UI matrix/audit 各 65 项 FAIL:0；证据与逐项修法见 [`../step-16-rework/README.md`](../step-16-rework/README.md)，独立结论见 [`review.md`](review.md)。
+
 日期：2026-12-20。真实 boot 使用临时 LangBot 根与只读 dev 知识根；生产 `rag-stack` 0.0.109 未改动，也未打 fpk、未推镜像。
 
 ## 复跑命令
@@ -32,12 +34,12 @@ cd /vol2/@appdata/trim.knowledgehub/kb-next
   - `routes_materials.py`：会话资料区旧路径兼容，落到 `kb_core.materials` 与 `ProductFileService`；
   - `prefix.py`：`X-Forwarded-Prefix` 对 HTML/JS/CSS 中根绝对路径的改写。
 - 用户壳模板：`src/langbot/templates_user/main.html`、`agent.html`；静态资源：`src/langbot/static_user/`。
-- 主壳页面：智能写作、知识概览、语义检索、只读文档库、知识页（Wiki 读数）、深色知识星图、评估优化（基础口径）、系统设置五个知识节。
+- 主壳页面：智能写作、知识概览、语义检索、只读文档库、知识页（Wiki 读数）、深色知识星图、评估优化（基础口径）、系统设置六个知识节。
 - 产品知识服务新增 `overview()` / `inventory()` / `kpages()` / `graph()`，供用户壳在同进程线程池中调用。
 - 知识侧设置：`src/langbot/pkg/product/knowledge_settings.py`；旧 `data/config/system.json` 路径，只允许知识侧白名单字段，不含 `ai.model`/模型密钥。
 - 最小开发核心与完整 LangBot boot 都注册同一套用户壳；完整 boot 在 `BuildAppStage` 挂载，旧 `/admin/`、`/api/v1`、`/mcp`、`/api/im/*`、`/api/update/*` 不挂载。
 - 产品入口：`main.py` 按手册 3.3 装配 `KB_*`/`LANGBOT_DATA_ROOT`/`API__HOST/PORT` 后调用 `langbot.__main__.main()`；开发启动门禁只检查核心运行时依赖，可选渠道依赖缺失不阻断主站。
-- `tools/ui/matrix.py` 与 `tools/ui/audit.py`：迁移到新壳，覆盖 320/390/768/1024/1440 与 12 个页面（含智能写作、知识页、评估优化与设置五个知识节）。
+- `tools/ui/matrix.py` 与 `tools/ui/audit.py`：迁移到新壳，覆盖 320/390/768/1024/1440 与 13 个页面（含智能写作、知识页、评估优化、设置六个知识节与“入口暂缓”页）。
 
 ## 范围与边界
 
@@ -46,5 +48,5 @@ cd /vol2/@appdata/trim.knowledgehub/kb-next
 - 第 17 步的智能体六节尚未接入；旧“模型服务/技能库/手机与配对”入口已从新壳移除，模型/渠道/流程等统一在第 17 步接入。
 - 知识图谱保持深色，样式不改；只替换数据接入为 `kb_core`。
 - 启停：`./scripts/kbp.sh up` 成功（`docs/evidence/step-16/kbp-start.txt`）；脚本默认复用旧仓库只读模型路径，检索返回 200。
-- 验证摘要：`tools/smoke_step16.py` 33/33；`test_step16_user_shell.py` 等定向 40 passed；`./scripts/check.sh` 全绿（711 product + 54 kb_core/legacy）；UI 矩阵 5 档 60 页 FAIL 0，审计 5 档 60 页 FAIL 0；`main.py --profile dev --port 18766` 启动 `/healthz` 200。
+- 验证摘要（复核修复后）：`tools/smoke_step16.py` 44/44；`test_step16_user_shell.py` 等定向 36 passed；`./scripts/check.sh` 全绿（715 product + 54 kb_core/legacy）；UI 矩阵 5 档 65 项 FAIL 0，审计 5 档 65 页 FAIL 0；`main.py --profile dev --port 18766` 启动 `/healthz` 200。
 - 生产切换仍需用户确认；真实微信扫码仍归第 20 步。

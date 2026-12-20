@@ -51,9 +51,19 @@ def register_routes(app, ap=None) -> None:
             svc = service()
             if svc is None:
                 return json_error('知识服务未就绪', 503)
+            nocache = (request.args.get('nocache') or '').lower() in ('1', 'true', 'yes', 'on')
+            try:
+                raw_min_sim = request.args.get('min_sim')
+                min_sim = float(raw_min_sim) if raw_min_sim not in (None, '') else None
+                raw_min_bm25 = request.args.get('min_bm25')
+                min_bm25 = float(raw_min_bm25) if raw_min_bm25 not in (None, '') else None
+            except (TypeError, ValueError):
+                return json_error('min_sim/min_bm25 必须是数字')
             started = time.monotonic()
             try:
-                meta = await svc.search_ex(q, top_k=k)
+                meta = await svc.search_ex(
+                    q, top_k=k, min_sim=min_sim, min_bm25=min_bm25, use_cache=not nocache
+                )
             except Exception as exc:  # noqa: BLE001
                 return json_error(f'知识检索失败：{str(exc)[:160]}', 503)
             results = list(meta.get('results') or [])
@@ -76,7 +86,7 @@ def register_routes(app, ap=None) -> None:
                     }
                     for item in results
                 ]
-            return jsonify(
+            response = jsonify(
                 {
                     'ok': True,
                     'query': q,
@@ -87,8 +97,11 @@ def register_routes(app, ap=None) -> None:
                     'elapsed_ms': round((time.monotonic() - started) * 1000, 1),
                     'cached': bool(meta.get('cached')),
                     'bm25_ready': bool(meta.get('bm25_ready')),
+                    'index_size': meta.get('index_size'),
                 }
             )
+            response.headers['X-KB-Cache'] = 'HIT' if meta.get('cached') else 'MISS'
+            return response
 
     if not has_rule(app, '/api/get'):
         @app.get('/api/get')
@@ -121,7 +134,7 @@ def register_routes(app, ap=None) -> None:
                 }
             )
 
-    if not has_rule(app, '/api/ask'):
+    if not has_rule(app, '/api/ask', 'POST'):
         @app.post('/api/ask')
         async def user_knowledge_ask():
             body = await request.get_json(silent=True) or {}

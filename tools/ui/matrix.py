@@ -41,6 +41,7 @@ PAGES = [
     ('settings-graph', '/?page=settings#graph'),
     ('settings-task', '/?page=settings#task'),
     ('settings-about', '/?page=settings#about'),
+    ('unavailable', '/?page=extlib'),
 ]
 
 PROBE = """() => {

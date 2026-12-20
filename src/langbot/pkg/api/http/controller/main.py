@@ -7,14 +7,13 @@ import re
 import typing
 
 import quart
-import quart_cors
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from ....core import app, entities as core_entities
 
 # 第 12 步：LangBot 的 /api/v1 后台/登录/市场/云路由不再注册。
 # 产品路由只由 pkg/product 显式挂载；这里只保留进程健康检查。
-MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
+MAX_FILE_SIZE = 30 * 1024 * 1024  # 30MB：与产品上传/会话附件上限一致
 
 
 class BoundedJSONRequest(quart.Request):
@@ -64,7 +63,6 @@ class HTTPController:
         self.ap = ap
         self.quart_app = quart.Quart(__name__)
         self.quart_app.request_class = BoundedJSONRequest
-        quart_cors.cors(self.quart_app, allow_origin='*')
 
         # Set maximum content length to prevent large file uploads
         self.quart_app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE
@@ -87,7 +85,7 @@ class HTTPController:
             return quart.jsonify(
                 {
                     'code': 400,
-                    'msg': 'File size exceeds 10MB limit. Please split large files into smaller parts.',
+                    'msg': '文件大小超过 30MB 上限，请拆分后再上传。',
                 }
             ), 400
 

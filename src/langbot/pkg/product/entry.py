@@ -16,7 +16,7 @@ from .settings import load_settings
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description='知识中枢产品入口')
-    parser.add_argument('--host', default=None, help='监听地址（默认取 PRODUCT_HOST 或 127.0.0.1）')
+    parser.add_argument('--host', default=None, help='监听地址（安全基线固定 127.0.0.1，参数保留兼容）')
     parser.add_argument('--port', type=int, default=None, help='监听端口（dev 默认 18765，prod 默认 8765）')
     parser.add_argument('--profile', default=None, choices=['dev', 'test', 'prod'], help='运行 profile')
     return parser

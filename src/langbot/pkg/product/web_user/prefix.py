@@ -16,6 +16,7 @@ _REWRITE_BASES = (
     '/manifest.webmanifest',
     '/favicon.ico',
     '/nebula/',
+    '/?',
 )
 
 
@@ -43,10 +44,15 @@ def rewrite_text(body: str, prefix: str) -> str:
 
 async def apply_prefix(response):
     try:
-        prefix = forwarding_prefix(request_ctx_request())
+        req = request_ctx_request()
+        prefix = forwarding_prefix(req)
     except Exception:
         return response
     if not prefix:
+        return response
+    # 只改写用户壳自己的页面/静态资源；文档预览等 HTML 正文不能被动改字。
+    path = req.path or ''
+    if not (path in ('/', '/writing') or path.startswith(('/static/', '/nebula/universe/'))):
         return response
     content_type = (response.content_type or '').lower()
     if not any(kind in content_type for kind in ('text/html', 'javascript', 'text/css')):

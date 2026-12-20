@@ -511,3 +511,44 @@ def test_sse_is_valid_json_lines():
     import json
 
     assert json.loads(line[6:].strip())['text'] == '你好'
+
+
+async def test_writing_branch_reads_session_materials():
+    from kb_core import materials as kb_materials
+
+    service, conversations = _service()
+    sid = 'conv-writing-materials'
+    conversations.rows[sid] = {
+        'id': sid,
+        'uuid': sid,
+        'workspace_uuid': 'ws-1',
+        'title': '写作资料测试',
+        'kind': 'writing',
+        'source': 'web',
+        'agent_uuid': 'agent-1',
+        'model_uuid': None,
+        'material_sid': sid,
+        'legacy': False,
+        'read_only': False,
+        'archived': False,
+        'created_at': '2026-12-19T00:00:00+00:00',
+        'updated_at': '2026-12-19T00:00:00+00:00',
+        'meta': None,
+    }
+    conversations.messages[sid] = []
+    kb_materials.add_text(sid, '会议纪要', '会话资料区里的独有素材：下周二开会。', archive=False)
+    captured: dict[str, Any] = {}
+
+    async def fake_writing(request, emit):
+        captured.update(request)
+        await emit({'type': 'text', 'text': '已生成。'})
+        return {'final_text': '已生成。', 'run_id': 'write-mat'}
+
+    service.writing_runner = fake_writing
+    events = await _collect(service, '写一份关于培训的通知', session_id=sid)
+    assert events[1]['kind'] == 'writing'
+    assert any(
+        '会话资料区里的独有素材' in str(item.get('text') or '')
+        for item in captured.get('materials') or []
+    )
+    kb_materials.clear(sid)

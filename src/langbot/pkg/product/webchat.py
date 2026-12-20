@@ -1473,6 +1473,26 @@ class ProductWebChatService:
         async def run() -> None:
             nonlocal assistant_text
             try:
+                writing_materials = list(materials or [])
+                try:
+                    from kb_core import materials as kb_materials
+
+                    material_sid = str(
+                        conversation.get('material_sid') or conversation['uuid']
+                    )
+                    session_block = await asyncio.to_thread(
+                        kb_materials.context_block, material_sid
+                    )
+                    if session_block.strip():
+                        writing_materials.append(
+                            {
+                                'title': '本会话资料区',
+                                'source': '用户在本会话提供的资料',
+                                'text': session_block,
+                            }
+                        )
+                except Exception as exc:  # noqa: BLE001 - 资料读取失败不阻断写作
+                    logger.warning('读取写作会话资料失败：%s', exc)
                 result = await runner(
                     {
                         'context': await self._request_context(workspace_uuid=execution.workspace_uuid),
@@ -1480,7 +1500,7 @@ class ProductWebChatService:
                         'text': text,
                         'attachments': attachments,
                         'profile': profile,
-                        'materials': materials or [],
+                        'materials': writing_materials,
                         'writing_model_uuid': writing_model_uuid,
                         'retrieval': retrieval,
                     },

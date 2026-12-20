@@ -35,9 +35,42 @@ def _s(v) -> str:
     return '' if v is None else str(v)
 
 
+def _render_docx_fallback(path: str) -> tuple[str, str]:
+    """没有 mammoth 时用 python-docx 直接渲染段落与表格，保证预览不 500。"""
+    import docx as _docx
+
+    document = _docx.Document(path)
+    parts: list[str] = []
+    paragraphs: list[str] = []
+    for paragraph in document.paragraphs:
+        text = str(paragraph.text or '').strip()
+        if not text:
+            continue
+        paragraphs.append(text)
+        style = str(getattr(getattr(paragraph, 'style', None), 'name', '') or '').lower()
+        tag = 'h2' if style.startswith(('heading', '标题')) else 'p'
+        parts.append(f'<{tag}>{html.escape(text)}</{tag}>')
+    for table in document.tables:
+        rows = []
+        text_rows = []
+        for row in table.rows:
+            cells = [str(cell.text or '').strip() for cell in row.cells]
+            if not any(cells):
+                continue
+            rows.append('<tr>' + ''.join(f'<td>{html.escape(cell)}</td>' for cell in cells) + '</tr>')
+            text_rows.append(' | '.join(cells))
+        if rows:
+            parts.append('<table>' + ''.join(rows) + '</table>')
+            paragraphs.extend(text_rows)
+    return ''.join(parts), '\n'.join(paragraphs)[:_MAX_TEXT]
+
+
 def render_docx(path: str) -> tuple[str, str]:
     """docx → (html, 纯文本)。纯文本给「复制全文」用，不依赖前端再解析。"""
-    import mammoth
+    try:
+        import mammoth
+    except ImportError:
+        return _render_docx_fallback(path)
     with open(path, 'rb') as fh:
         res = mammoth.convert_to_html(fh)
     inner = res.value or ''

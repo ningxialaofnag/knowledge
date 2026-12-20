@@ -1,8 +1,7 @@
-"""kb-next 产品入口。
+"""kb-next 产品入口（第 16 步起走完整 LangBot boot）。
 
-第 2 步只启动最小开发核心（健康检查、产品 API、管理端/旧 API 不挂载）。
-第 6 步接入 LangBot boot 与原生 LocalAgent Runner 后，这里再改为先装配
-kb_core 环境、再调用 ``langbot.__main__.main()``。
+先装配 KB_* 与 LANGBOT_DATA_ROOT 环境，再调用 ``langbot.__main__.main()``；
+用户壳、产品 API、渠道、Agent、Workflow 与设置在同一进程内。
 """
 
 from langbot.pkg.product.entry import main

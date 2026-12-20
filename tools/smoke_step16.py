@@ -74,7 +74,10 @@ async def run(args, say):
         checks['writing_200'] = response.status_code == 200
         checks['writing_page'] = '办公助手' in writing or '智能写作' in writing
         checks['writing_no_skill_import'] = '导入技能？' not in writing
+        checks['writing_no_skill_picker'] = 'skillBtn' not in writing and 'skillPanel' not in writing
         checks['writing_has_chat_api'] = '/api/chat/stream' in writing
+        checks['writing_handles_text'] = "case 'text':" in writing
+        checks['writing_handles_role_progress'] = "case 'role_progress':" in writing
 
         response, _ = await _get(client, '/agent')
         checks['agent_redirect'] = (
@@ -82,8 +85,12 @@ async def run(args, say):
             and 'writing' in str(response.headers.get('Location', ''))
         )
 
-        response, _ = await _get(client, '/admin/')
+        response, text = await _get(client, '/admin/')
         checks['admin_404'] = response.status_code == 404
+        try:
+            checks['admin_404_json'] = json.loads(text).get('error') == 'not_found'
+        except Exception:
+            checks['admin_404_json'] = False
         response, _ = await _get(client, '/api/v1')
         checks['api_v1_404'] = response.status_code == 404
         response, _ = await _get(client, '/mcp')
@@ -116,6 +123,7 @@ async def run(args, say):
         response, text = await _get(client, '/api/config')
         payload = json.loads(text)
         checks['config_200'] = response.status_code == 200 and 'graph' in payload and 'schedule' in payload
+        checks['config_no_legacy_model'] = 'model' not in (payload.get('ai') or {})
 
         response, text = await _get(client, '/api/model/status')
         payload = json.loads(text)
@@ -164,6 +172,38 @@ async def run(args, say):
             and '/kb/api/' in html
             and '/kb/writing' in html
             and '/kb/nebula/' in html
+        )
+        response, html = await _get(client, '/writing', headers={'X-Forwarded-Prefix': '/kb'})
+        checks['writing_prefix_no_double'] = (
+            response.status_code == 200
+            and '/kb/kb/' not in html
+            and "fetch('/kb/api/chat/stream'" in html
+        )
+        response, html = await _get(
+            client, '/nebula/universe/universe.js', headers={'X-Forwarded-Prefix': '/kb'}
+        )
+        checks['universe_prefix_no_double'] = (
+            response.status_code == 200
+            and 'appBase' not in html
+            and "apiGet('/kb/api/nebula/meta')" in html
+        )
+
+        response, text = await _get(client, '/api/product/status')
+        payload = json.loads(text)
+        checks['product_status_200'] = response.status_code == 200 and payload.get('ok') is True
+
+        response, text = await _get(client, '/api/about')
+        payload = json.loads(text)
+        checks['about_third_party'] = any(
+            item.get('name') == 'LangBot' for item in (payload.get('third_party') or [])
+        )
+        checks['about_commit'] = bool(payload.get('commit'))
+
+        response, review_html = await _get(client, '/')
+        checks['security_headers'] = (
+            response.headers.get('X-Content-Type-Options') == 'nosniff'
+            and response.headers.get('X-Frame-Options') == 'SAMEORIGIN'
+            and 'Access-Control-Allow-Origin' not in response.headers
         )
 
         result['pass'] = all(checks.values())

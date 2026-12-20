@@ -2,13 +2,44 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+
 from quart import Response, jsonify, redirect, request, send_from_directory
 
 from .. import knowledge_settings
-from ..version import PRODUCT_NAME, PRODUCT_VERSION
+from ..version import (
+    PRODUCT_EDITION,
+    PRODUCT_NAME,
+    PRODUCT_VERSION,
+    UPSTREAM_COMMIT,
+    UPSTREAM_LICENSE,
+    UPSTREAM_NAME,
+    UPSTREAM_VERSION,
+)
 from . import templates
 from .common import has_rule, json_error, knowledge, now_text
 from .prefix import apply_prefix
+
+
+def _commit_hash(settings=None) -> str:
+    env_commit = os.environ.get('KB_COMMIT', '').strip()
+    if env_commit:
+        return env_commit
+    root = str(getattr(settings, 'repo_root', '') or os.getcwd())
+    try:
+        completed = subprocess.run(
+            ['git', '-C', root, 'rev-parse', '--short', 'HEAD'],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=2,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return 'unknown'
+    return completed.stdout.strip() if completed.returncode == 0 else 'unknown'
+
+
 
 ROUTE_EXTENSION = 'product_user_shell_routes'
 
@@ -63,6 +94,16 @@ def register_routes(app, ap=None, *, settings=None) -> None:
     async def user_shell_static_cache(response):
         if request.path.startswith('/static/'):
             response.headers['Cache-Control'] = 'no-cache, must-revalidate'
+        return response
+
+    @app.after_request
+    async def user_shell_security_headers(response):
+        # 同源产品壳不需要通配 CORS；补回旧壳的基础安全头。
+        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+        response.headers.setdefault('Referrer-Policy', 'same-origin')
+        response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+        response.headers.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+        response.headers.pop('Access-Control-Allow-Origin', None)
         return response
 
     @app.get('/')
@@ -126,10 +167,24 @@ def register_routes(app, ap=None, *, settings=None) -> None:
                     'org': PRODUCT_NAME,
                     'product': PRODUCT_NAME,
                     'version': PRODUCT_VERSION,
+                    'edition': PRODUCT_EDITION,
+                    'commit': _commit_hash(settings),
                     'copyright': '© 2026 方志宁',
                     'copyright_line': '© 2026 方志宁 · 知识中枢',
                     'license': 'MIT',
-                    'endpoints': ['/api/health', '/api/version', '/api/about', '/api/knowledge/overview'],
+                    'endpoints': [
+                        '/healthz', '/api/health', '/api/version', '/api/about',
+                        '/api/product/status', '/api/knowledge/overview',
+                    ],
+                    'third_party': [
+                        {
+                            'name': UPSTREAM_NAME,
+                            'version': UPSTREAM_VERSION,
+                            'commit': UPSTREAM_COMMIT,
+                            'license': UPSTREAM_LICENSE,
+                            'notice': 'THIRD-PARTY-NOTICES.md / LICENSES/LangBot-Apache-2.0.txt',
+                        }
+                    ],
                 }
             )
 
@@ -141,9 +196,62 @@ def register_routes(app, ap=None, *, settings=None) -> None:
                     'ok': True,
                     'product': PRODUCT_NAME,
                     'version': PRODUCT_VERSION,
+                    'edition': PRODUCT_EDITION,
+                    'commit': _commit_hash(settings),
+                    'profile': (getattr(settings, 'profile', '') or os.environ.get('KB_PROFILE', '')),
                     'time': now_text(),
                 }
             )
+
+    if not has_rule(app, '/api/product/status'):
+        @app.get('/api/product/status')
+        async def user_shell_product_status():
+            service = knowledge(app, ap)
+            try:
+                knowledge_status = service.status() if service is not None else {}
+            except Exception:  # noqa: BLE001
+                knowledge_status = {}
+            storage = (
+                settings.public_status()
+                if settings is not None
+                else {
+                    'edition': PRODUCT_EDITION,
+                    'profile': os.environ.get('KB_PROFILE', ''),
+                    'data_roots_configured': True,
+                }
+            )
+            return jsonify(
+                {
+                    'ok': True,
+                    'product': PRODUCT_NAME,
+                    'version': PRODUCT_VERSION,
+                    'edition': PRODUCT_EDITION,
+                    'stage': 'step-16-user-shell',
+                    'storage': storage,
+                    'capabilities': {
+                        'knowledge': service is not None,
+                        'agent': bool(getattr(ap, 'agent_service', None)) if ap is not None else False,
+                        'writing': True,
+                        'channels': bool(getattr(ap, 'platform_mgr', None)) if ap is not None else False,
+                    },
+                    'knowledge': knowledge_status,
+                    'time': now_text(),
+                }
+            )
+
+    @app.errorhandler(404)
+    async def user_shell_not_found(error):
+        return (
+            jsonify(
+                {
+                    'ok': False,
+                    'error': 'not_found',
+                    'path': request.path,
+                    'message': '该入口在 kb-next 中不存在（管理端不挂载；旧 /api/v1 与 /mcp 不挂载）。',
+                }
+            ),
+            404,
+        )
 
     if not has_rule(app, '/health'):
         @app.get('/health')
@@ -280,7 +388,7 @@ def register_routes(app, ap=None, *, settings=None) -> None:
             return json_error(str(exc))
         except Exception as exc:  # noqa: BLE001
             return json_error(f'配置写入失败：{str(exc)[:160]}', 500)
-        return jsonify({'ok': True, 'config': cfg})
+        return jsonify({'ok': True, 'config': knowledge_settings.public_config(cfg)})
 
     @app.get('/api/settings/status')
     async def user_shell_settings_status():

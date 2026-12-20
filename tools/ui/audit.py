@@ -46,6 +46,7 @@ PAGES = [
     ('settings-graph', '/?page=settings#graph', '#v-settings', '系统设置'),
     ('settings-task', '/?page=settings#task', '#v-settings', '系统设置'),
     ('settings-about', '/?page=settings#about', '#v-settings', '系统设置'),
+    ('unavailable', '/?page=extlib', '#v-unavailable', '入口暂缓'),
 ]
 
 OVERFLOW = """() => {
@@ -137,6 +138,35 @@ def run(url: str, profiles: list[tuple[int, int]], out_dir: Path, only: set[str]
                             checks['writing_input'] = frame.locator('#input').is_visible(timeout=5000)
                             checks['writing_send'] = frame.locator('#sendBtn').is_visible(timeout=5000)
                             checks['writing_no_import'] = frame.locator('text=导入技能？').count() == 0
+                            checks['writing_no_skill_picker'] = frame.locator('#skillBtn, #skillPanel').count() == 0
+                            writing_frame = next(
+                                (item for item in page.frames if '/writing' in item.url), None
+                            )
+                            if writing_frame is not None:
+                                writing_frame.evaluate("""() => {
+                                    window.handleEvent({
+                                        type:'role_progress', role:'draft', label:'起草', state:'started'
+                                    });
+                                    window.handleEvent({
+                                        type:'role_progress', role:'initial', label:'初审',
+                                        state:'failed', error:'测试未通过'
+                                    });
+                                    window.handleEvent({
+                                        type:'role_progress', role:'final', label:'终审', state:'completed'
+                                    });
+                                    window.handleEvent({type:'text', text:'写作正文测试：这是 text 事件。'});
+                                }""")
+                                page.wait_for_timeout(120)
+                                checks['writing_text_event'] = (
+                                    '写作正文测试' in writing_frame.locator('#msgs').inner_text()
+                                )
+                                checks['writing_role_progress'] = (
+                                    writing_frame.locator('.role-row').count() >= 3
+                                    and writing_frame.locator('.role-row.err').count() == 1
+                                )
+                            else:
+                                checks['writing_text_event'] = False
+                                checks['writing_role_progress'] = False
                         if name == 'wiki':
                             checks['wiki_list'] = (
                                 page.locator('.wiki-item').count() > 0

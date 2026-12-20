@@ -357,6 +357,22 @@
         </div>
       </section>
 
+      <!-- 暂缓 / 不存在的入口 -->
+      <section class="view" id="v-unavailable">
+        <div class="page-pad">
+          <div class="page-head">
+            <div class="pk"><span class="pk-num">!</span> NOT AVAILABLE</div>
+            <h1>这个入口，<em>还没有接入</em></h1>
+            <p class="lead">第 16 步用户壳只保留知识概览、检索、文档库、知识页、深色图谱、智能写作与知识设置。文件管理（第三步）、目录同步、外部采集与旧对话同步按计划暂缓；管理端、旧 /api/v1 与 /mcp 不挂载。</p>
+          </div>
+          <div class="card">
+            <div class="section-title" style="margin-top:0"><span class="bar"></span>请求的页面</div>
+            <p id="unavailableMsg" style="font-size:12.5px;line-height:1.8;color:var(--dim);overflow-wrap:anywhere"></p>
+            <div class="set-actions"><a class="btn primary" href="/?page=dash">回知识概览</a></div>
+          </div>
+        </div>
+      </section>
+
       <!-- 系统设置 -->
       <section class="view" id="v-settings">
         <div class="page-pad">
@@ -370,6 +386,7 @@
             <button type="button" data-set="gen" onclick="setSettingsTab('gen')">生成设置</button>
             <button type="button" data-set="graph" onclick="setSettingsTab('graph')">知识图谱</button>
             <button type="button" data-set="task" onclick="setSettingsTab('task')">自动任务</button>
+            <button type="button" data-set="dirsync" onclick="setSettingsTab('dirsync')">采集与同步</button>
             <button type="button" data-set="about" onclick="setSettingsTab('about')">关于与版权</button>
           </div>
 
@@ -413,6 +430,13 @@
             <div class="set-actions"><button type="button" class="btn primary" onclick="saveConfig('task')">保存自动任务</button><span class="state" id="taskState"></span></div>
           </div>
 
+          <div class="set-panel" data-set="dirsync">
+            <div class="card set-card">
+              <h3 style="margin:0 0 10px;font-size:14px">目录同步 / 外部采集</h3>
+              <p style="margin:0;font-size:12.5px;line-height:1.9;color:var(--dim)">这两项与文件管理同属“第三步”，已按你的要求暂缓。当前不挂载 <code>/api/dirsync*</code> 与 <code>/api/extlib*</code>，历史目录配置仍留在 <code>data/dirsync/</code>，不会被删除。后续要恢复时从这里接入，不再藏进隐式 404。</p>
+            </div>
+          </div>
+
           <div class="set-panel" data-set="about">
             <div class="card set-card">
               <dl class="about-kv" id="aboutKv"><dt>读取中</dt><dd>…</dd></dl>
@@ -439,9 +463,10 @@
     wiki: {title:'知识页', sub:'主题 · 来源 · 要点', group:'知识'},
     nebula: {title:'知识图谱', sub:'深色知识星图', group:'知识'},
     eval: {title:'评估优化', sub:'质量 · 覆盖 · 风险', group:'管理'},
-    settings: {title:'系统设置', sub:'知识生成、调度与图谱参数', group:'管理'}
+    settings: {title:'系统设置', sub:'知识生成、调度与图谱参数', group:'管理'},
+    unavailable: {title:'入口暂缓', sub:'该页面尚未接入或已按计划暂缓', group:'提示'}
   };
-  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', about:'关于与版权'};
+  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'采集与同步', about:'关于与版权'};
   let current = 'agent';
   let cfg = null;
   let inflight = false;
@@ -482,7 +507,12 @@
     if (burger) burger.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
   function go(page, opts){
-    if (!PAGES[page]) page = 'dash';
+    const requested = page;
+    if (!PAGES[page]){
+      page = 'unavailable';
+      const msg = $('#unavailableMsg');
+      if (msg) msg.textContent = '请求的入口：?page=' + encodeURIComponent(requested || '') + '。它不属于第 16 步用户壳，当前没有挂载。';
+    }
     current = page;
     $$('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + page));
     $$('.nav-item').forEach(btn => btn.classList.toggle('active', btn.dataset.page === page));
@@ -794,7 +824,6 @@
     health();
     const params = new URLSearchParams(location.search);
     let page = params.get('page') || (location.hash ? 'settings' : '') || 'agent';
-    if (!PAGES[page]) page = 'dashboard' in PAGES ? 'dash' : 'dash';
     go(page);
     if (page === 'settings') setSettingsTab((location.hash || '#general').replace(/^#/, '') || 'general');
     setInterval(health, 60000);

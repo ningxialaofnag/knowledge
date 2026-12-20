@@ -264,3 +264,26 @@
 | S-319（low/test） | 第 16 步冒烟给资料区加测试文本后，`kb_core` 顺手写入 dev 知识根的 `worklib`。 | 资料区默认把归档材料也进“素材与成稿”库。 | 冒烟在 boot 前设置 `WORKLIB_DISABLE=1`，测试仍验资料区往返但不污染只读 dev 知识根。 | 已修；`tools/smoke_step16.py` 不再写 dev worklib；已清理 01:09 冒烟在 dev 知识根留下的 `冒烟资料` 工作库条目、知识页、源文件与向量行。 |
 | S-320（test/medium） | 切到完整 boot 后 `test_gateway_forwards_prefix_to_dev_core` 失败：核心冷启动超过测试 4 秒等待；且 `/healthz` 不再包含 `kb-next` 字段。 | 网关测试按第 2 步最小核心的启动时长与健康口径写死；完整 boot 需要约 9~15 秒，且上游健康口只有 `code/msg/resources`。 | 测试等待放宽到 30 秒；HTTP 控制器 `/healthz` 在保留上游字段的同时追加 `status/service/version/knowledge_ready`，与最小核心/网关/第 20 步看护同一口径。 | 已修；`test_gateway.py` 通过；`kbp.sh` 与网关仍按 `/healthz` 200 判断。 |
 | S-321（high/运维） | `./scripts/kbp.sh up` 在完整 boot 下超时并被判失败：日志显示迁移与启动仍在进行，脚本 10 秒后杀进程。 | 开发启停脚本按最小核心 4~10 秒冷启动写死等待；产品入口已是完整 boot（首次迁移约 15~20 秒）。 | 等待上限从 10 秒提高到 60 秒；`up/status` 成功后用 `/healthz` 200 判定。 | 已修；`kbp.sh up` 返回 pid 且 `/`、`/api/chat/sessions` 均 200，`down` 正常。 |
+
+### 第 16 步独立复核修复（首轮 needs_revision：2 blocker / 2 high / 7 medium / 5 low）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-322（复核 B1，blocker） | `/writing` 不处理写作分支的 `text` 与 `role_progress`，最终稿和五步进度不显示。 | 前端沿用旧 `text_delta`/`progress` 事件消费，未接第 8 步写作事件。 | `agent.html` 增加 `text`（替换当前 AI 气泡并保持 `_raw`）与 `role_progress`（角色/轮次、`failed` 标“未通过”）；UI 审计直接注入两类事件断言可见。 | 已修；定向 9 passed；UI 审计 `writing_text_event`/`writing_role_progress` 通过。 |
+| S-323（复核 B2，blocker） | `X-Forwarded-Prefix` 下 `/writing` 与星图 JS 的 API 被服务端改写和前端 `location.pathname` 再拼一次，全部 404。 | 两套前缀机制同时保留。 | 只由服务端按 `X-Forwarded-Prefix` 改写；删除 `agent.html` 的 `B/API` 与 `universe.js` 的 `appBase()`；补 `/writing`、universe JS 与真实网关 socket 验证。 | 已修；前缀测试与网关 `/app/trim.knowledgehub` 实测通过，无 `/prefix/prefix`。 |
+| S-324（复核 H1，high） | 写作分支不读取会话资料区，素材面板对写作无效。 | `_stream_writing` 只接收请求体 `materials`。 | 写作运行前按 `conversation.material_sid` 读取 `kb_core.materials.context_block` 并并入 `materials`；新增写作分支资料读取测试。 | 已修；`test_writing_branch_reads_session_materials` 通过。 |
+| S-325（复核 H2，high） | 技能选择被后端忽略；旧导入面板 DOM/JS 与死亡链接残留。 | 模板裁剪只删了入口按钮。 | 按 12.1 移除聊天页技能选择/导入 DOM、JS 与失效接口调用；删除 `/?page=extlib`、`settings#dirsync` 死链。 | 已修；技能只读 GET 保留；UI/静态断言 `skillBtn/skillPanel` 不存在。 |
+| S-326（复核 M1，medium） | `GET /api/config` 回传整份 `system.json`（含 `ai.model`、旧绝对路径等）。 | `public_config` 直接深拷贝 `load()`。 | 读取改为按 `SPEC` 白名单投影，只返回知识侧字段；POST 响应同样投影；补 GET 过滤测试。 | 已修；`test_knowledge_config_whitelist` 校验 `model`/`inbox_dir`/未知键不透出。 |
+| S-327（复核 M2，medium） | 保留的 `/api/nebula/doc/view` docx 预览因缺 `mammoth` 必 500。 | 迁移依赖时漏装 mammoth，未提供降级。 | `render_docx` 在无 mammoth 时用 python-docx 渲染段落/表格，保证预览可用；补 docx 测试。 | 已修；`test_docx_preview_works_without_mammoth` 通过。 |
+| S-328（复核 M3，medium） | 资料区标称 20MB，完整 boot 全局上限 10MB。 | 直接沿用上游 `MAX_FILE_SIZE=10MB`。 | 全局上传上限提高到 30MB（与会话附件上限一致），超限错误改中文；资料区保留 20MB 单份校验；补常量关系测试。 | 已修；`MAX_FILE_SIZE >= MAX_MATERIAL_BYTES` 测试通过。 |
+| S-329（复核 M4，medium） | 完整 boot 丢 `/api/product/status`、`/api/about` 的 third_party/commit 与 404 JSON。 | 两套宿主只给最小壳注册了部分契约。 | 共享用户壳补 `/api/product/status`、about/version 的 edition/commit/third_party 与 404 JSON；已有路由不重复挂。 | 已修；全量 boot smoke `product_status_200/about_third_party/about_commit/admin_404_json` 通过。 |
+| S-330（复核 M5，medium） | 完整 boot 启用 `CORS: *` 且缺旧壳安全响应头。 | 复用上游 quart_cors 与控制器。 | 移除通配 CORS；用户壳补 `X-Content-Type-Options`、`Referrer-Policy`、`X-Frame-Options`、`Permissions-Policy`；smoke 断言无 ACAO。 | 已修；`security_headers` 通过。 |
+| S-331（复核 M6，medium） | 系统设置缺“采集/目录同步”节，暂缓范围未说明。 | 只做了五节，未交代与文件管理的边界。 | 设置增加“采集与同步”节，明确目录同步/外部采集随文件管理暂缓、历史 `data/dirsync/` 配置保留、后续从此接入；ROUTE-MAP 同步说明。 | 已修（按用户“文件管理暂缓”范围处理）。 |
+| S-332（复核 M7，medium） | 未知 `?page=` 静默落 dashboard，暂缓入口不可辨识。 | `go()` 与初始化直接兜底到 dash。 | 增加 `v-unavailable` 明确“未接入/暂缓”页并显示请求的 page；`?page=extlib` 落该页；UI 两套巡检各加 1 页。 | 已修；UI 巡检 `unavailable` 通过。 |
+| S-333（复核 L1，low） | 完整壳 `/api/search` 参数/响应缩水；最小壳重复注册 POST `/api/ask`。 | 两宿主实现分叉；`has_rule` 未指定 POST。 | `/api/search` 补齐 `min_sim/min_bm25/nocache/index_size/X-KB-Cache`；`has_rule` 按 POST 判断。 | 已修。 |
+| S-334（复核 L2，low） | `pyproject.toml` 未声明 `templates_user/**`、`static_user/**`。 | 只声明上游 `templates/**`。 | 包数据补用户壳模板与静态资源。 | 已修。 |
+| S-335（复核 L3，low） | 若干断言空转，缺 B1/B2/M1 覆盖。 | 测试只测旧 DOM 文本与 `/` 前缀。 | 扩测试：写作事件、前缀双拼、config GET 过滤、docx、上传上限、安全头/404/产品契约；UI 审计注入 `text`/`role_progress`。 | 已修；定向 36 passed、check 715+54、smoke 44/44。 |
+| S-336（复核 L4，low） | `--host` 帮助与真实安全基线不符；根 main.py 文档过期；会话请求字段 `channel` 错位；配置写无锁；前缀改写会误伤文档预览。 | 迁移遗留与工具低风险缺口。 | 帮助/文档更新；会话字段改 `source`；配置写入加 RLock；前缀改写限定用户壳页面/静态资源并补“不误伤文档预览”测试。 | 已修；剩余仅“异常文本回显内部细节”作为本地单用户可接受项记录。 |
+| S-337（复核 L5，low） | 暂缓清单与 12.1 保留清单的对照未落文字。 | 缺少范围确认口径。 | ROUTE-MAP 增补“采集与同步”节及历史配置保留说明；设置页可见。 | 已修。 |
+
+**复核修复验证（2026-12-20）：** 定向 36 passed；`smoke_step16.py` 44/44；`./scripts/check.sh` EXIT=0 = 715 passed + 54 passed；UI matrix 65 项、UI audit 65 页均 FAIL:0；真实网关 `/app/trim.knowledgehub` 下 `/writing`、`/api/chat/session`、`universe.js` 均无双重前缀。独立复核结论以 `docs/evidence/step-16/review.md` 与后续复验记录为准。

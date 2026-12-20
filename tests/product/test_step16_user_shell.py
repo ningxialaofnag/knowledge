@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -119,6 +120,9 @@ async def test_shell_pages_and_removed_entries(client):
     assert 'data-sec="skills"' not in html
     assert 'data-sec="mobile"' not in html
     assert '知识页' in html and '评估优化' in html
+    assert response.headers.get('X-Content-Type-Options') == 'nosniff'
+    assert response.headers.get('X-Frame-Options') == 'SAMEORIGIN'
+    assert 'Access-Control-Allow-Origin' not in response.headers
 
     response = await http.get('/writing')
     writing = await response.get_data(as_text=True)
@@ -126,6 +130,12 @@ async def test_shell_pages_and_removed_entries(client):
     assert '办公助手' in writing or '智能写作' in writing
     assert '导入技能？' not in writing
     assert '/api/chat/stream' in writing
+    assert "case 'text':" in writing
+    assert "case 'role_progress':" in writing
+    assert '未通过' in writing
+    assert "const B =" not in writing
+    assert '导入技能？' not in writing
+    assert 'skillBtn' not in writing and 'skillPanel' not in writing
 
     response = await http.get('/agent')
     assert response.status_code in (301, 302, 303, 308)
@@ -134,6 +144,16 @@ async def test_shell_pages_and_removed_entries(client):
     assert (await http.get('/api/v1')).status_code == 404
     assert (await http.get('/mcp')).status_code == 404
     assert (await http.get('/api/update/status')).status_code == 404
+    rejected = await http.get('/admin/')
+    rejected_payload = await rejected.get_json()
+    assert rejected_payload['error'] == 'not_found'
+    assert rejected_payload['path'] == '/admin/'
+
+    about = await (await http.get('/api/about')).get_json()
+    assert about['third_party'][0]['name'] == 'LangBot'
+    assert about['commit']
+    status = await (await http.get('/api/product/status')).get_json()
+    assert status['edition'] == 'kb-next' and status['capabilities']['knowledge'] is True
 
 
 async def test_overview_docs_and_kpages_use_product_knowledge(client):
@@ -211,6 +231,20 @@ async def test_knowledge_config_whitelist(client, tmp_path: Path, monkeypatch):
     assert response.status_code == 400
     assert '不允许修改' in payload['error']
 
+    legacy = tmp_path / 'config' / 'system.json'
+    legacy.parent.mkdir(parents=True, exist_ok=True)
+    legacy.write_text(json.dumps({
+        'ai': {'model': 'legacy-model', 'temperature': 0.3},
+        'upload': {'inbox_dir': '/secret/inbox', 'auto_ingest': False},
+        'unexpected': {'token': 'must-not-leak'},
+    }), encoding='utf-8')
+    response = await client[0].get('/api/config')
+    payload = await response.get_json()
+    assert payload['ai']['temperature'] == 0.3
+    assert 'model' not in payload['ai']
+    assert 'inbox_dir' not in payload['upload']
+    assert 'unexpected' not in payload
+
 
 async def test_prefix_rewrite_and_static(client):
     http, _fake = client
@@ -229,3 +263,58 @@ async def test_prefix_rewrite_and_static(client):
     assert response.status_code == 200
     response = await http.get('/nebula/universe/')
     assert response.status_code == 200
+
+    response = await http.get('/writing', headers={'X-Forwarded-Prefix': '/kb'})
+    writing = await response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert '/kb/kb/' not in writing
+    assert "fetch('/kb/api/chat/stream'" in writing
+    assert '"/kb/?page=docs"' in writing
+    assert 'const B =' not in writing
+
+    response = await http.get('/nebula/universe/universe.js', headers={'X-Forwarded-Prefix': '/kb'})
+    script = await response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert 'appBase' not in script
+    assert "apiGet('/kb/api/nebula/meta')" in script
+
+
+async def test_product_upload_limit_covers_material_limit():
+    from langbot.pkg.api.http.controller.main import MAX_FILE_SIZE
+    from langbot.pkg.product.web_user.routes_materials import MAX_MATERIAL_BYTES
+
+    assert MAX_FILE_SIZE >= MAX_MATERIAL_BYTES == 20 * 1024 * 1024
+
+
+async def test_docx_preview_works_without_mammoth(tmp_path: Path):
+    from docx import Document
+
+    from langbot.pkg.product.web_user import doc_preview
+
+    source = tmp_path / 'preview.docx'
+    document = Document()
+    document.add_paragraph('预览测试标题')
+    document.save(source)
+    inner, text = doc_preview.render_docx(str(source))
+    assert '预览测试标题' in inner
+    assert '预览测试标题' in text
+
+
+async def test_prefix_does_not_rewrite_document_preview_html():
+    from quart import Quart, Response
+
+    from langbot.pkg.product.web_user.prefix import apply_prefix
+
+    app = Quart(__name__)
+
+    @app.get('/api/nebula/doc/view')
+    async def preview():
+        return Response("<p>正文里写着 '/api/should-not-change'</p>", mimetype='text/html')
+
+    app.after_request(apply_prefix)
+    response = await app.test_client().get(
+        '/api/nebula/doc/view', headers={'X-Forwarded-Prefix': '/kb'}
+    )
+    body = await response.get_data(as_text=True)
+    assert "/api/should-not-change" in body
+    assert '/kb/api/should-not-change' not in body

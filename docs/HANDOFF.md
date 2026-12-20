@@ -1,26 +1,29 @@
 # 知识中枢 · kb-next 交接单
 
-更新时间：**2026-12-20 01:30**（产品版本 0.1.0-dev.1；第 16 步施工完成，待独立复核；标签提交后补）
+更新时间：**2026-12-20 11:15**（产品版本 0.1.0-dev.1；第 16 步独立复核 needs_revision，修复已自测完成，待复核者复验；标签提交后补）
 
 ## 当前状态
 
 - **用户变更（优先）**：旧智能体整体停用；**不做旧微信 `token.json` 登录态迁移**，新版重新扫码；文件管理（第三步）按用户要求暂缓；知识图谱保持深色、只迁移数据接入，不做样式改版。
-- **第 16 步用户壳落地**：Quart 产品壳提供智能写作、知识概览、语义检索、只读文档库、知识页读数、深色知识星图、评估优化（基础口径）、系统设置五个知识节；旧 `/agent` 302 到 `/writing`；`/admin/`、`/api/v1`、`/mcp`、`/api/im/*`、`/api/update/*` 继续 404。
+- **环境（2026-12-20）**：原六块 8T 盘组成的 `/vol1` 因 sdd/ata5 ICRC/Scsi parity 报错与整机挂死，已由用户关机拔除；现系统、`/vol2`、开发与生产 `8765` 都在 sdb 单盘上，`/vol1` 不存在。开发不要引用 `/vol1`，重载测试一次只开一类。
+- **第 16 步用户壳落地**：Quart 产品壳提供智能写作、知识概览、语义检索、只读文档库、知识页读数、深色知识星图、评估优化（基础口径）、系统设置六个知识节；旧 `/agent` 302 到 `/writing`；`/admin/`、`/api/v1`、`/mcp`、`/api/im/*`、`/api/update/*` 继续 404。
 - **用户壳包**：新增 `src/langbot/pkg/product/web_user/`（shell/knowledge/graph/materials 路由 + prefix/template 工具）。模板与静态资源在 `src/langbot/templates_user/`、`src/langbot/static_user/`；星图复用旧 `universe` 深色页，写作页复用旧 `agent.html` 并移除技能导入入口。
 - **产品入口（手册 3.3）**：`main.py` 先装配 `KB_*`/`LANGBOT_DATA_ROOT`/`API__HOST/PORT`，再调用 `langbot.__main__.main()`；完整 boot 在 `BuildAppStage` 注册同一套用户壳。开发启动门禁只检查核心运行时依赖（可选渠道依赖不拖垮主站）。
 - **知识能力**：`KnowledgeService` 新增 `overview()`/`inventory()`/`kpages()`/`graph()`，用户壳检索/问答/文档/知识页/主题/图谱统计走同一线程池；不启 8766、不调用 MCP、无 HTTP 自调用。
+- **复核修复（待复验）**：独立复核 `needs_revision` 的 B1/B2/H1/H2 与 M1–M7、L1–L5 已修：写作页消费 `text`/`role_progress`；前缀只留服务端改写；写作分支读会话资料；移除聊天页技能选择/导入；`/api/config` 读也白名单；docx 无 mammoth 降级；上传上限 30MB；完整 boot 补 product/status/about/404/安全头/关 CORS；未知 `?page=` 显式暂缓页；设置补“采集与同步”说明。证据 `docs/evidence/step-16-rework/`，台账 S-322–S-337。
 - **设置知识节**：`product/knowledge_settings.py` 读写 `data/config/system.json` 里的知识侧白名单字段；拒绝 `ai.model`、模型密钥等智能体字段；模型/渠道/流程/扩展六节留到第 17/18 步。
 - **路由地图**：`docs/ROUTE-MAP.md` 覆盖旧站 197 个路径+方法行，逐条写明保留/替换/删除/迁入设置/暂缓；`docs/legacy-routes.json` 是机器清单，`scripts/map_routes.py` 可重建。**71 条暂缓**（文件管理第三步、目录同步、外部采集、旧对话同步、运行环境、旧知识管理页等），不是隐藏 404。
 - **旧系统**：`rag-stack` 0.0.109 仍运行，未改业务代码/数据/服务；8765/8767 仍在；生产入口切换、飞牛桌面另机验收、关直连 8765、停旧智能体/旧桥归第 20 步用户确认。未打 fpk、未推镜像。
 
-## 本步验证（施工自测）
+## 本步验证（复核修复后，2026-12-20 11:15）
 
-- `tools/smoke_step16.py`：真实 LangBot boot + Quart test client，**33/33 checks pass**（见 `docs/evidence/step-16/smoke.json`）。
-- 定向 `tests/product/test_step16_user_shell.py` 等 **40 passed**；用户壳单测覆盖首页/写作页/旧 agent 302/知识接口/资料区/技能只读/知识参数白名单/前缀改写/静态资源。
-- `./scripts/check.sh` EXIT=0：**711 passed + 54 passed**（完整 boot 入口、用户壳、知识页/评估与 gateway 适配后最终重跑；`docs/evidence/step-16/check.txt`）。
-- UI 巡检：`matrix.py` 与 `audit.py` 覆盖 320/390/768/1024/1440 × 12 个页面，**各 60 项 `FAIL: 0`**；有模型路径的 dev 服务下搜索 `503` 已排除（首次巡检仅因未设 `KB_ONNX_MODEL`）；矩阵/审计日志与 10 张关键截图在 `docs/evidence/step-16/`。
-- 产品入口真实启动：`main.py --profile dev --port 18766`，`/healthz` 200、`/`、`/writing`、`/api/chat/sessions` 200；`/admin/`、`/api/v1` 404。`./scripts/kbp.sh up` 启动成功、`/`/`/api/chat/sessions` 200、`down` 正常。
-- 网关：`tests/product/test_gateway.py` 通过，验证 Unix socket → 127.0.0.1、`/app/trim.knowledgehub` 前缀转发与 `/admin` 404；飞牛桌面另机验收仍在第 20 步。
+- `tools/smoke_step16.py`：真实 LangBot boot + Quart test client，**44/44 checks pass**（`docs/evidence/step-16-rework/smoke_step16.json`）。
+- 定向（test_step16_user_shell + test_dev_core + test_webchat）**36 passed**；覆盖写作事件、前缀、写作资料区、配置白名单、docx 降级、上传上限、安全头/404/产品契约。
+- `./scripts/check.sh` EXIT=0：**715 passed + 54 passed**（`docs/evidence/step-16-rework/check.log`）。
+- UI 巡检：`matrix.py` 与 `audit.py` 覆盖 320/390/768/1024/1440 × 13 个页面，**各 65 项 `FAIL: 0`**；审计注入 `text`/`role_progress` 事件并断言可见；证据在 `docs/evidence/step-16-rework/`。
+- 真实网关：临时 unix socket 网关（prefix `/app/trim.knowledgehub`，上游 dev 18765）下 `/writing` 返回 `/app/trim.knowledgehub/api/chat/stream`、`/api/chat/session` 200、`universe.js` 返回同前缀 API，无双重前缀。
+- 产品入口真实启动：`main.py --profile dev --port 18766`、`kbp.sh up` 均健康；`/admin/`、`/api/v1` 404。生产 `8765` 仍是旧 `rag-stack 0.0.109`，本步未切换。
+- 独立复核：首轮报告 `docs/evidence/step-16/review.md` 为 **needs_revision**；修复后的复验结论尚未出具，本交接单不声称 pass。
 
 ## 本步交付
 
@@ -34,7 +37,7 @@
 | 写作页 | `/writing`（旧 `/agent` 302）；旧 `agent.html` 去掉技能导入；资料区兼容 `/api/agent/materials*` |
 | 路由地图 | `docs/ROUTE-MAP.md`（197 行）、`docs/legacy-routes.json`、`scripts/map_routes.py` |
 | 测试/巡检 | `tests/product/test_step16_user_shell.py`、`tools/smoke_step16.py`、`tools/ui/{matrix,audit}.py`、`docs/evidence/step-16/` |
-| 缺陷台账 | S-313–S-321（入口、依赖门禁、静态、配置校验、写作页资源、侧栏样式、冒烟污染、网关/启停等待） |
+| 缺陷台账 | S-313–S-337（第 16 步施工与独立复核修复） |
 
 ## 已知 / 偏差（不藏）
 
@@ -44,8 +47,9 @@
 - **第 17 步**：智能体六节（模型/对话助手/渠道/流程与角色/插件与 Skill/权限与出站）尚未接；旧模型/技能写/手机配对入口已移除。
 - **真实微信扫码与收发**：仍在第 20 步切换窗口。
 - **检索模型路径**：本步不会复制/生成向量模型；真实检索需要 `KB_ONNX_MODEL` / `KB_MODEL_PATH` 指向只读模型文件（当前在旧仓库 `rag-stack/models/` 下）。未设置时 `/api/search` 会诚实返回 503（UI 巡检会报 console error），设置后 200；生产切换时在部署配置里补齐。
-- **独立复核**：第 16 步尚未给出独立复核结论（本交接单不声称 pass）。
+- **独立复核**：首轮 needs_revision（2 blocker/2 high/7 medium/5 low）；修复已完成并自测，等待复核者复验。新的独立结论落盘前不进入第 17 步。
+- **硬件**：sdd/ata5 已随六块 8T 盘拔除；当前无 `/vol1`。若后续要恢复大容量数据盘，另起维护窗口，不与开发验收混跑。
 
 ## 下一步
 
-等独立复核；通过后进入 **第 17 步：管理端/系统设置六节（17A/17B）**。复核若指出缺口，先按第 16 步范围修复，不在第 17 步偷偷补。
+先请 `step16-verifier` 对修复后的 HEAD 复验（重点 B1/B2/H1/H2 与 M1–M7）；通过后再进入 **第 17 步：管理端/系统设置六节（17A/17B）**。复验若仍有缺口，先按第 16 步范围关闭，不在第 17 步偷偷补。

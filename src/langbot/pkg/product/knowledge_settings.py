@@ -10,11 +10,14 @@ from __future__ import annotations
 import copy
 import json
 import os
+import threading
 import time
 from pathlib import Path
 from typing import Any
 
 from kb_core import config as kb_config
+
+_SAVE_LOCK = threading.RLock()
 
 
 def _data_root() -> Path:
@@ -177,37 +180,54 @@ def load() -> dict[str, Any]:
 
 
 def save(cfg: dict[str, Any]) -> None:
-    path = config_file()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix('.tmp')
-    tmp.write_text(json.dumps(cfg, ensure_ascii=False, indent=2, sort_keys=True), encoding='utf-8')
-    os.replace(tmp, path)
+    with _SAVE_LOCK:
+        path = config_file()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix('.tmp')
+        tmp.write_text(
+            json.dumps(cfg, ensure_ascii=False, indent=2, sort_keys=True), encoding='utf-8'
+        )
+        os.replace(tmp, path)
 
 
 def apply_patch(patch: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(patch, dict):
         raise ValueError('请求体必须是 JSON 对象')
-    cfg = load()
-    flat: dict[str, Any] = {}
-    for section, values in patch.items():
-        if isinstance(values, dict):
-            for key, value in values.items():
-                flat[f'{section}.{key}'] = value
-        else:
-            raise ValueError(f'{section} 必须是对象')
-    for dotted, value in flat.items():
-        checker = SPEC.get(dotted)
-        if checker is None:
-            raise ValueError(f'不允许修改的字段：{dotted}')
-        section, key = dotted.split('.', 1)
-        cfg[section][key] = checker(value)
-    cfg['_saved_at'] = time.strftime('%Y-%m-%d %H:%M:%S')
-    save(cfg)
-    return cfg
+    with _SAVE_LOCK:
+        cfg = load()
+        flat: dict[str, Any] = {}
+        for section, values in patch.items():
+            if isinstance(values, dict):
+                for key, value in values.items():
+                    flat[f'{section}.{key}'] = value
+            else:
+                raise ValueError(f'{section} 必须是对象')
+        for dotted, value in flat.items():
+            checker = SPEC.get(dotted)
+            if checker is None:
+                raise ValueError(f'不允许修改的字段：{dotted}')
+            section, key = dotted.split('.', 1)
+            cfg[section][key] = checker(value)
+        cfg['_saved_at'] = time.strftime('%Y-%m-%d %H:%M:%S')
+        save(cfg)
+        return cfg
 
 
 def public_config(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
-    return copy.deepcopy(cfg if cfg is not None else load())
+    """只返回 SPEC 白名单中的知识侧字段，历史遗留键与模型配置不回传。"""
+    source = cfg if cfg is not None else load()
+    out: dict[str, Any] = {}
+    for dotted in SPEC:
+        section, key = dotted.split('.', 1)
+        values = source.get(section) if isinstance(source, dict) else None
+        if isinstance(values, dict) and key in values:
+            value = values[key]
+        else:
+            value = DEFAULT.get(section, {}).get(key)
+        out.setdefault(section, {})[key] = copy.deepcopy(value)
+    if isinstance(source, dict) and source.get('_saved_at'):
+        out['_saved_at'] = source['_saved_at']
+    return out
 
 
 def effects() -> dict[str, str]:

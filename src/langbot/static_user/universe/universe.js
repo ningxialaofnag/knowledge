@@ -110,19 +110,10 @@
     return { view: v, cluster: c };
   }
 
-  /* 主站可能挂在子路径（/kb/），页面也可能是从 /nebula/universe/ 或
-     /static/universe/universe.html 进来的。API 前缀跟着页面实际路径走，
-     不写死根路径；同源 fetch 保留 Cookie。 */
-  function appBase() {
-    var p = location.pathname || '/';
-    var m = p.match(/\/nebula\/universe\/?$/);
-    if (m) return p.slice(0, m.index);
-    m = p.match(/\/static\/universe\/[^/]*$/);
-    if (m) return p.slice(0, m.index);
-    return '';
-  }
+  /* 子路径前缀由服务端按 X-Forwarded-Prefix 统一改写，前端只写根路径；
+     这样不会和已改写的 '/prefix/api/...' 再叠加一次。同源 fetch 保留 Cookie。 */
   function apiGet(path) {
-    return fetch(appBase() + path, { cache: 'no-store', credentials: 'same-origin' })
+    return fetch(path, { cache: 'no-store', credentials: 'same-origin' })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
@@ -2767,7 +2758,7 @@
       if (relReaderMsg) relReaderMsg.hidden = true;
       if (relReaderFrame) {
         relReaderFrame.hidden = false;
-        relReaderFrame.src = appBase() + '/api/nebula/doc/view?src=' + encodeURIComponent(path);
+        relReaderFrame.src = '/api/nebula/doc/view?src=' + encodeURIComponent(path);
       }
     } else {
       if (relReaderFrame) { relReaderFrame.src = 'about:blank'; relReaderFrame.hidden = true; }
@@ -3013,7 +3004,7 @@
   });
   var newPage = document.getElementById('new-page');
   if (newPage) {
-    function openWiki() { location.href = appBase() + '/?page=wiki'; }
+    function openWiki() { location.href = '/?page=wiki'; }
     newPage.addEventListener('click', openWiki);
     newPage.addEventListener('keydown', function (evt) {
       if (evt.key === 'Enter' || evt.key === ' ') { evt.preventDefault(); openWiki(); }

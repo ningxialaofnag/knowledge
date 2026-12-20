@@ -236,6 +236,9 @@
   .tool-row.ok{color:var(--ok)} .tool-row.err{color:var(--err)} .tool-row.run{color:var(--warn)}
   .tool-row.prog{color:var(--caption);font-style:italic}
   .tool-row.prog.live::after{content:'';animation:blink 1s steps(2) infinite}
+  .roles{display:flex;flex-direction:column;gap:4px;margin:6px 0 2px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;background:rgba(0,0,0,.02)}
+  .role-row{font-size:11.5px;line-height:1.6;color:var(--text3);word-break:break-word}
+  .role-row.run{color:var(--caption)} .role-row.ok{color:var(--ok)} .role-row.err{color:var(--err)}
 
   .sk-loaded{
     font-size:10.5px;color:var(--text);background:rgba(238,212,159,.13);
@@ -586,7 +589,6 @@
       <div class="sub" id="topSub">知识中枢 · 办公智能体 · 带技能</div>
     </div>
     <div class="spacer"></div>
-    <a class="top-link extlib" href="/?page=extlib" data-path="/?page=extlib">外部采集库</a>
     <a class="top-link" href="/?page=dash" data-path="/?page=dash">回知识中枢</a>
   </header>
 
@@ -641,7 +643,6 @@
   <div id="composer">
     <div class="inner">
       <div id="attaches"></div>
-      <div id="skillBar"></div>
       <div id="box">
         <textarea id="input" rows="1" placeholder="说说要办的事，比如：读这份材料，出个初稿"
           aria-label="输入要办的事" autocomplete="off" autocapitalize="sentences"
@@ -649,7 +650,6 @@
         <div class="bar">
           <button class="round" id="fileBtn" title="上传图片或文档" aria-label="上传附件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
           <button class="pill" id="matBtn" title="素材：把文件或文字递给它，这个对话里一直带着、优先引用"><span><svg class="pill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-8.4 8.4a4.2 4.2 0 0 1-6-6L14.8 4.6a2.8 2.8 0 0 1 4 4L9.6 17.6a1.4 1.4 0 0 1-2-2l8.5-8.5"/></svg> 素材</span><b class="mat-n" id="matCnt" hidden>0</b></button>
-          <button class="pill" id="skillBtn" title="选技能：不选就按你说的话自动匹配"><svg class="pill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.8L18 9.5l-4.2 1.7L12 16l-1.8-4.8L6 9.5l4.2-1.7z"/><path d="M18 15l.9 2.4L21 18l-2.1.8L18 21l-.9-2.2L15 18l2.1-.6z"/></svg> 技能 · 自动</button>
           <span class="bar-spacer"></span>
           <span class="kbd-hint">Enter 发送</span>
           <button id="sendBtn" aria-label="发送" title="发送">
@@ -663,17 +663,6 @@
     </div>
   </div>
 </div>
-
-<div id="skMask" class="mask"></div>
-<section id="skillPanel" class="sheet" role="dialog" aria-modal="true" aria-label="选择技能">
-  <div class="sheet-grip"></div>
-  <div class="sk-head"><b>选技能</b><button class="sk-x" data-close="sk" aria-label="关闭">✕</button></div>
-  <div class="sk-list" id="skList"></div>
-  <div class="sk-foot">
-    <span class="n" id="skCount"></span>
-    <button class="sk-btn pri" data-close="sk">完成</button>
-  </div>
-</section>
 
 <div id="matMask" class="mask"></div>
 <section id="matPanel" class="sheet" role="dialog" aria-modal="true" aria-label="素材">
@@ -690,59 +679,12 @@
 </section>
 <input type="file" id="matFile" multiple accept=".docx,.pdf,.pptx,.xlsx,.txt,.md,.markdown,.csv" style="display:none">
 
-<div id="helpMask" class="mask"></div>
-<section id="helpSheet" class="sheet" role="dialog" aria-modal="true" aria-label="导入技能说明">
-  <div class="sheet-grip"></div>
-  <div class="sk-head"><b>导入 / 安装技能</b><button class="sk-x" data-close="help" aria-label="关闭">✕</button></div>
-  <div class="help-body">
-    <p class="help-lead">技能就是一份「打法说明」：写清骨架、写法和禁令。装进来之后，它每轮会挑一个相关的来用；
-      你也可以在输入框左边点名用哪个。</p>
-
-    <div class="help-item">
-      <b>1 · 导入技能包</b>
-      <p>别人做好的技能，通常是一个 <code>.zip</code>（里面有 SKILL.md），或者单独一份 <code>.md</code>。选文件就装好，不用管放在哪。</p>
-      <div class="row"><button class="sk-btn pri" data-act="pack">选 .zip / .md 导入</button></div>
-    </div>
-
-    <div class="help-item">
-      <b>2 · 从链接导入</b>
-      <p>GitHub 仓库的 zip 下载地址，或一份 SKILL.md 的原始链接（以 .md 结尾的网址）。</p>
-      <div class="row">
-        <input class="help-input" id="helpUrl" placeholder="https://github.com/用户/仓库/archive/refs/heads/main.zip" inputmode="url" autocomplete="off" spellcheck="false">
-        <button class="sk-btn pri" data-act="url">导入</button>
-      </div>
-    </div>
-
-    <div class="help-item">
-      <b>3 · 书 → 技能</b>
-      <p>把一本 docx / pdf 丢进去，逐章提炼成一个技能包（长书要几分钟，页面上有进度）。这一步在「技能库」里做。</p>
-      <div class="row"><span class="sk-btn" style="cursor:default">技能管理已迁至系统设置 → 智能体（第17步）</span></div>
-    </div>
-
-    <p class="help-note">装好的技能在「设置 → 技能库」里能看、能关、能删；文件放在 NAS 的 <code>data/agent/skills/</code>，
-      关掉只是不加载，文件不动。带脚本的技能包只会读里面的 md / 图片 / 表格，不执行脚本。</p>
-    <div class="help-st" id="helpSt"></div>
-  </div>
-</section>
-
-<input type="file" id="skillPackInput" accept=".zip,.md,.markdown" style="display:none">
-
 <input type="file" id="fileInput" multiple accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.docx,.doc,.pdf,.pptx,.ppt,.xlsx,.xls,.txt,.md,.csv" style="display:none">
 
 <script>
 const $ = s => document.querySelector(s);
 let SID = null;
 
-/* 这个页可能被飞牛挂在子路径下（/app/kb-agent/…），所以链接和接口都不能写死 '/'：
-   写死就把人弹回飞牛的桌面（就是「点导入技能却打开飞牛」那个毛病）。 */
-const B = (() => {
-  const p = location.pathname.replace(/\/+$/, '');
-  return /\/writing$/.test(p) ? p.slice(0, -8) : (/\/agent$/.test(p) ? p.slice(0, -6) : '');
-})();
-const API = p => B + p;
-const linkify = () => document.querySelectorAll('a[data-path]').forEach(a => {
-  a.href = B + a.dataset.path;
-});
 let attachments = [];
 let busy = false;
 let curBubble = null;
@@ -890,7 +832,7 @@ async function uploadFiles(files){
     fd.append('file', f);
     if (SID) fd.append('session_id', SID);
     try {
-      const r = await fetch(API('/api/chat/upload'), {method:'POST', body: fd});
+      const r = await fetch('/api/chat/upload', {method:'POST', body: fd});
       const d = await r.json();
       if (d.ok) attachments.push(d.attachment);
       else alert('上传失败：' + (d.error || '未知'));
@@ -932,7 +874,7 @@ function matRender(d){
 
 async function matLoad(){
   try{
-    const r = await fetch(API('/api/agent/materials?sid=' + encodeURIComponent(matSid())));
+    const r = await fetch('/api/agent/materials?sid=' + encodeURIComponent(matSid()));
     matRender(await r.json());
   }catch(e){ /* 面板读不到不影响说话 */ }
 }
@@ -944,7 +886,7 @@ async function matUpload(files){
   fd.append('sid', matSid());
   fs.forEach(f => fd.append('file', f));
   try{
-    const r = await fetch(API('/api/agent/materials/upload'), {method:'POST', body: fd});
+    const r = await fetch('/api/agent/materials/upload', {method:'POST', body: fd});
     const d = await r.json();
     if (!d.ok){ alert('没能加进来：' + (d.error || '未知')); return; }
     (d.failed || []).forEach(f => alert('《' + f.name + '》没能加进来：' + f.error));
@@ -957,7 +899,7 @@ async function matAddText(){
   const text = (ta.value || '').trim();
   if (!text) return;
   try{
-    const r = await fetch(API('/api/agent/materials/text'), {method:'POST',
+    const r = await fetch('/api/agent/materials/text', {method:'POST',
       headers:{'Content-Type':'application/json'},
       body: JSON.stringify({sid: matSid(), text})});
     const d = await r.json();
@@ -969,7 +911,7 @@ async function matAddText(){
 async function matRemove(id){
   if (!id) return;
   try{
-    const r = await fetch(API('/api/agent/materials/remove'), {method:'POST',
+    const r = await fetch('/api/agent/materials/remove', {method:'POST',
       headers:{'Content-Type':'application/json'},
       body: JSON.stringify({sid: matSid(), id})});
     matRender(await r.json());
@@ -981,7 +923,7 @@ async function matRemove(id){
 async function matAdopt(){
   if (!SID) return 0;
   try{
-    const r = await fetch(API('/api/agent/materials/adopt'), {method:'POST',
+    const r = await fetch('/api/agent/materials/adopt', {method:'POST',
       headers:{'Content-Type':'application/json'},
       body: JSON.stringify({from: MAT_DRAFT, to: SID})});
     const d = await r.json();
@@ -993,9 +935,9 @@ async function matAdopt(){
 async function ensureSession(title){
   if (SID) return SID;
   // 建会话时就把第一句当标题带上，否则侧栏会一直显示「会话 abc123」
-  const r = await fetch(API('/api/chat/session'), {method:'POST',
+  const r = await fetch('/api/chat/session', {method:'POST',
     headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({channel:'web', title: (title || '').slice(0, 30)})});
+    body: JSON.stringify({source:'web', title: (title || '').slice(0, 30)})});
   const d = await r.json();
   if (!d.ok) throw new Error(d.error || '建会话失败');
   SID = d.session.id;
@@ -1003,10 +945,52 @@ async function ensureSession(title){
   return SID;
 }
 
+function roleProgress(ev){
+  if (!window._roles){
+    window._roles = document.createElement('div');
+    window._roles.className = 'roles';
+    $('#msgs').appendChild(window._roles);
+  }
+  const key = (ev.role || ev.node_id || ev.label || 'step') + ':' + (ev.round == null ? '' : ev.round);
+  let row = window._roles.querySelector(`[data-role="${CSS.escape(key)}"]`);
+  if (!row){
+    row = document.createElement('div');
+    row.className = 'role-row';
+    row.dataset.role = key;
+    window._roles.appendChild(row);
+  }
+  const who = ev.label || ev.role || ev.node_id || '步骤';
+  const round = ev.round == null ? '' : ` · 第${ev.round}轮`;
+  row.classList.remove('run', 'ok', 'err');
+  if (ev.state === 'failed'){
+    row.classList.add('err');
+    row.textContent = `✗ ${who}${round} · 未通过`;
+    if (ev.error) row.title = String(ev.error);
+  } else if (ev.state === 'completed'){
+    row.classList.add('ok');
+    row.textContent = `✓ ${who}${round}`;
+  } else {
+    row.classList.add('run');
+    row.textContent = `⋯ ${who}${round}`;
+  }
+  scrollBottom();
+}
+
 function handleEvent(ev){
   switch(ev.type){
     case 'session':
       SID = ev.session_id;
+      break;
+    case 'text': {
+      if (!curBubble) curBubble = addMsg('ai', '');
+      curBubble.classList.remove('typing');
+      window._raw = String(ev.text || '');
+      curBubble.innerHTML = fmt(window._raw);
+      scrollBottom();
+      break;
+    }
+    case 'role_progress':
+      roleProgress(ev);
       break;
     case 'text_delta':
       if (!curBubble) curBubble = addMsg('ai', '');
@@ -1058,7 +1042,7 @@ function handleEvent(ev){
       const icon = {'docx':'▤','pptx':'▦','xlsx':'▥','pdf':'▣'}[ev.kind] || '▤';
       /* 不弹新窗口：内嵌/远程打开时新标签页会直接报错，这里靠 Content-Disposition
          触发下载，页面本身不跳走。 */
-      a.innerHTML = `${icon} <a href="${API('/api/chat/file')}?path=${encodeURIComponent(ev.path)}">${esc(ev.name || ev.path)}</a>`;
+      a.innerHTML = `${icon} <a href="/api/chat/file?path=${encodeURIComponent(ev.path)}">${esc(ev.name || ev.path)}</a>`;
       $('#msgs').appendChild(a);
       scrollBottom();
       break;
@@ -1085,102 +1069,11 @@ function handleEvent(ev){
       break;
     case 'run_end':
       if (curBubble) curBubble.classList.remove('typing');
-      curBubble = null; window._tools = null; window._raw = '';
+      curBubble = null; window._tools = null; window._roles = null; window._raw = '';
       break;
   }
 }
 
-
-// ---- 技能（skills/）：默认自动匹配，点「技能」可以指名 -------------------
-let SKILLS = [], curSkill = '';
-const SKILL_ICON = '<svg class="pill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.8L18 9.5l-4.2 1.7L12 16l-1.8-4.8L6 9.5l4.2-1.7z"/><path d="M18 15l.9 2.4L21 18l-2.1.8L18 21l-.9-2.2L15 18l2.1-.6z"/></svg>';
-
-function renderSkillBar(){
-  const bar = $('#skillBar'), btn = $('#skillBtn');
-  if (!bar || !btn) return;
-  if (!curSkill){
-    bar.style.display = 'none';
-    bar.innerHTML = '';
-    btn.innerHTML = SKILL_ICON + ' 技能 · 自动';
-    btn.title = '不选就按你说的话自动匹配最合适的一个';
-    return;
-  }
-  const s = SKILLS.find(x => x.id === curSkill);
-  const name = s ? s.name : curSkill;
-  bar.style.display = 'block';
-  bar.innerHTML = '';
-  const el = document.createElement('div');
-  el.className = 'sk-cur';
-  el.innerHTML = `<span>技能：<b>${esc(name)}</b></span><span class="x" title="改回自动">✕</span>`;
-  el.querySelector('.x').onclick = () => { curSkill = ''; renderSkillBar(); renderSkillList(); };
-  bar.appendChild(el);
-  btn.innerHTML = SKILL_ICON + ' ' + esc(name);
-  btn.title = '本轮指定技能：' + name;
-}
-
-async function loadSkills(){
-  try {
-    const r = await fetch(API('/api/skills'));
-    const d = await r.json();
-    SKILLS = (d.ok && d.skills ? d.skills : []).filter(x => x.enabled);
-  } catch(e) { SKILLS = []; }
-  renderSkillBar();
-  renderSkillList();
-}
-
-function renderSkillList(){
-  const list = $('#skList');
-  if (!list) return;
-  const rows = [
-    `<button class="sk-row${curSkill === '' ? ' on' : ''}" data-id="">
-       <span class="ico">✦</span>
-       <span class="sk-txt"><b>自动匹配</b><em>推荐：说到点子上，它自己挑最合适的一个</em></span>
-       <span class="sk-radio"></span>
-     </button>`
-  ];
-  SKILLS.forEach(s => {
-    const tri = (s.triggers || []).slice(0, 5).join('、');
-    rows.push(`<button class="sk-row${curSkill === s.id ? ' on' : ''}" data-id="${esc(s.id)}">
-        <span class="ico">◈</span>
-        <span class="sk-txt"><b>${esc(s.name)}</b>
-          <em>${esc(s.summary || '没写简介，只能靠触发词碰运气')}</em>
-          ${tri ? `<i>触发：${esc(tri)}</i>` : ''}
-        </span>
-        <span class="sk-radio"></span>
-      </button>`);
-  });
-  if (!SKILLS.length){
-    rows.push(`<div class="sk-row" style="cursor:default">
-        <span class="ico">!</span>
-        <span class="sk-txt"><b>技能库是空的</b><em>技能安装与管理工作在扩展中心接入</em></span>
-      </div>`);
-  }
-  list.innerHTML = rows.join('');
-  list.querySelectorAll('.sk-row[data-id]').forEach(el => {
-    el.onclick = () => {
-      curSkill = el.dataset.id || '';
-      renderSkillBar();
-      renderSkillList();
-      closeSheet('sk');
-    };
-  });
-  const n = $('#skCount');
-  if (n) n.textContent = SKILLS.length ? `${SKILLS.length} 个可用技能` : '';
-}
-
-function positionSkillPanel(){
-  const box = $('#skillPanel'), btn = $('#skillBtn');
-  if (!box || !btn) return;
-  if (innerWidth <= 900){          // 手机/平板：底部抽屉，位置交给 CSS
-    box.style.left = box.style.right = box.style.bottom = box.style.width = '';
-    return;
-  }
-  const r = btn.getBoundingClientRect();
-  const w = Math.min(440, innerWidth - 24);
-  box.style.width = w + 'px';
-  box.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + 'px';
-  box.style.bottom = Math.max(12, innerHeight - r.top + 10) + 'px';
-}
 
 function positionMatPanel(){
   const box = $('#matPanel'), btn = $('#matBtn');
@@ -1196,9 +1089,8 @@ function positionMatPanel(){
   box.style.bottom = Math.max(12, innerHeight - r.top + 10) + 'px';
 }
 
-// ---- 浮层开合（技能 / 导入说明 / 素材共用一套蒙层与动画） ----
-const SHEETS = { sk: ['#skillPanel', '#skMask'], help: ['#helpSheet', '#helpMask'],
-                 mat: ['#matPanel', '#matMask'] };
+// ---- 素材浮层 ----
+const SHEETS = { mat: ['#matPanel', '#matMask'] };
 let sheetReturnFocus = null;
 function openSheet(name){
   if (!anySheetOpen()) sheetReturnFocus = document.activeElement;
@@ -1209,8 +1101,6 @@ function openSheet(name){
     if (m) m.classList.toggle('on', on);
   });
   document.body.classList.add('sheet-open');
-  if (name === 'sk'){ renderSkillList(); positionSkillPanel(); }
-  if (name === 'help'){ const st = $('#helpSt'); if (st) st.textContent = ''; }
   if (name === 'mat'){ matLoad(); positionMatPanel(); }
   setTimeout(() => {
     const x = document.querySelector(SHEETS[name][0] + ' .sk-x');
@@ -1234,87 +1124,28 @@ const anySheetOpen = () => Object.values(SHEETS).some(([b]) => {
   const el = document.querySelector(b);
   return el && el.classList.contains('show');
 });
-function toggleSkillPanel(){
-  const box = $('#skillPanel');
-  if (box.classList.contains('show')) return closeSheet('sk');
-  openSheet('sk');
-}
 
 window.addEventListener('resize', () => {
-  const box = $('#skillPanel');
-  if (box && box.classList.contains('show')) positionSkillPanel();
   const mb = $('#matPanel');
   if (mb && mb.classList.contains('show')) positionMatPanel();
 });
 window.addEventListener('orientationchange', () => setTimeout(() => {
   if (!anySheetOpen()) return;
-  const box = $('#skillPanel');
-  if (box && box.classList.contains('show')) positionSkillPanel();
+  const box = $('#matPanel');
+  if (box && box.classList.contains('show')) positionMatPanel();
 }, 150));
 document.addEventListener('click', e => {
   if (!anySheetOpen()) return;
   const t = e.target;
   if (!t || !t.closest) return;
-  // 文件选择框是代码里点开的（不是人点的），它的 click 也会冒到这里来，
-  // 不排除掉就会出现「点了『选文件导入』，说明窗口自己被关掉」。
-  if (t.closest('.sheet, #skillBtn, #matBtn, #fileBtn, input[type=file]')) return;
-  closeSheet('sk'); closeSheet('help'); closeSheet('mat');
+  if (t.closest('.sheet, #matBtn, #fileBtn, input[type=file]')) return;
+  closeSheet('mat');
 });
 
-// ---- 导入技能：在页内就能装，不用先跳到设置里 ----
-const helpSay = t => { const el = $('#helpSt'); if (el) el.textContent = t || ''; };
-
-async function importSkillPack(file){
-  if (!file) return;
-  helpSay('正在导入 ' + file.name + ' …');
-  const fd = new FormData();
-  fd.append('file', file);
-  try {
-    const d = await (await fetch(API('/api/skills/import'), {method:'POST', body: fd})).json();
-    if (!d.ok) throw new Error(d.error || '导入失败');
-    helpSay('已导入：' + ((d.skill && d.skill.name) || file.name) + '（关掉这个窗口就能在列表里选）');
-    await loadSkills();
-  } catch(e) { helpSay('导入失败：' + e.message); }
-}
-
-async function importSkillUrl(url){
-  helpSay('正在下载并解包…');
-  try {
-    const d = await (await fetch(API('/api/skills/import_url'), {
-      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({url})
-    })).json();
-    if (!d.ok) throw new Error(d.error || '导入失败');
-    helpSay('已导入：' + (d.skill ? d.skill.name : url));
-    await loadSkills();
-  } catch(e) { helpSay('导入失败：' + e.message); }
-}
-
-$('#skillPanel').addEventListener('click', e => {
-  const act = e.target.closest('[data-act]');
-  if (act && act.dataset.act === 'help'){ closeSheet('sk'); openSheet('help'); }
-});
-$('#helpSheet').addEventListener('click', e => {
-  const act = e.target.closest('[data-act]');
-  if (!act) return;
-  const a = act.dataset.act;
-  if (a === 'pack') $('#skillPackInput').click();
-  if (a === 'url'){
-    const url = ($('#helpUrl').value || '').trim();
-    if (!url){ helpSay('先把链接粘进来'); $('#helpUrl').focus(); return; }
-    importSkillUrl(url);
-  }
-});
 document.querySelectorAll('[data-close]').forEach(b => {
   b.onclick = () => closeSheet(b.dataset.close);
 });
-$('#skMask').onclick = () => closeSheet('sk');
 $('#matMask').onclick = () => closeSheet('mat');
-$('#helpMask').onclick = () => closeSheet('help');
-$('#skillPackInput').onchange = e => {
-  const f = e.target.files[0];
-  e.target.value = '';
-  importSkillPack(f);
-};
 
 const hm = ts => {
   const d = new Date(Number(ts) * 1000), now = new Date();
@@ -1335,7 +1166,7 @@ const dayLabel = ts => {
 
 async function loadSessions(){
   try {
-    const r = await fetch(API('/api/chat/sessions?limit=60'));
+    const r = await fetch('/api/chat/sessions?limit=60');
     const d = await r.json();
     if (!d.ok) return;
     // 冒烟测试会建一批「冒烟测试 <时间戳>」的会话，混在真实历史里很吵；只在侧栏隐藏，不删数据
@@ -1383,7 +1214,7 @@ async function loadSessions(){
 
 async function openSession(sid){
   SID = sid;
-  const r = await fetch(API('/api/chat/history?session_id=' + encodeURIComponent(sid)));
+  const r = await fetch('/api/chat/history?session_id=' + encodeURIComponent(sid));
   const d = await r.json();
   if (!d.ok) return;
   $('#msgs').innerHTML = '';
@@ -1563,7 +1394,7 @@ async function send(){
   const text = input.value.trim();
   if (!text || busy) return;
   busy = true; $('#sendBtn').disabled = true;
-  curBubble = null; window._tools = null; window._raw = '';
+  curBubble = null; window._tools = null; window._roles = null; window._raw = '';
 
   addMsg('user', esc(text).replace(/\n/g,'<br>'));
   input.value = ''; input.style.height = 'auto';
@@ -1575,9 +1406,9 @@ async function send(){
     await ensureSession(text);
     await matAdopt();                 // 先加素材、后建会话时，把素材搬进这个会话
     if ($('#topTitle').textContent === '新对话') $('#topTitle').textContent = text.slice(0, 30);
-    const r = await fetch(API('/api/chat/stream'), {
+    const r = await fetch('/api/chat/stream', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({session_id: SID, text, attachments: atts, skill: curSkill || ''})
+      body: JSON.stringify({session_id: SID, text, attachments: atts})
     });
     if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
     const reader = r.body.getReader();
@@ -1609,14 +1440,13 @@ $('#topNewBtn').onclick = () => $('#newBtn').click();
 $('#sideClose').onclick = closeSide;
 $('#mask').onclick = closeSide;
 $('#newBtn').onclick = () => {
-  SID = null; $('#msgs').innerHTML = '';
+  SID = null; $('#msgs').innerHTML = ''; window._roles = null;
   $('#topTitle').textContent = '新对话';
   $('#topSub').textContent = '知识中枢 · 办公智能体 · 带技能';
   closeSide();
   $('#input').focus();
   matLoad();
 };
-$('#skillBtn').onclick = (e) => { e.stopPropagation(); toggleSkillPanel(); };
 $('#matBtn').onclick = (e) => {
   e.stopPropagation();
   const box = $('#matPanel');
@@ -1690,7 +1520,7 @@ document.addEventListener('keydown', e => {
 async function loadReadiness(){
   const box = document.getElementById('readiness');
   if (!box) return;
-  const get = p => fetch(API(p)).then(r => r.json()).catch(() => null);
+  const get = p => fetch(p).then(r => r.json()).catch(() => null);
   const [m, st, ing] = await Promise.all([
     get('/api/model/status'), get('/api/stats'), get('/api/ingest/progress')
   ]);
@@ -1701,10 +1531,10 @@ async function loadReadiness(){
   const rows = [];
   rows.push(`<div><span style="color:${modelOk?'#4ed17e':'#f25a5a'}">●</span> ` +
     (modelOk ? `模型：<b>${esc(m.model || '已连接')}</b> 已连接`
-             : '模型：<b>未配置 / 不可用</b> <a href="${B}/?page=settings#general" style="color:var(--blue)">设置 → 概览（模型设置下一步接入） →</a>') + '</div>');
+             : '模型：<b>未配置 / 不可用</b> <a href="/?page=settings#general" style="color:var(--blue)">设置 → 概览（模型与渠道在第17步接入） →</a>') + '</div>');
   rows.push(`<div><span style="color:${docs?'#4ed17e':'#f25a5a'}">●</span> ` +
     (docs ? `知识库：<b>${docs.toLocaleString('zh-CN')}</b> 份有效资料`
-          : '知识库：<b>还是空的</b> <a href="${B}/?page=docs" style="color:var(--blue)">去上传资料 →</a> 或把文件拖到下面输入框') + '</div>');
+          : '知识库：<b>还是空的</b> <a href="/?page=docs" style="color:var(--blue)">去上传资料 →</a> 或把文件拖到下面输入框') + '</div>');
   if (pending || backlog) {
     rows.push(`<div><span style="color:var(--warn)">●</span> 入库/编译还在跑：待处理 ${pending} 份` +
       (backlog ? `，知识页还差 ${backlog} 份` : '') + '（打开页面后会自动继续）</div>');
@@ -1714,19 +1544,17 @@ async function loadReadiness(){
   if (!modelOk || !docs) {
     rows.push('<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(31,37,45,.08)">' +
       '<b>第一次使用，三步：</b><br>' +
-      '<b>①</b> 配模型：设置 → 模型服务（填 API Key，先点「测试连接」）' +
-      (modelOk ? ' <span style="color:var(--ok)">✓</span>' : ' <a href="${B}/?page=settings#general" style="color:var(--blue)">下一步接入 →</a>') + '<br>' +
-      '<b>②</b> 加资料：<a href="${B}/?page=docs" style="color:var(--blue)">文档管理</a>上传 / <a href="${B}/?page=settings#dirsync" style="color:var(--blue)">目录同步</a>（也可以直接在下面点 ＋ 传文件）' +
-      (docs ? ' <span style="color:var(--ok)">✓</span>' : ' <a href="${B}/?page=docs" style="color:var(--blue)">去加 →</a>') + '<br>' +
+      '<b>①</b> 配模型：系统设置（模型与渠道在第17步接入）' +
+      (modelOk ? ' <span style="color:var(--ok)">✓</span>' : ' <a href="/?page=settings#general" style="color:var(--blue)">下一步接入 →</a>') + '<br>' +
+      '<b>②</b> 加资料：<a href="/?page=docs" style="color:var(--blue)">文档管理</a>上传（也可以直接在下面点 ＋ 传文件；目录同步随文件管理暂缓）' +
+      (docs ? ' <span style="color:var(--ok)">✓</span>' : ' <a href="/?page=docs" style="color:var(--blue)">去加 →</a>') + '<br>' +
       '<b>③</b> 回这里直接说你要做什么，或先点一个示例试试。' +
       '</div>');
   }
   box.innerHTML = rows.join('');
 }
 
-linkify();
 loadSessions();
-loadSkills();
 matLoad();
 loadReadiness();
 // 检索页「发给智能写作」：把来源与片段带过来，停在输入框里等用户确认后再发送。

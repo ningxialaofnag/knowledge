@@ -74,6 +74,8 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.package-data]
 "langbot" = [
     "templates/**",
+    "templates_user/**",
+    "static_user/**",
     "pkg/i18n/locales/*.json",
     "pkg/provider/modelmgr/requesters/*",
     "pkg/platform/sources/*",
