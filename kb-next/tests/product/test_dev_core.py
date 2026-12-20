@@ -108,6 +108,21 @@ def test_dev_profile_refuses_production_data(tmp_path: Path):
         )
 
 
+def test_prod_profile_accepts_custom_output_for_packaged_install(tmp_path: Path):
+    settings = load_settings(
+        {
+            "KB_PROFILE": "prod",
+            "KB_ROOT": str(tmp_path / "app"),
+            "KB_DATA_DIR": str(tmp_path / "data"),
+            "KB_SOURCES_DIR": str(tmp_path / "sources"),
+            "KB_OUTPUT_DIR": str(tmp_path / "outputs"),
+            "LANGBOT_DATA_ROOT": str(tmp_path / "langbot-data"),
+        }
+    )
+    assert settings.kb_output_dir == tmp_path / "outputs"
+    assert settings.kb_root == tmp_path / "app"
+
+
 def test_directory_creation(tmp_path: Path):
     settings = _settings(tmp_path)
     settings.ensure_directories()
@@ -119,4 +134,3 @@ def test_directory_creation(tmp_path: Path):
         settings.langbot_data_root,
     ):
         assert path.is_dir()
-
