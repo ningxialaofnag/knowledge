@@ -28,7 +28,7 @@
 ## 已完成验证
 
 - 方向：新智能体设置/文件服务定向测试：`29 passed`（`tests/product/test_dev_core.py`、`tests/product/test_product_files.py`，在合并后源码上用现有 3.12 运行环境、隔离数据根执行）。
-- 版本统一：`kb_ver.sh --check` 一致；根仓 `config.py`、新智能体 `pyproject.toml`/`version.py`/`kb_core/__init__.py`/`uv.lock` 全为 **0.0.111**；版本相关测试 `35 passed`（用临时 `dist-info` 模拟干净安装后的 0.0.111 元数据，既有 venv 的安装元数据仍是旧候选号，真正安装元数据在干净安装验收时验证）。日志：`version-unification.log`。
+- 版本统一：`kb_ver.sh --check` 一致；根仓 `config.py`、新智能体 `pyproject.toml`/`version.py`/`kb_core/__init__.py`/`uv.lock` 全为 **0.0.111**；版本相关测试 `35 passed`；干净安装后的发行版元数据实测为 `knowledgehub==0.0.111`（`clean-install/environment.log`）。日志：`version-unification.log`。
 - 完整性门禁：`bash deploy/check_release_integrity.sh "$PWD" source` → `OK`。
 - 完整启动器验收（`fpk-launcher-isolated.log`）：用 `git archive HEAD` 生成完整代码树，临时数据根
   `/tmp/kb-runsh-check2.*`，临时端口 18765/18770/18766/18771，不触碰生产 8765/8766/8770：
@@ -41,12 +41,21 @@
   `mac/env.mac.sh`、`mac/installer/build.sh`；全部通过。
 - 之前另用现有 3.12 环境、隔离数据根与 18765/18770/18771 跑过旧站+新智能体+网关三组件，
   验证 `KB_PROFILE=prod` 下自定义输出目录可用（在此修复前该启动会因 `/vol2/1000/…` 校验失败）。
+- **干净依赖安装与四组件启动（2026-12-21 06:46，已过）**：从提交 `af0ec2c` 导出干净源码，在
+  `/tmp/kb-release-clean` 从零创建旧站 Python 3.11 venv（`requirements-server.txt`，28 个运行模块）
+  和新智能体 Python 3.12.16 venv（`uv sync --frozen --no-dev`，`knowledgehub==0.0.111`，32 个运行模块）；
+  用这两套干净 venv 在空数据根与临时端口启动四组件：
+  - 7 个入口全部 200；`/api/about` 与 `/api/product/status` 均为 **0.0.111**；
+  - 旧站系统设置内嵌的 6 个 iframe 全部加载，浏览器 console/pageerror/HTTP>=400 为 **0**；`/writing` 200；
+  - `status` 四组件正常，停止后 19765/19766/19770/19771 全部释放；
+  - 证据与复现脚本：`clean-install/`。
 
 ## 尚未完成（不能写成发版通过）
 
-- **没有在干净环境重新安装两套依赖**：当前会话网络受限（pypi 拉取失败），且 macOS 二进制只能在
-  Mac 上编译。FPK 的 `uv` 运行时安装、Mac 的 `agent-venv`/依赖安装、DMG 与 FPK 重新出包，
-  都必须在打包端实际执行。
+- **FPK 与 macOS 安装包尚未重新构建/实机安装**：macOS 二进制只能在 Mac 上编译；正式包按用户要求
+  未提前打。打包端须按 0.0.111 重打并执行安装器验证。
+- **干净数据根没有模型 Provider**：本轮干净安装只验证了 `/writing` 页面与接口加载；用真实模型跑一次
+  生稿与产物下载仍需在打包端或接入模型后补验。
 - 生产仍运行原来的四服务混合路径（旧站、旧 API、新智能体、网关），**没有切换路径、没有重启**；
   0.0.110 没有推送、没有打新包。
 - 版本已按用户 2026-12-21 指令统一：本次发版完整性修复为 **0.0.111**（根仓 config.py 与新智能体 version/pyproject/uv.lock 同步）；第二轮完善完成后为 **0.0.112**。
@@ -57,8 +66,9 @@
 1. 先停发旧 0.0.110；本次重打 **0.0.111**；不要用只含旧仓的脚本出包。
 2. 拉取本发布树后，以 `rag-stack` 为主仓库；`kb-next/` 是保留历史的同仓子树，不再单独发布。
 3. 用 `deploy/build_fpk.sh` 和 `mac/installer/build.sh` 重打；脚本会先跑完整性检查，失败就停。
-4. 干净环境验证：首页、旧站设置六节、`/writing`、一次真实/受控写作与产物下载，以及 FPK/Mac
-   两套安装器的依赖安装和启停。任何一项失败都不推送、不出正式包。
+4. 干净环境验证：NAS 已从干净源码、全新两套 venv、空数据根验证四组件启动、版本 0.0.111、
+   旧站设置六节与 `/writing` 加载、启停（`clean-install/`）；打包端还需重打 FPK/DMG 后实测安装器，
+   并在接入模型后验证一次真实/受控生稿与产物下载。任何一项失败都不推送、不出正式包。
 5. 旧站页面仍在 rag-stack；不能只打 kb-next，不能恢复已否决的整站新壳。
 
 ## 主线与标签
