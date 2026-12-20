@@ -12,7 +12,7 @@
 
 > **入口状态修复（2026-12-20 17:23–17:35，S-398）**：17:21 直接 `systemctl restart kb-next` 上线界面时，App Center 的探活撞到瞬时 `S 3`，状态从 `running` 落到 `start`；应用中心显示“启用”，**新登录的飞牛桌面没有“知识中枢”图标**。17:26 已执行 `appcenter-cli start trim.knowledgehub` 恢复 `running`，从 LAN 地址 `https://192.168.1.18:5667` 登录后桌面图标重新出现，双击打开写作页（内层 `agentFrame` = `/writing?embed=1`，console/pageerror 0）；当时页面名称/视觉已于 17:40 按用户纠偏调整，图标与 App Center 修复继续有效。`458d6d5` 在 `restart_app.sh` / `health_guard.sh` 重启成功后恢复 App Center，`3dcc38f` 增加每两分钟巡检兜底；`doctor.py` 增加“飞牛应用入口”检查。证据 `docs/evidence/step-20/ENTRY-APPCENTER.md`。**真正另一台电脑实机与用户最终确认仍待做。**
 
-> **开工必读（2026-12-20 纠偏）**：严格按 v1.2 方案、v1.2 开发手册和施工计划逐步执行；每步先过 `docs/施工计划-第二步智能体改版.md` §0 与 `AGENTS.md` 的开工硬闸门（开工卡六项）。范围只认文档，不认记忆和临场讨论；计划外只登记 `docs/ISSUES.md`。本轮口径：S-386（第 15 步微信入站文件修复）为计划内必需项；S-387（本地 Whisper/语音转写）为计划外、已清理（`27bb599`）；G6 的 R2 误判按手册纠正。G6 复核恢复后，第 2 轮独立复核结论为 **pass**（`docs/evidence/step-20/review-g6-round2.md`）。
+> **开工必读（2026-12-20 纠偏）**：严格按当前项目技术方案、开发手册和施工计划逐步执行；每步先过 `docs/施工计划-第二步智能体改版.md` §0 与 `AGENTS.md` 的开工硬闸门（开工卡六项）。范围只认文档，不认记忆和临场讨论；计划外只登记 `docs/ISSUES.md`。本轮口径：S-386（第 15 步微信入站文件修复）为计划内必需项；S-387（本地 Whisper/语音转写）为计划外、已清理（`27bb599`）；G6 的 R2 误判按手册纠正。G6 复核恢复后，第 2 轮独立复核结论为 **pass**（`docs/evidence/step-20/review-g6-round2.md`）。
 
 ## 当前状态
 
