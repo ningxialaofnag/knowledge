@@ -13,6 +13,8 @@ Environment=PRODUCT_PORT=8765
 Environment=KB_LEGACY_PORT=8770
 Environment=KB_GATEWAY_SOCKET=/vol2/@appdata/trim.knowledgehub/rag-stack/run/kb.sock
 Environment=KB_GATEWAY_PREFIX=/app/trim.knowledgehub
+Environment=KB_GATEWAY_TCP_HOST=192.168.1.18
+Environment=KB_GATEWAY_TCP_PORT=8765
 ExecStart=/vol2/@appdata/trim.knowledgehub/kb-next/.venv/bin/python gateway/kb_gateway.py
 Restart=always
 RestartSec=5

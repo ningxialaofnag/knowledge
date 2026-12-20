@@ -6,12 +6,19 @@
 同时补上 X-Forwarded-Prefix,让页面里的 /api/、/static/ 绝对路径能被
 用户路由的 _apply_path_prefix 改写成外部前缀,从而在子路径下正常工作。
 
+2026-12-20 用户要求局域网旧入口 http://<nas>:8765 恢复可访问。核心
+仍只监听 127.0.0.1:8765；本进程可选地在 KB_GATEWAY_TCP_HOST:KB_GATEWAY_TCP_PORT
+（生产即 NAS 局域网 IP:8765）开一个直连监听，继续按“旧站页面 + 智能写作”
+混合路由，不带 /app/... 前缀。Unix socket/飞牛入口不变。
+
 用法: python3 kb_gateway.py [socket路径] [--prefix /app/trim.knowledgehub]
 
 环境变量：
   PRODUCT_PORT       上游产品核心端口（开发 18765，生产 8765；默认 8765）
   KB_GATEWAY_SOCKET  Unix socket 路径（默认 gateway/run/kb.sock）
   KB_GATEWAY_PREFIX  外部路径前缀（默认 /app/trim.knowledgehub）
+  KB_GATEWAY_TCP_HOST 可选：额外 TCP 直连监听地址（生产设为 NAS 局域网 IP）
+  KB_GATEWAY_TCP_PORT 可选：额外 TCP 直连监听端口（生产 8765）
 
 2026-12-05（T4.1 预演）：上游端口与 socket 路径以前写死为 8765 与本机
 /vol2/... 绝对路径 —— 装到别处 socket 建不出来，换端口后桥接打到空处。
@@ -78,11 +85,14 @@ def is_agent_path(path: bytes) -> bool:
     ))
 
 
-async def handle(ureader, uwriter):
+async def handle(ureader, uwriter, prefix=None):
     try:
         head = await read_head(ureader)
         if not head:
             return
+        # Unix socket 走飞牛子路径，需要保留并补 X-Forwarded-Prefix；
+        # TCP 直连是根路径访问，不能把 /app/... 前缀带进页面。
+        active_prefix = PREFIX if prefix is None else prefix
         lines = head.split(b"\r\n")
         method, path, version = (lines[0].split(b" ") + [b"", b"", b""])[:3]
 
@@ -93,8 +103,8 @@ async def handle(ureader, uwriter):
         if b"?" in raw_path:
             raw_path, query = raw_path.split(b"?", 1)
             query = b"?" + query
-        if PREFIX and raw_path.startswith(PREFIX.encode()):
-            raw_path = raw_path[len(PREFIX):] or b"/"
+        if active_prefix and raw_path.startswith(active_prefix.encode()):
+            raw_path = raw_path[len(active_prefix):] or b"/"
             if not raw_path.startswith(b"/"):
                 raw_path = b"/" + raw_path
         path = raw_path + query
@@ -130,8 +140,8 @@ async def handle(ureader, uwriter):
             out.append(line)
         out.append(b"Host: %s:%d" % (upstream[0].encode(), upstream[1]))
         out.append(b"Connection: close")
-        if PREFIX:
-            out.append(b"X-Forwarded-Prefix: " + PREFIX.encode())
+        if active_prefix:
+            out.append(b"X-Forwarded-Prefix: " + active_prefix.encode())
         if orig_host:
             out.append(b"X-Forwarded-Host: " + orig_host)
         out.append(b"X-Forwarded-Proto: " + proto)
@@ -189,6 +199,25 @@ async def main():
     sys.stderr.write("kb-gateway listening on %s -> product=%s:%d legacy=%s prefix=%s\n"
                      % (SOCK, UPSTREAM[0], UPSTREAM[1], LEGACY_PORT or "off", PREFIX))
     sys.stderr.flush()
+    # 可选的局域网直连监听：与 Unix socket、飞牛入口并存，不新增进程/端口；
+    # 生产用 NAS 局域网 IP:8765，核心仍占 127.0.0.1:8765，因此同端口不冲突。
+    servers = [server]
+    tcp_host = (os.environ.get("KB_GATEWAY_TCP_HOST") or "").strip()
+    tcp_port = int(os.environ.get("KB_GATEWAY_TCP_PORT") or 0)
+    if tcp_host and tcp_port:
+        try:
+            tcp_server = await asyncio.start_server(
+                lambda r, w: handle(r, w, prefix=""), tcp_host, tcp_port
+            )
+        except OSError as exc:
+            sys.stderr.write("kb-gateway tcp listener failed on %s:%d: %r\n"
+                             % (tcp_host, tcp_port, exc))
+            sys.stderr.flush()
+        else:
+            servers.append(tcp_server)
+            sys.stderr.write("kb-gateway direct listening on %s:%d (no prefix)\n"
+                             % (tcp_host, tcp_port))
+            sys.stderr.flush()
     stop = asyncio.Event()
     loop = asyncio.get_event_loop()
     for sig in (signal.SIGTERM, signal.SIGINT):
@@ -196,8 +225,13 @@ async def main():
             loop.add_signal_handler(sig, stop.set)
         except NotImplementedError:
             pass
-    async with server:
+    try:
         await stop.wait()
+    finally:
+        for srv in servers:
+            srv.close()
+        for srv in servers:
+            await srv.wait_closed()
 
 
 if __name__ == "__main__":
