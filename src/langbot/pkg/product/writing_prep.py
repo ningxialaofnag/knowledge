@@ -413,8 +413,12 @@ class ProductWritingPrepService:
         rows = []
         for role in PREP_ROLE_ORDER:
             item = by_name.get(PREP_AGENT_NAMES[role]) or {}
-            if item:
-                rows.append(self._agent_meta(role, item))
+            if not item:
+                continue
+            uuid_value = str(item.get('uuid') or item.get('id') or '')
+            detailed = await self.ap.agent_service.get_agent(execution, uuid_value)
+            if detailed:
+                rows.append(self._agent_meta(role, detailed))
         return rows
 
     async def update_role(
