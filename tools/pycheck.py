@@ -22,8 +22,12 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# kb-next 是保留独立历史的随发布树交付子项目，有自己的 scripts/check.sh
+# （compileall + ruff + pytest）。它带进来的上游 LangBot 模块不按旧站的
+# pyflakes 口径维护；旧站重启门禁仍扫旧站代码，不能把子项目算成旧站回归。
 SKIP_DIRS = {'venv', '.venv', 'data', 'sources', 'logs', 'shots', '.git',
-             'backups', 'node_modules', '__pycache__', 'inbox', 'exports'}
+             'backups', 'node_modules', '__pycache__', 'inbox', 'exports',
+             'kb-next'}
 
 
 def _iter_py(paths):

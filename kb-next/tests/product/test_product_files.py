@@ -449,7 +449,7 @@ def test_resolve_root_matches_product_settings_defaults(tmp_path, monkeypatch):
     assert PRODUCTION_DATA_ROOT not in dev_root.parents and dev_root != PRODUCTION_DATA_ROOT
 
     prod_root = resolve_root(env={"KB_PROFILE": "prod"})
-    assert prod_root == Path("/vol2/@appdata/trim.knowledgehub/rag-stack/data/product")
+    assert prod_root == PRODUCTION_DATA_ROOT / "product"
 
     custom = resolve_root(env={"LANGBOT_DATA_ROOT": str(tmp_path / "x")})
     assert custom == tmp_path / "x"

@@ -45,7 +45,12 @@ if str(SRC_DIR) not in sys.path:
 
 LEGACY_MODELS = Path("/vol2/@appdata/trim.knowledgehub/rag-stack/data/config/models.json")
 LEGACY_SECRET = Path("/vol2/@appdata/trim.knowledgehub/rag-stack/data/config/.models_secret")
-TEST_KB_ROOT = Path("/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root")
+# 默认是 NAS 开发数据；打包端/其他机器做回归时可用 KB_TEST_KB_ROOT 指向
+# 自己准备的只读测试根，避免把某个开发机的绝对路径当成产品依赖。
+TEST_KB_ROOT = Path(
+    os.environ.get("KB_TEST_KB_ROOT")
+    or "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root"
+)
 OLD_MODELS = Path("/vol2/@appdata/trim.knowledgehub/rag-stack/models")
 ONNX_MODEL = OLD_MODELS / "onnx/bge-small-zh-v1.5.onnx"
 EMBED_MODEL_DIR = OLD_MODELS / "models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master"

@@ -17,6 +17,13 @@ for path in (ROOT / 'src', ROOT / 'tools'):
 
 
 async def run(base: Path) -> dict:
+    # 这个冒烟只验证 cwd 与 LANGBOT_DATA_ROOT 不同时数据仍落在指定根；
+    # 不读取知识库内容，故在临时目录建一个最小的只读测试根，避免依赖 NAS。
+    fixture_kb_root = base / "kb-fixture-root"
+    for rel in ("data", "sources"):
+        (fixture_kb_root / rel).mkdir(parents=True, exist_ok=True)
+    os.environ["KB_TEST_KB_ROOT"] = str(fixture_kb_root)
+
     from smoke_native_agent import prepare_root
 
     # prepare_root 会把 base/data 当数据根并写模板；产品实际数据根再深一层，
@@ -39,7 +46,9 @@ async def run(base: Path) -> dict:
             'config_in_data_root': (data_root / 'config.yaml').is_file(),
             'db_in_data_root': (data_root / 'langbot.db').is_file(),
             'db_not_in_old_data': not (base / 'data' / 'langbot.db').exists(),
-            'sqlite_path_is_data_root': result['sqlite_path'] == str(data_root / 'langbot.db'),
+            # macOS 的 /var 指向 /private/var；规范化后再比较路径归属。
+            'sqlite_path_is_data_root': Path(result['sqlite_path']).resolve()
+            == (data_root / 'langbot.db').resolve(),
             'instance_id_in_data_root': (data_root / 'labels' / 'instance_id.json').is_file(),
             'instance_id_not_in_old_data': not (base / 'data' / 'labels' / 'instance_id.json').exists(),
             'sensitive_words_in_data_root': (data_root / 'metadata' / 'sensitive-words.json').is_file(),
