@@ -1,6 +1,6 @@
 [project]
 name = "knowledgehub"
-version = "1.0.0-rc.1"
+version = "0.0.111"
 description = "知识中枢 · 智能体改版（kb-next）"
 readme = "README.md"
 license = "MIT"
