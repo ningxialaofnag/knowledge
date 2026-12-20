@@ -1,0 +1,22 @@
+== G6 rollback drill 2026-12-20 15:42:51 CST ==
+-- before: new active, old inactive
+active active inactive inactive inactive
+worker heartbeat before: 2026-12-20 15:42:01.470086855 +0800
+-- stop new core/gateway
+-- start old api/app/gateway
+old health after 11s: 8765=200 8766=200
+{"chunks":107716,"copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","docs":5818,"edges":163122,"index_sources":10405,"mobile":"","nodes":31612,"owner":"\u65b9\u5fd7\u5b81","r
+old socket /app/trim.knowledgehub/ after 12s: HTTP 200 (ok=1)
+{"commit":"c57e8cedfcbd9b774a84ed3fba972b2742e01aad","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2 v0.0.109","endpoints":["/api/health","/api/version","/api/about","/api/updat
+-- old units: active active active
+worker heartbeat during old: 2026-12-20 15:43:01.603467398 +0800
+-- stop old and restore new
+new healthz after 9s: 200 (ok=1); socket writing: 200 (ok=1)
+restore total: 9s; full drill: 23s
+-- final units: active active inactive inactive inactive
+{"commit":"a8a728c","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-20 15:43:20","version":"1.0.0-rc.1"}
+
+{"chunks":107716,"counts":{"completed":5818,"failed":0,"pending":0,"processing":0},"docs":5818,"edges":163122,"graph":{"edges":163122,"nodes":31612},"index_sources":10405,"kpages":6193,"nodes":31612,"ok":true,"time":"2026-12-20 15:43:23","vector":{"chunks":107716,"source_list":["0000\u9879\u76ee\u6c
+LISTEN 0      100              127.0.0.1:8765       0.0.0.0:*    users:(("python",pid=345633,fd=17))    
+worker heartbeat after: 2026-12-20 15:43:01.603467398 +0800
+== done 2026-12-20 15:43:23 CST ==

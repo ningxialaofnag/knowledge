@@ -44,10 +44,14 @@ prod profile 写入 `rag-stack/data/product`，旧 data/agent 与旧 config 只�
 - appcenter：`/usr/trim/bin/appcenter-cli status trim.knowledgehub` = `running`；desktop lifecycle 已指向新单元。
 - 产品 API：`/healthz` 200 code 0；`/api/version` 200 version 1.0.0-rc.1 profile prod；`/api/knowledge/overview` 200 docs=5818 chunks=107716；`/api/search` 200 hybrid 8 条；`/api/ask` 200 mode=llm 8 证据；UI Playwright `/writing`、`/`、设置`agent_ext` 200，page/console error 0。
 - 数据：`product_conversations=247`、`transcript=1577`；旧知识索引 `docs=5818/chunks=107716`；旧 worker 心跳持续。
-- 未完成：真实微信扫码/文本/图片/文件收发（需用户扫码）；另一台电脑经飞牛入口实测（本机只能验证 socket 200）；正式回退演练；G6 独立复核与用户最终确认。
+- 未完成：真实微信扫码/文本/图片/文件收发（需用户扫码）；另一台电脑经飞牛入口实测（本机只能验证 socket 200）；G6 独立复核与用户最终确认。正式回退演练已完成，见 `ROLLBACK.md`。
 - 手册第 20 步写的 `/api/product/version` 实际规范路由为 `/api/version`（ROUTE-MAP 第 39 行保留 `/api/version`）；已按规范路由验证并记台账。
 
 ## 6. 重启脚本验证（切换后）
 
 - `./scripts/restart_app.sh post-switch`：EXIT=0；`kb-next`/`kb-next-gw` 重新 active；`/api/about` commit 更新为 `10a32ae`，version `1.0.0-rc.1`；8765 仅 127.0.0.1 监听，8766/8767 无监听。
 - 真实微信仍待用户扫码；QR 会话仅服务端保留，不写日志/证据明文。
+
+## 7. 正式回退演练（G6 前）
+
+2026-12-20 15:42:51–15:43:23 完成：停新核心/网关 → 旧 `kb-api`/`kb-app` 11 秒恢复（8765/8766 健康）→ 旧网关 12 秒 socket 200 → 停旧恢复新核心/网关 9 秒、socket 200；总 23 秒。旧 worker 心跳 15:42:01→15:43:01 连续。最终新 `1.0.0-rc.1`、知识 5818/107716 不变。见 `ROLLBACK.md` 与 `rollback-drill.log`。
