@@ -13,6 +13,9 @@
 
 只有一样东西会跳过：远端已经同名同大小的附件（避免重复上传 67MB）。
 发行版说明取自 CHANGELOG.md 里该版本那一节。
+
+发行版只保留当前主线版本：当前版本的两个安装包都上传成功并核对大小后，
+才删除同一站点的旧发行版。Git 标签与 CHANGELOG 保留。当前版本不齐时保留旧版，不清理。
 """
 import json
 import os
@@ -58,6 +61,19 @@ def artifacts(ver):
         if os.path.exists(p):
             out.append((name, p, os.path.getsize(p)))
     return out
+
+
+def artifacts_complete(ver, files):
+    """两个平台的安装包都在，才允许把旧发行版清掉。"""
+    names = {nm for nm, _, _ in files}
+    return all(n in names for n in
+               (f"知识中枢-{ver}-macOS.dmg", f"kb-agent_{ver}_all.fpk"))
+
+
+def older_tag(tag, ver):
+    """只认标准版本标签，并且只清理严格旧于当前版本的发行版。"""
+    m = re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)", tag or "")
+    return bool(m) and tuple(map(int, m.groups())) < tuple(int(x) for x in ver.split("."))
 
 
 def curl(args, binary=False):
@@ -116,7 +132,30 @@ def do_github(ver, files):
         else:
             print(f" ✗ HTTP {code} {payload[:160]}")
             ok = False
-    return ok
+    if not ok:
+        print("  · 当前版本还有附件没传成，保留旧发行版")
+        return False
+
+    code, cur = gh_api(f"/repos/{GH_SLUG}/releases/{rel['id']}")
+    expected = {(gh_asset_name(nm, ver), size) for nm, _, size in files}
+    got = {(a.get("name"), a.get("size")) for a in (cur or {}).get("assets", [])}
+    if code != 200 or not expected <= got:
+        print(f"  · 当前版本附件核对未通过（缺 {sorted(expected - got)}），保留旧发行版")
+        return False
+
+    code, rels = gh_api(f"/repos/{GH_SLUG}/releases?per_page=100")
+    if code != 200 or not isinstance(rels, list):
+        print(f"  · 读取发行版清单失败 HTTP {code}，当前版本完整，旧发行版未清理")
+        return False
+    old = [r for r in rels if r.get("id") != rel["id"] and older_tag(r.get("tag_name"), ver)]
+    for r in old:
+        code, _ = gh_api(f"/repos/{GH_SLUG}/releases/{r['id']}", "DELETE")
+        if code not in (200, 204):
+            print(f"  · 清理旧发行版 {r.get('tag_name')} 失败 HTTP {code}")
+            return False
+        print(f"    - 已清理旧发行版 {r.get('tag_name')}（id={r['id']}）")
+    print(f"  GitHub 保留当前版本 v{ver}，清理旧发行版 {len(old)} 个")
+    return True
 
 
 # ---------------- Gitee ----------------
@@ -167,7 +206,40 @@ def do_gitee(ver, files):
         else:
             print(f" ✗ {str(res)[:160]}")
             ok = False
-    return ok
+    if not ok:
+        print("  · 当前版本还有附件没传成，保留旧发行版")
+        return False
+
+    rc, out = curl([f"{base}/releases/{rel['id']}/attach_files?access_token={tok}&per_page=100"])
+    try:
+        rows = json.loads(out)
+    except json.JSONDecodeError:
+        rows = None
+    expected = {(nm, size) for nm, _, size in files}
+    got = {(a.get("name"), a.get("size")) for a in rows or []} if isinstance(rows, list) else set()
+    if not isinstance(rows, list) or not expected <= got:
+        print(f"  · 当前版本附件核对未通过（缺 {sorted(expected - got)}），保留旧发行版")
+        return False
+
+    rc, out = curl([f"{base}/releases?access_token={tok}&per_page=100"])
+    try:
+        rels = json.loads(out)
+    except json.JSONDecodeError:
+        rels = None
+    if not isinstance(rels, list):
+        print("  · 读取发行版清单失败，当前版本完整，旧发行版未清理")
+        return False
+    old = [r for r in rels if r.get("id") != rel["id"] and older_tag(r.get("tag_name"), ver)]
+    for r in old:
+        rc, out = curl(["-X", "DELETE", "-w", "\n%{http_code}",
+                        f"{base}/releases/{r['id']}?access_token={tok}"])
+        _, _, code = out.rpartition("\n")
+        if rc != 0 or code not in ("200", "204"):
+            print(f"  · 清理旧发行版 {r.get('tag_name')} 失败 HTTP {code or '?'}")
+            return False
+        print(f"    - 已清理旧发行版 {r.get('tag_name')}（id={r['id']}）")
+    print(f"  Gitee 保留当前版本 v{ver}，清理旧发行版 {len(old)} 个")
+    return True
 
 
 def check_docs(ver):
@@ -189,7 +261,7 @@ def check_docs(ver):
         if not os.path.exists(p):
             continue
         text = open(p, encoding="utf-8").read()
-        # 下载页里「历史版本」表由 kb_download_page.py 生成，旧版本号是数据不是笔误，跳过
+        # 下载页里自动生成的当前版本表由 kb_download_page.py 负责，跳过自动区再查写死的旧版本号
         text = re.sub(r"<!-- AUTO:BEGIN.*?<!-- AUTO:END -->", "", text, flags=re.S)
         for pat, why in pats:
             for v in sorted(set(pat.findall(text))):
@@ -221,6 +293,8 @@ def main():
     files = artifacts(ver)
     if not files:
         sys.exit(f"dist/ 里没有 {ver} 的安装包，先打包")
+    if not artifacts_complete(ver, files):
+        sys.exit(f"dist/ 里 {ver} 的 fpk / DMG 不齐，不上传，也不清理旧发行版")
     print(f"发布 {ver}：{len(files)} 个包")
     results = {}
     if site in ("both", "github"):

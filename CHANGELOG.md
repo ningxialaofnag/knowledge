@@ -13,6 +13,8 @@
   Linux（Docker / install.sh）、Windows（规划中），并给出实测的 CPU/内存/磁盘要求。
 - 新增 [docs/faq.md](docs/faq.md)：按症状查的常见问题（搜不到、Office 进不来、OCR 排队、
   模型连不上、端口占用、内存涨、知识页没生成、备份升级、怎么彻底删）。
+- 发版改为只保留当前主线版本：两个站的当前版本 fpk / DMG 都上传并核对大小后，自动清理旧发行版；
+  下载页只展示最新版。Git 标签、源码提交和 CHANGELOG 仍保留为历史。
 
 计划中，没定日期：
 
@@ -30,6 +32,11 @@
 - 写作页“管理模型”和 `/?page=settings#agent_model` 深链均落到同一“模型”分节。
 - 验证（NAS 混合入口，含 kb-next）：kb-next check 747+57；旧站 settings_check 5 档全 ok；旧站 audit settings FAIL:0；六节 iframe 6/6 且 console 0 error；旧对话记录与 DSH 数据未动。
 - **独立安装版边界（2026-12-21 发布补记）**：按用户确认，先把当前 `rag-stack` 0.0.110 原样冻结为公开版本，完整新智能体（独立仓库 `kb-next`）留待下一版本。公共 fpk / DMG 只含本仓库，不含 `kb-next`；因此独立安装后六节“智能写作”设置没有 `/agent-settings` 后端、会返回 404。隔离实例复验：`tools/pycheck.py` → OK 616 个文件；`tools/ui/settings_check.py` → FAIL 5（五个宽度均报这组 404）。这是本快照的已知边界，不写成全部验收通过。
+
+### 安装包
+
+- `kb-agent_0.0.110_all.fpk`（81,733,452 字节）SHA-256：`d096491a6e5178bd2754344ccdef9a4f5710d322dc12367eb20be784d65b71bc`
+- `知识中枢-0.0.110-macOS.dmg`（34,264,646 字节）SHA-256：`125713bcf833b9c553308f1492244a165337047cf2d4b761f56520f8144375f8`
 
 ## [0.0.109] - 2026-12-19
 
