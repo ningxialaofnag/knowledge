@@ -17,6 +17,8 @@ import logging
 import mimetypes
 import os
 import re
+import secrets
+import time
 import typing
 
 import aiohttp
@@ -88,6 +90,33 @@ def _sanitize_error_text(text: str) -> str:
 
 def _safe_error_summary(exc: BaseException) -> str:
     return f'{type(exc).__name__}: {_sanitize_error_text(str(exc))}'
+
+
+
+def _save_inbox_file(file_name: str, data: bytes) -> str:
+    """Mirror the old bridge: keep inbound images/files in the readable IM inbox.
+
+    ``doc_read`` allows this directory and resolves names by suffix, so the Agent
+    can open a WeChat Word/PDF attachment by the name shown in the message.
+    Tests and dev runs without ``KB_AGENT_IM_INBOX`` keep the previous
+    in-memory-only behaviour.
+    """
+    inbox = os.environ.get('KB_AGENT_IM_INBOX', '').strip()
+    if not inbox:
+        return ''
+    safe = os.path.basename(str(file_name or 'file.bin')).replace('\\', '_')
+    safe = re.sub(r'[\\/:*?"<>|\x00-\x1f]', '_', safe).strip('. ') or 'file.bin'
+    stored = f'{int(time.time() * 1000)}-{secrets.token_hex(3)}-{safe[:120]}'
+    try:
+        os.makedirs(inbox, mode=0o700, exist_ok=True)
+        path = os.path.join(inbox, stored)
+        with open(path, 'xb') as handle:
+            handle.write(data)
+        os.chmod(path, 0o600)
+        return path
+    except Exception as exc:  # noqa: BLE001 - inbox retention must not break inbound handling
+        logger.warning('Failed to save inbound attachment to inbox: %s', _safe_error_summary(exc))
+        return ''
 
 
 def _parse_item_size(raw: typing.Any) -> int:
@@ -1030,6 +1059,8 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
                         logger.warning('Downloaded image media exceeds the 10MB limit')
                         continue
                     image_item._downloaded_bytes = img_bytes
+                    image_ext = _detect_image_mime(img_bytes).split('/')[-1]
+                    _save_inbox_file(f'image.{image_ext}', img_bytes)
 
                 elif item.type == MessageItem.VOICE and item.voice_item and item.voice_item.media:
                     if item.voice_item.media.encrypt_query_param and item.voice_item.media.aes_key:
@@ -1071,6 +1102,7 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
                         logger.warning(f'Downloaded file media exceeds the 10MB limit (file={file_name})')
                         continue
                     file_item._downloaded_bytes = file_bytes
+                    _save_inbox_file(file_name or 'file.bin', file_bytes)
 
                 # TODO: enable after full testing
                 # elif item.type == MessageItem.VIDEO and item.video_item and item.video_item.media:

@@ -44,6 +44,11 @@ KB_AGENT_HOME = _env("KB_AGENT_HOME", "RAG_AGENT_HOME",
 # 旧口径 KB_DATA_ROOT/agent_materials，保证旧调用与回归测试兼容。
 KB_MATERIALS_DIR = _env("KB_MATERIALS_DIR", default=os.path.join(KB_DATA_ROOT, "agent_materials"))
 
+# IM 通道收到的图片/文件落盘目录（与旧通道行为一致，doc_read 可读）。
+AGENT_IM_INBOX = _env("KB_AGENT_IM_INBOX", "RAG_AGENT_IM_INBOX", default="")
+# Agent 会话附件目录（兼容旧 doc_read 允许根；新版未使用时可为空）。
+AGENT_ATTACH_DIR = _env("KB_AGENT_ATTACH_DIR", "RAG_AGENT_ATTACH_DIR", default="")
+
 KB_MODEL_PATH = _env(
     "KB_MODEL_PATH", "RAG_MODEL_PATH",
     default=os.path.join(

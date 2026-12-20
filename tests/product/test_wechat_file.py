@@ -705,3 +705,22 @@ def test_secret_redaction_handles_json_and_query():
     assert 'abc123' not in _redact_secrets('{"bot_token": "abc123"}')
     assert 'abc123' not in _redact_secrets('token=abc123&x=1')
     assert 'abc123' not in _sanitize_error_text('{"bot_token": "abc123"}')
+
+
+async def test_file_inbound_is_saved_to_readable_inbox(tmp_path, monkeypatch):
+    monkeypatch.setenv('KB_AGENT_IM_INBOX', str(tmp_path))
+    file_bytes = b'inbox readable word product'
+    fake = FakeClient(downloads=[file_bytes])
+    adapter, _ = make_adapter(client=fake)
+    item = MessageItem(
+        type=MessageItem.FILE,
+        file_item=FileItem(media=make_media(), file_name='整改手册.docx', len=str(len(file_bytes))),
+    )
+    msg = make_message(item)
+
+    await adapter._download_media_items(msg)
+
+    saved = list(tmp_path.iterdir())
+    assert len(saved) == 1
+    assert saved[0].name.endswith('-整改手册.docx')
+    assert saved[0].read_bytes() == file_bytes

@@ -6,16 +6,17 @@ import asyncio
 import base64
 import io
 import json
+import os
 import re
 
 from ..i18n import t
-from .artifacts import ArtifactError, MAX_ARTIFACT_BYTES
-
+from .artifacts import MAX_ARTIFACT_BYTES, ArtifactError
 
 MAX_TEXT_CHARS = 16384
 MAX_PDF_PAGES = 10
 MAX_PDF_EXTRACTED_CHARS = 1024 * 1024
 MAX_PDF_STREAM_BYTES = 2 * 1024 * 1024
+MAX_OFFICE_EXTRACTED_CHARS = 1024 * 1024
 
 
 def _unsupported(message: str):
@@ -42,6 +43,86 @@ def _slice(text: str, offset: int, max_chars: int) -> dict:
         'text': text[offset:end],
     }
 
+
+
+def _read_docx(content: bytes) -> str:
+    from docx import Document
+
+    doc = Document(io.BytesIO(content))
+    parts: list[str] = []
+    for para in doc.paragraphs:
+        text = (para.text or '').strip()
+        if not text:
+            continue
+        style = (para.style.name or '') if para.style else ''
+        if style.lower().startswith('heading'):
+            level = ''.join(ch for ch in style if ch.isdigit()) or '1'
+            parts.append('#' * min(int(level), 6) + ' ' + text)
+        else:
+            parts.append(text)
+    for index, table in enumerate(doc.tables, 1):
+        rows = []
+        for row in table.rows:
+            cells = [(cell.text or '').strip().replace('\n', ' ') for cell in row.cells]
+            if any(cells):
+                rows.append(' | '.join(cells))
+        if rows:
+            parts.append(f'[表 {index}]\n' + '\n'.join(rows))
+    return '\n\n'.join(parts)
+
+
+def _read_pptx(content: bytes) -> str:
+    from pptx import Presentation
+
+    prs = Presentation(io.BytesIO(content))
+    parts = []
+    for index, slide in enumerate(prs.slides, 1):
+        texts = []
+        for shape in slide.shapes:
+            if getattr(shape, 'has_text_frame', False):
+                text = (shape.text_frame.text or '').strip()
+                if text:
+                    texts.append(text)
+        if texts:
+            parts.append(f'--- 第 {index} 页幻灯片 ---\n' + '\n'.join(texts))
+    return '\n\n'.join(parts)
+
+
+def _read_xlsx(content: bytes) -> str:
+    import openpyxl
+
+    wb = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+    parts = []
+    try:
+        for ws in wb.worksheets:
+            rows = []
+            for row in ws.iter_rows(values_only=True):
+                cells = ['' if value is None else str(value) for value in row]
+                if any(cell.strip() for cell in cells):
+                    rows.append(' | '.join(cells))
+                if sum(len(item) for item in rows) > MAX_OFFICE_EXTRACTED_CHARS:
+                    rows.append('…（后续内容已省略）')
+                    break
+            if rows:
+                parts.append(f'--- 工作表：{ws.title} ---\n' + '\n'.join(rows))
+            if sum(len(item) for item in parts) > MAX_OFFICE_EXTRACTED_CHARS:
+                break
+    finally:
+        wb.close()
+    return '\n\n'.join(parts)
+
+
+def _office_kind(metadata: dict) -> str:
+    name = str(metadata.get('name') or '').lower()
+    ext = os.path.splitext(name)[1]
+    mime = str(metadata.get('mime_type') or '').lower()
+    if ext == '.docx' or 'wordprocessingml' in mime:
+        return 'docx'
+    if ext == '.pptx' or 'presentationml' in mime:
+        return 'pptx'
+    if ext == '.xlsx' or 'spreadsheetml' in mime:
+        return 'xlsx'
+    return ''
 
 def _parse_pdf(content: bytes, page_start: int, page_end: int | None, *, extract_text: bool) -> tuple[str, dict]:
     from pypdf import PdfReader, apply_configuration
@@ -101,7 +182,8 @@ def _parse_pdf(content: bytes, page_start: int, page_end: int | None, *, extract
             'next_page': last_page + 1 if last_page < page_count else None,
             'text_only': True,
             'notice': t(
-                'PDF text extraction excludes images and page layout. Use native mode with a supported model for visual content.'
+                'PDF text extraction excludes images and page layout. '
+                'Use native mode with a supported model for visual content.'
             ),
         }
 
@@ -172,6 +254,35 @@ async def read_artifact_content(
                 'image_base64': f'data:{image_mime};base64,' + base64.b64encode(content).decode('ascii'),
             }
         ]
+    office = _office_kind(metadata)
+    if office and mode != 'native':
+        try:
+            if office == 'docx':
+                text = await asyncio.to_thread(_read_docx, content)
+            elif office == 'pptx':
+                text = await asyncio.to_thread(_read_pptx, content)
+            else:
+                text = await asyncio.to_thread(_read_xlsx, content)
+        except Exception as exc:
+            raise ArtifactError(
+                'artifact_office_unreadable',
+                f'Office 文件解析失败：{type(exc).__name__}',
+                422,
+            ) from exc
+        if len(text) > MAX_OFFICE_EXTRACTED_CHARS:
+            text = text[:MAX_OFFICE_EXTRACTED_CHARS]
+        return _text_result(metadata, 'text', **_slice(text, offset, max_chars))
+    if office and mode == 'native':
+        # Office 文档没有通用的模型原生输入格式，按文本读取。
+        if office == 'docx':
+            text = await asyncio.to_thread(_read_docx, content)
+        elif office == 'pptx':
+            text = await asyncio.to_thread(_read_pptx, content)
+        else:
+            text = await asyncio.to_thread(_read_xlsx, content)
+        if len(text) > MAX_OFFICE_EXTRACTED_CHARS:
+            text = text[:MAX_OFFICE_EXTRACTED_CHARS]
+        return _text_result(metadata, 'text', **_slice(text, offset, max_chars))
     if is_pdf or mime_type == 'application/pdf':
         if not is_pdf:
             raise ArtifactError(
