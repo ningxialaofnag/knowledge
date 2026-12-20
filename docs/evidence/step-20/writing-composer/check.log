@@ -58,7 +58,7 @@ tests/native_agent/test_host_api.py::test_run_get_state_and_steering_claim_ack
     now = datetime.utcnow()
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-753 passed, 11 warnings in 65.30s (0:01:05)
+753 passed, 11 warnings in 63.85s (0:01:03)
 .........................................................                [100%]
 =============================== warnings summary ===============================
 tests/kb_core/test_retrieval_qa.py::test_meta_answer_counts_files_without_retrieval
@@ -72,5 +72,5 @@ tests/kb_core/test_retrieval_qa.py::test_meta_answer_counts_files_without_retrie
     self._context.run(self._callback, *self._args)
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-57 passed, 4 warnings in 4.66s
+57 passed, 4 warnings in 6.00s
 EXIT=0

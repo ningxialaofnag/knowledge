@@ -114,7 +114,7 @@
         "skillAfterMat": true,
         "modelVisible": true,
         "skillVisible": true,
-        "selectDisabled": true,
+        "selectDisabled": false,
         "overflow": 0
       },
       "skillOptions": 13,
@@ -291,7 +291,7 @@
         "skillAfterMat": true,
         "modelVisible": true,
         "skillVisible": true,
-        "selectDisabled": true,
+        "selectDisabled": false,
         "overflow": 0
       },
       "skillOptions": 13,
@@ -350,7 +350,7 @@
         "skillAfterMat": true,
         "modelVisible": true,
         "skillVisible": true,
-        "selectDisabled": true,
+        "selectDisabled": false,
         "overflow": 0
       },
       "skillOptions": 13,
@@ -365,41 +365,41 @@
       "initial": {
         "bar": {
           "left": 33,
-          "top": 781,
+          "top": 765,
           "right": 361,
-          "bottom": 825,
+          "bottom": 809,
           "width": 328,
           "height": 44
         },
         "model": {
           "left": 233,
-          "top": 781,
+          "top": 765,
           "right": 310,
-          "bottom": 825,
+          "bottom": 809,
           "width": 77,
           "height": 44
         },
         "send": {
           "left": 317,
-          "top": 781,
+          "top": 765,
           "right": 361,
-          "bottom": 825,
+          "bottom": 809,
           "width": 44,
           "height": 44
         },
         "mat": {
           "left": 84,
-          "top": 781,
+          "top": 765,
           "right": 146,
-          "bottom": 825,
+          "bottom": 809,
           "width": 62,
           "height": 44
         },
         "skill": {
           "left": 153,
-          "top": 781,
+          "top": 765,
           "right": 215,
-          "bottom": 825,
+          "bottom": 809,
           "width": 62,
           "height": 44
         },
@@ -409,7 +409,7 @@
         "skillAfterMat": true,
         "modelVisible": true,
         "skillVisible": true,
-        "selectDisabled": true,
+        "selectDisabled": false,
         "overflow": 0
       },
       "skillOptions": 13,

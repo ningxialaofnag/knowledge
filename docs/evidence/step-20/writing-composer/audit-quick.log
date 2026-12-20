@@ -58,5 +58,5 @@
 1440x900 settings-agent_ext: PASS
 1440x900 settings-agent_policy: PASS
 1440x900 unavailable: PASS
-audit.json written: /tmp/kb-audit-dev/audit.json
+audit.json written: /tmp/kb-audit-dev3/audit.json
 == FAIL: 0 ==
