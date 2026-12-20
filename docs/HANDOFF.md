@@ -8,7 +8,7 @@
 
 - **用户指令**：先把 0.0.110 的发布完整性问题解决，确保 Git、软件与系统完整，之后再继续智能写作第二轮优化。当前第二轮已暂停，见 `docs/施工计划-智能写作第二轮完善.md`。
 - **问题**：旧站 `0.0.110` 的系统设置六节指向 `/agent-settings?embed=1&only=agent`，该路由只在 `kb-next`；旧 FPK/macOS 打包脚本只打旧仓，单独安装后六个设置节 404，新智能体缺失。生产 NAS 正常只是因为旧站、旧 API、新智能体、网关四个服务拼在一起。
-- **修复提交与主线**：先在 `fix/release-integrity` 完成，2026-12-21 03:17 快进合入本地 `master`，tag `handoff-lead-20261221-0317`（当前指针 `5f3fa8a`）；旧分支保留。关键提交：`fd5e6bc`（计划/开工卡）、`c89dd12`（`git subtree` 把 kb-next 全历史导入 `rag-stack/kb-next/`，不重写任一仓历史）、`0684d43`（去掉新智能体 NAS 路径硬编码）、`829100d`（FPK 安装/启动四组件）、`0d80e09`（自动快照收录 mac 侧 env/AppShell/kbctl）、`dd1f3dd`（macOS 安装器/四进程/完整性门禁）、`85c355b`（隔离启动验收）。计划与证据：`docs/发版完整性修复计划.md`、`docs/evidence/release-integrity/`。
+- **修复提交与主线**：先在 `fix/release-integrity` 完成，2026-12-21 03:17 快进合入本地 `master`；本交接点 tag `handoff-lead-20261221-0320`；旧分支保留。关键提交：`fd5e6bc`（计划/开工卡）、`c89dd12`（`git subtree` 把 kb-next 全历史导入 `rag-stack/kb-next/`，不重写任一仓历史）、`0684d43`（去掉新智能体 NAS 路径硬编码）、`829100d`（FPK 安装/启动四组件）、`0d80e09`（自动快照收录 mac 侧 env/AppShell/kbctl）、`dd1f3dd`（macOS 安装器/四进程/完整性门禁）、`85c355b`（隔离启动验收）。计划与证据：`docs/发版完整性修复计划.md`、`docs/evidence/release-integrity/`。
 - **已做**：发布源合并、旧站/新智能体/网关统一启动、端口/数据根统一、旧 Node 通道停用、完整性检查脚本 `deploy/check_release_integrity.sh`；新智能体设置/文件服务定向测试 **29 passed**；隔离四组件启动验收：旧 API、旧站、新智能体、网关全部就绪，`/`、`/agent-settings`、`/writing`、`/api/chat/models` 等 **200**，停止后四端口释放。
 - **未做（不能写成发版通过）**：干净环境重新安装两套依赖（当前会话网络受限，PyPI 拉取失败）；FPK 与 macOS 重新出包/安装/真实写入验证（macOS 二进制需在 Mac 端编译）；正式版本号统一与用户最终验收。当前生产仍跑原路径，`0.0.110` 未推 Gitee/GitHub，未打新包。
 - **交接**：`kb-next/` 同仓子树是新的发布源；独立 `kb-next` 仓库暂停作为第二发布源。打包端需从本发布树重打，先用 `deploy/check_release_integrity.sh` 门禁，再在干净环境验证首页、旧站设置六节、`/writing`、产物下载和启停；验证通过前不得推送或出正式包。
