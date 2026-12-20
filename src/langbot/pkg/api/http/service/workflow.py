@@ -23,7 +23,6 @@ from ....execution_trace.execution import ingress as execution_ingress
 from ....execution_trace.execution import record as record_execution
 from ....execution_trace.trace import stage_scope
 from ....i18n.workspace import get_workspace_language
-from ....product.voice import merge_voice_transcript
 from ....storage.media import MediaCache
 from ....workflow import access
 from ....workflow.flow import blocking_issue, execute_flow
@@ -917,16 +916,6 @@ class WorkflowService:
             )
             if not str(message.get('text') or '').strip():
                 message['text'] = _message_chain_fallback_text(chain) or message['text']
-            voice = getattr(self.ap, 'product_voice', None)
-            if voice is not None and any(part.get('type') == 'Voice' for part in chain):
-                try:
-                    transcript = await voice.transcribe_chain(chain)
-                except Exception as exc:  # noqa: BLE001 - 转写失败不应丢弃语音消息
-                    transcript = ''
-                    if getattr(self.ap, 'logger', None) is not None:
-                        self.ap.logger.warning('Voice transcription skipped: %s', type(exc).__name__)
-                if transcript:
-                    message['text'] = merge_voice_transcript(str(message.get('text') or ''), transcript)
         model = persistence_workflow.WorkflowExecution
         db = self.ap.persistence_mgr.execute_async
         await db(

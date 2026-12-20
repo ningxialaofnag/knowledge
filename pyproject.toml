@@ -55,8 +55,6 @@ dependencies = [
     # 对齐上游 LangBot 4.12.3：真实 make_app() boot 所需
     "litellm>=1.108.3",
     "markdown>=3.6",
-    "faster-whisper==1.2.1",
-    "pilk==0.2.4",
 ]
 
 [project.scripts]

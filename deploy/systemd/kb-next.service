@@ -24,6 +24,7 @@ Environment=PRODUCT_PORT=8765
 Environment=PLUGIN__ENABLE=true
 Environment=SYSTEM__ENABLE_ACCESS_CONTROL=false
 Environment=BOX__ENABLED=false
+Environment=KB_AGENT_IM_INBOX=/vol2/@appdata/trim.knowledgehub/rag-stack/data/product/im_inbox
 ExecStart=/vol2/@appdata/trim.knowledgehub/kb-next/.venv/bin/python main.py --host 127.0.0.1 --port 8765 --profile prod
 Restart=always
 RestartSec=5

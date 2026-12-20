@@ -352,12 +352,9 @@ class BuildAppStage(stage.BootingStage):
 
         from ...product.conversations import ProductConversationStore
         from ...product.router import ProductRouter
-        from ...product.voice import ProductVoiceService
         from ...product.webchat import ProductWebChatService
 
         ap.product_router = ProductRouter()
-        ap.product_voice = ProductVoiceService(ap)
-        await ap.product_voice.warmup()
         ap.product_conversations = ProductConversationStore(ap)
         ap.product_web_chat = ProductWebChatService(
             ap,
