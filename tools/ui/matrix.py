@@ -45,6 +45,9 @@ PAGES = [
     ('settings-agent_model', '/?page=settings#agent_model'),
     ('settings-agent_chat', '/?page=settings#agent_chat'),
     ('settings-agent_channels', '/?page=settings#agent_channels'),
+    ('settings-agent_flow', '/?page=settings#agent_flow'),
+    ('settings-agent_ext', '/?page=settings#agent_ext'),
+    ('settings-agent_policy', '/?page=settings#agent_policy'),
     ('unavailable', '/?page=extlib'),
 ]
 

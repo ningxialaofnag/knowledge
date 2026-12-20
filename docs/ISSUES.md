@@ -288,3 +288,13 @@
 | S-338（复核2 low） | 第 2 轮复核 pass 后余 4 项 low：agent.html 死 CSS/data-path/旧注释；`settings-dirsync` 未进自动 UI 巡检；异常文本回显；README/HANDOFF 未补 review-2 索引。 | 首轮清理只删了 DOM/JS，未清配属样式；UI 清单未加新增设置节；本地单用户口径。 | 清理死 CSS/data-path/旧注释；两套 UI 脚本加入 `settings-dirsync`（13→14 页，70 项）；回显项按 S-336 记录为本地可接受；README/HANDOFF 补 `review-2.md` 与 pass 结论。 | 已修；check 715+54 EXIT=0，UI matrix/audit 各 70 项 FAIL:0；第 2 轮独立复核 **pass**（0 blocker/0 high/0 medium/4 low）。 |
 
 **第 16 步复核结论（2026-12-20）：** 首轮 needs_revision → 修复后第 2 轮 **pass**（0 blocker/0 high/0 medium/4 low，见 `docs/evidence/step-16/review-2.md`）。最终验证：定向 36 passed；`smoke_step16.py` 44/44；`./scripts/check.sh` EXIT=0 = 715 passed + 54 passed；UI matrix 70 项、UI audit 70 页均 FAIL:0；真实网关 `/app/trim.knowledgehub` 下 `/writing`、`/api/chat/session`、`universe.js` 均无双重前缀。低风险残余见 S-338。
+
+## 第 17 步（设置六节，17A/17B）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-339（17A） | 系统设置只有知识六节，模型/对话助手/渠道没有固定表单入口；旧 `/admin` 不挂。 | 第 13/15 步只有服务/API，没有设置页框架。 | 新增智能体分组与模型/对话助手/渠道三节；复用模型/渠道 API，新增 chat-agent 读写/测试；`settings-agent.js` 固定表单。 | 已施工；smoke 19/19、浏览器交互通过；见 `docs/evidence/step-17a/`。 |
+| S-340（17A） | 对话助手没有产品级读写/测试接口；设置写操作无审计。 | 默认 chat Agent 只在运行时创建，写入路径未暴露。 | `chat_agent_api.py` 固定内置 chat Agent，支持提示词/模型/工具/轮数/超时/上下文；`settings/audit.py` 记录只含字段名的 local-service 审计；模型/渠道/policy 写接入。 | 已施工；smoke 与定向回归通过。 |
+| S-341（17A） | 非 reasoning 模型选择非默认思考档位会被模型服务拒绝。 | 设置表单未按能力限制思考档位。 | 模型列表仅在 `abilities` 含 `reasoning` 时显示档位；新增模型可勾选“思考”能力。 | 已修；UI 冒烟通过。 |
+| S-342（17B） | 流程与角色/权限与出站/插件与 Skill 三节缺失；写作角色与运行记录无可视入口。 | 第 8/12B 步只交付服务，设置页未接固定骨架、recent case、policy。 | 新增 workflow/extensions API 与三节；角色提示词/模型/工具/超时、统一模型、审改轮次、运行超时、权限/白名单/群聊开关；运行记录展示失败阶段/交付物。 | 已施工；smoke 28/28、5 角色可读写、UI 100 项×2 FAIL:0。 |
+| S-343（17B 边界） | 扩展节目前只能看已装 Skill/插件，不能安装/启停/挂接角色。 | 真实扩展安装属于第 18 步扩展中心；未在设置页放第二套安装器。 | 设置页明示“安装/升级/启停与角色挂接在扩展中心（第18步）”，只读列已装清单；坏包/许可/兼容验收在第18步。 | 暂缓到第 18 步（已明示，不假称完成）。 |

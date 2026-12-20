@@ -143,6 +143,54 @@ async def run(args, say):
         )
         checks['chat_agent_bad_iterations_rejected'] = response.status_code == 400
 
+        response, payload, _ = await _json(client, '/api/product/settings/workflow')
+        flow = payload or {}
+        checks['workflow_200'] = response.status_code == 200 and (flow.get('ok') is True)
+        checks['workflow_five_roles'] = len(flow.get('roles') or []) == 5
+        checks['workflow_locked'] = bool((flow.get('workflow') or {}).get('locked'))
+        draft = next((row for row in (flow.get('roles') or []) if row.get('role') == 'draft'), {})
+        original_prompt = str(draft.get('instructions') or '')
+        response, payload, _ = await _json(
+            client,
+            '/api/product/settings/workflow',
+            method='PUT',
+            json={'role': 'draft', 'instructions': original_prompt + '\n[smoke]'},
+        )
+        saved = next(
+            (row for row in ((payload or {}).get('roles') or []) if row.get('role') == 'draft'),
+            {},
+        )
+        checks['workflow_role_saved'] = (
+            response.status_code == 200
+            and '[smoke]' in str(saved.get('instructions') or '')
+        )
+        response, payload, _ = await _json(
+            client,
+            '/api/product/settings/workflow',
+            method='PUT',
+            json={'role': 'draft', 'instructions': original_prompt},
+        )
+        checks['workflow_role_restored'] = response.status_code == 200
+
+        response, payload, _ = await _json(
+            client,
+            '/api/product/settings/policy',
+            method='PUT',
+            json={'values': {'max_audit_rounds': 1, 'run_timeout_seconds': 1234}},
+        )
+        policy_values = (payload or {}).get('values') or {}
+        checks['workflow_policy_saved'] = (
+            response.status_code == 200
+            and policy_values.get('max_audit_rounds') == 1
+            and policy_values.get('run_timeout_seconds') == 1234
+        )
+
+        response, payload, _ = await _json(client, '/api/product/settings/extensions')
+        skills = (payload or {}).get('skills') or []
+        checks['extensions_200'] = response.status_code == 200 and (payload or {}).get('ok') is True
+        checks['extensions_skills'] = len(skills) >= 12
+        checks['extensions_skill_no_body'] = bool(skills) and all('body' not in row for row in skills)
+
         response, payload, _ = await _json(client, '/api/product/settings/channels')
         checks['channels_200'] = response.status_code == 200 and (payload or {}).get('ok') is True
         response, payload, _ = await _json(client, '/api/product/settings/channels/inbound')

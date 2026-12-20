@@ -384,7 +384,9 @@ class BuildAppStage(stage.BootingStage):
         from ...product.settings.api import register_routes as register_product_settings_routes
         from ...product.settings.chat_agent_api import register_routes as register_product_chat_agent_routes
         from ...product.settings.channels_api import register_routes as register_product_channel_routes
+        from ...product.settings.extensions_api import register_routes as register_product_extension_routes
         from ...product.settings.models_api import register_routes as register_product_model_routes
+        from ...product.settings.workflow_api import register_routes as register_product_workflow_routes
         from ...product.settings.store import ProductSettingsStore
         from ...product.channels import ProductChannelService
 
@@ -392,6 +394,8 @@ class BuildAppStage(stage.BootingStage):
         register_product_settings_routes(http_ctrl.quart_app, ap)
         register_product_model_routes(http_ctrl.quart_app, ap)
         register_product_chat_agent_routes(http_ctrl.quart_app, ap)
+        register_product_workflow_routes(http_ctrl.quart_app, ap)
+        register_product_extension_routes(http_ctrl.quart_app, ap)
         ap.product_channels = ProductChannelService(ap)
         register_product_channel_routes(http_ctrl.quart_app, ap)
         lap('product_settings')

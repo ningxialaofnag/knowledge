@@ -411,6 +411,9 @@
             <button type="button" data-set="agent_model" onclick="setSettingsTab('agent_model')">模型</button>
             <button type="button" data-set="agent_chat" onclick="setSettingsTab('agent_chat')">对话助手</button>
             <button type="button" data-set="agent_channels" onclick="setSettingsTab('agent_channels')">渠道</button>
+            <button type="button" data-set="agent_flow" onclick="setSettingsTab('agent_flow')">流程与角色</button>
+            <button type="button" data-set="agent_ext" onclick="setSettingsTab('agent_ext')">插件与 Skill</button>
+            <button type="button" data-set="agent_policy" onclick="setSettingsTab('agent_policy')">权限与出站</button>
             <button type="button" data-set="about" onclick="setSettingsTab('about')">关于与版权</button>
           </div>
 
@@ -486,7 +489,7 @@
                 <summary>添加模型</summary>
                 <div class="set-row"><div class="set-label"><b>Provider</b><small>先添加 Provider</small></div><div class="set-control"><select id="agentModelProvider"></select></div></div>
                 <div class="set-row"><div class="set-label"><b>模型名称</b><small>provider 里的模型 ID</small></div><div class="set-control"><input id="agentModelName" type="text" placeholder="deepseek-chat"></div></div>
-                <div class="set-row"><div class="set-label"><b>能力</b><small>函数调用用于工具/知识检索</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentModelFunc" checked> 函数调用</label> <label class="check" style="margin-left:12px"><input type="checkbox" id="agentModelVision"> 视觉</label></div></div>
+                <div class="set-row"><div class="set-label"><b>能力</b><small>函数调用用于工具/知识检索</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentModelFunc" checked> 函数调用</label> <label class="check" style="margin-left:12px"><input type="checkbox" id="agentModelVision"> 视觉</label> <label class="check" style="margin-left:12px"><input type="checkbox" id="agentModelReasoningAbility"> 思考</label></div></div>
                 <div class="set-row"><div class="set-label"><b>思考档位</b><small>按模型能力选择</small></div><div class="set-control"><select id="agentModelReasoning"><option value="provider_default">provider 默认</option><option value="disabled">关闭</option><option value="low">低</option><option value="medium">中</option><option value="high">高</option></select></div></div>
                 <div class="set-actions"><button type="button" class="btn primary" onclick="agentSaveModel()">保存模型</button><span class="state" id="agentModelState"></span></div>
               </details>
@@ -547,6 +550,45 @@
             </div>
           </div>
 
+          <div class="set-panel" data-set="agent_flow">
+            <div class="card set-card">
+              <div class="agent-note">固定五步写作流程：起草 → 初审 → 详审 → 终审 → 修订（最多两轮）。只改角色提示词/模型/工具/超时，不增删节点、不改顺序与分支。</div>
+              <div id="agentFlowRoles"><div class="loading">读取写作角色…</div></div>
+              <div class="set-row"><div class="set-label"><b>统一写作模型</b><small>一次性把五个角色设为同一个模型；只改模型，不改提示词</small></div><div class="set-control" style="display:flex;gap:8px;flex-wrap:wrap"><select id="agentFlowUnifiedModel"></select><button type="button" class="btn sm" onclick="applyAgentFlowUnifiedModel()">应用到全部角色</button></div></div>
+              <div class="set-row"><div class="set-label"><b>允许修订轮次</b><small>最多两轮；关闭后首轮未通过不会修订</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentFlowRevise"> 允许修订</label></div></div>
+              <div class="set-row"><div class="set-label"><b>单次运行超时（秒）</b><small>1~7200，写作 Workflow 运行上限</small></div><div class="set-control"><input id="agentFlowTimeout" type="number" min="1" max="7200" step="1"></div></div>
+              <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentFlowPolicy()">保存流程策略</button><button type="button" class="btn" onclick="loadAgentFlow()">重新载入</button><span class="state" id="agentFlowState"></span></div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>最近运行记录</div>
+              <div id="agentFlowRuns"><div class="loading">读取运行记录…</div></div>
+            </div>
+          </div>
+
+          <div class="set-panel" data-set="agent_ext">
+            <div class="card set-card">
+              <div class="agent-note">这里显示已装内置/用户 Skill 与插件状态。本地包 / GitHub / Gitee Release 安装、启停与角色挂接在扩展中心（第 18 步）接入；当前不在设置页放第二套安装器。</div>
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>Skill <span class="agent-meta" id="agentSkillCount"></span></div>
+              <div id="agentSkills"><div class="loading">读取 Skill…</div></div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>插件 <span class="agent-meta" id="agentPluginCount"></span></div>
+              <div id="agentPlugins"><div class="loading">读取插件…</div></div>
+              <div class="set-actions"><button type="button" class="btn" onclick="loadAgentExt()">重新载入</button><span class="state" id="agentExtState"></span></div>
+            </div>
+          </div>
+
+          <div class="set-panel" data-set="agent_policy">
+            <div class="card set-card">
+              <div class="agent-note">单用户本地主体（local-service），无账号/团队/租户/邀请；所有设置只走产品 API，不打开第二后台。</div>
+              <div class="set-row"><div class="set-label"><b>产品显示名</b><small>最长 64 字，保存后重启生效</small></div><div class="set-control"><input id="agentPolicyName" type="text" maxlength="64"></div></div>
+              <div class="set-row"><div class="set-label"><b>允许群聊</b><small>开启后将群消息放行到当前渠道；仍受入站白名单约束</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentPolicyGroupAllow"> 开启</label></div></div>
+              <div class="set-row"><div class="set-label"><b>入站白名单</b><small>按平台列出允许的发送者 ID；JSON 对象</small></div><div class="set-control" style="max-width:70%"><textarea id="agentPolicyInbound" class="agent-textarea" rows="4" style="min-height:80px" placeholder='{"wechat":["user-id"]}'></textarea></div></div>
+              <div class="set-row"><div class="set-label"><b>出站白名单</b><small>按平台列出允许的接收方 ID；JSON 对象</small></div><div class="set-control" style="max-width:70%"><textarea id="agentPolicyOutbound" class="agent-textarea" rows="4" style="min-height:80px" placeholder='{"wechat":["peer-id"]}'></textarea></div></div>
+              <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentPolicy()">保存权限与出站</button><button type="button" class="btn" onclick="loadAgentPolicy()">重新载入</button><span class="state" id="agentPolicyState"></span></div>
+            </div>
+          </div>
+
           <div class="set-panel" data-set="about">
             <div class="card set-card">
               <dl class="about-kv" id="aboutKv"><dt>读取中</dt><dd>…</dd></dl>
@@ -576,7 +618,7 @@
     settings: {title:'系统设置', sub:'知识生成、调度与图谱参数', group:'管理'},
     unavailable: {title:'入口暂缓', sub:'该页面尚未接入或已按计划暂缓', group:'提示'}
   };
-  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'采集与同步', agent_model:'模型', agent_chat:'对话助手', agent_channels:'渠道', about:'关于与版权'};
+  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'采集与同步', agent_model:'模型', agent_chat:'对话助手', agent_channels:'渠道', agent_flow:'流程与角色', agent_ext:'插件与 Skill', agent_policy:'权限与出站', about:'关于与版权'};
   let current = 'agent';
   let cfg = null;
   let inflight = false;

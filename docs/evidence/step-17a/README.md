@@ -12,11 +12,11 @@
 
 ## 验证
 
-- `tools/smoke_settings.py`：**19/19**（`smoke.json`）：schema 六节、policy、模型 provider（密钥不回显）、模型创建、默认模型、对话助手读写/未知工具拒绝/非法轮数拒绝、渠道列表与入站日志、白名单写入、`/admin/` 与 `/api/v1` 404。
+- `tools/smoke_settings.py`：17A 阶段 **19/19**；17B 完成后扩到 **28/28**（最终副本见 `../step-17b/smoke.json`）。覆盖 schema 六节、policy、模型 provider（密钥不回显）、模型创建、默认模型、对话助手读写/未知工具拒绝/非法轮数拒绝、渠道列表与入站日志、流程角色、扩展列表、白名单写入、`/admin/` 与 `/api/v1` 404。
 - 回归：`test_step13_models.py` + `test_step15_channels.py` + `test_step12b_settings.py` = **39 passed**。
 - 浏览器交互（dev 根，临时创建后已清理 provider/model）：保存 Provider、保存模型、保存/恢复对话助手提示词均成功，console error 0；见 `ui-interactions.json`。
 - UI 快速巡检（390/1024/1440）：`settings-agent_model`、`settings-agent_chat`、`settings-agent_channels` 均 PASS、0 console error、无越界。
-- 新增 `settings-agent_*` 3 页已进 `tools/ui/{matrix,audit}.py`；全量 17 页巡检在 17B 收尾统一跑。
+- 17B 收尾后，六个智能体设置页一并纳入 `tools/ui/{matrix,audit}.py`；全量 20 页 × 5 档 = 100 项，matrix/audit 均 FAIL:0（证据见 `../step-17b/`）。
 
 ## 已知
 

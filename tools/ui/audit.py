@@ -50,6 +50,9 @@ PAGES = [
     ('settings-agent_model', '/?page=settings#agent_model', '#v-settings', '系统设置'),
     ('settings-agent_chat', '/?page=settings#agent_chat', '#v-settings', '系统设置'),
     ('settings-agent_channels', '/?page=settings#agent_channels', '#v-settings', '系统设置'),
+    ('settings-agent_flow', '/?page=settings#agent_flow', '#v-settings', '系统设置'),
+    ('settings-agent_ext', '/?page=settings#agent_ext', '#v-settings', '系统设置'),
+    ('settings-agent_policy', '/?page=settings#agent_policy', '#v-settings', '系统设置'),
     ('unavailable', '/?page=extlib', '#v-unavailable', '入口暂缓'),
 ]
 

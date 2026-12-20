@@ -80,9 +80,11 @@
           <div class="agent-code">${esc(providerName(m.provider_uuid))}${m.context_length ? ' · 上下文 ' + esc(m.context_length) : ''}</div>
         </div>
         ${m.is_default ? '<span class="agent-op ok">默认</span>' : ''}
-        <select aria-label="思考档位" onchange="agentSetReasoning('${esc(m.uuid)}', this.value)" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font-size:11px">
-          ${levels.map(l => option(l, l === 'provider_default' ? '默认思考' : l, l === current)).join('')}
-        </select>
+        ${(m.abilities || []).includes('reasoning')
+          ? `<select aria-label="思考档位" onchange="agentSetReasoning('${esc(m.uuid)}', this.value)" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font-size:11px">
+              ${levels.map(l => option(l, l === 'provider_default' ? '默认思考' : l, l === current)).join('')}
+            </select>`
+          : '<span class="agent-op">思考 未启用</span>'}
         <button type="button" class="btn sm" onclick="agentTestModel('${esc(m.uuid)}')">测试</button>
         <button type="button" class="btn sm" onclick="agentSetDefaultTo('${esc(m.uuid)}')">设为默认</button>
         <button type="button" class="btn sm" onclick="agentDeleteModel('${esc(m.uuid)}')">删除</button>
@@ -196,6 +198,7 @@
     const abilities = [];
     if ($('#agentModelFunc').checked) abilities.push('func_call');
     if ($('#agentModelVision').checked) abilities.push('vision');
+    if ($('#agentModelReasoningAbility').checked) abilities.push('reasoning');
     const payload = {
       provider_uuid: provider,
       name,
@@ -486,11 +489,243 @@
     } catch (e) { setState('agentChannelsState', '保存白名单失败：' + e.message); }
   }
 
+  /* ------------------------------------------------------------------ 流程与角色 */
+  function roleLabel(role, labels) {
+    return labels[role] || role;
+  }
+
+  function renderFlowRoles(data) {
+    const box = $('#agentFlowRoles');
+    if (!box) return;
+    const labels = {};
+    (data.roles || []).forEach(r => { labels[r.role] = r.label || r.role; });
+    const allowed = data.allowed_tools || [];
+    const models = data.models || [];
+    box.innerHTML = (data.roles || []).map(role => {
+      const selected = new Set(role.tools || []);
+      const toolRows = allowed.map(name => `
+        <label><input type="checkbox" class="agent-role-tool" data-role="${esc(role.role)}" value="${esc(name)}"${selected.has(name) ? ' checked' : ''}> ${esc(name)}</label>`).join('');
+      const modelOptions = (models || []).map(m => option(m.uuid, m.name, m.uuid === role.model_uuid)).join('');
+      return `<div class="agent-box agent-role" data-role="${esc(role.role)}">
+        <div class="agent-line"><div class="grow"><b>${esc(role.label || role.role)}</b> <span class="agent-code">${esc(role.role)}</span></div><span class="agent-op">下次 run</span></div>
+        <div class="agent-note">提示词</div>
+        <textarea class="agent-textarea agent-role-prompt" data-role="${esc(role.role)}" style="min-height:100px">${esc(role.instructions || '')}</textarea>
+        <div class="set-row"><div class="set-label"><b>模型</b><small>只改这个角色</small></div><div class="set-control"><select class="agent-role-model" data-role="${esc(role.role)}"><option value="">跟随工作区默认</option>${modelOptions}</select></div></div>
+        <div class="agent-sub">工具权限</div>
+        <div class="agent-tools">${toolRows || '<div class="empty">没有可用工具</div>'}</div>
+        <div class="set-row"><div class="set-label"><b>超时（秒）</b><small>60~7200</small></div><div class="set-control"><input type="number" class="agent-role-timeout" data-role="${esc(role.role)}" min="60" max="7200" step="1" value="${Number(role.timeout_seconds) || 1800}"></div></div>
+        <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentRole('${esc(role.role)}')">保存 ${esc(role.label || role.role)}</button></div>
+      </div>`;
+    }).join('') || '<div class="empty">没有读取到写作角色</div>';
+  }
+
+  function renderFlowRuns(data) {
+    const box = $('#agentFlowRuns');
+    if (!box) return;
+    const runs = data.recent_runs || {};
+    const executions = runs.executions || [];
+    const cases = runs.cases || [];
+    const execHtml = executions.length ? executions.map(row => `
+      <div class="agent-line">
+        <div class="grow"><b>${esc(row.status || '未知')}</b>
+          <div class="agent-meta">${esc(row.started_at || '')}${row.duration_ms != null ? ' · ' + Math.round(row.duration_ms / 1000) + ' 秒' : ''} · ${esc(row.uuid || '')}</div>
+          ${row.error ? `<div class="agent-meta" style="color:var(--red)">失败原因：${esc(row.error)}</div>` : ''}
+        </div>
+        <span class="agent-op ${row.status === 'completed' ? 'ok' : (row.status === 'failed' ? 'bad' : 'warn')}">${esc(row.status || '')}</span>
+      </div>`).join('') : '<div class="empty">还没有 Workflow 执行记录</div>';
+    const caseHtml = cases.length ? cases.map(row => `
+      <div class="agent-line">
+        <div class="grow"><b>${esc(row.title || row.case_id || '写作记录')}</b>
+          <div class="agent-meta">${esc(row.created_at || '')}${row.failure_stage ? ' · 失败阶段 ' + esc(row.failure_stage) : ''}</div>
+        </div>
+        <span class="agent-op ${row.status === 'delivered' ? 'ok' : (row.status === 'not_passed' || row.status === 'revision_failed' ? 'bad' : 'warn')}">${esc(row.status || '')}</span>
+        ${(row.deliverables || []).length ? `<span class="agent-meta">${esc((row.deliverables || []).join(' / '))}</span>` : ''}
+      </div>`).join('') : '';
+    box.innerHTML = `<div class="agent-sub" style="margin-top:0;border-top:0;padding-top:0">最近 Workflow 执行</div>${execHtml}${caseHtml ? `<div class="agent-sub">最近写作 case</div>${caseHtml}` : ''}`;
+  }
+
+  async function loadAgentFlow() {
+    setState('agentFlowState', '读取中…');
+    try {
+      const data = await api('/api/product/settings/workflow');
+      S.flow = data;
+      S.models = data.models || S.models;
+      renderFlowRoles(data);
+      renderFlowRuns(data);
+      const unified = $('#agentFlowUnifiedModel');
+      if (unified) unified.innerHTML = '<option value="">选择模型</option>' + (data.models || []).map(m => option(m.uuid, m.name, false)).join('');
+      const policy = data.policy || {};
+      const revise = $('#agentFlowRevise');
+      if (revise) revise.checked = Number(policy.max_audit_rounds || 2) >= 2;
+      const timeout = $('#agentFlowTimeout');
+      if (timeout) timeout.value = policy.run_timeout_seconds == null ? 3600 : policy.run_timeout_seconds;
+      setState('agentFlowState', '已载入');
+    } catch (e) {
+      setState('agentFlowState', '读取失败：' + e.message);
+      $('#agentFlowRoles').innerHTML = `<div class="empty">读取失败：${esc(e.message)}</div>`;
+    }
+  }
+
+  async function saveAgentRole(role) {
+    const card = document.querySelector(`.agent-role[data-role="${role}"]`);
+    if (!card) return;
+    const prompt = card.querySelector('.agent-role-prompt').value.trim();
+    const model = card.querySelector('.agent-role-model').value;
+    const timeout = Number(card.querySelector('.agent-role-timeout').value);
+    const tools = Array.from(card.querySelectorAll('.agent-role-tool:checked')).map(x => x.value);
+    if (!prompt) { setState('agentFlowState', '提示词不能为空'); return; }
+    if (!Number.isFinite(timeout)) { setState('agentFlowState', '超时必须是数字'); return; }
+    setState('agentFlowState', '保存角色…');
+    try {
+      await api('/api/product/settings/workflow', {
+        method: 'PUT', body: JSON.stringify({ role, instructions: prompt, model_uuid: model, tools, timeout_seconds: timeout })
+      });
+      await loadAgentFlow();
+      setState('agentFlowState', '角色已保存');
+    } catch (e) { setState('agentFlowState', '保存失败：' + e.message); }
+  }
+
+  async function applyAgentFlowUnifiedModel() {
+    const model = $('#agentFlowUnifiedModel').value;
+    if (!model) { setState('agentFlowState', '先选择统一模型'); return; }
+    if (!window.confirm('把这个模型应用到全部五个写作角色？提示词和其他设置不变。')) return;
+    const roles = (S.flow && S.flow.roles) || [];
+    setState('agentFlowState', '应用到全部角色…');
+    try {
+      for (const role of roles) {
+        await api('/api/product/settings/workflow', {
+          method: 'PUT', body: JSON.stringify({ role: role.role, model_uuid: model })
+        });
+      }
+      await loadAgentFlow();
+      setState('agentFlowState', '全部角色模型已更新');
+    } catch (e) { setState('agentFlowState', '更新失败：' + e.message); }
+  }
+
+  async function saveAgentFlowPolicy() {
+    const revise = $('#agentFlowRevise').checked;
+    const timeout = Number($('#agentFlowTimeout').value);
+    if (!Number.isFinite(timeout) || timeout < 1 || timeout > 7200) {
+      setState('agentFlowState', '超时需在 1~7200 秒之间');
+      return;
+    }
+    setState('agentFlowState', '保存流程策略…');
+    try {
+      await api('/api/product/settings/policy', {
+        method: 'PUT',
+        body: JSON.stringify({ values: { max_audit_rounds: revise ? 2 : 1, run_timeout_seconds: timeout } })
+      });
+      await loadAgentFlow();
+      setState('agentFlowState', '流程策略已保存');
+    } catch (e) { setState('agentFlowState', '保存失败：' + e.message); }
+  }
+
+  /* ------------------------------------------------------------------ 插件与 Skill */
+  function renderSkills(rows) {
+    const box = $('#agentSkills');
+    const count = $('#agentSkillCount');
+    if (count) count.textContent = '· ' + rows.length + ' 个';
+    if (!box) return;
+    box.innerHTML = rows.length ? rows.map(row => `
+      <div class="agent-line">
+        <div class="grow"><b>${esc(row.name || row.id)}</b>
+          <div class="agent-meta">${esc(row.source || '')}${row.kind ? ' · ' + esc(row.kind) : ''}${row.revision ? ' · ' + esc(String(row.revision).slice(0, 12)) : ''}</div>
+          ${row.summary ? `<div class="agent-meta">${esc(row.summary)}</div>` : ''}
+        </div>
+        <span class="agent-op ${row.enabled ? 'ok' : 'bad'}">${row.enabled ? '启用' : '停用'}</span>
+      </div>`).join('') : '<div class="empty">还没有已装 Skill</div>';
+  }
+
+  function renderPlugins(rows, runtimeEnabled) {
+    const box = $('#agentPlugins');
+    const count = $('#agentPluginCount');
+    if (count) count.textContent = '· ' + rows.length + ' 个';
+    if (!box) return;
+    if (!runtimeEnabled) {
+      box.innerHTML = '<div class="empty">插件运行时当前未启用；启用 Plugin Runtime 后，这里显示已装插件。</div>';
+      return;
+    }
+    box.innerHTML = rows.length ? rows.map(row => `
+      <div class="agent-line">
+        <div class="grow"><b>${esc(row.name || row.id)}</b>
+          <div class="agent-meta">${esc(row.author || '')}${row.version ? ' · v' + esc(row.version) : ''}${row.debug ? ' · 调试' : ''}${row.tombstone ? ' · 已下架' : ''}</div>
+          ${row.description ? `<div class="agent-meta">${esc(row.description)}</div>` : ''}
+        </div>
+        <span class="agent-op ${row.enabled ? 'ok' : 'bad'}">${row.enabled ? '已装' : '停用'}</span>
+      </div>`).join('') : '<div class="empty">还没有已装插件</div>';
+  }
+
+  async function loadAgentExt() {
+    setState('agentExtState', '读取中…');
+    try {
+      const data = await api('/api/product/settings/extensions');
+      renderSkills(data.skills || []);
+      renderPlugins(data.plugins || [], !!data.plugin_runtime_enabled);
+      setState('agentExtState', data.error ? '部分读取失败：' + data.error : '已载入');
+    } catch (e) {
+      setState('agentExtState', '读取失败：' + e.message);
+    }
+  }
+
+  /* ------------------------------------------------------------------ 权限与出站 */
+  function parseJSONObject(text, label) {
+    const raw = String(text || '').trim();
+    if (!raw) return {};
+    let value;
+    try { value = JSON.parse(raw); } catch (e) { throw new Error(label + ' 不是合法 JSON'); }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(label + ' 必须是 JSON 对象');
+    return value;
+  }
+
+  async function loadAgentPolicy() {
+    setState('agentPolicyState', '读取中…');
+    try {
+      const data = await api('/api/product/settings/policy');
+      const values = data.values || {};
+      S.policy = values;
+      $('#agentPolicyName').value = values.product_name || '';
+      $('#agentPolicyInbound').value = JSON.stringify(values.inbound_allowlist_json || {}, null, 2);
+      $('#agentPolicyOutbound').value = JSON.stringify(values.outbound_allowlist_json || {}, null, 2);
+      const flags = values.feature_flags_json || {};
+      $('#agentPolicyGroupAllow').checked = !!flags.group_allow;
+      setState('agentPolicyState', '已载入');
+    } catch (e) {
+      setState('agentPolicyState', '读取失败：' + e.message);
+    }
+  }
+
+  async function saveAgentPolicy() {
+    let inbound, outbound;
+    try {
+      inbound = parseJSONObject($('#agentPolicyInbound').value, '入站白名单');
+      outbound = parseJSONObject($('#agentPolicyOutbound').value, '出站白名单');
+    } catch (e) { setState('agentPolicyState', e.message); return; }
+    const flags = Object.assign({}, (S.policy && S.policy.feature_flags_json) || {}, {
+      group_allow: !!$('#agentPolicyGroupAllow').checked
+    });
+    const values = {
+      product_name: ($('#agentPolicyName').value || '').trim(),
+      inbound_allowlist_json: inbound,
+      outbound_allowlist_json: outbound,
+      feature_flags_json: flags
+    };
+    if (!values.product_name) { setState('agentPolicyState', '产品显示名不能为空'); return; }
+    setState('agentPolicyState', '保存中…');
+    try {
+      await api('/api/product/settings/policy', { method: 'PUT', body: JSON.stringify({ values }) });
+      await loadAgentPolicy();
+      setState('agentPolicyState', '权限与出站已保存');
+    } catch (e) { setState('agentPolicyState', '保存失败：' + e.message); }
+  }
+
   /* ------------------------------------------------------------------ 对外 */
   window.KB_AGENT_LOAD = function (key) {
     if (key === 'agent_model') loadAgentModel();
     else if (key === 'agent_chat') loadAgentChat();
     else if (key === 'agent_channels') loadAgentChannels();
+    else if (key === 'agent_flow') loadAgentFlow();
+    else if (key === 'agent_ext') loadAgentExt();
+    else if (key === 'agent_policy') loadAgentPolicy();
   };
 
   Object.assign(window, {
@@ -498,11 +733,13 @@
     agentSaveProvider, agentResetProvider, agentEditProvider, agentDeleteProvider,
     agentSaveModel, agentTestModel, agentSetDefault, agentSetDefaultTo, agentSetReasoning, agentDeleteModel,
     saveAgentChat, testAgentChat,
-    agentToggleChannel, agentStartQr, agentCancelQr, saveInbound
+    agentToggleChannel, agentStartQr, agentCancelQr, saveInbound,
+    loadAgentFlow, saveAgentRole, applyAgentFlowUnifiedModel, saveAgentFlowPolicy,
+    loadAgentExt, loadAgentPolicy, saveAgentPolicy
   });
 
   if (document.readyState !== 'loading') {
     const hash = (location.hash || '#general').replace(/^#/, '');
-    if (hash === 'agent_model' || hash === 'agent_chat' || hash === 'agent_channels') window.KB_AGENT_LOAD(hash);
+    if (hash.indexOf('agent_') === 0) window.KB_AGENT_LOAD(hash);
   }
 })();
