@@ -58,6 +58,18 @@ else
   fi
 fi
 
+# 兜底（S-398）：App Center 可能因任何一次瞬时 S3（包括 systemd 自启/人工
+# systemctl）停在 start；每两分钟巡检一次，不在 running 就拉回 running，否则
+# 新开飞牛桌面/另一台电脑看不到“知识中枢”图标。
+if fnos_appcenter_ensure_running; then
+  :
+else
+  RC=$?
+  if [ "$RC" -eq 1 ]; then
+    echo "$(ts) [WARN] App Center 状态未恢复 running（桌面图标可能不显示）" >> "$LOG"
+  fi
+fi
+
 SOCK="${KB_GATEWAY_SOCKET:-/vol2/@appdata/trim.knowledgehub/rag-stack/run/kb.sock}"
 if [ ! -S "$SOCK" ]; then
   echo "$(ts) [WARN] 网关 socket 缺失：$SOCK，重启 kb-next-gw.service" >> "$LOG"

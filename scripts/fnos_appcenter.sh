@@ -21,6 +21,9 @@ fnos_appcenter_ensure_running() {
     command -v sudo >/dev/null 2>&1 || return 2
     run="sudo -n"
   fi
+  # 已是 running 就什么都不做，避免每两分钟刷 App Center 的 start 日志。
+  state="$($run "$cli" status "$app" 2>/dev/null | tr -d '\r\n' || true)"
+  [ "$state" = "running" ] && return 0
   # start 是幂等的；不能因为返回非零就中断重启/健康检查流程。
   $run "$cli" start "$app" >/dev/null 2>&1 || true
   for i in 1 2 3 4 5 6 7 8 9 10; do
