@@ -22,7 +22,7 @@ def test_upstream_pins() -> None:
     assert UPSTREAM_COMMIT == "df40f3d9e209f8bd3f2ad08bc26d296103fa6da8"
     assert UPSTREAM_LOCALAGENT_VERSION == "0.2.22"
     assert UPSTREAM_SDK_VERSION == "0.7.36"
-    assert PRODUCT_VERSION == "1.0.0-rc.1"
+    assert PRODUCT_VERSION == "0.0.111"
     assert Version(PRODUCT_VERSION) == Version(version("knowledgehub"))
     assert (ROOT / "src" / "langbot" / "pkg" / "core" / "boot.py").is_file()
     assert (ROOT / "sdk" / "pyproject.toml").is_file()
@@ -65,4 +65,3 @@ def test_license_files_present() -> None:
     assert (ROOT / "LICENSES" / "LangBot-Plugin-SDK-Apache-2.0.txt").is_file()
     assert "MIT License" in (ROOT / "LICENSE").read_text(encoding="utf-8")
     assert "Apache License" in (ROOT / "LICENSES" / "LangBot-Apache-2.0.txt").read_text(encoding="utf-8")
-
