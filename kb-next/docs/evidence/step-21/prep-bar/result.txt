@@ -1,0 +1,4 @@
+1440 900 {"visible": true, "text": "写作方案已备好 · 确认后才写正文", "button": "确认并开始写作", "btnVisible": true, "overflow": 0} errors []
+confirm_payload [{'session_id': 'prep-ui', 'text': '确认并开始写作', 'prep_action': 'confirm', 'skill': '', 'model_uuid': '', 'writing_model_uuid': ''}]
+390 844 {"visible": true, "text": "写作方案已备好 · 确认后才写正文", "button": "确认并开始写作", "btnVisible": true, "overflow": 0} errors []
+confirm_payload [{'session_id': 'prep-ui', 'text': '确认并开始写作', 'prep_action': 'confirm', 'skill': '', 'model_uuid': '', 'writing_model_uuid': ''}]

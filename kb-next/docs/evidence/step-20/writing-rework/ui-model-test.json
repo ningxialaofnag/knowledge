@@ -1,0 +1,108 @@
+{
+  "time": "2026-12-20 17:45:50",
+  "profiles": {
+    "desktop": {
+      "main_title": "智能写作",
+      "iframe_title": "知识中枢 · 智能写作",
+      "iframe_url": "http://127.0.0.1:18765/writing?embed=1",
+      "model_options": [
+        {
+          "value": "",
+          "text": "默认（继承系统设置）",
+          "title": "当前系统默认：deepseek-v4-flash · knowledgehub-deepseek"
+        },
+        {
+          "value": "m-default",
+          "text": "deepseek-v4-flash",
+          "title": "deepseek-v4-flash · knowledgehub-deepseek"
+        },
+        {
+          "value": "m-extra",
+          "text": "deepseek-reasoner",
+          "title": "deepseek-reasoner · knowledgehub-deepseek"
+        }
+      ],
+      "model_disabled": false,
+      "model_bar_top": {
+        "x": 568,
+        "y": 796.40625,
+        "width": 784,
+        "height": 30
+      },
+      "input_box": {
+        "x": 578,
+        "y": 709.40625,
+        "width": 768,
+        "height": 31
+      },
+      "readiness_display": "none",
+      "no_agent_name_main": true,
+      "no_agent_name_frame": true,
+      "manage_href": "/?page=settings#agent_model",
+      "console_errors": [],
+      "scope_visible": true,
+      "scope_text": "对话记住 · 写作仅本次",
+      "selected": "m-extra",
+      "scope_hidden_after_default": true,
+      "stream_payloads": [
+        {
+          "session_id": "s-ui-test",
+          "text": "模型选择测试",
+          "attachments": [],
+          "model_uuid": "m-extra",
+          "writing_model_uuid": "m-extra"
+        },
+        {
+          "session_id": "s-ui-test",
+          "text": "第二次测试",
+          "attachments": [],
+          "model_uuid": "",
+          "writing_model_uuid": ""
+        }
+      ]
+    },
+    "mobile": {
+      "main_title": "智能写作",
+      "iframe_title": "知识中枢 · 智能写作",
+      "iframe_url": "http://127.0.0.1:18765/writing?embed=1",
+      "model_options": [
+        {
+          "value": "",
+          "text": "默认（继承系统设置）",
+          "title": "当前系统默认：deepseek-v4-flash · knowledgehub-deepseek"
+        },
+        {
+          "value": "m-default",
+          "text": "deepseek-v4-flash",
+          "title": "deepseek-v4-flash · knowledgehub-deepseek"
+        },
+        {
+          "value": "m-extra",
+          "text": "deepseek-reasoner",
+          "title": "deepseek-reasoner · knowledgehub-deepseek"
+        }
+      ],
+      "model_disabled": false,
+      "model_bar_top": {
+        "x": 39,
+        "y": 763,
+        "width": 312,
+        "height": 44
+      },
+      "input_box": {
+        "x": 48,
+        "y": 657,
+        "width": 298,
+        "height": 44
+      },
+      "readiness_display": "none",
+      "no_agent_name_main": true,
+      "no_agent_name_frame": true,
+      "manage_href": "/?page=settings#agent_model",
+      "console_errors": [],
+      "scope_visible": true,
+      "scope_text": "对话记住 · 写作仅本次",
+      "selected": "m-extra"
+    }
+  }
+}

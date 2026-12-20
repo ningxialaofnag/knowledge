@@ -1,0 +1,773 @@
+{
+  "root": "/vol2/@appdata/trim.knowledgehub/kb-next",
+  "scan_dirs": [
+    "src/langbot",
+    "sdk"
+  ],
+  "files_scanned": 1960,
+  "bytes_scanned": 18498476,
+  "brand": {
+    "LangBot": {
+      "occurrences": 4812,
+      "files": 603,
+      "top_files": [
+        {
+          "path": "sdk/src/langbot_plugin/runtime/io/handlers/control.py",
+          "occurrences": 97
+        },
+        {
+          "path": "sdk/src/langbot_plugin/box/server.py",
+          "occurrences": 65
+        },
+        {
+          "path": "sdk/tests/runtime/io/handlers/test_control_handler.py",
+          "occurrences": 61
+        },
+        {
+          "path": "src/langbot/pkg/plugin/handler.py",
+          "occurrences": 53
+        },
+        {
+          "path": "sdk/tests/box/test_server.py",
+          "occurrences": 45
+        },
+        {
+          "path": "sdk/src/langbot_plugin/box/client.py",
+          "occurrences": 43
+        },
+        {
+          "path": "src/langbot/pkg/agent/native/localagent/tests/test_agent_core.py",
+          "occurrences": 40
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/dify-langbot-github-release-briefing.txt",
+          "occurrences": 38
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/dify-langbot-rag-knowledge-base.txt",
+          "occurrences": 36
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/dify-langbot-writing-assistant.txt",
+          "occurrences": 32
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/dify-langbot-support-triage.txt",
+          "occurrences": 31
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/langbot-plugin-system-deep-dive.txt",
+          "occurrences": 31
+        }
+      ]
+    },
+    "langbot": {
+      "occurrences": 5377,
+      "files": 1108,
+      "top_files": [
+        {
+          "path": "sdk/tests/api/test_agent_tools_mcp_bridge.py",
+          "occurrences": 110
+        },
+        {
+          "path": "sdk/tests/runtime/plugin/test_mgr_runner.py",
+          "occurrences": 64
+        },
+        {
+          "path": "src/langbot/pkg/persistence/tenant_uow.py",
+          "occurrences": 58
+        },
+        {
+          "path": "sdk/src/langbot_plugin/api/agent_tools/external_tools.py",
+          "occurrences": 47
+        },
+        {
+          "path": "sdk/docs/PluginPages.md",
+          "occurrences": 44
+        },
+        {
+          "path": "sdk/tests/runtime/plugin/test_manager.py",
+          "occurrences": 39
+        },
+        {
+          "path": "sdk/src/langbot_plugin/runtime/plugin/mgr.py",
+          "occurrences": 37
+        },
+        {
+          "path": "sdk/tests/box/test_e2b_backend.py",
+          "occurrences": 36
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/deploy/langbot/kubernetes.txt",
+          "occurrences": 34
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/insight/troubleshooting.txt",
+          "occurrences": 33
+        },
+        {
+          "path": "src/langbot/pkg/persistence/mgr.py",
+          "occurrences": 33
+        },
+        {
+          "path": "sdk/src/langbot_plugin/cli/run/handler.py",
+          "occurrences": 33
+        }
+      ]
+    },
+    "langbot.app": {
+      "occurrences": 634,
+      "files": 257,
+      "top_files": [
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/langtars-remote-pc-control-dify-n8n.txt",
+          "occurrences": 12
+        },
+        {
+          "path": "src/langbot/templates/embed/widget.js",
+          "occurrences": 9
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/dify-langbot-rag-knowledge-base.txt",
+          "occurrences": 8
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/plugin/dev/publish/market.txt",
+          "occurrences": 7
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/langbot-v490-rag-plugin-architecture.txt",
+          "occurrences": 6
+        },
+        {
+          "path": "src/langbot/pkg/platform/adapters/kook/manifest.yaml",
+          "occurrences": 6
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/deploy-ai-bot-in-5-minutes.txt",
+          "occurrences": 5
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/dify-langbot-github-release-briefing.txt",
+          "occurrences": 5
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/dify-langbot-support-triage.txt",
+          "occurrences": 5
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/dify-langbot-writing-assistant.txt",
+          "occurrences": 5
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/insight/features.txt",
+          "occurrences": 5
+        },
+        {
+          "path": "sdk/README.md",
+          "occurrences": 5
+        }
+      ]
+    },
+    "space.langbot.app": {
+      "occurrences": 253,
+      "files": 182,
+      "top_files": [
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/plugin/dev/publish/market.txt",
+          "occurrences": 6
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/dify-langbot-rag-knowledge-base.txt",
+          "occurrences": 3
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/langbot-v490-rag-plugin-architecture.txt",
+          "occurrences": 3
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/space.py",
+          "occurrences": 2
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/deploy-ai-bot-in-5-minutes.txt",
+          "occurrences": 2
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/langbot-v4100-sandbox-skills.txt",
+          "occurrences": 2
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/deploy/settings.txt",
+          "occurrences": 2
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/insight/features.txt",
+          "occurrences": 2
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/recipes/coze/dingtalk.txt",
+          "occurrences": 2
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/recipes/coze/discord.txt",
+          "occurrences": 2
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/recipes/coze/kook.txt",
+          "occurrences": 2
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/recipes/coze/lark.txt",
+          "occurrences": 2
+        }
+      ]
+    },
+    "api.langbot.cloud": {
+      "occurrences": 4,
+      "files": 4,
+      "top_files": [
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/deploy/settings.txt",
+          "occurrences": 1
+        },
+        {
+          "path": "src/langbot/pkg/persistence/mgr.py",
+          "occurrences": 1
+        },
+        {
+          "path": "src/langbot/pkg/provider/modelmgr/requesters/spacechatcmpl.yaml",
+          "occurrences": 1
+        },
+        {
+          "path": "src/langbot/pkg/render/client.py",
+          "occurrences": 1
+        }
+      ]
+    },
+    "github.com/langbot-app": {
+      "occurrences": 96,
+      "files": 55,
+      "top_files": [
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/langtars-remote-pc-control-dify-n8n.txt",
+          "occurrences": 6
+        },
+        {
+          "path": "sdk/CONTRIBUTING.md",
+          "occurrences": 5
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/deploy-ai-bot-in-5-minutes.txt",
+          "occurrences": 4
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/usage/platforms/http-bot.txt",
+          "occurrences": 4
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/deploy/langbot/kubernetes.txt",
+          "occurrences": 3
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/develop/plugin-runtime.txt",
+          "occurrences": 3
+        },
+        {
+          "path": "sdk/README.md",
+          "occurrences": 3
+        },
+        {
+          "path": "sdk/README_CN.md",
+          "occurrences": 3
+        },
+        {
+          "path": "src/langbot/pkg/agent/native/localagent/readme/README_es_ES.md",
+          "occurrences": 2
+        },
+        {
+          "path": "src/langbot/pkg/agent/native/localagent/readme/README_ja_JP.md",
+          "occurrences": 2
+        },
+        {
+          "path": "src/langbot/pkg/agent/native/localagent/readme/README_ru_RU.md",
+          "occurrences": 2
+        },
+        {
+          "path": "src/langbot/pkg/agent/native/localagent/readme/README_th_TH.md",
+          "occurrences": 2
+        }
+      ]
+    },
+    "market/marketplace": {
+      "occurrences": 579,
+      "files": 138,
+      "top_files": [
+        {
+          "path": "src/langbot/pkg/plugin/connector.py",
+          "occurrences": 71
+        },
+        {
+          "path": "src/langbot/pkg/api/application/plugin_operations.py",
+          "occurrences": 48
+        },
+        {
+          "path": "sdk/src/langbot_plugin/api/proxies/workspace_domains.py",
+          "occurrences": 39
+        },
+        {
+          "path": "src/langbot/pkg/plugin/marketplace_upgrade.py",
+          "occurrences": 22
+        },
+        {
+          "path": "src/langbot/pkg/api/application/operation_docs.py",
+          "occurrences": 17
+        },
+        {
+          "path": "sdk/src/langbot_plugin/runtime/helper/marketplace.py",
+          "occurrences": 17
+        },
+        {
+          "path": "sdk/src/langbot_plugin/runtime/plugin/mgr.py",
+          "occurrences": 13
+        },
+        {
+          "path": "sdk/tests/runtime/plugin/test_manager.py",
+          "occurrences": 13
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/plugin/dev/apis/workspace.txt",
+          "occurrences": 12
+        },
+        {
+          "path": "sdk/tests/runtime/helper/test_marketplace.py",
+          "occurrences": 11
+        },
+        {
+          "path": "src/langbot/pkg/api/http/controller/groups/space_share.py",
+          "occurrences": 10
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/plugin/plugin-intro.txt",
+          "occurrences": 10
+        }
+      ]
+    },
+    "telemetry": {
+      "occurrences": 351,
+      "files": 69,
+      "top_files": [
+        {
+          "path": "src/langbot/pkg/telemetry/telemetry.py",
+          "occurrences": 32
+        },
+        {
+          "path": "src/langbot/pkg/core/app.py",
+          "occurrences": 29
+        },
+        {
+          "path": "src/langbot/pkg/platform/botmgr.py",
+          "occurrences": 27
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/insight/data-collection-policy.txt",
+          "occurrences": 25
+        },
+        {
+          "path": "src/langbot/pkg/pipeline/pipelinemgr.py",
+          "occurrences": 19
+        },
+        {
+          "path": "src/langbot/pkg/telemetry/execution.py",
+          "occurrences": 15
+        },
+        {
+          "path": "src/langbot/pkg/agent/runner/orchestrator.py",
+          "occurrences": 14
+        },
+        {
+          "path": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/deploy/settings.txt",
+          "occurrences": 14
+        },
+        {
+          "path": "src/langbot/pkg/pipeline/aggregator.py",
+          "occurrences": 14
+        },
+        {
+          "path": "src/langbot/pkg/core/stages/build_app.py",
+          "occurrences": 12
+        },
+        {
+          "path": "src/langbot/pkg/provider/tools/toolmgr.py",
+          "occurrences": 12
+        },
+        {
+          "path": "src/langbot/pkg/pipeline/preproc/preproc.py",
+          "occurrences": 10
+        }
+      ]
+    }
+  },
+  "external_hosts": [
+    {
+      "host": "langbot.app",
+      "occurrences": 345,
+      "files": 217,
+      "example": "src/langbot/__main__.py"
+    },
+    {
+      "host": "space.langbot.app",
+      "occurrences": 251,
+      "files": 182,
+      "example": "src/langbot/pkg/api/application/plugin_operations.py"
+    },
+    {
+      "host": "github.com",
+      "occurrences": 140,
+      "files": 75,
+      "example": "src/langbot/__main__.py"
+    },
+    {
+      "host": "www.w3.org",
+      "occurrences": 65,
+      "files": 51,
+      "example": "src/langbot/pkg/agent/native/localagent/assets/icon.svg"
+    },
+    {
+      "host": "127.0.0.1",
+      "occurrences": 53,
+      "files": 29,
+      "example": "src/langbot/pkg/alerts/service.py"
+    },
+    {
+      "host": "localhost",
+      "occurrences": 51,
+      "files": 39,
+      "example": "src/langbot/pkg/alerts/service.py"
+    },
+    {
+      "host": "cloud",
+      "occurrences": 39,
+      "files": 3,
+      "example": "sdk/tests/cli/test_login.py"
+    },
+    {
+      "host": "example.com",
+      "occurrences": 34,
+      "files": 18,
+      "example": "src/langbot/pkg/agent/native/localagent/tests/test_message_roles.py"
+    },
+    {
+      "host": "api.openai.com",
+      "occurrences": 19,
+      "files": 18,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/plugin/dev/basic-info.txt"
+    },
+    {
+      "host": "api.dify.ai",
+      "occurrences": 18,
+      "files": 17,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/dify-agent-discord-telegram-slack.txt"
+    },
+    {
+      "host": "api.deepseek.com",
+      "occurrences": 17,
+      "files": 17,
+      "example": "src/langbot/pkg/api/application/web_operations.py"
+    },
+    {
+      "host": "api.coze.cn",
+      "occurrences": 17,
+      "files": 17,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/recipes/coze/dingtalk.txt"
+    },
+    {
+      "host": "developers.line.biz",
+      "occurrences": 16,
+      "files": 13,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/recipes/claude/line.txt"
+    },
+    {
+      "host": "api.coze.com",
+      "occurrences": 15,
+      "files": 15,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/recipes/coze/dingtalk.txt"
+    },
+    {
+      "host": "dify-nginx",
+      "occurrences": 15,
+      "files": 15,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/recipes/dify/dingtalk.txt"
+    },
+    {
+      "host": "dashscope.aliyuncs.com",
+      "occurrences": 15,
+      "files": 15,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/recipes/qwen/dingtalk.txt"
+    },
+    {
+      "host": "open.feishu.cn",
+      "occurrences": 14,
+      "files": 5,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/usage/platforms/lark.txt"
+    },
+    {
+      "host": "api.github.com",
+      "occurrences": 12,
+      "files": 6,
+      "example": "src/langbot/pkg/api/application/plugin_operations.py"
+    },
+    {
+      "host": "api.slack.com",
+      "occurrences": 12,
+      "files": 11,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/recipes/claude/slack.txt"
+    },
+    {
+      "host": "mirror",
+      "occurrences": 12,
+      "files": 3,
+      "example": "sdk/tests/cli/test_runplugin.py"
+    },
+    {
+      "host": "discord.com",
+      "occurrences": 11,
+      "files": 11,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/recipes/claude/discord.txt"
+    },
+    {
+      "host": "t.me",
+      "occurrences": 11,
+      "files": 11,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/recipes/claude/telegram.txt"
+    },
+    {
+      "host": "cloud.langbot.app",
+      "occurrences": 10,
+      "files": 7,
+      "example": "src/langbot/pkg/api/http/controller/social_preview.py"
+    },
+    {
+      "host": "developer.work.weixin.qq.com",
+      "occurrences": 10,
+      "files": 4,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/usage/platforms/proactive-messages.txt"
+    },
+    {
+      "host": "qyapi.weixin.qq.com",
+      "occurrences": 10,
+      "files": 10,
+      "example": "src/langbot/pkg/platform/adapters/wecom/adapter.py"
+    },
+    {
+      "host": "nginx",
+      "occurrences": 9,
+      "files": 3,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/dify-langbot-github-release-briefing.txt"
+    },
+    {
+      "host": "errors.pydantic.dev",
+      "occurrences": 9,
+      "files": 1,
+      "example": "sdk/local_e2e/acceptance.json"
+    },
+    {
+      "host": "api.weixin.qq.com",
+      "occurrences": 8,
+      "files": 5,
+      "example": "src/langbot/pkg/platform/adapters/officialaccount/adapter.py"
+    },
+    {
+      "host": "pypi.org",
+      "occurrences": 8,
+      "files": 5,
+      "example": "sdk/README.md"
+    },
+    {
+      "host": "www.kookapp.cn",
+      "occurrences": 7,
+      "files": 2,
+      "example": "src/langbot/pkg/platform/adapters/kook/adapter.py"
+    },
+    {
+      "host": "api.dingtalk.com",
+      "occurrences": 7,
+      "files": 1,
+      "example": "src/langbot/libs/dingtalk_api/api.py"
+    },
+    {
+      "host": "api.test",
+      "occurrences": 7,
+      "files": 2,
+      "example": "sdk/tests/box/test_durable_workspace.py"
+    },
+    {
+      "host": "open.example.com",
+      "occurrences": 6,
+      "files": 2,
+      "example": "src/langbot/pkg/platform/adapters/lark/manifest.yaml"
+    },
+    {
+      "host": "img.shields.io",
+      "occurrences": 6,
+      "files": 2,
+      "example": "sdk/README.md"
+    },
+    {
+      "host": "proxy.test",
+      "occurrences": 6,
+      "files": 2,
+      "example": "sdk/tests/box/test_durable_workspace.py"
+    },
+    {
+      "host": "example.invalid",
+      "occurrences": 5,
+      "files": 3,
+      "example": "src/langbot/pkg/agent/native/localagent/tests/test_box.py"
+    },
+    {
+      "host": "docs.dify.ai",
+      "occurrences": 5,
+      "files": 5,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/dify-agent-discord-telegram-slack.txt"
+    },
+    {
+      "host": "dify.ai",
+      "occurrences": 5,
+      "files": 5,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/dify-langbot-rag-knowledge-base.txt"
+    },
+    {
+      "host": "n8n.io",
+      "occurrences": 5,
+      "files": 4,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/langtars-remote-pc-control-dify-n8n.txt"
+    },
+    {
+      "host": "core.telegram.org",
+      "occurrences": 5,
+      "files": 4,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/plugin/dev/components/command.txt"
+    },
+    {
+      "host": "host",
+      "occurrences": 5,
+      "files": 3,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/usage/sandbox/config.txt"
+    },
+    {
+      "host": "cloud.dify.ai",
+      "occurrences": 4,
+      "files": 2,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/articles/dify-agent-discord-telegram-slack.txt"
+    },
+    {
+      "host": "api.langbot.cloud",
+      "occurrences": 4,
+      "files": 4,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/deploy/settings.txt"
+    },
+    {
+      "host": "www.bt.cn",
+      "occurrences": 4,
+      "files": 2,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/deploy/langbot/one-click/1panel.txt"
+    },
+    {
+      "host": "docs.discord.com",
+      "occurrences": 4,
+      "files": 3,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/plugin/dev/components/command.txt"
+    },
+    {
+      "host": "modelcontextprotocol.io",
+      "occurrences": 4,
+      "files": 2,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/plugin/dev/components/tool.txt"
+    },
+    {
+      "host": "bot.q.qq.com",
+      "occurrences": 4,
+      "files": 4,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/usage/platforms/proactive-messages.txt"
+    },
+    {
+      "host": "developers.weixin.qq.com",
+      "occurrences": 4,
+      "files": 3,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/usage/platforms/proactive-messages.txt"
+    },
+    {
+      "host": "work.weixin.qq.com",
+      "occurrences": 4,
+      "files": 3,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/usage/platforms/wecom/wecom.txt"
+    },
+    {
+      "host": "your.domain.com",
+      "occurrences": 4,
+      "files": 1,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/workshop/production/proxy-and-ssl.txt"
+    },
+    {
+      "host": "oapi.dingtalk.com",
+      "occurrences": 4,
+      "files": 2,
+      "example": "src/langbot/pkg/platform/credential_setup.py"
+    },
+    {
+      "host": "runtime.local",
+      "occurrences": 4,
+      "files": 2,
+      "example": "sdk/tests/api/entities/builtin/runner/test_run_ledger_entities.py"
+    },
+    {
+      "host": "35.206.216.0",
+      "occurrences": 4,
+      "files": 1,
+      "example": "sdk/tests/box/test_e2b_backend.py"
+    },
+    {
+      "host": "space.example",
+      "occurrences": 4,
+      "files": 2,
+      "example": "sdk/tests/entities/io/test_protocol.py"
+    },
+    {
+      "host": "raw.githubusercontent.com",
+      "occurrences": 3,
+      "files": 3,
+      "example": "src/langbot/pkg/api/application/web_operations.py"
+    },
+    {
+      "host": "api.resend.com",
+      "occurrences": 3,
+      "files": 3,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/deploy/settings.txt"
+    },
+    {
+      "host": "docs.astral.sh",
+      "occurrences": 3,
+      "files": 3,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/deploy/langbot/manual.txt"
+    },
+    {
+      "host": "open-dev.dingtalk.com",
+      "occurrences": 3,
+      "files": 1,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/usage/platforms/dingtalk.txt"
+    },
+    {
+      "host": "your-langbot",
+      "occurrences": 3,
+      "files": 1,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/usage/platforms/http-bot.txt"
+    },
+    {
+      "host": "developer.kookapp.cn",
+      "occurrences": 3,
+      "files": 3,
+      "example": "src/langbot/pkg/api/http/service/assistant_skill_catalog/langbot-docs/resources/usage/platforms/kook.txt"
+    }
+  ]
+}

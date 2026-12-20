@@ -1,0 +1,8 @@
+PASS core
+PASS context_budget
+PASS cancel
+PASS concurrency
+PASS real_model
+guards: {"local_service_ports_denied": [8765, 8766, 8767], "local_connects": [{"host": "127.0.0.1", "port": 42347, "path": null}], "all_connect_count": 1, "write_paths_outside_allowed_roots": [], "plugin_proxy_init_attempts": 0, "ws_connection_init_attempts": 0, "subprocess_attempts": 0, "blocked_local_service_connects": 0, "old_data_writes": []}
+report: /vol2/@appdata/trim.knowledgehub/kb-next-step0/evidence/step-0/report.json
+PASS V0A (step 0)

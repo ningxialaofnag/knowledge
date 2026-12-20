@@ -1,0 +1,63 @@
+/* ============================================================
+   知识中枢 · 可访问性收尾层（P5）
+   加载顺序：各页自身的浅色层之后（main / agent / extlib / env）。
+   只做三件事：焦点可见、移动端触控 44px、关闭的抽屉不进入 Tab 顺序。
+   知识图谱 iframe 内部不加载本文件，保持原样。
+   ============================================================ */
+
+/* 焦点：P6 起用可访问的钢蓝 #2C5F8A，对暖纸与卡片底的对比度 > 5:1。
+   旧浅金 #EFD5A3 / #B5955F 在浅底上几乎看不见，这里统一覆盖。 */
+:where(button, a[href], input, textarea, select, summary,
+       [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid #2C5F8A !important;
+  outline-offset: 2px !important;
+}
+
+@media (max-width: 900px) {
+  /* 按钮、标签页、行入口统一给到 44px 触控目标；图标按钮同时补宽。 */
+  button,
+  [role="button"],
+  summary,
+  a.btn,
+  .btn,
+  .mini,
+  .sess,
+  .foot-link,
+  .top-link,
+  .nav-sub-item,
+  .conv-day,
+  .set-mnav-item,
+  .conv-tab,
+  .side .nav-item,
+  .kb-upd {
+    min-height: 44px !important;
+    min-width: 44px !important;
+  }
+
+  /* 输入框与下拉同样按 44px；复选框/单选框保留原生大小，由所在行承载。 */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+  select,
+  textarea {
+    min-height: 44px !important;
+  }
+
+  /* 主站侧栏：关闭时不仅是移出屏幕，也要移出 Tab 顺序与可访问树。 */
+  .side {
+    visibility: hidden;
+    transition: transform .22s ease, visibility 0s linear .22s;
+  }
+  .side.open {
+    visibility: visible;
+    transition: transform .22s ease, visibility 0s linear 0s;
+  }
+
+  /* 智能写作侧栏（iframe 内）：同样处理。 */
+  #side {
+    visibility: hidden;
+    transition: transform .22s cubic-bezier(.4, 0, .2, 1), visibility 0s linear .22s;
+  }
+  #side.on {
+    visibility: visible;
+    transition: transform .22s cubic-bezier(.4, 0, .2, 1), visibility 0s linear 0s;
+  }
+}

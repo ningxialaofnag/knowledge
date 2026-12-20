@@ -1,0 +1,68 @@
+{
+  "desktop_icon_count": 1,
+  "after_open": {
+    "top_url": "https://192.168.1.18:5667/",
+    "frames": [
+      [
+        "",
+        "https://192.168.1.18:5667/"
+      ],
+      [
+        ":r0:",
+        "https://192.168.1.18:5667/app/trim.knowledgehub/?page=agent"
+      ],
+      [
+        "agentFrame",
+        "https://192.168.1.18:5667/app/trim.knowledgehub/writing?embed=1"
+      ],
+      [
+        "nebulaFrame",
+        "about:blank"
+      ]
+    ]
+  },
+  "page_title": "知识中枢 · 智能写作",
+  "writing_body_has_agent_name": false,
+  "main_body_has_agent_name": false,
+  "main_title": "智能写作",
+  "model_select_visible": true,
+  "model_options": [
+    {
+      "value": "",
+      "text": "默认（继承系统设置）"
+    },
+    {
+      "value": "7f9e6e0e-efc7-4537-b78b-152a8ce5888f",
+      "text": "deepseek-v4-flash"
+    }
+  ],
+  "readiness_display": "none",
+  "model_manage_target": "_parent",
+  "after_manage_click": {
+    "top_url": "https://192.168.1.18:5667/",
+    "frames": [
+      [
+        "",
+        "https://192.168.1.18:5667/"
+      ],
+      [
+        ":r0:",
+        "https://192.168.1.18:5667/app/trim.knowledgehub/?page=settings#agent_model"
+      ],
+      [
+        "agentFrame",
+        "about:blank"
+      ],
+      [
+        "nebulaFrame",
+        "about:blank"
+      ]
+    ]
+  },
+  "settings_url": "https://192.168.1.18:5667/app/trim.knowledgehub/?page=settings#agent_model",
+  "settings_text_has_agent_name": false,
+  "settings_has_model_add": true,
+  "settings_has_group_name": true,
+  "settings_model_select_visible": false,
+  "console_errors": []
+}

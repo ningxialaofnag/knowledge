@@ -1,0 +1,155 @@
+/* ============================================================
+   智能写作 · P6 精修（2026-12-19）
+   主页进入同一套编辑式层级：眉题 + 衬线大标题 + 导语；
+   快捷卡片、继续上次与输入框统一纸面材质；不改对话逻辑。
+   ============================================================ */
+.hero .mark {
+  width: 46px;
+  height: 46px;
+  border: 1px solid #DCCBAF;
+  border-radius: 16px;
+  margin-bottom: 20px;
+  background:
+    radial-gradient(circle at 70% 25%, rgba(255, 255, 255, .92), transparent 55%),
+    linear-gradient(145deg, #FBF7EE, #EFE4D2);
+  color: #A17B45;
+  font-family: var(--kb-serif, "Noto Serif CJK SC", "Songti SC", serif);
+  font-size: 19px;
+  box-shadow: 0 18px 30px -28px rgba(27, 36, 48, .45);
+}
+.hero-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  color: var(--lt-ink-3);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .2em;
+  line-height: 1;
+}
+.hero-kicker .hero-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #C8D8E6;
+  border-radius: 9px;
+  background: rgba(255, 254, 252, .72);
+  color: #2E5478;
+  font-family: var(--kb-serif, "Noto Serif CJK SC", "Songti SC", serif);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.hero h1 {
+  margin: 0 0 12px;
+  font-family: var(--kb-serif, "Noto Serif CJK SC", "Songti SC", serif);
+  font-size: clamp(34px, 3.6vw, 48px);
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -.012em;
+  color: var(--lt-ink);
+}
+.hero h1 em {
+  font-style: normal;
+  color: #A5814C;
+}
+.hero .hero-lead {
+  max-width: 580px;
+  margin: 0 0 4px;
+  color: var(--lt-ink-2);
+  font-size: 13px;
+  line-height: 1.8;
+}
+.hero .continue-card {
+  margin-top: 18px;
+  border-radius: 18px;
+  box-shadow: 0 18px 36px -34px rgba(27, 36, 48, .50);
+}
+.hero .qcard {
+  border-radius: 18px;
+  background: #FFFDFA;
+  box-shadow: 0 18px 40px -36px rgba(27, 36, 48, .42);
+}
+#box {
+  border-radius: 22px;
+  background: #FFFDFA;
+  box-shadow: 0 0 0 1.5px #C8B08A, 0 0 0 4px rgba(200, 176, 138, .12),
+              0 22px 50px -30px rgba(27, 36, 48, .50);
+}
+#box:focus-within {
+  box-shadow: 0 0 0 1.5px #315A7D, 0 0 0 4px rgba(49, 90, 125, .12),
+              0 22px 50px -30px rgba(27, 36, 48, .50);
+}
+#sendBtn { box-shadow: 0 12px 22px -14px rgba(27, 42, 58, .9); }
+
+@media (hover: hover) and (min-width: 901px) {
+  .hero .qcard { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease; }
+  .hero .qcard:hover { transform: translateY(-2px); box-shadow: 0 24px 46px -34px rgba(27, 36, 48, .5); }
+  .hero .continue-card:hover { transform: translateY(-1px); }
+}
+@media (max-width: 900px) {
+  .hero .mark { width: 42px; height: 42px; margin-bottom: 16px; border-radius: 14px; }
+  .hero h1 { font-size: 31px; margin-bottom: 9px; }
+  .hero .hero-lead { font-size: 12.5px; line-height: 1.75; margin-bottom: 2px; }
+  .hero-kicker { margin-bottom: 10px; font-size: 9.5px; }
+  .hero .continue-card { margin-top: 14px; }
+}
+@media (max-width: 420px) {
+  .hero h1 { font-size: 27px; }
+}
+
+/* 输入条图标与素材/技能胶囊统一线性风格 */
+.round svg { width: 16px; height: 16px; display: block; }
+.pill .pill-ic { width: 14px; height: 14px; flex: 0 0 auto; }
+.pill span { display: inline-flex; align-items: center; gap: 5px; }
+
+/* 模型选择（2026-12-20 用户纠偏）：放在输入框下面，默认继承系统设置；
+   选项来自系统设置里已添加的模型，对话选择保存到当前会话，写作仅本次使用。 */
+.model-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 4px 0;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--lt-ink-4);
+}
+.model-lab { flex: none; line-height: 1.2; color: var(--lt-ink-4); }
+.model-select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: min(360px, 60vw);
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--lt-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--lt-ink-2);
+  font: 11.5px/1 var(--font);
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.model-select:disabled { opacity: .6; cursor: default; }
+.model-select:focus-visible { outline: 2px solid #2c5f8a; outline-offset: 1px; }
+.model-scope { font-size: 10.5px; color: var(--lt-ink-4); white-space: nowrap; }
+.model-manage {
+  margin-left: auto;
+  padding: 4px 2px;
+  border-radius: 6px;
+  color: var(--lt-ink-3);
+  font-size: 10.5px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.model-manage:hover { color: var(--lt-navy); text-decoration: underline; }
+.model-manage:focus-visible { outline: 2px solid #2c5f8a; outline-offset: 2px; }
+.model-bar + #hint { margin-top: 5px; }
+@media (max-width: 560px) {
+  .model-bar { gap: 6px; margin-top: 7px; }
+  .model-select { max-width: 64vw; }
+  .model-scope { font-size: 9.5px; }
+  .model-manage { font-size: 10px; }
+}

@@ -1,0 +1,1974 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#030303">
+<script>if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('embed');</script>
+<link rel="icon" type="image/png" sizes="192x192" href="static/icon-192.png?v=20261215">
+<link rel="apple-touch-icon" href="static/apple-touch-icon.png?v=20261215">
+<title>知识中枢 · 智能写作</title>
+<style>
+  /* 设计语言对齐 DSH 桌面端：近黑底、一级浮层 #232324、输入卡 #2c2c2e、
+     28px 胶囊、发丝级描边、白色主按钮。不要再往这里加彩色渐变和硬边框。 */
+  :root{
+    --bg:#151517; --side:#1b1b1c; --layer:#232324; --layer2:#2c2c2e;
+    --line:rgba(255,255,255,.12); --line-soft:rgba(255,255,255,.06);
+    --text:#f6f5f4; --text2:#d9d8d6; --text3:#c0beb9; --caption:#81858c;
+    --blue:#eed49f; --ok:#4ed17e; --warn:#f7ad31; --err:#f25a5a;
+    --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-panel:28px; --side-w:264px;
+    /* 正文列宽（对话、文件卡、输入条共用）：桌面可以拖左右两条边改，记在 localStorage */
+    --chat-w:760px;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",Helvetica,Arial,sans-serif;
+    --mono:"SF Mono","JetBrains Mono","Fira Code",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--bg);color:var(--text);font:14px/1.6 var(--font);
+    /* --app-h 由 JS 按 visualViewport 实时写：键盘弹起/地址栏收起时整页跟着走，
+       不会出现「页面还在 100dvh、可视区已经变矮」导致的来回漂浮。 */
+    display:flex;height:var(--app-h,100dvh);overflow:hidden;
+    touch-action:manipulation;
+    -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  }
+  a{color:inherit}
+  button{font:inherit}
+  ::selection{background:rgba(238,212,159,.3)}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:999px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* ---------------- 侧栏 ---------------- */
+  #side{
+    width:var(--side-w);flex:0 0 var(--side-w);background:var(--side);
+    border-right:.5px solid var(--line-soft);
+    display:flex;flex-direction:column;min-height:0;overflow:hidden;
+    transition:width .16s ease,flex-basis .16s ease;
+  }
+  /* 侧栏与主区之间的拖拽条：整条 9px 都能抓，hover/拖动时亮蓝；双击复位；
+     可拖到 132px（对话区随之变大），要全收起来按顶部 ☰（拖拽条留在最左侧，能再拉回来） */
+  #sideSplit{flex:0 0 9px;width:9px;cursor:col-resize;touch-action:none;position:relative;background:transparent}
+  #sideSplit::after{
+    content:'';position:absolute;top:0;bottom:0;left:4px;width:1px;background:transparent;
+    transition:background .12s ease,left .12s ease,width .12s ease;
+  }
+  #sideSplit:hover::after,#sideSplit.on::after{background:var(--blue);left:3px;width:3px;border-radius:2px}
+  body.dragging{cursor:col-resize;user-select:none}
+  body.dragging *{cursor:col-resize!important}
+  body.dragging #side{transition:none}
+  @media (min-width:901px){ body.side-off #side{display:none} }
+  .side-head{display:flex;align-items:center;gap:10px;padding:14px 12px 0}
+  .brand{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+  .brand>div{min-width:0}
+  .logo{
+    width:28px;height:28px;border-radius:9px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(135deg,#383530,var(--layer));border:.5px solid var(--line);
+    font-size:14px;font-weight:600;color:var(--text2)
+  }
+  .bname{font-size:13.5px;font-weight:600;line-height:1.25;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bsub{font-size:10.5px;color:var(--caption);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #sideClose{display:none;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--text3);font-size:18px;cursor:pointer}
+  #sideClose:hover{background:rgba(255,255,255,.08)}
+
+  #newBtn{
+    margin:14px 12px 4px;height:38px;border-radius:12px;
+    border:.5px solid var(--line);background:transparent;color:var(--text2);
+    font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+    transition:background .15s ease,border-color .15s ease,color .15s ease;
+  }
+  #newBtn:hover{background:rgba(255,255,255,.06);border-color:rgba(31,37,45,.2);color:var(--text)}
+  #newBtn .plus{font-size:15px;line-height:1}
+
+  .side-label{
+    display:flex;align-items:center;justify-content:space-between;gap:6px;
+    padding:16px 8px 6px 20px;
+    font-size:11px;color:var(--caption);letter-spacing:.02em;
+  }
+  .side-label .sl-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .side-toggle{
+    flex:none;height:26px;display:inline-flex;align-items:center;gap:2px;
+    padding:0 8px 0 9px;border:1px solid transparent;border-radius:999px;
+    background:var(--lt-navy,#325B7F);color:#fff;font-size:11px;font-weight:600;line-height:1;cursor:pointer;
+  }
+  .side-toggle:hover{background:var(--lt-navy-2,#3E6C93);color:#fff}
+  .side-toggle svg{display:block;width:11px;height:11px;flex:none}
+  #sessList{flex:1;overflow-y:auto;padding:0 8px 8px;min-height:0}
+  .sgroup{font-size:10.5px;color:var(--caption);padding:12px 10px 4px;letter-spacing:.04em}
+  .sess{
+    height:34px;display:flex;align-items:center;gap:8px;padding:0 9px;border-radius:9px;
+    font-size:13px;color:var(--text3);cursor:pointer;min-width:0;
+    transition:background .12s ease,color .12s ease;
+  }
+  .sess .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sess .ts{flex:none;font-size:10.5px;color:var(--caption);font-variant-numeric:tabular-nums}
+  /* 来源标记：微信/飞书里开的对话在这里也能接着聊，标一下省得认错 */
+  .sess .ch{flex:none;font-size:10px;line-height:16px;padding:0 5px;border-radius:5px;
+    color:var(--caption);background:rgba(255,255,255,.07);letter-spacing:.02em}
+  .sess:hover{background:rgba(255,255,255,.06);color:var(--text2)}
+  .sess.on{background:rgba(255,255,255,.09);color:var(--text)}
+  .sess.on .ts{color:var(--text3)}
+  .sess-empty{font-size:12px;color:var(--caption);padding:10px 10px 6px;line-height:1.7}
+
+  .side-foot{border-top:.5px solid var(--line-soft);padding:8px;display:flex;flex-direction:column;gap:1px}
+  .foot-link{
+    display:flex;align-items:center;gap:9px;height:34px;padding:0 9px;border-radius:9px;
+    color:var(--text3);font-size:12.5px;text-decoration:none;transition:background .12s,color .12s;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .foot-link:hover{background:rgba(255,255,255,.06);color:var(--text2)}
+  .foot-link .fi{width:16px;text-align:center;font-size:13px;color:var(--caption);flex:none}
+  .foot-link .fl-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* 侧栏收窄到 56px（拖到 112 以下自动吸过去）= 一条图标栏：
+     品牌字、日期分组、会话标题、页脚文字全藏起来，只剩图标和会话首字，
+     鼠标停上去靠 title 提示。桌面才有，手机那一档还是抽屉。 */
+  .sess .av{display:none}
+  body.side-rail .brand>div,body.side-rail .side-label,body.side-rail .sgroup,
+  body.side-rail #newBtn .lbl,body.side-rail .foot-link .fl-t,
+  body.side-rail .sess .t,body.side-rail .sess .ts,body.side-rail .sess .ch{display:none}
+  body.side-rail .side-head{justify-content:center;padding:14px 0 0}
+  body.side-rail .brand{flex:none}
+  body.side-rail #newBtn{margin:14px auto 4px;width:36px;height:36px;padding:0}
+  body.side-rail #sessList{padding:0 0 8px}
+  body.side-rail .sess{
+    width:36px;height:36px;margin:4px auto;padding:0;justify-content:center;border-radius:10px;
+  }
+  body.side-rail .sess .av{
+    display:grid;place-items:center;width:24px;height:24px;border-radius:8px;
+    background:rgba(255,255,255,.07);font-size:11.5px;color:var(--text3);
+  }
+  body.side-rail .sess.on .av{background:rgba(238,212,159,.22);color:var(--text)}
+  body.side-rail .side-foot{padding:8px 0}
+  body.side-rail .foot-link{width:36px;height:34px;margin:0 auto;justify-content:center;padding:0}
+  body.side-rail .foot-link .fi{width:auto}
+
+  /* ---------------- 主区 ---------------- */
+  #main{position:relative;flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+  /* 侧栏收起后的竖条：全高可点，竖排“历史对话”+ 条数，避免看起来像消失。 */
+  #sideOpen{
+    display:none;flex:0 0 32px;width:32px;align-self:stretch;
+    flex-direction:column;align-items:center;gap:9px;padding:14px 0 12px;
+    border:0;border-right:1px solid var(--line);
+    background:var(--side);color:var(--text3);cursor:pointer;font:inherit;
+    transition:background .12s ease,color .12s ease;
+  }
+  body.side-off #sideOpen{display:flex}
+  #sideOpen:hover{background:var(--layer);color:var(--text)}
+  #sideOpen .so-ico{display:grid;place-items:center;width:18px;height:18px;flex:none}
+  #sideOpen .so-ico svg{display:block;width:16px;height:16px}
+  #sideOpen .so-label{writing-mode:vertical-rl;text-orientation:upright;font-size:13px;font-weight:500;letter-spacing:.2em;line-height:1;color:var(--text2)}
+  #sideOpen .so-count{display:inline-grid;place-items:center;min-width:20px;height:18px;padding:0 5px;border:1px solid var(--line);border-radius:999px;background:var(--layer);color:var(--text3);font-size:10px;line-height:1}
+  #sideOpen .so-count[hidden]{display:none}
+  #sideOpen .so-chev{font-size:16px;line-height:1;color:var(--caption)}
+  #top{
+    flex:none;height:52px;display:flex;align-items:center;gap:10px;
+    padding:0 20px;border-bottom:.5px solid var(--line-soft);
+  }
+  #menuBtn{
+    display:grid;width:32px;height:32px;border:0;border-radius:8px;background:transparent;
+    color:var(--text3);font-size:17px;cursor:pointer;flex:none;place-items:center;
+  }
+  #menuBtn:hover{background:rgba(255,255,255,.07);color:var(--text)}
+  .titles{min-width:0}
+  .title{font-size:14px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sub{font-size:11px;color:var(--caption);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .spacer{flex:1}
+  .top-link{
+    font-size:12.5px;color:var(--text3);text-decoration:none;padding:6px 10px;border-radius:8px;
+    white-space:nowrap;transition:background .12s,color .12s;
+  }
+  .top-link:hover{background:rgba(255,255,255,.06);color:var(--text)}
+
+  /* ---------------- 消息 ---------------- */
+  /* 不用 scroll-behavior:smooth：流式每来一段就强制滚底，平滑动画会和手指抢，
+     表现就是「一搓页面来回飘」。滚动由 JS 的 rAF 节流 + 只在贴底时跟随。 */
+  /* 对话区包一层：拖拽条绝对定位在它里面，只覆盖消息区，不压输入条的按钮 */
+  #chatArea{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+  #msgs{
+    flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;
+    padding:24px 20px 6px;-webkit-overflow-scrolling:touch;
+  }
+  #msgs:empty{display:none}
+  body.sheet-open #msgs,body.sheet-open #welcome{overflow:hidden}
+  .msg{max-width:var(--chat-w);margin:0 auto 28px}
+  /* 正文列左右两条拖拽边：位置跟着 --chat-w 走，正好贴在这列的边上（外面留 20px 白边，
+     所以 16px 的抓手不会盖住正文）。电脑上才显示；双击复位 760，见下面的 chatDrag() */
+  .chat-gut{
+    display:none;position:absolute;top:0;bottom:0;width:16px;cursor:col-resize;
+    z-index:45;touch-action:none;
+  }
+  @media (min-width:901px){ .chat-gut{display:block} }
+  #chatGutL{left:max(2px, calc((100% - var(--chat-w)) / 2 - 16px))}
+  #chatGutR{right:max(2px, calc((100% - var(--chat-w)) / 2 - 16px))}
+  .chat-gut::after{
+    content:'';position:absolute;top:0;bottom:0;width:2px;border-radius:2px;
+    background:transparent;transition:background .12s ease;
+  }
+  #chatGutL::after{right:0} #chatGutR::after{left:0}
+  .chat-gut:hover::after,.chat-gut.on::after{background:rgba(238,212,159,.5)}
+  body.chat-drag{cursor:col-resize;user-select:none}
+  body.chat-drag *{cursor:col-resize!important}
+  .msg .role{
+    display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--caption);
+    margin-bottom:7px;min-height:16px;
+  }
+  .msg.ai .role .dot{width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none}
+  .msg.err .role .dot{background:var(--err)}
+  .bubble{white-space:normal;word-break:break-word;font-size:15px;line-height:1.72;color:var(--text)}
+  .msg.user{display:flex;flex-direction:column;align-items:flex-end}
+  .msg.user .role{display:none}
+  .msg.user .bubble{
+    background:var(--layer2);border-radius:20px;border:.5px solid rgba(31,37,45,.05);
+    padding:10px 16px;max-width:82%;white-space:pre-wrap;color:var(--text);
+  }
+  .msg.err .bubble{
+    background:rgba(242,90,90,.08);border:.5px solid rgba(242,90,90,.35);
+    border-radius:14px;padding:10px 14px;color:var(--err);font-size:14px;
+  }
+  .msg .typing:after{content:'▍';color:var(--text3);animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  .bubble .md-h{font-weight:600;color:var(--text);margin:20px 0 8px;line-height:1.45}
+  .bubble .md-h1{font-size:20px;letter-spacing:-.01em}
+  .bubble .md-h2{font-size:17px}
+  .bubble .md-h3{font-size:15.5px}
+  .bubble .md-h4{font-size:14.5px}
+  .bubble > .md-h:first-child{margin-top:0}
+  .bubble .md-p{margin:2px 0;line-height:1.72}
+  .bubble .md-gap{height:8px}
+  .bubble ul,.bubble ol{margin:8px 0 10px 22px;padding:0}
+  .bubble li{margin:4px 0;line-height:1.7}
+  .bubble strong{font-weight:600;color:var(--text)}
+  .bubble code{
+    font-family:var(--mono);font-size:12.5px;background:rgba(255,255,255,.09);
+    border-radius:6px;padding:1.5px 6px;color:var(--text);
+  }
+  .md-hr{border:0;border-top:.5px solid var(--line);margin:18px 0}
+  .bubble a{color:var(--blue);text-decoration:none}
+  .bubble a:hover{text-decoration:underline}
+  .tw{overflow-x:auto;margin:10px 0;border-radius:10px;border:.5px solid var(--line-soft)}
+  .bubble table{width:100%;border-collapse:collapse;font-size:13px}
+  .bubble th,.bubble td{padding:8px 11px;text-align:left;vertical-align:top;border-bottom:.5px solid var(--line-soft)}
+  .bubble th{font-weight:500;color:var(--text2);font-size:12.5px;background:rgba(255,255,255,.03);border-bottom:.5px solid var(--line)}
+  .bubble tr:last-child td{border-bottom:0}
+
+  .tools{max-width:var(--chat-w);margin:12px auto;background:rgba(255,255,255,.035);border-radius:12px;border:.5px solid var(--line-soft);overflow:hidden}
+  .tools summary{padding:8px 12px;font-size:12px;color:var(--text3);cursor:pointer;user-select:none;list-style:none}
+  .tools summary::-webkit-details-marker{display:none}
+  .tools summary:hover{color:var(--text2)}
+  .tools .body{padding:8px 12px;border-top:.5px solid var(--line-soft);max-height:260px;overflow:auto}
+  .tool-row{font-family:var(--mono);font-size:11.5px;line-height:1.65;color:var(--text3);white-space:pre-wrap;word-break:break-all;padding:2px 0}
+  .tool-row.ok{color:var(--ok)} .tool-row.err{color:var(--err)} .tool-row.run{color:var(--warn)}
+  .tool-row.prog{color:var(--caption);font-style:italic}
+  .tool-row.prog.live::after{content:'';animation:blink 1s steps(2) infinite}
+  .roles{display:flex;flex-direction:column;gap:4px;margin:6px 0 2px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;background:rgba(0,0,0,.02)}
+  .role-row{font-size:11.5px;line-height:1.6;color:var(--text3);word-break:break-word}
+  .role-row.run{color:var(--caption)} .role-row.ok{color:var(--ok)} .role-row.err{color:var(--err)}
+
+  .sk-loaded{
+    font-size:10.5px;color:var(--text);background:rgba(238,212,159,.13);
+    border:.5px solid rgba(238,212,159,.3);border-radius:999px;padding:1px 8px;margin-left:2px;
+  }
+  /* 选中的技能提示；不选时按消息内容自动匹配。 */
+  #skillBar{display:none;padding:2px 2px 6px;font-size:12px;color:var(--text3)}
+
+  /* 写作前访谈/方案确认条：固定在输入条上方，不改变现有输入区的观感。 */
+  #prepBar{
+    display:none;align-items:center;gap:10px;flex-wrap:wrap;
+    margin:0 0 9px;padding:10px 12px;border:1px solid rgba(238,212,159,.26);
+    border-radius:16px;background:rgba(238,212,159,.07);
+    font-size:12.5px;line-height:1.6;color:var(--text2);
+  }
+  #prepBar.on{display:flex}
+  #prepBar .prep-text{flex:1;min-width:170px}
+  #prepBar .prep-text b{color:var(--blue);font-weight:600}
+  #prepBar .prep-btns{display:flex;gap:6px;flex-wrap:wrap}
+  #prepBar button{
+    border:0;border-radius:999px;padding:7px 12px;font-size:12.5px;cursor:pointer;
+    white-space:nowrap;transition:opacity .15s ease,background .15s ease;
+  }
+  #prepBar button:disabled{opacity:.45;cursor:not-allowed}
+  #prepBar .prep-confirm{background:var(--blue);color:#1a1a1a;font-weight:600}
+  #prepBar .prep-edit{background:rgba(255,255,255,.08);color:var(--text2)}
+  @media (max-width:560px){
+    #prepBar{align-items:flex-start;padding:9px 10px}
+    #prepBar .prep-text{min-width:100%;}
+  }
+  .sk-cur{
+    display:inline-flex;align-items:center;gap:7px;max-width:100%;
+    background:rgba(238,212,159,.1);border:.5px solid rgba(238,212,159,.3);
+    border-radius:999px;padding:3px 10px;color:var(--text);font-size:12px;
+  }
+  .sk-cur b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sk-cur .x{
+    border:0;background:transparent;padding:0;font:inherit;cursor:pointer;
+    color:var(--caption);
+  }
+  .sk-cur .x:hover{color:var(--text)}
+  .file{
+    max-width:var(--chat-w);margin:0 auto 20px;display:flex;align-items:center;gap:10px;
+    background:rgba(255,255,255,.04);border:.5px solid var(--line);border-radius:12px;padding:10px 13px;
+    font-size:13px;
+  }
+  .file a{color:var(--blue);text-decoration:none;font-weight:500}
+  .file a:hover{text-decoration:underline}
+
+  /* ---------------- 空状态 ---------------- */
+  #welcome{flex:1;min-height:0;overflow-y:auto;display:flex;align-items:flex-start;justify-content:center;padding:28px 20px 12px}
+  /* margin:auto 上下留白：内容装得下就居中，装不下自动退化成顶部对齐（不会被裁掉顶） */
+  .hero{width:100%;max-width:700px;margin:auto 0}
+  .hero .mark{
+    width:44px;height:44px;border-radius:14px;display:grid;place-items:center;margin-bottom:18px;
+    background:linear-gradient(135deg,#383530,var(--layer));border:.5px solid var(--line);
+    font-size:19px;color:var(--text2);font-weight:600;
+  }
+  .hero h1{margin:0 0 8px;font-size:22px;line-height:1.35;font-weight:600;letter-spacing:-.01em}
+  .hero p{margin:0 0 24px;font-size:13.5px;line-height:1.75;color:var(--text3);max-width:560px}
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}
+  .qcard{
+    display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:left;
+    padding:14px 14px 13px;border-radius:14px;border:.5px solid var(--line-soft);
+    background:rgba(255,255,255,.025);cursor:pointer;min-width:0;
+    transition:background .15s ease,border-color .15s ease,transform .15s ease;
+  }
+  .qcard:hover{background:rgba(255,255,255,.06);border-color:var(--line);transform:translateY(-1px)}
+  .qcard svg{width:18px;height:18px;color:var(--text3);flex:none}
+  .qcard b{font-size:13px;font-weight:500;color:var(--text2);line-height:1.35}
+  .qcard span{font-size:11.5px;color:var(--caption);line-height:1.55;white-space:normal}
+  .hero .tip{margin:18px 0 0;font-size:11.5px;color:var(--caption)}
+
+  /* ---------------- 输入区 ---------------- */
+  #composer{flex:none;padding:10px 20px 12px;background:var(--bg)}
+  /* 输入条比正文列各宽 16px（760→792 的原有比例），拖宽时两者一起走，视觉上还是同一条列 */
+  #composer .inner{max-width:calc(var(--chat-w) + 32px);margin:0 auto}
+  #attaches{display:flex;flex-wrap:wrap;gap:6px;padding:2px 2px 6px}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text3);
+    background:rgba(255,255,255,.08);border-radius:8px;padding:4px 9px;max-width:100%;
+  }
+  .chip b{font-weight:500;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+  .chip .x{color:var(--caption);cursor:pointer;padding:0 1px}
+  .chip .x:hover{color:var(--err)}
+
+  /* ---------------- 素材（用户亲手递的材料） ---------------- */
+  .pill .mat-n[hidden]{display:none}
+  .pill .mat-n{
+    display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;
+    border-radius:8px;background:rgba(238,212,159,.92);color:var(--text3);
+    font-size:10px;font-weight:600;line-height:1;
+  }
+  .mt-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 6px}
+  .mt-drop{
+    border:1.5px dashed rgba(31,37,45,.2);border-radius:12px;padding:16px 12px;
+    text-align:center;cursor:pointer;transition:border-color .12s ease,background .12s ease;
+  }
+  .mt-drop.on{border-color:rgba(238,212,159,.85);background:rgba(238,212,159,.08)}
+  .mt-drop b{display:block;font-size:12.5px;color:var(--text2);font-weight:500}
+  .mt-drop span{display:block;margin-top:4px;font-size:11px;color:var(--caption);line-height:1.6}
+  .mt-ta{
+    width:100%;box-sizing:border-box;min-height:58px;max-height:132px;margin-top:9px;
+    resize:vertical;border-radius:10px;padding:8px 10px;
+    font:12.5px/1.7 var(--font);background:rgba(0,0,0,.28);
+    border:.5px solid var(--line);color:var(--text);outline:none;
+  }
+  .mt-ta:focus{border-color:rgba(31,37,45,.32)}
+  .mt-row{display:flex;gap:8px;justify-content:flex-end;margin-top:7px}
+  .mt-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+  .mt-item{
+    display:flex;align-items:center;gap:8px;min-width:0;
+    background:rgba(255,255,255,.05);border-radius:9px;padding:7px 9px;font-size:12px;
+  }
+  .mt-item .ico{flex:none;color:var(--text3)}
+  .mt-item b{font-weight:500;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mt-item .sz{flex:none;font-size:10.5px;color:var(--caption)}
+  .mt-item .x{margin-left:auto;flex:none;cursor:pointer;color:var(--caption);padding:0 2px}
+  .mt-item .x:hover{color:var(--err)}
+  .mt-empty{font-size:11.5px;color:var(--caption);line-height:1.75;padding:9px 2px 2px}
+
+  #box{
+    display:flex;flex-direction:column;gap:4px;background:var(--layer2);
+    border-radius:var(--r-panel);padding:9px 10px 8px 14px;
+    box-shadow:0 0 0 .5px var(--line),0 8px 28px rgba(0,0,0,.28);
+    transition:box-shadow .15s ease;
+  }
+  #box:focus-within{box-shadow:0 0 0 .5px rgba(255,255,255,.22),0 8px 28px rgba(0,0,0,.34)}
+  #input{
+    width:100%;border:0;outline:none;background:transparent;color:var(--text);
+    font:15px/24px var(--font);resize:none;min-height:30px;max-height:200px;
+    padding:5px 4px 2px 0;caret-color:var(--blue);
+  }
+  #input::placeholder{color:var(--caption);opacity:1}
+  .bar{display:flex;align-items:center;gap:7px;min-width:0}
+  .round{
+    width:32px;height:32px;flex:none;border:0;border-radius:50%;background:rgba(255,255,255,.08);
+    color:var(--text2);font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center;
+    transition:background .12s ease;
+  }
+  .round:hover{background:rgba(255,255,255,.15)}
+  .pill{
+    height:32px;flex:0 1 auto;min-width:0;padding:0 12px;border-radius:999px;
+    border:.5px solid var(--line);background:transparent;color:var(--text3);
+    font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+    max-width:52%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+    transition:background .12s ease,border-color .12s ease,color .12s ease;
+  }
+  .pill:hover{background:rgba(255,255,255,.06);border-color:rgba(31,37,45,.22);color:var(--text)}
+  /* 模型选择已移入输入条（2026-12-20 用户要求：放在回车确认前）。 */
+  #modelBar{margin:0;flex:0 1 auto;flex-wrap:nowrap;gap:6px;min-width:0}
+  #modelBar .model-manage{margin-left:0}
+  .bar-spacer{flex:1;min-width:4px}
+  .kbd-hint{font-size:10.5px;color:var(--caption);white-space:nowrap;margin-right:2px}
+  #sendBtn{
+    width:36px;height:36px;flex:none;border:0;border-radius:50%;background:var(--text);color:var(--text3);
+    cursor:pointer;display:grid;place-items:center;transition:opacity .12s ease,transform .12s ease;
+  }
+  #sendBtn:hover{opacity:.9}
+  #sendBtn:active{transform:scale(.96)}
+  #sendBtn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+  #sendBtn svg{width:18px;height:18px}
+  #hint{font-size:10.5px;color:var(--caption);text-align:center;margin-top:8px}
+
+  /* ---------------- 浮层（技能选择 / 导入说明） ----------------
+     桌面：贴在技能按钮上方的浮窗；手机：从底部上来的抽屉（手指够得着、
+     一屏能选完、有把手和关闭）。两种都用同一套「半透明 + 模糊」材质。 */
+  .mask{
+    position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);
+    opacity:0;pointer-events:none;transition:opacity .18s ease;
+  }
+  .mask.on{opacity:1;pointer-events:auto}
+  .sheet{
+    position:fixed;z-index:65;display:none;flex-direction:column;overflow:hidden;
+    background:rgba(39,38,36,.98);backdrop-filter:blur(40px) saturate(150%);
+    -webkit-backdrop-filter:blur(40px) saturate(150%);
+    border:.5px solid rgba(31,37,45,.16);box-shadow:0 16px 52px rgba(0,0,0,.55);
+    width:min(440px,calc(100vw - 24px));max-height:min(60vh,470px);
+    border-radius:16px;padding:4px;
+  }
+  .sheet.show{display:flex}
+  /* 导入说明是「读一遍」的弹窗，桌面上居中；手机上仍是底部抽屉 */
+  #helpSheet{
+    left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(560px,calc(100vw - 32px));max-height:min(80vh,640px);border-radius:18px;
+  }
+  .sheet-grip{display:none}
+  .sk-head{
+    flex:none;display:flex;align-items:center;gap:8px;padding:9px 12px 7px;
+    font-size:12px;color:var(--text3);
+  }
+  .sk-head b{font-size:13px;font-weight:600;color:var(--text);flex:1}
+  .sk-x{
+    width:26px;height:26px;flex:none;border:0;border-radius:8px;background:transparent;
+    color:var(--caption);font-size:15px;line-height:1;cursor:pointer;
+  }
+  .sk-x:hover{background:rgba(255,255,255,.08);color:var(--text)}
+  .sk-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 6px 4px}
+  .sk-row{
+    display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;
+    padding:11px 10px;border:0;border-radius:11px;background:transparent;
+    color:inherit;cursor:pointer;min-height:52px;
+  }
+  .sk-row:hover{background:rgba(255,255,255,.07)}
+  .sk-row.on{background:rgba(238,212,159,.14)}
+  .sk-row .ico{
+    width:22px;flex:none;text-align:center;font-size:13px;line-height:20px;color:var(--text3);
+  }
+  .sk-row.on .ico{color:var(--blue)}
+  .sk-txt{flex:1;min-width:0;display:block}
+  .sk-txt b{display:block;font-size:13.5px;font-weight:500;color:var(--text);line-height:1.35}
+  .sk-txt em{
+    display:block;font-style:normal;margin-top:3px;font-size:11.5px;line-height:1.6;
+    color:var(--text3);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  }
+  .sk-txt i{
+    display:inline-block;font-style:normal;font-family:var(--mono);font-size:10px;
+    color:var(--blue);margin-top:4px;padding:1px 6px;border-radius:5px;background:rgba(238,212,159,.1);
+  }
+  .sk-radio{
+    width:18px;height:18px;flex:none;margin-top:1px;border-radius:50%;
+    border:1.5px solid rgba(31,37,45,.24);position:relative;
+  }
+  .sk-row.on .sk-radio{border-color:var(--blue);background:var(--blue)}
+  .sk-row.on .sk-radio:after{
+    content:'';position:absolute;left:5px;top:4px;width:4px;height:8px;
+    border:1.5px solid #151517;border-top:0;border-left:0;transform:rotate(42deg);
+  }
+  .sk-foot{
+    flex:none;display:flex;align-items:center;gap:8px;
+    border-top:.5px solid var(--line-soft);margin-top:2px;padding:8px 10px 6px;
+  }
+  .sk-foot .n{font-size:11px;color:var(--caption);flex:1}
+  .sk-btn{
+    height:34px;padding:0 13px;border-radius:9px;border:.5px solid var(--line);
+    background:transparent;color:var(--text2);font-size:12.5px;cursor:pointer;white-space:nowrap;
+    display:inline-flex;align-items:center;justify-content:center;text-decoration:none;line-height:1;
+  }
+  .sk-btn:hover{background:rgba(255,255,255,.08);color:var(--text)}
+  .sk-btn.pri{background:var(--text);color:var(--text3);border-color:transparent;font-weight:500}
+  .sk-btn.pri:hover{opacity:.9;color:var(--text3)}
+
+  /* 导入说明：手机上要能滚着读完，所以正文单独一列 */
+  .help-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 12px 10px}
+  .help-lead{margin:0 0 12px;font-size:12.5px;line-height:1.75;color:var(--text3)}
+  .help-item{padding:11px 0;border-top:.5px solid var(--line-soft)}
+  .help-item:first-of-type{border-top:0}
+  .help-item b{display:block;font-size:13px;font-weight:500;color:var(--text);margin-bottom:4px}
+  .help-item p{margin:0;font-size:12px;line-height:1.7;color:var(--text3)}
+  .help-item .row{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+  .help-input{
+    flex:1;min-width:0;height:34px;border-radius:9px;padding:0 10px;font-size:12.5px;
+    background:rgba(0,0,0,.32);border:.5px solid var(--line);color:var(--text);outline:none;
+  }
+  .help-input:focus{border-color:rgba(31,37,45,.3)}
+  .help-note{margin:12px 0 0;padding-top:10px;border-top:.5px solid var(--line-soft);
+    font-size:11.5px;line-height:1.8;color:var(--caption)}
+  .help-st{font-size:11.5px;line-height:1.7;color:var(--blue);min-height:0;margin-top:6px;word-break:break-word}
+
+  #mask{display:none}
+
+  /* ---------------- 断点：桌面 → 平板 → 手机 ---------------- */
+  @media (max-width:1100px){
+    #msgs{padding:20px 16px 6px}
+    #composer{padding:8px 16px 10px}
+  }
+  @media (max-width:900px){
+    #side{
+      position:fixed;left:0;top:0;bottom:0;z-index:80;width:282px;flex-basis:282px;
+      transform:translateX(-100%);transition:transform .22s cubic-bezier(.4,0,.2,1);
+      box-shadow:0 0 48px rgba(0,0,0,.55);
+    }
+    #side.on{transform:none}
+    #sideSplit{display:none}
+    #sideClose{display:grid;place-items:center}
+    #mask{
+      display:block;position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);
+      opacity:0;pointer-events:none;transition:opacity .22s ease;
+    }
+    #mask.on{opacity:1;pointer-events:auto}
+    #menuBtn{display:grid}
+    #sideToggle,#sideOpen{display:none!important}
+    #top{height:50px;padding:0 12px;gap:8px}
+    #msgs{padding:16px 14px 4px}
+    .msg{margin-bottom:24px}
+    .msg.user .bubble{max-width:88%}
+    #composer{padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+    #box{border-radius:22px;padding:8px 9px 7px 13px}
+    /* 输入框字号必须 ≥16px：iOS 会在 <16px 时自动放大整页，看起来就是「页面在飘」 */
+    #input{font-size:16px;line-height:24px;padding:4px 4px 2px 0}
+    /* 浮层在手机上改成底部抽屉：全宽、圆角在上、带把手，拇指够得着 */
+    .sheet{
+      left:0;right:0;bottom:0;width:auto;max-height:82vh;border-radius:20px 20px 0 0;
+      border-bottom:0;padding-bottom:calc(6px + env(safe-area-inset-bottom));
+    }
+    #helpSheet{
+      left:0;right:0;top:auto;bottom:0;transform:none;width:auto;
+      max-height:86vh;border-radius:20px 20px 0 0;
+    }
+    .sheet-grip{display:block;flex:none;width:38px;height:4px;border-radius:2px;
+      background:rgba(255,255,255,.22);margin:9px auto 3px}
+    .sk-row{padding:12px 10px;min-height:56px}
+    .sk-foot{padding:8px 12px 10px}
+    #hint{display:none}
+    .kbd-hint{display:none}
+    #welcome{padding:22px 16px 10px}
+    .hero{margin:auto 0}
+    .hero h1{font-size:19px}
+    .hero p{font-size:13px;margin-bottom:18px}
+    .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:16px}
+    .qcard{padding:12px}
+  }
+  @media (max-width:560px){
+    .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .qcard{padding:11px;gap:6px}
+    .hero .mark{width:38px;height:38px;border-radius:12px;font-size:17px;margin-bottom:14px}
+    .hero h1{font-size:18px}
+    .title{font-size:13.5px}
+    .sub{font-size:10.5px}
+    #sendBtn{width:34px;height:34px}
+    .pill{max-width:58%}
+    #modelBar{gap:5px}
+    #modelBar .model-lab,#modelBar .model-manage,#modelBar .model-scope{display:none}
+    #modelSelect{width:96px;max-width:96px}
+    .bubble{font-size:14.5px}
+    .bubble .md-h1{font-size:18px}
+    .bubble .md-h2{font-size:16px}
+  }
+  @media (max-width:380px){
+    #matBtn .pill-t,#skillBtn .pill-t{display:none}
+    #matBtn,#skillBtn{width:32px;padding:0;justify-content:center;max-width:none}
+  }
+  @media (max-width:340px){
+    .cards{grid-template-columns:minmax(0,1fr)}
+  }
+  @media (hover:none){
+    .qcard:hover{transform:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  }
+</style>
+<link rel="stylesheet" href="static/cosmos-agent.css?v=20261215b">
+<link rel="stylesheet" href="static/ui-v2/agent-light.css?v=20261219e">
+<link rel="stylesheet" href="static/ui-v2/agent-embed.css?v=20261219a">
+<link rel="stylesheet" href="static/ui-v2/agent-premium.css?v=20261219e">
+<link rel="stylesheet" href="static/ui-v2/a11y.css?v=20261219d">
+</head>
+<body>
+
+<aside id="side">
+  <div class="side-head">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12.3" fill="none" stroke="rgba(37,44,52,.28)" stroke-width=".75"/><ellipse cx="16" cy="16" rx="12.3" ry="4.5" transform="rotate(-28 16 16)" fill="none" stroke="rgba(37,44,52,.20)" stroke-width=".65"/><circle cx="16" cy="16" r="5.2" fill="rgba(181,149,95,.15)"/><circle cx="16" cy="16" r="2.25" fill="#B5955F"/><circle cx="26.8" cy="9.8" r=".9" fill="#C4A46E"/></svg></div>
+      <div>
+        <div class="bname">知识中枢</div>
+        <div class="bsub">智能写作</div>
+      </div>
+    </div>
+    <button id="sideClose" aria-label="收起侧栏">×</button>
+  </div>
+  <button id="newBtn"><span class="plus">＋</span><span class="lbl">新对话</span></button>
+  <div class="side-label">
+    <span class="sl-t">最近对话</span>
+    <button type="button" id="sideToggle" class="side-toggle" aria-controls="side" aria-expanded="true" aria-label="收起历史对话" title="收起历史对话">
+      <span class="st-t">收起</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+    </button>
+  </div>
+  <div id="sessList"></div>
+  <div class="side-foot">
+    <a class="foot-link" href="/?page=settings"><span class="fi">⚙</span><span class="fl-t">系统设置</span></a>
+    <a class="foot-link" href="/?page=dash"><span class="fi">←</span><span class="fl-t">回知识中枢</span></a>
+  </div>
+</aside>
+<button type="button" id="sideOpen" aria-controls="side" aria-expanded="false" aria-label="展开历史对话" title="展开历史对话">
+  <span class="so-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8"/><path d="M3.5 4.5V8H7"/><path d="M12 7.5v5l3.2 1.9"/></svg></span>
+  <span class="so-label">历史对话</span>
+  <span class="so-count" id="sideCount" hidden></span>
+  <span class="so-chev" aria-hidden="true">›</span>
+</button>
+<div id="sideSplit" role="separator" aria-orientation="vertical" aria-label="拖动调整侧栏宽度，双击复位" title="拖动调整宽度 · 双击复位"></div>
+<div id="mask"></div>
+
+<div id="main">
+  <header id="top">
+    <button id="menuBtn" aria-label="打开侧栏">☰</button>
+    <button type="button" id="topNewBtn" class="primary" aria-label="新对话">＋ 新对话</button>
+    <div class="titles">
+      <div class="title" id="topTitle">新对话</div>
+      <div class="sub" id="topSub">知识中枢 · 智能写作</div>
+    </div>
+    <div class="spacer"></div>
+    <a class="top-link" href="/?page=dash">回知识中枢</a>
+  </header>
+
+  <div id="chatArea">
+  <div id="msgs" aria-live="polite"></div>
+
+  <div id="welcome">
+    <div class="hero">
+      <div class="mark">知</div>
+      <div class="hero-kicker"><span class="hero-num">00</span> WORKSPACE</div>
+      <h1>想让它干什么，<em>直接说</em></h1>
+      <p class="hero-lead">资料、技能与写作都在这一处；说清要办的事，直接开始。</p>
+      <button type="button" id="continueCard" class="continue-card" style="display:none">
+        <span class="cc-k">继续上次</span>
+        <span class="cc-main"><b id="ccTitle"></b><span id="ccMeta"></span></span>
+        <span class="cc-go">接着写 →</span>
+      </button>
+      <div id="readiness" style="display:none;max-width:760px;margin:0 auto 16px;padding:12px 14px;border:1px solid rgba(31,37,45,.12);border-radius:14px;background:rgba(255,255,255,.035);font-size:12.5px;line-height:1.9;text-align:left;color:var(--text2)">正在检查模型与知识库状态…</div>
+      <div class="cards">
+        <button class="qcard" data-p="帮我写一份《XXX管理制度》，先给我大纲">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5"/><path d="M10 12h7M10 16h7"/></svg>
+          <b>写制度 / 规范</b><span>从大纲到正式稿，带骨架和口径</span>
+        </button>
+        <button class="qcard" data-p="帮我改一下这份稿子，改得更正式一些：">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.5-1L20 7.5 16.5 4 5 15.5 4 20z"/><path d="M14.5 6l3.5 3.5"/></svg>
+          <b>改我的稿子</b><span>更正式、更稳，不动原意</span>
+        </button>
+        <button class="qcard" data-p="把这个内容做个汇报 PPT：">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+          <b>做汇报 PPT</b><span>从提纲到成稿，能用能改</span>
+        </button>
+        <button class="qcard" data-p="读一下这份文档，总结成要点：">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-2-5-2-8-1v14c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1z"/><path d="M12 6v14"/></svg>
+          <b>读文档 / 抽要点</b><span>长文压缩，关键处标出处</span>
+        </button>
+        <button class="qcard" data-p="把这份资料存到知识库：">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8"/><path d="M10 12h4"/></svg>
+          <b>存资料进知识库</b><span>归档、去重，以后搜得到</span>
+        </button>
+        <button class="qcard" data-p="用《21世纪资本论》的分析框架，帮我写一份报告：">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.8L18 9.5l-4.2 1.7L12 16l-1.8-4.8L6 9.5l4.2-1.7z"/><path d="M18 15l.9 2.4L21 18l-2.1.8L18 21l-.9-2.2L15 18l2.1-.6z"/></svg>
+          <b>按书的框架写</b><span>套用某本书 / 某个方法论</span>
+        </button>
+      </div>
+      <p class="tip">说话就行，不用记命令；有现成文件就点左下角 ＋ 传上来。</p>
+    </div>
+  </div>
+    <div class="chat-gut" id="chatGutL" title="拖宽 / 收窄正文 · 双击还原"></div>
+    <div class="chat-gut" id="chatGutR" title="拖宽 / 收窄正文 · 双击还原"></div>
+  </div>
+
+  <div id="composer">
+    <div class="inner">
+      <div id="attaches"></div>
+      <div id="skillBar"></div>
+      <div id="prepBar" role="status" aria-live="polite">
+        <span class="prep-text" id="prepText"></span>
+        <span class="prep-btns" id="prepBtns" hidden>
+          <button type="button" class="prep-confirm" id="prepConfirm">确认并开始写作</button>
+          <button type="button" class="prep-edit" id="prepEdit">继续修改</button>
+        </span>
+      </div>
+      <div id="box">
+        <textarea id="input" rows="1" placeholder="说说要办的事，比如：读这份材料，出个初稿"
+          aria-label="输入要办的事" autocomplete="off" autocapitalize="sentences"
+          autocorrect="on" spellcheck="false" enterkeyhint="send" inputmode="text"></textarea>
+        <div class="bar">
+          <button class="round" id="fileBtn" title="上传图片或文档" aria-label="上传附件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button class="pill" id="matBtn" title="素材：把文件或文字递给它，这个对话里一直带着、优先引用"><span><svg class="pill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-8.4 8.4a4.2 4.2 0 0 1-6-6L14.8 4.6a2.8 2.8 0 0 1 4 4L9.6 17.6a1.4 1.4 0 0 1-2-2l8.5-8.5"/></svg><span class="pill-t">素材</span></span><b class="mat-n" id="matCnt" hidden>0</b></button>
+          <button class="pill" id="skillBtn" type="button" title="选技能：不选就按这句话自动匹配" aria-label="选择技能" aria-haspopup="dialog" aria-controls="skillPanel"><span><svg class="pill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.8L18 9.5l-4.2 1.7L12 16l-1.8-4.8L6 9.5l4.2-1.7z"/><path d="M18 15l.9 2.4L21 18l-2.1.8L18 21l-.9-2.2L15 18l2.1-.6z"/></svg><span class="pill-t">技能</span></span></button>
+          <span class="bar-spacer"></span>
+          <div id="modelBar" class="model-bar">
+            <label class="model-lab" for="modelSelect">模型</label>
+            <select id="modelSelect" class="model-select" aria-label="选择模型"
+              title="默认继承系统设置；对话会记住到当前会话，写作仅本次使用" disabled>
+              <option value="">默认（继承系统设置）</option>
+            </select>
+            <span class="model-scope" id="modelScope" hidden>对话记住 · 写作仅本次</span>
+            <a class="model-manage" href="/?page=settings#agent_model" target="_parent"
+              title="在系统设置里添加或切换模型">管理模型</a>
+          </div>
+          <span class="kbd-hint">Enter 发送</span>
+          <button id="sendBtn" aria-label="发送" title="发送">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="hint">Shift + Enter 换行 · 生成的文件会出现在对话里，点一下就能下载</div>
+      <div id="cpr" style="text-align:center;font-size:10px;color:var(--text3);margin-top:2px"><a id="kbCopyright" href="https://gitee.com/pcmsc/knowledge" target="_blank" rel="noopener" title="打开开源仓库（Gitee）" style="color:inherit;text-decoration:none;pointer-events:auto"></a></div>
+<script>(function(){try{fetch('api/about').then(function(r){return r.json()}).then(function(j){var e=document.getElementById("kbCopyright");if(e&&j&&j.copyright_line)e.textContent=j.copyright_line}).catch(function(){})}catch(e){}})();</script>
+    </div>
+  </div>
+</div>
+
+<div id="matMask" class="mask"></div>
+<section id="matPanel" class="sheet" role="dialog" aria-modal="true" aria-label="素材">
+  <div class="sheet-grip"></div>
+  <div class="sk-head"><b>素材</b><span style="font-size:11px;color:var(--caption)">这个对话里每轮都带着，优先于知识库引用</span><button class="sk-x" data-close="mat" aria-label="关闭">✕</button></div>
+  <div class="mt-body">
+    <div class="mt-drop" id="mtDrop"><b>⇪ 拖文件到这里，或点一下选</b><span>docx · pdf · pptx · xlsx · txt · md · csv，单份 20MB</span></div>
+    <textarea class="mt-ta" id="mtText" placeholder="也可以把文字贴进来：会议记录、上级通知、初稿、表格数据…"></textarea>
+    <div class="mt-row"><button class="sk-btn" id="mtAddText">＋ 添加这段文字</button></div>
+    <div class="mt-list" id="mtList"></div>
+    <div class="mt-empty" id="mtEmpty">还没有素材。加进来的资料只在这个对话里用，不进知识库文档库。</div>
+  </div>
+  <div class="sk-foot"><span class="n" id="mtCount"></span><button class="sk-btn pri" data-close="mat">完成</button></div>
+</section>
+<div id="skMask" class="mask"></div>
+<section id="skillPanel" class="sheet" role="dialog" aria-modal="true" aria-label="选择技能">
+  <div class="sheet-grip"></div>
+  <div class="sk-head"><b>选技能</b><span style="font-size:11px;color:var(--caption)">不选就按这句话自动匹配</span><button class="sk-x" data-close="sk" aria-label="关闭">✕</button></div>
+  <div class="sk-list" id="skList"></div>
+  <div class="sk-foot"><span class="n" id="skCount"></span><button class="sk-btn pri" data-close="sk">完成</button></div>
+</section>
+<input type="file" id="matFile" multiple accept=".docx,.pdf,.pptx,.xlsx,.txt,.md,.markdown,.csv" style="display:none">
+
+<input type="file" id="fileInput" multiple accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.docx,.doc,.pdf,.pptx,.ppt,.xlsx,.xls,.txt,.md,.csv" style="display:none">
+
+<script>
+const $ = s => document.querySelector(s);
+let SID = null;
+let PREP = null;
+let modelChoice = '';
+let modelReady = false;
+let modelTask = Promise.resolve();
+let modelLoadSeq = 0;
+
+let attachments = [];
+let busy = false;
+let curBubble = null;
+let SKILLS = [], curSkill = '';
+
+/* 模型选择（2026-12-20 用户纠偏）：默认继承系统设置；可选模型来自系统设置。
+   对话走会话级 model_uuid，写作走本次 writing_model_uuid，均不写回角色/系统。 */
+function updateModelScope() {
+  const scope = $('#modelScope');
+  if (scope) scope.hidden = !modelChoice;
+}
+
+async function loadModels(sessionId) {
+  const sel = $('#modelSelect');
+  if (!sel) return;
+  const seq = ++modelLoadSeq;
+  sel.disabled = true;
+  try {
+    const q = sessionId ? ('?session_id=' + encodeURIComponent(sessionId)) : '';
+    const r = await fetch('/api/chat/models' + q);
+    const d = await r.json();
+    if (!d || !d.ok) throw new Error((d && d.error) || 'models_unavailable');
+    if (seq !== modelLoadSeq) return;
+    const list = Array.isArray(d.models) ? d.models.filter(m => m && m.uuid) : [];
+    sel.innerHTML = '';
+    const def = new Option('默认（继承系统设置）', '');
+    const defaultModel = list.find(m => m.uuid === d.default_model_uuid);
+    if (defaultModel) {
+      def.title = '当前系统默认：' + (defaultModel.name || '模型')
+        + (defaultModel.provider_name ? ' · ' + defaultModel.provider_name : '');
+    }
+    sel.appendChild(def);
+    const nameCount = {};
+    list.forEach(m => {
+      const name = String(m.name || '模型');
+      nameCount[name] = (nameCount[name] || 0) + 1;
+    });
+    list.forEach(m => {
+      const name = String(m.name || '模型');
+      const label = name + (nameCount[name] > 1 && m.provider_name ? ' · ' + m.provider_name : '');
+      const opt = new Option(label, m.uuid);
+      opt.title = name + (m.provider_name ? ' · ' + m.provider_name : '');
+      sel.appendChild(opt);
+    });
+    const wanted = sessionId ? String(d.session_model_uuid || '') : '';
+    sel.value = (wanted && list.some(m => m.uuid === wanted)) ? wanted : '';
+    modelChoice = sel.value;
+    modelReady = true;
+    sel.disabled = false;
+    updateModelScope();
+  } catch (e) {
+    if (seq !== modelLoadSeq) return;
+    modelReady = false;
+    modelChoice = '';
+    sel.value = '';
+    sel.disabled = true;
+    updateModelScope();
+  }
+}
+
+// 快捷入口：只把话填进输入框并聚焦，不发请求（用户改完自己按发送）
+document.querySelectorAll('#welcome .qcard').forEach(btn => {
+  btn.onclick = () => {
+    const ta = $('#input');
+    ta.value = btn.dataset.p || '';
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(200, ta.scrollHeight) + 'px';
+  };
+});
+// 有消息就把引导收起来：只在空会话显示
+const syncWelcome = () => {
+  const w = $('#welcome');
+  if (!w) return;
+  w.style.display = $('#msgs').children.length ? 'none' : 'flex';
+};
+new MutationObserver(syncWelcome).observe($('#msgs'), { childList: true });
+syncWelcome();
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (  {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function splitRow(line){
+  return line.replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|').map(x=>x.trim());
+}
+function inlineMD(s){
+  /* 先把行内代码和 [文字](链接) 抽成占位符，再做加粗/裸链接替换，
+     否则链接里的 URL 会被二次包一层 <a>，或者代码里的 URL 被点成链接 */
+  const codes = [], links = [];
+  s = s.replace(/`([^`]+)`/g, (m, c) => { codes.push(c); return '\u0000C' + (codes.length - 1) + '\u0000'; });
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, t, u) => {
+    links.push([t, u]); return '\u0000L' + (links.length - 1) + '\u0000';
+  });
+  s = s.replace(/(https?:\/\/[^\s<）)】」』，。；]+)/g,
+                '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  s = s.replace(/\u0000L(\d+)\u0000/g, (m, i) => {
+    const x = links[+i];
+    return '<a href="' + x[1] + '" target="_blank" rel="noopener">' + x[0] + '</a>';
+  });
+  s = s.replace(/\u0000C(\d+)\u0000/g, (m, i) => '<code>' + codes[+i] + '</code>');
+  return s;
+}
+function fmt(t){
+  const lines = esc(t||'').replace(/\r/g,'').split('\n');
+  const out = [];
+  let i = 0;
+  const isRow = (l) => /^\s*\|.*\|\s*$/.test(l);
+  const isSep = (l) => /^\s*\|[\s:\-|]+\|\s*$/.test(l);
+  while (i < lines.length){
+    const line = lines[i];
+    if (isRow(line) && i+1 < lines.length && isSep(lines[i+1])){
+      const head = splitRow(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && isRow(lines[i])){ rows.push(splitRow(lines[i])); i++; }
+      out.push('<div class="tw"><table><thead><tr>' + head.map(h=>`<th>${inlineMD(h)}</th>`).join('') +
+        '</tr></thead><tbody>' + rows.map(r=>'<tr>'+r.map(c=>`<td>${inlineMD(c)}</td>`).join('')+'</tr>').join('') +
+        '</tbody></table></div>');
+      continue;
+    }
+    const h = /^(#{1,4})\s+(.*)$/.exec(line);
+    if (h){ out.push(`<div class="md-h md-h${h[1].length}">${inlineMD(h[2])}</div>`); i++; continue; }
+    if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)){ out.push('<hr class="md-hr">'); i++; continue; }
+    if (/^\s*[-*•]\s+/.test(line)){
+      const items = [];
+      while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])){
+        items.push(lines[i].replace(/^\s*[-*•]\s+/,'')); i++;
+      }
+      out.push('<ul>' + items.map(x=>`<li>${inlineMD(x)}</li>`).join('') + '</ul>');
+      continue;
+    }
+    if (/^\s*\d+[.)]\s+/.test(line)){
+      const items = [];
+      while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])){
+        items.push(lines[i].replace(/^\s*\d+[.)]\s+/,'')); i++;
+      }
+      out.push('<ol>' + items.map(x=>`<li>${inlineMD(x)}</li>`).join('') + '</ol>');
+      continue;
+    }
+    if (!line.trim()){ out.push('<div class="md-gap"></div>'); i++; continue; }
+    out.push(`<div class="md-p">${inlineMD(line)}</div>`);
+    i++;
+  }
+  return out.join('');
+}
+
+function addMsg(role, text){
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + (role === 'user' ? 'user' : (role === 'error' ? 'err' : 'ai'));
+  wrap.innerHTML = `<div class="role"><span class="dot"></span>${role === 'user' ? '我' : (role === 'error' ? '出错' : '智能写作')}</div>
+                    <div class="bubble"></div>`;
+  wrap.querySelector('.bubble').innerHTML = text || '';
+  window._lastMsg = wrap;
+  $('#msgs').appendChild(wrap);
+  stick = true;
+  $('#msgs').scrollTop = $('#msgs').scrollHeight;
+  return wrap.querySelector('.bubble');
+}
+
+function addToolsBlock(){
+  const wrap = document.createElement('details');
+  wrap.className = 'tools';
+  wrap.innerHTML = '<summary>工具调用（0）</summary><div class="body"></div>';
+  $('#msgs').appendChild(wrap);
+  return wrap;
+}
+
+/* 流式输出时只在「人本来就贴底」的情况下跟着滚。否则他往上翻，每来一段又被拽回底，
+   手指和自动滚动互相拉扯 —— 手机上看到的就是页面来回飘。 */
+let stick = true, rafScroll = 0;
+function scrollBottom(){
+  if (!stick || rafScroll) return;
+  rafScroll = requestAnimationFrame(() => {
+    rafScroll = 0;
+    if (!stick) return;
+    const m = $('#msgs');
+    m.scrollTop = m.scrollHeight;
+  });
+}
+$('#msgs').addEventListener('scroll', () => {
+  const m = $('#msgs');
+  stick = (m.scrollHeight - m.scrollTop - m.clientHeight) < 72;
+}, {passive:true});
+
+function renderAttachments(){
+  const box = $('#attaches');
+  box.innerHTML = '';
+  attachments.forEach((a, i) => {
+    const el = document.createElement('div');
+    el.className = 'chip';
+    el.innerHTML = `<span>${a.kind === 'image' ? '▧' : '▤'}</span><b>${esc(a.name)}</b><span class="x" data-i="${i}" title="移除">✕</span>`;
+    el.querySelector('.x').onclick = () => { attachments.splice(i,1); renderAttachments(); };
+    box.appendChild(el);
+  });
+}
+
+async function uploadFiles(files){
+  for (const f of files) {
+    const fd = new FormData();
+    fd.append('file', f);
+    if (SID) fd.append('session_id', SID);
+    try {
+      const r = await fetch('/api/chat/upload', {method:'POST', body: fd});
+      const d = await r.json();
+      if (d.ok) attachments.push(d.attachment);
+      else alert('上传失败：' + (d.error || '未知'));
+    } catch(e) { alert('上传失败：' + e.message); }
+  }
+  renderAttachments();
+}
+
+// ---- 素材：用户亲手递的材料（放进面板，这个对话里每轮都带着） ----
+let MATS = [];
+const MAT_DRAFT = (() => {
+  const k = 'kb_mat_draft';
+  try {
+    let v = localStorage.getItem(k);
+    if (!v) { v = 'matd' + Math.random().toString(36).slice(2, 10); localStorage.setItem(k, v); }
+    return v;
+  } catch(e) { return 'matd' + Math.random().toString(36).slice(2, 10); }
+})();
+const matSid = () => SID || MAT_DRAFT;
+
+function matRender(d){
+  MATS = (d && d.items) || [];
+  const cnt = $('#matCnt');
+  if (cnt){ cnt.textContent = MATS.length; cnt.hidden = MATS.length === 0; }
+  const list = $('#mtList');
+  if (!list) return;
+  const empty = $('#mtEmpty');
+  if (empty) empty.style.display = MATS.length ? 'none' : '';
+  list.innerHTML = MATS.map(m => `<div class="mt-item">
+      <span class="ico">${m.ext ? '▤' : '✎'}</span>
+      <b title="${esc(m.name)}">${esc(m.name)}</b>
+      <span class="sz">${m.chars || 0} 字</span>
+      <span class="x" data-id="${esc(m.id)}" title="移除">✕</span>
+    </div>`).join('');
+  list.querySelectorAll('.x').forEach(x => {
+    x.onclick = () => matRemove(x.dataset.id);
+  });
+}
+
+async function matLoad(){
+  try{
+    const r = await fetch('/api/agent/materials?sid=' + encodeURIComponent(matSid()));
+    matRender(await r.json());
+  }catch(e){ /* 面板读不到不影响说话 */ }
+}
+
+async function matUpload(files){
+  const fs = [...files];
+  if (!fs.length) return;
+  const fd = new FormData();
+  fd.append('sid', matSid());
+  fs.forEach(f => fd.append('file', f));
+  try{
+    const r = await fetch('/api/agent/materials/upload', {method:'POST', body: fd});
+    const d = await r.json();
+    if (!d.ok){ alert('没能加进来：' + (d.error || '未知')); return; }
+    (d.failed || []).forEach(f => alert('《' + f.name + '》没能加进来：' + f.error));
+    matRender(d);
+  }catch(e){ alert('没能加进来：' + e.message); }
+}
+
+async function matAddText(){
+  const ta = $('#mtText');
+  const text = (ta.value || '').trim();
+  if (!text) return;
+  try{
+    const r = await fetch('/api/agent/materials/text', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({sid: matSid(), text})});
+    const d = await r.json();
+    if (!d.ok){ alert('没能加进来：' + (d.error || '未知')); return; }
+    ta.value = ''; matRender(d);
+  }catch(e){ alert('没能加进来：' + e.message); }
+}
+
+async function matRemove(id){
+  if (!id) return;
+  try{
+    const r = await fetch('/api/agent/materials/remove', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({sid: matSid(), id})});
+    matRender(await r.json());
+  }catch(e){}
+}
+
+/* 先加素材、后建会话：把草稿名下的资料搬到刚建好的会话里。
+   不搬的话，模型这一轮根本看不到那几份材料（用户会以为「放了没用」）。 */
+async function matAdopt(){
+  if (!SID) return 0;
+  try{
+    const r = await fetch('/api/agent/materials/adopt', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({from: MAT_DRAFT, to: SID})});
+    const d = await r.json();
+    if (d.ok && d.moved){ matRender(d); return d.moved; }
+  }catch(e){}
+  return 0;
+}
+
+async function ensureSession(title){
+  if (SID) return SID;
+  // 建会话时就把第一句当标题带上，否则侧栏会一直显示「会话 abc123」
+  const r = await fetch('/api/chat/session', {method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({source:'web', title: (title || '').slice(0, 30)})});
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.error || '建会话失败');
+  SID = d.session.id;
+  await loadSessions();
+  return SID;
+}
+
+function prepViewFromMeta(meta){
+  const st = meta && meta.writing_prep;
+  if (!st || typeof st !== 'object') return null;
+  return {
+    status: String(st.status || ''),
+    round: Math.max(0, Number(st.answer_rounds) || 0) + (st.status === 'interviewing' ? 1 : 0),
+    min_rounds: Math.max(1, Number(st.min_rounds) || 2),
+    max_rounds: Math.max(2, Number(st.max_rounds) || 5),
+    plan_ready: st.status === 'awaiting_confirm',
+    prep_id: String(st.prep_id || ''),
+  };
+}
+
+function setPrep(prep){
+  PREP = prep && typeof prep === 'object' ? prep : null;
+  renderPrepBar();
+}
+
+function renderPrepBar(){
+  const bar = $('#prepBar'), text = $('#prepText'), btns = $('#prepBtns');
+  if (!bar || !text || !btns) return;
+  const st = PREP && PREP.status ? PREP : null;
+  if (!st || st.status === 'writing' || st.status === 'completed' || st.status === 'failed' || st.status === 'cancelled'){
+    bar.classList.remove('on'); btns.hidden = true; text.innerHTML = '';
+    return;
+  }
+  bar.classList.add('on');
+  if (st.status === 'awaiting_confirm' || st.plan_ready){
+    text.innerHTML = '<b>写作方案已备好</b> · 确认后才写正文';
+    btns.hidden = false;
+    const confirm = $('#prepConfirm'), edit = $('#prepEdit');
+    if (confirm) confirm.disabled = busy;
+    if (edit) edit.disabled = busy;
+    return;
+  }
+  const round = Number(st.round) || 1, min = Number(st.min_rounds) || 2;
+  text.innerHTML = `<b>需求访谈</b> · 第 ${round} 轮（至少 ${min} 轮）`;
+  btns.hidden = true;
+}
+
+function roleProgress(ev){
+  if (!window._roles){
+    window._roles = document.createElement('div');
+    window._roles.className = 'roles';
+    $('#msgs').appendChild(window._roles);
+  }
+  const key = (ev.role || ev.node_id || ev.label || 'step') + ':' + (ev.round == null ? '' : ev.round);
+  let row = window._roles.querySelector(`[data-role="${CSS.escape(key)}"]`);
+  if (!row){
+    row = document.createElement('div');
+    row.className = 'role-row';
+    row.dataset.role = key;
+    window._roles.appendChild(row);
+  }
+  const who = ev.label || ev.role || ev.node_id || '步骤';
+  const round = ev.round == null ? '' : ` · 第${ev.round}轮`;
+  row.classList.remove('run', 'ok', 'err');
+  if (ev.state === 'failed'){
+    row.classList.add('err');
+    row.textContent = `✗ ${who}${round} · 未通过`;
+    if (ev.error) row.title = String(ev.error);
+  } else if (ev.state === 'completed'){
+    row.classList.add('ok');
+    row.textContent = `✓ ${who}${round}`;
+  } else {
+    row.classList.add('run');
+    row.textContent = `⋯ ${who}${round}`;
+  }
+  scrollBottom();
+}
+
+function handleEvent(ev){
+  switch(ev.type){
+    case 'session':
+      SID = ev.session_id;
+      setPrep(ev.prep || prepViewFromMeta((ev.conversation || {}).meta));
+      break;
+    case 'text': {
+      if (!curBubble) curBubble = addMsg('ai', '');
+      curBubble.classList.remove('typing');
+      window._raw = String(ev.text || '');
+      curBubble.innerHTML = fmt(window._raw);
+      scrollBottom();
+      break;
+    }
+    case 'role_progress':
+      roleProgress(ev);
+      break;
+    case 'writing_prep':
+      setPrep(ev.prep);
+      break;
+    case 'text_delta':
+      if (!curBubble) curBubble = addMsg('ai', '');
+      curBubble.classList.add('typing');
+      window._raw = (window._raw || '') + (ev.text || '');
+      curBubble.innerHTML = fmt(window._raw);
+      scrollBottom();
+      break;
+    case 'tool_call':
+      if (!window._tools) window._tools = addToolsBlock();
+      window._tools.querySelector('.body').insertAdjacentHTML('beforeend',
+        `<div class="tool-row run">→ ${esc(ev.name)}(${esc(JSON.stringify(ev.args)).slice(0,180)})</div>`);
+      break;
+    case 'skill': {
+      if (!curBubble) curBubble = addMsg('ai', '');
+      const wrap = window._lastMsg;
+      if (wrap) {
+        const role = wrap.querySelector('.role');
+        if (role) role.insertAdjacentHTML('beforeend',
+          `<span class="sk-loaded" title="${ev.reason === 'explicit' ? '你指定的' : '按这句话自动匹配'}">技能：${esc(ev.name || ev.id)}</span>`);
+      }
+      break;
+    }
+    case 'materials': {
+      if (!curBubble) curBubble = addMsg('ai', '');
+      const wrap = window._lastMsg;
+      if (wrap) {
+        const role = wrap.querySelector('.role');
+        if (role) role.insertAdjacentHTML('beforeend',
+          `<span class="sk-loaded" title="${esc((ev.names || []).join('、'))}">素材 ${ev.count} 份</span>`);
+      }
+      break;
+    }
+    case 'progress': {
+      if (!window._tools) window._tools = addToolsBlock();
+      const body = window._tools.querySelector('.body');
+      let live = body.querySelector('.tool-row.prog.live');
+      if (!live) {
+        body.insertAdjacentHTML('beforeend', '<div class="tool-row prog live"></div>');
+        live = body.querySelector('.tool-row.prog.live');
+      }
+      live.textContent = '⋯ ' + esc(ev.text || '');
+      scrollBottom();
+      break;
+    }
+    case 'file': {
+      const a = document.createElement('div');
+      a.className = 'file';
+      const icon = {'docx':'▤','pptx':'▦','xlsx':'▥','pdf':'▣'}[ev.kind] || '▤';
+      /* 不弹新窗口：内嵌/远程打开时新标签页会直接报错，这里靠 Content-Disposition
+         触发下载，页面本身不跳走。 */
+      a.innerHTML = `${icon} <a href="/api/chat/file?path=${encodeURIComponent(ev.path)}">${esc(ev.name || ev.path)}</a>`;
+      $('#msgs').appendChild(a);
+      scrollBottom();
+      break;
+    }
+    case 'tool_result': {
+      if (window._tools) {
+        const live = window._tools.querySelector('.tool-row.prog.live');
+        if (live) live.classList.remove('live');
+      }
+      const body = window._tools ? window._tools.querySelector('.body') : null;
+      if (body) {
+        body.insertAdjacentHTML('beforeend',
+          `<div class="tool-row ${ev.status === 'ok' ? 'ok' : 'err'}">← ${esc(ev.status)} · ${esc((ev.preview||'').slice(0,200))}</div>`);
+        const n = body.querySelectorAll('.tool-row').length;
+        window._tools.querySelector('summary').textContent = `工具调用（${Math.ceil(n/2)}）`;
+      }
+      break;
+    }
+    case 'usage':
+      $('#topSub').textContent = `本次 ${ev.prompt_tokens}+${ev.completion_tokens} tokens`;
+      break;
+    case 'error':
+      addMsg('error', fmt(ev.message));
+      break;
+    case 'run_end':
+      if (curBubble) curBubble.classList.remove('typing');
+      curBubble = null; window._tools = null; window._roles = null; window._raw = '';
+      break;
+  }
+}
+
+
+function positionMatPanel(){
+  const box = $('#matPanel'), btn = $('#matBtn');
+  if (!box || !btn) return;
+  if (innerWidth <= 900){          // 手机/平板：底部抽屉，位置交给 CSS
+    box.style.left = box.style.right = box.style.bottom = box.style.width = '';
+    return;
+  }
+  const r = btn.getBoundingClientRect();
+  const w = Math.min(460, innerWidth - 24);
+  box.style.width = w + 'px';
+  box.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + 'px';
+  box.style.bottom = Math.max(12, innerHeight - r.top + 10) + 'px';
+}
+
+function positionSkillPanel(){
+  const box = $('#skillPanel'), btn = $('#skillBtn');
+  if (!box || !btn) return;
+  if (innerWidth <= 900){          // 手机/平板：底部抽屉，位置交给 CSS
+    box.style.left = box.style.right = box.style.bottom = box.style.width = '';
+    return;
+  }
+  const r = btn.getBoundingClientRect();
+  const w = Math.min(460, innerWidth - 24);
+  box.style.width = w + 'px';
+  box.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + 'px';
+  box.style.bottom = Math.max(12, innerHeight - r.top + 10) + 'px';
+}
+
+// ---- 技能：默认自动匹配，点「技能」可以指名本轮用哪一个 ----
+function renderSkillBar(){
+  const bar = $('#skillBar'), btn = $('#skillBtn');
+  if (!bar || !btn) return;
+  if (!curSkill){
+    bar.style.display = 'none';
+    bar.innerHTML = '';
+    btn.title = '选技能：不选就按这句话自动匹配';
+    btn.setAttribute('aria-label', '选择技能');
+    return;
+  }
+  const s = SKILLS.find(x => x.id === curSkill);
+  const name = s ? s.name : curSkill;
+  bar.style.display = 'block';
+  bar.innerHTML = '';
+  const el = document.createElement('div');
+  el.className = 'sk-cur';
+  el.innerHTML = `<span>技能：<b>${esc(name)}</b></span><button type="button" class="x" aria-label="改回自动匹配">✕</button>`;
+  el.querySelector('.x').onclick = () => { curSkill = ''; renderSkillBar(); renderSkillList(); };
+  bar.appendChild(el);
+  btn.title = '本轮指定技能：' + name;
+  btn.setAttribute('aria-label', '选择技能，当前：' + name);
+}
+
+async function loadSkills(){
+  try {
+    const r = await fetch('/api/skills');
+    const d = await r.json();
+    SKILLS = (d && d.ok && Array.isArray(d.skills) ? d.skills : [])
+      .filter(x => x && x.enabled !== false && x.kind !== 'interview');
+  } catch(e) { SKILLS = []; }
+  if (curSkill && !SKILLS.some(x => x.id === curSkill)) curSkill = '';
+  renderSkillBar();
+  renderSkillList();
+}
+
+function renderSkillList(){
+  const list = $('#skList');
+  if (!list) return;
+  const rows = [
+    `<button class="sk-row${curSkill === '' ? ' on' : ''}" data-id="" type="button">
+      <span class="ico">✦</span>
+      <span class="sk-txt"><b>自动匹配</b><em>不指定时，按你说的话挑最合适的一个</em></span>
+      <span class="sk-radio"></span>
+    </button>`
+  ];
+  SKILLS.forEach(s => {
+    const tri = (s.triggers || []).slice(0, 5).join('、');
+    rows.push(`<button class="sk-row${curSkill === s.id ? ' on' : ''}" data-id="${esc(s.id)}" type="button">
+      <span class="ico">◈</span>
+      <span class="sk-txt"><b>${esc(s.name || s.id)}</b>
+        <em>${esc(s.summary || '没写简介')}</em>
+        ${tri ? `<i>触发：${esc(tri)}</i>` : ''}
+      </span>
+      <span class="sk-radio"></span>
+    </button>`);
+  });
+  if (!SKILLS.length){
+    rows.push(`<div class="sk-row" style="cursor:default">
+      <span class="ico">!</span>
+      <span class="sk-txt"><b>技能库是空的</b><em>可在系统设置 → 智能写作 → 插件与 Skill 中安装或启用</em></span>
+    </div>`);
+  }
+  list.innerHTML = rows.join('');
+  list.querySelectorAll('.sk-row[data-id]').forEach(el => {
+    el.onclick = () => {
+      curSkill = el.dataset.id || '';
+      renderSkillBar();
+      renderSkillList();
+      closeSheet('sk');
+    };
+  });
+  const n = $('#skCount');
+  if (n) n.textContent = SKILLS.length ? `${SKILLS.length} 个可用技能` : '';
+}
+
+// ---- 素材浮层 ----
+const SHEETS = { sk: ['#skillPanel', '#skMask'], mat: ['#matPanel', '#matMask'] };
+let sheetReturnFocus = null;
+function openSheet(name){
+  if (!anySheetOpen()) sheetReturnFocus = document.activeElement;
+  Object.entries(SHEETS).forEach(([k, [box, mask]]) => {
+    const on = k === name;
+    const b = document.querySelector(box), m = document.querySelector(mask);
+    if (b) b.classList.toggle('show', on);
+    if (m) m.classList.toggle('on', on);
+  });
+  document.body.classList.add('sheet-open');
+  if (name === 'sk'){ renderSkillList(); positionSkillPanel(); }
+  if (name === 'mat'){ matLoad(); positionMatPanel(); }
+  setTimeout(() => {
+    const x = document.querySelector(SHEETS[name][0] + ' .sk-x');
+    if (x) x.focus();
+  }, 40);
+}
+function closeSheet(name){
+  const x = SHEETS[name];
+  if (!x) return;
+  const b = document.querySelector(x[0]), m = document.querySelector(x[1]);
+  if (b) b.classList.remove('show');
+  if (m) m.classList.remove('on');
+  if (!anySheetOpen()){
+    document.body.classList.remove('sheet-open');
+    const back = sheetReturnFocus;
+    sheetReturnFocus = null;
+    if (back && back.isConnected) { try { back.focus(); } catch (e) {} }
+  }
+}
+const anySheetOpen = () => Object.values(SHEETS).some(([b]) => {
+  const el = document.querySelector(b);
+  return el && el.classList.contains('show');
+});
+
+window.addEventListener('resize', () => {
+  const sk = $('#skillPanel');
+  if (sk && sk.classList.contains('show')) positionSkillPanel();
+  const mb = $('#matPanel');
+  if (mb && mb.classList.contains('show')) positionMatPanel();
+});
+window.addEventListener('orientationchange', () => setTimeout(() => {
+  if (!anySheetOpen()) return;
+  const sk = $('#skillPanel');
+  if (sk && sk.classList.contains('show')) positionSkillPanel();
+  const box = $('#matPanel');
+  if (box && box.classList.contains('show')) positionMatPanel();
+}, 150));
+document.addEventListener('click', e => {
+  if (!anySheetOpen()) return;
+  const t = e.target;
+  if (!t || !t.closest) return;
+  if (t.closest('.sheet, #skillBtn, #matBtn, #fileBtn, input[type=file]')) return;
+  closeSheet('sk'); closeSheet('mat');
+});
+
+document.querySelectorAll('[data-close]').forEach(b => {
+  b.onclick = () => closeSheet(b.dataset.close);
+});
+$('#matMask').onclick = () => closeSheet('mat');
+$('#skMask').onclick = () => closeSheet('sk');
+
+const hm = ts => {
+  const d = new Date(Number(ts) * 1000), now = new Date();
+  if (isNaN(d)) return '';
+  if (d.toDateString() === now.toDateString())
+    return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  if (d.getFullYear() === now.getFullYear()) return (d.getMonth()+1) + '/' + d.getDate();
+  return (d.getFullYear()%100) + '/' + (d.getMonth()+1);
+};
+const dayLabel = ts => {
+  const d = new Date(Number(ts) * 1000), now = new Date();
+  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const t1 = new Date(t0); t1.setDate(t0.getDate() - 1);
+  if (d >= t0) return '今天';
+  if (d >= t1) return '昨天';
+  return '更早';
+};
+
+async function loadSessions(){
+  try {
+    const r = await fetch('/api/chat/sessions?limit=60');
+    const d = await r.json();
+    if (!d.ok) return;
+    // 冒烟测试会建一批「冒烟测试 <时间戳>」的会话，混在真实历史里很吵；只在侧栏隐藏，不删数据
+    const list = d.sessions.filter(s =>
+      !/^冒烟测试\s*\d+$/.test(s.title || '') && !/^(console|probe_)/.test(s.channel || ''));
+    const count = $('#sideCount');
+    if (count){
+      count.textContent = list.length > 99 ? '99+' : String(list.length);
+      count.hidden = !list.length;
+    }
+    const openBtn = $('#sideOpen');
+    if (openBtn){
+      openBtn.title = list.length ? `展开历史对话（${list.length} 条）` : '展开历史对话';
+    }
+    // 「继续上次」：首屏只放最近一条，点一下直接回原对话；没有历史就不显示
+    const cc = $('#continueCard');
+    if (cc){
+      if (!list.length) cc.style.display = 'none';
+      else {
+        const s = list[0], ts = s.updated_at || s.created_at || 0;
+        $('#ccTitle').textContent = s.title || ('会话 ' + String(s.id).slice(-6));
+        $('#ccMeta').textContent = '最近对话 · ' + dayLabel(ts) + ' ' + hm(ts);
+        cc.onclick = () => openSession(s.id);
+        cc.style.display = 'flex';
+      }
+    }
+    const box = $('#sessList'); box.innerHTML = '';
+    if (!list.length){
+      box.innerHTML = '<div class="sess-empty">还没有对话。<br>在下面直接说一件事，就开始了。</div>';
+      return;
+    }
+    let last = '';
+    list.forEach(s => {
+      const ts = s.updated_at || s.created_at || 0;
+      const day = dayLabel(ts);
+      if (day !== last){
+        box.insertAdjacentHTML('beforeend', `<div class="sgroup">${day}</div>`);
+        last = day;
+      }
+      const el = document.createElement('div');
+      el.className = 'sess' + (s.id === SID ? ' on' : '');
+      const title = s.title || ('会话 ' + String(s.id).slice(-6));
+      const tag = ({wechat:'微信',feishu:'飞书',wecom:'企微',qq:'QQ'})[s.channel] || '';
+      el.innerHTML = `<span class="av">${esc((title || '·').trim().slice(0, 1))}</span>`
+        + `<span class="t">${esc(title)}</span>`
+        + (tag ? `<span class="ch">${esc(tag)}</span>` : '')
+        + `<span class="ts">${hm(ts)}</span>`;
+      el.title = title;
+      el.onclick = () => openSession(s.id);
+      box.appendChild(el);
+    });
+  } catch(e) {}
+}
+
+async function openSession(sid){
+  SID = sid;
+  modelTask = loadModels(sid);
+  const r = await fetch('/api/chat/history?session_id=' + encodeURIComponent(sid));
+  const d = await r.json();
+  if (!d.ok) return;
+  $('#msgs').innerHTML = '';
+  $('#topTitle').textContent = d.session.title || ('会话 ' + sid.slice(-6));
+  setPrep(d.prep || null);
+  d.messages.forEach(m => {
+    if (m.role === 'user') addMsg('user', fmt(m.content));
+    else if (m.role === 'assistant' && (m.content || '').trim()) addMsg('ai', fmt(m.content));
+  });
+  loadSessions();
+  matLoad();
+  closeSide();
+}
+
+function closeSide(){
+  const s = $('#side'), m = $('#mask');
+  const wasOpen = !!(s && s.classList.contains('on'));
+  if (s) s.classList.remove('on');
+  if (m) m.classList.remove('on');
+  if (wasOpen && window.innerWidth <= 900) {
+    const b = $('#menuBtn');
+    if (b) b.focus();
+  }
+}
+function openSide(){
+  const s = $('#side'), m = $('#mask');
+  if (s) s.classList.add('on');
+  if (m) m.classList.add('on');
+  if (window.innerWidth <= 900) {
+    const first = $('#newBtn');
+    if (first) setTimeout(() => first.focus(), 80);
+  }
+}
+
+// ---------------- 侧栏：可拖宽、可整条收起（桌面） ----------------
+const mqNarrow = matchMedia('(max-width:900px)');
+// 嵌入页的会话栏状态单独存取，不沿用独立页的收起/图标栏状态。
+const EMBEDDED = document.documentElement.classList.contains('embed');
+const SIDE_KEY = EMBEDDED ? 'kb.embedSide' : 'kb.side';
+// 132 = 还能看清「新对话」和两三个字标题的最窄档；再往左拖（<112）吸到 56 的图标栏
+const SIDE_MIN = 132, SIDE_MAX = 420, SIDE_DEF = 264, SIDE_RAIL = 56, SIDE_SNAP = 112;
+let sideW = parseInt((() => { try { return localStorage.getItem(SIDE_KEY + 'W') || ''; } catch(e) { return ''; } })(), 10);
+if (sideW !== SIDE_RAIL && !(sideW >= SIDE_MIN && sideW <= SIDE_MAX)) sideW = SIDE_DEF;
+let sideOff = (() => { try { return localStorage.getItem(SIDE_KEY + 'Off') === '1'; } catch(e) { return false; } })();
+
+function sideSave(){
+  try {
+    localStorage.setItem(SIDE_KEY + 'W', String(sideW));
+    localStorage.setItem(SIDE_KEY + 'Off', sideOff ? '1' : '0');
+  } catch(e) {}
+}
+function sideApply(){
+  document.documentElement.style.setProperty('--side-w', sideW + 'px');
+  document.body.classList.toggle('side-off', sideOff && !mqNarrow.matches);
+  document.body.classList.toggle('side-rail', !sideOff && sideW <= SIDE_RAIL && !mqNarrow.matches);
+  const mb = $('#menuBtn');
+  if (mb){
+    const lab = mqNarrow.matches ? '打开侧栏'
+      : (sideOff ? '展开历史对话' : (sideW <= SIDE_RAIL ? '展开侧栏（现在是图标栏）' : '收起历史对话'));
+    mb.setAttribute('aria-label', lab); mb.title = lab;
+  }
+  const st = $('#sideToggle');
+  if (st) st.setAttribute('aria-expanded', sideOff ? 'false' : 'true');
+  const so = $('#sideOpen');
+  if (so) so.setAttribute('aria-expanded', sideOff ? 'false' : 'true');
+  if (typeof chatApply === 'function') chatApply();   // 侧栏一宽一窄，正文能拉到多宽跟着变
+}
+function sideToggle(){ sideOff = !sideOff; sideApply(); sideSave(); }
+
+(function sideDrag(){
+  const sp = $('#sideSplit');
+  if (!sp) return;
+  let d = null, clicks = 0, lastClick = 0;
+  const STOP = () => { document.body.classList.remove('dragging'); sp.classList.remove('on'); };
+  sp.addEventListener('pointerdown', e => {
+    if (mqNarrow.matches) return;
+    e.preventDefault();
+    d = { x: e.clientX, w: sideOff ? 0 : sideW };
+    try { sp.setPointerCapture(e.pointerId); } catch(err) {}
+    sp.classList.add('on'); document.body.classList.add('dragging');
+  });
+  sp.addEventListener('pointermove', e => {
+    if (!d) return;
+    let w = Math.round(d.w + (e.clientX - d.x));
+    if (w > SIDE_MAX) w = SIDE_MAX;
+    // 收起状态下往右拖：拖够 SIDE_MIN 才重新出现；显示状态下往左拖：
+    // 过了 112 的坎就吸成 56 的图标栏（再窄请按 ☰ 整条收起），不会突然把它变没
+    if (sideOff && w < SIDE_MIN) return;
+    sideOff = false;
+    if (w < SIDE_SNAP) sideW = SIDE_RAIL;
+    else sideW = Math.max(SIDE_MIN, w);
+    sideApply();
+  });
+  const end = e => {
+    if (!d) return;
+    const moved = Math.abs((e && e.clientX ? e.clientX : d.x) - d.x) > 3;
+    d = null; STOP(); sideSave();
+    if (moved) return;
+    const now = Date.now();                 // 双击（=两次没拖动就抬手）复位默认宽度
+    if (now - lastClick < 420){ sideW = SIDE_DEF; sideOff = false; sideApply(); sideSave(); clicks = 0; }
+    else { clicks++; }
+    lastClick = now;
+  };
+  sp.addEventListener('pointerup', end);
+  sp.addEventListener('pointercancel', end);
+  mqNarrow.addEventListener('change', sideApply);
+})();
+
+// ---------------- 正文列：左右两条边可以拖宽（照 DSH 的正文列做的） ----------------
+// 那一列是居中的，所以往两边各拉 1px = 宽 2px；最快能拉到离页边 16px；
+// 双击复位 760；宽度记在 localStorage，窗口/侧栏变化时自动夹在可用范围内。
+// 侧栏收起后没有手动设过宽度时，正文默认放宽到 920，让多出来的空间真正留给对话。
+const CHAT_DEF = 760, CHAT_WIDE = 920, CHAT_MIN = 520, CHAT_EDGE = 32;
+let chatPref = (() => {
+  try { const v = Number(localStorage.getItem('kb.chatW')); return Number.isFinite(v) && v > 0 ? v : null; }
+  catch(e) { return null; }
+})();
+function chatMax(){
+  const area = $('#chatArea') || $('#main');
+  const ms = $('#msgs');
+  // 页边随断点变（20/16/14px），直接读 #msgs 的实际左右内边距，别写死 40
+  let pad = 40;
+  if (ms){
+    const cs = getComputedStyle(ms);
+    pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+  }
+  const avail = (area ? area.clientWidth : window.innerWidth) - pad;
+  return Math.max(240, avail - CHAT_EDGE);
+}
+function chatShown(){
+  const max = chatMax(), min = Math.min(CHAT_MIN, max);
+  const base = chatPref == null ? (sideOff && !mqNarrow.matches ? CHAT_WIDE : CHAT_DEF) : chatPref;
+  return Math.round(Math.min(Math.max(base, min), max));
+}
+function chatApply(){ document.documentElement.style.setProperty('--chat-w', chatShown() + 'px'); }
+function chatSave(){ try { localStorage.setItem('kb.chatW', String(chatShown())); } catch(e) {} }
+
+(function chatDrag(){
+  [['#chatGutL', 'left'], ['#chatGutR', 'right']].forEach(([sel, side]) => {
+    const g = $(sel);
+    if (!g) return;
+    let d = null;
+    g.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      d = { x: e.clientX, w: chatShown() };
+      try { g.setPointerCapture(e.pointerId); } catch(err) {}
+      g.classList.add('on'); document.body.classList.add('chat-drag');
+    });
+    g.addEventListener('pointermove', e => {
+      if (!d) return;
+      const far = side === 'right' ? (e.clientX - d.x) : (d.x - e.clientX);   // 往外拉为正
+      chatPref = Math.max(80, Math.round(d.w + far * 2));
+      chatApply();
+    });
+    const end = e => {
+      if (!d) return;
+      const moved = Math.abs(((e && e.clientX != null) ? e.clientX : d.x) - d.x) > 2;
+      d = null;
+      g.classList.remove('on'); document.body.classList.remove('chat-drag');
+      if (moved) chatSave();       // 只点一下不动，不算改宽度
+    };
+    g.addEventListener('pointerup', end);
+    g.addEventListener('pointercancel', end);
+    g.addEventListener('dblclick', () => { chatPref = CHAT_DEF; chatApply(); chatSave(); });
+    // 鼠标停在拖拽条上时，滚轮照样滚对话（否则往边上挪一点就滚不动了）
+    g.addEventListener('wheel', e => {
+      const m = $('#msgs');
+      if (!m || !e.deltaY) return;
+      m.scrollBy({ top: e.deltaY });
+    }, { passive: true });
+  });
+  let rt = 0;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(chatApply, 120); });
+})();
+/* 嵌入主站统一外壳时，本页的会话栏是「页内历史栏」：宽度固定 248，
+   收起状态走独立的 kb.embedSide* 键；手机仍沿用现有抽屉。 */
+if (EMBEDDED) sideW = 248;
+sideApply();
+chatApply();
+// 嵌入态首次把侧栏从默认 264 过渡到 248；等过渡结束再量一次正文列宽。
+if (EMBEDDED) setTimeout(chatApply, 240);
+
+async function send(){
+  const input = $('#input');
+  const text = input.value.trim();
+  if (!text || busy) return;
+  busy = true; $('#sendBtn').disabled = true; renderPrepBar();
+  curBubble = null; window._tools = null; window._roles = null; window._raw = '';
+
+  addMsg('user', esc(text).replace(/\n/g,'<br>'));
+  input.value = ''; input.style.height = 'auto';
+
+  const atts = attachments.slice();
+  attachments = []; renderAttachments();
+  const chosenSkill = curSkill;
+
+  try {
+    await modelTask;
+    await ensureSession(text);
+    await matAdopt();                 // 先加素材、后建会话时，把素材搬进这个会话
+    if ($('#topTitle').textContent === '新对话') $('#topTitle').textContent = text.slice(0, 30);
+    const payload = {session_id: SID, text, attachments: atts, skill: chosenSkill || ''};
+    if (modelReady) {
+      payload.model_uuid = modelChoice;
+      payload.writing_model_uuid = modelChoice;
+    }
+    const r = await fetch('/api/chat/stream', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+    const reader = r.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream:true});
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const raw = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (!raw.startsWith('data:')) continue;
+        try { handleEvent(JSON.parse(raw.slice(5).trim())); } catch(e) { console.warn(e, raw); }
+      }
+    }
+  } catch(e) {
+    addMsg('error', fmt('请求失败：' + e.message));
+  } finally {
+    busy = false; $('#sendBtn').disabled = false; renderPrepBar();
+    loadSessions();
+  }
+}
+
+async function confirmPrep(){
+  if (busy || !SID) return;
+  if (!PREP || !(PREP.status === 'awaiting_confirm' || PREP.plan_ready)) return;
+  busy = true; $('#sendBtn').disabled = true; renderPrepBar();
+  curBubble = null; window._tools = null; window._roles = null; window._raw = '';
+  addMsg('user', esc('确认并开始写作'));
+  const payload = {session_id: SID, text: '确认并开始写作', prep_action: 'confirm', skill: curSkill || ''};
+  try {
+    await modelTask;
+    if (modelReady) {
+      payload.model_uuid = modelChoice;
+      payload.writing_model_uuid = modelChoice;
+    }
+    const r = await fetch('/api/chat/stream', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+    const reader = r.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream:true});
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const raw = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (!raw.startsWith('data:')) continue;
+        try { handleEvent(JSON.parse(raw.slice(5).trim())); } catch(e) { console.warn(e, raw); }
+      }
+    }
+  } catch(e) {
+    addMsg('error', fmt('请求失败：' + e.message));
+  } finally {
+    busy = false; $('#sendBtn').disabled = false; renderPrepBar();
+    loadSessions();
+  }
+}
+
+// 事件绑定
+$('#sendBtn').onclick = send;
+const _prepConfirm = $('#prepConfirm');
+if (_prepConfirm) _prepConfirm.onclick = confirmPrep;
+const _prepEdit = $('#prepEdit');
+if (_prepEdit) _prepEdit.onclick = () => { const i = $('#input'); if (i) { i.focus(); i.placeholder = '直接说要改哪一条，例如：把篇幅改短；不要写培训安排'; } };
+$('#menuBtn').onclick = () => (mqNarrow.matches ? openSide() : sideToggle());
+$('#topNewBtn').onclick = () => $('#newBtn').click();
+$('#sideClose').onclick = closeSide;
+const sideToggleBtn = $('#sideToggle');
+if (sideToggleBtn) sideToggleBtn.onclick = () => {
+  if (mqNarrow.matches) closeSide();
+  else {
+    sideToggle();
+    const next = sideOff ? $('#sideOpen') : $('#sideToggle');
+    if (next) next.focus();
+  }
+};
+const sideOpenBtn = $('#sideOpen');
+if (sideOpenBtn) sideOpenBtn.onclick = () => {
+  sideToggle();
+  const next = $('#sideToggle');
+  if (next) next.focus();
+};
+$('#mask').onclick = closeSide;
+$('#newBtn').onclick = () => {
+  SID = null; $('#msgs').innerHTML = ''; window._roles = null; setPrep(null);
+  $('#topTitle').textContent = '新对话';
+  $('#topSub').textContent = '知识中枢 · 智能写作';
+  modelChoice = '';
+  modelReady = false;
+  const ms = $('#modelSelect');
+  if (ms) { ms.value = ''; ms.disabled = true; }
+  updateModelScope();
+  modelTask = loadModels('');
+  closeSide();
+  $('#input').focus();
+  matLoad();
+};
+const modelSelect = $('#modelSelect');
+if (modelSelect) {
+  modelSelect.onchange = () => {
+    modelChoice = modelSelect.value;
+    updateModelScope();
+  };
+}
+$('#matBtn').onclick = (e) => {
+  e.stopPropagation();
+  const box = $('#matPanel');
+  if (box.classList.contains('show')) return closeSheet('mat');
+  openSheet('mat');
+};
+$('#skillBtn').onclick = (e) => {
+  e.stopPropagation();
+  const box = $('#skillPanel');
+  if (box.classList.contains('show')) return closeSheet('sk');
+  openSheet('sk');
+};
+$('#mtDrop').onclick = () => $('#matFile').click();
+$('#matFile').onchange = e => { matUpload(e.target.files); e.target.value = ''; };
+$('#mtAddText').onclick = matAddText;
+$('#mtText').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); matAddText(); }
+});
+['dragenter','dragover'].forEach(t => $('#mtDrop').addEventListener(t, e => {
+  e.preventDefault(); e.stopPropagation(); $('#mtDrop').classList.add('on');
+}));
+['dragleave','dragend'].forEach(t => $('#mtDrop').addEventListener(t, e => {
+  e.preventDefault(); e.stopPropagation(); $('#mtDrop').classList.remove('on');
+}));
+$('#mtDrop').addEventListener('drop', e => {
+  e.preventDefault(); e.stopPropagation();
+  $('#mtDrop').classList.remove('on');
+  if (e.dataTransfer && e.dataTransfer.files.length) matUpload(e.dataTransfer.files);
+});
+$('#fileBtn').onclick = () => $('#fileInput').click();
+$('#fileInput').onchange = e => { uploadFiles([...e.target.files]); e.target.value = ''; };
+
+const ta = $('#input');
+ta.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+});
+ta.addEventListener('focus', () => {
+  // 键盘顶上来之后把输入卡和最后一条消息重新贴住底（iOS 会先把页面滚走一点）
+  setTimeout(() => { if (stick) scrollBottom(); }, 320);
+});
+ta.addEventListener('input', () => {
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(ta.scrollHeight, 200) + 'px';
+});
+
+// 拖拽上传
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  if (e.dataTransfer.files.length) uploadFiles([...e.dataTransfer.files]);
+});
+
+// ---- 可视区高度：键盘弹起/收起、地址栏隐藏，整页跟着真实可视区走 ----
+(function(){
+  const vv = window.visualViewport;
+  const fit = () => {
+    const h = Math.round(vv ? vv.height : window.innerHeight);
+    document.documentElement.style.setProperty('--app-h', h + 'px');
+    if (stick) scrollBottom();
+  };
+  if (vv){
+    vv.addEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+  }
+  window.addEventListener('orientationchange', () => setTimeout(fit, 150));
+  fit();
+})();
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (anySheetOpen()){ closeSheet('sk'); closeSheet('mat'); return; }
+  if ($('#side')?.classList.contains('on')) closeSide();
+});
+
+// 首次使用指路：模型与知识库是否有资料 / 入库是否完成。
+// 以前 /agent 首屏只有写作示例，没配模型或库是空的也看不出来，要等提问失败才知道。
+async function loadReadiness(){
+  const box = document.getElementById('readiness');
+  if (!box) return;
+  const get = p => fetch(p).then(r => r.json()).catch(() => null);
+  const [m, st, ing] = await Promise.all([
+    get('/api/model/status'), get('/api/stats'), get('/api/ingest/progress')
+  ]);
+  const modelOk = !!(m && m.configured && m.connected);
+  const docs = Number((st && (st.workdocs ?? st.docs)) || 0);
+  const pending = Number((ing && ing.pending) || 0) + Number((ing && ing.processing) || 0);
+  const backlog = Number((ing && ing.compile && ing.compile.backlog) || 0);
+  const rows = [];
+  if (!modelOk) rows.push(
+    '<div><span style="color:#f25a5a">●</span> 模型：<b>未配置 / 不可用</b> ' +
+    '<a href="/?page=settings#agent_model" target="_parent" style="color:var(--blue)">去系统设置 →</a></div>');
+  if (!docs) rows.push(
+    '<div><span style="color:#f25a5a">●</span> 知识库：<b>还是空的</b> ' +
+    '<a href="/?page=docs" target="_parent" style="color:var(--blue)">去上传资料 →</a></div>');
+  if (pending || backlog) rows.push(
+    `<div><span style="color:var(--warn)">●</span> 入库/编译还在跑：待处理 ${pending} 份` +
+    (backlog ? `，知识页还差 ${backlog} 份` : '') + '（打开页面后会自动继续）</div>');
+  if (!rows.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = '';
+  if (!modelOk || !docs) {
+    rows.push('<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(31,37,45,.08)">' +
+      '<b>第一次使用，三步：</b><br>' +
+      '<b>①</b> 配模型：' + (modelOk ? '已完成' : '<a href="/?page=settings#agent_model" target="_parent" style="color:var(--blue)">系统设置 → 智能写作 → 模型</a>') + '<br>' +
+      '<b>②</b> 加资料：' + (docs ? '已完成' : '<a href="/?page=docs" target="_parent" style="color:var(--blue)">去文档库</a>') + '<br>' +
+      '<b>③</b> 回这里直接说你要做什么，或先点一个示例试试。' +
+      '</div>');
+  }
+  box.innerHTML = rows.join('');
+}
+
+
+modelTask = loadModels('');
+loadSessions();
+matLoad();
+loadSkills();
+loadReadiness();
+// 检索页「发给智能写作」：把来源与片段带过来，停在输入框里等用户确认后再发送。
+(function(){
+  try{
+    const p = sessionStorage.getItem('kb_agent_prompt');
+    if (!p) return;
+    sessionStorage.removeItem('kb_agent_prompt');
+    const ta = $('#input');
+    if (ta){ ta.value = p; ta.dispatchEvent(new Event('input')); ta.focus(); }
+  }catch(e){}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,366 @@
+{
+  "format": "kb-next-product-backup-v1",
+  "created_at": "2026-12-20 14:46:42",
+  "source": "/tmp/kb19-source-copy3",
+  "archive": "payload.tar.gz",
+  "archive_sha256": "889ea18bb00191fd618237da76d0e85351e12b977ffc64893b4f2a220daa5b94",
+  "file_count": 71,
+  "total_bytes": 11341320,
+  "files": [
+    {
+      "path": "config.yaml",
+      "size": 8538,
+      "sha256": "a2d123845dca99d0ee659dffc6f8a92a60d7defe94ebf3332e730dd349bbc611"
+    },
+    {
+      "path": "langbot.db",
+      "size": 2060288,
+      "sha256": "15926e2e1b279c5987dbcb12614f8c928d080094bc148e32c7b1401e7751329c"
+    },
+    {
+      "path": "labels/instance_id.json",
+      "size": 108,
+      "sha256": "6cd3f3722b8e071888a1932d4cf98e285f5a22be616717eef33f74b668bec05f"
+    },
+    {
+      "path": "logs/langbot-2026-12-20.log",
+      "size": 5729912,
+      "sha256": "6ebb56c29bdd3b0f2fc9596e96f377e23dd3c698d4a04dd1bd1db91e2ed01e70"
+    },
+    {
+      "path": "logs/langbot-2026-12-20.log.wf",
+      "size": 13578,
+      "sha256": "787d54f3d90b09730d53314b7519e3aee08e1686665b3f49f23a17b478073e30"
+    },
+    {
+      "path": "logs/settings-audit.jsonl",
+      "size": 4472,
+      "sha256": "2c62540994d928c832348f588c0a48516d4e31335b747524e9c3653283a8e7e7"
+    },
+    {
+      "path": "metadata/sensitive-words.json",
+      "size": 190,
+      "sha256": "c76d4a381c459c1dc5ba7acf1dc1f16453479becdae13c62127f8f7d60ca0310"
+    },
+    {
+      "path": "migration-backups/langbot-pre-0009_workspace_tenancy-from-0001_baseline-2026-12-19T17-25-15.709293Z-6fae52ab.json",
+      "size": 599,
+      "sha256": "5442c6030b230d507d16470044100e888aebd0e424716ee5a99218d50112b29e"
+    },
+    {
+      "path": "migration-backups/langbot-pre-0009_workspace_tenancy-from-0001_baseline-2026-12-19T17-25-15.709293Z-6fae52ab.sqlite3",
+      "size": 1720320,
+      "sha256": "1f0a29bd91316d37af1c6cae354d841cc831c8ffca8c2237555348263ad07392"
+    },
+    {
+      "path": "migration-backups/langbot-pre-0010_scope_resources-from-0009_workspace_tenancy-2026-12-19T17-25-16.089122Z-d634d817.json",
+      "size": 611,
+      "sha256": "3b18ac6a77b09c293987e12c18a7c6595a49208dc677b0ee144df3d86596fc38"
+    },
+    {
+      "path": "migration-backups/langbot-pre-0010_scope_resources-from-0009_workspace_tenancy-2026-12-19T17-25-16.089122Z-d634d817.sqlite3",
+      "size": 1720320,
+      "sha256": "03cd1fe060ba71481441b199181d39eaf2103f84478cd24227d88e4df8f2d301"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/legacy-import-complete",
+      "size": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/locks/biaoshu.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/locks/capital-21c.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/locks/excel.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/locks/fangan.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/locks/gongwen.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/locks/guifan.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/locks/jiancha.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/locks/jishu-wendang.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/locks/lunwen.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/locks/migration.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/locks/ppt.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/locks/zhaobiao.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/locks/zhidu.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/registry/biaoshu.json",
+      "size": 485,
+      "sha256": "7f150460e5ac93805e63491656c583f5ac051ae1bca3a5d1fa11207685a070c3"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/registry/capital-21c.json",
+      "size": 451,
+      "sha256": "f1e156149cbc9a62c0ce79044bc8b611ec1473faa078b163b7b6466310183ee5"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/registry/excel.json",
+      "size": 519,
+      "sha256": "d2146fa1497dec9702fbe6bc821ce4c5358de15433be72b1212a6c26c5542897"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/registry/fangan.json",
+      "size": 529,
+      "sha256": "97230f970c034741db152d70fcfd8321a8f2eb2f448eb03787f268b9be36277c"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/registry/gongwen.json",
+      "size": 494,
+      "sha256": "5060a2811f18a6394524f3fbdf2c9db6a1e517209594e8450c8b83cde30e84b1"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/registry/guifan.json",
+      "size": 505,
+      "sha256": "bc55e2b274831acffdf3454b750e3f44fc8be558ac4c271e53410c0828e02260"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/registry/jiancha.json",
+      "size": 592,
+      "sha256": "645dc668dd8c199181d214096dd8e252d6923d9f8eabfe872af94049146137c6"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/registry/jishu-wendang.json",
+      "size": 533,
+      "sha256": "10b041607f60261110937853a30e94f428645141b60d6a0dba883c52628fbe5f"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/registry/lunwen.json",
+      "size": 508,
+      "sha256": "0966db6b64aa083c4533a6cfa1d133133fefff17198b380192ca8b6a66fd8d18"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/registry/ppt.json",
+      "size": 523,
+      "sha256": "0e266991dfbbdcdb7bb87721c2e7ce34ee3a2007d04cc228d1fe8f7e41074bff"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/registry/zhaobiao.json",
+      "size": 510,
+      "sha256": "3345612bc3c2f801bb55a9f9df50c6d117a2225e3d777a072de59766db5dfb59"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/registry/zhidu.json",
+      "size": 501,
+      "sha256": "5011594d281d08c0c05c97f2652f87929559cd7fabadef2de5e918d5f72b1837"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/04bf752abe382b4bc816323906fd1cf62259c763017b802d7811b7b487f27fd6/manifest.json",
+      "size": 198,
+      "sha256": "93a8fc8dfb115d9419b626dd9dd45fddf2cdb583cc5a31d42da52332979c071b"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/04bf752abe382b4bc816323906fd1cf62259c763017b802d7811b7b487f27fd6/package/SKILL.md",
+      "size": 3135,
+      "sha256": "6428e0042a85988364e6f304876b8c694204a3a7b2b3b7123b1a744ce8222ecf"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/09b45009dfd2caba13a5fad9e6bb7f59a48325456f34cdb3f48352ab2c00d514/manifest.json",
+      "size": 198,
+      "sha256": "dcdfe5c905a114c9866427e15a72994e38b33f470dfab0732e0a9b9130b6e64b"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/09b45009dfd2caba13a5fad9e6bb7f59a48325456f34cdb3f48352ab2c00d514/package/SKILL.md",
+      "size": 4728,
+      "sha256": "a5f53ae4b062926579c87430eb75f85328c5efdffa21eeeb2e77e19534242533"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/0afbf737ffc67b2f4f0bb4a8f0a3322dace398481321eea37f10cd416d7522cf/manifest.json",
+      "size": 198,
+      "sha256": "09193cb54832b042b40544daabbef276bad3f8cae57d44d38cc262e470f087bf"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/0afbf737ffc67b2f4f0bb4a8f0a3322dace398481321eea37f10cd416d7522cf/package/SKILL.md",
+      "size": 3532,
+      "sha256": "8f71fd0859debbfc2154c1769e59a3e2ab0e7faeb93ae7d90c3712fe2bb1282e"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/manifest.json",
+      "size": 1628,
+      "sha256": "a5912d17a39b85551b95d5c9bb6a39fa2e8c6d449dfbe55fd5f09bbf227d7428"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/SKILL.md",
+      "size": 6524,
+      "sha256": "6d527202fc55f377adaa2236a9b34888beab13159a0e8b0a9e6e79dce1a92054"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch01.md",
+      "size": 2659,
+      "sha256": "f619388622da6b37d45b14c958ce58b1ec9468c1de3ad534d46c767f8a9f93de"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch02.md",
+      "size": 223,
+      "sha256": "8748112a4abe1105ed9908c224bb0f65b93be33ecb82abbc35376714b65f9644"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch03.md",
+      "size": 2585,
+      "sha256": "084d4f8c7b93be02bbc6056a431e299414a64f51038e6bb47e05561b5dbd4e9c"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch04.md",
+      "size": 3051,
+      "sha256": "9da8ea9beae5b733a32adda37b5e7e029ef4ef1e8ce2547a648ac0d063ee9fa0"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch05.md",
+      "size": 1291,
+      "sha256": "98a5921d18c3b843f74fd21f24439d148ec256b515f3bb6231acb7a9efc1e7d3"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch06-21.md",
+      "size": 634,
+      "sha256": "107db25ed215ffcdf2997ef8afb574c01b9dbb607e13529c48feaebc3022de42"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch07.md",
+      "size": 2671,
+      "sha256": "c6f1a12ecbdb15c7b40fce09b10601b354bb4746ef9a8ff48a416fa2d2698279"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch08.md",
+      "size": 1115,
+      "sha256": "79f65303be7677079e83f9981cc697566a8dc923e3065695ff87dfaa208eb3d1"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch09.md",
+      "size": 729,
+      "sha256": "60d33f2a2b90e54d31050be76ef3cfcc0941e10d2dc75ef3ced710a845dc2976"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch10.md",
+      "size": 872,
+      "sha256": "58b6356cdc609d595fd514838e6cf1198678a93dedb7c79e9fd35c3390e6e4cf"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/1aa1a0b0cb02320c11102109bb199caa9798567c7ff865ceb6d224b668da4919/manifest.json",
+      "size": 198,
+      "sha256": "0b24859db1b0a1d2bf73796db378953ab301c1fb7280b68c1788bc88fbd85a49"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/1aa1a0b0cb02320c11102109bb199caa9798567c7ff865ceb6d224b668da4919/package/SKILL.md",
+      "size": 6178,
+      "sha256": "adcfb07733700333b498b456730248f4e5651145fbef8be77c22752efbbc30a3"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/34b9c631c1c95919062d454cdb0bb4c39427c4b90330def76871a9e1ef4861b4/manifest.json",
+      "size": 198,
+      "sha256": "0266e4c6a1fb41c1effe09b8f0f09ad4e5e4e08760dd52070a11ae34472aa2c0"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/34b9c631c1c95919062d454cdb0bb4c39427c4b90330def76871a9e1ef4861b4/package/SKILL.md",
+      "size": 5493,
+      "sha256": "9471eb07faa2ca3b8a715eabe485828cf221557e38ea660a7c717e93cffd140f"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/37dccd8d62afa32b2ee02adf2443c0ba5c87a8951ceb2b35122fbbe74913bd51/manifest.json",
+      "size": 198,
+      "sha256": "1593189de87692f210774ba35c0e66bea40ffca79fac51a7b7150d177b2afa96"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/37dccd8d62afa32b2ee02adf2443c0ba5c87a8951ceb2b35122fbbe74913bd51/package/SKILL.md",
+      "size": 5840,
+      "sha256": "34ea9e54f64582ce4d442b2e450edd9d55ad3a0d990a2f4c1c7d447cee1159ca"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/47af0e1f15b9d6f1c7e366f2d08d7b5dc07417e91d0c75b12ee80d7f1bb8ff7c/manifest.json",
+      "size": 198,
+      "sha256": "87f61e6806d5c4073164168329f6ae78e356407122ded7d6a7e463b7a4372651"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/47af0e1f15b9d6f1c7e366f2d08d7b5dc07417e91d0c75b12ee80d7f1bb8ff7c/package/SKILL.md",
+      "size": 4462,
+      "sha256": "fc9737b158f9dc8182cf6e8dee6b0295d7dacdf2179028f728751add039bdfba"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/594637ce7e489fa22473a52eb37f3e26c1cc1b5733ff37e54dfcb1a77e275025/manifest.json",
+      "size": 198,
+      "sha256": "af9b839f57601d516fbc4902e00d9b6b11fc78b465f9ec2519866bc214e18446"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/594637ce7e489fa22473a52eb37f3e26c1cc1b5733ff37e54dfcb1a77e275025/package/SKILL.md",
+      "size": 4854,
+      "sha256": "7bccf6628268335b947a240c0342a67f89a829d093d638739d606b07791eed54"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/7a32c2989a1dc0afdf6135d7ac8b5e352b1406310f451a96b5fb02cf9294e2af/manifest.json",
+      "size": 198,
+      "sha256": "3747cabce22bc66f5e9304fbee5e7e9a833b48b475602e5d3ab3ccd9bcde80b4"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/7a32c2989a1dc0afdf6135d7ac8b5e352b1406310f451a96b5fb02cf9294e2af/package/SKILL.md",
+      "size": 4580,
+      "sha256": "c0bb640a32979857631a58e7deb889dce01ff4ab39666d66b899826be823854a"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/7d3583601915bb82c89474dd8be6a4dda7e2ee0d169566c7a9b5af87e25aa177/manifest.json",
+      "size": 198,
+      "sha256": "89cbcc07ce713e29fb553b575d05e4f1876cdeac2be3ce643d08f41dc2c374b6"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/7d3583601915bb82c89474dd8be6a4dda7e2ee0d169566c7a9b5af87e25aa177/package/SKILL.md",
+      "size": 3915,
+      "sha256": "bcf0f081f2c162c289e0977992745819440d6991c3b01118d11dce54183a3e4f"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/fd2d9d10ea28d0912ad2acb949975dc261f7a3b4159c2fca262429589bd6dd11/manifest.json",
+      "size": 198,
+      "sha256": "2107b724a3d581be5f0e5dff0551ea4315b88ee0c3b48c1253a119054840aaff"
+    },
+    {
+      "path": "skills/tenants/ws-0cf03d4df2cc8ccbe064a083/.langbot-skill-store/revisions/fd2d9d10ea28d0912ad2acb949975dc261f7a3b4159c2fca262429589bd6dd11/package/SKILL.md",
+      "size": 3355,
+      "sha256": "b03587bf0a4bd3539ff3a33641bae46e62c8815e94996ba42c31c89a534bff83"
+    }
+  ]
+}

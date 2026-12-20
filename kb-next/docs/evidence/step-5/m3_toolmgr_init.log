@@ -1,0 +1,8 @@
+warning Native sandbox tools (exec/read/write/edit/glob/grep) are NOT available. No sandbox backend (Docker/nsjail/E2B) is ready. Trusted local development may explicitly select box.backend=host. The LLM will not have access to code execution or file operation tools.
+info Loading MCP servers from db...
+info Skill tools are unavailable because the Core SkillRepository is not initialized.
+INIT OK 6 loaders: native=NativeToolLoader, host=HostToolLoader, plugin=PluginToolLoader, mcp=MCPLoader, skill=SkillToolLoader, platform=PlatformToolLoader
+info Shutting down all MCP sessions...
+info All MCP sessions shutdown complete
+SHUTDOWN OK
+EXIT=0

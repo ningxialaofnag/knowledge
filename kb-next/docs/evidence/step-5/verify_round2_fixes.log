@@ -1,0 +1,35 @@
+/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+  warnings.warn(
+{
+ "test_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round2-xh0cja9i",
+ "summary": {
+  "total": 29,
+  "passed": 26,
+  "failed": [],
+  "observations": [
+   {
+    "section": "H-1",
+    "id": "h1_long_write_need_only_model_unparsable_observation",
+    "text_head": "我理解你要写的是一份**文件**。"
+   },
+   {
+    "section": "H-1",
+    "id": "h1_revise_model_unparsable_observation",
+    "text_head": "按这条要求看，原稿不需要改动（或模型没给出有效修改）。"
+   },
+   {
+    "section": "M-2",
+    "id": "m2_partial_network_failure_observation",
+    "text_head": ""
+   }
+  ]
+ },
+ "self_call": {
+  "connect_count": 2,
+  "targets": [
+   "111.203.12.45:443"
+  ],
+  "local_8765_8766_attempts": []
+ }
+}
+JSON -> /vol2/@appdata/trim.knowledgehub/kb-next/docs/evidence/step-5/verify_round2_fixes.json

@@ -1,0 +1,29 @@
+All checks passed!
+................                                                         [100%]
+16 passed in 2.26s
+..................................................                       [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/jieba/__init__.py:44
+  /vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/jieba/__init__.py:44: SyntaxWarning: invalid escape sequence '\.'
+    re_han_default = re.compile("([\u4E00-\u9FD5a-zA-Z0-9+#&\._%\-]+)", re.U)
+
+.venv/lib/python3.12/site-packages/jieba/__init__.py:46
+  /vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/jieba/__init__.py:46: SyntaxWarning: invalid escape sequence '\s'
+    re_skip_default = re.compile("(\r\n|\s)", re.U)
+
+.venv/lib/python3.12/site-packages/jieba/finalseg/__init__.py:78
+  /vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/jieba/finalseg/__init__.py:78: SyntaxWarning: invalid escape sequence '\.'
+    re_skip = re.compile("([a-zA-Z0-9]+(?:\.\d+)?%?)")
+
+tests/kb_core/test_retrieval_qa.py::test_meta_answer_counts_files_without_retrieval
+tests/kb_core/test_retrieval_qa.py::test_meta_answer_counts_files_without_retrieval
+  /vol2/@appdata/trim.knowledgehub/kb-next/src/kb_core/wiki_engine.py:314: DeprecationWarning: table_names() is deprecated, iterate list_tables() for all names or use table_exists([name]) to check existence
+    if table_name() not in db.table_names():
+
+tests/kb_core/test_retrieval_qa.py::test_meta_answer_counts_files_without_retrieval
+tests/kb_core/test_retrieval_qa.py::test_meta_answer_counts_files_without_retrieval
+  /vol2/@appdata/trim.dsh/home/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/events.py:88: DeprecationWarning: table_names() is deprecated, iterate list_tables() for all names or use table_exists([name]) to check existence
+    self._context.run(self._callback, *self._args)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+50 passed, 7 warnings in 9.84s

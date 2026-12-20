@@ -1,0 +1,22 @@
+{
+  "data_root": "/tmp/kb-next-step9-seed-Uoseke",
+  "skills_root": "/tmp/kb-next-step9-seed-Uoseke/skills",
+  "namespace": "ws-40c49b6ee0c788d4d90f73e1",
+  "total": 12,
+  "seeded": [
+    "biaoshu",
+    "excel",
+    "fangan",
+    "gongwen",
+    "guifan",
+    "jiancha",
+    "jishu-wendang",
+    "lunwen",
+    "ppt",
+    "zhaobiao",
+    "zhidu",
+    "capital-21c"
+  ],
+  "skipped": [],
+  "failed": {}
+}

@@ -1,0 +1,2 @@
+/tmp: writes=4000  st_mtime_before_pre_write=1 (0.03%)  worst_lag_ms=2.70
+/vol2/@appdata/trim.knowledgehub/kb-next-dev: writes=4000  st_mtime_before_pre_write=0 (0.00%)  worst_lag_ms=0.00

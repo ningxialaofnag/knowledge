@@ -48,6 +48,9 @@ cd "$ROOT" || exit 2
 # 现在：已有的优先（runtime 先、代码目录后），都不存在就一律建在 runtime 下。
 # 开发机不受影响：仓库里本来就有 venv/ 和 models/，走「已有的」两枝。
 RUNTIME="${KB_RUNTIME_DIR:-$ROOT/runtime}"
+AGENT_VENV="${KB_AGENT_VENV:-$RUNTIME/agent-venv}"
+AGENT_ROOT="$ROOT/kb-next"
+AGENT_REQ="$ROOT/deploy/requirements-agent.txt"
 
 if [ -n "${KB_VENV_DIR:-}" ]; then
   VENV="$KB_VENV_DIR"
@@ -169,7 +172,8 @@ sha_of() { shasum -a 256 "$1" 2>/dev/null | awk '{print $1}'; }
 
 have_python() { [ -x "$PYDIR/bin/python3" ] && "$PYDIR/bin/python3" -c 'import sys;sys.exit(0 if sys.version_info[:2]>=(3,12) else 1)' 2>/dev/null; }
 have_venv()   { [ -x "$VENV/bin/python" ]; }
-have_deps()   { have_venv && "$VENV/bin/python" - "$@" <<'PY' >/dev/null 2>&1
+have_agent_venv() { [ -x "$AGENT_VENV/bin/python" ]; }
+have_old_deps() { have_venv && "$VENV/bin/python" - "$@" <<'PY' >/dev/null 2>&1
 import importlib, sys
 mods = ["flask","flask_cors","lancedb","pyarrow","numpy","pandas","onnxruntime",
         "tokenizers","jieba","rank_bm25","requests","psutil","fitz","Vision",
@@ -182,7 +186,22 @@ for m in mods:
 sys.exit(0 if not missing else 1)
 PY
 }
-missing_deps() { have_venv && "$VENV/bin/python" - <<'PY' 2>/dev/null
+have_agent_deps() {
+  have_agent_venv && PYTHONPATH="$AGENT_ROOT/src:$AGENT_ROOT/sdk/src${PYTHONPATH:+:$PYTHONPATH}" \
+    "$AGENT_VENV/bin/python" - <<'PY' >/dev/null 2>&1
+import importlib, sys
+mods = ["pydantic","sqlalchemy","aiohttp","quart","hypercorn","lancedb","pyarrow",
+        "numpy","pandas","onnxruntime","tokenizers","openai","litellm",
+        "markdown","PIL","langbot_plugin","langbot"]
+missing = []
+for m in mods:
+    try: importlib.import_module(m)
+    except Exception: missing.append(m)
+sys.exit(0 if not missing else 1)
+PY
+}
+have_deps() { have_old_deps && have_agent_deps; }
+missing_old_deps() { have_venv && "$VENV/bin/python" - <<'PY' 2>/dev/null
 import importlib, importlib.util
 mods = ["flask","flask_cors","lancedb","pyarrow","numpy","pandas","onnxruntime",
         "tokenizers","jieba","rank_bm25","requests","psutil","fitz","Vision",
@@ -191,9 +210,31 @@ mods = ["flask","flask_cors","lancedb","pyarrow","numpy","pandas","onnxruntime",
 print(",".join(m for m in mods if not importlib.util.find_spec(m)))
 PY
 }
+missing_agent_deps() {
+  have_agent_venv && PYTHONPATH="$AGENT_ROOT/src:$AGENT_ROOT/sdk/src${PYTHONPATH:+:$PYTHONPATH}" \
+    "$AGENT_VENV/bin/python" - <<'PY' 2>/dev/null
+import importlib.util
+mods = ["pydantic","sqlalchemy","aiohttp","quart","hypercorn","lancedb","pyarrow",
+        "numpy","pandas","onnxruntime","tokenizers","openai","litellm",
+        "markdown","PIL","langbot_plugin","langbot"]
+print(",".join("智能体:" + m for m in mods if not importlib.util.find_spec(m)))
+PY
+}
+missing_deps() {
+  local old agent
+  old="$(missing_old_deps)"
+  agent="$(missing_agent_deps)"
+  if [ -z "$old" ] && [ -z "$agent" ] && ! have_agent_deps; then
+    [ -n "$agent" ] || agent="智能体:运行环境"
+  fi
+  [ -n "$old" ] && [ -n "$agent" ] && { echo "${old},${agent}"; return; }
+  [ -n "$old" ] && echo "$old" && return
+  [ -n "$agent" ] && echo "$agent"
+}
 have_model() { [ -f "$ONNX" ] && [ -f "$osdir/tokenizer.json" ]; }
 
 version_of() { "$VENV/bin/python" -V 2>&1 | awk '{print $2}'; }
+agent_version_of() { "$AGENT_VENV/bin/python" -V 2>&1 | awk '{print $2}'; }
 
 # =====================================================================
 # 步骤 0：体检
@@ -208,9 +249,9 @@ step_pretty() {
   fi
   ok "系统版本可用"
   local fm; fm="$(free_mb "$RUNTIME")"
-  say "  可用空间  ${fm}MB（首次安装需要约 1600MB）"
-  if [ "${fm:-0}" -lt 1600 ]; then
-    warn "空间可能不够。装完约占用：Python 90MB + 依赖 865MB + 模型 91MB"
+  say "  可用空间  ${fm}MB（首次安装建议至少 3000MB）"
+  if [ "${fm:-0}" -lt 3000 ]; then
+    warn "空间可能不够。装完约占用：Python 90MB + 旧站依赖 865MB + 新智能体依赖约 1.4GB + 模型 91MB"
     confirm "仍然继续吗？" || die "空间不足，已取消"
   else
     ok "磁盘空间充足"
@@ -269,53 +310,83 @@ step_python() {
 # 步骤 2：建虚拟环境
 # =====================================================================
 step_venv() {
-  head1 "第 2 步 · 虚拟环境"
-  if have_venv; then
-    ok "已存在：${VENV}（Python $(version_of)）"
+  head1 "第 2 步 · 虚拟环境（旧站 + 新智能体）"
+  if have_venv && have_agent_venv; then
+    ok "已存在：${VENV} + ${AGENT_VENV}（Python $(version_of)）"
     return 0
   fi
-  have_python || die "还没装 Python 运行时，先跑：./mac/install.sh --step python"
-  rm -rf "$VENV"
-  "$PYDIR/bin/python3" -m venv "$VENV" 2>/dev/null || die "创建虚拟环境失败：$VENV"
-  have_venv || die "虚拟环境创建后不可用：$VENV"
-  ok "已创建 $VENV"
+  local pysrc=""
+  if have_python; then
+    pysrc="$PYDIR/bin/python3"
+  elif have_venv && "$VENV/bin/python" -c 'import sys;sys.exit(0 if sys.version_info[:2]>=(3,12) else 1)' 2>/dev/null; then
+    pysrc="$VENV/bin/python"
+  elif have_agent_venv && "$AGENT_VENV/bin/python" -c 'import sys;sys.exit(0 if sys.version_info[:2]>=(3,12) else 1)' 2>/dev/null; then
+    pysrc="$AGENT_VENV/bin/python"
+  else
+    die "还没装 Python 3.12 运行时，先跑：./mac/install.sh --step python"
+  fi
+  if ! have_venv; then
+    rm -rf "$VENV"
+    "$pysrc" -m venv "$VENV" 2>/dev/null || die "创建旧站虚拟环境失败：$VENV"
+  fi
+  if ! have_agent_venv; then
+    rm -rf "$AGENT_VENV"
+    "$pysrc" -m venv "$AGENT_VENV" 2>/dev/null || die "创建新智能体虚拟环境失败：$AGENT_VENV"
+  fi
+  have_venv && have_agent_venv || die "虚拟环境创建后不可用：$VENV / $AGENT_VENV"
+  ok "已创建 $VENV + $AGENT_VENV"
 }
 
 # =====================================================================
 # 步骤 3：全部依赖（约 235MB 下载 / 865MB 落地）
 # =====================================================================
 step_deps() {
-  head1 "第 3 步 · Python 依赖（下载约 235MB，装完约 865MB）"
+  head1 "第 3 步 · Python 依赖（旧站 + 新智能体）"
   local req="$ROOT/deploy/requirements-mac.txt"
   [ -f "$req" ] || die "缺依赖清单：$req"
+  [ -f "$AGENT_REQ" ] || die "缺新智能体依赖清单：$AGENT_REQ"
 
   if have_deps; then
     ok "依赖都已装好"
     return 0
   fi
   have_venv || die "虚拟环境不存在，先跑：./mac/install.sh --step venv"
+  have_agent_venv || die "新智能体虚拟环境不存在，先跑：./mac/install.sh --step venv"
   local miss; miss="$(missing_deps)"
   [ -n "$miss" ] && say "  缺：$miss"
 
   export PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INPUT=1 PIP_ROOT_USER_ACTION=ignore
-  local m rc=1 st=1 plog="$CACHE/pip.log"
   mkdir -p "$CACHE"
-  for m in "${PYPI_MIRRORS[@]}"; do
-    say "  用源：$m"
-    # 原来写的是 `pip ... 2>&1 | tail -n 20`：管道退出码取的是 tail 的，永远是 0，
-    # 于是「第一个源失败就换下一个」这条逻辑从来没生效过，失败还被当成成功。
-    # 现在用 tee 保留完整日志，退出码取 PIPESTATUS[0]（pip 自己那个）。
-    : > "$plog"
-    "$VENV/bin/python" -m pip install --progress-bar on \
-        --timeout 60 --retries 3 -i "$m" -r "$req" 2>&1 | tee "$plog"
-    st=${PIPESTATUS[0]}
-    if [ "$st" = "0" ]; then rc=0; break; fi
-    bad "这个源不行（pip 退出码 ${st}），换下一个。最后 5 行："
-    tail -n 5 "$plog" 2>/dev/null | sed 's/^/     /'
-  done
-  [ "$rc" = "0" ] || die "依赖安装失败。可手工执行排查：
+  pip_one() {
+    local v="$1" rf="$2" label="$3"
+    local m rc=1 st=1 plog="$CACHE/pip-${label}.log"
+    for m in "${PYPI_MIRRORS[@]}"; do
+      say "  用源：$m"
+      # 原来写的是 `pip ... 2>&1 | tail -n 20`：管道退出码取的是 tail 的，永远是 0，
+      # 于是「第一个源失败就换下一个」这条逻辑从来没生效过，失败还被当成成功。
+      # 现在用 tee 保留完整日志，退出码取 PIPESTATUS[0]（pip 自己那个）。
+      : > "$plog"
+      "$v/bin/python" -m pip install --progress-bar on \
+          --timeout 60 --retries 3 -i "$m" -r "$rf" 2>&1 | tee "$plog"
+      st=${PIPESTATUS[0]}
+      if [ "$st" = "0" ]; then rc=0; break; fi
+      bad "这个源不行（pip 退出码 ${st}），换下一个。最后 5 行："
+      tail -n 5 "$plog" 2>/dev/null | sed 's/^/     /'
+    done
+    return "$rc"
+  }
+  if ! have_old_deps; then
+    say "  安装旧站运行依赖（下载约 235MB，装完约 865MB）"
+    pip_one "$VENV" "$req" "old" || die "旧站依赖安装失败。可手工执行排查：
      $VENV/bin/python -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple -r $req
      常见原因：网络代理（本机 shell 里的 HTTP_PROXY 会干扰）、磁盘满、Python 版本不是 3.12"
+  fi
+  if ! have_agent_deps; then
+    say "  安装新智能体运行依赖（含 LangBot/本地 Agent）"
+    pip_one "$AGENT_VENV" "$AGENT_REQ" "agent" || die "新智能体依赖安装失败。可手工执行排查：
+     $AGENT_VENV/bin/python -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple -r $AGENT_REQ
+     常见原因：网络代理、磁盘满、Python 版本不是 3.12"
+  fi
   have_deps || die "装完了但仍有包导入失败，请把上面的报错发给维护者"
   ok "依赖全部可导入"
 }
@@ -410,7 +481,24 @@ if fail:
 print("  ✓ 依赖、模型、编码器全部可用")
 PY
   [ $? -eq 0 ] || die "自检没过 —— 先别启动服务，把上面的报错发给维护者。"
-  ok "自检通过"
+  have_agent_venv || die "新智能体虚拟环境不存在"
+  PYTHONPATH="$AGENT_ROOT/src:$AGENT_ROOT/sdk/src" "$AGENT_VENV/bin/python" - <<'PY'
+import sys
+fail = []
+for m in ["langbot", "langbot_plugin", "quart", "hypercorn", "sqlalchemy", "pydantic", "lancedb"]:
+    try:
+        __import__(m)
+    except Exception as e:
+        fail.append(f"导入 {m} 失败: {e}")
+if fail:
+    for f in fail:
+        print("  ✗ " + f)
+    sys.exit(1)
+from langbot.pkg.product.version import PRODUCT_VERSION
+print(f"  ✓ 新智能体运行依赖可导入（{PRODUCT_VERSION}）")
+PY
+  [ $? -eq 0 ] || die "新智能体自检没过 —— 先别启动服务，把上面的报错发给维护者。"
+  ok "自检通过（旧站 + 新智能体）"
 }
 
 # =====================================================================
@@ -425,13 +513,14 @@ report_text() {
   if have_python; then ok "Python 运行时  $("$PYDIR/bin/python3" -V 2>&1)（独立安装）"
   elif have_venv; then ok "Python 运行时  $(version_of)（用现成 venv：${VENV}）"
   else bad "Python 运行时  未安装（约 23MB）"; fi
-  if have_venv;   then ok "虚拟环境      $VENV"; else bad "虚拟环境      未创建"; fi
+  if have_venv;   then ok "旧站虚拟环境  $VENV"; else bad "旧站虚拟环境  未创建"; fi
+  if have_agent_venv; then ok "新智能体虚拟环境 $AGENT_VENV"; else bad "新智能体虚拟环境 未创建"; fi
   if have_deps;   then ok "Python 依赖   全部可用"; else
-    if have_venv; then
+    if have_venv && have_agent_venv; then
       local miss; miss="$(missing_deps)"
-      bad "Python 依赖   缺：${miss:-（未知）}（约 235MB 下载）"
+      bad "Python 依赖   缺：${miss:-（未知）}"
     else
-      bad "Python 依赖   未安装（约 235MB 下载）"
+      bad "Python 依赖   未安装（旧站 + 新智能体）"
     fi
   fi
   if have_model;  then ok "向量模型      $ONNX"; else bad "向量模型      未下载（约 $ONNX_SIZE_MB MB）"; fi
@@ -443,13 +532,13 @@ report_text() {
   fi
 }
 
-env_ready() { have_venv && have_deps && have_model; }
+env_ready() { have_venv && have_agent_venv && have_deps && have_model; }
 
 report_json() {
   local pv="null" vtrue=false dtrue=false mtrue=false pyok=false
   have_python && pyok=true
   have_python && pv="\"$("$PYDIR/bin/python3" -V 2>&1 | awk '{print $2}')\""
-  have_venv && vtrue=true
+  have_venv && have_agent_venv && vtrue=true
   have_deps && dtrue=true
   have_model && mtrue=true
   local miss="[]"
@@ -460,8 +549,8 @@ report_json() {
   cat <<EOF
 {"arch":"$ARCH","macos":"$MACOS_VER","root":"$ROOT","runtime":"$RUNTIME",
  "python":{"ok":$pyok,"version":$pv,"path":"$PYDIR/bin/python3","size":23},
- "venv":{"ok":$vtrue,"path":"$VENV"},
- "deps":{"ok":$dtrue,"missing":$miss,"size":235},
+ "venv":{"ok":$vtrue,"path":"$VENV","agent_path":"$AGENT_VENV"},
+ "deps":{"ok":$dtrue,"missing":$miss,"size":1400},
  "model":{"ok":$mtrue,"path":"$ONNX","size":$ONNX_SIZE_MB},
  "ready":$(env_ready && echo true || echo false),
  "links":{"python":"$PY_URL_MAIN","pypi":"${PYPI_MIRRORS[0]}","model":"https://modelscope.cn/models/Xenova/bge-small-zh-v1.5/files"}}

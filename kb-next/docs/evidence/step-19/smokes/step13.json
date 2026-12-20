@@ -1,0 +1,101 @@
+{
+  "time": "2026-12-20 14:28:13",
+  "pass": true,
+  "checks": {
+    "migration_first_created": true,
+    "migration_idempotent": true,
+    "migration_key_set_and_matches": true,
+    "workspace_default_imported": true,
+    "imported_provider_present": true,
+    "imported_model_present": true,
+    "no_cloud_gateway": true,
+    "chat_agent_bound_to_imported": true,
+    "writing_roles_bound_to_imported": true,
+    "projection_default_model": true,
+    "projection_hash_recorded": true,
+    "projection_key_matches": true,
+    "provider_key_encrypted_at_rest": true,
+    "model_service_secret_read_decrypts": true,
+    "api_provider_list_redacted": true,
+    "api_model_list_default": true,
+    "api_default_put": true,
+    "model_write_triggers_projection": true,
+    "projection_default_restored": true,
+    "model_port_injected": true,
+    "real_model_call": true,
+    "api_provider_create": true,
+    "api_model_create": true,
+    "session_model_stored": true,
+    "chat_models_http": true,
+    "session_chat_completed": true,
+    "session_used_selected_model": true,
+    "session_switch_kept_default": true,
+    "session_switch_kept_agent": true,
+    "session_switch_kept_writing": true,
+    "fallback_model_succeeded": true,
+    "fallback_used_primary_then_fallback": true,
+    "empty_agent_uses_workspace_default": true,
+    "roles_ab_distinct": true,
+    "normal_run_keeps_role_models": true,
+    "writing_override_scoped": true,
+    "role_progress_distinguishes_models": true
+  },
+  "migration": {
+    "first": {
+      "ok": true,
+      "provider": {
+        "uuid": "0e50e1ce-1baa-4146-8799-df691fa942b6",
+        "name": "knowledgehub-deepseek",
+        "created": true,
+        "updated": false,
+        "key_set": true,
+        "key_matches_legacy": true
+      },
+      "model": {
+        "uuid": "1b04b592-a369-4492-9206-1ae0cb440c8c",
+        "name": "deepseek-v4-flash",
+        "created": true
+      },
+      "default_model_uuid": "1b04b592-a369-4492-9206-1ae0cb440c8c",
+      "default_changed": true,
+      "bindings": {
+        "chat_agent": true,
+        "writing_roles": true
+      },
+      "projection": {
+        "ok": true,
+        "projection_sha256": "65ec3b18c0040ae13fb79ecc2c25330704ea18751255741b42cd300241f09f01",
+        "default_model": "deepseek-v4-flash"
+      }
+    },
+    "second_created_flags": {
+      "provider": false,
+      "model": false,
+      "default_changed": false
+    }
+  },
+  "real_model": {
+    "name": "deepseek-v4-flash",
+    "reply_chars": 2,
+    "nonempty": true,
+    "elapsed_s": 1.73
+  },
+  "role_progress_example": {
+    "draft": {
+      "role": "draft",
+      "label": "起草",
+      "state": "started",
+      "node_id": "draft",
+      "model_uuid": "1b04b592-a369-4492-9206-1ae0cb440c8c",
+      "round": 1
+    },
+    "initial": {
+      "role": "initial",
+      "label": "初审",
+      "state": "started",
+      "node_id": "review_initial",
+      "model_uuid": "3838e286-23cd-4520-ab9d-5d47d41447a1",
+      "round": 1
+    }
+  }
+}

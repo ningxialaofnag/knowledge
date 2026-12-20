@@ -1,0 +1,15 @@
+== pytest tests/product/test_host_tools.py tests/product/test_product_files.py
+  /vol2/@appdata/trim.knowledgehub/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+27 passed, 6 warnings in 1.26s
+
+== ruff host.py / files.py / tests (step-5 新增文件)
+All checks passed!
+
+== ruff toolmgr.py (本步改动的既有文件)
+Found 3 errors.
+[*] 3 fixable with `--fix`.
+== 基线 e3c3235 的 toolmgr.py（本步之前）
+Found 3 errors.
+[*] 3 fixable with `--fix`.
+
+== 说明：scripts/check.sh 的 ruff 范围是 src/langbot/pkg/product src/kb_core gateway tests tools，不含 provider/tools；toolmgr.py 的 3 条 I001 在基线同样存在，非第 5 步引入。

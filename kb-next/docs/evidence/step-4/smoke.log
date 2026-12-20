@@ -1,0 +1,11 @@
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+Loading model cost 0.694 seconds.
+Prefix dict has been built successfully.
+[2026-12-19 16:10:26,492] INFO rag: BM25 索引已加载(107122 块, 1.3s, 新格式)
+[2026-12-19 16:10:27,903] INFO rag: 查询编码器: ONNX (device=cpu)
+[embed] 推理设备: CPUExecutionProvider（threads=2）
+[2026-12-19 16:10:28,429] WARNING rag: qa 重排失败, 保持原序: kb_core 模型端口尚未注入；产品层请调用 kb_core.model_port.set_port()
+[2026-12-19 16:10:28,429] WARNING rag: qa LLM 合成失败, 回退抽取式: kb_core 模型端口尚未注入；产品层请调用 kb_core.model_port.set_port()
+[2026-12-19 16:10:28,433] WARNING rag: qa 重排失败, 保持原序: kb_core 模型端口尚未注入；产品层请调用 kb_core.model_port.set_port()
+[2026-12-19 16:10:28,434] WARNING rag: qa LLM 合成失败, 回退抽取式: kb_core 模型端口尚未注入；产品层请调用 kb_core.model_port.set_port()

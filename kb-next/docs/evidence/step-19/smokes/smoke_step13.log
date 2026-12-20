@@ -1,0 +1,317 @@
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: API__HOST
+apply env override to config: env_key: API__PORT
+apply env override to config: env_key: SYSTEM__ENABLE_ACCESS_CONTROL
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: API__HOST
+apply env override to config: env_key: API__PORT
+apply env override to config: env_key: SYSTEM__ENABLE_ACCESS_CONTROL
+LangBot instance id: instance_00790c04-b91e-4bfb-bd9d-de3c37c17601
+LangBot edition: community
+[2026-12-20 14:28:40.877373+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [269919][MainThread/Task-1][ws=-][-] Startup phase LoadConfigStage took 0.28s (t+0.3s)
+[2026-12-20 14:28:40.877717+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [269919][MainThread/Task-1][ws=-][-] Startup phase GenKeysStage took 0.00s (t+0.3s)
+[2026-12-20 14:28:40.877913+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase SetupLoggerStage took 0.00s (t+0.3s)
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+[2026-12-20 14:28:41.037311+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:113) [269919][MainThread/Task-1][ws=-][-] Building prefix dict from the default dictionary ...
+[2026-12-20 14:28:41.037595+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:132) [269919][MainThread/Task-1][ws=-][-] Loading model from cache /tmp/jieba.cache
+Loading model cost 0.758 seconds.
+Prefix dict has been built successfully.
+[2026-12-20 14:28:41.795830+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:164) [269919][MainThread/Task-1][ws=-][-] Loading model cost 0.758 seconds.
+[2026-12-20 14:28:41.796036+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:166) [269919][MainThread/Task-1][ws=-][-] Prefix dict has been built successfully.
+[2026-12-20 14:28:41.797100+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase product_knowledge took 0.92s (t+1.2s)
+[2026-12-20 14:28:41.797356+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase local_deployment took 0.00s (t+1.2s)
+[2026-12-20 14:28:42.300455+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase discover_blueprint took 0.50s (t+1.7s)
+[2026-12-20 14:28:42.499216+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase construct_services took 0.20s (t+1.9s)
+[2026-12-20 14:28:42.499530+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase proxy_and_version took 0.00s (t+1.9s)
+[2026-12-20 14:28:42.500413+08:00] INFO  [CORE.STORAGE] initialize (mgr.py:417) [269919][MainThread/Task-1][ws=-][-] Initialized local storage backend.
+[2026-12-20 14:28:42.500621+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase storage took 0.00s (t+1.9s)
+[2026-12-20 14:28:42.501141+08:00] INFO  [CORE.PERSISTENCE] initialize (mgr.py:214) [269919][MainThread/Task-1][ws=-][-] Initializing database type: sqlite...
+[2026-12-20 14:28:42.726741+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1638) [269919][MainThread/Task-1][ws=-][-] Alembic migrations completed at head.
+[2026-12-20 14:28:42.752630+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:92) [269919][MainThread/Task-1][ws=-][-] Completing SQLite startup WAL checkpoint before starting producers...
+[2026-12-20 14:28:42.758595+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:94) [269919][MainThread/Task-1][ws=-][-] SQLite startup WAL checkpoint completed.
+[2026-12-20 14:28:42.760214+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase persistence took 0.26s (t+2.2s)
+[2026-12-20 14:28:42.772221+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase workspace_service took 0.01s (t+2.2s)
+[2026-12-20 14:28:42.784275+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase commands took 0.01s (t+2.2s)
+[2026-12-20 14:28:46.471449+08:00] INFO  [CORE.PROVIDER] load_models_from_db (modelmgr.py:358) [269919][MainThread/Task-1][ws=-][-] Loading models from db...
+[2026-12-20 14:28:46.488140+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase model_manager took 3.70s (t+5.9s)
+[2026-12-20 14:28:46.488614+08:00] INFO  [CORE.BOX] initialize (service.py:216) [269919][MainThread/Task-1][ws=-][-] Box runtime disabled by config; sandbox features (exec/read/write/edit, executable package scripts) will be unavailable.
+[2026-12-20 14:28:46.488773+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase session_and_box took 0.00s (t+5.9s)
+[2026-12-20 14:28:46.490277+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase skill_and_storage_migrations took 0.00s (t+5.9s)
+[2026-12-20 14:28:46.498942+08:00] WARN  [CORE.PROVIDER] initialize (native.py:72) [269919][MainThread/Task-1][ws=-][-] Native sandbox tools (exec/read/write/edit/glob/grep) are NOT available. No sandbox backend (Docker/nsjail/E2B) is ready. Trusted local development may explicitly select box.backend=host. The LLM will not have access to code execution or file operation tools.
+[2026-12-20 14:28:46.550984+08:00] INFO  [CORE.PROVIDER] initialize (skill_authoring.py:61) [269919][MainThread/Task-1][ws=-][-] Skill tools are unavailable because the Core SkillRepository is not initialized.
+[2026-12-20 14:28:46.551217+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase tool_manager took 0.06s (t+6.0s)
+[2026-12-20 14:28:46.552382+08:00] INFO  [CORE.PLATFORM] load_bots_from_db (botmgr.py:3795) [269919][MainThread/Task-1][ws=-][-] Loading bots from db...
+[2026-12-20 14:28:46.581978+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase platform_manager took 0.03s (t+6.0s)
+[2026-12-20 14:28:46.582236+08:00] INFO  [CORE.PIPELINE] load_pipelines_from_db (pipelinemgr.py:1094) [269919][MainThread/Task-1][ws=-][-] Loading pipelines from db...
+[2026-12-20 14:28:46.584805+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase pipeline_manager took 0.00s (t+6.0s)
+[2026-12-20 14:28:46.603110+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [269919][MainThread/Task-1][ws=-][-] Loaded 12 skills for Workspace 00790c04-b91e-4bfb-bd9d-de3c37c17601
+[2026-12-20 14:28:46.603314+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase skill_manager took 0.02s (t+6.0s)
+[2026-12-20 14:28:46.604621+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase http_controller took 0.00s (t+6.0s)
+[2026-12-20 14:28:47.022512+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase product_web_chat took 0.42s (t+6.4s)
+[2026-12-20 14:28:47.023600+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase product_model_bridge took 0.00s (t+6.4s)
+[2026-12-20 14:28:47.043241+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase product_settings took 0.02s (t+6.4s)
+[2026-12-20 14:28:47.068022+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase product_user_shell took 0.02s (t+6.5s)
+[2026-12-20 14:28:47.068264+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase finalize took 0.00s (t+6.5s)
+[2026-12-20 14:28:47.121881+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase BuildAppStage took 6.24s (t+6.5s)
+[2026-12-20 14:28:47.122193+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269919][MainThread/Task-1][ws=-][-] Startup phase ShowNotesStage took 0.00s (t+6.5s)
+[2026-12-20 14:28:47.122981+08:00] INFO  [CORE.STAGES] ayield_note (show_notes.py:31) [269919][MainThread/launch-note-PrintVersion][ws=-][-] Current Version: v0.1.0.dev1
+[2026-12-20 14:28:47.203828+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [269919][MainThread/Task-119][ws=-][-] settings.audit model.default.set 1b04b592-a369-4492-9206-1ae0cb440c8c fields=model_uuid
+[2026-12-20 14:28:49.182999+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [269919][MainThread/Task-166][ws=-][-] settings.audit model.provider.create 002825c6-e6d6-46da-a63f-d9b17dc7bd93 fields=name,requester,base_url,api_keys
+[2026-12-20 14:28:49.237317+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [269919][MainThread/Task-172][ws=-][-] settings.audit model.llm.create 3838e286-23cd-4520-ab9d-5d47d41447a1 fields=name,provider_uuid,abilities,reasoning_config
+[2026-12-20 14:28:49.353440+08:00] INFO  [CORE.BOX] resolve_workspace_selection (service.py:1611) [269919][MainThread/Task-210][ws=-][-] box_selection_timing workspace_uuid=00790c04-b91e-4bfb-bd9d-de3c37c17601 settings_ms=3.137 backend_info_ms=0.000 backend_cache_hit=False total_ms=3.157
+[2026-12-20 14:28:49.388319+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [269919][MainThread/Task-210][ws=-][-] Loaded 12 skills for Workspace 00790c04-b91e-4bfb-bd9d-de3c37c17601
+[2026-12-20 14:28:49.775376+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [269919][MainThread/Task-233][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=2 tools=32 conversion_ms=0.090 tools_ms=0.021 counter_ms=312.972 queue_ms=0.111 tokenizer_ms=312.648 total_ms=313.094
+[2026-12-20 14:28:50.486127+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [269919][MainThread/Task-258][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=1 tools=0 conversion_ms=0.080 tools_ms=0.000 counter_ms=1.735 queue_ms=0.260 tokenizer_ms=1.337 total_ms=1.827
+[2026-12-20 14:28:50.490186+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [269919][MainThread/Task-258][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=4 tools=32 conversion_ms=0.135 tools_ms=0.035 counter_ms=3.547 queue_ms=0.175 tokenizer_ms=3.056 total_ms=3.726
+[2026-12-20 14:28:51.670603+08:00] INFO  [CORE.AGENT] timed_runner_results (orchestrator.py:592) [269919][MainThread/Task-210][ws=-][-] agent_runner_timing run_id=32c21a95-3d52-47d7-81c5-a4a0441f8bb9 runner=builtin:knowledgehub/LocalAgent/default duration_ms=2226.513
+[2026-12-20 14:28:51.809895+08:00] INFO  [CORE.BOX] resolve_workspace_selection (service.py:1611) [269919][MainThread/Task-1][ws=-][-] box_selection_timing workspace_uuid=00790c04-b91e-4bfb-bd9d-de3c37c17601 settings_ms=2.829 backend_info_ms=0.000 backend_cache_hit=False total_ms=2.852
+[2026-12-20 14:28:51.844296+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [269919][MainThread/Task-1][ws=-][-] Loaded 12 skills for Workspace 00790c04-b91e-4bfb-bd9d-de3c37c17601
+[2026-12-20 14:28:51.889502+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [269919][MainThread/Task-328][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=2 tools=7 conversion_ms=0.082 tools_ms=0.007 counter_ms=5.941 queue_ms=0.129 tokenizer_ms=5.602 total_ms=6.039
+
+[1;31mGive Feedback / Get Help: https://github.com/BerriAI/litellm/issues/new[0m
+LiteLLM.Info: If you need to debug this error, use `litellm.turn_on_debug()'.
+
+[2026-12-20 14:28:52.037510+08:00] WARN  [CORE.AGENT] run (loop.py:292) [269919][MainThread/Task-328][ws=-][-] Model 515fb9be-7333-462b-81e5-e865915dcd84 failed before output, trying 1b04b592-a369-4492-9206-1ae0cb440c8c ModelSetupError: All models failed. Last error: Model request failed: Internal server error
+	Traceback (most recent call last):
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/llms/custom_httpx/llm_http_handler.py", line 1083, in _make_common_async_call
+	    response = await async_httpx_client.post(
+	               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/litellm_core_utils/logging_utils.py", line 414, in async_wrapper
+	    result: Final = await func(*args, **kwargs)
+	                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/llms/custom_httpx/http_handler.py", line 1138, in post
+	    await _raise_masked_async_error(e, stream)
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/llms/custom_httpx/http_handler.py", line 732, in _raise_masked_async_error
+	    raise MaskedHTTPStatusError(e, message=_text, text=_text) from None
+	litellm.llms.custom_httpx.http_handler.MaskedHTTPStatusError: Server error '502 Bad Gateway' for url 'http://127.0.0.1:9/v1/chat/completions'
+	For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502
+	
+	The above exception was the direct cause of the following exception:
+	
+	Traceback (most recent call last):
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/main.py", line 1078, in acompletion
+	    response = await _resolve_dispatched_chat_response(init_response)
+	               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/main.py", line 1148, in _resolve_dispatched_chat_response
+	    return await pending
+	           ^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/llms/custom_httpx/llm_http_handler.py", line 1197, in async_completion
+	    response: Final = await self._make_common_async_call(
+	                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/llms/custom_httpx/llm_http_handler.py", line 1100, in _make_common_async_call
+	    raise self._handle_error(e=e, provider_config=provider_config)
+	          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/llms/custom_httpx/llm_http_handler.py", line 7143, in _handle_error
+	    raise with_provider_reply(provider_error, error_response) from error
+	litellm.llms.openai.common_utils.OpenAIError: [network: upstream error] Error: connect ECONNREFUSED 127.0.0.1:9
+	
+	
+	During handling of the above exception, another exception occurred:
+	
+	Traceback (most recent call last):
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/provider/modelmgr/requesters/litellmchat.py", line 1829, in invoke_llm
+	    response = await self._completion(args)
+	               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/provider/modelmgr/requesters/litellmchat.py", line 1544, in _completion
+	    result = await state.wait(
+	             ^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/provider/modelmgr/request_policy.py", line 107, in wait
+	    return await operation()
+	           ^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/chat_completions/dispatch.py", line 130, in acompletion
+	    return await _ADISPATCH.arun(
+	           ^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/rust_bridge/dispatch.py", line 108, in arun
+	    return await python(*args, **kwargs)
+	           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/utils.py", line 3201, in wrapper_async
+	    raise e
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/utils.py", line 2948, in wrapper_async
+	    result = await original_function(*args, **call_kwargs)
+	             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/main.py", line 1136, in acompletion
+	    raise exception_type(
+	          ^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/litellm_core_utils/exception_mapping_utils.py", line 3298, in exception_type
+	    raise e  # it's already mapped
+	    ^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/litellm_core_utils/exception_mapping_utils.py", line 3029, in exception_type
+	    _map_openai_exception(
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/litellm/litellm_core_utils/exception_mapping_utils.py", line 725, in _map_openai_exception
+	    raise BadGatewayError(
+	litellm.exceptions.BadGatewayError: litellm.BadGatewayError: BadGatewayError: DeepseekException - [network: upstream error] Error: connect ECONNREFUSED 127.0.0.1:9
+	
+	
+	The above exception was the direct cause of the following exception:
+	
+	Traceback (most recent call last):
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/agent/native/model_calling.py", line 161, in _first_response
+	    return await attempt(model_id), model_id
+	           ^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/agent/native/model_calling.py", line 198, in attempt
+	    response = await invoke(
+	               ^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/agent/native/host_api.py", line 358, in invoke_llm_with_usage
+	    message, usage = await self._run_with_timeout(
+	                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/agent/native/host_api.py", line 235, in _run_with_timeout
+	    return await asyncio.wait_for(awaitable, timeout=limit)
+	           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.dsh/home/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+	    return await fut
+	           ^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/agent/runner/host_services.py", line 162, in invoke_llm_model
+	    result = await capabilities.invoke_llm(
+	             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/api/application/capabilities.py", line 81, in invoke_llm
+	    return await model.provider.invoke_llm(
+	           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/tools/smoke_step13.py", line 338, in counted
+	    return await original_invoke(self, *args, **kwargs)
+	           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/provider/modelmgr/requester.py", line 231, in invoke_llm
+	    result = await state.wait(
+	             ^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/provider/modelmgr/request_policy.py", line 107, in wait
+	    return await operation()
+	           ^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/provider/modelmgr/requesters/litellmchat.py", line 1869, in invoke_llm
+	    self._handle_litellm_error(e)
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/provider/modelmgr/requesters/litellmchat.py", line 1465, in _handle_litellm_error
+	    raise errors.RequesterError(message, code=code, retryable=retryable, **metadata) from e
+	langbot.pkg.provider.modelmgr.errors.RequesterError: Model request failed: Internal server error
+	
+	The above exception was the direct cause of the following exception:
+	
+	Traceback (most recent call last):
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/agent/native/loop.py", line 266, in run
+	    async for event in stream:
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/agent/native/loop.py", line 236, in _model_events
+	    result = await self.model_adapter.invoke_turn(model_ids=model_ids, messages=messages, tools=self.tools)
+	             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/agent/native/model_adapter.py", line 128, in invoke_turn
+	    call_result, committed_model_id = await invoke_with_fallback_result(
+	                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/agent/native/model_calling.py", line 193, in invoke_with_fallback_result
+	    return await _invoke(invoke, model_ids, messages, tools, remove_think, reasoning_levels, normalize_llm_call_result)
+	           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/agent/native/model_calling.py", line 207, in _invoke
+	    return await _first_response(model_ids, attempt)
+	           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+	  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/agent/native/model_calling.py", line 166, in _first_response
+	    raise ModelSetupError(f"All models failed. Last error: {exc}", retryable=True) from exc
+	langbot.pkg.agent.native.model_calling.ModelSetupError: All models failed. Last error: Model request failed: Internal server error
+[2026-12-20 14:28:52.063489+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [269919][MainThread/Task-328][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=2 tools=7 conversion_ms=0.086 tools_ms=0.009 counter_ms=0.750 queue_ms=0.130 tokenizer_ms=0.462 total_ms=0.853
+[2026-12-20 14:28:52.573992+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [269919][MainThread/Task-349][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=1 tools=0 conversion_ms=0.084 tools_ms=0.000 counter_ms=1.860 queue_ms=0.198 tokenizer_ms=1.511 total_ms=1.955
+[2026-12-20 14:28:52.577550+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [269919][MainThread/Task-349][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=4 tools=7 conversion_ms=0.133 tools_ms=0.011 counter_ms=3.076 queue_ms=0.166 tokenizer_ms=2.597 total_ms=3.229
+[2026-12-20 14:28:53.008649+08:00] INFO  [CORE.AGENT] timed_runner_results (orchestrator.py:592) [269919][MainThread/Task-1][ws=-][-] agent_runner_timing run_id=7ca52cdb-bb46-48e2-a71c-243a7cc63610 runner=builtin:knowledgehub/LocalAgent/default duration_ms=1136.012
+[2026-12-20 14:28:53.023763+08:00] INFO  [CORE.BOX] resolve_workspace_selection (service.py:1611) [269919][MainThread/Task-1][ws=-][-] box_selection_timing workspace_uuid=00790c04-b91e-4bfb-bd9d-de3c37c17601 settings_ms=2.436 backend_info_ms=0.000 backend_cache_hit=False total_ms=2.454
+[2026-12-20 14:28:53.052329+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [269919][MainThread/Task-1][ws=-][-] Loaded 12 skills for Workspace 00790c04-b91e-4bfb-bd9d-de3c37c17601
+[2026-12-20 14:28:53.096215+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [269919][MainThread/Task-392][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=2 tools=7 conversion_ms=0.091 tools_ms=0.008 counter_ms=0.718 queue_ms=0.129 tokenizer_ms=0.454 total_ms=0.826
+[2026-12-20 14:28:54.079628+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [269919][MainThread/Task-410][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=1 tools=0 conversion_ms=0.091 tools_ms=0.000 counter_ms=1.253 queue_ms=0.216 tokenizer_ms=0.663 total_ms=1.356
+[2026-12-20 14:28:54.084831+08:00] INFO  [CORE.PROVIDER] count_tokens (litellmchat.py:1800) [269919][MainThread/Task-410][ws=-][-] count_tokens_timing outcome=ok model=deepseek/deepseek-v4-flash messages=4 tools=7 conversion_ms=0.170 tools_ms=0.012 counter_ms=4.610 queue_ms=0.323 tokenizer_ms=3.832 total_ms=4.803
+[2026-12-20 14:28:55.255930+08:00] INFO  [CORE.AGENT] timed_runner_results (orchestrator.py:592) [269919][MainThread/Task-1][ws=-][-] agent_runner_timing run_id=06be0053-981e-4bdd-bd75-a6c670fe230f runner=builtin:knowledgehub/LocalAgent/default duration_ms=2173.140
+{
+  "time": "2026-12-20 14:28:13",
+  "pass": true,
+  "checks": {
+    "migration_first_created": true,
+    "migration_idempotent": true,
+    "migration_key_set_and_matches": true,
+    "workspace_default_imported": true,
+    "imported_provider_present": true,
+    "imported_model_present": true,
+    "no_cloud_gateway": true,
+    "chat_agent_bound_to_imported": true,
+    "writing_roles_bound_to_imported": true,
+    "projection_default_model": true,
+    "projection_hash_recorded": true,
+    "projection_key_matches": true,
+    "provider_key_encrypted_at_rest": true,
+    "model_service_secret_read_decrypts": true,
+    "api_provider_list_redacted": true,
+    "api_model_list_default": true,
+    "api_default_put": true,
+    "model_write_triggers_projection": true,
+    "projection_default_restored": true,
+    "model_port_injected": true,
+    "real_model_call": true,
+    "api_provider_create": true,
+    "api_model_create": true,
+    "session_model_stored": true,
+    "chat_models_http": true,
+    "session_chat_completed": true,
+    "session_used_selected_model": true,
+    "session_switch_kept_default": true,
+    "session_switch_kept_agent": true,
+    "session_switch_kept_writing": true,
+    "fallback_model_succeeded": true,
+    "fallback_used_primary_then_fallback": true,
+    "empty_agent_uses_workspace_default": true,
+    "roles_ab_distinct": true,
+    "normal_run_keeps_role_models": true,
+    "writing_override_scoped": true,
+    "role_progress_distinguishes_models": true
+  },
+  "migration": {
+    "first": {
+      "ok": true,
+      "provider": {
+        "uuid": "0e50e1ce-1baa-4146-8799-df691fa942b6",
+        "name": "knowledgehub-deepseek",
+        "created": true,
+        "updated": false,
+        "key_set": true,
+        "key_matches_legacy": true
+      },
+      "model": {
+        "uuid": "1b04b592-a369-4492-9206-1ae0cb440c8c",
+        "name": "deepseek-v4-flash",
+        "created": true
+      },
+      "default_model_uuid": "1b04b592-a369-4492-9206-1ae0cb440c8c",
+      "default_changed": true,
+      "bindings": {
+        "chat_agent": true,
+        "writing_roles": true
+      },
+      "projection": {
+        "ok": true,
+        "projection_sha256": "65ec3b18c0040ae13fb79ecc2c25330704ea18751255741b42cd300241f09f01",
+        "default_model": "deepseek-v4-flash"
+      }
+    },
+    "second_created_flags": {
+      "provider": false,
+      "model": false,
+      "default_changed": false
+    }
+  },
+  "real_model": {
+    "name": "deepseek-v4-flash",
+    "reply_chars": 2,
+    "nonempty": true,
+    "elapsed_s": 1.73
+  },
+  "role_progress_example": {
+    "draft": {
+      "role": "draft",
+      "label": "起草",
+      "state": "started",
+      "node_id": "draft",
+      "model_uuid": "1b04b592-a369-4492-9206-1ae0cb440c8c",
+      "round": 1
+    },
+    "initial": {
+      "role": "initial",
+      "label": "初审",
+      "state": "started",
+      "node_id": "review_initial",
+      "model_uuid": "3838e286-23cd-4520-ab9d-5d47d41447a1",
+      "round": 1
+    }
+  }
+}

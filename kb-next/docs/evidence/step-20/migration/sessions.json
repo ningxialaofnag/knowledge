@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "command": "sessions",
+  "snapshot": "/vol2/@appdata/trim.knowledgehub/rag-stack/data/product/legacy/agent.db.snapshot",
+  "snapshot_sha256": "a04cfbe49dfaebc204cea53ac2bd139da1a3fb489d2a6502ec69b98edeef3e83",
+  "source_sha256_before": "7ea7957f0e1df0ac1e501d791a093ef66747f8b1f453b65aadaecc788bef64b4",
+  "source_sha256_after": "7ea7957f0e1df0ac1e501d791a093ef66747f8b1f453b65aadaecc788bef64b4",
+  "source_changed_during_migration": false,
+  "source_counts": {
+    "sessions": 247,
+    "messages": 1577,
+    "attachments": 13,
+    "summaries": 32
+  },
+  "imported": {
+    "sessions_created": 247,
+    "messages_created": 1577,
+    "attachments": 6
+  },
+  "skipped": {
+    "sessions": 0,
+    "messages": 0
+  },
+  "product_counts": {
+    "legacy_conversations": 247,
+    "legacy_read_only": 247,
+    "legacy_messages": 1577
+  },
+  "failures": [
+    {
+      "conversation_id": "adhoc",
+      "name": "冒烟测试.txt",
+      "reason": "attachment_missing"
+    }
+  ]
+}

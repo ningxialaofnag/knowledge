@@ -1,0 +1,94 @@
+{
+  "meta": {
+    "time": "2026-12-19 17:47:47"
+  },
+  "pass": true,
+  "localagent_plugin": {
+    "root": "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/agent/native/localagent",
+    "exists": true,
+    "file_count": 108,
+    "key_files_present": {
+      "src/langbot/pkg/agent/native/localagent/components/runner/default.yaml": true,
+      "src/langbot/pkg/agent/native/localagent/pkg/agent_core/loop.py": true,
+      "src/langbot/pkg/agent/native/localagent/pkg/agent_core/langbot.py": true,
+      "src/langbot/pkg/agent/native/localagent/pkg/box.py": true,
+      "src/langbot/pkg/agent/native/localagent/main.py": true
+    },
+    "sample_files": [
+      "src/langbot/pkg/agent/native/localagent/.env.example",
+      "src/langbot/pkg/agent/native/localagent/.gitignore",
+      "src/langbot/pkg/agent/native/localagent/.ruff_cache/.gitignore",
+      "src/langbot/pkg/agent/native/localagent/.ruff_cache/0.17.8/13034682977242930869",
+      "src/langbot/pkg/agent/native/localagent/.ruff_cache/0.17.8/16440935477737956826",
+      "src/langbot/pkg/agent/native/localagent/.ruff_cache/0.17.8/17725185547734215547",
+      "src/langbot/pkg/agent/native/localagent/.ruff_cache/0.17.8/2263322169473416280",
+      "src/langbot/pkg/agent/native/localagent/.ruff_cache/CACHEDIR.TAG",
+      "src/langbot/pkg/agent/native/localagent/CERTIFICATION.md",
+      "src/langbot/pkg/agent/native/localagent/README.md",
+      "src/langbot/pkg/agent/native/localagent/__pycache__/main.cpython-312.pyc",
+      "src/langbot/pkg/agent/native/localagent/assets/icon.svg"
+    ]
+  },
+  "runner_ids": {
+    "builtin_id": "builtin:knowledgehub/LocalAgent/default",
+    "legacy_plugin_id": "plugin:langbot-team/LocalAgent/default",
+    "canonical_legacy": "builtin:knowledgehub/LocalAgent/default",
+    "is_builtin": true,
+    "is_plugin_legacy": true,
+    "descriptor_source": "builtin",
+    "descriptor_raw_manifest": {
+      "metadata": {
+        "supports_resume": true
+      }
+    }
+  },
+  "invoker": {
+    "mentions_run_runner": true,
+    "mentions_builtin_branch": false,
+    "run_runner_lines": [
+      "gen = self.ap.plugin_connector.run_runner("
+    ]
+  },
+  "v4_entry": {
+    "path": "/vol2/@appdata/trim.knowledgehub/kb-next/tools/smoke_native_agent.py",
+    "exists": false
+  },
+  "native_forbidden_scan": {
+    "offenders": []
+  },
+  "session_controls": {
+    "declaration_for_builtin": null,
+    "raw_manifest_has_session_controls": false,
+    "invoke_call_site_omits_execution_context": true
+  },
+  "workspace_operations_edge": {
+    "connector_calls": [
+      "require_workspace_context",
+      "_setting_for_plugin"
+    ],
+    "error": "RuntimeError: plugin setting lookup reached for builtin runner"
+  },
+  "alias_migration": {
+    "registry_uses_canonical_runner_id": true,
+    "inline_db_rewrite_found": false
+  },
+  "checks": {
+    "localagent_plugin_source_retained": true,
+    "legacy_id_maps_to_builtin": true,
+    "plugin_fallback_path_retained": true,
+    "v4_smoke_native_agent_exists": false,
+    "native_no_forbidden_tokens": true,
+    "session_controls_unreachable_for_builtin": true,
+    "builtin_with_workspace_ops_does_not_touch_plugin_registry": false,
+    "alias_only_no_inline_rewrite": true
+  },
+  "g2_7_ok": true,
+  "other_findings": {
+    "v4_entry_missing": true,
+    "session_controls_edge_affects_builtin": false,
+    "workspace_operations_edge_touches_plugin": true,
+    "alias_migration_non_inline": true
+  }
+}
+G2_7_OK True
+V4_ENTRY_EXISTS False

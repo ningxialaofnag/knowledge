@@ -1,0 +1,24 @@
+时间: 2026-12-20 17:35:03 CST
+--- appcenter-cli status ---
+running
+
+--- appcenter-cli list (grep) ---
+│     APP NAME      │   DISPLAY NAME   │  VERSION  │ STATUS  │ DEPENDENCY APPS │
+│ trim.knowledgehub │ 知识中枢         │ 1.0.0     │ running │                 │
+--- cmd/main 探活日志（关键段） ---
+Sun Dec 20 17:20:51 CST 2026 S 0
+Sun Dec 20 17:21:21 CST 2026 S 3
+Sun Dec 20 17:26:36 CST 2026 S 0
+Sun Dec 20 17:26:43 CST 2026 S 0
+--- health_guard 两分钟巡检（新脚本）---
+2026-12-20 17:34:01.964728816 +0800 logs/.health_guard.heartbeat
+appcenter start since 17:31: 0
+--- doctor 飞牛应用入口 ---
+OK    kb-next 主动健康  HTTP 200 code=0
+OK    入口 socket  /vol2/@appdata/trim.knowledgehub/rag-stack/run/kb.sock
+OK    飞牛应用入口  App Center=running（桌面图标/另机入口依赖 running）
+--- kb-next ---
+active
+active
+--- 检查时 HEAD（脚本修复提交；App 代码仍是 5b2f8c1）---
+3dcc38f
