@@ -122,7 +122,7 @@ The whole app uses the same deep-space warm-gold theme, larger menus and the new
 
 ## Download & install
 
-**→ [Download page](docs/下载.md)** (Chinese) — one place per platform, newest build first; older builds are listed underneath for rollback.
+**→ [Download page](docs/下载.md)** (Chinese) — one place per platform, newest build first. Only the current mainline release is kept; older installers are removed.
 
 Mirrors (same builds): [GitHub releases](https://github.com/ningxialaofnag/knowledge/releases/latest) ·
 [Gitee releases](https://gitee.com/pcmsc/knowledge/releases)

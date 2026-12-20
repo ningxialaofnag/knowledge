@@ -4,8 +4,9 @@
 为什么要有它：这张表手工维护必然过期（0.0.57、0.0.59 已经各栽过一次：代码发到新版，
 README 的表还指着旧包）。所以表里的东西全部从 Gitee / GitHub 发行版 API 现取现写：
 
-  最新版   ← 版本号最大的那个 release
-  历史版本 ← 所有 release，按版本倒序（旧版也能下，但「最新」永远在第一行）
+  最新版 ← 版本号最大的那个 release
+
+  发行版只保留当前主线版本，旧版安装包在发版时清理，所以这里不再列历史版本。
 
 两个站点各取一份：Gitee 当主下载（国内快），GitHub 当镜像。任何一边缺包就留空，不猜。
 生成的段落夹在 <!-- AUTO:BEGIN --> / <!-- AUTO:END --> 之间，手写的说明文字在标记之外。
@@ -144,28 +145,8 @@ def render():
             f"{link(ga.get('dmg'), '下载 dmg', size)} | {link((ha.get('dmg') or (None,))[0], '镜像')} |")
     lines += [
         "",
-        "> 这一栏是发版时自动生成的，**永远等于最新版**；真要装旧版，看下面的历史版本表。",
-        "",
-        "### 历史版本",
-        "",
-        "旧版也留着，方便回退。**新装请用上面的最新版**——旧版的 bug 我不会再回去修。",
-        "",
-        "| 版本 | 发布 | 飞牛 fpk | macOS DMG | 发行版 |",
-        "|---|---|---|---|---|",
+        "> 本表自动生成，**只展示当前主线版本**。旧版安装包不再保留；历史改动见 [CHANGELOG.md](../CHANGELOG.md)。",
     ]
-    for tag in tags:
-        g = gt.get(tag, {})
-        ga = g.get("assets", {})
-        ha = gh.get(tag, {})
-        fpk = link(ga.get("fpk") or (ha.get("fpk") or (None,))[0],
-                   "下载" if (ga.get("fpk") or ha.get("fpk")) else "—",
-                   mb((ha.get("fpk") or (0, 0))[1]) if ha.get("fpk") else "")
-        dmg = link(ga.get("dmg") or (ha.get("dmg") or (None,))[0],
-                   "下载" if (ga.get("dmg") or ha.get("dmg")) else "—",
-                   mb((ha.get("dmg") or (0, 0))[1]) if ha.get("dmg") else "")
-        mark = " · **最新**" if tag == newest else ""
-        note = f"[{tag}]({g.get('page') or GT_WEB + '/releases/tag/' + tag})"
-        lines.append(f"| `{tag}`{mark} | {g.get('date') or '—'} | {fpk} | {dmg} | {note} |")
     return "\n".join(lines) + "\n"
 
 
@@ -188,12 +169,24 @@ def main():
 
     if "--check" in sys.argv:
         ver = version()
+        gt = gitee_releases()
+        gh = github_releases()
         problems = []
         if new_page != old:
             problems.append("页面与发行版不一致（有新版本或新附件没同步）")
         newest = vkey(new_block.split("### 最新版")[1].split("（")[0].strip(" ·`v"))
         if ".".join(map(str, newest)) != ver:
             problems.append(f"页面最新版 {'.'.join(map(str, newest))} ≠ 代码版本 {ver}（发行版还没发？）")
+        for site_name, rels in (("Gitee", gt), ("GitHub", gh)):
+            item = rels.get(f"v{ver}") or {}
+            assets = item.get("assets", {}) if site_name == "Gitee" else item
+            for platform, key in (("飞牛 fpk", "fpk"), ("macOS DMG", "dmg")):
+                if not assets.get(key):
+                    problems.append(f"{site_name} 当前版缺 {platform}")
+        all_tags = sorted(set(gt) | set(gh), key=vkey, reverse=True)
+        extras = [t for t in all_tags if t != f"v{ver}"]
+        if extras:
+            problems.append("发行版还留着旧版本：" + "、".join(extras))
         if problems:
             print("✗ 下载页不是最新：")
             for p in problems:
