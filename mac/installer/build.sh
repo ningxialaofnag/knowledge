@@ -23,6 +23,16 @@ BUILD="$HERE/.build"
 VERSION="${VERSION:-$(grep -oE "VERSION = _env\('KB_VERSION', '[0-9.]+'\)" "$REPO/config.py" \
             | grep -oE "[0-9]+\.[0-9]+\.[0-9]+" | head -1)}"
 [ -n "$VERSION" ] || { echo "读不到版本号，用 VERSION=x.y.z 指定" >&2; exit 1; }
+# 安装包版没有 .git，/api/version 与自动更新靠 .kb-release.json 对账。
+# 优先取同版本标签指向的提交；还没来得及打标签时取当前 HEAD。
+BUILD_COMMIT="${KB_BUILD_COMMIT:-$(git -C "$REPO" rev-parse -q --verify "refs/tags/v$VERSION^{commit}" 2>/dev/null || true)}"
+if [ -z "$BUILD_COMMIT" ]; then
+    BUILD_COMMIT="$(git -C "$REPO" rev-parse HEAD 2>/dev/null || true)"
+fi
+echo "$BUILD_COMMIT" | grep -qE '^[0-9a-f]{40}$' || {
+    echo "读不到构建提交号（40 位 SHA）：$BUILD_COMMIT" >&2
+    exit 1
+}
 # 署名/微信同样只认 config.py：安装器界面、DMG 说明、生成出来的 App 的
 # 「显示简介」都从这里取。抄第二份的那天，就是两处开始不一致的那天。
 OWNER="$(grep -oE "OWNER = _env\('KB_OWNER', '[^']+'\)" "$REPO/config.py" | sed "s/^.*', '//; s/')$//")"
@@ -70,6 +80,7 @@ cat > "$BUILD/BuildInfo.swift" <<SWIFT
 // 版本、作者、微信号的唯一来源是仓库根的 config.py。
 enum KBBuild {
     static let version = "$VERSION"
+    static let commit = "$BUILD_COMMIT"
     static let owner = "$OWNER"
     static let wechat = "$WECHAT"
     /// 版权年份取构建当年，跨年不用改代码

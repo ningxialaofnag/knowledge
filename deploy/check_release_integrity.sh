@@ -60,6 +60,10 @@ case "$MODE" in
   source)
     need deploy/fpk/payload/run.sh
     need mac/kbctl
+    grep -q 'writeReleaseMarker' "$ROOT/mac/installer/Installer.swift" 2>/dev/null \
+        || { echo "[integrity] macOS 安装器升级后不会刷新版本标记" >&2; fail=1; }
+    grep -q 'static let commit' "$ROOT/mac/installer/build.sh" 2>/dev/null \
+        || { echo "[integrity] macOS 构建未写入提交号" >&2; fail=1; }
     grep -q 'start_agent' "$ROOT/deploy/fpk/payload/run.sh" 2>/dev/null \
         || { echo "[integrity] FPK 源启动器没有拉起新智能体" >&2; fail=1; }
     grep -q 'start_agent' "$ROOT/mac/kbctl" 2>/dev/null \
