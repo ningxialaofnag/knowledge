@@ -7,6 +7,9 @@ gunicorn==23.0.0
 lancedb==0.42.1
 pyarrow==26.0.1
 numpy==2.3.5
+# 图谱坐标预计算（nebula_layout）需要 scipy；旧 Python 用支持 3.10/3.11 的版本。
+scipy==1.18.1; python_version >= "3.12"
+scipy==1.15.3; python_version < "3.12"
 pandas==3.1.2
 onnxruntime==1.32.0
 sentence-transformers==6.3.0

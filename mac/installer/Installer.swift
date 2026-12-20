@@ -932,7 +932,27 @@ final class Model: ObservableObject {
         </dict></plist>
         """
         guard (try? plist.write(toFile: KB.launcher + "/Contents/Info.plist", atomically: true, encoding: .utf8)) != nil else { return false }
+        // 升级后不能留着旧版本的 .kb-release.json：否则 /api/version 的 commit 仍是旧值，
+        // 自动更新还会把相同版本号误判成“同版本补发”，反复提示更新。
+        guard Self.writeReleaseMarker(root: root) else { return false }
         return true
+    }
+
+    /// 本地安装包没有 .git；版本与提交号写在这里，供 /api/version 和更新检查读取。
+    static func writeReleaseMarker(root: String) -> Bool {
+        let marker: [String: Any] = [
+            "version": KBBuild.version,
+            "tag": "v\(KBBuild.version)",
+            "commit": KBBuild.commit,
+            "installed_at": Date().timeIntervalSince1970,
+        ]
+        guard JSONSerialization.isValidJSONObject(marker),
+              let data = try? JSONSerialization.data(
+                withJSONObject: marker, options: [.prettyPrinted, .sortedKeys]
+              ) else { return false }
+        return (try? data.write(
+            to: URL(fileURLWithPath: root + "/.kb-release.json"), options: .atomic
+        )) != nil
     }
 
     static let probePy = """

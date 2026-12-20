@@ -17,6 +17,8 @@ gunicorn==23.0.0
 lancedb==0.42.1
 pyarrow==26.0.1
 numpy==2.3.5
+# 知识图谱坐标预计算（nebula_layout）需要 scipy；缺了会退回较慢的前端布局。
+scipy==1.18.1
 pandas==3.1.2
 onnxruntime==1.32.0
 tokenizers==0.23.3

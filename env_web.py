@@ -89,7 +89,7 @@ def platform_key() -> str:
 
 # 非 macOS 的依赖清单：与 mac/install.sh 一致，但**去掉 Vision**——那是 macOS 的
 # OCR 框架（pyobjc），Linux 上本来就没有，拿它判"缺依赖"是把 mac 的尺子用到 NAS 上。
-NATIVE_MODS = ['flask', 'flask_cors', 'lancedb', 'pyarrow', 'numpy', 'pandas',
+NATIVE_MODS = ['flask', 'flask_cors', 'lancedb', 'pyarrow', 'numpy', 'scipy', 'pandas',
                'onnxruntime', 'tokenizers', 'jieba', 'rank_bm25', 'requests',
                'psutil', 'fitz', 'docx', 'openpyxl', 'pptx', 'mammoth',
                'qrcode', 'olefile', 'xlrd', 'markdown', 'pdfplumber', 'pypdf',

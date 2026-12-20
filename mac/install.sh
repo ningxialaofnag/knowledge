@@ -175,7 +175,7 @@ have_venv()   { [ -x "$VENV/bin/python" ]; }
 have_agent_venv() { [ -x "$AGENT_VENV/bin/python" ]; }
 have_old_deps() { have_venv && "$VENV/bin/python" - "$@" <<'PY' >/dev/null 2>&1
 import importlib, sys
-mods = ["flask","flask_cors","lancedb","pyarrow","numpy","pandas","onnxruntime",
+mods = ["flask","flask_cors","lancedb","pyarrow","numpy","scipy","pandas","onnxruntime",
         "tokenizers","jieba","rank_bm25","requests","psutil","fitz","Vision",
         "docx","openpyxl","pptx","mammoth","qrcode","olefile","xlrd","markdown",
         "pdfplumber","pypdf","reportlab","PIL"]
@@ -203,7 +203,7 @@ PY
 have_deps() { have_old_deps && have_agent_deps; }
 missing_old_deps() { have_venv && "$VENV/bin/python" - <<'PY' 2>/dev/null
 import importlib, importlib.util
-mods = ["flask","flask_cors","lancedb","pyarrow","numpy","pandas","onnxruntime",
+mods = ["flask","flask_cors","lancedb","pyarrow","numpy","scipy","pandas","onnxruntime",
         "tokenizers","jieba","rank_bm25","requests","psutil","fitz","Vision",
         "docx","openpyxl","pptx","mammoth","qrcode","olefile","xlrd","markdown",
         "pdfplumber","pypdf","reportlab","PIL"]

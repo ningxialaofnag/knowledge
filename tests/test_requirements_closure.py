@@ -34,6 +34,7 @@ CRITICAL = {
     'reportlab': 'reportlab',
     'PIL': 'pillow',
     'psutil': 'psutil',
+    'scipy': 'scipy',
 }
 
 
