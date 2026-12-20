@@ -1,0 +1,205 @@
+{
+ "ok": true,
+ "session_id": "70f006ae-4340-4696-8517-1f3abd374cd2",
+ "case_id": "4adc54cd2d3b4fb09ebbfc6819fd89c0",
+ "title": "关于举办2026年冬季安全生产培训的通知",
+ "elapsed_ms": 2178,
+ "files": [
+  {
+   "kind": "docx",
+   "name": "关于举办2026年冬季安全生产培训的通知_定稿.docx",
+   "artifact_id": "art_44464a615b444b2d93530d4f0c1b2cfe",
+   "http_status": 200,
+   "bytes": 38679,
+   "sha256": "653b76d9c3510d968598eb062bb1cef6bb2e8eae98b3e0252037bda6826bbc53",
+   "matches_record": true,
+   "matches_source_file": true
+  },
+  {
+   "kind": "audit_xlsx",
+   "name": "合规差异核查表.xlsx",
+   "artifact_id": "art_2b0f19da785e4001bec50031a5e8bc76",
+   "http_status": 200,
+   "bytes": 5491,
+   "sha256": "db45ab9df1e8ce25ee3ebc5ce2a5fb729a3ff73c7ccc0a3884c83afdb2c097e9",
+   "matches_record": true,
+   "matches_source_file": true
+  },
+  {
+   "kind": "pending_md",
+   "name": "待人工确认疑点清单.md",
+   "artifact_id": "art_4191cfba31ea4e099f381650029f6977",
+   "http_status": 200,
+   "bytes": 368,
+   "sha256": "b77c594b0b2ade629ab77dad55b0adcd3e027c4e84ddfb51da28b0adb4f67d78",
+   "matches_record": true,
+   "matches_source_file": true
+  },
+  {
+   "kind": "materials_md",
+   "name": "素材索引清单.md",
+   "artifact_id": "art_6610e9e737634efc9a25f259c15701fb",
+   "http_status": 200,
+   "bytes": 1020,
+   "sha256": "f0b285c206d064696593e4376d8a211a98d9b5fc19c43537e6f75b160bf8b933",
+   "matches_record": true,
+   "matches_source_file": true
+  },
+  {
+   "kind": "history_md",
+   "name": "修订历史.md",
+   "artifact_id": "art_c02427e671f541c481296c127e18c9f4",
+   "http_status": 200,
+   "bytes": 1872,
+   "sha256": "1dbc41f6743b714b7e127010ebb4f4fd5237a76a1ac94e628e6a40fdcd53ea92",
+   "matches_record": true,
+   "matches_source_file": true
+  }
+ ],
+ "checks": [
+  {
+   "name": "隔离栈版本统一为 0.0.111",
+   "ok": true,
+   "detail": "old=0.0.111 agent=0.0.111"
+  },
+  {
+   "name": "读取模型 provider 列表",
+   "ok": true,
+   "detail": "http=200"
+  },
+  {
+   "name": "本地模型 provider 已就绪",
+   "ok": true,
+   "detail": "4efc94f9-81f2-416d-8e8c-019a8f4ed5e9"
+  },
+  {
+   "name": "读取模型列表",
+   "ok": true,
+   "detail": "http=200"
+  },
+  {
+   "name": "校正本地模型能力",
+   "ok": true,
+   "detail": "http=200 "
+  },
+  {
+   "name": "本地模型已就绪",
+   "ok": true,
+   "detail": "8b909a29-4467-48a5-97b9-0ae83f8bcbf7 deepseek-v4-flash"
+  },
+  {
+   "name": "隔离数据根默认模型指向本地桩",
+   "ok": true,
+   "detail": "http=200 default=8b909a29-4467-48a5-97b9-0ae83f8bcbf7"
+  },
+  {
+   "name": "首轮访谈返回 session 与问题",
+   "ok": true,
+   "detail": "70f006ae-4340-4696-8517-1f3abd374cd2"
+  },
+  {
+   "name": "首轮进入访谈阶段",
+   "ok": true,
+   "detail": "{'status': 'interviewing', 'round': 1, 'min_rounds': 2, 'max_rounds': 3, 'plan_ready': False, 'prep_id': '9912e98b348e40c299e917f84c7f5ded'}"
+  },
+  {
+   "name": "第二轮访谈要求确认理解",
+   "ok": true,
+   "detail": "{'status': 'interviewing', 'round': 2, 'min_rounds': 2, 'max_rounds': 3, 'plan_ready': False, 'prep_id': '9912e98b348e40c299e917f84c7f5ded'}"
+  },
+  {
+   "name": "方案/证据并行后待确认",
+   "ok": true,
+   "detail": "status=awaiting_confirm plan_ready=True"
+  },
+  {
+   "name": "确认后写作完成并交付",
+   "ok": true,
+   "detail": "run_end=completed"
+  },
+  {
+   "name": "执行角色全部完成",
+   "ok": true,
+   "detail": "completed=['deliver', 'detailed', 'draft', 'final', 'gate', 'has_material', 'initial', 'prepare', 'reply_pass', 'revise', 'selfcheck'] failed=[]"
+  },
+  {
+   "name": "产出 5 个文件",
+   "ok": true,
+   "detail": "count=5"
+  },
+  {
+   "name": "找到本次写作 case",
+   "ok": true,
+   "detail": "delivered"
+  },
+  {
+   "name": "交付物登记 5 项",
+   "ok": true,
+   "detail": "audit_xlsx,docx,history_md,materials_md,pending_md"
+  },
+  {
+   "name": "标题为单行正式标题",
+   "ok": true,
+   "detail": "关于举办2026年冬季安全生产培训的通知"
+  },
+  {
+   "name": "定稿文件名取正式标题",
+   "ok": true,
+   "detail": "关于举办2026年冬季安全生产培训的通知_定稿.docx"
+  },
+  {
+   "name": "下载 docx 并校验 SHA-256",
+   "ok": true,
+   "detail": "http=200 bytes=38679 sha=653b76d9c3510d96"
+  },
+  {
+   "name": "下载 audit_xlsx 并校验 SHA-256",
+   "ok": true,
+   "detail": "http=200 bytes=5491 sha=db45ab9df1e8ce25"
+  },
+  {
+   "name": "下载 pending_md 并校验 SHA-256",
+   "ok": true,
+   "detail": "http=200 bytes=368 sha=b77c594b0b2ade62"
+  },
+  {
+   "name": "下载 materials_md 并校验 SHA-256",
+   "ok": true,
+   "detail": "http=200 bytes=1020 sha=f0b285c206d06469"
+  },
+  {
+   "name": "下载 history_md 并校验 SHA-256",
+   "ok": true,
+   "detail": "http=200 bytes=1872 sha=1dbc41f6743b714b"
+  },
+  {
+   "name": "定稿 DOCX 结构有效且写有标题",
+   "ok": true,
+   "detail": "entries=18 title_present=True"
+  },
+  {
+   "name": "合规差异核查表 XLSX 结构有效",
+   "ok": true,
+   "detail": "entries=9"
+  },
+  {
+   "name": "待人工确认疑点清单.md 为可读 UTF-8",
+   "ok": true,
+   "detail": "chars=146"
+  },
+  {
+   "name": "素材索引清单.md 为可读 UTF-8",
+   "ok": true,
+   "detail": "chars=486"
+  },
+  {
+   "name": "修订历史.md 为可读 UTF-8",
+   "ok": true,
+   "detail": "chars=704"
+  }
+ ],
+ "base": "http://127.0.0.1:19765",
+ "provider_uuid": "4efc94f9-81f2-416d-8e8c-019a8f4ed5e9",
+ "model_uuid": "8b909a29-4467-48a5-97b9-0ae83f8bcbf7",
+ "finished_at": "2026-12-21 07:12:06"
+}
