@@ -117,6 +117,8 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
     var web: WKWebView!
     var port = 8765
     var apiPort = 8766
+    var legacyPort = 8770
+    var agentPort = 8771
     var ownsService = false
     var splashShown = false
 
@@ -315,6 +317,8 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         // 都被别的程序占着时会**同时**挑到同一个端口，结果 app 绑不上、壳显示的是
         // API 的 JSON（2026-12-13 在开着开发实例的机器上实测踩到）。
         apiPort = pickPort(port + 1)
+        legacyPort = pickPort(apiPort + 1)
+        agentPort = pickPort(legacyPort + 1)
         ownsService = true
 
         DispatchQueue.main.async {
@@ -342,7 +346,10 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
             }
         }
         var env = ProcessInfo.processInfo.environment
-        env["RAG_PORT"] = "\(port)"
+        env["KB_HTTP_PORT"] = "\(port)"
+        env["KB_LEGACY_PORT"] = "\(legacyPort)"
+        env["RAG_PORT"] = "\(legacyPort)"
+        env["KB_AGENT_PORT"] = "\(agentPort)"
         env["RAG_API_PORT"] = "\(apiPort)"
         env["RAG_WORKDOCS_DIR"] = wd
         // 多目录：清单文件路径交给 Python（docroots 读它），第一行就是主目录
@@ -424,13 +431,14 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
     func stopOwnService() {
         guard ownsService else { return }
         // 直接按端口找 pid 杀掉，别走 kbctl stop（它每个服务最多等 30 秒，退个程序不该卡这么久）
-        for p in [port, apiPort] {
-            for name in ["app", "api"] {
-                let f = SUP + "/logs/\(name)-\(p).pid"
-                if let s = try? String(contentsOfFile: f, encoding: .utf8),
-                   let pid = Int32(s.trimmingCharacters(in: .whitespacesAndNewlines)) {
-                    kill(pid, SIGTERM)
-                }
+        let targets: [(String, Int)] = [
+            ("gateway", port), ("agent", agentPort), ("app", legacyPort), ("api", apiPort)
+        ]
+        for (name, p) in targets {
+            let f = SUP + "/logs/\(name)-\(p).pid"
+            if let s = try? String(contentsOfFile: f, encoding: .utf8),
+               let pid = Int32(s.trimmingCharacters(in: .whitespacesAndNewlines)) {
+                kill(pid, SIGTERM)
             }
         }
         ownsService = false

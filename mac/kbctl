@@ -5,11 +5,11 @@
 # 这些在 macOS 上一个都没有。硬塞 if Darwin 分支会让一份脚本同时背两种平台的行为。
 #
 # 用法：
-#   ./mac/kbctl start          启动主站(8765) + 检索 API(8766)
+#   ./mac/kbctl start          启动旧站(8770) + 旧 API(8766) + 新智能体(8771) + 混合网关(8765)
 #   ./mac/kbctl stop           全停
 #   ./mac/kbctl restart        重启（改完代码后用它）
 #   ./mac/kbctl status         看进程和健康状态
-#   ./mac/kbctl logs [app|api] 看日志（-f 跟随）
+#   ./mac/kbctl logs [app|api|agent|gateway] 看日志（-f 跟随）
 #   ./mac/kbctl open           用浏览器打开
 #   ./mac/kbctl ingest         后台把「原文件目录」里的文档提取入库（单实例，可重复调用）
 set -u
@@ -19,6 +19,14 @@ cd "$ROOT" || exit 1
 
 PY="$KB_PY"
 PIDDIR="$ROOT/logs"
+HTTP_PORT="${KB_HTTP_PORT:-8765}"
+OLD_PORT="${KB_LEGACY_PORT:-${RAG_PORT:-8770}}"
+API_PORT="${RAG_API_PORT:-8766}"
+AGENT_PORT="${KB_AGENT_PORT:-8771}"
+AGENT_ROOT="${KB_AGENT_ROOT:-$ROOT/kb-next}"
+AGENT_PY="${KB_AGENT_PY:-$KB_AGENT_VENV/bin/python}"
+GATEWAY="$AGENT_ROOT/gateway/kb_gateway.py"
+GATEWAY_SOCK="$PIDDIR/kb.sock"
 mkdir -p "$PIDDIR"
 
 # 用 mkdir 做互斥锁：macOS 没有 flock，mkdir 是原子的，也是 POSIX 里最不容易出错的做法
@@ -123,6 +131,88 @@ start_one() {  # $1=名字 $2=端口 $3=py脚本
   return 1
 }
 
+start_agent() {
+  local name="agent" port="$AGENT_PORT"
+  if healthy "$port"; then
+    echo "[kbctl] 新智能体已在 :${port} 正常"
+    return 0
+  fi
+  if [ ! -x "$AGENT_PY" ]; then
+    echo "[kbctl] 缺少新智能体运行环境：$AGENT_PY" >&2
+    echo "[kbctl] 请先在安装器/终端完成完整环境安装（旧站 + 新智能体）" >&2
+    return 1
+  fi
+  if [ ! -f "$AGENT_ROOT/main.py" ]; then
+    echo "[kbctl] 缺少新智能体代码：$AGENT_ROOT/main.py" >&2
+    return 1
+  fi
+  stop_one "$name" "$port"
+  (
+    cd "$AGENT_ROOT" || exit 1
+    export PYTHONPATH="$AGENT_ROOT/src:$AGENT_ROOT/sdk/src${PYTHONPATH:+:$PYTHONPATH}"
+    export PRODUCT_HOST=127.0.0.1 PRODUCT_PORT="$port" KB_PROFILE=prod
+    export PLUGIN__ENABLE="${PLUGIN__ENABLE:-true}"
+    export SYSTEM__ENABLE_ACCESS_CONTROL=false BOX__ENABLED=false
+    nohup "$AGENT_PY" main.py --host 127.0.0.1 --port "$port" --profile prod \
+      >> "$PIDDIR/agent.log" 2>&1 < /dev/null &
+    echo $! > "$(pidfile "$name" "$port")"
+  )
+  local p; p="$(read_pid "$name" "$port")"
+  echo "[kbctl] 新智能体已拉起 pid=${p}，等健康检查…"
+  local i=0
+  while [ "$i" -lt 240 ]; do
+    healthy "$port" && { echo "[kbctl] 新智能体就绪 http://127.0.0.1:${port}/"; return 0; }
+    if ! alive "$p"; then
+      echo "[kbctl] 新智能体进程退出，日志末尾：" >&2
+      tail -n 30 "$PIDDIR/agent.log" >&2
+      return 1
+    fi
+    sleep 1; i=$((i + 1))
+  done
+  echo "[kbctl] 新智能体健康检查超时，日志末尾：" >&2
+  tail -n 30 "$PIDDIR/agent.log" >&2
+  return 1
+}
+
+start_gateway() {
+  local name="gateway"
+  if [ -S "$GATEWAY_SOCK" ] && healthy "$HTTP_PORT"; then
+    echo "[kbctl] 混合网关已在 :${HTTP_PORT} 正常"
+    return 0
+  fi
+  if [ ! -x "$AGENT_PY" ] || [ ! -f "$GATEWAY" ]; then
+    echo "[kbctl] 缺少混合网关运行环境或代码：$GATEWAY" >&2
+    return 1
+  fi
+  stop_one "$name" "$HTTP_PORT"
+  rm -f "$GATEWAY_SOCK"
+  mkdir -p "$PIDDIR"
+  nohup env PRODUCT_PORT="$AGENT_PORT" KB_LEGACY_PORT="$OLD_PORT" \
+    KB_GATEWAY_SOCKET="$GATEWAY_SOCK" KB_GATEWAY_PREFIX=/app/kb-agent \
+    KB_GATEWAY_TCP_HOST=127.0.0.1 KB_GATEWAY_TCP_PORT="$HTTP_PORT" \
+    "$AGENT_PY" "$GATEWAY" "$GATEWAY_SOCK" --prefix=/app/kb-agent \
+    >> "$PIDDIR/gateway.log" 2>&1 < /dev/null &
+  local newpid=$!
+  echo "$newpid" > "$(pidfile "$name" "$HTTP_PORT")"
+  echo "[kbctl] 混合网关已拉起 pid=${newpid}，等健康检查…"
+  local i=0
+  while [ "$i" -lt 60 ]; do
+    if [ -S "$GATEWAY_SOCK" ] && healthy "$HTTP_PORT"; then
+      echo "[kbctl] 混合网关就绪 http://127.0.0.1:${HTTP_PORT}/"
+      return 0
+    fi
+    if ! alive "$newpid"; then
+      echo "[kbctl] 混合网关进程退出，日志末尾：" >&2
+      tail -n 30 "$PIDDIR/gateway.log" >&2
+      return 1
+    fi
+    sleep 1; i=$((i + 1))
+  done
+  echo "[kbctl] 混合网关健康检查超时，日志末尾：" >&2
+  tail -n 30 "$PIDDIR/gateway.log" >&2
+  return 1
+}
+
 cmd="${1:-status}"
 shift 2>/dev/null || true
 
@@ -131,18 +221,28 @@ case "$cmd" in
     acquire_lock || exit 1
     start_one api "$RAG_API_PORT" api_server.py || echo "[kbctl] API 没起来，主站可能仍能用" >&2
     start_one app "$RAG_PORT" app.py || exit 1
+    start_agent || exit 1
+    start_gateway || exit 1
     ;;
   stop)
     acquire_lock || exit 1
+    stop_one gateway "$HTTP_PORT"
+    stop_one agent "$AGENT_PORT"
     stop_one app "$RAG_PORT"
     stop_one api "$RAG_API_PORT"
+    rm -f "$GATEWAY_SOCK"
     ;;
   restart)
     acquire_lock || exit 1
+    stop_one gateway "$HTTP_PORT"
+    stop_one agent "$AGENT_PORT"
     stop_one app "$RAG_PORT"
     stop_one api "$RAG_API_PORT"
+    rm -f "$GATEWAY_SOCK"
     start_one api "$RAG_API_PORT" api_server.py || echo "[kbctl] API 没起来，主站可能仍能用" >&2
     start_one app "$RAG_PORT" app.py || exit 1
+    start_agent || exit 1
+    start_gateway || exit 1
     ;;
   ingest)
     # 后台提取：安装器保存目录后、以及每次启动软件时，壳都会调它一次。
@@ -181,7 +281,7 @@ case "$cmd" in
     ;;
 
   status)
-    for pair in "app $RAG_PORT" "api $RAG_API_PORT"; do
+    for pair in "app $RAG_PORT" "api $RAG_API_PORT" "agent $AGENT_PORT" "gateway $HTTP_PORT"; do
       set -- $pair
       n="$1"; p="$2"
       pid="$(port_pid "$p")"
@@ -199,10 +299,10 @@ case "$cmd" in
     tail -n 80 -f "$PIDDIR/${f}.log"
     ;;
   open)
-    open "http://127.0.0.1:${RAG_PORT}/"
+    open "http://127.0.0.1:${HTTP_PORT}/"
     ;;
   *)
-    echo "用法: $0 {start|stop|restart|status|logs [app|api]|open|ingest}" >&2
+    echo "用法: $0 {start|stop|restart|status|logs [app|api|agent|gateway]|open|ingest}" >&2
     exit 2
     ;;
 esac

@@ -13,9 +13,12 @@ export KB_ROOT
 # ---------- 站点 ----------
 # NAS 上监听 '::' 是为了公网 IPv6 直连；Mac 版是桌面应用，只绑回环，不往网卡上暴露。
 export RAG_HOST="${RAG_HOST:-127.0.0.1}"
-export RAG_PORT="${RAG_PORT:-8765}"
+export KB_HTTP_PORT="${KB_HTTP_PORT:-8765}"
+export KB_LEGACY_PORT="${KB_LEGACY_PORT:-${RAG_PORT:-8770}}"
+export RAG_PORT="$KB_LEGACY_PORT"
 export RAG_API_PORT="${RAG_API_PORT:-8766}"
-export KB_WEB_URL="${KB_WEB_URL:-http://127.0.0.1:${RAG_PORT}/health}"
+export KB_AGENT_PORT="${KB_AGENT_PORT:-8771}"
+export KB_WEB_URL="${KB_WEB_URL:-http://127.0.0.1:${KB_HTTP_PORT}/health}"
 export KB_API_URL="${KB_API_URL:-http://127.0.0.1:${RAG_API_PORT}}"
 
 # ---------- 数据位置 ----------
@@ -27,6 +30,9 @@ export RAG_LOG_DIR="${RAG_LOG_DIR:-$KB_ROOT/logs}"
 export KB_DATA_DIR="$RAG_DATA_DIR"
 export KB_SOURCES_DIR="$RAG_SOURCES_DIR"
 export KB_LOG_DIR="$RAG_LOG_DIR"
+export KB_AGENT_HOME="${KB_AGENT_HOME:-$KB_DATA_DIR/agent}"
+export LANGBOT_DATA_ROOT="${LANGBOT_DATA_ROOT:-$KB_DATA_DIR/product}"
+export KB_AGENT_IM_INBOX="${KB_AGENT_IM_INBOX:-$KB_DATA_DIR/product/im_inbox}"
 mkdir -p "$KB_LOG_DIR" "$KB_DATA_DIR" "$KB_SOURCES_DIR" 2>/dev/null
 
 # ---------- 运行时位置（Python / venv / 模型）----------
@@ -35,6 +41,8 @@ mkdir -p "$KB_LOG_DIR" "$KB_DATA_DIR" "$KB_SOURCES_DIR" 2>/dev/null
 #   正式安装：$KB_RUNTIME_DIR/venv + $KB_RUNTIME_DIR/models（指向 Application Support，
 #            避免往 /Applications 里写东西）
 export KB_RUNTIME_DIR="${KB_RUNTIME_DIR:-$KB_ROOT/runtime}"
+export KB_AGENT_VENV="${KB_AGENT_VENV:-$KB_RUNTIME_DIR/agent-venv}"
+export KB_AGENT_ROOT="${KB_AGENT_ROOT:-$KB_ROOT/kb-next}"
 # 注意判的是"模型文件在不在"，不是"目录在不在"：runtime/models 可能只是一个空目录
 # （安装中途失败/只建了目录），只看目录会让 RAG_ONNX_MODEL 指到一个不存在的文件，
 # 入库在 warmup 阶段直接 NoSuchFile（2026-12-13 实测踩到）。
@@ -47,6 +55,8 @@ export KB_MODELS_DIR
 # 模型是随程序走的运行时资产，不跟着数据目录跑
 export RAG_MODEL_PATH="${RAG_MODEL_PATH:-$KB_MODELS_DIR/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master}"
 export RAG_ONNX_MODEL="${RAG_ONNX_MODEL:-$KB_MODELS_DIR/onnx/bge-small-zh-v1.5.onnx}"
+export KB_MODEL_PATH="${KB_MODEL_PATH:-$RAG_MODEL_PATH}"
+export KB_ONNX_MODEL="${KB_ONNX_MODEL:-$RAG_ONNX_MODEL}"
 
 # ---------- 推理 ----------
 # Apple 芯片上 OpenVINO 那套不存在，一律 CPU（onnxruntime 的 arm64 轮子自带 NEON 加速）。
@@ -81,3 +91,5 @@ else
   KB_PY="$KB_ROOT/venv/bin/python"
 fi
 export KB_PY
+export KB_AGENT_PY="${KB_AGENT_PY:-$KB_AGENT_VENV/bin/python}"
+export KB_PROFILE="${KB_PROFILE:-prod}"
