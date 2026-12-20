@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, replace
+from glob import glob
 from pathlib import Path
 from typing import Mapping
 
@@ -22,6 +23,44 @@ def _default_dev_root() -> Path:
 def _env(env: Mapping[str, str], name: str, default: str) -> str:
     value = env.get(name)
     return value if value not in (None, "") else default
+
+
+def _shared_output_candidates() -> list[Path]:
+    parents = [Path("/vol2/1000/输出文件")]
+    try:
+        for item in sorted(glob("/vol[0-9]*/*/输出文件")):
+            path = Path(item)
+            if path not in parents:
+                parents.append(path)
+    except OSError:
+        pass
+    return [path / "知识中枢输出文件" for path in parents]
+
+
+def _default_output_dir(
+    env: Mapping[str, str], kb_root: Path, kb_data_dir: Path, default: Path
+) -> Path:
+    """与旧应用共用输出目录解析，避免新智能体和旧站交付文件落在两个地方。"""
+    for name in ("KB_OUTPUT_DIR", "KB_OUTPUT_ROOT", "RAG_OUTPUT_DIR", "RAG_EXPORT_DIR"):
+        value = (env.get(name) or "").strip()
+        if value:
+            return Path(value).expanduser()
+    chosen = ""
+    output_file = (
+        env.get("KB_OUTPUT_DIR_FILE")
+        or env.get("RAG_OUTPUT_DIR_FILE")
+        or str(kb_data_dir / "config" / "output_dir.txt")
+    )
+    try:
+        chosen = Path(output_file).expanduser().read_text(encoding="utf-8").strip()
+    except OSError:
+        chosen = ""
+    if chosen and Path(chosen).is_absolute():
+        return Path(chosen)
+    for candidate in _shared_output_candidates():
+        if candidate.parent.is_dir():
+            return candidate
+    return kb_root / "exports"
 
 
 @dataclass(frozen=True)
@@ -71,7 +110,7 @@ class ProductSettings:
         if not 1 <= self.port <= 65535:
             raise ValueError(f"PRODUCT_PORT 越界：{self.port}")
         if self.profile != "prod":
-            production_data = Path("/vol2/@appdata/trim.knowledgehub/rag-stack/data")
+            production_data = repo_root().parent / "data"
             dev_roots = (
                 self.kb_root,
                 self.kb_data_dir,
@@ -82,10 +121,8 @@ class ProductSettings:
             for path in dev_roots:
                 if path.resolve() == production_data or production_data.resolve() in path.resolve().parents:
                     raise ValueError(f"{self.profile} 模式禁止把数据根指向生产数据：{path}")
-        if self.profile == "prod":
-            expected_output = Path("/vol2/1000/输出文件/知识中枢输出文件")
-            if self.kb_output_dir.resolve() != expected_output.resolve():
-                raise ValueError(f"生产输出目录必须是 {expected_output}，实际 {self.kb_output_dir}")
+        if self.profile == "prod" and not self.kb_output_dir.is_absolute():
+            raise ValueError(f"生产输出目录必须是绝对路径：{self.kb_output_dir}")
 
     def public_status(self) -> dict:
         return {
@@ -112,10 +149,11 @@ def load_settings(
 
     dev = _default_dev_root()
     if chosen_profile == "prod":
-        default_kb_root = "/vol2/@appdata/trim.knowledgehub/rag-stack"
+        # 发布树里 kb-next/ 与旧知识中枢同级；打包安装后不能假定 NAS 的 /vol2 路径。
+        default_kb_root = str(repo_root().parent)
         default_port = 8765
         default_host = "127.0.0.1"
-        default_output = "/vol2/1000/输出文件/知识中枢输出文件"
+        default_output = ""
     else:
         default_kb_root = str(dev / "kb-root")
         default_port = 18765
@@ -139,7 +177,13 @@ def load_settings(
         kb_root=kb_root,
         kb_data_dir=kb_data_dir,
         kb_sources_dir=kb_sources_dir,
-        kb_output_dir=Path(_env(env, "KB_OUTPUT_DIR", default_output)).expanduser(),
+        kb_output_dir=(
+            Path(default_output).expanduser()
+            if chosen_profile != "prod"
+            else _default_output_dir(
+                env, kb_root, kb_data_dir, Path(default_kb_root) / "exports"
+            )
+        ),
         kb_materials_dir=Path(
             _env(env, "KB_MATERIALS_DIR", str(langbot_data_root / "materials"))
         ).expanduser(),

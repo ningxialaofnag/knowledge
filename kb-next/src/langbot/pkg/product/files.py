@@ -61,7 +61,7 @@ ARTIFACT_ID_PREFIX = "art_"
 HASH_CHUNK_SIZE = 1024 * 1024
 DEFAULT_MIME_TYPE = "application/octet-stream"
 MAX_UPLOAD_BYTES = 30 * 1024 * 1024
-PRODUCTION_DATA_ROOT = Path("/vol2/@appdata/trim.knowledgehub/rag-stack/data")
+PRODUCTION_DATA_ROOT = repo_root().parent / "data"
 
 
 class ProductFileError(RuntimeError):
@@ -86,7 +86,7 @@ def resolve_root(root: str | os.PathLike[str] | None = None, env: Mapping[str, s
         return Path(configured).expanduser()
     profile = (env.get("KB_PROFILE") or "dev").strip().lower()
     if profile == "prod":
-        kb_root = Path(env.get("KB_ROOT") or "/vol2/@appdata/trim.knowledgehub/rag-stack").expanduser()
+        kb_root = Path(env.get("KB_ROOT") or repo_root().parent).expanduser()
         return kb_root / "data" / "product"
     return _default_dev_root() / "langbot-data"
 
