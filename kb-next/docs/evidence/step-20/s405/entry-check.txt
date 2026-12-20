@@ -1,15 +1,15 @@
 时间: 2026-12-20 20:38:22 CST
-复验地址: http://192.168.1.18:8765
+复验地址: http://192.0.2.18:8765
 
-http://192.168.1.18:8765/                                      code=200 size=663991
-http://192.168.1.18:8765/writing                               code=200 size=77591
-http://192.168.1.18:8765/agent-settings?embed=1&only=agent     code=200 size=82054
-http://192.168.1.18:8765/api/version                           code=200 size=179
-http://192.168.1.18:8765/api/conversations?source=dsh          code=200 size=11771
-http://192.168.1.18:8765/api/chat/models                       code=200 size=381
+http://192.0.2.18:8765/                                      code=200 size=663991
+http://192.0.2.18:8765/writing                               code=200 size=77591
+http://192.0.2.18:8765/agent-settings?embed=1&only=agent     code=200 size=82054
+http://192.0.2.18:8765/api/version                           code=200 size=179
+http://192.0.2.18:8765/api/conversations?source=dsh          code=200 size=11771
+http://192.0.2.18:8765/api/chat/models                       code=200 size=381
 
 监听:
-LISTEN 0      100           192.168.1.18:8765       0.0.0.0:*    users:(("python",pid=1159864,fd=7))    
+LISTEN 0      100           192.0.2.18:8765       0.0.0.0:*    users:(("python",pid=1159864,fd=7))    
 LISTEN 0      100              127.0.0.1:8765       0.0.0.0:*    users:(("python",pid=1003352,fd=14))   
 
 服务:
@@ -22,4 +22,4 @@ App Center: running
 
 网关启动日志:
 Dec 20 20:35:52 KFNAS python[1159864]: kb-gateway listening on /vol2/@appdata/trim.knowledgehub/rag-stack/run/kb.sock -> product=127.0.0.1:8765 legacy=8770 prefix=/app/trim.knowledgehub
-Dec 20 20:35:52 KFNAS python[1159864]: kb-gateway direct listening on 192.168.1.18:8765 (no prefix)
+Dec 20 20:35:52 KFNAS python[1159864]: kb-gateway direct listening on 192.0.2.18:8765 (no prefix)

@@ -92,7 +92,9 @@ echo "[secret] 扫描范围：${MODE}${REV:+ ${REV}}"
 block "个人微信号"            'fangzn[6]00795' 'README(\.en)?\.md'
 # 误报样例：台账里引 dmsetup 输出「0 12345678901 linear 8:97」——11 位扇区数长得像手机号。
 # 这类「设备表/块数」上下文放过（$3 是放过上下文的正则），别为了它把整体门槛放松。
-block "手机号（中国大陆）"     '(^|[^0-9])1[3-9][0-9]{9}([^0-9]|$)' 'dmsetup|linear [0-9]+'
+# 十六进制哈希、版本锁定表里的长串数字（两边是字母）不是手机号，按数字/字母
+# 边界判断，避免把 sha256 和依赖锁文件误报成个人号码。
+block "手机号（中国大陆）"     '(^|[^0-9A-Za-z])1[3-9][0-9]{9}([^0-9A-Za-z]|$)' 'dmsetup|linear [0-9]+'
 
 # ---------- BLOCK：内网地址（保留地址 192.0.2.x / 127.x 不算）----------
 block "内网 IP 192.168.x.x"   '(^|[^0-9])192\.168\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)'
@@ -106,7 +108,9 @@ block "GitHub Token"          'ghp_[A-Za-z0-9]{20,}'
 block "AWS Access Key"        'AKIA[0-9A-Z]{16}'
 block "Slack Token"           'xox[baprs]-[A-Za-z0-9-]{10,}'
 block "密码赋值（明文）"       '(password|passwd|pwd|secret)[[:space:]]*[:=][[:space:]]*['"'"'"][^'"'"'"]{6,}['"'"'"]'
-block "令牌赋值（明文）"       '(api[_-]?key|access[_-]?key|token)[[:space:]]*[:=][[:space:]]*['"'"'"][^'"'"'"]{12,}['"'"'"]'
+# 上游企微适配器里的 `'access_token=' + self.access_token` 是 URL 拼接而非
+# 字面量凭据；只放过这种精确的自身变量拼接，真实字面量仍会被拦截。
+block "令牌赋值（明文）"       '(api[_-]?key|access[_-]?key|token)[[:space:]]*[:=][[:space:]]*['"'"'"][^'"'"'"]{12,}['"'"'"]' 'access_token=.*self\.access_token'
 
 # ---------- WARN：私有部署痕迹 ----------
 warn "NAS 数据卷路径 /vol1 /vol2" '/vol[12]/'

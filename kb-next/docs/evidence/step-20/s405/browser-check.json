@@ -1,19 +1,19 @@
 {
-  "base": "http://192.168.1.18:8765",
+  "base": "http://192.0.2.18:8765",
   "pages": [
     {
       "name": "root",
-      "url": "http://192.168.1.18:8765/?page=agent",
+      "url": "http://192.0.2.18:8765/?page=agent",
       "title": "知识中枢"
     },
     {
       "name": "writing",
-      "url": "http://192.168.1.18:8765/writing",
+      "url": "http://192.0.2.18:8765/writing",
       "title": "知识中枢 · 智能写作"
     },
     {
       "name": "settings",
-      "url": "http://192.168.1.18:8765/?page=settings#agent_model",
+      "url": "http://192.0.2.18:8765/?page=settings#agent_model",
       "title": "知识中枢",
       "agent_iframes": 1,
       "agent_iframe_visible": true

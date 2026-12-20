@@ -55,8 +55,8 @@
 ## 5. 界面核对（用户「没切过来」反馈）
 
 - 2026-12-20 16:12 从飞牛桌面重新点「知识中枢」图标，在 fnOS 内实际加载：
-  - 顶壳：`https://192.168.1.18:5667/app/trim.knowledgehub/?page=settings#agent_model`
-  - 内嵌写作页：`https://192.168.1.18:5667/app/trim.knowledgehub/writing?embed=1`
+  - 顶壳：`https://192.0.2.18:5667/app/trim.knowledgehub/?page=settings#agent_model`
+  - 内嵌写作页：`https://192.0.2.18:5667/app/trim.knowledgehub/writing?embed=1`
   - 设置页顶部确有「智能体」分组：模型 / 对话助手 / 渠道 / 流程与角色 / 插件与 Skill / 权限与出站。
 - 截图：`docs/evidence/step-20/ui-agent-settings-fnos.png`（系统设置→模型）、`ui-writing-embed.png`。
 - 结论：当前 NAS 实际服务是新壳；旧「对话框样式」是手册 12.1 约定暂用旧写作页的版式，并非旧 Flask 页面。若用户仍看到旧界面，优先确认是否为切换前打开的旧标签/缓存；要求彻底重做写作页版式，单列后续 UI 项。

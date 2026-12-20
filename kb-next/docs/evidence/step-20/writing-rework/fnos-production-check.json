@@ -1,19 +1,19 @@
 {
   "desktop_icon_count": 1,
   "after_open": {
-    "top_url": "https://192.168.1.18:5667/",
+    "top_url": "https://192.0.2.18:5667/",
     "frames": [
       [
         "",
-        "https://192.168.1.18:5667/"
+        "https://192.0.2.18:5667/"
       ],
       [
         ":r0:",
-        "https://192.168.1.18:5667/app/trim.knowledgehub/?page=agent"
+        "https://192.0.2.18:5667/app/trim.knowledgehub/?page=agent"
       ],
       [
         "agentFrame",
-        "https://192.168.1.18:5667/app/trim.knowledgehub/writing?embed=1"
+        "https://192.0.2.18:5667/app/trim.knowledgehub/writing?embed=1"
       ],
       [
         "nebulaFrame",
@@ -39,15 +39,15 @@
   "readiness_display": "none",
   "model_manage_target": "_parent",
   "after_manage_click": {
-    "top_url": "https://192.168.1.18:5667/",
+    "top_url": "https://192.0.2.18:5667/",
     "frames": [
       [
         "",
-        "https://192.168.1.18:5667/"
+        "https://192.0.2.18:5667/"
       ],
       [
         ":r0:",
-        "https://192.168.1.18:5667/app/trim.knowledgehub/?page=settings#agent_model"
+        "https://192.0.2.18:5667/app/trim.knowledgehub/?page=settings#agent_model"
       ],
       [
         "agentFrame",
@@ -59,7 +59,7 @@
       ]
     ]
   },
-  "settings_url": "https://192.168.1.18:5667/app/trim.knowledgehub/?page=settings#agent_model",
+  "settings_url": "https://192.0.2.18:5667/app/trim.knowledgehub/?page=settings#agent_model",
   "settings_text_has_agent_name": false,
   "settings_has_model_add": true,
   "settings_has_group_name": true,
