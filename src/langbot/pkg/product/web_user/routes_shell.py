@@ -116,6 +116,12 @@ def register_routes(app, ap=None, *, settings=None) -> None:
     async def user_shell_writing():
         return templates.render('writing.html')
 
+    @app.get('/agent-settings')
+    async def user_shell_agent_settings():
+        # 旧知识中枢系统设置内嵌用的设置页；页面本身按 ?embed=1&only=agent
+        # 收起新壳导航，只显示智能写作六个设置节之一。入口由旧站 iframe 使用。
+        return templates.render('main.html')
+
     @app.get('/agent')
     async def user_shell_legacy_agent():
         return redirect('writing', code=302)

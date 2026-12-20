@@ -135,6 +135,19 @@ async def test_gateway_forwards_prefix_to_dev_core(tmp_path: Path) -> None:
         assert status == 200
         assert b"1.0.0-rc.1" in body
 
+        status, body = await _unix_get(
+            socket_path, "/app/trim.knowledgehub/agent-settings?embed=1&only=agent"
+        )
+        assert status == 200
+        assert b"ONLY_AGENT" in body
+        assert b"/app/trim.knowledgehub/static/ui-v2/settings-agent.js" in body
+
+        status, body = await _unix_get(
+            socket_path, "/app/trim.knowledgehub/static/ui-v2/settings-agent.js"
+        )
+        assert status == 200
+        assert b"/app/trim.knowledgehub/api/product/settings/models/llm" in body
+
         status, _body = await _unix_get(socket_path, "/admin")
         assert status == 404
         status, _body = await _unix_get(socket_path, "/app/trim.knowledgehub/admin")
@@ -144,4 +157,3 @@ async def test_gateway_forwards_prefix_to_dev_core(tmp_path: Path) -> None:
         _stop(core)
         gateway_log.close()
         core_log.close()
-
