@@ -1,4 +1,4 @@
-/* 第 17 步：系统设置 → 智能体（17A：模型 / 对话助手 / 渠道）。
+/* 第 17 步：系统设置 → 智能写作（17A：模型 / 对话助手 / 渠道）。
    只调用 /api/product/settings/* 与产品模型/渠道 API；不打开 /admin，不加载 React。 */
 (function () {
   'use strict';

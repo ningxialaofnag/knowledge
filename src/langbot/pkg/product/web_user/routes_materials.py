@@ -1,6 +1,6 @@
 """会话资料区接口（旧路径兼容，内部走新的文件与资料服务）。
 
-智能体页 ``writing.html`` 仍用 ``/api/agent/materials*`` 管理本对话资料（旧路径兼容）；第 14 步已经把
+智能写作页 ``writing.html`` 仍用 ``/api/agent/materials*`` 管理本对话资料（旧路径兼容）；第 14 步已经把
 资料索引迁到 ``kb_core.materials``、文件字节迁到 ``ProductFileService``。这里只做
 旧路径的薄适配，不再复制旧 ``agent_materials`` 的磁盘格式。
 """

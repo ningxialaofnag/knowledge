@@ -224,7 +224,7 @@
     </div>
     <nav class="nav" aria-label="知识中枢菜单">
       <div class="nav-group">工作台</div>
-      <button type="button" class="nav-item primary" data-page="agent" onclick="go('agent')" aria-label="智能体" title="智能体：对话、检索、放素材、写文件都在这一个对话里"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pen"></use></svg></span><span class="nav-label">智能体</span></button>
+      <button type="button" class="nav-item primary" data-page="agent" onclick="go('agent')" aria-label="智能写作" title="智能写作：对话、检索、放素材、写文件都在这一个对话里"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pen"></use></svg></span><span class="nav-label">智能写作</span></button>
       <div class="nav-group">知识</div>
       <button type="button" class="nav-item" data-page="dash" onclick="go('dash')" aria-label="知识概览" title="知识概览"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"></use></svg></span><span class="nav-label">知识概览</span></button>
       <button type="button" class="nav-item" data-page="search" onclick="go('search')" aria-label="语义检索" title="语义检索"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></span><span class="nav-label">语义检索</span></button>
@@ -246,7 +246,7 @@
     <header class="topbar">
       <button type="button" class="icon-btn burger" id="navBurger" onclick="toggleSide()" title="菜单" aria-label="切换菜单" aria-expanded="false"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menu"></use></svg></button>
       <div class="top-title">
-        <div class="crumb-line"><span class="crumb-group" id="crumbGroup">工作台</span><span class="crumb-sep" aria-hidden="true">/</span><h1 id="pageTitle">智能体</h1></div>
+        <div class="crumb-line"><span class="crumb-group" id="crumbGroup">工作台</span><span class="crumb-sep" aria-hidden="true">/</span><h1 id="pageTitle">智能写作</h1></div>
         <p id="pageSub">AI 写作 · 审稿</p>
       </div>
       <div class="top-sp"></div>
@@ -258,9 +258,9 @@
     </header>
 
     <div class="content" id="contentArea">
-      <!-- 智能体（原智能写作，2026-12-20 用户要求替换旧对话窗口） -->
+      <!-- 智能写作（2026-12-20 用户纠偏：恢复原页与原名） -->
       <section class="view" id="v-agent">
-        <div class="iframe-wrap"><iframe id="agentFrame" title="智能体" loading="eager" src="about:blank"></iframe></div>
+        <div class="iframe-wrap"><iframe id="agentFrame" title="智能写作" loading="eager" src="about:blank"></iframe></div>
       </section>
 
       <!-- 知识概览 -->
@@ -400,7 +400,7 @@
           <div class="page-head">
             <div class="pk"><span class="pk-num">04</span> SYSTEM SETTINGS</div>
             <h1>设置，<em>清楚可控</em></h1>
-            <p class="lead">知识生成、调度与图谱参数在这里；模型、渠道、流程等智能体设置已接入下方“智能体”分组。</p>
+            <p class="lead">知识生成、调度与图谱参数在这里；模型、渠道、流程等智能写作设置已接入下方“智能写作”分组。</p>
           </div>
           <div class="set-tabs" role="tablist" aria-label="设置分区">
             <button type="button" class="on" data-set="general" onclick="setSettingsTab('general')">概览</button>
@@ -408,7 +408,7 @@
             <button type="button" data-set="graph" onclick="setSettingsTab('graph')">知识图谱</button>
             <button type="button" data-set="task" onclick="setSettingsTab('task')">自动任务</button>
             <button type="button" data-set="dirsync" onclick="setSettingsTab('dirsync')">采集与同步</button>
-            <span class="set-tab-sep" aria-hidden="true">智能体</span>
+            <span class="set-tab-sep" aria-hidden="true">智能写作</span>
             <button type="button" data-set="agent_model" onclick="setSettingsTab('agent_model')">模型</button>
             <button type="button" data-set="agent_chat" onclick="setSettingsTab('agent_chat')">对话助手</button>
             <button type="button" data-set="agent_channels" onclick="setSettingsTab('agent_channels')">渠道</button>
@@ -615,7 +615,7 @@
               <div id="aboutLicenses" class="agent-meta">读取中…</div>
               <pre id="aboutLicenseText" class="agent-textarea" style="min-height:120px;max-height:320px;overflow:auto;display:none;white-space:pre-wrap"></pre>
             </div>
-            <div class="info-note">旧“模型服务 / 技能库 / 手机与配对”入口已移除；模型、对话助手、渠道、流程与角色、插件与 Skill、权限与出站已作为系统设置内的“智能体”分组接入；扩展安装/升级/启停与挂接在本页的扩展中心完成，不打开第二个管理后台，也不跳转管理后台页面。</div>
+            <div class="info-note">旧“模型服务 / 技能库 / 手机与配对”入口已移除；模型、对话助手、渠道、流程与角色、插件与 Skill、权限与出站已作为系统设置内的“智能写作”分组接入；扩展安装/升级/启停与挂接在本页的扩展中心完成，不打开第二个管理后台，也不跳转管理后台页面。</div>
           </div>
         </div>
       </section>
@@ -630,7 +630,7 @@
   const $ = (s, root) => (root || document).querySelector(s);
   const $$ = (s, root) => Array.from((root || document).querySelectorAll(s));
   const PAGES = {
-    agent: {title:'智能体', sub:'智能写作 · 检索 · 对话', group:'工作台'},
+    agent: {title:'智能写作', sub:'AI 写作 · 审稿', group:'工作台'},
     dash: {title:'知识概览', sub:'资料 · 图谱 · 知识页', group:'知识'},
     search: {title:'语义检索', sub:'检索与基于证据的问答', group:'知识'},
     docs: {title:'文档库', sub:'已入库资料（只读）', group:'知识'},

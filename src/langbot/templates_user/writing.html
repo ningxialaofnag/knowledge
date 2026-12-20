@@ -3,547 +3,743 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F5F2EC">
+<meta name="theme-color" content="#030303">
 <script>if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('embed');</script>
 <link rel="icon" type="image/png" sizes="192x192" href="static/icon-192.png?v=20261215">
-<title>知识中枢 · 智能体</title>
-<link rel="stylesheet" href="static/ui-v2/a11y.css?v=20261220a">
+<link rel="apple-touch-icon" href="static/apple-touch-icon.png?v=20261215">
+<title>知识中枢 · 智能写作</title>
 <style>
+  /* 设计语言对齐 DSH 桌面端：近黑底、一级浮层 #232324、输入卡 #2c2c2e、
+     28px 胶囊、发丝级描边、白色主按钮。不要再往这里加彩色渐变和硬边框。 */
   :root{
-    --paper:#f5f2ec; --paper-2:#fbf9f5; --card:#fffdf9; --card-2:#f8f5ef;
-    --ink:#1d2b38; --ink-2:#425466; --ink-3:#647585; --ink-4:#83919d;
-    --line:#e0e2e0; --line-2:#ecebe5; --navy:#2f5878; --navy-2:#3c6b8d;
-    --gold:#a9854d; --gold-2:#d8c39e; --green:#3f7d60; --red:#b23d3d; --amber:#9f6a1d;
-    --serif:"Noto Serif CJK SC","Songti SC",STSong,"Noto Serif CJK JP",serif;
-    --sans:"Noto Sans CJK SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
-    --mono:"SF Mono","JetBrains Mono","Fira Code",Consolas,monospace;
-    --shadow:0 22px 60px rgba(32,45,58,.10);
+    --bg:#151517; --side:#1b1b1c; --layer:#232324; --layer2:#2c2c2e;
+    --line:rgba(255,255,255,.12); --line-soft:rgba(255,255,255,.06);
+    --text:#f6f5f4; --text2:#d9d8d6; --text3:#c0beb9; --caption:#81858c;
+    --blue:#eed49f; --ok:#4ed17e; --warn:#f7ad31; --err:#f25a5a;
+    --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-panel:28px; --side-w:264px;
+    /* 正文列宽（对话、文件卡、输入条共用）：桌面可以拖左右两条边改，记在 localStorage */
+    --chat-w:760px;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",Helvetica,Arial,sans-serif;
+    --mono:"SF Mono","JetBrains Mono","Fira Code",Consolas,"Liberation Mono",Menlo,monospace;
   }
   *{box-sizing:border-box}
   html,body{height:100%;margin:0}
   html{-webkit-text-size-adjust:100%}
   body{
-    color:var(--ink); font:14px/1.65 var(--sans);
-    background:
-      radial-gradient(1000px 420px at 88% -12%, rgba(216,195,158,.32), transparent 68%),
-      radial-gradient(900px 460px at -8% 104%, rgba(153,188,214,.20), transparent 72%),
-      var(--paper);
-    -webkit-font-smoothing:antialiased; overflow:hidden;
+    background:var(--bg);color:var(--text);font:14px/1.6 var(--font);
+    /* --app-h 由 JS 按 visualViewport 实时写：键盘弹起/地址栏收起时整页跟着走，
+       不会出现「页面还在 100dvh、可视区已经变矮」导致的来回漂浮。 */
+    display:flex;height:var(--app-h,100dvh);overflow:hidden;
+    touch-action:manipulation;
+    -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
   }
-  button,input,textarea{font:inherit}
-  button{cursor:pointer}
-  a{color:var(--navy)}
-  ::selection{background:rgba(181,149,95,.28);color:var(--ink)}
-  ::-webkit-scrollbar{width:9px;height:9px}
-  ::-webkit-scrollbar-thumb{background:rgba(32,45,58,.18);border-radius:9px;border:2px solid transparent;background-clip:padding-box}
-  ::-webkit-scrollbar-thumb:hover{background:rgba(32,45,58,.30);background-clip:padding-box}
-  :where(button,a[href],input,textarea,summary):focus-visible{outline:2px solid #2c5f8a;outline-offset:2px}
+  a{color:inherit}
+  button{font:inherit}
+  ::selection{background:rgba(238,212,159,.3)}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:999px}
+  ::-webkit-scrollbar-track{background:transparent}
 
-  /* 旧对话记录：独立的滑出抽屉；嵌入壳里不再常驻第二列侧栏 */
+  /* ---------------- 侧栏 ---------------- */
   #side{
-    position:fixed; z-index:70; top:0; bottom:0; left:0; width:min(340px,88vw);
-    display:flex; flex-direction:column; gap:10px; padding:20px 14px 14px;
-    background:rgba(251,249,245,.985); border-right:1px solid var(--line);
-    box-shadow:24px 0 70px rgba(24,37,50,.16);
-    transform:translateX(-104%); transition:transform .24s cubic-bezier(.2,.7,.2,1);
-    overflow:hidden;
+    width:var(--side-w);flex:0 0 var(--side-w);background:var(--side);
+    border-right:.5px solid var(--line-soft);
+    display:flex;flex-direction:column;min-height:0;overflow:hidden;
+    transition:width .16s ease,flex-basis .16s ease;
   }
-  #side.on{transform:translateX(0)}
-  #mask{position:fixed; inset:0; z-index:60; background:rgba(17,28,38,.38); opacity:0; visibility:hidden; transition:opacity .2s ease,visibility .2s}
-  #mask.on{opacity:1; visibility:visible}
-  #main{height:100%; display:flex; flex-direction:column; min-width:0; min-height:0; position:relative}
+  /* 侧栏与主区之间的拖拽条：整条 9px 都能抓，hover/拖动时亮蓝；双击复位；
+     可拖到 132px（对话区随之变大），要全收起来按顶部 ☰（拖拽条留在最左侧，能再拉回来） */
+  #sideSplit{flex:0 0 9px;width:9px;cursor:col-resize;touch-action:none;position:relative;background:transparent}
+  #sideSplit::after{
+    content:'';position:absolute;top:0;bottom:0;left:4px;width:1px;background:transparent;
+    transition:background .12s ease,left .12s ease,width .12s ease;
+  }
+  #sideSplit:hover::after,#sideSplit.on::after{background:var(--blue);left:3px;width:3px;border-radius:2px}
+  body.dragging{cursor:col-resize;user-select:none}
+  body.dragging *{cursor:col-resize!important}
+  body.dragging #side{transition:none}
+  @media (min-width:901px){ body.side-off #side{display:none} }
+  .side-head{display:flex;align-items:center;gap:10px;padding:14px 12px 0}
+  .brand{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+  .brand>div{min-width:0}
+  .logo{
+    width:28px;height:28px;border-radius:9px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(135deg,#383530,var(--layer));border:.5px solid var(--line);
+    font-size:14px;font-weight:600;color:var(--text2)
+  }
+  .bname{font-size:13.5px;font-weight:600;line-height:1.25;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bsub{font-size:10.5px;color:var(--caption);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #sideClose{display:none;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--text3);font-size:18px;cursor:pointer}
+  #sideClose:hover{background:rgba(255,255,255,.08)}
 
-  /* 顶栏：一眼看出这是新的智能体工作台，而不是旧聊天页 */
+  #newBtn{
+    margin:14px 12px 4px;height:38px;border-radius:12px;
+    border:.5px solid var(--line);background:transparent;color:var(--text2);
+    font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+    transition:background .15s ease,border-color .15s ease,color .15s ease;
+  }
+  #newBtn:hover{background:rgba(255,255,255,.06);border-color:rgba(31,37,45,.2);color:var(--text)}
+  #newBtn .plus{font-size:15px;line-height:1}
+
+  .side-label{font-size:11px;color:var(--caption);padding:16px 20px 6px;letter-spacing:.02em}
+  #sessList{flex:1;overflow-y:auto;padding:0 8px 8px;min-height:0}
+  .sgroup{font-size:10.5px;color:var(--caption);padding:12px 10px 4px;letter-spacing:.04em}
+  .sess{
+    height:34px;display:flex;align-items:center;gap:8px;padding:0 9px;border-radius:9px;
+    font-size:13px;color:var(--text3);cursor:pointer;min-width:0;
+    transition:background .12s ease,color .12s ease;
+  }
+  .sess .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sess .ts{flex:none;font-size:10.5px;color:var(--caption);font-variant-numeric:tabular-nums}
+  /* 来源标记：微信/飞书里开的对话在这里也能接着聊，标一下省得认错 */
+  .sess .ch{flex:none;font-size:10px;line-height:16px;padding:0 5px;border-radius:5px;
+    color:var(--caption);background:rgba(255,255,255,.07);letter-spacing:.02em}
+  .sess:hover{background:rgba(255,255,255,.06);color:var(--text2)}
+  .sess.on{background:rgba(255,255,255,.09);color:var(--text)}
+  .sess.on .ts{color:var(--text3)}
+  .sess-empty{font-size:12px;color:var(--caption);padding:10px 10px 6px;line-height:1.7}
+
+  .side-foot{border-top:.5px solid var(--line-soft);padding:8px;display:flex;flex-direction:column;gap:1px}
+  .foot-link{
+    display:flex;align-items:center;gap:9px;height:34px;padding:0 9px;border-radius:9px;
+    color:var(--text3);font-size:12.5px;text-decoration:none;transition:background .12s,color .12s;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .foot-link:hover{background:rgba(255,255,255,.06);color:var(--text2)}
+  .foot-link .fi{width:16px;text-align:center;font-size:13px;color:var(--caption);flex:none}
+  .foot-link .fl-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* 侧栏收窄到 56px（拖到 112 以下自动吸过去）= 一条图标栏：
+     品牌字、日期分组、会话标题、页脚文字全藏起来，只剩图标和会话首字，
+     鼠标停上去靠 title 提示。桌面才有，手机那一档还是抽屉。 */
+  .sess .av{display:none}
+  body.side-rail .brand>div,body.side-rail .side-label,body.side-rail .sgroup,
+  body.side-rail #newBtn .lbl,body.side-rail .foot-link .fl-t,
+  body.side-rail .sess .t,body.side-rail .sess .ts,body.side-rail .sess .ch{display:none}
+  body.side-rail .side-head{justify-content:center;padding:14px 0 0}
+  body.side-rail .brand{flex:none}
+  body.side-rail #newBtn{margin:14px auto 4px;width:36px;height:36px;padding:0}
+  body.side-rail #sessList{padding:0 0 8px}
+  body.side-rail .sess{
+    width:36px;height:36px;margin:4px auto;padding:0;justify-content:center;border-radius:10px;
+  }
+  body.side-rail .sess .av{
+    display:grid;place-items:center;width:24px;height:24px;border-radius:8px;
+    background:rgba(255,255,255,.07);font-size:11.5px;color:var(--text3);
+  }
+  body.side-rail .sess.on .av{background:rgba(238,212,159,.22);color:var(--text)}
+  body.side-rail .side-foot{padding:8px 0}
+  body.side-rail .foot-link{width:36px;height:34px;margin:0 auto;justify-content:center;padding:0}
+  body.side-rail .foot-link .fi{width:auto}
+
+  /* ---------------- 主区 ---------------- */
+  #main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
   #top{
-    flex:none; display:flex; align-items:center; gap:12px; min-height:58px; padding:10px 20px;
-    background:rgba(251,249,245,.86); border-bottom:1px solid var(--line);
-    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); position:relative; z-index:20;
+    flex:none;height:52px;display:flex;align-items:center;gap:10px;
+    padding:0 20px;border-bottom:.5px solid var(--line-soft);
   }
-  #menuBtn,.icon-btn{
-    flex:none; height:36px; min-width:36px; padding:0 10px; display:inline-flex; align-items:center; justify-content:center; gap:6px;
-    border:1px solid var(--line); border-radius:999px; background:rgba(255,253,249,.7); color:var(--ink-2);
-    font-size:12px; transition:background .16s,border-color .16s,color .16s;
+  #menuBtn{
+    display:grid;width:32px;height:32px;border:0;border-radius:8px;background:transparent;
+    color:var(--text3);font-size:17px;cursor:pointer;flex:none;place-items:center;
   }
-  #menuBtn:hover,.icon-btn:hover{background:#fff;border-color:#cfc7b7;color:var(--ink)}
-  #menuBtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
-  #menuBtn .mb-label{white-space:nowrap}
-  .agent-id{display:flex; align-items:center; gap:10px; min-width:0; flex:none}
-  .agent-mark{
-    width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;
-    background:linear-gradient(145deg,#24465f,#3e6d8f); color:#f6e7c8;
-    font-family:var(--serif); font-size:17px; box-shadow:0 6px 16px rgba(38,73,101,.25); position:relative;
+  #menuBtn:hover{background:rgba(255,255,255,.07);color:var(--text)}
+  .titles{min-width:0}
+  .title{font-size:14px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sub{font-size:11px;color:var(--caption);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .spacer{flex:1}
+  .top-link{
+    font-size:12.5px;color:var(--text3);text-decoration:none;padding:6px 10px;border-radius:8px;
+    white-space:nowrap;transition:background .12s,color .12s;
   }
-  .agent-mark::after{content:"";position:absolute;inset:-4px;border:1px solid rgba(47,88,120,.18);border-radius:50%}
-  body.agent-running .agent-mark::after{animation:breathe 1.6s ease-in-out infinite}
-  @keyframes breathe{0%,100%{box-shadow:0 0 0 0 rgba(47,88,120,.20)}50%{box-shadow:0 0 0 5px rgba(47,88,120,0)}}
-  .agent-text{min-width:0;line-height:1.15}
-  .agent-name{font-family:var(--serif); font-size:17px; letter-spacing:.02em; color:var(--ink); white-space:nowrap}
-  .agent-sub{font-size:10px; letter-spacing:.05em; color:var(--ink-4); margin-top:3px; white-space:nowrap}
-  .session-slot{
-    display:flex; align-items:center; gap:8px; min-width:0; max-width:min(300px,30vw);
-    padding:6px 11px; margin-left:6px; border:1px solid var(--line-2); border-radius:999px; background:rgba(255,253,249,.65);
-  }
-  .session-slot .s-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);flex:none}
-  #topTitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--ink-2)}
-  #topSub{font-size:10px;color:var(--ink-4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #topSub:empty{display:none}
-  .top-spacer{flex:1;min-width:0}
-  .chips{display:flex;align-items:center;gap:7px;flex:none}
-  .chip{
-    display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:999px;
-    background:rgba(255,253,249,.8);color:var(--ink-3);font-size:11px;white-space:nowrap;
-  }
-  .chip::before{content:"";width:6px;height:6px;border-radius:50%;background:#b7b3aa;flex:none}
-  .chip.ok::before{background:var(--green)} .chip.bad::before{background:var(--red)} .chip.warn::before{background:var(--amber)}
-  .new-btn{
-    flex:none; height:36px; padding:0 15px; border:0; border-radius:999px; background:var(--ink); color:#fff;
-    font-size:12px; font-weight:600; box-shadow:0 7px 18px rgba(29,43,56,.16);
-  }
-  .new-btn:hover{background:#2c4052;transform:translateY(-1px)}
-  .new-btn:active{transform:none}
+  .top-link:hover{background:rgba(255,255,255,.06);color:var(--text)}
 
-  /* 聊天画布 */
-  #chatArea{flex:1; min-height:0; position:relative; display:flex; flex-direction:column}
-  #msgs{flex:1; min-height:0; overflow-y:auto; padding:24px clamp(16px,4vw,44px) 8px}
+  /* ---------------- 消息 ---------------- */
+  /* 不用 scroll-behavior:smooth：流式每来一段就强制滚底，平滑动画会和手指抢，
+     表现就是「一搓页面来回飘」。滚动由 JS 的 rAF 节流 + 只在贴底时跟随。 */
+  /* 对话区包一层：拖拽条绝对定位在它里面，只覆盖消息区，不压输入条的按钮 */
+  #chatArea{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+  #msgs{
+    flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;
+    padding:24px 20px 6px;-webkit-overflow-scrolling:touch;
+  }
   #msgs:empty{display:none}
   body.sheet-open #msgs,body.sheet-open #welcome{overflow:hidden}
-
-  .msg{display:flex;align-items:flex-start;gap:11px;width:100%;max-width:1040px;margin:0 auto 22px;min-width:0}
-  .msg.user{justify-content:flex-end}
-  .msg .avatar{
-    flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;margin-top:2px;
-    background:linear-gradient(145deg,#f3ead7,#e5d3ae);color:#6f5428;font-family:var(--serif);font-size:15px;
-    border:1px solid rgba(169,133,77,.22);
+  .msg{max-width:var(--chat-w);margin:0 auto 28px}
+  /* 正文列左右两条拖拽边：位置跟着 --chat-w 走，正好贴在这列的边上（外面留 20px 白边，
+     所以 16px 的抓手不会盖住正文）。电脑上才显示；双击复位 760，见下面的 chatDrag() */
+  .chat-gut{
+    display:none;position:absolute;top:0;bottom:0;width:16px;cursor:col-resize;
+    z-index:45;touch-action:none;
   }
-  .msg.err .avatar{background:#f7e4e4;color:var(--red);border-color:rgba(178,61,61,.2)}
-  .msg .msg-col{min-width:0;max-width:min(860px,calc(100% - 48px))}
-  .msg .role{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:2px 0 6px;color:var(--ink-4);font-size:11px;letter-spacing:.02em}
-  .msg .role .dot{width:5px;height:5px;border-radius:50%;background:var(--green)}
-  .msg.err .role .dot{background:var(--red)}
-  .msg .bubble{font-size:15px;line-height:1.8;color:var(--ink);word-break:break-word;overflow-wrap:anywhere}
-  .msg.ai .bubble{background:var(--card);border:1px solid var(--line-2);border-radius:4px 18px 18px 18px;padding:14px 18px;box-shadow:0 8px 28px rgba(32,45,58,.045)}
-  .msg.err .bubble{background:#fff8f8;border:1px solid #efd3d3;border-radius:6px 18px 18px 18px;padding:13px 17px;color:#8f3030}
+  @media (min-width:901px){ .chat-gut{display:block} }
+  #chatGutL{left:max(2px, calc((100% - var(--chat-w)) / 2 - 16px))}
+  #chatGutR{right:max(2px, calc((100% - var(--chat-w)) / 2 - 16px))}
+  .chat-gut::after{
+    content:'';position:absolute;top:0;bottom:0;width:2px;border-radius:2px;
+    background:transparent;transition:background .12s ease;
+  }
+  #chatGutL::after{right:0} #chatGutR::after{left:0}
+  .chat-gut:hover::after,.chat-gut.on::after{background:rgba(238,212,159,.5)}
+  body.chat-drag{cursor:col-resize;user-select:none}
+  body.chat-drag *{cursor:col-resize!important}
+  .msg .role{
+    display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--caption);
+    margin-bottom:7px;min-height:16px;
+  }
+  .msg.ai .role .dot{width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none}
+  .msg.err .role .dot{background:var(--err)}
+  .bubble{white-space:normal;word-break:break-word;font-size:15px;line-height:1.72;color:var(--text)}
+  .msg.user{display:flex;flex-direction:column;align-items:flex-end}
+  .msg.user .role{display:none}
   .msg.user .bubble{
-    max-width:min(680px,86%);background:linear-gradient(135deg,#243e52,#355f7e);color:#fff;
-    border-radius:18px 4px 18px 18px;padding:12px 16px;box-shadow:0 12px 28px rgba(31,60,84,.18);
+    background:var(--layer2);border-radius:20px;border:.5px solid rgba(31,37,45,.05);
+    padding:10px 16px;max-width:82%;white-space:pre-wrap;color:var(--text);
   }
-  .msg.user .bubble a{color:#f5dfb6}
-  .msg.user .bubble code{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.18)}
-  .msg .typing:after{content:"▍";color:var(--ink-4);animation:blink 1s steps(2) infinite}
+  .msg.err .bubble{
+    background:rgba(242,90,90,.08);border:.5px solid rgba(242,90,90,.35);
+    border-radius:14px;padding:10px 14px;color:var(--err);font-size:14px;
+  }
+  .msg .typing:after{content:'▍';color:var(--text3);animation:blink 1s steps(2) infinite}
   @keyframes blink{50%{opacity:0}}
-  .bubble .md-h{font-weight:650;color:var(--ink);margin:18px 0 7px;line-height:1.45}
+
+  .bubble .md-h{font-weight:600;color:var(--text);margin:20px 0 8px;line-height:1.45}
   .bubble .md-h1{font-size:20px;letter-spacing:-.01em}
   .bubble .md-h2{font-size:17px}
   .bubble .md-h3{font-size:15.5px}
   .bubble .md-h4{font-size:14.5px}
   .bubble > .md-h:first-child{margin-top:0}
-  .bubble .md-p{margin:2px 0;line-height:1.8}
+  .bubble .md-p{margin:2px 0;line-height:1.72}
   .bubble .md-gap{height:8px}
   .bubble ul,.bubble ol{margin:8px 0 10px 22px;padding:0}
-  .bubble li{margin:4px 0;line-height:1.75}
-  .bubble strong{font-weight:650;color:var(--ink)}
-  .msg.user .bubble strong{color:#fff}
-  .bubble code{font-family:var(--mono);font-size:12.5px;background:rgba(29,43,56,.06);border:1px solid var(--line-2);border-radius:5px;padding:1px 5px}
-  .bubble a{color:var(--navy);text-decoration:underline;text-underline-offset:2px}
-  .bubble a:hover{color:var(--navy-2)}
-  .bubble table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
-  .bubble th,.bubble td{padding:8px 11px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line-2)}
-  .bubble th{font-weight:600;color:var(--ink-2);font-size:12.5px;background:var(--card-2);border-bottom:1px solid var(--line)}
+  .bubble li{margin:4px 0;line-height:1.7}
+  .bubble strong{font-weight:600;color:var(--text)}
+  .bubble code{
+    font-family:var(--mono);font-size:12.5px;background:rgba(255,255,255,.09);
+    border-radius:6px;padding:1.5px 6px;color:var(--text);
+  }
+  .md-hr{border:0;border-top:.5px solid var(--line);margin:18px 0}
+  .bubble a{color:var(--blue);text-decoration:none}
+  .bubble a:hover{text-decoration:underline}
+  .tw{overflow-x:auto;margin:10px 0;border-radius:10px;border:.5px solid var(--line-soft)}
+  .bubble table{width:100%;border-collapse:collapse;font-size:13px}
+  .bubble th,.bubble td{padding:8px 11px;text-align:left;vertical-align:top;border-bottom:.5px solid var(--line-soft)}
+  .bubble th{font-weight:500;color:var(--text2);font-size:12.5px;background:rgba(255,255,255,.03);border-bottom:.5px solid var(--line)}
   .bubble tr:last-child td{border-bottom:0}
-  .bubble .tw{overflow-x:auto;border:1px solid var(--line-2);border-radius:10px;margin:10px 0}
-  .bubble .tw table{margin:0;min-width:100%}
-  .bubble hr.md-hr{border:0;border-top:1px solid var(--line);margin:16px 0}
-  .msg.user .bubble .tw{border-color:rgba(255,255,255,.16)}
-  .msg.user .bubble th{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.14)}
-  .msg.user .bubble td{border-color:rgba(255,255,255,.10)}
 
-  /* 工作轨迹 / 工具 / 文件 */
-  .roles{width:100%;max-width:1040px;margin:-4px auto 18px;padding:12px 15px;border:1px solid var(--line-2);border-radius:14px;background:rgba(255,253,249,.72);box-shadow:0 6px 20px rgba(32,45,58,.03)}
-  .roles-title{font-size:10.5px;letter-spacing:.10em;color:var(--ink-4);margin-bottom:8px}
-  .role-row{display:flex;align-items:center;gap:8px;font-size:11.5px;line-height:1.7;color:var(--ink-3);padding:2px 0;word-break:break-word}
-  .role-row.run{color:var(--ink-2)} .role-row.ok{color:var(--green)} .role-row.err{color:var(--red)}
-  .role-row::before{content:"";width:5px;height:5px;border-radius:50%;background:#c7c3ba;flex:none}
-  .role-row.run::before{background:var(--amber);animation:pulse 1s ease-in-out infinite}
-  .role-row.ok::before{background:var(--green)} .role-row.err::before{background:var(--red)}
-  @keyframes pulse{50%{opacity:.25}}
-  .tools{width:100%;max-width:1040px;margin:0 auto 16px;border:1px solid var(--line-2);border-radius:14px;background:rgba(255,253,249,.65);overflow:hidden}
-  .tools summary{cursor:pointer;list-style:none;padding:10px 14px;font-size:11.5px;color:var(--ink-3);user-select:none}
+  .tools{max-width:var(--chat-w);margin:12px auto;background:rgba(255,255,255,.035);border-radius:12px;border:.5px solid var(--line-soft);overflow:hidden}
+  .tools summary{padding:8px 12px;font-size:12px;color:var(--text3);cursor:pointer;user-select:none;list-style:none}
   .tools summary::-webkit-details-marker{display:none}
-  .tools summary::before{content:"▸";display:inline-block;margin-right:6px;color:var(--ink-4);transition:transform .15s}
-  .tools[open] summary::before{transform:rotate(90deg)}
-  .tools .body{padding:0 14px 8px;border-top:1px solid var(--line-2)}
-  .tool-row{font-family:var(--mono);font-size:11px;line-height:1.7;color:var(--ink-3);padding:5px 0;word-break:break-word}
-  .tool-row.ok{color:var(--green)} .tool-row.err{color:var(--red)}
-  .tool-row.prog{color:var(--amber)}
-  .file{display:flex;align-items:center;gap:9px;width:100%;max-width:1040px;margin:0 auto 14px;padding:11px 14px;border:1px solid var(--line);border-radius:13px;background:var(--card);box-shadow:0 6px 18px rgba(32,45,58,.04);font-size:13px}
-  .file .fi{width:30px;height:30px;border-radius:9px;background:var(--card-2);display:grid;place-items:center;color:var(--navy);font-size:15px;flex:none}
-  .file a{font-weight:600;color:var(--navy);text-decoration:none;overflow-wrap:anywhere}
+  .tools summary:hover{color:var(--text2)}
+  .tools .body{padding:8px 12px;border-top:.5px solid var(--line-soft);max-height:260px;overflow:auto}
+  .tool-row{font-family:var(--mono);font-size:11.5px;line-height:1.65;color:var(--text3);white-space:pre-wrap;word-break:break-all;padding:2px 0}
+  .tool-row.ok{color:var(--ok)} .tool-row.err{color:var(--err)} .tool-row.run{color:var(--warn)}
+  .tool-row.prog{color:var(--caption);font-style:italic}
+  .tool-row.prog.live::after{content:'';animation:blink 1s steps(2) infinite}
+  .roles{display:flex;flex-direction:column;gap:4px;margin:6px 0 2px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;background:rgba(0,0,0,.02)}
+  .role-row{font-size:11.5px;line-height:1.6;color:var(--text3);word-break:break-word}
+  .role-row.run{color:var(--caption)} .role-row.ok{color:var(--ok)} .role-row.err{color:var(--err)}
+
+  .sk-loaded{
+    font-size:10.5px;color:var(--text);background:rgba(238,212,159,.13);
+    border:.5px solid rgba(238,212,159,.3);border-radius:999px;padding:1px 8px;margin-left:2px;
+  }
+  .file{
+    max-width:var(--chat-w);margin:0 auto 20px;display:flex;align-items:center;gap:10px;
+    background:rgba(255,255,255,.04);border:.5px solid var(--line);border-radius:12px;padding:10px 13px;
+    font-size:13px;
+  }
+  .file a{color:var(--blue);text-decoration:none;font-weight:500}
   .file a:hover{text-decoration:underline}
-  .file small{color:var(--ink-4);margin-left:auto;flex:none}
 
-  /* 首屏空态 */
-  #welcome{flex:1;min-height:0;overflow-y:auto;padding:clamp(18px,3.2vh,34px) clamp(16px,4vw,40px) 12px}
-  .welcome-inner{width:100%;max-width:1040px;margin:0 auto}
-  .hero-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-  .eyebrow{font-size:10.5px;letter-spacing:.15em;color:var(--navy);font-weight:650}
-  .hero-badge{display:inline-flex;align-items:center;height:23px;padding:0 9px;border:1px solid rgba(169,133,77,.36);border-radius:999px;background:rgba(255,253,249,.65);color:#85662e;font-size:10.5px}
-  .hero h1{margin:0 0 11px;font-family:var(--serif);font-weight:600;font-size:clamp(30px,3.8vw,52px);line-height:1.16;letter-spacing:-.025em;color:var(--ink)}
-  .hero h1 em{font-style:normal;color:var(--gold)}
-  .hero-lead{max-width:760px;margin:0 0 14px;color:var(--ink-2);font-size:14px;line-height:1.85}
-  .hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:11px}
-  #continueCard{
-    display:none;align-items:center;gap:12px;max-width:100%;padding:8px 13px;border:1px solid rgba(169,133,77,.32);border-radius:14px;
-    background:rgba(255,253,249,.8);color:var(--ink);text-align:left;box-shadow:0 8px 24px rgba(32,45,58,.04);
+  /* ---------------- 空状态 ---------------- */
+  #welcome{flex:1;min-height:0;overflow-y:auto;display:flex;align-items:flex-start;justify-content:center;padding:28px 20px 12px}
+  /* margin:auto 上下留白：内容装得下就居中，装不下自动退化成顶部对齐（不会被裁掉顶） */
+  .hero{width:100%;max-width:700px;margin:auto 0}
+  .hero .mark{
+    width:44px;height:44px;border-radius:14px;display:grid;place-items:center;margin-bottom:18px;
+    background:linear-gradient(135deg,#383530,var(--layer));border:.5px solid var(--line);
+    font-size:19px;color:var(--text2);font-weight:600;
   }
-  #continueCard:hover{background:#fff;border-color:rgba(169,133,77,.55);transform:translateY(-1px)}
-  .cc-k{font-size:10px;letter-spacing:.08em;color:var(--gold);white-space:nowrap}
-  .cc-main{display:flex;flex-direction:column;gap:1px;min-width:0}
-  .cc-main b{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:330px}
-  .cc-main span{font-size:10.5px;color:var(--ink-4);white-space:nowrap}
-  .cc-go{font-size:11.5px;color:var(--navy);white-space:nowrap}
-
-  #readiness{width:100%;max-width:760px;border:1px solid var(--line-2);border-radius:15px;background:rgba(255,253,249,.68);padding:11px 14px;font-size:12px;line-height:1.7;color:var(--ink-2)}
-  .ready-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
-  .ready-head b{font-size:11px;letter-spacing:.08em;color:var(--ink-3);font-weight:650}
-  .ready-head .rs{font-size:10.5px;color:var(--ink-4)}
-  .ready-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  .ready-row{display:flex;align-items:flex-start;gap:8px;min-width:0;padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.45)}
-  .ready-row .ri{width:7px;height:7px;border-radius:50%;background:#bbb6ac;margin-top:6px;flex:none}
-  .ready-row.ok .ri{background:var(--green)} .ready-row.bad .ri{background:var(--red)} .ready-row.warn .ri{background:var(--amber)}
-  .ready-row b{display:block;font-size:11.5px;font-weight:650;color:var(--ink);line-height:1.45}
-  .ready-row small{display:block;color:var(--ink-4);font-size:10.5px;line-height:1.55;overflow-wrap:anywhere}
-  .ready-row a{color:var(--navy);font-weight:600;text-decoration:none}
-  .ready-row a:hover{text-decoration:underline}
-  .ready-guide{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);color:var(--ink-3);font-size:11.5px;line-height:1.8}
-  .ready-guide b{color:var(--ink-2)}
-
-  .task-label{display:flex;align-items:center;gap:12px;margin:20px 0 9px;color:var(--ink-4);font-size:10.5px;letter-spacing:.10em}
-  .task-label .line{height:1px;flex:1;background:var(--line)}
-  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+  .hero h1{margin:0 0 8px;font-size:22px;line-height:1.35;font-weight:600;letter-spacing:-.01em}
+  .hero p{margin:0 0 24px;font-size:13.5px;line-height:1.75;color:var(--text3);max-width:560px}
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}
   .qcard{
-    display:flex;align-items:flex-start;gap:11px;min-width:0;padding:13px;border:1px solid var(--line-2);border-radius:15px;
-    background:rgba(255,253,249,.70);color:var(--ink);text-align:left;box-shadow:0 4px 16px rgba(32,45,58,.02);
-    transition:transform .16s,border-color .16s,background .16s,box-shadow .16s;
+    display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:left;
+    padding:14px 14px 13px;border-radius:14px;border:.5px solid var(--line-soft);
+    background:rgba(255,255,255,.025);cursor:pointer;min-width:0;
+    transition:background .15s ease,border-color .15s ease,transform .15s ease;
   }
-  .qcard:hover{background:#fff;border-color:rgba(169,133,77,.42);transform:translateY(-2px);box-shadow:0 12px 30px rgba(32,45,58,.07)}
-  .qcard .qi{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--card-2);color:var(--navy)}
-  .qcard .qi svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-  .qcard .qt{display:flex;flex-direction:column;gap:3px;min-width:0}
-  .qcard b{font-size:12.5px;font-weight:650;line-height:1.45}
-  .qcard small{font-size:10.5px;line-height:1.55;color:var(--ink-4)}
-  .hero-foot{display:flex;align-items:center;gap:7px;margin:11px 0 0;font-size:10.5px;color:var(--ink-4)}
-  .hero-foot .dot{width:5px;height:5px;border-radius:50%;background:var(--gold)}
+  .qcard:hover{background:rgba(255,255,255,.06);border-color:var(--line);transform:translateY(-1px)}
+  .qcard svg{width:18px;height:18px;color:var(--text3);flex:none}
+  .qcard b{font-size:13px;font-weight:500;color:var(--text2);line-height:1.35}
+  .qcard span{font-size:11.5px;color:var(--caption);line-height:1.55;white-space:normal}
+  .hero .tip{margin:18px 0 0;font-size:11.5px;color:var(--caption)}
 
-  /* 输入坞 */
-  #composer{flex:none;padding:8px 20px 10px;background:linear-gradient(180deg,rgba(245,242,236,0),var(--paper) 40%);position:relative;z-index:10}
-  #composer .inner{width:100%;max-width:1040px;margin:0 auto}
-  #attaches{display:flex;flex-wrap:wrap;gap:7px;margin:0 2px 8px}
-  .att-item{display:inline-flex;align-items:center;gap:6px;max-width:260px;padding:5px 9px;border:1px solid var(--line);border-radius:999px;background:rgba(255,253,249,.85);font-size:11px;color:var(--ink-2)}
-  .att-item b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .att-item .x{cursor:pointer;color:var(--ink-4);padding:0 1px}
-  .att-item .x:hover{color:var(--red)}
-  #box{background:var(--card);border:1px solid #dcd8ce;border-radius:22px;padding:12px 14px 8px;box-shadow:0 18px 50px rgba(32,45,58,.11);transition:border-color .18s,box-shadow .18s}
-  #box:focus-within{border-color:#c3ad86;box-shadow:0 22px 58px rgba(32,45,58,.15)}
-  #input{display:block;width:100%;min-height:28px;max-height:200px;border:0;outline:0;background:transparent;resize:none;color:var(--ink);font-size:15px;line-height:1.75;padding:0 2px}
-  #input::placeholder{color:var(--ink-4)}
-  .bar{display:flex;align-items:center;gap:7px;margin-top:7px}
-  .round{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card-2);color:var(--ink-2);display:grid;place-items:center;flex:none}
-  .round:hover{background:#fff;border-color:#cfc7b7;color:var(--ink)}
-  .round svg{width:15px;height:15px}
-  .pill{height:34px;display:inline-flex;align-items:center;gap:6px;padding:0 11px;border:1px solid var(--line);border-radius:999px;background:var(--card-2);color:var(--ink-2);font-size:12px}
-  .pill:hover{background:#fff;border-color:#cfc7b7;color:var(--ink)}
-  .pill-ic{width:14px;height:14px}
-  .pill .mat-n{min-width:16px;height:16px;border-radius:8px;background:var(--gold);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:9.5px;padding:0 4px}
-  .bar-spacer{flex:1}
-  .kbd-hint{font-size:10.5px;color:var(--ink-4);white-space:nowrap}
-  #sendBtn{width:38px;height:38px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 8px 18px rgba(29,43,56,.20);transition:background .16s,transform .16s,opacity .16s}
-  #sendBtn:hover{background:#2c4052;transform:translateY(-1px)}
-  #sendBtn:disabled{opacity:.35;cursor:default;transform:none}
-  #sendBtn svg{width:17px;height:17px}
-  #hint{text-align:center;font-size:10.5px;color:var(--ink-4);margin-top:7px}
-  #cpr{text-align:center;font-size:9.5px;color:var(--ink-4);margin-top:2px}
-  #cpr a{color:inherit;text-decoration:none}
-
-  /* 历史抽屉内部 */
-  .side-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:0 4px 4px}
-  .sh-label{font-family:var(--serif);font-size:18px;font-weight:600;color:var(--ink);line-height:1.2}
-  .sh-sub{font-size:10.5px;color:var(--ink-4);margin-top:3px}
-  #sideClose{width:32px;height:32px;border:1px solid var(--line-2);border-radius:50%;background:transparent;color:var(--ink-3);font-size:17px;line-height:1}
-  #sideClose:hover{background:#fff;color:var(--ink)}
-  #newBtn{display:flex;align-items:center;justify-content:center;gap:7px;height:40px;margin:4px 0 2px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink-2);font-size:12.5px;font-weight:650;flex:none}
-  #newBtn:hover{border-color:rgba(169,133,77,.45);color:var(--ink);background:#fdfbf7}
-  #newBtn .plus{font-size:16px;font-weight:400;line-height:1;color:var(--navy)}
-  .side-search{display:flex;align-items:center;gap:7px;height:36px;padding:0 11px;border:1px solid var(--line-2);border-radius:10px;background:rgba(255,253,249,.65);flex:none;margin:2px 0 6px}
-  .side-search svg{width:14px;height:14px;fill:none;stroke:var(--ink-4);stroke-width:1.7;flex:none}
-  .side-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font-size:12px}
-  #sessList{flex:1;min-height:0;overflow-y:auto;padding:2px 0 8px}
-  .sgroup{margin:12px 4px 5px;font-size:10px;letter-spacing:.10em;color:var(--ink-4)}
-  .sess{display:flex;align-items:center;gap:9px;width:100%;padding:9px 9px;border-radius:11px;cursor:pointer;color:var(--ink-2);min-width:0}
-  .sess:hover{background:rgba(47,88,120,.06);color:var(--ink)}
-  .sess.on{background:#f0eadf;color:var(--ink);box-shadow:inset 2px 0 0 var(--gold)}
-  .s-avatar{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--card-2);color:var(--navy);font-family:var(--serif);font-size:12px}
-  .s-body{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-  .s-title{font-size:12px;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit}
-  .s-meta{font-size:10px;color:var(--ink-4)}
-  .s-tag{flex:none;padding:2px 6px;border-radius:999px;background:var(--card-2);color:var(--ink-4);font-size:9.5px}
-  .sess-empty{padding:22px 8px;text-align:center;color:var(--ink-4);font-size:11.5px;line-height:1.9}
-  .side-foot{display:flex;gap:8px;padding-top:10px;border-top:1px solid var(--line-2);flex:none}
-  .foot-link{flex:1;display:inline-flex;align-items:center;justify-content:center;height:34px;border:1px solid var(--line-2);border-radius:10px;color:var(--ink-3);font-size:11px;text-decoration:none}
-  .foot-link:hover{background:#fff;border-color:var(--line);color:var(--ink)}
-
-  /* 素材面板 */
-  #matMask{position:fixed;inset:0;z-index:80;background:rgba(17,28,38,.38);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
-  #matMask.on{opacity:1;visibility:visible}
-  #matPanel{
-    position:fixed;z-index:90;right:24px;bottom:98px;width:min(470px,calc(100vw - 32px));max-height:min(640px,calc(100vh - 140px));
-    display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);
-    opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .18s,visibility .18s,transform .18s;overflow:hidden;
+  /* ---------------- 输入区 ---------------- */
+  #composer{flex:none;padding:10px 20px 12px;background:var(--bg)}
+  /* 输入条比正文列各宽 16px（760→792 的原有比例），拖宽时两者一起走，视觉上还是同一条列 */
+  #composer .inner{max-width:calc(var(--chat-w) + 32px);margin:0 auto}
+  #attaches{display:flex;flex-wrap:wrap;gap:6px;padding:2px 2px 6px}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text3);
+    background:rgba(255,255,255,.08);border-radius:8px;padding:4px 9px;max-width:100%;
   }
-  #matPanel.show{opacity:1;visibility:visible;transform:none}
-  .sk-head{display:flex;align-items:flex-start;gap:10px;padding:16px 16px 10px;border-bottom:1px solid var(--line-2)}
-  .sk-head b{font-family:var(--serif);font-size:17px;color:var(--ink);line-height:1.2}
-  .sk-head span{flex:1;font-size:10.5px;line-height:1.7;color:var(--ink-4);padding-top:2px}
-  .sk-x{flex:none;width:30px;height:30px;border:0;border-radius:50%;background:var(--card-2);color:var(--ink-3);font-size:13px}
-  .sk-x:hover{background:#f0eadf;color:var(--ink)}
-  .mt-body{padding:13px 16px 10px;overflow:auto;min-height:0}
-  .mt-drop{display:flex;flex-direction:column;gap:4px;padding:16px 12px;border:1px dashed #cfc7b7;border-radius:13px;background:var(--card-2);color:var(--ink-3);font-size:11.5px;text-align:center;cursor:pointer}
-  .mt-drop:hover,.mt-drop.on{border-color:var(--gold);background:#f1eadc}
-  .mt-drop b{font-size:12px;color:var(--ink-2);font-weight:600}
-  .mt-drop span{font-size:10.5px;color:var(--ink-4)}
-  .mt-ta{display:block;width:100%;min-height:76px;margin-top:10px;padding:10px 11px;border:1px solid var(--line-2);border-radius:11px;background:var(--card-2);resize:vertical;outline:0;font-size:12px;line-height:1.7;color:var(--ink)}
-  .mt-ta:focus{border-color:#cbb68e}
-  .mt-row{display:flex;justify-content:flex-end;margin:8px 0 2px}
-  .sk-btn{height:32px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink-2);font-size:11.5px}
-  .sk-btn:hover{background:var(--card-2)}
-  .sk-btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
-  .sk-btn.pri:hover{background:#2c4052}
-  .mt-list{display:flex;flex-direction:column;gap:5px;margin-top:9px}
-  .mt-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line-2);border-radius:10px;background:rgba(255,255,255,.45);font-size:11.5px}
-  .mt-item .ico{color:var(--navy);flex:none}
-  .mt-item b{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ink-2)}
-  .mt-item .sz{color:var(--ink-4);font-size:10px;flex:none}
-  .mt-item .x{color:var(--ink-4);cursor:pointer;padding:0 2px;flex:none}
-  .mt-item .x:hover{color:var(--red)}
-  .mt-empty{padding:16px 4px;text-align:center;font-size:11px;line-height:1.8;color:var(--ink-4)}
-  .sk-foot{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--line-2);background:rgba(248,245,239,.6)}
-  .sk-foot .n{flex:1;font-size:10.5px;color:var(--ink-4)}
+  .chip b{font-weight:500;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+  .chip .x{color:var(--caption);cursor:pointer;padding:0 1px}
+  .chip .x:hover{color:var(--err)}
 
-  .toast{position:fixed;left:50%;bottom:128px;z-index:120;transform:translate(-50%,10px);opacity:0;pointer-events:none;padding:9px 14px;border-radius:999px;background:rgba(29,43,56,.94);color:#fff;font-size:12px;box-shadow:0 16px 40px rgba(20,30,40,.25);transition:.2s;max-width:min(520px,calc(100vw - 32px))}
-  .toast.show{opacity:1;transform:translate(-50%,0)}
+  /* ---------------- 素材（用户亲手递的材料） ---------------- */
+  .pill .mat-n[hidden]{display:none}
+  .pill .mat-n{
+    display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;
+    border-radius:8px;background:rgba(238,212,159,.92);color:var(--text3);
+    font-size:10px;font-weight:600;line-height:1;
+  }
+  .mt-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 6px}
+  .mt-drop{
+    border:1.5px dashed rgba(31,37,45,.2);border-radius:12px;padding:16px 12px;
+    text-align:center;cursor:pointer;transition:border-color .12s ease,background .12s ease;
+  }
+  .mt-drop.on{border-color:rgba(238,212,159,.85);background:rgba(238,212,159,.08)}
+  .mt-drop b{display:block;font-size:12.5px;color:var(--text2);font-weight:500}
+  .mt-drop span{display:block;margin-top:4px;font-size:11px;color:var(--caption);line-height:1.6}
+  .mt-ta{
+    width:100%;box-sizing:border-box;min-height:58px;max-height:132px;margin-top:9px;
+    resize:vertical;border-radius:10px;padding:8px 10px;
+    font:12.5px/1.7 var(--font);background:rgba(0,0,0,.28);
+    border:.5px solid var(--line);color:var(--text);outline:none;
+  }
+  .mt-ta:focus{border-color:rgba(31,37,45,.32)}
+  .mt-row{display:flex;gap:8px;justify-content:flex-end;margin-top:7px}
+  .mt-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+  .mt-item{
+    display:flex;align-items:center;gap:8px;min-width:0;
+    background:rgba(255,255,255,.05);border-radius:9px;padding:7px 9px;font-size:12px;
+  }
+  .mt-item .ico{flex:none;color:var(--text3)}
+  .mt-item b{font-weight:500;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mt-item .sz{flex:none;font-size:10.5px;color:var(--caption)}
+  .mt-item .x{margin-left:auto;flex:none;cursor:pointer;color:var(--caption);padding:0 2px}
+  .mt-item .x:hover{color:var(--err)}
+  .mt-empty{font-size:11.5px;color:var(--caption);line-height:1.75;padding:9px 2px 2px}
 
+  #box{
+    display:flex;flex-direction:column;gap:4px;background:var(--layer2);
+    border-radius:var(--r-panel);padding:9px 10px 8px 14px;
+    box-shadow:0 0 0 .5px var(--line),0 8px 28px rgba(0,0,0,.28);
+    transition:box-shadow .15s ease;
+  }
+  #box:focus-within{box-shadow:0 0 0 .5px rgba(255,255,255,.22),0 8px 28px rgba(0,0,0,.34)}
+  #input{
+    width:100%;border:0;outline:none;background:transparent;color:var(--text);
+    font:15px/24px var(--font);resize:none;min-height:30px;max-height:200px;
+    padding:5px 4px 2px 0;caret-color:var(--blue);
+  }
+  #input::placeholder{color:var(--caption);opacity:1}
+  .bar{display:flex;align-items:center;gap:7px;min-width:0}
+  .round{
+    width:32px;height:32px;flex:none;border:0;border-radius:50%;background:rgba(255,255,255,.08);
+    color:var(--text2);font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center;
+    transition:background .12s ease;
+  }
+  .round:hover{background:rgba(255,255,255,.15)}
+  .pill{
+    height:32px;flex:0 1 auto;min-width:0;padding:0 12px;border-radius:999px;
+    border:.5px solid var(--line);background:transparent;color:var(--text3);
+    font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+    max-width:52%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+    transition:background .12s ease,border-color .12s ease,color .12s ease;
+  }
+  .pill:hover{background:rgba(255,255,255,.06);border-color:rgba(31,37,45,.22);color:var(--text)}
+  .bar-spacer{flex:1;min-width:4px}
+  .kbd-hint{font-size:10.5px;color:var(--caption);white-space:nowrap;margin-right:2px}
+  #sendBtn{
+    width:36px;height:36px;flex:none;border:0;border-radius:50%;background:var(--text);color:var(--text3);
+    cursor:pointer;display:grid;place-items:center;transition:opacity .12s ease,transform .12s ease;
+  }
+  #sendBtn:hover{opacity:.9}
+  #sendBtn:active{transform:scale(.96)}
+  #sendBtn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+  #sendBtn svg{width:18px;height:18px}
+  #hint{font-size:10.5px;color:var(--caption);text-align:center;margin-top:8px}
+
+  /* ---------------- 浮层（技能选择 / 导入说明） ----------------
+     桌面：贴在技能按钮上方的浮窗；手机：从底部上来的抽屉（手指够得着、
+     一屏能选完、有把手和关闭）。两种都用同一套「半透明 + 模糊」材质。 */
+  .mask{
+    position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);
+    opacity:0;pointer-events:none;transition:opacity .18s ease;
+  }
+  .mask.on{opacity:1;pointer-events:auto}
+  .sheet{
+    position:fixed;z-index:65;display:none;flex-direction:column;overflow:hidden;
+    background:rgba(39,38,36,.98);backdrop-filter:blur(40px) saturate(150%);
+    -webkit-backdrop-filter:blur(40px) saturate(150%);
+    border:.5px solid rgba(31,37,45,.16);box-shadow:0 16px 52px rgba(0,0,0,.55);
+    width:min(440px,calc(100vw - 24px));max-height:min(60vh,470px);
+    border-radius:16px;padding:4px;
+  }
+  .sheet.show{display:flex}
+  /* 导入说明是「读一遍」的弹窗，桌面上居中；手机上仍是底部抽屉 */
+  #helpSheet{
+    left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(560px,calc(100vw - 32px));max-height:min(80vh,640px);border-radius:18px;
+  }
+  .sheet-grip{display:none}
+  .sk-head{
+    flex:none;display:flex;align-items:center;gap:8px;padding:9px 12px 7px;
+    font-size:12px;color:var(--text3);
+  }
+  .sk-head b{font-size:13px;font-weight:600;color:var(--text);flex:1}
+  .sk-x{
+    width:26px;height:26px;flex:none;border:0;border-radius:8px;background:transparent;
+    color:var(--caption);font-size:15px;line-height:1;cursor:pointer;
+  }
+  .sk-x:hover{background:rgba(255,255,255,.08);color:var(--text)}
+  .sk-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 6px 4px}
+  .sk-row{
+    display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;
+    padding:11px 10px;border:0;border-radius:11px;background:transparent;
+    color:inherit;cursor:pointer;min-height:52px;
+  }
+  .sk-row:hover{background:rgba(255,255,255,.07)}
+  .sk-row.on{background:rgba(238,212,159,.14)}
+  .sk-row .ico{
+    width:22px;flex:none;text-align:center;font-size:13px;line-height:20px;color:var(--text3);
+  }
+  .sk-row.on .ico{color:var(--blue)}
+  .sk-txt{flex:1;min-width:0;display:block}
+  .sk-txt b{display:block;font-size:13.5px;font-weight:500;color:var(--text);line-height:1.35}
+  .sk-txt em{
+    display:block;font-style:normal;margin-top:3px;font-size:11.5px;line-height:1.6;
+    color:var(--text3);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  }
+  .sk-txt i{
+    display:inline-block;font-style:normal;font-family:var(--mono);font-size:10px;
+    color:var(--blue);margin-top:4px;padding:1px 6px;border-radius:5px;background:rgba(238,212,159,.1);
+  }
+  .sk-radio{
+    width:18px;height:18px;flex:none;margin-top:1px;border-radius:50%;
+    border:1.5px solid rgba(31,37,45,.24);position:relative;
+  }
+  .sk-row.on .sk-radio{border-color:var(--blue);background:var(--blue)}
+  .sk-row.on .sk-radio:after{
+    content:'';position:absolute;left:5px;top:4px;width:4px;height:8px;
+    border:1.5px solid #151517;border-top:0;border-left:0;transform:rotate(42deg);
+  }
+  .sk-foot{
+    flex:none;display:flex;align-items:center;gap:8px;
+    border-top:.5px solid var(--line-soft);margin-top:2px;padding:8px 10px 6px;
+  }
+  .sk-foot .n{font-size:11px;color:var(--caption);flex:1}
+  .sk-btn{
+    height:34px;padding:0 13px;border-radius:9px;border:.5px solid var(--line);
+    background:transparent;color:var(--text2);font-size:12.5px;cursor:pointer;white-space:nowrap;
+    display:inline-flex;align-items:center;justify-content:center;text-decoration:none;line-height:1;
+  }
+  .sk-btn:hover{background:rgba(255,255,255,.08);color:var(--text)}
+  .sk-btn.pri{background:var(--text);color:var(--text3);border-color:transparent;font-weight:500}
+  .sk-btn.pri:hover{opacity:.9;color:var(--text3)}
+
+  /* 导入说明：手机上要能滚着读完，所以正文单独一列 */
+  .help-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 12px 10px}
+  .help-lead{margin:0 0 12px;font-size:12.5px;line-height:1.75;color:var(--text3)}
+  .help-item{padding:11px 0;border-top:.5px solid var(--line-soft)}
+  .help-item:first-of-type{border-top:0}
+  .help-item b{display:block;font-size:13px;font-weight:500;color:var(--text);margin-bottom:4px}
+  .help-item p{margin:0;font-size:12px;line-height:1.7;color:var(--text3)}
+  .help-item .row{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+  .help-input{
+    flex:1;min-width:0;height:34px;border-radius:9px;padding:0 10px;font-size:12.5px;
+    background:rgba(0,0,0,.32);border:.5px solid var(--line);color:var(--text);outline:none;
+  }
+  .help-input:focus{border-color:rgba(31,37,45,.3)}
+  .help-note{margin:12px 0 0;padding-top:10px;border-top:.5px solid var(--line-soft);
+    font-size:11.5px;line-height:1.8;color:var(--caption)}
+  .help-st{font-size:11.5px;line-height:1.7;color:var(--blue);min-height:0;margin-top:6px;word-break:break-word}
+
+  #mask{display:none}
+
+  /* ---------------- 断点：桌面 → 平板 → 手机 ---------------- */
+  @media (max-width:1100px){
+    #msgs{padding:20px 16px 6px}
+    #composer{padding:8px 16px 10px}
+  }
   @media (max-width:900px){
-    #top{padding:9px 14px;gap:9px}
-    .chips,.session-slot{display:none}
-    .agent-sub{display:none}
-    .welcome-inner{max-width:760px}
-    .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .ready-grid{grid-template-columns:1fr}
-    #composer{padding:8px 14px 10px}
-  }
-  @media (max-width:620px){
-    #top{padding:8px 10px;min-height:52px;gap:7px}
-    #menuBtn{padding:0 8px}
-    #menuBtn .mb-label{display:none}
-    html.embed .agent-id{display:none}
-    .agent-name{font-size:16px}
-    .agent-mark{width:31px;height:31px;font-size:15px}
-    .new-btn{height:33px;padding:0 11px;font-size:11px}
-    #welcome{padding:18px 13px 10px}
-    .hero h1{font-size:31px;line-height:1.2}
-    .hero h1 em{display:block}
-    .hero-lead{font-size:12.5px;margin-bottom:16px}
-    #readiness{padding:11px 12px}
-    .cards{grid-template-columns:1fr;gap:8px}
-    .qcard{padding:12px}
-    #msgs{padding:16px 12px 4px}
-    .msg{margin-bottom:18px;gap:8px}
-    .msg .avatar{width:28px;height:28px;font-size:13px}
-    .msg .msg-col{max-width:calc(100% - 36px)}
-    .msg .bubble{font-size:14px}
-    .msg.user .bubble{max-width:92%}
-    .msg.ai .bubble{padding:12px 14px}
-    .roles,.tools,.file{max-width:100%}
-    #composer{padding:7px 9px calc(9px + env(safe-area-inset-bottom))}
-    #box{padding:10px 11px 7px;border-radius:18px}
-    #input{font-size:14px}
-    .kbd-hint{display:none}
+    #side{
+      position:fixed;left:0;top:0;bottom:0;z-index:80;width:282px;flex-basis:282px;
+      transform:translateX(-100%);transition:transform .22s cubic-bezier(.4,0,.2,1);
+      box-shadow:0 0 48px rgba(0,0,0,.55);
+    }
+    #side.on{transform:none}
+    #sideSplit{display:none}
+    #sideClose{display:grid;place-items:center}
+    #mask{
+      display:block;position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);
+      opacity:0;pointer-events:none;transition:opacity .22s ease;
+    }
+    #mask.on{opacity:1;pointer-events:auto}
+    #menuBtn{display:grid}
+    #top{height:50px;padding:0 12px;gap:8px}
+    #msgs{padding:16px 14px 4px}
+    .msg{margin-bottom:24px}
+    .msg.user .bubble{max-width:88%}
+    #composer{padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+    #box{border-radius:22px;padding:8px 9px 7px 13px}
+    /* 输入框字号必须 ≥16px：iOS 会在 <16px 时自动放大整页，看起来就是「页面在飘」 */
+    #input{font-size:16px;line-height:24px;padding:4px 4px 2px 0}
+    /* 浮层在手机上改成底部抽屉：全宽、圆角在上、带把手，拇指够得着 */
+    .sheet{
+      left:0;right:0;bottom:0;width:auto;max-height:82vh;border-radius:20px 20px 0 0;
+      border-bottom:0;padding-bottom:calc(6px + env(safe-area-inset-bottom));
+    }
+    #helpSheet{
+      left:0;right:0;top:auto;bottom:0;transform:none;width:auto;
+      max-height:86vh;border-radius:20px 20px 0 0;
+    }
+    .sheet-grip{display:block;flex:none;width:38px;height:4px;border-radius:2px;
+      background:rgba(255,255,255,.22);margin:9px auto 3px}
+    .sk-row{padding:12px 10px;min-height:56px}
+    .sk-foot{padding:8px 12px 10px}
     #hint{display:none}
-    #matPanel{right:8px;left:8px;bottom:8px;width:auto;max-height:82vh}
-    .cc-main b{max-width:180px}
+    .kbd-hint{display:none}
+    #welcome{padding:22px 16px 10px}
+    .hero{margin:auto 0}
+    .hero h1{font-size:19px}
+    .hero p{font-size:13px;margin-bottom:18px}
+    .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:16px}
+    .qcard{padding:12px}
   }
-  @media (min-width:1101px){
-    .hero h1{font-size:54px}
+  @media (max-width:560px){
+    .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .qcard{padding:11px;gap:6px}
+    .hero .mark{width:38px;height:38px;border-radius:12px;font-size:17px;margin-bottom:14px}
+    .hero h1{font-size:18px}
+    .title{font-size:13.5px}
+    .sub{font-size:10.5px}
+    #sendBtn{width:34px;height:34px}
+    .pill{max-width:58%}
+    .bubble{font-size:14.5px}
+    .bubble .md-h1{font-size:18px}
+    .bubble .md-h2{font-size:16px}
+  }
+  @media (max-width:340px){
+    .cards{grid-template-columns:minmax(0,1fr)}
+  }
+  @media (hover:none){
+    .qcard:hover{transform:none}
   }
   @media (prefers-reduced-motion:reduce){
-    *{scroll-behavior:auto !important; transition:none !important; animation:none !important}
+    *{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
   }
 </style>
+<link rel="stylesheet" href="static/cosmos-agent.css?v=20261215b">
+<link rel="stylesheet" href="static/ui-v2/agent-light.css?v=20261219e">
+<link rel="stylesheet" href="static/ui-v2/agent-embed.css?v=20261219a">
+<link rel="stylesheet" href="static/ui-v2/agent-premium.css?v=20261219e">
+<link rel="stylesheet" href="static/ui-v2/a11y.css?v=20261219d">
 </head>
 <body>
 
-<aside id="side" aria-label="对话记录">
+<aside id="side">
   <div class="side-head">
-    <div>
-      <div class="sh-label">对话记录</div>
-      <div class="sh-sub">最近 60 条 · 点一条继续</div>
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12.3" fill="none" stroke="rgba(37,44,52,.28)" stroke-width=".75"/><ellipse cx="16" cy="16" rx="12.3" ry="4.5" transform="rotate(-28 16 16)" fill="none" stroke="rgba(37,44,52,.20)" stroke-width=".65"/><circle cx="16" cy="16" r="5.2" fill="rgba(181,149,95,.15)"/><circle cx="16" cy="16" r="2.25" fill="#B5955F"/><circle cx="26.8" cy="9.8" r=".9" fill="#C4A46E"/></svg></div>
+      <div>
+        <div class="bname">知识中枢</div>
+        <div class="bsub">智能写作</div>
+      </div>
     </div>
-    <button id="sideClose" type="button" aria-label="关闭对话记录">×</button>
+    <button id="sideClose" aria-label="收起侧栏">×</button>
   </div>
-  <button id="newBtn" type="button"><span class="plus">＋</span><span>新对话</span></button>
-  <label class="side-search" aria-label="搜索对话">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
-    <input id="sessSearch" type="text" placeholder="搜索对话…" autocomplete="off">
-  </label>
+  <button id="newBtn"><span class="plus">＋</span><span class="lbl">新对话</span></button>
+  <div class="side-label">最近对话</div>
   <div id="sessList"></div>
   <div class="side-foot">
-    <a class="foot-link" href="/?page=settings#agent_model" target="_top">系统设置</a>
-    <a class="foot-link" href="/?page=dash" target="_top">回知识中枢</a>
+    <a class="foot-link" href="/?page=settings"><span class="fi">⚙</span><span class="fl-t">系统设置</span></a>
+    <a class="foot-link" href="/?page=dash"><span class="fi">←</span><span class="fl-t">回知识中枢</span></a>
   </div>
 </aside>
+<div id="sideSplit" role="separator" aria-orientation="vertical" aria-label="拖动调整侧栏宽度，双击复位" title="拖动调整宽度 · 双击复位"></div>
 <div id="mask"></div>
 
 <div id="main">
   <header id="top">
-    <button id="menuBtn" type="button" aria-label="打开对话记录" aria-expanded="false" title="对话记录">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/><path d="M12 7.5v5l3 1.8"/></svg>
-      <span class="mb-label">记录</span>
-    </button>
-    <div class="agent-id">
-      <span class="agent-mark" aria-hidden="true">知</span>
-      <span class="agent-text">
-        <span class="agent-name">智能体</span>
-        <span class="agent-sub">知识中枢 · 智能写作 · 对话</span>
-      </span>
+    <button id="menuBtn" aria-label="打开侧栏">☰</button>
+    <button type="button" id="topNewBtn" class="primary" aria-label="新对话">＋ 新对话</button>
+    <div class="titles">
+      <div class="title" id="topTitle">新对话</div>
+      <div class="sub" id="topSub">知识中枢 · 智能写作</div>
     </div>
-    <div class="session-slot" title="当前对话">
-      <span class="s-dot" aria-hidden="true"></span>
-      <span id="topTitle">新对话</span>
-      <span id="topSub"></span>
-    </div>
-    <div class="top-spacer"></div>
-    <div class="chips" aria-label="运行状态">
-      <span class="chip" id="chipModel">模型检查中</span>
-      <span class="chip" id="chipKb">知识库检查中</span>
-    </div>
-    <button id="topNewBtn" class="new-btn" type="button">＋ 新对话</button>
+    <div class="spacer"></div>
+    <a class="top-link" href="/?page=dash">回知识中枢</a>
   </header>
 
   <div id="chatArea">
-    <div id="msgs" aria-live="polite" aria-label="对话内容"></div>
+  <div id="msgs" aria-live="polite"></div>
 
-    <section id="welcome" aria-label="开始新对话">
-      <div class="welcome-inner">
-        <div class="hero">
-          <div class="hero-top">
-            <span class="eyebrow">AGENT WORKSPACE · 知识中枢</span>
-            <span class="hero-badge">新的智能体</span>
-          </div>
-          <h1>把事说清楚，<em>剩下的它来办。</em></h1>
-          <p class="hero-lead">查知识、读文件、写材料、出成稿，都在这个窗口完成；它会自己判断任务类型。</p>
-          <div class="hero-actions">
-            <button type="button" id="continueCard">
-              <span class="cc-k">继续上次</span>
-              <span class="cc-main"><b id="ccTitle"></b><span id="ccMeta"></span></span>
-              <span class="cc-go">接着聊 →</span>
-            </button>
-          </div>
-          <div id="readiness">正在检查模型、知识库与入库状态…</div>
-        </div>
-
-        <div class="task-label"><span>可以直接开始</span><span class="line"></span></div>
-        <div class="cards">
-          <button class="qcard" type="button" data-p="帮我写一份《XXX管理制度》，先给我大纲">
-            <span class="qi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5"/><path d="M10 12h7M10 16h7"/></svg></span>
-            <span class="qt"><b>写一份正式材料</b><small>从大纲到成稿，带骨架和口径</small></span>
-          </button>
-          <button class="qcard" type="button" data-p="帮我改一下这份稿子，改得更正式一些：">
-            <span class="qi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.5-1L20 7.5 16.5 4 5 15.5 4 20z"/><path d="M14.5 6l3.5 3.5"/></svg></span>
-            <span class="qt"><b>改稿 / 润色</b><small>保原意，换表达，更稳更正式</small></span>
-          </button>
-          <button class="qcard" type="button" data-p="读一下这份文档，总结成要点：">
-            <span class="qi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-2-5-2-8-1v14c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1z"/><path d="M12 6v14"/></svg></span>
-            <span class="qt"><b>读文件、提要点</b><small>长文压缩，关键处标出原文</small></span>
-          </button>
-          <button class="qcard" type="button" data-p="帮我查一下知识库里关于这个主题的资料，并给出依据：">
-            <span class="qi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>
-            <span class="qt"><b>查知识库</b><small>给依据、能溯源，不编答案</small></span>
-          </button>
-          <button class="qcard" type="button" data-p="把这个内容做个汇报 PPT：">
-            <span class="qi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
-            <span class="qt"><b>做汇报 PPT</b><small>结构先行，可编辑、能改写</small></span>
-          </button>
-          <button class="qcard" type="button" data-p="把这份资料整理成规范格式，存进知识库：">
-            <span class="qi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8"/><path d="M10 12h4"/></svg></span>
-            <span class="qt"><b>整理成规范</b><small>套模板、守口径，再归档</small></span>
-          </button>
-        </div>
-        <div class="hero-foot"><span class="dot" aria-hidden="true"></span>示例只填入输入框，不会自动发送；有现成文件直接拖到输入框。</div>
+  <div id="welcome">
+    <div class="hero">
+      <div class="mark">知</div>
+      <div class="hero-kicker"><span class="hero-num">00</span> WORKSPACE</div>
+      <h1>想让它干什么，<em>直接说</em></h1>
+      <p class="hero-lead">资料、技能与写作都在这一处；说清要办的事，直接开始。</p>
+      <button type="button" id="continueCard" class="continue-card" style="display:none">
+        <span class="cc-k">继续上次</span>
+        <span class="cc-main"><b id="ccTitle"></b><span id="ccMeta"></span></span>
+        <span class="cc-go">接着写 →</span>
+      </button>
+      <div id="readiness" style="display:none;max-width:760px;margin:0 auto 16px;padding:12px 14px;border:1px solid rgba(31,37,45,.12);border-radius:14px;background:rgba(255,255,255,.035);font-size:12.5px;line-height:1.9;text-align:left;color:var(--text2)">正在检查模型与知识库状态…</div>
+      <div class="cards">
+        <button class="qcard" data-p="帮我写一份《XXX管理制度》，先给我大纲">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5"/><path d="M10 12h7M10 16h7"/></svg>
+          <b>写制度 / 规范</b><span>从大纲到正式稿，带骨架和口径</span>
+        </button>
+        <button class="qcard" data-p="帮我改一下这份稿子，改得更正式一些：">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.5-1L20 7.5 16.5 4 5 15.5 4 20z"/><path d="M14.5 6l3.5 3.5"/></svg>
+          <b>改我的稿子</b><span>更正式、更稳，不动原意</span>
+        </button>
+        <button class="qcard" data-p="把这个内容做个汇报 PPT：">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+          <b>做汇报 PPT</b><span>从提纲到成稿，能用能改</span>
+        </button>
+        <button class="qcard" data-p="读一下这份文档，总结成要点：">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-2-5-2-8-1v14c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1z"/><path d="M12 6v14"/></svg>
+          <b>读文档 / 抽要点</b><span>长文压缩，关键处标出处</span>
+        </button>
+        <button class="qcard" data-p="把这份资料存到知识库：">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8"/><path d="M10 12h4"/></svg>
+          <b>存资料进知识库</b><span>归档、去重，以后搜得到</span>
+        </button>
+        <button class="qcard" data-p="用《21世纪资本论》的分析框架，帮我写一份报告：">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.8L18 9.5l-4.2 1.7L12 16l-1.8-4.8L6 9.5l4.2-1.7z"/><path d="M18 15l.9 2.4L21 18l-2.1.8L18 21l-.9-2.2L15 18l2.1-.6z"/></svg>
+          <b>按书的框架写</b><span>套用某本书 / 某个方法论</span>
+        </button>
       </div>
-    </section>
+      <p class="tip">说话就行，不用记命令；有现成文件就点左下角 ＋ 传上来。</p>
+    </div>
+  </div>
+    <div class="chat-gut" id="chatGutL" title="拖宽 / 收窄正文 · 双击还原"></div>
+    <div class="chat-gut" id="chatGutR" title="拖宽 / 收窄正文 · 双击还原"></div>
   </div>
 
   <div id="composer">
     <div class="inner">
       <div id="attaches"></div>
       <div id="box">
-        <textarea id="input" rows="1" placeholder="说说要办的事，比如：读这份材料，给我一版初稿"
+        <textarea id="input" rows="1" placeholder="说说要办的事，比如：读这份材料，出个初稿"
           aria-label="输入要办的事" autocomplete="off" autocapitalize="sentences"
           autocorrect="on" spellcheck="false" enterkeyhint="send" inputmode="text"></textarea>
         <div class="bar">
-          <button class="round" id="fileBtn" type="button" title="上传图片或文档" aria-label="上传附件">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          </button>
-          <button class="pill" id="matBtn" type="button" title="素材：把文件或文字递给它，这个对话里一直带着、优先引用">
-            <span><svg class="pill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-8.4 8.4a4.2 4.2 0 0 1-6-6L14.8 4.6a2.8 2.8 0 0 1 4 4L9.6 17.6a1.4 1.4 0 0 1-2-2l8.5-8.5"/></svg> 素材</span>
-            <b class="mat-n" id="matCnt" hidden>0</b>
-          </button>
+          <button class="round" id="fileBtn" title="上传图片或文档" aria-label="上传附件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button class="pill" id="matBtn" title="素材：把文件或文字递给它，这个对话里一直带着、优先引用"><span><svg class="pill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-8.4 8.4a4.2 4.2 0 0 1-6-6L14.8 4.6a2.8 2.8 0 0 1 4 4L9.6 17.6a1.4 1.4 0 0 1-2-2l8.5-8.5"/></svg> 素材</span><b class="mat-n" id="matCnt" hidden>0</b></button>
           <span class="bar-spacer"></span>
           <span class="kbd-hint">Enter 发送</span>
-          <button id="sendBtn" type="button" aria-label="发送" title="发送">
+          <button id="sendBtn" aria-label="发送" title="发送">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
           </button>
         </div>
       </div>
+      <div id="modelBar" class="model-bar">
+        <label class="model-lab" for="modelSelect">模型</label>
+        <select id="modelSelect" class="model-select" aria-label="选择模型"
+          title="默认继承系统设置；对话会记住到当前会话，写作仅本次使用" disabled>
+          <option value="">默认（继承系统设置）</option>
+        </select>
+        <span class="model-scope" id="modelScope" hidden>对话记住 · 写作仅本次</span>
+        <a class="model-manage" href="/?page=settings#agent_model" target="_top"
+          title="在系统设置里添加或切换模型">管理模型</a>
+      </div>
       <div id="hint">Shift + Enter 换行 · 生成的文件会出现在对话里，点一下就能下载</div>
-      <div id="cpr"><a id="kbCopyright" href="https://gitee.com/pcmsc/knowledge" target="_blank" rel="noopener" title="打开开源仓库（Gitee）"></a></div>
+      <div id="cpr" style="text-align:center;font-size:10px;color:var(--text3);margin-top:2px"><a id="kbCopyright" href="https://gitee.com/pcmsc/knowledge" target="_blank" rel="noopener" title="打开开源仓库（Gitee）" style="color:inherit;text-decoration:none;pointer-events:auto"></a></div>
+<script>(function(){try{fetch('api/about').then(function(r){return r.json()}).then(function(j){var e=document.getElementById("kbCopyright");if(e&&j&&j.copyright_line)e.textContent=j.copyright_line}).catch(function(){})}catch(e){}})();</script>
     </div>
   </div>
 </div>
 
-<div id="matMask"></div>
-<section id="matPanel" role="dialog" aria-modal="true" aria-label="素材">
-  <div class="sk-head"><b>素材</b><span>这个对话里每轮都带着，优先于知识库引用</span><button class="sk-x" type="button" data-close="mat" aria-label="关闭">✕</button></div>
+<div id="matMask" class="mask"></div>
+<section id="matPanel" class="sheet" role="dialog" aria-modal="true" aria-label="素材">
+  <div class="sheet-grip"></div>
+  <div class="sk-head"><b>素材</b><span style="font-size:11px;color:var(--caption)">这个对话里每轮都带着，优先于知识库引用</span><button class="sk-x" data-close="mat" aria-label="关闭">✕</button></div>
   <div class="mt-body">
     <div class="mt-drop" id="mtDrop"><b>⇪ 拖文件到这里，或点一下选</b><span>docx · pdf · pptx · xlsx · txt · md · csv，单份 20MB</span></div>
     <textarea class="mt-ta" id="mtText" placeholder="也可以把文字贴进来：会议记录、上级通知、初稿、表格数据…"></textarea>
-    <div class="mt-row"><button class="sk-btn" id="mtAddText" type="button">＋ 添加这段文字</button></div>
+    <div class="mt-row"><button class="sk-btn" id="mtAddText">＋ 添加这段文字</button></div>
     <div class="mt-list" id="mtList"></div>
     <div class="mt-empty" id="mtEmpty">还没有素材。加进来的资料只在这个对话里用，不进知识库文档库。</div>
   </div>
-  <div class="sk-foot"><span class="n" id="mtCount"></span><button class="sk-btn pri" type="button" data-close="mat">完成</button></div>
+  <div class="sk-foot"><span class="n" id="mtCount"></span><button class="sk-btn pri" data-close="mat">完成</button></div>
 </section>
 <input type="file" id="matFile" multiple accept=".docx,.pdf,.pptx,.xlsx,.txt,.md,.markdown,.csv" style="display:none">
+
 <input type="file" id="fileInput" multiple accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.docx,.doc,.pdf,.pptx,.ppt,.xlsx,.xls,.txt,.md,.csv" style="display:none">
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
 const $ = s => document.querySelector(s);
 let SID = null;
+let modelChoice = '';
+let modelReady = false;
+let modelTask = Promise.resolve();
+let modelLoadSeq = 0;
+
 let attachments = [];
 let busy = false;
 let curBubble = null;
-let SESSIONS = [];
-let SESS_QUERY = '';
 
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* 模型选择（2026-12-20 用户纠偏）：默认继承系统设置；可选模型来自系统设置。
+   对话走会话级 model_uuid，写作走本次 writing_model_uuid，均不写回角色/系统。 */
+function updateModelScope() {
+  const scope = $('#modelScope');
+  if (scope) scope.hidden = !modelChoice;
+}
 
-function notify(msg){
-  const el = $('#toast');
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(window.__toastT);
-  window.__toastT = setTimeout(() => el.classList.remove('show'), 3200);
+async function loadModels(sessionId) {
+  const sel = $('#modelSelect');
+  if (!sel) return;
+  const seq = ++modelLoadSeq;
+  sel.disabled = true;
+  try {
+    const q = sessionId ? ('?session_id=' + encodeURIComponent(sessionId)) : '';
+    const r = await fetch('/api/chat/models' + q);
+    const d = await r.json();
+    if (!d || !d.ok) throw new Error((d && d.error) || 'models_unavailable');
+    if (seq !== modelLoadSeq) return;
+    const list = Array.isArray(d.models) ? d.models.filter(m => m && m.uuid) : [];
+    sel.innerHTML = '';
+    const def = new Option('默认（继承系统设置）', '');
+    const defaultModel = list.find(m => m.uuid === d.default_model_uuid);
+    if (defaultModel) {
+      def.title = '当前系统默认：' + (defaultModel.name || '模型')
+        + (defaultModel.provider_name ? ' · ' + defaultModel.provider_name : '');
+    }
+    sel.appendChild(def);
+    const nameCount = {};
+    list.forEach(m => {
+      const name = String(m.name || '模型');
+      nameCount[name] = (nameCount[name] || 0) + 1;
+    });
+    list.forEach(m => {
+      const name = String(m.name || '模型');
+      const label = name + (nameCount[name] > 1 && m.provider_name ? ' · ' + m.provider_name : '');
+      const opt = new Option(label, m.uuid);
+      opt.title = name + (m.provider_name ? ' · ' + m.provider_name : '');
+      sel.appendChild(opt);
+    });
+    const wanted = sessionId ? String(d.session_model_uuid || '') : '';
+    sel.value = (wanted && list.some(m => m.uuid === wanted)) ? wanted : '';
+    modelChoice = sel.value;
+    modelReady = true;
+    sel.disabled = false;
+    updateModelScope();
+  } catch (e) {
+    if (seq !== modelLoadSeq) return;
+    modelReady = false;
+    modelChoice = '';
+    sel.value = '';
+    sel.disabled = true;
+    updateModelScope();
+  }
 }
 
 // 快捷入口：只把话填进输入框并聚焦，不发请求（用户改完自己按发送）
@@ -557,7 +753,6 @@ document.querySelectorAll('#welcome .qcard').forEach(btn => {
     ta.style.height = Math.min(200, ta.scrollHeight) + 'px';
   };
 });
-
 // 有消息就把引导收起来：只在空会话显示
 const syncWelcome = () => {
   const w = $('#welcome');
@@ -567,10 +762,14 @@ const syncWelcome = () => {
 new MutationObserver(syncWelcome).observe($('#msgs'), { childList: true });
 syncWelcome();
 
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (  {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 function splitRow(line){
   return line.replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|').map(x=>x.trim());
 }
 function inlineMD(s){
+  /* 先把行内代码和 [文字](链接) 抽成占位符，再做加粗/裸链接替换，
+     否则链接里的 URL 会被二次包一层 <a>，或者代码里的 URL 被点成链接 */
   const codes = [], links = [];
   s = s.replace(/`([^`]+)`/g, (m, c) => { codes.push(c); return '\u0000C' + (codes.length - 1) + '\u0000'; });
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
@@ -633,15 +832,8 @@ function fmt(t){
 function addMsg(role, text){
   const wrap = document.createElement('div');
   wrap.className = 'msg ' + (role === 'user' ? 'user' : (role === 'error' ? 'err' : 'ai'));
-  if (role === 'user'){
-    wrap.innerHTML = '<div class="bubble"></div>';
-  } else {
-    const who = role === 'error' ? '出错' : '智能体';
-    const mark = role === 'error' ? '!' : '知';
-    wrap.innerHTML = `<div class="avatar" aria-hidden="true">${mark}</div>
-                      <div class="msg-col"><div class="role"><span class="dot"></span>${who}</div>
-                      <div class="bubble"></div></div>`;
-  }
+  wrap.innerHTML = `<div class="role"><span class="dot"></span>${role === 'user' ? '我' : (role === 'error' ? '出错' : '智能写作')}</div>
+                    <div class="bubble"></div>`;
   wrap.querySelector('.bubble').innerHTML = text || '';
   window._lastMsg = wrap;
   $('#msgs').appendChild(wrap);
@@ -658,6 +850,8 @@ function addToolsBlock(){
   return wrap;
 }
 
+/* 流式输出时只在「人本来就贴底」的情况下跟着滚。否则他往上翻，每来一段又被拽回底，
+   手指和自动滚动互相拉扯 —— 手机上看到的就是页面来回飘。 */
 let stick = true, rafScroll = 0;
 function scrollBottom(){
   if (!stick || rafScroll) return;
@@ -665,7 +859,7 @@ function scrollBottom(){
     rafScroll = 0;
     if (!stick) return;
     const m = $('#msgs');
-    if (m) m.scrollTop = m.scrollHeight;
+    m.scrollTop = m.scrollHeight;
   });
 }
 $('#msgs').addEventListener('scroll', () => {
@@ -678,7 +872,7 @@ function renderAttachments(){
   box.innerHTML = '';
   attachments.forEach((a, i) => {
     const el = document.createElement('div');
-    el.className = 'att-item';
+    el.className = 'chip';
     el.innerHTML = `<span>${a.kind === 'image' ? '▧' : '▤'}</span><b>${esc(a.name)}</b><span class="x" data-i="${i}" title="移除">✕</span>`;
     el.querySelector('.x').onclick = () => { attachments.splice(i,1); renderAttachments(); };
     box.appendChild(el);
@@ -694,8 +888,8 @@ async function uploadFiles(files){
       const r = await fetch('/api/chat/upload', {method:'POST', body: fd});
       const d = await r.json();
       if (d.ok) attachments.push(d.attachment);
-      else notify('上传失败：' + (d.error || '未知'));
-    } catch(e) { notify('上传失败：' + e.message); }
+      else alert('上传失败：' + (d.error || '未知'));
+    } catch(e) { alert('上传失败：' + e.message); }
   }
   renderAttachments();
 }
@@ -729,8 +923,6 @@ function matRender(d){
   list.querySelectorAll('.x').forEach(x => {
     x.onclick = () => matRemove(x.dataset.id);
   });
-  const total = $('#mtCount');
-  if (total) total.textContent = MATS.length ? `当前对话已带 ${MATS.length} 份素材` : '还没有素材';
 }
 
 async function matLoad(){
@@ -749,10 +941,10 @@ async function matUpload(files){
   try{
     const r = await fetch('/api/agent/materials/upload', {method:'POST', body: fd});
     const d = await r.json();
-    if (!d.ok){ notify('没能加进来：' + (d.error || '未知')); return; }
-    (d.failed || []).forEach(f => notify('《' + f.name + '》没能加进来：' + f.error));
+    if (!d.ok){ alert('没能加进来：' + (d.error || '未知')); return; }
+    (d.failed || []).forEach(f => alert('《' + f.name + '》没能加进来：' + f.error));
     matRender(d);
-  }catch(e){ notify('没能加进来：' + e.message); }
+  }catch(e){ alert('没能加进来：' + e.message); }
 }
 
 async function matAddText(){
@@ -764,9 +956,9 @@ async function matAddText(){
       headers:{'Content-Type':'application/json'},
       body: JSON.stringify({sid: matSid(), text})});
     const d = await r.json();
-    if (!d.ok){ notify('没能加进来：' + (d.error || '未知')); return; }
+    if (!d.ok){ alert('没能加进来：' + (d.error || '未知')); return; }
     ta.value = ''; matRender(d);
-  }catch(e){ notify('没能加进来：' + e.message); }
+  }catch(e){ alert('没能加进来：' + e.message); }
 }
 
 async function matRemove(id){
@@ -779,7 +971,8 @@ async function matRemove(id){
   }catch(e){}
 }
 
-/* 先加素材、后建会话：把草稿名下的资料搬到刚建好的会话里。 */
+/* 先加素材、后建会话：把草稿名下的资料搬到刚建好的会话里。
+   不搬的话，模型这一轮根本看不到那几份材料（用户会以为「放了没用」）。 */
 async function matAdopt(){
   if (!SID) return 0;
   try{
@@ -794,6 +987,7 @@ async function matAdopt(){
 
 async function ensureSession(title){
   if (SID) return SID;
+  // 建会话时就把第一句当标题带上，否则侧栏会一直显示「会话 abc123」
   const r = await fetch('/api/chat/session', {method:'POST',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({source:'web', title: (title || '').slice(0, 30)})});
@@ -808,7 +1002,6 @@ function roleProgress(ev){
   if (!window._roles){
     window._roles = document.createElement('div');
     window._roles.className = 'roles';
-    window._roles.innerHTML = '<div class="roles-title">智能体工作轨迹</div>';
     $('#msgs').appendChild(window._roles);
   }
   const key = (ev.role || ev.node_id || ev.label || 'step') + ':' + (ev.round == null ? '' : ev.round);
@@ -892,7 +1085,7 @@ function handleEvent(ev){
         body.insertAdjacentHTML('beforeend', '<div class="tool-row prog live"></div>');
         live = body.querySelector('.tool-row.prog.live');
       }
-      live.textContent = '⋯ ' + (ev.text || '');
+      live.textContent = '⋯ ' + esc(ev.text || '');
       scrollBottom();
       break;
     }
@@ -900,7 +1093,9 @@ function handleEvent(ev){
       const a = document.createElement('div');
       a.className = 'file';
       const icon = {'docx':'▤','pptx':'▦','xlsx':'▥','pdf':'▣'}[ev.kind] || '▤';
-      a.innerHTML = `<span class="fi" aria-hidden="true">${icon}</span> <a href="/api/chat/file?path=${encodeURIComponent(ev.path)}">${esc(ev.name || ev.path)}</a><small>${esc(ev.kind || '')}</small>`;
+      /* 不弹新窗口：内嵌/远程打开时新标签页会直接报错，这里靠 Content-Disposition
+         触发下载，页面本身不跳走。 */
+      a.innerHTML = `${icon} <a href="/api/chat/file?path=${encodeURIComponent(ev.path)}">${esc(ev.name || ev.path)}</a>`;
       $('#msgs').appendChild(a);
       scrollBottom();
       break;
@@ -931,7 +1126,21 @@ function handleEvent(ev){
       break;
   }
 }
-window.handleEvent = handleEvent;
+
+
+function positionMatPanel(){
+  const box = $('#matPanel'), btn = $('#matBtn');
+  if (!box || !btn) return;
+  if (innerWidth <= 900){          // 手机/平板：底部抽屉，位置交给 CSS
+    box.style.left = box.style.right = box.style.bottom = box.style.width = '';
+    return;
+  }
+  const r = btn.getBoundingClientRect();
+  const w = Math.min(460, innerWidth - 24);
+  box.style.width = w + 'px';
+  box.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + 'px';
+  box.style.bottom = Math.max(12, innerHeight - r.top + 10) + 'px';
+}
 
 // ---- 素材浮层 ----
 const SHEETS = { mat: ['#matPanel', '#matMask'] };
@@ -945,7 +1154,7 @@ function openSheet(name){
     if (m) m.classList.toggle('on', on);
   });
   document.body.classList.add('sheet-open');
-  if (name === 'mat'){ matLoad(); }
+  if (name === 'mat'){ matLoad(); positionMatPanel(); }
   setTimeout(() => {
     const x = document.querySelector(SHEETS[name][0] + ' .sk-x');
     if (x) x.focus();
@@ -969,13 +1178,23 @@ const anySheetOpen = () => Object.values(SHEETS).some(([b]) => {
   return el && el.classList.contains('show');
 });
 
+window.addEventListener('resize', () => {
+  const mb = $('#matPanel');
+  if (mb && mb.classList.contains('show')) positionMatPanel();
+});
+window.addEventListener('orientationchange', () => setTimeout(() => {
+  if (!anySheetOpen()) return;
+  const box = $('#matPanel');
+  if (box && box.classList.contains('show')) positionMatPanel();
+}, 150));
 document.addEventListener('click', e => {
   if (!anySheetOpen()) return;
   const t = e.target;
   if (!t || !t.closest) return;
-  if (t.closest('#matPanel, #matBtn, input[type=file]')) return;
+  if (t.closest('.sheet, #matBtn, #fileBtn, input[type=file]')) return;
   closeSheet('mat');
 });
+
 document.querySelectorAll('[data-close]').forEach(b => {
   b.onclick = () => closeSheet(b.dataset.close);
 });
@@ -998,71 +1217,62 @@ const dayLabel = ts => {
   return '更早';
 };
 
-function updateContinue(){
-  const cc = $('#continueCard');
-  if (!cc) return;
-  const list = SESSIONS;
-  if (!list.length){ cc.style.display = 'none'; return; }
-  const s = list[0], ts = s.updated_at || s.created_at || 0;
-  $('#ccTitle').textContent = s.title || ('会话 ' + String(s.id).slice(-6));
-  $('#ccMeta').textContent = '最近对话 · ' + dayLabel(ts) + ' ' + hm(ts);
-  cc.onclick = () => openSession(s.id);
-  cc.style.display = 'flex';
-}
-
-function renderSessionList(){
-  const box = $('#sessList');
-  if (!box) return;
-  const q = SESS_QUERY.trim().toLowerCase();
-  const list = SESSIONS.filter(s => !q || String(s.title || '').toLowerCase().includes(q));
-  box.innerHTML = '';
-  if (!list.length){
-    box.innerHTML = `<div class="sess-empty">${q ? '没有匹配的对话。' : '还没有对话。<br>在下面直接说一件事，就开始了。'}</div>`;
-    return;
-  }
-  let last = '';
-  list.forEach(s => {
-    const ts = s.updated_at || s.created_at || 0;
-    const day = dayLabel(ts);
-    if (day !== last){
-      box.insertAdjacentHTML('beforeend', `<div class="sgroup">${day}</div>`);
-      last = day;
-    }
-    const el = document.createElement('div');
-    el.className = 'sess' + (s.id === SID ? ' on' : '');
-    const title = s.title || ('会话 ' + String(s.id).slice(-6));
-    const tag = ({wechat:'微信',feishu:'飞书',wecom:'企微',qq:'QQ'})[s.channel] || '';
-    el.innerHTML = `<span class="s-avatar" aria-hidden="true">${esc((title || '·').trim().slice(0, 1))}</span>`
-      + `<span class="s-body"><span class="s-title">${esc(title)}</span>`
-      + `<span class="s-meta">${hm(ts)}${s.kind === 'writing' ? ' · 写作' : ''}</span></span>`
-      + (tag ? `<span class="s-tag">${esc(tag)}</span>` : '');
-    el.title = title;
-    el.onclick = () => openSession(s.id);
-    box.appendChild(el);
-  });
-}
-
 async function loadSessions(){
   try {
     const r = await fetch('/api/chat/sessions?limit=60');
     const d = await r.json();
     if (!d.ok) return;
-    // 冒烟测试会建一批「冒烟测试 <时间戳>」的会话，只在侧栏隐藏，不删数据
-    SESSIONS = d.sessions.filter(s =>
+    // 冒烟测试会建一批「冒烟测试 <时间戳>」的会话，混在真实历史里很吵；只在侧栏隐藏，不删数据
+    const list = d.sessions.filter(s =>
       !/^冒烟测试\s*\d+$/.test(s.title || '') && !/^(console|probe_)/.test(s.channel || ''));
-    updateContinue();
-    renderSessionList();
+    // 「继续上次」：首屏只放最近一条，点一下直接回原对话；没有历史就不显示
+    const cc = $('#continueCard');
+    if (cc){
+      if (!list.length) cc.style.display = 'none';
+      else {
+        const s = list[0], ts = s.updated_at || s.created_at || 0;
+        $('#ccTitle').textContent = s.title || ('会话 ' + String(s.id).slice(-6));
+        $('#ccMeta').textContent = '最近对话 · ' + dayLabel(ts) + ' ' + hm(ts);
+        cc.onclick = () => openSession(s.id);
+        cc.style.display = 'flex';
+      }
+    }
+    const box = $('#sessList'); box.innerHTML = '';
+    if (!list.length){
+      box.innerHTML = '<div class="sess-empty">还没有对话。<br>在下面直接说一件事，就开始了。</div>';
+      return;
+    }
+    let last = '';
+    list.forEach(s => {
+      const ts = s.updated_at || s.created_at || 0;
+      const day = dayLabel(ts);
+      if (day !== last){
+        box.insertAdjacentHTML('beforeend', `<div class="sgroup">${day}</div>`);
+        last = day;
+      }
+      const el = document.createElement('div');
+      el.className = 'sess' + (s.id === SID ? ' on' : '');
+      const title = s.title || ('会话 ' + String(s.id).slice(-6));
+      const tag = ({wechat:'微信',feishu:'飞书',wecom:'企微',qq:'QQ'})[s.channel] || '';
+      el.innerHTML = `<span class="av">${esc((title || '·').trim().slice(0, 1))}</span>`
+        + `<span class="t">${esc(title)}</span>`
+        + (tag ? `<span class="ch">${esc(tag)}</span>` : '')
+        + `<span class="ts">${hm(ts)}</span>`;
+      el.title = title;
+      el.onclick = () => openSession(s.id);
+      box.appendChild(el);
+    });
   } catch(e) {}
 }
 
 async function openSession(sid){
   SID = sid;
+  modelTask = loadModels(sid);
   const r = await fetch('/api/chat/history?session_id=' + encodeURIComponent(sid));
   const d = await r.json();
   if (!d.ok) return;
   $('#msgs').innerHTML = '';
   $('#topTitle').textContent = d.session.title || ('会话 ' + sid.slice(-6));
-  $('#topSub').textContent = '';
   d.messages.forEach(m => {
     if (m.role === 'user') addMsg('user', fmt(m.content));
     else if (m.role === 'assistant' && (m.content || '').trim()) addMsg('ai', fmt(m.content));
@@ -1073,28 +1283,171 @@ async function openSession(sid){
 }
 
 function closeSide(){
-  const s = $('#side'), m = $('#mask'), b = $('#menuBtn');
+  const s = $('#side'), m = $('#mask');
+  const wasOpen = !!(s && s.classList.contains('on'));
   if (s) s.classList.remove('on');
   if (m) m.classList.remove('on');
-  if (b) b.setAttribute('aria-expanded', 'false');
+  if (wasOpen && window.innerWidth <= 900) {
+    const b = $('#menuBtn');
+    if (b) b.focus();
+  }
 }
 function openSide(){
-  const s = $('#side'), m = $('#mask'), b = $('#menuBtn');
+  const s = $('#side'), m = $('#mask');
   if (s) s.classList.add('on');
   if (m) m.classList.add('on');
-  if (b) b.setAttribute('aria-expanded', 'true');
   if (window.innerWidth <= 900) {
     const first = $('#newBtn');
     if (first) setTimeout(() => first.focus(), 80);
   }
 }
 
+// ---------------- 侧栏：可拖宽、可整条收起（桌面） ----------------
+const mqNarrow = matchMedia('(max-width:900px)');
+// 132 = 还能看清「新对话」和两三个字标题的最窄档；再往左拖（<112）吸到 56 的图标栏
+const SIDE_MIN = 132, SIDE_MAX = 420, SIDE_DEF = 264, SIDE_RAIL = 56, SIDE_SNAP = 112;
+let sideW = parseInt((() => { try { return localStorage.getItem('kb.sideW') || ''; } catch(e) { return ''; } })(), 10);
+if (sideW !== SIDE_RAIL && !(sideW >= SIDE_MIN && sideW <= SIDE_MAX)) sideW = SIDE_DEF;
+let sideOff = (() => { try { return localStorage.getItem('kb.sideOff') === '1'; } catch(e) { return false; } })();
+
+function sideSave(){
+  try {
+    localStorage.setItem('kb.sideW', String(sideW));
+    localStorage.setItem('kb.sideOff', sideOff ? '1' : '0');
+  } catch(e) {}
+}
+function sideApply(){
+  document.documentElement.style.setProperty('--side-w', sideW + 'px');
+  document.body.classList.toggle('side-off', sideOff && !mqNarrow.matches);
+  document.body.classList.toggle('side-rail', !sideOff && sideW <= SIDE_RAIL && !mqNarrow.matches);
+  const mb = $('#menuBtn');
+  if (mb){
+    const lab = mqNarrow.matches ? '打开侧栏'
+      : (sideOff ? '展开侧栏' : (sideW <= SIDE_RAIL ? '展开侧栏（现在是图标栏）' : '收起侧栏'));
+    mb.setAttribute('aria-label', lab); mb.title = lab;
+  }
+  if (typeof chatApply === 'function') chatApply();   // 侧栏一宽一窄，正文能拉到多宽跟着变
+}
+function sideToggle(){ sideOff = !sideOff; sideApply(); sideSave(); }
+
+(function sideDrag(){
+  const sp = $('#sideSplit');
+  if (!sp) return;
+  let d = null, clicks = 0, lastClick = 0;
+  const STOP = () => { document.body.classList.remove('dragging'); sp.classList.remove('on'); };
+  sp.addEventListener('pointerdown', e => {
+    if (mqNarrow.matches) return;
+    e.preventDefault();
+    d = { x: e.clientX, w: sideOff ? 0 : sideW };
+    try { sp.setPointerCapture(e.pointerId); } catch(err) {}
+    sp.classList.add('on'); document.body.classList.add('dragging');
+  });
+  sp.addEventListener('pointermove', e => {
+    if (!d) return;
+    let w = Math.round(d.w + (e.clientX - d.x));
+    if (w > SIDE_MAX) w = SIDE_MAX;
+    // 收起状态下往右拖：拖够 SIDE_MIN 才重新出现；显示状态下往左拖：
+    // 过了 112 的坎就吸成 56 的图标栏（再窄请按 ☰ 整条收起），不会突然把它变没
+    if (sideOff && w < SIDE_MIN) return;
+    sideOff = false;
+    if (w < SIDE_SNAP) sideW = SIDE_RAIL;
+    else sideW = Math.max(SIDE_MIN, w);
+    sideApply();
+  });
+  const end = e => {
+    if (!d) return;
+    const moved = Math.abs((e && e.clientX ? e.clientX : d.x) - d.x) > 3;
+    d = null; STOP(); sideSave();
+    if (moved) return;
+    const now = Date.now();                 // 双击（=两次没拖动就抬手）复位默认宽度
+    if (now - lastClick < 420){ sideW = SIDE_DEF; sideOff = false; sideApply(); sideSave(); clicks = 0; }
+    else { clicks++; }
+    lastClick = now;
+  };
+  sp.addEventListener('pointerup', end);
+  sp.addEventListener('pointercancel', end);
+  mqNarrow.addEventListener('change', sideApply);
+})();
+
+// ---------------- 正文列：左右两条边可以拖宽（照 DSH 的正文列做的） ----------------
+// 那一列是居中的，所以往两边各拉 1px = 宽 2px；最快能拉到离页边 16px；
+// 双击复位 760；宽度记在 localStorage，窗口/侧栏变化时自动夹在可用范围内。
+const CHAT_DEF = 760, CHAT_MIN = 520, CHAT_EDGE = 32;
+let chatPref = (() => {
+  try { const v = Number(localStorage.getItem('kb.chatW')); return Number.isFinite(v) && v > 0 ? v : null; }
+  catch(e) { return null; }
+})();
+function chatMax(){
+  const area = $('#chatArea') || $('#main');
+  const ms = $('#msgs');
+  // 页边随断点变（20/16/14px），直接读 #msgs 的实际左右内边距，别写死 40
+  let pad = 40;
+  if (ms){
+    const cs = getComputedStyle(ms);
+    pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+  }
+  const avail = (area ? area.clientWidth : window.innerWidth) - pad;
+  return Math.max(240, avail - CHAT_EDGE);
+}
+function chatShown(){
+  const max = chatMax(), min = Math.min(CHAT_MIN, max);
+  return Math.round(Math.min(Math.max(chatPref == null ? CHAT_DEF : chatPref, min), max));
+}
+function chatApply(){ document.documentElement.style.setProperty('--chat-w', chatShown() + 'px'); }
+function chatSave(){ try { localStorage.setItem('kb.chatW', String(chatShown())); } catch(e) {} }
+
+(function chatDrag(){
+  [['#chatGutL', 'left'], ['#chatGutR', 'right']].forEach(([sel, side]) => {
+    const g = $(sel);
+    if (!g) return;
+    let d = null;
+    g.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      d = { x: e.clientX, w: chatShown() };
+      try { g.setPointerCapture(e.pointerId); } catch(err) {}
+      g.classList.add('on'); document.body.classList.add('chat-drag');
+    });
+    g.addEventListener('pointermove', e => {
+      if (!d) return;
+      const far = side === 'right' ? (e.clientX - d.x) : (d.x - e.clientX);   // 往外拉为正
+      chatPref = Math.max(80, Math.round(d.w + far * 2));
+      chatApply();
+    });
+    const end = e => {
+      if (!d) return;
+      const moved = Math.abs(((e && e.clientX != null) ? e.clientX : d.x) - d.x) > 2;
+      d = null;
+      g.classList.remove('on'); document.body.classList.remove('chat-drag');
+      if (moved) chatSave();       // 只点一下不动，不算改宽度
+    };
+    g.addEventListener('pointerup', end);
+    g.addEventListener('pointercancel', end);
+    g.addEventListener('dblclick', () => { chatPref = CHAT_DEF; chatApply(); chatSave(); });
+    // 鼠标停在拖拽条上时，滚轮照样滚对话（否则往边上挪一点就滚不动了）
+    g.addEventListener('wheel', e => {
+      const m = $('#msgs');
+      if (!m || !e.deltaY) return;
+      m.scrollBy({ top: e.deltaY });
+    }, { passive: true });
+  });
+  let rt = 0;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(chatApply, 120); });
+})();
+/* 嵌入主站统一外壳时，本页的会话栏是「页内历史栏」，不再沿用独立的收起/图标栏状态；
+   主站已经有自己的侧栏和 3 组 9 项菜单。仍保留桌面可拖宽和手机抽屉行为。 */
+if (document.documentElement.classList.contains('embed')) {
+  sideOff = false;
+  sideW = 248;
+}
+sideApply();
+chatApply();
+
 async function send(){
   const input = $('#input');
   const text = input.value.trim();
   if (!text || busy) return;
   busy = true; $('#sendBtn').disabled = true;
-  document.body.classList.add('agent-running');
   curBubble = null; window._tools = null; window._roles = null; window._raw = '';
 
   addMsg('user', esc(text).replace(/\n/g,'<br>'));
@@ -1104,12 +1457,18 @@ async function send(){
   attachments = []; renderAttachments();
 
   try {
+    await modelTask;
     await ensureSession(text);
-    await matAdopt();
+    await matAdopt();                 // 先加素材、后建会话时，把素材搬进这个会话
     if ($('#topTitle').textContent === '新对话') $('#topTitle').textContent = text.slice(0, 30);
+    const payload = {session_id: SID, text, attachments: atts};
+    if (modelReady) {
+      payload.model_uuid = modelChoice;
+      payload.writing_model_uuid = modelChoice;
+    }
     const r = await fetch('/api/chat/stream', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({session_id: SID, text, attachments: atts})
+      body: JSON.stringify(payload)
     });
     if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
     const reader = r.body.getReader();
@@ -1130,29 +1489,37 @@ async function send(){
     addMsg('error', fmt('请求失败：' + e.message));
   } finally {
     busy = false; $('#sendBtn').disabled = false;
-    document.body.classList.remove('agent-running');
     loadSessions();
   }
 }
 
 // 事件绑定
 $('#sendBtn').onclick = send;
-$('#menuBtn').onclick = openSide;
+$('#menuBtn').onclick = () => (mqNarrow.matches ? openSide() : sideToggle());
 $('#topNewBtn').onclick = () => $('#newBtn').click();
 $('#sideClose').onclick = closeSide;
 $('#mask').onclick = closeSide;
-$('#sessSearch').addEventListener('input', e => {
-  SESS_QUERY = e.target.value || '';
-  renderSessionList();
-});
 $('#newBtn').onclick = () => {
-  SID = null; $('#msgs').innerHTML = ''; window._roles = null; window._tools = null;
+  SID = null; $('#msgs').innerHTML = ''; window._roles = null;
   $('#topTitle').textContent = '新对话';
-  $('#topSub').textContent = '';
+  $('#topSub').textContent = '知识中枢 · 智能写作';
+  modelChoice = '';
+  modelReady = false;
+  const ms = $('#modelSelect');
+  if (ms) { ms.value = ''; ms.disabled = true; }
+  updateModelScope();
+  modelTask = loadModels('');
   closeSide();
   $('#input').focus();
   matLoad();
 };
+const modelSelect = $('#modelSelect');
+if (modelSelect) {
+  modelSelect.onchange = () => {
+    modelChoice = modelSelect.value;
+    updateModelScope();
+  };
+}
 $('#matBtn').onclick = (e) => {
   e.stopPropagation();
   const box = $('#matPanel');
@@ -1184,6 +1551,7 @@ ta.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
 });
 ta.addEventListener('focus', () => {
+  // 键盘顶上来之后把输入卡和最后一条消息重新贴住底（iOS 会先把页面滚走一点）
   setTimeout(() => { if (stick) scrollBottom(); }, 320);
 });
 ta.addEventListener('input', () => {
@@ -1191,6 +1559,7 @@ ta.addEventListener('input', () => {
   ta.style.height = Math.min(ta.scrollHeight, 200) + 'px';
 });
 
+// 拖拽上传
 document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', e => {
   e.preventDefault();
@@ -1219,7 +1588,8 @@ document.addEventListener('keydown', e => {
   if ($('#side')?.classList.contains('on')) closeSide();
 });
 
-// 首屏运行状态：模型、知识库、入库；同时更新顶栏状态胶囊。
+// 首次使用指路：模型与知识库是否有资料 / 入库是否完成。
+// 以前 /agent 首屏只有写作示例，没配模型或库是空的也看不出来，要等提问失败才知道。
 async function loadReadiness(){
   const box = document.getElementById('readiness');
   if (!box) return;
@@ -1231,44 +1601,34 @@ async function loadReadiness(){
   const docs = Number((st && (st.workdocs ?? st.docs)) || 0);
   const pending = Number((ing && ing.pending) || 0) + Number((ing && ing.processing) || 0);
   const backlog = Number((ing && ing.compile && ing.compile.backlog) || 0);
-  const modelName = (m && m.model) || '';
-  const chipModel = document.getElementById('chipModel');
-  const chipKb = document.getElementById('chipKb');
-  if (chipModel){
-    chipModel.className = 'chip ' + (modelOk ? 'ok' : 'bad');
-    chipModel.textContent = modelOk ? '模型已连接' : '模型未配置';
-    chipModel.title = modelName || '';
-  }
-  if (chipKb){
-    chipKb.className = 'chip ' + (docs ? 'ok' : 'bad');
-    chipKb.textContent = docs ? `知识库 ${docs.toLocaleString('zh-CN')} 份` : '知识库为空';
-  }
   const rows = [];
-  rows.push(`<div class="ready-row ${modelOk ? 'ok' : 'bad'}"><span class="ri" aria-hidden="true"></span><div><b>模型</b><small>${modelOk ? esc(modelName || '已连接') : '未配置 / 不可用<br><a href="/?page=settings#agent_model" target="_top">去系统设置</a>'}</small></div></div>`);
-  rows.push(`<div class="ready-row ${docs ? 'ok' : 'bad'}"><span class="ri" aria-hidden="true"></span><div><b>知识库</b><small>${docs ? `${docs.toLocaleString('zh-CN')} 份有效资料` : '还是空的<br><a href="/?page=docs" target="_top">去加资料</a>'}</small></div></div>`);
-  if (pending || backlog){
-    rows.push(`<div class="ready-row warn"><span class="ri" aria-hidden="true"></span><div><b>入库</b><small>待处理 ${pending} 份${backlog ? `，知识页差 ${backlog} 份` : ''}</small></div></div>`);
-  } else if (docs) {
-    rows.push(`<div class="ready-row ok"><span class="ri" aria-hidden="true"></span><div><b>入库</b><small>已完成，可以直接提问或传文件</small></div></div>`);
-  } else {
-    rows.push(`<div class="ready-row"><span class="ri" aria-hidden="true"></span><div><b>入库</b><small>传文件后自动开始</small></div></div>`);
-  }
-  let guide = '';
+  if (!modelOk) rows.push(
+    '<div><span style="color:#f25a5a">●</span> 模型：<b>未配置 / 不可用</b> ' +
+    '<a href="/?page=settings#agent_model" target="_top" style="color:var(--blue)">去系统设置 →</a></div>');
+  if (!docs) rows.push(
+    '<div><span style="color:#f25a5a">●</span> 知识库：<b>还是空的</b> ' +
+    '<a href="/?page=docs" target="_top" style="color:var(--blue)">去上传资料 →</a></div>');
+  if (pending || backlog) rows.push(
+    `<div><span style="color:var(--warn)">●</span> 入库/编译还在跑：待处理 ${pending} 份` +
+    (backlog ? `，知识页还差 ${backlog} 份` : '') + '（打开页面后会自动继续）</div>');
+  if (!rows.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = '';
   if (!modelOk || !docs) {
-    guide = `<div class="ready-guide"><b>第一次使用：</b>先配模型${modelOk ? ' ✓' : '（<a href="/?page=settings#agent_model" target="_top">去设置</a>）'}，再加资料${docs ? ' ✓' : '（<a href="/?page=docs" target="_top">去文档库</a>）'}，然后回这里直接说你要做什么。</div>`;
+    rows.push('<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(31,37,45,.08)">' +
+      '<b>第一次使用，三步：</b><br>' +
+      '<b>①</b> 配模型：' + (modelOk ? '已完成' : '<a href="/?page=settings#agent_model" target="_top" style="color:var(--blue)">系统设置 → 智能写作 → 模型</a>') + '<br>' +
+      '<b>②</b> 加资料：' + (docs ? '已完成' : '<a href="/?page=docs" target="_top" style="color:var(--blue)">去文档库</a>') + '<br>' +
+      '<b>③</b> 回这里直接说你要做什么，或先点一个示例试试。' +
+      '</div>');
   }
-  box.innerHTML = `<div class="ready-head"><b>运行状态</b><span class="rs">${modelOk && docs ? '可以开始' : '还差一步'}</span></div>
-    <div class="ready-grid">${rows.join('')}</div>${guide}`;
+  box.innerHTML = rows.join('');
 }
 
+
+modelTask = loadModels('');
 loadSessions();
 matLoad();
 loadReadiness();
-fetch('api/about').then(r => r.json()).then(j => {
-  const e = document.getElementById('kbCopyright');
-  if (e && j && j.copyright_line) e.textContent = j.copyright_line;
-}).catch(() => {});
-
 // 检索页「发给智能写作」：把来源与片段带过来，停在输入框里等用户确认后再发送。
 (function(){
   try{

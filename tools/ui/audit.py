@@ -35,7 +35,7 @@ DEFAULT_PROFILES = '320x844,390x844,768x1024,1024x768,1440x900'
 QUICK_PROFILES = '390x844,1024x768,1440x900'
 PAGES = [
     ('dash', '/?page=dash', '#v-dash', '知识概览'),
-    ('agent', '/?page=agent', '#v-agent', '智能体'),
+    ('agent', '/?page=agent', '#v-agent', '智能写作'),
     ('search', '/?page=search', '#v-search', '语义检索'),
     ('docs', '/?page=docs', '#v-docs', '文档库'),
     ('wiki', '/?page=wiki', '#v-wiki', '知识页'),
@@ -144,6 +144,17 @@ def run(url: str, profiles: list[tuple[int, int]], out_dir: Path, only: set[str]
                             frame = page.frame_locator('#agentFrame')
                             checks['writing_input'] = frame.locator('#input').is_visible(timeout=5000)
                             checks['writing_send'] = frame.locator('#sendBtn').is_visible(timeout=5000)
+                            checks['writing_model_select'] = frame.locator('#modelSelect').is_visible(timeout=5000)
+                            frame_el = next(
+                                (item for item in page.frames if '/writing' in item.url), None
+                            )
+                            checks['writing_model_below_input'] = bool(frame_el and frame_el.evaluate(
+                                """() => {
+                                  const i = document.querySelector('#input').getBoundingClientRect();
+                                  const m = document.querySelector('#modelBar').getBoundingClientRect();
+                                  return m.top >= i.bottom - 1;
+                                }"""
+                            ))
                             checks['writing_no_import'] = frame.locator('text=导入技能？').count() == 0
                             checks['writing_no_skill_picker'] = frame.locator('#skillBtn, #skillPanel').count() == 0
                             writing_frame = next(

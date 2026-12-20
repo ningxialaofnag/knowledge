@@ -1120,7 +1120,7 @@ class ProductWebChatService:
         source: str = 'web',
         profile: str = '',
         materials: list[dict[str, Any]] | None = None,
-        model_uuid: str = '',
+        model_uuid: str | None = None,
         writing_model_uuid: str = '',
         retrieval: bool = True,
     ) -> AsyncIterator[dict[str, Any]]:
@@ -1156,9 +1156,11 @@ class ProductWebChatService:
         if attachments:
             await self._adopt_draft_materials(conversation, attachments)
 
-        if route['kind'] == 'chat' and str(model_uuid or '').strip():
+        # None=请求没带这个字段（保持会话原选择）；空串=用户显式选“默认”，清掉
+        # 会话级覆盖。模板选择“默认（继承系统设置）”时会显式传空串。
+        if route['kind'] == 'chat' and model_uuid is not None:
             await self.apply_session_model(
-                execution.workspace_uuid, conversation, str(model_uuid).strip()
+                execution.workspace_uuid, conversation, str(model_uuid or '').strip()
             )
             conversation = await self.conversations.get(execution.workspace_uuid, conversation['uuid']) or conversation
         yield _event('session', session_id=conversation['uuid'], conversation=conversation)
@@ -1814,6 +1816,9 @@ class ProductWebChatService:
             retrieval = body.get('retrieval')
             if retrieval is None:
                 retrieval = True
+            model_uuid = None
+            if 'model_uuid' in body:
+                model_uuid = str(body.get('model_uuid') or '').strip()
 
             async def generate():
                 try:
@@ -1824,7 +1829,7 @@ class ProductWebChatService:
                         source=str(body.get('source') or 'web'),
                         profile=str(body.get('profile') or ''),
                         materials=materials,
-                        model_uuid=str(body.get('model_uuid') or ''),
+                        model_uuid=model_uuid,
                         writing_model_uuid=str(body.get('writing_model_uuid') or ''),
                         retrieval=bool(retrieval),
                     ):

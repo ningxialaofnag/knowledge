@@ -488,6 +488,67 @@ def test_writing_request_does_not_apply_chat_session_model() -> None:
     assert any(event.get('type') == 'error' for event in events)
 
 
+def test_chat_explicit_empty_model_clears_session_but_omitted_keeps() -> None:
+    class _Conversations:
+        def __init__(self):
+            self.rows = {}
+
+        async def ensure(self, workspace_uuid, conversation_uuid=None, **kwargs):
+            conversation_uuid = conversation_uuid or 'conv-chat'
+            row = {
+                'uuid': conversation_uuid,
+                'title': kwargs.get('title') or '新对话',
+                'kind': kwargs.get('kind') or 'chat',
+                'source': 'web',
+                'agent_uuid': None,
+                'model_uuid': None,
+            }
+            self.rows[conversation_uuid] = row
+            return row
+
+        async def get(self, workspace_uuid, conversation_uuid):
+            return self.rows.get(conversation_uuid)
+
+        async def touch(self, workspace_uuid, conversation_uuid, *, title=None):
+            return None
+
+    route = {
+        'kind': 'chat',
+        'is_task': False,
+        'task_type': '',
+        'genre': '',
+        'reason': '普通对话',
+        'hint': '',
+    }
+    service = ProductWebChatService(
+        SimpleNamespace(workspace_service=_Workspace()),
+        router=SimpleNamespace(classify=lambda text, attachments: dict(route)),
+        conversations=_Conversations(),
+    )
+    applied: list[str] = []
+
+    async def _apply(workspace_uuid, conversation, model_uuid):
+        applied.append(model_uuid)
+
+    async def _no_chat(execution, conversation, text, attachments):
+        if False:
+            yield {}
+
+    service.apply_session_model = _apply
+    service._stream_chat = _no_chat
+
+    async def _run(**kwargs) -> list[dict]:
+        return [event async for event in service.stream_events('你好', **kwargs)]
+
+    events = asyncio.run(_run(model_uuid=''))
+    assert applied == ['']
+    assert events[0]['type'] == 'session'
+
+    events = asyncio.run(_run())
+    assert applied == ['']
+    assert events[0]['type'] == 'session'
+
+
 def _graph_with_role_models() -> dict:
     graph = build_writing_graph()
     for node in graph['nodes']:
