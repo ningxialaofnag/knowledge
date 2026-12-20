@@ -2,7 +2,7 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-21 07:15**（发版完整性修复中；目标版本 **0.0.111**；0.0.110 停发；生产仍为四服务混合入口，未重启、未切路径）　｜　写单原因：用户要求先把“安装包只带旧站、设置页 404”的完整性问题解决，再做后续优化
+更新时间：**2026-12-21 07:35**（发版完整性修复中；目标版本 **0.0.111**；0.0.110 停发；生产仍为四服务混合入口，未重启、未切路径）　｜　写单原因：用户要求先把“安装包只带旧站、设置页 404”的完整性问题解决，再做后续优化
 
 ## 2026-12-21 03:30 发版完整性修复（停发 0.0.110；版本 0.0.111；进行中）
 
@@ -12,8 +12,9 @@
 - **已做**：发布源合并、旧站/新智能体/网关统一启动、端口/数据根统一、旧 Node 通道停用、完整性检查脚本 `deploy/check_release_integrity.sh`；新智能体设置/文件服务定向测试 **29 passed**；隔离四组件启动验收：旧 API、旧站、新智能体、网关全部就绪，`/`、`/agent-settings`、`/writing`、`/api/chat/models` 等 **200**，停止后四端口释放。
 - **干净依赖安装与四组件启动（2026-12-21 06:46，已过）**：从 `af0ec2c` 导出干净源码，在 `/tmp/kb-release-clean` 从零创建旧站 Python 3.11 venv（`requirements-server.txt`，28 个运行模块可导入）和新智能体 Python 3.12.16 venv（`uv sync --frozen --no-dev`，发行版元数据 `knowledgehub==0.0.111`，32 个运行模块可导入）；用这两套干净 venv 在空数据根/19765·19766·19770·19771 临时端口启动四组件，7 个入口全部 **200**，`/api/about` 与 `/api/product/status` 均为 **0.0.111**；浏览器实测旧站设置 6 个 iframe 全部加载、console/pageerror/HTTP>=400 为 **0**；`/writing` 200；`stop` 后四端口释放。证据：`docs/evidence/release-integrity/clean-install/`。
 - **受控写作与产物下载（2026-12-21 07:13，已过）**：同一隔离栈配置本机模型桩（127.0.0.1:19780，dummy key，不联网、不改生产），`verify_writing_stub.py` 实际走完三访谈轮次、方案/证据并行、待确认、确认后写前 3 角色与执行 5 角色，产出 5 个文件；5 个文件逐个经 `/api/chat/file?artifact_id=...` 下载，HTTP 200、大小与 SHA-256 全部匹配，DOCX/XLSX ZIP 结构有效，`result.json` 记录 **28/28** 检查通过（case `4adc54cd2d3b4fb09ebbfc6819fd89c0`）。这是受控桩，不是真实模型质量验收；首轮暴露的标题/文件名兜底问题（任务补充从句 + 全角冒号导致 `_docx` 正则取路径失败）已在第二轮 S-415 登记，第二轮暂停期间不修。证据：`docs/evidence/release-integrity/clean-install/writing-stub/`。
-- **门禁加固（2026-12-21 07:10）**：`deploy/check_release_integrity.sh` 补旧站/新智能体四处版本一致检查；FPK/macOS 启动器检查改为 `start_gateway` + `kb_gateway.py`（实际 `mac/kbctl` 用 `$AGENT_ROOT/gateway/kb_gateway.py`，写死字面路径会误报），`source` 模式同时检查两个启动器；`deploy/tests/test_release_integrity.sh` 正反例 **16 passed, 0 failed**，实际源码 `source` 与 `mac` 模式均 `OK`。
-- **本轮交接（2026-12-21 07:15）**：本交接点 tag `handoff-lead-20261221-0715`；新增证据提交见 `git log`；未推 Gitee/GitHub，未打正式包。
+- **门禁加固（2026-12-21 07:10）**：`deploy/check_release_integrity.sh` 补旧站/新智能体四处版本一致检查；FPK/macOS 启动器检查改为 `start_gateway` + `kb_gateway.py`（实际 `mac/kbctl` 用 `$AGENT_ROOT/gateway/kb_gateway.py`，写死字面路径会误报），`source` 模式同时检查两个启动器；新增 `workdocs` 文档库目录准备检查；`deploy/tests/test_release_integrity.sh` 正反例 **18 passed, 0 failed**，实际源码 `source` 与 `mac` 模式均 `OK`。
+- **旧站页面巡检与 S-416 修复（2026-12-21 07:30，代码快照 `4584210`）**：浏览器从 `/` 依次打开知识概览、文档管理、Wiki 知识、知识图谱、对话记录，首轮发现文档管理页 `/api/fs/list?path=` 400、显示“目录不存在”；根因是空数据根的 `sources/workdocs` 未创建。已在 `deploy/fpk/cmd/package`、`deploy/fpk/payload/run.sh`、`deploy/install.sh`、`mac/env.mac.sh` 补建目录并加入门禁；重启后目录自动创建、接口 200，5 个页面 console/pageerror/HTTP>=400 均为 0（`clean-install/pages.json`、`verify-pages.log`、`verify_pages.py`）。macOS 路径只做源码/门禁检查，未实机执行。
+- **本轮交接（2026-12-21 07:35）**：本交接点 tag `handoff-lead-20261221-0735`；新增证据提交见 `git log`；未推 Gitee/GitHub，未打正式包。
 - **版本口径**：根仓 `config.py` 与新智能体 `PRODUCT_VERSION`/`pyproject.toml`/`uv.lock` 已统一到 **0.0.111**；`CHANGELOG` 补 [0.0.111]；0.0.110 未发布、由 0.0.111 替代。第二轮完成后统一升 **0.0.112**，不得提前。
 - **未做（不能写成发版通过）**：FPK 与 macOS 重新出包/安装器实机执行（Mac 二进制需在 Mac 端编译；正式包按用户要求未提前打）；真实模型质量验收（受控桩已跑通链路）；用户最终验收。当前生产仍跑原路径，0.0.110 未推、0.0.111 未打正式包。
 - **交接**：`kb-next/` 同仓子树是新的发布源；独立 `kb-next` 仓库暂停作为第二发布源。打包端需从本发布树重打 **0.0.111**，先用 `deploy/check_release_integrity.sh` 门禁，再在干净环境验证首页、旧站设置六节、`/writing`、产物下载和启停；验证通过前不得推送或出正式包。
