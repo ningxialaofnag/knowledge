@@ -2,53 +2,51 @@ from __future__ import annotations
 
 import asyncio
 
-from .. import stage, app, entities as core_entities
-from ...utils import version, proxy, constants
-from ...pipeline import pool, controller, pipelinemgr
-from ...pipeline import aggregator as message_aggregator
+from ...agent.runner import AgentRunOrchestrator, RunnerDefaultConfigService, RunnerRegistry
+from ...alerts import service as alert_service_module
+from ...api.application import ApplicationAPI
+from ...api.http.context import ExecutionContext, PrincipalContext, PrincipalType
+from ...api.http.controller import main as http_controller
+from ...api.http.service import agent as agent_service
+from ...api.http.service import apikey as apikey_service
+from ...api.http.service import bot as bot_service
+from ...api.http.service import maintenance as maintenance_service
+from ...api.http.service import model as model_service
+from ...api.http.service import monitoring as monitoring_service
+from ...api.http.service import pipeline as pipeline_service
+from ...api.http.service import provider as provider_service
+from ...api.http.service import schedule as schedule_service
+from ...api.http.service import skill as skill_service
+from ...api.http.service import totp as totp_service
+from ...api.http.service import user as user_service
+from ...api.http.service import webhook as webhook_service
+from ...api.http.service import workflow as workflow_service
 from ...box import service as box_service
-from ...plugin import connector as plugin_connector
 from ...command import cmdmgr
-from ...provider.session import sessionmgr as llm_session_mgr
-from ...provider.modelmgr import modelmgr as llm_model_mgr
-from ...provider.tools import toolmgr as llm_tool_mgr
-from ...platform import botmgr as im_mgr
-from ...platform.webhook_pusher import WebhookPusher
+from ...discover import engine as discover_engine
+from ...notification import email as email_notification_module
+from ...operation_trace import service as operation_trace_service
 from ...persistence import mgr as persistencemgr
 from ...persistence.repositories.schedule import SchedulerRepository
-from ...schedule.engine import SchedulerEngine
-from ...api.http.controller import main as http_controller
-from ...api.http.service import user as user_service
-from ...api.http.service import totp as totp_service
-from ...api.http.service import model as model_service
-from ...api.http.service import provider as provider_service
-from ...api.http.service import pipeline as pipeline_service
-from ...api.http.service import workflow as workflow_service
-from ...api.http.service import agent as agent_service
-from ...api.http.service import schedule as schedule_service
-from ...api.http.service import bot as bot_service
-from ...api.http.service import apikey as apikey_service
-from ...api.http.service import webhook as webhook_service
-from ...skill import repository as skill_repository
-from ...api.http.service import monitoring as monitoring_service
-from ...operation_trace import service as operation_trace_service
-from ...api.http.service import skill as skill_service
-from ...skill import manager as skill_mgr
-from ...api.http.service import maintenance as maintenance_service
-from ...discover import engine as discover_engine
-from ...storage import mgr as storagemgr
-from ...utils import logcache
-from .. import taskmgr
-from ...agent.runner import RunnerRegistry, AgentRunOrchestrator, RunnerDefaultConfigService
-from ...workspace import service as workspace_service_module
-from ...workspace import collaboration as workspace_collaboration_module
-from ...workspace import invitation_delivery as invitation_delivery_module
-from ...notification import email as email_notification_module
-from ...alerts import service as alert_service_module
-from ...api.http.context import ExecutionContext, PrincipalContext, PrincipalType
-from ...api.application import ApplicationAPI
+from ...pipeline import aggregator as message_aggregator
+from ...pipeline import controller, pipelinemgr, pool
+from ...platform import botmgr as im_mgr
+from ...platform.webhook_pusher import WebhookPusher
+from ...plugin import connector as plugin_connector
 from ...product import knowledge as product_knowledge
 from ...product.deployment import LocalDeployment
+from ...provider.modelmgr import modelmgr as llm_model_mgr
+from ...provider.session import sessionmgr as llm_session_mgr
+from ...provider.tools import toolmgr as llm_tool_mgr
+from ...schedule.engine import SchedulerEngine
+from ...skill import manager as skill_mgr
+from ...skill import repository as skill_repository
+from ...storage import mgr as storagemgr
+from ...utils import logcache, proxy, version
+from ...workspace import collaboration as workspace_collaboration_module
+from ...workspace import invitation_delivery as invitation_delivery_module
+from ...workspace import service as workspace_service_module
+from .. import app, stage, taskmgr
 
 
 @stage.stage_class('BuildAppStage')
@@ -144,8 +142,8 @@ class BuildAppStage(stage.BootingStage):
         await storage_mgr_inst.initialize()
         lap('storage')
 
-        from ...storage.artifacts import ArtifactService
         from ...storage.artifact_publication import ArtifactPublicationService
+        from ...storage.artifacts import ArtifactService
 
         ap.artifact_service = ArtifactService(ap)
         ap.artifact_publication_service = ArtifactPublicationService(ap)
@@ -354,9 +352,12 @@ class BuildAppStage(stage.BootingStage):
 
         from ...product.conversations import ProductConversationStore
         from ...product.router import ProductRouter
+        from ...product.voice import ProductVoiceService
         from ...product.webchat import ProductWebChatService
 
         ap.product_router = ProductRouter()
+        ap.product_voice = ProductVoiceService(ap)
+        await ap.product_voice.warmup()
         ap.product_conversations = ProductConversationStore(ap)
         ap.product_web_chat = ProductWebChatService(
             ap,
@@ -367,9 +368,10 @@ class BuildAppStage(stage.BootingStage):
         ap.product_web_chat.register_routes(http_ctrl.quart_app)
         lap('product_web_chat')
 
+        from kb_core import model_port
+
         from ...product.model_bridge import LangBotModelBridge
         from ...product.models import ProductModelService, ProductModelSync
-        from kb_core import model_port
 
         ap.product_model_sync = ProductModelSync(ap)
         ap.product_models = ProductModelService(ap)
@@ -381,14 +383,14 @@ class BuildAppStage(stage.BootingStage):
         model_port.set_port(ap.product_model_bridge)
         lap('product_model_bridge')
 
+        from ...product.channels import ProductChannelService
         from ...product.settings.api import register_routes as register_product_settings_routes
-        from ...product.settings.chat_agent_api import register_routes as register_product_chat_agent_routes
         from ...product.settings.channels_api import register_routes as register_product_channel_routes
+        from ...product.settings.chat_agent_api import register_routes as register_product_chat_agent_routes
         from ...product.settings.extensions_api import register_routes as register_product_extension_routes
         from ...product.settings.models_api import register_routes as register_product_model_routes
-        from ...product.settings.workflow_api import register_routes as register_product_workflow_routes
         from ...product.settings.store import ProductSettingsStore
-        from ...product.channels import ProductChannelService
+        from ...product.settings.workflow_api import register_routes as register_product_workflow_routes
 
         ap.product_settings = ProductSettingsStore(ap)
         register_product_settings_routes(http_ctrl.quart_app, ap)

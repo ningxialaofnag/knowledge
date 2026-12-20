@@ -14,38 +14,39 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import sqlalchemy
 
 from ....entity.persistence import workflow as persistence_workflow
-from ....entity.persistence.bot import Bot
 from ....entity.persistence.agent import Agent
+from ....entity.persistence.bot import Bot
+from ....entity.persistence.model import ASRModel, LLMModel, TTSModel
 from ....entity.persistence.pipeline import LegacyPipeline
-from ...graph_secrets import masked_leftovers, restore_graph
-from ....workflow.receipts import SECRET_MASK, WorkflowExecutionFailedError, hide, secret_settings
-from ....workflow.graph import CATALOG, validate
-from ....workflow.flow import blocking_issue, execute_flow
-from ....workflow.triggers import (
-    every_as_cron,
-    next_every_slot,
-    run_at_instant,
-    derive_triggers,
-    event_patterns,
-    start_for_event,
-    triggers_of,
-    upgrade_graph,
-    validate_triggers,
-)
-from ....workflow import access
-from ....workflow.memory import RunMemory
-from ...application.workflow_catalog import step_operations
-from ...application.workflow_operations import bind
-from ....workflow.runtime import WorkflowRuntime
-from ....workflow.values import YES_NO
 from ....execution_trace.execution import describe_exception, is_cancellation
 from ....execution_trace.execution import ingress as execution_ingress
 from ....execution_trace.execution import record as record_execution
 from ....execution_trace.trace import stage_scope
 from ....i18n.workspace import get_workspace_language
-from ....entity.persistence.model import ASRModel, LLMModel, TTSModel
+from ....product.voice import merge_voice_transcript
 from ....storage.media import MediaCache
+from ....workflow import access
+from ....workflow.flow import blocking_issue, execute_flow
+from ....workflow.graph import CATALOG, validate
+from ....workflow.memory import RunMemory
+from ....workflow.receipts import SECRET_MASK, WorkflowExecutionFailedError, hide, secret_settings
+from ....workflow.runtime import WorkflowRuntime
+from ....workflow.triggers import (
+    derive_triggers,
+    event_patterns,
+    every_as_cron,
+    next_every_slot,
+    run_at_instant,
+    start_for_event,
+    triggers_of,
+    upgrade_graph,
+    validate_triggers,
+)
+from ....workflow.values import YES_NO
+from ...application.workflow_catalog import step_operations
+from ...application.workflow_operations import bind
 from ...context import ExecutionContext, PrincipalContext, PrincipalType
+from ...graph_secrets import masked_leftovers, restore_graph
 from . import workflow_usage
 from .tenant import TenantContext, require_workspace_uuid, scope_statement
 
@@ -916,6 +917,16 @@ class WorkflowService:
             )
             if not str(message.get('text') or '').strip():
                 message['text'] = _message_chain_fallback_text(chain) or message['text']
+            voice = getattr(self.ap, 'product_voice', None)
+            if voice is not None and any(part.get('type') == 'Voice' for part in chain):
+                try:
+                    transcript = await voice.transcribe_chain(chain)
+                except Exception as exc:  # noqa: BLE001 - 转写失败不应丢弃语音消息
+                    transcript = ''
+                    if getattr(self.ap, 'logger', None) is not None:
+                        self.ap.logger.warning('Voice transcription skipped: %s', type(exc).__name__)
+                if transcript:
+                    message['text'] = merge_voice_transcript(str(message.get('text') or ''), transcript)
         model = persistence_workflow.WorkflowExecution
         db = self.ap.persistence_mgr.execute_async
         await db(
