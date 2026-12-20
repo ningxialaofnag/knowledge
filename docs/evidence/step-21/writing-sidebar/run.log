@@ -1,0 +1,12 @@
+PASS embed-1440 | ok
+PASS standalone-1440 | ok
+PASS embed-1024 | ok
+PASS standalone-1024 | ok
+PASS embed-768 | ok
+PASS standalone-768 | ok
+PASS embed-390 | ok
+PASS standalone-390 | ok
+PASS embed-320 | ok
+PASS standalone-320 | ok
+PASS wrapper-1440 | ok
+RESULT PASS (11/11)
