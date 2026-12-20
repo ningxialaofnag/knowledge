@@ -30,6 +30,7 @@
 - 方向：新智能体设置/文件服务定向测试：`29 passed`（`tests/product/test_dev_core.py`、`tests/product/test_product_files.py`，在合并后源码上用现有 3.12 运行环境、隔离数据根执行）。
 - 版本统一：`kb_ver.sh --check` 一致；根仓 `config.py`、新智能体 `pyproject.toml`/`version.py`/`kb_core/__init__.py`/`uv.lock` 全为 **0.0.111**；版本相关测试 `35 passed`；干净安装后的发行版元数据实测为 `knowledgehub==0.0.111`（`clean-install/environment.log`）。日志：`version-unification.log`。
 - 完整性门禁：`bash deploy/check_release_integrity.sh "$PWD" source` → `OK`。
+- 完整性门禁加固（2026-12-21 07:10）：门禁新增旧站 `config.py`、新智能体 `pyproject.toml`/`PRODUCT_VERSION`/`uv.lock` 的版本一致检查（载荷有 `VERSION` 时一并检查）；FPK 与 macOS 启动器改为检查 `start_gateway` + `kb_gateway.py`（实际 launcher 用 `$AGENT_ROOT/gateway/kb_gateway.py`，旧的写死字面路径会把实际 `mac/kbctl` 误报为缺网关）；`source` 模式同时检查两个启动器。正反例脚本 `deploy/tests/test_release_integrity.sh`：**16 passed, 0 failed**（缺智能体、缺路由、缺网关、缺启动项、启动器缺网关、版本不一致、缺版本文件均拒绝出包）；实际源码 `source` 与 `mac` 模式均 `OK`。
 - 完整启动器验收（`fpk-launcher-isolated.log`）：用 `git archive HEAD` 生成完整代码树，临时数据根
   `/tmp/kb-runsh-check2.*`，临时端口 18765/18770/18766/18771，不触碰生产 8765/8766/8770：
   - `start` 0；旧 API、旧站、新智能体、混合网关全部就绪；
@@ -49,13 +50,17 @@
   - 旧站系统设置内嵌的 6 个 iframe 全部加载，浏览器 console/pageerror/HTTP>=400 为 **0**；`/writing` 200；
   - `status` 四组件正常，停止后 19765/19766/19770/19771 全部释放；
   - 证据与复现脚本：`clean-install/`。
+- **受控写作与产物下载（2026-12-21 07:13，已过）**：在同一个隔离栈上配置本机模型桩（127.0.0.1:19780，dummy key，不联网、不改生产），`verify_writing_stub.py` 实际走完三访谈轮次 → 方案/证据并行 → 待确认 → 确认后写前 3 角色与执行 5 角色 → 5 个产物；
+  - 5 个产物逐个经 `/api/chat/file?artifact_id=...` 下载，HTTP 200、大小与 SHA-256 全部匹配；DOCX/XLSX ZIP 结构有效；
+  - `clean-install/writing-stub/result.json` 记录 **28/28** 检查通过；case `4adc54cd2d3b4fb09ebbfc6819fd89c0`；
+  - 这是受控桩，不是真实模型质量验收；首轮暴露的标题/文件名兜底问题已登记为 S-415，第二轮暂停期间不修。证据：`clean-install/writing-stub/`。
 
 ## 尚未完成（不能写成发版通过）
 
 - **FPK 与 macOS 安装包尚未重新构建/实机安装**：macOS 二进制只能在 Mac 上编译；正式包按用户要求
   未提前打。打包端须按 0.0.111 重打并执行安装器验证。
-- **干净数据根没有模型 Provider**：本轮干净安装只验证了 `/writing` 页面与接口加载；用真实模型跑一次
-  生稿与产物下载仍需在打包端或接入模型后补验。
+- **干净数据根没有真实模型 Provider**：受控模型桩已跑通写作与产物下载；真实模型的成稿质量验收仍
+  需在接入模型后补验。
 - 生产仍运行原来的四服务混合路径（旧站、旧 API、新智能体、网关），**没有切换路径、没有重启**；
   0.0.110 没有推送、没有打新包。
 - 版本已按用户 2026-12-21 指令统一：本次发版完整性修复为 **0.0.111**（根仓 config.py 与新智能体 version/pyproject/uv.lock 同步）；第二轮完善完成后为 **0.0.112**。
@@ -67,8 +72,8 @@
 2. 拉取本发布树后，以 `rag-stack` 为主仓库；`kb-next/` 是保留历史的同仓子树，不再单独发布。
 3. 用 `deploy/build_fpk.sh` 和 `mac/installer/build.sh` 重打；脚本会先跑完整性检查，失败就停。
 4. 干净环境验证：NAS 已从干净源码、全新两套 venv、空数据根验证四组件启动、版本 0.0.111、
-   旧站设置六节与 `/writing` 加载、启停（`clean-install/`）；打包端还需重打 FPK/DMG 后实测安装器，
-   并在接入模型后验证一次真实/受控生稿与产物下载。任何一项失败都不推送、不出正式包。
+   旧站设置六节与 `/writing` 加载、启停，并以受控桩验证完整写作与 5 个产物下载（`clean-install/`）；
+   打包端还需重打 FPK/DMG 后实测安装器，并在接入真实模型后补验成稿质量。任何一项失败都不推送、不出正式包。
 5. 旧站页面仍在 rag-stack；不能只打 kb-next，不能恢复已否决的整站新壳。
 
 ## 主线与标签
