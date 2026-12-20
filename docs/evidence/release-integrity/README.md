@@ -62,5 +62,5 @@
 
 ## 主线与标签
 
-- 2026-12-21 03:17 `fix/release-integrity` 快进合入本地 `master`，当前提交 `5f3fa8a`，tag `handoff-lead-20261221-0317`。
+- 2026-12-21 03:17 `fix/release-integrity` 快进合入本地 `master`；源码修复点 `5f3fa8a`，本交接 tag `handoff-lead-20261221-0320`。
 - 未推送 Gitee/GitHub；打包端需从 NAS 主线拉取后再构建。打包端请确认 `mac/installer/build.sh` 的载荷不含 `kb-next/.venv`（若其本地树有该目录）。
