@@ -16,9 +16,9 @@
 
 - 全量 `./scripts/check.sh`：**753 passed + 57 passed**，EXIT=0（日志 `check.log`）。
 - 新增/扩展单测：技能列表中显式技能被注入、聊天与写作请求携带 skill、旧 Workflow 迁移、网关 `/api/skills` 路由；定向 55 passed。
-- `tools/ui/check_writing_composer.py --url http://192.168.1.18:8765 --out docs/evidence/step-20/writing-composer`：**10/10 PASS**（1440/1024/768/390/320，独立与嵌入页）。验证 DOM/视觉位置、技能列表 13 项、选中提示、发送请求携带所选技能；发送用测试桩拦截，不调用真实模型。结果 `result.json`，截图 `composer-1440.png`、`composer-1440-selected.png`、`composer-390.png`，日志 `../writing-composer.log`。
+- `tools/ui/check_writing_composer.py --url http://192.0.2.18:8765 --out docs/evidence/step-20/writing-composer`：**10/10 PASS**（1440/1024/768/390/320，独立与嵌入页）。验证 DOM/视觉位置、技能列表 13 项、选中提示、发送请求携带所选技能；发送用测试桩拦截，不调用真实模型。结果 `result.json`，截图 `composer-1440.png`、`composer-1440-selected.png`、`composer-390.png`，日志 `../writing-composer.log`。
 - `tools/ui/audit.py --quick`：`FAIL: 0`；`tools/smoke_step16.py`：`RESULT PASS`。
-- 生产 `http://192.168.1.18:8765/api/skills` 经网关返回 12 个技能；生产页面内技能列表与选择可用，console/page error 0。
+- 生产 `http://192.0.2.18:8765/api/skills` 经网关返回 12 个技能；生产页面内技能列表与选择可用，console/page error 0。
 - 生产已重启，`kb-next`、`kb-next-gw`、`kb-app-legacy`、`kb-api` active，App Center running。
 
 ## 边界

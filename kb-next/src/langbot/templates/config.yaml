@@ -153,7 +153,7 @@ database:
         host: '127.0.0.1'
         port: 5432
         user: 'postgres'
-        password: 'postgres'
+        password: '<DATABASE_PASSWORD>'
         database: 'postgres'
         # Omit both for OSS 20 + 0 or Cloud 10 + 10. Connections open on demand.
         # Setting just one keeps the other at 10. To retain fewer idle connections:
@@ -210,7 +210,7 @@ vdb:
         port: 5433
         database: 'langbot'
         user: 'postgres'
-        password: 'postgres'
+        password: '<DATABASE_PASSWORD>'
     valkey_search:
         host: 'localhost'
         port: 6379            # integration tests use 6380 -> valkey/valkey-bundle:9.1.0

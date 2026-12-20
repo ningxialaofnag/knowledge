@@ -11,7 +11,7 @@
 
 ## 验证
 
-- `tools/ui/check_writing_sidebar.py --url http://192.168.1.18:8765 --out docs/evidence/step-20/writing-sidebar`：**11/11 PASS**。
+- `tools/ui/check_writing_sidebar.py --url http://192.0.2.18:8765 --out docs/evidence/step-20/writing-sidebar`：**11/11 PASS**。
   - 1440 / 1024 / 768 / 390 / 320 宽，独立 `/writing` 与嵌入 `/writing?embed=1`；桌面验证收起、展开、主区/正文/输入区变宽与恢复，且验证“收起”文字与“历史对话”竖条；手机验证现有抽屉；1440 旧知识中枢外层壳的 iframe 通过。
   - 截图：`embed-1440-open.png`（深蓝“收起” + 金色描边输入框）、`embed-1440-collapsed.png`（历史对话竖条）、`embed-1024-open.png`、`embed-1024-collapsed.png`、`embed-390-drawer.png`；`result.json` 与 `run.log` 在本目录。
 - `./scripts/check.sh`：**753 passed + 57 passed**，EXIT=0（`check.log`）。

@@ -9,7 +9,7 @@
 
 ## 1. 现象
 
-- 用浏览器从 `https://192.168.1.18:5667`（飞牛桌面 LAN 地址）重新登录后，桌面图标中没有“知识中枢”；应用中心 → 已安装显示“知识中枢 启用”（截图 `entry-fnos-appcenter-before.png`）。
+- 用浏览器从 `https://192.0.2.18:5667`（飞牛桌面 LAN 地址）重新登录后，桌面图标中没有“知识中枢”；应用中心 → 已安装显示“知识中枢 启用”（截图 `entry-fnos-appcenter-before.png`）。
 - 此时 `kb-next.service` / `kb-next-gw.service` 都是 active，`/writing` 也能直接访问；但 `appcenter-cli status trim.knowledgehub` 返回 **`start`**（16:55 第 2 轮复核时还是 `running`）。
 - 这不是“旧对话窗口”本身；旧窗口问题已由 `5b2f8c1` 修复。它会让**新登录的桌面 / 另一台电脑找不到入口图标**。
 
@@ -38,7 +38,7 @@ App Center 把这次瞬时失败视为应用已停止，状态落到 `start`（�
 | 17:26:32 | `sudo -n /usr/trim/bin/appcenter-cli start trim.knowledgehub` | 输出 `Launching complete`；随后 `status` → `running`；`kb-next` MainPID 不变（幂等） |
 | 17:26:36 起 | App Center 探活恢复 | 日志继续 `S 0`；刷新飞牛桌面后“知识中枢”图标出现 |
 | 17:27 | 从图标双击打开 | 飞牛桌面内应用 iframe = `/app/trim.knowledgehub/?page=agent`，其内层 `agentFrame` = `/writing?embed=1`；标题“智能体”，console/pageerror 0；截图 `entry-fnos-open-new-agent.png` |
-| 17:33 | 全新浏览器上下文重新登录 `https://192.168.1.18:5667/login` 后点桌面图标 | `desktop_icon_count=1`；双击后上述 iframe 链正常；console/pageerror 0；输出 `entry-fnos-fresh-login.txt` |
+| 17:33 | 全新浏览器上下文重新登录 `https://192.0.2.18:5667/login` 后点桌面图标 | `desktop_icon_count=1`；双击后上述 iframe 链正常；console/pageerror 0；输出 `entry-fnos-fresh-login.txt` |
 | `458d6d5` | 新增 `scripts/fnos_appcenter.sh`；`restart_app.sh` / `health_guard.sh` 在成功重启后恢复 App Center；`doctor.py` 增加“飞牛应用入口”检查 | check **746+54 EXIT=0**；doctor 输出 `OK 飞牛应用入口 App Center=running` |
 | `3dcc38f` | `health_guard.sh` 每两分钟额外巡检一次：状态非 `running` 就拉回 `running`，覆盖 systemd `Restart=always` 或人工 `systemctl` 造成的状态丢失 | 已是 `running` 时不重复调用 start |
 
@@ -68,7 +68,7 @@ systemctl is-active kb-next kb-next-gw = active / active
 
 ## 5. 边界与待办
 
-- 本轮验证的是**本机通过飞牛 LAN 地址 `https://192.168.1.18:5667` 的登录与入口**（不是 127.0.0.1 loopback，也不是第二台物理电脑）；真正另一台电脑实机验收仍留给用户或复核者。
+- 本轮验证的是**本机通过飞牛 LAN 地址 `https://192.0.2.18:5667` 的登录与入口**（不是 127.0.0.1 loopback，也不是第二台物理电脑）；真正另一台电脑实机验收仍留给用户或复核者。
 - 用户打开新智能体页的验收、Word 复验、用户最终确认仍未完成；不把 G6 写成全部通过。
 - 根因修复后，项目内两条重启路径与两分钟巡检都能恢复 App Center 状态；若运维手工在项目外直接 `systemctl restart`，doctor 会给出 WARN，下一次 `health_guard.sh` 也会在 2 分钟内拉回 `running`。
 - 未打 fpk、未推镜像。

@@ -1,7 +1,7 @@
 时间: 2026-12-20 17:33:25 CST
-验证: 全新浏览器上下文，从 https://192.168.1.18:5667/login 用飞牛账号重新登录（非 127.0.0.1；非第二台物理电脑）；在登录后的桌面点“知识中枢”图标
-login_url=https://192.168.1.18:5667/
+验证: 全新浏览器上下文，从 https://192.0.2.18:5667/login 用飞牛账号重新登录（非 127.0.0.1；非第二台物理电脑）；在登录后的桌面点“知识中枢”图标
+login_url=https://192.0.2.18:5667/
 desktop_icon_count=1
-final_url=https://192.168.1.18:5667/
-frames=[["", "https://192.168.1.18:5667/"], [":r0:", "https://192.168.1.18:5667/app/trim.knowledgehub/?page=agent"], ["agentFrame", "https://192.168.1.18:5667/app/trim.knowledgehub/writing?embed=1"], ["nebulaFrame", "about:blank"]]
+final_url=https://192.0.2.18:5667/
+frames=[["", "https://192.0.2.18:5667/"], [":r0:", "https://192.0.2.18:5667/app/trim.knowledgehub/?page=agent"], ["agentFrame", "https://192.0.2.18:5667/app/trim.knowledgehub/writing?embed=1"], ["nebulaFrame", "about:blank"]]
 console_page_errors=[]
