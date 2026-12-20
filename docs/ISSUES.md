@@ -380,24 +380,30 @@
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| S-382（切换） | 切换后 15:36 旧 api_server 与旧 Node 微信桥又出现。 | kevin 用户 crontab 里仍有 `kb-agent managed cron` 块：旧 health_guard（重启旧 API 并调 channels/watchdog 拉起旧桥）与 `@reboot start.sh`。 | 备份后删除该 managed block；杀掉新拉起的旧 api_server/Node 桥；确认 8766/8767 无监听、legacy_bridge.reachable=false；旧 worker 15 条 cron 保留。 | 已修。 |
+| S-382（切换） | 切换后 15:36 旧 api_server 与旧 Node 微信桥又出现。 | kevin 用户 crontab 里仍有 `kb-agent managed cron` 块：旧 health_guard（重启旧 API 并调 channels/watchdog 拉起旧桥）与 `@reboot start.sh`。 | 备份后删除该 managed block；杀掉新拉起的旧 api_server/Node 桥；确认 8766/8767 无监听、legacy_bridge.reachable=false；旧 worker 的 18 条 rag-stack cron 行保留。 | 已修。 |
 | S-383（切换） | 新 `/healthz` 返回 `code:0`，不是旧 `status:ok`；新 health_guard/restart_app 若按旧口径会每 2 分钟误重启。 | 新 health_guard 初稿沿用旧 probe。 | 改为判 `"code":0`；手动运行新 guard EXIT=0、心跳写入、无重启日志。 | 已修；服务使用中。 |
 | S-384（切换） | 旧 doctor 切换后报 `api:8766/app/api_server/索引` 失败并每 30 分钟告警。 | 旧 doctor 检查旧主站/API；第 20 步已停旧服务。 | 新增 `scripts/doctor.py`：保留旧 worker 检查、去掉旧主站/API 项、新增新主站/版本/知识索引/socket/旧 worker 心跳；cron 改指新 doctor。 | 已修。 |
 | S-385（文档） | 手册第 20 步写 `/api/product/version`，实际规范路由为 `/api/version`（ROUTE-MAP 第 39 行）；`/api/product/settings/status` 亦非实际路由（实际 `/api/settings/status`）。 | 手册字段沿用了旧称呼，与实际路由表不一致。 | 切换验证按 `/api/version`、`/api/settings/status` 等规范路由执行；记录此差异，不改业务路由以免制造双入口。 | 记录。 |
 
-**第 20 步切换证据**：`docs/evidence/step-20/SWITCH.md`、`backup-snapshots.txt`、`migration/`、`health-after.json`、`ask-after.json`。G6 仍未通过：真实微信扫码/收发、另一台电脑入口、正式回退演练、用户最终确认待做。
+**第 20 步切换证据**：`docs/evidence/step-20/SWITCH.md`、`backup-snapshots.txt`、`migration/`、`health-after.json`、`ask-after.json`。G6 仍未通过：微信已扫码、文字/图片通过；Word 文件待用户复验；另一台电脑入口、G6 独立复核、用户最终确认待做；正式回退演练已完成（23 秒往返）。
 
 ### 第 20 步 G6 渠道缺陷修复（2026-12-20 16:11）
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| S-386 | 微信 Word 附件只到元数据；Agent 附件工具报「该文件类型无法由模型读取」，doc_read 按文件名找不到。 | 新 OpenClaw 适配器不落可读收件箱；kb_core 缺 AGENT_IM_INBOX；artifact_reader 不支持 Office。 | 适配器在 KB_AGENT_IM_INBOX 下按旧桥口径落盘；config 恢复目录配置；artifact_reader 支持 docx/pptx/xlsx；用户此前失败的 Word 从 monitoring 恢复并实测读回 5581 字。 | 已修；**手册第 15 步计划内必需项**（`11.4` 入站 FILE 修复、`11.5` 文件/Office 验收）；待用户复验；G6 R2 的“越界定性”按手册纠正，实现是否完全符合 M11 另行按手册复核。 |
-| S-387 | 微信语音只带 SILK 音频，Agent 回复无法翻译。 | 原 Node 桥也只透传上游 voice_item.text；新链路无本地 ASR。 | 新增本地 ProductVoiceService（faster-whisper small int8，pilk+ffmpeg，简体提示词），工作流在建消息时先转写再路由；依赖与 systemd 环境已配置；真实 2.78s 语音转写约 3.1s。 | **计划外（手册 V9/第 15 步没有语音转写要求）；越界加入，待清理；G6 R1 记 blocker 成立**。 |
+| S-386 | 微信 Word 附件只到元数据；Agent 附件工具报「该文件类型无法由模型读取」，doc_read 按文件名找不到。 | 新 OpenClaw 适配器未落可读收件箱；kb_core 缺 AGENT_IM_INBOX；artifact_reader 不支持 Office。 | 适配器在 KB_AGENT_IM_INBOX 下按旧桥口径落盘；config 恢复目录配置；artifact_reader 支持 docx/pptx/xlsx；用户此前失败的 Word 从 monitoring 恢复并实测读回 5581 字。 | **保留（手册第 15 步计划内必需项，`11.4`/`11.5`）**；M11 主链核对见 `docs/evidence/step-20/M11-S386.md`（生产库已有该 Word 的 run artifact；im_inbox 仅为旧 doc_read 兼容副本）；F6 已修；待用户 Word 复验。 |
+| S-387 | 微信语音只带 SILK 音频，Agent 回复无法翻译。 | 原 Node 桥也只透传上游 voice_item.text；新链路无本地 ASR。 | 先越界加入本地 ProductVoiceService（faster-whisper/pilk），按 G6 纠偏已删除 voice.py/test_voice.py、workflow 语音分支、build_app 初始化、依赖与 KB_ASR_* 环境；systemd 模板与线上同步并重启验证。 | **计划外；已清理（`27bb599`）；生产 active、无 ASR 残留；G6 R1 成立**。 |
 | S-388 | 用户称 Web UI 仍是旧对话框、设置页无智能体设置。 | 从 fnOS 桌面实测已是新壳（`?page=settings#agent_model` 有六个智能体节）；写作页按手册 12.1 暂时沿用旧版式。 | 先核对旧标签/缓存；若要求彻底重做写作页版式，作为 S-377 后的 UI 项，不在 G6 冒进。 | 观察；已记录。 |
 | S-389（G6 回归） | 渠道修复后的首次 `./scripts/check.sh` 退出码 1：ruff `E501 Line too long (137 > 120)` 落在 `test_workflow_message_fallback.py`。 | 新增断言写在一行里，超过 ruff 行宽上限。 | 拆成 `chain` 变量与断言两行；重跑 `./scripts/check.sh` EXIT=0，**748 passed + 54 passed**（证据 `docs/evidence/step-20/check-g6.log`）。 | 已修。 |
+| S-391（G6 F2） | 线上 `kb-next.service` 比仓库模板多 5 行 `KB_ASR_*`/`KB_AGENT_IM_INBOX`。 | systemd 环境改动未回写仓库模板。 | 清理 S-387 时同步：模板保留 S-386 所需 `KB_AGENT_IM_INBOX`，线上删除 `KB_ASR_*`；`diff -u` 无差异并重启。 | 已修（`27bb599`）；证据 `systemd-sync-g6.txt`、`g6-cleanup-health.txt`。 |
+| S-392（G6 F3） | 设置→模型 Provider 始终显示“未设置 Key”，接口实际 `api_keys_set=true`。 | `settings-agent.js` 读不存在的 `p.api_key_set`。 | 前端改读 `p.api_keys_set`；补 `public_provider` 契约断言与静态字段检查。 | 已修（`a69eb60`）；定向 46 passed。 |
+| S-393（G6 F5） | 文档写“旧 worker 15 条 cron”，无筛选口径，与实际不符。 | 切换时未按 rag-stack 行核对计数。 | 统一改为“切换前 21 条动作行，现值 22 条，保留 rag-stack 行 18 条”；SWITCH.md 补文末更正；不改 crontab。 | 已修；见 HANDOFF/施工计划 v1.18/SWITCH 第 8 节。 |
+| S-394（G6 F6） | 损坏 Office 在 `mode='native'` 抛裸 `BadZipFile`。 | Office native 分支未包异常转换。 | 与 text 分支一致包装为 `ArtifactError('artifact_office_unreadable', 422)`；补 text/native 两模式断言。 | 已修（`4105190`）；全量 check 746+54 passed。 |
+| S-395（G6 F7） | `ROLLBACK.md` 只有演练记录，缺可直接照抄的命令和索引保存/恢复说明。 | 演练只记录结果，runbook 未落盘。 | 补 A–G 可执行段：回退前检查、停新启旧、校验、恢复新产品、知识索引 staging/保存、长期入口/cron 回退、渠道边界；标注已演练/未演练。 | 已补；B/C/D 已演练，E/F 标注未在本轮执行。 |
+| S-396（G6 R2 纠偏） | 原 G6 记录把 S-386 整体记为越界 blocker。 | 复核按现场口头判断暂停，未按手册第 15 步/计划 v1.17 分类。 | 新增 `REVIEW-CORRECTION.md`，保留原记录不改；按手册确认 S-386 计划内，R1 成立；独立 G6 重新复核。 | 纠偏说明已落盘；G6 独立复核结论待做（不写 G6 通过）。 |
 
 ### 2026-12-20 施工纪律纠偏
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| S-390（纪律） | 第 20 步现场把手册 V9 未要求的本地 Whisper 当作本步修复；用户质疑后，又把手册第 15 步明确要补的微信入站文件修复误判为“越界”，并提出重画路线。 | 范围判断依赖智能体记忆与临场讨论，未把 v1.2 方案、开发手册、施工计划作为每步的强制输入；先行动、后对照。 | 施工计划 v1.17 新增 §0 开工硬闸门并改写 §2/§6/§7；AGENTS.md 写入硬闸门；HANDOFF、施工计划与台账更新口径；每步开工先写开工卡六项。 | 硬闸门与口径已提交（`58cb67d`、`837cef7`）；S-387 清理、G6 R2 误判纠正待做。 |
+| S-390（纪律） | 第 20 步现场把手册 V9 未要求的本地 Whisper 当作本步修复；用户质疑后，又把手册第 15 步明确要补的微信入站文件修复误判为“越界”，并提出重画路线。 | 范围判断依赖智能体记忆与临场讨论，未把 v1.2 方案、开发手册、施工计划作为每步的强制输入；先行动、后对照。 | 施工计划 v1.17 新增 §0 开工硬闸门并改写 §2/§6/§7；AGENTS.md 写入硬闸门；HANDOFF、施工计划与台账更新口径；每步开工先写开工卡六项。 | 硬闸门与口径已提交（`58cb67d`、`837cef7`）；G6 纠偏开工卡已落盘；S-387 已清（`27bb599`）；R2 纠偏见 S-396/review-correction；G6 独立复核待做。 |

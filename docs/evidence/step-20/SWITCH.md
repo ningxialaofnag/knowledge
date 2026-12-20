@@ -27,7 +27,7 @@ prod profile 写入 `rag-stack/data/product`，旧 data/agent 与旧 config 只�
 2. 安装并启用 `kb-next.service`（`main.py --profile prod`，127.0.0.1:8765，Plugin Runtime 子进程）、`kb-next-gw.service`（同一 `/vol2/@appdata/trim.knowledgehub/rag-stack/run/kb.sock`，飞牛 entry `/app/trim.knowledgehub` 不变）。
 3. 停用旧 `kb-app`/`kb-api`/`kb-gw` 开机自启；旧 unit 文件保留可回退。
 4. 修改 fnOS 应用生命周期：`/usr/local/sbin/trim-app-ctl` 的 `trim.knowledgehub` 改为启停 `kb-next/kb-next-gw`、探活 `kb-next`；`/var/apps/trim.knowledgehub/cmd/main` 的 status 改为 `kb-next`。
-5. cron：`/etc/cron.d/trim-kb` 主站健康/重启/体检改指 `kb-next/scripts/health_guard.sh`、`restart_app.sh`、`doctor.py`；新增产品数据每日备份到 `kb-backups/product/`；**旧 worker 的 15 条 cron 保持不动**。另清掉 kevin 用户 crontab 里的旧 `kb-agent managed cron` 块（旧 health_guard 与 @reboot old start.sh）。
+5. cron：`/etc/cron.d/trim-kb` 主站健康/重启/体检改指 `kb-next/scripts/health_guard.sh`、`restart_app.sh`、`doctor.py`；新增产品数据每日备份到 `kb-backups/product/`；**旧 rag-stack 行 18 条保持不动**（切换前 21 条动作行，3 条主站守护改为 kb-next，新增 1 条产品备份；现值 22 条动作行；原“15 条”无筛选口径，见文末补记）。另清掉 kevin 用户 crontab 里的旧 `kb-agent managed cron` 块（旧 health_guard 与 @reboot old start.sh）。
 6. 旧 `kb-entry-health.sh`、旧 worker cron 保留；旧 worker 心跳在切换后继续更新（`.conv_sync.heartbeat` 15:38）。
 
 ## 4. 切换中发现并处理
@@ -55,3 +55,10 @@ prod profile 写入 `rag-stack/data/product`，旧 data/agent 与旧 config 只�
 ## 7. 正式回退演练（G6 前）
 
 2026-12-20 15:42:51–15:43:23 完成：停新核心/网关 → 旧 `kb-api`/`kb-app` 11 秒恢复（8765/8766 健康）→ 旧网关 12 秒 socket 200 → 停旧恢复新核心/网关 9 秒、socket 200；总 23 秒。旧 worker 心跳 15:42:01→15:43:01 连续。最终新 `1.0.0-rc.1`、知识 5818/107716 不变。见 `ROLLBACK.md` 与 `rollback-drill.log`。
+
+## 8. 后续补记（2026-12-20 16:45）
+
+- 15:45 微信已扫码登录；文本、图片用户确认通过；Word 文件正文由 S-386 修复（计划内），待用户重发复验。
+- 语音转写 S-387 为计划外能力，已清理（`27bb599`）；不再作为本步成果。
+- 旧 worker cron 实测口径：切换前 21 条动作行，现值 22 条动作行；保留的 rag-stack 行 **18 条**，不是 15 条。
+- G6 独立复核、另一台电脑飞牛入口实测、用户最终确认仍未完成；本证据不计为 G6 通过。
