@@ -64,7 +64,7 @@ async def run(args, say):
 
         response, html = await _get(client, '/')
         checks['root_200'] = response.status_code == 200
-        checks['root_is_product_shell'] = '知识中枢' in html and '智能写作' in html and '/writing' in html
+        checks['root_is_product_shell'] = '知识中枢' in html and '智能体' in html and '/writing' in html
         checks['root_has_no_upstream_brand'] = 'LangBot' not in html
         checks['root_has_no_admin_link'] = '/admin/' not in html
         checks['root_has_overview_api'] = '/api/knowledge/overview' in html
@@ -72,7 +72,8 @@ async def run(args, say):
 
         response, writing = await _get(client, '/writing')
         checks['writing_200'] = response.status_code == 200
-        checks['writing_page'] = '办公助手' in writing or '智能写作' in writing
+        checks['writing_page'] = '智能体' in writing and '把事说清楚' in writing
+        checks['writing_not_old_agent'] = '办公助手' not in writing
         checks['writing_no_skill_import'] = '导入技能？' not in writing
         checks['writing_no_skill_picker'] = 'skillBtn' not in writing and 'skillPanel' not in writing
         checks['writing_has_chat_api'] = '/api/chat/stream' in writing

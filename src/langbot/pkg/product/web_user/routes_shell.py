@@ -114,7 +114,7 @@ def register_routes(app, ap=None, *, settings=None) -> None:
 
     @app.get('/writing')
     async def user_shell_writing():
-        return templates.render('agent.html')
+        return templates.render('writing.html')
 
     @app.get('/agent')
     async def user_shell_legacy_agent():

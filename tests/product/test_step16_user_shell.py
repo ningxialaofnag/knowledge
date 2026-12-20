@@ -111,7 +111,7 @@ async def test_shell_pages_and_removed_entries(client):
     response = await http.get('/')
     html = await response.get_data(as_text=True)
     assert response.status_code == 200
-    assert '知识中枢' in html and '智能写作' in html
+    assert '知识中枢' in html and '智能体' in html
     assert '/writing?embed=1' in html
     assert '/api/knowledge/overview' in html
     assert 'LangBot' not in html
@@ -127,7 +127,8 @@ async def test_shell_pages_and_removed_entries(client):
     response = await http.get('/writing')
     writing = await response.get_data(as_text=True)
     assert response.status_code == 200
-    assert '办公助手' in writing or '智能写作' in writing
+    assert '智能体' in writing and '把事说清楚' in writing
+    assert '办公助手' not in writing
     assert '导入技能？' not in writing
     assert '/api/chat/stream' in writing
     assert "case 'text':" in writing
