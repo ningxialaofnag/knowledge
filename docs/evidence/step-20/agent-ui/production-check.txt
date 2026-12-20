@@ -1,0 +1,18 @@
+== time ==
+2026-12-20 17:22:04 CST
+== services ==
+active
+active
+== healthz ==
+{'code': 0, 'knowledge_ready': True, 'msg': 'ok'}
+== about ==
+{'commit': '5b2f8c1', 'version': '1.0.0-rc.1', 'product': '知识中枢'}
+== production writing page markers ==
+      1 /api/chat/stream
+      1 把事说清楚
+      2 新的智能体
+      1 智能体工作轨迹
+== gateway socket ==
+writing:200
+== legacy agent.html present? ==
+no

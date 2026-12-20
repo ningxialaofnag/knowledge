@@ -393,7 +393,7 @@
 |---|---|---|---|---|
 | S-386 | 微信 Word 附件只到元数据；Agent 附件工具报「该文件类型无法由模型读取」，doc_read 按文件名找不到。 | 新 OpenClaw 适配器未落可读收件箱；kb_core 缺 AGENT_IM_INBOX；artifact_reader 不支持 Office。 | 适配器在 KB_AGENT_IM_INBOX 下按旧桥口径落盘；config 恢复目录配置；artifact_reader 支持 docx/pptx/xlsx；用户此前失败的 Word 从 monitoring 恢复并实测读回 5581 字。 | **保留（手册第 15 步计划内必需项，`11.4`/`11.5`）**；M11 主链核对见 `docs/evidence/step-20/M11-S386.md`（生产库已有该 Word 的 run artifact；im_inbox 仅为旧 doc_read 兼容副本）；F6 已修；待用户 Word 复验。 |
 | S-387 | 微信语音只带 SILK 音频，Agent 回复无法翻译。 | 原 Node 桥也只透传上游 voice_item.text；新链路无本地 ASR。 | 先越界加入本地 ProductVoiceService（faster-whisper/pilk），按 G6 纠偏已删除 voice.py/test_voice.py、workflow 语音分支、build_app 初始化、依赖与 KB_ASR_* 环境；systemd 模板与线上同步并重启验证。 | **计划外；已清理（`27bb599`）；生产 active、运行/配置/依赖无 ASR 残留；本地模型目录 464M 未接入（删除需用户授权）；G6 R1 成立**。 |
-| S-388 | 用户称 Web UI 仍是旧对话框、设置页无智能体设置。 | 从 fnOS 桌面实测已是新壳（`?page=settings#agent_model` 有六个智能体节）；写作页按手册 12.1 暂时沿用旧版式。 | 先核对旧标签/缓存；若要求彻底重做写作页版式，作为 S-377 后的 UI 项，不在 G6 冒进。 | 观察；已记录。 |
+| S-388 | 用户称 Web UI 仍是旧对话框、设置页无智能体设置。 | 初判只核对了新壳/设置页，没有核对写作页模板；第 16 步实际复用了旧 `agent.html`，与手册 12.1 要求的新 `writing.html` 不符。 | 用户 17:00 明确要求立即替换；由 S-397 新建 `writing.html` 重做入口，删除旧模板/旧 CSS。 | 已修（见 S-397，`5b2f8c1`）；待用户打开验收。 |
 | S-389（G6 回归） | 渠道修复后的首次 `./scripts/check.sh` 退出码 1：ruff `E501 Line too long (137 > 120)` 落在 `test_workflow_message_fallback.py`。 | 新增断言写在一行里，超过 ruff 行宽上限。 | 拆成 `chain` 变量与断言两行；重跑 `./scripts/check.sh` EXIT=0，**748 passed + 54 passed**（证据 `docs/evidence/step-20/check-g6.log`）。 | 已修。 |
 | S-391（G6 F2） | 线上 `kb-next.service` 比仓库模板多 5 行 `KB_ASR_*`/`KB_AGENT_IM_INBOX`。 | systemd 环境改动未回写仓库模板。 | 清理 S-387 时同步：模板保留 S-386 所需 `KB_AGENT_IM_INBOX`，线上删除 `KB_ASR_*`；`diff -u` 无差异并重启。 | 已修（`27bb599`）；证据 `systemd-sync-g6.txt`、`g6-cleanup-health.txt`。 |
 | S-392（G6 F3） | 设置→模型 Provider 始终显示“未设置 Key”，接口实际 `api_keys_set=true`。 | `settings-agent.js` 读不存在的 `p.api_key_set`。 | 前端改读 `p.api_keys_set`；补 `public_provider` 契约断言与静态字段检查。 | 已修（`a69eb60`）；定向 46 passed。 |
@@ -401,6 +401,12 @@
 | S-394（G6 F6） | 损坏 Office 在 `mode='native'` 抛裸 `BadZipFile`。 | Office native 分支未包异常转换。 | 与 text 分支一致包装为 `ArtifactError('artifact_office_unreadable', 422)`；补 text/native 两模式断言。 | 已修（`4105190`）；全量 check 746+54 passed。 |
 | S-395（G6 F7） | `ROLLBACK.md` 只有演练记录，缺可直接照抄的命令和索引保存/恢复说明。 | 演练只记录结果，runbook 未落盘。 | 补 A–G 可执行段：回退前检查、停新启旧、校验、恢复新产品、知识索引 staging/保存、长期入口/cron 回退、渠道边界；标注已演练/未演练。 | 已补；B/C/D 已演练，E/F 标注未在本轮执行。 |
 | S-396（G6 R2 纠偏） | 原 G6 记录把 S-386 整体记为越界 blocker。 | 复核按现场口头判断暂停，未按手册第 15 步/计划 v1.17 分类。 | 新增 `REVIEW-CORRECTION.md`，保留原记录不改；按手册确认 S-386 计划内，R1 成立；独立 G6 重新复核。 | 纠偏说明已落盘；G6 独立复核结论待做（不写 G6 通过）。 |
+
+### 2026-12-20 17:00 用户指令：替换旧对话窗口
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-397 | 飞牛桌面能打开知识中枢，但对话窗口仍是旧智能体；用户要求立即换掉，“这是现在我们第一件大事”。 | 第 16 步实现未按手册 12.1 把旧 `templates/agent.html` 改造成新的 `writing.html`，`/writing` 直接渲染旧页并叠加浅色 CSS；旧专用 CSS 仍在活动路径。 | 新建 `writing.html`（新顶栏、运行状态、首屏、消息/工作轨迹/工具/文件卡、输入坞、对话记录抽屉、素材面板、移动端断点）；`/writing` 改渲染新页；主壳导航/标题改“智能体”；删除旧 `agent.html` 与 `agent-embed/light/premium.css`；保留全部会话/附件/素材/SSE `role_progress`。 | 已修（`5b2f8c1`）；check **746+54**、UI audit **100 项 FAIL:0**、matrix agent **5 档 FAIL:0**、smoke_step16 EXIT=0；生产已重启到 `5b2f8c1`，模型已连接/知识库 5,818 份、console/pageerror 0；证据 `docs/evidence/step-20/NEW-AGENT-UI.md`、`agent-ui/`；**待用户打开验收**。 |
 
 ### 2026-12-20 施工纪律纠偏
 
