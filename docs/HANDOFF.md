@@ -2,7 +2,9 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-20 20:50**（产品版本 **1.0.0-rc.1** 候选；第 20 步生产核心/网关已切换，旧 worker 继续；**G6 独立复核第 2 轮 pass**；用户 17:40 纠偏已实施：恢复原“智能写作”页、输入框下方加模型选择；用户 18:12 要求先继续做闭环、界面后面再商量；S-377 第一轮写作版式修复已上线，生产应用代码 `d06a87d`；生产知识库真实检索首稿已跑通；**S-404 融合设置接回已收口**；**旧站入口已发 0.0.110**；**S-405 恢复 `http://192.168.1.18:8765` 局域网直连入口**）
+更新时间：**2026-12-20 21:44**（产品版本 **1.0.0-rc.1** 候选；第 20 步生产核心/网关已切换，旧 worker 继续；**G6 独立复核第 2 轮 pass**；用户 17:40 纠偏已实施：恢复原“智能写作”页、输入框下方加模型选择；用户 18:12 要求先继续做闭环、界面后面再商量；S-377 第一轮写作版式修复已上线，生产应用代码 `d06a87d`；生产知识库真实检索首稿已跑通；**S-404 融合设置接回已收口**；**旧站入口已发 0.0.110**；**S-405 恢复 `http://192.168.1.18:8765` 局域网直连入口**；**S-406 最近对话栏可收起/展开、S-407 模型移入输入条+技能选择已上线**）
+
+> **2026-12-20 21:44 第一版收口后的用户补充（S-406/S-407，已完成）**：①“最近对话”侧栏加收起按钮，收起后主区左上角保留“最近对话”门把手，再点恢复；桌面收起时正文默认放宽到 920px，嵌入态单独记忆状态。生产 `check_writing_sidebar.py` **11/11 PASS**（1440/1024/768/390/320，独立/嵌入及旧壳 iframe）。②模型选择等控件移入输入条发送按钮之前，素材按钮后新增“技能”按钮与技能列表，发送携带 `skill`；后端对话/写作路径按 `explicit` 注入，旧写作 Workflow 自动补 `skill` 参数；网关把 `/api/skills*` 转发到新核心。生产输入条巡检 **10/10 PASS**，`/api/skills` 返回 12 项。`check.sh` **753 passed + 57 passed**，`audit.py --quick` FAIL 0，`smoke_step16.py` RESULT PASS；`kb-next`、`kb-next-gw`、`kb-app-legacy`、`kb-api` active，App Center running。证据 `docs/evidence/step-20/writing-sidebar/`、`writing-composer/`；提交 `78f3a43`、`10211ee`、`bcacfe1`。小屏（≤560）隐藏模型文字标签/管理链接，≤380 素材/技能按钮收为图标；手机仍用原抽屉。待用户验收这两项后再说下一件事。
 
 > **2026-12-20 20:50 第一版任务收口（用户要求终止计划任务）**：第二步智能体改版第一版已完成并交付，Timeline 任务树已终止为 **done / 100%**。原未完成的 `s21 写作质量细抠（S-377）` 与 `s15-d 真实微信 Word 文件用户复验` 已从本次计划**退役**，不写成本次已完成；两项及用户最终确认、另机入口保留在下一版后置清单，详见本文与 `docs/ISSUES.md`。
 
@@ -22,13 +24,13 @@
 
 ## 当前状态
 
-- **当前线上（2026-12-20 20:38，S-403 + S-404 + S-405）**：入口是旧知识中枢 v0.0.110（旧站 8770）+ 新智能体核心（127.0.0.1:8765）混合；旧页面/旧数据恢复，新智能体只接“智能写作”入口；旧站“对话记录”已恢复。旧站系统设置已接入“智能写作”六节（模型/对话助手/渠道/流程与角色/插件与 Skill/权限与出站），旧模型服务/技能库/手机与配对入口移除。局域网直连 `http://192.168.1.18:8765` 由 `kb-next-gw` 接听并走同一混合路由；飞牛 socket/5667 入口不变；本步未新增进程或端口。
+- **当前线上（2026-12-20 21:44，S-403 + S-404 + S-405 + S-406 + S-407）**：入口是旧知识中枢 v0.0.110（旧站 8770）+ 新智能体核心（127.0.0.1:8765）混合；旧页面/旧数据恢复，新智能体只接“智能写作”入口；旧站“对话记录”已恢复。旧站系统设置已接入“智能写作”六节（模型/对话助手/渠道/流程与角色/插件与 Skill/权限与出站），旧模型服务/技能库/手机与配对入口移除。局域网直连 `http://192.168.1.18:8765` 由 `kb-next-gw` 接听并走同一混合路由；飞牛 socket/5667 入口不变。写作页“最近对话”可收起/展开；模型栏在输入条发送按钮之前，素材按钮后有技能选择。未新增进程或端口。
 - **用户变更（优先）**：旧智能体整体停用；**不做旧微信 `token.json` 登录态迁移**，新版重新扫码；文件管理（第三步）按用户要求暂缓；知识图谱保持深色、只迁移数据接入，不做样式改版。
 - **用户 18:12 后续指令（优先）**：当前“智能写作”界面观感太丑、问题较大，后面再详细商量（S-400；暂不改 UI）；先继续做、把闭环做完。写作质量 S-377 第一轮已上线（生产应用代码 `d06a87d`）。
 - **命名口径（用户 17:40 定）**：用户可见的入口、页面标题、设置分组、消息角色统一叫“智能写作”；“智能体”只作口语/内部技术称呼，不得再改 UI 名称。
 - **环境（2026-12-20）**：原六块 8T 盘组成的 `/vol1` 因 sdd/ata5 ICRC/Scsi parity 报错与整机挂死，已由用户关机拔除；现系统、`/vol2`、开发与生产 `8765` 都在 sdb 单盘上，`/vol1` 不存在。开发不要引用 `/vol1`，重载测试一次只开一类。
 - **第 16 步用户壳落地**：Quart 产品壳提供智能写作、知识概览、语义检索、只读文档库、知识页读数、深色知识星图、评估优化（基础口径）、系统设置六个知识节；旧 `/agent` 302 到 `/writing`；`/admin/`、`/api/v1`、`/mcp`、`/api/im/*`、`/api/update/*` 继续 404。
-- **用户壳包**：新增 `src/langbot/pkg/product/web_user/`（shell/knowledge/graph/materials 路由 + prefix/template 工具）。模板与静态资源在 `src/langbot/templates_user/`、`src/langbot/static_user/`；星图复用旧 `universe` 深色页；写作页按 17:40 用户纠偏恢复为原页与三份旧 CSS（文件仍为 `writing.html`），并加输入框下方模型选择（S-399）。
+- **用户壳包**：新增 `src/langbot/pkg/product/web_user/`（shell/knowledge/graph/materials 路由 + prefix/template 工具）。模板与静态资源在 `src/langbot/templates_user/`、`src/langbot/static_user/`；星图复用旧 `universe` 深色页；写作页按 17:40 用户纠偏恢复为原页与三份旧 CSS（文件仍为 `writing.html`），S-399 的模型选择已由 S-407 移入输入条发送按钮之前，素材后有技能选择。
 - **产品入口（手册 3.3）**：`main.py` 先装配 `KB_*`/`LANGBOT_DATA_ROOT`/`API__HOST/PORT`，再调用 `langbot.__main__.main()`；完整 boot 在 `BuildAppStage` 注册同一套用户壳。开发启动门禁只检查核心运行时依赖（可选渠道依赖不拖垮主站）。
 - **知识能力**：`KnowledgeService` 新增 `overview()`/`inventory()`/`kpages()`/`graph()`，用户壳检索/问答/文档/知识页/主题/图谱统计走同一线程池；不启 8766、不调用 MCP、无 HTTP 自调用。
 - **第 17 步设置六节（已复核 pass）**：系统设置新增“智能写作”六节——模型、对话助手、渠道、流程与角色、插件与 Skill、权限与出站；模型/渠道复用第 13/15 步产品 API，对话助手新增固定 chat Agent 读写/测试，流程角色复用固定五步骨架，权限复用 policy；设置写操作加 local-service 审计。
@@ -90,7 +92,7 @@
 | 设置六节 | `product/settings/{chat_agent,workflow,extensions}_api.py`、`audit.py`、`templates_user/main.html`、`static_user/ui-v2/settings-agent.js`；智能写作六节与写审计 |
 | 知识服务 | `KnowledgeService.overview()/inventory()/kpages()/graph()`；`routes_knowledge.py` 检索/问答/文档/知识页/主题/评估 |
 | 星图 | 旧 `universe` 静态页 + `nebula_data`/`nebula_tree`/`nebula_layout` 适配 `kb_core`；`/api/nebula*` |
-| 写作页 | `/writing`（旧 `/agent` 302）；按 S-399 恢复原智能写作页与三份旧 CSS（文件仍 `writing.html`）；输入框下方模型选择；资料区兼容 `/api/agent/materials*` |
+| 写作页 | `/writing`（旧 `/agent` 302）；按 S-399 恢复原智能写作页与三份旧 CSS（文件仍 `writing.html`）；输入条发送按钮前模型选择、素材后技能选择；资料区兼容 `/api/agent/materials*` |
 | 路由地图 | `docs/ROUTE-MAP.md`（197 行）、`docs/legacy-routes.json`、`scripts/map_routes.py` |
 | 测试/巡检 | `tests/product/test_step16_user_shell.py`、`tools/smoke_step16.py`、`tools/ui/{matrix,audit}.py`、`docs/evidence/step-16/` |
 | 扩展中心 | `builtin/extensions.json`、`product/extensions.py`、`product/settings/extensions_api.py`、`templates_user/main.html`/`settings-agent.js`、`docs/evidence/step-18/` |
