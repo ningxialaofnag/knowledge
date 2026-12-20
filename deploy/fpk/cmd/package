@@ -12,7 +12,8 @@ _ensure_dirs() {
     # install_init 阶段它们还不存在，且脚本不是 root，不能自己 mkdir 父目录。
     [ -d "${PKGVAR}" ] || { print_log "等待应用中心创建 ${PKGVAR}"; return 1; }
     mkdir -p "${PKGVAR}/data" "${PKGVAR}/logs" "${PKGVAR}/inbox" \
-             "${PKGVAR}/sources" "${PKGVAR}/data/config" "${PKGVAR}/data/product/im_inbox" \
+             "${PKGVAR}/sources" "${PKGVAR}/sources/workdocs" \
+             "${PKGVAR}/data/config" "${PKGVAR}/data/product/im_inbox" \
              "${PKGETC}" || return 1
     if [ "$(id -u)" = "0" ] && [ -n "${TRIM_RUN_USERNAME:-}" ]; then
         chown -R "${TRIM_RUN_USERNAME}:${TRIM_RUN_GROUPNAME:-${TRIM_RUN_USERNAME}}" \

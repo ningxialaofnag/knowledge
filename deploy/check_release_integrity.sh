@@ -71,33 +71,43 @@ case "$MODE" in
         || { echo "[integrity] FPK 启动器没有拉起混合网关" >&2; fail=1; }
     grep -q 'kb_gateway.py' "$ROOT/run.sh" 2>/dev/null \
         || { echo "[integrity] FPK 启动器没有引用混合网关脚本" >&2; fail=1; }
+    grep -q 'workdocs' "$ROOT/run.sh" 2>/dev/null \
+        || { echo "[integrity] FPK 启动器没有准备文档库目录（workdocs）" >&2; fail=1; }
     grep -q 'start_agent' "$ROOT/run.sh" 2>/dev/null \
         || { echo "[integrity] FPK 启动器没有拉起新智能体" >&2; fail=1; }
     ;;
   mac)
     need mac/kbctl
+    need mac/env.mac.sh
     grep -q 'start_agent' "$ROOT/mac/kbctl" 2>/dev/null \
         || { echo "[integrity] macOS 启动器没有拉起新智能体" >&2; fail=1; }
     grep -q 'start_gateway' "$ROOT/mac/kbctl" 2>/dev/null \
         || { echo "[integrity] macOS 启动器没有拉起混合网关" >&2; fail=1; }
     grep -q 'kb_gateway.py' "$ROOT/mac/kbctl" 2>/dev/null \
         || { echo "[integrity] macOS 启动器没有引用混合网关脚本" >&2; fail=1; }
+    grep -q 'workdocs' "$ROOT/mac/env.mac.sh" 2>/dev/null \
+        || { echo "[integrity] macOS 环境脚本没有准备文档库目录（workdocs）" >&2; fail=1; }
     ;;
   source)
     need deploy/fpk/payload/run.sh
     need mac/kbctl
+    need mac/env.mac.sh
     grep -q 'start_agent' "$ROOT/deploy/fpk/payload/run.sh" 2>/dev/null \
         || { echo "[integrity] FPK 源启动器没有拉起新智能体" >&2; fail=1; }
     grep -q 'start_gateway' "$ROOT/deploy/fpk/payload/run.sh" 2>/dev/null \
         || { echo "[integrity] FPK 源启动器没有拉起混合网关" >&2; fail=1; }
     grep -q 'kb_gateway.py' "$ROOT/deploy/fpk/payload/run.sh" 2>/dev/null \
         || { echo "[integrity] FPK 源启动器没有引用混合网关脚本" >&2; fail=1; }
+    grep -q 'workdocs' "$ROOT/deploy/fpk/payload/run.sh" 2>/dev/null \
+        || { echo "[integrity] FPK 源启动器没有准备文档库目录（workdocs）" >&2; fail=1; }
     grep -q 'start_agent' "$ROOT/mac/kbctl" 2>/dev/null \
         || { echo "[integrity] macOS 启动器没有拉起新智能体" >&2; fail=1; }
     grep -q 'start_gateway' "$ROOT/mac/kbctl" 2>/dev/null \
         || { echo "[integrity] macOS 启动器没有拉起混合网关" >&2; fail=1; }
     grep -q 'kb_gateway.py' "$ROOT/mac/kbctl" 2>/dev/null \
         || { echo "[integrity] macOS 启动器没有引用混合网关脚本" >&2; fail=1; }
+    grep -q 'workdocs' "$ROOT/mac/env.mac.sh" 2>/dev/null \
+        || { echo "[integrity] macOS 环境脚本没有准备文档库目录（workdocs）" >&2; fail=1; }
     ;;
   *)
     echo "[integrity] 必须指定 fpk、mac 或 source 模式" >&2

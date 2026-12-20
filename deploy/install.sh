@@ -93,7 +93,7 @@ fi
 ask WIZ_PORT   "网页端口"     "$DEF_PORT"
 ask WIZ_DATA   "数据目录"     "$DEF_DATA"
 ask WIZ_SRC    "资料目录"     "$DEF_SRC"
-mkdir -p logs "$WIZ_DATA" "$WIZ_SRC"
+mkdir -p logs "$WIZ_DATA" "$WIZ_SRC" "$WIZ_SRC/workdocs"
 say "端口=$WIZ_PORT  数据=$WIZ_DATA  资料=$WIZ_SRC"
 
 # ---- 2. 依赖 ----

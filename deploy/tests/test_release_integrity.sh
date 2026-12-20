@@ -26,9 +26,10 @@ make_tree() {
     printf 'route("/agent-settings")\n' > "$d/kb-next/src/langbot/pkg/product/web_user/routes_shell.py"
     printf 'KB_LEGACY_PORT = 1\n' > "$d/kb-next/gateway/kb_gateway.py"
     printf 'requirements\n' > "$d/deploy/requirements-agent.txt"
-    printf '#!/bin/bash\nAGENT_ROOT="$ROOT/kb-next"\nGATEWAY="$AGENT_ROOT/gateway/kb_gateway.py"\nstart_agent\nstart_gateway\n' > "$d/deploy/fpk/payload/run.sh"
-    printf '#!/bin/bash\nAGENT_ROOT="$ROOT/kb-next"\nGATEWAY="$AGENT_ROOT/gateway/kb_gateway.py"\nstart_agent\nstart_gateway\n' > "$d/run.sh"
+    printf '#!/bin/bash\nAGENT_ROOT="$ROOT/kb-next"\nGATEWAY="$AGENT_ROOT/gateway/kb_gateway.py"\nmkdir -p "$RAG_SOURCES_DIR/workdocs"\nstart_agent\nstart_gateway\n' > "$d/deploy/fpk/payload/run.sh"
+    printf '#!/bin/bash\nAGENT_ROOT="$ROOT/kb-next"\nGATEWAY="$AGENT_ROOT/gateway/kb_gateway.py"\nmkdir -p "$RAG_SOURCES_DIR/workdocs"\nstart_agent\nstart_gateway\n' > "$d/run.sh"
     printf '#!/bin/bash\nAGENT_ROOT="${KB_AGENT_ROOT:-$ROOT/kb-next}"\nGATEWAY="$AGENT_ROOT/gateway/kb_gateway.py"\nstart_agent\nstart_gateway\n' > "$d/mac/kbctl"
+    printf 'mkdir -p "$KB_SOURCES_DIR/workdocs"\n' > "$d/mac/env.mac.sh"
 }
 
 run_gate() {
@@ -80,12 +81,20 @@ make_tree "$tree"; rm "$tree/deploy/fpk/payload/run.sh"
 expect_of "缺FPK启动器拒绝(source)" "$tree" source fail
 
 tree="$WORK/run-no-agent"
-make_tree "$tree"; printf '#!/bin/bash\nAGENT_ROOT="$ROOT/kb-next"\nGATEWAY="$AGENT_ROOT/gateway/kb_gateway.py"\nstart_gateway\n' > "$tree/deploy/fpk/payload/run.sh"
+make_tree "$tree"; printf '#!/bin/bash\nAGENT_ROOT="$ROOT/kb-next"\nGATEWAY="$AGENT_ROOT/gateway/kb_gateway.py"\nmkdir -p "$RAG_SOURCES_DIR/workdocs"\nstart_gateway\n' > "$tree/deploy/fpk/payload/run.sh"
 expect_of "FPK启动器缺start_agent拒绝(source)" "$tree" source fail
 
 tree="$WORK/mac-no-gateway"
 make_tree "$tree"; printf '#!/bin/bash\nstart_agent\n' > "$tree/mac/kbctl"
 expect_of "macOS启动器缺混合网关拒绝(source)" "$tree" source fail
+
+tree="$WORK/no-workdocs-run"
+make_tree "$tree"; printf '#!/bin/bash\nAGENT_ROOT="$ROOT/kb-next"\nGATEWAY="$AGENT_ROOT/gateway/kb_gateway.py"\nstart_agent\nstart_gateway\n' > "$tree/run.sh"
+expect_of "FPK启动器缺文档库目录拒绝(fpk)" "$tree" fpk fail
+
+tree="$WORK/no-workdocs-mac"
+make_tree "$tree"; printf '#!/bin/bash\n' > "$tree/mac/env.mac.sh"
+expect_of "macOS环境脚本缺文档库目录拒绝(mac)" "$tree" mac fail
 
 tree="$WORK/pyproject-version"
 make_tree "$tree"; printf '[project]\nversion = "0.0.110"\n' > "$tree/kb-next/pyproject.toml"
