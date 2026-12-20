@@ -1,5 +1,5 @@
 {
-  "time": "2026-12-20 13:29:47",
+  "time": "2026-12-20 13:53:48",
   "pass": true,
   "checks": {
     "runtime_connected": true,
@@ -9,7 +9,7 @@
     "extensions_invalid_0": true,
     "runtime_payload_connected": true,
     "no_rag_mcp_categories": true,
-    "fixture_catalog_2_valid": true,
+    "fixture_catalog_3_valid": true,
     "fixture_invalid_1": true,
     "local_install_200": true,
     "local_install_enabled": true,
@@ -23,6 +23,7 @@
     "detach_chat": true,
     "attach_writing_role_rejected": true,
     "reattach_before_uninstall": true,
+    "disable_before_uninstall": true,
     "uninstall_200": true,
     "uninstall_detaches_chat_tools": true,
     "uninstall_gone": true,
@@ -30,6 +31,8 @@
     "github_release_tools": true,
     "gitee_release_install_200": true,
     "gitee_release_tools": true,
+    "github_direct_release_install_200": true,
+    "github_direct_release_tools": true,
     "release_plugins_listed": true,
     "skill_install_200": true,
     "skill_listed_user": true,
@@ -48,8 +51,11 @@
     "no_market_route_api_v1_marketplace": true,
     "no_market_route_api_marketplace": true,
     "no_market_route_admin": true,
-    "no_market_route_api_v1": true
+    "no_market_route_api_v1": true,
+    "boom_start_failed_400": true,
+    "boom_start_failure_rolled_back": true,
+    "oversize_upload_400": true
   },
   "kb_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
-  "boot_elapsed_s": 11.65
+  "boot_elapsed_s": 12.68
 }

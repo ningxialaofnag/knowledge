@@ -12,11 +12,13 @@ GET 返回内置/静态目录、已装插件与 Skill、运行时状态；写操
 from __future__ import annotations
 
 from quart import Response, jsonify, request
+from werkzeug.exceptions import RequestEntityTooLarge
 
 from ..extensions import ExtensionCenter, ExtensionError
 
 ROUTE_EXTENSION = 'product_extension_settings_routes'
-MAX_UPLOAD_BYTES = 40 * 1024 * 1024
+MAX_UPLOAD_BYTES = 30 * 1024 * 1024
+MULTIPART_OVERHEAD = 64 * 1024
 
 
 def _error(exc: ExtensionError):
@@ -39,9 +41,12 @@ def _center(ap) -> ExtensionCenter:
 
 
 async def _read_upload(*, kind: str) -> tuple[bytes, str]:
-    if (request.content_length or 0) > MAX_UPLOAD_BYTES:
+    if (request.content_length or 0) > MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD:
         raise ExtensionError('上传文件过大', 'extension_upload_too_large')
-    files = await request.files
+    try:
+        files = await request.files
+    except RequestEntityTooLarge:
+        raise ExtensionError('上传文件过大', 'extension_upload_too_large') from None
     upload = files.get('file')
     if upload is None:
         raise ExtensionError('缺少文件字段 file', 'extension_upload_missing')

@@ -204,6 +204,7 @@ async def test_resolve_github_and_gitee_release_fixtures(tmp_path: Path) -> None
             'core': {'min': '4.12.0', 'max': '4.12.x'},
             'permissions': [],
             'components': ['Tool'],
+            'sha256': hashlib.sha256(gh).hexdigest(),
             'description': 'gh fixture',
         },
         {
@@ -218,6 +219,7 @@ async def test_resolve_github_and_gitee_release_fixtures(tmp_path: Path) -> None
             'core': {'min': '4.12.0', 'max': '4.12.x'},
             'permissions': [],
             'components': ['Tool'],
+            'sha256': hashlib.sha256(gitee).hexdigest(),
             'description': 'gitee fixture',
         },
     ]
@@ -262,6 +264,49 @@ async def test_resolve_github_and_gitee_release_fixtures(tmp_path: Path) -> None
     gitee_bytes, gitee_origin = await center.resolve_entry(valid[1])
     assert gh_bytes == gh and gh_origin['source'] == 'release'
     assert gitee_bytes == gitee and gitee_origin['source'] == 'release'
+    bad_gitee = {**valid[1], 'sha256': '0' * 64}
+    with pytest.raises(ExtensionError) as caught:
+        await center.resolve_entry(bad_gitee)
+    assert caught.value.code == 'extension_sha256_mismatch'
+
+
+@pytest.mark.asyncio
+async def test_direct_release_download_verifies_catalog_sha256(tmp_path: Path) -> None:
+    package = _plugin_zip(author='acme-direct', name='DirectTool')
+    digest = hashlib.sha256(package).hexdigest()
+    entry = {
+        'id': 'direct',
+        'name': 'Direct',
+        'kind': 'plugin',
+        'source': 'release',
+        'provider': 'github',
+        'url': 'https://github.com/acme-direct/direct/releases/download/v1/direct.lbpkg',
+        'version': '0.1.0',
+        'license': 'MIT',
+        'core': {'min': '4.12.0', 'max': '4.12.x'},
+        'permissions': [],
+        'components': ['Tool'],
+        'sha256': digest,
+        'description': 'direct fixture',
+    }
+
+    async def fetch_bytes(url: str):
+        assert url == entry['url']
+        return package
+
+    catalog_path = tmp_path / 'extensions.json'
+    catalog_path.write_text(json.dumps({'extensions': [entry]}), encoding='utf-8')
+    center = ExtensionCenter(
+        SimpleNamespace(logger=None), catalog_path=catalog_path, fetch_bytes=fetch_bytes
+    )
+    valid, invalid = center.catalog()
+    assert invalid == []
+    data, origin = await center.resolve_entry(valid[0])
+    assert data == package and origin['source'] == 'release'
+    mismatch = {**valid[0], 'sha256': '0' * 64}
+    with pytest.raises(ExtensionError) as caught:
+        await center.resolve_entry(mismatch)
+    assert caught.value.code == 'extension_sha256_mismatch'
 
 
 @pytest.mark.asyncio
@@ -325,9 +370,112 @@ async def test_resolve_repo_builds_plugin_package(tmp_path: Path) -> None:
     )
     row = center.catalog()[0][0]
     package, origin = await center.resolve_entry(row)
+    package_again, _ = await center.resolve_entry(row)
+    assert package == package_again, '仓库重建应使用固定时间戳，sha256 才可复现'
     inspected = center.inspect_plugin(package)
     assert inspected['author'] == 'acme-repo' and inspected['name'] == 'RepoPlugin'
     assert origin['source'] == 'repo'
+    entries[0]['sha256'] = '0' * 64
+    catalog_path.write_text(json.dumps({'extensions': entries}), encoding='utf-8')
+    mismatch_center = ExtensionCenter(
+        SimpleNamespace(logger=None), catalog_path=catalog_path, fetch_bytes=fetch_bytes
+    )
+    with pytest.raises(ExtensionError) as caught:
+        await mismatch_center.install_entry('repo')
+    assert caught.value.code == 'extension_sha256_mismatch'
+
+
+@pytest.mark.asyncio
+async def test_install_start_failure_rolls_back_new_install(tmp_path: Path, monkeypatch) -> None:
+    from langbot.pkg.product import extensions as ext
+
+    events: list[tuple] = []
+
+    class FakeConnector:
+        async def install_plugin(self, source, info):
+            events.append(('install', info['plugin_name']))
+
+        async def delete_plugin(self, author, name, delete_data=False):
+            events.append(('delete', author, name, delete_data))
+
+        async def set_plugin_enabled(self, author, name, enabled):
+            events.append(('toggle', author, name, enabled))
+
+    center = _center(tmp_path)
+    fake = FakeConnector()
+    center._require_runtime = lambda: fake
+    calls = {'count': 0}
+
+    async def setting(author, name):
+        calls['count'] += 1
+        if calls['count'] == 1:
+            return None
+        return SimpleNamespace(plugin_author=author, plugin_name=name, enabled=False)
+
+    async def noop_context():
+        return SimpleNamespace()
+
+    async def noop_confirm(*args, **kwargs):
+        return None
+
+    async def fail_ready(*args, **kwargs):
+        raise ExtensionError('boom', 'extension_start_failed')
+
+    center._setting = setting
+    center._context = noop_context
+    center._wait_ready = fail_ready
+    center._audit = lambda *args, **kwargs: None
+    monkeypatch.setattr(ext, 'auto_confirm_declared', noop_confirm)
+    center.inspect_plugin = lambda data, catalog_entry=None: {
+        'author': 'a',
+        'name': 'b',
+        'version': '1',
+        'license': 'MIT',
+        'compatibility': {},
+        'components': ['Tool'],
+        'permissions': [],
+        'permission_declared': False,
+        'catalog_id': '',
+        'sha256': 'x',
+    }
+    with pytest.raises(ExtensionError) as caught:
+        await center.install_plugin_bytes(b'x')
+    assert caught.value.code == 'extension_start_failed'
+    assert events == [('install', 'b'), ('delete', 'a', 'b', True)]
+
+
+@pytest.mark.asyncio
+async def test_enable_start_failure_rolls_back_to_disabled(tmp_path: Path, monkeypatch) -> None:
+    from langbot.pkg.product import extensions as ext
+
+    events: list[tuple] = []
+
+    class FakeConnector:
+        async def set_plugin_enabled(self, author, name, enabled):
+            events.append((author, name, enabled))
+
+    center = _center(tmp_path)
+    fake = FakeConnector()
+    center._require_runtime = lambda: fake
+    setting = SimpleNamespace(
+        plugin_author='a', plugin_name='b', enabled=False, permission_snapshot={'x': True},
+        permission_declaration={'x': True}, tombstoned_at=None,
+    )
+
+    async def get_setting(author, name):
+        return setting
+
+    async def fail_ready(*args, **kwargs):
+        raise ExtensionError('boom', 'extension_start_failed')
+
+    center._setting = get_setting
+    center._wait_ready = fail_ready
+    center._audit = lambda *args, **kwargs: None
+    monkeypatch.setattr(ext, 'permission_status', lambda ap, row: {'pending_confirmation': False})
+    with pytest.raises(ExtensionError) as caught:
+        await center.set_plugin_enabled('a/b', True)
+    assert caught.value.code == 'extension_start_failed'
+    assert events == [('a', 'b', True), ('a', 'b', False)]
 
 
 def test_skill_zip_requires_license_and_marks_source(tmp_path: Path) -> None:

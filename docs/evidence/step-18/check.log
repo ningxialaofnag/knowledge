@@ -6,12 +6,12 @@ OK: 扫描 1210 个 src/gateway 文件，无 LangBot 云/市场域名；首屏�
 ........................................................................ [ 29%]
 ........................................................................ [ 39%]
 ........................................................................ [ 49%]
-........................................................................ [ 59%]
-........................................................................ [ 69%]
+........................................................................ [ 58%]
+........................................................................ [ 68%]
 ........................................................................ [ 78%]
 ........................................................................ [ 88%]
 ........................................................................ [ 98%]
-..........                                                               [100%]
+.............                                                            [100%]
 =============================== warnings summary ===============================
 sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8
   /vol2/@appdata/trim.knowledgehub/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
@@ -58,7 +58,7 @@ tests/native_agent/test_host_api.py::test_run_get_state_and_steering_claim_ack
     now = datetime.utcnow()
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-730 passed, 11 warnings in 52.21s
+733 passed, 11 warnings in 51.86s
 ......................................................                   [100%]
 =============================== warnings summary ===============================
 tests/kb_core/test_retrieval_qa.py::test_meta_answer_counts_files_without_retrieval
@@ -72,4 +72,4 @@ tests/kb_core/test_retrieval_qa.py::test_meta_answer_counts_files_without_retrie
     self._context.run(self._callback, *self._args)
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-54 passed, 4 warnings in 4.49s
+54 passed, 4 warnings in 4.01s

@@ -18,6 +18,7 @@ import hashlib
 import io
 import json
 import logging
+import os
 import re
 import shutil
 import sys
@@ -29,6 +30,7 @@ from urllib.parse import urlsplit
 
 import httpx
 import sqlalchemy
+import yaml
 from langbot_plugin.utils.version_compat import check as compatibility_check
 
 from ..api.application.plugin_capabilities import CAPABILITY_PERMISSIONS
@@ -58,10 +60,11 @@ REJECTED_COMPONENT_KINDS = frozenset({'Page', 'KnowledgeEngine', 'Parser'})
 SOURCE_KINDS = frozenset({'builtin', 'repo', 'release'})
 ENTRY_KINDS = frozenset({'builtin', 'plugin', 'skill'})
 PROVIDERS = frozenset({'github', 'gitee'})
-MAX_PACKAGE_BYTES = 32 * 1024 * 1024
+MAX_PACKAGE_BYTES = 30 * 1024 * 1024
 MAX_JSON_BYTES = 2 * 1024 * 1024
 MAX_ARCHIVE_ENTRIES = 2000
 MAX_ARCHIVE_BYTES = 64 * 1024 * 1024
+START_TIMEOUT_SECONDS = float(os.environ.get('KB_EXTENSION_START_TIMEOUT', '30') or 30)
 
 _SPDX_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9.+\-]{1,63}$')
 _SHA256_RE = re.compile(r'^[0-9a-f]{64}$')
@@ -120,13 +123,13 @@ def _validate_url(entry: dict) -> None:
         raise ValueError('Gitee 来源只接受 gitee.com')
     path = parsed.path
     if source == 'release':
-        if '/releases/' not in path and '/release/' not in path:
-            raise ValueError('release 来源 URL 必须指向 releases 资源或 Release 页')
-        if '/releases/tag/' not in path and '/releases/download/' not in path:
-            if not entry.get('sha256'):
-                raise ValueError('Release 页缺少可校验的 sha256 或直接下载地址')
-        if '/releases/download/' in path and not entry.get('sha256'):
-            raise ValueError('直接 Release 资源必须提供 sha256')
+        if not any(
+            marker in path
+            for marker in ('/releases/tag/', '/releases/download/', '/releases/attach_files/')
+        ):
+            raise ValueError('release 来源 URL 必须指向 releases/tag、releases/download 或 releases/attach_files 资源')
+        if not entry.get('sha256'):
+            raise ValueError('Release 条目必须提供 sha256（用于校验发布包）')
     elif source == 'repo':
         if provider == 'github':
             if parse_github_repo_url(url) is None:
@@ -245,6 +248,30 @@ def _tool_names_from_components(components: list) -> list[str]:
     return sorted(set(names))
 
 
+def _tool_names_from_package(file_bytes: bytes) -> list[str]:
+    names = []
+    try:
+        with zipfile.ZipFile(io.BytesIO(file_bytes)) as archive:
+            for item in archive.infolist():
+                if item.is_dir() or not item.filename.lower().endswith(('.yaml', '.yml')):
+                    continue
+                if item.file_size > 1024 * 1024:
+                    continue
+                try:
+                    data = yaml.safe_load(archive.read(item.filename).decode('utf-8', errors='ignore'))
+                except Exception:  # noqa: BLE001 - 坏组件清单不阻断卸载清理
+                    continue
+                if not isinstance(data, dict) or data.get('kind') != 'Tool':
+                    continue
+                metadata = data.get('metadata') if isinstance(data.get('metadata'), dict) else {}
+                name = str(metadata.get('name') or '').strip()
+                if name:
+                    names.append(name)
+    except (zipfile.BadZipFile, OSError):
+        return []
+    return sorted(set(names))
+
+
 def _parse_repo(url: str) -> tuple[str, str, str]:
     parsed = urlsplit(url)
     host = (parsed.hostname or '').lower()
@@ -260,22 +287,12 @@ def _parse_repo(url: str) -> tuple[str, str, str]:
     raise ExtensionError('不支持的扩展来源域名', 'extension_url_invalid')
 
 
-def _parse_release(url: str) -> tuple[str, str, str, str]:
-    """Return (provider, owner, repo, tag) from a GitHub/Gitee release URL."""
-    provider, owner, repo = _parse_repo(url)
-    parts = [part for part in urlsplit(url).path.split('/') if part]
-    tag = ''
-    if 'tag' in parts:
-        index = parts.index('tag')
-        if index + 1 < len(parts):
-            tag = parts[index + 1]
-    elif 'download' in parts:
-        index = parts.index('download')
-        if index + 1 < len(parts):
-            tag = parts[index + 1]
-    if not tag:
-        raise ExtensionError('Release URL 缺少版本标签', 'extension_url_invalid')
-    return provider, owner, repo, tag
+def _archive_plugin_root(extracted: Path) -> Path:
+    roots = [path for path in extracted.iterdir() if path.is_dir()]
+    files = [path for path in extracted.iterdir() if path.is_file()]
+    if len(roots) == 1 and not files:
+        return roots[0]
+    return extracted
 
 
 def _safe_extract_zip(data: bytes) -> Path:
@@ -304,10 +321,6 @@ def _safe_extract_zip(data: bytes) -> Path:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with archive.open(member) as source, target.open('wb') as sink:
                     shutil.copyfileobj(source, sink)
-        roots = [path for path in temporary.iterdir() if path.is_dir()]
-        files = [path for path in temporary.iterdir() if path.is_file()]
-        if len(roots) == 1 and not files:
-            return roots[0]
         return temporary
     except zipfile.BadZipFile as exc:
         shutil.rmtree(temporary, ignore_errors=True)
@@ -317,11 +330,29 @@ def _safe_extract_zip(data: bytes) -> Path:
         raise
 
 
+def _canonical_zip(data: bytes) -> bytes:
+    """Rewrite zip metadata to fixed timestamps so a pinned repo ref has a stable sha256."""
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(data)) as source, zipfile.ZipFile(
+        buffer, 'w', zipfile.ZIP_DEFLATED
+    ) as target:
+        for item in source.infolist():
+            info = zipfile.ZipInfo(item.filename, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = item.compress_type
+            info.external_attr = item.external_attr
+            info.internal_attr = item.internal_attr
+            info.create_system = item.create_system
+            info.flag_bits = item.flag_bits & ~0x1
+            target.writestr(info, source.read(item.filename))
+    return buffer.getvalue()
+
+
 def _build_plugin_from_tree(root: Path) -> bytes:
     if not (root / 'manifest.yaml').is_file() and not (root / 'manifest.yml').is_file():
         raise ExtensionError('扩展包缺少 manifest.yaml', 'extension_archive_invalid')
     destination = Path(tempfile.mkdtemp(prefix='kb-ext-build-')) / 'plugin.lbpkg'
-    return _run_build_subprocess(root, destination)
+    return _canonical_zip(_run_build_subprocess(root, destination))
 
 
 def _run_build_subprocess(root: Path, destination: Path) -> bytes:
@@ -493,24 +524,25 @@ class ExtensionCenter:
     async def _resolve_release_asset(self, entry: dict) -> tuple[bytes, dict]:
         provider = entry.get('provider') or ''
         url = entry['url']
-        parsed_provider, owner, repo, tag = _parse_release(url)
+        parsed_provider, owner, repo = _parse_repo(url)
         if parsed_provider != provider:
             raise ExtensionError('Release 来源与 provider 不一致', 'extension_url_invalid')
-        direct = '/releases/download/' in urlsplit(url).path
-        if not direct and '/releases/tag/' not in urlsplit(url).path:
-            # Gitee 等其他 release 附件地址：直接下载，但要求 sha256。
-            if entry.get('sha256'):
-                data = await self._download_bytes(url)
-                self._verify_sha256(entry, data)
-                return data, {'tag': tag, 'asset': entry.get('asset') or ''}
-            raise ExtensionError('Release 地址既不是直接资源也不是可解析 Release 页', 'extension_url_invalid')
+        path = urlsplit(url).path
+        expected = entry.get('sha256')
+        if not isinstance(expected, str) or not _SHA256_RE.fullmatch(expected.lower()):
+            raise ExtensionError('Release 条目缺少有效 sha256', 'extension_sha256_invalid')
         asset_name = str(entry.get('asset') or '').strip()
-        if direct and not asset_name:
-            asset_name = urlsplit(url).path.rsplit('/', 1)[-1]
-            if asset_name.endswith('.lbpkg') and entry.get('sha256'):
-                data = await self._download_bytes(url)
-                self._verify_sha256(entry, data)
-                return data, {'tag': tag, 'asset': asset_name}
+        if '/releases/download/' in path or '/releases/attach_files/' in path:
+            data = await self._download_bytes(url)
+            self._verify_sha256(expected, data)
+            if not asset_name:
+                asset_name = path.rsplit('/', 1)[-1] if '/download/' in path else ''
+            return data, {'tag': '', 'asset': asset_name}
+        if '/releases/tag/' not in path:
+            raise ExtensionError('Release URL 必须是 tag 页或直接下载资源', 'extension_url_invalid')
+        tag = path.split('/releases/tag/', 1)[1].split('/', 1)[0]
+        if not tag:
+            raise ExtensionError('Release URL 缺少版本标签', 'extension_url_invalid')
         if provider == 'github':
             api = f'https://api.github.com/repos/{owner}/{repo}/releases/tags/{tag}'
         else:
@@ -531,13 +563,11 @@ class ExtensionCenter:
         asset_url = str(chosen.get('browser_download_url') or '').strip()
         if not asset_url:
             raise ExtensionError('Release 资源缺少下载地址', 'extension_release_invalid')
-        data = await self._download_bytes(asset_url)
-        expected = entry.get('sha256')
         digest = str(chosen.get('digest') or '')
-        if not expected and digest.startswith('sha256:'):
-            expected = digest.removeprefix('sha256:')
-        if expected:
-            self._verify_sha256(expected, data)
+        if digest.startswith('sha256:') and digest.removeprefix('sha256:').lower() != expected.lower():
+            raise ExtensionError('Release 元数据摘要与静态目录不一致', 'extension_sha256_mismatch')
+        data = await self._download_bytes(asset_url)
+        self._verify_sha256(expected, data)
         return data, {'tag': tag, 'asset': str(chosen.get('name') or '')}
 
     def _verify_sha256(self, expected, data: bytes) -> None:
@@ -561,19 +591,18 @@ class ExtensionCenter:
         else:
             archive_url = f'https://gitee.com/{owner}/{repo}/archive/{ref}.zip'
         data = await self._download_bytes(archive_url)
-        temporary: Path | None = None
+        extracted = _safe_extract_zip(data)
         try:
-            root = _safe_extract_zip(data)
-            temporary = root
+            root = _archive_plugin_root(extracted)
             if subdir:
+                base_root = root
                 root = (root / subdir).resolve()
-                if not root.is_dir() or temporary.resolve() not in root.parents:
+                if not root.is_dir() or base_root.resolve() not in root.parents:
                     raise ExtensionError('仓库中找不到声明的插件目录', 'extension_repo_subdir_missing')
             package = await asyncio.to_thread(_build_plugin_from_tree, root)
             return package, {'tag': ref, 'subdir': subdir}
         finally:
-            if temporary is not None:
-                shutil.rmtree(temporary, ignore_errors=True)
+            shutil.rmtree(extracted, ignore_errors=True)
 
     async def resolve_entry(self, entry: dict) -> tuple[bytes, dict]:
         if entry['source'] == 'builtin':
@@ -679,6 +708,7 @@ class ExtensionCenter:
     ) -> dict:
         connector = self._require_runtime()
         inspection = self.inspect_plugin(file_bytes, catalog_entry=catalog_entry)
+        existed_before = await self._setting(inspection['author'], inspection['name']) is not None
         origin = origin or {'source': 'local', 'source_url': 'upload'}
         from langbot_plugin.runtime.plugin.mgr import PluginInstallSource
 
@@ -703,19 +733,37 @@ class ExtensionCenter:
             context = await self._context()
             await auto_confirm_declared(self.ap, context, setting)
         except Exception as exc:
+            await self._rollback_startup(connector, inspection['author'], inspection['name'], existed_before)
             raise ExtensionError(f'安装后确认权限失败：{str(exc)[:300]}', 'extension_activate_failed') from exc
-        await self._wait_ready(connector, inspection['author'], inspection['name'])
+        try:
+            await self._wait_ready(connector, inspection['author'], inspection['name'])
+        except ExtensionError:
+            await self._rollback_startup(connector, inspection['author'], inspection['name'], existed_before)
+            raise
         plugin_id = f"{inspection['author']}/{inspection['name']}"
         row = await self.plugin_row(inspection['author'], inspection['name']) or {'id': plugin_id}
         self._audit('extension.install', plugin_id, ['license', 'permissions', 'components', 'source', 'sha256'])
         return row
 
+    async def _rollback_startup(self, connector, author: str, name: str, existed_before: bool) -> None:
+        """启动/激活失败时回滚：新装卸载；升级至少停用，避免假称启用。"""
+
+        try:
+            if existed_before:
+                await connector.set_plugin_enabled(author, name, False)
+            else:
+                await connector.delete_plugin(author, name, delete_data=True)
+            self._audit('extension.rollback', f'{author}/{name}', ['startup_failed'])
+        except Exception as exc:  # noqa: BLE001 - 回滚失败只记录，不让原始错误被覆盖
+            logger.warning('扩展启动失败回滚未完整完成：%s/%s %s', author, name, exc)
+
     async def _wait_ready(self, connector, author: str, name: str) -> None:
         waiter = getattr(connector, '_wait_for_installed_plugin_ready', None)
         if not callable(waiter):
             return
+        timeout = START_TIMEOUT_SECONDS
         try:
-            await asyncio.wait_for(waiter(author, name, None, timeout=30), timeout=40)
+            await asyncio.wait_for(waiter(author, name, None, timeout=timeout), timeout=timeout + 10)
         except Exception as exc:  # noqa: BLE001 - 启动失败时由运行时状态如实反映
             logger.warning('插件 %s/%s 启动等待失败：%s', author, name, exc)
             raise ExtensionError(f'插件已安装但启动失败：{str(exc)[:300]}', 'extension_start_failed') from exc
@@ -757,7 +805,14 @@ class ExtensionCenter:
             else:
                 await connector.set_plugin_enabled(author, name, bool(enabled))
             if enabled:
-                await self._wait_ready(connector, author, name)
+                try:
+                    await self._wait_ready(connector, author, name)
+                except ExtensionError:
+                    try:
+                        await connector.set_plugin_enabled(author, name, False)
+                    except Exception as exc:  # noqa: BLE001 - 回退失败不覆盖启动错误
+                        logger.warning('启用失败后停用回退失败：%s/%s %s', author, name, exc)
+                    raise
         except ExtensionError:
             raise
         except Exception as exc:
@@ -771,13 +826,17 @@ class ExtensionCenter:
         setting = await self._setting(author, name)
         if setting is None:
             raise ExtensionError('插件尚未安装', 'extension_not_found')
-        if setting.enabled:
-            try:
+        try:
+            tools: list[str] = []
+            if setting.enabled:
                 info = await connector.get_plugin_info(author, name)
                 tools = _tool_names_from_components((info or {}).get('components') or [])
-                await self._detach_chat_tools(tools)
-            except Exception as exc:  # noqa: BLE001 - 清理挂接失败不阻断卸载
-                logger.warning('卸载前清理对话助手工具失败：%s', exc)
+            if not tools:
+                package = await connector.get_installed_plugin_package(author, name)
+                tools = _tool_names_from_package((package or {}).get('package') or b'')
+            await self._detach_chat_tools(tools)
+        except Exception as exc:  # noqa: BLE001 - 清理挂接失败不阻断卸载
+            logger.warning('卸载前清理对话助手工具失败：%s', exc)
         try:
             await connector.delete_plugin(author, name, delete_data=False)
         except Exception as exc:
@@ -814,10 +873,9 @@ class ExtensionCenter:
         return {'name': name, 'published': published}
 
     def _prepare_skill_zip(self, file_bytes: bytes) -> tuple[bytes, str]:
-        import yaml
-
-        root = _safe_extract_zip(file_bytes)
+        extracted = _safe_extract_zip(file_bytes)
         try:
+            root = _archive_plugin_root(extracted)
             skill_files = list(root.glob('SKILL.md'))
             if not skill_files:
                 skill_files = list(root.glob('*/SKILL.md'))
@@ -844,11 +902,9 @@ class ExtensionCenter:
             rewritten = self._rewrite_skill_zip(file_bytes, license_name, has_license_file)
             return rewritten, name
         finally:
-            shutil.rmtree(root, ignore_errors=True)
+            shutil.rmtree(extracted, ignore_errors=True)
 
     def _rewrite_skill_zip(self, file_bytes: bytes, license_name: str, has_license_file: bool) -> bytes:
-        import yaml
-
         buffer = io.BytesIO()
         with zipfile.ZipFile(io.BytesIO(file_bytes)) as source, zipfile.ZipFile(
             buffer, 'w', zipfile.ZIP_DEFLATED

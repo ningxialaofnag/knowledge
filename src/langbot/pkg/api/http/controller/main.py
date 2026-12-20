@@ -20,8 +20,13 @@ class BoundedJSONRequest(quart.Request):
     """Parse bounded HTTP JSON bodies outside the shared event loop."""
 
     def __init__(self, method, scheme, path, *args, max_content_length=None, **kwargs):
-        if method == 'POST' and path == '/api/v1/artifacts':
-            # Allow bounded multipart overhead while the route enforces the file byte limit.
+        upload_paths = {
+            '/api/v1/artifacts',
+            '/api/product/settings/extensions/upload',
+            '/api/product/settings/extensions/skills/upload',
+        }
+        if method == 'POST' and path in upload_paths:
+            # Allow bounded multipart overhead while the route enforces the 30MB file byte limit.
             max_content_length = MAX_FILE_SIZE + 64 * 1024
         super().__init__(method, scheme, path, *args, max_content_length=max_content_length, **kwargs)
         self.max_content_length = max_content_length

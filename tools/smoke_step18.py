@@ -55,6 +55,7 @@ def build_plugin(
     compatibility: dict | None = None,
     permissions: dict | None = None,
     component_kinds: dict | None = None,
+    startup_error: bool = False,
 ) -> bytes:
     compatibility = compatibility if compatibility is not None else {'langbot': {'min': '4.12.0', 'max': '4.12.x'}}
     metadata = {
@@ -82,10 +83,13 @@ def build_plugin(
         manifest['spec']['permissions'] = permissions
     import yaml
 
-    main = (
-        'from langbot_plugin.api.definition.plugin import BasePlugin\n'
-        f'class {name}Plugin(BasePlugin):\n    pass\n'
-    )
+    if startup_error:
+        main = "raise RuntimeError('boom fixture')\n"
+    else:
+        main = (
+            'from langbot_plugin.api.definition.plugin import BasePlugin\n'
+            f'class {name}Plugin(BasePlugin):\n    pass\n'
+        )
     tool_yaml = {
         'apiVersion': 'v1',
         'kind': 'Tool',
@@ -165,6 +169,7 @@ async def run(args, say):
     }
     packages['github'] = build_plugin(author='acme-gh', name='GhTool', tool='gh_echo', license_name=None)
     packages['gitee'] = build_plugin(author='acme-gitee', name='GiteeTool', tool='gitee_echo')
+    packages['boom'] = build_plugin(author='kb-bad', name='Boom', tool='boom', startup_error=True)
     packages['skill'] = build_skill()
     packages['skill_no_license'] = build_skill(name='ui-skill-bad', license_line='')
     digests = {key: hashlib.sha256(value).hexdigest() for key, value in packages.items()}
@@ -185,7 +190,25 @@ async def run(args, say):
                 'components': ['Tool'],
                 'author': 'acme-gh',
                 'plugin_name': 'GhTool',
+                'sha256': digests['github'],
                 'description': 'GitHub Release fixture',
+            },
+            {
+                'id': 'gh-direct',
+                'name': 'GH Direct Release fixture',
+                'kind': 'plugin',
+                'source': 'release',
+                'provider': 'github',
+                'url': 'https://github.com/acme-gh/gh-plugin/releases/download/v1.0.0/acme-gh-GhTool-0.1.0.lbpkg',
+                'version': '0.1.0',
+                'license': 'MIT',
+                'core': {'min': '4.12.0', 'max': '4.12.x'},
+                'permissions': [],
+                'components': ['Tool'],
+                'author': 'acme-gh',
+                'plugin_name': 'GhTool',
+                'sha256': digests['github'],
+                'description': 'GitHub direct release asset fixture',
             },
             {
                 'id': 'gitee-release',
@@ -201,6 +224,7 @@ async def run(args, say):
                 'components': ['Tool'],
                 'author': 'acme-gitee',
                 'plugin_name': 'GiteeTool',
+                'sha256': digests['gitee'],
                 'description': 'Gitee Release fixture',
             },
             {
@@ -257,6 +281,7 @@ async def run(args, say):
             raise ValueError(f'unexpected bytes url: {url}')
         return mapping[url]
 
+    os.environ['KB_EXTENSION_START_TIMEOUT'] = '5'
     try:
         info = prepare_root(root, no_plugin_runtime=False)
         result['kb_root'] = info['kb_root']
@@ -292,7 +317,7 @@ async def run(args, say):
                 ap, catalog_path=catalog_path, fetch_json=fetch_json, fetch_bytes=fetch_bytes
             )
             response, payload, _ = await _json(client, '/api/product/settings/extensions')
-            checks['fixture_catalog_2_valid'] = len((payload or {}).get('catalog') or []) == 2
+            checks['fixture_catalog_3_valid'] = len((payload or {}).get('catalog') or []) == 3
             checks['fixture_invalid_1'] = len((payload or {}).get('invalid_catalog') or []) == 1
 
             response, payload, _ = await _json(
@@ -371,6 +396,13 @@ async def run(args, say):
                 json={'role': 'chat', 'enabled': True},
             )
             checks['reattach_before_uninstall'] = response.status_code == 200
+            response, payload, _ = await _json(
+                client,
+                '/api/product/settings/extensions/plugins/kb-fixture/LocalTool/toggle',
+                method='POST',
+                json={'enabled': False},
+            )
+            checks['disable_before_uninstall'] = response.status_code == 200
             response, _, _ = await _json(
                 client,
                 '/api/product/settings/extensions/plugins/kb-fixture/LocalTool',
@@ -394,6 +426,13 @@ async def run(args, say):
             )
             checks['gitee_release_install_200'] = response.status_code == 200 and (payload or {}).get('ok') is True
             checks['gitee_release_tools'] = ((payload or {}).get('plugin') or {}).get('tools') == ['gitee_echo']
+            response, payload, _ = await _json(
+                client, '/api/product/settings/extensions/install', method='POST', json={'id': 'gh-direct'}
+            )
+            checks['github_direct_release_install_200'] = (
+                response.status_code == 200 and (payload or {}).get('ok') is True
+            )
+            checks['github_direct_release_tools'] = ((payload or {}).get('plugin') or {}).get('tools') == ['gh_echo']
             response, payload, _ = await _json(client, '/api/product/settings/extensions')
             ids = {row.get('id') for row in (payload or {}).get('plugins') or []}
             checks['release_plugins_listed'] = {'acme-gh/GhTool', 'acme-gitee/GiteeTool'} <= ids
@@ -468,6 +507,31 @@ async def run(args, say):
             for path in ('/api/v1/marketplace', '/api/marketplace', '/admin/', '/api/v1'):
                 response, _, _ = await _json(client, path)
                 checks['no_market_route_' + path.strip('/').replace('/', '_')] = response.status_code == 404
+
+            response, payload, _ = await _json(
+                client,
+                '/api/product/settings/extensions/upload',
+                method='POST',
+                files={'file': FileStorage(io.BytesIO(packages['boom']), 'kb-bad-Boom-0.1.0.lbpkg')},
+            )
+            checks['boom_start_failed_400'] = (
+                response.status_code == 400 and (payload or {}).get('code') == 'extension_start_failed'
+            )
+            response, payload, _ = await _json(client, '/api/product/settings/extensions')
+            checks['boom_start_failure_rolled_back'] = not any(
+                row.get('id') == 'kb-bad/Boom' for row in (payload or {}).get('plugins') or []
+            )
+            response, payload, _ = await _json(
+                client,
+                '/api/product/settings/extensions/upload',
+                method='POST',
+                files={'file': FileStorage(io.BytesIO(b'0' * (31 * 1024 * 1024)), 'oversize.lbpkg')},
+            )
+            checks['oversize_upload_400'] = (
+                response.status_code == 400
+                and (payload or {}).get('code') == 'extension_upload_too_large'
+                and 'RequestEntityTooLarge' not in str(payload)
+            )
 
             result['pass'] = all(checks.values())
             say('CHECKS ' + json.dumps(checks, ensure_ascii=False))

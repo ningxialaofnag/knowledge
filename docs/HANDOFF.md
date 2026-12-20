@@ -1,6 +1,6 @@
 # 知识中枢 · kb-next 交接单
 
-更新时间：**2026-12-20 13:35**（产品版本 0.1.0-dev.1；第 18 步扩展中心施工完成，待独立复核；下一步第 19 步全量回归）
+更新时间：**2026-12-20 14:05**（产品版本 0.1.0-dev.1；第 18 步复核第 1 轮 needs_revision 已修，待第 2 轮独立复核；下一步第 19 步全量回归）
 
 ## 当前状态
 
@@ -39,13 +39,14 @@
 
 ## 第 18 步验证（扩展中心，施工完成，待独立复核）
 
-- `tools/smoke_step18.py`：真实 boot + Plugin Runtime + Quart test client，**47/47 checks pass**（`docs/evidence/step-18/smoke.json`）：默认目录 7 项、本地 `.lbpkg` 安装/停用/启用/挂接/取消/重挂/卸载/卸载后清理对话助手工具、Skill zip 安装/缺许可拒绝/内置不可卸载/卸载、GitHub/Gitee Release fixture 安装、4 类坏包被拒、许可清单与路径拒绝、无市场/旧后台路由。
+- `tools/smoke_step18.py`：真实 boot + Plugin Runtime + Quart test client，**53/53 checks pass**（`docs/evidence/step-18/smoke.json`）：默认目录 7 项、本地 `.lbpkg` 安装/停用/启用/挂接/取消/重挂/停用后卸载清理对话助手工具、GitHub tag Release / 直接 Release / Gitee Release fixture 安装、4 类坏包被拒、启动失败回滚、31MB 上传 400、Skill zip 安装/缺许可拒绝/内置不可卸载/卸载、许可清单与路径拒绝、无市场/旧后台路由。
 - `tools/smoke_settings.py`：第 17 步设置冒烟 **28/28** 仍通过。
-- `./scripts/check.sh` EXIT=0：**730 passed + 54 passed**（`docs/evidence/step-18/check.log`；新增第 18 步单测 7 项）。
+- `./scripts/check.sh` EXIT=0：**733 passed + 54 passed**（`docs/evidence/step-18/check.log`；新增第 18 步单测 10 项）。
 - UI：20 页 × 5 档 = **100 项 `FAIL:0`**，matrix 同 100 项 FAIL:0（`docs/evidence/step-18/`）。
 - 浏览器交互：静态目录 7 项、上传 `.lbpkg`、工具显示 `ui_ping`、挂接对话助手后 chat-agent `tools` 含 `ui_ping`、取消挂接、卸载、关于页许可证按钮与全文；`page_errors=[]`、`console_errors=[]`（`ui-interactions.json`）。
 - 生产保护：`GET http://127.0.0.1:8765/api/about` 200；`rag-stack` 未改业务代码/数据/服务；未打 fpk、未推镜像。
-- 缺陷台账 S-351–S-359（local 部署模式、兼容版本、启停入口、插件工具挂接、启用等待、Skill zip 导入、卸载清理、第 17 步契约更新、stdio 非 JSON 观察项）。
+- 第 1 轮独立复核 needs_revision（0 blocker/1 high/3 medium/5 low，`docs/evidence/step-18/review.md`）；H1/M1–M3/L1–L5 已修（S-360–S-368），复验 smoke 53/53、check 733+54、UI 各 100 项 FAIL:0、浏览器交互通过。
+- 缺陷台账 S-351–S-368（local 部署模式、兼容版本、启停入口、插件工具挂接、启用等待、Skill zip 导入、卸载清理、第 17 步契约更新、stdio 非 JSON 观察项、复核第 1 轮修复）。
 
 ## 本步交付
 
@@ -62,7 +63,7 @@
 | 测试/巡检 | `tests/product/test_step16_user_shell.py`、`tools/smoke_step16.py`、`tools/ui/{matrix,audit}.py`、`docs/evidence/step-16/` |
 | 扩展中心 | `builtin/extensions.json`、`product/extensions.py`、`product/settings/extensions_api.py`、`templates_user/main.html`/`settings-agent.js`、`docs/evidence/step-18/` |
 | 测试/巡检（第 18 步） | `tools/smoke_step18.py`、`tests/product/test_step18_extensions.py`、UI audit/matrix、浏览器交互 |
-| 缺陷台账 | S-313–S-359（第 16/17 步复核、第 18 步扩展中心） |
+| 缺陷台账 | S-313–S-368（第 16/17 步复核、第 18 步扩展中心与复核修复） |
 
 ## 已知 / 偏差（不藏）
 
@@ -72,10 +73,10 @@
 - **第 17 步**：智能体六节（模型/对话助手/渠道/流程与角色/插件与 Skill/权限与出站）已接入并通过独立复核；旧模型/技能写/手机配对入口已移除。
 - **真实微信扫码与收发**：仍在第 20 步切换窗口。
 - **检索模型路径**：本步不会复制/生成向量模型；真实检索需要 `KB_ONNX_MODEL` / `KB_MODEL_PATH` 指向只读模型文件（当前在旧仓库 `rag-stack/models/` 下）。未设置时 `/api/search` 会诚实返回 503（UI 巡检会报 console error），设置后 200；生产切换时在部署配置里补齐。
-- **独立复核**：第 16 步第 2 轮 **pass**（0 blocker/0 high/0 medium/4 low，见 `docs/evidence/step-16/review-2.md`）。第 17A/17B **pass**（0 blocker/0 high/2 medium/5 low，见 `docs/evidence/step-17b/review.md`）；2 medium/5 low 已收尾，见 S-344–S-350。第 18 步尚未独立复核；复核前不写成通过。
+- **独立复核**：第 16 步第 2 轮 **pass**（0 blocker/0 high/0 medium/4 low，见 `docs/evidence/step-16/review-2.md`）。第 17A/17B **pass**（0 blocker/0 high/2 medium/5 low，见 `docs/evidence/step-17b/review.md`）；2 medium/5 low 已收尾，见 S-344–S-350。第 18 步第 1 轮复核 needs_revision（0/1/3/5），修复后待第 2 轮独立复核；复核通过前不写成通过。
 - **第 18 步已知边界**：扩展中心已完成本地 `.lbpkg`、GitHub/Gitee Release/仓库 fixture 与 Skill zip；真实外网 Release 下载受本机网络策略限制未在本步证据中执行，第 19 步回归/第 20 步切换前需在真实部署网络再验证。插件 Tool 只挂接对话助手，写作角色仍只允许内置只读工具；Box 开发仍默认关闭。stdin/stdout 控制通道偶发非 JSON 输出被上游跳过，作为低风险观察项（S-359）。
 - **硬件**：sdd/ata5 已随六块 8T 盘拔除；当前无 `/vol1`。若后续要恢复大容量数据盘，另起维护窗口，不与开发验收混跑。
 
 ## 下一步
 
-请独立复核 **第 18 步：扩展中心**（重点：静态目录校验、本地 `.lbpkg` 安装/启停/卸载、GitHub/Gitee Release/仓库 fixture、许可/兼容/权限门禁、对话助手挂接与卸载清理、Skill zip、关于页许可证、无市场/旧后台路由、UI 多端）。证据在 `docs/evidence/step-18/`；通过后进入 **第 19 步：全量回归与真实用户验收**。
+请对第 18 步做第 2 轮独立复核：重点确认 H1（直接 Release sha256）、M1（停用后卸载清理）、M2（启动失败回滚）、M3（30–40MB 上传 400 与上限统一）、L1–L5 已修，且 53/53 smoke、733+54 check、UI 100 项×2、浏览器交互通过。证据在 `docs/evidence/step-18/`；通过后进入 **第 19 步：全量回归与真实用户验收**。

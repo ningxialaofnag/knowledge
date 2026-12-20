@@ -321,3 +321,19 @@
 | S-359（残余观察，low） | Plugin Runtime 在 stdio 控制通道偶发 “Skipping non-JSON output” 警告。 | 上游 Runtime/插件子进程输出到 stdout 被跳过；未发现安装/启停/挂接失败。 | 本步不改写上游协议；在证据 README 记录，第 19 步回归观察并决定是否上报/跟进上游。 | 观察项，未阻断。 |
 
 **第 18 步结论：** 施工完成，`tools/smoke_step18.py` **47/47**、`smoke_settings.py` 28/28、`check.sh` 730+54 EXIT=0、UI audit/matrix 各 100 项 FAIL:0、浏览器交互 `page_errors=[]`/`console_errors=[]`；待独立复核后进入第 19 步。
+
+### 第 18 步独立复核第 1 轮修复（needs_revision → 修复）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-360（复核 H1，high） | 直接 Release 下载必报 `extension_sha256_invalid`，默认 `google-search` 无法安装。 | `_resolve_release_asset` 把整个 `entry` 字典传给 `_verify_sha256`。 | 两处直接下载分支改传 `entry['sha256']`；新增直接 Release 成功与不匹配负例测试，smoke 增加 `gh-direct` 直接安装。 | 已修；smoke 53/53。 |
+| S-361（复核 M1，medium） | 停用后卸载，对话助手 `allowed_tools` 残留已删插件工具。 | 卸载只在 `setting.enabled` 时读取 runtime components 清理。 | 停用态改从已安装 `.lbpkg` 产物解析 Tool 名（`get_installed_plugin_package` + YAML 组件）再清理；smoke 增加“挂接→停用→卸载→chat tools 无该工具”。 | 已修；smoke 53/53。 |
+| S-362（复核 M2，medium） | 插件启动失败仍留下 `enabled=true` 安装记录。 | `_wait_ready` 失败后直接抛错，未回滚；启停启用失败也未回退。 | 新增 `_rollback_startup`：新装卸载、升级至少停用；`set_plugin_enabled` 启用等待失败回退 `enabled=false`；smoke 用启动即抛错的插件验证 400 + 列表无残留，单测覆盖新装/启用回滚。 | 已修；smoke 53/53、单测 10 项通过。 |
+| S-363（复核 M3，medium） | 30–40MB 上传返回 500，上限三处不一致。 | 路由 40MB、包 32MB、全局 30MB；`RequestEntityTooLarge` 被宽泛 except 吞掉。 | 统一为 30MB（`MAX_FILE_SIZE`），上传路由在 `BoundedJSONRequest` 允许 64KB multipart 余量；`_read_upload` 捕获 `RequestEntityTooLarge` 返回 400 `extension_upload_too_large`；smoke 增加 31MB 上传。 | 已修；smoke 53/53。 |
+| S-364（复核 L1，low） | Release 无摘要时可绕过 sha 校验，只有正例测试。 | sha256 非必填；Gitee fixture 无 digest。 | 静态目录所有 Release 条目强制 `sha256`；下载后一律校验，metadata digest 存在时先比对；补直接/标签/仓库 sha 不匹配负例与 Gitee 无 digest 正例。 | 已修。 |
+| S-365（复核 L2，low） | Gitee `releases/attach_files` 通过目录校验但 `_parse_release` 必报缺 tag。 | 校验允许与解析分支不一致。 | 重写 `_resolve_release_asset`：`releases/download`/`attach_files` 作为直接资源先按 sha 校验；仅 `/releases/tag/` 走 API 解析；测试覆盖 attach_files fixture。 | 已修。 |
+| S-366（复核 L3，low） | `hello-plugin` 跟踪可变 `main` 且无 sha256。 | 仓库示例条目未固定版本；重建 zip 时间戳导致摘要不稳定。 | 固定 commit `97678d96...`；仓库重建后对 zip 做固定时间戳规范化，计算并登记 sha256 `5588e7a7...`；单测验证两次重建一致与仓库 sha 不匹配拒绝。 | 已修。 |
+| S-367（复核 L4，low） | 单根目录解压后只删子目录，`/tmp` 留空壳。 | `_safe_extract_zip` 返回子目录，调用方丢失外层临时目录。 | `_safe_extract_zip` 恒返回外层目录，调用方清外层；仓库与 Skill 路径统一清理。 | 已修。 |
+| S-368（复核 L5，low） | 前端拼接插件 id 未 URL 编码。 | 直接 `'/plugins/' + id`。 | 增加 `pluginPath()` 按 `/` 分段 `encodeURIComponent`，启停/挂接/卸载统一使用。 | 已修。 |
+
+**第 18 步复核第 1 轮：** 独立复核 `needs_revision`（0 blocker/1 high/3 medium/5 low，见 `docs/evidence/step-18/review.md`）；H1、M1–M3、L1–L5 已修并复验：smoke_step18 **53/53**、smoke_settings 28/28、check.sh **733+54** EXIT=0、UI audit/matrix 各 100 项 FAIL:0、浏览器交互通过。待第 2 轮独立复核。

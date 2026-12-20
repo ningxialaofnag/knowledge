@@ -630,6 +630,7 @@
   };
   const SOURCE_LABELS = { builtin: '内置', release: 'Release', repo: '仓库', local: '本地' };
   const jarg = v => esc(JSON.stringify(String(v)));
+  const pluginPath = id => String(id).split('/').map(encodeURIComponent).join('/');
 
   function capText(list) {
     const names = (list || []).map(x => CAP_LABELS[x] || x);
@@ -764,7 +765,7 @@
   async function agentTogglePlugin(id, current) {
     setState('agentExtState', current ? '停用中…' : '启用中…');
     try {
-      await api('/api/product/settings/extensions/plugins/' + id + '/toggle', { method: 'POST', body: JSON.stringify({ enabled: !current }) });
+      await api('/api/product/settings/extensions/plugins/' + pluginPath(id) + '/toggle', { method: 'POST', body: JSON.stringify({ enabled: !current }) });
       setState('agentExtState', current ? '已停用' : '已启用');
       await loadAgentExt();
     } catch (e) { setState('agentExtState', '启停失败：' + e.message); }
@@ -773,7 +774,7 @@
   async function agentAttachPlugin(id, enabled) {
     setState('agentExtState', enabled ? '挂接中…' : '取消挂接中…');
     try {
-      await api('/api/product/settings/extensions/plugins/' + id + '/attach', { method: 'POST', body: JSON.stringify({ role: 'chat', enabled }) });
+      await api('/api/product/settings/extensions/plugins/' + pluginPath(id) + '/attach', { method: 'POST', body: JSON.stringify({ role: 'chat', enabled }) });
       setState('agentExtState', enabled ? '已挂接对话助手（工具已加入上限白名单）' : '已取消挂接对话助手');
       await loadAgentExt();
     } catch (e) { setState('agentExtState', '挂接失败：' + e.message); }
@@ -783,7 +784,7 @@
     if (!window.confirm('卸载插件 ' + id + '？原有配置数据保留，插件文件与安装记录移除。')) return;
     setState('agentExtState', '卸载中…');
     try {
-      await api('/api/product/settings/extensions/plugins/' + id, { method: 'DELETE' });
+      await api('/api/product/settings/extensions/plugins/' + pluginPath(id), { method: 'DELETE' });
       setState('agentExtState', '已卸载');
       await loadAgentExt();
     } catch (e) { setState('agentExtState', '卸载失败：' + e.message); }
