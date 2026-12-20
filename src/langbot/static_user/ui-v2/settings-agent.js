@@ -436,6 +436,14 @@
         setState('agentChannelsState', '登录成功但已停用：' + (d.conflict || d.message || '存在旧轮询者'));
         return;
       }
+      if (d.status === 'expired') {
+        clearQrTimer();
+        S.qrSession = '';
+        $('#agentQrState').textContent = '二维码已过期，正在自动刷新…';
+        setState('agentChannelsState', '二维码已过期，正在刷新');
+        S.qrTimer = setTimeout(agentStartQr, 1500);
+        return;
+      }
       if (d.status === 'error' || d.ok === false) {
         clearQrTimer();
         $('#agentQrState').textContent = d.error || '扫码失败';
