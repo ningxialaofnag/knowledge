@@ -9,7 +9,7 @@ ts() { date '+%Y-%m-%d %H:%M:%S'; }
 echo "$(ts) [START] 原因=${REASON}" >> "$LOG"
 if sudo -n systemctl restart kb-next >> "$LOG" 2>&1 || systemctl restart kb-next >> "$LOG" 2>&1; then
   for _ in $(seq 1 60); do
-    if curl -fsS --max-time 5 http://127.0.0.1:8765/healthz 2>/dev/null | grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'; then
+    if curl -fsS --max-time 5 http://127.0.0.1:8765/healthz 2>/dev/null | grep -q '"code"[[:space:]]*:[[:space:]]*0'; then
       echo "$(ts) [OK] kb-next 重启完成 原因=${REASON}" >> "$LOG"
       exit 0
     fi

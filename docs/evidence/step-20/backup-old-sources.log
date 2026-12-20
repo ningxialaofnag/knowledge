@@ -1,1 +1,1 @@
-./scripts/backup.sh: line 49: .venv: command not found
+{"format":"kb-next-product-backup-v1","source":"/vol2/@appdata/trim.knowledgehub/rag-stack/sources","file_count":7396,"total_bytes":10268544145,"archive_sha256":"425497a3d6249bb9d00d915f6163c46985542d3206e674eb530f05f40ab79d06","note":"首次脚本运行被并行编辑打断（EXIT=127，见 first-attempt 日志）；该快照的 payload.tar.gz 经 tar -tzf 校验 EXIT=0，随后从归档内逐文件生成 manifest.json 与 sha256，未重复打包。"}

@@ -1,6 +1,6 @@
 # 知识中枢 · kb-next 交接单
 
-更新时间：**2026-12-20 15:00**（产品版本 **1.0.0-rc.1** 候选；第 18 步复核第 2 轮 pass；第 19 步自动化回归/备份恢复完成，G5 待用户验收与独立复核）
+更新时间：**2026-12-20 15:45**（产品版本 **1.0.0-rc.1** 候选；第 20 步生产核心/网关已切换，旧 worker 继续；待用户微信扫码与 G6 收尾）
 
 ## 当前状态
 
@@ -11,6 +11,7 @@
 - **产品入口（手册 3.3）**：`main.py` 先装配 `KB_*`/`LANGBOT_DATA_ROOT`/`API__HOST/PORT`，再调用 `langbot.__main__.main()`；完整 boot 在 `BuildAppStage` 注册同一套用户壳。开发启动门禁只检查核心运行时依赖（可选渠道依赖不拖垮主站）。
 - **知识能力**：`KnowledgeService` 新增 `overview()`/`inventory()`/`kpages()`/`graph()`，用户壳检索/问答/文档/知识页/主题/图谱统计走同一线程池；不启 8766、不调用 MCP、无 HTTP 自调用。
 - **第 17 步设置六节（已复核 pass）**：系统设置新增“智能体”六节——模型、对话助手、渠道、流程与角色、插件与 Skill、权限与出站；模型/渠道复用第 13/15 步产品 API，对话助手新增固定 chat Agent 读写/测试，流程角色复用固定五步骨架，权限复用 policy；设置写操作加 local-service 审计。
+- **第 20 步生产切换（2026-12-20，用户已指示继续）**：`kb-next.service`（prod, 127.0.0.1:8765）与 `kb-next-gw.service`（同一飞牛 socket/entry）已 active；旧 `kb-app/kb-api/kb-gw` inactive 且 disabled；旧 Node 微信桥与孤儿 api_server 已清；旧 worker 15 条 cron 不动、`.conv_sync.heartbeat` 持续；产品数据迁移 247 会话/1577 消息/6 附件、7 资料；appcenter status=running。**待办**：用户微信扫码登录与真实文本/图片/文件收发、另一台电脑飞牛入口实测、正式回退演练、G6 独立复核；写作细节 S-377 第 20 步后做。
 - **第 18 步扩展中心（复核第 2 轮 pass）**：`builtin/extensions.json` 静态目录（5 个内置 + GoogleSearch GitHub Release / HelloPlugin GitHub 仓库示例）；支持本地 `.lbpkg`、GitHub/Gitee Release/仓库、Skill `.zip`；安装前拒绝缺许可/不兼容/`mcp`/`knowledge.*` 权限与 Page/Parser/KnowledgeEngine 组件；启停/卸载/挂接对话助手；关于页可读许可证与第三方清单。开发/生产默认启用 Plugin Runtime，Box 开发仍默认关闭。
 - **复核修复（已复验）**：独立复核 `needs_revision` 的 B1/B2/H1/H2 与 M1–M7、L1–L5 已修：写作页消费 `text`/`role_progress`；前缀只留服务端改写；写作分支读会话资料；移除聊天页技能选择/导入；`/api/config` 读也白名单；docx 无 mammoth 降级；上传上限 30MB；完整 boot 补 product/status/about/404/安全头/关 CORS；未知 `?page=` 显式暂缓页；设置补“采集与同步”说明。证据 `docs/evidence/step-16-rework/`，台账 S-322–S-337。
 - **设置知识节**：`product/knowledge_settings.py` 读写 `data/config/system.json` 里的知识侧白名单字段；拒绝 `ai.model`、模型密钥等智能体字段；模型/渠道/流程/扩展六节留到第 17/18 步。
@@ -47,7 +48,7 @@
 - 生产保护：`GET http://127.0.0.1:8765/api/about` 200；`rag-stack` 未改业务代码/数据/服务；未打 fpk、未推镜像。
 - 第 1 轮独立复核 needs_revision（0 blocker/1 high/3 medium/5 low，`docs/evidence/step-18/review.md`）；H1/M1–M3/L1–L5 已修（S-360–S-368）。
 - 第 2 轮独立复核 **pass**（0 blocker/0 high/0 medium/1 low，`docs/evidence/step-18/review-2.md`）；新增 low 为构建临时目录残留（S-369，已修）；独立复跑 smoke 53/53、settings 28/28、check 733+54、UI 各 100 项 FAIL:0；真实外网安装默认 `google-search`、`hello-plugin` 成功。
-- 缺陷台账 S-351–S-376（local 部署模式、兼容版本、启停入口、插件工具挂接、启用等待、Skill zip 导入、卸载清理、第 17 步契约更新、stdio 非 JSON 观察项、第 18 步两轮复核、第 19 步回归修复）。
+- 缺陷台账 S-351–S-385（local 部署模式、兼容版本、启停入口、插件工具挂接、启用等待、Skill zip 导入、卸载清理、第 17 步契约更新、stdio 非 JSON 观察项、第 18 步两轮复核、第 19 步回归修复、第 20 步切换准备/切换）。
 
 ## 第 19 步验证（自动化回归与 1.0.0-rc.1 候选，G5 待办）
 
@@ -73,7 +74,7 @@
 | 测试/巡检 | `tests/product/test_step16_user_shell.py`、`tools/smoke_step16.py`、`tools/ui/{matrix,audit}.py`、`docs/evidence/step-16/` |
 | 扩展中心 | `builtin/extensions.json`、`product/extensions.py`、`product/settings/extensions_api.py`、`templates_user/main.html`/`settings-agent.js`、`docs/evidence/step-18/` |
 | 测试/巡检（第 18 步） | `tools/smoke_step18.py`、`tests/product/test_step18_extensions.py`、UI audit/matrix、浏览器交互 |
-| 缺陷台账 | S-313–S-369（第 16/17 步复核、第 18 步扩展中心与两轮复核修复） |
+| 缺陷台账 | S-313–S-385（第 16–20 步复核、回归与切换修复） |
 
 ## 已知 / 偏差（不藏）
 
@@ -88,6 +89,15 @@
 - **第 18 步已知边界**：扩展中心已完成本地 `.lbpkg`、GitHub/Gitee Release/仓库、Skill zip；第 2 轮独立复核已实际外网安装默认 `google-search` 与 `hello-plugin`（sha 与目录一致）。插件 Tool 只挂接对话助手，写作角色仍只允许内置只读工具；Box 开发仍默认关闭。stdin/stdout 控制通道偶发非 JSON 输出被上游跳过，作为低风险观察项（S-359）。
 - **硬件**：sdd/ata5 已随六块 8T 盘拔除；当前无 `/vol1`。若后续要恢复大容量数据盘，另起维护窗口，不与开发验收混跑。
 
+## 第 20 步切换（G6 进行中）
+
+- 证据：`docs/evidence/step-20/SWITCH.md`（切换动作、迁移数字、发现与验证、未完成项）。
+- 备份：`kb-backups/product-switch-20261220/`（旧 data 1.08GB、旧 sources 9.6GB、新 product 16.9MB、旧 unit/cron/app center 生命周期脚本）；旧 nightly `20261219_033002` 仍在。
+- 切换核心：新 `kb-next`/`kb-next-gw` active；旧 `kb-app/kb-api/kb-gw` inactive/disabled；`trim-app-ctl` 与 app `cmd/main` 改指新单元；cron 主站健康/重启/doctor 改指新脚本，旧 worker 15 条保持；旧 `kb_entry_health` 保留。
+- 验证：`/healthz` 200、`/api/version` 1.0.0-rc.1 prod、`/api/search` hybrid、`/api/ask` mode=llm、`/api/knowledge/overview` docs=5818/chunks=107716、gateway unix socket `/writing` 200、appcenter running、UI Playwright 无错误、`product_conversations=247`/`transcript=1577`。
+- 切换中处理：旧 kevin crontab 的 managed block 仍在 15:36 拉起旧 api/Node 桥，已清掉并杀进程；新 `/healthz` 是 `code:0` 口径，新 guard 已改判；旧 doctor 已替换为新 `scripts/doctor.py`（保留旧 worker 检查）。
+- 未完成：真实微信扫码/收发（待用户）、另一台电脑入口实测、正式回退演练、G6 稳定观察与用户最终确认；**不写成 G6 通过**。
+
 ## 下一步
 
-请用户按 `docs/evidence/step-19/USER-ACCEPTANCE.md` 做 **第 19 步真实验收**：3–5 稿写作、至少一份终审失败稿、渠道窗口实测与版本/切换决定；随后做 G5 独立复核。第 19 步自动化证据在 `docs/evidence/step-19/`，候选报告 `docs/REGRESSION-1.0.0-rc.1.md`；第 20 步生产切换需用户另行明确确认。
+第 20 步已切换生产；请用户打开系统设置→渠道，用新版本微信扫码登录，并在微信向知识中枢发文本/图片/文件各一条完成真实收发验收；随后做 G6 独立复核、回退演练与用户最终确认。写作细节（S-377）按用户要求留到 G6 收尾后细抠，含 3–5 稿、知识库/模板/流程校核。

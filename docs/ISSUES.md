@@ -375,3 +375,14 @@
 | S-381（第 20 步准备） | `test_production_root_is_refused_outside_prod_profile` 在真实 `data/product` 已存在后失败（断言 product_files 不存在）。 | 第 14 步写的测试假设生产数据根尚未创建；第 20 步真实迁移后该假设失效。 | 改为断言 guard 不创建不存在的唯一子目录；check.sh 733+54 EXIT=0。 | 已修。 |
 
 **第 19 步 G5 独立复核（自动化部分）**：`docs/evidence/step-19/review-g5-automated.md` 结论 **pass**（0 blocker/0 high/1 medium/5 low）；M1 与 L1/L2/L5 已修（S-378–S-380），L3/L4 记录为观察项。用户已给有条件验收并指示“继续下一步”；写作细节列为 S-377。
+
+### 第 20 步生产切换（进行中）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-382（切换） | 切换后 15:36 旧 api_server 与旧 Node 微信桥又出现。 | kevin 用户 crontab 里仍有 `kb-agent managed cron` 块：旧 health_guard（重启旧 API 并调 channels/watchdog 拉起旧桥）与 `@reboot start.sh`。 | 备份后删除该 managed block；杀掉新拉起的旧 api_server/Node 桥；确认 8766/8767 无监听、legacy_bridge.reachable=false；旧 worker 15 条 cron 保留。 | 已修。 |
+| S-383（切换） | 新 `/healthz` 返回 `code:0`，不是旧 `status:ok`；新 health_guard/restart_app 若按旧口径会每 2 分钟误重启。 | 新 health_guard 初稿沿用旧 probe。 | 改为判 `"code":0`；手动运行新 guard EXIT=0、心跳写入、无重启日志。 | 已修；服务使用中。 |
+| S-384（切换） | 旧 doctor 切换后报 `api:8766/app/api_server/索引` 失败并每 30 分钟告警。 | 旧 doctor 检查旧主站/API；第 20 步已停旧服务。 | 新增 `scripts/doctor.py`：保留旧 worker 检查、去掉旧主站/API 项、新增新主站/版本/知识索引/socket/旧 worker 心跳；cron 改指新 doctor。 | 已修。 |
+| S-385（文档） | 手册第 20 步写 `/api/product/version`，实际规范路由为 `/api/version`（ROUTE-MAP 第 39 行）；`/api/product/settings/status` 亦非实际路由（实际 `/api/settings/status`）。 | 手册字段沿用了旧称呼，与实际路由表不一致。 | 切换验证按 `/api/version`、`/api/settings/status` 等规范路由执行；记录此差异，不改业务路由以免制造双入口。 | 记录。 |
+
+**第 20 步切换证据**：`docs/evidence/step-20/SWITCH.md`、`backup-snapshots.txt`、`migration/`、`health-after.json`、`ask-after.json`。G6 仍未通过：真实微信扫码/收发、另一台电脑入口、正式回退演练、用户最终确认待做。

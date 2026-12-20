@@ -14,7 +14,7 @@ exec 9>"$GUARD_LOCK"
 flock -w 3 9 || exit 0
 
 probe() {
-  curl -fsS --max-time 12 "$WEB_URL" 2>/dev/null | grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'
+  curl -fsS --max-time 12 "$WEB_URL" 2>/dev/null | grep -q '"code"[[:space:]]*:[[:space:]]*0'
 }
 
 if probe; then
