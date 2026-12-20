@@ -103,6 +103,8 @@ systemctl is-active kb-next.service kb-next-gw.service
 
 恢复新产品后，微信通道若未自动恢复登录态，需要用户重新扫码；`kb-next` 启动后核对 `/api/product/settings/channels`。
 
+> **入口状态提醒（S-398，2026-12-20 补）**：上面的直接 `systemctl` 操作可能让 App Center 把 `trim.knowledgehub` 记成 `start`，新登录的飞牛桌面就没有“知识中枢”图标。确认入口生命周期仍指向新版时，执行 `sudo -n /usr/trim/bin/appcenter-cli start trim.knowledgehub`，再确认 `sudo -n /usr/trim/bin/appcenter-cli status trim.knowledgehub` 为 `running`。若已执行 F 把生命周期切回旧版，不能直接执行这条，否则会把旧服务拉起来——先确认/恢复新版 `trim-app-ctl` 与 `cmd/main`。
+
 ### E. 保存/恢复知识索引（仅当新产品已写入知识数据；本轮未执行）
 
 本次切换后新产品的知识写入路径与旧 worker 共用 `rag-stack/data`。若确认新产品已写知识数据，按手册 §14.2：**先保存当前数据副本，再恢复切换前旧索引/图谱，旧 worker 全程不停止**。切换前快照：

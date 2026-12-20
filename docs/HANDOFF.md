@@ -1,8 +1,10 @@
 # 知识中枢 · kb-next 交接单
 
-更新时间：**2026-12-20 17:22**（产品版本 **1.0.0-rc.1** 候选；第 20 步生产核心/网关已切换，旧 worker 继续；**G6 独立复核第 2 轮 pass**；用户 17:00 指出的旧对话窗口已替换为新智能体页，待用户打开验收）
+更新时间：**2026-12-20 17:35**（产品版本 **1.0.0-rc.1** 候选；第 20 步生产核心/网关已切换，旧 worker 继续；**G6 独立复核第 2 轮 pass**；用户 17:00 指出的旧对话窗口已替换为新智能体页，待用户打开验收；17:26 修复飞牛桌面图标消失，图标已恢复）
 
 > **用户新指令（2026-12-20 17:00，17:22 已实施）**：飞牛桌面入口可正常打开；用户指出**对话窗口仍是旧智能体界面**，要求立即把旧的替换成新的“智能体”对话界面。已新建 `writing.html` 并让 `/writing` 渲染，旧 `agent.html` 与三份旧专用 CSS 已删除；主壳导航/标题改“智能体”；生产已重启到 `5b2f8c1`。**当前请用户打开验收；入口简化、写作细节和其它调整按用户要求先放。**
+
+> **入口状态修复（2026-12-20 17:23–17:35，S-398）**：17:21 直接 `systemctl restart kb-next` 上线新页时，App Center 的探活撞到瞬时 `S 3`，状态从 `running` 落到 `start`；应用中心显示“启用”，**新登录的飞牛桌面没有“知识中枢”图标**。17:26 已执行 `appcenter-cli start trim.knowledgehub` 恢复 `running`，从 LAN 地址 `https://192.168.1.18:5667` 登录后桌面图标重新出现，双击打开新智能体页（内层 `agentFrame` = `/writing?embed=1`，console/pageerror 0）。`458d6d5` 在 `restart_app.sh` / `health_guard.sh` 重启成功后恢复 App Center，`3dcc38f` 增加每两分钟巡检兜底；`doctor.py` 增加“飞牛应用入口”检查。证据 `docs/evidence/step-20/ENTRY-APPCENTER.md`。**真正另一台电脑实机与用户最终确认仍待做。**
 
 > **开工必读（2026-12-20 纠偏）**：严格按 v1.2 方案、v1.2 开发手册和施工计划逐步执行；每步先过 `docs/施工计划-第二步智能体改版.md` §0 与 `AGENTS.md` 的开工硬闸门（开工卡六项）。范围只认文档，不认记忆和临场讨论；计划外只登记 `docs/ISSUES.md`。本轮口径：S-386（第 15 步微信入站文件修复）为计划内必需项；S-387（本地 Whisper/语音转写）为计划外、已清理（`27bb599`）；G6 的 R2 误判按手册纠正。G6 复核恢复后，第 2 轮独立复核结论为 **pass**（`docs/evidence/step-20/review-g6-round2.md`）。
 
@@ -10,12 +12,12 @@
 
 - **用户变更（优先）**：旧智能体整体停用；**不做旧微信 `token.json` 登录态迁移**，新版重新扫码；文件管理（第三步）按用户要求暂缓；知识图谱保持深色、只迁移数据接入，不做样式改版。
 - **环境（2026-12-20）**：原六块 8T 盘组成的 `/vol1` 因 sdd/ata5 ICRC/Scsi parity 报错与整机挂死，已由用户关机拔除；现系统、`/vol2`、开发与生产 `8765` 都在 sdb 单盘上，`/vol1` 不存在。开发不要引用 `/vol1`，重载测试一次只开一类。
-- **第 16 步用户壳落地**：Quart 产品壳提供智能写作、知识概览、语义检索、只读文档库、知识页读数、深色知识星图、评估优化（基础口径）、系统设置六个知识节；旧 `/agent` 302 到 `/writing`；`/admin/`、`/api/v1`、`/mcp`、`/api/im/*`、`/api/update/*` 继续 404。
-- **用户壳包**：新增 `src/langbot/pkg/product/web_user/`（shell/knowledge/graph/materials 路由 + prefix/template 工具）。模板与静态资源在 `src/langbot/templates_user/`、`src/langbot/static_user/`；星图复用旧 `universe` 深色页，写作页复用旧 `agent.html` 并移除技能导入入口。
+- **第 16 步用户壳落地**：Quart 产品壳提供智能体、知识概览、语义检索、只读文档库、知识页读数、深色知识星图、评估优化（基础口径）、系统设置六个知识节；旧 `/agent` 302 到 `/writing`；`/admin/`、`/api/v1`、`/mcp`、`/api/im/*`、`/api/update/*` 继续 404。
+- **用户壳包**：新增 `src/langbot/pkg/product/web_user/`（shell/knowledge/graph/materials 路由 + prefix/template 工具）。模板与静态资源在 `src/langbot/templates_user/`、`src/langbot/static_user/`；星图复用旧 `universe` 深色页；写作页自 `5b2f8c1` 起为新 `writing.html`，旧 `agent.html` 与三份专用 CSS 已删除（S-397）。
 - **产品入口（手册 3.3）**：`main.py` 先装配 `KB_*`/`LANGBOT_DATA_ROOT`/`API__HOST/PORT`，再调用 `langbot.__main__.main()`；完整 boot 在 `BuildAppStage` 注册同一套用户壳。开发启动门禁只检查核心运行时依赖（可选渠道依赖不拖垮主站）。
 - **知识能力**：`KnowledgeService` 新增 `overview()`/`inventory()`/`kpages()`/`graph()`，用户壳检索/问答/文档/知识页/主题/图谱统计走同一线程池；不启 8766、不调用 MCP、无 HTTP 自调用。
 - **第 17 步设置六节（已复核 pass）**：系统设置新增“智能体”六节——模型、对话助手、渠道、流程与角色、插件与 Skill、权限与出站；模型/渠道复用第 13/15 步产品 API，对话助手新增固定 chat Agent 读写/测试，流程角色复用固定五步骨架，权限复用 policy；设置写操作加 local-service 审计。
-- **第 20 步生产切换（2026-12-20，用户已指示继续）**：`kb-next.service`（prod, 127.0.0.1:8765）与 `kb-next-gw.service`（同一飞牛 socket/entry）已 active；旧 `kb-app/kb-api/kb-gw` inactive 且 disabled；旧 Node 微信桥与孤儿 api_server 已清；旧 worker 的 18 条 rag-stack cron 行保持、`.conv_sync.heartbeat` 持续；产品数据迁移 247 会话/1577 消息/6 附件、7 资料；appcenter status=running。**G6 纠偏（16:36 起）**：S-387 本地 Whisper 已清理（`27bb599`），`KB_ASR_*`/依赖/代码已移除，生产重启后 active；S-386 保留并按 M11 核对；F2/F3/F6 已修、F4/F5/F7 已收尾（见 `docs/evidence/step-20/`）。**G6 第 2 轮独立复核 pass（0 blocker/0 high/0 medium/0 low）**：`review-g6-round2.md`；独立 check 746+54、UI 60 项 FAIL:0。**待办**：用户最终确认、Word 实测与另机入口；正式回退演练已完成（23 秒往返）。**当前第一优先是用户指出的旧对话窗口替换（见上）。**
+- **第 20 步生产切换（2026-12-20，用户已指示继续）**：`kb-next.service`（prod, 127.0.0.1:8765）与 `kb-next-gw.service`（同一飞牛 socket/entry）已 active；旧 `kb-app/kb-api/kb-gw` inactive 且 disabled；旧 Node 微信桥与孤儿 api_server 已清；旧 worker 的 18 条 rag-stack cron 行保持、`.conv_sync.heartbeat` 持续；产品数据迁移 247 会话/1577 消息/6 附件、7 资料；appcenter status=running。**G6 纠偏（16:36 起）**：S-387 本地 Whisper 已清理（`27bb599`），`KB_ASR_*`/依赖/代码已移除，生产重启后 active；S-386 保留并按 M11 核对；F2/F3/F6 已修、F4/F5/F7 已收尾（见 `docs/evidence/step-20/`）。**G6 第 2 轮独立复核 pass（0 blocker/0 high/0 medium/0 low）**：`review-g6-round2.md`；独立 check 746+54、UI 60 项 FAIL:0。**待办**：用户最终确认、Word 实测与另机入口；正式回退演练已完成（23 秒往返）。**当前第一优先是用户打开验收新智能体页；入口图标状态修复见上。**
 - **第 18 步扩展中心（复核第 2 轮 pass）**：`builtin/extensions.json` 静态目录（5 个内置 + GoogleSearch GitHub Release / HelloPlugin GitHub 仓库示例）；支持本地 `.lbpkg`、GitHub/Gitee Release/仓库、Skill `.zip`；安装前拒绝缺许可/不兼容/`mcp`/`knowledge.*` 权限与 Page/Parser/KnowledgeEngine 组件；启停/卸载/挂接对话助手；关于页可读许可证与第三方清单。开发/生产默认启用 Plugin Runtime，Box 开发仍默认关闭。
 - **复核修复（已复验）**：独立复核 `needs_revision` 的 B1/B2/H1/H2 与 M1–M7、L1–L5 已修：写作页消费 `text`/`role_progress`；前缀只留服务端改写；写作分支读会话资料；移除聊天页技能选择/导入；`/api/config` 读也白名单；docx 无 mammoth 降级；上传上限 30MB；完整 boot 补 product/status/about/404/安全头/关 CORS；未知 `?page=` 显式暂缓页；设置补“采集与同步”说明。证据 `docs/evidence/step-16-rework/`，台账 S-322–S-337。
 - **设置知识节**：`product/knowledge_settings.py` 读写 `data/config/system.json` 里的知识侧白名单字段；拒绝 `ai.model`、模型密钥等智能体字段；模型/渠道/流程/扩展六节留到第 17/18 步。
@@ -73,7 +75,7 @@
 | 设置六节 | `product/settings/{chat_agent,workflow,extensions}_api.py`、`audit.py`、`templates_user/main.html`、`static_user/ui-v2/settings-agent.js`；智能体六节与写审计 |
 | 知识服务 | `KnowledgeService.overview()/inventory()/kpages()/graph()`；`routes_knowledge.py` 检索/问答/文档/知识页/主题/评估 |
 | 星图 | 旧 `universe` 静态页 + `nebula_data`/`nebula_tree`/`nebula_layout` 适配 `kb_core`；`/api/nebula*` |
-| 写作页 | `/writing`（旧 `/agent` 302）；旧 `agent.html` 去掉技能导入；资料区兼容 `/api/agent/materials*` |
+| 写作页 | `/writing`（旧 `/agent` 302）；自 `5b2f8c1` 渲染新 `writing.html`（旧 `agent.html` 与三份专用 CSS 已删除）；资料区兼容 `/api/agent/materials*` |
 | 路由地图 | `docs/ROUTE-MAP.md`（197 行）、`docs/legacy-routes.json`、`scripts/map_routes.py` |
 | 测试/巡检 | `tests/product/test_step16_user_shell.py`、`tools/smoke_step16.py`、`tools/ui/{matrix,audit}.py`、`docs/evidence/step-16/` |
 | 扩展中心 | `builtin/extensions.json`、`product/extensions.py`、`product/settings/extensions_api.py`、`templates_user/main.html`/`settings-agent.js`、`docs/evidence/step-18/` |
@@ -84,7 +86,7 @@
 
 - **文件管理第三步**：按用户要求暂缓；文档库只读，上传/目录树/新建改名移动删除/查重/入库触发未迁入（见 `ROUTE-MAP` 中“暂缓”逐条）。
 - **其他暂缓**：目录同步、外部采集、旧对话记录同步、运行环境页、完整评估器与图谱节点详情未迁入；本步只做用户壳核心与基础评估口径，不冒充完整知识管理后台。
-- **飞牛入口**：本步验证了网关代码与前缀改写；实际从另一台电脑经飞牛桌面访问、关直连 8765、systemd/网关生产单元按计划在用户确认后的第 20 步执行。
+- **飞牛入口**：第 20 步已切换生产单元并关闭 8765 局域网直连；本机以 LAN 地址 `https://192.168.1.18:5667` 全新登录桌面点图标验证新页（S-398）；实际另一台电脑实机仍待做。
 - **第 17 步**：智能体六节（模型/对话助手/渠道/流程与角色/插件与 Skill/权限与出站）已接入并通过独立复核；旧模型/技能写/手机配对入口已移除。
 - **第 19 步候选边界**：版本候选 `1.0.0-rc.1` 已获用户有条件验收并继续到第 20 步；写作质量细抠 S-377 后置；正式 1.0.0 仍待 G6/G5 的最终确认。
 - **真实微信扫码与收发**：已扫码；文字/图片通过；Word 文件待用户复验；G6 独立复核第 2 轮 **pass**。
@@ -106,4 +108,4 @@
 
 ## 下一步
 
-第 20 步 G6 独立复核第 2 轮已 **pass**；用户 17:00 要求的旧对话窗口已替换为新智能体页（`5b2f8c1`），生产已重启，**等用户打开验收**。用户验收后，按“整体再来调”逐项处理：入口简化、写作细节 S-377（3–5 稿/知识库/模板/流程校核）、文件管理第三步、图谱样式；不提前打 fpk、不推镜像。G6 的其它人工项（用户最终确认、Word 复验、另机入口）继续保留。
+第 20 步 G6 独立复核第 2 轮已 **pass**；用户 17:00 要求的旧对话窗口已替换为新智能体页（`5b2f8c1`），生产已重启，**等用户打开验收**；飞牛桌面图标已恢复（S-398），从 LAN 地址的新登录桌面已验证可打开新页。用户验收后，按“整体再来调”逐项处理：入口简化、写作细节 S-377（3–5 稿/知识库/模板/流程校核）、文件管理第三步、图谱样式；不提前打 fpk、不推镜像。G6 的其它人工项（用户最终确认、Word 复验、另机入口）继续保留。

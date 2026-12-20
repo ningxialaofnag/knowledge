@@ -407,6 +407,7 @@
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-397 | 飞牛桌面能打开知识中枢，但对话窗口仍是旧智能体；用户要求立即换掉，“这是现在我们第一件大事”。 | 第 16 步实现未按手册 12.1 把旧 `templates/agent.html` 改造成新的 `writing.html`，`/writing` 直接渲染旧页并叠加浅色 CSS；旧专用 CSS 仍在活动路径。 | 新建 `writing.html`（新顶栏、运行状态、首屏、消息/工作轨迹/工具/文件卡、输入坞、对话记录抽屉、素材面板、移动端断点）；`/writing` 改渲染新页；主壳导航/标题改“智能体”；删除旧 `agent.html` 与 `agent-embed/light/premium.css`；保留全部会话/附件/素材/SSE `role_progress`。 | 已修（`5b2f8c1`）；check **746+54**、UI audit **100 项 FAIL:0**、matrix agent **5 档 FAIL:0**、smoke_step16 EXIT=0；生产已重启到 `5b2f8c1`，模型已连接/知识库 5,818 份、console/pageerror 0；证据 `docs/evidence/step-20/NEW-AGENT-UI.md`、`agent-ui/`；**待用户打开验收**。 |
+| S-398 | 17:23 重新登录飞牛桌面后没有“知识中枢”图标；应用中心已安装列表显示“知识中枢 启用”，`appcenter-cli status trim.knowledgehub` = `start`（16:55 复核时是 `running`）；服务本身 active、`/writing` 可打开。 | 17:21 新页上线时 `restart_app.sh` 直接 `systemctl restart kb-next`；App Center 30 秒探活撞上 17:21:21 的 `cmd/main status` 返回 `S 3`，把应用判成停止并停止探活，状态落到 `start`；两条重启路径重启后都没有恢复 App Center 状态。 | 17:26 执行 `appcenter-cli start trim.knowledgehub` 恢复 `running`（PID 不变，幂等）；新增 `scripts/fnos_appcenter.sh`，`restart_app.sh`/`health_guard.sh` 重启成功后恢复状态；`3dcc38f` 在 `health_guard.sh` 每两分钟巡检兜底；`doctor.py` 新增“飞牛应用入口”检查。 | 已修（`458d6d5` + `3dcc38f`）；生产 `status=running`，桌面图标恢复，双击图标打开新智能体页（`agentFrame=/writing?embed=1`，console/pageerror 0）；check **746+54 EXIT=0**；stub 覆盖 3 场景；LAN 地址 `https://192.168.1.18:5667` 新登录验证；**真正另一台电脑实机与用户最终确认仍待做**；证据 `docs/evidence/step-20/ENTRY-APPCENTER.md`。 |
 
 ### 2026-12-20 施工纪律纠偏
 
