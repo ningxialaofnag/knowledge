@@ -12,7 +12,8 @@ _ensure_dirs() {
     # install_init 阶段它们还不存在，且脚本不是 root，不能自己 mkdir 父目录。
     [ -d "${PKGVAR}" ] || { print_log "等待应用中心创建 ${PKGVAR}"; return 1; }
     mkdir -p "${PKGVAR}/data" "${PKGVAR}/logs" "${PKGVAR}/inbox" \
-             "${PKGVAR}/sources" "${PKGVAR}/data/config" "${PKGETC}" || return 1
+             "${PKGVAR}/sources" "${PKGVAR}/data/config" "${PKGVAR}/data/product/im_inbox" \
+             "${PKGETC}" || return 1
     if [ "$(id -u)" = "0" ] && [ -n "${TRIM_RUN_USERNAME:-}" ]; then
         chown -R "${TRIM_RUN_USERNAME}:${TRIM_RUN_GROUPNAME:-${TRIM_RUN_USERNAME}}" \
               "${PKGVAR}" "${PKGETC}" 2>/dev/null || true
@@ -23,14 +24,27 @@ _gen_pass() {
     tr -dc 'A-Za-z0-9' </dev/urandom 2>/dev/null | head -c 18
 }
 
+_set_env() {
+    # 只替换/补一条配置，保留用户改过的其它值；值里不允许换行。
+    local key="$1" value="$2"
+    [ -f "${ENVFILE}" ] || return 0
+    if grep -q "^${key}=" "${ENVFILE}"; then
+        sed -i "s|^${key}=.*|${key}=${value}|" "${ENVFILE}"
+    else
+        printf '%s=%s\n' "${key}" "${value}" >> "${ENVFILE}"
+    fi
+}
+
 _write_env() {
     [ -f "${ENVFILE}" ] && return 0
     local pass; pass="$(_gen_pass)"; [ -n "$pass" ] || pass="kb$(date +%s)"
     cat > "${ENVFILE}" <<ENVEOF
 # 知识中枢·办公智能体 运行配置（安装时生成，改完运行 target/run.sh restart 生效）
 KB_VERSION=${KB_PKG_VERSION}
-RAG_HOST=0.0.0.0
-RAG_PORT=${PORT}
+KB_HTTP_PORT=${PORT}
+RAG_HOST=127.0.0.1
+RAG_PORT=8770
+RAG_API_PORT=8766
 RAG_AUTH_USER=kb
 RAG_AUTH_PASS=${pass}
 RAG_DATA_DIR=${PKGVAR}/data
@@ -44,6 +58,23 @@ RAG_ONNX_MODEL=${TARGET}/models/onnx/bge-small-zh-v1.5.onnx
 RAG_QUERY_ENCODER=onnx
 KB_NODE=${TARGET}/node/node
 RAG_CHANNEL_HEALTH_PORT=${CHANNEL_PORT}
+
+# 新智能体（kb-next）：与旧站共用数据根，由混合网关统一对外提供 8765。
+KB_PROFILE=prod
+KB_AGENT_PORT=8771
+KB_AGENT_VENV=${PKGVAR}/agent-venv
+KB_AGENT_PY=${PKGVAR}/agent-venv/bin/python
+KB_ROOT=${TARGET}
+KB_DATA_DIR=${PKGVAR}/data
+KB_SOURCES_DIR=${PKGVAR}/sources
+KB_LOG_DIR=${PKGVAR}/logs
+KB_AGENT_HOME=${PKGVAR}/data/agent
+LANGBOT_DATA_ROOT=${PKGVAR}/data/product
+KB_AGENT_IM_INBOX=${PKGVAR}/data/product/im_inbox
+KB_MODEL_PATH=${TARGET}/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master
+KB_ONNX_MODEL=${TARGET}/models/onnx/bge-small-zh-v1.5.onnx
+KB_GATEWAY_PREFIX=/app/kb-agent
+
 # 配额：装到别人机器上要兜住磁盘，按需改大
 RAG_QUOTA_ATTACH_MB=1024
 RAG_QUOTA_INBOX_MB=20480
@@ -71,6 +102,32 @@ _sync_env_on_upgrade() {
     grep -q '^RAG_QUERY_ENCODER=' "${ENVFILE}" \
         || printf '\nRAG_QUERY_ENCODER=onnx\n' >> "${ENVFILE}"
     sed -i 's/^RAG_QUOTA_ATTACH_MB=100$/RAG_QUOTA_ATTACH_MB=1024/' "${ENVFILE}"
+    # 本版起是“旧站 8770 + 新智能体 8771 + 混合网关 8765”的完整交付；
+    # 旧版用户把 RAG_PORT 当外部端口，这里迁到内部端口，外部入口交给网关。
+    _set_env KB_VERSION "${KB_PKG_VERSION}"
+    _set_env KB_HTTP_PORT "${PORT}"
+    _set_env RAG_HOST "127.0.0.1"
+    _set_env RAG_PORT "8770"
+    _set_env RAG_API_PORT "8766"
+    _set_env KB_PROFILE "prod"
+    _set_env KB_AGENT_PORT "8771"
+    _set_env KB_AGENT_VENV "${PKGVAR}/agent-venv"
+    _set_env KB_AGENT_PY "${PKGVAR}/agent-venv/bin/python"
+    _set_env KB_GATEWAY_PREFIX "/app/kb-agent"
+    # 下面这些键要跟数据根/路径走；只补缺失，不覆盖用户自定义值。
+    for kv in \
+        "KB_ROOT=${TARGET}" \
+        "KB_DATA_DIR=${PKGVAR}/data" \
+        "KB_SOURCES_DIR=${PKGVAR}/sources" \
+        "KB_LOG_DIR=${PKGVAR}/logs" \
+        "KB_AGENT_HOME=${PKGVAR}/data/agent" \
+        "LANGBOT_DATA_ROOT=${PKGVAR}/data/product" \
+        "KB_AGENT_IM_INBOX=${PKGVAR}/data/product/im_inbox" \
+        "KB_MODEL_PATH=${TARGET}/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master" \
+        "KB_ONNX_MODEL=${TARGET}/models/onnx/bge-small-zh-v1.5.onnx"; do
+        key="${kv%%=*}"
+        grep -q "^${key}=" "${ENVFILE}" || printf '%s\n' "${kv}" >> "${ENVFILE}"
+    done
     chmod 600 "${ENVFILE}"
 }
 
@@ -126,6 +183,60 @@ _install_deps() {
     return 0
 }
 
+_agent_stamp() {
+    sha256sum "${TARGET}/kb-next/uv.lock" "${TARGET}/kb-next/pyproject.toml" 2>/dev/null \
+        | awk '{print $1}' | tr '\n' ':'
+}
+
+_install_agent_deps() {
+    local py="${PKGVAR}/venv/bin/python"
+    local uv="${PKGVAR}/venv/bin/uv"
+    local idx="${RAG_PIP_INDEX:-https://pypi.tuna.tsinghua.edu.cn/simple}"
+    [ -f "${TARGET}/kb-next/uv.lock" ] || { print_log "缺少新智能体依赖锁文件"; return 1; }
+    if [ "${KB_SKIP_PIP:-0}" = "1" ]; then
+        print_log "KB_SKIP_PIP=1，跳过新智能体依赖安装（仅调试用）"
+        return 0
+    fi
+    if [ ! -x "$uv" ]; then
+        print_log "准备新智能体运行时（安装 uv 0.14.0）"
+        if ! "$py" -m pip install -q --no-input --disable-pip-version-check "uv==0.14.0" -i "$idx"; then
+            print_log "镜像安装 uv 失败，改用官方源重试"
+            "$py" -m pip install -q --no-input --disable-pip-version-check "uv==0.14.0" || return 1
+        fi
+    fi
+    [ -x "$uv" ] || { print_log "new agent 运行时缺少 uv"; return 1; }
+    export UV_PROJECT_ENVIRONMENT="${PKGVAR}/agent-venv"
+    export UV_PYTHON_INSTALL_DIR="${PKGVAR}/uv-python"
+    print_log "安装新智能体 Python 3.12 与依赖（首次约 2-5 分钟）"
+    if ! "$uv" sync --frozen --no-dev --python 3.12 \
+        --default-index "$idx" --directory "${TARGET}/kb-next"; then
+        print_log "镜像源同步失败，改用默认源重试"
+        if ! "$uv" sync --frozen --no-dev --python 3.12 --directory "${TARGET}/kb-next"; then
+            return 1
+        fi
+    fi
+    [ -x "${PKGVAR}/agent-venv/bin/python" ] || {
+        print_log "新智能体运行环境没有生成：${PKGVAR}/agent-venv"
+        return 1
+    }
+    return 0
+}
+
+_ensure_agent_deps() {
+    local stamp marker
+    marker="${PKGVAR}/.agent_deps_ready"
+    stamp="$(_agent_stamp)"
+    if [ -x "${PKGVAR}/agent-venv/bin/python" ] && [ -f "$marker" ] && [ "$(cat "$marker")" = "$stamp" ]; then
+        return 0
+    fi
+    _install_agent_deps || {
+        print_log "新智能体依赖安装失败；请检查网络后重试（或设置 RAG_PIP_INDEX 换源）"
+        return 1
+    }
+    printf '%s\n' "$stamp" > "$marker"
+    return 0
+}
+
 # 装之前先看目标机够不够条件。宁可安装阶段就失败并写清原因，
 # 也不要让用户等 10 分钟 pip 之后才发现装不上。
 _preflight() {
@@ -145,8 +256,8 @@ _preflight() {
         return 1
     fi
     avail_gb="$(df -Pk "$PKGVAR" 2>/dev/null | awk 'NR==2{printf "%d", $4/1048576}')"
-    if [ -n "$avail_gb" ] && [ "$avail_gb" -lt 8 ]; then
-        print_log "失败：${PKGVAR} 所在磁盘只剩 ${avail_gb}GB，至少需要 8GB（依赖约 6.5GB）。清理后重试"
+    if [ -n "$avail_gb" ] && [ "$avail_gb" -lt 10 ]; then
+        print_log "失败：${PKGVAR} 所在磁盘只剩 ${avail_gb}GB，至少需要 10GB（两套依赖合计约 8.5GB）。清理后重试"
         return 1
     fi
     print_log "磁盘可用 ${avail_gb:-?}GB，开始安装"
@@ -157,6 +268,13 @@ _check_payload() {
     local ok=0
     [ -f "${TARGET}/app.py" ] || { print_log "缺少 ${TARGET}/app.py"; ok=1; }
     [ -d "${TARGET}/agent" ] || { print_log "缺少 ${TARGET}/agent"; ok=1; }
+    [ -f "${TARGET}/kb-next/main.py" ] || { print_log "缺少新智能体入口 ${TARGET}/kb-next/main.py"; ok=1; }
+    [ -f "${TARGET}/kb-next/uv.lock" ] || { print_log "缺少新智能体依赖锁 ${TARGET}/kb-next/uv.lock"; ok=1; }
+    [ -f "${TARGET}/kb-next/src/langbot/pkg/product/web_user/routes_shell.py" ] \
+        || { print_log "缺少新智能体设置路由（routes_shell.py）"; ok=1; }
+    [ -f "${TARGET}/kb-next/gateway/kb_gateway.py" ] \
+        || { print_log "缺少混合网关（kb-next/gateway/kb_gateway.py）"; ok=1; }
+    [ -f "${TARGET}/kb-next/sdk/pyproject.toml" ] || { print_log "缺少新智能体 SDK"; ok=1; }
     if [ ! -f "${TARGET}/models/onnx/bge-small-zh-v1.5.onnx" ]; then
         print_log "警告：未找到 ONNX 嵌入模型，检索会退化到 torch 模式"
     fi
@@ -220,6 +338,7 @@ install_callback() {
     find "${TARGET}" -name '._*' -delete 2>/dev/null || true
     [ -x "${TARGET}/node/node" ] || print_log "提示：包内未内置 Node，IM 通道不会启动（主服务不受影响）"
     _ensure_deps || { print_log "依赖没装上，服务起不来；装好后运行 target/run.sh restart"; return 1; }
+    _ensure_agent_deps || { print_log "新智能体依赖没装上，安装中止；修复后重试"; return 1; }
     _cron_install
     print_log "安装完成。首次使用：编辑 ${ENVFILE} 填入 DEEPSEEK_API_KEY，"
     print_log "然后在应用中心启动本应用，浏览器打开 http://<NAS-IP>:${PORT}/agent"
@@ -263,6 +382,7 @@ upgrade_callback() {
     # 新版本的 requirements 可能变了：清标记，重装一次依赖再重新打标记
     rm -f "${PKGVAR}/.deps_ready"
     _ensure_deps || print_log "依赖更新失败，服务可能起不来，请查看 ${LOG_FILE}"
+    _ensure_agent_deps || { print_log "新智能体依赖更新失败，升级中止；请检查 ${LOG_FILE}"; return 1; }
     print_log "升级完成，数据目录 ${PKGVAR} 未改动"
     return 0
 }
