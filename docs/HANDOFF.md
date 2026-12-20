@@ -1,8 +1,10 @@
 # 知识中枢 · kb-next 交接单
 
-更新时间：**2026-12-20 16:46**（产品版本 **1.0.0-rc.1** 候选；第 20 步生产核心/网关已切换，旧 worker 继续；G6 纠偏中：S-387 已清理、S-386 保留；G6 独立复核与用户确认待做）
+更新时间：**2026-12-20 17:00**（产品版本 **1.0.0-rc.1** 候选；第 20 步生产核心/网关已切换，旧 worker 继续；**G6 独立复核第 2 轮 pass**；用户最终确认、Word 复验与另机入口待做）
 
-> **开工必读（2026-12-20 纠偏）**：严格按 v1.2 方案、v1.2 开发手册和施工计划逐步执行；每步先过 `docs/施工计划-第二步智能体改版.md` §0 与 `AGENTS.md` 的开工硬闸门（开工卡六项）。范围只认文档，不认记忆和临场讨论；计划外只登记 `docs/ISSUES.md`。本轮口径：S-386（第 15 步微信入站文件修复）为计划内必需项；S-387（本地 Whisper/语音转写）为计划外、已清理（`27bb599`）；G6 的 R2 误判按手册纠正。G6 复核已按用户继续指令恢复纠偏，独立复核结论前不写 G6 通过。
+> **用户新指令（2026-12-20 17:00）**：飞牛桌面入口可正常打开；用户指出**对话窗口仍是旧智能体界面**，要求立即把旧的替换成新的“智能体”对话界面。这是当前第一优先；入口简化和其它调整先放一放。
+
+> **开工必读（2026-12-20 纠偏）**：严格按 v1.2 方案、v1.2 开发手册和施工计划逐步执行；每步先过 `docs/施工计划-第二步智能体改版.md` §0 与 `AGENTS.md` 的开工硬闸门（开工卡六项）。范围只认文档，不认记忆和临场讨论；计划外只登记 `docs/ISSUES.md`。本轮口径：S-386（第 15 步微信入站文件修复）为计划内必需项；S-387（本地 Whisper/语音转写）为计划外、已清理（`27bb599`）；G6 的 R2 误判按手册纠正。G6 复核恢复后，第 2 轮独立复核结论为 **pass**（`docs/evidence/step-20/review-g6-round2.md`）。
 
 ## 当前状态
 
@@ -13,7 +15,7 @@
 - **产品入口（手册 3.3）**：`main.py` 先装配 `KB_*`/`LANGBOT_DATA_ROOT`/`API__HOST/PORT`，再调用 `langbot.__main__.main()`；完整 boot 在 `BuildAppStage` 注册同一套用户壳。开发启动门禁只检查核心运行时依赖（可选渠道依赖不拖垮主站）。
 - **知识能力**：`KnowledgeService` 新增 `overview()`/`inventory()`/`kpages()`/`graph()`，用户壳检索/问答/文档/知识页/主题/图谱统计走同一线程池；不启 8766、不调用 MCP、无 HTTP 自调用。
 - **第 17 步设置六节（已复核 pass）**：系统设置新增“智能体”六节——模型、对话助手、渠道、流程与角色、插件与 Skill、权限与出站；模型/渠道复用第 13/15 步产品 API，对话助手新增固定 chat Agent 读写/测试，流程角色复用固定五步骨架，权限复用 policy；设置写操作加 local-service 审计。
-- **第 20 步生产切换（2026-12-20，用户已指示继续）**：`kb-next.service`（prod, 127.0.0.1:8765）与 `kb-next-gw.service`（同一飞牛 socket/entry）已 active；旧 `kb-app/kb-api/kb-gw` inactive 且 disabled；旧 Node 微信桥与孤儿 api_server 已清；旧 worker 的 18 条 rag-stack cron 行保持、`.conv_sync.heartbeat` 持续；产品数据迁移 247 会话/1577 消息/6 附件、7 资料；appcenter status=running。**G6 纠偏（16:36 起）**：S-387 本地 Whisper 已清理（`27bb599`），`KB_ASR_*`/依赖/代码已移除，生产重启后 active；S-386 保留并按 M11 核对；F2/F3/F6 已修、F4/F5/F7 已收尾（见 `docs/evidence/step-20/`）。**待办**：用户复验 Word 文件（文字/图片已通过；S-386 已保留修复）、另一台电脑飞牛入口实测、G6 独立复核与用户最终确认；正式回退演练已完成（23 秒往返）。写作细节 S-377 第 20 步后做。
+- **第 20 步生产切换（2026-12-20，用户已指示继续）**：`kb-next.service`（prod, 127.0.0.1:8765）与 `kb-next-gw.service`（同一飞牛 socket/entry）已 active；旧 `kb-app/kb-api/kb-gw` inactive 且 disabled；旧 Node 微信桥与孤儿 api_server 已清；旧 worker 的 18 条 rag-stack cron 行保持、`.conv_sync.heartbeat` 持续；产品数据迁移 247 会话/1577 消息/6 附件、7 资料；appcenter status=running。**G6 纠偏（16:36 起）**：S-387 本地 Whisper 已清理（`27bb599`），`KB_ASR_*`/依赖/代码已移除，生产重启后 active；S-386 保留并按 M11 核对；F2/F3/F6 已修、F4/F5/F7 已收尾（见 `docs/evidence/step-20/`）。**G6 第 2 轮独立复核 pass（0 blocker/0 high/0 medium/0 low）**：`review-g6-round2.md`；独立 check 746+54、UI 60 项 FAIL:0。**待办**：用户最终确认、Word 实测与另机入口；正式回退演练已完成（23 秒往返）。**当前第一优先是用户指出的旧对话窗口替换（见上）。**
 - **第 18 步扩展中心（复核第 2 轮 pass）**：`builtin/extensions.json` 静态目录（5 个内置 + GoogleSearch GitHub Release / HelloPlugin GitHub 仓库示例）；支持本地 `.lbpkg`、GitHub/Gitee Release/仓库、Skill `.zip`；安装前拒绝缺许可/不兼容/`mcp`/`knowledge.*` 权限与 Page/Parser/KnowledgeEngine 组件；启停/卸载/挂接对话助手；关于页可读许可证与第三方清单。开发/生产默认启用 Plugin Runtime，Box 开发仍默认关闭。
 - **复核修复（已复验）**：独立复核 `needs_revision` 的 B1/B2/H1/H2 与 M1–M7、L1–L5 已修：写作页消费 `text`/`role_progress`；前缀只留服务端改写；写作分支读会话资料；移除聊天页技能选择/导入；`/api/config` 读也白名单；docx 无 mammoth 降级；上传上限 30MB；完整 boot 补 product/status/about/404/安全头/关 CORS；未知 `?page=` 显式暂缓页；设置补“采集与同步”说明。证据 `docs/evidence/step-16-rework/`，台账 S-322–S-337。
 - **设置知识节**：`product/knowledge_settings.py` 读写 `data/config/system.json` 里的知识侧白名单字段；拒绝 `ai.model`、模型密钥等智能体字段；模型/渠道/流程/扩展六节留到第 17/18 步。
@@ -85,7 +87,7 @@
 - **飞牛入口**：本步验证了网关代码与前缀改写；实际从另一台电脑经飞牛桌面访问、关直连 8765、systemd/网关生产单元按计划在用户确认后的第 20 步执行。
 - **第 17 步**：智能体六节（模型/对话助手/渠道/流程与角色/插件与 Skill/权限与出站）已接入并通过独立复核；旧模型/技能写/手机配对入口已移除。
 - **第 19 步候选边界**：版本候选 `1.0.0-rc.1` 已获用户有条件验收并继续到第 20 步；写作质量细抠 S-377 后置；正式 1.0.0 仍待 G6/G5 的最终确认。
-- **真实微信扫码与收发**：已扫码；文字/图片通过；Word 文件待用户复验；G6 独立复核未完成。
+- **真实微信扫码与收发**：已扫码；文字/图片通过；Word 文件待用户复验；G6 独立复核第 2 轮 **pass**。
 - **检索模型路径**：本步不会复制/生成向量模型；真实检索需要 `KB_ONNX_MODEL` / `KB_MODEL_PATH` 指向只读模型文件（当前在旧仓库 `rag-stack/models/` 下）。未设置时 `/api/search` 会诚实返回 503（UI 巡检会报 console error），设置后 200；生产切换时在部署配置里补齐。
 - **独立复核**：第 16 步第 2 轮 **pass**（0 blocker/0 high/0 medium/4 low，见 `docs/evidence/step-16/review-2.md`）。第 17A/17B **pass**（0 blocker/0 high/2 medium/5 low，见 `docs/evidence/step-17b/review.md`）；2 medium/5 low 已收尾，见 S-344–S-350。第 18 步复核第 2 轮 **pass**（0 blocker/0 high/0 medium/1 low，S-369 已修）。
 - **第 18 步已知边界**：扩展中心已完成本地 `.lbpkg`、GitHub/Gitee Release/仓库、Skill zip；第 2 轮独立复核已实际外网安装默认 `google-search` 与 `hello-plugin`（sha 与目录一致）。插件 Tool 只挂接对话助手，写作角色仍只允许内置只读工具；Box 开发仍默认关闭。stdin/stdout 控制通道偶发非 JSON 输出被上游跳过，作为低风险观察项（S-359）。
@@ -98,9 +100,10 @@
 - 切换核心：新 `kb-next`/`kb-next-gw` active；旧 `kb-app/kb-api/kb-gw` inactive/disabled；`trim-app-ctl` 与 app `cmd/main` 改指新单元；cron 主站健康/重启/doctor 改指新脚本，旧 worker 的 18 条 rag-stack 行保持；旧 `kb_entry_health` 保留。
 - 验证：`/healthz` 200、`/api/version` 1.0.0-rc.1 prod、`/api/search` hybrid、`/api/ask` mode=llm、`/api/knowledge/overview` docs=5818/chunks=107716、gateway unix socket `/writing` 200、appcenter running、UI Playwright 无错误、`product_conversations=247`/`transcript=1577`。
 - 切换中处理：旧 kevin crontab 的 managed block 仍在 15:36 拉起旧 api/Node 桥，已清掉并杀进程；新 `/healthz` 是 `code:0` 口径，新 guard 已改判；旧 doctor 已替换为新 `scripts/doctor.py`（保留旧 worker 检查）。
-- 未完成：另一台电脑入口实测、G6 稳定观察与用户最终确认；**不写成 G6 通过**。真实微信已扫码登录（15:45），文字/图片通过；S-386 文件正文（计划内）保留待复验；S-387 本地 Whisper（计划外）已于 `27bb599` 清理。正式回退演练已完成（15:42:51–15:43:23，23 秒往返，worker 心跳连续）。
-- **G6 纠偏执行（16:36 起）**：开工卡已写入 `docs/evidence/step-20/OPENING-CARD.md`；S-387 代码/依赖/`KB_ASR_*` 清理并生产重启后 active；`deploy/systemd/kb-next.service` 与线上 unit diff=0；F3 设置页 Provider Key 字段已对齐、F6 Office 损坏文件统一报 `ArtifactError`；F4/F5/F7 文档与 runbook 已收尾，F1 随语音清理失效。`./scripts/check.sh` = **746 passed + 54 passed**，EXIT=0；UI 巡检 100 项 **`FAIL: 0`**，真实浏览器 Provider 显示“Key 已设置”（`ui-provider-key-check.json`）。**本地语音模型目录 464M 仍在 `models/asr/faster-whisper-small`，未接入任何进程/配置（删除需用户授权）**。G6 独立复核、用户 Word 复验、另机飞牛入口与最终确认仍待做；R2 分类纠偏见 `REVIEW-CORRECTION.md`。
+- 未完成：用户最终确认、Word 端到端复验、另一台电脑入口实测。真实微信已扫码登录（15:45），文字/图片通过；S-386 文件正文（计划内）保留待复验；S-387 本地 Whisper（计划外）已于 `27bb599` 清理。正式回退演练已完成（15:42:51–15:43:23，23 秒往返，worker 心跳连续）。
+- **G6 纠偏执行（16:36 起）**：开工卡已写入 `docs/evidence/step-20/OPENING-CARD.md`；S-387 代码/依赖/`KB_ASR_*` 清理并生产重启后 active；`deploy/systemd/kb-next.service` 与线上 unit diff=0；F3 设置页 Provider Key 字段已对齐、F6 Office 损坏文件统一报 `ArtifactError`；F4/F5/F7 文档与 runbook 已收尾，F1 随语音清理失效。`./scripts/check.sh` = **746 passed + 54 passed**，EXIT=0；UI 巡检 100 项 **`FAIL: 0`**，真实浏览器 Provider 显示“Key 已设置”（`ui-provider-key-check.json`）。**本地语音模型目录 464M 仍在 `models/asr/faster-whisper-small`，未接入任何进程/配置（删除需用户授权）**。**G6 第 2 轮独立复核 pass**：`docs/evidence/step-20/review-g6-round2.md`（R1/R2 已关闭，F1–F7 0 阻塞；独立 check 746+54、UI 60 项 FAIL:0）。
+- **G6 后当前修复（用户 17:00 新指令）**：`/writing` 仍渲染旧 `agent.html` 对话窗口；新的 `writing.html` 智能体对话界面正在替换（本行写入时尚未完成，完成后在此更新证据）。
 
 ## 下一步
 
-第 20 步纠偏已完成内部清理与验收：S-387 已清、S-386 保留、F2/F3/F6 已修、F4/F5/F7 已收尾。下一步由用户复验 Word 文件（无需再扫码）、另一台电脑经飞牛入口实测，然后恢复独立 G6 复核并等待用户最终确认；G6 结论与用户确认完成前不写通过。写作细节（S-377）按用户要求留到 G6 收尾后细抠，含 3–5 稿、知识库/模板/流程校核。
+第 20 步 G6 独立复核第 2 轮已 **pass**；剩余用户最终确认、Word 复验与另机入口。**当前按用户 17:00 指令先替换 `/writing` 的旧对话窗口**：旧 `agent.html` 被新 `writing.html` 替换后再做下一次截图验收；入口简化、写作细节（S-377）等其它调整按用户要求“整体再来调”，先放一放。
