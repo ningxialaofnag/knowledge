@@ -42,6 +42,7 @@ PREFIX="${KB_GATEWAY_PREFIX:-/app/kb-agent}"
 export KB_ROOT="${KB_ROOT:-$ROOT}"
 export KB_DATA_DIR="${KB_DATA_DIR:-${RAG_DATA_DIR:-$ROOT/data}}"
 export KB_SOURCES_DIR="${KB_SOURCES_DIR:-${RAG_SOURCES_DIR:-$ROOT/sources}}"
+mkdir -p "${RAG_SOURCES_DIR:-$KB_SOURCES_DIR}/workdocs" 2>/dev/null || true
 export KB_LOG_DIR="${KB_LOG_DIR:-${RAG_LOG_DIR:-$ROOT/logs}}"
 export KB_AGENT_HOME="${KB_AGENT_HOME:-${RAG_AGENT_HOME:-$KB_DATA_DIR/agent}}"
 export LANGBOT_DATA_ROOT="${LANGBOT_DATA_ROOT:-$KB_DATA_DIR/product}"

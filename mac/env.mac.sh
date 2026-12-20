@@ -34,6 +34,7 @@ export KB_AGENT_HOME="${KB_AGENT_HOME:-$KB_DATA_DIR/agent}"
 export LANGBOT_DATA_ROOT="${LANGBOT_DATA_ROOT:-$KB_DATA_DIR/product}"
 export KB_AGENT_IM_INBOX="${KB_AGENT_IM_INBOX:-$KB_DATA_DIR/product/im_inbox}"
 mkdir -p "$KB_LOG_DIR" "$KB_DATA_DIR" "$KB_SOURCES_DIR" 2>/dev/null
+mkdir -p "${RAG_WORKDOCS_DIR:-$KB_SOURCES_DIR/workdocs}" 2>/dev/null
 
 # ---------- 运行时位置（Python / venv / 模型）----------
 # 两种布局都支持，谁存在用谁，代码里不出现分支判断：
