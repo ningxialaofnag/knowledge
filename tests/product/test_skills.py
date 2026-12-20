@@ -1,4 +1,4 @@
-"""第 9 步：12 个 Skill 的仓库发布、旧 id 别名、确定性注入与模板/规则/门禁。"""
+"""第 9 步：13 个 Skill 的仓库发布、旧 id 别名、确定性注入与模板/规则/门禁。"""
 
 from __future__ import annotations
 
@@ -36,6 +36,7 @@ BUILTIN_SKILLS = [
     'excel',
     'fangan',
     'gongwen',
+    'grilling',
     'guifan',
     'jiancha',
     'jishu-wendang',
@@ -133,7 +134,7 @@ def test_seed_publishes_twelve_skills_idempotently(tmp_path, monkeypatch) -> Non
     assert first['failed'] == {}
     assert manager.reloads == 1
     skills = store.list_skills()
-    assert len(skills) == 12
+    assert len(skills) == 13
     by_name = {item['name']: item for item in skills}
     assert by_name['gongwen']['display_name'] == '公文写作'
     assert '触发词' in by_name['gongwen']['description']
@@ -151,7 +152,7 @@ def test_catalog_alias_and_preloader_are_deterministic(tmp_path, monkeypatch) ->
     service, _manager, _store = _service(tmp_path, monkeypatch)
     asyncio.run(service.ensure_seeded())
     catalog = asyncio.run(service.catalog())
-    assert len(catalog) == 12
+    assert len(catalog) == 13
     user = catalog['capital-21c']
     assert user['name'] == '21世纪资本论'
     assert user['package'] is True

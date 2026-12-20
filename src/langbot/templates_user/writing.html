@@ -274,6 +274,29 @@
   }
   /* 选中的技能提示；不选时按消息内容自动匹配。 */
   #skillBar{display:none;padding:2px 2px 6px;font-size:12px;color:var(--text3)}
+
+  /* 写作前访谈/方案确认条：固定在输入条上方，不改变现有输入区的观感。 */
+  #prepBar{
+    display:none;align-items:center;gap:10px;flex-wrap:wrap;
+    margin:0 0 9px;padding:10px 12px;border:1px solid rgba(238,212,159,.26);
+    border-radius:16px;background:rgba(238,212,159,.07);
+    font-size:12.5px;line-height:1.6;color:var(--text2);
+  }
+  #prepBar.on{display:flex}
+  #prepBar .prep-text{flex:1;min-width:170px}
+  #prepBar .prep-text b{color:var(--blue);font-weight:600}
+  #prepBar .prep-btns{display:flex;gap:6px;flex-wrap:wrap}
+  #prepBar button{
+    border:0;border-radius:999px;padding:7px 12px;font-size:12.5px;cursor:pointer;
+    white-space:nowrap;transition:opacity .15s ease,background .15s ease;
+  }
+  #prepBar button:disabled{opacity:.45;cursor:not-allowed}
+  #prepBar .prep-confirm{background:var(--blue);color:#1a1a1a;font-weight:600}
+  #prepBar .prep-edit{background:rgba(255,255,255,.08);color:var(--text2)}
+  @media (max-width:560px){
+    #prepBar{align-items:flex-start;padding:9px 10px}
+    #prepBar .prep-text{min-width:100%;}
+  }
   .sk-cur{
     display:inline-flex;align-items:center;gap:7px;max-width:100%;
     background:rgba(238,212,159,.1);border:.5px solid rgba(238,212,159,.3);
@@ -692,6 +715,13 @@
     <div class="inner">
       <div id="attaches"></div>
       <div id="skillBar"></div>
+      <div id="prepBar" role="status" aria-live="polite">
+        <span class="prep-text" id="prepText"></span>
+        <span class="prep-btns" id="prepBtns" hidden>
+          <button type="button" class="prep-confirm" id="prepConfirm">确认并开始写作</button>
+          <button type="button" class="prep-edit" id="prepEdit">继续修改</button>
+        </span>
+      </div>
       <div id="box">
         <textarea id="input" rows="1" placeholder="说说要办的事，比如：读这份材料，出个初稿"
           aria-label="输入要办的事" autocomplete="off" autocapitalize="sentences"
@@ -751,6 +781,7 @@
 <script>
 const $ = s => document.querySelector(s);
 let SID = null;
+let PREP = null;
 let modelChoice = '';
 let modelReady = false;
 let modelTask = Promise.resolve();
@@ -1072,6 +1103,46 @@ async function ensureSession(title){
   return SID;
 }
 
+function prepViewFromMeta(meta){
+  const st = meta && meta.writing_prep;
+  if (!st || typeof st !== 'object') return null;
+  return {
+    status: String(st.status || ''),
+    round: Math.max(0, Number(st.answer_rounds) || 0) + (st.status === 'interviewing' ? 1 : 0),
+    min_rounds: Math.max(1, Number(st.min_rounds) || 2),
+    max_rounds: Math.max(2, Number(st.max_rounds) || 5),
+    plan_ready: st.status === 'awaiting_confirm',
+    prep_id: String(st.prep_id || ''),
+  };
+}
+
+function setPrep(prep){
+  PREP = prep && typeof prep === 'object' ? prep : null;
+  renderPrepBar();
+}
+
+function renderPrepBar(){
+  const bar = $('#prepBar'), text = $('#prepText'), btns = $('#prepBtns');
+  if (!bar || !text || !btns) return;
+  const st = PREP && PREP.status ? PREP : null;
+  if (!st || st.status === 'writing' || st.status === 'completed' || st.status === 'failed' || st.status === 'cancelled'){
+    bar.classList.remove('on'); btns.hidden = true; text.innerHTML = '';
+    return;
+  }
+  bar.classList.add('on');
+  if (st.status === 'awaiting_confirm' || st.plan_ready){
+    text.innerHTML = '<b>写作方案已备好</b> · 确认后才写正文';
+    btns.hidden = false;
+    const confirm = $('#prepConfirm'), edit = $('#prepEdit');
+    if (confirm) confirm.disabled = busy;
+    if (edit) edit.disabled = busy;
+    return;
+  }
+  const round = Number(st.round) || 1, min = Number(st.min_rounds) || 2;
+  text.innerHTML = `<b>需求访谈</b> · 第 ${round} 轮（至少 ${min} 轮）`;
+  btns.hidden = true;
+}
+
 function roleProgress(ev){
   if (!window._roles){
     window._roles = document.createElement('div');
@@ -1107,6 +1178,7 @@ function handleEvent(ev){
   switch(ev.type){
     case 'session':
       SID = ev.session_id;
+      setPrep(ev.prep || prepViewFromMeta((ev.conversation || {}).meta));
       break;
     case 'text': {
       if (!curBubble) curBubble = addMsg('ai', '');
@@ -1118,6 +1190,9 @@ function handleEvent(ev){
     }
     case 'role_progress':
       roleProgress(ev);
+      break;
+    case 'writing_prep':
+      setPrep(ev.prep);
       break;
     case 'text_delta':
       if (!curBubble) curBubble = addMsg('ai', '');
@@ -1259,7 +1334,7 @@ async function loadSkills(){
     const r = await fetch('/api/skills');
     const d = await r.json();
     SKILLS = (d && d.ok && Array.isArray(d.skills) ? d.skills : [])
-      .filter(x => x && x.enabled !== false);
+      .filter(x => x && x.enabled !== false && x.kind !== 'interview');
   } catch(e) { SKILLS = []; }
   if (curSkill && !SKILLS.some(x => x.id === curSkill)) curSkill = '';
   renderSkillBar();
@@ -1452,6 +1527,7 @@ async function openSession(sid){
   if (!d.ok) return;
   $('#msgs').innerHTML = '';
   $('#topTitle').textContent = d.session.title || ('会话 ' + sid.slice(-6));
+  setPrep(d.prep || null);
   d.messages.forEach(m => {
     if (m.role === 'user') addMsg('user', fmt(m.content));
     else if (m.role === 'assistant' && (m.content || '').trim()) addMsg('ai', fmt(m.content));
@@ -1634,7 +1710,7 @@ async function send(){
   const input = $('#input');
   const text = input.value.trim();
   if (!text || busy) return;
-  busy = true; $('#sendBtn').disabled = true;
+  busy = true; $('#sendBtn').disabled = true; renderPrepBar();
   curBubble = null; window._tools = null; window._roles = null; window._raw = '';
 
   addMsg('user', esc(text).replace(/\n/g,'<br>'));
@@ -1676,13 +1752,57 @@ async function send(){
   } catch(e) {
     addMsg('error', fmt('请求失败：' + e.message));
   } finally {
-    busy = false; $('#sendBtn').disabled = false;
+    busy = false; $('#sendBtn').disabled = false; renderPrepBar();
+    loadSessions();
+  }
+}
+
+async function confirmPrep(){
+  if (busy || !SID) return;
+  if (!PREP || !(PREP.status === 'awaiting_confirm' || PREP.plan_ready)) return;
+  busy = true; $('#sendBtn').disabled = true; renderPrepBar();
+  curBubble = null; window._tools = null; window._roles = null; window._raw = '';
+  addMsg('user', esc('确认并开始写作'));
+  const payload = {session_id: SID, text: '确认并开始写作', prep_action: 'confirm', skill: curSkill || ''};
+  try {
+    await modelTask;
+    if (modelReady) {
+      payload.model_uuid = modelChoice;
+      payload.writing_model_uuid = modelChoice;
+    }
+    const r = await fetch('/api/chat/stream', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+    const reader = r.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream:true});
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const raw = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (!raw.startsWith('data:')) continue;
+        try { handleEvent(JSON.parse(raw.slice(5).trim())); } catch(e) { console.warn(e, raw); }
+      }
+    }
+  } catch(e) {
+    addMsg('error', fmt('请求失败：' + e.message));
+  } finally {
+    busy = false; $('#sendBtn').disabled = false; renderPrepBar();
     loadSessions();
   }
 }
 
 // 事件绑定
 $('#sendBtn').onclick = send;
+const _prepConfirm = $('#prepConfirm');
+if (_prepConfirm) _prepConfirm.onclick = confirmPrep;
+const _prepEdit = $('#prepEdit');
+if (_prepEdit) _prepEdit.onclick = () => { const i = $('#input'); if (i) { i.focus(); i.placeholder = '直接说要改哪一条，例如：把篇幅改短；不要写培训安排'; } };
 $('#menuBtn').onclick = () => (mqNarrow.matches ? openSide() : sideToggle());
 $('#topNewBtn').onclick = () => $('#newBtn').click();
 $('#sideClose').onclick = closeSide;
@@ -1703,7 +1823,7 @@ if (sideOpenBtn) sideOpenBtn.onclick = () => {
 };
 $('#mask').onclick = closeSide;
 $('#newBtn').onclick = () => {
-  SID = null; $('#msgs').innerHTML = ''; window._roles = null;
+  SID = null; $('#msgs').innerHTML = ''; window._roles = null; setPrep(null);
   $('#topTitle').textContent = '新对话';
   $('#topSub').textContent = '知识中枢 · 智能写作';
   modelChoice = '';

@@ -39,6 +39,7 @@ from .files import ProductFileError, ProductFileService
 from .router import ProductRouter
 from .skills import ProductSkillPreloader, ProductSkillService
 from .writing import ProductWritingService
+from .writing_prep import ProductWritingPrepError, ProductWritingPrepService
 
 logger = logging.getLogger(__name__)
 
@@ -280,6 +281,12 @@ class ProductWebChatService:
         self.writing = ProductWritingService(ap, self)
         ap.product_writing = self.writing
         self.writing_runner = self.writing.run
+        # 写作前访谈与需求确认；访谈跨消息暂停，不占用写作 Workflow。
+        self.prep = ProductWritingPrepService(ap, self)
+        try:
+            ap.product_writing_prep = self.prep
+        except Exception:  # noqa: BLE001 - 测试替身可能不接受新属性
+            pass
         self._file_service: ProductFileService | None = None
         # Filled by step 9: async callable(text) -> extra system prompt text.
         self.skill_provider: Callable[[str], Awaitable[str]] | None = None
@@ -312,6 +319,25 @@ class ProductWebChatService:
             await self.ensure_route_workflow()
         except Exception as exc:  # noqa: BLE001 - a missing model must not kill boot
             logger.warning('产品 Web 服务初始化失败（首次使用时重试）：%s', exc)
+
+    @staticmethod
+    def _public_session(conversation: dict[str, Any] | None) -> dict[str, Any] | None:
+        """Drop the large prep state from public conversation payloads.
+
+        The state (brief/plan/evidence) stays in the database and is exposed to
+        the page only as the compact ``prep`` view; otherwise sidebar lists and
+        every SSE session event would carry the whole drafted plan.
+        """
+
+        if not isinstance(conversation, dict):
+            return conversation
+        result = dict(conversation)
+        meta = result.get('meta')
+        if isinstance(meta, dict) and 'writing_prep' in meta:
+            meta = dict(meta)
+            meta.pop('writing_prep', None)
+            result['meta'] = meta or None
+        return result
 
     async def ensure_local_owner(self) -> str:
         """Create/resolve the hidden local owner used by product requests.
@@ -718,7 +744,7 @@ class ProductWebChatService:
             existing = await self.conversations.get(execution.workspace_uuid, session_id)
         if existing is not None:
             return existing
-        return await self.conversations.ensure(
+        session = await self.conversations.ensure(
             execution.workspace_uuid,
             session_id,
             kind=kind,
@@ -726,6 +752,7 @@ class ProductWebChatService:
             title=title,
             agent_uuid=agent_uuid,
         )
+        return self._public_session(session) or session
 
     async def list_sessions(self, *, source: str | None = None, kind: str | None = None, limit: int = 30) -> list[dict]:
         execution = await self._execution_context()
@@ -741,7 +768,8 @@ class ProductWebChatService:
         messages = await self.conversations.list_messages(
             execution.workspace_uuid, conversation['uuid'], limit=limit
         )
-        return {'session': conversation, 'messages': messages}
+        prep = self.prep.view(self.prep.get_state(conversation)) if self.prep is not None else None
+        return {'session': self._public_session(conversation), 'messages': messages, 'prep': prep}
 
     @staticmethod
     def _public_model(item: dict[str, Any], *, default_uuid: str) -> dict[str, Any]:
@@ -1124,6 +1152,7 @@ class ProductWebChatService:
         writing_model_uuid: str = '',
         retrieval: bool = True,
         skill: str = '',
+        prep_action: str = '',
     ) -> AsyncIterator[dict[str, Any]]:
         """Yield old-contract SSE event dicts, always ending with run_end."""
 
@@ -1157,18 +1186,160 @@ class ProductWebChatService:
         if attachments:
             await self._adopt_draft_materials(conversation, attachments)
 
+        prep_state = self.prep.get_state(conversation) if self.prep is not None else None
+        prep_action = str(prep_action or '').strip()
+        if prep_state and prep_state.get('status') == 'writing' and route['kind'] != 'chat':
+            raise ProductChatError('这篇稿正在写作中，等当前流程结束再发')
+        prep_mode = ''
+        if prep_action == 'confirm':
+            prep_mode = 'confirm'
+        elif prep_state and prep_state.get('status') == 'awaiting_confirm' and self.prep.is_confirm_text(stripped):
+            prep_mode = 'confirm'
+        elif prep_state and self.prep.is_active(prep_state):
+            prep_mode = 'prep'
+        elif route['kind'] == 'writing':
+            prep_mode = 'prep'
+        effective_route = dict(route)
+        if prep_mode:
+            effective_route.update(
+                kind='writing',
+                is_task=True,
+                hint='',
+                reason='写作需求访谈' if prep_mode == 'prep' else '确认写作方案',
+            )
+
         # None=请求没带这个字段（保持会话原选择）；空串=用户显式选“默认”，清掉
         # 会话级覆盖。模板选择“默认（继承系统设置）”时会显式传空串。
-        if route['kind'] == 'chat' and model_uuid is not None:
+        if effective_route['kind'] == 'chat' and model_uuid is not None:
             await self.apply_session_model(
                 execution.workspace_uuid, conversation, str(model_uuid or '').strip()
             )
             conversation = await self.conversations.get(execution.workspace_uuid, conversation['uuid']) or conversation
-        yield _event('session', session_id=conversation['uuid'], conversation=conversation)
+        yield _event(
+            'session',
+            session_id=conversation['uuid'],
+            conversation=self._public_session(conversation),
+            prep=self.prep.view(prep_state) if self.prep is not None else None,
+        )
         yield _event(
             'route',
-            **{key: route[key] for key in ('kind', 'is_task', 'task_type', 'genre', 'reason', 'hint')},
+            **{key: effective_route[key] for key in ('kind', 'is_task', 'task_type', 'genre', 'reason', 'hint')},
         )
+
+        if prep_mode == 'prep':
+            started = time.monotonic()
+            try:
+                async for item in self.prep.run_message(
+                    conversation,
+                    stripped,
+                    attachments=attachments,
+                    materials=materials,
+                    model_uuid=str(writing_model_uuid or model_uuid or ''),
+                    skill=skill,
+                ):
+                    if item.get('type') == 'progress':
+                        yield _event('progress', text=str(item.get('text') or ''))
+                    elif item.get('type') == 'result':
+                        yield _event('text', text=str(item.get('text') or ''))
+                        yield _event('writing_prep', prep=item.get('prep'))
+                        yield _event(
+                            'run_end',
+                            run_id='',
+                            status='completed',
+                            reason='',
+                            steps=1,
+                            elapsed_ms=int((time.monotonic() - started) * 1000),
+                        )
+            except ProductWritingPrepError as exc:
+                yield _event('error', message=str(exc)[:500], code='writing_prep')
+                yield _event(
+                    'run_end',
+                    run_id='',
+                    status='error',
+                    reason='writing_prep',
+                    steps=0,
+                    elapsed_ms=int((time.monotonic() - started) * 1000),
+                )
+            except Exception as exc:  # noqa: BLE001 - 访谈失败不拖垮 Web 流
+                logger.exception('写作访谈失败')
+                yield _event('error', message=str(exc)[:500], code='exception')
+                yield _event(
+                    'run_end',
+                    run_id='',
+                    status='error',
+                    reason='exception',
+                    steps=0,
+                    elapsed_ms=int((time.monotonic() - started) * 1000),
+                )
+            return
+
+        if prep_mode == 'confirm':
+            started = time.monotonic()
+            try:
+                state = await self.prep.confirm(conversation)
+            except ProductWritingPrepError as exc:
+                yield _event('error', message=str(exc)[:500], code='writing_prep')
+                yield _event(
+                    'run_end',
+                    run_id='',
+                    status='error',
+                    reason='writing_prep',
+                    steps=0,
+                    elapsed_ms=int((time.monotonic() - started) * 1000),
+                )
+                return
+            confirmation_text = stripped or '确认并开始写作'
+            await self.conversations.append_message(
+                execution.workspace_uuid,
+                conversation['uuid'],
+                role='user',
+                content=confirmation_text,
+                metadata={'source': 'writing_prep'},
+            )
+            yield _event('writing_prep', prep=self.prep.view(state))
+            status = 'failed'
+            error_message = ''
+            # 工作流只需要已确认的契约，不把整个访谈 dialogue/附件引用带进运行记录。
+            prep_payload = {
+                key: state.get(key)
+                for key in ('brief', 'plan', 'evidence', 'profile_id', 'skill')
+            }
+            try:
+                async for event in self._stream_writing(
+                    execution,
+                    conversation,
+                    str(state.get('original_text') or confirmation_text),
+                    [],
+                    profile=str(state.get('profile_id') or ''),
+                    materials=[],
+                    writing_model_uuid=str(writing_model_uuid or state.get('model_uuid') or ''),
+                    retrieval=False,
+                    skill=str(state.get('skill') or ''),
+                    prep=prep_payload,
+                    append_user=False,
+                ):
+                    if event.get('type') == 'run_end':
+                        status = 'completed' if event.get('status') == 'completed' else 'failed'
+                    yield event
+            except Exception as exc:  # noqa: BLE001 - 写作失败要回填失败，不能停在 writing
+                logger.exception('确认后的写作流程失败')
+                status = 'failed'
+                error_message = str(exc)[:500]
+                yield _event('error', message=error_message, code='exception')
+                yield _event(
+                    'run_end',
+                    run_id='',
+                    status='error',
+                    reason='exception',
+                    steps=0,
+                    elapsed_ms=int((time.monotonic() - started) * 1000),
+                )
+            finally:
+                try:
+                    await self.prep.finish(conversation['uuid'], status=status, error=error_message)
+                except Exception:  # noqa: BLE001 - 状态回填失败不能覆盖真实结果
+                    logger.exception('写作准备状态回填失败')
+            return
 
         if route['kind'] == 'command':
             yield _event('error', message='命令请交给命令处理器处理，Web 对话不执行命令', code='command')
@@ -1454,6 +1625,8 @@ class ProductWebChatService:
         writing_model_uuid: str = '',
         retrieval: bool = True,
         skill: str = '',
+        prep: dict[str, Any] | None = None,
+        append_user: bool = True,
     ) -> AsyncIterator[dict[str, Any]]:
         runner = self.writing_runner
         if runner is None:
@@ -1468,14 +1641,15 @@ class ProductWebChatService:
             await queue.put(('event', event))
 
         started = time.monotonic()
-        await self.conversations.append_message(
-            execution.workspace_uuid,
-            conversation['uuid'],
-            role='user',
-            content=text,
-            attachment_refs=attachments,
-            metadata={'source': 'writing'},
-        )
+        if append_user:
+            await self.conversations.append_message(
+                execution.workspace_uuid,
+                conversation['uuid'],
+                role='user',
+                content=text,
+                attachment_refs=attachments,
+                metadata={'source': 'writing'},
+            )
         assistant_text = ''
 
         async def run() -> None:
@@ -1501,6 +1675,8 @@ class ProductWebChatService:
                         )
                 except Exception as exc:  # noqa: BLE001 - 资料读取失败不阻断写作
                     logger.warning('读取写作会话资料失败：%s', exc)
+                if prep and self.prep is not None:
+                    writing_materials.extend(self.prep.evidence_materials(prep))
                 result = await runner(
                     {
                         'context': await self._request_context(workspace_uuid=execution.workspace_uuid),
@@ -1512,6 +1688,7 @@ class ProductWebChatService:
                         'writing_model_uuid': writing_model_uuid,
                         'retrieval': retrieval,
                         'skill': skill,
+                        'prep': prep or {},
                     },
                     emit,
                 )
@@ -1810,8 +1987,11 @@ class ProductWebChatService:
             if not isinstance(body, dict):
                 return jsonify({'ok': False, 'error': '请求体必须是对象'}), 400
             text = str(body.get('text') or '').strip()
-            if not text:
+            prep_action = str(body.get('prep_action') or '').strip()
+            if not text and prep_action != 'confirm':
                 return jsonify({'ok': False, 'error': '消息不能为空'}), 400
+            if not text:
+                text = '确认并开始写作'
             if len(text) > MAX_TEXT_LENGTH:
                 return jsonify({'ok': False, 'error': f'消息过长（最多 {MAX_TEXT_LENGTH} 字）'}), 400
             attachments = body.get('attachments')
@@ -1841,6 +2021,7 @@ class ProductWebChatService:
                         writing_model_uuid=str(body.get('writing_model_uuid') or ''),
                         retrieval=bool(retrieval),
                         skill=skill,
+                        prep_action=prep_action,
                     ):
                         yield sse(event)
                 except Exception as exc:  # noqa: BLE001

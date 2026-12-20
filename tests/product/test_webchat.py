@@ -60,6 +60,12 @@ class _Conversations:
         if row and title:
             row['title'] = title
 
+    async def update(self, workspace_uuid, conversation_uuid, **kwargs):
+        row = self.rows.get(conversation_uuid)
+        if row is not None and 'meta' in kwargs:
+            row['meta'] = kwargs['meta']
+        return row
+
     async def list(self, workspace_uuid, *, source=None, kind=None, limit=30):
         return list(self.rows.values())[:limit]
 
@@ -145,6 +151,45 @@ async def _chat_frames(request, on_result):
 
 async def _collect(service: ProductWebChatService, text: str, **kwargs) -> list[dict[str, Any]]:
     return [event async for event in service.stream_events(text, **kwargs)]
+
+
+def _armed_writing(conversations, sid: str, text: str, *, skill: str = '') -> None:
+    """Seed a confirmed-scheme conversation for tests of the execution branch."""
+
+    conversations.rows[sid] = {
+        'id': sid,
+        'uuid': sid,
+        'workspace_uuid': 'ws-1',
+        'title': '写作测试',
+        'kind': 'writing',
+        'source': 'web',
+        'agent_uuid': 'agent-1',
+        'model_uuid': None,
+        'material_sid': sid,
+        'legacy': False,
+        'read_only': False,
+        'archived': False,
+        'created_at': '2026-12-19T00:00:00+00:00',
+        'updated_at': '2026-12-19T00:00:00+00:00',
+        'meta': {
+            'writing_prep': {
+                'prep_id': 'prep-test',
+                'status': 'awaiting_confirm',
+                'original_text': text,
+                'skill': skill,
+                'profile_id': '',
+                'model_uuid': '',
+                'brief': {'task': text},
+                'plan': {'sections': []},
+                'evidence': {'items': [], 'gaps': []},
+                'plan_text': '方案已备好',
+                'answer_rounds': 2,
+                'min_rounds': 2,
+                'max_rounds': 5,
+            }
+        },
+    }
+    conversations.messages.setdefault(sid, [])
 
 
 async def test_chat_stream_maps_events_and_reuses_the_session():
@@ -385,7 +430,8 @@ async def test_stream_events_forwards_explicit_skill_to_writing_runner():
         return {'final_text': 'ok'}
 
     service.writing_runner = fake_writing
-    await _collect(service, '写一份关于举办培训的通知', skill='ppt')
+    _armed_writing(_, 'conv-confirm', '写一份关于举办培训的通知', skill='ppt')
+    await _collect(service, '确认并开始写作', session_id='conv-confirm', prep_action='confirm')
     assert captured.get('skill') == 'ppt'
 
 
@@ -438,7 +484,8 @@ async def test_writing_branch_emits_role_progress_file_and_writes_once():
         }
 
     service.writing_runner = fake_writing
-    events = await _collect(service, '写一份关于举办培训的通知')
+    _armed_writing(conversations, 'conv-confirm', '写一份关于举办培训的通知')
+    events = await _collect(service, '确认并开始写作', session_id='conv-confirm', prep_action='confirm')
     types = [event['type'] for event in events]
 
     assert events[1]['kind'] == 'writing'
@@ -461,13 +508,14 @@ def test_writing_runner_is_wired_by_default():
 async def test_writing_branch_reports_not_ready_when_runner_missing():
     service, conversations = _service()
     service.writing_runner = None
-    events = await _collect(service, '写一份关于举办培训的通知')
+    _armed_writing(conversations, 'conv-confirm', '写一份关于举办培训的通知')
+    events = await _collect(service, '确认并开始写作', session_id='conv-confirm', prep_action='confirm')
     assert events[1]['kind'] == 'writing'
     assert any(event['type'] == 'error' and event['code'] == 'writing_not_ready' for event in events)
     assert events[-1]['type'] == 'run_end'
     assert events[-1]['status'] == 'error'
     # A failed writing run must not fabricate an assistant message.
-    assert conversations.messages.get(events[0]['session_id'], []) == []
+    assert [item['role'] for item in conversations.messages[events[0]['session_id']]] == ['user']
 
 
 async def test_writing_runner_internal_cancel_emits_error_and_run_end():
@@ -477,7 +525,8 @@ async def test_writing_runner_internal_cancel_emits_error_and_run_end():
         raise asyncio.CancelledError()
 
     service.writing_runner = cancel_writing
-    events = await _collect(service, '写一份关于举办培训的通知')
+    _armed_writing(_, 'conv-confirm', '写一份关于举办培训的通知')
+    events = await _collect(service, '确认并开始写作', session_id='conv-confirm', prep_action='confirm')
     assert any(event['type'] == 'error' for event in events)
     assert events[-1]['type'] == 'run_end'
     assert events[-1]['status'] == 'error'
@@ -590,10 +639,40 @@ async def test_writing_branch_reads_session_materials():
         return {'final_text': '已生成。', 'run_id': 'write-mat'}
 
     service.writing_runner = fake_writing
-    events = await _collect(service, '写一份关于培训的通知', session_id=sid)
+    _armed_writing(conversations, sid, '写一份关于培训的通知')
+    # 保留上面准备好的资料，不覆盖已写入的 meta；_armed_writing 只设写作准备状态。
+    events = await _collect(service, '确认并开始写作', session_id=sid, prep_action='confirm')
     assert events[1]['kind'] == 'writing'
     assert any(
         '会话资料区里的独有素材' in str(item.get('text') or '')
         for item in captured.get('materials') or []
     )
     kb_materials.clear(sid)
+
+
+async def test_writing_request_enters_interview_and_does_not_start_writer():
+    service, _ = _service()
+    writer_called = False
+
+    async def fake_writing(request, emit):  # pragma: no cover - 不应被调用
+        nonlocal writer_called
+        writer_called = True
+        return {'final_text': 'x'}
+
+    async def fake_prep(conversation, text, **kwargs):
+        yield {'type': 'progress', 'text': '需求访谈官正在整理本轮问题…'}
+        yield {
+            'type': 'result',
+            'text': 'Q1 这份通知发给谁？推荐：各生产单位。',
+            'prep': {'status': 'interviewing', 'round': 1, 'min_rounds': 2, 'max_rounds': 5, 'plan_ready': False},
+        }
+
+    service.writing_runner = fake_writing
+    service.prep.run_message = fake_prep  # type: ignore[method-assign]
+    events = await _collect(service, '写一份关于举办培训的通知')
+    types = [event['type'] for event in events]
+    assert events[1]['kind'] == 'writing'
+    assert 'progress' in types
+    assert any(event['type'] == 'writing_prep' and event['prep']['status'] == 'interviewing' for event in events)
+    assert types[-1] == 'run_end' and events[-1]['status'] == 'completed'
+    assert not writer_called

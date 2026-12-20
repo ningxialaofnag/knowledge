@@ -558,9 +558,13 @@
 
           <div class="set-panel" data-set="agent_flow">
             <div class="card set-card">
-              <div class="agent-note">固定五步写作流程：起草 → 初审 → 详审 → 终审 → 修订（最多两轮）。只改角色提示词/模型/工具/超时，不增删节点、不改顺序与分支。</div>
+              <div class="agent-note">写前：Grill Me 需求访谈 → 方案架构师 + 证据资料官（并行，确认后才起稿）；写中：主笔 → 结构审校 → 事实审校 → 修订润色 → 终审（最多两轮）。只改角色提示词/模型/工具/超时，不增删节点、不改顺序与分支。</div>
+              <div class="agent-sub">写前角色</div>
+              <div id="agentPrepRoles"><div class="loading">读取写前角色…</div></div>
+              <div class="agent-sub">写作执行角色</div>
               <div id="agentFlowRoles"><div class="loading">读取写作角色…</div></div>
-              <div class="set-row"><div class="set-label"><b>统一写作模型</b><small>一次性把五个角色设为同一个模型；只改模型，不改提示词</small></div><div class="set-control" style="display:flex;gap:8px;flex-wrap:wrap"><select id="agentFlowUnifiedModel"></select><button type="button" class="btn sm" onclick="applyAgentFlowUnifiedModel()">应用到全部角色</button></div></div>
+              <div class="set-row"><div class="set-label"><b>统一写作模型</b><small>一次性把八个角色设为同一个模型；只改模型，不改提示词</small></div><div class="set-control" style="display:flex;gap:8px;flex-wrap:wrap"><select id="agentFlowUnifiedModel"></select><button type="button" class="btn sm" onclick="applyAgentFlowUnifiedModel()">应用到全部角色</button></div></div>
+              <div class="set-row"><div class="set-label"><b>写前访谈轮数</b><small>最少 / 最多；默认 2 / 5，最多 8</small></div><div class="set-control" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="agentPrepMin" type="number" min="1" max="5" step="1" style="max-width:88px"> <span>至</span> <input id="agentPrepMax" type="number" min="2" max="8" step="1" style="max-width:88px"></div></div>
               <div class="set-row"><div class="set-label"><b>允许修订轮次</b><small>最多两轮；关闭后首轮未通过不会修订</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentFlowRevise"> 允许修订</label></div></div>
               <div class="set-row"><div class="set-label"><b>单次运行超时（秒）</b><small>1~7200，写作 Workflow 运行上限</small></div><div class="set-control"><input id="agentFlowTimeout" type="number" min="1" max="7200" step="1"></div></div>
               <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentFlowPolicy()">保存流程策略</button><button type="button" class="btn" onclick="loadAgentFlow()">重新载入</button><span class="state" id="agentFlowState"></span></div>
