@@ -1,0 +1,9 @@
+$ ./scripts/check.sh
+All checks passed!
+................                                                         [100%]
+16 passed in 1.90s
+exit=0
+$ uv run --frozen python -V
+Python 3.12.16
+$ uv run --frozen python -c "import langbot; print(langbot.__version__)"
+0.1.0.dev1

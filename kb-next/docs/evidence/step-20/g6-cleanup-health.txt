@@ -1,0 +1,17 @@
+2026-12-20 16:40:30
+-- units
+active
+active
+-- env
+KB_AGENT_IM_INBOX=/vol2/@appdata/trim.knowledgehub/rag-stack/data/product/im_inbox
+-- health
+{'ok': None, 'status': 'ok', 'code': 0, 'version': '1.0.0-rc.1', 'service': 'kb-next', 'knowledge_ready': True}
+-- about
+{'version': '1.0.0-rc.1', 'edition': 'kb-next', 'commit': '27bb599'}
+-- channels
+ok= True
+{'uuid': 'd091b9f4-9498-46bf-adc0-fe737d268156', 'name': '知识中枢 · 微信', 'status': 'running', 'platform': 'wechat'}
+-- voice refs
+-- log asr
+-- worker heartbeat
+2026-12-20 16:40:01.652239163 +0800

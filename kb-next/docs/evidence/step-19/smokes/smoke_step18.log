@@ -1,0 +1,205 @@
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: API__HOST
+apply env override to config: env_key: API__PORT
+apply env override to config: env_key: SYSTEM__ENABLE_ACCESS_CONTROL
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: API__HOST
+apply env override to config: env_key: API__PORT
+apply env override to config: env_key: SYSTEM__ENABLE_ACCESS_CONTROL
+LangBot instance id: instance_bae67ac2-fce7-447e-8052-779d3c7768b4
+LangBot edition: community
+[2026-12-20 14:48:34.268445+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [291193][MainThread/Task-1][ws=-][-] Startup phase LoadConfigStage took 0.22s (t+0.2s)
+[2026-12-20 14:48:34.268703+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [291193][MainThread/Task-1][ws=-][-] Startup phase GenKeysStage took 0.03s (t+0.2s)
+[2026-12-20 14:48:34.268896+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase SetupLoggerStage took 0.00s (t+0.3s)
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+[2026-12-20 14:48:34.346301+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:113) [291193][MainThread/Task-1][ws=-][-] Building prefix dict from the default dictionary ...
+[2026-12-20 14:48:34.346915+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:132) [291193][MainThread/Task-1][ws=-][-] Loading model from cache /tmp/jieba.cache
+Loading model cost 0.754 seconds.
+Prefix dict has been built successfully.
+[2026-12-20 14:48:35.100148+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:164) [291193][MainThread/Task-1][ws=-][-] Loading model cost 0.754 seconds.
+[2026-12-20 14:48:35.100358+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:166) [291193][MainThread/Task-1][ws=-][-] Prefix dict has been built successfully.
+[2026-12-20 14:48:35.101402+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase product_knowledge took 0.83s (t+1.1s)
+[2026-12-20 14:48:35.101633+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase local_deployment took 0.00s (t+1.1s)
+[2026-12-20 14:48:35.601044+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase discover_blueprint took 0.50s (t+1.6s)
+[2026-12-20 14:48:35.870026+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase construct_services took 0.27s (t+1.9s)
+[2026-12-20 14:48:35.870447+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase proxy_and_version took 0.00s (t+1.9s)
+[2026-12-20 14:48:35.871636+08:00] INFO  [CORE.STORAGE] initialize (mgr.py:417) [291193][MainThread/Task-1][ws=-][-] Initialized local storage backend.
+[2026-12-20 14:48:35.871930+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase storage took 0.00s (t+1.9s)
+[2026-12-20 14:48:35.873063+08:00] INFO  [CORE.PERSISTENCE] initialize (mgr.py:214) [291193][MainThread/Task-1][ws=-][-] Initializing database type: sqlite...
+[2026-12-20 14:48:36.854972+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1630) [291193][MainThread/Task-1][ws=-][-] Alembic: no revision found, stamping baseline...
+[2026-12-20 14:48:36.971404+08:00] INFO  [CORE.PERSISTENCE] run_verified_migration (sqlite.py:150) [291193][MainThread/Task-1][ws=-][-] Created verified SQLite migration backup /tmp/kb-next-step18-gt66jsnr/data/migration-backups/langbot-pre-0009_workspace_tenancy-from-0001_baseline-2026-12-20T06-48-36.902374Z-d623ce71.sqlite3 before 0009_workspace_tenancy.
+[2026-12-20 14:48:37.200307+08:00] INFO  [CORE.PERSISTENCE] run_verified_migration (sqlite.py:150) [291193][MainThread/Task-1][ws=-][-] Created verified SQLite migration backup /tmp/kb-next-step18-gt66jsnr/data/migration-backups/langbot-pre-0010_scope_resources-from-0009_workspace_tenancy-2026-12-20T06-48-37.176247Z-575c82f1.sqlite3 before 0010_scope_resources.
+[2026-12-20 14:48:37.691555+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1638) [291193][MainThread/Task-1][ws=-][-] Alembic migrations completed at 0010_scope_resources.
+[2026-12-20 14:48:39.224695+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1638) [291193][MainThread/Task-1][ws=-][-] Alembic migrations completed at head.
+[2026-12-20 14:48:39.263175+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:92) [291193][MainThread/Task-1][ws=-][-] Completing SQLite startup WAL checkpoint before starting producers...
+[2026-12-20 14:48:39.270216+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:94) [291193][MainThread/Task-1][ws=-][-] SQLite startup WAL checkpoint completed.
+[2026-12-20 14:48:39.273480+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase persistence took 3.40s (t+5.3s)
+[2026-12-20 14:48:39.332784+08:00] INFO  [CORE.PERSISTENCE] migrate_global_command_config (bot_command_migration.py:161) [291193][MainThread/Task-1][ws=-][-] Migrated legacy global command config (enabled=True, prefixes=['/']) to bot entities and removed legacy keys from data/config.yaml.
+[2026-12-20 14:48:39.333117+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase workspace_service took 0.06s (t+5.3s)
+[2026-12-20 14:48:39.347760+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase commands took 0.01s (t+5.3s)
+[2026-12-20 14:48:43.063402+08:00] INFO  [CORE.PROVIDER] load_models_from_db (modelmgr.py:358) [291193][MainThread/Task-1][ws=-][-] Loading models from db...
+[2026-12-20 14:48:43.074398+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase model_manager took 3.73s (t+9.1s)
+[2026-12-20 14:48:43.074892+08:00] INFO  [CORE.BOX] initialize (service.py:216) [291193][MainThread/Task-1][ws=-][-] Box runtime disabled by config; sandbox features (exec/read/write/edit, executable package scripts) will be unavailable.
+[2026-12-20 14:48:43.075053+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase session_and_box took 0.00s (t+9.1s)
+[2026-12-20 14:48:43.076527+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase skill_and_storage_migrations took 0.00s (t+9.1s)
+[2026-12-20 14:48:43.085235+08:00] WARN  [CORE.PROVIDER] initialize (native.py:72) [291193][MainThread/Task-1][ws=-][-] Native sandbox tools (exec/read/write/edit/glob/grep) are NOT available. No sandbox backend (Docker/nsjail/E2B) is ready. Trusted local development may explicitly select box.backend=host. The LLM will not have access to code execution or file operation tools.
+[2026-12-20 14:48:43.139504+08:00] INFO  [CORE.PROVIDER] initialize (skill_authoring.py:61) [291193][MainThread/Task-1][ws=-][-] Skill tools are unavailable because the Core SkillRepository is not initialized.
+[2026-12-20 14:48:43.139793+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase tool_manager took 0.06s (t+9.1s)
+[2026-12-20 14:48:43.140904+08:00] INFO  [CORE.PLATFORM] load_bots_from_db (botmgr.py:3795) [291193][MainThread/Task-1][ws=-][-] Loading bots from db...
+[2026-12-20 14:48:43.169126+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase platform_manager took 0.03s (t+9.2s)
+[2026-12-20 14:48:43.169393+08:00] INFO  [CORE.PIPELINE] load_pipelines_from_db (pipelinemgr.py:1094) [291193][MainThread/Task-1][ws=-][-] Loading pipelines from db...
+[2026-12-20 14:48:43.172193+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase pipeline_manager took 0.00s (t+9.2s)
+[2026-12-20 14:48:43.183123+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [291193][MainThread/Task-1][ws=-][-] Loaded 0 skills for Workspace bae67ac2-fce7-447e-8052-779d3c7768b4
+[2026-12-20 14:48:43.183362+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase skill_manager took 0.01s (t+9.2s)
+[2026-12-20 14:48:43.184751+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase http_controller took 0.00s (t+9.2s)
+[2026-12-20 14:48:43.428348+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [291193][MainThread/Task-1][ws=-][-] Loaded 12 skills for Workspace bae67ac2-fce7-447e-8052-779d3c7768b4
+[2026-12-20 14:48:43.996487+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase product_web_chat took 0.81s (t+10.0s)
+[2026-12-20 14:48:43.998000+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase product_model_bridge took 0.00s (t+10.0s)
+[2026-12-20 14:48:44.020016+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase product_settings took 0.02s (t+10.0s)
+[2026-12-20 14:48:44.048032+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase product_user_shell took 0.03s (t+10.0s)
+[2026-12-20 14:48:44.048297+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase finalize took 0.00s (t+10.0s)
+[2026-12-20 14:48:44.057683+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase BuildAppStage took 9.79s (t+10.0s)
+[2026-12-20 14:48:44.058004+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [291193][MainThread/Task-1][ws=-][-] Startup phase ShowNotesStage took 0.00s (t+10.0s)
+[2026-12-20 14:48:44.058363+08:00] INFO  [CORE.PLUGIN] initialize (connector.py:1517) [291193][MainThread/Task-1][ws=-][-] use stdio to connect to plugin runtime
+[2026-12-20 14:48:44.058695+08:00] INFO  [CORE.STAGES] ayield_note (show_notes.py:31) [291193][MainThread/launch-note-PrintVersion][ws=-][-] Current Version: v1.0.0rc1
+[2026-12-20 14:48:44.732986+08:00] INFO  [RUNTIME.APP] set_control_handler (app.py:188) [291364][MainThread/Task-3][ws=-][-] Got control connection.
+[2026-12-20 14:48:44.733166+08:00] INFO  [RUNTIME.IO] run (server.py:111) [291364][MainThread/Task-4][ws=-][-] WebSocket server started on 0.0.0.0:5401
+[2026-12-20 14:48:44.736195+08:00] INFO  [RUNTIME.APP] _start_legacy_plugin_workloads (app.py:220) [291364][MainThread/Task-6][ws=-][-] Ensuring all installed plugins dependencies are installed...
+[2026-12-20 14:48:44.741724+08:00] INFO  [RUNTIME.PLUGIN] launch_all_plugins (mgr.py:861) [291364][MainThread/Task-6][ws=-][-] launch all plugins: 0
+[2026-12-20 14:48:44.748378+08:00] INFO  [RUNTIME.PLUGIN] _reconcile_plugin_installations_locked (mgr.py:1488) [291364][MainThread/Task-15][ws=-][Y-2402d9aac8cd1138] Plugin installation reconcile applied 0 installation(s) in 0.0s (removed=0, failed=0, missing_artifacts=0, dependency_cache_hits=0, dependency_installs=0)
+[2026-12-20 14:48:44.749784+08:00] INFO  [CORE.PLUGIN] new_connection_callback (connector.py:1477) [291193][MainThread/Task-118][ws=-][-] Connected to instance-scoped plugin runtime.
+BOOT ok in 12.36s runtime=True
+[2026-12-20 14:48:44.856896+08:00] WARN  [CORE.API] warn_compatibility (plugin_permissions.py:46) [291193][MainThread/Task-151][ws=-][-] Plugin kb-fixture/LocalTool has no permission declaration. Review compatibility access in plugin settings.
+[2026-12-20 14:48:44.878237+08:00] WARN  [RUNTIME.IO] _handle_action (handler.py:1714) [291364][MainThread/Task-21][ws=-][-] Runtime action delete_plugin failed with ValueError
+[2026-12-20 14:48:44.956115+08:00] WARN  [CORE.API] warn_compatibility (plugin_permissions.py:46) [291193][MainThread/Task-151][ws=-][-] Plugin kb-fixture/LocalTool has no permission declaration. Review compatibility access in plugin settings.
+[2026-12-20 14:48:45.543084+08:00] WARN  [RUNTIME.IO] receive (stdio.py:305) [291364][MainThread/Task-33][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-56c8f31b7c5b9a9b] Skipping non-JSON output on stdio connection
+[2026-12-20 14:48:46.022758+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-151][ws=-][-] settings.audit extension.install kb-fixture/LocalTool fields=license,permissions,components,source,sha256
+[2026-12-20 14:48:46.084151+08:00] INFO  [RUNTIME.IO] receive (stdio.py:309) [291364][MainThread/Task-33][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-56c8f31b7c5b9a9b] Stdio peer closed during shutdown
+[2026-12-20 14:48:46.097685+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-187][ws=-][-] settings.audit extension.toggle kb-fixture/LocalTool fields=enabled
+[2026-12-20 14:48:46.672506+08:00] WARN  [RUNTIME.IO] receive (stdio.py:305) [291364][MainThread/Task-79][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-b047af0ceb51ff00] Skipping non-JSON output on stdio connection
+[2026-12-20 14:48:47.161214+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-195][ws=-][-] settings.audit extension.toggle kb-fixture/LocalTool fields=enabled
+[2026-12-20 14:48:47.211463+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-210][ws=-][-] settings.audit chat-agent.update chat-agent fields=tools
+[2026-12-20 14:48:47.226483+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-210][ws=-][-] settings.audit extension.attach kb-fixture/LocalTool fields=tools
+[2026-12-20 14:48:47.315207+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-239][ws=-][-] settings.audit chat-agent.update chat-agent fields=tools
+[2026-12-20 14:48:47.327253+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-239][ws=-][-] settings.audit extension.attach kb-fixture/LocalTool fields=tools
+[2026-12-20 14:48:47.367531+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-260][ws=-][-] settings.audit chat-agent.update chat-agent fields=tools
+[2026-12-20 14:48:47.379446+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-260][ws=-][-] settings.audit extension.attach kb-fixture/LocalTool fields=tools
+[2026-12-20 14:48:47.399699+08:00] INFO  [RUNTIME.IO] receive (stdio.py:309) [291364][MainThread/Task-79][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-b047af0ceb51ff00] Stdio peer closed during shutdown
+[2026-12-20 14:48:47.417125+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-278][ws=-][-] settings.audit extension.toggle kb-fixture/LocalTool fields=enabled
+[2026-12-20 14:48:47.458241+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-286][ws=-][-] settings.audit chat-agent.update chat-agent fields=tools
+[2026-12-20 14:48:47.501996+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-286][ws=-][-] settings.audit extension.uninstall kb-fixture/LocalTool fields=plugin_id
+[2026-12-20 14:48:47.571905+08:00] WARN  [CORE.API] warn_compatibility (plugin_permissions.py:46) [291193][MainThread/Task-319][ws=-][-] Plugin acme-gh/GhTool has no permission declaration. Review compatibility access in plugin settings.
+[2026-12-20 14:48:47.589259+08:00] WARN  [RUNTIME.IO] _handle_action (handler.py:1714) [291364][MainThread/Task-163][ws=-][-] Runtime action delete_plugin failed with ValueError
+[2026-12-20 14:48:47.627175+08:00] WARN  [CORE.API] warn_compatibility (plugin_permissions.py:46) [291193][MainThread/Task-319][ws=-][-] Plugin acme-gh/GhTool has no permission declaration. Review compatibility access in plugin settings.
+[2026-12-20 14:48:48.297324+08:00] WARN  [RUNTIME.IO] receive (stdio.py:305) [291364][MainThread/Task-175][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-72f177f691ec377c] Skipping non-JSON output on stdio connection
+[2026-12-20 14:48:48.716708+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-319][ws=-][-] settings.audit extension.install acme-gh/GhTool fields=license,permissions,components,source,sha256
+[2026-12-20 14:48:48.741804+08:00] WARN  [CORE.API] warn_compatibility (plugin_permissions.py:46) [291193][MainThread/Task-344][ws=-][-] Plugin acme-gitee/GiteeTool has no permission declaration. Review compatibility access in plugin settings.
+[2026-12-20 14:48:48.771899+08:00] WARN  [RUNTIME.IO] _handle_action (handler.py:1714) [291364][MainThread/Task-207][ws=-][-] Runtime action delete_plugin failed with ValueError
+[2026-12-20 14:48:48.822508+08:00] WARN  [CORE.API] warn_compatibility (plugin_permissions.py:46) [291193][MainThread/Task-344][ws=-][-] Plugin acme-gitee/GiteeTool has no permission declaration. Review compatibility access in plugin settings.
+[2026-12-20 14:48:49.605232+08:00] WARN  [RUNTIME.IO] receive (stdio.py:305) [291364][MainThread/Task-219][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-4daf962076c1f0f0] Skipping non-JSON output on stdio connection
+[2026-12-20 14:48:49.919213+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-344][ws=-][-] settings.audit extension.install acme-gitee/GiteeTool fields=license,permissions,components,source,sha256
+[2026-12-20 14:48:49.932917+08:00] WARN  [CORE.API] warn_compatibility (plugin_permissions.py:46) [291193][MainThread/Task-371][ws=-][-] Plugin acme-gh/GhTool has no permission declaration. Review compatibility access in plugin settings.
+[2026-12-20 14:48:49.968131+08:00] INFO  [RUNTIME.IO] receive (stdio.py:309) [291364][MainThread/Task-175][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-72f177f691ec377c] Stdio peer closed during shutdown
+[2026-12-20 14:48:50.629249+08:00] WARN  [RUNTIME.IO] receive (stdio.py:305) [291364][MainThread/Task-262][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-5ba27e8bbc5a7c1d] Skipping non-JSON output on stdio connection
+[2026-12-20 14:48:51.097294+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-371][ws=-][-] settings.audit extension.install acme-gh/GhTool fields=license,permissions,components,source,sha256
+[2026-12-20 14:48:51.449989+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [291193][MainThread/Task-410][ws=-][-] Loaded 13 skills for Workspace bae67ac2-fce7-447e-8052-779d3c7768b4
+[2026-12-20 14:48:51.450546+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-410][ws=-][-] settings.audit extension.skill.install ui-skill fields=license,source
+[2026-12-20 14:48:51.805864+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [291193][MainThread/Task-475][ws=-][-] Loaded 12 skills for Workspace bae67ac2-fce7-447e-8052-779d3c7768b4
+[2026-12-20 14:48:51.806622+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-475][ws=-][-] settings.audit extension.skill.uninstall ui-skill fields=name
+[2026-12-20 14:48:51.961254+08:00] WARN  [CORE.API] warn_compatibility (plugin_permissions.py:46) [291193][MainThread/Task-577][ws=-][-] Plugin kb-bad/Boom has no permission declaration. Review compatibility access in plugin settings.
+[2026-12-20 14:48:51.985916+08:00] WARN  [RUNTIME.IO] _handle_action (handler.py:1714) [291364][MainThread/Task-330][ws=-][-] Runtime action delete_plugin failed with ValueError
+[2026-12-20 14:48:52.031427+08:00] WARN  [CORE.API] warn_compatibility (plugin_permissions.py:46) [291193][MainThread/Task-577][ws=-][-] Plugin kb-bad/Boom has no permission declaration. Review compatibility access in plugin settings.
+[2026-12-20 14:48:52.680213+08:00] WARN  [RUNTIME.IO] receive (stdio.py:305) [291364][MainThread/Task-342][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Skipping non-JSON output on stdio connection
+[2026-12-20 14:48:52.696945+08:00] WARN  [PLUGIN.kb-bad/Boom] add_line (logbuffer.py:96) [291364][MainThread/Task-345][ws=-][-] Runtime action initialize_plugin failed with RuntimeError
+[2026-12-20 14:48:52.698313+08:00] WARN  [RUNTIME.IO] _handle_action (handler.py:1714) [291364][MainThread/Task-363][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Runtime action register_plugin failed with ActionCallError
+[2026-12-20 14:48:52.703415+08:00] ERROR [PLUGIN.kb-bad/Boom] add_line (logbuffer.py:96) [291364][MainThread/Task-345][ws=-][-] Unhandled exception ActionCallError: ActionCallError: RuntimeError: boom fixture
+[2026-12-20 14:48:52.799022+08:00] ERROR [RUNTIME.IO] receive (stdio.py:311) [291364][MainThread/Task-342][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Error receiving message: Connection closed
+[2026-12-20 14:48:52.799420+08:00] WARN  [RUNTIME.PLUGIN] _supervise_plugin_installation (mgr.py:2102) [291364][MainThread/Task-341][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Plugin installation worker exited unexpectedly; restarting ec021e18-d05d-4bb7-96cf-5c9740259a30 in 1.0s
+[2026-12-20 14:48:54.489362+08:00] WARN  [RUNTIME.IO] receive (stdio.py:305) [291364][MainThread/Task-371][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Skipping non-JSON output on stdio connection
+[2026-12-20 14:48:54.509055+08:00] WARN  [PLUGIN.kb-bad/Boom] add_line (logbuffer.py:96) [291364][MainThread/Task-374][ws=-][-] Runtime action initialize_plugin failed with RuntimeError
+[2026-12-20 14:48:54.510362+08:00] WARN  [RUNTIME.IO] _handle_action (handler.py:1714) [291364][MainThread/Task-380][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Runtime action register_plugin failed with ActionCallError
+[2026-12-20 14:48:54.515415+08:00] ERROR [PLUGIN.kb-bad/Boom] add_line (logbuffer.py:96) [291364][MainThread/Task-374][ws=-][-] Unhandled exception ActionCallError: ActionCallError: RuntimeError: boom fixture
+[2026-12-20 14:48:54.603067+08:00] ERROR [RUNTIME.IO] receive (stdio.py:311) [291364][MainThread/Task-371][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Error receiving message: Connection closed
+[2026-12-20 14:48:54.603427+08:00] WARN  [RUNTIME.PLUGIN] _supervise_plugin_installation (mgr.py:2102) [291364][MainThread/Task-341][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Plugin installation worker exited unexpectedly; restarting ec021e18-d05d-4bb7-96cf-5c9740259a30 in 2.2s
+[2026-12-20 14:48:57.371785+08:00] WARN  [RUNTIME.IO] receive (stdio.py:305) [291364][MainThread/Task-394][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Skipping non-JSON output on stdio connection
+[2026-12-20 14:48:57.387174+08:00] WARN  [PLUGIN.kb-bad/Boom] add_line (logbuffer.py:96) [291364][MainThread/Task-397][ws=-][-] Runtime action initialize_plugin failed with RuntimeError
+[2026-12-20 14:48:57.388070+08:00] WARN  [RUNTIME.IO] _handle_action (handler.py:1714) [291364][MainThread/Task-403][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Runtime action register_plugin failed with ActionCallError
+[2026-12-20 14:48:57.392328+08:00] ERROR [PLUGIN.kb-bad/Boom] add_line (logbuffer.py:96) [291364][MainThread/Task-397][ws=-][-] Unhandled exception ActionCallError: ActionCallError: RuntimeError: boom fixture
+[2026-12-20 14:48:57.473124+08:00] ERROR [RUNTIME.IO] receive (stdio.py:311) [291364][MainThread/Task-394][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Error receiving message: Connection closed
+[2026-12-20 14:48:57.473427+08:00] WARN  [RUNTIME.PLUGIN] _supervise_plugin_installation (mgr.py:2102) [291364][MainThread/Task-341][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Plugin installation worker exited unexpectedly; restarting ec021e18-d05d-4bb7-96cf-5c9740259a30 in 3.3s
+[2026-12-20 14:49:01.288510+08:00] WARN  [RUNTIME.IO] receive (stdio.py:305) [291364][MainThread/Task-421][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Skipping non-JSON output on stdio connection
+[2026-12-20 14:49:01.303546+08:00] WARN  [PLUGIN.kb-bad/Boom] add_line (logbuffer.py:96) [291364][MainThread/Task-424][ws=-][-] Runtime action initialize_plugin failed with RuntimeError
+[2026-12-20 14:49:01.304731+08:00] WARN  [RUNTIME.IO] _handle_action (handler.py:1714) [291364][MainThread/Task-430][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Runtime action register_plugin failed with ActionCallError
+[2026-12-20 14:49:01.309183+08:00] ERROR [PLUGIN.kb-bad/Boom] add_line (logbuffer.py:96) [291364][MainThread/Task-424][ws=-][-] Unhandled exception ActionCallError: ActionCallError: RuntimeError: boom fixture
+[2026-12-20 14:49:01.395727+08:00] ERROR [RUNTIME.IO] receive (stdio.py:311) [291364][MainThread/Task-421][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Error receiving message: Connection closed
+[2026-12-20 14:49:01.396053+08:00] WARN  [RUNTIME.PLUGIN] _supervise_plugin_installation (mgr.py:2102) [291364][MainThread/Task-341][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Plugin installation worker exited unexpectedly; restarting ec021e18-d05d-4bb7-96cf-5c9740259a30 in 8.0s
+[2026-12-20 14:49:10.065428+08:00] WARN  [RUNTIME.IO] receive (stdio.py:305) [291364][MainThread/Task-470][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Skipping non-JSON output on stdio connection
+[2026-12-20 14:49:10.084739+08:00] WARN  [PLUGIN.kb-bad/Boom] add_line (logbuffer.py:96) [291364][MainThread/Task-473][ws=-][-] Runtime action initialize_plugin failed with RuntimeError
+[2026-12-20 14:49:10.086283+08:00] WARN  [RUNTIME.IO] _handle_action (handler.py:1714) [291364][MainThread/Task-481][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Runtime action register_plugin failed with ActionCallError
+[2026-12-20 14:49:10.092183+08:00] ERROR [PLUGIN.kb-bad/Boom] add_line (logbuffer.py:96) [291364][MainThread/Task-473][ws=-][-] Unhandled exception ActionCallError: ActionCallError: RuntimeError: boom fixture
+[2026-12-20 14:49:10.194900+08:00] ERROR [RUNTIME.IO] receive (stdio.py:311) [291364][MainThread/Task-470][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Error receiving message: Connection closed
+[2026-12-20 14:49:10.195269+08:00] WARN  [RUNTIME.PLUGIN] _supervise_plugin_installation (mgr.py:2102) [291364][MainThread/Task-341][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-22e0414c2380ab7d] Plugin installation worker exited unexpectedly; restarting ec021e18-d05d-4bb7-96cf-5c9740259a30 in 17.9s
+[2026-12-20 14:49:22.162132+08:00] WARN  [CORE.PRODUCT] _wait_ready (extensions.py:772) [291193][MainThread/Task-577][ws=-][-] 插件 kb-bad/Boom 启动等待失败：Plugin kb-bad/Boom failed to start after installation. Dependency installation or plugin initialization may have failed. Please check the plugin requirements and runtime logs.
+[2026-12-20 14:49:22.208114+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [291193][MainThread/Task-577][ws=-][-] settings.audit extension.rollback kb-bad/Boom fields=startup_failed
+CHECKS {"runtime_connected": true, "default_catalog_7": true, "extensions_200": true, "extensions_7_catalog": true, "extensions_invalid_0": true, "runtime_payload_connected": true, "no_rag_mcp_categories": true, "fixture_catalog_3_valid": true, "fixture_invalid_1": true, "local_install_200": true, "local_install_enabled": true, "local_install_tools": true, "listed_local_plugin": true, "listed_local_tools": true, "toggle_off": true, "toggle_on": true, "attach_chat": true, "chat_attached_visible": true, "detach_chat": true, "attach_writing_role_rejected": true, "reattach_before_uninstall": true, "disable_before_uninstall": true, "uninstall_200": true, "uninstall_detaches_chat_tools": true, "uninstall_gone": true, "github_release_install_200": true, "github_release_tools": true, "gitee_release_install_200": true, "gitee_release_tools": true, "github_direct_release_install_200": true, "github_direct_release_tools": true, "release_plugins_listed": true, "skill_install_200": true, "skill_listed_user": true, "skill_no_license_rejected": true, "skill_builtin_delete_rejected": true, "skill_uninstall_200": true, "skill_uninstall_gone": true, "reject_no_license": true, "reject_incompatible": true, "reject_mcp_permission": true, "reject_page_component": true, "bad_packages_not_installed": true, "licenses_200": true, "license_text_200": true, "license_traversal_rejected": true, "no_market_route_api_v1_marketplace": true, "no_market_route_api_marketplace": true, "no_market_route_admin": true, "no_market_route_api_v1": true, "boom_start_failed_400": true, "boom_start_failure_rolled_back": true, "oversize_upload_400": true}
+[2026-12-20 14:49:30.324430+08:00] ERROR [RUNTIME.IO] receive (stdio.py:311) [291364][MainThread/Task-7][ws=-][-] Error receiving message: 标准输出流已关闭。
+[2026-12-20 14:49:32.329317+08:00] INFO  [RUNTIME.IO] receive (stdio.py:309) [291364][MainThread/Task-219][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-4daf962076c1f0f0] Stdio peer closed during shutdown
+[2026-12-20 14:49:32.335254+08:00] INFO  [RUNTIME.IO] receive (stdio.py:309) [291364][MainThread/Task-262][ws=bae67ac2-fce7-447e-8052-779d3c7768b4][Y-5ba27e8bbc5a7c1d] Stdio peer closed during shutdown
+[2026-12-20 14:49:32.339471+08:00] INFO  [RUNTIME.APP] main (app.py:375) [291364][MainThread/-][ws=-][-] Runtime application cancelled
+RESULT PASS
+runtime_connected: True
+default_catalog_7: True
+extensions_200: True
+extensions_7_catalog: True
+extensions_invalid_0: True
+runtime_payload_connected: True
+no_rag_mcp_categories: True
+fixture_catalog_3_valid: True
+fixture_invalid_1: True
+local_install_200: True
+local_install_enabled: True
+local_install_tools: True
+listed_local_plugin: True
+listed_local_tools: True
+toggle_off: True
+toggle_on: True
+attach_chat: True
+chat_attached_visible: True
+detach_chat: True
+attach_writing_role_rejected: True
+reattach_before_uninstall: True
+disable_before_uninstall: True
+uninstall_200: True
+uninstall_detaches_chat_tools: True
+uninstall_gone: True
+github_release_install_200: True
+github_release_tools: True
+gitee_release_install_200: True
+gitee_release_tools: True
+github_direct_release_install_200: True
+github_direct_release_tools: True
+release_plugins_listed: True
+skill_install_200: True
+skill_listed_user: True
+skill_no_license_rejected: True
+skill_builtin_delete_rejected: True
+skill_uninstall_200: True
+skill_uninstall_gone: True
+reject_no_license: True
+reject_incompatible: True
+reject_mcp_permission: True
+reject_page_component: True
+bad_packages_not_installed: True
+licenses_200: True
+license_text_200: True
+license_traversal_rejected: True
+no_market_route_api_v1_marketplace: True
+no_market_route_api_marketplace: True
+no_market_route_admin: True
+no_market_route_api_v1: True
+boom_start_failed_400: True
+boom_start_failure_rolled_back: True
+oversize_upload_400: True

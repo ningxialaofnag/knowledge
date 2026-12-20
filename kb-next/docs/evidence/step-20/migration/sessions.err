@@ -1,0 +1,56 @@
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+LangBot instance id: instance_6f0f0085-5f0a-43a4-9ce1-73771e3bb48b
+LangBot edition: community
+[2026-12-20 15:30:18.852903+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [332804][MainThread/Task-1][ws=-][-] Startup phase LoadConfigStage took 0.18s (t+0.2s)
+[2026-12-20 15:30:18.853142+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [332804][MainThread/Task-1][ws=-][-] Startup phase GenKeysStage took 0.00s (t+0.2s)
+[2026-12-20 15:30:18.853353+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase SetupLoggerStage took 0.00s (t+0.2s)
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+[2026-12-20 15:30:18.913463+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:113) [332804][MainThread/Task-1][ws=-][-] Building prefix dict from the default dictionary ...
+[2026-12-20 15:30:18.913880+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:132) [332804][MainThread/Task-1][ws=-][-] Loading model from cache /tmp/jieba.cache
+Loading model cost 0.683 seconds.
+Prefix dict has been built successfully.
+[2026-12-20 15:30:19.596304+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:164) [332804][MainThread/Task-1][ws=-][-] Loading model cost 0.683 seconds.
+[2026-12-20 15:30:19.596565+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:166) [332804][MainThread/Task-1][ws=-][-] Prefix dict has been built successfully.
+[2026-12-20 15:30:19.597992+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase product_knowledge took 0.74s (t+0.9s)
+[2026-12-20 15:30:19.598297+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase local_deployment took 0.00s (t+0.9s)
+[2026-12-20 15:30:20.227408+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase discover_blueprint took 0.63s (t+1.6s)
+[2026-12-20 15:30:20.463203+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase construct_services took 0.24s (t+1.8s)
+[2026-12-20 15:30:20.463555+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase proxy_and_version took 0.00s (t+1.8s)
+[2026-12-20 15:30:20.464691+08:00] INFO  [CORE.STORAGE] initialize (mgr.py:417) [332804][MainThread/Task-1][ws=-][-] Initialized local storage backend.
+[2026-12-20 15:30:20.464962+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase storage took 0.00s (t+1.8s)
+[2026-12-20 15:30:20.466061+08:00] INFO  [CORE.PERSISTENCE] initialize (mgr.py:214) [332804][MainThread/Task-1][ws=-][-] Initializing database type: sqlite...
+[2026-12-20 15:30:20.665616+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1638) [332804][MainThread/Task-1][ws=-][-] Alembic migrations completed at head.
+[2026-12-20 15:30:20.696224+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:92) [332804][MainThread/Task-1][ws=-][-] Completing SQLite startup WAL checkpoint before starting producers...
+[2026-12-20 15:30:20.701227+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:94) [332804][MainThread/Task-1][ws=-][-] SQLite startup WAL checkpoint completed.
+[2026-12-20 15:30:20.703045+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase persistence took 0.24s (t+2.0s)
+[2026-12-20 15:30:20.715122+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase workspace_service took 0.01s (t+2.0s)
+[2026-12-20 15:30:20.726876+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase commands took 0.01s (t+2.1s)
+[2026-12-20 15:30:24.534167+08:00] INFO  [CORE.PROVIDER] load_models_from_db (modelmgr.py:358) [332804][MainThread/Task-1][ws=-][-] Loading models from db...
+[2026-12-20 15:30:24.553989+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase model_manager took 3.83s (t+5.9s)
+[2026-12-20 15:30:24.554606+08:00] INFO  [CORE.BOX] initialize (service.py:216) [332804][MainThread/Task-1][ws=-][-] Box runtime disabled by config; sandbox features (exec/read/write/edit, executable package scripts) will be unavailable.
+[2026-12-20 15:30:24.554786+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase session_and_box took 0.00s (t+5.9s)
+[2026-12-20 15:30:24.556664+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase skill_and_storage_migrations took 0.00s (t+5.9s)
+[2026-12-20 15:30:24.567186+08:00] WARN  [CORE.PROVIDER] initialize (native.py:72) [332804][MainThread/Task-1][ws=-][-] Native sandbox tools (exec/read/write/edit/glob/grep) are NOT available. No sandbox backend (Docker/nsjail/E2B) is ready. Trusted local development may explicitly select box.backend=host. The LLM will not have access to code execution or file operation tools.
+[2026-12-20 15:30:24.634222+08:00] INFO  [CORE.PROVIDER] initialize (skill_authoring.py:61) [332804][MainThread/Task-1][ws=-][-] Skill tools are unavailable because the Core SkillRepository is not initialized.
+[2026-12-20 15:30:24.634533+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase tool_manager took 0.08s (t+6.0s)
+[2026-12-20 15:30:24.635944+08:00] INFO  [CORE.PLATFORM] load_bots_from_db (botmgr.py:3795) [332804][MainThread/Task-1][ws=-][-] Loading bots from db...
+[2026-12-20 15:30:24.666671+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase platform_manager took 0.03s (t+6.0s)
+[2026-12-20 15:30:24.667002+08:00] INFO  [CORE.PIPELINE] load_pipelines_from_db (pipelinemgr.py:1094) [332804][MainThread/Task-1][ws=-][-] Loading pipelines from db...
+[2026-12-20 15:30:24.670207+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase pipeline_manager took 0.00s (t+6.0s)
+[2026-12-20 15:30:24.691949+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [332804][MainThread/Task-1][ws=-][-] Loaded 12 skills for Workspace 6f0f0085-5f0a-43a4-9ce1-73771e3bb48b
+[2026-12-20 15:30:24.692218+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase skill_manager took 0.02s (t+6.0s)
+[2026-12-20 15:30:24.693848+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase http_controller took 0.00s (t+6.0s)
+[2026-12-20 15:30:25.204028+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase product_web_chat took 0.51s (t+6.5s)
+[2026-12-20 15:30:25.205437+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase product_model_bridge took 0.00s (t+6.5s)
+[2026-12-20 15:30:25.229495+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase product_settings took 0.02s (t+6.6s)
+[2026-12-20 15:30:25.260322+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase product_user_shell took 0.03s (t+6.6s)
+[2026-12-20 15:30:25.261156+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase finalize took 0.00s (t+6.6s)
+[2026-12-20 15:30:25.284833+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase BuildAppStage took 6.43s (t+6.6s)
+[2026-12-20 15:30:25.285232+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [332804][MainThread/Task-1][ws=-][-] Startup phase ShowNotesStage took 0.00s (t+6.6s)
+[2026-12-20 15:30:25.286203+08:00] INFO  [CORE.STAGES] ayield_note (show_notes.py:31) [332804][MainThread/launch-note-PrintVersion][ws=-][-] Current Version: v1.0.0rc1

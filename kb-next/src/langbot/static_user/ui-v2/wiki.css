@@ -1,0 +1,827 @@
+/* ============================================================
+   Wiki知识（P4-T3）
+   依据 docs/设计文档-界面改版.md §2.6「Wiki知识」：
+   列表到页面，读得舒服，改得清楚；浅色两栏（目录 + 正文），
+   手机正文全宽、目录进抽屉；保留知识库列表、页面目录、正文与更新入口。
+   仅作用于 #v-wiki；不改接口与业务口径。
+   ============================================================ */
+
+#v-wiki {
+  --wiki-serif: "Noto Serif CJK SC", "Songti SC", "Source Han Serif SC", serif;
+}
+
+/* ---------- 首页：知识库总览 ---------- */
+#v-wiki .wiki-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  margin-bottom: 18px;
+  padding: 17px 22px;
+  border: 1px solid var(--lt-line);
+  border-radius: 18px;
+  background:
+    radial-gradient(680px 180px at 96% 0%, rgba(181, 149, 95, .10), transparent 62%),
+    linear-gradient(132deg, #FFFEFB 0%, #FCF7EC 58%, #F8F1E3 100%);
+  position: relative;
+  overflow: hidden;
+}
+#v-wiki .wiki-hero::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--lt-gold), rgba(181, 149, 95, .18));
+}
+#v-wiki .wiki-hero-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#v-wiki .wiki-hero-kicker {
+  display: inline-block;
+  color: var(--lt-gold-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .18em;
+  line-height: 1.4;
+}
+#v-wiki .wiki-hero h2 {
+  margin: 4px 0 6px;
+  color: var(--lt-ink);
+  font-family: var(--wiki-serif);
+  font-size: clamp(24px, 2.2vw, 30px);
+  font-weight: 650;
+  line-height: 1.32;
+  letter-spacing: .02em;
+}
+#v-wiki .wiki-hero p {
+  max-width: 600px;
+  margin: 0;
+  color: var(--lt-ink-2);
+  font-size: 12px;
+  line-height: 1.72;
+}
+#v-wiki .wiki-hero-aside {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+#v-wiki .wiki-hero-stats {
+  display: flex;
+  border: 1px solid rgba(220, 210, 191, .72);
+  border-radius: 12px;
+  padding: 5px 2px;
+  background: rgba(255, 254, 251, .64);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75);
+}
+#v-wiki .wiki-hero-stat {
+  min-width: 86px;
+  padding: 2px 14px;
+  text-align: center;
+}
+#v-wiki .wiki-hero-stat + .wiki-hero-stat {
+  border-left: 1px solid var(--lt-line);
+}
+#v-wiki .wiki-hero-stat b {
+  display: block;
+  color: var(--lt-ink);
+  font-family: var(--wiki-serif);
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#v-wiki .wiki-hero-stat span {
+  display: block;
+  margin-top: 1px;
+  color: var(--lt-ink-3);
+  font-size: 10px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+#v-wiki .wiki-hero-act {
+  min-height: 30px;
+  background: transparent;
+  border-color: var(--lt-line-strong);
+  color: var(--lt-ink-2);
+  font-size: 11px;
+}
+#v-wiki .wiki-hero-act:hover {
+  color: var(--lt-ink);
+  background: #fff;
+  border-color: var(--lt-gold);
+}
+
+/* ---------- 知识库分组 ---------- */
+#v-wiki .lib-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+#v-wiki .lib-group {
+  min-width: 0;
+}
+#v-wiki .lib-group-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 10px;
+  padding: 0 2px;
+}
+#v-wiki .lib-group-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lt-ink);
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: .04em;
+}
+#v-wiki .lib-group-head h3::before {
+  content: "";
+  width: 3px;
+  height: 13px;
+  border-radius: 2px;
+  background: var(--lt-gold);
+}
+#v-wiki .lib-group-head p {
+  margin: 3px 0 0;
+  color: var(--lt-ink-3);
+  font-size: 11px;
+  line-height: 1.55;
+}
+#v-wiki .lib-group-count {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 1px solid var(--lt-line);
+  border-radius: 999px;
+  background: rgba(255, 254, 251, .7);
+  color: var(--lt-ink-3);
+  font-size: 10px;
+  line-height: 1.5;
+}
+#v-wiki .lib-group-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* ---------- 知识库卡片 ---------- */
+#v-wiki .lib-card {
+  gap: 10px;
+  padding: 16px 18px 14px;
+  border: 1px solid var(--lt-line);
+  border-radius: 16px;
+  background: var(--lt-card);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset;
+  transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+#v-wiki .lib-card:hover {
+  border-color: var(--lt-line-strong);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(31, 37, 45, .055);
+}
+#v-wiki .lib-card.off { opacity: .6; }
+#v-wiki .lib-hd { gap: 10px; }
+#v-wiki .lib-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+#v-wiki .lib-name {
+  color: var(--lt-ink);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+#v-wiki .lib-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  line-height: 1.5;
+}
+#v-wiki .lib-sub {
+  margin-top: 3px;
+  color: var(--lt-ink-3);
+  font-size: 10px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+#v-wiki .lib-desc {
+  min-height: 39px;
+  color: var(--lt-ink-2);
+  font-size: 11.5px;
+  line-height: 1.68;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#v-wiki .lib-stats {
+  gap: 14px;
+  padding: 9px 0;
+  border-top-color: var(--lt-line);
+  border-bottom-color: var(--lt-line);
+}
+#v-wiki .lib-stat b {
+  color: var(--lt-ink);
+  font-family: var(--wiki-serif);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+#v-wiki .lib-stat span {
+  color: var(--lt-ink-3);
+  font-size: 9.5px;
+}
+#v-wiki .lib-foot {
+  gap: 6px;
+  min-height: 30px;
+}
+#v-wiki .lib-pill {
+  padding: 2px 7px;
+  border: 1px solid var(--lt-line);
+  border-radius: 999px;
+  background: #F8F4EA;
+  color: var(--lt-ink-2);
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+#v-wiki .lib-foot .btn {
+  min-height: 30px;
+  padding-left: 11px;
+  padding-right: 11px;
+  font-size: 11px;
+}
+
+/* ---------- 库内：工具栏 ---------- */
+#v-wiki .lib-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin-bottom: 14px;
+  padding: 0 2px;
+}
+#v-wiki .wiki-back {
+  flex: 0 0 auto;
+  min-height: 32px;
+  color: var(--lt-ink-2);
+  white-space: nowrap;
+}
+#v-wiki .lib-bar-title {
+  flex: 1 1 200px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+}
+#v-wiki .lib-bar-title b {
+  max-width: 100%;
+  color: var(--lt-ink);
+  font-family: var(--wiki-serif);
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#v-wiki .lib-bar-title span {
+  color: var(--lt-ink-3);
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+#v-wiki .lib-bar-acts {
+  margin-left: auto;
+  gap: 6px;
+}
+#v-wiki .lib-bar-acts .btn {
+  min-height: 32px;
+  padding-left: 11px;
+  padding-right: 11px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* 桌面目录按钮和抽屉关闭按钮不出现 */
+#v-wiki .wiki-dir-toggle,
+#v-wiki .wiki-side-close,
+#v-wiki .wiki-dir-mask { display: none; }
+
+/* ---------- 库内：两栏 ---------- */
+#v-wiki .wiki-layout {
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 16px;
+  height: calc(100vh - 108px);
+  height: calc(100dvh - 108px);
+  min-height: 460px;
+}
+#v-wiki .wiki-side {
+  border: 1px solid var(--lt-line);
+  border-radius: 16px;
+  background: var(--lt-card);
+}
+#v-wiki .wiki-side-hd {
+  padding: 15px 15px 12px;
+  border-bottom-color: var(--lt-line);
+}
+#v-wiki .wiki-side-hd h3 {
+  margin-bottom: 10px;
+  color: var(--lt-ink);
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: .04em;
+}
+#v-wiki .wiki-side-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+}
+#v-wiki .wiki-side-hd .tag {
+  background: #F7F2E8;
+  color: var(--lt-ink-2);
+  border-color: var(--lt-line);
+}
+#v-wiki .wiki-cats {
+  gap: 5px;
+  margin-bottom: 10px;
+}
+#v-wiki .wiki-cats .pill {
+  padding: 3px 9px;
+  border: 1px solid var(--lt-line);
+  border-radius: 999px;
+  background: #FAF7F0;
+  color: var(--lt-ink-2);
+  font-size: 10px;
+  line-height: 1.55;
+}
+#v-wiki .wiki-cats .pill:hover {
+  border-color: var(--lt-line-strong);
+  color: var(--lt-ink);
+}
+#v-wiki .wiki-cats .pill.active {
+  border-color: var(--lt-navy);
+  background: var(--lt-navy);
+  color: #fff;
+}
+#v-wiki .wiki-cats .pill .n {
+  opacity: .72;
+}
+#v-wiki .wiki-search {
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--lt-line-strong);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--lt-ink);
+  font-size: 12px;
+}
+#v-wiki .wiki-search::placeholder { color: var(--lt-ink-4); }
+#v-wiki .wiki-search:focus {
+  outline: none;
+  border-color: var(--p6-blue, #3A678E);
+  box-shadow: 0 0 0 3px rgba(58, 103, 142, .12);
+}
+#v-wiki .wiki-list {
+  padding: 7px 8px 12px;
+}
+#v-wiki .wiki-item {
+  margin-bottom: 2px;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-left: 2px solid transparent;
+  border-radius: 10px;
+}
+#v-wiki .wiki-item:hover {
+  background: #F4F8FC;
+  border-color: transparent;
+  border-left-color: rgba(58, 103, 142, .28);
+}
+#v-wiki .wiki-item.active {
+  background: #F6F0E3;
+  border-color: transparent;
+  border-left-color: var(--lt-gold);
+}
+#v-wiki .wiki-item .wt {
+  margin-bottom: 3px;
+  color: var(--lt-ink);
+  font-size: 12px;
+  line-height: 1.5;
+}
+#v-wiki .wiki-item .wm {
+  gap: 5px;
+  color: var(--lt-ink-3);
+  font-size: 9.5px;
+}
+#v-wiki .wiki-item .wm .tag {
+  background: transparent;
+  border-color: transparent;
+  padding: 0;
+  color: var(--lt-ink-3);
+}
+
+/* ---------- 库内：正文 ---------- */
+#v-wiki .wiki-main {
+  min-width: 0;
+  padding: 30px 36px 38px;
+  border: 1px solid var(--lt-line);
+  border-radius: 16px;
+  background: var(--lt-card);
+}
+#v-wiki .wiki-main > * {
+  max-width: 740px;
+  margin-left: auto;
+  margin-right: auto;
+}
+#v-wiki .wiki-main > .empty {
+  max-width: none;
+  margin: 0;
+}
+#v-wiki .wiki-crumb {
+  margin-bottom: 9px;
+  color: var(--lt-ink-3);
+  font-size: 10.5px;
+  line-height: 1.6;
+  letter-spacing: .05em;
+  overflow-wrap: anywhere;
+}
+#v-wiki .wiki-title {
+  margin-bottom: 12px;
+  color: var(--lt-ink);
+  font-family: var(--wiki-serif);
+  font-size: clamp(24px, 2.1vw, 31px);
+  font-weight: 650;
+  line-height: 1.34;
+  letter-spacing: .01em;
+}
+#v-wiki .wiki-meta {
+  gap: 7px;
+  margin-bottom: 18px;
+  font-size: 10.5px;
+}
+#v-wiki .wiki-summary {
+  margin-bottom: 24px;
+  padding: 15px 19px;
+  border-left: 3px solid var(--lt-gold);
+  border-radius: 0 12px 12px 0;
+  background: linear-gradient(90deg, #F8F3E8 0%, #FCF9F2 100%);
+  color: var(--lt-ink-2);
+  font-size: 13.5px;
+  line-height: 1.9;
+}
+#v-wiki .sec-title {
+  margin: 24px 0 12px;
+  color: var(--lt-ink-2);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .06em;
+}
+#v-wiki .sec-title::before {
+  width: 3px;
+  height: 14px;
+  background: var(--lt-gold);
+}
+#v-wiki .point-card {
+  margin-bottom: 10px;
+  padding: 15px 17px;
+  border: 1px solid var(--lt-line-2);
+  border-radius: 12px;
+  background: #FDFBF7;
+  transition: border-color .15s ease, background .15s ease;
+}
+#v-wiki .point-card:hover {
+  border-color: var(--lt-line-strong);
+  background: #FFFEFB;
+}
+#v-wiki .point-num {
+  background: rgba(58, 103, 142, .12);
+  color: var(--p6-blue-2, #2E5478);
+}
+#v-wiki .point-text {
+  color: var(--lt-ink);
+  font-size: 13px;
+  line-height: 1.82;
+}
+#v-wiki .evidence {
+  border-color: rgba(62, 125, 97, .22);
+  background: rgba(62, 125, 97, .045);
+  color: var(--lt-ink-2);
+  font-size: 11.5px;
+  line-height: 1.78;
+}
+#v-wiki .evidence .q,
+#v-wiki .evidence .ev-label {
+  color: var(--lt-green);
+}
+#v-wiki .wiki-foot {
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top-color: var(--lt-line);
+  color: var(--lt-ink-3);
+  font-size: 11.5px;
+  line-height: 1.95;
+}
+#v-wiki .wiki-foot b { color: var(--lt-ink-2); }
+#v-wiki .wiki-foot .btn {
+  min-height: 32px;
+  font-size: 11px;
+}
+
+/* 901–1200：保留两栏，目录窄一档；覆盖主样式在这个区间的单列/260px 限制 */
+@media (min-width: 901px) and (max-width: 1200px) {
+  #v-wiki .wiki-layout {
+    grid-template-columns: 250px minmax(0, 1fr);
+    height: calc(100vh - 108px);
+    height: calc(100dvh - 108px);
+  }
+  #v-wiki .wiki-side { max-height: none; }
+  #v-wiki .wiki-main { padding: 25px 26px 30px; }
+}
+
+@media (max-width: 1180px) {
+  #v-wiki .lib-group-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  #v-wiki .lib-group-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------- 手机：正文全宽，目录抽屉 ---------- */
+@media (max-width: 900px) {
+  #v-wiki .wiki-hero {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 13px;
+    padding: 16px 16px 15px;
+    border-radius: 16px;
+  }
+  #v-wiki .wiki-hero h2 {
+    margin-top: 3px;
+    font-size: 24px;
+  }
+  #v-wiki .wiki-hero p { font-size: 11.5px; }
+  #v-wiki .wiki-hero-aside {
+    align-items: stretch;
+    gap: 9px;
+  }
+  #v-wiki .wiki-hero-stats { width: 100%; }
+  #v-wiki .wiki-hero-stat {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 2px 5px;
+  }
+  #v-wiki .wiki-hero-stat b { font-size: 18px; }
+  #v-wiki .wiki-hero-stat span { font-size: 9.5px; }
+  #v-wiki .wiki-hero-act { align-self: flex-start; min-height: 44px; }
+
+  #v-wiki .lib-group-head { align-items: flex-start; }
+  #v-wiki .lib-group-head p { max-width: 240px; }
+  #v-wiki .lib-card { padding: 15px 15px 13px; }
+
+  #v-wiki .lib-bar {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  #v-wiki .wiki-back { min-height: 44px; padding: 0 10px; }
+  #v-wiki .lib-bar-title {
+    flex: 1 1 90px;
+    min-width: 0;
+  }
+  #v-wiki .lib-bar-title b { font-size: 17px; }
+  #v-wiki .lib-bar-title span { font-size: 10px; }
+  #v-wiki .wiki-dir-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    order: 2;
+    min-height: 44px;
+    padding: 0 12px;
+    color: var(--lt-ink);
+    border-color: var(--lt-line-strong);
+    background: #fff;
+    font-size: 12px;
+  }
+  #v-wiki .lib-bar-acts {
+    order: 3;
+    flex: 1 0 100%;
+    margin-left: 0;
+    padding-top: 9px;
+    border-top: 1px solid var(--lt-line);
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  #v-wiki .lib-bar-acts::-webkit-scrollbar { display: none; }
+  #v-wiki .lib-bar-acts .btn { min-height: 44px; font-size: 11.5px; }
+
+  #v-wiki .wiki-layout {
+    display: block;
+    height: auto;
+    min-height: 0;
+  }
+  #v-wiki .wiki-side {
+    display: flex;
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 86;
+    width: min(86vw, 340px);
+    max-height: none;
+    border: 0;
+    border-right: 1px solid var(--lt-line-strong);
+    border-radius: 0;
+    background: var(--lt-card);
+    box-shadow: 24px 0 50px rgba(31, 37, 45, .18);
+    overflow: hidden;
+    transform: translateX(-103%);
+    transition: transform .24s ease;
+  }
+  #v-wiki .wiki-side.open { transform: none; }
+  #v-wiki .wiki-side-hd { padding-top: 18px; }
+  #v-wiki .wiki-side-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--lt-line-strong);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--lt-ink-2);
+    font-size: 12px;
+    line-height: 1;
+  }
+  #v-wiki .wiki-dir-mask {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 85;
+    background: rgba(31, 37, 45, .38);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease;
+  }
+  #v-wiki .wiki-dir-mask.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  body.wiki-dir-open { overflow: hidden; }
+
+  #v-wiki .wiki-main {
+    min-height: calc(100dvh - 260px);
+    padding: 22px 18px 30px;
+    border-radius: 16px;
+  }
+  #v-wiki .wiki-main > * { max-width: none; }
+  #v-wiki .wiki-title { font-size: 24px; }
+  #v-wiki .wiki-summary { padding: 13px 15px; font-size: 12.5px; }
+  #v-wiki .point-card { padding: 13px 14px; }
+  #v-wiki .point-text { font-size: 12.5px; }
+}
+
+@media (max-width: 760px) {
+  #v-wiki .lib-group-grid { grid-template-columns: 1fr; }
+  #v-wiki .lib-group-head p { max-width: 220px; }
+  #v-wiki .lib-desc {
+    min-height: 0;
+    -webkit-line-clamp: 4;
+  }
+}
+
+@media (max-width: 420px) {
+  #v-wiki .wiki-hero { padding: 14px 13px 13px; }
+  #v-wiki .wiki-hero h2 { font-size: 22px; }
+  #v-wiki .lib-bar-title b { font-size: 16px; }
+  #v-wiki .wiki-back { padding: 0 8px; }
+  #v-wiki .wiki-dir-toggle { padding: 0 9px; }
+}
+
+/* ============================================================
+   P6-E · Wiki知识首页 hero（2026-12-19）
+   参考视频第 3 步：把当前最重要的东西放到最显眼的位置。
+   知识库总览改为深夜蓝重点卡；库卡仍保持浅色，主次拉开。
+   ============================================================ */
+body:not(.graph-page) #v-wiki .wiki-hero {
+  position: relative;
+  overflow: hidden;
+  align-items: center;
+  gap: 30px;
+  margin-bottom: 24px;
+  padding: 30px 34px;
+  border-color: rgba(255, 255, 255, .09);
+  border-radius: 26px;
+  background:
+    radial-gradient(70% 130% at 100% 0%, rgba(184, 216, 243, .20), transparent 55%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .032) 0 1px, transparent 1px 46px),
+    linear-gradient(140deg, #416E95 0%, #33587B 58%, #2A4A68 100%);
+  box-shadow: 0 28px 58px -34px rgba(21, 47, 72, .62), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+body:not(.graph-page) #v-wiki .wiki-hero::before {
+  display: none;
+}
+body:not(.graph-page) #v-wiki .wiki-hero::after {
+  content: "";
+  display: block;
+  position: absolute;
+  right: -90px;
+  top: -180px;
+  width: 400px;
+  height: 400px;
+  border: 1px solid rgba(195, 219, 241, .20);
+  border-radius: 50%;
+  box-shadow: 0 0 0 46px rgba(195, 219, 241, .045), 0 0 0 92px rgba(195, 219, 241, .025);
+  pointer-events: none;
+}
+body:not(.graph-page) #v-wiki .wiki-hero > * { position: relative; z-index: 1; }
+body:not(.graph-page) #v-wiki .wiki-hero-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: rgba(194, 220, 243, .85);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .21em;
+  line-height: 1;
+}
+body:not(.graph-page) #v-wiki .wiki-hero-kicker .pk-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(194, 220, 243, .40);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .04);
+  color: #D9E9F8;
+  font-family: var(--wiki-serif);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+body:not(.graph-page) #v-wiki .wiki-hero h2 {
+  margin: 15px 0 10px;
+  color: #F7F0E3;
+  font-size: clamp(34px, 3.2vw, 48px);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: .015em;
+}
+body:not(.graph-page) #v-wiki .wiki-hero p {
+  max-width: 640px;
+  margin: 0;
+  color: rgba(255, 255, 255, .72);
+  font-size: 13px;
+  line-height: 1.8;
+}
+body:not(.graph-page) #v-wiki .wiki-hero-aside { gap: 12px; }
+body:not(.graph-page) #v-wiki .wiki-hero-stats {
+  border-color: rgba(255, 255, 255, .13);
+  background: rgba(255, 255, 255, .055);
+  box-shadow: none;
+  padding: 7px 2px;
+  border-radius: 14px;
+}
+body:not(.graph-page) #v-wiki .wiki-hero-stat { min-width: 88px; padding: 3px 14px; }
+body:not(.graph-page) #v-wiki .wiki-hero-stat + .wiki-hero-stat { border-left-color: rgba(255, 255, 255, .12); }
+body:not(.graph-page) #v-wiki .wiki-hero-stat b {
+  color: #F7F0E3;
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: -1px;
+}
+body:not(.graph-page) #v-wiki .wiki-hero-stat span { margin-top: 3px; color: rgba(255, 255, 255, .68); }
+body:not(.graph-page) #v-wiki .wiki-hero-act {
+  min-height: 36px;
+  border-color: rgba(255, 255, 255, .22);
+  background: rgba(255, 255, 255, .045);
+  color: #F1E7D5;
+}
+body:not(.graph-page) #v-wiki .wiki-hero-act:hover {
+  background: rgba(255, 255, 255, .10);
+  border-color: rgba(194, 220, 243, .60);
+  color: #FFFDF8;
+}
+
+@media (max-width: 900px) {
+  body:not(.graph-page) #v-wiki .wiki-hero { padding: 22px 18px; gap: 16px; border-radius: 20px; }
+  body:not(.graph-page) #v-wiki .wiki-hero h2 { font-size: 30px; margin: 12px 0 8px; }
+  body:not(.graph-page) #v-wiki .wiki-hero p { font-size: 12px; }
+  body:not(.graph-page) #v-wiki .wiki-hero-stat b { font-size: 21px; }
+  body:not(.graph-page) #v-wiki .wiki-hero-act { min-height: 44px; }
+}
+@media (max-width: 420px) {
+  body:not(.graph-page) #v-wiki .wiki-hero { padding: 18px 15px 16px; }
+  body:not(.graph-page) #v-wiki .wiki-hero h2 { font-size: 25px; }
+  body:not(.graph-page) #v-wiki .wiki-hero-kicker { font-size: 9px; letter-spacing: .16em; }
+}

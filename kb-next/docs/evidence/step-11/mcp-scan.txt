@@ -1,0 +1,39 @@
+# 第 11 步 MCP 清退静态扫描（2026-12-19 21:41:27）
+
+## 已删除路径
+absent: src/langbot/pkg/api/mcp
+absent: src/langbot/pkg/api/http/controller/groups/resources/mcp.py
+absent: src/langbot/pkg/api/http/service/mcp.py
+absent: src/langbot/pkg/provider/tools/loaders/mcp.py
+absent: src/langbot/pkg/provider/tools/loaders/mcp_stdio.py
+absent: src/langbot/pkg/provider/tools/loaders/mcp_policy.py
+absent: src/langbot/pkg/provider/tools/loaders/constants.py
+
+## grep -RInE 'MCPMount|MCPService|mcp_service|mcp_tool_loader|api/mcp|/mcp' src/langbot gateway --include='*.py'
+src/langbot/pkg/telemetry/trace.py:181:        # A tool node's adapter is its tool source (native/plugin/mcp/skill),
+src/langbot/pkg/product/app.py:6:（/api/v1、/mcp）在本 fork 中不挂载。
+src/langbot/pkg/product/app.py:373:                    "message": "该入口在 kb-next 中不存在（管理端不挂载；旧 /api/v1 与 /mcp 不挂载）。",
+src/langbot/pkg/product/knowledge.py:4:- 只调用 ``kb_core`` 的普通 Python 函数，不启动 8766、不调用 /mcp、不发 HTTP 自调用；
+gateway hits: 0
+
+## src/langbot .py MCP 命中分类
+total py: 109
+alembic migrations: 54
+telemetry (step 12): 18
+old table models/counters: 14
+localagent py: 9
+assistant_skill_catalog py: 0
+product explanatory docs: 5
+migration compat / third-party / old notes: 9
+
+## 全文件命中
+total all files: 433
+assistant_skill_catalog all files: 309 lines / 109 files
+localagent all files: 24
+
+## 配置模板与语言包
+templates/config.yaml mcp: 0
+i18n/locales MCP keys: 0
+
+## SDK MCP 兼容边界
+sdk/src mcp: 386

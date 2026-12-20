@@ -1,0 +1,988 @@
+"""写作前访谈（Grill Me）与方案/证据准备。
+
+产品层负责跨消息的访谈状态、确认门和 3 个写前智能体；不把长时间等待塞进
+写作 Workflow。访谈官、方案官、证据官各自是独立的 LangBot Agent，有独立
+提示词、工具和模型选择；方案与证据并行执行，确认前绝不启动写作。
+
+状态保存在 ``product_conversations.meta_json.writing_prep``，不新增表。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import logging
+import re
+import time
+import uuid
+from datetime import datetime
+from typing import Any, AsyncIterator
+
+from kb_core import materials as kb_materials
+from kb_core.writing import spec as legacy_spec
+
+from .writing import (
+    _parse_json_object,
+    load_profiles,
+    prompts_dir,
+    select_profile,
+)
+
+logger = logging.getLogger(__name__)
+
+STATE_KEY = 'writing_prep'
+STATE_SENTINEL = '【访谈状态】'
+SKILL_ID = 'grilling'
+PREP_ROLE_ORDER = ('interview', 'plan', 'evidence')
+PREP_LABELS = {
+    'interview': '需求访谈官',
+    'plan': '方案架构师',
+    'evidence': '证据资料官',
+}
+PREP_AGENT_NAMES = {
+    'interview': '知识中枢写作·需求访谈官',
+    'plan': '知识中枢写作·方案架构师',
+    'evidence': '知识中枢写作·证据资料官',
+}
+PREP_PROMPT_FILES = {
+    'interview': 'writing_interview.md',
+    'plan': 'writing_plan.md',
+    'evidence': 'writing_evidence.md',
+}
+# 写前智能体只需要读资料；绝不授予写文件、改知识库或出站平台权限。
+PREP_ALLOWED_TOOLS = {
+    'interview': (
+        'kb_search',
+        'kb_stats',
+        'doc_read',
+        'doc_rules',
+        'std_check',
+        'profile_get',
+    ),
+    'plan': (),
+    'evidence': (
+        'kb_search',
+        'doc_read',
+        'std_check',
+    ),
+}
+PREP_MAX_TOOL_ITERATIONS = {'interview': 3, 'plan': 1, 'evidence': 2}
+DEFAULT_MIN_ROUNDS = 2
+DEFAULT_MAX_ROUNDS = 3
+MAX_AGENT_TOOLS_ITERATIONS = 3
+PREP_AGENT_VERSION = '20261220-2'
+# 2026-12-20 首次发布的三只写前 Agent 的提示词指纹；仅当指令仍是旧默认时迁移，
+# 用户手工改过的提示词保留（版本标记后不再自动覆盖）。
+PREP_LEGACY_PROMPT_SHA256 = {
+    'interview': {'714943d67ee29fe4a6e544220b9ed492ac6c014a67ce174d646a7ebf3d707384'},
+    'plan': {'bf70bb552929427c61e05d7a988cbe8a7234994d5e122c3068cbce22f4990140'},
+    'evidence': {'9b5eb1c24f923851a23bdd6bbb3a064b8acd2f6ace08f6166de74e5e6c0c0849'},
+}
+PREP_AGENT_TIMEOUT_SECONDS = 180
+MAX_INTERVIEW_INPUT = 18000
+MAX_MATERIAL_CHARS = 14000
+CONFIRM_RE = re.compile(r'^\s*(确认|开始写|开始写作|确认并开始写作|可以[，, ]?开始)\s*[。.!！]?\s*$')
+
+
+class ProductWritingPrepError(RuntimeError):
+    """写作前访谈或准备失败。"""
+
+
+def _now() -> str:
+    return datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+
+
+def _as_int(value: Any, default: int = 0) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _as_bool(value: Any, default: bool = False) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value or '').strip().lower() in ('1', 'true', 'yes', 'y')
+
+
+def _str_list(value: Any, limit: int = 20) -> list[str]:
+    if isinstance(value, str):
+        raw = [value]
+    elif isinstance(value, list):
+        raw = value
+    else:
+        raw = []
+    out: list[str] = []
+    for item in raw:
+        text = str(item or '').strip()
+        if text and text not in out:
+            out.append(text[:500])
+        if len(out) >= limit:
+            break
+    return out
+
+
+def parse_state(text: Any) -> tuple[str, dict[str, Any] | None]:
+    """Return the visible interview message and the trailing state object."""
+
+    raw = str(text or '')
+    index = raw.rfind(STATE_SENTINEL)
+    if index >= 0:
+        visible = raw[:index].rstrip()
+        state_text = raw[index + len(STATE_SENTINEL) :].strip()
+        state = _parse_json_object(state_text)
+        if state is not None:
+            return visible, state
+        return raw, None
+    # 上游偶尔会用代码块包住 JSON；只在没有状态标记时做一次容错，
+    # 并且只接受带 ready / brief 的对象，避免把正文示例中的 JSON 当成状态。
+    blocks = list(re.finditer(r'```(?:json)?\s*(.*?)```', raw, re.I | re.S))
+    for match in reversed(blocks):
+        state = _parse_json_object(match.group(1))
+        if isinstance(state, dict) and ('ready' in state or 'brief' in state or 'frontier' in state):
+            return (raw[: match.start()] + raw[match.end() :]).strip(), state
+    return raw, None
+
+
+def _normalize_brief(value: Any, previous: dict[str, Any] | None = None) -> dict[str, Any]:
+    base = dict(previous or {})
+    data = value if isinstance(value, dict) else {}
+    for key in (
+        'task',
+        'doc_type',
+        'audience',
+        'purpose',
+        'reader_action',
+        'length',
+        'tone',
+        'format',
+    ):
+        current = str(data.get(key) or '').strip()
+        if current:
+            base[key] = current[:2000]
+    for key in ('must_include', 'must_avoid', 'evidence_queries', 'open_questions'):
+        if key in data:
+            base[key] = _str_list(data.get(key), limit=20)
+    if not base.get('task'):
+        base['task'] = str(base.get('original_task') or '')[:2000]
+    return base
+
+
+def _dialogue_lines(state: dict[str, Any], limit: int = 8) -> str:
+    rows = state.get('dialogue') if isinstance(state.get('dialogue'), list) else []
+    lines = []
+    for item in rows[-limit:]:
+        if not isinstance(item, dict):
+            continue
+        who = '用户' if item.get('role') == 'user' else '访谈官'
+        text = str(item.get('text') or '').strip()
+        if text:
+            lines.append(f'{who}：{text[:1500]}')
+    return '\n'.join(lines) or '（还没有问答）'
+
+
+def _clean_visible(text: Any, limit: int = 12000) -> str:
+    value = str(text or '').strip()
+    if len(value) > limit:
+        value = value[:limit].rstrip() + '\n…'
+    return value
+
+
+def _material_text_from_list(materials: Any) -> str:
+    rows = materials if isinstance(materials, list) else []
+    parts = []
+    for index, item in enumerate(rows[:12], 1):
+        if not isinstance(item, dict):
+            continue
+        title = str(item.get('title') or item.get('name') or f'材料{index}')
+        source = str(item.get('source') or '')
+        body = str(item.get('text') or item.get('content') or '').strip()
+        if not body:
+            continue
+        parts.append(f'[{index}]《{title}》{("（" + source + "）") if source else ""}\n{body[:2000]}')
+    return '\n\n'.join(parts)
+
+
+def _render_plan_text(brief: dict[str, Any], plan: dict[str, Any], evidence: dict[str, Any]) -> str:
+    """Render a readable confirmation card body; no extra model call."""
+
+    lines = ['【写作方案已备好，正文还没有开始】']
+    if brief.get('task'):
+        lines.append(f'任务：{brief["task"]}')
+    if brief.get('doc_type'):
+        lines.append(f'文种：{brief["doc_type"]}')
+    if brief.get('audience'):
+        lines.append(f'给谁看：{brief["audience"]}')
+    if brief.get('purpose'):
+        lines.append(f'要达成：{brief["purpose"]}')
+    if brief.get('reader_action'):
+        lines.append(f'读者要做：{brief["reader_action"]}')
+    title = str(plan.get('title') or '').strip()
+    if title:
+        lines.append(f'拟定标题：{title}')
+    if plan.get('central_message'):
+        lines.append(f'全文一句话：{plan["central_message"]}')
+    sections = plan.get('sections') if isinstance(plan.get('sections'), list) else []
+    if sections:
+        lines.append('')
+        lines.append('结构：')
+        for index, section in enumerate(sections[:12], 1):
+            if not isinstance(section, dict):
+                continue
+            name = str(section.get('title') or f'第{index}部分')
+            goal = str(section.get('goal') or '').strip()
+            suffix = f'——{goal[:160]}' if goal else ''
+            lines.append(f'{index}. {name}{suffix}')
+    must = _str_list(brief.get('must_include'), 12)
+    if must:
+        lines.append('')
+        lines.append('必须写：' + '；'.join(must))
+    avoid = _str_list(brief.get('must_avoid'), 12)
+    if avoid:
+        lines.append('不能写：' + '；'.join(avoid))
+    items = evidence.get('items') if isinstance(evidence.get('items'), list) else []
+    gaps = evidence.get('gaps') if isinstance(evidence.get('gaps'), list) else []
+    lines.append('')
+    lines.append(f'证据：已找到 {len(items)} 条，缺口 {len(gaps)} 条。')
+    if not items:
+        lines.append('目前没有可用依据，确认后不会生成定稿；建议先补充素材或放宽“必须有依据”的要求。')
+    for gap in gaps[:6]:
+        if isinstance(gap, dict):
+            need = str(gap.get('need') or gap.get('reason') or '').strip()
+            if need:
+                lines.append(f'- 缺口：{need[:200]}')
+    open_questions = _str_list(brief.get('open_questions'), 8)
+    if open_questions:
+        lines.append('待确认：' + '；'.join(open_questions))
+    lines.extend(
+        [
+            '',
+            '确认后才会开始写正文。点下方「确认并开始写作」；要改需求直接回复，我会重新整理方案。',
+        ]
+    )
+    return '\n'.join(lines).strip()
+
+
+class ProductWritingPrepService:
+    """写作前访谈、方案/证据准备、确认门。"""
+
+    def __init__(self, ap, webchat) -> None:
+        self.ap = ap
+        self.webchat = webchat
+        self.skill_preloader = getattr(webchat, 'skill_preloader', None)
+        self._agents: dict[str, str] = {}
+        self._agent_lock = asyncio.Lock()
+        self._locks: dict[str, asyncio.Lock] = {}
+        self._prompt_cache: dict[str, str] = {}
+
+    # ------------------------------------------------------------------ helpers
+    def _lock(self, conversation_uuid: str) -> asyncio.Lock:
+        lock = self._locks.get(conversation_uuid)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._locks[conversation_uuid] = lock
+        return lock
+
+    @staticmethod
+    def _state_from_conversation(conversation: dict[str, Any] | None) -> dict[str, Any] | None:
+        meta = (conversation or {}).get('meta')
+        if not isinstance(meta, dict):
+            return None
+        state = meta.get(STATE_KEY)
+        return state if isinstance(state, dict) else None
+
+    def get_state(self, conversation: dict[str, Any] | None) -> dict[str, Any] | None:
+        return self._state_from_conversation(conversation)
+
+    @staticmethod
+    def is_active(state: dict[str, Any] | None) -> bool:
+        return bool(state and state.get('status') in ('interviewing', 'planning', 'awaiting_confirm'))
+
+    @staticmethod
+    def is_confirm_text(text: str) -> bool:
+        return bool(CONFIRM_RE.match(str(text or '')))
+
+    @staticmethod
+    def view(state: dict[str, Any] | None) -> dict[str, Any] | None:
+        if not isinstance(state, dict):
+            return None
+        return {
+            'status': str(state.get('status') or ''),
+            'round': max(0, _as_int(state.get('answer_rounds'), 0))
+            + (1 if state.get('status') == 'interviewing' else 0),
+            'min_rounds': _as_int(state.get('min_rounds'), DEFAULT_MIN_ROUNDS),
+            'max_rounds': _as_int(state.get('max_rounds'), DEFAULT_MAX_ROUNDS),
+            'plan_ready': state.get('status') == 'awaiting_confirm',
+            'prep_id': str(state.get('prep_id') or ''),
+        }
+
+    # ------------------------------------------------------------------ agents
+    def _prompt(self, role: str) -> str:
+        cached = self._prompt_cache.get(role)
+        if cached:
+            return cached
+        filename = PREP_PROMPT_FILES[role]
+        path = prompts_dir() / filename
+        if not path.is_file():
+            raise ProductWritingPrepError(f'缺少写前角色提示词：{path}')
+        text = path.read_text(encoding='utf-8').strip()
+        self._prompt_cache[role] = text
+        return text
+
+    async def _build_agent_config(self, role: str, prompt: str) -> dict[str, Any]:
+        from ..api.http.service.workflow_builder import default_agent
+
+        execution = await self.webchat._execution_context()
+        config = await default_agent(self.ap, execution)
+        runner_id = str((config.get('runner') or {}).get('id') or '')
+        if not runner_id:
+            raise ProductWritingPrepError(f'写前角色 {role} 没有可用 Runner')
+        values = config.setdefault('runner_config', {}).setdefault(runner_id, {})
+        values['prompt'] = [{'role': 'system', 'content': prompt}]
+        values['box-enabled'] = False
+        values['max-tool-iterations'] = PREP_MAX_TOOL_ITERATIONS.get(role, MAX_AGENT_TOOLS_ITERATIONS)
+        values['timeout'] = PREP_AGENT_TIMEOUT_SECONDS
+        values['remove-think'] = True
+        config['allowed_tools'] = list(PREP_ALLOWED_TOOLS.get(role, ()))
+        config['allowed_platform_tools'] = []
+        config['allowed_workspace_operations'] = []
+        config['max_concurrent_runs'] = 0
+        config['prep_version'] = PREP_AGENT_VERSION
+        return config
+
+    def _instructions_for(self, config: dict[str, Any]) -> str:
+        runner_id = str(((config.get('runner') or {}).get('id')) or '')
+        values = (config.get('runner_config') or {}).get(runner_id) if runner_id else {}
+        prompt = (values or {}).get('prompt') if isinstance(values, dict) else []
+        if isinstance(prompt, list) and prompt:
+            return str((prompt[0] or {}).get('content') or '')
+        return ''
+
+    async def _upgrade_agent(self, execution, role: str, agent_uuid: str, agent: dict[str, Any]) -> None:
+        config = json.loads(json.dumps(agent.get('config') or {}))
+        if config.get('prep_version') == PREP_AGENT_VERSION:
+            return
+        instructions = self._instructions_for(config)
+        digest = hashlib.sha256(instructions.encode()).hexdigest()
+        legacy = digest in PREP_LEGACY_PROMPT_SHA256.get(role, set())
+        if legacy:
+            # 只迁移仍是旧默认的角色；保留用户已选的模型和超时。
+            runner_id = str(((config.get('runner') or {}).get('id')) or '')
+            if runner_id:
+                values = config.setdefault('runner_config', {}).setdefault(runner_id, {})
+                values['prompt'] = [{'role': 'system', 'content': self._prompt(role)}]
+                values['max-tool-iterations'] = PREP_MAX_TOOL_ITERATIONS.get(role, MAX_AGENT_TOOLS_ITERATIONS)
+                config['allowed_tools'] = list(PREP_ALLOWED_TOOLS.get(role, ()))
+                config['allowed_platform_tools'] = []
+                config['allowed_workspace_operations'] = []
+        # 无论是否迁移，都记下版本，之后用户再改提示词/工具不会被代码升级覆盖。
+        config['prep_version'] = PREP_AGENT_VERSION
+        await self.ap.agent_service.update_agent(execution, agent_uuid, {'config': config})
+
+    async def ensure_agents(self) -> dict[str, str]:
+        async with self._agent_lock:
+            if len(self._agents) == len(PREP_ROLE_ORDER):
+                return dict(self._agents)
+            execution = await self.webchat._execution_context()
+            agents = await self.ap.agent_service.get_agents(execution)
+            by_name = {str(item.get('name') or ''): item for item in agents if isinstance(item, dict)}
+            for role in PREP_ROLE_ORDER:
+                name = PREP_AGENT_NAMES[role]
+                item = by_name.get(name)
+                if item is not None:
+                    agent_uuid = str(item.get('uuid') or item.get('id') or '')
+                    self._agents[role] = agent_uuid
+                    detailed = await self.ap.agent_service.get_agent(execution, agent_uuid)
+                    if detailed:
+                        await self._upgrade_agent(execution, role, agent_uuid, detailed)
+                    continue
+                config = await self._build_agent_config(role, self._prompt(role))
+                created = await self.ap.agent_service.create_agent(
+                    execution,
+                    {
+                        'name': name,
+                        'description': {
+                            'interview': '写作前按 Grill Me 决策树问清需求；不写正文。',
+                            'plan': '把已确认需求整理成写作方案；不写正文。',
+                            'evidence': '检索可核对证据并列出缺口；不写正文。',
+                        }.get(role, ''),
+                        'emoji': {'interview': '🎯', 'plan': '🧭', 'evidence': '🔎'}.get(role, '🧩'),
+                        'kind': 'agent',
+                        'config': config,
+                    },
+                )
+                self._agents[role] = str(created['uuid'])
+            return dict(self._agents)
+
+    async def _agent_uuid(self, role: str) -> str:
+        agents = await self.ensure_agents()
+        value = str(agents.get(role) or '')
+        if not value:
+            raise ProductWritingPrepError(f'写前角色 {role} 尚未初始化')
+        return value
+
+    def _agent_meta(self, role: str, agent: dict[str, Any]) -> dict[str, Any]:
+        config = agent.get('config') if isinstance(agent.get('config'), dict) else {}
+        runner_id = str(((config.get('runner') or {}).get('id')) or '')
+        values = (config.get('runner_config') or {}).get(runner_id) if runner_id else {}
+        model = (values or {}).get('model') if isinstance(values, dict) else ''
+        if isinstance(model, dict):
+            model = model.get('primary')
+        prompt = ((values or {}).get('prompt') or []) if isinstance(values, dict) else []
+        instructions = ''
+        if isinstance(prompt, list) and prompt:
+            instructions = str((prompt[0] or {}).get('content') or '')
+        return {
+            'role': role,
+            'label': PREP_LABELS.get(role, role),
+            'group': 'prep',
+            'instructions': instructions,
+            'model_uuid': str(model or ''),
+            'tools': list(config.get('allowed_tools') or []),
+            'timeout_seconds': _as_int((values or {}).get('timeout'), PREP_AGENT_TIMEOUT_SECONDS),
+        }
+
+    async def list_roles(self) -> list[dict[str, Any]]:
+        await self.ensure_agents()
+        execution = await self.webchat._execution_context()
+        agents = await self.ap.agent_service.get_agents(execution)
+        by_name = {str(item.get('name') or ''): item for item in agents if isinstance(item, dict)}
+        rows = []
+        for role in PREP_ROLE_ORDER:
+            item = by_name.get(PREP_AGENT_NAMES[role]) or {}
+            if not item:
+                continue
+            uuid_value = str(item.get('uuid') or item.get('id') or '')
+            detailed = await self.ap.agent_service.get_agent(execution, uuid_value)
+            if detailed:
+                rows.append(self._agent_meta(role, detailed))
+        return rows
+
+    async def update_role(
+        self,
+        role: str,
+        *,
+        instructions: str | None = None,
+        model_uuid: str | None = None,
+        tools: list[str] | None = None,
+        timeout_seconds: int | None = None,
+    ) -> dict[str, Any]:
+        if role not in PREP_ROLE_ORDER:
+            raise ProductWritingPrepError(f'未知写前角色：{role}')
+        await self.ensure_agents()
+        execution = await self.webchat._execution_context()
+        agent_uuid = await self._agent_uuid(role)
+        agent = await self.ap.agent_service.get_agent(execution, agent_uuid)
+        if not agent:
+            raise ProductWritingPrepError(f'写前角色 {role} 的 Agent 不存在')
+        config = json.loads(json.dumps(agent.get('config') or {}))
+        runner_id = str(((config.get('runner') or {}).get('id')) or '')
+        values = config.setdefault('runner_config', {}).setdefault(runner_id, {}) if runner_id else {}
+        if instructions is not None:
+            prompt = str(instructions).strip()
+            if not prompt:
+                raise ProductWritingPrepError('角色提示词不能为空')
+            if len(prompt) > 30000:
+                raise ProductWritingPrepError('角色提示词过长（最多 30000 字）')
+            values['prompt'] = [{'role': 'system', 'content': prompt}]
+        if model_uuid is not None:
+            chosen = str(model_uuid or '').strip()
+            if chosen:
+                models = await self.ap.llm_model_service.get_llm_models(await self.webchat._request_context())
+                if not any(str(item.get('uuid')) == chosen for item in models):
+                    raise ProductWritingPrepError('模型不存在')
+            values['model'] = {'primary': chosen, 'fallbacks': [], 'reasoning': {}}
+        if tools is not None:
+            allowed = set(PREP_ALLOWED_TOOLS.get(role, ()))
+            cleaned = [str(item) for item in tools if str(item)]
+            unknown = [item for item in cleaned if item not in allowed]
+            if unknown:
+                raise ProductWritingPrepError(f'写前角色不能使用这些工具：{unknown[:3]}')
+            config['allowed_tools'] = cleaned
+        if timeout_seconds is not None:
+            value = max(30, min(1800, _as_int(timeout_seconds, PREP_AGENT_TIMEOUT_SECONDS)))
+            values['timeout'] = value
+        await self.ap.agent_service.update_agent(execution, agent_uuid, {'config': config})
+        refreshed = await self.ap.agent_service.get_agent(execution, agent_uuid)
+        return self._agent_meta(role, refreshed or {'config': config})
+
+    # ------------------------------------------------------------------ skills/materials
+    async def _skill_context(self, text: str, skill: str, *, include_grilling: bool = False) -> tuple[str, str]:
+        if self.skill_preloader is None:
+            return '', ''
+        blocks: list[str] = []
+        reason = ''
+        try:
+            genre = await self.skill_preloader.prepare(text, kind='docx', explicit=skill)
+            if genre.get('text'):
+                blocks.append(str(genre['text']))
+                reason = str(genre.get('reason') or '')
+            if include_grilling:
+                grill = await self.skill_preloader.prepare('', explicit=SKILL_ID)
+                if grill.get('text'):
+                    blocks.append(str(grill['text']))
+        except Exception as exc:  # noqa: BLE001 - 缺 Skill 不阻断访谈
+            logger.warning('写作访谈 Skill 加载失败：%s', exc)
+        return '\n\n'.join(blocks), reason
+
+    async def _material_block(self, conversation: dict[str, Any], materials: Any) -> str:
+        parts: list[str] = []
+        try:
+            material_sid = str(conversation.get('material_sid') or conversation.get('uuid') or '')
+            if material_sid:
+                block = await asyncio.to_thread(kb_materials.context_block, material_sid)
+                if str(block or '').strip():
+                    parts.append(str(block).strip())
+        except Exception as exc:  # noqa: BLE001
+            logger.warning('读取写前会话资料失败：%s', exc)
+        extra = _material_text_from_list(materials)
+        if extra:
+            parts.append(extra)
+        return '\n\n'.join(parts)[:MAX_MATERIAL_CHARS]
+
+    # ------------------------------------------------------------------ state
+    async def _persist(self, conversation_uuid: str, state: dict[str, Any]) -> None:
+        execution = await self.webchat._execution_context()
+        conversation = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
+        meta = (conversation or {}).get('meta') if isinstance((conversation or {}).get('meta'), dict) else {}
+        meta = dict(meta or {})
+        meta[STATE_KEY] = state
+        await self.webchat.conversations.update(execution.workspace_uuid, conversation_uuid, meta=meta)
+
+    def _round_policy(self) -> tuple[int, int]:
+        try:
+            from .settings.generator import read_product_settings_sync
+
+            values = read_product_settings_sync()
+            minimum = _as_int(values.get('prep_min_rounds'), DEFAULT_MIN_ROUNDS)
+            maximum = _as_int(values.get('prep_max_rounds'), DEFAULT_MAX_ROUNDS)
+        except Exception:  # noqa: BLE001 - 设置读取失败用默认值
+            minimum, maximum = DEFAULT_MIN_ROUNDS, DEFAULT_MAX_ROUNDS
+        minimum = max(1, min(5, minimum))
+        maximum = max(2, min(8, maximum))
+        if maximum < minimum:
+            maximum = minimum
+        return minimum, maximum
+
+    @staticmethod
+    def _new_state(
+        *,
+        text: str,
+        attachments: list[dict[str, Any]],
+        model_uuid: str,
+        skill: str,
+        profile_id: str,
+        min_rounds: int,
+        max_rounds: int,
+    ) -> dict[str, Any]:
+        return {
+            'prep_id': uuid.uuid4().hex,
+            'status': 'interviewing',
+            'created_at': _now(),
+            'original_text': str(text or ''),
+            'attachments': attachments,
+            'model_uuid': model_uuid,
+            'skill': skill,
+            'profile_id': profile_id,
+            'answer_rounds': 0,
+            'min_rounds': min_rounds,
+            'max_rounds': max_rounds,
+            'brief': {'task': str(text or '')[:2000]},
+            'frontier': [],
+            'dialogue': [],
+            'timings': {},
+            'plan_text': '',
+        }
+
+    async def _append(
+        self,
+        conversation_uuid: str,
+        role: str,
+        text: str,
+        *,
+        attachments: list[dict[str, Any]] | None = None,
+    ) -> None:
+        execution = await self.webchat._execution_context()
+        await self.webchat.conversations.append_message(
+            execution.workspace_uuid,
+            conversation_uuid,
+            role=role,
+            content=text,
+            attachment_refs=attachments if attachments is not None else [],
+            metadata={'source': 'writing_prep'},
+        )
+
+    # ------------------------------------------------------------------ model calls
+    async def _call_agent(
+        self,
+        role: str,
+        *,
+        text: str,
+        prompt_extra: str,
+        model_uuid: str,
+        conversation_id: str,
+    ) -> str:
+        agent_uuid = await self._agent_uuid(role)
+        context = await self.webchat._request_context()
+        result = await self.ap.agent_service.debug_agent(
+            context,
+            agent_uuid,
+            {
+                'text': str(text or '')[:MAX_INTERVIEW_INPUT],
+                'conversation_id': conversation_id,
+                # Prep 不是要回真实平台消息：用非 message 事件，避免 event_reply 把
+                # 正文（问题/JSON）发进模拟渠道而不作为最终文本返回。
+                'event_type': 'prep.turn',
+            },
+            prompt_extra=str(prompt_extra or ''),
+            model_uuid=str(model_uuid or ''),
+        )
+        return str((result or {}).get('final_text') or '')
+
+    # ------------------------------------------------------------------ entry points
+    async def run_message(
+        self,
+        conversation: dict[str, Any],
+        text: str,
+        *,
+        attachments: list[dict[str, Any]] | None = None,
+        materials: list[dict[str, Any]] | None = None,
+        model_uuid: str = '',
+        skill: str = '',
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Handle one user message in the pre-writing conversation.
+
+        Yields ``{'type': 'progress', ...}`` while working and finally
+        ``{'type': 'result', 'text': ..., 'prep': ...}``. Messages are written to
+        the product transcript here; no writing case is created before confirm.
+        """
+
+        conversation_uuid = str(conversation.get('uuid') or '')
+        if not conversation_uuid:
+            raise ProductWritingPrepError('缺少会话')
+        async with self._lock(conversation_uuid):
+            execution = await self.webchat._execution_context()
+            current = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
+            if current is None:
+                raise ProductWritingPrepError('会话不存在')
+            state = self._state_from_conversation(current)
+            if state and state.get('status') == 'writing':
+                raise ProductWritingPrepError('这篇稿正在写作中，等当前流程结束再发')
+            active = self.is_active(state)
+            if active:
+                state = dict(state or {})
+                state['status'] = 'interviewing'
+                state['answer_rounds'] = _as_int(state.get('answer_rounds'), 0) + 1
+            else:
+                attachments = list(attachments or [])
+                route = self.webchat.router.classify(str(text or ''), attachments)
+                spec = legacy_spec.parse(str(text or ''))
+                profile = select_profile(
+                    load_profiles(),
+                    {**spec, **route},
+                    str(text or ''),
+                    '',
+                )
+                min_rounds, max_rounds = self._round_policy()
+                state = self._new_state(
+                    text=text,
+                    attachments=attachments,
+                    model_uuid=str(model_uuid or ''),
+                    skill=str(skill or ''),
+                    profile_id=str(profile.get('id') or ''),
+                    min_rounds=min_rounds,
+                    max_rounds=max_rounds,
+                )
+                state['profile_name'] = str(profile.get('name') or profile.get('id') or '')
+                state['profile'] = profile
+            state['answer_rounds'] = _as_int(state.get('answer_rounds'), 0)
+            if model_uuid:
+                state['model_uuid'] = str(model_uuid)
+            if skill:
+                state['skill'] = str(skill)
+            await self._append(conversation_uuid, 'user', str(text or ''), attachments=attachments)
+            yield {'type': 'progress', 'text': '需求访谈官正在整理本轮问题…'}
+            t0 = time.monotonic()
+            await self._persist(conversation_uuid, state)
+            visible, next_state = await self._interview_turn(
+                current, state, str(text or ''), attachments or [], materials or []
+            )
+            state = next_state
+            state.setdefault('timings', {})['interview_turn_ms'] = int((time.monotonic() - t0) * 1000)
+
+            ready = _as_bool(state.get('ready'))
+            answer_rounds = _as_int(state.get('answer_rounds'), 0)
+            min_rounds = _as_int(state.get('min_rounds'), DEFAULT_MIN_ROUNDS)
+            max_rounds = _as_int(state.get('max_rounds'), DEFAULT_MAX_ROUNDS)
+            # 用户回答不足最少轮数时，只要没有必须问的决策，就用一次“确认理解”
+            # 收尾；这是后端兜底，不依赖模型每次都严格守轮数。
+            if ready and answer_rounds < min_rounds:
+                ready = False
+                forced = '在整理方案前，再确认一下：以上需求理解是否准确？回“是”按此整理，或直接说要改的地方。'
+                visible = (visible + '\n\n' if visible else '') + forced
+                state['frontier'] = ['确认以上需求理解和关键假设']
+            if answer_rounds >= max_rounds and not ready:
+                ready = True
+                state['brief'] = _normalize_brief(
+                    {
+                        **(state.get('brief') or {}),
+                        'open_questions': _str_list(state.get('frontier'), 8),
+                    },
+                    state.get('brief') if isinstance(state.get('brief'), dict) else None,
+                )
+                visible = ''
+            state['ready'] = ready
+            state['status'] = 'interviewing'
+            state['dialogue'] = self._append_dialogue(state.get('dialogue'), 'assistant', visible or '')
+            if not ready:
+                state['frontier'] = _str_list(state.get('frontier'), 12)
+                await self._append(conversation_uuid, 'assistant', visible or '请继续回答上面的问题。')
+                await self._persist(conversation_uuid, state)
+                yield {'type': 'result', 'text': visible or '请继续回答上面的问题。', 'prep': self.view(state)}
+                return
+
+            # 需求清空：方案与证据并行；不再询问、不提前写正文。
+            state['status'] = 'planning'
+            await self._persist(conversation_uuid, state)
+            yield {'type': 'progress', 'text': '方案架构师与证据资料官正在并行准备…'}
+            t1 = time.monotonic()
+            try:
+                plan, evidence = await self._plan_and_evidence(current, state, materials or [])
+            except Exception:
+                # 方案/证据失败时保留已问清的需求，下一次可重试；不要让状态卡在 planning。
+                state['status'] = 'interviewing'
+                state['ready'] = False
+                await self._persist(conversation_uuid, state)
+                raise
+            state['plan'] = plan
+            state['evidence'] = evidence
+            state['plan_text'] = _render_plan_text(state.get('brief') or {}, plan, evidence)
+            state['status'] = 'awaiting_confirm'
+            state['timings']['plan_evidence_ms'] = int((time.monotonic() - t1) * 1000)
+            state['frontier'] = []
+            await self._append(conversation_uuid, 'assistant', state['plan_text'])
+            await self._persist(conversation_uuid, state)
+            yield {'type': 'result', 'text': state['plan_text'], 'prep': self.view(state)}
+            return
+
+    @staticmethod
+    def _append_dialogue(rows: Any, role: str, text: str) -> list[dict[str, Any]]:
+        out = [item for item in (rows if isinstance(rows, list) else []) if isinstance(item, dict)]
+        if str(text or '').strip():
+            out.append({'role': role, 'text': _clean_visible(text, 4000)})
+        return out[-8:]
+
+    async def _interview_turn(
+        self,
+        conversation: dict[str, Any],
+        state: dict[str, Any],
+        user_text: str,
+        attachments: list[dict[str, Any]],
+        materials: list[dict[str, Any]],
+    ) -> tuple[str, dict[str, Any]]:
+        skill_block, _reason = await self._skill_context(
+            str(state.get('original_text') or user_text), str(state.get('skill') or ''), include_grilling=True
+        )
+        material_block = await self._material_block(conversation, materials)
+        prompt_extra = '\n\n'.join(part for part in (skill_block, material_block) if part)
+        profile = state.get('profile') if isinstance(state.get('profile'), dict) else {}
+        profile_line = (
+            f'【文种配置】{profile.get("name") or profile.get("id") or ""}；'
+            f'章节：{"、".join(profile.get("sections") or [])}'
+        )
+        rows = _dialogue_lines(state)
+        prompt = '\n\n'.join(
+            [
+                '【本轮写作访谈输入】',
+                f'【原始写作请求】\n{state.get("original_text") or ""}',
+                profile_line,
+                f'【已完成问答轮次】{_as_int(state.get("answer_rounds"), 0)}'
+                f'（最少 {_as_int(state.get("min_rounds"), DEFAULT_MIN_ROUNDS)} 轮，'
+                f'最多 {_as_int(state.get("max_rounds"), DEFAULT_MAX_ROUNDS)} 轮）',
+                '【当前需求单】\n' + json.dumps(state.get('brief') or {}, ensure_ascii=False),
+                '【最近问答】\n' + rows,
+                f'【本轮用户输入】\n{user_text}',
+                '请继续按角色规则访谈；只输出问题或收尾说明，并在末尾附【访谈状态】JSON。',
+            ]
+        )
+        model_uuid = str(state.get('model_uuid') or '')
+        conversation_id = f'prep:{state.get("prep_id")}:{uuid.uuid4().hex}'
+        raw = await self._call_agent(
+            'interview',
+            text=prompt,
+            prompt_extra=prompt_extra,
+            model_uuid=model_uuid,
+            conversation_id=conversation_id,
+        )
+        visible, parsed = parse_state(raw)
+        if parsed is None:
+            # 一次修复调用：只补状态，不重复问用户；避免偶发格式问题卡住访谈。
+            repair = await self._call_agent(
+                'interview',
+                text=prompt,
+                prompt_extra=prompt_extra
+                + '\n\n【格式修复】上一次回复没有给出合法的【访谈状态】JSON。'
+                  '请基于上面已经给出的原始请求、当前需求单和最近问答，只补输出'
+                  '【访谈状态】和合法 JSON；不要重复问题，不要遗漏已确认的决定。',
+                model_uuid=model_uuid,
+                conversation_id=f'prep:{state.get("prep_id")}:{uuid.uuid4().hex}',
+            )
+            repaired_visible, parsed = parse_state(repair)
+            if parsed is None:
+                raise ProductWritingPrepError('访谈官没有返回可读取的访谈状态，请重试')
+            if not visible.strip():
+                visible = repaired_visible
+        # 状态块是隐藏协议；模型偶尔会把“已附上状态块/已发送需求单”写进正文。
+        # 这些是协议元叙述，不是用户问题，去掉以免误导。
+        meta_tokens = ('【访谈状态】', '访谈状态块', '状态块', 'ready=true', '最终需求单已发送', '已发送给用户')
+        visible = '\n'.join(
+            line for line in visible.splitlines() if not any(token in line for token in meta_tokens)
+        ).strip()
+        brief = _normalize_brief(
+            parsed.get('brief'), state.get('brief') if isinstance(state.get('brief'), dict) else None
+        )
+        ready = _as_bool(parsed.get('ready'))
+        frontier = _str_list(parsed.get('frontier'), 12)
+        state = dict(state)
+        state['brief'] = brief
+        state['frontier'] = frontier
+        state['ready'] = ready
+        state['dialogue'] = self._append_dialogue(state.get('dialogue'), 'user', user_text)
+        # 将模型给出的可见文字交给调用方写 transcript。
+        return _clean_visible(visible), state
+
+    async def _plan_and_evidence(
+        self,
+        conversation: dict[str, Any],
+        state: dict[str, Any],
+        materials: list[dict[str, Any]],
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        brief = state.get('brief') if isinstance(state.get('brief'), dict) else {}
+        profile = state.get('profile') if isinstance(state.get('profile'), dict) else {}
+        material_block = await self._material_block(conversation, materials)
+        genre_block, _ = await self._skill_context(
+            str(state.get('original_text') or ''), str(state.get('skill') or ''), include_grilling=False
+        )
+        model_uuid = str(state.get('model_uuid') or '')
+        prep_id = str(state.get('prep_id') or '')
+        plan_context = {
+            'brief': brief,
+            'profile': profile,
+            'user_materials': material_block,
+        }
+        plan_user = '请基于以下输入完成方案：\n' + json.dumps(plan_context, ensure_ascii=False, indent=1)
+        evidence_brief = dict(brief) if isinstance(brief, dict) else {}
+        evidence_brief['evidence_queries'] = _str_list(evidence_brief.get('evidence_queries'), 4)
+        evidence_context = {
+            'brief': evidence_brief,
+            'profile': profile,
+            'user_materials': material_block,
+            'search_budget': 4,
+        }
+        evidence_user = (
+            '请基于以下输入整理证据；最多 4 次检索、只做一轮工具调用，然后立即输出 JSON：\n'
+            + json.dumps(evidence_context, ensure_ascii=False, indent=1)
+        )
+        plan_text, evidence_text = await asyncio.gather(
+            self._call_agent(
+                'plan',
+                text=plan_user,
+                prompt_extra=genre_block,
+                model_uuid=model_uuid,
+                conversation_id=f'prep:{prep_id}:plan:{uuid.uuid4().hex}',
+            ),
+            self._call_agent(
+                'evidence',
+                text=evidence_user,
+                prompt_extra='',
+                model_uuid=model_uuid,
+                conversation_id=f'prep:{prep_id}:evidence:{uuid.uuid4().hex}',
+            ),
+        )
+        plan = _parse_json_object(plan_text)
+        evidence = _parse_json_object(evidence_text)
+        if not isinstance(plan, dict):
+            logger.warning('方案官返回无法解析的 JSON，尾部：%s', plan_text[-600:])
+            raise ProductWritingPrepError('方案官没有返回可解析的方案 JSON，请重试')
+        if not isinstance(evidence, dict):
+            logger.warning('证据官返回无法解析的 JSON，尾部：%s', evidence_text[-600:])
+            raise ProductWritingPrepError('证据官没有返回可解析的证据 JSON，请重试')
+        plan.setdefault('sections', [])
+        evidence.setdefault('items', [])
+        evidence.setdefault('gaps', [])
+        return plan, evidence
+
+    # ------------------------------------------------------------------ confirm / finish
+    async def confirm(self, conversation: dict[str, Any]) -> dict[str, Any]:
+        conversation_uuid = str(conversation.get('uuid') or '')
+        async with self._lock(conversation_uuid):
+            execution = await self.webchat._execution_context()
+            current = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
+            state = self._state_from_conversation(current)
+            if not state or state.get('status') != 'awaiting_confirm':
+                raise ProductWritingPrepError('当前还没有待确认的写作方案')
+            if not isinstance(state.get('brief'), dict) or not isinstance(state.get('plan'), dict):
+                raise ProductWritingPrepError('需求单或方案不完整，不能开始写作')
+            state = dict(state)
+            state['status'] = 'writing'
+            state['confirmed_at'] = _now()
+            await self._persist(conversation_uuid, state)
+            return state
+
+    async def finish(self, conversation_uuid: str, *, status: str, error: str = '') -> None:
+        execution = await self.webchat._execution_context()
+        current = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
+        state = self._state_from_conversation(current)
+        if not state:
+            return
+        state = dict(state)
+        state['status'] = status
+        if error:
+            state['error'] = str(error)[:500]
+        state['finished_at'] = _now()
+        await self._persist(conversation_uuid, state)
+
+    @staticmethod
+    def evidence_materials(state: dict[str, Any]) -> list[dict[str, Any]]:
+        evidence = state.get('evidence') if isinstance(state.get('evidence'), dict) else {}
+        rows = evidence.get('items') if isinstance(evidence.get('items'), list) else []
+        out: list[dict[str, Any]] = []
+        for item in rows:
+            if not isinstance(item, dict):
+                continue
+            quote = str(item.get('quote') or '').strip()
+            if not quote:
+                continue
+            title = str(item.get('claim') or item.get('source') or '证据').strip()[:120]
+            source = str(item.get('source') or '').strip()
+            locator = str(item.get('locator') or '').strip()
+            text = quote
+            if locator:
+                text += f'（{locator}）'
+            out.append(
+                {
+                    'title': title,
+                    'source': source,
+                    'text': text,
+                    'evidence': True,
+                }
+            )
+            if len(out) >= 12:
+                break
+        return out
+
+
+__all__ = [
+    'DEFAULT_MAX_ROUNDS',
+    'DEFAULT_MIN_ROUNDS',
+    'PREP_AGENT_NAMES',
+    'PREP_ALLOWED_TOOLS',
+    'PREP_LABELS',
+    'PREP_PROMPT_FILES',
+    'PREP_ROLE_ORDER',
+    'ProductWritingPrepError',
+    'ProductWritingPrepService',
+    'STATE_KEY',
+    'parse_state',
+]

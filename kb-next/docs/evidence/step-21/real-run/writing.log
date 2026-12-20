@@ -1,0 +1,47 @@
+   0.6s writing_prep {"type": "writing_prep", "ts": 1797783010418, "prep": {"status": "writing", "round": 2, "min_rounds": 2, "max_rounds": 3, "plan_ready": false, "prep_id": "97184d3f3da647cbab3c85396be81dcd"}}
+   0.8s ROLE prepare started 准备规格、profile 与素材 round=None
+   1.2s ROLE prepare completed 准备规格、profile 与素材 round=None
+   1.2s ROLE has_material started 有可用素材？ round=None
+   1.2s ROLE has_material completed 有可用素材？ round=None
+   1.2s ROLE draft started 起草 round=1
+  10.9s ROLE draft completed 起草 round=1
+  10.9s ROLE selfcheck started 强制自检（核查表） round=None
+  23.4s ROLE selfcheck completed 强制自检（核查表） round=None
+  23.4s ROLE gate started 起草门禁 round=None
+  23.4s ROLE gate completed 起草门禁 round=None
+  23.4s ROLE gate started 正文是否不足 200 字？ round=None
+  23.4s ROLE gate completed 正文是否不足 200 字？ round=None
+  23.4s ROLE initial started 初审 round=1
+  41.4s ROLE initial completed 初审 round=1
+  41.4s ROLE gate started 初审门禁 round=None
+  41.4s ROLE gate completed 初审门禁 round=None
+  41.4s ROLE detailed started 详审 round=1
+  52.8s ROLE detailed completed 详审 round=1
+  52.8s ROLE gate started 详审门禁 round=None
+  52.8s ROLE gate completed 详审门禁 round=None
+  52.8s ROLE revise started 修订 round=1
+  71.8s ROLE revise completed 修订 round=1
+  71.8s ROLE gate started 收集第 1 轮修订稿 round=None
+  71.8s ROLE gate completed 收集第 1 轮修订稿 round=None
+  71.8s ROLE selfcheck started 修订后强制自检 round=None
+  83.4s ROLE selfcheck completed 修订后强制自检 round=None
+  83.4s ROLE gate started 修订后起草门禁 round=None
+  83.5s ROLE gate completed 修订后起草门禁 round=None
+  83.5s ROLE final started 终审 round=1
+  96.5s ROLE final completed 终审 round=1
+  96.5s ROLE gate started 终审门禁 round=None
+  96.6s ROLE gate completed 终审门禁 round=None
+  96.6s ROLE gate started 第一轮全部通过？ round=None
+  96.6s ROLE gate completed 第一轮全部通过？ round=None
+  96.6s ROLE deliver started 打包并登记交付物 round=None
+  96.9s ROLE deliver completed 打包并登记交付物 round=None
+  96.9s ROLE reply_pass started 交付成稿 round=None
+  96.9s file {"type": "file", "ts": 1797783106820, "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/b82c17e2a93d4b38bec644ffe5bc960d/华东公司关于举办2026年冬季安全生产培训的通知_定稿.docx", "name": "华东公司关于举办2026年冬季安全生产培训的通知_定稿.docx", "kind": "docx", "artifact_id": "art_1340029cc48a4ca1a9e37fde1e8a35c0"}
+  96.9s file {"type": "file", "ts": 1797783106820, "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/b82c17e2a93d4b38bec644ffe5bc960d/合规差异核查表.xlsx", "name": "合规差异核查表.xlsx", "kind": "xlsx", "artifact_id": "art_6c9127764302472fb7dc424a6c1f0943"}
+  96.9s file {"type": "file", "ts": 1797783106820, "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/b82c17e2a93d4b38bec644ffe5bc960d/待人工确认疑点清单.md", "name": "待人工确认疑点清单.md", "kind": "md", "artifact_id": "art_b3f22bf142b64bce9f1424f62e154043"}
+  96.9s file {"type": "file", "ts": 1797783106820, "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/b82c17e2a93d4b38bec644ffe5bc960d/素材索引清单.md", "name": "素材索引清单.md", "kind": "md", "artifact_id": "art_612abbfbe9224b5193a4f35676edac15"}
+  96.9s file {"type": "file", "ts": 1797783106820, "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/b82c17e2a93d4b38bec644ffe5bc960d/修订历史.md", "name": "修订历史.md", "kind": "md", "artifact_id": "art_d1a5e77da4954fa194a9fa7cc6b4e13d"}
+  96.9s TEXT len=80 tail=《华东公司关于举办2026年冬季安全生产培训的通知》已通过起草、初审、详审、终审门禁并完成交付；附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。
+  96.9s ROLE reply_pass completed 交付成稿 round=None
+  97.1s run_end {"type": "run_end", "ts": 1797783106985, "run_id": "6da80eb8-5e06-474c-b467-28d80e9c76a2", "status": "completed", "reason": "", "steps": 20, "elapsed_ms": 96566}
+TOTAL 97.067218542099 events 48

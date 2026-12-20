@@ -1,0 +1,5 @@
+POST count: 2
+GET sessions: ['s1', 's1', 's2']
+qr box hidden: 
+state: 请用微信扫码确认登录
+AUTO_REFRESH: PASS

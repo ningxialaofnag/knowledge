@@ -1,0 +1,99 @@
+{
+  "meta": {
+    "time": "2026-12-19 17:47:16",
+    "pid": 3992705,
+    "repo": "/vol2/@appdata/trim.knowledgehub/kb-next",
+    "deps_shim": "/tmp/g2-minshim"
+  },
+  "tools": {
+    "kb_search": {
+      "ok": true,
+      "is_error_prefix": false,
+      "detail_name": "kb_search",
+      "content_preview": "检索「网络安全等级保护」，命中 3 条：\n\n[1] 来源：2022山西新能源等保测评项目审批及备案申请表.docx\n    相关度：58%\n    内容：全状况，识别重要信息系统的安全保护能力与国家等级保护要求之间的安全等级差距，为信息系统的建设、整改、检查与监督工作提供依据。\n技术标准：《网络安全等级保护基本要求》、《电力行业信息安全等级保护管理办法》、《电力行业信息系统安全等级保护定级工作指导意见》、《电力监控系统安全防护总体方案》等。测评内容主要包括两个方面：一是单元测评，对安全物理环境、安全通信网络、安全区域边界、安全计算环境、安全管理中心…\n\n[2] 来源：2022山西新能源吕梁分公司等保测评和风险评估项目审批及备案申请表.docx\n    相关度：57%\n    内容：| 网络安全等级保护测评通过检测、评估信息系统安全状况，识别重要信息系统的安全保护能力与国家等级保护要求之间的安全等级差距，为信息系统的建设、整改、检查与监督工作提供依据。\n技术标准：《网络安全等级保护基本要求》、《电力行业信息安全等级保护管理办法》、《电力行业信息系统安全等级保护定级工作指导意见》、《电力监控系统安全防护总体方案》等。测评内容主要包括两个方面：一是单元测评，对安全物理环境、安全通…\n\n[3] 来源：2022山西新能源浑源分公司等保测评和风险评估项目审批及备案申请表.docx\n    相关",
+      "content_len": 848,
+      "elapsed_s": 1.88
+    },
+    "doc_write": {
+      "ok": true,
+      "is_error_prefix": false,
+      "detail_name": "doc_write",
+      "content_preview": "已生成 Word 文档：/tmp/kb-next-step6-tools-4uny807l/outputs/G2 验收测试文档_20261219_174729.docx\n标题：G2 验收测试文档｜章节：1 个｜大小：38 KB\n打开后如提示「更新域」，选「是」即可生成带页码的目录。",
+      "content_len": 141,
+      "elapsed_s": 0.08,
+      "path": "/tmp/kb-next-step6-tools-4uny807l/outputs/G2 验收测试文档_20261219_174729.docx"
+    },
+    "doc_read": {
+      "ok": true,
+      "is_error_prefix": false,
+      "detail_name": "doc_read",
+      "content_preview": "文件：G2 验收测试文档_20261219_174729.docx（.docx，38 KB）\n正文长度：99 字\n----------------------------------------\nG2 验收测试文档\n\n验收专员\n\n2026年12月19日\n\n# 一、测试说明\n\n这是知识中枢第 6 步 G2 验收用的测试文档。\n\n网络安全等级保护要求落实定级、备案、建设整改、等级测评和监督检查。",
+      "content_len": 197,
+      "elapsed_s": 0.03
+    },
+    "doc_check": {
+      "ok": true,
+      "is_error_prefix": false,
+      "detail_name": "doc_check",
+      "content_preview": "质检结果：100 分（阻塞 0 / 严重 0 / 一般 0 / 提示 0）\n篇幅 87 字，6 段，0 章，表格 0 张\n内行度：66 分（落地 25、具体 100、结构 85、语体 100、表证 60）\n  · 100% 的条款没写时限（几日/每月/每季度）\n  · 50% 的条款没写留痕（记录/台账/归档）\n  · 100% 的条款没写责任主体（部门/岗位）\n合规：100 分\n没有发现可判定的问题。",
+      "content_len": 203,
+      "elapsed_s": 0.05
+    },
+    "std_check": {
+      "ok": true,
+      "is_error_prefix": false,
+      "detail_name": "std_check",
+      "content_preview": "{\"total\": 1, \"checked\": 1, \"items\": [{\"code\": \"GB/T 22239-2019\", \"year\": \"2019\", \"state\": \"现行\", \"note\": \"\", \"label\": \"GB/T 22239-2019\", \"current\": \"GB/T 22239-2019\", \"title\": \"信息安全技术  网络安全等级保护基本要求\", \"url\": \"https://std.samr.gov.cn/gb/search/gbDetailed?id=88F4E6DA63434198E05397BE0A0ADE2D\", \"source\": \"国家标准全文公开系统\", \"rows\": 2}], \"problems\": [], \"offline\": false, \"network_failed\": 0, \"unverified\": false, \"all_current\": true, \"note\": \"标准核验：1/1 个标准号均为现行\"}",
+      "content_len": 452,
+      "elapsed_s": 1.6
+    }
+  },
+  "pass": true,
+  "root": {
+    "root": "/tmp/kb-next-step6-tools-4uny807l",
+    "kb_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+    "kb_root_readonly_reused": true,
+    "onnx_model": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+    "embed_model_dir": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+    "env": {
+      "LANGBOT_DATA_ROOT": "/tmp/kb-next-step6-tools-4uny807l/data",
+      "KB_PROFILE": "dev",
+      "KB_ROOT": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+      "KB_DATA_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/data",
+      "KB_SOURCES_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/sources",
+      "KB_OUTPUT_DIR": "/tmp/kb-next-step6-tools-4uny807l/outputs",
+      "KB_AGENT_HOME": "/tmp/kb-next-step6-tools-4uny807l/agent-home",
+      "PLUGIN__ENABLE": "false",
+      "BOX__ENABLED": "false",
+      "API__HOST": "127.0.0.1",
+      "API__PORT": "18899",
+      "SYSTEM__ENABLE_ACCESS_CONTROL": "false",
+      "KB_ONNX_MODEL": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+      "KB_MODEL_PATH": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master"
+    }
+  },
+  "boot_ok": true,
+  "plugin_enabled": false,
+  "outputs": [
+    "/tmp/kb-next-step6-tools-4uny807l/outputs/G2 验收测试文档_20261219_174729.docx"
+  ],
+  "checks": {
+    "boot_ok": true,
+    "plugin_runtime_disabled": true,
+    "kb_search_ok": true,
+    "doc_read_ok": true,
+    "doc_write_ok": true,
+    "doc_check_ok": true,
+    "std_check_ok": true,
+    "doc_read_contains_title": true,
+    "kb_search_has_source": true,
+    "no_8765_8766": true
+  },
+  "socket_connects": [
+    {
+      "kind": "connect",
+      "host": "111.203.12.45",
+      "port": 443
+    }
+  ]
+}

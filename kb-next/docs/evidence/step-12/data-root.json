@@ -1,0 +1,18 @@
+{
+  "base": "/tmp/kb-next-step12-dataroot-qbu4is4r",
+  "data_root": "/tmp/kb-next-step12-dataroot-qbu4is4r/data/product",
+  "pass": true,
+  "sqlite_path": "/tmp/kb-next-step12-dataroot-qbu4is4r/data/product/langbot.db",
+  "checks": {
+    "config_in_data_root": true,
+    "db_in_data_root": true,
+    "db_not_in_old_data": true,
+    "sqlite_path_is_data_root": true,
+    "instance_id_in_data_root": true,
+    "instance_id_not_in_old_data": true,
+    "sensitive_words_in_data_root": true,
+    "sensitive_words_not_in_old_data": true,
+    "logs_in_data_root": true,
+    "logs_not_in_old_data": true
+  }
+}

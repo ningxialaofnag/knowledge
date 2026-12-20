@@ -1,0 +1,1 @@
+./scripts/backup.sh: line 49: .venv: command not found

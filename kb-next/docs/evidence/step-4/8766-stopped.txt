@@ -1,0 +1,21 @@
+=== 2026-12-19 16:07:41 CST 停 8766 前 ===
+active=active
+{"backend":"lancedb","chunks":107122,"model":"bge-small-zh-v1.5","sources":10356,"status":"ok"}
+
+=== 2026-12-19 16:07:41 CST 已停 kb-api ===
+active=inactive
+listeners_8766=0
+port8766_curl_rc=7 code=000 err=curl: (7) Failed to connect to 127.0.0.1 port 8766 after 0 ms: Couldn't connect to server
+pgrep_api_server=3892860 3892885 
+search_http=200
+ask_http=200
+stats_http=200
+search_count 5 mode hybrid bm25_ready True
+search_first_source 2022年信息化项目/项目审核/2022年信息化项目/基层单位/30-河北新能源（河南分公司）没盖章/河北新能源2022年信息化项目立项投资计划/2022河北新能源康保风电场网络安全等级保护测评/2022河北新能源康保风电场网络安全等级保护测评审批及备案申请表.docx
+ask_ok True mode extractive evidence 8
+stats_ready True chunks 107122
+restored_after=8s
+=== 2026-12-19 16:07:49 CST 已恢复 kb-api ===
+active=active
+{"backend":"lancedb","chunks":107122,"model":"bge-small-zh-v1.5","sources":10356,"status":"ok"}
+

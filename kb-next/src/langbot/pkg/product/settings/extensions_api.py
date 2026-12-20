@@ -1,0 +1,225 @@
+"""产品设置 API：扩展中心（第 18 步）。
+
+GET 返回内置/静态目录、已装插件与 Skill、运行时状态；写操作只支持：
+- 安装静态目录条目（Release 或仓库源码，经许可证/兼容性/权限校验）
+- 上传本地 .lbpkg / Skill .zip
+- 插件启停与卸载、Skill 卸载
+- 读取许可证与第三方清单（关于页）
+
+不提供市场 API、市场页面、服务端上传或任意 URL 安装。
+"""
+
+from __future__ import annotations
+
+from quart import Response, jsonify, request
+from werkzeug.exceptions import RequestEntityTooLarge
+
+from ..extensions import ExtensionCenter, ExtensionError
+
+ROUTE_EXTENSION = 'product_extension_settings_routes'
+MAX_UPLOAD_BYTES = 30 * 1024 * 1024
+MULTIPART_OVERHEAD = 64 * 1024
+
+
+def _error(exc: ExtensionError):
+    code = exc.code
+    if code in {'extension_runtime_disabled', 'extension_runtime_unavailable'}:
+        status = 503
+    elif code in {'extension_not_found', 'extension_license_document_missing'}:
+        status = 404
+    else:
+        status = 400
+    return jsonify({'ok': False, 'error': str(exc)[:400], 'code': code}), status
+
+
+def _center(ap) -> ExtensionCenter:
+    center = getattr(ap, 'product_extensions', None)
+    if center is None:
+        center = ExtensionCenter(ap)
+        ap.product_extensions = center
+    return center
+
+
+async def _read_upload(*, kind: str) -> tuple[bytes, str]:
+    if (request.content_length or 0) > MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD:
+        raise ExtensionError('上传文件过大', 'extension_upload_too_large')
+    try:
+        files = await request.files
+    except RequestEntityTooLarge:
+        raise ExtensionError('上传文件过大', 'extension_upload_too_large') from None
+    upload = files.get('file')
+    if upload is None:
+        raise ExtensionError('缺少文件字段 file', 'extension_upload_missing')
+    data = upload.read()
+    if not data:
+        raise ExtensionError('上传文件为空', 'extension_upload_empty')
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise ExtensionError('上传文件过大', 'extension_upload_too_large')
+    filename = str(getattr(upload, 'filename', '') or ('upload.zip' if kind == 'skill' else 'upload.lbpkg'))
+    return data, filename
+
+
+def register_routes(app, ap) -> None:
+    if ROUTE_EXTENSION in app.extensions:
+        return
+    app.extensions[ROUTE_EXTENSION] = True
+
+    @app.get('/api/product/settings/extensions')
+    async def product_extensions_get():
+        try:
+            payload = await _center(ap).snapshot()
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('扩展中心读取失败')
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': f'扩展中心读取失败：{type(exc).__name__}',
+                    'code': 'extension_read_failed',
+                }
+            ), 503
+        return jsonify(payload)
+
+    @app.post('/api/product/settings/extensions/install')
+    async def product_extensions_install():
+        body = await request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return jsonify({'ok': False, 'error': '请求体必须是 JSON 对象', 'code': 'extension_request_invalid'}), 400
+        entry_id = str(body.get('id') or '').strip()
+        if not entry_id:
+            return jsonify({'ok': False, 'error': '缺少扩展 id', 'code': 'extension_request_invalid'}), 400
+        try:
+            row = await _center(ap).install_entry(entry_id)
+            return jsonify({'ok': True, 'plugin': row})
+        except ExtensionError as exc:
+            return _error(exc)
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('扩展安装失败')
+            return jsonify(
+                {'ok': False, 'error': f'扩展安装失败：{type(exc).__name__}', 'code': 'extension_install_failed'}
+            ), 500
+
+    @app.post('/api/product/settings/extensions/upload')
+    async def product_extensions_upload():
+        try:
+            data, filename = await _read_upload(kind='plugin')
+            row = await _center(ap).install_upload(data, filename)
+            return jsonify({'ok': True, 'plugin': row})
+        except ExtensionError as exc:
+            return _error(exc)
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('扩展上传安装失败')
+            return jsonify(
+                {'ok': False, 'error': f'扩展上传安装失败：{type(exc).__name__}', 'code': 'extension_install_failed'}
+            ), 500
+
+    @app.post('/api/product/settings/extensions/plugins/<path:plugin_id>/toggle')
+    async def product_extensions_toggle(plugin_id: str):
+        body = await request.get_json(silent=True)
+        if not isinstance(body, dict) or not isinstance(body.get('enabled'), bool):
+            return jsonify({'ok': False, 'error': 'enabled 必须是布尔值', 'code': 'extension_request_invalid'}), 400
+        try:
+            row = await _center(ap).set_plugin_enabled(plugin_id, body['enabled'])
+            return jsonify({'ok': True, 'plugin': row})
+        except ExtensionError as exc:
+            return _error(exc)
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('扩展启停失败')
+            return jsonify(
+                {'ok': False, 'error': f'扩展启停失败：{type(exc).__name__}', 'code': 'extension_toggle_failed'}
+            ), 500
+
+    @app.post('/api/product/settings/extensions/plugins/<path:plugin_id>/attach')
+    async def product_extensions_attach(plugin_id: str):
+        body = await request.get_json(silent=True)
+        if not isinstance(body, dict) or not isinstance(body.get('enabled'), bool):
+            return jsonify(
+                {'ok': False, 'error': 'enabled 必须是布尔值', 'code': 'extension_request_invalid'}
+            ), 400
+        role = str(body.get('role') or 'chat')
+        if role != 'chat':
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': '插件工具只能挂接对话助手；写作角色仅允许内置只读工具',
+                    'code': 'extension_attach_role_unsupported',
+                }
+            ), 400
+        try:
+            return jsonify({'ok': True, **await _center(ap).attach_to_chat(plugin_id, body['enabled'])})
+        except ExtensionError as exc:
+            return _error(exc)
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('插件挂接失败')
+            return jsonify(
+                {'ok': False, 'error': f'插件挂接失败：{type(exc).__name__}', 'code': 'extension_attach_failed'}
+            ), 500
+
+    @app.delete('/api/product/settings/extensions/plugins/<path:plugin_id>')
+    async def product_extensions_delete(plugin_id: str):
+        try:
+            return jsonify({'ok': True, **await _center(ap).uninstall_plugin(plugin_id)})
+        except ExtensionError as exc:
+            return _error(exc)
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('扩展卸载失败')
+            return jsonify(
+                {'ok': False, 'error': f'扩展卸载失败：{type(exc).__name__}', 'code': 'extension_uninstall_failed'}
+            ), 500
+
+    @app.post('/api/product/settings/extensions/skills/upload')
+    async def product_extensions_skill_upload():
+        try:
+            data, filename = await _read_upload(kind='skill')
+            result = await _center(ap).install_skill_zip(data, filename)
+            return jsonify({'ok': True, **result})
+        except ExtensionError as exc:
+            return _error(exc)
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('Skill 安装失败')
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': f'Skill 安装失败：{type(exc).__name__}',
+                    'code': 'extension_skill_install_failed',
+                }
+            ), 500
+
+    @app.delete('/api/product/settings/extensions/skills/<path:skill_name>')
+    async def product_extensions_skill_delete(skill_name: str):
+        try:
+            return jsonify({'ok': True, **await _center(ap).uninstall_skill(skill_name)})
+        except ExtensionError as exc:
+            return _error(exc)
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('Skill 卸载失败')
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': f'Skill 卸载失败：{type(exc).__name__}',
+                    'code': 'extension_skill_uninstall_failed',
+                }
+            ), 500
+
+    @app.get('/api/product/settings/extensions/licenses')
+    async def product_extensions_licenses():
+        center = _center(ap)
+        return jsonify({'ok': True, 'files': center.license_documents()})
+
+    @app.get('/api/product/settings/extensions/licenses/<path:name>')
+    async def product_extensions_license_text(name: str):
+        try:
+            text = _center(ap).license_text(name)
+        except ExtensionError as exc:
+            return _error(exc)
+        return Response(text, mimetype='text/plain; charset=utf-8')
+
+
+__all__ = ['ROUTE_EXTENSION', 'register_routes']
