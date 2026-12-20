@@ -474,7 +474,7 @@
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| S-413 | 旧仓 0.0.110 单独打包后，系统设置的六个“智能写作”节全部 404；新智能体、混合网关都不在包内。另一端的干净启动结果为 `SETTINGS: FAIL 5`。 | 新智能体在独立的 `kb-next` 仓，旧站设置 iframe 指向只存在于新智能体的 `/agent-settings`；生产靠 NAS 上的网关拼接，旧 FPK/macOS 打包只打旧仓，未做完整交付。 | 停发 0.0.110；保留历史用 `git subtree` 把 `kb-next` 纳入 `rag-stack/kb-next/`；FPK/macOS 安装器纳入新智能体运行时与依赖；启动器统一拉起旧 API/旧站/新智能体/混合网关（8766/8770/8771/8765）；旧 Node 通道停用；构建前后用 `deploy/check_release_integrity.sh` 拒绝缺件出包；门禁补版本一致与 FPK/macOS 启动器检查（`start_gateway` + `kb_gateway.py`）。 | **进行中（发版阻断）**：已快进合入本地 `master`（本交接 tag `handoff-lead-20261221-0330`）；本次修复版本定为 **0.0.111**，0.0.110 停发；源码、启动器、门禁与版本号已统一；2026-12-21 06:46 已完成两套全新 venv 的干净依赖安装和四组件启动验收（7 个入口 200，版本 0.0.111，设置 6 个 iframe 全加载，`/writing` 200，停止后端口释放）；07:13 在隔离栈用受控模型桩走通写前 3 角色与执行 5 角色，产出 5 个文件，下载均 HTTP 200 且 SHA-256 一致，门禁正反例 16/16 通过；剩余 FPK/macOS 重新出包安装、真实模型生稿与用户验收，未推镜像、未打正式包。 |
+| S-413 | 旧仓 0.0.110 单独打包后，系统设置的六个“智能写作”节全部 404；新智能体、混合网关都不在包内。另一端的干净启动结果为 `SETTINGS: FAIL 5`。 | 新智能体在独立的 `kb-next` 仓，旧站设置 iframe 指向只存在于新智能体的 `/agent-settings`；生产靠 NAS 上的网关拼接，旧 FPK/macOS 打包只打旧仓，未做完整交付。 | 停发 0.0.110；保留历史用 `git subtree` 把 `kb-next` 纳入 `rag-stack/kb-next/`；FPK/macOS 安装器纳入新智能体运行时与依赖；启动器统一拉起旧 API/旧站/新智能体/混合网关（8766/8770/8771/8765）；旧 Node 通道停用；构建前后用 `deploy/check_release_integrity.sh` 拒绝缺件出包；门禁补版本一致与 FPK/macOS 启动器检查（`start_gateway` + `kb_gateway.py`）。 | **进行中（发版阻断）**：已快进合入本地 `master`（本交接 tag `handoff-lead-20261221-0330`）；本次修复版本定为 **0.0.111**，0.0.110 停发；源码、启动器、门禁与版本号已统一；2026-12-21 06:46 已完成两套全新 venv 的干净依赖安装和四组件启动验收（7 个入口 200，版本 0.0.111，设置 6 个 iframe 全加载，`/writing` 200，停止后端口释放）；07:13 在隔离栈用受控模型桩走通写前 3 角色与执行 5 角色，产出 5 个文件，下载均 HTTP 200 且 SHA-256 一致；07:30 旧站页面巡检 5 页无报错，门禁正反例 18/18 通过；剩余 FPK/macOS 重新出包安装、真实模型生稿与用户验收，未推镜像、未打正式包。 |
 | S-414 | 新智能体 `KB_PROFILE=prod` 强制输出目录为 `/vol2/1000/输出文件/知识中枢输出文件`，数据根与文件登记默认值也写死 NAS 绝对路径；换机器/隔离数据根启动时 `ValueError`。 | 产品设置与文件服务把生产机路径当成硬编码默认值，安装包无法按自身数据根启动。 | 生产默认根改为发布树父目录；输出目录按环境变量→配置文件→共享盘→`<KB_ROOT>/exports` 与旧站同一套解析；文件服务生产默认根同步推导；保留生产显式环境变量路径。 | **已修（`0684d43`）**：新增可移植输出目录用例；`tests/product/test_dev_core.py`、`test_product_files.py` 共 **29 passed**；隔离数据根下 prod profile 成功启动；2026-12-21 06:46 已在全新 venv 的干净安装与四组件启动中复验。 |
 
 ## 2026-12-21 干净安装受控写作：标题/文件名兜底（S-415，属 S-377，只登记）
@@ -482,3 +482,9 @@
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-415 | 隔离栈受控写作的任务原话带逗号和“发给各生产单位：…”补充要求时，生成的标题把补充从句拼入：`关于举办2026年冬季安全生产培训的通知发给各生产单位：2026年12月22日上`；Word 文件已生成，但 `pack` 报“交付文件不存在”，未登记任何交付物。 | `pack._title_of` 的“要求从句”判定未覆盖“发给…”，标题含全角冒号；`pack._docx` 用 `r'(/[^\s：]+\.docx)'` 从中文摘要中取路径，遇到文件名里的冒号匹配失败，返回整段中文摘要；`_pack_pass` 把摘要当路径调 `_register_file`，交付失败。 | 本轮按用户指令继续暂停第二轮，只登记、不改写作逻辑。第二轮恢复后：打包标题优先取方案/正文正式标题并做文件名安全化；`doc_write` 返回结构化路径或至少支持文件名全角冒号；补标题含冒号/长补充说明的回归用例。 | **未修（属 S-377/S-412 第二轮）**；干净安装验收改用不含补充从句的正式标题成功跑通；失败与成功证据见 `docs/evidence/release-integrity/clean-install/writing-stub/title-filename-bug.md`。 |
+
+## 2026-12-21 干净安装页面巡检：文档库目录缺失（S-416，已修）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-416 | 空数据根干净安装后打开“文档管理”，页面显示“读取失败：目录不存在”；浏览器实测 `GET /api/fs/list?path=` 返回 400，console.error 1 条。 | 旧站 `fileops.ROOT = config.WORKDOCS_DIR = sources/workdocs`；FPK `_ensure_dirs` 只建 `sources` 不建 `sources/workdocs`，FPK/源码 `run.sh` 与 macOS `env.mac.sh` 也未创建；干净安装/隔离数据根下该目录不存在。 | `deploy/fpk/cmd/package` 建 `${PKGVAR}/sources/workdocs`；`deploy/fpk/payload/run.sh`、`deploy/install.sh`、`mac/env.mac.sh` 启动前建 `workdocs`；完整性门禁新增 `workdocs` 检查，正反例 18/18；重跑旧站页面巡检。 | **已修（代码快照 `4584210`）**：重启后 `sources/workdocs` 自动创建，`/api/fs/list?path=` 返回 200；`verify_pages.py` 检查首页与 5 个页面，console/pageerror/HTTP>=400 均为 0；`pages.json`、`verify-pages.log` 见 `docs/evidence/release-integrity/clean-install/`。macOS 脚本只做源码/门禁检查，未在 Mac 实机执行。 |

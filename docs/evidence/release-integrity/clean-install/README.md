@@ -1,6 +1,6 @@
 # 干净依赖安装、四组件启动与受控写作验收（2026-12-21 06:46，07:13 补充）
 
-结论：从发布树 `af0ec2c` 导出干净源码，在隔离目录从零创建旧站 Python 3.11 环境与新智能体 Python 3.12 环境，两套依赖均安装成功；用这两套干净环境启动旧 API、旧站、新智能体、混合网关，**7 个入口全部 200，版本统一为 0.0.111，旧站系统设置内嵌的智能写作六节全部加载，无 console error、无 4xx/5xx，停止后四个临时端口释放**。随后在同一隔离栈上以本地受控模型桩跑通写前 3 角色、执行 5 角色、5 个产物下载与 SHA-256 校验（**28/28 检查通过**；不是真实模型质量验收）。未触碰生产进程、生产端口与生产数据。
+结论：从发布树 `af0ec2c` 导出干净源码，在隔离目录从零创建旧站 Python 3.11 环境与新智能体 Python 3.12 环境，两套依赖均安装成功；用这两套干净环境启动旧 API、旧站、新智能体、混合网关，**7 个入口全部 200，版本统一为 0.0.111，旧站系统设置内嵌的智能写作六节全部加载，无 console error、无 4xx/5xx，停止后四个临时端口释放**。随后在同一隔离栈上以本地受控模型桩跑通写前 3 角色、执行 5 角色、5 个产物下载与 SHA-256 校验（**28/28 检查通过**；不是真实模型质量验收）；旧站首页与知识概览、文档管理、Wiki、知识图谱、对话记录 5 个页面巡检无 console/pageerror/HTTP>=400。未触碰生产进程、生产端口与生产数据。
 
 ## 环境
 
@@ -22,6 +22,7 @@
 - **设置六节**：浏览器打开旧站系统设置，6 个 `agent-settings-frame` 的真实 iframe 地址全部指向 `/agent-settings?embed=1&only=agent#<节>`，六节内容均加载；采集到的页面 console error、pageerror、HTTP >=400 均为 **0**。六节为模型、对话助手、渠道、流程与角色、插件与 Skill、权限与出站。
 - **`/writing`**：页面 200，标题「知识中枢 · 智能写作」，无 console error。空数据根下页面显示「模型未配置」；07:13 后用本机受控模型桩补跑完整写作，见下节。真实模型仍未接入干净数据根。
 - **启停**：`status` 四组件全部正常；`stop` 依次停止网关、新智能体、旧站、旧 API，`ss` 显示 19765/19766/19770/19771 全部关闭。
+- **旧站页面巡检**：从 `/`（默认智能写作）依次切换知识概览、文档管理、Wiki 知识、知识图谱、对话记录 5 个页面，标题/空态正常，console/pageerror/HTTP>=400 均为 0。首轮巡检曾发现文档管理页 `/api/fs/list?path=` 400（`sources/workdocs` 未创建，S-416）；修复后重启复测通过。
 
 完整输出见：
 
@@ -31,7 +32,8 @@
 - `runtime-stop.log`：四进程停止；
 - `run-isolated.sh`、`verify_ui.py`：实际使用的隔离启动与浏览器验收脚本（通过 `KB_REPO`、`KB_CLEAN_TMP`、`KB_CLEAN_BASE` 参数化）；
 - `stub_model_server.py`、`verify_writing_stub.py`：受控模型桩与完整写作/下载验收脚本；
-- `writing-stub/result.json`：28 项检查结果；同目录保留 `requests.jsonl`（模型桩请求记录）、`verify.log`、5 个下载的产物和 `title-filename-bug.md`。
+- `writing-stub/result.json`：28 项检查结果；同目录保留 `requests.jsonl`（模型桩请求记录）、`verify.log`、5 个下载的产物和 `title-filename-bug.md`；
+- `verify_pages.py`、`pages.json`、`verify-pages.log`：旧站首页与 5 个页面巡检结果。
 
 ## 受控模型桩写作与产物下载（2026-12-21 07:13）
 
@@ -69,6 +71,8 @@ KB_REPO="$KB_REPO" KB_CLEAN_TMP=/tmp/kb-release-clean \
   "$KB_REPO/docs/evidence/release-integrity/clean-install/run-isolated.sh"
 KB_CLEAN_BASE=http://127.0.0.1:19765 \
   "$KB_REPO/venv/bin/python" "$KB_REPO/docs/evidence/release-integrity/clean-install/verify_ui.py"
+KB_CLEAN_BASE=http://127.0.0.1:19765 KB_PAGES_OUT=/tmp/kb-release-clean/pages.json \
+  "$KB_REPO/venv/bin/python" "$KB_REPO/docs/evidence/release-integrity/clean-install/verify_pages.py"
 env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy \
   /usr/bin/python3 "$KB_REPO/docs/evidence/release-integrity/clean-install/verify_writing_stub.py"
 TRIM_APPDEST=/tmp/kb-release-clean/active TRIM_PKGVAR=/tmp/kb-release-clean/var \

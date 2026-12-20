@@ -30,7 +30,7 @@
 - 方向：新智能体设置/文件服务定向测试：`29 passed`（`tests/product/test_dev_core.py`、`tests/product/test_product_files.py`，在合并后源码上用现有 3.12 运行环境、隔离数据根执行）。
 - 版本统一：`kb_ver.sh --check` 一致；根仓 `config.py`、新智能体 `pyproject.toml`/`version.py`/`kb_core/__init__.py`/`uv.lock` 全为 **0.0.111**；版本相关测试 `35 passed`；干净安装后的发行版元数据实测为 `knowledgehub==0.0.111`（`clean-install/environment.log`）。日志：`version-unification.log`。
 - 完整性门禁：`bash deploy/check_release_integrity.sh "$PWD" source` → `OK`。
-- 完整性门禁加固（2026-12-21 07:10）：门禁新增旧站 `config.py`、新智能体 `pyproject.toml`/`PRODUCT_VERSION`/`uv.lock` 的版本一致检查（载荷有 `VERSION` 时一并检查）；FPK 与 macOS 启动器改为检查 `start_gateway` + `kb_gateway.py`（实际 launcher 用 `$AGENT_ROOT/gateway/kb_gateway.py`，旧的写死字面路径会把实际 `mac/kbctl` 误报为缺网关）；`source` 模式同时检查两个启动器。正反例脚本 `deploy/tests/test_release_integrity.sh`：**16 passed, 0 failed**（缺智能体、缺路由、缺网关、缺启动项、启动器缺网关、版本不一致、缺版本文件均拒绝出包）；实际源码 `source` 与 `mac` 模式均 `OK`。
+- 完整性门禁加固（2026-12-21 07:10）：门禁新增旧站 `config.py`、新智能体 `pyproject.toml`/`PRODUCT_VERSION`/`uv.lock` 的版本一致检查（载荷有 `VERSION` 时一并检查）；FPK 与 macOS 启动器改为检查 `start_gateway` + `kb_gateway.py`（实际 launcher 用 `$AGENT_ROOT/gateway/kb_gateway.py`，旧的写死字面路径会把实际 `mac/kbctl` 误报为缺网关）；`source` 模式同时检查两个启动器；新增 `workdocs` 文档库目录准备检查。正反例脚本 `deploy/tests/test_release_integrity.sh`：**18 passed, 0 failed**（缺智能体、缺路由、缺网关、缺启动项、启动器缺网关、缺 workdocs、版本不一致、缺版本文件均拒绝出包）；实际源码 `source` 与 `mac` 模式均 `OK`。
 - 完整启动器验收（`fpk-launcher-isolated.log`）：用 `git archive HEAD` 生成完整代码树，临时数据根
   `/tmp/kb-runsh-check2.*`，临时端口 18765/18770/18766/18771，不触碰生产 8765/8766/8770：
   - `start` 0；旧 API、旧站、新智能体、混合网关全部就绪；
@@ -54,6 +54,7 @@
   - 5 个产物逐个经 `/api/chat/file?artifact_id=...` 下载，HTTP 200、大小与 SHA-256 全部匹配；DOCX/XLSX ZIP 结构有效；
   - `clean-install/writing-stub/result.json` 记录 **28/28** 检查通过；case `4adc54cd2d3b4fb09ebbfc6819fd89c0`；
   - 这是受控桩，不是真实模型质量验收；首轮暴露的标题/文件名兜底问题已登记为 S-415，第二轮暂停期间不修。证据：`clean-install/writing-stub/`。
+- **旧站页面巡检（2026-12-21 07:30，已过）**：浏览器从 `/` 依次检查知识概览、文档管理、Wiki 知识、知识图谱、对话记录，5 个页面均显示对应标题与空态，console/pageerror/HTTP>=400 均为 0；`verify_pages.py` 输出 `ok=true`。首轮巡检发现文档管理页 `/api/fs/list?path=` 返回 400（S-416：`sources/workdocs` 未创建），已在 FPK 安装脚本、FPK/源码 `run.sh`、`deploy/install.sh`、`mac/env.mac.sh` 补建并复测通过；macOS 路径仅源码/门禁检查，未在 Mac 实机执行。证据：`clean-install/pages.json`、`verify-pages.log`、`verify_pages.py`。
 
 ## 尚未完成（不能写成发版通过）
 
