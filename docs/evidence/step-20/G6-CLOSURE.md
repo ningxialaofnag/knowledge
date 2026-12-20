@@ -8,7 +8,7 @@
 
 | ID | 处理 | 证据 |
 |---|---|---|
-| R1 S-387 本地 Whisper | **成立，已清理**：删除 voice.py/test_voice.py、workflow 语音分支、build_app 初始化、faster-whisper/pilk/传递依赖（av、ctranslate2）；线上与模板移除 `KB_ASR_*`；生产重启后 active | `27bb599`；`g6-cleanup-health.txt`；源码/依赖 grep 无残留 |
+| R1 S-387 本地 Whisper | **成立，已清理**：删除 voice.py/test_voice.py、workflow 语音分支、build_app 初始化、faster-whisper/pilk/传递依赖（av、ctranslate2）；线上与模板移除 `KB_ASR_*`；生产重启后 active。本地模型目录 `models/asr/faster-whisper-small`（464M）未被任何进程/配置引用；删除被文件安全策略拦截，保留待用户决定 | `27bb599`；`g6-cleanup-health.txt`；源码/依赖/配置 grep 无残留 |
 | R2 S-386 越界 | **分类误判，已纠偏**：S-386 是手册 §11.4/§11.5 第 15 步计划内必需要项，保留；M11 主链核对通过（ArtifactService run artifact；im_inbox 仅旧 doc_read 兼容副本） | `REVIEW-CORRECTION.md`；`M11-S386.md`；原 `review-g6.md` 保留不改 |
 | F1 语音失败提示 | 随 S-387 清理失效，不实现 | 无语音转写需求 |
 | F2 模板漂移 | 已同步，`diff=0`；模板保留 `KB_AGENT_IM_INBOX`，线上无 `KB_ASR_*` | `27bb599`；`systemd-sync-g6.txt` |

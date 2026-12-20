@@ -99,7 +99,7 @@
 - 验证：`/healthz` 200、`/api/version` 1.0.0-rc.1 prod、`/api/search` hybrid、`/api/ask` mode=llm、`/api/knowledge/overview` docs=5818/chunks=107716、gateway unix socket `/writing` 200、appcenter running、UI Playwright 无错误、`product_conversations=247`/`transcript=1577`。
 - 切换中处理：旧 kevin crontab 的 managed block 仍在 15:36 拉起旧 api/Node 桥，已清掉并杀进程；新 `/healthz` 是 `code:0` 口径，新 guard 已改判；旧 doctor 已替换为新 `scripts/doctor.py`（保留旧 worker 检查）。
 - 未完成：另一台电脑入口实测、G6 稳定观察与用户最终确认；**不写成 G6 通过**。真实微信已扫码登录（15:45），文字/图片通过；S-386 文件正文（计划内）保留待复验；S-387 本地 Whisper（计划外）已于 `27bb599` 清理。正式回退演练已完成（15:42:51–15:43:23，23 秒往返，worker 心跳连续）。
-- **G6 纠偏执行（16:36 起）**：开工卡已写入 `docs/evidence/step-20/OPENING-CARD.md`；S-387 代码/依赖/`KB_ASR_*` 清理并生产重启后 active；`deploy/systemd/kb-next.service` 与线上 unit diff=0；F3 设置页 Provider Key 字段已对齐、F6 Office 损坏文件统一报 `ArtifactError`；F4/F5/F7 文档与 runbook 已收尾，F1 随语音清理失效。`./scripts/check.sh` = **746 passed + 54 passed**，EXIT=0；UI 巡检 100 项 **`FAIL: 0`**，真实浏览器 Provider 显示“Key 已设置”（`ui-provider-key-check.json`）。G6 独立复核、用户 Word 复验、另机飞牛入口与最终确认仍待做；R2 分类纠偏见 `REVIEW-CORRECTION.md`。
+- **G6 纠偏执行（16:36 起）**：开工卡已写入 `docs/evidence/step-20/OPENING-CARD.md`；S-387 代码/依赖/`KB_ASR_*` 清理并生产重启后 active；`deploy/systemd/kb-next.service` 与线上 unit diff=0；F3 设置页 Provider Key 字段已对齐、F6 Office 损坏文件统一报 `ArtifactError`；F4/F5/F7 文档与 runbook 已收尾，F1 随语音清理失效。`./scripts/check.sh` = **746 passed + 54 passed**，EXIT=0；UI 巡检 100 项 **`FAIL: 0`**，真实浏览器 Provider 显示“Key 已设置”（`ui-provider-key-check.json`）。**本地语音模型目录 464M 仍在 `models/asr/faster-whisper-small`，未接入任何进程/配置（删除需用户授权）**。G6 独立复核、用户 Word 复验、另机飞牛入口与最终确认仍待做；R2 分类纠偏见 `REVIEW-CORRECTION.md`。
 
 ## 下一步
 
