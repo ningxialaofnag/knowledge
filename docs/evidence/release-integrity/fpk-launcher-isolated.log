@@ -1,0 +1,27 @@
+TMP=/tmp/kb-runsh-check2.jYJ3Pp
+[run] 旧 API 就绪 :18766
+[run] 旧知识中枢就绪 :18770
+[run] 新智能体就绪 :18771
+[run] 混合网关就绪 :18765（socket:/tmp/kb-runsh-check2.jYJ3Pp/active/kb/run/kb.sock）
+START_RC=0
+200 /
+200 /api/about
+200 /api/conversations?limit=1
+200 /api/stats
+200 /writing
+200 /agent-settings?embed=1&only=agent
+200 /api/chat/models
+[run] 旧知识中枢 :18770 正常
+[run] 旧 API :18766 正常
+[run] 新智能体 :18771 正常
+[run] 混合网关 :18765 正常
+STATUS_RC=0
+[run] 停止 混合网关 pid=2998189
+[run] 停止 新智能体 pid=2996579
+[run] 停止 旧知识中枢 pid=2996548
+[run] 停止 旧 API pid=2995271
+CLOSED 18765
+CLOSED 18770
+CLOSED 18766
+CLOSED 18771
+KEEP=/tmp/kb-runsh-check2.jYJ3Pp
