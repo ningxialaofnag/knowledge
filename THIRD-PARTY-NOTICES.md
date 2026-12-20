@@ -27,3 +27,15 @@
 - 新增第三方 Skill/插件必须逐项登记 SPDX 许可；没有明确开源许可或授权的包不得安装。
 - 产品不使用 LangBot 商标/Logo/市场名；保留 LangBot 署名与许可文本。
 
+## 扩展中心的开源扩展登记
+
+静态目录 `builtin/extensions.json` 中的非内置条目必须写明来源、版本、SPDX 许可证、兼容范围、权限与组件类别；加载时逐项校验，未通过的不显示为可安装。
+
+| 扩展 | 来源 | 版本 | 许可 | 说明 |
+|---|---|---|---|---|
+| GoogleSearch | https://github.com/langbot-app/langbot-plugins/releases/tag/0.0.1.alpha.1 | 0.1.2 | Apache-2.0 | 仅作为开源 GitHub Release 示例条目；许可证来自上游仓库，插件包不做改写 |
+| HelloPlugin | https://github.com/langbot-app/langbot-plugins（`misc/HelloPlugin`） | 0.1.4 | Apache-2.0 | 仅作为开源仓库示例条目；许可证来自上游仓库 |
+
+- 用户通过扩展中心安装的任何插件/Skill 保留其原有版权、许可证与 NOTICE；本地包缺少许可证时拒绝安装。
+- 本产品不建设市场后台，不提供市场 API 或服务端上传；不在目录中收录市场、RAG、MCP 或页面机器人扩展。
+- 扩展安装/启停/挂接/卸载记录在本地 `data/logs/settings-audit.jsonl`，只记动作、对象与字段名，不记字段值或密钥。

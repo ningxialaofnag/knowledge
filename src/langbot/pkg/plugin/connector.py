@@ -3269,6 +3269,56 @@ class PluginRuntimeConnector(ManagedRuntimeConnector):
             self._invalidate_workspace_caches(execution.workspace_uuid)
         await self._refresh_runner_registry()
 
+    async def set_plugin_enabled(self, plugin_author: str, plugin_name: str, enabled: bool) -> dict[str, Any]:
+        """产品扩展中心使用的启停入口：更新安装状态并应用到 Runtime。"""
+
+        runtime_handler = self._runtime_handler()
+        execution_context, setting = await self._setting_for_plugin(plugin_author, plugin_name)
+        if getattr(setting, 'tombstoned_at', None):
+            raise ValueError('Plugin is tombstoned and cannot be enabled or disabled')
+        next_revision = setting.runtime_revision + 1
+        statement = (
+            sqlalchemy.update(persistence_plugin.PluginSetting)
+            .where(persistence_plugin.PluginSetting.workspace_uuid == execution_context.workspace_uuid)
+            .where(persistence_plugin.PluginSetting.plugin_author == plugin_author)
+            .where(persistence_plugin.PluginSetting.plugin_name == plugin_name)
+            .where(persistence_plugin.PluginSetting.runtime_revision == setting.runtime_revision)
+            .values(enabled=bool(enabled), runtime_revision=next_revision)
+        )
+        tenant_uow = getattr(self.ap.persistence_mgr, 'tenant_uow', None)
+        if callable(tenant_uow):
+            async with tenant_uow(execution_context.workspace_uuid) as uow:
+                result = await uow.execute(statement)
+        else:
+            result = await self.ap.persistence_mgr.execute_async(statement)
+        if result.rowcount != 1:
+            raise RuntimeError('Plugin configuration changed concurrently')
+        self._invalidate_workspace_caches(execution_context.workspace_uuid)
+        binding = InstallationBinding(
+            instance_uuid=execution_context.instance_uuid,
+            workspace_uuid=execution_context.workspace_uuid,
+            placement_generation=execution_context.placement_generation,
+            installation_uuid=setting.installation_uuid,
+            runtime_revision=next_revision,
+            artifact_digest=setting.artifact_digest,
+        )
+        runtime_handler.register_installation_binding(
+            binding,
+            plugin_author=plugin_author,
+            plugin_name=plugin_name,
+        )
+        desired = PluginInstallationDesiredState(
+            binding=binding,
+            enabled=bool(enabled),
+            execution_mode=self._execution_mode_from_setting(setting),
+        )
+        async with self._state_lock:
+            await self._apply_desired_state(desired)
+            self._known_desired_states[binding.installation_uuid] = desired
+            self._invalidate_workspace_caches(execution_context.workspace_uuid)
+        await self._refresh_runner_registry()
+        return {'enabled': bool(enabled)}
+
     async def set_plugin_config(self, plugin_author: str, plugin_name: str, config: dict[str, Any]) -> dict[str, Any]:
         runtime_handler = self._runtime_handler()
         execution_context, setting = await self._setting_for_plugin(plugin_author, plugin_name)

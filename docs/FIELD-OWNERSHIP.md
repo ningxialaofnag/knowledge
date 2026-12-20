@@ -1,6 +1,6 @@
 # 知识中枢 · 字段归属与配置适配器（12B 交付）
 
-更新时间：**2026-12-19**；字段归属版本：**1.0.0**（第 13 步接上模型写服务，矩阵语义不变）（机器合同：
+更新时间：**2026-12-20**；字段归属版本：**1.0.0**（第 18 步接上扩展中心写服务，矩阵语义不变）（机器合同：
 `src/langbot/pkg/product/settings/schema.py`；API：`GET /api/product/settings/schema`）。
 
 本文是手册 4.3/4.9 与 12B 的落地说明。**字段级单一主**：同一个值只有一个所有者、
@@ -17,10 +17,10 @@ policy 写入口**；模型/对话助手/渠道/流程与角色/插件与 Skill 
 | 顺序 | 节 id | 标题 | 所有者 | 本步状态 |
 |---:|---|---|---|---|
 | 1 | `models` | 模型 | LangBot `model_providers` / `llm_models` / workspace 默认 | 第 13 步后端写服务已交付；页面第 17A 步 |
-| 2 | `chat` | 对话助手 | LangBot `agents`（chat） | 合同已定；写服务第 17 步 |
-| 3 | `channels` | 渠道 | LangBot bot/渠道表 | 合同已定；写服务第 15/17 步 |
-| 4 | `workflow` | 流程与角色 | LangBot `agents`（写作角色）/ Workflow 种子 / `product_settings` 高级项 | 合同已定；高级项本步已可写 |
-| 5 | `extensions` | 插件与 Skill | LangBot 插件/Skill 表 | 合同已定；写服务第 18 步 |
+| 2 | `chat` | 对话助手 | LangBot `agents`（chat） | 第 17 步已交付读写/测试；工具列表含可用插件 Tool |
+| 3 | `channels` | 渠道 | LangBot bot/渠道表 | 第 15/17 步已交付 |
+| 4 | `workflow` | 流程与角色 | LangBot `agents`（写作角色）/ Workflow 种子 / `product_settings` 高级项 | 第 17 步已交付固定五角色与高级项 |
+| 5 | `extensions` | 插件与 Skill | LangBot 插件/Skill 表 | 第 18 步已交付扩展中心（静态目录/Release/仓库/本地 .lbpkg、启停、卸载、挂接对话助手） |
 | 6 | `policy` | 权限与出站 | `product_settings` | **本步已交付** |
 
 ## 2. 字段归属矩阵（16 行）

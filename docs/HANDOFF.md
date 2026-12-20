@@ -1,6 +1,6 @@
 # 知识中枢 · kb-next 交接单
 
-更新时间：**2026-12-20 12:35**（产品版本 0.1.0-dev.1；第 17A/17B 设置六节独立复核 **pass** 并收尾；下一步第 18 步扩展中心）
+更新时间：**2026-12-20 13:35**（产品版本 0.1.0-dev.1；第 18 步扩展中心施工完成，待独立复核；下一步第 19 步全量回归）
 
 ## 当前状态
 
@@ -10,7 +10,8 @@
 - **用户壳包**：新增 `src/langbot/pkg/product/web_user/`（shell/knowledge/graph/materials 路由 + prefix/template 工具）。模板与静态资源在 `src/langbot/templates_user/`、`src/langbot/static_user/`；星图复用旧 `universe` 深色页，写作页复用旧 `agent.html` 并移除技能导入入口。
 - **产品入口（手册 3.3）**：`main.py` 先装配 `KB_*`/`LANGBOT_DATA_ROOT`/`API__HOST/PORT`，再调用 `langbot.__main__.main()`；完整 boot 在 `BuildAppStage` 注册同一套用户壳。开发启动门禁只检查核心运行时依赖（可选渠道依赖不拖垮主站）。
 - **知识能力**：`KnowledgeService` 新增 `overview()`/`inventory()`/`kpages()`/`graph()`，用户壳检索/问答/文档/知识页/主题/图谱统计走同一线程池；不启 8766、不调用 MCP、无 HTTP 自调用。
-- **第 17 步设置六节（已复核 pass）**：系统设置新增“智能体”六节——模型、对话助手、渠道、流程与角色、插件与 Skill、权限与出站；模型/渠道复用第 13/15 步产品 API，对话助手新增固定 chat Agent 读写/测试，流程角色复用固定五步骨架，权限复用 policy；设置写操作加 local-service 审计；扩展安装/启停/角色挂接留第 18 步，不假称可安装。
+- **第 17 步设置六节（已复核 pass）**：系统设置新增“智能体”六节——模型、对话助手、渠道、流程与角色、插件与 Skill、权限与出站；模型/渠道复用第 13/15 步产品 API，对话助手新增固定 chat Agent 读写/测试，流程角色复用固定五步骨架，权限复用 policy；设置写操作加 local-service 审计。
+- **第 18 步扩展中心（施工完成，待独立复核）**：`builtin/extensions.json` 静态目录（5 个内置 + GoogleSearch GitHub Release / HelloPlugin GitHub 仓库示例）；支持本地 `.lbpkg`、GitHub/Gitee Release/仓库、Skill `.zip`；安装前拒绝缺许可/不兼容/`mcp`/`knowledge.*` 权限与 Page/Parser/KnowledgeEngine 组件；启停/卸载/挂接对话助手；关于页可读许可证与第三方清单。开发/生产默认启用 Plugin Runtime，Box 开发仍默认关闭。
 - **复核修复（已复验）**：独立复核 `needs_revision` 的 B1/B2/H1/H2 与 M1–M7、L1–L5 已修：写作页消费 `text`/`role_progress`；前缀只留服务端改写；写作分支读会话资料；移除聊天页技能选择/导入；`/api/config` 读也白名单；docx 无 mammoth 降级；上传上限 30MB；完整 boot 补 product/status/about/404/安全头/关 CORS；未知 `?page=` 显式暂缓页；设置补“采集与同步”说明。证据 `docs/evidence/step-16-rework/`，台账 S-322–S-337。
 - **设置知识节**：`product/knowledge_settings.py` 读写 `data/config/system.json` 里的知识侧白名单字段；拒绝 `ai.model`、模型密钥等智能体字段；模型/渠道/流程/扩展六节留到第 17/18 步。
 - **路由地图**：`docs/ROUTE-MAP.md` 覆盖旧站 197 个路径+方法行，逐条写明保留/替换/删除/迁入设置/暂缓；`docs/legacy-routes.json` 是机器清单，`scripts/map_routes.py` 可重建。**71 条暂缓**（文件管理第三步、目录同步、外部采集、旧对话同步、运行环境、旧知识管理页等），不是隐藏 404。
@@ -34,7 +35,17 @@
 - UI：`matrix.py` 与 `audit.py` 覆盖 320/390/768/1024/1440 × 20 页（含六个智能体节），**各 100 项 `FAIL: 0`**（`docs/evidence/step-17b/`）。
 - 浏览器交互：dev 根临时创建 Provider/模型后能保存/清理；保存/还原对话助手提示词；5 个写作角色可读写；12 个已装 Skill 可见；权限与出站保存成功；console error 0。
 - 独立复核 **pass**（`docs/evidence/step-17b/review.md`：blocker 0 / high 0 / medium 2 / low 5）；7 项收尾已修（M1 补 8 项单测进 check.sh、M2 扩展 schema 改只读、L1–L5），台账 S-344–S-350。收尾复验：smoke 28/28、check **723+54** EXIT=0、UI 各 100 项 FAIL:0、`/runs` 200、未知字段 PUT 400、hashchange 通过。
-- 仍未做：第 18 步扩展中心真实安装/启停/角色挂接；真实微信扫码与生产切换仍归第 20 步。
+- 第 18 步扩展中心已在下节交付；真实微信扫码与生产切换仍归第 20 步。
+
+## 第 18 步验证（扩展中心，施工完成，待独立复核）
+
+- `tools/smoke_step18.py`：真实 boot + Plugin Runtime + Quart test client，**47/47 checks pass**（`docs/evidence/step-18/smoke.json`）：默认目录 7 项、本地 `.lbpkg` 安装/停用/启用/挂接/取消/重挂/卸载/卸载后清理对话助手工具、Skill zip 安装/缺许可拒绝/内置不可卸载/卸载、GitHub/Gitee Release fixture 安装、4 类坏包被拒、许可清单与路径拒绝、无市场/旧后台路由。
+- `tools/smoke_settings.py`：第 17 步设置冒烟 **28/28** 仍通过。
+- `./scripts/check.sh` EXIT=0：**730 passed + 54 passed**（`docs/evidence/step-18/check.log`；新增第 18 步单测 7 项）。
+- UI：20 页 × 5 档 = **100 项 `FAIL:0`**，matrix 同 100 项 FAIL:0（`docs/evidence/step-18/`）。
+- 浏览器交互：静态目录 7 项、上传 `.lbpkg`、工具显示 `ui_ping`、挂接对话助手后 chat-agent `tools` 含 `ui_ping`、取消挂接、卸载、关于页许可证按钮与全文；`page_errors=[]`、`console_errors=[]`（`ui-interactions.json`）。
+- 生产保护：`GET http://127.0.0.1:8765/api/about` 200；`rag-stack` 未改业务代码/数据/服务；未打 fpk、未推镜像。
+- 缺陷台账 S-351–S-359（local 部署模式、兼容版本、启停入口、插件工具挂接、启用等待、Skill zip 导入、卸载清理、第 17 步契约更新、stdio 非 JSON 观察项）。
 
 ## 本步交付
 
@@ -49,7 +60,9 @@
 | 写作页 | `/writing`（旧 `/agent` 302）；旧 `agent.html` 去掉技能导入；资料区兼容 `/api/agent/materials*` |
 | 路由地图 | `docs/ROUTE-MAP.md`（197 行）、`docs/legacy-routes.json`、`scripts/map_routes.py` |
 | 测试/巡检 | `tests/product/test_step16_user_shell.py`、`tools/smoke_step16.py`、`tools/ui/{matrix,audit}.py`、`docs/evidence/step-16/` |
-| 缺陷台账 | S-313–S-350（第 16 步复核、第 17A/17B 设置六节与复核收尾） |
+| 扩展中心 | `builtin/extensions.json`、`product/extensions.py`、`product/settings/extensions_api.py`、`templates_user/main.html`/`settings-agent.js`、`docs/evidence/step-18/` |
+| 测试/巡检（第 18 步） | `tools/smoke_step18.py`、`tests/product/test_step18_extensions.py`、UI audit/matrix、浏览器交互 |
+| 缺陷台账 | S-313–S-359（第 16/17 步复核、第 18 步扩展中心） |
 
 ## 已知 / 偏差（不藏）
 
@@ -59,10 +72,10 @@
 - **第 17 步**：智能体六节（模型/对话助手/渠道/流程与角色/插件与 Skill/权限与出站）已接入并通过独立复核；旧模型/技能写/手机配对入口已移除。
 - **真实微信扫码与收发**：仍在第 20 步切换窗口。
 - **检索模型路径**：本步不会复制/生成向量模型；真实检索需要 `KB_ONNX_MODEL` / `KB_MODEL_PATH` 指向只读模型文件（当前在旧仓库 `rag-stack/models/` 下）。未设置时 `/api/search` 会诚实返回 503（UI 巡检会报 console error），设置后 200；生产切换时在部署配置里补齐。
-- **独立复核**：第 16 步第 2 轮 **pass**（0 blocker/0 high/0 medium/4 low，见 `docs/evidence/step-16/review-2.md`）。第 17A/17B **pass**（0 blocker/0 high/2 medium/5 low，见 `docs/evidence/step-17b/review.md`）；2 medium/5 low 已收尾，见 S-344–S-350。
-- **第 17 步已知边界**：扩展中心真实安装/升级/启停/角色挂接在第 18 步；设置页扩展节只读已装清单；插件运行时在 dev 默认关闭，UI 如实提示。
+- **独立复核**：第 16 步第 2 轮 **pass**（0 blocker/0 high/0 medium/4 low，见 `docs/evidence/step-16/review-2.md`）。第 17A/17B **pass**（0 blocker/0 high/2 medium/5 low，见 `docs/evidence/step-17b/review.md`）；2 medium/5 low 已收尾，见 S-344–S-350。第 18 步尚未独立复核；复核前不写成通过。
+- **第 18 步已知边界**：扩展中心已完成本地 `.lbpkg`、GitHub/Gitee Release/仓库 fixture 与 Skill zip；真实外网 Release 下载受本机网络策略限制未在本步证据中执行，第 19 步回归/第 20 步切换前需在真实部署网络再验证。插件 Tool 只挂接对话助手，写作角色仍只允许内置只读工具；Box 开发仍默认关闭。stdin/stdout 控制通道偶发非 JSON 输出被上游跳过，作为低风险观察项（S-359）。
 - **硬件**：sdd/ata5 已随六块 8T 盘拔除；当前无 `/vol1`。若后续要恢复大容量数据盘，另起维护窗口，不与开发验收混跑。
 
 ## 下一步
 
-进入 **第 18 步：扩展中心**（内置核心扩展 + 静态目录 + GitHub/Gitee Release + 本地 `.lbpkg` 安装/升级/启停/卸载/角色挂接；许可/兼容/权限检查；坏包/缺许可/不兼容被拒；无市场后台）。证据存 `docs/evidence/step-18/`，完成后独立复核。
+请独立复核 **第 18 步：扩展中心**（重点：静态目录校验、本地 `.lbpkg` 安装/启停/卸载、GitHub/Gitee Release/仓库 fixture、许可/兼容/权限门禁、对话助手挂接与卸载清理、Skill zip、关于页许可证、无市场/旧后台路由、UI 多端）。证据在 `docs/evidence/step-18/`；通过后进入 **第 19 步：全量回归与真实用户验收**。

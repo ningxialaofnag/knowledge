@@ -305,3 +305,19 @@
 | S-348（复核 L3，low） | 对话助手/流程 PUT 对“合法字段 + 未知字段”静默忽略。 | 只按已知键取值，未校验多余键。 | 两个入口预校验未知字段（含上下文子键），返回 400；curl 实测 400，测试覆盖。 | 已修。 |
 | S-349（复核 L4，low） | 17B 冒烟与 17A 逐字节重复且含调试字段；`--json` stdout 混日志。 | 直接复制 17A 结果；调试字段未清理。 | 去掉 `model_create_status`/`model_create_payload`，`--json` 日志改 stderr；在 HEAD 上重跑 28/28 写入 `docs/evidence/step-17b/smoke.json`。 | 已修。 |
 | S-350（复核 L5，low） | 设置标签无 `hashchange`，同文档改 hash 不切面板。 | 只用 `history.replaceState`，未监听 hash 变化。 | 增加 `hashchange` 监听，仅设置页切换已知标签；Playwright 实测 `agent_chat`→`agent_flow`，pageerror 0。 | 已修。 |
+
+## 第 18 步（扩展中心）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-351（施工 blocker） | 本地 `.lbpkg` 安装报 `'local' is not a valid DeploymentMode`。 | 产品 `LocalDeployment.mode=local`；上游 `decide_plugin_admission` 的 `DeploymentMode` 只有 cloud/oss。 | `certification.py` 把 local 归一为 oss；`handler.py` 的 OSS 兼容上下文判断接受 local。 | 已修；smoke 本地安装/启停/卸载通过。 |
+| S-352（施工 blocker） | 所有按 LangBot 4.x 声明兼容范围的插件都被判不兼容。 | `plugin/compatibility.py` 用产品版本 0.1.0 比较；插件 manifest 的 compatibility 指向上游内核。 | 兼容性比较改用 `UPSTREAM_VERSION`（v4.12.3）。 | 已修；静态目录 2 个开源条目通过校验，smoke 安装通过。 |
+| S-353（施工缺口） | 扩展中心无法启停已装插件。 | 上游 connector 只有安装/删除，没有“启停”入口。 | 新增 `set_plugin_enabled()`：更新 setting.enabled 与 runtime_revision，应用 desired state，刷新 runner。 | 已修；smoke 停用/启用通过。 |
+| S-354（施工缺口） | 插件 Tool 不在对话助手可用工具里，无法挂接。 | 对话助手工具清单是静态内置表；插件工具只在 ToolManager/Runtime。 | `chat_agent_api` 合并 `plugin_connector.list_tools()`；扩展中心提供 `attach_to_chat`，把插件 Tool 加入/移出对话助手 allowed_tools；写作角色仍只允许内置只读工具。 | 已修；smoke 挂接/取消挂接通过，浏览器实测 chat-agent tools 含 `ui_ping`。 |
+| S-355（施工缺陷） | 插件刚启用就立即挂接会报 `extension_not_found`。 | 启用后不等 Runtime 重新注册，`get_plugin_info` 返回空。 | 启用时等待 `_wait_for_installed_plugin_ready`，失败如实报启动失败。 | 已修；smoke 停用后再启用并挂接通过。 |
+| S-356（施工缺陷） | Skill zip 安装会 `TypeError`；上传同名 Skill 可覆盖内置 Skill。 | 误用 `install_skill_zip`（不接受 data 参数）；未校验内置/种子名称。 | 改用 `repository.import_skill_zip(..., data={'name': name})`；上传前拒绝内置/种子 Skill 名；`source: user` 与 LICENSE 补齐。 | 已修；smoke Skill 安装/无许可拒绝/内置不可卸载/卸载通过。 |
+| S-357（施工缺陷） | 卸载插件后，对话助手的 allowed_tools 仍留着该插件 Tool。 | `delete_plugin` 只删插件安装记录，不清理对话助手配置。 | 卸载前读取插件 Tool 并从对话助手 allowed_tools 移除；清理失败不阻断卸载。 | 已修；smoke 重挂后直接卸载，chat-agent tools 不再含 `ping`。 |
+| S-358（回归） | 第 17 步测试断言扩展 schema 只读、只读清单路由，不再符合第 18 步。 | 第 18 步把扩展节变为可写。 | schema 四项改 `writable: true`；`test_step17_settings.py` 更新为第 18 步契约，新增第 18 步单测 7 项。 | 已修；check.sh 730+54 EXIT=0。 |
+| S-359（残余观察，low） | Plugin Runtime 在 stdio 控制通道偶发 “Skipping non-JSON output” 警告。 | 上游 Runtime/插件子进程输出到 stdout 被跳过；未发现安装/启停/挂接失败。 | 本步不改写上游协议；在证据 README 记录，第 19 步回归观察并决定是否上报/跟进上游。 | 观察项，未阻断。 |
+
+**第 18 步结论：** 施工完成，`tools/smoke_step18.py` **47/47**、`smoke_settings.py` 28/28、`check.sh` 730+54 EXIT=0、UI audit/matrix 各 100 项 FAIL:0、浏览器交互 `page_errors=[]`/`console_errors=[]`；待独立复核后进入第 19 步。

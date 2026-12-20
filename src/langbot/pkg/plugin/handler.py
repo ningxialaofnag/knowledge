@@ -485,7 +485,7 @@ class RuntimeConnectionHandler(handler.Handler):
         """Keep pre-v4 local plugins usable without weakening shared Runtime."""
 
         if not (
-            getattr(getattr(self.ap, 'deployment', None), 'mode', 'oss') == 'oss'
+            getattr(getattr(self.ap, 'deployment', None), 'mode', 'oss') in {'oss', 'local'}
             and isinstance(action_context, ActionContext)
             and not isinstance(action_context, InstallationBinding)
         ):

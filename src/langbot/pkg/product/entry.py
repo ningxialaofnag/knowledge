@@ -30,8 +30,8 @@ def _project_env(settings) -> dict[str, str]:
         'API__PORT': str(settings.port),
     }
     if settings.profile != 'prod':
-        # 开发/测试不要求 Docker 沙箱与插件运行时；生产由配置与后续步骤决定。
-        values.setdefault('PLUGIN__ENABLE', 'false')
+        # 第 18 步起开发环境启用 Plugin Runtime（扩展中心真实安装/启停）；
+        # Docker 沙箱在开发环境仍默认关闭，生产由部署配置决定。
         values.setdefault('BOX__ENABLED', 'false')
     for key, value in values.items():
         if key in ('LANGBOT_DATA_ROOT', 'API__HOST', 'API__PORT'):

@@ -279,12 +279,12 @@ SETTINGS_SECTIONS: list[dict[str, Any]] = [
         'id': 'extensions',
         'title': '插件与 Skill',
         'order': 5,
-        'description': '已安装扩展、启用状态、版本与角色挂接；安装/启停在第 18 步扩展中心接入。',
+        'description': '扩展中心：内置与静态目录、已安装扩展、启用状态、版本、来源与角色挂接。',
         'entries': [
-            {'id': 'installed', 'label': '已安装', 'owner': 'LangBot 插件/Skill 表', 'writable': False},
-            {'id': 'enabled', 'label': '启用状态', 'owner': 'LangBot 插件表', 'writable': False},
-            {'id': 'version', 'label': '版本', 'owner': 'LangBot 插件表', 'writable': False},
-            {'id': 'roles', 'label': '角色挂接', 'owner': 'Agent/Workflow', 'writable': False},
+            {'id': 'installed', 'label': '已安装', 'owner': 'LangBot 插件/Skill 表', 'writable': True},
+            {'id': 'enabled', 'label': '启用状态', 'owner': 'LangBot 插件表', 'writable': True},
+            {'id': 'version', 'label': '版本', 'owner': 'LangBot 插件表', 'writable': True},
+            {'id': 'roles', 'label': '角色挂接', 'owner': 'Agent/Workflow', 'writable': True},
         ],
     },
     {

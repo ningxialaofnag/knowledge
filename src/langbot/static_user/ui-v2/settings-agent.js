@@ -620,7 +620,100 @@
     } catch (e) { setState('agentFlowState', '保存失败：' + e.message); }
   }
 
-  /* ------------------------------------------------------------------ 插件与 Skill */
+  /* ------------------------------------------------------------------ 扩展中心 */
+  const CAP_LABELS = {
+    'langbot.info': '基础信息', 'bot.read': '读取机器人', 'agent.context': '对话上下文',
+    'bot.message.send': '发送消息', 'bot.platform_api': '平台 API', 'models.read': '读取模型',
+    'models.invoke': '调用模型', 'storage.plugin': '插件存储', 'storage.workspace': '工作区存储',
+    'config.read': '读取配置', 'plugin_tools': '插件工具', 'sandbox': '沙箱',
+    'plugin.read': '读取插件信息'
+  };
+  const SOURCE_LABELS = { builtin: '内置', release: 'Release', repo: '仓库', local: '本地' };
+  const jarg = v => esc(JSON.stringify(String(v)));
+
+  function capText(list) {
+    const names = (list || []).map(x => CAP_LABELS[x] || x);
+    return names.length ? names.join('、') : '未声明权限（兼容模式）';
+  }
+
+  function renderCatalog(rows, runtime) {
+    const box = $('#agentCatalog');
+    const count = $('#agentCatalogCount');
+    const valid = (rows || []).filter(row => row.kind !== 'builtin');
+    if (count) count.textContent = '· ' + (rows || []).length + ' 项';
+    if (!box) return;
+    if (!rows || !rows.length) {
+      box.innerHTML = '<div class="empty">静态目录为空或全部条目未通过校验。</div>';
+      return;
+    }
+    box.innerHTML = rows.map(row => {
+      const actions = [];
+      if (row.action === 'builtin') {
+        actions.push('<span class="agent-op ok">内置随产品提供</span>');
+      } else if (row.action === 'offline') {
+        actions.push('<span class="agent-op bad">插件运行时未连接</span>');
+      } else if (row.action === 'installed') {
+        actions.push('<span class="agent-op ok">已安装</span>');
+        actions.push(`<button type="button" class="btn sm" onclick="loadAgentExt()">重新载入</button>`);
+      } else {
+        actions.push(`<button type="button" class="btn sm" onclick="agentInstallEntry(${jarg(row.id)})">${row.action === 'update' ? '更新' : '安装'}</button>`);
+      }
+      const core = row.core ? `${row.core.min} ~ ${row.core.max || ''}` : '';
+      return `
+        <div class="agent-line">
+          <div class="grow">
+            <b>${esc(row.name || row.id)}</b>
+            <div class="agent-meta">${esc(SOURCE_LABELS[row.source] || row.source || '')}${row.provider ? ' · ' + esc(row.provider) : ''}${row.version ? ' · v' + esc(row.version) : ''}${row.installed_version && row.installed_version !== row.version ? ' · 已装 v' + esc(row.installed_version) : ''}</div>
+            <div class="agent-meta">许可 ${esc(row.license || '')} · 兼容 ${esc(core)} · 权限 ${esc(capText(row.permissions))}</div>
+            <div class="agent-meta">组件 ${esc((row.components || []).join('、') || '—')}${row.sha256 ? ' · sha256 ' + esc(row.sha256.slice(0, 12)) + '…' : ''}</div>
+            ${row.description ? `<div class="agent-meta">${esc(row.description)}</div>` : ''}
+          </div>
+          <div class="agent-ops">${actions.join('')}</div>
+        </div>`;
+    }).join('');
+    if (!runtime.connected && valid.length) {
+      box.insertAdjacentHTML('afterbegin', '<div class="info-note">插件运行时未连接：内置、Skill 与静态目录仍可查看；安装/启停/挂接暂不可用。</div>');
+    }
+  }
+
+  function renderPlugins(rows, runtime) {
+    const box = $('#agentPlugins');
+    const count = $('#agentPluginCount');
+    if (count) count.textContent = '· ' + rows.length + ' 个';
+    if (!box) return;
+    if (!runtime.enabled) {
+      box.innerHTML = '<div class="empty">插件运行时未启用（plugin.enable=false）；启用后可安装、启停和挂接插件。</div>';
+      return;
+    }
+    if (!rows.length) {
+      box.innerHTML = '<div class="empty">还没有已装插件。可从上方静态目录安装，或上传本地 .lbpkg。</div>';
+      return;
+    }
+    box.innerHTML = rows.map(row => {
+      const tools = row.tools || [];
+      const attach = tools.length
+        ? (row.chat_attached
+          ? `<span class="agent-op ok">已挂接对话助手</span><button type="button" class="btn sm" onclick="agentAttachPlugin(${jarg(row.id)}, false)">取消挂接</button>`
+          : `<button type="button" class="btn sm" onclick="agentAttachPlugin(${jarg(row.id)}, true)">挂接对话助手</button>`)
+        : '';
+      return `
+        <div class="agent-line">
+          <div class="grow">
+            <b>${esc(row.name || row.id)}</b>
+            <div class="agent-meta">${esc(row.author || '')}${row.version ? ' · v' + esc(row.version) : ''}${row.license ? ' · ' + esc(row.license) : ''}${row.install_source ? ' · ' + esc(SOURCE_LABELS[row.install_source] || row.install_source) : ''}${row.debug ? ' · 调试' : ''}${row.tombstone ? ' · 已下架' : ''}</div>
+            ${row.description ? `<div class="agent-meta">${esc(row.description)}</div>` : ''}
+            <div class="agent-meta">工具 ${esc(tools.join('、') || '—')}${row.permission_pending ? ' · 待确认权限' : ''}</div>
+          </div>
+          <div class="agent-ops">
+            <span class="agent-op ${row.enabled ? 'ok' : 'bad'}">${row.enabled ? '启用' : '停用'}</span>
+            <button type="button" class="btn sm" onclick="agentTogglePlugin(${jarg(row.id)}, ${row.enabled ? 'true' : 'false'})">${row.enabled ? '停用' : '启用'}</button>
+            ${attach}
+            <button type="button" class="btn sm" onclick="agentUninstallPlugin(${jarg(row.id)})">卸载</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
   function renderSkills(rows) {
     const box = $('#agentSkills');
     const count = $('#agentSkillCount');
@@ -629,41 +722,136 @@
     box.innerHTML = rows.length ? rows.map(row => `
       <div class="agent-line">
         <div class="grow"><b>${esc(row.name || row.id)}</b>
-          <div class="agent-meta">${esc(row.source || '')}${row.kind ? ' · ' + esc(row.kind) : ''}${row.revision ? ' · ' + esc(String(row.revision).slice(0, 12)) : ''}</div>
+          <div class="agent-meta">${esc(row.source || '')}${row.kind ? ' · ' + esc(row.kind) : ''}${row.builtin ? ' · 内置' : ''}${row.revision ? ' · ' + esc(String(row.revision).slice(0, 12)) : ''}</div>
           ${row.summary ? `<div class="agent-meta">${esc(row.summary)}</div>` : ''}
         </div>
-        <span class="agent-op ${row.enabled ? 'ok' : 'bad'}">${row.enabled ? '启用' : '停用'}</span>
-      </div>`).join('') : '<div class="empty">还没有已装 Skill</div>';
-  }
-
-  function renderPlugins(rows, runtimeEnabled) {
-    const box = $('#agentPlugins');
-    const count = $('#agentPluginCount');
-    if (count) count.textContent = '· ' + rows.length + ' 个';
-    if (!box) return;
-    if (!runtimeEnabled) {
-      box.innerHTML = '<div class="empty">插件运行时当前未启用；启用 Plugin Runtime 后，这里显示已装插件。</div>';
-      return;
-    }
-    box.innerHTML = rows.length ? rows.map(row => `
-      <div class="agent-line">
-        <div class="grow"><b>${esc(row.name || row.id)}</b>
-          <div class="agent-meta">${esc(row.author || '')}${row.version ? ' · v' + esc(row.version) : ''}${row.debug ? ' · 调试' : ''}${row.tombstone ? ' · 已下架' : ''}</div>
-          ${row.description ? `<div class="agent-meta">${esc(row.description)}</div>` : ''}
+        <div class="agent-ops">
+          <span class="agent-op ${row.enabled ? 'ok' : 'bad'}">${row.enabled ? '启用' : '停用'}</span>
+          ${row.can_delete ? `<button type="button" class="btn sm" onclick="agentDeleteSkill(${jarg(row.id)})">卸载</button>` : '<span class="agent-op">内置不可卸载</span>'}
         </div>
-        <span class="agent-op ${row.enabled ? 'ok' : 'bad'}">${row.enabled ? '已装' : '停用'}</span>
-      </div>`).join('') : '<div class="empty">还没有已装插件</div>';
+      </div>`).join('') : '<div class="empty">还没有已装 Skill</div>';
   }
 
   async function loadAgentExt() {
     setState('agentExtState', '读取中…');
     try {
       const data = await api('/api/product/settings/extensions');
+      S.ext = data;
+      const runtime = data.plugin_runtime || { enabled: !!data.plugin_runtime_enabled, connected: false };
+      const rt = $('#agentExtRuntime');
+      if (rt) {
+        rt.textContent = '插件运行时：' + (runtime.enabled ? (runtime.connected ? '已启用 · 已连接' : '已启用 · 未连接') : '未启用（plugin.enable=false）');
+      }
+      renderCatalog(data.catalog || [], runtime);
+      renderPlugins(data.plugins || [], runtime);
       renderSkills(data.skills || []);
-      renderPlugins(data.plugins || [], !!data.plugin_runtime_enabled);
-      setState('agentExtState', data.error ? '部分读取失败：' + data.error : '已载入');
+      const invalid = (data.invalid_catalog || []).length;
+      setState('agentExtState', data.error ? '部分读取失败：' + data.error : ('已载入' + (invalid ? '；静态目录有 ' + invalid + ' 项未通过校验' : '')));
     } catch (e) {
       setState('agentExtState', '读取失败：' + e.message);
+    }
+  }
+
+  async function agentInstallEntry(id) {
+    setState('agentExtState', '安装中…');
+    try {
+      const data = await api('/api/product/settings/extensions/install', { method: 'POST', body: JSON.stringify({ id }) });
+      setState('agentExtState', '已安装：' + ((data.plugin || {}).name || id));
+      await loadAgentExt();
+    } catch (e) { setState('agentExtState', '安装失败：' + e.message); }
+  }
+
+  async function agentTogglePlugin(id, current) {
+    setState('agentExtState', current ? '停用中…' : '启用中…');
+    try {
+      await api('/api/product/settings/extensions/plugins/' + id + '/toggle', { method: 'POST', body: JSON.stringify({ enabled: !current }) });
+      setState('agentExtState', current ? '已停用' : '已启用');
+      await loadAgentExt();
+    } catch (e) { setState('agentExtState', '启停失败：' + e.message); }
+  }
+
+  async function agentAttachPlugin(id, enabled) {
+    setState('agentExtState', enabled ? '挂接中…' : '取消挂接中…');
+    try {
+      await api('/api/product/settings/extensions/plugins/' + id + '/attach', { method: 'POST', body: JSON.stringify({ role: 'chat', enabled }) });
+      setState('agentExtState', enabled ? '已挂接对话助手（工具已加入上限白名单）' : '已取消挂接对话助手');
+      await loadAgentExt();
+    } catch (e) { setState('agentExtState', '挂接失败：' + e.message); }
+  }
+
+  async function agentUninstallPlugin(id) {
+    if (!window.confirm('卸载插件 ' + id + '？原有配置数据保留，插件文件与安装记录移除。')) return;
+    setState('agentExtState', '卸载中…');
+    try {
+      await api('/api/product/settings/extensions/plugins/' + id, { method: 'DELETE' });
+      setState('agentExtState', '已卸载');
+      await loadAgentExt();
+    } catch (e) { setState('agentExtState', '卸载失败：' + e.message); }
+  }
+
+  async function agentUploadFile(url, inputId) {
+    const input = $('#' + inputId);
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    setState('agentExtState', '上传安装中…');
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const r = await fetch(url, { method: 'POST', body: form });
+      let data = null;
+      try { data = await r.json(); } catch (e) { data = null; }
+      if (!r.ok) throw new Error((data && (data.message || data.error)) || ('请求失败（HTTP ' + r.status + '）'));
+      setState('agentExtState', '已安装：' + (data.name || (data.plugin || {}).name || file.name));
+      if (input) input.value = '';
+      await loadAgentExt();
+    } catch (e) {
+      setState('agentExtState', '上传失败：' + e.message);
+    }
+  }
+
+  function agentUploadPlugin() { return agentUploadFile('/api/product/settings/extensions/upload', 'agentPluginFile'); }
+  function agentUploadSkill() { return agentUploadFile('/api/product/settings/extensions/skills/upload', 'agentSkillFile'); }
+
+  async function agentDeleteSkill(name) {
+    if (!window.confirm('卸载 Skill ' + name + '？内置 Skill 不可卸载。')) return;
+    setState('agentExtState', '卸载 Skill 中…');
+    try {
+      await api('/api/product/settings/extensions/skills/' + encodeURIComponent(name), { method: 'DELETE' });
+      setState('agentExtState', 'Skill 已卸载');
+      await loadAgentExt();
+    } catch (e) { setState('agentExtState', 'Skill 卸载失败：' + e.message); }
+  }
+
+  async function agentLoadLicenses() {
+    const box = $('#aboutLicenses');
+    if (!box) return;
+    try {
+      const data = await api('/api/product/settings/extensions/licenses');
+      const files = data.files || [];
+      box.innerHTML = files.length
+        ? files.map(file => `<button type="button" class="btn sm" style="margin:0 8px 8px 0" onclick="agentShowLicense(${jarg(file.name)})">${esc(file.title || file.name)}</button>`).join('') + '<div class="agent-meta">点击查看许可证全文或第三方组件清单。</div>'
+        : '<div class="empty">没有找到许可证文件。</div>';
+    } catch (e) {
+      box.textContent = '读取许可证失败：' + e.message;
+    }
+  }
+
+  async function agentShowLicense(name) {
+    const pre = $('#aboutLicenseText');
+    if (!pre) return;
+    pre.style.display = 'block';
+    pre.textContent = '读取中…';
+    try {
+      const r = await fetch('/api/product/settings/extensions/licenses/' + encodeURIComponent(name));
+      const text = await r.text();
+      if (!r.ok) {
+        let msg = text;
+        try { msg = JSON.parse(text).error || text; } catch (e) { /* text/plain */ }
+        throw new Error(msg);
+      }
+      pre.textContent = text;
+    } catch (e) {
+      pre.textContent = '读取失败：' + e.message;
     }
   }
 
@@ -735,11 +923,15 @@
     saveAgentChat, testAgentChat,
     agentToggleChannel, agentStartQr, agentCancelQr, saveInbound,
     loadAgentFlow, saveAgentRole, applyAgentFlowUnifiedModel, saveAgentFlowPolicy,
-    loadAgentExt, loadAgentPolicy, saveAgentPolicy
+    loadAgentExt, loadAgentPolicy, saveAgentPolicy,
+    agentInstallEntry, agentTogglePlugin, agentAttachPlugin, agentUninstallPlugin,
+    agentUploadPlugin, agentUploadSkill, agentDeleteSkill, agentLoadLicenses, agentShowLicense
   });
 
   if (document.readyState !== 'loading') {
     const hash = (location.hash || '#general').replace(/^#/, '');
     if (hash.indexOf('agent_') === 0) window.KB_AGENT_LOAD(hash);
   }
+
+  window.agentLoadLicenses = agentLoadLicenses;
 })();

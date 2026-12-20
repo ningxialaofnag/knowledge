@@ -77,6 +77,31 @@ def _available_tools(webchat) -> list[str]:
     return []
 
 
+async def _plugin_tool_names(ap) -> list[str]:
+    connector = getattr(ap, 'plugin_connector', None)
+    if connector is None or not getattr(connector, 'is_enable_plugin', False):
+        return []
+    try:
+        if not connector._runtime_available():
+            return []
+        tools = await connector.list_tools()
+    except Exception:  # noqa: BLE001 - 插件运行时异常不阻断对话助手设置
+        return []
+    names = []
+    for tool in tools:
+        metadata = getattr(tool, 'metadata', None)
+        name = str(getattr(metadata, 'name', '') or '')
+        if name:
+            names.append(name)
+    return names
+
+
+async def available_chat_tools(ap, webchat) -> list[str]:
+    names = _available_tools(webchat)
+    names.extend(await _plugin_tool_names(ap))
+    return sorted(set(names))
+
+
 async def _agent(ap) -> dict:
     webchat = _webchat(ap)
     agent_uuid = await webchat.ensure_default_chat_agent()
@@ -111,7 +136,7 @@ async def _payload(ap, agent_info: dict) -> dict:
         'model_uuid': primary or _model_primary(values),
         'fallback_model_uuids': fallbacks,
         'tools': [str(name) for name in (config.get('allowed_tools') or [])],
-        'available_tools': _available_tools(agent_info['webchat']),
+        'available_tools': await available_chat_tools(ap, agent_info['webchat']),
         'max_tool_iterations': int(values.get('max-tool-iterations') or 100),
         'timeout_seconds': int(values.get('timeout') or 300),
         'context': {
@@ -132,8 +157,8 @@ async def _payload(ap, agent_info: dict) -> dict:
     }
 
 
-def _unknown_tools(agent_info: dict, requested: list[str]) -> list[str]:
-    allowed = set(_available_tools(agent_info['webchat']))
+def _unknown_tools(agent_info: dict, requested: list[str], available: list[str]) -> list[str]:
+    allowed = set(available)
     allowed.update(str(name) for name in (agent_info['agent'].get('config') or {}).get('allowed_tools') or [])
     return [name for name in requested if name not in allowed]
 
@@ -187,7 +212,8 @@ async def _apply(ap, body: dict) -> dict:
         if not isinstance(tools, list):
             raise ValueError('tools 必须是数组')
         cleaned = [str(item).strip() for item in tools if str(item).strip()]
-        unknown = _unknown_tools(info, cleaned)
+        available = await available_chat_tools(ap, info['webchat'])
+        unknown = _unknown_tools(info, cleaned, available)
         if unknown:
             raise ValueError(f'不支持的工具：{unknown[:3]}')
         config['allowed_tools'] = list(dict.fromkeys(cleaned))

@@ -29,7 +29,7 @@
 
 因此 `/admin/` 没有路由，`/admin`、`/api/v1/*`、`/mcp` 在本步返回 404；上游 HTTP 控制器尚未挂载。
 
-## 3. 本仓库对上游的改动（截至第 2 步）
+## 3. 本仓库对上游的改动（截至第 18 步）
 
 | 文件 | 改动 | 原因 |
 |---|---|---|
@@ -37,6 +37,11 @@
 | `src/langbot/templates/config.yaml` | `space.url` / `models_gateway_api_url` / `oauth_authorize_url` 置空；关闭 models service、release check、telemetry、execution trace、plugin marketplace 与 GitHub mirror | 手册要求第 2 步先断云/遥测/市场默认值，第 12 步再删代码 |
 | `src/langbot/pkg/product/**` | 新增产品胶水与最小核心 | 本步交付 |
 | `src/native_probe/**`、`tools/smoke_native_core.py` | 第 0 步原型迁入，路径/元数据适配 | 0-7 要求 |
+| `src/langbot/pkg/plugin/compatibility.py` | 兼容性比较改用 `UPSTREAM_VERSION`（v4.12.3）而非产品版本 0.1.x | 插件 manifest 的 compatibility 声明针对上游 LangBot 4.x；第 18 步需要真实安装开源插件 |
+| `src/langbot/pkg/plugin/certification.py` | 本地部署 `mode=local` 按 OSS 处理 | `DeploymentMode` 只有 cloud/oss；不映射会导致第 18 步本地 `.lbpkg` 安装报 `'local' is not a valid DeploymentMode` |
+| `src/langbot/pkg/plugin/handler.py` | OSS 兼容上下文判断接受 `local` | 与上一行一致，避免本地部署的旧插件上下文被误拒 |
+| `src/langbot/pkg/plugin/connector.py` | 新增 `set_plugin_enabled()` | 扩展中心需要对已装插件启用/停用并应用到 Plugin Runtime；上游只提供安装/删除，没有启停入口 |
+| `src/langbot/pkg/product/extensions.py`、`product/settings/extensions_api.py`、`builtin/extensions.json` | 新增扩展中心：静态目录校验、Release/仓库解析、本地 `.lbpkg` 与 Skill zip、启停/卸载/挂接对话助手、许可清单 | 第 18 步交付；不改写上游插件安装主流程，只在产品层做来源与许可/权限门禁 |
 
 除此之外上游文件未手工修改；LocalAgent 未改。`src/langbot/templates/config.yaml` 里仍有 `banner.dedicated_url`/`repository_url` 等品牌链接（banner 已关闭，且将在第 12 步清理）；完整清单见 `docs/BRAND-EXTERNAL-LIST.md`。
 

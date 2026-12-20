@@ -197,7 +197,8 @@ def decide_plugin_admission(
 ) -> PluginAdmissionDecision:
     """Only verified cross-tenant certificates grant shared placement."""
 
-    mode = DeploymentMode(deployment)
+    # 产品本地部署 mode=local 等价于 OSS 单机；插件认证/共享运行时的判定沿用上游 OSS。
+    mode = DeploymentMode('oss' if deployment == 'local' else deployment)
     certificate = facts.certificate
     if mode is DeploymentMode.CLOUD and certificate.is_valid_shared_runtime:
         return PluginAdmissionDecision(

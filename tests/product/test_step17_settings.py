@@ -108,19 +108,20 @@ async def test_workflow_rejects_unknown_role_and_fields() -> None:
     assert '没有可保存的字段' in (await response.get_json())['error']
 
 
-async def test_extensions_section_is_read_only() -> None:
-    class _Skills:
-        async def catalog(self):
+async def test_extensions_collection_has_no_direct_write_route() -> None:
+    class _Ext:
+        async def snapshot(self):
             return {
-                's1': {
-                    'id': 's1',
-                    'name': '示例 Skill',
-                    'body': '不应回传的正文',
-                    'source': 'builtin',
-                }
+                'ok': True,
+                'skills': [{'id': 's1', 'name': '示例 Skill'}],
+                'plugins': [],
+                'catalog': [],
+                'plugin_runtime': {'enabled': False, 'connected': False},
+                'plugin_runtime_enabled': False,
+                'error': '',
             }
 
-    ap = SimpleNamespace(product_skills=_Skills(), plugin_connector=None, logger=None)
+    ap = SimpleNamespace(product_extensions=_Ext(), plugin_connector=None, logger=None)
     app = Quart(__name__)
     extensions_api.register_routes(app, ap)
     rules = [rule for rule in app.url_map.iter_rules() if rule.rule == '/api/product/settings/extensions']
@@ -155,9 +156,9 @@ async def test_policy_rejects_unknown_keys_over_http(monkeypatch) -> None:
     assert 'unknown' in ((await response.get_json()).get('error') or '')
 
 
-def test_extensions_schema_not_writable_yet() -> None:
+def test_extensions_schema_writable_after_step18() -> None:
     sections = {section['id']: section for section in public_schema()['sections']}
-    assert all(entry['writable'] is False for entry in sections['extensions']['entries'])
+    assert all(entry['writable'] is True for entry in sections['extensions']['entries'])
 
 
 def test_audit_records_only_field_names(tmp_path: Path, monkeypatch) -> None:
