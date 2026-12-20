@@ -8,6 +8,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <title>知识中枢</title>
+<script>if(new URLSearchParams(location.search).get('embed')==='1'){document.documentElement.classList.add('embed');}</script>
 <link rel="stylesheet" href="/static/cosmos-theme.css">
 <link rel="stylesheet" href="/static/kb-update.css">
 <link rel="stylesheet" href="/static/ui-v2/shell.css">
@@ -197,6 +198,10 @@
   }
   @media (max-width:520px){.topbar .top-title p{display:none}.top-actions{gap:4px}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  html.embed .side,html.embed .side-mask,html.embed .topbar{display:none!important}
+  html.embed .main{min-width:0}
+  html.embed .content{padding:0}
+  html.embed .page-head,html.embed .set-tabs{display:none!important}
 </style>
 </head>
 <body>
@@ -629,6 +634,9 @@
   'use strict';
   const $ = (s, root) => (root || document).querySelector(s);
   const $$ = (s, root) => Array.from((root || document).querySelectorAll(s));
+  const _Q = new URLSearchParams(location.search);
+  const EMBED = _Q.get('embed') === '1';
+  const ONLY_AGENT = _Q.get('only') === 'agent';
   const PAGES = {
     agent: {title:'智能写作', sub:'AI 写作 · 审稿', group:'工作台'},
     dash: {title:'知识概览', sub:'资料 · 图谱 · 知识页', group:'知识'},
@@ -714,9 +722,9 @@
     if (page === 'eval') loadEval();
     if (page === 'search') setTimeout(() => { const i = $('#searchInput'); if (i) i.focus(); }, 30);
     if (page === 'docs') loadDocs();
-    if (page === 'settings') loadSettings();
+    if (page === 'settings' && !ONLY_AGENT) loadSettings();
     if (window.innerWidth <= 900) toggleSide(false);
-    try { history.replaceState(null, '', location.pathname + '?page=' + page + location.hash); } catch(e){}
+    if (!EMBED) try { history.replaceState(null, '', location.pathname + '?page=' + page + location.hash); } catch(e){}
   }
   function refreshPage(){
     if (current === 'agent') go('agent', {reload:true});
@@ -920,7 +928,7 @@
     $$('.set-tabs button').forEach(b => b.classList.toggle('on', b.dataset.set === key));
     $$('.set-panel').forEach(p => p.classList.toggle('on', p.dataset.set === key));
     if (window.KB_AGENT_LOAD && key.indexOf('agent_') === 0) window.KB_AGENT_LOAD(key);
-    try { history.replaceState(null, '', location.pathname + '?page=settings#' + key); } catch(e){}
+    if (!EMBED) try { history.replaceState(null, '', location.pathname + '?page=settings#' + key); } catch(e){}
   }
   window.addEventListener('hashchange', () => {
     if (typeof current === 'undefined' || current !== 'settings') return;
@@ -1002,12 +1010,17 @@
     }
   });
   document.addEventListener('DOMContentLoaded', () => {
-    health();
+    if (!EMBED) health();
     const params = new URLSearchParams(location.search);
     let page = params.get('page') || (location.hash ? 'settings' : '') || 'agent';
+    if (ONLY_AGENT) page = 'settings';
     go(page);
-    if (page === 'settings') setSettingsTab((location.hash || '#general').replace(/^#/, '') || 'general');
-    setInterval(health, 60000);
+    if (page === 'settings') {
+      const fallback = ONLY_AGENT ? 'agent_model' : 'general';
+      const key = (location.hash || ('#' + fallback)).replace(/^#/, '') || fallback;
+      setSettingsTab(key);
+    }
+    if (!EMBED) setInterval(health, 60000);
   });
 })();
 </script>

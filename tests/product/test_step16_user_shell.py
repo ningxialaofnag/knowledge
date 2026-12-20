@@ -125,6 +125,12 @@ async def test_shell_pages_and_removed_entries(client):
     assert response.headers.get('X-Frame-Options') == 'SAMEORIGIN'
     assert 'Access-Control-Allow-Origin' not in response.headers
 
+    response = await http.get('/agent-settings?embed=1&only=agent')
+    settings_html = await response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert 'const ONLY_AGENT' in settings_html
+    assert 'agent_model' in settings_html
+
     response = await http.get('/writing')
     writing = await response.get_data(as_text=True)
     assert response.status_code == 200
@@ -266,6 +272,13 @@ async def test_prefix_rewrite_and_static(client):
     assert '/kb/api/' in html
     assert '/kb/writing' in html
     assert '/kb/nebula/' in html
+
+    response = await http.get('/agent-settings', headers={'X-Forwarded-Prefix': '/kb'})
+    settings_html = await response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert '/kb/static/ui-v2/settings-agent.js' in settings_html
+    assert '/kb/api/' in settings_html
+    assert '/kb/kb/' not in settings_html
 
     response = await http.get('/static/ui-v2/shell.css')
     assert response.status_code == 200
