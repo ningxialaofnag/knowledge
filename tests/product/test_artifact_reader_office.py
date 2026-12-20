@@ -7,6 +7,7 @@ from openpyxl import Workbook
 from pptx import Presentation
 
 from langbot.pkg.storage.artifact_reader import read_artifact_content
+from langbot.pkg.storage.artifacts import ArtifactError
 
 DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
@@ -73,3 +74,14 @@ async def test_docx_reader_keeps_table_and_respects_max_chars():
     assert payload['truncated'] is True
     assert len(payload['text']) <= 40
     assert payload['next_offset'] == 40
+
+
+@pytest.mark.parametrize('mode', ['text', 'native'])
+async def test_corrupt_office_uses_artifact_error(mode):
+    with pytest.raises(ArtifactError) as exc:
+        await read_artifact_content(
+            b'not-a-real-office-zip',
+            {'id': 'a1', 'ref': 'att-1', 'name': '坏文件.docx', 'mime_type': DOCX_MIME},
+            mode=mode,
+        )
+    assert exc.value.error_code == 'artifact_office_unreadable'

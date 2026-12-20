@@ -274,12 +274,19 @@ async def read_artifact_content(
         return _text_result(metadata, 'text', **_slice(text, offset, max_chars))
     if office and mode == 'native':
         # Office 文档没有通用的模型原生输入格式，按文本读取。
-        if office == 'docx':
-            text = await asyncio.to_thread(_read_docx, content)
-        elif office == 'pptx':
-            text = await asyncio.to_thread(_read_pptx, content)
-        else:
-            text = await asyncio.to_thread(_read_xlsx, content)
+        try:
+            if office == 'docx':
+                text = await asyncio.to_thread(_read_docx, content)
+            elif office == 'pptx':
+                text = await asyncio.to_thread(_read_pptx, content)
+            else:
+                text = await asyncio.to_thread(_read_xlsx, content)
+        except Exception as exc:
+            raise ArtifactError(
+                'artifact_office_unreadable',
+                f'Office 文件解析失败：{type(exc).__name__}',
+                422,
+            ) from exc
         if len(text) > MAX_OFFICE_EXTRACTED_CHARS:
             text = text[:MAX_OFFICE_EXTRACTED_CHARS]
         return _text_result(metadata, 'text', **_slice(text, offset, max_chars))
