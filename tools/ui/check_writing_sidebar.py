@@ -33,6 +33,8 @@ STATE_JS = """() => {
     && getComputedStyle(e).opacity !== '0';
   const rect = e => e ? Math.round(e.getBoundingClientRect().width) : 0;
   const side = q('#side');
+  const st = q('#sideToggle');
+  const so = q('#sideOpen');
   return {
     embed: document.documentElement.classList.contains('embed'),
     sideOff: document.body.classList.contains('side-off'),
@@ -42,6 +44,10 @@ STATE_JS = """() => {
     openVisible: vis(q('#sideOpen')),
     menuVisible: vis(q('#menuBtn')),
     closeVisible: vis(q('#sideClose')),
+    toggleText: st ? st.innerText.replace(/\\s+/g, ' ').trim() : '',
+    openText: so ? so.innerText.replace(/\\s+/g, ' ').trim() : '',
+    openHeight: so && vis(so) ? Math.round(so.getBoundingClientRect().height) : 0,
+    countText: (q('#sideCount') && vis(q('#sideCount')) ? q('#sideCount').innerText.trim() : ''),
     mainW: rect(q('#main')),
     chatW: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chat-w')) || 0,
     innerW: rect(q('#composer .inner')),
@@ -95,6 +101,7 @@ def _desktop_case(browser, base: str, width: int, mode: str, out: Path) -> dict:
         if width in (1440, 1024) and mode == 'embed':
             page.screenshot(path=str(out / f'{mode}-{width}-open.png'), full_page=False)
         _check(before['toggleVisible'], '侧栏按钮不可见', case['failures'])
+        _check('收起' in before['toggleText'], '收起按钮没有直接文字', case['failures'])
         _check(not before['openVisible'], '展开入口未收起', case['failures'])
         _check(not before['sideOff'], '初始侧栏已收起', case['failures'])
 
@@ -105,6 +112,8 @@ def _desktop_case(browser, base: str, width: int, mode: str, out: Path) -> dict:
         _check(collapsed['sideOff'], '点击后侧栏未收起', case['failures'])
         _check(not collapsed['sideVisible'], '点击后旧侧栏仍显示', case['failures'])
         _check(collapsed['openVisible'], '收起后展开入口不可见', case['failures'])
+        _check('历史对话' in collapsed['openText'], '收起后竖条没有历史对话文字', case['failures'])
+        _check(collapsed['openHeight'] >= 200, '收起后没有保留竖条', case['failures'])
         _check(collapsed['mainW'] > before['mainW'], '收起后主区未变宽', case['failures'])
         _check(collapsed['chatW'] > before['chatW'], '收起后正文列未变宽', case['failures'])
         _check(collapsed['innerW'] > before['innerW'], '收起后输入区未变宽', case['failures'])
@@ -188,12 +197,15 @@ def _wrapper_case(browser, base: str, width: int, out: Path) -> dict:
         case['before'] = before
         _check(before['embed'], '旧壳里的写作页未处于嵌入模式', case['failures'])
         _check(before['toggleVisible'], '旧壳里的侧栏按钮不可见', case['failures'])
+        _check('收起' in before['toggleText'], '旧壳里的收起按钮没有直接文字', case['failures'])
         frame.locator('#sideToggle').click()
         frame.wait_for_timeout(350)
         collapsed = _state(frame)
         case['collapsed'] = collapsed
         _check(collapsed['sideOff'], '旧壳里点击后侧栏未收起', case['failures'])
         _check(collapsed['openVisible'], '旧壳里收起后展开入口不可见', case['failures'])
+        _check('历史对话' in collapsed['openText'], '旧壳里收起后竖条没有历史对话文字', case['failures'])
+        _check(collapsed['openHeight'] >= 200, '旧壳里收起后没有保留竖条', case['failures'])
         _check(collapsed['mainW'] > before['mainW'], '旧壳里收起后主区未变宽', case['failures'])
         _check(collapsed['overflow'] <= 1.5, '旧壳里收起后横向溢出', case['failures'])
         if collapsed['openVisible']:
