@@ -1,0 +1,21 @@
+{
+ "tmp_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-netfail-ijg9sktl",
+ "calls": [
+  {
+   "tool": "web_search",
+   "host_return": "ERROR: 联网检索失败，未能查到资料：无法访问搜索服务（网络不通或被挡），不要据此判断信息不存在，直接说明「未能联网核实」: ConnectionError",
+   "host_status_is_error_prefix": true,
+   "registry_status": "error",
+   "registry_error": "联网检索失败，未能查到资料：无法访问搜索服务（网络不通或被挡），不要据此判断信息不存在，直接说明「未能联网核实」: ConnectionError",
+   "content_has_error_field": false
+  },
+  {
+   "tool": "std_check",
+   "host_return": "ERROR: 联网核验失败：标准核验：联网不通，1 个标准号未核实",
+   "host_status_is_error_prefix": true,
+   "registry_status": "error",
+   "registry_error": "联网核验失败：标准核验：联网不通，1 个标准号未核实",
+   "content_has_error_field": false
+  }
+ ]
+}

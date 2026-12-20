@@ -1,0 +1,20 @@
+FAILED iteration 189 {
+ "iteration": 189,
+ "result_head": "渲染成 PDF：1 页，12 字，渲染引擎 test-renderer\nPDF 文件：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-render-flake-pjfvdmgn/outputs/flake-doc-91857fff.pdf\n页码：有\n版式没有发现可判定的问题。",
+ "is_error": false,
+ "extract_started_at": 1797670309.823991,
+ "extract_paths": [],
+ "content_tail": "l2/@appdata/trim.knowledgehub/kb-next-dev/step-5-render-flake-pjfvdmgn/outputs/flake-doc-91857fff.pdf\n页码：有\n版式没有发现可判定的问题。",
+ "pdf_path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-render-flake-pjfvdmgn/outputs/flake-doc-91857fff.pdf",
+ "pdf_exists": true,
+ "pdf_mtime": 1797670309.8216867,
+ "pdf_mtime_ns": 1797670309821686722,
+ "started_minus_mtime_ms": 2.3043155670166016,
+ "logger_records": [],
+ "variables_keys": [
+  "conversation_id"
+ ],
+ "started_wall": 1797670309.8239868,
+ "finished_wall": 1797670309.824887
+}
+runs= 190 failures= 1 -> /vol2/@appdata/trim.knowledgehub/kb-next/docs/evidence/step-5/verify_render_registration_flake.json

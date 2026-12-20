@@ -1,0 +1,28 @@
+apiVersion: langbot/v1
+kind: Runner
+metadata:
+  name: {{ runner_name }}
+  label:
+    en_US: {{ runner_label }}
+    zh_Hans: {{ runner_label }}
+  description:
+    en_US: {{ runner_description | yaml_string }}
+    zh_Hans: {{ runner_description | yaml_string }}
+spec:
+  usages: [agent]
+  capabilities:
+    knowledge_retrieval: true
+  permissions:
+    knowledge_bases: [retrieve]
+  config:
+    - name: knowledge-bases
+      type: knowledge-base-multi-selector
+      label:
+        en_US: Knowledge bases (optional)
+        zh_Hans: 知识库（可选）
+        ja_JP: ナレッジベース（任意）
+      default: []
+execution:
+  python:
+    path: ./{{ runner_name }}.py
+    attr: {{ runner_attr }}

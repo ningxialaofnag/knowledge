@@ -1,0 +1,1 @@
+OK: 扫描 1155 个 src/gateway 文件，无 LangBot 云/市场域名；首屏无上游品牌

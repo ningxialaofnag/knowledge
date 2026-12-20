@@ -1,0 +1,20 @@
+$ pytest tests/product/test_gateway.py -q
+.                                                                        [100%]
+1 passed in 0.41s
+exit=0
+
+$ ./scripts/kbp.sh up; PRODUCT_PORT=18765 gateway/kb_gateway.py <socket> --prefix /app/trim.knowledgehub
+$ curl --unix-socket <socket> http://localhost/healthz
+{"code":0,"msg":"ok","pid":3820937,"profile":"dev","resources":{},"service":"kb-next","status":"ok","time":"2026-12-19 14:43:32","uptime_s":0.906,"version":"0.1.0-dev.1"}
+
+status=200
+$ curl --unix-socket <socket> http://localhost/app/trim.knowledgehub/api/version
+{"commit":"cd82ad4","edition":"kb-next","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"dev","time":"2026-12-19 14:43:32","version":"0.1.0-dev.1"}
+
+status=200
+$ curl --unix-socket <socket> http://localhost/admin
+{"error":"not_found","message":"\u8be5\u5165\u53e3\u5728 kb-next \u4e2d\u4e0d\u5b58\u5728\uff08\u7ba1\u7406\u7aef\u4e0d\u6302\u8f7d\uff1b\u65e7 /api/v1 \u4e0e /mcp \u4e0d\u6302\u8f7d\uff09\u3002","ok":false,"path":"/admin"}
+
+status=404
+$ gateway log
+kb-gateway listening on /vol2/@appdata/trim.knowledgehub/kb-next-dev/step-2-gateway/kb.sock -> 127.0.0.1:18765 prefix=/app/trim.knowledgehub

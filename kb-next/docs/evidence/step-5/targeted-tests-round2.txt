@@ -1,0 +1,39 @@
+# 第 5 步第二轮定向测试（HEAD 3673465）
+
+$ .venv/bin/python -m pytest tests/product/test_step5_fixes.py tests/product/test_host_tools.py tests/product/test_product_files.py tests/kb_core/test_tools_registry.py -q
+  /vol2/@appdata/trim.knowledgehub/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+  /vol2/@appdata/trim.knowledgehub/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+1 failed, 40 passed, 6 warnings in 1.65s
+EXIT=1
+
+$ .venv/bin/ruff check host.py files.py step5 tests
+All checks passed!
+EXIT=0
+
+$ .venv/bin/ruff check src/langbot/pkg/provider/tools/toolmgr.py（基线对照，check.sh 范围外）
+142 +         from langbot.pkg.provider.tools.loaders import plugin as plugin_loader
+143 +         from langbot.pkg.provider.tools.loaders import skill_authoring as skill_authoring_loader
+144 +         from langbot.pkg.utils import importutil
+145 |
+    |
+
+Found 3 errors.
+[*] 3 fixable with `--fix`.
+EXIT=1
+
+== 复核：定向 pytest 偶发失败（同一 HEAD 3673465，未改实现） ==
+1) 上面保存的这一次运行结果为 "1 failed, 40 passed"（未捕获失败名）；随后同命令连续 12 次全部 41 passed。
+2) 再做 30 次循环：29 次 41 passed，1 次失败并捕获到失败名：
+   FAILED tests/product/test_step5_fixes.py::test_doc_render_success_report_contains_pdf_and_host_registers_it
+   tests/product/test_step5_fixes.py:193: KeyError: '_host_tool_files'
+   （工具结果已含 "PDF 文件：<路径>"，但 Host 未登记 PDF → query.variables 无 _host_tool_files）
+3) 独立复现脚本 docs/evidence/step-5/verify_render_registration_flake.py：
+   190 次调用中第 189 次失败；extract_output_files 收到 started_at=1797670309.823991，
+   PDF 的 os.stat().st_mtime=1797670309.8216867 → 文件 mtime 比 started_at 早 2.30ms，
+   于是 _as_output_file 判定 "mtime 早于调用开始" 返回 None，extract_paths=[]。
+4) 根因探针 docs/evidence/step-5/verify_mtime_clock_probe.txt：
+   /tmp 下 4000 次"紧贴写文件"有 1 次 st_mtime 比写前 time.time() 早 2.70ms
+   （文件系统时间戳走粗粒度时钟；host.py _as_output_file 用 st_mtime < started_at 严格比较，
+   当工具在调用开始后的同一时间戳 tick 内写出文件时，会被误判为"调用前已存在"而拒绝登记）。
+5) 影响：产物登记偶发漏登记（本次 /tmp 输出根上约 1/190 单次调用、定向测试 30 次里 1 次失败）；
+   26 工具功能本身无回归。详见 verify.md 的 M-4。

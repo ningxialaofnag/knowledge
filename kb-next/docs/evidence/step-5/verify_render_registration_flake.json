@@ -1,0 +1,49 @@
+{
+ "runs": 190,
+ "failures": 1,
+ "tmp_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-render-flake-pjfvdmgn",
+ "failures_detail": [
+  {
+   "iteration": 189,
+   "result_head": "渲染成 PDF：1 页，12 字，渲染引擎 test-renderer\nPDF 文件：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-render-flake-pjfvdmgn/outputs/flake-doc-91857fff.pdf\n页码：有\n版式没有发现可判定的问题。",
+   "is_error": false,
+   "extract_started_at": 1797670309.823991,
+   "extract_paths": [],
+   "content_tail": "l2/@appdata/trim.knowledgehub/kb-next-dev/step-5-render-flake-pjfvdmgn/outputs/flake-doc-91857fff.pdf\n页码：有\n版式没有发现可判定的问题。",
+   "pdf_path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-render-flake-pjfvdmgn/outputs/flake-doc-91857fff.pdf",
+   "pdf_exists": true,
+   "pdf_mtime": 1797670309.8216867,
+   "pdf_mtime_ns": 1797670309821686722,
+   "started_minus_mtime_ms": 2.3043155670166016,
+   "logger_records": [],
+   "variables_keys": [
+    "conversation_id"
+   ],
+   "started_wall": 1797670309.8239868,
+   "finished_wall": 1797670309.824887
+  }
+ ],
+ "scan": {
+  "started_at_minus_mtime_history": [
+   {
+    "started_at": 1797670309.7367716,
+    "paths": [
+     "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-render-flake-pjfvdmgn/outputs/flake-doc-3a4473d2.pdf"
+    ],
+    "content_tail": "l2/@appdata/trim.knowledgehub/kb-next-dev/step-5-render-flake-pjfvdmgn/outputs/flake-doc-3a4473d2.pdf\n页码：有\n版式没有发现可判定的问题。"
+   },
+   {
+    "started_at": 1797670309.7843976,
+    "paths": [
+     "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-render-flake-pjfvdmgn/outputs/flake-doc-9c5c89cb.pdf"
+    ],
+    "content_tail": "l2/@appdata/trim.knowledgehub/kb-next-dev/step-5-render-flake-pjfvdmgn/outputs/flake-doc-9c5c89cb.pdf\n页码：有\n版式没有发现可判定的问题。"
+   },
+   {
+    "started_at": 1797670309.823991,
+    "paths": [],
+    "content_tail": "l2/@appdata/trim.knowledgehub/kb-next-dev/step-5-render-flake-pjfvdmgn/outputs/flake-doc-91857fff.pdf\n页码：有\n版式没有发现可判定的问题。"
+   }
+  ]
+ }
+}

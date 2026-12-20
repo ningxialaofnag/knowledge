@@ -1,0 +1,2629 @@
+"""默认写作工作流：5 个角色、强制自检、有界两轮、门禁与文件交付。
+
+本模块把旧 ``writing_v2`` 的确定性门禁/打包能力接到 LangBot Workflow：
+
+- ``ProductWritingService`` 负责建默认写作 Workflow、注入当前模型、运行并
+  把步骤/角色进度与最终 ``reply`` 映射为产品事件；
+- 角色 Agent 仍走内置 Runner（同进程、无 Plugin Runtime），角色之间
+  ``use_history=false``、``deliver=collect``，不写用户 transcript；
+- 门禁与打包是产品 operation（见 ``api/application/writing_operations.py``），
+  不是提示词里的“请自检”。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import copy
+import json
+import logging
+import os
+import re
+import time
+import uuid
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Awaitable, Callable
+
+from ..agent.runner.id import BUILTIN_LOCAL_AGENT_RUNNER_ID
+from .files import ProductFileService
+from .settings import repo_root
+
+logger = logging.getLogger(__name__)
+
+WRITING_WORKFLOW_NAME = '知识中枢写作（默认）'
+WRITING_WORKFLOW_VERSION = 2
+WRITING_WORKFLOW_MARKER = f'writing=v{WRITING_WORKFLOW_VERSION}'
+MAX_ROUNDS = 2
+DEFAULT_RUN_TIMEOUT_SECONDS = 3600
+MAX_RUN_TIMEOUT_SECONDS = 7200
+DEFAULT_AGENT_TIMEOUT_SECONDS = 1800
+MAX_AGENT_TIMEOUT_SECONDS = 7200
+MAX_CASE_ID_LENGTH = 64
+ROLE_ORDER = ('draft', 'initial', 'detailed', 'revise', 'final')
+ROLE_LABELS = {
+    'draft': '起草',
+    'initial': '初审',
+    'detailed': '详审',
+    'final': '终审',
+    'revise': '修订',
+}
+ROLE_PROMPT_FILES = {
+    'draft': 'draft.md',
+    'initial': 'review_initial.md',
+    'detailed': 'review_detailed.md',
+    'final': 'review_final.md',
+    'revise': 'revise.md',
+}
+# 只允许角色使用只读/资料类 Host 工具；角色不能直接写文件或改知识库。
+ROLE_ALLOWED_TOOLS = {
+    'kb_search',
+    'kb_stats',
+    'doc_read',
+    'doc_check',
+    'doc_rules',
+    'doc_template_list',
+    'doc_template_outline',
+    'std_check',
+    'web_search',
+    'skill_list',
+    'skill_load',
+    'skill_read_file',
+    'activate',
+}
+ROLE_TOOL_NAMES = {
+    'kb_search',
+    'kb_ingest',
+    'kb_stats',
+    'kb_list_folders',
+    'doc_read',
+    'doc_write',
+    'doc_long_write',
+    'doc_revise',
+    'doc_render',
+    'doc_from_template',
+    'doc_template_list',
+    'doc_template_outline',
+    'doc_add_image',
+    'doc_check',
+    'doc_rules',
+    'pdf_write',
+    'ppt_write',
+    'xlsx_write',
+    'diagram_make',
+    'skill_list',
+    'skill_load',
+    'skill_read_file',
+    'activate',
+    'std_check',
+    'web_search',
+    'profile_get',
+    'profile_set',
+}
+WRITING_MARK = '【无检索依据，属于推演内容，需人工确认】'
+REQUIRED_WRITING_NODES = {
+    'start': 'start',
+    'prepare': 'operation',
+    'has_material': 'condition',
+    'draft': 'agent',
+    'selfcheck': 'operation',
+    'gate_draft': 'operation',
+    'draft_short': 'condition',
+    'review_initial': 'agent',
+    'gate_initial': 'operation',
+    'review_detailed': 'agent',
+    'gate_detailed': 'operation',
+    'revise1': 'agent',
+    'gate_revise1': 'operation',
+    'selfcheck_after1': 'operation',
+    'gate_draft_after1': 'operation',
+    'review_final': 'agent',
+    'gate_final': 'operation',
+    'round1_pass': 'condition',
+    'revise': 'agent',
+    'gate_revise': 'operation',
+    'selfcheck2': 'operation',
+    'gate_draft2': 'operation',
+    'review_initial2': 'agent',
+    'gate_initial2': 'operation',
+    'review_detailed2': 'agent',
+    'gate_detailed2': 'operation',
+    'review_final2': 'agent',
+    'gate_final2': 'operation',
+    'round2_pass': 'condition',
+    'pack_pass': 'operation',
+    'pack_fail': 'operation',
+    'reply_pass': 'reply',
+    'reply_fail': 'reply',
+    'reply_no_material': 'reply',
+}
+REQUIRED_WRITING_OPERATIONS = {
+    'prepare': 'product.writing.prepare',
+    'selfcheck': 'product.writing.selfcheck',
+    'selfcheck2': 'product.writing.selfcheck',
+    'selfcheck_after1': 'product.writing.selfcheck',
+    'gate_draft': 'product.writing.gate.draft',
+    'gate_draft2': 'product.writing.gate.draft',
+    'gate_draft_after1': 'product.writing.gate.draft',
+    'gate_initial': 'product.writing.gate.review',
+    'gate_initial2': 'product.writing.gate.review',
+    'gate_detailed': 'product.writing.gate.review',
+    'gate_detailed2': 'product.writing.gate.review',
+    'gate_final': 'product.writing.gate.final',
+    'gate_final2': 'product.writing.gate.final',
+    'gate_revise': 'product.writing.revise.collect',
+    'gate_revise1': 'product.writing.revise.collect',
+    'pack_pass': 'product.writing.pack.pass',
+    'pack_fail': 'product.writing.pack.fail',
+}
+REQUIRED_WRITING_EDGES = {
+    ('start', None, 'prepare'),
+    ('prepare', None, 'has_material'),
+    ('has_material', 'yes', 'draft'),
+    ('has_material', 'no', 'reply_no_material'),
+    ('draft', None, 'selfcheck'),
+    ('selfcheck', None, 'gate_draft'),
+    ('gate_draft', None, 'draft_short'),
+    ('draft_short', 'ok', 'review_initial'),
+    ('draft_short', 'short', 'pack_fail'),
+    ('review_initial', None, 'gate_initial'),
+    ('gate_initial', None, 'review_detailed'),
+    ('review_detailed', None, 'gate_detailed'),
+    ('gate_detailed', None, 'revise1'),
+    ('revise1', None, 'gate_revise1'),
+    ('gate_revise1', None, 'selfcheck_after1'),
+    ('selfcheck_after1', None, 'gate_draft_after1'),
+    ('gate_draft_after1', None, 'review_final'),
+    ('review_final', None, 'gate_final'),
+    ('gate_final', None, 'round1_pass'),
+    ('round1_pass', 'pass', 'pack_pass'),
+    ('round1_pass', 'revise', 'revise'),
+    ('round1_pass', 'fail', 'pack_fail'),
+    ('revise', None, 'gate_revise'),
+    ('gate_revise', None, 'selfcheck2'),
+    ('selfcheck2', None, 'gate_draft2'),
+    ('gate_draft2', None, 'review_initial2'),
+    ('review_initial2', None, 'gate_initial2'),
+    ('gate_initial2', None, 'review_detailed2'),
+    ('review_detailed2', None, 'gate_detailed2'),
+    ('gate_detailed2', None, 'review_final2'),
+    ('review_final2', None, 'gate_final2'),
+    ('gate_final2', None, 'round2_pass'),
+    ('round2_pass', 'pass', 'pack_pass'),
+    ('round2_pass', 'fail', 'pack_fail'),
+    ('pack_pass', None, 'reply_pass'),
+    ('pack_fail', None, 'reply_fail'),
+}
+REQUIRED_AGENT_ROLES = {
+    'draft': 'draft',
+    'review_initial': 'initial',
+    'review_detailed': 'detailed',
+    'review_final': 'final',
+    'revise1': 'revise',
+    'revise': 'revise',
+    'review_initial2': 'initial',
+    'review_detailed2': 'detailed',
+    'review_final2': 'final',
+}
+
+
+class ProductWritingError(RuntimeError):
+    """写作工作流配置、门禁或打包失败。"""
+
+
+def builtin_dir() -> Path:
+    configured = os.environ.get('KB_BUILTIN_DIR')
+    return Path(configured).expanduser() if configured else repo_root() / 'builtin'
+
+
+def prompts_dir() -> Path:
+    return builtin_dir() / 'prompts'
+
+
+def profiles_dir() -> Path:
+    return builtin_dir() / 'writing_profiles'
+
+
+def _int_env(name: str, default: int, maximum: int) -> int:
+    try:
+        value = int(os.environ.get(name, '') or default)
+    except (TypeError, ValueError):
+        value = default
+    return max(1, min(maximum, value))
+
+
+def run_timeout_seconds() -> int:
+    # 第 12B 步：产品设置优先（下次 run 生效），环境变量只作为回退。
+    try:
+        from .settings.generator import read_product_settings_sync
+
+        configured = read_product_settings_sync().get('run_timeout_seconds')
+        if isinstance(configured, int) and not isinstance(configured, bool):
+            return max(1, min(MAX_RUN_TIMEOUT_SECONDS, configured))
+    except Exception:
+        pass
+    return _int_env('KB_WORKFLOW_RUN_TIMEOUT_SECONDS', DEFAULT_RUN_TIMEOUT_SECONDS, MAX_RUN_TIMEOUT_SECONDS)
+
+
+def agent_timeout_seconds() -> int:
+    return _int_env('KB_WORKFLOW_AGENT_TIMEOUT_SECONDS', DEFAULT_AGENT_TIMEOUT_SECONDS, MAX_AGENT_TIMEOUT_SECONDS)
+
+
+def load_prompts() -> dict[str, str]:
+    prompts: dict[str, str] = {}
+    for role, filename in ROLE_PROMPT_FILES.items():
+        path = prompts_dir() / filename
+        if not path.is_file():
+            raise ProductWritingError(f'缺少写作角色提示词：{path}')
+        prompts[role] = path.read_text(encoding='utf-8').strip()
+    return prompts
+
+
+def load_profiles() -> dict[str, dict[str, Any]]:
+    root = profiles_dir()
+    if not root.is_dir():
+        raise ProductWritingError(f'缺少写作 profile 目录：{root}')
+    profiles: dict[str, dict[str, Any]] = {}
+    for path in sorted(root.glob('*.json')):
+        try:
+            data = json.loads(path.read_text(encoding='utf-8'))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ProductWritingError(f'写作 profile 无法解析：{path}（{exc}）') from exc
+        if not isinstance(data, dict):
+            raise ProductWritingError(f'写作 profile 格式错误：{path}')
+        profile_id = str(data.get('id') or path.stem)
+        data['id'] = profile_id
+        max_rounds = min(MAX_ROUNDS, max(1, int(data.get('max_rounds') or MAX_ROUNDS)))
+        try:
+            from .settings.generator import read_product_settings_sync
+
+            configured = read_product_settings_sync().get('max_audit_rounds')
+            if isinstance(configured, int) and not isinstance(configured, bool):
+                max_rounds = min(max_rounds, max(1, configured))
+        except Exception:
+            pass
+        data['max_rounds'] = max_rounds
+        data['max_marked_ratio'] = float(data.get('max_marked_ratio') or 0.35)
+        data['sections'] = [str(item) for item in data.get('sections') or []]
+        data['must'] = [[str(word) for word in group] for group in data.get('must') or [] if isinstance(group, list)]
+        profiles[profile_id] = data
+    if 'default' not in profiles:
+        raise ProductWritingError('写作 profile 缺少 default')
+    return profiles
+
+
+def select_profile(
+    profiles: dict[str, dict[str, Any]],
+    spec: dict[str, Any],
+    text: str,
+    preferred: str = '',
+) -> dict[str, Any]:
+    wanted = str(preferred or '').strip().removeprefix('write:')
+    if wanted:
+        profile = profiles.get(wanted)
+        if profile is None:
+            raise ProductWritingError(f'未知写作 profile：{preferred}')
+        return profile
+    genre = str((spec or {}).get('genre') or '')
+    task_type = str((spec or {}).get('task_type') or '')
+    for profile in profiles.values():
+        match = profile.get('match') or {}
+        if genre and genre in (match.get('genres') or []):
+            return profile
+    haystack = f'{text or ""} {spec.get("task_text") or ""}'
+    for profile in profiles.values():
+        match = profile.get('match') or {}
+        if any(keyword and keyword in haystack for keyword in match.get('keywords') or []):
+            return profile
+    if task_type in ('修改', '校对', '润色') and 'polish' in profiles:
+        return profiles['polish']
+    return profiles['default']
+
+
+def profile_context(profile: dict[str, Any]) -> str:
+    sections = '、'.join(profile.get('sections') or []) or '（沿用任务要求）'
+    must = '；'.join(' / '.join(group) for group in profile.get('must') or []) or '无'
+    focus = '；'.join(profile.get('review_focus') or []) or '无'
+    checks = '；'.join(profile.get('final_checks') or []) or '无'
+    return (
+        f'【文种配置】{profile.get("name") or profile.get("id")}（{profile.get("doc") or ""}）\n'
+        f'- 何时使用：{profile.get("when") or ""}\n'
+        f'- 必须章节（顺序固定）：{sections}\n'
+        f'- 最低篇幅：{int(profile.get("min_chars") or 0)} 字\n'
+        f'- 必含要素：{must}\n'
+        f'- 起草额外要求：{profile.get("draft_extra") or "无"}\n'
+        f'- 审稿重点：{focus}\n'
+        f'- 终审检查：{checks}\n'
+        f'- 无依据句占比上限：{profile.get("max_marked_ratio")}'
+    )
+
+
+def _clean_draft(text: str) -> str:
+    from kb_core.writing import draft as legacy_draft
+
+    cleaned = str(text or '').strip()
+    cleaned = re.sub(r'^```(?:markdown|text|txt)?\s*', '', cleaned, flags=re.I)
+    cleaned = re.sub(r'\s*```\s*$', '', cleaned)
+    for prefix in ('草稿：', '初稿：', '正文：'):
+        if cleaned.startswith(prefix):
+            cleaned = cleaned[len(prefix) :].lstrip()
+    return legacy_draft.normalize_marks(cleaned).strip()
+
+
+def _parse_json_object(text: str) -> dict[str, Any] | None:
+    raw = str(text or '').strip()
+    if not raw:
+        return None
+    candidates = [raw]
+    candidates.extend(item.strip() for item in re.findall(r'```(?:json)?\s*(.*?)```', raw, flags=re.I | re.S))
+    decoder = json.JSONDecoder()
+    for candidate in candidates:
+        if not candidate:
+            continue
+        for start in [match.start() for match in re.finditer(r'\{', candidate)]:
+            try:
+                value, _end = decoder.raw_decode(candidate[start:])
+            except (TypeError, ValueError):
+                continue
+            if isinstance(value, dict):
+                return value
+    return None
+
+
+def _as_int(value: Any, default: int = 0) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _severity(value: Any) -> str:
+    raw = str(value or 'medium').strip().lower()
+    return {
+        'blocker': 'blocker',
+        '阻断': 'blocker',
+        '高': 'high',
+        'high': 'high',
+        '中': 'medium',
+        'medium': 'medium',
+        '低': 'low',
+        'low': 'low',
+    }.get(raw, 'medium')
+
+
+def _issue_rows_checked(text: str) -> tuple[list[dict[str, Any]], str]:
+    data = _parse_json_object(text)
+    if data is None:
+        return [], '审查结果不是有效 JSON'
+    issues = data.get('issues')
+    if not isinstance(issues, list):
+        return [], '审查结果缺少 issues 数组'
+    rows: list[dict[str, Any]] = []
+    for item in issues:
+        if not isinstance(item, dict):
+            return [], 'issues 中存在非对象项'
+        rows.append(
+            {
+                'loc': str(item.get('loc') or '')[:80],
+                'problem': str(item.get('problem') or '')[:240],
+                'severity': _severity(item.get('severity')),
+                'fix': str(item.get('fix') or '')[:300],
+                # 状态由产品 operation 统一计算，模型自报的 status 一律丢弃。
+                'status': 'open',
+                'from': '角色审查',
+            }
+        )
+    return rows, ''
+
+
+def _issue_rows(text: str) -> list[dict[str, Any]]:
+    rows, _error = _issue_rows_checked(text)
+    return rows
+
+
+def _final_rows(text: str) -> tuple[list[dict[str, Any]], str, str | None]:
+    data = _parse_json_object(text)
+    if data is None:
+        return [], '', '终审结果不是有效 JSON'
+    raw_items = data.get('items')
+    if not isinstance(raw_items, list):
+        return [], '', '终审结果缺少 items 数组'
+    if not raw_items:
+        return [], '', '终审结果缺少逐项判定'
+    issues: list[dict[str, Any]] = []
+    for index, item in enumerate(raw_items):
+        if not isinstance(item, dict):
+            return [], '', '终审 items 中存在非对象项'
+        name = str(item.get('name') or '').strip()
+        if not name:
+            return [], '', f'终审第 {index + 1} 项缺少名称'
+        verdict = str(item.get('verdict') or '').strip().lower()
+        if verdict in ('pass', '通过', 'ok'):
+            verdict = 'pass'
+        elif verdict in ('warn', 'warning', '存疑', '待确认'):
+            verdict = 'warn'
+        elif verdict in ('fail', '不合规', 'needs_revision', 'needs-revision'):
+            verdict = 'fail'
+        else:
+            return [], '', f'终审第 {index + 1} 项的 verdict 非法'
+        issues.append(
+            {
+                'id': f'llm-{index + 1}',
+                'name': name[:80],
+                'verdict': verdict,
+                'note': str(item.get('note') or '')[:240],
+            }
+        )
+    verdict = str(data.get('verdict') or '').strip().lower()
+    if verdict not in ('pass', 'needs_revision', 'needs-revision'):
+        return [], '', '终审 verdict 非法'
+    if verdict in ('needs_revision', 'needs-revision') and not any(row['verdict'] == 'fail' for row in issues):
+        issues.append(
+            {
+                'id': 'llm-verdict',
+                'name': '终审总判定',
+                'verdict': 'fail',
+                'note': '终审模型返回 needs_revision，不得包装成交付通过',
+            }
+        )
+    return issues, ('pass' if verdict == 'pass' else 'needs_revision'), None
+
+
+def _summary_from_checks(checks: list[dict[str, Any]], reason: str = '') -> str:
+    lines = []
+    for check in checks or []:
+        mark = '✓' if check.get('ok') else '✗'
+        note = str(check.get('note') or '').strip()
+        lines.append(f'{mark} {check.get("name") or check.get("id")}{("：" + note) if note else ""}')
+    if reason:
+        lines.insert(0, reason)
+    return '\n'.join(lines) or '（无检查项）'
+
+
+def _case_dir() -> Path:
+    root = os.environ.get('LANGBOT_DATA_ROOT') or str(repo_root().parent / 'kb-next-dev' / 'langbot-data')
+    return Path(root).expanduser() / 'writing' / 'cases'
+
+
+class WritingCaseStore:
+    """写作 case 的原子 JSON 存储；只写产品数据根，不写知识库只读根。"""
+
+    def __init__(self, root: Path | None = None) -> None:
+        self.root = root or _case_dir()
+
+    @staticmethod
+    def _validate(case_id: str) -> str:
+        value = str(case_id or '')
+        if not value or len(value) > MAX_CASE_ID_LENGTH or not re.fullmatch(r'[A-Za-z0-9_-]+', value):
+            raise ProductWritingError('写作 case id 非法')
+        return value
+
+    def path(self, case_id: str) -> Path:
+        return self.root / f'{self._validate(case_id)}.json'
+
+    def save(self, case: dict[str, Any]) -> None:
+        case_id = self._validate(str(case.get('case_id') or ''))
+        self.root.mkdir(parents=True, exist_ok=True)
+        target = self.root / f'{case_id}.json'
+        temp = self.root / f'.{case_id}.{uuid.uuid4().hex}.tmp'
+        data = json.dumps(case, ensure_ascii=False, indent=1)
+        temp.write_text(data, encoding='utf-8')
+        os.replace(temp, target)
+
+    def get(self, case_id: str) -> dict[str, Any]:
+        path = self.path(case_id)
+        if not path.is_file():
+            raise ProductWritingError(f'写作 case 不存在：{case_id}')
+        try:
+            data = json.loads(path.read_text(encoding='utf-8'))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ProductWritingError(f'写作 case 无法解析：{case_id}（{exc}）') from exc
+        if not isinstance(data, dict):
+            raise ProductWritingError(f'写作 case 格式错误：{case_id}')
+        return data
+
+
+def _normalize_materials(items: Any) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = []
+    for index, item in enumerate(items or []):
+        if not isinstance(item, dict):
+            continue
+        text = str(item.get('text') or item.get('content') or '').strip()
+        if not text:
+            continue
+        source = str(item.get('source') or item.get('source_name') or '（用户本次提供）')
+        title = str(item.get('title') or item.get('name') or item.get('source_name') or f'用户资料{index + 1}')
+        result.append(
+            {
+                'lib': '用户提供资料',
+                'title': title[:80],
+                'source': source[:160],
+                'anchor': f'#provided-{index + 1}',
+                'text': text[:20000],
+                'score': 100,
+                'std_no': '',
+                'impl_date': '',
+                'excerpt': text[:220],
+            }
+        )
+    return result[:12]
+
+
+def _brief(
+    spec: dict[str, Any],
+    profile: dict[str, Any],
+    materials: list[dict[str, Any]],
+    skill_block: str = '',
+    prep: dict[str, Any] | None = None,
+) -> str:
+    from kb_core import profile as legacy_profile
+
+    lines = [
+        '【任务】',
+        str(spec.get('task_text') or ''),
+        '',
+        profile_context(profile),
+    ]
+    unit_profile = legacy_profile.prompt_block()
+    if unit_profile:
+        lines.extend(['', unit_profile])
+    if skill_block:
+        lines.extend(['', skill_block])
+    if isinstance(prep, dict) and prep:
+        # 需求单/方案/证据台账是用户确认过的；放在素材前，角色先看约束再看事实。
+        for title, key in (
+            ('已确认的需求单', 'brief'),
+            ('已确认的写作方案', 'plan'),
+            ('证据台账', 'evidence'),
+        ):
+            value = prep.get(key)
+            if value in (None, '', [], {}):
+                continue
+            try:
+                rendered = json.dumps(value, ensure_ascii=False, indent=1)
+            except (TypeError, ValueError):
+                rendered = str(value)
+            lines.extend(['', f'【{title}】', rendered[:16000]])
+    lines.extend(['', '【素材（唯一事实来源）】'])
+    if not materials:
+        lines.append('（本次没有任何可用素材）')
+    for index, material in enumerate(materials[:12], 1):
+        title = str(material.get('title') or material.get('source') or '')
+        source = str(material.get('source') or '')
+        body = str(material.get('text') or '')[:1400]
+        lines.append(f'[{index}]《{title}》{("（" + source + "）") if source else ""}\n{body}')
+    return '\n'.join(lines).strip()
+
+
+def _runner_agent_config(prompt: str, *, model_uuid: str = '', timeout: int | None = None) -> dict[str, Any]:
+    timeout = timeout or agent_timeout_seconds()
+    runner_config = {
+        'model': {'primary': model_uuid, 'fallbacks': [], 'reasoning': {}},
+        'box-enabled': False,
+        'max-tool-iterations': 4,
+        'timeout': timeout,
+        'tool-execution-mode': 'serial',
+        'remove-think': True,
+        'prompt': [{'role': 'system', 'content': prompt}],
+    }
+    return {
+        'runner': {'id': BUILTIN_LOCAL_AGENT_RUNNER_ID},
+        'runner_config': {BUILTIN_LOCAL_AGENT_RUNNER_ID: runner_config},
+        'allowed_tools': [],
+        'allowed_platform_tools': [],
+        'allowed_workspace_operations': [],
+        'max_concurrent_runs': 0,
+    }
+
+
+def _agent_node(
+    node_id: str,
+    role: str,
+    round_no: int,
+    prompt: str,
+    input_template: str,
+    *,
+    model_uuid: str = '',
+) -> dict[str, Any]:
+    label = ROLE_LABELS.get(role, role)
+    return {
+        'id': node_id,
+        'type': 'agent',
+        'name': f'{label}（第 {round_no} 轮）' if round_no > 1 else label,
+        'config': {
+            'role': role,
+            'label': label,
+            'round': round_no,
+            'instructions': prompt,
+            'agent': _runner_agent_config(prompt, model_uuid=model_uuid),
+            'input': input_template,
+            'deliver': 'collect',
+            'use_history': False,
+            'timeout_seconds': agent_timeout_seconds(),
+        },
+    }
+
+
+def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]:
+    """构造默认写作 Workflow；模型由运行/启动时注入，角色提示词来自 builtin/prompts。"""
+
+    prompts = prompts or load_prompts()
+    task = '【任务、文种配置与素材】\n{{ prepare.result.brief }}'
+    draft = '{{ selfcheck.result.text }}'
+    draft2 = '{{ selfcheck2.result.text }}'
+    audit1 = '【强制自检核查表】\n{{ selfcheck.result.summary }}'
+    audit2 = '【强制自检核查表】\n{{ selfcheck2.result.summary }}'
+    gate_draft = '【起草门禁】\n{{ gate_draft.result.summary }}'
+    gate_draft2 = '【第二轮起草门禁】\n{{ gate_draft2.result.summary }}'
+    audit_after1 = '【修订后强制自检核查表】\n{{ selfcheck_after1.result.summary }}'
+    gate_after1 = '【修订后起草门禁】\n{{ gate_draft_after1.result.summary }}'
+    gate_initial = '【初审问题】\n{{ gate_initial.result.summary }}'
+    gate_detailed = '【详审问题】\n{{ gate_detailed.result.summary }}'
+    gate_final = '【终审结果】\n{{ gate_final.result.summary }}'
+    gate_initial2 = '【初审问题】\n{{ gate_initial2.result.summary }}'
+    gate_detailed2 = '【详审问题】\n{{ gate_detailed2.result.summary }}'
+
+    nodes: list[dict[str, Any]] = [
+        {'id': 'start', 'type': 'start', 'name': '收到写作任务', 'config': {'type': 'message'}},
+        {
+            'id': 'prepare',
+            'type': 'operation',
+            'name': '准备规格、profile 与素材',
+            'config': {
+                'role': 'prepare',
+                'operation': 'product.writing.prepare',
+                'params': {
+                    'text': '{{ trigger.text }}',
+                    'profile': '{{ trigger.payload.profile }}',
+                    'materials': '{{ trigger.payload.materials }}',
+                    'attachments': '{{ trigger.payload.attachments }}',
+                    'conversation_id': '{{ trigger.payload.conversation_id or trigger.chat_id }}',
+                    'model_uuid': '{{ trigger.payload.model_uuid }}',
+                    'retrieval': '{{ trigger.payload.retrieval }}',
+                    'skill': '{{ trigger.payload.skill }}',
+                    'prep': '{{ trigger.payload.prep }}',
+                },
+            },
+        },
+        {
+            'id': 'has_material',
+            'type': 'condition',
+            'name': '有可用素材？',
+            'config': {
+                'cases': [
+                    {
+                        'id': 'yes',
+                        'label': '有素材',
+                        'match': 'all',
+                        'rules': [{'left': '{{ prepare.result.has_materials }}', 'op': 'is_true'}],
+                    },
+                    {
+                        'id': 'no',
+                        'label': '无素材',
+                        'match': 'all',
+                        'rules': [{'left': '{{ prepare.result.has_materials }}', 'op': 'is_false'}],
+                    },
+                ]
+            },
+        },
+        _agent_node('draft', 'draft', 1, prompts['draft'], f'{task}\n\n请按【小节】输出完整正文，不要 Markdown。'),
+        {
+            'id': 'selfcheck',
+            'type': 'operation',
+            'name': '强制自检（核查表）',
+            'config': {
+                'role': 'selfcheck',
+                'operation': 'product.writing.selfcheck',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'draft': '{{ draft.text }}',
+                },
+            },
+        },
+        {
+            'id': 'gate_draft',
+            'type': 'operation',
+            'name': '起草门禁',
+            'config': {
+                'role': 'gate',
+                'operation': 'product.writing.gate.draft',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'text': draft,
+                    'unsupported': '{{ selfcheck.result.ungrounded }}',
+                },
+            },
+        },
+        {
+            'id': 'draft_short',
+            'type': 'condition',
+            'name': '正文是否不足 200 字？',
+            'config': {
+                'cases': [
+                    {
+                        'id': 'ok',
+                        'label': '可继续审查',
+                        'match': 'all',
+                        'rules': [{'left': '{{ gate_draft.result.too_short }}', 'op': 'is_false'}],
+                    },
+                    {
+                        'id': 'short',
+                        'label': '不足 200 字硬拦',
+                        'match': 'all',
+                        'rules': [{'left': '{{ gate_draft.result.too_short }}', 'op': 'is_true'}],
+                    },
+                ],
+                'role': 'gate',
+            },
+        },
+        _agent_node(
+            'review_initial',
+            'initial',
+            1,
+            prompts['initial'],
+            f'{task}\n\n{gate_draft}\n\n{audit1}\n\n【待审稿】\n{draft}\n\n只输出 JSON issues。',
+        ),
+        {
+            'id': 'gate_initial',
+            'type': 'operation',
+            'name': '初审门禁',
+            'config': {
+                'role': 'gate',
+                'operation': 'product.writing.gate.review',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'stage': 'initial',
+                    'round': 1,
+                    'text': '{{ review_initial.text }}',
+                    'draft': draft,
+                },
+            },
+        },
+        _agent_node(
+            'review_detailed',
+            'detailed',
+            1,
+            prompts['detailed'],
+            f'{task}\n\n{audit1}\n\n{gate_draft}\n\n【待审稿】\n{draft}\n\n只输出 JSON issues。',
+        ),
+        {
+            'id': 'gate_detailed',
+            'type': 'operation',
+            'name': '详审门禁',
+            'config': {
+                'role': 'gate',
+                'operation': 'product.writing.gate.review',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'stage': 'detailed',
+                    'round': 1,
+                    'text': '{{ review_detailed.text }}',
+                    'draft': draft,
+                },
+            },
+        },
+        _agent_node(
+            'revise1',
+            'revise',
+            1,
+            prompts['revise'],
+            (
+                f'{task}\n\n{audit1}\n\n{gate_initial}\n\n{gate_detailed}\n\n'
+                f'【当前正文】\n{draft}\n\n'
+                '只按给定问题修订，并做不改变事实、结构、语气和篇幅的轻量润色；'
+                '输出 JSON revised/changes。'
+            ),
+        ),
+        {
+            'id': 'gate_revise1',
+            'type': 'operation',
+            'name': '收集第 1 轮修订稿',
+            'config': {
+                'role': 'gate',
+                'operation': 'product.writing.revise.collect',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'round': 1,
+                    'text': '{{ revise1.text }}',
+                },
+            },
+        },
+        {
+            'id': 'selfcheck_after1',
+            'type': 'operation',
+            'name': '修订后强制自检',
+            'config': {
+                'role': 'selfcheck',
+                'operation': 'product.writing.selfcheck',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'draft': '{{ gate_revise1.result.text }}',
+                },
+            },
+        },
+        {
+            'id': 'gate_draft_after1',
+            'type': 'operation',
+            'name': '修订后起草门禁',
+            'config': {
+                'role': 'gate',
+                'operation': 'product.writing.gate.draft',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'text': '{{ selfcheck_after1.result.text }}',
+                    'unsupported': '{{ selfcheck_after1.result.ungrounded }}',
+                },
+            },
+        },
+        _agent_node(
+            'review_final',
+            'final',
+            1,
+            prompts['final'],
+            (
+                f'{task}\n\n{audit_after1}\n\n{gate_initial}\n\n{gate_detailed}\n\n'
+                f'【第 1 轮修订摘要】\n{{{{ gate_revise1.result.summary }}}}\n\n'
+                f'{gate_after1}\n\n【待终审稿】\n{{{{ selfcheck_after1.result.text }}}}\n\n'
+                '只输出 JSON items/verdict。'
+            ),
+        ),
+        {
+            'id': 'gate_final',
+            'type': 'operation',
+            'name': '终审门禁',
+            'config': {
+                'role': 'gate',
+                'operation': 'product.writing.gate.final',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'round': 1,
+                    'items': '{{ review_final.text }}',
+                    'draft': '{{ selfcheck_after1.result.text }}',
+                    'ignore_reviews': True,
+                },
+            },
+        },
+
+        {
+            'id': 'round1_pass',
+            'type': 'condition',
+            'name': '第一轮全部通过？',
+            'config': {
+                'cases': [
+                    {
+                        'id': 'pass',
+                        'label': '通过',
+                        'match': 'all',
+                        'rules': [{'left': '{{ gate_final.result.all_pass }}', 'op': 'is_true'}],
+                    },
+                    {
+                        'id': 'revise',
+                        'label': '需修订',
+                        'match': 'all',
+                        'rules': [
+                            {'left': '{{ gate_final.result.all_pass }}', 'op': 'is_false'},
+                            {'left': '{{ gate_final.result.should_revise }}', 'op': 'is_true'},
+                        ],
+                    },
+                    {
+                        'id': 'fail',
+                        'label': '无修订轮次，直接未通过',
+                        'match': 'all',
+                        'rules': [
+                            {'left': '{{ gate_final.result.all_pass }}', 'op': 'is_false'},
+                            {'left': '{{ gate_final.result.should_revise }}', 'op': 'is_false'},
+                        ],
+                    },
+                ],
+                'role': 'gate',
+            },
+        },
+        _agent_node(
+            'revise',
+            'revise',
+            2,
+            prompts['revise'],
+            (
+                f'{task}\n\n{audit_after1}\n\n{gate_initial}\n\n{gate_detailed}\n\n'
+                f'{gate_final}\n\n【第 1 轮修订摘要】\n{{{{ gate_revise1.result.summary }}}}\n\n'
+                f'{gate_after1}\n\n【当前正文】\n{{{{ selfcheck_after1.result.text }}}}\n\n'
+                '只修终审指出的问题并保留已修订内容，输出 JSON revised/changes。'
+            ),
+        ),
+        {
+            'id': 'gate_revise',
+            'type': 'operation',
+            'name': '收集修订稿',
+            'config': {
+                'role': 'gate',
+                'operation': 'product.writing.revise.collect',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'round': 2,
+                    'text': '{{ revise.text }}',
+                },
+            },
+        },
+        {
+            'id': 'selfcheck2',
+            'type': 'operation',
+            'name': '第二轮强制自检',
+            'config': {
+                'role': 'selfcheck',
+                'operation': 'product.writing.selfcheck',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'draft': '{{ gate_revise.result.text }}',
+                },
+            },
+        },
+        {
+            'id': 'gate_draft2',
+            'type': 'operation',
+            'name': '第二轮起草门禁',
+            'config': {
+                'role': 'gate',
+                'operation': 'product.writing.gate.draft',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'text': '{{ selfcheck2.result.text }}',
+                    'unsupported': '{{ selfcheck2.result.ungrounded }}',
+                },
+            },
+        },
+        _agent_node(
+            'review_initial2',
+            'initial',
+            2,
+            prompts['initial'],
+            (
+                f'{task}\n\n【第二轮起草门禁】\n{{{{ gate_draft2.result.summary }}}}\n\n'
+                f'{audit2}\n\n【待审稿】\n{draft2}\n\n只输出 JSON issues。'
+            ),
+        ),
+        {
+            'id': 'gate_initial2',
+            'type': 'operation',
+            'name': '第二轮初审门禁',
+            'config': {
+                'role': 'gate',
+                'operation': 'product.writing.gate.review',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'stage': 'initial',
+                    'round': 2,
+                    'text': '{{ review_initial2.text }}',
+                    'draft': draft2,
+                },
+            },
+        },
+        _agent_node(
+            'review_detailed2',
+            'detailed',
+            2,
+            prompts['detailed'],
+            f'{task}\n\n{audit2}\n\n{gate_draft2}\n\n【待审稿】\n{draft2}\n\n只输出 JSON issues。',
+        ),
+        {
+            'id': 'gate_detailed2',
+            'type': 'operation',
+            'name': '第二轮详审门禁',
+            'config': {
+                'role': 'gate',
+                'operation': 'product.writing.gate.review',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'stage': 'detailed',
+                    'round': 2,
+                    'text': '{{ review_detailed2.text }}',
+                    'draft': draft2,
+                },
+            },
+        },
+        _agent_node(
+            'review_final2',
+            'final',
+            2,
+            prompts['final'],
+            (
+                f'{task}\n\n{audit2}\n\n{gate_initial2}\n\n{gate_detailed2}\n\n'
+                '【上一轮终审】\n' + gate_final + '\n\n'
+                f'【待终审稿】\n{draft2}\n\n只输出 JSON items/verdict。'
+            ),
+        ),
+        {
+            'id': 'gate_final2',
+            'type': 'operation',
+            'name': '第二轮终审门禁',
+            'config': {
+                'role': 'gate',
+                'operation': 'product.writing.gate.final',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'round': 2,
+                    'items': '{{ review_final2.text }}',
+                    'draft': draft2,
+                    'ignore_reviews': True,
+                },
+            },
+        },
+        {
+            'id': 'round2_pass',
+            'type': 'condition',
+            'name': '第二轮全部通过？',
+            'config': {
+                'cases': [
+                    {
+                        'id': 'pass',
+                        'label': '通过',
+                        'match': 'all',
+                        'rules': [{'left': '{{ gate_final2.result.all_pass }}', 'op': 'is_true'}],
+                    },
+                    {
+                        'id': 'fail',
+                        'label': '仍未通过',
+                        'match': 'all',
+                        'rules': [{'left': '{{ gate_final2.result.all_pass }}', 'op': 'is_false'}],
+                    },
+                ],
+                'role': 'gate',
+            },
+        },
+        {
+            'id': 'pack_pass',
+            'type': 'operation',
+            'name': '打包并登记交付物',
+            'config': {
+                'role': 'deliver',
+                'operation': 'product.writing.pack.pass',
+                'params': {'case_id': '{{ prepare.result.case_id }}'},
+            },
+        },
+        {
+            'id': 'pack_fail',
+            'type': 'operation',
+            'name': '打包未通过报告',
+            'config': {
+                'role': 'deliver',
+                'operation': 'product.writing.pack.fail',
+                'params': {'case_id': '{{ prepare.result.case_id }}'},
+            },
+        },
+        {
+            'id': 'reply_pass',
+            'type': 'reply',
+            'name': '交付成稿',
+            'config': {
+                'content': [
+                    {'type': 'text', 'text': '{{ pack_pass.result.summary }}'},
+                    {'type': 'file', 'artifact_id': '{{ pack_pass.result.deliverables.docx.artifact_id }}'},
+                    {'type': 'file', 'artifact_id': '{{ pack_pass.result.deliverables.audit_xlsx.artifact_id }}'},
+                    {'type': 'file', 'artifact_id': '{{ pack_pass.result.deliverables.pending_md.artifact_id }}'},
+                    {'type': 'file', 'artifact_id': '{{ pack_pass.result.deliverables.materials_md.artifact_id }}'},
+                    {'type': 'file', 'artifact_id': '{{ pack_pass.result.deliverables.history_md.artifact_id }}'},
+                ]
+            },
+        },
+        {
+            'id': 'reply_fail',
+            'type': 'reply',
+            'name': '交付未通过报告',
+            'config': {
+                'content': [
+                    {'type': 'text', 'text': '{{ pack_fail.result.summary }}'},
+                    {'type': 'file', 'artifact_id': '{{ pack_fail.result.deliverables.notice.artifact_id }}'},
+                    {'type': 'file', 'artifact_id': '{{ pack_fail.result.deliverables.draft.artifact_id }}'},
+                    {'type': 'file', 'artifact_id': '{{ pack_fail.result.deliverables.audit_xlsx.artifact_id }}'},
+                ]
+            },
+        },
+        {
+            'id': 'reply_no_material',
+            'type': 'reply',
+            'name': '无素材不出稿',
+            'config': {
+                'content': [
+                    {
+                        'type': 'text',
+                        'text': (
+                            '没有检索到可支撑成稿的素材，本次按规矩不出稿。'
+                            '请补充材料或换一个更具体的写作要求后重试。'
+                        ),
+                    }
+                ]
+            },
+        },
+    ]
+    edges = [
+        {'from': 'start', 'to': 'prepare'},
+        {'from': 'prepare', 'to': 'has_material'},
+        {'from': 'has_material', 'branch': 'yes', 'to': 'draft'},
+        {'from': 'has_material', 'branch': 'no', 'to': 'reply_no_material'},
+        {'from': 'draft', 'to': 'selfcheck'},
+        {'from': 'selfcheck', 'to': 'gate_draft'},
+        {'from': 'gate_draft', 'to': 'draft_short'},
+        {'from': 'draft_short', 'branch': 'ok', 'to': 'review_initial'},
+        {'from': 'draft_short', 'branch': 'short', 'to': 'pack_fail'},
+        {'from': 'review_initial', 'to': 'gate_initial'},
+        {'from': 'gate_initial', 'to': 'review_detailed'},
+        {'from': 'review_detailed', 'to': 'gate_detailed'},
+        {'from': 'gate_detailed', 'to': 'revise1'},
+        {'from': 'revise1', 'to': 'gate_revise1'},
+        {'from': 'gate_revise1', 'to': 'selfcheck_after1'},
+        {'from': 'selfcheck_after1', 'to': 'gate_draft_after1'},
+        {'from': 'gate_draft_after1', 'to': 'review_final'},
+        {'from': 'review_final', 'to': 'gate_final'},
+        {'from': 'gate_final', 'to': 'round1_pass'},
+        {'from': 'round1_pass', 'branch': 'pass', 'to': 'pack_pass'},
+        {'from': 'round1_pass', 'branch': 'revise', 'to': 'revise'},
+        {'from': 'round1_pass', 'branch': 'fail', 'to': 'pack_fail'},
+        {'from': 'revise', 'to': 'gate_revise'},
+        {'from': 'gate_revise', 'to': 'selfcheck2'},
+        {'from': 'selfcheck2', 'to': 'gate_draft2'},
+        {'from': 'gate_draft2', 'to': 'review_initial2'},
+        {'from': 'review_initial2', 'to': 'gate_initial2'},
+        {'from': 'gate_initial2', 'to': 'review_detailed2'},
+        {'from': 'review_detailed2', 'to': 'gate_detailed2'},
+        {'from': 'gate_detailed2', 'to': 'review_final2'},
+        {'from': 'review_final2', 'to': 'gate_final2'},
+        {'from': 'gate_final2', 'to': 'round2_pass'},
+        {'from': 'round2_pass', 'branch': 'pass', 'to': 'pack_pass'},
+        {'from': 'round2_pass', 'branch': 'fail', 'to': 'pack_fail'},
+        {'from': 'pack_pass', 'to': 'reply_pass'},
+        {'from': 'pack_fail', 'to': 'reply_fail'},
+    ]
+    return {'nodes': nodes, 'edges': edges}
+
+
+def _ensure_prepare_skill_param(graph: dict[str, Any]) -> bool:
+    """给旧的默认写作 Workflow 补齐 prepare 的新参数（固定骨架升级）。
+
+    只补缺失的 skill/prep，不覆盖用户能改的角色/模型字段；补完仍要过
+    ``validate_writing_skeleton``，其他改动照旧会被拒绝。
+    """
+    changed = False
+    for node in (graph or {}).get('nodes') or []:
+        if not isinstance(node, dict) or node.get('id') != 'prepare':
+            continue
+        config = node.get('config') or {}
+        if config.get('operation') != 'product.writing.prepare':
+            return False
+        params = config.get('params')
+        if not isinstance(params, dict):
+            return False
+        if 'skill' not in params:
+            params['skill'] = '{{ trigger.payload.skill }}'
+            changed = True
+        if 'prep' not in params:
+            params['prep'] = '{{ trigger.payload.prep }}'
+            changed = True
+    return changed
+
+
+def validate_writing_skeleton(graph: dict[str, Any]) -> None:
+    """固定骨架校验：角色/门禁/自检/两轮不能被改图绕过。"""
+
+    nodes = {}
+    for node in (graph or {}).get('nodes') or []:
+        if isinstance(node, dict) and isinstance(node.get('id'), str):
+            nodes[node['id']] = node
+    missing = sorted(set(REQUIRED_WRITING_NODES) - set(nodes))
+    extra = sorted(set(nodes) - set(REQUIRED_WRITING_NODES))
+    if missing or extra:
+        raise ProductWritingError(
+            '默认写作 Workflow 骨架被改动（固定阶段不可删改）：'
+            f'缺失={missing[:8]} 新增={extra[:8]}'
+        )
+    for node_id, kind in REQUIRED_WRITING_NODES.items():
+        node = nodes[node_id]
+        if node.get('type') != kind:
+            raise ProductWritingError(f'默认写作 Workflow 节点 {node_id} 类型被改动，应为 {kind}')
+    if (nodes['start'].get('config') or {}).get('type') not in (None, 'message'):
+        raise ProductWritingError('默认写作 Workflow 的 start 不再接收消息，固定骨架被改动')
+    for node_id, operation_id in REQUIRED_WRITING_OPERATIONS.items():
+        actual = str(((nodes[node_id].get('config') or {}).get('operation')) or '')
+        if actual != operation_id:
+            raise ProductWritingError(
+                f'默认写作 Workflow 门禁 {node_id} 被替换（{actual or "空"}），应为 {operation_id}'
+            )
+    for node_id, role in REQUIRED_AGENT_ROLES.items():
+        config = nodes[node_id].get('config') or {}
+        if str(config.get('role') or '') != role:
+            raise ProductWritingError(f'默认写作 Workflow 角色 {node_id} 被替换，应为 {role}')
+        if config.get('deliver') != 'collect' or config.get('use_history') is not False:
+            raise ProductWritingError(f'默认写作 Workflow 角色 {node_id} 必须 collect 且不继承历史')
+        if not str(config.get('instructions') or '').strip():
+            raise ProductWritingError(f'默认写作 Workflow 角色 {node_id} 的提示词不能为空')
+        agent = config.get('agent') or {}
+        runner_id = str((agent.get('runner') or {}).get('id') or '')
+        if runner_id != BUILTIN_LOCAL_AGENT_RUNNER_ID:
+            raise ProductWritingError(f'默认写作 Workflow 角色 {node_id} 必须使用内置 Runner')
+        if agent.get('allowed_platform_tools') or agent.get('allowed_workspace_operations'):
+            raise ProductWritingError(f'默认写作 Workflow 角色 {node_id} 不能启用平台工具或写操作')
+        tools = agent.get('allowed_tools')
+        if not isinstance(tools, list) or any(
+            not isinstance(item, str) or item not in ROLE_ALLOWED_TOOLS for item in tools
+        ):
+            raise ProductWritingError(f'默认写作 Workflow 角色 {node_id} 只能使用只读角色工具')
+        timeout = _as_int(config.get('timeout_seconds'), agent_timeout_seconds())
+        if not 60 <= timeout <= MAX_AGENT_TIMEOUT_SECONDS:
+            raise ProductWritingError(f'默认写作 Workflow 角色 {node_id} 的超时超出允许范围')
+        prompt = ((agent.get('runner_config') or {}).get(runner_id) or {}).get('prompt')
+        if not isinstance(prompt, list) or not prompt or not str(prompt[0].get('content') or '').strip():
+            raise ProductWritingError(f'默认写作 Workflow 角色 {node_id} 的 Runner 提示词缺失')
+    expected_edges = set(REQUIRED_WRITING_EDGES)
+    actual_edges = {
+        (str(edge.get('from')), edge.get('branch'), str(edge.get('to')))
+        for edge in (graph or {}).get('edges') or []
+        if isinstance(edge, dict)
+    }
+    missing_edges = sorted(expected_edges - actual_edges)
+    extra_edges = sorted(actual_edges - expected_edges)
+    if missing_edges or extra_edges:
+        raise ProductWritingError(
+            '默认写作 Workflow 连接被改动（强制门禁不可绕过）：'
+            f'缺失={missing_edges[:6]} 新增={extra_edges[:6]}'
+        )
+    # 除角色提示词/模型/只读工具/超时以外，节点输入、门禁参数、条件规则、
+    # 回复内容和 start 配置都必须与内置骨架一致；改图不能移动门禁的判据。
+    expected = _normalized_writing_graph(build_writing_graph())
+    actual = _normalized_writing_graph(graph)
+    changed = sorted(
+        node_id
+        for node_id in set(expected['nodes_by_id']) | set(actual['nodes_by_id'])
+        if expected['nodes_by_id'].get(node_id) != actual['nodes_by_id'].get(node_id)
+    )
+    if changed:
+        raise ProductWritingError(f'默认写作 Workflow 节点配置被改动（固定骨架不可改参）：{changed[:8]}')
+
+
+def _normalized_writing_graph(graph: dict[str, Any]) -> dict[str, Any]:
+    """归一化出只允许编辑的角色字段，用于固定骨架比较。"""
+
+    copy_graph = copy.deepcopy(graph or {})
+    for node in copy_graph.get('nodes') or []:
+        if not isinstance(node, dict) or node.get('type') != 'agent':
+            continue
+        config = node.setdefault('config', {})
+        config.pop('instructions', None)
+        config.pop('timeout_seconds', None)
+        agent = config.get('agent') if isinstance(config.get('agent'), dict) else {}
+        agent.pop('allowed_tools', None)
+        runner_id = str((agent.get('runner') or {}).get('id') or '')
+        values = (agent.get('runner_config') or {}).get(runner_id)
+        if isinstance(values, dict):
+            for key in ('prompt', 'model', 'timeout'):
+                values.pop(key, None)
+    nodes_by_id = {
+        str(node.get('id')): node
+        for node in copy_graph.get('nodes') or []
+        if isinstance(node, dict) and node.get('id')
+    }
+    return {'nodes_by_id': nodes_by_id}
+
+
+def _event(type_: str, **fields: Any) -> dict[str, Any]:
+    event = {'type': type_, 'ts': int(time.time() * 1000)}
+    event.update(fields)
+    return event
+
+
+def _node_model_uuid(node: dict[str, Any]) -> str:
+    """Return the node's configured primary model UUID (for execution logs)."""
+
+    config = node.get('config') if isinstance(node.get('config'), dict) else {}
+    agent = config.get('agent') if isinstance(config.get('agent'), dict) else {}
+    runner_id = str((agent.get('runner') or {}).get('id') or '')
+    values = (agent.get('runner_config') or {}).get(runner_id) if runner_id else None
+    if not isinstance(values, dict):
+        return ''
+    selection = values.get('model')
+    if isinstance(selection, dict):
+        selection = selection.get('primary')
+    return str(selection or '')
+
+
+def _role_progress_payload(event: dict[str, Any], node: dict[str, Any]) -> dict[str, Any] | None:
+    """Build the role progress event, including the configured model UUID."""
+
+    state = str(event.get('state') or '')
+    role, label, round_no = _stage_label(node)
+    if role in ('', 'start') or state not in ('started', 'completed', 'failed'):
+        return None
+    payload: dict[str, Any] = {
+        'role': role,
+        'label': label,
+        'state': state,
+        'node_id': str(event.get('node_id') or ''),
+    }
+    node_model = _node_model_uuid(node)
+    if node_model:
+        payload['model_uuid'] = node_model
+    if round_no is not None:
+        payload['round'] = round_no
+    if event.get('elapsed_ms') is not None:
+        payload['elapsed_ms'] = event['elapsed_ms']
+    if event.get('error'):
+        payload['error'] = str(event['error'])[:300]
+    return payload
+
+
+def _stage_label(node: dict[str, Any]) -> tuple[str, str, int | None]:
+    config = node.get('config') if isinstance(node.get('config'), dict) else {}
+    role = str(config.get('role') or '')
+    label = str(config.get('label') or node.get('name') or node.get('id') or '')
+    round_no = config.get('round')
+    if isinstance(round_no, int):
+        return role or node.get('id') or '', label, round_no
+    return role or node.get('id') or '', label, None
+
+
+class ProductWritingService:
+    """写作 Workflow 的产品侧运行器（由 ``ProductWebChatService`` 持有）。"""
+
+    def __init__(self, ap, webchat, *, cases: WritingCaseStore | None = None) -> None:
+        self.ap = ap
+        self.webchat = webchat
+        self.skill_preloader = getattr(webchat, 'skill_preloader', None)
+        self.cases = cases or WritingCaseStore()
+        self._workflow_uuid: str | None = None
+        self._workflow_lock = asyncio.Lock()
+        self._routes_registered = False
+        self._file_service: ProductFileService | None = None
+
+    # ------------------------------------------------------------------ 文件/上下文
+    def file_service(self) -> ProductFileService:
+        if self._file_service is None:
+            existing = getattr(self.ap, 'product_files', None)
+            if isinstance(existing, ProductFileService):
+                self._file_service = existing
+            else:
+                self._file_service = ProductFileService.from_env()
+                self.ap.product_files = self._file_service
+        return self._file_service
+
+    async def _request_context(self):
+        return await self.webchat._request_context()
+
+    async def _execution_context(self, workspace_uuid: str):
+        return await self.webchat._execution_context(workspace_uuid=workspace_uuid)
+
+    # ------------------------------------------------------------------ Workflow
+    def _backup_v1_workflow(self, workflow_uuid: str, stored: dict[str, Any]) -> None:
+        """Upgrade 前把旧图留档；备份出现在产品数据根，不进 git。"""
+
+        try:
+            target = self.cases.root.parent / 'writing-workflow-v1-backup.json'
+            if target.exists():
+                return
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(
+                json.dumps(
+                    {
+                        'workflow_uuid': workflow_uuid,
+                        'description': str(stored.get('description') or ''),
+                        'graph': stored.get('graph') or {},
+                    },
+                    ensure_ascii=False,
+                    indent=1,
+                ),
+                encoding='utf-8',
+            )
+        except Exception as exc:  # noqa: BLE001 - 留档失败不阻塞升级，但记日志
+            logger.warning('写作 Workflow v1 留档失败：%s', exc)
+
+    def _migrate_v1_graph(self, old_graph: dict[str, Any]) -> dict[str, Any]:
+        """v1→v2：保留角色模型/只读工具/超时，提示词按新角色契约升级。"""
+
+        graph = build_writing_graph()
+        old_by_role: dict[str, dict[str, Any]] = {}
+        for node in (old_graph or {}).get('nodes') or []:
+            if not isinstance(node, dict) or node.get('type') != 'agent':
+                continue
+            role = str((node.get('config') or {}).get('role') or '')
+            if role and role not in old_by_role:
+                old_by_role[role] = node
+        for node in graph.get('nodes') or []:
+            if not isinstance(node, dict) or node.get('type') != 'agent':
+                continue
+            config = node.get('config') or {}
+            role = str(config.get('role') or '')
+            old = old_by_role.get(role)
+            if not old:
+                continue
+            old_config = old.get('config') or {}
+            old_agent = old_config.get('agent') if isinstance(old_config.get('agent'), dict) else {}
+            old_runner_id = str((old_agent.get('runner') or {}).get('id') or '')
+            old_values = (old_agent.get('runner_config') or {}).get(old_runner_id) or {}
+            agent = config.get('agent') if isinstance(config.get('agent'), dict) else {}
+            runner_id = str((agent.get('runner') or {}).get('id') or '')
+            values = (agent.get('runner_config') or {}).get(runner_id) or {}
+            if isinstance(old_values, dict) and old_values.get('model'):
+                values['model'] = copy.deepcopy(old_values['model'])
+            old_tools = old_agent.get('allowed_tools')
+            if isinstance(old_tools, list):
+                agent['allowed_tools'] = [
+                    str(item) for item in old_tools if str(item) in ROLE_ALLOWED_TOOLS
+                ]
+            old_timeout = _as_int(old_config.get('timeout_seconds'), 0)
+            if old_timeout:
+                config['timeout_seconds'] = max(60, min(MAX_AGENT_TIMEOUT_SECONDS, old_timeout))
+                if runner_id:
+                    values['timeout'] = config['timeout_seconds']
+        return graph
+
+    async def ensure_workflow(self) -> str:
+        if self._workflow_uuid:
+            return self._workflow_uuid
+        async with self._workflow_lock:
+            if self._workflow_uuid:
+                return self._workflow_uuid
+            context = await self._request_context()
+            workflows = await self.ap.workflow_service.get_workflows(context)
+            for item in workflows:
+                if item.get('name') != WRITING_WORKFLOW_NAME:
+                    continue
+                uuid_value = str(item.get('uuid') or '')
+                stored = await self.ap.workflow_service.get_workflow(context, uuid_value)
+                description = str((stored or {}).get('description') or '')
+                graph = (stored or {}).get('graph') or {}
+                migrated = False
+                if WRITING_WORKFLOW_MARKER not in description:
+                    if 'writing=v1' not in description:
+                        raise ProductWritingError(
+                            f'默认写作 Workflow 版本不一致（缺少 {WRITING_WORKFLOW_MARKER}），请由产品升级流程重建'
+                        )
+                    self._backup_v1_workflow(uuid_value, stored)
+                    graph = self._migrate_v1_graph(graph)
+                    description = (
+                        '知识中枢内置：写前 Grill Me 需求访谈→方案/证据并行；'
+                        '起草→自检→结构审→事实审→修订润色→终审；未通过最多再走一轮。'
+                        f'{WRITING_WORKFLOW_MARKER}'
+                    )
+                    migrated = True
+                else:
+                    migrated = _ensure_prepare_skill_param(graph)
+                validate_writing_skeleton(graph)
+                issues = await self.ap.workflow_service.validate_graph(context, graph)
+                errors = [issue for issue in issues if issue.get('severity') == 'error']
+                if errors:
+                    raise ProductWritingError(f'默认写作 Workflow 校验失败：{errors[:3]}')
+                model_uuid = await self._default_model()
+                model_changed = bool(
+                    model_uuid and self._set_role_models(graph, model_uuid)
+                )
+                if migrated or model_changed:
+                    payload: dict[str, Any] = {'graph': graph}
+                    if migrated:
+                        payload['description'] = description
+                    await self.ap.workflow_service.update_workflow(context, uuid_value, payload)
+                self._workflow_uuid = uuid_value
+                return uuid_value
+            graph = build_writing_graph()
+            model_uuid = await self._default_model()
+            if model_uuid:
+                self._set_role_models(graph, model_uuid)
+            validate_writing_skeleton(graph)
+            issues = await self.ap.workflow_service.validate_graph(context, graph)
+            errors = [issue for issue in issues if issue.get('severity') == 'error']
+            if errors:
+                raise ProductWritingError(f'默认写作 Workflow 校验失败：{errors[:3]}')
+            workflow_uuid = await self.ap.workflow_service.create_workflow(
+                context,
+                {
+                    'name': WRITING_WORKFLOW_NAME,
+                    'description': (
+                        '知识中枢内置：写前 Grill Me 需求访谈→方案/证据并行；'
+                        '起草→自检→结构审→事实审→修订润色→终审；未通过最多再走一轮。'
+                        f'{WRITING_WORKFLOW_MARKER}'
+                    ),
+                    'emoji': '✍️',
+                    'graph': graph,
+                    'is_enabled': True,
+                },
+            )
+            self._workflow_uuid = str(workflow_uuid)
+            return self._workflow_uuid
+
+    async def apply_default_model_to_unset_roles(self, model_uuid: str = '') -> bool:
+        """Fill empty role selectors with the chosen/workspace default model.
+
+        Existing per-role models are preserved; this is never a role override.
+        """
+
+        workflow_uuid, stored = await self._stored_workflow()
+        graph = copy.deepcopy(stored.get('graph') or {})
+        validate_writing_skeleton(graph)
+        chosen = str(model_uuid or '').strip() or await self._default_model()
+        if not chosen:
+            return False
+        if not self._set_role_models(graph, chosen):
+            return False
+        await self.ap.workflow_service.update_workflow(
+            await self._request_context(), workflow_uuid, {'graph': graph}
+        )
+        return True
+
+    async def _stored_workflow(self) -> tuple[str, dict[str, Any]]:
+        workflow_uuid = await self.ensure_workflow()
+        context = await self._request_context()
+        stored = await self.ap.workflow_service.get_workflow(context, workflow_uuid)
+        if stored is None:
+            raise ProductWritingError('默认写作 Workflow 不存在')
+        return workflow_uuid, stored
+
+    async def _default_model(self) -> str:
+        from ..api.http.service.workflow_builder import default_model
+
+        return str(await default_model(self.ap, await self._request_context()) or '')
+
+    def _fallback_model(self, graph: dict[str, Any]) -> str:
+        for node in graph.get('nodes') or []:
+            if node.get('type') != 'agent':
+                continue
+            agent = (node.get('config') or {}).get('agent') or {}
+            runner_id = str((agent.get('runner') or {}).get('id') or '')
+            values = (agent.get('runner_config') or {}).get(runner_id) or {}
+            primary = values.get('model')
+            if isinstance(primary, dict):
+                primary = primary.get('primary')
+            if primary:
+                return str(primary)
+        return ''
+
+    def _set_role_models(self, graph: dict[str, Any], model_uuid: str, *, override: bool = False) -> bool:
+        changed = False
+        for node in graph.get('nodes') or []:
+            if node.get('type') != 'agent':
+                continue
+            config = node.get('config') or {}
+            agent = config.get('agent') or {}
+            runner_id = str((agent.get('runner') or {}).get('id') or '')
+            if not runner_id:
+                continue
+            values = (agent.setdefault('runner_config', {})).setdefault(runner_id, {})
+            current = values.get('model')
+            selection = current if isinstance(current, dict) else {}
+            primary = selection.get('primary') if selection else current
+            if primary and not override:
+                continue
+            if primary == model_uuid and not override:
+                continue
+            fallbacks = [
+                item
+                for item in (selection.get('fallbacks') or [])
+                if isinstance(item, str) and item != model_uuid
+            ]
+            reasoning = selection.get('reasoning')
+            new_model: dict[str, Any] = {
+                'primary': model_uuid,
+                'fallbacks': fallbacks,
+            }
+            if isinstance(reasoning, dict):
+                new_model['reasoning'] = reasoning
+            else:
+                new_model['reasoning'] = {}
+            if values.get('model') != new_model:
+                values['model'] = new_model
+                changed = True
+        return changed
+
+    async def _graph_for_run(self, model_uuid: str = '') -> tuple[dict[str, Any], str]:
+        workflow_uuid, stored = await self._stored_workflow()
+        graph = copy.deepcopy(stored.get('graph') or {})
+        validate_writing_skeleton(graph)
+        explicit = str(model_uuid or '').strip()
+        chosen = explicit or await self._default_model()
+        if not chosen:
+            chosen = self._fallback_model(graph)
+        if not chosen:
+            raise ProductWritingError('默认写作流程尚未配置模型（模型导入归第 13 步）')
+        if explicit:
+            self._set_role_models(graph, chosen, override=True)
+        elif self._set_role_models(graph, chosen):
+            # 第一次拿到工作区默认模型时把缺失的角色模型写回流程，编辑器/角色接口
+            # 才能看到实际使用的模型；已单独配置的角色模型不覆盖。
+            await self.ap.workflow_service.update_workflow(
+                await self._request_context(), workflow_uuid, {'graph': graph}
+            )
+        return graph, chosen
+
+    # ------------------------------------------------------------------ 准备与门禁
+    async def prepare_case(self, payload: dict[str, Any]) -> dict[str, Any]:
+        from kb_core.writing import pack as legacy_pack
+        from kb_core.writing import router as legacy_router
+        from kb_core.writing import spec as legacy_spec
+
+        text = str(payload.get('text') or '').strip()
+        if not text:
+            raise ProductWritingError('写作任务不能为空')
+        profiles = load_profiles()
+        spec = legacy_spec.parse(text)
+        profile = select_profile(profiles, spec, text, str(payload.get('profile') or ''))
+        if profile.get('sections'):
+            spec['sections'] = list(profile['sections'])
+        provided = _normalize_materials(payload.get('materials'))
+        for attachment in payload.get('attachments') or []:
+            if not isinstance(attachment, dict):
+                continue
+            material = _normalize_materials([attachment])
+            provided.extend(material)
+        provided = provided[:12]
+        route_result: dict[str, Any] = {
+            'materials': [],
+            'libs_used': [],
+            'libs_disabled': [],
+            'conflicts': [],
+            'retrieval_error': '',
+        }
+        model_uuid = str(payload.get('model_uuid') or '').strip()
+        if not model_uuid and hasattr(self.webchat, '_request_context'):
+            try:
+                model_uuid = await self._default_model()
+            except Exception:  # noqa: BLE001 - 测试替身或模型尚未配置时保持空
+                model_uuid = ''
+        if not model_uuid and hasattr(self.ap, 'workflow_service') and hasattr(self.webchat, '_request_context'):
+            try:
+                _workflow_uuid, stored = await self._stored_workflow()
+                model_uuid = self._fallback_model((stored or {}).get('graph') or {})
+            except Exception:  # noqa: BLE001
+                model_uuid = ''
+        retrieval = payload.get('retrieval')
+        if retrieval is not False:
+            try:
+                routed = legacy_router.route(spec, k_internal=8, k_std=5, k_lit=3)
+                if isinstance(routed, dict):
+                    route_result.update(
+                        {
+                            'materials': list(routed.get('materials') or []),
+                            'libs_used': list(routed.get('libs_used') or []),
+                            'libs_disabled': list(routed.get('libs_disabled') or []),
+                            'conflicts': list(routed.get('conflicts') or []),
+                        }
+                    )
+            except Exception as exc:  # noqa: BLE001 - 检索失败如实记录，不阻断用户提供材料的写作
+                route_result['retrieval_error'] = f'{type(exc).__name__}: {exc}'[:300]
+                logger.warning('写作素材检索失败：%s', exc)
+        materials = provided + [item for item in route_result['materials'] if isinstance(item, dict)]
+        if provided:
+            route_result['libs_used'] = list(dict.fromkeys(['用户提供资料', *route_result['libs_used']]))
+        route_result['materials'] = materials
+        case_id = uuid.uuid4().hex
+        skill_hit: dict[str, Any] = {}
+        skill_block = ''
+        explicit_skill = str(payload.get('skill') or '').strip()
+        prep = payload.get('prep') if isinstance(payload.get('prep'), dict) else {}
+        if self.skill_preloader is not None:
+            try:
+                prepared_skill = await self.skill_preloader.prepare(
+                    text, kind='docx', explicit=explicit_skill
+                )
+                skill_block = str(prepared_skill.get('text') or '')
+                if prepared_skill.get('id'):
+                    skill_hit = {
+                        'id': prepared_skill.get('id'),
+                        'name': prepared_skill.get('name'),
+                        'reason': prepared_skill.get('reason'),
+                        'score': prepared_skill.get('score'),
+                    }
+            except Exception as exc:  # noqa: BLE001 - 缺 Skill 不阻断写作，必须留痕
+                logger.warning('写作 Skill 预加载失败：%s', exc)
+                skill_hit = {'error': f'{type(exc).__name__}: {exc}'[:200]}
+        brief = _brief(spec, profile, materials, skill_block=skill_block, prep=prep)
+        case = {
+            'case_id': case_id,
+            'created_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            'conversation_id': str(payload.get('conversation_id') or ''),
+            'task_text': text,
+            'model_uuid': model_uuid,
+            'profile_id': profile['id'],
+            'profile': profile,
+            'skills': [skill_hit] if skill_hit else [],
+            'skill_injection': {
+                'ids': [str(skill_hit.get('id'))] if skill_hit.get('id') else [],
+                'brief_has_skill': '【本轮已加载技能：' in skill_block,
+                'brief_chars': len(skill_block),
+            },
+            'spec': spec,
+            'route': route_result,
+            'prep': prep,
+            'materials': materials,
+            'draft': {},
+            'audit': {},
+            'gates': {},
+            'reviews': {},
+            'round': 1,
+            'status': 'prepared',
+        }
+        self.cases.save(case)
+        return {
+            'case_id': case_id,
+            'profile_id': profile['id'],
+            'profile_name': profile.get('name') or profile['id'],
+            'title': legacy_pack._title_of(spec),
+            'has_materials': bool(materials),
+            'materials_count': len(materials),
+            'spec': spec,
+            'brief': brief,
+            'summary': (
+                f'已准备《{legacy_pack._title_of(spec)}》写作任务：'
+                f'{profile.get("name") or profile["id"]}，素材 {len(materials)} 条'
+            ),
+        }
+
+    async def selfcheck_case(self, payload: dict[str, Any]) -> dict[str, Any]:
+        from kb_core.writing import audit as legacy_audit
+        from kb_core.writing import draft as legacy_draft
+
+        case = self.cases.get(str(payload.get('case_id') or ''))
+        text = _clean_draft(str(payload.get('draft') or ''))
+        audit = legacy_audit.audit(
+            text,
+            case.get('materials') or [],
+            case.get('spec') or {},
+            (case.get('route') or {}).get('conflicts') or [],
+            use_llm=False,
+        )
+        model_rows = await self._model_audit_rows(case, text, legacy_audit, legacy_draft)
+        if model_rows:
+            rows = legacy_audit._dedupe([*(audit.get('rows') or []), *model_rows])
+            penalty = sum(
+                legacy_audit.SEV_PENALTY.get(row.get('严重程度'), 3) for row in rows if not row.get('无依据')
+            )
+            by_lib: dict[str, int] = {}
+            for row in rows:
+                by_lib[row['来源库']] = by_lib.get(row['来源库'], 0) + 1
+            audit = {
+                **audit,
+                'rows': rows,
+                'score': max(0, 100 - min(legacy_audit.PENALTY_CAP, penalty)),
+                'by_lib': by_lib,
+                'passed': not rows,
+                'ungrounded': sum(1 for row in rows if row.get('无依据')),
+                'model_checked': True,
+            }
+        unsupported = [
+            {'sentence': str(row.get('原文片段') or '')[:200], 'reason': str(row.get('不符合点') or '')[:200]}
+            for row in audit.get('rows') or []
+            if row.get('无依据')
+        ]
+        draft_record = dict(case.get('draft') or {})
+        draft_record.update({'text': text, 'unsupported': unsupported})
+        case['draft'] = draft_record
+        case['audit'] = audit
+        case.setdefault('draft_history', {})[str(case.get('round') or 1)] = {
+            'text': text,
+            'round': case.get('round') or 1,
+            'at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        }
+        case['status'] = 'selfchecked'
+        self.cases.save(case)
+        summary = '\n'.join(
+            [
+                f'- 检查句数：{audit.get("checked", 0)}',
+                f'- 差异条数：{len(audit.get("rows") or [])}',
+                f'- 无依据标记：{audit.get("ungrounded", 0)}',
+                f'- 合规得分：{audit.get("score", 0)}',
+                legacy_audit.to_markdown(audit),
+            ]
+        )
+        return {
+            'text': text,
+            'summary': summary,
+            'ungrounded': int(audit.get('ungrounded') or 0),
+            'score': int(audit.get('score') or 0),
+            'rows': audit.get('rows') or [],
+            'passed': not (audit.get('rows') or []),
+        }
+
+    async def _model_audit_rows(
+        self, case: dict[str, Any], text: str, legacy_audit, legacy_draft
+    ) -> list[dict[str, Any]]:
+        """用当前工作区模型补「应写而未写」的强制自检判据；失败退回确定性结果。"""
+
+        model_uuid = str(case.get('model_uuid') or '')
+        materials = case.get('materials') or []
+        if not model_uuid or not materials or not text:
+            return []
+        try:
+            from ..api.application import capabilities
+
+            context = await self._request_context()
+            model = await capabilities.llm_model(self.ap, context, model_uuid)
+            prompt = (
+                f'【规范素材】\n{legacy_draft._materials_block(materials, limit_each=800)[:7000]}\n\n'
+                f'【草稿】\n{text[:7000]}\n\n只输出 JSON 数组。'
+            )
+            message = await capabilities.invoke_llm(
+                self.ap,
+                context,
+                model,
+                [
+                    {'role': 'system', 'content': legacy_audit.AUDIT_SYS},
+                    {'role': 'user', 'content': prompt},
+                ],
+                extra_args={'temperature': 0.1, 'max_tokens': 3000},
+                remove_think=True,
+            )
+            if isinstance(message, tuple):
+                message = message[0]
+            content = getattr(message, 'content', message)
+            if isinstance(content, list):
+                content = ''.join(
+                    str(getattr(part, 'text', '') or (part.get('text') if isinstance(part, dict) else ''))
+                    for part in content
+                )
+            data = legacy_audit._json_array(str(content or ''))
+        except Exception as exc:  # noqa: BLE001 - 模型自检失败不阻断确定性自检
+            logger.warning('写作强制自检模型调用失败（退回确定性结果）：%s', exc)
+            return []
+        rows: list[dict[str, Any]] = []
+        for item in data or []:
+            if not isinstance(item, dict):
+                continue
+            fragment = str(item.get('原文片段') or '').strip()
+            if not fragment:
+                continue
+            rows.append(
+                legacy_audit._row(
+                    fragment[:120],
+                    str(item.get('规范原文') or '')[:200],
+                    str(item.get('不符合点') or '')[:200],
+                    str(item.get('修改建议') or '')[:200],
+                    str(item.get('来源库') or '内部私有库'),
+                    '中',
+                )
+            )
+        return rows[:20]
+
+    async def gate_draft_case(self, payload: dict[str, Any]) -> dict[str, Any]:
+        from kb_core.writing import workflows as legacy_workflows
+
+        case = self.cases.get(str(payload.get('case_id') or ''))
+        text = _clean_draft(str(payload.get('text') or ''))
+        unsupported = _as_int(payload.get('unsupported'), 0)
+        gate = legacy_workflows.draft_gate(text, case.get('profile') or {}, unsupported)
+        non_space = len(re.sub(r'\s', '', text))
+        too_short = non_space < 200
+        gate = dict(gate)
+        gate['too_short'] = too_short
+        if too_short:
+            gate['pass'] = False
+            gate['reasons'] = list(gate.get('reasons') or [])
+            gate['reasons'].append(f'正文 {non_space} 字，少于 200 字硬门槛')
+        case.setdefault('gates', {})['draft'] = gate
+        draft_record = dict(case.get('draft') or {})
+        draft_record['text'] = text
+        from kb_core.writing import draft as legacy_draft
+
+        sections = legacy_draft._parse_sections(text)
+        _got, missing = legacy_workflows._section_hits(
+            text, list((case.get('profile') or {}).get('sections') or [])
+        )
+        draft_record['sections'] = sections
+        draft_record['missing_sections'] = missing
+        draft_record['gate_failed'] = list(gate.get('reasons') or [])
+        draft_record['gate_warns'] = list(gate.get('warns') or [])
+        case['draft'] = draft_record
+        case['status'] = 'draft_gated'
+        self.cases.save(case)
+        summary = _summary_from_checks(gate.get('checks') or [], '起草门禁：' + ('通过' if gate['pass'] else '未通过'))
+        if gate.get('reasons'):
+            summary += '\n未通过项：' + '；'.join(gate['reasons'])
+        return {
+            'text': text,
+            'pass': bool(gate.get('pass')),
+            'too_short': too_short,
+            'reasons': gate.get('reasons') or [],
+            'warns': gate.get('warns') or [],
+            'summary': summary,
+        }
+
+    async def gate_review_case(self, payload: dict[str, Any]) -> dict[str, Any]:
+        from kb_core.writing import workflows as legacy_workflows
+
+        case = self.cases.get(str(payload.get('case_id') or ''))
+        stage = 'initial' if str(payload.get('stage')) == 'initial' else 'detailed'
+        round_no = 1 if _as_int(payload.get('round'), 1) <= 1 else 2
+        raw = str(payload.get('text') or '')
+        text = _clean_draft(str(payload.get('draft') or ''))
+        issues, parse_error = _issue_rows_checked(raw)
+        gate = legacy_workflows.review_gate(issues, [], text)
+        checks = list(gate.get('checks') or [])
+        _got, missing = legacy_workflows._section_hits(
+            text, list((case.get('profile') or {}).get('sections') or [])
+        )
+        checks.append(
+            {
+                'id': 'sections',
+                'name': '改稿保留全部章节',
+                'ok': not missing,
+                'blocking': True,
+                'note': ('缺：' + '、'.join(missing)) if missing else '',
+            }
+        )
+        high = [item for item in issues if item['severity'] in ('blocker', 'high')]
+        if parse_error:
+            checks.append(
+                {'id': 'parse', 'name': '审查结果可解析', 'ok': False, 'blocking': True, 'note': parse_error}
+            )
+        pass_value = not any(check.get('blocking') and not check.get('ok') for check in checks)
+        result = {
+            'stage': stage,
+            'round': round_no,
+            'pass': pass_value,
+            'issues': issues,
+            'high_count': len(high),
+            'missing_sections': missing,
+            'parse_error': parse_error,
+            'checks': checks,
+            'summary': '',
+        }
+        cases = case.setdefault('reviews', {}).setdefault(stage, {})
+        cases[str(round_no)] = result
+        case['round'] = round_no
+        case['status'] = f'{stage}_reviewed'
+        self.cases.save(case)
+        lines = [
+            f'{"通过" if pass_value else "未通过"}：{stage}（第 {round_no} 轮）',
+            f'问题 {len(issues)} 条，其中高风险 {len(high)} 条',
+        ]
+        for index, issue in enumerate(issues, 1):
+            lines.append(
+                f'{index}. [{issue["severity"]}] {issue["loc"] or "全文"}：{issue["problem"]}（建议：{issue["fix"]}）'
+            )
+        if parse_error:
+            lines.append(f'解析错误：{parse_error}')
+        if missing:
+            lines.append('丢失章节：' + '、'.join(missing))
+        result['summary'] = '\n'.join(lines)
+        return result
+
+    async def collect_revision(self, payload: dict[str, Any]) -> dict[str, Any]:
+        from kb_core.writing import workflows as legacy_workflows
+
+        case = self.cases.get(str(payload.get('case_id') or ''))
+        raw = str(payload.get('text') or '')
+        data = _parse_json_object(raw)
+        error = ''
+        revised = ''
+        changes: list[dict[str, Any]] = []
+        if data is None:
+            error = '修订结果不是有效 JSON'
+        else:
+            revised = _clean_draft(str(data.get('revised') or ''))
+            for item in data.get('changes') or []:
+                if isinstance(item, dict):
+                    changes.append(
+                        {
+                            'before': str(item.get('before') or '')[:160],
+                            'after': str(item.get('after') or '')[:160],
+                            'why': str(item.get('why') or '')[:120],
+                        }
+                    )
+        current = str((case.get('draft') or {}).get('text') or '')
+        revision_round = 1 if _as_int(payload.get('round'), 1) <= 1 else 2
+        prior_round = str(revision_round)
+        applied = bool(revised) and not error
+        fallback = ''
+        if applied:
+            _got, missing = legacy_workflows._section_hits(
+                revised, list((case.get('profile') or {}).get('sections') or [])
+            )
+            if len(revised) < max(120, int(len(current) * 0.4)):
+                applied = False
+                fallback = '修订稿比当前稿短太多，已回退到当前稿'
+            elif missing:
+                applied = False
+                fallback = '修订稿丢失章节（' + '、'.join(missing) + '），已回退到当前稿'
+        if not applied:
+            revised = current
+        record = {'text': revised, 'changes': changes, 'applied': applied, 'error': error or fallback}
+        case.setdefault('revisions', {})[prior_round] = record
+        case['round'] = revision_round
+        case['status'] = 'revised' if applied else 'revision_failed'
+        draft_record = dict(case.get('draft') or {})
+        draft_record['text'] = revised
+        # 修订稿会由第二轮 selfcheck/gate_draft 重新计算；先清掉第一轮的
+        # 门禁结论，避免把已补齐的旧缺陷带进待确认清单。
+        draft_record['gate_failed'] = []
+        draft_record['gate_warns'] = []
+        draft_record['missing_sections'] = []
+        from kb_core.writing import draft as legacy_draft
+
+        draft_record['sections'] = legacy_draft._parse_sections(revised)
+        case['draft'] = draft_record
+        self.cases.save(case)
+        summary = '修订已应用' if applied else f'修订未应用：{error or fallback}'
+        if changes:
+            summary += f'；改动 {len(changes)} 处'
+        return {'text': revised, 'changes': changes, 'applied': applied, 'summary': summary}
+
+    async def gate_final_case(self, payload: dict[str, Any]) -> dict[str, Any]:
+        from kb_core.writing import agents as legacy_agents
+        from kb_core.writing import workflows as legacy_workflows
+
+        case = self.cases.get(str(payload.get('case_id') or ''))
+        round_no = 1 if _as_int(payload.get('round'), 1) <= 1 else 2
+        ignore_reviews = bool(payload.get('ignore_reviews'))
+        text = _clean_draft(str(payload.get('draft') or ''))
+        model_items, model_verdict, parse_error = _final_rows(str(payload.get('items') or ''))
+        deterministic = legacy_agents._det_items(text, case.get('profile') or {}, case.get('audit') or {})
+        non_space = len(re.sub(r'\s', '', text))
+        if non_space < 200:
+            deterministic.append(
+                {
+                    'id': 'det-too-short',
+                    'name': '正文不少于 200 字',
+                    'verdict': 'fail',
+                    'note': f'实际 {non_space} 字',
+                }
+            )
+        items = [*deterministic, *model_items]
+        if parse_error:
+            items.append(
+                {'id': 'final-parse', 'name': '终审结果可解析', 'verdict': 'fail', 'note': parse_error}
+            )
+        gate = legacy_workflows.final_gate(items)
+        reviews = case.get('reviews') or {}
+        initial = ((reviews.get('initial') or {}).get(str(round_no)) or {})
+        detailed = ((reviews.get('detailed') or {}).get(str(round_no)) or {})
+        # 新版流程里 A5/A6 是盲审输入，A7 修订后由 A8 对最终稿签字；
+        # 旧结论可以提示，但不能越过 A8 对修订后的最终稿下结论。旧调用默认
+        # 仍沿用“三审都过”的兼容口径。
+        all_pass = bool(gate.get('pass')) if ignore_reviews else (
+            bool(gate.get('pass')) and bool(initial.get('pass')) and bool(detailed.get('pass'))
+        )
+        max_rounds = min(MAX_ROUNDS, max(1, int((case.get('profile') or {}).get('max_rounds') or MAX_ROUNDS)))
+        can_revise = round_no == 1 and max_rounds >= 2
+        result = {
+            'round': round_no,
+            'pass': bool(gate.get('pass')),
+            'all_pass': all_pass,
+            'can_revise': can_revise,
+            'should_revise': (not all_pass) and can_revise,
+            'items': items,
+            'model_verdict': model_verdict,
+            'fails': gate.get('fails') or [],
+            'warns': gate.get('warns') or [],
+            'parse_error': parse_error,
+            'summary': '',
+        }
+        cases = case.setdefault('finals', {})
+        cases[str(round_no)] = result
+        case['round'] = round_no
+        case['status'] = 'final_passed' if all_pass else 'final_failed'
+        self.cases.save(case)
+        lines = [
+            f'终审：{"通过" if gate.get("pass") else "未通过"}（第 {round_no} 轮）',
+            f'初审门禁：{"通过" if initial.get("pass") else "未通过"}；'
+            f'详审门禁：{"通过" if detailed.get("pass") else "未通过"}',
+        ]
+        for index, item in enumerate(items, 1):
+            lines.append(f'{index}. {item.get("name")}：{item.get("verdict")}（{item.get("note") or "无说明"}）')
+        if parse_error:
+            lines.append(f'解析错误：{parse_error}')
+        result['summary'] = '\n'.join(lines)
+        return result
+
+    async def pack_case(self, payload: dict[str, Any], success: bool | None = None) -> dict[str, Any]:
+        from kb_core.writing import pack as legacy_pack
+
+        if success is None:
+            success = bool(payload.get('success'))
+        case = self.cases.get(str(payload.get('case_id') or ''))
+        if success:
+            latest = ((case.get('finals') or {}).get(str(case.get('round') or 1)) or {})
+            if not latest.get('all_pass'):
+                raise ProductWritingError('终审未通过，不能打包为定稿')
+            return await self._pack_pass(case, legacy_pack)
+        return await self._pack_fail(case, legacy_pack)
+
+    def _register_file(self, path: str, case: dict[str, Any]) -> dict[str, Any]:
+        if not path or not Path(path).is_file():
+            raise ProductWritingError(f'交付文件不存在：{path}')
+        record = self.file_service().put_path(
+            path,
+            conversation_id=case.get('conversation_id') or None,
+            role='output',
+            persist=True,
+        )
+        suffix = Path(path).suffix.lstrip('.').lower()
+        return {
+            'path': str(Path(path).resolve()),
+            'name': record.get('name') or Path(path).name,
+            'kind': suffix,
+            'artifact_id': record.get('artifact_id') or record.get('id') or '',
+            'size': record.get('size'),
+            'sha256': record.get('sha256'),
+        }
+
+    async def _pack_pass(self, case: dict[str, Any], legacy_pack) -> dict[str, Any]:
+        text = str((case.get('draft') or {}).get('text') or '')
+        route_result = dict(case.get('route') or {})
+        route_result['materials'] = case.get('materials') or []
+        draft_res = dict(case.get('draft') or {})
+        draft_res.setdefault('unsupported', [])
+        audit_result = case.get('audit') or {}
+        revisions = case.get('revisions') or {}
+        revise_res = revisions.get('2') or revisions.get('1') or {}
+        record = legacy_pack.pack(
+            case['case_id'],
+            case.get('spec') or {},
+            route_result,
+            draft_res,
+            audit_result,
+            {'text': text, 'changes': revise_res.get('changes') or [], 'skipped': []},
+            run_root=str(self.cases.root.parent / 'runs'),
+        )
+        outputs = record.get('outputs') or {}
+        history_md = Path(str(outputs.get('dir') or '')) / '修订历史.md'
+        history_lines = [
+            '# 修订历史',
+            '',
+            f'- 任务：{case.get("task_text") or ""}',
+            f'- 文种：{(case.get("profile") or {}).get("doc") or ""}',
+            f'- 最终轮次：第 {case.get("round") or 1} 轮',
+            '',
+        ]
+        for round_key in sorted((case.get('draft_history') or {}).keys(), key=lambda value: int(value)):
+            item = (case.get('draft_history') or {}).get(round_key) or {}
+            history_lines.extend([f'## 第 {round_key} 轮正文', '', str(item.get('text') or ''), ''])
+        revisions = case.get('revisions') or {}
+        for round_key in sorted(revisions.keys(), key=lambda value: int(value)):
+            revision = revisions.get(round_key) or {}
+            history_lines.extend([f'## 第 {round_key} 轮修订记录', ''])
+            if revision.get('changes'):
+                for change in revision.get('changes') or []:
+                    history_lines.append(
+                        f'- 改前：{change.get("before") or ""} → 改后：{change.get("after") or ""}'
+                        f'（{change.get("why") or ""}）'
+                    )
+            else:
+                history_lines.append('- 本轮没有可列出的逐条改动。')
+            history_lines.append('')
+        history_md.write_text('\n'.join(history_lines).rstrip() + '\n', encoding='utf-8')
+        record.setdefault('outputs', {})['history_md'] = str(history_md)
+        run_json = str(record.get('run_json') or '')
+        if run_json:
+            Path(run_json).write_text(json.dumps(record, ensure_ascii=False, indent=1), encoding='utf-8')
+        deliverables = {
+            'docx': self._register_file(str(outputs.get('docx') or ''), case),
+            'audit_xlsx': self._register_file(str(outputs.get('audit_xlsx') or ''), case),
+            'pending_md': self._register_file(str(outputs.get('pending_md') or ''), case),
+            'materials_md': self._register_file(str(outputs.get('materials_md') or ''), case),
+            'history_md': self._register_file(str(history_md), case),
+        }
+        title = record.get('title') or case.get('task_text') or '文稿'
+        summary = (
+            f'《{title}》已通过起草、初审、详审、终审门禁并完成交付；'
+            '附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。'
+        )
+        case['status'] = 'delivered'
+        case['deliverables'] = deliverables
+        case['pack_record'] = record
+        self.cases.save(case)
+        return {'summary': summary, 'deliverables': deliverables, 'title': title, 'run_id': case['case_id']}
+
+    async def _pack_fail(self, case: dict[str, Any], legacy_pack) -> dict[str, Any]:
+        out_dir = Path(legacy_pack.OUT_ROOT) / case['case_id'] / 'not_passed'
+        out_dir.mkdir(parents=True, exist_ok=True)
+        round_no = case.get('round') or 1
+        final = ((case.get('finals') or {}).get(str(round_no)) or {})
+        initial = ((case.get('reviews') or {}).get('initial') or {}).get(str(round_no)) or {}
+        detailed = ((case.get('reviews') or {}).get('detailed') or {}).get(str(round_no)) or {}
+        draft_gate = (case.get('gates') or {}).get('draft') or {}
+        review_issues: list[str] = []
+        for stage in ('initial', 'detailed'):
+            record = ((case.get('reviews') or {}).get(stage) or {}).get(str(round_no)) or {}
+            for issue in record.get('issues') or []:
+                review_issues.append(
+                    f'- [{issue.get("severity")}] {issue.get("loc") or "全文"}：'
+                    f'{issue.get("problem")}（建议：{issue.get("fix")}）'
+                )
+        text = str((case.get('draft') or {}).get('text') or '')
+        too_short = len(re.sub(r'\s', '', text)) < 200
+        if not final:
+            if too_short or draft_gate.get('too_short') or draft_gate.get('pass') is False:
+                failure_stage = 'draft'
+                stage_label = '起草门禁（正文不足 200 字硬拦）' if too_short else '起草门禁'
+            else:
+                failure_stage = 'flow'
+                stage_label = '流程门禁'
+        elif final.get('all_pass'):
+            failure_stage = 'review'
+            stage_label = '初审/详审门禁'
+        elif not final.get('pass') and not final.get('all_pass'):
+            failure_stage = 'final'
+            stage_label = '终审'
+        elif not initial.get('pass') or not detailed.get('pass'):
+            failure_stage = 'review'
+            stage_label = '初审/详审门禁'
+        else:
+            failure_stage = 'final'
+            stage_label = '终审'
+        notice_lines = [
+            '# 未通过说明',
+            '',
+            f'- 任务：{case.get("task_text") or ""}',
+            f'- 文种：{(case.get("profile") or {}).get("doc") or ""}',
+            f'- 轮次：第 {round_no} 轮（最多两轮）',
+            f'- 结论：{stage_label}未通过，本包不是定稿，不得作为最终成稿使用。',
+            '',
+            f'## {stage_label}未通过项',
+            '',
+        ]
+        if failure_stage == 'final':
+            for item in final.get('items') or []:
+                if str(item.get('verdict')) == 'fail':
+                    notice_lines.append(f'- {item.get("name")}：{item.get("note") or ""}')
+            if not any(str(item.get('verdict')) == 'fail' for item in final.get('items') or []):
+                notice_lines.append('- 终审判定未通过，详见核查表与问题清单。')
+        elif failure_stage == 'review':
+            notice_lines.append('- 初审/详审门禁存在未闭环问题，详见下方问题清单与核查表。')
+        elif failure_stage == 'draft':
+            notice_lines.append('- 起草门禁未通过，未进入或未通过后续审查。')
+        else:
+            notice_lines.append('- 流程门禁未通过。')
+        if review_issues:
+            notice_lines.extend(['', '## 初审/详审问题', '', *review_issues])
+        if too_short:
+            notice_lines.extend(['', '## 正文不足', '', '- 正文少于 200 字，按硬门槛不形成可审阅稿。'])
+        notice = out_dir / '未通过说明.md'
+        notice.write_text('\n'.join(notice_lines) + '\n', encoding='utf-8')
+        draft_text = (
+            text
+            if not too_short
+            else '（正文少于 200 字，按硬门槛不形成未通过稿；本说明仅记录未通过结论。）'
+        )
+        draft_file = out_dir / '未通过稿.md'
+        draft_file.write_text(
+            '# 未通过稿（明确标注：未通过）\n\n'
+            f'> 本文未通过{stage_label}，不是定稿，不得用于正式报送。\n\n'
+            + draft_text
+            + '\n',
+            encoding='utf-8',
+        )
+        audit_xlsx = legacy_pack._xlsx(case.get('audit') or {}, str(out_dir))
+        deliverables = {
+            'notice': self._register_file(str(notice), case),
+            'draft': self._register_file(str(draft_file), case),
+            'audit_xlsx': self._register_file(str(audit_xlsx), case),
+        }
+        summary = (
+            f'本次写作在{stage_label}未通过（第 {round_no} 轮），已输出未通过说明、未通过稿和核查表；'
+            '未通过稿不是定稿。'
+        )
+        case['status'] = 'not_passed'
+        case['failure_stage'] = failure_stage
+        case['deliverables'] = deliverables
+        self.cases.save(case)
+        return {'summary': summary, 'deliverables': deliverables, 'failed': True, 'run_id': case['case_id']}
+
+    # ------------------------------------------------------------------ 角色配置接口
+    def _role_meta(self, node: dict[str, Any]) -> dict[str, Any]:
+        config = node.get('config') or {}
+        agent = config.get('agent') or {}
+        runner_id = str((agent.get('runner') or {}).get('id') or '')
+        values = (agent.get('runner_config') or {}).get(runner_id) or {}
+        model = values.get('model')
+        if isinstance(model, dict):
+            model = model.get('primary')
+        return {
+            'role': str(config.get('role') or node.get('id') or ''),
+            'label': str(config.get('label') or node.get('name') or ''),
+            'round': config.get('round'),
+            'node_id': str(node.get('id') or ''),
+            'instructions': str(config.get('instructions') or ''),
+            'model_uuid': str(model or ''),
+            'tools': list(agent.get('allowed_tools') or []),
+            'timeout_seconds': _as_int(config.get('timeout_seconds'), agent_timeout_seconds()),
+        }
+
+    async def list_roles(self) -> list[dict[str, Any]]:
+        _, stored = await self._stored_workflow()
+        graph = stored.get('graph') or {}
+        roles: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for node in graph.get('nodes') or []:
+            if node.get('type') != 'agent':
+                continue
+            meta = self._role_meta(node)
+            if meta['role'] in seen:
+                continue
+            seen.add(meta['role'])
+            roles.append(meta)
+        order = {role: index for index, role in enumerate(ROLE_ORDER)}
+        roles.sort(key=lambda item: order.get(item['role'], 99))
+        return roles
+
+    async def update_role(
+        self,
+        role: str,
+        *,
+        instructions: str | None = None,
+        model_uuid: str | None = None,
+        tools: list[str] | None = None,
+        timeout_seconds: int | None = None,
+    ) -> dict[str, Any]:
+        if role not in ROLE_ORDER:
+            raise ProductWritingError(f'未知写作角色：{role}')
+        workflow_uuid, stored = await self._stored_workflow()
+        graph = copy.deepcopy(stored.get('graph') or {})
+        validate_writing_skeleton(graph)
+        matched = 0
+        for node in graph.get('nodes') or []:
+            if node.get('type') != 'agent':
+                continue
+            config = node.get('config') or {}
+            if str(config.get('role') or '') != role:
+                continue
+            matched += 1
+            if instructions is not None:
+                prompt = str(instructions).strip()
+                if not prompt:
+                    raise ProductWritingError('角色提示词不能为空')
+                if len(prompt) > 30000:
+                    raise ProductWritingError('角色提示词过长（最多 30000 字）')
+                config['instructions'] = prompt
+                agent = config.setdefault('agent', {})
+                runner_id = str((agent.get('runner') or {}).get('id') or '')
+                if runner_id:
+                    values = (agent.setdefault('runner_config', {})).setdefault(runner_id, {})
+                    values['prompt'] = [{'role': 'system', 'content': prompt}]
+            if model_uuid is not None:
+                chosen = str(model_uuid).strip()
+                if chosen:
+                    models = await self.ap.llm_model_service.get_llm_models(await self._request_context())
+                    if not any(str(item.get('uuid')) == chosen for item in models):
+                        raise ProductWritingError('写作模型不存在')
+                agent = config.setdefault('agent', {})
+                runner_id = str((agent.get('runner') or {}).get('id') or '')
+                if runner_id:
+                    values = (agent.setdefault('runner_config', {})).setdefault(runner_id, {})
+                    values['model'] = {'primary': chosen, 'fallbacks': [], 'reasoning': {}}
+            if tools is not None:
+                cleaned = [str(item) for item in tools if str(item)]
+                unknown = [item for item in cleaned if item not in ROLE_TOOL_NAMES]
+                if unknown:
+                    raise ProductWritingError(f'不支持的写作角色工具：{unknown[:3]}')
+                disallowed = [item for item in cleaned if item not in ROLE_ALLOWED_TOOLS]
+                if disallowed:
+                    raise ProductWritingError(f'写作角色不能使用写文件/改知识库工具：{disallowed[:3]}')
+                config.setdefault('agent', {})['allowed_tools'] = cleaned
+            if timeout_seconds is not None:
+                timeout = max(60, min(MAX_AGENT_TIMEOUT_SECONDS, int(timeout_seconds)))
+                config['timeout_seconds'] = timeout
+                agent = config.setdefault('agent', {})
+                runner_id = str((agent.get('runner') or {}).get('id') or '')
+                if runner_id:
+                    values = (agent.setdefault('runner_config', {})).setdefault(runner_id, {})
+                    values['timeout'] = timeout
+        if not matched:
+            raise ProductWritingError(f'默认写作流程中缺少角色：{role}')
+        issues = await self.ap.workflow_service.validate_graph(await self._request_context(), graph)
+        errors = [issue for issue in issues if issue.get('severity') == 'error']
+        if errors:
+            raise ProductWritingError(f'更新后的写作流程校验失败：{errors[:3]}')
+        await self.ap.workflow_service.update_workflow(
+            await self._request_context(), workflow_uuid, {'graph': graph}
+        )
+        stored = await self.ap.workflow_service.get_workflow(await self._request_context(), workflow_uuid)
+        for node in (stored or {}).get('graph', {}).get('nodes', []):
+            if node.get('type') == 'agent' and str((node.get('config') or {}).get('role')) == role:
+                return self._role_meta(node)
+        return {'role': role, 'updated': True}
+
+    # ------------------------------------------------------------------ 运行
+    async def run(
+        self,
+        request: dict[str, Any],
+        emit: Callable[[dict[str, Any]], Awaitable[None]],
+    ) -> dict[str, Any]:
+        from langbot_plugin.api.entities.builtin.platform.message import File, Plain
+
+        from ..workflow.entities import MessageContext
+        from ..workflow.runtime import WorkflowRuntime
+
+        context = request['context']
+        conversation = request['conversation']
+        text = str(request.get('text') or '').strip()
+        attachments = request.get('attachments') or []
+        materials = request.get('materials') or []
+        profile = str(request.get('profile') or '')
+        model_uuid = str(request.get('writing_model_uuid') or '')
+        skill = str(request.get('skill') or '').strip()
+        prep = request.get('prep') if isinstance(request.get('prep'), dict) else {}
+        workflow_uuid = await self.ensure_workflow()
+        graph, chosen_model = await self._graph_for_run(model_uuid)
+        execution = await self._execution_context(str(context.workspace_uuid))
+        account_uuid = await self.webchat.ensure_local_owner()
+        message = MessageContext(
+            message_id=str(uuid.uuid4()),
+            message_content=text,
+            sender_id=account_uuid,
+            sender_name='知识中枢用户',
+            platform='web',
+            conversation_id=str(conversation.get('uuid') or ''),
+        )
+        runtime = WorkflowRuntime(
+            execution,
+            test=False,
+            simulate=False,
+            depth=0,
+            workflow_uuid=workflow_uuid,
+            workflow_name=WRITING_WORKFLOW_NAME,
+            run_timeout_seconds=run_timeout_seconds(),
+        )
+        if self.skill_preloader is not None:
+            try:
+                prepared_skill = await self.skill_preloader.prepare(
+                    text, kind='docx', explicit=skill
+                )
+            except Exception as exc:  # noqa: BLE001 - 缺 Skill 不阻断写作
+                logger.warning('写作 Skill 预加载失败：%s', exc)
+            else:
+                runtime.skill_catalog = prepared_skill.get('catalog') or None
+                # prepare_case 会把命中 Skill 注入 brief；角色 Agent 不再重复拼接。
+                runtime.skill_prompt_injected = True
+        final_state = {'text': '', 'files': []}
+        step_meta: dict[str, dict[str, Any]] = {}
+        for node in graph.get('nodes') or []:
+            step_meta[str(node.get('id') or '')] = node
+
+        async def on_step(event: dict[str, Any]) -> None:
+            if not isinstance(event, dict):
+                return
+            node_id = str(event.get('node_id') or '')
+            payload = _role_progress_payload(event, step_meta.get(node_id) or {})
+            if payload is None:
+                return
+            await emit(_event('role_progress', **payload))
+
+        async def on_reply(chain, quote_origin=False) -> str | None:
+            texts: list[str] = []
+            for part in getattr(chain, 'root', []):
+                if isinstance(part, Plain):
+                    texts.append(str(part.text or ''))
+                elif isinstance(part, File):
+                    name = str(part.name or Path(part.path or '').name)
+                    kind = Path(name).suffix.lstrip('.').lower()
+                    event = {
+                        'path': str(part.path or ''),
+                        'name': name,
+                        'kind': kind,
+                    }
+                    if part.id:
+                        event['artifact_id'] = str(part.id)
+                    final_state['files'].append(event)
+                    await emit(_event('file', **event))
+            joined = ''.join(texts).strip()
+            if joined:
+                final_state['text'] = joined
+                await emit(_event('text', text=joined))
+            return None
+
+        runtime.reply_sender = on_reply
+        runtime.step_listener = on_step
+        trigger_data = {
+            'message': text,
+            'payload': {
+                'profile': profile,
+                'materials': materials,
+                'attachments': attachments,
+                'conversation_id': str(conversation.get('uuid') or ''),
+                'model_uuid': chosen_model,
+                'retrieval': request.get('retrieval', True),
+                'skill': skill,
+                'prep': prep,
+            },
+        }
+        execution_uuid = ''
+        try:
+            execution_uuid, runtime = await self.ap.workflow_service.execute_workflow(
+                execution,
+                workflow_uuid,
+                trigger_type='webchat',
+                graph=graph,
+                trigger_data=trigger_data,
+                start='start',
+                message_context=message,
+                session_id=str(conversation.get('uuid') or ''),
+                user_id=account_uuid,
+                runtime=runtime,
+            )
+        except Exception as exc:  # noqa: BLE001 - 向上层给出明确的运行失败
+            from ..workflow.receipts import WorkflowExecutionFailedError
+
+            if isinstance(exc, WorkflowExecutionFailedError):
+                raise ProductWritingError(f'默认写作流程中断：{exc.message}') from exc
+            raise
+        execution_record = await self.ap.workflow_service.get_execution(
+            await self._request_context(), workflow_uuid, execution_uuid
+        )
+        case_id = ''
+        for step in execution_record.get('steps') or []:
+            if step.get('node_id') == 'prepare':
+                output = step.get('outputs') or {}
+                result = output.get('result') if isinstance(output, dict) else {}
+                if isinstance(result, dict):
+                    case_id = str(result.get('case_id') or '')
+        first_reply = runtime.replies[-1] if runtime.replies else None
+        if first_reply is not None and not final_state['text']:
+            final_state['text'] = ''.join(
+                str(part.text or '') for part in first_reply.root if isinstance(part, Plain)
+            ).strip()
+        if not final_state['text']:
+            final_state['text'] = '写作流程已结束。'
+        return {
+            'final_text': final_state['text'],
+            'run_id': execution_uuid,
+            'files': final_state['files'],
+            'case_id': case_id,
+            'model_uuid': chosen_model,
+            'steps': len(execution_record.get('steps') or []),
+            'status': 'completed',
+        }
+
+    # ------------------------------------------------------------------ HTTP
+    def register_routes(self, app) -> None:
+        if self._routes_registered or 'product_writing_routes' in app.extensions:
+            return
+        app.extensions['product_writing_routes'] = True
+        self._routes_registered = True
+
+        from quart import jsonify, request
+
+        @app.get('/api/writing/roles')
+        async def writing_roles():
+            try:
+                roles = await self.list_roles()
+            except ProductWritingError as exc:
+                return jsonify({'ok': False, 'error': str(exc)}), 400
+            return jsonify({'ok': True, 'roles': roles})
+
+        @app.patch('/api/writing/roles/<role>')
+        async def writing_role_update(role):
+            body = await request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return jsonify({'ok': False, 'error': '请求体必须是对象'}), 400
+            tools = body.get('tools')
+            if tools is not None and not isinstance(tools, list):
+                return jsonify({'ok': False, 'error': 'tools 必须是数组'}), 400
+            timeout = body.get('timeout_seconds')
+            if timeout is not None:
+                try:
+                    timeout = int(timeout)
+                except (TypeError, ValueError):
+                    return jsonify({'ok': False, 'error': 'timeout_seconds 必须是整数'}), 400
+            try:
+                updated = await self.update_role(
+                    role,
+                    instructions=body.get('instructions'),
+                    model_uuid=body.get('model_uuid'),
+                    tools=tools,
+                    timeout_seconds=timeout,
+                )
+            except ProductWritingError as exc:
+                return jsonify({'ok': False, 'error': str(exc)}), 400
+            return jsonify({'ok': True, 'role': updated})
+
+
+__all__ = [
+    'DEFAULT_AGENT_TIMEOUT_SECONDS',
+    'DEFAULT_RUN_TIMEOUT_SECONDS',
+    'ProductWritingError',
+    'ProductWritingService',
+    'ROLE_ALLOWED_TOOLS',
+    'ROLE_LABELS',
+    'ROLE_ORDER',
+    'WRITING_WORKFLOW_MARKER',
+    'WRITING_WORKFLOW_NAME',
+    'WritingCaseStore',
+    'agent_timeout_seconds',
+    'build_writing_graph',
+    'load_profiles',
+    'load_prompts',
+    'run_timeout_seconds',
+    'select_profile',
+    'validate_writing_skeleton',
+]

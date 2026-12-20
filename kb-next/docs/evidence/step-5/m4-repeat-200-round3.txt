@@ -1,0 +1,7 @@
+runs=200 fails=0 elapsed=195s
+date: 2026-12-19 17:04:25 +0800
+head: 3c2c37a 第 5 步缺陷台账：登记 S-185–S-197
+command: for i in $(seq 1 200); do .venv/bin/pytest tests/product/test_step5_fixes.py::test_doc_render_success_report_contains_pdf_and_host_registers_it -q >/dev/null || exit 1; done
+result: runs=200 fails=0 elapsed=195s
+target: tests/product/test_step5_fixes.py::test_doc_render_success_report_contains_pdf_and_host_registers_it
+coarse mtime case: tests/product/test_host_tools.py::test_extract_output_files_tolerates_coarse_mtime_clock PASSED

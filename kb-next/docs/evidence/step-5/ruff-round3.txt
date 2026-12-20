@@ -1,0 +1,14 @@
+=== L-2 ruff 范围与全过 ===
+date: 2026-12-19 17:03:57 +0800
+ruff: ruff 0.17.8
+--- scripts/check.sh line ---
+19:"${UV}" run --frozen ruff check src/langbot/pkg/product src/langbot/pkg/provider/tools src/kb_core gateway \
+--- .venv/bin/ruff check src/langbot/pkg/provider/tools ---
+All checks passed!
+exit=0
+--- .venv/bin/ruff check src/langbot/pkg/product src/langbot/pkg/provider/tools src/kb_core gateway tests tools (check.sh 同范围) ---
+All checks passed!
+exit=0
+--- I001 toolmgr ---
+All checks passed!
+exit=0

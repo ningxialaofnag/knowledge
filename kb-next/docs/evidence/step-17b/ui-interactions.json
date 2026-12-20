@@ -1,0 +1,8 @@
+{
+  "role_cards": 5,
+  "role_save_state": "角色已保存",
+  "skill_rows": 12,
+  "plugin_text": "插件运行时当前未启用；启用 Plugin Runtime 后，这里显示已装插件。",
+  "policy_state": "权限与出站已保存",
+  "console_errors": []
+}

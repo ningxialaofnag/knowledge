@@ -1,0 +1,5 @@
+deep-link {"sec": "agent_model", "toc": "agent_model", "h2": "模型"} ['http://127.0.0.1:18765/app/trim.knowledgehub/agent-settings?embed=1&only=agent#agent_model']
+writing model-manage count 1 href /app/trim.knowledgehub/?page=settings#agent_model
+after-click-url http://127.0.0.1:18765/app/trim.knowledgehub/?page=settings#agent_model
+after-click {"sec": "agent_model", "toc": "agent_model", "h2": "模型"} ['http://127.0.0.1:18765/app/trim.knowledgehub/agent-settings?embed=1&only=agent#agent_model']
+errors= []

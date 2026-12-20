@@ -1,0 +1,20 @@
+# 抽取脚本幂等性检查（对照 HEAD 3673465 的 src/kb_core）
+target=/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-extract-check-164923
+
+== before: git status --short src/kb_core ==
+
+== run: .venv/bin/python scripts/extract_kb_core.py --target $TARGET ==
+已抽取 54 个文件 → /vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-extract-check-164923
+EXIT=0
+
+== compare generated vs committed src/kb_core ==
+{
+ "generated_files": 58,
+ "identical": 58,
+ "different": [],
+ "missing_in_src_kb_core": [],
+ "hand_written_not_generated": 11
+}
+
+== after: git status --short src/kb_core ==
+(空 = 未改动已提交的实现文件)

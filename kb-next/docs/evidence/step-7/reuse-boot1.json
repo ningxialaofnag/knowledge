@@ -1,0 +1,123 @@
+{
+  "time": "2026-12-19 18:34:17",
+  "pid": 4038754,
+  "pass": true,
+  "checks": {
+    "boot_ok": true,
+    "router_qa_chat": true,
+    "router_task_writing": true,
+    "default_agent_created": true,
+    "route_workflow_created": true,
+    "route_workflow_binds_product_conversation": true,
+    "route_workflow_marker": true,
+    "product_operation_classify": true,
+    "channel_ensure_idempotent": true,
+    "channel_ensure_source_kind": true,
+    "session_api_ok": true,
+    "chat_stream_ok": true,
+    "chat_has_text_delta": true,
+    "chat_has_run_end": true,
+    "chat_joined_text_not_duplicated": true,
+    "chat_second_ok": true,
+    "chat_second_has_text_delta": true,
+    "chat_transcript_four_messages": true,
+    "writing_stream_ok": true,
+    "writing_has_role_progress": true,
+    "writing_has_file": true,
+    "writing_has_text": true,
+    "writing_has_run_end": true,
+    "writing_session_created": true,
+    "writing_transcript_exactly_user_assistant": true,
+    "sessions_api_ok": true,
+    "sessions_count_ge_2": true
+  },
+  "root": "/tmp/step7-reuse-root",
+  "root_info": {
+    "root": "/tmp/step7-reuse-root",
+    "kb_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+    "kb_root_readonly_reused": true,
+    "onnx_model": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+    "embed_model_dir": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+    "env": {
+      "LANGBOT_DATA_ROOT": "/tmp/step7-reuse-root/data",
+      "KB_PROFILE": "dev",
+      "KB_ROOT": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+      "KB_DATA_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/data",
+      "KB_SOURCES_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/sources",
+      "KB_OUTPUT_DIR": "/tmp/step7-reuse-root/outputs",
+      "KB_AGENT_HOME": "/tmp/step7-reuse-root/agent-home",
+      "PLUGIN__ENABLE": "false",
+      "BOX__ENABLED": "false",
+      "API__HOST": "127.0.0.1",
+      "API__PORT": "18899",
+      "SYSTEM__ENABLE_ACCESS_CONTROL": "false",
+      "KB_ONNX_MODEL": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+      "KB_MODEL_PATH": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master"
+    }
+  },
+  "boot_ok": true,
+  "boot_elapsed_s": 13.1,
+  "router_kind_qa": "chat",
+  "router_kind_writing": "writing",
+  "default_agent_uuid": "fbe1f0e0-de2a-4500-a324-3abcc8b14803",
+  "route_workflow_uuid": "b1b7a9a6-53b9-475e-8d26-08d788927074",
+  "route_workflow_chat_binding": "{{ ensure.result.uuid }}",
+  "route_workflow_marker": true,
+  "product_operation_kind": "writing",
+  "channel_conversation": {
+    "uuid": "f3fac0f2-dc1f-5c0d-a4b9-d73d53ba40df",
+    "source": "wechat",
+    "kind": "channel",
+    "idempotent": true
+  },
+  "chat_session": "08da34a3-0c74-4e7b-94af-8e7428e9945a",
+  "session_status": 200,
+  "chat_stream_status": 200,
+  "chat_has_text_delta": true,
+  "chat_has_run_end": true,
+  "chat_joined_text": "已检索并回答。",
+  "chat_second_status": 200,
+  "chat_second_has_text_delta": true,
+  "chat_history": [
+    {
+      "role": "user",
+      "content": "公司差旅制度有哪些要求"
+    },
+    {
+      "role": "assistant",
+      "content": "已检索并回答。"
+    },
+    {
+      "role": "user",
+      "content": "那报销标准呢"
+    },
+    {
+      "role": "assistant",
+      "content": "已检索并回答。"
+    }
+  ],
+  "chat_transcript_roles": [
+    "user",
+    "assistant",
+    "user",
+    "assistant"
+  ],
+  "writing_stream_status": 200,
+  "writing_has_role_progress": true,
+  "writing_has_file": true,
+  "writing_has_text": true,
+  "writing_has_run_end": true,
+  "writing_session": "945b076d-e470-441a-823f-c80dc25b70fb",
+  "writing_transcript": [
+    {
+      "role": "user",
+      "content": "写一份关于举办培训的通知"
+    },
+    {
+      "role": "assistant",
+      "content": "已生成《通知》。"
+    }
+  ],
+  "sessions_status": 200,
+  "sessions_count": 3
+}

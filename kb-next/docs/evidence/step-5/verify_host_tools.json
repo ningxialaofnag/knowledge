@@ -1,0 +1,2702 @@
+{
+ "started_at": "2026-12-19 16:47:28 +0800",
+ "test_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh",
+ "python": "3.12.16 (main, Dec 15 2026, 20:41:48) [Clang 23.1.3 ]",
+ "checks": {
+  "schema": {
+   "appendix_count": 26,
+   "registry_count": 26,
+   "registry_names": [
+    "diagram_make",
+    "doc_add_image",
+    "doc_check",
+    "doc_from_template",
+    "doc_long_write",
+    "doc_read",
+    "doc_render",
+    "doc_revise",
+    "doc_rules",
+    "doc_template_list",
+    "doc_template_outline",
+    "doc_write",
+    "kb_ingest",
+    "kb_list_folders",
+    "kb_search",
+    "kb_stats",
+    "pdf_write",
+    "ppt_write",
+    "profile_get",
+    "profile_set",
+    "skill_list",
+    "skill_load",
+    "skill_read_file",
+    "std_check",
+    "web_search",
+    "xlsx_write"
+   ],
+   "loader_count": 26,
+   "loader_names": [
+    "diagram_make",
+    "doc_add_image",
+    "doc_check",
+    "doc_from_template",
+    "doc_long_write",
+    "doc_read",
+    "doc_render",
+    "doc_revise",
+    "doc_rules",
+    "doc_template_list",
+    "doc_template_outline",
+    "doc_write",
+    "kb_ingest",
+    "kb_list_folders",
+    "kb_search",
+    "kb_stats",
+    "pdf_write",
+    "ppt_write",
+    "profile_get",
+    "profile_set",
+    "skill_list",
+    "skill_load",
+    "skill_read_file",
+    "std_check",
+    "web_search",
+    "xlsx_write"
+   ],
+   "missing_from_registry": [],
+   "extra_in_registry": [],
+   "missing_from_loader": [],
+   "extra_in_loader": [],
+   "mismatches": [],
+   "preloaded_before_load_builtin": [],
+   "per_tool": {
+    "kb_search": {
+     "description_len": 98,
+     "required": [
+      "query"
+     ],
+     "defaults": {
+      "top_k": 5,
+      "max_chars": 400
+     },
+     "permission": "read",
+     "timeout": 120,
+     "schema_sha256": "cf49be95cca2a71588e15876af5567de224ad2991246387c701c84acbfca4091"
+    },
+    "kb_ingest": {
+     "description_len": 79,
+     "required": [
+      "content",
+      "title"
+     ],
+     "defaults": {
+      "folder": "对话/手动"
+     },
+     "permission": "write",
+     "timeout": 120,
+     "schema_sha256": "5e6f7848416869343f6f52e349dec660d26c26cf48ab7f7e76d49d8d9395f863"
+    },
+    "kb_stats": {
+     "description_len": 38,
+     "required": [],
+     "defaults": {},
+     "permission": "read",
+     "timeout": 120,
+     "schema_sha256": "9e2fcd061b033258d31fc0f42563ff024009ee9307c7cb2bb3f9911422010efb"
+    },
+    "kb_list_folders": {
+     "description_len": 24,
+     "required": [],
+     "defaults": {},
+     "permission": "read",
+     "timeout": 120,
+     "schema_sha256": "9e2fcd061b033258d31fc0f42563ff024009ee9307c7cb2bb3f9911422010efb"
+    },
+    "doc_read": {
+     "description_len": 241,
+     "required": [
+      "path"
+     ],
+     "defaults": {
+      "max_chars": 12000,
+      "max_pages": 50,
+      "max_rows": 200
+     },
+     "permission": "read",
+     "timeout": 120,
+     "schema_sha256": "aacb999c0bc0397a07ff8be5e9c075d43e55bc76f9ff098a46987a5a22de3343"
+    },
+    "doc_write": {
+     "description_len": 334,
+     "required": [
+      "sections",
+      "title"
+     ],
+     "defaults": {
+      "subtitle": "",
+      "author": "",
+      "date_text": "",
+      "doc_no": "",
+      "style": "default",
+      "toc": true,
+      "cover": true,
+      "header_text": "",
+      "filename": ""
+     },
+     "permission": "write",
+     "timeout": 120,
+     "schema_sha256": "d4d436cde3cea617819cdaee44888f4671add2417f99bd0dc0ab9f6d51b8a244"
+    },
+    "doc_long_write": {
+     "description_len": 379,
+     "required": [
+      "topic"
+     ],
+     "defaults": {
+      "title": "",
+      "subtitle": "",
+      "target_words": 6000,
+      "outline_only": false,
+      "need_only": false,
+      "fresh": false,
+      "author": "",
+      "date_text": "",
+      "style": "",
+      "filename": ""
+     },
+     "permission": "write",
+     "timeout": 1800,
+     "schema_sha256": "cc29c202d1c6be44e7d6657ee96786686c10ab43a443acb7efe6429816b85c3d"
+    },
+    "doc_revise": {
+     "description_len": 132,
+     "required": [
+      "instruction",
+      "path"
+     ],
+     "defaults": {},
+     "permission": "write",
+     "timeout": 600,
+     "schema_sha256": "f3a0cb26fbdea95101ba3662ff132a1496a56d9ec241a391b26ff0b5f2cd8213"
+    },
+    "doc_render": {
+     "description_len": 130,
+     "required": [
+      "path"
+     ],
+     "defaults": {
+      "out_dir": ""
+     },
+     "permission": "write",
+     "timeout": 240,
+     "schema_sha256": "e366104075b259ece436be28cd0feb1987a7f88ab987cb3dc63c3ed62f587c1f"
+    },
+    "doc_from_template": {
+     "description_len": 117,
+     "required": [
+      "template",
+      "title"
+     ],
+     "defaults": {
+      "subtitle": "",
+      "author": "",
+      "date_text": "",
+      "filename": ""
+     },
+     "permission": "write",
+     "timeout": 120,
+     "schema_sha256": "f9aeaaea6442821cc807e7fa3e113eec49643b0e62724221ddc6ab46bb534556"
+    },
+    "doc_template_list": {
+     "description_len": 68,
+     "required": [],
+     "defaults": {},
+     "permission": "read",
+     "timeout": 120,
+     "schema_sha256": "9e2fcd061b033258d31fc0f42563ff024009ee9307c7cb2bb3f9911422010efb"
+    },
+    "doc_template_outline": {
+     "description_len": 152,
+     "required": [
+      "name"
+     ],
+     "defaults": {},
+     "permission": "read",
+     "timeout": 120,
+     "schema_sha256": "5c1098cee75832ce85f28bbae1c10f7913bb9478e756ae21e0809bcad8042429"
+    },
+    "doc_add_image": {
+     "description_len": 107,
+     "required": [
+      "docx_path"
+     ],
+     "defaults": {
+      "image_path": "",
+      "kind": "",
+      "spec": null,
+      "title": "",
+      "after": "",
+      "caption": "",
+      "width_cm": null
+     },
+     "permission": "write",
+     "timeout": 180,
+     "schema_sha256": "eaf2508a31349b720f9521c607e0653b23073ec21081a69a66a4452cde61a116"
+    },
+    "doc_check": {
+     "description_len": 154,
+     "required": [
+      "path"
+     ],
+     "defaults": {
+      "doc_type": "",
+      "fix": false,
+      "verify_citations": false,
+      "verify_standards": false
+     },
+     "permission": "write",
+     "timeout": 180,
+     "schema_sha256": "12e5ee9ebd3b2e9bb27e68d2e89da7e00fe9054769559b1c9187b0f37671e0bc"
+    },
+    "doc_rules": {
+     "description_len": 107,
+     "required": [],
+     "defaults": {
+      "topic": ""
+     },
+     "permission": "read",
+     "timeout": 120,
+     "schema_sha256": "5bdbc97afb2eb71be1478d6cd7ee13082118f4080f5596e3ecf2c12cd7fde1b8"
+    },
+    "pdf_write": {
+     "description_len": 103,
+     "required": [
+      "sections",
+      "title"
+     ],
+     "defaults": {
+      "subtitle": "",
+      "author": "",
+      "date_text": "",
+      "filename": ""
+     },
+     "permission": "write",
+     "timeout": 180,
+     "schema_sha256": "9ff75391dad62f25074d7781658e52937f4b5eb335b547943fd75d420879501d"
+    },
+    "ppt_write": {
+     "description_len": 242,
+     "required": [
+      "slides",
+      "title"
+     ],
+     "defaults": {
+      "subtitle": "",
+      "org": "",
+      "date_text": "",
+      "filename": ""
+     },
+     "permission": "write",
+     "timeout": 120,
+     "schema_sha256": "c8c84e96cbfb25d9064fa348aecdde5e2b648b929311fff662d68632c8b630be"
+    },
+    "xlsx_write": {
+     "description_len": 152,
+     "required": [
+      "sheets"
+     ],
+     "defaults": {
+      "filename": ""
+     },
+     "permission": "write",
+     "timeout": 120,
+     "schema_sha256": "343f34672f1dbed2aed257d83114cf63daa062e565a09006e14d16bc52f892cb"
+    },
+    "diagram_make": {
+     "description_len": 138,
+     "required": [
+      "kind",
+      "spec"
+     ],
+     "defaults": {
+      "title": "",
+      "filename": ""
+     },
+     "permission": "write",
+     "timeout": 90,
+     "schema_sha256": "2d76e7fc6ceaa0b3bd82c406a80066edfed03b23843813e68d72e1a59eee67a3"
+    },
+    "skill_list": {
+     "description_len": 77,
+     "required": [],
+     "defaults": {},
+     "permission": "read",
+     "timeout": 120,
+     "schema_sha256": "9e2fcd061b033258d31fc0f42563ff024009ee9307c7cb2bb3f9911422010efb"
+    },
+    "skill_load": {
+     "description_len": 141,
+     "required": [
+      "skill_id"
+     ],
+     "defaults": {},
+     "permission": "read",
+     "timeout": 120,
+     "schema_sha256": "7841b61b6a64d1dd19c189894c502358528ff33e76e87e2d77c64465522e40e8"
+    },
+    "skill_read_file": {
+     "description_len": 100,
+     "required": [
+      "path",
+      "skill_id"
+     ],
+     "defaults": {},
+     "permission": "read",
+     "timeout": 120,
+     "schema_sha256": "5e44919bcb3b50af1b76632a3543d651480f80bb061b9a2a43b24d69f7677c06"
+    },
+    "std_check": {
+     "description_len": 108,
+     "required": [],
+     "defaults": {
+      "limit": 8
+     },
+     "permission": "read",
+     "timeout": 120,
+     "schema_sha256": "0321c70da48761e921b44a9866aa75fb446027ab13fea4da29e5a4d5b7513d08"
+    },
+    "web_search": {
+     "description_len": 107,
+     "required": [
+      "query"
+     ],
+     "defaults": {
+      "top_k": 5
+     },
+     "permission": "read",
+     "timeout": 60,
+     "schema_sha256": "d855c1dc3ebd3f4ba441c72012e9bd2b1c7652bf37f84299e5649ddb6dd7f542"
+    },
+    "profile_get": {
+     "description_len": 61,
+     "required": [],
+     "defaults": {},
+     "permission": "read",
+     "timeout": 15,
+     "schema_sha256": "9e2fcd061b033258d31fc0f42563ff024009ee9307c7cb2bb3f9911422010efb"
+    },
+    "profile_set": {
+     "description_len": 120,
+     "required": [],
+     "defaults": {
+      "org_full": "",
+      "org_short": "",
+      "doc_prefix": "",
+      "author": "",
+      "department": "",
+      "contact": "",
+      "phone": "",
+      "style": "",
+      "terms": "",
+      "standards": "",
+      "banned": "",
+      "replace": false
+     },
+     "permission": "write",
+     "timeout": 30,
+     "schema_sha256": "27ddb515e6761a30b9a29ffbc80668cbf29ba3eca7460691224e0af8f17aa4b9"
+    }
+   },
+   "parameters_from_registry": {
+    "kb_search": {
+     "type": "object",
+     "properties": {
+      "query": {
+       "type": "string",
+       "description": "检索关键词，尽量具体，2-10 个字"
+      },
+      "top_k": {
+       "type": "integer",
+       "description": "返回条数，默认 5，最多 10",
+       "default": 5
+      },
+      "max_chars": {
+       "type": "integer",
+       "description": "每条片段最多字符数，默认 400",
+       "default": 400
+      }
+     },
+     "required": [
+      "query"
+     ]
+    },
+    "kb_ingest": {
+     "type": "object",
+     "properties": {
+      "content": {
+       "type": "string",
+       "description": "要保存的正文内容（Markdown 即可）"
+      },
+      "title": {
+       "type": "string",
+       "description": "条目标题，会作为文件名和检索时的来源名"
+      },
+      "folder": {
+       "type": "string",
+       "description": "知识库分类目录，默认「对话/手动」。可用「对话/微信」「对话/QQ」「方案」等",
+       "default": "对话/手动"
+      }
+     },
+     "required": [
+      "content",
+      "title"
+     ]
+    },
+    "kb_stats": {
+     "type": "object",
+     "properties": {}
+    },
+    "kb_list_folders": {
+     "type": "object",
+     "properties": {}
+    },
+    "doc_read": {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string",
+       "description": "文件路径"
+      },
+      "max_chars": {
+       "type": "integer",
+       "description": "最多返回多少字符，默认 12000",
+       "default": 12000
+      },
+      "max_pages": {
+       "type": "integer",
+       "description": "PDF/PPT 最多读多少页，默认 50",
+       "default": 50
+      },
+      "max_rows": {
+       "type": "integer",
+       "description": "Excel 每个工作表最多读多少行，默认 200",
+       "default": 200
+      }
+     },
+     "required": [
+      "path"
+     ]
+    },
+    "doc_write": {
+     "type": "object",
+     "properties": {
+      "title": {
+       "type": "string",
+       "description": "文档主标题"
+      },
+      "sections": {
+       "type": "array",
+       "description": "章节列表",
+       "items": {
+        "type": "object",
+        "properties": {
+         "heading": {
+          "type": "string",
+          "description": "章节标题"
+         },
+         "level": {
+          "type": "integer",
+          "description": "层级，默认 1"
+         },
+         "paragraphs": {
+          "type": "array",
+          "description": "正文段落",
+          "items": {
+           "type": "string"
+          }
+         },
+         "bullets": {
+          "type": "array",
+          "description": "项目符号列表",
+          "items": {
+           "type": "string"
+          }
+         },
+         "table": {
+          "type": "object",
+          "description": "表格 {columns, rows, caption}",
+          "properties": {
+           "columns": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "rows": {
+            "type": "array",
+            "items": {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           },
+           "caption": {
+            "type": "string"
+           }
+          }
+         }
+        },
+        "required": [
+         "heading"
+        ]
+       }
+      },
+      "subtitle": {
+       "type": "string",
+       "description": "副标题",
+       "default": ""
+      },
+      "author": {
+       "type": "string",
+       "description": "落款单位/作者",
+       "default": ""
+      },
+      "date_text": {
+       "type": "string",
+       "description": "成文日期，如 2026年12月5日",
+       "default": ""
+      },
+      "doc_no": {
+       "type": "string",
+       "description": "文号，如 X办发〔2026〕12号",
+       "default": ""
+      },
+      "style": {
+       "type": "string",
+       "description": "版式：default/gongwen/bid",
+       "default": "default"
+      },
+      "toc": {
+       "type": "boolean",
+       "description": "是否生成目录，默认 true",
+       "default": true
+      },
+      "cover": {
+       "type": "boolean",
+       "description": "是否生成封面，默认 true",
+       "default": true
+      },
+      "header_text": {
+       "type": "string",
+       "description": "页眉文字，省略用标题",
+       "default": ""
+      },
+      "filename": {
+       "type": "string",
+       "description": "文件名，省略用标题",
+       "default": ""
+      }
+     },
+     "required": [
+      "title",
+      "sections"
+     ]
+    },
+    "doc_long_write": {
+     "type": "object",
+     "properties": {
+      "topic": {
+       "type": "string",
+       "description": "要写什么：主题 + 背景 + 特殊要求，尽量说全"
+      },
+      "template": {
+       "type": "string",
+       "description": "文稿类型模板，可省略：fangan/zhidu/guifan/biaozhun/zhaobiao/biaoshu/gongwen/baogao"
+      },
+      "title": {
+       "type": "string",
+       "description": "指定标题，省略则由模型拟定",
+       "default": ""
+      },
+      "subtitle": {
+       "type": "string",
+       "description": "封面副标题（如招标编号、文号），可省略",
+       "default": ""
+      },
+      "target_words": {
+       "type": "integer",
+       "description": "目标字数，默认 6000",
+       "default": 6000
+      },
+      "outline_only": {
+       "type": "boolean",
+       "description": "true=只出大纲不写正文",
+       "default": false
+      },
+      "need_only": {
+       "type": "boolean",
+       "description": "true=先不写正文，只回一张「我理解你要的是……」的需求确认单（文种、对象、受众、你提的硬要求逐条、我按惯例补的假设、需要你定的问题）。用户需求只有一两句话、或可能是投标方却说要招标文件这种方向风险时，先用它让用户核对一眼，确认后再调用一次并传 need_spec。",
+       "default": false
+      },
+      "need_spec": {
+       "type": "object",
+       "description": "已确认的需求规格书：need_only 返回的那个 spec 对象，用户改过哪条就改哪条再传回来，跳过重新解析。"
+      },
+      "rewrite_sections": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "description": "只重写这几章（按章节标题），其余章节复用已落盘的稿件；如「第三章再硬一点」就传 [\"第三章 评标办法\"]"
+      },
+      "fresh": {
+       "type": "boolean",
+       "description": "true=忽略已落盘稿件，整篇重写（默认 false 时会复用）",
+       "default": false
+      },
+      "outline": {
+       "type": "array",
+       "description": "已确认的大纲，每项 {heading, level, brief}；给了就不再自动规划",
+       "items": {
+        "type": "object",
+        "properties": {
+         "heading": {
+          "type": "string"
+         },
+         "level": {
+          "type": "integer"
+         },
+         "brief": {
+          "type": "string"
+         },
+         "words": {
+          "type": "integer"
+         },
+         "need_table": {
+          "type": "boolean"
+         },
+         "table_hint": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "heading"
+        ]
+       }
+      },
+      "author": {
+       "type": "string",
+       "description": "落款单位",
+       "default": ""
+      },
+      "date_text": {
+       "type": "string",
+       "description": "成文日期",
+       "default": ""
+      },
+      "style": {
+       "type": "string",
+       "description": "版式 default/gongwen/bid，省略跟随模板",
+       "default": ""
+      },
+      "filename": {
+       "type": "string",
+       "description": "文件名",
+       "default": ""
+      }
+     },
+     "required": [
+      "topic"
+     ]
+    },
+    "doc_revise": {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string",
+       "description": "要改的 docx 路径"
+      },
+      "instruction": {
+       "type": "string",
+       "description": "怎么改，一句话说清要求"
+      }
+     },
+     "required": [
+      "path",
+      "instruction"
+     ]
+    },
+    "doc_render": {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string",
+       "description": "要渲染的 docx/pptx/xlsx 路径"
+      },
+      "out_dir": {
+       "type": "string",
+       "description": "PDF 输出目录，默认与原文件同目录",
+       "default": ""
+      }
+     },
+     "required": [
+      "path"
+     ]
+    },
+    "doc_from_template": {
+     "type": "object",
+     "properties": {
+      "template": {
+       "type": "string",
+       "description": "模板 id 或中文名"
+      },
+      "title": {
+       "type": "string",
+       "description": "文档标题"
+      },
+      "contents": {
+       "type": "object",
+       "description": "章节内容 {\"章节标题\": [\"段落1\",\"段落2\"]}；标题要和模板骨架一致"
+      },
+      "subtitle": {
+       "type": "string",
+       "description": "副标题",
+       "default": ""
+      },
+      "author": {
+       "type": "string",
+       "description": "落款单位",
+       "default": ""
+      },
+      "date_text": {
+       "type": "string",
+       "description": "成文日期",
+       "default": ""
+      },
+      "filename": {
+       "type": "string",
+       "description": "文件名",
+       "default": ""
+      }
+     },
+     "required": [
+      "template",
+      "title"
+     ]
+    },
+    "doc_template_list": {
+     "type": "object",
+     "properties": {}
+    },
+    "doc_template_outline": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string",
+       "description": "模板 id 或中文名"
+      }
+     },
+     "required": [
+      "name"
+     ]
+    },
+    "doc_add_image": {
+     "type": "object",
+     "properties": {
+      "docx_path": {
+       "type": "string",
+       "description": "要插图的 docx 路径"
+      },
+      "image_path": {
+       "type": "string",
+       "description": "已有图片路径（与 kind+spec 二选一）",
+       "default": ""
+      },
+      "kind": {
+       "type": "string",
+       "enum": [
+        "arch",
+        "flow",
+        "timeline"
+       ],
+       "description": "现场画图时用：arch/flow/timeline",
+       "default": ""
+      },
+      "spec": {
+       "description": "现场画图的结构化描述（同 diagram_make）",
+       "default": null
+      },
+      "title": {
+       "type": "string",
+       "description": "图标题（现场画图时用）",
+       "default": ""
+      },
+      "after": {
+       "type": "string",
+       "description": "插在哪一章标题之后（标题里的字，可只写关键部分）；空=文末",
+       "default": ""
+      },
+      "caption": {
+       "type": "string",
+       "description": "图题（会自动加「图 N」）",
+       "default": ""
+      },
+      "width_cm": {
+       "type": "number",
+       "description": "图宽（厘米），默认按版心宽",
+       "default": null
+      }
+     },
+     "required": [
+      "docx_path"
+     ]
+    },
+    "doc_check": {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string",
+       "description": "要检查的 docx 路径"
+      },
+      "doc_type": {
+       "type": "string",
+       "description": "文稿类型（zhidu/guifan/zhaobiao/biaoshu/fangan/baogao/gongwen），用于判断篇幅与表格要求",
+       "default": ""
+      },
+      "fix": {
+       "type": "boolean",
+       "description": "true=自动修复安全项并另存一份",
+       "default": false
+      },
+      "verify_citations": {
+       "type": "boolean",
+       "description": "true=把《》里的文件名拿到知识库里核实（慢一些）",
+       "default": false
+      },
+      "verify_standards": {
+       "type": "boolean",
+       "description": "true=联网核对引用的 GB/DL/T 等标准号是否现行（慢，但能查出引用已废止版本）",
+       "default": false
+      }
+     },
+     "required": [
+      "path"
+     ]
+    },
+    "doc_rules": {
+     "type": "object",
+     "properties": {
+      "topic": {
+       "type": "string",
+       "description": "要查什么，如「公文格式」「制度要素」「数字用法」「表格」「错别字」",
+       "default": ""
+      }
+     }
+    },
+    "pdf_write": {
+     "type": "object",
+     "properties": {
+      "title": {
+       "type": "string",
+       "description": "文档标题"
+      },
+      "sections": {
+       "type": "array",
+       "description": "章节列表",
+       "items": {
+        "type": "object",
+        "properties": {
+         "heading": {
+          "type": "string"
+         },
+         "level": {
+          "type": "integer"
+         },
+         "paragraphs": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "bullets": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "table": {
+          "type": "object",
+          "properties": {
+           "columns": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "rows": {
+            "type": "array",
+            "items": {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           },
+           "caption": {
+            "type": "string"
+           }
+          }
+         }
+        },
+        "required": [
+         "heading"
+        ]
+       }
+      },
+      "subtitle": {
+       "type": "string",
+       "description": "副标题",
+       "default": ""
+      },
+      "author": {
+       "type": "string",
+       "description": "落款单位",
+       "default": ""
+      },
+      "date_text": {
+       "type": "string",
+       "description": "日期",
+       "default": ""
+      },
+      "filename": {
+       "type": "string",
+       "description": "文件名",
+       "default": ""
+      }
+     },
+     "required": [
+      "title",
+      "sections"
+     ]
+    },
+    "ppt_write": {
+     "type": "object",
+     "properties": {
+      "title": {
+       "type": "string",
+       "description": "PPT 主标题"
+      },
+      "slides": {
+       "type": "array",
+       "description": "幻灯片数组，不含封面",
+       "items": {
+        "type": "object",
+        "properties": {
+         "title": {
+          "type": "string",
+          "description": "页标题"
+         },
+         "bullets": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "description": "要点"
+         },
+         "lead": {
+          "type": "string",
+          "description": "导语，可省略"
+         },
+         "section": {
+          "type": "boolean",
+          "description": "true=章节过渡页"
+         },
+         "table": {
+          "type": "object",
+          "properties": {
+           "columns": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "rows": {
+            "type": "array",
+            "items": {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           },
+           "note": {
+            "type": "string"
+           }
+          }
+         }
+        },
+        "required": [
+         "title"
+        ]
+       }
+      },
+      "subtitle": {
+       "type": "string",
+       "description": "副标题",
+       "default": ""
+      },
+      "org": {
+       "type": "string",
+       "description": "汇报单位",
+       "default": ""
+      },
+      "date_text": {
+       "type": "string",
+       "description": "汇报日期",
+       "default": ""
+      },
+      "filename": {
+       "type": "string",
+       "description": "文件名",
+       "default": ""
+      }
+     },
+     "required": [
+      "title",
+      "slides"
+     ]
+    },
+    "xlsx_write": {
+     "type": "object",
+     "properties": {
+      "sheets": {
+       "type": "array",
+       "description": "工作表数组",
+       "items": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "description": "工作表名"
+         },
+         "columns": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "description": "表头"
+         },
+         "rows": {
+          "type": "array",
+          "description": "数据行",
+          "items": {
+           "type": "array",
+           "items": {
+            "type": [
+             "string",
+             "number",
+             "integer"
+            ]
+           }
+          }
+         }
+        },
+        "required": [
+         "columns"
+        ]
+       }
+      },
+      "filename": {
+       "type": "string",
+       "description": "文件名",
+       "default": ""
+      }
+     },
+     "required": [
+      "sheets"
+     ]
+    },
+    "diagram_make": {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "type": "string",
+       "enum": [
+        "arch",
+        "flow",
+        "timeline"
+       ],
+       "description": "arch 分层架构 / flow 流程 / timeline 进度"
+      },
+      "spec": {
+       "description": "arch: [{\"name\":\"应用层\",\"items\":[\"巡检管理\",\"缺陷管理\"]}]；flow: [\"提交申请\",{\"name\":\"技术评审\",\"note\":\"3 个工作日\"}]；timeline: [{\"name\":\"第一阶段\",\"period\":\"2026年1-3月\",\"items\":[\"调研\"]}]"
+      },
+      "title": {
+       "type": "string",
+       "description": "图标题（画在图上方）",
+       "default": ""
+      },
+      "filename": {
+       "type": "string",
+       "description": "文件名（默认按标题）",
+       "default": ""
+      }
+     },
+     "required": [
+      "kind",
+      "spec"
+     ]
+    },
+    "skill_list": {
+     "type": "object",
+     "properties": {}
+    },
+    "skill_load": {
+     "type": "object",
+     "properties": {
+      "skill_id": {
+       "type": "string",
+       "description": "技能 id，如 zhidu"
+      }
+     },
+     "required": [
+      "skill_id"
+     ]
+    },
+    "skill_read_file": {
+     "type": "object",
+     "properties": {
+      "skill_id": {
+       "type": "string",
+       "description": "技能 id"
+      },
+      "path": {
+       "type": "string",
+       "description": "包内相对路径，如 chapters/ch01.md"
+      }
+     },
+     "required": [
+      "skill_id",
+      "path"
+     ]
+    },
+    "std_check": {
+     "type": "object",
+     "properties": {
+      "text": {
+       "type": "string",
+       "description": "要核的正文（会自动挑出里面的标准号）"
+      },
+      "code": {
+       "type": "string",
+       "description": "只核一个标准号，如 GB/T 22239-2019"
+      },
+      "limit": {
+       "type": "integer",
+       "description": "最多核几个（默认 8）",
+       "default": 8
+      }
+     }
+    },
+    "web_search": {
+     "type": "object",
+     "properties": {
+      "query": {
+       "type": "string",
+       "description": "检索词"
+      },
+      "top_k": {
+       "type": "integer",
+       "description": "返回条数（默认 5）",
+       "default": 5
+      }
+     },
+     "required": [
+      "query"
+     ]
+    },
+    "profile_get": {
+     "type": "object",
+     "properties": {}
+    },
+    "profile_set": {
+     "type": "object",
+     "properties": {
+      "org_full": {
+       "type": "string",
+       "description": "单位全称",
+       "default": ""
+      },
+      "org_short": {
+       "type": "string",
+       "description": "单位简称",
+       "default": ""
+      },
+      "doc_prefix": {
+       "type": "string",
+       "description": "发文字号前缀，如 国电电力〔2026〕",
+       "default": ""
+      },
+      "author": {
+       "type": "string",
+       "description": "默认落款单位",
+       "default": ""
+      },
+      "department": {
+       "type": "string",
+       "description": "归口主责部门",
+       "default": ""
+      },
+      "contact": {
+       "type": "string",
+       "description": "联系人",
+       "default": ""
+      },
+      "phone": {
+       "type": "string",
+       "description": "联系电话",
+       "default": ""
+      },
+      "style": {
+       "type": "string",
+       "description": "文风偏好",
+       "default": ""
+      },
+      "terms": {
+       "type": "string",
+       "description": "标准用语，如「巡检机器人=智能巡检机器人」或「统一用『智能巡检机器人』」",
+       "default": ""
+      },
+      "standards": {
+       "type": "string",
+       "description": "常用引用标准号",
+       "default": ""
+      },
+      "banned": {
+       "type": "string",
+       "description": "禁用词",
+       "default": ""
+      },
+      "replace": {
+       "type": "boolean",
+       "description": "true=先清空再写（默认合并）",
+       "default": false
+      }
+     }
+    }
+   },
+   "output_file_tools_expected": [
+    "diagram_make",
+    "doc_add_image",
+    "doc_from_template",
+    "doc_long_write",
+    "doc_render",
+    "doc_revise",
+    "doc_write",
+    "pdf_write",
+    "ppt_write",
+    "xlsx_write"
+   ],
+   "output_file_tools_in_code": [
+    "diagram_make",
+    "doc_add_image",
+    "doc_from_template",
+    "doc_long_write",
+    "doc_render",
+    "doc_revise",
+    "doc_write",
+    "pdf_write",
+    "ppt_write",
+    "xlsx_write"
+   ],
+   "output_file_tools_match": true
+  },
+  "progress_callback_exception_isolation": {
+   "query_callback_raises": true,
+   "product_progress_received": [
+    "正在识别图片里的文字（OCR，约 10-60 秒）"
+   ],
+   "result_is_error_from_tool_not_callback": true,
+   "result_head": "ERROR: 图片识别失败（OCR 不可用）：ModuleNotFoundError: No module named 'ocr_engine'"
+  },
+  "progress_async_callback": {
+   "received": [
+    "正在识别图片里的文字（OCR，约 10-60 秒）"
+   ],
+   "ok": true
+  },
+  "progress_real_tool": {
+   "doc_long_write": {
+    "query_progress": [
+     "先确认需求…"
+    ],
+    "product_progress": [
+     "先确认需求…"
+    ],
+    "threads_not_loop": true,
+    "seen_in_both_channels": true
+   },
+   "doc_read_image": {
+    "query_progress": [
+     "正在识别图片里的文字（OCR，约 10-60 秒）"
+    ],
+    "product_progress": [
+     "正在识别图片里的文字（OCR，约 10-60 秒）"
+    ],
+    "seen_in_both_channels": true,
+    "result_status": "error",
+    "result_head": "ERROR: 图片识别失败（OCR 不可用）：ModuleNotFoundError: No module named 'ocr_engine'"
+   }
+  },
+  "file_registration": {
+   "service_created_lazily": true,
+   "root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/langbot-data",
+   "index_path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/langbot-data/product_files/index.json",
+   "index_within_test_root": true,
+   "status": {
+    "ready": true,
+    "root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/langbot-data",
+    "index_path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/langbot-data/product_files/index.json",
+    "index_exists": true,
+    "count": 6,
+    "active": 5,
+    "storage": "metadata-only",
+    "version": 1
+   },
+   "index_version": 1,
+   "index_records": 6,
+   "records": [
+    {
+     "artifact_id": "art_ffe506bf2aac4115a5d192881d82eeb7",
+     "conversation_id": "conv-step5",
+     "created_at": "2026-12-19T08:47:30.052Z",
+     "id": "art_ffe506bf2aac4115a5d192881d82eeb7",
+     "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+     "name": "step5-verify-doc_20261219_164730.docx",
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx",
+     "role": "output",
+     "sha256": "3c68a099ef9e0a9c2799bca24f9e5efb65ef76c64a3a64db466d1b37e24d9f44",
+     "size": 38727,
+     "superseded_at": "2026-12-19T08:47:31.975Z",
+     "superseded_by": "art_e6fab07957474e19abcd48ab59347dd1"
+    },
+    {
+     "artifact_id": "art_e738a4f9509c49d08b5ee8a9c0a1dd5b",
+     "conversation_id": "conv-step5",
+     "created_at": "2026-12-19T08:47:31.469Z",
+     "id": "art_e738a4f9509c49d08b5ee8a9c0a1dd5b",
+     "mime_type": "application/pdf",
+     "name": "step5-verify-pdf_20261219_164730.pdf",
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-pdf_20261219_164730.pdf",
+     "role": "output",
+     "sha256": "5f456211b2b4eeb26c7ffda317b3852a6617a5f6eda8d456381cd210deabf37d",
+     "size": 32975
+    },
+    {
+     "artifact_id": "art_a8f6eeaadc84478683d6a9cae5a0dea4",
+     "conversation_id": "conv-step5",
+     "created_at": "2026-12-19T08:47:31.695Z",
+     "id": "art_a8f6eeaadc84478683d6a9cae5a0dea4",
+     "mime_type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+     "name": "step5-verify-ppt_20261219_164731.pptx",
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-ppt_20261219_164731.pptx",
+     "role": "output",
+     "sha256": "b1de30593de40726ca8a1498d92770127c9346d5f99e56f954345aa9d359c9f1",
+     "size": 29966
+    },
+    {
+     "artifact_id": "art_019bf736e0c349f39891dded3ab5903e",
+     "conversation_id": "conv-step5",
+     "created_at": "2026-12-19T08:47:31.877Z",
+     "id": "art_019bf736e0c349f39891dded3ab5903e",
+     "mime_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+     "name": "step5-verify-xlsx_20261219_164731.xlsx",
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-xlsx_20261219_164731.xlsx",
+     "role": "output",
+     "sha256": "d9dd8f07b69eca227b01f1bb03a4c8614d7c7bb930eb71235f7c3f70bea1f33f",
+     "size": 5309
+    },
+    {
+     "artifact_id": "art_2e2817e736b74d8ebc1e9c9f3c0e218a",
+     "conversation_id": "conv-step5",
+     "created_at": "2026-12-19T08:47:31.935Z",
+     "id": "art_2e2817e736b74d8ebc1e9c9f3c0e218a",
+     "mime_type": "image/png",
+     "name": "step5-verify-diagram.png",
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/figures/step5-verify-diagram.png",
+     "role": "output",
+     "sha256": "8efc92514e477bc6537320ab035d74a9a4b3a8c4fb8de690af64d1723adaef2f",
+     "size": 27801
+    },
+    {
+     "artifact_id": "art_e6fab07957474e19abcd48ab59347dd1",
+     "conversation_id": "conv-step5",
+     "created_at": "2026-12-19T08:47:31.975Z",
+     "id": "art_e6fab07957474e19abcd48ab59347dd1",
+     "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+     "name": "step5-verify-doc_20261219_164730.docx",
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx",
+     "role": "output",
+     "sha256": "95a49adea9b27e86727b2d9f84f3b9be96756cfa9c3265d2dc0270bb1bdd9420",
+     "size": 63522
+    }
+   ],
+   "record_checks": [
+    {
+     "artifact_id": "art_ffe506bf2aac4115a5d192881d82eeb7",
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx",
+     "size": 38727,
+     "size_on_disk": 63522,
+     "sha256_matches": false,
+     "size_matches_disk": false,
+     "under_test_root": true,
+     "current": false,
+     "superseded_by": "art_e6fab07957474e19abcd48ab59347dd1",
+     "successor_exists": true,
+     "ok": true
+    },
+    {
+     "artifact_id": "art_e738a4f9509c49d08b5ee8a9c0a1dd5b",
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-pdf_20261219_164730.pdf",
+     "size": 32975,
+     "size_on_disk": 32975,
+     "sha256_matches": true,
+     "size_matches_disk": true,
+     "under_test_root": true,
+     "current": true,
+     "superseded_by": null,
+     "successor_exists": false,
+     "ok": true
+    },
+    {
+     "artifact_id": "art_a8f6eeaadc84478683d6a9cae5a0dea4",
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-ppt_20261219_164731.pptx",
+     "size": 29966,
+     "size_on_disk": 29966,
+     "sha256_matches": true,
+     "size_matches_disk": true,
+     "under_test_root": true,
+     "current": true,
+     "superseded_by": null,
+     "successor_exists": false,
+     "ok": true
+    },
+    {
+     "artifact_id": "art_019bf736e0c349f39891dded3ab5903e",
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-xlsx_20261219_164731.xlsx",
+     "size": 5309,
+     "size_on_disk": 5309,
+     "sha256_matches": true,
+     "size_matches_disk": true,
+     "under_test_root": true,
+     "current": true,
+     "superseded_by": null,
+     "successor_exists": false,
+     "ok": true
+    },
+    {
+     "artifact_id": "art_2e2817e736b74d8ebc1e9c9f3c0e218a",
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/figures/step5-verify-diagram.png",
+     "size": 27801,
+     "size_on_disk": 27801,
+     "sha256_matches": true,
+     "size_matches_disk": true,
+     "under_test_root": true,
+     "current": true,
+     "superseded_by": null,
+     "successor_exists": false,
+     "ok": true
+    },
+    {
+     "artifact_id": "art_e6fab07957474e19abcd48ab59347dd1",
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx",
+     "size": 63522,
+     "size_on_disk": 63522,
+     "sha256_matches": true,
+     "size_matches_disk": true,
+     "under_test_root": true,
+     "current": true,
+     "superseded_by": null,
+     "successor_exists": false,
+     "ok": true
+    }
+   ],
+   "current_records_ok": true,
+   "superseded_records_linked": true,
+   "all_records_ok": true,
+   "per_file_tool": [
+    {
+     "tool": "doc_from_template",
+     "status": "error",
+     "registered": [],
+     "created_under_test_root": [],
+     "created_in_output_root": [],
+     "created_but_unregistered": [],
+     "text_head": "ERROR: 没有找到模板「fangan」。可用："
+    },
+    {
+     "tool": "doc_write",
+     "status": "ok",
+     "registered": [
+      "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx"
+     ],
+     "created_under_test_root": [
+      "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx"
+     ],
+     "created_in_output_root": [
+      "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx"
+     ],
+     "created_but_unregistered": [],
+     "text_head": "已生成 Word 文档：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx\n标题：第5步独立验收测试文档｜章节：2 个｜大小：38 KB\n打开后"
+    },
+    {
+     "tool": "doc_revise",
+     "status": "error",
+     "registered": [],
+     "created_under_test_root": [],
+     "created_in_output_root": [],
+     "created_but_unregistered": [],
+     "text_head": "ERROR: 模型调用失败，改稿没有完成：ModelPortNotConfigured: kb_core 模型端口尚未注入；产品层请调用 kb_core.model_port.set_port()"
+    },
+    {
+     "tool": "doc_render",
+     "status": "error",
+     "registered": [],
+     "created_under_test_root": [],
+     "created_in_output_root": [],
+     "created_but_unregistered": [],
+     "text_head": "ERROR: 排版预检没跑起来：排版预检没跑起来（既没有 dsh 渲染器也没有 LibreOffice，无法渲染），本次只按结构判版式"
+    },
+    {
+     "tool": "pdf_write",
+     "status": "ok",
+     "registered": [
+      "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-pdf_20261219_164730.pdf"
+     ],
+     "created_under_test_root": [
+      "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-pdf_20261219_164730.pdf"
+     ],
+     "created_in_output_root": [
+      "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-pdf_20261219_164730.pdf"
+     ],
+     "created_but_unregistered": [],
+     "text_head": "已生成 PDF：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-pdf_20261219_164730.pdf\n大小 32 KB"
+    },
+    {
+     "tool": "ppt_write",
+     "status": "ok",
+     "registered": [
+      "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-ppt_20261219_164731.pptx"
+     ],
+     "created_under_test_root": [
+      "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-ppt_20261219_164731.pptx"
+     ],
+     "created_in_output_root": [
+      "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-ppt_20261219_164731.pptx"
+     ],
+     "created_but_unregistered": [],
+     "text_head": "已生成 PPT：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-ppt_20261219_164731.pptx\n共 2 页（含封面）｜大小 29 KB"
+    },
+    {
+     "tool": "xlsx_write",
+     "status": "ok",
+     "registered": [
+      "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-xlsx_20261219_164731.xlsx"
+     ],
+     "created_under_test_root": [
+      "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-xlsx_20261219_164731.xlsx"
+     ],
+     "created_in_output_root": [
+      "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-xlsx_20261219_164731.xlsx"
+     ],
+     "created_but_unregistered": [],
+     "text_head": "已生成 Excel：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-xlsx_20261219_164731.xlsx\n1 个工作表，共 2 行数据"
+    },
+    {
+     "tool": "diagram_make",
+     "status": "ok",
+     "registered": [
+      "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/figures/step5-verify-diagram.png"
+     ],
+     "created_under_test_root": [
+      "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/figures/step5-verify-diagram.png"
+     ],
+     "created_in_output_root": [
+      "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/figures/step5-verify-diagram.png"
+     ],
+     "created_but_unregistered": [],
+     "text_head": "已生成图：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/figures/step5-verify-diagram.png\n要用在文档里：doc_write 的章节里加 {\"image\": {\"path\": \"/vo"
+    },
+    {
+     "tool": "doc_add_image",
+     "status": "ok",
+     "registered": [
+      "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx"
+     ],
+     "created_under_test_root": [],
+     "created_in_output_root": [],
+     "created_but_unregistered": [],
+     "text_head": "已插入到《step5-verify-doc_20261219_164730.docx》（插在「第一章 概述」之后，图宽 15.23 cm，图号 1）\n文档：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-"
+    },
+    {
+     "tool": "doc_long_write",
+     "status": "error",
+     "registered": [],
+     "created_under_test_root": [
+      "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/logs/long_doc.log"
+     ],
+     "created_in_output_root": [],
+     "created_but_unregistered": [],
+     "text_head": "ERROR: 模型端口尚未配置，无法解析需求并生成确认单：kb_core 模型端口尚未注入；产品层请调用 kb_core.model_port.set_port()"
+    }
+   ]
+  },
+  "error_wording": {
+   "unknown_tool": {
+    "result": "ERROR: 没有名为 not_a_tool 的工具",
+    "is_error": true
+   },
+   "missing_required": {
+    "result": "ERROR: 缺少必填参数 sections",
+    "is_error": true
+   },
+   "unknown_arg": {
+    "result": "ERROR: 未知参数 unexpected；可用参数：（无）",
+    "is_error": true
+   },
+   "type_error": {
+    "result": "ERROR: 期望字符串，收到 ['不是字符串']",
+    "is_error": true
+   },
+   "tool_error": {
+    "result": "ERROR: 没有要记的内容：至少给一项（如 org_full=\"××有限公司\"）",
+    "is_error": true
+   },
+   "nonexistent_file": {
+    "result": "ERROR: 路径不在可读范围内：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/inputs/no-such-file.docx\n可以读的目录：\n  - 导出文件：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs\n给我完整路径，或者只给文件名 / 「文档库/xxx.docx」这种，我会在上面这些目录里找。",
+    "is_error": true
+   },
+   "uncaught_exception": {
+    "result": "ERROR: RuntimeError: 验收用未捕获异常",
+    "is_error": true
+   },
+   "needs_approval_no_error_text": {
+    "result": "ERROR: needs_approval",
+    "is_error": true
+   },
+   "toolresult_error": {
+    "result": "ERROR: 权限不足",
+    "is_error": true
+   },
+   "toolresult_ok": {
+    "result": "ok-content",
+    "is_error": false
+   }
+  },
+  "tool_manager_routing": {
+   "get_all_tools": {
+    "count": 30,
+    "host_missing": [],
+    "other_sources_present": [
+     "native_verify_echo",
+     "platform_verify_echo",
+     "plugin_verify_echo",
+     "skill_verify_echo"
+    ],
+    "host_schema_ok": true
+   },
+   "get_tool_catalog": {
+    "total": 31,
+    "host_present": [
+     "diagram_make",
+     "doc_add_image",
+     "doc_check",
+     "doc_from_template",
+     "doc_long_write",
+     "doc_read",
+     "doc_render",
+     "doc_revise",
+     "doc_rules",
+     "doc_template_list",
+     "doc_template_outline",
+     "doc_write",
+     "kb_ingest",
+     "kb_list_folders",
+     "kb_search",
+     "kb_stats",
+     "pdf_write",
+     "ppt_write",
+     "profile_get",
+     "profile_set",
+     "skill_list",
+     "skill_load",
+     "skill_read_file",
+     "std_check",
+     "web_search",
+     "xlsx_write"
+    ],
+    "host_missing": [],
+    "host_source_ok": true,
+    "host_source_name_ok": true,
+    "host_parameters_ok": true,
+    "other_sources": {
+     "plugin_verify_echo": [
+      "plugin",
+      "Plugin Verify"
+     ],
+     "mcp_verify_echo": [
+      "mcp",
+      "MCP Verify"
+     ],
+     "platform_verify_echo": [
+      "platform",
+      "Platform Verify"
+     ]
+    },
+    "host_sample": {
+     "kb_search": {
+      "source": "host",
+      "source_name": "知识中枢",
+      "human_desc": "在知识库里检索资料。知识库包含公司文档、历史对话记录、用户上传的文件。凡涉及公司事实、数据、制度、历史说法、要找依据或素材，都先用它检索，不要凭印象回答。返回带出处的证据片段，可直接在回答里引用。"
+     },
+     "doc_write": {
+      "source": "host",
+      "source_name": "知识中枢",
+      "human_desc": "把内容写成一份 Word 文档并保存到 export 目录，返回文件路径。参数 sections 是章节数组，每项 {heading, level, paragraphs, bullets, table}：\n  heading   章节标题\n  level     层级 1/2/3，默认 1\n  paragraphs 段落文字数组（正文，会自动首行缩进）\n  bullets   项目符号数组，可省略\n  table     可选表格 {columns:[...], rows:[[...]], caption:\"表标题\"}\n会自动生成封面、目录、页眉页码。style 可选 default/gongwen/bid。写方案、报告、通知、标准、总结这类正式文稿时用它。"
+     }
+    }
+   },
+   "get_tool_by_name": {
+    "host_found": true,
+    "host_needs_other_loader": true,
+    "unknown_none": true
+   },
+   "get_tool_by_source": {
+    "host_found": true,
+    "host_unknown_none": true,
+    "plugin_found": true,
+    "platform_found": true,
+    "native_found": true
+   },
+   "schema_and_detail": {
+    "description_matches": true,
+    "parameters_match": true,
+    "detail_name": "kb_search",
+    "detail_parameters_match": true
+   },
+   "source_refs": {
+    "count": 31,
+    "host_refs_ok": true,
+    "plugin_ref": {
+     "source": "plugin",
+     "source_id": "p-verify"
+    },
+    "platform_ref": {
+     "source": "platform",
+     "source_id": null
+    }
+   },
+   "execute_func_call_source_ref": {
+    "profile_ok": true,
+    "profile_head": "{\"profile\": {\"org_full\": \"第5步验收测试单位\", \"author\": \"验收测试\", \"style\": \"简洁\", \"updated_at\": \"2026-12-19 16:47\"}, \"summary\": \"单位全称=第5步验收测试单位；默认落款=验收测试；文风偏好=简洁\", \"note\":",
+    "bad_args_is_error": true,
+    "bad_args_head": "ERROR: 未知参数 unexpected；可用参数：（无）",
+    "doc_write_ok": true,
+    "doc_write_head": "已生成 Word 文档：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-via-tm_20261219_164732.docx\n标题：经 ToolManager host 路由生成｜章节：1",
+    "product_files_grew": 1,
+    "files_variable_count": 1,
+    "file_artifact_in_service": true
+   },
+   "missing_host_tool_raises": true,
+   "execute_func_call_other_source": {
+    "plugin_result": "STUB:plugin:plugin_verify_echo",
+    "plugin_routed_to_stub": true
+   },
+   "execute_func_call_fallback": {
+    "host_profile_ok": true,
+    "host_profile_head": "{\"profile\": {\"org_full\": \"第5步验收测试单位\", \"author\": \"验收测试\", \"style\": \"简洁\", \"updated_at\": \"2026-12-19 16:47\"}, \"summary\": \"单位全称=第5步验收测试单位；默认落款=验收测试；文风偏好=简洁\", \"note\":",
+    "native_still_routes": true,
+    "pdf_write_ok": true,
+    "pdf_registered": true
+   },
+   "shutdown": {
+    "host_executor_none": true,
+    "other_loaders_shutdown": true
+   }
+  },
+  "tool_manager_initialize_wiring_stubbed": {
+   "host_loader_type": "HostToolLoader",
+   "host_initialized": true,
+   "fake_loaders_initialized": true,
+   "fake_loader_count": 5,
+   "host_tools_after_initialize": 26,
+   "host_shutdown": true,
+   "fake_loaders_shutdown": true
+  },
+  "tool_manager_initialize_real": {
+   "ok": false,
+   "error": "ImportError: cannot import name 'MCP_TOOL_LIST_RESOURCES' from partially initialized module 'langbot.pkg.provider.tools.loaders.mcp' (most likely due to a circular import) (/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/provider/tools/loaders/mcp.py)"
+  },
+  "self_call": {
+   "connect_attempts_total": 2,
+   "local_8765_8766_attempts": [],
+   "hosts_contacted": [
+    {
+     "host": "111.203.12.45",
+     "port": 443
+    },
+    {
+     "host": "202.89.233.100",
+     "port": 443
+    }
+   ],
+   "unique_targets": [
+    "111.203.12.45:443",
+    "202.89.233.100:443"
+   ]
+  },
+  "source_scan": {
+   "host_loader": {
+    "path": "src/langbot/pkg/provider/tools/loaders/host.py",
+    "8765_or_8766": [
+     "- 不经过 MCP、插件运行时、8765/8766 或任何网络自调用；"
+    ],
+    "mcp_url_or_import": [],
+    "http_client_imports": []
+   },
+   "product_files": {
+    "path": "src/langbot/pkg/product/files.py",
+    "8765_or_8766": [
+     "- 本模块不启动任何 HTTP/服务，不调用旧 8766/MCP。"
+    ],
+    "mcp_url_or_import": [],
+    "http_client_imports": []
+   },
+   "toolmgr_added_lines": [
+    "        host as host_loader,",
+    "    \"\"\"Stable Host-side identity for one tool implementation.\"\"\"",
+    "    host_tool_loader: host_loader.HostToolLoader",
+    "            host as host_loader,",
+    "        self.host_tool_loader = host_loader.HostToolLoader(self.ap)",
+    "        await self.host_tool_loader.initialize()",
+    "        all_functions.extend(await self.host_tool_loader.get_tools())",
+    "        append_tools('host', '知识中枢', await self.host_tool_loader.get_tools())",
+    "        the same name remain inside the current Host scope, choosing one by",
+    "        \"\"\"Materialize LLM schemas from an already authorized Host catalog.\"\"\"",
+    "        # Keep Host metadata off the plugin wire; invocation still resolves its live source.",
+    "        tool = await self.host_tool_loader.get_tool(name)",
+    "        Used by the host to prefill ToolResource so a runner can build LLM tool",
+    "        \"\"\"Return the host-level tool detail shape for a tool by name.",
+    "        if source == 'host':",
+    "            return await self.host_tool_loader.get_tool(name)",
+    "            elif source == 'host':",
+    "                loader = self.host_tool_loader",
+    "                telemetry_source = 'host'",
+    "        if await self.host_tool_loader.has_tool(name):",
+    "                source='host',",
+    "                invoke=lambda: self.host_tool_loader.invoke_tool(name, parameters, query),",
+    "        await self.host_tool_loader.shutdown()"
+   ]
+  },
+  "suspicious_ok_results": [
+   {
+    "tool": "kb_search",
+    "head": "知识库里没有找到与「网络安全等级保护」相关的内容。可以换个说法再试，或告诉用户这部分资料还没有入库。"
+   },
+   {
+    "tool": "skill_list",
+    "head": "技能库为空（skills/ 目录下没有 .md）。"
+   },
+   {
+    "tool": "skill_load",
+    "head": "没有「zhidu」这个技能。可用：。用 skill_list 看每个技能讲什么。"
+   },
+   {
+    "tool": "skill_read_file",
+    "head": "没有「zhidu」这个技能。"
+   },
+   {
+    "tool": "doc_rules",
+    "head": "写作规范库为空（writing/rules 下没有文件）。"
+   },
+   {
+    "tool": "doc_template_list",
+    "head": "模板库为空。"
+   }
+  ]
+ },
+ "calls": [
+  {
+   "tool": "profile_get",
+   "args": {},
+   "note": "初始档案（测试根）",
+   "status": "ok",
+   "text_head": "{\"profile\": {}, \"summary\": \"还没有记录任何单位信息（用 profile_set 设置单位全称、落款、文号前缀等）\", \"note\": \"（还没有配置；用户给出单位信息时用 profile_set 记一次）\"}",
+   "text_len": 118,
+   "elapsed_ms": 0,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "profile_set",
+   "args": {
+    "org_full": "第5步验收测试单位",
+    "author": "验收测试",
+    "style": "简洁"
+   },
+   "note": "写测试档案",
+   "status": "ok",
+   "text_head": "已记住：单位全称=第5步验收测试单位；默认落款=验收测试；文风偏好=简洁\n（以后写文件会直接套用，不用再说一次）",
+   "text_len": 56,
+   "elapsed_ms": 4,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [
+    {
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/data/agent/profile.json",
+     "size": 130
+    }
+   ],
+   "connect_attempts": []
+  },
+  {
+   "tool": "profile_get",
+   "args": {},
+   "note": "写入后读取档案",
+   "status": "ok",
+   "text_head": "{\"profile\": {\"org_full\": \"第5步验收测试单位\", \"author\": \"验收测试\", \"style\": \"简洁\", \"updated_at\": \"2026-12-19 16:47\"}, \"summary\": \"单位全称=第5步验收测试单位；默认落款=验收测试；文风偏好=简洁\", \"note\": \"## 本单位固定信息（长期记忆，直接照用，不要再问用户）\\n以下是用户已经交代过的单位信息和写作约定。写文件时**直接用**，不要反问、不要写「××公司」占位：\\n- 单位全称：第5步验收测试单位\\n- 默认落款：验收测试\\n- 文风偏好：简洁\\n\\n如果需要补充或修改，用 `profile_set` 记下来，下次自动生效。\"}",
+   "text_len": 327,
+   "elapsed_ms": 0,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "kb_list_folders",
+   "args": {},
+   "note": "空知识根",
+   "status": "ok",
+   "text_head": "知识库还没有分类目录。",
+   "text_len": 11,
+   "elapsed_ms": 0,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "kb_stats",
+   "args": {},
+   "note": "空知识根",
+   "status": "ok",
+   "text_head": "已入库文档 0 份，切分 0 个检索块；文档库台账 0 份（已解析 0 份）；知识页 0 个。",
+   "text_len": 47,
+   "elapsed_ms": 1524,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "kb_search",
+   "args": {
+    "query": "网络安全等级保护",
+    "top_k": 3
+   },
+   "note": "空知识根（真实数据根见 verify_kb_data_root.json）",
+   "status": "ok",
+   "text_head": "知识库里没有找到与「网络安全等级保护」相关的内容。可以换个说法再试，或告诉用户这部分资料还没有入库。",
+   "text_len": 50,
+   "elapsed_ms": 0,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "kb_ingest",
+   "args": {
+    "title": "第5步验收测试条目",
+    "content": "这是 Host 工具验收写入测试根的内容。"
+   },
+   "note": "写入测试收件箱",
+   "status": "ok",
+   "text_head": "已存入知识收件箱：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/inbox/对话/手动/第5步验收测试条目.md\n分类：对话/手动｜已登记待入库（后台解析/向量化 worker 尚未迁入本步）。",
+   "text_len": 142,
+   "elapsed_ms": 1,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [
+    {
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/data/.kb_ingest_pending",
+     "size": 20
+    },
+    {
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/inbox/对话/手动/第5步验收测试条目.md",
+     "size": 152
+    }
+   ],
+   "connect_attempts": []
+  },
+  {
+   "tool": "skill_list",
+   "args": {},
+   "note": "第9步迁入前为空",
+   "status": "ok",
+   "text_head": "技能库为空（skills/ 目录下没有 .md）。",
+   "text_len": 25,
+   "elapsed_ms": 4,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "skill_load",
+   "args": {
+    "skill_id": "zhidu"
+   },
+   "note": "第9步迁入前不存在",
+   "status": "ok",
+   "text_head": "没有「zhidu」这个技能。可用：。用 skill_list 看每个技能讲什么。",
+   "text_len": 40,
+   "elapsed_ms": 0,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "skill_read_file",
+   "args": {
+    "skill_id": "zhidu",
+    "path": "chapters/ch01.md"
+   },
+   "note": "第9步迁入前不存在",
+   "status": "ok",
+   "text_head": "没有「zhidu」这个技能。",
+   "text_len": 14,
+   "elapsed_ms": 0,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "doc_rules",
+   "args": {
+    "topic": "公文格式"
+   },
+   "note": "第9步迁入前为空",
+   "status": "ok",
+   "text_head": "写作规范库为空（writing/rules 下没有文件）。",
+   "text_len": 29,
+   "elapsed_ms": 0,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "doc_template_list",
+   "args": {},
+   "note": "第9步迁入前为空",
+   "status": "ok",
+   "text_head": "模板库为空。",
+   "text_len": 6,
+   "elapsed_ms": 0,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "doc_template_outline",
+   "args": {
+    "name": "fangan"
+   },
+   "note": "第9步迁入前不存在",
+   "status": "error",
+   "text_head": "ERROR: 没有找到模板「fangan」。可用：",
+   "text_len": 25,
+   "elapsed_ms": 0,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "doc_from_template",
+   "args": {
+    "template": "fangan",
+    "title": "测试方案",
+    "contents": {
+     "第一章 总则": [
+      "正文"
+     ]
+    }
+   },
+   "note": "第9步迁入前无法生成",
+   "status": "error",
+   "text_head": "ERROR: 没有找到模板「fangan」。可用：",
+   "text_len": 25,
+   "elapsed_ms": 0,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "doc_write",
+   "args": {
+    "title": "第5步独立验收测试文档",
+    "sections": [
+     {
+      "heading": "第一章 概述",
+      "paragraphs": [
+       "这是第5步 Host 工具独立验收生成的测试正文。",
+       "第二段用于检验读取、质检与改稿。"
+      ]
+     },
+     {
+      "heading": "第二章 工作安排",
+      "paragraphs": [
+       "按计划推进验收工作。"
+      ],
+      "bullets": [
+       "核对工具清单",
+       "核对错误口径"
+      ]
+     }
+    ],
+    "filename": "step5-verify-doc"
+   },
+   "note": "生成测试 docx",
+   "status": "ok",
+   "text_head": "已生成 Word 文档：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx\n标题：第5步独立验收测试文档｜章节：2 个｜大小：38 KB\n打开后如提示「更新域」，选「是」即可生成带页码的目录。",
+   "text_len": 184,
+   "elapsed_ms": 59,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [
+    {
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx",
+     "artifact_id": "art_ffe506bf2aac4115a5d192881d82eeb7",
+     "name": "step5-verify-doc_20261219_164730.docx",
+     "size": 38727,
+     "sha256": "3c68a099ef9e0a9c2799bca24f9e5efb65ef76c64a3a64db466d1b37e24d9f44"
+    }
+   ],
+   "created_files_under_test_root": [
+    {
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx",
+     "size": 38727
+    }
+   ],
+   "connect_attempts": []
+  },
+  {
+   "tool": "doc_read",
+   "args": {
+    "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx",
+    "max_chars": 2000
+   },
+   "note": "读 docx",
+   "status": "ok",
+   "text_head": "文件：step5-verify-doc_20261219_164730.docx（.docx，38 KB）\n正文长度：129 字\n----------------------------------------\n第5步独立验收测试文档\n\n验收测试\n\n2026年12月19日\n\n# 第一章 概述\n\n这是第5步 Host 工具独立验收生成的测试正文。\n\n第二段用于检验读取、质检与改稿。\n\n# 第二章 工作安排\n\n按计划推进验收工作。\n\n· 核对工具清单\n\n· 核对错误口径",
+   "text_len": 235,
+   "elapsed_ms": 22,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "doc_check",
+   "args": {
+    "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx",
+    "fix": false
+   },
+   "note": "质检 docx",
+   "status": "ok",
+   "text_head": "质检结果：100 分（阻塞 0 / 严重 0 / 一般 0 / 提示 0）\n篇幅 107 字，10 段，2 章，表格 0 张\n内行度：57 分（落地 0、具体 100、结构 85、语体 100、表证 60）\n  · 100% 的条款没写时限（几日/每月/每季度）\n  · 100% 的条款没写留痕（记录/台账/归档）\n  · 100% 的条款没写责任主体（部门/岗位）\n合规：100 分\n没有发现可判定的问题。",
+   "text_len": 205,
+   "elapsed_ms": 48,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "doc_revise",
+   "args": {
+    "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx",
+    "instruction": "把正文改得更正式"
+   },
+   "note": "无模型端口时的改稿",
+   "status": "error",
+   "text_head": "ERROR: 模型调用失败，改稿没有完成：ModelPortNotConfigured: kb_core 模型端口尚未注入；产品层请调用 kb_core.model_port.set_port()",
+   "text_len": 98,
+   "elapsed_ms": 20,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "doc_render",
+   "args": {
+    "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx",
+    "out_dir": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs"
+   },
+   "note": "渲染 docx（渲染器可用则成功）",
+   "status": "error",
+   "text_head": "ERROR: 排版预检没跑起来：排版预检没跑起来（既没有 dsh 渲染器也没有 LibreOffice，无法渲染），本次只按结构判版式",
+   "text_len": 67,
+   "elapsed_ms": 0,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "pdf_write",
+   "args": {
+    "title": "第5步验收 PDF",
+    "sections": [
+     {
+      "heading": "第一章 概述",
+      "paragraphs": [
+       "PDF 验收正文。"
+      ]
+     }
+    ],
+    "filename": "step5-verify-pdf"
+   },
+   "note": "生成 PDF",
+   "status": "ok",
+   "text_head": "已生成 PDF：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-pdf_20261219_164730.pdf\n大小 32 KB",
+   "text_len": 129,
+   "elapsed_ms": 1323,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [
+    {
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-pdf_20261219_164730.pdf",
+     "artifact_id": "art_e738a4f9509c49d08b5ee8a9c0a1dd5b",
+     "name": "step5-verify-pdf_20261219_164730.pdf",
+     "size": 32975,
+     "sha256": "5f456211b2b4eeb26c7ffda317b3852a6617a5f6eda8d456381cd210deabf37d"
+    }
+   ],
+   "created_files_under_test_root": [
+    {
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-pdf_20261219_164730.pdf",
+     "size": 32975
+    }
+   ],
+   "connect_attempts": []
+  },
+  {
+   "tool": "doc_read",
+   "args": {
+    "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-pdf_20261219_164730.pdf",
+    "max_chars": 1000
+   },
+   "note": "读 pdf",
+   "status": "ok",
+   "text_head": "文件：step5-verify-pdf_20261219_164730.pdf（.pdf，32 KB）\n正文长度：52 字\n----------------------------------------\n--- 第 1 页 ---\n第5步验收 PDF\n第一章 概述\nPDF 验收正文。\n第 1 页 共 1 页",
+   "text_len": 155,
+   "elapsed_ms": 132,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "ppt_write",
+   "args": {
+    "title": "第5步验收 PPT",
+    "slides": [
+     {
+      "title": "第一页",
+      "bullets": [
+       "要点一",
+       "要点二"
+      ]
+     }
+    ],
+    "filename": "step5-verify-ppt"
+   },
+   "note": "生成 PPT",
+   "status": "ok",
+   "text_head": "已生成 PPT：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-ppt_20261219_164731.pptx\n共 2 页（含封面）｜大小 29 KB",
+   "text_len": 141,
+   "elapsed_ms": 88,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [
+    {
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-ppt_20261219_164731.pptx",
+     "artifact_id": "art_a8f6eeaadc84478683d6a9cae5a0dea4",
+     "name": "step5-verify-ppt_20261219_164731.pptx",
+     "size": 29966,
+     "sha256": "b1de30593de40726ca8a1498d92770127c9346d5f99e56f954345aa9d359c9f1"
+    }
+   ],
+   "created_files_under_test_root": [
+    {
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-ppt_20261219_164731.pptx",
+     "size": 29966
+    }
+   ],
+   "connect_attempts": []
+  },
+  {
+   "tool": "doc_read",
+   "args": {
+    "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-ppt_20261219_164731.pptx",
+    "max_chars": 1000
+   },
+   "note": "读 pptx",
+   "status": "ok",
+   "text_head": "文件：step5-verify-ppt_20261219_164731.pptx（.pptx，29 KB）\n正文长度：72 字\n----------------------------------------\n--- 第 1 页幻灯片 ---\n第5步验收 PPT\n\n--- 第 2 页幻灯片 ---\n第一页\n▪ 要点一\n▪ 要点二\n第5步验收 PPT\n2",
+   "text_len": 177,
+   "elapsed_ms": 7,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "xlsx_write",
+   "args": {
+    "filename": "step5-verify-xlsx",
+    "sheets": [
+     {
+      "name": "验收表",
+      "columns": [
+       "项目",
+       "结果"
+      ],
+      "rows": [
+       [
+        "工具",
+        "26"
+       ],
+       [
+        "登记",
+        "待核"
+       ]
+      ]
+     }
+    ]
+   },
+   "note": "生成 xlsx",
+   "status": "ok",
+   "text_head": "已生成 Excel：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-xlsx_20261219_164731.xlsx\n1 个工作表，共 2 行数据",
+   "text_len": 139,
+   "elapsed_ms": 171,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [
+    {
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-xlsx_20261219_164731.xlsx",
+     "artifact_id": "art_019bf736e0c349f39891dded3ab5903e",
+     "name": "step5-verify-xlsx_20261219_164731.xlsx",
+     "size": 5309,
+     "sha256": "d9dd8f07b69eca227b01f1bb03a4c8614d7c7bb930eb71235f7c3f70bea1f33f"
+    }
+   ],
+   "created_files_under_test_root": [
+    {
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-xlsx_20261219_164731.xlsx",
+     "size": 5309
+    }
+   ],
+   "connect_attempts": []
+  },
+  {
+   "tool": "doc_read",
+   "args": {
+    "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-xlsx_20261219_164731.xlsx",
+    "max_chars": 1000
+   },
+   "note": "读 xlsx",
+   "status": "ok",
+   "text_head": "文件：step5-verify-xlsx_20261219_164731.xlsx（.xlsx，5 KB）\n正文长度：39 字\n----------------------------------------\n--- 工作表：验收表 ---\n项目 | 结果\n工具 | 26\n登记 | 待核",
+   "text_len": 144,
+   "elapsed_ms": 5,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "diagram_make",
+   "args": {
+    "kind": "arch",
+    "spec": [
+     {
+      "name": "应用层",
+      "items": [
+       "Host 工具",
+       "文件登记"
+      ]
+     }
+    ],
+    "title": "验收架构图",
+    "filename": "step5-verify-diagram"
+   },
+   "note": "生成 PNG",
+   "status": "ok",
+   "text_head": "已生成图：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/figures/step5-verify-diagram.png\n要用在文档里：doc_write 的章节里加 {\"image\": {\"path\": \"/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/figures/step5-verify-diagram.png\", \"caption\": \"图题\"}}，或者用 doc_add_image 插到已有文档。",
+   "text_len": 311,
+   "elapsed_ms": 50,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [
+    {
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/figures/step5-verify-diagram.png",
+     "artifact_id": "art_2e2817e736b74d8ebc1e9c9f3c0e218a",
+     "name": "step5-verify-diagram.png",
+     "size": 27801,
+     "sha256": "8efc92514e477bc6537320ab035d74a9a4b3a8c4fb8de690af64d1723adaef2f"
+    }
+   ],
+   "created_files_under_test_root": [
+    {
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/figures/step5-verify-diagram.png",
+     "size": 27801
+    }
+   ],
+   "connect_attempts": []
+  },
+  {
+   "tool": "doc_add_image",
+   "args": {
+    "docx_path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx",
+    "image_path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/figures/step5-verify-diagram.png",
+    "caption": "验收架构图",
+    "after": "第一章 概述"
+   },
+   "note": "向 docx 插图",
+   "status": "ok",
+   "text_head": "已插入到《step5-verify-doc_20261219_164730.docx》（插在「第一章 概述」之后，图宽 15.23 cm，图号 1）\n文档：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx\n图片：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/figures/step5-verify-diagram.png",
+   "text_len": 303,
+   "elapsed_ms": 41,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [
+    {
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/step5-verify-doc_20261219_164730.docx",
+     "artifact_id": "art_e6fab07957474e19abcd48ab59347dd1",
+     "name": "step5-verify-doc_20261219_164730.docx",
+     "size": 63522,
+     "sha256": "95a49adea9b27e86727b2d9f84f3b9be96756cfa9c3265d2dc0270bb1bdd9420"
+    }
+   ],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  },
+  {
+   "tool": "doc_long_write",
+   "args": {
+    "topic": "第5步验收长文档需求确认",
+    "need_only": true
+   },
+   "note": "只出需求确认单（不写正文）",
+   "status": "error",
+   "text_head": "ERROR: 模型端口尚未配置，无法解析需求并生成确认单：kb_core 模型端口尚未注入；产品层请调用 kb_core.model_port.set_port()",
+   "text_len": 82,
+   "elapsed_ms": 4,
+   "progress": [
+    "先确认需求…"
+   ],
+   "product_progress": [
+    "先确认需求…"
+   ],
+   "progress_threads": [
+    140142243301056
+   ],
+   "product_progress_threads": [
+    140142243301056
+   ],
+   "registered_files": [],
+   "created_files_under_test_root": [
+    {
+     "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/logs/long_doc.log",
+     "size": 145
+    }
+   ],
+   "connect_attempts": []
+  },
+  {
+   "tool": "std_check",
+   "args": {
+    "code": "GB/T 22239-2019"
+   },
+   "note": "外部：标准核验",
+   "status": "ok",
+   "text_head": "{\"total\": 1, \"checked\": 1, \"items\": [{\"code\": \"GB/T 22239-2019\", \"year\": \"2019\", \"state\": \"现行\", \"note\": \"\", \"label\": \"GB/T 22239-2019\", \"current\": \"GB/T 22239-2019\", \"title\": \"信息安全技术  网络安全等级保护基本要求\", \"url\": \"https://std.samr.gov.cn/gb/search/gbDetailed?id=88F4E6DA63434198E05397BE0A0ADE2D\", \"source\": \"国家标准全文公开系统\", \"rows\": 2}], \"problems\": [], \"offline\": false, \"network_failed\": 0, \"unverified\": fals",
+   "text_len": 452,
+   "elapsed_ms": 289,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": [
+    {
+     "kind": "connect",
+     "host": "111.203.12.45",
+     "port": 443
+    }
+   ]
+  },
+  {
+   "tool": "web_search",
+   "args": {
+    "query": "网络安全等级保护 标准",
+    "top_k": 3
+   },
+   "note": "外部：必应检索",
+   "status": "ok",
+   "text_head": "{\"query\": \"网络安全等级保护 标准\", \"items\": [{\"title\": \"测速网 - 专业测网速, 网速测试, 宽带提速, 游戏测速, 直播测速 ...\", \"url\": \"https://www.speedtest.cn/\", \"snippet\": \"测速网（SpeedTest.cn）提供网速测试，网络质量测试，宽带测速，Wi-Fi测速，5G测速，IPv6测速，带宽检测，路由器测速，网关测速，宽带提速，宽带升级，网络加速，内网测速，专网测速，视频测试，游戏测速，直播测速，网络诊断，蹭网检测，物联网监测，网站 ...\"}, {\"title\": \"网络速度测试 - 免费在线测速工具\", \"url\": \"https://speed.tcping.cn/zh-Hans\", \"snippet\": \"免费在线测试下载速度、上传速度、网络延迟、抖动和连接质量，支持国内与海外测速节点切",
+   "text_len": 663,
+   "elapsed_ms": 304,
+   "progress": [],
+   "product_progress": [],
+   "progress_threads": [],
+   "product_progress_threads": [],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": [
+    {
+     "kind": "connect",
+     "host": "202.89.233.100",
+     "port": 443
+    }
+   ]
+  },
+  {
+   "tool": "doc_read",
+   "args": {
+    "path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs/ocr-progress-sample.png"
+   },
+   "note": "图片：先发 OCR 进度再尝试 OCR",
+   "status": "error",
+   "text_head": "ERROR: 图片识别失败（OCR 不可用）：ModuleNotFoundError: No module named 'ocr_engine'",
+   "text_len": 72,
+   "elapsed_ms": 0,
+   "progress": [
+    "正在识别图片里的文字（OCR，约 10-60 秒）"
+   ],
+   "product_progress": [
+    "正在识别图片里的文字（OCR，约 10-60 秒）"
+   ],
+   "progress_threads": [
+    140142243301056
+   ],
+   "product_progress_threads": [
+    140142243301056
+   ],
+   "registered_files": [],
+   "created_files_under_test_root": [],
+   "connect_attempts": []
+  }
+ ],
+ "findings": [],
+ "config": {
+  "KB_ROOT": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh",
+  "KB_DATA_ROOT": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/data",
+  "KB_SOURCES_ROOT": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/sources",
+  "KB_OUTPUT_ROOT": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/outputs",
+  "KB_OUTPUT_ROOT_SOURCE": "环境变量 KB_OUTPUT_DIR",
+  "KB_AGENT_HOME": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-ja72narh/data/agent",
+  "KB_BUILTIN_SKILLS_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next/builtin/skills",
+  "KB_DOC_TEMPLATES_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next/builtin/doc_templates",
+  "KB_WRITING_RULES_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next/builtin/writing_rules"
+ },
+ "finished_at": "2026-12-19 16:47:34 +0800"
+}

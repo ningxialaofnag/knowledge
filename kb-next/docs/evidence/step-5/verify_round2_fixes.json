@@ -1,0 +1,551 @@
+{
+ "started_at": "2026-12-19 16:52:45 +0800",
+ "test_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round2-xh0cja9i",
+ "git": {
+  "head": "3673465",
+  "head_subject": "第 5 步收口（H-1/H-2/M-2）：模型端口与网络失败如实报错，doc_render 回传产物路径",
+  "recent": [
+   "3673465 第 5 步收口（H-1/H-2/M-2）：模型端口与网络失败如实报错，doc_render 回传产物路径",
+   "f4398b5 第 5 步：补齐 LangBot 宿主运行依赖锁文件",
+   "e07d54e 第 5 步收口（M-1）：同路径覆盖时旧文件记录标 superseded",
+   "a4b0c16 第 5 步（t1）：HostToolLoader 接入 26 个知识中枢工具",
+   "e3c3235 第 5 步（t2）：ProductFileService 文件产物登记",
+   "64f6944 第 4 步通过：知识内核同进程，KnowledgeService 线程化，停 8766 可用"
+  ],
+  "status_porcelain": [
+   "?? docs/evidence/step-5/"
+  ]
+ },
+ "python": "3.12.16",
+ "sections": {
+  "H-1": {
+   "scenarios": [
+    {
+     "id": "h1_revise_no_model_port",
+     "expect": "ERROR: 模型调用失败",
+     "is_error": true,
+     "has_model_call_failed": true,
+     "mentions_model_port_not_configured": true,
+     "text_head": "ERROR: 模型调用失败，改稿没有完成：ModelPortNotConfigured: kb_core 模型端口尚未注入；产品层请调用 kb_core.model_port.set_port()",
+     "passed": true
+    },
+    {
+     "id": "h1_long_write_need_only_no_model_port",
+     "expect": "ERROR: 模型端口尚未配置",
+     "is_error": true,
+     "passed": true,
+     "text_head": "ERROR: 模型端口尚未配置，无法解析需求并生成确认单：kb_core 模型端口尚未注入；产品层请调用 kb_core.model_port.set_port()",
+     "query_variables_after": [
+      "conversation_id"
+     ]
+    },
+    {
+     "id": "h1_revise_model_ok_no_changes",
+     "expect": "ok（非 ERROR）且提示原稿不需要改动",
+     "is_error": false,
+     "contains_unchanged_wording": true,
+     "passed": true,
+     "text_head": "按这条要求看，原稿不需要改动（或模型没给出有效修改）。"
+    },
+    {
+     "id": "h1_long_write_need_only_model_ok_spec",
+     "expect": "ok（非 ERROR）且确认单含需求规格",
+     "is_error": false,
+     "contains_subject": true,
+     "contains_confirm_note": false,
+     "passed": true,
+     "text_head": "我理解你要写的是一份**招标文件**：机房巡检机器人采购。\n　受众 潜在投标人，用途 采购\n\n你提的 1 条硬要求，我会逐条落进正文并核对：\n　R1. 预算180万元\n\n你没提、我按惯例先按这样写（不对就说一声）：\n　· 公开招标（常规采购方式）"
+    },
+    {
+     "id": "h1_long_write_need_only_model_unparsable_observation",
+     "expect": "观察项：模型可达但未返回有效 JSON 时的口径",
+     "is_error": false,
+     "text_head": "我理解你要写的是一份**文件**。",
+     "observation": "待判读"
+    },
+    {
+     "id": "h1_revise_model_unparsable_observation",
+     "expect": "观察项：模型可达但未返回有效修改时的口径",
+     "is_error": false,
+     "text_head": "按这条要求看，原稿不需要改动（或模型没给出有效修改）。",
+     "observation": "待判读"
+    }
+   ]
+  },
+  "H-2": {
+   "scenarios": [
+    {
+     "id": "h2_real_env_no_renderer",
+     "expect": "无渲染器时 ERROR（若渲染器可用则 ok）",
+     "is_error": true,
+     "text_head": "ERROR: 排版预检没跑起来：排版预检没跑起来（既没有 dsh 渲染器也没有 LibreOffice，无法渲染），本次只按结构判版式",
+     "passed": true,
+     "registered": false
+    },
+    {
+     "id": "h2_render_failure_real_path",
+     "expect": "ERROR: 排版预检没跑起来…，且不登记产物",
+     "is_error": true,
+     "no_registration": true,
+     "text_head": "ERROR: 排版预检没跑起来：排版预检没跑起来（既没有 dsh 渲染器也没有 LibreOffice，无法渲染），本次只按结构判版式",
+     "passed": true
+    },
+    {
+     "id": "h2_render_skipped_format",
+     "expect": "非渲染格式：旧文案、非 ERROR、不登记",
+     "is_error": false,
+     "text_head": "这份格式不需要渲染预检。",
+     "no_registration": true,
+     "passed": true
+    },
+    {
+     "id": "h2_render_success_real_path",
+     "expect": "ok、报告含 PDF 文件路径、Host 登记到 ProductFileService",
+     "is_error": false,
+     "text_head": "渲染成 PDF：1 页，105 字，渲染引擎 probe-fitz\nPDF 文件：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round2-xh0cja9i/outputs/h2-render-ok.pdf\n文件要求字体：Courier\n实际嵌入字体：Helvetica\n页码：没有\n[high] 有 1 处文字冲出右边距（如第 1 页 「Step 5 round-2 render probe. Step 5 roun」，x1=598.5 > 可用 527.3），表格或长数字没设自动换行",
+     "expected_pdf": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round2-xh0cja9i/outputs/h2-render-ok.pdf",
+     "pdf_exists": true,
+     "report_has_pdf_line": true,
+     "report_has_render_line": true,
+     "query_files": [
+      {
+       "query_entry_id": "art_9f058f9f24424d49a3e78920c6fb149c",
+       "query_entry_path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round2-xh0cja9i/outputs/h2-render-ok.pdf",
+       "record_found": true,
+       "record_id": "art_9f058f9f24424d49a3e78920c6fb149c",
+       "record_path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round2-xh0cja9i/outputs/h2-render-ok.pdf",
+       "record_size": 855,
+       "record_sha256": "3b01e359225faf14dab1fcf4c53ada4e55b29a93b8f3f314de292b6f2e979b05",
+       "disk_size": 855,
+       "disk_sha256": "3b01e359225faf14dab1fcf4c53ada4e55b29a93b8f3f314de292b6f2e979b05",
+       "size_matches_disk": true,
+       "sha_matches_disk": true,
+       "path_matches_pdf": true,
+       "conversation_id": "conv-h2",
+       "role": "output",
+       "current": true
+      }
+     ],
+     "service_is_product_file_service": true,
+     "query_files_count": 1,
+     "registered_record_ok": true,
+     "passed": true
+    }
+   ],
+   "renderer_available": false,
+   "renderer": null,
+   "soffice": null
+  },
+  "M-1": {
+   "service": {
+    "scenarios": [
+     {
+      "id": "m1_overwrite_supersedes_previous",
+      "expect": "旧记录 superseded_by=新记录；新记录 active；list/get 可查；status count=2 active=1",
+      "a_id": "art_cf7de26fd20d439e87d80b2da1bc18cf",
+      "b_id": "art_3a74fa531bb848bb8145c5599f7e8442",
+      "a_superseded_by": "art_3a74fa531bb848bb8145c5599f7e8442",
+      "a_superseded_at": "2026-12-19T08:52:45.637Z",
+      "b_superseded_by": null,
+      "a_links_to_b": true,
+      "b_is_current": true,
+      "list_len": 2,
+      "list_ids": [
+       "art_cf7de26fd20d439e87d80b2da1bc18cf",
+       "art_3a74fa531bb848bb8145c5599f7e8442"
+      ],
+      "status_count": 2,
+      "status_active": 1,
+      "get_a_found": true,
+      "get_b_found": true,
+      "get_unknown_none": true,
+      "a_superseded_at_eq_b_created_at": true,
+      "passed": true
+     },
+     {
+      "id": "m1_same_content_idempotent",
+      "expect": "同内容再次 put_path 返回当前 active 记录，不新增",
+      "returned_id": "art_3a74fa531bb848bb8145c5599f7e8442",
+      "returns_b": true,
+      "count": 2,
+      "active": 1,
+      "passed": true
+     },
+     {
+      "id": "m1_three_versions_chain",
+      "expect": "A→B→C：b.superseded_by=d，a.superseded_by 仍为 b（不被改写）",
+      "d_id": "art_13907a9ff13647a4acc2e19bc40845be",
+      "b_superseded_by": "art_13907a9ff13647a4acc2e19bc40845be",
+      "b_links_to_d": true,
+      "a_superseded_by": "art_3a74fa531bb848bb8145c5599f7e8442",
+      "a_still_links_to_b": true,
+      "a_superseded_at_stable": true,
+      "d_is_current": true,
+      "status_count": 3,
+      "status_active": 1,
+      "list_len": 3,
+      "passed": true
+     },
+     {
+      "id": "m1_rollback_creates_new_record",
+      "expect": "内容回退到 A：生成新记录 E，D→E，A 仍→B；active 仍只有 1 条且指向磁盘最新内容",
+      "e_id": "art_bbfa26606a0f4d11b1747707cbfc1a0a",
+      "e_new": true,
+      "d_superseded_by": "art_bbfa26606a0f4d11b1747707cbfc1a0a",
+      "d_links_to_e": true,
+      "a_superseded_by": "art_3a74fa531bb848bb8145c5599f7e8442",
+      "a_still_links_to_b": true,
+      "active_ids": [
+       "art_bbfa26606a0f4d11b1747707cbfc1a0a"
+      ],
+      "e_is_current": true,
+      "status_count": 4,
+      "status_active": 1,
+      "passed": true
+     },
+     {
+      "id": "m1_other_conversation_is_separate_slot",
+      "expect": "不同 conversation 的同路径记录互不 supersede",
+      "other_id": "art_f6b58ae28d654be386ab08d5553c550f",
+      "e_still_current": true,
+      "count": 5,
+      "active": 2,
+      "passed": true
+     },
+     {
+      "id": "m1_reopen_persists_chain",
+      "expect": "重新打开索引后 superseded_by/status 保持",
+      "a_superseded_by": "art_3a74fa531bb848bb8145c5599f7e8442",
+      "status": {
+       "ready": true,
+       "root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round2-xh0cja9i/m1-service-data",
+       "index_path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round2-xh0cja9i/m1-service-data/product_files/index.json",
+       "index_exists": true,
+       "count": 5,
+       "active": 2,
+       "storage": "metadata-only",
+       "version": 1
+      },
+      "passed": true
+     },
+     {
+      "id": "m1_list_filter_pagination",
+      "expect": "list 含 superseded，limit/offset 与过滤生效",
+      "conv_m1_len": 4,
+      "conv_m1_page": [
+       "art_3a74fa531bb848bb8145c5599f7e8442",
+       "art_13907a9ff13647a4acc2e19bc40845be"
+      ],
+      "other_len": 1,
+      "all_len": 5,
+      "passed": true
+     }
+    ]
+   },
+   "host": {
+    "scenarios": [
+     {
+      "id": "m1_host_doc_write_then_add_image",
+      "expect": "doc_write 登录旧记录；doc_add_image 就地覆盖后旧记录 superseded_by=新记录",
+      "docx_path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round2-xh0cja9i/outputs/step5-m1-chain-c0cd1c_20261219_165245.docx",
+      "query_files_total": 2,
+      "docx_query_entries": 2,
+      "is_error": false,
+      "service_ok": true,
+      "first_id": "art_53d1bd68ec2d41c895ae861733afbeeb",
+      "second_id": "art_9dbcd04e0bad4d54baffac4696e76fb0",
+      "first_superseded_by": "art_9dbcd04e0bad4d54baffac4696e76fb0",
+      "first_links_to_second": true,
+      "second_is_current": true,
+      "second_size_matches_disk": true,
+      "second_sha_matches_disk": true,
+      "first_record_size": 38498,
+      "disk_size": 39099,
+      "status": {
+       "ready": true,
+       "root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round2-xh0cja9i/langbot-data",
+       "index_path": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round2-xh0cja9i/langbot-data/product_files/index.json",
+       "index_exists": true,
+       "count": 3,
+       "active": 2,
+       "storage": "metadata-only",
+       "version": 1
+      },
+      "passed": true
+     }
+    ],
+    "doc_write": {
+     "is_error": false,
+     "text_head": "已生成 Word 文档：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round2-xh0cja9i/outputs/step5-m1-chain-c0cd1c_20261219_165245.docx\n标题：第5步 M-1 版本链验证｜章节：1 个｜大小：38 KB\n打开后如提示「更新域」，选「是」即可生成带页码的目录。",
+     "registered": 1
+    },
+    "doc_add_image": {
+     "is_error": false,
+     "text_head": "已插入到《step5-m1-chain-c0cd1c_20261219_165245.docx》（插在「第一章 概述」之后，图宽 15.23 cm，图号 1）\n文档：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round2-xh0cja9i/outputs/step5-m1-chain-c0cd1c_20261219_165245.docx\n图片：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round2-xh0cja9i/outputs/m1-host-img-082895.",
+     "query_files": [
+      [
+       "art_53d1bd68ec2d41c895ae861733afbeeb",
+       "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round2-xh0cja9i/outputs/step5-m1-chain-c0cd1c_20261219_165245.docx"
+      ],
+      [
+       "art_9dbcd04e0bad4d54baffac4696e76fb0",
+       "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-round2-xh0cja9i/outputs/step5-m1-chain-c0cd1c_20261219_165245.docx"
+      ]
+     ]
+    }
+   },
+   "concurrency": {
+    "scenarios": [
+     {
+      "id": "m1_concurrency_two_instances_distinct_files",
+      "expect": "两个 ProductFileService 实例并发各登记 10 个文件：20 条全在，无丢失",
+      "before": 0,
+      "after": 20,
+      "expected_new": 20,
+      "errors": [],
+      "all_paths_present": true,
+      "active": 20,
+      "passed": true
+     },
+     {
+      "id": "m1_concurrency_same_slot_threads",
+      "expect": "6 线程×3 次覆盖同槽位：18 条记录、1 条 active、单根链覆盖全部记录且末端 active 与磁盘一致",
+      "records": 18,
+      "unique_ids": 18,
+      "returned_ids": 18,
+      "active_count": 1,
+      "roots": 1,
+      "chain_len": 18,
+      "chain_covers_all": true,
+      "chain_ends_at_active": true,
+      "active_matches_disk": true,
+      "errors": [],
+      "passed": true
+     },
+     {
+      "id": "m1_concurrency_same_slot_race_invariants",
+      "expect": "6 线程×4 次无外部锁竞争：结构不变量（1 active、1 根、链覆盖全部、无重复 ID）",
+      "records": 20,
+      "unique_ids": 20,
+      "active_count": 1,
+      "roots": 1,
+      "chain_len": 20,
+      "chain_covers_all": true,
+      "active_matches_disk_at_end": true,
+      "active_record_size_if_different": null,
+      "disk_size": 40,
+      "errors": [],
+      "passed": true,
+      "note": "无外部锁时 active 记录 sha 可能落后于最后一次磁盘写入（Hash 在拿锁前计算）；随后一次 put_path 会再次 supersede 修正，不算数据丢失。"
+     },
+     {
+      "id": "m1_concurrency_cross_process",
+      "expect": "2 进程并发：14 个各自文件全部登记且 active；共享文件只有 1 active、单根线性链",
+      "child_results": [
+       {
+        "returncode": 0,
+        "stdout": "child-done p1",
+        "stderr": ""
+       },
+       {
+        "returncode": 0,
+        "stdout": "child-done p2",
+        "stderr": ""
+       }
+      ],
+      "distinct_paths": 14,
+      "distinct_ok": true,
+      "shared_records": 8,
+      "shared_active_count": 1,
+      "shared_roots": 1,
+      "chain_len": 8,
+      "chain_covers_all": true,
+      "total_records": 22,
+      "passed": true
+     }
+    ]
+   }
+  },
+  "M-2": {
+   "scenarios": [
+    {
+     "id": "m2_network_failure_web_search_std_check",
+     "expect": "断网时 web_search / std_check 均 ERROR:，std_check 提示联网不通",
+     "web_search_is_error": true,
+     "web_search_text_head": "ERROR: 联网检索失败，未能查到资料：无法访问搜索服务（网络不通或被挡），不要据此判断信息不存在，直接说明「未能联网核实」: ConnectionError",
+     "std_check_is_error": true,
+     "std_check_text_head": "ERROR: 联网核验失败：标准核验：联网不通，1 个标准号未核实",
+     "std_check_mentions_offline": true,
+     "passed": true
+    },
+    {
+     "id": "m2_network_failure_doc_check_verify_standards",
+     "expect": "断网时 doc_check 引用标准核验 verified=False、note 含联网不通、不新增标准问题",
+     "verified": false,
+     "note": "标准核验：联网不通，1 个标准号未核实",
+     "total": 1,
+     "offline": true,
+     "network_failed": 1,
+     "issues": 0,
+     "passed": true
+    },
+    {
+     "id": "m2_jgj_not_covered_not_offline",
+     "expect": "JGJ 平台不收录：offline=False、network_failed=0、unverified=True、note 含平台不收录、all_current=False、不返回 ERROR",
+     "verify": {
+      "offline": false,
+      "network_failed": 0,
+      "unverified": true,
+      "items": [
+       {
+        "state": "未核",
+        "source": "",
+        "note": "工程建设标准（住建部管理），两个官方平台都不收录，需人工核对"
+       }
+      ],
+      "note": "标准核验：1 个标准号平台不收录，未核实（不是网络故障）"
+     },
+     "all_current": false,
+     "host_is_error": false,
+     "host_text_head": "{\"total\": 1, \"checked\": 1, \"items\": [{\"code\": \"JGJ 59-2011\", \"year\": \"2011\", \"state\": \"未核\", \"note\": \"工程建设标准（住建部管理），两个官方平台都不收录，需人工核对\", \"label\": \"JGJ 59-2011\", \"current\": \"\", \"title\": \"\", \"url\": \"\", \"source\": \"\", \"rows\": 0}], \"problems\": [], \"offline\": false, \"network_failed\": 0, \"unverified\": true, \"all_current\": false, \"note\": \"标准核验：1 个标准号平台不收录，未核实（不是网络故障）\"}",
+     "doc_check_verified": false,
+     "doc_check_note": "标准核验：1 个标准号平台不收录，未核实（不是网络故障）",
+     "passed": true
+    },
+    {
+     "id": "m2_gb_not_found_not_offline",
+     "expect": "GB/T 查无：offline=False、network_failed=0、state=查无、note 不含联网不通、all_current=False、不返回 ERROR；doc_check 核验完成(verified=True)并记 std_not_found",
+     "verify": {
+      "offline": false,
+      "network_failed": 0,
+      "unverified": false,
+      "items": [
+       {
+        "state": "查无",
+        "source": "国家标准全文公开系统",
+        "note": "国家标准全文公开系统中查不到该标准号（可能编号有误或已作废）"
+       }
+      ],
+      "note": "标准核验：1 个有问题（GB/T 99999-2020 查无），共核 1 个"
+     },
+     "all_current": false,
+     "host_is_error": false,
+     "host_text_head": "{\"total\": 1, \"checked\": 1, \"items\": [{\"code\": \"GB/T 99999-2020\", \"year\": \"2020\", \"state\": \"查无\", \"note\": \"国家标准全文公开系统中查不到该标准号（可能编号有误或已作废）\", \"label\": \"GB/T 99999-2020\", \"current\": \"\", \"title\": \"\", \"url\": \"\", \"source\": \"国家标准全文公开系统\", \"rows\": 0}], \"problems\": [{\"code\": \"GB/T 99999-2020\", \"year\": \"2020\", \"state\": \"查无\", \"note\": \"国家标准全文公开系统中查不到该标准号（可能编号有误或已作废）\", \"label\": \"GB/T 99999-2020\", \"current\": \"\", \"",
+     "doc_check_verified": true,
+     "doc_check_note": "标准核验：1 个有问题（GB/T 99999-2020 查无），共核 1 个",
+     "doc_check_issue_codes": [
+      "std_not_found"
+     ],
+     "passed": true
+    },
+    {
+     "id": "m2_current_state_verified",
+     "expect": "现行：offline=False、all_current=True、不 ERROR；doc_check verified=True",
+     "all_current": true,
+     "host_is_error": false,
+     "host_text_head": "{\"total\": 1, \"checked\": 1, \"items\": [{\"code\": \"GB/T 22239-2019\", \"year\": \"2019\", \"state\": \"现行\", \"note\": \"\", \"label\": \"GB/T 22239-2019\", \"current\": \"GB/T 22239-2019\", \"title\": \"信息安全技术 网络安全等级保护基本要求\", \"url\": \"\", \"source\": \"国家标准全文公开系统\", \"rows\": 1}], \"problems\": [], \"offline\": false, \"network_failed\": 0, \"unverified\": false, \"all_current\": true, \"note\": \"标准核验：1/1 个标准号均为现行\"}",
+     "doc_check_verified": true,
+     "doc_check_note": "标准核验：1/1 个标准号均为现行",
+     "issues": 0,
+     "passed": true
+    },
+    {
+     "id": "m2_partial_network_failure_observation",
+     "expect": "观察项：部分标准联网失败时的口径",
+     "verify": {
+      "offline": false,
+      "network_failed": 1,
+      "unverified": false,
+      "total": 2,
+      "states": [
+       "现行",
+       "未核"
+      ],
+      "note": "标准核验：1/2 个标准号均为现行（另有 1 个因网络失败未核实）"
+     },
+     "host_is_error": true,
+     "host_text_head": "ERROR: 联网核验失败：标准核验：1/2 个标准号均为现行（另有 1 个因网络失败未核实）",
+     "observation": "部分断网时整体返回 ERROR（即使另有标准核到现行）；文案注明了未核实数量。"
+    },
+    {
+     "id": "m2_real_network_gb22239",
+     "expect": "真实网络：可联网则 state 为现行/被代替/废止等真实状态；不可联网则如实 ERROR",
+     "verify": {
+      "offline": false,
+      "network_failed": 0,
+      "unverified": false,
+      "items": [
+       {
+        "state": "现行",
+        "source": "国家标准全文公开系统",
+        "note": ""
+       }
+      ],
+      "note": "标准核验：1/1 个标准号均为现行"
+     },
+     "host_is_error": false,
+     "host_text_head": "{\"total\": 1, \"checked\": 1, \"items\": [{\"code\": \"GB/T 22239-2019\", \"year\": \"2019\", \"state\": \"现行\", \"note\": \"\", \"label\": \"GB/T 22239-2019\", \"current\": \"GB/T 22239-2019\", \"title\": \"信息安全技术  网络安全等级保护基本要求\", \"url\": \"https://std.samr.gov.cn/gb/search/gbDetailed?id=88F4E6DA63434198E05397BE0A0ADE2D\", \"source\": \"国家标准全文公开系统\", \"rows\": 2}], \"problems\": [], \"offline\": false, \"network_failed\": 0, \"unverified\": fals",
+     "passed": true
+    }
+   ],
+   "verify_offline": {
+    "offline": true,
+    "network_failed": 1,
+    "unverified": true,
+    "source": [
+     ""
+    ],
+    "state": [
+     "未核"
+    ],
+    "note": "标准核验：联网不通，1 个标准号未核实"
+   }
+  }
+ },
+ "connect_attempts": [
+  {
+   "op": "connect",
+   "host": "111.203.12.45",
+   "port": 443,
+   "result": "ok",
+   "error": null
+  },
+  {
+   "op": "connect",
+   "host": "111.203.12.45",
+   "port": 443,
+   "result": "ok",
+   "error": null
+  }
+ ],
+ "self_call": {
+  "connect_count": 2,
+  "targets": [
+   "111.203.12.45:443"
+  ],
+  "local_8765_8766_attempts": []
+ },
+ "finished_at": "2026-12-19 16:52:48 +0800",
+ "summary": {
+  "total": 29,
+  "passed": 26,
+  "failed": [],
+  "observations": [
+   {
+    "section": "H-1",
+    "id": "h1_long_write_need_only_model_unparsable_observation",
+    "text_head": "我理解你要写的是一份**文件**。"
+   },
+   {
+    "section": "H-1",
+    "id": "h1_revise_model_unparsable_observation",
+    "text_head": "按这条要求看，原稿不需要改动（或模型没给出有效修改）。"
+   },
+   {
+    "section": "M-2",
+    "id": "m2_partial_network_failure_observation",
+    "text_head": ""
+   }
+  ]
+ }
+}

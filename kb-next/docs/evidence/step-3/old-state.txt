@@ -1,0 +1,7 @@
+# 2026-12-19 15:57:27
+--- old health
+{"chunks":107122,"copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","docs":5818,"edges":163122,"index_sources":10356,"mobile":"","nodes":31612,"owner":"\u65b9\u5fd7\u5b81","rss_mb":2117,"service":"rag-stack","stats_age_s":2.8,"status":"ok","time":"2026-12-19 15:57:27","uptime_s":18057.9,"version":"0.0.109","wechat":""}
+
+--- old git
+cf97146 第 2 步 V1+G1 通过：kb-next 仓库、最小核心与网关
+handoff-lead-20261219-1445

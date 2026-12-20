@@ -1,0 +1,70 @@
+HEAD=bc946f8
+HEAD_SUBJECT=第 5 步通过：26 个 Host 工具与文件产物登记（三轮独立验收）
+--- git status --short ---
+ M src/langbot/pkg/agent/runner/config_resolver.py
+ M src/langbot/pkg/agent/runner/descriptor.py
+ M src/langbot/pkg/agent/runner/id.py
+ M src/langbot/pkg/agent/runner/invoker.py
+ M src/langbot/pkg/agent/runner/orchestrator.py
+ M src/langbot/pkg/agent/runner/registry.py
+ M src/langbot/pkg/api/http/service/agent.py
+ M src/langbot/pkg/api/http/service/pipeline.py
+ M src/langbot/pkg/api/http/service/workflow_builder.py
+ M src/langbot/pkg/plugin/handler.py
+?? docs/evidence/step-6/
+?? src/langbot/pkg/agent/native/__init__.py
+?? src/langbot/pkg/agent/native/box.py
+?? src/langbot/pkg/agent/native/config.py
+?? src/langbot/pkg/agent/native/context_pipeline.py
+?? src/langbot/pkg/agent/native/descriptor.py
+?? src/langbot/pkg/agent/native/host_api.py
+?? src/langbot/pkg/agent/native/loop.py
+?? src/langbot/pkg/agent/native/messages.py
+?? src/langbot/pkg/agent/native/model_adapter.py
+?? src/langbot/pkg/agent/native/model_calling.py
+?? src/langbot/pkg/agent/native/perf.py
+?? src/langbot/pkg/agent/native/run_assembly.py
+?? src/langbot/pkg/agent/native/runner.py
+?? src/langbot/pkg/agent/native/tool_adapter.py
+?? src/langbot/pkg/agent/native/types.py
+?? src/langbot/pkg/agent/native/workspace_tools.py
+?? src/langbot/pkg/agent/runner/host_services.py
+?? tests/native_agent/__init__.py
+?? tests/native_agent/test_agent_core.py
+?? tests/native_agent/test_behavior_replay.py
+?? tests/native_agent/test_box.py
+?? tests/native_agent/test_box_lazy.py
+?? tests/native_agent/test_box_recovery.py
+?? tests/native_agent/test_explicit_export_loop.py
+?? tests/native_agent/test_g2_smoke.py
+?? tests/native_agent/test_host_api.py
+?? tests/native_agent/test_localagent_state_machine_and_fuzz.py
+?? tests/native_agent/test_master_parity.py
+?? tests/native_agent/test_message_roles.py
+?? tests/native_agent/test_model_calling.py
+?? tests/native_agent/test_native_boundary.py
+?? tests/native_agent/test_native_runner_invoke.py
+?? tests/native_agent/test_run_assembly.py
+?? tests/native_agent/test_run_controls.py
+?? tests/native_agent/test_runner.py
+?? tests/native_agent/test_schedule_event.py
+?? tests/native_agent/test_skills_prompt.py
+?? tests/native_agent/test_stream_consumption.py
+?? tests/native_agent/test_token_count_fallback.py
+?? tests/native_agent/test_token_count_reuse.py
+?? tests/native_agent/test_tool_batch_close.py
+?? tests/native_agent/test_turn_contracts.py
+?? tests/native_agent/test_workspace_tools.py
+?? tests/product/test_native_runner_wiring.py
+--- git diff --stat ---
+ src/langbot/pkg/agent/runner/config_resolver.py    | 12 ++--
+ src/langbot/pkg/agent/runner/descriptor.py         | 19 +++--
+ src/langbot/pkg/agent/runner/id.py                 | 54 +++++++++++----
+ src/langbot/pkg/agent/runner/invoker.py            | 52 +++++++++++---
+ src/langbot/pkg/agent/runner/orchestrator.py       | 16 ++++-
+ src/langbot/pkg/agent/runner/registry.py           | 80 ++++++++++++++++++++--
+ src/langbot/pkg/api/http/service/agent.py          | 14 +++-
+ src/langbot/pkg/api/http/service/pipeline.py       | 20 ++++--
+ .../pkg/api/http/service/workflow_builder.py       |  9 ++-
+ src/langbot/pkg/plugin/handler.py                  | 33 ++-------
+ 10 files changed, 228 insertions(+), 81 deletions(-)

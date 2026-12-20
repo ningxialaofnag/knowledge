@@ -1,0 +1,52 @@
+# 第 5 步第二轮验收基线（2026-12-19 16:52:16 +0800）
+
+== HEAD ==
+3673465ea723f302fcfec90eda61d8ab4f960763
+3673465 第 5 步收口（H-1/H-2/M-2）：模型端口与网络失败如实报错，doc_render 回传产物路径
+f4398b5 第 5 步：补齐 LangBot 宿主运行依赖锁文件
+e07d54e 第 5 步收口（M-1）：同路径覆盖时旧文件记录标 superseded
+a4b0c16 第 5 步（t1）：HostToolLoader 接入 26 个知识中枢工具
+e3c3235 第 5 步（t2）：ProductFileService 文件产物登记
+64f6944 第 4 步通过：知识内核同进程，KnowledgeService 线程化，停 8766 可用
+
+== git status --short ==
+?? docs/evidence/step-5/
+
+== 关键提交涉及文件 ==
+3673465 第 5 步收口（H-1/H-2/M-2）：模型端口与网络失败如实报错，doc_render 回传产物路径
+ scripts/extract_kb_core.py        | 234 +++++++++++++++++++++++++++++++++++
+ src/kb_core/tools/doc_check.py    |   3 +-
+ src/kb_core/tools/doc_render.py   |   5 +
+ src/kb_core/tools/doc_revise.py   |   5 +-
+ src/kb_core/tools/std_check.py    |  26 +++-
+ src/kb_core/workflows/long_doc.py |   9 ++
+ tests/product/test_step5_fixes.py | 249 ++++++++++++++++++++++++++++++++++++++
+ 7 files changed, 523 insertions(+), 8 deletions(-)
+
+== 依赖可用性（第二轮） ==
+/vol2/@appdata/trim.knowledgehub/kb-next/.venv/lib/python3.12/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+  warnings.warn(
+sqlalchemy: OK 2.1.10
+regex: OK 2026.12.19
+mcp: OK
+aiocqhttp: OK
+xxhash: MISSING/FAIL ModuleNotFoundError: No module named 'xxhash'
+langbot_plugin: OK
+docx: OK 1.2.0
+fitz: OK 2.3
+PIL: OK 13.0.0
+
+== 真实 boot 关键导入（第二轮） ==
+Traceback (most recent call last):
+  File "<stdin>", line 5, in <module>
+  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/provider/tools/loaders/mcp.py", line 37, in <module>
+    from ....core import app
+  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/core/app.py", line 11, in <module>
+    from ..platform import botmgr as im_mgr
+  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/platform/botmgr.py", line 34, in <module>
+    from ..agent.runner.config_resolver import RunnerConfigResolver
+ImportError: cannot import name 'MCP_TOOL_LIST_RESOURCES' from partially initialized module 'langbot.pkg.provider.tools.loaders.mcp' (most likely due to a circular import) (/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/provider/tools/loaders/mcp.py)
+langbot.pkg.provider.tools.loaders.mcp: import FAIL ImportError: cannot import name 'MCP_TOOL_LIST_RESOURCES' from partially initialized module 'langbot.pkg.provider.tools.loaders.mcp' (most likely due to a circular import) (/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/provider/tools/loaders/mcp.py)
+langbot.pkg.provider.tools.toolmgr: import OK
+
+== git diff --stat（工作区，应只有未跟踪 docs/evidence/step-5/） ==

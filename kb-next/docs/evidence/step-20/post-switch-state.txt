@@ -1,0 +1,9 @@
+time: 2026-12-20 15:39:28
+services: active active inactive inactive inactive 
+enabled: enabled enabled disabled disabled disabled 
+appcenter: running
+ports:
+LISTEN 0      100              127.0.0.1:8765       0.0.0.0:*    users:(("python",pid=338314,fd=16))    
+old worker heartbeat: 2026-12-20 15:39:01.850820212 +0800
+worker cron lines: 15
+kevin crontab old lines: 0

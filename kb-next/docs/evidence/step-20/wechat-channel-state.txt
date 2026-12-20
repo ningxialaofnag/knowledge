@@ -1,0 +1,6 @@
+channels=0
+legacy_bridge reachable=false (after killing old Node bridge)
+QR start API: POST /api/product/settings/channels/wechat/qr -> HTTP 201; session_id=
+86e873e5-b5ac-4e65-92b7-84420249ffda
+expire_at=1797752457.9310966 (2026-12-20 15:40:57 CST)
+status: pending user scan; real text/image/file send/receive not yet done

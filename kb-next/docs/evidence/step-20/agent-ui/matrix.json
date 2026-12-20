@@ -1,0 +1,66 @@
+{
+  "pass": true,
+  "failures": [],
+  "rows": [
+    {
+      "width": 320,
+      "height": 844,
+      "page": "agent",
+      "path": "/?page=agent",
+      "geometry": {
+        "ok": true,
+        "off": [],
+        "docOverflow": 0
+      },
+      "console_errors": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "page": "agent",
+      "path": "/?page=agent",
+      "geometry": {
+        "ok": true,
+        "off": [],
+        "docOverflow": 0
+      },
+      "console_errors": []
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "page": "agent",
+      "path": "/?page=agent",
+      "geometry": {
+        "ok": true,
+        "off": [],
+        "docOverflow": 0
+      },
+      "console_errors": []
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "page": "agent",
+      "path": "/?page=agent",
+      "geometry": {
+        "ok": true,
+        "off": [],
+        "docOverflow": 0
+      },
+      "console_errors": []
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "page": "agent",
+      "path": "/?page=agent",
+      "geometry": {
+        "ok": true,
+        "off": [],
+        "docOverflow": 0
+      },
+      "console_errors": []
+    }
+  ]
+}

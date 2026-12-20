@@ -1,0 +1,43 @@
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: API__HOST
+apply env override to config: env_key: API__PORT
+apply env override to config: env_key: SYSTEM__ENABLE_ACCESS_CONTROL
+LangBot instance id: instance_859dd08a-ba4e-4e95-a000-9866a49386a2
+LangBot edition: community
+[2026-12-19 17:46:22.349368+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [3992022][MainThread/Task-1][ws=-][-] Startup phase LoadConfigStage took 0.15s (t+0.2s)
+[2026-12-19 17:46:22.349609+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [3992022][MainThread/Task-1][ws=-][-] Startup phase GenKeysStage took 0.03s (t+0.2s)
+[2026-12-19 17:46:22.349850+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3992022][MainThread/Task-1][ws=-][-] Startup phase SetupLoggerStage took 0.00s (t+0.2s)
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+[2026-12-19 17:46:22.469756+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:113) [3992022][MainThread/Task-1][ws=-][-] Building prefix dict from the default dictionary ...
+[2026-12-19 17:46:22.470228+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:132) [3992022][MainThread/Task-1][ws=-][-] Loading model from cache /tmp/jieba.cache
+Loading model cost 0.683 seconds.
+Prefix dict has been built successfully.
+[2026-12-19 17:46:23.152661+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:164) [3992022][MainThread/Task-1][ws=-][-] Loading model cost 0.683 seconds.
+[2026-12-19 17:46:23.152875+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:166) [3992022][MainThread/Task-1][ws=-][-] Prefix dict has been built successfully.
+[2026-12-19 17:46:23.153829+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3992022][MainThread/Task-1][ws=-][-] Startup phase product_knowledge took 0.80s (t+1.0s)
+[2026-12-19 17:46:23.163958+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3992022][MainThread/Task-1][ws=-][-] Startup phase resolve_deployment took 0.01s (t+1.0s)
+[2026-12-19 17:46:23.645790+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3992022][MainThread/Task-1][ws=-][-] Startup phase discover_blueprint took 0.48s (t+1.5s)
+Traceback (most recent call last):
+  File "/vol2/@appdata/trim.knowledgehub/kb-next/docs/evidence/step-6/verify_g2_e2e.py", line 297, in main
+    ap = await boot.make_app(loop)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/core/boot.py", line 50, in make_app
+    await stage_inst.run(ap)
+  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/core/stages/build_app.py", line 176, in run
+    ap.application_api = ApplicationAPI(ap)
+                         ^^^^^^^^^^^^^^^^^^
+  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/api/application/api.py", line 38, in __init__
+    from .render_operations import operations as render_operations
+  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/api/application/render_operations.py", line 12, in <module>
+    from ...render import service
+  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/render/service.py", line 13, in <module>
+    from .templates import render_template
+  File "/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/render/templates.py", line 6, in <module>
+    import markdown
+ModuleNotFoundError: No module named 'markdown'
+RESULT_JSON /vol2/@appdata/trim.knowledgehub/kb-next/docs/evidence/step-6/verify_g2_boot_baseline.json
+PASS False
+TOOL_TRACE []
+RPC_COUNTERS {"run_runner": 0, "list_runners": 0, "wait_runner_plugin": 0, "runner_api_proxy_inits": 0, "websocket_connects": 0, "ws_controller_inits": 0, "mcp_invoke_calls": 0, "forbidden_socket_attempts": 0, "socket_connects": []}

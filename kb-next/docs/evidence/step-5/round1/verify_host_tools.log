@@ -1,0 +1,517 @@
+Could not get FontBBox from font descriptor because None cannot be parsed as 4 floats
+Could not get FontBBox from font descriptor because None cannot be parsed as 4 floats
+Could not get FontBBox from font descriptor because None cannot be parsed as 4 floats
+Could not get FontBBox from font descriptor because None cannot be parsed as 4 floats
+Could not get FontBBox from font descriptor because None cannot be parsed as 4 floats
+Could not get FontBBox from font descriptor because None cannot be parsed as 4 floats
+Could not get FontBBox from font descriptor because None cannot be parsed as 4 floats
+Could not get FontBBox from font descriptor because None cannot be parsed as 4 floats
+Could not get FontBBox from font descriptor because None cannot be parsed as 4 floats
+Could not get FontBBox from font descriptor because None cannot be parsed as 4 floats
+Could not get FontBBox from font descriptor because None cannot be parsed as 4 floats
+Could not get FontBBox from font descriptor because None cannot be parsed as 4 floats
+Could not get FontBBox from font descriptor because None cannot be parsed as 4 floats
+Could not get FontBBox from font descriptor because None cannot be parsed as 4 floats
+[ok   ] profile_get            '{"profile": {}, "summary": "还没有记录任何单位信息（用 profile_set 设置单位全称、落款、文号前缀等）", "note":'
+[ok   ] profile_set            '已记住：单位全称=第5步验收测试单位；默认落款=验收测试；文风偏好=简洁\n（以后写文件会直接套用，不用再说一次）'
+[ok   ] profile_get            '{"profile": {"org_full": "第5步验收测试单位", "author": "验收测试", "style": "简洁", "updated_'
+[ok   ] kb_list_folders        '知识库还没有分类目录。'
+[ok   ] kb_stats               '已入库文档 0 份，切分 0 个检索块；文档库台账 0 份（已解析 0 份）；知识页 0 个。'
+[ok   ] kb_search              '知识库里没有找到与「网络安全等级保护」相关的内容。可以换个说法再试，或告诉用户这部分资料还没有入库。'
+[ok   ] kb_ingest              '已存入知识收件箱：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-c57yi2nt/inb'
+[ok   ] skill_list             '技能库为空（skills/ 目录下没有 .md）。'
+[ok   ] skill_load             '没有「zhidu」这个技能。可用：。用 skill_list 看每个技能讲什么。'
+[ok   ] skill_read_file        '没有「zhidu」这个技能。'
+[ok   ] doc_rules              '写作规范库为空（writing/rules 下没有文件）。'
+[ok   ] doc_template_list      '模板库为空。'
+[error] doc_template_outline   'ERROR: 没有找到模板「fangan」。可用：'
+[error] doc_from_template      'ERROR: 没有找到模板「fangan」。可用：'
+[ok   ] doc_write              '已生成 Word 文档：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-c57yi2nt/'
+[ok   ] doc_read               '文件：step5-verify-doc_20261219_163647.docx（.docx，38 KB）\n正文长度：129 字\n---------------'
+[ok   ] doc_check              '质检结果：100 分（阻塞 0 / 严重 0 / 一般 0 / 提示 0）\n篇幅 107 字，10 段，2 章，表格 0 张\n内行度：57 分（落地 0、具体 '
+[ok   ] doc_revise             '按这条要求看，原稿不需要改动（或模型没给出有效修改）。'
+[ok   ] doc_render             '排版预检没跑起来：排版预检没跑起来（既没有 dsh 渲染器也没有 LibreOffice，无法渲染），本次只按结构判版式'
+[ok   ] pdf_write              '已生成 PDF：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-c57yi2nt/outp'
+[ok   ] doc_read               '文件：step5-verify-pdf_20261219_163647.pdf（.pdf，32 KB）\n正文长度：52 字\n------------------'
+[ok   ] ppt_write              '已生成 PPT：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-c57yi2nt/outp'
+[ok   ] doc_read               '文件：step5-verify-ppt_20261219_163648.pptx（.pptx，29 KB）\n正文长度：72 字\n----------------'
+[ok   ] xlsx_write             '已生成 Excel：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-c57yi2nt/ou'
+[ok   ] doc_read               '文件：step5-verify-xlsx_20261219_163649.xlsx（.xlsx，5 KB）\n正文长度：39 字\n----------------'
+[ok   ] diagram_make           '已生成图：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-c57yi2nt/outputs'
+[ok   ] doc_add_image          '已插入到《step5-verify-doc_20261219_163647.docx》（插在「第一章 概述」之后，图宽 15.23 cm，图号 1）\n文档：/v'
+[ok   ] doc_long_write         '我理解你要写的是一份**文件**。'
+[ok   ] std_check              '{"total": 1, "checked": 1, "items": [{"code": "GB/T 22239-2019", "year": "2019",'
+[ok   ] web_search             '{"query": "网络安全等级保护 标准", "items": [{"title": "测速网 - 专业测网速, 网速测试, 宽带提速, 游戏测速, 直播测'
+[error] doc_read               "ERROR: 图片识别失败（OCR 不可用）：ModuleNotFoundError: No module named 'ocr_engine'"
+
+== summary ==
+{
+ "test_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-c57yi2nt",
+ "schema_mismatches": 0,
+ "calls": [
+  [
+   "profile_get",
+   "ok",
+   0
+  ],
+  [
+   "profile_set",
+   "ok",
+   0
+  ],
+  [
+   "profile_get",
+   "ok",
+   0
+  ],
+  [
+   "kb_list_folders",
+   "ok",
+   0
+  ],
+  [
+   "kb_stats",
+   "ok",
+   0
+  ],
+  [
+   "kb_search",
+   "ok",
+   0
+  ],
+  [
+   "kb_ingest",
+   "ok",
+   0
+  ],
+  [
+   "skill_list",
+   "ok",
+   0
+  ],
+  [
+   "skill_load",
+   "ok",
+   0
+  ],
+  [
+   "skill_read_file",
+   "ok",
+   0
+  ],
+  [
+   "doc_rules",
+   "ok",
+   0
+  ],
+  [
+   "doc_template_list",
+   "ok",
+   0
+  ],
+  [
+   "doc_template_outline",
+   "error",
+   0
+  ],
+  [
+   "doc_from_template",
+   "error",
+   0
+  ],
+  [
+   "doc_write",
+   "ok",
+   1
+  ],
+  [
+   "doc_read",
+   "ok",
+   0
+  ],
+  [
+   "doc_check",
+   "ok",
+   0
+  ],
+  [
+   "doc_revise",
+   "ok",
+   0
+  ],
+  [
+   "doc_render",
+   "ok",
+   0
+  ],
+  [
+   "pdf_write",
+   "ok",
+   1
+  ],
+  [
+   "doc_read",
+   "ok",
+   0
+  ],
+  [
+   "ppt_write",
+   "ok",
+   1
+  ],
+  [
+   "doc_read",
+   "ok",
+   0
+  ],
+  [
+   "xlsx_write",
+   "ok",
+   1
+  ],
+  [
+   "doc_read",
+   "ok",
+   0
+  ],
+  [
+   "diagram_make",
+   "ok",
+   1
+  ],
+  [
+   "doc_add_image",
+   "ok",
+   1
+  ],
+  [
+   "doc_long_write",
+   "ok",
+   0
+  ],
+  [
+   "std_check",
+   "ok",
+   0
+  ],
+  [
+   "web_search",
+   "ok",
+   0
+  ],
+  [
+   "doc_read",
+   "error",
+   0
+  ]
+ ],
+ "file_records": 6,
+ "file_all_ok": false,
+ "error_wording": {
+  "unknown_tool": {
+   "result": "ERROR: 没有名为 not_a_tool 的工具",
+   "is_error": true
+  },
+  "missing_required": {
+   "result": "ERROR: 缺少必填参数 sections",
+   "is_error": true
+  },
+  "unknown_arg": {
+   "result": "ERROR: 未知参数 unexpected；可用参数：（无）",
+   "is_error": true
+  },
+  "type_error": {
+   "result": "ERROR: 期望字符串，收到 ['不是字符串']",
+   "is_error": true
+  },
+  "tool_error": {
+   "result": "ERROR: 没有要记的内容：至少给一项（如 org_full=\"××有限公司\"）",
+   "is_error": true
+  },
+  "nonexistent_file": {
+   "result": "ERROR: 路径不在可读范围内：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-c57yi2nt/inputs/no-such-file.docx\n可以读的目录：\n  - 导出文件：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-c57yi2nt/outputs\n给我完整路径，或者只给文件名 / 「文档库/xxx.docx」这种，我会在上面这些目录里找。",
+   "is_error": true
+  },
+  "uncaught_exception": {
+   "result": "ERROR: RuntimeError: 验收用未捕获异常",
+   "is_error": true
+  },
+  "needs_approval_no_error_text": {
+   "result": "ERROR: needs_approval",
+   "is_error": true
+  },
+  "toolresult_error": {
+   "result": "ERROR: 权限不足",
+   "is_error": true
+  },
+  "toolresult_ok": {
+   "result": "ok-content",
+   "is_error": false
+  }
+ },
+ "progress_real": {
+  "doc_long_write": {
+   "query_progress": [
+    "先确认需求…"
+   ],
+   "product_progress": [
+    "先确认需求…"
+   ],
+   "threads_not_loop": true,
+   "seen_in_both_channels": true
+  },
+  "doc_read_image": {
+   "query_progress": [
+    "正在识别图片里的文字（OCR，约 10-60 秒）"
+   ],
+   "product_progress": [
+    "正在识别图片里的文字（OCR，约 10-60 秒）"
+   ],
+   "seen_in_both_channels": true,
+   "result_status": "error",
+   "result_head": "ERROR: 图片识别失败（OCR 不可用）：ModuleNotFoundError: No module named 'ocr_engine'"
+  }
+ },
+ "async_progress": {
+  "received": [
+   "正在识别图片里的文字（OCR，约 10-60 秒）"
+  ],
+  "ok": true
+ },
+ "tm": {
+  "get_all_tools": {
+   "count": 30,
+   "host_missing": [],
+   "other_sources_present": [
+    "native_verify_echo",
+    "platform_verify_echo",
+    "plugin_verify_echo",
+    "skill_verify_echo"
+   ],
+   "host_schema_ok": true
+  },
+  "get_tool_catalog": {
+   "total": 31,
+   "host_present": [
+    "diagram_make",
+    "doc_add_image",
+    "doc_check",
+    "doc_from_template",
+    "doc_long_write",
+    "doc_read",
+    "doc_render",
+    "doc_revise",
+    "doc_rules",
+    "doc_template_list",
+    "doc_template_outline",
+    "doc_write",
+    "kb_ingest",
+    "kb_list_folders",
+    "kb_search",
+    "kb_stats",
+    "pdf_write",
+    "ppt_write",
+    "profile_get",
+    "profile_set",
+    "skill_list",
+    "skill_load",
+    "skill_read_file",
+    "std_check",
+    "web_search",
+    "xlsx_write"
+   ],
+   "host_missing": [],
+   "host_source_ok": true,
+   "host_source_name_ok": true,
+   "host_parameters_ok": true,
+   "other_sources": {
+    "plugin_verify_echo": [
+     "plugin",
+     "Plugin Verify"
+    ],
+    "mcp_verify_echo": [
+     "mcp",
+     "MCP Verify"
+    ],
+    "platform_verify_echo": [
+     "platform",
+     "Platform Verify"
+    ]
+   },
+   "host_sample": {
+    "kb_search": {
+     "source": "host",
+     "source_name": "知识中枢",
+     "human_desc": "在知识库里检索资料。知识库包含公司文档、历史对话记录、用户上传的文件。凡涉及公司事实、数据、制度、历史说法、要找依据或素材，都先用它检索，不要凭印象回答。返回带出处的证据片段，可直接在回答里引用。"
+    },
+    "doc_write": {
+     "source": "host",
+     "source_name": "知识中枢",
+     "human_desc": "把内容写成一份 Word 文档并保存到 export 目录，返回文件路径。参数 sections 是章节数组，每项 {heading, level, paragraphs, bullets, table}：\n  heading   章节标题\n  level     层级 1/2/3，默认 1\n  paragraphs 段落文字数组（正文，会自动首行缩进）\n  bullets   项目符号数组，可省略\n  table     可选表格 {columns:[...], rows:[[...]], caption:\"表标题\"}\n会自动生成封面、目录、页眉页码。style 可选 default/gongwen/bid。写方案、报告、通知、标准、总结这类正式文稿时用它。"
+    }
+   }
+  },
+  "get_tool_by_name": {
+   "host_found": true,
+   "host_needs_other_loader": true,
+   "unknown_none": true
+  },
+  "get_tool_by_source": {
+   "host_found": true,
+   "host_unknown_none": true,
+   "plugin_found": true,
+   "platform_found": true,
+   "native_found": true
+  },
+  "schema_and_detail": {
+   "description_matches": true,
+   "parameters_match": true,
+   "detail_name": "kb_search",
+   "detail_parameters_match": true
+  },
+  "source_refs": {
+   "count": 31,
+   "host_refs_ok": true,
+   "plugin_ref": {
+    "source": "plugin",
+    "source_id": "p-verify"
+   },
+   "platform_ref": {
+    "source": "platform",
+    "source_id": null
+   }
+  },
+  "execute_func_call_source_ref": {
+   "profile_ok": true,
+   "profile_head": "{\"profile\": {\"org_full\": \"第5步验收测试单位\", \"author\": \"验收测试\", \"style\": \"简洁\", \"updated_at\": \"2026-12-19 16:36\"}, \"summary\": \"单位全称=第5步验收测试单位；默认落款=验收测试；文风偏好=简洁\", \"note\":",
+   "bad_args_is_error": true,
+   "bad_args_head": "ERROR: 未知参数 unexpected；可用参数：（无）",
+   "doc_write_ok": true,
+   "doc_write_head": "已生成 Word 文档：/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-5-verify-c57yi2nt/outputs/step5-verify-via-tm_20261219_163650.docx\n标题：经 ToolManager host 路由生成｜章节：1",
+   "product_files_grew": 1,
+   "files_variable_count": 1,
+   "file_artifact_in_service": true
+  },
+  "missing_host_tool_raises": true,
+  "execute_func_call_other_source": {
+   "plugin_result": "STUB:plugin:plugin_verify_echo",
+   "plugin_routed_to_stub": true
+  },
+  "execute_func_call_fallback": {
+   "host_profile_ok": true,
+   "host_profile_head": "{\"profile\": {\"org_full\": \"第5步验收测试单位\", \"author\": \"验收测试\", \"style\": \"简洁\", \"updated_at\": \"2026-12-19 16:36\"}, \"summary\": \"单位全称=第5步验收测试单位；默认落款=验收测试；文风偏好=简洁\", \"note\":",
+   "native_still_routes": true,
+   "pdf_write_ok": true,
+   "pdf_registered": true
+  },
+  "shutdown": {
+   "host_executor_none": true,
+   "other_loaders_shutdown": true
+  }
+ },
+ "init_stub": {
+  "host_loader_type": "HostToolLoader",
+  "host_initialized": true,
+  "fake_loaders_initialized": true,
+  "fake_loader_count": 5,
+  "host_tools_after_initialize": 26,
+  "host_shutdown": true,
+  "fake_loaders_shutdown": true
+ },
+ "init_real": {
+  "ok": false,
+  "error": "ImportError: cannot import name 'MCP_TOOL_LIST_RESOURCES' from partially initialized module 'langbot.pkg.provider.tools.loaders.mcp' (most likely due to a circular import) (/vol2/@appdata/trim.knowledgehub/kb-next/src/langbot/pkg/provider/tools/loaders/mcp.py)"
+ },
+ "self_call": {
+  "connect_attempts_total": 2,
+  "local_8765_8766_attempts": [],
+  "hosts_contacted": [
+   {
+    "host": "111.203.12.45",
+    "port": 443
+   },
+   {
+    "host": "202.89.233.101",
+    "port": 443
+   }
+  ],
+  "unique_targets": [
+   "111.203.12.45:443",
+   "202.89.233.101:443"
+  ]
+ },
+ "source_scan": {
+  "host_loader": {
+   "path": "src/langbot/pkg/provider/tools/loaders/host.py",
+   "8765_or_8766": [
+    "- 不经过 MCP、插件运行时、8765/8766 或任何网络自调用；"
+   ],
+   "mcp_url_or_import": [],
+   "http_client_imports": []
+  },
+  "product_files": {
+   "path": "src/langbot/pkg/product/files.py",
+   "8765_or_8766": [
+    "- 本模块不启动任何 HTTP/服务，不调用旧 8766/MCP。"
+   ],
+   "mcp_url_or_import": [],
+   "http_client_imports": []
+  },
+  "toolmgr_added_lines": [
+   "        host as host_loader,",
+   "    \"\"\"Stable Host-side identity for one tool implementation.\"\"\"",
+   "    host_tool_loader: host_loader.HostToolLoader",
+   "            host as host_loader,",
+   "        self.host_tool_loader = host_loader.HostToolLoader(self.ap)",
+   "        await self.host_tool_loader.initialize()",
+   "        all_functions.extend(await self.host_tool_loader.get_tools())",
+   "        append_tools('host', '知识中枢', await self.host_tool_loader.get_tools())",
+   "        the same name remain inside the current Host scope, choosing one by",
+   "        \"\"\"Materialize LLM schemas from an already authorized Host catalog.\"\"\"",
+   "        # Keep Host metadata off the plugin wire; invocation still resolves its live source.",
+   "        tool = await self.host_tool_loader.get_tool(name)",
+   "        Used by the host to prefill ToolResource so a runner can build LLM tool",
+   "        \"\"\"Return the host-level tool detail shape for a tool by name.",
+   "        if source == 'host':",
+   "            return await self.host_tool_loader.get_tool(name)",
+   "            elif source == 'host':",
+   "                loader = self.host_tool_loader",
+   "                telemetry_source = 'host'",
+   "        if await self.host_tool_loader.has_tool(name):",
+   "                source='host',",
+   "                invoke=lambda: self.host_tool_loader.invoke_tool(name, parameters, query),",
+   "        await self.host_tool_loader.shutdown()"
+  ]
+ },
+ "suspicious": [
+  {
+   "tool": "kb_search",
+   "head": "知识库里没有找到与「网络安全等级保护」相关的内容。可以换个说法再试，或告诉用户这部分资料还没有入库。"
+  },
+  {
+   "tool": "skill_list",
+   "head": "技能库为空（skills/ 目录下没有 .md）。"
+  },
+  {
+   "tool": "skill_load",
+   "head": "没有「zhidu」这个技能。可用：。用 skill_list 看每个技能讲什么。"
+  },
+  {
+   "tool": "skill_read_file",
+   "head": "没有「zhidu」这个技能。"
+  },
+  {
+   "tool": "doc_rules",
+   "head": "写作规范库为空（writing/rules 下没有文件）。"
+  },
+  {
+   "tool": "doc_template_list",
+   "head": "模板库为空。"
+  },
+  {
+   "tool": "doc_revise",
+   "head": "按这条要求看，原稿不需要改动（或模型没给出有效修改）。"
+  }
+ ]
+}
+JSON -> /vol2/@appdata/trim.knowledgehub/kb-next/docs/evidence/step-5/verify_host_tools.json

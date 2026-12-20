@@ -1,0 +1,518 @@
+{
+  "time": "2026-12-20 18:33:41",
+  "pid": 603946,
+  "expect": "pass",
+  "profile": "notice",
+  "pass": true,
+  "checks": {
+    "boot_ok": true,
+    "workflow_created": true,
+    "workflow_marker": true,
+    "five_role_agents": true,
+    "roles_interface_five": true,
+    "roles_interface_update_readback": true,
+    "agent_nodes_collect_no_history": true,
+    "no_mcp_or_knowledge_nodes": true,
+    "http_ok": true,
+    "has_session_event": true,
+    "has_role_progress": true,
+    "has_file_event": true,
+    "has_text_event": true,
+    "has_run_end": true,
+    "run_end_completed": true,
+    "no_error_events": true,
+    "transcript_exactly_user_assistant": true,
+    "real_model_called": true,
+    "kb_data_root_untouched": true,
+    "role_models_injected": true,
+    "execution_recorded": true,
+    "execution_status_completed": true,
+    "execution_steps_have_times": true,
+    "execution_has_draft_output": true,
+    "case_delivered": true,
+    "final_all_pass": true,
+    "five_deliverables": true,
+    "deliverable_docx": true,
+    "deliverable_xlsx": true,
+    "deliverable_history": true,
+    "summary_not_failed": true,
+    "docx_gongwen_style": true,
+    "docx_format_audit": true,
+    "docx_formal_title": true
+  },
+  "root": "/tmp/s377-smoke-pass-20261220",
+  "root_info": {
+    "root": "/tmp/s377-smoke-pass-20261220",
+    "kb_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+    "kb_root_readonly_reused": true,
+    "onnx_model": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+    "embed_model_dir": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master",
+    "env": {
+      "LANGBOT_DATA_ROOT": "/tmp/s377-smoke-pass-20261220/data",
+      "KB_PROFILE": "dev",
+      "KB_ROOT": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
+      "KB_DATA_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/data",
+      "KB_SOURCES_DIR": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root/sources",
+      "KB_OUTPUT_DIR": "/tmp/s377-smoke-pass-20261220/outputs",
+      "KB_AGENT_HOME": "/tmp/s377-smoke-pass-20261220/agent-home",
+      "PLUGIN__ENABLE": "false",
+      "BOX__ENABLED": "false",
+      "API__HOST": "127.0.0.1",
+      "API__PORT": "18899",
+      "SYSTEM__ENABLE_ACCESS_CONTROL": "false",
+      "KB_ONNX_MODEL": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx",
+      "KB_MODEL_PATH": "/vol2/@appdata/trim.knowledgehub/rag-stack/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master"
+    }
+  },
+  "boot_ok": true,
+  "boot_elapsed_s": 15.75,
+  "workflow_uuid": "3b2e3fad-be89-4fff-9abd-fccaf49b52d2",
+  "roles": [
+    {
+      "role": "draft",
+      "label": "起草",
+      "model_uuid": "",
+      "tools": [],
+      "timeout_seconds": 1800
+    },
+    {
+      "role": "initial",
+      "label": "初审",
+      "model_uuid": "",
+      "tools": [],
+      "timeout_seconds": 1800
+    },
+    {
+      "role": "detailed",
+      "label": "详审",
+      "model_uuid": "",
+      "tools": [],
+      "timeout_seconds": 1800
+    },
+    {
+      "role": "final",
+      "label": "终审",
+      "model_uuid": "",
+      "tools": [],
+      "timeout_seconds": 1800
+    },
+    {
+      "role": "revise",
+      "label": "修订",
+      "model_uuid": "",
+      "tools": [],
+      "timeout_seconds": 1800
+    }
+  ],
+  "workflow_marker": true,
+  "workflow_nodes": 30,
+  "workflow_node_types": [
+    "agent",
+    "condition",
+    "operation",
+    "reply",
+    "start"
+  ],
+  "agent_nodes_use_collect": true,
+  "no_mcp_or_knowledge_nodes": true,
+  "role_interface_visible": true,
+  "http_status": 200,
+  "sse_event_types": [
+    "file",
+    "role_progress",
+    "route",
+    "run_end",
+    "session",
+    "text"
+  ],
+  "run_end": {
+    "type": "run_end",
+    "ts": 1797762876412,
+    "run_id": "f38d5020-6284-4a5b-b64e-febc7204741d",
+    "status": "completed",
+    "reason": "",
+    "steps": 16,
+    "elapsed_ms": 38267
+  },
+  "errors": [],
+  "role_progress_roles": [
+    "prepare",
+    "has_material",
+    "draft",
+    "selfcheck",
+    "gate",
+    "gate",
+    "initial",
+    "gate",
+    "detailed",
+    "gate",
+    "final",
+    "gate",
+    "gate",
+    "deliver",
+    "reply_pass"
+  ],
+  "file_events": [
+    {
+      "type": "file",
+      "ts": 1797762876324,
+      "path": "/tmp/s377-smoke-pass-20261220/outputs/writing_v2/40c9d110465844aa88e5e522878a88b2/安全环保部关于2026年冬季安全生产培训的通知_定稿.docx",
+      "name": "安全环保部关于2026年冬季安全生产培训的通知_定稿.docx",
+      "kind": "docx",
+      "artifact_id": "art_9390d724db7d4161b760f3c2e985f09b"
+    },
+    {
+      "type": "file",
+      "ts": 1797762876324,
+      "path": "/tmp/s377-smoke-pass-20261220/outputs/writing_v2/40c9d110465844aa88e5e522878a88b2/合规差异核查表.xlsx",
+      "name": "合规差异核查表.xlsx",
+      "kind": "xlsx",
+      "artifact_id": "art_f415b95c4937443fb86d93b71f69fcbd"
+    },
+    {
+      "type": "file",
+      "ts": 1797762876324,
+      "path": "/tmp/s377-smoke-pass-20261220/outputs/writing_v2/40c9d110465844aa88e5e522878a88b2/待人工确认疑点清单.md",
+      "name": "待人工确认疑点清单.md",
+      "kind": "md",
+      "artifact_id": "art_0c218cf3325845b894806beeb0367c80"
+    },
+    {
+      "type": "file",
+      "ts": 1797762876324,
+      "path": "/tmp/s377-smoke-pass-20261220/outputs/writing_v2/40c9d110465844aa88e5e522878a88b2/素材索引清单.md",
+      "name": "素材索引清单.md",
+      "kind": "md",
+      "artifact_id": "art_50302d684a9d4fcfa22eaba5f5164e61"
+    },
+    {
+      "type": "file",
+      "ts": 1797762876324,
+      "path": "/tmp/s377-smoke-pass-20261220/outputs/writing_v2/40c9d110465844aa88e5e522878a88b2/修订历史.md",
+      "name": "修订历史.md",
+      "kind": "md",
+      "artifact_id": "art_873d96d0fbc7461c8cdfdbb2e5045df6"
+    }
+  ],
+  "final_text": "《安全环保部关于2026年冬季安全生产培训的通知》已通过起草、初审、详审、终审门禁并完成交付；附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。",
+  "session_id": "353cc2a8-56e0-4ac6-be52-8bb9150dda81",
+  "transcript_roles": [
+    "user",
+    "assistant"
+  ],
+  "transcript_messages": [
+    {
+      "role": "user",
+      "content": "写一份关于2026年冬季安全生产培训的通知，依据所给材料，不要编造。按公文格式写主送机关「各生产单位：」和落款「安全环保部」、成文日期「2026年12月19日」；通知缘由、有关事项、工作要求、联系方式四节齐全。有关事项按「培训时间地点、参训人员、名单报送、培训后隐患排查、培训内容」五个主题逐条写，每条只写一个主题，不要合并或拆分；参训人员一条只写「各生产单位安全员、班组长」；通知缘由写「根据年度培训计划和《2026年冬季安全生产培训安排》（安全环保部会议材料）」，不要编造文号。工作要求直接写明报送对象（安全环保部）、两个时限（2026年12月20日前、2026年12月29日前）和报送方式（报名"
+    },
+    {
+      "role": "assistant",
+      "content": "《安全环保部关于2026年冬季安全生产培训的通知》已通过起草、初审、详审、终审门禁并完成交付；附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。"
+    }
+  ],
+  "case": {
+    "case_id": "40c9d110465844aa88e5e522878a88b2",
+    "status": "delivered",
+    "round": 1,
+    "profile_id": "notice",
+    "materials_count": 1,
+    "skills": [
+      {
+        "id": "gongwen",
+        "name": "公文写作",
+        "reason": "auto",
+        "score": 10
+      }
+    ],
+    "skill_injection": {
+      "ids": [
+        "gongwen"
+      ],
+      "brief_has_skill": true,
+      "brief_chars": 1813
+    },
+    "final": {
+      "round": 1,
+      "pass": true,
+      "all_pass": true,
+      "can_revise": true,
+      "should_revise": false,
+      "items": [
+        {
+          "id": "det-sections",
+          "name": "章节齐全（4/4）",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-placeholder",
+          "name": "无占位符",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-length",
+          "name": "篇幅 ≥480 字（实际 700）",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-must",
+          "name": "必含要素",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-grounded",
+          "name": "无依据句占比 ≤35%（实际 0%）",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-high",
+          "name": "未闭环的高风险项（0）",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-marked",
+          "name": "无依据句已打标（0 处，交人工）",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-std",
+          "name": "标准号时效",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "det-pending",
+          "name": "待确认标记（0 处）",
+          "verdict": "pass",
+          "note": ""
+        },
+        {
+          "id": "llm-1",
+          "name": "文种与标题",
+          "verdict": "pass",
+          "note": "标题为《安全环保部关于2026年冬季安全生产培训的通知》，包含发文机关、事由和文种，没有书名号，事由具体；使用通知文种正确。"
+        },
+        {
+          "id": "llm-2",
+          "name": "主送机关与落款成文日期",
+          "verdict": "pass",
+          "note": "主送机关「各生产单位：」顶格，后接冒号；落款「安全环保部」，成文日期「2026年12月19日」，与任务和素材一致，年份写全。"
+        },
+        {
+          "id": "llm-3",
+          "name": "章节完整与顺序",
+          "verdict": "pass",
+          "note": "通知缘由、有关事项、工作要求、联系方式四节齐全，顺序与文种配置一致；结尾「特此通知。」与通知文种匹配，没有混用请示语句。"
+        },
+        {
+          "id": "llm-4",
+          "name": "有关事项逐条列清",
+          "verdict": "pass",
+          "note": "「有关事项」按培训时间地点、参训人员、名单报送、培训后隐患排查、培训内容五条逐条列出，每条只写一个主题，既未合并也未拆分，顺序与任务要求一致。"
+        },
+        {
+          "id": "llm-5",
+          "name": "参训人员条款",
+          "verdict": "pass",
+          "note": "第二条为「各生产单位安全员、班组长。责任单位：各生产单位；责任人：各单位安全员。」参训范围没有扩大，责任单位和责任人来自素材。「培训时间地点」和「参训人员」两条的“责任人”字段也照录素材，未新增人员类别。"
+        },
+        {
+          "id": "llm-6",
+          "name": "通知缘由依据写法",
+          "verdict": "pass",
+          "note": "「根据年度培训计划和《2026年冬季安全生产培训安排》（安全环保部会议材料）」与任务要求一致，未编造文号；文件名称可核对到素材[1]。"
+        },
+        {
+          "id": "llm-7",
+          "name": "工作要求：报送对象、时限、方式",
+          "verdict": "pass",
+          "note": "第一条「于2026年12月20日前…报送安全环保部，报送方式为报名邮箱safe@example.com」；第二条「于2026年12月29日前…报送安全环保部，报送方式为报名邮箱safe@example.com」。报送对象、两个时限和报送方式都已写明，没有使用「按上述」或回指条款。"
+        },
+        {
+          "id": "llm-8",
+          "name": "联系方式要素",
+          "verdict": "pass",
+          "note": "「联系人：张工。联系电话：020-12345678。报名邮箱：safe@example.com。」联系人、电话、邮箱齐全，与素材一致。"
+        },
+        {
+          "id": "llm-9",
+          "name": "数字与口径一致",
+          "verdict": "pass",
+          "note": "培训时间「2026年12月22日（星期二）上午9:00」与2026年12月20日为星期日相符，故12月22日为星期二；名单报送「12月20日前」在有关事项三与工作要求一中相同；整改台账「12月29日前」在四、五两条与工作要求二中相同；「培训结束后一周内（即2026年12月29日前）」与培训日12月22日计算一致。"
+        },
+        {
+          "id": "llm-10",
+          "name": "标准号时效与写法",
+          "verdict": "pass",
+          "note": "全文未引用标准号或规范性文件编号，不存在标准过期或写法错误问题。"
+        },
+        {
+          "id": "llm-11",
+          "name": "引用与依据可核对",
+          "verdict": "pass",
+          "note": "依据仅限素材[1]所述《2026年冬季安全生产培训安排》（安全环保部会议材料）与年度培训计划；责任单位、责任人、时间、电话和邮箱均可回溯素材，没有新增无依据事实。任务明确不得编造文号，故缺少文号不判 fail。"
+        },
+        {
+          "id": "llm-12",
+          "name": "无依据句打标",
+          "verdict": "pass",
+          "note": "强制自检核查表差异0条、无依据标记0条，合规得分100；正文各句都有素材对应，没有需要打标却未打标的无依据句。"
+        },
+        {
+          "id": "llm-13",
+          "name": "最低篇幅",
+          "verdict": "pass",
+          "note": "正文约600字，四节条款齐全，超过480字下限。"
+        },
+        {
+          "id": "llm-14",
+          "name": "【小节】内部标记残留",
+          "verdict": "warn",
+          "note": "正文残留「【小节】通知缘由」「【小节】有关事项」「【小节】工作要求」「【小节】联系方式」4处，属于流程内部标记，按打包规则在交付前清理，因此不判 fail。"
+        },
+        {
+          "id": "llm-15",
+          "name": "行文自称统一",
+          "verdict": "warn",
+          "note": "缘由处写「安全环保部举办本次冬季安全生产培训」，行文内用全称自称，与落款重复；任务与文种配置未强制规定行文自称，因此只作提示级 warn，不影响合规。"
+        },
+        {
+          "id": "llm-16",
+          "name": "工作要求第三条落实主体",
+          "verdict": "warn",
+          "note": "「三、培训期间遵守会场纪律。」没有明确落实主体，可执行性弱于前两条；任务未把该条列入必写要素，素材也没有对应责任分工，因此判 warn，不判 fail。"
+        }
+      ],
+      "model_verdict": "pass",
+      "fails": [],
+      "warns": [
+        "【小节】内部标记残留",
+        "行文自称统一",
+        "工作要求第三条落实主体"
+      ],
+      "parse_error": null,
+      "summary": ""
+    },
+    "deliverables": {
+      "docx": {
+        "path": "/tmp/s377-smoke-pass-20261220/outputs/writing_v2/40c9d110465844aa88e5e522878a88b2/安全环保部关于2026年冬季安全生产培训的通知_定稿.docx",
+        "name": "安全环保部关于2026年冬季安全生产培训的通知_定稿.docx",
+        "kind": "docx",
+        "artifact_id": "art_9390d724db7d4161b760f3c2e985f09b",
+        "size": 38466,
+        "sha256": "820fcfd16de24374389f740a608b98ad1d8c060d20b8e8d335caad50aa71aae7"
+      },
+      "audit_xlsx": {
+        "path": "/tmp/s377-smoke-pass-20261220/outputs/writing_v2/40c9d110465844aa88e5e522878a88b2/合规差异核查表.xlsx",
+        "name": "合规差异核查表.xlsx",
+        "kind": "xlsx",
+        "artifact_id": "art_f415b95c4937443fb86d93b71f69fcbd",
+        "size": 5492,
+        "sha256": "0256b545c0c6275f454dd1a260cb907851b2385de949732e88eb887f76361626"
+      },
+      "pending_md": {
+        "path": "/tmp/s377-smoke-pass-20261220/outputs/writing_v2/40c9d110465844aa88e5e522878a88b2/待人工确认疑点清单.md",
+        "name": "待人工确认疑点清单.md",
+        "kind": "md",
+        "artifact_id": "art_0c218cf3325845b894806beeb0367c80",
+        "size": 1216,
+        "sha256": "0a26fc67435f83ee06f176401780d3822f582d193c3578f6f4f89eb670145e97"
+      },
+      "materials_md": {
+        "path": "/tmp/s377-smoke-pass-20261220/outputs/writing_v2/40c9d110465844aa88e5e522878a88b2/素材索引清单.md",
+        "name": "素材索引清单.md",
+        "kind": "md",
+        "artifact_id": "art_50302d684a9d4fcfa22eaba5f5164e61",
+        "size": 1023,
+        "sha256": "d6906f62d9b15005cc210fa58223ba0461b0386c75c074cb8f5bf5fd710eabaf"
+      },
+      "history_md": {
+        "path": "/tmp/s377-smoke-pass-20261220/outputs/writing_v2/40c9d110465844aa88e5e522878a88b2/修订历史.md",
+        "name": "修订历史.md",
+        "kind": "md",
+        "artifact_id": "art_873d96d0fbc7461c8cdfdbb2e5045df6",
+        "size": 2819,
+        "sha256": "8d43b4142a657564a3bb8cf5cfca5100e7abd0d8417dae7117356d84b70b4746"
+      }
+    },
+    "doc_title": "安全环保部关于2026年冬季安全生产培训的通知",
+    "doc_style": "gongwen",
+    "doc_recipient": "各生产单位：",
+    "doc_author": "安全环保部",
+    "doc_date": "2026年12月19日",
+    "format_audit": {
+      "pass": true,
+      "issues": []
+    }
+  },
+  "deliverable_names": [
+    "安全环保部关于2026年冬季安全生产培训的通知_定稿.docx",
+    "合规差异核查表.xlsx",
+    "待人工确认疑点清单.md",
+    "素材索引清单.md",
+    "修订历史.md"
+  ],
+  "model_calls": 5,
+  "model_calls_same_pid": true,
+  "kb_data_root_new_files": [],
+  "roles_after_model": [
+    {
+      "role": "draft",
+      "model_uuid": "867361ce-9ea3-4add-896f-90b7ff5dd4ad"
+    },
+    {
+      "role": "initial",
+      "model_uuid": "867361ce-9ea3-4add-896f-90b7ff5dd4ad"
+    },
+    {
+      "role": "detailed",
+      "model_uuid": "867361ce-9ea3-4add-896f-90b7ff5dd4ad"
+    },
+    {
+      "role": "final",
+      "model_uuid": "867361ce-9ea3-4add-896f-90b7ff5dd4ad"
+    },
+    {
+      "role": "revise",
+      "model_uuid": "867361ce-9ea3-4add-896f-90b7ff5dd4ad"
+    }
+  ],
+  "execution": {
+    "run_id": "f38d5020-6284-4a5b-b64e-febc7204741d",
+    "status": "completed",
+    "step_count": 16,
+    "node_ids": [
+      "start",
+      "prepare",
+      "has_material",
+      "draft",
+      "selfcheck",
+      "gate_draft",
+      "draft_short",
+      "review_initial",
+      "gate_initial",
+      "review_detailed",
+      "gate_detailed",
+      "review_final",
+      "gate_final",
+      "round1_pass",
+      "pack_pass",
+      "reply_pass"
+    ],
+    "step_types": [
+      "agent",
+      "condition",
+      "operation",
+      "reply",
+      "start"
+    ],
+    "all_steps_have_times": true,
+    "draft_has_output": true
+  }
+}
