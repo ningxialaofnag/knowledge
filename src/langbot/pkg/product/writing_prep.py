@@ -56,22 +56,17 @@ PREP_ALLOWED_TOOLS = {
         'kb_stats',
         'doc_read',
         'doc_rules',
-        'doc_template_list',
-        'doc_template_outline',
         'std_check',
-        'web_search',
         'profile_get',
     ),
     'plan': (),
     'evidence': (
         'kb_search',
-        'kb_stats',
         'doc_read',
         'std_check',
-        'web_search',
-        'doc_rules',
     ),
 }
+PREP_MAX_TOOL_ITERATIONS = {'interview': 3, 'plan': 1, 'evidence': 2}
 DEFAULT_MIN_ROUNDS = 2
 DEFAULT_MAX_ROUNDS = 3
 MAX_AGENT_TOOLS_ITERATIONS = 3
@@ -337,7 +332,7 @@ class ProductWritingPrepService:
         values = config.setdefault('runner_config', {}).setdefault(runner_id, {})
         values['prompt'] = [{'role': 'system', 'content': prompt}]
         values['box-enabled'] = False
-        values['max-tool-iterations'] = MAX_AGENT_TOOLS_ITERATIONS
+        values['max-tool-iterations'] = PREP_MAX_TOOL_ITERATIONS.get(role, MAX_AGENT_TOOLS_ITERATIONS)
         values['timeout'] = PREP_AGENT_TIMEOUT_SECONDS
         values['remove-think'] = True
         config['allowed_tools'] = list(PREP_ALLOWED_TOOLS.get(role, ()))
@@ -593,7 +588,9 @@ class ProductWritingPrepService:
             {
                 'text': str(text or '')[:MAX_INTERVIEW_INPUT],
                 'conversation_id': conversation_id,
-                'event_type': 'message.received',
+                # Prep 不是要回真实平台消息：用非 message 事件，避免 event_reply 把
+                # 正文（问题/JSON）发进模拟渠道而不作为最终文本返回。
+                'event_type': 'prep.turn',
             },
             prompt_extra=str(prompt_extra or ''),
             model_uuid=str(model_uuid or ''),
@@ -824,30 +821,37 @@ class ProductWritingPrepService:
         genre_block, _ = await self._skill_context(
             str(state.get('original_text') or ''), str(state.get('skill') or ''), include_grilling=False
         )
-        context = {
+        model_uuid = str(state.get('model_uuid') or '')
+        prep_id = str(state.get('prep_id') or '')
+        plan_context = {
             'brief': brief,
             'profile': profile,
             'user_materials': material_block,
         }
-        user_text = '\n\n'.join(
-            [
-                '请基于以下输入完成你的角色工作：',
-                json.dumps(context, ensure_ascii=False, indent=1),
-            ]
+        plan_user = '请基于以下输入完成方案：\n' + json.dumps(plan_context, ensure_ascii=False, indent=1)
+        evidence_brief = dict(brief) if isinstance(brief, dict) else {}
+        evidence_brief['evidence_queries'] = _str_list(evidence_brief.get('evidence_queries'), 4)
+        evidence_context = {
+            'brief': evidence_brief,
+            'profile': profile,
+            'user_materials': material_block,
+            'search_budget': 4,
+        }
+        evidence_user = (
+            '请基于以下输入整理证据；最多 4 次检索、只做一轮工具调用，然后立即输出 JSON：\n'
+            + json.dumps(evidence_context, ensure_ascii=False, indent=1)
         )
-        model_uuid = str(state.get('model_uuid') or '')
-        prep_id = str(state.get('prep_id') or '')
         plan_text, evidence_text = await asyncio.gather(
             self._call_agent(
                 'plan',
-                text=user_text,
+                text=plan_user,
                 prompt_extra=genre_block,
                 model_uuid=model_uuid,
                 conversation_id=f'prep:{prep_id}:plan:{uuid.uuid4().hex}',
             ),
             self._call_agent(
                 'evidence',
-                text=user_text,
+                text=evidence_user,
                 prompt_extra='',
                 model_uuid=model_uuid,
                 conversation_id=f'prep:{prep_id}:evidence:{uuid.uuid4().hex}',
@@ -856,8 +860,10 @@ class ProductWritingPrepService:
         plan = _parse_json_object(plan_text)
         evidence = _parse_json_object(evidence_text)
         if not isinstance(plan, dict):
+            logger.warning('方案官返回无法解析的 JSON，尾部：%s', plan_text[-600:])
             raise ProductWritingPrepError('方案官没有返回可解析的方案 JSON，请重试')
         if not isinstance(evidence, dict):
+            logger.warning('证据官返回无法解析的 JSON，尾部：%s', evidence_text[-600:])
             raise ProductWritingPrepError('证据官没有返回可解析的证据 JSON，请重试')
         plan.setdefault('sections', [])
         evidence.setdefault('items', [])
