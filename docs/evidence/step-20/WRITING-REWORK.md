@@ -2,7 +2,7 @@
 
 - 时间：2026-12-20 17:40–18:00 CST
 - 代码提交：`73e40f4`（恢复旧页、改名、模型选择、流式口径）、`4241f52`（设置/文档/管理模型链接改走 `_parent`）
-- 生产：`/api/about` = `1.0.0-rc.1` / `4241f52`；`kb-next` / `kb-next-gw` active；`appcenter-cli status trim.knowledgehub` = `running`
+- 生产：应用代码 `73e40f4` + `4241f52`，重启于 `4241f52`；之后只有文档/证据提交，`/api/about` 会随仓库 HEAD 变化；`kb-next` / `kb-next-gw` active；`appcenter-cli status trim.knowledgehub` = `running`
 - 状态：**已实施并上线；站在这里写“待用户验收”，不写成用户已确认。** 5b2f8c1 的浅色“智能体”页已撤回，当前页是恢复后的“智能写作”页。
 
 ## 1. 用户纠偏（17:40）
@@ -45,7 +45,7 @@
 | 浏览器拦截（dev，mock SSE，不发真实模型） | 选 m-extra → 两个字段都 `m-extra`；选回默认 → 两个字段都为空串；`console/pageerror = []` | `ui-model-test.json`、`desktop-*.png`、`mobile-*.png` |
 | 模型栏位置 | 桌面 input bottom 740.4 < modelBar top 796.4；手机 701 < 763；audit 的 `writing_model_below_input` 通过 | `ui-model-test.json`、`audit-full.log` |
 | FnOS 生产实测（全新登录） | 桌面图标 1 个；“智能写作”主壳/iframe；正文无“智能体”；下拉 = 默认 + `deepseek-v4-flash`；readiness `display:none`；点“管理模型”后顶层仍是飞牛桌面，产品主壳 iframe 变成 `?page=settings#agent_model`；设置页无“智能体”、有“智能写作”分组和“添加模型”；console 0 | `fnos-production-check.json`、`fnos-production-new-page.png`、`fnos-production-settings-model.png` |
-| 生产健康 | `/api/about` = `1.0.0-rc.1` / `4241f52`；两个服务 active；appcenter `running`；`/api/chat/models` 返回真实模型 `deepseek-v4-flash` 与默认 UUID | 现场命令记录、`fnos-production-check.json` |
+| 生产健康 | 重启时应用代码 `4241f52`（`/api/about` 反映仓库 HEAD，文档提交后会向前走）；两个服务 active；appcenter `running`；`/api/chat/models` 返回真实模型 `deepseek-v4-flash` 与默认 UUID | 现场命令记录、`fnos-production-check.json` |
 
 说明：UI audit / matrix 在 `73e40f4` 上执行（17:51–17:53），之后 `4241f52` 只改了链接 `target="_top"`→`_parent` 和对应测试断言；该链接行为在 FnOS 生产实测（17:56）中单独验证。final check/smoke 在最后代码上重跑。
 
