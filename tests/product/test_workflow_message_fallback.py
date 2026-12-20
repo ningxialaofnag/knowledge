@@ -8,7 +8,8 @@ def test_image_only_message_gets_text_label():
 
 
 def test_file_only_message_keeps_file_name():
-    assert _message_chain_fallback_text([{'type': 'File', 'name': '关于开展安全检查的通知.pdf'}]) == '[文件: 关于开展安全检查的通知.pdf]'
+    chain = [{'type': 'File', 'name': '关于开展安全检查的通知.pdf'}]
+    assert _message_chain_fallback_text(chain) == '[文件: 关于开展安全检查的通知.pdf]'
 
 
 def test_file_without_name_still_has_label():

@@ -394,3 +394,4 @@
 | S-386 | 微信 Word 附件只到元数据；Agent 附件工具报「该文件类型无法由模型读取」，doc_read 按文件名找不到。 | 新 OpenClaw 适配器不落可读收件箱；kb_core 缺 AGENT_IM_INBOX；artifact_reader 不支持 Office。 | 适配器在 KB_AGENT_IM_INBOX 下按旧桥口径落盘；config 恢复目录配置；artifact_reader 支持 docx/pptx/xlsx；用户此前失败的 Word 从 monitoring 恢复并实测读回 5581 字。 | 已修；待用户复验。 |
 | S-387 | 微信语音只带 SILK 音频，Agent 回复无法翻译。 | 原 Node 桥也只透传上游 voice_item.text；新链路无本地 ASR。 | 新增本地 ProductVoiceService（faster-whisper small int8，pilk+ffmpeg，简体提示词），工作流在建消息时先转写再路由；依赖与 systemd 环境已配置；真实 2.78s 语音转写约 3.1s。 | 已修；待用户复验。 |
 | S-388 | 用户称 Web UI 仍是旧对话框、设置页无智能体设置。 | 从 fnOS 桌面实测已是新壳（`?page=settings#agent_model` 有六个智能体节）；写作页按手册 12.1 暂时沿用旧版式。 | 先核对旧标签/缓存；若要求彻底重做写作页版式，作为 S-377 后的 UI 项，不在 G6 冒进。 | 观察；已记录。 |
+| S-389（G6 回归） | 渠道修复后的首次 `./scripts/check.sh` 退出码 1：ruff `E501 Line too long (137 > 120)` 落在 `test_workflow_message_fallback.py`。 | 新增断言写在一行里，超过 ruff 行宽上限。 | 拆成 `chain` 变量与断言两行；重跑 `./scripts/check.sh` EXIT=0，**748 passed + 54 passed**（证据 `docs/evidence/step-20/check-g6.log`）。 | 已修。 |
