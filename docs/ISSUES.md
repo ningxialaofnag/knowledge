@@ -386,3 +386,11 @@
 | S-385（文档） | 手册第 20 步写 `/api/product/version`，实际规范路由为 `/api/version`（ROUTE-MAP 第 39 行）；`/api/product/settings/status` 亦非实际路由（实际 `/api/settings/status`）。 | 手册字段沿用了旧称呼，与实际路由表不一致。 | 切换验证按 `/api/version`、`/api/settings/status` 等规范路由执行；记录此差异，不改业务路由以免制造双入口。 | 记录。 |
 
 **第 20 步切换证据**：`docs/evidence/step-20/SWITCH.md`、`backup-snapshots.txt`、`migration/`、`health-after.json`、`ask-after.json`。G6 仍未通过：真实微信扫码/收发、另一台电脑入口、正式回退演练、用户最终确认待做。
+
+### 第 20 步 G6 渠道缺陷修复（2026-12-20 16:11）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-386 | 微信 Word 附件只到元数据；Agent 附件工具报「该文件类型无法由模型读取」，doc_read 按文件名找不到。 | 新 OpenClaw 适配器不落可读收件箱；kb_core 缺 AGENT_IM_INBOX；artifact_reader 不支持 Office。 | 适配器在 KB_AGENT_IM_INBOX 下按旧桥口径落盘；config 恢复目录配置；artifact_reader 支持 docx/pptx/xlsx；用户此前失败的 Word 从 monitoring 恢复并实测读回 5581 字。 | 已修；待用户复验。 |
+| S-387 | 微信语音只带 SILK 音频，Agent 回复无法翻译。 | 原 Node 桥也只透传上游 voice_item.text；新链路无本地 ASR。 | 新增本地 ProductVoiceService（faster-whisper small int8，pilk+ffmpeg，简体提示词），工作流在建消息时先转写再路由；依赖与 systemd 环境已配置；真实 2.78s 语音转写约 3.1s。 | 已修；待用户复验。 |
+| S-388 | 用户称 Web UI 仍是旧对话框、设置页无智能体设置。 | 从 fnOS 桌面实测已是新壳（`?page=settings#agent_model` 有六个智能体节）；写作页按手册 12.1 暂时沿用旧版式。 | 先核对旧标签/缓存；若要求彻底重做写作页版式，作为 S-377 后的 UI 项，不在 G6 冒进。 | 观察；已记录。 |

@@ -1,6 +1,6 @@
 # 知识中枢 · kb-next 交接单
 
-更新时间：**2026-12-20 15:45**（产品版本 **1.0.0-rc.1** 候选；第 20 步生产核心/网关已切换，旧 worker 继续；待用户微信扫码与 G6 收尾）
+更新时间：**2026-12-20 16:12**（产品版本 **1.0.0-rc.1** 候选；第 20 步生产核心/网关已切换，旧 worker 继续；微信已登录，文件/语音修复已上线，待用户复验与 G6 收尾）
 
 ## 当前状态
 
@@ -11,7 +11,7 @@
 - **产品入口（手册 3.3）**：`main.py` 先装配 `KB_*`/`LANGBOT_DATA_ROOT`/`API__HOST/PORT`，再调用 `langbot.__main__.main()`；完整 boot 在 `BuildAppStage` 注册同一套用户壳。开发启动门禁只检查核心运行时依赖（可选渠道依赖不拖垮主站）。
 - **知识能力**：`KnowledgeService` 新增 `overview()`/`inventory()`/`kpages()`/`graph()`，用户壳检索/问答/文档/知识页/主题/图谱统计走同一线程池；不启 8766、不调用 MCP、无 HTTP 自调用。
 - **第 17 步设置六节（已复核 pass）**：系统设置新增“智能体”六节——模型、对话助手、渠道、流程与角色、插件与 Skill、权限与出站；模型/渠道复用第 13/15 步产品 API，对话助手新增固定 chat Agent 读写/测试，流程角色复用固定五步骨架，权限复用 policy；设置写操作加 local-service 审计。
-- **第 20 步生产切换（2026-12-20，用户已指示继续）**：`kb-next.service`（prod, 127.0.0.1:8765）与 `kb-next-gw.service`（同一飞牛 socket/entry）已 active；旧 `kb-app/kb-api/kb-gw` inactive 且 disabled；旧 Node 微信桥与孤儿 api_server 已清；旧 worker 15 条 cron 不动、`.conv_sync.heartbeat` 持续；产品数据迁移 247 会话/1577 消息/6 附件、7 资料；appcenter status=running。**待办**：用户微信扫码登录与真实文本/图片/文件收发、另一台电脑飞牛入口实测、G6 独立复核；正式回退演练已完成（`docs/evidence/step-20/ROLLBACK.md`，23 秒往返）。写作细节 S-377 第 20 步后做。
+- **第 20 步生产切换（2026-12-20，用户已指示继续）**：`kb-next.service`（prod, 127.0.0.1:8765）与 `kb-next-gw.service`（同一飞牛 socket/entry）已 active；旧 `kb-app/kb-api/kb-gw` inactive 且 disabled；旧 Node 微信桥与孤儿 api_server 已清；旧 worker 15 条 cron 不动、`.conv_sync.heartbeat` 持续；产品数据迁移 247 会话/1577 消息/6 附件、7 资料；appcenter status=running。**待办**：用户复验语音/图片/文件（文字已通过、图片已通过；文件正文与语音转写已于 16:11 修复上线），另一台电脑飞牛入口实测、G6 独立复核；正式回退演练已完成（`docs/evidence/step-20/ROLLBACK.md`，23 秒往返）。写作细节 S-377 第 20 步后做。
 - **第 18 步扩展中心（复核第 2 轮 pass）**：`builtin/extensions.json` 静态目录（5 个内置 + GoogleSearch GitHub Release / HelloPlugin GitHub 仓库示例）；支持本地 `.lbpkg`、GitHub/Gitee Release/仓库、Skill `.zip`；安装前拒绝缺许可/不兼容/`mcp`/`knowledge.*` 权限与 Page/Parser/KnowledgeEngine 组件；启停/卸载/挂接对话助手；关于页可读许可证与第三方清单。开发/生产默认启用 Plugin Runtime，Box 开发仍默认关闭。
 - **复核修复（已复验）**：独立复核 `needs_revision` 的 B1/B2/H1/H2 与 M1–M7、L1–L5 已修：写作页消费 `text`/`role_progress`；前缀只留服务端改写；写作分支读会话资料；移除聊天页技能选择/导入；`/api/config` 读也白名单；docx 无 mammoth 降级；上传上限 30MB；完整 boot 补 product/status/about/404/安全头/关 CORS；未知 `?page=` 显式暂缓页；设置补“采集与同步”说明。证据 `docs/evidence/step-16-rework/`，台账 S-322–S-337。
 - **设置知识节**：`product/knowledge_settings.py` 读写 `data/config/system.json` 里的知识侧白名单字段；拒绝 `ai.model`、模型密钥等智能体字段；模型/渠道/流程/扩展六节留到第 17/18 步。
@@ -96,7 +96,7 @@
 - 切换核心：新 `kb-next`/`kb-next-gw` active；旧 `kb-app/kb-api/kb-gw` inactive/disabled；`trim-app-ctl` 与 app `cmd/main` 改指新单元；cron 主站健康/重启/doctor 改指新脚本，旧 worker 15 条保持；旧 `kb_entry_health` 保留。
 - 验证：`/healthz` 200、`/api/version` 1.0.0-rc.1 prod、`/api/search` hybrid、`/api/ask` mode=llm、`/api/knowledge/overview` docs=5818/chunks=107716、gateway unix socket `/writing` 200、appcenter running、UI Playwright 无错误、`product_conversations=247`/`transcript=1577`。
 - 切换中处理：旧 kevin crontab 的 managed block 仍在 15:36 拉起旧 api/Node 桥，已清掉并杀进程；新 `/healthz` 是 `code:0` 口径，新 guard 已改判；旧 doctor 已替换为新 `scripts/doctor.py`（保留旧 worker 检查）。
-- 未完成：真实微信扫码/收发（待用户）、另一台电脑入口实测、G6 稳定观察与用户最终确认；**不写成 G6 通过**。正式回退演练已完成（15:42:51–15:43:23，23 秒往返，worker 心跳连续）。
+- 未完成：另一台电脑入口实测、G6 稳定观察与用户最终确认；**不写成 G6 通过**。真实微信已扫码登录（15:45），文字/图片通过；文件正文与语音转写已于 16:11 修复上线，待用户复验。正式回退演练已完成（15:42:51–15:43:23，23 秒往返，worker 心跳连续）。
 
 ## 下一步
 
