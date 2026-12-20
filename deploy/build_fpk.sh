@@ -51,6 +51,8 @@ if sed --version >/dev/null 2>&1; then SEDI=(sed -i); else SEDI=(sed -i ''); fi
 
 echo "[build] 版本 ${VERSION}  root=${ROOT}"
 [ -f "$FPK/manifest" ] || { echo "缺少 $FPK/manifest" >&2; exit 1; }
+bash "$ROOT/deploy/check_release_integrity.sh" "$ROOT" source \
+    || { echo "[build] 发版完整性检查未通过，停止构建" >&2; exit 1; }
 
 rm -rf "$BUILD"
 mkdir -p "$BUILD/stage/cmd" "$BUILD/payload"
@@ -71,6 +73,7 @@ chmod +x "$BUILD/stage/cmd/"*
 echo "[build] 复制程序文件"
 rsync -a --delete \
     --exclude='.git' --exclude='venv' --exclude='data' --exclude='logs' \
+    --exclude='.venv' --exclude='kb-next/docs' --exclude='kb-next/tests' \
     --exclude='sources' --exclude='inbox' --exclude='backups' --exclude='exports' \
     --exclude='shots' --exclude='attic' --exclude='run' --exclude='wiki' \
     --exclude='models' --exclude='dist' --exclude='__pycache__' --exclude='*.pyc' \
@@ -94,6 +97,8 @@ fi
 
 cp "$FPK/payload/run.sh" "$BUILD/payload/run.sh"
 chmod +x "$BUILD/payload/run.sh"
+bash "$ROOT/deploy/check_release_integrity.sh" "$BUILD/payload" fpk \
+    || { echo "[build] 打出的载荷缺旧站/新智能体/网关，停止出包" >&2; exit 1; }
 printf '%s\n' "$VERSION" > "$BUILD/payload/VERSION"
 printf 'built_at=%s\nnode=%s\nmodels=%s\n' \
     "$(date '+%Y-%m-%d %H:%M:%S')" "$WITH_NODE" "$WITH_MODELS" \

@@ -361,14 +361,14 @@ final class Model: ObservableObject {
                                     "磁盘至少留 1 GB"],
                            manual: cmd("venv")))
 
-        newRows.append(Row(id: "deps", title: "Python 依赖（13 个）", size: "235 MB",
+        newRows.append(Row(id: "deps", title: "Python 依赖（旧站 + 新智能体）", size: "约 1.4 GB",
                            ok: depsOK,
-                           detail: depsOK ? "13 个依赖都能正常导入"
+                           detail: depsOK ? "旧站与新智能体依赖都能正常导入"
                                           : (missing.isEmpty ? "未安装" : "缺：" + missing.joined(separator: ", ")),
                            step: "deps",
                            advice: ["换源：镜像不可达时安装器会自动换下一个",
                                     "关掉代理再试（代理会打断 pip 的 TLS）",
-                                    "磁盘至少留 1.5 GB（装完约 865 MB）"],
+                                    "磁盘至少留 2.5 GB（旧站 + 新智能体两套依赖）"],
                            manual: cmd("deps")))
 
         newRows.append(Row(id: "model", title: "BGE 向量模型", size: "91 MB",

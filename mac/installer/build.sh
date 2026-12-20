@@ -53,6 +53,8 @@ EXCLUDES=(
 )
 
 echo "▶ 版本 $VERSION  ·  $COPYRIGHT_LINE"
+bash "$REPO/deploy/check_release_integrity.sh" "$REPO" source \
+  || { echo "✗ 发版完整性检查未通过，停止打包" >&2; exit 1; }
 echo "▶ 清理"
 rm -rf "$BUILD"
 mkdir -p "$BUILD" "$OUT"
@@ -123,6 +125,8 @@ RS=()
 for e in "${EXCLUDES[@]}"; do RS+=(--exclude "$e"); done
 mkdir -p "$APP/Contents/Resources/payload"
 rsync -a "${RS[@]}" "$REPO/" "$APP/Contents/Resources/payload/"
+bash "$REPO/deploy/check_release_integrity.sh" "$APP/Contents/Resources/payload" mac \
+  || { echo "✗ 打出的载荷缺旧站/新智能体/网关，停止打包" >&2; exit 1; }
 
 # 清掉误入的缓存/临时文件
 find "$APP/Contents/Resources/payload" -name "__pycache__" -type d -prune -exec rm -rf {} + 2>/dev/null || true
