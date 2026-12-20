@@ -28,7 +28,8 @@
 - **系统设置接入智能写作六节**：旧站系统设置新增“智能写作”分组——模型、对话助手、渠道、流程与角色、插件与 Skill、权限与出站。旧“模型服务 / 技能库 / 手机与配对”可见入口移除；旧知识生成、图谱、自动任务、目录同步、文件上传、网络采集与对话记录等设置保留。
 - 六节内嵌新智能体 `/agent-settings?embed=1&only=agent#<节>`；新壳导航、顶栏、设置标签在嵌入态隐藏；旧站“保存全部”不再回写 `ai.model`，旧 worker 模型由新智能体模型设置的单向投影负责。
 - 写作页“管理模型”和 `/?page=settings#agent_model` 深链均落到同一“模型”分节。
-- 验证：kb-next check 747+57；旧站 settings_check 5 档全 ok；旧站 audit settings FAIL:0；六节 iframe 6/6 且 console 0 error；旧对话记录与 DSH 数据未动。
+- 验证（NAS 混合入口，含 kb-next）：kb-next check 747+57；旧站 settings_check 5 档全 ok；旧站 audit settings FAIL:0；六节 iframe 6/6 且 console 0 error；旧对话记录与 DSH 数据未动。
+- **独立安装版边界（2026-12-21 发布补记）**：按用户确认，先把当前 `rag-stack` 0.0.110 原样冻结为公开版本，完整新智能体（独立仓库 `kb-next`）留待下一版本。公共 fpk / DMG 只含本仓库，不含 `kb-next`；因此独立安装后六节“智能写作”设置没有 `/agent-settings` 后端、会返回 404。隔离实例复验：`tools/pycheck.py` → OK 616 个文件；`tools/ui/settings_check.py` → FAIL 5（五个宽度均报这组 404）。这是本快照的已知边界，不写成全部验收通过。
 
 ## [0.0.109] - 2026-12-19
 
