@@ -270,3 +270,22 @@ body:not(.graph-page) #v-settings .set-mnav-item.active {
   border-color: var(--p6-blue-line, #CDD9E4);
   color: var(--p6-blue-2, #2E5478);
 }
+
+/* 智能写作设置：旧站系统设置只做壳体，内容由新智能体设置页按分节内嵌 */
+.agent-settings-frame {
+  display: block;
+  width: 100%;
+  height: calc(100vh - 205px);
+  min-height: 620px;
+  border: 0;
+  border-radius: 12px;
+  background: #F3F0E9;
+}
+
+@media (max-width: 700px) {
+  .agent-settings-frame {
+    height: calc(100vh - 270px);
+    min-height: 480px;
+    border-radius: 10px;
+  }
+}

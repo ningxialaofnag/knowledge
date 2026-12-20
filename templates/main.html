@@ -1761,8 +1761,8 @@ body.agent-page #v-agent{height:100%}
       <button type="button" class="nav-item" data-page="eval" onclick="go('eval',this)" aria-label="评估优化" title="评估优化：质量 · 覆盖 · 体检"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sliders"></use></svg></span><span class="nav-label">评估优化</span></button>
       <button type="button" class="nav-item" data-page="settings" id="navSettings" onclick="settingsNav()" aria-label="系统设置" title="系统设置：文件从哪进 / 知识怎么生成 / 什么时候自己跑。点一下展开分项，再点一下收起"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cog"></use></svg></span><span class="nav-label">系统设置</span><span class="nav-caret" id="setCaret">▸</span></button>
       <!-- 2026-12-13 用户：「左边的子菜单顺序不合理，仔细按逻辑关系调整」。
-           按数据流排：概览 → 内容来源（目录/文件夹/采集/对话）→ 知识生产（模型/生成/图谱）
-           → 运行与接入（自动任务/技能/手机）→ 关于。组名不可点，只用来分堆。 -->
+           按数据流排：概览 → 内容来源（目录/文件夹/采集/对话）→ 知识生产（生成/图谱）
+           → 运行与接入（自动任务）→ 智能写作（新智能体六节）→ 关于。组名不可点，只用来分堆。 -->
       <div class="nav-sub" id="setSubNav">
         <div class="nav-sub-item" data-sec="general" onclick="setSec('general',1)">概览</div>
         <div class="nav-sub-grp">内容来源</div>
@@ -1771,13 +1771,17 @@ body.agent-page #v-agent{height:100%}
         <div class="nav-sub-item" data-sec="collect" onclick="setSec('collect',1)">网络采集</div>
         <div class="nav-sub-item" data-sec="convsync" onclick="setSec('convsync',1)">对话记录</div>
         <div class="nav-sub-grp">知识生产</div>
-        <div class="nav-sub-item" data-sec="model" onclick="setSec('model',1)">模型服务</div>
         <div class="nav-sub-item" data-sec="gen" onclick="setSec('gen',1)">生成设置</div>
         <div class="nav-sub-item" data-sec="graph" onclick="setSec('graph',1)">知识图谱</div>
         <div class="nav-sub-grp">运行与接入</div>
         <div class="nav-sub-item" data-sec="task" onclick="setSec('task',1)">自动任务</div>
-        <div class="nav-sub-item" data-sec="skills" onclick="setSec('skills',1)">技能库</div>
-        <div class="nav-sub-item" data-sec="mobile" onclick="setSec('mobile',1)">手机与配对</div>
+        <div class="nav-sub-grp">智能写作</div>
+        <div class="nav-sub-item" data-sec="agent_model" onclick="setSec('agent_model',1)">模型</div>
+        <div class="nav-sub-item" data-sec="agent_chat" onclick="setSec('agent_chat',1)">对话助手</div>
+        <div class="nav-sub-item" data-sec="agent_channels" onclick="setSec('agent_channels',1)">渠道</div>
+        <div class="nav-sub-item" data-sec="agent_flow" onclick="setSec('agent_flow',1)">流程与角色</div>
+        <div class="nav-sub-item" data-sec="agent_ext" onclick="setSec('agent_ext',1)">插件与 Skill</div>
+        <div class="nav-sub-item" data-sec="agent_policy" onclick="setSec('agent_policy',1)">权限与出站</div>
         <div class="nav-sub-item" data-sec="about" onclick="setSec('about',1)">关于与版权</div>
       </div>
       <!-- 「运行环境」只对 macOS 版有意义：发行包里只有代码，Python/依赖/模型得现下现装。
@@ -2362,34 +2366,6 @@ body.agent-page #v-agent{height:100%}
           </div>
         </div>
 
-        <!-- 模型服务：接哪个大模型、填 Key、点一下测通不通 -->
-        <div class="set-panel" data-sec="model">
-          <div class="sp-head">
-            <div><h2>模型服务</h2><p>接哪个大模型 · 填 Key · 点一下测通不通</p></div>
-          </div>
-          <div class="card">
-            <div class="card-hd">
-              <h3><span class="bar"></span>服务商 <span class="sub" id="providerCount">-</span></h3>
-              <div class="pill-row">
-                <span id="modelBadge" class="model-status wait">检测中</span>
-                <button class="btn sm primary" onclick="openProviderEditor()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"></use></svg>添加服务商</button>
-              </div>
-            </div>
-            <div id="modelProviders" class="ms-list">
-              <div class="loading"><span class="spinner"></span>读取模型服务...</div>
-            </div>
-            <div class="ms-active">
-              <div class="set-label">当前模型 <span class="fx-badge" data-fx="ai.model"></span><small>知识页、文档编译、写作都用它</small></div>
-              <div class="set-control" style="gap:10px;flex-wrap:wrap;justify-content:flex-end">
-                <select id="cfgModel" onchange="saveCfg('ai.model',this.value)"></select>
-                <button class="btn sm" onclick="checkModel(true)">测试</button>
-              </div>
-            </div>
-            <div class="ms-lat" id="modelLatency">尚未测试</div>
-            <div class="mono" id="modelBase" style="font-size:9.5px;color:var(--dim2);margin-top:5px;word-break:break-all">-</div>
-          </div>
-        </div>
-
         <!-- 生成设置：模型写出来的东西长什么样。常用三项放外面，批处理收进「高级」 -->
         <div class="set-panel" data-sec="gen">
           <div class="sp-head">
@@ -2562,32 +2538,6 @@ body.agent-page #v-agent{height:100%}
           </div>
         </div>
 
-        <!-- 手机与配对：微信扫码 / 飞书 / 企微 -->
-        <div class="set-panel" data-sec="mobile">
-          <div class="sp-head">
-            <div><h2>手机与配对</h2><p>手机怎么用 · 微信扫码 / 飞书 / 企业微信</p></div>
-            <div class="sp-act"><button class="btn sm" onclick="mbLoad(true)"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>刷新</button></div>
-          </div>
-          <div class="card">
-            <div class="card-hd">
-              <h3><span class="bar"></span>渠道</h3>
-              <div class="pill-row"><span class="sub" id="mbHint">点「扫一扫配对」，手机扫一下就连上</span></div>
-            </div>
-            <div id="mbChannels" class="mb-grid"><div class="loading"><span class="spinner"></span>读取渠道状态...</div></div>
-            <div class="mb-lan" style="margin-top:12px">
-              <div style="min-width:0">
-                <div class="set-label" style="margin:0">手机访问 <small>同一个 WiFi 下，手机浏览器打开这个地址，就是手机版知识中枢</small></div>
-                <div class="u" id="mbLanUrl">-</div>
-                <div class="u" id="mbLanHint" style="display:none;color:var(--yellow);font-size:10.5px;line-height:1.5;margin-top:4px"></div>
-              </div>
-              <div style="margin-left:auto;display:flex;gap:9px;align-items:center">
-                <img id="mbLanQr" alt="手机访问二维码" style="width:92px;height:92px;border-radius:8px;background:#fff;padding:4px;display:none">
-                <button class="btn sm" onclick="mbToggleLanQr()">显示二维码</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <!-- 对话记录：豆包 / 巴比 / DSH 的聊天怎么进来 -->
         <div class="set-panel" data-sec="convsync">
           <div class="sp-head">
@@ -2604,26 +2554,42 @@ body.agent-page #v-agent{height:100%}
           </div>
         </div>
 
-        <!-- 技能库：干活前先读的「打法」 -->
-        <div class="set-panel" data-sec="skills" id="skills">
+        <!-- 智能写作设置：旧站只做入口，内容由新智能体设置页内嵌 -->
+        <div class="set-panel" data-sec="agent_model">
           <div class="sp-head">
-            <div><h2>技能库</h2><p>干活前先读的「打法」· 开一个多一门手艺</p></div>
-            <div class="sp-act">
-              <button class="btn sm primary" onclick="skEdit('')"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"></use></svg>新建技能</button>
-              <button class="btn sm" onclick="skImportPick()">导入技能包</button>
-              <button class="btn sm" onclick="skImportUrl()">从链接导入</button>
-              <button class="btn sm" onclick="skFromDoc()">书 → 技能</button>
-              <button class="btn sm" onclick="skLoad(true)"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>刷新</button>
-            </div>
+            <div><h2>模型</h2><p>智能写作使用的模型 · Provider · 默认模型 · 旧 worker 投影</p></div>
           </div>
-          <div class="card">
-            <div class="card-hd"><h3><span class="bar"></span>已装的技能</h3><span class="sub" id="skSummary">-</span></div>
-            <div id="skillGrid" class="sk-grid"><div class="loading"><span class="spinner"></span>读取技能库...</div></div>
-            <div class="sk-note">
-              一个技能 = 一份 md（骨架 / 写法 / 禁令 / 自检清单）。命中触发词就自动加载，不用记命令；
-              也能是一个包（<code>SKILL.md</code> + 章节），从书里提炼时用。自建的存 <code>data/agent/skills/</code>，关掉只是不加载。
-            </div>
+          <iframe class="agent-settings-frame" data-sec="agent_model" title="智能写作设置 · 模型" src="about:blank"></iframe>
+        </div>
+        <div class="set-panel" data-sec="agent_chat">
+          <div class="sp-head">
+            <div><h2>对话助手</h2><p>系统提示词 · 工具 · 上下文压缩</p></div>
           </div>
+          <iframe class="agent-settings-frame" data-sec="agent_chat" title="智能写作设置 · 对话助手" src="about:blank"></iframe>
+        </div>
+        <div class="set-panel" data-sec="agent_channels">
+          <div class="sp-head">
+            <div><h2>渠道</h2><p>微信登录状态 · 入站白名单</p></div>
+          </div>
+          <iframe class="agent-settings-frame" data-sec="agent_channels" title="智能写作设置 · 渠道" src="about:blank"></iframe>
+        </div>
+        <div class="set-panel" data-sec="agent_flow">
+          <div class="sp-head">
+            <div><h2>流程与角色</h2><p>固定五步骨架 · 角色提示词/模型/工具</p></div>
+          </div>
+          <iframe class="agent-settings-frame" data-sec="agent_flow" title="智能写作设置 · 流程与角色" src="about:blank"></iframe>
+        </div>
+        <div class="set-panel" data-sec="agent_ext">
+          <div class="sp-head">
+            <div><h2>插件与 Skill</h2><p>扩展安装/启停 · Skill 管理 · 挂接对话助手</p></div>
+          </div>
+          <iframe class="agent-settings-frame" data-sec="agent_ext" title="智能写作设置 · 插件与 Skill" src="about:blank"></iframe>
+        </div>
+        <div class="set-panel" data-sec="agent_policy">
+          <div class="sp-head">
+            <div><h2>权限与出站</h2><p>产品显示名 · 群聊 · 入站/出站白名单</p></div>
+          </div>
+          <iframe class="agent-settings-frame" data-sec="agent_policy" title="智能写作设置 · 权限与出站" src="about:blank"></iframe>
         </div>
 
         <!-- 关于与版权（最后一项） -->
@@ -2883,18 +2849,23 @@ let CURRENT_PAGE='agent';
    真正有哪些节写在 #setSubNav（HTML）里，这里只管三件事：
    显示哪一节（.set-panel.on）、高亮哪一项、分项展开/收起（记住上一次的选择）。
    ===================================================================== */
-/* 顺序 = 数据怎么流进来 → 怎么变成知识 → 什么时候自己跑 → 关于。
+/* 顺序 = 数据怎么流进来 → 怎么变成知识 → 什么时候自己跑 → 智能写作 → 关于。
    2026-12-13 用户：「左边的子菜单顺序不合理，仔细按逻辑关系调整」。 */
 const SET_SECS=[['general','概览'],
   ['dirsync','目录同步'],['files','文件上传'],['collect','网络采集'],['convsync','对话记录'],
-  ['model','模型服务'],['gen','生成设置'],['graph','知识图谱'],
-  ['task','自动任务'],['skills','技能库'],['mobile','手机与配对'],['about','关于与版权']];
+  ['gen','生成设置'],['graph','知识图谱'],
+  ['task','自动任务'],
+  ['agent_model','模型'],['agent_chat','对话助手'],['agent_channels','渠道'],
+  ['agent_flow','流程与角色'],['agent_ext','插件与 Skill'],['agent_policy','权限与出站'],
+  ['about','关于与版权']];
 /* 页内分节导航分组：与左侧菜单同一条数据流（总览 → 内容来源 → 知识生产 → 运行与接入）。
    分节清单仍以 SET_SECS 为准，未来加节时未归组的分节会落到「其他」，不会丢。 */
 const SET_GROUPS=[['总览',['general']],
   ['内容来源',['dirsync','files','collect','convsync']],
-  ['知识生产',['model','gen','graph']],
-  ['运行与接入',['task','skills','mobile','about']]];
+  ['知识生产',['gen','graph']],
+  ['运行与接入',['task']],
+  ['智能写作',['agent_model','agent_chat','agent_channels','agent_flow','agent_ext','agent_policy']],
+  ['关于',['about']]];
 let SET_SEC='general', SET_SUB_OPEN=false;
 try{window.SET_SECS=SET_SECS;}catch(e){}   /* 巡检工具要从外面读分项清单 */
 try{window.SET_GROUPS=SET_GROUPS;}catch(e){}
@@ -2962,6 +2933,13 @@ function syncSetToc(){
   if(act&&act.scrollIntoView&&CURRENT_PAGE==='settings')act.scrollIntoView({block:'nearest'});
 }
 /* 切到某一节：k = data-sec。expand=1 时顺手展开分项（点子项时用） */
+function loadAgentSettingsFrame(sec){
+  if(['agent_model','agent_chat','agent_channels','agent_flow','agent_ext','agent_policy'].indexOf(sec)<0)return;
+  const f=document.querySelector('.agent-settings-frame[data-sec="'+sec+'"]');
+  if(!f||f.dataset.loaded)return;
+  f.dataset.loaded='1';
+  f.src=(window.KB_ROOT||'/')+'agent-settings?embed=1&only=agent#'+sec;
+}
 function setSec(k,expand){
   if(expand)setSubOpen(true);
   if(!SET_SECS.some(x=>x[0]===k))k='general';
@@ -2970,9 +2948,9 @@ function setSec(k,expand){
   if(CURRENT_PAGE!=='settings'){go('settings',document.querySelector('.nav-item[data-page=settings]'));return;}
   document.querySelectorAll('#v-settings .set-panel').forEach(function(p){p.classList.toggle('on',p.dataset.sec===k);});
   document.querySelectorAll('#setSubNav .nav-sub-item').forEach(function(x){x.classList.toggle('active',x.dataset.sec===k);});
-  /* 采集设置 / 目录同步各有自己的一份保存，顶部全局「保存全部」在这两节只会误导 —— 收起它 */
+  /* 采集设置 / 目录同步 / 智能写作各有自己的一份保存，顶部全局「保存全部」在这些节只会误导 —— 收起它 */
   const vs=$('v-settings');
-  if(vs)vs.classList.toggle('no-toolbar',k==='collect'||k==='dirsync');
+  if(vs)vs.classList.toggle('no-toolbar',k==='collect'||k==='dirsync'||k.indexOf('agent_')===0);
   const act=document.querySelector('#setSubNav .nav-sub-item.active');
   if(act&&act.scrollIntoView)act.scrollIntoView({block:'nearest'});
   renderSetMobileNav();
@@ -2986,6 +2964,8 @@ function setSec(k,expand){
   if(k==='collect'){ if(!EXT_EDIT)extLoad(true); else if(!EXT_BOUND)extBindOnce(); }
   /* 目录同步同理：点开才读，没挂过也不占带宽 */
   if(k==='dirsync')dsLoad();
+  /* 智能写作设置：旧站只做入口，内容由新智能体设置页按分节内嵌加载 */
+  loadAgentSettingsFrame(k);
 }
 
 const $=id=>document.getElementById(id);
@@ -7926,20 +7906,9 @@ async function loadSettings(force){
     const [cfg,st]=await Promise.all([api('/api/config'),api('/api/settings/status')]);
     APP_CFG=cfg;SETTINGS_STATUS=st;
     applyConfig(cfg);renderSettingsStatus(st);
-    try{
-      MODEL_SERVICES=await api('/api/models');
-      renderProviders(MODEL_SERVICES);
-      populateModelSelect(cfg.ai?.model||'deepseek-v4-flash',MODEL_SERVICES);
-      renderActiveModelBadge(MODEL_SERVICES);
-    }catch(e){
-      $('modelProviders').innerHTML=`<div class="empty" style="padding:20px;color:var(--red)">模型服务读取失败：${esc(e.message)}</div>`;
-    }
     setLastSaved(cfg._saved_at||st.config_saved_at);
-    checkModel(false);
     loadTaskStatus();
-    mbLoad();                     /* 07 移动端配置：渠道状态 + 手机访问地址 */
     csLoad();                     /* 09 对话记录同步：四来源目录/状态 */
-    skLoad();                     /* 10 技能库：开关 + 预览 + 新建 */
     if(TASK_POLL)clearInterval(TASK_POLL);
     TASK_POLL=setInterval(()=>{if(CURRENT_PAGE==='settings')loadTaskStatus();},6000);
   }catch(e){toast('设置加载失败：'+e.message,'err');}
@@ -8514,7 +8483,7 @@ async function saveAllSettings(){
   const val=(id)=>{const e=$(id);return e?e.value:'';};
   const on=(id)=>{const e=$(id);return !!(e&&e.classList.contains('on'));};
   const patch={
-    ai:{model:val('cfgModel'),temperature:parseFloat(val('cfgTemp'))||0,max_tokens:num('cfgTokens'),points_per_page:num('cfgPoints')},
+    ai:{temperature:parseFloat(val('cfgTemp'))||0,max_tokens:num('cfgTokens'),points_per_page:num('cfgPoints')},
     schedule:{night_start:val('cfgNightStart'),night_end:val('cfgNightEnd'),doc_batch:num('cfgDocBatch'),kpage_batch:num('cfgKpageBatch'),enable_night:on('swNight'),enable_kpage:on('swKpage')},
     graph:{auto_link:on('swAutoLink'),link_threshold:parseFloat(val('cfgThreshold'))||0,max_nodes_display:num('cfgMaxNodes'),refresh_interval:num('cfgRefresh')},
     conversation:{auto_sync:on('swConvSync'),sync_interval_min:num('cfgSyncMin'),extract_decisions:on('swExtractD'),extract_ideas:on('swExtractI')},
