@@ -64,7 +64,7 @@ PRODUCT_SETTING_KEYS: dict[str, dict[str, Any]] = {
     'prep_max_rounds': {
         'type': 'integer',
         'description': '写前需求访谈最多问答轮数',
-        'default': 5,
+        'default': 3,
         'minimum': 2,
         'maximum': 8,
         'section': 'workflow',

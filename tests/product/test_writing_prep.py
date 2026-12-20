@@ -249,3 +249,65 @@ def test_plan_and_evidence_run_concurrently(monkeypatch):
     events = asyncio.run(_collect(service, conv, '确认'))
     assert events[-1]['prep']['status'] == 'awaiting_confirm'
     assert sorted(seen) == ['evidence', 'plan']
+
+
+def test_interview_state_repair_keeps_context_and_does_not_use_generic_state(monkeypatch):
+    service, webchat = _service()
+    conv = _conversation(webchat)
+    calls: list[tuple[str, str]] = []
+    conv['meta'] = {
+        'writing_prep': {
+            'prep_id': 'prep-repair',
+            'status': 'interviewing',
+            'created_at': '',
+            'original_text': '写一份关于冬季培训的通知',
+            'attachments': [],
+            'model_uuid': '',
+            'skill': '',
+            'profile_id': 'default',
+            'profile': {'id': 'default', 'name': '默认', 'sections': []},
+            'answer_rounds': 1,
+            'min_rounds': 2,
+            'max_rounds': 3,
+            'brief': {'task': '写一份关于冬季培训的通知', 'audience': '各生产单位'},
+            'frontier': [],
+            'dialogue': [],
+            'timings': {},
+            'plan_text': '',
+        }
+    }
+
+    async def fake_agent(role, *, text, prompt_extra, model_uuid, conversation_id):
+        calls.append((role, prompt_extra))
+        if role == 'interview':
+            n = sum(1 for item in calls if item[0] == 'interview')
+            if n == 1:
+                return '需求已问清，最终需求单已发送给用户；状态块已附上。'
+            assert '【格式修复】' in prompt_extra
+            assert '写一份关于冬季培训的通知' in text
+            return '需求已问清。\n【访谈状态】\n' + json.dumps(
+                {
+                    'ready': True,
+                    'frontier': [],
+                    'brief': {
+                        'task': '写一份关于冬季培训的通知',
+                        'audience': '各生产单位',
+                        'open_questions': [],
+                    },
+                },
+                ensure_ascii=False,
+            )
+        if role == 'plan':
+            return '{"sections":[{"title":"通知缘由","goal":"说明目的"}]}'
+        if role == 'evidence':
+            return '{"items":[],"gaps":[{"need":"培训时间"}]}'
+        raise AssertionError(role)
+
+    monkeypatch.setattr(service, '_call_agent', fake_agent)
+    events = asyncio.run(_collect(service, conv, '是，按推荐'))
+    assert events[-1]['prep']['status'] == 'awaiting_confirm'
+    state = conv['meta']['writing_prep']
+    assert state['brief']['task'] == '写一份关于冬季培训的通知'
+    assert state['brief']['audience'] == '各生产单位'
+    assert '已发送给用户' not in state['plan_text']
+    assert any(role == 'interview' for role, _ in calls) and len([1 for role, _ in calls if role == 'interview']) == 2
