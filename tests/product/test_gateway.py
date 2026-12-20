@@ -133,7 +133,7 @@ async def test_gateway_forwards_prefix_to_dev_core(tmp_path: Path) -> None:
 
         status, body = await _unix_get(socket_path, "/app/trim.knowledgehub/api/version")
         assert status == 200
-        assert b"0.1.0-dev.1" in body
+        assert b"1.0.0-rc.1" in body
 
         status, _body = await _unix_get(socket_path, "/admin")
         assert status == 404

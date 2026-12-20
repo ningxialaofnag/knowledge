@@ -1,6 +1,6 @@
 # 知识中枢 · kb-next 交接单
 
-更新时间：**2026-12-20 14:20**（产品版本 0.1.0-dev.1；第 18 步复核第 2 轮 **pass**，1 条 low 已收尾；下一步第 19 步全量回归）
+更新时间：**2026-12-20 15:00**（产品版本 **1.0.0-rc.1** 候选；第 18 步复核第 2 轮 pass；第 19 步自动化回归/备份恢复完成，G5 待用户验收与独立复核）
 
 ## 当前状态
 
@@ -11,7 +11,7 @@
 - **产品入口（手册 3.3）**：`main.py` 先装配 `KB_*`/`LANGBOT_DATA_ROOT`/`API__HOST/PORT`，再调用 `langbot.__main__.main()`；完整 boot 在 `BuildAppStage` 注册同一套用户壳。开发启动门禁只检查核心运行时依赖（可选渠道依赖不拖垮主站）。
 - **知识能力**：`KnowledgeService` 新增 `overview()`/`inventory()`/`kpages()`/`graph()`，用户壳检索/问答/文档/知识页/主题/图谱统计走同一线程池；不启 8766、不调用 MCP、无 HTTP 自调用。
 - **第 17 步设置六节（已复核 pass）**：系统设置新增“智能体”六节——模型、对话助手、渠道、流程与角色、插件与 Skill、权限与出站；模型/渠道复用第 13/15 步产品 API，对话助手新增固定 chat Agent 读写/测试，流程角色复用固定五步骨架，权限复用 policy；设置写操作加 local-service 审计。
-- **第 18 步扩展中心（施工完成，待独立复核）**：`builtin/extensions.json` 静态目录（5 个内置 + GoogleSearch GitHub Release / HelloPlugin GitHub 仓库示例）；支持本地 `.lbpkg`、GitHub/Gitee Release/仓库、Skill `.zip`；安装前拒绝缺许可/不兼容/`mcp`/`knowledge.*` 权限与 Page/Parser/KnowledgeEngine 组件；启停/卸载/挂接对话助手；关于页可读许可证与第三方清单。开发/生产默认启用 Plugin Runtime，Box 开发仍默认关闭。
+- **第 18 步扩展中心（复核第 2 轮 pass）**：`builtin/extensions.json` 静态目录（5 个内置 + GoogleSearch GitHub Release / HelloPlugin GitHub 仓库示例）；支持本地 `.lbpkg`、GitHub/Gitee Release/仓库、Skill `.zip`；安装前拒绝缺许可/不兼容/`mcp`/`knowledge.*` 权限与 Page/Parser/KnowledgeEngine 组件；启停/卸载/挂接对话助手；关于页可读许可证与第三方清单。开发/生产默认启用 Plugin Runtime，Box 开发仍默认关闭。
 - **复核修复（已复验）**：独立复核 `needs_revision` 的 B1/B2/H1/H2 与 M1–M7、L1–L5 已修：写作页消费 `text`/`role_progress`；前缀只留服务端改写；写作分支读会话资料；移除聊天页技能选择/导入；`/api/config` 读也白名单；docx 无 mammoth 降级；上传上限 30MB；完整 boot 补 product/status/about/404/安全头/关 CORS；未知 `?page=` 显式暂缓页；设置补“采集与同步”说明。证据 `docs/evidence/step-16-rework/`，台账 S-322–S-337。
 - **设置知识节**：`product/knowledge_settings.py` 读写 `data/config/system.json` 里的知识侧白名单字段；拒绝 `ai.model`、模型密钥等智能体字段；模型/渠道/流程/扩展六节留到第 17/18 步。
 - **路由地图**：`docs/ROUTE-MAP.md` 覆盖旧站 197 个路径+方法行，逐条写明保留/替换/删除/迁入设置/暂缓；`docs/legacy-routes.json` 是机器清单，`scripts/map_routes.py` 可重建。**71 条暂缓**（文件管理第三步、目录同步、外部采集、旧对话同步、运行环境、旧知识管理页等），不是隐藏 404。
@@ -37,7 +37,7 @@
 - 独立复核 **pass**（`docs/evidence/step-17b/review.md`：blocker 0 / high 0 / medium 2 / low 5）；7 项收尾已修（M1 补 8 项单测进 check.sh、M2 扩展 schema 改只读、L1–L5），台账 S-344–S-350。收尾复验：smoke 28/28、check **723+54** EXIT=0、UI 各 100 项 FAIL:0、`/runs` 200、未知字段 PUT 400、hashchange 通过。
 - 第 18 步扩展中心已在下节交付；真实微信扫码与生产切换仍归第 20 步。
 
-## 第 18 步验证（扩展中心，施工完成，待独立复核）
+## 第 18 步验证（扩展中心，复核第 2 轮 pass）
 
 - `tools/smoke_step18.py`：真实 boot + Plugin Runtime + Quart test client，**53/53 checks pass**（`docs/evidence/step-18/smoke.json`）：默认目录 7 项、本地 `.lbpkg` 安装/停用/启用/挂接/取消/重挂/停用后卸载清理对话助手工具、GitHub tag Release / 直接 Release / Gitee Release fixture 安装、4 类坏包被拒、启动失败回滚、31MB 上传 400、Skill zip 安装/缺许可拒绝/内置不可卸载/卸载、许可清单与路径拒绝、无市场/旧后台路由。
 - `tools/smoke_settings.py`：第 17 步设置冒烟 **28/28** 仍通过。
@@ -47,7 +47,16 @@
 - 生产保护：`GET http://127.0.0.1:8765/api/about` 200；`rag-stack` 未改业务代码/数据/服务；未打 fpk、未推镜像。
 - 第 1 轮独立复核 needs_revision（0 blocker/1 high/3 medium/5 low，`docs/evidence/step-18/review.md`）；H1/M1–M3/L1–L5 已修（S-360–S-368）。
 - 第 2 轮独立复核 **pass**（0 blocker/0 high/0 medium/1 low，`docs/evidence/step-18/review-2.md`）；新增 low 为构建临时目录残留（S-369，已修）；独立复跑 smoke 53/53、settings 28/28、check 733+54、UI 各 100 项 FAIL:0；真实外网安装默认 `google-search`、`hello-plugin` 成功。
-- 缺陷台账 S-351–S-369（local 部署模式、兼容版本、启停入口、插件工具挂接、启用等待、Skill zip 导入、卸载清理、第 17 步契约更新、stdio 非 JSON 观察项、两轮复核修复）。
+- 缺陷台账 S-351–S-376（local 部署模式、兼容版本、启停入口、插件工具挂接、启用等待、Skill zip 导入、卸载清理、第 17 步契约更新、stdio 非 JSON 观察项、第 18 步两轮复核、第 19 步回归修复）。
+
+## 第 19 步验证（自动化回归与 1.0.0-rc.1 候选，G5 待办）
+
+- 自动化回归全部通过：`smoke_step4`（检索 3.62s，基线 3.32s）、`step10` 10 项、`step11` 13 项、`step12` 38 项、`step12_data_root` 10 项、`step13` 37 项、`step14` 42 项、`step16` 44 项、`step18` 53 项、`settings` 28 项、`skills` 23 项、`channel` 31 项、`webchat`、`native_core`、`native_agent` 26 项 CHECK全true、`writing` pass/fail、`writing_route`；`./scripts/check.sh` EXIT=0（733+54）。证据 `docs/evidence/step-19/`。
+- 写作真实模型：pass 42.57s（基线 45.59s）、fail 91.77s（基线 95.91s）；首次 pass 终审 JSON parse_error 后 fail-closed，已加固 `_parse_json_object` 并重跑 pass；fail 冒烟仍如实未通过。
+- 备份/恢复：新增 `scripts/backup.sh`、`scripts/restore.sh`；真实数据根 71 文件/11.34MB 演练，归档 sha256、清单逐文件、SQLite integrity 全通过；副本恢复 `diff -r` 0 行（`docs/evidence/step-19/backup-restore/`）。
+- 产品版本候选：`1.0.0-rc.1`（pyproject/version.py/`__init__`/测试同步；正式 1.0.0 待 G5 用户确认）。发布内容清单、回退点、Open Issues 见 `docs/REGRESSION-1.0.0-rc.1.md`；用户验收记录模板 `docs/evidence/step-19/USER-ACCEPTANCE.md`（待填）。
+- 旧系统保护：旧 `kb-app/kb-api/kb-gw` 仍 active，旧 cron 完整，旧 `/api/about` 200；新 `kb-next-gw` inactive；未打 fpk、未切换生产。
+- **未完成**：用户真实 3–5 稿验收、终审失败稿验收、渠道窗口实测、G5 独立复核。G5 通过前不写成通过；第 20 步切换需用户另行明确确认。
 
 ## 本步交付
 
@@ -72,6 +81,7 @@
 - **其他暂缓**：目录同步、外部采集、旧对话记录同步、运行环境页、完整评估器与图谱节点详情未迁入；本步只做用户壳核心与基础评估口径，不冒充完整知识管理后台。
 - **飞牛入口**：本步验证了网关代码与前缀改写；实际从另一台电脑经飞牛桌面访问、关直连 8765、systemd/网关生产单元按计划在用户确认后的第 20 步执行。
 - **第 17 步**：智能体六节（模型/对话助手/渠道/流程与角色/插件与 Skill/权限与出站）已接入并通过独立复核；旧模型/技能写/手机配对入口已移除。
+- **第 19 步候选边界**：版本候选 `1.0.0-rc.1` 尚未经 G5 用户验收；真实微信扫码/收发与生产切换仍归第 20 步；备份/恢复演练使用了 dev 数据根，生产切换前还需按第 20 步清单做正式备份/回退演练。
 - **真实微信扫码与收发**：仍在第 20 步切换窗口。
 - **检索模型路径**：本步不会复制/生成向量模型；真实检索需要 `KB_ONNX_MODEL` / `KB_MODEL_PATH` 指向只读模型文件（当前在旧仓库 `rag-stack/models/` 下）。未设置时 `/api/search` 会诚实返回 503（UI 巡检会报 console error），设置后 200；生产切换时在部署配置里补齐。
 - **独立复核**：第 16 步第 2 轮 **pass**（0 blocker/0 high/0 medium/4 low，见 `docs/evidence/step-16/review-2.md`）。第 17A/17B **pass**（0 blocker/0 high/2 medium/5 low，见 `docs/evidence/step-17b/review.md`）；2 medium/5 low 已收尾，见 S-344–S-350。第 18 步复核第 2 轮 **pass**（0 blocker/0 high/0 medium/1 low，S-369 已修）。
@@ -80,4 +90,4 @@
 
 ## 下一步
 
-进入 **第 19 步：全量回归与真实用户验收**（自动化矩阵、备份/恢复演练、1.0.0-rc.N 候选清单、真实 3–5 稿验收与渠道实测；G5 需用户验收；不打 fpk）。第 18 步证据在 `docs/evidence/step-18/`，复核第 2 轮 pass。
+请用户按 `docs/evidence/step-19/USER-ACCEPTANCE.md` 做 **第 19 步真实验收**：3–5 稿写作、至少一份终审失败稿、渠道窗口实测与版本/切换决定；随后做 G5 独立复核。第 19 步自动化证据在 `docs/evidence/step-19/`，候选报告 `docs/REGRESSION-1.0.0-rc.1.md`；第 20 步生产切换需用户另行明确确认。

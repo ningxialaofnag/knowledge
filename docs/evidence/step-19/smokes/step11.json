@@ -1,0 +1,30 @@
+{
+  "time": "2026-12-20 14:26:30",
+  "pass": true,
+  "boot_elapsed_s": 9.34,
+  "route_status": {
+    "/mcp": 404,
+    "/mcp/": 404,
+    "/api/v1/mcp/servers": 404,
+    "/api/v1/mcp/servers/test": 404
+  },
+  "mcp_route_rules": [],
+  "mcp_operations": [],
+  "host_tool_count": 26,
+  "kb_search_preview": "检索「网络安全等级保护」，命中 3 条：\n\n[1] 来源：2022山西新能源等保测评项目审批及备案申请表.docx\n    相关度：58%\n    内容：全状况，识别重要信息系统的安全保护能力与国家等级保护要求之间的安全等级差距，为信息系统的建设、整改、检查与监督工作提供依据。\n技术标准：《网络安全等级保护基本要求》、",
+  "checks": {
+    "retired_routes_404": true,
+    "no_mcp_route_rules": true,
+    "mcp_service_not_constructed": true,
+    "mcp_loader_not_constructed": true,
+    "mcp_mount_not_built": true,
+    "instance_config_no_mcp": true,
+    "no_mcp_operations": true,
+    "no_mcp_capability": true,
+    "legacy_llms_txt_retired": true,
+    "localagent_no_mcp_fields": true,
+    "no_mcp_resource_selector": true,
+    "host_tools_26": true,
+    "kb_search_works": true
+  }
+}

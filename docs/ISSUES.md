@@ -345,3 +345,17 @@
 | S-369（复核2 low） | 仓库来源构建临时目录 `/tmp/kb-ext-build-*` 每次安装/重建后残留。 | `_build_plugin_from_tree` 用 `mkdtemp` 后未清理父目录。 | 用 try/finally 删除 `build_dir`；验证单测前后 `/tmp/kb-ext-build-*` 数量不变。 | 已修。 |
 
 **第 18 步复核第 2 轮：** `docs/evidence/step-18/review-2.md` 结论 **pass**（0 blocker / 0 high / 0 medium / 1 low）；H1/M1–M3/L1–L5 逐项闭合。独立复跑：smoke_step18 53/53、smoke_settings 28/28、check.sh 733+54 EXIT=0、UI audit/matrix 各 100 项 FAIL:0；并实际从 GitHub 外网下载默认 `google-search` 与 `hello-plugin` 安装成功（sha 与目录一致）。S-369 已修并待提交。
+
+## 第 19 步（全量回归与候选）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-370（回归） | `smoke_step10` 把 `/api/knowledge/overview`、`/api/knowledge/stats` 判为知识路由残留。 | 断言写于第 10 步，第 16 步用户壳新增了产品自己的知识概览/统计路由。 | 仅拒绝非产品 knowledge 路由（允许上述两条）；重跑通过。 | 已修。 |
+| S-371（回归） | `smoke_writing_route` 落入 reply_denied，没有写作 case。 | 第 15 步加入入站白名单门禁后，第 8 步冒烟未把 `route-user` 写入白名单。 | 启动后把 `wechat:['route-user']` 写入产品设置，再走路由；重跑 pass（终审未通过时如实未通过）。 | 已修。 |
+| S-372（回归） | `smoke_native_agent` 的 `guards_installed=False`。 | 第 11 步已清退 MCP，冒烟仍访问 `mcp_tool_loader` 并把 AttributeError 记为 patch 失败。 | 改为断言 MCP loader 不存在且调用计数为 0；重跑 26 项全 true。 | 已修。 |
+| S-373（回归） | `smoke_step4` 直接跑时报“真实查询没有结果”。 | 脚本默认用空的 `kb-next-dev/kb-root`，且未默认旧仓库只读模型路径。 | 未显式设置时自动复用 `kb-next-dev/step-4-kb-root` 与旧仓库只读模型；重跑通过，未显式传参也可复现。 | 已修。 |
+| S-374（回归） | 真实模型首次写作 pass 冒烟 `final-parse` 失败，输出的 JSON 未被解析。 | `_parse_json_object` 只试整段和贪婪花括号，模型把 JSON 放在说明文字/代码块中时失败；fail-closed 正确但误伤可解析结果。 | 改为在原文与围栏代码块中扫描第一个可解析 JSON 对象；补围栏+前置花括号测试；重跑 pass，fail 冒烟仍正确未通过。 | 已修。 |
+| S-375（施工） | `backup.sh` 首次运行报 `PYTHON: unbound variable`；恢复后 SQLite `integrity_check` 在目标生成 `-wal/-shm`，与源目录 diff 有噪声。 | 变量赋值与使用写在同一命令导致 `set -u` 先展开；只读打开 WAL 库会创建 sidecar。 | 单独设置 `PYTHON` 默认值；恢复校验在临时副本上跑 SQLite，不再污染目标目录。 | 已修；恢复演练逐文件 diff 0 行、sqlite integrity ok。 |
+| S-376（观察，low） | `smoke_step11` 首次运行打印 pass 后进程退出码 139，二次/三次重跑均 EXIT=0。 | 未复现；可能为 ONNX/解释器退出阶段偶发，日志无 Python traceback。 | 记录为观察项，继续在第 19/20 步关注；当前不判产品功能失败。 | 观察中。 |
+
+**第 19 步自动化回归（2026-12-20）：** smoke_step4/10/11/12/12_data_root/13/14/16/18、skills、channel、settings、webchat、native_core、native_agent、writing pass/fail、writing_route 全部通过；check.sh 733+54 EXIT=0；备份/恢复演练 71 文件、sha256 一致、SQLite integrity ok；版本候选 `1.0.0-rc.1`。用户验收与 G5 独立复核待做。

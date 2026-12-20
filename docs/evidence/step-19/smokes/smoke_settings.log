@@ -1,0 +1,118 @@
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: API__HOST
+apply env override to config: env_key: API__PORT
+apply env override to config: env_key: SYSTEM__ENABLE_ACCESS_CONTROL
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: API__HOST
+apply env override to config: env_key: API__PORT
+apply env override to config: env_key: SYSTEM__ENABLE_ACCESS_CONTROL
+LangBot instance id: instance_efe3ad81-35b2-4ddb-9f31-4a9533f8d6e9
+LangBot edition: community
+[2026-12-20 14:49:36.532981+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [292130][MainThread/Task-1][ws=-][-] Startup phase LoadConfigStage took 0.23s (t+0.2s)
+[2026-12-20 14:49:36.533251+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [292130][MainThread/Task-1][ws=-][-] Startup phase GenKeysStage took 0.03s (t+0.3s)
+[2026-12-20 14:49:36.533420+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase SetupLoggerStage took 0.00s (t+0.3s)
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+[2026-12-20 14:49:36.610900+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:113) [292130][MainThread/Task-1][ws=-][-] Building prefix dict from the default dictionary ...
+[2026-12-20 14:49:36.611463+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:132) [292130][MainThread/Task-1][ws=-][-] Loading model from cache /tmp/jieba.cache
+Loading model cost 0.707 seconds.
+Prefix dict has been built successfully.
+[2026-12-20 14:49:37.317943+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:164) [292130][MainThread/Task-1][ws=-][-] Loading model cost 0.707 seconds.
+[2026-12-20 14:49:37.318149+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:166) [292130][MainThread/Task-1][ws=-][-] Prefix dict has been built successfully.
+[2026-12-20 14:49:37.319113+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase product_knowledge took 0.79s (t+1.0s)
+[2026-12-20 14:49:37.319323+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase local_deployment took 0.00s (t+1.0s)
+[2026-12-20 14:49:37.818046+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase discover_blueprint took 0.50s (t+1.5s)
+[2026-12-20 14:49:38.024118+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase construct_services took 0.21s (t+1.8s)
+[2026-12-20 14:49:38.024438+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase proxy_and_version took 0.00s (t+1.8s)
+[2026-12-20 14:49:38.025337+08:00] INFO  [CORE.STORAGE] initialize (mgr.py:417) [292130][MainThread/Task-1][ws=-][-] Initialized local storage backend.
+[2026-12-20 14:49:38.025539+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase storage took 0.00s (t+1.8s)
+[2026-12-20 14:49:38.026420+08:00] INFO  [CORE.PERSISTENCE] initialize (mgr.py:214) [292130][MainThread/Task-1][ws=-][-] Initializing database type: sqlite...
+[2026-12-20 14:49:38.833940+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1630) [292130][MainThread/Task-1][ws=-][-] Alembic: no revision found, stamping baseline...
+[2026-12-20 14:49:38.944431+08:00] INFO  [CORE.PERSISTENCE] run_verified_migration (sqlite.py:150) [292130][MainThread/Task-1][ws=-][-] Created verified SQLite migration backup /tmp/kb-next-step17a-7ad2yasc/data/migration-backups/langbot-pre-0009_workspace_tenancy-from-0001_baseline-2026-12-20T06-49-38.876651Z-e6e00e2e.sqlite3 before 0009_workspace_tenancy.
+[2026-12-20 14:49:39.177099+08:00] INFO  [CORE.PERSISTENCE] run_verified_migration (sqlite.py:150) [292130][MainThread/Task-1][ws=-][-] Created verified SQLite migration backup /tmp/kb-next-step17a-7ad2yasc/data/migration-backups/langbot-pre-0010_scope_resources-from-0009_workspace_tenancy-2026-12-20T06-49-39.151821Z-1ca600fb.sqlite3 before 0010_scope_resources.
+[2026-12-20 14:49:39.706430+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1638) [292130][MainThread/Task-1][ws=-][-] Alembic migrations completed at 0010_scope_resources.
+[2026-12-20 14:49:41.058034+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1638) [292130][MainThread/Task-1][ws=-][-] Alembic migrations completed at head.
+[2026-12-20 14:49:41.085784+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:92) [292130][MainThread/Task-1][ws=-][-] Completing SQLite startup WAL checkpoint before starting producers...
+[2026-12-20 14:49:41.091887+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:94) [292130][MainThread/Task-1][ws=-][-] SQLite startup WAL checkpoint completed.
+[2026-12-20 14:49:41.094318+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase persistence took 3.07s (t+4.8s)
+[2026-12-20 14:49:41.150233+08:00] INFO  [CORE.PERSISTENCE] migrate_global_command_config (bot_command_migration.py:161) [292130][MainThread/Task-1][ws=-][-] Migrated legacy global command config (enabled=True, prefixes=['/']) to bot entities and removed legacy keys from data/config.yaml.
+[2026-12-20 14:49:41.150524+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase workspace_service took 0.06s (t+4.9s)
+[2026-12-20 14:49:41.161481+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase commands took 0.01s (t+4.9s)
+[2026-12-20 14:49:44.591399+08:00] INFO  [CORE.PROVIDER] load_models_from_db (modelmgr.py:358) [292130][MainThread/Task-1][ws=-][-] Loading models from db...
+[2026-12-20 14:49:44.610618+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase model_manager took 3.45s (t+8.3s)
+[2026-12-20 14:49:44.611269+08:00] INFO  [CORE.BOX] initialize (service.py:216) [292130][MainThread/Task-1][ws=-][-] Box runtime disabled by config; sandbox features (exec/read/write/edit, executable package scripts) will be unavailable.
+[2026-12-20 14:49:44.611535+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase session_and_box took 0.00s (t+8.3s)
+[2026-12-20 14:49:44.613876+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase skill_and_storage_migrations took 0.00s (t+8.3s)
+[2026-12-20 14:49:44.626567+08:00] WARN  [CORE.PROVIDER] initialize (native.py:72) [292130][MainThread/Task-1][ws=-][-] Native sandbox tools (exec/read/write/edit/glob/grep) are NOT available. No sandbox backend (Docker/nsjail/E2B) is ready. Trusted local development may explicitly select box.backend=host. The LLM will not have access to code execution or file operation tools.
+[2026-12-20 14:49:44.698343+08:00] INFO  [CORE.PROVIDER] initialize (skill_authoring.py:61) [292130][MainThread/Task-1][ws=-][-] Skill tools are unavailable because the Core SkillRepository is not initialized.
+[2026-12-20 14:49:44.698670+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase tool_manager took 0.08s (t+8.4s)
+[2026-12-20 14:49:44.699887+08:00] INFO  [CORE.PLATFORM] load_bots_from_db (botmgr.py:3795) [292130][MainThread/Task-1][ws=-][-] Loading bots from db...
+[2026-12-20 14:49:44.731805+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase platform_manager took 0.03s (t+8.5s)
+[2026-12-20 14:49:44.732093+08:00] INFO  [CORE.PIPELINE] load_pipelines_from_db (pipelinemgr.py:1094) [292130][MainThread/Task-1][ws=-][-] Loading pipelines from db...
+[2026-12-20 14:49:44.735216+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase pipeline_manager took 0.00s (t+8.5s)
+[2026-12-20 14:49:44.747900+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [292130][MainThread/Task-1][ws=-][-] Loaded 0 skills for Workspace efe3ad81-35b2-4ddb-9f31-4a9533f8d6e9
+[2026-12-20 14:49:44.748155+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase skill_manager took 0.01s (t+8.5s)
+[2026-12-20 14:49:44.749772+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase http_controller took 0.00s (t+8.5s)
+[2026-12-20 14:49:45.024116+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [292130][MainThread/Task-1][ws=-][-] Loaded 12 skills for Workspace efe3ad81-35b2-4ddb-9f31-4a9533f8d6e9
+[2026-12-20 14:49:45.615513+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase product_web_chat took 0.87s (t+9.3s)
+[2026-12-20 14:49:45.617140+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase product_model_bridge took 0.00s (t+9.3s)
+[2026-12-20 14:49:45.641028+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase product_settings took 0.02s (t+9.4s)
+[2026-12-20 14:49:45.673002+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase product_user_shell took 0.03s (t+9.4s)
+[2026-12-20 14:49:45.673327+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase finalize took 0.00s (t+9.4s)
+[2026-12-20 14:49:45.686861+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase BuildAppStage took 9.15s (t+9.4s)
+[2026-12-20 14:49:45.687207+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [292130][MainThread/Task-1][ws=-][-] Startup phase ShowNotesStage took 0.00s (t+9.4s)
+BOOT ok in 11.79s root=/tmp/kb-next-step17a-7ad2yasc
+[2026-12-20 14:49:45.687623+08:00] INFO  [CORE.STAGES] ayield_note (show_notes.py:31) [292130][MainThread/launch-note-PrintVersion][ws=-][-] Current Version: v1.0.0rc1
+[2026-12-20 14:49:45.746084+08:00] WARN  [CORE.PRODUCT] after_change (models.py:270) [292130][MainThread/Task-134][ws=-][-] 旧 worker 模型投影失败（provider.create）：产品模型设置尚为空，拒绝覆盖旧 worker 配置
+[2026-12-20 14:49:45.749559+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [292130][MainThread/Task-134][ws=-][-] settings.audit model.provider.create 2d3ba34c-f9c9-4a71-a479-8240ed8c4d08 fields=name,requester,base_url,api_keys
+[2026-12-20 14:49:45.832175+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [292130][MainThread/Task-140][ws=-][-] settings.audit model.llm.create 74e2302f-4619-42a3-8bd6-0b6e670f9ba7 fields=name,provider_uuid,abilities,reasoning_config
+[2026-12-20 14:49:45.893975+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [292130][MainThread/Task-148][ws=-][-] settings.audit model.default.set 74e2302f-4619-42a3-8bd6-0b6e670f9ba7 fields=model_uuid
+[2026-12-20 14:49:45.910703+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [292130][MainThread/Task-163][ws=-][-] settings.audit chat-agent.update chat-agent fields=instructions
+[2026-12-20 14:49:46.086658+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [292130][MainThread/Task-204][ws=-][-] settings.audit workflow.role.update draft fields=instructions
+[2026-12-20 14:49:46.236448+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [292130][MainThread/Task-228][ws=-][-] settings.audit workflow.role.update draft fields=instructions
+[2026-12-20 14:49:46.267992+08:00] INFO  [CORE.PRODUCT] write (store.py:169) [292130][MainThread/Task-252][ws=-][-] product_settings.write keys=max_audit_rounds,run_timeout_seconds by=local-service
+[2026-12-20 14:49:46.387328+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [292130][MainThread/Task-252][ws=-][-] settings.audit policy.update policy fields=max_audit_rounds,run_timeout_seconds
+[2026-12-20 14:49:46.491717+08:00] INFO  [CORE.PRODUCT] write (store.py:169) [292130][MainThread/Task-279][ws=-][-] product_settings.write keys=inbound_allowlist_json by=local-service
+[2026-12-20 14:49:46.572006+08:00] INFO  [CORE.PRODUCT] record (audit.py:34) [292130][MainThread/Task-279][ws=-][-] settings.audit policy.update policy fields=inbound_allowlist_json
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: API__HOST
+apply env override to config: env_key: API__PORT
+apply env override to config: env_key: SYSTEM__ENABLE_ACCESS_CONTROL
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: API__HOST
+apply env override to config: env_key: API__PORT
+apply env override to config: env_key: SYSTEM__ENABLE_ACCESS_CONTROL
+CHECKS {"schema_200": true, "schema_six_sections": true, "policy_200": true, "providers_200": true, "provider_created": true, "provider_hides_key": true, "model_created": true, "default_model_set": true, "chat_agent_200": true, "chat_agent_tools": true, "chat_agent_saved": true, "chat_agent_reloaded": true, "chat_agent_unknown_tool_rejected": true, "chat_agent_bad_iterations_rejected": true, "workflow_200": true, "workflow_five_roles": true, "workflow_locked": true, "workflow_role_saved": true, "workflow_role_restored": true, "workflow_policy_saved": true, "extensions_200": true, "extensions_skills": true, "extensions_skill_no_body": true, "channels_200": true, "channels_inbound_200": true, "policy_write_200": true, "admin_404": true, "api_v1_404": true}
+RESULT PASS
+schema_200: True
+schema_six_sections: True
+policy_200: True
+providers_200: True
+provider_created: True
+provider_hides_key: True
+model_created: True
+default_model_set: True
+chat_agent_200: True
+chat_agent_tools: True
+chat_agent_saved: True
+chat_agent_reloaded: True
+chat_agent_unknown_tool_rejected: True
+chat_agent_bad_iterations_rejected: True
+workflow_200: True
+workflow_five_roles: True
+workflow_locked: True
+workflow_role_saved: True
+workflow_role_restored: True
+workflow_policy_saved: True
+extensions_200: True
+extensions_skills: True
+extensions_skill_no_body: True
+channels_200: True
+channels_inbound_200: True
+policy_write_200: True
+admin_404: True
+api_v1_404: True

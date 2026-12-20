@@ -1,0 +1,121 @@
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: API__HOST
+apply env override to config: env_key: API__PORT
+apply env override to config: env_key: SYSTEM__ENABLE_ACCESS_CONTROL
+apply env override to config: env_key: PLUGIN__ENABLE
+apply env override to config: env_key: BOX__ENABLED
+apply env override to config: env_key: API__HOST
+apply env override to config: env_key: API__PORT
+apply env override to config: env_key: SYSTEM__ENABLE_ACCESS_CONTROL
+LangBot instance id: instance_c8fcb338-e56a-47eb-90b3-c610120e6ec8
+LangBot edition: community
+[2026-12-20 14:27:56.227634+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [269349][MainThread/Task-1][ws=-][-] Startup phase LoadConfigStage took 0.21s (t+0.2s)
+[2026-12-20 14:27:56.227911+08:00] INFO  [CORE.STARTUP_TIMING] attach_logger (startup_timing.py:31) [269349][MainThread/Task-1][ws=-][-] Startup phase GenKeysStage took 0.03s (t+0.2s)
+[2026-12-20 14:27:56.228068+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase SetupLoggerStage took 0.00s (t+0.2s)
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+[2026-12-20 14:27:56.302511+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:113) [269349][MainThread/Task-1][ws=-][-] Building prefix dict from the default dictionary ...
+[2026-12-20 14:27:56.302985+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:132) [269349][MainThread/Task-1][ws=-][-] Loading model from cache /tmp/jieba.cache
+Loading model cost 0.830 seconds.
+[2026-12-20 14:27:57.132379+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:164) [269349][MainThread/Task-1][ws=-][-] Loading model cost 0.830 seconds.
+Prefix dict has been built successfully.
+[2026-12-20 14:27:57.132695+08:00] DEBUG [CORE.JIEBA] initialize (__init__.py:166) [269349][MainThread/Task-1][ws=-][-] Prefix dict has been built successfully.
+[2026-12-20 14:27:57.134217+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase product_knowledge took 0.91s (t+1.1s)
+[2026-12-20 14:27:57.134681+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase local_deployment took 0.00s (t+1.1s)
+[2026-12-20 14:27:57.725338+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase discover_blueprint took 0.59s (t+1.7s)
+[2026-12-20 14:27:57.930852+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase construct_services took 0.21s (t+1.9s)
+[2026-12-20 14:27:57.931341+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase proxy_and_version took 0.00s (t+1.9s)
+[2026-12-20 14:27:57.932713+08:00] INFO  [CORE.STORAGE] initialize (mgr.py:417) [269349][MainThread/Task-1][ws=-][-] Initialized local storage backend.
+[2026-12-20 14:27:57.932955+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase storage took 0.00s (t+1.9s)
+[2026-12-20 14:27:57.933921+08:00] INFO  [CORE.PERSISTENCE] initialize (mgr.py:214) [269349][MainThread/Task-1][ws=-][-] Initializing database type: sqlite...
+[2026-12-20 14:27:58.787555+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1630) [269349][MainThread/Task-1][ws=-][-] Alembic: no revision found, stamping baseline...
+[2026-12-20 14:27:58.910942+08:00] INFO  [CORE.PERSISTENCE] run_verified_migration (sqlite.py:150) [269349][MainThread/Task-1][ws=-][-] Created verified SQLite migration backup /tmp/kb-next-step10-q85ld9tn/data/migration-backups/langbot-pre-0009_workspace_tenancy-from-0001_baseline-2026-12-20T06-27-58.838289Z-f322f01c.sqlite3 before 0009_workspace_tenancy.
+[2026-12-20 14:27:59.168148+08:00] INFO  [CORE.PERSISTENCE] run_verified_migration (sqlite.py:150) [269349][MainThread/Task-1][ws=-][-] Created verified SQLite migration backup /tmp/kb-next-step10-q85ld9tn/data/migration-backups/langbot-pre-0010_scope_resources-from-0009_workspace_tenancy-2026-12-20T06-27-59.139530Z-794262c0.sqlite3 before 0010_scope_resources.
+[2026-12-20 14:27:59.704514+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1638) [269349][MainThread/Task-1][ws=-][-] Alembic migrations completed at 0010_scope_resources.
+[2026-12-20 14:28:01.138651+08:00] INFO  [CORE.PERSISTENCE] _run_alembic_migrations (mgr.py:1638) [269349][MainThread/Task-1][ws=-][-] Alembic migrations completed at head.
+[2026-12-20 14:28:01.170591+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:92) [269349][MainThread/Task-1][ws=-][-] Completing SQLite startup WAL checkpoint before starting producers...
+[2026-12-20 14:28:01.176822+08:00] INFO  [CORE.PERSISTENCE] checkpoint_after_migration (sqlite.py:94) [269349][MainThread/Task-1][ws=-][-] SQLite startup WAL checkpoint completed.
+[2026-12-20 14:28:01.179535+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase persistence took 3.25s (t+5.2s)
+[2026-12-20 14:28:01.236569+08:00] INFO  [CORE.PERSISTENCE] migrate_global_command_config (bot_command_migration.py:161) [269349][MainThread/Task-1][ws=-][-] Migrated legacy global command config (enabled=True, prefixes=['/']) to bot entities and removed legacy keys from data/config.yaml.
+[2026-12-20 14:28:01.236878+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase workspace_service took 0.06s (t+5.2s)
+[2026-12-20 14:28:01.250946+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase commands took 0.01s (t+5.3s)
+[2026-12-20 14:28:04.792781+08:00] INFO  [CORE.PROVIDER] load_models_from_db (modelmgr.py:358) [269349][MainThread/Task-1][ws=-][-] Loading models from db...
+[2026-12-20 14:28:04.803723+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase model_manager took 3.55s (t+8.8s)
+[2026-12-20 14:28:04.804230+08:00] INFO  [CORE.BOX] initialize (service.py:216) [269349][MainThread/Task-1][ws=-][-] Box runtime disabled by config; sandbox features (exec/read/write/edit, executable package scripts) will be unavailable.
+[2026-12-20 14:28:04.804398+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase session_and_box took 0.00s (t+8.8s)
+[2026-12-20 14:28:04.805950+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase skill_and_storage_migrations took 0.00s (t+8.8s)
+[2026-12-20 14:28:04.814951+08:00] WARN  [CORE.PROVIDER] initialize (native.py:72) [269349][MainThread/Task-1][ws=-][-] Native sandbox tools (exec/read/write/edit/glob/grep) are NOT available. No sandbox backend (Docker/nsjail/E2B) is ready. Trusted local development may explicitly select box.backend=host. The LLM will not have access to code execution or file operation tools.
+[2026-12-20 14:28:04.870079+08:00] INFO  [CORE.PROVIDER] initialize (skill_authoring.py:61) [269349][MainThread/Task-1][ws=-][-] Skill tools are unavailable because the Core SkillRepository is not initialized.
+[2026-12-20 14:28:04.870378+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase tool_manager took 0.06s (t+8.9s)
+[2026-12-20 14:28:04.871351+08:00] INFO  [CORE.PLATFORM] load_bots_from_db (botmgr.py:3795) [269349][MainThread/Task-1][ws=-][-] Loading bots from db...
+[2026-12-20 14:28:04.899870+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase platform_manager took 0.03s (t+8.9s)
+[2026-12-20 14:28:04.900168+08:00] INFO  [CORE.PIPELINE] load_pipelines_from_db (pipelinemgr.py:1094) [269349][MainThread/Task-1][ws=-][-] Loading pipelines from db...
+[2026-12-20 14:28:04.903166+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase pipeline_manager took 0.00s (t+8.9s)
+[2026-12-20 14:28:04.914838+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [269349][MainThread/Task-1][ws=-][-] Loaded 0 skills for Workspace c8fcb338-e56a-47eb-90b3-c610120e6ec8
+[2026-12-20 14:28:04.915086+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase skill_manager took 0.01s (t+8.9s)
+[2026-12-20 14:28:04.916593+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase http_controller took 0.00s (t+8.9s)
+[2026-12-20 14:28:05.183438+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [269349][MainThread/Task-1][ws=-][-] Loaded 12 skills for Workspace c8fcb338-e56a-47eb-90b3-c610120e6ec8
+[2026-12-20 14:28:05.835646+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase product_web_chat took 0.92s (t+9.8s)
+[2026-12-20 14:28:05.837261+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase product_model_bridge took 0.00s (t+9.8s)
+[2026-12-20 14:28:05.861445+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase product_settings took 0.02s (t+9.9s)
+[2026-12-20 14:28:05.897724+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase product_user_shell took 0.04s (t+9.9s)
+[2026-12-20 14:28:05.898055+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase finalize took 0.00s (t+9.9s)
+[2026-12-20 14:28:05.908694+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase BuildAppStage took 9.68s (t+9.9s)
+[2026-12-20 14:28:05.909066+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [269349][MainThread/Task-1][ws=-][-] Startup phase ShowNotesStage took 0.00s (t+9.9s)
+[2026-12-20 14:28:05.909461+08:00] INFO  [CORE.STAGES] ayield_note (show_notes.py:31) [269349][MainThread/launch-note-PrintVersion][ws=-][-] Current Version: v0.1.0.dev1
+[2026-12-20 14:28:07,532] WARNING rag: 没有 sentence-transformers，改用 ONNX 查询编码器: No module named 'sentence_transformers'
+[embed] 推理设备: CPUExecutionProvider（threads=2）
+CHECKS {"retired_routes_404": true, "no_knowledge_route_rules": true, "embedding_rerank_routes_removed": true, "llm_model_management_kept": true, "retired_services_not_constructed": true, "localagent_no_rag_fields": true, "localagent_no_kb_permission": true, "localagent_no_rerank_permission": true, "host_tools_26": true, "kb_search_works": true}
+{
+  "time": "2026-12-20 14:27:53",
+  "pass": true,
+  "boot_elapsed_s": 9.92,
+  "route_status": {
+    "/api/v1/knowledge": 404,
+    "/api/v1/knowledge/engines": 404,
+    "/api/v1/knowledge/bases": 404,
+    "/api/v1/knowledge/files": 404,
+    "/home/knowledge": 404
+  },
+  "knowledge_route_rules": [],
+  "retired_attrs": {
+    "rag_mgr": false,
+    "rag_runtime_service": false,
+    "knowledge_service": false,
+    "vector_db_mgr": false
+  },
+  "localagent_fields": [
+    "advanced-settings",
+    "box-enabled",
+    "box-session-id-template",
+    "context-history-fetch-limit",
+    "context-keep-recent-tokens",
+    "context-reserve-tokens",
+    "context-summary-tokens",
+    "context-window-tokens",
+    "date-grounding",
+    "max-tool-iterations",
+    "max-tool-result-chars",
+    "model",
+    "prompt",
+    "remove-think",
+    "timeout",
+    "tool-execution-mode",
+    "workspace-direct-threshold"
+  ],
+  "host_tool_count": 26,
+  "kb_search_preview": "检索「网络安全等级保护」，命中 3 条：\n\n[1] 来源：2022山西新能源等保测评项目审批及备案申请表.docx\n    相关度：58%\n    内容：全状况，识别重要信息系统的安全保护能力与国家等级保护要求之间的安全等级差距，为信息系统的建设、整改、检查与监督工作提供依据。\n技术标准：《网络安全等级保护基本要求》、",
+  "checks": {
+    "retired_routes_404": true,
+    "no_knowledge_route_rules": true,
+    "embedding_rerank_routes_removed": true,
+    "llm_model_management_kept": true,
+    "retired_services_not_constructed": true,
+    "localagent_no_rag_fields": true,
+    "localagent_no_kb_permission": true,
+    "localagent_no_rerank_permission": true,
+    "host_tools_26": true,
+    "kb_search_works": true
+  }
+}

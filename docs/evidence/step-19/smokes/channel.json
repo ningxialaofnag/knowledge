@@ -1,0 +1,82 @@
+{
+  "live": false,
+  "adapter": "wechat",
+  "checks": {
+    "legacy_import_route_removed": true,
+    "qr_started": true,
+    "qr_waiting": true,
+    "qr_saved_disabled_while_legacy_runs": true,
+    "qr_bot_created": true,
+    "qr_token_not_echoed": true,
+    "channel_listed": true,
+    "qr_owner_allowlist_seeded": true,
+    "channel_token_not_echoed": true,
+    "channel_binding_to_route": true,
+    "route_has_gate": true,
+    "route_gate_uses_product_gate": true,
+    "route_marker_v3": true,
+    "route_binding_matches": true,
+    "route_v2_upgraded": true,
+    "allowlist_allows_owner": true,
+    "allowlist_denies_stranger": true,
+    "group_denied_by_default": true,
+    "workflow_denied_reply": true,
+    "workflow_denied_before_model": true,
+    "workflow_denied_no_conversation": true,
+    "legacy_bridge_detected": true,
+    "enable_blocked_by_legacy_bridge": true,
+    "bot_still_disabled": true,
+    "qr_happy_path_enabled": true,
+    "qr_single_wechat_bot": true,
+    "inbound_text": true,
+    "inbound_image": true,
+    "inbound_file": true,
+    "outbound_text": true,
+    "outbound_file": true
+  },
+  "channel_uuid": "595d3e62-04e4-4149-8bc0-3803f7376f21",
+  "route_uuid": "d891938c-e8ad-4a5d-81fa-245622dac9b2",
+  "support_matrix": [
+    {
+      "platform": "wechat",
+      "adapter": "openclaw-weixin",
+      "available": true,
+      "configured": true,
+      "verified": false,
+      "note": "旧 Node 桥停止后才能启用；同一 iLink 账号只允许一个轮询者。"
+    },
+    {
+      "platform": "qq",
+      "adapter": "qqofficial",
+      "available": true,
+      "configured": false,
+      "verified": false,
+      "note": "适配器代码保留；无凭据/公网入口时未配置、未验证。"
+    },
+    {
+      "platform": "wecom",
+      "adapter": "wecom",
+      "available": true,
+      "configured": false,
+      "verified": false,
+      "note": "适配器代码保留；无凭据/公网入口时未配置、未验证。"
+    },
+    {
+      "platform": "dingtalk",
+      "adapter": "dingtalk",
+      "available": true,
+      "configured": false,
+      "verified": false,
+      "note": "适配器代码保留；无凭据/公网入口时未配置、未验证。"
+    },
+    {
+      "platform": "feishu",
+      "adapter": "lark",
+      "available": true,
+      "configured": false,
+      "verified": false,
+      "note": "适配器代码保留；无凭据/公网入口时未配置、未验证。"
+    }
+  ],
+  "pass": true
+}

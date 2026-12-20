@@ -9,7 +9,7 @@
 | 上游许可 | Apache-2.0（`LICENSES/LangBot-Apache-2.0.txt`） |
 | LocalAgent | 0.2.22（同仓库 `plugins/Runner/LocalAgent`；`src/langbot/pkg/agent/native/localagent/`） |
 | LangBot Plugin SDK | `langbot-plugin` 0.7.36（`sdk/`，Apache-2.0） |
-| 产品版本 | 0.1.0-dev.1 |
+| 产品版本 | 1.0.0-rc.1（第19步候选） |
 
 ## 1. 导入内容
 
