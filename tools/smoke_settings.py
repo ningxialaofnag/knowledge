@@ -98,8 +98,6 @@ async def run(args, say):
                 'reasoning_config': {'level': 'provider_default'},
             },
         )
-        result['model_create_status'] = response.status_code
-        result['model_create_payload'] = payload
         model = (payload or {}).get('model') or {}
         checks['model_created'] = response.status_code == 201 and bool(model.get('uuid'))
         model_uuid = str(model.get('uuid') or '')
@@ -232,7 +230,7 @@ def main() -> int:
     args = parser.parse_args()
 
     def say(message: str) -> None:
-        print(message, flush=True)
+        print(message, file=sys.stderr if args.json else sys.stdout, flush=True)
 
     result = asyncio.run(run(args, say))
     if args.out:

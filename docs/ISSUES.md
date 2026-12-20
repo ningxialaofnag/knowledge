@@ -298,3 +298,10 @@
 | S-341（17A） | 非 reasoning 模型选择非默认思考档位会被模型服务拒绝。 | 设置表单未按能力限制思考档位。 | 模型列表仅在 `abilities` 含 `reasoning` 时显示档位；新增模型可勾选“思考”能力。 | 已修；UI 冒烟通过。 |
 | S-342（17B） | 流程与角色/权限与出站/插件与 Skill 三节缺失；写作角色与运行记录无可视入口。 | 第 8/12B 步只交付服务，设置页未接固定骨架、recent case、policy。 | 新增 workflow/extensions API 与三节；角色提示词/模型/工具/超时、统一模型、审改轮次、运行超时、权限/白名单/群聊开关；运行记录展示失败阶段/交付物。 | 已施工；smoke 28/28、5 角色可读写、UI 100 项×2 FAIL:0。 |
 | S-343（17B 边界） | 扩展节目前只能看已装 Skill/插件，不能安装/启停/挂接角色。 | 真实扩展安装属于第 18 步扩展中心；未在设置页放第二套安装器。 | 设置页明示“安装/升级/启停与角色挂接在扩展中心（第18步）”，只读列已装清单；坏包/许可/兼容验收在第18步。 | 暂缓到第 18 步（已明示，不假称完成）。 |
+| S-344（复核 M1，medium） | 第 17 步新增设置 API 没有自动化单测进入 `check.sh`。 | 只有外部冒烟，回归仍全绿但可能破坏六节行为。 | 新增 `tests/product/test_step17_settings.py`：对话助手未知工具/非法轮数/未知字段、流程未知角色/未知字段、扩展节只读且无写路由、policy 未知键 400、审计只记字段名、`/runs` 返回。 | 已修；`check.sh` 723 passed + 54 passed。 |
+| S-345（复核 M2，medium） | `schema.py` 把扩展节 `installed/enabled/version/roles` 标成 `writable: true`，实际只有 GET。 | 合同与第 17 步实现相反，容易误导后续开发。 | 四项改 `writable: false`，描述注明安装/启停在第 18 步；测试断言。 | 已修；第 18 步实现时再改回并更新测试。 |
+| S-346（复核 L1，low） | 设置页/关于页保留“下一步/第 17 步接入”的过期文案。 | 六节上线后未同步文案。 | 更新三处：用户壳当前范围、智能体设置已接入、扩展安装归第 18 步。 | 已修。 |
+| S-347（复核 L2，low） | 手册 4.8 的 `GET /api/product/settings/runs` 未提供。 | 最近运行只合并在 `/workflow` 的 `recent_runs`。 | 新增只读 `/api/product/settings/runs`，返回同一 `recent_runs`；curl 200。 | 已修。 |
+| S-348（复核 L3，low） | 对话助手/流程 PUT 对“合法字段 + 未知字段”静默忽略。 | 只按已知键取值，未校验多余键。 | 两个入口预校验未知字段（含上下文子键），返回 400；curl 实测 400，测试覆盖。 | 已修。 |
+| S-349（复核 L4，low） | 17B 冒烟与 17A 逐字节重复且含调试字段；`--json` stdout 混日志。 | 直接复制 17A 结果；调试字段未清理。 | 去掉 `model_create_status`/`model_create_payload`，`--json` 日志改 stderr；在 HEAD 上重跑 28/28 写入 `docs/evidence/step-17b/smoke.json`。 | 已修。 |
+| S-350（复核 L5，low） | 设置标签无 `hashchange`，同文档改 hash 不切面板。 | 只用 `history.replaceState`，未监听 hash 变化。 | 增加 `hashchange` 监听，仅设置页切换已知标签；Playwright 实测 `agent_chat`→`agent_flow`，pageerror 0。 | 已修。 |

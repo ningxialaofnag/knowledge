@@ -18,6 +18,7 @@ from .store import ProductSettingsStore
 
 ROUTE_EXTENSION = 'product_workflow_settings_routes'
 _ROLE_FIELDS = ('instructions', 'model_uuid', 'tools', 'timeout_seconds')
+_ROLE_BODY_KEYS = frozenset(('role', *_ROLE_FIELDS))
 
 
 def _error(message: str, status: int = 400):
@@ -63,23 +64,7 @@ def _recent_cases(root: Path, limit: int = 10) -> list[dict]:
 async def _payload(ap, writing) -> dict:
     roles = await writing.list_roles()
     workflow_uuid, stored = await writing._stored_workflow()
-    context = await writing._request_context()
-    try:
-        page = await ap.workflow_service.get_executions(context, workflow_uuid, limit=10)
-    except Exception:  # noqa: BLE001 - 运行记录失败不阻断角色配置
-        page = {'executions': [], 'total': 0}
-    executions = []
-    for row in page.get('executions') or []:
-        executions.append(
-            {
-                'uuid': str(row.get('uuid') or ''),
-                'status': str(row.get('status') or ''),
-                'error': str(row.get('error') or '')[:300],
-                'started_at': str(row.get('started_at') or ''),
-                'finished_at': str(row.get('finished_at') or ''),
-                'duration_ms': row.get('duration_ms'),
-            }
-        )
+    executions, total_executions = await _executions(ap, writing, workflow_uuid)
     models = []
     try:
         rows, _default = await ProductModelService(ap).list_models()
@@ -110,7 +95,7 @@ async def _payload(ap, writing) -> dict:
         'recent_runs': {
             'executions': executions,
             'cases': _recent_cases(writing.cases.root),
-            'total_executions': int(page.get('total') or 0),
+            'total_executions': total_executions,
         },
         'effects': {
             'instructions': 'next_run',
@@ -119,6 +104,40 @@ async def _payload(ap, writing) -> dict:
             'timeout_seconds': 'next_run',
             'max_audit_rounds': 'next_run',
             'run_timeout_seconds': 'next_run',
+        },
+    }
+
+
+async def _executions(ap, writing, workflow_uuid: str) -> tuple[list[dict], int]:
+    context = await writing._request_context()
+    try:
+        page = await ap.workflow_service.get_executions(context, workflow_uuid, limit=10)
+    except Exception:  # noqa: BLE001 - 运行记录失败不阻断角色配置
+        page = {'executions': [], 'total': 0}
+    executions = []
+    for row in page.get('executions') or []:
+        executions.append(
+            {
+                'uuid': str(row.get('uuid') or ''),
+                'status': str(row.get('status') or ''),
+                'error': str(row.get('error') or '')[:300],
+                'started_at': str(row.get('started_at') or ''),
+                'finished_at': str(row.get('finished_at') or ''),
+                'duration_ms': row.get('duration_ms'),
+            }
+        )
+    return executions, int(page.get('total') or 0)
+
+
+async def _recent_runs_payload(ap, writing) -> dict:
+    workflow_uuid, _stored = await writing._stored_workflow()
+    executions, total_executions = await _executions(ap, writing, workflow_uuid)
+    return {
+        'ok': True,
+        'recent_runs': {
+            'executions': executions,
+            'cases': _recent_cases(writing.cases.root),
+            'total_executions': total_executions,
         },
     }
 
@@ -137,8 +156,20 @@ def register_routes(app, ap) -> None:
                 ap.logger.exception('写作流程设置读取失败')
             return _error(f'写作流程设置读取失败：{type(exc).__name__}', 503)
 
+    @app.get('/api/product/settings/runs')
+    async def product_settings_runs_get():
+        try:
+            return jsonify(await _recent_runs_payload(ap, _writing(ap)))
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('运行记录读取失败')
+            return _error(f'运行记录读取失败：{type(exc).__name__}', 503)
+
     async def _update(body: dict) -> dict:
         writing = _writing(ap)
+        unknown = sorted(set(body) - _ROLE_BODY_KEYS)
+        if unknown:
+            raise ValueError(f'未知字段：{unknown[:3]}')
         role = str(body.get('role') or '').strip()
         if role not in ROLE_ORDER:
             raise ValueError('未知写作角色')

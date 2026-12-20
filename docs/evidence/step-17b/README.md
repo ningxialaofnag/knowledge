@@ -23,3 +23,10 @@
 - 扩展安装/升级/启停/角色挂接的真实扩展中心在第 18 步；本步只呈现已装清单与固定骨架，不假称可安装。
 - 出站白名单读取端当前主要用于产品设置保存；渠道出站拦截的完整验收归第 19 步回归与第 20 步切换。
 - 模型/渠道/对话助手/流程的写操作实时写库，生效标记以 `effects` 字段为准；没有来源的项不显示“已生效”。
+
+## 独立复核与收尾（2026-12-20 12:15–12:35）
+
+- 独立复核：`docs/evidence/step-17b/review.md`，结论 **pass**：blocker 0 / high 0 / medium 2 / low 5；独立复跑 smoke 28/28、check 715+54、UI audit/matrix 各 100 项 `FAIL: 0`；生产 8765 未动。
+- 收尾修复：M1 补 `tests/product/test_step17_settings.py`（8 项）；M2 扩展 schema 改只读；L1 过期文案；L2 新增 `/api/product/settings/runs`；L3 未知字段 400；L4 冒烟去调试字段并重跑；L5 `hashchange`。
+- 收尾复验（HEAD）：smoke 28/28（`smoke.json` 新时间、无调试字段）；`./scripts/check.sh` EXIT=0 = **723 passed + 54 passed**（`check.log`）；UI audit/matrix 各 **100 项 FAIL:0**；curl `/runs` 200、未知字段 PUT 400；Playwright hashchange 通过、pageerror 0。
+- 台账：`docs/ISSUES.md` S-344–S-350。

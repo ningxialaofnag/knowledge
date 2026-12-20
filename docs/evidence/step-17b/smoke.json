@@ -1,5 +1,5 @@
 {
-  "time": "2026-12-20 11:44:09",
+  "time": "2026-12-20 12:24:00",
   "pass": true,
   "checks": {
     "schema_200": true,
@@ -31,26 +31,7 @@
     "admin_404": true,
     "api_v1_404": true
   },
-  "root": "/tmp/kb-next-step17a-g4bxh1ut",
+  "root": "/tmp/kb-next-step17a-cb33zvs9",
   "kb_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
-  "boot_elapsed_s": 11.9,
-  "model_create_status": 201,
-  "model_create_payload": {
-    "model": {
-      "abilities": [
-        "func_call"
-      ],
-      "context_length": null,
-      "extra_args": {},
-      "is_default": false,
-      "name": "smoke-model",
-      "prefered_ranking": 0,
-      "provider_uuid": "63714c56-0f41-48fc-bdf7-281be44d1045",
-      "reasoning_config": {
-        "level": "provider_default"
-      },
-      "uuid": "bee5b7cd-1ef2-43e6-8093-c4b70487d018"
-    },
-    "ok": true
-  }
+  "boot_elapsed_s": 12.76
 }

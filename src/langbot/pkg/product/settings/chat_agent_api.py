@@ -15,6 +15,20 @@ from ...agent.runner.config_schema import extract_model_selection
 
 ROUTE_EXTENSION = 'product_chat_agent_settings_routes'
 PROMPT_MAX_CHARS = 30000
+_BODY_KEYS = frozenset(
+    {
+        'instructions',
+        'prompt',
+        'model_uuid',
+        'tools',
+        'max_tool_iterations',
+        'timeout_seconds',
+        'context',
+    }
+)
+_CONTEXT_KEYS = frozenset(
+    {'window_tokens', 'reserve_tokens', 'keep_recent_tokens', 'summary_tokens'}
+)
 
 
 def _error(message: str, status: int = 400):
@@ -135,6 +149,13 @@ def _set_prompt(config: dict, values: dict, text: str) -> None:
 
 
 async def _apply(ap, body: dict) -> dict:
+    unknown = sorted(set(body) - _BODY_KEYS)
+    if unknown:
+        raise ValueError(f'未知字段：{unknown[:3]}')
+    if isinstance(body.get('context'), dict):
+        unknown = sorted(set(body['context']) - _CONTEXT_KEYS)
+        if unknown:
+            raise ValueError(f'未知上下文字段：{unknown[:3]}')
     info = await _agent(ap)
     agent = info['agent']
     config = copy.deepcopy(agent.get('config') or {})

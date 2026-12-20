@@ -383,7 +383,7 @@
           <div class="page-head">
             <div class="pk"><span class="pk-num">!</span> NOT AVAILABLE</div>
             <h1>这个入口，<em>还没有接入</em></h1>
-            <p class="lead">第 16 步用户壳只保留知识概览、检索、文档库、知识页、深色图谱、智能写作与知识设置。文件管理（第三步）、目录同步、外部采集与旧对话同步按计划暂缓；管理端、旧 /api/v1 与 /mcp 不挂载。</p>
+            <p class="lead">用户壳保留知识概览、检索、文档库、知识页、深色图谱、智能写作与系统设置。文件管理（第三步）、目录同步、外部采集与旧对话同步按计划暂缓；管理端、旧 /api/v1 与 /mcp 不挂载。</p>
           </div>
           <div class="card">
             <div class="section-title" style="margin-top:0"><span class="bar"></span>请求的页面</div>
@@ -399,7 +399,7 @@
           <div class="page-head">
             <div class="pk"><span class="pk-num">04</span> SYSTEM SETTINGS</div>
             <h1>设置，<em>清楚可控</em></h1>
-            <p class="lead">知识生成、调度与图谱参数在这里；模型、渠道、流程等智能体设置将在下一步接入。</p>
+            <p class="lead">知识生成、调度与图谱参数在这里；模型、渠道、流程等智能体设置已接入下方“智能体”分组。</p>
           </div>
           <div class="set-tabs" role="tablist" aria-label="设置分区">
             <button type="button" class="on" data-set="general" onclick="setSettingsTab('general')">概览</button>
@@ -593,7 +593,7 @@
             <div class="card set-card">
               <dl class="about-kv" id="aboutKv"><dt>读取中</dt><dd>…</dd></dl>
             </div>
-            <div class="info-note">旧“模型服务 / 技能库 / 手机与配对”入口已移除；模型、对话助手、渠道、流程与角色、插件与 Skill、权限与出站将在第 17 步作为系统设置内的新节接入，不打开第二个管理后台，也不跳转管理后台页面。</div>
+            <div class="info-note">旧“模型服务 / 技能库 / 手机与配对”入口已移除；模型、对话助手、渠道、流程与角色、插件与 Skill、权限与出站已作为系统设置内的“智能体”分组接入；扩展安装/升级/启停与角色挂接在第 18 步扩展中心，不打开第二个管理后台，也不跳转管理后台页面。</div>
           </div>
         </div>
       </section>
@@ -900,6 +900,11 @@
     if (window.KB_AGENT_LOAD && key.indexOf('agent_') === 0) window.KB_AGENT_LOAD(key);
     try { history.replaceState(null, '', location.pathname + '?page=settings#' + key); } catch(e){}
   }
+  window.addEventListener('hashchange', () => {
+    if (typeof current === 'undefined' || current !== 'settings') return;
+    const key = (location.hash || '#general').replace(/^#/, '') || 'general';
+    if (SET_TITLES[key]) setSettingsTab(key);
+  });
   function setCheck(id, value){ const el = $('#' + id); if (el) el.checked = !!value; }
   function setVal(id, value){ const el = $('#' + id); if (el) el.value = value == null ? '' : value; }
   function getCheck(id){ const el = $('#' + id); return !!(el && el.checked); }
