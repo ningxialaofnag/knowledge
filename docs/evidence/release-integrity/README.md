@@ -59,3 +59,8 @@
 4. 干净环境验证：首页、旧站设置六节、`/writing`、一次真实/受控写作与产物下载，以及 FPK/Mac
    两套安装器的依赖安装和启停。任何一项失败都不推送、不出正式包。
 5. 旧站页面仍在 rag-stack；不能只打 kb-next，不能恢复已否决的整站新壳。
+
+## 主线与标签
+
+- 2026-12-21 03:17 `fix/release-integrity` 快进合入本地 `master`，当前提交 `5f3fa8a`，tag `handoff-lead-20261221-0317`。
+- 未推送 Gitee/GitHub；打包端需从 NAS 主线拉取后再构建。打包端请确认 `mac/installer/build.sh` 的载荷不含 `kb-next/.venv`（若其本地树有该目录）。
