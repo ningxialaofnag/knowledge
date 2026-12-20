@@ -74,11 +74,13 @@
 }
 #box {
   border-radius: 22px;
-  box-shadow: 0 0 0 1px var(--lt-line), 0 22px 50px -32px rgba(27, 36, 48, .48);
+  background: #FFFDFA;
+  box-shadow: 0 0 0 1.5px #C8B08A, 0 0 0 4px rgba(200, 176, 138, .12),
+              0 22px 50px -30px rgba(27, 36, 48, .50);
 }
 #box:focus-within {
-  box-shadow: 0 0 0 1px rgba(176, 138, 85, .55), 0 0 0 4px rgba(176, 138, 85, .09),
-              0 22px 50px -32px rgba(27, 36, 48, .50);
+  box-shadow: 0 0 0 1.5px #315A7D, 0 0 0 4px rgba(49, 90, 125, .12),
+              0 22px 50px -30px rgba(27, 36, 48, .50);
 }
 #sendBtn { box-shadow: 0 12px 22px -14px rgba(27, 42, 58, .9); }
 
