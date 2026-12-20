@@ -1609,6 +1609,8 @@ function chatSave(){ try { localStorage.setItem('kb.chatW', String(chatShown()))
 if (EMBEDDED) sideW = 248;
 sideApply();
 chatApply();
+// 嵌入态首次把侧栏从默认 264 过渡到 248；等过渡结束再量一次正文列宽。
+if (EMBEDDED) setTimeout(chatApply, 240);
 
 async function send(){
   const input = $('#input');
