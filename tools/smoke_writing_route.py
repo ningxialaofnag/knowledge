@@ -66,6 +66,11 @@ async def run(args, say) -> dict:
         say(f'BOOT ok in {result["boot_elapsed_s"]}s root={root}')
 
         execution, model_uuid, model_state = await configure_real_model(ap, say)
+        # 第 15 步起入站白名单是权威门禁；本用例走渠道路径，需先把测试发送者加入白名单。
+        from langbot.pkg.product.settings.store import ProductSettingsStore
+
+        store = getattr(ap, 'product_settings', None) or ProductSettingsStore(ap)
+        await store.write({'inbound_allowlist_json': {'wechat': ['route-user']}})
         service = ap.product_web_chat
         writing = service.writing
         workflow_uuid = await writing.ensure_workflow()

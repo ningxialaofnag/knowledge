@@ -71,6 +71,7 @@ STATS: dict = {
     "tool_calls": [],
     "mcp_invoke_calls": 0,
     "mcp_get_tools_calls": 0,
+    "mcp_loader_absent": False,
     "patch_errors": {},
 }
 
@@ -455,25 +456,26 @@ async def run_smoke(args: argparse.Namespace, say) -> tuple[dict, dict]:  # noqa
 
         ap.tool_mgr.execute_func_call = counted_execute_func_call
 
-        # MCP self-call counters (no MCP server is configured in the temp root).
-        try:
-            mcp_loader = ap.tool_mgr.mcp_tool_loader
-            original_mcp_invoke = mcp_loader.invoke_tool
+        # MCP 已在第 11 步清退：没有 loader 才是正确状态，不能当作补丁失败。
+        mcp_loader = getattr(ap.tool_mgr, 'mcp_tool_loader', None)
+        STATS["mcp_loader_absent"] = mcp_loader is None
+        if mcp_loader is not None:
+            try:
+                original_mcp_invoke = mcp_loader.invoke_tool
+                original_mcp_get_tools = mcp_loader.get_tools
 
-            async def counted_mcp_invoke(*m_args, **m_kwargs):
-                STATS["mcp_invoke_calls"] += 1
-                return await original_mcp_invoke(*m_args, **m_kwargs)
+                async def counted_mcp_invoke(*m_args, **m_kwargs):
+                    STATS["mcp_invoke_calls"] += 1
+                    return await original_mcp_invoke(*m_args, **m_kwargs)
 
-            mcp_loader.invoke_tool = counted_mcp_invoke
-            original_mcp_get_tools = mcp_loader.get_tools
+                async def counted_mcp_get_tools(*m_args, **m_kwargs):
+                    STATS["mcp_get_tools_calls"] += 1
+                    return await original_mcp_get_tools(*m_args, **m_kwargs)
 
-            async def counted_mcp_get_tools(*m_args, **m_kwargs):
-                STATS["mcp_get_tools_calls"] += 1
-                return await original_mcp_get_tools(*m_args, **m_kwargs)
-
-            mcp_loader.get_tools = counted_mcp_get_tools
-        except Exception as exc:  # noqa: BLE001
-            _patch_error("mcp", exc)
+                mcp_loader.invoke_tool = counted_mcp_invoke
+                mcp_loader.get_tools = counted_mcp_get_tools
+            except Exception as exc:  # noqa: BLE001
+                _patch_error("mcp", exc)
 
         conversation_id = f"v4-conv-{os.getpid()}"
         event_id = f"v4-evt-{os.getpid()}"
@@ -604,7 +606,9 @@ async def run_smoke(args: argparse.Namespace, say) -> tuple[dict, dict]:  # noqa
         )
         checks["no_8765_8766_self_call"] = not STATS["forbidden_socket_attempts"]
         checks["no_mcp_self_call"] = (
-            STATS["mcp_invoke_calls"] == 0 and STATS["mcp_get_tools_calls"] == 0
+            STATS["mcp_loader_absent"]
+            and STATS["mcp_invoke_calls"] == 0
+            and STATS["mcp_get_tools_calls"] == 0
         )
         checks["plugin_rpc_zero"] = all(
             [

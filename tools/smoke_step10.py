@@ -65,8 +65,13 @@ async def run(root: Path, say) -> dict:
         checks['retired_routes_404'] = all(status == 404 for status in statuses.values())
         result['route_status'] = statuses
 
+        # 第 16 步起产品自己的知识概览/统计走 /api/knowledge/*；这里只拒绝
+        # LangBot 旧知识/RAG 路由（/api/v1/knowledge*、知识库/引擎/文件等）。
+        product_knowledge_rules = {'/api/knowledge/overview', '/api/knowledge/stats'}
         knowledge_rules = sorted(
-            str(rule.rule) for rule in ap.http_ctrl.quart_app.url_map.iter_rules() if 'knowledge' in str(rule.rule)
+            str(rule.rule)
+            for rule in ap.http_ctrl.quart_app.url_map.iter_rules()
+            if 'knowledge' in str(rule.rule) and str(rule.rule) not in product_knowledge_rules
         )
         checks['no_knowledge_route_rules'] = knowledge_rules == []
         result['knowledge_route_rules'] = knowledge_rules

@@ -17,6 +17,7 @@ from langbot.pkg.product.writing import (
     _final_rows,
     _issue_rows,
     _issue_rows_checked,
+    _parse_json_object,
     build_writing_graph,
     load_profiles,
     select_profile,
@@ -161,6 +162,14 @@ def test_model_status_is_owned_by_product_operation() -> None:
     assert items == [] and verdict == '' and error
     items, verdict, error = _final_rows('{"verdict":"pass","items":[]}')
     assert items == [] and verdict == '' and error
+    fenced = """说明：这里有花括号 {不是 JSON}。
+```json
+{"items":[{"name":"检查","verdict":"pass","note":"ok"}],"verdict":"pass"}
+```
+结束。"""
+    assert _parse_json_object(fenced) is not None
+    items, verdict, error = _final_rows(fenced)
+    assert error is None and verdict == 'pass' and items
 
 
 def test_review_and_final_gates_reject_missing_arrays(tmp_path, monkeypatch) -> None:

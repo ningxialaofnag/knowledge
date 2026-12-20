@@ -339,18 +339,21 @@ def _clean_draft(text: str) -> str:
 
 def _parse_json_object(text: str) -> dict[str, Any] | None:
     raw = str(text or '').strip()
-    raw = re.sub(r'^```(?:json)?\s*|\s*```$', '', raw, flags=re.I | re.S).strip()
+    if not raw:
+        return None
     candidates = [raw]
-    match = re.search(r'\{.*\}', raw, re.S)
-    if match:
-        candidates.append(match.group(0))
+    candidates.extend(item.strip() for item in re.findall(r'```(?:json)?\s*(.*?)```', raw, flags=re.I | re.S))
+    decoder = json.JSONDecoder()
     for candidate in candidates:
-        try:
-            value = json.loads(candidate)
-        except (TypeError, ValueError):
+        if not candidate:
             continue
-        if isinstance(value, dict):
-            return value
+        for start in [match.start() for match in re.finditer(r'\{', candidate)]:
+            try:
+                value, _end = decoder.raw_decode(candidate[start:])
+            except (TypeError, ValueError):
+                continue
+            if isinstance(value, dict):
+                return value
     return None
 
 

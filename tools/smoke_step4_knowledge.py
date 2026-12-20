@@ -127,7 +127,26 @@ async def run() -> dict:
     }
 
 
+def _apply_dev_defaults() -> None:
+    """未显式传环境时复用 step-4 测试知识根与旧仓库只读向量模型。"""
+
+    dev = ROOT.parent / "kb-next-dev"
+    step4 = dev / "step-4-kb-root"
+    if not os.environ.get("KB_ROOT") and step4.is_dir():
+        os.environ["KB_ROOT"] = str(step4)
+        os.environ.setdefault("KB_DATA_DIR", str(step4 / "data"))
+        os.environ.setdefault("KB_SOURCES_DIR", str(step4 / "sources"))
+    old_models = ROOT.parent / "rag-stack" / "models"
+    embed = old_models / "models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master"
+    onnx = old_models / "onnx/bge-small-zh-v1.5.onnx"
+    if not os.environ.get("KB_MODEL_PATH") and embed.is_dir():
+        os.environ["KB_MODEL_PATH"] = str(embed)
+    if not os.environ.get("KB_ONNX_MODEL") and onnx.is_file():
+        os.environ["KB_ONNX_MODEL"] = str(onnx)
+
+
 def main() -> int:
+    _apply_dev_defaults()
     # kb_core 的编码器初始化会 print 推理设备；统一送到 stderr，保证 stdout 是纯 JSON。
     with contextlib.redirect_stdout(sys.stderr):
         payload = asyncio.run(run())
