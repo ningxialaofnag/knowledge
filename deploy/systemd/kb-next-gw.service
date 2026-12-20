@@ -10,6 +10,7 @@ WorkingDirectory=/vol2/@appdata/trim.knowledgehub/kb-next
 Environment=HOME=/home/kevin
 Environment=PYTHONUNBUFFERED=1
 Environment=PRODUCT_PORT=8765
+Environment=KB_LEGACY_PORT=8770
 Environment=KB_GATEWAY_SOCKET=/vol2/@appdata/trim.knowledgehub/rag-stack/run/kb.sock
 Environment=KB_GATEWAY_PREFIX=/app/trim.knowledgehub
 ExecStart=/vol2/@appdata/trim.knowledgehub/kb-next/.venv/bin/python gateway/kb_gateway.py

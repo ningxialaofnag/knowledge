@@ -29,6 +29,7 @@ import sys
 BASE = os.path.dirname(os.path.abspath(__file__))
 UPSTREAM_PORT = int(os.environ.get("PRODUCT_PORT") or 8765)
 UPSTREAM = ("127.0.0.1", UPSTREAM_PORT)
+LEGACY_PORT = int(os.environ.get("KB_LEGACY_PORT") or 0)
 DEFAULT_SOCK = os.environ.get("KB_GATEWAY_SOCKET") or os.path.join(BASE, "run", "kb.sock")
 DEFAULT_PREFIX = os.environ.get("KB_GATEWAY_PREFIX") or "/app/trim.knowledgehub"
 SOCK = DEFAULT_SOCK
@@ -61,6 +62,22 @@ def header_value(head: bytes, name: bytes):
     return None
 
 
+def is_agent_path(path: bytes) -> bool:
+    """只把智能体页面和它自己的接口交给新产品，其余仍由旧知识中枢处理。"""
+    if path in (b"/agent", b"/agent/", b"/writing", b"/writing/"):
+        return True
+    if path == b"/api/model/status":
+        return True
+    if path == b"/static/ui-v2/agent-premium.css":
+        return True
+    return path.startswith((
+        b"/api/chat/",
+        b"/api/agent/materials",
+        b"/api/product/",
+        b"/api/writing/",
+    ))
+
+
 async def handle(ureader, uwriter):
     try:
         head = await read_head(ureader)
@@ -80,7 +97,18 @@ async def handle(ureader, uwriter):
             raw_path = raw_path[len(PREFIX):] or b"/"
             if not raw_path.startswith(b"/"):
                 raw_path = b"/" + raw_path
-            path = raw_path + query
+        path = raw_path + query
+
+        # 纠偏后的混合部署：旧知识中枢负责全部旧页面；智能体只接回
+        # “智能写作”入口。设置 KB_LEGACY_PORT 后，非智能体路径全部走旧站。
+        upstream = UPSTREAM
+        if LEGACY_PORT:
+            if is_agent_path(raw_path):
+                if raw_path in (b"/agent", b"/agent/"):
+                    path = b"/writing" + query
+                upstream = ("127.0.0.1", UPSTREAM_PORT)
+            else:
+                upstream = ("127.0.0.1", LEGACY_PORT)
 
         clen = header_value(head, b"content-length")
         body = b""
@@ -100,7 +128,7 @@ async def handle(ureader, uwriter):
             if name in drop:
                 continue
             out.append(line)
-        out.append(b"Host: %s:%d" % (UPSTREAM[0].encode(), UPSTREAM[1]))
+        out.append(b"Host: %s:%d" % (upstream[0].encode(), upstream[1]))
         out.append(b"Connection: close")
         if PREFIX:
             out.append(b"X-Forwarded-Prefix: " + PREFIX.encode())
@@ -113,7 +141,7 @@ async def handle(ureader, uwriter):
         out.append(b"")
 
         try:
-            r, w = await asyncio.open_connection(*UPSTREAM)
+            r, w = await asyncio.open_connection(*upstream)
         except Exception:
             uwriter.write(b"HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/plain\r\n"
                           b"Content-Length: 22\r\nConnection: close\r\n\r\nknowledgehub-502-bad-gw")
@@ -158,8 +186,8 @@ async def main():
         os.unlink(SOCK)
     server = await asyncio.start_unix_server(handle, path=SOCK)
     os.chmod(SOCK, 0o666)
-    sys.stderr.write("kb-gateway listening on %s -> %s:%d prefix=%s\n"
-                     % (SOCK, UPSTREAM[0], UPSTREAM[1], PREFIX))
+    sys.stderr.write("kb-gateway listening on %s -> product=%s:%d legacy=%s prefix=%s\n"
+                     % (SOCK, UPSTREAM[0], UPSTREAM[1], LEGACY_PORT or "off", PREFIX))
     sys.stderr.flush()
     stop = asyncio.Event()
     loop = asyncio.get_event_loop()
