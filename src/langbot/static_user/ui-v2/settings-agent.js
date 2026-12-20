@@ -579,7 +579,7 @@
       const prepMin = $('#agentPrepMin');
       if (prepMin) prepMin.value = policy.prep_min_rounds == null ? 2 : policy.prep_min_rounds;
       const prepMax = $('#agentPrepMax');
-      if (prepMax) prepMax.value = policy.prep_max_rounds == null ? 5 : policy.prep_max_rounds;
+      if (prepMax) prepMax.value = policy.prep_max_rounds == null ? 3 : policy.prep_max_rounds;
       setState('agentFlowState', '已载入');
     } catch (e) {
       setState('agentFlowState', '读取失败：' + e.message);
@@ -637,7 +637,7 @@
     const revise = $('#agentFlowRevise').checked;
     const timeout = Number($('#agentFlowTimeout').value);
     const prepMin = Number($('#agentPrepMin')?.value || 2);
-    const prepMax = Number($('#agentPrepMax')?.value || 5);
+    const prepMax = Number($('#agentPrepMax')?.value || 3);
     if (!Number.isFinite(timeout) || timeout < 1 || timeout > 7200) {
       setState('agentFlowState', '超时需在 1~7200 秒之间');
       return;

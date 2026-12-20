@@ -73,7 +73,7 @@ PREP_ALLOWED_TOOLS = {
     ),
 }
 DEFAULT_MIN_ROUNDS = 2
-DEFAULT_MAX_ROUNDS = 5
+DEFAULT_MAX_ROUNDS = 3
 MAX_AGENT_TOOLS_ITERATIONS = 3
 PREP_AGENT_TIMEOUT_SECONDS = 180
 MAX_INTERVIEW_INPUT = 18000
@@ -780,8 +780,11 @@ class ProductWritingPrepService:
             # 一次修复调用：只补状态，不重复问用户；避免偶发格式问题卡住访谈。
             repair = await self._call_agent(
                 'interview',
-                text='上一次回复缺少合法的【访谈状态】。请只输出【访谈状态】+ 合法 JSON，不要重复问题、不要解释。',
-                prompt_extra=prompt_extra,
+                text=prompt,
+                prompt_extra=prompt_extra
+                + '\n\n【格式修复】上一次回复没有给出合法的【访谈状态】JSON。'
+                  '请基于上面已经给出的原始请求、当前需求单和最近问答，只补输出'
+                  '【访谈状态】和合法 JSON；不要重复问题，不要遗漏已确认的决定。',
                 model_uuid=model_uuid,
                 conversation_id=f'prep:{state.get("prep_id")}:{uuid.uuid4().hex}',
             )
@@ -790,6 +793,12 @@ class ProductWritingPrepService:
                 raise ProductWritingPrepError('访谈官没有返回可读取的访谈状态，请重试')
             if not visible.strip():
                 visible = repaired_visible
+        # 状态块是隐藏协议；模型偶尔会把“已附上状态块/已发送需求单”写进正文。
+        # 这些是协议元叙述，不是用户问题，去掉以免误导。
+        meta_tokens = ('【访谈状态】', '访谈状态块', '状态块', 'ready=true', '最终需求单已发送', '已发送给用户')
+        visible = '\n'.join(
+            line for line in visible.splitlines() if not any(token in line for token in meta_tokens)
+        ).strip()
         brief = _normalize_brief(
             parsed.get('brief'), state.get('brief') if isinstance(state.get('brief'), dict) else None
         )
