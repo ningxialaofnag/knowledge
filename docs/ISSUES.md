@@ -337,3 +337,11 @@
 | S-368（复核 L5，low） | 前端拼接插件 id 未 URL 编码。 | 直接 `'/plugins/' + id`。 | 增加 `pluginPath()` 按 `/` 分段 `encodeURIComponent`，启停/挂接/卸载统一使用。 | 已修。 |
 
 **第 18 步复核第 1 轮：** 独立复核 `needs_revision`（0 blocker/1 high/3 medium/5 low，见 `docs/evidence/step-18/review.md`）；H1、M1–M3、L1–L5 已修并复验：smoke_step18 **53/53**、smoke_settings 28/28、check.sh **733+54** EXIT=0、UI audit/matrix 各 100 项 FAIL:0、浏览器交互通过。待第 2 轮独立复核。
+
+### 第 18 步复核第 2 轮（pass）与收尾
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-369（复核2 low） | 仓库来源构建临时目录 `/tmp/kb-ext-build-*` 每次安装/重建后残留。 | `_build_plugin_from_tree` 用 `mkdtemp` 后未清理父目录。 | 用 try/finally 删除 `build_dir`；验证单测前后 `/tmp/kb-ext-build-*` 数量不变。 | 已修。 |
+
+**第 18 步复核第 2 轮：** `docs/evidence/step-18/review-2.md` 结论 **pass**（0 blocker / 0 high / 0 medium / 1 low）；H1/M1–M3/L1–L5 逐项闭合。独立复跑：smoke_step18 53/53、smoke_settings 28/28、check.sh 733+54 EXIT=0、UI audit/matrix 各 100 项 FAIL:0；并实际从 GitHub 外网下载默认 `google-search` 与 `hello-plugin` 安装成功（sha 与目录一致）。S-369 已修并待提交。

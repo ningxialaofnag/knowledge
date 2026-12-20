@@ -1,5 +1,5 @@
 {
-  "time": "2026-12-20 13:53:48",
+  "time": "2026-12-20 14:20:52",
   "pass": true,
   "checks": {
     "runtime_connected": true,
@@ -57,5 +57,5 @@
     "oversize_upload_400": true
   },
   "kb_root": "/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root",
-  "boot_elapsed_s": 12.68
+  "boot_elapsed_s": 12.43
 }

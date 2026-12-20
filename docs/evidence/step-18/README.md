@@ -36,7 +36,7 @@
 
 ## 已知边界（不藏）
 
-- **未做真实外网下载安装**：本步用 GitHub/Gitee Release fixture 验证了解析、下载校验与安装路径；静态目录中的两个真实开源条目已通过目录校验，但受本机网络策略约束，未在本步证据中执行真实外网 Release 下载。第 19 步回归/第 20 步切换前需在真实部署网络再验证一次。
+- **真实外网路径**：本步 smoke 使用 GitHub/Gitee fixture；第 2 轮独立复核已实际从 GitHub 外网下载默认 `google-search` 与 `hello-plugin` 并安装成功（sha256 与目录一致）。生产部署前的最终网络核对仍可在第 19/20 步顺带复跑。
 - **Box 沙箱**：代码保留，开发环境仍默认关闭（本机无 Docker 沙箱）；生产由部署配置决定，第 19 步回归覆盖。
 - **角色挂接范围**：插件 Tool 只挂接对话助手；写作角色固定五角色并继续只允许内置只读工具，这是安全边界，不是遗漏。
 - **运行时日志残余**：上游 Plugin Runtime 在 stdio 控制通道偶发非 JSON 输出并被跳过；安装/启停/挂接结果不受影响，作为低风险观察项记录，待第 19 步回归确认是否需要上游跟进。
@@ -45,5 +45,7 @@
 ## 独立复核第 1 轮与修复
 
 - `docs/evidence/step-18/review.md`：第 1 轮结论 **needs_revision**（0 blocker / 1 high / 3 medium / 5 low）。
+- `docs/evidence/step-18/review-2.md`：第 2 轮结论 **pass**（0 blocker / 0 high / 0 medium / 1 low）。
 - 已修：H1 直接 Release 把 `entry` 传给 sha 校验；M1 停用后卸载不清理对话助手工具；M2 启动失败残留 `enabled=true`；M3 30–40MB 上传 500 且三处上限不一致；L1–L5（Release 必填 sha、Gitee attach_files 解析、仓库固定 commit+sha、临时目录清理、前端 id URL 编码）。
-- 修复后复验：smoke_step18 **53/53**、smoke_settings **28/28**、check.sh **733 passed + 54 passed** EXIT=0、UI audit/matrix 各 100 项 FAIL:0、浏览器交互通过（`page_errors=[]`/`console_errors=[]`）；台账 S-360–S-368。等待第 2 轮独立复核，未写成通过。
+- 修复后复验：smoke_step18 **53/53**、smoke_settings **28/28**、check.sh **733 passed + 54 passed** EXIT=0、UI audit/matrix 各 100 项 FAIL:0、浏览器交互通过（`page_errors=[]`/`console_errors=[]`）；台账 S-360–S-368。
+- 第 2 轮独立复核 **pass**：H1/M1–M3/L1–L5 逐项闭合；独立复跑数字一致；新增 1 条 low（构建临时目录残留，S-369）已修。真实外网安装默认 `google-search` 与 `hello-plugin` 成功（sha 与目录一致）。

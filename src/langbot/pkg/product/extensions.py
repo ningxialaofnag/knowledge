@@ -351,8 +351,12 @@ def _canonical_zip(data: bytes) -> bytes:
 def _build_plugin_from_tree(root: Path) -> bytes:
     if not (root / 'manifest.yaml').is_file() and not (root / 'manifest.yml').is_file():
         raise ExtensionError('扩展包缺少 manifest.yaml', 'extension_archive_invalid')
-    destination = Path(tempfile.mkdtemp(prefix='kb-ext-build-')) / 'plugin.lbpkg'
-    return _canonical_zip(_run_build_subprocess(root, destination))
+    build_dir = Path(tempfile.mkdtemp(prefix='kb-ext-build-'))
+    destination = build_dir / 'plugin.lbpkg'
+    try:
+        return _canonical_zip(_run_build_subprocess(root, destination))
+    finally:
+        shutil.rmtree(build_dir, ignore_errors=True)
 
 
 def _run_build_subprocess(root: Path, destination: Path) -> bytes:
