@@ -295,6 +295,32 @@ def test_writing_prepare_records_hit_skill_and_injects_it(tmp_path, monkeypatch)
     assert '【本轮已加载技能：公文写作（gongwen）' in prepared['brief']
 
 
+def test_writing_prepare_uses_explicit_skill(tmp_path, monkeypatch) -> None:
+    service, _manager, _store = _service(tmp_path, monkeypatch)
+    asyncio.run(service.ensure_seeded())
+    webchat = SimpleNamespace(skill_preloader=ProductSkillPreloader(service))
+    writing = ProductWritingService(
+        SimpleNamespace(),
+        webchat,
+        cases=WritingCaseStore(tmp_path / 'cases'),
+    )
+    prepared = asyncio.run(
+        writing.prepare_case(
+            {
+                'text': '帮我整理一下这段内容。',
+                'profile': 'notice',
+                'materials': [],
+                'retrieval': False,
+                'skill': 'gongwen',
+            }
+        )
+    )
+    case = writing.cases.get(prepared['case_id'])
+    assert case['skills'][0]['id'] == 'gongwen'
+    assert case['skills'][0]['reason'] == 'explicit'
+    assert '【本轮已加载技能：公文写作（gongwen），用户指定】' in prepared['brief']
+
+
 def test_activate_tool_is_allowed_for_chat_and_roles() -> None:
     tools = ProductWebChatService._default_chat_tools()
     assert 'activate' in tools
@@ -410,7 +436,10 @@ def test_writing_run_attaches_skill_catalog_and_skips_agent_reinjection(tmp_path
     asyncio.run(service.ensure_seeded())
 
     class _Preloader:
+        calls: list[dict] = []
+
         async def prepare(self, text, **kwargs):
+            _Preloader.calls.append(kwargs)
             return {
                 'text': '【本轮已加载技能：公文写作（gongwen）】\n正文',
                 'catalog': {'gongwen': {'id': 'gongwen', 'body': '正文'}},
@@ -420,9 +449,11 @@ def test_writing_run_attaches_skill_catalog_and_skips_agent_reinjection(tmp_path
     class _WorkflowService:
         def __init__(self) -> None:
             self.runtime = None
+            self.trigger_data = None
 
         async def execute_workflow(self, execution, workflow_uuid, **kwargs):
             self.runtime = kwargs['runtime']
+            self.trigger_data = kwargs.get('trigger_data')
             return 'exec-1', self.runtime
 
         async def get_execution(self, context, workflow_uuid, execution_uuid):
@@ -455,6 +486,7 @@ def test_writing_run_attaches_skill_catalog_and_skips_agent_reinjection(tmp_path
                 'context': SimpleNamespace(workspace_uuid='w'),
                 'conversation': {'uuid': 'conv-1'},
                 'text': '写一份公文通知',
+                'skill': 'ppt',
             },
             lambda event: _async_value(None),
         )
@@ -463,6 +495,8 @@ def test_writing_run_attaches_skill_catalog_and_skips_agent_reinjection(tmp_path
     runtime = workflow_service.runtime
     assert runtime.skill_catalog['gongwen']['id'] == 'gongwen'
     assert runtime.skill_prompt_injected is True
+    assert _Preloader.calls[0]['explicit'] == 'ppt'
+    assert workflow_service.trigger_data['payload']['skill'] == 'ppt'
 
 
 async def _async_value(value):

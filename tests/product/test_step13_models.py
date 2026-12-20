@@ -311,7 +311,7 @@ def test_chat_request_uses_conversation_model_override() -> None:
     async def _request_context(**kwargs):
         return _Ctx()
 
-    async def _skill_context(text):
+    async def _skill_context(text, **kwargs):
         return {'text': '', 'catalog': None}
 
     ap = SimpleNamespace(workspace_service=_Workspace())
@@ -530,7 +530,7 @@ def test_chat_explicit_empty_model_clears_session_but_omitted_keeps() -> None:
     async def _apply(workspace_uuid, conversation, model_uuid):
         applied.append(model_uuid)
 
-    async def _no_chat(execution, conversation, text, attachments):
+    async def _no_chat(execution, conversation, text, attachments, **kwargs):
         if False:
             yield {}
 

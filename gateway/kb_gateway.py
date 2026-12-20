@@ -75,6 +75,8 @@ def is_agent_path(path: bytes) -> bool:
         return True
     if path == b"/api/model/status":
         return True
+    if path == b"/api/skills" or path.startswith(b"/api/skills/"):
+        return True
     if path in (b"/static/ui-v2/agent-premium.css", b"/static/ui-v2/settings-agent.js"):
         return True
     return path.startswith((

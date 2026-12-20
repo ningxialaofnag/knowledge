@@ -146,13 +146,18 @@ async def test_shell_pages_and_removed_entries(client):
     assert 'model_uuid' in writing and 'writing_model_uuid' in writing
     assert writing.index('id="input"') < writing.index('id="modelSelect"')
     assert '导入技能？' not in writing
+    assert 'id="skillBtn"' in writing and 'id="skillPanel"' in writing
+    assert '/api/skills' in writing
+    assert writing.index('id="matBtn"') < writing.index('id="skillBtn"')
+    assert writing.index('<div id="modelBar"') < writing.index('<button id="sendBtn"')
+    assert writing.index('<div id="skillBar"') < writing.index('<div id="box"')
+    assert 'skill: chosenSkill' in writing
     assert '/api/chat/stream' in writing
     assert "case 'text':" in writing
     assert "case 'role_progress':" in writing
     assert '未通过' in writing
     assert "const B =" not in writing
     assert '导入技能？' not in writing
-    assert 'skillBtn' not in writing and 'skillPanel' not in writing
 
     response = await http.get('/agent')
     assert response.status_code in (301, 302, 303, 308)

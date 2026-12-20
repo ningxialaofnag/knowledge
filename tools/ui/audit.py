@@ -148,15 +148,33 @@ def run(url: str, profiles: list[tuple[int, int]], out_dir: Path, only: set[str]
                             frame_el = next(
                                 (item for item in page.frames if '/writing' in item.url), None
                             )
-                            checks['writing_model_below_input'] = bool(frame_el and frame_el.evaluate(
+                            checks['writing_model_in_bar_before_send'] = bool(frame_el and frame_el.evaluate(
                                 """() => {
-                                  const i = document.querySelector('#input').getBoundingClientRect();
-                                  const m = document.querySelector('#modelBar').getBoundingClientRect();
-                                  return m.top >= i.bottom - 1;
+                                  const bar = document.querySelector('.bar');
+                                  const m = document.querySelector('#modelBar');
+                                  const s = document.querySelector('#sendBtn');
+                                  if (!bar || !m || !s || !bar.contains(m) || !bar.contains(s)) return false;
+                                  return !!(m.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING);
                                 }"""
                             ))
+                            checks['writing_skill_button'] = frame.locator('#skillBtn').is_visible(timeout=5000)
+                            checks['writing_skill_in_bar'] = bool(frame_el and frame_el.evaluate(
+                                """() => {
+                                  const bar = document.querySelector('.bar');
+                                  const mat = document.querySelector('#matBtn');
+                                  const sk = document.querySelector('#skillBtn');
+                                  if (!bar || !mat || !sk || !bar.contains(mat) || !bar.contains(sk)) return false;
+                                  return !!(mat.compareDocumentPosition(sk) & Node.DOCUMENT_POSITION_FOLLOWING);
+                                }"""
+                            ))
+                            frame.locator('#skillBtn').click()
+                            page.wait_for_timeout(180)
+                            checks['writing_skill_panel'] = frame.locator('#skillPanel').evaluate(
+                                "el => el.classList.contains('show')"
+                            )
+                            checks['writing_skill_options'] = frame.locator('#skList .sk-row[data-id]').count() >= 2
+                            frame.locator('#skillPanel .sk-x').click()
                             checks['writing_no_import'] = frame.locator('text=导入技能？').count() == 0
-                            checks['writing_no_skill_picker'] = frame.locator('#skillBtn, #skillPanel').count() == 0
                             writing_frame = next(
                                 (item for item in page.frames if '/writing' in item.url), None
                             )

@@ -11,9 +11,12 @@ import pytest
 
 from langbot.pkg.product.files import ProductFileService
 from langbot.pkg.product.writing import (
+    WRITING_WORKFLOW_MARKER,
+    WRITING_WORKFLOW_NAME,
     ProductWritingError,
     ProductWritingService,
     WritingCaseStore,
+    _ensure_prepare_skill_param,
     _final_rows,
     _issue_rows,
     _issue_rows_checked,
@@ -108,6 +111,7 @@ def test_writing_graph_structure_and_two_bounded_rounds() -> None:
     assert all(node['config']['use_history'] is False for node in agents)
     assert 'gate_draft2.result.summary' in nodes['review_initial2']['config']['input']
     assert 'gate_draft.result.summary' not in nodes['review_initial2']['config']['input']
+    assert nodes['prepare']['config']['params']['skill'] == '{{ trigger.payload.skill }}'
     # 没有 MCP / 旧知识库节点。
     assert not any(node['type'] in {'knowledge', 'tool'} for node in graph['nodes'])
     # 交付 reply 支持文件部件，并且失败稿文件与成稿文件分开。
@@ -139,6 +143,62 @@ def test_writing_graph_structure_and_two_bounded_rounds() -> None:
 def test_committed_writing_json_matches_builder() -> None:
     committed = json.loads((REPO_ROOT / 'builtin' / 'workflows' / 'writing.json').read_text(encoding='utf-8'))
     assert committed == build_writing_graph()
+
+
+def test_old_workflow_gets_prepare_skill_param_migration() -> None:
+    old = json.loads(json.dumps(build_writing_graph()))
+    old_prepare = next(node for node in old['nodes'] if node['id'] == 'prepare')
+    old_prepare['config']['params'].pop('skill')
+    with pytest.raises(ProductWritingError):
+        validate_writing_skeleton(old)
+    assert _ensure_prepare_skill_param(old) is True
+    validate_writing_skeleton(old)
+    assert _ensure_prepare_skill_param(old) is False
+
+
+def test_ensure_workflow_persists_prepare_skill_migration(tmp_path) -> None:
+    old = json.loads(json.dumps(build_writing_graph()))
+    next(node for node in old['nodes'] if node['id'] == 'prepare')['config']['params'].pop('skill')
+
+    class _WorkflowService:
+        def __init__(self) -> None:
+            self.updated = None
+
+        async def get_workflows(self, context):
+            return [{'uuid': 'wf-old', 'name': WRITING_WORKFLOW_NAME}]
+
+        async def get_workflow(self, context, workflow_uuid):
+            return {
+                'description': f'固定骨架 {WRITING_WORKFLOW_MARKER}',
+                'graph': old,
+            }
+
+        async def validate_graph(self, context, graph):
+            return []
+
+        async def update_workflow(self, context, workflow_uuid, payload):
+            self.updated = payload
+
+    workflows = _WorkflowService()
+
+    async def request_context():
+        return None
+
+    async def default_model():
+        return ''
+
+    service = ProductWritingService(
+        SimpleNamespace(workflow_service=workflows),
+        SimpleNamespace(_request_context=request_context),
+        cases=WritingCaseStore(tmp_path / 'cases'),
+    )
+    service._default_model = default_model
+    assert asyncio.run(service.ensure_workflow()) == 'wf-old'
+    assert workflows.updated is not None
+    params = next(
+        node for node in workflows.updated['graph']['nodes'] if node['id'] == 'prepare'
+    )['config']['params']
+    assert params['skill'] == '{{ trigger.payload.skill }}'
 
 
 def test_model_status_is_owned_by_product_operation() -> None:

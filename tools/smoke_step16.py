@@ -84,7 +84,21 @@ async def run(args, say):
             and 'writing_model_uuid' in writing
         )
         checks['writing_no_skill_import'] = '导入技能？' not in writing
-        checks['writing_no_skill_picker'] = 'skillBtn' not in writing and 'skillPanel' not in writing
+        checks['writing_has_skill_picker'] = (
+            'id="skillBtn"' in writing
+            and 'id="skillPanel"' in writing
+            and '/api/skills' in writing
+        )
+        checks['writing_skill_after_material'] = (
+            'id="matBtn"' in writing
+            and 'id="skillBtn"' in writing
+            and writing.index('id="matBtn"') < writing.index('id="skillBtn"')
+        )
+        checks['writing_model_in_bar_before_send'] = (
+            '<div id="modelBar"' in writing
+            and '<button id="sendBtn"' in writing
+            and writing.index('<div id="modelBar"') < writing.index('<button id="sendBtn"')
+        )
         checks['writing_has_chat_api'] = '/api/chat/stream' in writing
         checks['writing_handles_text'] = "case 'text':" in writing
         checks['writing_handles_role_progress'] = "case 'role_progress':" in writing
