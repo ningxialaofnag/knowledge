@@ -1,0 +1,21 @@
+[run] 旧 API 就绪 :19766
+[run] 旧知识中枢就绪 :19770
+[run] 新智能体就绪 :19771
+[run] 混合网关就绪 :19765（socket:/tmp/kb-release-clean/src/run/kb.sock）
+START_RC=0
+200 /
+200 /api/about
+200 /api/conversations?limit=1
+200 /api/stats
+200 /writing
+200 /agent-settings?embed=1&only=agent
+200 /api/chat/models
+=== /api/about version ===
+{"version": "0.0.111", "copyright_line": "© 2026 方志宁 · 知识中枢 v0.0.111"}
+=== /api/product/status version ===
+{"version": "0.0.111", "ok": true, "capabilities": {"agent": true, "channels": true, "knowledge": true, "writing": true}}
+[run] 旧知识中枢 :19770 正常
+[run] 旧 API :19766 正常
+[run] 新智能体 :19771 正常
+[run] 混合网关 :19765 正常
+STATUS_RC=0
