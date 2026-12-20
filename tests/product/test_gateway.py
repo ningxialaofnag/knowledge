@@ -62,6 +62,7 @@ def _stop(proc: subprocess.Popen) -> None:
 @pytest.mark.asyncio
 async def test_gateway_forwards_prefix_to_dev_core(tmp_path: Path) -> None:
     port = _free_port()
+    tcp_port = _free_port()
     env = os.environ.copy()
     env.update(
         {
@@ -71,6 +72,8 @@ async def test_gateway_forwards_prefix_to_dev_core(tmp_path: Path) -> None:
             "LANGBOT_DATA_ROOT": str(tmp_path / "langbot-data"),
             "PRODUCT_HOST": "127.0.0.1",
             "PRODUCT_PORT": str(port),
+            "KB_GATEWAY_TCP_HOST": "127.0.0.1",
+            "KB_GATEWAY_TCP_PORT": str(tcp_port),
         }
     )
     core_log = (tmp_path / "core.log").open("wb")
@@ -134,6 +137,24 @@ async def test_gateway_forwards_prefix_to_dev_core(tmp_path: Path) -> None:
         status, body = await _unix_get(socket_path, "/app/trim.knowledgehub/api/version")
         assert status == 200
         assert b"1.0.0-rc.1" in body
+
+        for _ in range(80):
+            try:
+                status, body = await _http_get(tcp_port, "/api/version")
+                if status == 200 and b"1.0.0-rc.1" in body:
+                    break
+            except (ConnectionError, OSError):
+                pass
+            await asyncio.sleep(0.05)
+        else:
+            pytest.fail(f"网关直连监听未启动：{(tmp_path / 'gateway.log').read_text(errors='replace')[-2000:]}")
+
+        # TCP 直连是根路径访问，不能把飞牛子路径前缀带进页面。
+        status, body = await _http_get(tcp_port, "/agent-settings?embed=1&only=agent")
+        assert status == 200
+        assert b"ONLY_AGENT" in body
+        assert b"/app/trim.knowledgehub/static/ui-v2/settings-agent.js" not in body
+        assert b"/static/ui-v2/settings-agent.js" in body
 
         status, body = await _unix_get(
             socket_path, "/app/trim.knowledgehub/agent-settings?embed=1&only=agent"
