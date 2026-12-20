@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LEGACY = ROOT.parent / "rag-stack"
 BASE = os.environ.get("KB_NEXT_URL", "http://127.0.0.1:8765")
 SOCK = Path(os.environ.get("KB_GATEWAY_SOCKET", "/vol2/@appdata/trim.knowledgehub/rag-stack/run/kb.sock"))
+APPCENTER_CLI = Path(os.environ.get("KB_APPCENTER_CLI", "/usr/trim/bin/appcenter-cli"))
 EXCLUDE = {"web:8765", "api:8766", "索引", "api_server", "app"}
 BRIEF = "--brief" in sys.argv
 BRIEF_LEVELS = {"WARN", "FAIL", "ALERT"}
@@ -74,6 +75,25 @@ except Exception as exc:  # noqa: BLE001
     add("FAIL", "知识索引", f"取不到: {type(exc).__name__}")
 
 add("OK" if SOCK.exists() else "FAIL", "入口 socket", str(SOCK))
+
+if APPCENTER_CLI.exists():
+    try:
+        proc = subprocess.run(
+            ["sudo", "-n", str(APPCENTER_CLI), "status", "trim.knowledgehub"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        lines = [line.strip() for line in (proc.stdout or "").splitlines() if line.strip()]
+        state = lines[-1] if lines else ""
+        add(
+            "OK" if state == "running" else "WARN",
+            "飞牛应用入口",
+            f"App Center={state or '空'}（桌面图标/另机入口依赖 running）",
+        )
+    except Exception as exc:  # noqa: BLE001
+        add("WARN", "飞牛应用入口", f"未取到 App Center 状态: {type(exc).__name__}")
+
 rows.extend(legacy_rows())
 
 heartbeat = LEGACY / "logs" / ".conv_sync.heartbeat"

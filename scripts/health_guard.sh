@@ -3,6 +3,7 @@
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LOG="${KB_NEXT_GUARD_LOG:-$ROOT/logs/health_guard.log}"
+. "$ROOT/scripts/fnos_appcenter.sh"
 mkdir -p "$ROOT/logs"
 date '+%Y-%m-%d %H:%M:%S' > "$ROOT/logs/.health_guard.heartbeat" 2>/dev/null || true
 WEB_URL="${KB_NEXT_WEB_URL:-http://127.0.0.1:8765/healthz}"
@@ -41,6 +42,16 @@ else
       sleep 2
       if probe; then
         echo "$(ts) [OK] kb-next 已恢复" >> "$LOG"
+        # 自动重启与手动重启同路径：恢复后让 App Center 回到 running，
+        # 避免新开桌面/另一台电脑的“知识中枢”图标消失（S-398）。
+        if fnos_appcenter_ensure_running; then
+          echo "$(ts) [OK] App Center 状态 running" >> "$LOG"
+        else
+          RC=$?
+          if [ "$RC" -eq 1 ]; then
+            echo "$(ts) [WARN] App Center 状态未恢复 running（桌面图标可能不显示）" >> "$LOG"
+          fi
+        fi
         break
       fi
     done
