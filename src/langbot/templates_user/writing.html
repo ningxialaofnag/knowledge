@@ -648,7 +648,7 @@
           <option value="">默认（继承系统设置）</option>
         </select>
         <span class="model-scope" id="modelScope" hidden>对话记住 · 写作仅本次</span>
-        <a class="model-manage" href="/?page=settings#agent_model" target="_top"
+        <a class="model-manage" href="/?page=settings#agent_model" target="_parent"
           title="在系统设置里添加或切换模型">管理模型</a>
       </div>
       <div id="hint">Shift + Enter 换行 · 生成的文件会出现在对话里，点一下就能下载</div>
@@ -1604,10 +1604,10 @@ async function loadReadiness(){
   const rows = [];
   if (!modelOk) rows.push(
     '<div><span style="color:#f25a5a">●</span> 模型：<b>未配置 / 不可用</b> ' +
-    '<a href="/?page=settings#agent_model" target="_top" style="color:var(--blue)">去系统设置 →</a></div>');
+    '<a href="/?page=settings#agent_model" target="_parent" style="color:var(--blue)">去系统设置 →</a></div>');
   if (!docs) rows.push(
     '<div><span style="color:#f25a5a">●</span> 知识库：<b>还是空的</b> ' +
-    '<a href="/?page=docs" target="_top" style="color:var(--blue)">去上传资料 →</a></div>');
+    '<a href="/?page=docs" target="_parent" style="color:var(--blue)">去上传资料 →</a></div>');
   if (pending || backlog) rows.push(
     `<div><span style="color:var(--warn)">●</span> 入库/编译还在跑：待处理 ${pending} 份` +
     (backlog ? `，知识页还差 ${backlog} 份` : '') + '（打开页面后会自动继续）</div>');
@@ -1616,8 +1616,8 @@ async function loadReadiness(){
   if (!modelOk || !docs) {
     rows.push('<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(31,37,45,.08)">' +
       '<b>第一次使用，三步：</b><br>' +
-      '<b>①</b> 配模型：' + (modelOk ? '已完成' : '<a href="/?page=settings#agent_model" target="_top" style="color:var(--blue)">系统设置 → 智能写作 → 模型</a>') + '<br>' +
-      '<b>②</b> 加资料：' + (docs ? '已完成' : '<a href="/?page=docs" target="_top" style="color:var(--blue)">去文档库</a>') + '<br>' +
+      '<b>①</b> 配模型：' + (modelOk ? '已完成' : '<a href="/?page=settings#agent_model" target="_parent" style="color:var(--blue)">系统设置 → 智能写作 → 模型</a>') + '<br>' +
+      '<b>②</b> 加资料：' + (docs ? '已完成' : '<a href="/?page=docs" target="_parent" style="color:var(--blue)">去文档库</a>') + '<br>' +
       '<b>③</b> 回这里直接说你要做什么，或先点一个示例试试。' +
       '</div>');
   }
