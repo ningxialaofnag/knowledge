@@ -10,6 +10,7 @@
 320x844 settings-graph: PASS
 320x844 settings-task: PASS
 320x844 settings-about: PASS
+320x844 settings-dirsync: PASS
 320x844 unavailable: PASS
 390x844 dash: PASS
 390x844 agent: PASS
@@ -23,6 +24,7 @@
 390x844 settings-graph: PASS
 390x844 settings-task: PASS
 390x844 settings-about: PASS
+390x844 settings-dirsync: PASS
 390x844 unavailable: PASS
 768x1024 dash: PASS
 768x1024 agent: PASS
@@ -36,6 +38,7 @@
 768x1024 settings-graph: PASS
 768x1024 settings-task: PASS
 768x1024 settings-about: PASS
+768x1024 settings-dirsync: PASS
 768x1024 unavailable: PASS
 1024x768 dash: PASS
 1024x768 agent: PASS
@@ -49,6 +52,7 @@
 1024x768 settings-graph: PASS
 1024x768 settings-task: PASS
 1024x768 settings-about: PASS
+1024x768 settings-dirsync: PASS
 1024x768 unavailable: PASS
 1440x900 dash: PASS
 1440x900 agent: PASS
@@ -62,6 +66,7 @@
 1440x900 settings-graph: PASS
 1440x900 settings-task: PASS
 1440x900 settings-about: PASS
+1440x900 settings-dirsync: PASS
 1440x900 unavailable: PASS
 audit.json written: docs/evidence/step-16-rework/ui-audit/audit.json
 == FAIL: 0 ==

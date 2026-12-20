@@ -289,16 +289,6 @@
   .chip .x{color:var(--caption);cursor:pointer;padding:0 1px}
   .chip .x:hover{color:var(--err)}
 
-  #skillBar{display:none;padding:2px 2px 6px;font-size:12px;color:var(--text3)}
-  .sk-cur{
-    display:inline-flex;align-items:center;gap:7px;max-width:100%;
-    background:rgba(238,212,159,.1);border:.5px solid rgba(238,212,159,.3);
-    border-radius:999px;padding:3px 10px;color:var(--text);font-size:12px;
-  }
-  .sk-cur b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .sk-cur .x{color:var(--caption);cursor:pointer}
-  .sk-cur .x:hover{color:var(--text)}
-
   /* ---------------- 素材（用户亲手递的材料） ---------------- */
   .pill .mat-n[hidden]{display:none}
   .pill .mat-n{
@@ -526,7 +516,6 @@
     .qcard{padding:11px;gap:6px}
     .hero .mark{width:38px;height:38px;border-radius:12px;font-size:17px;margin-bottom:14px}
     .hero h1{font-size:18px}
-    .top-link.extlib{display:none}
     .title{font-size:13.5px}
     .sub{font-size:10.5px}
     #sendBtn{width:34px;height:34px}
@@ -569,8 +558,8 @@
   <div class="side-label">最近对话</div>
   <div id="sessList"></div>
   <div class="side-foot">
-    <a class="foot-link" href="/?page=settings" data-path="/?page=settings"><span class="fi">⚙</span><span class="fl-t">系统设置</span></a>
-    <a class="foot-link" href="/?page=dash" data-path="/?page=dash"><span class="fi">←</span><span class="fl-t">回知识中枢</span></a>
+    <a class="foot-link" href="/?page=settings"><span class="fi">⚙</span><span class="fl-t">系统设置</span></a>
+    <a class="foot-link" href="/?page=dash"><span class="fi">←</span><span class="fl-t">回知识中枢</span></a>
   </div>
 </aside>
 <div id="sideSplit" role="separator" aria-orientation="vertical" aria-label="拖动调整侧栏宽度，双击复位" title="拖动调整宽度 · 双击复位"></div>
@@ -589,7 +578,7 @@
       <div class="sub" id="topSub">知识中枢 · 办公智能体 · 带技能</div>
     </div>
     <div class="spacer"></div>
-    <a class="top-link" href="/?page=dash" data-path="/?page=dash">回知识中枢</a>
+    <a class="top-link" href="/?page=dash">回知识中枢</a>
   </header>
 
   <div id="chatArea">
@@ -1511,11 +1500,11 @@ document.addEventListener('drop', e => {
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (anySheetOpen()){ closeSheet('sk'); closeSheet('help'); closeSheet('mat'); return; }
+  if (anySheetOpen()){ closeSheet('mat'); return; }
   if ($('#side')?.classList.contains('on')) closeSide();
 });
 
-// 首次使用指路：模型服务 / 知识库是否有资料 / 入库是否完成。
+// 首次使用指路：模型与知识库是否有资料 / 入库是否完成。
 // 以前 /agent 首屏只有写作示例，没配模型或库是空的也看不出来，要等提问失败才知道。
 async function loadReadiness(){
   const box = document.getElementById('readiness');

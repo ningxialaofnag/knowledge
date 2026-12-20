@@ -1,6 +1,6 @@
 # 知识中枢 · kb-next 交接单
 
-更新时间：**2026-12-20 11:15**（产品版本 0.1.0-dev.1；第 16 步独立复核 needs_revision，修复已自测完成，待复核者复验；标签提交后补）
+更新时间：**2026-12-20 11:35**（产品版本 0.1.0-dev.1；第 16 步独立复核第 2 轮 pass；待下步开工前打交接 tag）
 
 ## 当前状态
 
@@ -20,10 +20,10 @@
 - `tools/smoke_step16.py`：真实 LangBot boot + Quart test client，**44/44 checks pass**（`docs/evidence/step-16-rework/smoke_step16.json`）。
 - 定向（test_step16_user_shell + test_dev_core + test_webchat）**36 passed**；覆盖写作事件、前缀、写作资料区、配置白名单、docx 降级、上传上限、安全头/404/产品契约。
 - `./scripts/check.sh` EXIT=0：**715 passed + 54 passed**（`docs/evidence/step-16-rework/check.log`）。
-- UI 巡检：`matrix.py` 与 `audit.py` 覆盖 320/390/768/1024/1440 × 13 个页面，**各 65 项 `FAIL: 0`**；审计注入 `text`/`role_progress` 事件并断言可见；证据在 `docs/evidence/step-16-rework/`。
+- UI 巡检：`matrix.py` 与 `audit.py` 覆盖 320/390/768/1024/1440 × 14 个页面，**各 70 项 `FAIL: 0`**；审计注入 `text`/`role_progress` 事件并断言可见，含 `settings-dirsync` 与“入口暂缓”页；证据在 `docs/evidence/step-16-rework/`。
 - 真实网关：临时 unix socket 网关（prefix `/app/trim.knowledgehub`，上游 dev 18765）下 `/writing` 返回 `/app/trim.knowledgehub/api/chat/stream`、`/api/chat/session` 200、`universe.js` 返回同前缀 API，无双重前缀。
 - 产品入口真实启动：`main.py --profile dev --port 18766`、`kbp.sh up` 均健康；`/admin/`、`/api/v1` 404。生产 `8765` 仍是旧 `rag-stack 0.0.109`，本步未切换。
-- 独立复核：首轮报告 `docs/evidence/step-16/review.md` 为 **needs_revision**；修复后的复验结论尚未出具，本交接单不声称 pass。
+- 独立复核：首轮 `docs/evidence/step-16/review.md` 为 needs_revision；第 2 轮 `docs/evidence/step-16/review-2.md` 为 **pass**（4 low 已收尾或记录）。
 
 ## 本步交付
 
@@ -47,9 +47,9 @@
 - **第 17 步**：智能体六节（模型/对话助手/渠道/流程与角色/插件与 Skill/权限与出站）尚未接；旧模型/技能写/手机配对入口已移除。
 - **真实微信扫码与收发**：仍在第 20 步切换窗口。
 - **检索模型路径**：本步不会复制/生成向量模型；真实检索需要 `KB_ONNX_MODEL` / `KB_MODEL_PATH` 指向只读模型文件（当前在旧仓库 `rag-stack/models/` 下）。未设置时 `/api/search` 会诚实返回 503（UI 巡检会报 console error），设置后 200；生产切换时在部署配置里补齐。
-- **独立复核**：首轮 needs_revision（2 blocker/2 high/7 medium/5 low）；修复已完成并自测，等待复核者复验。新的独立结论落盘前不进入第 17 步。
+- **独立复核**：首轮 needs_revision（2 blocker/2 high/7 medium/5 low）；修复已完成并自测，第 2 轮独立复核 **pass**（0 blocker/0 high/0 medium/4 low，见 `docs/evidence/step-16/review-2.md`）。4 项 low 中，死 CSS/data-path/旧注释已清、`settings-dirsync` 已进 UI 巡检（70 项×2）、异常文本回显按本地单用户接受、文档索引已补。
 - **硬件**：sdd/ata5 已随六块 8T 盘拔除；当前无 `/vol1`。若后续要恢复大容量数据盘，另起维护窗口，不与开发验收混跑。
 
 ## 下一步
 
-先请 `step16-verifier` 对修复后的 HEAD 复验（重点 B1/B2/H1/H2 与 M1–M7）；通过后再进入 **第 17 步：管理端/系统设置六节（17A/17B）**。复验若仍有缺口，先按第 16 步范围关闭，不在第 17 步偷偷补。
+第 16 步已通过独立复验；下一步进入 **第 17 步：管理端/系统设置六节（17A/17B）**。第 17 步开工前先打第 16 步交接 tag；低风险残余按 S-336/S-338 记录，不在第 17 步扩大范围。

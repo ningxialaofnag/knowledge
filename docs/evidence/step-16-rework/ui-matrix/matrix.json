@@ -149,6 +149,18 @@
     {
       "width": 320,
       "height": 844,
+      "page": "settings-dirsync",
+      "path": "/?page=settings#dirsync",
+      "geometry": {
+        "ok": true,
+        "off": [],
+        "docOverflow": 0
+      },
+      "console_errors": []
+    },
+    {
+      "width": 320,
+      "height": 844,
       "page": "unavailable",
       "path": "/?page=extlib",
       "geometry": {
@@ -305,6 +317,18 @@
     {
       "width": 390,
       "height": 844,
+      "page": "settings-dirsync",
+      "path": "/?page=settings#dirsync",
+      "geometry": {
+        "ok": true,
+        "off": [],
+        "docOverflow": 0
+      },
+      "console_errors": []
+    },
+    {
+      "width": 390,
+      "height": 844,
       "page": "unavailable",
       "path": "/?page=extlib",
       "geometry": {
@@ -461,6 +485,18 @@
     {
       "width": 768,
       "height": 1024,
+      "page": "settings-dirsync",
+      "path": "/?page=settings#dirsync",
+      "geometry": {
+        "ok": true,
+        "off": [],
+        "docOverflow": 0
+      },
+      "console_errors": []
+    },
+    {
+      "width": 768,
+      "height": 1024,
       "page": "unavailable",
       "path": "/?page=extlib",
       "geometry": {
@@ -617,6 +653,18 @@
     {
       "width": 1024,
       "height": 900,
+      "page": "settings-dirsync",
+      "path": "/?page=settings#dirsync",
+      "geometry": {
+        "ok": true,
+        "off": [],
+        "docOverflow": 0
+      },
+      "console_errors": []
+    },
+    {
+      "width": 1024,
+      "height": 900,
       "page": "unavailable",
       "path": "/?page=extlib",
       "geometry": {
@@ -763,6 +811,18 @@
       "height": 900,
       "page": "settings-about",
       "path": "/?page=settings#about",
+      "geometry": {
+        "ok": true,
+        "off": [],
+        "docOverflow": 0
+      },
+      "console_errors": []
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "page": "settings-dirsync",
+      "path": "/?page=settings#dirsync",
       "geometry": {
         "ok": true,
         "off": [],

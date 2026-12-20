@@ -26,7 +26,7 @@
 - `tools/smoke_step16.py`：真实 LangBot boot + Quart test client，**44/44 checks pass**（`smoke_step16.json`）。
 - 定向测试：`test_step16_user_shell.py`、`test_dev_core.py`、`test_webchat.py` 共 **36 passed**。
 - `./scripts/check.sh`：EXIT=0，**715 passed + 54 passed**（`check.log`）。
-- UI 巡检：`tools/ui/matrix.py` 5 档 × 13 页 = **65 项 FAIL:0**；`tools/ui/audit.py` 5 档 × 13 页 = **65 页 FAIL:0**（`ui-matrix/`、`ui-audit/`、对应 `.log`）。审计实际注入 `text`、`role_progress` 事件并检查可见文本/“未通过”，也检查技能选择器已移除。
+- UI 巡检：`tools/ui/matrix.py` 5 档 × 14 页 = **70 项 FAIL:0**；`tools/ui/audit.py` 5 档 × 14 页 = **70 页 FAIL:0**（`ui-matrix/`、`ui-audit/`、对应 `.log`）。审计实际注入 `text`、`role_progress` 事件并检查可见文本/“未通过”，也检查技能选择器已移除。
 - 真实网关：临时 `gateway/kb_gateway.py`（unix socket, prefix `/app/trim.knowledgehub`, 上游 dev 18765）下 `/writing` 返回 `fetch('/app/trim.knowledgehub/api/chat/stream'`、`/api/chat/session` 200、`universe.js` 返回带前缀的 `/api/nebula/meta` 调用；无 `/prefix/prefix`。
 - 环境说明：2026-12-20 用户已关机拔除六块故障 8T 盘（原 `/vol1`）；当前系统、`/vol2`、开发与生产 `8765` 都在 sdb 单盘上，启动后无 sdd/ata5 I/O error。
 
@@ -37,4 +37,4 @@
 - `ui-matrix/matrix.json`、`ui-matrix.log`、`ui-matrix/*.png`
 - `docs/ISSUES.md` 第 16 步复核修复 S-322–S-337
 
-独立复验结论仍待复核者重新出具；本文件不替代独立 pass 结论。
+第 2 轮独立复核（`../step-16/review-2.md`）：**pass**（0 blocker / 0 high / 0 medium / 4 low）。此后仅做低风险收尾：清理 agent.html 死 CSS/data-path/旧注释，并把 `settings-dirsync` 页纳入两套 UI 巡检（13 → 14 页）；复跑 check 715+54、UI 70 项×2 FAIL:0。

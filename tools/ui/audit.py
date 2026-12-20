@@ -46,6 +46,7 @@ PAGES = [
     ('settings-graph', '/?page=settings#graph', '#v-settings', '系统设置'),
     ('settings-task', '/?page=settings#task', '#v-settings', '系统设置'),
     ('settings-about', '/?page=settings#about', '#v-settings', '系统设置'),
+    ('settings-dirsync', '/?page=settings#dirsync', '#v-settings', '系统设置'),
     ('unavailable', '/?page=extlib', '#v-unavailable', '入口暂缓'),
 ]
 
