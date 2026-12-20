@@ -83,16 +83,18 @@
   #newBtn .plus{font-size:15px;line-height:1}
 
   .side-label{
-    display:flex;align-items:center;justify-content:space-between;gap:8px;
-    padding:16px 12px 6px 20px;
+    display:flex;align-items:center;justify-content:space-between;gap:6px;
+    padding:16px 8px 6px 20px;
     font-size:11px;color:var(--caption);letter-spacing:.02em;
   }
+  .side-label .sl-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .side-toggle{
-    flex:none;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;
-    padding:0;border:0;border-radius:8px;background:transparent;color:var(--caption);cursor:pointer;
+    flex:none;height:26px;display:inline-flex;align-items:center;gap:2px;
+    padding:0 7px 0 8px;border:1px solid var(--line);border-radius:999px;
+    background:transparent;color:var(--text3);font-size:11px;line-height:1;cursor:pointer;
   }
   .side-toggle:hover{background:var(--line-soft);color:var(--text)}
-  .side-toggle svg{display:block;width:15px;height:15px}
+  .side-toggle svg{display:block;width:11px;height:11px;flex:none}
   #sessList{flex:1;overflow-y:auto;padding:0 8px 8px;min-height:0}
   .sgroup{font-size:10.5px;color:var(--caption);padding:12px 10px 4px;letter-spacing:.04em}
   .sess{
@@ -145,18 +147,22 @@
 
   /* ---------------- 主区 ---------------- */
   #main{position:relative;flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
-  /* 侧栏收起后的“门把手”：桌面点这里把最近对话拉回来；独立页与嵌入页都保留。 */
+  /* 侧栏收起后的竖条：全高可点，竖排“历史对话”+ 条数，避免看起来像消失。 */
   #sideOpen{
-    display:none;position:absolute;left:0;top:62px;z-index:50;
-    align-items:center;gap:5px;height:32px;padding:0 12px 0 8px;
-    border:1px solid var(--line);border-left:0;border-radius:0 999px 999px 0;
-    background:var(--layer);color:var(--text2);font-size:11.5px;line-height:1;
-    cursor:pointer;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.10);
+    display:none;flex:0 0 32px;width:32px;align-self:stretch;
+    flex-direction:column;align-items:center;gap:9px;padding:14px 0 12px;
+    border:0;border-right:1px solid var(--line);
+    background:var(--side);color:var(--text3);cursor:pointer;font:inherit;
+    transition:background .12s ease,color .12s ease;
   }
-  #sideOpen:hover{background:var(--layer2);color:var(--text)}
-  #sideOpen svg{display:block;width:14px;height:14px;flex:none}
-  html.embed #sideOpen{top:12px}
-  body.side-off #sideOpen{display:inline-flex}
+  body.side-off #sideOpen{display:flex}
+  #sideOpen:hover{background:var(--layer);color:var(--text)}
+  #sideOpen .so-ico{display:grid;place-items:center;width:18px;height:18px;flex:none}
+  #sideOpen .so-ico svg{display:block;width:16px;height:16px}
+  #sideOpen .so-label{writing-mode:vertical-rl;text-orientation:upright;font-size:13px;font-weight:500;letter-spacing:.2em;line-height:1;color:var(--text2)}
+  #sideOpen .so-count{display:inline-grid;place-items:center;min-width:20px;height:18px;padding:0 5px;border:1px solid var(--line);border-radius:999px;background:var(--layer);color:var(--text3);font-size:10px;line-height:1}
+  #sideOpen .so-count[hidden]{display:none}
+  #sideOpen .so-chev{font-size:16px;line-height:1;color:var(--caption)}
   #top{
     flex:none;height:52px;display:flex;align-items:center;gap:10px;
     padding:0 20px;border-bottom:.5px solid var(--line-soft);
@@ -601,9 +607,10 @@
   </div>
   <button id="newBtn"><span class="plus">＋</span><span class="lbl">新对话</span></button>
   <div class="side-label">
-    <span>最近对话</span>
-    <button type="button" id="sideToggle" class="side-toggle" aria-controls="side" aria-expanded="true" aria-label="收起最近对话" title="收起最近对话">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path d="M15 9l-3 3 3 3"/></svg>
+    <span class="sl-t">最近对话</span>
+    <button type="button" id="sideToggle" class="side-toggle" aria-controls="side" aria-expanded="true" aria-label="收起历史对话" title="收起历史对话">
+      <span class="st-t">收起</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
     </button>
   </div>
   <div id="sessList"></div>
@@ -612,14 +619,16 @@
     <a class="foot-link" href="/?page=dash"><span class="fi">←</span><span class="fl-t">回知识中枢</span></a>
   </div>
 </aside>
+<button type="button" id="sideOpen" aria-controls="side" aria-expanded="false" aria-label="展开历史对话" title="展开历史对话">
+  <span class="so-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8"/><path d="M3.5 4.5V8H7"/><path d="M12 7.5v5l3.2 1.9"/></svg></span>
+  <span class="so-label">历史对话</span>
+  <span class="so-count" id="sideCount" hidden></span>
+  <span class="so-chev" aria-hidden="true">›</span>
+</button>
 <div id="sideSplit" role="separator" aria-orientation="vertical" aria-label="拖动调整侧栏宽度，双击复位" title="拖动调整宽度 · 双击复位"></div>
 <div id="mask"></div>
 
 <div id="main">
-  <button type="button" id="sideOpen" aria-controls="side" aria-expanded="false" aria-label="展开最近对话" title="展开最近对话">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path d="M13 9l3 3-3 3"/></svg>
-    <span>最近对话</span>
-  </button>
   <header id="top">
     <button id="menuBtn" aria-label="打开侧栏">☰</button>
     <button type="button" id="topNewBtn" class="primary" aria-label="新对话">＋ 新对话</button>
@@ -1386,6 +1395,15 @@ async function loadSessions(){
     // 冒烟测试会建一批「冒烟测试 <时间戳>」的会话，混在真实历史里很吵；只在侧栏隐藏，不删数据
     const list = d.sessions.filter(s =>
       !/^冒烟测试\s*\d+$/.test(s.title || '') && !/^(console|probe_)/.test(s.channel || ''));
+    const count = $('#sideCount');
+    if (count){
+      count.textContent = list.length > 99 ? '99+' : String(list.length);
+      count.hidden = !list.length;
+    }
+    const openBtn = $('#sideOpen');
+    if (openBtn){
+      openBtn.title = list.length ? `展开历史对话（${list.length} 条）` : '展开历史对话';
+    }
     // 「继续上次」：首屏只放最近一条，点一下直接回原对话；没有历史就不显示
     const cc = $('#continueCard');
     if (cc){
@@ -1487,7 +1505,7 @@ function sideApply(){
   const mb = $('#menuBtn');
   if (mb){
     const lab = mqNarrow.matches ? '打开侧栏'
-      : (sideOff ? '展开侧栏' : (sideW <= SIDE_RAIL ? '展开侧栏（现在是图标栏）' : '收起侧栏'));
+      : (sideOff ? '展开历史对话' : (sideW <= SIDE_RAIL ? '展开侧栏（现在是图标栏）' : '收起历史对话'));
     mb.setAttribute('aria-label', lab); mb.title = lab;
   }
   const st = $('#sideToggle');
