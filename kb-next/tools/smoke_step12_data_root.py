@@ -17,17 +17,17 @@ for path in (ROOT / 'src', ROOT / 'tools'):
 
 
 async def run(base: Path) -> dict:
-    # 这个冒烟只验证 cwd 与 LANGBOT_DATA_ROOT 不同时数据仍落在指定根；
-    # 不读取知识库内容，故在临时目录建一个最小的只读测试根，避免依赖 NAS。
-    fixture_kb_root = base / "kb-fixture-root"
-    for rel in ("data", "sources"):
-        (fixture_kb_root / rel).mkdir(parents=True, exist_ok=True)
-    os.environ["KB_TEST_KB_ROOT"] = str(fixture_kb_root)
-
+    import smoke_native_agent
     from smoke_native_agent import prepare_root
 
     # prepare_root 会把 base/data 当数据根并写模板；产品实际数据根再深一层，
     # 模拟生产 cwd=rag-stack、LANGBOT_DATA_ROOT=rag-stack/data/product。
+    # 本冒烟只验证数据根隔离，不查询知识，因此使用自建的临时只读知识根，
+    # 不再依赖已被清理的开发机 /vol2/.../kb-next-dev/step-4-kb-root。
+    kb_root = base / 'kb-root'
+    (kb_root / 'data').mkdir(parents=True, exist_ok=True)
+    (kb_root / 'sources').mkdir(parents=True, exist_ok=True)
+    smoke_native_agent.TEST_KB_ROOT = kb_root
     prepare_root(base, True)
     data_root = base / 'data' / 'product'
     data_root.mkdir(parents=True, exist_ok=True)

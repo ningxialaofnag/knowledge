@@ -1,0 +1,55 @@
+{
+  "iframe_count": 6,
+  "frames": [
+    {
+      "section": "agent_model",
+      "iframe_src": "/agent-settings?embed=1&only=agent#agent_model",
+      "frame_url": "http://127.0.0.1:19765/agent-settings?embed=1&only=agent#agent_model",
+      "frame_title": "知识中枢",
+      "body_text": "模型 Provider 还没有 Provider。先添加一个兼容 OpenAI/DeepSeek 的 Provider。 添加 / 编辑 Provider 模型列表 还没有模型。先在 Provider 下添加一个模型。 系统默认模型 对话、写作与旧 worker 投影的默认选择 （无模型） 设为默认 添加模型 旧 wo"
+    },
+    {
+      "section": "agent_chat",
+      "iframe_src": "/agent-settings?embed=1&only=agent#agent_chat",
+      "frame_url": "http://127.0.0.1:19765/agent-settings?embed=1&only=agent#agent_chat",
+      "frame_title": "知识中枢",
+      "body_text": "对话助手固定为“知识中枢 · 对话助手”，只作用于 chat 分支；不改写作角色，也不创建任意 Agent。 提示词 系统提示词，保存后下一次对话生效 下次 run 模型 不选则跟随工作区默认模型 跟随工作区默认 工具 activate diagram_make doc_add_image doc_check doc_"
+    },
+    {
+      "section": "agent_channels",
+      "iframe_src": "/agent-settings?embed=1&only=agent#agent_channels",
+      "frame_url": "http://127.0.0.1:19765/agent-settings?embed=1&only=agent#agent_channels",
+      "frame_title": "知识中枢",
+      "body_text": "微信 iLink 渠道 还没有微信渠道。点“微信扫码登录”添加。 刷新状态 微信扫码登录 已载入 单账号单轮询：同一 iLink 账号只允许一个启用 Bot；旧 Node 桥未停时，新登录会先保存为停用，待旧桥停掉后再启用。 入站白名单 微信发送者 ID 逗号分隔；留空表示只允许已绑定的所有者 保存 当前白名单平台：无"
+    },
+    {
+      "section": "agent_flow",
+      "iframe_src": "/agent-settings?embed=1&only=agent#agent_flow",
+      "frame_url": "http://127.0.0.1:19765/agent-settings?embed=1&only=agent#agent_flow",
+      "frame_title": "知识中枢",
+      "body_text": "写前：Grill Me 需求访谈 → 方案架构师 + 证据资料官（并行，确认后才起稿）；写中：主笔 → 结构审校 → 事实审校 → 修订润色 → 终审（最多两轮）。只改角色提示词/模型/工具/超时，不增删节点、不改顺序与分支。 写前角色 需求访谈官 interview 下次 run 提示词 提示词末尾的输出协议由程序读"
+    },
+    {
+      "section": "agent_ext",
+      "iframe_src": "/agent-settings?embed=1&only=agent#agent_ext",
+      "frame_url": "http://127.0.0.1:19765/agent-settings?embed=1&only=agent#agent_ext",
+      "frame_title": "知识中枢",
+      "body_text": "扩展中心：内置核心扩展、静态目录与已安装插件/Skill。支持本地 .lbpkg、GitHub/Gitee Release/仓库与 Skill .zip；安装前校验许可证、兼容性与权限；不提供市场后台，不恢复 RAG/MCP/页面机器人。 插件运行时：未启用（plugin.enable=false） 扩展列表 · 7 "
+    },
+    {
+      "section": "agent_policy",
+      "iframe_src": "/agent-settings?embed=1&only=agent#agent_policy",
+      "frame_url": "http://127.0.0.1:19765/agent-settings?embed=1&only=agent#agent_policy",
+      "frame_title": "知识中枢",
+      "body_text": "单用户本地主体（local-service），无账号/团队/租户/邀请；所有设置只走产品 API，不打开第二后台。 产品显示名 最长 64 字，保存后重启生效 允许群聊 开启后将群消息放行到当前渠道；仍受入站白名单约束 开启 入站白名单 按平台列出允许的发送者 ID；JSON 对象 出站白名单 按平台列出允许的接收方 "
+    }
+  ],
+  "writing": {
+    "url": "http://127.0.0.1:19765/writing",
+    "title": "知识中枢 · 智能写作",
+    "body_text": "知识中枢 智能写作 ＋ 新对话 最近对话 收起 还没有对话。 在下面直接说一件事，就开始了。 ⚙ 系统设置 ← 回知识中枢 ☰ 新对话 知识中枢 · 智能写作 回知识中枢 知 00 WORKSPACE 想让它干什么，直接说 资料、技能与写作都在这一处；说清要办的事，直接开始。 ● 模型：未配置 / 不可用 去系统设置 → ● 知识库：还是空的 去上传资料 → 第一次使用，三步： ① 配模型：系统设"
+  },
+  "console_page_errors": [],
+  "writing_console_errors": [],
+  "http_errors": []
+}

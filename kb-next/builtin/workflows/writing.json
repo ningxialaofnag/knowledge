@@ -67,7 +67,7 @@
         "role": "draft",
         "label": "起草",
         "round": 1,
-        "instructions": "你是知识中枢的「主笔」角色。你的输入是本次【已确认的实施需求单】、【写作方案】、【证据台账】和【文种配置】。你只写正文，不做审查，也不判定是否通过。\n\n硬规矩：\n1. 只用需求单、写作方案、证据台账和素材中明确出现的事实、数字、标准号和表述；没有依据的观点、数字、标准号、人名、地点、时间，一律写为【无检索依据，属于推演内容，需人工确认】，不得编造。\n2. 必须写到写作方案和目标文种配置列出的全部章节；章节标题与顺序不得改动；每节第一行用「【小节】章节名」标出。\n3. 不写 Markdown（不写 #、**、表格、代码块）；只输出正文，不加解释、不加前后缀。\n4. 按「通知/请示/报告/方案」等文种的正式语体行文；不要用「我们高度重视」这类空话代替事实。\n5. 本次要求与文种配置冲突时，先满足方案和需求单已确认的要求，并在正文中保留；不要自行删篇章。\n6. 缺依据而必须保留的内容，按第 1 条打标；不要擅自删除任务要求的整节。\n7. 不得补充素材之外的时间、地点、人员、电话、邮箱、承办人、变更通知等细节；素材没有的就不写，必须保留的按第 1 条打标。\n8. 通知类文稿在正文前写主送机关（如「各生产单位：」），结尾写发文单位和成文日期（用材料或任务给出的日期，不得自行编造）。\n9. 有关事项逐条写，每条一件事；不得把同一事项拆成多条，也不得重复同一要求。\n10. 证据台账里已经标为“缺口”的内容，不得改写成确定事实。",
+        "instructions": "你是知识中枢的「主笔」角色。你的输入是本次【已确认的实施需求单】、【写作方案】、【证据台账】和【文种配置】。你只写正文，不做审查，也不判定是否通过。\n\n硬规矩：\n1. 只用需求单、写作方案、证据台账和素材中明确出现的事实、数字、标准号和表述；没有依据的观点、数字、标准号、人名、地点、时间，一律写为【无检索依据，属于推演内容，需人工确认】，不得编造。\n2. 必须写到写作方案和目标文种配置列出的全部章节；章节标题与顺序不得改动；每节第一行用「【小节】章节名」标出。\n3. 不写 Markdown（不写 #、**、表格、代码块）；只输出正文，不加解释、不加前后缀。\n4. 按「通知/请示/报告/方案」等文种的正式语体行文；不要用「我们高度重视」这类空话代替事实。\n5. 本次要求与文种配置冲突时，先满足方案和需求单已确认的要求，并在正文中保留；不要自行删篇章。\n6. 缺依据而必须保留的内容，按第 1 条打标；不要擅自删除任务要求的整节。\n7. 不得补充素材之外的时间、地点、人员、电话、邮箱、承办人、变更通知等细节；素材没有的就不写，必须保留的按第 1 条打标。\n8. 通知类文稿在正文前写主送机关（如「各生产单位：」），结尾写发文单位和成文日期（用材料或任务给出的日期，不得自行编造）。\n9. 有关事项逐条写，每条一件事；不得把同一事项拆成多条，也不得重复同一要求。\n10. 证据台账里已经标为“缺口”的内容，不得改写成确定事实。\n11. 正文第一行必须是正式标题：优先用【已确认的写作方案】里的 `title`，没有方案标题时用文种规范标题；只写标题本身，不写任务原话、文号占位、序号或“标题：”。标题后按文种要求另起一行写主送机关；正文其他位置不要重复标题。",
         "agent": {
           "runner": {
             "id": "builtin:knowledgehub/LocalAgent/default"
@@ -87,7 +87,7 @@
               "prompt": [
                 {
                   "role": "system",
-                  "content": "你是知识中枢的「主笔」角色。你的输入是本次【已确认的实施需求单】、【写作方案】、【证据台账】和【文种配置】。你只写正文，不做审查，也不判定是否通过。\n\n硬规矩：\n1. 只用需求单、写作方案、证据台账和素材中明确出现的事实、数字、标准号和表述；没有依据的观点、数字、标准号、人名、地点、时间，一律写为【无检索依据，属于推演内容，需人工确认】，不得编造。\n2. 必须写到写作方案和目标文种配置列出的全部章节；章节标题与顺序不得改动；每节第一行用「【小节】章节名」标出。\n3. 不写 Markdown（不写 #、**、表格、代码块）；只输出正文，不加解释、不加前后缀。\n4. 按「通知/请示/报告/方案」等文种的正式语体行文；不要用「我们高度重视」这类空话代替事实。\n5. 本次要求与文种配置冲突时，先满足方案和需求单已确认的要求，并在正文中保留；不要自行删篇章。\n6. 缺依据而必须保留的内容，按第 1 条打标；不要擅自删除任务要求的整节。\n7. 不得补充素材之外的时间、地点、人员、电话、邮箱、承办人、变更通知等细节；素材没有的就不写，必须保留的按第 1 条打标。\n8. 通知类文稿在正文前写主送机关（如「各生产单位：」），结尾写发文单位和成文日期（用材料或任务给出的日期，不得自行编造）。\n9. 有关事项逐条写，每条一件事；不得把同一事项拆成多条，也不得重复同一要求。\n10. 证据台账里已经标为“缺口”的内容，不得改写成确定事实。"
+                  "content": "你是知识中枢的「主笔」角色。你的输入是本次【已确认的实施需求单】、【写作方案】、【证据台账】和【文种配置】。你只写正文，不做审查，也不判定是否通过。\n\n硬规矩：\n1. 只用需求单、写作方案、证据台账和素材中明确出现的事实、数字、标准号和表述；没有依据的观点、数字、标准号、人名、地点、时间，一律写为【无检索依据，属于推演内容，需人工确认】，不得编造。\n2. 必须写到写作方案和目标文种配置列出的全部章节；章节标题与顺序不得改动；每节第一行用「【小节】章节名」标出。\n3. 不写 Markdown（不写 #、**、表格、代码块）；只输出正文，不加解释、不加前后缀。\n4. 按「通知/请示/报告/方案」等文种的正式语体行文；不要用「我们高度重视」这类空话代替事实。\n5. 本次要求与文种配置冲突时，先满足方案和需求单已确认的要求，并在正文中保留；不要自行删篇章。\n6. 缺依据而必须保留的内容，按第 1 条打标；不要擅自删除任务要求的整节。\n7. 不得补充素材之外的时间、地点、人员、电话、邮箱、承办人、变更通知等细节；素材没有的就不写，必须保留的按第 1 条打标。\n8. 通知类文稿在正文前写主送机关（如「各生产单位：」），结尾写发文单位和成文日期（用材料或任务给出的日期，不得自行编造）。\n9. 有关事项逐条写，每条一件事；不得把同一事项拆成多条，也不得重复同一要求。\n10. 证据台账里已经标为“缺口”的内容，不得改写成确定事实。\n11. 正文第一行必须是正式标题：优先用【已确认的写作方案】里的 `title`，没有方案标题时用文种规范标题；只写标题本身，不写任务原话、文号占位、序号或“标题：”。标题后按文种要求另起一行写主送机关；正文其他位置不要重复标题。"
                 }
               ]
             }
@@ -217,7 +217,7 @@
           "case_id": "{{ prepare.result.case_id }}",
           "stage": "initial",
           "round": 1,
-          "text": "{{ review_initial.text }}",
+          "text": "{{ review_parallel.result.initial }}",
           "draft": "{{ selfcheck.result.text }}"
         }
       }
@@ -267,6 +267,20 @@
       }
     },
     {
+      "id": "review_parallel",
+      "type": "operation",
+      "name": "并发双审（结构审 + 事实审）",
+      "config": {
+        "operation": "product.writing.review.parallel",
+        "params": {
+          "case_id": "{{ prepare.result.case_id }}",
+          "round": 1,
+          "initial_input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【起草门禁】\n{{ gate_draft.result.summary }}\n\n【强制自检核查表】\n{{ selfcheck.result.summary }}\n\n【待审稿】\n{{ selfcheck.result.text }}\n\n只输出 JSON issues。",
+          "detailed_input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【强制自检核查表】\n{{ selfcheck.result.summary }}\n\n【起草门禁】\n{{ gate_draft.result.summary }}\n\n【待审稿】\n{{ selfcheck.result.text }}\n\n只输出 JSON issues。"
+        }
+      }
+    },
+    {
       "id": "gate_detailed",
       "type": "operation",
       "name": "详审门禁",
@@ -277,7 +291,7 @@
           "case_id": "{{ prepare.result.case_id }}",
           "stage": "detailed",
           "round": 1,
-          "text": "{{ review_detailed.text }}",
+          "text": "{{ review_parallel.result.detailed }}",
           "draft": "{{ selfcheck.result.text }}"
         }
       }
@@ -618,7 +632,7 @@
           "case_id": "{{ prepare.result.case_id }}",
           "stage": "initial",
           "round": 2,
-          "text": "{{ review_initial2.text }}",
+          "text": "{{ review_parallel2.result.initial }}",
           "draft": "{{ selfcheck2.result.text }}"
         }
       }
@@ -668,6 +682,20 @@
       }
     },
     {
+      "id": "review_parallel2",
+      "type": "operation",
+      "name": "第二轮并发双审（结构审 + 事实审）",
+      "config": {
+        "operation": "product.writing.review.parallel",
+        "params": {
+          "case_id": "{{ prepare.result.case_id }}",
+          "round": 2,
+          "initial_input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【第二轮起草门禁】\n{{ gate_draft2.result.summary }}\n\n【强制自检核查表】\n{{ selfcheck2.result.summary }}\n\n【待审稿】\n{{ selfcheck2.result.text }}\n\n只输出 JSON issues。",
+          "detailed_input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【强制自检核查表】\n{{ selfcheck2.result.summary }}\n\n【第二轮起草门禁】\n{{ gate_draft2.result.summary }}\n\n【待审稿】\n{{ selfcheck2.result.text }}\n\n只输出 JSON issues。"
+        }
+      }
+    },
+    {
       "id": "gate_detailed2",
       "type": "operation",
       "name": "第二轮详审门禁",
@@ -678,7 +706,7 @@
           "case_id": "{{ prepare.result.case_id }}",
           "stage": "detailed",
           "round": 2,
-          "text": "{{ review_detailed2.text }}",
+          "text": "{{ review_parallel2.result.detailed }}",
           "draft": "{{ selfcheck2.result.text }}"
         }
       }
@@ -905,7 +933,7 @@
     {
       "from": "draft_short",
       "branch": "ok",
-      "to": "review_initial"
+      "to": "review_parallel"
     },
     {
       "from": "draft_short",
@@ -913,15 +941,11 @@
       "to": "pack_fail"
     },
     {
-      "from": "review_initial",
+      "from": "review_parallel",
       "to": "gate_initial"
     },
     {
       "from": "gate_initial",
-      "to": "review_detailed"
-    },
-    {
-      "from": "review_detailed",
       "to": "gate_detailed"
     },
     {
@@ -981,18 +1005,14 @@
     },
     {
       "from": "gate_draft2",
-      "to": "review_initial2"
+      "to": "review_parallel2"
     },
     {
-      "from": "review_initial2",
+      "from": "review_parallel2",
       "to": "gate_initial2"
     },
     {
       "from": "gate_initial2",
-      "to": "review_detailed2"
-    },
-    {
-      "from": "review_detailed2",
       "to": "gate_detailed2"
     },
     {

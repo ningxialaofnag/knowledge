@@ -459,6 +459,12 @@ def test_writing_request_does_not_apply_chat_session_model() -> None:
         async def touch(self, workspace_uuid, conversation_uuid, *, title=None):
             return None
 
+        async def update(self, workspace_uuid, conversation_uuid, **kwargs):
+            row = self.rows.get(conversation_uuid)
+            if row is not None and 'meta' in kwargs:
+                row['meta'] = kwargs['meta']
+            return row
+
     route = {
         'kind': 'writing',
         'is_task': True,

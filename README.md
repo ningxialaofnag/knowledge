@@ -33,8 +33,8 @@ git clone https://gitee.com/pcmsc/knowledge.git && cd knowledge && ./install.sh 
 
 `./install.sh` 会建 `venv/`、装依赖、自动下载 `bge-small-zh-v1.5` 嵌入模型（约 100MB，走
 HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模型）、生成 `.env` 并启动。
-装完打开 **`http://127.0.0.1:8765/agent`**，账号 `kb`、密码在 `.env` 的 `RAG_AUTH_PASS`；
-模型 Key 在网页「系统设置 → 模型服务」里填。详细步骤和排错见
+装完打开 **`http://127.0.0.1:8765/writing`**，账号 `kb`、密码在 `.env` 的 `RAG_AUTH_PASS`；
+模型 Key 在网页「系统设置 → 智能写作 → 模型」里填。详细步骤和排错见
 [部署手册](deploy/README.md) / [飞牛 NAS 安装说明](docs/安装-飞牛NAS.md)。
 
 > **知识中枢，不是一个"知识库"。** 知识库是往里放；中枢是把散在各处的知识——硬盘里的文件、你写过的文章、
@@ -123,7 +123,7 @@ HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模�
 
 ### 六、最终目标：一个会写东西的智能体
 
-前面三层都是在攒"原料和证据"，终点是第四层——**智能写作**（`/agent` 页，也有 MCP 接口给别的 AI 用）：
+前面三层都是在攒"原料和证据"，终点是第四层——**智能写作**（`/writing` 页，旧 `/agent` 会跳到它；也有 MCP 接口给别的 AI 用）：
 
 - **它读什么**：你的全部历史资料（库内检索）+ 外部采集库（行业标准 / 学术文献 / 法律法规 / 技术规范）+ 你当场拖给它的材料（优先级最高，和库里冲突时会明说"你的资料写 X，库里的写 Y"）；
 - **它怎么写**：先检索、把命中的证据编号摆出来，再按体裁成文（通知 / 方案 / 纪要 / 报告 / 汇报…），每句后面标 `[n]`；你不满意可以指着 `[3]` 说"这条不对"，它回到原文那一句；
@@ -243,6 +243,8 @@ HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模�
 ![智能写作](docs/screenshots/07-agent.jpg)
 
 一个对话框搞定：问答、放素材、写制度/方案/汇报，直接生成 Word / PPT / Excel。不用记命令，说话就行。
+
+> 自 0.0.111 起，智能写作由产品内置的新智能体（`kb-next/`）提供；模型、渠道、流程与角色、插件与 Skill、权限在「系统设置 → 智能写作」配置。旧版 `agent/`、`writing_v2/`、`channels/` 及其命令行已从发布树清理。
 
 ### 系统设置：模型、目录、生成参数
 
@@ -436,8 +438,8 @@ HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模�
 1. 下载 `kb-agent_x.y.z_all.fpk`；
 2. 飞牛桌面 → **应用中心 → 手动安装**，选这个包；
 3. 等它建用户、解压程序、初始化数据目录，状态变「已启动」；
-4. 打开：桌面图标 / 应用中心「打开」/ 浏览器 `http://<你的NAS地址>:8765/agent`；
-5. 第一次配置同样两件事：系统设置里填模型服务、加原文件目录。手机连同一 Wi-Fi 也能用。
+4. 打开：桌面图标 / 应用中心「打开」/ 浏览器 `http://<你的NAS地址>:8765/writing`；
+5. 第一次配置同样两件事：系统设置 → 智能写作 → 模型里配模型、加原文件目录。手机连同一 Wi-Fi 也能用。
 
 > NAS 上程序在 `target/`，数据在 `var/`，配置在 `etc/kb-agent.env`；**升级只换 target，知识库不动**。
 
@@ -471,7 +473,7 @@ Docker、裸机、fpk 打包、升级回滚、诊断配额的细节见 [deploy/R
 ./venv/bin/python tests/test_content_guard.py
 
 # 或者一次跑完（自己挑关心的几组，全套会拉外部服务）
-for t in tests/test_docroots.py tests/test_content_guard.py tests/test_runtime_files.py; do
+for t in tests/test_docroots.py tests/test_content_guard.py tests/test_worklib_policy.py; do
   echo "--- $t"; ./venv/bin/python "$t" || break
 done
 ```
@@ -504,7 +506,7 @@ done
 | 知识页 | 大模型编译，逐字证据校验（`kpage_quality.py`） |
 | 知识图谱 | 知识星图：总览 / 图谱 / 文档 / 对话四视图，星团计数与近 30 天对话曲线实时读接口 |
 | 大模型 | 任意 OpenAI 兼容接口（DeepSeek / 通义 / Kimi / 智谱 / 本地 Ollama 都行） |
-| 前端 | 单页 SPA（`templates/main.html`）+ 独立写作页（`templates/agent.html`），无构建步骤 |
+| 前端 | 旧站单页 SPA（`templates/main.html`）+ 新智能体写作页（`kb-next/src/langbot/templates_user/writing.html`），无构建步骤 |
 | 图表 | 自绘 WebGL（`static/graph-gl.js`）+ force-graph（`static/force-graph.min.js`） |
 | 桌面壳 | macOS 用 WKWebView 包成原生 App（`mac/installer/AppShell.swift`） |
 | 文档 | python-docx / openpyxl / python-pptx / mammoth + LibreOffice 兜底 |
@@ -512,9 +514,10 @@ done
 ## 目录结构
 
 ```
-app.py                主站：页面、检索、文档管理、知识图谱、设置（113 个路由）
-api_server.py         API：/api/*（外部程序、MCP、写作流程都走它）
-agent/                写作智能体（会话、技能、工作流、交付导出）
+app.py                旧站主站：知识页面、检索、文档管理、知识图谱、设置
+api_server.py         旧站检索 API（:8766）
+kb-next/              新智能体/智能写作（LangBot 内核）：写作流程、渠道、技能、设置
+kb-next/gateway/      混合网关：/writing、/api/chat/* 走新智能体，其余走旧站
 wiki_engine.py        向量库读写 + 分块 + 检索（历史命名，实际是 RAG 的存储层）
 hybrid_search.py      向量 + BM25 的 RRF 融合检索
 knot.py               文档 → 知识页（LLM 编译）
@@ -526,7 +529,7 @@ bulk_ingest.py        批量入库（扫描、解析、切片、OCR 队列）
 docroots.py           「原文件目录可以不止一个」的路径解析
 mac/installer/        macOS 原生安装器 + WKWebView 壳（Swift）
 deploy/               安装脚本、Docker、systemd、依赖清单
-tests/                81 个测试文件
+tests/                54 个测试文件（独立脚本，部分需要服务/模型）
 docs/                 使用手册、系统方案、架构说明、macOS 截图
 static/ templates/    前端（无构建步骤，改完刷新即可）
 ```
@@ -552,7 +555,7 @@ static/ templates/    前端（无构建步骤，改完刷新即可）
 **飞牛 NAS 与 macOS 都出了包，我自己在日用，同事也在用。**（版本号与逐版变更见 [CHANGELOG](CHANGELOG.md)，包在[下载页](docs/下载.md)）
 
 - ✅ 飞牛 fnOS：应用中心装上就能用（fpk 在 [发行版](https://gitee.com/pcmsc/knowledge/releases)），
-  Python/依赖/向量模型由安装包备好，装完开 `http://<NAS地址>:8765/agent`
+  Python/依赖/向量模型由安装包备好，装完开 `http://<NAS地址>:8765/writing`
 - ✅ macOS：能装、能配、能跑，DMG 在 [发行版](https://gitee.com/pcmsc/knowledge/releases)
 - ✅ Linux / NAS：Docker 和裸机脚本都在用（我自己的 NAS 上一直在用）
 - 🚧 Windows：在做，还没出安装包

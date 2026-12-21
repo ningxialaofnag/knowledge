@@ -32,7 +32,6 @@ ONNX_MODEL_PATH = _env('RAG_ONNX_MODEL',
 # ---- 外部系统 ----
 # 2026-12-06 已彻底移除 OpenClaw：不再有任何运行期依赖。
 # 旧对话库只作历史存档保留在 backups/legacy-agent-archive/（只读，不再增量同步）。
-AGENT_DB = _env('RAG_AGENT_DB', os.path.join(BASE, 'backups', 'legacy-agent-archive', 'legacy-conv.sqlite'))
 LLM_CONFIG = _env('RAG_LLM_CONFIG', os.path.join(DATA_DIR, 'config', 'models.json'))
 VAULT_DIR = _env('RAG_VAULT_DIR', os.path.join(DATA_DIR, 'wiki'))
 MINERU_BIN = _env('RAG_MINERU_BIN', os.path.join(BASE, 'venv/bin/mineru'))

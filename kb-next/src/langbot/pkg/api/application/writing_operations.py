@@ -58,6 +58,12 @@ class WritingGateReviewInput(WritingCaseInput):
     draft: str = Field(default='', max_length=200_000)
 
 
+class WritingReviewParallelInput(WritingCaseInput):
+    round: int = 1
+    initial_input: str = Field(default='', max_length=200_000)
+    detailed_input: str = Field(default='', max_length=200_000)
+
+
 class WritingReviseCollectInput(WritingCaseInput):
     round: int = 2
     text: str = Field(default='', max_length=100_000)
@@ -86,6 +92,23 @@ async def gate_review(ap, context, payload: WritingGateReviewInput) -> dict[str,
     return await _call(ap, 'gate_review_case', payload.model_dump())
 
 
+async def review_parallel(ap, context, payload: WritingReviewParallelInput) -> dict[str, Any]:
+    from .workflow_context import current_workflow
+
+    service = _service(ap)
+    workflow = current_workflow()
+    runtime = getattr(context, 'runtime', None) or getattr(workflow, 'runtime', None)
+    message = getattr(context, 'message', None) or getattr(workflow, 'message', None)
+    try:
+        return await service.parallel_review_case(
+            payload.model_dump(),
+            runtime=runtime,
+            message=message,
+        )
+    except ProductWritingError as exc:
+        raise ValueError(str(exc)) from exc
+
+
 async def revise_collect(ap, context, payload: WritingReviseCollectInput) -> dict[str, Any]:
     return await _call(ap, 'collect_revision', payload.model_dump())
 
@@ -108,6 +131,7 @@ def operations() -> list[Operation]:
         ('product.writing.selfcheck', selfcheck, WritingSelfcheckInput, True),
         ('product.writing.gate.draft', gate_draft, WritingGateDraftInput, True),
         ('product.writing.gate.review', gate_review, WritingGateReviewInput, True),
+        ('product.writing.review.parallel', review_parallel, WritingReviewParallelInput, True),
         ('product.writing.revise.collect', revise_collect, WritingReviseCollectInput, True),
         ('product.writing.gate.final', gate_final, WritingGateFinalInput, True),
         ('product.writing.pack.pass', pack_pass, WritingCaseInput, True),

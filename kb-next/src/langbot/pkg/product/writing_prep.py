@@ -703,13 +703,20 @@ class ProductWritingPrepService:
                 state['skill'] = str(skill)
             await self._append(conversation_uuid, 'user', str(text or ''), attachments=attachments)
             yield {'type': 'progress', 'text': '需求访谈官正在整理本轮问题…'}
+            yield {
+                'type': 'role_progress',
+                'role': 'interview',
+                'label': PREP_LABELS['interview'],
+                'state': 'started',
+            }
             t0 = time.monotonic()
             await self._persist(conversation_uuid, state)
             visible, next_state = await self._interview_turn(
                 current, state, str(text or ''), attachments or [], materials or []
             )
             state = next_state
-            state.setdefault('timings', {})['interview_turn_ms'] = int((time.monotonic() - t0) * 1000)
+            interview_elapsed_ms = int((time.monotonic() - t0) * 1000)
+            state.setdefault('timings', {})['interview_turn_ms'] = interview_elapsed_ms
 
             ready = _as_bool(state.get('ready'))
             answer_rounds = _as_int(state.get('answer_rounds'), 0)
@@ -736,25 +743,64 @@ class ProductWritingPrepService:
             state['status'] = 'interviewing'
             state['dialogue'] = self._append_dialogue(state.get('dialogue'), 'assistant', visible or '')
             if not ready:
+                yield {
+                    'type': 'role_progress',
+                    'role': 'interview',
+                    'label': PREP_LABELS['interview'],
+                    'state': 'waiting',
+                    'elapsed_ms': interview_elapsed_ms,
+                }
                 state['frontier'] = _str_list(state.get('frontier'), 12)
                 await self._append(conversation_uuid, 'assistant', visible or '请继续回答上面的问题。')
                 await self._persist(conversation_uuid, state)
                 yield {'type': 'result', 'text': visible or '请继续回答上面的问题。', 'prep': self.view(state)}
                 return
+            yield {
+                'type': 'role_progress',
+                'role': 'interview',
+                'label': PREP_LABELS['interview'],
+                'state': 'completed',
+                'elapsed_ms': interview_elapsed_ms,
+            }
 
             # 需求清空：方案与证据并行；不再询问、不提前写正文。
             state['status'] = 'planning'
             await self._persist(conversation_uuid, state)
             yield {'type': 'progress', 'text': '方案架构师与证据资料官正在并行准备…'}
             t1 = time.monotonic()
+            for role in ('plan', 'evidence'):
+                yield {
+                    'type': 'role_progress',
+                    'role': role,
+                    'label': PREP_LABELS[role],
+                    'state': 'started',
+                }
             try:
                 plan, evidence = await self._plan_and_evidence(current, state, materials or [])
             except Exception:
+                plan_elapsed_ms = int((time.monotonic() - t1) * 1000)
+                for role in ('plan', 'evidence'):
+                    yield {
+                        'type': 'role_progress',
+                        'role': role,
+                        'label': PREP_LABELS[role],
+                        'state': 'failed',
+                        'elapsed_ms': plan_elapsed_ms,
+                    }
                 # 方案/证据失败时保留已问清的需求，下一次可重试；不要让状态卡在 planning。
                 state['status'] = 'interviewing'
                 state['ready'] = False
                 await self._persist(conversation_uuid, state)
                 raise
+            plan_elapsed_ms = int((time.monotonic() - t1) * 1000)
+            for role in ('plan', 'evidence'):
+                yield {
+                    'type': 'role_progress',
+                    'role': role,
+                    'label': PREP_LABELS[role],
+                    'state': 'completed',
+                    'elapsed_ms': plan_elapsed_ms,
+                }
             state['plan'] = plan
             state['evidence'] = evidence
             state['plan_text'] = _render_plan_text(state.get('brief') or {}, plan, evidence)

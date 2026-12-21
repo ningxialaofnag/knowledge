@@ -11,6 +11,7 @@ import pytest
 
 from langbot.pkg.product.files import ProductFileService
 from langbot.pkg.product.writing import (
+    WRITING_WORKFLOW_DESCRIPTION,
     WRITING_WORKFLOW_MARKER,
     WRITING_WORKFLOW_NAME,
     ProductWritingError,
@@ -212,6 +213,282 @@ def test_ensure_workflow_persists_prepare_skill_migration(tmp_path) -> None:
     assert params['skill'] == '{{ trigger.payload.skill }}'
 
 
+def _v2_graph_before_parallel_review() -> dict:
+    graph = json.loads(json.dumps(build_writing_graph()))
+    graph['nodes'] = [
+        node
+        for node in graph['nodes']
+        if node['id'] not in ('review_parallel', 'review_parallel2')
+    ]
+    old_gate_refs = {
+        'gate_initial': '{{ review_initial.text }}',
+        'gate_detailed': '{{ review_detailed.text }}',
+        'gate_initial2': '{{ review_initial2.text }}',
+        'gate_detailed2': '{{ review_detailed2.text }}',
+    }
+    for node in graph['nodes']:
+        if node['id'] in old_gate_refs:
+            node['config']['params']['text'] = old_gate_refs[node['id']]
+    new_edges = {
+        ('draft_short', 'ok', 'review_parallel'),
+        ('review_parallel', None, 'gate_initial'),
+        ('gate_initial', None, 'gate_detailed'),
+        ('gate_draft2', None, 'review_parallel2'),
+        ('review_parallel2', None, 'gate_initial2'),
+        ('gate_initial2', None, 'gate_detailed2'),
+    }
+    old_edges = [
+        {'from': 'draft_short', 'branch': 'ok', 'to': 'review_initial'},
+        {'from': 'review_initial', 'to': 'gate_initial'},
+        {'from': 'gate_initial', 'to': 'review_detailed'},
+        {'from': 'review_detailed', 'to': 'gate_detailed'},
+        {'from': 'gate_draft2', 'to': 'review_initial2'},
+        {'from': 'review_initial2', 'to': 'gate_initial2'},
+        {'from': 'gate_initial2', 'to': 'review_detailed2'},
+        {'from': 'review_detailed2', 'to': 'gate_detailed2'},
+    ]
+    graph['edges'] = [
+        edge
+        for edge in graph['edges']
+        if (edge['from'], edge.get('branch'), edge['to']) not in new_edges
+    ] + old_edges
+    return graph
+
+
+def test_a5_a6_are_config_roles_and_run_through_parallel_operation() -> None:
+    graph = build_writing_graph()
+    nodes = {node['id']: node for node in graph['nodes']}
+    edges = {
+        (edge['from'], edge.get('branch'), edge['to']) for edge in graph['edges']
+    }
+    assert nodes['review_initial']['type'] == 'agent'
+    assert nodes['review_detailed']['type'] == 'agent'
+    assert nodes['review_parallel']['type'] == 'operation'
+    assert nodes['review_parallel']['config']['operation'] == 'product.writing.review.parallel'
+    assert ('draft_short', 'ok', 'review_parallel') in edges
+    assert ('review_parallel', None, 'gate_initial') in edges
+    assert ('gate_initial', None, 'gate_detailed') in edges
+    assert ('review_initial', None, 'gate_initial') not in edges
+    assert ('review_detailed', None, 'gate_detailed') not in edges
+    assert ('gate_draft2', None, 'review_parallel2') in edges
+    assert ('review_parallel2', None, 'gate_initial2') in edges
+    assert ('gate_initial2', None, 'gate_detailed2') in edges
+    params = nodes['review_parallel']['config']['params']
+    assert 'review_initial' not in params['detailed_input']
+    assert 'review_detailed' not in params['initial_input']
+    assert 'gate_initial' not in params['initial_input']
+    assert 'gate_initial' not in params['detailed_input']
+    assert nodes['gate_initial']['config']['params']['text'] == '{{ review_parallel.result.initial }}'
+    assert nodes['gate_detailed']['config']['params']['text'] == '{{ review_parallel.result.detailed }}'
+
+
+def test_parallel_review_operation_is_registered() -> None:
+    from langbot.pkg.api.application.writing_operations import operations as writing_operations
+
+    assert 'product.writing.review.parallel' in {
+        operation.operation_id for operation in writing_operations()
+    }
+
+
+def test_parallel_review_operation_gets_runtime_from_workflow_context() -> None:
+    from langbot.pkg.api.application import writing_operations
+    from langbot.pkg.api.application.workflow_context import reset_workflow, set_workflow
+
+    captured: dict = {}
+
+    class Service:
+        async def parallel_review_case(self, payload, *, runtime=None, message=None):
+            captured.update(payload=payload, runtime=runtime, message=message)
+            return {'initial': 'a', 'detailed': 'b', 'summary': 'ok'}
+
+    runtime = object()
+    workflow = SimpleNamespace(runtime=runtime, message={'text': 'TASK'})
+    # The application operation receives RequestContext, not the workflow context.
+    request_context = SimpleNamespace()
+    token = set_workflow(workflow)
+    try:
+        result = asyncio.run(
+            writing_operations.review_parallel(
+                SimpleNamespace(product_writing=Service()),
+                request_context,
+                writing_operations.WritingReviewParallelInput(case_id='case-1'),
+            )
+        )
+    finally:
+        reset_workflow(token)
+    assert result['initial'] == 'a'
+    assert captured['runtime'] is runtime
+    assert captured['message'] == {'text': 'TASK'}
+
+
+def test_workflow_operation_adapter_sets_and_resets_current_workflow(monkeypatch) -> None:
+    from langbot.pkg.api.application import granted_operations, workflow_operations
+    from langbot.pkg.api.application.workflow_context import current_workflow
+
+    seen: list = []
+
+    async def fake_request_context(ap, context):
+        return 'request-context'
+
+    async def fake_call(ap, request_context, operation_id, arguments, *, consumer):
+        seen.append((request_context, operation_id, consumer, current_workflow()))
+        return {'ok': True, 'result': {}, 'operation': {'id': operation_id}}
+
+    monkeypatch.setattr(workflow_operations, '_request_context', fake_request_context)
+    monkeypatch.setattr(granted_operations, 'call', fake_call)
+    workflow = SimpleNamespace(
+        runtime=SimpleNamespace(depth=0),
+        operations=frozenset({'product.writing.review.parallel'}),
+        message={'text': 'TASK'},
+    )
+    data = SimpleNamespace(
+        operation_id='product.writing.review.parallel',
+        arguments={'case_id': 'case-1'},
+    )
+    result = asyncio.run(
+        workflow_operations.call_application_operation(SimpleNamespace(), workflow, data)
+    )
+    assert result['ok'] is True
+    assert seen == [
+        ('request-context', 'product.writing.review.parallel', 'processor', workflow)
+    ]
+    assert current_workflow() is None
+
+
+def test_parallel_review_runs_both_roles_concurrently_without_sharing(tmp_path, monkeypatch) -> None:
+    service = ProductWritingService(
+        SimpleNamespace(), SimpleNamespace(), cases=WritingCaseStore(tmp_path / 'cases')
+    )
+    graph = build_writing_graph()
+
+    async def stored():
+        return 'wf-test', {'graph': graph}
+
+    monkeypatch.setattr(service, '_stored_workflow', stored)
+    calls: list[dict] = []
+    events: list[dict] = []
+
+    async def listener(event):
+        events.append(event)
+
+    async def scenario():
+        both_started = asyncio.Event()
+
+        async def api(action, payload, message):
+            assert action == 'run_agent'
+            calls.append(payload)
+            if len(calls) == 2:
+                both_started.set()
+            await asyncio.wait_for(both_started.wait(), 2)
+            role = 'initial' if payload['step_id'].endswith(':initial') else 'detailed'
+            return {'text': f'{role}-finding'}
+
+        runtime = SimpleNamespace(api=api, step_listener=listener)
+        return await service.parallel_review_case(
+            {
+                'case_id': '',
+                'round': 1,
+                'initial_input': '【起草门禁】\nGATE\n\n【强制自检核查表】\nAUDIT\n\n【待审稿】\nDRAFT',
+                'detailed_input': '【强制自检核查表】\nAUDIT\n\n【起草门禁】\nGATE\n\n【待审稿】\nDRAFT',
+            },
+            runtime=runtime,
+            message={'text': 'TASK'},
+        )
+
+    result = asyncio.run(scenario())
+
+    assert result['initial'] == 'initial-finding'
+    assert result['detailed'] == 'detailed-finding'
+    assert len(calls) == 2
+    by_step = {payload['step_id']: payload for payload in calls}
+    assert by_step['parallel_review:1:initial']['text'].startswith('【起草门禁】')
+    assert by_step['parallel_review:1:detailed']['text'].startswith('【强制自检核查表】')
+    assert all(payload['deliver'] is False for payload in calls)
+    assert all(payload['use_history'] is False for payload in calls)
+    states = [(event['node_id'], event['state']) for event in events]
+    started_positions = [index for index, (_, state) in enumerate(states) if state == 'started']
+    completed_positions = [
+        index for index, (_, state) in enumerate(states) if state == 'completed'
+    ]
+    assert len(started_positions) == 2 and len(completed_positions) == 2
+    assert max(started_positions) < min(completed_positions)
+    assert {node_id for node_id, state in states if state == 'started'} == {
+        'review_initial',
+        'review_detailed',
+    }
+    completed_events = [event for event in events if event['state'] == 'completed']
+    assert len(completed_events) == 2
+    assert all(isinstance(event.get('elapsed_ms'), int) for event in completed_events)
+
+
+def test_ensure_workflow_migrates_v2_serial_reviews_to_parallel(tmp_path) -> None:
+    old = _v2_graph_before_parallel_review()
+    custom = next(node for node in old['nodes'] if node['id'] == 'review_initial')
+    custom_config = custom['config']
+    custom_config['instructions'] = 'CUSTOM INITIAL PROMPT'
+    custom_agent = custom_config['agent']
+    custom_runner = str((custom_agent.get('runner') or {}).get('id') or '')
+    assert custom_runner
+    custom_values = custom_agent['runner_config'][custom_runner]
+    custom_values['prompt'] = [{'role': 'system', 'content': 'CUSTOM INITIAL PROMPT'}]
+    custom_values['model'] = {'primary': 'custom-model', 'fallbacks': [], 'reasoning': {}}
+    custom_config['timeout_seconds'] = 1234
+    custom_values['timeout'] = 1234
+
+    class _WorkflowService:
+        def __init__(self) -> None:
+            self.updated = None
+
+        async def get_workflows(self, context):
+            return [{'uuid': 'wf-v2', 'name': WRITING_WORKFLOW_NAME}]
+
+        async def get_workflow(self, context, workflow_uuid):
+            return {'description': '固定骨架 writing=v2', 'graph': old}
+
+        async def validate_graph(self, context, graph):
+            return []
+
+        async def update_workflow(self, context, workflow_uuid, payload):
+            self.updated = payload
+
+    workflows = _WorkflowService()
+
+    async def request_context():
+        return None
+
+    async def default_model():
+        return ''
+
+    service = ProductWritingService(
+        SimpleNamespace(workflow_service=workflows),
+        SimpleNamespace(_request_context=request_context),
+        cases=WritingCaseStore(tmp_path / 'cases'),
+    )
+    service._default_model = default_model
+    assert asyncio.run(service.ensure_workflow()) == 'wf-v2'
+    assert workflows.updated is not None
+    assert workflows.updated['description'] == WRITING_WORKFLOW_DESCRIPTION
+    updated_nodes = {
+        node['id']: node for node in workflows.updated['graph']['nodes']
+    }
+    updated_edges = {
+        (edge['from'], edge.get('branch'), edge['to'])
+        for edge in workflows.updated['graph']['edges']
+    }
+    assert 'review_parallel' in updated_nodes
+    assert 'review_parallel2' in updated_nodes
+    assert ('draft_short', 'ok', 'review_parallel') in updated_edges
+    assert ('gate_initial', None, 'gate_detailed') in updated_edges
+    preserved = updated_nodes['review_initial']['config']
+    assert preserved['instructions'] == 'CUSTOM INITIAL PROMPT'
+    preserved_agent = preserved['agent']
+    preserved_values = preserved_agent['runner_config'][custom_runner]
+    assert preserved_values['prompt'][0]['content'] == 'CUSTOM INITIAL PROMPT'
+    assert preserved_values['model']['primary'] == 'custom-model'
+    assert preserved['timeout_seconds'] == 1234
+    assert (tmp_path / 'writing-workflow-v2-backup.json').is_file()
+
+
 def test_model_status_is_owned_by_product_operation() -> None:
     issues = _issue_rows(
         '{"issues":[{"loc":"某句","problem":"问题","severity":"high","fix":"改法","status":"fixed"}]}'
@@ -303,6 +580,76 @@ def test_failed_case_can_never_be_packed_as_pass(tmp_path, monkeypatch) -> None:
     store.save(case)
     with pytest.raises(ProductWritingError):
         asyncio.run(service.pack_case({'case_id': 'case-fail'}, success=True))
+
+
+def test_pack_pass_sends_confirmed_plan_title_to_legacy_pack(tmp_path, monkeypatch) -> None:
+    from docx import Document
+
+    from kb_core.writing import pack as legacy_pack
+
+    monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
+    monkeypatch.setattr(legacy_pack, 'OUT_ROOT', str(tmp_path / 'writing_v2'))
+    monkeypatch.setattr(legacy_pack, 'RUN_ROOT', str(tmp_path / 'runs'))
+    store = WritingCaseStore(tmp_path / 'cases')
+    service = ProductWritingService(SimpleNamespace(), SimpleNamespace(), cases=store)
+    service._file_service = ProductFileService(root=tmp_path / 'files')
+
+    task_text = (
+        '写一份关于举办2026年冬季安全生产培训的通知，发给各生产单位：'
+        '2026年12月22日上午9:00在办公楼三楼会议室举办培训；'
+        '请于2026年12月20日前报送名单；联系人张工，联系电话020-12345678。'
+    )
+    plan_title = '华东公司关于举办2026年冬季安全生产培训的通知'
+    draft_text = (
+        '各生产单位：\n\n'
+        '【小节】通知缘由\n'
+        '为做好2026年冬季安全生产工作，华东公司决定举办冬季安全生产培训。'
+        '现将有关事项通知如下：\n\n'
+        '【小节】有关事项\n'
+        '一、培训时间：2026年12月22日上午9:00。\n'
+        '二、培训地点：办公楼三楼会议室。\n\n'
+        '【小节】工作要求\n'
+        '一、各生产单位于2026年12月20日前将参训人员名单报送安全环保部。\n\n'
+        '【小节】联系方式\n'
+        '联系人：张工；联系电话：020-12345678。\n\n'
+        '特此通知。\n\n'
+        '华东公司\n'
+        '2026年12月19日'
+    )
+    case = {
+        'case_id': 'case-title',
+        'task_text': task_text,
+        'conversation_id': 'conv-1',
+        'profile': {'doc': '通知', 'sections': ['通知缘由', '有关事项', '工作要求', '联系方式']},
+        'spec': {
+            'task_text': task_text,
+            'task_type': '起草',
+            'genre': '通知',
+            'sections': ['通知缘由', '有关事项', '工作要求', '联系方式'],
+        },
+        'prep': {'plan': {'title': plan_title}},
+        'draft': {'text': draft_text},
+        'audit': {'rows': [], 'score': 100},
+        'round': 1,
+        'finals': {'1': {'all_pass': True}},
+        'reviews': {},
+        'route': {},
+        'materials': [],
+        'revisions': {},
+    }
+    store.save(case)
+
+    packed = asyncio.run(service.pack_case({'case_id': case['case_id']}, success=True))
+
+    assert packed['title'] == plan_title
+    stored = store.get(case['case_id'])
+    assert stored['pack_record']['title'] == plan_title
+    assert stored['pack_record']['format_audit']['pass'] is True, stored['pack_record']['format_audit']
+    assert stored['deliverables']['docx']['name'] == plan_title + '_定稿.docx'
+    doc = Document(stored['deliverables']['docx']['path'])
+    paragraphs = [p for p in doc.paragraphs if p.text.strip()]
+    assert paragraphs[0].text.strip() == plan_title
+    assert sum(1 for p in paragraphs if p.text.strip() == plan_title) == 1
 
 
 def test_gate_flow_marks_missing_must_and_failed_final(tmp_path, monkeypatch) -> None:
