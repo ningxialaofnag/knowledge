@@ -141,6 +141,37 @@ _DINGTALK_INFO = {
     },
 }
 
+_TELEGRAM_INFO = {
+    'name': 'telegram-omni',
+    'metadata': {
+        'name': 'telegram-omni',
+        'label': {'zh_Hans': '电报', 'en_US': 'Telegram'},
+        'description': {'zh_Hans': '电报 Bot 适配器，支持事件驱动编排'},
+    },
+    'spec': {
+        'config': [
+            {'name': 'token', 'label': {'zh_Hans': '令牌'}, 'type': 'string', 'required': True, 'default': ''},
+        ]
+    },
+}
+
+_LINE_INFO = {
+    'name': 'line-omni',
+    'metadata': {'name': 'line-omni', 'label': {'zh_Hans': 'LINE', 'en_US': 'LINE'}},
+    'spec': {
+        'config': [
+            {
+                'name': 'channel_secret',
+                'label': {'zh_Hans': '频道密钥'},
+                'type': 'string',
+                'required': True,
+                'default': '',
+            },
+            {'name': 'webhook_url', 'type': 'webhook-url', 'required': False},
+        ]
+    },
+}
+
 
 def _app(values: dict, bots: list[dict] | None = None, platform_mgr=None) -> SimpleNamespace:
     app = SimpleNamespace(
@@ -654,6 +685,50 @@ async def test_native_channel_catalog_exposes_schema_and_masks_secrets(tmp_path)
     assert wecombot['adapter'] == 'wecombot-omni'
     assert wecombot['public_callback'] is False
     assert wecombot['platform_key'] == 'wecom'
+
+
+async def test_native_channel_catalog_includes_adapter_outside_old_allowlist(tmp_path):
+    infos = _InfoPlatformMgr({'telegram-omni': _TELEGRAM_INFO, 'line-omni': _LINE_INFO})
+    app = _app(
+        {'inbound_allowlist_json': {}, 'feature_flags_json': {}},
+        bots=[],
+        platform_mgr=infos,
+    )
+    service = ProductChannelService(app, data_root=tmp_path, legacy_health_url='')
+
+    data = await service.list_channels()
+    platforms = {item['adapter']: item for item in data['platforms']}
+    telegram = platforms['telegram-omni']
+    assert telegram['id'] == 'telegram-omni'
+    assert telegram['label'] == '电报（telegram-omni）'
+    assert telegram['transport'] == 'native'
+    assert telegram['available'] is True
+    assert [field['name'] for field in telegram['schema']] == ['token']
+    line = platforms['line-omni']
+    assert line['id'] == 'line-omni'
+    assert line['public_callback'] is True
+    assert line['transport'] == 'webhook'
+    assert 'webhook_url' not in [field['name'] for field in line['schema']]
+    # 既有的产品目录仍然保留，全量展开不会丢掉原有渠道。
+    assert 'wechat' in {item['id'] for item in data['platforms']}
+
+
+async def test_create_channel_outside_old_allowlist_uses_native_adapter(tmp_path):
+    infos = _InfoPlatformMgr({'telegram-omni': _TELEGRAM_INFO})
+    app = _app({'inbound_allowlist_json': {}, 'feature_flags_json': {}}, platform_mgr=infos)
+    bots: list[dict] = []
+    app.bot_service = _CreateBotService(bots)
+    service = ProductChannelService(app, data_root=tmp_path, legacy_health_url='')
+
+    result = await service.create_or_update_channel(
+        platform='telegram-omni',
+        adapter_config={'token': 'tg-token'},
+        enable=False,
+    )
+    assert result['created'] is True
+    assert bots[0]['adapter'] == 'telegram-omni'
+    assert bots[0]['adapter_config']['token'] == 'tg-token'
+    assert result['channel']['platform'] == 'telegram-omni'
 
 
 async def test_create_native_channel_uses_bot_table_and_route_binding(tmp_path):

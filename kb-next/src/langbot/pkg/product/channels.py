@@ -1,4 +1,5 @@
-"""产品渠道服务：微信（iLink）扫码登录、入站白名单与单轮询者保护。
+"""产品渠道服务：全部 LangBot 原生适配器的配置/启停/列表，微信（iLink）扫码登录、
+入站白名单与单轮询者保护。
 
 唯一真值是 LangBot 的 ``bots`` 表与产品设置 ``inbound_allowlist_json``：
 本模块不保存第二份渠道配置，也不回显 token。新版本微信登录一律走扫码；
@@ -119,6 +120,9 @@ TRANSPORT_LABELS = {
     'websocket': '长连接',
     'stream': '事件流',
     'webhook': '回调',
+    'auto': '自动/可选',
+    'native': '原生连接',
+    'embed': '页面嵌入',
 }
 
 # 清单字段类型里这些是页面辅助项，不落 adapter_config。
@@ -235,6 +239,7 @@ class ProductChannelService:
         self._legacy_health_url = str(legacy_health_url or '').strip()
         self._mutate_lock = asyncio.Lock()
         self._audit_lock = threading.Lock()
+        self._import_error_cache: dict[str, str] = {}
 
     # ------------------------------------------------------------------ basic
     @property
@@ -556,18 +561,93 @@ class ProductChannelService:
         return fields
 
     @staticmethod
-    def _catalog_item(adapter: Any) -> dict[str, Any] | None:
+    def _transport_from_info(adapter: str, info: dict[str, Any] | None) -> tuple[str, bool, str]:
+        """Use the adapter's own manifest fields to describe how it receives events.
+
+        This is only the product-page hint; the adapter itself keeps LangBot's
+        native connection logic.  Webhook-only adapters need a public callback
+        entry, while the ones with a long-connection switch can work without one.
+        """
+
+        fields = [
+            item
+            for item in ((info or {}).get('spec') or {}).get('config') or []
+            if isinstance(item, dict)
+        ]
+        names = {str(item.get('name') or '') for item in fields}
+        if 'enable-webhook' in names:
+            return 'websocket', False, '默认使用长连接；启用 Webhook 模式时需要公网回调'
+        if 'socket_mode' in names:
+            return 'auto', False, '默认 Webhook；可选用长连接模式，长连接不需要公网回调'
+        if 'connection_mode' in names:
+            return 'auto', False, '连接方式按适配器清单选择；Webhook 模式需要公网回调'
+        if 'webhook_url' in names:
+            return 'webhook', True, '需要公网回调入口'
+        if adapter == 'web_page_bot':
+            return 'embed', False, '页面组件嵌入方式'
+        return 'native', False, ''
+
+    def _platform_catalog(self, infos: dict[str, dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+        """Return the complete native adapter catalog exposed by LangBot.
+
+        ``PLATFORM_CATALOG`` keeps the product's hand-written entries (and their
+        Chinese names/notes) for the platforms we already knew.  Everything else
+        reported by LangBot's own ``get_available_adapters_info()`` is appended
+        from its manifest, so a newly shipped or plugin adapter is not silently
+        dropped by a product-side whitelist.  The internal ``websocket`` adapter
+        is excluded by LangBot itself and stays excluded here.
+        """
+
+        infos = self._adapter_infos() if infos is None else infos
+        items = [dict(item) for item in PLATFORM_CATALOG]
+        seen_adapters = {str(item['adapter']) for item in items}
+        seen_ids = {str(item['id']) for item in items}
+        for adapter, info in infos.items():
+            adapter = str(adapter or '').strip()
+            if not adapter or adapter in seen_adapters or adapter == 'websocket':
+                continue
+            # LangBot's adapter list is flat (label/description at the top
+            # level); older test fixtures and some plugin manifests nest them
+            # under metadata.  Support both without changing the upstream shape.
+            metadata = info.get('metadata') if isinstance(info.get('metadata'), dict) else info
+            label = _i18n_text(metadata.get('label')) or adapter
+            description = _i18n_text(metadata.get('description'))
+            transport, public_callback, transport_note = self._transport_from_info(adapter, info)
+            note = '；'.join(item for item in (description, transport_note) if item)
+            item_id = adapter.lower()
+            if item_id in seen_ids:
+                item_id = f'legacy-{item_id}'
+            while item_id in seen_ids:
+                item_id = f'{item_id}-2'
+            items.append(
+                {
+                    'id': item_id,
+                    'label': f'{label}（{adapter}）',
+                    'adapter': adapter,
+                    'transport': transport,
+                    'public_callback': public_callback,
+                    'note': note,
+                }
+            )
+            seen_adapters.add(adapter)
+            seen_ids.add(item_id)
+        return items
+
+    def _catalog_item(self, adapter: Any) -> dict[str, Any] | None:
         raw = str(adapter or '').strip()
-        for item in PLATFORM_CATALOG:
+        items = self._platform_catalog()
+        for item in items:
             if item['adapter'] == raw:
                 return item
         key = normalize_platform(raw)
-        for item in PLATFORM_CATALOG:
+        for item in items:
             if item['id'] == key:
                 return item
         return None
 
     def _adapter_import_error(self, adapter: str) -> str:
+        if adapter in self._import_error_cache:
+            return self._import_error_cache[adapter]
         platform_mgr = getattr(self.ap, 'platform_mgr', None)
         getter = getattr(platform_mgr, '_get_adapter_class', None)
         if not callable(getter):
@@ -575,8 +655,11 @@ class ProductChannelService:
         try:
             getter(adapter)
         except Exception as exc:  # noqa: BLE001 - 缺依赖/清单错误都如实展示
-            return f'{type(exc).__name__}: {str(exc)[:200]}'
-        return ''
+            error = f'{type(exc).__name__}: {str(exc)[:200]}'
+        else:
+            error = ''
+        self._import_error_cache[adapter] = error
+        return error
 
     @staticmethod
     def _coerce_field(field: dict[str, Any], value: Any) -> Any:
@@ -840,15 +923,15 @@ class ProductChannelService:
         allowlist = values.get('inbound_allowlist_json')
         allowlist = allowlist if isinstance(allowlist, dict) else {}
         bots = await self._bots(include_secret=True)
-        channel_bots = [bot for bot in bots if platform_for_adapter(bot.get('adapter')) in {
-            str(item['id']) for item in PLATFORM_CATALOG
-        }]
-        channels = [await self.public_channel(bot, allowlist=allowlist) for bot in channel_bots]
         adapter_info = self._adapter_infos()
+        catalog = self._platform_catalog(adapter_info)
+        catalog_adapters = {str(item['adapter']) for item in catalog}
+        channel_bots = [bot for bot in bots if str(bot.get('adapter') or '') in catalog_adapters]
+        channels = [await self.public_channel(bot, allowlist=allowlist) for bot in channel_bots]
         configured_adapters = {str(bot.get('adapter') or '') for bot in bots}
         channel_by_adapter = {str(bot.get('adapter') or ''): channel for bot, channel in zip(channel_bots, channels)}
         platforms = []
-        for item in PLATFORM_CATALOG:
+        for item in catalog:
             adapter = item['adapter']
             info = adapter_info.get(adapter)
             present = bool(info) if adapter_info else True
@@ -1075,9 +1158,10 @@ class ProductChannelService:
         """用 LangBot 原生清单/适配器创建或更新非微信渠道。"""
 
         raw = str(platform or '').strip()
-        item = next((entry for entry in PLATFORM_CATALOG if entry['id'] == raw), None)
+        items = self._platform_catalog()
+        item = next((entry for entry in items if entry['id'] == raw), None)
         if item is None:
-            item = next((entry for entry in PLATFORM_CATALOG if entry['adapter'] == raw), None)
+            item = next((entry for entry in items if entry['adapter'] == raw), None)
         if item is None:
             item = self._catalog_item(raw)
         if item is None:

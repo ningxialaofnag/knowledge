@@ -3715,3 +3715,11 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 |---|---|---|---|---|
 | S-434 | 清理旧截图目录后执行 `venv/bin/python tools/ui/audit.py` 直接退出：`FileNotFoundError: .../docs/shots/ui-audit`，UI 巡检无法开始。 | 清理删除了 `shots/`，但 `docs/shots` 是指向 `../shots` 的软链，巡检输出父目录不存在。 | 重建 `shots/` 与 `shots/ui-audit`、`shots/ui-matrix` 输出目录；`shots/` 在 `.gitignore` 中，不入库。 | **已修（2026-12-21）**：audit 可正常启动并写截图；新建目录不进 Git。 |
 | S-435 | 合并后全量 UI 巡检失败/误判：菜单清单仍含已下线的 extlib/conv/graph/nexus；智能写作 iframe 只认 `/agent`，报 `toggleAgentPanel is not defined`；主站 body 已无 `agent-page`；设置页分节仍用 `SET_SECS/setSec`；1024 外宽时 iframe 内宽约 898，嵌入页走手机抽屉但巡检按外宽判桌面；图谱实时数据 `/api/stats` 需约 3–12 秒，固定等 5 秒会误判未接入。 | 1.0 合并/清理后菜单、iframe 路径与设置页签改版，巡检脚本未同步；嵌入页断点按 iframe 内宽而不是主站外宽。 | `audit.py` 页面清单改为当前 8 项；iframe 识别 `/writing` 或 `/agent`；去掉旧 body 类要求；嵌入页桌面/手机分支改用 iframe `innerWidth`；`nebula` 等到实时数据到位再测；`matrix.py` 页面清单同步，设置分节改按 `.set-tabs [data-set]` + `setSettingsTab`，智能写作 iframe 同样按内宽判断。 | **已修（2026-12-21）**：`audit.py --quick` 末行 `== FAIL: 0 ==`；全量 17 档 × 8 页末行 `== FAIL: 0 ==`；`matrix.py` 末行 `== 有问题的页面/视口: 0 ==`；证据 `kb-next/docs/evidence/step-23/production-1.1/`。 |
+
+## 2026-12-21 LangBot 全量移植纠偏（S-436–S-438）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-436 | 用户 17:50 纠偏：产品渠道页只开放 6 个平台；LangBot 后台与全部通信适配器必须完整移植，只替换自带知识库/RAG。 | 产品层用固定 `PLATFORM_CATALOG` 白名单覆盖 LangBot 原生适配器清单，把批准范围当成了删功能的依据。 | 目录改为“原有 6 个中文项 + LangBot `get_available_adapters_info()` 返回的其余适配器”，按上游清单生成中文标签/配置项/连接方式，不删 legacy 适配器；保存/启停仍走 `bot_service`。 | **修复中（2026-12-21）**：dev 返回 35 个适配器（排除内部 websocket），35 个可导入（临时目录补 SDK）、UI 35 项无 console 报错、动态 `web_page_bot` 渠道已创建；定向测试 24 passed。生产未动。 |
+| S-437 | 35 个适配器中 10 个无法导入：discord/line/slack/telegram（legacy 与 omni 各一）、matrix、wechatpad。 | 产品依赖只声明了 aiocqhttp/lark/dingtalk；其余通道 SDK 未纳入依赖。 | 确认需补 `discord.py`、`line-bot-sdk`、`matrix-nio`、`slack-sdk`、`python-telegram-bot`、`telegramify-markdown`、`websocket-client`；先在 dev 临时目录验证导入。 | **修复中**：临时目录验证 35/35 可导入；尚未写入项目依赖与锁文件，生产 venv 未装（需用户确认）。 |
+| S-438 | Webhook 类适配器（企业微信自建应用、公众号、企微客服、LINE、WhatsApp、HTTP 通用接入等）需要回调入口；当前无 `/bots/<uuid>` 等回调路由，产品只能保存配置。 | 1.1 范围自行排除了回调入口，与“所有通信组件都要适配”的口径冲突。 | 按 LangBot 原生回调机制接入产品路由/网关；只补对接，不改适配器。 | **待修**：待目录与依赖收口后按原生回调说明实施。 |
