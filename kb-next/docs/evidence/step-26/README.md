@@ -48,7 +48,14 @@
 
 - 生产 `/api/version` 仍为 **1.1.0 / 370b7b9**，四个服务 active，工作区无代码改动。
 - 复跑 `tools/ui/nebula_check.py`：**159 ok / 0 FAIL**；复跑 `tools/ui/graph_touch_check.py`：**8 ok / 0 FAIL**。
-- 记录见 `recheck-20261222-0442.txt`。技术交付无变化，仍等用户手机/电脑验收后再按口径收版本。
+- 记录见 `recheck-20261222-0442.txt`。**该次复验只覆盖 `127.0.0.1:8765` 核心直连，未覆盖用户入口**；随后发现并修复了网关路由缺口，见下节。
+
+## 生产入口路由补齐（2026-12-22 05:00，S-451）
+
+- **发现**：LAN（`192.168.1.18:8765`）/ 飞牛子路径入口的图谱仍由网关交给旧站，返回 13904 字节旧 `static/universe`（无浅色外壳/缩放/巡航）；只有核心直连可见新版。此前 UI 检查均直连核心，绕过了真实入口。
+- **修法**：提交 `569b692` 修改 `kb-next/gateway/kb_gateway.py`，把 `/nebula`、`/nebula/*`、`/api/nebula`、`/api/nebula.js`、`/api/nebula/*` 交给新核心，共享 `/api/stats` 等继续走旧站；备份后重启 `kb-next-gw`。
+- **真实入口实测**：1440 桌面在旧壳内打开新图谱，节点 **1231** / 关系 **4200**，缩放 1→1.25、默认巡航、手动缩放接管；390 手机无横向溢出，放大/巡航按钮生效；console 与 HTTP 错误均为 0。详情 `gateway-route/README.md`，截图 `docs/screenshots/graph-entry-20261222-*`。
+- **回归**：`test_gateway.py` 4 passed、`check.sh` 820+73、`pycheck` 202 文件 OK；证据 `gateway-route/`。
 
 截图/录屏（`docs/screenshots/`）：
 
@@ -58,6 +65,8 @@
 - `graph-motion-20261222-mobile-390.jpg`（手机，图下缩放/巡航条）
 - `graph-motion-20261222-cruise-mobile-390.jpg`（手机，巡航中 215%）
 - `graph-motion-20261222-cruise-1280.mp4`（11.5s 实录，自动巡航镜头；H.264）
+- `graph-entry-20261222-desktop-1440.jpg`（经 LAN 真实入口，旧壳内新图谱）
+- `graph-entry-20261222-mobile-390.jpg`（经 LAN 真实入口，390 手机）
 
 ## 备份与回退
 
