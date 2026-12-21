@@ -3759,3 +3759,11 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-451 | 用户从 LAN 入口（`192.168.1.18:8765`）或飞牛子路径入口点「知识图谱」，iframe 仍加载旧 `static/universe`（13904 字节，12-18），没有浅色外壳、缩放和自动巡航；只有 `127.0.0.1:8765` 直连新核心能看到本轮成果。 | `kb-next-gw` 在混合路由模式（`LEGACY_PORT=8770`）只把智能体、新壳文档接口交给新核心，`/nebula`、`/nebula/universe/` 和 `/api/nebula*` 全部落到旧站；`nebula_check`/`graph_touch_check` 一直直连核心，没有覆盖用户真实入口。 | 网关 `is_agent_path` 增加 `/nebula`、`/nebula/*`、`/api/nebula`、`/api/nebula.js`、`/api/nebula/*` 路由到新核心；共享 `/api/stats`、`/api/topics` 等仍走旧站，避免影响旧壳页面；网关单测加断言。备份后提交 `569b692` 并重启 `kb-next-gw`。 | **已修（2026-12-22 05:00，生产）**：LAN 入口 `/nebula/universe/?embed=1` 由 13904 → **15360 字节**，含 `embed-light.css`、`data-rel-zoom`、`rel-cruise`；飞牛子路径经 Unix socket 也返回新页。真实入口 Playwright：1440 节点 1231/关系 4200、缩放 1→1.25、默认巡航、手动缩放接管；390 无溢出、放大/巡航按钮生效；console/HTTP 错误均为 0。`test_gateway.py` **4 passed**、`check.sh` **820+73**、`pycheck` 202 文件 OK。证据 `kb-next/docs/evidence/step-26/gateway-route/`、截图 `docs/screenshots/graph-entry-20261222-*`。版本仍 **1.1.0**，待用户验收；不推镜像、不打 FPK。 |
+
+## 2026-12-22 05:40 图谱真实入口全量巡检兼容（S-452）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-452 | 用户真实 LAN 入口的图谱已修复并可打开，但把 `nebula_check.py` 指到 LAN 入口时 9 个视口都报「图谱视图与 iframe 存在 missing」；该脚本此前只验证过核心直连。 | `nebula_check.py` 的入口定位硬编码新壳的 `.iframe-wrap`，而网关后的旧壳直接把 iframe 放在 `#v-nebula`（旧壳内 `.iframe-wrap` 为 0 个）；脚本又把 `src` 读成相对属性 `nebula/universe/?embed=1`，不满足 `/nebula/universe/` 断言。 | 脚本的 iframe 容器在 `.iframe-wrap` 不存在时回退到 iframe 父元素，`src` 改读浏览器解析后的 `f.src`；同时兼容新壳与旧壳；不改产品代码。 | **已修（2026-12-22，测试脚本）**：前台经 LAN 入口重跑 `nebula_check` **165 ok / 0 FAIL**、`graph_touch_check` **8 ok / 0 FAIL**；核心直连同脚本仍 **159 ok / 0 FAIL**。证据 `kb-next/docs/evidence/step-26/gateway-route/real-entry-nebula-165.txt`、`real-entry-touch-8.txt`、`core-nebula-159-20261222-0532.txt`。版本仍 **1.1.0**，生产未改，待用户验收。 |
+
+> 说明：本轮从后台作业访问 LAN 入口时收到本机网络策略 403（页面无 `#nebulaFrame`），改在前台执行后通过；403 属执行环境限制，与产品无关。
