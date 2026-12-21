@@ -59,24 +59,36 @@ PYEOF
 # systemd 那边主进程被杀后每 5 秒重拉一次、全部报 "Address already in use"，
 # NRestarts 累计到 615；真正占着 8765 的是一个 ppid=1、不受管理的孤儿。
 # 只要 unit 存在，就必须交回 systemctl，否则每次定时重启都会复现。
-if systemctl is-enabled kb-app.service >/dev/null 2>&1; then
-  echo "$(ts) [STOP] systemd 托管，走 systemctl restart kb-app；原因=${REASON}" >> "$LOG"
+# 当前生产：旧站由 kb-app-legacy 托管（端口 8770），新智能体由 kb-next 托管（8765）。
+# 旧脚本只认 kb-app，会回退到「杀 8765 + run_app.sh」——那会误杀新智能体核心。
+# 优先重启 kb-app-legacy；没有该单元的老安装才回退 kb-app。
+SVC=""
+HEALTH_URL=""
+if systemctl list-unit-files kb-app-legacy.service 2>/dev/null | grep -q '^kb-app-legacy\.service'; then
+  SVC="kb-app-legacy"
+  HEALTH_URL="${KB_LEGACY_HEALTH_URL:-http://127.0.0.1:${RAG_LEGACY_PORT:-8770}/health}"
+elif systemctl is-enabled kb-app.service >/dev/null 2>&1; then
+  SVC="kb-app"
+  HEALTH_URL="${KB_WEB_URL:-http://127.0.0.1:${RAG_PORT:-8765}/health}"
+fi
+if [ -n "$SVC" ]; then
+  echo "$(ts) [STOP] systemd 托管，走 systemctl restart ${SVC}；原因=${REASON}" >> "$LOG"
   # 非 root 调 systemctl 要 polkit 交互授权，无人值守下必然失败；
   # 本机 kevin 有免密 sudo，先试 sudo -n（-n = 拿不到密码就直接失败，绝不卡住）。
-  if sudo -n systemctl restart kb-app >> "$LOG" 2>&1 \
-     || systemctl restart kb-app >> "$LOG" 2>&1; then
+  if sudo -n systemctl restart "$SVC" >> "$LOG" 2>&1 \
+     || systemctl restart "$SVC" >> "$LOG" 2>&1; then
     for _ in $(seq 1 120); do
-      if curl -fsS --max-time 5 "${KB_WEB_URL:-http://127.0.0.1:${RAG_PORT:-8765}/health}" 2>/dev/null \
+      if curl -fsS --max-time 5 "$HEALTH_URL" 2>/dev/null \
            | grep -q '"status": *"ok"'; then
-        NP=$(systemctl show -p MainPID --value kb-app 2>/dev/null || true)
-        echo "$(ts) [OK] 重启完成(systemd) pid=${NP:-未知}" >> "$LOG"
+        NP=$(systemctl show -p MainPID --value "$SVC" 2>/dev/null || true)
+        echo "$(ts) [OK] 重启完成(systemd ${SVC}) pid=${NP:-未知}" >> "$LOG"
         record_window 1
         exit 0
       fi
       sleep 1
     done
     # 命令成功但没起来：unit 自己 Restart=always 会继续拉，不要再 fork 第二个
-    echo "$(ts) [ERROR] systemctl 重启后健康检查失败" >> "$LOG"
+    echo "$(ts) [ERROR] systemctl 重启 ${SVC} 后健康检查失败" >> "$LOG"
     record_window 0
     exit 1
   fi
