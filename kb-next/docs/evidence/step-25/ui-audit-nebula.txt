@@ -1,0 +1,19 @@
+  320x568 nebula    ok
+  360x640 nebula    ok
+  375x667 nebula    ok
+  390x844 nebula    ok
+  414x896 nebula    ok
+  844x390 nebula    ok
+  600x960 nebula    ok
+ 768x1024 nebula    ok
+ 820x1180 nebula    ok
+ 1024x768 nebula    ok
+ 1110x834 nebula    ok
+ 1180x820 nebula    ok
+ 1270x825 nebula    ok
+ 1280x800 nebula    ok
+ 1366x768 nebula    ok
+ 1440x900 nebula    ok
+1920x1080 nebula    ok
+
+== FAIL: 0 ==
