@@ -79,6 +79,10 @@ def article_metrics(pg) -> dict:
       const real = rows.filter(r => r.querySelector('td'));
       const first = real[0];
       const sc = q('#docsPaneFiles .table-scroll');
+      const tbl = q('#docsPaneFiles table');
+      const ths = [...document.querySelectorAll('#docsPaneFiles thead th')]
+        .filter(x => getComputedStyle(x).display !== 'none');
+      const lastTh = ths[ths.length - 1];
       return {
         docOverflow: document.documentElement.scrollWidth - innerWidth,
         rows: real.length,
@@ -96,6 +100,7 @@ def article_metrics(pg) -> dict:
         actions: [...document.querySelectorAll('#docsPaneFiles .fs-ops .btn')]
           .filter(x => x.getClientRects().length).map(x => x.innerText.trim().replace(/\\n/g, ' ')),
         search: !!q('#docQ'),
+        tableFill: lastTh && tbl ? Math.round(tbl.getBoundingClientRect().right - lastTh.getBoundingClientRect().right) : 0,
       };
     }""")
 
@@ -159,6 +164,7 @@ def main() -> int:
         m = article_metrics(pg)
         check('1440 文章管理为默认分区', m['active'] == 'docsPaneFiles' and m['tabs'] == ['文章管理', '目录管理'], str(m['tabs']))
         check('1440 文章表格不横向滚动', m['scSW'] <= m['scW'] + 1 and m['docOverflow'] <= 0, f"{m['scSW']}>{m['scW']} doc={m['docOverflow']}")
+        check('1440 文章表占满列宽', abs(m['tableFill']) <= 2, str(m['tableFill']))
         check('1440 文章行内操作可见', {'改名', '删除'}.issubset(set(m['ops'])), str(m['ops']))
         check('1440 文章主操作可见', all(any(v.startswith(x) for v in m['actions']) for x in ['添加文章', '上传', '查重', '更新知识库', '已下架']), str(m['actions']))
         check('1440 上传目标与更改入口可见', bool(m['target']) and m['target'] != '—' and not m['targetTag'], f"{m['target']} tag={m['targetTag']}")
@@ -224,6 +230,7 @@ def main() -> int:
         pg = new_page(ctx)
         open_docs(pg)
         check('1024 文章区无横向溢出', article_metrics(pg)['docOverflow'] <= 0, str(article_metrics(pg)['docOverflow']))
+        check('1024 文章表占满列宽', abs(article_metrics(pg)['tableFill']) <= 2, str(article_metrics(pg)['tableFill']))
         open_dirs(pg)
         m = dir_metrics(pg)
         check('1024 目录树默认收起', m['treeVis'] == 'hidden' and m['treeExpanded'] == 'false', f"{m['treeVis']} {m['treeExpanded']}")
