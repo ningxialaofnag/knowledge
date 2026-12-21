@@ -99,6 +99,10 @@ def test_run_end_only_reports_all_complete_when_every_role_completed():
     assert ended['status'] == 'ended'
     failed = apply_run_end(partial, 'error')
     assert failed['status'] == 'failed'
+    # A completed role skeleton can still end in a failed review (for example
+    # the workflow's pack_fail branch).  The pipeline must not claim success.
+    review_failed = apply_run_end(finished, 'failed')
+    assert review_failed['status'] == 'failed'
 
 
 def test_deliverable_outputs_have_labels_and_are_deduplicated():

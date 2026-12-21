@@ -2751,6 +2751,7 @@ class ProductWritingService:
         )
         case_id = ''
         deliverables: dict[str, Any] = {}
+        outcome = 'completed'
         for step in execution_record.get('steps') or []:
             node_id = step.get('node_id')
             if node_id == 'prepare':
@@ -2763,6 +2764,8 @@ class ProductWritingService:
                 result = output.get('result') if isinstance(output, dict) else {}
                 if isinstance(result, dict) and isinstance(result.get('deliverables'), dict):
                     deliverables = result['deliverables']
+                if node_id == 'pack_fail':
+                    outcome = 'failed'
         first_reply = runtime.replies[-1] if runtime.replies else None
         if first_reply is not None and not final_state['text']:
             final_state['text'] = ''.join(
@@ -2776,6 +2779,7 @@ class ProductWritingService:
             'files': final_state['files'],
             'case_id': case_id,
             'deliverables': deliverables,
+            'outcome': outcome,
             'model_uuid': chosen_model,
             'steps': len(execution_record.get('steps') or []),
             'status': 'completed',

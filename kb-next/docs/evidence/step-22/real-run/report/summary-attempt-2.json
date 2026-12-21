@@ -2,7 +2,7 @@
   "slug": "report",
   "name": "报告",
   "title_seed": "22C 报告：2026年度安全生产工作总结",
-  "session_id": "8c1fef79-2d2b-4d5a-86db-d8538243e731",
+  "session_id": "d9f711b2-f269-4a65-9864-9f36939b4efb",
   "turns": [],
   "confirm": {},
   "prep": null,
@@ -11,6 +11,6 @@
   "copied_outputs": [],
   "ok": false,
   "error": "RuntimeError: no writing_prep after initial turn: Agent runner builtin:knowledgehub/LocalAgent/default execution failed: All models failed. Last error: Model request failed: Internal server error",
-  "started_at": "2026-12-21T10:29:43",
-  "total_elapsed_ms": 304
+  "started_at": "2026-12-21T10:46:46",
+  "total_elapsed_ms": 2865
 }

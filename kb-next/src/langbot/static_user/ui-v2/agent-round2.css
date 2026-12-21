@@ -146,6 +146,10 @@
   white-space: nowrap;
   text-align: right;
 }
+#pipelinePanel[data-status="failed"] .pf-sum {
+  color: var(--lt-red);
+  font-weight: 600;
+}
 .pf-roles {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));

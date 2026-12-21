@@ -1173,12 +1173,14 @@ function renderPipeline(){
   const p = PIPELINE;
   if (!p || !Array.isArray(p.roles) || !p.roles.length){
     panel.hidden = true;
+    panel.dataset.status = '';
     rolesEl.innerHTML = '';
     sum.textContent = '';
     syncFlowDock();
     return;
   }
   panel.hidden = false;
+  panel.dataset.status = String(p.status || '');
   const total = p.roles.length;
   const completed = p.roles.filter(r => r && r.state === 'completed').length;
   const running = p.roles.find(r => r && r.state === 'running');
@@ -1205,7 +1207,8 @@ function renderPipeline(){
     rolesEl.appendChild(li);
   });
   let text;
-  if (completed === total) text = `全部完成 · ${completed}/${total}`;
+  if (String(p.status) === 'failed') text = `未通过 · 已完成 ${completed}/${total}`;
+  else if (completed === total) text = `全部完成 · ${completed}/${total}`;
   else if (String(p.status) === 'awaiting_confirm') text = '方案已备好 · 等你确认';
   else if (waiting && !running) text = `等你回答 · 已完成 ${completed}/${total}`;
   else if (running) {

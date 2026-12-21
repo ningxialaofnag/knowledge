@@ -279,15 +279,15 @@ def all_roles_completed(pipeline: dict[str, Any]) -> bool:
 def apply_run_end(pipeline: Any, status: str) -> dict[str, Any]:
     result = normalize_pipeline(pipeline)
     status = str(status or '').lower()
-    if all_roles_completed(result):
-        result['status'] = 'completed'
-    elif status in ('failed', 'error', 'cancelled'):
+    if status in ('failed', 'error', 'cancelled'):
         for item in result.get('roles') or []:
             if item.get('state') == 'running':
                 item['state'] = 'failed'
         result['status'] = 'failed'
     elif status == 'completed':
-        result['status'] = 'ended'
+        result['status'] = 'completed' if all_roles_completed(result) else 'ended'
+    elif all_roles_completed(result):
+        result['status'] = 'completed'
     result['updated_at'] = _now()
     return result
 

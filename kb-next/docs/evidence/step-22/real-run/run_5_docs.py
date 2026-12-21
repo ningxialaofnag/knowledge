@@ -72,7 +72,7 @@ DOCS: list[dict[str, Any]] = [
             '2027年重点抓好班前教育、隐患排查闭环和外包单位安全准入。约1200字，正式规范。'
         ),
         'answers': [
-            '全年检查12次、整改隐患86项、培训8场、演练4次，未发生较大及以上事故；'
+            '主送华东集团；全年检查12次、整改隐患86项、培训8场、演练4次，未发生较大及以上事故；'
             '问题是部分员工安全意识不强、外包队伍管理不到位；2027年重点抓班前教育、隐患闭环和外包安全准入。',
             COMMON_TAIL,
         ],
@@ -105,7 +105,8 @@ DOCS: list[dict[str, Any]] = [
         ),
         'answers': [
             '会议由总经理主持，各部门负责人参加；议定12月底前完成全部隐患整改、加强元旦值班值守、'
-            '节前开展一次全员安全培训、各部门12月25日前报送整改台账；会议时间2026年12月20日。',
+            '节前开展一次全员安全培训、各部门12月25日前报送整改台账；会议时间2026年12月20日；'
+            '会议地点为公司三楼会议室，记录人为安全环保部。',
             '落款用华东公司，成文日期写2026年12月20日；不编造发文字号；其他按推荐方案。',
         ],
     },
@@ -242,6 +243,8 @@ def _run_doc(
     out: Path,
     doc: dict[str, Any],
     case_root: Path,
+    *,
+    turn_delay: float = 0.0,
 ) -> dict[str, Any]:
     slug = doc['slug']
     target = out / slug
@@ -302,6 +305,8 @@ def _run_doc(
         max_turns = 7
         answer_index = 0
         while prep.get('status') != 'awaiting_confirm' and turn < max_turns:
+            if turn_delay:
+                time.sleep(turn_delay)
             turn += 1
             turn_start = time.monotonic()
             if answer_index < len(answers):
@@ -333,6 +338,8 @@ def _run_doc(
             raise RuntimeError(f'prep did not reach awaiting_confirm: {prep}')
         summary['prep'] = prep
 
+        if turn_delay:
+            time.sleep(turn_delay)
         confirm_start = time.monotonic()
         confirm_events = _sse_turn(
             base, session_id, '确认并开始写作', prep_action='confirm'
@@ -419,6 +426,9 @@ def main() -> int:
     parser.add_argument('--only', default='')
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--attempts', type=int, default=3)
+    parser.add_argument('--turn-delay', type=float, default=0.0)
+    parser.add_argument('--attempt-delay', type=float, default=3.0)
+    parser.add_argument('--doc-delay', type=float, default=0.0)
     args = parser.parse_args()
     base = args.base.rstrip('/')
     out = Path(args.out)
@@ -442,7 +452,9 @@ def main() -> int:
         attempts: list[dict[str, Any]] = []
         summary: dict[str, Any] = {}
         for attempt in range(1, max(1, args.attempts) + 1):
-            summary = _run_doc(base, out, doc, case_root)
+            summary = _run_doc(
+                base, out, doc, case_root, turn_delay=args.turn_delay
+            )
             attempts.append(
                 {'attempt': attempt, 'ok': summary.get('ok'), 'error': summary.get('error') or ''}
             )
@@ -459,7 +471,7 @@ def main() -> int:
                 if summary_file.is_file():
                     summary_file.replace(target_dir / f'summary-attempt-{attempt}.json')
                 print(f'[{doc["slug"]}] transient model error, retrying ({attempt + 1})', flush=True)
-                time.sleep(3)
+                time.sleep(max(0.0, args.attempt_delay))
         summary['attempts'] = attempts
         if summary.get('ok'):
             (out / doc['slug'] / 'attempts.json').write_text(
@@ -469,6 +481,8 @@ def main() -> int:
                 json.dumps(summary, ensure_ascii=False, indent=2), encoding='utf-8'
             )
         aggregate.append(summary)
+        if args.doc_delay and not args.resume:
+            time.sleep(max(0.0, args.doc_delay))
     (out / 'results.json').write_text(
         json.dumps(aggregate, ensure_ascii=False, indent=2), encoding='utf-8'
     )
