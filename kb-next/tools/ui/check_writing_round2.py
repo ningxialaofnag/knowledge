@@ -136,15 +136,59 @@ PIPELINE_PREP = _pipeline(
     'prepping',
     {'interview': 'waiting'},
 )
+PIPELINE_CONFIRM = _pipeline(
+    'awaiting_confirm',
+    {'interview': 'completed', 'plan': 'completed', 'evidence': 'completed'},
+)
 PIPELINE_DONE = _pipeline(
     'completed',
     {role: 'completed' for _stage, role, _label, _short in ROLE_DATA},
     OUTPUTS,
 )
+FAIL_OUTPUTS = [
+    {
+        'key': 'notice',
+        'label': '未通过说明（Markdown）',
+        'name': '未通过说明.md',
+        'kind': 'md',
+        'artifact_id': 'art-ui-fail-notice',
+        'path': '/tmp/未通过说明.md',
+        'size': 8612,
+    },
+    {
+        'key': 'draft',
+        'label': '未通过稿（Markdown）',
+        'name': '未通过稿.md',
+        'kind': 'md',
+        'artifact_id': 'art-ui-fail-draft',
+        'path': '/tmp/未通过稿.md',
+        'size': 2710,
+    },
+    {
+        'key': 'audit_xlsx',
+        'label': '合规差异核查表（Excel）',
+        'name': '合规差异核查表.xlsx',
+        'kind': 'xlsx',
+        'artifact_id': 'art-ui-fail-xlsx',
+        'path': '/tmp/合规差异核查表.xlsx',
+        'size': 5492,
+    },
+]
+PIPELINE_FAILED = _pipeline(
+    'failed',
+    {role: 'completed' for _stage, role, _label, _short in ROLE_DATA},
+    FAIL_OUTPUTS,
+)
 
 MESSAGES_PREP = [
     {'role': 'user', 'content': '以华东公司名义写一份冬季安全生产培训通知。'},
     {'role': 'assistant', 'content': '第 1 轮：这份通知主要发给哪些单位？培训时间和地点定了吗？'},
+]
+MESSAGES_CONFIRM = [
+    {'role': 'user', 'content': '以华东公司名义写一份冬季安全生产培训通知。'},
+    {'role': 'assistant', 'content': '第 1 轮：这份通知主要发给哪些单位？培训时间和地点定了吗？'},
+    {'role': 'user', 'content': '各部门，12月22日上午9点，三楼会议室。'},
+    {'role': 'assistant', 'content': '方案和证据资料已备好，请确认后开始写作。'},
 ]
 MESSAGES_ACTIVE = [
     {'role': 'user', 'content': '以华东公司名义写一份冬季安全生产培训通知。'},
@@ -155,6 +199,13 @@ MESSAGES_DONE = [
     {
         'role': 'assistant',
         'content': '《华东公司关于举办2026年冬季安全生产培训的通知》已通过终审。定稿和核查表见下方输出物。',
+    },
+]
+MESSAGES_FAILED = [
+    {'role': 'user', 'content': '以华东公司名义写一份冬季安全生产培训通知。'},
+    {
+        'role': 'assistant',
+        'content': '两轮审查后仍有高风险项未闭环，本次终审未通过；未通过说明和核查表见下方，本包不是定稿。',
     },
 ]
 
@@ -178,6 +229,28 @@ def _new_page(browser, base: str, width: int, height: int, *, embed: bool, state
             'updated_at': 1797819000,
         }
     ]
+    prep_status = {
+        'prep': 'interviewing',
+        'confirm': 'awaiting_confirm',
+        'active': 'writing',
+        'done': 'completed',
+        'failed': 'completed',
+    }.get(state, 'completed')
+    message_map = {
+        'prep': MESSAGES_PREP,
+        'confirm': MESSAGES_CONFIRM,
+        'active': MESSAGES_ACTIVE,
+        'done': MESSAGES_DONE,
+        'failed': MESSAGES_FAILED,
+    }
+    pipeline_map = {
+        'prep': PIPELINE_PREP,
+        'confirm': PIPELINE_CONFIRM,
+        'active': PIPELINE_ACTIVE,
+        'done': PIPELINE_DONE,
+        'failed': PIPELINE_FAILED,
+    }
+    outputs = {'done': OUTPUTS, 'failed': FAIL_OUTPUTS}.get(state, [])
     history = {
         'ok': True,
         'session': {
@@ -187,17 +260,17 @@ def _new_page(browser, base: str, width: int, height: int, *, embed: bool, state
             'source': 'web',
             'meta': {},
         },
-        'messages': MESSAGES_PREP if state == 'prep' else (MESSAGES_ACTIVE if state == 'active' else MESSAGES_DONE),
+        'messages': message_map.get(state, MESSAGES_DONE),
         'prep': {
-            'status': 'interviewing' if state == 'prep' else ('writing' if state == 'active' else 'completed'),
+            'status': prep_status,
             'round': 1 if state == 'prep' else 2,
             'min_rounds': 2,
             'max_rounds': 3,
-            'plan_ready': False,
+            'plan_ready': state == 'confirm',
             'prep_id': 'ui-prep',
         },
-        'pipeline': PIPELINE_PREP if state == 'prep' else (PIPELINE_ACTIVE if state == 'active' else PIPELINE_DONE),
-        'outputs': OUTPUTS if state == 'done' else [],
+        'pipeline': pipeline_map.get(state, PIPELINE_DONE),
+        'outputs': outputs,
     }
 
     def json_route(body: dict[str, Any]):
@@ -343,6 +416,13 @@ def _check_state(state: dict[str, Any], state_name: str, mode: str, width: int) 
             failures.append(f'{name}: 写前轮次条未显示')
         if state['prepConfirmVisible']:
             failures.append(f'{name}: 访谈未完成时不应出现确认并开始写作按钮')
+    elif state_name == 'confirm':
+        if state['pipelineSummary'] != '方案已备好 · 等你确认':
+            failures.append(f'{name}: 方案待确认摘要不对：{state["pipelineSummary"]!r}')
+        if not state['prepBarVisible'] or not state['prepConfirmVisible']:
+            failures.append(f'{name}: 方案备好后必须显示确认并开始写作按钮')
+        if not state['outputsHidden']:
+            failures.append(f'{name}: 确认前不应显示输出物')
     elif state_name == 'active':
         if state['currentSteps'] != ['initial']:
             failures.append(f'{name}: 当前步应为 A5 结构审，实际 {state["currentSteps"]}')
@@ -359,6 +439,11 @@ def _check_state(state: dict[str, Any], state_name: str, mode: str, width: int) 
             failures.append(f'{name}: 输出物应为 5 个，实际 {state["outputLinks"]}')
         if any('/api/chat/file?' not in href for href in state['outputHrefs']):
             failures.append(f'{name}: 输出物链接格式不对')
+    elif state_name == 'failed':
+        if state['pipelineSummary'] != '未通过 · 已完成 8/8':
+            failures.append(f'{name}: 未通过态不能显示为全部完成：{state["pipelineSummary"]!r}')
+        if state['outputLinks'] != 3:
+            failures.append(f'{name}: 未通过输出物应为 3 个，实际 {state["outputLinks"]}')
     if state['msgsHeight'] < 80:
         failures.append(f'{name}: 消息区高度异常 {state["msgsHeight"]}')
     return failures
@@ -552,7 +637,7 @@ def run(base: str, out: Path) -> dict[str, Any]:
         try:
             for width, height in PROFILES:
                 for mode, embed in (('standalone', False), ('embed', True)):
-                    for state_name in ('empty', 'prep', 'active', 'done'):
+                    for state_name in ('empty', 'prep', 'confirm', 'active', 'done', 'failed'):
                         context, page, errors = _new_page(
                             browser, base, width, height, embed=embed, state=state_name
                         )

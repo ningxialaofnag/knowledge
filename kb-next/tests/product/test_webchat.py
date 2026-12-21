@@ -771,3 +771,35 @@ async def test_writing_prep_stream_persists_pipeline_progress():
     session_id = events[0]['session_id']
     meta = conversations.rows[session_id]['meta']
     assert meta['writing_pipeline']['roles'][0]['state'] == 'waiting'
+
+
+async def test_writing_pipeline_marks_review_failure_instead_of_completed():
+    service, conversations = _service()
+
+    async def fake_writing(request, emit):
+        for role in ('draft', 'initial', 'detailed', 'revise', 'final'):
+            await emit({'type': 'role_progress', 'role': role, 'state': 'completed', 'label': role})
+        await emit({'type': 'text', 'text': '终审未通过。'})
+        return {
+            'final_text': '终审未通过。',
+            'run_id': 'run-failed',
+            'case_id': 'case-failed',
+            'outcome': 'failed',
+            'deliverables': {
+                'notice': {
+                    'name': '未通过说明.md',
+                    'kind': 'md',
+                    'artifact_id': 'art-notice',
+                }
+            },
+        }
+
+    service.writing_runner = fake_writing
+    _armed_writing(conversations, 'conv-failed', '写一份通知')
+    events = await _collect(
+        service, '确认并开始写作', session_id='conv-failed', prep_action='confirm'
+    )
+    latest = [event for event in events if event['type'] == 'pipeline'][-1]['pipeline']
+    assert latest['status'] == 'failed'
+    assert [item['state'] for item in latest['roles']] == ['completed'] * 8
+    assert latest['outputs'][0]['label'] == '未通过说明（Markdown）'

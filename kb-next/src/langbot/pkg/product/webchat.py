@@ -1909,7 +1909,9 @@ class ProductWebChatService:
                     pipeline = set_outputs(
                         pipeline, output_rows, case_id=str(result.get('case_id') or '')
                     )
-                    pipeline = apply_run_end(pipeline, 'completed')
+                    pipeline = apply_run_end(
+                        pipeline, str(result.get('outcome') or 'completed')
+                    )
                     await self._persist_pipeline(conversation['uuid'], pipeline)
                     yield _event('pipeline', pipeline=pipeline)
                     if final_text:
