@@ -503,6 +503,6 @@
 | S-422 | 真实并发双审报“并发双审缺少 Workflow 运行时”。 | 并发操作拿不到当前 Workflow 的 runtime/message。 | `workflow_context.py` contextvar，`call_application_operation` set/reset，`review_parallel` 取当前 Workflow 传入。 | **已修（`33608fa`）**：真实 A5/A6 completed，证据 `docs/evidence/step-22/real-run/failed-review-20261221-1041/timing.json`。 |
 | S-423 | 终审未通过仍显示“全部完成 · 8/8”。 | 打包失败结果未回传，流水线只按 8 角色是否执行完判断。 | `run()` 增加 `outcome`；`apply_run_end` 失败优先；页面显示“未通过 · 已完成 8/8”与未通过文件。 | **已修（`18794a6`）**：失败案 `b4b79f85...` 与界面 `failed` 态验证，证据 `writing-ui/README.md`、`real-run/README.md`。 |
 | S-424 | 每次写作都出现 `LangBotModelBridge._invoke` 未 await 警告，规格同步模型补全永远跳过。 | `spec.py` 在事件循环线程同步调用 bridge，bridge 抛错并丢弃协程。 | 未修，只在根仓台账登记（计划外；会增加一次模型调用）。 | **已知未修**。 |
-| S-426 | 22C 隔离实例模型请求间歇 500，22C 仅完成 1/5。 | 未定位；同输入手动/聊天/直连成功，生产日志无同类错误。 | 不改生产；保存真实样张与失败复盘，建议生产直连复核。 | **未闭环**，证据 `docs/evidence/step-22/real-run/README.md`。 |
+| S-426 | 22C 隔离实例模型请求间歇 500，22C 仅完成 1/5。 | 未定位；同输入手动/聊天/直连成功，生产日志无同类错误。 | 用户 11:37 确认切生产；11:40 生产已切到合并源码，22C 5 稿在直连环境补跑。 | **未闭环（dev）/生产补跑中**，证据 `docs/evidence/step-22/real-run/README.md`、`production-switch-20261221-1140/README.md`。 |
 
 > S-425（数据根冒烟依赖已删 dev 目录）和 S-427（自动快照带入 dev 输出）属于测试工具/仓库边界，完整记录见根仓 `docs/ISSUES.md`。
