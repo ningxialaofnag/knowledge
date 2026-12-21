@@ -20,11 +20,19 @@
 | `tools/ui/docs_check.py` | 320/390/1024/1440 断言全部 ok，末行 `== DOCS: OK ==` | `ui-docs-check.txt` |
 | 开发实例 18765 写链路 | mkdir → upload → list → rename → delete（含下架）→ unlisted → restore → 清理空目录，全部成功 | `dev-smoke.txt` |
 
+## 2026-12-21 22:15 追加：目录来源、对话助手资料文件夹、上传目标
+
+- 新增 `kb_core/knowledge/dirsync.py` 与 `/api/dirsync*`：配置/浏览/状态/立即同步交给旧目录同步工人；`/api/ingest/progress` 改读真实快照。
+- 新增 `kb_core/knowledge/agentroots.py` 与 `/api/agentroots*`：只读附加来源写入旧 `docroots` 共用的 `知识库位置.txt`；`doc_read` 可读这些来源，旧入库扫描器实测会收录；界面统一称「对话助手资料文件夹」。
+- 文档管理页调整：文件操作前置；「上传到」目标常驻并可更改/跟随当前目录；上传文件夹先确认落点并可选择是否保留文件夹名；进度、拖拽提示都显示落点；修复上传目标与移动目录的中文路径双重编码。
+- 开发实例实测、接口与扫描器结果见 `dirsync-agent-dev.txt`；截图 `docs/screenshots/docs-manage-20261221-*.jpg`。
+- `docs_check` 与 `audit --pages docs` 复跑通过；完整 `check.sh` 见 `check-full2.log`。
+
 ## 仍待完成（任务树 `tree-fdc54f641366f7d7`）
 
-- `docs-dirsync`：NAS 目录来源纳入文档管理（显示同步/入库进度与失败、冲突与去重）。
-- `docs-agent`：让智能体直接使用指定文件夹。
-- `docs-verify`：补自动化测试、全量回归与多端巡检并使结果进入 `check.sh`。
+- `docs-dirsync`：实现与开发验证完成（待生产验证）。
+- `docs-agent`：实现与开发验证完成（读取与旧扫描器收录已实测，待生产验证）。
+- `docs-verify`：全量回归与多端巡检进行中。
 - `docs-production`：生产切换与用户确认（需用户批准）。
 
 ## 边界
