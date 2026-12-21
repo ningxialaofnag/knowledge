@@ -2,7 +2,7 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-21 09:25**（旧版办公智能体与无关文件已清理；版本仍 **0.0.111**；生产四组件 active；第二轮 22C/22D/22F 暂停）　｜　写单原因：用户要求把旧智能体相关和所有无关文件清理掉、核对仓库体积
+更新时间：**2026-12-21 09:33**（旧版办公智能体与无关文件已清理；仓库外旧开发目录已删除；版本仍 **0.0.111**；生产四组件 active；第二轮 22C/22D/22F 暂停）　｜　写单原因：用户要求把旧智能体相关和所有无关文件清理掉、核对仓库体积
 
 ## 2026-12-21 09:25 清理旧智能体与无关文件（完成，待用户验收）
 
@@ -15,8 +15,10 @@
 - **验证**：pycheck OK 491 文件；app.py 导入成功、140 条路由、无旧 agent 路由；Flask test client 关键入口 200、旧接口 404；main.html 4 段内联 JS node --check 通过；`kb-app-legacy` systemd 重启成功。通过测试：test_first_use、test_visual_copy、test_ux_polish、test_t41_ports、test_t41_deploy、test_install_flow、test_requirements_closure、test_api_stability、test_cron_watch、test_doctor_warn、test_worklib_policy、test_number_consistency、test_t39、test_work_library、test_libraries、test_conv_auto/dedupe/graph/sources/sync_lock、test_dirsync、test_docroots、test_fileops。既有失败（与本次无关）：test_search_relevance 2 项、test_t42_stability 1 项、test_health_fast 1 项。
 - **文档**：README/README.en 更新目录结构、写作入口与测试示例；`docs/用户手册.md` 顶部注明旧版 `channels/channel.sh` 等命令失效（正文待按新版重写）；`AGENTS.md` 更新当前批准范围与分服务重启入口。
 - **相关提交**：`e907a1a`（旧智能体清理）、`eee0817`（过期截图+写作首图）、`6c214eb`（pycheck 门禁）、`e4bdbab`（restart 入口修正，自动快照）。
-- **未完成/边界**：旧站知识数据/功能未动；旧安装指南的“模型服务”路径和用户手册渠道章节未重写；未打 FPK/macOS 包、未推 Gitee/GitHub 镜像；22C/22D/22F 仍暂停；版本仍 0.0.111。仓库外的 `/vol2/@appdata/trim.knowledgehub/kb-next-dev`（684M）因沙箱不允许删会话目录外路径，保留待人工清理。
+- **仓库外旧开发目录补删（09:32）**：用户 09:29 左右要求由我直接通过 shell 删除找不到位置的残留；已在本机（当前进程就在 NAS，user=kevin，主机 KFNAS）用 `rm -rf` 删除 `/vol2/@appdata/trim.knowledgehub/kb-next-dev`（删除前 **684M**，内容均为 step-0～step-5 测试根与旧 `langbot-data`，无生产引用、无进程占用、无指向它的符号链接、无符号非 kevin 文件）。删除后路径不存在，四组件仍 active。生产 `kb-next`/`kb-next-gw` 实际工作目录是仓库外的 `/vol2/@appdata/trim.knowledgehub/kb-next`（1.6G），未在本次删除范围；`kb-next-step0`（121M，第 0 步原型，独立 git 且有历史证据引用）保留。
+- **未完成/边界**：旧站知识数据/功能未动；旧安装指南的“模型服务”路径和用户手册渠道章节未重写；未打 FPK/macOS 包、未推 Gitee/GitHub 镜像；22C/22D/22F 仍暂停；版本仍 0.0.111。
 - **本交接点 tag**：`handoff-lead-20261221-0925`。
+- **补删交接点 tag**：`handoff-lead-20261221-0933`（删除 `kb-next-dev` 并同步文档后）。
 
 
 ## 2026-12-21 08:56 智能写作 22B：A5/A6 并发盲审（工作流 v3）
