@@ -74,6 +74,15 @@
     growth: null, pendingSelect: null, pendingSelectMobile: false,
     kpagesRaw: [], kpagesSig: ''
   };
+  /* 总览 / 文档星团也有自己的镜头：浅色外壳里的深色图卡、缩放、平移和巡航。
+     切换页签时重置，避免回到关系图时停在上一处缩放。 */
+  var STAR = {
+    view: 'overview',
+    cam: { desktop: null, mobile: null },
+    cruise: false, stops: null, idx: 0, phase: 'hold', t: 0,
+    cur: null, from: null, to: null, idx2: 0,
+    drag: null, suppressClickUntil: 0
+  };
   var STAR_HOVER = null;
   /* 五团是信息架构，不是图谱类型；点进星团时高亮对应类型的真实节点。 */
   var REL_CLUSTER_TYPES = {
@@ -619,11 +628,22 @@
   var relDrag = null;
   var relSuppressClickUntil = 0;
   canvas.addEventListener('pointerdown', function (evt) {
-    if (currentView !== 'focus' || !REL.loaded) return;
     if (evt.button != null && evt.button !== 0) return;
-    relStopCruise();
-    var p = pointerPos(evt), cam = relCameraFor(false);
-    relDrag = { id: evt.pointerId, sx: p.x, sy: p.y, cx: cam.cx, cy: cam.cy, moved: false };
+    if (currentView === 'focus') {
+      if (!REL.loaded) return;
+      relStopCruise();
+      var p = pointerPos(evt), cam = relCameraFor(false);
+      relDrag = { id: evt.pointerId, sx: p.x, sy: p.y, cx: cam.cx, cy: cam.cy, moved: false };
+      try { canvas.setPointerCapture(evt.pointerId); } catch (e) { /* 老浏览器 */ }
+      return;
+    }
+    if (!starCameraEnabled()) return;
+    starStopCruise();
+    var sp = pointerPos(evt), sc = starCameraFor(currentView, false);
+    STAR.drag = {
+      id: evt.pointerId, sx: sp.x, sy: sp.y, cx: sc.cx, cy: sc.cy,
+      eff: sc.base * sc.zoom, moved: false
+    };
     try { canvas.setPointerCapture(evt.pointerId); } catch (e) { /* 老浏览器 */ }
   });
   canvas.addEventListener('pointermove', function (evt) {
@@ -653,14 +673,32 @@
       canvas.style.cursor = newId ? 'pointer' : 'grab';
       return;
     }
+    if (STAR.drag) {
+      var gp = pointerPos(evt);
+      var gdx = gp.x - STAR.drag.sx, gdy = gp.y - STAR.drag.sy;
+      if (Math.abs(gdx) + Math.abs(gdy) > 5) STAR.drag.moved = true;
+      if (STAR.drag.moved) {
+        var gcam = starCameraFor(currentView, false);
+        gcam.cx = STAR.drag.cx - gdx / STAR.drag.eff;
+        gcam.cy = STAR.drag.cy - gdy / STAR.drag.eff;
+        STAR_HOVER = null;
+        hideRelTip();
+        canvas.style.cursor = 'grabbing';
+        starApplyCamera();
+        needsRedraw = true;
+        return;
+      }
+    }
     if (currentView === 'library') return;
     var pp = pointerPos(evt);
     if (currentView === 'overview') {
+      var raw = pp;
+      if (starCameraEnabled()) pp = starScreenToWorld(raw.x, raw.y, false);
       var star = starNodeAt(pp.x, pp.y, false);
       if (star) {
         STAR_HOVER = star;
         setHover('canvas', star.cluster);
-        showRelTip(star.meta, pp);
+        showRelTip(star.meta, raw);
         canvas.style.cursor = 'pointer';
         needsRedraw = true;
         return;
@@ -693,14 +731,22 @@
     if (hoverSource === 'canvas') clearHover('canvas');
   });
   canvas.addEventListener('pointerup', function (evt) {
-    if (currentView !== 'focus' || !relDrag || relDrag.id !== evt.pointerId) return;
-    var moved = relDrag.moved;
-    relDrag = null;
-    canvas.style.cursor = 'grab';
-    if (moved) relSuppressClickUntil = performance.now() + 140;
+    if (currentView === 'focus') {
+      if (!relDrag || relDrag.id !== evt.pointerId) return;
+      var moved = relDrag.moved;
+      relDrag = null;
+      canvas.style.cursor = 'grab';
+      if (moved) relSuppressClickUntil = performance.now() + 140;
+      return;
+    }
+    if (!STAR.drag || STAR.drag.id !== evt.pointerId) return;
+    var movedStar = STAR.drag.moved;
+    STAR.drag = null;
+    canvas.style.cursor = '';
+    if (movedStar) STAR.suppressClickUntil = performance.now() + 140;
   });
   canvas.addEventListener('pointercancel', function () {
-    if (currentView === 'focus') relDrag = null;
+    if (currentView === 'focus') relDrag = null; else STAR.drag = null;
   });
   canvas.addEventListener('click', function (evt) {
     if (currentView === 'focus') {
@@ -711,8 +757,13 @@
       return;
     }
     if (currentView === 'library') return;
+    if (starCameraEnabled() && performance.now() < STAR.suppressClickUntil) {
+      STAR.suppressClickUntil = 0;
+      return;
+    }
     var p2 = pointerPos(evt);
     if (currentView === 'overview') {
+      if (starCameraEnabled()) p2 = starScreenToWorld(p2.x, p2.y, false);
       var starHit = starNodeAt(p2.x, p2.y, false);
       if (starHit) {
         if (starHit.meta.kind === 'kpage') starCardOpen(starHit.meta);
@@ -725,6 +776,24 @@
     if (currentView === 'overview') openCluster(id, 'push');
   });
   canvas.addEventListener('wheel', function (evt) {
+    if (starCameraEnabled()) {
+      evt.preventDefault();
+      var sp = pointerPos(evt), sv = starViewport(false), sc = starCameraFor(currentView, false);
+      var seff = sc.base * sc.zoom;
+      var swx = sc.cx + (sp.x - (sv.x + sv.w / 2)) / seff;
+      var swy = sc.cy + (sp.y - (sv.y + sv.h / 2)) / seff;
+      var snz = Math.max(.6, Math.min(6, sc.zoom * (evt.deltaY < 0 ? 1.12 : 1 / 1.12)));
+      starStopCruise();
+      if (snz === sc.zoom) return;
+      sc.zoom = snz;
+      var sneff = sc.base * snz;
+      sc.cx = swx - (sp.x - (sv.x + sv.w / 2)) / sneff;
+      sc.cy = swy - (sp.y - (sv.y + sv.h / 2)) / sneff;
+      starApplyCamera();
+      relUpdateZoomUI();
+      needsRedraw = true;
+      return;
+    }
     if (currentView !== 'focus' || !REL.loaded) return;
     evt.preventDefault();
     var p = pointerPos(evt), v = relViewport(false), cam = relCameraFor(false);
@@ -1005,11 +1074,244 @@
     return REL.cam[k];
   }
 
+  /* ── 总览 / 文档星团镜头 ─────────────────────────────────────────
+   * 这两个视图原本直接铺满整块星图。嵌入时和非关系图一样收进深色图卡：
+   * 用相机把星团/文档星体装进图卡，缩放和平移只改这一层，不改画布布局。 */
+  function starIsActive(view) {
+    view = view || currentView;
+    return view === 'overview' || view === 'library';
+  }
+  function starCameraEnabled() {
+    return starIsActive() && document.documentElement.classList.contains('embed');
+  }
+  function starViewport(mobile) {
+    if (mobile) return { x: 0, y: 0, w: MW, h: MH };
+    /* 总览/文档没有常驻的右侧关系面板，图卡用满整宽（左右各留 18/22px）。 */
+    return { x: 18, y: 344, w: 1400, h: 494 };
+  }
+  function starExtent(view) {
+    var t = makeTarget(view, selected);
+    var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    function add(x, y) {
+      if (!isFinite(x) || !isFinite(y)) return;
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    }
+    if (view === 'overview') {
+      CARD_IDS.forEach(function (id) {
+        var c = t.clusters[id];
+        if (!c || c.opacity < .2) return;
+        add(c.x, c.y);
+        var off = TAG_OFFSET[id] || [0, 72];
+        add(c.x + off[0], c.y + off[1]);
+      });
+      if (t.core && t.core.opacity > .2) add(t.core.x, t.core.y);
+    } else if (view === 'library') {
+      var dc = t.clusters.documents;
+      if (dc && dc.opacity > .2) add(dc.x, dc.y);
+      if (docNodes && docNodes.length) {
+        docNodes.forEach(function (n, i) {
+          var p = docOrbitPos(i, docNodes.length);
+          add(p.x, p.y);
+        });
+      }
+    }
+    if (minX > maxX) return { minX: 0, maxX: W, minY: 0, maxY: H };
+    return { minX: minX, maxX: maxX, minY: minY, maxY: maxY };
+  }
+  function starFitCamera(view, mobile) {
+    var v = starViewport(mobile);
+    /* 手机端原本的 360×500 构图已经把五团/文档星团放进图卡，保持 1:1 更稳。 */
+    if (mobile) return { cx: MW / 2, cy: MH / 2, base: 1, zoom: 1 };
+    var e = starExtent(view), padX = view === 'overview' ? 48 : 40, padY = view === 'library' ? 48 : 30;
+    var base = Math.min(
+      (v.w - padX * 2) / Math.max(1, e.maxX - e.minX),
+      (v.h - padY * 2) / Math.max(1, e.maxY - e.minY)
+    );
+    if (!isFinite(base) || base <= 0) base = 1;
+    base = Math.max(.42, Math.min(1.55, base));
+    return { cx: (e.minX + e.maxX) / 2, cy: (e.minY + e.maxY) / 2, base: base, zoom: 1 };
+  }
+  function starCameraFor(view, mobile) {
+    var k = mobile ? 'mobile' : 'desktop';
+    if (!STAR.cam[k]) STAR.cam[k] = starFitCamera(view, mobile);
+    return STAR.cam[k];
+  }
+  function starScreenToWorld(x, y, mobile) {
+    var v = starViewport(mobile), cam = starCameraFor(currentView, mobile), eff = cam.base * cam.zoom;
+    return {
+      x: cam.cx + (x - (v.x + v.w / 2)) / eff,
+      y: cam.cy + (y - (v.y + v.h / 2)) / eff
+    };
+  }
+  function starApplyCamera() {
+    var embed = document.documentElement.classList.contains('embed');
+    var on = embed && starIsActive();
+    var mTags = document.getElementById('m-tags');
+    if (!on) {
+      if (canvas) canvas.style.transform = '';
+      if (mCanvas) mCanvas.style.transform = '';
+      if (tagsRoot) tagsRoot.style.transform = '';
+      if (docField) docField.style.transform = '';
+      if (mTags) mTags.style.transform = '';
+      return;
+    }
+    STAR.view = currentView;
+    var mobile = mobileGraphActive();
+    var cam = starCameraFor(currentView, mobile), v = starViewport(mobile), eff = cam.base * cam.zoom;
+    var tf = 'translate(' + (v.x + v.w / 2 - cam.cx * eff).toFixed(3) + 'px,' +
+      (v.y + v.h / 2 - cam.cy * eff).toFixed(3) + 'px) scale(' + eff.toFixed(6) + ')';
+    /* 手机画布在 drawMobile 里用 ctx 走同一台相机（画布自身不缩放，指针命中才不偏）。 */
+    if (canvas) canvas.style.transform = '';
+    if (mCanvas) mCanvas.style.transform = '';
+    if (mobile) {
+      if (mTags) { mTags.style.transformOrigin = '0 0'; mTags.style.transform = tf; }
+    } else {
+      if (canvas) { canvas.style.transformOrigin = '0 0'; canvas.style.transform = tf; }
+      if (currentView === 'overview' && tagsRoot) {
+        tagsRoot.style.transformOrigin = '0 0'; tagsRoot.style.transform = tf;
+      }
+      if (currentView === 'library' && docField) {
+        docField.style.transformOrigin = '0 0'; docField.style.transform = tf;
+      }
+    }
+  }
+  function starUpdateZoomUI() {
+    relUpdateZoomUI();
+  }
+  function starStopCruise() {
+    if (!STAR.cruise) return;
+    STAR.cruise = false; STAR.stops = null;
+    STAR.from = null; STAR.to = null; STAR.cur = null;
+    relUpdateCruiseUI();
+    needsRedraw = true;
+  }
+  function starSetCruiseCam(pos) {
+    ['desktop', 'mobile'].forEach(function (k) {
+      var cam = STAR.cam[k];
+      if (!cam || !pos[k]) return;
+      cam.cx = pos[k].cx; cam.cy = pos[k].cy; cam.zoom = pos[k].zoom;
+    });
+    starApplyCamera();
+  }
+  function starZoomBy(factor) {
+    if (!starIsActive()) return;
+    starStopCruise();
+    var mobile = mobileGraphActive(), cam = starCameraFor(currentView, mobile);
+    cam.zoom = Math.max(.6, Math.min(6, cam.zoom * factor));
+    starApplyCamera();
+    relUpdateZoomUI();
+    needsRedraw = true;
+  }
+  function starFitView() {
+    if (!starIsActive()) return;
+    STAR.cam.desktop = null; STAR.cam.mobile = null;
+    starStopCruise();
+    starApplyCamera();
+    relUpdateZoomUI();
+    needsRedraw = true;
+  }
+  function starBuildCruiseStops() {
+    var fitD = starCameraFor(currentView, false), fitM = starCameraFor(currentView, true);
+    var tD = makeTarget(currentView, selected), tM = makeMobileTarget(currentView, selected);
+    var dStops = [{ cx: fitD.cx, cy: fitD.cy, zoom: 1 }];
+    var mStops = [{ cx: fitM.cx, cy: fitM.cy, zoom: 1 }];
+    if (currentView === 'overview') {
+      CARD_IDS.forEach(function (id) {
+        var d = tD.clusters[id], m = tM.clusters[id];
+        if (!d || d.opacity < .2) return;
+        dStops.push({ cx: d.x, cy: d.y, zoom: 1.55 });
+        mStops.push({ cx: m.x, cy: m.y, zoom: 1.35 });
+      });
+    } else {
+      var dcD = tD.clusters.documents, dcM = tM.clusters.documents;
+      if (dcD && dcD.opacity > .2) {
+        dStops.push({ cx: dcD.x, cy: dcD.y, zoom: 1.58 });
+        mStops.push({ cx: dcM.x, cy: dcM.y, zoom: 1.38 });
+      }
+      if (docNodes && docNodes.length) {
+        var mx = 0, my = 0, dxs = 0, dys = 0;
+        docNodes.forEach(function (n, i) {
+          var p = docOrbitPos(i, docNodes.length);
+          dxs += p.x; dys += p.y;
+        });
+        mx = dxs / docNodes.length; my = dys / docNodes.length;
+        dStops.push({ cx: mx, cy: my, zoom: 1.72 });
+        /* 手机文档视图的星体没有独立的 x/y 世界坐标，用同心的轻微偏移表现镜头扫过。 */
+        mStops.push({ cx: dcM ? dcM.x + 26 : MW / 2 + 26, cy: dcM ? dcM.y - 18 : MH / 2 - 18, zoom: 1.38 });
+      }
+    }
+    if (dStops.length < 2) return null;
+    return { desktop: dStops, mobile: mStops };
+  }
+  function starStartCruise(silent) {
+    if (!starIsActive() || reducedMotion || !document.documentElement.classList.contains('embed')) return;
+    if (searchParams().get('still') === '1') return;
+    starStopCruise();
+    STAR.cam.desktop = starFitCamera(currentView, false);
+    STAR.cam.mobile = starFitCamera(currentView, true);
+    var stops = starBuildCruiseStops();
+    if (!stops) return;
+    if (paused) setPaused(false);
+    STAR.stops = stops;
+    STAR.idx = 0; STAR.idx2 = 0;
+    STAR.phase = 'hold'; STAR.t = 0;
+    STAR.cur = { desktop: stops.desktop[0], mobile: stops.mobile[0] };
+    STAR.from = null; STAR.to = null;
+    STAR.cruise = true;
+    starSetCruiseCam(STAR.cur);
+    relUpdateCruiseUI();
+    relUpdateZoomUI();
+    needsRedraw = true;
+    if (!silent) relToast('自动巡航已开启；拖动、缩放或选择星团会接管镜头');
+  }
+  function starToggleCruise() {
+    if (STAR.cruise) starStopCruise(); else starStartCruise();
+  }
+  function starCruiseTick(dt) {
+    if (!STAR.cruise || paused || reducedMotion || !starIsActive()) return;
+    var stops = STAR.stops;
+    if (!stops || !stops.desktop || stops.desktop.length < 2) return;
+    STAR.t += dt;
+    var stopD = stops.desktop[STAR.idx], stopM = stops.mobile[STAR.idx];
+    if (STAR.phase === 'hold') {
+      /* 停留时也保留很小的呼吸，镜头不会看起来完全卡住。 */
+      var dx = Math.sin(STAR.t * 1.35) * 1.2;
+      var dy = Math.cos(STAR.t * 1.1) * 1.0;
+      starSetCruiseCam({
+        desktop: { cx: stopD.cx + dx, cy: stopD.cy + dy, zoom: stopD.zoom },
+        mobile: { cx: stopM.cx + dx, cy: stopM.cy + dy, zoom: stopM.zoom }
+      });
+      if (STAR.t < 2.8) return;
+      var next = (STAR.idx + 1) % stops.desktop.length;
+      STAR.from = {
+        desktop: { cx: stopD.cx, cy: stopD.cy, zoom: stopD.zoom },
+        mobile: { cx: stopM.cx, cy: stopM.cy, zoom: stopM.zoom }
+      };
+      STAR.to = { desktop: stops.desktop[next], mobile: stops.mobile[next] };
+      STAR.idx2 = next;
+      STAR.phase = 'move'; STAR.t = 0;
+      return;
+    }
+    var dur = 4.6, u = Math.min(1, STAR.t / dur), e = u * u * (3 - 2 * u);
+    function mix(a, b) { return { cx: a.cx + (b.cx - a.cx) * e, cy: a.cy + (b.cy - a.cy) * e, zoom: a.zoom + (b.zoom - a.zoom) * e }; }
+    STAR.cur = { desktop: mix(STAR.from.desktop, STAR.to.desktop), mobile: mix(STAR.from.mobile, STAR.to.mobile) };
+    starSetCruiseCam(STAR.cur);
+    relUpdateZoomUI();
+    if (u >= 1) { STAR.idx = STAR.idx2; STAR.phase = 'hold'; STAR.t = 0; }
+    needsRedraw = true;
+  }
+
   function relUpdateZoomUI() {
     var dz = 1, mz = 1;
-    if (REL.loaded) {
-      try { dz = relCameraFor(false).zoom; } catch (e) { /* 初始化中 */ }
-      try { mz = relCameraFor(true).zoom; } catch (e) { /* 初始化中 */ }
+    if (currentView === 'focus') {
+      if (REL.loaded) {
+        try { dz = relCameraFor(false).zoom; } catch (e) { /* 初始化中 */ }
+        try { mz = relCameraFor(true).zoom; } catch (e) { /* 初始化中 */ }
+      }
+    } else if (starIsActive()) {
+      try { dz = starCameraFor(currentView, false).zoom; } catch (e) { /* 初始化中 */ }
+      try { mz = starCameraFor(currentView, true).zoom; } catch (e) { /* 初始化中 */ }
     }
     var dtext = Math.round(dz * 100) + '%', mtext = Math.round(mz * 100) + '%';
     Array.prototype.forEach.call(document.querySelectorAll('.rel-tools [data-rel-zoom-val]'), function (el) { el.textContent = dtext; });
@@ -1046,6 +1348,11 @@
     if (!REL.loaded || !REL.nodes.length) return null;
     var sorted = REL.byDegree && REL.byDegree.length
       ? REL.byDegree : REL.nodes.slice().sort(function (a, b) { return b.degree - a.degree; });
+    /* 巡航只走当前可见的那部分图：在「对话」页签或手动类型筛选里，
+       不要飞到被筛掉的节点上，更不要把筛选清掉。 */
+    var visible = {};
+    relDisplayNodes(false).forEach(function (n) { visible[n.id] = 1; });
+    sorted = sorted.filter(function (n) { return visible[n.id]; });
     var picked = [], seen = {};
     sorted.forEach(function (n) {
       if (picked.length >= 3 || seen[n.type]) return;
@@ -1060,6 +1367,12 @@
       stops.push({ cx: n.x, cy: n.y, zoom: i === 0 ? 2.15 : 1.9, hold: 3.2 });
     });
     return stops;
+  }
+  function relCanAutoCruise() {
+    return !!(REL.loaded && currentView === 'focus' && !reducedMotion && !paused &&
+      document.documentElement.classList.contains('embed') &&
+      searchParams().get('still') !== '1' &&
+      !REL.selectedId && !REL.outside && !REL.search.q && !REL.search.done);
   }
   function relSetCruiseCam(pos) {
     ['desktop', 'mobile'].forEach(function (k) {
@@ -1078,11 +1391,12 @@
     relToastTimer = setTimeout(function () { el.classList.remove('is-show'); }, 3200);
   }
   function relUpdateCruiseUI() {
+    var on = currentView === 'focus' ? !!REL.cruise : (starIsActive() ? !!STAR.cruise : false);
     Array.prototype.forEach.call(document.querySelectorAll('[data-rel-cruise]'), function (b) {
-      b.classList.toggle('is-on', !!REL.cruise);
-      b.setAttribute('aria-pressed', REL.cruise ? 'true' : 'false');
-      b.textContent = REL.cruise ? '巡航中' : '巡航';
-      b.title = REL.cruise ? '自动巡航中，点击停止' : '自动巡航';
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.textContent = on ? '巡航中' : '巡航';
+      b.title = on ? '自动巡航中，点击停止' : '自动巡航';
     });
   }
   function relStopCruise() {
@@ -1094,8 +1408,14 @@
   }
   function relStartCruise(silent) {
     if (!REL.loaded || currentView !== 'focus') return;
+    if (!document.documentElement.classList.contains('embed')) return;
     if (reducedMotion) { relToast('已开启减少动效，先关闭再巡航'); return; }
-    relResetAll();
+    /* 只清掉选中和检索，保留「对话」页签/手动类型筛选。 */
+    REL.selectedId = null; REL.outside = null; REL.hoverId = null;
+    REL.search = { q: '', items: [], total: 0, loading: false, error: '', done: false };
+    hideRelTip();
+    relRenderPanel();
+    renderMobile();
     REL.cam.desktop = relFitCamera(false);
     REL.cam.mobile = relFitCamera(true);
     var stops = relBuildCruiseStops();
@@ -1844,10 +2164,7 @@
       REL.growth = null;
     }
     relUpdateZoomUI();
-    if (first && currentView === 'focus' && !reducedMotion && !paused && REL.nodes.length &&
-        document.documentElement.classList.contains('embed') && searchParams().get('still') !== '1' &&
-        !REL.selectedId && !REL.outside && !(REL.typeFocus && REL.typeFocus.length) &&
-        !(REL.edgeFocus && REL.edgeFocus.length) && !REL.search.q && !REL.search.done) {
+    if (first && REL.nodes.length && relCanAutoCruise()) {
       relStartCruise(true);
     }
     return { first: first, nodes: newNodes.length, links: newLinks.length,
@@ -2948,6 +3265,12 @@
       var c = s.clusters[id];
       return { id: id, x: c.x, y: c.y, scale: c.scale, opacity: c.opacity, weight: c.weight };
     });
+    mCtx.save();
+    if (starCameraEnabled()) {
+      var mcam = starCameraFor(currentView, true), meff = mcam.base * mcam.zoom;
+      mCtx.translate(MW / 2 - mcam.cx * meff, MH / 2 - mcam.cy * meff);
+      mCtx.scale(meff, meff);
+    }
     mScene.drawBackground(mCtx, motionTime, clustersArr, { quality: quality });
     mScene.drawOrbit(mCtx, s.core.x, s.core.y, s.core.scale, motionTime, s.orbitAlpha, {
       quality: quality, maxRings: currentView === 'overview' ? 0 : 9
@@ -2973,6 +3296,7 @@
       mScene.drawCluster(mCtx, BY_ID[id], s.clusters[id], motionTime, { quality: quality });
     });
     mScene.drawCore(mCtx, s.core.x, s.core.y, s.core.scale, motionTime, s.core.opacity, coreFlare);
+    mCtx.restore();
     mMobileDraws++;
   }
 
@@ -3116,6 +3440,10 @@
           return;
         }
         if (currentView !== 'overview') return;
+        if (starCameraEnabled()) {
+          var world = starScreenToWorld(x, y, true);
+          x = world.x; y = world.y;
+        }
         var starHit = starNodeAt(x, y, true);
         if (starHit) {
           if (starHit.meta.kind === 'kpage') starCardOpen(starHit.meta);
@@ -3146,12 +3474,18 @@
     if (!mCanvas || mCanvas.__relGestures) return;
     mCanvas.__relGestures = true;
     mCanvas.addEventListener('pointerdown', function (evt) {
-      if (currentView !== 'focus' || !REL.loaded) return;
+      if (currentView === 'focus') {
+        if (!REL.loaded) return;
+      } else if (!starCameraEnabled()) {
+        return;
+      }
       if (evt.pointerType === 'mouse' && evt.button !== 0) return;
-      relStopCruise();
+      if (currentView === 'focus') relStopCruise(); else starStopCruise();
       mPointers[evt.pointerId] = { x: evt.clientX, y: evt.clientY };
       try { mCanvas.setPointerCapture(evt.pointerId); } catch (e) { /* 老浏览器 */ }
-      var ids = Object.keys(mPointers), cam = relCameraFor(true), rect = mCanvas.getBoundingClientRect();
+      var ids = Object.keys(mPointers);
+      var cam = currentView === 'focus' ? relCameraFor(true) : starCameraFor(currentView, true);
+      var rect = mCanvas.getBoundingClientRect();
       if (ids.length === 1) {
         var p = mClientPos(mPointers[ids[0]], rect);
         mGesture = { type: 'pan', id: ids[0], px: p.x, py: p.y, cx: cam.cx, cy: cam.cy, moved: false, rect: rect };
@@ -3169,9 +3503,11 @@
       }
     });
     mCanvas.addEventListener('pointermove', function (evt) {
-      if (!mPointers[evt.pointerId] || !mGesture || currentView !== 'focus') return;
+      if (!mPointers[evt.pointerId] || !mGesture) return;
+      if (currentView !== 'focus' && !starCameraEnabled()) return;
       mPointers[evt.pointerId] = { x: evt.clientX, y: evt.clientY };
-      var cam = relCameraFor(true), rect = mGesture.rect;
+      var cam = currentView === 'focus' ? relCameraFor(true) : starCameraFor(currentView, true);
+      var rect = mGesture.rect;
       if (mGesture.type === 'pan' && mPointers[mGesture.id]) {
         var p = mClientPos(mPointers[mGesture.id], rect);
         var dx = p.x - mGesture.px, dy = p.y - mGesture.py;
@@ -3180,8 +3516,8 @@
           var eff = cam.base * cam.zoom;
           cam.cx = mGesture.cx - dx / eff;
           cam.cy = mGesture.cy - dy / eff;
+          if (currentView === 'focus') relSyncMobileLabels(); else starApplyCamera();
           relUpdateZoomUI();
-          relSyncMobileLabels();
           needsRedraw = true;
         }
       } else if (mGesture.type === 'pinch') {
@@ -3195,8 +3531,8 @@
           cam.zoom = nz;
           cam.cx = mGesture.wx - (mid.x - MW / 2) / neff;
           cam.cy = mGesture.wy - (mid.y - MH / 2) / neff;
+          if (currentView === 'focus') relSyncMobileLabels(); else starApplyCamera();
           relUpdateZoomUI();
-          relSyncMobileLabels();
           needsRedraw = true;
         }
       }
@@ -3207,7 +3543,7 @@
       if (mGesture && mGesture.moved) relSuppressClickUntil = performance.now() + 180;
       if (!Object.keys(mPointers).length) {
         mGesture = null;
-        relSyncMobileLabels(true);
+        if (currentView === 'focus') relSyncMobileLabels(true); else starApplyCamera();
       } else if (mGesture && mGesture.type === 'pinch') {
         mGesture = null;
       }
@@ -3283,15 +3619,22 @@
     if (zoomBtn) {
       evt.preventDefault();
       var za = zoomBtn.getAttribute('data-rel-zoom');
-      if (za === 'in') relZoomBy(1.25);
-      else if (za === 'out') relZoomBy(.8);
-      else relFitView();
+      if (currentView === 'focus') {
+        if (za === 'in') relZoomBy(1.25);
+        else if (za === 'out') relZoomBy(.8);
+        else relFitView();
+      } else if (starIsActive()) {
+        if (za === 'in') starZoomBy(1.25);
+        else if (za === 'out') starZoomBy(.8);
+        else starFitView();
+      }
       return;
     }
     var cruiseBtn = t.closest('[data-rel-cruise]');
     if (cruiseBtn) {
       evt.preventDefault();
-      relToggleCruise();
+      if (currentView === 'focus') relToggleCruise();
+      else if (starIsActive()) starToggleCruise();
       return;
     }
     var allBtn = t.closest('#rel-all');
@@ -3446,11 +3789,17 @@
     var relChanged = view === 'focus' && (!relSameTypes(REL.typeFocus, nextTypes) || REL.routeCluster !== nextRoute);
     var leavingFocus = view !== 'focus' && (REL.typeFocus || REL.routeCluster || REL.note);
     if (!viewChanged && !clusterChanged && !relChanged && !leavingFocus) return;
+    relStopCruise();
+    starStopCruise();
     if (clusterChanged) {
       clusterSwitchFrom = selected;
       captureFanGhost();
     }
     if (nextCluster !== selected) materializeSelection(nextCluster);
+    var resetFocusCam = view === 'focus' && (viewChanged || relChanged || clusterChanged);
+    var resetStarCam = starIsActive(view) && viewChanged;
+    if (resetFocusCam) { REL.cam.desktop = null; REL.cam.mobile = null; }
+    if (resetStarCam) { STAR.cam.desktop = null; STAR.cam.mobile = null; STAR.view = view; }
     currentView = view;
     if (view === 'focus') {
       REL.typeFocus = nextTypes;
@@ -3490,6 +3839,15 @@
     syncMobileView(false);
     if (mobileRoot) mobileRoot.scrollTop = 0;
     renderMobile();
+    /* 切页签必须重开镜头：回关系图时不再停在上次的 215%；总览/文档进来就巡航。 */
+    starApplyCamera();
+    if (view === 'focus') {
+      if (relCanAutoCruise()) relStartCruise(true);
+    } else if (starIsActive(view) && viewChanged) {
+      starStartCruise(true);
+    }
+    relUpdateZoomUI();
+    relUpdateCruiseUI();
   }
 
   Array.prototype.forEach.call(document.querySelectorAll('.nav-tab[data-nav]'), function (a) {
@@ -3539,6 +3897,7 @@
     setupMobileCanvas();
     measureFanTargets();
     sizeChart();
+    starApplyCamera();
     needsRedraw = true;
   });
   document.addEventListener('visibilitychange', function () {
@@ -4063,6 +4422,7 @@
     if (!transition) clusterSwitchFrom = null;
     updateFanBends(now);
     relCruiseTick(dt);
+    starCruiseTick(dt);
     if (coreFlare > 0.001) coreFlare *= Math.pow(.5, dt / .65); else coreFlare = 0;
 
     var k = paused ? 1 : Math.min(1, dt * 6.2);
@@ -4125,6 +4485,10 @@
     renderMobile();
     relRenderPanel();
     relEnsureGraph();
+    starApplyCamera();
+    if (starIsActive() && currentView !== 'focus') starStartCruise(true);
+    relUpdateZoomUI();
+    relUpdateCruiseUI();
     requestAnimationFrame(frame);
     loadLive();
   }
@@ -4195,6 +4559,19 @@
           var g = BY_ID[id].graph;
           return { id: id, nodes: g.meta ? g.meta.length : 0, edges: g.edges ? g.edges.length : 0 };
         })
+      };
+    },
+    star: function () {
+      var d = STAR.cam.desktop, m = STAR.cam.mobile;
+      return {
+        active: starIsActive(), view: currentView,
+        cruise: !!STAR.cruise,
+        zoom: starIsActive() ? (mobileGraphActive() ? (m ? m.zoom : 1) : (d ? d.zoom : 1)) : null,
+        cam: starIsActive() ? {
+          desktop: d ? { cx: d.cx, cy: d.cy, zoom: d.zoom } : null,
+          mobile: m ? { cx: m.cx, cy: m.cy, zoom: m.zoom } : null
+        } : null,
+        stops: STAR.stops ? { desktop: STAR.stops.desktop.length, mobile: STAR.stops.mobile.length } : null
       };
     },
     relPoint: function (id, mobile) {

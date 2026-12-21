@@ -1,10 +1,10 @@
 /* 2026-12-22 · 图谱嵌入浅色外壳（仅 html.embed；单独打开 /nebula/universe/ 仍保留深空样式）
  *
  * 用户口径：浅色外壳 + 深色图区域。
- *   - 桌面聚焦视图：页面、顶栏、标题说明、右侧关系面板、观测侧栏浅色；
- *     只有中心关系图画布保留深色，装进带圆角边界的图卡片；
+ *   - 桌面总览、图谱、文档：页面、顶栏、标题说明、关系面板、观测侧栏浅色；
+ *     只有图本身保留深色，装进同一张带圆角边界的图卡片；
  *   - 手机：星图画布保留深色，其余页面/标签/检索/详情/列表浅色；
- *   - 总览/文档星团属于星图画布本身，仍保持深色画布与深色图内标签。
+ *   - 图内的星团标签、文档星体、节点文字仍属于深色图区域。
  */
 
 html.embed {
@@ -24,27 +24,37 @@ html.embed {
   background: var(--g-paper);
 }
 html.embed body { background: var(--g-paper); }
-body[data-view="focus"] .stage { background: var(--g-paper); }
+html.embed .stage {
+  background:
+    radial-gradient(ellipse 62% 46% at 76% -4%, rgba(255, 255, 255, .86), transparent 64%),
+    linear-gradient(180deg, var(--g-paper-2) 0%, var(--g-paper) 58%, #F2EEE6 100%);
+}
 
 @media (min-width: 901px) {
-  /* 总览/文档星团仍是整块星图画布，保持深空底；只有聚焦关系图把深色收进图卡片。 */
-  html.embed body[data-view="overview"]:not(.is-booting),
-  html.embed body[data-view="library"]:not(.is-booting) { background: #020202; }
-  html.embed body[data-view="overview"]:not(.is-booting) .stage,
-  html.embed body[data-view="library"]:not(.is-booting) .stage { background: #020202; }
-
-  html.embed body[data-view="focus"] .stage {
-    background:
-      radial-gradient(ellipse 62% 46% at 76% -4%, rgba(255, 255, 255, .86), transparent 64%),
-      linear-gradient(180deg, var(--g-paper-2) 0%, var(--g-paper) 58%, #F2EEE6 100%);
-  }
+  /* 图卡外是浅色纸面；聚焦页给右侧关系面板让出 392px，总览/文档用满整宽。 */
   html.embed body[data-view="focus"] .space {
     clip-path: inset(344px 392px 62px 18px round 18px);
   }
-  html.embed body[data-view="focus"] .ambient { display: none; }
-  html.embed body[data-view="focus"] .view-focus::before {
+  html.embed body[data-view="overview"] .space,
+  html.embed body[data-view="library"] .space {
+    clip-path: inset(344px 22px 62px 18px round 18px);
+  }
+  html.embed .ambient { display: none; }
+  html.embed .cluster-frame,
+  html.embed .doc-field-frame {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    clip-path: inset(344px 22px 62px 18px round 18px);
+  }
+  html.embed .cluster-frame { z-index: 42; }
+  html.embed .doc-field-frame { z-index: 31; }
+  html.embed .cluster-frame .cluster-tags,
+  html.embed .doc-field-frame .doc-field { z-index: auto; }
+  html.embed .view-overview::before,
+  html.embed .view-focus::before,
+  html.embed .view-library::before {
     content: "";
-    position: absolute; left: 18px; top: 344px; width: 1030px; height: 494px;
+    position: absolute; left: 18px; top: 344px; height: 494px;
     z-index: 4; pointer-events: none; border-radius: 18px;
     border: 1px solid rgba(255, 255, 255, .14);
     box-shadow:
@@ -52,6 +62,9 @@ body[data-view="focus"] .stage { background: var(--g-paper); }
       0 0 0 1px rgba(31, 37, 45, .08),
       inset 0 0 0 1px rgba(255, 255, 255, .04);
   }
+  html.embed .view-focus::before { width: 1030px; }
+  html.embed .view-overview::before,
+  html.embed .view-library::before { width: 1400px; }
 }
 
 /* ── 顶栏、内部导航与场景控制 ───────────────────────────────────── */
@@ -87,14 +100,31 @@ html.embed .ctrl[aria-pressed="true"],
 html.embed .ctrl.is-active { color: var(--g-gold-2); }
 html.embed .ctrl:focus-visible { outline-color: rgba(181, 149, 95, .55); }
 
-/* ── 聚焦页的浅色说明区 ─────────────────────────────────────────── */
-html.embed body[data-view="focus"] .breadcrumb { color: var(--g-ink-3); }
-html.embed body[data-view="focus"] .breadcrumb a { color: var(--g-ink-3); }
-html.embed body[data-view="focus"] .breadcrumb a:hover { color: var(--g-ink); }
-html.embed body[data-view="focus"] .breadcrumb b { color: var(--g-ink); }
-html.embed body[data-view="focus"] .breadcrumb span { color: var(--g-ink-4); }
-html.embed body[data-view="focus"] .breadcrumb em { color: var(--g-ink-4); }
-html.embed body[data-view="focus"] .breadcrumb a:focus-visible { outline-color: rgba(181, 149, 95, .55); }
+/* ── 三张图的浅色说明区（总览 / 图谱 / 文档）────────────────────── */
+html.embed .breadcrumb { color: var(--g-ink-3); }
+html.embed .breadcrumb a { color: var(--g-ink-3); }
+html.embed .breadcrumb a:hover { color: var(--g-ink); }
+html.embed .breadcrumb b { color: var(--g-ink); }
+html.embed .breadcrumb span { color: var(--g-ink-4); }
+html.embed .breadcrumb em { color: var(--g-ink-4); }
+html.embed .breadcrumb a:focus-visible { outline-color: rgba(181, 149, 95, .55); }
+
+html.embed .hero h1,
+html.embed .library-hero h1 { color: var(--g-ink); text-shadow: none; }
+html.embed .hero .eyebrow,
+html.embed .library-hero .kicker { color: var(--g-ink-3); }
+html.embed .hero .eyebrow em,
+html.embed .library-hero .kicker em { color: var(--g-ink-4); }
+html.embed .hero .eyebrow i { background: var(--g-gold); box-shadow: 0 0 8px rgba(181, 149, 95, .30); }
+html.embed .hero-en { color: var(--g-ink-3); }
+html.embed .hero-counts { color: var(--g-ink-3); }
+html.embed .hero-counts b { color: var(--g-ink); }
+html.embed .hero-counts i { background: var(--g-line); }
+html.embed .hero-hint { color: var(--g-gold-2); }
+html.embed .hero-hint i { background: var(--g-gold); box-shadow: 0 0 8px rgba(181, 149, 95, .30); }
+html.embed .library-hero .sub { color: var(--g-ink-2); }
+html.embed .doc-summary { color: var(--g-gold-2); }
+html.embed .library-caption { display: none; }
 
 html.embed .rel-head h1 { color: var(--g-ink); text-shadow: none; }
 html.embed .rel-head .eyebrow { color: var(--g-ink-3); }
@@ -131,6 +161,7 @@ html.embed .rel-tools {
   color: var(--g-ink-2);
   pointer-events: auto;
 }
+html.embed .star-tools { right: 38px; }
 html.embed .rel-tools button,
 html.embed .m-graph-tools button {
   display: inline-grid; place-items: center; cursor: pointer;
@@ -158,6 +189,7 @@ html.embed .m-graph-tools button.is-on {
 }
 html:not(.embed) .rel-tools,
 html:not(.embed) .m-graph-tools { display: none !important; }
+html:not(.embed) .star-foot { display: none !important; }
 
 html.embed .rel-toast {
   position: fixed; left: 50%; bottom: 28px; z-index: 120;
@@ -580,7 +612,7 @@ html.embed .star-card-body .sc-row em { color: var(--g-gold-2); }
     box-shadow: 0 8px 22px rgba(31, 37, 45, .08), inset 0 1px 0 #fff;
     pointer-events: auto;
   }
-  html.embed body[data-view="focus"] .m-graph-tools { display: flex; }
+  html.embed .m-graph-tools { display: flex; }
   html.embed .m-graph-tools button { min-width: 40px; height: 40px; border-radius: 50%; font-size: 15px; }
   html.embed .m-graph-tools button[data-rel-zoom="fit"] {
     width: auto; padding: 0 10px; border-radius: 999px; font-size: 11px; letter-spacing: .03em;
@@ -590,5 +622,5 @@ html.embed .star-card-body .sc-row em { color: var(--g-gold-2); }
     font: 10px/1 var(--mono); font-variant-numeric: tabular-nums;
   }
   html.embed .m-graph-tools button[data-rel-cruise] { width: auto; padding: 0 10px; border-radius: 999px; font-size: 11px; }
-  html.embed body[data-view="focus"] #m-graph canvas { touch-action: none; }
+  html.embed #m-graph canvas { touch-action: none; }
 }
