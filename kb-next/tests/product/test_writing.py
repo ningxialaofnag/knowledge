@@ -305,6 +305,76 @@ def test_failed_case_can_never_be_packed_as_pass(tmp_path, monkeypatch) -> None:
         asyncio.run(service.pack_case({'case_id': 'case-fail'}, success=True))
 
 
+def test_pack_pass_sends_confirmed_plan_title_to_legacy_pack(tmp_path, monkeypatch) -> None:
+    from docx import Document
+
+    from kb_core.writing import pack as legacy_pack
+
+    monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
+    monkeypatch.setattr(legacy_pack, 'OUT_ROOT', str(tmp_path / 'writing_v2'))
+    monkeypatch.setattr(legacy_pack, 'RUN_ROOT', str(tmp_path / 'runs'))
+    store = WritingCaseStore(tmp_path / 'cases')
+    service = ProductWritingService(SimpleNamespace(), SimpleNamespace(), cases=store)
+    service._file_service = ProductFileService(root=tmp_path / 'files')
+
+    task_text = (
+        '写一份关于举办2026年冬季安全生产培训的通知，发给各生产单位：'
+        '2026年12月22日上午9:00在办公楼三楼会议室举办培训；'
+        '请于2026年12月20日前报送名单；联系人张工，联系电话020-12345678。'
+    )
+    plan_title = '华东公司关于举办2026年冬季安全生产培训的通知'
+    draft_text = (
+        '各生产单位：\n\n'
+        '【小节】通知缘由\n'
+        '为做好2026年冬季安全生产工作，华东公司决定举办冬季安全生产培训。'
+        '现将有关事项通知如下：\n\n'
+        '【小节】有关事项\n'
+        '一、培训时间：2026年12月22日上午9:00。\n'
+        '二、培训地点：办公楼三楼会议室。\n\n'
+        '【小节】工作要求\n'
+        '一、各生产单位于2026年12月20日前将参训人员名单报送安全环保部。\n\n'
+        '【小节】联系方式\n'
+        '联系人：张工；联系电话：020-12345678。\n\n'
+        '特此通知。\n\n'
+        '华东公司\n'
+        '2026年12月19日'
+    )
+    case = {
+        'case_id': 'case-title',
+        'task_text': task_text,
+        'conversation_id': 'conv-1',
+        'profile': {'doc': '通知', 'sections': ['通知缘由', '有关事项', '工作要求', '联系方式']},
+        'spec': {
+            'task_text': task_text,
+            'task_type': '起草',
+            'genre': '通知',
+            'sections': ['通知缘由', '有关事项', '工作要求', '联系方式'],
+        },
+        'prep': {'plan': {'title': plan_title}},
+        'draft': {'text': draft_text},
+        'audit': {'rows': [], 'score': 100},
+        'round': 1,
+        'finals': {'1': {'all_pass': True}},
+        'reviews': {},
+        'route': {},
+        'materials': [],
+        'revisions': {},
+    }
+    store.save(case)
+
+    packed = asyncio.run(service.pack_case({'case_id': case['case_id']}, success=True))
+
+    assert packed['title'] == plan_title
+    stored = store.get(case['case_id'])
+    assert stored['pack_record']['title'] == plan_title
+    assert stored['pack_record']['format_audit']['pass'] is True, stored['pack_record']['format_audit']
+    assert stored['deliverables']['docx']['name'] == plan_title + '_定稿.docx'
+    doc = Document(stored['deliverables']['docx']['path'])
+    paragraphs = [p for p in doc.paragraphs if p.text.strip()]
+    assert paragraphs[0].text.strip() == plan_title
+    assert sum(1 for p in paragraphs if p.text.strip() == plan_title) == 1
+
+
 def test_gate_flow_marks_missing_must_and_failed_final(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
     service = ProductWritingService(SimpleNamespace(), SimpleNamespace(), cases=WritingCaseStore(tmp_path / 'cases'))
