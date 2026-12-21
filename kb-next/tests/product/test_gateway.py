@@ -25,6 +25,7 @@ def test_gateway_routes_skill_catalog_to_product() -> None:
     assert module.is_agent_path(b'/api/skills/get')
     assert module.is_agent_path(b'/bots/00000000-0000-0000-0000-000000000000')
     assert module.is_agent_path(b'/bots/00000000-0000-0000-0000-000000000000/onebot/v11/ws')
+    assert module.is_agent_path(b'/plugins/webhooks/installation-1/demo-hook')
     assert not module.is_agent_path(b'/api/skills-export')
     assert not module.is_agent_path(b'/api/conversations')
 

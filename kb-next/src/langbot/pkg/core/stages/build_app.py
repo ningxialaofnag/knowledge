@@ -382,6 +382,7 @@ class BuildAppStage(stage.BootingStage):
 
         from ...product.channels import ProductChannelService
         from ...product.channels_webhook import register_routes as register_bot_webhook_routes
+        from ...product.plugin_webhooks import register_routes as register_plugin_webhook_routes
         from ...product.settings.api import register_routes as register_product_settings_routes
         from ...product.settings.channels_api import register_routes as register_product_channel_routes
         from ...product.settings.chat_agent_api import register_routes as register_product_chat_agent_routes
@@ -401,6 +402,8 @@ class BuildAppStage(stage.BootingStage):
         # 通信适配器的公开回调入口（/bots/<bot_uuid>）与上游同名，必须挂在
         # 产品 HTTP 应用上，Webhook 类渠道才能真实接收平台事件。
         register_bot_webhook_routes(http_ctrl.quart_app, ap)
+        # 插件 Webhook 组件同样走原生公开入口；缺少它会让扩展生态只装不能用。
+        register_plugin_webhook_routes(http_ctrl.quart_app, ap)
         lap('product_settings')
 
         from ...product.web_user import register_user_shell
