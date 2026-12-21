@@ -5,8 +5,9 @@
 README 的表还指着旧包）。所以表里的东西全部从 Gitee / GitHub 发行版 API 现取现写：
 
   最新版 ← 版本号最大的那个 release
+  上一版 ← 版本号第二大的那个 release
 
-  发行版只保留当前主线版本，旧版安装包在发版时清理，所以这里不再列历史版本。
+  发行版保留最新两个版本（当前主线 + 上一版），更早的安装包在发版时清理。
 
 两个站点各取一份：Gitee 当主下载（国内快），GitHub 当镜像。任何一边缺包就留空，不猜。
 生成的段落夹在 <!-- AUTO:BEGIN --> / <!-- AUTO:END --> 之间，手写的说明文字在标记之外。
@@ -122,32 +123,38 @@ def render():
     if not tags:
         raise SystemExit("两个站点都没取到发行版，先确认网络/令牌")
 
-    newest = tags[0]
-    g = gt.get(newest, {})
-    ga = g.get("assets", {})
-    ha = gh.get(newest, {})
-    date = g.get("date") or ""
-    lines = [
-        f"### 最新版 · `{newest.lstrip('v')}`（{date}）" if date else f"### 最新版 · `{newest}`",
+    def table(tag, heading):
+        g = gt.get(tag, {})
+        ga = g.get("assets", {})
+        ha = gh.get(tag, {}) or {}
+        date = g.get("date") or ""
+        title = (f"### {heading} · `{tag.lstrip('v')}`（{date}）" if date
+                 else f"### {heading} · `{tag}`")
+        lines = [
+            title, "",
+            "| 平台 | 安装包 | Gitee（国内快） | GitHub（海外） |",
+            "|---|---|---|---|",
+        ]
+        if ga.get("fpk") or ha.get("fpk"):
+            size = mb(ha["fpk"][1]) if ha.get("fpk") else ""
+            lines.append(
+                f"| **飞牛 fnOS（NAS，x86_64）** | `kb-agent_{tag.lstrip('v')}_all.fpk` | "
+                f"{link(ga.get('fpk'), '下载 fpk', size)} | {link((ha.get('fpk') or (None,))[0], '镜像')} |")
+        if ga.get("dmg") or ha.get("dmg"):
+            size = mb(ha["dmg"][1]) if ha.get("dmg") else ""
+            lines.append(
+                f"| **macOS 13+**（Apple Silicon / Intel） | `知识中枢-{tag.lstrip('v')}-macOS.dmg` | "
+                f"{link(ga.get('dmg'), '下载 dmg', size)} | {link((ha.get('dmg') or (None,))[0], '镜像')} |")
+        return lines
+
+    out = table(tags[0], "最新版")
+    if len(tags) > 1:
+        out += ["", ""] + table(tags[1], "上一版")
+    out += [
         "",
-        "| 平台 | 安装包 | Gitee（国内快） | GitHub（海外） |",
-        "|---|---|---|---|",
+        "> 本表自动生成，**保留最新两个版本**（当前主线 + 上一版）。更早的安装包已清理；历史改动见 [CHANGELOG.md](../CHANGELOG.md)。",
     ]
-    if ga.get("fpk") or ha.get("fpk"):
-        size = mb(ha["fpk"][1]) if ha.get("fpk") else ""
-        lines.append(
-            f"| **飞牛 fnOS（NAS，x86_64）** | `kb-agent_{newest.lstrip('v')}_all.fpk` | "
-            f"{link(ga.get('fpk'), '下载 fpk', size)} | {link((ha.get('fpk') or (None,))[0], '镜像')} |")
-    if ga.get("dmg") or ha.get("dmg"):
-        size = mb(ha["dmg"][1]) if ha.get("dmg") else ""
-        lines.append(
-            f"| **macOS 13+**（Apple Silicon / Intel） | `知识中枢-{newest.lstrip('v')}-macOS.dmg` | "
-            f"{link(ga.get('dmg'), '下载 dmg', size)} | {link((ha.get('dmg') or (None,))[0], '镜像')} |")
-    lines += [
-        "",
-        "> 本表自动生成，**只展示当前主线版本**。旧版安装包不再保留；历史改动见 [CHANGELOG.md](../CHANGELOG.md)。",
-    ]
-    return "\n".join(lines) + "\n"
+    return "\n".join(out) + "\n"
 
 
 def splice(old, block):
@@ -185,8 +192,16 @@ def main():
                     problems.append(f"{site_name} 当前版缺 {platform}")
         all_tags = sorted(set(gt) | set(gh), key=vkey, reverse=True)
         extras = [t for t in all_tags if t != f"v{ver}"]
+        if len(extras) > 1:
+            problems.append("发行版保留超过两个版本：" + "、".join(extras))
         if extras:
-            problems.append("发行版还留着旧版本：" + "、".join(extras))
+            prev = extras[0]
+            for site_name, rels in (("Gitee", gt), ("GitHub", gh)):
+                item = rels.get(prev) or {}
+                assets = item.get("assets", {}) if site_name == "Gitee" else item
+                for platform, key in (("飞牛 fpk", "fpk"), ("macOS DMG", "dmg")):
+                    if not assets.get(key):
+                        problems.append(f"{site_name} 上一版 {prev} 缺 {platform}")
         if problems:
             print("✗ 下载页不是最新：")
             for p in problems:
