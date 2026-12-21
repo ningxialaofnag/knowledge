@@ -29,6 +29,28 @@ def test_gateway_routes_skill_catalog_to_product() -> None:
     assert module.is_agent_path(b'/api/v1/platform/adapters/slack/setup/callback')
     assert not module.is_agent_path(b'/api/skills-export')
     assert not module.is_agent_path(b'/api/conversations')
+    assert module.is_agent_path(b'/static/ui-v2/docs.css')
+    assert module.is_agent_path(b'/static/ui-v2/agent-round2.css')
+
+
+def test_gateway_routes_new_shell_docs_api_only_with_shell_header() -> None:
+    spec = importlib.util.spec_from_file_location(
+        'kb_gateway_docs_routing', str(ROOT / 'gateway' / 'kb_gateway.py')
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    for path in (
+        b'/api/fs/all', b'/api/fs/list', b'/api/fs/upload', b'/api/fs/rmdir',
+        b'/api/docs/delete', b'/api/docs/unlisted', b'/api/agentroots',
+        b'/api/agentroots/add', b'/api/dirsync', b'/api/dirsync/scan',
+        b'/api/ingest/progress', b'/api/reprocess',
+    ):
+        assert module.is_shell_docs_api(path, b'1'), path
+        assert not module.is_shell_docs_api(path, b''), path
+    # 旧站自己的 /api/docs 精确路径与设置页上传，不带标记时不能被误接管。
+    assert not module.is_shell_docs_api(b'/api/docs', b'1')
+    assert not module.is_shell_docs_api(b'/api/fs/upload', b'0')
 
 
 def _free_port() -> int:

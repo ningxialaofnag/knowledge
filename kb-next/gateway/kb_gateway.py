@@ -19,6 +19,9 @@
   KB_GATEWAY_PREFIX  外部路径前缀（默认 /app/trim.knowledgehub）
   KB_GATEWAY_TCP_HOST 可选：额外 TCP 直连监听地址（生产设为 NAS 局域网 IP）
   KB_GATEWAY_TCP_PORT 可选：额外 TCP 直连监听端口（生产 8765）
+  X-KB-Shell: 1       新壳页面自己的 API 请求标记；文档管理页的 /api/fs、/api/docs/
+                      /api/agentroots、/api/dirsync 等请求只在带这个头时交给新产品，
+                      旧站自己的页面（设置页上传、目录同步等）继续走旧站。
 
 2026-12-05（T4.1 预演）：上游端口与 socket 路径以前写死为 8765 与本机
 /vol2/... 绝对路径 —— 装到别处 socket 建不出来，换端口后桥接打到空处。
@@ -79,7 +82,12 @@ def is_agent_path(path: bytes) -> bool:
         return True
     if path == b"/api/v1/platform/adapters/slack/setup/callback":
         return True
-    if path in (b"/static/ui-v2/agent-premium.css", b"/static/ui-v2/settings-agent.js"):
+    if path in (
+        b"/static/ui-v2/agent-premium.css",
+        b"/static/ui-v2/agent-round2.css",
+        b"/static/ui-v2/docs.css",
+        b"/static/ui-v2/settings-agent.js",
+    ):
         return True
     return path.startswith((
         b"/api/chat/",
@@ -89,6 +97,29 @@ def is_agent_path(path: bytes) -> bool:
         b"/bots/",
         b"/plugins/webhooks/",
     ))
+
+
+def is_shell_docs_api(path: bytes, shell: bytes) -> bool:
+    """新壳文档管理页的 API 路由：必须由新壳页面带 X-KB-Shell: 1 才会命中。
+
+    这样旧站自己的设置页上传（/api/fs/upload）和目录同步页面仍走旧站，不被
+    新壳文档页的迁移顺手改掉；新壳文档页则用新的文档实现。
+    """
+    if (shell or b"").strip() != b"1":
+        return False
+    if path == b"/api/fs/all" or path.startswith(b"/api/fs/"):
+        return True
+    if path.startswith(b"/api/docs/"):
+        return True
+    if path == b"/api/agentroots" or path.startswith(b"/api/agentroots/"):
+        return True
+    if path == b"/api/dirsync" or path.startswith(b"/api/dirsync/"):
+        return True
+    if path == b"/api/ingest/progress":
+        return True
+    if path == b"/api/reprocess":
+        return True
+    return False
 
 
 def _is_websocket_upgrade(head: bytes) -> bool:
@@ -138,7 +169,8 @@ async def handle(ureader, uwriter, prefix=None):
         # “智能写作”入口。设置 KB_LEGACY_PORT 后，非智能体路径全部走旧站。
         upstream = UPSTREAM
         if LEGACY_PORT:
-            if is_agent_path(raw_path):
+            shell = header_value(head, b"x-kb-shell") or b""
+            if is_agent_path(raw_path) or is_shell_docs_api(raw_path, shell):
                 if raw_path in (b"/agent", b"/agent/"):
                     path = b"/writing" + query
                 upstream = ("127.0.0.1", UPSTREAM_PORT)
