@@ -219,6 +219,12 @@
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6.6A2.6 2.6 0 0 1 6.6 4h10.8A2.6 2.6 0 0 1 20 6.6v6.8a2.6 2.6 0 0 1-2.6 2.6H10l-4.6 3.6V16H6.6A2.6 2.6 0 0 1 4 13.4V6.6z"/><path d="M8 8.2h8M8 11.4h5.6"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.6C10.5 4.9 8 4.1 4.5 4.1v13.4c3.5 0 6 .8 7.5 2.5 1.5-1.7 4-2.5 7.5-2.5V4.1c-3.5 0-6 .8-7.5 2.5z"/><path d="M12 6.6v13.4"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h8.5M17 7h3M4 17h3M11.5 17h8.5"/><circle cx="15" cy="7" r="2"/><circle cx="9.5" cy="17" r="2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M5 20h14"/></symbol>
+  <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3.5 7.2a2 2 0 0 1 2-2h3.7l2 2.1h7.3a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.2z"/><path d="M12 11.5v5M9.5 14h5"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M4 8h13"/><path d="M13 4l4 4-4 4"/><path d="M20 16H7"/><path d="M11 12l-4 4 4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6.5 7l.9 12.5h9.2L17.5 7"/><path d="M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2-8h12l2 8v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5z"/><path d="M4 13h5l1.5 2.5h3L15 13h5"/></symbol>
 </svg>
 <div class="app">
   <aside class="side" id="side">
@@ -234,7 +240,7 @@
       <button type="button" class="nav-item" data-page="dash" onclick="go('dash')" aria-label="知识概览" title="知识概览"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"></use></svg></span><span class="nav-label">知识概览</span></button>
       <button type="button" class="nav-item" data-page="search" onclick="go('search')" aria-label="语义检索" title="语义检索"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></span><span class="nav-label">语义检索</span></button>
       <button type="button" class="nav-item" data-page="wiki" onclick="go('wiki')" aria-label="知识页" title="Wiki 知识页"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"></use></svg></span><span class="nav-label">知识页</span></button>
-      <button type="button" class="nav-item" data-page="docs" onclick="go('docs')" aria-label="文档库" title="查看已入库文档"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"></use></svg></span><span class="nav-label">文档库</span></button>
+      <button type="button" class="nav-item" data-page="docs" onclick="go('docs')" aria-label="文档管理" title="知识库文档的添加与下架：上传/整理原始文件，下架并看入库状态"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"></use></svg></span><span class="nav-label">文档管理</span><span class="cnt" id="navDocCnt">-</span></button>
       <button type="button" class="nav-item" data-page="nebula" onclick="go('nebula')" aria-label="知识图谱" title="知识图谱（知识星图，深色）"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-graph"></use></svg></span><span class="nav-label">知识图谱</span></button>
       <button type="button" class="nav-item" data-page="eval" onclick="go('eval')" aria-label="评估优化" title="评估优化：质量、覆盖、风险"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sliders"></use></svg></span><span class="nav-label">评估优化</span></button>
       <div class="nav-group">管理</div>
@@ -288,7 +294,7 @@
           </div>
           <div class="section-title"><span class="bar"></span>最近入库文档</div>
           <div class="card" id="dashDocs"><div class="loading">读取文档清单…</div></div>
-          <div class="info-note" id="dashNote">知识概览只读展示；文件上传与文件管理在后续“文件管理”阶段实施。智能写作的资料与附件仍可正常上传。</div>
+          <div class="info-note" id="dashNote">知识概览只读展示；文档的上传、整理与下架在「文档管理」页完成。智能写作的资料与附件仍可正常上传。</div>
         </div>
       </section>
 
@@ -314,27 +320,88 @@
         </div>
       </section>
 
-      <!-- 文档库（只读） -->
+      <!-- 文档管理 -->
       <section class="view" id="v-docs">
         <div class="page-pad">
           <div class="page-head">
-            <div class="pk"><span class="pk-num">03</span> SOURCE LIBRARY</div>
-            <h1>资料，<em>各就各位</em></h1>
-            <p class="lead">查看已经入库的原始资料与入库状态。增删改文件、上传与目录整理在后续文件管理阶段实施。</p>
+            <div class="ph-copy">
+              <div class="pk"><span class="pk-num">03</span> SOURCE LIBRARY</div>
+              <h1>资料，<em>各就各位</em></h1>
+              <p class="lead">上传、整理、下架原始文件；解析、切块、编译成知识页。这里看的是文件和入库状态，不改正文。</p>
+              <div class="ph-actions">
+                <button type="button" class="btn" onclick="go('wiki')">看知识页 <span aria-hidden="true">→</span></button>
+              </div>
+            </div>
           </div>
-          <div class="search-bar" style="margin-bottom:12px">
-            <input class="input" id="docSearch" type="search" placeholder="按名称或路径筛选…" aria-label="筛选文档" oninput="loadDocs()">
-            <select class="input" id="docStatus" aria-label="入库状态" onchange="loadDocs()" style="flex:0 0 140px">
-              <option value="">全部状态</option><option value="completed">已完成</option><option value="processing">处理中</option><option value="pending">待处理</option><option value="failed">异常</option>
-            </select>
+          <div class="flow-hint"><span class="fh-step">原始文档 · 原料</span><span class="fh-arrow">添加 / 删除 / 查重 · 解析切块编译 →</span><span class="fh-step dim">知识页 · 成品</span><span>这一层管私有文档库的<b>文件</b>：拖进来、按文件夹传、改名、移动、下架。看的是文件和它的入库状态，不改正文。</span><span class="fh-link" onclick="go('wiki')">看知识页 →</span></div>
+          <div class="info-note" style="margin-bottom:12px">上传的文件直接写入文档库；解析、向量入库与知识页编译由后台维护任务继续处理，列表状态会随之更新。</div>
+          <div class="fs-wrap">
+            <aside class="card fs-tree" id="fsTreePanel" aria-label="目录树">
+              <div class="fs-tree-hd"><span>目录</span><span class="fs-tree-hd-acts"><button class="mini" onclick="fsTreeReload()" title="重新读取目录树" aria-label="重新读取目录树"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg></button><button class="mini fs-tree-close" onclick="fsTreeClose()" title="收起目录" aria-label="收起目录"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"></use></svg></button></span></div>
+              <div class="fs-tree-legend"><span class="lg" id="fsTreeStat">—</span><button class="mini" onclick="fsCollapseAll()" title="收起所有子目录（只留顶层）">收起</button></div>
+              <div class="fs-tree-body" id="fsTree"><div class="loading"><span class="spinner"></span></div></div>
+            </aside>
+            <div class="fs-tree-mask" id="fsTreeMask" onclick="fsTreeClose()"></div>
+            <div class="card fs-main">
+              <div class="fs-bar">
+                <div class="fs-crumb" id="fsCrumb"></div>
+                <div class="fs-acts">
+                  <button class="btn sm fs-tree-toggle" id="fsTreeToggle" onclick="fsTreeToggle()" title="打开目录树" aria-controls="fsTreePanel" aria-expanded="false"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menu"></use></svg>目录</button>
+                  <button class="btn sm" onclick="fsUp()" title="回到上一级目录">↑ 上一级</button>
+                  <button class="btn sm" onclick="fsLoad(true)" title="重新读取本目录">↻ 刷新</button>
+                </div>
+              </div>
+              <div class="fs-ops">
+                <div class="fs-ops-grp">
+                  <button class="btn sm primary" onclick="fsPickFiles()" title="选文件加进当前目录（可多选，也可直接把文件拖进列表）"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"></use></svg>添加文件</button>
+                  <button class="btn sm" onclick="fsPickFolder()" title="选一个文件夹，里面所有文件连同子目录结构一起传上来；浏览器会再弹一次「上传全部文件」让你确认"><span><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"></use></svg>上传<span class="fs-opt">整个</span>文件夹</span></button>
+                  <button class="btn sm" onclick="fsMkdir()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder-plus"></use></svg>新建文件夹</button>
+                </div>
+                <div class="fs-ops-grp">
+                  <button class="btn sm accent" onclick="fsShowDupes()" title="在「当前目录」里按内容和版本找重复，并给出保留/删除建议"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg>查重<span class="ops-sub">当前目录</span></button>
+                  <button class="btn sm fs-batch-only" onclick="fsMoveSelected()" title="把勾选的文件/目录移到别处"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-move"></use></svg>移动</button>
+                  <button class="btn sm danger fs-batch-only" onclick="docDeleteSelected()" title="勾选后可选择：只从知识库下架，或连磁盘文件一起删"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg>删除</button>
+                </div>
+                <span class="sp"></span>
+                <button class="btn sm" onclick="fsReindex()" title="让这些文件重新解析入库并重编译知识页"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>更新知识库</button>
+                <button class="btn sm" id="docUnlBtn" onclick="docShowUnlisted()" title="已从知识库下架、但文件还留在磁盘上的文档"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"></use></svg>已下架 <span id="docUnlN">0</span></button>
+              </div>
+              <div class="fs-tools">
+                <div class="search-wrap" style="max-width:240px"><span class="ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></span><input class="input" id="docQ" placeholder="在当前目录搜索…" oninput="onDocSearch()"></div>
+                <select class="input" id="fsSort" onchange="fsSetSort(this.value)" style="width:118px">
+                  <option value="name">按名称</option><option value="time">按时间</option>
+                  <option value="size">按大小</option><option value="status">按状态</option>
+                </select>
+                <div class="pill-row" id="docStatusPills">
+                  <div class="pill active" data-s="" onclick="setDocStatus('',this)">全部</div>
+                  <div class="pill" data-s="completed" onclick="setDocStatus('completed',this)">已完成</div>
+                  <div class="pill" data-s="processing" onclick="setDocStatus('processing',this)">处理中</div>
+                  <div class="pill" data-s="pending" onclick="setDocStatus('pending',this)">待处理</div>
+                  <div class="pill" data-s="failed" onclick="setDocStatus('failed',this)">异常</div>
+                </div>
+                <span class="fs-selbar" id="fsSelBar" style="display:none">已选 <b id="fsSelN">0</b> 项
+                  <button class="btn sm" onclick="fsMoveSelected()">移动</button>
+                  <button class="btn sm" onclick="fsShowDupes()">查重</button>
+                  <button class="btn sm danger" onclick="docDeleteSelected()">删除</button></span>
+                <span class="sp"></span>
+              </div>
+              <div class="table-scroll" style="flex:1;min-height:0">
+                <table class="table">
+                  <thead><tr>
+                    <th style="text-align:center"><input type="checkbox" id="docSelAll" aria-label="全选当前列表" onclick="docToggleAll(this)"></th>
+                    <th>名称</th><th>类型</th>
+                    <th>大小</th><th>入库状态</th>
+                    <th>更新时间</th><th>操作</th>
+                  </tr></thead>
+                  <tbody id="fsBody"><tr><td colspan="7"><div class="loading"><span class="spinner"></span>读取目录…</div></td></tr></tbody>
+                </table>
+              </div>
+              <div class="fs-foot"><span id="fsCount">-</span><span class="fs-where" id="fsWhere" title="上传的文件直接写入文档库">拖拽文件/文件夹到本页即可上传</span></div>
+              <div class="fs-drop" id="fsDrop">松开即上传到 <b id="fsDropPath">文档库</b></div>
+            </div>
           </div>
-          <div class="table-wrap">
-            <table class="table">
-              <thead><tr><th>名称</th><th>路径</th><th>类型</th><th>大小</th><th>入库状态</th></tr></thead>
-              <tbody id="docsBody"><tr><td colspan="5"><div class="loading">读取文档清单…</div></td></tr></tbody>
-            </table>
-          </div>
-          <div class="set-actions"><span class="state" id="docsState"></span></div>
+          <input type="file" id="fsFileInput" multiple hidden onchange="fsUploadFiles(this)">
+          <input type="file" id="fsDirInput" webkitdirectory directory multiple hidden onchange="fsUploadFolder(this)">
         </div>
       </section>
 
@@ -389,7 +456,7 @@
           <div class="page-head">
             <div class="pk"><span class="pk-num">!</span> NOT AVAILABLE</div>
             <h1>这个入口，<em>还没有接入</em></h1>
-            <p class="lead">用户壳保留知识概览、检索、文档库、知识页、深色图谱、智能写作与系统设置。文件管理（第三步）、目录同步、外部采集与旧对话同步按计划暂缓；管理端、旧 /api/v1 与 /mcp 不挂载。</p>
+            <p class="lead">用户壳保留知识概览、检索、文档管理、知识页、深色图谱、智能写作与系统设置。目录同步、外部采集与旧对话同步按计划暂缓；管理端、旧 /api/v1 与 /mcp 不挂载。</p>
           </div>
           <div class="card">
             <div class="section-title" style="margin-top:0"><span class="bar"></span>请求的页面</div>
@@ -639,6 +706,33 @@
   </div>
 </div>
 <div class="flash" id="flash" role="status" aria-live="polite"></div>
+<!-- 文档管理：全局弹窗 / 上传进度 / Toast -->
+<div class="modal-mask" id="modalMask" role="dialog" aria-modal="true" aria-labelledby="modalTitle" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-hd"><h3 id="modalTitle">详情</h3><button type="button" aria-label="关闭弹窗" onclick="closeModal()">✕</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-ft" id="modalFt"><button class="btn" onclick="closeModal()">关闭</button></div>
+  </div>
+</div>
+<div class="up-panel" id="upPanel">
+  <div class="up-hd">
+    <span class="t" id="upTitle">正在上传</span><span class="st" id="upPct">0%</span>
+    <button class="up-x" onclick="upHide()" title="收起（上传继续跑）">×</button>
+  </div>
+  <div class="up-body">
+    <div class="up-where" id="upWhere">落点 <b>文档库</b></div>
+    <div class="up-bar"><i id="upBarI"></i></div>
+    <div class="up-meta"><span id="upCount">0 / 0 个文件</span><span id="upSize">0 B / 0 B</span></div>
+    <div class="up-meta"><span id="upSpeed">—</span><span id="upEta"></span></div>
+    <div class="up-cur" id="upCur"></div>
+    <div class="up-log" id="upLog"></div>
+    <div class="up-acts">
+      <button class="btn sm" id="upCancel" onclick="upCancel()">取消上传</button>
+      <button class="btn sm primary" id="upGo" style="display:none" onclick="upGoto()">查看目录</button>
+    </div>
+  </div>
+</div>
+<div class="toast-wrap" id="toastWrap"></div>
 
 <script>
 (function(){
@@ -652,7 +746,7 @@
     agent: {title:'智能写作', sub:'AI 写作 · 审稿', group:'工作台'},
     dash: {title:'知识概览', sub:'资料 · 图谱 · 知识页', group:'知识'},
     search: {title:'语义检索', sub:'检索与基于证据的问答', group:'知识'},
-    docs: {title:'文档库', sub:'已入库资料（只读）', group:'知识'},
+    docs: {title:'文档管理', sub:'上传 · 整理 · 入库状态', group:'知识'},
     wiki: {title:'知识页', sub:'主题 · 来源 · 要点', group:'知识'},
     nebula: {title:'知识图谱', sub:'深色知识星图', group:'知识'},
     eval: {title:'评估优化', sub:'质量 · 覆盖 · 风险', group:'管理'},
@@ -838,27 +932,7 @@
   }
 
   async function loadDocs(){
-    const body = $('#docsBody'), state = $('#docsState');
-    if (!body) return;
-    const q = ($('#docSearch') && $('#docSearch').value || '').trim();
-    const st = $('#docStatus') ? $('#docStatus').value : '';
-    const params = new URLSearchParams({limit:'100'});
-    if (q) params.set('q', q);
-    if (st) params.set('status', st);
-    try {
-      const d = await api('/api/docs?' + params.toString());
-      const rows = d.list || [];
-      if (state) state.textContent = `共 ${Number(d.total||0).toLocaleString('zh-CN')} 份；当前筛选 ${Number(d.filtered||0).toLocaleString('zh-CN')} 份`;
-      if (!rows.length){ body.innerHTML = '<tr><td colspan="5"><div class="empty">没有匹配的文档。</div></td></tr>'; return; }
-      body.innerHTML = rows.map(r => {
-        const s = r.status || 'pending';
-        const cls = s === 'completed' ? 'ok' : (s === 'failed' ? 'bad' : (s === 'processing' ? 'warn' : ''));
-        const label = {completed:'已完成',processing:'处理中',pending:'待处理',failed:'异常'}[s] || s;
-        return `<tr><td class="name">${esc(r.name || r.path)}</td><td class="num" title="${esc(r.path)}">${esc(r.path || '')}</td><td class="num">${esc(r.ext || '')}</td><td class="num">${fmtSize(r.size)}</td><td><span class="tag ${cls}">${esc(label)}</span></td></tr>`;
-      }).join('');
-    } catch (e) {
-      body.innerHTML = `<tr><td colspan="5">${errorBox('读取文档失败：' + e.message)}</td></tr>`;
-    }
+    if (typeof fsEnsure === 'function') return fsEnsure();
   }
 
   function scheduleKpageSearch(){
@@ -1004,6 +1078,964 @@
       flash('设置已保存；生效时间见字段说明。');
     } catch (e) { cfgState(stateId, '保存失败'); flash('保存失败：' + e.message); }
   }
+
+
+/* ================= 文档管理辅助：状态、toast、弹窗 ================= */
+const STATUS={completed:{label:'已完成',color:'var(--green)'},processing:{label:'处理中',color:'var(--cyan)'},pending:{label:'待处理',color:'var(--dim2)'},failed:{label:'异常',color:'var(--red)'},
+  archived:{label:'已归档',color:'var(--dim2)'}};
+let UNLIST_ROWS=[];
+let modalReturnFocus=null;
+function nfmt(n){n=Number(n||0);if(n>=1000000)return (n/1000000).toFixed(1)+'M';if(n>=10000)return (n/1000).toFixed(1)+'k';return n.toLocaleString('zh-CN');}
+function setText(id,v){const e=$('#'+id);if(e)e.textContent=v;}
+function debounce(fn,ms=300){let t;return function(...a){clearTimeout(t);t=setTimeout(()=>fn.apply(this,a),ms);};}
+function toast(msg,type='ok'){
+  const wrap=$('#toastWrap');
+  if(!wrap){flash(msg);return;}
+  const d=document.createElement('div');d.className='toast '+(type||'ok');d.textContent=msg;
+  wrap.appendChild(d);
+  setTimeout(()=>{d.style.opacity='0';d.style.transform='translateX(10px)';d.style.transition='.2s';setTimeout(()=>d.remove(),220);},3200);
+}
+function openModal(title,body,actions){
+  const mask=$('#modalMask');
+  if(!mask.classList.contains('show'))modalReturnFocus=document.activeElement;
+  const mm=mask.querySelector('.modal');if(mm)mm.classList.remove('wide');
+  $('#modalTitle').textContent=title;
+  $('#modalBody').innerHTML=body;
+  $('#modalFt').innerHTML='';
+  (actions||[]).forEach(a=>{const b=document.createElement('button');b.className='btn '+(a.cls||'');b.textContent=a.t;b.onclick=a.fn;$('#modalFt').appendChild(b);});
+  const close=document.createElement('button');close.className='btn';close.textContent='关闭';close.onclick=closeModal;$('#modalFt').appendChild(close);
+  mask.classList.add('show');
+  if(window.ovlGuard)window.ovlGuard();
+  setTimeout(()=>{const x=mask.querySelector('.modal-hd button');if(x)x.focus();},30);
+}
+function closeModal(){
+  const mask=$('#modalMask');
+  if(!mask||!mask.classList.contains('show'))return;
+  mask.classList.remove('show');
+  const mm=mask.querySelector('.modal');if(mm)mm.classList.remove('wide');
+  if(window.ovlRelease)window.ovlRelease();
+  const back=modalReturnFocus;modalReturnFocus=null;
+  if(back&&back.isConnected){try{back.focus();}catch(e){}}
+}
+async function openWikiById(id){
+  go('wiki');
+  await new Promise(r=>setTimeout(r,220));
+  try{await selectKpage(String(id||''));}catch(e){}
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if($('#modalMask')&&$('#modalMask').classList.contains('show')){closeModal();return;}
+  fsTreeClose();
+});
+
+function openDocFromDash(path){fsOpenAt(path||'');}
+async function fsEnsure(){
+  fsBindDrop();
+  try{await fsTreeEnsure();}catch(e){}
+  fsExpandPath(FS.path||'');
+  const stale=Date.now()-(FS.ts||0)>15000;
+  if(!FS.data||stale)await fsLoad();
+  else fsDirsRender();
+}
+
+/* =====================================================================
+   文档管理 —— 文件管理器（目录树 + 文件列表 + 拖拽上传）
+   ===================================================================== */
+let FS={path:'',data:null,sel:new Set(),q:'',status:'',counts:{},treeCache:null,treeTs:0,exp:new Set([''])};
+const fsEnc=p=>encodeURIComponent(p||'');
+const fsDec=p=>{try{return decodeURIComponent(p||'')}catch(e){return ''}};
+
+function fsEnter(enc){
+  FS.path=fsDec(enc);FS.q='';FS.status='';FS.sel.clear();
+  fsTreeClose();
+  const q=$('#docQ');if(q)q.value='';
+  fsSetPills();
+  fsExpandPath(FS.path);          // 进了深层目录，祖先自动展开、树不塌陷
+  fsDirsRender();                 // 立刻高亮（不等文件列表回来）
+  fsLoad();
+}
+function fsUp(){if(!FS.data)return;fsEnter(fsEnc(FS.data.parent||''));}
+function fsSetPills(){
+  document.querySelectorAll('#docStatusPills .pill').forEach(p=>p.classList.toggle('active',p.dataset.s===(FS.status||'')));
+}
+function setDocStatus(st,el){
+  FS.status=st||'';FS.sel.clear();
+  fsSetPills();fsLoad();
+}
+const onDocSearch=debounce(()=>{FS.q=($('#docQ')?.value||'').trim();FS.sel.clear();fsLoad();},320);
+
+function docIcon(ext){
+  const map={pdf:['#B23A3A','PDF'],docx:['#8F6D33','DOC'],doc:['#8F6D33','DOC'],xlsx:['#3E7D61','XLS'],xls:['#3E7D61','XLS'],pptx:['#A66A18','PPT'],ppt:['#A66A18','PPT'],wps:['#7A5B22','WPS'],md:['#3E7D61','MD'],txt:['#7F868D','TXT'],csv:['#3E7D61','CSV']};
+  const m=map[ext]||['#a69b84',String(ext||'?').toUpperCase().slice(0,3)];
+  return `<div class="doc-ico" style="background:${m[0]}18;color:${m[0]}">${m[1]}</div>`;
+}
+
+let FS_SEQ=0;
+async function fsLoad(reset){
+  const seq=++FS_SEQ;
+  if(reset){FS.q='';FS.status='';FS.sel.clear();const q=$('#docQ');if(q)q.value='';fsSetPills();}
+  const qs=new URLSearchParams({path:FS.path||''});
+  if(FS.q)qs.set('q',FS.q);
+  if(FS.status)qs.set('status',FS.status);
+  $('#fsBody').innerHTML='<tr><td colspan="7"><div class="loading"><span class="spinner"></span>读取目录…</div></td></tr>';
+  try{
+    const d=await api('/api/fs/list?'+qs.toString());
+    if(seq!==FS_SEQ)return;          // 过期响应（用户已经切到别的目录）
+    FS.data=d;FS.path=d.path||'';FS.ts=Date.now();FS.offset=(d.files||[]).length;
+    fsRender();
+    refreshUnlistedCount();refreshFsCounts();
+  }catch(e){
+    if(seq!==FS_SEQ)return;
+    $('#fsBody').innerHTML=`<tr><td colspan="7"><div class="fs-empty">读取失败：${esc(e.message)}</div></td></tr>`;
+  }
+}
+async function refreshFsCounts(){
+  try{
+    const d=await api('/api/docs?limit=1');
+    FS.counts=d.counts||{};
+    const c=FS.counts;
+    const sum=(c.completed||0)+(c.processing||0)+(c.pending||0)+(c.failed||0);
+    setText('navDocCnt',nfmt(d.workdocs_total||sum));
+    const pill=(k,label)=>`<div class="pill ${FS.status===k?'active':''}" data-s="${k}" onclick="setDocStatus('${k}',this)">${label}<span class="n">${nfmt(c[k]||0)}</span></div>`;
+    const all=`<div class="pill ${FS.status===''?'active':''}" data-s="" onclick="setDocStatus('',this)">全部<span class="n">${nfmt(d.workdocs_total||sum||d.total||0)}</span></div>`;
+    $('#docStatusPills').innerHTML=all+pill('completed','已完成')+pill('processing','处理中')+pill('pending','待处理')+pill('failed','异常');
+  }catch(e){}
+}
+
+function fsRender(){
+  const d=FS.data||{};
+  $('#fsCrumb').innerHTML=(d.trail||[]).map((t,i)=>
+    `<a onclick="fsEnter('${fsEnc(t.path)}')">${esc(t.name)}</a>`).join('<span class="sep">/</span>');
+  fsDirsRender();
+  const dirs=d.dirs||[];
+  let files=(d.files||[]).slice();
+  files.forEach(f=>{
+    if(!f.updated&&f.mtime){
+      const t=new Date(f.mtime*1000), p=n=>String(n).padStart(2,'0');
+      f.updated=`${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}`;
+    }
+  });
+  const sortKey=FS.sort||'name';
+  files.sort((x,y)=>{
+    if(sortKey==='time')return (y.mtime||0)-(x.mtime||0);
+    if(sortKey==='size')return (y.size||0)-(x.size||0);
+    if(sortKey==='status')return String(x.status||'').localeCompare(String(y.status||''))||x.name.localeCompare(y.name);
+    return x.name.localeCompare(y.name,'zh');
+  });
+  if(!dirs.length&&!files.length){
+    $('#fsBody').innerHTML=`<tr><td colspan="7"><div class="fs-empty">${FS.q||FS.status?'没有匹配的文件':'这个目录还是空的：把文件拖进来，或点上方「添加文件」/「上传整个文件夹」'}</div></td></tr>`;
+  }else{
+    const rows=[];
+    dirs.forEach(x=>{
+      rows.push(`<tr class="fs-row-dir" data-dir="${esc(x.path)}">
+        <td style="text-align:center"><input type="checkbox" data-fssel="${esc(x.path)}" aria-label="选择目录 ${esc(x.name)}" ${FS.sel.has(x.path)?'checked':''} onclick="event.stopPropagation();fsToggleOne(this)"></td>
+        <td><div class="doc-name-cell"><div class="doc-ico fs-ico-dir"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"></use></svg></div><div style="min-width:0"><div class="doc-name">${esc(x.name)}</div><div class="doc-path">${x.files} 个文件</div><div class="doc-meta">目录${x.updated?` · ${esc(x.updated.slice(0,16))}`:''}</div></div></div></td>
+        <td><span class="tag gray">目录</span></td>
+        <td><span style="font-size:10px;color:var(--dim2)">${fsBytes(x.size)}</span></td>
+        <td><span style="font-size:10px;color:var(--dim2)">—</span></td>
+        <td><span style="font-size:10px;color:var(--dim2)">${esc((x.updated||'').slice(0,16))}</span></td>
+        <td style="white-space:nowrap">
+          <button class="btn sm" onclick="event.stopPropagation();fsEnter('${fsEnc(x.path)}')">进入</button>
+          <button class="btn sm" data-fsact="rename" data-p="${esc(x.path)}" data-name="${esc(x.name)}" data-dir="1">改名</button>
+          <button class="btn sm" data-fsact="move" data-p="${esc(x.path)}">移动</button>
+        </td></tr>`);
+    });
+    files.forEach(r=>{
+      const st=STATUS[r.status]||{label:r.status,color:'var(--dim2)color:'};
+      // 已归档（图片/压缩包/音视频/旧版格式）：文件在库里，但没有索引也没有知识页，
+      // 所以不给「详情/知识页」，只留改名、移动、删除——这三样都是纯文件操作。
+      const arc=r.status==='archived';
+      const act=arc?'':(r.status==='failed'
+        ?`<button class="btn sm danger" data-act="reprocess" data-path="${esc(r.path)}">重处理</button>`
+        :(r.kpage?`<button class="btn sm" data-act="kpage" data-id="${esc(r.kpage.id)}">知识页</button>`
+          :`<button class="btn sm" data-act="detail" data-path="${esc(r.path)}">详情</button>`));
+      rows.push(`<tr data-path="${esc(r.path)}">
+        <td style="text-align:center"><input type="checkbox" data-fssel="${esc(r.path)}" aria-label="选择文件 ${esc(r.name)}" ${FS.sel.has(r.path)?'checked':''} onclick="event.stopPropagation();fsToggleOne(this)"></td>
+        <td><div class="doc-name-cell">${docIcon(r.ext)}<div style="min-width:0"><div class="doc-name" title="${esc(r.name)}">${esc(r.name)}</div><div class="doc-path" title="${esc(r.path)}">${esc(r.path)}</div><div class="doc-meta">${esc(r.type)} · ${esc(r.size_text)} · <span class="dot" style="background:${st.color}"></span><span style="color:${st.color}">${esc(st.label)}</span>${r.updated?` · ${esc(r.updated.slice(0,16))}`:''}</div></div></div></td>
+        <td><span class="tag ${r.ext==='pdf'?'red':r.ext==='docx'?'':'gray'}">${esc(r.type)}</span></td>
+        <td><span style="font-size:10px;color:var(--dim2)">${esc(r.size_text)}</span></td>
+        <td><div class="status-cell"><div class="status-line"><span class="dot" style="background:${st.color}"></span><span style="color:${st.color}" title="${esc(r.status_note||'')}">${st.label}</span>${arc
+          ?'<span style="margin-left:auto;color:var(--dim2);font-size:9px">不入库</span>'
+          :`<span style="margin-left:auto;color:var(--dim2);font-size:9px">${r.progress||0}%</span>`}</div>${arc?'':`<div class="status-track"><div class="status-fill" style="width:${r.progress||0}%;background:${st.color}"></div></div>`}</div></td>
+        <td><span style="font-size:10px;color:var(--dim2)">${esc((r.updated||'').slice(0,16))}</span></td>
+        <td style="white-space:nowrap">${act}
+          <button class="btn sm" data-fsact="rename" data-p="${esc(r.path)}" data-name="${esc(r.name)}">改名</button>
+          <button class="btn sm" data-fsact="move" data-p="${esc(r.path)}">移动</button>
+          <button class="btn sm" data-fsact="del" data-p="${esc(r.path)}" title="${arc?'从磁盘删除这个文件':'从知识库移除（原始文件保留）'}">${arc?'删除':'移除'}</button>
+        </td></tr>`);
+    });
+    $('#fsBody').innerHTML=rows.join('');
+  }
+  if(d.has_more){
+    $('#fsBody').insertAdjacentHTML('beforeend',`<tr><td colspan="7" style="text-align:center;padding:12px">
+      <button class="btn sm" onclick="fsLoadMore()">加载更多（已显示 ${files.length} / ${d.total_files}）</button></td></tr>`);
+  }
+  $('#fsCount').textContent=`本目录 ${dirs.length} 个目录 · ${nfmt(d.total_files||files.length)} 个文件 · 子目录递归共 ${nfmt(d.dir_files||0)} 个文件 / ${fsBytes(d.total_size||0)}`;
+  // 上传去向就在页脚印出来：用户问得最多的就是「传上去到底落在哪」
+  if(d.where)FS.where=d.where;
+  const wh=$('#fsWhere');
+  if(wh){
+    wh.innerHTML=FS.where
+      ? (FS.where.direct ? `上传写入 <b>${esc(FS.where.doc||'文档库')}</b>` : `去向 <b>${esc(FS.where.inbox)}</b> → 入库后 <b>${esc(FS.where.doc)}</b>`)
+      : '拖拽文件/文件夹到本页即可上传';
+    if(FS.where)wh.title=FS.where.direct ? `上传直接写入 ${FS.where.doc||'文档库'}` : `现在上传：先落 ${FS.where.inbox}，后台搬到 ${FS.where.doc}`;
+  }
+  fsSelUI();
+}
+
+function fsSetSort(v){FS.sort=v||'name';fsRender();}
+async function fsLoadMore(){
+  if(!FS.data||!FS.data.has_more)return;
+  const qs=new URLSearchParams({path:FS.path||'',offset:String(FS.offset||0),limit:'200'});
+  if(FS.q)qs.set('q',FS.q);
+  if(FS.status)qs.set('status',FS.status);
+  try{
+    const d=await api('/api/fs/list?'+qs.toString());
+    FS.data.files=(FS.data.files||[]).concat(d.files||[]);
+    FS.offset=(FS.data.files||[]).length;
+    FS.data.has_more=d.has_more;
+    fsRender();
+  }catch(e){toast('加载失败：'+e.message,'err');}
+}
+function fsBytes(n){n=Number(n||0);if(n>=1073741824)return (n/1073741824).toFixed(1)+' GB';if(n>=1048576)return (n/1048576).toFixed(1)+' MB';if(n>=1024)return Math.round(n/1024)+' KB';return n+' B';}
+
+/* ---- 左侧：完整目录树（树永久保留，点目录只换高亮） ----------------------------------
+   用户 2026-12-06：以前点一层，左边就被换成「这一层的子目录」，上层全没了。
+   现在一次性拿整棵树（/api/fs/tree，2000+ 目录约 130KB），左侧始终显示全路径：
+   点名字 = 进这个目录（高亮 + 右侧列文件）；点三角 = 展开/折叠，不换目录。
+   ------------------------------------------------------------------ */
+const fsName=p=>p?p.slice(p.lastIndexOf('/')+1):'文档库';
+
+async function fsTreeEnsure(force){
+  const fresh=FS.treeCache&&Date.now()-(FS.treeTs||0)<60000;
+  if(!force&&fresh)return FS.treeCache;
+  const d=await api('/api/fs/tree');
+  const map=new Map(),meta=new Map();
+  (d.dirs||[]).forEach(r=>{
+    const p=r[0]||'';
+    meta.set(p,{files:r[1]||0,rec:r[2]||0,size:r[3]||0});
+    if(!p)return;
+    const parent=p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
+    if(!map.has(parent))map.set(parent,[]);
+    map.get(parent).push(p);
+  });
+  map.forEach(a=>a.sort((x,y)=>fsName(x).localeCompare(fsName(y),'zh')));
+  FS.treeCache={map,meta,total:d.total_files||0,totalSize:d.total_size||0};
+  FS.treeTs=Date.now();
+  return FS.treeCache;
+}
+function fsRefreshTree(){FS.treeCache=null;return fsTreeEnsure(true).then(()=>fsDirsRender()).catch(()=>{});}
+function fsTreeReload(){FS.treeCache=null;fsTreeEnsure(true).then(()=>{fsDirsRender();toast('目录树已刷新','ok');}).catch(e=>toast('刷新失败：'+e.message,'err'));}
+function fsTreeOpen(){
+  const w=document.querySelector('#v-docs .fs-wrap');if(!w)return;
+  w.classList.add('tree-open');
+  const b=$('#fsTreeToggle');if(b)b.setAttribute('aria-expanded','true');
+}
+function fsTreeClose(){
+  const w=document.querySelector('#v-docs .fs-wrap');if(!w)return;
+  w.classList.remove('tree-open');
+  const b=$('#fsTreeToggle');if(b)b.setAttribute('aria-expanded','false');
+}
+function fsTreeToggle(){
+  const w=document.querySelector('#v-docs .fs-wrap');if(!w)return;
+  if(w.classList.contains('tree-open'))fsTreeClose();else fsTreeOpen();
+}
+function fsCollapseAll(){
+  // 收起 = 只留当前目录的祖先链（保证高亮那一条永远看得见），其余子目录折叠
+  const keep=new Set(['']);
+  let cur='';
+  (FS.path||'').split('/').filter(Boolean).forEach(part=>{cur=cur?cur+'/'+part:part;keep.add(cur);});
+  if(keep.size>1)keep.delete(FS.path);
+  FS.exp=keep;fsDirsRender();
+}
+function fsExpandPath(p){
+  FS.exp.add('');
+  let cur='';
+  (p||'').split('/').filter(Boolean).forEach(part=>{cur=cur?cur+'/'+part:part;FS.exp.add(cur);});
+}
+function fsTog(enc,ev){
+  if(ev)ev.stopPropagation();
+  const p=fsDec(enc);
+  if(FS.exp.has(p))FS.exp.delete(p);else FS.exp.add(p);
+  fsDirsRender();
+}
+
+function fsDirsRender(){
+  const t=FS.treeCache;
+  if(!t){
+    $('#fsTree').innerHTML='<div class="loading"><span class="spinner"></span></div>';
+    fsTreeEnsure().then(()=>{FS.exp=new Set(['']);fsExpandPath(FS.path||'');fsDirsRender();}).catch(e=>{
+      $('#fsTree').innerHTML=`<div class="fs-tree-empty">目录树读取失败：${esc(e.message)}</div>`;});
+    return;
+  }
+  const cur=FS.path||'';
+  const kidsOf=p=>t.map.get(p)||[];
+  const row=(p,depth,meta)=>{
+    const kids=kidsOf(p);
+    const has=kids.length>0;
+    const active=p===cur;
+    const open=FS.exp.has(p);
+    const nm=p?fsName(p):'文档库';
+    const cnt=(meta&&meta.rec)||0;   // 一律显示「这个目录下（含子目录）共多少篇」
+    return `<div class="fs-node ${active?'active':''} ${p===''?'root':''}" data-p="${esc(p)}" title="${esc(p||'文档库')}" onclick="fsEnter('${fsEnc(p)}')">
+      <span class="car ${has?'has':''}" ${has?`onclick="fsTog('${fsEnc(p)}',event)"`:''}>${has?(open?'▾':'▸'):(depth===0?'◆':'·')}</span>
+      <span class="nm">${esc(nm)}</span>
+      <span class="n">${nfmt(cnt)}</span>
+    </div>`;
+  };
+  const branch=(p,depth)=>{
+    let html=row(p,depth,t.meta.get(p));
+    if(FS.exp.has(p)){
+      const kids=kidsOf(p);
+      if(kids.length){
+        html+=`<div class="fs-kids">${kids.map(k=>branch(k,depth+1)).join('')}</div>`;
+      }
+    }
+    return html;
+  };
+  $('#fsTree').innerHTML=branch('',0);
+  // 高亮项自动滚到可见区（深层目录进去以后不用自己找）
+  const act=$('#fsTree').querySelector('.fs-node.active');
+  if(act){const box=$('#fsTree');const r=act.offsetTop-box.offsetTop;if(r<box.scrollTop||r>box.scrollTop+box.clientHeight-32)box.scrollTop=Math.max(0,r-box.clientHeight/2);}
+  setText('fsTreeStat',`${nfmt(t.meta.size-1)} 个目录 · ${nfmt(t.total)} 篇`);
+}
+
+/* ---- 选择 ---- */
+function fsToggleOne(el){
+  const p=el.dataset.fssel;
+  if(el.checked)FS.sel.add(p);else FS.sel.delete(p);
+  fsSelUI();
+}
+function docToggleAll(el){
+  (FS.data?.dirs||[]).forEach(x=>el.checked?FS.sel.add(x.path):FS.sel.delete(x.path));
+  (FS.data?.files||[]).forEach(x=>el.checked?FS.sel.add(x.path):FS.sel.delete(x.path));
+  document.querySelectorAll('#fsBody input[data-fssel]').forEach(x=>{x.checked=el.checked;});
+  fsSelUI();
+}
+function fsSelUI(){
+  const n=FS.sel.size,bar=$('#fsSelBar');
+  if(bar)bar.style.display=n?'inline-flex':'none';
+  const wrap=document.querySelector('#v-docs .fs-wrap');
+  if(wrap)wrap.classList.toggle('has-sel',n>0);
+  setText('fsSelN',n);
+  const all=$('#docSelAll');
+  if(all){
+    const total=(FS.data?.dirs||[]).length+(FS.data?.files||[]).length;
+    const k=[...(FS.data?.dirs||[]),...(FS.data?.files||[])].filter(x=>FS.sel.has(x.path)).length;
+    all.checked=total>0&&k===total;all.indeterminate=k>0&&k<total;
+  }
+}
+
+/* ---- 上传：文件 / 文件夹 / 拖拽 ---- */
+function fsPickFiles(){$('#fsFileInput').click();}
+function fsPickFolder(){$('#fsDirInput').click();}
+function fsUploadFiles(inp){
+  const files=[...(inp.files||[])];inp.value='';
+  if(files.length)fsPost(files.map(f=>({file:f,rel:f.name})));
+}
+function fsUploadFolder(inp){
+  const files=[...(inp.files||[])];inp.value='';
+  if(files.length)fsPost(files.map(f=>({file:f,rel:f.webkitRelativePath||f.name})));
+}
+/* ---------------- 上传进度面板 ----------------
+   2026-12-11 用户反馈：传文件夹时页面上什么也看不见——不知道传到哪、还要多久、
+   卡住了没有。根因是这里用 fetch 发 FormData，fetch 拿不到上传字节进度；
+   顺带后端只在整批成功/失败后回一次话，中途没有任何反馈。
+   现在：XHR + upload.onprogress 出字节级进度条，面板里同时写清「落点在哪」、
+   当前批、速度、剩余时间，传完继续跟收件箱排队数，直到文件真的进文档库。
+   ---------------------------------------------------------------- */
+const UP={files:[],bytes:0,sent:0,curLoaded:0,doneFiles:0,ok:0,bad:0,reasons:[],
+          cancel:false,xhr:null,dir:'',where:null,t0:0,speed:0,phase:'idle',
+          batchIdx:0,batches:0,cur:'',timer:null};
+
+function upShow(){const p=$('#upPanel');if(p)p.classList.add('on');document.body.classList.add('up-on');}
+function upHide(){const p=$('#upPanel');if(p)p.classList.remove('on');document.body.classList.remove('up-on');}
+function upStr(n){
+  n=Number(n||0);
+  if(n>=1073741824)return (n/1073741824).toFixed(2)+' GB';
+  if(n>=1048576)return (n/1048576).toFixed(1)+' MB';
+  if(n>=1024)return Math.round(n/1024)+' KB';
+  return n+' B';
+}
+function upLog(s,cls){
+  const box=$('#upLog');if(!box)return;
+  box.classList.add('on');
+  const d=document.createElement('div');
+  if(cls)d.className=cls;
+  d.textContent=s;
+  box.appendChild(d);
+  while(box.children.length>40)box.removeChild(box.firstChild);
+  box.scrollTop=box.scrollHeight;
+}
+function upWhereHtml(){
+  const w=UP.where||{};
+  if(w.direct)return `写入 <b>文档库</b>${w.doc?`<i>→</i><b>${esc(w.doc)}</b>`:''}`;
+  // 落点两段已经带子目录名了，不再另起一行重复「当前目录」
+  if(!w.inbox&&!w.doc)return '落点 <b>收件箱</b><i>→</i>入库后 <b>文档库</b>';
+  return `先落 <b>${esc(w.inbox||'收件箱')}</b><i>→</i>入库后 <b>${esc(w.doc||'文档库')}</b>`;
+}
+function upRender(){
+  const total=UP.bytes||0;
+  const done=Math.min(UP.sent+UP.curLoaded,total);
+  const pct=total?Math.min(100,done*100/total):(UP.phase==='uploading'?0:100);
+  const bar=$('#upBarI');if(bar)bar.style.width=pct.toFixed(2)+'%';
+  const p=$('#upPanel');
+  if(p){
+    p.classList.toggle('done',UP.phase==='done');
+    p.classList.toggle('warn',UP.phase==='queued'||(UP.phase==='done'&&UP.bad>0));
+    p.classList.toggle('bad',UP.phase==='error'||UP.phase==='cancel');
+  }
+  const T={uploading:'正在上传',queued:'已上传，等待入库',done:'上传完成',
+           error:'上传中断',cancel:'已取消',idle:'上传'};
+  setText('upTitle',T[UP.phase]||'上传');
+  setText('upPct',UP.phase==='queued'?'已上传':(UP.phase==='cancel'?'—':pct.toFixed(pct<10&&pct>0?1:0)+'%'));
+  setText('upCount',`${UP.doneFiles} / ${UP.files.length} 个文件`);
+  setText('upSize',`${upStr(done)} / ${upStr(total)}`);
+  // 速度按本次上传整体平均算，比瞬时值稳（瞬时值会一跳一跳）
+  const el=(performance.now()-UP.t0)/1000;
+  UP.speed=el>0.8&&done>0?done/el:0;
+  setText('upSpeed',UP.speed?upStr(UP.speed)+'/s':'—');
+  if(UP.phase==='uploading'&&UP.speed>0&&total>done){
+    const left=total-done;
+    setText('upEta',`剩余约 ${upDur(left/UP.speed)}`);
+  }else if(UP.phase==='uploading'){
+    setText('upEta',`第 ${UP.batchIdx}/${UP.batches} 批`);
+  }
+  const wh=$('#upWhere');if(wh)wh.innerHTML=upWhereHtml();
+  setText('upCur',UP.cur||'');
+}
+function upDur(sec){
+  sec=Math.max(0,Math.round(sec));
+  if(sec<60)return sec+' 秒';
+  const m=Math.floor(sec/60),s=sec%60;
+  return m+' 分'+(s?` ${s} 秒`:'');
+}
+function upGoto(){
+  if(UP.dir!==undefined&&UP.dir!==null){fsEnter(fsEnc(UP.dir));}
+  upHide();
+}
+function upCancel(){
+  UP.cancel=true;
+  if(UP.xhr){try{UP.xhr.abort();}catch(e){}}
+  UP.phase='cancel';
+  UP.cur='';
+  upLog('已取消：已传出去的几批已经在文档库里，剩下的没传','r');
+  upRender();
+}
+
+/* 分批：单批 ≤100 个且 ≤32MB。太大看不到进度、也容易一断全断；
+   单个大文件自己占一批，不跟别人挤。 */
+function upPlan(items){
+  const MAXN=100,MAXB=32*1024*1024;
+  const out=[];let cur=[],b=0;
+  items.forEach(it=>{
+    const s=(it.file&&it.file.size)||0;
+    if(cur.length&&(cur.length>=MAXN||b+s>MAXB)){out.push({items:cur,bytes:b});cur=[];b=0;}
+    cur.push(it);b+=s;
+  });
+  if(cur.length)out.push({items:cur,bytes:b});
+  return out;
+}
+
+async function fsPost(items){
+  items=(items||[]).filter(it=>it&&it.file);
+  if(!items.length)return;
+  if(UP.phase==='uploading'&&UP.xhr){
+    toast('上一个上传还没结束，等它传完再拖','err');
+    return;
+  }
+  Object.assign(UP,{files:items,bytes:items.reduce((a,it)=>a+(it.file.size||0),0),
+    sent:0,curLoaded:0,doneFiles:0,ok:0,bad:0,reasons:[],cancel:false,xhr:null,
+    dir:FS.path||'',where:FS.where||null,phase:'uploading',batchIdx:0,batches:0,
+    cur:'',speed:0,t0:performance.now()});
+  const log=$('#upLog');if(log){log.innerHTML='';log.classList.remove('on');}
+  $('#upCancel').style.display='';$('#upGo').style.display='none';
+  $('#upEta').textContent='准备中…';
+  upShow();upRender();
+  const plan=upPlan(items);
+  UP.batches=plan.length;
+  for(let i=0;i<plan.length;i++){
+    if(UP.cancel)break;
+    UP.batchIdx=i+1;
+    const b=plan[i];
+    UP.cur=b.items.length===1?b.items[0].rel:`${b.items[0].rel} 等 ${b.items.length} 个`;
+    upRender();
+    await upSend(b,false);
+  }
+  UP.cur='';UP.curLoaded=0;
+  if(UP.cancel){UP.phase='cancel';upRender();return;}
+  UP.sent=UP.bytes;
+  UP.phase=UP.ok?'done':'error';
+  const byReason=new Set(UP.reasons.map(r=>r.error));
+  $('#upCancel').style.display='none';
+  $('#upGo').style.display='';
+  upRender();
+  if(UP.phase==='done'){
+    setText('upEta',UP.bad?`${UP.ok} 个已上传 · ${UP.bad} 个被拒`:`${UP.ok} 个已上传，等待后台入库`);
+    toast(`上传完成：${UP.ok} 个已上传${UP.bad?`，${UP.bad} 个被拒（${[...byReason][0]||''}）`:''}`,UP.bad?'err':'ok');
+  }else{
+    setText('upEta','没有文件传上去');
+    toast(`上传失败：${[...byReason][0]||'未知原因'}`,'err');
+  }
+  // 收件箱是异步搬进文档库的：先错开刷两次，再交给排队轮询
+  [800,3000].forEach(ms=>setTimeout(()=>fsLoad(),ms));
+  setTimeout(()=>fsRefreshTree(),2500);
+  if(UP.ok)upWatchQueue();
+}
+
+/* 一批 = 一个 multipart 请求。XHR 才拿得到 upload.onprogress（fetch 拿不到）。*/
+function upSend(b,retried){
+  return new Promise(res=>{
+    const fd=new FormData();
+    b.items.forEach(it=>fd.append('files',it.file,it.file.name));
+    fd.append('paths',JSON.stringify(b.items.map(it=>it.rel)));
+    fd.append('dir',UP.dir);
+    const xhr=new XMLHttpRequest();
+    UP.xhr=xhr;
+    let l0=0,t0=performance.now();
+    // 子路径部署（反代 /kb/）下必须带基址，写死 /api 会打到域名根 404
+    xhr.open('POST','/api/fs/upload');
+    xhr.upload.onprogress=e=>{
+      if(!e.lengthComputable)return;
+      const now=performance.now();
+      if(now-t0>320){UP.speed=(e.loaded-l0)*1000/(now-t0);l0=e.loaded;t0=now;}
+      UP.curLoaded=e.loaded;
+      upRender();
+    };
+    let settled=false;
+    const done=fn=>{if(settled)return;settled=true;UP.xhr=null;fn();};
+    xhr.onload=()=>done(()=>{
+      let d={};try{d=JSON.parse(xhr.responseText||'{}');}catch(e){}
+      if(d.where)UP.where=d.where;
+      const okHttp=xhr.status>=200&&xhr.status<300;
+      if(okHttp&&d.ok){
+        UP.ok+=(d.saved||[]).length;
+        UP.doneFiles+=b.items.length;UP.sent+=b.bytes;
+        (d.rejected||[]).forEach(x=>{
+          UP.bad++;UP.reasons.push({path:x.path,error:x.error});
+          upLog(`✕ ${x.path}：${x.error}`,'r');
+        });
+        upRender();res();
+        return;
+      }
+      const why=(d.rejected&&d.rejected[0]&&d.rejected[0].error)||d.error||('HTTP '+xhr.status);
+      if(xhr.status===429){
+        upLog('… 服务端限流，停 2 秒再继续','r');
+        setTimeout(()=>{UP.bad+=b.items.length;UP.doneFiles+=b.items.length;
+          UP.sent+=b.bytes;UP.reasons.push({path:'',error:why});upRender();res();},2000);
+        return;
+      }
+      UP.bad+=b.items.length;UP.doneFiles+=b.items.length;UP.sent+=b.bytes;
+      UP.reasons.push({path:'',error:why});
+      upLog(`✕ 本批 ${b.items.length} 个未上传：${why}`,'r');
+      upRender();res();
+    });
+    xhr.onerror=()=>done(()=>{
+      if(!retried&&!UP.cancel){
+        upLog('… 连接断了，重试本批','r');
+        res(upSend(b,true));          // await 会等这个内层 promise
+        return;
+      }
+      UP.bad+=b.items.length;UP.doneFiles+=b.items.length;UP.sent+=b.bytes;
+      UP.reasons.push({path:'',error:'网络中断'});
+      upLog(`✕ 本批 ${b.items.length} 个未上传：网络中断`,'r');
+      upRender();res();
+    });
+    xhr.onabort=()=>done(()=>res());
+    try{xhr.send(fd);}catch(e){done(()=>{UP.reasons.push({path:'',error:e.message});res();});}
+  });
+}
+
+/* 传完之后继续跟：收件箱还剩几个，文件真的进文档库了没有。
+   这一步是关键——不然用户传完一看文档库没影子，还是以为「没传上去」。*/
+function upWatchQueue(){
+  clearInterval(UP.timer);
+  if(!UP.ok)return;
+  setTimeout(()=>{if(current==='docs'){fsLoad();fsRefreshTree();}},700);
+}
+let FSDND=0;
+function fsBindDrop(){
+  const wrap=document.querySelector('#v-docs .fs-wrap');
+  if(!wrap||wrap.dataset.bound)return;
+  wrap.dataset.bound='1';
+  const show=()=>{wrap.classList.add('dragging');const t=$('#fsDropPath');if(t)t.textContent=FS.path||'文档库';};
+  const hide=()=>wrap.classList.remove('dragging');
+  ['dragenter','dragover'].forEach(t=>wrap.addEventListener(t,e=>{
+    e.preventDefault();e.stopPropagation();if(t==='dragenter')FSDND++;show();}));
+  wrap.addEventListener('dragleave',e=>{e.preventDefault();FSDND--;if(FSDND<=0){FSDND=0;hide();}});
+  wrap.addEventListener('drop',async e=>{
+    e.preventDefault();e.stopPropagation();FSDND=0;hide();
+    const items=[...(e.dataTransfer.items||[])];
+    const out=[];
+    const jobs=[];
+    items.forEach(it=>{
+      const en=it.webkitGetAsEntry&&it.webkitGetAsEntry();
+      if(en)jobs.push(fsWalkEntry(en,'',out));
+    });
+    await Promise.all(jobs);
+    if(!out.length){
+      const files=[...(e.dataTransfer.files||[])].map(f=>({file:f,rel:f.name}));
+      if(files.length)await fsPost(files);
+      return;
+    }
+    await fsPost(out);
+  });
+}
+function fsWalkEntry(entry,prefix,out){
+  return new Promise(res=>{
+    if(entry.isFile){
+      entry.file(f=>{out.push({file:f,rel:prefix?prefix+'/'+entry.name:entry.name});res();},()=>res());
+    }else if(entry.isDirectory){
+      const rd=entry.createReader();
+      const all=[];
+      const readMore=()=>rd.readEntries(async ents=>{
+        if(!ents.length){
+          const sub=prefix?prefix+'/'+entry.name:entry.name;
+          await Promise.all(all.map(x=>fsWalkEntry(x,sub,out)));
+          res();return;
+        }
+        all.push(...ents);readMore();
+      },()=>res());
+      readMore();
+    }else res();
+  });
+}
+
+/* ---- 新建 / 改名 / 移动 ---- */
+function fsMkdir(){
+  openModal('新建文件夹',`
+    <div style="font-size:11.5px;color:var(--dim);margin-bottom:9px">建在：<b style="color:var(--txt)">${esc(FS.path||'文档库')}</b></div>
+    <input class="input" id="fsNewDir" placeholder="文件夹名称" style="width:100%" onkeydown="if(event.key==='Enter')fsMkdirDo()">`,
+    [{t:'创建',cls:'primary',fn:()=>fsMkdirDo()}]);
+  setTimeout(()=>$('#fsNewDir')?.focus(),80);
+}
+async function fsMkdirDo(){
+  const name=($('#fsNewDir')?.value||'').trim();
+  if(!name)return toast('请填名称','err');
+  try{
+    await api('/api/fs/mkdir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:(FS.path?FS.path+'/':'')+name})});
+    closeModal();toast('已创建','ok');
+    fsLoad(true);fsRefreshTree();
+  }catch(e){toast('创建失败：'+e.message,'err');}
+}
+function fsRename(path,name){
+  const oldName=name||path.split('/').pop();
+  openModal('重命名',`
+    <div style="font-size:11px;color:var(--dim2);margin-bottom:8px">${esc(path)}</div>
+    <input class="input" id="fsRename" value="${esc(oldName)}" style="width:100%" onkeydown="if(event.key==='Enter')fsRenameDo('${fsEnc(path)}')">`,
+    [{t:'保存',cls:'primary',fn:()=>fsRenameDo(fsEnc(path))}]);
+  setTimeout(()=>{const el=$('#fsRename');if(el){el.focus();el.select();}},80);
+}
+async function fsRenameDo(enc){
+  const path=fsDec(enc),name=($('#fsRename')?.value||'').trim();
+  if(!name)return toast('请填名称','err');
+  try{
+    await api('/api/fs/rename',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path,name})});
+    closeModal();toast('已重命名','ok');
+    fsLoad(true);fsRefreshTree();
+  }catch(e){toast('改名失败：'+e.message,'err');}
+}
+function fsMoveSelected(){
+  const paths=[...(FS.sel)];
+  if(!paths.length)return toast('先在列表左侧勾选要移动的文件/目录','err');
+  fsMovePicker(paths,'');
+}
+async function fsMovePicker(paths,to){
+  let d;
+  try{d=await api('/api/fs/list?path='+encodeURIComponent(to||''));}catch(e){return toast('读取目录失败','err');}
+  const dirs=(d.dirs||[]).filter(x=>!paths.includes(x.path));
+  const crumb=(d.trail||[]).map(t=>`<a onclick="fsMovePicker(${JSON.stringify(paths).replace(/"/g,'&quot;')},'${fsEnc(t.path)}')" style="color:var(--dim);cursor:pointer">${esc(t.name)}</a>`).join(' / ');
+  openModal('移动到…',`
+    <div style="font-size:11.5px;color:var(--dim);margin-bottom:9px">${esc(String(paths.length))} 项 · 目标：<b style="color:var(--txt)">${esc(d.path||'文档库')}</b></div>
+    <div style="font-size:11px;color:var(--dim2);margin-bottom:9px">${crumb}</div>
+    <div style="max-height:320px;overflow:auto;border:1px solid rgba(31,37,45,.06);border-radius:8px">
+      ${dirs.length?dirs.map(x=>`<div style="padding:8px 11px;cursor:pointer;border-bottom:1px solid rgba(31,37,45,.04);font-size:12px;color:var(--txt)" onmouseover="this.style.background='rgba(228,191,116,.08)'" onmouseout="this.style.background=''" onclick="fsMovePicker(${JSON.stringify(paths).replace(/"/g,'&quot;')},'${fsEnc(x.path)}')">▣ ${esc(x.name)} <span style="color:var(--dim2);font-size:10px">${x.files}</span></div>`).join(''):'<div style="padding:16px;text-align:center;color:var(--dim2);font-size:11.5px">这里没有子目录</div>'}
+    </div>`,
+    [{t:'移到这里',cls:'primary',fn:()=>fsMoveDo(paths,d.path||'')}]);
+}
+async function fsMoveDo(paths,to){
+  try{
+    const r=await api('/api/fs/move',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths,to})});
+    closeModal();
+    const ok=(r.moved||[]).length,bad=(r.failed||[]).length;
+    toast(`已移动 ${ok} 项${bad?`，${bad} 项失败：${(r.failed[0]||{}).error||''}`:''}`,bad?'err':'ok');
+    FS.sel.clear();fsLoad();fsRefreshTree();
+  }catch(e){toast('移动失败：'+e.message,'err');}
+}
+
+/* ---- 查重（当前目录 → 智能建议） ---- */
+let DUPES={data:null,keep:{},del:new Set(),page:1,scope:'',deep:true,disk:false};
+
+function dupeScopeText(){
+  const s=DUPES.scope||'';
+  if(!s)return '整个知识库';
+  const nm=s.split('/').pop();
+  return '当前目录：'+nm+(DUPES.deep?'（含子目录）':'（只看本层）');
+}
+
+async function fsShowDupes(opt){
+  opt=opt||{};
+  const scope=('scope'in opt)?opt.scope:(FS.path||'');
+  const deep=('deep'in opt)?opt.deep:true;
+  // 先开窗给个「正在比对」的反馈：全库首次比对要 1-5 秒（状态表冷时要重建）
+  openModal('查重 · '+(scope?scope.split('/').pop():'整个知识库'),
+    '<div id="dupeBox"><div class="loading" style="padding:26px;justify-content:center"><span class="spinner"></span>'+(opt.refresh?'正在重新扫描…':'正在比对…')+'</div></div>',[]);
+  const mm=document.querySelector('#modalMask .modal');
+  if(mm)mm.classList.add('wide');
+  const qs=new URLSearchParams({path:scope,deep:deep?'1':'0'});
+  if(opt.refresh)qs.set('refresh','1');
+  let d;
+  try{d=await api('/api/fs/dupes?'+qs.toString());}
+  catch(e){
+    const box=$('#dupeBox');
+    if(box)box.innerHTML=`<div class="dupe-empty">查重失败：${esc(e.message)}</div>`;
+    toast('查重失败：'+e.message,'err');
+    return;
+  }
+  DUPES={data:d,keep:{},del:new Set(),page:1,scope:scope,deep:deep,disk:false};
+  (d.groups||[]).forEach((g,i)=>{
+    DUPES.keep[i]=g.keep;
+    if(g.safe)(g.remove||[]).forEach(p=>DUPES.del.add(p));
+  });
+  renderDupes();
+}
+
+function dupeCount(){const n=$('#dupeSelN');if(n)n.textContent=DUPES.del.size;}
+
+function renderDupes(){
+  const d=DUPES.data||{groups:[]};
+  const per=40;
+  const groups=(d.groups||[]).slice(0,per*DUPES.page);
+  const totalRemove=(d.groups||[]).reduce((a,g)=>a+(g.remove||[]).length,0);
+  const html=`
+    <div class="dupe-scope">
+      <div class="seg">
+        <button class="${DUPES.scope&&DUPES.deep?'active':''}" onclick="fsShowDupes({scope:FS.path||'',deep:true})">当前目录·含子目录</button>
+        <button class="${DUPES.scope&&!DUPES.deep?'active':''}" onclick="fsShowDupes({scope:FS.path||'',deep:false})">只看本层</button>
+        <button class="${!DUPES.scope?'active':''}" onclick="fsShowDupes({scope:'',deep:true})">整个知识库</button>
+      </div>
+      <span class="dupe-scope-t">${esc(dupeScopeText())}</span>
+      <span style="flex:1"></span>
+      <button class="btn sm" onclick="fsShowDupes({scope:DUPES.scope,deep:DUPES.deep,refresh:true})">↻ 重新扫描</button>
+    </div>
+    <div class="dupe-stats">
+      <span><b>${nfmt(d.group_total||0)}</b> 组重复</span>
+      <span>建议清理 <b style="color:var(--red)">${nfmt(totalRemove)}</b> 份</span>
+      <span>可回收 <b style="color:var(--orange)">${fsBytes(d.reclaim||0)}</b></span>
+      <span style="color:var(--dim2)">比对 ${nfmt((d.scan||{}).files||0)} 个文件${d.cached?'（缓存）':''}</span>
+    </div>
+    <div class="dupe-list" id="dupeList">
+      ${groups.length?groups.map((g,i)=>renderDupeGroup(i)).join(''):`<div class="dupe-empty">${esc(dupeScopeText())} 里没有发现重复文件</div>`}
+    </div>
+    <div class="dupe-foot">
+      ${d.groups&&d.groups.length>groups.length?`<button class="btn sm" onclick="DUPES.page++;renderDupes()">显示更多（${groups.length}/${d.groups.length}）</button>`:''}
+      <button class="btn sm" onclick="dupeAdoptAll()">采纳全部建议</button>
+      <button class="btn sm" onclick="dupeClearAll()">全不选</button>
+      <span style="flex:1"></span>
+      <label class="dupe-disk"><input type="checkbox" id="dupeDisk" ${DUPES.disk?'checked':''} onchange="DUPES.disk=this.checked"> 连磁盘文件一起删（不可恢复）</label>
+      <span>已选 <b id="dupeSelN" style="color:var(--txt)">${DUPES.del.size}</b></span>
+      <button class="btn sm danger" onclick="dupeDelete()">删除选中并更新知识库</button>
+    </div>
+    <div class="dupe-note">判断依据：<b style="color:var(--dim)">版本标记（定稿/修订版/v2…）&gt; 修改时间 &gt; 体积（越全越可能留）&gt; 入库状态</b>。删除默认只从知识库下架、保留原始文件，执行完自动重编译留下的知识页；想连磁盘一起删要单独勾选。每组都可以改「留哪一份」。</div>`;
+  $('#dupeBox').innerHTML=html;
+}
+
+function renderDupeGroup(i){
+  const g=DUPES.data.groups[i];
+  const keep=DUPES.keep[i]||g.keep;
+  const rows=(g.members||[]).map(m=>{
+    const isKeep=m.path===keep;
+    const checked=DUPES.del.has(m.path);
+    const rs=(g.reasons||[]).find(r=>r.path===m.path);
+    const st=STATUS[m.status]||{label:m.status_cn||m.status,color:'var(--dim2)color:'};
+    return `<div class="dupe-row ${isKeep?'keep':''}">
+      <input type="radio" name="dupek${i}" ${isKeep?'checked':''} data-kpath="${esc(m.path)}" onclick="dupePick(${i},this.dataset.kpath)" title="保留这一份">
+      <div style="min-width:0">
+        <div class="nm" title="${esc(m.name)}">${esc(m.name)}${m.copies>1?`<span class="tag gray" style="margin-left:6px">另有 ${m.copies-1} 份相同</span>`:''}</div>
+        <div class="pt" title="${esc(m.path)}">${esc(m.dir||'（根目录）')}</div>
+      </div>
+      <div style="text-align:right;font-size:10px;color:var(--dim2)">${esc(m.size_text)}<br>${esc((m.updated||'').slice(0,10))}<br><span style="color:${(STATUS[m.status]||{}).color||'var(--dim2)'}">${esc((STATUS[m.status]||{}).label||m.status_cn||'')}</span></div>
+      <div style="text-align:right">
+        ${isKeep?`<span class="tag green">留这份</span>`:`<label style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--red);cursor:pointer"><input type="checkbox" data-dupe="${esc(m.path)}" ${checked?'checked':''} onchange="dupeChk(this.dataset.dupe,this.checked)">删除</label>`}
+      </div>
+      ${isKeep?`<div class="rs" style="color:var(--green)">为什么留它：${esc(g.keep_reasons||'—')}</div>`:`<div class="rs">建议删：${esc(rs?rs.reason:'重复副本')}</div>`}
+    </div>`;
+  }).join('');
+  return `<div class="dupe-g" id="dupeG${i}">
+    <div class="dupe-g-hd">
+      <span class="tag ${g.safe?'green':'orange'}">${g.kind==='identical'?'内容完全相同':'同名不同版本'}</span>
+      ${g.safe?'':'<span class="tag orange">需你确认</span>'}
+      <b style="color:var(--txt)">${esc(g.title||'')}</b>
+      <span>${esc(g.size_text||'')}</span>
+      <span style="color:var(--dim2)">可回收 ${fsBytes(g.reclaim||0)}</span>
+      <span style="flex:1"></span>
+      <button class="btn sm" onclick="dupeAdoptGroup(${i})">采纳本组</button>
+    </div>
+    ${rows}
+  </div>`;
+}
+
+function dupePick(i,path){
+  const g=DUPES.data.groups[i];
+  DUPES.keep[i]=path;
+  (g.remove||[]).forEach(p=>{if(p!==path)DUPES.del.add(p);});
+  DUPES.del.delete(path);
+  const box=$('#dupeG'+i);
+  if(box)box.outerHTML=renderDupeGroup(i);
+  dupeCount();
+}
+function dupeChk(path,on){
+  if(on)DUPES.del.add(path);else DUPES.del.delete(path);
+  dupeCount();
+}
+function dupeAdoptGroup(i){
+  const g=DUPES.data.groups[i];
+  DUPES.keep[i]=g.keep;
+  (g.remove||[]).forEach(p=>DUPES.del.add(p));
+  DUPES.del.delete(g.keep);
+  const box=$('#dupeG'+i);
+  if(box)box.outerHTML=renderDupeGroup(i);
+  dupeCount();
+}
+function dupeAdoptAll(){
+  (DUPES.data.groups||[]).forEach((g,i)=>{
+    DUPES.keep[i]=g.keep;
+    (g.remove||[]).forEach(p=>DUPES.del.add(p));
+    DUPES.del.delete(g.keep);
+  });
+  renderDupes();
+}
+function dupeClearAll(){DUPES.del=new Set();renderDupes();}
+
+async function dupeDelete(){
+  const paths=[...DUPES.del];
+  if(!paths.length)return toast('先勾选要删的（或点「采纳全部建议」）','err');
+  const disk=!!DUPES.disk;
+  if(!confirm(`将从知识库删除 ${paths.length} 份重复文件${disk?'，并删除磁盘文件（不可恢复）':'（保留原始文件）'}，然后重编译留下的知识页。继续？`))return;
+  try{
+    const r=await api('/api/docs/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths,delete_files:disk})});
+    toast(`已处理 ${r.deleted} 份${disk?'（含文件）':''}，正在更新知识库…`,'ok');
+    const re=await api('/api/docs/reindex',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths})});
+    toast(`知识库已更新：清掉 ${re.dropped} 个来源 / ${re.kpages_removed} 个知识页`,'ok');
+    closeModal();fsLoad(true);fsRefreshTree();refreshUnlistedCount();loadKpages();
+  }catch(e){toast('操作失败：'+e.message,'err');}
+}
+async function fsReindex(){
+  const paths=FS.sel.size?[...FS.sel]:(FS.data&&FS.data.path?(FS.data.files||[]).map(f=>f.path):[]);
+  if(!paths.length)return toast('先选文件（或在文件多的目录里直接用）','err');
+  if(!confirm(`让选中的 ${paths.length} 个文件重新解析入库并重编译知识页？\n（只影响已入库的内容，磁盘文件不动）`))return;
+  try{
+    const r=await api('/api/docs/reindex',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths})});
+    toast(`已清掉 ${r.dropped} 个来源、${r.kpages_removed} 个知识页，编译已启动`,'ok');
+  }catch(e){toast('操作失败：'+e.message,'err');}
+}
+
+/* ---- 下架 / 恢复 ---- */
+function docDeleteSelected(){
+  const paths=[...(FS.sel)];
+  if(!paths.length)return toast('先在列表左侧勾选文件（或用上方「添加文件 / 查重」）','err');
+  docDelete(paths);
+}
+function docDelete(paths){
+  if(!paths||!paths.length)return;
+  const list=paths.slice(0,8).map(p=>`<div style="font-size:11px;color:var(--dim);line-height:1.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">· ${esc(p)}</div>`).join('');
+  openModal('删除 '+paths.length+' 项',`
+    <div style="font-size:12px;line-height:1.9;color:var(--txt)">不管选哪种，都会删掉它们的<b>向量块</b>、<b>知识页</b>和<b>编译状态</b>，之后检索/问答不再命中。</div>
+    <div style="margin:10px 0;padding:10px 12px;background:rgba(255,255,255,.025);border-radius:8px;max-height:180px;overflow:auto">${list}${paths.length>8?`<div style="font-size:10.5px;color:var(--dim2);margin-top:6px">…等共 ${paths.length} 项</div>`:''}</div>
+    <div style="margin-top:8px;padding:9px 12px;background:rgba(255,169,77,.09);border-left:3px solid var(--orange);border-radius:0 8px 8px 0;font-size:11px;line-height:1.8;color:var(--cyan)">第一种只清知识库、<b>原始文件留在磁盘</b>（可在「已下架」里恢复）；第二种连磁盘文件一起删，<b>不可恢复</b>。</div>`,
+    [{t:'只清知识库（留文件）',cls:'primary',fn:()=>doDocDelete(paths,false)},
+     {t:'删文件并清知识库',cls:'danger',fn:()=>doDocDelete(paths,true)}]);
+}
+async function doDocDelete(paths,delFiles){
+  closeModal();
+  try{
+    const d=await api('/api/docs/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths,delete_files:!!delFiles})});
+    const bad=(d.failed||[]).length;
+    toast(`已下架 ${d.deleted} 份${bad?`，${bad} 份失败`:''}${delFiles?'（含文件）':''}`,bad?'err':'ok');
+    paths.forEach(p=>FS.sel.delete(p));
+    fsLoad();fsRefreshTree();refreshUnlistedCount();loadKpages();
+  }catch(e){toast('删除失败：'+e.message,'err');}
+}
+async function refreshUnlistedCount(){
+  try{const d=await api('/api/docs/unlisted');setText('docUnlN',(d.rows||[]).length);}catch(e){}
+}
+async function docShowUnlisted(){
+  let d;
+  try{d=await api('/api/docs/unlisted');}catch(e){toast('读取失败：'+e.message,'err');return;}
+  const rows=d.rows||[];
+  UNLIST_ROWS=rows;
+  const body=rows.length?rows.map((r,i)=>`<tr>
+      <td style="padding:7px 8px;border-bottom:1px solid rgba(31,37,45,.05);max-width:520px"><div style="font-size:11.5px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</div><div style="font-size:9.5px;color:var(--dim2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.source)}</div></td>
+      <td style="padding:7px 8px;border-bottom:1px solid rgba(31,37,45,.05);font-size:10px;color:var(--dim2);white-space:nowrap">${esc((r.at||'').slice(5,16))}</td>
+      <td style="padding:7px 8px;border-bottom:1px solid rgba(31,37,45,.05);font-size:10px;white-space:nowrap;color:${r.file_exists?'var(--green)':'var(--red)'}">${r.file_exists?'文件在':'文件已删'}</td>
+      <td style="padding:7px 8px;border-bottom:1px solid rgba(31,37,45,.05);text-align:right"><button class="btn sm" onclick="docRestoreOne(${i})">恢复</button></td>
+    </tr>`).join(''):'<tr><td colspan="4" style="padding:22px;text-align:center;color:var(--dim2);font-size:12px">没有已下架的文档</td></tr>';
+  openModal('已下架文档（'+rows.length+'）',`
+    <div style="font-size:11.5px;line-height:1.85;color:var(--dim);margin-bottom:10px">这些来源已从知识库移出、不再被检索问答命中。<b style="color:var(--txt)">恢复</b>只是把它们从「下架名单」里拿掉，下一轮入库（≤15 分钟）会重新解析收录；文件已被删除的恢复不了。</div>
+    <div style="max-height:420px;overflow:auto;border:1px solid rgba(31,37,45,.05);border-radius:9px">
+      <table style="width:100%;border-collapse:collapse"><thead><tr style="background:rgba(255,255,255,.03)">
+        <th style="text-align:left;padding:7px 8px;font-size:10.5px;color:var(--dim2);font-weight:500">文档</th>
+        <th style="text-align:left;padding:7px 8px;font-size:10.5px;color:var(--dim2);font-weight:500">下架时间</th>
+        <th style="text-align:left;padding:7px 8px;font-size:10.5px;color:var(--dim2);font-weight:500">文件</th>
+        <th></th></tr></thead><tbody>${body}</tbody></table></div>`,[]);
+}
+async function docRestoreOne(i){
+  const row=UNLIST_ROWS[i];
+  if(!row)return;
+  try{
+    await api('/api/docs/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths:[row.source]})});
+    toast('已恢复，下一轮入库会重新收录','ok');
+    closeModal();docShowUnlisted();refreshUnlistedCount();loadKpages();
+  }catch(e){toast('恢复失败：'+e.message,'err');}
+}
+
+/* ---- 文件详情 / 重新处理 ---- */
+async function openDocDetail(path){
+  const r=((FS.data?.files)||[]).find(x=>x.path===path);
+  if(!r)return;
+  const st=STATUS[r.status]||{label:r.status,color:'var(--dim2)color:'};
+  openModal('文档详情 · '+r.name,`
+    <div style="display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:11.5px;line-height:1.7">
+      <span style="color:var(--dim2)">完整路径</span><span class="mono" style="font-size:10px;word-break:break-all">${esc(r.path)}</span>
+      <span style="color:var(--dim2)">类型 / 大小</span><span>${esc(r.type)} · ${esc(r.size_text)}</span>
+      <span style="color:var(--dim2)">业务域</span><span>${esc(r.domain||'-')}</span>
+      <span style="color:var(--dim2)">更新时间</span><span>${esc(r.updated)}</span>
+      <span style="color:var(--dim2)">状态</span><span style="color:${st.color}">${st.label} · ${r.progress||0}%<br><span style="color:var(--dim2);font-size:10.5px">${esc(r.status_note||'')}</span></span>
+      <span style="color:var(--dim2)">知识页</span><span>${r.kpage?`<a href="javascript:openWikiById('${esc(r.kpage.id)}')">${esc(r.kpage.title)}</a>`:'未生成'}</span>
+    </div>
+    <div style="margin-top:14px;padding:10px 12px;background:rgba(255,255,255,.025);border-radius:8px;font-size:10.5px;color:var(--dim2)">${r.status==='failed'?'该文档多次解析失败，可点「重新处理」触发 OCR 兜底。':'文档已纳入知识流水线。'}</div>`,
+    r.status==='failed'?[{t:'重新处理',cls:'primary',fn:()=>{closeModal();reprocessDoc(r.path);}}]
+      :[{t:'改名',fn:()=>{closeModal();fsRename(r.path,r.name);}}]);
+}
+async function reprocessDoc(path){
+  if(!confirm('重新解析该异常文档？后台将尝试 OCR 兜底并生成知识页，可能耗时数分钟。'))return;
+  try{
+    const r=await api('/api/reprocess',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});
+    toast('已提交重新处理，完成后刷新查看','ok');
+  }catch(e){toast('提交失败：'+e.message,'err');}
+}
+async function fsOpenAt(path){
+  go('docs',document.querySelector('[data-page=docs]'));
+  await new Promise(r=>setTimeout(r,120));
+  const dir=path.includes('/')?path.slice(0,path.lastIndexOf('/')):'';
+  fsEnter(fsEnc(dir));
+  setTimeout(()=>{const name=path.split('/').pop();FS.q=name;$('#docQ').value=name;fsLoad();},260);
+}
+
+
+
+Object.assign(window, {
+  fsPickFiles, fsPickFolder, fsUploadFiles, fsUploadFolder, fsMkdir, fsMkdirDo,
+  fsRename, fsRenameDo, fsMoveSelected, fsMovePicker, fsMoveDo,
+  fsShowDupes, dupePick, dupeChk, dupeAdoptGroup, dupeAdoptAll, dupeClearAll,
+  dupeDelete, renderDupes, docDeleteSelected, docDelete, doDocDelete,
+  docShowUnlisted, docRestoreOne, refreshUnlistedCount, openDocDetail,
+  reprocessDoc, fsOpenAt, openDocFromDash, fsEnter, fsUp, fsLoad, fsLoadMore,
+  fsRefreshTree, fsTreeReload, fsTreeClose, fsTreeOpen, fsTreeToggle,
+  fsCollapseAll, fsSetSort, setDocStatus, onDocSearch, docToggleAll,
+  fsToggleOne, fsTog, fsSelUI,
+  fsReindex, upHide, upCancel, upGoto, closeModal, openModal, openWikiById
+});
 
   window.go = go; window.toggleSide = toggleSide; window.refreshPage = refreshPage;
   window.runSearch = runSearch; window.runAsk = runAsk; window.loadDocs = loadDocs;
