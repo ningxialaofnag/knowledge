@@ -5,7 +5,16 @@ from __future__ import annotations
 import os
 import subprocess
 
-from quart import Response, jsonify, redirect, request, send_from_directory
+from quart import (
+    Response,
+    has_request_context,
+    has_websocket_context,
+    jsonify,
+    redirect,
+    request,
+    send_from_directory,
+    websocket,
+)
 
 from .. import knowledge_settings
 from ..labels import SKILL_KIND_LABELS, SKILL_SOURCE_LABELS
@@ -252,12 +261,20 @@ def register_routes(app, ap=None, *, settings=None) -> None:
 
     @app.errorhandler(404)
     async def user_shell_not_found(error):
+        # Quart 的 websocket 路由失败时没有 request context，访问 request.path
+        # 会抛 “Not within a request context”，把正常的 404 变成 500。
+        if has_request_context():
+            path = request.path
+        elif has_websocket_context():
+            path = websocket.path
+        else:
+            path = ''
         return (
             jsonify(
                 {
                     'ok': False,
                     'error': 'not_found',
-                    'path': request.path,
+                    'path': path,
                     'message': '该入口在 kb-next 中不存在（管理端不挂载；旧 /api/v1 与 /mcp 不挂载）。',
                 }
             ),
