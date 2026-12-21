@@ -1,4 +1,167 @@
 /* ============================================================
+   kb-next 文档管理基础样式
+   来源：旧站 templates/main.html 的 .fs-* / .up-* / .dupe-* /
+   .modal-* / .toast-* 与文档单元格基础样式；上面保留 P3/P6 精修。
+   ============================================================ */
+.spinner{width:17px;height:17px;border:2px solid rgba(228,191,116,.2);border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading{padding:40px;text-align:center;color:var(--dim);font-size:13px}
+.loading .spinner{margin-right:9px}
+.toast-wrap{position:fixed;right:20px;bottom:20px;z-index:1000;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--card);border:1px solid var(--line2);border-left:3px solid var(--cyan);color:var(--txt);padding:11px 16px;border-radius:9px;font-size:12.5px;box-shadow:var(--shadow);animation:slidein .2s ease;max-width:380px}
+.toast.ok{border-left-color:var(--green)}
+.toast.err{border-left-color:var(--red)}
+@keyframes slidein{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
+.fs-wrap{display:grid;grid-template-columns:258px minmax(0,1fr);gap:12px;height:calc(100vh - 148px);height:calc(100dvh - 148px);min-height:460px}
+.fs-tree{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.fs-tree-hd{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--txt);letter-spacing:.4px}
+.fs-tree-hd .mini{background:none;border:none;color:var(--dim2);cursor:pointer;font-size:13px;padding:0 3px}
+.fs-tree-hd .mini:hover{color:var(--cyan)}
+.fs-tree-body{flex:1;overflow:auto;padding:6px 6px 14px}
+.fs-node{display:flex;align-items:center;gap:5px;padding:5px 8px 5px 6px;border-radius:7px;border-left:2px solid transparent;cursor:pointer;font-size:12px;color:var(--dim);line-height:1.5;white-space:nowrap;position:relative;transition:background .12s,color .12s}
+.fs-node:hover{background:rgba(228,191,116,.09);color:var(--txt)}
+.fs-node.active{background:linear-gradient(90deg,rgba(228,191,116,.3),rgba(228,191,116,.1));color:var(--txt);font-weight:600;border-left-color:#e4bf74;box-shadow:inset 0 0 0 1px rgba(228,191,116,.22)}
+.fs-node.active .nm{color:var(--txt)}
+.fs-node.active .n{color:var(--cyan);background:rgba(228,191,116,.18)}
+.fs-node.active .car{color:var(--cyan)}
+.fs-node .car{width:13px;text-align:center;font-size:9px;color:var(--dim2);flex-shrink:0;border-radius:4px;padding:2px 0}
+.fs-node .car.has:hover{background:rgba(228,191,116,.22);color:var(--txt)}
+.fs-node .nm{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.fs-node .n{font-size:9.5px;color:var(--dim2);flex-shrink:0;min-width:16px;text-align:right;padding:0 3px;border-radius:5px}
+.fs-node.root{color:var(--txt);font-weight:600;margin-bottom:2px;padding-top:6px;padding-bottom:6px;position:sticky;top:-6px;z-index:3;background:linear-gradient(180deg,var(--card),var(--card));backdrop-filter:blur(4px);border-bottom:1px solid rgba(228,191,116,.08)}
+.fs-kids{margin-left:9px;padding-left:3px;border-left:1px solid rgba(225,195,136,.14)}
+.fs-kids:hover{border-left-color:rgba(225,195,136,.26)}
+.fs-tree-empty{padding:7px 10px;font-size:11px;color:var(--dim2)}
+.fs-tree-legend{display:flex;gap:8px;padding:5px 12px;font-size:10px;color:var(--dim2);border-bottom:1px solid var(--line);align-items:center}
+.fs-tree-legend .lg{flex:1}
+.fs-tree-legend .mini{background:none;border:none;color:var(--dim2);cursor:pointer;font-size:10px;padding:0}
+.fs-tree-legend .mini:hover{color:var(--cyan)}
+.fs-main{display:flex;flex-direction:column;padding:0;overflow:hidden;position:relative}
+.fs-bar{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.fs-crumb{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--dim2);flex-wrap:wrap;min-width:0;flex:1}
+.fs-crumb a{color:var(--dim);cursor:pointer;padding:1px 4px;border-radius:5px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}
+.fs-crumb a:hover{background:rgba(228,191,116,.1);color:var(--txt)}
+.fs-crumb .sep{color:var(--dim2)}
+.fs-acts{display:flex;gap:6px;flex-wrap:wrap}
+.fs-tools{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.fs-tools .sp{flex:1}
+.fs-selbar{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:var(--txt);background:rgba(228,191,116,.1);padding:3px 6px 3px 10px;border-radius:8px}
+.fs-selbar b{color:var(--txt)}
+/* 操作条：添加 / 查重 / 删除 一行说清楚，不再把「查重」甩到 1200px 以外 */
+.fs-ops{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:linear-gradient(180deg,rgba(228,191,116,.05),rgba(228,191,116,0))}
+.fs-ops .sp{flex:1}
+.fs-ops-grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;padding-right:10px;border-right:1px solid rgba(31,37,45,.07)}
+.fs-ops-grp:last-of-type{border-right:0;padding-right:0}
+.ops-sub{font-size:9px;opacity:.7;margin-left:5px;font-weight:400}
+.btn.accent{border-color:rgba(228,191,116,.45);background:rgba(228,191,116,.12);color:var(--cyan)}
+.btn.accent:hover{background:rgba(228,191,116,.2);color:var(--txt)}
+/* 查重面板 */
+.dupe-scope{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:10px}
+.dupe-scope .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.dupe-scope .seg button{background:none;border:0;color:var(--dim);font-size:11px;padding:5px 10px;cursor:pointer}
+.dupe-scope .seg button.active{background:rgba(228,191,116,.18);color:var(--txt)}
+.dupe-scope-t{font-size:11px;color:var(--dim2)}
+.dupe-stats{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-bottom:9px}
+.dupe-stats b{color:var(--txt)}
+.dupe-list{max-height:46vh;overflow:auto;padding-right:2px}
+.dupe-g{border:1px solid rgba(31,37,45,.07);border-radius:9px;margin-bottom:8px;overflow:hidden}
+.dupe-g-hd{display:flex;align-items:center;gap:8px;padding:8px 11px;background:rgba(255,255,255,.03);font-size:11px;color:var(--dim);flex-wrap:wrap}
+.dupe-row{display:grid;grid-template-columns:22px minmax(0,1fr) 92px 86px;gap:8px;padding:7px 11px;border-top:1px solid rgba(31,37,45,.045);font-size:11.5px;align-items:center}
+.dupe-row.keep{background:rgba(81,207,102,.06)}
+.dupe-row .nm{color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dupe-row .pt{font-size:9.5px;color:var(--dim2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.dupe-row .rs{grid-column:2 / -1;font-size:10px;color:var(--dim2);line-height:1.6}
+.dupe-empty{padding:30px;text-align:center;color:var(--dim2);font-size:12px;border:1px dashed rgba(31,37,45,.08);border-radius:9px}
+.dupe-foot{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);position:sticky;bottom:-17px;margin:11px -19px -17px;padding:10px 19px 12px;background:linear-gradient(180deg,rgba(16,14,11,.92),var(--card));border-top:1px solid var(--line);z-index:3}
+.dupe-disk{display:inline-flex;align-items:center;gap:5px;color:var(--cyan);font-size:11px;cursor:pointer}
+.dupe-note{margin-top:8px;font-size:10.5px;color:var(--dim2);line-height:1.7}
+.fs-foot{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--line);font-size:10.5px;color:var(--dim2)}
+.fs-drop{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:rgba(11,10,7,.86);border:2px dashed rgba(228,191,116,.55);border-radius:12px;color:var(--txt);font-size:14px;z-index:20;pointer-events:none}
+.fs-drop b{color:var(--txt)}
+.fs-wrap.dragging .fs-drop{display:flex}
+.fs-row-dir{cursor:pointer}
+.fs-row-dir .doc-name{color:var(--txt)}
+.fs-ico-dir{background:rgba(255,169,77,.12);color:var(--orange)}
+.fs-empty{padding:36px 10px;text-align:center;color:var(--dim2);font-size:12px}
+
+/* ---- 上传进度面板（右下角常驻）：进度条、当前文件、传到哪都在这一块里 ---- */
+.up-panel{position:fixed;right:20px;bottom:20px;width:440px;max-width:calc(100vw - 24px);z-index:999;
+  background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line2);border-radius:12px;
+  box-shadow:0 18px 48px rgba(0,0,0,.55);display:none;flex-direction:column;overflow:hidden}
+.up-panel.on{display:flex}
+.up-hd{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line)}
+.up-hd .t{font-size:12.5px;font-weight:600;color:var(--txt)}
+.up-hd .st{margin-left:auto;font-size:11px;color:var(--cyan);font-variant-numeric:tabular-nums}
+.up-x{border:0;background:transparent;color:var(--dim2);font-size:15px;line-height:1;cursor:pointer;padding:2px 5px;border-radius:5px}
+.up-x:hover{color:var(--txt);background:rgba(255,255,255,.07)}
+.up-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.up-where{font-size:10.5px;color:var(--dim2);line-height:1.65;word-break:break-all}
+.up-where b{color:var(--dim);font-weight:600}
+.up-where i{color:var(--cyan);font-style:normal;margin:0 5px}
+.up-bar{height:8px;border-radius:5px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.up-bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d3a13c,#e4bf74);transition:width .16s linear}
+.up-panel.done .up-bar>i{background:linear-gradient(90deg,#37b24d,#51cf66)}
+.up-panel.warn .up-bar>i{background:linear-gradient(90deg,#e8a33d,#ffd43b)}
+.up-panel.bad .up-bar>i{background:linear-gradient(90deg,#e03131,#ff6b6b)}
+.up-meta{display:flex;justify-content:space-between;gap:10px;font-size:10.5px;color:var(--dim2);font-variant-numeric:tabular-nums}
+.up-meta b{color:var(--txt);font-weight:600}
+.up-cur{font-size:10px;color:var(--dim);font-family:ui-monospace,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up-log{max-height:92px;overflow:auto;font-size:10px;line-height:1.65;color:var(--dim2);border-top:1px dashed var(--line);padding-top:6px;display:none}
+.up-log.on{display:block}
+.up-log .r{color:var(--red)}
+.up-log .g{color:var(--green)}
+.up-acts{display:flex;gap:8px;justify-content:flex-end}
+.fs-where{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62%}
+.fs-where b{color:var(--dim2);font-weight:600}
+/* 上传面板开着时把提示条让开，别压住面板上的按钮 */
+body.up-on .toast-wrap{right:476px}
+@media (max-width:620px){
+  .up-panel{right:8px;left:8px;bottom:8px;width:auto;max-width:none}
+  .up-log{max-height:64px}
+  .fs-where{max-width:58%}
+  /* 手机上那两段路径单独一行放不下，允许折行（inbox / sources/workdocs 都是不可断词） */
+  .fs-foot{flex-wrap:wrap;gap:3px}
+  .fs-where{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+}
+@media (max-width:1010px){
+  body.up-on .toast-wrap{right:20px;bottom:230px}
+}
+@media (max-width:620px){
+  body.up-on .toast-wrap{right:8px;bottom:220px}
+}
+@media (max-width:1040px){
+  .fs-wrap{grid-template-columns:1fr;height:auto;min-height:0}
+  .fs-tree{display:none}
+  .fs-main{height:calc(100vh - 214px);height:calc(100dvh - 214px);min-height:420px}
+  .fs-crumb{flex:1 1 100%}
+  /* 手机：工具条横向滚动（别折成几行把列表挤出首屏）；行操作列粘在右边，
+     不用把整张表拖到最右才能点「详情/改名/删除」。 */
+  .fs-ops{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .fs-ops::-webkit-scrollbar{display:none}
+  .fs-ops-grp{flex-wrap:nowrap;flex:0 0 auto}
+  .fs-main .table td:last-child,.fs-main .table th:last-child{position:sticky;right:0;background:var(--card);box-shadow:-7px 0 9px rgba(0,0,0,.28);z-index:2}
+}
+
+.modal-mask{position:fixed;inset:0;background:rgba(5,5,4,.7);backdrop-filter:blur(3px);z-index:200;display:none;align-items:center;justify-content:center;padding:24px}
+.modal-mask.show{display:flex}
+.modal.wide{width:min(1120px,96vw)}
+.modal{background:linear-gradient(180deg,var(--card),var(--card));border:1px solid rgba(228,191,116,.2);border-radius:14px;width:min(760px,94vw);max-height:84vh;display:flex;flex-direction:column;box-shadow:var(--shadow);animation:pop .2s ease}
+@keyframes pop{from{transform:scale(.97);opacity:0}to{transform:none;opacity:1}}
+.modal-hd{padding:15px 19px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.modal-hd h3{font-size:14px;color:var(--txt)}
+.modal-hd button{width:27px;height:27px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--dim);font-size:13px}
+.modal-body{padding:17px 19px;overflow-y:auto;font-size:12px;line-height:1.8;color:var(--dim);white-space:pre-wrap;word-break:break-word}
+.modal-ft{padding:11px 19px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+#v-docs .doc-name-cell{display:flex;align-items:center;gap:9px;min-width:0;max-width:none}
+#v-docs .doc-ico{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+#v-docs .doc-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt);font-size:12px}
+#v-docs .doc-path{font-size:10px;color:var(--dim2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;max-width:360px}
+#v-docs .status-cell{min-width:116px}
+#v-docs .status-line{display:flex;align-items:center;gap:6px;font-size:11px;margin-bottom:4px}
+#v-docs .status-track{height:4px;border-radius:3px;background:rgba(31,37,45,.075);overflow:hidden;width:100%}
+#v-docs .status-fill{height:100%;border-radius:3px}
+.pill-row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+/* ============================================================
    知识中枢 · 文档管理（P3）
    目标：文件树 / 筛选 / 列表 / 上传在主区清楚分层；
    1440 七列不横滚，平板/手机目录树进抽屉，手机列表改为卡片，
