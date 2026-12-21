@@ -172,6 +172,20 @@ _LINE_INFO = {
     },
 }
 
+_SLACK_INFO = {
+    'name': 'slack',
+    'metadata': {'name': 'slack', 'label': {'zh_Hans': 'Slack', 'en_US': 'Slack'}},
+    'spec': {
+        'config': [
+            {'name': 'quick_setup', 'type': 'qr-code-login', 'required': False},
+            {'name': 'socket_mode', 'label': {'zh_Hans': '长连接模式'}, 'type': 'boolean', 'default': False},
+            {'name': 'app_token', 'label': {'zh_Hans': 'App-Level Token'}, 'type': 'string', 'default': ''},
+            {'name': 'bot_token', 'label': {'zh_Hans': '机器人令牌'}, 'type': 'string', 'required': True},
+            {'name': 'signing_secret', 'label': {'zh_Hans': '密钥'}, 'type': 'string', 'default': ''},
+        ]
+    },
+}
+
 
 def _app(values: dict, bots: list[dict] | None = None, platform_mgr=None) -> SimpleNamespace:
     app = SimpleNamespace(
@@ -787,3 +801,64 @@ async def test_enable_failure_rolls_back_to_disabled(tmp_path):
         {'enable': True},
         {'enable': False},
     ]
+
+
+async def test_slack_setup_creates_disabled_placeholder_and_reuses_it(tmp_path, monkeypatch):
+    class _SlackSetup:
+        def __init__(self):
+            self.calls: list[dict] = []
+
+        async def start(self, context, **kwargs):
+            self.calls.append(kwargs)
+            return {'session_id': f's-{len(self.calls)}'}
+
+    slack = _SlackSetup()
+    monkeypatch.setattr(
+        'langbot.pkg.api.http.service.slack_setup.get_slack_setup',
+        lambda _ap: slack,
+    )
+    infos = _InfoPlatformMgr({'slack': _SLACK_INFO})
+    app = _app({'inbound_allowlist_json': {}, 'feature_flags_json': {}}, platform_mgr=infos)
+    bots: list[dict] = []
+    app.bot_service = _CreateBotService(bots)
+    service = ProductChannelService(app, data_root=tmp_path, legacy_health_url='')
+
+    result = await service.start_slack_setup(
+        adapter='slack',
+        name='法务',
+        access_token='xoxe-access',
+        refresh_token='xoxe-refresh',
+    )
+    assert result == {'session_id': 's-1', 'bot_uuid': 'bot-1', 'created': True}
+    assert len(bots) == 1
+    assert bots[0]['adapter'] == 'slack'
+    assert bots[0]['enable'] is False
+    assert bots[0]['adapter_config'] == {}
+    assert bots[0]['event_bindings'][0]['target_uuid'] == 'route-1'
+    assert slack.calls[0]['bot_uuid'] == 'bot-1'
+    assert slack.calls[0]['webhook_url'] == 'http://127.0.0.1:8765/bots/bot-1'
+    assert slack.calls[0]['access_token'] == 'xoxe-access'
+    assert slack.calls[0]['refresh_token'] == 'xoxe-refresh'
+
+    second = await service.start_slack_setup(
+        adapter='slack',
+        name='法务',
+        access_token='xoxe-access-2',
+        refresh_token='xoxe-refresh-2',
+        socket_mode=True,
+        redirect_url='http://localhost:8765/api/v1/platform/adapters/slack/setup/callback',
+    )
+    assert second == {'session_id': 's-2', 'bot_uuid': 'bot-1', 'created': False}
+    assert len(bots) == 1
+    assert slack.calls[1]['redirect_url'] == (
+        'http://localhost:8765/api/v1/platform/adapters/slack/setup/callback'
+    )
+    assert slack.calls[1]['socket_mode'] is True
+
+    with pytest.raises(ChannelInvalid):
+        await service.start_slack_setup(
+            adapter='slack',
+            access_token='',
+            refresh_token='x',
+        )
+    assert len(bots) == 1

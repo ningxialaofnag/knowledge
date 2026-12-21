@@ -603,8 +603,9 @@
               <div class="set-actions"><button type="button" class="btn" onclick="loadAgentChannels()">刷新状态</button><button type="button" class="btn primary" onclick="agentStartQr()">微信扫码登录</button><span class="state" id="agentChannelsState"></span></div>
               <div id="agentQrBox" class="agent-box" hidden>
                 <img id="agentQrImg" alt="授权二维码" style="width:180px;height:180px;background:#fff;border-radius:10px;display:block">
+                <a id="agentQrLink" class="btn" target="_blank" rel="noreferrer" hidden>前往平台授权</a>
                 <div id="agentQrState" class="agent-meta" style="margin-top:8px"></div>
-                <button type="button" class="btn sm" onclick="agentCancelQr()">取消扫码</button>
+                <button type="button" id="agentQrCancel" class="btn sm" onclick="agentCancelQr()">取消扫码</button>
               </div>
               <div class="agent-note">单账号单轮询：同一 iLink 账号只允许一个启用 Bot；旧 Node 桥未停时，新登录会先保存为停用，待旧桥停掉后再启用。</div>
               <div class="agent-sub">新增或配置渠道</div>

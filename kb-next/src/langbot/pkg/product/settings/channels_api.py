@@ -10,9 +10,10 @@ from __future__ import annotations
 import base64
 import io
 
-from quart import jsonify, request
+from quart import Response, jsonify, request
 
 from ...api.http.service.bot_errors import BotApplyError
+from ...api.http.service.slack_setup import SlackSetupError, get_slack_setup
 from ...platform.credential_setup import CredentialSetupError, get_credential_setup
 from ..channels import (
     SETUP_KIND_BY_ADAPTER,
@@ -64,6 +65,12 @@ def _qr_data_url(value: str) -> str:
 
 
 def _setup_error(exc: Exception):
+    if isinstance(exc, SlackSetupError):
+        code = str(exc)
+        return (
+            jsonify({'ok': False, 'error': 'channel_setup_failed', 'message': _slack_setup_message(code)}),
+            404 if code == 'session_not_found' else 400,
+        )
     if isinstance(exc, CredentialSetupError):
         status = int(getattr(exc, 'status_code', 502) or 502)
         status = status if 400 <= status <= 599 else 502
@@ -85,6 +92,21 @@ def _unsupported_setup():
         jsonify({'ok': False, 'error': 'unsupported_setup', 'message': '不支持这个平台的一键创建/绑定流程'}),
         400,
     )
+
+
+def _slack_setup_message(code: str) -> str:
+    messages = {
+        'invalid_auth': 'Slack 配置令牌无效或已过期',
+        'token_expired': 'Slack 配置令牌已过期，请重新生成',
+        'token_revoked': 'Slack 配置令牌已撤销，请重新生成',
+        'invalid_refresh_token': 'Slack Refresh Token 无效',
+        'authorization_denied': '你在 Slack 拒绝了授权',
+        'authorization_failed': 'Slack 授权失败',
+        'setup_failed': 'Slack 应用创建失败',
+        'session_not_found': 'Slack 授权会话不存在或已过期',
+        'slack_connection_failed': '无法连接 Slack，请检查网络',
+    }
+    return messages.get(code, f'Slack 授权失败（{code}）' if code else 'Slack 授权失败')
 
 
 def _setup_credentials(kind: str, adapter: str, name: str, data: dict) -> dict:
@@ -117,6 +139,15 @@ def _setup_credentials(kind: str, adapter: str, name: str, data: dict) -> dict:
         }
     if kind == 'zalo':
         return {'token': data.get('token') or ''}
+    if kind == 'slack':
+        config = data.get('config') if isinstance(data.get('config'), dict) else {}
+        if not config.get('bot_token'):
+            raise ChannelInvalid('Slack 授权成功但没有返回机器人令牌')
+        return {
+            'bot_token': config.get('bot_token') or '',
+            'signing_secret': config.get('signing_secret') or '',
+            'socket_mode': bool(config.get('socket_mode')),
+        }
     raise ChannelUnsupported('不支持这个平台的一键创建/绑定流程')
 
 
@@ -295,11 +326,23 @@ def register_routes(app, ap) -> None:
             return _unsupported_setup()
         try:
             service = _service(ap)
-            context = await service._context()
-            starter = getattr(get_credential_setup(ap), f'{kind}_start', None)
-            if not callable(starter):
-                raise ChannelUnsupported('适配器没有这个一键流程')
-            payload = await starter(request_context=context)
+            if kind == 'slack':
+                body = await _body()
+                payload = await service.start_slack_setup(
+                    adapter=str(body.get('adapter') or request.args.get('adapter') or '').strip(),
+                    name=str(body.get('name') or ''),
+                    access_token=str(body.get('access_token') or ''),
+                    refresh_token=str(body.get('refresh_token') or ''),
+                    webhook_url=str(body.get('webhook_url') or ''),
+                    socket_mode=bool(body.get('socket_mode')),
+                    redirect_url=str(body.get('redirect_url') or ''),
+                )
+            else:
+                context = await service._context()
+                starter = getattr(get_credential_setup(ap), f'{kind}_start', None)
+                if not callable(starter):
+                    raise ChannelUnsupported('适配器没有这个一键流程')
+                payload = await starter(request_context=context)
             if not isinstance(payload, dict):
                 raise ChannelError('一键流程没有返回有效会话')
         except Exception as exc:  # noqa: BLE001
@@ -328,10 +371,13 @@ def register_routes(app, ap) -> None:
         try:
             service = _service(ap)
             context = await service._context()
-            result = await getattr(get_credential_setup(ap), f'{kind}_status')(
-                session_id=session_id,
-                request_context=context,
-            )
+            if kind == 'slack':
+                result = get_slack_setup(ap).status(context, session_id)
+            else:
+                result = await getattr(get_credential_setup(ap), f'{kind}_status')(
+                    session_id=session_id,
+                    request_context=context,
+                )
             if not isinstance(result, dict):
                 raise ChannelError('一键流程返回了无效状态')
             if result.get('status') == 'success':
@@ -340,9 +386,15 @@ def register_routes(app, ap) -> None:
                     platform=adapter,
                     adapter_config=credentials,
                     name=name,
-                    enable=enable,
+                    enable=False if kind == 'slack' else enable,
                 )
-                return jsonify({'ok': True, 'status': 'success', 'channel': channel})
+                success = {'ok': True, 'status': 'success', 'channel': channel}
+                if kind == 'slack':
+                    success['message'] = (
+                        'Slack 授权完成，凭据已保存但尚未启用；'
+                        '长连接模式请先填写 App-Level Token，再启用渠道。'
+                    )
+                return jsonify(success)
         except Exception as exc:  # noqa: BLE001
             mapped = _setup_error(exc)
             if mapped is not None:
@@ -353,8 +405,11 @@ def register_routes(app, ap) -> None:
         # 成功分支已经在服务端落盘，凭据不进入 HTTP 响应；其余状态只回显进度。
         hidden = {
             'app_id', 'app_secret', 'client_id', 'client_secret', 'botid',
-            'secret', 'appid', 'token', 'user_openid',
+            'secret', 'appid', 'token', 'user_openid', 'config', 'credentials',
+            'bot_token', 'access_token', 'refresh_token', 'signing_secret',
         }
+        if kind == 'slack' and result.get('status') == 'error':
+            result['message'] = _slack_setup_message(str(result.get('error') or ''))
         return jsonify({'ok': True, **{key: value for key, value in result.items() if key not in hidden}})
 
     @app.post('/api/product/settings/channels/setup/<kind>/<session_id>/cancel')
@@ -364,16 +419,44 @@ def register_routes(app, ap) -> None:
         try:
             service = _service(ap)
             context = await service._context()
-            result = await getattr(get_credential_setup(ap), f'{kind}_cancel')(
-                session_id=session_id,
-                request_context=context,
-            )
+            if kind == 'slack':
+                setup = get_slack_setup(ap)
+                setup.owned(context, session_id)
+                setup.discard(session_id)
+                result = {}
+            else:
+                result = await getattr(get_credential_setup(ap), f'{kind}_cancel')(
+                    session_id=session_id,
+                    request_context=context,
+                )
         except Exception as exc:  # noqa: BLE001
             mapped = _setup_error(exc)
             if mapped is not None:
                 return mapped
             return jsonify({'ok': False, 'error': 'channel_setup_failed', 'message': '取消一键流程失败'}), 503
         return jsonify({'ok': True, **(result if isinstance(result, dict) else {})})
+
+    @app.get('/api/v1/platform/adapters/slack/setup/callback')
+    async def product_slack_setup_callback():
+        """Native Slack OAuth landing page, outside the product API auth scope."""
+
+        setup = get_slack_setup(ap)
+        state = str(request.args.get('state') or '')
+        code = str(request.args.get('code') or '')
+        error = request.args.get('error')
+        try:
+            await setup.finish(state, code, error)
+            message = 'Slack 授权完成，请返回知识中枢完成凭据保存。'
+            status_code = 200
+        except SlackSetupError:
+            message = 'Slack 授权失败或已过期，请返回知识中枢查看详情。'
+            status_code = 400
+        return Response(
+            message,
+            status=status_code,
+            content_type='text/plain; charset=utf-8',
+            headers={'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'},
+        )
 
     @app.get('/api/product/settings/channels/<bot_uuid>/status')
     async def product_channel_status(bot_uuid: str):

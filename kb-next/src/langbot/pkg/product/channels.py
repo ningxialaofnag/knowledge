@@ -140,6 +140,8 @@ SETUP_KIND_BY_ADAPTER = {
     'qqofficial': 'qqofficial',
     'qqofficial-omni': 'qqofficial',
     'zalo-omni': 'zalo',
+    'slack': 'slack',
+    'slack-omni': 'slack',
 }
 
 # 清单字段类型里这些是页面辅助项，不落 adapter_config。
@@ -1221,6 +1223,116 @@ class ProductChannelService:
                 'account_id': self._account_id(bot or {}),
                 'channel': await self.public_channel(bot or {}) if bot else None,
             }
+
+    async def start_slack_setup(
+        self,
+        *,
+        adapter: str,
+        name: str = '',
+        access_token: str = '',
+        refresh_token: str = '',
+        webhook_url: str = '',
+        socket_mode: bool = False,
+        redirect_url: str = '',
+    ) -> dict[str, Any]:
+        """Start LangBot's native Slack quick setup for a product-managed bot.
+
+        The native flow requires an existing bot UUID. The product normally has
+        no Slack bot before the user opens this flow, so it creates the disabled
+        bot first and reuses it afterwards. After OAuth completes the native
+        service returns ``bot_token``/``signing_secret``; the normal product
+        status route saves them into that bot. No credential is returned here.
+        """
+
+        from ..api.http.service.slack_setup import SlackSetupError, get_slack_setup
+
+        adapter = str(adapter or '').strip()
+        if adapter not in ('slack', 'slack-omni'):
+            raise ChannelUnsupported('Slack 快速配置只支持 Slack 适配器')
+        infos = self._adapter_infos()
+        if infos and adapter not in infos:
+            raise ChannelUnsupported(f'找不到适配器清单：{adapter}')
+        dependency_error = self._adapter_import_error(adapter)
+        if dependency_error:
+            raise ChannelUnsupported(f'缺少运行依赖：{dependency_error}')
+        access = str(access_token or '').strip()
+        refresh = str(refresh_token or '').strip()
+        if not access or not refresh:
+            raise ChannelInvalid('Slack 快速配置需要填写配置 Access Token 和 Refresh Token')
+        if not isinstance(socket_mode, bool):
+            raise ChannelInvalid('Slack 连接方式无效')
+        app_name = str(name or '').strip()[:35] or '知识中枢'
+
+        context = await self._context()
+        created_bot = ''
+        async with self._mutate_lock:
+            bots = await self._bots(include_secret=True)
+            existing = next(
+                (bot for bot in bots if str(bot.get('adapter') or '') == adapter),
+                None,
+            )
+            if existing is not None:
+                bot_uuid = str(existing.get('uuid') or '')
+            else:
+                item = self._catalog_item(adapter)
+                bindings = await self._new_bindings()
+                bot_uuid = await self.ap.bot_service.create_bot(
+                    context,
+                    {
+                        'name': str(name or '').strip()[:80]
+                        or f'{(item or {}).get("label") or adapter} · 知识中枢',
+                        'description': 'Slack 渠道；授权完成后由快速配置写入原生凭据。',
+                        'adapter': adapter,
+                        'adapter_config': {},
+                        'enable': False,
+                        'event_bindings': bindings,
+                    },
+                )
+                created_bot = bot_uuid
+
+        prefix, _ = self._webhook_prefixes(self.ap)
+        if socket_mode:
+            if not redirect_url:
+                redirect_url = f'{prefix}/api/v1/platform/adapters/slack/setup/callback'
+        elif not webhook_url:
+            webhook_url = f'{prefix}/bots/{bot_uuid}'
+        try:
+            started = await get_slack_setup(self.ap).start(
+                context,
+                bot_uuid=bot_uuid,
+                access_token=access,
+                refresh_token=refresh,
+                webhook_url=str(webhook_url or '').strip(),
+                name=app_name,
+                socket_mode=socket_mode,
+                redirect_url=str(redirect_url or '').strip(),
+            )
+        except SlackSetupError as exc:
+            if created_bot:
+                try:
+                    await self.ap.bot_service.delete_bot(context, created_bot)
+                except Exception:  # noqa: BLE001 - 启动失败先清理占位，不覆盖原始错误
+                    pass
+            messages = {
+                'invalid_webhook_url': (
+                    'Slack Webhook 回调地址必须是公网 HTTPS 地址；'
+                    '请先把系统设置中的 Webhook 回调前缀配置为公网 HTTPS'
+                ),
+                'invalid_redirect_url': (
+                    'Slack 长连接授权返回地址必须是 HTTPS，或 http://localhost 地址，'
+                    '并以 /api/v1/platform/adapters/slack/setup/callback 结尾'
+                ),
+                'invalid_input': 'Slack 配置信息不完整或格式不正确',
+                'slack_bot_not_found': '找不到用于 Slack 快速配置的机器人',
+                'setup_already_active': '这个 Slack 机器人已有一个快速配置会话，请先完成或取消',
+                'too_many_sessions': '快速配置会话过多，请稍后再试',
+            }
+            raise ChannelInvalid(messages.get(str(exc), f'Slack 快速配置失败：{exc}')) from exc
+        return {
+            'session_id': str(started.get('session_id') or ''),
+            'bot_uuid': bot_uuid,
+            'created': bool(created_bot),
+        }
 
     async def _apply_enable(self, bot_uuid: str, enabled: bool, previous: bool) -> None:
         """启用/停用 Bot；启用失败时回退为停用，避免“库里已启用、运行没起来”。"""
