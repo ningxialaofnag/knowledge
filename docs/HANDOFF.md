@@ -1,6 +1,25 @@
 # 知识中枢 · 交接单（HANDOFF）
 
-更新时间：**2026-12-21 11:45**（已发布 **0.0.113**：并入智能写作第二轮与旧智能体清理；两站发行版保留最新两个版本 v0.0.113 + v0.0.112；v0.0.112 标签已修正）　｜　写单原因：NAS 11:16 收工，取回 22 个提交、合并、验证、构建并发布 0.0.113，同时修正 0.0.112 发版尾巴
+> **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
+>
+> **当前批准范围（2026-12-21 13:00 用户指令）**：把 NAS 已上线的 **1.0.0** 拉回、比较，生成 FPK / macOS DMG；清理 Gitee / GitHub 上的旧版本发行包，只保留 1.0.0；之后在 1.0.0 基础上迭代。NAS 生产已上线 1.0.0；下一项重点文档管理等用户通知再开始。
+
+更新时间：**2026-12-21 13:10**（已发布 **1.0.0**：从 NAS 合入 1.0.0 定版，构建 FPK / DMG，两站只保留 v1.0.0，旧发行版已清空）　｜　写单原因：1.0.0 发布收口完成
+
+## 2026-12-21 13:10 公开发行 v1.0.0（NAS 1.0.0 合并、新包构建、两站旧版清理）
+
+- **来源**：NAS `rag-stack` `master` = `994a37f3`（标签 `handoff-lead-20261221-1230`，工作区干净，版本 1.0.0）。相对 NAS 基线 `85d9e342` 取回 6 个提交：`0ea53099` 22E 切生产、`28f2e275` 快照、`6cefdb5c` S-428 写前提示词修复、`9c081d12` 22C 5/5 生产真实成稿、`5ebc0684` 版本源统一 1.0.0、`994a37f3` 定版上线证据；主线合并提交 `745a0936`。
+- **冲突处理**：`config.py`、`kb-next/pyproject.toml`、`kb-next/src/kb_core/__init__.py`、`kb-next/src/langbot/__init__.py`、`kb-next/src/langbot/pkg/product/version.py`、`kb-next/uv.lock`、两个版本钉测试统一取 NAS 的 **1.0.0**；`CHANGELOG.md` 合并后保留 1.0.0 + 0.0.113 + 0.0.112 历史。主线侧 0.0.112/0.0.113 的 macOS 安装器修复、App 图标与自升级回归全部保留（`mac/installer/build.sh` 仍写构建提交号与 AppIcon）。
+- **版本**：全部版本源 1.0.0；合并后本地 `uv sync --frozen --offline` 刷新 `knowledgehub==1.0.0` 元数据，`./scripts/kb_ver.sh --check` 全源一致。
+- **验证**：`deploy/check_release_integrity.sh "$PWD" source` → OK；`tools/pycheck.py` → OK 404 文件；`kb-next/scripts/check.sh` → **781 passed + 62 passed，EXIT=0**；根测试 `test_update_engine.py` 9 OK、`test_archive_update.py` 6 OK、`test_self_update.py` 3 OK、`test_requirements_closure.py` 75/0、`test_number_consistency.py` all passed。
+- **发版策略（按用户 13:00 指令）**：`scripts/kb_release.py` 在当前版两个包上传并核对大小后，删除两站全部旧发行版（Git 标签与源码历史保留）；`scripts/kb_download_page.py` 只生成当前版本表并校验没有旧发行版残留；README / README.en / docs/README / docs/下载.md / AGENTS / CHANGELOG 同步为“只保留当前版本”。
+- **构建产物（dist/，不进 git；`v1.0.0` 标签 = `efeb2040`）**：
+  - `kb-agent_1.0.0_all.fpk`：**90,320,117 字节**（约 86 MB），SHA-256 `9b57610e840111ad9d5736408b61c44ce9661012a0f8f031c3be0a55a8102e05`；载荷 2807 文件，`./deploy/build_fpk.sh` rc=0。
+  - `知识中枢-1.0.0-macOS.dmg`：**60,903,920 字节**（约 58 MB），SHA-256 `215dd83773fb88baf30e640656a24809349f6b4e7d38317de9722efa97680132`；`./mac/installer/build.sh` rc=0，通用二进制 x86_64 + arm64，签名自检通过，payload 70 MB。
+- **推送与发行**：两站 `main` 发布时 = `d39b3f75`（含 1.0.0 包哈希的 CHANGELOG 提交），`v1.0.0` 标签两站均指 `efeb2040`。`python3 scripts/kb_release.py` rc=0：GitHub 发行版 id=`490727750`、Gitee 发行版 id=`1487739`，两站各 2 个附件（`KnowledgeHub-1.0.0-macOS.dmg` / `知识中枢-1.0.0-macOS.dmg` 60,903,920 + `kb-agent_1.0.0_all.fpk` 90,320,117）；两站均只剩 v1.0.0，旧发行版 v0.0.113、v0.0.112 已删除（GitHub id 490672808/490493667，Gitee id 1487373/1487369）；发行版正文含两包 SHA-256。
+- **远端核验**：GitHub / Gitee API 均 `releases count = 1` 且 tag=v1.0.0；Gitee `target_commitish`、GitHub / Gitee 标签均指 `efeb2040`；四个公开附件 URL `curl -I -L` 均 HTTP 200，Content-Length 与本地字节数一致。`kb_download_page.py --check` ✓（最新 1.0.0）；`kb_release.py --check-docs` ✓；`kb_ver.sh --check` ✓。
+- **范围边界**：NAS 生产已是 1.0.0，本轮没有改动 NAS 服务、数据或配置；只从 NAS 拉取代码、在 Mac 发布线构建并公开发行。1.0.0 未做本机 DMG 全新安装/启动复测（0.0.111 干净安装及 1.0 生产验收证据已在库；构建与完整性门禁通过）；已挂载 DMG 核对安装器 1.0.0、payload 全部版本源 1.0.0、AppIcon / KBShell / 网关 / writing_prep 存在。旧 Git 标签与历史保留，未重写历史。
+- **下一步**：文档管理（等用户通知）；后续迭代从 1.0.0 开始。
 
 ## 2026-12-21 11:45 公开发行 v0.0.113（智能写作第二轮 + 旧智能体清理）
 
