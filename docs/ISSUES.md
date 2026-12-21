@@ -3768,8 +3768,8 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 
 > 说明：本轮从后台作业访问 LAN 入口时收到本机网络策略 403（页面无 `#nebulaFrame`），改在前台执行后通过；403 属执行环境限制，与产品无关。
 
-## 2026-12-22 06:12 知识图谱验收自动巡检补全（S-453）
+## 2026-12-22 06:32 知识图谱验收自动巡检补全（S-453）
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| S-453 | 图谱改版的验收点「减少动效」「标签 LOD」「真实滚轮接管」「手机触摸接管」缺少自动断言：`nebula_check` 只覆盖默认巡航、按钮缩放接管和 1440 外壳，`graph_touch_check` 又以 `still=1` 跳过巡航，无法验证触摸接管；此前的相关结论依赖人工复测或源码检查。 | 首轮巡检只补了最直接的按钮/双指缩放断言，没有覆盖系统 reduce、UI 减少动效开关、桌面 Canvas 标签 LOD、390 默认巡航和触摸接管路径。 | 只改测试：`tools/ui/nebula_check.py` 增加 20 项（真实滚轮缩放/接管、`#reduce` 停巡航与拒绝启动、系统 `prefers-reduced-motion`、桌面 Canvas 标签 LOD 计数、390 默认巡航与手机 DOM 标签 LOD）；`tools/ui/graph_touch_check.py` 增加 2 项（正常打开默认巡航、单指触摸接管）。产品代码、配置、服务、版本均未动。 | **已修（2026-12-22，测试脚本）**：前台经平时 LAN 入口 `nebula_check` **185 ok / 0 FAIL**、`graph_touch_check` **10 ok / 0 FAIL**；核心直连 **179 ok / 0 FAIL**、**10 ok / 0 FAIL**；`pycheck` 202 文件 OK。证据 `kb-next/docs/evidence/step-26/acceptance-coverage/`。版本仍 **1.1.0**，待用户验收。 |
+| S-453 | 图谱改版的验收点「减少动效」「标签 LOD」「真实滚轮接管」「手机触摸接管」「手机点节点后的方向分组」缺少自动断言：`nebula_check` 只覆盖默认巡航、按钮缩放接管和 1440 外壳，`graph_touch_check` 又以 `still=1` 跳过巡航，无法验证触摸接管；此前的相关结论依赖人工复测或源码检查。 | 首轮巡检只补了最直接的按钮/双指缩放断言，没有覆盖系统 reduce、UI 减少动效开关、桌面 Canvas 标签 LOD、390 默认巡航、触摸接管路径和手机端关系联动。 | 只改测试：`tools/ui/nebula_check.py` 增加 20 项（真实滚轮缩放/接管、`#reduce` 停巡航与拒绝启动、系统 `prefers-reduced-motion`、桌面 Canvas 标签 LOD 计数、390 默认巡航与手机 DOM 标签 LOD）；`tools/ui/graph_touch_check.py` 增加 5 项（正常打开默认巡航、单指触摸接管、手机点节点标签进入直接关系、方向分组、返回全图）。产品代码、配置、服务、版本均未动。 | **已修（2026-12-22，测试脚本）**：前台经平时 LAN 入口 `nebula_check` **185 ok / 0 FAIL**、`graph_touch_check` **13 ok / 0 FAIL**；核心直连 **179 ok / 0 FAIL**、**13 ok / 0 FAIL**；`pycheck` 202 文件 OK。证据 `kb-next/docs/evidence/step-26/acceptance-coverage/`。版本仍 **1.1.0**，待用户验收。 |
