@@ -217,7 +217,7 @@
           "case_id": "{{ prepare.result.case_id }}",
           "stage": "initial",
           "round": 1,
-          "text": "{{ review_initial.text }}",
+          "text": "{{ review_parallel.result.initial }}",
           "draft": "{{ selfcheck.result.text }}"
         }
       }
@@ -267,6 +267,20 @@
       }
     },
     {
+      "id": "review_parallel",
+      "type": "operation",
+      "name": "并发双审（结构审 + 事实审）",
+      "config": {
+        "operation": "product.writing.review.parallel",
+        "params": {
+          "case_id": "{{ prepare.result.case_id }}",
+          "round": 1,
+          "initial_input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【起草门禁】\n{{ gate_draft.result.summary }}\n\n【强制自检核查表】\n{{ selfcheck.result.summary }}\n\n【待审稿】\n{{ selfcheck.result.text }}\n\n只输出 JSON issues。",
+          "detailed_input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【强制自检核查表】\n{{ selfcheck.result.summary }}\n\n【起草门禁】\n{{ gate_draft.result.summary }}\n\n【待审稿】\n{{ selfcheck.result.text }}\n\n只输出 JSON issues。"
+        }
+      }
+    },
+    {
       "id": "gate_detailed",
       "type": "operation",
       "name": "详审门禁",
@@ -277,7 +291,7 @@
           "case_id": "{{ prepare.result.case_id }}",
           "stage": "detailed",
           "round": 1,
-          "text": "{{ review_detailed.text }}",
+          "text": "{{ review_parallel.result.detailed }}",
           "draft": "{{ selfcheck.result.text }}"
         }
       }
@@ -618,7 +632,7 @@
           "case_id": "{{ prepare.result.case_id }}",
           "stage": "initial",
           "round": 2,
-          "text": "{{ review_initial2.text }}",
+          "text": "{{ review_parallel2.result.initial }}",
           "draft": "{{ selfcheck2.result.text }}"
         }
       }
@@ -668,6 +682,20 @@
       }
     },
     {
+      "id": "review_parallel2",
+      "type": "operation",
+      "name": "第二轮并发双审（结构审 + 事实审）",
+      "config": {
+        "operation": "product.writing.review.parallel",
+        "params": {
+          "case_id": "{{ prepare.result.case_id }}",
+          "round": 2,
+          "initial_input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【第二轮起草门禁】\n{{ gate_draft2.result.summary }}\n\n【强制自检核查表】\n{{ selfcheck2.result.summary }}\n\n【待审稿】\n{{ selfcheck2.result.text }}\n\n只输出 JSON issues。",
+          "detailed_input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【强制自检核查表】\n{{ selfcheck2.result.summary }}\n\n【第二轮起草门禁】\n{{ gate_draft2.result.summary }}\n\n【待审稿】\n{{ selfcheck2.result.text }}\n\n只输出 JSON issues。"
+        }
+      }
+    },
+    {
       "id": "gate_detailed2",
       "type": "operation",
       "name": "第二轮详审门禁",
@@ -678,7 +706,7 @@
           "case_id": "{{ prepare.result.case_id }}",
           "stage": "detailed",
           "round": 2,
-          "text": "{{ review_detailed2.text }}",
+          "text": "{{ review_parallel2.result.detailed }}",
           "draft": "{{ selfcheck2.result.text }}"
         }
       }
@@ -905,7 +933,7 @@
     {
       "from": "draft_short",
       "branch": "ok",
-      "to": "review_initial"
+      "to": "review_parallel"
     },
     {
       "from": "draft_short",
@@ -913,15 +941,11 @@
       "to": "pack_fail"
     },
     {
-      "from": "review_initial",
+      "from": "review_parallel",
       "to": "gate_initial"
     },
     {
       "from": "gate_initial",
-      "to": "review_detailed"
-    },
-    {
-      "from": "review_detailed",
       "to": "gate_detailed"
     },
     {
@@ -981,18 +1005,14 @@
     },
     {
       "from": "gate_draft2",
-      "to": "review_initial2"
+      "to": "review_parallel2"
     },
     {
-      "from": "review_initial2",
+      "from": "review_parallel2",
       "to": "gate_initial2"
     },
     {
       "from": "gate_initial2",
-      "to": "review_detailed2"
-    },
-    {
-      "from": "review_detailed2",
       "to": "gate_detailed2"
     },
     {
