@@ -15,10 +15,10 @@
 
 | 检查 | 结果 | 证据 |
 |---|---|---|
-| `kb-next/scripts/check.sh` | 813 passed + 62 passed，EXIT=0 | `check.log` |
-| `tools/ui/audit.py --pages docs` | 17 档均为 `ok`，末行 `== FAIL: 0 ==` | `ui-audit-docs.log` |
-| `tools/ui/docs_check.py` | 320/390/1024/1440 断言全部 ok，末行 `== DOCS: OK ==` | `ui-docs-check.log` |
-| 开发实例 18765 写链路 | mkdir → upload → list → rename → delete（含下架）→ unlisted → restore → 清理空目录，全部成功 | `dev-smoke.log` |
+| `kb-next/scripts/check.sh` | 813 passed + 62 passed，EXIT=0 | `check.txt` |
+| `tools/ui/audit.py --pages docs` | 17 档均为 `ok`，末行 `== FAIL: 0 ==` | `ui-audit-docs.txt` |
+| `tools/ui/docs_check.py` | 320/390/1024/1440 断言全部 ok，末行 `== DOCS: OK ==` | `ui-docs-check.txt` |
+| 开发实例 18765 写链路 | mkdir → upload → list → rename → delete（含下架）→ unlisted → restore → 清理空目录，全部成功 | `dev-smoke.txt` |
 
 ## 仍待完成（任务树 `tree-fdc54f641366f7d7`）
 
