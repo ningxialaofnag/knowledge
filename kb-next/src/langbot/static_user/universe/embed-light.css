@@ -39,12 +39,12 @@ body[data-view="focus"] .stage { background: var(--g-paper); }
       linear-gradient(180deg, var(--g-paper-2) 0%, var(--g-paper) 58%, #F2EEE6 100%);
   }
   html.embed body[data-view="focus"] .space {
-    clip-path: inset(246px 392px 62px 18px round 18px);
+    clip-path: inset(344px 392px 62px 18px round 18px);
   }
   html.embed body[data-view="focus"] .ambient { display: none; }
   html.embed body[data-view="focus"] .view-focus::before {
     content: "";
-    position: absolute; left: 18px; top: 246px; width: 1030px; height: 592px;
+    position: absolute; left: 18px; top: 344px; width: 1030px; height: 494px;
     z-index: 4; pointer-events: none; border-radius: 18px;
     border: 1px solid rgba(255, 255, 255, .14);
     box-shadow:
@@ -106,6 +106,7 @@ html.embed .rel-hint { color: var(--g-ink-3); }
 html.embed .rel-hint i { background: var(--g-gold); box-shadow: 0 0 8px rgba(181, 149, 95, .30); }
 
 html.embed .rel-foot { color: var(--g-ink-3); }
+html.embed .rel-foot { font-size: calc(9px / var(--ui-scale, 1)); }
 html.embed .rel-foot a { color: var(--g-gold-2); }
 html.embed .rel-foot a:hover { color: var(--g-ink); }
 html.embed .rel-foot button {
@@ -114,9 +115,10 @@ html.embed .rel-foot button {
   color: var(--g-ink-2);
   box-shadow: 0 6px 18px rgba(31, 37, 45, .06);
 }
+html.embed .rel-foot button { height: 26px; font-size: calc(10px / var(--ui-scale, 1)); }
 html.embed .rel-foot button:hover { color: var(--g-ink); border-color: rgba(181, 149, 95, .36); }
 html.embed .rel-foot em { color: var(--g-ink-4); }
-html.embed .rel-live { color: var(--g-ink-3); }
+html.embed .rel-live { color: var(--g-ink-3); font-size: calc(9px / var(--ui-scale, 1)); }
 html.embed .rel-live.is-new { color: var(--g-gold-2); }
 
 /* ── 右侧关系面板 ───────────────────────────────────────────────── */
@@ -209,13 +211,15 @@ html.embed .rel-tag {
 html.embed .rel-dir {
   margin-top: 9px;
   color: var(--g-ink-3);
-  font-size: 8px;
+  font-size: calc(10px / var(--ui-scale, 1));
   letter-spacing: .08em;
 }
 html.embed .rel-dir em {
   margin-left: 5px;
   color: var(--g-gold-2);
-  font: 6.2px/1 var(--mono);
+  font-size: calc(8.5px / var(--ui-scale, 1));
+  line-height: 1;
+  font-family: var(--mono);
   font-style: normal;
 }
 html.embed .rel-doc { border-bottom-color: var(--g-line-2); }
