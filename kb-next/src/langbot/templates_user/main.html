@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="/static/ui-v2/content-light.css">
 <link rel="stylesheet" href="/static/ui-v2/dash.css">
 <link rel="stylesheet" href="/static/ui-v2/search.css">
-<link rel="stylesheet" href="/static/ui-v2/docs.css">
+<link rel="stylesheet" href="/static/ui-v2/docs.css?v=20261221">
 <link rel="stylesheet" href="/static/ui-v2/settings.css">
 <link rel="stylesheet" href="/static/ui-v2/a11y.css">
 <link rel="stylesheet" href="/static/ui-v2/premium.css">
@@ -944,7 +944,9 @@
   }
 
   async function api(path, options){
-    const r = await fetch(path, Object.assign({headers:{'Accept':'application/json'}}, options || {}));
+    const opt = Object.assign({}, options || {});
+    opt.headers = Object.assign({'Accept':'application/json','X-KB-Shell':'1'}, opt.headers || {});
+    const r = await fetch(path, opt);
     let data = null;
     try { data = await r.json(); } catch(e) { data = null; }
     if (!r.ok) {
@@ -2102,6 +2104,7 @@ function upSend(b,retried){
     let l0=0,t0=performance.now();
     // 子路径部署（反代 /kb/）下必须带基址，写死 /api 会打到域名根 404
     xhr.open('POST','/api/fs/upload');
+    xhr.setRequestHeader('X-KB-Shell','1');
     xhr.upload.onprogress=e=>{
       if(!e.lengthComputable)return;
       const now=performance.now();
