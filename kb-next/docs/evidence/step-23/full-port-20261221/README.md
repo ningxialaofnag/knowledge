@@ -56,7 +56,8 @@
 - 没有真实外部平台账号凭据，因此未做真实平台入站/回复与授权完成后的
   外部验收；已验证到“适配器可导入、配置可保存/启停、原生授权二维码
   可生成/可取消、回调入口可达”。
-- Slack 的 `quick_setup`（用 Slack 配置令牌换 OAuth）仍走原生配置字段
-  手动接入；不阻断 Slack 的 webhook/socket 模式使用。
+- Slack 的 `quick_setup`（用 Slack 配置令牌换 OAuth）已在后续 S-442
+  补齐，见 `docs/evidence/step-23/slack-quick-setup-20261221/`；原记录
+  保留说明上一轮边界。
 - 原 LangBot 自带知识库/RAG 保持清退，未恢复；知识中枢知识图谱继续
   通过 `kb_core` 对接。
