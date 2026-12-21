@@ -326,18 +326,17 @@
           <div class="page-head">
             <div class="ph-copy">
               <div class="pk"><span class="pk-num">03</span> SOURCE LIBRARY</div>
-              <h1>文档，<em>目录与文章</em></h1>
-              <p class="lead">目录管理和文章管理分开：目录只管文件夹；文章管添加、重命名和删除，不改正文；重名就改名处理。</p>
+              <h1>文章，<em>目录与上传</em></h1>
+              <p class="lead">三件事三个入口：文章管理只管查找、改名、移动、删除；目录管理只管文件夹；上传文章只管选文件并指定目标目录。文章正文不改，重名就改名处理。</p>
               <div class="ph-actions">
                 <button type="button" class="btn" onclick="go('wiki')">看知识页 <span aria-hidden="true">→</span></button>
               </div>
             </div>
           </div>
-          <div class="info-note" style="margin-bottom:12px">上传或从 NAS 目录同步进来的文件写入文档库；解析、向量入库与知识页编译由后台维护任务继续处理，列表状态会随之更新。</div>
           <div class="docs-tabs" role="tablist" aria-label="文档管理分区">
             <button type="button" class="docs-tab active" id="docsTabFiles" role="tab" aria-selected="true" aria-controls="docsPaneFiles" data-docs-tab="files" onclick="docsTab('files')">
               <span class="docs-tab-ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"></use></svg></span>
-              <span class="docs-tab-tx"><b>文章管理</b><small>添加 · 重命名 · 删除，不改正文</small></span>
+              <span class="docs-tab-tx"><b>文章管理</b><small>查找 · 改名 · 移动 · 删除</small></span>
               <span class="docs-tab-n" id="docsTabFilesN">—</span>
             </button>
             <button type="button" class="docs-tab" id="docsTabDirs" role="tab" aria-selected="false" aria-controls="docsPaneDirs" data-docs-tab="dirs" onclick="docsTab('dirs')">
@@ -345,27 +344,17 @@
               <span class="docs-tab-tx"><b>目录管理</b><small>新建 · 重命名 · 移动 · 删除空目录</small></span>
               <span class="docs-tab-n" id="docsTabDirsN">—</span>
             </button>
+            <button type="button" class="docs-tab" id="docsTabUpload" role="tab" aria-selected="false" aria-controls="docsPaneUpload" data-docs-tab="upload" onclick="docsTab('upload')">
+              <span class="docs-tab-ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"></use></svg></span>
+              <span class="docs-tab-tx"><b>上传文章</b><small>选文件 · 指定目录 · 上传</small></span>
+              <span class="docs-tab-n" id="docsTabUploadN">文档库</span>
+            </button>
           </div>
 
           <div class="docs-pane active" id="docsPaneFiles" data-docs-pane="files" role="tabpanel" aria-labelledby="docsTabFiles">
             <div class="fs-wrap docs-files-wrap" id="filesWrap">
               <div class="card fs-main">
-                <div class="fs-dest" id="fsDest">
-                  <div class="fs-dest-l">
-                    <span class="fs-dest-label">上传到</span>
-                    <span class="fs-dest-path" id="upTargetPath">文档库</span>
-                    <span class="fs-dest-tag" id="upTargetTag">文档库</span>
-                  </div>
-                  <div class="fs-dest-acts">
-                    <button class="btn sm" type="button" onclick="upPickTarget()">更改上传文件夹…</button>
-                    <button class="btn sm" type="button" id="upTargetReset" onclick="upTargetReset()" style="display:none">回到文档库</button>
-                  </div>
-                </div>
                 <div class="fs-ops">
-                  <div class="fs-ops-grp">
-                    <button class="btn sm primary" onclick="fsPickFiles()" title="选文章加进上传目标（可多选，也可直接把文件拖进列表）"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"></use></svg>添加文章</button>
-                    <button class="btn sm" onclick="fsPickFolder()" title="选一个文件夹，里面所有文件连同子目录结构一起传上来；浏览器会再弹一次「上传全部文件」让你确认"><span><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"></use></svg>上传<span class="fs-opt">整个</span>文件夹</span></button>
-                  </div>
                   <div class="fs-ops-grp">
                     <button class="btn sm accent" onclick="fsShowDupes()" title="按内容和版本找重复，并给出保留/删除建议"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg>查重<span class="ops-sub">文章</span></button>
                     <button class="btn sm fs-batch-only" onclick="fileMoveSelected()" title="把勾选的文章移到别处"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-move"></use></svg>移动</button>
@@ -412,12 +401,9 @@
                     <tbody id="fsBody"><tr><td colspan="7"><div class="loading"><span class="spinner"></span>读取文章…</div></td></tr></tbody>
                   </table>
                 </div>
-                <div class="fs-foot"><span id="fsCount">-</span><span class="fs-where" id="fsWhere" title="上传的目标文件夹">上传到 文档库</span></div>
-                <div class="fs-drop" id="fsDrop">松开即上传到 <b id="fsDropPath">文档库</b></div>
+                <div class="fs-foot"><span id="fsCount">-</span><span class="fs-where">文章在这里改名、移动、删除或下架恢复；正文不改。</span></div>
               </div>
             </div>
-            <input type="file" id="fsFileInput" multiple hidden onchange="fsUploadFiles(this)">
-            <input type="file" id="fsDirInput" webkitdirectory directory multiple hidden onchange="fsUploadFolder(this)">
           </div>
 
           <div class="docs-pane" id="docsPaneDirs" data-docs-pane="dirs" role="tabpanel" aria-labelledby="docsTabDirs" hidden>
@@ -440,7 +426,6 @@
                 <div class="fs-ops">
                   <div class="fs-ops-grp">
                     <button class="btn sm primary" onclick="fsMkdir()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder-plus"></use></svg>新建文件夹</button>
-                    <button class="btn sm" onclick="dirUploadHere()" title="把上传目标设为本目录，并切到文章管理">上传到本目录</button>
                   </div>
                   <div class="fs-ops-grp">
                     <button class="btn sm fs-batch-only" onclick="fsMoveSelected()" title="把勾选的目录移到别处"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-move"></use></svg>移动</button>
@@ -450,7 +435,7 @@
                   <button class="btn sm" onclick="docsShowFiles('')">全部文章</button>
                 </div>
                 <div class="fs-tools">
-                  <span class="docs-dir-hint">点目录进入；只有空文件夹才能删除；文章在「文章管理」里处理。</span>
+                  <span class="docs-dir-hint">点目录进入；只有空文件夹才能删除；文章改名在「文章管理」，上传在「上传文章」。</span>
                   <span class="sp"></span>
                   <span class="fs-selbar" id="dirSelBar" style="display:none">已选 <b id="dirSelN">0</b> 个目录
                     <button class="btn sm" onclick="fsMoveSelected()">移动</button>
@@ -466,40 +451,70 @@
                     <tbody id="dirBody"><tr><td colspan="5"><div class="loading"><span class="spinner"></span>读取目录…</div></td></tr></tbody>
                   </table>
                 </div>
-                <div class="fs-foot"><span id="dirCount">-</span><span>目录只管文件夹；文章的新增、改名、删除在「文章管理」。</span></div>
+                <div class="fs-foot"><span id="dirCount">-</span><span>目录只管文件夹；文章改名/删除在「文章管理」，上传在「上传文章」。</span></div>
               </div>
             </div>
           </div>
-          <div class="docs-sect"><b>入库进度与来源</b><span>看后台入库状态；NAS 目录会复制进文档库，对话助手资料文件夹是只读引用。</span></div>
-          <div class="card ds-panel" id="dsPanel">
-            <div class="ds-ingest">
-              <div class="ip-row">
-                <span class="ip-label">入库进度</span>
-                <span class="ip-bar"><i id="ipBar"></i></span>
-                <span class="ip-num" id="ipText">—</span>
+          <div class="docs-pane" id="docsPaneUpload" data-docs-pane="upload" role="tabpanel" aria-labelledby="docsTabUpload" hidden>
+            <div class="up-page" id="uploadWrap">
+              <div class="card up-card">
+                <div class="fs-dest" id="fsDest">
+                  <div class="fs-dest-l">
+                    <span class="fs-dest-label">上传到</span>
+                    <span class="fs-dest-path" id="upTargetPath">文档库</span>
+                    <span class="fs-dest-tag" id="upTargetTag">文档库</span>
+                  </div>
+                  <div class="fs-dest-acts">
+                    <button class="btn sm" type="button" onclick="upPickTarget()">更改上传文件夹…</button>
+                    <button class="btn sm" type="button" id="upTargetReset" onclick="upTargetReset()" style="display:none">回到文档库</button>
+                  </div>
+                </div>
+                <div class="up-hero">
+                  <div class="up-hero-ico" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"></use></svg></div>
+                  <h3>上传文章到文档库</h3>
+                  <p>先选好目标文件夹，再选文件或整个文件夹；也可以把文件、文件夹直接拖进这个区域。</p>
+                  <div class="up-actions">
+                    <button class="btn primary" type="button" onclick="fsPickFiles()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"></use></svg>选择文件</button>
+                    <button class="btn" type="button" onclick="fsPickFolder()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"></use></svg>上传整个文件夹</button>
+                  </div>
+                  <p class="up-hint">支持多选；上传后去「文章管理」查找、改名或删除。</p>
+                </div>
+                <div class="fs-drop" id="fsDrop">松开即上传到 <b id="fsDropPath">文档库</b></div>
               </div>
-              <div class="ip-sub" id="ipSub">正在读取入库进度…</div>
-            </div>
-            <div class="ds-hd">
-              <div class="ds-title"><span class="ds-badge on">NAS</span> 目录来源 <span class="ds-count" id="dsCount">—</span></div>
-              <div class="ds-hd-acts">
-                <span class="ds-state" id="dsState"></span>
-                <button type="button" class="btn sm" onclick="dsLoad()">刷新</button>
-                <button type="button" class="btn sm primary" onclick="dsAdd()">添加 NAS 目录</button>
+              <div class="docs-sect"><b>入库进度与来源</b><span>看后台入库状态；NAS 目录会复制进文档库，对话助手资料文件夹是只读引用。</span></div>
+              <div class="card ds-panel" id="dsPanel">
+                <div class="ds-ingest">
+                  <div class="ip-row">
+                    <span class="ip-label">入库进度</span>
+                    <span class="ip-bar"><i id="ipBar"></i></span>
+                    <span class="ip-num" id="ipText">—</span>
+                  </div>
+                  <div class="ip-sub" id="ipSub">正在读取入库进度…</div>
+                </div>
+                <div class="ds-hd">
+                  <div class="ds-title"><span class="ds-badge on">NAS</span> 目录来源 <span class="ds-count" id="dsCount">—</span></div>
+                  <div class="ds-hd-acts">
+                    <span class="ds-state" id="dsState"></span>
+                    <button type="button" class="btn sm" onclick="dsLoad()">刷新</button>
+                    <button type="button" class="btn sm primary" onclick="dsAdd()">添加 NAS 目录</button>
+                  </div>
+                </div>
+                <div class="ds-body" id="dsBody"><div class="ds-empty">读取目录来源…</div></div>
+              </div>
+              <div class="card ds-panel" id="arPanel">
+                <div class="ds-hd">
+                  <div class="ds-title"><span class="ds-badge">AI</span> 对话助手资料文件夹 <span class="ds-count" id="arCount">—</span></div>
+                  <div class="ds-hd-acts">
+                    <span class="ds-state" id="arState"></span>
+                    <button type="button" class="btn sm" onclick="arLoad()">刷新</button>
+                    <button type="button" class="btn sm primary" onclick="arAdd()">添加文件夹</button>
+                  </div>
+                </div>
+                <div class="ds-body" id="arBody"><div class="ds-empty">读取对话助手资料文件夹…</div></div>
               </div>
             </div>
-            <div class="ds-body" id="dsBody"><div class="ds-empty">读取目录来源…</div></div>
-          </div>
-          <div class="card ds-panel" id="arPanel">
-            <div class="ds-hd">
-              <div class="ds-title"><span class="ds-badge">AI</span> 对话助手资料文件夹 <span class="ds-count" id="arCount">—</span></div>
-              <div class="ds-hd-acts">
-                <span class="ds-state" id="arState"></span>
-                <button type="button" class="btn sm" onclick="arLoad()">刷新</button>
-                <button type="button" class="btn sm primary" onclick="arAdd()">添加文件夹</button>
-              </div>
-            </div>
-            <div class="ds-body" id="arBody"><div class="ds-empty">读取对话助手资料文件夹…</div></div>
+            <input type="file" id="fsFileInput" multiple hidden onchange="fsUploadFiles(this)">
+            <input type="file" id="fsDirInput" webkitdirectory directory multiple hidden onchange="fsUploadFolder(this)">
           </div>
         </div>
       </section>
@@ -847,7 +862,7 @@
     agent: {title:'智能写作', sub:'AI 写作 · 审稿', group:'工作台'},
     dash: {title:'知识概览', sub:'资料 · 图谱 · 知识页', group:'知识'},
     search: {title:'语义检索', sub:'检索与基于证据的问答', group:'知识'},
-    docs: {title:'文档管理', sub:'上传 · 整理 · 入库状态', group:'知识'},
+    docs: {title:'文档管理', sub:'文章 · 目录 · 上传', group:'知识'},
     wiki: {title:'知识页', sub:'主题 · 来源 · 要点', group:'知识'},
     nebula: {title:'知识图谱', sub:'深色知识星图', group:'知识'},
     eval: {title:'评估优化', sub:'质量 · 覆盖 · 风险', group:'管理'},
@@ -1651,7 +1666,7 @@ function fileRender(){
   const body=$('#fsBody');
   if(body){
     if(!rows.length){
-      body.innerHTML=`<tr><td colspan="7"><div class="fs-empty">${AF.q||AF.status?'没有匹配的文章':(AF.dir?'这个目录范围里还没有文章':'文档库还没有文章：点上方「添加文章」上传')}</div></td></tr>`;
+      body.innerHTML=`<tr><td colspan="7"><div class="fs-empty">${AF.q||AF.status?'没有匹配的文章':(AF.dir?'这个目录范围里还没有文章':'文档库还没有文章：去「上传文章」选择文件')}</div></td></tr>`;
     }else{
       body.innerHTML=rows.join('');
       if(AF.hasMore)body.insertAdjacentHTML('beforeend',`<tr><td colspan="7" style="text-align:center;padding:12px">
@@ -1846,6 +1861,8 @@ function upTargetLabel(){return upTarget()||'文档库';}
 function upTargetIsCustom(){return !!upTarget();}
 function upRenderTarget(){
   setText('upTargetPath',upTargetLabel());
+  setText('docsTabUploadN',upTargetLabel());
+  const tab=$('#docsTabUpload');if(tab)tab.title='上传到 '+upTargetLabel();
   const tag=$('#upTargetTag');
   if(tag){
     tag.textContent='已指定';
@@ -1883,11 +1900,11 @@ function upSetTarget(path){
 function dirUploadHere(){
   UP_TARGET=FS.path||'';
   upRenderTarget();
-  docsTab('files');
+  docsTab('upload');
   toast('上传目标已设为 '+(UP_TARGET||'文档库'),'ok');
 }
 function docsTab(name){
-  if(name!=='files'&&name!=='dirs')name='files';
+  if(name!=='files'&&name!=='dirs'&&name!=='upload')name='files';
   DOCS_TAB=name;
   $$('.docs-tab').forEach(b=>{
     const on=b.dataset.docsTab===name;
@@ -1898,6 +1915,7 @@ function docsTab(name){
     const on=p.dataset.docsPane===name;
     p.classList.toggle('active',on);p.hidden=!on;
   });
+  if(name==='upload')upRenderTarget();
   if(window.innerWidth<=900)fsTreeClose();
 }
 function docsShowFiles(path){
@@ -2165,7 +2183,7 @@ function upWatchQueue(){
 }
 let FSDND=0;
 function fsBindDrop(){
-  const wrap=$('#filesWrap');
+  const wrap=$('#uploadWrap');
   if(!wrap||wrap.dataset.bound)return;
   wrap.dataset.bound='1';
   const show=()=>{wrap.classList.add('dragging');const t=$('#fsDropPath');if(t)t.textContent=upTargetLabel();};

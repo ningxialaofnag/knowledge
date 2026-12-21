@@ -549,3 +549,32 @@ body:not(.graph-page) #v-docs .fs-tools { background: transparent; }
 @media (min-width:901px){
   html.embed #v-docs .docs-files-wrap{height:calc(100dvh - 244px);min-height:430px}
 }
+
+/* 2026-12-21 用户要求：文章管理、目录管理、上传文章三大功能严格分开。 */
+.docs-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.docs-tab-tx small{white-space:normal}
+#docsTabUploadN{max-width:110px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:middle}
+@media (max-width:900px){
+  .docs-tabs{grid-template-columns:1fr}
+}
+
+/* 上传文章独立入口：目标选择 + 大拖拽区，不再和文章列表混在一起。 */
+.up-page{padding-bottom:4px}
+.up-card{position:relative;overflow:hidden}
+.up-hero{position:relative;padding:32px 24px 36px;text-align:center;background:radial-gradient(circle at 50% 0%, rgba(228,191,116,.16), transparent 62%), linear-gradient(180deg,#FFFDF9,#FFFFFF)}
+.up-hero::before{content:'';position:absolute;inset:12px;border:1.5px dashed rgba(228,191,116,.45);border-radius:12px;pointer-events:none}
+.up-hero-ico{position:relative;width:56px;height:56px;margin:0 auto 12px;border-radius:18px;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#FFF3D7,#F7DFAD);color:#8A6420;box-shadow:0 8px 18px rgba(228,191,116,.18)}
+.up-hero-ico .ui-ic{width:26px;height:26px}
+.up-hero h3{position:relative;margin:0 0 8px;font-size:17px;font-weight:600;color:var(--txt)}
+.up-hero p{position:relative;max-width:540px;margin:0 auto;font-size:12.5px;line-height:1.9;color:var(--dim)}
+.up-actions{position:relative;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:18px 0 12px}
+.up-actions .btn{min-height:38px;padding:0 16px;font-size:12px}
+.up-hero .up-hint{font-size:10.5px;color:var(--dim2)}
+#uploadWrap.dragging .fs-drop{display:flex}
+#uploadWrap.dragging .up-card{border-color:rgba(228,191,116,.75)}
+@media (max-width:520px){
+  .up-hero{padding:24px 14px 28px}
+  .up-hero::before{inset:8px}
+  .up-actions{flex-direction:column}
+  .up-actions .btn{width:100%;justify-content:center}
+}
