@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="focus.css?v=20261216h">
 <link rel="stylesheet" href="legibility.css?v=20261216h">
-<link rel="stylesheet" href="embed-light.css?v=20261222a">
+<link rel="stylesheet" href="embed-light.css?v=20261222b">
 </head>
 <body class="view-overview is-booting" data-view="overview">
 <script>
@@ -91,7 +91,19 @@
       </div>
       <div class="hero-hint"><i></i>这是知识分布总览 · 点星团看内容 · 真实节点关系在「图谱」</div>
     </section>
-    <div id="cluster-tags" class="cluster-tags" aria-label="五个星团"></div>
+    <div class="cluster-frame">
+      <div id="cluster-tags" class="cluster-tags" aria-label="五个星团"></div>
+    </div>
+    <div class="rel-foot star-foot">
+      <button type="button" data-rel-zoom="fit">全图</button>
+      <button type="button" data-rel-cruise aria-pressed="false" title="自动巡航">巡航</button>
+    </div>
+    <div class="rel-tools star-tools" aria-label="总览图缩放">
+      <button type="button" data-rel-zoom="out" aria-label="缩小" title="缩小"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <span class="rel-zoom-val" data-rel-zoom-val>100%</span>
+      <button type="button" data-rel-zoom="in" aria-label="放大" title="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button type="button" data-rel-zoom="fit" aria-label="适应图卡" title="适应图卡"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
   </section>
 
   <!-- L1 · 真实关系图谱：节点是实体/概念/文档/对话/决策/想法，线是它们之间带类型的真实关系。 -->
@@ -138,7 +150,19 @@
       <p class="doc-summary" id="doc-summary">5,818 篇 · 自动聚合中</p>
     </section>
 
-    <div class="doc-field" id="doc-field" aria-label="沿局部轨道排布的文档星体"></div>
+    <div class="doc-field-frame">
+      <div class="doc-field" id="doc-field" aria-label="沿局部轨道排布的文档星体"></div>
+    </div>
+    <div class="rel-foot star-foot">
+      <button type="button" data-rel-zoom="fit">全图</button>
+      <button type="button" data-rel-cruise aria-pressed="false" title="自动巡航">巡航</button>
+    </div>
+    <div class="rel-tools star-tools" aria-label="文档星团缩放">
+      <button type="button" data-rel-zoom="out" aria-label="缩小" title="缩小"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <span class="rel-zoom-val" data-rel-zoom-val>100%</span>
+      <button type="button" data-rel-zoom="in" aria-label="放大" title="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button type="button" data-rel-zoom="fit" aria-label="适应图卡" title="适应图卡"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
     <div class="library-caption">文档库<em id="library-caption-meta">DOCUMENTS · 5,818 篇 · 星团内部</em></div>
   </section>
 
@@ -255,6 +279,6 @@
 
 <script src="clusters.js"></script>
 <script src="motion-kit.js"></script>
-<script src="universe.js?v=20261222a"></script>
+<script src="universe.js?v=20261222b"></script>
 </body>
 </html>

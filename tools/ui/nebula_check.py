@@ -46,7 +46,17 @@ TOTAL = 0
 
 
 def _click_visible(fr: Any, selector: str) -> None:
-    fr.evaluate("""(sel) => { const b = [...document.querySelectorAll(sel)].find(x => x.offsetParent); if (b) b.click(); }""", selector)
+    fr.evaluate("""(sel) => {
+      const b = [...document.querySelectorAll(sel)].find(x => {
+        if (!x.getClientRects().length) return false;
+        const cs = getComputedStyle(x);
+        if (cs.visibility === 'hidden' || cs.display === 'none') return false;
+        const pane = x.closest('.view-pane');
+        if (pane && getComputedStyle(pane).visibility === 'hidden') return false;
+        return true;
+      });
+      if (b) b.click();
+    }""", selector)
 
 
 def check(name: str, ok: bool, detail: Any = '') -> None:
@@ -266,13 +276,13 @@ def check_graph_interactions(page: Any, fr: Any, shot_path: str | None = None) -
     _click_visible(fr, '[data-rel-zoom="fit"]')
     page.wait_for_timeout(250)
     z0 = fr.evaluate("() => window.__KHUniverse.rel().zoom")
-    fr.click('.rel-tools [data-rel-zoom="in"]')
+    fr.click('.view-focus .rel-tools [data-rel-zoom="in"]')
     page.wait_for_timeout(250)
     st = fr.evaluate("() => window.__KHUniverse.rel()")
     check('1440 放大按钮改变镜头', st.get('zoom', 0) > z0 + .04, st.get('zoom'))
-    val = fr.evaluate("() => { const e = [...document.querySelectorAll('[data-rel-zoom-val]')].find(x => x.offsetParent); return e ? e.textContent : ''; }")
+    val = fr.evaluate("() => { const e = [...document.querySelectorAll('.view-focus .rel-tools [data-rel-zoom-val]')][0]; return e ? e.textContent : ''; }")
     check('1440 缩放百分比跟随镜头', val == str(round(st.get('zoom', 0) * 100)) + '%', val)
-    fr.click('.rel-tools [data-rel-zoom="fit"]')
+    fr.click('.view-focus .rel-tools [data-rel-zoom="fit"]')
     page.wait_for_timeout(250)
     st = fr.evaluate("() => window.__KHUniverse.rel()")
     check('1440 适应图卡还原', abs(st.get('zoom', 0) - 1) < .02, st.get('zoom'))
@@ -287,7 +297,7 @@ def check_graph_interactions(page: Any, fr: Any, shot_path: str | None = None) -
     page.wait_for_timeout(3600)
     zc1 = fr.evaluate("() => window.__KHUniverse.rel().zoom")
     check('1440 巡航会移动并缩放镜头', abs(zc1 - zc0) > .05, f'zoom {zc0} -> {zc1}')
-    fr.click('.rel-tools [data-rel-zoom="in"]')
+    fr.click('.view-focus .rel-tools [data-rel-zoom="in"]')
     page.wait_for_timeout(300)
     st = fr.evaluate("() => window.__KHUniverse.rel()")
     check('1440 手动缩放会接管巡航', not st.get('cruise'), st.get('cruise'))
