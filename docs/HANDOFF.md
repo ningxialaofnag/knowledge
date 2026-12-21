@@ -2,7 +2,19 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-21 13:59**（**1.1 代码完成，待生产切换确认**；生产仍为 1.0.0；1.1 含技能中文与原生多渠道）　｜　写单原因：1.1 代码与验证完成、等待生产上线范围确认
+更新时间：**2026-12-21 16:45**（**1.1.0 已上线生产，待用户验收**；四组件均 1.1.0；技能中文与原生多渠道）　｜　写单原因：1.1.0 生产上线、巡检与证据完成
+
+## 2026-12-21 16:45 1.1.0 生产上线（待用户验收）
+
+- **用户确认**：15:49 左右用户选择“同意，四组件都切到 1.1.0（推荐）”，批准范围：备份 → 生产 venv 装依赖 → 重启四组件 → 接口/UI 巡检 → 打 `v1.1.0`；失败回退 1.0.0；不配置真实外部凭据、不加公网回调、不动文档管理。
+- **备份**：`backups/kb-next-1.1-pre-20261221-1549/`，含 `langbot.db`（SQLite backup，45,658,112 字节，`integrity_check=ok`）、`config.yaml`、`state-before.txt`。
+- **生产依赖**：`/vol2/@appdata/trim.knowledgehub/kb-next/.venv` 安装 `lark-oapi 1.9.0`、`dingtalk-stream 0.24.3`、`pycryptodome 4.8.0`；`websockets` 按 `lark-oapi` 约束由 17.4 降到 **15.0.1**；五个原生适配器导入 `OK`。
+- **重启**：`kb-next` 15:50:56 启动、15:51:10 healthy + App Center running；`kb-next-gw`/`kb-api` 15:51:42 active；`kb-app-legacy` 15:52:00 active（根脚本 pycheck 201 文件通过）。四组件 `/api/about` 均报 **1.1.0**；核心/旧站/LAN 网关 commit 均为 `c17d9b7`。
+- **接口验收**：`/api/skills` 13 项、`grilling` 显示“写作需求访谈”；workflow 的 `role_labels`/`prep_role_labels`/`tool_labels`/状态/交付物标签中文；extensions 目录与技能名中文；chat-agent `tool_labels` 27；`/api/product/settings/channels` 返回 6 平台、依赖错误为空、原微信渠道 `running/polling=true`。定向浏览器检查角色卡、工具、渠道表单、对话助手工具、扩展与写作技能均中文，`console_errors=[]`。
+- **UI 巡检**：`audit.py --quick` 6 档末行 `== FAIL: 0 ==`；`audit.py` 全量 **17 档 × 8 页**末行 `== FAIL: 0 ==`；`matrix.py` 五宽度 × 八页 + 12 个设置页签末行 `== 有问题的页面/视口: 0 ==`。同时修复巡检脚本过期引用（S-434/S-435：`shots` 悬空、旧菜单/旧 iframe、旧设置分节、按外宽误判、nebula 等待过短）。
+- **验证**：`kb-next/scripts/check.sh` 789 + 62 passed EXIT=0；`deploy/check_release_integrity.sh . source` OK；`deploy/tests/test_release_integrity.sh` 18 passed；`python -m py_compile` 通过。证据 `kb-next/docs/evidence/step-23/production-1.1/`（含 `ui-audit-full.txt`/`.json`、`ui-matrix.txt`/`.json`、API JSON）。
+- **真实边界**：企业微信自建应用 `wecom-omni` 只支持 Webhook，本机未挂载 `/bots/<uuid>` 公网入口，只能保存配置并如实提示；企业微信智能机器人 `wecombot-omni` 走长连接；QQ/钉钉/飞书/企业微信真实凭据未提供，只验证到“适配器可导入、配置可保存/启停”，**不宣称可用**（S-432/S-433）。
+- **提交/交接**：本收口提交后打 `v1.1.0` + `handoff-lead-<时间>`；不推镜像。下一项仍是**文档管理**，等用户验收 1.1 后按通知开始。
 
 ## 2026-12-21 13:59 1.1 代码完成，待生产切换确认
 
