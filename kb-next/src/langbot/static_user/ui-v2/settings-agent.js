@@ -259,13 +259,22 @@
   }
 
   /* ------------------------------------------------------------------ 对话助手 */
-  function renderChatTools(available, selected) {
+  function toolLabel(labels, name) {
+    if (!labels) return '';
+    return labels[name] || '';
+  }
+
+  function visibleToolLabel(labels, name) {
+    return toolLabel(labels, name) || '其他工具';
+  }
+
+  function renderChatTools(available, selected, labels) {
     const box = $('#agentChatTools');
     if (!box) return;
     const chosen = new Set(selected || []);
     const names = Array.from(new Set([...(available || []), ...(selected || [])])).sort();
     box.innerHTML = names.length ? names.map(name => `
-      <label><input type="checkbox" class="agent-chat-tool" value="${esc(name)}"${chosen.has(name) ? ' checked' : ''}> ${esc(name)}</label>
+      <label><input type="checkbox" class="agent-chat-tool" value="${esc(name)}"${chosen.has(name) ? ' checked' : ''}> ${esc(visibleToolLabel(labels, name))}</label>
     `).join('') : '<div class="empty">没有可选工具</div>';
   }
 
@@ -283,7 +292,7 @@
       if (select) {
         select.innerHTML = '<option value="">跟随工作区默认</option>' + S.models.map(m => option(m.uuid, m.name, m.uuid === chat.model_uuid)).join('');
       }
-      renderChatTools(chat.available_tools || [], chat.tools || []);
+      renderChatTools(chat.available_tools || [], chat.tools || [], chat.tool_labels || {});
       $('#agentChatIterations').value = chat.max_tool_iterations == null ? 100 : chat.max_tool_iterations;
       $('#agentChatTimeout').value = chat.timeout_seconds == null ? 300 : chat.timeout_seconds;
       const ctx = chat.context || {};
@@ -502,37 +511,41 @@
     return labels[role] || role;
   }
 
-  function roleCard(role, allowed, models, group) {
+  function roleCard(role, allowed, models, group, toolLabels, groupLabels) {
     const selected = new Set(role.tools || []);
+    const labels = toolLabels || {};
+    const groupLabel = (groupLabels && groupLabels[group]) || '';
     const toolRows = (allowed || []).map(name => `
-      <label><input type="checkbox" class="agent-role-tool" data-role="${esc(role.role)}" value="${esc(name)}"${selected.has(name) ? ' checked' : ''}> ${esc(name)}</label>`).join('');
+      <label><input type="checkbox" class="agent-role-tool" data-role="${esc(role.role)}" value="${esc(name)}"${selected.has(name) ? ' checked' : ''}> ${esc(visibleToolLabel(labels, name))}</label>`).join('');
     const modelOptions = (models || []).map(m => option(m.uuid, m.name, m.uuid === role.model_uuid)).join('');
     return `<div class="agent-box agent-role" data-role="${esc(role.role)}" data-group="${esc(group)}">
-      <div class="agent-line"><div class="grow"><b>${esc(role.label || role.role)}</b> <span class="agent-code">${esc(role.role)}</span></div><span class="agent-op">下次 run</span></div>
+      <div class="agent-line"><div class="grow"><b>${esc(role.label || groupLabel || '角色')}</b>${groupLabel ? ` <span class="agent-code">${esc(groupLabel)}</span>` : ''}</div><span class="agent-op">下次 run</span></div>
       <div class="agent-note">提示词</div>
       <textarea class="agent-textarea agent-role-prompt" data-role="${esc(role.role)}" style="min-height:100px">${esc(role.instructions || '')}</textarea>
       ${group === 'prep' ? '<div class="agent-note">提示词末尾的输出协议由程序读取；改词时请保留，否则无法交接。</div>' : ''}
       <div class="set-row"><div class="set-label"><b>模型</b><small>只改这个角色</small></div><div class="set-control"><select class="agent-role-model" data-role="${esc(role.role)}"><option value="">跟随工作区默认</option>${modelOptions}</select></div></div>
-      <div class="agent-sub">工具权限</div>
+      <div class="agent-sub">技能与工具权限</div>
       <div class="agent-tools">${toolRows || '<div class="empty">没有可用工具</div>'}</div>
       <div class="set-row"><div class="set-label"><b>超时（秒）</b><small>60~7200</small></div><div class="set-control"><input type="number" class="agent-role-timeout" data-role="${esc(role.role)}" min="60" max="7200" step="1" value="${Number(role.timeout_seconds) || 1800}"></div></div>
       <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentRole('${esc(role.role)}','${esc(group)}')">保存 ${esc(role.label || role.role)}</button></div>
     </div>`;
   }
 
-  function renderRolesInto(selector, roles, allowed, models, group, emptyText) {
+  function renderRolesInto(selector, roles, allowed, models, group, emptyText, toolLabels, groupLabels) {
     const box = $(selector);
     if (!box) return;
-    box.innerHTML = (roles || []).map(role => roleCard(role, allowed, models, group)).join('')
+    box.innerHTML = (roles || []).map(role => roleCard(role, allowed, models, group, toolLabels, groupLabels)).join('')
       || `<div class="empty">${esc(emptyText)}</div>`;
   }
 
   function renderFlowRoles(data) {
-    renderRolesInto('#agentFlowRoles', data.roles || [], data.allowed_tools || [], data.models || [], 'workflow', '没有读取到写作角色');
+    const toolLabels = data.tool_labels || {};
+    const groupLabels = data.role_group_labels || {};
+    renderRolesInto('#agentFlowRoles', data.roles || [], data.allowed_tools || [], data.models || [], 'workflow', '没有读取到写作角色', toolLabels, groupLabels);
     const box = $('#agentPrepRoles');
     if (!box) return;
     const allowed = data.prep_allowed_tools || {};
-    box.innerHTML = (data.prep_roles || []).map(role => roleCard(role, allowed[role.role] || [], data.models || [], 'prep')).join('')
+    box.innerHTML = (data.prep_roles || []).map(role => roleCard(role, allowed[role.role] || [], data.models || [], 'prep', toolLabels, groupLabels)).join('')
       || `<div class="empty">${esc(data.prep_roles_error || '没有读取到写前角色')}</div>`;
   }
 
@@ -660,12 +673,13 @@
   /* ------------------------------------------------------------------ 扩展中心 */
   const CAP_LABELS = {
     'langbot.info': '基础信息', 'bot.read': '读取机器人', 'agent.context': '对话上下文',
-    'bot.message.send': '发送消息', 'bot.platform_api': '平台 API', 'models.read': '读取模型',
+    'bot.message.send': '发送消息', 'bot.platform_api': '平台接口', 'models.read': '读取模型',
     'models.invoke': '调用模型', 'storage.plugin': '插件存储', 'storage.workspace': '工作区存储',
     'config.read': '读取配置', 'plugin_tools': '插件工具', 'sandbox': '沙箱',
     'plugin.read': '读取插件信息'
   };
-  const SOURCE_LABELS = { builtin: '内置', release: 'Release', repo: '仓库', local: '本地' };
+  const SOURCE_LABELS = { builtin: '内置', release: '发布包', repo: '仓库', local: '本地' };
+  const COMPONENT_LABELS = { Tool: '工具', Command: '指令', EventListener: '事件监听', Webhook: '网络回调', Runner: '运行器', Page: '页面', KnowledgeEngine: '知识引擎', Parser: '解析器' };
   const jarg = v => esc(JSON.stringify(String(v)));
   const pluginPath = id => String(id).split('/').map(encodeURIComponent).join('/');
 
@@ -703,14 +717,14 @@
             <b>${esc(row.name || row.id)}</b>
             <div class="agent-meta">${esc(SOURCE_LABELS[row.source] || row.source || '')}${row.provider ? ' · ' + esc(row.provider) : ''}${row.version ? ' · v' + esc(row.version) : ''}${row.installed_version && row.installed_version !== row.version ? ' · 已装 v' + esc(row.installed_version) : ''}</div>
             <div class="agent-meta">许可 ${esc(row.license || '')} · 兼容 ${esc(core)} · 权限 ${esc(capText(row.permissions))}</div>
-            <div class="agent-meta">组件 ${esc((row.components || []).join('、') || '—')}${row.sha256 ? ' · sha256 ' + esc(row.sha256.slice(0, 12)) + '…' : ''}</div>
+            <div class="agent-meta">组件 ${esc((row.components || []).map(x => COMPONENT_LABELS[x] || x).join('、') || '—')}${row.sha256 ? ' · sha256 ' + esc(row.sha256.slice(0, 12)) + '…' : ''}</div>
             ${row.description ? `<div class="agent-meta">${esc(row.description)}</div>` : ''}
           </div>
           <div class="agent-ops">${actions.join('')}</div>
         </div>`;
     }).join('');
     if (!runtime.connected && valid.length) {
-      box.insertAdjacentHTML('afterbegin', '<div class="info-note">插件运行时未连接：内置、Skill 与静态目录仍可查看；安装/启停/挂接暂不可用。</div>');
+      box.insertAdjacentHTML('afterbegin', '<div class="info-note">插件运行时未连接：内置、技能与静态目录仍可查看；安装/启停/挂接暂不可用。</div>');
     }
   }
 
@@ -740,7 +754,7 @@
             <b>${esc(row.name || row.id)}</b>
             <div class="agent-meta">${esc(row.author || '')}${row.version ? ' · v' + esc(row.version) : ''}${row.license ? ' · ' + esc(row.license) : ''}${row.install_source ? ' · ' + esc(SOURCE_LABELS[row.install_source] || row.install_source) : ''}${row.debug ? ' · 调试' : ''}${row.tombstone ? ' · 已下架' : ''}</div>
             ${row.description ? `<div class="agent-meta">${esc(row.description)}</div>` : ''}
-            <div class="agent-meta">工具 ${esc(tools.join('、') || '—')}${row.permission_pending ? ' · 待确认权限' : ''}</div>
+            <div class="agent-meta">工具 ${esc(tools.map(x => visibleToolLabel(S.ext && S.ext.tool_labels, x)).join('、') || '—')}${row.permission_pending ? ' · 待确认权限' : ''}</div>
           </div>
           <div class="agent-ops">
             <span class="agent-op ${row.enabled ? 'ok' : 'bad'}">${row.enabled ? '启用' : '停用'}</span>
@@ -760,14 +774,14 @@
     box.innerHTML = rows.length ? rows.map(row => `
       <div class="agent-line">
         <div class="grow"><b>${esc(row.name || row.id)}</b>
-          <div class="agent-meta">${esc(row.source || '')}${row.kind ? ' · ' + esc(row.kind) : ''}${row.builtin ? ' · 内置' : ''}${row.revision ? ' · ' + esc(String(row.revision).slice(0, 12)) : ''}</div>
+          <div class="agent-meta">${[row.source_label || (row.source === 'builtin' ? '内置' : row.source === 'user' ? '用户' : ''), row.kind_label || ({writing:'写作',office:'办公',delivery:'质检',interview:'访谈'}[row.kind] || ''), row.builtin && !row.source_label ? '内置' : '', row.revision ? String(row.revision).slice(0, 12) : ''].filter(Boolean).map(esc).join(' · ')}</div>
           ${row.summary ? `<div class="agent-meta">${esc(row.summary)}</div>` : ''}
         </div>
         <div class="agent-ops">
           <span class="agent-op ${row.enabled ? 'ok' : 'bad'}">${row.enabled ? '启用' : '停用'}</span>
           ${row.can_delete ? `<button type="button" class="btn sm" onclick="agentDeleteSkill(${jarg(row.id)})">卸载</button>` : '<span class="agent-op">内置不可卸载</span>'}
         </div>
-      </div>`).join('') : '<div class="empty">还没有已装 Skill</div>';
+      </div>`).join('') : '<div class="empty">还没有已装技能</div>';
   }
 
   async function loadAgentExt() {
@@ -851,13 +865,13 @@
   function agentUploadSkill() { return agentUploadFile('/api/product/settings/extensions/skills/upload', 'agentSkillFile'); }
 
   async function agentDeleteSkill(name) {
-    if (!window.confirm('卸载 Skill ' + name + '？内置 Skill 不可卸载。')) return;
-    setState('agentExtState', '卸载 Skill 中…');
+    if (!window.confirm('卸载技能 ' + name + '？内置技能不可卸载。')) return;
+    setState('agentExtState', '卸载技能中…');
     try {
       await api('/api/product/settings/extensions/skills/' + encodeURIComponent(name), { method: 'DELETE' });
-      setState('agentExtState', 'Skill 已卸载');
+      setState('agentExtState', '技能已卸载');
       await loadAgentExt();
-    } catch (e) { setState('agentExtState', 'Skill 卸载失败：' + e.message); }
+    } catch (e) { setState('agentExtState', '技能卸载失败：' + e.message); }
   }
 
   async function agentLoadLicenses() {

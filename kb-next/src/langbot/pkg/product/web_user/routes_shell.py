@@ -8,6 +8,7 @@ import subprocess
 from quart import Response, jsonify, redirect, request, send_from_directory
 
 from .. import knowledge_settings
+from ..labels import SKILL_KIND_LABELS, SKILL_SOURCE_LABELS
 from ..version import (
     PRODUCT_EDITION,
     PRODUCT_NAME,
@@ -59,6 +60,8 @@ def _skills_payload(ap) -> list[dict]:
                     'source': row.get('source'),
                     'kind': row.get('kind'),
                     'legacy_id': row.get('legacy_id'),
+                    'source_label': SKILL_SOURCE_LABELS.get(str(row.get('source') or ''), ''),
+                    'kind_label': SKILL_KIND_LABELS.get(str(row.get('kind') or ''), ''),
                 }
                 for row in cached.values()
             ]
@@ -76,6 +79,8 @@ def _skills_payload(ap) -> list[dict]:
                 'enabled': True,
                 'source': spec['source'],
                 'kind': spec['kind'],
+                'source_label': SKILL_SOURCE_LABELS.get(str(spec['source'] or ''), ''),
+                'kind_label': SKILL_KIND_LABELS.get(str(spec['kind'] or ''), ''),
             }
         )
     return rows

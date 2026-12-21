@@ -418,7 +418,7 @@
             <button type="button" data-set="agent_chat" onclick="setSettingsTab('agent_chat')">对话助手</button>
             <button type="button" data-set="agent_channels" onclick="setSettingsTab('agent_channels')">渠道</button>
             <button type="button" data-set="agent_flow" onclick="setSettingsTab('agent_flow')">流程与角色</button>
-            <button type="button" data-set="agent_ext" onclick="setSettingsTab('agent_ext')">插件与 Skill</button>
+            <button type="button" data-set="agent_ext" onclick="setSettingsTab('agent_ext')">插件与技能</button>
             <button type="button" data-set="agent_policy" onclick="setSettingsTab('agent_policy')">权限与出站</button>
             <button type="button" data-set="about" onclick="setSettingsTab('about')">关于与版权</button>
           </div>
@@ -513,7 +513,7 @@
               <div class="set-row"><div class="set-label"><b>提示词</b><small>系统提示词，保存后下一次对话生效</small></div><div class="set-control"><span class="agent-op">下次 run</span></div></div>
               <textarea id="agentChatPrompt" class="agent-textarea" placeholder="对话助手的系统提示词"></textarea>
               <div class="set-row"><div class="set-label"><b>模型</b><small>不选则跟随工作区默认模型</small></div><div class="set-control"><select id="agentChatModel"></select></div></div>
-              <div class="agent-sub">工具</div>
+              <div class="agent-sub">技能与工具</div>
               <div id="agentChatTools" class="agent-tools"><div class="loading">读取工具…</div></div>
               <div class="set-row"><div class="set-label"><b>最大工具轮数</b><small>1~100</small></div><div class="set-control"><input id="agentChatIterations" type="number" min="1" max="100" step="1"></div></div>
               <div class="set-row"><div class="set-label"><b>空闲超时（秒）</b><small>30~7200</small></div><div class="set-control"><input id="agentChatTimeout" type="number" min="30" max="7200" step="1"></div></div>
@@ -577,7 +577,7 @@
 
           <div class="set-panel" data-set="agent_ext">
             <div class="card set-card">
-              <div class="agent-note">扩展中心：内置核心扩展、静态目录与已安装插件/Skill。支持本地 .lbpkg、GitHub/Gitee Release/仓库与 Skill .zip；安装前校验许可证、兼容性与权限；不提供市场后台，不恢复 RAG/MCP/页面机器人。</div>
+              <div class="agent-note">扩展中心：内置核心扩展、静态目录与已安装插件/技能。支持本地 .lbpkg、GitHub/Gitee Release/仓库与技能包 .zip；安装前校验许可证、兼容性与权限；不提供市场后台，不恢复 RAG/MCP/页面机器人。</div>
               <div class="agent-meta" id="agentExtRuntime" style="margin:8px 0">插件运行时状态读取中…</div>
               <div class="section-title" style="margin-top:0"><span class="bar"></span>扩展列表 <span class="agent-meta" id="agentCatalogCount"></span></div>
               <div id="agentCatalog"><div class="loading">读取扩展目录…</div></div>
@@ -593,12 +593,12 @@
               </div>
             </div>
             <div class="card set-card">
-              <div class="section-title" style="margin-top:0"><span class="bar"></span>Skill <span class="agent-meta" id="agentSkillCount"></span></div>
-              <div id="agentSkills"><div class="loading">读取 Skill…</div></div>
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>技能 <span class="agent-meta" id="agentSkillCount"></span></div>
+              <div id="agentSkills"><div class="loading">读取技能…</div></div>
               <div class="set-actions">
                 <input type="file" id="agentSkillFile" accept=".zip" hidden onchange="agentUploadSkill()">
-                <button type="button" class="btn" onclick="document.getElementById('agentSkillFile').click()">本地安装 Skill .zip</button>
-                <span class="agent-meta">上传 Skill 需在 SKILL.md 声明 license 或随包附带 LICENSE；内置 Skill 不可卸载。</span>
+                <button type="button" class="btn" onclick="document.getElementById('agentSkillFile').click()">本地安装技能包 .zip</button>
+                <span class="agent-meta">上传技能需在 SKILL.md 声明 license 或随包附带 LICENSE；内置技能不可卸载。</span>
               </div>
             </div>
             <div class="info-note">插件安装、启停、卸载与“挂接对话助手”都在本扩展中心完成；写作角色只允许内置只读工具，不从插件挂接。</div>
@@ -624,7 +624,7 @@
               <div id="aboutLicenses" class="agent-meta">读取中…</div>
               <pre id="aboutLicenseText" class="agent-textarea" style="min-height:120px;max-height:320px;overflow:auto;display:none;white-space:pre-wrap"></pre>
             </div>
-            <div class="info-note">旧“模型服务 / 技能库 / 手机与配对”入口已移除；模型、对话助手、渠道、流程与角色、插件与 Skill、权限与出站已作为系统设置内的“智能写作”分组接入；扩展安装/升级/启停与挂接在本页的扩展中心完成，不打开第二个管理后台，也不跳转管理后台页面。</div>
+            <div class="info-note">旧“模型服务 / 技能库 / 手机与配对”入口已移除；模型、对话助手、渠道、流程与角色、插件与技能、权限与出站已作为系统设置内的“智能写作”分组接入；扩展安装/升级/启停与挂接在本页的扩展中心完成，不打开第二个管理后台，也不跳转管理后台页面。</div>
           </div>
         </div>
       </section>
@@ -652,7 +652,7 @@
     settings: {title:'系统设置', sub:'知识生成、调度与图谱参数', group:'管理'},
     unavailable: {title:'入口暂缓', sub:'该页面尚未接入或已按计划暂缓', group:'提示'}
   };
-  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'采集与同步', agent_model:'模型', agent_chat:'对话助手', agent_channels:'渠道', agent_flow:'流程与角色', agent_ext:'插件与 Skill', agent_policy:'权限与出站', about:'关于与版权'};
+  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'采集与同步', agent_model:'模型', agent_chat:'对话助手', agent_channels:'渠道', agent_flow:'流程与角色', agent_ext:'插件与技能', agent_policy:'权限与出站', about:'关于与版权'};
   let current = 'agent';
   let cfg = null;
   let inflight = false;

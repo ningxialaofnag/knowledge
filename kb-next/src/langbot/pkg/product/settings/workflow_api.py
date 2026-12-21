@@ -11,6 +11,7 @@ from pathlib import Path
 
 from quart import jsonify, request
 
+from ..labels import ROLE_GROUP_LABELS, TOOL_LABELS
 from ..models import ProductModelService
 from ..writing import ROLE_ALLOWED_TOOLS, ROLE_ORDER, ProductWritingError
 from ..writing_prep import PREP_ALLOWED_TOOLS, PREP_ROLE_ORDER, ProductWritingPrepError
@@ -100,6 +101,8 @@ async def _payload(ap, writing) -> dict:
         'prep_roles_error': prep_error,
         'models': models,
         'allowed_tools': sorted(ROLE_ALLOWED_TOOLS),
+        'tool_labels': TOOL_LABELS,
+        'role_group_labels': ROLE_GROUP_LABELS,
         'prep_allowed_tools': {role: sorted(PREP_ALLOWED_TOOLS.get(role, ())) for role in PREP_ROLE_ORDER},
         'policy': {
             'max_audit_rounds': values.get('max_audit_rounds', 2),
