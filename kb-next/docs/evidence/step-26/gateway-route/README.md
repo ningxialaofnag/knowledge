@@ -31,6 +31,7 @@
 | 飞牛子路径（Unix socket） | 图谱页 **15360 字节** | `before-after.txt` |
 | 真实入口 1440（旧壳内 iframe） | 节点 **1231** / 关系 **4200**；缩放 1→1.25；默认巡航；手动缩放接管；console 0 错误、HTTP 异常 0 | `desktop-1440.txt` |
 | 真实入口 390 手机 | 节点 1231 / 关系 4200；无横向溢出；放大/巡航按钮生效；console 0 错误、HTTP 异常 0 | `mobile-390.txt` |
+| 网关重启后核心复核 | `nebula_check` **159 ok**、`graph_touch_check` **8 ok**、`docs_check` **63 ok**；四服务 active | `final-recheck.txt`、`*-check-after.txt` |
 
 截图：`docs/screenshots/graph-entry-20261222-desktop-1440.jpg`、`graph-entry-20261222-mobile-390.jpg`。
 

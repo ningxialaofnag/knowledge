@@ -1,0 +1,13 @@
+网关修复后核心生产复核  2026-12-22 05:04:33 CST
+服务：kb-next=active kb-next-gw=active kb-app-legacy=active dsh-web=active
+
+nebula_check: 159 ok / 0 FAIL
+graph_touch_check: 8 ok / 0 FAIL
+docs_check: 63 ok / 0 FAIL
+
+经 LAN 网关的路由状态：
+/agent-settings?embed=1&page=docs -> 200 177954
+/writing -> 200 99602
+/api/stats -> 200 420
+/api/nebula/meta -> 200 149
+/nebula -> 302 219
