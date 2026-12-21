@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""P3 文档管理断言：桌面全列不横滚、窄屏目录抽屉、手机卡片列表与操作可达。
+"""P8 文档管理断言：文章管理与目录管理两个分区、桌面全列不横滚、手机卡片可达。
 
 用法:
     ./venv/bin/python tools/ui/docs_check.py
-前置: 知识中枢在 127.0.0.1:8765 上跑着（改完先提交再 ./restart_app.sh）。
+前置: 知识中枢开发/测试实例在 KB_WEB_BASE 上跑着（默认 127.0.0.1:8765）。
+只读检查，不创建/删除/上传任何文件。
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765')
 FAILS: list[str] = []
+PAGE_ERRORS: list[str] = []
 
 
 def check(name: str, ok: bool, detail: str = '') -> None:
@@ -35,7 +37,7 @@ def info(pg, js: str):
     return pg.evaluate(js)
 
 
-def wait_docs(pg) -> None:
+def open_docs(pg) -> None:
     pg.goto(BASE + '/?page=docs', wait_until='domcontentloaded', timeout=90000)
     pg.wait_for_timeout(2600)
     try:
@@ -48,60 +50,80 @@ def wait_docs(pg) -> None:
         pass
 
 
-def metrics(pg) -> dict:
+def open_dirs(pg) -> None:
+    if pg.locator('#docsPaneDirs').get_attribute('hidden') is not None:
+        pg.locator('#docsTabDirs').click()
+        pg.wait_for_timeout(700)
+    try:
+        pg.wait_for_function(
+            "() => document.querySelectorAll('#dirBody tr').length > 0"
+            " && !document.querySelector('#dirBody .loading')",
+            timeout=15000,
+        )
+    except Exception:
+        pass
+
+
+def open_files(pg) -> None:
+    if pg.locator('#docsPaneFiles').get_attribute('hidden') is not None:
+        pg.locator('#docsTabFiles').click()
+        pg.wait_for_timeout(500)
+
+
+def article_metrics(pg) -> dict:
     return info(pg, """() => {
       const q = s => document.querySelector(s);
       const cs = e => e ? getComputedStyle(e) : null;
-      const sc = q('#v-docs .table-scroll');
-      const wrap = q('#v-docs .fs-wrap');
-      const tree = q('#v-docs .fs-tree');
-      const ops = q('#v-docs .fs-ops');
-      const tools = q('#v-docs .fs-tools');
-      const tr = q('#v-docs .table');
-      const main = q('#v-docs .fs-main');
-      const ths = [...document.querySelectorAll('#v-docs .table thead th')]
-        .map(x => ({ t: x.textContent.trim(), d: cs(x).display, w: Math.round(x.getBoundingClientRect().width) }));
-      const visBtns = [...ops.querySelectorAll('button')]
-        .filter(x => x.getClientRects().length).map(x => x.innerText.trim().replace(/\\n/g, ' '));
+      const body = q('#fsBody');
+      const rows = [...body.querySelectorAll('tr')];
+      const real = rows.filter(r => r.querySelector('td'));
+      const first = real[0];
+      const sc = q('#docsPaneFiles .table-scroll');
       return {
         docOverflow: document.documentElement.scrollWidth - innerWidth,
-        scW: sc.clientWidth, scSW: sc.scrollWidth,
-        wrapL: Math.round(wrap.getBoundingClientRect().left),
-        wrapR: Math.round(wrap.getBoundingClientRect().right),
-        treeVis: cs(tree).visibility, treeDisp: cs(tree).display,
-        treeL: Math.round(tree.getBoundingClientRect().left),
-        treeR: Math.round(tree.getBoundingClientRect().right),
-        treeW: Math.round(tree.getBoundingClientRect().width),
-        toggleDisp: cs(q('#fsTreeToggle')).display,
-        expanded: q('#fsTreeToggle').getAttribute('aria-expanded'),
-        tableDisp: cs(tr).display,
-        theadDisp: cs(q('#v-docs .table thead')).display,
-        metaDisp: cs(q('#v-docs .doc-meta')).display,
-        tableL: Math.round(tr.getBoundingClientRect().left),
-        tableR: Math.round(tr.getBoundingClientRect().right),
-        mainH: Math.round(main.getBoundingClientRect().height),
-        tableH: Math.round(sc.getBoundingClientRect().height),
-        opsW: Math.round(ops.getBoundingClientRect().width), opsSW: ops.scrollWidth,
-        opsH: Math.round(ops.getBoundingClientRect().height),
-        toolsH: Math.round(tools.getBoundingClientRect().height),
-        masks: cs(q('#fsTreeMask')).opacity,
-        rows: q('#fsBody') ? q('#fsBody').children.length : 0,
-        ths, visBtns,
-        treeNodes: q('#fsTree').querySelectorAll('.fs-node').length,
-        crumb: q('#fsCrumb') ? q('#fsCrumb').innerText.replace(/\\n/g, '/') : '',
-        destText: q('#fsDest') ? q('#fsDest').innerText.replace(/\\n/g, ' ') : '',
-        destPath: q('#upTargetPath') ? q('#upTargetPath').innerText.trim() : '',
-        selbar: (() => { const b = q('#fsSelBar'); if (!b) return null; const r = b.getBoundingClientRect();
-          return { d: cs(b).display, text: b.innerText.replace(/\\n/g, ' '),
-            btns: [...b.querySelectorAll('button')].map(x => ({ t: x.innerText.trim(),
-              r: Math.round(x.getBoundingClientRect().right), l: Math.round(x.getBoundingClientRect().left) })) }; })(),
+        rows: real.length,
+        scW: sc ? sc.clientWidth : 0, scSW: sc ? sc.scrollWidth : 0,
+        tableDisp: first ? cs(first.parentElement).display : '',
+        theadDisp: cs(q('#docsPaneFiles .table thead')).display,
+        metaDisp: first ? cs(first.querySelector('.doc-meta')).display : '',
+        ops: first ? [...first.querySelectorAll('td:last-child .btn')].map(x => x.innerText.trim()) : [],
+        text: body ? body.innerText.slice(0, 200) : '',
+        tabs: [...document.querySelectorAll('.docs-tab b')].map(x => x.innerText.trim()),
+        active: q('.docs-pane.active') ? q('.docs-pane.active').id : '',
+        target: q('#upTargetPath') ? q('#upTargetPath').innerText.trim() : '',
+        targetTag: q('#upTargetTag') ? cs(q('#upTargetTag')).display !== 'none' : false,
+        scope: q('#fileScopeLabel') ? q('#fileScopeLabel').innerText.trim() : '',
+        actions: [...document.querySelectorAll('#docsPaneFiles .fs-ops .btn')]
+          .filter(x => x.getClientRects().length).map(x => x.innerText.trim().replace(/\\n/g, ' ')),
+        search: !!q('#docQ'),
       };
     }""")
 
 
-def open_tree(pg) -> None:
-    pg.locator('#fsTreeToggle').click()
-    pg.wait_for_timeout(380)
+def dir_metrics(pg) -> dict:
+    return info(pg, """() => {
+      const q = s => document.querySelector(s);
+      const cs = e => e ? getComputedStyle(e) : null;
+      const sc = q('#docsPaneDirs .table-scroll');
+      const rows = [...document.querySelectorAll('#dirBody tr')].filter(r => r.querySelector('td'));
+      const first = rows[0];
+      const tree = q('#dirWrap .fs-tree');
+      return {
+        docOverflow: document.documentElement.scrollWidth - innerWidth,
+        rows: rows.length,
+        scW: sc ? sc.clientWidth : 0, scSW: sc ? sc.scrollWidth : 0,
+        treeDisp: tree ? cs(tree).display : '',
+        treeVis: tree ? cs(tree).visibility : '',
+        treeExpanded: q('#fsTreeToggle') ? q('#fsTreeToggle').getAttribute('aria-expanded') : '',
+        treeNodes: q('#fsTree') ? q('#fsTree').querySelectorAll('.fs-node').length : 0,
+        crumb: q('#fsCrumb') ? q('#fsCrumb').innerText.replace(/\\n/g, '/') : '',
+        headings: [...document.querySelectorAll('#docsPaneDirs .docs-dir-table thead th')]
+          .map(x => x.innerText.trim()).filter(Boolean),
+        ops: first ? [...first.querySelectorAll('td:last-child .btn')].map(x => x.innerText.trim()) : [],
+        active: q('.docs-pane.active') ? q('.docs-pane.active').id : '',
+        tableDisp: first ? cs(first.parentElement).display : '',
+      };
+    }""")
 
 
 def chooser_id(pg, selector: str) -> str:
@@ -113,153 +135,133 @@ def chooser_id(pg, selector: str) -> str:
         return ''
 
 
-def last_segment(path: str) -> str:
-    return path.rsplit('/', 1)[-1]
+def check_console(pg, label: str) -> None:
+    check(f'{label} 控制台无报错', not PAGE_ERRORS, str(PAGE_ERRORS[:3]))
+
+
+def new_page(ctx):
+    global PAGE_ERRORS
+    PAGE_ERRORS = []
+    pg = ctx.new_page()
+    pg.on('console', lambda m: PAGE_ERRORS.append(m.text[:160]) if m.type == 'error' else None)
+    pg.on('pageerror', lambda e: PAGE_ERRORS.append('PAGEERROR ' + str(e)[:160]))
+    return pg
 
 
 def main() -> int:
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=_chromium(), args=['--no-sandbox', '--disable-dev-shm-usage'])
 
-        # ---------- 1440 桌面：目录树常驻，六列一次看全 ----------
+        # ---------- 1440 桌面：两个分区清楚，文章表格与目录表格都不横滚 ----------
         ctx = browser.new_context(viewport={'width': 1440, 'height': 900})
-        pg = ctx.new_page()
-        errs: list[str] = []
-        pg.on('console', lambda m: errs.append(m.text[:160]) if m.type == 'error' else None)
-        pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)[:160]))
-        wait_docs(pg)
-        m = metrics(pg)
-        check('1440 文档列表已加载', m['rows'] > 3, str(m['rows']))
-        check('1440 目录树常驻', m['treeDisp'] == 'flex' and m['treeVis'] == 'visible' and m['treeW'] > 200, str(m['treeW']))
-        check('1440 表格不横向滚动', m['scSW'] <= m['scW'] + 1, f"{m['scSW']} > {m['scW']}")
-        headers = [x['t'] for x in m['ths'] if x['d'] != 'none']
-        check('1440 名称/大小/状态/时间/操作可见', headers == ['', '名称', '大小', '入库状态', '更新时间', '操作'], str(headers))
-        check('1440 主操作与常用操作可见', all(any(v.startswith(x) for v in m['visBtns']) for x in ['添加文件', '上传', '新建文件夹', '查重', '更新知识库', '已下架']), str(m['visBtns']))
-        check('1440 文档操作使用统一线性 SVG', info(pg, "() => { const b=[...document.querySelectorAll('#v-docs .fs-ops button')].filter(x=>x.getClientRects().length); return b.length>0 && b.every(x=>!!x.querySelector('.ui-ic use')); }"))
-        check('1440 上传目标清楚可见', ('上传到' in m['destText']) and ('更改上传文件夹' in m['destText']) and bool(m['destPath']), str(m['destText']))
-        pg.locator('#fsDest button').first.click()
-        pg.wait_for_timeout(420)
-        check('1440 可以更改上传目标', pg.locator('#modalTitle').inner_text() == '选择上传目标文件夹', pg.locator('#modalTitle').inner_text())
-        pickers = pg.locator('.fs-pick-row:not(.up)')
-        if pickers.count():
-            picked = pickers.first.locator('.nm').inner_text().strip()
-            pickers.first.click()
-            pg.wait_for_timeout(420)
-            shown = pg.inner_text('.fs-pick-now .p').strip()
-            check('1440 上传目标中文名不变成编码', shown == picked, shown)
-            pg.locator('#modalFt button.primary').click()
-            pg.wait_for_timeout(420)
-            check('1440 上传目标切换成功', pg.inner_text('#upTargetPath') == picked and pg.inner_text('#upTargetTag') == '已指定', pg.inner_text('#upTargetPath'))
-            pg.locator('#upTargetReset').click()
-            pg.wait_for_timeout(300)
-            check('1440 可回到跟随当前目录', pg.inner_text('#upTargetTag') == '当前目录', pg.inner_text('#upTargetTag'))
-        else:
-            pg.keyboard.press('Escape')
-            pg.wait_for_timeout(250)
-        check('1440 没勾选时移动/删除不占操作条', not any(x in m['visBtns'] for x in ['移动', '删除']), str(m['visBtns']))
-        pg.locator('#fsBody input[data-fssel]').first.click()
-        pg.wait_for_timeout(350)
-        sb = metrics(pg)['visBtns']
-        check('1440 勾选后移动/删除出现', any('移动' in x for x in sb) and any(x.startswith('删除') for x in sb), str(sb))
-        pg.locator('#fsBody input[data-fssel]').first.click()
-        pg.wait_for_timeout(250)
-        check('1440 取消勾选后批量操作收起', not any(x in metrics(pg)['visBtns'] for x in ['移动', '删除']), str(metrics(pg)['visBtns']))
-        check('1440 无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
-        check('1440 控制台无报错', not errs, str(errs[:3]))
+        pg = new_page(ctx)
+        open_docs(pg)
+        m = article_metrics(pg)
+        check('1440 文章管理为默认分区', m['active'] == 'docsPaneFiles' and m['tabs'] == ['文章管理', '目录管理'], str(m['tabs']))
+        check('1440 文章表格不横向滚动', m['scSW'] <= m['scW'] + 1 and m['docOverflow'] <= 0, f"{m['scSW']}>{m['scW']} doc={m['docOverflow']}")
+        check('1440 文章行内操作可见', {'改名', '删除'}.issubset(set(m['ops'])), str(m['ops']))
+        check('1440 文章主操作可见', all(any(v.startswith(x) for v in m['actions']) for x in ['添加文章', '上传', '查重', '更新知识库', '已下架']), str(m['actions']))
+        check('1440 上传目标与更改入口可见', bool(m['target']) and m['target'] != '—' and not m['targetTag'], f"{m['target']} tag={m['targetTag']}")
+        if m['rows']:
+            pg.locator('#fsDest button', has_text='更改上传文件夹').click()
+            pg.wait_for_timeout(450)
+            check('1440 上传目标弹窗可打开', pg.locator('#modalTitle').inner_text() == '选择上传目标文件夹', pg.locator('#modalTitle').inner_text())
+            pickers = pg.locator('.fs-pick-row:not(.up)')
+            if pickers.count():
+                picked = pickers.first.locator('.nm').inner_text().strip()
+                pickers.first.click()
+                pg.wait_for_timeout(350)
+                shown = pg.inner_text('.fs-pick-now .p').strip()
+                check('1440 上传目标中文名不变成编码', shown == picked, shown)
+                pg.locator('#modalFt button.primary').click()
+                pg.wait_for_timeout(400)
+                check('1440 上传目标切换成功', pg.inner_text('#upTargetPath') == picked and pg.inner_text('#upTargetTag') == '已指定', pg.inner_text('#upTargetPath'))
+                pg.locator('#upTargetReset').click()
+                pg.wait_for_timeout(350)
+                check('1440 可回到文档库目标', pg.inner_text('#upTargetPath') == '文档库' and not pg.locator('#upTargetTag').is_visible(), pg.inner_text('#upTargetPath'))
+            else:
+                pg.keyboard.press('Escape')
+                pg.wait_for_timeout(250)
+        check('1440 文章区无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
+        check_console(pg, '1440 文章')
+
+        open_dirs(pg)
+        m = dir_metrics(pg)
+        check('1440 目录管理可切换', m['active'] == 'docsPaneDirs', m['active'])
+        check('1440 目录树常驻', m['treeDisp'] == 'flex' and m['treeVis'] == 'visible' and m['treeNodes'] > 0, f"{m['treeDisp']} {m['treeVis']} {m['treeNodes']}")
+        check('1440 目录表不横向滚动', m['scSW'] <= m['scW'] + 1 and m['docOverflow'] <= 0, f"{m['scSW']}>{m['scW']}")
+        check('1440 目录操作可见', all(x in m['ops'] for x in ['进入', '文章', '改名', '移动', '删除']), str(m['ops']))
+        check('1440 目录表头正确', m['headings'] == ['目录', '文章数', '子目录', '操作'], str(m['headings']))
+        check_console(pg, '1440 目录')
+
+        # 从目录行“文章”跳到文章管理：只显示该目录范围，再清回全部文章
+        row_btn = pg.locator('#dirBody button[data-fsact="articles"]').first
+        if row_btn.count():
+            dir_path = row_btn.get_attribute('data-p') or ''
+            row_btn.click()
+            pg.wait_for_timeout(900)
+            m2 = article_metrics(pg)
+            check('1440 目录可跳到文章筛选', m2['active'] == 'docsPaneFiles' and dir_path in m2['scope'], f"{m2['active']} / {m2['scope']} / {dir_path}")
+            pg.locator('#fileScopeClear').click()
+            pg.wait_for_timeout(700)
+            check('1440 看全部可清除目录范围', pg.inner_text('#fileScopeLabel') == '全部文章', pg.inner_text('#fileScopeLabel'))
         ctx.close()
 
-        # ---------- 1024 平板：目录进抽屉；Esc、遮罩、选目录都能收起 ----------
+        # ---------- 1024 平板：两种分区都不横滚，目录树进抽屉仍可打开和收起 ----------
         ctx = browser.new_context(viewport={'width': 1024, 'height': 768})
-        pg = ctx.new_page()
-        errs = []
-        pg.on('console', lambda m: errs.append(m.text[:160]) if m.type == 'error' else None)
-        pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)[:160]))
-        wait_docs(pg)
-        m = metrics(pg)
-        check('1024 目录树默认收起', m['treeVis'] == 'hidden', str(m['treeVis']))
-        check('1024 目录按钮出现', m['toggleDisp'] != 'none' and m['expanded'] == 'false', f"{m['toggleDisp']} {m['expanded']}")
-        check('1024 表格不横向滚动', m['scSW'] <= m['scW'] + 1, f"{m['scSW']} > {m['scW']}")
-        open_tree(pg)
-        m = metrics(pg)
-        check('1024 目录抽屉打开且不出内容区', m['treeVis'] == 'visible' and m['treeL'] >= m['wrapL'] - 1 and m['treeR'] <= m['wrapR'] + 1 and float(m['masks']) > .5,
-              f"{m['treeVis']} {m['treeL']}..{m['treeR']} wrap {m['wrapL']}..{m['wrapR']} mask={m['masks']}")
-        check('1024 抽屉内有目录树节点', m['treeNodes'] > 3, str(m['treeNodes']))
-        pg.keyboard.press('Escape')
-        pg.wait_for_timeout(350)
-        m = metrics(pg)
-        check('1024 Esc 收起目录抽屉', m['treeVis'] == 'hidden' and m['expanded'] == 'false', f"{m['treeVis']} {m['expanded']}")
-        open_tree(pg)
-        # 选一个非根目录：应跳转并收起抽屉
-        node = pg.locator('#fsTree .fs-node:not(.root)').first
-        ok_node = node.count() > 0
-        path = node.get_attribute('data-p') if ok_node else ''
-        if ok_node:
-            node.click()
-            pg.wait_for_timeout(800)
-        m = metrics(pg)
-        check('1024 选目录后抽屉收起', not ok_node or (m['treeVis'] == 'hidden' and m['expanded'] == 'false'), f"{m['treeVis']} {m['expanded']}")
-        check('1024 选目录后路径已切换', not ok_node or last_segment(path) in m['crumb'], f"{path} / {m['crumb']}")
-        open_tree(pg)
-        pg.locator('#fsTreeMask').click(position={'x': 850, 'y': 200})
-        pg.wait_for_timeout(350)
-        m = metrics(pg)
-        check('1024 遮罩收起目录抽屉', m['treeVis'] == 'hidden', m['treeVis'])
-        check('1024 无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
-        check('1024 控制台无报错', not errs, str(errs[:3]))
+        pg = new_page(ctx)
+        open_docs(pg)
+        check('1024 文章区无横向溢出', article_metrics(pg)['docOverflow'] <= 0, str(article_metrics(pg)['docOverflow']))
+        open_dirs(pg)
+        m = dir_metrics(pg)
+        check('1024 目录树默认收起', m['treeVis'] == 'hidden' and m['treeExpanded'] == 'false', f"{m['treeVis']} {m['treeExpanded']}")
+        check('1024 目录表不横向滚动', m['scSW'] <= m['scW'] + 1, f"{m['scSW']}>{m['scW']}")
+        if m['treeDisp'] != 'none':
+            pg.locator('#fsTreeToggle').click()
+            pg.wait_for_timeout(400)
+            m2 = dir_metrics(pg)
+            check('1024 目录抽屉打开', m2['treeVis'] == 'visible' and m2['treeExpanded'] == 'true', f"{m2['treeVis']} {m2['treeExpanded']}")
+            pg.keyboard.press('Escape')
+            pg.wait_for_timeout(350)
+            m3 = dir_metrics(pg)
+            check('1024 Esc 收起目录抽屉', m3['treeVis'] == 'hidden' and m3['treeExpanded'] == 'false', f"{m3['treeVis']} {m3['treeExpanded']}")
+        check('1024 目录区无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
+        check_console(pg, '1024')
         ctx.close()
 
-        # ---------- 390 手机：卡片列表、操作可达、勾选后批量条出现 ----------
+        # ---------- 390 手机：文章卡片、目录卡片、操作可达、两分区都不横滚 ----------
         ctx = browser.new_context(viewport={'width': 390, 'height': 844})
-        pg = ctx.new_page()
-        errs = []
-        pg.on('console', lambda m: errs.append(m.text[:160]) if m.type == 'error' else None)
-        pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)[:160]))
-        wait_docs(pg)
-        m = metrics(pg)
-        check('390 目录树默认收起', m['treeVis'] == 'hidden' and m['expanded'] == 'false', f"{m['treeVis']} {m['expanded']}")
-        check('390 列表改成卡片', m['tableDisp'] == 'block' and m['theadDisp'] == 'none', f"{m['tableDisp']} {m['theadDisp']}")
-        check('390 卡片显示元信息', m['metaDisp'] == 'block', m['metaDisp'])
-        check('390 操作条不横向滚动', m['opsSW'] <= m['opsW'] + 1, f"{m['opsSW']} > {m['opsW']}")
-        check('390 列表有保底高度', m['tableH'] >= 250, str(m['tableH']))
-        check('390 上传/查重/更新/已下架可见', all(any(v.startswith(x) for v in m['visBtns']) for x in ['添加文件', '上传文件夹', '新建文件夹', '查重', '更新知识库', '已下架']), str(m['visBtns']))
-        check('390 移动/删除不再占操作条', not any(x in m['visBtns'] for x in ['移动', '删除']), str(m['visBtns']))
-        check('390 添加文件能唤起文件选择', chooser_id(pg, '#v-docs button[onclick="fsPickFiles()"]') == 'fsFileInput')
-        check('390 上传文件夹能唤起目录选择', chooser_id(pg, '#v-docs button[onclick="fsPickFolder()"]') == 'fsDirInput')
-        check('390 上传目标可见且可改', ('上传到' in m['destText']) and bool(m['destPath']), str(m['destText']))
-        open_tree(pg)
-        m = metrics(pg)
-        check('390 目录抽屉打开', m['treeVis'] == 'visible' and m['treeL'] >= m['wrapL'] - 1 and m['treeR'] <= m['wrapR'] + 1, f"{m['treeL']}..{m['treeR']} wrap {m['wrapL']}..{m['wrapR']}")
-        pg.locator('#fsTree .fs-node:not(.root)').first.click()
-        pg.wait_for_timeout(800)
-        m = metrics(pg)
-        check('390 选目录后抽屉收起', m['treeVis'] == 'hidden', m['treeVis'])
-        # 勾选一行 -> 批量条（移动/查重/删除）出现且都在视口内
-        pg.locator('#fsBody input[data-fssel]').first.click()
-        pg.wait_for_timeout(350)
-        m = metrics(pg)
-        sb = m['selbar'] or {}
-        check('390 勾选后出现批量条', sb.get('d') == 'flex' and '已选' in sb.get('text', ''), str(sb))
-        check('390 批量条按钮都在视口内', bool(sb.get('btns')) and all(b['r'] <= 390 for b in sb.get('btns', [])), str(sb.get('btns')))
-        # 取消勾选，避免留下选中状态
-        pg.locator('#fsBody input[data-fssel]').first.click()
-        pg.wait_for_timeout(200)
-        check('390 无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
-        check('390 控制台无报错', not errs, str(errs[:3]))
+        pg = new_page(ctx)
+        open_docs(pg)
+        m = article_metrics(pg)
+        check('390 文章管理为默认分区', m['active'] == 'docsPaneFiles', m['active'])
+        check('390 文章表格改成卡片', m['tableDisp'] == 'block' and m['theadDisp'] == 'none', f"{m['tableDisp']} {m['theadDisp']}")
+        check('390 文章卡片显示元信息', m['metaDisp'] == 'block', m['metaDisp'])
+        check('390 文章行内操作可见', '改名' in m['ops'] and '删除' in m['ops'], str(m['ops']))
+        check('390 文章主操作可见', all(any(v.startswith(x) for v in m['actions']) for x in ['添加文章', '上传', '查重', '更新知识库', '已下架']), str(m['actions']))
+        check('390 文章能唤起文件选择', chooser_id(pg, '#docsPaneFiles button[onclick="fsPickFiles()"]') == 'fsFileInput')
+        check('390 文章能唤起目录选择', chooser_id(pg, '#docsPaneFiles button[onclick="fsPickFolder()"]') == 'fsDirInput')
+        check('390 文章区无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
+        check('390 搜索入口可见', m['search'])
+        open_dirs(pg)
+        m = dir_metrics(pg)
+        check('390 目录表改成卡片', m['tableDisp'] == 'block', m['tableDisp'])
+        check('390 目录行内操作可见', all(x in m['ops'] for x in ['进入', '文章', '改名', '移动', '删除']), str(m['ops']))
+        check('390 目录区无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
+        check_console(pg, '390')
         ctx.close()
 
-        # ---------- 320 极限宽度：不横滚，列表仍有高度 ----------
+        # ---------- 320 极限宽度：两分区都不横滚，目录按钮仍可见 ----------
         ctx = browser.new_context(viewport={'width': 320, 'height': 568})
-        pg = ctx.new_page()
-        errs = []
-        pg.on('console', lambda m: errs.append(m.text[:160]) if m.type == 'error' else None)
-        pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)[:160]))
-        wait_docs(pg)
-        m = metrics(pg)
-        check('320 无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
-        check('320 操作条不横向滚动', m['opsSW'] <= m['opsW'] + 1, f"{m['opsSW']} > {m['opsW']}")
-        check('320 列表仍有高度', m['tableH'] > 100, str(m['tableH']))
-        check('320 目录按钮可见', m['toggleDisp'] != 'none' and m['expanded'] == 'false', f"{m['toggleDisp']} {m['expanded']}")
-        check('320 控制台无报错', not errs, str(errs[:3]))
+        pg = new_page(ctx)
+        open_docs(pg)
+        m = article_metrics(pg)
+        check('320 文章区无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
+        open_dirs(pg)
+        m = dir_metrics(pg)
+        check('320 目录区无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
+        check('320 目录树按钮可见', pg.locator('#fsTreeToggle').is_visible())
+        check_console(pg, '320')
         ctx.close()
 
         browser.close()

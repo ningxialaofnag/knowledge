@@ -68,6 +68,31 @@ def register_routes(app, ap=None) -> None:
                 return json_error(f'读取目录树失败：{str(exc)[:160]}', 500)
             return jsonify({'ok': True, **data})
 
+    if not has_rule(app, '/api/fs/all'):
+        @app.get('/api/fs/all')
+        async def user_fs_all():
+            from kb_core.knowledge import doclist
+
+            path = (request.args.get('dir') or '').strip()
+            q = (request.args.get('q') or '').strip()
+            status = (request.args.get('status') or '').strip()
+            sort = (request.args.get('sort') or 'time').strip()
+            try:
+                limit = int(request.args.get('limit') or 200)
+                offset = int(request.args.get('offset') or 0)
+            except (TypeError, ValueError):
+                return json_error('limit/offset 必须是整数')
+            try:
+                data = await _run(
+                    doclist.list_files, path, q, status, sort,
+                    limit=limit, offset=offset,
+                )
+            except ValueError as exc:
+                return json_error(str(exc))
+            except Exception as exc:  # noqa: BLE001
+                return json_error(f'读取文章清单失败：{str(exc)[:160]}', 500)
+            return jsonify(data)
+
     if not has_rule(app, '/api/fs/queue'):
         @app.get('/api/fs/queue')
         async def user_fs_queue():
@@ -149,6 +174,20 @@ def register_routes(app, ap=None) -> None:
                 result = await _run(fileops.mkdir, body.get('path'))
             except ValueError as exc:
                 return json_error(str(exc))
+            return jsonify({'ok': True, **result})
+
+    if not has_rule(app, '/api/fs/rmdir', 'POST'):
+        @app.post('/api/fs/rmdir')
+        async def user_fs_rmdir():
+            from kb_core.knowledge import doclist
+
+            body = await request.get_json(silent=True) or {}
+            try:
+                result = await _run(doclist.remove_empty_dir, body.get('path'))
+            except ValueError as exc:
+                return json_error(str(exc))
+            except Exception as exc:  # noqa: BLE001
+                return json_error(f'删除目录失败：{str(exc)[:160]}', 500)
             return jsonify({'ok': True, **result})
 
     if not has_rule(app, '/api/fs/rename', 'POST'):

@@ -1,0 +1,211 @@
+{
+ "profiles": [
+  "320x568",
+  "360x640",
+  "375x667",
+  "390x844",
+  "414x896",
+  "844x390",
+  "600x960",
+  "768x1024",
+  "820x1180",
+  "1024x768",
+  "1110x834",
+  "1180x820",
+  "1270x825",
+  "1280x800",
+  "1366x768",
+  "1440x900",
+  "1920x1080"
+ ],
+ "fails": [],
+ "report": {
+  "320x568": {
+   "label": "最窄手机",
+   "pages": {
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "consoleErrors": []
+  },
+  "360x640": {
+   "label": "安卓小屏",
+   "pages": {
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "consoleErrors": []
+  },
+  "375x667": {
+   "label": "iPhone 8",
+   "pages": {
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "consoleErrors": []
+  },
+  "390x844": {
+   "label": "iPhone 13/14",
+   "pages": {
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "consoleErrors": []
+  },
+  "414x896": {
+   "label": "iPhone Plus",
+   "pages": {
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "consoleErrors": []
+  },
+  "844x390": {
+   "label": "手机横屏",
+   "pages": {
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "consoleErrors": []
+  },
+  "600x960": {
+   "label": "小平板竖",
+   "pages": {
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "consoleErrors": []
+  },
+  "768x1024": {
+   "label": "iPad 竖",
+   "pages": {
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "consoleErrors": []
+  },
+  "820x1180": {
+   "label": "iPad Air 竖",
+   "pages": {
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "consoleErrors": []
+  },
+  "1024x768": {
+   "label": "iPad 横",
+   "pages": {
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "consoleErrors": []
+  },
+  "1110x834": {
+   "label": "窄笔记本/平板横",
+   "pages": {
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "consoleErrors": []
+  },
+  "1180x820": {
+   "label": "小笔记本",
+   "pages": {
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "consoleErrors": []
+  },
+  "1270x825": {
+   "label": "MacBook 窗口（用户实测档）",
+   "pages": {
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "consoleErrors": []
+  },
+  "1280x800": {
+   "label": "笔记本",
+   "pages": {
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "consoleErrors": []
+  },
+  "1366x768": {
+   "label": "笔记本宽",
+   "pages": {
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "consoleErrors": []
+  },
+  "1440x900": {
+   "label": "桌面",
+   "pages": {
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "consoleErrors": []
+  },
+  "1920x1080": {
+   "label": "全高清",
+   "pages": {
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "consoleErrors": []
+  }
+ }
+}
