@@ -4,7 +4,8 @@
 
 支持 docx / pdf / pptx / xlsx / txt / md / csv，以及图片（png/jpg 等，走 OCR）。
 只允许读「知识中枢自己的目录」和「当前会话的附件目录」，
-避免模型被诱导去读系统文件。
+以及用户在「文档管理 → 智能体资料文件夹」里登记的只读来源，避免模型被诱导
+去读系统文件。
 """
 from __future__ import annotations
 
@@ -39,7 +40,29 @@ def _allowed_roots() -> list[str]:
                 out.append(os.path.realpath(r))
             except Exception:
                 pass
+    for _label, extra in _extra_roots():
+        if extra not in out:
+            out.append(extra)
     return out
+
+
+def _extra_roots() -> list[tuple[str, str]]:
+    """智能体资料文件夹（docroots 只读附加来源）[(标签, 真实路径)]。"""
+    try:
+        from kb_core.knowledge import docroots
+
+        out = []
+        for root in docroots.roots()[1:]:
+            path = str(root.get('path') or '')
+            if not path or not os.path.isdir(path):
+                continue
+            label = str(root.get('label') or os.path.basename(path.rstrip(os.sep)) or '资料')
+            real = os.path.realpath(path)
+            if all(real != p for _lb, p in out):
+                out.append((label, real))
+        return out
+    except Exception:  # noqa: BLE001 - 资料清单读不到时退回原有目录，不阻断读取
+        return []
 
 
 # 用户和模型给的文件名经常不是完整路径：
@@ -82,6 +105,11 @@ def _named_roots() -> list[tuple[str, str]]:
         if not d or not os.path.isdir(d):
             continue
         real = os.path.realpath(d)
+        if real in seen:
+            continue
+        seen.add(real)
+        out.append((label, real))
+    for label, real in _extra_roots():
         if real in seen:
             continue
         seen.add(real)
@@ -152,6 +180,15 @@ def _resolve_friendly(raw: str) -> str:
         for hit in _search_by_name(os.path.basename(rest),
                                    roots=[(label, os.path.realpath(d))]):
             return os.path.realpath(hit)
+    for label, root in _extra_roots():
+        if head != label or not rest:
+            continue
+        cand = os.path.realpath(os.path.join(root, rest))
+        if os.path.isfile(cand):
+            return cand
+        hits = _search_by_name(os.path.basename(rest), roots=[(label, root)])
+        if hits:
+            return os.path.realpath(hits[0])
 
     # 2) 纯文件名或相对路径：先在热目录里按真实路径试，再全量按名找
     for _, root in _roots_of(_HOT + _ARCHIVE):
@@ -165,6 +202,10 @@ def _resolve_friendly(raw: str) -> str:
         return os.path.realpath(hits[0])
     # 4) 存量资料（浅层，避免 17G 全扫）
     hits = _search_by_name(base, roots=_roots_of(_ARCHIVE), max_files=6000, max_depth=1)
+    if hits:
+        return os.path.realpath(hits[0])
+    # 5) 用户登记的智能体资料文件夹（只进浅层查找，预算单独限住）
+    hits = _search_by_name(base, roots=_extra_roots(), max_files=3000, max_depth=1)
     return os.path.realpath(hits[0]) if hits else ''
 
 
@@ -331,7 +372,7 @@ def _read_text(path: str) -> str:
         '纯文本/ Markdown，以及图片（png/jpg 等，用本机 OCR 认字，约 10-60 秒）。'
         '用户说「读一下这个文件」「总结这份文档」「看看这张图里写的什么」时用它。'
         'path 可以是完整路径，也可以是「文档库/xxx.docx」「导出/xxx.pdf」或只给文件名，'
-        '我会在附件、上传、文档库、导出这几个目录里找。'
+        '我会在附件、上传、文档库、导出，以及文档管理里登记的「智能体资料文件夹」里找。'
         '返回带结构的正文（标题层级、表格、分页），超长会自动截断。'
     ),
     parameters={
