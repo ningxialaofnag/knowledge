@@ -3767,3 +3767,9 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | S-452 | 用户真实 LAN 入口的图谱已修复并可打开，但把 `nebula_check.py` 指到 LAN 入口时 9 个视口都报「图谱视图与 iframe 存在 missing」；该脚本此前只验证过核心直连。 | `nebula_check.py` 的入口定位硬编码新壳的 `.iframe-wrap`，而网关后的旧壳直接把 iframe 放在 `#v-nebula`（旧壳内 `.iframe-wrap` 为 0 个）；脚本又把 `src` 读成相对属性 `nebula/universe/?embed=1`，不满足 `/nebula/universe/` 断言。 | 脚本的 iframe 容器在 `.iframe-wrap` 不存在时回退到 iframe 父元素，`src` 改读浏览器解析后的 `f.src`；同时兼容新壳与旧壳；不改产品代码。 | **已修（2026-12-22，测试脚本）**：前台经 LAN 入口重跑 `nebula_check` **165 ok / 0 FAIL**、`graph_touch_check` **8 ok / 0 FAIL**；核心直连同脚本仍 **159 ok / 0 FAIL**。证据 `kb-next/docs/evidence/step-26/gateway-route/real-entry-nebula-165.txt`、`real-entry-touch-8.txt`、`core-nebula-159-20261222-0532.txt`。版本仍 **1.1.0**，生产未改，待用户验收。 |
 
 > 说明：本轮从后台作业访问 LAN 入口时收到本机网络策略 403（页面无 `#nebulaFrame`），改在前台执行后通过；403 属执行环境限制，与产品无关。
+
+## 2026-12-22 06:12 知识图谱验收自动巡检补全（S-453）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-453 | 图谱改版的验收点「减少动效」「标签 LOD」「真实滚轮接管」「手机触摸接管」缺少自动断言：`nebula_check` 只覆盖默认巡航、按钮缩放接管和 1440 外壳，`graph_touch_check` 又以 `still=1` 跳过巡航，无法验证触摸接管；此前的相关结论依赖人工复测或源码检查。 | 首轮巡检只补了最直接的按钮/双指缩放断言，没有覆盖系统 reduce、UI 减少动效开关、桌面 Canvas 标签 LOD、390 默认巡航和触摸接管路径。 | 只改测试：`tools/ui/nebula_check.py` 增加 20 项（真实滚轮缩放/接管、`#reduce` 停巡航与拒绝启动、系统 `prefers-reduced-motion`、桌面 Canvas 标签 LOD 计数、390 默认巡航与手机 DOM 标签 LOD）；`tools/ui/graph_touch_check.py` 增加 2 项（正常打开默认巡航、单指触摸接管）。产品代码、配置、服务、版本均未动。 | **已修（2026-12-22，测试脚本）**：前台经平时 LAN 入口 `nebula_check` **185 ok / 0 FAIL**、`graph_touch_check` **10 ok / 0 FAIL**；核心直连 **179 ok / 0 FAIL**、**10 ok / 0 FAIL**；`pycheck` 202 文件 OK。证据 `kb-next/docs/evidence/step-26/acceptance-coverage/`。版本仍 **1.1.0**，待用户验收。 |

@@ -130,6 +130,22 @@ INNER = r"""() => {
   };
 }"""
 
+LABEL_INIT = r"""
+(() => {
+  const orig = CanvasRenderingContext2D.prototype.fillText;
+  window.__KHRelLabels = [];
+  CanvasRenderingContext2D.prototype.fillText = function(text, x, y, maxWidth) {
+    try {
+      if (this.canvas && this.canvas.id === 'space' && /Noto Sans CJK SC/.test(this.font)) {
+        window.__KHRelLabels.push(String(text));
+        if (window.__KHRelLabels.length > 6000) window.__KHRelLabels.splice(0, 3000);
+      }
+    } catch (e) {}
+    return orig.apply(this, arguments);
+  };
+})();
+"""
+
 
 def frame_of(page: Any):
     for _ in range(24):
@@ -276,6 +292,166 @@ def check_graph_interactions(page: Any, fr: Any, shot_path: str | None = None) -
     st = fr.evaluate("() => window.__KHUniverse.rel()")
     check('1440 手动缩放会接管巡航', not st.get('cruise'), st.get('cruise'))
     _click_visible(fr, '[data-rel-zoom="fit"]')
+    page.wait_for_timeout(250)
+
+    # 真实滚轮：必须改变镜头并接管巡航。
+    fr.click('#rel-cruise')
+    page.wait_for_timeout(500)
+    st = fr.evaluate("() => window.__KHUniverse.rel()")
+    check('1440 滚轮测试前巡航已开启', bool(st.get('cruise')), st.get('cruise'))
+    z0 = st.get('zoom', 0)
+    iframe = page.evaluate("""() => {
+      const f = document.querySelector('#nebulaFrame');
+      if (!f) return null;
+      const r = f.getBoundingClientRect();
+      return {l: r.left, t: r.top};
+    }""")
+    pt = fr.evaluate("""() => {
+      const c = document.getElementById('space');
+      if (!c) return null;
+      const r = c.getBoundingClientRect();
+      for (const fy of [.55, .45, .65, .35]) {
+        for (const fx of [.35, .25, .5, .65, .15]) {
+          const x = r.left + r.width * fx, y = r.top + r.height * fy;
+          const e = document.elementFromPoint(x, y);
+          if (e && e.id === 'space') return {x, y};
+        }
+      }
+      return null;
+    }""")
+    if iframe and pt:
+        page.mouse.move(iframe['l'] + pt['x'], iframe['t'] + pt['y'])
+        page.wait_for_timeout(150)
+        page.mouse.wheel(0, -300)
+        page.wait_for_timeout(700)
+        st = fr.evaluate("() => window.__KHUniverse.rel()")
+        check('1440 真实滚轮缩放改变镜头', st.get('zoom', 0) > z0 + .04, f"zoom {z0} -> {st.get('zoom')}")
+        check('1440 真实滚轮接管巡航', not st.get('cruise'), st.get('cruise'))
+    else:
+        check('1440 真实滚轮缩放改变镜头', False, f'iframe={iframe} point={pt}')
+        check('1440 真实滚轮接管巡航', False, 'no canvas point')
+    _click_visible(fr, '[data-rel-zoom="fit"]')
+    page.wait_for_timeout(250)
+
+    # 减少动效：开启后立即停巡航，且拒绝再启动。
+    fr.click('#rel-cruise')
+    page.wait_for_timeout(500)
+    st = fr.evaluate("() => window.__KHUniverse.rel()")
+    check('1440 减少动效测试前巡航已开启', bool(st.get('cruise')), st.get('cruise'))
+    _click_visible(fr, '#reduce')
+    page.wait_for_timeout(400)
+    st = fr.evaluate("""() => ({
+      cruise: window.__KHUniverse.rel().cruise,
+      reduced: window.__KHUniverse.reduced(),
+      label: (document.getElementById('reduce-label') || {}).textContent || ''
+    })""")
+    check('1440 开启减少动效会停止巡航',
+          st.get('reduced') is True and not st.get('cruise') and 'On' in (st.get('label') or ''), st)
+    _click_visible(fr, '[data-rel-cruise]')
+    page.wait_for_timeout(500)
+    toast = fr.evaluate("() => (document.getElementById('rel-toast') || {}).textContent || ''")
+    st = fr.evaluate("() => ({cruise: window.__KHUniverse.rel().cruise, reduced: window.__KHUniverse.reduced()})")
+    check('1440 减少动效下巡航不能启动', st.get('reduced') is True and not st.get('cruise'), st)
+    check('1440 减少动效拒绝巡航有提示', '减少动效' in toast, toast)
+    _click_visible(fr, '#reduce')
+    page.wait_for_timeout(350)
+    st = fr.evaluate("""() => ({
+      reduced: window.__KHUniverse.reduced(),
+      label: (document.getElementById('reduce-label') || {}).textContent || ''
+    })""")
+    check('1440 关闭减少动效恢复', st.get('reduced') is False and 'Reduce' in (st.get('label') or ''), st)
+
+
+def check_reduced_motion_os(browser: Any) -> None:
+    """系统 prefers-reduced-motion：默认不启动巡航，且按钮与拒绝提示一致。"""
+    print('== 1440x900 系统减少动效 ==')
+    ctx = browser.new_context(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce')
+    pg = ctx.new_page()
+    errs: list[str] = []
+    pg.on('console', lambda m: errs.append(m.text[:180]) if m.type == 'error' else None)
+    pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)[:180]))
+    pg.goto(f'{BASE}/?page=nebula', wait_until='domcontentloaded', timeout=90000)
+    pg.wait_for_timeout(3600)
+    fr = frame_of(pg)
+    check('系统减少动效图谱 iframe 已加载', bool(fr))
+    if fr:
+        try:
+            fr.wait_for_function(
+                "() => window.__KHUniverse && window.__KHUniverse.rel && window.__KHUniverse.rel().loaded",
+                timeout=20000)
+        except Exception:
+            pass
+        pg.wait_for_timeout(900)
+        st = fr.evaluate("""() => {
+          const rb = document.getElementById('reduce');
+          return {
+            loaded: window.__KHUniverse.rel().loaded,
+            cruise: window.__KHUniverse.rel().cruise,
+            reduced: window.__KHUniverse.reduced(),
+            label: (document.getElementById('reduce-label') || {}).textContent || '',
+            pressed: rb ? rb.getAttribute('aria-pressed') : null
+          };
+        }""")
+        check('系统减少动效被识别',
+              st.get('loaded') and st.get('reduced') is True
+              and st.get('pressed') == 'true' and 'On' in (st.get('label') or ''), st)
+        check('系统减少动效默认不自动巡航', not st.get('cruise'), st)
+        _click_visible(fr, '[data-rel-cruise]')
+        pg.wait_for_timeout(500)
+        toast = fr.evaluate("() => (document.getElementById('rel-toast') || {}).textContent || ''")
+        st = fr.evaluate("() => ({cruise: window.__KHUniverse.rel().cruise, reduced: window.__KHUniverse.reduced()})")
+        check('系统减少动效下巡航不能启动', st.get('reduced') is True and not st.get('cruise'), st)
+        check('系统减少动效拒绝巡航有提示', '减少动效' in toast, toast)
+    check('系统减少动效无控制台报错', not errs, '；'.join(errs[:3]))
+    ctx.close()
+
+
+def check_desktop_lod(browser: Any) -> None:
+    """桌面关系图标签 LOD：放大后按视口/度数增加标签，用真实 Canvas 绘制文本计数。"""
+    print('== 1440x900 桌面标签 LOD ==')
+    ctx = browser.new_context(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce')
+    pg = ctx.new_page()
+    pg.add_init_script(LABEL_INIT)
+    errs: list[str] = []
+    pg.on('console', lambda m: errs.append(m.text[:180]) if m.type == 'error' else None)
+    pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)[:180]))
+    pg.goto(f'{BASE}/?page=nebula', wait_until='domcontentloaded', timeout=90000)
+    pg.wait_for_timeout(3600)
+    fr = frame_of(pg)
+    check('标签 LOD 图谱 iframe 已加载', bool(fr))
+    if fr:
+        try:
+            fr.wait_for_function(
+                "() => window.__KHUniverse && window.__KHUniverse.rel && window.__KHUniverse.rel().loaded",
+                timeout=20000)
+        except Exception:
+            pass
+        pg.wait_for_timeout(1600)
+        _click_visible(fr, '[data-rel-zoom="fit"]')
+        pg.wait_for_timeout(1800)
+
+        def snapshot() -> dict[str, Any]:
+            fr.evaluate("() => { window.__KHRelLabels = []; }")
+            pg.wait_for_timeout(300)
+            return fr.evaluate("""() => {
+              const rows = window.__KHRelLabels || [];
+              window.__KHRelLabels = [];
+              const texts = [...new Set(rows.map(x => String(x)))];
+              return {zoom: window.__KHUniverse.rel().zoom, count: texts.length, sample: texts.slice(0, 6)};
+            }""")
+
+        a = snapshot()
+        check('1440 桌面默认标签已绘制', a.get('count', 0) > 0, a)
+        _click_visible(fr, '[data-rel-zoom="in"]')
+        pg.wait_for_timeout(1800)
+        _click_visible(fr, '[data-rel-zoom="in"]')
+        pg.wait_for_timeout(1800)
+        b = snapshot()
+        check('1440 桌面放大后标签 LOD 增多',
+              b.get('zoom', 0) > 1.5 and b.get('count', 0) > a.get('count', 0),
+              f"zoom {a.get('zoom')}->{b.get('zoom')} labels {a.get('count')}->{b.get('count')}")
+    check('标签 LOD 无控制台报错', not errs, '；'.join(errs[:3]))
+    ctx.close()
 
 
 def main() -> int:
@@ -330,8 +506,8 @@ def main() -> int:
                     pass
                 pg.wait_for_timeout(700)
                 r0 = fr.evaluate("() => window.__KHUniverse.rel()")
-                if w == 1440 and r0 and r0.get('loaded') and r0.get('nodes', 0) > 0:
-                    check('1440 默认自动巡航', bool(r0.get('cruise')), r0.get('cruise'))
+                if w in (1440, 390) and r0 and r0.get('loaded') and r0.get('nodes', 0) > 0:
+                    check(f'{w} 默认自动巡航', bool(r0.get('cruise')), r0.get('cruise'))
                 if r0 and r0.get('loaded') and r0.get('nodes', 0) > 0:
                     _click_visible(fr, '[data-rel-cruise]')
                     pg.wait_for_timeout(250)
@@ -371,10 +547,20 @@ def main() -> int:
                 if args.shots:
                     pg.screenshot(path=os.path.join(SHOT_DIR, f'final-{w}x{h}.png'), full_page=False)
                 if w == 390:
+                    labels0 = fr.evaluate(
+                        "() => [...document.querySelectorAll('.m-gtag-rel')].filter(e => e.offsetParent !== null).length")
                     _click_visible(fr, '.m-graph-tools [data-rel-zoom="in"]')
                     pg.wait_for_timeout(250)
                     mz1 = fr.evaluate("() => window.__KHUniverse.rel().zoom")
                     check('390 手机放大按钮生效', mz1 > 1.05, mz1)
+                    labels1 = fr.evaluate(
+                        "() => [...document.querySelectorAll('.m-gtag-rel')].filter(e => e.offsetParent !== null).length")
+                    if labels1 <= labels0:
+                        _click_visible(fr, '.m-graph-tools [data-rel-zoom="in"]')
+                        pg.wait_for_timeout(900)
+                        labels1 = fr.evaluate(
+                            "() => [...document.querySelectorAll('.m-gtag-rel')].filter(e => e.offsetParent !== null).length")
+                    check('390 手机放大后标签 LOD 增多', labels0 > 0 and labels1 > labels0, f'{labels0} -> {labels1}')
                     _click_visible(fr, '.m-graph-tools [data-rel-cruise]')
                     pg.wait_for_timeout(500)
                     mc = fr.evaluate("() => window.__KHUniverse.rel().cruise")
@@ -400,6 +586,8 @@ def main() -> int:
                       m.get('view') == 'v-nebula' and m.get('nav') == '知识图谱' and '/nebula' not in pg.url,
                       f"view={m.get('view')} nav={m.get('nav')} url={pg.url}")
             ctx.close()
+        check_desktop_lod(browser)
+        check_reduced_motion_os(browser)
         browser.close()
 
     print(f'== NEBULA: {"OK" if not FAILS else "FAIL: " + str(len(FAILS))} ==')
