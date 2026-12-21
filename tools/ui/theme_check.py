@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P1.5 浅色内容层断言：主站所有非图谱页面保持浅色，图谱保持深色，菜单状态一致。
+"""P1.5 浅色内容层断言：主站所有非图谱页面保持浅色，图谱仅星图/关系图画布保留深色，菜单状态一致。
 
 用法:
     ./venv/bin/python tools/ui/theme_check.py
@@ -115,6 +115,21 @@ DARK_IN = r"""(sel) => {
   return {missing: false, dark: [...new Set(out)].slice(0, 8)};
 }"""
 
+GRAPH_INNER = r"""() => {
+  const de = document.documentElement;
+  const space = document.querySelector('.space');
+  const mg = document.querySelector('#m-graph');
+  const u = window.__KHUniverse;
+  return {
+    embed: de.classList.contains('embed'),
+    vw: innerWidth,
+    bodyBg: getComputedStyle(document.body).backgroundColor,
+    clip: space ? getComputedStyle(space).clipPath : null,
+    mGraphBg: mg ? getComputedStyle(mg).backgroundColor : null,
+    rel: u && u.rel ? u.rel() : null,
+  };
+}"""
+
 STATE = r"""() => ({
   view: (document.querySelector('.view.active') || {}).id || '',
   graph: document.body.classList.contains('graph-page'),
@@ -178,13 +193,34 @@ def main() -> int:
                 check(f'{w} {label} 无控制台报错', not errs, '；'.join(errs[:3]))
                 check(f'{w} {label} 无横向溢出', pg.evaluate('document.documentElement.scrollWidth - innerWidth') <= 1)
 
-            # 图谱必须仍然是深色内容 + 浅色外壳
+            # 图谱：浅色外壳 + 浅色页面信息层，只有星图/关系图画布区域是深色
             errs.clear()
             pg.goto(f'{BASE}/?page=nebula', wait_until='domcontentloaded', timeout=90000)
             pg.wait_for_timeout(2800)
             s = pg.evaluate(STATE)
-            check(f'{w} 图谱内容保持深色', s['graph'] and s['frame'] and s['bg'] == 'rgb(5, 4, 3)', str(s))
             check(f'{w} 图谱外壳仍是浅色', s['sideBg'] == 'rgb(251, 250, 247)', s['sideBg'])
+            fr = None
+            for _ in range(24):
+                fr = pg.frame(url=lambda u: '/nebula/universe' in u and 'embed=1' in u)
+                if fr:
+                    break
+                pg.wait_for_timeout(250)
+            check(f'{w} 图谱嵌入页已加载', bool(fr))
+            if fr:
+                try:
+                    fr.wait_for_function(
+                        "() => window.__KHUniverse && window.__KHUniverse.rel && window.__KHUniverse.rel().loaded",
+                        timeout=20000)
+                except Exception:
+                    pass
+                gi = fr.evaluate(GRAPH_INNER)
+                check(f'{w} 图谱页面非图部分为浅色', gi.get('bodyBg') == 'rgb(246, 243, 237)', gi)
+                check(f'{w} 图谱处于嵌入模式', bool(gi.get('embed')), gi)
+                if gi.get('vw', 0) > 900:
+                    check(f'{w} 图谱仅关系图画布保留深色图区', '344px' in (gi.get('clip') or ''), gi)
+                else:
+                    check(f'{w} 手机星图画布保持深色', gi.get('mGraphBg') == 'rgb(2, 2, 2)', gi)
+            check(f'{w} 图谱无控制台报错', not errs, '；'.join(errs[:3]))
 
             # 菜单：所有非主入口的 hover 必须同一种轻量蓝灰洗底，选中项悬停后保持暖米选中态
             if w >= 1181:

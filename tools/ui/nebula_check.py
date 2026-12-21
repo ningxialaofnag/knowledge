@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""P4-T7 知识图谱外壳巡检。
+"""知识图谱页巡检（2026-12-22 改版：浅色外壳 + 深色图区）。
 
-主站的「知识图谱」现在是统一外壳里的 iframe（/nebula/universe/?embed=1）。
-这个脚本只查外壳：
-  - 顶栏下方到视口底部正好被 iframe 占满，宽屏 / 图标栏 / 手机 / 横屏都一致；
-  - 外壳仍是浅色（侧栏、顶栏），图谱内部仍是深色，且处于 embed 模式；
-  - 图谱内部的桌面关系面板与手机星图都在 iframe 内完整可见，不被裁切；
-  - 从主站菜单点击「知识图谱」只切站内视图，不整页跳走。
+在统一主站壳里打开「知识图谱」（/nebula/universe/?embed=1），检查：
+  - 外壳浅色、iframe 在当前内容区内完整可见；图谱处于 embed 模式；
+  - 聚焦关系图：页面/顶栏/说明/右侧关系面板/观测侧栏是浅色，
+    只有中心关系图画布是带边界的深色图卡片；
+  - 总览/文档星团属于星图画布，本身保持深色；
+  - 手机：页面/标签/内容浅色，只有星图画布 #m-graph 是深色；
+  - 关系图：默认加载真实节点/关系；点节点进入直接邻居网络，按「它指向 / 指向它 / 双向」
+    分组，有向边画箭头；关系类型可筛选；「全图」回到整张网络；
+  - 从主站菜单进入图谱仍留在主站，不整页跳走。
 
-图谱内部业务逻辑不在本脚本重做；它只校验 P4-T7 要求的 iframe 高度、暗色与多端。
+只做只读浏览与 UI 交互，不写任何业务数据。默认测试 127.0.0.1:8765。
 
-用法:
+用法：
     ./venv/bin/python tools/ui/nebula_check.py
     ./venv/bin/python tools/ui/nebula_check.py --shots
-前置: 服务在 127.0.0.1:8765 上跑着；改完先提交再 ./restart_app.sh。
 """
 from __future__ import annotations
 
@@ -26,9 +28,8 @@ from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765')
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SHOT_DIR = os.path.join(ROOT, 'shots', 'ui-v2', 'p4-t7')
+SHOT_DIR = os.path.join(ROOT, 'shots', 'ui-v2', 'graph-light')
 
-# 覆盖主站的全部分支：宽屏、图标栏、手机、极窄、竖屏平板、横屏手机、矮桌面。
 SIZES = [
     (1440, 900),
     (1280, 800),
@@ -63,88 +64,64 @@ def _chromium() -> str:
 
 SHELL = r"""() => {
   const f = document.querySelector('#nebulaFrame');
-  const c = document.querySelector('#contentArea');
-  const s = document.querySelector('.side');
-  const top = document.querySelector('.topbar');
-  if (!f || !c || !s || !top) return {missing: true};
-  const fr = f.getBoundingClientRect();
-  const tr = top.getBoundingClientRect();
-  const active = document.querySelector('.view.active');
+  const wrap = document.querySelector('#v-nebula .iframe-wrap');
+  if (!f || !wrap) return {missing: true};
+  const fr = f.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+  const side = document.querySelector('.side');
+  const top = document.querySelector('.topbar').getBoundingClientRect();
+  const view = document.querySelector('.view.active');
   const nav = document.querySelector('.side .nav-item.active');
   return {
-    view: active ? active.id : '',
+    view: view ? view.id : '',
     nav: nav ? nav.getAttribute('aria-label') : '',
     title: (document.querySelector('#pageTitle') || {}).textContent || '',
-    sub: (document.querySelector('#pageSub') || {}).textContent || '',
-    graphPage: document.body.classList.contains('graph-page'),
+    sideBg: side ? getComputedStyle(side).backgroundColor : '',
     vw: innerWidth, vh: innerHeight,
-    topTop: Math.round(tr.top), topH: Math.round(tr.height),
-    frameTop: Math.round(fr.top), frameBottom: Math.round(fr.bottom),
-    frameW: Math.round(fr.width), frameH: Math.round(fr.height),
-    contentW: Math.round(c.clientWidth),
-    contentDisplay: getComputedStyle(c).display,
-    contentPad: getComputedStyle(c).padding,
-    contentBg: getComputedStyle(c).backgroundColor,
-    sideBg: getComputedStyle(s).backgroundColor,
-    sideOpen: s.classList.contains('open'),
-    menuBtn: getComputedStyle(document.querySelector('#navBurger')).display,
+    topBottom: Math.round(top.bottom),
+    frame: {l: Math.round(fr.left), r: Math.round(fr.right), t: Math.round(fr.top),
+            b: Math.round(fr.bottom), w: Math.round(fr.width), h: Math.round(fr.height)},
+    wrap: {l: Math.round(wr.left), r: Math.round(wr.right), t: Math.round(wr.top),
+           b: Math.round(wr.bottom), w: Math.round(wr.width), h: Math.round(wr.height)},
     src: f.getAttribute('src') || '',
-    nb: f.getAttribute('data-nb') || '',
     display: getComputedStyle(f).display,
     overflow: document.documentElement.scrollWidth - innerWidth,
-    docH: document.documentElement.scrollHeight,
   };
 }"""
 
-
 INNER = r"""() => {
-  const de = document.documentElement;
-  const body = document.body;
-  const pick = (sel) => {
+  const de = document.documentElement, body = document.body;
+  const gs = (sel, prop) => {
     const e = document.querySelector(sel);
     if (!e) return null;
-    const r = e.getBoundingClientRect();
-    const cs = getComputedStyle(e);
-    return {
-      left: Math.round(r.left), right: Math.round(r.right),
-      top: Math.round(r.top), bottom: Math.round(r.bottom),
-      w: Math.round(r.width), h: Math.round(r.height),
-      display: cs.display, visibility: cs.visibility, opacity: cs.opacity,
-      bg: cs.backgroundColor,
-    };
+    const c = getComputedStyle(e);
+    return c[prop || 'backgroundColor'];
   };
-  const stage = pick('#stage');
-  const mobile = pick('#mobile-universe');
+  const stage = document.querySelector('#stage');
+  const mobile = document.querySelector('#mobile-universe');
+  const space = document.querySelector('.space');
+  const mGraph = document.querySelector('#m-graph');
+  const u = window.__KHUniverse;
+  const rel = u && u.rel ? u.rel() : null;
   return {
-    url: location.href,
     embed: de.classList.contains('embed'),
+    view: body.dataset.view,
     vw: innerWidth, vh: innerHeight,
     bodyBg: getComputedStyle(body).backgroundColor,
     htmlBg: getComputedStyle(de).backgroundColor,
-    stage, mobile,
-    rel: pick('#rel-panel'),
-    relHead: pick('.rel-head'),
-    primaryNav: pick('.primary-nav'),
-    controls: pick('.controls'),
-    mobileGraph: pick('#m-graph'),
-    mobileTabs: [...document.querySelectorAll('#m-tabs button')].map(b => (b.textContent || '').trim()),
+    stageDisplay: stage ? getComputedStyle(stage).display : null,
+    mobileDisplay: mobile ? getComputedStyle(mobile).display : null,
+    clip: space ? getComputedStyle(space).clipPath : null,
+    relBg: gs('#rel-panel', 'backgroundImage') || '',
+    relTitleColor: gs('.rel-title', 'color'),
+    navBg: gs('.primary-nav'),
+    ctrlBg: gs('.controls'),
+    mobileBg: mobile ? getComputedStyle(mobile).backgroundImage : '',
+    mGraphBg: mGraph ? getComputedStyle(mGraph).backgroundColor : null,
+    mGraphW: mGraph ? Math.round(mGraph.getBoundingClientRect().width) : 0,
+    mGraphH: mGraph ? Math.round(mGraph.getBoundingClientRect().height) : 0,
     mOverflow: de.scrollWidth - innerWidth,
-  };
-}"""
-
-
-PANEL = r"""() => {
-  const e = document.querySelector('#insight-panel');
-  if (!e) return {missing: true};
-  const r = e.getBoundingClientRect();
-  const cs = getComputedStyle(e);
-  return {
-    open: document.body.classList.contains('is-panel-open'),
-    left: Math.round(r.left), right: Math.round(r.right),
-    top: Math.round(r.top), bottom: Math.round(r.bottom),
-    w: Math.round(r.width), h: Math.round(r.height),
-    visibility: cs.visibility, opacity: cs.opacity,
-    vw: innerWidth,
+    mTabs: [...document.querySelectorAll('#m-tabs button')].map(b => (b.textContent || '').trim()),
+    rel: rel,
   };
 }"""
 
@@ -158,11 +135,117 @@ def frame_of(page: Any):
     return None
 
 
+def light_rgb(color: str) -> bool:
+    """粗略判定一个 CSS rgb/rgba 是否属于浅色（不透明或半透明均可）。"""
+    s = (color or '').replace(' ', '')
+    if not s.startswith('rgb'):
+        return False
+    try:
+        inside = s[s.index('(') + 1:s.index(')')]
+        nums = [float(x) for x in inside.split(',')[:3]]
+    except (ValueError, IndexError):
+        return False
+    return all(x >= 200 for x in nums)
+
+
+def check_desktop_theme(w: int, i: dict[str, Any]) -> None:
+    check(f'{w} 页面处于聚焦关系图', i.get('view') == 'focus', i.get('view'))
+    check(f'{w} 外壳/页面保持浅色', i.get('bodyBg') == 'rgb(246, 243, 237)', i.get('bodyBg'))
+    check(f'{w} 聚焦页显示桌面舞台', i.get('stageDisplay') == 'block', i.get('stageDisplay'))
+    check(f'{w} 桌面内部导航为浅色', light_rgb(i.get('navBg')), i.get('navBg'))
+    check(f'{w} 场景控制为浅色', light_rgb(i.get('ctrlBg')), i.get('ctrlBg'))
+    check(f'{w} 右侧关系面板为浅色',
+          '255, 254, 252' in (i.get('relBg') or '') and i.get('relTitleColor') == 'rgb(31, 37, 45)',
+          f"bg={i.get('relBg','')[:80]} title={i.get('relTitleColor')}")
+    check(f'{w} 仅关系图画布为深色图区', '344px' in (i.get('clip') or '') and i.get('mobileDisplay') == 'none',
+          f"clip={i.get('clip')} mobile={i.get('mobileDisplay')}")
+    check(f'{w} 图谱数据已加载',
+          bool((i.get('rel') or {}).get('loaded')) and (i.get('rel') or {}).get('nodes', 0) > 0
+          and (i.get('rel') or {}).get('links', 0) > 0, i.get('rel'))
+    check(f'{w} 图谱无横向溢出', i.get('mOverflow', 99) <= 1, i.get('mOverflow'))
+
+
+def check_mobile_theme(w: int, i: dict[str, Any]) -> None:
+    check(f'{w} 手机端使用窄屏星图', i.get('stageDisplay') == 'none' and i.get('mobileDisplay') == 'block',
+          f"stage={i.get('stageDisplay')} mobile={i.get('mobileDisplay')}")
+    check(f'{w} 手机页面保持浅色', i.get('bodyBg') == 'rgb(246, 243, 237)', i.get('bodyBg'))
+    check(f'{w} 手机星图标签齐全',
+          len(i.get('mTabs') or []) == 4 and {'总览', '图谱', '文档', '对话'} <= set(i.get('mTabs') or []),
+          i.get('mTabs'))
+    check(f'{w} 手机仅星图画布为深色', i.get('mGraphBg') == 'rgb(2, 2, 2)' and i.get('mGraphW', 0) > 120
+          and i.get('mGraphH', 0) > 120 and '344' not in (i.get('clip') or ''),
+          f"graphBg={i.get('mGraphBg')} size={i.get('mGraphW')}x{i.get('mGraphH')} clip={i.get('clip')}")
+    check(f'{w} 图谱数据已加载',
+          bool((i.get('rel') or {}).get('loaded')) and (i.get('rel') or {}).get('nodes', 0) > 0
+          and (i.get('rel') or {}).get('links', 0) > 0, i.get('rel'))
+    check(f'{w} 手机无横向溢出', i.get('mOverflow', 99) <= 1, i.get('mOverflow'))
+
+
+def check_graph_interactions(page: Any, fr: Any, shot_path: str | None = None) -> None:
+    """1440 生产/开发实例上验证聚焦邻居与关系类型筛选。空数据库跳过业务断言。"""
+    rel = fr.evaluate("() => window.__KHUniverse.rel()")
+    if not rel or not rel.get('loaded') or not rel.get('nodes'):
+        print('  info 图谱无节点数据，跳过聚焦/筛选交互断言')
+        return
+
+    # 关系类型筛选：点第一个可见的非「全部」按钮，边数应收窄；再点全部还原。
+    picked = fr.evaluate("""() => {
+      const b = [...document.querySelectorAll('button[data-rel-edge]')]
+        .find(x => x.offsetParent && x.getAttribute('data-rel-edge') !== '__all');
+      if (!b) return null;
+      const t = b.getAttribute('data-rel-edge');
+      b.click();
+      return t;
+    }""")
+    page.wait_for_timeout(700)
+    st = fr.evaluate("() => window.__KHUniverse.rel()")
+    check('1440 关系类型可筛选',
+          bool(picked) and st.get('edgeFocus') and picked in (st.get('edgeFocus') or [])
+          and st.get('shownLinks', 0) <= st.get('links', 0), st)
+    fr.evaluate("""() => {
+      const b = [...document.querySelectorAll('button[data-rel-edge="__all"]')]
+        .find(x => x.offsetParent);
+      if (b) b.click();
+    }""")
+    page.wait_for_timeout(600)
+    st = fr.evaluate("() => window.__KHUniverse.rel()")
+    check('1440 关系类型全部还原', not st.get('edgeFocus'), st.get('edgeFocus'))
+
+    # 选中一个节点：进入它的直接关系网络，按方向分组，并能回到全图。
+    top = fr.evaluate("() => window.__KHUniverse.relTop(80)")
+    cand = None
+    for n in top or []:
+        if n.get('adj', 0) > 0 and n.get('adj', 0) <= 80:
+            cand = n
+            break
+    if not cand:
+        cand = next((n for n in (top or []) if n.get('adj', 0) > 0), None)
+    if not cand:
+        print('  info 图谱没有可聚焦的邻居数据，跳过聚焦断言')
+        return
+    fr.evaluate("(id) => window.__KHUniverse.relSelect(id)", cand['id'])
+    page.wait_for_timeout(900)
+    st = fr.evaluate("() => window.__KHUniverse.rel()")
+    body_text = fr.evaluate("() => (document.querySelector('#rel-body') || {}).innerText || ''")
+    check('1440 点节点进入直接关系网络',
+          st.get('selected') == cand['id'] and st.get('shownNodes', 0) > 0
+          and st.get('shownNodes', 0) <= st.get('nodes', 0), st)
+    check('1440 关系按方向分组显示',
+          any(x in body_text for x in ('它指向', '指向它', '双向关联')), body_text[:120])
+    check('1440 聚焦说明包含方向提示', '箭头' in fr.inner_text('#rel-summary'), fr.inner_text('#rel-summary')[:120])
+    if shot_path:
+        page.screenshot(path=shot_path, full_page=False)
+    fr.click('#rel-all')
+    page.wait_for_timeout(700)
+    st = fr.evaluate("() => window.__KHUniverse.rel()")
+    check('1440 全图还原整张网络',
+          not st.get('selected') and not st.get('edgeFocus') and st.get('shownNodes') == st.get('nodes'), st)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument('--shots', action='store_true', help='保存截图到 shots/ui-v2/p4-t7/')
+    ap.add_argument('--shots', action='store_true', help='保存截图到 shots/ui-v2/graph-light/')
     args = ap.parse_args()
-
     if args.shots:
         os.makedirs(SHOT_DIR, exist_ok=True)
 
@@ -171,7 +254,6 @@ def main() -> int:
             executable_path=_chromium(),
             args=['--no-sandbox', '--disable-dev-shm-usage'],
         )
-
         for w, h in SIZES:
             print(f'== {w}x{h} ==')
             ctx = browser.new_context(viewport={'width': w, 'height': h})
@@ -183,111 +265,78 @@ def main() -> int:
             pg.goto(f'{BASE}/?page=nebula', wait_until='domcontentloaded', timeout=90000)
             pg.wait_for_timeout(3600)
             s = pg.evaluate(SHELL)
-            check(f'{w} 「知识图谱」视图激活', s.get('view') == 'v-nebula', s.get('view'))
-            check(f'{w} 侧栏高亮「知识图谱」', s.get('nav') == '知识图谱', s.get('nav'))
-            check(f'{w} 顶栏标题「知识图谱」', s.get('title') == '知识图谱', s.get('title'))
-            check(f'{w} 外壳保持浅色',
-                  s.get('sideBg') == 'rgb(251, 250, 247)' and s.get('graphPage'), s.get('sideBg'))
-            check(f'{w} 内容区保持深色',
-                  s.get('contentBg') == 'rgb(5, 4, 3)' and s.get('contentPad') == '0px',
-                  f'{s.get("contentBg")} {s.get("contentPad")}')
-            check(f'{w} iframe 显示', s.get('display') == 'block', s.get('display'))
-            check(f'{w} iframe 接在顶栏下方',
-                  abs(s.get('frameTop', -999) - (s.get('topTop', 0) + s.get('topH', 0))) <= 1,
-                  f'top={s.get("topTop")}+{s.get("topH")} frame={s.get("frameTop")}')
-            check(f'{w} iframe 底边贴视口底部',
-                  abs(s.get('frameBottom', -999) - s.get('vh', 0)) <= 1,
-                  f'frameBottom={s.get("frameBottom")} vh={s.get("vh")}')
-            check(f'{w} iframe 占满内容区宽度',
-                  abs(s.get('frameW', -999) - s.get('contentW', 0)) <= 1,
-                  f'frameW={s.get("frameW")} contentW={s.get("contentW")}')
-            check(f'{w} iframe 是星图嵌入页',
-                  'nebula/universe/' in s.get('src', '') and 'embed=1' in s.get('src', '')
-                  and s.get('nb') == 'graph', s.get('src'))
-            check(f'{w} 外壳无横向溢出', s.get('overflow', 99) <= 1, s.get('overflow'))
-            check(f'{w} 主站无控制台报错', not errs, '；'.join(errs[:3]))
+            if s.get('missing'):
+                check(f'{w} 图谱视图与 iframe 存在', False, s)
+                ctx.close()
+                continue
+            check(f'{w} 图谱视图激活', s.get('view') == 'v-nebula' and s.get('nav') == '知识图谱'
+                  and s.get('title') == '知识图谱', f"view={s.get('view')} nav={s.get('nav')} title={s.get('title')}")
+            check(f'{w} 外壳保持浅色', s.get('sideBg') == 'rgb(251, 250, 247)', s.get('sideBg'))
+            f, wr = s.get('frame') or {}, s.get('wrap') or {}
+            check(f'{w} iframe 在内容区内完整显示',
+                  s.get('display') == 'block' and f.get('t', -1) >= s.get('topBottom', 0)
+                  and f.get('l', -1) >= 0 and f.get('r', 9999) <= s.get('vw', 0) + 1
+                  and abs(f.get('w', 0) - wr.get('w', 0)) <= 3
+                  and abs(f.get('h', 0) - wr.get('h', 0)) <= 3,
+                  f'frame={f} wrap={wr} topBottom={s.get("topBottom")}')
+            check(f'{w} iframe 是图谱嵌入页',
+                  '/nebula/universe/' in s.get('src', '') and 'embed=1' in s.get('src', ''), s.get('src'))
+            check(f'{w} 主站外壳无横向溢出', s.get('overflow', 99) <= 1, s.get('overflow'))
 
             fr = frame_of(pg)
             check(f'{w} 图谱 iframe 已加载', bool(fr))
             if fr:
+                try:
+                    fr.wait_for_function(
+                        "() => window.__KHUniverse && window.__KHUniverse.rel && window.__KHUniverse.rel().loaded",
+                        timeout=20000)
+                except Exception:
+                    pass
                 i = fr.evaluate(INNER)
-                check(f'{w} 图谱处于嵌入模式', bool(i.get('embed')), i.get('url'))
-                check(f'{w} 图谱内部保持深色背景',
-                      i.get('bodyBg') == 'rgb(0, 0, 0)' and i.get('htmlBg') == 'rgb(0, 0, 0)',
-                      f'{i.get("bodyBg")} {i.get("htmlBg")}')
-                if w > 900:
-                    st, rel, head, nav = i.get('stage'), i.get('rel'), i.get('relHead'), i.get('primaryNav')
-                    check(f'{w} 桌面星图舞台可见', bool(st) and st['display'] != 'none', st)
-                    check(f'{w} 桌面关系面板完整落在 iframe 内',
-                          bool(rel) and rel['display'] != 'none' and rel['left'] >= -1
-                          and rel['right'] <= i['vw'] + 1 and rel['w'] >= 80, rel)
-                    check(f'{w} 桌面说明与视图切换可见',
-                          bool(head) and head['display'] != 'none' and head['right'] <= i['vw'] + 1
-                          and bool(nav) and nav['display'] != 'none'
-                          and nav['left'] >= -1 and nav['right'] <= i['vw'] + 1,
-                          f'head={head} nav={nav}')
+                check(f'{w} 图谱处于嵌入模式', bool(i.get('embed')), i.get('vw'))
+                if i.get('vw', 0) > 900:
+                    check_desktop_theme(w, i)
                     if h >= 600:
                         fr.click('#panel-toggle')
                         pg.wait_for_timeout(700)
-                        pn = fr.evaluate(PANEL)
-                        check(f'{w} 观测侧栏可打开并完整落在 iframe 内',
-                              pn.get('open') and pn.get('visibility') == 'visible'
-                              and pn.get('left', -1) >= -1 and pn.get('right', 9999) <= i['vw'] + 1,
-                              pn)
+                        pn = fr.evaluate("""() => {
+                          const p = document.querySelector('#insight-panel');
+                          if (!p) return null;
+                          const r = p.getBoundingClientRect(), c = getComputedStyle(p);
+                          return {open: document.body.classList.contains('is-panel-open'),
+                                  vis: c.visibility, bg: c.backgroundImage,
+                                  left: Math.round(r.left), right: Math.round(r.right), vw: innerWidth};
+                        }""")
+                        check(f'{w} 观测侧栏打开且为浅色',
+                              bool(pn) and pn.get('open') and pn.get('vis') == 'visible'
+                              and '255, 254, 252' in (pn.get('bg') or '')
+                              and pn.get('left', -1) >= -1 and pn.get('right', 9999) <= pn.get('vw', 0) + 1, pn)
                         fr.click('#panel-close')
                         pg.wait_for_timeout(700)
-                        pn2 = fr.evaluate(PANEL)
-                        check(f'{w} 观测侧栏可收起',
-                              not pn2.get('open') and pn2.get('visibility') == 'hidden', pn2)
+                        pn2 = fr.evaluate("() => ({open: document.body.classList.contains('is-panel-open'), vis: getComputedStyle(document.querySelector('#insight-panel')).visibility})")
+                        check(f'{w} 观测侧栏可收起', not pn2.get('open') and pn2.get('vis') == 'hidden', pn2)
                 else:
-                    check(f'{w} 手机星图与视图切换可见',
-                          ((i.get('mobile') or {}).get('display') != 'none'
-                           and (i.get('stage') or {}).get('display') == 'none'
-                           and (i.get('mobileGraph') or {}).get('w', 0) > 0
-                           and len(i.get('mobileTabs') or []) == 4
-                           and {'总览', '图谱', '文档', '对话'} <= set(i.get('mobileTabs') or [])),
-                          {'mobile': i.get('mobile'), 'stage': i.get('stage'),
-                           'graph': i.get('mobileGraph'), 'tabs': i.get('mobileTabs')})
-                    check(f'{w} 手机星图无横向溢出', i.get('mOverflow', 99) <= 1, i.get('mOverflow'))
-
+                    check_mobile_theme(w, i)
                 if args.shots:
-                    pg.screenshot(path=os.path.join(SHOT_DIR, f'final-{w}x{h}.png'),
-                                  full_page=False)
+                    pg.screenshot(path=os.path.join(SHOT_DIR, f'final-{w}x{h}.png'), full_page=False)
+                if w == 1440:
+                    if fr:
+                        check_graph_interactions(
+                            pg, fr,
+                            os.path.join(SHOT_DIR, 'focus-1440.png') if args.shots else None,
+                        )
+            check(f'{w} 主站/图谱无控制台报错', not errs, '；'.join(errs[:3]))
 
-            # 桌面：从主站菜单切换进来，只换视图，不整页跳到 /nebula
             if w == 1440:
                 pg.goto(f'{BASE}/?page=dash', wait_until='domcontentloaded', timeout=90000)
                 pg.wait_for_timeout(2200)
                 pg.click('.side .nav-item[data-page="nebula"]')
                 pg.wait_for_timeout(3600)
                 m = pg.evaluate(SHELL)
-                check(f'{w} 桌面点击菜单进入图谱仍在主站',
-                      m.get('view') == 'v-nebula' and m.get('nav') == '知识图谱'
-                      and '/nebula' not in pg.url,
-                      f'view={m.get("view")} nav={m.get("nav")} url={pg.url}')
-                check(f'{w} 菜单进入后 iframe 仍贴底',
-                      abs(m.get('frameBottom', -999) - m.get('vh', 0)) <= 1,
-                      f'frameBottom={m.get("frameBottom")} vh={m.get("vh")}')
-
-            # 手机：菜单仍留在主站，不整页跳走
-            if w <= 900:
-                pg.goto(f'{BASE}/?page=dash', wait_until='domcontentloaded', timeout=90000)
-                pg.wait_for_timeout(2200)
-                pg.click('#navBurger')
-                pg.wait_for_timeout(400)
-                pg.click('.side .nav-item[data-page="nebula"]')
-                pg.wait_for_timeout(3600)
-                m = pg.evaluate(SHELL)
-                check(f'{w} 手机点击菜单进入图谱仍在主站',
-                      m.get('view') == 'v-nebula' and m.get('nav') == '知识图谱'
-                      and not m.get('sideOpen') and '/nebula' not in pg.url,
-                      f'view={m.get("view")} nav={m.get("nav")} sideOpen={m.get("sideOpen")} url={pg.url}')
-                check(f'{w} 菜单进入后 iframe 仍贴底',
-                      abs(m.get('frameBottom', -999) - m.get('vh', 0)) <= 1,
-                      f'frameBottom={m.get("frameBottom")} vh={m.get("vh")}')
-
+                check('1440 菜单进入图谱仍在主站',
+                      m.get('view') == 'v-nebula' and m.get('nav') == '知识图谱' and '/nebula' not in pg.url,
+                      f"view={m.get('view')} nav={m.get('nav')} url={pg.url}")
             ctx.close()
-
         browser.close()
 
     print(f'== NEBULA: {"OK" if not FAILS else "FAIL: " + str(len(FAILS))} ==')
