@@ -602,7 +602,7 @@
               <div id="agentChannels"><div class="loading">读取渠道…</div></div>
               <div class="set-actions"><button type="button" class="btn" onclick="loadAgentChannels()">刷新状态</button><button type="button" class="btn primary" onclick="agentStartQr()">微信扫码登录</button><span class="state" id="agentChannelsState"></span></div>
               <div id="agentQrBox" class="agent-box" hidden>
-                <img id="agentQrImg" alt="微信扫码登录二维码" style="width:180px;height:180px;background:#fff;border-radius:10px;display:block">
+                <img id="agentQrImg" alt="授权二维码" style="width:180px;height:180px;background:#fff;border-radius:10px;display:block">
                 <div id="agentQrState" class="agent-meta" style="margin-top:8px"></div>
                 <button type="button" class="btn sm" onclick="agentCancelQr()">取消扫码</button>
               </div>
@@ -612,7 +612,7 @@
               <div id="agentChannelPlatformNote" class="agent-note"></div>
               <div id="agentChannelForm"></div>
               <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentChannel()">保存渠道</button><span class="state" id="agentChannelFormState"></span></div>
-              <div class="agent-note">密钥只保存在服务端，回显时只显示“是否已设置”，留空表示保留原值。没有公网回调入口时，企业微信自建应用只能保存配置、不能接收消息。</div>
+              <div class="agent-note">密钥只保存在服务端，回显时只显示“是否已设置”，留空表示保留原值。回调类平台使用原生 /bots/uuid 入口，外部平台需要能访问这里显示的回调地址。</div>
             </div>
             <div class="card set-card">
               <div class="section-title" style="margin-top:0"><span class="bar"></span>入站白名单</div>

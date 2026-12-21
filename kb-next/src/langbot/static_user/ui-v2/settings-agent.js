@@ -11,7 +11,7 @@
   const S = {
     providers: [], models: [], defaultModel: '',
     editingProvider: '', chat: null,
-    channels: null, channelPlatform: '', qrSession: '', qrTimer: null
+    channels: null, channelPlatform: '', qrSession: '', qrKind: '', setup: null, qrTimer: null
   };
 
   async function api(path, options) {
@@ -506,8 +506,12 @@
       </div>`;
     }).join('');
     const nameRow = `<div class="set-row"><div class="set-label"><b>名称</b><small>留空使用默认名称</small></div><div class="set-control"><input id="agentChannelName" type="text" value="${esc(platform.channel_name || '')}"></div></div>`;
+    const setupKind = platform.setup_kind || '';
+    const setupRow = setupKind
+      ? `<div class="set-row"><div class="set-label"><b>平台原生授权</b><small>一键创建/绑定，凭据由服务端直接保存，不回显</small></div><div class="set-control"><button type="button" class="btn" onclick="agentStartSetup('${esc(setupKind)}')">开始授权</button></div></div>`
+      : '';
     const enableRow = `<div class="set-row"><div class="set-label"><b>保存后启用</b><small>${platform.public_callback ? '此平台走原生 /bots/<uuid> 回调；请确保外部平台能访问上面的回调地址' : '关闭则只保存配置，不启动适配器'}</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentChannelEnable"${platform.enabled ? ' checked' : ''}> 启用</label></div></div>`;
-    form.innerHTML = nameRow + rows + enableRow;
+    form.innerHTML = nameRow + setupRow + rows + enableRow;
     $$('.agent-channel-field', form).forEach(el => el.addEventListener('change', applyChannelShowIf));
     applyChannelShowIf();
   }
@@ -599,6 +603,37 @@
   async function pollQr() {
     if (!S.qrSession) return;
     try {
+      if (S.qrKind && S.qrKind !== 'wechat') {
+        const meta = S.setup || {};
+        const query = '?adapter=' + encodeURIComponent(meta.adapter || '') +
+          '&name=' + encodeURIComponent(meta.name || '') +
+          '&enable=' + (meta.enable ? '1' : '0');
+        const d = await api('/api/product/settings/channels/setup/' + encodeURIComponent(S.qrKind) + '/' + encodeURIComponent(S.qrSession) + query);
+        if (d.ok === false || d.status === 'error' || d.status === 'expired') {
+          clearQrTimer();
+          const msg = d.message || d.error || (d.status === 'expired' ? '二维码已过期' : '授权失败');
+          $('#agentQrState').textContent = msg;
+          setState('agentChannelsState', msg);
+          S.qrSession = '';
+          S.qrKind = '';
+          S.setup = null;
+          return;
+        }
+        if (d.status === 'success') {
+          clearQrTimer();
+          $('#agentQrBox').hidden = true;
+          await loadAgentChannels();
+          const channel = d.channel || {};
+          setState('agentChannelsState', '平台授权完成' + (channel.enabled ? '，渠道已启用' : '，渠道已保存但停用'));
+          S.qrSession = '';
+          S.qrKind = '';
+          S.setup = null;
+          return;
+        }
+        $('#agentQrState').textContent = '等待平台授权确认…' + (d.status ? '（' + d.status + '）' : '');
+        S.qrTimer = setTimeout(pollQr, 2000);
+        return;
+      }
       const d = await api('/api/product/settings/channels/wechat/qr/' + encodeURIComponent(S.qrSession));
       if (d.status === 'success') {
         clearQrTimer();
@@ -641,6 +676,8 @@
     try {
       const d = await api('/api/product/settings/channels/wechat/qr', { method: 'POST', body: '{}' });
       S.qrSession = d.session_id || '';
+      S.qrKind = 'wechat';
+      S.setup = null;
       $('#agentQrImg').src = d.qr_data_url || '';
       $('#agentQrBox').hidden = false;
       $('#agentQrState').textContent = '请用微信扫码确认登录';
@@ -649,13 +686,45 @@
     } catch (e) { setState('agentChannelsState', '启动扫码失败：' + e.message); }
   }
 
+  async function agentStartSetup(kind) {
+    const platform = selectedPlatform();
+    if (!platform) { setState('agentChannelsState', '没有选中平台'); return; }
+    clearQrTimer();
+    setState('agentChannelsState', '启动平台授权…');
+    const name = (($('#agentChannelName') || {}).value || '').trim();
+    const enabled = !!((($('#agentChannelEnable') || {}).checked));
+    try {
+      const d = await api('/api/product/settings/channels/setup/' + encodeURIComponent(kind) + '/start', { method: 'POST', body: '{}' });
+      S.qrSession = d.session_id || '';
+      S.qrKind = kind;
+      S.setup = { adapter: platform.adapter || platform.id, name, enable: enabled };
+      $('#agentQrImg').src = d.qr_data_url || '';
+      $('#agentQrBox').hidden = false;
+      if (!d.qr_data_url && d.qr_url) {
+        $('#agentQrState').textContent = '请打开授权地址：' + d.qr_url;
+      } else {
+        $('#agentQrState').textContent = '请扫描二维码完成平台授权';
+      }
+      setState('agentChannelsState', '授权二维码已生成');
+      pollQr();
+    } catch (e) { setState('agentChannelsState', '启动平台授权失败：' + e.message); }
+  }
+
   async function agentCancelQr() {
     const session = S.qrSession;
+    const kind = S.qrKind || 'wechat';
     clearQrTimer();
     S.qrSession = '';
+    S.qrKind = '';
+    S.setup = null;
     $('#agentQrBox').hidden = true;
     if (session) {
-      try { await api('/api/product/settings/channels/wechat/qr/' + encodeURIComponent(session) + '/cancel', { method: 'POST', body: '{}' }); } catch (e) { /* 取消失败不阻塞 */ }
+      try {
+        const url = kind === 'wechat'
+          ? '/api/product/settings/channels/wechat/qr/' + encodeURIComponent(session) + '/cancel'
+          : '/api/product/settings/channels/setup/' + encodeURIComponent(kind) + '/' + encodeURIComponent(session) + '/cancel';
+        await api(url, { method: 'POST', body: '{}' });
+      } catch (e) { /* 取消失败不阻塞 */ }
     }
     setState('agentChannelsState', '已取消扫码');
   }
@@ -1151,7 +1220,7 @@
     agentSaveProvider, agentResetProvider, agentEditProvider, agentDeleteProvider,
     agentSaveModel, agentTestModel, agentSetDefault, agentSetDefaultTo, agentSetReasoning, agentDeleteModel,
     saveAgentChat, testAgentChat,
-    agentToggleChannel, agentStartQr, agentCancelQr, saveInbound,
+    agentToggleChannel, agentStartQr, agentStartSetup, agentCancelQr, saveInbound,
     onChannelPlatformChange, saveAgentChannel,
     loadAgentFlow, saveAgentRole, applyAgentFlowUnifiedModel, saveAgentFlowPolicy,
     loadAgentExt, loadAgentPolicy, saveAgentPolicy,

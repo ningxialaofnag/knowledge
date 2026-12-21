@@ -128,6 +128,20 @@ TRANSPORT_LABELS = {
     'embed': '页面嵌入',
 }
 
+# 适配器清单里带 qr-code-login 虚拟字段的平台，使用 LangBot 原生
+# CredentialSetupService 的授权流程；键是适配器 ID，值是流程名。
+SETUP_KIND_BY_ADAPTER = {
+    'lark': 'lark',
+    'lark-omni': 'lark',
+    'dingtalk': 'dingtalk',
+    'dingtalk-omni': 'dingtalk',
+    'wecombot': 'wecombot',
+    'wecombot-omni': 'wecombot',
+    'qqofficial': 'qqofficial',
+    'qqofficial-omni': 'qqofficial',
+    'zalo-omni': 'zalo',
+}
+
 # 清单字段类型里这些是页面辅助项，不落 adapter_config。
 VIRTUAL_FIELD_TYPES = {'qr-code-login', 'webhook-url', 'embed-code'}
 SECRET_FIELD_NAMES = {
@@ -593,6 +607,12 @@ class ProductChannelService:
             return 'embed', False, '页面组件嵌入方式'
         return 'native', False, ''
 
+    @staticmethod
+    def _setup_kind(adapter: str) -> str:
+        """平台原生一键创建/绑定流程；没有则返回空。"""
+
+        return SETUP_KIND_BY_ADAPTER.get(str(adapter or '').strip(), '')
+
     def _platform_catalog(self, infos: dict[str, dict[str, Any]] | None = None) -> list[dict[str, Any]]:
         """Return the complete native adapter catalog exposed by LangBot.
 
@@ -783,6 +803,7 @@ class ProductChannelService:
             'transport_label': TRANSPORT_LABELS.get(str((item or {}).get('transport') or ''), ''),
             'requires_public_callback': bool((item or {}).get('public_callback')),
             'platform_note': str((item or {}).get('note') or ''),
+            'setup_kind': self._setup_kind(adapter),
             'enabled': enabled,
             'status': status,
             'runtime': runtime,
@@ -1025,6 +1046,7 @@ class ProductChannelService:
                     **item,
                     'transport_label': TRANSPORT_LABELS.get(str(item.get('transport') or ''), ''),
                     'platform_key': normalize_platform(adapter),
+                    'setup_kind': self._setup_kind(adapter) if available else '',
                     'available': available,
                     'present': bool(present),
                     'dependency_error': dependency_error,
