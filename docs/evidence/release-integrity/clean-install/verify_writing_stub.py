@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""在隔离的 0.0.111 四组件栈上跑一次受控桩写作，并验证 5 个产物可下载。
+"""在隔离的 1.0.0 四组件栈上跑一次受控桩写作，并验证 5 个产物可下载。
 
 只用 127.0.0.1 临时端口与本地模型桩，不联网、不读生产数据、不写生产目录。
 运行前先按 run-isolated.sh 启动四组件；脚本会创建 provider/model、完成
@@ -28,7 +28,7 @@ STUB_URL = f"http://127.0.0.1:{STUB_PORT}"
 STUB_SCRIPT = Path(__file__).with_name("stub_model_server.py")
 PROVIDER_NAME = "stub-local"
 MODEL_NAME = "deepseek-v4-flash"
-EXPECTED_VERSION = "0.0.111"
+EXPECTED_VERSION = "1.0.0"
 TITLE = "关于举办2026年冬季安全生产培训的通知"
 EXPECTED_FILES = 5
 SOURCE_MATERIAL = (
@@ -419,7 +419,7 @@ def main() -> int:
         status, about = request_json("GET", "/api/about")
         status2, product = request_json("GET", "/api/product/status")
         check(
-            "隔离栈版本统一为 0.0.111",
+            "隔离栈版本统一为 1.0.0",
             status == 200 and status2 == 200 and about.get("version") == EXPECTED_VERSION and product.get("version") == EXPECTED_VERSION,
             f"old={about.get('version')} agent={product.get('version')}",
         )

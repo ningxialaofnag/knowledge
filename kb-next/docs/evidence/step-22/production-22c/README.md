@@ -1,5 +1,7 @@
 # 22C 生产 5 份真实成稿（5/5 终审通过）
 
+> 本组生成时的产品版本为 0.0.111；用户随后验收并把合并后的生产版本定为标准 **1.0.0**（2026-12-21）。成稿内容、交付物和质量结论不变。
+
 - 时间：2026-12-21 11:48–12:16（北京时间）。
 - 环境：生产 `kb-next`（`127.0.0.1:8765`，`KB_PROFILE=prod`，合并源码，直连模型 provider）；脚本 `../real-run/run_5_docs.py`，通过产品真实 `/api/chat/session`、`/api/chat/stream`、`/api/chat/history` 五文种各跑一轮，保存 SSE、案卷、流水线与 5 个交付物。
 - 生产方式：与用户确认的“切生产并补跑”一致；未另起服务/端口。生产在 11:40 已切到 `rag-stack/kb-next`（提交 `0ea5309`），本组在 `6cefdb5` 后完成。
@@ -33,7 +35,7 @@
 - 第一轮生产工作方案 `eef01b0b7a8248738ae304bc28e3eb0f` 两轮终审失败：缺 profile 要求的“技术路线”；缺“范围—重点对应表”和“三阶段进度表”；正文残留内部核对批注。保存于 `failed-plan-eef01b0b/`。
 - 根因：写前访谈/方案把任务内容当成可替换文种配置章节，并把 Markdown 表格、编写口径、未确认假设写进 `must_include`；`_brief` 又把 `open_questions`/`risks`/`evidence_queries` 原样交给主笔；而主笔提示词禁止表格。
 - 修复：提交 `6cefdb5`，A1/A2 提示词硬约束（保留文种 `sections` 原样、不得要求 Markdown/表格、`must_include` 只写读者可见事实、未核实/未确认放 `open_questions`/`evidence_queries`），`_brief` 用 `_writer_prep_view` 剔除开放问题/风险/检索清单，`PREP_AGENT_VERSION=20261221-3` 迁移生产旧默认写前 Agent；新增 `test_writing_prompt_contract.py`。
-- 复跑结果：工作方案 `0142737170fb4a3bb39b6e6a57bb777e` 通过，`final_all_pass=true`；其余 4 份早已通过。`./scripts/check.sh` 779+62 EXIT=0；生产写前 Agent 已更新为 `20261221-3`。
+- 复跑结果：工作方案 `0142737170fb4a3bb39b6e6a57bb777e` 通过，`final_all_pass=true`；其余 4 份早已通过。`./scripts/check.sh` 781+62 EXIT=0；生产写前 Agent 已更新为 `20261221-3`。
 
 ## 边界
 
