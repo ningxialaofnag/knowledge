@@ -129,6 +129,7 @@ html.embed .rel-tools {
   background: rgba(255, 254, 252, .93);
   box-shadow: 0 10px 26px rgba(31, 37, 45, .16), inset 0 1px 0 #fff;
   color: var(--g-ink-2);
+  pointer-events: auto;
 }
 html.embed .rel-tools button,
 html.embed .m-graph-tools button {
@@ -157,6 +158,18 @@ html.embed .m-graph-tools button.is-on {
 }
 html:not(.embed) .rel-tools,
 html:not(.embed) .m-graph-tools { display: none !important; }
+
+html.embed .rel-toast {
+  position: fixed; left: 50%; bottom: 28px; z-index: 120;
+  max-width: min(80vw, 520px); padding: 8px 14px;
+  transform: translateX(-50%) translateY(8px); opacity: 0; pointer-events: none;
+  border-radius: 999px; border: 1px solid var(--g-line);
+  background: rgba(255, 254, 252, .97); color: var(--g-ink-2);
+  box-shadow: 0 14px 40px rgba(31, 37, 45, .22), inset 0 1px 0 #fff;
+  font-size: 11px; line-height: 1.4; text-align: center;
+  transition: opacity .18s ease, transform .18s ease;
+}
+html.embed .rel-toast.is-show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 /* ── 右侧关系面板 ───────────────────────────────────────────────── */
 html.embed .rel-panel {
@@ -560,21 +573,22 @@ html.embed .star-card-body .sc-row em { color: var(--g-gold-2); }
   }
   html.embed .m-rel-empty { color: var(--g-ink-3); }
   html.embed .m-graph-tools {
-    display: none; position: absolute; top: 9px; right: 9px; z-index: 10;
-    align-items: center; gap: 2px; padding: 3px;
+    display: none; align-items: center; gap: 2px; padding: 3px;
+    width: fit-content; margin: 8px 12px 0 auto;
     border-radius: 999px; border: 1px solid var(--g-line);
     background: rgba(255, 254, 252, .94);
-    box-shadow: 0 8px 22px rgba(31, 37, 45, .22), inset 0 1px 0 #fff;
+    box-shadow: 0 8px 22px rgba(31, 37, 45, .08), inset 0 1px 0 #fff;
+    pointer-events: auto;
   }
   html.embed body[data-view="focus"] .m-graph-tools { display: flex; }
-  html.embed .m-graph-tools button { min-width: 34px; height: 34px; border-radius: 50%; font-size: 14px; }
+  html.embed .m-graph-tools button { min-width: 40px; height: 40px; border-radius: 50%; font-size: 15px; }
   html.embed .m-graph-tools button[data-rel-zoom="fit"] {
-    width: auto; padding: 0 8px; border-radius: 999px; font-size: 11px; letter-spacing: .03em;
+    width: auto; padding: 0 10px; border-radius: 999px; font-size: 11px; letter-spacing: .03em;
   }
   html.embed .m-graph-tools [data-rel-zoom-val] {
     min-width: 38px; text-align: center; color: var(--g-ink-3);
     font: 10px/1 var(--mono); font-variant-numeric: tabular-nums;
   }
-  html.embed .m-graph-tools button[data-rel-cruise] { width: auto; padding: 0 9px; border-radius: 999px; font-size: 11px; }
+  html.embed .m-graph-tools button[data-rel-cruise] { width: auto; padding: 0 10px; border-radius: 999px; font-size: 11px; }
   html.embed body[data-view="focus"] #m-graph canvas { touch-action: none; }
 }

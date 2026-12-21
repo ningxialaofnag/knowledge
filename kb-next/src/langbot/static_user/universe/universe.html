@@ -215,18 +215,18 @@
   <nav class="m-tabs" id="m-tabs" aria-label="知识星图视图"></nav>
   <section class="m-graph" id="m-graph" aria-label="知识星图">
     <canvas id="m-space" role="img" aria-label="五个星团围绕核心的知识星图"></canvas>
-    <div class="m-graph-tools" aria-label="关系图缩放与巡航">
-      <button type="button" data-rel-zoom="out" aria-label="缩小" title="缩小">−</button>
-      <span data-rel-zoom-val>100%</span>
-      <button type="button" data-rel-zoom="in" aria-label="放大" title="放大">+</button>
-      <button type="button" data-rel-zoom="fit" aria-label="适应图卡" title="适应图卡">适应</button>
-      <button type="button" data-rel-cruise aria-pressed="false" title="自动巡航">巡航</button>
-    </div>
     <div class="m-graph-kicker" id="m-graph-kicker" aria-hidden="true"></div>
     <div class="m-tags" id="m-tags"></div>
     <div class="m-taphint" id="m-taphint">点任意星点 · 看名称和关系</div>
     <div class="m-nodecard" id="m-nodecard" hidden></div>
   </section>
+  <div class="m-graph-tools" aria-label="关系图缩放与巡航">
+    <button type="button" data-rel-zoom="out" aria-label="缩小" title="缩小">−</button>
+    <span data-rel-zoom-val>100%</span>
+    <button type="button" data-rel-zoom="in" aria-label="放大" title="放大">+</button>
+    <button type="button" data-rel-zoom="fit" aria-label="适应图卡" title="适应图卡">适应</button>
+    <button type="button" data-rel-cruise aria-pressed="false" title="自动巡航">巡航</button>
+  </div>
   <div class="m-content" id="m-content"></div>
 </div>
 
@@ -250,6 +250,8 @@
     <iframe id="rel-reader-frame" title="文档内容"></iframe>
   </div>
 </div>
+
+<div class="rel-toast" id="rel-toast" role="status" aria-live="polite"></div>
 
 <script src="clusters.js"></script>
 <script src="motion-kit.js"></script>

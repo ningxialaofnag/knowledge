@@ -732,18 +732,16 @@
     var wx = cam.cx + (p.x - (v.x + v.w / 2)) / eff;
     var wy = cam.cy + (p.y - (v.y + v.h / 2)) / eff;
     var nz = Math.max(.6, Math.min(6, cam.zoom * (evt.deltaY < 0 ? 1.12 : 1 / 1.12)));
+    relStopCruise();
     if (nz === cam.zoom) return;
     cam.zoom = nz;
     var neff = cam.base * nz;
     cam.cx = wx - (p.x - (v.x + v.w / 2)) / neff;
     cam.cy = wy - (p.y - (v.y + v.h / 2)) / neff;
-    relStopCruise();
     relUpdateZoomUI();
     relSyncMobileLabels(true);
     REL.hoverId = null;
     hideRelTip();
-    relUpdateZoomUI();
-    relSyncMobileLabels(true);
     needsRedraw = true;
   }, { passive: false });
 
@@ -1070,6 +1068,15 @@
       cam.cx = pos.cx; cam.cy = pos.cy; cam.zoom = pos.zoom;
     });
   }
+  var relToastTimer = 0;
+  function relToast(text) {
+    var el = document.getElementById('rel-toast');
+    if (!el) return;
+    el.textContent = text;
+    el.classList.add('is-show');
+    clearTimeout(relToastTimer);
+    relToastTimer = setTimeout(function () { el.classList.remove('is-show'); }, 3200);
+  }
   function relUpdateCruiseUI() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-rel-cruise]'), function (b) {
       b.classList.toggle('is-on', !!REL.cruise);
@@ -1085,9 +1092,9 @@
     relUpdateCruiseUI();
     needsRedraw = true;
   }
-  function relStartCruise() {
+  function relStartCruise(silent) {
     if (!REL.loaded || currentView !== 'focus') return;
-    if (reducedMotion) { toast('已开启减少动效，先关闭再巡航', 'err'); return; }
+    if (reducedMotion) { relToast('已开启减少动效，先关闭再巡航'); return; }
     relResetAll();
     REL.cam.desktop = relFitCamera(false);
     REL.cam.mobile = relFitCamera(true);
@@ -1105,7 +1112,7 @@
     relUpdateZoomUI();
     relSyncMobileLabels(true);
     needsRedraw = true;
-    toast('自动巡航已开启；拖动、缩放或选择节点会接管镜头', 'ok');
+    if (!silent) relToast('自动巡航已开启；拖动、缩放或选择节点会接管镜头');
   }
   function relToggleCruise() {
     if (REL.cruise) relStopCruise(); else relStartCruise();
@@ -1837,6 +1844,12 @@
       REL.growth = null;
     }
     relUpdateZoomUI();
+    if (first && currentView === 'focus' && !reducedMotion && !paused && REL.nodes.length &&
+        document.documentElement.classList.contains('embed') && searchParams().get('still') !== '1' &&
+        !REL.selectedId && !REL.outside && !(REL.typeFocus && REL.typeFocus.length) &&
+        !(REL.edgeFocus && REL.edgeFocus.length) && !REL.search.q && !REL.search.done) {
+      relStartCruise(true);
+    }
     return { first: first, nodes: newNodes.length, links: newLinks.length,
              removedNodes: removedNodes.length, removedLinks: removedLinks.length,
              changedLinks: changedLinks.length };
@@ -2901,6 +2914,7 @@
     }
     if (mCtx) mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ensureMobileScene();
+    setupMobileGraphGestures();
   }
 
   function mobileGraphActive() {
@@ -3116,19 +3130,21 @@
 
   /* 手机聚焦星图：单指拖动平移，双指捏合缩放（聚焦页才接管 touch-action）。 */
   var mPointers = {}, mGesture = null;
-  function mClientToDesign(evt, rect) {
+  function mClientPos(pt, rect) {
     return {
-      x: (evt.clientX - rect.left) / rect.width * MW,
-      y: (evt.clientY - rect.top) / rect.height * MH
+      x: (pt.x - rect.left) / rect.width * MW,
+      y: (pt.y - rect.top) / rect.height * MH
     };
   }
   function mMidpoint(a, b, rect) {
     return {
-      x: ((a.clientX + b.clientX) / 2 - rect.left) / rect.width * MW,
-      y: ((a.clientY + b.clientY) / 2 - rect.top) / rect.height * MH
+      x: ((a.x + b.x) / 2 - rect.left) / rect.width * MW,
+      y: ((a.y + b.y) / 2 - rect.top) / rect.height * MH
     };
   }
-  if (mCanvas) {
+  function setupMobileGraphGestures() {
+    if (!mCanvas || mCanvas.__relGestures) return;
+    mCanvas.__relGestures = true;
     mCanvas.addEventListener('pointerdown', function (evt) {
       if (currentView !== 'focus' || !REL.loaded) return;
       if (evt.pointerType === 'mouse' && evt.button !== 0) return;
@@ -3137,7 +3153,7 @@
       try { mCanvas.setPointerCapture(evt.pointerId); } catch (e) { /* 老浏览器 */ }
       var ids = Object.keys(mPointers), cam = relCameraFor(true), rect = mCanvas.getBoundingClientRect();
       if (ids.length === 1) {
-        var p = mClientToDesign(mPointers[ids[0]], rect);
+        var p = mClientPos(mPointers[ids[0]], rect);
         mGesture = { type: 'pan', id: ids[0], px: p.x, py: p.y, cx: cam.cx, cy: cam.cy, moved: false, rect: rect };
       } else if (ids.length === 2) {
         var a = mPointers[ids[0]], b = mPointers[ids[1]];
@@ -3157,7 +3173,7 @@
       mPointers[evt.pointerId] = { x: evt.clientX, y: evt.clientY };
       var cam = relCameraFor(true), rect = mGesture.rect;
       if (mGesture.type === 'pan' && mPointers[mGesture.id]) {
-        var p = mClientToDesign(mPointers[mGesture.id], rect);
+        var p = mClientPos(mPointers[mGesture.id], rect);
         var dx = p.x - mGesture.px, dy = p.y - mGesture.py;
         if (Math.abs(dx) + Math.abs(dy) > 5) mGesture.moved = true;
         if (mGesture.moved) {
@@ -4167,6 +4183,9 @@
         docs: Object.keys(REL.docs).length,
         mobileLimit: REL.display.mobile ? REL.display.mobile.nodes.length : 0,
         sig: REL.sig, lastSync: REL.lastSync,
+        zoom: (function () { try { return mobileGraphActive() ? relCameraFor(true).zoom : relCameraFor(false).zoom; } catch (e) { return 1; } })(),
+        cam: (function () { try { var c = mobileGraphActive() ? relCameraFor(true) : relCameraFor(false); return { cx: c.cx, cy: c.cy, zoom: c.zoom }; } catch (e) { return null; } })(),
+        cruise: !!REL.cruise,
         growth: REL.growth ? {
           nodes: REL.growth.nodes.length, links: REL.growth.links.length,
           removedNodes: REL.growth.removedNodes.length, removedLinks: REL.growth.removedLinks.length,
