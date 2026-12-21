@@ -507,13 +507,38 @@
     }).join('');
     const nameRow = `<div class="set-row"><div class="set-label"><b>名称</b><small>留空使用默认名称</small></div><div class="set-control"><input id="agentChannelName" type="text" value="${esc(platform.channel_name || '')}"></div></div>`;
     const setupKind = platform.setup_kind || '';
-    const setupRow = setupKind
+    const setupRow = setupKind === 'slack'
+      ? `<div class="set-row"><div class="set-label"><b>Slack 快速配置</b><small>使用 Slack 配置令牌自动创建应用与授权，凭据由服务端保存，不回显</small></div><div class="set-control"><button type="button" class="btn" onclick="agentOpenSlackSetup()">开始快速配置</button></div></div>`
+      : setupKind
       ? `<div class="set-row"><div class="set-label"><b>平台原生授权</b><small>一键创建/绑定，凭据由服务端直接保存，不回显</small></div><div class="set-control"><button type="button" class="btn" onclick="agentStartSetup('${esc(setupKind)}')">开始授权</button></div></div>`
       : '';
-    const enableRow = `<div class="set-row"><div class="set-label"><b>保存后启用</b><small>${platform.public_callback ? '此平台走原生 /bots/<uuid> 回调；请确保外部平台能访问上面的回调地址' : '关闭则只保存配置，不启动适配器'}</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentChannelEnable"${platform.enabled ? ' checked' : ''}> 启用</label></div></div>`;
-    form.innerHTML = nameRow + setupRow + rows + enableRow;
+    const setupHint = setupKind === 'slack'
+      ? 'Slack 快速配置保存后先停用；确认 App-Level Token（长连接模式）后再启用'
+      : platform.public_callback
+        ? '此平台走原生 /bots/<uuid> 回调；请确保外部平台能访问上面的回调地址'
+        : '关闭则只保存配置，不启动适配器';
+    const enableRow = `<div class="set-row"><div class="set-label"><b>保存后启用</b><small>${setupHint}</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentChannelEnable"${platform.enabled ? ' checked' : ''}> 启用</label></div></div>`;
+    const slackPanel = setupKind === 'slack'
+      ? `<div id="agentSlackSetup" class="agent-box" hidden>
+          <div class="agent-note">用 Slack 配置令牌自动创建应用。配置令牌只用于本次创建，运行凭据由平台授权后写入服务端，不回显。</div>
+          <div class="set-row"><div class="set-label"><b>Slack 应用名称</b><small>最多 35 个字符</small></div><div class="set-control"><input id="agentSlackName" type="text" maxlength="35" value="${esc((platform.channel_name || '').trim() || '知识中枢')}"></div></div>
+          <div class="set-row"><div class="set-label"><b>配置 Access Token</b><small>Slack 应用配置令牌，不是机器人令牌或 App-Level Token</small></div><div class="set-control"><input id="agentSlackAccess" type="password" autocomplete="off"></div></div>
+          <div class="set-row"><div class="set-label"><b>配置 Refresh Token</b><small>与配置 Access Token 成对获取</small></div><div class="set-control"><input id="agentSlackRefresh" type="password" autocomplete="off"></div></div>
+          <div id="agentSlackRedirectRow" class="set-row" hidden><div class="set-label"><b>OAuth 返回地址</b><small>长连接模式使用；需浏览器能访问，HTTPS 或 http://localhost</small></div><div class="set-control"><input id="agentSlackRedirect" type="text" autocomplete="off"></div></div>
+          <div class="agent-note" id="agentSlackModeNote"></div>
+          <div class="set-actions"><button type="button" class="btn primary" onclick="agentStartSlackSetup()">创建并自动配置</button><button type="button" class="btn" onclick="agentCloseSlackSetup()">收起</button><span class="state" id="agentSlackState"></span></div>
+        </div>`
+      : '';
+    form.innerHTML = setupKind === 'slack'
+      ? nameRow + rows + setupRow + slackPanel + enableRow
+      : nameRow + setupRow + rows + enableRow;
     $$('.agent-channel-field', form).forEach(el => el.addEventListener('change', applyChannelShowIf));
+    const socketField = $('.agent-channel-field[data-field="socket_mode"]', form);
+    if (socketField && setupKind === 'slack') {
+      socketField.addEventListener('change', syncSlackSetupMode);
+    }
     applyChannelShowIf();
+    if (setupKind === 'slack') syncSlackSetupMode();
   }
 
   function onChannelPlatformChange() {
@@ -600,8 +625,101 @@
     if (S.qrTimer) { clearTimeout(S.qrTimer); S.qrTimer = null; }
   }
 
+  function slackSocketMode() {
+    const el = $('.agent-channel-field[data-field="socket_mode"]');
+    return !!(el && el.checked);
+  }
+
+  function syncSlackSetupMode() {
+    const row = $('#agentSlackRedirectRow');
+    const note = $('#agentSlackModeNote');
+    if (!row) return;
+    const socket = slackSocketMode();
+    row.hidden = !socket;
+    if (note) {
+      note.textContent = socket
+        ? '长连接模式：OAuth 返回地址只用于授权完成后让浏览器回到本页；授权后还需填写 App-Level Token 才能启用。'
+        : 'Webhook 模式：系统使用 Webhook 回调前缀 + /bots/<机器人UUID>，需要公网 HTTPS 地址；授权完成后仍会先保存为停用。';
+    }
+  }
+
+  function agentOpenSlackSetup() {
+    const box = $('#agentSlackSetup');
+    if (!box) return;
+    box.hidden = false;
+    const name = $('#agentSlackName');
+    if (name && !name.value.trim()) {
+      name.value = ((($('#agentChannelName') || {}).value || '').trim() || '知识中枢');
+    }
+    const redirect = $('#agentSlackRedirect');
+    if (redirect && !redirect.value.trim()) {
+      let origin = location.origin.replace(/\/$/, '');
+      if (location.hostname === '127.0.0.1') origin = origin.replace('://127.0.0.1', '://localhost');
+      redirect.value = origin + '/api/v1/platform/adapters/slack/setup/callback';
+    }
+    syncSlackSetupMode();
+    setState('agentSlackState', '');
+  }
+
+  function agentCloseSlackSetup() {
+    const box = $('#agentSlackSetup');
+    if (box) box.hidden = true;
+    const access = $('#agentSlackAccess');
+    const refresh = $('#agentSlackRefresh');
+    if (access) access.value = '';
+    if (refresh) refresh.value = '';
+  }
+
+  async function pollSlack() {
+    if (!S.qrSession) return;
+    const meta = S.setup || {};
+    const query = '?adapter=' + encodeURIComponent(meta.adapter || '') +
+      '&name=' + encodeURIComponent(meta.name || '') +
+      '&enable=0';
+    const link = $('#agentQrLink');
+    try {
+      const d = await api('/api/product/settings/channels/setup/slack/' + encodeURIComponent(S.qrSession) + query);
+      if (d.ok === false || d.status === 'error') {
+        clearQrTimer();
+        const msg = d.message || d.error || 'Slack 授权失败';
+        $('#agentQrState').textContent = msg;
+        setState('agentSlackState', msg);
+        setState('agentChannelsState', msg);
+        return;
+      }
+      if (d.status === 'success') {
+        clearQrTimer();
+        $('#agentQrBox').hidden = true;
+        await loadAgentChannels();
+        setState('agentChannelsState', d.message || 'Slack 授权完成，凭据已保存但尚未启用');
+        S.qrSession = '';
+        S.qrKind = '';
+        S.setup = null;
+        return;
+      }
+      if (d.status === 'waiting') {
+        if (link) {
+          if (d.authorize_url) { link.href = d.authorize_url; link.hidden = false; }
+          else { link.hidden = true; }
+        }
+        $('#agentQrState').textContent = '请在 Slack 中完成授权，完成后返回本页等待凭据保存。';
+        setState('agentSlackState', '等待 Slack 授权…');
+      } else if (d.status === 'authorizing') {
+        $('#agentQrState').textContent = '正在完成 Slack 授权…';
+      } else {
+        $('#agentQrState').textContent = '正在创建 Slack 应用…';
+        setState('agentSlackState', '正在创建 Slack 应用…');
+      }
+      S.qrTimer = setTimeout(pollQr, 2000);
+    } catch (e) {
+      $('#agentQrState').textContent = '查询 Slack 授权状态失败：' + e.message;
+      S.qrTimer = setTimeout(pollQr, 3000);
+    }
+  }
+
   async function pollQr() {
     if (!S.qrSession) return;
+    if (S.qrKind === 'slack') { await pollSlack(); return; }
     try {
       if (S.qrKind && S.qrKind !== 'wechat') {
         const meta = S.setup || {};
@@ -679,6 +797,9 @@
       S.qrKind = 'wechat';
       S.setup = null;
       $('#agentQrImg').src = d.qr_data_url || '';
+      $('#agentQrImg').hidden = false;
+      const link = $('#agentQrLink'); if (link) link.hidden = true;
+      const cancelBtn = $('#agentQrCancel'); if (cancelBtn) cancelBtn.textContent = '取消扫码';
       $('#agentQrBox').hidden = false;
       $('#agentQrState').textContent = '请用微信扫码确认登录';
       setState('agentChannelsState', '二维码已生成，等待扫码');
@@ -699,6 +820,9 @@
       S.qrKind = kind;
       S.setup = { adapter: platform.adapter || platform.id, name, enable: enabled };
       $('#agentQrImg').src = d.qr_data_url || '';
+      $('#agentQrImg').hidden = false;
+      const link = $('#agentQrLink'); if (link) link.hidden = true;
+      const cancelBtn = $('#agentQrCancel'); if (cancelBtn) cancelBtn.textContent = '取消扫码';
       $('#agentQrBox').hidden = false;
       if (!d.qr_data_url && d.qr_url) {
         $('#agentQrState').textContent = '请打开授权地址：' + d.qr_url;
@@ -710,6 +834,56 @@
     } catch (e) { setState('agentChannelsState', '启动平台授权失败：' + e.message); }
   }
 
+  async function agentStartSlackSetup() {
+    const platform = selectedPlatform();
+    if (!platform) { setState('agentChannelsState', '没有选中平台'); return; }
+    const access = ((($('#agentSlackAccess') || {}).value || '')).trim();
+    const refresh = ((($('#agentSlackRefresh') || {}).value || '')).trim();
+    if (!access || !refresh) {
+      setState('agentSlackState', '请填写配置 Access Token 和 Refresh Token');
+      return;
+    }
+    const socket = slackSocketMode();
+    const redirect = socket ? ((($('#agentSlackRedirect') || {}).value || '')).trim() : '';
+    if (socket && !redirect) {
+      setState('agentSlackState', '请填写 OAuth 返回地址');
+      return;
+    }
+    const name = ((($('#agentSlackName') || {}).value || '')).trim() || '知识中枢';
+    clearQrTimer();
+    setState('agentSlackState', '正在创建 Slack 应用…');
+    setState('agentChannelsState', '正在启动 Slack 快速配置…');
+    try {
+      const d = await api('/api/product/settings/channels/setup/slack/start', {
+        method: 'POST',
+        body: JSON.stringify({
+          adapter: platform.adapter || platform.id,
+          name,
+          access_token: access,
+          refresh_token: refresh,
+          socket_mode: socket,
+          redirect_url: redirect
+        })
+      });
+      S.qrSession = d.session_id || '';
+      S.qrKind = 'slack';
+      S.setup = { adapter: platform.adapter || platform.id, name, enable: false, socket_mode: socket };
+      $('#agentSlackAccess').value = '';
+      $('#agentSlackRefresh').value = '';
+      $('#agentQrImg').hidden = true;
+      $('#agentQrImg').removeAttribute('src');
+      const link = $('#agentQrLink'); if (link) { link.hidden = true; link.removeAttribute('href'); }
+      const cancelBtn = $('#agentQrCancel'); if (cancelBtn) cancelBtn.textContent = '取消授权';
+      $('#agentQrBox').hidden = false;
+      $('#agentQrState').textContent = '正在创建 Slack 应用…';
+      setState('agentChannelsState', '正在创建 Slack 应用…');
+      pollQr();
+    } catch (e) {
+      setState('agentSlackState', '启动 Slack 快速配置失败：' + e.message);
+      setState('agentChannelsState', '启动 Slack 快速配置失败：' + e.message);
+    }
+  }
+
   async function agentCancelQr() {
     const session = S.qrSession;
     const kind = S.qrKind || 'wechat';
@@ -718,6 +892,8 @@
     S.qrKind = '';
     S.setup = null;
     $('#agentQrBox').hidden = true;
+    const link = $('#agentQrLink'); if (link) link.hidden = true;
+    const cancelBtn = $('#agentQrCancel'); if (cancelBtn) cancelBtn.textContent = '取消扫码';
     if (session) {
       try {
         const url = kind === 'wechat'
@@ -1220,7 +1396,8 @@
     agentSaveProvider, agentResetProvider, agentEditProvider, agentDeleteProvider,
     agentSaveModel, agentTestModel, agentSetDefault, agentSetDefaultTo, agentSetReasoning, agentDeleteModel,
     saveAgentChat, testAgentChat,
-    agentToggleChannel, agentStartQr, agentStartSetup, agentCancelQr, saveInbound,
+    agentToggleChannel, agentStartQr, agentStartSetup, agentStartSlackSetup, agentOpenSlackSetup,
+    agentCloseSlackSetup, agentCancelQr, saveInbound,
     onChannelPlatformChange, saveAgentChannel,
     loadAgentFlow, saveAgentRole, applyAgentFlowUnifiedModel, saveAgentFlowPolicy,
     loadAgentExt, loadAgentPolicy, saveAgentPolicy,
