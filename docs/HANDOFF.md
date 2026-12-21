@@ -1,6 +1,21 @@
 # 知识中枢 · 交接单（HANDOFF）
 
-更新时间：**2026-12-21 04:22**（已发布 **0.0.111**，发版完整性修复完成；公开两站只有 v0.0.111，旧发行包按政策清理，Git 历史与标签保留）　｜　写单原因：NAS 发版完整性修复收工，主线同步、验证、构建并发布新版本
+更新时间：**2026-12-21 11:45**（已发布 **0.0.113**：并入智能写作第二轮与旧智能体清理；两站发行版保留最新两个版本 v0.0.113 + v0.0.112；v0.0.112 标签已修正）　｜　写单原因：NAS 11:16 收工，取回 22 个提交、合并、验证、构建并发布 0.0.113，同时修正 0.0.112 发版尾巴
+
+## 2026-12-21 11:45 公开发行 v0.0.113（智能写作第二轮 + 旧智能体清理）
+
+- **来源**：NAS `rag-stack` `master` = `85d9e342`（标签 `handoff-lead-20261221-1116`，工作区干净，取回时 11:18 提交）。相对共同祖先 `af0ec2c5` 带入 **22 个提交**（智能写作第二轮 22A/22B/22C/22D/22F、S-421～S-425、旧智能体清理、过期截图清理、发射/门禁修补）。`kb_nas_fetch.sh` 取回到 `nas-import`；主线 `sync-055` 合并提交 `f6bcdaa5`。
+- **冲突处理（5 处）**：`deploy/check_release_integrity.sh`（保留 0.0.112 的 macOS 安装器/commit 标记检查，并入 NAS 的 `need mac/env.mac.sh` 检查）；`tools/pycheck.py`（保留主线 version）；`kb-next/tools/smoke_step12_data_root.py`（采用 NAS 的临时知识根方案，保留 macOS `/var` → `/private/var` 的 resolve 比较）；`docs/HANDOFF.md`（并入 NAS 11:16～08:18 各条）；`docs/screenshots/07-agent.jpg`（采用 NAS 新版截图）。`docs/evidence/cleanup-20261221/README.md` 一处内网 IP 按 RFC5737 改为 `192.0.2.18`（预提交脱敏扫描阻断，已改）。
+- **版本**：根仓 `config.py`、`CHANGELOG`、kb-next `pyproject.toml` / `product/version.py` / `kb_core` / `uv.lock` 统一为 **0.0.113**；`v0.0.113` 标签指向 `48a5a37a9236b8b3bb7c4e9476394ba0b589535f`（版本/策略/CHANGELOG 提交）。版本钉测试 `test_gateway.py`、`test_upstream.py` 同步改为 0.0.113。
+- **验证**：`./venv/bin/python tools/pycheck.py` → OK 510 个文件；`deploy/check_release_integrity.sh "$PWD" source` → OK（版本一致 0.0.113，四组件与启动配置齐全）；`kb-next/scripts/check.sh` → **779 passed + 62 passed**（compileall/ruff/check_no_flask/check_no_cloud 全过）；根测试 `test_update_engine.py` 9 tests OK、`test_number_consistency.py` all passed、`test_requirements_closure.py` 75/0。
+- **构建产物（dist/，不进 git）**：
+  - `kb-agent_0.0.113_all.fpk`：**90,589,995 字节**（约 86 MB），SHA-256 `4f720086acddad979af086e6d73a41d7fdad12c9c22e7b5459384c5f339c03a3`；载荷 2805 文件，已清理旧 `agent/`、`writing_v2/`、`doc_templates/` 的空目录与过期 `__pycache__`。
+  - `知识中枢-0.0.113-macOS.dmg`：**61,573,930 字节**（约 59 MB），SHA-256 `a88a4bb6d2885d7b61274203a75408bc84023f2f48f60bcafad0a21b319395ca`；构建脚本签名自检通过（x86_64 + arm64）。
+- **推送与发行**：Gitee `main` 与 `v0.0.113`、GitHub `kbghssh/main` 与 `v0.0.113` 已推送（推送时 `main` = `48a5a37a`，后续文档提交再补推）。`python3 scripts/kb_release.py` rc=0：GitHub 发行版 id=`490672808`（`KnowledgeHub-0.0.113-macOS.dmg` 61,573,930 + `kb-agent_0.0.113_all.fpk` 90,589,995）；Gitee 发行版 id=`1487373`（同名中文 DMG + fpk，attach_files 核对一致）。两站发行版现为 **v0.0.113 与 v0.0.112**（各 2 附件），更旧发行版均已清理，Git 标签/历史保留。
+- **发版策略改动（用户新要求：保留最新两个版本）**：`scripts/kb_release.py` 上传并核对当前版两包后，按版本倒序保留最近一个旧发行版，删除更旧的；`scripts/kb_download_page.py` 渲染“最新版 + 上一版”两张表，`--check` 校验最多两个版本且上一版两站两包齐全；README / README.en / docs/README / docs/下载.md / CHANGELOG Unreleased 的措辞同步改为“保留最新两个版本”。
+- **0.0.112 的尾巴（本次一并修正）**：0.0.112（`1620d136`：DMG 覆盖升级写入 `.kb-release.json`、macOS 旧站补 scipy）已在 07:08 提交并出包，07:12 两站已发；但当时 `v0.0.112` **标签都误指 `d4205344`（0.0.111 发版记录）**，且发版记录未提交（HANDOFF/下载页没写 0.0.112）。本次已把 GitHub `refs/tags/v0.0.112` 强制改到 `1620d136`；Gitee 删除误指标签与原发行版（1486337）后重推 `v0.0.112` → `1620d136`，重建发行版 id=`1487369` 并重传 DMG 62,136,334 + fpk 91,152,456；GitHub 0.0.112 发行版 id=`490493667` 附件不变（tag 已修正）。两站 0.0.112 包与 0.0.113 包 HEAD 200、Content-Length 与本地字节数一致（Gitee 四个 URL 实测）。
+- **已知边界（沿用 NAS 交接，不写成已解决）**：22C 真实成稿只完成 1/5（通知）；其余 4 类在 NAS 隔离 dev 环境模型请求间歇 500（登记 S-426）。22E 未做：NAS 生产 `kb-next`/`kb-next-gw` 仍指向仓库外路径，未切合并树、未重启（按铁律需用户确认）。0.0.113 安装包由本机验证构建与静态/单测，**未做 NAS 真机安装验收**，也未触碰 NAS 生产环境。
+- **当前状态**：本地 `sync-055` HEAD = 本文档提交（`v0.0.113` 标签仍在 `48a5a37a`）；`docs/下载.md` 由 `kb_download_page.py` 重生成并 `--check` ✓；`kb_ver.sh --check` ✓；`kb_release.py --check-docs` ✓。
 
 ## 2026-12-21 04:22 公开发行 v0.0.111（发版完整性修复完成）
 
