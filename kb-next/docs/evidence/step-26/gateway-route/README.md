@@ -1,6 +1,6 @@
 # 知识图谱真实入口路由补齐（S-451）
 
-2026-12-22 05:00 · 验收前复核发现：LAN / 飞牛入口的图谱仍加载旧页，随后修复并生产验证。版本仍 **1.1.0**，待用户验收。
+2026-12-22 05:00 · 验收前复核发现：LAN / 飞牛入口的图谱仍加载旧页，随后修复并生产验证。05:40 补测真实入口全量巡检（S-452，见文末）。版本仍 **1.1.0**，待用户验收。
 
 ## 发现
 
@@ -31,9 +31,19 @@
 | 飞牛子路径（Unix socket） | 图谱页 **15360 字节** | `before-after.txt` |
 | 真实入口 1440（旧壳内 iframe） | 节点 **1231** / 关系 **4200**；缩放 1→1.25；默认巡航；手动缩放接管；console 0 错误、HTTP 异常 0 | `desktop-1440.txt` |
 | 真实入口 390 手机 | 节点 1231 / 关系 4200；无横向溢出；放大/巡航按钮生效；console 0 错误、HTTP 异常 0 | `mobile-390.txt` |
+| 真实入口全量巡检（05:36 补测） | `nebula_check` **165 ok / 0 FAIL**；`graph_touch_check` **8 ok / 0 FAIL**（前台、经 LAN 网关） | `real-entry-nebula-165.txt`、`real-entry-touch-8.txt` |
+| 核心直连对照（05:32 补测） | `nebula_check` **159 ok / 0 FAIL**（同脚本，仅换入口） | `core-nebula-159-20261222-0532.txt` |
 | 网关重启后核心复核 | `nebula_check` **159 ok**、`graph_touch_check` **8 ok**、`docs_check` **63 ok**；四服务 active | `final-recheck.txt`、`*-check-after.txt` |
 
 截图：`docs/screenshots/graph-entry-20261222-desktop-1440.jpg`、`graph-entry-20261222-mobile-390.jpg`。
+
+## 补测：真实入口全量巡检兼容旧壳（S-452，2026-12-22 05:40）
+
+- 现象：把 `nebula_check.py` 指到用户真实 LAN 入口时，9 个视口全部返回「图谱视图与 iframe 存在 missing」。
+- 根因：脚本只按新壳的 `.iframe-wrap` 找 iframe 容器；经网关的旧壳直接用 `#v-nebula` 包 iframe（`.iframe-wrap` 0 个），且 `src` 是相对属性 `nebula/universe/?embed=1`。
+- 修法：容器在 `.iframe-wrap` 不存在时回退到 iframe 父元素；`src` 改读浏览器解析后的 `f.src`，同时兼容新壳与旧壳。只改测试脚本，不改产品。
+- 结果：LAN 入口前台重跑 `nebula_check` **165 ok / 0 FAIL**、`graph_touch_check` **8 ok / 0 FAIL**；核心直连同脚本 **159 ok / 0 FAIL**。旧壳在 1024 视口按桌面布局断言，所以真实入口比核心多 6 项。
+- 执行环境：后台作业访问 LAN 入口会被本机网络策略 403 拦下（页面无 `#nebulaFrame`），需在前台会话执行；403 与产品无关。
 
 ## 备份与回退
 
@@ -43,6 +53,6 @@
 
 ## 版本与验收
 
-- 核心 `/api/version` = **1.1.0 / 569b692**；`kb-next`、`kb-next-gw`、`kb-app-legacy`、`dsh-web` 均 active。
+- 核心 `/api/version` 版本 = **1.1.0**（功能提交 `569b692`；commit 字段随证据提交前移）；`kb-next`、`kb-next-gw`、`kb-app-legacy`、`dsh-web` 均 active。
 - 未升版、未推镜像、未打 FPK。按用户口径：文档管理验收后 **1.2**，图谱本轮验收后 **1.3**。
 - 用户从平时入口验收缩放、双指与自动巡航后，再按口径收版本。

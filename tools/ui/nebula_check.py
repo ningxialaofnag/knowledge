@@ -68,7 +68,8 @@ def _chromium() -> str:
 
 SHELL = r"""() => {
   const f = document.querySelector('#nebulaFrame');
-  const wrap = document.querySelector('#v-nebula .iframe-wrap');
+  /* 新壳用 .iframe-wrap 包一层；网关后的旧壳直接以 #v-nebula 作 iframe 容器。 */
+  const wrap = document.querySelector('#v-nebula .iframe-wrap') || (f && f.parentElement);
   if (!f || !wrap) return {missing: true};
   const fr = f.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
   const side = document.querySelector('.side');
@@ -86,7 +87,7 @@ SHELL = r"""() => {
             b: Math.round(fr.bottom), w: Math.round(fr.width), h: Math.round(fr.height)},
     wrap: {l: Math.round(wr.left), r: Math.round(wr.right), t: Math.round(wr.top),
            b: Math.round(wr.bottom), w: Math.round(wr.width), h: Math.round(wr.height)},
-    src: f.getAttribute('src') || '',
+    src: f.src || '',
     display: getComputedStyle(f).display,
     overflow: document.documentElement.scrollWidth - innerWidth,
   };
