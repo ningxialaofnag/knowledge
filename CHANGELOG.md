@@ -23,7 +23,9 @@
 ### 说明
 
 - **无公网回调的边界**：QQ、钉钉、飞书默认 WebSocket/Stream 长连接；企业微信自建应用只支持 Webhook，本机未挂载 `/bots/<uuid>` 公网回调入口，1.1 只能保存配置并在页面如实提示；企业微信智能机器人默认长连接，作为无公网时的企业微信选项。QQ/钉钉/飞书/企业微信真实凭据由用户提供后再做真实入站与回复验收，不伪造成功。
-- **验证**：`kb-next/scripts/check.sh` 789 + 62 passed，EXIT=0；ruff、compileall、check_no_flask、check_no_cloud 通过；新增渠道目录、密钥保护、必填校验、启用回滚测试；`node --check` 通过。
+- **验证**：`kb-next/scripts/check.sh` 789 + 62 passed，EXIT=0；ruff、compileall、check_no_flask、check_no_cloud 通过；新增渠道目录、密钥保护、必填校验、启用回滚测试；`node --check` 通过。`deploy/check_release_integrity.sh . source` OK；发布门禁 18 passed。
+- **生产上线（2026-12-21 15:51）**：用户确认四组件范围后，生产 venv 安装 `lark-oapi 1.9.0`/`dingtalk-stream 0.24.3`/`pycryptodome 4.8.0`/`websockets 15.0.1`，重启 `kb-next`/`kb-next-gw`/`kb-app-legacy`/`kb-api`；四组件 `/api/about` 均为 **1.1.0**，原微信渠道保持 `running`；`/api/product/settings/channels` 返回 6 个平台且依赖错误为空。备份与完整证据见 `kb-next/docs/evidence/step-23/production-1.1/`。
+- **UI 巡检**：`audit.py --quick` 末行 `== FAIL: 0 ==`；`audit.py` 全量 17 档 × 8 页末行 `== FAIL: 0 ==`；`matrix.py` 五宽度 × 八页 + 12 个设置页签末行 `== 有问题的页面/视口: 0 ==`。同时修复巡检脚本对旧菜单/旧 iframe/旧设置分节的过期引用（S-434/S-435）。
 
 ## [1.0.0] - 2026-12-21
 
