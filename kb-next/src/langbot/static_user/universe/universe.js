@@ -69,6 +69,8 @@
     search: { q: '', items: [], total: 0, loading: false, error: '', done: false },
     docs: {}, readerOpen: false, revealAt: 0,
     sig: '', ts: 0, lastSync: 0, pollTimer: null, kpagesTimer: null,
+    byDegree: [], cruise: false, cruiseStops: null, cruiseIdx: 0, cruisePhase: 'hold',
+    cruiseT: 0, cruiseCur: null, cruiseFrom: null, cruiseTo: null, cruiseIdx2: 0,
     growth: null, pendingSelect: null, pendingSelectMobile: false,
     kpagesRaw: [], kpagesSig: ''
   };
@@ -619,6 +621,7 @@
   canvas.addEventListener('pointerdown', function (evt) {
     if (currentView !== 'focus' || !REL.loaded) return;
     if (evt.button != null && evt.button !== 0) return;
+    relStopCruise();
     var p = pointerPos(evt), cam = relCameraFor(false);
     relDrag = { id: evt.pointerId, sx: p.x, sy: p.y, cx: cam.cx, cy: cam.cy, moved: false };
     try { canvas.setPointerCapture(evt.pointerId); } catch (e) { /* 老浏览器 */ }
@@ -734,8 +737,13 @@
     var neff = cam.base * nz;
     cam.cx = wx - (p.x - (v.x + v.w / 2)) / neff;
     cam.cy = wy - (p.y - (v.y + v.h / 2)) / neff;
+    relStopCruise();
+    relUpdateZoomUI();
+    relSyncMobileLabels(true);
     REL.hoverId = null;
     hideRelTip();
+    relUpdateZoomUI();
+    relSyncMobileLabels(true);
     needsRedraw = true;
   }, { passive: false });
 
@@ -998,6 +1006,146 @@
     if (!REL.cam[k]) REL.cam[k] = relFitCamera(mobile);
     return REL.cam[k];
   }
+
+  function relUpdateZoomUI() {
+    var dz = 1, mz = 1;
+    if (REL.loaded) {
+      try { dz = relCameraFor(false).zoom; } catch (e) { /* 初始化中 */ }
+      try { mz = relCameraFor(true).zoom; } catch (e) { /* 初始化中 */ }
+    }
+    var dtext = Math.round(dz * 100) + '%', mtext = Math.round(mz * 100) + '%';
+    Array.prototype.forEach.call(document.querySelectorAll('.rel-tools [data-rel-zoom-val]'), function (el) { el.textContent = dtext; });
+    Array.prototype.forEach.call(document.querySelectorAll('.m-graph-tools [data-rel-zoom-val]'), function (el) { el.textContent = mtext; });
+  }
+  function relSyncMobileLabels(force) {
+    if (!mobileGraphActive() || currentView !== 'focus' || !REL.loaded) return;
+    var now = performance.now();
+    if (!force && now - (relSyncMobileLabels._last || 0) < 80) return;
+    relSyncMobileLabels._last = now;
+    var tags = document.getElementById('m-tags');
+    if (tags) tags.innerHTML = relMobileLabelsHTML();
+  }
+  function relZoomBy(factor) {
+    if (!REL.loaded) return;
+    relStopCruise();
+    var mobile = mobileGraphActive();
+    var cam = relCameraFor(mobile);
+    cam.zoom = Math.max(.6, Math.min(6, cam.zoom * factor));
+    relUpdateZoomUI();
+    relSyncMobileLabels(true);
+    needsRedraw = true;
+  }
+  function relFitView() {
+    if (!REL.loaded) return;
+    relStopCruise();
+    var mobile = mobileGraphActive(), k = mobile ? 'mobile' : 'desktop';
+    REL.cam[k] = relFitCamera(mobile);
+    relUpdateZoomUI();
+    relSyncMobileLabels(true);
+    needsRedraw = true;
+  }
+  function relBuildCruiseStops() {
+    if (!REL.loaded || !REL.nodes.length) return null;
+    var sorted = REL.byDegree && REL.byDegree.length
+      ? REL.byDegree : REL.nodes.slice().sort(function (a, b) { return b.degree - a.degree; });
+    var picked = [], seen = {};
+    sorted.forEach(function (n) {
+      if (picked.length >= 3 || seen[n.type]) return;
+      if (!isFinite(n.x) || !isFinite(n.y)) return;
+      seen[n.type] = 1;
+      picked.push(n);
+    });
+    if (!picked.length) return null;
+    var cx = (REL.minX + REL.maxX) / 2, cy = (REL.minY + REL.maxY) / 2;
+    var stops = [{ cx: cx, cy: cy, zoom: 1, hold: 2.4 }];
+    picked.forEach(function (n, i) {
+      stops.push({ cx: n.x, cy: n.y, zoom: i === 0 ? 2.15 : 1.9, hold: 3.2 });
+    });
+    return stops;
+  }
+  function relSetCruiseCam(pos) {
+    ['desktop', 'mobile'].forEach(function (k) {
+      var cam = REL.cam[k];
+      if (!cam) return;
+      cam.cx = pos.cx; cam.cy = pos.cy; cam.zoom = pos.zoom;
+    });
+  }
+  function relUpdateCruiseUI() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-rel-cruise]'), function (b) {
+      b.classList.toggle('is-on', !!REL.cruise);
+      b.setAttribute('aria-pressed', REL.cruise ? 'true' : 'false');
+      b.textContent = REL.cruise ? '巡航中' : '巡航';
+      b.title = REL.cruise ? '自动巡航中，点击停止' : '自动巡航';
+    });
+  }
+  function relStopCruise() {
+    if (!REL.cruise) return;
+    REL.cruise = false; REL.cruiseStops = null;
+    REL.cruiseFrom = null; REL.cruiseTo = null; REL.cruiseCur = null;
+    relUpdateCruiseUI();
+    needsRedraw = true;
+  }
+  function relStartCruise() {
+    if (!REL.loaded || currentView !== 'focus') return;
+    if (reducedMotion) { toast('已开启减少动效，先关闭再巡航', 'err'); return; }
+    relResetAll();
+    REL.cam.desktop = relFitCamera(false);
+    REL.cam.mobile = relFitCamera(true);
+    var stops = relBuildCruiseStops();
+    if (!stops) return;
+    if (paused) setPaused(false);
+    REL.cruiseStops = stops;
+    REL.cruiseIdx = 0; REL.cruiseIdx2 = 0;
+    REL.cruisePhase = 'hold'; REL.cruiseT = 0;
+    REL.cruiseCur = { cx: stops[0].cx, cy: stops[0].cy, zoom: stops[0].zoom };
+    REL.cruiseFrom = null; REL.cruiseTo = null;
+    REL.cruise = true;
+    relSetCruiseCam(REL.cruiseCur);
+    relUpdateCruiseUI();
+    relUpdateZoomUI();
+    relSyncMobileLabels(true);
+    needsRedraw = true;
+    toast('自动巡航已开启；拖动、缩放或选择节点会接管镜头', 'ok');
+  }
+  function relToggleCruise() {
+    if (REL.cruise) relStopCruise(); else relStartCruise();
+  }
+  function relCruiseTick(dt) {
+    if (!REL.cruise || paused || reducedMotion || currentView !== 'focus') return;
+    var stops = REL.cruiseStops;
+    if (!stops || stops.length < 2) return;
+    REL.cruiseT += dt;
+    var stop = stops[REL.cruiseIdx];
+    if (REL.cruisePhase === 'hold') {
+      if (REL.cruiseT < (stop.hold || 2.4)) return;
+      var next = (REL.cruiseIdx + 1) % stops.length;
+      REL.cruiseFrom = { cx: stop.cx, cy: stop.cy, zoom: stop.zoom };
+      REL.cruiseTo = stops[next];
+      REL.cruiseIdx2 = next;
+      REL.cruisePhase = 'move';
+      REL.cruiseT = 0;
+      return;
+    }
+    var dur = 4.8;
+    var u = Math.min(1, REL.cruiseT / dur);
+    var e = u * u * (3 - 2 * u);
+    var from = REL.cruiseFrom, to = REL.cruiseTo;
+    var pos = {
+      cx: from.cx + (to.cx - from.cx) * e,
+      cy: from.cy + (to.cy - from.cy) * e,
+      zoom: from.zoom + (to.zoom - from.zoom) * e
+    };
+    REL.cruiseCur = pos;
+    relSetCruiseCam(pos);
+    relUpdateZoomUI();
+    relSyncMobileLabels();
+    if (u >= 1) {
+      REL.cruiseIdx = REL.cruiseIdx2;
+      REL.cruisePhase = 'hold';
+      REL.cruiseT = 0;
+    }
+    needsRedraw = true;
+  }
   function relScreenPos(node, mobile, cam) {
     var v = relViewport(mobile);
     cam = cam || relCameraFor(mobile);
@@ -1030,6 +1178,7 @@
   }
   function relHubNodes(mobile, limit, includeId) {
     var nodes = relDisplayNodes(mobile), cam = relCameraFor(mobile);
+    var v = relViewport(mobile);
     var shown = {};
     nodes.forEach(function (n) { shown[n.id] = 1; });
     var ids = REL.hubs[mobile ? 'mobile' : 'desktop'] || [];
@@ -1037,18 +1186,26 @@
       /* 聚焦邻居时，按直接邻居的度数选标签，而不是继续沿用全图 hub 名单。 */
       ids = nodes.slice().sort(function (a, b) { return b.degree - a.degree; })
         .map(function (n) { return n.id; });
+    } else if (cam.zoom > 1.12) {
+      /* 放大后只从当前视口里的节点按度数取标签，缩放才有信息增量。 */
+      ids = (REL.byDegree || []).map(function (n) { return n.id; });
     }
     var out = [], pos = [];
     var minGap = mobile ? 86 : 104;
+    function inView(p) {
+      return p.x > v.x + 18 && p.x < v.x + v.w - 18 && p.y > v.y + 22 && p.y < v.y + v.h - 18;
+    }
     if (includeId && REL.byId[includeId]) {
       var inc = REL.byId[includeId], ip = relScreenPos(inc, mobile, cam);
-      out.push(inc); pos.push(ip);
+      if (inView(ip)) { out.push(inc); pos.push(ip); }
     }
     for (var i = 0; i < ids.length && out.length < limit; i++) {
       var n = REL.byId[ids[i]];
       if (!n || !shown[n.id] || (includeId && n.id === includeId)) continue;
       if (!includeId && REL.typeFocus && REL.typeFocus.length && REL.typeFocus.indexOf(n.type) < 0) continue;
-      var p = relScreenPos(n, mobile, cam), ok = true;
+      var p = relScreenPos(n, mobile, cam);
+      if (!inView(p)) continue;
+      var ok = true;
       for (var j = 0; j < pos.length; j++) {
         if (Math.abs(pos[j].x - p.x) < minGap && Math.abs(pos[j].y - p.y) < (mobile ? 34 : 30)) { ok = false; break; }
       }
@@ -1103,6 +1260,7 @@
     return /\.(docx|md|xlsx|xlsm|txt)$/i.test(String(path || ''));
   }
   function relSelectNode(id, opts) {
+    relStopCruise();
     opts = opts || {};
     if (!REL.byId[id]) return;
     REL.selectedId = id;
@@ -1122,6 +1280,7 @@
     }
   }
   function relClearSelection(opts) {
+    relStopCruise();
     opts = opts || {};
     REL.selectedId = null; REL.outside = null; REL.hoverId = null;
     REL.search.done = false;
@@ -1139,6 +1298,7 @@
     }
   }
   function relSetTypeFocus(types, opts) {
+    relStopCruise();
     types = types && types.length ? types.slice() : null;
     REL.typeFocus = types;
     if (!opts || !opts.keepRoute) { REL.routeCluster = null; REL.note = ''; }
@@ -1160,6 +1320,7 @@
     relSetTypeFocus(cur);
   }
   function relToggleEdgeType(type) {
+    relStopCruise();
     if (!type || type === '__all') {
       REL.edgeFocus = null;
     } else {
@@ -1175,6 +1336,7 @@
     needsRedraw = true;
   }
   function relResetAll() {
+    relStopCruise();
     REL.selectedId = null; REL.outside = null; REL.hoverId = null;
     REL.typeFocus = null; REL.edgeFocus = null; REL.routeCluster = null; REL.note = '';
     REL.search = { q: '', items: [], total: 0, loading: false, error: '', done: false };
@@ -1188,6 +1350,7 @@
     try { if (typeof syncURL === 'function') syncURL(false); } catch (e) { /* 早期初始化 */ }
   }
   function relDoSearch(q) {
+    relStopCruise();
     q = String(q == null ? '' : q).trim();
     if (!q) return;
     REL.search = { q: q, items: [], total: 0, loading: true, error: '', done: true };
@@ -1209,6 +1372,7 @@
     });
   }
   function relChooseHit(idx) {
+    relStopCruise();
     var it = REL.search.items[idx];
     if (!it) return;
     REL.search.done = false;
@@ -1497,6 +1661,7 @@
     }
     body.innerHTML = h;
     body.scrollTop = 0;
+    relUpdateZoomUI();
   }
   function relMobileHTML() {
     var s = liveStats || {};
@@ -1527,7 +1692,8 @@
       var c = BY_ID[selected] || BY_ID.topics;
       return mobileClusterLabel(c, 'm-gtag-focus', 50, 86);
     }
-    var hubs = relHubNodes(true, 7, REL.selectedId);
+    var mzoom = relCameraFor(true).zoom;
+    var hubs = relHubNodes(true, mzoom > 2.1 ? 10 : (mzoom > 1.35 ? 8 : 7), REL.selectedId);
     var h = '';
     hubs.forEach(function (n) {
       var p = relScreenPos(n, true);
@@ -1625,7 +1791,7 @@
       Object.keys(oldLinksByKey).forEach(function (k) { if (!newKeys[k]) removedLinks.push(oldLinksByKey[k]); });
     }
     var prevSelected = REL.selectedId;
-    REL.nodes = nodes; REL.byId = byId; REL.links = links; REL.adj = adj;
+    REL.nodes = nodes; REL.byId = byId; REL.links = links; REL.adj = adj; REL.byDegree = sorted;
     REL.linkTypes = linkTypes;
     if (REL.edgeFocus && REL.edgeFocus.length) {
       REL.edgeFocus = REL.edgeFocus.filter(function (t) { return !!linkTypes[t]; });
@@ -1670,6 +1836,7 @@
       REL.revealAt = performance.now();
       REL.growth = null;
     }
+    relUpdateZoomUI();
     return { first: first, nodes: newNodes.length, links: newLinks.length,
              removedNodes: removedNodes.length, removedLinks: removedLinks.length,
              changedLinks: changedLinks.length };
@@ -2303,7 +2470,8 @@
 
     /* 桌面常驻标签：按屏幕距离挑出不重叠的枢纽；手机用 DOM 标签（可点）。 */
     if (!mobile) {
-      var hubs = relHubNodes(false, 8, focusId);
+      var gzoom = relCameraFor(false).zoom;
+      var hubs = relHubNodes(false, REL.selectedId ? 8 : (gzoom > 2.2 ? 18 : gzoom > 1.35 ? 14 : 8), focusId);
       var rects = [];
       hubs.forEach(function (hn) {
         if (hn._sx == null) return;
@@ -2924,6 +3092,7 @@
         return;
       }
       if (evt.target && evt.target.id === 'm-space' && mCanvas) {
+        if (performance.now() < relSuppressClickUntil) { relSuppressClickUntil = 0; return; }
         var r = mCanvas.getBoundingClientRect();
         var x = (evt.clientX - r.left) / r.width * MW;
         var y = (evt.clientY - r.top) / r.height * MH;
@@ -2945,6 +3114,93 @@
     });
   }
 
+  /* 手机聚焦星图：单指拖动平移，双指捏合缩放（聚焦页才接管 touch-action）。 */
+  var mPointers = {}, mGesture = null;
+  function mClientToDesign(evt, rect) {
+    return {
+      x: (evt.clientX - rect.left) / rect.width * MW,
+      y: (evt.clientY - rect.top) / rect.height * MH
+    };
+  }
+  function mMidpoint(a, b, rect) {
+    return {
+      x: ((a.clientX + b.clientX) / 2 - rect.left) / rect.width * MW,
+      y: ((a.clientY + b.clientY) / 2 - rect.top) / rect.height * MH
+    };
+  }
+  if (mCanvas) {
+    mCanvas.addEventListener('pointerdown', function (evt) {
+      if (currentView !== 'focus' || !REL.loaded) return;
+      if (evt.pointerType === 'mouse' && evt.button !== 0) return;
+      relStopCruise();
+      mPointers[evt.pointerId] = { x: evt.clientX, y: evt.clientY };
+      try { mCanvas.setPointerCapture(evt.pointerId); } catch (e) { /* 老浏览器 */ }
+      var ids = Object.keys(mPointers), cam = relCameraFor(true), rect = mCanvas.getBoundingClientRect();
+      if (ids.length === 1) {
+        var p = mClientToDesign(mPointers[ids[0]], rect);
+        mGesture = { type: 'pan', id: ids[0], px: p.x, py: p.y, cx: cam.cx, cy: cam.cy, moved: false, rect: rect };
+      } else if (ids.length === 2) {
+        var a = mPointers[ids[0]], b = mPointers[ids[1]];
+        var mid = mMidpoint(a, b, rect);
+        var dist = Math.hypot(a.x - b.x, a.y - b.y);
+        var eff = cam.base * cam.zoom;
+        mGesture = {
+          type: 'pinch', dist: Math.max(1, dist), mid: mid, zoom: cam.zoom,
+          wx: cam.cx + (mid.x - MW / 2) / eff,
+          wy: cam.cy + (mid.y - MH / 2) / eff,
+          moved: true, rect: rect
+        };
+      }
+    });
+    mCanvas.addEventListener('pointermove', function (evt) {
+      if (!mPointers[evt.pointerId] || !mGesture || currentView !== 'focus') return;
+      mPointers[evt.pointerId] = { x: evt.clientX, y: evt.clientY };
+      var cam = relCameraFor(true), rect = mGesture.rect;
+      if (mGesture.type === 'pan' && mPointers[mGesture.id]) {
+        var p = mClientToDesign(mPointers[mGesture.id], rect);
+        var dx = p.x - mGesture.px, dy = p.y - mGesture.py;
+        if (Math.abs(dx) + Math.abs(dy) > 5) mGesture.moved = true;
+        if (mGesture.moved) {
+          var eff = cam.base * cam.zoom;
+          cam.cx = mGesture.cx - dx / eff;
+          cam.cy = mGesture.cy - dy / eff;
+          relUpdateZoomUI();
+          relSyncMobileLabels();
+          needsRedraw = true;
+        }
+      } else if (mGesture.type === 'pinch') {
+        var ids = Object.keys(mPointers);
+        if (ids.length >= 2) {
+          var a = mPointers[ids[0]], b = mPointers[ids[1]];
+          var mid = mMidpoint(a, b, rect);
+          var dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+          var nz = Math.max(.6, Math.min(6, mGesture.zoom * dist / mGesture.dist));
+          var neff = cam.base * nz;
+          cam.zoom = nz;
+          cam.cx = mGesture.wx - (mid.x - MW / 2) / neff;
+          cam.cy = mGesture.wy - (mid.y - MH / 2) / neff;
+          relUpdateZoomUI();
+          relSyncMobileLabels();
+          needsRedraw = true;
+        }
+      }
+    });
+    function mEnd(evt) {
+      if (!mPointers[evt.pointerId]) return;
+      delete mPointers[evt.pointerId];
+      if (mGesture && mGesture.moved) relSuppressClickUntil = performance.now() + 180;
+      if (!Object.keys(mPointers).length) {
+        mGesture = null;
+        relSyncMobileLabels(true);
+      } else if (mGesture && mGesture.type === 'pinch') {
+        mGesture = null;
+      }
+      needsRedraw = true;
+    }
+    mCanvas.addEventListener('pointerup', mEnd);
+    mCanvas.addEventListener('pointercancel', mEnd);
+  }
+
   /* 关系图谱：检索、类型高亮、邻居跳转、相关文档阅读。全部用事件委托，
      手机和桌面共用；重新渲染面板/内容不会丢监听。 */
   var relReaderEl = document.getElementById('rel-reader');
@@ -2952,6 +3208,7 @@
   var relReaderTitle = document.getElementById('rel-reader-title');
   var relReaderMsg = document.getElementById('rel-reader-msg');
   function relOpenReader(path, name) {
+    relStopCruise();
     REL.readerOpen = true;
     if (relReaderTitle) relReaderTitle.textContent = name || path;
     var supported = /\.(docx|md|xlsx|xlsm|txt)$/i.test(String(path || ''));
@@ -3006,13 +3263,19 @@
       relDoSearch(inp ? inp.value : '');
       return;
     }
-    var reset = t.closest('#rel-reset');
-    if (reset) {
+    var zoomBtn = t.closest('[data-rel-zoom]');
+    if (zoomBtn) {
       evt.preventDefault();
-      REL.cam.desktop = relFitCamera(false);
-      REL.hoverId = null;
-      hideRelTip();
-      needsRedraw = true;
+      var za = zoomBtn.getAttribute('data-rel-zoom');
+      if (za === 'in') relZoomBy(1.25);
+      else if (za === 'out') relZoomBy(.8);
+      else relFitView();
+      return;
+    }
+    var cruiseBtn = t.closest('[data-rel-cruise]');
+    if (cruiseBtn) {
+      evt.preventDefault();
+      relToggleCruise();
       return;
     }
     var allBtn = t.closest('#rel-all');
@@ -3068,6 +3331,7 @@
     var searchClear = t.closest('[data-rel-search-clear]');
     if (searchClear) {
       evt.preventDefault();
+      relStopCruise();
       REL.search = { q: '', items: [], total: 0, loading: false, error: '', done: false };
       var qel = document.getElementById('rel-q');
       if (qel) qel.value = '';
@@ -3139,6 +3403,7 @@
 
   /* 星团点击：文档库直接进文档星团内部；其余进关系图谱并高亮对应类型。 */
   function openCluster(id, historyMode) {
+    relStopCruise();
     if (!BY_ID[id]) return;
     if (id === 'documents') {
       applyView('library', { history: historyMode || 'push' });
@@ -3148,6 +3413,7 @@
   }
 
   function applyView(view, opts) {
+    if (view !== "focus") relStopCruise();
     opts = opts || {};
     if (view !== 'overview' && view !== 'focus' && view !== 'library') return;
     var nextCluster = selected;
@@ -3297,6 +3563,7 @@
     document.documentElement.dataset.reduced = reducedMotion ? '1' : '0';
   }
   function setReduced(v) {
+    if (v) relStopCruise();
     reducedMotion = !!v;
     refreshReduceUI();
     needsRedraw = true;
@@ -3779,6 +4046,7 @@
     updateTransition(now);
     if (!transition) clusterSwitchFrom = null;
     updateFanBends(now);
+    relCruiseTick(dt);
     if (coreFlare > 0.001) coreFlare *= Math.pow(.5, dt / .65); else coreFlare = 0;
 
     var k = paused ? 1 : Math.min(1, dt * 6.2);

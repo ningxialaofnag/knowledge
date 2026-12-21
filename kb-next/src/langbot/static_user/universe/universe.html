@@ -105,7 +105,7 @@
       <div class="eyebrow"><i></i>L1 · 真实关系图谱<em>REALITY</em></div>
       <h1>每一条线，<br>都有来处。</h1>
       <p class="rel-summary" id="rel-summary">正在读取知识图谱…</p>
-      <div class="rel-hint"><i></i>拖动平移 · 滚轮缩放 · 点节点进入它的关联网络 · 每 30 秒自动同步</div>
+      <div class="rel-hint"><i></i>拖动平移 · 滚轮/按钮缩放 · 点节点进入它的关联网络 · 可自动巡航 · 每 30 秒自动同步</div>
     </div>
     <aside class="rel-panel" id="rel-panel" aria-label="节点关系详情">
       <div class="rel-searchbox">
@@ -114,7 +114,13 @@
       </div>
       <div class="rel-body" id="rel-body" aria-live="polite"></div>
     </aside>
-    <div class="rel-foot"><button type="button" id="rel-all">全图</button><button type="button" id="rel-reset">重置视图</button><span class="rel-live" id="rel-live"></span></div>
+    <div class="rel-foot"><button type="button" id="rel-all">全图</button><button type="button" id="rel-cruise" data-rel-cruise aria-pressed="false" title="自动巡航">巡航</button><span class="rel-live" id="rel-live"></span></div>
+    <div class="rel-tools" aria-label="关系图缩放">
+      <button type="button" data-rel-zoom="out" aria-label="缩小" title="缩小"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <span class="rel-zoom-val" data-rel-zoom-val>100%</span>
+      <button type="button" data-rel-zoom="in" aria-label="放大" title="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button type="button" data-rel-zoom="fit" aria-label="适应图卡" title="适应图卡"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
   </section>
 
   <!-- L2 · 星团内部：文档粒子从同一个星团中析出，而不是换一张页面。 -->
@@ -209,6 +215,13 @@
   <nav class="m-tabs" id="m-tabs" aria-label="知识星图视图"></nav>
   <section class="m-graph" id="m-graph" aria-label="知识星图">
     <canvas id="m-space" role="img" aria-label="五个星团围绕核心的知识星图"></canvas>
+    <div class="m-graph-tools" aria-label="关系图缩放与巡航">
+      <button type="button" data-rel-zoom="out" aria-label="缩小" title="缩小">−</button>
+      <span data-rel-zoom-val>100%</span>
+      <button type="button" data-rel-zoom="in" aria-label="放大" title="放大">+</button>
+      <button type="button" data-rel-zoom="fit" aria-label="适应图卡" title="适应图卡">适应</button>
+      <button type="button" data-rel-cruise aria-pressed="false" title="自动巡航">巡航</button>
+    </div>
     <div class="m-graph-kicker" id="m-graph-kicker" aria-hidden="true"></div>
     <div class="m-tags" id="m-tags"></div>
     <div class="m-taphint" id="m-taphint">点任意星点 · 看名称和关系</div>
