@@ -29,6 +29,8 @@ wiki_graph.html
 !docs/screenshots/*.jpg
 # 外部导入的资料与第三方备份（含他人密钥，绝不入库）
 inbox/
+# 智能体资料文件夹清单（运行期配置，记录用户本机/NAS 目录，不入库）
+知识库位置.txt
 
 # 2026-12-08 版本管理边界（AGENTS.md / docs/GIT-版本管理规范.md）
 # 手打备份：有 git 之后不再需要第二套历史
