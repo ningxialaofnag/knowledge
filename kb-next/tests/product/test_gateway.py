@@ -23,6 +23,8 @@ def test_gateway_routes_skill_catalog_to_product() -> None:
     spec.loader.exec_module(module)
     assert module.is_agent_path(b'/api/skills')
     assert module.is_agent_path(b'/api/skills/get')
+    assert module.is_agent_path(b'/bots/00000000-0000-0000-0000-000000000000')
+    assert module.is_agent_path(b'/bots/00000000-0000-0000-0000-000000000000/onebot/v11/ws')
     assert not module.is_agent_path(b'/api/skills-export')
     assert not module.is_agent_path(b'/api/conversations')
 
@@ -71,6 +73,98 @@ def _stop(proc: subprocess.Popen) -> None:
     except subprocess.TimeoutExpired:
         os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
         proc.wait(timeout=5)
+
+
+@pytest.mark.asyncio
+async def test_gateway_tunnels_websocket_upgrade_to_product(tmp_path: Path) -> None:
+    upstream_port = _free_port()
+    tcp_port = _free_port()
+    socket_path = tmp_path / "kb-ws.sock"
+    seen_headers: list[bytes] = []
+
+    async def echo_upstream(reader, writer):
+        try:
+            head = await reader.readuntil(b"\r\n\r\n")
+            seen_headers.append(head)
+            writer.write(
+                b"HTTP/1.1 101 Switching Protocols\r\n"
+                b"Upgrade: websocket\r\n"
+                b"Connection: Upgrade\r\n"
+                b"Sec-WebSocket-Accept: test\r\n\r\n"
+            )
+            await writer.drain()
+            while True:
+                data = await reader.read(65536)
+                if not data:
+                    break
+                writer.write(data)
+                await writer.drain()
+        except (ConnectionError, OSError):
+            pass
+        finally:
+            writer.close()
+
+    upstream = await asyncio.start_server(echo_upstream, "127.0.0.1", upstream_port)
+    env = os.environ.copy()
+    env.update(
+        {
+            "PRODUCT_PORT": str(upstream_port),
+            "KB_LEGACY_PORT": "0",
+            "KB_GATEWAY_SOCKET": str(socket_path),
+            "KB_GATEWAY_TCP_HOST": "127.0.0.1",
+            "KB_GATEWAY_TCP_PORT": str(tcp_port),
+        }
+    )
+    gateway_log = (tmp_path / "gateway-ws.log").open("wb")
+    gateway = subprocess.Popen(
+        [
+            sys.executable,
+            str(ROOT / "gateway" / "kb_gateway.py"),
+            str(socket_path),
+        ],
+        cwd=ROOT,
+        env=env,
+        stdout=gateway_log,
+        stderr=subprocess.STDOUT,
+        start_new_session=True,
+    )
+    try:
+        for _ in range(100):
+            try:
+                reader, writer = await asyncio.open_connection("127.0.0.1", tcp_port)
+                break
+            except (ConnectionError, OSError):
+                await asyncio.sleep(0.05)
+        else:
+            pytest.fail(f"网关未启动：{gateway_log.name}")
+        try:
+            writer.write(
+                b"GET /bots/test-bot/onebot/v11/ws HTTP/1.1\r\n"
+                b"Host: 127.0.0.1\r\n"
+                b"Connection: Upgrade\r\n"
+                b"Upgrade: websocket\r\n"
+                b"Sec-WebSocket-Version: 13\r\n"
+                b"Sec-WebSocket-Key: dGVzdA==\r\n"
+                b"Authorization: Bearer test\r\n\r\n"
+            )
+            await writer.drain()
+            response_head = await reader.readuntil(b"\r\n\r\n")
+            assert response_head.startswith(b"HTTP/1.1 101 ")
+            writer.write(b"tunnel-test")
+            await writer.drain()
+            assert await reader.readexactly(11) == b"tunnel-test"
+        finally:
+            writer.close()
+    finally:
+        _stop(gateway)
+        gateway_log.close()
+        upstream.close()
+        await upstream.wait_closed()
+
+    forwarded = seen_headers[0].lower()
+    assert b"upgrade: websocket" in forwarded
+    assert b"connection: upgrade" in forwarded
+    assert b"authorization: bearer test" in forwarded
 
 
 @pytest.mark.asyncio

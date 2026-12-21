@@ -84,7 +84,27 @@ def is_agent_path(path: bytes) -> bool:
         b"/api/agent/materials",
         b"/api/product/",
         b"/api/writing/",
+        b"/bots/",
     ))
+
+
+def _is_websocket_upgrade(head: bytes) -> bool:
+    connection = (header_value(head, b"connection") or b"").lower()
+    upgrade = (header_value(head, b"upgrade") or b"").lower()
+    return b"upgrade" in connection and upgrade == b"websocket"
+
+
+async def _relay(reader, writer):
+    """One direction of an upgraded (WebSocket) tunnel."""
+    try:
+        while True:
+            chunk = await reader.read(65536)
+            if not chunk:
+                break
+            writer.write(chunk)
+            await writer.drain()
+    except (ConnectionError, OSError):
+        pass
 
 
 async def handle(ureader, uwriter, prefix=None):
@@ -130,10 +150,13 @@ async def handle(ureader, uwriter, prefix=None):
         # 收原始 Host（外部访问域名），用于 X-Forwarded-Host
         orig_host = header_value(head, b"host") or b""
         proto = header_value(head, b"x-forwarded-proto") or b"http"
+        websocket_upgrade = _is_websocket_upgrade(head)
 
         keep = [line for line in lines[1:] if line.strip()]
-        drop = {b"connection", b"keep-alive", b"proxy-connection",
+        drop = {b"keep-alive", b"proxy-connection",
                 b"x-forwarded-prefix", b"host", b"content-length"}
+        if not websocket_upgrade:
+            drop.add(b"connection")
         out = [b"%s %s %s" % (method or b"GET", path or b"/", b"HTTP/1.1")]
         for line in keep:
             name = line.split(b":", 1)[0].strip().lower()
@@ -141,7 +164,8 @@ async def handle(ureader, uwriter, prefix=None):
                 continue
             out.append(line)
         out.append(b"Host: %s:%d" % (upstream[0].encode(), upstream[1]))
-        out.append(b"Connection: close")
+        if not websocket_upgrade:
+            out.append(b"Connection: close")
         if active_prefix:
             out.append(b"X-Forwarded-Prefix: " + active_prefix.encode())
         if orig_host:
@@ -165,12 +189,23 @@ async def handle(ureader, uwriter, prefix=None):
             w.write(body)
         await w.drain()
 
-        while True:
-            chunk = await r.read(65536)
-            if not chunk:
-                break
-            uwriter.write(chunk)
-            await uwriter.drain()
+        if websocket_upgrade:
+            # WebSocket 升级后协议不再是请求/响应；双向原样转发字节，直到任一端关闭。
+            tasks = {
+                asyncio.create_task(_relay(ureader, w)),
+                asyncio.create_task(_relay(r, uwriter)),
+            }
+            _, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            for task in pending:
+                task.cancel()
+            await asyncio.gather(*pending, return_exceptions=True)
+        else:
+            while True:
+                chunk = await r.read(65536)
+                if not chunk:
+                    break
+                uwriter.write(chunk)
+                await uwriter.drain()
 
         w.close()
         try:
