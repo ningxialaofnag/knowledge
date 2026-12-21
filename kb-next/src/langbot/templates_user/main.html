@@ -509,8 +509,8 @@
 
           <div class="set-panel" data-set="agent_chat">
             <div class="card set-card">
-              <div class="agent-note">对话助手固定为“知识中枢 · 对话助手”，只作用于 chat 分支；不改写作角色，也不创建任意 Agent。</div>
-              <div class="set-row"><div class="set-label"><b>提示词</b><small>系统提示词，保存后下一次对话生效</small></div><div class="set-control"><span class="agent-op">下次 run</span></div></div>
+              <div class="agent-note">对话助手固定为“知识中枢 · 对话助手”，只作用于对话分支；不改写作角色，也不创建任意助手。</div>
+              <div class="set-row"><div class="set-label"><b>提示词</b><small>系统提示词，保存后下一次对话生效</small></div><div class="set-control"><span class="agent-op">下次运行生效</span></div></div>
               <textarea id="agentChatPrompt" class="agent-textarea" placeholder="对话助手的系统提示词"></textarea>
               <div class="set-row"><div class="set-label"><b>模型</b><small>不选则跟随工作区默认模型</small></div><div class="set-control"><select id="agentChatModel"></select></div></div>
               <div class="agent-sub">技能与工具</div>
@@ -531,7 +531,7 @@
 
           <div class="set-panel" data-set="agent_channels">
             <div class="card set-card">
-              <div class="section-title" style="margin-top:0"><span class="bar"></span>微信 iLink 渠道</div>
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>渠道（原生适配器）</div>
               <div id="agentChannels"><div class="loading">读取渠道…</div></div>
               <div class="set-actions"><button type="button" class="btn" onclick="loadAgentChannels()">刷新状态</button><button type="button" class="btn primary" onclick="agentStartQr()">微信扫码登录</button><span class="state" id="agentChannelsState"></span></div>
               <div id="agentQrBox" class="agent-box" hidden>
@@ -540,10 +540,17 @@
                 <button type="button" class="btn sm" onclick="agentCancelQr()">取消扫码</button>
               </div>
               <div class="agent-note">单账号单轮询：同一 iLink 账号只允许一个启用 Bot；旧 Node 桥未停时，新登录会先保存为停用，待旧桥停掉后再启用。</div>
+              <div class="agent-sub">新增或配置渠道</div>
+              <div class="set-row"><div class="set-label"><b>平台</b><small>QQ、企业微信、钉钉、飞书使用原生适配器与清单字段</small></div><div class="set-control"><select id="agentChannelPlatform" onchange="onChannelPlatformChange()"></select></div></div>
+              <div id="agentChannelPlatformNote" class="agent-note"></div>
+              <div id="agentChannelForm"></div>
+              <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentChannel()">保存渠道</button><span class="state" id="agentChannelFormState"></span></div>
+              <div class="agent-note">密钥只保存在服务端，回显时只显示“是否已设置”，留空表示保留原值。没有公网回调入口时，企业微信自建应用只能保存配置、不能接收消息。</div>
             </div>
             <div class="card set-card">
               <div class="section-title" style="margin-top:0"><span class="bar"></span>入站白名单</div>
-              <div class="set-row"><div class="set-label"><b>微信发送者 ID</b><small>逗号分隔；留空表示只允许已绑定的所有者</small></div><div class="set-control" style="max-width:70%;display:flex;gap:8px"><input id="agentInboundWechat" type="text" placeholder="user-id-1, user-id-2"><button type="button" class="btn sm" onclick="saveInbound()">保存</button></div></div>
+              <div class="set-row"><div class="set-label"><b>当前平台发送者 ID</b><small>逗号分隔；留空表示不允许任何人，只改当前平台，不动其他平台</small></div><div class="set-control" style="max-width:70%;display:flex;gap:8px"><input id="agentInboundSender" type="text" placeholder="user-id-1, user-id-2"><button type="button" class="btn sm" onclick="saveInbound()">保存</button></div></div>
+              <div id="agentInboundPlatform" class="agent-meta"></div>
               <div id="agentInboundMeta" class="agent-meta"></div>
             </div>
             <div class="card set-card">
@@ -558,7 +565,7 @@
 
           <div class="set-panel" data-set="agent_flow">
             <div class="card set-card">
-              <div class="agent-note">写前：Grill Me 需求访谈 → 方案架构师 + 证据资料官（并行，确认后才起稿）；写中：主笔 → 结构审校 → 事实审校 → 修订润色 → 终审（最多两轮）。只改角色提示词/模型/工具/超时，不增删节点、不改顺序与分支。</div>
+              <div class="agent-note">写前：写作需求访谈 → 方案架构师 + 证据资料官（并行，确认后才起稿）；写中：起草 → 结构审 → 事实审 → 修订润色 → 终审（最多两轮）。只改角色提示词/模型/工具/超时，不增删节点、不改顺序与分支。</div>
               <div class="agent-sub">写前角色</div>
               <div id="agentPrepRoles"><div class="loading">读取写前角色…</div></div>
               <div class="agent-sub">写作执行角色</div>
@@ -566,7 +573,7 @@
               <div class="set-row"><div class="set-label"><b>统一写作模型</b><small>一次性把八个角色设为同一个模型；只改模型，不改提示词</small></div><div class="set-control" style="display:flex;gap:8px;flex-wrap:wrap"><select id="agentFlowUnifiedModel"></select><button type="button" class="btn sm" onclick="applyAgentFlowUnifiedModel()">应用到全部角色</button></div></div>
               <div class="set-row"><div class="set-label"><b>写前访谈轮数</b><small>最少 / 最多；默认 2 / 3，最多 8</small></div><div class="set-control" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="agentPrepMin" type="number" min="1" max="5" step="1" style="max-width:88px"> <span>至</span> <input id="agentPrepMax" type="number" min="2" max="8" step="1" style="max-width:88px"></div></div>
               <div class="set-row"><div class="set-label"><b>允许修订轮次</b><small>最多两轮；关闭后首轮未通过不会修订</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentFlowRevise"> 允许修订</label></div></div>
-              <div class="set-row"><div class="set-label"><b>单次运行超时（秒）</b><small>1~7200，写作 Workflow 运行上限</small></div><div class="set-control"><input id="agentFlowTimeout" type="number" min="1" max="7200" step="1"></div></div>
+              <div class="set-row"><div class="set-label"><b>单次运行超时（秒）</b><small>1~7200，写作流程运行上限</small></div><div class="set-control"><input id="agentFlowTimeout" type="number" min="1" max="7200" step="1"></div></div>
               <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentFlowPolicy()">保存流程策略</button><button type="button" class="btn" onclick="loadAgentFlow()">重新载入</button><span class="state" id="agentFlowState"></span></div>
             </div>
             <div class="card set-card">
@@ -577,7 +584,7 @@
 
           <div class="set-panel" data-set="agent_ext">
             <div class="card set-card">
-              <div class="agent-note">扩展中心：内置核心扩展、静态目录与已安装插件/技能。支持本地 .lbpkg、GitHub/Gitee Release/仓库与技能包 .zip；安装前校验许可证、兼容性与权限；不提供市场后台，不恢复 RAG/MCP/页面机器人。</div>
+              <div class="agent-note">扩展中心：内置核心扩展、静态目录与已安装插件/技能。支持本地 .lbpkg、GitHub/Gitee 发布包/仓库与技能包 .zip；安装前校验许可证、兼容性与权限；不提供市场后台，不恢复 RAG/MCP/页面机器人。</div>
               <div class="agent-meta" id="agentExtRuntime" style="margin:8px 0">插件运行时状态读取中…</div>
               <div class="section-title" style="margin-top:0"><span class="bar"></span>扩展列表 <span class="agent-meta" id="agentCatalogCount"></span></div>
               <div id="agentCatalog"><div class="loading">读取扩展目录…</div></div>

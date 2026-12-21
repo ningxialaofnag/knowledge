@@ -11,7 +11,7 @@
   const S = {
     providers: [], models: [], defaultModel: '',
     editingProvider: '', chat: null,
-    channels: null, qrSession: '', qrTimer: null
+    channels: null, channelPlatform: '', qrSession: '', qrTimer: null
   };
 
   async function api(path, options) {
@@ -265,7 +265,7 @@
   }
 
   function visibleToolLabel(labels, name) {
-    return toolLabel(labels, name) || '其他工具';
+    return toolLabel(labels, name) || name || '其他工具';
   }
 
   function renderChatTools(available, selected, labels) {
@@ -352,22 +352,24 @@
   }
 
   /* ------------------------------------------------------------------ 渠道 */
+  const CHANNEL_STATUS_LABELS = { running: '运行中', enabled_not_running: '已启用未运行', disabled: '已停用' };
+  const CHAT_TYPE_LABELS = { private: '私聊', person: '私聊', friend: '私聊', direct: '私聊', group: '群聊', groups: '群聊', room: '群聊' };
+
   function renderChannels(channels) {
     const box = $('#agentChannels');
     if (!box) return;
-    const labels = { running: '运行中', enabled_not_running: '已启用未运行', disabled: '已停用' };
     box.innerHTML = channels.length ? channels.map(c => `
       <div class="agent-line">
         <div class="grow">
-          <b>${esc(c.name || '微信')}</b>
-          <div class="agent-code">${esc(c.platform || '')} · ${esc(c.account_id || '未登录')} · ${esc(c.base_url || '')}</div>
-          <div class="agent-meta">${c.runtime && c.runtime.running ? '轮询运行中' : '轮询未运行'}${c.runtime && c.runtime.reason ? '（' + esc(c.runtime.reason) + '）' : ''} · 白名单 ${Number(c.allowlist_count || 0)} 人</div>
+          <b>${esc(c.name || c.platform_label || '渠道')}</b>
+          <div class="agent-code">${esc(c.platform_label || c.platform || '')}${c.transport_label ? ' · ' + esc(c.transport_label) : ''}${c.account_id ? ' · ' + esc(c.account_id) : ''}</div>
+          <div class="agent-meta">${c.runtime && c.runtime.running ? '运行中' : '未运行'}${c.runtime && c.runtime.reason ? '（' + esc(c.runtime.reason) + '）' : ''} · 白名单 ${Number(c.allowlist_count || 0)} 人</div>
         </div>
-        <span class="agent-op ${c.status === 'running' ? 'ok' : (c.enabled ? 'warn' : '')}">${esc(labels[c.status] || c.status || '未知')}</span>
+        <span class="agent-op ${c.status === 'running' ? 'ok' : (c.enabled ? 'warn' : '')}">${esc(CHANNEL_STATUS_LABELS[c.status] || c.status || '未知')}</span>
         ${c.enabled
           ? `<button type="button" class="btn sm" onclick="agentToggleChannel('${esc(c.uuid)}', false)">停用</button>`
           : `<button type="button" class="btn sm" onclick="agentToggleChannel('${esc(c.uuid)}', true)">启用</button>`}
-      </div>`).join('') : '<div class="empty">还没有微信渠道。点“微信扫码登录”添加。</div>';
+      </div>`).join('') : '<div class="empty">还没有渠道。微信点“微信扫码登录”，其他平台在下方选择并保存。</div>';
   }
 
   function renderLogs(logs) {
@@ -377,7 +379,7 @@
     box.innerHTML = logs.slice().reverse().map(row => `
       <div class="agent-line">
         <div class="grow"><b>${esc(row.sender_id || '未知发送者')}</b>
-          <div class="agent-meta">${esc(row.time || '')} · ${esc(row.platform || '')} · ${esc(row.chat_type || '')}</div>
+          <div class="agent-meta">${esc(row.time || '')} · ${esc(channelPlatformLabel(row.platform))} · ${esc(CHAT_TYPE_LABELS[row.chat_type] || row.chat_type || '')}</div>
         </div>
         <span class="agent-op ${row.allowed ? 'ok' : 'bad'}">${row.allowed ? '放行' : '拒绝'}</span>
         <span class="agent-meta">${esc(row.reason || '')}</span>
@@ -394,16 +396,174 @@
     box.innerHTML = `<div>${esc(text)}</div><div style="margin-top:4px">当前启用的微信轮询者：${rows || '无'}</div>`;
   }
 
+  function channelPlatformLabel(key) {
+    const rows = (S.channels && S.channels.platforms) || [];
+    const item = rows.find(p => p.id === key || p.platform_key === key);
+    return item ? item.label : String(key || '');
+  }
+
+  function selectedPlatform() {
+    const rows = (S.channels && S.channels.platforms) || [];
+    return rows.find(p => p.id === S.channelPlatform) || rows[0] || null;
+  }
+
+  function renderChannelPlatforms() {
+    const select = $('#agentChannelPlatform');
+    const rows = (S.channels && S.channels.platforms) || [];
+    if (select) {
+      if (!rows.length) select.innerHTML = '<option value="">没有平台清单</option>';
+      else {
+        if (!S.channelPlatform || !rows.some(p => p.id === S.channelPlatform)) S.channelPlatform = rows[0].id;
+        select.innerHTML = rows.map(p => option(p.id, p.label, p.id === S.channelPlatform)).join('');
+      }
+    }
+    renderChannelForm();
+    renderInbound();
+  }
+
+  function channelFormValues() {
+    const values = {};
+    $$('.agent-channel-field').forEach(el => {
+      const name = el.dataset.field;
+      if (!name) return;
+      values[name] = el.type === 'checkbox' ? el.checked : el.value;
+    });
+    return values;
+  }
+
+  function applyChannelShowIf() {
+    const values = channelFormValues();
+    $$('.agent-channel-row').forEach(row => {
+      const field = row.dataset.showField;
+      if (!field) { row.hidden = false; return; }
+      let expected = null;
+      try { expected = JSON.parse(row.dataset.showValue); } catch (e) { expected = null; }
+      const actual = values[field];
+      const op = row.dataset.showOp || 'eq';
+      let visible = true;
+      if (op === 'eq') visible = actual === expected;
+      else if (op === 'neq' || op === 'ne') visible = actual !== expected;
+      else if (op === 'in') visible = (expected || []).includes(actual);
+      else if (op === 'not_in') visible = !(expected || []).includes(actual);
+      row.hidden = !visible;
+    });
+  }
+
+  function renderChannelForm() {
+    const form = $('#agentChannelForm');
+    const note = $('#agentChannelPlatformNote');
+    const platform = selectedPlatform();
+    if (!form || !note) return;
+    if (!platform) {
+      note.textContent = '';
+      form.innerHTML = '<div class="empty">没有收到平台清单</div>';
+      return;
+    }
+    const meta = [];
+    if (platform.transport_label) meta.push('连接方式：' + platform.transport_label);
+    if (platform.verification) meta.push(platform.verification);
+    note.textContent = meta.join(' · ') + (platform.note ? '。' + platform.note : '');
+    if (platform.id === 'wechat') {
+      form.innerHTML = '<div class="info-note">微信渠道使用上方“微信扫码登录”，不需要填写配置表单。</div>';
+      return;
+    }
+    const schema = platform.schema || [];
+    if (!schema.length) {
+      form.innerHTML = '<div class="empty">这个平台没有可配置字段，或适配器清单未加载。</div>';
+      return;
+    }
+    const current = platform.config_public || {};
+    const secretsSet = platform.config_secrets_set || {};
+    const rows = schema.map(field => {
+      const value = current[field.name];
+      const label = `<b>${esc(field.label)}${field.required ? ' *' : ''}</b>${field.description ? `<small>${esc(field.description)}</small>` : ''}`;
+      let control;
+      if (field.type === 'boolean') {
+        const checked = value !== undefined ? !!value : !!field.default;
+        control = `<label class="check"><input type="checkbox" class="agent-channel-field" data-field="${esc(field.name)}"${checked ? ' checked' : ''}> 启用</label>`;
+      } else if (field.type === 'select') {
+        const chosen = String(value !== undefined ? value : (field.default || ''));
+        control = `<select class="agent-channel-field" data-field="${esc(field.name)}">${(field.options || []).map(o => option(o.value, o.label, String(o.value) === chosen)).join('')}</select>`;
+      } else if (field.secret) {
+        control = `<input type="password" class="agent-channel-field" data-field="${esc(field.name)}" autocomplete="off" placeholder="${secretsSet[field.name] ? '已设置，留空不变' : '请输入'}">`;
+      } else {
+        const shown = value !== undefined ? value : (field.default || '');
+        control = `<input type="text" class="agent-channel-field" data-field="${esc(field.name)}" value="${esc(shown)}">`;
+      }
+      const showIf = field.show_if || {};
+      return `<div class="set-row agent-channel-row" data-show-field="${esc(showIf.field || '')}" data-show-op="${esc(showIf.operator || 'eq')}" data-show-value="${esc(JSON.stringify(showIf.value !== undefined ? showIf.value : null))}">
+        <div class="set-label">${label}</div>
+        <div class="set-control">${control}</div>
+      </div>`;
+    }).join('');
+    const nameRow = `<div class="set-row"><div class="set-label"><b>名称</b><small>留空使用默认名称</small></div><div class="set-control"><input id="agentChannelName" type="text" value="${esc(platform.channel_name || '')}"></div></div>`;
+    const enableRow = `<div class="set-row"><div class="set-label"><b>保存后启用</b><small>${platform.public_callback ? '此平台需要公网回调入口；本机未接入时收不到消息' : '关闭则只保存配置，不启动适配器'}</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentChannelEnable"${platform.enabled ? ' checked' : ''}> 启用</label></div></div>`;
+    form.innerHTML = nameRow + rows + enableRow;
+    $$('.agent-channel-field', form).forEach(el => el.addEventListener('change', applyChannelShowIf));
+    applyChannelShowIf();
+  }
+
+  function onChannelPlatformChange() {
+    const select = $('#agentChannelPlatform');
+    S.channelPlatform = select ? select.value : '';
+    renderChannelForm();
+    renderInbound();
+  }
+
+  function renderInbound() {
+    const platform = selectedPlatform();
+    const allow = (S.channels && S.channels.inbound_allowlist) || {};
+    const key = platform ? (platform.platform_key || platform.id) : '';
+    const peers = key && Array.isArray(allow[key]) ? allow[key] : [];
+    const input = $('#agentInboundSender');
+    if (input) input.value = peers.join(', ');
+    const meta = $('#agentInboundPlatform');
+    if (meta) meta.textContent = '当前编辑：' + (platform ? platform.label : '—') + '。只改当前平台的白名单，不会改动其他平台。';
+    const all = $('#agentInboundMeta');
+    if (all) {
+      const keys = Object.keys(allow).filter(k => (allow[k] || []).length);
+      all.textContent = '已有白名单平台：' + (keys.map(channelPlatformLabel).join('、') || '无') + '。';
+    }
+  }
+
+  async function saveAgentChannel() {
+    const platform = selectedPlatform();
+    if (!platform) return;
+    if (platform.id === 'wechat') {
+      setState('agentChannelFormState', '微信请使用扫码登录');
+      return;
+    }
+    const adapterConfig = {};
+    $$('.agent-channel-field').forEach(el => {
+      const name = el.dataset.field;
+      if (!name) return;
+      if (el.type === 'checkbox') { adapterConfig[name] = el.checked; return; }
+      if (el.value === '' && (platform.schema || []).some(f => f.name === name && f.secret)) return;
+      adapterConfig[name] = el.value;
+    });
+    const nameInput = $('#agentChannelName');
+    const enableInput = $('#agentChannelEnable');
+    const body = {
+      platform: platform.id,
+      adapter_config: adapterConfig,
+      enable: !!(enableInput && enableInput.checked)
+    };
+    if (nameInput && nameInput.value.trim()) body.name = nameInput.value.trim();
+    setState('agentChannelFormState', '保存中…');
+    try {
+      await api('/api/product/settings/channels', { method: 'POST', body: JSON.stringify(body) });
+      await loadAgentChannels();
+      setState('agentChannelFormState', '渠道已保存');
+    } catch (e) { setState('agentChannelFormState', '保存失败：' + e.message); }
+  }
+
   async function loadAgentChannels() {
     setState('agentChannelsState', '读取中…');
     try {
       const d = await api('/api/product/settings/channels');
       S.channels = d;
       renderChannels(d.channels || []);
-      const allow = d.inbound_allowlist || {};
-      const wechat = Array.isArray(allow.wechat) ? allow.wechat : [];
-      $('#agentInboundWechat').value = wechat.join(', ');
-      $('#agentInboundMeta').textContent = '当前白名单平台：' + (Object.keys(allow).filter(k => (allow[k] || []).length).join('、') || '无') + '。只改微信这一项时不会改动其他平台。';
+      renderChannelPlatforms();
       renderLogs(d.inbound_logs || []);
       renderLegacyBridge(d.legacy_bridge, d.pollers);
       setState('agentChannelsState', '已载入');
@@ -492,17 +652,20 @@
   }
 
   async function saveInbound() {
-    const raw = ($('#agentInboundWechat').value || '').trim();
+    const platform = selectedPlatform();
+    if (!platform) { setState('agentChannelsState', '没有选中平台'); return; }
+    const key = platform.platform_key || platform.id;
+    const raw = ($('#agentInboundSender').value || '').trim();
     const ids = raw ? raw.split(/[\s,，;；]+/).map(x => x.trim()).filter(Boolean) : [];
     const allow = Object.assign({}, (S.channels && S.channels.inbound_allowlist) || {});
-    allow.wechat = ids;
+    allow[key] = ids;
     setState('agentChannelsState', '保存白名单…');
     try {
       await api('/api/product/settings/policy', {
         method: 'PUT', body: JSON.stringify({ values: { inbound_allowlist_json: allow } })
       });
       await loadAgentChannels();
-      setState('agentChannelsState', '微信入站白名单已保存');
+      setState('agentChannelsState', '入站白名单已保存');
     } catch (e) { setState('agentChannelsState', '保存白名单失败：' + e.message); }
   }
 
@@ -511,15 +674,16 @@
     return labels[role] || role;
   }
 
-  function roleCard(role, allowed, models, group, toolLabels, groupLabels) {
+  function roleCard(role, allowed, models, group, toolLabels, groupLabels, roleLabels) {
     const selected = new Set(role.tools || []);
     const labels = toolLabels || {};
     const groupLabel = (groupLabels && groupLabels[group]) || '';
+    const roleLabel = (roleLabels && roleLabels[role.role]) || role.label || groupLabel || '角色';
     const toolRows = (allowed || []).map(name => `
       <label><input type="checkbox" class="agent-role-tool" data-role="${esc(role.role)}" value="${esc(name)}"${selected.has(name) ? ' checked' : ''}> ${esc(visibleToolLabel(labels, name))}</label>`).join('');
     const modelOptions = (models || []).map(m => option(m.uuid, m.name, m.uuid === role.model_uuid)).join('');
     return `<div class="agent-box agent-role" data-role="${esc(role.role)}" data-group="${esc(group)}">
-      <div class="agent-line"><div class="grow"><b>${esc(role.label || groupLabel || '角色')}</b>${groupLabel ? ` <span class="agent-code">${esc(groupLabel)}</span>` : ''}</div><span class="agent-op">下次 run</span></div>
+      <div class="agent-line"><div class="grow"><b>${esc(roleLabel)}</b>${groupLabel ? ` <span class="agent-code">${esc(groupLabel)}</span>` : ''}</div><span class="agent-op">下次运行生效</span></div>
       <div class="agent-note">提示词</div>
       <textarea class="agent-textarea agent-role-prompt" data-role="${esc(role.role)}" style="min-height:100px">${esc(role.instructions || '')}</textarea>
       ${group === 'prep' ? '<div class="agent-note">提示词末尾的输出协议由程序读取；改词时请保留，否则无法交接。</div>' : ''}
@@ -527,25 +691,26 @@
       <div class="agent-sub">技能与工具权限</div>
       <div class="agent-tools">${toolRows || '<div class="empty">没有可用工具</div>'}</div>
       <div class="set-row"><div class="set-label"><b>超时（秒）</b><small>60~7200</small></div><div class="set-control"><input type="number" class="agent-role-timeout" data-role="${esc(role.role)}" min="60" max="7200" step="1" value="${Number(role.timeout_seconds) || 1800}"></div></div>
-      <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentRole('${esc(role.role)}','${esc(group)}')">保存 ${esc(role.label || role.role)}</button></div>
+      <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentRole('${esc(role.role)}','${esc(group)}')">保存 ${esc(roleLabel)}</button></div>
     </div>`;
   }
 
-  function renderRolesInto(selector, roles, allowed, models, group, emptyText, toolLabels, groupLabels) {
+  function renderRolesInto(selector, roles, allowed, models, group, emptyText, toolLabels, groupLabels, roleLabels) {
     const box = $(selector);
     if (!box) return;
-    box.innerHTML = (roles || []).map(role => roleCard(role, allowed, models, group, toolLabels, groupLabels)).join('')
+    box.innerHTML = (roles || []).map(role => roleCard(role, allowed, models, group, toolLabels, groupLabels, roleLabels)).join('')
       || `<div class="empty">${esc(emptyText)}</div>`;
   }
 
   function renderFlowRoles(data) {
     const toolLabels = data.tool_labels || {};
     const groupLabels = data.role_group_labels || {};
-    renderRolesInto('#agentFlowRoles', data.roles || [], data.allowed_tools || [], data.models || [], 'workflow', '没有读取到写作角色', toolLabels, groupLabels);
+    const roleLabels = Object.assign({}, data.role_labels || {}, data.prep_role_labels || {});
+    renderRolesInto('#agentFlowRoles', data.roles || [], data.allowed_tools || [], data.models || [], 'workflow', '没有读取到写作角色', toolLabels, groupLabels, roleLabels);
     const box = $('#agentPrepRoles');
     if (!box) return;
     const allowed = data.prep_allowed_tools || {};
-    box.innerHTML = (data.prep_roles || []).map(role => roleCard(role, allowed[role.role] || [], data.models || [], 'prep', toolLabels, groupLabels)).join('')
+    box.innerHTML = (data.prep_roles || []).map(role => roleCard(role, allowed[role.role] || [], data.models || [], 'prep', toolLabels, groupLabels, roleLabels)).join('')
       || `<div class="empty">${esc(data.prep_roles_error || '没有读取到写前角色')}</div>`;
   }
 
@@ -555,23 +720,27 @@
     const runs = data.recent_runs || {};
     const executions = runs.executions || [];
     const cases = runs.cases || [];
+    const statusLabels = data.run_status_labels || {};
+    const caseLabels = data.case_status_labels || {};
+    const stageLabels = data.failure_stage_labels || {};
+    const deliverLabels = data.deliverable_labels || {};
     const execHtml = executions.length ? executions.map(row => `
       <div class="agent-line">
-        <div class="grow"><b>${esc(row.status || '未知')}</b>
+        <div class="grow"><b>${esc(statusLabels[row.status] || row.status || '未知')}</b>
           <div class="agent-meta">${esc(row.started_at || '')}${row.duration_ms != null ? ' · ' + Math.round(row.duration_ms / 1000) + ' 秒' : ''} · ${esc(row.uuid || '')}</div>
           ${row.error ? `<div class="agent-meta" style="color:var(--red)">失败原因：${esc(row.error)}</div>` : ''}
         </div>
-        <span class="agent-op ${row.status === 'completed' ? 'ok' : (row.status === 'failed' ? 'bad' : 'warn')}">${esc(row.status || '')}</span>
-      </div>`).join('') : '<div class="empty">还没有 Workflow 执行记录</div>';
+        <span class="agent-op ${row.status === 'completed' ? 'ok' : (row.status === 'failed' ? 'bad' : 'warn')}">${esc(statusLabels[row.status] || row.status || '')}</span>
+      </div>`).join('') : '<div class="empty">还没有流程执行记录</div>';
     const caseHtml = cases.length ? cases.map(row => `
       <div class="agent-line">
         <div class="grow"><b>${esc(row.title || row.case_id || '写作记录')}</b>
-          <div class="agent-meta">${esc(row.created_at || '')}${row.failure_stage ? ' · 失败阶段 ' + esc(row.failure_stage) : ''}</div>
+          <div class="agent-meta">${esc(row.created_at || '')}${row.failure_stage ? ' · 失败阶段 ' + esc(stageLabels[row.failure_stage] || row.failure_stage) : ''}</div>
         </div>
-        <span class="agent-op ${row.status === 'delivered' ? 'ok' : (row.status === 'not_passed' || row.status === 'revision_failed' ? 'bad' : 'warn')}">${esc(row.status || '')}</span>
-        ${(row.deliverables || []).length ? `<span class="agent-meta">${esc((row.deliverables || []).join(' / '))}</span>` : ''}
+        <span class="agent-op ${row.status === 'delivered' ? 'ok' : (row.status === 'not_passed' || row.status === 'revision_failed' ? 'bad' : 'warn')}">${esc(caseLabels[row.status] || row.status || '')}</span>
+        ${(row.deliverables || []).length ? `<span class="agent-meta">${esc((row.deliverables || []).map(x => deliverLabels[x] || x).join(' / '))}</span>` : ''}
       </div>`).join('') : '';
-    box.innerHTML = `<div class="agent-sub" style="margin-top:0;border-top:0;padding-top:0">最近 Workflow 执行</div>${execHtml}${caseHtml ? `<div class="agent-sub">最近写作 case</div>${caseHtml}` : ''}`;
+    box.innerHTML = `<div class="agent-sub" style="margin-top:0;border-top:0;padding-top:0">最近流程执行</div>${execHtml}${caseHtml ? `<div class="agent-sub">最近写作记录</div>${caseHtml}` : ''}`;
   }
 
   async function loadAgentFlow() {
@@ -714,7 +883,7 @@
       return `
         <div class="agent-line">
           <div class="grow">
-            <b>${esc(row.name || row.id)}</b>
+            <b>${esc(row.name_label || row.name || row.id)}</b>
             <div class="agent-meta">${esc(SOURCE_LABELS[row.source] || row.source || '')}${row.provider ? ' · ' + esc(row.provider) : ''}${row.version ? ' · v' + esc(row.version) : ''}${row.installed_version && row.installed_version !== row.version ? ' · 已装 v' + esc(row.installed_version) : ''}</div>
             <div class="agent-meta">许可 ${esc(row.license || '')} · 兼容 ${esc(core)} · 权限 ${esc(capText(row.permissions))}</div>
             <div class="agent-meta">组件 ${esc((row.components || []).map(x => COMPONENT_LABELS[x] || x).join('、') || '—')}${row.sha256 ? ' · sha256 ' + esc(row.sha256.slice(0, 12)) + '…' : ''}</div>
@@ -751,7 +920,7 @@
       return `
         <div class="agent-line">
           <div class="grow">
-            <b>${esc(row.name || row.id)}</b>
+            <b>${esc(row.name_label || row.name || row.id)}</b>
             <div class="agent-meta">${esc(row.author || '')}${row.version ? ' · v' + esc(row.version) : ''}${row.license ? ' · ' + esc(row.license) : ''}${row.install_source ? ' · ' + esc(SOURCE_LABELS[row.install_source] || row.install_source) : ''}${row.debug ? ' · 调试' : ''}${row.tombstone ? ' · 已下架' : ''}</div>
             ${row.description ? `<div class="agent-meta">${esc(row.description)}</div>` : ''}
             <div class="agent-meta">工具 ${esc(tools.map(x => visibleToolLabel(S.ext && S.ext.tool_labels, x)).join('、') || '—')}${row.permission_pending ? ' · 待确认权限' : ''}</div>
@@ -974,6 +1143,7 @@
     agentSaveModel, agentTestModel, agentSetDefault, agentSetDefaultTo, agentSetReasoning, agentDeleteModel,
     saveAgentChat, testAgentChat,
     agentToggleChannel, agentStartQr, agentCancelQr, saveInbound,
+    onChannelPlatformChange, saveAgentChannel,
     loadAgentFlow, saveAgentRole, applyAgentFlowUnifiedModel, saveAgentFlowPolicy,
     loadAgentExt, loadAgentPolicy, saveAgentPolicy,
     agentInstallEntry, agentTogglePlugin, agentAttachPlugin, agentUninstallPlugin,

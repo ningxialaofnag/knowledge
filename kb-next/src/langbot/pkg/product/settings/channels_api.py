@@ -9,13 +9,16 @@ from __future__ import annotations
 
 from quart import jsonify, request
 
+from ...api.http.service.bot_errors import BotApplyError
 from ...platform.credential_setup import CredentialSetupError
 from ..channels import (
+    WECHAT_PLATFORM,
     ChannelConflict,
     ChannelError,
     ChannelInvalid,
     ChannelNotFound,
     ChannelUnsupported,
+    normalize_platform,
 )
 from .audit import record as audit_record
 
@@ -59,6 +62,17 @@ def _error(exc: Exception):
         return jsonify({'ok': False, 'error': exc.code, 'message': str(exc)[:300]}), 400
     if isinstance(exc, ChannelConflict):
         return jsonify({'ok': False, 'error': exc.code, 'message': str(exc)[:300]}), 409
+    if isinstance(exc, BotApplyError):
+        return (
+            jsonify(
+                {
+                    'ok': False,
+                    'error': 'channel_apply_failed',
+                    'message': '渠道已保存但运行时加载失败：' + str(exc)[:240],
+                }
+            ),
+            400,
+        )
     if isinstance(exc, (ChannelInvalid, ChannelError, ValueError)):
         return jsonify({'ok': False, 'error': getattr(exc, 'code', 'invalid_request'), 'message': str(exc)[:300]}), 400
     return None
@@ -117,20 +131,14 @@ def register_routes(app, ap) -> None:
     async def product_channels_post():
         body = await _body()
         platform = str(body.get('platform') or 'wechat').strip()
-        if platform != 'wechat':
-            return (
-                jsonify(
-                    {
-                        'ok': False,
-                        'error': 'unsupported_platform',
-                        'message': '本期只配置微信（iLink）渠道；其他平台保留适配器但不在设置页新建',
-                    }
-                ),
-                400,
-            )
         credentials = body.get('credentials') if isinstance(body.get('credentials'), dict) else {}
         if not credentials:
             credentials = body.get('adapter_config') if isinstance(body.get('adapter_config'), dict) else body
+        credentials = {
+            key: value
+            for key, value in credentials.items()
+            if key not in ('platform', 'name', 'enable', 'owner_sender_id', 'sender_id')
+        }
         owner = str(
             body.get('owner_sender_id')
             or body.get('sender_id')
@@ -138,14 +146,24 @@ def register_routes(app, ap) -> None:
             or ''
         ).strip()
         try:
-            channel = await _service(ap).create_or_update_wechat(
-                token=str(credentials.get('token') or '').strip(),
-                base_url=str(credentials.get('base_url') or credentials.get('baseUrl') or '').strip(),
-                account_id=str(credentials.get('account_id') or credentials.get('accountId') or '').strip(),
-                owner_sender_id=owner,
-                name=str(body.get('name') or '').strip(),
-                enable=bool(body.get('enable', False)),
-            )
+            service = _service(ap)
+            if normalize_platform(platform) == WECHAT_PLATFORM:
+                channel = await service.create_or_update_wechat(
+                    token=str(credentials.get('token') or '').strip(),
+                    base_url=str(credentials.get('base_url') or credentials.get('baseUrl') or '').strip(),
+                    account_id=str(credentials.get('account_id') or credentials.get('accountId') or '').strip(),
+                    owner_sender_id=owner,
+                    name=str(body.get('name') or '').strip(),
+                    enable=bool(body.get('enable', False)),
+                )
+            else:
+                channel = await service.create_or_update_channel(
+                    platform=platform,
+                    adapter_config=credentials,
+                    owner_sender_id=owner,
+                    name=str(body.get('name') or '').strip(),
+                    enable=bool(body.get('enable', False)),
+                )
         except Exception as exc:  # noqa: BLE001
             mapped = _error(exc)
             if mapped is not None:

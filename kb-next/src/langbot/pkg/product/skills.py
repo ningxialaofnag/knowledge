@@ -329,6 +329,13 @@ class ProductSkillService:
         if not force and self._catalog and signature == self._signature:
             return {name: dict(record) for name, record in self._catalog.items()}
         catalog: dict[str, dict[str, Any]] = {}
+        # 内置 Skill 的显示名以内置包为准：仓库里可能还留着旧 display_name，
+        # 只覆盖展示名，不改正文、不覆盖用户安装的 Skill。
+        builtin_displays = {
+            str(spec['name']): str(spec.get('display_name') or '')
+            for spec in self.specs()
+            if spec.get('display_name')
+        }
         for item in listed:
             name = str(item.get('name') or '')
             if not name:
@@ -338,7 +345,10 @@ class ProductSkillService:
                 continue
             files, contents = await self._read_package(context, skill)
             aliases = self._aliases_for(name)
-            catalog[name] = self._skill_record(skill, files, contents, aliases)
+            record = self._skill_record(skill, files, contents, aliases)
+            if record.get('source') == 'builtin' and name in builtin_displays:
+                record['name'] = builtin_displays[name]
+            catalog[name] = record
         self._catalog = catalog
         self._signature = signature
         return {name: dict(record) for name, record in catalog.items()}

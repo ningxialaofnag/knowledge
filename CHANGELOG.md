@@ -12,6 +12,19 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [1.1.0] - 2026-12-21
+
+### 新增
+
+- **技能、插件、角色显示全部中文**：新增 `labels.py` 统一提供工具、角色、运行/写作状态、失败阶段、交付物、技能来源与类型、插件组件的中文显示名；`/api/skills`、`/api/product/settings/workflow`、`/api/product/settings/extensions`、`/api/product/settings/chat-agent` 增加 `*_label`/`tool_labels` 等只读字段，底层英文 ID、保存值与提示词中的工具名保持不变。设置页的角色卡、对话助手工具、技能/插件列表与写作页的工具调用、角色进度、输出类型改为中文显示；内置技能“写作需求访谈（Grill Me）”改为“写作需求访谈”，扩展目录与插件显示名改中文（内部 ID 不变）。
+- **恢复 LangBot 原生多渠道接入**：渠道目录改为 QQ `qqofficial-omni`、企业微信自建应用 `wecom-omni`、企业微信智能机器人 `wecombot-omni`、钉钉 `dingtalk-omni`、飞书 `lark-omni`；按适配器 manifest 动态生成配置表单（必填、默认值、条件显示、下拉/开关），通过 LangBot `bot_service` 创建、更新、启停并绑定产品路由 Workflow；密钥不回显、留空保留原值，启用失败自动回滚为停用。微信 iLink 扫码与单轮询者保护原样保留。
+- **运行时依赖补齐**：新增 `lark-oapi`、`dingtalk-stream`、`pycryptodome`，开发 venv 已安装并验证五个原生适配器可导入；`websockets` 按 `lark-oapi` 约束降到 15.x。
+
+### 说明
+
+- **无公网回调的边界**：QQ、钉钉、飞书默认 WebSocket/Stream 长连接；企业微信自建应用只支持 Webhook，本机未挂载 `/bots/<uuid>` 公网回调入口，1.1 只能保存配置并在页面如实提示；企业微信智能机器人默认长连接，作为无公网时的企业微信选项。QQ/钉钉/飞书/企业微信真实凭据由用户提供后再做真实入站与回复验收，不伪造成功。
+- **验证**：`kb-next/scripts/check.sh` 789 + 62 passed，EXIT=0；ruff、compileall、check_no_flask、check_no_cloud 通过；新增渠道目录、密钥保护、必填校验、启用回滚测试；`node --check` 通过。
+
 ## [1.0.0] - 2026-12-21
 
 ### 合并定版

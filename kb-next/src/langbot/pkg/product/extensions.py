@@ -1022,12 +1022,16 @@ class ExtensionCenter:
         metadata = manifest.get('metadata') or {}
         author = str(metadata.get('author') or '')
         name = str(metadata.get('name') or '')
+        label = metadata.get('label')
+        if isinstance(label, dict):
+            label = label.get('zh_Hans') or label.get('en_US') or ''
         description = metadata.get('description')
         if isinstance(description, dict):
             description = description.get('zh_Hans') or description.get('en_US') or ''
         return {
             'id': f'{author}/{name}'.strip('/'),
             'name': name or author or '未命名插件',
+            'name_label': str(label or ''),
             'author': author,
             'version': str(metadata.get('version') or ''),
             'description': str(description or '')[:300],
@@ -1060,6 +1064,7 @@ class ExtensionCenter:
         return {
             'id': f'{setting.plugin_author}/{setting.plugin_name}',
             'name': str(metadata.get('name') or setting.plugin_name),
+            'name_label': '',
             'author': str(metadata.get('author') or setting.plugin_author),
             'version': str(metadata.get('version') or info.get('plugin_version') or ''),
             'description': str(description or '')[:300],
@@ -1144,6 +1149,15 @@ class ExtensionCenter:
         entries, invalid = self.catalog()
         plugins = await self.plugins()
         plugins_by_id = {row['id']: row for row in plugins}
+        catalog_names = {}
+        for entry in entries:
+            if entry.get('plugin_name'):
+                plugin_id = f"{entry.get('author', '')}/{entry.get('plugin_name', '')}".strip('/')
+                if entry.get('name'):
+                    catalog_names[plugin_id] = str(entry['name'])
+        for row in plugins:
+            if not row.get('name_label') and row.get('id') in catalog_names:
+                row['name_label'] = catalog_names[row['id']]
         runtime = self._runtime()
         catalog_rows = []
         for entry in entries:
@@ -1153,6 +1167,8 @@ class ExtensionCenter:
                 'author', 'plugin_name', 'asset',
             )}
             row['compatibility'] = 'compatible'
+            if row.get('name'):
+                row['name_label'] = row['name']
             if entry['source'] == 'builtin':
                 row.update({'installed': True, 'enabled': True, 'action': 'builtin'})
             else:
