@@ -1,0 +1,11 @@
+url http://192.168.1.18:8765/?page=nebula
+frame http://192.168.1.18:8765/nebula/universe/?embed=1
+load seconds 0.1
+loaded True error  nodes 1231 links 4200 cruise True
+zoom buttons 1 cruise btn 1
+overflow frame 0
+overflow page 0
+zoom after button 1.25 cruise False
+cruise after button True
+console errors []
+bad responses []
