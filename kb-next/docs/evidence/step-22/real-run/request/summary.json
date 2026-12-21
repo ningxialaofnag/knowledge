@@ -1,0 +1,16 @@
+{
+  "slug": "request",
+  "name": "请示",
+  "title_seed": "22C 请示：申请专项维修资金",
+  "session_id": "b6e1ddad-b38e-4b8e-bfb9-948d8d1979df",
+  "turns": [],
+  "confirm": {},
+  "prep": null,
+  "pipeline": null,
+  "case": null,
+  "copied_outputs": [],
+  "ok": false,
+  "error": "RuntimeError: no writing_prep after initial turn: Agent runner builtin:knowledgehub/LocalAgent/default execution failed: All models failed. Last error: Model request failed: Internal server error",
+  "started_at": "2026-12-21T10:29:39",
+  "total_elapsed_ms": 469
+}

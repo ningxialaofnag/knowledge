@@ -1,0 +1,16 @@
+{
+  "slug": "minutes",
+  "name": "会议纪要",
+  "title_seed": "22C 会议纪要：安全生产专题会议",
+  "session_id": "a7a6c19d-c81f-4235-bfab-b5eaf87f90d5",
+  "turns": [],
+  "confirm": {},
+  "prep": null,
+  "pipeline": null,
+  "case": null,
+  "copied_outputs": [],
+  "ok": false,
+  "error": "RuntimeError: no writing_prep after initial turn: Agent runner builtin:knowledgehub/LocalAgent/default execution failed: All models failed. Last error: Model request failed: Internal server error",
+  "started_at": "2026-12-21T10:29:57",
+  "total_elapsed_ms": 292
+}

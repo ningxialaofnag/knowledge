@@ -93,12 +93,17 @@ async def gate_review(ap, context, payload: WritingGateReviewInput) -> dict[str,
 
 
 async def review_parallel(ap, context, payload: WritingReviewParallelInput) -> dict[str, Any]:
+    from .workflow_context import current_workflow
+
     service = _service(ap)
+    workflow = current_workflow()
+    runtime = getattr(context, 'runtime', None) or getattr(workflow, 'runtime', None)
+    message = getattr(context, 'message', None) or getattr(workflow, 'message', None)
     try:
         return await service.parallel_review_case(
             payload.model_dump(),
-            runtime=getattr(context, 'runtime', None),
-            message=getattr(context, 'message', None),
+            runtime=runtime,
+            message=message,
         )
     except ProductWritingError as exc:
         raise ValueError(str(exc)) from exc

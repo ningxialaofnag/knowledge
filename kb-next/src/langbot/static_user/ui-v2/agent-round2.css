@@ -90,6 +90,11 @@
   color: var(--lt-ink-4);
 }
 
+/* 访谈进行中只显示轮次提示；确认按钮只能在 awaiting_confirm 出现。 */
+#prepBar .prep-btns[hidden] {
+  display: none;
+}
+
 /* ---------- 流水线与输出物：固定在主区底部、输入条上方 ---------- */
 #flowDock {
   flex: none;
@@ -315,7 +320,19 @@
   }
   .pf-step {
     height: 28px;
-    padding: 0 5px;
+    padding: 0 4px;
+    gap: 3px;
+    font-size: 10px;
+  }
+  .pf-step .pf-dot {
+    width: 5px;
+    height: 5px;
+  }
+  .pf-step .pf-id {
+    font-size: 9px;
+  }
+  .pf-step .pf-name {
+    font-size: 10px;
   }
   .ot-list {
     padding: 3px 8px 8px;

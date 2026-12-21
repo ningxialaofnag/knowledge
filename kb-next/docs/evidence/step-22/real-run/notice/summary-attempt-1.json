@@ -1,0 +1,16 @@
+{
+  "slug": "notice",
+  "name": "通知",
+  "title_seed": "22C 通知：冬季安全生产培训",
+  "session_id": "f4c8e892-977f-45d2-a9b3-b941906d9b36",
+  "turns": [],
+  "confirm": {},
+  "prep": null,
+  "pipeline": null,
+  "case": null,
+  "copied_outputs": [],
+  "ok": false,
+  "error": "RuntimeError: no writing_prep after initial turn: Agent runner builtin:knowledgehub/LocalAgent/default execution failed: All models failed. Last error: Model request failed: Internal server error",
+  "started_at": "2026-12-21T10:29:24",
+  "total_elapsed_ms": 1483
+}
