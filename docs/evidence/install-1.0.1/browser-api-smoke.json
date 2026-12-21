@@ -1,0 +1,247 @@
+{
+  "browser": {
+    "home": {
+      "status": 200,
+      "title": "知识中枢",
+      "final_url": "http://127.0.0.1:8765/?page=agent",
+      "body_text_len": 175,
+      "frames": [
+        {
+          "url": "http://127.0.0.1:8765/?page=agent",
+          "round2": []
+        },
+        {
+          "url": "about:blank",
+          "round2": []
+        },
+        {
+          "url": "about:blank",
+          "round2": []
+        },
+        {
+          "url": "http://127.0.0.1:8765/agent?embed=1",
+          "round2": [
+            {
+              "href": "http://127.0.0.1:8765/static/ui-v2/agent-round2.css?v=20261221a",
+              "rules": 45
+            }
+          ]
+        },
+        {
+          "url": "about:blank",
+          "round2": []
+        },
+        {
+          "url": "about:blank",
+          "round2": []
+        },
+        {
+          "url": "about:blank",
+          "round2": []
+        },
+        {
+          "url": "about:blank",
+          "round2": []
+        },
+        {
+          "url": "about:blank",
+          "round2": []
+        },
+        {
+          "url": "about:blank",
+          "round2": []
+        }
+      ],
+      "console_errors": [],
+      "page_errors": [],
+      "http_4xx_5xx": []
+    },
+    "writing": {
+      "status": 200,
+      "title": "知识中枢 · 智能写作",
+      "final_url": "http://127.0.0.1:8765/writing",
+      "body_text_len": 436,
+      "frames": [
+        {
+          "url": "http://127.0.0.1:8765/writing",
+          "round2": [
+            {
+              "href": "http://127.0.0.1:8765/static/ui-v2/agent-round2.css?v=20261221a",
+              "rules": 45
+            }
+          ]
+        }
+      ],
+      "console_errors": [],
+      "page_errors": [],
+      "http_4xx_5xx": []
+    },
+    "agent-settings": {
+      "status": 200,
+      "title": "知识中枢",
+      "final_url": "http://127.0.0.1:8765/agent-settings?embed=1&only=agent",
+      "body_text_len": 248,
+      "frames": [
+        {
+          "url": "http://127.0.0.1:8765/agent-settings?embed=1&only=agent",
+          "round2": []
+        },
+        {
+          "url": "about:blank",
+          "round2": []
+        },
+        {
+          "url": "about:blank",
+          "round2": []
+        }
+      ],
+      "console_errors": [],
+      "page_errors": [],
+      "http_4xx_5xx": []
+    }
+  },
+  "api": {
+    "8765/api/about": {
+      "status": 200,
+      "data": {
+        "ok": true,
+        "version": "1.0.1",
+        "commit": "83750b47a38837a9997ce66f3bbcb77d379d9175",
+        "edition": null
+      }
+    },
+    "8765/health": {
+      "status": 200,
+      "data": {
+        "status": "ok",
+        "version": "1.0.1",
+        "service": "rag-stack",
+        "docs": 0,
+        "chunks": 0
+      }
+    },
+    "8765/api/stats": {
+      "status": 200,
+      "data": {
+        "chunks": 0,
+        "compiled": 0,
+        "conv_days": 0,
+        "conv_msgs": 0,
+        "doc_status": {
+          "completed": 0,
+          "failed": 0,
+          "pending": 0,
+          "processing": 0
+        },
+        "docs": 0,
+        "edges": 0,
+        "index_sources": 0,
+        "kpage_covered": 0,
+        "kpages": 0,
+        "nightly": {
+          "compiled": 0,
+          "failed": 0,
+          "total": 0
+        },
+        "nodes": 0
+      }
+    },
+    "8765/api/chat/models": {
+      "status": 200,
+      "data": {
+        "default_model_uuid": "",
+        "models": [],
+        "ok": true,
+        "session_model_uuid": ""
+      }
+    },
+    "8765/api/conversations?limit=1": {
+      "status": 200,
+      "data": {
+        "days": [],
+        "selected": "",
+        "sources": [
+          {
+            "color": "#4dabf7",
+            "count": 0,
+            "hint": "豆包 App 导出的会话",
+            "key": "doubao",
+            "name": "豆包",
+            "short": "豆"
+          },
+          {
+            "color": "#ffd43b",
+            "count": 0,
+            "hint": "小蜜 / WorkBuddy 与总线消息",
+            "key": "babi",
+            "name": "巴比",
+            "short": "巴"
+          },
+          {
+            "color": "#86cfae",
+            "count": 0,
+            "hint": "DSH 智能体自己的会话",
+            "key": "dsh",
+            "name": "DSH",
+            "short": "D"
+          },
+          {
+            "color": "#a8bdd4",
+            "count": 0,
+            "hint": "未识别的会话来源",
+            "key": "other",
+            "name": "其他",
+            "short": "·"
+          }
+        ],
+        "total": 0
+      }
+    },
+    "8766/health": {
+      "status": 200,
+      "data": {
+        "status": "ok",
+        "chunks": 0
+      }
+    },
+    "8767/api/about": {
+      "status": 200,
+      "data": {
+        "ok": true,
+        "version": "1.0.1",
+        "commit": "83750b47a38837a9997ce66f3bbcb77d379d9175",
+        "edition": null
+      }
+    },
+    "8768/api/about": {
+      "status": 200,
+      "data": {
+        "ok": true,
+        "version": "1.0.1",
+        "commit": "unknown",
+        "edition": "kb-next"
+      }
+    },
+    "8768/api/version": {
+      "status": 200,
+      "data": {
+        "commit": "unknown",
+        "edition": "kb-next",
+        "ok": true,
+        "product": "知识中枢",
+        "profile": "prod",
+        "time": "2026-12-21 13:36:11",
+        "version": "1.0.1"
+      }
+    },
+    "8768/healthz": {
+      "status": 200,
+      "data": {
+        "code": 0,
+        "msg": "ok",
+        "knowledge_ready": true,
+        "plugin_runtime_connected": null
+      }
+    }
+  }
+}
