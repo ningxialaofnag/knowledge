@@ -1735,17 +1735,18 @@ class ProductWritingService:
             'status': 'prepared',
         }
         self.cases.save(case)
+        title = legacy_pack._title_of(spec, prep)
         return {
             'case_id': case_id,
             'profile_id': profile['id'],
             'profile_name': profile.get('name') or profile['id'],
-            'title': legacy_pack._title_of(spec),
+            'title': title,
             'has_materials': bool(materials),
             'materials_count': len(materials),
             'spec': spec,
             'brief': brief,
             'summary': (
-                f'已准备《{legacy_pack._title_of(spec)}》写作任务：'
+                f'已准备《{title}》写作任务：'
                 f'{profile.get("name") or profile["id"]}，素材 {len(materials)} 条'
             ),
         }
@@ -2154,6 +2155,7 @@ class ProductWritingService:
             audit_result,
             {'text': text, 'changes': revise_res.get('changes') or [], 'skipped': []},
             run_root=str(self.cases.root.parent / 'runs'),
+            prep=case.get('prep') or {},
         )
         outputs = record.get('outputs') or {}
         history_md = Path(str(outputs.get('dir') or '')) / '修订历史.md'
