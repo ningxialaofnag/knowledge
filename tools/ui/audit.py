@@ -26,9 +26,11 @@ BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 OUT = os.path.join(BASE, 'docs/shots/ui-audit')
 URL = 'http://127.0.0.1:8765/'
 
-PAGES = [('dash', '知识概览'), ('agent', '智能写作'), ('search', '语义检索'), ('docs', '文档管理'),
-         ('wiki', 'Wiki知识'), ('nebula', '知识图谱'), ('graph', '星云图'), ('extlib', '外部采集库'),
-         ('eval', '评估优化'), ('conv', '对话记录'), ('settings', '系统设置'), ('nexus', '云图独立页')]
+# 菜单口径（2026-12-21 合并后）：工作台/知识/管理共八项；旧 extlib/conv/graph/nexus
+# 已不在菜单中（/nebula 已统一为知识星图 iframe）。
+PAGES = [('dash', '知识概览'), ('agent', '智能写作'), ('search', '语义检索'), ('docs', '文档库'),
+         ('wiki', '知识页'), ('nebula', '知识图谱'),
+         ('eval', '评估优化'), ('settings', '系统设置')]
 
 # 新版云图（/nebula/nexus）：独立页，不进 SPA。查三件事：
 # 1) 卡片有没有被顶出屏幕（上/下越界）
@@ -390,7 +392,10 @@ def run(a):
                             pr['mat'] = {'open': False, 'err': str(e)[:80]}
                         # 会话历史栏：桌面常驻（页内历史栏），手机走抽屉；新对话入口必须可达
                         try:
-                            if w > 900:
+                            # 主站侧栏会占掉宽度：1024 外宽时 iframe 内宽只有约 898，
+                            # 嵌入页按内宽走手机抽屉。判断必须用 iframe 的 innerWidth。
+                            embed_w = fr.evaluate("()=>innerWidth")
+                            if embed_w > 900:
                                 s0 = fr.evaluate("""()=>({sw:Math.round(document.querySelector('#side').getBoundingClientRect().width),
                                   disp:getComputedStyle(document.querySelector('#side')).display,
                                   top:getComputedStyle(document.querySelector('#top')).display,
@@ -559,7 +564,22 @@ def run(a):
                         pg.wait_for_timeout(1500)
                         continue
                     pg.evaluate(f"()=>go('{key}')")
-                    pg.wait_for_timeout(5000 if key == 'nebula' else (4200 if key == 'graph' else 1800))
+                    if key == 'nebula':
+                        # /api/stats 在图谱首屏较慢（10s 上下），固定等 5s 会把
+                        # “还在加载”误判成“实时数据没接入”。等到真实数据到位再测。
+                        for _ in range(30):
+                            ready = pg.evaluate(
+                                """() => { const f=document.getElementById('nebulaFrame');
+                                  const w=f && f.contentWindow; const u=w && w.__KHUniverse;
+                                  let st=null; try { st=u && u.liveStats ? u.liveStats() : null; } catch (e) {}
+                                  return !!(u && st && st.docs && st.nodes && st.edges); }"""
+                            )
+                            if ready:
+                                break
+                            pg.wait_for_timeout(700)
+                        pg.wait_for_timeout(700)
+                    else:
+                        pg.wait_for_timeout(1800)
                     pg.screenshot(path=f'{OUT}/{tag}_{key}.png')
                     pr = pg.evaluate(PROBE)
                 except Exception as e:

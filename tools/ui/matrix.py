@@ -8,12 +8,12 @@ from playwright.sync_api import sync_playwright
 
 BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(BASE, 'docs/shots/ui-matrix')
-PAGES = [('dash','知识概览'),('agent','智能写作'),('search','语义检索'),('docs','文档管理'),
-         ('wiki','Wiki知识'),('graph','知识图谱'),('extlib','外部采集库'),('eval','评估优化'),
-         ('conv','对话记录'),('settings','系统设置')]
-# 这两个页在原 SPA 里已经整页换掉（go() 走 location.replace），
-# 必须直接打开独立地址，否则 go() 之后旧文档的抽屉函数是 undefined（2026-12-13 踩过）
-DEEPLINK = {'agent': '/agent', 'graph': '/nebula'}
+# 2026-12-21 合并后的菜单：工作台/知识/管理共八项；旧 extlib/conv/graph 已下线，
+# 知识图谱统一为 nebula（走主站 iframe）。
+PAGES = [('dash','知识概览'),('agent','智能写作'),('search','语义检索'),('docs','文档库'),
+         ('wiki','知识页'),('nebula','知识图谱'),('eval','评估优化'),('settings','系统设置')]
+# 当前所有页面都从主站 go() 进入；保留空表以兼容下面的旧分支结构。
+DEEPLINK = {}
 PROBE = """() => {
   const W = window.innerWidth, out = [];
   const root = document.querySelector('.view.active');
@@ -126,40 +126,40 @@ def main():
                 flag = 'FAIL' if (probe['docOverflow'] > 1 or probe['off']) else 'ok'
                 print(f'{w:>5} {key:<9} {flag:<4} overflow={probe["docOverflow"]} off={len(probe["off"])}', flush=True)
                 if key == 'settings':
-                    # 设置页 2026-12-13 改成「左侧分项 + 右侧一次一节」：默认只量了「通用设置」，
-                    # 不逐节量的话另外十节（尤其采集设置）等于没巡检过。
-                    secs = pg.evaluate("()=>{try{return Array.isArray(SET_SECS)?SET_SECS.map(s=>s[0]):[]}catch(e){return []}}")
-                    if not secs:
-                        print('        (拿不到 SET_SECS，跳过设置分节巡检)', flush=True)
-                    for sec in secs:
-                        pg.evaluate(f"()=>setSec('{sec}',1)")
-                        pg.wait_for_timeout(650)
+                    # 设置页现在是分页签（.set-tabs [data-set]）。默认只量到第一个页签，
+                    # 不逐页签量的话新增的对话助手/渠道/流程/技能等页签等于没巡检过。
+                    tabs = pg.evaluate(
+                        "()=>[...document.querySelectorAll('.set-tabs [data-set]')].map(b=>b.dataset.set)"
+                    )
+                    if not tabs:
+                        print('        (拿不到设置页签，跳过设置分节巡检)', flush=True)
+                    for tab in tabs:
+                        pg.evaluate(f"()=>setSettingsTab('{tab}')")
+                        pg.wait_for_timeout(2200)
                         pr = pg.evaluate(PROBE)
-                        report[f'{w}/settings:{sec}'] = pr
+                        report[f'{w}/settings:{tab}'] = pr
                         f2 = 'FAIL' if (pr['docOverflow'] > 1 or pr['off']) else 'ok'
-                        print(f'{w:>5} set:{sec:<12} {f2:<4} overflow={pr["docOverflow"]} off={len(pr["off"])}', flush=True)
-                        if sec in ('collect', 'model', 'skills'):
-                            pg.screenshot(path=f'{OUT}/{w}_settings_{sec}.png')
+                        print(f'{w:>5} set:{tab:<12} {f2:<4} overflow={pr["docOverflow"]} off={len(pr["off"])}', flush=True)
+                        if tab in ('agent_channels', 'agent_flow', 'agent_ext'):
+                            pg.screenshot(path=f'{OUT}/{w}_settings_{tab}.png')
                 if key == 'agent':
                     # 智能写作现在在主站外壳的 iframe 里：外壳和 iframe 各量一遍。
-                    # 前面的 DEEPLINK 分支已回到 ?page=dash，这里重新打开一次再进 iframe。
-                    pg.goto('http://127.0.0.1:8765/agent', wait_until='domcontentloaded', timeout=90000)
-                    pg.wait_for_timeout(2800)
                     fr = None
-                    for _ in range(20):
-                        fr = pg.frame(url=lambda u: '/agent' in u and 'embed=1' in u)
+                    for _ in range(30):
+                        fr = pg.frame(url=lambda u: ('/writing' in u or '/agent' in u) and 'embed=1' in u)
                         if fr:
                             break
-                        pg.wait_for_timeout(300)
+                        pg.wait_for_timeout(500)
                     if not fr:
                         report[f'{w}/agent-embed'] = {'off': [{'name': 'iframe 没加载'}], 'docOverflow': -1}
                         print(f'{w:>5} agent-embed FAIL iframe 没加载', flush=True)
                     else:
+                        pg.wait_for_timeout(2500)
                         pr = fr.evaluate(EMBED_PROBE)
                         report[f'{w}/agent-embed'] = pr
                         f2 = 'FAIL' if (pr['docOverflow'] > 1 or pr['off'] or not pr['embed']) else 'ok'
                         print(f'{w:>5} agent-embed {f2:<4} overflow={pr["docOverflow"]} off={len(pr["off"])}', flush=True)
-                        if w <= 900:
+                        if fr.evaluate("()=>innerWidth") <= 900:
                             fr.click('#menuBtn'); pg.wait_for_timeout(600)
                             pg.screenshot(path=f'{OUT}/{w}_agent-side.png')
                             pr = fr.evaluate(EMBED_PROBE)
