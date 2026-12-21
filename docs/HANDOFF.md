@@ -2,7 +2,17 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-21 19:30**（**LangBot 全量移植对接本轮完成，生产已上线，待用户验收**；版本 1.1.0）　｜　写单原因：补齐全部通信依赖、/bots 与插件 Webhook 入口、渠道原生授权，并完成生产验证
+更新时间：**2026-12-21 20:15**（**LangBot 全量移植对接完成（含 Slack 原生快速配置），生产已上线，待用户验收**；版本 1.1.0）　｜　写单原因：补齐全部通信依赖、/bots 与插件 Webhook 入口、7 个原生授权流程，并完成生产验证
+
+## 2026-12-21 20:15 Slack 原生快速配置补齐（S-442，待用户验收）
+
+- **用户口径**：17:50/17:55 要求 LangBot 的通信组件与全部原生对接点都适配，不自行裁剪；上一轮在“保留边界”里留下的 Slack `quick_setup` 本轮已补齐，现 7 个原生授权流程（飞书/微信/钉钉/企业微信智能机器人/QQ 官方/Zalo/Slack）都有产品入口。
+- **对接**：按 LangBot 原生 `SlackSetupService` 接入——启动前创建/复用停用 Slack 占位机器人；`setup/slack/start` 接收配置 Access/Refresh Token；状态查询用原生进度，成功时只在服务端保存 `bot_token`/`signing_secret`/`socket_mode`，HTTP 不回显；挂载原生 OAuth 回调 `/api/v1/platform/adapters/slack/setup/callback` 并调用 `finish`，网关转发该精确路径；前端增加 Slack 快速配置面板和“前往平台授权”入口；保存后先停用，确认 App-Level Token 后再启用。
+- **生产**：备份 `backups/kb-next-slack-pre-20261221-1957/`（SQLite `integrity_check=ok`）；四组件重启后 active；`/api/about` = **1.1.0 / 3ec0a0b**；渠道 **35/35 available**，`slack`/`slack-omni` 的 `setup_kind=slack`；空凭据启动 HTTP 400；OAuth 回调核心与 LAN 网关均 HTTP 400 中文提示（路径可达）。未改版本源。
+- **验证**：`kb-next/scripts/check.sh` **813 + 62 passed，EXIT=0**；定向 38 passed；`audit.py --quick` **FAIL: 0**；`matrix.py` **有问题的页面/视口: 0**；生产 Slack 面板在 390/768/1024/1440 四档无溢出、无控件越界、`console_errors=[]`；1.1 中文标签接口复核 13 个技能中文显示名、角色/工具标签中文。证据 `kb-next/docs/evidence/step-23/slack-quick-setup-20261221/`。
+- **原生前置/未做边界**：Slack Webhook 模式要求 `api.webhook_prefix` 为公网 HTTPS（当前生产为 `http://127.0.0.1:8765`）；Socket Mode 的 OAuth 返回地址要求 HTTPS 或 `http://localhost`（当前 LAN 入口是 HTTP 局域网地址）；没有真实 Slack 配置令牌，因此未做真实 Slack 授权完成与入站/回复，已验证产品/原生流程对接、回调可达与凭据脱敏。
+- **提交**：`3ec0a0b`；证据与交接提交见 `git log`。本轮完成后打 `handoff-lead-20261221-2015`。
+- **下一步**：等用户验收；验收前不改版本、不打包、不推镜像、不动文档管理。
 
 ## 2026-12-21 19:30 LangBot 全量移植对接收口（待用户验收）
 
@@ -10,7 +20,7 @@
 - **渠道全量**：生产 `/api/product/settings/channels` 返回 **35 个适配器、35/35 available**；legacy 与 omni、不排除插件适配器；生产页面 35 项、console error 0。
 - **依赖**：备份 `backups/kb-next-langbot-full-pre-20261221-1845/` 后，生产 venv 安装 `discord.py 2.7.1`、`line-bot-sdk 3.28.0`、`matrix-nio 0.26.0`、`slack-sdk 3.53.0`、`python-telegram-bot 22.8`、`telegramify-markdown 1.4.4`、`websocket-client 1.9.2`；按约束补 11 个传递包、`httpx` 0.29.0→0.28.1。生产 venv 适配器模块 **35/35 可导入**。
 - **入口**：挂载原生 `GET/POST /bots/<uuid>[/<path>]`、OneBot v11 反向 WS；LAN 网关转发 `/bots/`、`/plugins/webhooks/` 并支持 WebSocket Upgrade 双向隧道；修正 WebSocket 404 变 500。渠道 API 返回 `callback_urls`，页面显示回调/协议端地址。
-- **渠道后台**：新增 `/api/product/settings/channels/setup/<kind>/start|status|cancel`，接入飞书、钉钉、企业微信智能机器人、QQ 官方、Zalo 的原生一键创建/绑定；成功状态由服务端保存渠道，凭据不进入 HTTP 响应；微信扫码保留。Slack `quick_setup` 仍走原生配置字段手动接入。
+- **渠道后台**：新增 `/api/product/settings/channels/setup/<kind>/start|status|cancel`，接入飞书、钉钉、企业微信智能机器人、QQ 官方、Zalo 的原生一键创建/绑定；成功状态由服务端保存渠道，凭据不进入 HTTP 响应；微信扫码保留。Slack `quick_setup` 已由 20:15 的 S-442 补齐（见上节）。
 - **插件后台**：挂载原生 `/plugins/webhooks/<installation_uuid>/<webhook_name>[/<path>]`，复用安装归属解析、限流与安全响应头；扩展不再“只装不能用”。
 - **安全/品牌**：扩充 `inbound_secret`/`outbound_secret`/`signing_secret`/`channel_access_token` 等密钥字段并脱敏；产品首屏与渠道页不显示上游品牌。
 - **验证**：`kb-next/scripts/check.sh` **807 + 62 passed，EXIT=0**；10 个 `/api/product/settings/*` 后台端点全部 200；生产核心/LAN 回调 404/501 与 OneBot WS 404 符合预期；生产 UI 渠道 35 项、飞书“开始授权”二维码可生成/等待/取消、`console_errors=[]`；`audit.py --quick` 末行 `== FAIL: 0 ==`；`matrix.py` 末行 `== 有问题的页面/视口: 0 ==`。证据 `kb-next/docs/evidence/step-23/full-port-20261221/`。
