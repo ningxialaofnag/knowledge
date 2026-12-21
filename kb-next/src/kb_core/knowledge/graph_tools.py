@@ -44,10 +44,9 @@ import re
 import sys
 import time
 
-import wiki_compiler as wc
-
 from kb_core import config
 from kb_core import rag_utils as ru
+from kb_core.knowledge import wiki_compiler as wc
 
 ORG_SUFFIX = re.compile(r'(股份有限公司|有限责任公司|有限公司|分公司|公司|集团|本部)$')
 SOURCE_KINDS = ('entity', 'concept')
@@ -133,7 +132,7 @@ def _source_adj(graph):
 def unlisted_set():
     """下架名单（相对 workdocs 的路径集合）。读不到就当空的，不影响别的。"""
     try:
-        import unlisted
+        from kb_core.knowledge import unlisted
         return {norm_rel(k) for k in (unlisted.load() or {})}
     except Exception:
         return set()

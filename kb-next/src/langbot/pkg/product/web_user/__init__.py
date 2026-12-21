@@ -4,6 +4,7 @@
 
 - ``routes_shell``：首页、/writing、静态资源、概览/设置状态；
 - ``routes_knowledge``：检索、问答、文档、知识页、主题；
+- ``routes_docs``：文档管理的文件整理、上传、查重、下架与重建索引；
 - ``routes_graph``：知识星图与星云数据（深色样式保持不变）；
 - ``routes_materials``：会话资料区（旧路径兼容，内部走新产品服务）。
 
@@ -15,12 +16,14 @@ from __future__ import annotations
 
 
 def register_user_shell(app, ap=None, *, settings=None) -> None:
+    from .routes_docs import register_routes as register_docs
     from .routes_graph import register_routes as register_graph
     from .routes_knowledge import register_routes as register_knowledge
     from .routes_materials import register_routes as register_materials
     from .routes_shell import register_routes as register_shell
 
     register_shell(app, ap, settings=settings)
+    register_docs(app, ap)
     register_knowledge(app, ap)
     register_graph(app, ap)
     register_materials(app, ap)

@@ -79,13 +79,37 @@ def _ingested_sources() -> set[str]:
         return set()
 
 
+def _rel_path(value: object) -> str:
+    """night_state 记录的是绝对路径，统一成文档库相对路径后再比对。"""
+    raw = str(value or "")
+    if not raw:
+        return ""
+    try:
+        from kb_core.knowledge import docroots
+
+        rel = docroots.rel_of(raw)
+        if rel is not None:
+            return rel
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        rel = os.path.relpath(raw, config.KB_WORKDOCS_DIR).replace(os.sep, "/")
+    except ValueError:
+        return raw
+    return "" if rel.startswith("..") else rel
+
+
 def inventory(force: bool = False) -> dict:
     """返回旧版 meta_answer 所需的最小统计口径。"""
     docs = _scan_docs()
     ingested = _ingested_sources()
     night = ru.read_json(os.path.join(config.KB_DATA_ROOT, "night_state.json"), {}) or {}
-    compiled = set(p for p in (night.get("compiled") or []) if isinstance(p, str))
-    failed = set(p for p in (night.get("failed") or []) if isinstance(p, str))
+    compiled = {
+        _rel_path(p) for p in (night.get("compiled") or []) if isinstance(p, str)
+    }
+    failed = {
+        _rel_path(p) for p in (night.get("failed") or []) if isinstance(p, str)
+    }
     counts = {"completed": 0, "processing": 0, "pending": 0, "failed": 0}
     for d in docs:
         rel = d["path"]
