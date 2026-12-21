@@ -31,6 +31,18 @@ def test_gateway_routes_skill_catalog_to_product() -> None:
     assert not module.is_agent_path(b'/api/conversations')
     assert module.is_agent_path(b'/static/ui-v2/docs.css')
     assert module.is_agent_path(b'/static/ui-v2/agent-round2.css')
+    # 用户入口仍先到本网关：图谱页面、脚本和专用 API 必须交给新产品，
+    # 否则会继续返回旧 static/universe（没有浅色外壳/缩放/巡航）。
+    assert module.is_agent_path(b'/nebula')
+    assert module.is_agent_path(b'/nebula/universe/')
+    assert module.is_agent_path(b'/nebula/universe/universe.js')
+    assert module.is_agent_path(b'/api/nebula')
+    assert module.is_agent_path(b'/api/nebula.js')
+    assert module.is_agent_path(b'/api/nebula/meta')
+    assert not module.is_agent_path(b'/api/nebula-meta')
+    # 旧壳的共享数据接口继续走旧站，不能因图谱路由被整体接管。
+    assert not module.is_agent_path(b'/api/stats')
+    assert not module.is_agent_path(b'/api/topics')
 
 
 def test_gateway_routes_new_shell_docs_api_only_with_shell_header() -> None:

@@ -73,8 +73,18 @@ def header_value(head: bytes, name: bytes):
 
 
 def is_agent_path(path: bytes) -> bool:
-    """只把智能体页面和它自己的接口交给新产品，其余仍由旧知识中枢处理。"""
+    """只把新界面自己的页面和接口交给新产品，其余仍由旧知识中枢处理。"""
     if path in (b"/agent", b"/agent/", b"/writing", b"/writing/", b"/agent-settings", b"/agent-settings/"):
+        return True
+    # 2026-12-22 用户入口（LAN / 飞牛子路径）仍先到本网关。知识图谱的新页面、
+    # 脚本和 /api/nebula* 在 kb-next；不接管会让用户继续看到旧 static/universe，
+    # 看不到浅色外壳、缩放和自动巡航。共享的 /api/stats 等仍留给旧站页面。
+    if (
+        path in (b"/nebula", b"/nebula/")
+        or path.startswith(b"/nebula/")
+        or path in (b"/api/nebula", b"/api/nebula.js")
+        or path.startswith(b"/api/nebula/")
+    ):
         return True
     if path == b"/api/model/status":
         return True
