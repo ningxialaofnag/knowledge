@@ -34,4 +34,4 @@
 - 改前模板备份：`backups/kb-next-docs-picker-pre-20261222-0010/files/main.html`（`git show bba8ff5:…`）。
 - 本页模板由 `templates.py` 按 mtime 缓存热读，保存后下一次请求即生效，无需重启 `kb-next`；
   回退时把备份文件拷回 `kb-next/src/langbot/templates_user/main.html` 即可。
-- 代码提交与交接见仓库 `git log`（Issue: ISSUES#S-447）。
+- 代码提交：`6b074ac`（Issue: ISSUES#S-447）；交接见仓库 `git log`。
