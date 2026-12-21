@@ -2,7 +2,22 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-21 16:45**（**1.1.0 已上线生产，待用户验收**；四组件均 1.1.0；技能中文与原生多渠道）　｜　写单原因：1.1.0 生产上线、巡检与证据完成
+更新时间：**2026-12-21 19:30**（**LangBot 全量移植对接本轮完成，生产已上线，待用户验收**；版本 1.1.0）　｜　写单原因：补齐全部通信依赖、/bots 与插件 Webhook 入口、渠道原生授权，并完成生产验证
+
+## 2026-12-21 19:30 LangBot 全量移植对接收口（待用户验收）
+
+- **用户指令**：17:50/17:55 纠偏：LangBot 通信组件、智能体/工作流、插件/Skill、模型与后台能力按原生机制完整保留，唯一替换自带知识库；18:xx 用户明确要求“必须全量移植完成、没安装的依赖要安装、入口要接”。
+- **渠道全量**：生产 `/api/product/settings/channels` 返回 **35 个适配器、35/35 available**；legacy 与 omni、不排除插件适配器；生产页面 35 项、console error 0。
+- **依赖**：备份 `backups/kb-next-langbot-full-pre-20261221-1845/` 后，生产 venv 安装 `discord.py 2.7.1`、`line-bot-sdk 3.28.0`、`matrix-nio 0.26.0`、`slack-sdk 3.53.0`、`python-telegram-bot 22.8`、`telegramify-markdown 1.4.4`、`websocket-client 1.9.2`；按约束补 11 个传递包、`httpx` 0.29.0→0.28.1。生产 venv 适配器模块 **35/35 可导入**。
+- **入口**：挂载原生 `GET/POST /bots/<uuid>[/<path>]`、OneBot v11 反向 WS；LAN 网关转发 `/bots/`、`/plugins/webhooks/` 并支持 WebSocket Upgrade 双向隧道；修正 WebSocket 404 变 500。渠道 API 返回 `callback_urls`，页面显示回调/协议端地址。
+- **渠道后台**：新增 `/api/product/settings/channels/setup/<kind>/start|status|cancel`，接入飞书、钉钉、企业微信智能机器人、QQ 官方、Zalo 的原生一键创建/绑定；成功状态由服务端保存渠道，凭据不进入 HTTP 响应；微信扫码保留。Slack `quick_setup` 仍走原生配置字段手动接入。
+- **插件后台**：挂载原生 `/plugins/webhooks/<installation_uuid>/<webhook_name>[/<path>]`，复用安装归属解析、限流与安全响应头；扩展不再“只装不能用”。
+- **安全/品牌**：扩充 `inbound_secret`/`outbound_secret`/`signing_secret`/`channel_access_token` 等密钥字段并脱敏；产品首屏与渠道页不显示上游品牌。
+- **验证**：`kb-next/scripts/check.sh` **807 + 62 passed，EXIT=0**；10 个 `/api/product/settings/*` 后台端点全部 200；生产核心/LAN 回调 404/501 与 OneBot WS 404 符合预期；生产 UI 渠道 35 项、飞书“开始授权”二维码可生成/等待/取消、`console_errors=[]`；`audit.py --quick` 末行 `== FAIL: 0 ==`；`matrix.py` 末行 `== 有问题的页面/视口: 0 ==`。证据 `kb-next/docs/evidence/step-23/full-port-20261221/`。
+- **生产状态**：`kb-next`、`kb-next-gw`、`kb-api`、`kb-app-legacy` 均 active；生产版本仍 **1.1.0**（未改版本源、未打正式包、未推镜像）。
+- **保留边界**：无真实外部平台账号凭据，未做真实平台入站/回复与授权完成后的外部验收；已验证到适配器可导入、配置可保存/启停、原生授权二维码可生成/可取消、回调入口可达。知识库继续使用知识中枢知识图谱，不恢复 LangBot 自带 RAG。
+- **提交**：`8432454`（/bots 回调）、`beaa288`（网关/WS 404）、`c6e10a5`（平台原生授权）、`8cf16f7`（插件 Webhook）；证据与交接提交见 `git log`。本轮完成后打 `handoff-lead-20261221-1930`。
+- **下一步**：等用户验收；通过后再按既定计划推进文档管理，不在验收前改版本、补打包或动文档管理。
 
 ## 2026-12-21 16:45 1.1.0 生产上线（待用户验收）
 
