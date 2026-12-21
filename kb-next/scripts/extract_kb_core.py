@@ -44,6 +44,9 @@ def _pairs(source: Path) -> list[tuple[str, str]]:
         ("wiki_compiler.py", "knowledge/wiki_compiler.py"),
         ("docindex.py", "knowledge/docindex.py"),
         ("docroots.py", "knowledge/docroots.py"),
+        ("fileops.py", "knowledge/fileops.py"),
+        ("unlisted.py", "knowledge/unlisted.py"),
+        ("ingest_progress.py", "knowledge/ingest_progress.py"),
     ]
     for name in (
         "doc_check", "doc_image", "doc_read", "doc_render", "doc_revise",
@@ -81,6 +84,13 @@ IMPORT_REWRITES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^import workflow_config(?: as (\w+))?\b"),
      lambda m: "from kb_core import workflow_config as " + (m.group(1) or "workflow_config")),
     (re.compile(r"^import insights\b"), "from kb_core import stats"),
+    (re.compile(r"^import docindex\b"), "from kb_core.knowledge import docindex"),
+    (re.compile(r"^import docroots\b"), "from kb_core.knowledge import docroots"),
+    (re.compile(r"^import unlisted\b"), "from kb_core.knowledge import unlisted"),
+    (re.compile(r"^import fileops\b"), "from kb_core.knowledge import fileops"),
+    (re.compile(r"^import wiki_compiler(?: as (\w+))?\b"),
+     lambda m: "from kb_core.knowledge import wiki_compiler as "
+               + (m.group(1) or "wiki_compiler")),
     (re.compile(r"^import agent_materials as (\w+)\b"),
      r"from kb_core import materials as \1"),
     (re.compile(r"^import work_library(?: as (\w+))?\b"),
@@ -110,6 +120,7 @@ IMPORT_REWRITES: list[tuple[re.Pattern[str], str]] = [
 ATTR_REWRITES = {
     "BASE": "KB_ROOT",
     "DATA_DIR": "KB_DATA_ROOT",
+    "LOG_DIR": "KB_LOG_DIR",
     "SOURCES_DIR": "KB_SOURCES_ROOT",
     "WORKDOCS_DIR": "KB_WORKDOCS_DIR",
     "EXPORT_DIR": "KB_OUTPUT_ROOT",
@@ -804,10 +815,25 @@ def main() -> int:
     ap.add_argument("--source", default=os.environ.get("KB_LEGACY_ROOT", str(ROOT.parent / "rag-stack")))
     ap.add_argument("--target", default=str(ROOT / "src" / "kb_core"))
     ap.add_argument("--check", action="store_true", help="只检查目标是否存在，不写文件")
+    ap.add_argument(
+        "--only",
+        default="",
+        help="只重抽指定文件（逗号分隔的目标相对路径或源文件名），用于旧仓库删掉部分源码之后",
+    )
     args = ap.parse_args()
     source = Path(args.source).resolve()
     target = Path(args.target).resolve()
-    if not (source / "qa_engine.py").exists():
+    pairs = _pairs(source)
+    if args.only:
+        wanted = {item.strip() for item in args.only.split(",") if item.strip()}
+        pairs = [(src_rel, dst_rel) for src_rel, dst_rel in pairs
+                 if src_rel in wanted or dst_rel in wanted]
+        if not pairs:
+            raise SystemExit(f"--only 没有命中任何抽取项：{args.only}")
+        missing = [src_rel for src_rel, _ in pairs if not (source / src_rel).is_file()]
+        if missing:
+            raise SystemExit(f"缺少抽取源文件：{missing}")
+    elif not (source / "qa_engine.py").exists():
         raise SystemExit(f"旧仓库不存在或不完整：{source}")
     if args.check:
         print(f"旧仓库：{source}")
@@ -815,7 +841,7 @@ def main() -> int:
         return 0
 
     written = []
-    for src_rel, dst_rel in _pairs(source):
+    for src_rel, dst_rel in pairs:
         src = source / src_rel
         if not src.is_file():
             raise SystemExit(f"缺少抽取源文件：{src}")
