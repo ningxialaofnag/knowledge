@@ -10,7 +10,7 @@
 
 | 项 | 现状 |
 |---|---|
-| 下载 | [当前版本下载](docs/下载.md) —— 自动核对，只保留最新主线版本 |
+| 下载 | [当前版本下载](docs/下载.md) —— 自动核对，保留最新两个版本 |
 | 平台 | macOS 13+（Apple Silicon / Intel）· 飞牛 fnOS NAS · Linux（Docker / 源码）· Windows（在做） |
 | 许可 | MIT（可商用、可修改） |
 | 部署 | 自己的电脑或 NAS；知识库数据在本机，换程序不动 `data/` |
@@ -167,7 +167,7 @@ HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模�
 
 ## 下载
 
-**→ [打开下载页](docs/下载.md)：飞牛 NAS / macOS / Linux 各平台的包都在那儿，最新版永远排第一，不用记版本号。发行版只保留当前主线版本，旧版安装包会清理。**
+**→ [打开下载页](docs/下载.md)：飞牛 NAS / macOS / Linux 各平台的包都在那儿，最新版永远排第一，不用记版本号。发行版保留最新两个版本，更早的安装包会清理。**
 
 镜像发行版（同一份构建）：[Gitee](https://gitee.com/pcmsc/knowledge/releases) · [GitHub](https://github.com/ningxialaofnag/knowledge/releases/latest)
 
