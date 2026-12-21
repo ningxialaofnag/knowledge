@@ -53,7 +53,7 @@
 - **受控写作与产物下载（2026-12-21 07:13，已过）**：在同一个隔离栈上配置本机模型桩（127.0.0.1:19780，dummy key，不联网、不改生产），`verify_writing_stub.py` 实际走完三访谈轮次 → 方案/证据并行 → 待确认 → 确认后写前 3 角色与执行 5 角色 → 5 个产物；
   - 5 个产物逐个经 `/api/chat/file?artifact_id=...` 下载，HTTP 200、大小与 SHA-256 全部匹配；DOCX/XLSX ZIP 结构有效；
   - `clean-install/writing-stub/result.json` 记录 **28/28** 检查通过；case `4adc54cd2d3b4fb09ebbfc6819fd89c0`；
-  - 这是受控桩，不是真实模型质量验收；首轮暴露的标题/文件名兜底问题已登记为 S-415，第二轮暂停期间不修。证据：`clean-install/writing-stub/`。
+  - 这是受控桩，不是真实模型质量验收；首轮暴露的标题/文件名兜底问题已登记为 S-415，2026-12-21 08:18 已按用户“继续”指令在第二轮 22A 修复（提交 `cbcbfa0`）。证据：`clean-install/writing-stub/`、`../../../kb-next/docs/evidence/step-22/title-fallback.md`。
 - **旧站页面巡检（2026-12-21 07:30，已过）**：浏览器从 `/` 依次检查知识概览、文档管理、Wiki 知识、知识图谱、对话记录，5 个页面均显示对应标题与空态，console/pageerror/HTTP>=400 均为 0；`verify_pages.py` 输出 `ok=true`。首轮巡检发现文档管理页 `/api/fs/list?path=` 返回 400（S-416：`sources/workdocs` 未创建），已在 FPK 安装脚本、FPK/源码 `run.sh`、`deploy/install.sh`、`mac/env.mac.sh` 补建并复测通过；macOS 路径仅源码/门禁检查，未在 Mac 实机执行。证据：`clean-install/pages.json`、`verify-pages.log`、`verify_pages.py`。
 
 ## 尚未完成（不能写成发版通过）
@@ -65,7 +65,7 @@
 - 生产仍运行原来的四服务混合路径（旧站、旧 API、新智能体、网关），**没有切换路径、没有重启**；
   0.0.110 没有推送、没有打新包。
 - 版本已按用户 2026-12-21 指令统一：本次发版完整性修复为 **0.0.111**（根仓 config.py 与新智能体 version/pyproject/uv.lock 同步）；第二轮完善完成后为 **0.0.112**。
-- 第二轮智能写作优化（S-377/S-400/S-410/S-412）继续暂停。
+- 第二轮仅 22A（S-415 标题/文件名兜底）已按用户 07:51“继续”指令修复；22B/22C/22D/22F 继续暂停。
 
 ## 交接要求（给打包端）
 
