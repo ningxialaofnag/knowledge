@@ -2111,6 +2111,8 @@ class ProductWritingService:
                 'started_at': started,
                 'finished_at': finished,
             }
+            if finished is not None:
+                event['elapsed_ms'] = int(max(0.0, (finished - started).total_seconds()) * 1000)
             result = listener(event)
             if asyncio.iscoroutine(result):
                 await result

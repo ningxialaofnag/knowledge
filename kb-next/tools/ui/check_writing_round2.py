@@ -174,8 +174,8 @@ def _new_page(browser, base: str, width: int, height: int, *, embed: bool, state
             'title': '冬季安全生产培训通知',
             'kind': 'writing',
             'source': 'web',
-            'created_at': 1790000000,
-            'updated_at': 1790000100,
+            'created_at': 1797818400,
+            'updated_at': 1797819000,
         }
     ]
     history = {
@@ -287,6 +287,8 @@ def _probe(page) -> dict[str, Any]:
             settingsVisible: vis(q('.side-foot a[href*="page=settings"]')),
             newBtnVisible: vis(q('#newBtn')),
             menuBtnVisible: vis(q('#menuBtn')),
+            prepBarVisible: vis(q('#prepBar')),
+            prepConfirmVisible: vis(q('#prepConfirm')),
           };
         }"""
     )
@@ -337,10 +339,14 @@ def _check_state(state: dict[str, Any], state_name: str, mode: str, width: int) 
             failures.append(f'{name}: 写前摘要不对：{state["pipelineSummary"]!r}')
         if not state['outputsHidden']:
             failures.append(f'{name}: 写前不应显示输出物')
+        if not state['prepBarVisible']:
+            failures.append(f'{name}: 写前轮次条未显示')
+        if state['prepConfirmVisible']:
+            failures.append(f'{name}: 访谈未完成时不应出现确认并开始写作按钮')
     elif state_name == 'active':
         if state['currentSteps'] != ['initial']:
             failures.append(f'{name}: 当前步应为 A5 结构审，实际 {state["currentSteps"]}')
-        if '当前：A5' not in state['pipelineSummary']:
+        if '当前：A5 结构审、A6 事实审' not in state['pipelineSummary']:
             failures.append(f'{name}: 当前步摘要不对：{state["pipelineSummary"]!r}')
         if '已完成 4/8' not in state['pipelineSummary']:
             failures.append(f'{name}: 完成数摘要不对：{state["pipelineSummary"]!r}')
@@ -358,7 +364,7 @@ def _check_state(state: dict[str, Any], state_name: str, mode: str, width: int) 
     return failures
 
 
-def _live_prep_check(browser, base: str) -> dict[str, Any]:
+def _live_prep_check(browser, base: str, out: Path) -> dict[str, Any]:
     """通过真实 send() 路径的 SSE 桩，验证流水线/输出物能随事件出现。"""
 
     context, page, errors = _new_page(browser, base, 1440, 900, embed=False, state='empty')
@@ -427,8 +433,8 @@ def _live_prep_check(browser, base: str) -> dict[str, Any]:
         failures.append(f'live: 摘要应为等你回答，实际 {state["pipelineSummary"]!r}')
     if errors:
         failures.append('live: console/page error: ' + '; '.join(errors[:3]))
-    page.screenshot(path=str(Path('/tmp') / 'kb-22-live-prep.png'), full_page=False)
-    result = {'name': 'live-send', 'ok': not failures, 'failures': failures, 'state': state}
+    page.screenshot(path=str(out / 'live-prep-1440.png'), full_page=False)
+    result = {'name': 'live-prep', 'ok': not failures, 'failures': failures, 'state': state}
     context.close()
     return result
 
@@ -577,7 +583,10 @@ def run(base: str, out: Path) -> dict[str, Any]:
                             )
                         finally:
                             context.close()
-            live = [_live_prep_check(browser, base), _live_writing_check(browser, base, out)]
+            live = [
+                _live_prep_check(browser, base, out),
+                _live_writing_check(browser, base, out),
+            ]
             for item in live:
                 if not item['ok']:
                     failures.extend(item['failures'])
@@ -585,7 +594,7 @@ def run(base: str, out: Path) -> dict[str, Any]:
             browser.close()
     result = {
         'url': base,
-        'cases': cases + 1,
+        'cases': cases + len(live) if 'live' in locals() else cases,
         'failures': failures,
         'pass': not failures,
         'live': live if 'live' in locals() else [],

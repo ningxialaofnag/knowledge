@@ -290,6 +290,71 @@ def test_parallel_review_operation_is_registered() -> None:
     }
 
 
+def test_parallel_review_operation_gets_runtime_from_workflow_context() -> None:
+    from langbot.pkg.api.application import writing_operations
+    from langbot.pkg.api.application.workflow_context import reset_workflow, set_workflow
+
+    captured: dict = {}
+
+    class Service:
+        async def parallel_review_case(self, payload, *, runtime=None, message=None):
+            captured.update(payload=payload, runtime=runtime, message=message)
+            return {'initial': 'a', 'detailed': 'b', 'summary': 'ok'}
+
+    runtime = object()
+    workflow = SimpleNamespace(runtime=runtime, message={'text': 'TASK'})
+    # The application operation receives RequestContext, not the workflow context.
+    request_context = SimpleNamespace()
+    token = set_workflow(workflow)
+    try:
+        result = asyncio.run(
+            writing_operations.review_parallel(
+                SimpleNamespace(product_writing=Service()),
+                request_context,
+                writing_operations.WritingReviewParallelInput(case_id='case-1'),
+            )
+        )
+    finally:
+        reset_workflow(token)
+    assert result['initial'] == 'a'
+    assert captured['runtime'] is runtime
+    assert captured['message'] == {'text': 'TASK'}
+
+
+def test_workflow_operation_adapter_sets_and_resets_current_workflow(monkeypatch) -> None:
+    from langbot.pkg.api.application import granted_operations, workflow_operations
+    from langbot.pkg.api.application.workflow_context import current_workflow
+
+    seen: list = []
+
+    async def fake_request_context(ap, context):
+        return 'request-context'
+
+    async def fake_call(ap, request_context, operation_id, arguments, *, consumer):
+        seen.append((request_context, operation_id, consumer, current_workflow()))
+        return {'ok': True, 'result': {}, 'operation': {'id': operation_id}}
+
+    monkeypatch.setattr(workflow_operations, '_request_context', fake_request_context)
+    monkeypatch.setattr(granted_operations, 'call', fake_call)
+    workflow = SimpleNamespace(
+        runtime=SimpleNamespace(depth=0),
+        operations=frozenset({'product.writing.review.parallel'}),
+        message={'text': 'TASK'},
+    )
+    data = SimpleNamespace(
+        operation_id='product.writing.review.parallel',
+        arguments={'case_id': 'case-1'},
+    )
+    result = asyncio.run(
+        workflow_operations.call_application_operation(SimpleNamespace(), workflow, data)
+    )
+    assert result['ok'] is True
+    assert seen == [
+        ('request-context', 'product.writing.review.parallel', 'processor', workflow)
+    ]
+    assert current_workflow() is None
+
+
 def test_parallel_review_runs_both_roles_concurrently_without_sharing(tmp_path, monkeypatch) -> None:
     service = ProductWritingService(
         SimpleNamespace(), SimpleNamespace(), cases=WritingCaseStore(tmp_path / 'cases')
@@ -351,6 +416,9 @@ def test_parallel_review_runs_both_roles_concurrently_without_sharing(tmp_path, 
         'review_initial',
         'review_detailed',
     }
+    completed_events = [event for event in events if event['state'] == 'completed']
+    assert len(completed_events) == 2
+    assert all(isinstance(event.get('elapsed_ms'), int) for event in completed_events)
 
 
 def test_ensure_workflow_migrates_v2_serial_reviews_to_parallel(tmp_path) -> None:

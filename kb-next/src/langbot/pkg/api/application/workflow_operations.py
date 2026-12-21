@@ -612,6 +612,7 @@ async def list_application_operations(ap, context, data):
 @shared('call_application_operation')
 async def call_application_operation(ap, context, data):
     from .granted_operations import call
+    from .workflow_context import reset_workflow, set_workflow
 
     level = max(depth.get(), getattr(context.runtime, 'depth', 0)) + 1
     if level > MAX_DEPTH:
@@ -619,9 +620,11 @@ async def call_application_operation(ap, context, data):
     if data.operation_id not in context.operations:
         raise ValueError(f'This workflow may not use {data.operation_id}; save it again with the right permissions')
     token = depth.set(level)
+    workflow_token = set_workflow(context)
     try:
         return await call(
             ap, await _request_context(ap, context), data.operation_id, data.arguments, consumer='processor'
         )
     finally:
+        reset_workflow(workflow_token)
         depth.reset(token)

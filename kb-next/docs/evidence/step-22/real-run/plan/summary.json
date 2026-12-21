@@ -1,0 +1,16 @@
+{
+  "slug": "plan",
+  "name": "工作方案",
+  "title_seed": "22C 工作方案：春节前后安全生产大检查",
+  "session_id": "a6dc7078-f676-4579-a62f-04dff261c575",
+  "turns": [],
+  "confirm": {},
+  "prep": null,
+  "pipeline": null,
+  "case": null,
+  "copied_outputs": [],
+  "ok": false,
+  "error": "RuntimeError: no writing_prep after initial turn: Agent runner builtin:knowledgehub/LocalAgent/default execution failed: All models failed. Last error: Model request failed: Internal server error",
+  "started_at": "2026-12-21T10:29:54",
+  "total_elapsed_ms": 301
+}

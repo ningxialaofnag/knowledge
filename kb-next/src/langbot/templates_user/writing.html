@@ -1182,6 +1182,7 @@ function renderPipeline(){
   const total = p.roles.length;
   const completed = p.roles.filter(r => r && r.state === 'completed').length;
   const running = p.roles.find(r => r && r.state === 'running');
+  const runningRoles = p.roles.filter(r => r && r.state === 'running');
   const waiting = p.roles.find(r => r && r.state === 'waiting');
   const failed = p.roles.find(r => r && r.state === 'failed');
   const current = running || waiting || failed || null;
@@ -1207,7 +1208,10 @@ function renderPipeline(){
   if (completed === total) text = `全部完成 · ${completed}/${total}`;
   else if (String(p.status) === 'awaiting_confirm') text = '方案已备好 · 等你确认';
   else if (waiting && !running) text = `等你回答 · 已完成 ${completed}/${total}`;
-  else if (running) text = `当前：${running.id || ''} ${running.label || ''} · 已完成 ${completed}/${total}`;
+  else if (running) {
+    const names = runningRoles.map(r => `${r.id || ''} ${r.label || ''}`.trim()).join('、');
+    text = `当前：${names} · 已完成 ${completed}/${total}`;
+  }
   else if (failed) text = `中断于 ${failed.id || ''} ${failed.label || ''} · 已完成 ${completed}/${total}`;
   else if (String(p.status) === 'failed') text = `未完成 · ${completed}/${total}`;
   else if (String(p.status) === 'ended') text = `流程结束 · 未全部完成 ${completed}/${total}`;
