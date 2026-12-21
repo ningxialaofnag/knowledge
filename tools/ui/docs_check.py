@@ -185,6 +185,18 @@ def main() -> int:
         check('1440 文章区无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
         check_console(pg, '1440 文章')
 
+        # 来源面板的添加按钮也必须可用（这几个函数在旧页没有挂到 window 上）
+        pg.locator('#dsPanel button', has_text='添加 NAS 目录').click()
+        pg.wait_for_timeout(400)
+        check('1440 NAS 目录添加弹窗可打开', pg.locator('#modalTitle').inner_text() == '添加 NAS 目录', pg.locator('#modalTitle').inner_text())
+        pg.keyboard.press('Escape')
+        pg.wait_for_timeout(300)
+        pg.locator('#arPanel button', has_text='添加文件夹').click()
+        pg.wait_for_timeout(400)
+        check('1440 对话助手资料文件夹添加弹窗可打开', pg.locator('#modalTitle').inner_text() == '添加对话助手资料文件夹', pg.locator('#modalTitle').inner_text())
+        pg.keyboard.press('Escape')
+        pg.wait_for_timeout(300)
+
         open_dirs(pg)
         m = dir_metrics(pg)
         check('1440 目录管理可切换', m['active'] == 'docsPaneDirs', m['active'])
