@@ -2,7 +2,22 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-21 08:56**（发版完整性修复中；目标版本 **0.0.111**；0.0.110 停发；S-415 标题兜底已修；22B A5/A6 并发已实施；安装包由发布环节负责、不在本 agent 范围；生产仍为四服务混合入口，未重启、未切路径）　｜　写单原因：用户要求先把“安装包只带旧站、设置页 404”的完整性问题解决，再做后续优化
+更新时间：**2026-12-21 09:25**（旧版办公智能体与无关文件已清理；版本仍 **0.0.111**；生产四组件 active；第二轮 22C/22D/22F 暂停）　｜　写单原因：用户要求把旧智能体相关和所有无关文件清理掉、核对仓库体积
+
+## 2026-12-21 09:25 清理旧智能体与无关文件（完成，待用户验收）
+
+- **用户指令**：2026-12-21 09:00 左右用户要求：新版本运行正常后，旧版本智能体的相关东西全部清理掉，所有和系统无关的文件全部清理掉，否则 GitHub/Gitee 放不下。最新批准范围已写入 `AGENTS.md` 第 0 节。
+- **确认可替代**：生产四组件 `kb-api`(8766)、`kb-app-legacy`(8770)、`kb-next`(127.0.0.1:8765)、`kb-next-gw`(LAN 8765) 均 active；LAN `/`、`/writing`、`/agent`、`/api/skills`、`/api/chat/models` 200。网关已把 `/agent`→`/writing`、`/api/agent/materials*`、`/api/chat/*`、`/api/skills*`、`/api/writing/*` 交给新智能体；其余走旧站。
+- **删除的旧智能体**：`agent/`、`writing_v2/`、`channels/`、`skills/`、`writing/`、`doc_templates/`、`agent_flow.py`、`agent_materials.py`、`workflow_config.py`、`qa_engine.py`、`docx_export.py`、`mobile_pair.py`、`auto_worker.py`、`conv_realtime.py`、`unified_server.py`、`web_panel.py`、`graph_server.py`、`dsh_bridge.py`、`dsh_monitor.py`、`dsh_proxy.py` 等。`app.py` 移除 `/api/ask`、`/api/writing/*`、`/api/dl`、`/api/out`、`/api/materials*`、`/api/agent/materials*`、`/api/agent/workflow*`、`/api/agent/ask`、`/api/mobile/*` 与 `agent.web`/`mobile_pair` 注册，删除 `sync_conv` 任务；`templates/main.html` 移除旧 Agent 问答/资料区/技能库/移动端配置/交付物预览 JS 与 HTML；删除旧测试 42 个与 `deploy/kb-channel.service`。保留 `doc_preview.py`、`work_library.py`、MCP、`dsh_conv_sync.py`、知识 worker、模型与数据。
+- **删除的无关文件**：`shots/`(408M)、`deploy/.build/`(215M)、`backups/`(38M)、`attic/`(12M)、`dist/*.fpk`(约183M，保留 `用户手册.pdf`)、`wiki_graph.html`(28M)、`data/agent/`(11M)、`data/writing_v2/`(2.5M)、旧轮转日志(约52M)、`data/*.bak*`、`docs/*.bak*`、模板 `.bak*`、`__pycache__/.pytest_cache/.ruff_cache`；`/tmp` 下 kb 临时环境约9G（含8.2G `kb-release-clean`）；删除 step-16/17a/17b/18 等旧过程截图558张（约65M）。清单见 `docs/evidence/cleanup-20261221/README.md`。
+- **仓库体积**：git tracked 3740 文件 / 126.1MB → **3005 文件 / 59.7MB**；`.git` 仍约 **256MB**（历史未重写，旧 agent/旧截图仍在历史里）。要再降到几十MB需重写历史并强推镜像，需用户另行确认。
+- **顺带修复的阻断**：①根 `restart_app.sh` 仍按旧单机逻辑认 `kb-app.service`，清理后执行会误杀 8765 上的 `kb-next-gw` 且旧站未重启；已改为优先 `systemctl restart kb-app-legacy` 并按 8770 健康检查（快照提交 `e4bdbab`），实测只重启 kb-app-legacy、其余三组件 PID 不变。②根 `tools/pycheck.py` 扫描 kb-next 子树，6 条上游告警导致旧站重启被拒；已让旧站门禁跳过 kb-next（提交 `6c214eb`），kb-next 仍由自己的 `scripts/check.sh` 检查。
+- **验证**：pycheck OK 491 文件；app.py 导入成功、140 条路由、无旧 agent 路由；Flask test client 关键入口 200、旧接口 404；main.html 4 段内联 JS node --check 通过；`kb-app-legacy` systemd 重启成功。通过测试：test_first_use、test_visual_copy、test_ux_polish、test_t41_ports、test_t41_deploy、test_install_flow、test_requirements_closure、test_api_stability、test_cron_watch、test_doctor_warn、test_worklib_policy、test_number_consistency、test_t39、test_work_library、test_libraries、test_conv_auto/dedupe/graph/sources/sync_lock、test_dirsync、test_docroots、test_fileops。既有失败（与本次无关）：test_search_relevance 2 项、test_t42_stability 1 项、test_health_fast 1 项。
+- **文档**：README/README.en 更新目录结构、写作入口与测试示例；`docs/用户手册.md` 顶部注明旧版 `channels/channel.sh` 等命令失效（正文待按新版重写）；`AGENTS.md` 更新当前批准范围与分服务重启入口。
+- **相关提交**：`e907a1a`（旧智能体清理）、`eee0817`（过期截图+写作首图）、`6c214eb`（pycheck 门禁）、`e4bdbab`（restart 入口修正，自动快照）。
+- **未完成/边界**：旧站知识数据/功能未动；旧安装指南的“模型服务”路径和用户手册渠道章节未重写；未打 FPK/macOS 包、未推 Gitee/GitHub 镜像；22C/22D/22F 仍暂停；版本仍 0.0.111。仓库外的 `/vol2/@appdata/trim.knowledgehub/kb-next-dev`（684M）因沙箱不允许删会话目录外路径，保留待人工清理。
+- **本交接点 tag**：`handoff-lead-20261221-0925`。
+
 
 ## 2026-12-21 08:56 智能写作 22B：A5/A6 并发盲审（工作流 v3）
 

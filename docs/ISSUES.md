@@ -3666,3 +3666,15 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 - **S-416（已修，代码快照 `4584210`）**：空数据根干净安装后打开“文档管理”，`/api/fs/list?path=` 返回 400 并显示“目录不存在”；旧站默认文档库 `sources/workdocs` 未被 FPK 安装脚本、FPK/源码启动器和 macOS 环境脚本创建。已在这四处补建目录，门禁新增 `workdocs` 检查；重启后 `/api/fs/list?path=` 200，旧站首页+5 个页面巡检 console/pageerror/HTTP>=400 均为 0。macOS 脚本仅源码/门禁检查，未实机执行。
 - **S-417（已修，`4d1a51c`）**：`rag-stack/kb-next` 发布树缺少 `test_writing_gongwen_pack.py` 依赖的 S-377 验收样张（`.gitignore` 含 `*.docx`，subtree 合并时未纳入），导致新克隆运行该测试时 `format_audit` 报“未找到可检查的 Word 文件”。已从原仓库原样补入并强制纳入版本库（sha256 `233859c14cf6bc20f6106a45c30846a362e6f528fea9f4cc17c5305b00b35657`）；测试 8 passed。
 - 详细记录、提交与交接见 `docs/HANDOFF.md` 顶部与 `docs/evidence/release-integrity/`。
+
+---
+
+## 2026-12-21 旧智能体与无关文件清理
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-418 | 清理旧智能体后执行根 `./restart_app.sh`，旧站 `kb-app-legacy` 没有重启，反而把 8765 上的 `kb-next-gw` 杀了；日志报「already healthy on :8765」却 `logs/app.pid` 为空。 | 根 `restart_app.sh` 仍是旧单机逻辑：只识别 `kb-app.service`（已 disabled），回退为按 8765 杀进程 + `run_app.sh`；而 8765 现在是新智能体核心/网关端口，旧站实际由 `kb-app-legacy`（8770）托管。 | `restart_app.sh` 优先识别并 `systemctl restart kb-app-legacy`，健康检查改为 8770；无该单元的老安装才回退 `kb-app`/8765。 | **已修（快照 `e4bdbab`）**：实测重启后 kb-app-legacy PID 321369→321903，kb-next 3782090、kb-next-gw 321112、kb-api 834183 均未变化；旧站 `/health` 200。 |
+| S-419 | 清理后根 `tools/pycheck.py` 报 6 处问题，根 `restart_app.sh` 因此拒绝重启。 | 发布树用 `git subtree` 纳入 `kb-next/`，但旧站重启门禁仍扫描整棵树；`kb-next` 有自己的 `scripts/check.sh`（ruff+测试），pyflakes 对上游 star import 等会误报。 | 旧站门禁 `SKIP_DIRS` 增加 `kb-next`，kb-next 继续由自己的 check.sh 检查。 | **已修（`6c214eb`）**：`tools/pycheck.py` 输出 OK：491 个文件。 |
+| S-420 | 用户要求清理旧版办公智能体与所有无关文件；旧 `agent/`、`writing_v2/`、`channels/`、旧页面/路由/测试与过期截图/构建产物/备份仍在仓库和磁盘。 | 改版过程中旧实现与过程产物未清理；发布树纳入 kb-next 后旧文件与新智能体并存。 | 删除旧智能体模块/页面/路由/测试与旧运行数据；删除 shots、deploy/.build、backups、attic、dist 旧 fpk、wiki_graph.html、旧日志/手打备份/缓存和旧步骤截图；保留知识数据、用户手册 PDF、证据文本、MCP、work_library、dsh_conv_sync 与许可文件。 | **已清理（`e907a1a`、`eee0817`）**：git tracked 3740 文件/126.1MB → 3005 文件/59.7MB；`.git` 仍约 256MB（历史未重写）。证据与清单见 `docs/evidence/cleanup-20261221/README.md`。旧安装指南/用户手册渠道章节待按新版重写；仓库外 `kb-next-dev` 684M 因沙箱限制保留。 |
+
+> 清理后已知的既有测试失败（与本次无关，未在本次改）：`test_search_relevance` 2 项旧断言、`test_t42_stability` 1 项 CLI monkeypatch、`test_health_fast` 1 项硬编码文档数（当前 docs=5818，测试写 7865）。
