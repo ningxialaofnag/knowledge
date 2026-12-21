@@ -8,7 +8,7 @@
 
 - **用户指令**：16:57 用户回复“继续”验收 1.1 并进入文档管理（Timeline acceptance-1.1）；17:50/17:55 纠偏转 LangBot 全量移植，文档管理暂停；20:43 用户再次回复“继续”，恢复文档管理施工。1.1/LangBot 全量移植目标已按 20:43“继续”收口，生产仍为 1.1.0 / 1852c44。
 - **恢复点核对**：17:20–18:00 已落盘但被纠偏打断、未验证的文档管理核心/接口/新壳页（`kb_core/knowledge/*`、`routes_docs.py`、`main.html`）本轮核对通过；`check.sh` **813 + 62 passed，EXIT=0**；`audit.py --pages docs` 17 档末行 **FAIL: 0**；`docs_check.py` 末行 **DOCS: OK**；开发实例 18765 写链路 mkdir → upload → list → rename → delete（含下架）→ unlisted → restore → 清理空目录全部成功。
-- **证据/开工卡**：`kb-next/docs/evidence/step-24/`（OPENING-CARD.md、README.md、check.log、ui-audit-docs.log、ui-docs-check.log、dev-smoke.log）；Timeline 树 `tree-fdc54f641366f7d7` 中 docs-core/docs-api/docs-ui 已标 done；下一步 docs-dirsync（NAS 目录来源纳入文档管理），再 docs-agent、docs-verify、docs-production。
+- **证据/开工卡**：`kb-next/docs/evidence/step-24/`（OPENING-CARD.md、README.md、check.txt、ui-audit-docs.txt、ui-docs-check.txt、dev-smoke.txt）；Timeline 树 `tree-fdc54f641366f7d7` 中 docs-core/docs-api/docs-ui 已标 done；下一步 docs-dirsync（NAS 目录来源纳入文档管理），再 docs-agent、docs-verify、docs-production。
 - **边界**：解析/OCR/向量入库/知识编译仍由旧仓库维护 worker 执行，本步不迁 worker、不新建队列；保留旧站回退；本轮未改生产、未改版本、未打 FPK、未推镜像、未动 systemd/端口。
 - **提交**：本轮证据提交见 `git log`（标题“文档管理恢复点核对与验证”）。
 
