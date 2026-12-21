@@ -2,9 +2,23 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 >
-> **当前批准范围（2026-12-21 13:00 用户指令）**：把 NAS 已上线的 **1.0.0** 拉回、比较，生成 FPK / macOS DMG；清理 Gitee / GitHub 上的旧版本发行包，只保留 1.0.0；之后在 1.0.0 基础上迭代。NAS 生产已上线 1.0.0；下一项重点文档管理等用户通知再开始。
+> **当前批准范围（2026-12-21 13:30 用户最新指令）**：把已发布的 macOS DMG 在这台 Mac 上实际安装、启动检查；用户实测指出原生顶部栏仍为黑色，与浅色界面不一致，要求修复后重新安装。按 1.0 基线出修订版并替换两站旧发行版；不改 NAS 生产，下一项文档管理仍等用户通知再开始。
 
-更新时间：**2026-12-21 13:10**（已发布 **1.0.0**：从 NAS 合入 1.0.0 定版，构建 FPK / DMG，两站只保留 v1.0.0，旧发行版已清空）　｜　写单原因：1.0.0 发布收口完成
+更新时间：**2026-12-21 13:40**（已修 DMG 安装验收的 S-430/S-431，发布 **1.0.1** 并在本机重装复核）　｜　写单原因：1.0.0 实装发现问题、1.0.1 修复重发
+
+## 2026-12-21 13:40 macOS DMG 实装验收与 1.0.1 修复发布
+
+- **用户指令**：13:26 左右要求“DMG 安装包要在苹果电脑上安装试一试，这台电脑可以跑一下看看”；随后用户查看已安装的 1.0.0，指出最上面的原生标题栏仍保持原来的黑色，与现在的浅色背景/框架不一致，要求修复后重新再安装看看。
+- **1.0.0 首次实装（S-430）**：挂载本次公开发行的 DMG，校验通过、SHA-256 `215dd837…80132`；从 DMG 原生安装器点“下一步：配置”→“启动知识中枢”。安装器显示 6 项“已就绪”（复用本机已有运行时/依赖/模型），原配置和数据保留；写入 `~/Applications/知识中枢.app` 与 `.kb-release.json`=1.0.0/efeb2040/v1.0.0。四组件 8765/8766/8767/8768 启动，主站与 `/writing` 200。实测发现 `/static/ui-v2/agent-round2.css?v=20261221a` 经 8765 网关 404（直连 8768 200），Chromium 报严格 MIME 错误并退回第二轮旧样式。根因：22D/22F 只存在于 kb-next 的样式未进 `is_agent_path()` 白名单。
+- **S-430 修复**：`kb-next/gateway/kb_gateway.py` 白名单补 `agent-round2.css`；`kb-next/tests/product/test_gateway.py` 补路由回归断言；版本统一升 **1.0.1**（`0fb9b911`）。
+- **S-431 修复**：`mac/installer/AppShell.swift` 去掉 `.darkAqua` 与 `#0f1419` 深色窗口底，改 `.aqua` 浅色外观、透明标题栏、暖白底 `#F8F6F2`、去掉标题栏分隔线；启动/权限/错误三张壳内提示页同步浅色。`deploy/check_release_integrity.sh` 增加浅色壳门禁（禁止 `.darkAqua` 回退、必须设透明标题栏，`83750b47`）。
+- **验证**：`kb-next/check.sh` → **781 passed + 62 passed，EXIT=0**；`tools/pycheck.py` → OK 404 文件；`deploy/check_release_integrity.sh . source` OK（1.0.1）；`./scripts/kb_ver.sh --check` ✓；定向网关 2 passed（并测 8 passed）。1.0.1 DMG 重新在本机原生安装器安装、启动：`.kb-release.json`=`1.0.1/83750b47/v1.0.1`，App Info=1.0.1；四组件正常（8767 旧站、8766 API、8768 智能体、8765 网关）。网关 8765 与直连 8768 的 `agent-round2.css` 均 200/text/css/6926 字节；真实 Chromium（1440×1000）打开 `/`（内嵌 `/agent?embed=1`）、`/writing`、`/agent-settings?embed=1&only=agent` 全部 200，console error 0、pageerror 0、HTTP 4xx/5xx 0；主站 iframe 与 `/writing` 的样式均成功解析 **45 条规则**。整窗截图 `docs/evidence/install-1.0.1/native-window.jpg`：标题栏浅暖白，与页面顶部衔接；像素均值约 #F8F6F2。完整证据 `docs/evidence/install-1.0.1/README.md`、`browser-api-smoke.json`。
+- **构建产物（`dist/` 不进 git；构建源与 `v1.0.1` 标签=`83750b47a38837a9997ce66f3bbcb77d379d9175`）**：
+  - `kb-agent_1.0.1_all.fpk`：**90,322,322 字节**，SHA-256 `e91d5e44a45c209ab6f93e8f0e639a5ca6cefc29895ee5ab882f2a419c51b458`；`./deploy/build_fpk.sh` rc=0，载荷 2807 文件（本轮只构建，不安装到 NAS）。
+  - `知识中枢-1.0.1-macOS.dmg`：**61,655,155 字节**，SHA-256 `f4454ac9c78891e394361864793b3e3b742c93858451e43701f170f15a26c37c`；`./mac/installer/build.sh` rc=0，通用 x86_64+arm64，签名自检通过。
+- **发布**：Gitee / GitHub main 已推至 `9d7abb86`，`v1.0.1` 两站指 `83750b47`。`python3 scripts/kb_release.py` rc=0：GitHub 发行版 id=`490750612`，两附件 `kb-agent_1.0.1_all.fpk` 90,322,322 + `KnowledgeHub-1.0.1-macOS.dmg` 61,655,155；Gitee 发行版 id=`1487906`，两附件 `kb-agent_1.0.1_all.fpk` 90,322,322 + `知识中枢-1.0.1-macOS.dmg` 61,655,155。两站均只剩 **v1.0.1**，旧 v1.0.0 已删除（GitHub id=490727750，Gitee id=1487739；Git 标签/历史保留）。四个公开附件 URL 实测 HTTP 200，长度与本地一致；GitHub API 显示两 asset state=uploaded 且 digest 与本地 SHA-256 一致。`kb_download_page.py --check`、`kb_release.py --check-docs`、`kb_ver.sh --check` 均 ✓。
+- **边界**：本机原已有 0.0.112 的运行时/配置/数据，两次 DMG 实装都是复用已就绪环境的升级安装，不是空白 Mac 从零下载全部依赖；本机测试模型端点 127.0.0.1:18999 未运行，页面如实显示模型未配置/不可用，本轮不把真实模型成稿算验收。NAS 生产不改、不重启；文档管理等用户通知再开始。
+- **后续**：从 1.0.1 基线继续；文档管理仍等用户通知。
 
 ## 2026-12-21 13:10 公开发行 v1.0.0（NAS 1.0.0 合并、新包构建、两站旧版清理）
 
