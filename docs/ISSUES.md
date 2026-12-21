@@ -3701,3 +3701,8 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 |---|---|---|---|---|
 | S-429 | 合并后用户要把生产定为标准 1.0，但产品版本仍为 0.0.111；`scripts/kb_ver.sh` 只改旧站 `config.py` + CHANGELOG，kb-next 的 `pyproject.toml`/`PRODUCT_VERSION`/包 `__version__`/`uv.lock`/生成 `knowledgehub.egg-info` 不同步；生产启动日志实际读取源码树 egg-info，仍打印 v0.0.111；0.0.112 的另一套口径与用户的 1.0 冲突。 | 版本工具是合并前单产品时代的；合并后版本源分散到旧站、kb-next 与新智能体包元数据，生成元数据又是生产 `PYTHONPATH=src` 下的 `importlib.metadata` 来源；缺少统一同步与跨源校验。 | 用户 2026-12-21 定标准版本为 **1.0.0**（不再 0.0.x）。重写 `scripts/kb_ver.sh`：同改并校验旧站 `config.py`、kb-next `pyproject`/`PRODUCT_VERSION`/`langbot.__init__`/`kb_core.__init__`/`uv.lock`/`knowledgehub.egg-info`、CHANGELOG，并保留不可回退的版本校验。全部源切到 1.0.0；本地 `uv sync` 刷新包元数据；测试、发版门禁夹具、证据脚本、README、CHANGELOG、HANDOFF 与记忆规则同步。 | **已修（1.0.0）**：`./scripts/kb_ver.sh --check` 全源 1.0.0；`deploy/check_release_integrity.sh . source` OK；门禁正反例 18/18；`kb-next/check.sh` 781+62 EXIT=0；`tools/pycheck.py` 201 文件 OK。生产重启后 `kb-next` 与旧站/API 均报 1.0.0。 |
 
+## 2026-12-21 macOS 1.0.0 安装验收（S-430）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-430 | 在本机用已发布的 `知识中枢-1.0.0-macOS.dmg` 安装并启动后，主站与 `/writing` 都加载旧样式：浏览器控制台报 `Refused to apply style ... agent-round2.css ... MIME type ('text/html')`，`GET /static/ui-v2/agent-round2.css?v=20261221a` 经 8765 网关返回 404，直连 8768 返回 200。 | 22D/22F 只给 kb-next 新增的 `agent-round2.css` 被 `writing.html` 引用，但 `kb-next/gateway/kb_gateway.py` 的 `is_agent_path()` 白名单只列了 `agent-premium.css` 与 `settings-agent.js`；未列的新静态资源被转给旧站，旧站没有该文件，返回 HTML 404。 | 网关白名单补 `static/ui-v2/agent-round2.css`；`test_gateway.py` 补回归断言。升级为 **1.0.1** 并重打两包，重新在 Mac 上通过 DMG 安装并复测。 | **已修（1.0.1）**：定向网关测试 2 passed；见下方交接与本地安装复测证据。 |
