@@ -98,6 +98,11 @@ case "$MODE" in
   source)
     need deploy/fpk/payload/run.sh
     need mac/kbctl
+    need mac/installer/AppShell.swift
+    grep -q 'win.appearance = NSAppearance(named: .aqua)' "$ROOT/mac/installer/AppShell.swift" 2>/dev/null \
+        && grep -q 'win.titlebarAppearsTransparent = true' "$ROOT/mac/installer/AppShell.swift" 2>/dev/null \
+        && ! grep -q 'NSAppearance(named: .darkAqua)' "$ROOT/mac/installer/AppShell.swift" 2>/dev/null \
+        || { echo "[integrity] macOS 桌面壳顶部栏不是浅色主题" >&2; fail=1; }
     grep -q 'writeReleaseMarker' "$ROOT/mac/installer/Installer.swift" 2>/dev/null \
         || { echo "[integrity] macOS 安装器升级后不会刷新版本标记" >&2; fail=1; }
     grep -q 'static let commit' "$ROOT/mac/installer/build.sh" 2>/dev/null \

@@ -198,14 +198,14 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
                        backing: .buffered, defer: false)
         win.title = "知识中枢"
         win.minSize = NSSize(width: 900, height: 600)
-        // 让窗口和界面是"一体的"（用户 2026-12-13：上面一条白条，不像一个软件）：
-        // 标题栏透明 + 深色外观 + 窗口底色取样自界面背景 #0f1419，
-        // 这样标题栏和页面同色，红绿灯浮在上面，没有那道白边。
-        // 深色标题栏 + 窗口底色取样自界面背景，整块看起来是一个软件（不是"网页套白条"）。
+        // 让窗口和浅色界面是一体的（用户 2026-12-21：顶部仍是原来的黑色，与浅色框架不一致）：
+        // 浅色外观 + 透明标题栏 + 与页面顶部一致的暖白底色，红绿灯与标题保持原生位置。
         // 不用 fullSizeContentView：那会让红绿灯压到页面左上角的侧栏标题上（试过）。
-        win.appearance = NSAppearance(named: .darkAqua)
-        win.backgroundColor = NSColor(srgbRed: 0x0f / 255.0, green: 0x14 / 255.0,
-                                      blue: 0x19 / 255.0, alpha: 1.0)
+        win.appearance = NSAppearance(named: .aqua)
+        win.backgroundColor = NSColor(srgbRed: 0xF8 / 255.0, green: 0xF6 / 255.0,
+                                      blue: 0xF2 / 255.0, alpha: 1.0)
+        win.titlebarAppearsTransparent = true
+        win.titlebarSeparatorStyle = .none
         win.isOpaque = true
         win.center()
 
@@ -224,14 +224,14 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         let html = """
         <!doctype html><meta charset="utf-8">
         <style>
-          html,body{height:100%;margin:0;background:#0f1419;color:#d8e2ec;
+          html,body{height:100%;margin:0;background:#f8f6f2;color:#202d3a;
             font:14px/1.6 -apple-system,"PingFang SC";display:flex;align-items:center;justify-content:center}
           .box{text-align:center}
-          .spin{width:26px;height:26px;margin:0 auto 16px;border:3px solid #2a3a4a;
-            border-top-color:#4da3ff;border-radius:50%;animation:s 1s linear infinite}
+          .spin{width:26px;height:26px;margin:0 auto 16px;border:3px solid #e3ddd1;
+            border-top-color:#3e6c93;border-radius:50%;animation:s 1s linear infinite}
           @keyframes s{to{transform:rotate(360deg)}}
           h1{font-size:17px;font-weight:600;margin:0 0 6px}
-          p{color:#8798a8;margin:0;font-size:12px}
+          p{color:#5c6b7a;margin:0;font-size:12px}
         </style>
         <div class="box"><div class="spin"></div><h1>\(title)</h1><p>\(detail)</p></div>
         """
@@ -243,13 +243,13 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         let html = """
         <!doctype html><meta charset="utf-8">
         <style>
-          html,body{height:100%;margin:0;background:#0f1419;color:#d8e2ec;
+          html,body{height:100%;margin:0;background:#f8f6f2;color:#202d3a;
             font:14px/1.8 -apple-system,"PingFang SC";display:flex;align-items:center;justify-content:center}
           .box{max-width:620px;padding:30px}
           h1{font-size:18px;margin:0 0 12px}
-          p{color:#9fb0c0;margin:0 0 12px;font-size:13px}
-          code{background:#1a2430;padding:2px 6px;border-radius:4px;font-size:12px;word-break:break-all}
-          .k{color:#ffd479}
+          p{color:#526273;margin:0 0 12px;font-size:13px}
+          code{background:#ece8df;padding:2px 6px;border-radius:4px;font-size:12px;word-break:break-all}
+          .k{color:#8a5a14}
         </style>
         <div class="box">
           <h1>\(denied ? "还没拿到这个文件夹的权限" : "系统正在问你要权限")</h1>
@@ -268,13 +268,13 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         let html = """
         <!doctype html><meta charset="utf-8">
         <style>
-          html,body{height:100%;margin:0;background:#0f1419;color:#d8e2ec;
+          html,body{height:100%;margin:0;background:#f8f6f2;color:#202d3a;
             font:14px/1.7 -apple-system,"PingFang SC";display:flex;align-items:center;justify-content:center}
           .box{max-width:560px;padding:28px}
           h1{font-size:18px;margin:0 0 10px}
-          p{color:#9fb0c0;margin:0 0 14px;font-size:13px}
-          code{background:#1a2430;padding:2px 6px;border-radius:4px;font-size:12px}
-          a{color:#4da3ff;text-decoration:none}
+          p{color:#526273;margin:0 0 14px;font-size:13px}
+          code{background:#ece8df;padding:2px 6px;border-radius:4px;font-size:12px}
+          a{color:#2e5d86;text-decoration:none}
         </style>
         <div class="box">
           <h1>没能启动</h1>
