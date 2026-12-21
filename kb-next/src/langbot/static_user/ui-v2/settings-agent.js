@@ -462,6 +462,15 @@
     const meta = [];
     if (platform.transport_label) meta.push('连接方式：' + platform.transport_label);
     if (platform.verification) meta.push(platform.verification);
+    const callbacks = platform.callback_urls || {};
+    if (callbacks.webhook) {
+      meta.push('回调地址：' + callbacks.webhook.url);
+      if (callbacks.webhook.extra_url) meta.push('备用回调地址：' + callbacks.webhook.extra_url);
+    }
+    if (callbacks.websocket) {
+      meta.push('协议端连接地址：' + callbacks.websocket.url);
+      if (callbacks.websocket.extra_url) meta.push('备用协议端地址：' + callbacks.websocket.extra_url);
+    }
     note.textContent = meta.join(' · ') + (platform.note ? '。' + platform.note : '');
     if (platform.id === 'wechat') {
       form.innerHTML = '<div class="info-note">微信渠道使用上方“微信扫码登录”，不需要填写配置表单。</div>';
@@ -497,7 +506,7 @@
       </div>`;
     }).join('');
     const nameRow = `<div class="set-row"><div class="set-label"><b>名称</b><small>留空使用默认名称</small></div><div class="set-control"><input id="agentChannelName" type="text" value="${esc(platform.channel_name || '')}"></div></div>`;
-    const enableRow = `<div class="set-row"><div class="set-label"><b>保存后启用</b><small>${platform.public_callback ? '此平台需要公网回调入口；本机未接入时收不到消息' : '关闭则只保存配置，不启动适配器'}</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentChannelEnable"${platform.enabled ? ' checked' : ''}> 启用</label></div></div>`;
+    const enableRow = `<div class="set-row"><div class="set-label"><b>保存后启用</b><small>${platform.public_callback ? '此平台走原生 /bots/<uuid> 回调；请确保外部平台能访问上面的回调地址' : '关闭则只保存配置，不启动适配器'}</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentChannelEnable"${platform.enabled ? ' checked' : ''}> 启用</label></div></div>`;
     form.innerHTML = nameRow + rows + enableRow;
     $$('.agent-channel-field', form).forEach(el => el.addEventListener('change', applyChannelShowIf));
     applyChannelShowIf();
