@@ -1,0 +1,13 @@
+folder_created 1
+target 手机验收-867806 tab_target 手机验收-867806
+uploaded_row 1 file_exists_before_delete True
+article_removed 0 file_exists_after_delete False
+folder_row 1
+folder_removed 0 dir_exists False
+console_errors [('{result: fail, errno: 65534, reqid: 6b29492100000000000000000002, errmsg: 验签失败}', 'https://<REMOTE_HOST>/assets/index-ChoLSUiy.js'), ('{result: fail, errno: 65534, reqid: 6b29492100000000000000000004, errmsg: 验签失败}', 'https://<REMOTE_HOST>/assets/index-ChoLSUiy.js'), ('PAGEERROR Object', ''), ('PAGEERROR Object', ''), ('{result: fail, errno: 65534, reqid: 6b29492100000000000000000005, errmsg: 验签失败}', 'https://<REMOTE_HOST>/assets/index-ChoLSUiy.js'), ('{result: fail, errno: 65534, reqid: 6b29492100000000000000000006, errmsg: 验签失败}', 'https://<REMOTE_HOST>/assets/index-ChoLSUiy.js'), ('{result: fail, errno: 65534, reqid: 6b29492100000000000000000007, errmsg: 验签失败}', 'https://<REMOTE_HOST>/assets/index-ChoLSUiy.js'), ('{result: fail, errno: 65534, reqid: 6b29492100000000000000000008, errmsg: 验签失败}', 'https://<REMOTE_HOST>/assets/index-ChoLSUiy.js'), ('PAGEERROR Object', ''), ('PAGEERROR Object', '')]
+cleanup_delete {"delete_files":true,"deleted":1,"dirs":[],"failed":[],"files_kept":[],"ok":true,"paths":["\u624b\u673a\u9a8c\u6536-867806/\u624b\u673a\u9a8c\u6536\u4e0a\u4f20-
+cleanup_rmdir ERR {"error":"\u76ee\u5f55\u4e0d\u5b58\u5728","ok":false}
+
+cleanup_restore {"left":3,"note":"\u6587\u4ef6\u4ecd\u5728\u76d8\u4e0a\u7684\u4f1a\u5728\u4e0b\u4e00\u8f6e\u5165\u5e93\u91cd\u65b0\u6536\u5f55","ok":true,"restored":["\u624b\u6
+TEST_FOLDER=手机验收-867806
+TEST_ARTICLE=手机验收上传-867806.md

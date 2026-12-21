@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P8 文档管理断言：文章管理与目录管理两个分区、桌面全列不横滚、手机卡片可达。
+"""P8 文档管理断言：文章管理/目录管理/上传文章三个入口严格分开、桌面全列不横滚、手机卡片可达。
 
 用法:
     ./venv/bin/python tools/ui/docs_check.py
@@ -70,6 +70,12 @@ def open_files(pg) -> None:
         pg.wait_for_timeout(500)
 
 
+def open_upload(pg) -> None:
+    if pg.locator('#docsPaneUpload').get_attribute('hidden') is not None:
+        pg.locator('#docsTabUpload').click()
+        pg.wait_for_timeout(600)
+
+
 def article_metrics(pg) -> dict:
     return info(pg, """() => {
       const q = s => document.querySelector(s);
@@ -89,7 +95,7 @@ def article_metrics(pg) -> dict:
         scW: sc ? sc.clientWidth : 0, scSW: sc ? sc.scrollWidth : 0,
         tableDisp: first ? cs(first.parentElement).display : '',
         theadDisp: cs(q('#docsPaneFiles .table thead')).display,
-        metaDisp: first ? cs(first.querySelector('.doc-meta')).display : '',
+        metaDisp: first && first.querySelector('.doc-meta') ? cs(first.querySelector('.doc-meta')).display : '',
         ops: first ? [...first.querySelectorAll('td:last-child .btn')].map(x => x.innerText.trim()) : [],
         text: body ? body.innerText.slice(0, 200) : '',
         tabs: [...document.querySelectorAll('.docs-tab b')].map(x => x.innerText.trim()),
@@ -100,6 +106,7 @@ def article_metrics(pg) -> dict:
         actions: [...document.querySelectorAll('#docsPaneFiles .fs-ops .btn')]
           .filter(x => x.getClientRects().length).map(x => x.innerText.trim().replace(/\\n/g, ' ')),
         search: !!q('#docQ'),
+        hasUpload: !!(q('#docsPaneFiles #fsDest') || q('#docsPaneFiles button[onclick="fsPickFiles()"]') || q('#docsPaneFiles button[onclick="fsPickFolder()"]')),
         tableFill: lastTh && tbl ? Math.round(tbl.getBoundingClientRect().right - lastTh.getBoundingClientRect().right) : 0,
       };
     }""")
@@ -131,6 +138,28 @@ def dir_metrics(pg) -> dict:
     }""")
 
 
+def upload_metrics(pg) -> dict:
+    return info(pg, """() => {
+      const q = s => document.querySelector(s);
+      const cs = e => e ? getComputedStyle(e) : null;
+      return {
+        docOverflow: document.documentElement.scrollWidth - innerWidth,
+        active: q('.docs-pane.active') ? q('.docs-pane.active').id : '',
+        tabs: [...document.querySelectorAll('.docs-tab b')].map(x => x.innerText.trim()),
+        activeTab: q('.docs-tab.active') ? q('.docs-tab.active').dataset.docsTab : '',
+        target: q('#upTargetPath') ? q('#upTargetPath').innerText.trim() : '',
+        targetTag: q('#upTargetTag') ? cs(q('#upTargetTag')).display !== 'none' : false,
+        actions: [...document.querySelectorAll('#docsPaneUpload .up-actions .btn')]
+          .filter(x => x.getClientRects().length).map(x => x.innerText.trim()),
+        hero: q('#docsPaneUpload .up-hero h3') ? q('#docsPaneUpload .up-hero h3').innerText.trim() : '',
+        tabTarget: q('#docsTabUploadN') ? q('#docsTabUploadN').innerText.trim() : '',
+        hasDrop: !!q('#docsPaneUpload #fsDrop'),
+        filesHidden: q('#docsPaneFiles') ? q('#docsPaneFiles').hidden : null,
+        dirsHidden: q('#docsPaneDirs') ? q('#docsPaneDirs').hidden : null,
+      };
+    }""")
+
+
 def chooser_id(pg, selector: str) -> str:
     try:
         with pg.expect_file_chooser(timeout=3000) as fc:
@@ -157,39 +186,46 @@ def main() -> int:
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=_chromium(), args=['--no-sandbox', '--disable-dev-shm-usage'])
 
-        # ---------- 1440 桌面：两个分区清楚，文章表格与目录表格都不横滚 ----------
+        # ---------- 1440 桌面：三个入口清楚，文章/目录表格都不横滚 ----------
         ctx = browser.new_context(viewport={'width': 1440, 'height': 900})
         pg = new_page(ctx)
         open_docs(pg)
         m = article_metrics(pg)
-        check('1440 文章管理为默认分区', m['active'] == 'docsPaneFiles' and m['tabs'] == ['文章管理', '目录管理'], str(m['tabs']))
+        check('1440 文章管理为默认分区', m['active'] == 'docsPaneFiles' and m['tabs'] == ['文章管理', '目录管理', '上传文章'], str(m['tabs']))
         check('1440 文章表格不横向滚动', m['scSW'] <= m['scW'] + 1 and m['docOverflow'] <= 0, f"{m['scSW']}>{m['scW']} doc={m['docOverflow']}")
         check('1440 文章表占满列宽', abs(m['tableFill']) <= 2, str(m['tableFill']))
         check('1440 文章行内操作可见', {'改名', '删除'}.issubset(set(m['ops'])), str(m['ops']))
-        check('1440 文章主操作可见', all(any(v.startswith(x) for v in m['actions']) for x in ['添加文章', '上传', '查重', '更新知识库', '已下架']), str(m['actions']))
-        check('1440 上传目标与更改入口可见', bool(m['target']) and m['target'] != '—' and not m['targetTag'], f"{m['target']} tag={m['targetTag']}")
-        if m['rows']:
-            pg.locator('#fsDest button', has_text='更改上传文件夹').click()
-            pg.wait_for_timeout(450)
-            check('1440 上传目标弹窗可打开', pg.locator('#modalTitle').inner_text() == '选择上传目标文件夹', pg.locator('#modalTitle').inner_text())
-            pickers = pg.locator('.fs-pick-row:not(.up)')
-            if pickers.count():
-                picked = pickers.first.locator('.nm').inner_text().strip()
-                pickers.first.click()
-                pg.wait_for_timeout(350)
-                shown = pg.inner_text('.fs-pick-now .p').strip()
-                check('1440 上传目标中文名不变成编码', shown == picked, shown)
-                pg.locator('#modalFt button.primary').click()
-                pg.wait_for_timeout(400)
-                check('1440 上传目标切换成功', pg.inner_text('#upTargetPath') == picked and pg.inner_text('#upTargetTag') == '已指定', pg.inner_text('#upTargetPath'))
-                pg.locator('#upTargetReset').click()
-                pg.wait_for_timeout(350)
-                check('1440 可回到文档库目标', pg.inner_text('#upTargetPath') == '文档库' and not pg.locator('#upTargetTag').is_visible(), pg.inner_text('#upTargetPath'))
-            else:
-                pg.keyboard.press('Escape')
-                pg.wait_for_timeout(250)
+        check('1440 文章管理页只做文章操作', all(any(v.startswith(x) for v in m['actions']) for x in ['查重', '更新知识库', '已下架']) and not m['hasUpload'], str(m['actions']))
         check('1440 文章区无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
         check_console(pg, '1440 文章')
+
+        open_upload(pg)
+        u = upload_metrics(pg)
+        check('1440 上传文章为独立分区', u['active'] == 'docsPaneUpload' and u['activeTab'] == 'upload' and u['filesHidden'] and u['dirsHidden'], f"{u['active']} {u['activeTab']} filesHidden={u['filesHidden']} dirsHidden={u['dirsHidden']}")
+        check('1440 上传页目标入口可见', bool(u['target']) and u['target'] != '—' and not u['targetTag'], f"{u['target']} tag={u['targetTag']}")
+        check('1440 上传页提供选文件与上传文件夹', all(any(x in v for v in u['actions']) for x in ['选择文件', '上传整个文件夹']), str(u['actions']))
+        check('1440 上传页有拖拽区', u['hasDrop'], str(u['hasDrop']))
+        pg.locator('#fsDest button', has_text='更改上传文件夹').click()
+        pg.wait_for_timeout(450)
+        check('1440 上传目标弹窗可打开', pg.locator('#modalTitle').inner_text() == '选择上传目标文件夹', pg.locator('#modalTitle').inner_text())
+        pickers = pg.locator('.fs-pick-row:not(.up)')
+        if pickers.count():
+            picked = pickers.first.locator('.nm').inner_text().strip()
+            pickers.first.click()
+            pg.wait_for_timeout(350)
+            shown = pg.inner_text('.fs-pick-now .p').strip()
+            check('1440 上传目标中文名不变成编码', shown == picked, shown)
+            pg.locator('#modalFt button.primary').click()
+            pg.wait_for_timeout(400)
+            check('1440 上传目标切换成功', pg.inner_text('#upTargetPath') == picked and pg.inner_text('#upTargetTag') == '已指定' and pg.inner_text('#docsTabUploadN') == picked, f"{pg.inner_text('#upTargetPath')} / {pg.inner_text('#docsTabUploadN')}")
+            pg.locator('#upTargetReset').click()
+            pg.wait_for_timeout(350)
+            check('1440 可回到文档库目标', pg.inner_text('#upTargetPath') == '文档库' and not pg.locator('#upTargetTag').is_visible(), pg.inner_text('#upTargetPath'))
+        else:
+            pg.keyboard.press('Escape')
+            pg.wait_for_timeout(250)
+        check('1440 上传页无横向溢出', u['docOverflow'] <= 0, str(u['docOverflow']))
+        check_console(pg, '1440 上传')
 
         # 来源面板的添加按钮也必须可用（这几个函数在旧页没有挂到 window 上）
         pg.locator('#dsPanel button', has_text='添加 NAS 目录').click()
@@ -210,6 +246,7 @@ def main() -> int:
         check('1440 目录表不横向滚动', m['scSW'] <= m['scW'] + 1 and m['docOverflow'] <= 0, f"{m['scSW']}>{m['scW']}")
         check('1440 目录操作可见', all(x in m['ops'] for x in ['进入', '文章', '改名', '移动', '删除']), str(m['ops']))
         check('1440 目录表头正确', m['headings'] == ['目录', '文章数', '子目录', '操作'], str(m['headings']))
+        check('1440 目录管理不混入上传按钮', pg.locator('#docsPaneDirs button', has_text='上传').count() == 0)
         check_console(pg, '1440 目录')
 
         # 从目录行“文章”跳到文章管理：只显示该目录范围，再清回全部文章
@@ -217,20 +254,35 @@ def main() -> int:
         if row_btn.count():
             dir_path = row_btn.get_attribute('data-p') or ''
             row_btn.click()
-            pg.wait_for_timeout(900)
+            try:
+                pg.wait_for_function(
+                    "() => document.querySelectorAll('#fsBody tr').length > 3"
+                    " && !document.querySelector('#fsBody .loading')",
+                    timeout=20000,
+                )
+            except Exception:
+                pass
+            pg.wait_for_timeout(400)
             m2 = article_metrics(pg)
             check('1440 目录可跳到文章筛选', m2['active'] == 'docsPaneFiles' and dir_path in m2['scope'], f"{m2['active']} / {m2['scope']} / {dir_path}")
             pg.locator('#fileScopeClear').click()
-            pg.wait_for_timeout(700)
+            try:
+                pg.wait_for_function("() => document.querySelector('#fileScopeLabel')?.innerText.trim() === '全部文章'", timeout=15000)
+            except Exception:
+                pass
+            pg.wait_for_timeout(300)
             check('1440 看全部可清除目录范围', pg.inner_text('#fileScopeLabel') == '全部文章', pg.inner_text('#fileScopeLabel'))
         ctx.close()
 
-        # ---------- 1024 平板：两种分区都不横滚，目录树进抽屉仍可打开和收起 ----------
+        # ---------- 1024 平板：三个入口都不横滚，目录树进抽屉仍可打开和收起 ----------
         ctx = browser.new_context(viewport={'width': 1024, 'height': 768})
         pg = new_page(ctx)
         open_docs(pg)
         check('1024 文章区无横向溢出', article_metrics(pg)['docOverflow'] <= 0, str(article_metrics(pg)['docOverflow']))
         check('1024 文章表占满列宽', abs(article_metrics(pg)['tableFill']) <= 2, str(article_metrics(pg)['tableFill']))
+        open_upload(pg)
+        u = upload_metrics(pg)
+        check('1024 上传文章可切换且无横向溢出', u['active'] == 'docsPaneUpload' and u['docOverflow'] <= 0, f"{u['active']} {u['docOverflow']}")
         open_dirs(pg)
         m = dir_metrics(pg)
         check('1024 目录树默认收起', m['treeVis'] == 'hidden' and m['treeExpanded'] == 'false', f"{m['treeVis']} {m['treeExpanded']}")
@@ -257,11 +309,16 @@ def main() -> int:
         check('390 文章表格改成卡片', m['tableDisp'] == 'block' and m['theadDisp'] == 'none', f"{m['tableDisp']} {m['theadDisp']}")
         check('390 文章卡片显示元信息', m['metaDisp'] == 'block', m['metaDisp'])
         check('390 文章行内操作可见', '改名' in m['ops'] and '删除' in m['ops'], str(m['ops']))
-        check('390 文章主操作可见', all(any(v.startswith(x) for v in m['actions']) for x in ['添加文章', '上传', '查重', '更新知识库', '已下架']), str(m['actions']))
-        check('390 文章能唤起文件选择', chooser_id(pg, '#docsPaneFiles button[onclick="fsPickFiles()"]') == 'fsFileInput')
-        check('390 文章能唤起目录选择', chooser_id(pg, '#docsPaneFiles button[onclick="fsPickFolder()"]') == 'fsDirInput')
+        check('390 文章主操作只做文章管理', all(any(v.startswith(x) for v in m['actions']) for x in ['查重', '更新知识库', '已下架']) and not m['hasUpload'], str(m['actions']))
         check('390 文章区无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
         check('390 搜索入口可见', m['search'])
+        open_upload(pg)
+        u = upload_metrics(pg)
+        check('390 上传文章为独立分区', u['active'] == 'docsPaneUpload' and u['filesHidden'] and u['dirsHidden'], f"{u['active']}")
+        check('390 上传页目标与按钮可见', bool(u['target']) and all(any(x in v for v in u['actions']) for x in ['选择文件', '上传整个文件夹']), f"{u['target']} {u['actions']}")
+        check('390 上传能唤起文件选择', chooser_id(pg, '#docsPaneUpload button[onclick="fsPickFiles()"]') == 'fsFileInput')
+        check('390 上传能唤起目录选择', chooser_id(pg, '#docsPaneUpload button[onclick="fsPickFolder()"]') == 'fsDirInput')
+        check('390 上传区无横向溢出', u['docOverflow'] <= 0 and u['hasDrop'], f"{u['docOverflow']} drop={u['hasDrop']}")
         open_dirs(pg)
         m = dir_metrics(pg)
         check('390 目录表改成卡片', m['tableDisp'] == 'block', m['tableDisp'])
@@ -270,12 +327,15 @@ def main() -> int:
         check_console(pg, '390')
         ctx.close()
 
-        # ---------- 320 极限宽度：两分区都不横滚，目录按钮仍可见 ----------
+        # ---------- 320 极限宽度：三个入口都不横滚，目录按钮仍可见 ----------
         ctx = browser.new_context(viewport={'width': 320, 'height': 568})
         pg = new_page(ctx)
         open_docs(pg)
         m = article_metrics(pg)
         check('320 文章区无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
+        open_upload(pg)
+        u = upload_metrics(pg)
+        check('320 上传区无横向溢出', u['docOverflow'] <= 0, str(u['docOverflow']))
         open_dirs(pg)
         m = dir_metrics(pg)
         check('320 目录区无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
