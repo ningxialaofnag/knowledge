@@ -24,7 +24,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(BASE, 'docs/shots/ui-audit')
-URL = 'http://127.0.0.1:8765/'
+URL = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765/').rstrip('/') + '/'
 
 # 菜单口径（2026-12-21 合并后）：工作台/知识/管理共八项；旧 extlib/conv/graph/nexus
 # 已不在菜单中（/nebula 已统一为知识星图 iframe）。
