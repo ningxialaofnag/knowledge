@@ -27,6 +27,9 @@ def test_gateway_routes_skill_catalog_to_product() -> None:
     assert module.is_agent_path(b'/api/skills/get')
     assert not module.is_agent_path(b'/api/skills-export')
     assert not module.is_agent_path(b'/api/conversations')
+    # 22D/22F 写作页新增的第二轮样式只存在于 kb-next；
+    # 漏掉这条会被旧站以 HTML 404 应答，页面触发严格 MIME 报错并退回旧样式。
+    assert module.is_agent_path(b'/static/ui-v2/agent-round2.css')
 
 
 def _free_port() -> int:
@@ -155,12 +158,12 @@ async def test_gateway_forwards_prefix_to_dev_core(tmp_path: Path) -> None:
 
         status, body = await _unix_get(socket_path, "/app/trim.knowledgehub/api/version")
         assert status == 200
-        assert b"1.0.0" in body
+        assert b"1.0.1" in body
 
         for _ in range(80):
             try:
                 status, body = await _http_get(tcp_port, "/api/version")
-                if status == 200 and b"1.0.0" in body:
+                if status == 200 and b"1.0.1" in body:
                     break
             except (ConnectionError, OSError):
                 pass
