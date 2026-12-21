@@ -65,7 +65,84 @@ class _MutableBotService(_BotService):
         raise AssertionError(f'unknown bot {bot_uuid}')
 
 
-def _app(values: dict, bots: list[dict] | None = None) -> SimpleNamespace:
+class _CreateBotService(_MutableBotService):
+    def __init__(self, bots: list[dict], *, fail_enable: bool = False):
+        super().__init__(bots)
+        self.created: list[dict] = []
+        self.fail_enable = fail_enable
+
+    async def create_bot(self, context, data: dict):
+        bot = {'uuid': f'bot-{len(self._bots) + 1}', **dict(data)}
+        self._bots.append(bot)
+        self.created.append(dict(data))
+        return bot['uuid']
+
+    async def update_bot(self, context, bot_uuid: str, data: dict):
+        if self.fail_enable and data.get('enable') is True:
+            self.updates.append((bot_uuid, dict(data)))
+            raise RuntimeError('adapter import failed')
+        await super().update_bot(context, bot_uuid, data)
+
+
+class _InfoPlatformMgr:
+    def __init__(self, infos: dict[str, dict]):
+        self.infos = infos
+
+    def get_available_adapters_info(self):
+        return list(self.infos.values())
+
+    def _get_adapter_class(self, name: str):
+        if name not in self.infos:
+            raise KeyError(name)
+        return object
+
+
+_QQ_INFO = {
+    'name': 'qqofficial-omni',
+    'spec': {
+        'config': [
+            {'name': '__system.outbound_ips', 'type': 'array[string]', 'required': False},
+            {'name': 'one-click-bind', 'type': 'qr-code-login', 'required': False},
+            {
+                'name': 'enable-markdown-rendering',
+                'label': {'zh_Hans': '启用 Markdown 渲染'},
+                'type': 'boolean',
+                'required': True,
+                'default': False,
+            },
+            {'name': 'appid', 'label': {'zh_Hans': '应用 ID'}, 'type': 'string', 'required': True, 'default': ''},
+            {'name': 'secret', 'label': {'zh_Hans': '密钥'}, 'type': 'string', 'required': True, 'default': ''},
+            {'name': 'enable-webhook', 'type': 'boolean', 'required': True, 'default': False},
+            {
+                'name': 'webhook_url',
+                'type': 'webhook-url',
+                'required': False,
+                'show_if': {'field': 'enable-webhook', 'operator': 'eq', 'value': True},
+            },
+        ]
+    },
+}
+
+_DINGTALK_INFO = {
+    'name': 'dingtalk-omni',
+    'spec': {
+        'config': [
+            {'name': 'one-click-create', 'type': 'qr-code-login', 'required': False},
+            {'name': 'client_id', 'label': {'zh_Hans': '客户端ID'}, 'type': 'string', 'required': True, 'default': ''},
+            {
+                'name': 'client_secret',
+                'label': {'zh_Hans': '客户端密钥'},
+                'type': 'string',
+                'required': True,
+                'default': '',
+            },
+            {'name': 'markdown_card', 'type': 'boolean', 'required': False, 'default': True},
+        ]
+    },
+}
+
+
+def _app(values: dict, bots: list[dict] | None = None, platform_mgr=None) -> SimpleNamespace:
     app = SimpleNamespace(
         product_settings=_Settings(values),
         product_web_chat=_WebChat(),
@@ -73,6 +150,8 @@ def _app(values: dict, bots: list[dict] | None = None) -> SimpleNamespace:
     )
     if bots is not None:
         app.bot_service = _BotService(bots)
+    if platform_mgr is not None:
+        app.platform_mgr = platform_mgr
     return app
 
 
@@ -512,3 +591,124 @@ async def test_qr_rescan_of_enabled_bot_ignores_its_own_poller_lock(tmp_path):
     assert result['enabled'] is True
     assert bots[0]['enable'] is True
     assert bots[0]['adapter_config']['token'] == 'new-token'
+
+
+def _native_qq_bot(*, enabled: bool = False) -> dict:
+    return {
+        'uuid': 'bot-qq',
+        'name': 'QQ 渠道',
+        'adapter': 'qqofficial-omni',
+        'enable': enabled,
+        'adapter_config': {
+            'appid': 'app-1',
+            'secret': 'top-secret',
+            'enable-markdown-rendering': False,
+            'enable-webhook': False,
+            'enable-stream-reply': False,
+        },
+        'event_bindings': [
+            {
+                'id': 'binding-1',
+                'event_pattern': 'message.received',
+                'target_type': 'workflow',
+                'target_uuid': 'route-1',
+                'filters': [],
+                'priority': 10,
+                'enabled': True,
+                'description': 'route',
+            }
+        ],
+    }
+
+
+async def test_native_channel_catalog_exposes_schema_and_masks_secrets(tmp_path):
+    infos = _InfoPlatformMgr({'qqofficial-omni': _QQ_INFO, 'dingtalk-omni': _DINGTALK_INFO})
+    app = _app(
+        {'inbound_allowlist_json': {}, 'feature_flags_json': {}},
+        bots=[_native_qq_bot()],
+        platform_mgr=infos,
+    )
+    service = ProductChannelService(app, data_root=tmp_path, legacy_health_url='')
+
+    data = await service.list_channels()
+    qq = next(item for item in data['platforms'] if item['id'] == 'qq')
+    assert qq['adapter'] == 'qqofficial-omni'
+    assert qq['available'] is True
+    assert qq['configured'] is True
+    names = [field['name'] for field in qq['schema']]
+    assert 'webhook_url' not in names
+    assert '__system.outbound_ips' not in names
+    secret = next(field for field in qq['schema'] if field['name'] == 'secret')
+    assert secret['secret'] is True
+    assert secret['label'] == '密钥'
+    payload = json.dumps(data, ensure_ascii=False)
+    assert 'top-secret' not in payload
+    channel = next(item for item in data['channels'] if item['uuid'] == 'bot-qq')
+    assert channel['config_public']['appid'] == 'app-1'
+    assert channel['config_secrets_set']['secret'] is True
+    assert channel['transport_label'] == '长连接'
+    wecom = next(item for item in data['platforms'] if item['id'] == 'wecom')
+    wecombot = next(item for item in data['platforms'] if item['id'] == 'wecombot')
+    assert wecom['adapter'] == 'wecom-omni'
+    assert wecom['public_callback'] is True
+    assert wecombot['adapter'] == 'wecombot-omni'
+    assert wecombot['public_callback'] is False
+    assert wecombot['platform_key'] == 'wecom'
+
+
+async def test_create_native_channel_uses_bot_table_and_route_binding(tmp_path):
+    infos = _InfoPlatformMgr({'dingtalk-omni': _DINGTALK_INFO})
+    app = _app({'inbound_allowlist_json': {}, 'feature_flags_json': {}}, platform_mgr=infos)
+    bots: list[dict] = []
+    app.bot_service = _CreateBotService(bots)
+    service = ProductChannelService(app, data_root=tmp_path, legacy_health_url='')
+
+    result = await service.create_or_update_channel(
+        platform='dingtalk',
+        adapter_config={'client_id': 'cid', 'client_secret': 'csecret'},
+        enable=False,
+    )
+    assert result['created'] is True
+    assert len(bots) == 1
+    bot = bots[0]
+    assert bot['adapter'] == 'dingtalk-omni'
+    assert bot['adapter_config']['client_id'] == 'cid'
+    assert bot['adapter_config']['markdown_card'] is True
+    assert bot['enable'] is False
+    assert bot['event_bindings'][0]['target_uuid'] == 'route-1'
+    assert 'csecret' not in json.dumps(result, ensure_ascii=False)
+
+
+async def test_update_native_channel_keeps_secret_and_validates_required(tmp_path):
+    infos = _InfoPlatformMgr({'qqofficial-omni': _QQ_INFO, 'dingtalk-omni': _DINGTALK_INFO})
+    bot = _native_qq_bot()
+    app = _app({'inbound_allowlist_json': {}, 'feature_flags_json': {}}, platform_mgr=infos)
+    app.bot_service = _CreateBotService([bot])
+    service = ProductChannelService(app, data_root=tmp_path, legacy_health_url='')
+
+    channel = await service.update_channel('bot-qq', adapter_config={'appid': 'new-app'})
+    assert bot['adapter_config']['appid'] == 'new-app'
+    assert bot['adapter_config']['secret'] == 'top-secret'
+    assert 'top-secret' not in json.dumps(channel, ensure_ascii=False)
+
+    with pytest.raises(ChannelInvalid):
+        await service.create_or_update_channel(
+            platform='dingtalk', adapter_config={'client_id': 'only-id'}
+        )
+    assert len(app.bot_service.created) == 0
+
+
+async def test_enable_failure_rolls_back_to_disabled(tmp_path):
+    infos = _InfoPlatformMgr({'qqofficial-omni': _QQ_INFO})
+    bot = _native_qq_bot()
+    app = _app({'inbound_allowlist_json': {}, 'feature_flags_json': {}}, platform_mgr=infos)
+    app.bot_service = _CreateBotService([bot], fail_enable=True)
+    service = ProductChannelService(app, data_root=tmp_path, legacy_health_url='')
+
+    with pytest.raises(ChannelInvalid):
+        await service.enable_bot('bot-qq', True)
+    assert bot['enable'] is False
+    assert [data for _uuid, data in app.bot_service.updates] == [
+        {'enable': True},
+        {'enable': False},
+    ]

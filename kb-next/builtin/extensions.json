@@ -5,7 +5,7 @@
   "extensions": [
     {
       "id": "builtin-native-agent",
-      "name": "原生 Agent Runner",
+      "name": "原生智能体运行器",
       "kind": "builtin",
       "source": "builtin",
       "url": "builtin://native-agent",
@@ -14,7 +14,7 @@
       "core": {"min": "4.12.0", "max": "4.12.x"},
       "permissions": [],
       "components": [],
-      "description": "同进程原生 Runner 与隐藏本地主体；不经 Plugin Runtime RPC、MCP 或 8765/8766 自调用。"
+      "description": "同进程原生运行器与隐藏本地主体；不经插件运行时 RPC、MCP 或 8765/8766 自调用。"
     },
     {
       "id": "builtin-knowledge-tools",
@@ -57,7 +57,7 @@
     },
     {
       "id": "builtin-skills",
-      "name": "内置 Skill 集（11+1）",
+      "name": "内置技能集（11+1）",
       "kind": "builtin",
       "source": "builtin",
       "url": "builtin://skills",
@@ -66,11 +66,11 @@
       "core": {"min": "4.12.0", "max": "4.12.x"},
       "permissions": [],
       "components": [],
-      "description": "11 个内置写作/办公 Skill 与 1 个迁入用户 Skill；正文在 Skill 仓库中，可在下方按需查看与卸载用户 Skill。"
+      "description": "11 个内置写作/办公技能与 1 个迁入的用户技能；正文在技能仓库中，可在下方按需查看与卸载用户技能。"
     },
     {
       "id": "google-search",
-      "name": "GoogleSearch 搜索工具",
+      "name": "谷歌搜索工具",
       "kind": "plugin",
       "source": "release",
       "provider": "github",
@@ -84,11 +84,11 @@
       "author": "langbot-team",
       "plugin_name": "GoogleSearch",
       "icon": "search",
-      "description": "开源示例插件：把 Google SERP 搜索做成 Tool（需要自己的 SERP API Key）。来源为 langbot-app/langbot-plugins 的 GitHub Release，许可证 Apache-2.0。"
+      "description": "开源示例插件：把 Google SERP 搜索做成工具（需要自己的 SERP API Key）。来源为 langbot-app/langbot-plugins 的 GitHub 发布包，许可证 Apache-2.0。"
     },
     {
       "id": "hello-plugin",
-      "name": "HelloPlugin 示例插件",
+      "name": "示例插件",
       "kind": "plugin",
       "source": "repo",
       "provider": "github",
@@ -104,7 +104,7 @@
       "author": "RockChinQ",
       "plugin_name": "HelloPlugin",
       "icon": "plugin",
-      "description": "开源示例插件：演示 EventListener、Tool 与 Command 组件。来源为 langbot-app/langbot-plugins 仓库（固定 commit 97678d9），许可证 Apache-2.0；sha256 为按固定 ref 重建后的 .lbpkg 摘要。"
+      "description": "开源示例插件：演示事件监听、工具与指令组件。来源为 langbot-app/langbot-plugins 仓库（固定 commit 97678d9），许可证 Apache-2.0；sha256 为按固定 ref 重建后的 .lbpkg 摘要。"
     }
   ]
 }

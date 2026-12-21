@@ -1149,6 +1149,10 @@ const OUT_KIND_LABELS = {
   docx:'定稿（Word）', xlsx:'核查表（Excel）', pptx:'演示文稿（PowerPoint）',
   pdf:'PDF', md:'文档（Markdown）', txt:'文本', csv:'表格（CSV）'
 };
+const ROLE_LABELS = {
+  draft:'起草', initial:'结构审', detailed:'事实审', revise:'修订润色', final:'终审',
+  interview:'需求访谈官', plan:'方案架构师', evidence:'证据资料官'
+};
 
 function syncFlowDock(){
   const dock = $('#flowDock');
@@ -1196,13 +1200,13 @@ function renderPipeline(){
     li.className = 'pf-step';
     li.dataset.role = String(r.role || '');
     li.dataset.state = state;
-    li.title = `${r.id || ''} · ${r.label || r.role || ''}`;
+    li.title = `${r.id || ''} · ${r.label || ROLE_LABELS[r.role] || r.role || ''}`;
     if (r === current) li.setAttribute('aria-current', 'step');
     const dot = document.createElement('span'); dot.className = 'pf-dot';
     const idEl = document.createElement('span'); idEl.className = 'pf-id';
     idEl.textContent = String(r.id || '');
     const nameEl = document.createElement('span'); nameEl.className = 'pf-name';
-    nameEl.textContent = String(r.short || r.label || r.role || '');
+    nameEl.textContent = String(r.short || r.label || ROLE_LABELS[r.role] || '');
     li.appendChild(dot); li.appendChild(idEl); li.appendChild(nameEl);
     rolesEl.appendChild(li);
   });
@@ -1227,7 +1231,7 @@ function renderPipeline(){
 function outputKindLabel(item){
   if (item && item.label) return String(item.label);
   const kind = String((item && item.kind) || '').toLowerCase();
-  return OUT_KIND_LABELS[kind] || (kind ? kind.toUpperCase() : '文件');
+  return OUT_KIND_LABELS[kind] || '文件';
 }
 
 function renderOutputs(rows){
@@ -1322,7 +1326,7 @@ function roleProgress(ev){
     row.dataset.role = key;
     window._roles.appendChild(row);
   }
-  const who = ev.label || ev.role || ev.node_id || '步骤';
+  const who = ROLE_LABELS[ev.role] || ev.label || ev.role || ev.node_id || '步骤';
   const round = ev.round == null ? '' : ` · 第${ev.round}轮`;
   row.classList.remove('run', 'ok', 'err');
   if (ev.state === 'failed'){
@@ -1380,7 +1384,7 @@ function handleEvent(ev){
     case 'tool_call':
       if (!window._tools) window._tools = addToolsBlock();
       window._tools.querySelector('.body').insertAdjacentHTML('beforeend',
-        `<div class="tool-row run">→ ${esc(ev.name)}(${esc(JSON.stringify(ev.args)).slice(0,180)})</div>`);
+        `<div class="tool-row run">→ ${esc(ev.name_label || ev.name)}(${esc(JSON.stringify(ev.args)).slice(0,180)})</div>`);
       break;
     case 'skill': {
       if (!curBubble) curBubble = addMsg('ai', '');
@@ -1388,7 +1392,7 @@ function handleEvent(ev){
       if (wrap) {
         const role = wrap.querySelector('.role');
         if (role) role.insertAdjacentHTML('beforeend',
-          `<span class="sk-loaded" title="${ev.reason === 'explicit' ? '你指定的' : '按这句话自动匹配'}">技能：${esc(ev.name || ev.id)}</span>`);
+          `<span class="sk-loaded" title="${ev.reason === 'explicit' ? '你指定的' : '按这句话自动匹配'}">技能：${esc((SKILLS.find(x => x.id === ev.id) || {}).name || ev.name || ev.id)}</span>`);
       }
       break;
     }
@@ -1427,7 +1431,7 @@ function handleEvent(ev){
       const body = window._tools ? window._tools.querySelector('.body') : null;
       if (body) {
         body.insertAdjacentHTML('beforeend',
-          `<div class="tool-row ${ev.status === 'ok' ? 'ok' : 'err'}">← ${esc(ev.status)} · ${esc((ev.preview||'').slice(0,200))}</div>`);
+          `<div class="tool-row ${ev.status === 'ok' ? 'ok' : 'err'}">← ${esc(ev.name_label || ev.name || '工具')} · ${ev.status === 'ok' ? '成功' : '失败'} · ${esc((ev.preview||'').slice(0,200))}</div>`);
         const n = body.querySelectorAll('.tool-row').length;
         window._tools.querySelector('summary').textContent = `工具调用（${Math.ceil(n/2)}）`;
       }
@@ -1535,7 +1539,7 @@ function renderSkillList(){
   if (!SKILLS.length){
     rows.push(`<div class="sk-row" style="cursor:default">
       <span class="ico">!</span>
-      <span class="sk-txt"><b>技能库是空的</b><em>可在系统设置 → 智能写作 → 插件与 Skill 中安装或启用</em></span>
+      <span class="sk-txt"><b>技能库是空的</b><em>可在系统设置 → 智能写作 → 插件与技能中安装或启用</em></span>
     </div>`);
   }
   list.innerHTML = rows.join('');
