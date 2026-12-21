@@ -50,9 +50,9 @@ html.embed .stage {
   html.embed .doc-field-frame { z-index: 31; }
   html.embed .cluster-frame .cluster-tags,
   html.embed .doc-field-frame .doc-field { z-index: auto; }
-  html.embed .view-overview::before,
-  html.embed .view-focus::before,
-  html.embed .view-library::before {
+  html.embed .view-pane[data-pane="overview"]::before,
+  html.embed .view-pane[data-pane="focus"]::before,
+  html.embed .view-pane[data-pane="library"]::before {
     content: "";
     position: absolute; left: 18px; top: 344px; height: 494px;
     z-index: 4; pointer-events: none; border-radius: 18px;
@@ -62,9 +62,9 @@ html.embed .stage {
       0 0 0 1px rgba(31, 37, 45, .08),
       inset 0 0 0 1px rgba(255, 255, 255, .04);
   }
-  html.embed .view-focus::before { width: 1030px; }
-  html.embed .view-overview::before,
-  html.embed .view-library::before { width: 1400px; }
+  html.embed .view-pane[data-pane="focus"]::before { width: 1030px; }
+  html.embed .view-pane[data-pane="overview"]::before,
+  html.embed .view-pane[data-pane="library"]::before { width: 1400px; }
 }
 
 /* ── 顶栏、内部导航与场景控制 ───────────────────────────────────── */
@@ -162,6 +162,7 @@ html.embed .rel-tools {
   pointer-events: auto;
 }
 html.embed .star-tools { right: 38px; }
+html.embed body.is-panel-open .star-tools { right: 414px; }
 html.embed .rel-tools button,
 html.embed .m-graph-tools button {
   display: inline-grid; place-items: center; cursor: pointer;
@@ -190,6 +191,7 @@ html.embed .m-graph-tools button.is-on {
 html:not(.embed) .rel-tools,
 html:not(.embed) .m-graph-tools { display: none !important; }
 html:not(.embed) .star-foot { display: none !important; }
+html:not(.embed) [data-rel-cruise] { display: none !important; }
 
 html.embed .rel-toast {
   position: fixed; left: 50%; bottom: 28px; z-index: 120;
