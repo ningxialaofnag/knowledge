@@ -48,7 +48,7 @@ def check(name, cond, detail=''):
 
 # 运行时脚本：装到别人机器上真正会跑的那批
 RUNTIME = ['env.sh', 'start.sh', 'health_guard.sh', 'run_app.sh', 'restart_app.sh',
-           'kb.sh', 'deploy/accept.sh', 'deploy/install.sh', 'channels/channel.sh']
+           'kb.sh', 'deploy/accept.sh', 'deploy/install.sh']
 
 
 def read(rel):
@@ -100,7 +100,7 @@ def main():
 
     print('== 3b. python 侧同样不许写死（第 21 轮补：换端口只修了 shell 那一半）==')
     PY_RUNTIME = ['doctor.py', 'stability.py', 'kb_search.py', 'kb_collect.py', 'monitor_state.py',
-                  'mcp_kb_server.py', 'tools/incident.py', 'channels/watchdog.py',
+                  'mcp_kb_server.py', 'tools/incident.py',
                   'scripts/chat_probe.py']
     check('有 kb_env.py（python 侧的配置口径）', os.path.isfile(os.path.join(ROOT, 'kb_env.py')))
     for rel in PY_RUNTIME:

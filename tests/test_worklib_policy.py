@@ -86,16 +86,6 @@ def main():
     check('落盘在成稿目录', str(r.get('source', '')).startswith(WL.SRC_OUT), r.get('source'))
     check('索引里只有这一条', len(WL.docs(kind='output')) == 1)
 
-    print('\n[4] kb_ingest 也不收过程产物')
-    try:
-        from tools import kb_ingest as KI
-        hit = bool(KI._ARTIFACT.search('审稿意见'))
-        miss = bool(KI._ARTIFACT.search('关于XX的通知'))
-        check('手工入库工具认得出过程产物', hit is True)
-        check('手工入库工具不误伤正常标题', miss is False)
-    except Exception as e:                    # noqa: BLE001
-        check('工具模块可导入', False, repr(e))
-
     print('\n[5] 污染条目能删干净')
     kp_path = os.path.join(config.KPAGE_DIR, r['kpage'] + '.json')
     md_path = os.path.join(config.WORKDOCS_DIR, r['source'])

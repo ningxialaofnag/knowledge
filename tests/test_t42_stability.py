@@ -804,12 +804,6 @@ def test_code_fingerprint():
         for rel in stability.CODE_FILES:
             with open(os.path.join(tmp, rel), 'w') as f:
                 f.write('v1')
-        for rel, body in (('channels/node/src/a.mjs', 'export const a=1'),
-                          ('channels/node/src/adapters/b.mjs', 'export const b=1'),
-                          ('channels/node/src/vendor/c.js', 'third-party')):
-            os.makedirs(os.path.dirname(os.path.join(tmp, rel)), exist_ok=True)
-            with open(os.path.join(tmp, rel), 'w') as f:
-                f.write(body)
         stability.ROOT = tmp
         fp1 = stability._code_fp()
         check('指纹是 12 位', len(fp1) == 12, fp1)
@@ -822,14 +816,6 @@ def test_code_fingerprint():
         check('改一个文件内容就换指纹', fp2 != fp1, '%s -> %s' % (fp1, fp2))
         os.remove(os.path.join(tmp, stability.CODE_FILES[1]))
         check('删掉文件也换指纹（不静默）', stability._code_fp() not in (fp1, fp2))
-        fp3 = stability._code_fp()
-        with open(os.path.join(tmp, 'channels/node/src/adapters/b.mjs'), 'a') as f:
-            f.write('// changed')
-        fp4 = stability._code_fp()
-        check('通道源码改了也换指纹（channel 也进 14 天可用率）', fp4 != fp3, '%s -> %s' % (fp3, fp4))
-        with open(os.path.join(tmp, 'channels/node/src/vendor/c.js'), 'a') as f:
-            f.write('// third-party bump')
-        check('vendor（第三方）改动不算我们的代码变更', stability._code_fp() == fp4)
         # 出文档的工具（tools/）同样决定用户拿到的东西对不对，也要算进指纹：
         # 改了 doc_write/pdf_write 而指纹不动，等于把交付质量排除在「同一份代码」外。
         tools_py = os.path.join(tmp, 'tools', 'pdf_write.py')

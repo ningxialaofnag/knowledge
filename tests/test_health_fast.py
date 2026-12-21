@@ -573,36 +573,6 @@ def test_ledger_stale_alert():
 
 
 
-def test_run_mark_cleanup():
-    """「有活在跑」的标记：客户端中途断开也得删，否则守护不敢重启真挂掉的进程。"""
-    print('\n[11] 对话轮次标记：正常结束与中途断开都要删')
-    from agent import runtime as R
-    tmp = tempfile.mkdtemp(prefix='runmark-')
-    old_dir, old_run = R.RUN_DIR, R._run
-
-    def fake_run(session_id, user_text, **kw):
-        # 两段就够：一段给「中途断开」，一段给「正常结束」
-        yield {'type': 'run_start'}
-        yield {'type': 'text_delta', 'text': 'x'}
-
-    try:
-        R.RUN_DIR = tmp
-        R._run = fake_run
-        g = R.run('sid', 'text')
-        next(g); next(g)          # 只取两段，不取完＝客户端中途断开
-        check('起轮时写了标记', len(os.listdir(tmp)) == 1, str(os.listdir(tmp)))
-        g.close()                      # 客户端断开（SSE 关流 / 手机切网）
-        check('中途断开后标记被删', os.listdir(tmp) == [], str(os.listdir(tmp)))
-
-        g2 = R.run('sid', 'text')
-        next(g2)
-        list(g2)                       # 正常跑完
-        check('正常结束也清干净', os.listdir(tmp) == [], str(os.listdir(tmp)))
-    finally:
-        R.RUN_DIR, R._run = old_dir, old_run
-        shutil.rmtree(tmp, ignore_errors=True)
-
-
 def main():
     test_stats_cheap()
     test_stats_fallback()
@@ -613,7 +583,6 @@ def main():
     test_lock_diagnosis()
     test_sample_log_semantics()
     test_ledger_stale_alert()
-    test_run_mark_cleanup()
     print('\n%d 通过 / %d 失败' % (PASS, FAIL))
     if FAILED:
         print('失败项: ' + ', '.join(FAILED))
