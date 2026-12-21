@@ -326,45 +326,14 @@
           <div class="page-head">
             <div class="ph-copy">
               <div class="pk"><span class="pk-num">03</span> SOURCE LIBRARY</div>
-              <h1>资料，<em>各就各位</em></h1>
-              <p class="lead">上传、整理、下架原始文件；解析、切块、编译成知识页。这里看的是文件和入库状态，不改正文。</p>
+              <h1>文档，<em>上传与整理</em></h1>
+              <p class="lead">先选好上传到哪个文件夹，再传文件或整个文件夹；在这个页面完成新建、改名、移动、查重、下架和入库状态查看。</p>
               <div class="ph-actions">
                 <button type="button" class="btn" onclick="go('wiki')">看知识页 <span aria-hidden="true">→</span></button>
               </div>
             </div>
           </div>
-          <div class="flow-hint"><span class="fh-step">原始文档 · 原料</span><span class="fh-arrow">添加 / 删除 / 查重 · 解析切块编译 →</span><span class="fh-step dim">知识页 · 成品</span><span>这一层管私有文档库的<b>文件</b>：拖进来、按文件夹传、改名、移动、下架。看的是文件和它的入库状态，不改正文。</span><span class="fh-link" onclick="go('wiki')">看知识页 →</span></div>
           <div class="info-note" style="margin-bottom:12px">上传或从 NAS 目录同步进来的文件写入文档库；解析、向量入库与知识页编译由后台维护任务继续处理，列表状态会随之更新。</div>
-          <div class="card ds-panel" id="dsPanel">
-            <div class="ds-ingest">
-              <div class="ip-row">
-                <span class="ip-label">入库进度</span>
-                <span class="ip-bar"><i id="ipBar"></i></span>
-                <span class="ip-num" id="ipText">—</span>
-              </div>
-              <div class="ip-sub" id="ipSub">正在读取入库进度…</div>
-            </div>
-            <div class="ds-hd">
-              <div class="ds-title"><span class="ds-badge on">NAS</span> 目录来源 <span class="ds-count" id="dsCount">—</span></div>
-              <div class="ds-hd-acts">
-                <span class="ds-state" id="dsState"></span>
-                <button type="button" class="btn sm" onclick="dsLoad()">刷新</button>
-                <button type="button" class="btn sm primary" onclick="dsAdd()">添加 NAS 目录</button>
-              </div>
-            </div>
-            <div class="ds-body" id="dsBody"><div class="ds-empty">读取目录来源…</div></div>
-          </div>
-          <div class="card ds-panel" id="arPanel">
-            <div class="ds-hd">
-              <div class="ds-title"><span class="ds-badge">AI</span> 智能体资料文件夹 <span class="ds-count" id="arCount">—</span></div>
-              <div class="ds-hd-acts">
-                <span class="ds-state" id="arState"></span>
-                <button type="button" class="btn sm" onclick="arLoad()">刷新</button>
-                <button type="button" class="btn sm primary" onclick="arAdd()">添加文件夹</button>
-              </div>
-            </div>
-            <div class="ds-body" id="arBody"><div class="ds-empty">读取智能体资料文件夹…</div></div>
-          </div>
           <div class="fs-wrap">
             <aside class="card fs-tree" id="fsTreePanel" aria-label="目录树">
               <div class="fs-tree-hd"><span>目录</span><span class="fs-tree-hd-acts"><button class="mini" onclick="fsTreeReload()" title="重新读取目录树" aria-label="重新读取目录树"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg></button><button class="mini fs-tree-close" onclick="fsTreeClose()" title="收起目录" aria-label="收起目录"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"></use></svg></button></span></div>
@@ -379,6 +348,17 @@
                   <button class="btn sm fs-tree-toggle" id="fsTreeToggle" onclick="fsTreeToggle()" title="打开目录树" aria-controls="fsTreePanel" aria-expanded="false"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menu"></use></svg>目录</button>
                   <button class="btn sm" onclick="fsUp()" title="回到上一级目录">↑ 上一级</button>
                   <button class="btn sm" onclick="fsLoad(true)" title="重新读取本目录">↻ 刷新</button>
+                </div>
+              </div>
+              <div class="fs-dest" id="fsDest">
+                <div class="fs-dest-l">
+                  <span class="fs-dest-label">上传到</span>
+                  <span class="fs-dest-path" id="upTargetPath">—</span>
+                  <span class="fs-dest-tag" id="upTargetTag">当前目录</span>
+                </div>
+                <div class="fs-dest-acts">
+                  <button class="btn sm" type="button" onclick="upPickTarget()">更改上传文件夹…</button>
+                  <button class="btn sm" type="button" id="upTargetReset" onclick="upTargetReset()" style="display:none">跟随当前目录</button>
                 </div>
               </div>
               <div class="fs-ops">
@@ -432,6 +412,37 @@
           </div>
           <input type="file" id="fsFileInput" multiple hidden onchange="fsUploadFiles(this)">
           <input type="file" id="fsDirInput" webkitdirectory directory multiple hidden onchange="fsUploadFolder(this)">
+          <div class="docs-sect"><b>入库进度与来源</b><span>看后台入库状态；NAS 目录会复制进文档库，智能体资料文件夹是只读引用。</span></div>
+          <div class="card ds-panel" id="dsPanel">
+            <div class="ds-ingest">
+              <div class="ip-row">
+                <span class="ip-label">入库进度</span>
+                <span class="ip-bar"><i id="ipBar"></i></span>
+                <span class="ip-num" id="ipText">—</span>
+              </div>
+              <div class="ip-sub" id="ipSub">正在读取入库进度…</div>
+            </div>
+            <div class="ds-hd">
+              <div class="ds-title"><span class="ds-badge on">NAS</span> 目录来源 <span class="ds-count" id="dsCount">—</span></div>
+              <div class="ds-hd-acts">
+                <span class="ds-state" id="dsState"></span>
+                <button type="button" class="btn sm" onclick="dsLoad()">刷新</button>
+                <button type="button" class="btn sm primary" onclick="dsAdd()">添加 NAS 目录</button>
+              </div>
+            </div>
+            <div class="ds-body" id="dsBody"><div class="ds-empty">读取目录来源…</div></div>
+          </div>
+          <div class="card ds-panel" id="arPanel">
+            <div class="ds-hd">
+              <div class="ds-title"><span class="ds-badge">AI</span> 智能体资料文件夹 <span class="ds-count" id="arCount">—</span></div>
+              <div class="ds-hd-acts">
+                <span class="ds-state" id="arState"></span>
+                <button type="button" class="btn sm" onclick="arLoad()">刷新</button>
+                <button type="button" class="btn sm primary" onclick="arAdd()">添加文件夹</button>
+              </div>
+            </div>
+            <div class="ds-body" id="arBody"><div class="ds-empty">读取智能体资料文件夹…</div></div>
+          </div>
         </div>
       </section>
 
@@ -1447,16 +1458,21 @@ async function arRemove(i){
    文档管理 —— 文件管理器（目录树 + 文件列表 + 拖拽上传）
    ===================================================================== */
 let FS={path:'',data:null,sel:new Set(),q:'',status:'',counts:{},treeCache:null,treeTs:0,exp:new Set([''])};
+/* 上传目标：null=跟随当前目录；在「更改上传文件夹」里选定后，即使继续浏览别的目录也仍然传到它
+   （空串 '' 代表明确选了根目录「文档库」，与「跟随当前目录」不同） */
+let UP_TARGET=null, UT_PATH='';
 const fsEnc=p=>encodeURIComponent(p||'');
 const fsDec=p=>{try{return decodeURIComponent(p||'')}catch(e){return ''}};
 
 function fsEnter(enc){
   FS.path=fsDec(enc);FS.q='';FS.status='';FS.sel.clear();
+  UP_TARGET=null;                  // 换浏览目录时，上传目标回到「跟随当前目录」，避免误传到旧目标
   fsTreeClose();
   const q=$('#docQ');if(q)q.value='';
   fsSetPills();
   fsExpandPath(FS.path);          // 进了深层目录，祖先自动展开、树不塌陷
   fsDirsRender();                 // 立刻高亮（不等文件列表回来）
+  upRenderTarget();
   fsLoad();
 }
 function fsUp(){if(!FS.data)return;fsEnter(fsEnc(FS.data.parent||''));}
@@ -1509,6 +1525,7 @@ async function refreshFsCounts(){
 
 function fsRender(){
   const d=FS.data||{};
+  upRenderTarget();
   $('#fsCrumb').innerHTML=(d.trail||[]).map((t,i)=>
     `<a onclick="fsEnter('${fsEnc(t.path)}')">${esc(t.name)}</a>`).join('<span class="sep">/</span>');
   fsDirsRender();
@@ -1731,6 +1748,43 @@ function fsSelUI(){
   }
 }
 
+/* ---- 上传目标：先明确传到哪个文件夹 ---- */
+function upTarget(){return UP_TARGET===null?(FS.path||''):String(UP_TARGET);}
+function upTargetLabel(){return upTarget()||'文档库';}
+function upTargetIsCustom(){return UP_TARGET!==null&&String(UP_TARGET)!==(FS.path||'');}
+function upRenderTarget(){
+  setText('upTargetPath',upTargetLabel());
+  const tag=$('#upTargetTag');
+  if(tag){tag.textContent=upTargetIsCustom()?'已指定':'当前目录';tag.classList.toggle('custom',upTargetIsCustom());}
+  const reset=$('#upTargetReset');if(reset)reset.style.display=upTargetIsCustom()?'':'none';
+  const drop=$('#fsDropPath');if(drop)drop.textContent=upTargetLabel();
+  const where=$('#fsWhere');if(where)where.textContent='上传到：'+upTargetLabel()+'（也可以把文件/文件夹拖进来）';
+}
+function upTargetReset(){UP_TARGET=null;upRenderTarget();toast('上传目标已回到当前目录','ok');}
+async function upPickTarget(path){
+  UT_PATH=path||'';
+  let d;
+  try{d=await api('/api/fs/list?path='+encodeURIComponent(UT_PATH));}catch(e){return toast('读取目录失败：'+e.message,'err');}
+  UT_PATH=d.path||'';
+  const dirs=(d.dirs||[]);
+  const crumbs=(d.trail||[]).map(t=>`<a style="color:var(--dim);cursor:pointer" onclick="upPickTarget('${fsEnc(t.path)}')">${esc(t.name)}</a>`).join('<span style="color:var(--dim2)"> / </span>');
+  const rows=dirs.map(x=>`<div class="fs-pick-row" onclick="upPickTarget('${fsEnc(x.path)}')"><svg class="ui-ic" viewBox="0 0 24 24" style="width:15px;height:15px" aria-hidden="true"><use href="#i-folder"></use></svg><span class="nm">${esc(x.name)}</span><span class="n">${x.files} 个文件</span></div>`).join('');
+  openModal('选择上传目标文件夹',`
+    <div class="ds-note">选中的文件夹就是上传落点：文件会直接进入它；上传整个文件夹会在它下面保留文件夹名（可选）。</div>
+    <div class="fs-pick-now"><span>当前选择：</span><span class="p">${esc(UT_PATH||'文档库')}</span></div>
+    <div class="ds-crumb">${crumbs||'<span class="ds-cur">文档库</span>'}</div>
+    <div class="fs-pick-list">
+      ${(d.parent!==undefined&&UT_PATH)?`<div class="fs-pick-row up" onclick="upPickTarget('${fsEnc(d.parent||'')}')">← 上一级</div>`:''}
+      ${rows||'<div class="ds-empty">这里没有子文件夹</div>'}
+    </div>`,
+    [{t:'传到这里',cls:'primary',fn:()=>upSetTarget(UT_PATH)}]);
+}
+function upSetTarget(path){
+  UP_TARGET=(path==null?'':String(path));
+  closeModal();upRenderTarget();
+  toast('上传目标已设为 '+(UP_TARGET||'文档库'),'ok');
+}
+
 /* ---- 上传：文件 / 文件夹 / 拖拽 ---- */
 function fsPickFiles(){$('#fsFileInput').click();}
 function fsPickFolder(){$('#fsDirInput').click();}
@@ -1740,7 +1794,28 @@ function fsUploadFiles(inp){
 }
 function fsUploadFolder(inp){
   const files=[...(inp.files||[])];inp.value='';
-  if(files.length)fsPost(files.map(f=>({file:f,rel:f.webkitRelativePath||f.name})));
+  if(!files.length)return;
+  const first=files[0].webkitRelativePath||files[0].name;
+  const root=first.split('/')[0]||'文件夹';
+  openModal('上传整个文件夹',`
+    <div class="ds-note">把文件夹 <b>${esc(root)}</b>（${files.length} 个文件）上传到：<b>${esc(upTargetLabel())}</b></div>
+    <label style="display:flex;gap:7px;align-items:center;font-size:12px;color:var(--txt);margin-top:12px;cursor:pointer">
+      <input type="checkbox" id="upKeepFolder" checked> 在目标目录下保留文件夹「${esc(root)}」
+    </label>
+    <div class="ds-note" style="margin-top:9px">勾选：目标目录下会多一层「${esc(root)}」；不勾选：把文件夹里的内容直接铺到目标目录。子目录结构都会保留。</div>`,
+    [{t:'开始上传',cls:'primary',fn:()=>fsUploadFolderGo(files)}]);
+}
+function fsUploadFolderGo(files){
+  const keep=$('#upKeepFolder')?$('#upKeepFolder').checked:true;
+  const first=files[0].webkitRelativePath||files[0].name;
+  const root=first.split('/')[0]||'';
+  closeModal();
+  const items=files.map(f=>{
+    let rel=f.webkitRelativePath||f.name;
+    if(!keep&&root&&rel.startsWith(root+'/'))rel=rel.slice(root.length+1);
+    return {file:f,rel:rel};
+  });
+  fsPost(items);
 }
 /* ---------------- 上传进度面板 ----------------
    2026-12-11 用户反馈：传文件夹时页面上什么也看不见——不知道传到哪、还要多久、
@@ -1851,7 +1926,7 @@ async function fsPost(items){
   }
   Object.assign(UP,{files:items,bytes:items.reduce((a,it)=>a+(it.file.size||0),0),
     sent:0,curLoaded:0,doneFiles:0,ok:0,bad:0,reasons:[],cancel:false,xhr:null,
-    dir:FS.path||'',where:FS.where||null,phase:'uploading',batchIdx:0,batches:0,
+    dir:upTarget(),where:FS.where||null,phase:'uploading',batchIdx:0,batches:0,
     cur:'',speed:0,t0:performance.now()});
   const log=$('#upLog');if(log){log.innerHTML='';log.classList.remove('on');}
   $('#upCancel').style.display='';$('#upGo').style.display='none';
@@ -1963,7 +2038,7 @@ function fsBindDrop(){
   const wrap=document.querySelector('#v-docs .fs-wrap');
   if(!wrap||wrap.dataset.bound)return;
   wrap.dataset.bound='1';
-  const show=()=>{wrap.classList.add('dragging');const t=$('#fsDropPath');if(t)t.textContent=FS.path||'文档库';};
+  const show=()=>{wrap.classList.add('dragging');const t=$('#fsDropPath');if(t)t.textContent=upTargetLabel();};
   const hide=()=>wrap.classList.remove('dragging');
   ['dragenter','dragover'].forEach(t=>wrap.addEventListener(t,e=>{
     e.preventDefault();e.stopPropagation();if(t==='dragenter')FSDND++;show();}));

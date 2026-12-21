@@ -459,3 +459,29 @@ body:not(.graph-page) #v-docs .fs-tools { background: transparent; }
   .ds-body{max-height:260px}
   .ds-hd{align-items:flex-start}
 }
+
+/* ---- 文档管理 · 上传目标与操作优先级 ---- */
+.fs-dest{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--lt-line);background:rgba(228,191,116,.06)}
+.fs-dest-l{display:flex;align-items:center;gap:7px;min-width:0;flex:1}
+.fs-dest-label{font-size:10.5px;color:var(--dim2);white-space:nowrap}
+.fs-dest-path{font-size:12px;color:var(--txt);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fs-dest-tag{font-size:9px;padding:1px 6px;border-radius:6px;border:1px solid rgba(228,191,116,.45);color:#9a7425;background:rgba(228,191,116,.14);white-space:nowrap}
+.fs-dest-tag.custom{color:var(--txt);border-color:var(--line);background:#fff}
+.fs-dest-acts{display:flex;gap:6px;flex-wrap:wrap}
+.docs-sect{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:16px 2px 8px;font-size:12px;color:var(--txt)}
+.docs-sect span{font-size:10.5px;color:var(--dim2);font-weight:400}
+.fs-pick-list{max-height:300px;overflow:auto;border:1px solid var(--lt-line);border-radius:9px;margin-top:8px;background:#fff}
+.fs-pick-row{display:flex;align-items:center;gap:7px;padding:9px 11px;border-bottom:1px solid var(--lt-line-2);cursor:pointer;font-size:12px;color:var(--txt)}
+.fs-pick-row:last-child{border-bottom:none}
+.fs-pick-row:hover{background:#F4F8FC}
+.fs-pick-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fs-pick-row .n{font-size:10px;color:var(--dim2);white-space:nowrap}
+.fs-pick-row.up{color:var(--dim);font-size:11px}
+.fs-pick-now{font-size:10.5px;color:var(--dim);display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:4px 0}
+.fs-pick-now .p{font-family:ui-monospace,Consolas,monospace;color:var(--txt);overflow-wrap:anywhere}
+@media (max-width:760px){
+  .fs-dest{padding:8px 10px}
+  .fs-dest-l{flex-wrap:wrap}
+  .fs-dest-path{white-space:normal;overflow-wrap:anywhere}
+  .fs-dest-acts{width:100%}
+}

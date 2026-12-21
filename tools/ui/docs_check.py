@@ -89,6 +89,8 @@ def metrics(pg) -> dict:
         ths, visBtns,
         treeNodes: q('#fsTree').querySelectorAll('.fs-node').length,
         crumb: q('#fsCrumb') ? q('#fsCrumb').innerText.replace(/\\n/g, '/') : '',
+        destText: q('#fsDest') ? q('#fsDest').innerText.replace(/\\n/g, ' ') : '',
+        destPath: q('#upTargetPath') ? q('#upTargetPath').innerText.trim() : '',
         selbar: (() => { const b = q('#fsSelBar'); if (!b) return null; const r = b.getBoundingClientRect();
           return { d: cs(b).display, text: b.innerText.replace(/\\n/g, ' '),
             btns: [...b.querySelectorAll('button')].map(x => ({ t: x.innerText.trim(),
@@ -134,6 +136,12 @@ def main() -> int:
         check('1440 名称/大小/状态/时间/操作可见', headers == ['', '名称', '大小', '入库状态', '更新时间', '操作'], str(headers))
         check('1440 主操作与常用操作可见', all(any(v.startswith(x) for v in m['visBtns']) for x in ['添加文件', '上传', '新建文件夹', '查重', '更新知识库', '已下架']), str(m['visBtns']))
         check('1440 文档操作使用统一线性 SVG', info(pg, "() => { const b=[...document.querySelectorAll('#v-docs .fs-ops button')].filter(x=>x.getClientRects().length); return b.length>0 && b.every(x=>!!x.querySelector('.ui-ic use')); }"))
+        check('1440 上传目标清楚可见', ('上传到' in m['destText']) and ('更改上传文件夹' in m['destText']) and bool(m['destPath']), str(m['destText']))
+        pg.locator('#fsDest button').first.click()
+        pg.wait_for_timeout(420)
+        check('1440 可以更改上传目标', pg.locator('#modalTitle').inner_text() == '选择上传目标文件夹', pg.locator('#modalTitle').inner_text())
+        pg.keyboard.press('Escape')
+        pg.wait_for_timeout(250)
         check('1440 没勾选时移动/删除不占操作条', not any(x in m['visBtns'] for x in ['移动', '删除']), str(m['visBtns']))
         pg.locator('#fsBody input[data-fssel]').first.click()
         pg.wait_for_timeout(350)
@@ -203,6 +211,7 @@ def main() -> int:
         check('390 移动/删除不再占操作条', not any(x in m['visBtns'] for x in ['移动', '删除']), str(m['visBtns']))
         check('390 添加文件能唤起文件选择', chooser_id(pg, '#v-docs button[onclick="fsPickFiles()"]') == 'fsFileInput')
         check('390 上传文件夹能唤起目录选择', chooser_id(pg, '#v-docs button[onclick="fsPickFolder()"]') == 'fsDirInput')
+        check('390 上传目标可见且可改', ('上传到' in m['destText']) and bool(m['destPath']), str(m['destText']))
         open_tree(pg)
         m = metrics(pg)
         check('390 目录抽屉打开', m['treeVis'] == 'visible' and m['treeL'] >= m['wrapL'] - 1 and m['treeR'] <= m['wrapR'] + 1, f"{m['treeL']}..{m['treeR']} wrap {m['wrapL']}..{m['wrapR']}")
