@@ -45,6 +45,10 @@ FAILS: list[str] = []
 TOTAL = 0
 
 
+def _click_visible(fr: Any, selector: str) -> None:
+    fr.evaluate("""(sel) => { const b = [...document.querySelectorAll(sel)].find(x => x.offsetParent); if (b) b.click(); }""", selector)
+
+
 def check(name: str, ok: bool, detail: Any = '') -> None:
     global TOTAL
     TOTAL += 1
@@ -241,6 +245,37 @@ def check_graph_interactions(page: Any, fr: Any, shot_path: str | None = None) -
     check('1440 全图还原整张网络',
           not st.get('selected') and not st.get('edgeFocus') and st.get('shownNodes') == st.get('nodes'), st)
 
+    # 缩放控件与自动巡航：按钮真实可点，镜头变化，用户接管后巡航停止。
+    _click_visible(fr, '[data-rel-zoom="fit"]')
+    page.wait_for_timeout(250)
+    z0 = fr.evaluate("() => window.__KHUniverse.rel().zoom")
+    fr.click('.rel-tools [data-rel-zoom="in"]')
+    page.wait_for_timeout(250)
+    st = fr.evaluate("() => window.__KHUniverse.rel()")
+    check('1440 放大按钮改变镜头', st.get('zoom', 0) > z0 + .04, st.get('zoom'))
+    val = fr.evaluate("() => { const e = [...document.querySelectorAll('[data-rel-zoom-val]')].find(x => x.offsetParent); return e ? e.textContent : ''; }")
+    check('1440 缩放百分比跟随镜头', val == str(round(st.get('zoom', 0) * 100)) + '%', val)
+    fr.click('.rel-tools [data-rel-zoom="fit"]')
+    page.wait_for_timeout(250)
+    st = fr.evaluate("() => window.__KHUniverse.rel()")
+    check('1440 适应图卡还原', abs(st.get('zoom', 0) - 1) < .02, st.get('zoom'))
+
+    zc0 = fr.evaluate("() => window.__KHUniverse.rel().zoom")
+    fr.click('#rel-cruise')
+    page.wait_for_timeout(500)
+    st = fr.evaluate("() => window.__KHUniverse.rel()")
+    check('1440 巡航开启并显示巡航中',
+          bool(st.get('cruise')) and fr.get_attribute('#rel-cruise', 'aria-pressed') == 'true',
+          f"cruise={st.get('cruise')} text={fr.inner_text('#rel-cruise')}")
+    page.wait_for_timeout(3600)
+    zc1 = fr.evaluate("() => window.__KHUniverse.rel().zoom")
+    check('1440 巡航会移动并缩放镜头', abs(zc1 - zc0) > .05, f'zoom {zc0} -> {zc1}')
+    fr.click('.rel-tools [data-rel-zoom="in"]')
+    page.wait_for_timeout(300)
+    st = fr.evaluate("() => window.__KHUniverse.rel()")
+    check('1440 手动缩放会接管巡航', not st.get('cruise'), st.get('cruise'))
+    _click_visible(fr, '[data-rel-zoom="fit"]')
+
 
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -292,6 +327,15 @@ def main() -> int:
                         timeout=20000)
                 except Exception:
                     pass
+                pg.wait_for_timeout(700)
+                r0 = fr.evaluate("() => window.__KHUniverse.rel()")
+                if w == 1440 and r0 and r0.get('loaded') and r0.get('nodes', 0) > 0:
+                    check('1440 默认自动巡航', bool(r0.get('cruise')), r0.get('cruise'))
+                if r0 and r0.get('loaded') and r0.get('nodes', 0) > 0:
+                    _click_visible(fr, '[data-rel-cruise]')
+                    pg.wait_for_timeout(250)
+                    _click_visible(fr, '[data-rel-zoom="fit"]')
+                    pg.wait_for_timeout(250)
                 i = fr.evaluate(INNER)
                 check(f'{w} 图谱处于嵌入模式', bool(i.get('embed')), i.get('vw'))
                 if i.get('vw', 0) > 900:
@@ -317,8 +361,26 @@ def main() -> int:
                         check(f'{w} 观测侧栏可收起', not pn2.get('open') and pn2.get('vis') == 'hidden', pn2)
                 else:
                     check_mobile_theme(w, i)
+                    ctrl = fr.evaluate("""() => {
+                      const tools = document.querySelector('.m-graph-tools');
+                      const buttons = tools ? [...tools.querySelectorAll('button')].filter(b => b.offsetParent).length : 0;
+                      return {shown: !!tools && tools.offsetParent !== null, buttons};
+                    }""")
+                    check(f'{w} 手机缩放/巡航控件可见', ctrl.get('shown') and ctrl.get('buttons', 0) >= 4, ctrl)
                 if args.shots:
                     pg.screenshot(path=os.path.join(SHOT_DIR, f'final-{w}x{h}.png'), full_page=False)
+                if w == 390:
+                    _click_visible(fr, '.m-graph-tools [data-rel-zoom="in"]')
+                    pg.wait_for_timeout(250)
+                    mz1 = fr.evaluate("() => window.__KHUniverse.rel().zoom")
+                    check('390 手机放大按钮生效', mz1 > 1.05, mz1)
+                    _click_visible(fr, '.m-graph-tools [data-rel-cruise]')
+                    pg.wait_for_timeout(500)
+                    mc = fr.evaluate("() => window.__KHUniverse.rel().cruise")
+                    check('390 手机巡航按钮生效', bool(mc), mc)
+                    _click_visible(fr, '.m-graph-tools [data-rel-cruise]')
+                    pg.wait_for_timeout(200)
+                    _click_visible(fr, '.m-graph-tools [data-rel-zoom="fit"]')
                 if w == 1440:
                     if fr:
                         check_graph_interactions(

@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""手机图谱触控检查：单指平移、双指捏合缩放。
+
+只读打开嵌入式关系图（`?embed=1&still=1` 跳过自动巡航），通过 CDP 真触摸输入验证：
+  - 单指在空白画布拖动会移动镜头，不误选节点；
+  - 双指捏合会放大并能还原，不误选节点；
+  - 页面无 JS 控制台错误。
+
+用法：
+    ./venv/bin/python tools/ui/graph_touch_check.py
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from typing import Any
+
+from playwright.sync_api import sync_playwright
+
+BASE = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765')
+FAILS: list[str] = []
+
+
+def check(name: str, ok: bool, detail: Any = '') -> None:
+    print(('  ok   ' if ok else '  FAIL ') + name + ('' if ok else '  ' + str(detail)))
+    if not ok:
+        FAILS.append(name)
+
+
+def _chromium() -> str:
+    cands = [
+        os.environ.get('KB_CHROMIUM'),
+        '/usr/bin/chromium',
+        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    ]
+    return next((c for c in cands if c and os.path.exists(c)), '/usr/bin/chromium')
+
+
+def _find_empty(p: Any, rect: dict[str, float]) -> tuple[float, float] | None:
+    """在画布内找一个当前真的落在 #m-space 上的点，避开文字按钮。"""
+    for fy in (0.78, 0.68, 0.9, 0.58, 0.48):
+        for fx in (0.35, 0.25, 0.5, 0.15, 0.65):
+            x = rect['x'] + rect['width'] * fx
+            y = rect['y'] + rect['height'] * fy
+            hit = p.evaluate("([x, y]) => (document.elementFromPoint(x, y) || {}).id || ''", [x, y])
+            if hit == 'm-space':
+                return x, y
+    return None
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--base', default=BASE)
+    args = ap.parse_args()
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(
+            executable_path=_chromium(),
+            headless=True,
+            args=['--no-sandbox', '--disable-dev-shm-usage'],
+        )
+        ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
+        page = ctx.new_page()
+        errs: list[str] = []
+        page.on('console', lambda m: errs.append(m.text[:180]) if m.type == 'error' else None)
+        page.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)[:180]))
+        page.goto(f'{args.base}/nebula/universe/?embed=1&still=1', wait_until='domcontentloaded', timeout=90000)
+        page.wait_for_function(
+            "() => window.__KHUniverse && window.__KHUniverse.rel && window.__KHUniverse.rel().loaded",
+            timeout=30000,
+        )
+        page.wait_for_timeout(700)
+        check('触控测试页已加载且未自动巡航', not page.evaluate("() => window.__KHUniverse.rel().cruise"))
+        p = page
+        fit = lambda: p.evaluate("""() => { const b = [...document.querySelectorAll('[data-rel-zoom="fit"]')].find(x => x.offsetParent); if (b) b.click(); }""")
+        fit()
+        p.wait_for_timeout(250)
+        cdp = ctx.new_cdp_session(page)
+        cdp.send('Emulation.setTouchEmulationEnabled', {'enabled': True, 'maxTouchPoints': 5})
+
+        rect = page.locator('#m-space').bounding_box()
+        pt = _find_empty(page, rect)
+        check('找到空白画布落点', pt is not None, rect)
+        if not pt:
+            browser.close()
+            print('== TOUCH: FAIL ==')
+            return 1
+        x, y = pt
+
+        # 单指平移
+        c0 = page.evaluate("() => window.__KHUniverse.rel().cam")
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y, 'id': 1}]})
+        for i in range(1, 5):
+            cdp.send('Input.dispatchTouchEvent', {
+                'type': 'touchMove', 'touchPoints': [{'x': x + i * 15, 'y': y - i * 4, 'id': 1}],
+            })
+            page.wait_for_timeout(55)
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        page.wait_for_timeout(300)
+        c1 = page.evaluate("() => window.__KHUniverse.rel().cam")
+        check('单指拖动会平移镜头', bool(c1) and bool(c0) and (abs(c1['cx'] - c0['cx']) + abs(c1['cy'] - c0['cy'])) > .5,
+              f'{c0} -> {c1}')
+        check('单指拖动不误选节点', page.evaluate("() => window.__KHUniverse.rel().selected") is None)
+
+        # 双指捏合：围绕一个空白中心找两个空白点，避免落在标签上。
+        fit()
+        page.wait_for_timeout(250)
+        rect = page.locator('#m-space').bounding_box()
+        center = None
+        for fy in (0.78, 0.68, 0.9, 0.58, 0.88):
+            for fx in (0.35, 0.25, 0.5, 0.15, 0.65):
+                cx = rect['x'] + rect['width'] * fx
+                cy = rect['y'] + rect['height'] * fy
+                left = page.evaluate("([x, y]) => (document.elementFromPoint(x, y) || {}).id || ''", [cx - 30, cy])
+                right = page.evaluate("([x, y]) => (document.elementFromPoint(x, y) || {}).id || ''", [cx + 30, cy])
+                if left == 'm-space' and right == 'm-space':
+                    center = (cx, cy)
+                    break
+            if center:
+                break
+        check('找到双指捏合空白中心', center is not None, rect)
+        if not center:
+            browser.close()
+            print('== TOUCH: FAIL ==')
+            return 1
+        cx, cy = center
+        z0 = page.evaluate("() => window.__KHUniverse.rel().zoom")
+        cdp.send('Input.dispatchTouchEvent', {
+            'type': 'touchStart',
+            'touchPoints': [{'x': cx - 30, 'y': cy, 'id': 2}, {'x': cx + 30, 'y': cy, 'id': 3}],
+        })
+        for i in range(1, 6):
+            cdp.send('Input.dispatchTouchEvent', {
+                'type': 'touchMove',
+                'touchPoints': [{'x': cx - 30 - i * 8, 'y': cy, 'id': 2}, {'x': cx + 30 + i * 8, 'y': cy, 'id': 3}],
+            })
+            page.wait_for_timeout(55)
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        page.wait_for_timeout(300)
+        z1 = page.evaluate("() => window.__KHUniverse.rel().zoom")
+        check('双指捏合会放大镜头', z1 > z0 + .2, f'{z0} -> {z1}')
+        check('双指捏合不误选节点', page.evaluate("() => window.__KHUniverse.rel().selected") is None)
+        check('手机触控无控制台错误', not errs, '；'.join(errs[:3]))
+        browser.close()
+    print('== TOUCH: OK ==' if not FAILS else f'== TOUCH: FAIL: {len(FAILS)} ==')
+    return 0 if not FAILS else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
