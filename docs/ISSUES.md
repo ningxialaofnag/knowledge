@@ -3679,7 +3679,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 
 > 清理后已知的既有测试失败（与本次无关，未在本次改）：`test_search_relevance` 2 项旧断言、`test_t42_stability` 1 项 CLI monkeypatch、`test_health_fast` 1 项硬编码文档数（当前 docs=5818，测试写 7865）。
 
-## 2026-12-21 智能写作第二轮收口（S-421–S-427）
+## 2026-12-21 智能写作第二轮收口（S-421–S-428）
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
@@ -3690,5 +3690,6 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | S-425 | `test_step12_data_root` 在清理后失败：冒烟依赖已删除的 `/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root`。 | `smoke_step12_data_root` 复用 `smoke_native_agent.prepare_root`，后者硬编码旧 dev 知识根；该根已按用户要求删除。 | 该冒烟只验证数据根隔离、不查知识；自建临时 KB 根，设置 `smoke_native_agent.TEST_KB_ROOT` 后再调用 `prepare_root`。 | **已修（本轮收口提交）**：`test_step12_data_root.py` 1 passed；`./scripts/check.sh` 779 + 62 passed，EXIT=0。 |
 | S-426 | 22C 真实验收在隔离 dev 实例上，模型请求间歇返回 `Model request failed: Internal server error`（HTTP 500），长流程中途失败；截至 11:06 只完成 1/5（通知）。 | 未定位。相同输入的手动单轮、普通聊天、直连 API 多次成功；生产 12-20/21 日志无同类错误；现象指向隔离测试网络/上游模型偶发 500，不是固定内容报错。dev 临时库加 Host 重试（最多 5 次、退避 8 秒）后失败变慢但未消除。 | 未改代码；用户 11:37 确认切生产，11:40 生产已切到合并源码并重启，22C 5 稿在直连环境补跑。 | **未闭环（dev）**：22C 隔离环境仅 1/5；生产 5 稿补跑中。证据 `kb-next/docs/evidence/step-22/real-run/README.md`、`production-switch-20261221-1140/README.md`。 |
 | S-427 | 11:00 自动快照把 `rag-stack/kb-next-dev/outputs` 的生成物（含失败样张）和失败运行日志提交入库，破坏数据/产物边界。 | 开发 profile 输出根在仓库内且 `kb-next-dev/` 未被 `.gitignore` 覆盖；自动快照执行 `git add -A`。 | 根 `.gitignore` 增加 `kb-next-dev/`；删除本次生成物并从版本库移除；真实证据改存 `docs/evidence/step-22/real-run/`（只保留通知真样张和失败复盘）。 | **已修（本轮收口提交）**：最终 `git ls-files kb-next-dev` 为空；真实样张与失败案见 `real-run/README.md`。 |
+| S-428 | 22C 生产工作方案 `eef01b0b…` 两轮终审均失败：缺少 profile 要求的“技术路线”、缺“范围—重点对应表”和“三阶段进度表”、正文残留内部核对批注；其余通知/请示/报告/会议纪要 4 份已通过。 | 写前访谈/方案提示词允许用任务内容替换文种配置章节、把 Markdown 表格/编写口径/未确认假设写进 `must_include`；`_brief` 又把 `open_questions`/`risks`/`evidence_queries` 原样交给主笔，主笔按“无表格”能力写作只能失败；写前 Agent 默认提示词版本未触发迁移。 | A1/A2 提示词新增硬约束：保留文种配置 `sections` 原样、不得要求 Markdown/表格、`must_include` 只写读者可见事实、未核实/未确认内容只进 `open_questions`/`evidence_queries`；`_brief` 通过 `_writer_prep_view` 剔除开放问题/风险/检索清单；`PREP_AGENT_VERSION` 升到 `20261221-3` 并补旧默认指纹；新增提示词契约与 brief 清洗测试。 | **已修，待生产重启复跑 22C 工作方案验证**：`check.sh` 779+62 EXIT=0；测试 `test_writing_prompt_contract.py` 2 passed；失败案保存在 `production-22c/failed-plan-eef01b0b/`。 |
 
 > 本轮最终验收口径未变：22C 必须 5 份不同文种完整成稿并逐份过质量门；22E 生产切路径/重启需用户确认。当前文档不把 1/5 写成 22C 完成。
