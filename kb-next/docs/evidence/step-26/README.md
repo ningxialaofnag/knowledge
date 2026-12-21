@@ -44,6 +44,12 @@
 | 宿主壳内真实滚轮 | 实测聚焦图 `zoom 1 → 1.12`（鼠标在 iframe 内滚动，镜头变化） | 手工复测 |
 | 生产状态 | 核心 `/api/version` 1.1.0；四服务 active；静态/模板直读，无需重启 | — |
 
+## 验收等待期复验（2026-12-22 04:43）
+
+- 生产 `/api/version` 仍为 **1.1.0 / 370b7b9**，四个服务 active，工作区无代码改动。
+- 复跑 `tools/ui/nebula_check.py`：**159 ok / 0 FAIL**；复跑 `tools/ui/graph_touch_check.py`：**8 ok / 0 FAIL**。
+- 记录见 `recheck-20261222-0442.txt`。技术交付无变化，仍等用户手机/电脑验收后再按口径收版本。
+
 截图/录屏（`docs/screenshots/`）：
 
 - `graph-motion-20261222-desktop-1440.jpg`（桌面，缩放工具条、底部巡航按钮）
