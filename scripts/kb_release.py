@@ -14,8 +14,8 @@
 只有一样东西会跳过：远端已经同名同大小的附件（避免重复上传 67MB）。
 发行版说明取自 CHANGELOG.md 里该版本那一节。
 
-发行版保留最新两个版本（当前主线 + 上一版）：当前版本的两个安装包都上传成功并核对大小后，
-才删除同一站点更旧的发行版。Git 标签与 CHANGELOG 保留。当前版本不齐时保留旧版，不清理。
+发行版只保留当前主线版本：当前版本的两个安装包都上传成功并核对大小后，
+才删除同一站点的旧发行版。Git 标签与 CHANGELOG 保留。当前版本不齐时保留旧版，不清理。
 """
 import json
 import os
@@ -148,17 +148,13 @@ def do_github(ver, files):
         print(f"  · 读取发行版清单失败 HTTP {code}，当前版本完整，旧发行版未清理")
         return False
     old = [r for r in rels if r.get("id") != rel["id"] and older_tag(r.get("tag_name"), ver)]
-    old.sort(key=lambda r: [int(x) for x in re.findall(r"\d+", r.get("tag_name") or "")], reverse=True)
-    keep_prev = old[:1]
-    old = old[1:]
     for r in old:
         code, _ = gh_api(f"/repos/{GH_SLUG}/releases/{r['id']}", "DELETE")
         if code not in (200, 204):
             print(f"  · 清理旧发行版 {r.get('tag_name')} 失败 HTTP {code}")
             return False
         print(f"    - 已清理旧发行版 {r.get('tag_name')}（id={r['id']}）")
-    prev = f" 与 {keep_prev[0].get('tag_name')}" if keep_prev else ""
-    print(f"  GitHub 保留最新两个版本 v{ver}{prev}，清理旧发行版 {len(old)} 个")
+    print(f"  GitHub 保留当前版本 v{ver}，清理旧发行版 {len(old)} 个")
     return True
 
 
@@ -234,9 +230,6 @@ def do_gitee(ver, files):
         print("  · 读取发行版清单失败，当前版本完整，旧发行版未清理")
         return False
     old = [r for r in rels if r.get("id") != rel["id"] and older_tag(r.get("tag_name"), ver)]
-    old.sort(key=lambda r: [int(x) for x in re.findall(r"\d+", r.get("tag_name") or "")], reverse=True)
-    keep_prev = old[:1]
-    old = old[1:]
     for r in old:
         rc, out = curl(["-X", "DELETE", "-w", "\n%{http_code}",
                         f"{base}/releases/{r['id']}?access_token={tok}"])
@@ -245,8 +238,7 @@ def do_gitee(ver, files):
             print(f"  · 清理旧发行版 {r.get('tag_name')} 失败 HTTP {code or '?'}")
             return False
         print(f"    - 已清理旧发行版 {r.get('tag_name')}（id={r['id']}）")
-    prev = f" 与 {keep_prev[0].get('tag_name')}" if keep_prev else ""
-    print(f"  Gitee 保留最新两个版本 v{ver}{prev}，清理旧发行版 {len(old)} 个")
+    print(f"  Gitee 保留当前版本 v{ver}，清理旧发行版 {len(old)} 个")
     return True
 
 
