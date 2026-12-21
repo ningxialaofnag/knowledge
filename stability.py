@@ -64,7 +64,6 @@ CODE_FILES = ('app.py', 'stability.py', 'health_guard.sh', 'kb_gateway.py',
 #     「同一份代码」之外（ADR-63）。
 # vendor（第三方）与缓存目录不算，跳掉。
 CODE_TREES = {
-    'channels/node/src': ('.js', '.mjs', '.json'),
     'tools': ('.py',),
 }
 CODE_TREE_SKIP = ('vendor', 'node_modules', '__pycache__')
@@ -114,7 +113,8 @@ def _http_json(url, timeout=5):
 
 
 def _channel_enabled():
-    return os.path.exists(os.path.join(ROOT, 'data', 'agent', 'channel', 'enabled'))
+    # 旧 Node 通道随旧智能体移除；新智能体的渠道由 kb-next 自己看护。
+    return False
 
 
 def _pid_of(pattern):
@@ -239,7 +239,7 @@ def sample():
         rec['comp']['channel'] = bool(rec['comp']['channel'])
 
     rec['pid']['web'] = _pid_of('app.py') or _pidfile('logs/app.pid')
-    rec['pid']['channel'] = _pid_of('channels/node/src/index.mjs') or _pidfile('logs/channel.pid')
+    rec['pid']['channel'] = None
     rec['proc_start_web'] = _proc_start_s(rec['pid']['web'])
 
     # 「刚启动」不是「断线」：冷启动实测 20-60s，这期间端口本来就不通。

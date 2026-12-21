@@ -26,7 +26,6 @@ def check(name, ok, detail=''):
 
 def main():
     main = open(os.path.join(BASE, 'templates/main.html'), encoding='utf-8').read()
-    agent = open(os.path.join(BASE, 'templates/agent.html'), encoding='utf-8').read()
     nexus = open(os.path.join(BASE, 'docs/mock/nexus.html'), encoding='utf-8').read()
     a11y = open(os.path.join(BASE, 'static/ui-v2/a11y.css'), encoding='utf-8').read()
 
@@ -43,9 +42,6 @@ def main():
     check('采集名称统一', '采集设置与审核' not in main and '网络采集与审核' in main)
     check('无彩色 emoji 图标', not any(x in main for x in ('📎', '💾', '🗑', '👍')))
     check('用户界面不显示 PID', 'PID ' not in main)
-    check('agent 不吃旧编号', '第 10 节' not in agent)
-    check('agent 文件图标不依赖 emoji', '📄' not in agent and 'pill-ic' in agent and 'fileBtn' in agent)
-    check('agent 主页有继续上次卡', 'id="continueCard"' in agent and 'ccTitle' in agent and '继续上次' in agent)
     check('nexus 全部正常时不显示调试行', "ks.every(k => /^ok/.test(DIAG[k]))" in nexus and "d.textContent = ''" in nexus)
 
     print()
