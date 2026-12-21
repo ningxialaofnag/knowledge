@@ -7,11 +7,15 @@
 
 from __future__ import annotations
 
+import base64
+import io
+
 from quart import jsonify, request
 
 from ...api.http.service.bot_errors import BotApplyError
-from ...platform.credential_setup import CredentialSetupError
+from ...platform.credential_setup import CredentialSetupError, get_credential_setup
 from ..channels import (
+    SETUP_KIND_BY_ADAPTER,
     WECHAT_PLATFORM,
     ChannelConflict,
     ChannelError,
@@ -40,6 +44,80 @@ def _service(ap):
         service = ProductChannelService(ap)
         ap.product_channels = service
     return service
+
+
+def _qr_data_url(value: str) -> str:
+    """Render the native setup URL as a scannable PNG data URL."""
+
+    text = str(value or '').strip()
+    if not text:
+        return ''
+    try:
+        import qrcode
+
+        image = qrcode.make(text)
+        buffer = io.BytesIO()
+        image.save(buffer, format='PNG')
+    except Exception:  # noqa: BLE001 - 无法渲染时保留原生 URL 给前端兜底
+        return ''
+    return 'data:image/png;base64,' + base64.b64encode(buffer.getvalue()).decode('ascii')
+
+
+def _setup_error(exc: Exception):
+    if isinstance(exc, CredentialSetupError):
+        status = int(getattr(exc, 'status_code', 502) or 502)
+        status = status if 400 <= status <= 599 else 502
+        return (
+            jsonify(
+                {
+                    'ok': False,
+                    'error': 'channel_setup_failed',
+                    'message': str(exc)[:300],
+                }
+            ),
+            status,
+        )
+    return _error(exc)
+
+
+def _unsupported_setup():
+    return (
+        jsonify({'ok': False, 'error': 'unsupported_setup', 'message': '不支持这个平台的一键创建/绑定流程'}),
+        400,
+    )
+
+
+def _setup_credentials(kind: str, adapter: str, name: str, data: dict) -> dict:
+    """Map a native CredentialSetupService success payload to manifest fields."""
+
+    display = str(name or '').strip()
+    if kind == 'lark':
+        credentials = {
+            'app_id': data.get('app_id') or '',
+            'app_secret': data.get('app_secret') or '',
+        }
+        if adapter == 'lark':
+            credentials['bot_name'] = display or '知识中枢机器人'
+        return credentials
+    if kind == 'dingtalk':
+        return {
+            'client_id': data.get('client_id') or '',
+            'client_secret': data.get('client_secret') or '',
+        }
+    if kind == 'wecombot':
+        return {
+            'BotId': data.get('botid') or '',
+            'Secret': data.get('secret') or '',
+            'robot_name': display or '知识中枢机器人',
+        }
+    if kind == 'qqofficial':
+        return {
+            'appid': data.get('appid') or '',
+            'secret': data.get('secret') or '',
+        }
+    if kind == 'zalo':
+        return {'token': data.get('token') or ''}
+    raise ChannelUnsupported('不支持这个平台的一键创建/绑定流程')
 
 
 def _error(exc: Exception):
@@ -210,6 +288,92 @@ def register_routes(app, ap) -> None:
                 return mapped
             return jsonify({'ok': False, 'error': 'wechat_qr_cancel_failed', 'message': '取消扫码登录失败'}), 503
         return jsonify(payload)
+
+    @app.post('/api/product/settings/channels/setup/<kind>/start')
+    async def product_channel_setup_start(kind: str):
+        if kind not in set(SETUP_KIND_BY_ADAPTER.values()):
+            return _unsupported_setup()
+        try:
+            service = _service(ap)
+            context = await service._context()
+            starter = getattr(get_credential_setup(ap), f'{kind}_start', None)
+            if not callable(starter):
+                raise ChannelUnsupported('适配器没有这个一键流程')
+            payload = await starter(request_context=context)
+            if not isinstance(payload, dict):
+                raise ChannelError('一键流程没有返回有效会话')
+        except Exception as exc:  # noqa: BLE001
+            mapped = _setup_error(exc)
+            if mapped is not None:
+                return mapped
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('渠道一键流程启动失败')
+            return jsonify({'ok': False, 'error': 'channel_setup_failed', 'message': '启动一键流程失败'}), 503
+        result = {'ok': True, **payload}
+        qr_url = str(payload.get('qr_url') or '')
+        qr_data_url = _qr_data_url(qr_url)
+        if qr_data_url:
+            result['qr_data_url'] = qr_data_url
+        return jsonify(result), 201
+
+    @app.get('/api/product/settings/channels/setup/<kind>/<session_id>')
+    async def product_channel_setup_status(kind: str, session_id: str):
+        adapter = str(request.args.get('adapter') or '').strip()
+        name = str(request.args.get('name') or '').strip()
+        enable = str(request.args.get('enable') or '').strip().lower() in ('1', 'true', 'yes', 'on')
+        if kind not in set(SETUP_KIND_BY_ADAPTER.values()):
+            return _unsupported_setup()
+        if SETUP_KIND_BY_ADAPTER.get(adapter) != kind:
+            return jsonify({'ok': False, 'error': 'invalid_setup_adapter', 'message': '适配器与一键流程不匹配'}), 400
+        try:
+            service = _service(ap)
+            context = await service._context()
+            result = await getattr(get_credential_setup(ap), f'{kind}_status')(
+                session_id=session_id,
+                request_context=context,
+            )
+            if not isinstance(result, dict):
+                raise ChannelError('一键流程返回了无效状态')
+            if result.get('status') == 'success':
+                credentials = _setup_credentials(kind, adapter, name, result)
+                channel = await service.create_or_update_channel(
+                    platform=adapter,
+                    adapter_config=credentials,
+                    name=name,
+                    enable=enable,
+                )
+                return jsonify({'ok': True, 'status': 'success', 'channel': channel})
+        except Exception as exc:  # noqa: BLE001
+            mapped = _setup_error(exc)
+            if mapped is not None:
+                return mapped
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('渠道一键流程状态查询失败')
+            return jsonify({'ok': False, 'error': 'channel_setup_failed', 'message': '查询一键流程状态失败'}), 503
+        # 成功分支已经在服务端落盘，凭据不进入 HTTP 响应；其余状态只回显进度。
+        hidden = {
+            'app_id', 'app_secret', 'client_id', 'client_secret', 'botid',
+            'secret', 'appid', 'token', 'user_openid',
+        }
+        return jsonify({'ok': True, **{key: value for key, value in result.items() if key not in hidden}})
+
+    @app.post('/api/product/settings/channels/setup/<kind>/<session_id>/cancel')
+    async def product_channel_setup_cancel(kind: str, session_id: str):
+        if kind not in set(SETUP_KIND_BY_ADAPTER.values()):
+            return _unsupported_setup()
+        try:
+            service = _service(ap)
+            context = await service._context()
+            result = await getattr(get_credential_setup(ap), f'{kind}_cancel')(
+                session_id=session_id,
+                request_context=context,
+            )
+        except Exception as exc:  # noqa: BLE001
+            mapped = _setup_error(exc)
+            if mapped is not None:
+                return mapped
+            return jsonify({'ok': False, 'error': 'channel_setup_failed', 'message': '取消一键流程失败'}), 503
+        return jsonify({'ok': True, **(result if isinstance(result, dict) else {})})
 
     @app.get('/api/product/settings/channels/<bot_uuid>/status')
     async def product_channel_status(bot_uuid: str):
