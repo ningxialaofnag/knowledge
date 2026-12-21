@@ -412,7 +412,7 @@
           </div>
           <input type="file" id="fsFileInput" multiple hidden onchange="fsUploadFiles(this)">
           <input type="file" id="fsDirInput" webkitdirectory directory multiple hidden onchange="fsUploadFolder(this)">
-          <div class="docs-sect"><b>入库进度与来源</b><span>看后台入库状态；NAS 目录会复制进文档库，智能体资料文件夹是只读引用。</span></div>
+          <div class="docs-sect"><b>入库进度与来源</b><span>看后台入库状态；NAS 目录会复制进文档库，对话助手资料文件夹是只读引用。</span></div>
           <div class="card ds-panel" id="dsPanel">
             <div class="ds-ingest">
               <div class="ip-row">
@@ -434,14 +434,14 @@
           </div>
           <div class="card ds-panel" id="arPanel">
             <div class="ds-hd">
-              <div class="ds-title"><span class="ds-badge">AI</span> 智能体资料文件夹 <span class="ds-count" id="arCount">—</span></div>
+              <div class="ds-title"><span class="ds-badge">AI</span> 对话助手资料文件夹 <span class="ds-count" id="arCount">—</span></div>
               <div class="ds-hd-acts">
                 <span class="ds-state" id="arState"></span>
                 <button type="button" class="btn sm" onclick="arLoad()">刷新</button>
                 <button type="button" class="btn sm primary" onclick="arAdd()">添加文件夹</button>
               </div>
             </div>
-            <div class="ds-body" id="arBody"><div class="ds-empty">读取智能体资料文件夹…</div></div>
+            <div class="ds-body" id="arBody"><div class="ds-empty">读取对话助手资料文件夹…</div></div>
           </div>
         </div>
       </section>
@@ -1391,7 +1391,7 @@ async function dsScan(id){
 }
 
 /* =====================================================================
-   文档管理 —— 智能体资料文件夹（只读附加来源，与 docroots 共用 知识库位置.txt）
+   文档管理 —— 对话助手资料文件夹（只读附加来源，与 docroots 共用 知识库位置.txt）
    ===================================================================== */
 let AR=null;
 async function arLoad(){
@@ -1407,9 +1407,9 @@ function arRender(){
   const box=$('#arBody');if(!box)return;
   const list=(AR&&AR.sources)||[];
   setText('arCount',list.length?(list.length+' 个文件夹'):'还没有');
-  const note='这些文件夹只读使用：智能体的知识库检索和「读取文档」会覆盖它们，原文件不会被改名、移动或删除；后台入库任务会自动扫描。';
+  const note='这些文件夹只读使用：对话助手的知识库检索和「读取文档」会覆盖它们，原文件不会被改名、移动或删除；后台入库任务会自动扫描。';
   if(!list.length){
-    box.innerHTML='<div class="ds-empty">还没有登记智能体资料文件夹。点右上角「添加文件夹」，选一个 NAS 上只读给智能体使用的文件夹（例如 <span class="mono">/vol2/共享/制度文件</span>）。<br><span style="color:var(--dim)">'+esc(note)+'</span></div>';
+    box.innerHTML='<div class="ds-empty">还没有登记对话助手资料文件夹。点右上角「添加文件夹」，选一个 NAS 上只读给对话助手使用的文件夹（例如 <span class="mono">/vol2/共享/制度文件</span>）。<br><span style="color:var(--dim)">'+esc(note)+'</span></div>';
     return;
   }
   box.innerHTML=list.map(function(s,i){
@@ -1431,10 +1431,10 @@ function arForm(){
     +'<div class="ds-pathrow"><input class="input" id="dsPath" value="" placeholder="/vol2/共享/制度文件">'
     +'<button class="btn sm" type="button" onclick="dsBrowse(\'\')">浏览…</button></div>'
     +'<div id="dsBrowse" class="ds-browse" style="display:none"></div>'
-    +'<div class="ds-note">添加后智能体的知识库检索和「读取文档」会覆盖这个文件夹；后台入库任务自动扫描（旧工人每 15 分钟一轮），首次收录可能等一会儿。不会复制或改动原文件；与文档主目录或已登记文件夹重叠会被拒绝。</div>'
+    +'<div class="ds-note">添加后对话助手的知识库检索和「读取文档」会覆盖这个文件夹；后台入库任务自动扫描（旧工人每 15 分钟一轮），首次收录可能等一会儿。不会复制或改动原文件；与文档主目录或已登记文件夹重叠会被拒绝。</div>'
     +'</div>';
 }
-function arAdd(){openModal('添加智能体资料文件夹',arForm(),[{t:'保存',cls:'primary',fn:()=>arSave()}]);}
+function arAdd(){openModal('添加对话助手资料文件夹',arForm(),[{t:'保存',cls:'primary',fn:()=>arSave()}]);}
 async function arSave(){
   const path=($('#dsPath')?.value||'').trim();
   if(!path)return toast('请选一个 NAS 文件夹','err');
@@ -1447,7 +1447,7 @@ async function arSave(){
 async function arRemove(i){
   const s=((AR&&AR.sources)||[])[i];
   if(!s)return;
-  if(!confirm('不再让智能体使用「'+(s.label||s.path)+'」？\n\n已经入库的内容不会删；只是以后不再从这个文件夹读取和收录。'))return;
+  if(!confirm('不再让对话助手使用「'+(s.label||s.path)+'」？\n\n已经入库的内容不会删；只是以后不再从这个文件夹读取和收录。'))return;
   try{
     AR=await api('/api/agentroots/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:s.path})});
     arRender();toast('已移除','ok');

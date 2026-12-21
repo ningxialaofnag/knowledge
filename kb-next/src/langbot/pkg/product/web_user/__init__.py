@@ -6,7 +6,7 @@
 - ``routes_knowledge``：检索、问答、文档、知识页、主题；
 - ``routes_docs``：文档管理的文件整理、上传、查重、下架与重建索引；
 - ``routes_dirsync``：文档管理的 NAS 目录来源（配置、浏览、状态与立即同步）；
-- ``routes_agentroots``：文档管理的智能体资料文件夹（只读附加来源清单）；
+- ``routes_agentroots``：文档管理的对话助手资料文件夹（只读附加来源清单）；
 - ``routes_graph``：知识星图与星云数据（深色样式保持不变）；
 - ``routes_materials``：会话资料区（旧路径兼容，内部走新产品服务）。
 

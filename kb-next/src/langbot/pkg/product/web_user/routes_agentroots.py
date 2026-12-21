@@ -1,4 +1,4 @@
-"""用户壳文档管理 · 智能体资料文件夹接口。
+"""用户壳文档管理 · 对话助手资料文件夹接口。
 
 只读附加来源保存在旧 ``docroots`` 共用的 ``知识库位置.txt`` 里（第一行主目录，
 其余行只读来源）。本模块不复制文件、不触发解析；后台入库工人按既有节奏扫描。
@@ -35,7 +35,7 @@ def register_routes(app, ap=None) -> None:
             try:
                 data = await _run(agentroots.status)
             except Exception as exc:  # noqa: BLE001
-                return json_error(f'读取智能体资料文件夹失败：{str(exc)[:160]}', 500)
+                return json_error(f'读取对话助手资料文件夹失败：{str(exc)[:160]}', 500)
             return jsonify(data)
 
     if not has_rule(app, '/api/agentroots/browse'):
@@ -64,7 +64,7 @@ def register_routes(app, ap=None) -> None:
             except ValueError as exc:
                 return json_error(str(exc))
             except Exception as exc:  # noqa: BLE001
-                return json_error(f'添加智能体资料文件夹失败：{str(exc)[:160]}', 500)
+                return json_error(f'添加对话助手资料文件夹失败：{str(exc)[:160]}', 500)
             data = await _run(agentroots.status)
             return jsonify(data)
 
@@ -80,6 +80,6 @@ def register_routes(app, ap=None) -> None:
             except ValueError as exc:
                 return json_error(str(exc))
             except Exception as exc:  # noqa: BLE001
-                return json_error(f'移除智能体资料文件夹失败：{str(exc)[:160]}', 500)
+                return json_error(f'移除对话助手资料文件夹失败：{str(exc)[:160]}', 500)
             data = await _run(agentroots.status)
             return jsonify(data)

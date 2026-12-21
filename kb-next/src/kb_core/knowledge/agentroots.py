@@ -1,6 +1,6 @@
-"""智能体资料文件夹：用户指定的只读目录来源（与旧 docroots 共用同一份清单）。
+"""对话助手资料文件夹：用户指定的只读目录来源（与旧 docroots 共用同一份清单）。
 
-第三层文档管理的「让智能体直接使用指定文件夹」落在这里。它不复制文件、不建
+第三层文档管理的「让对话助手直接使用指定文件夹」落在这里。它不复制文件、不建
 队列，只维护 ``知识库位置.txt`` 里的只读来源：
 
     /vol2/共享/文档库        # 第一行：主目录（上传/新建/改名/删除只发生在它里面）
@@ -8,7 +8,7 @@
     /vol2/共享/项目资料
 
 ``docroots`` 是路径解析的唯一入口（旧入库工人 / 新核心 / doc_read 都走它）。
-本模块只做校验与清单读写，并告诉界面哪些目录真的可以被智能体读到。主目录
+本模块只做校验与清单读写，并告诉界面哪些目录真的可以被对话助手读到。主目录
 永远保留；父子重叠、知识库自身目录、重复目录会被拒绝，避免同一份文件被
 重复提取，也避免同步/入库程序把知识库自己再收一遍。
 """
@@ -86,7 +86,7 @@ def _check(path: str) -> str:
         raise ValueError('这个目录和文档主目录重叠：%s' % real)
     for other in _existing():
         if other == real:
-            raise ValueError('这个目录已经在智能体资料文件夹里了：%s' % real)
+            raise ValueError('这个目录已经在对话助手资料文件夹里了：%s' % real)
         if _under(real, other) or _under(other, real):
             raise ValueError('这个目录和已有的资料文件夹重叠：%s' % real)
     return real
@@ -111,7 +111,7 @@ def status() -> dict:
         'list_file': list_path(),
         'sources': out,
         'roots': dirsync.allowed_roots(),
-        'hint': '这些文件夹只读使用：智能体可以直接读取和检索，原文件不会被改名、移动或删除；后台入库任务会自动扫描它们。',
+        'hint': '这些文件夹只读使用：对话助手可以直接读取和检索，原文件不会被改名、移动或删除；后台入库任务会自动扫描它们。',
     }
 
 
@@ -144,6 +144,6 @@ def remove(path: str) -> dict:
             continue
         keep.append(line)
     if not removed:
-        raise ValueError('这个目录不在智能体资料文件夹里：%s' % target)
+        raise ValueError('这个目录不在对话助手资料文件夹里：%s' % target)
     _write_lines(keep)
     return {'ok': True, 'path': target}
