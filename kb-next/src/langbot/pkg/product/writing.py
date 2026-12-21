@@ -2748,12 +2748,19 @@ class ProductWritingService:
             await self._request_context(), workflow_uuid, execution_uuid
         )
         case_id = ''
+        deliverables: dict[str, Any] = {}
         for step in execution_record.get('steps') or []:
-            if step.get('node_id') == 'prepare':
+            node_id = step.get('node_id')
+            if node_id == 'prepare':
                 output = step.get('outputs') or {}
                 result = output.get('result') if isinstance(output, dict) else {}
                 if isinstance(result, dict):
                     case_id = str(result.get('case_id') or '')
+            elif node_id in ('pack_pass', 'pack_fail'):
+                output = step.get('outputs') or {}
+                result = output.get('result') if isinstance(output, dict) else {}
+                if isinstance(result, dict) and isinstance(result.get('deliverables'), dict):
+                    deliverables = result['deliverables']
         first_reply = runtime.replies[-1] if runtime.replies else None
         if first_reply is not None and not final_state['text']:
             final_state['text'] = ''.join(
@@ -2766,6 +2773,7 @@ class ProductWritingService:
             'run_id': execution_uuid,
             'files': final_state['files'],
             'case_id': case_id,
+            'deliverables': deliverables,
             'model_uuid': chosen_model,
             'steps': len(execution_record.get('steps') or []),
             'status': 'completed',

@@ -1,0 +1,327 @@
+/* ============================================================
+   智能写作 · 第二轮（2026-12-21 22D/22F）
+   空态收敛为对话式引导；底部增加 A1–A8 流水线与输出物清单。
+   只改观感与呈现，不改现有输入、模型、素材、技能、侧栏能力。
+   ============================================================ */
+
+/* ---------- 空态：去掉营销式大标题与卡片墙 ---------- */
+.hero {
+  max-width: 760px;
+}
+.hero .mark {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  font-size: 15px;
+  box-shadow: none;
+}
+.hero h1 {
+  margin: 0 0 8px;
+  font-size: clamp(24px, 2.4vw, 30px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -.01em;
+}
+.hero .hero-lead {
+  max-width: 620px;
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--lt-ink-2);
+}
+.hero .continue-card {
+  margin-top: 4px;
+  margin-bottom: 4px;
+  min-height: 52px;
+  border-radius: 14px;
+  box-shadow: none;
+}
+.hero .continue-card:hover {
+  transform: none;
+}
+#readiness {
+  margin-bottom: 12px !important;
+  padding: 9px 12px !important;
+  border-radius: 12px !important;
+  font-size: 12px !important;
+  line-height: 1.75 !important;
+}
+.hero .cards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 15px;
+  margin-top: 16px;
+}
+.hero .ideas-label {
+  flex: none;
+  font-size: 11px;
+  color: var(--lt-ink-4);
+  letter-spacing: .04em;
+}
+.hero .qcard {
+  display: inline;
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--lt-gold-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.8;
+  text-align: left;
+  transition: color .12s ease;
+}
+.hero .qcard:hover {
+  color: var(--lt-navy);
+  background: transparent;
+  box-shadow: none;
+  text-decoration: underline;
+  transform: none;
+}
+.hero .tip {
+  margin: 10px 0 0;
+  font-size: 11px;
+  color: var(--lt-ink-4);
+}
+
+/* ---------- 流水线与输出物：固定在主区底部、输入条上方 ---------- */
+#flowDock {
+  flex: none;
+  width: min(calc(var(--chat-w) + 32px), calc(100% - 40px));
+  margin: 0 auto 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+#flowDock[hidden],
+#outputsPanel[hidden] {
+  display: none;
+}
+.pf-panel,
+.ot-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--lt-line);
+  border-radius: 14px;
+  background: var(--lt-card);
+  box-shadow: 0 12px 32px -34px rgba(31, 37, 45, .45);
+}
+.pf-head,
+.ot-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 12px 3px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--lt-ink-4);
+}
+.pf-title,
+.ot-title {
+  flex: none;
+  color: var(--lt-ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .03em;
+}
+.pf-sum,
+.ot-sum {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+.pf-roles {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 2px 8px 8px;
+  list-style: none;
+}
+.pf-step {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--lt-ink-4);
+  background: transparent;
+  font-size: 11px;
+  line-height: 1;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.pf-step .pf-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #C8CED4;
+}
+.pf-step .pf-id {
+  flex: none;
+  color: var(--lt-ink-4);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+}
+.pf-step .pf-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+}
+.pf-step[data-state="completed"] {
+  color: var(--lt-ink-2);
+}
+.pf-step[data-state="completed"] .pf-dot {
+  background: var(--lt-green);
+}
+.pf-step[data-state="running"] {
+  border-color: #E5D5BA;
+  background: #F6F0E4;
+  color: var(--lt-ink);
+}
+.pf-step[data-state="running"] .pf-dot {
+  background: var(--lt-gold);
+  box-shadow: 0 0 0 3px rgba(58, 103, 142, .12);
+}
+.pf-step[data-state="running"] .pf-id {
+  color: var(--lt-gold-2);
+}
+.pf-step[data-state="waiting"] {
+  border-color: #EAD8B8;
+  background: #FBF6EC;
+  color: var(--lt-ink);
+}
+.pf-step[data-state="waiting"] .pf-dot {
+  background: var(--lt-amber);
+}
+.pf-step[data-state="failed"] {
+  border-color: rgba(178, 58, 58, .24);
+  background: rgba(178, 58, 58, .06);
+  color: #8F2C2C;
+}
+.pf-step[data-state="failed"] .pf-dot {
+  background: var(--lt-red);
+}
+.pf-step[aria-current="step"] {
+  box-shadow: inset 0 0 0 1px rgba(58, 103, 142, .18);
+}
+
+.ot-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 3px 10px 10px;
+}
+.ot-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 9px;
+  border: 1px solid var(--lt-line);
+  border-radius: 9px;
+  background: #FDFBF7;
+  color: var(--lt-ink-2);
+  font-size: 11.5px;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.ot-item:hover {
+  border-color: var(--lt-line-strong);
+  background: #F8F4EC;
+  color: var(--lt-ink);
+}
+.ot-ico {
+  flex: none;
+  color: var(--lt-gold-2);
+  font-size: 12px;
+}
+.ot-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+.ot-name {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lt-ink);
+  font-weight: 500;
+}
+.ot-sub {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lt-ink-4);
+  font-size: 10px;
+}
+.ot-size {
+  flex: none;
+  color: var(--lt-ink-4);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  #flowDock {
+    width: min(calc(var(--chat-w) + 32px), calc(100% - 28px));
+    margin-bottom: 7px;
+  }
+  .pf-roles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .hero h1 {
+    font-size: 22px;
+  }
+  .hero .hero-lead {
+    font-size: 12.5px;
+  }
+  .hero .cards {
+    gap: 2px 12px;
+  }
+  #flowDock {
+    width: calc(100% - 24px);
+    margin-bottom: 6px;
+  }
+  .pf-head,
+  .ot-head {
+    padding: 7px 10px 2px;
+  }
+  .pf-roles {
+    padding: 2px 6px 6px;
+    gap: 3px;
+  }
+  .pf-step {
+    height: 28px;
+    padding: 0 5px;
+  }
+  .ot-list {
+    padding: 3px 8px 8px;
+  }
+  .ot-name,
+  .ot-sub {
+    max-width: 180px;
+  }
+}
