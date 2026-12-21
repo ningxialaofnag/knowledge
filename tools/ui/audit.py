@@ -351,7 +351,9 @@ def run(a):
                         pg.wait_for_timeout(2800)
                         fr = None
                         for _ in range(20):
-                            fr = pg.frame(url=lambda u: '/agent' in u and 'embed=1' in u)
+                            # 0.1.0 合并后智能写作统一挂在 /writing（/agent 只做兼容跳转）；
+                            # 旧巡检只认 /agent，会让 iframe 永远找不到并跌进已废弃的交互代码。
+                            fr = pg.frame(url=lambda u: ('/writing' in u or '/agent' in u) and 'embed=1' in u)
                             if fr:
                                 break
                             pg.wait_for_timeout(300)
@@ -370,7 +372,7 @@ def run(a):
                         pr = fr.evaluate(AGENTPROBE)
                         pr['shell'] = shell
                         pg.screenshot(path=f'{OUT}/{tag}_{key}.png')
-                        if shell['view'] != 'v-agent' or 'agent-page' not in shell['body']:
+                        if shell['view'] != 'v-agent' or not shell['frame']:
                             pr.setdefault('off', []).append({'name': '主站没落到智能写作视图', **shell})
                         if not shell['frame']:
                             pr.setdefault('off', []).append({'name': '主站没有智能写作 iframe'})
