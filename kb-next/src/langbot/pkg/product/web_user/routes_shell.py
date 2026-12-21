@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import subprocess
 
@@ -338,14 +339,26 @@ def register_routes(app, ap=None, *, settings=None) -> None:
 
     @app.get('/api/ingest/progress')
     async def user_shell_ingest_progress():
+        """入库与编译进度全景：文档管理页与概览共用旧 worker 的真实状态文件。"""
+        try:
+            from kb_core.knowledge import ingest_progress
+
+            force = (request.args.get('force') or '').lower() in ('1', 'true', 'yes')
+            data = await asyncio.to_thread(ingest_progress.snapshot, force)
+            if isinstance(data, dict) and data.get('ok'):
+                return jsonify(data)
+            if isinstance(data, dict):
+                return jsonify(data), 200
+        except Exception:  # noqa: BLE001
+            pass
         service = knowledge(app, ap)
         if service is None:
             return jsonify({'ok': True, 'pending': 0, 'processing': 0, 'completed': 0, 'failed': 0})
         try:
-            data = await service.overview()
+            overview = await service.overview()
         except Exception:  # noqa: BLE001
-            data = {}
-        counts = data.get('counts') or {}
+            overview = {}
+        counts = overview.get('counts') or {}
         return jsonify(
             {
                 'ok': True,
@@ -353,8 +366,8 @@ def register_routes(app, ap=None, *, settings=None) -> None:
                 'processing': int(counts.get('processing') or 0),
                 'completed': int(counts.get('completed') or 0),
                 'failed': int(counts.get('failed') or 0),
-                'total': int(data.get('docs') or 0),
-                'compile': {'backlog': max(0, int(data.get('docs') or 0) - int(data.get('kpages') or 0))},
+                'total': int(overview.get('docs') or 0),
+                'compile': {'backlog': max(0, int(overview.get('docs') or 0) - int(overview.get('kpages') or 0))},
             }
         )
 
