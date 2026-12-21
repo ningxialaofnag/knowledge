@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""手机图谱触控检查：单指平移、双指捏合缩放、默认巡航与触摸接管。
+"""手机图谱触控检查：单指平移、双指捏合缩放、默认巡航、触摸接管与关系联动。
 
 只读打开嵌入式关系图（`?embed=1&still=1` 跳过自动巡航），通过 CDP 真触摸输入验证：
   - 单指在空白画布拖动会移动镜头，不误选节点；
   - 双指捏合会放大并能还原，不误选节点；
   - 正常打开（不带 still=1）时默认自动巡航，单指触摸会接管并停止巡航；
+  - 点手机标签进入节点直接关系，方向分组可见，返回全图恢复标签；
   - 页面无 JS 控制台错误。
 
 用法：
@@ -176,6 +177,45 @@ def main() -> int:
         else:
             check('单指触摸接管并停止巡航', False,
                   f"started={started} point={pt2} rect={rect2}")
+
+        # 手机关系联动：点节点标签进入方向分组，再回到全图。
+        p3 = ctx.new_page()
+        p3.on('console', lambda m: errs.append(m.text[:180]) if m.type == 'error' else None)
+        p3.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)[:180]))
+        p3.goto(f'{args.base}/nebula/universe/?embed=1&still=1', wait_until='domcontentloaded', timeout=90000)
+        p3.wait_for_function(
+            "() => window.__KHUniverse && window.__KHUniverse.rel && window.__KHUniverse.rel().loaded",
+            timeout=30000,
+        )
+        p3.wait_for_timeout(800)
+        clicked = p3.evaluate("""() => {
+          const b = [...document.querySelectorAll('.m-gtag-rel')]
+            .find(x => x.offsetParent !== null && x.getAttribute('data-rel-node'));
+          if (!b) return null;
+          const id = b.getAttribute('data-rel-node');
+          b.click();
+          return id;
+        }""")
+        p3.wait_for_timeout(800)
+        selected = p3.evaluate("() => window.__KHUniverse.rel().selected")
+        check('手机点节点标签进入直接关系',
+              bool(clicked) and selected == clicked, f'clicked={clicked} selected={selected}')
+        card = p3.evaluate("() => (document.querySelector('.m-rel-card') || {}).innerText || ''")
+        check('手机关系按方向分组显示',
+              all(x in card for x in ('它指向', '指向它', '双向')), card[:160])
+        back = p3.evaluate("""() => {
+          const b = [...document.querySelectorAll('[data-rel-reset]')].find(x => x.offsetParent !== null);
+          if (!b) return false;
+          b.click();
+          return true;
+        }""")
+        p3.wait_for_timeout(800)
+        selected2 = p3.evaluate("() => window.__KHUniverse.rel().selected")
+        labels2 = p3.evaluate(
+            "() => [...document.querySelectorAll('.m-gtag-rel')].filter(e => e.offsetParent !== null).length")
+        check('手机返回全图恢复标签',
+              bool(back) and selected2 is None and labels2 > 0,
+              f'back={back} selected={selected2} labels={labels2}')
         check('手机触控无控制台错误', not errs, '；'.join(errs[:3]))
         browser.close()
     print('== TOUCH: OK ==' if not FAILS else f'== TOUCH: FAIL: {len(FAILS)} ==')
