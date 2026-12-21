@@ -817,8 +817,8 @@ def test_code_fingerprint():
         os.remove(os.path.join(tmp, stability.CODE_FILES[1]))
         check('删掉文件也换指纹（不静默）', stability._code_fp() not in (fp1, fp2))
         # 出文档的工具（tools/）同样决定用户拿到的东西对不对，也要算进指纹：
-        # 改了 doc_write/pdf_write 而指纹不动，等于把交付质量排除在「同一份代码」外。
-        tools_py = os.path.join(tmp, 'tools', 'pdf_write.py')
+        # 改了 tools/ 里的工具而指纹不动，等于把交付质量排除在「同一份代码」外。
+        tools_py = os.path.join(tmp, 'tools', 'compact_db.py')
         os.makedirs(os.path.dirname(tools_py), exist_ok=True)
         with open(tools_py, 'w') as f:
             f.write('# v1\n')

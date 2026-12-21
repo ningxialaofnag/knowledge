@@ -11,7 +11,6 @@
 这一组钉住四件事：
   1. 过程产物（审稿意见/核查表/疑点清单/素材索引）进不了成稿库
   2. 定稿正文照常入库
-  3. 手工入库工具 kb_ingest 也不收过程产物
   4. 污染条目能被 forget 四处删干净（索引/正文/知识页）
 
 跑法：./venv/bin/python tests/test_worklib_policy.py

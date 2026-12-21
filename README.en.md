@@ -148,7 +148,7 @@ asset name is just that package's own name — the top entry on the releases pag
 ### Quick start (fnOS NAS)
 
 App Center → *Manual install* → pick the `.fpk` → wait for *Started* → open
-`http://<nas-address>:8765/agent` → configure the same two things.
+`http://<nas-address>:8765/writing` → configure the same two things.
 
 ### Minimal requirements (measured, not estimated)
 
@@ -229,7 +229,7 @@ offline? Point the endpoint at local Ollama (`http://127.0.0.1:11434/v1`).
 | Knowledge pages | LLM compilation + verbatim evidence validation |
 | Graph | Document / knowledge-page / concept nodes, three layouts |
 | LLM | Any OpenAI-compatible endpoint (DeepSeek, Qwen, Kimi, Zhipu, Ollama) |
-| Frontend | Build-free SPA (`templates/main.html`, `templates/agent.html`) |
+| Frontend | Build-free SPA (`templates/main.html`) + new writing agent page (`kb-next/src/langbot/templates_user/writing.html`) |
 | Charts | Hand-written WebGL + force-graph |
 | Documents | python-docx / openpyxl / python-pptx / mammoth, LibreOffice fallback |
 
