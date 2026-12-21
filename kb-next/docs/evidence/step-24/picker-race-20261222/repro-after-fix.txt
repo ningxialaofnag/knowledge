@@ -1,0 +1,10 @@
+picked 0000项目汇总
+row click returned 0.38
+shown 0000项目汇总
+confirm done 0.66
+t+ 1.36 modal False
+t+ 2.11 modal False
+t+ 2.87 modal False
+t+ 3.61 modal False
+t+ 4.33 modal False
+t+ 5.07 modal False

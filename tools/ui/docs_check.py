@@ -221,6 +221,42 @@ def main() -> int:
             pg.locator('#upTargetReset').click()
             pg.wait_for_timeout(350)
             check('1440 可回到文档库目标', pg.inner_text('#upTargetPath') == '文档库' and not pg.locator('#upTargetTag').is_visible(), pg.inner_text('#upTargetPath'))
+
+            # 远程慢网：点进子目录后立刻确认，旧列表请求返回时不能把弹窗再顶开（S-447）
+            pg.locator('#fsDest button', has_text='更改上传文件夹').click()
+            pg.wait_for_timeout(450)
+            pickers = pg.locator('.fs-pick-row:not(.up)')
+            if pickers.count():
+                picked2 = pickers.first.locator('.nm').inner_text().strip()
+                cdp = pg.context.new_cdp_session(pg)
+                cdp.send('Network.enable')
+                cdp.send('Network.emulateNetworkConditions', {
+                    'offline': False, 'latency': 1800,
+                    'downloadThroughput': 5 * 1024 * 1024,
+                    'uploadThroughput': 2 * 1024 * 1024,
+                })
+                try:
+                    pickers.first.click()
+                    pg.wait_for_timeout(100)
+                    shown2 = pg.inner_text('.fs-pick-now .p').strip()
+                    check('1440 慢网选择目标立即显示中文名', shown2 == picked2, shown2)
+                    pg.locator('#modalFt button.primary').click()
+                    pg.wait_for_timeout(2600)
+                    modal_open = pg.locator('#modalMask').evaluate("e=>e.classList.contains('show')")
+                    target_now = pg.inner_text('#upTargetPath').strip()
+                    check('1440 慢网确认后弹窗不重开', not modal_open, f'modal={modal_open}')
+                    check('1440 慢网目标仍为所选中文目录', target_now == picked2, target_now)
+                finally:
+                    cdp.send('Network.emulateNetworkConditions', {
+                        'offline': False, 'latency': 0,
+                        'downloadThroughput': -1, 'uploadThroughput': -1,
+                    })
+                    if pg.locator('#modalMask').evaluate("e=>e.classList.contains('show')"):
+                        pg.keyboard.press('Escape')
+                        pg.wait_for_timeout(250)
+                    if pg.locator('#upTargetReset').is_visible():
+                        pg.locator('#upTargetReset').click()
+                        pg.wait_for_timeout(300)
         else:
             pg.keyboard.press('Escape')
             pg.wait_for_timeout(250)
@@ -238,6 +274,47 @@ def main() -> int:
         check('1440 对话助手资料文件夹添加弹窗可打开', pg.locator('#modalTitle').inner_text() == '添加对话助手资料文件夹', pg.locator('#modalTitle').inner_text())
         pg.keyboard.press('Escape')
         pg.wait_for_timeout(300)
+
+        # 慢网移动目录：加载期间禁止确认，避免把文章移到上一个目录（S-447）
+        pg.locator('#docsTabFiles').click()
+        pg.wait_for_timeout(500)
+        cb = pg.locator('#fsBody input[data-filesel]').first
+        cb.check()
+        pg.wait_for_timeout(300)
+        pg.locator('#docsPaneFiles .fs-ops button', has_text='移动').first.click()
+        pg.wait_for_selector('#modalMask.show', timeout=10000)
+        pg.wait_for_timeout(300)
+        cdp = None
+        try:
+            rows = pg.locator('#modalBody div[onclick*="fsMovePicker"]')
+            if rows.count():
+                cdp = pg.context.new_cdp_session(pg)
+                cdp.send('Network.enable')
+                cdp.send('Network.emulateNetworkConditions', {
+                    'offline': False, 'latency': 1800,
+                    'downloadThroughput': 5 * 1024 * 1024,
+                    'uploadThroughput': 2 * 1024 * 1024,
+                })
+                rows.first.click()
+                pg.wait_for_timeout(100)
+                btn = pg.locator('#modalFt button.primary')
+                check('1440 慢网移动加载时禁用确认', btn.is_disabled() and btn.inner_text().strip() == '加载中…',
+                      f"disabled={btn.is_disabled()} text={btn.inner_text().strip()}")
+                pg.wait_for_timeout(2200)
+                check('1440 慢网移动加载后可确认', not btn.is_disabled() and btn.inner_text().strip() == '移到这里',
+                      f"disabled={btn.is_disabled()} text={btn.inner_text().strip()}")
+        finally:
+            if cdp:
+                cdp.send('Network.emulateNetworkConditions', {
+                    'offline': False, 'latency': 0,
+                    'downloadThroughput': -1, 'uploadThroughput': -1,
+                })
+            if pg.locator('#modalMask').evaluate("e=>e.classList.contains('show')"):
+                pg.keyboard.press('Escape')
+                pg.wait_for_timeout(300)
+            if cb.is_checked():
+                cb.uncheck()
+                pg.wait_for_timeout(300)
 
         open_dirs(pg)
         m = dir_metrics(pg)
