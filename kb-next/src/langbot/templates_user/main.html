@@ -1762,7 +1762,7 @@ function upRenderTarget(){
 }
 function upTargetReset(){UP_TARGET=null;upRenderTarget();toast('上传目标已回到当前目录','ok');}
 async function upPickTarget(path){
-  UT_PATH=path||'';
+  UT_PATH=fsDec(path||'');
   let d;
   try{d=await api('/api/fs/list?path='+encodeURIComponent(UT_PATH));}catch(e){return toast('读取目录失败：'+e.message,'err');}
   UT_PATH=d.path||'';
@@ -2121,6 +2121,7 @@ function fsMoveSelected(){
   fsMovePicker(paths,'');
 }
 async function fsMovePicker(paths,to){
+  to=fsDec(to||'');
   let d;
   try{d=await api('/api/fs/list?path='+encodeURIComponent(to||''));}catch(e){return toast('读取目录失败','err');}
   const dirs=(d.dirs||[]).filter(x=>!paths.includes(x.path));
