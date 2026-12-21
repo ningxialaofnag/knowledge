@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""手机图谱触控检查：单指平移、双指捏合缩放。
+"""手机图谱触控检查：单指平移、双指捏合缩放、默认巡航与触摸接管。
 
 只读打开嵌入式关系图（`?embed=1&still=1` 跳过自动巡航），通过 CDP 真触摸输入验证：
   - 单指在空白画布拖动会移动镜头，不误选节点；
   - 双指捏合会放大并能还原，不误选节点；
+  - 正常打开（不带 still=1）时默认自动巡航，单指触摸会接管并停止巡航；
   - 页面无 JS 控制台错误。
 
 用法：
@@ -140,6 +141,41 @@ def main() -> int:
         z1 = page.evaluate("() => window.__KHUniverse.rel().zoom")
         check('双指捏合会放大镜头', z1 > z0 + .2, f'{z0} -> {z1}')
         check('双指捏合不误选节点', page.evaluate("() => window.__KHUniverse.rel().selected") is None)
+
+        # 正常打开（不带 still=1）：验证默认自动巡航，以及单指触摸会接管。
+        p2 = ctx.new_page()
+        p2.on('console', lambda m: errs.append(m.text[:180]) if m.type == 'error' else None)
+        p2.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)[:180]))
+        p2.goto(f'{args.base}/nebula/universe/?embed=1', wait_until='domcontentloaded', timeout=90000)
+        p2.wait_for_function(
+            "() => window.__KHUniverse && window.__KHUniverse.rel && window.__KHUniverse.rel().loaded",
+            timeout=30000,
+        )
+        p2.wait_for_timeout(900)
+        started = bool(p2.evaluate("() => window.__KHUniverse.rel().cruise"))
+        check('手机图谱默认自动巡航', started)
+        rect2 = p2.locator('#m-space').bounding_box()
+        pt2 = _find_empty(p2, rect2)
+        if started and pt2:
+            cdp2 = ctx.new_cdp_session(p2)
+            cdp2.send('Emulation.setTouchEmulationEnabled', {'enabled': True, 'maxTouchPoints': 5})
+            x2, y2 = pt2
+            cdp2.send('Input.dispatchTouchEvent', {
+                'type': 'touchStart', 'touchPoints': [{'x': x2, 'y': y2, 'id': 1}],
+            })
+            for i in range(1, 5):
+                cdp2.send('Input.dispatchTouchEvent', {
+                    'type': 'touchMove',
+                    'touchPoints': [{'x': x2 + i * 15, 'y': y2 - i * 4, 'id': 1}],
+                })
+                p2.wait_for_timeout(55)
+            cdp2.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            p2.wait_for_timeout(350)
+            check('单指触摸接管并停止巡航',
+                  not p2.evaluate("() => window.__KHUniverse.rel().cruise"))
+        else:
+            check('单指触摸接管并停止巡航', False,
+                  f"started={started} point={pt2} rect={rect2}")
         check('手机触控无控制台错误', not errs, '；'.join(errs[:3]))
         browser.close()
     print('== TOUCH: OK ==' if not FAILS else f'== TOUCH: FAIL: {len(FAILS)} ==')
