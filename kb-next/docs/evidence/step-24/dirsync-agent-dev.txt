@@ -30,4 +30,4 @@
 ### 4. 界面回归（开发实例）
 - `tools/ui/docs_check.py`（KB_WEB_BASE=18765）→ `== DOCS: OK ==`（含上传目标可见/可改、中文目录不编码、跟随当前目录）
 - `tools/ui/audit.py --pages docs`（17 档）→ `== FAIL: 0 ==`
-- 全量 `kb-next/scripts/check.sh` → 见 `check-full2.log`（待复跑结果）
+- 全量 `kb-next/scripts/check.sh` → 见 `check-full2.txt`（待复跑结果）

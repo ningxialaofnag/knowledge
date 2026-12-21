@@ -26,7 +26,7 @@
 - 新增 `kb_core/knowledge/agentroots.py` 与 `/api/agentroots*`：只读附加来源写入旧 `docroots` 共用的 `知识库位置.txt`；`doc_read` 可读这些来源，旧入库扫描器实测会收录；界面统一称「对话助手资料文件夹」。
 - 文档管理页调整：文件操作前置；「上传到」目标常驻并可更改/跟随当前目录；上传文件夹先确认落点并可选择是否保留文件夹名；进度、拖拽提示都显示落点；修复上传目标与移动目录的中文路径双重编码。
 - 开发实例实测、接口与扫描器结果见 `dirsync-agent-dev.txt`；截图 `docs/screenshots/docs-manage-20261221-*.jpg`。
-- `docs_check` 与 `audit --pages docs` 复跑通过；完整 `check.sh` 见 `check-full2.log`。
+- `docs_check` 与 `audit --pages docs` 复跑通过；完整 `check.sh` 见 `check-full2.txt`。
 
 ## 仍待完成（任务树 `tree-fdc54f641366f7d7`）
 
