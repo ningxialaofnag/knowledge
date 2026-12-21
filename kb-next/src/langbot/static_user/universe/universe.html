@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="focus.css?v=20261216h">
 <link rel="stylesheet" href="legibility.css?v=20261216h">
+<link rel="stylesheet" href="embed-light.css?v=20261222a">
 </head>
 <body class="view-overview is-booting" data-view="overview">
 <script>
@@ -104,7 +105,7 @@
       <div class="eyebrow"><i></i>L1 · 真实关系图谱<em>REALITY</em></div>
       <h1>每一条线，<br>都有来处。</h1>
       <p class="rel-summary" id="rel-summary">正在读取知识图谱…</p>
-      <div class="rel-hint"><i></i>拖动平移 · 滚轮缩放 · 点节点看它连着谁 · 每 30 秒自动同步</div>
+      <div class="rel-hint"><i></i>拖动平移 · 滚轮缩放 · 点节点进入它的关联网络 · 每 30 秒自动同步</div>
     </div>
     <aside class="rel-panel" id="rel-panel" aria-label="节点关系详情">
       <div class="rel-searchbox">
@@ -113,7 +114,7 @@
       </div>
       <div class="rel-body" id="rel-body" aria-live="polite"></div>
     </aside>
-    <div class="rel-foot"><button type="button" id="rel-reset">重置视图</button><span class="rel-live" id="rel-live"></span></div>
+    <div class="rel-foot"><button type="button" id="rel-all">全图</button><button type="button" id="rel-reset">重置视图</button><span class="rel-live" id="rel-live"></span></div>
   </section>
 
   <!-- L2 · 星团内部：文档粒子从同一个星团中析出，而不是换一张页面。 -->

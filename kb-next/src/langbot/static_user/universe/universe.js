@@ -65,7 +65,7 @@
     cam: { desktop: null, mobile: null },
     hubs: { desktop: [], mobile: [] },
     selectedId: null, hoverId: null, outside: null,
-    typeFocus: null, routeCluster: null, note: '',
+    typeFocus: null, edgeFocus: null, routeCluster: null, note: '',
     search: { q: '', items: [], total: 0, loading: false, error: '', done: false },
     docs: {}, readerOpen: false, revealAt: 0,
     sig: '', ts: 0, lastSync: 0, pollTimer: null, kpagesTimer: null,
@@ -94,6 +94,12 @@
     '实施': '#9bd28f', '引用': '#86d6d0', '产生': '#e2b18a', '依赖': '#f2d18a',
     '支撑': '#f2d18a', '演进': '#9bd28f', '对立': '#f08a8a', '涉及': '#c2b8ff',
     '建设': '#f2d18a', '提交': '#c9beff'
+  };
+  /* 对称关系不画单向箭头；其余关系按数据里的 from → to 画方向。
+     这些类型来自图谱构建：共现/相关/同义/对立没有“谁指向谁”的本体方向。 */
+  var REL_SYMMETRIC_EDGES = {
+    co_occur: 1, related: 1, same_as: 1,
+    '共现': 1, '相关': 1, '同义': 1, '对立': 1
   };
 
   function searchParams() { try { return new URLSearchParams(location.search); } catch (e) { return { get: function () { return null; } }; } }
@@ -879,6 +885,13 @@
   }
   function relEdgeName(t) { return REL_EDGE_NAMES[t] || t || '关联'; }
   function relEdgeColor(t) { return REL_EDGE_COLORS[t] || '#b7c2d2'; }
+  function relEdgeSymmetric(t) { return !!REL_SYMMETRIC_EDGES[String(t || '').trim()]; }
+  function relEdgeFocusOn(t) {
+    return !(REL.edgeFocus && REL.edgeFocus.length) || REL.edgeFocus.indexOf(String(t || '')) >= 0;
+  }
+  function relSelectedNode() {
+    return REL.selectedId && REL.byId[REL.selectedId] ? REL.byId[REL.selectedId] : null;
+  }
   function relShort(s, n) {
     s = String(s == null ? '' : s);
     return s.length > n ? s.slice(0, n - 1) + '…' : s;
@@ -896,16 +909,48 @@
     return { x: 18, y: 246, w: 1030, h: 592 };
   }
   function relDisplayNodes(mobile) {
+    var sel = relSelectedNode();
+    if (sel) {
+      /* 聚焦关系图：只留选中节点与它的直接邻居（关系类型筛选会进一步收窄）。 */
+      var set = {};
+      set[sel.id] = 1;
+      for (var i = 0; i < REL.links.length; i++) {
+        var e = REL.links[i];
+        if (e.from !== sel.id && e.to !== sel.id) continue;
+        if (!relEdgeFocusOn(e.t)) continue;
+        set[e.from] = 1; set[e.to] = 1;
+      }
+      return REL.nodes.filter(function (n) { return !!set[n.id]; });
+    }
     var d = mobile ? REL.display.mobile : REL.display.desktop;
-    return d ? d.nodes : [];
+    if (!d) return [];
+    if (!(REL.edgeFocus && REL.edgeFocus.length)) return d.nodes;
+    var keep = {};
+    d.links.forEach(function (e) {
+      if (!relEdgeFocusOn(e.t)) return;
+      keep[e.from] = 1; keep[e.to] = 1;
+    });
+    return d.nodes.filter(function (n) { return !!keep[n.id]; });
   }
   function relDisplayLinks(mobile) {
+    var sel = relSelectedNode();
+    if (sel) {
+      /* 聚焦时只画选中节点发出的边，方向才不会被邻居之间的线淹没。 */
+      return REL.links.filter(function (e) {
+        return (e.from === sel.id || e.to === sel.id) && relEdgeFocusOn(e.t);
+      });
+    }
     var d = mobile ? REL.display.mobile : REL.display.desktop;
-    return d ? d.links : [];
+    if (!d) return [];
+    if (!(REL.edgeFocus && REL.edgeFocus.length)) return d.links;
+    return d.links.filter(function (e) { return relEdgeFocusOn(e.t); });
   }
   function relDisplayPulses(mobile) {
+    if (relSelectedNode()) return [];
     var d = mobile ? REL.display.mobile : REL.display.desktop;
-    return d && d.pulses ? d.pulses : [];
+    var pulses = d && d.pulses ? d.pulses : [];
+    if (!(REL.edgeFocus && REL.edgeFocus.length)) return pulses;
+    return pulses.filter(function (e) { return relEdgeFocusOn(e.t); });
   }
   function relExtent(nodes) {
     var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
