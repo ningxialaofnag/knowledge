@@ -703,6 +703,12 @@ class ProductWritingPrepService:
                 state['skill'] = str(skill)
             await self._append(conversation_uuid, 'user', str(text or ''), attachments=attachments)
             yield {'type': 'progress', 'text': '需求访谈官正在整理本轮问题…'}
+            yield {
+                'type': 'role_progress',
+                'role': 'interview',
+                'label': PREP_LABELS['interview'],
+                'state': 'started',
+            }
             t0 = time.monotonic()
             await self._persist(conversation_uuid, state)
             visible, next_state = await self._interview_turn(
@@ -736,25 +742,58 @@ class ProductWritingPrepService:
             state['status'] = 'interviewing'
             state['dialogue'] = self._append_dialogue(state.get('dialogue'), 'assistant', visible or '')
             if not ready:
+                yield {
+                    'type': 'role_progress',
+                    'role': 'interview',
+                    'label': PREP_LABELS['interview'],
+                    'state': 'waiting',
+                }
                 state['frontier'] = _str_list(state.get('frontier'), 12)
                 await self._append(conversation_uuid, 'assistant', visible or '请继续回答上面的问题。')
                 await self._persist(conversation_uuid, state)
                 yield {'type': 'result', 'text': visible or '请继续回答上面的问题。', 'prep': self.view(state)}
                 return
+            yield {
+                'type': 'role_progress',
+                'role': 'interview',
+                'label': PREP_LABELS['interview'],
+                'state': 'completed',
+            }
 
             # 需求清空：方案与证据并行；不再询问、不提前写正文。
             state['status'] = 'planning'
             await self._persist(conversation_uuid, state)
             yield {'type': 'progress', 'text': '方案架构师与证据资料官正在并行准备…'}
+            for role in ('plan', 'evidence'):
+                yield {
+                    'type': 'role_progress',
+                    'role': role,
+                    'label': PREP_LABELS[role],
+                    'state': 'started',
+                }
             t1 = time.monotonic()
             try:
                 plan, evidence = await self._plan_and_evidence(current, state, materials or [])
             except Exception:
+                for role in ('plan', 'evidence'):
+                    yield {
+                        'type': 'role_progress',
+                        'role': role,
+                        'label': PREP_LABELS[role],
+                        'state': 'failed',
+                    }
                 # 方案/证据失败时保留已问清的需求，下一次可重试；不要让状态卡在 planning。
                 state['status'] = 'interviewing'
                 state['ready'] = False
                 await self._persist(conversation_uuid, state)
                 raise
+            for role in ('plan', 'evidence'):
+                yield {
+                    'type': 'role_progress',
+                    'role': role,
+                    'label': PREP_LABELS[role],
+                    'state': 'completed',
+                }
             state['plan'] = plan
             state['evidence'] = evidence
             state['plan_text'] = _render_plan_text(state.get('brief') or {}, plan, evidence)

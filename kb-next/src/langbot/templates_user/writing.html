@@ -614,6 +614,7 @@
 <link rel="stylesheet" href="static/ui-v2/agent-embed.css?v=20261219a">
 <link rel="stylesheet" href="static/ui-v2/agent-premium.css?v=20261219e">
 <link rel="stylesheet" href="static/ui-v2/a11y.css?v=20261219d">
+<link rel="stylesheet" href="static/ui-v2/agent-round2.css?v=20261221a">
 </head>
 <body>
 
@@ -669,9 +670,8 @@
   <div id="welcome">
     <div class="hero">
       <div class="mark">知</div>
-      <div class="hero-kicker"><span class="hero-num">00</span> WORKSPACE</div>
       <h1>想让它干什么，<em>直接说</em></h1>
-      <p class="hero-lead">资料、技能与写作都在这一处；说清要办的事，直接开始。</p>
+      <p class="hero-lead">把要办的事说清楚；访谈、方案、成稿和终审都在这条对话里，生成的文件会留在下方。</p>
       <button type="button" id="continueCard" class="continue-card" style="display:none">
         <span class="cc-k">继续上次</span>
         <span class="cc-main"><b id="ccTitle"></b><span id="ccMeta"></span></span>
@@ -679,30 +679,13 @@
       </button>
       <div id="readiness" style="display:none;max-width:760px;margin:0 auto 16px;padding:12px 14px;border:1px solid rgba(31,37,45,.12);border-radius:14px;background:rgba(255,255,255,.035);font-size:12.5px;line-height:1.9;text-align:left;color:var(--text2)">正在检查模型与知识库状态…</div>
       <div class="cards">
-        <button class="qcard" data-p="帮我写一份《XXX管理制度》，先给我大纲">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5"/><path d="M10 12h7M10 16h7"/></svg>
-          <b>写制度 / 规范</b><span>从大纲到正式稿，带骨架和口径</span>
-        </button>
-        <button class="qcard" data-p="帮我改一下这份稿子，改得更正式一些：">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.5-1L20 7.5 16.5 4 5 15.5 4 20z"/><path d="M14.5 6l3.5 3.5"/></svg>
-          <b>改我的稿子</b><span>更正式、更稳，不动原意</span>
-        </button>
-        <button class="qcard" data-p="把这个内容做个汇报 PPT：">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
-          <b>做汇报 PPT</b><span>从提纲到成稿，能用能改</span>
-        </button>
-        <button class="qcard" data-p="读一下这份文档，总结成要点：">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-2-5-2-8-1v14c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1z"/><path d="M12 6v14"/></svg>
-          <b>读文档 / 抽要点</b><span>长文压缩，关键处标出处</span>
-        </button>
-        <button class="qcard" data-p="把这份资料存到知识库：">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8"/><path d="M10 12h4"/></svg>
-          <b>存资料进知识库</b><span>归档、去重，以后搜得到</span>
-        </button>
-        <button class="qcard" data-p="用《21世纪资本论》的分析框架，帮我写一份报告：">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.8L18 9.5l-4.2 1.7L12 16l-1.8-4.8L6 9.5l4.2-1.7z"/><path d="M18 15l.9 2.4L21 18l-2.1.8L18 21l-.9-2.2L15 18l2.1-.6z"/></svg>
-          <b>按书的框架写</b><span>套用某本书 / 某个方法论</span>
-        </button>
+        <span class="ideas-label">可以这样开始</span>
+        <button class="qcard" data-p="帮我写一份《XXX管理制度》，先给我大纲">写制度 / 规范</button>
+        <button class="qcard" data-p="帮我改一下这份稿子，改得更正式一些：">改我的稿子</button>
+        <button class="qcard" data-p="把这个内容做个汇报 PPT：">做汇报 PPT</button>
+        <button class="qcard" data-p="读一下这份文档，总结成要点：">读文档 / 抽要点</button>
+        <button class="qcard" data-p="把这份资料存到知识库：">存资料进知识库</button>
+        <button class="qcard" data-p="用《21世纪资本论》的分析框架，帮我写一份报告：">按书的框架写</button>
       </div>
       <p class="tip">说话就行，不用记命令；有现成文件就点左下角 ＋ 传上来。</p>
     </div>
@@ -710,6 +693,23 @@
     <div class="chat-gut" id="chatGutL" title="拖宽 / 收窄正文 · 双击还原"></div>
     <div class="chat-gut" id="chatGutR" title="拖宽 / 收窄正文 · 双击还原"></div>
   </div>
+
+  <section id="flowDock" hidden aria-label="写作流程与输出物">
+    <div id="pipelinePanel" class="pf-panel">
+      <div class="pf-head">
+        <span class="pf-title">写作流水线</span>
+        <span class="pf-sum" id="pfSummary"></span>
+      </div>
+      <ol class="pf-roles" id="pfRoles"></ol>
+    </div>
+    <div id="outputsPanel" class="ot-panel" hidden>
+      <div class="ot-head">
+        <span class="ot-title">输出物</span>
+        <span class="ot-sum" id="otSummary"></span>
+      </div>
+      <div class="ot-list" id="otList"></div>
+    </div>
+  </section>
 
   <div id="composer">
     <div class="inner">
@@ -782,6 +782,7 @@
 const $ = s => document.querySelector(s);
 let SID = null;
 let PREP = null;
+let PIPELINE = null;
 let modelChoice = '';
 let modelReady = false;
 let modelTask = Promise.resolve();
@@ -1143,6 +1144,163 @@ function renderPrepBar(){
   btns.hidden = true;
 }
 
+const OUT_ICONS = {docx:'▤', xlsx:'▥', pptx:'▦', pdf:'▣', md:'▤', txt:'▤', csv:'▥'};
+const OUT_KIND_LABELS = {
+  docx:'定稿（Word）', xlsx:'核查表（Excel）', pptx:'演示文稿（PowerPoint）',
+  pdf:'PDF', md:'文档（Markdown）', txt:'文本', csv:'表格（CSV）'
+};
+
+function syncFlowDock(){
+  const dock = $('#flowDock');
+  if (!dock) return;
+  const pipe = $('#pipelinePanel');
+  const outs = $('#outputsPanel');
+  const show = (pipe && !pipe.hidden) || (outs && !outs.hidden);
+  dock.hidden = !show;
+}
+
+function fmtFileSize(n){
+  const v = Number(n);
+  if (!v || v < 0 || !isFinite(v)) return '';
+  if (v < 1024) return v + ' B';
+  if (v < 1024 * 1024) return (v / 1024).toFixed(v < 10240 ? 1 : 0) + ' KB';
+  return (v / 1024 / 1024).toFixed(1) + ' MB';
+}
+
+function renderPipeline(){
+  const panel = $('#pipelinePanel'), rolesEl = $('#pfRoles'), sum = $('#pfSummary');
+  if (!panel || !rolesEl || !sum) return;
+  const p = PIPELINE;
+  if (!p || !Array.isArray(p.roles) || !p.roles.length){
+    panel.hidden = true;
+    rolesEl.innerHTML = '';
+    sum.textContent = '';
+    syncFlowDock();
+    return;
+  }
+  panel.hidden = false;
+  const total = p.roles.length;
+  const completed = p.roles.filter(r => r && r.state === 'completed').length;
+  const running = p.roles.find(r => r && r.state === 'running');
+  const waiting = p.roles.find(r => r && r.state === 'waiting');
+  const failed = p.roles.find(r => r && r.state === 'failed');
+  const current = running || waiting || failed || null;
+  rolesEl.innerHTML = '';
+  p.roles.forEach(r => {
+    if (!r || typeof r !== 'object') return;
+    const state = String(r.state || 'pending');
+    const li = document.createElement('li');
+    li.className = 'pf-step';
+    li.dataset.role = String(r.role || '');
+    li.dataset.state = state;
+    li.title = `${r.id || ''} · ${r.label || r.role || ''}`;
+    if (r === current) li.setAttribute('aria-current', 'step');
+    const dot = document.createElement('span'); dot.className = 'pf-dot';
+    const idEl = document.createElement('span'); idEl.className = 'pf-id';
+    idEl.textContent = String(r.id || '');
+    const nameEl = document.createElement('span'); nameEl.className = 'pf-name';
+    nameEl.textContent = String(r.short || r.label || r.role || '');
+    li.appendChild(dot); li.appendChild(idEl); li.appendChild(nameEl);
+    rolesEl.appendChild(li);
+  });
+  let text;
+  if (completed === total) text = `全部完成 · ${completed}/${total}`;
+  else if (String(p.status) === 'awaiting_confirm') text = '方案已备好 · 等你确认';
+  else if (waiting && !running) text = `等你回答 · 已完成 ${completed}/${total}`;
+  else if (running) text = `当前：${running.id || ''} ${running.label || ''} · 已完成 ${completed}/${total}`;
+  else if (failed) text = `中断于 ${failed.id || ''} ${failed.label || ''} · 已完成 ${completed}/${total}`;
+  else if (String(p.status) === 'failed') text = `未完成 · ${completed}/${total}`;
+  else if (String(p.status) === 'ended') text = `流程结束 · 未全部完成 ${completed}/${total}`;
+  else text = `已完成 ${completed}/${total}`;
+  sum.textContent = text;
+  sum.title = text;
+  syncFlowDock();
+}
+
+function outputKindLabel(item){
+  if (item && item.label) return String(item.label);
+  const kind = String((item && item.kind) || '').toLowerCase();
+  return OUT_KIND_LABELS[kind] || (kind ? kind.toUpperCase() : '文件');
+}
+
+function renderOutputs(rows){
+  const panel = $('#outputsPanel'), list = $('#otList'), sum = $('#otSummary');
+  if (!panel || !list || !sum) return;
+  const seen = new Set();
+  const unique = [];
+  (Array.isArray(rows) ? rows : []).forEach(item => {
+    if (!item || typeof item !== 'object') return;
+    const key = item.artifact_id || item.path || item.name || '';
+    if (!key || seen.has(key)) return;
+    seen.add(key); unique.push(item);
+  });
+  if (!unique.length){
+    panel.hidden = true;
+    list.innerHTML = '';
+    sum.textContent = '';
+    syncFlowDock();
+    return;
+  }
+  panel.hidden = false;
+  sum.textContent = `${unique.length} 个文件 · 点击下载`;
+  list.innerHTML = '';
+  unique.forEach(item => {
+    const artifactId = String(item.artifact_id || '');
+    const path = String(item.path || '');
+    const a = document.createElement('a');
+    a.className = 'ot-item';
+    a.href = '/api/chat/file?' + (artifactId ? 'artifact_id=' : 'path=') +
+      encodeURIComponent(artifactId || path);
+    a.title = '下载 ' + (item.name || outputKindLabel(item));
+    const icon = document.createElement('span'); icon.className = 'ot-ico';
+    icon.textContent = OUT_ICONS[String(item.kind || '').toLowerCase()] || '▤';
+    const main = document.createElement('span'); main.className = 'ot-main';
+    const name = document.createElement('span'); name.className = 'ot-name';
+    name.textContent = outputKindLabel(item);
+    const sub = document.createElement('span'); sub.className = 'ot-sub';
+    sub.textContent = item.label && item.name ? item.name : '';
+    main.appendChild(name);
+    if (sub.textContent) main.appendChild(sub);
+    const size = document.createElement('span'); size.className = 'ot-size';
+    size.textContent = fmtFileSize(item.size);
+    a.appendChild(icon); a.appendChild(main); a.appendChild(size);
+    list.appendChild(a);
+  });
+  syncFlowDock();
+}
+
+function setPipeline(p){
+  PIPELINE = p && Array.isArray(p.roles) ? p : null;
+  renderPipeline();
+  renderOutputs(PIPELINE ? (PIPELINE.outputs || []) : []);
+}
+
+function addOutput(ev){
+  if (PIPELINE && Array.isArray(PIPELINE.roles)){
+    const item = {
+      key: '',
+      label: OUT_KIND_LABELS[String(ev.kind || '').toLowerCase()] || '',
+      name: String(ev.name || ''),
+      kind: String(ev.kind || '').toLowerCase(),
+      artifact_id: String(ev.artifact_id || ''),
+      path: String(ev.path || '')
+    };
+    const key = item.artifact_id || item.path || item.name;
+    PIPELINE.outputs = Array.isArray(PIPELINE.outputs) ? PIPELINE.outputs : [];
+    const exists = PIPELINE.outputs.some(o => (o.artifact_id || o.path || o.name || '') === key);
+    if (key && !exists) PIPELINE.outputs.push(item);
+    renderOutputs(PIPELINE.outputs);
+    return;
+  }
+  const a = document.createElement('div');
+  a.className = 'file';
+  const icon = OUT_ICONS[String(ev.kind || '').toLowerCase()] || '▤';
+  /* 不弹新窗口：内嵌/远程打开时新标签页会直接报错，这里靠 Content-Disposition
+     触发下载，页面本身不跳走。 */
+  a.innerHTML = `${icon} <a href="/api/chat/file?path=${encodeURIComponent(ev.path)}">${esc(ev.name || ev.path)}</a>`;
+  $('#msgs').appendChild(a);
+}
+
 function roleProgress(ev){
   if (!window._roles){
     window._roles = document.createElement('div');
@@ -1164,6 +1322,9 @@ function roleProgress(ev){
     row.classList.add('err');
     row.textContent = `✗ ${who}${round} · 未通过`;
     if (ev.error) row.title = String(ev.error);
+  } else if (ev.state === 'waiting'){
+    row.classList.add('run');
+    row.textContent = `… ${who}${round} · 等你回答`;
   } else if (ev.state === 'completed'){
     row.classList.add('ok');
     row.textContent = `✓ ${who}${round}`;
@@ -1179,6 +1340,11 @@ function handleEvent(ev){
     case 'session':
       SID = ev.session_id;
       setPrep(ev.prep || prepViewFromMeta((ev.conversation || {}).meta));
+      {
+        const conv = ev.conversation || {};
+        const meta = (conv.meta && typeof conv.meta === 'object') ? conv.meta : {};
+        setPipeline(ev.pipeline || meta.writing_pipeline || null);
+      }
       break;
     case 'text': {
       if (!curBubble) curBubble = addMsg('ai', '');
@@ -1190,6 +1356,9 @@ function handleEvent(ev){
     }
     case 'role_progress':
       roleProgress(ev);
+      break;
+    case 'pipeline':
+      setPipeline(ev.pipeline || null);
       break;
     case 'writing_prep':
       setPrep(ev.prep);
@@ -1239,13 +1408,7 @@ function handleEvent(ev){
       break;
     }
     case 'file': {
-      const a = document.createElement('div');
-      a.className = 'file';
-      const icon = {'docx':'▤','pptx':'▦','xlsx':'▥','pdf':'▣'}[ev.kind] || '▤';
-      /* 不弹新窗口：内嵌/远程打开时新标签页会直接报错，这里靠 Content-Disposition
-         触发下载，页面本身不跳走。 */
-      a.innerHTML = `${icon} <a href="/api/chat/file?path=${encodeURIComponent(ev.path)}">${esc(ev.name || ev.path)}</a>`;
-      $('#msgs').appendChild(a);
+      addOutput(ev);
       scrollBottom();
       break;
     }
@@ -1528,6 +1691,8 @@ async function openSession(sid){
   $('#msgs').innerHTML = '';
   $('#topTitle').textContent = d.session.title || ('会话 ' + sid.slice(-6));
   setPrep(d.prep || null);
+  setPipeline(d.pipeline || null);
+  if (!d.pipeline || !(d.pipeline.outputs || []).length) renderOutputs(d.outputs || []);
   d.messages.forEach(m => {
     if (m.role === 'user') addMsg('user', fmt(m.content));
     else if (m.role === 'assistant' && (m.content || '').trim()) addMsg('ai', fmt(m.content));
@@ -1823,7 +1988,7 @@ if (sideOpenBtn) sideOpenBtn.onclick = () => {
 };
 $('#mask').onclick = closeSide;
 $('#newBtn').onclick = () => {
-  SID = null; $('#msgs').innerHTML = ''; window._roles = null; setPrep(null);
+  SID = null; $('#msgs').innerHTML = ''; window._roles = null; setPrep(null); setPipeline(null);
   $('#topTitle').textContent = '新对话';
   $('#topSub').textContent = '知识中枢 · 智能写作';
   modelChoice = '';
