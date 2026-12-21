@@ -64,7 +64,7 @@ PLATFORM_CATALOG: tuple[dict[str, Any], ...] = (
         'transport': 'webhook',
         'public_callback': True,
         'note': (
-            '自建应用只支持 Webhook 回调；已接入 LangBot 原生 /bots/<uuid> 回调入口，'
+            '自建应用只支持 Webhook 回调；已接入原生 /bots/<uuid> 回调入口，'
             '外部平台需能访问配置的回调前缀。'
         ),
     },
@@ -588,7 +588,7 @@ class ProductChannelService:
         if 'connection_mode' in names:
             return 'auto', False, '连接方式按适配器清单选择；Webhook/反向 WS 走原生公开入口'
         if 'webhook_url' in names:
-            return 'webhook', True, '走 LangBot 原生 /bots/<uuid> 回调入口，外部平台需能访问回调前缀'
+            return 'webhook', True, '走原生 /bots/<uuid> 回调入口，外部平台需能访问回调前缀'
         if adapter == 'web_page_bot':
             return 'embed', False, '页面组件嵌入方式'
         return 'native', False, ''
@@ -1017,7 +1017,7 @@ class ProductChannelService:
             elif configured:
                 verification = '已配置未运行'
             elif item.get('public_callback'):
-                verification = '已接入 LangBot 原生回调入口；平台能访问回调地址后即可入站'
+                verification = '已接入原生回调入口；平台能访问回调地址后即可入站'
             else:
                 verification = '未配置'
             platforms.append(
