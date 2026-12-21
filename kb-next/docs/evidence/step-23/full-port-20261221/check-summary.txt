@@ -1,6 +1,6 @@
 All checks passed!
 OK: 74 个 kb_core 文件，无 Flask/Quart/LangBot/旧模型管理器/自调用
-OK: 扫描 1222 个 src/gateway 文件，无 LangBot 云/市场域名；首屏无上游品牌
-804 passed, 11 warnings in 74.27s (0:01:14)
-62 passed, 4 warnings in 5.38s
+OK: 扫描 1223 个 src/gateway 文件，无 LangBot 云/市场域名；首屏无上游品牌
+807 passed, 11 warnings in 70.06s (0:01:10)
+62 passed, 4 warnings in 5.00s
 EXIT=0

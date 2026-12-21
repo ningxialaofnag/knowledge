@@ -1,0 +1,29 @@
+Using Python 3.12.16 environment at: /vol2/@appdata/trim.knowledgehub/kb-next/.venv
+Resolved 49 packages in 1.39s
+Downloading pyromark (1.7MiB)
+Downloading discord-py (1.2MiB)
+ Downloaded pyromark
+ Downloaded discord-py
+Prepared 18 packages in 745ms
+Uninstalled 2 packages in 6ms
+Installed 18 packages in 274ms
+ + aenum==3.1.18
+ + aiohttp-socks==0.12.0
+ + deprecated==3.0.1
+ + discord-py==2.7.1
+ + future==1.0.0
+ - httpx==0.29.0
+ + httpx==0.28.1
+ + line-bot-sdk==3.28.0
+ + matrix-nio==0.26.0
+ + pyromark==0.10.13
+ - python-dateutil==4.0.0
+ + python-dateutil==3.0.0
+ + python-socks==3.2.2
+ + python-telegram-bot==22.8
+ + six==1.17.0
+ + slack-sdk==3.53.0
+ + telegramify-markdown==1.4.4
+ + unpaddedbase64==2.1.0
+ + websocket-client==1.9.2
+ + wrapt==2.5.2
