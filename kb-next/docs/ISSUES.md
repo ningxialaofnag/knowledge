@@ -494,3 +494,15 @@
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-417 | 在 `rag-stack/kb-next` 发布树运行 `test_writing_gongwen_pack.py` 时，`test_format_audit_catches_the_accepted_sample_defects` 因缺少验收样张报“未找到可检查的 Word 文件”；发布树的新克隆无法跑通 `check.sh`。 | 测试依赖的 `docs/evidence/step-19/user-acceptance/notice/关于2026年冬季安全生产培训的通知_定稿.docx` 在原工作区存在，但 `.gitignore` 含 `*.docx`，subtree 合并时未纳入版本库。 | 从原仓库原样补入发布树并强制纳入版本库（sha256 `233859c14cf6bc20f6106a45c30846a362e6f528fea9f4cc17c5305b00b35657`）。 | **已修（提交 `4d1a51c`）**：`test_writing_gongwen_pack.py` **8 passed**；证据 `docs/evidence/step-22/title-fallback.md`。 |
+
+## 2026-12-21 智能写作第二轮 22D/22F 与真实运行（S-421–S-424、S-426）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-421 | 访谈第 1 轮时“确认并开始写作”按钮已出现。 | `#prepBar .prep-btns{display:flex}` 覆盖 `hidden`。 | 加 `.prep-btns[hidden]{display:none}`；巡检补 `prep`/`confirm` 两态。 | **已修（`33608fa`；巡检 `18794a6`）**：62 项 pass，见 `docs/evidence/step-22/writing-ui/README.md`。 |
+| S-422 | 真实并发双审报“并发双审缺少 Workflow 运行时”。 | 并发操作拿不到当前 Workflow 的 runtime/message。 | `workflow_context.py` contextvar，`call_application_operation` set/reset，`review_parallel` 取当前 Workflow 传入。 | **已修（`33608fa`）**：真实 A5/A6 completed，证据 `docs/evidence/step-22/real-run/failed-review-20261221-1041/timing.json`。 |
+| S-423 | 终审未通过仍显示“全部完成 · 8/8”。 | 打包失败结果未回传，流水线只按 8 角色是否执行完判断。 | `run()` 增加 `outcome`；`apply_run_end` 失败优先；页面显示“未通过 · 已完成 8/8”与未通过文件。 | **已修（`18794a6`）**：失败案 `b4b79f85...` 与界面 `failed` 态验证，证据 `writing-ui/README.md`、`real-run/README.md`。 |
+| S-424 | 每次写作都出现 `LangBotModelBridge._invoke` 未 await 警告，规格同步模型补全永远跳过。 | `spec.py` 在事件循环线程同步调用 bridge，bridge 抛错并丢弃协程。 | 未修，只在根仓台账登记（计划外；会增加一次模型调用）。 | **已知未修**。 |
+| S-426 | 22C 隔离实例模型请求间歇 500，22C 仅完成 1/5。 | 未定位；同输入手动/聊天/直连成功，生产日志无同类错误。 | 不改生产；保存真实样张与失败复盘，建议生产直连复核。 | **未闭环**，证据 `docs/evidence/step-22/real-run/README.md`。 |
+
+> S-425（数据根冒烟依赖已删 dev 目录）和 S-427（自动快照带入 dev 输出）属于测试工具/仓库边界，完整记录见根仓 `docs/ISSUES.md`。

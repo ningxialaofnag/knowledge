@@ -1,0 +1,113 @@
+{
+  "slug": "notice",
+  "name": "通知",
+  "title_seed": "22C 通知：冬季安全生产培训",
+  "session_id": "93996e64-c863-44e4-8cbd-d54ad5b73a1f",
+  "turns": [
+    {
+      "turn": 0,
+      "kind": "task",
+      "elapsed_ms": 12558,
+      "prep": {
+        "status": "interviewing",
+        "round": 1,
+        "min_rounds": 2,
+        "max_rounds": 3,
+        "plan_ready": false,
+        "prep_id": "35a72e35bb7544249a4b12b6890500f6"
+      },
+      "run_end": {
+        "type": "run_end",
+        "ts": 1797822097517,
+        "run_id": "",
+        "status": "completed",
+        "reason": "",
+        "steps": 1,
+        "elapsed_ms": 12535
+      },
+      "error": ""
+    },
+    {
+      "turn": 1,
+      "kind": "answer",
+      "elapsed_ms": 10188,
+      "prep": {
+        "status": "interviewing",
+        "round": 2,
+        "min_rounds": 2,
+        "max_rounds": 3,
+        "plan_ready": false,
+        "prep_id": "35a72e35bb7544249a4b12b6890500f6"
+      },
+      "run_end": {
+        "type": "run_end",
+        "ts": 1797822117622,
+        "run_id": "",
+        "status": "completed",
+        "reason": "",
+        "steps": 1,
+        "elapsed_ms": 10055
+      },
+      "error": ""
+    },
+    {
+      "turn": 2,
+      "kind": "answer",
+      "elapsed_ms": 30332,
+      "prep": {
+        "status": "awaiting_confirm",
+        "round": 2,
+        "min_rounds": 2,
+        "max_rounds": 3,
+        "plan_ready": true,
+        "prep_id": "35a72e35bb7544249a4b12b6890500f6"
+      },
+      "run_end": {
+        "type": "run_end",
+        "ts": 1797822158031,
+        "run_id": "",
+        "status": "completed",
+        "reason": "",
+        "steps": 1,
+        "elapsed_ms": 30301
+      },
+      "error": ""
+    }
+  ],
+  "confirm": {
+    "elapsed_ms": 201792,
+    "run_end": {
+      "type": "run_end",
+      "ts": 1797822369830,
+      "run_id": "",
+      "status": "error",
+      "reason": "exception",
+      "steps": 0,
+      "elapsed_ms": 201715
+    },
+    "error": "默认写作流程中断：第二轮并发双审（结构审 + 事实审）: 并发双审失败：Agent runner builtin:knowledgehub/LocalAgent/default execution failed: All models failed. Last error: Model request failed: Internal server error",
+    "prep": {
+      "status": "writing",
+      "round": 2,
+      "min_rounds": 2,
+      "max_rounds": 3,
+      "plan_ready": false,
+      "prep_id": "35a72e35bb7544249a4b12b6890500f6"
+    }
+  },
+  "prep": {
+    "status": "awaiting_confirm",
+    "round": 2,
+    "min_rounds": 2,
+    "max_rounds": 3,
+    "plan_ready": true,
+    "prep_id": "35a72e35bb7544249a4b12b6890500f6"
+  },
+  "pipeline": null,
+  "case": null,
+  "copied_outputs": [],
+  "ok": false,
+  "error": "RuntimeError: confirm turn error: 默认写作流程中断：第二轮并发双审（结构审 + 事实审）: 并发双审失败：Agent runner builtin:knowledgehub/LocalAgent/default execution failed: All models failed. Last error: Model request failed: Internal server error",
+  "started_at": "2026-12-21T11:01:24",
+  "total_elapsed_ms": 284893
+}

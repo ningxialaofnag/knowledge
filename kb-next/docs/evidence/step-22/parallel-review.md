@@ -35,3 +35,10 @@
 - 工作流图验证对 4 个仅作角色配置的 A5/A6 节点报告 `unreachable`/`ref_not_upstream` **warning**，无 error；它们的配置仍被设置页和并发操作读取。
 - 真实模型 A5+A6 段耗时、确认后总耗时对比、生产环境实测未做；生产未重启。
 - 22C/22D/22F 继续暂停；安装包由发布环节负责，不由本 agent 制作。
+
+## 2026-12-21 10:40 真实运行补充（S-422 / S-423 / 真实耗时）
+
+- **运行时缺口 S-422**：真实触发并发双审时，`review_parallel` 拿不到 Workflow 的 runtime/message，抛出“并发双审缺少 Workflow 运行时”；仅靠假 runtime 的单测发现不了。已新增 `workflow_context.py` contextvar，在 `call_application_operation` 调用前后 set/reset，并由 `review_parallel` 传给 `parallel_review_case`；真实运行 A5/A6 均 completed。代码在快照 `33608fa`。
+- **真实耗时**：2026-12-21 10:37–10:41 手动真实通知（case `b4b79f85e920406e999e3c63890afbcf`，最终审核未通过）：A5 结构审 `19544ms`、A6 事实审 `19248ms`（并发）；A4 起草 `14444ms`、A7 修订 `5004ms`、A8 终审 `27733ms`；整次确认 `run_end.elapsed_ms=179631`。原始数据 `docs/evidence/step-22/real-run/failed-review-20261221-1041/timing.json`。该次终审未通过，属于内容缺口（缺少报送方式、依据文件名等），不是并发机制失败；正好暴露 S-423（终审失败时流水线仍写 completed）。
+- **真实交付样张**：`docs/evidence/step-22/real-run/notice-sample-20261221-1026/`，5 个交付物、终审通过；生成时间早于 A5/A6 `elapsed_ms` 字段接入，故该案的角色 elapsed 为空，A5/A6 真实数据以上一条为准。
+- **结论**：并发机制与真实运行均可用；“真实模型 A5+A6 段耗时/确认总耗时”已补齐，生产直连的 5 份成稿与 22E 生产切换仍待完成。22C 其余 4 份受隔离实例模型请求间歇 500 阻断，见 `real-run/README.md`。

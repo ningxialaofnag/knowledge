@@ -68,3 +68,6 @@ mac/installer/.build/
 !static/icon-512.png
 !static/icon-maskable-512.png
 !static/apple-touch-icon.png
+
+# kb-next 的开发输出根（真实写作生成的 Word/xlsx/清单留本机证据，不入库）
+kb-next-dev/

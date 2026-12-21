@@ -333,19 +333,21 @@ def _probe(page) -> dict[str, Any]:
             return {left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top),
                     bottom: Math.round(r.bottom), width: Math.round(r.width), height: Math.round(r.height)}; };
           const dock = q('#flowDock'), comp = q('#composer'), msgs = q('#msgs');
+          const stepEls = [...document.querySelectorAll('#flowDock .pf-step')];
+          const outEls = [...document.querySelectorAll('#outputsPanel .ot-item')];
           return {
             heroVisible: vis(q('#welcome')),
             welcomeTitle: (q('#welcome h1') || {}).textContent || '',
             qcards: document.querySelectorAll('#welcome .qcard').length,
             emptyDockHidden: !vis(dock) || !dock || dock.hidden,
             dockHidden: !vis(dock) || !dock || dock.hidden,
-            pipelineSteps: document.querySelectorAll('#flowDock .pf-step').length,
-            pipelineStates: [...document.querySelectorAll('#flowDock .pf-step')].map(el => el.dataset.state),
-            currentSteps: [...document.querySelectorAll('#flowDock .pf-step[aria-current="step"]')].map(el => el.dataset.role),
+            pipelineSteps: stepEls.length,
+            pipelineStates: stepEls.map(el => el.dataset.state),
+            currentSteps: stepEls.filter(el => el.getAttribute('aria-current') === 'step').map(el => el.dataset.role),
             pipelineSummary: (q('#pfSummary') || {}).textContent || '',
             outputsHidden: !vis(q('#outputsPanel')),
-            outputLinks: document.querySelectorAll('#outputsPanel .ot-item').length,
-            outputHrefs: [...document.querySelectorAll('#outputsPanel .ot-item')].map(a => a.getAttribute('href') || ''),
+            outputLinks: outEls.length,
+            outputHrefs: outEls.map(a => a.getAttribute('href') || ''),
             inputVisible: vis(q('#input')),
             sendVisible: vis(q('#sendBtn')),
             composerVisible: vis(comp),
