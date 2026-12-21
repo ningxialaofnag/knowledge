@@ -1,0 +1,27 @@
+=== 2026-12-21 12:30:58 ===
+--- systemd ---
+active
+active
+active
+active
+--- kb-next /api/about ---
+{'ok': True, 'version': '1.0.0', 'commit': '5ebc068', 'edition': 'kb-next'}
+--- old app /api/about ---
+{'ok': True, 'version': '1.0.0', 'commit': '5ebc0684140bbb136dc9fe97098ded9624d08d76', 'copyright_line': '© 2026 方志宁 · 知识中枢 v1.0.0'}
+--- LAN /api/about ---
+{'ok': True, 'version': '1.0.0', 'commit': '5ebc0684140bbb136dc9fe97098ded9624d08d76', 'copyright_line': '© 2026 方志宁 · 知识中枢 v1.0.0'}
+--- LAN entries ---
+/ -> 200
+/writing -> 200
+/agent -> 200
+/api/skills -> 200
+/api/chat/models -> 200
+--- kb-next startup version ---
+Dec 21 12:29:13 KFNAS python[500619]: [2026-12-21 12:29:13.443146+08:00] INFO  [CORE.STAGES] ayield_note (show_notes.py:31) [500619][MainThread/launch-note-PrintVersion][ws=-][-] Current Version: v1.0.0
+--- kb-next health ---
+{'status': 'ok', 'version': '1.0.0', 'knowledge_ready': True} plugin True
+--- kb-api /health ---
+{"backend":"lancedb","chunks":108047,"model":"bge-small-zh-v1.5","sources":10447,"status":"ok"}
+
+--- App Center ---
+│ trim.knowledgehub │ 知识中枢         │ 1.0.0     │ running │                 │
