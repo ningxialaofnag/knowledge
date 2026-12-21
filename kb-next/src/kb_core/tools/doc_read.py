@@ -4,7 +4,7 @@
 
 支持 docx / pdf / pptx / xlsx / txt / md / csv，以及图片（png/jpg 等，走 OCR）。
 只允许读「知识中枢自己的目录」和「当前会话的附件目录」，
-以及用户在「文档管理 → 智能体资料文件夹」里登记的只读来源，避免模型被诱导
+以及用户在「文档管理 → 对话助手资料文件夹」里登记的只读来源，避免模型被诱导
 去读系统文件。
 """
 from __future__ import annotations
@@ -47,7 +47,7 @@ def _allowed_roots() -> list[str]:
 
 
 def _extra_roots() -> list[tuple[str, str]]:
-    """智能体资料文件夹（docroots 只读附加来源）[(标签, 真实路径)]。"""
+    """对话助手资料文件夹（docroots 只读附加来源）[(标签, 真实路径)]。"""
     try:
         from kb_core.knowledge import docroots
 
@@ -204,7 +204,7 @@ def _resolve_friendly(raw: str) -> str:
     hits = _search_by_name(base, roots=_roots_of(_ARCHIVE), max_files=6000, max_depth=1)
     if hits:
         return os.path.realpath(hits[0])
-    # 5) 用户登记的智能体资料文件夹（只进浅层查找，预算单独限住）
+    # 5) 用户登记的对话助手资料文件夹（只进浅层查找，预算单独限住）
     hits = _search_by_name(base, roots=_extra_roots(), max_files=3000, max_depth=1)
     return os.path.realpath(hits[0]) if hits else ''
 
@@ -372,7 +372,7 @@ def _read_text(path: str) -> str:
         '纯文本/ Markdown，以及图片（png/jpg 等，用本机 OCR 认字，约 10-60 秒）。'
         '用户说「读一下这个文件」「总结这份文档」「看看这张图里写的什么」时用它。'
         'path 可以是完整路径，也可以是「文档库/xxx.docx」「导出/xxx.pdf」或只给文件名，'
-        '我会在附件、上传、文档库、导出，以及文档管理里登记的「智能体资料文件夹」里找。'
+        '我会在附件、上传、文档库、导出，以及文档管理里登记的「对话助手资料文件夹」里找。'
         '返回带结构的正文（标题层级、表格、分页），超长会自动截断。'
     ),
     parameters={
