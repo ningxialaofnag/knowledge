@@ -12,7 +12,7 @@
   - 四组件 `kb-next`、`kb-next-gw`、`kb-api`、`kb-app-legacy` 均 active；
   - 核心 `GET http://127.0.0.1:8765/api/about` = **0.0.111 / 85d9e34 / kb-next**；
   - `/healthz` `status=ok`、`knowledge_ready=true`、`plugin_runtime_connected=true`（重启后约 6.5s 连接）；
-  - 网关 LAN `192.168.1.18:8765` 的 `/`、`/writing`、`/agent`、`/api/skills`、`/api/chat/models` 全部 **200**；
+  - 网关 LAN `192.0.2.18:8765`（文档保留地址）的 `/`、`/writing`、`/agent`、`/api/skills`、`/api/chat/models` 全部 **200**；
   - App Center `trim.knowledgehub` = **running**（`appcenter-cli list`，见 `appcenter.txt`）。
 - 回滚：恢复备份中的两份 systemd 单元 → `daemon-reload` → 停 `kb-next`/`kb-next-gw` → 如已发生迁移则恢复 `langbot.db` → 启动服务 → 核 `/api/about` 回到 1.0.0-rc.1 / e1f71da。仓库外旧源码树未删除，作为回退保留。
 - 后续：22C 生产 5/5 已完成（含 S-428 修复后复跑工作方案），见 `../production-22c/README.md`。`/api/about` 经 LAN 网关会命中旧站汇总（0.0.111/e4bdbab），新核心版本以直连 `/api/about` 和 `health-after.txt` 为准；LAN `/healthz` 非网关路由，404 属正常。

@@ -18,6 +18,7 @@
   - `知识中枢-1.0.0-macOS.dmg`：**60,903,920 字节**（约 58 MB），SHA-256 `215dd83773fb88baf30e640656a24809349f6b4e7d38317de9722efa97680132`；`./mac/installer/build.sh` rc=0，通用二进制 x86_64 + arm64，签名自检通过，payload 70 MB。
 - **推送与发行**：两站 `main` 发布时 = `d39b3f75`（含 1.0.0 包哈希的 CHANGELOG 提交），`v1.0.0` 标签两站均指 `efeb2040`。`python3 scripts/kb_release.py` rc=0：GitHub 发行版 id=`490727750`、Gitee 发行版 id=`1487739`，两站各 2 个附件（`KnowledgeHub-1.0.0-macOS.dmg` / `知识中枢-1.0.0-macOS.dmg` 60,903,920 + `kb-agent_1.0.0_all.fpk` 90,320,117）；两站均只剩 v1.0.0，旧发行版 v0.0.113、v0.0.112 已删除（GitHub id 490672808/490493667，Gitee id 1487373/1487369）；发行版正文含两包 SHA-256。
 - **远端核验**：GitHub / Gitee API 均 `releases count = 1` 且 tag=v1.0.0；Gitee `target_commitish`、GitHub / Gitee 标签均指 `efeb2040`；四个公开附件 URL `curl -I -L` 均 HTTP 200，Content-Length 与本地字节数一致。`kb_download_page.py --check` ✓（最新 1.0.0）；`kb_release.py --check-docs` ✓；`kb_ver.sh --check` ✓。
+- **脱敏补记**：发布后补跑 `secret_scan --rev HEAD`，新合入的两份 22E 证据里有一处 NAS 内网地址；已在最新提交用文档保留地址 `192.0.2.18` 替换，扫描阻断归零。安装包不包含 `kb-next/docs`；该地址仍留在刚发布源码历史中（既有历史口径，不重写）。
 - **范围边界**：NAS 生产已是 1.0.0，本轮没有改动 NAS 服务、数据或配置；只从 NAS 拉取代码、在 Mac 发布线构建并公开发行。1.0.0 未做本机 DMG 全新安装/启动复测（0.0.111 干净安装及 1.0 生产验收证据已在库；构建与完整性门禁通过）；已挂载 DMG 核对安装器 1.0.0、payload 全部版本源 1.0.0、AppIcon / KBShell / 网关 / writing_prep 存在。旧 Git 标签与历史保留，未重写历史。
 - **下一步**：文档管理（等用户通知）；后续迭代从 1.0.0 开始。
 
