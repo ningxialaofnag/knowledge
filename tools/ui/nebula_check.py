@@ -276,13 +276,13 @@ def check_graph_interactions(page: Any, fr: Any, shot_path: str | None = None) -
     _click_visible(fr, '[data-rel-zoom="fit"]')
     page.wait_for_timeout(250)
     z0 = fr.evaluate("() => window.__KHUniverse.rel().zoom")
-    fr.click('.view-focus .rel-tools [data-rel-zoom="in"]')
+    fr.click('.view-pane[data-pane="focus"] .rel-tools [data-rel-zoom="in"]')
     page.wait_for_timeout(250)
     st = fr.evaluate("() => window.__KHUniverse.rel()")
     check('1440 放大按钮改变镜头', st.get('zoom', 0) > z0 + .04, st.get('zoom'))
-    val = fr.evaluate("() => { const e = [...document.querySelectorAll('.view-focus .rel-tools [data-rel-zoom-val]')][0]; return e ? e.textContent : ''; }")
+    val = fr.evaluate("""() => { const e = [...document.querySelectorAll('.view-pane[data-pane="focus"] .rel-tools [data-rel-zoom-val]')][0]; return e ? e.textContent : ''; }""")
     check('1440 缩放百分比跟随镜头', val == str(round(st.get('zoom', 0) * 100)) + '%', val)
-    fr.click('.view-focus .rel-tools [data-rel-zoom="fit"]')
+    fr.click('.view-pane[data-pane="focus"] .rel-tools [data-rel-zoom="fit"]')
     page.wait_for_timeout(250)
     st = fr.evaluate("() => window.__KHUniverse.rel()")
     check('1440 适应图卡还原', abs(st.get('zoom', 0) - 1) < .02, st.get('zoom'))
@@ -297,7 +297,7 @@ def check_graph_interactions(page: Any, fr: Any, shot_path: str | None = None) -
     page.wait_for_timeout(3600)
     zc1 = fr.evaluate("() => window.__KHUniverse.rel().zoom")
     check('1440 巡航会移动并缩放镜头', abs(zc1 - zc0) > .05, f'zoom {zc0} -> {zc1}')
-    fr.click('.view-focus .rel-tools [data-rel-zoom="in"]')
+    fr.click('.view-pane[data-pane="focus"] .rel-tools [data-rel-zoom="in"]')
     page.wait_for_timeout(300)
     st = fr.evaluate("() => window.__KHUniverse.rel()")
     check('1440 手动缩放会接管巡航', not st.get('cruise'), st.get('cruise'))
@@ -412,6 +412,16 @@ def check_reduced_motion_os(browser: Any) -> None:
         st = fr.evaluate("() => ({cruise: window.__KHUniverse.rel().cruise, reduced: window.__KHUniverse.reduced()})")
         check('系统减少动效下巡航不能启动', st.get('reduced') is True and not st.get('cruise'), st)
         check('系统减少动效拒绝巡航有提示', '减少动效' in toast, toast)
+        fr.click('.nav-tab[data-nav="overview"]')
+        pg.wait_for_timeout(800)
+        st = fr.evaluate("() => ({view: window.__KHUniverse.view(), star: window.__KHUniverse.star()})")
+        check('系统减少动效下总览不自动巡航',
+              st.get('view') == 'overview' and not (st.get('star') or {}).get('cruise'), st)
+        fr.click('.nav-tab[data-nav="library"]')
+        pg.wait_for_timeout(800)
+        st = fr.evaluate("() => ({view: window.__KHUniverse.view(), star: window.__KHUniverse.star()})")
+        check('系统减少动效下文档不自动巡航',
+              st.get('view') == 'library' and not (st.get('star') or {}).get('cruise'), st)
     check('系统减少动效无控制台报错', not errs, '；'.join(errs[:3]))
     ctx.close()
 
@@ -464,9 +474,209 @@ def check_desktop_lod(browser: Any) -> None:
     ctx.close()
 
 
+def _star_canvas_point(fr: Any) -> dict[str, float] | None:
+    """在关系图画布上找一个当前真的落在 #space 上的空白点（避开 DOM 标签）。"""
+    return fr.evaluate("""() => {
+      const c = document.getElementById('space');
+      if (!c) return null;
+      const r = c.getBoundingClientRect();
+      for (const fy of [.55, .45, .65, .35, .75]) {
+        for (const fx of [.35, .25, .5, .65, .15, .75]) {
+          const x = r.left + r.width * fx, y = r.top + r.height * fy;
+          const e = document.elementFromPoint(x, y);
+          if (e && e.id === 'space') return {x, y};
+        }
+      }
+      return null;
+    }""")
+
+
+def check_star_views(browser: Any) -> None:
+    """总览/文档/对话：同一浅色外壳 + 深色图卡，缩放/平移/巡航都要实际生效；
+    切走再切回关系图时镜头必须重置，不能停在上一处缩放。"""
+    print('== 1440x900 总览/文档/对话图谱 ==')
+    ctx = browser.new_context(viewport={'width': 1440, 'height': 900})
+    pg = ctx.new_page()
+    errs: list[str] = []
+    pg.on('console', lambda m: errs.append(m.text[:180]) if m.type == 'error' else None)
+    pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)[:180]))
+    pg.goto(f'{BASE}/?page=nebula', wait_until='domcontentloaded', timeout=90000)
+    fr = frame_of(pg)
+    check('星图验收 iframe 已加载', bool(fr))
+    if not fr:
+        check('星图验收无控制台报错', not errs, '；'.join(errs[:3]))
+        ctx.close()
+        return
+    try:
+        fr.wait_for_function(
+            "() => window.__KHUniverse && window.__KHUniverse.rel && window.__KHUniverse.rel().loaded",
+            timeout=30000)
+    except Exception:
+        pass
+    pg.wait_for_timeout(800)
+
+    for view, label in (('overview', '总览'), ('library', '文档')):
+        fr.click(f'.nav-tab[data-nav="{view}"]')
+        pg.wait_for_timeout(900)
+        st = fr.evaluate("""(v) => {
+          const u = window.__KHUniverse;
+          const pane = document.querySelector('.view-pane[data-pane="' + v + '"]');
+          const h1 = pane ? pane.querySelector('h1') : null;
+          const tools = pane ? pane.querySelector('.star-tools') : null;
+          const foot = pane ? pane.querySelector('.star-foot') : null;
+          const cs = tools ? getComputedStyle(tools) : null;
+          const clip = getComputedStyle(document.querySelector('.space')).clipPath;
+          const bodyBg = getComputedStyle(document.body).backgroundColor;
+          return {
+            view: u.view(), star: u.star(), bodyBg: bodyBg, clip: clip,
+            titleColor: h1 ? getComputedStyle(h1).color : '',
+            tags: pane ? pane.querySelectorAll('.cluster-tag').length : 0,
+            docs: pane ? pane.querySelectorAll('.doc-node').length : 0,
+            tools: !!(tools && tools.getClientRects().length && cs && cs.visibility !== 'hidden'),
+            toolButtons: tools ? tools.querySelectorAll('button').length : 0,
+            foot: !!(foot && foot.getClientRects().length), footText: foot ? foot.innerText : '',
+            transform: document.getElementById('space').style.transform,
+            tagTransform: (document.getElementById('cluster-tags') || {}).style
+              ? document.getElementById('cluster-tags').style.transform : '',
+            docTransform: (document.getElementById('doc-field') || {}).style
+              ? document.getElementById('doc-field').style.transform : ''
+          };
+        }""", view)
+        check(f'{label}页签切到{label}且自动巡航',
+              st.get('view') == view and bool((st.get('star') or {}).get('cruise')), st.get('star'))
+        check(f'{label}页浅色页面/深色图卡',
+              st.get('bodyBg') == 'rgb(246, 243, 237)' and '344px 22px 62px 18px' in (st.get('clip') or ''),
+              f"bg={st.get('bodyBg')} clip={st.get('clip')}")
+        check(f'{label}页标题在浅色区域可读', st.get('titleColor') == 'rgb(31, 37, 45)', st.get('titleColor'))
+        check(f'{label}页缩放工具与巡航按钮可见',
+              st.get('tools') and st.get('toolButtons', 0) >= 3 and st.get('foot')
+              and '巡航' in (st.get('footText') or ''), st)
+        check(f'{label}页星图有相机变换', bool(st.get('transform')), st.get('transform'))
+        if view == 'overview':
+            check('总览星团标签随镜头变换', bool(st.get('tagTransform')) and st.get('tags', 0) == 5,
+                  f"tags={st.get('tags')} tf={st.get('tagTransform')}")
+        else:
+            check('文档星体随镜头变换', bool(st.get('docTransform')) and st.get('docs', 0) > 0,
+                  f"docs={st.get('docs')} tf={st.get('docTransform')}")
+
+        z0 = fr.evaluate("(v) => window.__KHUniverse.star().zoom", view)
+        fr.click(f'.view-pane[data-pane="{view}"] .star-tools [data-rel-zoom="in"]')
+        pg.wait_for_timeout(250)
+        st = fr.evaluate("""(v) => {
+          const u = window.__KHUniverse, s = u.star();
+          return {zoom: s.zoom, cruise: s.cruise,
+            pct: (document.querySelector('.view-pane[data-pane="' + v + '"] .star-tools [data-rel-zoom-val]') || {}).textContent || ''};
+        }""", view)
+        check(f'{label}页放大按钮改变镜头', st.get('zoom', 0) > z0 + .04, st.get('zoom'))
+        check(f'{label}页放大按钮接管巡航', not st.get('cruise'), st.get('cruise'))
+        check(f'{label}页缩放百分比跟随镜头', st.get('pct') == str(round(st.get('zoom', 0) * 100)) + '%', st.get('pct'))
+        fr.click(f'.view-pane[data-pane="{view}"] .star-tools [data-rel-zoom="fit"]')
+        pg.wait_for_timeout(250)
+        st = fr.evaluate("() => window.__KHUniverse.star()")
+        check(f'{label}页适应图卡还原', abs(st.get('zoom', 0) - 1) < .02, st.get('zoom'))
+
+        fr.click(f'.view-pane[data-pane="{view}"] .star-foot [data-rel-cruise]')
+        pg.wait_for_timeout(500)
+        st = fr.evaluate("() => window.__KHUniverse.star()")
+        pressed = fr.get_attribute(f'.view-pane[data-pane="{view}"] .star-foot [data-rel-cruise]', 'aria-pressed')
+        check(f'{label}页巡航按钮开启', bool(st.get('cruise')) and pressed == 'true',
+              f"cruise={st.get('cruise')} pressed={pressed}")
+        pg.wait_for_timeout(3600)
+        st = fr.evaluate("() => window.__KHUniverse.star()")
+        check(f'{label}页巡航会移动镜头', st.get('zoom', 0) > 1.02, st.get('zoom'))
+
+        # 真实滚轮同样必须接管并在空白画布上缩放。
+        fr.click(f'.view-pane[data-pane="{view}"] .star-tools [data-rel-zoom="fit"]')
+        pg.wait_for_timeout(200)
+        fr.click(f'.view-pane[data-pane="{view}"] .star-foot [data-rel-cruise]')
+        pg.wait_for_timeout(500)
+        iframe = pg.evaluate("""() => {
+          const f = document.querySelector('#nebulaFrame');
+          if (!f) return null;
+          const r = f.getBoundingClientRect();
+          return {l: r.left, t: r.top};
+        }""")
+        pt = _star_canvas_point(fr)
+        if iframe and pt:
+            zc0 = fr.evaluate("() => window.__KHUniverse.star().zoom")
+            pg.mouse.move(iframe['l'] + pt['x'], iframe['t'] + pt['y'])
+            pg.wait_for_timeout(120)
+            pg.mouse.wheel(0, -300)
+            pg.wait_for_timeout(700)
+            st = fr.evaluate("() => window.__KHUniverse.star()")
+            check(f'{label}页真实滚轮缩放改变镜头', st.get('zoom', 0) > zc0 + .04,
+                  f"zoom {zc0} -> {st.get('zoom')}")
+            check(f'{label}页真实滚轮接管巡航', not st.get('cruise'), st.get('cruise'))
+        else:
+            check(f'{label}页真实滚轮缩放改变镜头', False, f'iframe={iframe} point={pt}')
+            check(f'{label}页真实滚轮接管巡航', False, 'no canvas point')
+
+        # 真实拖拽平移，同样不得误触到 DOM 标签。
+        fr.click(f'.view-pane[data-pane="{view}"] .star-tools [data-rel-zoom="fit"]')
+        pg.wait_for_timeout(250)
+        iframe = pg.evaluate("""() => {
+          const f = document.querySelector('#nebulaFrame');
+          const r = f.getBoundingClientRect(); return {l: r.left, t: r.top};
+        }""")
+        pt = _star_canvas_point(fr)
+        if iframe and pt:
+            c0 = fr.evaluate("() => window.__KHUniverse.star().cam.desktop")
+            x = iframe['l'] + pt['x']; y = iframe['t'] + pt['y']
+            pg.mouse.move(x, y); pg.mouse.down()
+            pg.mouse.move(x + 45, y - 18, steps=4)
+            pg.mouse.up(); pg.wait_for_timeout(300)
+            c1 = fr.evaluate("() => window.__KHUniverse.star().cam.desktop")
+            check(f'{label}页拖动平移镜头',
+                  bool(c0) and bool(c1) and (abs(c1['cx'] - c0['cx']) + abs(c1['cy'] - c0['cy'])) > .4,
+                  f'{c0} -> {c1}')
+        else:
+            check(f'{label}页拖动平移镜头', False, f'iframe={iframe} point={pt}')
+
+    # 切到对话（关系图一个筛选页签），再切回图谱：镜头重置并继续巡航。
+    fr.click('#nav-chats')
+    pg.wait_for_timeout(800)
+    st = fr.evaluate("""() => {
+      const u = window.__KHUniverse, r = u.rel();
+      return {view: u.view(), route: r.routeCluster, typeFocus: r.typeFocus, cruise: r.cruise, zoom: r.zoom};
+    }""")
+    check('对话页签保留对话类型并自动巡航',
+          st.get('view') == 'focus' and st.get('route') == 'conversations'
+          and 'conversation' in (st.get('typeFocus') or []) and bool(st.get('cruise')), st)
+
+    fr.click('.nav-tab[data-nav="focus"]')
+    pg.wait_for_timeout(900)
+    zoomed = False
+    for _ in range(50):
+        st = fr.evaluate("() => window.__KHUniverse.rel()")
+        if st.get('cruise') and st.get('zoom', 0) > 1.5:
+            zoomed = True
+            break
+        pg.wait_for_timeout(250)
+    check('回关系图前自动巡航已拉近', zoomed)
+    fr.click('.nav-tab[data-nav="overview"]')
+    pg.wait_for_timeout(600)
+    fr.click('.nav-tab[data-nav="focus"]')
+    pg.wait_for_timeout(350)
+    st = fr.evaluate("""() => {
+      const u = window.__KHUniverse, r = u.rel();
+      return {view: u.view(), cruise: r.cruise, zoom: r.zoom, star: u.star()};
+    }""")
+    check('从总览回图谱不再停在上次缩放',
+          st.get('view') == 'focus' and bool(st.get('cruise')) and st.get('zoom', 9) < 1.08, st)
+    check('回图谱后星图相机已清除',
+          not (st.get('star') or {}).get('active')
+          and fr.evaluate("() => document.getElementById('space').style.transform") == '',
+          st.get('star'))
+    check('星图验收无控制台报错', not errs, '；'.join(errs[:3]))
+    ctx.close()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument('--shots', action='store_true', help='保存截图到 shots/ui-v2/graph-light/')
+    ap.add_argument('--sizes', default='', help='只跑指定尺寸，如 1440x900,1280x800,390x844')
+    ap.add_argument('--stars-only', action='store_true', help='只跑总览/文档/对话/回切镜头验收')
+    ap.add_argument('--main-only', action='store_true', help='只跑主巡检，不跑 LOD/减少动效/星图补测')
     args = ap.parse_args()
     if args.shots:
         os.makedirs(SHOT_DIR, exist_ok=True)
@@ -476,7 +686,19 @@ def main() -> int:
             executable_path=_chromium(),
             args=['--no-sandbox', '--disable-dev-shm-usage'],
         )
-        for w, h in SIZES:
+        if args.stars_only:
+            check_star_views(browser)
+            browser.close()
+            print(f'== NEBULA-STARS: {"OK" if not FAILS else "FAIL: " + str(len(FAILS))} ==')
+            return 0 if not FAILS else 1
+        sizes = SIZES
+        if args.sizes:
+            sizes = []
+            for tok in args.sizes.split(','):
+                if 'x' in tok.lower():
+                    sw, sh = tok.lower().split('x', 1)
+                    sizes.append((int(sw), int(sh)))
+        for w, h in sizes:
             print(f'== {w}x{h} ==')
             ctx = browser.new_context(viewport={'width': w, 'height': h})
             pg = ctx.new_page()
@@ -596,8 +818,10 @@ def main() -> int:
                       m.get('view') == 'v-nebula' and m.get('nav') == '知识图谱' and '/nebula' not in pg.url,
                       f"view={m.get('view')} nav={m.get('nav')} url={pg.url}")
             ctx.close()
-        check_desktop_lod(browser)
-        check_reduced_motion_os(browser)
+        if not args.main_only:
+            check_desktop_lod(browser)
+            check_star_views(browser)
+            check_reduced_motion_os(browser)
         browser.close()
 
     print(f'== NEBULA: {"OK" if not FAILS else "FAIL: " + str(len(FAILS))} ==')

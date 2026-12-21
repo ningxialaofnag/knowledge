@@ -178,6 +178,68 @@ def main() -> int:
             check('单指触摸接管并停止巡航', False,
                   f"started={started} point={pt2} rect={rect2}")
 
+        # 总览 / 文档同样是手机端可缩放、可巡航的图，不只是关系图。
+        p2.evaluate("""() => {
+          const b = document.querySelector('.m-tabs [data-mview="overview"]');
+          if (b) b.click();
+        }""")
+        p2.wait_for_timeout(900)
+        st = p2.evaluate("""() => {
+          const u = window.__KHUniverse, s = u.star();
+          const tools = document.querySelector('.m-graph-tools');
+          return {view: u.view(), star: s,
+            tools: !!(tools && tools.getClientRects().length && getComputedStyle(tools).display !== 'none'),
+            buttons: tools ? tools.querySelectorAll('button').length : 0};
+        }""")
+        check('手机总览默认自动巡航', st.get('view') == 'overview'
+              and bool((st.get('star') or {}).get('cruise')), st)
+        check('手机总览显示缩放/巡航控件', st.get('tools') and st.get('buttons', 0) >= 4, st)
+        rect3 = p2.locator('#m-space').bounding_box()
+        pt3 = _find_empty(p2, rect3)
+        if st.get('view') == 'overview' and pt3:
+            cdp3 = ctx.new_cdp_session(p2)
+            cdp3.send('Emulation.setTouchEmulationEnabled', {'enabled': True, 'maxTouchPoints': 5})
+            x3, y3 = pt3
+            c0 = p2.evaluate("() => window.__KHUniverse.star().cam.mobile")
+            cdp3.send('Input.dispatchTouchEvent', {
+                'type': 'touchStart', 'touchPoints': [{'x': x3, 'y': y3, 'id': 1}],
+            })
+            for i in range(1, 5):
+                cdp3.send('Input.dispatchTouchEvent', {
+                    'type': 'touchMove',
+                    'touchPoints': [{'x': x3 + i * 15, 'y': y3 - i * 4, 'id': 1}],
+                })
+                p2.wait_for_timeout(55)
+            cdp3.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            p2.wait_for_timeout(350)
+            c1 = p2.evaluate("() => window.__KHUniverse.star().cam.mobile")
+            check('手机总览单指拖动平移镜头',
+                  bool(c0) and bool(c1) and (abs(c1['cx'] - c0['cx']) + abs(c1['cy'] - c0['cy'])) > .5,
+                  f'{c0} -> {c1}')
+            check('手机总览触摸接管并停止巡航',
+                  not p2.evaluate("() => window.__KHUniverse.star().cruise"))
+        else:
+            check('手机总览单指拖动平移镜头', False, f"point={pt3} rect={rect3}")
+            check('手机总览触摸接管并停止巡航', False, f"point={pt3}")
+        z0 = p2.evaluate("() => window.__KHUniverse.star().zoom")
+        p2.evaluate("""() => {
+          const b = document.querySelector('.m-graph-tools [data-rel-zoom="in"]');
+          if (b) b.click();
+        }""")
+        p2.wait_for_timeout(300)
+        z1 = p2.evaluate("() => window.__KHUniverse.star().zoom")
+        check('手机总览放大按钮生效', bool(z1) and z1 > z0 + .05, f'{z0} -> {z1}')
+        p2.evaluate("""() => {
+          const b = document.querySelector('.m-tabs [data-mview="library"]');
+          if (b) b.click();
+        }""")
+        p2.wait_for_timeout(900)
+        st = p2.evaluate("() => ({view: window.__KHUniverse.view(), star: window.__KHUniverse.star()})")
+        check('手机文档默认自动巡航', st.get('view') == 'library'
+              and bool((st.get('star') or {}).get('cruise')), st)
+        check('手机文档有缩放/巡航控件',
+              p2.evaluate("() => document.querySelector('.m-graph-tools').getClientRects().length > 0"))
+
         # 手机关系联动：点节点标签进入方向分组，再回到全图。
         p3 = ctx.new_page()
         p3.on('console', lambda m: errs.append(m.text[:180]) if m.type == 'error' else None)
