@@ -1,0 +1,267 @@
+{
+  "slug": "plan",
+  "name": "工作方案",
+  "title_seed": "22C 工作方案：春节前后安全生产大检查",
+  "session_id": "89b0c6a9-eeb5-4d2a-9ae1-1dbb933a69b2",
+  "turns": [
+    {
+      "turn": 0,
+      "kind": "task",
+      "elapsed_ms": 13036,
+      "prep": {
+        "status": "interviewing",
+        "round": 1,
+        "min_rounds": 2,
+        "max_rounds": 3,
+        "plan_ready": false,
+        "prep_id": "82c3e12cc73b43e08cedff19e31ecd9d"
+      },
+      "run_end": {
+        "type": "run_end",
+        "ts": 1797825405709,
+        "run_id": "",
+        "status": "completed",
+        "reason": "",
+        "steps": 1,
+        "elapsed_ms": 12974
+      },
+      "error": ""
+    },
+    {
+      "turn": 1,
+      "kind": "answer",
+      "elapsed_ms": 12519,
+      "prep": {
+        "status": "interviewing",
+        "round": 2,
+        "min_rounds": 2,
+        "max_rounds": 3,
+        "plan_ready": false,
+        "prep_id": "82c3e12cc73b43e08cedff19e31ecd9d"
+      },
+      "run_end": {
+        "type": "run_end",
+        "ts": 1797825423217,
+        "run_id": "",
+        "status": "completed",
+        "reason": "",
+        "steps": 1,
+        "elapsed_ms": 12432
+      },
+      "error": ""
+    },
+    {
+      "turn": 2,
+      "kind": "answer",
+      "elapsed_ms": 24653,
+      "prep": {
+        "status": "awaiting_confirm",
+        "round": 2,
+        "min_rounds": 2,
+        "max_rounds": 3,
+        "plan_ready": true,
+        "prep_id": "82c3e12cc73b43e08cedff19e31ecd9d"
+      },
+      "run_end": {
+        "type": "run_end",
+        "ts": 1797825452883,
+        "run_id": "",
+        "status": "completed",
+        "reason": "",
+        "steps": 1,
+        "elapsed_ms": 24455
+      },
+      "error": ""
+    }
+  ],
+  "confirm": {
+    "elapsed_ms": 200668,
+    "run_end": {
+      "type": "run_end",
+      "ts": 1797825658590,
+      "run_id": "4e32e196-0b32-44f2-b1eb-5a1f16047654",
+      "status": "completed",
+      "reason": "",
+      "steps": 29,
+      "elapsed_ms": 200495
+    },
+    "error": "",
+    "prep": {
+      "status": "writing",
+      "round": 2,
+      "min_rounds": 2,
+      "max_rounds": 3,
+      "plan_ready": false,
+      "prep_id": "82c3e12cc73b43e08cedff19e31ecd9d"
+    }
+  },
+  "prep": {
+    "max_rounds": 3,
+    "min_rounds": 2,
+    "plan_ready": false,
+    "prep_id": "82c3e12cc73b43e08cedff19e31ecd9d",
+    "round": 2,
+    "status": "writing"
+  },
+  "pipeline": {
+    "case_id": "eef01b0b7a8248738ae304bc28e3eb0f",
+    "outputs": [
+      {
+        "artifact_id": "art_52119ac7adc84bd09a45bcb77f4d5adf",
+        "key": "notice",
+        "kind": "md",
+        "label": "未通过说明（Markdown）",
+        "name": "未通过说明.md",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/eef01b0b7a8248738ae304bc28e3eb0f/not_passed/未通过说明.md",
+        "sha256": "3a44f8029e04ff439aaae07479da55110d3028bfc62071d02e917c8ebdae1738",
+        "size": 9221
+      },
+      {
+        "artifact_id": "art_02c1e94b49b94a8f943856d69518a7f3",
+        "key": "draft",
+        "kind": "md",
+        "label": "未通过稿（Markdown）",
+        "name": "未通过稿.md",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/eef01b0b7a8248738ae304bc28e3eb0f/not_passed/未通过稿.md",
+        "sha256": "5d4d9a13c7a7032fee63326e27d4dd69f962acb528284297494d22b94d716548",
+        "size": 6128
+      },
+      {
+        "artifact_id": "art_8b2e33a99ec642c9aacb3de3cd4928db",
+        "key": "audit_xlsx",
+        "kind": "xlsx",
+        "label": "合规差异核查表（Excel）",
+        "name": "合规差异核查表.xlsx",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/eef01b0b7a8248738ae304bc28e3eb0f/not_passed/合规差异核查表.xlsx",
+        "sha256": "1741f93c208feb7304941782607fd38b713482630adebdd67ca3d31349fcd597",
+        "size": 5969
+      }
+    ],
+    "roles": [
+      {
+        "elapsed_ms": 8437,
+        "error": "",
+        "id": "A1",
+        "label": "需求访谈官",
+        "role": "interview",
+        "round": 0,
+        "short": "访谈",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 15925,
+        "error": "",
+        "id": "A2",
+        "label": "方案架构师",
+        "role": "plan",
+        "round": 0,
+        "short": "方案",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 15925,
+        "error": "",
+        "id": "A3",
+        "label": "证据资料官",
+        "role": "evidence",
+        "round": 0,
+        "short": "证据",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 15792,
+        "error": "",
+        "id": "A4",
+        "label": "起草",
+        "role": "draft",
+        "round": 1,
+        "short": "起草",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 17843,
+        "error": "",
+        "id": "A5",
+        "label": "结构审",
+        "role": "initial",
+        "round": 2,
+        "short": "结构审",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 16008,
+        "error": "",
+        "id": "A6",
+        "label": "事实审",
+        "role": "detailed",
+        "round": 2,
+        "short": "事实审",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 25098,
+        "error": "",
+        "id": "A7",
+        "label": "修订润色",
+        "role": "revise",
+        "round": 2,
+        "short": "修订",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 14163,
+        "error": "",
+        "id": "A8",
+        "label": "终审",
+        "role": "final",
+        "round": 2,
+        "short": "终审",
+        "state": "completed"
+      }
+    ],
+    "round": 2,
+    "started_at": "2026-12-21 11:56:32",
+    "status": "failed",
+    "updated_at": "2026-12-21 12:00:58",
+    "version": 1
+  },
+  "case": null,
+  "copied_outputs": [],
+  "ok": false,
+  "error": "RuntimeError: pipeline not completed: failed",
+  "history_outputs": [
+    {
+      "artifact_id": "art_52119ac7adc84bd09a45bcb77f4d5adf",
+      "key": "notice",
+      "kind": "md",
+      "label": "未通过说明（Markdown）",
+      "name": "未通过说明.md",
+      "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/eef01b0b7a8248738ae304bc28e3eb0f/not_passed/未通过说明.md",
+      "sha256": "3a44f8029e04ff439aaae07479da55110d3028bfc62071d02e917c8ebdae1738",
+      "size": 9221
+    },
+    {
+      "artifact_id": "art_02c1e94b49b94a8f943856d69518a7f3",
+      "key": "draft",
+      "kind": "md",
+      "label": "未通过稿（Markdown）",
+      "name": "未通过稿.md",
+      "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/eef01b0b7a8248738ae304bc28e3eb0f/not_passed/未通过稿.md",
+      "sha256": "5d4d9a13c7a7032fee63326e27d4dd69f962acb528284297494d22b94d716548",
+      "size": 6128
+    },
+    {
+      "artifact_id": "art_8b2e33a99ec642c9aacb3de3cd4928db",
+      "key": "audit_xlsx",
+      "kind": "xlsx",
+      "label": "合规差异核查表（Excel）",
+      "name": "合规差异核查表.xlsx",
+      "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/eef01b0b7a8248738ae304bc28e3eb0f/not_passed/合规差异核查表.xlsx",
+      "sha256": "1741f93c208feb7304941782607fd38b713482630adebdd67ca3d31349fcd597",
+      "size": 5969
+    }
+  ],
+  "case_id": "eef01b0b7a8248738ae304bc28e3eb0f",
+  "started_at": "2026-12-21T11:56:32",
+  "total_elapsed_ms": 265908
+}
