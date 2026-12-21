@@ -144,7 +144,7 @@ class ProductSkillService:
     def _repository(self):
         repository = getattr(self.ap, 'skill_repository', None)
         if repository is None:
-            raise ProductSkillError('SkillRepository 尚未初始化')
+            raise ProductSkillError('技能仓库尚未初始化')
         return repository
 
     async def _context(self) -> ExecutionContext:
@@ -397,7 +397,7 @@ class ProductSkillService:
         context = await self._context()
         current = await repository.get_skill(context, name)
         if not current:
-            raise ProductSkillError(f'没有「{name}」这个 Skill')
+            raise ProductSkillError(f'没有「{name}」这个技能')
         payload: dict[str, Any] = {}
         if display_name:
             payload['display_name'] = display_name
@@ -416,7 +416,7 @@ class ProductSkillService:
         context = await self._context()
         current = await repository.get_skill(context, name)
         if not current:
-            raise ProductSkillError(f'没有「{name}」这个 Skill')
+            raise ProductSkillError(f'没有「{name}」这个技能')
         updated = await repository.write_skill_file(
             context,
             name,
