@@ -23,7 +23,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP_DIRS = {'venv', '.venv', 'data', 'sources', 'logs', 'shots', '.git',
-             'backups', 'node_modules', '__pycache__', 'inbox', 'exports'}
+             'backups', 'node_modules', '__pycache__', 'inbox', 'exports',
+             # kb-next 是新智能体的完整子树，有自己的 scripts/check.sh（ruff + 测试）；
+             # 旧站重启门禁只检查旧站代码，避免把上游的 star import 等风格告警当故障。
+             'kb-next'}
 
 
 def _iter_py(paths):
