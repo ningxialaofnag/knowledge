@@ -142,7 +142,7 @@ body.up-on .toast-wrap{right:476px}
   .fs-main .table td:last-child,.fs-main .table th:last-child{position:sticky;right:0;background:var(--card);box-shadow:-7px 0 9px rgba(0,0,0,.28);z-index:2}
 }
 
-.modal-mask{position:fixed;inset:0;background:rgba(5,5,4,.7);backdrop-filter:blur(3px);z-index:200;display:none;align-items:center;justify-content:center;padding:24px}
+.modal-mask{position:fixed;inset:0;background:rgba(5,5,4,.7);backdrop-filter:blur(3px);z-index:1200;display:none;align-items:center;justify-content:center;padding:24px}
 .modal-mask.show{display:flex}
 .modal.wide{width:min(1120px,96vw)}
 .modal{background:linear-gradient(180deg,var(--card),var(--card));border:1px solid rgba(228,191,116,.2);border-radius:14px;width:min(760px,94vw);max-height:84vh;display:flex;flex-direction:column;box-shadow:var(--shadow);animation:pop .2s ease}
@@ -538,3 +538,14 @@ body:not(.graph-page) #v-docs .fs-tools { background: transparent; }
 
 /* 目录/文章都是管理对象：行内操作常显，避免桌面端看起来“没有删除或改名入口”。 */
 #v-docs .docs-pane .fs-main .table tbody td:last-child .btn{opacity:1 !important;pointer-events:auto !important;transform:none !important}
+
+/* 文章列表列数随断点隐藏，固定表宽会把右侧留空；文章表用自动列宽，平板宽度允许名称换行。 */
+#v-docs .fs-main .docs-article-table{table-layout:auto}
+@media (min-width:761px) and (max-width:1000px){
+  #v-docs .fs-main .docs-article-table .doc-name,
+  #v-docs .fs-main .docs-article-table .doc-path{white-space:normal;overflow-wrap:anywhere}
+}
+/* 嵌在旧站文档管理菜单里时页面头已隐藏，把省出的高度给文章列表。 */
+@media (min-width:901px){
+  html.embed #v-docs .docs-files-wrap{height:calc(100dvh - 244px);min-height:430px}
+}
