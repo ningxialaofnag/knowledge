@@ -17,12 +17,12 @@ make_tree() {
         "$d/kb-next/sdk" "$d/deploy/fpk/payload" "$d/mac"
     printf 'app\n' > "$d/app.py"
     printf 'agent-settings?embed=1&only=agent\n' > "$d/templates/main.html"
-    printf 'VERSION = _env(\x27KB_VERSION\x27, \x270.0.111\x27)\n' > "$d/config.py"
+    printf 'VERSION = _env(\x27KB_VERSION\x27, \x271.0.0\x27)\n' > "$d/config.py"
     printf 'kb-next\n' > "$d/kb-next/main.py"
-    printf '[project]\nversion = "0.0.111"\n' > "$d/kb-next/pyproject.toml"
-    printf '[project]\nversion = "0.0.111"\n' > "$d/kb-next/sdk/pyproject.toml"
-    printf 'PRODUCT_VERSION = "0.0.111"\n' > "$d/kb-next/src/langbot/pkg/product/version.py"
-    printf '[[package]]\nname = "knowledgehub"\nversion = "0.0.111"\n' > "$d/kb-next/uv.lock"
+    printf '[project]\nversion = "1.0.0"\n' > "$d/kb-next/pyproject.toml"
+    printf '[project]\nversion = "1.0.0"\n' > "$d/kb-next/sdk/pyproject.toml"
+    printf 'PRODUCT_VERSION = "1.0.0"\n' > "$d/kb-next/src/langbot/pkg/product/version.py"
+    printf '[[package]]\nname = "knowledgehub"\nversion = "1.0.0"\n' > "$d/kb-next/uv.lock"
     printf 'route("/agent-settings")\n' > "$d/kb-next/src/langbot/pkg/product/web_user/routes_shell.py"
     printf 'KB_LEGACY_PORT = 1\n' > "$d/kb-next/gateway/kb_gateway.py"
     printf 'requirements\n' > "$d/deploy/requirements-agent.txt"
@@ -97,19 +97,19 @@ make_tree "$tree"; printf '#!/bin/bash\n' > "$tree/mac/env.mac.sh"
 expect_of "macOS环境脚本缺文档库目录拒绝(mac)" "$tree" mac fail
 
 tree="$WORK/pyproject-version"
-make_tree "$tree"; printf '[project]\nversion = "0.0.110"\n' > "$tree/kb-next/pyproject.toml"
+make_tree "$tree"; printf '[project]\nversion = "1.0.1"\n' > "$tree/kb-next/pyproject.toml"
 expect_of "pyproject版本不一致拒绝(source)" "$tree" source fail
 
 tree="$WORK/product-version"
-make_tree "$tree"; printf 'PRODUCT_VERSION = "0.0.110"\n' > "$tree/kb-next/src/langbot/pkg/product/version.py"
+make_tree "$tree"; printf 'PRODUCT_VERSION = "1.0.1"\n' > "$tree/kb-next/src/langbot/pkg/product/version.py"
 expect_of "PRODUCT_VERSION版本不一致拒绝(source)" "$tree" source fail
 
 tree="$WORK/lock-version"
-make_tree "$tree"; printf '[[package]]\nname = "knowledgehub"\nversion = "0.0.110"\n' > "$tree/kb-next/uv.lock"
+make_tree "$tree"; printf '[[package]]\nname = "knowledgehub"\nversion = "1.0.1"\n' > "$tree/kb-next/uv.lock"
 expect_of "uv.lock版本不一致拒绝(source)" "$tree" source fail
 
 tree="$WORK/payload-version"
-make_tree "$tree"; printf '0.0.110\n' > "$tree/VERSION"
+make_tree "$tree"; printf '1.0.1\n' > "$tree/VERSION"
 expect_of "载荷VERSION版本不一致拒绝(source)" "$tree" source fail
 
 tree="$WORK/no-config"

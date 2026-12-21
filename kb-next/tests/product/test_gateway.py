@@ -150,12 +150,12 @@ async def test_gateway_forwards_prefix_to_dev_core(tmp_path: Path) -> None:
 
         status, body = await _unix_get(socket_path, "/app/trim.knowledgehub/api/version")
         assert status == 200
-        assert b"0.0.111" in body
+        assert b"1.0.0" in body
 
         for _ in range(80):
             try:
                 status, body = await _http_get(tcp_port, "/api/version")
-                if status == 200 and b"0.0.111" in body:
+                if status == 200 and b"1.0.0" in body:
                     break
             except (ConnectionError, OSError):
                 pass

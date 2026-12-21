@@ -134,7 +134,7 @@ Mirrors (same builds): [GitHub releases](https://github.com/ningxialaofnag/knowl
 | **Linux** (Debian / Ubuntu / openSUSE) | Docker or source | [deploy/README.md](deploy/README.md) |
 | **Windows 10 / 11** | — | 🚧 in progress |
 
-The table carries no version numbers on purpose: **version numbers expire, links do not.** The `0.0.x` in an
+The table carries no version numbers on purpose: **version numbers expire, links do not.** The version in an
 asset name is just that package's own name — the top entry on the releases page is the newest build.
 
 ### Quick start (macOS)
