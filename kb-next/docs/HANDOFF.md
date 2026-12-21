@@ -4,7 +4,9 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-21 12:26**（发布版本 **1.0.0**；用户验收通过并定为标准 1.0；22C 生产 5/5、22D/22F/S-421/S-422/S-423/S-425/S-428 已验证；22E 生产已切合并源码；下一项文档管理）
+更新时间：**2026-12-21 21:05**（发布版本 **1.0.0** 未变；1.1.0 已上线；**文档管理（第三步）恢复施工，核心/接口/新壳页已核对并验证通过，进行中**）
+
+> **2026-12-21 21:05 文档管理（第三步）恢复点核对（进行中）**：20:43 用户回复“继续”后恢复被 17:50 LangBot 全量移植纠偏打断的文档管理。核对 17:20–18:00 已落盘的 `kb_core/knowledge/{fileops,unlisted,ingest_progress,graph_tools,docadmin,docupload}.py`、`product/web_user/routes_docs.py` 与新壳 `main.html` 文档管理页：`check.sh` 813+62 EXIT=0；`audit.py --pages docs` 17 档 FAIL:0；`docs_check.py` DOCS: OK；开发实例 18765 写链路 mkdir/upload/list/rename/delete/unlisted/restore 全通过。证据与开工卡 `docs/evidence/step-24/`；Timeline 树 `tree-fdc54f641366f7d7` 的 docs-core/docs-api/docs-ui 已标 done；下一步 docs-dirsync、docs-agent、docs-verify、docs-production。解析/OCR/向量入库/知识编译仍由旧 worker，未迁 worker、未改生产/版本/镜像。
 
 > **2026-12-21 12:26 用户验收并定为 1.0.0（文档管理为下一项）**：用户确认合并后的生产版是真正完整的版本，定为标准 **1.0.0**，不再用 0.0.x，后续在 1.0.0 基础上迭代；并明确下一项最重要工作是**文档管理**，要求 1.0 定版完成后通知再开始。旧站/API/智能体/网关所有版本源统一 1.0.0；`scripts/kb_ver.sh` 升级为同时更新/校验旧站、kb-next 全部版本源和 CHANGELOG，`src/knowledgehub.egg-info` 生产启动元数据同步 1.0.0；`check.sh` 781+62、发版完整性 18/18、pycheck 201 文件全过。本条之前的 0.0.111/0.0.112 仅为历史记录。
 > **2026-12-21 12:16 22C 生产 5/5 完成（待用户验收）**：通知 `726cc36a…`、请示 `04dae354…`、报告 `334307c7…`、工作方案 `01427371…`、会议纪要 `63beed5b…` 全部 `final_all_pass=true`、各 5 个交付物；4 份公文 `format_audit.pass=true`，工作方案普通版式 A8 通过；A5/A6 真实耗时 13–22s，确认后 80–130s。首轮工作方案因 S-428 两轮失败（表格/替换技术路线/内部批注），修 `6cefdb5`（A1/A2 提示词硬约束、`_brief` 剔除开放问题、`PREP_AGENT_VERSION=20261221-3`）后复跑通过。生产 11:40 已切到合并源码、App Center running；版本仍 0.0.111，待用户验收后再按口径升 0.0.112。证据 `docs/evidence/step-22/production-22c/README.md`。
