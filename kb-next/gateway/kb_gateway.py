@@ -85,6 +85,7 @@ def is_agent_path(path: bytes) -> bool:
         b"/api/product/",
         b"/api/writing/",
         b"/bots/",
+        b"/plugins/webhooks/",
     ))
 
 
