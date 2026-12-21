@@ -1,0 +1,414 @@
+{
+  "slug": "request",
+  "name": "请示",
+  "title_seed": "22C 请示：申请专项维修资金",
+  "session_id": "0227c17e-1efa-4a36-86d5-37f1c2cd2744",
+  "turns": [
+    {
+      "turn": 0,
+      "kind": "task",
+      "elapsed_ms": 17445,
+      "prep": {
+        "status": "interviewing",
+        "round": 1,
+        "min_rounds": 2,
+        "max_rounds": 3,
+        "plan_ready": false,
+        "prep_id": "b9c9d57366324c34852d7a6310376c55"
+      },
+      "run_end": {
+        "type": "run_end",
+        "ts": 1797825081022,
+        "run_id": "",
+        "status": "completed",
+        "reason": "",
+        "steps": 1,
+        "elapsed_ms": 17398
+      },
+      "error": ""
+    },
+    {
+      "turn": 1,
+      "kind": "answer",
+      "elapsed_ms": 6917,
+      "prep": {
+        "status": "interviewing",
+        "round": 2,
+        "min_rounds": 2,
+        "max_rounds": 3,
+        "plan_ready": false,
+        "prep_id": "b9c9d57366324c34852d7a6310376c55"
+      },
+      "run_end": {
+        "type": "run_end",
+        "ts": 1797825092900,
+        "run_id": "",
+        "status": "completed",
+        "reason": "",
+        "steps": 1,
+        "elapsed_ms": 6828
+      },
+      "error": ""
+    },
+    {
+      "turn": 2,
+      "kind": "answer",
+      "elapsed_ms": 15286,
+      "prep": {
+        "status": "awaiting_confirm",
+        "round": 2,
+        "min_rounds": 2,
+        "max_rounds": 3,
+        "plan_ready": true,
+        "prep_id": "b9c9d57366324c34852d7a6310376c55"
+      },
+      "run_end": {
+        "type": "run_end",
+        "ts": 1797825113194,
+        "run_id": "",
+        "status": "completed",
+        "reason": "",
+        "steps": 1,
+        "elapsed_ms": 14891
+      },
+      "error": ""
+    }
+  ],
+  "confirm": {
+    "elapsed_ms": 80485,
+    "run_end": {
+      "type": "run_end",
+      "ts": 1797825198735,
+      "run_id": "0aa2a1d7-da54-47c0-9e70-d9a22e704710",
+      "status": "completed",
+      "reason": "",
+      "steps": 19,
+      "elapsed_ms": 80032
+    },
+    "error": "",
+    "prep": {
+      "status": "writing",
+      "round": 2,
+      "min_rounds": 2,
+      "max_rounds": 3,
+      "plan_ready": false,
+      "prep_id": "b9c9d57366324c34852d7a6310376c55"
+    }
+  },
+  "prep": {
+    "max_rounds": 3,
+    "min_rounds": 2,
+    "plan_ready": false,
+    "prep_id": "b9c9d57366324c34852d7a6310376c55",
+    "round": 2,
+    "status": "writing"
+  },
+  "pipeline": {
+    "case_id": "04dae354091541c8b51a7ed12fc6cf3a",
+    "outputs": [
+      {
+        "artifact_id": "art_8fe55e4a2b6a488f84144b0e96110d37",
+        "key": "docx",
+        "kind": "docx",
+        "label": "定稿（Word）",
+        "name": "华东公司关于申请专项维修资金的请示_定稿.docx",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/04dae354091541c8b51a7ed12fc6cf3a/华东公司关于申请专项维修资金的请示_定稿.docx",
+        "sha256": "03ac47d47d87487fcd2cdc6d693680b5aa7339b5ee9af2e4d5b7c350a3d1fb27",
+        "size": 38677
+      },
+      {
+        "artifact_id": "art_cf03f82ea59842549495d23e9c003bb0",
+        "key": "audit_xlsx",
+        "kind": "xlsx",
+        "label": "合规差异核查表（Excel）",
+        "name": "合规差异核查表.xlsx",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/04dae354091541c8b51a7ed12fc6cf3a/合规差异核查表.xlsx",
+        "sha256": "2c1cbd7e2ddcf5fcd5264f7df831cfc95cb2badf650e1cf8378bda1e3a4ec6b2",
+        "size": 5492
+      },
+      {
+        "artifact_id": "art_a3a86e41d9ed46859e490fd8b78f2b3c",
+        "key": "pending_md",
+        "kind": "md",
+        "label": "待人工确认清单（Markdown）",
+        "name": "待人工确认疑点清单.md",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/04dae354091541c8b51a7ed12fc6cf3a/待人工确认疑点清单.md",
+        "sha256": "1bd99cb328b448f6e91cfedfc8acda73a9ffb26f64dda14445b6f6760ecfdf2d",
+        "size": 663
+      },
+      {
+        "artifact_id": "art_3d6754c2c633459eabaec631e847e02f",
+        "key": "materials_md",
+        "kind": "md",
+        "label": "素材索引清单（Markdown）",
+        "name": "素材索引清单.md",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/04dae354091541c8b51a7ed12fc6cf3a/素材索引清单.md",
+        "sha256": "807681d8eb7dfae1a579cdbdb94859c5aee4fa926d53d7d1c7d782a251c0a52a",
+        "size": 2876
+      },
+      {
+        "artifact_id": "art_b97d19dd81634f29b9da12bd794a21bb",
+        "key": "history_md",
+        "kind": "md",
+        "label": "修订历史（Markdown）",
+        "name": "修订历史.md",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/04dae354091541c8b51a7ed12fc6cf3a/修订历史.md",
+        "sha256": "718cdc90a43f5c2a48d03985cd477987d01e25627923691af7c949eb8f61e9b3",
+        "size": 5292
+      }
+    ],
+    "roles": [
+      {
+        "elapsed_ms": 4802,
+        "error": "",
+        "id": "A1",
+        "label": "需求访谈官",
+        "role": "interview",
+        "round": 0,
+        "short": "访谈",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 10003,
+        "error": "",
+        "id": "A2",
+        "label": "方案架构师",
+        "role": "plan",
+        "round": 0,
+        "short": "方案",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 10003,
+        "error": "",
+        "id": "A3",
+        "label": "证据资料官",
+        "role": "evidence",
+        "round": 0,
+        "short": "证据",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 8354,
+        "error": "",
+        "id": "A4",
+        "label": "起草",
+        "role": "draft",
+        "round": 1,
+        "short": "起草",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 13618,
+        "error": "",
+        "id": "A5",
+        "label": "结构审",
+        "role": "initial",
+        "round": 1,
+        "short": "结构审",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 10528,
+        "error": "",
+        "id": "A6",
+        "label": "事实审",
+        "role": "detailed",
+        "round": 1,
+        "short": "事实审",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 21450,
+        "error": "",
+        "id": "A7",
+        "label": "修订润色",
+        "role": "revise",
+        "round": 1,
+        "short": "修订",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 11711,
+        "error": "",
+        "id": "A8",
+        "label": "终审",
+        "role": "final",
+        "round": 1,
+        "short": "终审",
+        "state": "completed"
+      }
+    ],
+    "round": 1,
+    "started_at": "2026-12-21 11:51:03",
+    "status": "completed",
+    "updated_at": "2026-12-21 11:53:18",
+    "version": 1
+  },
+  "case": {
+    "status": "delivered",
+    "profile_id": "request",
+    "profile_name": "请示工作流",
+    "round": 1,
+    "title": "华东公司关于申请专项维修资金的请示",
+    "deliverables": {
+      "docx": {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/04dae354091541c8b51a7ed12fc6cf3a/华东公司关于申请专项维修资金的请示_定稿.docx",
+        "name": "华东公司关于申请专项维修资金的请示_定稿.docx",
+        "kind": "docx",
+        "artifact_id": "art_8fe55e4a2b6a488f84144b0e96110d37",
+        "size": 38677,
+        "sha256": "03ac47d47d87487fcd2cdc6d693680b5aa7339b5ee9af2e4d5b7c350a3d1fb27"
+      },
+      "audit_xlsx": {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/04dae354091541c8b51a7ed12fc6cf3a/合规差异核查表.xlsx",
+        "name": "合规差异核查表.xlsx",
+        "kind": "xlsx",
+        "artifact_id": "art_cf03f82ea59842549495d23e9c003bb0",
+        "size": 5492,
+        "sha256": "2c1cbd7e2ddcf5fcd5264f7df831cfc95cb2badf650e1cf8378bda1e3a4ec6b2"
+      },
+      "pending_md": {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/04dae354091541c8b51a7ed12fc6cf3a/待人工确认疑点清单.md",
+        "name": "待人工确认疑点清单.md",
+        "kind": "md",
+        "artifact_id": "art_a3a86e41d9ed46859e490fd8b78f2b3c",
+        "size": 663,
+        "sha256": "1bd99cb328b448f6e91cfedfc8acda73a9ffb26f64dda14445b6f6760ecfdf2d"
+      },
+      "materials_md": {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/04dae354091541c8b51a7ed12fc6cf3a/素材索引清单.md",
+        "name": "素材索引清单.md",
+        "kind": "md",
+        "artifact_id": "art_3d6754c2c633459eabaec631e847e02f",
+        "size": 2876,
+        "sha256": "807681d8eb7dfae1a579cdbdb94859c5aee4fa926d53d7d1c7d782a251c0a52a"
+      },
+      "history_md": {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/04dae354091541c8b51a7ed12fc6cf3a/修订历史.md",
+        "name": "修订历史.md",
+        "kind": "md",
+        "artifact_id": "art_b97d19dd81634f29b9da12bd794a21bb",
+        "size": 5292,
+        "sha256": "718cdc90a43f5c2a48d03985cd477987d01e25627923691af7c949eb8f61e9b3"
+      }
+    },
+    "final_all_pass": true
+  },
+  "copied_outputs": [
+    {
+      "key": "docx",
+      "label": "定稿（Word）",
+      "name": "华东公司关于申请专项维修资金的请示_定稿.docx",
+      "kind": "docx",
+      "artifact_id": "art_8fe55e4a2b6a488f84144b0e96110d37",
+      "size": 38677,
+      "sha256": "03ac47d47d87487fcd2cdc6d693680b5aa7339b5ee9af2e4d5b7c350a3d1fb27",
+      "copied": "docs/evidence/step-22/production-22c/request/deliverables/华东公司关于申请专项维修资金的请示_定稿.docx"
+    },
+    {
+      "key": "audit_xlsx",
+      "label": "合规差异核查表（Excel）",
+      "name": "合规差异核查表.xlsx",
+      "kind": "xlsx",
+      "artifact_id": "art_cf03f82ea59842549495d23e9c003bb0",
+      "size": 5492,
+      "sha256": "2c1cbd7e2ddcf5fcd5264f7df831cfc95cb2badf650e1cf8378bda1e3a4ec6b2",
+      "copied": "docs/evidence/step-22/production-22c/request/deliverables/合规差异核查表.xlsx"
+    },
+    {
+      "key": "pending_md",
+      "label": "待人工确认清单（Markdown）",
+      "name": "待人工确认疑点清单.md",
+      "kind": "md",
+      "artifact_id": "art_a3a86e41d9ed46859e490fd8b78f2b3c",
+      "size": 663,
+      "sha256": "1bd99cb328b448f6e91cfedfc8acda73a9ffb26f64dda14445b6f6760ecfdf2d",
+      "copied": "docs/evidence/step-22/production-22c/request/deliverables/待人工确认疑点清单.md"
+    },
+    {
+      "key": "materials_md",
+      "label": "素材索引清单（Markdown）",
+      "name": "素材索引清单.md",
+      "kind": "md",
+      "artifact_id": "art_3d6754c2c633459eabaec631e847e02f",
+      "size": 2876,
+      "sha256": "807681d8eb7dfae1a579cdbdb94859c5aee4fa926d53d7d1c7d782a251c0a52a",
+      "copied": "docs/evidence/step-22/production-22c/request/deliverables/素材索引清单.md"
+    },
+    {
+      "key": "history_md",
+      "label": "修订历史（Markdown）",
+      "name": "修订历史.md",
+      "kind": "md",
+      "artifact_id": "art_b97d19dd81634f29b9da12bd794a21bb",
+      "size": 5292,
+      "sha256": "718cdc90a43f5c2a48d03985cd477987d01e25627923691af7c949eb8f61e9b3",
+      "copied": "docs/evidence/step-22/production-22c/request/deliverables/修订历史.md"
+    }
+  ],
+  "ok": true,
+  "error": "",
+  "history_outputs": [
+    {
+      "artifact_id": "art_8fe55e4a2b6a488f84144b0e96110d37",
+      "key": "docx",
+      "kind": "docx",
+      "label": "定稿（Word）",
+      "name": "华东公司关于申请专项维修资金的请示_定稿.docx",
+      "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/04dae354091541c8b51a7ed12fc6cf3a/华东公司关于申请专项维修资金的请示_定稿.docx",
+      "sha256": "03ac47d47d87487fcd2cdc6d693680b5aa7339b5ee9af2e4d5b7c350a3d1fb27",
+      "size": 38677
+    },
+    {
+      "artifact_id": "art_cf03f82ea59842549495d23e9c003bb0",
+      "key": "audit_xlsx",
+      "kind": "xlsx",
+      "label": "合规差异核查表（Excel）",
+      "name": "合规差异核查表.xlsx",
+      "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/04dae354091541c8b51a7ed12fc6cf3a/合规差异核查表.xlsx",
+      "sha256": "2c1cbd7e2ddcf5fcd5264f7df831cfc95cb2badf650e1cf8378bda1e3a4ec6b2",
+      "size": 5492
+    },
+    {
+      "artifact_id": "art_a3a86e41d9ed46859e490fd8b78f2b3c",
+      "key": "pending_md",
+      "kind": "md",
+      "label": "待人工确认清单（Markdown）",
+      "name": "待人工确认疑点清单.md",
+      "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/04dae354091541c8b51a7ed12fc6cf3a/待人工确认疑点清单.md",
+      "sha256": "1bd99cb328b448f6e91cfedfc8acda73a9ffb26f64dda14445b6f6760ecfdf2d",
+      "size": 663
+    },
+    {
+      "artifact_id": "art_3d6754c2c633459eabaec631e847e02f",
+      "key": "materials_md",
+      "kind": "md",
+      "label": "素材索引清单（Markdown）",
+      "name": "素材索引清单.md",
+      "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/04dae354091541c8b51a7ed12fc6cf3a/素材索引清单.md",
+      "sha256": "807681d8eb7dfae1a579cdbdb94859c5aee4fa926d53d7d1c7d782a251c0a52a",
+      "size": 2876
+    },
+    {
+      "artifact_id": "art_b97d19dd81634f29b9da12bd794a21bb",
+      "key": "history_md",
+      "kind": "md",
+      "label": "修订历史（Markdown）",
+      "name": "修订历史.md",
+      "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/04dae354091541c8b51a7ed12fc6cf3a/修订历史.md",
+      "sha256": "718cdc90a43f5c2a48d03985cd477987d01e25627923691af7c949eb8f61e9b3",
+      "size": 5292
+    }
+  ],
+  "case_id": "04dae354091541c8b51a7ed12fc6cf3a",
+  "started_at": "2026-12-21T11:51:03",
+  "total_elapsed_ms": 135419,
+  "attempts": [
+    {
+      "attempt": 1,
+      "ok": true,
+      "error": ""
+    }
+  ]
+}

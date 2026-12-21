@@ -6,7 +6,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=kevin
-WorkingDirectory=/vol2/@appdata/trim.knowledgehub/kb-next
+WorkingDirectory=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
 Environment=HOME=/home/kevin
 Environment=PYTHONUNBUFFERED=1
 Environment=HF_HUB_OFFLINE=1
@@ -25,7 +25,8 @@ Environment=PLUGIN__ENABLE=true
 Environment=SYSTEM__ENABLE_ACCESS_CONTROL=false
 Environment=BOX__ENABLED=false
 Environment=KB_AGENT_IM_INBOX=/vol2/@appdata/trim.knowledgehub/rag-stack/data/product/im_inbox
-ExecStart=/vol2/@appdata/trim.knowledgehub/kb-next/.venv/bin/python main.py --host 127.0.0.1 --port 8765 --profile prod
+Environment=PYTHONPATH=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src
+ExecStart=/vol2/@appdata/trim.knowledgehub/kb-next/.venv/bin/python /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/main.py --host 127.0.0.1 --port 8765 --profile prod
 Restart=always
 RestartSec=5
 KillMode=mixed

@@ -1,0 +1,17 @@
+=== 2026-12-21 11:41:54 ===
+active
+active
+active
+active
+--- kb-next version/about ---
+{"commit":"85d9e34","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","edition":"kb-next","endpoints":["/healthz","/api/health","/api/version","/api/about","/api/product/status","/api/knowledge/overview"],"license":"MIT","ok":true,"org":"\u77e5\u8bc6\u4e2d\u67a2","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","third_party":[{"commit":"df40f3d9e209f8bd3f2ad08bc26d296103fa6da8","license":"Apache-2.0","name":"LangBot","notice":"THIRD-PARTY-NOTICES.md / LICENSES/LangBot-Apache-2.0.txt","version":"v4.12.3"}],"version":"0.0.111"}
+
+--- kb-next health summary ---
+{"code":0,"knowledge_ready":true,"msg":"ok","resources":{"application_tasks":{"completed":4,"id_index":12,"running":8,"total":12},"asyncio_tasks":27,"blocking_executor":{"active_scopes":0,"completed_total":68,"global_rejected_total":0,"inflight":0,"max_inflight_per_scope":4,"max_pending":128,"max_workers":8,"pending":0,"rejected_total":0,"running":0,"scope_rejected_total":0,"submitted_total":68},"database_pool":{},"directory":{},"event_loop":{"last_lag_ms":0.3529490059008822,"max_lag_ms":2.145600999938324,"recent_max_lag_ms":2.145600999938324,"recent_p95_lag_ms":1.8616770103108138,"running":true,"samples_total":77},"gc":{"collect_interval_seconds":1800.0,"collected_total":0,"collections_total":0,"freeze_after_seconds":0.0,"frozen":false,"frozen_objects":0,"last_collected":0,"last_duration_ms":0.0,"max_duration_ms":0.0,"process":{"gen0":{"collected_total":268,"collections_total":7,"duration_ms_total":1.51671,"max_duration_ms":0.274022,"uncollectable_total":0},"gen1":{"collected_total":113,"collections_total":1,"duration_ms_total":1.267537,"max_duration_ms":1.267537,"uncollectable_total":0},"gen2":{"collected_total":0,"collections_total":0,"duration_ms_total":0.0,"max_duration_ms":0.0,"uncollectable_total":0}},"running":true},"models":{"embeddings":0,"llms":1,"providers":1,"rerankers":0},"query_pool":{"active_workspaces":0,"cached":0,"queued":0},"runtime_ops":{"dropped_total":0,"last_error":null,"sent_total":0},"runtimes":{"bots":1,"message_aggregation_buffers":0,"message_aggregation_scopes":0,"pipelines":0,"plugin_installations":0,"plugin_runtime_connected":true},"telemetry":{}},"service":"kb-next","status":"ok","version":"0.0.111"}
+
+--- gateway LAN entries ---
+/ -> 200
+/writing -> 200
+/agent -> 200
+/api/skills -> 200
+/api/chat/models -> 200

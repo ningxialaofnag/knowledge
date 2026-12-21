@@ -1,0 +1,414 @@
+{
+  "slug": "minutes",
+  "name": "会议纪要",
+  "title_seed": "22C 会议纪要：安全生产专题会议",
+  "session_id": "6691ec2a-e528-4d24-915d-d823a07e5119",
+  "turns": [
+    {
+      "turn": 0,
+      "kind": "task",
+      "elapsed_ms": 13026,
+      "prep": {
+        "status": "interviewing",
+        "round": 1,
+        "min_rounds": 2,
+        "max_rounds": 3,
+        "plan_ready": false,
+        "prep_id": "a488f37497ef4f0d84dfac21cf07dfc5"
+      },
+      "run_end": {
+        "type": "run_end",
+        "ts": 1797825676647,
+        "run_id": "",
+        "status": "completed",
+        "reason": "",
+        "steps": 1,
+        "elapsed_ms": 13003
+      },
+      "error": ""
+    },
+    {
+      "turn": 1,
+      "kind": "answer",
+      "elapsed_ms": 14811,
+      "prep": {
+        "status": "interviewing",
+        "round": 2,
+        "min_rounds": 2,
+        "max_rounds": 3,
+        "plan_ready": false,
+        "prep_id": "a488f37497ef4f0d84dfac21cf07dfc5"
+      },
+      "run_end": {
+        "type": "run_end",
+        "ts": 1797825696328,
+        "run_id": "",
+        "status": "completed",
+        "reason": "",
+        "steps": 1,
+        "elapsed_ms": 14652
+      },
+      "error": ""
+    },
+    {
+      "turn": 2,
+      "kind": "answer",
+      "elapsed_ms": 15275,
+      "prep": {
+        "status": "awaiting_confirm",
+        "round": 2,
+        "min_rounds": 2,
+        "max_rounds": 3,
+        "plan_ready": true,
+        "prep_id": "a488f37497ef4f0d84dfac21cf07dfc5"
+      },
+      "run_end": {
+        "type": "run_end",
+        "ts": 1797825716715,
+        "run_id": "",
+        "status": "completed",
+        "reason": "",
+        "steps": 1,
+        "elapsed_ms": 15231
+      },
+      "error": ""
+    }
+  ],
+  "confirm": {
+    "elapsed_ms": 80615,
+    "run_end": {
+      "type": "run_end",
+      "ts": 1797825802296,
+      "run_id": "df865298-d37b-442b-a22d-fc382b55700d",
+      "status": "completed",
+      "reason": "",
+      "steps": 19,
+      "elapsed_ms": 80504
+    },
+    "error": "",
+    "prep": {
+      "status": "writing",
+      "round": 2,
+      "min_rounds": 2,
+      "max_rounds": 3,
+      "plan_ready": false,
+      "prep_id": "a488f37497ef4f0d84dfac21cf07dfc5"
+    }
+  },
+  "prep": {
+    "max_rounds": 3,
+    "min_rounds": 2,
+    "plan_ready": false,
+    "prep_id": "a488f37497ef4f0d84dfac21cf07dfc5",
+    "round": 2,
+    "status": "completed"
+  },
+  "pipeline": {
+    "case_id": "63beed5b0c0348179046f4f1c2ce963a",
+    "outputs": [
+      {
+        "artifact_id": "art_c43fcf8c639e47fe97a3e04be5f75688",
+        "key": "docx",
+        "kind": "docx",
+        "label": "定稿（Word）",
+        "name": "华东公司安全生产专题会议纪要_定稿.docx",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/63beed5b0c0348179046f4f1c2ce963a/华东公司安全生产专题会议纪要_定稿.docx",
+        "sha256": "cffe0ec9eaf0cd5b16e413914e5a85d0cf83113a498936125efb4dd428c61e5a",
+        "size": 38313
+      },
+      {
+        "artifact_id": "art_e081176a3146483399e932530f00b2af",
+        "key": "audit_xlsx",
+        "kind": "xlsx",
+        "label": "合规差异核查表（Excel）",
+        "name": "合规差异核查表.xlsx",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/63beed5b0c0348179046f4f1c2ce963a/合规差异核查表.xlsx",
+        "sha256": "3baaa9cd594fd45258b67e8ad62d8e06d16c4e40a5ab9f4a5c8e1c9f60329302",
+        "size": 5492
+      },
+      {
+        "artifact_id": "art_dfca8f9485fd45d99b9498350bf7dead",
+        "key": "pending_md",
+        "kind": "md",
+        "label": "待人工确认清单（Markdown）",
+        "name": "待人工确认疑点清单.md",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/63beed5b0c0348179046f4f1c2ce963a/待人工确认疑点清单.md",
+        "sha256": "20b0551863a540ddf08ebb4425fea17d403ee14c4344995d489806667cb01155",
+        "size": 705
+      },
+      {
+        "artifact_id": "art_f9e64048c8664204b0dec69006e7f602",
+        "key": "materials_md",
+        "kind": "md",
+        "label": "素材索引清单（Markdown）",
+        "name": "素材索引清单.md",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/63beed5b0c0348179046f4f1c2ce963a/素材索引清单.md",
+        "sha256": "29db7eb0f80a257b80af340dda5e30aa9c04ee90f5eb7de7e8bb428616716bfb",
+        "size": 4468
+      },
+      {
+        "artifact_id": "art_632dbef37837485f8f60243f3c5daa35",
+        "key": "history_md",
+        "kind": "md",
+        "label": "修订历史（Markdown）",
+        "name": "修订历史.md",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/63beed5b0c0348179046f4f1c2ce963a/修订历史.md",
+        "sha256": "f1876ca1729dd028183608200867eb509df2cfdb82b098df5f665bd531b2fa6f",
+        "size": 6424
+      }
+    ],
+    "roles": [
+      {
+        "elapsed_ms": 4620,
+        "error": "",
+        "id": "A1",
+        "label": "需求访谈官",
+        "role": "interview",
+        "round": 0,
+        "short": "访谈",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 10509,
+        "error": "",
+        "id": "A2",
+        "label": "方案架构师",
+        "role": "plan",
+        "round": 0,
+        "short": "方案",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 10509,
+        "error": "",
+        "id": "A3",
+        "label": "证据资料官",
+        "role": "evidence",
+        "round": 0,
+        "short": "证据",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 9374,
+        "error": "",
+        "id": "A4",
+        "label": "起草",
+        "role": "draft",
+        "round": 1,
+        "short": "起草",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 21985,
+        "error": "",
+        "id": "A5",
+        "label": "结构审",
+        "role": "initial",
+        "round": 1,
+        "short": "结构审",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 8293,
+        "error": "",
+        "id": "A6",
+        "label": "事实审",
+        "role": "detailed",
+        "round": 1,
+        "short": "事实审",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 9859,
+        "error": "",
+        "id": "A7",
+        "label": "修订润色",
+        "role": "revise",
+        "round": 1,
+        "short": "修订",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 16013,
+        "error": "",
+        "id": "A8",
+        "label": "终审",
+        "role": "final",
+        "round": 1,
+        "short": "终审",
+        "state": "completed"
+      }
+    ],
+    "round": 1,
+    "started_at": "2026-12-21 12:01:03",
+    "status": "completed",
+    "updated_at": "2026-12-21 12:03:22",
+    "version": 1
+  },
+  "case": {
+    "status": "delivered",
+    "profile_id": "minutes",
+    "profile_name": "会议纪要工作流",
+    "round": 1,
+    "title": "华东公司安全生产专题会议纪要",
+    "deliverables": {
+      "docx": {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/63beed5b0c0348179046f4f1c2ce963a/华东公司安全生产专题会议纪要_定稿.docx",
+        "name": "华东公司安全生产专题会议纪要_定稿.docx",
+        "kind": "docx",
+        "artifact_id": "art_c43fcf8c639e47fe97a3e04be5f75688",
+        "size": 38313,
+        "sha256": "cffe0ec9eaf0cd5b16e413914e5a85d0cf83113a498936125efb4dd428c61e5a"
+      },
+      "audit_xlsx": {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/63beed5b0c0348179046f4f1c2ce963a/合规差异核查表.xlsx",
+        "name": "合规差异核查表.xlsx",
+        "kind": "xlsx",
+        "artifact_id": "art_e081176a3146483399e932530f00b2af",
+        "size": 5492,
+        "sha256": "3baaa9cd594fd45258b67e8ad62d8e06d16c4e40a5ab9f4a5c8e1c9f60329302"
+      },
+      "pending_md": {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/63beed5b0c0348179046f4f1c2ce963a/待人工确认疑点清单.md",
+        "name": "待人工确认疑点清单.md",
+        "kind": "md",
+        "artifact_id": "art_dfca8f9485fd45d99b9498350bf7dead",
+        "size": 705,
+        "sha256": "20b0551863a540ddf08ebb4425fea17d403ee14c4344995d489806667cb01155"
+      },
+      "materials_md": {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/63beed5b0c0348179046f4f1c2ce963a/素材索引清单.md",
+        "name": "素材索引清单.md",
+        "kind": "md",
+        "artifact_id": "art_f9e64048c8664204b0dec69006e7f602",
+        "size": 4468,
+        "sha256": "29db7eb0f80a257b80af340dda5e30aa9c04ee90f5eb7de7e8bb428616716bfb"
+      },
+      "history_md": {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/63beed5b0c0348179046f4f1c2ce963a/修订历史.md",
+        "name": "修订历史.md",
+        "kind": "md",
+        "artifact_id": "art_632dbef37837485f8f60243f3c5daa35",
+        "size": 6424,
+        "sha256": "f1876ca1729dd028183608200867eb509df2cfdb82b098df5f665bd531b2fa6f"
+      }
+    },
+    "final_all_pass": true
+  },
+  "copied_outputs": [
+    {
+      "key": "docx",
+      "label": "定稿（Word）",
+      "name": "华东公司安全生产专题会议纪要_定稿.docx",
+      "kind": "docx",
+      "artifact_id": "art_c43fcf8c639e47fe97a3e04be5f75688",
+      "size": 38313,
+      "sha256": "cffe0ec9eaf0cd5b16e413914e5a85d0cf83113a498936125efb4dd428c61e5a",
+      "copied": "docs/evidence/step-22/production-22c/minutes/deliverables/华东公司安全生产专题会议纪要_定稿.docx"
+    },
+    {
+      "key": "audit_xlsx",
+      "label": "合规差异核查表（Excel）",
+      "name": "合规差异核查表.xlsx",
+      "kind": "xlsx",
+      "artifact_id": "art_e081176a3146483399e932530f00b2af",
+      "size": 5492,
+      "sha256": "3baaa9cd594fd45258b67e8ad62d8e06d16c4e40a5ab9f4a5c8e1c9f60329302",
+      "copied": "docs/evidence/step-22/production-22c/minutes/deliverables/合规差异核查表.xlsx"
+    },
+    {
+      "key": "pending_md",
+      "label": "待人工确认清单（Markdown）",
+      "name": "待人工确认疑点清单.md",
+      "kind": "md",
+      "artifact_id": "art_dfca8f9485fd45d99b9498350bf7dead",
+      "size": 705,
+      "sha256": "20b0551863a540ddf08ebb4425fea17d403ee14c4344995d489806667cb01155",
+      "copied": "docs/evidence/step-22/production-22c/minutes/deliverables/待人工确认疑点清单.md"
+    },
+    {
+      "key": "materials_md",
+      "label": "素材索引清单（Markdown）",
+      "name": "素材索引清单.md",
+      "kind": "md",
+      "artifact_id": "art_f9e64048c8664204b0dec69006e7f602",
+      "size": 4468,
+      "sha256": "29db7eb0f80a257b80af340dda5e30aa9c04ee90f5eb7de7e8bb428616716bfb",
+      "copied": "docs/evidence/step-22/production-22c/minutes/deliverables/素材索引清单.md"
+    },
+    {
+      "key": "history_md",
+      "label": "修订历史（Markdown）",
+      "name": "修订历史.md",
+      "kind": "md",
+      "artifact_id": "art_632dbef37837485f8f60243f3c5daa35",
+      "size": 6424,
+      "sha256": "f1876ca1729dd028183608200867eb509df2cfdb82b098df5f665bd531b2fa6f",
+      "copied": "docs/evidence/step-22/production-22c/minutes/deliverables/修订历史.md"
+    }
+  ],
+  "ok": true,
+  "error": "",
+  "history_outputs": [
+    {
+      "artifact_id": "art_c43fcf8c639e47fe97a3e04be5f75688",
+      "key": "docx",
+      "kind": "docx",
+      "label": "定稿（Word）",
+      "name": "华东公司安全生产专题会议纪要_定稿.docx",
+      "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/63beed5b0c0348179046f4f1c2ce963a/华东公司安全生产专题会议纪要_定稿.docx",
+      "sha256": "cffe0ec9eaf0cd5b16e413914e5a85d0cf83113a498936125efb4dd428c61e5a",
+      "size": 38313
+    },
+    {
+      "artifact_id": "art_e081176a3146483399e932530f00b2af",
+      "key": "audit_xlsx",
+      "kind": "xlsx",
+      "label": "合规差异核查表（Excel）",
+      "name": "合规差异核查表.xlsx",
+      "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/63beed5b0c0348179046f4f1c2ce963a/合规差异核查表.xlsx",
+      "sha256": "3baaa9cd594fd45258b67e8ad62d8e06d16c4e40a5ab9f4a5c8e1c9f60329302",
+      "size": 5492
+    },
+    {
+      "artifact_id": "art_dfca8f9485fd45d99b9498350bf7dead",
+      "key": "pending_md",
+      "kind": "md",
+      "label": "待人工确认清单（Markdown）",
+      "name": "待人工确认疑点清单.md",
+      "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/63beed5b0c0348179046f4f1c2ce963a/待人工确认疑点清单.md",
+      "sha256": "20b0551863a540ddf08ebb4425fea17d403ee14c4344995d489806667cb01155",
+      "size": 705
+    },
+    {
+      "artifact_id": "art_f9e64048c8664204b0dec69006e7f602",
+      "key": "materials_md",
+      "kind": "md",
+      "label": "素材索引清单（Markdown）",
+      "name": "素材索引清单.md",
+      "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/63beed5b0c0348179046f4f1c2ce963a/素材索引清单.md",
+      "sha256": "29db7eb0f80a257b80af340dda5e30aa9c04ee90f5eb7de7e8bb428616716bfb",
+      "size": 4468
+    },
+    {
+      "artifact_id": "art_632dbef37837485f8f60243f3c5daa35",
+      "key": "history_md",
+      "kind": "md",
+      "label": "修订历史（Markdown）",
+      "name": "修订历史.md",
+      "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/63beed5b0c0348179046f4f1c2ce963a/修订历史.md",
+      "sha256": "f1876ca1729dd028183608200867eb509df2cfdb82b098df5f665bd531b2fa6f",
+      "size": 6424
+    }
+  ],
+  "case_id": "63beed5b0c0348179046f4f1c2ce963a",
+  "started_at": "2026-12-21T12:01:03",
+  "total_elapsed_ms": 139098,
+  "attempts": [
+    {
+      "attempt": 1,
+      "ok": true,
+      "error": ""
+    }
+  ]
+}

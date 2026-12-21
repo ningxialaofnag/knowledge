@@ -74,7 +74,33 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-21 11:16**（第二轮 22D/22F 已实施并验证；S-421/S-422/S-423/S-425 已修；22C 真实成稿 1/5；22E 生产未切路径/未重启；版本仍 **0.0.111**）　｜　写单原因：第二轮收口与 5 稿/生产决策
+更新时间：**2026-12-21 12:30**（**1.0.0 定版并生产上线**；用户验收通过；旧站/API/智能体/网关版本统一 1.0.0；下一项文档管理）　｜　写单原因：1.0.0 定版完成、通知用户
+
+## 2026-12-21 12:30 1.0.0 定版（用户确认，已生产上线）
+
+- **用户指令**：2026-12-21 用户明确：合并后的生产版就是真正完整的版本，定义为标准 **1.0.0**，不再用 0.0.x，后续在 1.0.0 基础上迭代；下一项最重要工作是**文档管理**，要求 1.0 定版完成后通知再开始。此前 22C 生产 5/5 成稿验收也于此通过。
+- **版本源统一到 1.0.0**：旧站 `config.py`、kb-next `pyproject.toml`/`PRODUCT_VERSION`/`langbot.__init__`/`kb_core.__init__`/`uv.lock`、`src/knowledgehub.egg-info/PKG-INFO`、CHANGELOG 全部 1.0.0；`scripts/kb_ver.sh` 重写为同时更新并校验旧站与 kb-next 全部版本源（不再只改 config），`uv sync` 刷新本地/生产启动元数据。`CHANGELOG` 补 `[1.0.0]`，旧的 0.0.111/0.0.112 只作历史记录。
+- **验证**：`./scripts/kb_ver.sh --check` 全源 1.0.0；`deploy/check_release_integrity.sh . source` OK；门禁正反例 18/18；`kb-next/check.sh` 781+62 EXIT=0；`tools/pycheck.py` 201 文件 OK。
+- **生产上线（12:29–12:30，重启四组件）**：新核心 `/api/about` = **1.0.0**（启动日志 `Current Version: v1.0.0`）、旧站 `/api/about` = **1.0.0 / v1.0.0**、LAN `/api/about` = 1.0.0；LAN `/`、`/writing`、`/agent`、`/api/skills`、`/api/chat/models` 全部 200；插件运行时已连接；App Center `trim.knowledgehub` = **1.0.0 running**；kb-api `/health` 200（无 /api/about）。证据 `kb-next/docs/evidence/step-22/version-1.0.0/`。
+- **提交/交接**：版本源与工具 `5ebc068`；本证据/交接为 1.0.0 收口提交，tag `v1.0.0` + `handoff-lead-20261221-1230`。不推镜像、未重打安装包（安装包由发布环节负责）。
+- **下一步**：**文档管理**；等用户通知开始，先按要求建任务树，不在通知前先动。本轮定版完成即通知用户。
+
+## 2026-12-21 12:16 22C 生产 5/5 完成（待用户验收）
+
+- **5 份真实成稿**：通知 `726cc36a9b434823880a9fa64daf1948`、请示 `04dae354091541c8b51a7ed12fc6cf3a`、报告 `334307c7410049019165e35c64f1dc77`、工作方案 `0142737170fb4a3bb39b6e6a57bb777e`、会议纪要 `63beed5b0c0348179046f4f1c2ce963a`。5 份均 `final_all_pass=true`、各 5 个交付物；通知/请示/报告/会议纪要 `format_audit.pass=true`，工作方案普通版式由 A8 终审通过。证据与逐份非阻断提示：`kb-next/docs/evidence/step-22/production-22c/README.md`。
+- **S-428 修复链**：第一轮生产工作方案 `eef01b0b7a8248738ae304bc28e3eb0f` 因 A1/A2 把表格/替换“技术路线”/编写口径/未确认假设写进 `must_include`，主笔无法产出表格而两轮失败；`6cefdb5` 修复 A1/A2 提示词、`_brief` 剔除开放问题/风险/检索清单、迁移生产写前 Agent 到 `20261221-3`，复跑工作方案通过；失败案保留。
+- **验证**：生产 `kb-next`=0.0.111（代码 HEAD 已到 `6cefdb5`）、`plugin_runtime_connected=true`；`check.sh` 779+62 EXIT=0；`writing-ui` 62 项 pass、`audit --quick` FAIL 0；22E 生产四组件 active、App Center running、LAN 五个入口 200（11:42 证据）。
+- **用户验收**：本组 5 稿已交用户验收；验收通过前不改写“已完成”、不升 0.0.112、不推镜像。非阻断提示（通知篇幅 589/800、方案 1500/1000、部分部门名称/标准文号/假期假设待核）已逐份记录在 README。
+- **下一步**：用户验收；若要求，再收紧上述 warning。通过后按约定升 0.0.112、推镜像/打包（本轮不做）。本轮收口提交后打 `handoff-lead-20261221-1216`。
+
+## 2026-12-21 11:42 22E 生产切到合并源码（22C 5 稿补跑中）
+
+- **用户确认**：2026-12-21 11:37 用户选择“允许切生产并补跑”。此前 11:16 的“待确认”已被此确认取代。
+- **备份**：`/vol2/@appdata/trim.knowledgehub/rag-stack/backups/kb-next-code-switch-20261221-1138/`，含旧两份 systemd 单元、`data/product/config.yaml`、`langbot.db`（SQLite backup API，`integrity_check=ok`）、`data/product` tar 与恢复说明；备份不入 Git。
+- **改动**：`kb-next.service` 的 WorkingDirectory 切到 `rag-stack/kb-next`、新增 `PYTHONPATH=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src`、ExecStart 执行合并树 `main.py`；`kb-next-gw.service` 指向合并树 `gateway/kb_gateway.py`；`kb-next/deploy/systemd/` 两份模板同步。解释器仍是原生产 venv；未手工改知识数据、模型与旧站/旧 API；产品正常启动时把写作 Workflow 从 v2 迁到 v3 并写备份。
+- **验证**：`kb-next`/`kb-next-gw`/`kb-api`/`kb-app-legacy` 全部 active；核心 `/api/about` = **0.0.111 / 85d9e34 / kb-next**；`/healthz` `knowledge_ready=true`、`plugin_runtime_connected=true`（约 6.5s 连上）；LAN `/`、`/writing`、`/agent`、`/api/skills`、`/api/chat/models` 均 200；App Center `trim.knowledgehub` running。生产写作 Workflow 由 v2 自动迁到 v3（36 节点，含 `review_parallel`/`review_parallel2`，写 `writing-workflow-v2-backup.json`）。证据 `kb-next/docs/evidence/step-22/production-switch-20261221-1140/`。
+- **回滚**：恢复备份中的单元 → `daemon-reload` → 停两服务 → 如已迁移则恢复 `langbot.db` → 启服务 → 核 `/api/about` 回到 1.0.0-rc.1 / e1f71da；旧源码树仍保留。
+- **下一步**：在刚切好的生产直连跑 22C 的 5 份不同文种成稿并逐份质量门；22E 的 App Center/健康已过，待 5 稿与用户验收。本轮生产切换提交后打 `handoff-lead-20261221-1142`。
 
 ## 2026-12-21 11:16 智能写作第二轮收口（22C 1/5，22E 待确认）
 
@@ -88,7 +114,7 @@
   - 22C 仅 **1/5**；请示、报告、工作方案、会议纪要未成稿。隔离 dev 实例的模型请求间歇 500；相同输入手动单轮/聊天/直连 API 多次成功，生产 12-20/21 日志无同类错误；dev 临时库加 Host 重试也未消除（S-426）。生产环境直连更稳定。
   - 22E 生产未切路径、未重启；当前生产 `kb-next` 与 `kb-next-gw` 仍指向仓库外 `/vol2/@appdata/trim.knowledgehub/kb-next`（`/api/about` 为 1.0.0-rc.1、commit `e1f71da`）。版本仍 0.0.111、未打包、未推镜像。
   - 已登记 S-424（写作规格同步模型补全从未 await，计划外、未修）与 S-427（自动快照把 dev 生成物带入版本库，已清理并加忽略）。
-- **下一步（需用户确认）**：按 22E 将生产 `kb-next`/`kb-next-gw` 切到 `rag-stack/kb-next` 合并源码并重启，在生产直连上复核 5 稿。拟改动两份 `/etc/systemd/system` 单元：备份；`kb-next` 增加 `PYTHONPATH=/vol2/.../rag-stack/kb-next/src`，WorkingDirectory 指向合并树，ExecStart 用合并树 `main.py`；`kb-next-gw` 同理指向合并树 `gateway/kb_gateway.py`；依次重启两服务，核 `/healthz`、`/api/about`=0.0.111、App Center、LAN 入口；异常则恢复两份单元并重启。**未获确认前不做。**
+- **下一步（已于 11:37 用户确认，11:40 执行，见上节）**：将生产 `kb-next`/`kb-next-gw` 切到 `rag-stack/kb-next` 合并源码并重启，在生产直连上复核 5 稿。
 - **证据/台账**：`kb-next/docs/evidence/step-22/writing-ui/`、`real-run/`、`parallel-review.md`；根 `docs/ISSUES.md` S-421–S-427；`kb-next/docs/ISSUES.md` 同步。本轮代码在自动快照 `33608fa`/`18794a6`；本轮收口提交即包含本 HANDOFF 更新的提交（`git log --grep '智能写作第二轮收口'`）。
 - **交接点 tag**：本轮提交后打 `handoff-lead-20261221-1116`。
 
