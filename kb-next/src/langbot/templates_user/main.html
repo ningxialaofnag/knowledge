@@ -1203,6 +1203,7 @@ const STATUS={completed:{label:'已完成',color:'var(--green)'},processing:{lab
   archived:{label:'已归档',color:'var(--dim2)'}};
 let UNLIST_ROWS=[];
 let modalReturnFocus=null;
+let modalReq=0;
 function nfmt(n){n=Number(n||0);if(n>=1000000)return (n/1000000).toFixed(1)+'M';if(n>=10000)return (n/1000).toFixed(1)+'k';return n.toLocaleString('zh-CN');}
 function setText(id,v){const e=$('#'+id);if(e)e.textContent=v;}
 function debounce(fn,ms=300){let t;return function(...a){clearTimeout(t);t=setTimeout(()=>fn.apply(this,a),ms);};}
@@ -1214,6 +1215,7 @@ function toast(msg,type='ok'){
   setTimeout(()=>{d.style.opacity='0';d.style.transform='translateX(10px)';d.style.transition='.2s';setTimeout(()=>d.remove(),220);},3200);
 }
 function openModal(title,body,actions){
+  modalReq++;
   const mask=$('#modalMask');
   if(!mask.classList.contains('show'))modalReturnFocus=document.activeElement;
   const mm=mask.querySelector('.modal');if(mm)mm.classList.remove('wide');
@@ -1227,6 +1229,7 @@ function openModal(title,body,actions){
   setTimeout(()=>{const x=mask.querySelector('.modal-hd button');if(x)x.focus();},30);
 }
 function closeModal(){
+  modalReq++;
   const mask=$('#modalMask');
   if(!mask||!mask.classList.contains('show'))return;
   mask.classList.remove('show');
@@ -1875,9 +1878,19 @@ function upRenderTarget(){
 }
 function upTargetReset(){UP_TARGET='';upRenderTarget();toast('上传目标已回到文档库','ok');}
 async function upPickTarget(path){
+  const req=++modalReq;
+  const prev=UT_PATH;
   UT_PATH=fsDec(path||'');
+  const nowEl=document.querySelector('#modalMask.show .fs-pick-now .p');
+  if(nowEl)nowEl.textContent=UT_PATH||'文档库';
   let d;
-  try{d=await api('/api/fs/list?path='+encodeURIComponent(UT_PATH));}catch(e){return toast('读取目录失败：'+e.message,'err');}
+  try{d=await api('/api/fs/list?path='+encodeURIComponent(UT_PATH));}catch(e){
+    if(req!==modalReq)return;
+    UT_PATH=prev;
+    if(nowEl)nowEl.textContent=UT_PATH||'文档库';
+    return toast('读取目录失败：'+e.message,'err');
+  }
+  if(req!==modalReq)return;
   UT_PATH=d.path||'';
   const dirs=(d.dirs||[]);
   const crumbs=(d.trail||[]).map(t=>`<a style="color:var(--dim);cursor:pointer" onclick="upPickTarget('${fsEnc(t.path)}')">${esc(t.name)}</a>`).join('<span style="color:var(--dim2)"> / </span>');
@@ -2280,9 +2293,18 @@ function fileMoveSelected(){
   fsMovePicker(paths,'');
 }
 async function fsMovePicker(paths,to){
+  const req=++modalReq;
   to=fsDec(to||'');
+  const loadingBtn=document.querySelector('#modalMask.show #modalTitle')?.textContent==='移动到…'
+    ? document.querySelector('#modalMask.show #modalFt button.primary') : null;
+  if(loadingBtn){loadingBtn.disabled=true;loadingBtn.textContent='加载中…';}
   let d;
-  try{d=await api('/api/fs/list?path='+encodeURIComponent(to||''));}catch(e){return toast('读取目录失败','err');}
+  try{d=await api('/api/fs/list?path='+encodeURIComponent(to||''));}catch(e){
+    if(req!==modalReq)return;
+    if(loadingBtn&&loadingBtn.isConnected){loadingBtn.disabled=false;loadingBtn.textContent='移到这里';}
+    return toast('读取目录失败','err');
+  }
+  if(req!==modalReq)return;
   const dirs=(d.dirs||[]).filter(x=>!paths.includes(x.path));
   const crumb=(d.trail||[]).map(t=>`<a onclick="fsMovePicker(${JSON.stringify(paths).replace(/"/g,'&quot;')},'${fsEnc(t.path)}')" style="color:var(--dim);cursor:pointer">${esc(t.name)}</a>`).join(' / ');
   openModal('移动到…',`
