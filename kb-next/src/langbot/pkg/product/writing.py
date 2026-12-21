@@ -555,6 +555,14 @@ def _normalize_materials(items: Any) -> list[dict[str, Any]]:
     return result[:12]
 
 
+def _writer_prep_view(value: Any) -> Any:
+    """给写手/审稿看已经确认的内容，不能把访谈的开放问题、风险和待检索清单带进正文。"""
+    if not isinstance(value, dict):
+        return value
+    drop = {'open_questions', 'risks', 'evidence_queries', 'evidence_needs'}
+    return {key: item for key, item in value.items() if key not in drop}
+
+
 def _brief(
     spec: dict[str, Any],
     profile: dict[str, Any],
@@ -585,6 +593,7 @@ def _brief(
             value = prep.get(key)
             if value in (None, '', [], {}):
                 continue
+            value = _writer_prep_view(value)
             try:
                 rendered = json.dumps(value, ensure_ascii=False, indent=1)
             except (TypeError, ValueError):

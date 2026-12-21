@@ -1,0 +1,20 @@
+--- backups/kb-next-code-switch-20261221-1138/kb-next-gw.service	2026-12-20 20:35:51.806003486 +0800
++++ /etc/systemd/system/kb-next-gw.service	2026-12-21 11:40:07.946767226 +0800
+@@ -6,7 +6,7 @@
+ [Service]
+ Type=simple
+ User=kevin
+-WorkingDirectory=/vol2/@appdata/trim.knowledgehub/kb-next
++WorkingDirectory=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+ Environment=HOME=/home/kevin
+ Environment=PYTHONUNBUFFERED=1
+ Environment=PRODUCT_PORT=8765
+@@ -15,7 +15,7 @@
+ Environment=KB_GATEWAY_PREFIX=/app/trim.knowledgehub
+ Environment=KB_GATEWAY_TCP_HOST=192.168.1.18
+ Environment=KB_GATEWAY_TCP_PORT=8765
+-ExecStart=/vol2/@appdata/trim.knowledgehub/kb-next/.venv/bin/python gateway/kb_gateway.py
++ExecStart=/vol2/@appdata/trim.knowledgehub/kb-next/.venv/bin/python /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/gateway/kb_gateway.py
+ Restart=always
+ RestartSec=5
+ KillMode=mixed

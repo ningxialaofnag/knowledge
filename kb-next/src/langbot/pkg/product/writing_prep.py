@@ -71,13 +71,22 @@ PREP_MAX_TOOL_ITERATIONS = {'interview': 3, 'plan': 1, 'evidence': 2}
 DEFAULT_MIN_ROUNDS = 2
 DEFAULT_MAX_ROUNDS = 3
 MAX_AGENT_TOOLS_ITERATIONS = 3
-PREP_AGENT_VERSION = '20261220-2'
+PREP_AGENT_VERSION = '20261221-3'
 # 2026-12-20 首次发布的三只写前 Agent 的提示词指纹；仅当指令仍是旧默认时迁移，
 # 用户手工改过的提示词保留（版本标记后不再自动覆盖）。
 PREP_LEGACY_PROMPT_SHA256 = {
-    'interview': {'714943d67ee29fe4a6e544220b9ed492ac6c014a67ce174d646a7ebf3d707384'},
-    'plan': {'bf70bb552929427c61e05d7a988cbe8a7234994d5e122c3068cbce22f4990140'},
-    'evidence': {'9b5eb1c24f923851a23bdd6bbb3a064b8acd2f6ace08f6166de74e5e6c0c0849'},
+    'interview': {
+        '714943d67ee29fe4a6e544220b9ed492ac6c014a67ce174d646a7ebf3d707384',
+        '828219b95eef8cdf573923f776a663c6b49ae3097e2414652d47b18310db5b07',
+    },
+    'plan': {
+        'bf70bb552929427c61e05d7a988cbe8a7234994d5e122c3068cbce22f4990140',
+        'f8e08bc2e3256a11b0e051f1e0afbe0d317c302ca86628482826adca00f3ca21',
+    },
+    'evidence': {
+        '9b5eb1c24f923851a23bdd6bbb3a064b8acd2f6ace08f6166de74e5e6c0c0849',
+        '7f2e58ebe1c2a63e4748d2fcc24c2307403a4e0668280d1ea6c05346c1798869',
+    },
 }
 PREP_AGENT_TIMEOUT_SECONDS = 180
 MAX_INTERVIEW_INPUT = 18000
