@@ -1,0 +1,5 @@
+=== kb-next check.sh ===
+781 passed, 11 warnings in 55.19s
+62 passed, 4 warnings in 6.56s
+=== pycheck ===
+[pycheck] OK：201 个文件，无语法错误、无未定义名字
