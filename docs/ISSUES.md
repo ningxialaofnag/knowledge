@@ -3659,8 +3659,37 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | S-196（L-4） | 手册附录 A 将 `doc_check` 标为 read。 | 手册笔误；旧实现与 registry 均为 write。 | 改手册为 write。 | 已修（`d6ca6fb`）。 |
 | S-197（L-7） | 部分标准联网失败时 `std_check` 整体返回 ERROR，尽管有可用结果。 | 多标准查询口径偏严格但安全。 | 已评估；保持严格口径，文案如实列出未核实项。 | 保留（非缺陷）。 |
 
-## 2026-12-21 发版完整性修复（详见 `kb-next/docs/ISSUES.md` S-413/S-414）
+## 2026-12-21 发版完整性修复（详见 `kb-next/docs/ISSUES.md` S-413/S-414/S-415/S-416）
 
-- **S-413（发版阻断，进行中）**：旧仓 0.0.110 单独安装时旧站六节“智能写作”设置全部 404、新智能体不在包内。已将 `kb-next` 以保留历史的方式纳入同仓、统一四组件启动器、补上完整性门禁，并用隔离数据根/端口验证四组件启动与路由 200；本次修复版本定为 **0.0.111**（0.0.110 停发），尚未完成干净依赖安装、FPK/macOS 重新出包和用户验收。
+- **S-413（发版阻断，进行中）**：旧仓 0.0.110 单独安装时旧站六节“智能写作”设置全部 404、新智能体不在包内。已将 `kb-next` 以保留历史的方式纳入同仓、统一四组件启动器、补上完整性门禁；2026-12-21 06:46 完成干净依赖安装与四组件启动验收（两套全新 venv，7 个入口 200，版本 0.0.111，旧站设置 6 个 iframe 全加载，`/writing` 200，停止后端口释放）；07:13 在隔离栈用受控模型桩跑通写前 3 角色与执行 5 角色，产出 5 个文件，下载均 HTTP 200 且 SHA-256 一致；07:30 旧站页面巡检 5 页无报错，门禁正反例 18/18 通过；本次修复版本定为 **0.0.111**（0.0.110 停发），剩余 FPK/macOS 重新出包安装、真实模型生稿与用户验收。
 - **S-414（已修，`0684d43`）**：新智能体 prod profile 硬编码 `/vol2/1000/…` 输出目录与 NAS 数据根，换机/隔离启动失败；已改为与旧站共用输出目录解析，定向测试 29 passed。
+- **S-415（已修，2026-12-21 22A，`cbcbfa0`）**：干净安装受控写作时，任务原话带补充从句与全角冒号，标题把“发给各生产单位：…”拼入，文件名含冒号，`pack._docx` 取路径的正则匹配失败，Word 已生成但交付失败。已按用户“继续”指令先修：打包标题优先用已确认方案 `plan.title`，清除正文开头任务原话/文号占位/重复标题，A4 提示词要求正文首行写正式标题，文件名过滤全角冒号并支持全角冒号路径；S-415 案卷 `661ce0c…` 与 S-412 旧案卷 `33c954f…` 复验 `format_audit` pass。证据见 `kb-next/docs/evidence/step-22/title-fallback.md`；其余第二轮 22B/22C/22D/22F 继续暂停。
+- **S-416（已修，代码快照 `4584210`）**：空数据根干净安装后打开“文档管理”，`/api/fs/list?path=` 返回 400 并显示“目录不存在”；旧站默认文档库 `sources/workdocs` 未被 FPK 安装脚本、FPK/源码启动器和 macOS 环境脚本创建。已在这四处补建目录，门禁新增 `workdocs` 检查；重启后 `/api/fs/list?path=` 200，旧站首页+5 个页面巡检 console/pageerror/HTTP>=400 均为 0。macOS 脚本仅源码/门禁检查，未实机执行。
+- **S-417（已修，`4d1a51c`）**：`rag-stack/kb-next` 发布树缺少 `test_writing_gongwen_pack.py` 依赖的 S-377 验收样张（`.gitignore` 含 `*.docx`，subtree 合并时未纳入），导致新克隆运行该测试时 `format_audit` 报“未找到可检查的 Word 文件”。已从原仓库原样补入并强制纳入版本库（sha256 `233859c14cf6bc20f6106a45c30846a362e6f528fea9f4cc17c5305b00b35657`）；测试 8 passed。
 - 详细记录、提交与交接见 `docs/HANDOFF.md` 顶部与 `docs/evidence/release-integrity/`。
+
+---
+
+## 2026-12-21 旧智能体与无关文件清理
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-418 | 清理旧智能体后执行根 `./restart_app.sh`，旧站 `kb-app-legacy` 没有重启，反而把 8765 上的 `kb-next-gw` 杀了；日志报「already healthy on :8765」却 `logs/app.pid` 为空。 | 根 `restart_app.sh` 仍是旧单机逻辑：只识别 `kb-app.service`（已 disabled），回退为按 8765 杀进程 + `run_app.sh`；而 8765 现在是新智能体核心/网关端口，旧站实际由 `kb-app-legacy`（8770）托管。 | `restart_app.sh` 优先识别并 `systemctl restart kb-app-legacy`，健康检查改为 8770；无该单元的老安装才回退 `kb-app`/8765。 | **已修（快照 `e4bdbab`）**：实测重启后 kb-app-legacy PID 321369→321903，kb-next 3782090、kb-next-gw 321112、kb-api 834183 均未变化；旧站 `/health` 200。 |
+| S-419 | 清理后根 `tools/pycheck.py` 报 6 处问题，根 `restart_app.sh` 因此拒绝重启。 | 发布树用 `git subtree` 纳入 `kb-next/`，但旧站重启门禁仍扫描整棵树；`kb-next` 有自己的 `scripts/check.sh`（ruff+测试），pyflakes 对上游 star import 等会误报。 | 旧站门禁 `SKIP_DIRS` 增加 `kb-next`，kb-next 继续由自己的 check.sh 检查。 | **已修（`6c214eb`）**：`tools/pycheck.py` 输出 OK：491 个文件。 |
+| S-420 | 用户要求清理旧版办公智能体与所有无关文件；旧 `agent/`、`writing_v2/`、`channels/`、旧页面/路由/测试与过期截图/构建产物/备份仍在仓库和磁盘。 | 改版过程中旧实现与过程产物未清理；发布树纳入 kb-next 后旧文件与新智能体并存。 | 删除旧智能体模块/页面/路由/测试与旧运行数据；删除 shots、deploy/.build、backups、attic、dist 旧 fpk、wiki_graph.html、旧日志/手打备份/缓存和旧步骤截图；保留知识数据、用户手册 PDF、证据文本、MCP、work_library、dsh_conv_sync 与许可文件。 | **已清理（`e907a1a`、`eee0817`）**：git tracked 3740 文件/126.1MB → 3005 文件/59.7MB；`.git` 经 `git gc` 后约 106MB（pack 102.60MB；历史未重写）。证据与清单见 `docs/evidence/cleanup-20261221/README.md`。旧安装指南/用户手册渠道章节待按新版重写；仓库外 `kb-next-dev` 684M 因沙箱限制保留。 |
+
+> 清理后已知的既有测试失败（与本次无关，未在本次改）：`test_search_relevance` 2 项旧断言、`test_t42_stability` 1 项 CLI monkeypatch、`test_health_fast` 1 项硬编码文档数（当前 docs=5818，测试写 7865）。
+
+## 2026-12-21 智能写作第二轮收口（S-421–S-427）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-421 | 写前访谈还在第 1 轮、尚未 `awaiting_confirm` 时，输入条上方的“确认并开始写作”按钮已经可见。 | `#prepBar .prep-btns{display:flex}` 覆盖了浏览器对 `hidden` 的默认隐藏。 | 增加 `#prepBar .prep-btns[hidden]{display:none}`；界面巡检补 `prep`（访谈中，按钮隐藏）与 `confirm`（方案就绪，按钮显示）两态。 | **已修（`33608fa`；巡检 `18794a6`）**：`check_writing_round2.py` 62 项 pass，`prep` 态 `prepConfirmVisible=false`、`confirm` 态为 true；截图与说明见 `kb-next/docs/evidence/step-22/writing-ui/README.md`。 |
+| S-422 | 真实运行到 A5/A6 并发双审时抛“并发双审缺少 Workflow 运行时”，并发操作失败；单测用假 runtime 时看不出。 | 并发操作经 `call_application_operation` 的 Execution API 执行，但原代码没有把当前 Workflow 的 runtime/message 暴露给 `review_parallel`。 | 新增 `workflow_context.py`（contextvar）；`call_application_operation` 在 `call()` 前后 `set/reset`；`review_parallel` 从当前 Workflow 取 runtime/message 传给 `parallel_review_case`。 | **已修（`33608fa`）**：真实运行 A5/A6 均 `completed`；见 `real-run/failed-review-20261221-1041/timing.json` 与 `notice-sample-20261221-1026/` 的 5 个交付物；单测通过。 |
+| S-423 | 终审两轮未通过、case 为 `not_passed` 时，流水线仍写 `completed`，页面显示“全部完成 · 8/8”，用户会误以为通过。 | `apply_run_end` 先按 8 个角色是否走完判完成；`ProductWritingService.run` 没有把最终打包失败的结果带回，webchat 固定按 `completed` 收尾。 | `run()` 增加 `outcome`（`pack_fail` 时 `failed`）；`apply_run_end` 改为失败优先；webchat 按 outcome 收尾；页面失败摘要改为“未通过 · 已完成 8/8”，失败角色/样式补齐；补单测与界面 `failed` 态。 | **已修（`18794a6`）**：真实失败案 `b4b79f85e920406e999e3c63890afbcf` 留证；`test_writing_pipeline.py`、`test_webchat.py` 通过；`writing-ui` 62 项通过（`failed` 态摘要 3 个未通过文件）。 |
+| S-424 | 每次真实写作启动都出现 `RuntimeWarning: coroutine 'LangBotModelBridge._invoke' was never awaited`；`spec` 的同步模型补全永远跳过。 | `kb_core/writing/spec.py` 在事件循环线程同步调用 `LangBotModelBridge.chat`，bridge 检测到当前 loop 后抛错并留下未 await 的协程，上层吞掉后继续。 | **未修（计划外，只登记）**。补全会多一次模型调用，且不是本轮 22C/22D/22F 验收目标；建议后续用专门同步线程/同步事件循环桥修复。 | **已知未修**：真实运行日志每次出现；主流程可继续，但规格补全/检索词质量有缺口。 |
+| S-425 | `test_step12_data_root` 在清理后失败：冒烟依赖已删除的 `/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root`。 | `smoke_step12_data_root` 复用 `smoke_native_agent.prepare_root`，后者硬编码旧 dev 知识根；该根已按用户要求删除。 | 该冒烟只验证数据根隔离、不查知识；自建临时 KB 根，设置 `smoke_native_agent.TEST_KB_ROOT` 后再调用 `prepare_root`。 | **已修（本轮收口提交）**：`test_step12_data_root.py` 1 passed；`./scripts/check.sh` 779 + 62 passed，EXIT=0。 |
+| S-426 | 22C 真实验收在隔离 dev 实例上，模型请求间歇返回 `Model request failed: Internal server error`（HTTP 500），长流程中途失败；截至 11:06 只完成 1/5（通知）。 | 未定位。相同输入的手动单轮、普通聊天、直连 API 多次成功；生产 12-20/21 日志无同类错误；现象指向隔离测试网络/上游模型偶发 500，不是固定内容报错。dev 临时库加 Host 重试（最多 5 次、退避 8 秒）后失败变慢但未消除。 | 未修（环境/外部依赖）；不改生产。已保存真实通知样张、失败复盘、失败摘要；建议在稳定直连的生产链路复核 5 稿。 | **未闭环**：22C 仅 1/5；22E 生产未切/未重启；等待用户决定是否切生产直连。证据 `kb-next/docs/evidence/step-22/real-run/README.md`。 |
+| S-427 | 11:00 自动快照把 `rag-stack/kb-next-dev/outputs` 的生成物（含失败样张）和失败运行日志提交入库，破坏数据/产物边界。 | 开发 profile 输出根在仓库内且 `kb-next-dev/` 未被 `.gitignore` 覆盖；自动快照执行 `git add -A`。 | 根 `.gitignore` 增加 `kb-next-dev/`；删除本次生成物并从版本库移除；真实证据改存 `docs/evidence/step-22/real-run/`（只保留通知真样张和失败复盘）。 | **已修（本轮收口提交）**：最终 `git ls-files kb-next-dev` 为空；真实样张与失败案见 `real-run/README.md`。 |
+
+> 本轮最终验收口径未变：22C 必须 5 份不同文种完整成稿并逐份过质量门；22E 生产切路径/重启需用户确认。当前文档不把 1/5 写成 22C 完成。

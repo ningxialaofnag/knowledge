@@ -11,7 +11,6 @@
 这一组钉住四件事：
   1. 过程产物（审稿意见/核查表/疑点清单/素材索引）进不了成稿库
   2. 定稿正文照常入库
-  3. 手工入库工具 kb_ingest 也不收过程产物
   4. 污染条目能被 forget 四处删干净（索引/正文/知识页）
 
 跑法：./venv/bin/python tests/test_worklib_policy.py
@@ -85,16 +84,6 @@ def main():
     check('定稿入库成功', bool(r.get('id')), r)
     check('落盘在成稿目录', str(r.get('source', '')).startswith(WL.SRC_OUT), r.get('source'))
     check('索引里只有这一条', len(WL.docs(kind='output')) == 1)
-
-    print('\n[4] kb_ingest 也不收过程产物')
-    try:
-        from tools import kb_ingest as KI
-        hit = bool(KI._ARTIFACT.search('审稿意见'))
-        miss = bool(KI._ARTIFACT.search('关于XX的通知'))
-        check('手工入库工具认得出过程产物', hit is True)
-        check('手工入库工具不误伤正常标题', miss is False)
-    except Exception as e:                    # noqa: BLE001
-        check('工具模块可导入', False, repr(e))
 
     print('\n[5] 污染条目能删干净')
     kp_path = os.path.join(config.KPAGE_DIR, r['kpage'] + '.json')

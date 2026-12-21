@@ -58,8 +58,6 @@ def main():
     check('结果卡可打开原文', 'openSearchSource(' in src)
     check('结果卡可定位文档', 'locateSearchResult(' in src)
     check('结果卡可发给智能写作', "sessionStorage.setItem('kb_agent_prompt'" in src)
-    agent = open(os.path.join(BASE, 'templates/agent.html'), encoding='utf-8').read()
-    check('agent 页会接收检索片段', 'kb_agent_prompt' in agent)
 
     print()
     if FAILS:

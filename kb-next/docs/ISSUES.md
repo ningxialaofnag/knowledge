@@ -460,7 +460,7 @@
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| S-410 | 用户担心 8 个智能体串行会变慢。 | A5/A6 结构审与事实审在 LangBot Workflow 中只能顺序执行，当前引擎为单路径串行。 | 已采用：A2/A3 并行准备（单进程 asyncio）、需求/方案/证据结果复用、执行阶段不再重复检索、各角色只交短契约（除主笔外不重写全文）、每角色可选模型、访谈每题推荐答案；A5/A6 因独立性保持串行、只出问题清单。 | 已实施；证据见 `docs/evidence/step-21/`。若实测 A5/A6 成为瓶颈，下一版可新增并行双审操作，不改角色与门禁。 |
+| S-410 | 用户担心 8 个智能体串行会变慢。 | A5/A6 结构审与事实审在 LangBot Workflow 中只能顺序执行，当前引擎为单路径串行。 | 已采用：A2/A3 并行准备（单进程 asyncio）、需求/方案/证据结果复用、执行阶段不再重复检索、各角色只交短契约（除主笔外不重写全文）、每角色可选模型、访谈每题推荐答案；第二轮 22B 新增 `product.writing.review.parallel` 操作，A5/A6 保持独立输入、经 `asyncio.gather` 并发执行，门禁与两轮不变。 | **已实施；22B 已补齐 A5/A6 并发**（2026-12-21，`writing=v3`，提交 `ba72ba5`）：A5/A6 角色配置保留，旧 v2 Workflow 自动迁移并备份；`test_writing.py` 21 passed，全量等价 767+62 passed；受控 2×0.25s 实测 0.256s。真实模型耗时待 22C/22E；证据 `docs/evidence/step-22/parallel-review.md`。 |
 | S-411 | v1→v2 升级会改变写作角色提示词。 | 角色责任重划（修订移到终审前、盲审、方案/证据契约），旧提示词不能直接适配新契约。 | 旧 v1 图完整留档为 `writing-workflow-v1-backup.json`（产品数据根）；迁移保留模型/只读工具/超时，提示词按新契约升级；旧 case 与执行记录保留。 | 已实施（生成备份与迁移路径在 `ensure_workflow`）。 |
 
 
@@ -474,5 +474,35 @@
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| S-413 | 旧仓 0.0.110 单独打包后，系统设置的六个“智能写作”节全部 404；新智能体、混合网关都不在包内。另一端的干净启动结果为 `SETTINGS: FAIL 5`。 | 新智能体在独立的 `kb-next` 仓，旧站设置 iframe 指向只存在于新智能体的 `/agent-settings`；生产靠 NAS 上的网关拼接，旧 FPK/macOS 打包只打旧仓，未做完整交付。 | 停发 0.0.110；保留历史用 `git subtree` 把 `kb-next` 纳入 `rag-stack/kb-next/`；FPK/macOS 安装器纳入新智能体运行时与依赖；启动器统一拉起旧 API/旧站/新智能体/混合网关（8766/8770/8771/8765）；旧 Node 通道停用；构建前后用 `deploy/check_release_integrity.sh` 拒绝缺件出包。 | **进行中（发版阻断）**：已快进合入本地 `master`（本交接 tag `handoff-lead-20261221-0330`）；本次修复版本定为 **0.0.111**，0.0.110 停发；源码、启动器、门禁与版本号已统一；隔离四组件启动与设置路由已通过；完整依赖干净安装、FPK/macOS 重新出包与用户验收尚未完成，未推镜像、未打正式包。 |
-| S-414 | 新智能体 `KB_PROFILE=prod` 强制输出目录为 `/vol2/1000/输出文件/知识中枢输出文件`，数据根与文件登记默认值也写死 NAS 绝对路径；换机器/隔离数据根启动时 `ValueError`。 | 产品设置与文件服务把生产机路径当成硬编码默认值，安装包无法按自身数据根启动。 | 生产默认根改为发布树父目录；输出目录按环境变量→配置文件→共享盘→`<KB_ROOT>/exports` 与旧站同一套解析；文件服务生产默认根同步推导；保留生产显式环境变量路径。 | **已修（`0684d43`）**：新增可移植输出目录用例；`tests/product/test_dev_core.py`、`test_product_files.py` 共 **29 passed**；隔离数据根下 prod profile 成功启动。应在干净安装环节再验证一次。 |
+| S-413 | 旧仓 0.0.110 单独打包后，系统设置的六个“智能写作”节全部 404；新智能体、混合网关都不在包内。另一端的干净启动结果为 `SETTINGS: FAIL 5`。 | 新智能体在独立的 `kb-next` 仓，旧站设置 iframe 指向只存在于新智能体的 `/agent-settings`；生产靠 NAS 上的网关拼接，旧 FPK/macOS 打包只打旧仓，未做完整交付。 | 停发 0.0.110；保留历史用 `git subtree` 把 `kb-next` 纳入 `rag-stack/kb-next/`；FPK/macOS 安装器纳入新智能体运行时与依赖；启动器统一拉起旧 API/旧站/新智能体/混合网关（8766/8770/8771/8765）；旧 Node 通道停用；构建前后用 `deploy/check_release_integrity.sh` 拒绝缺件出包；门禁补版本一致与 FPK/macOS 启动器检查（`start_gateway` + `kb_gateway.py`）。 | **进行中（发版阻断）**：已快进合入本地 `master`（本交接 tag `handoff-lead-20261221-0330`）；本次修复版本定为 **0.0.111**，0.0.110 停发；源码、启动器、门禁与版本号已统一；2026-12-21 06:46 已完成两套全新 venv 的干净依赖安装和四组件启动验收（7 个入口 200，版本 0.0.111，设置 6 个 iframe 全加载，`/writing` 200，停止后端口释放）；07:13 在隔离栈用受控模型桩走通写前 3 角色与执行 5 角色，产出 5 个文件，下载均 HTTP 200 且 SHA-256 一致；07:30 旧站页面巡检 5 页无报错，门禁正反例 18/18 通过；剩余 FPK/macOS 重新出包安装、真实模型生稿与用户验收，未推镜像、未打正式包。 |
+| S-414 | 新智能体 `KB_PROFILE=prod` 强制输出目录为 `/vol2/1000/输出文件/知识中枢输出文件`，数据根与文件登记默认值也写死 NAS 绝对路径；换机器/隔离数据根启动时 `ValueError`。 | 产品设置与文件服务把生产机路径当成硬编码默认值，安装包无法按自身数据根启动。 | 生产默认根改为发布树父目录；输出目录按环境变量→配置文件→共享盘→`<KB_ROOT>/exports` 与旧站同一套解析；文件服务生产默认根同步推导；保留生产显式环境变量路径。 | **已修（`0684d43`）**：新增可移植输出目录用例；`tests/product/test_dev_core.py`、`test_product_files.py` 共 **29 passed**；隔离数据根下 prod profile 成功启动；2026-12-21 06:46 已在全新 venv 的干净安装与四组件启动中复验。 |
+
+## 2026-12-21 干净安装受控写作：标题/文件名兜底（S-415，已修）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-415 | 隔离栈受控写作的任务原话带逗号和“发给各生产单位：…”补充要求时，生成的标题把补充从句拼入：`关于举办2026年冬季安全生产培训的通知发给各生产单位：2026年12月22日上`；Word 文件已生成，但 `pack` 报“交付文件不存在”，未登记任何交付物。 | `pack._title_of` 的“要求从句”判定未覆盖“发给…”，标题含全角冒号；`pack._docx` 用 `r'(/[^\s：]+\.docx)'` 从中文摘要中取路径，遇到文件名里的冒号匹配失败，返回整段中文摘要；`_pack_pass` 把摘要当路径调 `_register_file`，交付失败。此外 S-412 旧样张还可能出现任务原话、文号占位和重复标题。 | 已修（2026-12-21 22A，提交 `cbcbfa0`）：标题按已确认方案 `plan.title` > 正文正式标题 > 任务原话兜底；`_title_of` 把“发给/报送/抄送”等当要求从句并去“以…名义”引子；`_settle_title` 清除正文开头任务原话、发文字号占位和重复标题；`_safe` 过滤全角冒号，`_output_path` 支持文件名全角冒号；产品层传 `prep` 给打包；A4 提示词要求首行写正式标题并同步 Workflow JSON。 | **已修（22A，`cbcbfa0`）**：`test_writing_gongwen_pack.py` 8 passed，写作定向 35 passed，真实 S-415 案卷 `661ce0c…` 与 S-412 旧案卷 `33c954f…` 复验标题/文件名正确、首段无任务原话/文号、`format_audit` pass；证据 `docs/evidence/step-22/title-fallback.md`。 |
+
+## 2026-12-21 干净安装页面巡检：文档库目录缺失（S-416，已修）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-416 | 空数据根干净安装后打开“文档管理”，页面显示“读取失败：目录不存在”；浏览器实测 `GET /api/fs/list?path=` 返回 400，console.error 1 条。 | 旧站 `fileops.ROOT = config.WORKDOCS_DIR = sources/workdocs`；FPK `_ensure_dirs` 只建 `sources` 不建 `sources/workdocs`，FPK/源码 `run.sh` 与 macOS `env.mac.sh` 也未创建；干净安装/隔离数据根下该目录不存在。 | `deploy/fpk/cmd/package` 建 `${PKGVAR}/sources/workdocs`；`deploy/fpk/payload/run.sh`、`deploy/install.sh`、`mac/env.mac.sh` 启动前建 `workdocs`；完整性门禁新增 `workdocs` 检查，正反例 18/18；重跑旧站页面巡检。 | **已修（代码快照 `4584210`）**：重启后 `sources/workdocs` 自动创建，`/api/fs/list?path=` 返回 200；`verify_pages.py` 检查首页与 5 个页面，console/pageerror/HTTP>=400 均为 0；`pages.json`、`verify-pages.log` 见 `docs/evidence/release-integrity/clean-install/`。macOS 脚本只做源码/门禁检查，未在 Mac 实机执行。 |
+
+## 2026-12-21 发布树验收样张缺失（S-417，已修）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-417 | 在 `rag-stack/kb-next` 发布树运行 `test_writing_gongwen_pack.py` 时，`test_format_audit_catches_the_accepted_sample_defects` 因缺少验收样张报“未找到可检查的 Word 文件”；发布树的新克隆无法跑通 `check.sh`。 | 测试依赖的 `docs/evidence/step-19/user-acceptance/notice/关于2026年冬季安全生产培训的通知_定稿.docx` 在原工作区存在，但 `.gitignore` 含 `*.docx`，subtree 合并时未纳入版本库。 | 从原仓库原样补入发布树并强制纳入版本库（sha256 `233859c14cf6bc20f6106a45c30846a362e6f528fea9f4cc17c5305b00b35657`）。 | **已修（提交 `4d1a51c`）**：`test_writing_gongwen_pack.py` **8 passed**；证据 `docs/evidence/step-22/title-fallback.md`。 |
+
+## 2026-12-21 智能写作第二轮 22D/22F 与真实运行（S-421–S-424、S-426）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-421 | 访谈第 1 轮时“确认并开始写作”按钮已出现。 | `#prepBar .prep-btns{display:flex}` 覆盖 `hidden`。 | 加 `.prep-btns[hidden]{display:none}`；巡检补 `prep`/`confirm` 两态。 | **已修（`33608fa`；巡检 `18794a6`）**：62 项 pass，见 `docs/evidence/step-22/writing-ui/README.md`。 |
+| S-422 | 真实并发双审报“并发双审缺少 Workflow 运行时”。 | 并发操作拿不到当前 Workflow 的 runtime/message。 | `workflow_context.py` contextvar，`call_application_operation` set/reset，`review_parallel` 取当前 Workflow 传入。 | **已修（`33608fa`）**：真实 A5/A6 completed，证据 `docs/evidence/step-22/real-run/failed-review-20261221-1041/timing.json`。 |
+| S-423 | 终审未通过仍显示“全部完成 · 8/8”。 | 打包失败结果未回传，流水线只按 8 角色是否执行完判断。 | `run()` 增加 `outcome`；`apply_run_end` 失败优先；页面显示“未通过 · 已完成 8/8”与未通过文件。 | **已修（`18794a6`）**：失败案 `b4b79f85...` 与界面 `failed` 态验证，证据 `writing-ui/README.md`、`real-run/README.md`。 |
+| S-424 | 每次写作都出现 `LangBotModelBridge._invoke` 未 await 警告，规格同步模型补全永远跳过。 | `spec.py` 在事件循环线程同步调用 bridge，bridge 抛错并丢弃协程。 | 未修，只在根仓台账登记（计划外；会增加一次模型调用）。 | **已知未修**。 |
+| S-426 | 22C 隔离实例模型请求间歇 500，22C 仅完成 1/5。 | 未定位；同输入手动/聊天/直连成功，生产日志无同类错误。 | 不改生产；保存真实样张与失败复盘，建议生产直连复核。 | **未闭环**，证据 `docs/evidence/step-22/real-run/README.md`。 |
+
+> S-425（数据根冒烟依赖已删 dev 目录）和 S-427（自动快照带入 dev 输出）属于测试工具/仓库边界，完整记录见根仓 `docs/ISSUES.md`。

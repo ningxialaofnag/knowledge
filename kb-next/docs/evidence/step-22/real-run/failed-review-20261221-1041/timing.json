@@ -1,0 +1,108 @@
+{
+  "case_id": "b4b79f85e920406e999e3c63890afbcf",
+  "status": "not_passed",
+  "failure_stage": "final",
+  "round": 2,
+  "profile_id": "notice",
+  "pipeline_status_recorded_at_the_time": "completed",
+  "confirm_run_end_elapsed_ms": 179631,
+  "confirm_run_end_status": "completed",
+  "a5_a6_elapsed_ms": {
+    "A5": 19544,
+    "A6": 19248
+  },
+  "roles": [
+    {
+      "id": "A1",
+      "role": "interview",
+      "label": "需求访谈官",
+      "state": "completed",
+      "elapsed_ms": 7758
+    },
+    {
+      "id": "A2",
+      "role": "plan",
+      "label": "方案架构师",
+      "state": "completed",
+      "elapsed_ms": 12135
+    },
+    {
+      "id": "A3",
+      "role": "evidence",
+      "label": "证据资料官",
+      "state": "completed",
+      "elapsed_ms": 12135
+    },
+    {
+      "id": "A4",
+      "role": "draft",
+      "label": "起草",
+      "state": "completed",
+      "elapsed_ms": 14444
+    },
+    {
+      "id": "A5",
+      "role": "initial",
+      "label": "结构审",
+      "state": "completed",
+      "elapsed_ms": 19544
+    },
+    {
+      "id": "A6",
+      "role": "detailed",
+      "label": "事实审",
+      "state": "completed",
+      "elapsed_ms": 19248
+    },
+    {
+      "id": "A7",
+      "role": "revise",
+      "label": "修订润色",
+      "state": "completed",
+      "elapsed_ms": 5004
+    },
+    {
+      "id": "A8",
+      "role": "final",
+      "label": "终审",
+      "state": "completed",
+      "elapsed_ms": 27733
+    }
+  ],
+  "finals": {
+    "1": {
+      "pass": false,
+      "all_pass": false,
+      "model_verdict": "pass",
+      "fails": [
+        "必含要素"
+      ]
+    },
+    "2": {
+      "pass": false,
+      "all_pass": false,
+      "model_verdict": "needs_revision",
+      "fails": [
+        "报送方式与接收人（必写要素缺位且未如实打标）",
+        "引用依据可核对性",
+        "审校问题处理情况"
+      ]
+    }
+  },
+  "finals_summary": "",
+  "deliverables": {
+    "notice": [
+      "未通过说明.md",
+      8612
+    ],
+    "draft": [
+      "未通过稿.md",
+      1777
+    ],
+    "audit_xlsx": [
+      "合规差异核查表.xlsx",
+      5492
+    ]
+  },
+  "note": "本轮是真实模型手动确认运行；两轮终审均未通过，流水线当时仍写 completed（S-423 已由后续修复覆盖）。"
+}

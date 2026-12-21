@@ -1,0 +1,29 @@
+PASS 隔离栈版本统一为 0.0.111：old=0.0.111 agent=0.0.111
+PASS 读取模型 provider 列表：http=200
+PASS 本地模型 provider 已就绪：4efc94f9-81f2-416d-8e8c-019a8f4ed5e9
+PASS 读取模型列表：http=200
+PASS 校正本地模型能力：http=200 
+PASS 本地模型已就绪：8b909a29-4467-48a5-97b9-0ae83f8bcbf7 deepseek-v4-flash
+PASS 隔离数据根默认模型指向本地桩：http=200 default=8b909a29-4467-48a5-97b9-0ae83f8bcbf7
+PASS 首轮访谈返回 session 与问题：70f006ae-4340-4696-8517-1f3abd374cd2
+PASS 首轮进入访谈阶段：{'status': 'interviewing', 'round': 1, 'min_rounds': 2, 'max_rounds': 3, 'plan_ready': False, 'prep_id': '9912e98b348e40c299e917f84c7f5ded'}
+PASS 第二轮访谈要求确认理解：{'status': 'interviewing', 'round': 2, 'min_rounds': 2, 'max_rounds': 3, 'plan_ready': False, 'prep_id': '9912e98b348e40c299e917f84c7f5ded'}
+PASS 方案/证据并行后待确认：status=awaiting_confirm plan_ready=True
+PASS 确认后写作完成并交付：run_end=completed
+PASS 执行角色全部完成：completed=['deliver', 'detailed', 'draft', 'final', 'gate', 'has_material', 'initial', 'prepare', 'reply_pass', 'revise', 'selfcheck'] failed=[]
+PASS 产出 5 个文件：count=5
+PASS 找到本次写作 case：delivered
+PASS 交付物登记 5 项：audit_xlsx,docx,history_md,materials_md,pending_md
+PASS 标题为单行正式标题：关于举办2026年冬季安全生产培训的通知
+PASS 定稿文件名取正式标题：关于举办2026年冬季安全生产培训的通知_定稿.docx
+PASS 下载 docx 并校验 SHA-256：http=200 bytes=38679 sha=653b76d9c3510d96
+PASS 下载 audit_xlsx 并校验 SHA-256：http=200 bytes=5491 sha=db45ab9df1e8ce25
+PASS 下载 pending_md 并校验 SHA-256：http=200 bytes=368 sha=b77c594b0b2ade62
+PASS 下载 materials_md 并校验 SHA-256：http=200 bytes=1020 sha=f0b285c206d06469
+PASS 下载 history_md 并校验 SHA-256：http=200 bytes=1872 sha=1dbc41f6743b714b
+PASS 定稿 DOCX 结构有效且写有标题：entries=18 title_present=True
+PASS 合规差异核查表 XLSX 结构有效：entries=9
+PASS 待人工确认疑点清单.md 为可读 UTF-8：chars=146
+PASS 素材索引清单.md 为可读 UTF-8：chars=486
+PASS 修订历史.md 为可读 UTF-8：chars=704
+{"ok": true, "session_id": "70f006ae-4340-4696-8517-1f3abd374cd2", "case_id": "4adc54cd2d3b4fb09ebbfc6819fd89c0", "result": "/tmp/kb-release-clean/writing-stub-result.json"}

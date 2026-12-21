@@ -63,20 +63,6 @@ WEB_TIMEOUT="${RAG_WEB_TIMEOUT:-12}"
 WEB_FAIL_FILE="${RAG_WEB_FAIL_FILE:-logs/.web_fail.count}"
 WEB_PIDFILE="${RAG_WEB_PIDFILE:-logs/app.pid}"
 WEB_RESTART_CMD="${RAG_WEB_RESTART_CMD:-./run_app.sh}"
-# 正在进行的对话轮次（agent/runtime.py 起止时写/删标记）。
-# 只看 30 分钟内的标记：真有进程僵死时，标记也会跟着超期，守护照常接管。
-active_runs() {
-  local d="${KB_DATA_DIR:-data}/agent/.runs" f now
-  [ -d "$d" ] || return 0
-  now=$(date +%s)
-  for f in "$d"/*; do
-    [ -e "$f" ] || continue
-    if [ $((now - $(stat -c %Y "$f" 2>/dev/null || echo 0))) -lt 1800 ]; then
-      printf '%s\n' "$(basename "$f")"
-    fi
-  done
-}
-
 probe_web() {
   curl -fsS --max-time "$WEB_TIMEOUT" "$WEB_URL" 2>/dev/null \
     | grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'
@@ -103,10 +89,6 @@ else
     echo "$(ts) [WARN] 主站健康检查失败(第${FAILS}次), 但进程仅运行 ${UP}s, 判定为启动中, 不重启" >> "$LOG"
   elif [ "$FAILS" -lt 2 ]; then
     echo "$(ts) [WARN] 主站健康检查失败(第${FAILS}次/${WEB_TIMEOUT}s 超时), 下一轮仍失败才重启" >> "$LOG"
-  elif [ -n "$(active_runs)" ]; then
-    # 有对话正在跑（一份长文档要串行写 4-8 分钟）：探活超时多半是被长任务占住，
-    # 这时候重启等于把用户刚写了 8 分钟的稿子删掉。只记日志，不动进程。
-    echo "$(ts) [SKIP] 主站探活失败，但有对话在跑（$(active_runs | tr '\n' ' ')），本轮不重启" >> "$LOG"
   elif [ "$NO_RESTART" = "1" ]; then
     echo "$(ts) [WARN] 主站连续 ${FAILS} 次无响应；systemd 负责拉起，本轮仅告警" >> "$LOG"
   else
@@ -308,10 +290,6 @@ fi
 [ "${RAG_GUARD_SKIP_DAEMONS:-0}" = "1" ] || [ "$NO_RESTART" = "1" ] || \
   "$HERE/kb_gateway_start.sh" 9>&- >> "$LOG" 2>&1 || true
 
-# 5.8 IM 通道守护（T3.6/T3.7）：通道进程挂了自动拉起，微信掉线/发件积压告警
-#     告警出口用 KB_ALERT_WEBHOOK（企微/钉钉群机器人）或 KB_ALERT_CMD，见 channels/watchdog.py
-[ "${RAG_GUARD_SKIP_DAEMONS:-0}" = "1" ] || \
-  ./venv/bin/python channels/watchdog.py 9>&- >> logs/channel_guard.log 2>&1 || true
 
 # 6. 清理崩溃遗留的 PID 文件
 for f in logs/app.pid; do

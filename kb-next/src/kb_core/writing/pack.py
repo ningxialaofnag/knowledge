@@ -128,7 +128,9 @@ def _take_signoff(sections: list) -> tuple[str, str, list]:
 
 
 def _safe(name: str, fallback: str = '文稿') -> str:
-    s = re.sub(r'[\\/:*?"<>|\s]+', '_', (name or '').strip())
+    # Windows/macOS 都不接受的文件名字符；全角冒号等也不能进入文件名，
+    # 否则下载文件名会带非法字符，旧版路径提取正则也会被冒号截断。
+    s = re.sub(r'[\\/:*?"<>|\s：？＊＂＜＞｜／＼\x00-\x1f]+', '_', (name or '').strip())
     return (s[:40] or fallback)
 
 
@@ -172,8 +174,28 @@ def _clean_ask(t: str) -> str:
     return t.strip()
 
 
-def _title_of(spec: dict) -> str:
+def _clean_title_text(text: str) -> str:
+    t = str(text or '').strip().strip('《》「」『』“”"\' ')
+    t = re.sub(r'^(?:标题|题目)[：:]\s*', '', t)
+    t = t.rstrip('。；;，,：: ')
+    return t[:80]
+
+
+def _plan_title(prep: dict | None) -> str:
+    """已确认写作方案里的正式标题；没有就返回空串，交给正文首行/任务原话兜底。"""
+    if not isinstance(prep, dict):
+        return ''
+    plan = prep.get('plan')
+    if not isinstance(plan, dict):
+        return ''
+    return _clean_title_text(plan.get('title') or '')
+
+
+def _title_of(spec: dict, prep: dict | None = None) -> str:
     """从任务原话里取出一个像标题的短语，别把聊天口语当文稿标题。
+
+    有已确认方案时优先用方案里的正式标题（prep['plan']['title']）；
+    只有没有方案时才从任务原话推导，且不再把「发给…」「报送…」等要求从句拼进来。
 
     语音输入的请求几乎都是「引子 + 依据从句 + 请求动词 + 主体」：
       「好，那你现在根据我和豆包的近几天的通话记录。聊天记录，帮我生成一个知识中枢的升级改造方案。」
@@ -187,6 +209,9 @@ def _title_of(spec: dict) -> str:
     「依据从句 / 素材名 / 要求从句」还是一句「真正要的东西」，从第一句真正要的
     开始往后拼，遇到要求从句就停；最后剥引子、去指示代词、按文种决定留不留「的」。
     """
+    plan_title = _plan_title(prep)
+    if plan_title:
+        return plan_title
     raw = (spec.get('task_text') or '').strip()
     genre = (spec.get('genre') or '').strip()
     if not raw:
@@ -208,7 +233,9 @@ def _title_of(spec: dict) -> str:
         return bool(re.match(r'^(重点|主要|特别|尤其|务必|一定|请|要|需要|并将|并|同时|'
                              r'另外|以及|还有|即|具体|其余|其他|其余的都|'
                              # 「包括运行控制和经济运行」是在说内容范围，不是标题本身
-                             r'包括|涵盖|分为)', c))
+                             r'包括|涵盖|分为|'
+                             # 标题后的补充要求：发给各生产单位、报送名单、抄送…
+                             r'发给|发至|发送给|报给|报送|抄送)', c))
 
     def _is_question(c: str) -> bool:
         return c.endswith(('吗', '呢', '吧')) or bool(
@@ -236,6 +263,9 @@ def _title_of(spec: dict) -> str:
     t = ''.join(keep) if keep else raw
 
     t = _clean_ask(t)
+    # 「以华东公司名义写一份冬季安全生产培训通知」：名义/引子不是标题的一部分
+    t = re.sub(r'^以[^，,。；;：:]{1,20}?名义', '', t)
+    t = _clean_ask(t)
     # 「你生成一个我看一看效果怎么样」这类尾巴不是标题（2026-12-08 实测：
     # 文件名叫《新能源运行管理方案包括运行控制和经济运行我看一看效果怎么样》）
     t = re.sub(r'(我看一看|我看看|我看下|看看效果|效果怎么样|效果如何|'
@@ -257,6 +287,94 @@ def _title_of(spec: dict) -> str:
             and len(t) < 24 and not t.endswith(_END_WORDS)):
         t = t + genre
     return t
+
+
+_DOC_NUMBER_RE = re.compile(
+    r'[〔\[【(（]\s*(?:19|20)\d{2}\s*[〕\]】)）]'
+)
+
+
+def _norm_title_key(text: str) -> str:
+    """标题/任务原话比较用的宽松键：去掉空白和常见标点。"""
+    return re.sub(r'[\s《》「」『』“”"\'、，,。.；;：:！!？?（）()\[\]【】—\-_/\\]+',
+                  '', str(text or ''))
+
+
+def _is_doc_number_line(text: str) -> bool:
+    """发文字号占位行：〔2026〕 号、华东公司〔2026〕12号 等。"""
+    s = str(text or '').strip()
+    if not s or len(s) > 40 or not _DOC_NUMBER_RE.search(s):
+        return False
+    return not re.search(r'[。；;，,！!？?]', s)
+
+
+def _is_task_echo(text: str, task_key: str) -> bool:
+    """正文开头把任务原话抄了一遍（S-412 旧样例）。"""
+    key = _norm_title_key(text)
+    if len(key) < 8 or not task_key:
+        return False
+    if key == task_key:
+        return True
+    # 旧模型有时会把长任务原话截断后再抄进首段；只认明确的前缀/等于关系。
+    return len(key) >= 12 and (task_key.startswith(key) or key.startswith(task_key))
+
+
+def _looks_like_body_title(text: str, fallback_title: str, genre: str) -> bool:
+    """判断正文开头的一行是不是正式标题（不靠任务原话猜）。"""
+    s = str(text or '').strip().strip('《》「」 ')
+    if not (4 <= len(s) <= 80):
+        return False
+    if s.endswith(('：', ':', '。', '；', ';', '！', '!', '？', '?', '，', ',')):
+        return False
+    if re.match(r'^(?:[一二三四五六七八九十]+、|（[一二三四五六七八九十]+）|\d+[.、])', s):
+        return False
+    if _looks_like_title(s, genre):
+        return True
+    key = _norm_title_key(s)
+    title_key = _norm_title_key(fallback_title)
+    if title_key and key and (key == title_key or key.endswith(title_key)
+                              or title_key.endswith(key)):
+        return True
+    g = str(genre or '').strip()
+    if len(key) >= 8 and g and g not in _GENERIC_GENRES and s.endswith(g):
+        return True
+    return bool(len(key) >= 8 and s.endswith(_END_WORDS))
+
+
+def _settle_title(spec: dict, sections: list, prep: dict | None) -> tuple[str, list]:
+    """定标题，并清掉正文开头的任务原话、发文字号占位和重复标题。
+
+    顺序：已确认方案标题 > 正文首个正式标题 > 任务原话推导。
+    正文里出现过的标题行会被移走，由 doc_write 在版心首行统一排一次。
+    """
+    genre = str((spec or {}).get('genre') or '').strip()
+    plan_title = _plan_title(prep)
+    fallback = _title_of(spec, prep)
+    task_key = _norm_title_key((spec or {}).get('task_text') or '')
+    found = ''
+    for sec in sections or []:
+        if sec.get('heading'):
+            break
+        paras = list(sec.get('paragraphs') or [])
+        i = 0
+        while i < len(paras):
+            raw = str(paras[i] or '').strip()
+            if not raw:
+                i += 1
+                continue
+            if _is_doc_number_line(raw) or _is_task_echo(raw, task_key):
+                paras.pop(i)
+                continue
+            if _looks_like_body_title(raw, fallback, genre):
+                if not found:
+                    found = _clean_title_text(raw)
+                paras.pop(i)
+                continue
+            break
+        sec['paragraphs'] = paras
+        break
+    title = plan_title or found or fallback
+    return (_clean_title_text(title) or '文稿'), sections
 
 
 def _into(path: str, out_dir: str, want_name: str) -> str:
@@ -281,6 +399,21 @@ def _into(path: str, out_dir: str, want_name: str) -> str:
         return path
 
 
+def _output_path(result, suffix: str) -> str:
+    """从写文件工具的中文摘要里取产物路径；文件名里允许有全角冒号等字符。"""
+    text = str(result or '').strip()
+    if not text:
+        return ''
+    if text.endswith(suffix) and os.path.isfile(text):
+        return text
+    first = text.splitlines()[0].strip()
+    if first.startswith(('/', '~')) and first.endswith(suffix):
+        return first
+    # 已知返回格式：「已生成 Word 文档：/path/a：b.docx」；冒号不能作为路径终止符。
+    m = re.search(r'[：:]\s*(.+?%s)\s*$' % re.escape(suffix), first)
+    return m.group(1).strip() if m else ''
+
+
 def _docx(spec, sections, title, out_dir, *, style='default',
           recipient='', author='', date_text='') -> str:
     try:
@@ -292,10 +425,11 @@ def _docx(spec, sections, title, out_dir, *, style='default',
                         filename=_safe(title) + '_定稿.docx')
         # doc_write 返回的是一段中文摘要（「已生成 Word 文档：/path/…docx」），
         # 不是路径本身——上个版本直接把它当路径返回，测试里 os.path.exists 直接挂。
-        m = re.search(r'(/[^\s：]+\.docx)', out or '')
-        if m and os.path.exists(m.group(1)):
-            return _into(m.group(1), out_dir, _safe(title) + '_定稿')
-        return out if isinstance(out, str) else ''
+        path = _output_path(out, '.docx')
+        if path and os.path.exists(path):
+            return _into(path, out_dir, _safe(title) + '_定稿')
+        # 解析到了路径但文件不存在时返回真实路径，避免把整段中文摘要当路径报错。
+        return path or (out if isinstance(out, str) else '')
     except Exception as e:  # noqa: BLE001 docx 失败不能让交付停摆
         from kb_core import rag_utils as ru
         ru.log.warning('定稿 docx 生成失败: %s', e)
@@ -404,8 +538,8 @@ def _xlsx(audit_result, out_dir) -> str:
                            'rows': rows,
                            'title': '合规差异核查表（本次流水线自动生成）'}],
                          filename='合规差异核查表')
-        m = re.search(r'(/[^\s：]+\.xlsx)', out or '')
-        return _into(m.group(1), out_dir, '合规差异核查表') if m else out
+        path = _output_path(out, '.xlsx')
+        return _into(path, out_dir, '合规差异核查表') if path else out
     except Exception as e:  # noqa: BLE001
         from kb_core import rag_utils as ru
         ru.log.warning('核查表 xlsx 生成失败: %s', e)
@@ -527,15 +661,13 @@ def _materials_md(materials, route_res, out_dir, spec=None) -> str:
 
 def pack(run_id: str, spec: dict, route_res: dict, draft_res: dict,
          audit_result: dict, revise_res: dict, out_dir: str | None = None,
-         run_root: str | None = None) -> dict:
+         run_root: str | None = None, prep: dict | None = None) -> dict:
     """步骤6。返回 4 个交付物路径 + 运行记录路径。"""
     materials = route_res.get('materials') or []
     out_dir = out_dir or os.path.join(OUT_ROOT, run_id)
     os.makedirs(out_dir, exist_ok=True)
     run_root = run_root or RUN_ROOT
     os.makedirs(run_root, exist_ok=True)
-    title = _title_of(spec)
-
     sections = draft_res.get('sections') or []
     # 定稿用修订后的正文；章节结构按修订文本重新解析，保证一致
     if revise_res.get('text'):
@@ -545,7 +677,7 @@ def pack(run_id: str, spec: dict, route_res: dict, draft_res: dict,
 
     sections = copy.deepcopy(sections)
     style = _doc_style(spec)
-    title, sections = _reconcile_title(title, sections, str((spec or {}).get('genre') or ''))
+    title, sections = _settle_title(spec, sections, prep)
     recipient, author, date_text = '', '', ''
     if style == 'gongwen':
         recipient, sections = _take_recipient(sections)

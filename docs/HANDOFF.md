@@ -59,16 +59,71 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-21 03:30（NAS 端历史交接：源码修复完成，待 Mac 打包端验证）**（目标版本 **0.0.111**；0.0.110 停发；生产仍为四服务混合入口，未重启、未切路径）　｜　写单原因：用户要求先把“安装包只带旧站、设置页 404”的完整性问题解决，再做后续优化
+更新时间：**2026-12-21 11:16**（第二轮 22D/22F 已实施并验证；S-421/S-422/S-423/S-425 已修；22C 真实成稿 1/5；22E 生产未切路径/未重启；版本仍 **0.0.111**）　｜　写单原因：第二轮收口与 5 稿/生产决策
+
+## 2026-12-21 11:16 智能写作第二轮收口（22C 1/5，22E 待确认）
+
+- **用户指令**：2026-12-21 09:46 回复“继续”，第二轮 22C/22D/22F 恢复；22A/22B 已完成。安装包（FPK/macOS/DMG）仍不在本 agent 范围。生产切路径/重启按 AGENTS.md 铁律待用户确认，本轮未动生产。
+- **已完成并验证**：
+  - 22F：写作页 8 角色流水线、当前步/剩余/完成态、失败态、5 个输出物下载与历史回放；22D：空态/访谈/待确认/写作/完成/未通过六态 × 320/390/768/1024/1440 × 独立/嵌入 = 60 个页面场景，另 2 个真实 send 路径，共 **62 项 pass、console error 0**（`check_writing_round2.py`）；`audit.py --quick` 三档 **FAIL: 0**。证据 `kb-next/docs/evidence/step-22/writing-ui/README.md`。
+  - S-421 确认按钮仅在 `awaiting_confirm` 出现；S-422 并发双审真实运行缺少 Workflow runtime 已修；S-423 终审失败不再显示“全部完成”（改“未通过 · 已完成 8/8”并列未通过文件）；S-425 数据根冒烟不再依赖已删除的外部 dev 目录。
+  - 官方 `./scripts/check.sh`：**779 passed + 62 passed，EXIT=0**（本机离线 `uv sync` 后本地 `.venv` 与根离线依赖）；`ruff`、`compileall`、`check_no_flask`、`check_no_cloud` 全过。
+  - 真实成稿：`docs/evidence/step-22/real-run/notice-sample-20261221-1026/`，通知 5 个交付物、终审通过、版式自动校验通过；另一次真实手动写作完成 A1–A8+打包，终审未通过（内容高风险未闭环），保留为失败复盘及 **A5/A6 真实并发耗时 19.544s/19.248s、确认后 `run_end` 179.631s** 证据（`real-run/failed-review-20261221-1041/`）。
+- **未完成/阻塞**：
+  - 22C 仅 **1/5**；请示、报告、工作方案、会议纪要未成稿。隔离 dev 实例的模型请求间歇 500；相同输入手动单轮/聊天/直连 API 多次成功，生产 12-20/21 日志无同类错误；dev 临时库加 Host 重试也未消除（S-426）。生产环境直连更稳定。
+  - 22E 生产未切路径、未重启；当前生产 `kb-next` 与 `kb-next-gw` 仍指向仓库外 `/vol2/@appdata/trim.knowledgehub/kb-next`（`/api/about` 为 1.0.0-rc.1、commit `e1f71da`）。版本仍 0.0.111、未打包、未推镜像。
+  - 已登记 S-424（写作规格同步模型补全从未 await，计划外、未修）与 S-427（自动快照把 dev 生成物带入版本库，已清理并加忽略）。
+- **下一步（需用户确认）**：按 22E 将生产 `kb-next`/`kb-next-gw` 切到 `rag-stack/kb-next` 合并源码并重启，在生产直连上复核 5 稿。拟改动两份 `/etc/systemd/system` 单元：备份；`kb-next` 增加 `PYTHONPATH=/vol2/.../rag-stack/kb-next/src`，WorkingDirectory 指向合并树，ExecStart 用合并树 `main.py`；`kb-next-gw` 同理指向合并树 `gateway/kb_gateway.py`；依次重启两服务，核 `/healthz`、`/api/about`=0.0.111、App Center、LAN 入口；异常则恢复两份单元并重启。**未获确认前不做。**
+- **证据/台账**：`kb-next/docs/evidence/step-22/writing-ui/`、`real-run/`、`parallel-review.md`；根 `docs/ISSUES.md` S-421–S-427；`kb-next/docs/ISSUES.md` 同步。本轮代码在自动快照 `33608fa`/`18794a6`；本轮收口提交即包含本 HANDOFF 更新的提交（`git log --grep '智能写作第二轮收口'`）。
+- **交接点 tag**：本轮提交后打 `handoff-lead-20261221-1116`。
+
+
+## 2026-12-21 09:25 清理旧智能体与无关文件（完成，待用户验收）
+
+- **用户指令**：2026-12-21 09:00 左右用户要求：新版本运行正常后，旧版本智能体的相关东西全部清理掉，所有和系统无关的文件全部清理掉，否则 GitHub/Gitee 放不下。最新批准范围已写入 `AGENTS.md` 第 0 节。
+- **确认可替代**：生产四组件 `kb-api`(8766)、`kb-app-legacy`(8770)、`kb-next`(127.0.0.1:8765)、`kb-next-gw`(LAN 8765) 均 active；LAN `/`、`/writing`、`/agent`、`/api/skills`、`/api/chat/models` 200。网关已把 `/agent`→`/writing`、`/api/agent/materials*`、`/api/chat/*`、`/api/skills*`、`/api/writing/*` 交给新智能体；其余走旧站。
+- **删除的旧智能体**：`agent/`、`writing_v2/`、`channels/`、`skills/`、`writing/`、`doc_templates/`、`agent_flow.py`、`agent_materials.py`、`workflow_config.py`、`qa_engine.py`、`docx_export.py`、`mobile_pair.py`、`auto_worker.py`、`conv_realtime.py`、`unified_server.py`、`web_panel.py`、`graph_server.py`、`dsh_bridge.py`、`dsh_monitor.py`、`dsh_proxy.py` 等。`app.py` 移除 `/api/ask`、`/api/writing/*`、`/api/dl`、`/api/out`、`/api/materials*`、`/api/agent/materials*`、`/api/agent/workflow*`、`/api/agent/ask`、`/api/mobile/*` 与 `agent.web`/`mobile_pair` 注册，删除 `sync_conv` 任务；`templates/main.html` 移除旧 Agent 问答/资料区/技能库/移动端配置/交付物预览 JS 与 HTML；删除旧测试 42 个与 `deploy/kb-channel.service`。保留 `doc_preview.py`、`work_library.py`、MCP、`dsh_conv_sync.py`、知识 worker、模型与数据。
+- **删除的无关文件**：`shots/`(408M)、`deploy/.build/`(215M)、`backups/`(38M)、`attic/`(12M)、`dist/*.fpk`(约183M，保留 `用户手册.pdf`)、`wiki_graph.html`(28M)、`data/agent/`(11M)、`data/writing_v2/`(2.5M)、旧轮转日志(约52M)、`data/*.bak*`、`docs/*.bak*`、模板 `.bak*`、`__pycache__/.pytest_cache/.ruff_cache`；`/tmp` 下 kb 临时环境约9G（含8.2G `kb-release-clean`）；删除 step-16/17a/17b/18 等旧过程截图558张（约65M）。清单见 `docs/evidence/cleanup-20261221/README.md`。
+- **仓库体积**：git tracked 3740 文件 / 126.1MB → **3005 文件 / 59.7MB**；`git gc` 后 `.git` 约 **106MB**（pack 102.60MB，对象 11,750 个）。历史未重写，旧 agent/旧截图仍在历史里；完整克隆约百 MB 级，要再降到几十MB需重写历史并强推镜像，需用户另行确认。
+- **顺带修复的阻断**：①根 `restart_app.sh` 仍按旧单机逻辑认 `kb-app.service`，清理后执行会误杀 8765 上的 `kb-next-gw` 且旧站未重启；已改为优先 `systemctl restart kb-app-legacy` 并按 8770 健康检查（快照提交 `e4bdbab`），实测只重启 kb-app-legacy、其余三组件 PID 不变。②根 `tools/pycheck.py` 扫描 kb-next 子树，6 条上游告警导致旧站重启被拒；已让旧站门禁跳过 kb-next（提交 `6c214eb`），kb-next 仍由自己的 `scripts/check.sh` 检查。
+- **验证**：pycheck OK 491 文件；app.py 导入成功、140 条路由、无旧 agent 路由；Flask test client 关键入口 200、旧接口 404；main.html 4 段内联 JS node --check 通过；`kb-app-legacy` systemd 重启成功。通过测试：test_first_use、test_visual_copy、test_ux_polish、test_t41_ports、test_t41_deploy、test_install_flow、test_requirements_closure、test_api_stability、test_cron_watch、test_doctor_warn、test_worklib_policy、test_number_consistency、test_t39、test_work_library、test_libraries、test_conv_auto/dedupe/graph/sources/sync_lock、test_dirsync、test_docroots、test_fileops。既有失败（与本次无关）：test_search_relevance 2 项、test_t42_stability 1 项、test_health_fast 1 项。
+- **文档**：README/README.en 更新目录结构、写作入口与测试示例；`docs/用户手册.md` 顶部注明旧版 `channels/channel.sh` 等命令失效（正文待按新版重写）；`AGENTS.md` 更新当前批准范围与分服务重启入口。
+- **相关提交**：`e907a1a`（旧智能体清理）、`eee0817`（过期截图+写作首图）、`6c214eb`（pycheck 门禁）、`e4bdbab`（restart 入口修正，自动快照）。
+- **仓库外旧开发目录补删（09:32）**：用户 09:29 左右要求由我直接通过 shell 删除找不到位置的残留；已在本机（当前进程就在 NAS，user=kevin，主机 KFNAS）用 `rm -rf` 删除 `/vol2/@appdata/trim.knowledgehub/kb-next-dev`（删除前 **684M**，内容均为 step-0～step-5 测试根与旧 `langbot-data`，无生产引用、无进程占用、无指向它的符号链接、无符号非 kevin 文件）。删除后路径不存在，四组件仍 active。生产 `kb-next`/`kb-next-gw` 实际工作目录是仓库外的 `/vol2/@appdata/trim.knowledgehub/kb-next`（1.6G），未在本次删除范围；`kb-next-step0`（121M，第 0 步原型，独立 git 且有历史证据引用）保留。
+- **未完成/边界**：旧站知识数据/功能未动；旧安装指南的“模型服务”路径和用户手册渠道章节未重写；未打 FPK/macOS 包、未推 Gitee/GitHub 镜像；22C/22D/22F 仍暂停；版本仍 0.0.111。
+- **本交接点 tag**：`handoff-lead-20261221-0925`。
+- **补删交接点 tag**：`handoff-lead-20261221-0933`（删除 `kb-next-dev` 并同步文档后）。
+
+
+## 2026-12-21 08:56 智能写作 22B：A5/A6 并发盲审（工作流 v3）
+
+- **用户纠偏**：2026-12-21 08:26 用户明确“安装包不需要你弄”；安装包（FPK/macOS/DMG）已从本 agent 待办和验收口径移除，不再列为未完成。随后继续第二轮 22B。
+- **修法**：工作流升级 `writing=v3`，新增 `product.writing.review.parallel` 操作与 `review_parallel`/`review_parallel2` 节点；A5/A6 的 agent 节点保留为角色配置载体，设置页仍可改提示词/模型/只读工具/超时；并发操作经 Execution API 用 `asyncio.gather` 同时跑两路，输入互不引用对方结论，原有审查门禁与两轮有界不变；运行时手动发 A5/A6 角色进度；旧 v2 Workflow 先备份再原地迁移，保留用户角色配置；同步 `builtin/workflows/writing.json`。
+- **验证**：提交 `ba72ba5`；`tests/product/test_writing.py` **21 passed**；全量等价回归 **767 passed + 62 passed**（EXIT=0）；受控两路各 0.25s 实测 **0.256s**；v2 迁移测试保留自定义提示词/模型/超时并写 v2 备份。证据：`kb-next/docs/evidence/step-22/parallel-review.md`。
+- **仍未完成**：真实模型 A5+A6 段耗时与确认后总耗时、22C 真实成稿、22D 界面、22F 流水线与输出物；生产未重启、未推镜像、版本仍 `0.0.111`。
+- **本交接点 tag**：`handoff-lead-20261221-0855`；交接前 `git status` 干净。
+
+## 2026-12-21 08:18 智能写作 22A：S-415 标题/文件名兜底已修（发版阻断解除一部分）
+
+- **用户指令**：2026-12-21 07:51 用户回复“继续”，按上一轮建议先修 0.0.111 出包阻断的 S-415；只恢复第二轮 22A，22B/22C/22D/22F 继续暂停，0.0.111 包仍未重打。
+- **现象/根因/修法**：任务原话带“发给各生产单位：…”时，标题拼入补充从句并含全角冒号，`pack._docx` 取路径被冒号截断，Word 已生成但交付失败；S-412 旧案卷还可能出现任务原话、文号占位、重复标题。已修：标题按已确认方案 `plan.title` > 正文正式标题 > 任务原话兜底；`_title_of` 把“发给/报送/抄送”等当要求从句并去“以…名义”引子；`_settle_title` 清除正文开头任务原话、发文字号占位和重复标题；`_safe` 过滤全角冒号，`_output_path` 支持文件名全角冒号；产品层传 `prep` 给打包；A4 提示词要求正文首行写正式标题并同步 `builtin/workflows/writing.json`。
+- **证据**：提交 `cbcbfa0`（22A）与 `4d1a51c`（补回被 `.gitignore` 漏掉的验收样张 S-417）；`tests/kb_core/test_writing_gongwen_pack.py` **8 passed**，写作定向 **35 passed**；0.0.111 干净运行环境全量等价回归 **763 passed + 62 passed**（`check.sh` 的 `uv sync` 因当前网络策略取不到 PyPI 未完成，已逐条重跑脚本内命令）；真实 S-415 案卷 `661ce0c…` 与 S-412 旧案卷 `33c954f…` 复验标题/文件名正确、首段无任务原话/文号、`format_audit` pass。详见 `kb-next/docs/evidence/step-22/title-fallback.md`。
+- **仍未完成**：真实模型 3–5 稿质量验收、用户最终验收；第二轮其余任务继续暂停。安装包（FPK/macOS/DMG）不由本 agent 负责，2026-12-21 08:26 用户已明确纠偏，不再列为我的待办。0.0.111/0.0.112 版本口径未变，未推镜像、未重启生产。
+- **本交接点 tag**：`handoff-lead-20261221-0825`；交接前 `git status` 干净。
 
 ## 2026-12-21 03:30 发版完整性修复（NAS 端交接；最终发布状态见顶部 04:22）
 
-- **用户指令**：先把 0.0.110 的发布完整性问题解决，确保 Git、软件与系统完整，之后再继续智能写作第二轮优化。用户 2026-12-21 定：发版完整性修复完成的版本为 **0.0.111**（不是 0.0.110）；第二轮完善完成后升 **0.0.112**。当前第二轮已暂停，见 `docs/施工计划-智能写作第二轮完善.md`。
+- **用户指令**：先把 0.0.110 的发布完整性问题解决，确保 Git、软件与系统完整，之后再继续智能写作第二轮优化。用户 2026-12-21 定：发版完整性修复完成的版本为 **0.0.111**（不是 0.0.110）；第二轮完善完成后升 **0.0.112**。当前第二轮只恢复 22A（S-415），其余任务仍暂停，见 `docs/施工计划-智能写作第二轮完善.md` 与顶部 08:18 条目。
 - **问题**：旧站 `0.0.110` 的系统设置六节指向 `/agent-settings?embed=1&only=agent`，该路由只在 `kb-next`；旧 FPK/macOS 打包脚本只打旧仓，单独安装后六个设置节 404，新智能体缺失。生产 NAS 正常只是因为旧站、旧 API、新智能体、网关四个服务拼在一起。
 - **修复提交与主线**：先在 `fix/release-integrity` 完成，2026-12-21 03:17 快进合入本地 `master`；本交接点 tag `handoff-lead-20261221-0330`；旧分支保留。关键提交：`fd5e6bc`（计划/开工卡）、`c89dd12`（`git subtree` 把 kb-next 全历史导入 `rag-stack/kb-next/`，不重写任一仓历史）、`0684d43`（去掉新智能体 NAS 路径硬编码）、`829100d`（FPK 安装/启动四组件）、`0d80e09`（自动快照收录 mac 侧 env/AppShell/kbctl）、`dd1f3dd`（macOS 安装器/四进程/完整性门禁）、`85c355b`（隔离启动验收）。计划与证据：`docs/发版完整性修复计划.md`、`docs/evidence/release-integrity/`。
 - **已做**：发布源合并、旧站/新智能体/网关统一启动、端口/数据根统一、旧 Node 通道停用、完整性检查脚本 `deploy/check_release_integrity.sh`；新智能体设置/文件服务定向测试 **29 passed**；隔离四组件启动验收：旧 API、旧站、新智能体、网关全部就绪，`/`、`/agent-settings`、`/writing`、`/api/chat/models` 等 **200**，停止后四端口释放。
+- **干净依赖安装与四组件启动（2026-12-21 06:46，已过）**：从 `af0ec2c` 导出干净源码，在 `/tmp/kb-release-clean` 从零创建旧站 Python 3.11 venv（`requirements-server.txt`，28 个运行模块可导入）和新智能体 Python 3.12.16 venv（`uv sync --frozen --no-dev`，发行版元数据 `knowledgehub==0.0.111`，32 个运行模块可导入）；用这两套干净 venv 在空数据根/19765·19766·19770·19771 临时端口启动四组件，7 个入口全部 **200**，`/api/about` 与 `/api/product/status` 均为 **0.0.111**；浏览器实测旧站设置 6 个 iframe 全部加载、console/pageerror/HTTP>=400 为 **0**；`/writing` 200；`stop` 后四端口释放。证据：`docs/evidence/release-integrity/clean-install/`。
+- **受控写作与产物下载（2026-12-21 07:13，已过）**：同一隔离栈配置本机模型桩（127.0.0.1:19780，dummy key，不联网、不改生产），`verify_writing_stub.py` 实际走完三访谈轮次、方案/证据并行、待确认、确认后写前 3 角色与执行 5 角色，产出 5 个文件；5 个文件逐个经 `/api/chat/file?artifact_id=...` 下载，HTTP 200、大小与 SHA-256 全部匹配，DOCX/XLSX ZIP 结构有效，`result.json` 记录 **28/28** 检查通过（case `4adc54cd2d3b4fb09ebbfc6819fd89c0`）。这是受控桩，不是真实模型质量验收；首轮暴露的标题/文件名兜底问题（任务补充从句 + 全角冒号导致 `_docx` 正则取路径失败）已登记为 S-415，并在 2026-12-21 08:18 按用户“继续”指令于 22A 修复（见顶部）。证据：`docs/evidence/release-integrity/clean-install/writing-stub/`。
+- **门禁加固（2026-12-21 07:10）**：`deploy/check_release_integrity.sh` 补旧站/新智能体四处版本一致检查；FPK/macOS 启动器检查改为 `start_gateway` + `kb_gateway.py`（实际 `mac/kbctl` 用 `$AGENT_ROOT/gateway/kb_gateway.py`，写死字面路径会误报），`source` 模式同时检查两个启动器；新增 `workdocs` 文档库目录准备检查；`deploy/tests/test_release_integrity.sh` 正反例 **18 passed, 0 failed**，实际源码 `source` 与 `mac` 模式均 `OK`。
+- **旧站页面巡检与 S-416 修复（2026-12-21 07:30，代码快照 `4584210`）**：浏览器从 `/` 依次打开知识概览、文档管理、Wiki 知识、知识图谱、对话记录，首轮发现文档管理页 `/api/fs/list?path=` 400、显示“目录不存在”；根因是空数据根的 `sources/workdocs` 未创建。已在 `deploy/fpk/cmd/package`、`deploy/fpk/payload/run.sh`、`deploy/install.sh`、`mac/env.mac.sh` 补建目录并加入门禁；重启后目录自动创建、接口 200，5 个页面 console/pageerror/HTTP>=400 均为 0（`clean-install/pages.json`、`verify-pages.log`、`verify_pages.py`）。macOS 路径只做源码/门禁检查，未实机执行。
+- **本轮交接（2026-12-21 07:35）**：本交接点 tag `handoff-lead-20261221-0735`；新增证据提交见 `git log`；未推 Gitee/GitHub，未打正式包。
 - **版本口径**：根仓 `config.py` 与新智能体 `PRODUCT_VERSION`/`pyproject.toml`/`uv.lock` 已统一到 **0.0.111**；`CHANGELOG` 补 [0.0.111]；0.0.110 未发布、由 0.0.111 替代。第二轮完成后统一升 **0.0.112**，不得提前。
-- **未做（不能写成发版通过）**：干净环境重新安装两套依赖（当前会话网络受限，PyPI 拉取失败）；FPK 与 macOS 重新出包/安装/真实写入验证（macOS 二进制需在 Mac 端编译）；用户最终验收。当前生产仍跑原路径，0.0.110 未推、0.0.111 未打正式包。
+- **未做（不能写成发版通过）**：FPK 与 macOS 重新出包/安装器实机执行（Mac 二进制需在 Mac 端编译；正式包按用户要求未提前打）；真实模型质量验收（受控桩已跑通链路）；用户最终验收。当前生产仍跑原路径，0.0.110 未推、0.0.111 未打正式包。
 - **交接**：`kb-next/` 同仓子树是新的发布源；独立 `kb-next` 仓库暂停作为第二发布源。打包端需从本发布树重打 **0.0.111**，先用 `deploy/check_release_integrity.sh` 门禁，再在干净环境验证首页、旧站设置六节、`/writing`、产物下载和启停；验证通过前不得推送或出正式包。
 
 ## 2026-12-20 20:18 S-404：旧站系统设置接回智能写作（发布 0.0.110）

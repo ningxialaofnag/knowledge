@@ -39,6 +39,19 @@ from .files import ProductFileError, ProductFileService
 from .router import ProductRouter
 from .skills import ProductSkillPreloader, ProductSkillService
 from .writing import ProductWritingService
+from .writing_pipeline import (
+    PIPELINE_META_KEY,
+    apply_prep_result,
+    apply_run_end,
+    apply_writing_event,
+    begin_prep,
+    begin_writing,
+    normalize_pipeline,
+    outputs_from_deliverables,
+    pipeline_from_prep,
+    set_outputs,
+    set_role_state,
+)
 from .writing_prep import ProductWritingPrepError, ProductWritingPrepService
 
 logger = logging.getLogger(__name__)
@@ -264,6 +277,7 @@ class ProductWebChatService:
         self._agent_lock = asyncio.Lock()
         self._owner_lock = asyncio.Lock()
         self._route_lock = asyncio.Lock()
+        self._pipeline_lock = asyncio.Lock()
         self._routes_registered = False
         # Tests/step-8 can replace these callables with doubles or the real
         # workflow-backed implementation.
@@ -303,6 +317,60 @@ class ProductWebChatService:
                 except Exception:  # noqa: BLE001
                     pass
         return self._file_service
+
+    # ------------------------------------------------------------------ writing pipeline
+    @staticmethod
+    def _pipeline_for(conversation: dict[str, Any] | None) -> dict[str, Any] | None:
+        meta = (conversation or {}).get('meta')
+        if isinstance(meta, dict) and isinstance(meta.get(PIPELINE_META_KEY), dict):
+            return normalize_pipeline(meta[PIPELINE_META_KEY])
+        return None
+
+    async def _persist_pipeline(
+        self, conversation_uuid: str, pipeline: dict[str, Any]
+    ) -> None:
+        async with self._pipeline_lock:
+            execution = await self._execution_context()
+            conversation = await self.conversations.get(execution.workspace_uuid, conversation_uuid)
+            if conversation is None:
+                return
+            meta = conversation.get('meta') if isinstance(conversation.get('meta'), dict) else {}
+            meta = dict(meta or {})
+            meta[PIPELINE_META_KEY] = pipeline
+            await self.conversations.update(
+                execution.workspace_uuid, conversation_uuid, meta=meta
+            )
+
+    def _legacy_outputs(self, conversation_uuid: str) -> list[dict[str, Any]]:
+        """Active output files for older conversations without pipeline outputs."""
+
+        try:
+            rows = self.file_service().list(conversation_id=conversation_uuid, role='output')
+        except Exception:  # noqa: BLE001 - 历史页兜底不能拖垮对话
+            return []
+        results: list[dict[str, Any]] = []
+        for row in rows:
+            if not isinstance(row, dict) or row.get('superseded_by'):
+                continue
+            artifact_id = str(row.get('artifact_id') or row.get('id') or '')
+            path = str(row.get('path') or '')
+            if not artifact_id and not path:
+                continue
+            name = str(row.get('name') or '')
+            kind = Path(name).suffix.lstrip('.').lower() if name else ''
+            results.append(
+                {
+                    'key': '',
+                    'label': '',
+                    'name': name,
+                    'kind': kind,
+                    'artifact_id': artifact_id,
+                    'path': path,
+                    'size': row.get('size'),
+                    'sha256': str(row.get('sha256') or ''),
+                }
+            )
+        return results
 
     # ------------------------------------------------------------------ 启动
     async def initialize(self) -> None:
@@ -768,8 +836,24 @@ class ProductWebChatService:
         messages = await self.conversations.list_messages(
             execution.workspace_uuid, conversation['uuid'], limit=limit
         )
-        prep = self.prep.view(self.prep.get_state(conversation)) if self.prep is not None else None
-        return {'session': self._public_session(conversation), 'messages': messages, 'prep': prep}
+        prep_state = self.prep.get_state(conversation) if self.prep is not None else None
+        prep = self.prep.view(prep_state) if self.prep is not None else None
+        pipeline = self._pipeline_for(conversation)
+        if pipeline is None and prep_state is not None:
+            pipeline = pipeline_from_prep(prep_state)
+        outputs = list(pipeline.get('outputs') or []) if pipeline is not None else []
+        if pipeline is not None and not outputs:
+            legacy = self._legacy_outputs(conversation['uuid'])
+            if legacy:
+                pipeline = set_outputs(pipeline, legacy)
+                outputs = pipeline['outputs']
+        return {
+            'session': self._public_session(conversation),
+            'messages': messages,
+            'prep': prep,
+            'pipeline': pipeline,
+            'outputs': outputs,
+        }
 
     @staticmethod
     def _public_model(item: dict[str, Any], *, default_uuid: str) -> dict[str, Any]:
@@ -1215,16 +1299,24 @@ class ProductWebChatService:
                 execution.workspace_uuid, conversation, str(model_uuid or '').strip()
             )
             conversation = await self.conversations.get(execution.workspace_uuid, conversation['uuid']) or conversation
+        pipeline = self._pipeline_for(conversation)
+        if prep_mode == 'prep':
+            fresh_prep = not bool(prep_state and self.prep.is_active(prep_state))
+            pipeline = begin_prep(pipeline, fresh=fresh_prep)
         yield _event(
             'session',
             session_id=conversation['uuid'],
             conversation=self._public_session(conversation),
             prep=self.prep.view(prep_state) if self.prep is not None else None,
+            pipeline=pipeline,
         )
         yield _event(
             'route',
             **{key: effective_route[key] for key in ('kind', 'is_task', 'task_type', 'genre', 'reason', 'hint')},
         )
+        if prep_mode == 'prep' and pipeline is not None:
+            await self._persist_pipeline(conversation['uuid'], pipeline)
+            yield _event('pipeline', pipeline=pipeline)
 
         if prep_mode == 'prep':
             started = time.monotonic()
@@ -1239,9 +1331,40 @@ class ProductWebChatService:
                 ):
                     if item.get('type') == 'progress':
                         yield _event('progress', text=str(item.get('text') or ''))
+                    elif item.get('type') == 'role_progress':
+                        role = str(item.get('role') or '')
+                        role_state = str(item.get('state') or '')
+                        if not role or not role_state:
+                            continue
+                        payload = {
+                            'role': role,
+                            'label': str(item.get('label') or ''),
+                            'state': role_state,
+                        }
+                        if item.get('round') is not None:
+                            payload['round'] = item.get('round')
+                        if item.get('elapsed_ms') is not None:
+                            payload['elapsed_ms'] = item.get('elapsed_ms')
+                        if item.get('error'):
+                            payload['error'] = str(item.get('error'))[:300]
+                        set_role_state(
+                            pipeline,
+                            role,
+                            role_state,
+                            round_no=item.get('round'),
+                            elapsed_ms=item.get('elapsed_ms'),
+                            error=str(item.get('error') or ''),
+                        )
+                        pipeline['status'] = 'prepping'
+                        await self._persist_pipeline(conversation['uuid'], pipeline)
+                        yield _event('role_progress', **payload)
+                        yield _event('pipeline', pipeline=pipeline)
                     elif item.get('type') == 'result':
                         yield _event('text', text=str(item.get('text') or ''))
                         yield _event('writing_prep', prep=item.get('prep'))
+                        pipeline = apply_prep_result(pipeline, item.get('prep'))
+                        await self._persist_pipeline(conversation['uuid'], pipeline)
+                        yield _event('pipeline', pipeline=pipeline)
                         yield _event(
                             'run_end',
                             run_id='',
@@ -1251,7 +1374,10 @@ class ProductWebChatService:
                             elapsed_ms=int((time.monotonic() - started) * 1000),
                         )
             except ProductWritingPrepError as exc:
+                pipeline = apply_run_end(pipeline, 'failed')
+                await self._persist_pipeline(conversation['uuid'], pipeline)
                 yield _event('error', message=str(exc)[:500], code='writing_prep')
+                yield _event('pipeline', pipeline=pipeline)
                 yield _event(
                     'run_end',
                     run_id='',
@@ -1262,7 +1388,10 @@ class ProductWebChatService:
                 )
             except Exception as exc:  # noqa: BLE001 - 访谈失败不拖垮 Web 流
                 logger.exception('写作访谈失败')
+                pipeline = apply_run_end(pipeline, 'failed')
+                await self._persist_pipeline(conversation['uuid'], pipeline)
                 yield _event('error', message=str(exc)[:500], code='exception')
+                yield _event('pipeline', pipeline=pipeline)
                 yield _event(
                     'run_end',
                     run_id='',
@@ -1640,6 +1769,14 @@ class ProductWebChatService:
         async def emit(event: dict[str, Any]) -> None:
             await queue.put(('event', event))
 
+        # 22F：先把流水线写入会话，刷新后仍能恢复「当前步/完成态」。
+        fresh = await self.conversations.get(execution.workspace_uuid, conversation['uuid'])
+        if fresh is not None:
+            conversation = fresh
+        pipeline = begin_writing(self._pipeline_for(conversation))
+        await self._persist_pipeline(conversation['uuid'], pipeline)
+        yield _event('pipeline', pipeline=pipeline)
+
         started = time.monotonic()
         if append_user:
             await self.conversations.append_message(
@@ -1708,6 +1845,7 @@ class ProductWebChatService:
         final_text = ''
         text_emitted = False
         file_paths: set[str] = set()
+        captured_files: list[dict[str, Any]] = []
         try:
             while True:
                 kind, payload = await queue.get()
@@ -1717,10 +1855,16 @@ class ProductWebChatService:
                     if payload.get('type') == 'text':
                         final_text = str(payload.get('text') or '')
                         text_emitted = True
+                    elif payload.get('type') == 'role_progress':
+                        pipeline, changed = apply_writing_event(pipeline, payload)
+                        if changed:
+                            await self._persist_pipeline(conversation['uuid'], pipeline)
+                            yield _event('pipeline', pipeline=pipeline)
                     elif payload.get('type') == 'file':
                         path = str(payload.get('path') or '')
                         if path:
                             file_paths.add(path)
+                        captured_files.append(dict(payload))
                     yield payload
                 elif kind == 'result':
                     result = payload if isinstance(payload, dict) else {}
@@ -1733,6 +1877,7 @@ class ProductWebChatService:
                                 continue
                             if path:
                                 file_paths.add(path)
+                            captured_files.append(dict(item))
                             yield _event(
                                 'file',
                                 path=path,
@@ -1747,6 +1892,28 @@ class ProductWebChatService:
                     run_id = str(result.get('run_id') or '')
                     if result.get('usage'):
                         yield _event('usage', **_usage_fields(result.get('usage')))
+                    deliverables = result.get('deliverables')
+                    output_rows = outputs_from_deliverables(deliverables)
+                    if not output_rows:
+                        output_rows = [
+                            {
+                                'key': '',
+                                'label': '',
+                                'name': str(item.get('name') or ''),
+                                'kind': str(item.get('kind') or '').lower(),
+                                'artifact_id': str(item.get('artifact_id') or ''),
+                                'path': str(item.get('path') or ''),
+                            }
+                            for item in captured_files
+                        ]
+                    pipeline = set_outputs(
+                        pipeline, output_rows, case_id=str(result.get('case_id') or '')
+                    )
+                    pipeline = apply_run_end(
+                        pipeline, str(result.get('outcome') or 'completed')
+                    )
+                    await self._persist_pipeline(conversation['uuid'], pipeline)
+                    yield _event('pipeline', pipeline=pipeline)
                     if final_text:
                         await self.conversations.append_message(
                             execution.workspace_uuid,
@@ -1765,6 +1932,9 @@ class ProductWebChatService:
                         elapsed_ms=int((time.monotonic() - started) * 1000),
                     )
                 elif kind == 'exception':
+                    pipeline = apply_run_end(pipeline, 'failed')
+                    await self._persist_pipeline(conversation['uuid'], pipeline)
+                    yield _event('pipeline', pipeline=pipeline)
                     yield _event('error', message=str(payload)[:500], code='exception')
                     yield _event(
                         'run_end',

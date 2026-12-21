@@ -11,6 +11,18 @@ from kb_core.writing import pack as P
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TITLE = '安全环保部关于2026年冬季安全生产培训的通知'
 SHORT_TITLE = '关于2026年冬季安全生产培训的通知'
+PLAN_TITLE = '关于举办2026年冬季安全生产培训的通知'
+BODY_TITLE = '华东公司关于举办2026年冬季安全生产培训的通知'
+OLD_TASK_TEXT = (
+    '以华东公司名义写一份冬季安全生产培训通知，2026年12月22日上午9:00在办公楼三楼会议室举办，'
+    '各生产单位负责人参加，请于12月21日17:00前向安全环保部报送名单，联系人张工，'
+    '电话020-12345678，交付Word。'
+)
+S415_TASK_TEXT = (
+    '写一份关于举办2026年冬季安全生产培训的通知，发给各生产单位：'
+    '2026年12月22日上午9:00在办公楼三楼会议室举办培训；'
+    '请于2026年12月20日前报送名单；联系人张工，联系电话020-12345678，邮箱safe@example.com。'
+)
 
 NOTICE_TEXT = f'''{TITLE}
 
@@ -32,6 +44,16 @@ NOTICE_TEXT = f'''{TITLE}
 
 安全环保部
 2026年12月19日'''
+NOTICE_BODY = NOTICE_TEXT.split('\n\n', 2)[2]
+NOISY_DRAFT = f'''{OLD_TASK_TEXT}
+
+〔2026〕 号
+
+{BODY_TITLE}
+
+各生产单位：
+
+{NOTICE_BODY}'''
 
 SPEC = {
     'task_text': '写一份关于2026年冬季安全生产培训的通知',
@@ -118,3 +140,76 @@ def test_doc_style_selection_keeps_work_documents_default():
     assert P._reconcile_title(SHORT_TITLE, [{
         'heading': '', 'paragraphs': [TITLE, '各生产单位：']
     }], '通知')[0] == TITLE
+
+
+def _pack_noisy(tmp_path, monkeypatch, prep=None, task_text=OLD_TASK_TEXT):
+    monkeypatch.setattr(P, '_xlsx', lambda audit, out_dir: str(tmp_path / 'audit.xlsx'))
+    return P.pack(
+        'title-fallback',
+        {'task_text': task_text, 'genre': '通知'},
+        {'materials': [], 'libs_used': [], 'libs_disabled': [], 'conflicts': []},
+        {'sections': [], 'unsupported': [], 'gate_failed': [], 'gate_warns': [],
+         'missing_sections': []},
+        {'rows': [], 'score': 100, 'by_lib': {}},
+        {'text': NOISY_DRAFT, 'changes': [], 'skipped': []},
+        out_dir=str(tmp_path / 'out'),
+        run_root=str(tmp_path / 'runs'),
+        prep=prep,
+    )
+
+
+def test_title_prefers_confirmed_plan_and_strips_task_docno_duplicate(tmp_path, monkeypatch):
+    record = _pack_noisy(tmp_path, monkeypatch, prep={'plan': {'title': PLAN_TITLE}})
+
+    assert record['title'] == PLAN_TITLE
+    assert '：' not in Path(record['outputs']['docx']).name
+    assert '发给各生产单位' not in Path(record['outputs']['docx']).name
+    assert record['format_audit']['pass'] is True, record['format_audit']
+
+    doc = Document(record['outputs']['docx'])
+    paragraphs = [p for p in doc.paragraphs if p.text.strip()]
+    assert paragraphs[0].text.strip() == PLAN_TITLE
+    assert sum(1 for p in paragraphs if p.text.strip() == PLAN_TITLE) == 1
+    assert paragraphs[1].text.strip() == '各生产单位：'
+    full = '\n'.join(p.text for p in paragraphs)
+    assert OLD_TASK_TEXT not in full
+    assert '〔2026〕' not in full
+
+
+def test_title_without_plan_uses_body_title_and_cleans_front_matter(tmp_path, monkeypatch):
+    record = _pack_noisy(tmp_path, monkeypatch)
+
+    assert record['title'] == BODY_TITLE
+    assert record['format_audit']['pass'] is True, record['format_audit']
+    doc = Document(record['outputs']['docx'])
+    paragraphs = [p for p in doc.paragraphs if p.text.strip()]
+    assert paragraphs[0].text.strip() == BODY_TITLE
+    assert sum(1 for p in paragraphs if p.text.strip() == BODY_TITLE) == 1
+    full = '\n'.join(p.text for p in paragraphs)
+    assert OLD_TASK_TEXT not in full
+    assert '〔2026〕' not in full
+
+
+def test_title_of_stops_at_fugei_requirement_clause():
+    assert P._title_of({'task_text': S415_TASK_TEXT, 'genre': '通知'}) == PLAN_TITLE
+
+
+def test_output_path_accepts_fullwidth_colon_and_safe_filename():
+    assert P._output_path('已生成 Word 文档：/tmp/a：b.docx\n标题：x', '.docx') == '/tmp/a：b.docx'
+    assert '：' not in P._safe('关于：冬季培训通知')
+
+
+def test_docx_path_with_fullwidth_colon(tmp_path, monkeypatch):
+    from kb_core.tools import doc_write as doc_write_module
+
+    source = tmp_path / 'a：b.docx'
+    source.write_text('x', encoding='utf-8')
+    monkeypatch.setattr(
+        doc_write_module,
+        'doc_write',
+        lambda **kwargs: f'已生成 Word 文档：{source}\n标题：a：b',
+    )
+    result = P._docx({}, [{'heading': 'x', 'paragraphs': ['y']}], 'a：b', str(tmp_path / 'out'))
+    assert result.endswith('.docx')
+    assert '：' not in Path(result).name
+    assert Path(result).is_file()

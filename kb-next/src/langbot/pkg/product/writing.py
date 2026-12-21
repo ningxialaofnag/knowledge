@@ -20,7 +20,7 @@ import os
 import re
 import time
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
@@ -31,8 +31,13 @@ from .settings import repo_root
 logger = logging.getLogger(__name__)
 
 WRITING_WORKFLOW_NAME = '知识中枢写作（默认）'
-WRITING_WORKFLOW_VERSION = 2
+WRITING_WORKFLOW_VERSION = 3
 WRITING_WORKFLOW_MARKER = f'writing=v{WRITING_WORKFLOW_VERSION}'
+WRITING_WORKFLOW_DESCRIPTION = (
+    '知识中枢内置：写前 Grill Me 需求访谈→方案/证据并行；'
+    '起草→自检→结构审与事实审并发→修订润色→终审；未通过最多再走一轮。'
+    f'{WRITING_WORKFLOW_MARKER}'
+)
 MAX_ROUNDS = 2
 DEFAULT_RUN_TIMEOUT_SECONDS = 3600
 MAX_RUN_TIMEOUT_SECONDS = 7200
@@ -109,6 +114,7 @@ REQUIRED_WRITING_NODES = {
     'gate_draft': 'operation',
     'draft_short': 'condition',
     'review_initial': 'agent',
+    'review_parallel': 'operation',
     'gate_initial': 'operation',
     'review_detailed': 'agent',
     'gate_detailed': 'operation',
@@ -124,6 +130,7 @@ REQUIRED_WRITING_NODES = {
     'selfcheck2': 'operation',
     'gate_draft2': 'operation',
     'review_initial2': 'agent',
+    'review_parallel2': 'operation',
     'gate_initial2': 'operation',
     'review_detailed2': 'agent',
     'gate_detailed2': 'operation',
@@ -148,6 +155,8 @@ REQUIRED_WRITING_OPERATIONS = {
     'gate_initial2': 'product.writing.gate.review',
     'gate_detailed': 'product.writing.gate.review',
     'gate_detailed2': 'product.writing.gate.review',
+    'review_parallel': 'product.writing.review.parallel',
+    'review_parallel2': 'product.writing.review.parallel',
     'gate_final': 'product.writing.gate.final',
     'gate_final2': 'product.writing.gate.final',
     'gate_revise': 'product.writing.revise.collect',
@@ -163,11 +172,10 @@ REQUIRED_WRITING_EDGES = {
     ('draft', None, 'selfcheck'),
     ('selfcheck', None, 'gate_draft'),
     ('gate_draft', None, 'draft_short'),
-    ('draft_short', 'ok', 'review_initial'),
+    ('draft_short', 'ok', 'review_parallel'),
     ('draft_short', 'short', 'pack_fail'),
-    ('review_initial', None, 'gate_initial'),
-    ('gate_initial', None, 'review_detailed'),
-    ('review_detailed', None, 'gate_detailed'),
+    ('review_parallel', None, 'gate_initial'),
+    ('gate_initial', None, 'gate_detailed'),
     ('gate_detailed', None, 'revise1'),
     ('revise1', None, 'gate_revise1'),
     ('gate_revise1', None, 'selfcheck_after1'),
@@ -181,10 +189,9 @@ REQUIRED_WRITING_EDGES = {
     ('revise', None, 'gate_revise'),
     ('gate_revise', None, 'selfcheck2'),
     ('selfcheck2', None, 'gate_draft2'),
-    ('gate_draft2', None, 'review_initial2'),
-    ('review_initial2', None, 'gate_initial2'),
-    ('gate_initial2', None, 'review_detailed2'),
-    ('review_detailed2', None, 'gate_detailed2'),
+    ('gate_draft2', None, 'review_parallel2'),
+    ('review_parallel2', None, 'gate_initial2'),
+    ('gate_initial2', None, 'gate_detailed2'),
     ('gate_detailed2', None, 'review_final2'),
     ('review_final2', None, 'gate_final2'),
     ('gate_final2', None, 'round2_pass'),
@@ -661,6 +668,18 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
     gate_final = '【终审结果】\n{{ gate_final.result.summary }}'
     gate_initial2 = '【初审问题】\n{{ gate_initial2.result.summary }}'
     gate_detailed2 = '【详审问题】\n{{ gate_detailed2.result.summary }}'
+    review_initial_input = (
+        f'{task}\n\n{gate_draft}\n\n{audit1}\n\n【待审稿】\n{draft}\n\n只输出 JSON issues。'
+    )
+    review_detailed_input = (
+        f'{task}\n\n{audit1}\n\n{gate_draft}\n\n【待审稿】\n{draft}\n\n只输出 JSON issues。'
+    )
+    review_initial_input2 = (
+        f'{task}\n\n{gate_draft2}\n\n{audit2}\n\n【待审稿】\n{draft2}\n\n只输出 JSON issues。'
+    )
+    review_detailed_input2 = (
+        f'{task}\n\n{audit2}\n\n{gate_draft2}\n\n【待审稿】\n{draft2}\n\n只输出 JSON issues。'
+    )
 
     nodes: list[dict[str, Any]] = [
         {'id': 'start', 'type': 'start', 'name': '收到写作任务', 'config': {'type': 'message'}},
@@ -760,7 +779,7 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
             'initial',
             1,
             prompts['initial'],
-            f'{task}\n\n{gate_draft}\n\n{audit1}\n\n【待审稿】\n{draft}\n\n只输出 JSON issues。',
+            review_initial_input,
         ),
         {
             'id': 'gate_initial',
@@ -773,7 +792,7 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
                     'case_id': '{{ prepare.result.case_id }}',
                     'stage': 'initial',
                     'round': 1,
-                    'text': '{{ review_initial.text }}',
+                    'text': '{{ review_parallel.result.initial }}',
                     'draft': draft,
                 },
             },
@@ -783,8 +802,22 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
             'detailed',
             1,
             prompts['detailed'],
-            f'{task}\n\n{audit1}\n\n{gate_draft}\n\n【待审稿】\n{draft}\n\n只输出 JSON issues。',
+            review_detailed_input,
         ),
+        {
+            'id': 'review_parallel',
+            'type': 'operation',
+            'name': '并发双审（结构审 + 事实审）',
+            'config': {
+                'operation': 'product.writing.review.parallel',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'round': 1,
+                    'initial_input': review_initial_input,
+                    'detailed_input': review_detailed_input,
+                },
+            },
+        },
         {
             'id': 'gate_detailed',
             'type': 'operation',
@@ -796,7 +829,7 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
                     'case_id': '{{ prepare.result.case_id }}',
                     'stage': 'detailed',
                     'round': 1,
-                    'text': '{{ review_detailed.text }}',
+                    'text': '{{ review_parallel.result.detailed }}',
                     'draft': draft,
                 },
             },
@@ -975,10 +1008,7 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
             'initial',
             2,
             prompts['initial'],
-            (
-                f'{task}\n\n【第二轮起草门禁】\n{{{{ gate_draft2.result.summary }}}}\n\n'
-                f'{audit2}\n\n【待审稿】\n{draft2}\n\n只输出 JSON issues。'
-            ),
+            review_initial_input2,
         ),
         {
             'id': 'gate_initial2',
@@ -991,7 +1021,7 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
                     'case_id': '{{ prepare.result.case_id }}',
                     'stage': 'initial',
                     'round': 2,
-                    'text': '{{ review_initial2.text }}',
+                    'text': '{{ review_parallel2.result.initial }}',
                     'draft': draft2,
                 },
             },
@@ -1001,8 +1031,22 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
             'detailed',
             2,
             prompts['detailed'],
-            f'{task}\n\n{audit2}\n\n{gate_draft2}\n\n【待审稿】\n{draft2}\n\n只输出 JSON issues。',
+            review_detailed_input2,
         ),
+        {
+            'id': 'review_parallel2',
+            'type': 'operation',
+            'name': '第二轮并发双审（结构审 + 事实审）',
+            'config': {
+                'operation': 'product.writing.review.parallel',
+                'params': {
+                    'case_id': '{{ prepare.result.case_id }}',
+                    'round': 2,
+                    'initial_input': review_initial_input2,
+                    'detailed_input': review_detailed_input2,
+                },
+            },
+        },
         {
             'id': 'gate_detailed2',
             'type': 'operation',
@@ -1014,7 +1058,7 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
                     'case_id': '{{ prepare.result.case_id }}',
                     'stage': 'detailed',
                     'round': 2,
-                    'text': '{{ review_detailed2.text }}',
+                    'text': '{{ review_parallel2.result.detailed }}',
                     'draft': draft2,
                 },
             },
@@ -1141,11 +1185,10 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
         {'from': 'draft', 'to': 'selfcheck'},
         {'from': 'selfcheck', 'to': 'gate_draft'},
         {'from': 'gate_draft', 'to': 'draft_short'},
-        {'from': 'draft_short', 'branch': 'ok', 'to': 'review_initial'},
+        {'from': 'draft_short', 'branch': 'ok', 'to': 'review_parallel'},
         {'from': 'draft_short', 'branch': 'short', 'to': 'pack_fail'},
-        {'from': 'review_initial', 'to': 'gate_initial'},
-        {'from': 'gate_initial', 'to': 'review_detailed'},
-        {'from': 'review_detailed', 'to': 'gate_detailed'},
+        {'from': 'review_parallel', 'to': 'gate_initial'},
+        {'from': 'gate_initial', 'to': 'gate_detailed'},
         {'from': 'gate_detailed', 'to': 'revise1'},
         {'from': 'revise1', 'to': 'gate_revise1'},
         {'from': 'gate_revise1', 'to': 'selfcheck_after1'},
@@ -1159,10 +1202,9 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
         {'from': 'revise', 'to': 'gate_revise'},
         {'from': 'gate_revise', 'to': 'selfcheck2'},
         {'from': 'selfcheck2', 'to': 'gate_draft2'},
-        {'from': 'gate_draft2', 'to': 'review_initial2'},
-        {'from': 'review_initial2', 'to': 'gate_initial2'},
-        {'from': 'gate_initial2', 'to': 'review_detailed2'},
-        {'from': 'review_detailed2', 'to': 'gate_detailed2'},
+        {'from': 'gate_draft2', 'to': 'review_parallel2'},
+        {'from': 'review_parallel2', 'to': 'gate_initial2'},
+        {'from': 'gate_initial2', 'to': 'gate_detailed2'},
         {'from': 'gate_detailed2', 'to': 'review_final2'},
         {'from': 'review_final2', 'to': 'gate_final2'},
         {'from': 'gate_final2', 'to': 'round2_pass'},
@@ -1388,11 +1430,11 @@ class ProductWritingService:
         return await self.webchat._execution_context(workspace_uuid=workspace_uuid)
 
     # ------------------------------------------------------------------ Workflow
-    def _backup_v1_workflow(self, workflow_uuid: str, stored: dict[str, Any]) -> None:
-        """Upgrade 前把旧图留档；备份出现在产品数据根，不进 git。"""
-
+    def _backup_workflow(
+        self, workflow_uuid: str, stored: dict[str, Any], filename: str
+    ) -> None:
         try:
-            target = self.cases.root.parent / 'writing-workflow-v1-backup.json'
+            target = self.cases.root.parent / filename
             if target.exists():
                 return
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -1409,7 +1451,12 @@ class ProductWritingService:
                 encoding='utf-8',
             )
         except Exception as exc:  # noqa: BLE001 - 留档失败不阻塞升级，但记日志
-            logger.warning('写作 Workflow v1 留档失败：%s', exc)
+            logger.warning('写作 Workflow 留档失败：%s', exc)
+
+    def _backup_v1_workflow(self, workflow_uuid: str, stored: dict[str, Any]) -> None:
+        """Upgrade 前把旧图留档；备份出现在产品数据根，不进 git。"""
+
+        self._backup_workflow(workflow_uuid, stored, 'writing-workflow-v1-backup.json')
 
     def _migrate_v1_graph(self, old_graph: dict[str, Any]) -> dict[str, Any]:
         """v1→v2：保留角色模型/只读工具/超时，提示词按新角色契约升级。"""
@@ -1451,6 +1498,42 @@ class ProductWritingService:
                     values['timeout'] = config['timeout_seconds']
         return graph
 
+    def _migrate_v2_review_parallel_graph(
+        self, old_graph: dict[str, Any]
+    ) -> dict[str, Any]:
+        """v2→v3：保留角色配置，把 A5/A6 串行直审改为并发双审操作。"""
+
+        graph = copy.deepcopy(old_graph or {})
+        default_graph = build_writing_graph()
+        nodes = {
+            str(node.get('id')): node
+            for node in graph.get('nodes') or []
+            if isinstance(node, dict) and node.get('id')
+        }
+        default_nodes = {
+            str(node.get('id')): node
+            for node in default_graph.get('nodes') or []
+            if isinstance(node, dict) and node.get('id')
+        }
+        for node_id in ('review_parallel', 'review_parallel2'):
+            if node_id not in nodes and node_id in default_nodes:
+                nodes[node_id] = copy.deepcopy(default_nodes[node_id])
+                graph.setdefault('nodes', []).append(nodes[node_id])
+        gate_refs = {
+            'gate_initial': '{{ review_parallel.result.initial }}',
+            'gate_detailed': '{{ review_parallel.result.detailed }}',
+            'gate_initial2': '{{ review_parallel2.result.initial }}',
+            'gate_detailed2': '{{ review_parallel2.result.detailed }}',
+        }
+        for node_id, ref in gate_refs.items():
+            node = nodes.get(node_id)
+            if not isinstance(node, dict):
+                continue
+            node.setdefault('config', {}).setdefault('params', {})['text'] = ref
+        # 固定骨架不允许用户改边；用默认新边替换，移除 A5/A6 串行直连。
+        graph['edges'] = copy.deepcopy(default_graph.get('edges') or [])
+        return graph
+
     async def ensure_workflow(self) -> str:
         if self._workflow_uuid:
             return self._workflow_uuid
@@ -1468,17 +1551,19 @@ class ProductWritingService:
                 graph = (stored or {}).get('graph') or {}
                 migrated = False
                 if WRITING_WORKFLOW_MARKER not in description:
-                    if 'writing=v1' not in description:
+                    if 'writing=v1' in description:
+                        self._backup_v1_workflow(uuid_value, stored)
+                        graph = self._migrate_v1_graph(graph)
+                    elif 'writing=v2' in description:
+                        self._backup_workflow(
+                            uuid_value, stored, 'writing-workflow-v2-backup.json'
+                        )
+                        graph = self._migrate_v2_review_parallel_graph(graph)
+                    else:
                         raise ProductWritingError(
                             f'默认写作 Workflow 版本不一致（缺少 {WRITING_WORKFLOW_MARKER}），请由产品升级流程重建'
                         )
-                    self._backup_v1_workflow(uuid_value, stored)
-                    graph = self._migrate_v1_graph(graph)
-                    description = (
-                        '知识中枢内置：写前 Grill Me 需求访谈→方案/证据并行；'
-                        '起草→自检→结构审→事实审→修订润色→终审；未通过最多再走一轮。'
-                        f'{WRITING_WORKFLOW_MARKER}'
-                    )
+                    description = WRITING_WORKFLOW_DESCRIPTION
                     migrated = True
                 else:
                     migrated = _ensure_prepare_skill_param(graph)
@@ -1511,11 +1596,7 @@ class ProductWritingService:
                 context,
                 {
                     'name': WRITING_WORKFLOW_NAME,
-                    'description': (
-                        '知识中枢内置：写前 Grill Me 需求访谈→方案/证据并行；'
-                        '起草→自检→结构审→事实审→修订润色→终审；未通过最多再走一轮。'
-                        f'{WRITING_WORKFLOW_MARKER}'
-                    ),
+                    'description': WRITING_WORKFLOW_DESCRIPTION,
                     'emoji': '✍️',
                     'graph': graph,
                     'is_enabled': True,
@@ -1735,17 +1816,18 @@ class ProductWritingService:
             'status': 'prepared',
         }
         self.cases.save(case)
+        title = legacy_pack._title_of(spec, prep)
         return {
             'case_id': case_id,
             'profile_id': profile['id'],
             'profile_name': profile.get('name') or profile['id'],
-            'title': legacy_pack._title_of(spec),
+            'title': title,
             'has_materials': bool(materials),
             'materials_count': len(materials),
             'spec': spec,
             'brief': brief,
             'summary': (
-                f'已准备《{legacy_pack._title_of(spec)}》写作任务：'
+                f'已准备《{title}》写作任务：'
                 f'{profile.get("name") or profile["id"]}，素材 {len(materials)} 条'
             ),
         }
@@ -1978,6 +2060,132 @@ class ProductWritingService:
         result['summary'] = '\n'.join(lines)
         return result
 
+    async def parallel_review_case(
+        self,
+        payload: dict[str, Any],
+        *,
+        runtime: Any = None,
+        message: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """22B：并发运行 A5 结构审与 A6 事实审，两路互不读取对方结论。"""
+        if runtime is None:
+            raise ProductWritingError('并发双审缺少 Workflow 运行时')
+        round_no = 1 if _as_int(payload.get('round'), 1) <= 1 else 2
+        initial_input = str(payload.get('initial_input') or '')
+        detailed_input = str(payload.get('detailed_input') or '')
+        if not initial_input.strip() or not detailed_input.strip():
+            raise ProductWritingError('并发双审缺少审稿输入')
+        _workflow_uuid, stored = await self._stored_workflow()
+        graph = copy.deepcopy(stored.get('graph') or {})
+        validate_writing_skeleton(graph)
+        role_nodes: dict[str, dict[str, Any]] = {}
+        for node in graph.get('nodes') or []:
+            if not isinstance(node, dict) or node.get('type') != 'agent':
+                continue
+            config = node.get('config') or {}
+            role = str(config.get('role') or '')
+            if role in ('initial', 'detailed') and _as_int(config.get('round'), 0) == round_no:
+                role_nodes.setdefault(role, node)
+        initial_node = role_nodes.get('initial')
+        detailed_node = role_nodes.get('detailed')
+        if not initial_node or not detailed_node:
+            raise ProductWritingError(f'默认写作 Workflow 缺少第 {round_no} 轮结构审/事实审角色')
+        from langbot.pkg.workflow import access
+
+        async def notify(
+            node: dict[str, Any],
+            state: str,
+            started: datetime,
+            finished: datetime | None = None,
+            error: str = '',
+        ) -> None:
+            listener = getattr(runtime, 'step_listener', None)
+            if listener is None:
+                return
+            event = {
+                'state': state,
+                'node_id': node.get('id'),
+                'node_type': 'agent',
+                'node_name': node.get('name') or node.get('id'),
+                'error': error,
+                'started_at': started,
+                'finished_at': finished,
+            }
+            if finished is not None:
+                event['elapsed_ms'] = int(max(0.0, (finished - started).total_seconds()) * 1000)
+            result = listener(event)
+            if asyncio.iscoroutine(result):
+                await result
+
+        async def run_review(
+            node: dict[str, Any], role: str, text: str
+        ) -> str:
+            started = datetime.now(timezone.utc).replace(tzinfo=None)
+            await notify(node, 'started', started)
+            try:
+                try:
+                    timeout = int(
+                        (node.get('config') or {}).get('timeout_seconds')
+                        or os.environ.get('KB_WORKFLOW_AGENT_TIMEOUT_SECONDS')
+                        or 1800
+                    )
+                except (TypeError, ValueError):
+                    timeout = 1800
+                timeout = max(1, min(7200, timeout))
+                result = await asyncio.wait_for(
+                    access.invoke(
+                        self.ap,
+                        runtime,
+                        'run_agent',
+                        {
+                            'agent': (node.get('config') or {}).get('agent') or {},
+                            'text': text,
+                            'deliver': False,
+                            'use_history': False,
+                            'step_id': f'parallel_review:{round_no}:{role}',
+                        },
+                        message=message or {},
+                    ),
+                    timeout=timeout,
+                )
+                answer = str((result or {}).get('text') or '')
+            except Exception as exc:  # noqa: BLE001 - 等两路收尾后再抛出
+                finished = datetime.now(timezone.utc).replace(tzinfo=None)
+                await notify(node, 'failed', started, finished, error=str(exc))
+                raise
+            finished = datetime.now(timezone.utc).replace(tzinfo=None)
+            await notify(node, 'completed', started, finished)
+            return answer
+
+        results = await asyncio.gather(
+            run_review(initial_node, 'initial', initial_input),
+            run_review(detailed_node, 'detailed', detailed_input),
+            return_exceptions=True,
+        )
+        failures = [item for item in results if isinstance(item, BaseException)]
+        if failures:
+            error = failures[0]
+            raise ProductWritingError(f'并发双审失败：{error}') from error
+        initial_answer = str(results[0])
+        detailed_answer = str(results[1])
+        case_id = str(payload.get('case_id') or '')
+        if case_id:
+            case = self.cases.get(case_id)
+            case.setdefault('parallel_reviews', {})[str(round_no)] = {
+                'initial_chars': len(initial_answer),
+                'detailed_chars': len(detailed_answer),
+                'saved_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            }
+            self.cases.save(case)
+        return {
+            'initial': initial_answer,
+            'detailed': detailed_answer,
+            'summary': (
+                f'并发双审完成（第 {round_no} 轮）：'
+                f'结构审 {len(initial_answer)} 字，事实审 {len(detailed_answer)} 字'
+            ),
+        }
+
     async def collect_revision(self, payload: dict[str, Any]) -> dict[str, Any]:
         from kb_core.writing import workflows as legacy_workflows
 
@@ -2154,6 +2362,7 @@ class ProductWritingService:
             audit_result,
             {'text': text, 'changes': revise_res.get('changes') or [], 'skipped': []},
             run_root=str(self.cases.root.parent / 'runs'),
+            prep=case.get('prep') or {},
         )
         outputs = record.get('outputs') or {}
         history_md = Path(str(outputs.get('dir') or '')) / '修订历史.md'
@@ -2541,12 +2750,22 @@ class ProductWritingService:
             await self._request_context(), workflow_uuid, execution_uuid
         )
         case_id = ''
+        deliverables: dict[str, Any] = {}
+        outcome = 'completed'
         for step in execution_record.get('steps') or []:
-            if step.get('node_id') == 'prepare':
+            node_id = step.get('node_id')
+            if node_id == 'prepare':
                 output = step.get('outputs') or {}
                 result = output.get('result') if isinstance(output, dict) else {}
                 if isinstance(result, dict):
                     case_id = str(result.get('case_id') or '')
+            elif node_id in ('pack_pass', 'pack_fail'):
+                output = step.get('outputs') or {}
+                result = output.get('result') if isinstance(output, dict) else {}
+                if isinstance(result, dict) and isinstance(result.get('deliverables'), dict):
+                    deliverables = result['deliverables']
+                if node_id == 'pack_fail':
+                    outcome = 'failed'
         first_reply = runtime.replies[-1] if runtime.replies else None
         if first_reply is not None and not final_state['text']:
             final_state['text'] = ''.join(
@@ -2559,6 +2778,8 @@ class ProductWritingService:
             'run_id': execution_uuid,
             'files': final_state['files'],
             'case_id': case_id,
+            'deliverables': deliverables,
+            'outcome': outcome,
             'model_uuid': chosen_model,
             'steps': len(execution_record.get('steps') or []),
             'status': 'completed',

@@ -676,3 +676,130 @@ async def test_writing_request_enters_interview_and_does_not_start_writer():
     assert any(event['type'] == 'writing_prep' and event['prep']['status'] == 'interviewing' for event in events)
     assert types[-1] == 'run_end' and events[-1]['status'] == 'completed'
     assert not writer_called
+
+
+async def test_writing_pipeline_persists_roles_and_outputs_for_history():
+    service, conversations = _service()
+    roles = ('draft', 'initial', 'detailed', 'revise', 'final')
+
+    async def fake_writing(request, emit):
+        for role in roles:
+            await emit({'type': 'role_progress', 'role': role, 'state': 'started', 'label': role})
+            await emit({'type': 'role_progress', 'role': role, 'state': 'completed', 'label': role})
+        await emit({'type': 'text', 'text': '已生成。'})
+        return {
+            'final_text': '已生成。',
+            'run_id': 'run-22f',
+            'case_id': 'case-22f',
+            'deliverables': {
+                'docx': {
+                    'name': '通知_定稿.docx',
+                    'kind': 'docx',
+                    'artifact_id': 'art-docx',
+                    'path': '/tmp/通知_定稿.docx',
+                    'size': 10,
+                },
+                'audit_xlsx': {
+                    'name': '合规差异核查表.xlsx',
+                    'kind': 'xlsx',
+                    'artifact_id': 'art-xlsx',
+                },
+            },
+        }
+
+    service.writing_runner = fake_writing
+    _armed_writing(conversations, 'conv-22f', '写一份通知')
+    events = await _collect(
+        service, '确认并开始写作', session_id='conv-22f', prep_action='confirm'
+    )
+    pipeline_events = [event for event in events if event['type'] == 'pipeline']
+    assert pipeline_events
+    latest = pipeline_events[-1]['pipeline']
+    assert latest['status'] == 'completed'
+    assert [item['state'] for item in latest['roles']] == ['completed'] * 8
+    assert [item['artifact_id'] for item in latest['outputs']] == ['art-docx', 'art-xlsx']
+    assert latest['outputs'][0]['label'] == '定稿（Word）'
+
+    meta = conversations.rows['conv-22f']['meta']
+    assert meta['writing_pipeline']['status'] == 'completed'
+    assert meta['writing_pipeline']['outputs'][0]['artifact_id'] == 'art-docx'
+
+    history = await service.history('conv-22f')
+    assert history['pipeline']['status'] == 'completed'
+    assert history['outputs'][1]['label'] == '合规差异核查表（Excel）'
+    assert history['session']['id'] == 'conv-22f'
+
+
+async def test_writing_prep_stream_persists_pipeline_progress():
+    service, conversations = _service()
+
+    async def fake_prep(conversation, text, **kwargs):
+        yield {
+            'type': 'role_progress',
+            'role': 'interview',
+            'label': '需求访谈官',
+            'state': 'started',
+        }
+        yield {
+            'type': 'role_progress',
+            'role': 'interview',
+            'label': '需求访谈官',
+            'state': 'waiting',
+        }
+        yield {
+            'type': 'result',
+            'text': 'Q1 这份通知发给谁？',
+            'prep': {
+                'status': 'interviewing',
+                'round': 1,
+                'min_rounds': 2,
+                'max_rounds': 5,
+                'plan_ready': False,
+            },
+        }
+
+    service.prep.run_message = fake_prep  # type: ignore[method-assign]
+    events = await _collect(service, '写一份关于举办培训的通知')
+    pipeline_events = [event for event in events if event['type'] == 'pipeline']
+    assert pipeline_events
+    latest = pipeline_events[-1]['pipeline']
+    assert latest['status'] == 'prepping'
+    assert {item['role']: item['state'] for item in latest['roles']}['interview'] == 'waiting'
+    assert any(
+        event['type'] == 'role_progress' and event['state'] == 'waiting' for event in events
+    )
+    session_id = events[0]['session_id']
+    meta = conversations.rows[session_id]['meta']
+    assert meta['writing_pipeline']['roles'][0]['state'] == 'waiting'
+
+
+async def test_writing_pipeline_marks_review_failure_instead_of_completed():
+    service, conversations = _service()
+
+    async def fake_writing(request, emit):
+        for role in ('draft', 'initial', 'detailed', 'revise', 'final'):
+            await emit({'type': 'role_progress', 'role': role, 'state': 'completed', 'label': role})
+        await emit({'type': 'text', 'text': '终审未通过。'})
+        return {
+            'final_text': '终审未通过。',
+            'run_id': 'run-failed',
+            'case_id': 'case-failed',
+            'outcome': 'failed',
+            'deliverables': {
+                'notice': {
+                    'name': '未通过说明.md',
+                    'kind': 'md',
+                    'artifact_id': 'art-notice',
+                }
+            },
+        }
+
+    service.writing_runner = fake_writing
+    _armed_writing(conversations, 'conv-failed', '写一份通知')
+    events = await _collect(
+        service, '确认并开始写作', session_id='conv-failed', prep_action='confirm'
+    )
+    latest = [event for event in events if event['type'] == 'pipeline'][-1]['pipeline']
+    assert latest['status'] == 'failed'
+    assert [item['state'] for item in latest['roles']] == ['completed'] * 8
+    assert latest['outputs'][0]['label'] == '未通过说明（Markdown）'

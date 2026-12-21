@@ -309,7 +309,7 @@ def main() -> int:
     # ---------------- 10. 装到别的目录也能跑：脚本里不许写死本机路径 ----------------
     print('\n[10] 随包脚本不许写死 /vol2/@appdata/trim.openclaw（换目录/应用中心版就靠这条）')
     shipped = ['start.sh', 'health_guard.sh', 'kb_gateway_start.sh', 'kb_daemon.sh',
-               'kb_kpage_daemon.sh', 'night_run.sh', 'night_push_monitor.sh', 'kb.sh',
+               'kb_kpage_daemon.sh', 'night_run.sh', 'kb.sh',
                'run_app.sh', 'restart_app.sh', 'env.sh',
                'kb_backup.sh', 'kb_restore.sh', 'kb_env.py', 'doctor.py',
                'deploy/cron.sh', 'deploy/install.sh', 'deploy/uninstall.sh',
@@ -324,7 +324,7 @@ def main() -> int:
                 hard.append(rel)
     check('没有一个写死本机安装路径', not hard, hard)
     for rel in ('start.sh', 'health_guard.sh', 'kb_gateway_start.sh', 'kb_daemon.sh',
-                'kb_kpage_daemon.sh', 'night_run.sh', 'night_push_monitor.sh'):
+                'kb_kpage_daemon.sh', 'night_run.sh'):
         p = os.path.join(ROOT, rel)
         with open(p, encoding='utf-8', errors='replace') as fh:
             body = fh.read()

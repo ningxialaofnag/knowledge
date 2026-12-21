@@ -219,6 +219,17 @@ OPERATION_DOCS: dict[str, OperationDoc] = {
         risk='write',
         exposure='all',
     ),
+    'product.writing.review.parallel': OperationDoc(
+        domain='writing',
+        label={'en_US': 'Parallel Review', 'zh_Hans': '并发双审'},
+        summary='Run structural and factual reviews concurrently without sharing conclusions.',
+        description=(
+            'The two review roles keep separate prompts, models, inputs and findings; '
+            'the gates still decide pass/fail.'
+        ),
+        risk='write',
+        exposure='all',
+    ),
     'product.writing.revise.collect': OperationDoc(
         domain='writing',
         label={'en_US': 'Collect Revision', 'zh_Hans': '收集修订'},
