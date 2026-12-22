@@ -1098,6 +1098,13 @@ def api_docs():
         # 用 night_state 的 basename，设置页说异常 0、这里能筛出 85 条（DATA-05）。
         if status in ('completed', 'processing', 'pending', 'failed'):
             rows = [x for x in rows if status_by_path.get(x) == status]
+            # 待处理/异常文档尚未进向量库，不在 srcs 里；状态筛选要能列出它们，
+            # 否则 counts.pending=39 而 /api/docs?status=pending 返回 0（2026-12-23 B-04）。
+            seen = set(srcs)
+            extra = [p for p, st in status_by_path.items() if st == status and p not in seen]
+            if q:
+                extra = [p for p in extra if q in str(p).lower()]
+            rows = extra + rows
         else:
             rows = []
     total_f = len(rows)
