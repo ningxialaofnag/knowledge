@@ -22,3 +22,6 @@ FAILED tests/product/test_wps_sync.py::test_wps_checkpoint_keeps_unprocessed_old
 【静态检查】
 compileall_OK
 All checks passed!
+
+【生产验证 12:43】
+kb-next 重启 exit=0；/healthz code=0 msg=ok；channels API ok。
