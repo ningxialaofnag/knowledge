@@ -38,7 +38,7 @@ class FakeCli:
         }
         self.contents = {
             "a": "# 通知\n正文 A\n",
-            "b": "# 报告\n正文 B\n",
+            "b": "# 报告\n![图](data:image/png;base64,QUJDREVGR0g=)\n正文 B\n",
             "c": "# 子文档\n正文 C\n",
             "md": "# 说明\n正文 MD\n",
         }
@@ -132,7 +132,10 @@ def test_wps_sync_writes_markdown_incrementally_and_paginates(tmp_path: Path):
     assert counts["skipped"] == 1 and counts["failed"] == 0
     root = tmp_path / "sources" / "workdocs" / "WPSDCS"
     assert (root / "通知.docx.md").read_text(encoding="utf-8").startswith("# 通知")
-    assert (root / "制度" / "报告.pdf.md").read_text(encoding="utf-8").startswith("# 报告")
+    report_text = (root / "制度" / "报告.pdf.md").read_text(encoding="utf-8")
+    assert report_text.startswith("# 报告")
+    assert "data:image" not in report_text and "base64" not in report_text
+    assert "图片已省略" in report_text
     assert (root / "制度" / "子文档.otl.md").exists()
     assert (root / "说明.md").exists()
     assert not (root / "图.png.md").exists()

@@ -656,7 +656,7 @@
           <div class="set-panel" data-set="wps">
             <div class="card set-card">
               <div class="section-title" style="margin-top:0"><span class="bar"></span>WPS 云文档同步</div>
-              <div class="agent-note">授权一次后由知识中枢后台按固定间隔检查个人 WPS 云文档，有新增或修改就把正文拉回知识库。目标目录 <code>WPSDCS</code>，保留云盘层级；图片、压缩包等不能读取正文的项会跳过并计数。WPS 个人云文档没有变更推送，检查间隔用于自动发现更新。</div>
+              <div class="agent-note">授权一次后由知识中枢后台按固定间隔检查个人 WPS 云文档，有新增或修改就把正文拉回知识库。目标目录 <code>WPSDCS</code>，保留云盘层级；独立图片、压缩包等不能读取正文的项会跳过并计数；文档内嵌图片也会省略，只把文字拉回知识库。WPS 个人云文档没有变更推送，检查间隔用于自动发现更新。</div>
               <div id="wpsStatus" class="agent-meta"><div class="loading">读取 WPS 同步状态…</div></div>
               <div class="set-actions">
                 <button type="button" class="btn primary" id="wpsAuthStart" onclick="wpsStartAuth()">连接 WPS</button>
