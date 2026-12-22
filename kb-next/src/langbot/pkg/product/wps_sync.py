@@ -541,16 +541,23 @@ class WpsSyncManager:
                 pass
         with self._lock:
             cancelled = self._auth_cancelled
+            previous = dict(self._auth_previous or {})
             self._auth_proc = None
             self._auth_thread = None
+            previous_authorized = previous.get("state") == "authorized"
             if cancelled:
-                self._auth_state = {
-                    "state": "unauthorized",
-                    "installed": bool(getattr(self.cli, "available", False)),
-                    "message": "已取消授权",
-                    "url": "",
-                    "started_at": "",
-                }
+                if previous_authorized:
+                    self._auth_state = dict(previous)
+                    self._auth_state["message"] = "已取消重新授权；原连接仍有效"
+                    self._auth_state["url"] = ""
+                else:
+                    self._auth_state = {
+                        "state": "unauthorized",
+                        "installed": bool(getattr(self.cli, "available", False)),
+                        "message": "已取消授权",
+                        "url": "",
+                        "started_at": "",
+                    }
                 self._auth_cache = dict(self._auth_state)
                 self._auth_cache_at = _now_ts()
             elif returncode == 0:
@@ -565,13 +572,18 @@ class WpsSyncManager:
                 self._auth_cache_at = _now_ts()
                 self._wake.set()
             else:
-                self._auth_state = {
-                    "state": "failed",
-                    "installed": True,
-                    "message": (last_message or "授权未完成；请重新点击连接 WPS")[:200],
-                    "url": "",
-                    "started_at": "",
-                }
+                if previous_authorized:
+                    self._auth_state = dict(previous)
+                    self._auth_state["message"] = "重新授权未完成；原连接仍有效"
+                    self._auth_state["url"] = ""
+                else:
+                    self._auth_state = {
+                        "state": "failed",
+                        "installed": True,
+                        "message": (last_message or "授权未完成；请重新点击连接 WPS")[:200],
+                        "url": "",
+                        "started_at": "",
+                    }
                 self._auth_cache = dict(self._auth_state)
                 self._auth_cache_at = _now_ts()
         self._log("WPS 授权%s" % ("成功" if returncode == 0 and not cancelled else "未完成"))
