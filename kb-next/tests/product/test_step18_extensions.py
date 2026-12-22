@@ -129,13 +129,13 @@ def test_catalog_loader_drops_bad_entries(tmp_path: Path) -> None:
             **base,
             'id': 'bad-perm',
             'url': 'https://github.com/acme/perm/releases/download/v1/perm.lbpkg',
-            'permissions': ['mcp'],
+            'permissions': ['unknown.cap'],
         },
         {
             **base,
             'id': 'bad-component',
             'url': 'https://github.com/acme/page/releases/download/v1/page.lbpkg',
-            'components': ['Page'],
+            'components': ['Unknown'],
         },
         {
             **base,
@@ -170,11 +170,11 @@ def test_inspect_plugin_rejects_missing_license_incompatible_or_overreach(tmp_pa
             'extension_incompatible',
         ),
         (
-            _plugin_zip(permissions={'workspace_operations': [], 'capabilities': ['mcp']}),
+            _plugin_zip(permissions={'workspace_operations': [], 'capabilities': ['unknown.cap']}),
             'extension_permission_rejected',
         ),
         (
-            _plugin_zip(component_kinds={'Page': {'fromDirs': [{'path': 'components/pages/'}]}}),
+            _plugin_zip(component_kinds={'Unknown': {'fromDirs': [{'path': 'components/unknown/'}]}}),
             'extension_component_rejected',
         ),
     ]
