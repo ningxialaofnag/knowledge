@@ -2,6 +2,15 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-23 04:20 知识图谱页左栏重排与旧壳顶栏浅色（S-466，1.6.2）
+
+- **用户指令**：04:15 截图指出图谱页黑框左边栏占比大、字少、下半截空；顶部颜色与其他页不同，只有图谱页是深色/灰色。
+- **根因**：旧壳经网关进入图谱时 `go('nebula')` 给 `body` 加 `graph-page`，`content-light.css` 把 `.app/.main` 设为 `#070605`，透明顶栏透出深色成灰色；左栏固定 300px、摘要 9px/提示 7px，顶部控制条横在右上方，左栏下半截空。
+- **实现**：旧壳 `body.graph-page` 改回浅色渐变、透明顶栏，`content-light.css?v=20261223a`；新 universe 左栏收窄到 280 设计宽、说明字号放大；场景控制移入左栏竖排控制卡，`placeLeftControls()` 按当前视图左栏实际底部动态定 top（<620px 高度回退原位置）；`embed-light.css`/`universe.js?v=20261223a`。改动 `kb-next/src/langbot/static_user/universe/{embed-light.css,universe.js,universe.html}`、`kb-next/src/langbot/static_user/ui-v2/content-light.css`、`static/ui-v2/content-light.css`、`templates/main.html`、`kb-next/src/langbot/templates_user/main.html`、`tools/ui/nebula_check.py`。
+- **验证**：`nebula_check.py` NEBULA: OK；`audit.py --pages nebula` FAIL:0；`matrix.py --pages nebula` 12 档 0 问题；`node --check universe.js` OK；`test_version_records.py` 4 passed；`kb_ver.sh --check` 1.6.2。
+- **待上线**：提交后重启 kb-next 与 kb-app-legacy（旧壳顶栏与查询串需要重启生效），再核对四服务/版本/网关顶栏；旧壳此前停在 1.5.4 的版本一致性一并解决。
+- **下一步**：请用户复看图谱页左栏与顶栏后验收 S-466。
+
 ## 2026-12-23 03:40 文档管理文章列表铺满视口（S-465，1.6.1）
 
 - **用户指令**：03:15 截图指出文档管理页内容框没到底、中间内容特别少、留白显得别扭。
@@ -46,7 +55,7 @@
 - **验证**：`nebula_check.py`（经公共网关）**NEBULA: OK**，含新增「总览/文档/图谱/对话四档图框一致」；`tools/ui/audit.py` 全量 **FAIL: 0**；截图 1920/1440/1024/390 见 `docs/evidence/graph-fixed-frame-1.5.4/`。网关 quick audit 有 1 项既有 agent 320 宽度失败（输入条比正文列窄，与本次图谱改动无关）。
 - **上线**：版本 **1.5.4**，四服务重启后核对；待用户验收。
 
-更新时间：**2026-12-23 03:44**（**1.6.1：文档管理文章列表铺满视口；1.6.0 审计 B-01~B-29 全部关闭**）
+更新时间：**2026-12-23 04:20**（**1.6.2：知识图谱页左栏重排与旧壳顶栏浅色**）
 
 ## 2026-12-22 21:12 分类设置 S-27/28/29 上线；验收关闭、清理、WPS 说明文档
 

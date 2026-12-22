@@ -100,6 +100,10 @@ SHELL = r"""() => {
     src: f.src || '',
     display: getComputedStyle(f).display,
     overflow: document.documentElement.scrollWidth - innerWidth,
+    bodyClass: document.body.className,
+    mainBg: getComputedStyle(document.querySelector('.main')).backgroundColor,
+    mainBgi: getComputedStyle(document.querySelector('.main')).backgroundImage.slice(0, 120),
+    topBg: getComputedStyle(document.querySelector('.main > .topbar')).backgroundColor,
   };
 }"""
 
@@ -738,6 +742,10 @@ def main() -> int:
             check(f'{w} iframe 是图谱嵌入页',
                   '/nebula/universe/' in s.get('src', '') and 'embed=1' in s.get('src', ''), s.get('src'))
             check(f'{w} 主站外壳无横向溢出', s.get('overflow', 99) <= 1, s.get('overflow'))
+            if 'graph-page' in (s.get('bodyClass') or ''):
+                check(f'{w} 图谱页顶栏不再透出深色底',
+                      s.get('mainBg') != 'rgb(7, 6, 5)' and '251, 250, 247, 0' in (s.get('topBg') or ''),
+                      f"main={s.get('mainBg')} top={s.get('topBg')}")
 
             fr = frame_of(pg)
             check(f'{w} 图谱 iframe 已加载', bool(fr))
@@ -761,6 +769,21 @@ def main() -> int:
                 check(f'{w} 图谱处于嵌入模式', bool(i.get('embed')), i.get('vw'))
                 if i.get('vw', 0) > 900:
                     check_desktop_theme(w, i)
+                    if i.get('vh', 0) >= 620:
+                        lr = fr.evaluate("""() => {
+                          const q = s => document.querySelector(s);
+                          const r = e => { if (!e) return null; const b = e.getBoundingClientRect(); return {l: b.left, t: b.top, b: b.bottom, r: b.right, w: b.width}; };
+                          const head = r(q('.rel-head')), ctrl = r(q('.controls')), stage = r(q('#stage'));
+                          return {head, ctrl, stageW: stage ? stage.w : 0};
+                        }""")
+                        hd, ct = lr.get('head') or {}, lr.get('ctrl') or {}
+                        check(f'{w} 图谱左栏控制卡在说明下方且不重叠',
+                              bool(hd) and bool(ct) and ct.get('t', -1) >= hd.get('b', 99999) - 1
+                              and abs(ct.get('l', -1) - hd.get('l', -2)) <= 2,
+                              f"head={hd} ctrl={ct}")
+                        check(f'{w} 图谱左栏收窄到 280 设计宽',
+                              lr.get('stageW', 0) > 0 and hd.get('w', 999) / lr['stageW'] <= 0.205,
+                              f"headW={hd.get('w')} stageW={lr.get('stageW')}")
                     if h >= 600:
                         fr.click('#panel-toggle')
                         pg.wait_for_timeout(700)
