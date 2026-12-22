@@ -1,0 +1,23 @@
+=== A-17 WPS 状态轮询失败后停止 / 请求无超时 ===
+2026-12-22 15:12 CST
+
+【修复前】`tools/smoke_a17_polling.py --before`：1/5 passed, FAIL: 4
+  FAIL 网络拒绝/500 后仍有自动重试并恢复轮询  请求次数=1
+  FAIL 恢复成功后不再停留在读取失败  state='读取失败：Failed to fetch'
+  FAIL 状态请求超时后结束 loading  state=''
+  FAIL 超时后仍会继续自动重试  calls=1
+
+【根因】`loadWps()` 只在 `try` 成功分支调用 `schedulePolling`；一次网络失败/5xx 后 timer 已被清且不再排期。`api()` 直接 `await fetch`，没有超时；请求悬挂时 `loading=true` 永不释放，手动刷新也被 `if (loading) return` 挡住。
+
+【修法】
+- `settings-wps.js` 的 `api()` 增加 AbortController，10 秒超时；AbortError 转为「请求超时」。
+- `loadWps()` catch 调用 `scheduleRetry()`：按 2s→4s→…→30s 指数退避，仅在 WPS 页签可见时继续；任何成功响应把退避重置，并恢复原有 1.5s/2.5s 状态轮询。
+- 不新增接口/端口，不改后端。
+
+【修复后】
+`venv/bin/python tools/smoke_a17_polling.py`：8/8 passed, FAIL: 0
+  网络拒绝→500→成功→按 running 恢复轮询：4 次请求，间隔 2.02s / 4.00s / 2.51s。
+  慢请求 10s 后 UI 显示「请求超时」，loading 释放并发出第 2 次自动请求。
+`node --check kb-next/src/langbot/static_user/ui-v2/settings-wps.js`：通过。
+`tools/ui/audit.py --quick`：6 档 × 8 页 == FAIL: 0 ==。
+`kb-next/.venv/bin/python -m pytest -q kb-next/tests/product/test_wps_sync.py`：12 passed。
