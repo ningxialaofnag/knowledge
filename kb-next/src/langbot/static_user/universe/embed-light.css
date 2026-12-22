@@ -650,7 +650,7 @@ html.embed .star-card-body .sc-row em { color: var(--g-gold-2); }
  * 顶部场景控制不再横跨图框与右面板，改为左列竖排控制卡；控制卡位置由
  * universe.js 的 placeLeftControls() 按当前视图左列实际底部动态计算。
  */
-@media (min-width: 901px) {
+@media (min-width: 901px) and (min-height: 620px) {
   html.embed .hero.hero-min,
   html.embed .rel-head,
   html.embed .library-hero { width: 280px; }

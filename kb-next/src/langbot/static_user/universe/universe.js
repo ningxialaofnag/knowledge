@@ -3767,7 +3767,8 @@
   function placeLeftControls() {
     var c = document.querySelector('.controls');
     if (!c) return;
-    if (!document.documentElement.classList.contains('embed') || window.innerWidth <= 900) {
+    if (!document.documentElement.classList.contains('embed') || window.innerWidth <= 900
+        || window.innerHeight < 620) {
       c.style.top = '';
       return;
     }

@@ -3900,3 +3900,9 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-465 | 用户反馈：文档管理文章内容框没有到底，中间显示内容特别少、大片留白，设计显得别扭。1024×724 实测卡片 430px、`fs-main` 与 `fs-wrap` 高度不一致，页面滚到底后卡片下仍空白；1280/1024 宽度可见行只剩 2~3 行。 | ① `fs-wrap` 用 `100dvh-392/214` 猜高度，页头+分区实际占高变化后对不上；② `fs-main` 在 ≤1040 用 `100dvh-214`，比 `fs-wrap` 430px 更高；③ S-459 为保住自动列宽把隐藏列做成 0 宽 `table-cell`，列内时间/大小文字在 0 宽下竖排，把行高从 65px 撑到 92px；④ 状态筛在 1024 下被 flex 压成两行。 | 桌面 ≥901 用 flex 把 `content → page-pad → docs-pane → fs-wrap → table-scroll` 串成剩余高度，`docs-files` 时页面不纵向滚动；页头压成一行标题+单行说明（≈216→66px），平板上分区改两列；0 宽隐藏列的子节点一并 `display:none`；761~1180 宽度搜索/排序/状态筛单行横滑、状态 pill `flex:0 0 auto` 不折行；`docs.css` 查询串升 `20261223a`。 | **待验收（2026-12-23）**：`docs_check.py` **DOCS: OK**（新增 1440/1024「内容框到底、行高≤70、首屏行数」断言）；`tools/ui/audit.py --pages docs` **FAIL: 0**（17 档）；`matrix.py --widths 320..1920 --pages docs` **0 问题**（15 档）。1440：卡片底=内容区底-18，6 行可见；1024×724：3 行可见、无空白（修复前 2 行且有空白）。kb-next 03:42 已重启，`/api/version` 1.6.1；截图/日志 `docs/evidence/docs-layout-1.6.1/`。版本 1.6.1。 |
+
+## 2026-12-23 04:20 知识图谱页左栏稀疏与旧壳顶栏深色（S-466）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-466 | 用户反馈：知识图谱页黑框左边的栏占比偏大，字少、下半截空，显得别扭；顶部颜色与所有页不同（深色/灰），其他页都是浅色。 | 用户从旧壳经网关/LAN 进入时，旧壳 `go('nebula')` 给 `body` 加 `graph-page`，`content-light.css` 把 `.app/.main` 设为 `#070605`，透明顶栏透出深色底成灰色；左栏沿用 520/300px 设计且摘要 9px、提示 7px，顶部场景控制横在图框右上，左栏下半截没有内容。 | 旧壳图谱页的 `body.graph-page` 背景改回与其它页相同的浅色渐变，内容区透明，顶栏透明；`content-light.css` 引用升 `20261223a`。图谱左栏收窄到 280 设计宽，图谱说明放大到 12/10px（按舞台比例反向补偿）；场景控制移入左栏竖排控制卡，位置由 `universe.js:placeLeftControls()` 按当前视图左栏实际底部动态计算，620px 以下视口保留原位置；`embed-light.css`/`universe.js` 查询串升 `20261223a`。 | **待验收（2026-12-23）**：`nebula_check.py` **NEBULA: OK**（含新增左栏控制卡不重叠/左栏宽度/旧壳顶栏浅色断言）；`tools/ui/audit.py --pages nebula` **FAIL: 0**（18 档）；`matrix.py --pages nebula` 320..1920 共 12 档 0 问题；`node --check universe.js` OK；`test_version_records.py` 4 passed；版本 1.6.2。 |
