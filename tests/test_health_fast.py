@@ -220,7 +220,10 @@ def test_health_fast():
     check('预热期秒回 warming 而不是去查索引', first_body.get('warming') is True, str(first_body))
     check('热路径 < 100ms（实测 %.1fms）' % (second * 1000), second < 0.1, '%.3fs' % second)
     check('冷路径也在 5s 内（实测 %.2fs）' % first, first < 5.0, '%.3fs' % first)
-    check('统计值来自快照', body.get('docs') == 7865 and body.get('chunks') == 129338, str(body))
+    # wiki.stats() 的 sources 现在映射到 index_sources；docs 是扫描到的有效资料数，
+    # 由 insights.inventory 实时计算，不再等于索引来源数（B2b 口径）。
+    check('统计值来自快照', body.get('index_sources') == 7865 and body.get('chunks') == 129338,
+          str(body))
     check('带 stats_age_s（可看出数据新旧）', isinstance(body.get('stats_age_s'), float), str(body))
     check('RSS 是现算的', isinstance(body.get('rss_mb'), int), str(body))
     # 旧版解析兼容：stability.py / health_guard.sh 用正则从 JSON 里抠这些字段
