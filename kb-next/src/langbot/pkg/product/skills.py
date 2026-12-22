@@ -144,7 +144,7 @@ class ProductSkillService:
     def _repository(self):
         repository = getattr(self.ap, 'skill_repository', None)
         if repository is None:
-            raise ProductSkillError('SkillRepository 尚未初始化')
+            raise ProductSkillError('技能仓库尚未初始化')
         return repository
 
     async def _context(self) -> ExecutionContext:
@@ -329,6 +329,13 @@ class ProductSkillService:
         if not force and self._catalog and signature == self._signature:
             return {name: dict(record) for name, record in self._catalog.items()}
         catalog: dict[str, dict[str, Any]] = {}
+        # 内置 Skill 的显示名以内置包为准：仓库里可能还留着旧 display_name，
+        # 只覆盖展示名，不改正文、不覆盖用户安装的 Skill。
+        builtin_displays = {
+            str(spec['name']): str(spec.get('display_name') or '')
+            for spec in self.specs()
+            if spec.get('display_name')
+        }
         for item in listed:
             name = str(item.get('name') or '')
             if not name:
@@ -338,7 +345,10 @@ class ProductSkillService:
                 continue
             files, contents = await self._read_package(context, skill)
             aliases = self._aliases_for(name)
-            catalog[name] = self._skill_record(skill, files, contents, aliases)
+            record = self._skill_record(skill, files, contents, aliases)
+            if record.get('source') == 'builtin' and name in builtin_displays:
+                record['name'] = builtin_displays[name]
+            catalog[name] = record
         self._catalog = catalog
         self._signature = signature
         return {name: dict(record) for name, record in catalog.items()}
@@ -397,7 +407,7 @@ class ProductSkillService:
         context = await self._context()
         current = await repository.get_skill(context, name)
         if not current:
-            raise ProductSkillError(f'没有「{name}」这个 Skill')
+            raise ProductSkillError(f'没有「{name}」这个技能')
         payload: dict[str, Any] = {}
         if display_name:
             payload['display_name'] = display_name
@@ -416,7 +426,7 @@ class ProductSkillService:
         context = await self._context()
         current = await repository.get_skill(context, name)
         if not current:
-            raise ProductSkillError(f'没有「{name}」这个 Skill')
+            raise ProductSkillError(f'没有「{name}」这个技能')
         updated = await repository.write_skill_file(
             context,
             name,

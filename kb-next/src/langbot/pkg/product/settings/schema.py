@@ -135,8 +135,8 @@ FIELD_OWNERSHIP: list[dict[str, Any]] = [
     },
     {
         'id': 7,
-        'object': '插件/Skill 安装、启用、版本',
-        'owner': 'LangBot 插件/Skill 表',
+        'object': '插件/技能安装、启用、版本',
+        'owner': 'LangBot 插件/技能表',
         'writer': '/api/product/settings/extensions',
         'readers': ['Plugin Runtime/Skill/Box'],
         'effect': '立即或下次 run',
@@ -295,11 +295,11 @@ SETTINGS_SECTIONS: list[dict[str, Any]] = [
     },
     {
         'id': 'extensions',
-        'title': '插件与 Skill',
+        'title': '插件与技能',
         'order': 5,
         'description': '扩展中心：内置与静态目录、已安装扩展、启用状态、版本、来源与角色挂接。',
         'entries': [
-            {'id': 'installed', 'label': '已安装', 'owner': 'LangBot 插件/Skill 表', 'writable': True},
+            {'id': 'installed', 'label': '已安装', 'owner': 'LangBot 插件/技能表', 'writable': True},
             {'id': 'enabled', 'label': '启用状态', 'owner': 'LangBot 插件表', 'writable': True},
             {'id': 'version', 'label': '版本', 'owner': 'LangBot 插件表', 'writable': True},
             {'id': 'roles', 'label': '角色挂接', 'owner': 'Agent/Workflow', 'writable': True},

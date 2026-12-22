@@ -1,0 +1,74 @@
+{
+ "390x844": {
+  "viewport": [
+   390,
+   844
+  ],
+  "scrollOverflow": 0,
+  "panelVisible": false,
+  "panelBox": {
+   "left": 0,
+   "right": 0,
+   "width": 0,
+   "height": 0
+  },
+  "formWidth": 332,
+  "offControls": [],
+  "state": "",
+  "console_errors": []
+ },
+ "768x1024": {
+  "viewport": [
+   768,
+   1024
+  ],
+  "scrollOverflow": 0,
+  "panelVisible": false,
+  "panelBox": {
+   "left": 0,
+   "right": 0,
+   "width": 0,
+   "height": 0
+  },
+  "formWidth": 702,
+  "offControls": [],
+  "state": "",
+  "console_errors": []
+ },
+ "1024x768": {
+  "viewport": [
+   1024,
+   768
+  ],
+  "scrollOverflow": 0,
+  "panelVisible": true,
+  "panelBox": {
+   "left": 43,
+   "right": 981,
+   "width": 938,
+   "height": 387
+  },
+  "formWidth": 938,
+  "offControls": [],
+  "state": "",
+  "console_errors": []
+ },
+ "1440x900": {
+  "viewport": [
+   1440,
+   900
+  ],
+  "scrollOverflow": 0,
+  "panelVisible": true,
+  "panelBox": {
+   "left": 149,
+   "right": 1291,
+   "width": 1142,
+   "height": 387
+  },
+  "formWidth": 1142,
+  "offControls": [],
+  "state": "",
+  "console_errors": []
+ }
+}

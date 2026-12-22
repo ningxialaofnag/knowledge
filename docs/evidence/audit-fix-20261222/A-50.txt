@@ -1,0 +1,27 @@
+=== A-50 大文档 70 块截断修复 ===
+2026-12-22 12:54:52 CST
+
+【修复前】worktree c37a997 跑新增测试：
+  FAIL 默认 --max-chunks = 0（不限）  70
+  ok   测试文本超过 70 块
+  FAIL 默认不再截断（入库块数 == 总分块数）  (70, 100, 100, True)
+  FAIL 入库行数完整（>70 全部落库）  (70, 100)
+  FAIL meta 不含 truncated 标记  
+  ok   显式 --max-chunks 70 仍可截断
+
+FAILED 4: ['默认 --max-chunks = 0（不限）', '默认不再截断（入库块数 == 总分块数）', '入库行数完整（>70 全部落库）', 'meta 不含 truncated 标记']
+
+【修复后】当前代码：
+  ok   默认 --max-chunks = 0（不限）
+  ok   测试文本超过 70 块
+  ok   默认不再截断（入库块数 == 总分块数）
+  ok   入库行数完整（>70 全部落库）
+  ok   meta 不含 truncated 标记
+  ok   显式 --max-chunks 70 仍可截断
+
+== CHUNK-CAP: OK ==
+
+【生产库中旧截断文档】
+唯一来源 250 篇；分块总数最大 542（原仅保留前 70 块）。
+旧默认 DEFAULT_MAX_CHUNKS=70；新默认 0=不限，仍保留 --max-chunks N 应急上限；
+新增 --reindex-truncated：只重索引 meta.truncated=true 的来源。

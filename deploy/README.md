@@ -137,10 +137,12 @@ curl -s http://127.0.0.1:8765/api/chat/quota
 
 | 键 | 默认 | 拦什么 |
 |---|---|---|
-| `RAG_QUOTA_ATTACH_MB` | 100 | 单个附件/上传文件 |
+| `RAG_QUOTA_ATTACH_MB` | 1024（默认沿用 `RAG_MAX_FILE_MB`） | 单个附件/上传文件配额 |
 | `RAG_QUOTA_INBOX_MB` | 20480 | 收件箱总量（用户上传原件） |
 | `RAG_QUOTA_DATA_MB` | 30720 | 数据目录（向量库/会话） |
 | `RAG_QUOTA_MAX_SESSIONS` | 2000 | 会话条数 |
+
+上传的 HTTP 总量上限：单文件 `RAG_MAX_FILE_MB`（默认 1024MB）；单次请求（多文件/整文件夹）`RAG_MAX_UPLOAD_MB`（默认 4096MB），且程序会把它夹到不小于单文件上限。收件箱总量仍由 `RAG_QUOTA_INBOX_MB` 兜底。
 
 诊断包只在本机生成、不外发；转发给别人前先看一眼日志里有没有敏感内容。
 

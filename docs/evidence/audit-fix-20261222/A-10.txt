@@ -1,0 +1,18 @@
+=== A-10 WPS 目标冲突不覆盖 ===
+2026-12-22 13:28:29 CST
+
+【修复前】worktree c20464b 跑新增测试：
+-- 磁盘同名目标 --
+E       AssertionError: assert '# 新来的\n云端内容\n' == '本地原有内容，不许覆盖\n'
+tests/product/test_wps_sync.py:300: AssertionError
+FAILED tests/product/test_wps_sync.py::test_wps_target_does_not_overwrite_unrelated_disk_file
+-- 改名碰撞 --
+E       AssertionError: ('WPSDCS/甲/同名.docx-z.md', 'WPSDCS/甲/同名.docx.md')
+tests/product/test_wps_sync.py:337: AssertionError
+FAILED tests/product/test_wps_sync.py::test_wps_rename_into_another_doc_target_keeps_both_files
+
+【修复后】当前代码：
+............                                                             [100%]
+12 passed in 1.73s
+
+【修法】claimed 起始并入旧 manifest 目标与磁盘目标；同名循环取唯一后缀；_move_old_target 遇已存在目标不覆盖；写入前校验目标属于当前文档，否则失败计数。

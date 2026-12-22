@@ -1,0 +1,36 @@
+=== 2026-12-22 S-182/S-458 复测 ===
+2026-12-22 12:04:04 CST
+
+$ ./venv/bin/python doctor.py --brief
+结论: 全部正常
+
+$ kb-next/.venv/bin/python kb-next/scripts/doctor.py --brief
+exit=0
+
+$ curl -s http://127.0.0.1:8770/api/system/doctor
+{"age_s":8,"at":1797912247,"counts":{"INFO":9,"OK":18},"hint":"","items":[],"missing":false,"ok":true,"stale":false,"stale_after_s":7200,"total":27,"ts":"2026-12-22 12:04:07","verdict":"ok"}
+
+
+$ grep -n "doctor.py --brief" /etc/cron.d/trim-kb
+32:*/30 * * * * kevin /vol2/@appdata/trim.knowledgehub/kb-next/.venv/bin/python /vol2/@appdata/trim.knowledgehub/kb-next/scripts/doctor.py --brief >> /vol2/@appdata/trim.knowledgehub/kb-next/logs/doctor.log 2>&1
+33:*/30 * * * * kevin cd /vol2/@appdata/trim.knowledgehub/rag-stack && ./venv/bin/python doctor.py --brief > /tmp/kb_doctor.out 2>&1 || cat /tmp/kb_doctor.out >> /vol2/@appdata/trim.knowledgehub/rag-stack/logs/cron.log
+
+$ crontab -l | grep -E "health_guard|stability|kb_snapshot|conv_import" || echo "(无知识中枢重复调度)"
+(无知识中枢重复调度)
+
+$ ls -l logs/.conv_sync.heartbeat; cat logs/.conv_sync.heartbeat
+-rw-r--r-- 1 kevin Users 20 Dec 22 12:04 logs/.conv_sync.heartbeat
+2026-12-22 12:04:01
+
+--- tests ---
+$ ./venv/bin/python tests/test_cron_watch.py | tail -3
+  ok  两张表名字一一对应（多出：[] / 缺少：[]）
+
+== ALL PASS：17 项 ==
+$ ./venv/bin/python tests/test_audit_1212.py | tail -2
+[2026-12-22 12:04:16,270] INFO rag: 补知识页暂缓（白天不跑 OCR，留给夜里）scan.pdf
+
+ALL PASS
+$ ./venv/bin/python tests/test_doctor_warn.py | tail -2
+28 passed, 0 failed
+ALL PASS

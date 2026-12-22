@@ -1,0 +1,28 @@
+## 开发实例文档管理写链路冒烟（http://127.0.0.1:18765，临时目录 _kb_smoke_2103）
+== mkdir
+{"ok":true,"path":"_kb_smoke_2103"}
+
+== upload
+{"note":"\u5df2\u5199\u5165\u6587\u6863\u5e93\uff0c\u7b49\u5f85\u540e\u53f0\u89e3\u6790\u5165\u5e93","ok":true,"rejected":[],"saved":[{"dir":"_kb_smoke_2103","name":"smoke.md","path":"_kb_smoke_2103/smoke.md","size":46,"size_text":"46 B","skipped":""}],"where":{"direct":true,"doc":"sources/workdocs/_kb_smoke_2103","inbox":"","sub":"_kb_smoke_2103"}}
+
+== list
+{"dir_files":1,"dirs":[],"files":[{"archived":true,"domain":"","ext":"md","ingested":false,"kpage":null,"mtime":1797858186.748238,"name":"smoke.md","path":"_kb_smoke_2103/smoke.md","progress":0,"size":46,"size_text":"46 B","status":"archived","status_note":"\u5df2\u5f52\u6863 \u00b7 \u4e0d\u5165\u5e93\uff08\u975e\u6587\u6863\u7c7b\u578b\uff09","type":"Markdown"}],"has_more":false,"limit":200,"offset":0,"ok":true,"parent":"","path":"_kb_smoke_2103","total_files":1,"total_size":0,"trail":[{"name":"\u6587\u6863\u5e93","path":""},{"name":"_kb_smoke_2103","path":"_kb_smoke_2103"}],"where":{"direct":true,"doc":"sources/workdocs/_kb_smoke_2103","inbox":"","sub":"_kb_smoke_2103"}}
+
+== rename
+{"is_dir":false,"new":"_kb_smoke_2103/renamed.md","ok":true,"old":"_kb_smoke_2103/smoke.md","sync":{"graph":0,"retag":{"chunks":1,"kpages":0}}}
+
+== delete(unlist+file)
+{"delete_files":true,"deleted":1,"dirs":[],"failed":[],"files_kept":[],"ok":true,"paths":["_kb_smoke_2103/renamed.md"]}
+
+== unlisted
+{"ok":true,"rows":[{"at":"2026-12-21 21:03:06","file_exists":false,"name":"renamed.md","size":null,"source":"_kb_smoke_2103/renamed.md"}],"total":1}
+
+== restore
+{"left":0,"note":"\u6587\u4ef6\u4ecd\u5728\u76d8\u4e0a\u7684\u4f1a\u5728\u4e0b\u4e00\u8f6e\u5165\u5e93\u91cd\u65b0\u6536\u5f55","ok":true,"restored":["_kb_smoke_2103/renamed.md"]}
+
+== remove empty dir
+{"delete_files":true,"deleted":0,"dirs":["_kb_smoke_2103"],"failed":[],"files_kept":[],"ok":true,"paths":[]}
+
+== tree
+{"age":0.0,"dirs":[["",5,10,127],["\u9879\u76eeA",1,2,17],["\u9879\u76eeA/\u5b50\u76ee\u5f55",1,1,7],["\u9879\u76eeB",1,1,7],["\u9879\u76eeC",1,1,10],["\u9879\u76eeD",1,1,10]],"ok":true,"total_files":10,"total_size":10}
+

@@ -1,0 +1,46 @@
+{
+ "options": 35,
+ "wecom_note": "连接方式：回调 · 已接入原生回调入口；平台能访问回调地址后即可入站。自建应用只支持 Webhook 回调；已接入原生 /bots/<uuid> 回调入口，外部平台需能访问配置的回调前缀。",
+ "wecom_fields": [
+  "企业ID *",
+  "密钥 (Secret) *",
+  "令牌 (Token) *",
+  "消息加解密密钥 (EncodingAESKey) *",
+  "通讯录密钥",
+  "API 基础 URL"
+ ],
+ "wecom_controls": [
+  {
+   "name": "corpid",
+   "type": "text"
+  },
+  {
+   "name": "secret",
+   "type": "password"
+  },
+  {
+   "name": "token",
+   "type": "password"
+  },
+  {
+   "name": "EncodingAESKey",
+   "type": "password"
+  },
+  {
+   "name": "contacts_secret",
+   "type": "password"
+  },
+  {
+   "name": "api_base_url",
+   "type": "text"
+  }
+ ],
+ "feishu_buttons": [
+  "开始授权"
+ ],
+ "setup_qr_visible": true,
+ "setup_qr_src_prefix": "data:image/png;base64,iVBORw0K",
+ "setup_state": "等待平台授权确认…（waiting）",
+ "setup_closed": true,
+ "console_errors": []
+}

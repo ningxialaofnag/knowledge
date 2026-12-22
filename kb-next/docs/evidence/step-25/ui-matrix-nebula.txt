@@ -1,0 +1,7 @@
+  320 nebula    ok   overflow=0 off=0
+  390 nebula    ok   overflow=0 off=0
+  768 nebula    ok   overflow=0 off=0
+ 1024 nebula    ok   overflow=0 off=0
+ 1440 nebula    ok   overflow=0 off=0
+
+== 有问题的页面/视口: 0 ==

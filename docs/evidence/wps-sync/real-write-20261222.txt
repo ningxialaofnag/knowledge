@@ -1,0 +1,8 @@
+日期：2026-12-22
+临时文档库 + 真实 WPS 读取（只取两个根目录样本：docx、xlsx；不写生产）：
+trigger {'ok': True, 'started': True, 'message': '已开始同步'}
+last_status ok
+counts {"files": 2, "folders": 0, "new": 2, "updated": 0, "moved": 0, "unchanged": 0, "skipped": 0, "failed": 0, "deleted": 0, "written": 2, "seconds": 2}
+FILE https_doc.jac.docx.md 97
+FILE 大数据平台(1).xlsx.md 423
+结论：真实 read-file 返回的 Markdown 被写入 WPSDCS，清单/状态正常；没有写入生产 data。

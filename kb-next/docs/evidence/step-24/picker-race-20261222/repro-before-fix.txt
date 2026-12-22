@@ -1,0 +1,14 @@
+# 修复前观察记录（2026-12-22 00:03，生产 127.0.0.1:8765，CDP 延迟 1800ms）
+# 同一操作：上传文章 → 更改上传文件夹 → 点进第一层文件夹「0000项目汇总」→ 立即确认。
+# 输出为修复前浏览器实际结果：
+picked 0000项目汇总
+row click returned 0.16
+shown 文档库
+confirm done 0.38
+t+ 1.08 modal False
+t+ 1.87 modal False
+t+ 2.59 modal True
+t+ 3.32 modal True
+t+ 4.04 modal True
+t+ 4.76 modal True
+# 结论：确认后目标已经是所选目录，但慢网返回的 /api/fs/list 响应又把弹窗打开。

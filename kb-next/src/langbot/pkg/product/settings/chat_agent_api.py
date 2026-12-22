@@ -12,6 +12,7 @@ import copy
 from quart import jsonify, request
 
 from ...agent.runner.config_schema import extract_model_selection
+from ..labels import TOOL_LABELS
 
 ROUTE_EXTENSION = 'product_chat_agent_settings_routes'
 PROMPT_MAX_CHARS = 30000
@@ -137,6 +138,7 @@ async def _payload(ap, agent_info: dict) -> dict:
         'fallback_model_uuids': fallbacks,
         'tools': [str(name) for name in (config.get('allowed_tools') or [])],
         'available_tools': await available_chat_tools(ap, agent_info['webchat']),
+        'tool_labels': TOOL_LABELS,
         'max_tool_iterations': int(values.get('max-tool-iterations') or 100),
         'timeout_seconds': int(values.get('timeout') or 300),
         'context': {

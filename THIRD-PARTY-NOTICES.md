@@ -13,21 +13,13 @@
 |---|---|---|---|---|
 | `static/force-graph.min.js` | force-graph | 1.52.1（文件头自带版本号） | MIT | <https://github.com/vasturiano/force-graph> |
 | `static/vis-network.min.js` | vis-network | 9.1.9（文件头 `@version`） | Apache-2.0 / MIT 双许可（文件头声明 Apache 2.0） | <https://github.com/visjs/vis-network> |
-| `static/sigma.min.js` | sigma.js | 未标注版本 | MIT | <https://github.com/jacomyal/sigma.js> |
-| `static/graphology.min.js` | graphology | 未标注版本 | MIT | <https://github.com/graphology/graphology> |
-| `static/cosmos.js` | cosmos.gl（含 d3 的部分模块） | 未标注版本 | MIT（cosmos.gl）/ ISC（d3） | <https://github.com/cosmosgl/graph> · <https://github.com/d3/d3> |
 
 说明：
 
-- 上面四个“未标注版本”的文件是从上游产物直接拷进 `static/` 的，压缩版把版本号去掉了，
-  我没法只凭文件内容确定确切版本，所以不编。**这几个文件目前在主界面里没有被引用**，
-  是早期做图谱时留下的；下次清理会一起处理（见 [CHANGELOG](CHANGELOG.md) 的 Unreleased）。
 - `static/graph-gl.js` 是**本项目自己写的**（知识图谱的 WebGL2 画法）。其中的“神经星环”思路
   借自一个开源可视化项目 **agent-display** 的思路（当初没记下仓库地址，所以这里不给链接，也不冒充是自己想的），
   画法是重写的，没有拷贝它的代码；
   这里记一笔，免得被当成原创。
-- `static/graphology-core.js` 是一个从 CDN 抓取失败留下的 48 字节占位文件（内容是一行
-  `Not found: ...`），已删除，不在本清单里。
 
 ## 二、运行时 Python 依赖（不随仓库分发）
 

@@ -408,7 +408,3 @@ def register_routes(app, ap=None) -> None:
                 'note': '第 16 步只提供用户壳；完整评估器迁移在第 19 步回归时补齐。',
             }
         )
-
-    @app.get('/api/docs/unlisted')
-    async def user_knowledge_docs_unlisted():
-        return jsonify({'ok': True, 'items': [], 'total': 0})

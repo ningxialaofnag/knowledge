@@ -1901,9 +1901,7 @@ def api_reprocess():
         return jsonify({'ok': False, 'error': '缺少文档路径'}), 400
     try:
         # 多目录（docroots）：附加来源里的文档也要能重处理，所以不能只拼主目录
-        full = docroots.abs_of(rel)
-        if '..' in rel.split('/') or not full:
-            raise ValueError(rel)
+        full = docroots.safe_abs(rel)
     except (ValueError, OSError):
         return jsonify({'ok': False, 'error': '非法路径'}), 400
     if not os.path.isfile(full):
@@ -2292,27 +2290,30 @@ def api_docs_delete():
     # 允许传目录：递归展开成它下面的文件（目录本身随后按需删除）
     dirs = []
     expanded = []
+    failed = []
     for rel in paths:
         try:
-            if rel.startswith('/') or '..' in rel.split('/'):
-                expanded.append(rel)
-                continue
-            ap = docroots.abs_of(rel)
-            if os.path.isdir(ap):
-                dirs.append(rel)
-                for dp, _dns, fns in os.walk(ap):
-                    for fn in fns:
-                        if fn.startswith(('~$', '.')):
-                            continue
-                        r2 = docroots.rel_of(os.path.join(dp, fn))
-                        if r2:
-                            expanded.append(r2)
-            else:
-                expanded.append(rel)
-        except OSError:
+            ap = docroots.safe_abs(rel)
+        except (ValueError, OSError):
+            failed.append({'path': rel, 'error': '路径不合法'})
+            continue
+        if os.path.isdir(ap):
+            dirs.append(rel)
+            for dp, _dns, fns in os.walk(ap):
+                for fn in fns:
+                    if fn.startswith(('~$', '.')):
+                        continue
+                    r2 = docroots.rel_of(os.path.join(dp, fn))
+                    if r2:
+                        expanded.append(r2)
+        else:
             expanded.append(rel)
     paths = expanded[:2000]
-    done, failed, skipped_files = [], [], []
+    if failed and not expanded and not dirs:
+        return jsonify({'ok': False, 'deleted': 0, 'paths': [],
+                        'dirs': [], 'failed': failed, 'files_kept': [],
+                        'delete_files': delete_files}), 400
+    done, skipped_files = [], []
     # 知识页按 source 反查，一次性建索引，避免逐条扫 800+ 个 JSON
     kp_by_source = {}
     for f in glob.glob(KPAGE_GLOB):
@@ -2324,7 +2325,9 @@ def api_docs_delete():
     ns = ru.read_json(ns_path, {}) or {}
     ns_changed = False
     for rel in paths:
-        if rel.startswith('/') or '..' in rel.split('/'):
+        try:
+            abs_path = docroots.safe_abs(rel)
+        except (ValueError, OSError):
             failed.append({'path': rel, 'error': '路径不合法'})
             continue
         try:
@@ -2337,7 +2340,6 @@ def api_docs_delete():
                 os.remove(f)
             except OSError:
                 pass
-        abs_path = docroots.abs_of(rel)
         for bucket in ('compiled', 'failed'):
             lst = ns.get(bucket) or []
             keep = [x for x in lst if os.path.abspath(str(x)) != os.path.abspath(abs_path)]
@@ -2373,7 +2375,7 @@ def api_docs_delete():
     attempts = ns.get('failed_attempts')
     if isinstance(attempts, dict):
         for rel in done:
-            abs_path = os.path.abspath(docroots.abs_of(rel))
+            abs_path = os.path.abspath(docroots.safe_abs(rel))
             for k in [k for k in attempts if os.path.abspath(str(k)) == abs_path]:
                 attempts.pop(k, None)
                 ns_changed = True
@@ -2383,7 +2385,7 @@ def api_docs_delete():
     removed_dirs = []
     for rel in dirs:
         try:
-            ap = docroots.abs_of(rel)
+            ap = docroots.safe_abs(rel)
             if docroots.is_extra(rel):
                 # 只读来源：目录本身和里面的文件一概不碰，只从库里摘掉
                 removed_dirs.append(rel)
@@ -2399,7 +2401,7 @@ def api_docs_delete():
                         except OSError:
                             pass
                 removed_dirs.append(rel)
-        except OSError as e:
+        except (ValueError, OSError) as e:
             failed.append({'path': rel, 'error': '删目录失败: %s' % str(e)[:80]})
     try:
         import fileops as _fo

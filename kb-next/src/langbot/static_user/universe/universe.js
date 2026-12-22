@@ -65,12 +65,23 @@
     cam: { desktop: null, mobile: null },
     hubs: { desktop: [], mobile: [] },
     selectedId: null, hoverId: null, outside: null,
-    typeFocus: null, routeCluster: null, note: '',
+    typeFocus: null, edgeFocus: null, routeCluster: null, note: '',
     search: { q: '', items: [], total: 0, loading: false, error: '', done: false },
     docs: {}, readerOpen: false, revealAt: 0,
     sig: '', ts: 0, lastSync: 0, pollTimer: null, kpagesTimer: null,
+    byDegree: [], cruise: false, cruiseStops: null, cruiseIdx: 0, cruisePhase: 'hold',
+    cruiseT: 0, cruiseCur: null, cruiseFrom: null, cruiseTo: null, cruiseIdx2: 0,
     growth: null, pendingSelect: null, pendingSelectMobile: false,
     kpagesRaw: [], kpagesSig: ''
+  };
+  /* 总览 / 文档星团也有自己的镜头：浅色外壳里的深色图卡、缩放、平移和巡航。
+     切换页签时重置，避免回到关系图时停在上一处缩放。 */
+  var STAR = {
+    view: 'overview',
+    cam: { desktop: null, mobile: null },
+    cruise: false, stops: null, idx: 0, phase: 'hold', t: 0,
+    cur: null, from: null, to: null, idx2: 0,
+    drag: null, suppressClickUntil: 0
   };
   var STAR_HOVER = null;
   /* 五团是信息架构，不是图谱类型；点进星团时高亮对应类型的真实节点。 */
@@ -94,6 +105,12 @@
     '实施': '#9bd28f', '引用': '#86d6d0', '产生': '#e2b18a', '依赖': '#f2d18a',
     '支撑': '#f2d18a', '演进': '#9bd28f', '对立': '#f08a8a', '涉及': '#c2b8ff',
     '建设': '#f2d18a', '提交': '#c9beff'
+  };
+  /* 对称关系不画单向箭头；其余关系按数据里的 from → to 画方向。
+     这些类型来自图谱构建：共现/相关/同义/对立没有“谁指向谁”的本体方向。 */
+  var REL_SYMMETRIC_EDGES = {
+    co_occur: 1, related: 1, same_as: 1,
+    '共现': 1, '相关': 1, '同义': 1, '对立': 1
   };
 
   function searchParams() { try { return new URLSearchParams(location.search); } catch (e) { return { get: function () { return null; } }; } }
@@ -611,10 +628,22 @@
   var relDrag = null;
   var relSuppressClickUntil = 0;
   canvas.addEventListener('pointerdown', function (evt) {
-    if (currentView !== 'focus' || !REL.loaded) return;
     if (evt.button != null && evt.button !== 0) return;
-    var p = pointerPos(evt), cam = relCameraFor(false);
-    relDrag = { id: evt.pointerId, sx: p.x, sy: p.y, cx: cam.cx, cy: cam.cy, moved: false };
+    if (currentView === 'focus') {
+      if (!REL.loaded) return;
+      relStopCruise();
+      var p = pointerPos(evt), cam = relCameraFor(false);
+      relDrag = { id: evt.pointerId, sx: p.x, sy: p.y, cx: cam.cx, cy: cam.cy, moved: false };
+      try { canvas.setPointerCapture(evt.pointerId); } catch (e) { /* 老浏览器 */ }
+      return;
+    }
+    if (!starCameraEnabled()) return;
+    starStopCruise();
+    var sp = pointerPos(evt), sc = starCameraFor(currentView, false);
+    STAR.drag = {
+      id: evt.pointerId, sx: sp.x, sy: sp.y, cx: sc.cx, cy: sc.cy,
+      eff: sc.base * sc.zoom, moved: false
+    };
     try { canvas.setPointerCapture(evt.pointerId); } catch (e) { /* 老浏览器 */ }
   });
   canvas.addEventListener('pointermove', function (evt) {
@@ -644,14 +673,32 @@
       canvas.style.cursor = newId ? 'pointer' : 'grab';
       return;
     }
+    if (STAR.drag) {
+      var gp = pointerPos(evt);
+      var gdx = gp.x - STAR.drag.sx, gdy = gp.y - STAR.drag.sy;
+      if (Math.abs(gdx) + Math.abs(gdy) > 5) STAR.drag.moved = true;
+      if (STAR.drag.moved) {
+        var gcam = starCameraFor(currentView, false);
+        gcam.cx = STAR.drag.cx - gdx / STAR.drag.eff;
+        gcam.cy = STAR.drag.cy - gdy / STAR.drag.eff;
+        STAR_HOVER = null;
+        hideRelTip();
+        canvas.style.cursor = 'grabbing';
+        starApplyCamera();
+        needsRedraw = true;
+        return;
+      }
+    }
     if (currentView === 'library') return;
     var pp = pointerPos(evt);
     if (currentView === 'overview') {
+      var raw = pp;
+      if (starCameraEnabled()) pp = starScreenToWorld(raw.x, raw.y, false);
       var star = starNodeAt(pp.x, pp.y, false);
       if (star) {
         STAR_HOVER = star;
         setHover('canvas', star.cluster);
-        showRelTip(star.meta, pp);
+        showRelTip(star.meta, raw);
         canvas.style.cursor = 'pointer';
         needsRedraw = true;
         return;
@@ -684,14 +731,22 @@
     if (hoverSource === 'canvas') clearHover('canvas');
   });
   canvas.addEventListener('pointerup', function (evt) {
-    if (currentView !== 'focus' || !relDrag || relDrag.id !== evt.pointerId) return;
-    var moved = relDrag.moved;
-    relDrag = null;
-    canvas.style.cursor = 'grab';
-    if (moved) relSuppressClickUntil = performance.now() + 140;
+    if (currentView === 'focus') {
+      if (!relDrag || relDrag.id !== evt.pointerId) return;
+      var moved = relDrag.moved;
+      relDrag = null;
+      canvas.style.cursor = 'grab';
+      if (moved) relSuppressClickUntil = performance.now() + 140;
+      return;
+    }
+    if (!STAR.drag || STAR.drag.id !== evt.pointerId) return;
+    var movedStar = STAR.drag.moved;
+    STAR.drag = null;
+    canvas.style.cursor = '';
+    if (movedStar) STAR.suppressClickUntil = performance.now() + 140;
   });
   canvas.addEventListener('pointercancel', function () {
-    if (currentView === 'focus') relDrag = null;
+    if (currentView === 'focus') relDrag = null; else STAR.drag = null;
   });
   canvas.addEventListener('click', function (evt) {
     if (currentView === 'focus') {
@@ -702,8 +757,13 @@
       return;
     }
     if (currentView === 'library') return;
+    if (starCameraEnabled() && performance.now() < STAR.suppressClickUntil) {
+      STAR.suppressClickUntil = 0;
+      return;
+    }
     var p2 = pointerPos(evt);
     if (currentView === 'overview') {
+      if (starCameraEnabled()) p2 = starScreenToWorld(p2.x, p2.y, false);
       var starHit = starNodeAt(p2.x, p2.y, false);
       if (starHit) {
         if (starHit.meta.kind === 'kpage') starCardOpen(starHit.meta);
@@ -716,6 +776,24 @@
     if (currentView === 'overview') openCluster(id, 'push');
   });
   canvas.addEventListener('wheel', function (evt) {
+    if (starCameraEnabled()) {
+      evt.preventDefault();
+      var sp = pointerPos(evt), sv = starViewport(false), sc = starCameraFor(currentView, false);
+      var seff = sc.base * sc.zoom;
+      var swx = sc.cx + (sp.x - (sv.x + sv.w / 2)) / seff;
+      var swy = sc.cy + (sp.y - (sv.y + sv.h / 2)) / seff;
+      var snz = Math.max(.6, Math.min(6, sc.zoom * (evt.deltaY < 0 ? 1.12 : 1 / 1.12)));
+      starStopCruise();
+      if (snz === sc.zoom) return;
+      sc.zoom = snz;
+      var sneff = sc.base * snz;
+      sc.cx = swx - (sp.x - (sv.x + sv.w / 2)) / sneff;
+      sc.cy = swy - (sp.y - (sv.y + sv.h / 2)) / sneff;
+      starApplyCamera();
+      relUpdateZoomUI();
+      needsRedraw = true;
+      return;
+    }
     if (currentView !== 'focus' || !REL.loaded) return;
     evt.preventDefault();
     var p = pointerPos(evt), v = relViewport(false), cam = relCameraFor(false);
@@ -723,11 +801,14 @@
     var wx = cam.cx + (p.x - (v.x + v.w / 2)) / eff;
     var wy = cam.cy + (p.y - (v.y + v.h / 2)) / eff;
     var nz = Math.max(.6, Math.min(6, cam.zoom * (evt.deltaY < 0 ? 1.12 : 1 / 1.12)));
+    relStopCruise();
     if (nz === cam.zoom) return;
     cam.zoom = nz;
     var neff = cam.base * nz;
     cam.cx = wx - (p.x - (v.x + v.w / 2)) / neff;
     cam.cy = wy - (p.y - (v.y + v.h / 2)) / neff;
+    relUpdateZoomUI();
+    relSyncMobileLabels(true);
     REL.hoverId = null;
     hideRelTip();
     needsRedraw = true;
@@ -879,6 +960,18 @@
   }
   function relEdgeName(t) { return REL_EDGE_NAMES[t] || t || '关联'; }
   function relEdgeColor(t) { return REL_EDGE_COLORS[t] || '#b7c2d2'; }
+  function relEdgeSymmetric(t) { return !!REL_SYMMETRIC_EDGES[String(t || '').trim()]; }
+  function relEdgeFocusOn(t) {
+    return !(REL.edgeFocus && REL.edgeFocus.length) || REL.edgeFocus.indexOf(String(t || '')) >= 0;
+  }
+  function relSelectedNode() {
+    return REL.selectedId && REL.byId[REL.selectedId] ? REL.byId[REL.selectedId] : null;
+  }
+  function relVisibleAdj(id) {
+    var a = REL.adj[id] || [];
+    if (!(REL.edgeFocus && REL.edgeFocus.length)) return a;
+    return a.filter(function (e) { return relEdgeFocusOn(e.t); });
+  }
   function relShort(s, n) {
     s = String(s == null ? '' : s);
     return s.length > n ? s.slice(0, n - 1) + '…' : s;
@@ -892,20 +985,52 @@
   }
   function relViewport(mobile) {
     if (mobile) return { x: 0, y: 0, w: MW, h: MH };
-    /* 顶部标题区在 y<245，右侧是 336px 的关系面板；图只排进剩下的区域。 */
-    return { x: 18, y: 246, w: 1030, h: 592 };
+    /* 顶部标题/说明区在 y<344，右侧是 336px 的关系面板；图只排进剩下的区域。 */
+    return { x: 18, y: 344, w: 1030, h: 494 };
   }
   function relDisplayNodes(mobile) {
+    var sel = relSelectedNode();
+    if (sel) {
+      /* 聚焦关系图：只留选中节点与它的直接邻居（关系类型筛选会进一步收窄）。 */
+      var set = {};
+      set[sel.id] = 1;
+      for (var i = 0; i < REL.links.length; i++) {
+        var e = REL.links[i];
+        if (e.from !== sel.id && e.to !== sel.id) continue;
+        if (!relEdgeFocusOn(e.t)) continue;
+        set[e.from] = 1; set[e.to] = 1;
+      }
+      return REL.nodes.filter(function (n) { return !!set[n.id]; });
+    }
     var d = mobile ? REL.display.mobile : REL.display.desktop;
-    return d ? d.nodes : [];
+    if (!d) return [];
+    if (!(REL.edgeFocus && REL.edgeFocus.length)) return d.nodes;
+    var keep = {};
+    d.links.forEach(function (e) {
+      if (!relEdgeFocusOn(e.t)) return;
+      keep[e.from] = 1; keep[e.to] = 1;
+    });
+    return d.nodes.filter(function (n) { return !!keep[n.id]; });
   }
   function relDisplayLinks(mobile) {
+    var sel = relSelectedNode();
+    if (sel) {
+      /* 聚焦时只画选中节点发出的边，方向才不会被邻居之间的线淹没。 */
+      return REL.links.filter(function (e) {
+        return (e.from === sel.id || e.to === sel.id) && relEdgeFocusOn(e.t);
+      });
+    }
     var d = mobile ? REL.display.mobile : REL.display.desktop;
-    return d ? d.links : [];
+    if (!d) return [];
+    if (!(REL.edgeFocus && REL.edgeFocus.length)) return d.links;
+    return d.links.filter(function (e) { return relEdgeFocusOn(e.t); });
   }
   function relDisplayPulses(mobile) {
+    if (relSelectedNode()) return [];
     var d = mobile ? REL.display.mobile : REL.display.desktop;
-    return d && d.pulses ? d.pulses : [];
+    var pulses = d && d.pulses ? d.pulses : [];
+    if (!(REL.edgeFocus && REL.edgeFocus.length)) return pulses;
+    return pulses.filter(function (e) { return relEdgeFocusOn(e.t); });
   }
   function relExtent(nodes) {
     var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
@@ -917,19 +1042,436 @@
     return { minX: minX, maxX: maxX, minY: minY, maxY: maxY };
   }
   function relFitCamera(mobile) {
-    var v = relViewport(mobile), e = relExtent(relDisplayNodes(mobile));
+    var v = relViewport(mobile), nodes = relDisplayNodes(mobile), e = relExtent(nodes);
     var padX = mobile ? 16 : 38, padY = mobile ? 18 : 26;
     var base = Math.min(
       (v.w - padX * 2) / Math.max(1, e.maxX - e.minX),
       (v.h - padY * 2) / Math.max(1, e.maxY - e.minY)
     );
     if (!isFinite(base) || base <= 0) base = .5;
+    var sel = relSelectedNode();
+    if (sel) {
+      /* 聚焦邻居时把选中节点放在图区中心，按最远的直接邻居定镜头；再限制一次放大，
+         避免只有一个近邻的节点把画面放得过大。 */
+      var maxdx = 1, maxdy = 1;
+      nodes.forEach(function (n) {
+        if (n.id === sel.id) return;
+        maxdx = Math.max(maxdx, Math.abs(n.x - sel.x));
+        maxdy = Math.max(maxdy, Math.abs(n.y - sel.y));
+      });
+      var px = mobile ? 20 : 46, py = mobile ? 22 : 40;
+      var fit = Math.min((v.w / 2 - px) / maxdx, (v.h / 2 - py) / maxdy);
+      if (!isFinite(fit) || fit <= 0) fit = base;
+      var cap = base * (mobile ? 2.4 : 3.2);
+      if (fit > cap) fit = cap;
+      return { cx: sel.x, cy: sel.y, base: fit, zoom: 1 };
+    }
     return { cx: (e.minX + e.maxX) / 2, cy: (e.minY + e.maxY) / 2, base: base, zoom: 1 };
   }
   function relCameraFor(mobile) {
     var k = mobile ? 'mobile' : 'desktop';
     if (!REL.cam[k]) REL.cam[k] = relFitCamera(mobile);
     return REL.cam[k];
+  }
+
+  /* ── 总览 / 文档星团镜头 ─────────────────────────────────────────
+   * 这两个视图原本直接铺满整块星图。嵌入时和非关系图一样收进深色图卡：
+   * 用相机把星团/文档星体装进图卡，缩放和平移只改这一层，不改画布布局。 */
+  function starIsActive(view) {
+    view = view || currentView;
+    return view === 'overview' || view === 'library';
+  }
+  function starCameraEnabled() {
+    return starIsActive() && document.documentElement.classList.contains('embed');
+  }
+  function starViewport(mobile) {
+    if (mobile) return { x: 0, y: 0, w: MW, h: MH };
+    /* 总览/文档没有常驻的右侧关系面板，图卡用满整宽（左右各留 18/22px）。 */
+    return { x: 18, y: 344, w: 1400, h: 494 };
+  }
+  function starExtent(view) {
+    var t = makeTarget(view, selected);
+    var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    function add(x, y) {
+      if (!isFinite(x) || !isFinite(y)) return;
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    }
+    if (view === 'overview') {
+      CARD_IDS.forEach(function (id) {
+        var c = t.clusters[id];
+        if (!c || c.opacity < .2) return;
+        add(c.x, c.y);
+        var off = TAG_OFFSET[id] || [0, 72];
+        add(c.x + off[0], c.y + off[1]);
+      });
+      if (t.core && t.core.opacity > .2) add(t.core.x, t.core.y);
+    } else if (view === 'library') {
+      var dc = t.clusters.documents;
+      if (dc && dc.opacity > .2) add(dc.x, dc.y);
+      if (docNodes && docNodes.length) {
+        docNodes.forEach(function (n, i) {
+          var p = docOrbitPos(i, docNodes.length);
+          add(p.x, p.y);
+        });
+      }
+    }
+    if (minX > maxX) return { minX: 0, maxX: W, minY: 0, maxY: H };
+    return { minX: minX, maxX: maxX, minY: minY, maxY: maxY };
+  }
+  function starFitCamera(view, mobile) {
+    var v = starViewport(mobile);
+    /* 手机端原本的 360×500 构图已经把五团/文档星团放进图卡，保持 1:1 更稳。 */
+    if (mobile) return { cx: MW / 2, cy: MH / 2, base: 1, zoom: 1 };
+    var e = starExtent(view), padX = view === 'overview' ? 48 : 40, padY = view === 'library' ? 48 : 30;
+    var base = Math.min(
+      (v.w - padX * 2) / Math.max(1, e.maxX - e.minX),
+      (v.h - padY * 2) / Math.max(1, e.maxY - e.minY)
+    );
+    if (!isFinite(base) || base <= 0) base = 1;
+    base = Math.max(.42, Math.min(1.55, base));
+    return { cx: (e.minX + e.maxX) / 2, cy: (e.minY + e.maxY) / 2, base: base, zoom: 1 };
+  }
+  function starCameraFor(view, mobile) {
+    var k = mobile ? 'mobile' : 'desktop';
+    if (!STAR.cam[k]) STAR.cam[k] = starFitCamera(view, mobile);
+    return STAR.cam[k];
+  }
+  function starScreenToWorld(x, y, mobile) {
+    var v = starViewport(mobile), cam = starCameraFor(currentView, mobile), eff = cam.base * cam.zoom;
+    return {
+      x: cam.cx + (x - (v.x + v.w / 2)) / eff,
+      y: cam.cy + (y - (v.y + v.h / 2)) / eff
+    };
+  }
+  function starApplyCamera() {
+    var embed = document.documentElement.classList.contains('embed');
+    var on = embed && starIsActive();
+    var mTags = document.getElementById('m-tags');
+    if (!on) {
+      if (canvas) canvas.style.transform = '';
+      if (mCanvas) mCanvas.style.transform = '';
+      if (tagsRoot) tagsRoot.style.transform = '';
+      if (docField) docField.style.transform = '';
+      if (mTags) mTags.style.transform = '';
+      return;
+    }
+    STAR.view = currentView;
+    var mobile = mobileGraphActive();
+    var cam = starCameraFor(currentView, mobile), v = starViewport(mobile), eff = cam.base * cam.zoom;
+    var tf = 'translate(' + (v.x + v.w / 2 - cam.cx * eff).toFixed(3) + 'px,' +
+      (v.y + v.h / 2 - cam.cy * eff).toFixed(3) + 'px) scale(' + eff.toFixed(6) + ')';
+    /* 手机画布在 drawMobile 里用 ctx 走同一台相机（画布自身不缩放，指针命中才不偏）。 */
+    if (canvas) canvas.style.transform = '';
+    if (mCanvas) mCanvas.style.transform = '';
+    if (mobile) {
+      if (mTags) { mTags.style.transformOrigin = '0 0'; mTags.style.transform = tf; }
+    } else {
+      if (canvas) { canvas.style.transformOrigin = '0 0'; canvas.style.transform = tf; }
+      if (currentView === 'overview' && tagsRoot) {
+        tagsRoot.style.transformOrigin = '0 0'; tagsRoot.style.transform = tf;
+      }
+      if (currentView === 'library' && docField) {
+        docField.style.transformOrigin = '0 0'; docField.style.transform = tf;
+      }
+    }
+  }
+  function starUpdateZoomUI() {
+    relUpdateZoomUI();
+  }
+  function starStopCruise() {
+    if (!STAR.cruise) return;
+    STAR.cruise = false; STAR.stops = null;
+    STAR.from = null; STAR.to = null; STAR.cur = null;
+    relUpdateCruiseUI();
+    needsRedraw = true;
+  }
+  function starSetCruiseCam(pos) {
+    ['desktop', 'mobile'].forEach(function (k) {
+      var cam = STAR.cam[k];
+      if (!cam || !pos[k]) return;
+      cam.cx = pos[k].cx; cam.cy = pos[k].cy; cam.zoom = pos[k].zoom;
+    });
+    starApplyCamera();
+  }
+  function starZoomBy(factor) {
+    if (!starIsActive()) return;
+    starStopCruise();
+    var mobile = mobileGraphActive(), cam = starCameraFor(currentView, mobile);
+    cam.zoom = Math.max(.6, Math.min(6, cam.zoom * factor));
+    starApplyCamera();
+    relUpdateZoomUI();
+    needsRedraw = true;
+  }
+  function starFitView() {
+    if (!starIsActive()) return;
+    STAR.cam.desktop = null; STAR.cam.mobile = null;
+    starStopCruise();
+    starApplyCamera();
+    relUpdateZoomUI();
+    needsRedraw = true;
+  }
+  function starBuildCruiseStops() {
+    var fitD = starCameraFor(currentView, false), fitM = starCameraFor(currentView, true);
+    var tD = makeTarget(currentView, selected), tM = makeMobileTarget(currentView, selected);
+    var dStops = [{ cx: fitD.cx, cy: fitD.cy, zoom: 1 }];
+    var mStops = [{ cx: fitM.cx, cy: fitM.cy, zoom: 1 }];
+    if (currentView === 'overview') {
+      CARD_IDS.forEach(function (id) {
+        var d = tD.clusters[id], m = tM.clusters[id];
+        if (!d || d.opacity < .2) return;
+        dStops.push({ cx: d.x, cy: d.y, zoom: 1.55 });
+        mStops.push({ cx: m.x, cy: m.y, zoom: 1.35 });
+      });
+    } else {
+      var dcD = tD.clusters.documents, dcM = tM.clusters.documents;
+      if (dcD && dcD.opacity > .2) {
+        dStops.push({ cx: dcD.x, cy: dcD.y, zoom: 1.58 });
+        mStops.push({ cx: dcM.x, cy: dcM.y, zoom: 1.38 });
+      }
+      if (docNodes && docNodes.length) {
+        var mx = 0, my = 0, dxs = 0, dys = 0;
+        docNodes.forEach(function (n, i) {
+          var p = docOrbitPos(i, docNodes.length);
+          dxs += p.x; dys += p.y;
+        });
+        mx = dxs / docNodes.length; my = dys / docNodes.length;
+        dStops.push({ cx: mx, cy: my, zoom: 1.72 });
+        /* 手机文档视图的星体没有独立的 x/y 世界坐标，用同心的轻微偏移表现镜头扫过。 */
+        mStops.push({ cx: dcM ? dcM.x + 26 : MW / 2 + 26, cy: dcM ? dcM.y - 18 : MH / 2 - 18, zoom: 1.38 });
+      }
+    }
+    if (dStops.length < 2) return null;
+    return { desktop: dStops, mobile: mStops };
+  }
+  function starStartCruise(silent) {
+    if (!starIsActive() || reducedMotion || !document.documentElement.classList.contains('embed')) return;
+    if (searchParams().get('still') === '1') return;
+    starStopCruise();
+    STAR.cam.desktop = starFitCamera(currentView, false);
+    STAR.cam.mobile = starFitCamera(currentView, true);
+    var stops = starBuildCruiseStops();
+    if (!stops) return;
+    if (paused) setPaused(false);
+    STAR.stops = stops;
+    STAR.idx = 0; STAR.idx2 = 0;
+    STAR.phase = 'hold'; STAR.t = 0;
+    STAR.cur = { desktop: stops.desktop[0], mobile: stops.mobile[0] };
+    STAR.from = null; STAR.to = null;
+    STAR.cruise = true;
+    starSetCruiseCam(STAR.cur);
+    relUpdateCruiseUI();
+    relUpdateZoomUI();
+    needsRedraw = true;
+    if (!silent) relToast('自动巡航已开启；拖动、缩放或选择星团会接管镜头');
+  }
+  function starToggleCruise() {
+    if (STAR.cruise) starStopCruise(); else starStartCruise();
+  }
+  function starCruiseTick(dt) {
+    if (!STAR.cruise || paused || reducedMotion || !starIsActive()) return;
+    var stops = STAR.stops;
+    if (!stops || !stops.desktop || stops.desktop.length < 2) return;
+    STAR.t += dt;
+    var stopD = stops.desktop[STAR.idx], stopM = stops.mobile[STAR.idx];
+    if (STAR.phase === 'hold') {
+      /* 停留时也保留很小的呼吸，镜头不会看起来完全卡住。 */
+      var dx = Math.sin(STAR.t * 1.35) * 1.2;
+      var dy = Math.cos(STAR.t * 1.1) * 1.0;
+      starSetCruiseCam({
+        desktop: { cx: stopD.cx + dx, cy: stopD.cy + dy, zoom: stopD.zoom },
+        mobile: { cx: stopM.cx + dx, cy: stopM.cy + dy, zoom: stopM.zoom }
+      });
+      if (STAR.t < 2.8) return;
+      var next = (STAR.idx + 1) % stops.desktop.length;
+      STAR.from = {
+        desktop: { cx: stopD.cx, cy: stopD.cy, zoom: stopD.zoom },
+        mobile: { cx: stopM.cx, cy: stopM.cy, zoom: stopM.zoom }
+      };
+      STAR.to = { desktop: stops.desktop[next], mobile: stops.mobile[next] };
+      STAR.idx2 = next;
+      STAR.phase = 'move'; STAR.t = 0;
+      return;
+    }
+    var dur = 4.6, u = Math.min(1, STAR.t / dur), e = u * u * (3 - 2 * u);
+    function mix(a, b) { return { cx: a.cx + (b.cx - a.cx) * e, cy: a.cy + (b.cy - a.cy) * e, zoom: a.zoom + (b.zoom - a.zoom) * e }; }
+    STAR.cur = { desktop: mix(STAR.from.desktop, STAR.to.desktop), mobile: mix(STAR.from.mobile, STAR.to.mobile) };
+    starSetCruiseCam(STAR.cur);
+    relUpdateZoomUI();
+    if (u >= 1) { STAR.idx = STAR.idx2; STAR.phase = 'hold'; STAR.t = 0; }
+    needsRedraw = true;
+  }
+
+  function relUpdateZoomUI() {
+    var dz = 1, mz = 1;
+    if (currentView === 'focus') {
+      if (REL.loaded) {
+        try { dz = relCameraFor(false).zoom; } catch (e) { /* 初始化中 */ }
+        try { mz = relCameraFor(true).zoom; } catch (e) { /* 初始化中 */ }
+      }
+    } else if (starIsActive()) {
+      try { dz = starCameraFor(currentView, false).zoom; } catch (e) { /* 初始化中 */ }
+      try { mz = starCameraFor(currentView, true).zoom; } catch (e) { /* 初始化中 */ }
+    }
+    var dtext = Math.round(dz * 100) + '%', mtext = Math.round(mz * 100) + '%';
+    Array.prototype.forEach.call(document.querySelectorAll('.rel-tools [data-rel-zoom-val]'), function (el) { el.textContent = dtext; });
+    Array.prototype.forEach.call(document.querySelectorAll('.m-graph-tools [data-rel-zoom-val]'), function (el) { el.textContent = mtext; });
+  }
+  function relSyncMobileLabels(force) {
+    if (!mobileGraphActive() || currentView !== 'focus' || !REL.loaded) return;
+    var now = performance.now();
+    if (!force && now - (relSyncMobileLabels._last || 0) < 80) return;
+    relSyncMobileLabels._last = now;
+    var tags = document.getElementById('m-tags');
+    if (tags) tags.innerHTML = relMobileLabelsHTML();
+  }
+  function relZoomBy(factor) {
+    if (!REL.loaded) return;
+    relStopCruise();
+    var mobile = mobileGraphActive();
+    var cam = relCameraFor(mobile);
+    cam.zoom = Math.max(.6, Math.min(6, cam.zoom * factor));
+    relUpdateZoomUI();
+    relSyncMobileLabels(true);
+    needsRedraw = true;
+  }
+  function relFitView() {
+    if (!REL.loaded) return;
+    relStopCruise();
+    var mobile = mobileGraphActive(), k = mobile ? 'mobile' : 'desktop';
+    REL.cam[k] = relFitCamera(mobile);
+    relUpdateZoomUI();
+    relSyncMobileLabels(true);
+    needsRedraw = true;
+  }
+  function relBuildCruiseStops() {
+    if (!REL.loaded || !REL.nodes.length) return null;
+    var sorted = REL.byDegree && REL.byDegree.length
+      ? REL.byDegree : REL.nodes.slice().sort(function (a, b) { return b.degree - a.degree; });
+    /* 巡航只走当前可见的那部分图：在「对话」页签或手动类型筛选里，
+       不要飞到被筛掉的节点上，更不要把筛选清掉。 */
+    var visible = {};
+    relDisplayNodes(false).forEach(function (n) { visible[n.id] = 1; });
+    sorted = sorted.filter(function (n) { return visible[n.id]; });
+    var picked = [], seen = {};
+    sorted.forEach(function (n) {
+      if (picked.length >= 3 || seen[n.type]) return;
+      if (!isFinite(n.x) || !isFinite(n.y)) return;
+      seen[n.type] = 1;
+      picked.push(n);
+    });
+    if (!picked.length) return null;
+    var cx = (REL.minX + REL.maxX) / 2, cy = (REL.minY + REL.maxY) / 2;
+    var stops = [{ cx: cx, cy: cy, zoom: 1, hold: 2.4 }];
+    picked.forEach(function (n, i) {
+      stops.push({ cx: n.x, cy: n.y, zoom: i === 0 ? 2.15 : 1.9, hold: 3.2 });
+    });
+    return stops;
+  }
+  function relCanAutoCruise() {
+    return !!(REL.loaded && currentView === 'focus' && !reducedMotion && !paused &&
+      document.documentElement.classList.contains('embed') &&
+      searchParams().get('still') !== '1' &&
+      !REL.selectedId && !REL.outside && !REL.search.q && !REL.search.done);
+  }
+  function relSetCruiseCam(pos) {
+    ['desktop', 'mobile'].forEach(function (k) {
+      var cam = REL.cam[k];
+      if (!cam) return;
+      cam.cx = pos.cx; cam.cy = pos.cy; cam.zoom = pos.zoom;
+    });
+  }
+  var relToastTimer = 0;
+  function relToast(text) {
+    var el = document.getElementById('rel-toast');
+    if (!el) return;
+    el.textContent = text;
+    el.classList.add('is-show');
+    clearTimeout(relToastTimer);
+    relToastTimer = setTimeout(function () { el.classList.remove('is-show'); }, 3200);
+  }
+  function relUpdateCruiseUI() {
+    var on = currentView === 'focus' ? !!REL.cruise : (starIsActive() ? !!STAR.cruise : false);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-rel-cruise]'), function (b) {
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.textContent = on ? '巡航中' : '巡航';
+      b.title = on ? '自动巡航中，点击停止' : '自动巡航';
+    });
+  }
+  function relStopCruise() {
+    if (!REL.cruise) return;
+    REL.cruise = false; REL.cruiseStops = null;
+    REL.cruiseFrom = null; REL.cruiseTo = null; REL.cruiseCur = null;
+    relUpdateCruiseUI();
+    needsRedraw = true;
+  }
+  function relStartCruise(silent) {
+    if (!REL.loaded || currentView !== 'focus') return;
+    if (!document.documentElement.classList.contains('embed')) return;
+    if (reducedMotion) { relToast('已开启减少动效，先关闭再巡航'); return; }
+    /* 只清掉选中和检索，保留「对话」页签/手动类型筛选。 */
+    REL.selectedId = null; REL.outside = null; REL.hoverId = null;
+    REL.search = { q: '', items: [], total: 0, loading: false, error: '', done: false };
+    hideRelTip();
+    relRenderPanel();
+    renderMobile();
+    REL.cam.desktop = relFitCamera(false);
+    REL.cam.mobile = relFitCamera(true);
+    var stops = relBuildCruiseStops();
+    if (!stops) return;
+    if (paused) setPaused(false);
+    REL.cruiseStops = stops;
+    REL.cruiseIdx = 0; REL.cruiseIdx2 = 0;
+    REL.cruisePhase = 'hold'; REL.cruiseT = 0;
+    REL.cruiseCur = { cx: stops[0].cx, cy: stops[0].cy, zoom: stops[0].zoom };
+    REL.cruiseFrom = null; REL.cruiseTo = null;
+    REL.cruise = true;
+    relSetCruiseCam(REL.cruiseCur);
+    relUpdateCruiseUI();
+    relUpdateZoomUI();
+    relSyncMobileLabels(true);
+    needsRedraw = true;
+    if (!silent) relToast('自动巡航已开启；拖动、缩放或选择节点会接管镜头');
+  }
+  function relToggleCruise() {
+    if (REL.cruise) relStopCruise(); else relStartCruise();
+  }
+  function relCruiseTick(dt) {
+    if (!REL.cruise || paused || reducedMotion || currentView !== 'focus') return;
+    var stops = REL.cruiseStops;
+    if (!stops || stops.length < 2) return;
+    REL.cruiseT += dt;
+    var stop = stops[REL.cruiseIdx];
+    if (REL.cruisePhase === 'hold') {
+      if (REL.cruiseT < (stop.hold || 2.4)) return;
+      var next = (REL.cruiseIdx + 1) % stops.length;
+      REL.cruiseFrom = { cx: stop.cx, cy: stop.cy, zoom: stop.zoom };
+      REL.cruiseTo = stops[next];
+      REL.cruiseIdx2 = next;
+      REL.cruisePhase = 'move';
+      REL.cruiseT = 0;
+      return;
+    }
+    var dur = 4.8;
+    var u = Math.min(1, REL.cruiseT / dur);
+    var e = u * u * (3 - 2 * u);
+    var from = REL.cruiseFrom, to = REL.cruiseTo;
+    var pos = {
+      cx: from.cx + (to.cx - from.cx) * e,
+      cy: from.cy + (to.cy - from.cy) * e,
+      zoom: from.zoom + (to.zoom - from.zoom) * e
+    };
+    REL.cruiseCur = pos;
+    relSetCruiseCam(pos);
+    relUpdateZoomUI();
+    relSyncMobileLabels();
+    if (u >= 1) {
+      REL.cruiseIdx = REL.cruiseIdx2;
+      REL.cruisePhase = 'hold';
+      REL.cruiseT = 0;
+    }
+    needsRedraw = true;
   }
   function relScreenPos(node, mobile, cam) {
     var v = relViewport(mobile);
@@ -962,19 +1504,35 @@
     return best;
   }
   function relHubNodes(mobile, limit, includeId) {
-    var ids = REL.hubs[mobile ? 'mobile' : 'desktop'] || [];
     var nodes = relDisplayNodes(mobile), cam = relCameraFor(mobile);
+    var v = relViewport(mobile);
+    var shown = {};
+    nodes.forEach(function (n) { shown[n.id] = 1; });
+    var ids = REL.hubs[mobile ? 'mobile' : 'desktop'] || [];
+    if (relSelectedNode()) {
+      /* 聚焦邻居时，按直接邻居的度数选标签，而不是继续沿用全图 hub 名单。 */
+      ids = nodes.slice().sort(function (a, b) { return b.degree - a.degree; })
+        .map(function (n) { return n.id; });
+    } else if (cam.zoom > 1.12) {
+      /* 放大后只从当前视口里的节点按度数取标签，缩放才有信息增量。 */
+      ids = (REL.byDegree || []).map(function (n) { return n.id; });
+    }
     var out = [], pos = [];
     var minGap = mobile ? 86 : 104;
+    function inView(p) {
+      return p.x > v.x + 18 && p.x < v.x + v.w - 18 && p.y > v.y + 22 && p.y < v.y + v.h - 18;
+    }
     if (includeId && REL.byId[includeId]) {
       var inc = REL.byId[includeId], ip = relScreenPos(inc, mobile, cam);
-      out.push(inc); pos.push(ip);
+      if (inView(ip)) { out.push(inc); pos.push(ip); }
     }
     for (var i = 0; i < ids.length && out.length < limit; i++) {
       var n = REL.byId[ids[i]];
-      if (!n || (includeId && n.id === includeId)) continue;
+      if (!n || !shown[n.id] || (includeId && n.id === includeId)) continue;
       if (!includeId && REL.typeFocus && REL.typeFocus.length && REL.typeFocus.indexOf(n.type) < 0) continue;
-      var p = relScreenPos(n, mobile, cam), ok = true;
+      var p = relScreenPos(n, mobile, cam);
+      if (!inView(p)) continue;
+      var ok = true;
       for (var j = 0; j < pos.length; j++) {
         if (Math.abs(pos[j].x - p.x) < minGap && Math.abs(pos[j].y - p.y) < (mobile ? 34 : 30)) { ok = false; break; }
       }
@@ -993,10 +1551,25 @@
     if (!el) return;
     if (REL.error) { el.textContent = '关系图谱读取失败：' + REL.error; return; }
     if (!REL.loaded) { el.textContent = '正在读取知识图谱…'; return; }
-    var m = REL.meta || {};
-    el.innerHTML = '图中 <b>' + fmtN(REL.nodes.length) + '</b> 个节点 / <b>' + fmtN(REL.links.length) +
-      '</b> 条关系；全库 <b>' + fmtN(m.total_nodes || 31612) + '</b> 个节点 / <b>' +
-      fmtN(m.total_edges || 163122) + '</b> 条关系。<br>点 = 一个知识节点，线 = 两个节点之间的真实知识关系（提到/共现/属于/负责/支撑…），越粗权重越高。';
+    var m = REL.meta || {}, sel = relSelectedNode();
+    var nodes = relDisplayNodes(false), links = relDisplayLinks(false);
+    var filtered = !!(REL.edgeFocus && REL.edgeFocus.length);
+    var filt = filtered
+      ? '（只看 ' + escHtml(REL.edgeFocus.map(relEdgeName).join('、')) + '）' : '';
+    if (sel) {
+      var allAdj = (REL.adj[sel.id] || []).length, showAdj = relVisibleAdj(sel.id).length;
+      var scope = filtered
+        ? '当前只看 ' + escHtml(REL.edgeFocus.map(relEdgeName).join('、')) + '：显示 ' + fmtN(showAdj) +
+          ' 条（直接关系共 ' + fmtN(allAdj) + ' 条）'
+        : fmtN(showAdj) + ' 条直接关系';
+      el.innerHTML = '聚焦 <b>' + escHtml(sel.label) + '</b>：' + scope +
+        '。箭头 = 有向关系；没有箭头的线为双向关系；点邻居可继续走，点「全图」回到整张网络。<br>全库 <b>' +
+        fmtN(m.total_nodes || 31612) + '</b> 个节点 / <b>' + fmtN(m.total_edges || 163122) + '</b> 条关系。';
+    } else {
+      el.innerHTML = '图中 <b>' + fmtN(nodes.length) + '</b> 个节点 / <b>' + fmtN(links.length) +
+        '</b> 条关系' + filt + '；全库 <b>' + fmtN(m.total_nodes || 31612) + '</b> 个节点 / <b>' +
+        fmtN(m.total_edges || 163122) + '</b> 条关系。<br>箭头 = 有向关系，没有箭头的线是双向关系；越粗权重越高；点节点进入它的关联网络。';
+    }
   }
   function relEnsureDocs(id) {
     if (!id || REL.docs[id]) return;
@@ -1014,11 +1587,14 @@
     return /\.(docx|md|xlsx|xlsm|txt)$/i.test(String(path || ''));
   }
   function relSelectNode(id, opts) {
+    relStopCruise();
     opts = opts || {};
     if (!REL.byId[id]) return;
     REL.selectedId = id;
     REL.outside = null;
     REL.search.done = false;
+    REL.cam.desktop = null;
+    REL.cam.mobile = null;
     if (opts.center) relCenterOn(REL.byId[id], opts.mobile);
     if (REL.byId[id].type !== 'source') relEnsureDocs(id);
     relRenderPanel();
@@ -1031,10 +1607,13 @@
     }
   }
   function relClearSelection(opts) {
+    relStopCruise();
     opts = opts || {};
     REL.selectedId = null; REL.outside = null; REL.hoverId = null;
     REL.search.done = false;
     REL.search.error = '';
+    REL.cam.desktop = null;
+    REL.cam.mobile = null;
     hideRelTip();
     relRenderPanel();
     renderMobile();
@@ -1046,10 +1625,13 @@
     }
   }
   function relSetTypeFocus(types, opts) {
+    relStopCruise();
     types = types && types.length ? types.slice() : null;
     REL.typeFocus = types;
     if (!opts || !opts.keepRoute) { REL.routeCluster = null; REL.note = ''; }
     REL.selectedId = null; REL.outside = null; REL.search.done = false;
+    REL.cam.desktop = null;
+    REL.cam.mobile = null;
     if (!opts || !opts.noUrl) {
       try { if (typeof syncURL === 'function') syncURL(false); } catch (e) { /* 早期初始化 */ }
     }
@@ -1064,7 +1646,38 @@
     if (idx >= 0) cur.splice(idx, 1); else cur.push(type);
     relSetTypeFocus(cur);
   }
+  function relToggleEdgeType(type) {
+    relStopCruise();
+    if (!type || type === '__all') {
+      REL.edgeFocus = null;
+    } else {
+      var cur = (REL.edgeFocus || []).slice();
+      var idx = cur.indexOf(type);
+      if (idx >= 0) cur.splice(idx, 1); else cur.push(type);
+      REL.edgeFocus = cur.length ? cur : null;
+    }
+    REL.cam.desktop = null;
+    REL.cam.mobile = null;
+    relRenderPanel();
+    renderMobile();
+    needsRedraw = true;
+  }
+  function relResetAll() {
+    relStopCruise();
+    REL.selectedId = null; REL.outside = null; REL.hoverId = null;
+    REL.typeFocus = null; REL.edgeFocus = null; REL.routeCluster = null; REL.note = '';
+    REL.search = { q: '', items: [], total: 0, loading: false, error: '', done: false };
+    REL.cam.desktop = null; REL.cam.mobile = null;
+    var qel = document.getElementById('rel-q');
+    if (qel) qel.value = '';
+    hideRelTip();
+    relRenderPanel();
+    renderMobile();
+    needsRedraw = true;
+    try { if (typeof syncURL === 'function') syncURL(false); } catch (e) { /* 早期初始化 */ }
+  }
   function relDoSearch(q) {
+    relStopCruise();
     q = String(q == null ? '' : q).trim();
     if (!q) return;
     REL.search = { q: q, items: [], total: 0, loading: true, error: '', done: true };
@@ -1086,6 +1699,7 @@
     });
   }
   function relChooseHit(idx) {
+    relStopCruise();
     var it = REL.search.items[idx];
     if (!it) return;
     REL.search.done = false;
@@ -1117,28 +1731,41 @@
     return h;
   }
   function relNeighborsHTML(node, mobile) {
-    var adj = (REL.adj[node.id] || []).slice().sort(function (a, b) { return b.w - a.w; });
+    var adj = relVisibleAdj(node.id).slice().sort(function (a, b) { return b.w - a.w; });
     if (!adj.length) return '<div class="' + (mobile ? 'm-rel-empty' : 'rel-empty') + '">这个节点没有直接相连的关系。</div>';
-    var maxW = REL.maxW || 1, h = '';
-    adj.slice(0, mobile ? 14 : 12).forEach(function (e) {
-      var n = REL.byId[e.id];
-      if (!n) return;
-      var w = Math.max(7, Math.min(100, Math.log(1 + e.w) / Math.log(1 + maxW) * 100));
-      if (mobile) {
-        h += '<button type="button" class="m-rel-row" data-rel-node="' + escHtml(n.id) + '">' +
-          '<b>' + escHtml(n.label) + '</b><span>' + escHtml(relTypeName(n.type)) +
-          ' · ' + escHtml(relEdgeName(e.t)) + ' · 权重 ' + fmtN(e.w) + '</span></button>';
-      } else {
-        h += '<button type="button" class="rel-node" data-rel-node="' + escHtml(n.id) + '">' +
-          '<span class="rel-node-name">' + escHtml(n.label) + '</span>' +
-          '<span class="rel-node-sub"><span class="rel-tag">' + escHtml(relTypeName(n.type)) + '</span>' +
-          '<span class="rel-tag" style="color:' + relEdgeColor(e.t) + '">' + escHtml(relEdgeName(e.t)) + '</span>' +
-          '<span class="rel-bar" style="color:' + relTypeColor(n.type) + '"><i style="width:' + w.toFixed(0) + '%"></i></span>' +
-          '<span>权重 ' + fmtN(e.w) + '</span></span></button>';
-      }
+    var maxW = REL.maxW || 1, h = '', shown = 0;
+    var groups = [
+      { key: 'out', mark: '→', label: '它指向' },
+      { key: 'in', mark: '←', label: '指向它' },
+      { key: 'both', mark: '↔', label: '双向关联' }
+    ];
+    var perGroup = mobile ? 7 : 6;
+    groups.forEach(function (g) {
+      var items = adj.filter(function (e) { return (e.dir || 'both') === g.key; });
+      if (!items.length) return;
+      h += '<div class="' + (mobile ? 'm-rel-dir' : 'rel-dir') + '">' +
+        g.mark + ' ' + g.label + '<em>' + fmtN(items.length) + '</em></div>';
+      items.slice(0, perGroup).forEach(function (e) {
+        var n = REL.byId[e.id];
+        if (!n) return;
+        shown++;
+        var w = Math.max(7, Math.min(100, Math.log(1 + e.w) / Math.log(1 + maxW) * 100));
+        if (mobile) {
+          h += '<button type="button" class="m-rel-row" data-rel-node="' + escHtml(n.id) + '">' +
+            '<b>' + escHtml(n.label) + '</b><span>' + escHtml(relTypeName(n.type)) +
+            ' · ' + escHtml(relEdgeName(e.t)) + ' · 权重 ' + fmtN(e.w) + '</span></button>';
+        } else {
+          h += '<button type="button" class="rel-node" data-rel-node="' + escHtml(n.id) + '">' +
+            '<span class="rel-node-name">' + escHtml(n.label) + '</span>' +
+            '<span class="rel-node-sub"><span class="rel-tag">' + escHtml(relTypeName(n.type)) + '</span>' +
+            '<span class="rel-tag" style="color:' + relEdgeColor(e.t) + '">' + escHtml(relEdgeName(e.t)) + '</span>' +
+            '<span class="rel-bar" style="color:' + relTypeColor(n.type) + '"><i style="width:' + w.toFixed(0) + '%"></i></span>' +
+            '<span>权重 ' + fmtN(e.w) + '</span></span></button>';
+        }
+      });
     });
-    if (adj.length > (mobile ? 14 : 12)) {
-      h += '<div class="' + (mobile ? 'm-rel-empty' : 'rel-empty') + '">另有 ' + (adj.length - (mobile ? 14 : 12)) + ' 个次要关系未列出。</div>';
+    if (shown < adj.length) {
+      h += '<div class="' + (mobile ? 'm-rel-empty' : 'rel-empty') + '">另有 ' + fmtN(adj.length - shown) + ' 个次要关系未列出。</div>';
     }
     return h;
   }
@@ -1182,26 +1809,35 @@
   }
   function relDetailHTML(node, mobile) {
     var color = relTypeColor(node.type);
+    var adj = relVisibleAdj(node.id);
+    var dirs = { out: 0, in: 0, both: 0 };
+    adj.forEach(function (e) { dirs[e.dir || 'both'] = (dirs[e.dir || 'both'] || 0) + 1; });
+    var dirLine = '它指向 ' + fmtN(dirs.out) + ' · 指向它 ' + fmtN(dirs.in) + ' · 双向 ' + fmtN(dirs.both);
+    var fnote = (REL.edgeFocus && REL.edgeFocus.length)
+      ? '当前只看「' + escHtml(REL.edgeFocus.map(relEdgeName).join('、')) + '」关系；返回全图后可点「全部」看完整关系。' : '';
     var h = '';
     if (mobile) {
       h += '<div class="m-rel-card"><div class="m-rel-actions" style="margin-top:0;margin-bottom:8px">' +
-        '<button type="button" class="m-rel-btn" data-rel-clear="1">‹ 返回图谱</button></div>' +
+        '<button type="button" class="m-rel-btn" data-rel-reset="1">‹ 返回全图</button></div>' +
         '<h2>' + escHtml(node.label) + '</h2>' +
         '<div class="m-rel-sub"><span class="rel-dot" style="color:' + color + ';background:' + color + '"></span>' +
         escHtml(relTypeName(node.type)) + ' · 全库关联 ' + fmtN(node.degree) + '</div>';
+      h += '<div class="m-rel-note">本图内 ' + fmtN(adj.length) + ' 条直接关系（' + dirLine + '）</div>';
+      if (fnote) h += '<div class="m-rel-note">' + fnote + '</div>';
       h += '<div class="m-rel-sec">它连着的节点</div>' + relNeighborsHTML(node, true);
       h += '<div class="m-rel-sec">相关文档</div>' + relDocsHTML(node, true);
-      h += '<div class="m-rel-actions"><button type="button" class="m-rel-btn" data-rel-clear="1">‹ 返回图谱</button></div></div>';
+      h += '<div class="m-rel-actions"><button type="button" class="m-rel-btn" data-rel-reset="1">‹ 返回全图</button></div></div>';
     } else {
       h += '<div class="rel-kicker">NODE<em>节点</em></div>' +
         '<h2 class="rel-title">' + escHtml(node.label) + '</h2>' +
         '<div><span class="rel-type"><i class="rel-dot" style="color:' + color + ';background:' + color + '"></i>' +
         escHtml(relTypeName(node.type)) + ' · 全库关联 ' + fmtN(node.degree) + '</span></div>' +
-        '<div class="rel-meta">本图内相连 ' + fmtN((REL.adj[node.id] || []).length) + ' 个节点</div>';
+        '<div class="rel-meta">本图内 ' + fmtN(adj.length) + ' 条直接关系（' + dirLine + '）</div>';
+      if (fnote) h += '<div class="rel-note">' + fnote + '</div>';
       h += '<div class="rel-sec">它连着的节点<em>RELATIONS</em></div>' + relNeighborsHTML(node, false);
       h += '<div class="rel-sec">相关文档<em>DOCUMENTS</em></div>' + relDocsHTML(node, false);
-      h += '<div class="rel-actions"><button type="button" class="rel-btn" data-rel-clear="1">‹ 返回说明</button>' +
-        '<button type="button" class="rel-btn" data-rel-center="' + escHtml(node.id) + '">在图里居中</button></div>';
+      h += '<div class="rel-actions"><button type="button" class="rel-btn" data-rel-reset="1">‹ 返回全图</button>' +
+        '<button type="button" class="rel-btn" data-rel-center="' + escHtml(node.id) + '">重新居中</button></div>';
     }
     return h;
   }
@@ -1286,12 +1922,21 @@
     var map = REL.linkTypes || {}, keys = Object.keys(map);
     if (!keys.length) return '';
     keys.sort(function (a, b) { return map[b] - map[a]; });
+    var top = keys.slice(0, 8);
+    (REL.edgeFocus || []).forEach(function (t) { if (map[t] && top.indexOf(t) < 0) top.push(t); });
+    var cls = mobile ? 'm-reltype' : 'rel-reltype';
+    var active = !!(REL.edgeFocus && REL.edgeFocus.length);
     var h = '<div class="' + (mobile ? 'm-rel-sec' : 'rel-sec') + '">关系类型<em>LINES</em></div>' +
       '<div class="' + (mobile ? 'm-reltypes' : 'rel-reltypes') + '">';
-    keys.slice(0, 8).forEach(function (t) {
-      h += '<span class="' + (mobile ? 'm-reltype' : 'rel-reltype') + '">' +
+    h += '<button type="button" class="' + cls + (active ? '' : ' is-on') +
+      '" data-rel-edge="__all" aria-pressed="' + (active ? 'false' : 'true') + '" title="显示全部关系类型">全部</button>';
+    top.forEach(function (t) {
+      var on = active && REL.edgeFocus.indexOf(t) >= 0;
+      h += '<button type="button" class="' + cls + (on ? ' is-on' : '') +
+        '" data-rel-edge="' + escHtml(t) + '" aria-pressed="' + (on ? 'true' : 'false') +
+        '" title="只看「' + escHtml(relEdgeName(t)) + '」关系">' +
         '<i class="rel-edot" style="background:' + relEdgeColor(t) + '"></i>' +
-        escHtml(relEdgeName(t)) + ' <em>' + fmtN(map[t]) + '</em></span>';
+        escHtml(relEdgeName(t)) + ' <em>' + fmtN(map[t]) + '</em></button>';
     });
     h += '</div>';
     return h;
@@ -1299,27 +1944,28 @@
   function relDefaultHTML(mobile) {
     var h = '';
     if (mobile) {
-      h += '<div class="m-rel-card"><div class="m-rel-count">图中 ' + fmtN(REL.nodes.length) + ' 个节点 / ' + fmtN(REL.links.length) +
+      h += '<div class="m-rel-card"><div class="m-rel-count">图中 ' + fmtN(relDisplayNodes(true).length) +
+        ' 个节点 / ' + fmtN(relDisplayLinks(true).length) +
         ' 条关系<br>全库 ' + fmtN((REL.meta || {}).total_nodes || 31612) + ' 个节点 / ' +
         fmtN((REL.meta || {}).total_edges || 163122) + ' 条关系</div>' +
         '<div class="m-rel-note"><b>点 = 一个知识节点</b>（实体 / 概念 / 文档 / 对话 / 决策 / 想法）。<br>' +
-        '<b>线 = 两个节点之间的真实知识关系</b>（提到 / 共现 / 属于 / 负责 / 支撑…）；越粗，权重越高。</div>' +
+        '<b>线 = 两个节点之间的真实知识关系</b>（提到 / 共现 / 属于 / 负责 / 支撑…）；越粗，权重越高。箭头 = 方向，无箭头的线是双向关系。</div>' +
         '<div class="m-rel-sec">类型高亮</div><div class="m-rel-chips">' + relTypeChips(true) + '</div>' +
         (REL.note ? '<div class="m-rel-note">' + escHtml(REL.note) + '</div>' : '') +
         relLinkTypesHTML(true) +
         relClusterListHTML(true) +
-        '<div class="m-rel-note">手机端画关联最多的节点和最近新增的节点（合计约 200 个）；点图上的节点或上方检索，查看它和谁相连。每 30 秒检查新知识，有新增会在图上亮一下。</div></div>';
+        '<div class="m-rel-note">手机端画关联最多的节点和最近新增的节点（合计约 200 个）；点一颗星，图上只留下它和直接邻居，按方向分组看它指向谁、谁指向它；点邻居继续走，点「返回全图」或「全图」回到整张网络。每 30 秒检查新知识，有新增会在图上亮一下。</div></div>';
       return h;
     }
     h += '<div class="rel-kicker">WHAT YOU SEE<em>图里是什么</em></div>' +
       '<h2 class="rel-title">每一颗星，<br>都是一个真实节点。</h2>' +
-      '<div class="rel-drop">颜色区分 6 类知识节点；线是两节点之间的真实知识关系（提到/共现/属于/负责/支撑…），权重越高线越粗。点任意节点看它连着谁。</div>' +
+      '<div class="rel-drop">颜色区分 6 类知识节点；线是两节点之间的真实知识关系（提到/共现/属于/负责/支撑…），权重越高线越粗。点节点进入它的关联网络，箭头表示方向；无箭头的线是双向关系。</div>' +
       '<div class="rel-sec">类型高亮<em>HIGHLIGHT</em></div><div class="rel-chips">' + relTypeChips(false) + '</div>' +
       (REL.note ? '<div class="rel-note">' + escHtml(REL.note) + '</div>' : '') +
       relLinkTypesHTML(false) +
       relClusterListHTML(false) +
       '<div class="rel-sec">怎么用<em>HOW TO</em></div>' +
-      '<div class="rel-empty">拖动平移、滚轮缩放；点节点或在右上检索。点击关系里的邻居可以继续走过去。图谱每 30 秒自动检查，发现新节点/关系会亮一下并显示数量。</div>';
+      '<div class="rel-empty">拖动平移、滚轮缩放；点节点或在右上检索进入它的直接关系网络，箭头指向关系终点；点邻居继续走，点「全图」回到整张网络。图谱每 30 秒自动检查，发现新节点/关系会亮一下并显示数量。</div>';
     return h;
   }
   function relRenderPanel() {
@@ -1342,13 +1988,14 @@
     }
     body.innerHTML = h;
     body.scrollTop = 0;
+    relUpdateZoomUI();
   }
   function relMobileHTML() {
     var s = liveStats || {};
     var h = '<button type="button" class="m-back" data-mview="overview">‹ 回到总览</button>' +
       '<div class="m-hero"><div class="m-kicker">L1 · 关系图谱</div>' +
       '<h1>每一条线，<br>都有来处。</h1>' +
-      '<p>点 = 一个知识节点；线 = 两个节点之间的真实知识关系（提到/共现/属于/负责/支撑…），越粗权重越高。</p></div>';
+      '<p>点 = 一个知识节点；线 = 两个节点之间的真实知识关系（提到/共现/属于/负责/支撑…），越粗权重越高；箭头表示方向。点节点进入它的关联网络。</p></div>';
     if (!REL.loaded) {
       h += REL.error ? '<div class="m-rel-empty">关系图谱读取失败：' + escHtml(REL.error) + '。</div>'
         : '<div class="m-rel-empty">正在读取知识图谱…</div>';
@@ -1372,7 +2019,8 @@
       var c = BY_ID[selected] || BY_ID.topics;
       return mobileClusterLabel(c, 'm-gtag-focus', 50, 86);
     }
-    var hubs = relHubNodes(true, 7, REL.selectedId);
+    var mzoom = relCameraFor(true).zoom;
+    var hubs = relHubNodes(true, mzoom > 2.1 ? 10 : (mzoom > 1.35 ? 8 : 7), REL.selectedId);
     var h = '';
     hubs.forEach(function (n) {
       var p = relScreenPos(n, true);
@@ -1431,12 +2079,13 @@
       if (!a || !b || a === b) return;
       var w = Number(l.w) || 1;
       var t = String(l.t || l.type || 'related');
-      var e = { from: l.from, to: l.to, w: w, t: t, a: a, b: b };
+      var sym = relEdgeSymmetric(t);
+      var e = { from: l.from, to: l.to, w: w, t: t, sym: sym, a: a, b: b };
       links.push(e);
       if (w > maxW) maxW = w;
       linkTypes[t] = (linkTypes[t] || 0) + 1;
-      (adj[l.from] = adj[l.from] || []).push({ id: l.to, w: w, t: t });
-      (adj[l.to] = adj[l.to] || []).push({ id: l.from, w: w, t: t });
+      (adj[l.from] = adj[l.from] || []).push({ id: l.to, w: w, t: t, dir: sym ? 'both' : 'out' });
+      (adj[l.to] = adj[l.to] || []).push({ id: l.from, w: w, t: t, dir: sym ? 'both' : 'in' });
     });
     var sorted = nodes.slice().sort(function (a, b) { return b.degree - a.degree; });
     var mobileNodes = sorted.slice(0, 160);
@@ -1469,8 +2118,12 @@
       Object.keys(oldLinksByKey).forEach(function (k) { if (!newKeys[k]) removedLinks.push(oldLinksByKey[k]); });
     }
     var prevSelected = REL.selectedId;
-    REL.nodes = nodes; REL.byId = byId; REL.links = links; REL.adj = adj;
+    REL.nodes = nodes; REL.byId = byId; REL.links = links; REL.adj = adj; REL.byDegree = sorted;
     REL.linkTypes = linkTypes;
+    if (REL.edgeFocus && REL.edgeFocus.length) {
+      REL.edgeFocus = REL.edgeFocus.filter(function (t) { return !!linkTypes[t]; });
+      if (!REL.edgeFocus.length) REL.edgeFocus = null;
+    }
     REL.types = types; REL.counts = counts; REL.meta = d.meta || {};
     REL.maxDeg = maxDeg; REL.maxW = maxW;
     REL.minX = ext.minX; REL.maxX = ext.maxX; REL.minY = ext.minY; REL.maxY = ext.maxY;
@@ -1490,7 +2143,10 @@
     if (first || !REL.cam.desktop) REL.cam.desktop = null;
     if (first || !REL.cam.mobile) REL.cam.mobile = null;
     if (!first) {
-      if (prevSelected && !byId[prevSelected]) { REL.selectedId = null; REL.outside = null; }
+      if (prevSelected && !byId[prevSelected]) {
+        REL.selectedId = null; REL.outside = null;
+        REL.cam.desktop = null; REL.cam.mobile = null;
+      }
       if (REL.outside && !byId[REL.outside.id]) REL.outside = null;
       REL.growth = (newNodes.length || removedNodes.length || newLinks.length ||
         removedLinks.length || changedLinks.length)
@@ -1506,6 +2162,10 @@
       REL.cam.desktop = null; REL.cam.mobile = null;
       REL.revealAt = performance.now();
       REL.growth = null;
+    }
+    relUpdateZoomUI();
+    if (first && REL.nodes.length && relCanAutoCruise()) {
+      relStartCruise(true);
     }
     return { first: first, nodes: newNodes.length, links: newLinks.length,
              removedNodes: removedNodes.length, removedLinks: removedLinks.length,
@@ -1882,6 +2542,23 @@
     REL_GLOW[color] = c;
     return c;
   }
+  function relDrawArrowHead(g, e, size, alpha) {
+    if (!e || !e.a || !e.b) return;
+    var ax = e.a._sx, ay = e.a._sy, bx = e.b._sx, by = e.b._sy;
+    if (ax == null || ay == null || bx == null || by == null) return;
+    var dx = bx - ax, dy = by - ay, len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 10) return;
+    var ux = dx / len, uy = dy / len, t = .76;
+    var x = ax + dx * t, y = ay + dy * t, half = size * .55;
+    g.globalAlpha = alpha;
+    g.fillStyle = relEdgeColor(e.t);
+    g.beginPath();
+    g.moveTo(x + ux * size, y + uy * size);
+    g.lineTo(x - ux * size * .55 - uy * half, y - uy * size * .55 + ux * half);
+    g.lineTo(x - ux * size * .55 + uy * half, y - uy * size * .55 - ux * half);
+    g.closePath();
+    g.fill();
+  }
   function drawRelationGraph(g, now, mobile) {
     if (!REL.loaded) {
       g.save();
@@ -1894,7 +2571,7 @@
     }
     var nodes = relDisplayNodes(mobile), links = relDisplayLinks(mobile);
     var cam = relCameraFor(mobile);
-    var focusId = REL.hoverId || REL.selectedId;
+    var focusId = REL.selectedId || REL.hoverId;
     var focusNode = focusId ? REL.byId[focusId] : null;
     if (focusNode && !REL.byId[focusId]) focusNode = null;
     var nbr = {};
@@ -2041,6 +2718,21 @@
       });
     }
 
+    /* 有向关系画箭头：同一条线既是真实关系，也要看得出方向。
+       对称关系（共现/相关/同义/对立）不画箭头；全图约 555 条有向边，箭头不会淹没网络。
+       选中/悬停时把关联边箭头加粗提亮，关系类型筛选时给筛选结果。 */
+    g.save();
+    g.globalCompositeOperation = 'source-over';
+    var arrowSize = mobile ? (focusNode ? 3.6 : 2.8) : (focusNode ? 4.4 : 3.4);
+    var arrowAlpha = focusNode ? .9 : ((REL.edgeFocus && REL.edgeFocus.length) ? .72 : .56);
+    for (var ai = 0; ai < links.length; ai++) {
+      var ae = links[ai];
+      if (ae.sym) continue;
+      if (focusNode && ae.from !== focusId && ae.to !== focusId) continue;
+      relDrawArrowHead(g, ae, arrowSize, arrowAlpha);
+    }
+    g.restore();
+
     /* 节点先铺一层柔光，再画实心星核。颜色 = 真实类型；半径按全库关联数。 */
     g.globalCompositeOperation = 'lighter';
     for (var gi2 = 0; gi2 < nodes.length; gi2++) {
@@ -2108,7 +2800,8 @@
 
     /* 桌面常驻标签：按屏幕距离挑出不重叠的枢纽；手机用 DOM 标签（可点）。 */
     if (!mobile) {
-      var hubs = relHubNodes(false, 8, focusId);
+      var gzoom = relCameraFor(false).zoom;
+      var hubs = relHubNodes(false, REL.selectedId ? 8 : (gzoom > 2.2 ? 18 : gzoom > 1.35 ? 14 : 8), focusId);
       var rects = [];
       hubs.forEach(function (hn) {
         if (hn._sx == null) return;
@@ -2392,8 +3085,13 @@
   function mobileKickerText(view) {
     var c = BY_ID[selected] || BY_ID.topics;
     if (view === 'overview') return 'L0 · 知识宇宙';
-    if (view === 'focus') return REL.loaded ? 'L1 · 关系图谱 · 抽样 ' + fmtN(REL.display.mobile.nodes.length) + ' 节点'
-      : 'L1 · 关系图谱 · 读取中';
+    if (view === 'focus') {
+      if (!REL.loaded) return 'L1 · 关系图谱 · 读取中';
+      var f = (REL.edgeFocus && REL.edgeFocus.length)
+        ? ' · 只看 ' + REL.edgeFocus.map(relEdgeName).join('、') : '';
+      return 'L1 · 关系图谱 · ' + (REL.selectedId ? '聚焦 ' + fmtN(relDisplayNodes(true).length) + ' 节点'
+        : '抽样 ' + fmtN(REL.display.mobile.nodes.length) + ' 节点') + f;
+    }
     return 'L2 · 文档星团内部';
   }
 
@@ -2533,6 +3231,7 @@
     }
     if (mCtx) mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ensureMobileScene();
+    setupMobileGraphGestures();
   }
 
   function mobileGraphActive() {
@@ -2566,6 +3265,12 @@
       var c = s.clusters[id];
       return { id: id, x: c.x, y: c.y, scale: c.scale, opacity: c.opacity, weight: c.weight };
     });
+    mCtx.save();
+    if (starCameraEnabled()) {
+      var mcam = starCameraFor(currentView, true), meff = mcam.base * mcam.zoom;
+      mCtx.translate(MW / 2 - mcam.cx * meff, MH / 2 - mcam.cy * meff);
+      mCtx.scale(meff, meff);
+    }
     mScene.drawBackground(mCtx, motionTime, clustersArr, { quality: quality });
     mScene.drawOrbit(mCtx, s.core.x, s.core.y, s.core.scale, motionTime, s.orbitAlpha, {
       quality: quality, maxRings: currentView === 'overview' ? 0 : 9
@@ -2591,6 +3296,7 @@
       mScene.drawCluster(mCtx, BY_ID[id], s.clusters[id], motionTime, { quality: quality });
     });
     mScene.drawCore(mCtx, s.core.x, s.core.y, s.core.scale, motionTime, s.core.opacity, coreFlare);
+    mCtx.restore();
     mMobileDraws++;
   }
 
@@ -2620,19 +3326,20 @@
       el.innerHTML = '';
       return;
     }
-    var adj = (REL.adj[n.id] || []).slice().sort(function (a, b) { return b.w - a.w; });
+    var adj = relVisibleAdj(n.id).slice().sort(function (a, b) { return b.w - a.w; });
     var h = '<div class="m-nodecard-head"><b>' + escHtml(n.label) + '</b>' +
       '<button type="button" data-rel-clear="1" aria-label="关闭节点卡片">×</button></div>' +
       '<div class="m-nodecard-sub"><i class="rel-dot" style="color:' + relTypeColor(n.type) +
       ';background:' + relTypeColor(n.type) + '"></i>' + escHtml(relTypeName(n.type)) +
       ' · 全库关联 ' + fmtN(n.degree) + '</div>';
     if (adj.length) {
-      h += '<div class="m-nodecard-sec">它连着的节点</div>';
+      h += '<div class="m-nodecard-sec">它连着的节点 · 方向</div>';
       adj.slice(0, 3).forEach(function (e) {
         var o = REL.byId[e.id];
         if (!o) return;
+        var mark = e.dir === 'out' ? '→' : e.dir === 'in' ? '←' : '↔';
         h += '<button type="button" class="m-nodecard-row" data-rel-node="' + escHtml(o.id) + '">' +
-          escHtml(o.label) + ' <em>' + escHtml(relTypeName(o.type)) +
+          escHtml(o.label) + ' <em>' + mark + ' ' + escHtml(relTypeName(o.type)) +
           (e.t ? ' · ' + escHtml(relEdgeName(e.t)) : '') + '</em></button>';
       });
     }
@@ -2723,6 +3430,7 @@
         return;
       }
       if (evt.target && evt.target.id === 'm-space' && mCanvas) {
+        if (performance.now() < relSuppressClickUntil) { relSuppressClickUntil = 0; return; }
         var r = mCanvas.getBoundingClientRect();
         var x = (evt.clientX - r.left) / r.width * MW;
         var y = (evt.clientY - r.top) / r.height * MH;
@@ -2732,6 +3440,10 @@
           return;
         }
         if (currentView !== 'overview') return;
+        if (starCameraEnabled()) {
+          var world = starScreenToWorld(x, y, true);
+          x = world.x; y = world.y;
+        }
         var starHit = starNodeAt(x, y, true);
         if (starHit) {
           if (starHit.meta.kind === 'kpage') starCardOpen(starHit.meta);
@@ -2744,6 +3456,103 @@
     });
   }
 
+  /* 手机聚焦星图：单指拖动平移，双指捏合缩放（聚焦页才接管 touch-action）。 */
+  var mPointers = {}, mGesture = null;
+  function mClientPos(pt, rect) {
+    return {
+      x: (pt.x - rect.left) / rect.width * MW,
+      y: (pt.y - rect.top) / rect.height * MH
+    };
+  }
+  function mMidpoint(a, b, rect) {
+    return {
+      x: ((a.x + b.x) / 2 - rect.left) / rect.width * MW,
+      y: ((a.y + b.y) / 2 - rect.top) / rect.height * MH
+    };
+  }
+  function setupMobileGraphGestures() {
+    if (!mCanvas || mCanvas.__relGestures) return;
+    mCanvas.__relGestures = true;
+    mCanvas.addEventListener('pointerdown', function (evt) {
+      if (currentView === 'focus') {
+        if (!REL.loaded) return;
+      } else if (!starCameraEnabled()) {
+        return;
+      }
+      if (evt.pointerType === 'mouse' && evt.button !== 0) return;
+      if (currentView === 'focus') relStopCruise(); else starStopCruise();
+      mPointers[evt.pointerId] = { x: evt.clientX, y: evt.clientY };
+      try { mCanvas.setPointerCapture(evt.pointerId); } catch (e) { /* 老浏览器 */ }
+      var ids = Object.keys(mPointers);
+      var cam = currentView === 'focus' ? relCameraFor(true) : starCameraFor(currentView, true);
+      var rect = mCanvas.getBoundingClientRect();
+      if (ids.length === 1) {
+        var p = mClientPos(mPointers[ids[0]], rect);
+        mGesture = { type: 'pan', id: ids[0], px: p.x, py: p.y, cx: cam.cx, cy: cam.cy, moved: false, rect: rect };
+      } else if (ids.length === 2) {
+        var a = mPointers[ids[0]], b = mPointers[ids[1]];
+        var mid = mMidpoint(a, b, rect);
+        var dist = Math.hypot(a.x - b.x, a.y - b.y);
+        var eff = cam.base * cam.zoom;
+        mGesture = {
+          type: 'pinch', dist: Math.max(1, dist), mid: mid, zoom: cam.zoom,
+          wx: cam.cx + (mid.x - MW / 2) / eff,
+          wy: cam.cy + (mid.y - MH / 2) / eff,
+          moved: true, rect: rect
+        };
+      }
+    });
+    mCanvas.addEventListener('pointermove', function (evt) {
+      if (!mPointers[evt.pointerId] || !mGesture) return;
+      if (currentView !== 'focus' && !starCameraEnabled()) return;
+      mPointers[evt.pointerId] = { x: evt.clientX, y: evt.clientY };
+      var cam = currentView === 'focus' ? relCameraFor(true) : starCameraFor(currentView, true);
+      var rect = mGesture.rect;
+      if (mGesture.type === 'pan' && mPointers[mGesture.id]) {
+        var p = mClientPos(mPointers[mGesture.id], rect);
+        var dx = p.x - mGesture.px, dy = p.y - mGesture.py;
+        if (Math.abs(dx) + Math.abs(dy) > 5) mGesture.moved = true;
+        if (mGesture.moved) {
+          var eff = cam.base * cam.zoom;
+          cam.cx = mGesture.cx - dx / eff;
+          cam.cy = mGesture.cy - dy / eff;
+          if (currentView === 'focus') relSyncMobileLabels(); else starApplyCamera();
+          relUpdateZoomUI();
+          needsRedraw = true;
+        }
+      } else if (mGesture.type === 'pinch') {
+        var ids = Object.keys(mPointers);
+        if (ids.length >= 2) {
+          var a = mPointers[ids[0]], b = mPointers[ids[1]];
+          var mid = mMidpoint(a, b, rect);
+          var dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+          var nz = Math.max(.6, Math.min(6, mGesture.zoom * dist / mGesture.dist));
+          var neff = cam.base * nz;
+          cam.zoom = nz;
+          cam.cx = mGesture.wx - (mid.x - MW / 2) / neff;
+          cam.cy = mGesture.wy - (mid.y - MH / 2) / neff;
+          if (currentView === 'focus') relSyncMobileLabels(); else starApplyCamera();
+          relUpdateZoomUI();
+          needsRedraw = true;
+        }
+      }
+    });
+    function mEnd(evt) {
+      if (!mPointers[evt.pointerId]) return;
+      delete mPointers[evt.pointerId];
+      if (mGesture && mGesture.moved) relSuppressClickUntil = performance.now() + 180;
+      if (!Object.keys(mPointers).length) {
+        mGesture = null;
+        if (currentView === 'focus') relSyncMobileLabels(true); else starApplyCamera();
+      } else if (mGesture && mGesture.type === 'pinch') {
+        mGesture = null;
+      }
+      needsRedraw = true;
+    }
+    mCanvas.addEventListener('pointerup', mEnd);
+    mCanvas.addEventListener('pointercancel', mEnd);
+  }
+
   /* 关系图谱：检索、类型高亮、邻居跳转、相关文档阅读。全部用事件委托，
      手机和桌面共用；重新渲染面板/内容不会丢监听。 */
   var relReaderEl = document.getElementById('rel-reader');
@@ -2751,6 +3560,7 @@
   var relReaderTitle = document.getElementById('rel-reader-title');
   var relReaderMsg = document.getElementById('rel-reader-msg');
   function relOpenReader(path, name) {
+    relStopCruise();
     REL.readerOpen = true;
     if (relReaderTitle) relReaderTitle.textContent = name || path;
     var supported = /\.(docx|md|xlsx|xlsm|txt)$/i.test(String(path || ''));
@@ -2805,13 +3615,32 @@
       relDoSearch(inp ? inp.value : '');
       return;
     }
-    var reset = t.closest('#rel-reset');
-    if (reset) {
+    var zoomBtn = t.closest('[data-rel-zoom]');
+    if (zoomBtn) {
       evt.preventDefault();
-      REL.cam.desktop = relFitCamera(false);
-      REL.hoverId = null;
-      hideRelTip();
-      needsRedraw = true;
+      var za = zoomBtn.getAttribute('data-rel-zoom');
+      if (currentView === 'focus') {
+        if (za === 'in') relZoomBy(1.25);
+        else if (za === 'out') relZoomBy(.8);
+        else relFitView();
+      } else if (starIsActive()) {
+        if (za === 'in') starZoomBy(1.25);
+        else if (za === 'out') starZoomBy(.8);
+        else starFitView();
+      }
+      return;
+    }
+    var cruiseBtn = t.closest('[data-rel-cruise]');
+    if (cruiseBtn) {
+      evt.preventDefault();
+      if (currentView === 'focus') relToggleCruise();
+      else if (starIsActive()) starToggleCruise();
+      return;
+    }
+    var allBtn = t.closest('#rel-all');
+    if (allBtn) {
+      evt.preventDefault();
+      relResetAll();
       return;
     }
     var nodeBtn = t.closest('[data-rel-node]');
@@ -2834,10 +3663,22 @@
       relToggleType(typeBtn.getAttribute('data-rel-type'));
       return;
     }
+    var edgeBtn = t.closest('[data-rel-edge]');
+    if (edgeBtn) {
+      evt.preventDefault();
+      relToggleEdgeType(edgeBtn.getAttribute('data-rel-edge'));
+      return;
+    }
     var hitBtn = t.closest('[data-rel-hit]');
     if (hitBtn) {
       evt.preventDefault();
       relChooseHit(parseInt(hitBtn.getAttribute('data-rel-hit'), 10) || 0);
+      return;
+    }
+    var resetSel = t.closest('[data-rel-reset]');
+    if (resetSel) {
+      evt.preventDefault();
+      relResetAll();
       return;
     }
     var clearBtn = t.closest('[data-rel-clear]');
@@ -2849,6 +3690,7 @@
     var searchClear = t.closest('[data-rel-search-clear]');
     if (searchClear) {
       evt.preventDefault();
+      relStopCruise();
       REL.search = { q: '', items: [], total: 0, loading: false, error: '', done: false };
       var qel = document.getElementById('rel-q');
       if (qel) qel.value = '';
@@ -2920,6 +3762,7 @@
 
   /* 星团点击：文档库直接进文档星团内部；其余进关系图谱并高亮对应类型。 */
   function openCluster(id, historyMode) {
+    relStopCruise();
     if (!BY_ID[id]) return;
     if (id === 'documents') {
       applyView('library', { history: historyMode || 'push' });
@@ -2929,6 +3772,7 @@
   }
 
   function applyView(view, opts) {
+    if (view !== "focus") relStopCruise();
     opts = opts || {};
     if (view !== 'overview' && view !== 'focus' && view !== 'library') return;
     var nextCluster = selected;
@@ -2945,11 +3789,17 @@
     var relChanged = view === 'focus' && (!relSameTypes(REL.typeFocus, nextTypes) || REL.routeCluster !== nextRoute);
     var leavingFocus = view !== 'focus' && (REL.typeFocus || REL.routeCluster || REL.note);
     if (!viewChanged && !clusterChanged && !relChanged && !leavingFocus) return;
+    relStopCruise();
+    starStopCruise();
     if (clusterChanged) {
       clusterSwitchFrom = selected;
       captureFanGhost();
     }
     if (nextCluster !== selected) materializeSelection(nextCluster);
+    var resetFocusCam = view === 'focus' && (viewChanged || relChanged || clusterChanged);
+    var resetStarCam = starIsActive(view) && viewChanged;
+    if (resetFocusCam) { REL.cam.desktop = null; REL.cam.mobile = null; }
+    if (resetStarCam) { STAR.cam.desktop = null; STAR.cam.mobile = null; STAR.view = view; }
     currentView = view;
     if (view === 'focus') {
       REL.typeFocus = nextTypes;
@@ -2989,6 +3839,15 @@
     syncMobileView(false);
     if (mobileRoot) mobileRoot.scrollTop = 0;
     renderMobile();
+    /* 切页签必须重开镜头：回关系图时不再停在上次的 215%；总览/文档进来就巡航。 */
+    starApplyCamera();
+    if (view === 'focus') {
+      if (relCanAutoCruise()) relStartCruise(true);
+    } else if (starIsActive(view) && viewChanged) {
+      starStartCruise(true);
+    }
+    relUpdateZoomUI();
+    relUpdateCruiseUI();
   }
 
   Array.prototype.forEach.call(document.querySelectorAll('.nav-tab[data-nav]'), function (a) {
@@ -3038,6 +3897,7 @@
     setupMobileCanvas();
     measureFanTargets();
     sizeChart();
+    starApplyCamera();
     needsRedraw = true;
   });
   document.addEventListener('visibilitychange', function () {
@@ -3078,6 +3938,7 @@
     document.documentElement.dataset.reduced = reducedMotion ? '1' : '0';
   }
   function setReduced(v) {
+    if (v) relStopCruise();
     reducedMotion = !!v;
     refreshReduceUI();
     needsRedraw = true;
@@ -3560,6 +4421,8 @@
     updateTransition(now);
     if (!transition) clusterSwitchFrom = null;
     updateFanBends(now);
+    relCruiseTick(dt);
+    starCruiseTick(dt);
     if (coreFlare > 0.001) coreFlare *= Math.pow(.5, dt / .65); else coreFlare = 0;
 
     var k = paused ? 1 : Math.min(1, dt * 6.2);
@@ -3622,6 +4485,10 @@
     renderMobile();
     relRenderPanel();
     relEnsureGraph();
+    starApplyCamera();
+    if (starIsActive() && currentView !== 'focus') starStartCruise(true);
+    relUpdateZoomUI();
+    relUpdateCruiseUI();
     requestAnimationFrame(frame);
     loadLive();
   }
@@ -3672,6 +4539,7 @@
         shownNodes: relDisplayNodes(false).length, shownLinks: relDisplayLinks(false).length,
         selected: REL.selectedId, hover: REL.hoverId,
         typeFocus: REL.typeFocus ? REL.typeFocus.slice() : null,
+        edgeFocus: REL.edgeFocus ? REL.edgeFocus.slice() : null,
         routeCluster: REL.routeCluster, note: REL.note,
         search: { q: REL.search.q, done: REL.search.done, loading: REL.search.loading,
                   total: REL.search.total, items: REL.search.items.length, error: REL.search.error },
@@ -3679,6 +4547,9 @@
         docs: Object.keys(REL.docs).length,
         mobileLimit: REL.display.mobile ? REL.display.mobile.nodes.length : 0,
         sig: REL.sig, lastSync: REL.lastSync,
+        zoom: (function () { try { return mobileGraphActive() ? relCameraFor(true).zoom : relCameraFor(false).zoom; } catch (e) { return 1; } })(),
+        cam: (function () { try { var c = mobileGraphActive() ? relCameraFor(true) : relCameraFor(false); return { cx: c.cx, cy: c.cy, zoom: c.zoom }; } catch (e) { return null; } })(),
+        cruise: !!REL.cruise,
         growth: REL.growth ? {
           nodes: REL.growth.nodes.length, links: REL.growth.links.length,
           removedNodes: REL.growth.removedNodes.length, removedLinks: REL.growth.removedLinks.length,
@@ -3690,6 +4561,19 @@
         })
       };
     },
+    star: function () {
+      var d = STAR.cam.desktop, m = STAR.cam.mobile;
+      return {
+        active: starIsActive(), view: currentView,
+        cruise: !!STAR.cruise,
+        zoom: starIsActive() ? (mobileGraphActive() ? (m ? m.zoom : 1) : (d ? d.zoom : 1)) : null,
+        cam: starIsActive() ? {
+          desktop: d ? { cx: d.cx, cy: d.cy, zoom: d.zoom } : null,
+          mobile: m ? { cx: m.cx, cy: m.cy, zoom: m.zoom } : null
+        } : null,
+        stops: STAR.stops ? { desktop: STAR.stops.desktop.length, mobile: STAR.stops.mobile.length } : null
+      };
+    },
     relPoint: function (id, mobile) {
       var n = REL.byId[id];
       if (!n) return null;
@@ -3697,6 +4581,12 @@
       return { x: p.x, y: p.y, r: relNodeRadius(n, !!mobile), label: n.label };
     },
     relSelect: function (id) { relSelectNode(id, { center: true }); },
+    relTop: function (limit) {
+      limit = Math.max(1, Math.min(100, Number(limit) || 10));
+      return REL.nodes.slice().sort(function (a, b) { return b.degree - a.degree; }).slice(0, limit).map(function (n) {
+        return { id: n.id, label: n.label, type: n.type, degree: n.degree, adj: (REL.adj[n.id] || []).length };
+      });
+    },
     starPoint: function (cluster, index, mobile) {
       var st = mobile ? mState : state;
       var c = st && st.clusters[cluster], g = BY_ID[cluster] && BY_ID[cluster].graph;

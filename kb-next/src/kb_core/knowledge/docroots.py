@@ -194,6 +194,55 @@ def abs_of(rel) -> str:
     return cand
 
 
+class InvalidPath(ValueError):
+    """有副作用的入口（删除/重处理等）使用的非法相对路径。"""
+
+
+def _check_rel(rel) -> str:
+    """把用户传入的相对路径收窄成安全形态；不合法直接抛 InvalidPath。
+
+    abs_of 要兼容旧库和"文件已被挪走"的读路径，所以它不抛异常；
+    写/删入口不能沿用那种宽容：必须拒绝绝对路径、反斜杠、盘符、空段和 . / ..
+    （尤其不能用 "." 解析到主目录后整个删除）。
+    """
+    s = str(rel or '').strip()
+    if not s:
+        raise InvalidPath('路径为空')
+    if '\x00' in s:
+        raise InvalidPath('路径含 NUL')
+    if '\\' in s:
+        raise InvalidPath('路径含反斜杠')
+    if s.startswith('/') or os.path.isabs(s):
+        raise InvalidPath('不允许绝对路径')
+    if len(s) >= 2 and s[1] == ':' and s[0].isalpha():
+        raise InvalidPath('不允许盘符路径')
+    if any(p in ('', '.', '..') for p in s.split('/')):
+        raise InvalidPath('路径含空段/./..')
+    return s
+
+
+def safe_abs(rel) -> str:
+    """安全解析用户传入的相对路径；解析结果必须落在主目录或对应附加来源内。
+
+    与 abs_of 的区别：abs_of 查不到文件也返回候选路径（供扫描/统计），
+    safe_abs 只给会写/删文件的入口用；不合法或 realpath 越界时抛 InvalidPath。
+    """
+    s = _check_rel(rel)
+    rs = roots()
+    cand = os.path.join(rs[0]['path'], s)
+    base = rs[0]['path']
+    if not os.path.exists(cand):
+        for r in rs[1:]:
+            if s == r['label'] or s.startswith(r['label'] + '/'):
+                rest = s[len(r['label']):].lstrip('/')
+                cand = os.path.join(r['path'], rest) if rest else r['path']
+                base = r['path']
+                break
+    if not _under(os.path.realpath(cand), base):
+        raise InvalidPath('路径超出允许目录')
+    return cand
+
+
 def walk():
     """遍历全部目录，产出 (绝对路径, 相对路径)。
 
