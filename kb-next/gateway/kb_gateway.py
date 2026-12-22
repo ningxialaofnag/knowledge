@@ -225,7 +225,11 @@ async def handle(ureader, uwriter, prefix=None):
         if is_product_write_request(method, raw_path):
             shell = (header_value(head, b'x-kb-shell') or b'').strip()
             if shell != b'1':
-                msg = b'{"ok":false,"error":"missing_write_marker","message":"\xe7\xbc\xba\xe5\xb0\x91\xe5\x86\x99\xe6\x93\x8d\xe4\xbd\x9c\xe6\xa0\x87\xe8\xae\xb0"}'
+                msg = (
+                    b'{"ok":false,"error":"missing_write_marker",'
+                    b'"message":"\xe7\xbc\xba\xe5\xb0\x91\xe5\x86\x99\xe6\x93\x8d'
+                    b'\xe4\xbd\x9c\xe6\xa0\x87\xe8\xae\xb0"}'
+                )
                 uwriter.write(
                     b"HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\n"
                     b"Content-Length: %d\r\nConnection: close\r\n\r\n" % len(msg) + msg

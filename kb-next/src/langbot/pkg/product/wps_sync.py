@@ -1257,7 +1257,8 @@ class WpsSyncManager:
                 docupload.trigger_compile("wps-sync")
             except Exception as exc:  # noqa: BLE001 - 编译信号失败不影响同步结果
                 LOG.warning("WPS 同步后写编译信号失败: %s", exc)
-        keys = ("files", "folders", "new", "updated", "moved", "unchanged", "skipped", "failed", "deleted", "written", "unreadable")
+        keys = ("files", "folders", "new", "updated", "moved", "unchanged", "skipped",
+                "failed", "deleted", "written", "unreadable")
         return {key: int(counts.get(key) or 0) for key in keys}
 
     # ------------------------------------------------------------------ 守护线程
