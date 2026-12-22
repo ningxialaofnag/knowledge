@@ -698,7 +698,7 @@ async def test_native_channel_catalog_exposes_schema_and_masks_secrets(tmp_path)
     assert wecom['public_callback'] is True
     assert wecombot['adapter'] == 'wecombot-omni'
     assert wecombot['public_callback'] is False
-    assert wecombot['platform_key'] == 'wecom'
+    assert wecombot['platform_key'] == 'wecombot'
 
 
 async def test_native_channel_catalog_includes_adapter_outside_old_allowlist(tmp_path):

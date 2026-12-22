@@ -1,0 +1,20 @@
+=== A-11 wecombot/wecom 白名单与目录键隔离（2026-12-22） ===
+2026-12-22 12:35 CST
+
+【修复前（代码与既有断言）】
+- channels.py: 'wecombot':'wecom', 'wecombotadapter':'wecom', 'wecombot-omni':'wecom'
+- test_step15_channels.py 原有断言: wecombot['platform_key'] == 'wecom'
+- 即：企业微信智能机器人与自建应用共用一个入站白名单键；仅给 wecom 配 owner 时，WecomBotAdapter 也会被放行。
+
+【修复后】
+- 'wecombot'/'wecombotadapter'/'wecombot-omni' -> 'wecombot'；wecom 三别名仍 -> 'wecom'
+- 目录：PLATFORM_CATALOG wecom(id=wecom,adapter=wecom-omni)、wecombot(id=wecombot,adapter=wecombot-omni)
+- 测试：
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+35 passed, 10 warnings in 2.95s
+
+【静态检查】
+compileall_OK
+ruff: All checks passed!
+
+【生产验证】重启 kb-next 后检查 wecom/wecombot platform_key 与 /healthz（见 12:36 复测）
