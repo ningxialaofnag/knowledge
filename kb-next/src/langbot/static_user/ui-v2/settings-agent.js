@@ -798,7 +798,7 @@
       S.setup = null;
       $('#agentQrImg').src = d.qr_data_url || '';
       $('#agentQrImg').hidden = false;
-      const link = $('#agentQrLink'); if (link) link.hidden = true;
+      const link = $('#agentQrLink'); if (link) { link.hidden = true; link.removeAttribute('href'); }
       const cancelBtn = $('#agentQrCancel'); if (cancelBtn) cancelBtn.textContent = '取消扫码';
       $('#agentQrBox').hidden = false;
       $('#agentQrState').textContent = '请用微信扫码确认登录';
@@ -821,7 +821,7 @@
       S.setup = { adapter: platform.adapter || platform.id, name, enable: enabled };
       $('#agentQrImg').src = d.qr_data_url || '';
       $('#agentQrImg').hidden = false;
-      const link = $('#agentQrLink'); if (link) link.hidden = true;
+      const link = $('#agentQrLink'); if (link) { link.hidden = true; link.removeAttribute('href'); }
       const cancelBtn = $('#agentQrCancel'); if (cancelBtn) cancelBtn.textContent = '取消扫码';
       $('#agentQrBox').hidden = false;
       if (!d.qr_data_url && d.qr_url) {
