@@ -129,7 +129,7 @@ def test_catalog_loader_drops_bad_entries(tmp_path: Path) -> None:
             **base,
             'id': 'bad-perm',
             'url': 'https://github.com/acme/perm/releases/download/v1/perm.lbpkg',
-            'permissions': ['unknown.cap'],
+            'permissions': ['mcp'],
         },
         {
             **base,
@@ -170,7 +170,7 @@ def test_inspect_plugin_rejects_missing_license_incompatible_or_overreach(tmp_pa
             'extension_incompatible',
         ),
         (
-            _plugin_zip(permissions={'workspace_operations': [], 'capabilities': ['unknown.cap']}),
+            _plugin_zip(permissions={'workspace_operations': [], 'capabilities': ['mcp']}),
             'extension_permission_rejected',
         ),
         (
@@ -185,6 +185,26 @@ def test_inspect_plugin_rejects_missing_license_incompatible_or_overreach(tmp_pa
     with pytest.raises(ExtensionError) as caught:
         center.inspect_plugin(b'not a zip')
     assert caught.value.code == 'extension_package_invalid'
+
+
+def test_inspect_plugin_accepts_full_sdk_component_set_and_capabilities(tmp_path: Path) -> None:
+    center = _center(tmp_path)
+    compatible = {'langbot': {'min': '4.12.0', 'max': '4.12.x'}}
+    bundle = _plugin_zip(
+        compatibility=compatible,
+        permissions={
+            'workspace_operations': [],
+            'capabilities': ['knowledge.vector', 'knowledge.parser'],
+        },
+        component_kinds={
+            'Page': {'fromDirs': [{'path': 'components/pages/'}]},
+            'KnowledgeEngine': {'fromDirs': [{'path': 'components/engines/'}]},
+            'Parser': {'fromDirs': [{'path': 'components/parsers/'}]},
+        },
+    )
+    info = center.inspect_plugin(bundle)
+    assert set(info['components']) == {'KnowledgeEngine', 'Page', 'Parser'}
+    assert {'knowledge.parser', 'knowledge.vector'} <= set(info['permissions'])
 
 
 @pytest.mark.asyncio

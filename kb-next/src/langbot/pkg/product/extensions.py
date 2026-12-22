@@ -56,7 +56,9 @@ LICENSE_DIR = Path(__file__).resolve().parents[4] / 'LICENSES'
 NOTICE_PATH = Path(__file__).resolve().parents[4] / 'THIRD-PARTY-NOTICES.md'
 
 ALLOWED_CAPABILITIES = frozenset(CAPABILITY_PERMISSIONS)
-ALLOWED_COMPONENT_KINDS = frozenset({'Command', 'EventListener', 'Tool', 'Webhook', 'Runner', 'Page', 'KnowledgeEngine', 'Parser'})
+ALLOWED_COMPONENT_KINDS = frozenset({
+    'Command', 'EventListener', 'Tool', 'Webhook', 'Runner', 'Page', 'KnowledgeEngine', 'Parser',
+})
 # SDK 的这些组件已随 LangBot 全量移植；知识检索/嵌入/重排走知识中枢（A-05/A-06）。
 REJECTED_COMPONENT_KINDS = frozenset()
 SOURCE_KINDS = frozenset({'builtin', 'repo', 'release'})
