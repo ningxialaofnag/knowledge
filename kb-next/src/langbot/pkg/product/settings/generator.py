@@ -29,16 +29,16 @@ SAFE_DEFAULTS: dict[str, Any] = {
     },
     'plugin': {
         'enable': True,
-        'enable_marketplace': False,
-        'runtime_ops': {'enabled': False},
+        'enable_marketplace': True,
+        'runtime_ops': {'enabled': True},
     },
     'space': {
-        'url': '',
-        'models_gateway_api_url': '',
-        'oauth_authorize_url': '',
-        'disable_telemetry': True,
-        'disable_release_check': True,
-        'disable_models_service': True,
+        'url': 'https://space.langbot.app',
+        'models_gateway_api_url': 'https://api.langbot.cloud/v1',
+        'oauth_authorize_url': 'https://space.langbot.app/auth/authorize',
+        'disable_telemetry': False,
+        'disable_release_check': False,
+        'disable_models_service': False,
         'execution_trace': 'off',
     },
     'box': {'enabled': True, 'backend': 'local'},
@@ -143,23 +143,12 @@ def _apply_runtime_env_overrides(cfg: dict[str, Any]) -> dict[str, Any]:
 
 
 def enforce_safe_baseline(cfg: dict[str, Any]) -> None:
-    """环境也不能把云端/市场/遥测重新打开；监听地址固定本机。"""
+    """保留产品本机监听基线；云端/市场/遥测字段按 LangBot 原生配置生效。"""
     cfg.pop('cloud', None)
     api = cfg.setdefault('api', {})
     api['host'] = '127.0.0.1'
     space = cfg.setdefault('space', {})
-    space['url'] = ''
-    space['models_gateway_api_url'] = ''
-    space['oauth_authorize_url'] = ''
-    space['disable_telemetry'] = True
-    space['disable_release_check'] = True
-    space['disable_models_service'] = True
-    space['execution_trace'] = 'off'
-    plugin = cfg.setdefault('plugin', {})
-    plugin['enable_marketplace'] = False
-    runtime_ops = plugin.setdefault('runtime_ops', {})
-    if isinstance(runtime_ops, dict):
-        runtime_ops['enabled'] = False
+    space.setdefault('execution_trace', 'off')
 
 
 def _apply_paths(cfg: dict[str, Any], root: Path) -> None:
@@ -188,10 +177,6 @@ def generate_config(
         cfg.setdefault('system', {}).update(identity)
     cfg = _apply_runtime_env_overrides(cfg)
     enforce_safe_baseline(cfg)
-    # 产品设置不是 config 字段；这里只做一次安全校验，确保没有把云端开关带回来。
-    space = cfg.get('space') or {}
-    if space.get('url') or space.get('models_gateway_api_url') or space.get('oauth_authorize_url'):
-        raise ProductConfigError('生成的 config 仍包含云端地址')
     return cfg
 
 

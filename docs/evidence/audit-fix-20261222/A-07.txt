@@ -1,49 +1,76 @@
-# A-07（MCP 部分）恢复非 RAG 后台：MCP 服务端/客户端/配置
-2026-12-22 14:29 CST
+# A-07：按“只替换 RAG”恢复 LangBot 非 RAG 后台
+2026-12-22 14:54 CST
 
-【范围】
-按 2026-12-21 17:50「LangBot 全量移植，只把自带知识库/RAG 换成知识中枢」口径，
-恢复第 11 步清退的 MCP 服务端、MCP 客户端与 MCP 配置入口；RAG 仍由知识中枢
-kb_core 承担（A-05/A-06），不恢复 LangBot 自带 RAG。
+【口径】
+2026-12-21 17:50 用户明确：LangBot 按原生能力完整移植，继续替换的只有自带
+知识库/RAG；通信组件、智能体、工作流、插件/Skill、模型与管理端/后台能力保留。
+因此本项不再沿用第 10/11/12 步的“清退 MCP、旧 HTTP 控制面、市场、云/Space”
+口径；自带 RAG/向量库仍保持清退。
 
-【修复前（6ce5c00）】
-- pkg/api/mcp/**、pkg/api/http/service/mcp.py、MCP 客户端 loaders 不存在。
-- HTTPController 不构造 MCPMount；BuildAppStage 不构造 mcp_service；ToolManager
-  不构造 mcp_tool_loader；插件/Agent 能力表、应用操作、配置模板均无 MCP。
-- 对比：原第 11 步证据 docs/evidence/step-11/ 记录 /mcp 404。
+【修复前（ef57f2a，仅 MCP 部分已恢复）】
+- HTTPController 只注册 /healthz；/api/v1 全 404。
+- /api/v1/knowledge、/api/v1/mcp/servers、/admin、/llms.txt 均 404。
+- marketplace 操作被固定返回 503；plugin.enable_marketplace 被强制 false。
+- pkg/cloud、pkg/survey、pkg/telemetry 与 Space 服务被清退；配置里的 space 地址被清空。
+- 网关只把 1.1 与部分渠道路径交给新产品，/api/v1、/mcp、/admin 仍走旧站。
 
 【修复后】
-- 恢复 pkg/api/mcp/{server,mount,context,declarative}.py 与 HTTPController 的
-  /mcp ASGI 分发；未授权 401，API key 认证后进入 FastMCP（/mcp 不在 Quart 路由表）。
-- 恢复 MCPService 并在 BuildAppStage 构造；/api/v1/mcp 配置组留到 /api/v1 恢复批次。
-- 恢复 MCPLoader/MCP stdio 客户端与 ToolManager 接线；Runner/Agent 的 MCP 资源
-  选择、插件 mcp capability/权限、11 个 mcp.* 应用操作与配置模板同步恢复。
-- mcp 资源选择字段与 MCP 客户端能力均未接触自带 RAG；知识检索走 kb_core。
-- 已知剩余：A-07 的 /api/v1、/admin、marketplace、cloud/Space 尚未恢复，本文件只
-  记录 MCP 部分；整项 A-07 仍为“处理中”，未关闭、未验收。
+- MCP：恢复 pkg/api/mcp、MCPService、MCP 客户端 loaders、/mcp ASGI 挂载；
+  11 个 mcp.* 操作、mcp capability/权限、Runner/Agent 资源选择与配置模板。
+- /api/v1：恢复 40+ 个原生路由组（agents、user、system、plugins、workflows、
+  pipelines、platform、provider、resources、workspaces、monitoring 等）与
+  operation_trace.routes；新增 /api/v1 根信息与 /llms.txt。
+- 知识库 HTTP 表面：/api/v1/knowledge、/knowledge/bases、/engines、/parsers
+  由 kb_bridge 承接；旧 KB UUID 统一映射到内置 knowledgehub，文件清单来自
+  kb_core 文档库，检索调 A-05 同一套 kb_core 检索。多 KB CRUD 与旧知识库
+  写文件接口返回 409 并指向产品“文档管理”；自带 RAG/向量库没有恢复。
+- 管理端：/admin 返回 302 到产品的系统设置页（/?page=settings）；不另开
+  LangBot React 后台，保持“一个产品、一套界面”。404 响应文案与用户壳说明同步更新。
+- marketplace：恢复 plugin.marketplace.search / readme / install.marketplace
+  操作、连接器云端地址与 marketplace_upgrade 调度、原生配置默认值
+  （enable_marketplace=true、runtime_ops=true）。
+- cloud/Space：恢复 pkg/cloud、survey、telemetry、SpaceService、
+  SupportAdminSessionService、SpaceLaunchService、DeploymentAdmissionGuard、
+  多工作区/Space 启动接线、遥测/survey 与 Application.heartbeat_source；
+  配置模板恢复 space.langbot.app 与 api.langbot.cloud 原生默认值。
+- 网关：/api/v1、/mcp、/llms.txt、/admin 交给新产品；保留子路径转发与
+  X-Forwarded-Prefix 的 /admin 重定向到产品设置。
 
-【MCP 服务端真实启动验证】
-命令（临时数据根 + 临时空知识根，不写生产、不占生产端口）：
-  cd kb-next && .venv/bin/python tools/smoke_a07_mcp.py --json --out ../docs/evidence/audit-fix-20261222/A-07-mcp.json
-结果：
-  healthz_200=true
-  mcp_without_key_401=true（GET /mcp 返回 401，body: A valid LangBot API key is required）
-  mcp_initialize_200=true（POST /mcp initialize → 200，serverInfo=LangBot）
-  mcp_tools_available=true（tools/list 119 个工具，含 list_mcp_servers）
-  mcp_server_operation_works=true（tools/call list_mcp_servers → 200，isError=false）
-  mcp_mount_logged=true
-  pass=true，exit 0。
-证据：docs/evidence/audit-fix-20261222/A-07-mcp.json
+【真实启动验证（临时数据根、临时空知识根，不写生产、不占生产端口）】
+1) tools/smoke_a07_mcp.py：
+   healthz 200；/mcp 无 key 401；initialize 200；tools/list 119；
+   list_mcp_servers 可调用；日志出现 MCP mounted。
+   结果：docs/evidence/audit-fix-20261222/A-07-mcp.json（pass=true）。
+2) tools/smoke_a07_backend.py：
+   /healthz 200；无 key /api/v1/agents 401；/api/v1 200；
+   /api/v1/agents 200；/api/v1/mcp/servers 200；
+   /api/v1/knowledge/bases 200 且含 knowledgehub；files 200；retrieve 200；
+   /admin 302 到 /?page=settings；/llms.txt 200；
+   /api/v1/system/info：deployment_mode=oss、enable_marketplace=true、
+   cloud_service_url=https://space.langbot.app、disable_models_service=false。
+   结果：docs/evidence/audit-fix-20261222/A-07-backend.json（pass=true）。
+3) tests/product/test_gateway.py：真实启动核心+网关，验证
+   /app/trim.knowledgehub/api/v1 200、/api/v1/mcp/servers 与 /mcp 401、
+   /admin 302 且带 /app/trim.knowledgehub 前缀；6 passed。
 
-【测试】
-- tests/product/test_step11_retirement.py 已改为 MCP 恢复回归：9 passed。
-- tests/product/test_host_tools.py + test_step18_extensions.py：23 passed
-  （装回 MCP loader 替身；权限拒绝样例改用非法 capability）。
+【测试与门禁】
+- 更新/新增：test_step10_retirement（RAG 仍清退、kb_core 兼容层）、
+  test_step12_retirement（恢复模块/配置/marketplace 操作/cloud 接线）、
+  test_step12b_settings（原生配置默认与环境覆盖）、test_dev_core、
+  test_step16_user_shell、test_upstream、test_gateway。
+- 旧 step-10/11/12/16/settings 冒烟脚本同步到 A-07 口径；step11/step12 入口转交
+  smoke_a07_mcp / smoke_a07_backend。
 - ./scripts/check.sh exit 0：
-  compileall、ruff、check_no_flask（78 文件）、check_no_cloud（1243 文件）通过；
-  tests/product + tests/native_agent：854 passed；
+  compileall、ruff、check_no_flask（78 个 kb_core 文件）、
+  check_no_cloud（产品壳 51 个文件、首屏无上游品牌）通过；
+  tests/product + tests/native_agent：855 passed；
   tests/kb_core + tests/legacy：76 passed。
   全量日志：docs/evidence/audit-fix-20261222/A-07-check.txt
 
-【生产】
-本批次只提交、未重启生产；生产补齐 /api/v1、/admin 等 A-07 其余部分后再统一重启验证。
+【未做/边界】
+- 自带 RAG、向量库、旧 knowledge service 仍不恢复；旧知识库写接口不直连 kb_core，
+  由产品“文档管理”承接。
+- 管理端未另开 LangBot React 后台，/admin 指向产品系统设置。
+- marketplace/cloud/Space 只验证代码、路由、配置与进程内接线；未用真实外部
+  Space 账号/市场做联网交易验证。
+- 生产未重启；本提交只落代码、测试与证据。A-07 状态改为“待验收”。

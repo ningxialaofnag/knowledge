@@ -86,6 +86,12 @@ def is_agent_path(path: bytes) -> bool:
         or path.startswith(b"/api/nebula/")
     ):
         return True
+    # A-07：LangBot 原生管理 API、MCP、llms.txt 与管理端入口走产品核心。
+    # 旧站没有 /api/v1、/mcp、/llms.txt 与 /admin，转发不会遮挡旧站功能。
+    if path in (b"/api/v1", b"/api/v1/", b"/mcp", b"/mcp/", b"/llms.txt", b"/admin", b"/admin/"):
+        return True
+    if path.startswith((b"/api/v1/", b"/mcp/")):
+        return True
     if path == b"/api/model/status":
         return True
     if path == b"/api/skills" or path.startswith(b"/api/skills/"):

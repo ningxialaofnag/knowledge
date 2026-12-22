@@ -2,7 +2,15 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-22 12:33**（**1.3.0 已收口；审计垃圾第一批已清理；A-01、A-23 已验收关闭；A-02 已上线待验收；S-182/S-458 已修**）
+更新时间：**2026-12-22 14:54**（**A-07 非 RAG 后台已恢复并自测，待验收；生产未重启**）
+
+## 2026-12-22 14:54 A-07 非 RAG 后台恢复（/api/v1、MCP、marketplace、cloud/Space）
+
+- **用户口径**：2026-12-21 17:50 用户明确 LangBot 按原生能力完整移植，只替换自带知识库/RAG；MCP、旧 HTTP 控制面、市场、云/Space 不再按早期清退口径处理。
+- **已完成**：恢复 MCP 服务端/客户端与配置；恢复 40+ 个 `/api/v1` 控制组、operation_trace、`/llms.txt`；`/api/v1/knowledge*` 由 kb_core 单例兼容层承接；`/admin` 302 到产品系统设置；恢复 marketplace 操作/连接器与原生默认配置；恢复 cloud/Space 模块、bootstrap、Space 服务、遥测/survey 与 Application 心跳；网关转发 `/api/v1`、`/mcp`、`/llms.txt`、`/admin`。自带 RAG/向量库仍清退。
+- **验证**：真实启动 `/mcp` 无 key 401、initialize 200、119 工具；`/api/v1` 200、`/api/v1/agents` 200、`/api/v1/mcp/servers` 200、`/api/v1/knowledge/bases` 200、files 200、retrieve 200；`/admin` 302；`/llms.txt` 200；`/api/v1/system/info` 为 oss、enable_marketplace=true、cloud_service_url=https://space.langbot.app；`./scripts/check.sh` exit 0（855+76 passed）；网关集成测试 6 passed。证据 `docs/evidence/audit-fix-20261222/A-07.txt`、`A-07-backend.json`、`A-07-mcp.json`、`A-07-check.txt`。
+- **边界**：管理端使用产品系统设置，不另开 LangBot React 后台；知识库多 KB/文件写入走产品“文档管理”；marketplace/cloud 未做真实外部交易验证。
+- **下一步**：A-07 待用户验收；生产未重启（云端/市场/遥测原生默认会在重启后生效，需用户确认）。确认后继续审计清单下一项；A-52 仍等用户吊销旧 key。
 
 ## 2026-12-22 12:33 A-02 渠道运行平台键与白名单统一（已上线，待验收）
 

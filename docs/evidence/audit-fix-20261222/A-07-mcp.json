@@ -1,5 +1,5 @@
 {
-  "time": "2026-12-22 14:29:37",
+  "time": "2026-12-22 14:50:40",
   "pass": true,
   "health": {
     "code": 0,
@@ -8,11 +8,11 @@
     "resources": {
       "application_tasks": {
         "completed": 4,
-        "id_index": 11,
-        "running": 7,
-        "total": 11
+        "id_index": 13,
+        "running": 9,
+        "total": 13
       },
-      "asyncio_tasks": 20,
+      "asyncio_tasks": 22,
       "blocking_executor": {
         "active_scopes": 0,
         "completed_total": 61,
@@ -51,8 +51,8 @@
           "gen0": {
             "collected_total": 45,
             "collections_total": 5,
-            "duration_ms_total": 0.991694,
-            "max_duration_ms": 0.251513,
+            "duration_ms_total": 1.220589,
+            "max_duration_ms": 0.340761,
             "uncollectable_total": 0
           },
           "gen1": {
@@ -101,7 +101,12 @@
         "plugin_installations": 0,
         "plugin_runtime_connected": false
       },
-      "telemetry": {}
+      "telemetry": {
+        "executions_in_flight": 0,
+        "records_buffered": 0,
+        "records_dropped": 0,
+        "records_sent": 0
+      }
     },
     "service": "kb-next",
     "status": "ok",
@@ -117,6 +122,6 @@
     "mcp_server_operation_works": true,
     "mcp_mount_logged": true
   },
-  "log": "/tmp/kb-a07-mcp-bd704lea/server.log",
-  "port": 56031
+  "log": "/tmp/kb-a07-mcp-bo3ijioz/server.log",
+  "port": 46281
 }

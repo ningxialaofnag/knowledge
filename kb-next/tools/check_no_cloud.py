@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""第 12 步云/市场/品牌绑定扫描。
+"""A-07 白牌扫描：云端/市场已按原生能力恢复，产品首屏仍不得出现上游品牌。
 
-第 12 步已清退 Space/Cloud/遥测/市场与默认云模型网关，扫描范围扩大到整棵
-``src/`` 与 ``gateway/``：任何文件都不得再出现 LangBot 云/市场域名。
-产品首屏也不得出现上游品牌。
+LangBot 原生 Space/Cloud/市场代码与默认地址已随 A-07 恢复，因此不能再把
+上游域名当作违规。这里只扫描知识中枢自己的用户壳、模板、静态资源与网关，
+确保白牌产品入口没有把上游品牌或云端跳转带到用户面前。
 """
 
 from __future__ import annotations
@@ -15,11 +15,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCAN_DIRS = [
-    ROOT / "src",
+    ROOT / "src" / "langbot" / "templates_user",
+    ROOT / "src" / "langbot" / "static_user",
+    ROOT / "src" / "langbot" / "pkg" / "product" / "web_user",
     ROOT / "gateway",
-    ROOT / "config",
 ]
-SCAN_FILES = [ROOT / "main.py"]
 SUFFIXES = {".py", ".yaml", ".yml", ".json", ".toml", ".md", ".html", ".js", ".css"}
 FORBIDDEN = re.compile(
     r"api\.langbot\.cloud|cloud\.langbot\.app|space\.langbot\.app|(?:^|[^a-z0-9-])langbot\.app\b",
@@ -36,7 +36,6 @@ def scan_files() -> tuple[int, list[str]]:
             candidates.extend(
                 p for p in sorted(directory.rglob("*")) if p.is_file() and p.suffix in SUFFIXES
             )
-    candidates.extend(p for p in SCAN_FILES if p.is_file())
     for path in candidates:
         count += 1
         try:
@@ -45,7 +44,7 @@ def scan_files() -> tuple[int, list[str]]:
             continue
         for match in FORBIDDEN.finditer(text):
             line = text.count("\n", 0, match.start()) + 1
-            problems.append(f"{path}:{line}: 禁止出现云/市场域名 {match.group(0)}")
+            problems.append(f"{path}:{line}: 产品壳出现云端地址 {match.group(0)}")
     return count, problems
 
 
@@ -63,7 +62,7 @@ async def _root_html() -> str:
 
     import tempfile
 
-    with tempfile.TemporaryDirectory(prefix="kb-next-cloud-check-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="kb-next-white-label-") as tmp:
         base = Path(tmp)
         settings = load_settings(
             {
@@ -92,7 +91,7 @@ def main() -> int:
         print("\n".join(problems))
         print(f"FAIL: {len(problems)}")
         return 1
-    print(f"OK: 扫描 {count} 个 src/gateway 文件，无 LangBot 云/市场域名；首屏无上游品牌")
+    print(f"OK: 扫描产品壳 {count} 个文件，无云端跳转；首屏无上游品牌")
     return 0
 
 

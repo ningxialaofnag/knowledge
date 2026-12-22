@@ -450,8 +450,10 @@ _MARKETPLACE_RESULT_FIELDS = (
 
 
 def _marketplace_url(ap) -> str:
-    del ap
-    _fail('marketplace_disabled', '插件市场已清退；请从 GitHub / Gitee / Release 安装扩展', 503)
+    data = ap.instance_config.data
+    if not data.get('plugin', {}).get('enable_marketplace', True):
+        _fail('marketplace_disabled', 'The plugin marketplace is disabled on this instance', 503)
+    return data.get('space', {}).get('url', 'https://space.langbot.app').rstrip('/')
 
 
 async def marketplace_search(ap, context, payload):
@@ -806,8 +808,17 @@ def operations() -> list[Operation]:
         Operation('plugin.github.refs', view, github_refs, GithubRepoInput, dict),
         Operation('plugin.github.releases', view, github_releases, GithubRepoInput, dict),
         Operation('plugin.github.assets', view, github_assets, GithubAssetsInput, dict),
+        Operation(
+            'plugin.marketplace.search', view, marketplace_search, MarketplaceSearchInput, MarketplaceSearchResult
+        ),
+        Operation(
+            'plugin.marketplace.readme', view, marketplace_readme, MarketplaceReadmeInput, MarketplaceReadmeResult
+        ),
         Operation('plugin.delete', manage, delete, DeleteInput, TaskResult, side_effect=True),
         Operation('plugin.install.github', manage, install_github, GithubInstallInput, TaskResult, side_effect=True),
+        Operation(
+            'plugin.install.marketplace', manage, install_marketplace, MarketplaceInput, TaskResult, side_effect=True
+        ),
         Operation('plugin.install.local', manage, install_local, LocalInstallInput, TaskResult, side_effect=True),
         Operation('plugin.install.local.preview', manage, preview_local, FileInput, dict),
         # Owned files only, so the same principals as Artifacts; plugins and Agents do not install code.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""V2 路由检查：产品面不得挂禁用入口，LangBot 自带 RAG 入口必须已删除。"""
+"""A-07 路由检查：最小产品壳不得挂旧控制面，原生控制面由完整 boot 挂载。"""
 from __future__ import annotations
 
 import asyncio
@@ -10,12 +10,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 
-FORBIDDEN_PREFIXES = ("/api/v1", "/mcp", "/admin")
-FORBIDDEN_EXACT = ("/api/v1/knowledge", "/api/v1/knowledge/engines", "/home/knowledge")
+FORBIDDEN_PREFIXES = ("/api/v1", "/mcp")
+FORBIDDEN_EXACT = ("/home/knowledge",)
 RETIRED_PATHS = (
     SRC / "langbot" / "pkg" / "rag",
     SRC / "langbot" / "pkg" / "vector",
-    SRC / "langbot" / "pkg" / "api" / "http" / "controller" / "groups" / "knowledge",
     SRC / "langbot" / "pkg" / "api" / "http" / "service" / "knowledge.py",
 )
 
@@ -50,8 +49,6 @@ async def _product_routes(tmp: Path) -> tuple[list[str], dict[str, int]]:
         "/api/v1/knowledge/engines",
         "/api/v1/models",
         "/mcp",
-        "/admin",
-        "/admin/",
         "/home/knowledge",
     )
     for path in retired_paths:
@@ -78,12 +75,15 @@ def main() -> int:
             problems.append(f"产品面挂了禁用路由：{rule}")
     for path, status in statuses.items():
         if status != 404:
-            problems.append(f"禁用路径 {path} 返回 {status}，应为 404")
+            problems.append(f"最小产品壳路径 {path} 返回 {status}，应为 404")
     if problems:
         print("\n".join(problems))
         print(f"FAIL: {len(problems)}")
         return 1
-    print(f"OK: 产品路由 {len(rules)} 条，无 /api/v1、/mcp、/admin 与知识库入口；禁用路径均 404")
+    print(
+        f"OK: 最小产品壳路由 {len(rules)} 条，未挂控制面 /api/v1 与 /mcp；"
+        "完整 boot 的 A-07 控制面由 tools/smoke_a07_mcp.py 验证"
+    )
     return 0
 
 

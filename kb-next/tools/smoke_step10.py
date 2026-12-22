@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""第 10 步固定冒烟：LangBot 自带 RAG 已清退，产品知识/Host 工具仍可用。
+"""A-07 固定冒烟：自带 RAG 仍清退，/api/v1/knowledge* 由 kb_core 兼容层承接。
 
 真实 LangBot boot + 临时数据根；不写生产数据。检查：
-- /api/v1/knowledge* 与 /home/knowledge 均为 404，路由表无知识库规则；
+- /home/knowledge 仍 404，/api/v1/knowledge* 路由存在（未授权为 401，不再 404）；
 - 进程内不再构造 rag_mgr / rag_runtime_service / knowledge_service / vector_db_mgr；
-- LocalAgent 配置 schema 与权限不再包含知识库/重排字段；
+- LocalAgent 配置 schema 与权限不恢复自带 RAG 字段；
 - 26 个 Host 工具仍可列出，kb_search 仍能真实检索。
 """
 from __future__ import annotations
@@ -32,12 +32,12 @@ EXPECTED_TOOLS = {
     'profile_set', 'skill_list', 'skill_load', 'skill_read_file', 'std_check', 'web_search', 'xlsx_write',
 }
 RETIRED_ATTRS = ('rag_mgr', 'rag_runtime_service', 'knowledge_service', 'vector_db_mgr')
-RETIRED_ROUTE_PATHS = (
+RETIRED_ROUTE_PATHS = ('/home/knowledge',)
+RESTORED_KNOWLEDGE_ROUTE_PATHS = (
     '/api/v1/knowledge',
-    '/api/v1/knowledge/engines',
     '/api/v1/knowledge/bases',
-    '/api/v1/knowledge/files',
-    '/home/knowledge',
+    '/api/v1/knowledge/engines',
+    '/api/v1/knowledge/parsers',
 )
 
 
@@ -65,17 +65,18 @@ async def run(root: Path, say) -> dict:
         checks['retired_routes_404'] = all(status == 404 for status in statuses.values())
         result['route_status'] = statuses
 
-        # 第 16 步起产品自己的知识概览/统计走 /api/knowledge/*；这里只拒绝
-        # LangBot 旧知识/RAG 路由（/api/v1/knowledge*、知识库/引擎/文件等）。
-        product_knowledge_rules = {'/api/knowledge/overview', '/api/knowledge/stats'}
-        knowledge_rules = sorted(
-            str(rule.rule)
-            for rule in ap.http_ctrl.quart_app.url_map.iter_rules()
-            if 'knowledge' in str(rule.rule) and str(rule.rule) not in product_knowledge_rules
+        restored_statuses = {}
+        for path in RESTORED_KNOWLEDGE_ROUTE_PATHS:
+            response = await client.get(path)
+            restored_statuses[path] = response.status_code
+        result['restored_knowledge_route_status'] = restored_statuses
+        checks['knowledge_bridge_routes_not_404'] = all(
+            status != 404 for status in restored_statuses.values()
         )
-        checks['no_knowledge_route_rules'] = knowledge_rules == []
-        result['knowledge_route_rules'] = knowledge_rules
         core_rules = {str(rule.rule) for rule in ap.http_ctrl.quart_app.url_map.iter_rules()}
+        checks['knowledge_bridge_rules_present'] = all(
+            path in core_rules for path in RESTORED_KNOWLEDGE_ROUTE_PATHS
+        )
         checks['embedding_rerank_routes_removed'] = not any(
             '/models/embedding' in rule or '/models/rerank' in rule for rule in core_rules
         )
