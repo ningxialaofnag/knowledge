@@ -11,7 +11,7 @@
 <script>if(new URLSearchParams(location.search).get('embed')==='1'){document.documentElement.classList.add('embed');}</script>
 <link rel="stylesheet" href="/static/cosmos-theme.css">
 <link rel="stylesheet" href="/static/kb-update.css">
-<link rel="stylesheet" href="/static/ui-v2/shell.css">
+<link rel="stylesheet" href="/static/ui-v2/shell.css?v=20261222a">
 <link rel="stylesheet" href="/static/ui-v2/content-light.css">
 <link rel="stylesheet" href="/static/ui-v2/dash.css">
 <link rel="stylesheet" href="/static/ui-v2/search.css">
@@ -39,9 +39,11 @@
   .ui-ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   .side .nav-item .ic .ui-ic{width:16px;height:16px}
   .side .nav-item.active:not(.primary),
-  .side .nav-item.active:not(.primary):hover{background:linear-gradient(90deg,rgba(181,149,95,.16),rgba(181,149,95,.04));color:var(--sh-navy);border-color:rgba(181,149,95,.28)}
-  .side .nav-item.active:not(.primary) .ic{color:var(--sh-navy)}
-  .side .nav-item.active:not(.primary) .nav-label{color:var(--sh-navy)}
+  .side .nav-item.active:not(.primary):hover{background:linear-gradient(135deg,#2E4F6F 0%,#1B3249 100%);color:#FFFDF7;border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
+  .side .nav-item.active:not(.primary)::before{display:none}
+  .side .nav-item.active:not(.primary) .ic{color:#D8E9F8}
+  .side .nav-item.active:not(.primary) .nav-label{color:#FFFDF7}
+  .side .nav-item.active:not(.primary) .cnt{color:rgba(255,253,247,.78)}
   .burger{display:none}
   .side-mask{display:none}
   .topbar .top-title{min-width:0}
