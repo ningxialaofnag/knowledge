@@ -1,0 +1,22 @@
+=== A-25 复用已有会话的响应绕过 _public_session ===
+2026-12-22 15:52 CST
+
+【修复前】tests/product/test_webchat.py -k reused_session_and_lists：1 failed
+  AssertionError: POST /api/chat/session 复用 sid-prep 后，session.meta 中仍带 writing_prep 的 brief/plan/evidence 全量状态。
+
+【根因】create_session 在 session_id 已存在时直接 return existing，没有经过 _public_session；同一会话载荷出口里 list_sessions/上传/模型切换也直接返回原始 conversation，均会带出 meta.writing_prep。
+
+【修法】
+- create_session 复用分支改走 _public_session；list_sessions、apply_session_model、upload_attachment 的 session 字段统一走 _public_session。
+- _public_session 仍只做浅拷贝并移除 meta.writing_prep；数据库原始状态不动，history/SSE 继续由 prep 的紧凑视图对外展示。
+- 不改接口字段名/路由，不新增接口。
+
+【修复后】
+focused：2 passed（POST 复用、列表、history、模型切换响应均无 writing_prep；数据库仍保留 prep）
+tests/product/test_webchat.py：28 passed, 10 warnings in 2.96s
+tests/product/test_writing_prep.py：5 passed
+tests/product/test_step13_models.py：14 passed
+ruff check src/langbot/pkg/product/webchat.py tests/product/test_webchat.py：All checks passed
+compileall：0
+
+【部署】生产 kb-next 未重启，下一次正常重启后生效；不新增接口/端口/服务。

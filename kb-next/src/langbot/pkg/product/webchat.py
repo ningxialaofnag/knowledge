@@ -850,7 +850,7 @@ class ProductWebChatService:
         if session_id:
             existing = await self.conversations.get(execution.workspace_uuid, session_id)
         if existing is not None:
-            return existing
+            return self._public_session(existing) or existing
         session = await self.conversations.ensure(
             execution.workspace_uuid,
             session_id,
@@ -863,9 +863,10 @@ class ProductWebChatService:
 
     async def list_sessions(self, *, source: str | None = None, kind: str | None = None, limit: int = 30) -> list[dict]:
         execution = await self._execution_context()
-        return await self.conversations.list(
+        sessions = await self.conversations.list(
             execution.workspace_uuid, source=source, kind=kind, limit=limit
         )
+        return [self._public_session(item) or item for item in sessions]
 
     async def history(self, session_id: str, *, limit: int = DEFAULT_HISTORY_LIMIT) -> dict[str, Any]:
         execution = await self._execution_context()
@@ -946,7 +947,8 @@ class ProductWebChatService:
         updated = await self.conversations.update(
             workspace_uuid, str(conversation['uuid']), model_uuid=value
         )
-        return updated if isinstance(updated, dict) else conversation
+        result = updated if isinstance(updated, dict) else conversation
+        return self._public_session(result) or result
 
     async def set_session_model(self, session_id: str, model_uuid: str | None) -> dict[str, Any]:
         execution = await self._execution_context()
@@ -1164,7 +1166,7 @@ class ProductWebChatService:
         return {
             'attachment': attachment,
             'material': material_item,
-            'session': conversation,
+            'session': self._public_session(conversation) or conversation,
             'draft_material_sid': draft_material_sid or None,
         }
 

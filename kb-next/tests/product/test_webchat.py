@@ -9,9 +9,9 @@ from typing import Any
 import pytest
 from quart import Quart
 
+from langbot.pkg.product import webchat as webchat_module
 from langbot.pkg.product.conversations import ProductConversationError
 from langbot.pkg.product.router import ProductRouter
-from langbot.pkg.product import webchat as webchat_module
 from langbot.pkg.product.webchat import ProductChatError, ProductWebChatService, sse
 
 
@@ -461,6 +461,53 @@ async def test_create_session_accepts_an_explicit_safe_id():
     assert session['title'] == '客户指定'
     with pytest.raises(ProductConversationError):
         await service.create_session(session_id='x' * 256)
+
+
+async def test_reused_session_and_lists_never_expose_writing_prep():
+    service, conversations = _service()
+    _armed_writing(conversations, 'sid-prep', '写一份通知')
+    app = Quart(__name__)
+    service.register_routes(app)
+    client = app.test_client()
+
+    response = await client.post(
+        '/api/chat/session',
+        json={'session_id': 'sid-prep', 'kind': 'writing'},
+    )
+    data = await response.get_json()
+    assert response.status_code == 200
+    assert 'writing_prep' not in (data['session'].get('meta') or {})
+    # 过滤只作用于对外载荷，数据库里的访谈状态必须保留。
+    assert conversations.rows['sid-prep']['meta']['writing_prep']['prep_id'] == 'prep-test'
+
+    listed = await client.get('/api/chat/sessions')
+    body = await listed.get_json()
+    assert listed.status_code == 200
+    assert body['sessions']
+    assert all('writing_prep' not in (item.get('meta') or {})
+               for item in body['sessions'])
+
+    history = await client.get('/api/chat/history?session_id=sid-prep')
+    hdata = await history.get_json()
+    assert history.status_code == 200
+    assert 'writing_prep' not in (hdata['session'].get('meta') or {})
+
+
+async def test_model_override_response_never_exposes_writing_prep():
+    service, conversations = _service()
+    _armed_writing(conversations, 'sid-model', '写一份通知')
+
+    class _Models:
+        async def get_llm_model(self, context, model_uuid):
+            return {'uuid': model_uuid}
+
+    service.ap.llm_model_service = _Models()
+    session = await service.apply_session_model(
+        'ws-1', conversations.rows['sid-model'], 'm2'
+    )
+    assert session['uuid'] == 'sid-model'
+    assert 'writing_prep' not in (session.get('meta') or {})
+    assert conversations.rows['sid-model']['meta']['writing_prep']['prep_id'] == 'prep-test'
 
 
 async def test_writing_branch_emits_role_progress_file_and_writes_once():
