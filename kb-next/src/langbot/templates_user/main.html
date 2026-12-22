@@ -1404,9 +1404,9 @@ function dsCard(s){
     +'<div class="ds-meta">'+ip+'</div>'+fails
     +'</div>'
     +'<div class="ds-acts">'
-    +'<button class="btn sm primary" onclick="dsScan(\''+esc(s.id)+'\')">立即同步</button>'
-    +'<button class="btn sm" onclick="dsEdit(\''+esc(s.id)+'\')">编辑</button>'
-    +'<button class="btn sm danger" onclick="dsRemove(\''+esc(s.id)+'\')">删除</button>'
+    +'<button class="btn sm primary" data-id="'+esc(s.id)+'" onclick="dsScan(this.dataset.id)">立即同步</button>'
+    +'<button class="btn sm" data-id="'+esc(s.id)+'" onclick="dsEdit(this.dataset.id)">编辑</button>'
+    +'<button class="btn sm danger" data-id="'+esc(s.id)+'" onclick="dsRemove(this.dataset.id)">删除</button>'
     +'</div></div>';
 }
 function dsForm(s){
@@ -2644,7 +2644,7 @@ async function openDocDetail(path){
       <span style="color:var(--dim2)">业务域</span><span>${esc(r.domain||'-')}</span>
       <span style="color:var(--dim2)">更新时间</span><span>${esc(r.updated)}</span>
       <span style="color:var(--dim2)">状态</span><span style="color:${st.color}">${st.label} · ${r.progress||0}%<br><span style="color:var(--dim2);font-size:10.5px">${esc(r.status_note||'')}</span></span>
-      <span style="color:var(--dim2)">知识页</span><span>${r.kpage?`<a href="javascript:openWikiById('${esc(r.kpage.id)}')">${esc(r.kpage.title)}</a>`:'未生成'}</span>
+      <span style="color:var(--dim2)">知识页</span><span>${r.kpage?`<a data-kpage="${esc(r.kpage.id)}" onclick="openWikiById(this.dataset.kpage)">${esc(r.kpage.title)}</a>`:'未生成'}</span>
     </div>
     <div style="margin-top:14px;padding:10px 12px;background:rgba(255,255,255,.025);border-radius:8px;font-size:10.5px;color:var(--dim2)">${r.status==='failed'?'该文档多次解析失败，可点「重新处理」触发 OCR 兜底。':'文档已纳入知识流水线。'}</div>`,
     r.status==='failed'?[{t:'重新处理',cls:'primary',fn:()=>{closeModal();reprocessDoc(r.path);}}]
