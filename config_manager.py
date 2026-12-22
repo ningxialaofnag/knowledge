@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """系统配置管理 - 可调参数持久化 + 写入白名单校验 + 生效状态说明。"""
 import os, json, sys, time
+import config
 import rag_utils as ru
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-CFG = os.path.join(BASE, 'data/config/system.json')
+CFG = os.path.join(config.DATA_DIR, 'config/system.json')
 
 DEFAULT = {
     'upload': {
-        'inbox_dir': os.path.join(BASE, 'inbox'),
-        'doc_dir': os.path.join(BASE, 'sources/workdocs'),
+        'inbox_dir': config.INBOX_DIR,
+        'doc_dir': config.WORKDOCS_DIR,
         'auto_ingest': True,
         'keep_original': True,
     },
