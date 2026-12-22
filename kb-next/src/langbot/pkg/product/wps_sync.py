@@ -1026,6 +1026,10 @@ class WpsSyncManager:
                 "size": file.get("size"),
                 "updated_at": _fmt_ts(_now_ts()),
             }
+            # 失败/空正文分支也要保住上一轮已落盘的 target：否则下一轮 _initial_claimed
+            # 冲突，会写出 -<fid8> 副本而遗弃原文件（2026-12-23 B-11）。
+            if old and old.get("target"):
+                entry["target"] = old.get("target")
             if ext not in READABLE_EXTS:
                 same_skipped = bool(
                     old

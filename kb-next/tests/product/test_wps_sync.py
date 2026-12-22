@@ -544,3 +544,34 @@ def test_unreadable_folder_is_not_treated_as_remote_deletion(tmp_path: Path):
     assert state["sync"]["counts"]["deleted"] == 0, state["sync"]["counts"]
     assert {"b", "c"} <= set(manager._manifest["files"])
     assert manager._manifest["files"]["b"].get("status") == "synced"
+
+
+def test_transient_failure_keeps_target_and_recovers_without_duplicate(tmp_path: Path):
+    """B-11：已同步文件瞬时失败/正文变空后恢复，必须复用原 target，不产生后缀副本。"""
+    cli = FakeCli()
+    manager = WpsSyncManager(_settings(tmp_path), cli=cli)
+    assert manager.trigger_sync("manual")["ok"]
+    _wait(manager)
+    root = tmp_path / "sources" / "workdocs" / "WPSDCS"
+    original = root / "通知.docx.md"
+    assert original.exists()
+    target = manager._manifest["files"]["a"].get("target")
+    assert target
+
+    cli.root[0]["version"] = 2
+    cli.fail_ids.add("a")
+    assert manager.trigger_sync("manual")["ok"]
+    _wait(manager)
+    assert manager._manifest["files"]["a"].get("target") == target
+    assert not (root / "通知.docx-*.md").exists()
+
+    # 让失败重试窗口立即过期，恢复读取；仍写回同一目标。
+    cli.fail_ids.clear()
+    manager._manifest["files"]["a"]["failed_ts"] = 0
+    cli.contents["a"] = "# 通知\n恢复后的正文\n"
+    assert manager.trigger_sync("manual")["ok"]
+    state = _wait(manager)
+    assert state["sync"]["counts"]["updated"] == 1
+    assert manager._manifest["files"]["a"].get("target") == target
+    assert sorted(p.name for p in root.glob("通知.docx*")) == ["通知.docx.md"]
+    assert "恢复后的正文" in original.read_text(encoding="utf-8")
