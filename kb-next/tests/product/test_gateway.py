@@ -119,7 +119,9 @@ def _stop(proc: subprocess.Popen) -> None:
 async def test_gateway_tunnels_websocket_upgrade_to_product(tmp_path: Path) -> None:
     upstream_port = _free_port()
     tcp_port = _free_port()
-    socket_path = tmp_path / "kb-ws.sock"
+    # macOS 的 AF_UNIX 路径上限约 104 字节；pytest tmp_path 在 macOS 上常超限。
+    sock_dir = Path(tempfile.mkdtemp(prefix="kbgws-", dir="/tmp"))
+    socket_path = sock_dir / "kb.sock"
     seen_headers: list[bytes] = []
 
     async def echo_upstream(reader, writer):
@@ -200,6 +202,7 @@ async def test_gateway_tunnels_websocket_upgrade_to_product(tmp_path: Path) -> N
         gateway_log.close()
         upstream.close()
         await upstream.wait_closed()
+        shutil.rmtree(sock_dir, ignore_errors=True)
 
     forwarded = seen_headers[0].lower()
     assert b"upgrade: websocket" in forwarded
