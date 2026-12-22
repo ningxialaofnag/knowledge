@@ -1,0 +1,48 @@
+A-23 /api/reprocess 路径校验 — 2026-12-22
+
+一、问题与影响
+- `/api/reprocess` 只用 `'..' in rel.split('/')` 校验，反斜杠路径（如 `..\outside.txt`）可绕过。
+- 父接口先返回 `ok:true` 并启动 `reprocess_one.py`，子进程再因路径不存在失败，留下一次无效短命进程。
+- 同一文件 `reprocess_one.py` 自身也只用 `ru.ensure_under(os.path.join(config.WORKDOCS_DIR, rel), ...)`，与 A-01 新建的安全解析没有收口。
+
+二、修法
+- `app.py::api_reprocess`：删除 `split('/')` 判 `..` 与 `docroots.abs_of`，改用 A-01 的 `docroots.safe_abs(rel)`；非法路径统一返回 400，且不进入 `subprocess.Popen`。
+- `reprocess_one.py::main`：也改用 `docroots.safe_abs(rel)`，直接运行 CLI 时同样拒绝反斜杠/绝对路径/越界/符号链接逃逸；找不到文件仍返回 2。
+- 沿用 A-01 的同一 helper，不新增校验分支、不新增服务/端口、不改版本。
+
+三、修复前复现（HEAD=f0c7ef5，临时 worktree + 同一份测试）
+$ ./venv/bin/python tests/test_reprocess_safety.py
+  FAIL 反斜杠越界 400  200 {'ok': True, 'path': '..\\outside.txt', 'pid': 4321}
+  FAIL 反斜杠越界不启动子进程  1
+  ok   正常文件 200
+  FAIL 正常文件启动子进程  2
+  ok   不存在文件 404
+  FAIL 不存在文件不启动子进程  2
+FAILED 4: ['反斜杠越界 400', '反斜杠越界不启动子进程', '正常文件启动子进程', '不存在文件不启动子进程']
+（测试用临时 workdocs + 外部文件；只做路由/子进程启动验证，未对生产文件做删除或真实重处理。）
+
+四、修复后验证（2026-12-22 11:24 本机）
+$ ./venv/bin/python tests/test_reprocess_safety.py
+  反斜杠越界 400 / 不启动子进程
+  正常文件 200 / 启动子进程 / 子进程参数保留相对路径
+  不存在文件 404 / 不启动子进程
+  all passed（7 ok）
+
+$ ./venv/bin/python reprocess_one.py '..\\outside.txt'
+  非法路径: 路径含反斜杠
+  exit=2
+$ ./venv/bin/python reprocess_one.py 'missing.txt'
+  文件不存在: .../sources/workdocs/missing.txt
+  exit=2
+
+回归：
+$ ./venv/bin/python tests/test_docroots.py          # 全部通过
+$ ./venv/bin/python tests/test_doc_delete_safety.py # all passed
+$ ./venv/bin/python tests/test_libraries.py         # all passed
+$ ./venv/bin/python tools/pycheck.py                # OK：204 个文件
+$ ./venv/bin/python -m py_compile app.py reprocess_one.py  # OK
+
+五、边界
+- 正常重处理仍启动 `reprocess_one.py`，本次只改入口与子进程的路径解析；测试用 mock Popen 验证启动，未真正重处理生产文档。
+- 未改数据库、索引、端口、服务单元、版本号；未改新壳。
+- 状态：代码/测试完成，待提交后重启旧站并补生产记录。

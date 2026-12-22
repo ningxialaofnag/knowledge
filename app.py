@@ -1889,9 +1889,7 @@ def api_reprocess():
         return jsonify({'ok': False, 'error': '缺少文档路径'}), 400
     try:
         # 多目录（docroots）：附加来源里的文档也要能重处理，所以不能只拼主目录
-        full = docroots.abs_of(rel)
-        if '..' in rel.split('/') or not full:
-            raise ValueError(rel)
+        full = docroots.safe_abs(rel)
     except (ValueError, OSError):
         return jsonify({'ok': False, 'error': '非法路径'}), 400
     if not os.path.isfile(full):
