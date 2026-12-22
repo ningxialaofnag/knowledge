@@ -487,8 +487,9 @@ body:not(.graph-page) #v-docs .fs-tools { background: transparent; }
 }
 
 /* ---- 文档管理 · 目录管理与文章管理两个分区 ---- */
-.docs-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px}
-.docs-tab{display:flex;align-items:center;gap:11px;min-width:0;text-align:left;border:1px solid var(--lt-line);background:#fff;border-radius:12px;padding:10px 13px;cursor:pointer;color:var(--dim);box-shadow:0 1px 2px rgba(31,37,45,.04);transition:border-color .15s,box-shadow .15s,background .15s}
+.docs-tabs{display:flex;gap:10px;margin:0 0 12px}
+.docs-tab{display:flex;flex:1 1 0;align-items:center;gap:11px;min-width:0;text-align:left;border:1px solid var(--lt-line);background:#fff;border-radius:12px;padding:10px 13px;cursor:pointer;color:var(--dim);box-shadow:0 1px 2px rgba(31,37,45,.04);transition:border-color .15s,box-shadow .15s,background .15s}
+.docs-tab[hidden]{display:none}
 .docs-tab:hover{border-color:rgba(228,191,116,.55);background:#FFFDF8}
 .docs-tab.active{border-color:rgba(228,191,116,.75);background:linear-gradient(180deg,#FFFDF8,#FFF8EA);box-shadow:0 4px 14px rgba(228,191,116,.16);color:var(--txt)}
 .docs-tab-ico{width:34px;height:34px;flex:0 0 auto;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:rgba(228,191,116,.14);color:#9A7425}
@@ -523,7 +524,7 @@ body:not(.graph-page) #v-docs .fs-tools { background: transparent; }
   #v-docs .fs-main .docs-dir-table tbody td:nth-child(4){display:table-cell}
 }
 @media (max-width:760px){
-  .docs-tabs{grid-template-columns:1fr}
+  .docs-tabs{flex-direction:column}
   .docs-tab{padding:9px 11px}
   .docs-tab-tx small{white-space:normal}
   .docs-scope{padding:7px 12px}
@@ -550,12 +551,28 @@ body:not(.graph-page) #v-docs .fs-tools { background: transparent; }
   html.embed #v-docs .docs-files-wrap{height:calc(100dvh - 244px);min-height:430px}
 }
 
-/* 2026-12-21 用户要求：文章管理、目录管理、上传文章三大功能严格分开。 */
-.docs-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* 2026-12-21 用户要求：文章管理、目录管理、上传文章三大功能严格分开。
+   2026-12-22：WPS文档按后台 WPS 同步开关显示/隐藏，入口数不定，用弹性布局自动均分。 */
 .docs-tab-tx small{white-space:normal}
 #docsTabUploadN{max-width:110px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:middle}
 @media (max-width:900px){
-  .docs-tabs{grid-template-columns:1fr}
+  .docs-tabs{flex-direction:column}
+}
+
+/* WPS文档分区：顶部同步状态 + 同步目录文档列表。 */
+.wps-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px;margin-bottom:12px}
+.wps-head-l{display:flex;align-items:center;gap:10px;min-width:0}
+.wps-head-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wps-head-tx b{font-size:13px;font-weight:600;color:var(--txt)}
+.wps-head-tx small{font-size:11px;color:var(--dim2);overflow-wrap:anywhere}
+.wps-head-acts{display:flex;gap:6px;flex-wrap:wrap}
+.wps-state{display:inline-flex;align-items:center;border-radius:999px;padding:3px 10px;font-size:11px;white-space:nowrap;border:1px solid transparent}
+.wps-state.ok{color:#2f7a55;background:rgba(62,125,97,.12);border-color:rgba(62,125,97,.28)}
+.wps-state.warn{color:#9a7425;background:rgba(228,191,116,.16);border-color:rgba(228,191,116,.38)}
+.wps-state.bad{color:#b23a3a;background:rgba(178,58,58,.1);border-color:rgba(178,58,58,.28)}
+@media (max-width:900px){
+  .wps-head{align-items:flex-start}
+  .wps-head-acts{width:100%}
 }
 
 /* 上传文章独立入口：目标选择 + 大拖拽区，不再和文章列表混在一起。 */
