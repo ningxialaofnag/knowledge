@@ -595,3 +595,54 @@ body:not(.graph-page) #v-docs .fs-tools { background: transparent; }
   .up-actions{flex-direction:column}
   .up-actions .btn{width:100%;justify-content:center}
 }
+
+/* 2026-12-22 S-459 补丁：固定表宽下被隐藏的中间列仍会占走自动列宽，桌面上改成 0 宽单元格。 */
+@media (min-width: 761px) and (max-width: 1500px){
+  #v-docs .fs-main .docs-article-table thead th:nth-child(3),
+  #v-docs .fs-main .docs-article-table tbody td:nth-child(3){
+    display:table-cell !important;width:0 !important;padding-left:0 !important;padding-right:0 !important;
+    border-left:0 !important;border-right:0 !important;overflow:hidden;font-size:0
+  }
+}
+@media (min-width: 761px) and (max-width: 1400px){
+  #v-docs .fs-main .docs-article-table thead th:nth-child(4),
+  #v-docs .fs-main .docs-article-table tbody td:nth-child(4),
+  #v-docs .fs-main .docs-article-table thead th:nth-child(6),
+  #v-docs .fs-main .docs-article-table tbody td:nth-child(6){
+    display:table-cell !important;width:0 !important;padding-left:0 !important;padding-right:0 !important;
+    border-left:0 !important;border-right:0 !important;overflow:hidden;font-size:0
+  }
+}
+
+/* WPS文档表：6 列独立定宽，不被文章表的断点隐藏规则误伤。 */
+#v-docs .fs-main .wps-article-table{table-layout:fixed;width:100%}
+#v-docs .fs-main .wps-article-table thead th:nth-child(1){width:auto;min-width:0}
+#v-docs .fs-main .wps-article-table thead th:nth-child(2){width:64px}
+#v-docs .fs-main .wps-article-table thead th:nth-child(3){width:58px}
+#v-docs .fs-main .wps-article-table thead th:nth-child(4){width:136px}
+#v-docs .fs-main .wps-article-table thead th:nth-child(5){width:110px}
+#v-docs .fs-main .wps-article-table thead th:nth-child(6){width:120px}
+@media (min-width: 761px){
+  #v-docs .fs-main .wps-article-table thead th:nth-child(2),
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(2),
+  #v-docs .fs-main .wps-article-table thead th:nth-child(3),
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(3),
+  #v-docs .fs-main .wps-article-table thead th:nth-child(4),
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(4),
+  #v-docs .fs-main .wps-article-table thead th:nth-child(5),
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(5),
+  #v-docs .fs-main .wps-article-table thead th:nth-child(6),
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(6){display:table-cell !important}
+}
+@media (max-width: 760px){
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(1){grid-column:1 / -1;grid-row:1;text-align:left}
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(2),
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(3),
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(4),
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(5){display:none}
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(6){
+    grid-column:1 / -1;grid-row:2;display:flex;flex-wrap:wrap;gap:6px;
+    padding-left:0 !important;white-space:normal !important
+  }
+  #v-docs .fs-main .wps-article-table tbody td[colspan]{grid-column:1 / -1;grid-row:1;text-align:left}
+}
