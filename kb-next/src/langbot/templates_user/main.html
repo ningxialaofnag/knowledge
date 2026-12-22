@@ -328,7 +328,7 @@
       <!-- 文档管理 -->
       <section class="view" id="v-docs">
         <div class="page-pad">
-          <div class="page-head">
+          <div class="page-head docs-head">
             <div class="ph-copy">
               <div class="pk"><span class="pk-num">03</span> SOURCE LIBRARY</div>
               <h1>文章，<em>目录与上传</em></h1>
@@ -1045,6 +1045,7 @@
       if (msg) msg.textContent = '请求的入口：?page=' + encodeURIComponent(requested || '') + '。它不属于第 16 步用户壳，当前没有挂载。';
     }
     current = page;
+    document.body.classList.toggle('docs-page', page === 'docs');
     $$('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + page));
     $$('.nav-item').forEach(btn => btn.classList.toggle('active', btn.dataset.page === page));
     const meta = PAGES[page];
@@ -2180,6 +2181,7 @@ function docsTab(name){
   if(name!=='files'&&name!=='dirs'&&name!=='upload'&&name!=='wps')name='files';
   if(name==='wps'&&!WPS.enabled)name='files';
   DOCS_TAB=name;
+  document.body.classList.toggle('docs-files', name==='files');
   $$('.docs-tab').forEach(b=>{
     const on=b.dataset.docsTab===name;
     b.classList.toggle('active',on);

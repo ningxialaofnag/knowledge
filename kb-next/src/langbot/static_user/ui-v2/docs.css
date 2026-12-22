@@ -646,3 +646,137 @@ body:not(.graph-page) #v-docs .fs-tools { background: transparent; }
   }
   #v-docs .fs-main .wps-article-table tbody td[colspan]{grid-column:1 / -1;grid-row:1;text-align:left}
 }
+
+/* ============================================================
+   2026-12-23 文档管理页铺满视口 + 紧凑页头
+   用户反馈：文章内容框没有到底，中间只显示几行，大片留白，显得不精致。
+   根因：fs-wrap 用 100dvh-392 / 100dvh-214 猜高度，页头+分区占了 300px 左右，
+   1024 宽时 fs-main 还比 fs-wrap 高出 80~120px，页面滚到底后卡片下面仍留白；
+   页头标题/说明/按钮又占去一大块首屏。改为桌面端 flex 把剩余高度真正给列表，
+   页头压成一行标题+说明，分区在平板上两列排布。
+   ============================================================ */
+body:not(.graph-page) #v-docs .page-head.docs-head {
+  position: relative;
+  align-items: flex-start;
+  padding: 0 2px 10px;
+  margin-bottom: 12px;
+  gap: 12px;
+}
+body:not(.graph-page) #v-docs .page-head.docs-head .pk { display: none; }
+body:not(.graph-page) #v-docs .page-head.docs-head .ph-copy { flex: 1 1 auto; min-width: 0; }
+body:not(.graph-page) #v-docs .page-head.docs-head h1 {
+  margin: 0 0 4px;
+  font-size: clamp(26px, 2.2vw, 34px);
+  line-height: 1.2;
+}
+body:not(.graph-page) #v-docs .page-head.docs-head .lead {
+  max-width: calc(100% - 138px);
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body:not(.graph-page) #v-docs .page-head.docs-head .ph-actions {
+  position: absolute;
+  right: 2px;
+  bottom: 12px;
+  margin: 0;
+}
+@media (max-width: 900px) {
+  body:not(.graph-page) #v-docs .page-head.docs-head .lead { display: none; }
+  body:not(.graph-page) #v-docs .page-head.docs-head .ph-actions {
+    position: static;
+    margin-top: 9px;
+  }
+}
+@media (min-width: 901px) {
+  body:not(.graph-page).docs-page.docs-files .content {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 18px;
+  }
+  body:not(.graph-page).docs-page.docs-files #v-docs.active {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
+  body:not(.graph-page).docs-page.docs-files #v-docs .page-pad {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
+  body:not(.graph-page).docs-page.docs-files #v-docs .page-head,
+  body:not(.graph-page).docs-page.docs-files #v-docs .docs-tabs { flex: 0 0 auto; }
+  body:not(.graph-page).docs-page.docs-files #v-docs .docs-pane.active {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  body:not(.graph-page).docs-page.docs-files #v-docs .fs-wrap {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  body:not(.graph-page).docs-page.docs-files #v-docs .fs-main {
+    height: auto;
+    min-height: 0;
+  }
+  body:not(.graph-page).docs-page.docs-files #v-docs .table-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+  }
+}
+/* 平板/手机：四个分区卡片不再一列竖排，省出的高度给文章列表 */
+@media (min-width: 561px) and (max-width: 900px) {
+  #v-docs .docs-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #v-docs .docs-tab { flex: none; }
+}
+
+/* 被隐藏的定宽列仍保留 0 宽 table-cell（S-459 为了不占自动列宽），
+   但单元格里的文字在 0 宽下会逐字竖排，把 1280/1024 宽度下的行高从 65px 撑到 92px，
+   一屏只能看见 2~3 行。这里把 0 宽列里的内容一并隐藏，行高回到正常。 */
+@media (min-width: 761px) and (max-width: 1500px) {
+  #v-docs .fs-main .docs-article-table tbody td:nth-child(3) > * { display: none !important; }
+}
+@media (min-width: 761px) and (max-width: 1400px) {
+  #v-docs .fs-main .docs-article-table tbody td:nth-child(4) > *,
+  #v-docs .fs-main .docs-article-table tbody td:nth-child(6) > * { display: none !important; }
+}
+/* 1024~1180 宽度：搜索/排序/状态筛单行横滑，不再折成两行；分区说明文字让位给文章列表 */
+@media (min-width: 761px) and (max-width: 1180px) {
+  #v-docs .fs-tools {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #v-docs .fs-tools::-webkit-scrollbar { display: none; }
+  #v-docs .fs-tools .search-wrap { flex: 0 0 220px; }
+  #v-docs #fsSort { flex: 0 0 104px; }
+  #v-docs #docStatusPills {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent);
+  }
+  #v-docs #docStatusPills::-webkit-scrollbar { display: none; }
+  #v-docs .fs-tools .sp { display: none; }
+  #v-docs .docs-tab-tx small { display: none; }
+}
