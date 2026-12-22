@@ -1727,7 +1727,7 @@ class ProductWritingService:
         if not text:
             raise ProductWritingError('写作任务不能为空')
         profiles = load_profiles()
-        spec = legacy_spec.parse(text)
+        spec = await legacy_spec.parse_async(text)
         profile = select_profile(profiles, spec, text, str(payload.get('profile') or ''))
         if profile.get('sections'):
             spec['sections'] = list(profile['sections'])

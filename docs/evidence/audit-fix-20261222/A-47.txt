@@ -1,0 +1,34 @@
+=== A-47 / S-424 spec 规格细化在异步流程中正确生效、不再遗留未 await 协程 ===
+2026-12-22 19:05 CST
+
+【修复前】
+  kb_core/writing/spec.parse() 是同步函数，_refine_with_llm() 直接调用
+  model_port.chat()；WritingPrep.run_message / WritingService.prepare_case 在
+  LangBot 事件循环线程里同步调用它。
+  产品注入的 LangBotModelBridge.chat 不能在事件循环线程阻塞等待，_submit()
+  直接抛 ModelBridgeError，但刚创建的 _invoke 协程没有关闭，GC 时出现
+  RuntimeWarning: coroutine 'LangBotModelBridge._invoke' was never awaited；
+  spec._refine_with_llm 捕获异常返回 None，规格细化永远被跳过。
+  HEAD worktree 运行新测试：
+    - test_parse_async_refines_off_event_loop_without_warning failed（无 parse_async）
+    - test_submit_closes_coroutine_when_called_on_event_loop failed
+      （coro.cr_frame 仍非 None，结束时 RuntimeWarning）
+
+【修法】
+  - kb_core/writing/spec.py 新增 async parse_async(task_text, hints)：
+    await asyncio.to_thread(parse, task_text, hints)。同步 parse 保留给旧
+    pipeline/测试；异步调用方改走 parse_async，让同步模型桥在 worker 线程里
+    submit 到事件循环并等待，规格细化真正执行。
+  - writing_prep.py / writing.py 的 legacy_spec.parse(...) 改为
+    await legacy_spec.parse_async(...)。
+  - model_bridge.py _submit() 在「事件循环线程误调用」「事件循环已关闭」
+    两个拒绝分支先 coroutine.close() 再抛 ModelBridgeError，杜绝未 await 警告。
+  - 新增 tests/kb_core/test_spec_async_refine.py（模型端口只在非事件循环线程
+    成功，验证 parse_async 返回 rule+llm 且无 RuntimeWarning）与
+    tests/product/test_model_bridge_cleanup.py（协程被关闭）。
+
+【修复后】
+  kb-next/.venv/bin/python -m pytest tests/kb_core/test_spec_async_refine.py
+    tests/product/test_model_bridge_cleanup.py：2 passed
+  writing/webchat/pipeline/prep/kb_core writing 回归：73 passed
+  HEAD worktree：上述两项 failures 并在退出时打印 RuntimeWarning。
