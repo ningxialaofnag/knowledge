@@ -1,0 +1,78 @@
+=== Q-127 应用中心安装包无 .git 的自升级限制确认 ===
+2026-12-22 19:16:46 CST
+
+【修复前】
+  docs/ISSUES.md Q-127 仅记「当前渠道边界」，无独立说明文档；
+  界面/引擎已如实报 unsupported，但没有写清可用升级入口与交付边界。
+
+【核对：应用中心包】
+total 40
+drwxr-xr-x  5 root root 4096 Dec  6 19:11 .
+drwxr-xr-x 15 root root 4096 Dec 18 13:05 ..
+drwxr-xr-x  2 root root 4096 Dec 20 19:27 cmd
+drwxr-xr-x  2 root root 4096 Dec  5 13:42 config
+lrwxrwxrwx  1 root root   32 Dec  5 13:42 etc -> /vol2/@appconf/trim.knowledgehub
+lrwxrwxrwx  1 root root   32 Dec  5 13:42 home -> /vol2/@apphome/trim.knowledgehub
+-rw-r--r--  1 root root 7878 Dec  5 13:42 ICON_256.PNG
+-rw-r--r--  1 root root 4794 Dec  5 13:42 ICON.PNG
+lrwxrwxrwx  1 root root   54 Dec  6 19:11 kb.sock -> /vol2/@appdata/trim.knowledgehub/rag-stack/run/kb.sock
+-rw-r--r--  1 root root  904 Dec  5 13:42 manifest
+lrwxrwxrwx  1 root root   32 Dec  5 13:42 meta -> /vol2/@appmeta/trim.knowledgehub
+lrwxrwxrwx  1 root root   34 Dec  5 13:42 target -> /vol2/@appcenter/trim.knowledgehub
+lrwxrwxrwx  1 root root   32 Dec  5 13:42 tmp -> /vol2/@apptemp/trim.knowledgehub
+lrwxrwxrwx  1 root root   32 Dec  5 13:42 var -> /vol2/@appdata/trim.knowledgehub
+  --- target ---
+total 0
+drwxrwxr-x+ 1 trim.knowledgehub trim.knowledgehub  38 Dec  5 13:42 .
+drwxr-xr-x  1 root              root              240 Dec 18 13:05 ..
+drwxrwxr-x+ 1 trim.knowledgehub trim.knowledgehub  34 Dec  5 13:42 config
+drwxrwxr-x+ 1 trim.knowledgehub trim.knowledgehub  44 Dec  5 13:42 nginx
+drwxrwxr-x+ 1 trim.knowledgehub trim.knowledgehub  20 Dec  5 13:42 static
+drwxrwxr-x+ 1 trim.knowledgehub trim.knowledgehub 194 Dec  6 23:56 ui
+  .git exists? 
+  no .git
+  --- cmd/main ---
+#!/bin/bash
+# fnOS 应用生命周期入口：旧知识中枢 UI/API + 新智能体核心/入口网关
+CTL=/usr/local/sbin/trim-app-ctl
+APP=trim.knowledgehub
+case "${1:-}" in
+  start|stop|restart)
+    sudo -n "$CTL" "$APP" "$1" && exit 0
+    [ "$(id -u)" -eq 0 ] && "$CTL" "$APP" "$1" && exit 0
+    exit 1 ;;
+  status)
+    for u in kb-api kb-app-legacy kb-next kb-next-gw; do
+      systemctl is-active --quiet "$u" || { echo "$(date) S 3"; exit 3; }
+    done
+    echo "$(date) S 0"; exit 0 ;;
+  *) exit 0 ;;
+esac
+
+【核对：实际运行代码来自源码目录】
+WorkingDirectory=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+ExecStart=/vol2/@appdata/trim.knowledgehub/kb-next/.venv/bin/python /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/main.py --host 127.0.0.1 --port 8765 --profile prod
+WorkingDirectory=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+ExecStart=/vol2/@appdata/trim.knowledgehub/kb-next/.venv/bin/python /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/gateway/kb_gateway.py
+
+【核对：无 .git 判定与界面文案】
+203:        'mode': 'unsupported',
+204:        'reason': '当前不是 Git 源码安装（安装包/应用中心版请走对应更新渠道）',
+281:        'mode': 'unsupported',
+148:      sideB = '自动升级不可用'; sideS = '仅源码安装'; topB = '更新';
+
+【验证：update_engine 测试】
+----------------------------------------------------------------------
+Ran 9 tests in 1.371s
+
+OK
+
+【修法】
+  新增 docs/升级渠道与边界.md：写明应用中心包无 .git/不含程序源码、
+  只做启停；列出 4 个真实升级入口与限制；明确不重打 FPK、不虚报自升级。
+  docs/自动升级-设计.md 第 7 节加指向该文档的链接。
+  docs/ISSUES.md Q-127、docs/audit/2026-12-22-bug-ledger.md Q-127 回填。
+
+【限制】
+  本机交付范围不含重打 FPK；未生成/修改任何安装包；
+  未改产品代码、未重启服务、未推 Gitee/GitHub 镜像。
