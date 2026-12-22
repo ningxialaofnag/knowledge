@@ -3833,3 +3833,9 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-460 | iPhone 微信内写作方案生成到 A1 完成后显示“请求失败：Load failed”，流水线停在 1/8；后台实际在 77.2s 后成功并保存了最终方案。 | `/api/chat/stream` 在 A1→A2/A3 的 48s 静默期没有 SSE 心跳，移动 WebView 按空闲断开；前台把 fetch 异常一律当任务失败，不恢复历史结果。 | 服务端每 10s 发 SSE 注释心跳；前台断线后轮询会话历史（最多 5 分钟），拿到本轮最终 assistant 回复后自动重载；正常 run_end / 服务端 error 不重复提示。 | **已关闭（2026-12-22 20:39 用户验收通过）**：修复前旧页 historyCalls=0/errors=1，修复后 recovered=true/errors=0；心跳测试通过；相关 pytest 65 passed；UI 巡检 FAIL:0；15:25:30 已重启 kb-next 使 SSE 心跳生效，/healthz code=0、模型 connected=true；证据 `docs/evidence/audit-fix-20261222/S-460.txt`。恢复等待窗口 5 分钟。 |
+
+## 2026-12-22 21:40 文档管理新增 WPS文档入口（S-461）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-461 | 文档管理只有文章管理/目录管理/上传文章，WPS 云文档同步回来的文档没有独立入口，用户找不到 WPS 文档在哪看。 | 同步内容落在 WPSDCS 目录，混在文章管理里；入口与后台 WPS 启用开关没有联动。 | 文档管理新增「WPS文档」分区（目录管理与上传文章之间），顶部显示连接/自动同步/上次同步与立即同步、WPS同步设置、使用说明，下方列 WPSDCS 同步文档并支持搜索/加载更多；进入文档管理时读 `/api/wps/status`，`config.enabled=false` 时入口隐藏并退回文章管理；顺带修复 S-459 fixed 布局隐藏列占走自动列宽导致表尾留白（1440/1024 分别 270/351px）。 | **待验收（2026-12-22）**：docs_check.py 连跑两次 DOCS: OK（63+ 项），`tools/ui/audit.py --pages docs` 17 档 FAIL:0；模拟后台 enabled=false 时可见 tab 只有 文章管理/目录管理/上传文章；证据待补 `docs/evidence/step-27-docs-wps/`。 |
