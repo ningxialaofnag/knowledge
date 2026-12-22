@@ -79,15 +79,34 @@ def _fmt_ts(ts: float | None) -> str:
         return ""
 
 
+def _clip_utf8(text: str, max_bytes: int) -> str:
+    """按 UTF-8 字节数截断，不切坏多字节字符。"""
+    raw = str(text or "").encode("utf-8")
+    if len(raw) <= max_bytes:
+        return str(text or "")
+    cut = raw[:max_bytes]
+    while cut:
+        try:
+            return cut.decode("utf-8")
+        except UnicodeDecodeError:
+            cut = cut[:-1]
+    return ""
+
+
 def _safe_name(value: Any, default: str = "未命名") -> str:
-    """把云文档里的名称变成单层安全文件名（保留原扩展名）。"""
+    """把云文档里的名称变成单层安全文件名（保留原扩展名，按 UTF-8 字节截断）。"""
     name = str(value or "").replace("\\", "/").split("/")[-1].strip()
     name = _CTRL_RE.sub("", name).replace("\u200b", "")
     if name in ("", ".", ".."):
         name = default
     if name.startswith("."):
         name = "_" + name
-    name = name[:180].rstrip(" .")
+    # Linux 单文件名上限 255 字节；给 .md 和冲突后缀预留空间，源名最多 180 字节。
+    if len(name.encode("utf-8")) > 180:
+        stem, ext = os.path.splitext(name)
+        ext = _clip_utf8(ext, 32)
+        stem = _clip_utf8(stem, max(1, 180 - len(ext.encode("utf-8"))))
+        name = (stem.rstrip(" .") + ext)
     return name or default
 
 
@@ -887,9 +906,12 @@ class WpsSyncManager:
         name = _safe_name(file.get("name"))
         ext = os.path.splitext(name)[1].lower()
         target_name = name if ext == ".md" else name + ".md"
-        if len(target_name) > 180:
+        # 目标名同样按字节限制：给 -<fid8>-N 冲突后缀留出余量，不能超 NAME_MAX。
+        if len(target_name.encode("utf-8")) > 200:
             stem, suffix = os.path.splitext(target_name)
-            target_name = stem[:150] + suffix
+            suffix = _clip_utf8(suffix, 32)
+            stem = _clip_utf8(stem, max(1, 200 - len(suffix.encode("utf-8"))))
+            target_name = stem + suffix
         target_parts = [self._target_dir_rel()]
         if parent:
             target_parts.append(parent)

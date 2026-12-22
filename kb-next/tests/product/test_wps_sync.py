@@ -575,3 +575,25 @@ def test_transient_failure_keeps_target_and_recovers_without_duplicate(tmp_path:
     assert manager._manifest["files"]["a"].get("target") == target
     assert sorted(p.name for p in root.glob("通知.docx*")) == ["通知.docx.md"]
     assert "恢复后的正文" in original.read_text(encoding="utf-8")
+
+
+def test_long_chinese_filename_is_byte_truncated(tmp_path: Path):
+    """B-12：中文长文件名按 UTF-8 字节截断，不能超过 Linux NAME_MAX 导致永久失败。"""
+    cli = FakeCli()
+    long_name = "汉" * 120 + ".docx"
+    assert len(long_name.encode("utf-8")) > 255
+    cli.root.append({
+        "id": "long", "name": long_name, "type": "file",
+        "version": 1, "mtime": 100, "size": 10,
+    })
+    cli.contents["long"] = "# 长文档\n正文可以正常写入\n"
+    manager = WpsSyncManager(_settings(tmp_path), cli=cli)
+    assert manager.trigger_sync("manual")["ok"]
+    state = _wait(manager)
+    assert state["sync"]["counts"]["failed"] == 0, state
+    entry = manager._manifest["files"]["long"]
+    assert entry.get("status") == "synced", entry
+    target = entry.get("target") or ""
+    assert target and len(target.rsplit("/", 1)[-1].encode("utf-8")) <= 255
+    assert target.endswith(".md")
+    assert (tmp_path / "sources" / "workdocs" / "WPSDCS" / target.rsplit("/", 1)[-1]).exists()
