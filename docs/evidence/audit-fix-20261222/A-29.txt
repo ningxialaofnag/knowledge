@@ -1,0 +1,38 @@
+=== A-29 WPS 轮询覆盖未保存的开关与检查间隔 ===
+2026-12-22 16:17 CST
+
+【修复前】tools/smoke_a29_dirty_form.py --before：5/8 ok，FAIL 3
+  ok   首次加载回填开关与检查间隔
+  ok   用户编辑后发生了下一次轮询  calls=2
+  FAIL 未保存的复选框未被轮询恢复  checked=True
+  FAIL 失焦后的检查间隔未被轮询覆盖  value='10'
+  ok   未保存值原样提交保存  [{'enabled': True, 'interval_minutes': 10}]
+  FAIL 保存请求发送了用户输入 false/30  {'enabled': True, 'interval_minutes': 10}
+  ok   保存后恢复轮询回填  calls=3
+  ok   保存后下一次轮询可更新表单  checked=True value='45'
+FAIL: 3
+
+【根因】renderStatus 每次轮询都按服务端值写 wpsEnabled.checked；wpsInterval 只在输入框仍获焦时保护。用户改完开关或让间隔失焦后，下一次轮询就把未保存值覆盖。
+
+【修法】
+- settings-wps.js 增加 formDirty：wpsEnabled change、wpsInterval input/change 置真。
+- 轮询的 renderStatus 在 formDirty 期间不写两个表单控件，只更新状态/授权/上次结果文本。
+- 保存成功（POST /api/wps/settings 返回 200）后清 formDirty，恢复轮询回填；保存失败仍保持 dirty。
+
+【修复后】tools/smoke_a29_dirty_form.py：8/8 ok，PASS
+  ok   首次加载回填开关与检查间隔
+  ok   用户编辑后发生了下一次轮询  calls=2
+  ok   未保存的复选框未被轮询恢复  checked=False
+  ok   失焦后的检查间隔未被轮询覆盖  value='30'
+  ok   未保存值原样提交保存  [{'enabled': False, 'interval_minutes': 30}]
+  ok   保存请求发送了用户输入 false/30  {'enabled': False, 'interval_minutes': 30}
+  ok   保存后恢复轮询回填  calls=3
+  ok   保存后下一次轮询可更新表单  checked=True value='45'
+PASS
+
+【回归】
+tools/smoke_a16_hidden.py：9/9 passed, FAIL: 0
+tools/smoke_a17_polling.py：8/8 passed, FAIL: 0
+node --check settings-wps.js：0
+
+【部署】静态 JS 已由生产服务直接提供并通过 smoke（未重启进程、不改后端/接口）；用户旧页面需刷新一次。
