@@ -37,6 +37,19 @@ CRITICAL = {
     'scipy': 'scipy',
 }
 
+AGENT_CRITICAL = {
+    'bs4': 'beautifulsoup4',
+    'nacl': 'pynacl',
+    'lark_oapi': 'lark-oapi',
+    'dingtalk_stream': 'dingtalk-stream',
+    'discord': 'discord-py',
+    'nio': 'matrix-nio',
+    'linebot': 'line-bot-sdk',
+    'Crypto': 'pycryptodome',
+    'telegram': 'python-telegram-bot',
+    'slack_sdk': 'slack-sdk',
+}
+
 
 def req_names(path):
     text = open(path, encoding='utf-8').read()
@@ -53,6 +66,7 @@ def main():
     checks = []
     server = req_names(os.path.join(ROOT, 'deploy', 'requirements-server.txt'))
     mac = req_names(os.path.join(ROOT, 'deploy', 'requirements-mac.txt'))
+    agent = req_names(os.path.join(ROOT, 'deploy', 'requirements-agent.txt'))
     mac_sh = open(os.path.join(ROOT, 'mac', 'install.sh'), encoding='utf-8').read()
     fail = 0
     for mod, pkg in CRITICAL.items():
@@ -67,6 +81,9 @@ def main():
             ok = False
             print('  ! import %s: %s: %s' % (mod, type(e).__name__, e))
         checks.append((f'当前环境可 import {mod}', ok))
+    for mod, pkg in AGENT_CRITICAL.items():
+        checks.append((f'agent 清单含 {pkg}', pkg in agent))
+        checks.append((f'mac/install.sh 智能体探针含 {mod}', f'"{mod}"' in mac_sh))
     for name, ok in checks:
         print(('  ✓ ' if ok else '  ✗ ') + name)
         if not ok:
