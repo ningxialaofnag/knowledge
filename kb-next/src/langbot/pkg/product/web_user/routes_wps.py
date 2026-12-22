@@ -7,6 +7,7 @@ import os
 
 from quart import jsonify, request
 
+from ..params import coerce_bool
 from ..settings.audit import record as audit_record
 from ..wps_sync import WpsError, WpsSyncManager
 from .common import has_rule, json_error
@@ -87,13 +88,13 @@ def register_routes(app, ap=None, *, settings=None) -> None:
             if not isinstance(body, dict):
                 return json_error("请求体必须是 JSON 对象")
             enabled = body.get("enabled") if "enabled" in body else None
-            if enabled is not None:
-                enabled = bool(enabled)
             interval = body.get("interval_minutes")
             mgr = _manager(app)
             if mgr is None:
                 return json_error("WPS 同步服务未就绪", 503)
             try:
+                if enabled is not None:
+                    enabled = coerce_bool(enabled, field="enabled")
                 status = await _run(mgr.save_config, enabled=enabled, interval_minutes=interval)
             except ValueError as exc:
                 return json_error(str(exc))

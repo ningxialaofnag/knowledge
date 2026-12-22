@@ -25,6 +25,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from .params import coerce_bool
+
 LOG = logging.getLogger("kb.wps")
 
 DEFAULT_CONFIG: dict[str, Any] = {
@@ -418,7 +420,16 @@ class WpsSyncManager:
                 pass
 
     def _normalize_config(self, raw: dict[str, Any]) -> dict[str, Any]:
-        enabled = bool(raw.get("enabled", DEFAULT_CONFIG["enabled"]))
+        raw_enabled = raw.get("enabled", DEFAULT_CONFIG["enabled"])
+        try:
+            enabled = coerce_bool(raw_enabled, field="enabled")
+        except ValueError:
+            LOG.warning(
+                "WPS 配置 enabled 非法，回退默认 %r: %r",
+                DEFAULT_CONFIG["enabled"],
+                raw_enabled,
+            )
+            enabled = bool(DEFAULT_CONFIG["enabled"])
         try:
             interval = int(raw.get("interval_minutes", DEFAULT_INTERVAL))
         except (TypeError, ValueError):
@@ -433,7 +444,7 @@ class WpsSyncManager:
         with self._lock:
             current = dict(self._config)
         if enabled is not None:
-            current["enabled"] = bool(enabled)
+            current["enabled"] = coerce_bool(enabled, field="enabled")
         if interval_minutes is not None:
             try:
                 interval = int(interval_minutes)

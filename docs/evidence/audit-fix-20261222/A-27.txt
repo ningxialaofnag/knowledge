@@ -1,0 +1,23 @@
+=== A-27 字符串形式的布尔设置被 bool() 当成真 ===
+2026-12-22 16:03 CST
+
+【修复前】在 HEAD 临时 worktree 运行同一组测试：3 failed / 40 passed
+  FAILED tests/product/test_wps_sync.py::test_wps_config_accepts_string_false_and_rejects_invalid
+  FAILED tests/product/test_wps_sync.py::test_wps_routes_and_new_shell_embed
+  FAILED tests/product/test_webchat.py::test_chat_stream_retrieval_accepts_string_false_and_rejects_garbage
+  现象：enabled="false"/"maybe" 被 bool() 变成 True；retrieval="false" 也变成 True；非法字符串未返回 400。
+
+【根因】routes_wps.py 直接 bool(enabled)，wps_sync._normalize_config/save_config 直接 bool(...)，webchat 路由直接 bool(retrieval)；字符串 "false" 非空，恒为 True。
+
+【修法】
+- 新增 product/params.coerce_bool：只接受真正的 bool，或 strip 后大小写不敏感的 "true"/"false"；其他值抛 ValueError。
+- WPS 设置路由：enabled 非 null 时走 coerce_bool，非法值返回 400；save_config 同样校验，供非路由调用方使用。
+- wps_sync._normalize_config：旧配置文件的 "false" 正确关闭；非法旧值回退默认并记录 warning；不静默变真。
+- Web 对话流 retrieval：null 仍默认 True；"false" 正确关闭；非法值返回 400。
+
+【修复后】
+tests/product/test_wps_sync.py + tests/product/test_webchat.py：43 passed, 10 warnings in 4.02s
+ruff check 五个改动源文件 + 两个测试文件：All checks passed
+compileall：0
+
+【部署】生产 kb-next 未重启，下一次正常重启后生效；不新增接口/端口/服务。
