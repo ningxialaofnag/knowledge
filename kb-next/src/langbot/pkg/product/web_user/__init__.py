@@ -25,6 +25,7 @@ def register_user_shell(app, ap=None, *, settings=None) -> None:
     from .routes_knowledge import register_routes as register_knowledge
     from .routes_materials import register_routes as register_materials
     from .routes_shell import register_routes as register_shell
+    from .routes_wps import register_routes as register_wps
 
     register_shell(app, ap, settings=settings)
     register_docs(app, ap)
@@ -33,6 +34,7 @@ def register_user_shell(app, ap=None, *, settings=None) -> None:
     register_knowledge(app, ap)
     register_graph(app, ap)
     register_materials(app, ap)
+    register_wps(app, ap, settings=settings)
 
 
 __all__ = ['register_user_shell']

@@ -5,7 +5,7 @@
     ./venv/bin/python tools/ui/settings_check.py
 前置: 知识中枢在 127.0.0.1:8765 上跑着。
 
-只查呈现：15 个分节、原有控件 ID 与动作、当前设置值全部保留；
+只查呈现：16 个分节、原有控件 ID 与动作、当前设置值全部保留；
 桌面（>900）页内分节导航 + 内容双栏，手机（≤900）横向分节条可横滑、44px、吸顶。
 不改接口、默认值、保存逻辑与业务口径。
 """
@@ -20,10 +20,10 @@ from playwright.sync_api import sync_playwright
 BASE = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765')
 FAILS: list[str] = []
 
-SECTION_NAMES = ['概览', '目录同步', '文件上传', '网络采集', '对话记录',
+SECTION_NAMES = ['概览', '目录同步', '文件上传', '网络采集', '对话记录', 'WPS同步',
                  '生成设置', '知识图谱', '自动任务', '模型', '对话助手', '渠道',
                  '流程与角色', '插件与 Skill', '权限与出站', '关于与版权']
-SECTION_KEYS = ['general', 'dirsync', 'files', 'collect', 'convsync',
+SECTION_KEYS = ['general', 'dirsync', 'files', 'collect', 'convsync', 'wps',
                 'gen', 'graph', 'task', 'agent_model', 'agent_chat', 'agent_channels',
                 'agent_flow', 'agent_ext', 'agent_policy', 'about']
 GROUP_NAMES = ['总览', '内容来源', '知识生产', '运行与接入', '智能写作', '关于']
@@ -261,18 +261,18 @@ def main() -> int:
             check(f'{w} 非图谱页，浅色纸面', not m['graph'] and m['cardBg'] == 'rgb(255, 253, 250)'
                   and m['cardColor'] == 'rgb(30, 46, 61)',
                   f"{m['graph']} {m['cardBg']} {m['cardColor']}")
-            check(f'{w} 15 个分节全部保留且顺序不变',
-                  m['secCount'] == 15 and m['secs'] == SECTION_KEYS
+            check(f'{w} 16 个分节全部保留且顺序不变',
+                  m['secCount'] == 16 and m['secs'] == SECTION_KEYS
                   and m['secNames'] == SECTION_NAMES,
                   f"{m['secCount']} {m['secs']} {m['secNames']}")
-            check(f'{w} 页内导航与手机单独导航全部 15 节',
+            check(f'{w} 页内导航与手机单独导航全部 16 节',
                   [x['sec'] for x in m['tocItems']] == SECTION_KEYS
                   and [x['text'] for x in m['tocItems']] == SECTION_NAMES
                   and [x['sec'] for x in m['mnavItems']] == SECTION_KEYS
                   and [x['text'] for x in m['mnavItems']] == SECTION_NAMES,
                   f"toc={len(m['tocItems'])} mnav={m['mnavCount']}")
             check(f'{w} 导航分组 6 组齐全',
-                  m['tocGroups'] == GROUP_NAMES and '15 个分节' in m['tocFoot'],
+                  m['tocGroups'] == GROUP_NAMES and '16 个分节' in m['tocFoot'],
                   f"{m['tocGroups']} / {m['tocFoot']}")
             check(f'{w} 导航按钮可焦点化',
                   all(x['tag'] == 'BUTTON' for x in m['tocItems'])
@@ -316,8 +316,8 @@ def main() -> int:
                       m['tocDisplay'] == 'none' and m['mnavDisplay'] == 'flex'
                       and m['mnavPos'] == 'sticky' and m['mnavOverflowX'] == 'auto',
                       f"{m['tocDisplay']} {m['mnavDisplay']} {m['mnavPos']} {m['mnavOverflowX']}")
-                check(f'{w} 分节条可横滑且 15 节都在',
-                      m['mnavCount'] == 15 and m['mnavScrollW'] > m['mnavClientW']
+                check(f'{w} 分节条可横滑且 16 节都在',
+                      m['mnavCount'] == 16 and m['mnavScrollW'] > m['mnavClientW']
                       and m['mnavBox']['h'] >= 44,
                       f"{m['mnavCount']} {m['mnavScrollW']}/{m['mnavClientW']} h={m['mnavBox']['h']}")
                 item_h = pg.evaluate("() => [...document.querySelectorAll('#setMobileNav .set-mnav-item')].map(e => Math.round(e.getBoundingClientRect().height))")
@@ -378,7 +378,7 @@ def main() -> int:
                                          s['wide'], s['scroll']))
                 if not desktop and not (s['fit'] and s['fit']['fully']):
                     overflow_bad.append((key + '-nav', s['fit']))
-            check(f'{w} 15 节逐一切换，标题/高亮/面包屑同步', all_ok)
+            check(f'{w} 16 节逐一切换，标题/高亮/面包屑同步', all_ok)
             check(f'{w} 每节切换后无横向溢出且回到顶部', not overflow_bad, str(overflow_bad[:3]))
 
             # 点击真实入口：桌面点左栏分节；手机点横向分节条

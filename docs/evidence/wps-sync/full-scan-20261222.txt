@@ -1,0 +1,6 @@
+日期：2026-12-22
+只读递归扫描（不写文档库，不读取正文）：
+auth {'state': 'authorized', 'installed': True, 'message': '已连接 WPS', 'url': '', 'started_at': ''}
+drive 196065887 files 4058 folders 154 shortcuts/unreadable 0
+exts: jpg 3119; docx 357; pdf 120; png 100; pptx 77; jpeg 73; doc 66; xlsx 48; wps 17; xls 12; zip 11; rar 6; otl 6; tex 5; dwg 4 ...
+结论：同步会扫描 154 个目录、4058 个文件；其中可读取正文约 700 份，绝大多数为图片，图片等会按规则跳过并计数。

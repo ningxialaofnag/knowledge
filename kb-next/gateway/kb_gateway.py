@@ -90,6 +90,8 @@ def is_agent_path(path: bytes) -> bool:
         return True
     if path == b"/api/skills" or path.startswith(b"/api/skills/"):
         return True
+    if path == b"/api/wps" or path.startswith(b"/api/wps/"):
+        return True
     if path == b"/api/v1/platform/adapters/slack/setup/callback":
         return True
     if path in (
@@ -97,6 +99,7 @@ def is_agent_path(path: bytes) -> bool:
         b"/static/ui-v2/agent-round2.css",
         b"/static/ui-v2/docs.css",
         b"/static/ui-v2/settings-agent.js",
+        b"/static/ui-v2/settings-wps.js",
     ):
         return True
     return path.startswith((

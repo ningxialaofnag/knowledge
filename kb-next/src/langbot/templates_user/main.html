@@ -586,7 +586,7 @@
           <div class="page-head">
             <div class="pk"><span class="pk-num">04</span> SYSTEM SETTINGS</div>
             <h1>设置，<em>清楚可控</em></h1>
-            <p class="lead">知识生成、调度与图谱参数在这里；模型、渠道、流程等智能写作设置已接入下方“智能写作”分组。</p>
+            <p class="lead">知识生成、调度、WPS 云文档同步与图谱参数在这里；模型、渠道、流程等智能写作设置已接入下方“智能写作”分组。</p>
           </div>
           <div class="set-tabs" role="tablist" aria-label="设置分区">
             <button type="button" class="on" data-set="general" onclick="setSettingsTab('general')">概览</button>
@@ -594,6 +594,7 @@
             <button type="button" data-set="graph" onclick="setSettingsTab('graph')">知识图谱</button>
             <button type="button" data-set="task" onclick="setSettingsTab('task')">自动任务</button>
             <button type="button" data-set="dirsync" onclick="setSettingsTab('dirsync')">采集与同步</button>
+            <button type="button" data-set="wps" onclick="setSettingsTab('wps')">WPS同步</button>
             <span class="set-tab-sep" aria-hidden="true">智能写作</span>
             <button type="button" data-set="agent_model" onclick="setSettingsTab('agent_model')">模型</button>
             <button type="button" data-set="agent_chat" onclick="setSettingsTab('agent_chat')">对话助手</button>
@@ -649,6 +650,38 @@
               <h3 style="margin:0 0 10px;font-size:14px">目录来源 / 外部采集</h3>
               <p style="margin:0 0 12px;font-size:12.5px;line-height:1.9;color:var(--dim)">NAS 目录来源（旧“目录同步”）已迁入<b>文档管理</b>页：添加 / 编辑 / 删除来源、查看同步与入库进度、立即同步都在那里完成；配置仍保存在 <code>data/dirsync/</code>，与旧目录同步工人共用。外部采集与旧对话同步仍按计划暂缓，当前不挂载 <code>/api/extlib*</code>。</p>
               <button type="button" class="btn primary" onclick="go('docs')">去文档管理 →</button>
+            </div>
+          </div>
+
+          <div class="set-panel" data-set="wps">
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>WPS 云文档同步</div>
+              <div class="agent-note">授权一次后由知识中枢后台按固定间隔检查个人 WPS 云文档，有新增或修改就把正文拉回知识库。目标目录 <code>WPSDCS</code>，保留云盘层级；图片、压缩包等不能读取正文的项会跳过并计数。WPS 个人云文档没有变更推送，检查间隔用于自动发现更新。</div>
+              <div id="wpsStatus" class="agent-meta"><div class="loading">读取 WPS 同步状态…</div></div>
+              <div class="set-actions">
+                <button type="button" class="btn primary" id="wpsAuthStart" onclick="wpsStartAuth()">连接 WPS</button>
+                <a id="wpsAuthLink" class="btn" target="_blank" rel="noreferrer" hidden>打开授权页</a>
+                <button type="button" class="btn" id="wpsAuthCancel" onclick="wpsCancelAuth()" hidden>取消授权</button>
+                <span class="state" id="wpsAuthState"></span>
+              </div>
+              <div id="wpsAuth" class="agent-meta" style="margin-top:8px"></div>
+              <div class="agent-note" style="margin-top:8px">授权页只用于建立连接，完成后凭据保存在本机并自动用于后续同步。凭据约一年有效；到期或被撤销时这里会提示重新连接，不会反复弹窗，也不需要每次同步都操作。</div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>同步设置</div>
+              <div class="set-row"><div class="set-label"><b>自动同步</b><small>开启后由知识中枢后台自动检查 WPS 更新</small></div><div class="set-control"><label class="check"><input type="checkbox" id="wpsEnabled"> 开启</label></div></div>
+              <div class="set-row"><div class="set-label"><b>检查间隔（分钟）</b><small>5–1440 分钟；有更新就拉回，没变就跳过</small></div><div class="set-control"><input id="wpsInterval" type="number" min="5" max="1440" step="1" style="max-width:120px"></div></div>
+              <div class="set-row"><div class="set-label"><b>目标目录</b><small>文档库中的同步目录，保留 WPS 云盘里的文件夹层级</small></div><div class="set-control"><code id="wpsTarget">WPSDCS</code></div></div>
+              <div class="set-actions">
+                <button type="button" class="btn primary" onclick="saveWpsSettings()">保存设置</button>
+                <button type="button" class="btn" onclick="wpsSyncNow()">立即同步</button>
+                <button type="button" class="btn" onclick="loadWps()">刷新状态</button>
+                <span class="state" id="wpsState"></span>
+              </div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>上次同步结果</div>
+              <div id="wpsLast" class="agent-meta">尚未同步。</div>
             </div>
           </div>
 
@@ -857,7 +890,8 @@
   const $$ = (s, root) => Array.from((root || document).querySelectorAll(s));
   const _Q = new URLSearchParams(location.search);
   const EMBED = _Q.get('embed') === '1';
-  const ONLY_AGENT = _Q.get('only') === 'agent';
+  const ONLY_SECTION = _Q.get('only') || '';
+  const ONLY_AGENT = ONLY_SECTION === 'agent';
   const PAGES = {
     agent: {title:'智能写作', sub:'AI 写作 · 审稿', group:'工作台'},
     dash: {title:'知识概览', sub:'资料 · 图谱 · 知识页', group:'知识'},
@@ -866,10 +900,10 @@
     wiki: {title:'知识页', sub:'主题 · 来源 · 要点', group:'知识'},
     nebula: {title:'知识图谱', sub:'关系网络与知识星图', group:'知识'},
     eval: {title:'评估优化', sub:'质量 · 覆盖 · 风险', group:'管理'},
-    settings: {title:'系统设置', sub:'知识生成、调度与图谱参数', group:'管理'},
+    settings: {title:'系统设置', sub:'知识生成、采集同步与图谱参数', group:'管理'},
     unavailable: {title:'入口暂缓', sub:'该页面尚未接入或已按计划暂缓', group:'提示'}
   };
-  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'采集与同步', agent_model:'模型', agent_chat:'对话助手', agent_channels:'渠道', agent_flow:'流程与角色', agent_ext:'插件与技能', agent_policy:'权限与出站', about:'关于与版权'};
+  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'采集与同步', wps:'WPS同步', agent_model:'模型', agent_chat:'对话助手', agent_channels:'渠道', agent_flow:'流程与角色', agent_ext:'插件与技能', agent_policy:'权限与出站', about:'关于与版权'};
   let current = 'agent';
   let cfg = null;
   let inflight = false;
@@ -943,7 +977,7 @@
     if (page === 'eval') loadEval();
     if (page === 'search') setTimeout(() => { const i = $('#searchInput'); if (i) i.focus(); }, 30);
     if (page === 'docs') loadDocs();
-    if (page === 'settings' && !ONLY_AGENT) loadSettings();
+    if (page === 'settings' && !ONLY_SECTION) loadSettings();
     if (window.innerWidth <= 900) toggleSide(false);
     if (!EMBED) try { history.replaceState(null, '', location.pathname + '?page=' + page + location.hash); } catch(e){}
   }
@@ -1131,6 +1165,7 @@
     $$('.set-tabs button').forEach(b => b.classList.toggle('on', b.dataset.set === key));
     $$('.set-panel').forEach(p => p.classList.toggle('on', p.dataset.set === key));
     if (window.KB_AGENT_LOAD && key.indexOf('agent_') === 0) window.KB_AGENT_LOAD(key);
+    if (key === 'wps' && window.loadWps) window.loadWps();
     if (!EMBED) try { history.replaceState(null, '', location.pathname + '?page=settings#' + key); } catch(e){}
   }
   window.addEventListener('hashchange', () => {
@@ -2696,10 +2731,10 @@ Object.assign(window, {
     if (!EMBED) health();
     const params = new URLSearchParams(location.search);
     let page = params.get('page') || (location.hash ? 'settings' : '') || 'agent';
-    if (ONLY_AGENT) page = 'settings';
+    if (ONLY_SECTION) page = 'settings';
     go(page);
     if (page === 'settings') {
-      const fallback = ONLY_AGENT ? 'agent_model' : 'general';
+      const fallback = ONLY_SECTION === 'agent' ? 'agent_model' : (ONLY_SECTION === 'wps' ? 'wps' : 'general');
       const key = (location.hash || ('#' + fallback)).replace(/^#/, '') || fallback;
       setSettingsTab(key);
     }
@@ -2708,5 +2743,6 @@ Object.assign(window, {
 })();
 </script>
 <script src="/static/ui-v2/settings-agent.js"></script>
+<script src="/static/ui-v2/settings-wps.js"></script>
 </body>
 </html>

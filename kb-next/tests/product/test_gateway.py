@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from langbot.pkg.product.version import PRODUCT_VERSION
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -280,12 +282,12 @@ async def test_gateway_forwards_prefix_to_dev_core(tmp_path: Path) -> None:
 
         status, body = await _unix_get(socket_path, "/app/trim.knowledgehub/api/version")
         assert status == 200
-        assert b"1.1.0" in body
+        assert PRODUCT_VERSION.encode() in body
 
         for _ in range(80):
             try:
                 status, body = await _http_get(tcp_port, "/api/version")
-                if status == 200 and b"1.1.0" in body:
+                if status == 200 and PRODUCT_VERSION.encode() in body:
                     break
             except (ConnectionError, OSError):
                 pass
