@@ -11,11 +11,11 @@
 <script>if(new URLSearchParams(location.search).get('embed')==='1'){document.documentElement.classList.add('embed');}</script>
 <link rel="stylesheet" href="/static/cosmos-theme.css">
 <link rel="stylesheet" href="/static/kb-update.css">
-<link rel="stylesheet" href="/static/ui-v2/shell.css">
-<link rel="stylesheet" href="/static/ui-v2/content-light.css">
+<link rel="stylesheet" href="/static/ui-v2/shell.css?v=20261222a">
+<link rel="stylesheet" href="/static/ui-v2/content-light.css?v=20261223a">
 <link rel="stylesheet" href="/static/ui-v2/dash.css">
 <link rel="stylesheet" href="/static/ui-v2/search.css">
-<link rel="stylesheet" href="/static/ui-v2/docs.css?v=20261221">
+<link rel="stylesheet" href="/static/ui-v2/docs.css?v=20261223a">
 <link rel="stylesheet" href="/static/ui-v2/settings.css">
 <link rel="stylesheet" href="/static/ui-v2/a11y.css">
 <link rel="stylesheet" href="/static/ui-v2/premium.css">
@@ -39,9 +39,11 @@
   .ui-ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   .side .nav-item .ic .ui-ic{width:16px;height:16px}
   .side .nav-item.active:not(.primary),
-  .side .nav-item.active:not(.primary):hover{background:linear-gradient(90deg,rgba(181,149,95,.16),rgba(181,149,95,.04));color:var(--sh-navy);border-color:rgba(181,149,95,.28)}
-  .side .nav-item.active:not(.primary) .ic{color:var(--sh-navy)}
-  .side .nav-item.active:not(.primary) .nav-label{color:var(--sh-navy)}
+  .side .nav-item.active:not(.primary):hover{background:linear-gradient(135deg,#2E4F6F 0%,#1B3249 100%);color:#FFFDF7;border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
+  .side .nav-item.active:not(.primary)::before{display:none}
+  .side .nav-item.active:not(.primary) .ic{color:#D8E9F8}
+  .side .nav-item.active:not(.primary) .nav-label{color:#FFFDF7}
+  .side .nav-item.active:not(.primary) .cnt{color:rgba(255,253,247,.78)}
   .burger{display:none}
   .side-mask{display:none}
   .topbar .top-title{min-width:0}
@@ -227,6 +229,7 @@
   <symbol id="i-move" viewBox="0 0 24 24"><path d="M4 8h13"/><path d="M13 4l4 4-4 4"/><path d="M20 16H7"/><path d="M11 12l-4 4 4 4"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6.5 7l.9 12.5h9.2L17.5 7"/><path d="M10 11v5M14 11v5"/></symbol>
   <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2-8h12l2 8v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5z"/><path d="M4 13h5l1.5 2.5h3L15 13h5"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.2 18.5h9.3a3.6 3.6 0 0 0 .6-7.15A5.6 5.6 0 0 0 6.7 10.2a4.2 4.2 0 0 0 .5 8.3z"/></symbol>
 </svg>
 <div class="app">
   <aside class="side" id="side">
@@ -325,11 +328,11 @@
       <!-- 文档管理 -->
       <section class="view" id="v-docs">
         <div class="page-pad">
-          <div class="page-head">
+          <div class="page-head docs-head">
             <div class="ph-copy">
               <div class="pk"><span class="pk-num">03</span> SOURCE LIBRARY</div>
               <h1>文章，<em>目录与上传</em></h1>
-              <p class="lead">三件事三个入口：文章管理只管查找、改名、移动、删除；目录管理只管文件夹；上传文章只管选文件并指定目标目录。文章正文不改，重名就改名处理。</p>
+              <p class="lead">文章管理只管查找、改名、移动、删除；目录管理只管文件夹；上传文章只管选文件并指定目标目录。后台启用 WPS 云文档同步后，这里会多出「WPS文档」入口，专门看同步回来的文档。文章正文不改，重名就改名处理。</p>
               <div class="ph-actions">
                 <button type="button" class="btn" onclick="go('wiki')">看知识页 <span aria-hidden="true">→</span></button>
               </div>
@@ -345,6 +348,11 @@
               <span class="docs-tab-ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"></use></svg></span>
               <span class="docs-tab-tx"><b>目录管理</b><small>新建 · 重命名 · 移动 · 删除空目录</small></span>
               <span class="docs-tab-n" id="docsTabDirsN">—</span>
+            </button>
+            <button type="button" class="docs-tab" id="docsTabWps" role="tab" aria-selected="false" aria-controls="docsPaneWps" data-docs-tab="wps" onclick="docsTab('wps')" hidden>
+              <span class="docs-tab-ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud"></use></svg></span>
+              <span class="docs-tab-tx"><b>WPS文档</b><small>WPS 云文档同步 · 查看同步文档</small></span>
+              <span class="docs-tab-n" id="docsTabWpsN">—</span>
             </button>
             <button type="button" class="docs-tab" id="docsTabUpload" role="tab" aria-selected="false" aria-controls="docsPaneUpload" data-docs-tab="upload" onclick="docsTab('upload')">
               <span class="docs-tab-ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"></use></svg></span>
@@ -454,6 +462,46 @@
                   </table>
                 </div>
                 <div class="fs-foot"><span id="dirCount">-</span><span>目录只管文件夹；文章改名/删除在「文章管理」，上传在「上传文章」。</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="docs-pane" id="docsPaneWps" data-docs-pane="wps" role="tabpanel" aria-labelledby="docsTabWps" hidden>
+            <div class="wps-page" id="wpsWrap">
+              <div class="card wps-head">
+                <div class="wps-head-l">
+                  <span class="wps-state ok" id="wpsTabState">读取中…</span>
+                  <div class="wps-head-tx">
+                    <b>WPS 云文档</b>
+                    <small id="wpsTabMeta">同步状态读取中…</small>
+                  </div>
+                </div>
+                <div class="wps-head-acts">
+                  <button class="btn sm" type="button" onclick="wpsDocsGuide()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"></use></svg>使用说明</button>
+                  <button class="btn sm" type="button" onclick="wpsDocsSettings()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cog"></use></svg>WPS同步设置</button>
+                  <button class="btn sm primary" type="button" id="wpsTabSyncBtn" onclick="wpsDocsSyncNow()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>立即同步</button>
+                </div>
+              </div>
+              <div class="card fs-main">
+                <div class="fs-tools">
+                  <div class="search-wrap" style="max-width:320px"><span class="ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></span><input class="input" id="wpsDocQ" placeholder="搜索 WPS 同步文档…" oninput="onWpsDocSearch()"></div>
+                  <span class="sp"></span>
+                  <button class="btn sm" type="button" onclick="wpsDocsLoad(true)"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>刷新</button>
+                </div>
+                <div class="docs-scope">
+                  <span class="docs-scope-k">同步目录</span>
+                  <b id="wpsTargetDir">WPSDCS</b>
+                  <span class="sp"></span>
+                  <span class="docs-scope-h">只列 WPS 云文档同步回来的文档；其他文档去「文章管理」查</span>
+                </div>
+                <div class="table-scroll" style="flex:1;min-height:0">
+                  <table class="table wps-article-table">
+                    <thead><tr>
+                      <th>文章名称</th><th>类型</th><th>大小</th><th>入库状态</th><th>更新时间</th><th>操作</th>
+                    </tr></thead>
+                    <tbody id="wpsDocBody"><tr><td colspan="6"><div class="loading"><span class="spinner"></span>读取 WPS 同步文档…</div></td></tr></tbody>
+                  </table>
+                </div>
+                <div class="fs-foot"><span id="wpsDocCount">-</span><span class="fs-where">同步来的文档由后台按固定间隔更新；点「使用说明」看怎么授权和同步。</span></div>
               </div>
             </div>
           </div>
@@ -597,6 +645,7 @@
             <button type="button" data-set="task" onclick="setSettingsTab('task')">自动任务</button>
             <button type="button" data-set="dirsync" onclick="setSettingsTab('dirsync')">采集与同步</button>
             <button type="button" data-set="wps" onclick="setSettingsTab('wps')">WPS同步</button>
+            <button type="button" data-set="classify" onclick="setSettingsTab('classify')">分类设置</button>
             <span class="set-tab-sep" aria-hidden="true">智能写作</span>
             <button type="button" data-set="agent_model" onclick="setSettingsTab('agent_model')">模型</button>
             <button type="button" data-set="agent_chat" onclick="setSettingsTab('agent_chat')">对话助手</button>
@@ -684,6 +733,49 @@
             <div class="card set-card">
               <div class="section-title" style="margin-top:0"><span class="bar"></span>上次同步结果</div>
               <div id="wpsLast" class="agent-meta">尚未同步。</div>
+            </div>
+          </div>
+
+          <div class="set-panel" data-set="classify">
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>分类设置</div>
+              <div class="agent-note">一键把全部文档按向量空间的相似度分到若干主题星系。星系数由语料规模自动算（k = round(√(篇数 / 30))，6–40），点开始后先出草稿，逐个改名后再应用；名字只是显示标签，改名字不重新分类。对话记录是独立顶层星系，不参与业务聚类，下面再分子类。重名只提示不拦；空名或超过 16 字会拒绝；AI 原名永不覆盖，可随时恢复。</div>
+              <div id="classifyStatus" class="agent-meta">读取分类状态…</div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>分类机制与星系数</div>
+              <div class="grid g2" id="classifyMechanisms"><div class="loading">读取机制…</div></div>
+              <div class="set-row"><div class="set-label"><b>星系数</b><small>自动按篇数算；手动锁定 8–40</small></div><div class="set-control"><label class="check"><input type="radio" name="clfKMode" value="auto" checked onchange="clfKModeChange()"> 自动</label> <label class="check"><input type="radio" name="clfKMode" value="manual" onchange="clfKModeChange()"> 手动</label> <input id="clfK" type="number" min="8" max="40" step="1" style="max-width:90px" disabled></div></div>
+              <div class="agent-note" id="clfHint"></div>
+              <div class="set-actions">
+                <button type="button" class="btn primary" onclick="clfRun()">开始分类</button>
+                <button type="button" class="btn" onclick="clfRefresh()">刷新状态</button>
+                <span class="state" id="clfRunState"></span>
+              </div>
+            </div>
+            <div class="card set-card" id="clfDraftCard" hidden>
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>分类草稿（待命名 / 待应用）</div>
+              <div id="clfDraftBody"></div>
+              <div class="set-actions">
+                <button type="button" class="btn" onclick="clfSaveDraftNames()">保存草稿命名</button>
+                <button type="button" class="btn primary" onclick="clfApply()">应用这套分类</button>
+                <button type="button" class="btn" onclick="clfDiscard()">放弃草稿</button>
+              </div>
+            </div>
+            <div class="card set-card" id="clfCurrentCard" hidden>
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>当前分类（已应用）</div>
+              <div id="clfCurrentBody"></div>
+              <div class="set-actions">
+                <button type="button" class="btn" onclick="clfRollback()">回滚到上一版</button>
+              </div>
+            </div>
+            <div class="card set-card" id="clfHealthCard" hidden>
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>分类体检</div>
+              <div id="clfHealthBody"></div>
+            </div>
+            <div class="card set-card" id="clfHistoryCard" hidden>
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>分类变更</div>
+              <div id="clfHistoryBody"></div>
             </div>
           </div>
 
@@ -905,7 +997,7 @@
     settings: {title:'系统设置', sub:'知识生成、采集同步与图谱参数', group:'管理'},
     unavailable: {title:'入口暂缓', sub:'该页面尚未接入或已按计划暂缓', group:'提示'}
   };
-  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'采集与同步', wps:'WPS同步', agent_model:'模型', agent_chat:'对话助手', agent_channels:'渠道', agent_flow:'流程与角色', agent_ext:'插件与技能', agent_policy:'权限与出站', about:'关于与版权'};
+  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'采集与同步', wps:'WPS同步', classify:'分类设置', agent_model:'模型', agent_chat:'对话助手', agent_channels:'渠道', agent_flow:'流程与角色', agent_ext:'插件与技能', agent_policy:'权限与出站', about:'关于与版权'};
   let current = 'agent';
   let cfg = null;
   let inflight = false;
@@ -953,6 +1045,7 @@
       if (msg) msg.textContent = '请求的入口：?page=' + encodeURIComponent(requested || '') + '。它不属于第 16 步用户壳，当前没有挂载。';
     }
     current = page;
+    document.body.classList.toggle('docs-page', page === 'docs');
     $$('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + page));
     $$('.nav-item').forEach(btn => btn.classList.toggle('active', btn.dataset.page === page));
     const meta = PAGES[page];
@@ -1168,6 +1261,7 @@
     $$('.set-panel').forEach(p => p.classList.toggle('on', p.dataset.set === key));
     if (window.KB_AGENT_LOAD && key.indexOf('agent_') === 0) window.KB_AGENT_LOAD(key);
     if (key === 'wps' && window.loadWps) window.loadWps();
+    if (key === 'classify' && window.loadClassify) window.loadClassify();
     if (!EMBED) try { history.replaceState(null, '', location.pathname + '?page=settings#' + key); } catch(e){}
   }
   window.addEventListener('hashchange', () => {
@@ -1298,6 +1392,7 @@ async function fsEnsure(){
   if(!AF.loaded)await fileLoad(true);
   else if(staleFiles)await fileLoad();
   else fileRender();
+  await wpsTabSync();
   docsTab(DOCS_TAB);
   refreshUnlistedCount();
   dsLoad();
@@ -1953,9 +2048,140 @@ function dirUploadHere(){
   docsTab('upload');
   toast('上传目标已设为 '+(UP_TARGET||'文档库'),'ok');
 }
+/* ---------- WPS文档：仅后台启用 WPS 云文档同步后出现 ---------- */
+let WPS={enabled:false,status:null,files:[],total:0,offset:0,hasMore:false,q:'',seq:0,loaded:false,timer:null};
+function wpsTabSetVisible(on){
+  const tab=$('#docsTabWps');if(!tab)return;
+  tab.hidden=!on;
+  if(!on){
+    const pane=$('#docsPaneWps');if(pane)pane.hidden=true;
+    if(DOCS_TAB==='wps')docsTab('files');
+  }
+}
+async function wpsTabSync(){
+  try{
+    const d=await api('/api/wps/status');
+    WPS.status=d;WPS.enabled=!!(d&&d.config&&d.config.enabled);
+  }catch(e){
+    WPS.status=null;WPS.enabled=false;
+  }
+  wpsTabSetVisible(WPS.enabled);
+  if(WPS.enabled)wpsRenderHead();
+  return WPS.enabled;
+}
+function wpsRenderHead(){
+  const d=WPS.status||{};const cfg=d.config||{};const auth=d.auth||{};const sync=d.sync||{};
+  const st=$('#wpsTabState');
+  if(st){
+    let label='已启用',cls='ok';
+    if(auth.state==='unauthorized'){label='未连接';cls='warn';}
+    else if(auth.state==='waiting'){label='等待授权';cls='warn';}
+    else if(auth.state==='unavailable'){label='组件未安装';cls='bad';}
+    else if(auth.state==='failed'||auth.state==='error'){label='连接异常';cls='bad';}
+    else if(auth.state!=='authorized'){label='检查中';cls='warn';}
+    st.textContent=label;st.className='wps-state '+cls;
+  }
+  const parts=['自动同步：'+(cfg.enabled?'开启':'关闭')];
+  if(cfg.interval_minutes)parts.push('每 '+cfg.interval_minutes+' 分钟检查');
+  if(sync.running)parts.push('正在同步…');
+  else if(sync.last_finished_at)parts.push('上次同步 '+String(sync.last_finished_at).slice(0,16)+(sync.last_status==='ok'?' 成功':' 失败'));
+  if(sync.next_run_at)parts.push('下次 '+String(sync.next_run_at).slice(0,16));
+  setText('wpsTabMeta',parts.join(' · '));
+  setText('wpsTargetDir',cfg.target_dir||'WPSDCS');
+  const n=$('#docsTabWpsN');if(n)n.textContent=WPS.loaded?nfmt(WPS.total)+' 篇':'已启用';
+}
+async function wpsDocsLoad(reset){
+  if(!WPS.enabled)return;
+  if(reset){
+    WPS.q=($('#wpsDocQ')&&$('#wpsDocQ').value||'').trim();
+    WPS.offset=0;WPS.files=[];
+  }
+  const seq=++WPS.seq;const body=$('#wpsDocBody');
+  if(body&&!WPS.files.length)body.innerHTML='<tr><td colspan="6"><div class="loading"><span class="spinner"></span>读取 WPS 同步文档…</div></td></tr>';
+  const qs=new URLSearchParams({dir:(WPS.status&&WPS.status.config&&WPS.status.config.target_dir)||'WPSDCS',limit:'100',offset:String(WPS.offset||0),sort:'time'});
+  if(WPS.q)qs.set('q',WPS.q);
+  try{
+    const d=await api('/api/fs/all?'+qs.toString());
+    if(seq!==WPS.seq)return;
+    WPS.total=d.total||0;WPS.hasMore=!!d.has_more;
+    WPS.files=d.files||[];
+    WPS.offset=WPS.files.length;WPS.loaded=true;
+    wpsDocsRender();wpsRenderHead();
+  }catch(e){
+    if(seq!==WPS.seq)return;
+    if(body)body.innerHTML=`<tr><td colspan="6"><div class="fs-empty">读取 WPS 同步文档失败：${esc(e.message)}</div></td></tr>`;
+  }
+}
+function wpsDocsRender(){
+  const body=$('#wpsDocBody');if(!body)return;
+  setText('wpsDocCount',WPS.total?`共 ${nfmt(WPS.total)} 篇 WPS 同步文档`:'');
+  const rows=WPS.files.map(r=>{
+    const st=STATUS[r.status]||{label:r.status,color:'var(--dim2)'};
+    const act=r.kpage
+      ?`<button class="btn sm" type="button" data-act="kpage" data-id="${esc(r.kpage.id)}">知识页</button>`
+      :`<button class="btn sm" type="button" data-act="detail" data-path="${esc(r.path)}">详情</button>`;
+    return `<tr data-path="${esc(r.path)}">
+      <td><div class="doc-name-cell">${docIcon(r.ext)}<div style="min-width:0"><div class="doc-name" title="${esc(r.name)}">${esc(r.name)}</div><div class="doc-path" title="${esc(r.path)}">${esc(r.path)}</div></div></div></td>
+      <td><span class="tag gray">${esc(r.type)}</span></td>
+      <td><span style="font-size:10px;color:var(--dim2)">${esc(r.size_text)}</span></td>
+      <td><div class="status-cell"><div class="status-line"><span class="dot" style="background:${st.color}"></span><span style="color:${st.color}" title="${esc(r.status_note||'')}">${esc(st.label)}</span></div></div></td>
+      <td><span style="font-size:10px;color:var(--dim2)">${esc((r.updated||'').slice(0,16))}</span></td>
+      <td style="white-space:nowrap">${act}</td></tr>`;
+  });
+  if(!rows.length){
+    body.innerHTML=`<tr><td colspan="6"><div class="fs-empty">${WPS.q?'没有匹配的 WPS 同步文档':'WPS 同步目录里还没有文档：点「立即同步」，或去「WPS同步设置」检查连接'}</div></td></tr>`;
+    return;
+  }
+  body.innerHTML=rows.join('');
+  if(WPS.hasMore)body.insertAdjacentHTML('beforeend',`<tr><td colspan="6" style="text-align:center;padding:12px">
+    <button class="btn sm" type="button" onclick="wpsDocsMore()">加载更多（已显示 ${WPS.files.length} / ${WPS.total}）</button></td></tr>`);
+}
+async function wpsDocsMore(){
+  if(!WPS.hasMore)return;
+  const qs=new URLSearchParams({dir:(WPS.status&&WPS.status.config&&WPS.status.config.target_dir)||'WPSDCS',limit:'100',offset:String(WPS.offset||0),sort:'time'});
+  if(WPS.q)qs.set('q',WPS.q);
+  try{
+    const d=await api('/api/fs/all?'+qs.toString());
+    WPS.files=WPS.files.concat(d.files||[]);
+    WPS.offset=WPS.files.length;WPS.hasMore=!!d.has_more;WPS.total=d.total||WPS.total;
+    wpsDocsRender();
+  }catch(e){toast('加载失败：'+e.message,'err');}
+}
+const onWpsDocSearch=debounce(()=>{if(!WPS.enabled)return;wpsDocsLoad(true);},300);
+function wpsDocsSettings(){go('settings');setSettingsTab('wps');}
+function wpsDocsGuide(){openWikiById('WPS云文档同步使用说明-bff79646');}
+async function wpsDocsSyncNow(){
+  const btn=$('#wpsTabSyncBtn');if(btn)btn.disabled=true;
+  try{
+    const r=await api('/api/wps/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    toast(r&&r.ok?'已开始同步…':'同步未启动','ok');
+    wpsPollSync();
+  }catch(e){toast('同步失败：'+e.message,'err');}
+  finally{if(btn)btn.disabled=false;}
+}
+async function wpsPollSync(){
+  clearTimeout(WPS.timer);
+  try{
+    const d=await api('/api/wps/status');
+    WPS.status=d;WPS.enabled=!!(d&&d.config&&d.config.enabled);
+    wpsTabSetVisible(WPS.enabled);
+    if(!WPS.enabled)return;
+    wpsRenderHead();
+    if(d.sync&&d.sync.running){WPS.timer=setTimeout(wpsPollSync,3000);}
+    else wpsDocsLoad(true);
+  }catch(e){WPS.timer=setTimeout(wpsPollSync,5000);}
+}
+function wpsDocsOpen(){
+  if(!WPS.enabled)return;
+  wpsRenderHead();
+  if(!WPS.loaded)wpsDocsLoad(true);
+}
+
 function docsTab(name){
-  if(name!=='files'&&name!=='dirs'&&name!=='upload')name='files';
+  if(name!=='files'&&name!=='dirs'&&name!=='upload'&&name!=='wps')name='files';
+  if(name==='wps'&&!WPS.enabled)name='files';
   DOCS_TAB=name;
+  document.body.classList.toggle('docs-files', name==='files');
   $$('.docs-tab').forEach(b=>{
     const on=b.dataset.docsTab===name;
     b.classList.toggle('active',on);
@@ -1966,6 +2192,7 @@ function docsTab(name){
     p.classList.toggle('active',on);p.hidden=!on;
   });
   if(name==='upload')upRenderTarget();
+  if(name==='wps')wpsDocsOpen();
   if(window.innerWidth<=900)fsTreeClose();
 }
 function docsShowFiles(path){
@@ -2711,7 +2938,8 @@ Object.assign(window, {
   docsTab, docsShowFiles, docsClearDirFilter, dirUploadHere, fileLoad, fileLoadMore,
   fileRender, filePills, docsRefreshAll, doDirDelete,
   dsLoad, dsAdd, dsEdit, dsRemove, dsScan, dsBrowse, dsBrowseAt, dsBrowseUp,
-  dsPickHere, dsSave, arLoad, arAdd, arRemove, arSave
+  dsPickHere, dsSave, arLoad, arAdd, arRemove, arSave,
+  wpsDocsLoad, wpsDocsMore, wpsDocsSyncNow, wpsDocsSettings, wpsDocsGuide, onWpsDocSearch
 });
 
   window.go = go; window.toggleSide = toggleSide; window.refreshPage = refreshPage;
@@ -2746,5 +2974,6 @@ Object.assign(window, {
 </script>
 <script src="/static/ui-v2/settings-agent.js"></script>
 <script src="/static/ui-v2/settings-wps.js"></script>
+<script src="/static/ui-v2/settings-classify.js"></script>
 </body>
 </html>

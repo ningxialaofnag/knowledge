@@ -15,7 +15,7 @@
   };
 
   async function api(path, options) {
-    const opts = Object.assign({ headers: { Accept: 'application/json' } }, options || {});
+    const opts = Object.assign({ headers: { Accept: 'application/json', 'X-KB-Shell': '1' } }, options || {});
     if (opts.body && !opts.headers['Content-Type']) {
       opts.headers = Object.assign({}, opts.headers, { 'Content-Type': 'application/json' });
     }
@@ -463,13 +463,15 @@
     if (platform.transport_label) meta.push('连接方式：' + platform.transport_label);
     if (platform.verification) meta.push(platform.verification);
     const callbacks = platform.callback_urls || {};
+    const loopbackWarn = (u) => /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(?::|\/|$)/.test(String(u || ''))
+      ? '（回环地址，外部平台/手机无法回调；请配置 API__WEBHOOK_PREFIX 为实际可达地址）' : '';
     if (callbacks.webhook) {
-      meta.push('回调地址：' + callbacks.webhook.url);
-      if (callbacks.webhook.extra_url) meta.push('备用回调地址：' + callbacks.webhook.extra_url);
+      meta.push('回调地址：' + callbacks.webhook.url + loopbackWarn(callbacks.webhook.url));
+      if (callbacks.webhook.extra_url) meta.push('备用回调地址：' + callbacks.webhook.extra_url + loopbackWarn(callbacks.webhook.extra_url));
     }
     if (callbacks.websocket) {
-      meta.push('协议端连接地址：' + callbacks.websocket.url);
-      if (callbacks.websocket.extra_url) meta.push('备用协议端地址：' + callbacks.websocket.extra_url);
+      meta.push('协议端连接地址：' + callbacks.websocket.url + loopbackWarn(callbacks.websocket.url));
+      if (callbacks.websocket.extra_url) meta.push('备用协议端地址：' + callbacks.websocket.extra_url + loopbackWarn(callbacks.websocket.extra_url));
     }
     note.textContent = meta.join(' · ') + (platform.note ? '。' + platform.note : '');
     if (platform.id === 'wechat') {

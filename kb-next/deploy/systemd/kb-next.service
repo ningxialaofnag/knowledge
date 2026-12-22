@@ -21,6 +21,7 @@ Environment=KB_MODEL_PATH=/vol2/@appdata/trim.knowledgehub/rag-stack/models/mode
 Environment=KB_ONNX_MODEL=/vol2/@appdata/trim.knowledgehub/rag-stack/models/onnx/bge-small-zh-v1.5.onnx
 Environment=PRODUCT_HOST=127.0.0.1
 Environment=PRODUCT_PORT=8765
+Environment=API__WEBHOOK_PREFIX=http://192.0.2.18:8765
 Environment=PLUGIN__ENABLE=true
 Environment=SYSTEM__ENABLE_ACCESS_CONTROL=false
 Environment=BOX__ENABLED=false

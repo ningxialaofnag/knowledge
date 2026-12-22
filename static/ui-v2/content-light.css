@@ -77,10 +77,21 @@ body:not(.graph-page) .content {
 body:not(.graph-page) .content ::-webkit-scrollbar-thumb { background: rgba(31, 37, 45, .16); }
 body:not(.graph-page) .content ::-webkit-scrollbar-thumb:hover { background: rgba(31, 37, 45, .26); }
 body:not(.graph-page) ::selection { background: rgba(181, 149, 95, .26); color: var(--lt-ink); }
-body.graph-page { background: #070605; }
-body.graph-page .app, body.graph-page .main { background: #070605; }
-body.graph-page .content { background: #050403; color: #f7f4ef; }
-body.graph-page .content ::-webkit-scrollbar-thumb { background: rgba(232, 200, 134, .22); }
+/* 2026-12-23 S-466：图谱页只有图本身深色；外壳/顶栏与其他页统一浅色。
+   旧壳 go('nebula') 会给 body 加 graph-page，若保留深色 .main，透明顶栏会透成灰色。 */
+body.graph-page { background: var(--lt-paper); }
+body.graph-page .app, body.graph-page .main {
+  background:
+    radial-gradient(ellipse 62% 42% at 78% -14%, rgba(255, 255, 255, .58), transparent 62%),
+    linear-gradient(180deg, #F7F4EE 0%, var(--lt-paper) 42%, var(--lt-paper) 100%);
+}
+body.graph-page .content { background: transparent; color: var(--lt-ink); }
+body.graph-page .main > .topbar {
+  background-color: rgba(251, 250, 247, 0);
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
+body.graph-page .content ::-webkit-scrollbar-thumb { background: rgba(31, 37, 45, .16); }
 
 /* ---------- 卡片：白纸、轻线、软阴影 ---------- */
 body:not(.graph-page) .card,

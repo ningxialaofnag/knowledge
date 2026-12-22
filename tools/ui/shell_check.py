@@ -88,12 +88,12 @@ def main() -> int:
         check('1440 页面无横向溢出', s['overflow'] <= 0, str(s['overflow']))
         side_text = info(pg, "() => document.querySelector('.side').innerText")
         check('侧栏无旧文案', '评估与优化' not in side_text and 'Wiki 知识库' not in side_text and 'Wiki知识库' not in side_text)
-        check('1440 当前项高亮可见（暖金渐变）', info(pg, """() => {
+        check('1440 当前项高亮可见（深色选中）', info(pg, """() => {
             const a=document.querySelector('.side .nav-item.active:not(.primary)');
             if(!a)return false;
             const cs=getComputedStyle(a);
             return a.classList.contains('active') && cs.backgroundImage.includes('linear-gradient')
-              && cs.color === 'rgb(50, 91, 127)';
+              && cs.backgroundPosition !== '' && cs.color === 'rgb(255, 253, 247)';
         }"""))
 
         # P6-A：桌面可收起侧栏，主内容跟着变宽；选中项仍是横向图标栏
@@ -119,7 +119,7 @@ def main() -> int:
         pg.click('.side .nav-item[data-page="settings"]')
         pg.wait_for_timeout(700)
         check('点击系统设置进入页面', info(pg, "() => document.querySelector('#pageTitle').textContent") == '系统设置')
-        check('系统设置分区标签保留 13 个', info(pg, "() => document.querySelectorAll('.set-tabs button').length") == 13)
+        check('系统设置分区标签保留 14 个', info(pg, "() => document.querySelectorAll('.set-tabs button').length") == 14)
         check('系统设置默认概览分区', info(pg, "() => { const b=document.querySelector('.set-tabs button.on'); return !!b && b.dataset.set === 'general'; }"))
         pg.click('.set-tabs button[data-set="agent_model"]')
         pg.wait_for_timeout(400)
@@ -179,7 +179,7 @@ def main() -> int:
         check('1024 分组文字隐藏', not s['groups'], str(s['groups']))
         check('1024 八个入口仍有可访问名称', [x['label'] for x in s['items']] == EXPECTED, str([x['label'] for x in s['items']]))
         check('1024 文字标签视觉隐藏', info(pg, "() => [...document.querySelectorAll('.side .nav-label')].every(e => getComputedStyle(e).display === 'none')"))
-        check('1024 设置分区标签全部在场', info(pg, "() => { const t=document.querySelector('.set-tabs'); return !!t && getComputedStyle(t).display !== 'none' && t.querySelectorAll('button').length === 13; }"))
+        check('1024 设置分区标签全部在场', info(pg, "() => { const t=document.querySelector('.set-tabs'); return !!t && getComputedStyle(t).display !== 'none' && t.querySelectorAll('button').length === 14; }"))
         check('1024 顶栏 62px', s['topH'] == 62, str(s['topH']))
         check('1024 无横向溢出', s['overflow'] <= 0, str(s['overflow']))
         check('1024 控制台无报错', not errs, str(errs[:3]))

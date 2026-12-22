@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""P8 文档管理断言：文章管理/目录管理/上传文章三个入口严格分开、桌面全列不横滚、手机卡片可达。
+"""P8 文档管理断言：文章管理/目录管理/上传文章三个入口严格分开、桌面全列不横滚、手机卡片可达；
+WPS文档入口只在后台启用 WPS 云文档同步后出现，位置在目录管理与上传文章之间。
 
 用法:
     ./venv/bin/python tools/ui/docs_check.py
@@ -8,8 +9,10 @@
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
+import urllib.request
 
 from playwright.sync_api import sync_playwright
 
@@ -37,6 +40,28 @@ def info(pg, js: str):
     return pg.evaluate(js)
 
 
+def wps_enabled() -> bool:
+    try:
+        with urllib.request.urlopen(BASE + '/api/wps/status', timeout=10) as r:
+            data = json.loads(r.read().decode('utf-8'))
+        return bool((data.get('config') or {}).get('enabled'))
+    except Exception:
+        return False
+
+
+def open_wps(pg) -> None:
+    if pg.locator('#docsPaneWps').get_attribute('hidden') is not None:
+        pg.locator('#docsTabWps').click()
+        pg.wait_for_timeout(700)
+    try:
+        pg.wait_for_function(
+            "() => !document.querySelector('#wpsDocBody .loading') || document.querySelectorAll('#wpsDocBody tr').length > 0",
+            timeout=15000,
+        )
+    except Exception:
+        pass
+
+
 def open_docs(pg) -> None:
     pg.goto(BASE + '/?page=docs', wait_until='domcontentloaded', timeout=90000)
     pg.wait_for_timeout(2600)
@@ -45,6 +70,16 @@ def open_docs(pg) -> None:
             "() => document.querySelectorAll('#fsBody tr').length > 3"
             " && !document.querySelector('#fsBody .loading')",
             timeout=20000,
+        )
+    except Exception:
+        pass
+    # WPS文档入口是异步读后台开关后显示/隐藏的；等它稳定下来再断言，避免竞态。
+    try:
+        want = wps_enabled()
+        pg.wait_for_function(
+            "(want) => { const t = document.querySelector('#docsTabWps');"
+            " return t && (t.hidden === !want); }",
+            arg=want, timeout=15000,
         )
     except Exception:
         pass
@@ -98,7 +133,8 @@ def article_metrics(pg) -> dict:
         metaDisp: first && first.querySelector('.doc-meta') ? cs(first.querySelector('.doc-meta')).display : '',
         ops: first ? [...first.querySelectorAll('td:last-child .btn')].map(x => x.innerText.trim()) : [],
         text: body ? body.innerText.slice(0, 200) : '',
-        tabs: [...document.querySelectorAll('.docs-tab b')].map(x => x.innerText.trim()),
+        tabs: [...document.querySelectorAll('.docs-tab')].filter(x => !x.hidden && x.getClientRects().length).map(x => x.querySelector('b').innerText.trim()),
+        wpsTabHidden: q('#docsTabWps') ? q('#docsTabWps').hidden : null,
         active: q('.docs-pane.active') ? q('.docs-pane.active').id : '',
         target: q('#upTargetPath') ? q('#upTargetPath').innerText.trim() : '',
         targetTag: q('#upTargetTag') ? cs(q('#upTargetTag')).display !== 'none' : false,
@@ -108,6 +144,31 @@ def article_metrics(pg) -> dict:
         search: !!q('#docQ'),
         hasUpload: !!(q('#docsPaneFiles #fsDest') || q('#docsPaneFiles button[onclick="fsPickFiles()"]') || q('#docsPaneFiles button[onclick="fsPickFolder()"]')),
         tableFill: lastTh && tbl ? Math.round(tbl.getBoundingClientRect().right - lastTh.getBoundingClientRect().right) : 0,
+      };
+    }""")
+
+
+def layout_metrics(pg) -> dict:
+    """文章列表是否吃满视口、行高是否被隐藏列撑大（2026-12-23 S-465）。"""
+    return info(pg, """() => {
+      const q = s => document.querySelector(s);
+      const c = q('#contentArea');
+      const card = q('#filesWrap .fs-main');
+      const sc = q('#docsPaneFiles .table-scroll');
+      if (!c || !card || !sc) return {ok: false};
+      const cr = c.getBoundingClientRect(), br = card.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+      const rows = [...document.querySelectorAll('#fsBody tr')];
+      return {
+        ok: true,
+        docClient: c.clientHeight,
+        docScroll: c.scrollHeight,
+        gap: Math.round(cr.bottom - br.bottom),
+        headH: Math.round(q('#v-docs .page-head').getBoundingClientRect().height),
+        rowH: rows[0] ? Math.round(rows[0].getBoundingClientRect().height) : 0,
+        visibleRows: rows.filter(r => {
+          const b = r.getBoundingClientRect();
+          return b.bottom > sr.top && b.top < sr.bottom;
+        }).length,
       };
     }""")
 
@@ -160,6 +221,31 @@ def upload_metrics(pg) -> dict:
     }""")
 
 
+def wps_metrics(pg) -> dict:
+    return info(pg, """() => {
+      const q = s => document.querySelector(s);
+      const cs = e => e ? getComputedStyle(e) : null;
+      const body = q('#wpsDocBody');
+      const rows = body ? [...body.querySelectorAll('tr')].filter(r => r.querySelector('td')) : [];
+      return {
+        docOverflow: document.documentElement.scrollWidth - innerWidth,
+        active: q('.docs-pane.active') ? q('.docs-pane.active').id : '',
+        tabs: [...document.querySelectorAll('.docs-tab')].filter(x => !x.hidden && x.getClientRects().length).map(x => x.querySelector('b').innerText.trim()),
+        state: q('#wpsTabState') ? q('#wpsTabState').innerText.trim() : '',
+        meta: q('#wpsTabMeta') ? q('#wpsTabMeta').innerText.trim() : '',
+        dir: q('#wpsTargetDir') ? q('#wpsTargetDir').innerText.trim() : '',
+        rows: rows.length,
+        text: body ? body.innerText.slice(0, 200) : '',
+        actions: [...document.querySelectorAll('#docsPaneWps .wps-head-acts .btn')].map(x => x.innerText.trim()),
+        search: !!q('#wpsDocQ'),
+        filesHidden: q('#docsPaneFiles') ? q('#docsPaneFiles').hidden : null,
+        dirsHidden: q('#docsPaneDirs') ? q('#docsPaneDirs').hidden : null,
+        tableDisp: rows[0] ? cs(rows[0].parentElement).display : '',
+        theadDisp: cs(q('#docsPaneWps .table thead')).display,
+      };
+    }""")
+
+
 def chooser_id(pg, selector: str) -> str:
     try:
         with pg.expect_file_chooser(timeout=3000) as fc:
@@ -191,9 +277,17 @@ def main() -> int:
         pg = new_page(ctx)
         open_docs(pg)
         m = article_metrics(pg)
-        check('1440 文章管理为默认分区', m['active'] == 'docsPaneFiles' and m['tabs'] == ['文章管理', '目录管理', '上传文章'], str(m['tabs']))
+        wps_on = wps_enabled()
+        want_tabs = ['文章管理', '目录管理'] + (['WPS文档'] if wps_on else []) + ['上传文章']
+        check('1440 文章管理为默认分区', m['active'] == 'docsPaneFiles' and m['tabs'] == want_tabs, str(m['tabs']))
+        check('1440 WPS文档入口随后台启用开关显示', m['wpsTabHidden'] == (not wps_on), f"hidden={m['wpsTabHidden']} enabled={wps_on}")
         check('1440 文章表格不横向滚动', m['scSW'] <= m['scW'] + 1 and m['docOverflow'] <= 0, f"{m['scSW']}>{m['scW']} doc={m['docOverflow']}")
         check('1440 文章表占满列宽', abs(m['tableFill']) <= 2, str(m['tableFill']))
+        f = layout_metrics(pg)
+        check('1440 文章内容框到底', f['ok'] and 8 <= f['gap'] <= 30 and f['docScroll'] <= f['docClient'] + 2,
+              f"gap={f.get('gap')} scroll={f.get('docScroll')}/{f.get('docClient')}")
+        check('1440 文章列表行高不被隐藏列撑大', f['rowH'] <= 70, str(f.get('rowH')))
+        check('1440 首屏文章行数不少于5', f['visibleRows'] >= 5, str(f.get('visibleRows')))
         check('1440 文章行内操作可见', {'改名', '删除'}.issubset(set(m['ops'])), str(m['ops']))
         check('1440 文章管理页只做文章操作', all(any(v.startswith(x) for v in m['actions']) for x in ['查重', '更新知识库', '已下架']) and not m['hasUpload'], str(m['actions']))
         check('1440 文章区无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
@@ -274,6 +368,19 @@ def main() -> int:
         check('1440 对话助手资料文件夹添加弹窗可打开', pg.locator('#modalTitle').inner_text() == '添加对话助手资料文件夹', pg.locator('#modalTitle').inner_text())
         pg.keyboard.press('Escape')
         pg.wait_for_timeout(300)
+
+        if wps_on:
+            pg.locator('#docsTabWps').click()
+            pg.wait_for_timeout(900)
+            w = wps_metrics(pg)
+            check('1440 WPS文档为独立分区', w['active'] == 'docsPaneWps' and w['filesHidden'] and w['dirsHidden'], f"{w['active']} filesHidden={w['filesHidden']} dirsHidden={w['dirsHidden']}")
+            check('1440 WPS文档列同步目录的文档', w['dir'] == 'WPSDCS' and w['rows'] > 0, f"{w['dir']} rows={w['rows']}")
+            check('1440 WPS文档显示同步状态与入口', bool(w['state']) and all(any(x in v for v in w['actions']) for x in ['立即同步', 'WPS同步设置', '使用说明']), f"{w['state']} {w['actions']}")
+            check('1440 WPS文档支持搜索', w['search'], str(w['search']))
+            check('1440 WPS文档区无横向溢出', w['docOverflow'] <= 0, str(w['docOverflow']))
+            check_console(pg, '1440 WPS文档')
+        else:
+            check('1440 WPS文档入口在未启用时隐藏', pg.locator('#docsTabWps').is_hidden(), 'not hidden')
 
         # 慢网移动目录：加载期间禁止确认，避免把文章移到上一个目录（S-447）
         pg.locator('#docsTabFiles').click()
@@ -357,6 +464,11 @@ def main() -> int:
         open_docs(pg)
         check('1024 文章区无横向溢出', article_metrics(pg)['docOverflow'] <= 0, str(article_metrics(pg)['docOverflow']))
         check('1024 文章表占满列宽', abs(article_metrics(pg)['tableFill']) <= 2, str(article_metrics(pg)['tableFill']))
+        f = layout_metrics(pg)
+        check('1024 文章内容框到底', f['ok'] and 8 <= f['gap'] <= 30 and f['docScroll'] <= f['docClient'] + 2,
+              f"gap={f.get('gap')} scroll={f.get('docScroll')}/{f.get('docClient')}")
+        check('1024 文章列表行高不被隐藏列撑大', f['rowH'] <= 70, str(f.get('rowH')))
+        check('1024 首屏文章行数不少于3', f['visibleRows'] >= 3, str(f.get('visibleRows')))
         open_upload(pg)
         u = upload_metrics(pg)
         check('1024 上传文章可切换且无横向溢出', u['active'] == 'docsPaneUpload' and u['docOverflow'] <= 0, f"{u['active']} {u['docOverflow']}")

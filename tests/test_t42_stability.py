@@ -1394,7 +1394,9 @@ def main():
         check('报表里有资源趋势', '资源趋势' in txt)
 
         now3 = int(time.time())
-        rep = stability.analyse(mkrows(2, down=[('web', now3 - 3600, now3 - 1800)]))
+        # 掉线窗口必须覆盖「最后一个样本」，否则刚过午夜时 now-3600..now-1800
+        # 落在昨天，最后一天全是在线样本，断言 100% 必失败（B-06）。
+        rep = stability.analyse(mkrows(2, down=[('web', now3 - 7200, now3 + 60)]))
         last_day = rep['daily'][-1]['availability_pct']['web']
         check('掉线当天 web 可用率低于 100', last_day is not None and last_day < 100.0, str(last_day))
 

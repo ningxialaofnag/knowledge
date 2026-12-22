@@ -38,6 +38,12 @@ class MCPExposure:
 MCP_EXPOSURES: tuple[MCPExposure, ...] = tuple(
     MCPExposure(operation_id, tool_name)
     for operation_id, tool_name in {
+        'knowledge.base.list': 'list_knowledge_bases',
+        'knowledge.base.get': 'get_knowledge_base',
+        'knowledge.base.retrieve': 'retrieve_knowledge_base',
+        'knowledge.file.list': 'list_knowledge_files',
+        'knowledge.engine.list': 'list_knowledge_engines',
+        'knowledge.parser.list': 'list_knowledge_parsers',
         'artifact.publication.get': 'get_artifact_publication',
         'artifact.publication.set': 'set_artifact_publication',
         'artifact.publication.disable': 'disable_artifact_publication',

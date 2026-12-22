@@ -139,7 +139,82 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-22 20:00**（**1.5.0 已收口并上线；审计 A-02~A-51、Q-127 共 50 项经用户统一验收关闭**）
+## 2026-12-23 04:20 知识图谱页左栏重排与旧壳顶栏浅色（S-466，1.6.2）
+
+- **用户指令**：04:15 截图指出图谱页黑框左边栏占比大、字少、下半截空；顶部颜色与其他页不同，只有图谱页是深色/灰色。
+- **根因**：旧壳经网关进入图谱时 `go('nebula')` 给 `body` 加 `graph-page`，`content-light.css` 把 `.app/.main` 设为 `#070605`，透明顶栏透出深色成灰色；左栏固定 300px、摘要 9px/提示 7px，顶部控制条横在右上方，左栏下半截空。
+- **实现**：旧壳 `body.graph-page` 改回浅色渐变、透明顶栏，`content-light.css?v=20261223a`；新 universe 左栏收窄到 280 设计宽、说明字号放大；场景控制移入左栏竖排控制卡，`placeLeftControls()` 按当前视图左栏实际底部动态定 top（<620px 高度回退原位置）；`embed-light.css`/`universe.js?v=20261223a`。改动 `kb-next/src/langbot/static_user/universe/{embed-light.css,universe.js,universe.html}`、`kb-next/src/langbot/static_user/ui-v2/content-light.css`、`static/ui-v2/content-light.css`、`templates/main.html`、`kb-next/src/langbot/templates_user/main.html`、`tools/ui/nebula_check.py`。
+- **验证**：`nebula_check.py` NEBULA: OK；`audit.py --pages nebula` FAIL:0；`matrix.py --pages nebula` 12 档 0 问题；`node --check universe.js` OK；`test_version_records.py` 4 passed；`kb_ver.sh --check` 1.6.2。
+- **上线**：提交 `c20c067`；04:23 重启 kb-next（04:23:22）与 kb-app-legacy（04:23:38），`/api/version` 两站及网关均为 **1.6.2**，四服务 active；旧壳此前停在 1.5.4 的版本不一致一并解决。`content-light.css?v=20261223a`、`embed-light.css?v=20261223a`、`universe.js?v=20261223a` 已生效。截图与日志 `docs/evidence/graph-left-topbar-1.6.2/`。
+- **下一步**：请用户复看图谱页左栏与顶栏后验收 S-466。
+
+## 2026-12-23 03:40 文档管理文章列表铺满视口（S-465，1.6.1）
+
+- **用户指令**：03:15 截图指出文档管理页内容框没到底、中间内容特别少、留白显得别扭。
+- **根因**：`fs-wrap` 用 `100dvh-392/214` 猜高度，1024 宽 `fs-main` 比 `fs-wrap` 高；S-459 的 0 宽隐藏列内文字竖排把行高撑到 92px；状态筛在 1024 折两行；页头/分区占去首屏。
+- **实现**：桌面 ≥901 用 flex 链路把剩余高度给文章列表，`docs-files` 时内容区不纵向滚动；页头压成一行标题+单行说明（216→66px），561~900 分区改两列；0 宽隐藏列子节点隐藏；761~1180 工具栏单行横滑、状态 pill 不折行。`docs.css?v=20261223a`。
+- **验证**：`docs_check.py` DOCS: OK（新增 1440/1024 内容框到底/行高/首屏行数断言）；`tools/ui/audit.py --pages docs` FAIL:0；`matrix.py --pages docs` 320..1920 15 档 0 问题；`test_version_records.py` 4 passed；`kb_ver.sh --check` 1.6.1。
+- **上线**：提交 `5aa8428`；03:42 重启 kb-next，`/api/version`、`/api/about` **1.6.1**；网关 `/api/product/status` 1.6.1；四服务 active。旧站 kb-app-legacy 启动于 01:59:17、`/api/version` 仍 1.5.4，按此前约定等用户确认再重启（本次未动）。截图与日志 `docs/evidence/docs-layout-1.6.1/`。
+- **下一步**：请用户看文档管理页确认；用户验收后关闭 S-465。
+
+## 2026-12-23 03:10 1.6.0 全面审计 B-01~B-29 全部关闭
+
+- **用户指令**：00:29「把本次全面审计和修改完善工作，全部完成」；01:43 追加反馈手机点「对话记录」菜单报错打不开。
+- **结果**：`docs/audit/2026-12-23-bug-ledger.md` 的 B-01~B-29 全部关闭（自验），B-29 为对话记录页自动重试/重试按钮/并发序号保护；本机 LAN 8765、飞牛 5666 入口、390 真触控三路均能打开，模拟首两次接口失败会显示「对话记录读取失败…重试」，点重试恢复 411 天/16 条消息（`docs/evidence/audit-20261223/B-29.txt`）；用户端具体报错文本未取得，若再复现请让用户给报错文本/截图。
+- **本批主要修复**：旧站 `/api/docs?status=pending` 状态筛选补未入库文档（B-04）；夜间编译失败名单只按 compiled 摘除，12 篇 short 文档累计 3 次进死信不再空转（B-05）；WPS 目录列举失败不再当远端删除、失败保留 target 不生成副本、中文长名按字节截断（B-10~B-12）；分类回滚可连续、后台写草稿加锁、apply 锁内校验与双击防重、running 残留识别中断、批量改名全有或全无、摘要下推前 5 块（B-13~B-19）；网关 `/api/product*` 写接口强制 `X-KB-Shell`（B-20，生产已验证无头 403）；新壳 `/api/fs/upload` 解除 30MB 全局上限（B-21）；`/mcp` 新增 6 个知识库只读工具（B-22）；下线无映射的插件知识向量/解析器能力与组件（B-23）；webhook 前缀保留配置，生产 kb-next unit 已设 `API__WEBHOOK_PREFIX=http://192.0.2.18:8765`（B-24）；生产 kb-next unit 已配 `API__GLOBAL_API_KEY`，密钥副本 `data/product/api-global-key.txt`（0600，不入库），`/api/v1/agents` 带 key 200/无 key 401（B-25）；SPDX 白名单（B-26）；白名单展示回退别名（B-27）；pytest 固定 `LANGBOT_DATA_ROOT`（B-28）。
+- **测试与验证**：kb-next `scripts/check.sh` rc=0（ruff 全过；908 passed + 99 passed）；旧站 64 个 `tests/test_*.py` 全部 rc=0；`tools/pycheck.py` OK 223 文件；`tools/ui/audit.py` 全量 **FAIL: 0**；`tools/ui/theme_check.py` **THEME: OK**；`./scripts/kb_ver.sh --check` 版本一致 **1.6.0**；kb-next/kb-next-gw 已重启（旧站本轮只在 B-04/B-29 后重启），版本接口 1.6.0。证据汇总 `docs/evidence/audit-20261223/final-regression.txt`。
+- **已知残留**：`doctor.py --brief` 仍报 1 项不阻塞警告——12 篇 short 文档（正文过短、部分旧 .doc/.docx 无法解析）已试满 3 次进死信，不再空转；需人工补正文/换格式或保留 dead，报告里已如实标注；`tools/dead_report.py` 可查看清单。
+- **下一步**：请用户在手机复测「对话记录」菜单；接受 1.6.0 审计结果后如需清理 12 篇 dead 文档再另行处理（当前未擅自改内容）。
+
+## 2026-12-22 22:55 侧栏主入口与选中态区分（S-462，1.5.2）
+
+- **用户指令**：22:09 反馈左侧菜单「智能写作」和当前页选中项都是深蓝、分不清；要求主入口改浅一点并做动态（表示随时可点），普通菜单只有点中的那个是深色。
+- **实现**：旧站与 kb-next 两套外壳同步改：`.nav-item.primary` 固定浅蓝渐变 + 流动光效 + 呼吸阴影（悬停/选中/当前页都不再变深）；旧站选中滑块 `.nav-indicator` 用更深藏青 #2E4F6F→#1B3249；kb-next 选中态由暖金改为深藏青并隐藏金色侧标；两处加 `prefers-reduced-motion` 降级；shell.css 查询串更新 `?v=20261222a`。
+- **测试同步**：`tools/ui/shell_check.py` 选中态断言改为深色选中；设置分区数量 13→14（此前已新增 WPS、分类设置两个页签，旧断言过时）。
+- **验证**：新壳 `tools/ui/audit.py` 全量 **FAIL: 0**；经公共网关 `audit.py --quick` **FAIL: 0**；`shell_check.py` **SHELL: OK**；1440/1024/390 截图见 `docs/evidence/sidebar-nav-1.5.2/`。旧站全量 audit 与 shell_check 不适用（工具按 kb-next 的 agent/settings 结构编写），以截图和网关 quick audit 为准。
+- **上线**：版本 **1.5.2**（`kb_ver.sh --check` ✓）；kb-app-legacy、kb-next 已重启；四服务 active。提交 `1c5a9bc`（自动快照 4 个外壳文件）+ 本次收口提交。
+- **下一步**：等用户验收侧栏配色；用户说改完这个再做下一个任务。
+
+## 2026-12-22 23:35 知识概览首屏再平衡（S-463，1.5.3）
+
+- **用户指令**：22:58 反馈知识概览「深色块在下面、右上角整片空、下面内容被压住，很不协调」，要求重新设计。
+- **改法**：`templates/main.html` 知识概览首屏包进 `.dash-stage`；`static/ui-v2/dash.css` 增加新布局：≥768px 时标题与系统体检并排（体检卡在右上），入库进度深色卡改通栏横向两栏（左列 CURRENT FOCUS/入库进度/百分比，右列进度条/入库统计/当前任务/知识编译行），卡高 288→156px；<768px 仍按标题→入库→体检纵向叠放。1440 下四格数字起点 634→498、1920 下 639→503，知识资产/主题卡进入首屏。
+- **测试同步**：`tools/ui/dash_check.py` 断言改为「标题与体检并排、入库卡通栏压扁」，768/1024 改验两栏布局；wait 增加知识编译行数据就绪。
+- **验证**：网关 `dash_check.py` → **DASH: OK**；网关 `audit.py --quick` → **FAIL: 0**；自写溢出探针 320/360/390/414/640/768/820/1024/1200/1280/1440/1582/1920 全 0 溢出；截图 9 档在 `docs/evidence/dash-layout-1.5.3/`。
+- **上线**：版本 **1.5.3**；kb-app-legacy 重启；四服务核对后汇报。
+- **下一步**：等用户验收知识概览首屏；验收后再做用户说的「下一个」。
+
+## 2026-12-23 00:25 知识图谱四档图框固定居中（S-464，1.5.4）
+
+- **用户指令**：23:46 第三处——图谱黑色区域四档之间来回跑、位置大小不一；应固定在页面正中或正中偏上、大小相同；文字/边框/菜单协调到同一位置。
+- **实现**：四档共用固定图框（1440×900 设计坐标 x=344,y=150,w=730,h=580）；黑色改由 `.space` 固定背景+固定 clip-path 承载，画布变换只影响框内星图；标题/说明统一左列（left=22, top=106, width=300），右侧信息列固定（right=18, top=150, bottom=170, width=336）：图谱/对话显示关系详情面板，总览/文档自动展开观测侧栏；图框不再被面板遮挡。文档星团相机 padding 加大，卡片不贴边裁切。
+- **改动文件**：`kb-next/src/langbot/static_user/universe/{embed-light.css,universe.js,universe.html}`（embed-light.css 与 universe.js 的资源查询串均升到 20261222c）、`tools/ui/nebula_check.py`。
+- **验证**：`nebula_check.py`（经公共网关）**NEBULA: OK**，含新增「总览/文档/图谱/对话四档图框一致」；`tools/ui/audit.py` 全量 **FAIL: 0**；截图 1920/1440/1024/390 见 `docs/evidence/graph-fixed-frame-1.5.4/`。网关 quick audit 有 1 项既有 agent 320 宽度失败（输入条比正文列窄，与本次图谱改动无关）。
+- **上线**：版本 **1.5.4**，四服务重启后核对；待用户验收。
+
+更新时间：**2026-12-23 04:20**（**1.6.2：知识图谱页左栏重排与旧壳顶栏浅色**）
+
+## 2026-12-22 21:12 分类设置 S-27/28/29 上线；验收关闭、清理、WPS 说明文档
+
+- **用户指令**：20:39「我都同意，通过，继续把没开工的开工，把没搞完的搞完」；并点名在文档管理里做一篇 WPS 文档；对 600 分钟同步间隔明确「随便设的，无关紧要，不是重点」。
+- **验收关闭**：S-460 长任务断线恢复 → 已关闭（ISSUES 回填 20:39 用户验收）；Timeline「智能写作 Grill Me 与多智能体流程」「知识中枢发版完整性修复」两棵树的 user-acceptance → done（树关闭）。
+- **WPS 文档（补做）**：`sources/workdocs/WPS云文档同步使用说明.docx`（37KB，上传接口 ok，reprocess_one 入库 chunks=2）；文章管理可查（total 1 / completed / 37 KB）；检索 k=30 命中；证据 `docs/evidence/wps-sync/wps-doc-20261222.txt`。提交 `8b7e1a9`。
+- **清理台账剩余项**：G-06/G-09/G-10~G-12/D-01~D-03 已清理（D-04 受保护路径保留）；回退 tar `kb-backups/cleanup-20261222/cleanup-9.tar.gz`（97MB）；pycheck 223 OK、19 JS 全过；台账 §7、证据 `docs/evidence/cleanup-20261222/finish-9items-20261222.txt`。提交 `8b7e1a9`。
+- **分类设置（S-27/28/29）**：新增 `kb-next/src/langbot/pkg/product/classify.py`（numpy k-means+轮廓系数、jieba/模型命名、current/draft/versions/history）、`routes_classify.py`（8 个 /api/classify/* 接口，写守卫同 WPS）、系统设置新增「分类设置」页签与 `settings-classify.js`（机制卡片/自动手动 k/草稿命名/应用/放弃/改名/恢复AI原名/回滚/体检/变更）、网关接管 `/api/classify*` 与新 JS；`nebula_tree.py` 优先读 `current.json`、旧离线文件兜底。自动 k=round(√(n/30)) 6–40、手动 8–40、>2000 自动分层、k 变按质心余弦≥0.90 继承旧名；重名只提示、空名/超16字拒绝、name_ai 不覆盖；对话记录独立顶层星系+子类（parent_id/level，值守折叠）。
+- **生产实跑（21:06~21:10）**：fast/auto 一轮 17s → 草稿 v1 = 16 业务星系 + 14 对话子类、11213 篇；已应用 current v1（业务 6598 / 对话 4615；总线调度值守 3036 篇 fold=true）。`/api/nebula/tree` 返回新结构。生产 kb-next、kb-next-gw 已重启（旧站未重启，无相关改动），三服务 active；8765 直连与 192.0.2.18:8765 网关 `/api/classify/status` 200。版本仍 **1.5.0**，未升版。
+- **验证**：`test_classify.py + test_gateway.py` **12 passed**；`tools/pycheck.py` **223 文件 OK**；`tools/ui/matrix.py --pages settings`（含 classify 页签 5 档）**0 问题**；`tools/ui/audit.py --pages settings --quick` **FAIL: 0**；`tools/ui/nebula_check.py` **NEBULA: OK**。证据 `kb-next/docs/evidence/step-27-classify/`（OPENING-CARD、tests、ui-matrix、ui-audit、nebula-check、apply-v1）。
+- **下一步 / 未开工**：分类设置 S-27/28/29 待用户验收；方案里的 C 自定义目录、D 按规则两种机制与 §10 关系层仍「未开工」；夜批自动重分类/增量归类未接入调度（当前为手动一键）；D-04 因受保护路径保留。
+
+## 2026-12-22 20:30 WPS 云文档同步收尾（首轮完成、增量验证、界面与入库通过）
+
+- **用户指令**：20:12「WPS 这部分没做完，那就抓紧做完，今天无论如何要做完」；并确认生产 `interval_minutes=600` 是用户本人设置，保持不动（原设计默认 10 分钟，用户觉得太频繁）。600 分钟 = 10 小时，不是一周；界面/接口上限 1440 分钟（24 小时），要按周（10080 分钟）需另行放开上限，本轮未改。
+- **首轮**：13:42 完成，files 4058/folders 154/failed 0/skipped 4；manifest synced 714、skipped 3341（图片/压缩包等无正文类型）、empty 3。
+- **增量实测**：20:16:36 手动触发 → 20:17:41 完成（65s）：unchanged 4054、skipped 4、failed 0、new/updated/moved/deleted 0；`next_run_at 2026-12-23 06:17:41`（600 分钟）；auth authorized。
+- **入库**：WPSDCS 714 个 Markdown；lancedb 674 个来源/27,771 chunks；36 同内容去重、3 过短跳过（集控中心拓扑图.pdf、消费记录.docx、爱的罗曼史带前奏.docx）；`/api/search` 命中 WPSDCS。
+- **界面**：新壳 `matrix.py --pages settings`（320/390/768/1024/1440）0 问题、`audit.py --pages settings --quick` FAIL:0；旧壳经生产网关 `settings_check.py` → SETTINGS: OK（5 档、控制台 0 报错）；旧壳 WPS 内嵌 iframe 实开显示“已连接 凭据有效 / 每 600 分钟检查 / 下次自动检查 2026-12-23 06:17:41”。直连 8770 时内嵌 `/agent-settings` 404（只在生产网关转发），巡检用网关入口。
+- **测试**：`test_wps_sync.py` 13 passed；`test_gateway.py + test_wps_sync.py` 19 passed。
+- **证据**：`docs/evidence/wps-sync/finish-20261222.txt`、`finish-status-20261222.json`、`finish-settings-gateway-20261222.txt`、`finish-matrix-settings-20261222.txt`、`finish-audit-settings-20261222.txt`。
+- **下一步**：WPS 树收口（impl/verify 关闭）；如需“一周一次”请确认是否把上限从 1440 放开到 10080 并把间隔设为 10080。
 
 ## 2026-12-22 20:00 1.5.0 收口：审计修复全部验收关闭并上线
 

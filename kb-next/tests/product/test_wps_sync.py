@@ -520,3 +520,80 @@ def test_gateway_routes_wps_to_product():
     assert module.is_agent_path(b"/api/wps/auth/start")
     assert module.is_agent_path(b"/static/ui-v2/settings-wps.js")
     assert not module.is_agent_path(b"/api/wps-other")
+
+
+def test_unreadable_folder_is_not_treated_as_remote_deletion(tmp_path: Path):
+    """B-10：目录列举失败（限流等）不能把该目录下旧条目当远端删除抹掉。"""
+    cli = FakeCli()
+    manager = WpsSyncManager(_settings(tmp_path), cli=cli)
+    assert manager.trigger_sync("manual")["ok"]
+    _wait(manager)
+    assert {"b", "c"} <= set(manager._manifest["files"])
+    original = cli.list_files
+
+    def broken(drive_id, parent_id, page_size=500, page_token=""):
+        if parent_id == "f1":
+            raise WpsError("请求过于频繁", rate_limit=True)
+        return original(drive_id, parent_id, page_size=page_size, page_token=page_token)
+
+    cli.list_files = broken
+    assert manager.trigger_sync("manual")["ok"]
+    state = _wait(manager)
+    assert state["sync"]["last_status"] == "ok", state
+    assert state["sync"]["counts"]["unreadable"] == 1, state["sync"]["counts"]
+    assert state["sync"]["counts"]["deleted"] == 0, state["sync"]["counts"]
+    assert {"b", "c"} <= set(manager._manifest["files"])
+    assert manager._manifest["files"]["b"].get("status") == "synced"
+
+
+def test_transient_failure_keeps_target_and_recovers_without_duplicate(tmp_path: Path):
+    """B-11：已同步文件瞬时失败/正文变空后恢复，必须复用原 target，不产生后缀副本。"""
+    cli = FakeCli()
+    manager = WpsSyncManager(_settings(tmp_path), cli=cli)
+    assert manager.trigger_sync("manual")["ok"]
+    _wait(manager)
+    root = tmp_path / "sources" / "workdocs" / "WPSDCS"
+    original = root / "通知.docx.md"
+    assert original.exists()
+    target = manager._manifest["files"]["a"].get("target")
+    assert target
+
+    cli.root[0]["version"] = 2
+    cli.fail_ids.add("a")
+    assert manager.trigger_sync("manual")["ok"]
+    _wait(manager)
+    assert manager._manifest["files"]["a"].get("target") == target
+    assert not (root / "通知.docx-*.md").exists()
+
+    # 让失败重试窗口立即过期，恢复读取；仍写回同一目标。
+    cli.fail_ids.clear()
+    manager._manifest["files"]["a"]["failed_ts"] = 0
+    cli.contents["a"] = "# 通知\n恢复后的正文\n"
+    assert manager.trigger_sync("manual")["ok"]
+    state = _wait(manager)
+    assert state["sync"]["counts"]["updated"] == 1
+    assert manager._manifest["files"]["a"].get("target") == target
+    assert sorted(p.name for p in root.glob("通知.docx*")) == ["通知.docx.md"]
+    assert "恢复后的正文" in original.read_text(encoding="utf-8")
+
+
+def test_long_chinese_filename_is_byte_truncated(tmp_path: Path):
+    """B-12：中文长文件名按 UTF-8 字节截断，不能超过 Linux NAME_MAX 导致永久失败。"""
+    cli = FakeCli()
+    long_name = "汉" * 120 + ".docx"
+    assert len(long_name.encode("utf-8")) > 255
+    cli.root.append({
+        "id": "long", "name": long_name, "type": "file",
+        "version": 1, "mtime": 100, "size": 10,
+    })
+    cli.contents["long"] = "# 长文档\n正文可以正常写入\n"
+    manager = WpsSyncManager(_settings(tmp_path), cli=cli)
+    assert manager.trigger_sync("manual")["ok"]
+    state = _wait(manager)
+    assert state["sync"]["counts"]["failed"] == 0, state
+    entry = manager._manifest["files"]["long"]
+    assert entry.get("status") == "synced", entry
+    target = entry.get("target") or ""
+    assert target and len(target.rsplit("/", 1)[-1].encode("utf-8")) <= 255
+    assert target.endswith(".md")
+    assert (tmp_path / "sources" / "workdocs" / "WPSDCS" / target.rsplit("/", 1)[-1]).exists()

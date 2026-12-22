@@ -100,6 +100,10 @@ SHELL = r"""() => {
     src: f.src || '',
     display: getComputedStyle(f).display,
     overflow: document.documentElement.scrollWidth - innerWidth,
+    bodyClass: document.body.className,
+    mainBg: getComputedStyle(document.querySelector('.main')).backgroundColor,
+    mainBgi: getComputedStyle(document.querySelector('.main')).backgroundImage.slice(0, 120),
+    topBg: getComputedStyle(document.querySelector('.main > .topbar')).backgroundColor,
   };
 }"""
 
@@ -188,7 +192,7 @@ def check_desktop_theme(w: int, i: dict[str, Any]) -> None:
     check(f'{w} 右侧关系面板为浅色',
           '255, 254, 252' in (i.get('relBg') or '') and i.get('relTitleColor') == 'rgb(31, 37, 45)',
           f"bg={i.get('relBg','')[:80]} title={i.get('relTitleColor')}")
-    check(f'{w} 仅关系图画布为深色图区', '344px' in (i.get('clip') or '') and i.get('mobileDisplay') == 'none',
+    check(f'{w} 仅关系图画布为深色图区', '150px 366px 170px 344px' in (i.get('clip') or '') and i.get('mobileDisplay') == 'none',
           f"clip={i.get('clip')} mobile={i.get('mobileDisplay')}")
     check(f'{w} 图谱数据已加载',
           bool((i.get('rel') or {}).get('loaded')) and (i.get('rel') or {}).get('nodes', 0) > 0
@@ -514,6 +518,7 @@ def check_star_views(browser: Any) -> None:
     except Exception:
         pass
     pg.wait_for_timeout(800)
+    clips: dict[str, str] = {}
 
     for view, label in (('overview', '总览'), ('library', '文档')):
         fr.click(f'.nav-tab[data-nav="{view}"]')
@@ -542,10 +547,11 @@ def check_star_views(browser: Any) -> None:
               ? document.getElementById('doc-field').style.transform : ''
           };
         }""", view)
+        clips[view] = st.get('clip') or ''
         check(f'{label}页签切到{label}且自动巡航',
               st.get('view') == view and bool((st.get('star') or {}).get('cruise')), st.get('star'))
         check(f'{label}页浅色页面/深色图卡',
-              st.get('bodyBg') == 'rgb(246, 243, 237)' and '344px 22px 62px 18px' in (st.get('clip') or ''),
+              st.get('bodyBg') == 'rgb(246, 243, 237)' and '150px 366px 170px 344px' in (st.get('clip') or ''),
               f"bg={st.get('bodyBg')} clip={st.get('clip')}")
         check(f'{label}页标题在浅色区域可读', st.get('titleColor') == 'rgb(31, 37, 45)', st.get('titleColor'))
         check(f'{label}页缩放工具与巡航按钮可见',
@@ -631,6 +637,16 @@ def check_star_views(browser: Any) -> None:
                   f'{c0} -> {c1}')
         else:
             check(f'{label}页拖动平移镜头', False, f'iframe={iframe} point={pt}')
+
+    # 四档必须共用同一块固定图框：位置与大小都不能随页签变。
+    fr.click('.nav-tab[data-nav="focus"]')
+    pg.wait_for_timeout(700)
+    clips['focus'] = fr.evaluate("() => getComputedStyle(document.querySelector('.space')).clipPath")
+    fr.click('#nav-chats')
+    pg.wait_for_timeout(700)
+    clips['chats'] = fr.evaluate("() => getComputedStyle(document.querySelector('.space')).clipPath")
+    check('总览/文档/图谱/对话四档图框一致', len(set(clips.values())) == 1
+          and '150px 366px 170px 344px' in clips.get('overview', ''), clips)
 
     # 切到对话（关系图一个筛选页签），再切回图谱：镜头重置并继续巡航。
     fr.click('#nav-chats')
@@ -726,6 +742,10 @@ def main() -> int:
             check(f'{w} iframe 是图谱嵌入页',
                   '/nebula/universe/' in s.get('src', '') and 'embed=1' in s.get('src', ''), s.get('src'))
             check(f'{w} 主站外壳无横向溢出', s.get('overflow', 99) <= 1, s.get('overflow'))
+            if 'graph-page' in (s.get('bodyClass') or ''):
+                check(f'{w} 图谱页顶栏不再透出深色底',
+                      s.get('mainBg') != 'rgb(7, 6, 5)' and '251, 250, 247, 0' in (s.get('topBg') or ''),
+                      f"main={s.get('mainBg')} top={s.get('topBg')}")
 
             fr = frame_of(pg)
             check(f'{w} 图谱 iframe 已加载', bool(fr))
@@ -749,6 +769,21 @@ def main() -> int:
                 check(f'{w} 图谱处于嵌入模式', bool(i.get('embed')), i.get('vw'))
                 if i.get('vw', 0) > 900:
                     check_desktop_theme(w, i)
+                    if i.get('vh', 0) >= 620:
+                        lr = fr.evaluate("""() => {
+                          const q = s => document.querySelector(s);
+                          const r = e => { if (!e) return null; const b = e.getBoundingClientRect(); return {l: b.left, t: b.top, b: b.bottom, r: b.right, w: b.width}; };
+                          const head = r(q('.rel-head')), ctrl = r(q('.controls')), stage = r(q('#stage'));
+                          return {head, ctrl, stageW: stage ? stage.w : 0};
+                        }""")
+                        hd, ct = lr.get('head') or {}, lr.get('ctrl') or {}
+                        check(f'{w} 图谱左栏控制卡在说明下方且不重叠',
+                              bool(hd) and bool(ct) and ct.get('t', -1) >= hd.get('b', 99999) - 1
+                              and abs(ct.get('l', -1) - hd.get('l', -2)) <= 2,
+                              f"head={hd} ctrl={ct}")
+                        check(f'{w} 图谱左栏收窄到 280 设计宽',
+                              lr.get('stageW', 0) > 0 and hd.get('w', 999) / lr['stageW'] <= 0.205,
+                              f"headW={hd.get('w')} stageW={lr.get('stageW')}")
                     if h >= 600:
                         fr.click('#panel-toggle')
                         pg.wait_for_timeout(700)

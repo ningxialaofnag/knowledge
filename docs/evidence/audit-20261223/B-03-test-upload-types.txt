@@ -1,0 +1,28 @@
+  PASS 资料.zip 放行
+  PASS 照片.jpg 放行
+  PASS 视频.mp4 放行
+  PASS 老表.xls 放行
+  PASS 老PPT.ppt 放行
+  PASS 音频.m4a 放行
+  PASS 路径穿越被剥掉
+  PASS 拒绝 '.hidden'
+  PASS 拒绝 ''
+  PASS 拒绝 '..'
+  PASS 传白名单仍拒绝 .zip
+  PASS 目录名保持原名：000其他（含电话表、公司目录）…
+  PASS 目录名保持原名：20210623关于印发《国家能源集团数字化转型…
+  PASS 目录名保持原名：20200914管控体系修编&制度编…
+  PASS 目录名保持原名：20210731 关于完善2021年度部门关键绩…
+  PASS 控制字符被替换
+  PASS 空目录返回空
+  PASS 保存 资料.zip
+  PASS 保存 照片.jpg
+  PASS 保存 报告.docx
+  PASS 落到原目录名（不改名）
+  PASS 收件箱文档进入入库入口（测试桩，不写生产）
+  PASS zip/jpg 标记 skipped=not-document
+  PASS zip 归入文档库
+  PASS 中文目录 + 子目录归位
+
+25 通过 / 0 失败
+== UPLOAD: OK ==

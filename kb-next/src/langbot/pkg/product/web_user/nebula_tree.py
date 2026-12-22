@@ -43,12 +43,66 @@ def _load_json(name, default):
 
 def _index():
     out = []
-    for name in ('tree_index.json', 'renames.json'):
+    for name in ('tree_index.json', 'renames.json', 'current.json'):
         try:
             out.append(os.stat(os.path.join(CLASSIFY, name)).st_mtime_ns)
         except OSError:
             out.append(0)
     return tuple(out)
+
+
+def _current():
+    """分类设置应用后的结果（S-27/28/29）；没有就返回空，继续走旧离线文件。"""
+    cur = _load_json('current.json', None)
+    return cur if isinstance(cur, dict) and cur.get('business') and cur.get('dialogue') else None
+
+
+def _build_from_current(cur):
+    biz = cur.get('business') or {}
+    dlg = cur.get('dialogue') or {}
+    assign = cur.get('assignments') or {}
+    bmap = assign.get('biz') or {}
+    cmap = assign.get('conv') or {}
+    submap = assign.get('biz_sub') or {}
+    by_g, by_c = {}, {}
+    for src, gid in bmap.items():
+        by_g.setdefault(gid, []).append(src)
+    for src, gid in cmap.items():
+        by_c.setdefault(gid, []).append(src)
+    biz_children = []
+    for g in biz.get('galaxies') or []:
+        gid = g.get('id')
+        rows = by_g.get(gid) or []
+        kids = []
+        if g.get('children'):
+            for ch in g['children']:
+                n = sum(1 for s in rows if submap.get(s) == ch.get('id'))
+                kids.append({'id': 'biz/%s/c:%s' % (gid, ch.get('id')), 'name': ch.get('name'),
+                             'n': n, 'kind': 'galaxy', 'desc': ch.get('desc') or ''})
+        else:
+            dirs = {}
+            for src in rows:
+                d = _split(src)[0]
+                dirs[d] = dirs.get(d, 0) + 1
+            kids = [{'id': 'biz/%s/d:%s' % (gid, d), 'name': d, 'n': n, 'kind': 'dir',
+                     'desc': '%d 篇' % n} for d, n in sorted(dirs.items(), key=lambda kv: -kv[1])][:80]
+        biz_children.append({'id': 'biz/%s' % gid, 'name': g.get('name'), 'n': len(rows),
+                             'kind': 'galaxy', 'desc': g.get('desc') or '', 'children': kids})
+    biz_children.sort(key=lambda x: -x['n'])
+    biz_domain = {'id': 'biz', 'name': '业务文档', 'n': len(bmap), 'kind': 'domain',
+                  'desc': '%d 篇业务文档，按主题聚成 %d 个星系' % (len(bmap), len(biz_children)),
+                  'children': biz_children}
+    conv_children = []
+    for ch in dlg.get('children') or []:
+        cid = ch.get('id')
+        conv_children.append({'id': 'conv/%s' % cid, 'name': ch.get('name'),
+                              'n': len(by_c.get(cid) or []), 'kind': 'topic',
+                              'desc': ch.get('desc') or '', 'fold': bool(ch.get('fold')),
+                              'children': []})
+    conv_children.sort(key=lambda x: -x['n'])
+    conv_domain = {'id': 'conv', 'name': dlg.get('name') or '对话记录', 'n': len(cmap),
+                   'kind': 'domain', 'desc': dlg.get('desc') or '', 'children': conv_children}
+    return {'domains': [conv_domain, biz_domain], 'built': cur.get('built'), 'warn': []}
 
 
 def _split(src):
@@ -71,6 +125,13 @@ def build():
     with _lock:
         if _cache['tree'] is not None and _cache['key'] == m:
             return _cache['tree']
+    cur = _current()
+    if cur:
+        out = _build_from_current(cur)
+        with _lock:
+            _cache['tree'] = out
+            _cache['key'] = m
+        return out
     idx = _load_json('tree_index.json', None) or {}
     gal = _load_json('galaxies_k14.json', {'galaxies': []}).get('galaxies') or []
     # 人改过的名字放 renames.json（gid -> 新名）；AI 原名留在 galaxies_k14.json 不动，
@@ -150,6 +211,23 @@ def _parse(node_id):
 
 def docs_of(node_id):
     """节点下的文档 path 列表（与原 source 一致）。"""
+    cur = _current()
+    dom, a, b = _parse(node_id)
+    if cur:
+        assign = cur.get('assignments') or {}
+        if dom == 'conv':
+            cmap = assign.get('conv') or {}
+            return [s for s, g in cmap.items() if g == a] if a else list(cmap)
+        if dom == 'biz':
+            bmap = assign.get('biz') or {}
+            rows = [s for s, g in bmap.items() if g == a] if a else list(bmap)
+            if b.startswith('d:'):
+                rows = [s for s in rows if _split(s)[0] == b[2:]]
+            elif b.startswith('c:'):
+                sub = assign.get('biz_sub') or {}
+                rows = [s for s in rows if sub.get(s) == b[2:]]
+            return rows
+        return []
     idx = _load_json('tree_index.json', {}) or {}
     conv = idx.get('conv') or {}
     biz = idx.get('biz') or {}
@@ -218,12 +296,27 @@ def doc_meta(src):
     out = {'path': src, 'name': name, 'dir': d, 'month': m, 'exists': has_file,
            'has_text': (not has_file) and bool(doc_text(src, 1)),
            'galaxy': '', 'topic': '', 'neighbors': [], 'degree': 0}
+    cur = _current()
+    if cur:
+        assign = cur.get('assignments') or {}
+        bmap, cmap = assign.get('biz') or {}, assign.get('conv') or {}
+        if src in bmap:
+            gid = bmap[src]
+            g = next((x for x in ((cur.get('business') or {}).get('galaxies') or [])
+                      if x.get('id') == gid), {})
+            out['galaxy'] = g.get('name') or gid
+        if src in cmap:
+            cid = cmap[src]
+            g = next((x for x in ((cur.get('dialogue') or {}).get('children') or [])
+                      if x.get('id') == cid), {})
+            out['galaxy'] = (cur.get('dialogue') or {}).get('name') or '对话记录'
+            out['topic'] = g.get('name') or ''
     idx = _load_json('tree_index.json', {}) or {}
     gal = _load_json('galaxies_k14.json', {'galaxies': []}).get('galaxies') or []
     gmap = {g['id']: g['name'] for g in gal}
-    if src in (idx.get('biz') or {}):
+    if not cur and src in (idx.get('biz') or {}):
         out['galaxy'] = gmap.get(idx['biz'][src], '')
-    if src in (idx.get('conv') or {}):
+    if not cur and src in (idx.get('conv') or {}):
         pair = idx['conv'][src]
         ch = pair[0] if pair else ''
         t = int(pair[1]) if len(pair) > 1 else -1
@@ -327,6 +420,35 @@ def _graph_adj():
 
 def _doc_chain(src):
     """文档在树里的归属链：[{id,name,kind,n}]，从域到目录/主题。"""
+    cur = _current()
+    if cur:
+        assign = cur.get('assignments') or {}
+        bmap, cmap = assign.get('biz') or {}, assign.get('conv') or {}
+        if src in bmap:
+            gid = bmap[src]
+            g = next((x for x in ((cur.get('business') or {}).get('galaxies') or [])
+                      if x.get('id') == gid), {})
+            out = [{'id': 'biz', 'kind': 'domain', 'name': '业务文档', 'n': len(bmap)}]
+            if gid:
+                out.append({'id': 'biz/' + gid, 'kind': 'galaxy',
+                            'name': g.get('name') or gid, 'n': g.get('n') or 0})
+            d = _split(src)[0]
+            if d:
+                out.append({'id': 'biz/%s/d:%s' % (gid, d), 'kind': 'dir', 'name': d,
+                            'n': len([s for s in bmap if _split(s)[0] == d])})
+            return out
+        if src in cmap:
+            cid = cmap[src]
+            g = next((x for x in ((cur.get('dialogue') or {}).get('children') or [])
+                      if x.get('id') == cid), {})
+            out = [{'id': 'conv', 'kind': 'domain',
+                    'name': (cur.get('dialogue') or {}).get('name') or '对话记录',
+                    'n': len(cmap)}]
+            if cid:
+                out.append({'id': 'conv/' + cid, 'kind': 'topic',
+                            'name': g.get('name') or cid, 'n': g.get('n') or 0})
+            return out
+        return []
     idx = _load_json('tree_index.json', {}) or {}
     # 注意：src 是文件路径（0000项目汇总/...），不带 biz/ 前缀；域要按索引归属判断，
     # 早先写成 src.split('/')[0] 永远不等于 'biz'，归属链和同主题兄弟全空。

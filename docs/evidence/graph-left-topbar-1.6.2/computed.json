@@ -1,0 +1,41 @@
+{
+ "gateway_shell": {
+  "body": "graph-page",
+  "topBg": "rgba(251, 250, 247, 0)",
+  "mainBg": "rgba(0, 0, 0, 0)",
+  "mainBgi": "radial-gradient(62% 42% at 78% -14%, rgba(255, 255, 255, 0.58), rgba(0, 0, 0, 0) 62%), linear-gradie",
+  "sideBg": "rgb(251, 250, 247)"
+ },
+ "gateway_inner": {
+  "head": [
+   20,
+   199,
+   420,
+   256,
+   221
+  ],
+  "controls": [
+   20,
+   444,
+   637,
+   256,
+   193
+  ],
+  "panel": [
+   991,
+   239,
+   769,
+   307,
+   529
+  ],
+  "overlap": false,
+  "summaryFont": "13.1507px",
+  "controlsLeft": 20,
+  "ctrlBg": "rgba(255, 254, 252, 0.78)"
+ },
+ "newshell_shell": {
+  "body": "",
+  "topBg": "rgba(251, 250, 247, 0)",
+  "mainBg": "rgba(0, 0, 0, 0)"
+ }
+}
