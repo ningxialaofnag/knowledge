@@ -29,19 +29,20 @@ DEFAULT_KB_ROOT = Path("/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-2-nati
 DEFAULT_MODELS_CFG = Path("/vol2/@appdata/trim.knowledgehub/rag-stack/data/config/models.json")
 DEFAULT_MODELS_SECRET = Path("/vol2/@appdata/trim.knowledgehub/rag-stack/data/config/.models_secret")
 
+# A-38：localagent/ 只保留 manifest（不再把旧源码副本加入 sys.path）；
+# 运行时代码统一用已移植的 langbot.pkg.agent.native。
 LOCALAGENT_SRC = Path(os.environ.get("LOCALAGENT_SRC", str(DEFAULT_LOCALAGENT)))
-sys.path.insert(0, str(LOCALAGENT_SRC))
 
 from langbot_plugin.api.entities.builtin.provider.message import Message  # noqa: E402
 from langbot_plugin.api.entities.builtin.resource.tool import LLMTool  # noqa: E402
-from pkg.agent_core import (  # noqa: E402
+from langbot.pkg.agent.native import (  # noqa: E402
     AgentLoop,
     AgentLoopEventType,
     LangBotContextHooks,
     LangBotModelAdapter,
     LangBotToolExecutor,
 )
-from pkg.context_pipeline import ContextBudget, ContextCompactor  # noqa: E402
+from langbot.pkg.agent.native.context_pipeline import ContextBudget, ContextCompactor  # noqa: E402
 
 from native_probe.deepseek_model import DeepSeekModel, load_legacy_deepseek  # noqa: E402
 from native_probe.guards import RuntimeGuards  # noqa: E402
