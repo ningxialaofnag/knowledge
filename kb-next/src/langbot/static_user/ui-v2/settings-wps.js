@@ -173,7 +173,9 @@
       interrupted: '被中断', running: '进行中'
     };
     const parts = [];
-    parts.push((statusMap[sync.last_status] || sync.last_status) + '：' + (sync.last_finished_at || sync.last_run_at || ''));
+    const statusLabel = statusMap[sync.last_status] || sync.last_status;
+    const when = sync.last_finished_at || sync.last_run_at || '';
+    parts.push(esc(statusLabel) + '：' + esc(when));
     if (sync.last_status === 'ok') {
       parts.push(`扫描 ${counts.files || 0} 个文件 / ${counts.folders || 0} 个目录`);
       parts.push(`新增 ${counts.new || 0} · 更新 ${counts.updated || 0} · 移动 ${counts.moved || 0} · 跳过 ${counts.skipped || 0} · 失败 ${counts.failed || 0}`);
