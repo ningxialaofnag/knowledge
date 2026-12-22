@@ -11,6 +11,10 @@
 # 不需要 Xcode 工程，只用 Command Line Tools 里的 swiftc。
 # =============================================================================
 set -euo pipefail
+# DSH 等自动化宿主可能注入命令行工具的 SDKROOT；SwiftUI 宏插件随 Xcode 的
+# 平台 SDK 提供，强制使用那个 SDK 会导致找不到 SwiftUIMacros。这里只清掉继承值，
+# 让 xcode-select 当前选中的 macOS SDK 正常参与编译。
+unset SDKROOT
 cd "$(dirname "$0")"
 HERE="$(pwd)"
 REPO="$(cd ../.. && pwd)"
