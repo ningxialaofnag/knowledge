@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault('HF_HUB_OFFLINE', '1')
 
 import config
+import docroots
 import rag_utils as ru
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -43,7 +44,7 @@ def main():
         return 2
     rel = sys.argv[1]
     try:
-        full = ru.ensure_under(os.path.join(config.WORKDOCS_DIR, rel), config.WORKDOCS_DIR)
+        full = docroots.safe_abs(rel)
     except (ValueError, OSError) as e:
         print(f'非法路径: {e}', flush=True)
         return 2

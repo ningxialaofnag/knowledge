@@ -1,0 +1,262 @@
+/* 系统设置 → WPS同步：授权、自动同步开关、检查间隔、立即同步与上次结果。
+   只调用同源 /api/wps/*；不弹窗、不自动进入授权流程。 */
+(function () {
+  'use strict';
+  const $ = (s, root) => (root || document).querySelector(s);
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+
+  let timer = null;
+  let loading = false;
+
+  async function api(path, options) {
+    const opt = Object.assign({ headers: { Accept: 'application/json', 'X-KB-Shell': '1' } }, options || {});
+    if (opt.body && !opt.headers['Content-Type']) {
+      opt.headers = Object.assign({}, opt.headers, { 'Content-Type': 'application/json' });
+    }
+    const response = await fetch(path, opt);
+    let data = null;
+    try { data = await response.json(); } catch (e) { data = null; }
+    if (!response.ok) {
+      const message = (data && (data.message || data.error)) || ('请求失败（HTTP ' + response.status + '）');
+      throw new Error(message);
+    }
+    return data || {};
+  }
+
+  function setState(id, message, bad) {
+    const el = $('#' + id);
+    if (!el) return;
+    el.textContent = message || '';
+    el.style.color = bad ? 'var(--red)' : '';
+  }
+
+  function visible() {
+    const panel = $('.set-panel[data-set="wps"]');
+    return !panel || panel.classList.contains('on');
+  }
+
+  function stopPolling() {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  }
+
+  function schedulePolling(data) {
+    stopPolling();
+    if (!visible()) return;
+    const auth = data.auth || {};
+    const sync = data.sync || {};
+    if (sync.running || auth.state === 'waiting') {
+      timer = setTimeout(loadWps, auth.state === 'waiting' ? 1500 : 2500);
+    }
+  }
+
+  function badge(text, cls) {
+    return `<span class="agent-op ${cls || ''}">${esc(text)}</span>`;
+  }
+
+  function authBadge(auth) {
+    if (auth.state === 'authorized') return badge('已连接', 'ok');
+    if (auth.state === 'waiting') return badge('等待浏览器确认', 'warn');
+    if (auth.state === 'unavailable') return badge('同步组件未安装', 'bad');
+    if (auth.state === 'failed' || auth.state === 'error') return badge('连接异常', 'bad');
+    if (auth.state === 'unauthorized') return badge('未连接', '');
+    return badge('检查中', '');
+  }
+
+  function authText(auth) {
+    if (auth.state === 'authorized') return '凭据有效';
+    return auth.message || '';
+  }
+
+  function fmtSeconds(seconds) {
+    const n = Number(seconds || 0);
+    if (n <= 0) return '';
+    if (n < 60) return n + ' 秒';
+    if (n < 3600) return Math.floor(n / 60) + ' 分钟';
+    return Math.floor(n / 3600) + ' 小时 ' + Math.floor((n % 3600) / 60) + ' 分';
+  }
+
+  function renderAuth(auth) {
+    const box = $('#wpsAuth');
+    const btn = $('#wpsAuthStart');
+    const link = $('#wpsAuthLink');
+    const cancel = $('#wpsAuthCancel');
+    if (box) {
+      const parts = [authBadge(auth)];
+      const text = authText(auth);
+      if (text) parts.push(`<span>${esc(text)}</span>`);
+      if (auth.started_at) parts.push(`<span class="muted">开始：${esc(auth.started_at)}</span>`);
+      box.innerHTML = parts.join(' ');
+    }
+    const waiting = auth.state === 'waiting';
+    if (btn) {
+      btn.disabled = waiting;
+      btn.textContent = auth.state === 'authorized' ? '重新授权' : (waiting ? '等待浏览器确认…' : '连接 WPS');
+    }
+    if (link) {
+      if (auth.url) {
+        link.href = auth.url;
+        link.removeAttribute('hidden');
+        link.style.display = '';
+      } else {
+        link.setAttribute('hidden', '');
+        link.style.display = 'none';
+        link.removeAttribute('href');
+      }
+    }
+    if (cancel) {
+      if (waiting) {
+        cancel.removeAttribute('hidden');
+        cancel.style.display = '';
+      } else {
+        cancel.setAttribute('hidden', '');
+        cancel.style.display = 'none';
+      }
+    }
+  }
+
+  function renderLast(sync) {
+    const box = $('#wpsLast');
+    if (!box) return;
+    const counts = sync.counts || {};
+    if (sync.running) {
+      const parts = ['<b>正在同步</b>'];
+      if (sync.current) parts.push(esc(sync.current));
+      if (sync.started_at) parts.push(`开始：${esc(sync.started_at)}`);
+      box.innerHTML = parts.join(' · ');
+      return;
+    }
+    if (!sync.last_status || sync.last_status === 'never') {
+      box.textContent = '尚未同步。保存设置后，后台会按检查间隔自动跑第一轮；也可以点“立即同步”。';
+      return;
+    }
+    const statusMap = {
+      ok: '完成', failed: '失败', auth_required: '需要重新授权',
+      interrupted: '被中断', running: '进行中'
+    };
+    const parts = [];
+    parts.push((statusMap[sync.last_status] || sync.last_status) + '：' + (sync.last_finished_at || sync.last_run_at || ''));
+    if (sync.last_status === 'ok') {
+      parts.push(`扫描 ${counts.files || 0} 个文件 / ${counts.folders || 0} 个目录`);
+      parts.push(`新增 ${counts.new || 0} · 更新 ${counts.updated || 0} · 移动 ${counts.moved || 0} · 跳过 ${counts.skipped || 0} · 失败 ${counts.failed || 0}`);
+      if (counts.deleted) parts.push(`远端删除 ${counts.deleted}（本地保留）`);
+      if (sync.last_reason) parts.push(sync.last_reason === 'auto' ? '自动同步' : '手动同步');
+    }
+    if (sync.last_error) parts.push(`原因：${esc(sync.last_error)}`);
+    box.innerHTML = parts.join('<br>');
+    const duration = fmtSeconds(counts.seconds);
+    if (duration) box.innerHTML += `<br>耗时：${duration}`;
+  }
+
+  function renderStatus(data) {
+    const cfg = data.config || {};
+    const auth = data.auth || {};
+    const sync = data.sync || {};
+    const target = data.target || {};
+    const box = $('#wpsStatus');
+    if (box) {
+      const rows = [];
+      rows.push(`<div class="agent-line"><div class="grow"><b>连接</b><div>${authBadge(auth)} ${esc(authText(auth))}</div></div></div>`);
+      rows.push(`<div class="agent-line"><div class="grow"><b>自动同步</b><div>${cfg.enabled ? `开启，每 ${esc(cfg.interval_minutes)} 分钟检查` : '已关闭（仍可点“立即同步”）'}</div></div></div>`);
+      rows.push(`<div class="agent-line"><div class="grow"><b>落点</b><div><code>${esc(target.relative || ('sources/workdocs/' + (cfg.target_dir || 'WPSDCS')))}</code></div></div></div>`);
+      if (sync.running) {
+        rows.push(`<div class="agent-line"><div class="grow"><b>当前</b><div>${esc(sync.current || '正在同步…')}</div></div></div>`);
+      } else if (sync.next_run_at) {
+        rows.push(`<div class="agent-line"><div class="grow"><b>下次自动检查</b><div>${esc(sync.next_run_at)}</div></div></div>`);
+      }
+      box.innerHTML = rows.join('');
+    }
+    const enabledEl = $('#wpsEnabled');
+    const intervalEl = $('#wpsInterval');
+    if (enabledEl) enabledEl.checked = !!cfg.enabled;
+    if (intervalEl && document.activeElement !== intervalEl) intervalEl.value = cfg.interval_minutes || 10;
+    const targetEl = $('#wpsTarget');
+    if (targetEl) targetEl.textContent = target.label || cfg.target_dir || 'WPSDCS';
+    renderAuth(auth);
+    renderLast(sync);
+  }
+
+  async function loadWps() {
+    if (loading) return;
+    loading = true;
+    stopPolling();
+    try {
+      const data = await api('/api/wps/status');
+      renderStatus(data);
+      schedulePolling(data);
+      setState('wpsState', '');
+    } catch (e) {
+      setState('wpsState', '读取失败：' + e.message, true);
+    } finally {
+      loading = false;
+    }
+  }
+
+  async function saveWpsSettings() {
+    const enabled = !!($('#wpsEnabled') && $('#wpsEnabled').checked);
+    const raw = $('#wpsInterval') ? $('#wpsInterval').value : '';
+    const interval = Number(raw);
+    if (!Number.isInteger(interval) || interval < 5 || interval > 1440) {
+      setState('wpsState', '检查间隔需为 5–1440 的整数分钟', true);
+      return;
+    }
+    setState('wpsState', '保存中…');
+    try {
+      const data = await api('/api/wps/settings', {
+        method: 'POST',
+        body: JSON.stringify({ enabled, interval_minutes: interval })
+      });
+      renderStatus(data);
+      schedulePolling(data);
+      setState('wpsState', '已保存');
+    } catch (e) {
+      setState('wpsState', '保存失败：' + e.message, true);
+    }
+  }
+
+  async function wpsSyncNow() {
+    setState('wpsState', '正在启动同步…');
+    try {
+      const data = await api('/api/wps/sync', { method: 'POST', body: '{}' });
+      if (data.state) renderStatus(data.state);
+      setState('wpsState', data.message || '同步已开始');
+      if (data.state) schedulePolling(data.state);
+    } catch (e) {
+      setState('wpsState', e.message || '启动同步失败', true);
+    }
+  }
+
+  async function wpsStartAuth() {
+    setState('wpsAuthState', '正在生成授权链接…');
+    try {
+      const data = await api('/api/wps/auth/start', { method: 'POST', body: '{}' });
+      if (data.state) renderStatus(data.state);
+      setState('wpsAuthState', '');
+      if (data.state) schedulePolling(data.state);
+      else if (data.auth) renderAuth(data.auth);
+    } catch (e) {
+      setState('wpsAuthState', e.message || '启动授权失败', true);
+    }
+  }
+
+  async function wpsCancelAuth() {
+    setState('wpsAuthState', '正在取消…');
+    try {
+      const data = await api('/api/wps/auth/cancel', { method: 'POST', body: '{}' });
+      if (data.state) renderStatus(data.state);
+      setState('wpsAuthState', '已取消');
+    } catch (e) {
+      setState('wpsAuthState', e.message || '取消失败', true);
+    }
+  }
+
+  window.loadWps = loadWps;
+  window.saveWpsSettings = saveWpsSettings;
+  window.wpsSyncNow = wpsSyncNow;
+  window.wpsStartAuth = wpsStartAuth;
+  window.wpsCancelAuth = wpsCancelAuth;
+})();

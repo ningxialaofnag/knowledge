@@ -1,0 +1,28 @@
+知识图谱缩放/巡航 · 验收等待期生产复验
+时间：2026-12-22 04:43:13 CST
+生产：{"commit":"370b7b9","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-22 04:43:14","version":"1.1.0"}
+服务：kb-app-legacy=active kb-next=active kb-next-gw=active dsh-web=active
+git：370b7b9 1 个未提交改动
+nebula_check：159 ok / 0 FAIL；末尾 == NEBULA: OK ==
+graph_touch_check：8 ok / 0 FAIL；末尾 == TOUCH: OK ==
+
+=== nebula_check 末尾 ===
+  ok   1024 手机页面保持浅色
+  ok   1024 手机星图标签齐全
+  ok   1024 手机仅星图画布为深色
+  ok   1024 图谱数据已加载
+  ok   1024 手机无横向溢出
+  ok   1024 手机缩放/巡航控件可见
+  ok   1024 主站/图谱无控制台报错
+== NEBULA: OK ==
+
+=== graph_touch_check 全文 ===
+  ok   触控测试页已加载且未自动巡航
+  ok   找到空白画布落点
+  ok   单指拖动会平移镜头
+  ok   单指拖动不误选节点
+  ok   找到双指捏合空白中心
+  ok   双指捏合会放大镜头
+  ok   双指捏合不误选节点
+  ok   手机触控无控制台错误
+== TOUCH: OK ==

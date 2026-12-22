@@ -1,0 +1,21 @@
+=== A-12 kb_core compact_db 移植 ===
+2026-12-22 13:36:45 CST
+
+【修复前】worktree 68e6a1c 跑新增测试：
+/vol2/@appdata/trim.dsh/home/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/kb_core/test_compact_db.py:8: in <module>
+    from kb_core.tools import compact_db
+E   ImportError: cannot import name 'compact_db' from 'kb_core.tools' (/tmp/kb-a12-before/kb-next/src/kb_core/tools/__init__.py)
+=========================== short test summary info ============================
+ERROR tests/kb_core/test_compact_db.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 3.40s
+
+【修复后】当前代码：
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4 passed, 1 warning in 4.23s
+
+【旧站回归】./venv/bin/python tests/test_compact_db.py -> ALL PASS
+【移植】kb-next/src/kb_core/tools/compact_db.py；extract_kb_core.py 加入 compact_db 并重抽；旧 tools/compact_db.py 改为 import wiki_engine 以适配抽取重写。

@@ -1,0 +1,21 @@
+知识图谱真实入口路由修复（S-451）
+生成时间：2026-12-22 05:01:09 CST
+
+=== 改前（备份 state-before.txt） ===
+时间: 2026-12-22 04:57:01 CST
+改前 git: e38bbed
+kb-next-gw pid: 2294733
+改前 /nebula/universe 大小: 13904
+改前 /api/version: {"commit":"773b06d93d85a1a4c1aee5d45969754253de659c","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-22 04:57:01","version":"1.1.0"}
+
+=== 改后 ===
+提交：569b692 修知识图谱生产入口路由到新核心
+kb-next-gw：active
+LAN nebula 字节数：15360
+LAN nebula 关键标识：
+      2 data-rel-zoom="in"
+      1 embed-light.css
+      3 rel-cruise
+LAN /api/nebula/meta：{"docs":10474,"layout":"server","shown_links":4200,"shown_nodes":1231,"sig":"c6c050b1642b","total_edges":163122,"total_nodes":31612,"ts":1797886650}
+飞牛子路径经 socket nebula 字节数：15360
+核心 /api/version：{"commit":"569b692","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-22 05:01:10","version":"1.1.0"}

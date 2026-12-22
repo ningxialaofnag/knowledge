@@ -1,0 +1,10 @@
+200 /api/product/settings/schema bytes=11442
+200 /api/product/settings/models/providers bytes=221
+200 /api/product/settings/models/llm bytes=376
+200 /api/product/settings/models/default bytes=376
+200 /api/product/settings/chat-agent bytes=8540
+200 /api/product/settings/workflow bytes=42602
+200 /api/product/settings/extensions bytes=17536
+200 /api/product/settings/policy bytes=644
+200 /api/product/settings/runs bytes=7318
+200 /api/product/settings/channels bytes=81870

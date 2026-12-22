@@ -99,7 +99,9 @@ AGENT_RUN_TIMEOUT = int(_env('RAG_AGENT_RUN_TIMEOUT', '1200'))
 HOST = _env('RAG_HOST', '0.0.0.0')
 PORT = int(_env('RAG_PORT', '8765'))
 API_PORT = int(_env('RAG_API_PORT', '8766'))
-MAX_UPLOAD_MB = int(_env('RAG_MAX_UPLOAD_MB', '200'))
+# 单次 HTTP 请求总量上限（多文件/整文件夹上传共用）。单文件上限见 MAX_FILE_MB；
+# 两者关系在 MAX_FILE_MB 之后统一夹紧（至少装得下一个单文件）。
+MAX_UPLOAD_MB = int(_env('RAG_MAX_UPLOAD_MB', '4096'))
 # 配额（T3.9 权限配额）：装在别人机器上必须能兜住磁盘，详见 quota.py
 QUOTA_ATTACH_MB = int(_env('RAG_QUOTA_ATTACH_MB', _env('RAG_MAX_FILE_MB', '1024')))
 QUOTA_INBOX_MB = int(_env('RAG_QUOTA_INBOX_MB', '20480'))
@@ -108,6 +110,8 @@ QUOTA_MAX_SESSIONS = int(_env('RAG_QUOTA_MAX_SESSIONS', '2000'))
 # 单文件上限。旧值 100MB 会把整本影印 PDF、压缩包、短视频直接挡在门外，
 # 用户看到的是「没有文件通过校验」。收件箱总量仍由 QUOTA_INBOX_MB(20G) 兜底。
 MAX_FILE_MB = int(_env('RAG_MAX_FILE_MB', '1024'))
+# 请求总量必须 >= 单文件上限，否则 201MB~1GB 的单文件会先被 Flask 413 拦住。
+MAX_UPLOAD_MB = max(MAX_UPLOAD_MB, MAX_FILE_MB)
 # 交付文件目录 —— 用户 2026-12-12 定的硬规矩：**所有**生成的文件只能落在这里，
 # 而且必须是共享盘里他自己能在「飞牛 · 文件管理」里点开的目录，不能藏在
 # @appdata 的应用目录里（以前落在 rag-stack/exports，手机端只看到聊天，找不到文件）。
@@ -244,7 +248,7 @@ ORG = _env('KB_ORG', '')
 WECHAT = _env('KB_WECHAT', '')
 MOBILE = _env('KB_MOBILE', '')
 PRODUCT = '知识中枢'
-VERSION = _env('KB_VERSION', '1.0.1')
+VERSION = _env('KB_VERSION', '1.3.0')
 # 许可：仓库 LICENSE 是 MIT；换许可只改这里一处，关于页与 /api/about 都跟着变。
 LICENSE = _env('KB_LICENSE', 'MIT')
 COPYRIGHT = (f'© {_time_mod.strftime("%Y")} {OWNER} · {PRODUCT}' if OWNER

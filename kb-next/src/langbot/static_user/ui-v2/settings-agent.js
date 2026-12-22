@@ -11,7 +11,7 @@
   const S = {
     providers: [], models: [], defaultModel: '',
     editingProvider: '', chat: null,
-    channels: null, qrSession: '', qrTimer: null
+    channels: null, channelPlatform: '', qrSession: '', qrKind: '', setup: null, qrTimer: null
   };
 
   async function api(path, options) {
@@ -259,13 +259,22 @@
   }
 
   /* ------------------------------------------------------------------ 对话助手 */
-  function renderChatTools(available, selected) {
+  function toolLabel(labels, name) {
+    if (!labels) return '';
+    return labels[name] || '';
+  }
+
+  function visibleToolLabel(labels, name) {
+    return toolLabel(labels, name) || name || '其他工具';
+  }
+
+  function renderChatTools(available, selected, labels) {
     const box = $('#agentChatTools');
     if (!box) return;
     const chosen = new Set(selected || []);
     const names = Array.from(new Set([...(available || []), ...(selected || [])])).sort();
     box.innerHTML = names.length ? names.map(name => `
-      <label><input type="checkbox" class="agent-chat-tool" value="${esc(name)}"${chosen.has(name) ? ' checked' : ''}> ${esc(name)}</label>
+      <label><input type="checkbox" class="agent-chat-tool" value="${esc(name)}"${chosen.has(name) ? ' checked' : ''}> ${esc(visibleToolLabel(labels, name))}</label>
     `).join('') : '<div class="empty">没有可选工具</div>';
   }
 
@@ -283,7 +292,7 @@
       if (select) {
         select.innerHTML = '<option value="">跟随工作区默认</option>' + S.models.map(m => option(m.uuid, m.name, m.uuid === chat.model_uuid)).join('');
       }
-      renderChatTools(chat.available_tools || [], chat.tools || []);
+      renderChatTools(chat.available_tools || [], chat.tools || [], chat.tool_labels || {});
       $('#agentChatIterations').value = chat.max_tool_iterations == null ? 100 : chat.max_tool_iterations;
       $('#agentChatTimeout').value = chat.timeout_seconds == null ? 300 : chat.timeout_seconds;
       const ctx = chat.context || {};
@@ -343,22 +352,24 @@
   }
 
   /* ------------------------------------------------------------------ 渠道 */
+  const CHANNEL_STATUS_LABELS = { running: '运行中', enabled_not_running: '已启用未运行', disabled: '已停用' };
+  const CHAT_TYPE_LABELS = { private: '私聊', person: '私聊', friend: '私聊', direct: '私聊', group: '群聊', groups: '群聊', room: '群聊' };
+
   function renderChannels(channels) {
     const box = $('#agentChannels');
     if (!box) return;
-    const labels = { running: '运行中', enabled_not_running: '已启用未运行', disabled: '已停用' };
     box.innerHTML = channels.length ? channels.map(c => `
       <div class="agent-line">
         <div class="grow">
-          <b>${esc(c.name || '微信')}</b>
-          <div class="agent-code">${esc(c.platform || '')} · ${esc(c.account_id || '未登录')} · ${esc(c.base_url || '')}</div>
-          <div class="agent-meta">${c.runtime && c.runtime.running ? '轮询运行中' : '轮询未运行'}${c.runtime && c.runtime.reason ? '（' + esc(c.runtime.reason) + '）' : ''} · 白名单 ${Number(c.allowlist_count || 0)} 人</div>
+          <b>${esc(c.name || c.platform_label || '渠道')}</b>
+          <div class="agent-code">${esc(c.platform_label || c.platform || '')}${c.transport_label ? ' · ' + esc(c.transport_label) : ''}${c.account_id ? ' · ' + esc(c.account_id) : ''}</div>
+          <div class="agent-meta">${c.runtime && c.runtime.running ? '运行中' : '未运行'}${c.runtime && c.runtime.reason ? '（' + esc(c.runtime.reason) + '）' : ''} · 白名单 ${Number(c.allowlist_count || 0)} 人</div>
         </div>
-        <span class="agent-op ${c.status === 'running' ? 'ok' : (c.enabled ? 'warn' : '')}">${esc(labels[c.status] || c.status || '未知')}</span>
+        <span class="agent-op ${c.status === 'running' ? 'ok' : (c.enabled ? 'warn' : '')}">${esc(CHANNEL_STATUS_LABELS[c.status] || c.status || '未知')}</span>
         ${c.enabled
           ? `<button type="button" class="btn sm" onclick="agentToggleChannel('${esc(c.uuid)}', false)">停用</button>`
           : `<button type="button" class="btn sm" onclick="agentToggleChannel('${esc(c.uuid)}', true)">启用</button>`}
-      </div>`).join('') : '<div class="empty">还没有微信渠道。点“微信扫码登录”添加。</div>';
+      </div>`).join('') : '<div class="empty">还没有渠道。微信点“微信扫码登录”，其他平台在下方选择并保存。</div>';
   }
 
   function renderLogs(logs) {
@@ -368,7 +379,7 @@
     box.innerHTML = logs.slice().reverse().map(row => `
       <div class="agent-line">
         <div class="grow"><b>${esc(row.sender_id || '未知发送者')}</b>
-          <div class="agent-meta">${esc(row.time || '')} · ${esc(row.platform || '')} · ${esc(row.chat_type || '')}</div>
+          <div class="agent-meta">${esc(row.time || '')} · ${esc(channelPlatformLabel(row.platform))} · ${esc(CHAT_TYPE_LABELS[row.chat_type] || row.chat_type || '')}</div>
         </div>
         <span class="agent-op ${row.allowed ? 'ok' : 'bad'}">${row.allowed ? '放行' : '拒绝'}</span>
         <span class="agent-meta">${esc(row.reason || '')}</span>
@@ -385,16 +396,212 @@
     box.innerHTML = `<div>${esc(text)}</div><div style="margin-top:4px">当前启用的微信轮询者：${rows || '无'}</div>`;
   }
 
+  function channelPlatformLabel(key) {
+    const rows = (S.channels && S.channels.platforms) || [];
+    const item = rows.find(p => p.id === key || p.platform_key === key);
+    return item ? item.label : String(key || '');
+  }
+
+  function selectedPlatform() {
+    const rows = (S.channels && S.channels.platforms) || [];
+    return rows.find(p => p.id === S.channelPlatform) || rows[0] || null;
+  }
+
+  function renderChannelPlatforms() {
+    const select = $('#agentChannelPlatform');
+    const rows = (S.channels && S.channels.platforms) || [];
+    if (select) {
+      if (!rows.length) select.innerHTML = '<option value="">没有平台清单</option>';
+      else {
+        if (!S.channelPlatform || !rows.some(p => p.id === S.channelPlatform)) S.channelPlatform = rows[0].id;
+        select.innerHTML = rows.map(p => option(p.id, p.label, p.id === S.channelPlatform)).join('');
+      }
+    }
+    renderChannelForm();
+    renderInbound();
+  }
+
+  function channelFormValues() {
+    const values = {};
+    $$('.agent-channel-field').forEach(el => {
+      const name = el.dataset.field;
+      if (!name) return;
+      values[name] = el.type === 'checkbox' ? el.checked : el.value;
+    });
+    return values;
+  }
+
+  function applyChannelShowIf() {
+    const values = channelFormValues();
+    $$('.agent-channel-row').forEach(row => {
+      const field = row.dataset.showField;
+      if (!field) { row.hidden = false; return; }
+      let expected = null;
+      try { expected = JSON.parse(row.dataset.showValue); } catch (e) { expected = null; }
+      const actual = values[field];
+      const op = row.dataset.showOp || 'eq';
+      let visible = true;
+      if (op === 'eq') visible = actual === expected;
+      else if (op === 'neq' || op === 'ne') visible = actual !== expected;
+      else if (op === 'in') visible = (expected || []).includes(actual);
+      else if (op === 'not_in') visible = !(expected || []).includes(actual);
+      row.hidden = !visible;
+    });
+  }
+
+  function renderChannelForm() {
+    const form = $('#agentChannelForm');
+    const note = $('#agentChannelPlatformNote');
+    const platform = selectedPlatform();
+    if (!form || !note) return;
+    if (!platform) {
+      note.textContent = '';
+      form.innerHTML = '<div class="empty">没有收到平台清单</div>';
+      return;
+    }
+    const meta = [];
+    if (platform.transport_label) meta.push('连接方式：' + platform.transport_label);
+    if (platform.verification) meta.push(platform.verification);
+    const callbacks = platform.callback_urls || {};
+    if (callbacks.webhook) {
+      meta.push('回调地址：' + callbacks.webhook.url);
+      if (callbacks.webhook.extra_url) meta.push('备用回调地址：' + callbacks.webhook.extra_url);
+    }
+    if (callbacks.websocket) {
+      meta.push('协议端连接地址：' + callbacks.websocket.url);
+      if (callbacks.websocket.extra_url) meta.push('备用协议端地址：' + callbacks.websocket.extra_url);
+    }
+    note.textContent = meta.join(' · ') + (platform.note ? '。' + platform.note : '');
+    if (platform.id === 'wechat') {
+      form.innerHTML = '<div class="info-note">微信渠道使用上方“微信扫码登录”，不需要填写配置表单。</div>';
+      return;
+    }
+    const schema = platform.schema || [];
+    if (!schema.length) {
+      form.innerHTML = '<div class="empty">这个平台没有可配置字段，或适配器清单未加载。</div>';
+      return;
+    }
+    const current = platform.config_public || {};
+    const secretsSet = platform.config_secrets_set || {};
+    const rows = schema.map(field => {
+      const value = current[field.name];
+      const label = `<b>${esc(field.label)}${field.required ? ' *' : ''}</b>${field.description ? `<small>${esc(field.description)}</small>` : ''}`;
+      let control;
+      if (field.type === 'boolean') {
+        const checked = value !== undefined ? !!value : !!field.default;
+        control = `<label class="check"><input type="checkbox" class="agent-channel-field" data-field="${esc(field.name)}"${checked ? ' checked' : ''}> 启用</label>`;
+      } else if (field.type === 'select') {
+        const chosen = String(value !== undefined ? value : (field.default || ''));
+        control = `<select class="agent-channel-field" data-field="${esc(field.name)}">${(field.options || []).map(o => option(o.value, o.label, String(o.value) === chosen)).join('')}</select>`;
+      } else if (field.secret) {
+        control = `<input type="password" class="agent-channel-field" data-field="${esc(field.name)}" autocomplete="off" placeholder="${secretsSet[field.name] ? '已设置，留空不变' : '请输入'}">`;
+      } else {
+        const shown = value !== undefined ? value : (field.default || '');
+        control = `<input type="text" class="agent-channel-field" data-field="${esc(field.name)}" value="${esc(shown)}">`;
+      }
+      const showIf = field.show_if || {};
+      return `<div class="set-row agent-channel-row" data-show-field="${esc(showIf.field || '')}" data-show-op="${esc(showIf.operator || 'eq')}" data-show-value="${esc(JSON.stringify(showIf.value !== undefined ? showIf.value : null))}">
+        <div class="set-label">${label}</div>
+        <div class="set-control">${control}</div>
+      </div>`;
+    }).join('');
+    const nameRow = `<div class="set-row"><div class="set-label"><b>名称</b><small>留空使用默认名称</small></div><div class="set-control"><input id="agentChannelName" type="text" value="${esc(platform.channel_name || '')}"></div></div>`;
+    const setupKind = platform.setup_kind || '';
+    const setupRow = setupKind === 'slack'
+      ? `<div class="set-row"><div class="set-label"><b>Slack 快速配置</b><small>使用 Slack 配置令牌自动创建应用与授权，凭据由服务端保存，不回显</small></div><div class="set-control"><button type="button" class="btn" onclick="agentOpenSlackSetup()">开始快速配置</button></div></div>`
+      : setupKind
+      ? `<div class="set-row"><div class="set-label"><b>平台原生授权</b><small>一键创建/绑定，凭据由服务端直接保存，不回显</small></div><div class="set-control"><button type="button" class="btn" onclick="agentStartSetup('${esc(setupKind)}')">开始授权</button></div></div>`
+      : '';
+    const setupHint = setupKind === 'slack'
+      ? 'Slack 快速配置保存后先停用；确认 App-Level Token（长连接模式）后再启用'
+      : platform.public_callback
+        ? '此平台走原生 /bots/<uuid> 回调；请确保外部平台能访问上面的回调地址'
+        : '关闭则只保存配置，不启动适配器';
+    const enableRow = `<div class="set-row"><div class="set-label"><b>保存后启用</b><small>${setupHint}</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentChannelEnable"${platform.enabled ? ' checked' : ''}> 启用</label></div></div>`;
+    const slackPanel = setupKind === 'slack'
+      ? `<div id="agentSlackSetup" class="agent-box" hidden>
+          <div class="agent-note">用 Slack 配置令牌自动创建应用。配置令牌只用于本次创建，运行凭据由平台授权后写入服务端，不回显。</div>
+          <div class="set-row"><div class="set-label"><b>Slack 应用名称</b><small>最多 35 个字符</small></div><div class="set-control"><input id="agentSlackName" type="text" maxlength="35" value="${esc((platform.channel_name || '').trim() || '知识中枢')}"></div></div>
+          <div class="set-row"><div class="set-label"><b>配置 Access Token</b><small>Slack 应用配置令牌，不是机器人令牌或 App-Level Token</small></div><div class="set-control"><input id="agentSlackAccess" type="password" autocomplete="off"></div></div>
+          <div class="set-row"><div class="set-label"><b>配置 Refresh Token</b><small>与配置 Access Token 成对获取</small></div><div class="set-control"><input id="agentSlackRefresh" type="password" autocomplete="off"></div></div>
+          <div id="agentSlackRedirectRow" class="set-row" hidden><div class="set-label"><b>OAuth 返回地址</b><small>长连接模式使用；需浏览器能访问，HTTPS 或 http://localhost</small></div><div class="set-control"><input id="agentSlackRedirect" type="text" autocomplete="off"></div></div>
+          <div class="agent-note" id="agentSlackModeNote"></div>
+          <div class="set-actions"><button type="button" class="btn primary" onclick="agentStartSlackSetup()">创建并自动配置</button><button type="button" class="btn" onclick="agentCloseSlackSetup()">收起</button><span class="state" id="agentSlackState"></span></div>
+        </div>`
+      : '';
+    form.innerHTML = setupKind === 'slack'
+      ? nameRow + rows + setupRow + slackPanel + enableRow
+      : nameRow + setupRow + rows + enableRow;
+    $$('.agent-channel-field', form).forEach(el => el.addEventListener('change', applyChannelShowIf));
+    const socketField = $('.agent-channel-field[data-field="socket_mode"]', form);
+    if (socketField && setupKind === 'slack') {
+      socketField.addEventListener('change', syncSlackSetupMode);
+    }
+    applyChannelShowIf();
+    if (setupKind === 'slack') syncSlackSetupMode();
+  }
+
+  function onChannelPlatformChange() {
+    const select = $('#agentChannelPlatform');
+    S.channelPlatform = select ? select.value : '';
+    renderChannelForm();
+    renderInbound();
+  }
+
+  function renderInbound() {
+    const platform = selectedPlatform();
+    const allow = (S.channels && S.channels.inbound_allowlist) || {};
+    const key = platform ? (platform.platform_key || platform.id) : '';
+    const peers = key && Array.isArray(allow[key]) ? allow[key] : [];
+    const input = $('#agentInboundSender');
+    if (input) input.value = peers.join(', ');
+    const meta = $('#agentInboundPlatform');
+    if (meta) meta.textContent = '当前编辑：' + (platform ? platform.label : '—') + '。只改当前平台的白名单，不会改动其他平台。';
+    const all = $('#agentInboundMeta');
+    if (all) {
+      const keys = Object.keys(allow).filter(k => (allow[k] || []).length);
+      all.textContent = '已有白名单平台：' + (keys.map(channelPlatformLabel).join('、') || '无') + '。';
+    }
+  }
+
+  async function saveAgentChannel() {
+    const platform = selectedPlatform();
+    if (!platform) return;
+    if (platform.id === 'wechat') {
+      setState('agentChannelFormState', '微信请使用扫码登录');
+      return;
+    }
+    const adapterConfig = {};
+    $$('.agent-channel-field').forEach(el => {
+      const name = el.dataset.field;
+      if (!name) return;
+      if (el.type === 'checkbox') { adapterConfig[name] = el.checked; return; }
+      if (el.value === '' && (platform.schema || []).some(f => f.name === name && f.secret)) return;
+      adapterConfig[name] = el.value;
+    });
+    const nameInput = $('#agentChannelName');
+    const enableInput = $('#agentChannelEnable');
+    const body = {
+      platform: platform.id,
+      adapter_config: adapterConfig,
+      enable: !!(enableInput && enableInput.checked)
+    };
+    if (nameInput && nameInput.value.trim()) body.name = nameInput.value.trim();
+    setState('agentChannelFormState', '保存中…');
+    try {
+      await api('/api/product/settings/channels', { method: 'POST', body: JSON.stringify(body) });
+      await loadAgentChannels();
+      setState('agentChannelFormState', '渠道已保存');
+    } catch (e) { setState('agentChannelFormState', '保存失败：' + e.message); }
+  }
+
   async function loadAgentChannels() {
     setState('agentChannelsState', '读取中…');
     try {
       const d = await api('/api/product/settings/channels');
       S.channels = d;
       renderChannels(d.channels || []);
-      const allow = d.inbound_allowlist || {};
-      const wechat = Array.isArray(allow.wechat) ? allow.wechat : [];
-      $('#agentInboundWechat').value = wechat.join(', ');
-      $('#agentInboundMeta').textContent = '当前白名单平台：' + (Object.keys(allow).filter(k => (allow[k] || []).length).join('、') || '无') + '。只改微信这一项时不会改动其他平台。';
+      renderChannelPlatforms();
       renderLogs(d.inbound_logs || []);
       renderLegacyBridge(d.legacy_bridge, d.pollers);
       setState('agentChannelsState', '已载入');
@@ -418,9 +625,133 @@
     if (S.qrTimer) { clearTimeout(S.qrTimer); S.qrTimer = null; }
   }
 
+  function slackSocketMode() {
+    const el = $('.agent-channel-field[data-field="socket_mode"]');
+    return !!(el && el.checked);
+  }
+
+  function syncSlackSetupMode() {
+    const row = $('#agentSlackRedirectRow');
+    const note = $('#agentSlackModeNote');
+    if (!row) return;
+    const socket = slackSocketMode();
+    row.hidden = !socket;
+    if (note) {
+      note.textContent = socket
+        ? '长连接模式：OAuth 返回地址只用于授权完成后让浏览器回到本页；授权后还需填写 App-Level Token 才能启用。'
+        : 'Webhook 模式：系统使用 Webhook 回调前缀 + /bots/<机器人UUID>，需要公网 HTTPS 地址；授权完成后仍会先保存为停用。';
+    }
+  }
+
+  function agentOpenSlackSetup() {
+    const box = $('#agentSlackSetup');
+    if (!box) return;
+    box.hidden = false;
+    const name = $('#agentSlackName');
+    if (name && !name.value.trim()) {
+      name.value = ((($('#agentChannelName') || {}).value || '').trim() || '知识中枢');
+    }
+    const redirect = $('#agentSlackRedirect');
+    if (redirect && !redirect.value.trim()) {
+      let origin = location.origin.replace(/\/$/, '');
+      if (location.hostname === '127.0.0.1') origin = origin.replace('://127.0.0.1', '://localhost');
+      redirect.value = origin + '/api/v1/platform/adapters/slack/setup/callback';
+    }
+    syncSlackSetupMode();
+    setState('agentSlackState', '');
+  }
+
+  function agentCloseSlackSetup() {
+    const box = $('#agentSlackSetup');
+    if (box) box.hidden = true;
+    const access = $('#agentSlackAccess');
+    const refresh = $('#agentSlackRefresh');
+    if (access) access.value = '';
+    if (refresh) refresh.value = '';
+  }
+
+  async function pollSlack() {
+    if (!S.qrSession) return;
+    const meta = S.setup || {};
+    const query = '?adapter=' + encodeURIComponent(meta.adapter || '') +
+      '&name=' + encodeURIComponent(meta.name || '') +
+      '&enable=0';
+    const link = $('#agentQrLink');
+    try {
+      const d = await api('/api/product/settings/channels/setup/slack/' + encodeURIComponent(S.qrSession) + query);
+      if (d.ok === false || d.status === 'error') {
+        clearQrTimer();
+        const msg = d.message || d.error || 'Slack 授权失败';
+        $('#agentQrState').textContent = msg;
+        setState('agentSlackState', msg);
+        setState('agentChannelsState', msg);
+        return;
+      }
+      if (d.status === 'success') {
+        clearQrTimer();
+        $('#agentQrBox').hidden = true;
+        await loadAgentChannels();
+        setState('agentChannelsState', d.message || 'Slack 授权完成，凭据已保存但尚未启用');
+        S.qrSession = '';
+        S.qrKind = '';
+        S.setup = null;
+        return;
+      }
+      if (d.status === 'waiting') {
+        if (link) {
+          if (d.authorize_url) { link.href = d.authorize_url; link.hidden = false; }
+          else { link.hidden = true; }
+        }
+        $('#agentQrState').textContent = '请在 Slack 中完成授权，完成后返回本页等待凭据保存。';
+        setState('agentSlackState', '等待 Slack 授权…');
+      } else if (d.status === 'authorizing') {
+        $('#agentQrState').textContent = '正在完成 Slack 授权…';
+      } else {
+        $('#agentQrState').textContent = '正在创建 Slack 应用…';
+        setState('agentSlackState', '正在创建 Slack 应用…');
+      }
+      S.qrTimer = setTimeout(pollQr, 2000);
+    } catch (e) {
+      $('#agentQrState').textContent = '查询 Slack 授权状态失败：' + e.message;
+      S.qrTimer = setTimeout(pollQr, 3000);
+    }
+  }
+
   async function pollQr() {
     if (!S.qrSession) return;
+    if (S.qrKind === 'slack') { await pollSlack(); return; }
     try {
+      if (S.qrKind && S.qrKind !== 'wechat') {
+        const meta = S.setup || {};
+        const query = '?adapter=' + encodeURIComponent(meta.adapter || '') +
+          '&name=' + encodeURIComponent(meta.name || '') +
+          '&enable=' + (meta.enable ? '1' : '0');
+        const d = await api('/api/product/settings/channels/setup/' + encodeURIComponent(S.qrKind) + '/' + encodeURIComponent(S.qrSession) + query);
+        if (d.ok === false || d.status === 'error' || d.status === 'expired') {
+          clearQrTimer();
+          const msg = d.message || d.error || (d.status === 'expired' ? '二维码已过期' : '授权失败');
+          $('#agentQrState').textContent = msg;
+          setState('agentChannelsState', msg);
+          S.qrSession = '';
+          S.qrKind = '';
+          S.setup = null;
+          return;
+        }
+        if (d.status === 'success') {
+          clearQrTimer();
+          $('#agentQrBox').hidden = true;
+          await loadAgentChannels();
+          const channel = d.channel || {};
+          setState('agentChannelsState', '平台授权完成' + (channel.enabled ? '，渠道已启用' : '，渠道已保存但停用'));
+          S.qrSession = '';
+          S.qrKind = '';
+          S.setup = null;
+          return;
+        }
+        $('#agentQrState').textContent = '等待平台授权确认…' + (d.status ? '（' + d.status + '）' : '');
+        S.qrTimer = setTimeout(pollQr, 2000);
+        return;
+      }
       const d = await api('/api/product/settings/channels/wechat/qr/' + encodeURIComponent(S.qrSession));
       if (d.status === 'success') {
         clearQrTimer();
@@ -463,7 +794,12 @@
     try {
       const d = await api('/api/product/settings/channels/wechat/qr', { method: 'POST', body: '{}' });
       S.qrSession = d.session_id || '';
+      S.qrKind = 'wechat';
+      S.setup = null;
       $('#agentQrImg').src = d.qr_data_url || '';
+      $('#agentQrImg').hidden = false;
+      const link = $('#agentQrLink'); if (link) link.hidden = true;
+      const cancelBtn = $('#agentQrCancel'); if (cancelBtn) cancelBtn.textContent = '取消扫码';
       $('#agentQrBox').hidden = false;
       $('#agentQrState').textContent = '请用微信扫码确认登录';
       setState('agentChannelsState', '二维码已生成，等待扫码');
@@ -471,29 +807,119 @@
     } catch (e) { setState('agentChannelsState', '启动扫码失败：' + e.message); }
   }
 
+  async function agentStartSetup(kind) {
+    const platform = selectedPlatform();
+    if (!platform) { setState('agentChannelsState', '没有选中平台'); return; }
+    clearQrTimer();
+    setState('agentChannelsState', '启动平台授权…');
+    const name = (($('#agentChannelName') || {}).value || '').trim();
+    const enabled = !!((($('#agentChannelEnable') || {}).checked));
+    try {
+      const d = await api('/api/product/settings/channels/setup/' + encodeURIComponent(kind) + '/start', { method: 'POST', body: '{}' });
+      S.qrSession = d.session_id || '';
+      S.qrKind = kind;
+      S.setup = { adapter: platform.adapter || platform.id, name, enable: enabled };
+      $('#agentQrImg').src = d.qr_data_url || '';
+      $('#agentQrImg').hidden = false;
+      const link = $('#agentQrLink'); if (link) link.hidden = true;
+      const cancelBtn = $('#agentQrCancel'); if (cancelBtn) cancelBtn.textContent = '取消扫码';
+      $('#agentQrBox').hidden = false;
+      if (!d.qr_data_url && d.qr_url) {
+        $('#agentQrState').textContent = '请打开授权地址：' + d.qr_url;
+      } else {
+        $('#agentQrState').textContent = '请扫描二维码完成平台授权';
+      }
+      setState('agentChannelsState', '授权二维码已生成');
+      pollQr();
+    } catch (e) { setState('agentChannelsState', '启动平台授权失败：' + e.message); }
+  }
+
+  async function agentStartSlackSetup() {
+    const platform = selectedPlatform();
+    if (!platform) { setState('agentChannelsState', '没有选中平台'); return; }
+    const access = ((($('#agentSlackAccess') || {}).value || '')).trim();
+    const refresh = ((($('#agentSlackRefresh') || {}).value || '')).trim();
+    if (!access || !refresh) {
+      setState('agentSlackState', '请填写配置 Access Token 和 Refresh Token');
+      return;
+    }
+    const socket = slackSocketMode();
+    const redirect = socket ? ((($('#agentSlackRedirect') || {}).value || '')).trim() : '';
+    if (socket && !redirect) {
+      setState('agentSlackState', '请填写 OAuth 返回地址');
+      return;
+    }
+    const name = ((($('#agentSlackName') || {}).value || '')).trim() || '知识中枢';
+    clearQrTimer();
+    setState('agentSlackState', '正在创建 Slack 应用…');
+    setState('agentChannelsState', '正在启动 Slack 快速配置…');
+    try {
+      const d = await api('/api/product/settings/channels/setup/slack/start', {
+        method: 'POST',
+        body: JSON.stringify({
+          adapter: platform.adapter || platform.id,
+          name,
+          access_token: access,
+          refresh_token: refresh,
+          socket_mode: socket,
+          redirect_url: redirect
+        })
+      });
+      S.qrSession = d.session_id || '';
+      S.qrKind = 'slack';
+      S.setup = { adapter: platform.adapter || platform.id, name, enable: false, socket_mode: socket };
+      $('#agentSlackAccess').value = '';
+      $('#agentSlackRefresh').value = '';
+      $('#agentQrImg').hidden = true;
+      $('#agentQrImg').removeAttribute('src');
+      const link = $('#agentQrLink'); if (link) { link.hidden = true; link.removeAttribute('href'); }
+      const cancelBtn = $('#agentQrCancel'); if (cancelBtn) cancelBtn.textContent = '取消授权';
+      $('#agentQrBox').hidden = false;
+      $('#agentQrState').textContent = '正在创建 Slack 应用…';
+      setState('agentChannelsState', '正在创建 Slack 应用…');
+      pollQr();
+    } catch (e) {
+      setState('agentSlackState', '启动 Slack 快速配置失败：' + e.message);
+      setState('agentChannelsState', '启动 Slack 快速配置失败：' + e.message);
+    }
+  }
+
   async function agentCancelQr() {
     const session = S.qrSession;
+    const kind = S.qrKind || 'wechat';
     clearQrTimer();
     S.qrSession = '';
+    S.qrKind = '';
+    S.setup = null;
     $('#agentQrBox').hidden = true;
+    const link = $('#agentQrLink'); if (link) link.hidden = true;
+    const cancelBtn = $('#agentQrCancel'); if (cancelBtn) cancelBtn.textContent = '取消扫码';
     if (session) {
-      try { await api('/api/product/settings/channels/wechat/qr/' + encodeURIComponent(session) + '/cancel', { method: 'POST', body: '{}' }); } catch (e) { /* 取消失败不阻塞 */ }
+      try {
+        const url = kind === 'wechat'
+          ? '/api/product/settings/channels/wechat/qr/' + encodeURIComponent(session) + '/cancel'
+          : '/api/product/settings/channels/setup/' + encodeURIComponent(kind) + '/' + encodeURIComponent(session) + '/cancel';
+        await api(url, { method: 'POST', body: '{}' });
+      } catch (e) { /* 取消失败不阻塞 */ }
     }
     setState('agentChannelsState', '已取消扫码');
   }
 
   async function saveInbound() {
-    const raw = ($('#agentInboundWechat').value || '').trim();
+    const platform = selectedPlatform();
+    if (!platform) { setState('agentChannelsState', '没有选中平台'); return; }
+    const key = platform.platform_key || platform.id;
+    const raw = ($('#agentInboundSender').value || '').trim();
     const ids = raw ? raw.split(/[\s,，;；]+/).map(x => x.trim()).filter(Boolean) : [];
     const allow = Object.assign({}, (S.channels && S.channels.inbound_allowlist) || {});
-    allow.wechat = ids;
+    allow[key] = ids;
     setState('agentChannelsState', '保存白名单…');
     try {
       await api('/api/product/settings/policy', {
         method: 'PUT', body: JSON.stringify({ values: { inbound_allowlist_json: allow } })
       });
       await loadAgentChannels();
-      setState('agentChannelsState', '微信入站白名单已保存');
+      setState('agentChannelsState', '入站白名单已保存');
     } catch (e) { setState('agentChannelsState', '保存白名单失败：' + e.message); }
   }
 
@@ -502,37 +928,43 @@
     return labels[role] || role;
   }
 
-  function roleCard(role, allowed, models, group) {
+  function roleCard(role, allowed, models, group, toolLabels, groupLabels, roleLabels) {
     const selected = new Set(role.tools || []);
+    const labels = toolLabels || {};
+    const groupLabel = (groupLabels && groupLabels[group]) || '';
+    const roleLabel = (roleLabels && roleLabels[role.role]) || role.label || groupLabel || '角色';
     const toolRows = (allowed || []).map(name => `
-      <label><input type="checkbox" class="agent-role-tool" data-role="${esc(role.role)}" value="${esc(name)}"${selected.has(name) ? ' checked' : ''}> ${esc(name)}</label>`).join('');
+      <label><input type="checkbox" class="agent-role-tool" data-role="${esc(role.role)}" value="${esc(name)}"${selected.has(name) ? ' checked' : ''}> ${esc(visibleToolLabel(labels, name))}</label>`).join('');
     const modelOptions = (models || []).map(m => option(m.uuid, m.name, m.uuid === role.model_uuid)).join('');
     return `<div class="agent-box agent-role" data-role="${esc(role.role)}" data-group="${esc(group)}">
-      <div class="agent-line"><div class="grow"><b>${esc(role.label || role.role)}</b> <span class="agent-code">${esc(role.role)}</span></div><span class="agent-op">下次 run</span></div>
+      <div class="agent-line"><div class="grow"><b>${esc(roleLabel)}</b>${groupLabel ? ` <span class="agent-code">${esc(groupLabel)}</span>` : ''}</div><span class="agent-op">下次运行生效</span></div>
       <div class="agent-note">提示词</div>
       <textarea class="agent-textarea agent-role-prompt" data-role="${esc(role.role)}" style="min-height:100px">${esc(role.instructions || '')}</textarea>
       ${group === 'prep' ? '<div class="agent-note">提示词末尾的输出协议由程序读取；改词时请保留，否则无法交接。</div>' : ''}
       <div class="set-row"><div class="set-label"><b>模型</b><small>只改这个角色</small></div><div class="set-control"><select class="agent-role-model" data-role="${esc(role.role)}"><option value="">跟随工作区默认</option>${modelOptions}</select></div></div>
-      <div class="agent-sub">工具权限</div>
+      <div class="agent-sub">技能与工具权限</div>
       <div class="agent-tools">${toolRows || '<div class="empty">没有可用工具</div>'}</div>
       <div class="set-row"><div class="set-label"><b>超时（秒）</b><small>60~7200</small></div><div class="set-control"><input type="number" class="agent-role-timeout" data-role="${esc(role.role)}" min="60" max="7200" step="1" value="${Number(role.timeout_seconds) || 1800}"></div></div>
-      <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentRole('${esc(role.role)}','${esc(group)}')">保存 ${esc(role.label || role.role)}</button></div>
+      <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentRole('${esc(role.role)}','${esc(group)}')">保存 ${esc(roleLabel)}</button></div>
     </div>`;
   }
 
-  function renderRolesInto(selector, roles, allowed, models, group, emptyText) {
+  function renderRolesInto(selector, roles, allowed, models, group, emptyText, toolLabels, groupLabels, roleLabels) {
     const box = $(selector);
     if (!box) return;
-    box.innerHTML = (roles || []).map(role => roleCard(role, allowed, models, group)).join('')
+    box.innerHTML = (roles || []).map(role => roleCard(role, allowed, models, group, toolLabels, groupLabels, roleLabels)).join('')
       || `<div class="empty">${esc(emptyText)}</div>`;
   }
 
   function renderFlowRoles(data) {
-    renderRolesInto('#agentFlowRoles', data.roles || [], data.allowed_tools || [], data.models || [], 'workflow', '没有读取到写作角色');
+    const toolLabels = data.tool_labels || {};
+    const groupLabels = data.role_group_labels || {};
+    const roleLabels = Object.assign({}, data.role_labels || {}, data.prep_role_labels || {});
+    renderRolesInto('#agentFlowRoles', data.roles || [], data.allowed_tools || [], data.models || [], 'workflow', '没有读取到写作角色', toolLabels, groupLabels, roleLabels);
     const box = $('#agentPrepRoles');
     if (!box) return;
     const allowed = data.prep_allowed_tools || {};
-    box.innerHTML = (data.prep_roles || []).map(role => roleCard(role, allowed[role.role] || [], data.models || [], 'prep')).join('')
+    box.innerHTML = (data.prep_roles || []).map(role => roleCard(role, allowed[role.role] || [], data.models || [], 'prep', toolLabels, groupLabels, roleLabels)).join('')
       || `<div class="empty">${esc(data.prep_roles_error || '没有读取到写前角色')}</div>`;
   }
 
@@ -542,23 +974,27 @@
     const runs = data.recent_runs || {};
     const executions = runs.executions || [];
     const cases = runs.cases || [];
+    const statusLabels = data.run_status_labels || {};
+    const caseLabels = data.case_status_labels || {};
+    const stageLabels = data.failure_stage_labels || {};
+    const deliverLabels = data.deliverable_labels || {};
     const execHtml = executions.length ? executions.map(row => `
       <div class="agent-line">
-        <div class="grow"><b>${esc(row.status || '未知')}</b>
+        <div class="grow"><b>${esc(statusLabels[row.status] || row.status || '未知')}</b>
           <div class="agent-meta">${esc(row.started_at || '')}${row.duration_ms != null ? ' · ' + Math.round(row.duration_ms / 1000) + ' 秒' : ''} · ${esc(row.uuid || '')}</div>
           ${row.error ? `<div class="agent-meta" style="color:var(--red)">失败原因：${esc(row.error)}</div>` : ''}
         </div>
-        <span class="agent-op ${row.status === 'completed' ? 'ok' : (row.status === 'failed' ? 'bad' : 'warn')}">${esc(row.status || '')}</span>
-      </div>`).join('') : '<div class="empty">还没有 Workflow 执行记录</div>';
+        <span class="agent-op ${row.status === 'completed' ? 'ok' : (row.status === 'failed' ? 'bad' : 'warn')}">${esc(statusLabels[row.status] || row.status || '')}</span>
+      </div>`).join('') : '<div class="empty">还没有流程执行记录</div>';
     const caseHtml = cases.length ? cases.map(row => `
       <div class="agent-line">
         <div class="grow"><b>${esc(row.title || row.case_id || '写作记录')}</b>
-          <div class="agent-meta">${esc(row.created_at || '')}${row.failure_stage ? ' · 失败阶段 ' + esc(row.failure_stage) : ''}</div>
+          <div class="agent-meta">${esc(row.created_at || '')}${row.failure_stage ? ' · 失败阶段 ' + esc(stageLabels[row.failure_stage] || row.failure_stage) : ''}</div>
         </div>
-        <span class="agent-op ${row.status === 'delivered' ? 'ok' : (row.status === 'not_passed' || row.status === 'revision_failed' ? 'bad' : 'warn')}">${esc(row.status || '')}</span>
-        ${(row.deliverables || []).length ? `<span class="agent-meta">${esc((row.deliverables || []).join(' / '))}</span>` : ''}
+        <span class="agent-op ${row.status === 'delivered' ? 'ok' : (row.status === 'not_passed' || row.status === 'revision_failed' ? 'bad' : 'warn')}">${esc(caseLabels[row.status] || row.status || '')}</span>
+        ${(row.deliverables || []).length ? `<span class="agent-meta">${esc((row.deliverables || []).map(x => deliverLabels[x] || x).join(' / '))}</span>` : ''}
       </div>`).join('') : '';
-    box.innerHTML = `<div class="agent-sub" style="margin-top:0;border-top:0;padding-top:0">最近 Workflow 执行</div>${execHtml}${caseHtml ? `<div class="agent-sub">最近写作 case</div>${caseHtml}` : ''}`;
+    box.innerHTML = `<div class="agent-sub" style="margin-top:0;border-top:0;padding-top:0">最近流程执行</div>${execHtml}${caseHtml ? `<div class="agent-sub">最近写作记录</div>${caseHtml}` : ''}`;
   }
 
   async function loadAgentFlow() {
@@ -660,12 +1096,13 @@
   /* ------------------------------------------------------------------ 扩展中心 */
   const CAP_LABELS = {
     'langbot.info': '基础信息', 'bot.read': '读取机器人', 'agent.context': '对话上下文',
-    'bot.message.send': '发送消息', 'bot.platform_api': '平台 API', 'models.read': '读取模型',
+    'bot.message.send': '发送消息', 'bot.platform_api': '平台接口', 'models.read': '读取模型',
     'models.invoke': '调用模型', 'storage.plugin': '插件存储', 'storage.workspace': '工作区存储',
     'config.read': '读取配置', 'plugin_tools': '插件工具', 'sandbox': '沙箱',
     'plugin.read': '读取插件信息'
   };
-  const SOURCE_LABELS = { builtin: '内置', release: 'Release', repo: '仓库', local: '本地' };
+  const SOURCE_LABELS = { builtin: '内置', release: '发布包', repo: '仓库', local: '本地' };
+  const COMPONENT_LABELS = { Tool: '工具', Command: '指令', EventListener: '事件监听', Webhook: '网络回调', Runner: '运行器', Page: '页面', KnowledgeEngine: '知识引擎', Parser: '解析器' };
   const jarg = v => esc(JSON.stringify(String(v)));
   const pluginPath = id => String(id).split('/').map(encodeURIComponent).join('/');
 
@@ -700,17 +1137,17 @@
       return `
         <div class="agent-line">
           <div class="grow">
-            <b>${esc(row.name || row.id)}</b>
+            <b>${esc(row.name_label || row.name || row.id)}</b>
             <div class="agent-meta">${esc(SOURCE_LABELS[row.source] || row.source || '')}${row.provider ? ' · ' + esc(row.provider) : ''}${row.version ? ' · v' + esc(row.version) : ''}${row.installed_version && row.installed_version !== row.version ? ' · 已装 v' + esc(row.installed_version) : ''}</div>
             <div class="agent-meta">许可 ${esc(row.license || '')} · 兼容 ${esc(core)} · 权限 ${esc(capText(row.permissions))}</div>
-            <div class="agent-meta">组件 ${esc((row.components || []).join('、') || '—')}${row.sha256 ? ' · sha256 ' + esc(row.sha256.slice(0, 12)) + '…' : ''}</div>
+            <div class="agent-meta">组件 ${esc((row.components || []).map(x => COMPONENT_LABELS[x] || x).join('、') || '—')}${row.sha256 ? ' · sha256 ' + esc(row.sha256.slice(0, 12)) + '…' : ''}</div>
             ${row.description ? `<div class="agent-meta">${esc(row.description)}</div>` : ''}
           </div>
           <div class="agent-ops">${actions.join('')}</div>
         </div>`;
     }).join('');
     if (!runtime.connected && valid.length) {
-      box.insertAdjacentHTML('afterbegin', '<div class="info-note">插件运行时未连接：内置、Skill 与静态目录仍可查看；安装/启停/挂接暂不可用。</div>');
+      box.insertAdjacentHTML('afterbegin', '<div class="info-note">插件运行时未连接：内置、技能与静态目录仍可查看；安装/启停/挂接暂不可用。</div>');
     }
   }
 
@@ -737,10 +1174,10 @@
       return `
         <div class="agent-line">
           <div class="grow">
-            <b>${esc(row.name || row.id)}</b>
+            <b>${esc(row.name_label || row.name || row.id)}</b>
             <div class="agent-meta">${esc(row.author || '')}${row.version ? ' · v' + esc(row.version) : ''}${row.license ? ' · ' + esc(row.license) : ''}${row.install_source ? ' · ' + esc(SOURCE_LABELS[row.install_source] || row.install_source) : ''}${row.debug ? ' · 调试' : ''}${row.tombstone ? ' · 已下架' : ''}</div>
             ${row.description ? `<div class="agent-meta">${esc(row.description)}</div>` : ''}
-            <div class="agent-meta">工具 ${esc(tools.join('、') || '—')}${row.permission_pending ? ' · 待确认权限' : ''}</div>
+            <div class="agent-meta">工具 ${esc(tools.map(x => visibleToolLabel(S.ext && S.ext.tool_labels, x)).join('、') || '—')}${row.permission_pending ? ' · 待确认权限' : ''}</div>
           </div>
           <div class="agent-ops">
             <span class="agent-op ${row.enabled ? 'ok' : 'bad'}">${row.enabled ? '启用' : '停用'}</span>
@@ -760,14 +1197,14 @@
     box.innerHTML = rows.length ? rows.map(row => `
       <div class="agent-line">
         <div class="grow"><b>${esc(row.name || row.id)}</b>
-          <div class="agent-meta">${esc(row.source || '')}${row.kind ? ' · ' + esc(row.kind) : ''}${row.builtin ? ' · 内置' : ''}${row.revision ? ' · ' + esc(String(row.revision).slice(0, 12)) : ''}</div>
+          <div class="agent-meta">${[row.source_label || (row.source === 'builtin' ? '内置' : row.source === 'user' ? '用户' : ''), row.kind_label || ({writing:'写作',office:'办公',delivery:'质检',interview:'访谈'}[row.kind] || ''), row.builtin && !row.source_label ? '内置' : '', row.revision ? String(row.revision).slice(0, 12) : ''].filter(Boolean).map(esc).join(' · ')}</div>
           ${row.summary ? `<div class="agent-meta">${esc(row.summary)}</div>` : ''}
         </div>
         <div class="agent-ops">
           <span class="agent-op ${row.enabled ? 'ok' : 'bad'}">${row.enabled ? '启用' : '停用'}</span>
           ${row.can_delete ? `<button type="button" class="btn sm" onclick="agentDeleteSkill(${jarg(row.id)})">卸载</button>` : '<span class="agent-op">内置不可卸载</span>'}
         </div>
-      </div>`).join('') : '<div class="empty">还没有已装 Skill</div>';
+      </div>`).join('') : '<div class="empty">还没有已装技能</div>';
   }
 
   async function loadAgentExt() {
@@ -851,13 +1288,13 @@
   function agentUploadSkill() { return agentUploadFile('/api/product/settings/extensions/skills/upload', 'agentSkillFile'); }
 
   async function agentDeleteSkill(name) {
-    if (!window.confirm('卸载 Skill ' + name + '？内置 Skill 不可卸载。')) return;
-    setState('agentExtState', '卸载 Skill 中…');
+    if (!window.confirm('卸载技能 ' + name + '？内置技能不可卸载。')) return;
+    setState('agentExtState', '卸载技能中…');
     try {
       await api('/api/product/settings/extensions/skills/' + encodeURIComponent(name), { method: 'DELETE' });
-      setState('agentExtState', 'Skill 已卸载');
+      setState('agentExtState', '技能已卸载');
       await loadAgentExt();
-    } catch (e) { setState('agentExtState', 'Skill 卸载失败：' + e.message); }
+    } catch (e) { setState('agentExtState', '技能卸载失败：' + e.message); }
   }
 
   async function agentLoadLicenses() {
@@ -959,7 +1396,9 @@
     agentSaveProvider, agentResetProvider, agentEditProvider, agentDeleteProvider,
     agentSaveModel, agentTestModel, agentSetDefault, agentSetDefaultTo, agentSetReasoning, agentDeleteModel,
     saveAgentChat, testAgentChat,
-    agentToggleChannel, agentStartQr, agentCancelQr, saveInbound,
+    agentToggleChannel, agentStartQr, agentStartSetup, agentStartSlackSetup, agentOpenSlackSetup,
+    agentCloseSlackSetup, agentCancelQr, saveInbound,
+    onChannelPlatformChange, saveAgentChannel,
     loadAgentFlow, saveAgentRole, applyAgentFlowUnifiedModel, saveAgentFlowPolicy,
     loadAgentExt, loadAgentPolicy, saveAgentPolicy,
     agentInstallEntry, agentTogglePlugin, agentAttachPlugin, agentUninstallPlugin,

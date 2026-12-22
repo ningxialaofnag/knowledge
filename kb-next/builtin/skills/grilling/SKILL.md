@@ -1,6 +1,6 @@
 ---
 name: grilling
-display_name: 写作需求访谈（Grill Me）
+display_name: 写作需求访谈
 description: 用决策树分轮问清写作需求；每轮列当前前沿问题并给推荐答案，用户确认前不写正文（触发词：Grill Me、grilling、需求访谈、拷问需求、盘问需求）
 kind: interview
 summary: 先问清、再动笔；按决策树分轮问当前必须定的决策，每题给推荐答案

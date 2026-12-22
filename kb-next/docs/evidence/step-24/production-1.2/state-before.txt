@@ -1,0 +1,16 @@
+time: 2026-12-22 07:59:55 +0800
+git: c7e2c9f26b12ec49a3f5108457738dced79f1fa7
+version: 1.1.0
+--- services ---
+kb-next        active
+kb-next-gw     active
+kb-api         active
+kb-app-legacy  active
+--- versions ---
+core: {"commit":"c7e2c9f","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-22 07:59:56","version":"1.1.0"}
+
+legacy: 1.1.0 773b06d93d85a1a4c1aee5d45969754253de659c
+api health: {"backend":"lancedb","chunks":108430,"model":"bge-small-zh-v1.5","sources":10483,"status":"ok"}
+
+appcenter: running
+

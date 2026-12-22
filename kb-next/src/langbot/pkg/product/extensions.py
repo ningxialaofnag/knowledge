@@ -45,6 +45,7 @@ from ..plugin.archive import inspect_plugin_archive
 from ..plugin.compatibility import compatibility
 from ..plugin.connector import PluginRuntimeConnector
 from ..plugin.management import parse_github_repo_url
+from .labels import SKILL_KIND_LABELS, SKILL_SOURCE_LABELS, TOOL_LABELS
 from .skills import BUILTIN_ROOT, ProductSkillService
 from .version import PRODUCT_VERSION, UPSTREAM_VERSION
 
@@ -850,19 +851,19 @@ class ExtensionCenter:
 
     async def install_skill_zip(self, file_bytes: bytes, filename: str) -> dict:
         if not filename.lower().endswith('.zip'):
-            raise ExtensionError('Skill 只接受 .zip 包', 'extension_skill_invalid')
+            raise ExtensionError('技能只接受 .zip 包', 'extension_skill_invalid')
         if not file_bytes or len(file_bytes) > MAX_PACKAGE_BYTES:
-            raise ExtensionError('Skill 包大小非法', 'extension_skill_invalid')
+            raise ExtensionError('技能包大小非法', 'extension_skill_invalid')
         try:
             rewritten, name = self._prepare_skill_zip(file_bytes)
         except ExtensionError:
             raise
         except Exception as exc:
-            raise ExtensionError(f'Skill 包无效：{type(exc).__name__}', 'extension_skill_invalid') from exc
+            raise ExtensionError(f'技能包无效：{type(exc).__name__}', 'extension_skill_invalid') from exc
         service = self._skills_service()
         builtin_names = {spec['name'] for spec in service.specs()}
         if name in builtin_names:
-            raise ExtensionError('不能通过上传覆盖内置/种子 Skill', 'extension_builtin')
+            raise ExtensionError('不能通过上传覆盖内置/种子技能', 'extension_builtin')
         repository = service._repository()
         context = await service._context()
         try:
@@ -870,7 +871,7 @@ class ExtensionCenter:
                 context, file_bytes=rewritten, data={'name': name}
             )
         except Exception as exc:
-            raise ExtensionError(f'安装 Skill 失败：{str(exc)[:300]}', 'extension_skill_install_failed') from exc
+            raise ExtensionError(f'安装技能失败：{str(exc)[:300]}', 'extension_skill_install_failed') from exc
         await service.catalog(force=True)
         await service._refresh_manager(context)
         self._audit('extension.skill.install', name, ['license', 'source'])
@@ -884,7 +885,7 @@ class ExtensionCenter:
             if not skill_files:
                 skill_files = list(root.glob('*/SKILL.md'))
             if len(skill_files) != 1:
-                raise ExtensionError('Skill 包必须包含一个 SKILL.md', 'extension_skill_invalid')
+                raise ExtensionError('技能包必须包含一个 SKILL.md', 'extension_skill_invalid')
             skill_file = skill_files[0]
             text = skill_file.read_text(encoding='utf-8')
             match = re.match(r'^---\s*\n(.*?)\n---\s*\n', text, re.S)
@@ -900,7 +901,7 @@ class ExtensionCenter:
             )
             if not valid_license(license_name) and not has_license_file:
                 raise ExtensionError(
-                    'Skill 缺少许可证声明（frontmatter license 或 LICENSE 文件）', 'extension_license_missing'
+                    '技能缺少许可证声明（frontmatter license 或 LICENSE 文件）', 'extension_license_missing'
                 )
             # 上传包统一登记为 user 来源，并补齐许可证文件；正文不改写。
             rewritten = self._rewrite_skill_zip(file_bytes, license_name, has_license_file)
@@ -947,16 +948,16 @@ class ExtensionCenter:
         catalog = await service.catalog()
         row = catalog.get(name)
         if row is None:
-            raise ExtensionError('Skill 尚未安装', 'extension_not_found')
+            raise ExtensionError('技能尚未安装', 'extension_not_found')
         builtin_names = {spec['name'] for spec in service.specs()}
         if name in builtin_names:
-            raise ExtensionError('内置 Skill 不能卸载', 'extension_builtin')
+            raise ExtensionError('内置技能不能卸载', 'extension_builtin')
         repository = service._repository()
         context = await service._context()
         try:
             await repository.delete_skill(context, name)
         except Exception as exc:
-            raise ExtensionError(f'卸载 Skill 失败：{str(exc)[:300]}', 'extension_skill_uninstall_failed') from exc
+            raise ExtensionError(f'卸载技能失败：{str(exc)[:300]}', 'extension_skill_uninstall_failed') from exc
         await service.catalog(force=True)
         await service._refresh_manager(context)
         self._audit('extension.skill.uninstall', name, ['name'])
@@ -1021,12 +1022,16 @@ class ExtensionCenter:
         metadata = manifest.get('metadata') or {}
         author = str(metadata.get('author') or '')
         name = str(metadata.get('name') or '')
+        label = metadata.get('label')
+        if isinstance(label, dict):
+            label = label.get('zh_Hans') or label.get('en_US') or ''
         description = metadata.get('description')
         if isinstance(description, dict):
             description = description.get('zh_Hans') or description.get('en_US') or ''
         return {
             'id': f'{author}/{name}'.strip('/'),
             'name': name or author or '未命名插件',
+            'name_label': str(label or ''),
             'author': author,
             'version': str(metadata.get('version') or ''),
             'description': str(description or '')[:300],
@@ -1059,6 +1064,7 @@ class ExtensionCenter:
         return {
             'id': f'{setting.plugin_author}/{setting.plugin_name}',
             'name': str(metadata.get('name') or setting.plugin_name),
+            'name_label': '',
             'author': str(metadata.get('author') or setting.plugin_author),
             'version': str(metadata.get('version') or info.get('plugin_version') or ''),
             'description': str(description or '')[:300],
@@ -1088,6 +1094,8 @@ class ExtensionCenter:
             item = {key: row.get(key) for key in keys if key in row}
             item['builtin'] = item.get('id') in builtin_names
             item['can_delete'] = not item['builtin']
+            item['source_label'] = SKILL_SOURCE_LABELS.get(str(item.get('source') or ''), '')
+            item['kind_label'] = SKILL_KIND_LABELS.get(str(item.get('kind') or ''), '')
             rows.append(item)
         return sorted(rows, key=lambda item: (0 if item.get('builtin') else 1, str(item.get('name') or '')))
 
@@ -1115,7 +1123,7 @@ class ExtensionCenter:
             raise ExtensionError('运行时没有这个插件的注册信息', 'extension_not_found')
         tools = _tool_names_from_components(info.get('components') or [])
         if not tools:
-            raise ExtensionError('这个插件没有 Tool 组件，不能挂接对话助手', 'extension_no_tools')
+            raise ExtensionError('这个插件没有工具组件，不能挂接对话助手', 'extension_no_tools')
         from .settings import chat_agent_api
 
         chat = await chat_agent_api._agent(self.ap)
@@ -1141,6 +1149,15 @@ class ExtensionCenter:
         entries, invalid = self.catalog()
         plugins = await self.plugins()
         plugins_by_id = {row['id']: row for row in plugins}
+        catalog_names = {}
+        for entry in entries:
+            if entry.get('plugin_name'):
+                plugin_id = f"{entry.get('author', '')}/{entry.get('plugin_name', '')}".strip('/')
+                if entry.get('name'):
+                    catalog_names[plugin_id] = str(entry['name'])
+        for row in plugins:
+            if not row.get('name_label') and row.get('id') in catalog_names:
+                row['name_label'] = catalog_names[row['id']]
         runtime = self._runtime()
         catalog_rows = []
         for entry in entries:
@@ -1150,6 +1167,8 @@ class ExtensionCenter:
                 'author', 'plugin_name', 'asset',
             )}
             row['compatibility'] = 'compatible'
+            if row.get('name'):
+                row['name_label'] = row['name']
             if entry['source'] == 'builtin':
                 row.update({'installed': True, 'enabled': True, 'action': 'builtin'})
             else:
@@ -1191,12 +1210,15 @@ class ExtensionCenter:
             'skills': skills,
             'plugins': plugins,
             'catalog': catalog_rows,
+            'tool_labels': TOOL_LABELS,
+            'skill_source_labels': SKILL_SOURCE_LABELS,
+            'skill_kind_labels': SKILL_KIND_LABELS,
             'invalid_catalog': invalid,
             'plugin_runtime': runtime,
             'plugin_runtime_enabled': runtime['enabled'],
             'note': (
                 '扩展中心只列出内置与静态目录中校验通过的扩展；支持本地 .lbpkg、'
-                'GitHub/Gitee Release/仓库与 Skill zip。不提供市场后台或市场 API。'
+                'GitHub/Gitee Release/仓库与技能 zip。不提供市场后台或市场 API。'
             ),
             'error': '',
         }

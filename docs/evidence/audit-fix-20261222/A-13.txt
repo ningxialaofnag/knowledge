@@ -1,0 +1,22 @@
+=== A-13 网关 chunked 请求与 502 长度 ===
+2026-12-22 13:40:15 CST
+
+【修复前】worktree bc9d1f3 跑新增测试：
+        assert seen, '上游没有收到请求'
+>       assert body == b'hello world'
+E       AssertionError: assert b'' == b'hello world'
+tests/product/test_gateway.py:400: AssertionError
+        assert head.startswith(b'HTTP/1.1 502 Bad Gateway')
+>       assert declared == len(body), (declared, len(body))
+E       AssertionError: (22, 23)
+E       assert 22 == 23
+
+【修复后】当前代码：
+......                                                                   [100%]
+6 passed in 27.03s
+
+【修法】网关解码 Transfer-Encoding: chunked（支持分块/trailer），转发时删除 TE 并补 Content-Length；非 chunked TE 返回 400；502 的 Content-Length 由实际 body 长度计算。
+
+【生产验证 13:43】
+kb-next-gw 重启 exit=0；健康 /healthz code=0；
+经 Unix socket 发 Transfer-Encoding: chunked 的 POST /app/trim.knowledgehub/api/wps/sync + X-KB-Shell，返回 HTTP 200（网关解码并转发 body）。

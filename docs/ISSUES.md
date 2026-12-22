@@ -3,6 +3,14 @@
 > 规矩：发现一个修一个，当场修，不留到「以后」。每条记录：现象 → 根因 → 修法 → 状态。
 > 状态：`已修`（代码已改且有测试/实测）｜`修复中`｜`待修`（已知未动）｜`不修`（附理由）
 
+## 文档管理第三步（2026-12-21）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| Q-144 | 用户看后反馈：文档管理不像文档管理——上传、上传文件夹、上传目录、文件传到哪儿都不清晰。 | 上传目标固定跟随当前浏览目录且只在角落提示；按钮与目标分离；上传文件夹没有落点确认与保留文件夹名选项；页头和来源大卡压在文件操作前面。 | 文档页改为文件操作前置、来源面板后置并收紧页头；工具条上方固定「上传到」目标（当前目录/已指定，可更改或跟随当前目录，根目录也能明确选）；上传进度与拖拽提示同步显示落点；上传文件夹先确认目标并可选择是否保留文件夹名；移动/新建/改名弹窗写明位置；`docs_check` 增加上传目标断言。 | 已修（开发实例）；`docs_check == DOCS: OK ==`、`audit --pages docs == FAIL: 0 ==`；开发实例实测单文件传进指定中文目录、文件夹保留/不保留文件夹名均正确；生产未动。 |
+| Q-145 | 选中文目录作上传目标后，界面与落点变成 `%E9%A1%B9%E7%9B%AEA` 这类编码目录；移动弹窗进中文目录有同样风险。 | 目录选择回调拿到的是前端编码过的路径，又直接传给接口再次编码。 | `upPickTarget` 与 `fsMovePicker` 入口先解码一次；`docs_check` 增加中文目录切换、显示、跟随当前目录断言；清理开发实例的编码测试目录。 | 已修（开发实例）；`docs_check == DOCS: OK ==`，实测上传落点为 `项目A`；移动目录由同一入口解码覆盖。 |
+| Q-146 | 新壳文档管理缺 NAS 目录来源入口，入库进度只有简化计数；智能体读不到用户指定的只读文件夹。 | 旧 dirsync/docroots 未接产品层；`/api/ingest/progress` 未用真实快照；`doc_read` 只认固定根目录。 | 新增 dirsync 核心/接口与真实进度接入；新增 agentroots 与 `/api/agentroots*`，与旧 docroots 共用 `知识库位置.txt`；`doc_read` 覆盖只读来源；文档页增加目录来源与智能体资料文件夹面板；补 14 项定向测试。 | 已修（开发实例）；14 项定向测试通过；旧入库扫描器实测收录只读来源文件；`docs_check OK`、`audit FAIL:0`；`知识库位置.txt` 加入 `.gitignore`，生产未动。 |
+
 ## 界面改版 P6 · 高级感精修（2026-12-19）
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
@@ -3622,7 +3630,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 根因 | B6 已把豆包/WorkBuddy/DSH 的对话自动同步统一到 `dsh_conv_sync.py`，心跳写 `logs/.conv_sync.heartbeat`；但 `doctor.py` 的 `_CRON_WATCH` 和 `tools/cron_watch.py` 仍保留旧 `对话导入 -> conv_import_doubao.py / logs/doubao_import.log` 映射；`deploy/cron.sh` 生成的 managed cron 块又与 `deploy/reanchor.py` 生成的 `/etc/cron.d/trim-kb` 重叠。 |
 | 修法 | 旧系统维护窗口单独提交：① 从看护表/对账表移除已合并的 `对话导入` 旧项（或正确映射到 `dsh_conv_sync.py` 且不与 `conv_sync` 重复），并补/改测试；② 清理 crontab managed 块与 cron.d 的重复调度，只留一套；③ 跑 `doctor.py --brief`、`tools/cron_watch.py` 测试、对话同步心跳/通道健康检查，确认全绿且 worker 心跳正常。 |
 | 证据 | `docs/evidence/step-01/baseline.txt`（doctor、crontab、cron 行）；`logs/channel_guard.log` 14:22–14:30 每轮 4 条相同 CHECK；`logs/.conv_sync.heartbeat` 14:26 仍在更新；`logs/doubao_import.log` 停在 2026-12-15 13:30。 |
-| 状态 | **未修**：第 1 步计划明确「旧仓库只加计划/证据/交接文档，不改业务代码」；本项不阻塞 V0（服务 active、/health ok、同步/通道正常）。已列入旧系统收尾，须在第 20 步切生产前单独处理并复测；不得把“基本正常”写成“全绿”。 |
+| 状态 | **已修（2026-12-22）**：`对话导入` 旧项已从 `doctor.py` 的 `_CRON_WATCH` 与 `tools/cron_watch.py` 移除；用户 crontab 中知识中枢重复调度已清空，调度只在 `/etc/cron.d/trim-kb` 一处。复测 `doctor.py --brief` 结论全部正常、`cron_watch` 17 项、`test_audit_1212` 全过；`logs/.conv_sync.heartbeat` 12:04 仍在更新。证据 `docs/evidence/audit-fix-20261222/S-182.txt`。后续发现的卡片停更与模板漂移见 S-458。 |
 
 ## 2026-12-19 16:09 第 4 步真查询暴露：kb_core 延迟导入仍用旧名 + tokenizers 1.0 不兼容（S-183、S-184）
 
@@ -3701,9 +3709,115 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 |---|---|---|---|---|
 | S-429 | 合并后用户要把生产定为标准 1.0，但产品版本仍为 0.0.111；`scripts/kb_ver.sh` 只改旧站 `config.py` + CHANGELOG，kb-next 的 `pyproject.toml`/`PRODUCT_VERSION`/包 `__version__`/`uv.lock`/生成 `knowledgehub.egg-info` 不同步；生产启动日志实际读取源码树 egg-info，仍打印 v0.0.111；0.0.112 的另一套口径与用户的 1.0 冲突。 | 版本工具是合并前单产品时代的；合并后版本源分散到旧站、kb-next 与新智能体包元数据，生成元数据又是生产 `PYTHONPATH=src` 下的 `importlib.metadata` 来源；缺少统一同步与跨源校验。 | 用户 2026-12-21 定标准版本为 **1.0.0**（不再 0.0.x）。重写 `scripts/kb_ver.sh`：同改并校验旧站 `config.py`、kb-next `pyproject`/`PRODUCT_VERSION`/`langbot.__init__`/`kb_core.__init__`/`uv.lock`/`knowledgehub.egg-info`、CHANGELOG，并保留不可回退的版本校验。全部源切到 1.0.0；本地 `uv sync` 刷新包元数据；测试、发版门禁夹具、证据脚本、README、CHANGELOG、HANDOFF 与记忆规则同步。 | **已修（1.0.0）**：`./scripts/kb_ver.sh --check` 全源 1.0.0；`deploy/check_release_integrity.sh . source` OK；门禁正反例 18/18；`kb-next/check.sh` 781+62 EXIT=0；`tools/pycheck.py` 201 文件 OK。生产重启后 `kb-next` 与旧站/API 均报 1.0.0。 |
 
-## 2026-12-21 macOS 1.0.0 安装验收（S-430）
+## 2026-12-21 macOS 1.0.0 安装验收（S-459）
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| S-430 | 在本机用已发布的 `知识中枢-1.0.0-macOS.dmg` 安装并启动后，主站与 `/writing` 都加载旧样式：浏览器控制台报 `Refused to apply style ... agent-round2.css ... MIME type ('text/html')`，`GET /static/ui-v2/agent-round2.css?v=20261221a` 经 8765 网关返回 404，直连 8768 返回 200。 | 22D/22F 只给 kb-next 新增的 `agent-round2.css` 被 `writing.html` 引用，但 `kb-next/gateway/kb_gateway.py` 的 `is_agent_path()` 白名单只列了 `agent-premium.css` 与 `settings-agent.js`；未列的新静态资源被转给旧站，旧站没有该文件，返回 HTML 404。 | 网关白名单补 `static/ui-v2/agent-round2.css`；`test_gateway.py` 补回归断言。升级为 **1.0.1** 并重打两包，重新在 Mac 上通过 DMG 安装并复测。 | **已修（1.0.1）**：定向网关测试 2 passed；见下方交接与本地安装复测证据。 |
-| S-431 | 用户在本机安装 1.0.0 后实测：原生窗口最上面（标题栏）仍是旧版黑色，与浅色页面和浅色框架不一致。 | `mac/installer/AppShell.swift` 仍硬编码 `NSAppearance(named: .darkAqua)`、`#0f1419` 深色窗口底，启动/权限/错误提示页也沿用深色。 | 原生窗口改浅色 `.aqua`、透明标题栏、暖白底 `#F8F6F2`、去掉标题栏分隔线；三张壳内提示页同步浅色；发版完整性门禁增加浅色壳检查，禁止 `darkAqua` 回退。重新构建 1.0.1 并覆盖安装复测。 | **已修（1.0.1）**：见交接与本地安装复测证据。 |
+| S-459 | 在本机用已发布的 `知识中枢-1.0.0-macOS.dmg` 安装并启动后，主站与 `/writing` 都加载旧样式：浏览器控制台报 `Refused to apply style ... agent-round2.css ... MIME type ('text/html')`，`GET /static/ui-v2/agent-round2.css?v=20261221a` 经 8765 网关返回 404，直连 8768 返回 200。 | 22D/22F 只给 kb-next 新增的 `agent-round2.css` 被 `writing.html` 引用，但 `kb-next/gateway/kb_gateway.py` 的 `is_agent_path()` 白名单只列了 `agent-premium.css` 与 `settings-agent.js`；未列的新静态资源被转给旧站，旧站没有该文件，返回 HTML 404。 | 网关白名单补 `static/ui-v2/agent-round2.css`；`test_gateway.py` 补回归断言。升级为 **1.0.1** 并重打两包，重新在 Mac 上通过 DMG 安装并复测。 | **已修（1.0.1）**：定向网关测试 2 passed；见下方交接与本地安装复测证据。 |
+| S-460 | 用户在本机安装 1.0.0 后实测：原生窗口最上面（标题栏）仍是旧版黑色，与浅色页面和浅色框架不一致。 | `mac/installer/AppShell.swift` 仍硬编码 `NSAppearance(named: .darkAqua)`、`#0f1419` 深色窗口底，启动/权限/错误提示页也沿用深色。 | 原生窗口改浅色 `.aqua`、透明标题栏、暖白底 `#F8F6F2`、去掉标题栏分隔线；三张壳内提示页同步浅色；发版完整性门禁增加浅色壳检查，禁止 `darkAqua` 回退。重新构建 1.0.1 并覆盖安装复测。 | **已修（1.0.1）**：见交接与本地安装复测证据。 |
+
+## 2026-12-21 1.1 技能中文与原生多渠道（S-430–S-433）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-430 | 后台技能/插件/角色选择大量英文：工具 ID、角色 code、技能 source/kind、组件名、“Skill”文案直接展示；用户要求选择时只看中文。 | 只有 `/api/skills` 名称、workflow 角色 label 和 prep label 是中文；前端直接渲染内部 ID，API 没有统一中文标签。 | 新增 `labels.py` 与只读 `*_label`/`tool_labels` 字段；设置页角色卡、对话助手工具、扩展中心、运行记录和写作页工具/角色/输出改中文；内置技能“写作需求访谈（Grill Me）”展示名改“写作需求访谈”，内置目录与插件名改中文；保存仍用英文 ID、提示词工具名不变。 | **已修（1.1.0）**：`check.sh` 789+62 EXIT=0；`test_product_labels.py` 覆盖 27 个工具、8 角色、状态/交付物/技能来源/类型与内置技能显示名；`writing.html`、`settings-agent.js` 语法通过。 |
+| S-431 | 渠道页只显示微信，`POST /channels` 拒绝其他平台；目录用 legacy 适配器 ID，无法配置 QQ/企业微信/钉钉/飞书。 | 产品层第 15 步只做了微信；原生 `*-omni` 适配器未接入目录/表单；部分依赖缺失。 | 目录改用 `qqofficial-omni`/`wecom-omni`/`wecombot-omni`/`dingtalk-omni`/`lark-omni`；按 manifest 动态生成表单；通用创建/更新/启停走 `bot_service` 与路由 Workflow；密钥不回显、留空保留、失败回滚；补 `lark-oapi`/`dingtalk-stream`/`pycryptodome`；前端改为平台选择+动态表单+按平台白名单，微信扫码保留。 | **已上线（1.1.0，2026-12-21 15:51）**：生产 venv 装 `lark-oapi 1.9.0`/`dingtalk-stream 0.24.3`/`pycryptodome 4.8.0`/`websockets 15.0.1`；四组件重启后 `/api/about` 均 1.1.0；`/api/product/settings/channels` 返回 6 平台、依赖错误为空、原微信渠道仍 running；证据 `kb-next/docs/evidence/step-23/production-1.1/`。真实外部凭据入站尚未验证（S-433）。 |
+| S-432 | 企业微信自建应用 `wecom-omni` 只支持统一 Webhook；本机 `/bots/<uuid>` 路由未挂载、网关只转 `/agent*`/`/writing*`/`/api/product/`，且无公网入口，启用了也收不到消息。 | 原生适配器只实现 Webhook 接收；产品当前无回调路由与公网前缀。 | 1.1 时如实标注；全量移植阶段按 LangBot 原生机制挂载 `/bots/<uuid>`、OneBot 反向 WS，并让网关转发与升级。 | **已修（2026-12-21 全量移植，见 S-438）**：生产核心与 LAN 网关均能到达原生回调入口；公网可达性仍由外部网络配置决定。 |
+| S-433 | QQ/钉钉/飞书/企业微信真实账号未配置，无法验证真实入站与回复。 | 用户未提供外部平台凭据；依赖已可导入但平台侧应用/权限/IP 白名单属于外部前置条件。 | 1.1 只验证到“适配器可导入、配置可保存/启停”，不宣称可用；等用户提供凭据后逐平台做真实入站与回复验收。 | **待验证**：生产已上线 1.1.0，真实凭据未提供；验收前不写“已可用”。 |
+
+## 2026-12-21 1.1 上线巡检工具修复（S-434–S-435）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-434 | 清理旧截图目录后执行 `venv/bin/python tools/ui/audit.py` 直接退出：`FileNotFoundError: .../docs/shots/ui-audit`，UI 巡检无法开始。 | 清理删除了 `shots/`，但 `docs/shots` 是指向 `../shots` 的软链，巡检输出父目录不存在。 | 重建 `shots/` 与 `shots/ui-audit`、`shots/ui-matrix` 输出目录；`shots/` 在 `.gitignore` 中，不入库。 | **已修（2026-12-21）**：audit 可正常启动并写截图；新建目录不进 Git。 |
+| S-435 | 合并后全量 UI 巡检失败/误判：菜单清单仍含已下线的 extlib/conv/graph/nexus；智能写作 iframe 只认 `/agent`，报 `toggleAgentPanel is not defined`；主站 body 已无 `agent-page`；设置页分节仍用 `SET_SECS/setSec`；1024 外宽时 iframe 内宽约 898，嵌入页走手机抽屉但巡检按外宽判桌面；图谱实时数据 `/api/stats` 需约 3–12 秒，固定等 5 秒会误判未接入。 | 1.0 合并/清理后菜单、iframe 路径与设置页签改版，巡检脚本未同步；嵌入页断点按 iframe 内宽而不是主站外宽。 | `audit.py` 页面清单改为当前 8 项；iframe 识别 `/writing` 或 `/agent`；去掉旧 body 类要求；嵌入页桌面/手机分支改用 iframe `innerWidth`；`nebula` 等到实时数据到位再测；`matrix.py` 页面清单同步，设置分节改按 `.set-tabs [data-set]` + `setSettingsTab`，智能写作 iframe 同样按内宽判断。 | **已修（2026-12-21）**：`audit.py --quick` 末行 `== FAIL: 0 ==`；全量 17 档 × 8 页末行 `== FAIL: 0 ==`；`matrix.py` 末行 `== 有问题的页面/视口: 0 ==`；证据 `kb-next/docs/evidence/step-23/production-1.1/`。 |
+
+## 2026-12-21 LangBot 全量移植纠偏（S-436–S-442）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-436 | 用户 17:50 纠偏：产品渠道页只开放 6 个平台；LangBot 后台与全部通信适配器必须完整移植，只替换自带知识库/RAG。 | 产品层用固定 `PLATFORM_CATALOG` 白名单覆盖 LangBot 原生适配器清单，把批准范围当成了删功能的依据。 | 目录改为“原有 6 个中文项 + LangBot `get_available_adapters_info()` 返回的其余适配器”，按上游清单生成中文标签/配置项/连接方式，不删 legacy 适配器；保存/启停仍走 `bot_service`。 | **已修（2026-12-21）**：生产返回 35 个适配器（排除内部 websocket），35/35 available；生产页面 35 项、`console_errors=[]`；定向测试通过。 |
+| S-437 | 35 个适配器中 10 个无法导入：discord/line/slack/telegram（legacy 与 omni 各一）、matrix、wechatpad。 | 产品依赖只声明了 aiocqhttp/lark/dingtalk；其余通道 SDK 未纳入依赖。 | 确认需补 `discord.py`、`line-bot-sdk`、`matrix-nio`、`slack-sdk`、`python-telegram-bot`、`telegramify-markdown`、`websocket-client`；先写入 `pyproject.toml` 并 `uv lock`（`httpx` 随 python-telegram-bot 约束降到 0.28.1），再安装到生产 venv。 | **已修**：生产 venv 安装 7 个 SDK（另按约束安装 11 个传递包），35 个适配器模块在生产 venv **35/35** 可导入；生产 `/api/product/settings/channels` 35 个平台全部 available；备份 `backups/kb-next-langbot-full-pre-20261221-1845/`。 |
+| S-438 | Webhook 类适配器（企业微信自建应用、公众号、企微客服、LINE、WhatsApp、HTTP 通用接入等）需要回调入口；当前无 `/bots/<uuid>` 等回调路由，产品只能保存配置。 | 1.1 范围自行排除了回调入口，与“所有通信组件都要适配”的口径冲突；网关混合路由也漏了 `/bots`，且只做普通 HTTP 透传。 | 按 LangBot 原生机制挂载 GET/POST `/bots/<uuid>[/<path>]` 与 OneBot v11 反向 WS；网关 `is_agent_path` 增加 `/bots/` 并支持 Upgrade 双向隧道；渠道 API 返回 `callback_urls`，前端展示回调/协议端地址。 | **已修（`8432454`、`beaa288`）**：dev `http_bot` 真实 POST `/bots/<uuid>` 返回 202，随后 `workflow_run outcome=ok`；生产核心与 LAN 网关未知 bot 返回 JSON 404，微信 bot 返回 501（该适配器不支持统一 Webhook），OneBot WS 返回 404（已不再 500）；网关/回调测试 10 passed。 |
+| S-439 | 渠道保存后 `inbound_secret`（http_bot）等字段会出现在 `config_public` 响应中；WebSocket 路由 404 时生产返回 500。 | 密钥字段名单只覆盖旧字段；产品全局 404 处理器在 WebSocket 上下文直接读 `request.path`。 | 扩充密钥字段（inbound/outbound/signing_secret、channel_access_token、access/app/bot token 等）并统一脱敏；404 处理器按 request/websocket 上下文取路径。 | **已修（`8432454`、`beaa288`）**：dev 重启后渠道响应不再回显 `inbound_secret`，仅 `config_secrets_set` 为 true；生产 WebSocket 404 已从 500 变为 404；`test_step22_bot_webhooks.py` 7 passed。 |
+| S-440 | 渠道后台只提供微信扫码登录；飞书、钉钉、企业微信智能机器人、QQ 官方、Zalo 的原生一键创建/绑定（二维码授权）无入口，只能手填凭据。 | 产品渠道 API 只暴露微信扫码；适配器清单里的 `qr-code-login` 虚拟字段被表单跳过，`CredentialSetupService` 的其他原生流程未接入。 | 平台目录返回 `setup_kind`；新增 `/api/product/settings/channels/setup/<kind>/start|status|cancel`，复用原生 lark/dingtalk/wecombot/qqofficial/zalo 流程；成功状态由服务端调用渠道保存服务落盘，凭据不进入 HTTP 响应；渠道表单显示“平台原生授权”，二维码/进度复用现有扫码框。 | **已修（`c6e10a5`）**：`check.sh` 804+62 passed；`test_step23_channel_setup.py` 5 passed；dev 实际启动 Lark 注册返回二维码，浏览器点击开始授权→等待→取消、`console_errors=[]`。Slack 的 `quick_setup` 已由 S-442 补齐。 |
+| S-441 | 插件 Webhook 组件没有公开入口：`/plugins/webhooks/<installation_uuid>/<webhook_name>` 未挂载，扩展装了也不能接收外部回调。 | 第 12 步清退 `/api/v1` 路由组时把 `plugin_webhooks` 一并移除；产品壳只恢复了插件安装/启停，没有恢复插件自己的 Webhook 路由。 | 按上游 v4.12.3 原生逻辑挂载 `/plugins/webhooks/...`（GET/POST/PUT/PATCH/DELETE，含子路径），复用 `resolve_public_webhook`、`handle_public_webhook`、限流与安全响应头；网关同步转发 `/plugins/webhooks/`。 | **已修（本轮提交）**：`test_step24_plugin_webhooks.py` 3 passed；未知安装/名称返回 404、插件错误码按上游映射且不泄露内部异常。 |
+| S-442 | Slack 只支持手填机器人令牌；原生 `quick_setup`（配置令牌自动创建应用并走 OAuth）无产品入口，OAuth 回调 `/api/v1/platform/adapters/slack/setup/callback` 在第 12 步清退后也未挂载。 | 原产品接入只复用 `CredentialSetupService` 的二维码流程；Slack 是“先有机器人 UUID、再创建应用、浏览器 OAuth 回调”的另一条原生流程，需要单独对接，且回调不在产品壳内。 | 按 LangBot 原生 `SlackSetupService` 对接：渠道启动前创建/复用停用的 Slack 占位机器人，`setup/slack/start` 接收配置 Access/Refresh Token；状态查询复用原生进度并仅在服务端保存 bot_token/signing_secret；挂载原生 OAuth 回调并调用 `finish`，网关转发该回调；前端增加 Slack 快速配置面板与“前往平台授权”入口，凭据不回显。 | **已修（`3ec0a0b`）**：`test_step15_channels.py`/`test_step23_channel_setup.py`/`test_gateway.py` 共 38 passed；`check.sh` 813+62 passed；生产 UI Slack 面板 390/768/1024/1440 四档无溢出、`console_errors=[]`；核心与 LAN 网关回调可达；证据 `kb-next/docs/evidence/step-23/slack-quick-setup-20261221/`。真实 Slack 授权需用户凭据与公网 HTTPS（或 localhost 浏览器回调）。 |
+
+## 2026-12-21 文档管理拆分（S-443–S-447）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-443 | 文档管理页的行内操作按钮（改名/移动/删除/详情/知识页/重处理）只有 `data-fsact` / `data-act` 标记，点击没有反应；用户看页面时像是「只能看，不能管」。 | 旧文档管理页的行内按钮没有建立委托事件处理；拆分页面前也未补齐，导致按钮只有样式没有行为。 | 在 `#v-docs` 上统一委托 `data-fsact`（目录的进入/文章/改名/移动/删除，文章的改名/删除）和 `data-act`（详情/知识页/重处理）；目录与文章两个分区共用同一套行内操作入口。 | **已修（开发验证，2026-12-21）**：`docs_split_e2e.py` 实测目录新建/改名/删除、文章上传/改名/删除；`docs_split_move_e2e.py` 实测文章移动和目录移动，均无控制台错误；`docs_check.py == DOCS: OK ==`；`audit.py --pages docs` 17 档 `FAIL: 0`。生产未切换，远程入口待验证。 |
+| S-444 | 文档管理页下方「入库进度与来源」里的“添加 NAS 目录 / 添加文件夹 / 刷新 / 删除 / 浏览”按钮没有反应，只能看到已加载的来源列表。 | 这些按钮是内联 `onclick`，但 `ds*` / `ar*` 函数在用户壳 IIFE 内没有挂到 `window`，浏览器找不到函数；上一轮只验证了面板加载，没有验证添加动作。 | 把 `dsLoad/dsAdd/dsRemove/dsEdit/dsScan/dsBrowse/dsBrowseAt/dsBrowseUp/dsPickHere/dsSave` 与 `arLoad/arAdd/arRemove/arSave` 统一挂到 `window`；`docs_check.py` 增加“添加弹窗可打开”断言。 | **已修（开发验证，2026-12-21）**：Playwright 实测点击两个添加按钮分别打开“添加 NAS 目录”“添加对话助手资料文件夹”弹窗，控制台无错误；`docs_check` 通过。 |
+| S-445 | 手机端上传完成后的上传进度面板会盖住删除确认弹窗，点不到弹窗底部按钮（远程实测复现）。 | 上传进度面板 `z-index:999`，确认弹窗遮罩 `z-index:200`，弹窗在面板下面；桌面端因为位置不重叠没有暴露。 | 将 `.modal-mask` 的 z-index 提到 1200，弹窗始终在上传面板之上；进度面板仍可正常查看/收起。 | **已修（2026-12-21 开发验证）**：远程手机视口复测上传后打开删除弹窗，弹窗按钮可点击；测试目录/文件已清理。 |
+| S-446 | 上传入口混在文章管理页：文章页同时有文章查找/删除和「添加文章/上传文件夹/上传目标」，目录页也有「上传到本目录」；管理文章、管理目录、上传文章没有拆成三个独立入口，手机上尤其不容易一眼分清。 | 之前只把文档管理分成文章/目录两个分区，上传作为文章页的操作组；用户 2026-12-21 23:32 明确要求三大功能严格区分、方便易用。 | 顶部改为「文章管理 / 目录管理 / 上传文章」三个独立入口；上传目标、选文件、上传文件夹、拖拽和来源面板整体移到上传页；文章页只留查找/改名/移动/删除/下架恢复，目录页去掉上传按钮；`docs_check.py` 按三入口并验证文章/目录页不混入上传控件。 | **已修（2026-12-21 验证）**：生产 `docs_check.py` 58 项 ok、`audit.py --pages docs` 17 档 FAIL:0；远程手机 390×844 经上传页新建目标目录→选文件→上传→文章管理删除→目录管理删除空目录成功并清理；截图 `docs/screenshots/docs-three-20261221-*.jpg`。 |
+| S-447 | 远程慢网下选上传目标或移动目录：点进子目录后马上确认，目录列表请求稍后返回，会把刚关闭的上传目标弹窗重新顶开；移动弹窗加载时「移到这里」仍可点，可能按上一个目录移动。CDP 延迟 1800ms 复现：目标已切换后 2.59 秒弹窗重新出现；`docs_check` 在重置目标时被遮罩卡住。 | `upPickTarget()` / `fsMovePicker()` 的异步 `/api/fs/list` 没有请求序号，旧响应回来后无条件 `openModal()`；上传目标「当前选择」只在响应后更新；移动确认按钮加载期间没有禁用。 | 增加 `modalReq` 序号，打开/关闭弹窗和再次进入子目录都会使旧请求失效；上传目标点击后立即显示所选中文路径，旧响应不再重开弹窗；移动目录加载时禁用确认并显示「加载中…」，等列表返回后才启用。 | **已修并验收（2026-12-22，1.2.0）**：`docs_check.py` 新增 5 项慢网断言，生产 **63 项 ok，DOCS: OK**；`check.sh` **820 + 73 passed，EXIT=0**；`audit.py --pages docs` **17 档 FAIL: 0**；修复前后慢网复现记录见 `kb-next/docs/evidence/step-24/picker-race-20261222/`。 |
+
+## 2026-12-22 知识图谱改版（S-448–S-449）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-448 | 知识图谱嵌入页整页深色（连内部顶栏/标签、标题说明、右侧关系面板、观测侧栏、手机内容），与浅色菜单/外壳不协调；关系图只有无向线段，点节点仅高亮直接邻居，无法看出方向、入/出关系，关系类型只显示计数不可筛选；用户 2026-12-22 明确要求改版，并拒绝在方案选项里自己做选择。 | 页面沿用旧深空全屏皮肤，只把 iframe 套进新壳；关系图绘制没有表达有向关系、没有按选中节点聚焦邻居，关系类型 chips 没有事件。 | 新增 `embed-light.css`：嵌入模式聚焦页改为浅色页面 + 中心深色图卡；顶栏/控制/标题/右侧面板/观测侧栏/手机内容浅色；手机仅 `#m-graph` 深色；星图/文档星团画布保留深色。`universe.js` 增加聚焦直接邻居、有向边箭头、它指向/指向它/双向分组、关系类型筛选、「全图」还原与入出计数；主壳图谱说明去掉「深色」字样。 | **已修（2026-12-22，待用户验收）**：生产 `nebula_check.py` **143 项 ok**（9 个外宽 + 交互）、`audit.py --pages nebula` **17 档 FAIL:0**、全量 `audit.py` **17 档 × 8 页 FAIL:0**、`check.sh` **820+73 passed**、`pycheck` 201 文件 OK；截图 `docs/screenshots/graph-light-20261222-*.jpg`；证据 `kb-next/docs/evidence/step-25/`。 |
+| S-449 | 旧图谱巡检在 1.0/1.1 新壳后用不了：`nebula_check.py` 仍要求 `body.graph-page`、旧的全屏 iframe 几何和整页深色，基线 39 ok/21 fail 并超时；`theme_check.py` 仍断言图谱整页深色、智能写作 iframe `/agent`（实际 `/writing`）、已下线的 conv/extlib 页面和旧菜单。 | 1.0/1.1 合并、iframe 化与新壳重构后，部分 UI 巡检脚本没有同步；`theme_check` 多个旧假设已不存在。 | `nebula_check.py` 重写为当前壳与浅色外壳/深色图区的检查（143 项）；`theme_check.py` 只更新图谱段为「浅色页面 + 仅星图画布深色」，其余旧断言未改。 | **部分修复**：`nebula_check.py` 通过；`theme_check.py` 1440 一轮仍有 8 项与本步无关的过期断言失败（agent iframe 路径、conv/extlib、旧菜单、cmdk 触发器等），已在交接单记录，待后续清理。 |
+| S-450 | 用户复看第一轮图谱后指出关系图「没有缩放，也没有巡航」，与参考视频的镜头运动不一致；缩放只有不显眼的滚轮、手机没有平移/双指，关系图加载后是静态镜头。 | 第一轮只补了浅色/方向/聚焦邻居；缩放没有可见控件和百分比，手机聚焦画布没有触控手势；关系图没有自动镜头巡航。 | 桌面/手机加 `−/100%/+ /适应` 工具条与巡航按钮；滚轮、单指平移、双指捏合；放大后按视口/度数增加标签；首次进入默认自动巡航（全图→3 个不同类型枢纽→全图约 31s），拖动/缩放/点节点/筛选等即接管，暂停/减少动效联动。 | **已修（2026-12-22，待验收）**：`nebula_check` **159 项 ok**、`graph_touch_check` **8 项 ok**（CDP 真触摸）、全量 `audit` **17×8 FAIL:0**、`matrix --pages nebula` **5 档 0 问题**、`docs_check` **63 项 ok**、`check.sh` **820+73 passed**、`pycheck` 202 文件 OK；证据 `kb-next/docs/evidence/step-26/`，截图/录屏 `docs/screenshots/graph-motion-20261222-*`；版本仍 1.1.0（文档验收后 1.2、图谱验收后 1.3）。 |
+
+## 2026-12-22 05:00 知识图谱真实入口路由（S-451）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-451 | 用户从 LAN 入口（`192.0.2.18:8765`）或飞牛子路径入口点「知识图谱」，iframe 仍加载旧 `static/universe`（13904 字节，12-18），没有浅色外壳、缩放和自动巡航；只有 `127.0.0.1:8765` 直连新核心能看到本轮成果。 | `kb-next-gw` 在混合路由模式（`LEGACY_PORT=8770`）只把智能体、新壳文档接口交给新核心，`/nebula`、`/nebula/universe/` 和 `/api/nebula*` 全部落到旧站；`nebula_check`/`graph_touch_check` 一直直连核心，没有覆盖用户真实入口。 | 网关 `is_agent_path` 增加 `/nebula`、`/nebula/*`、`/api/nebula`、`/api/nebula.js`、`/api/nebula/*` 路由到新核心；共享 `/api/stats`、`/api/topics` 等仍走旧站，避免影响旧壳页面；网关单测加断言。备份后提交 `569b692` 并重启 `kb-next-gw`。 | **已修（2026-12-22 05:00，生产）**：LAN 入口 `/nebula/universe/?embed=1` 由 13904 → **15360 字节**，含 `embed-light.css`、`data-rel-zoom`、`rel-cruise`；飞牛子路径经 Unix socket 也返回新页。真实入口 Playwright：1440 节点 1231/关系 4200、缩放 1→1.25、默认巡航、手动缩放接管；390 无溢出、放大/巡航按钮生效；console/HTTP 错误均为 0。`test_gateway.py` **4 passed**、`check.sh` **820+73**、`pycheck` 202 文件 OK。证据 `kb-next/docs/evidence/step-26/gateway-route/`、截图 `docs/screenshots/graph-entry-20261222-*`。版本仍 **1.1.0**，待用户验收；不推镜像、不打 FPK。 |
+
+## 2026-12-22 05:40 图谱真实入口全量巡检兼容（S-452）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-452 | 用户真实 LAN 入口的图谱已修复并可打开，但把 `nebula_check.py` 指到 LAN 入口时 9 个视口都报「图谱视图与 iframe 存在 missing」；该脚本此前只验证过核心直连。 | `nebula_check.py` 的入口定位硬编码新壳的 `.iframe-wrap`，而网关后的旧壳直接把 iframe 放在 `#v-nebula`（旧壳内 `.iframe-wrap` 为 0 个）；脚本又把 `src` 读成相对属性 `nebula/universe/?embed=1`，不满足 `/nebula/universe/` 断言。 | 脚本的 iframe 容器在 `.iframe-wrap` 不存在时回退到 iframe 父元素，`src` 改读浏览器解析后的 `f.src`；同时兼容新壳与旧壳；不改产品代码。 | **已修（2026-12-22，测试脚本）**：前台经 LAN 入口重跑 `nebula_check` **165 ok / 0 FAIL**、`graph_touch_check` **8 ok / 0 FAIL**；核心直连同脚本仍 **159 ok / 0 FAIL**。证据 `kb-next/docs/evidence/step-26/gateway-route/real-entry-nebula-165.txt`、`real-entry-touch-8.txt`、`core-nebula-159-20261222-0532.txt`。版本仍 **1.1.0**，生产未改，待用户验收。 |
+
+> 说明：本轮从后台作业访问 LAN 入口时收到本机网络策略 403（页面无 `#nebulaFrame`），改在前台执行后通过；403 属执行环境限制，与产品无关。
+
+## 2026-12-22 06:32 知识图谱验收自动巡检补全（S-453）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-453 | 图谱改版的验收点「减少动效」「标签 LOD」「真实滚轮接管」「手机触摸接管」「手机点节点后的方向分组」缺少自动断言：`nebula_check` 只覆盖默认巡航、按钮缩放接管和 1440 外壳，`graph_touch_check` 又以 `still=1` 跳过巡航，无法验证触摸接管；此前的相关结论依赖人工复测或源码检查。 | 首轮巡检只补了最直接的按钮/双指缩放断言，没有覆盖系统 reduce、UI 减少动效开关、桌面 Canvas 标签 LOD、390 默认巡航、触摸接管路径和手机端关系联动。 | 只改测试：`tools/ui/nebula_check.py` 增加 20 项（真实滚轮缩放/接管、`#reduce` 停巡航与拒绝启动、系统 `prefers-reduced-motion`、桌面 Canvas 标签 LOD 计数、390 默认巡航与手机 DOM 标签 LOD）；`tools/ui/graph_touch_check.py` 增加 5 项（正常打开默认巡航、单指触摸接管、手机点节点标签进入直接关系、方向分组、返回全图）。产品代码、配置、服务、版本均未动。 | **已修（2026-12-22，测试脚本）**：前台经平时 LAN 入口 `nebula_check` **185 ok / 0 FAIL**、`graph_touch_check` **13 ok / 0 FAIL**；核心直连 **179 ok / 0 FAIL**、**13 ok / 0 FAIL**；`pycheck` 202 文件 OK。证据 `kb-next/docs/evidence/step-26/acceptance-coverage/`。版本仍 **1.1.0**，待用户验收。 |
+
+## 2026-12-22 07:05 图谱多视图与回切镜头（S-454）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-454 | 用户复核指出的问题：① 图谱页只有关系图做了浅色外壳、缩放和巡航，总览/文档仍是整页深色、没有缩放/巡航，对话也不自动巡航；② 关系图自动巡航拉近到 215% 后，切到总览/文档再切回，画面停在上一次的 215%，巡航不再启动。 | ① 首轮范围只覆盖 `view=focus`；② `applyView` 离开关系图时只停了巡航，没有清 `REL.cam`，回到关系图时也没有重启自动巡航，镜头保留上一处缩放。 | 总览/文档接入浅色页面 + 深色图卡（图卡宽 1400px）、缩放/平移/适应/自动巡航；新增 `STAR` 相机与巡航线，关系图/手机触摸/滚轮/拖拽共用一套操作入口；进入关系图/总览/文档时重置相机，回切关系图恢复 100% 并重新巡航；关系图巡航只走当前可见节点、保留类型筛选；增加 `.stage-wrap` 裁剪舞台布局溢出；新增对应自动断言。 | **已修并验收（2026-12-22，1.3.0）**：核心 `nebula_check` **217 ok / 0 FAIL**、`graph_touch_check` **20 ok / 0 FAIL**；真实入口星图专测 **36 ok**、主巡检 3 档 **79 ok**、触控 **20 ok**；全量 `audit.py` **FAIL: 0**；`check.sh` **820+73**；`pycheck` 202 文件 OK。证据 `kb-next/docs/evidence/step-26/all-views/`。用户已确认验收；文档管理 1.2.0（`ebc9e46`）、图谱 1.3.0（`7907798`，tag v1.3.0）先后收口，见 `step-26/production-1.3/`。 |
+
+## 2026-12-22 WPS 云文档持续同步（S-455）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-455 | 用户要求：在系统设置里建固定「WPS同步」项，授权一次后后台稳定检查并自动拉回有更新的个人 WPS 云文档；不要每次由人再点，也不要用几分钟就失效的临时授权链接。 | 此前只有一次性拉取/临时下载地址思路；WPS 个人云文档没有文件变更推送，且知识中枢系统设置里没有这个长期同步入口。 | 生产进程内新增 `WpsSyncManager`：复用 kdocs-cli 约一年的加密凭据，授权/取消/重授权、默认 10 分钟检查、`WPSDCS` 目标、递归列文件、`read-file` 正文转 Markdown、按 ID/version/mtime/size 增量、移动/改名就地搬迁、失败退避、限流收口、同步日志；系统设置新壳增加 WPS同步 页签，旧壳系统设置以 iframe 嵌入同一页；网关接入 `/api/wps/` 和设置 JS；不新增服务/端口。 | **已上线（2026-12-22）**：生产配置 enabled=true / 10 分钟 / WPSDCS；定向测试 8 passed；真实 CLI 只读验证根 386 项、docx/xlsx 正文，递归扫描 154 目录/4058 文件；临时文档库真实写入 2 份 Markdown；完整 venv 检查 product+native **828 passed**、kb_core+legacy **73 passed**、compileall/no-Flask/no-cloud/pycheck 通过；旧壳设置巡检 16 节 OK、新壳 matrix 5 档 0 问题、audit `--quick` FAIL:0。首轮同步后台进行中。已知边界：约一年后需重新授权；图片/压缩包等无法读正文的跳过并计数；WPS 个人云文档无变更推送，因此是定时检查而非实时推送。 |
+
+| S-457 | 首轮 WPS 真实同步把文档内嵌图片以 base64 写进 WPSDCS：87 个 Markdown 达 **235MB**，单份 PPT 49MB；09:30 入库进程已把其中含脏内容的 6 份读入索引。 | `drive.read_file` 即使 `enable_upload_medias=false` 仍会把文档内嵌图片作为 `data:image/...;base64,...` 原样放进 Markdown；管理器未清洗，知识库只需可检索文字。 | 新增 `clean_markdown()`：去掉 Markdown 图片与 data URI，保留文字/占位并压连续占位符；`_content_from_payload` 统一清洗后落盘。已离线清理现有 44 份（省略 2697 个内嵌图片/附件），87 个文件由 **235MB → 3.4MB**；UI 注明“文档内嵌图片也会省略”。 | **已修（2026-12-22）**：清理现有 44 份（省略 2697 个内嵌图片/附件），87 个文件 235MB→3.4M；管理器/测试已上线，重启后续同步未再出现 data:image；6 份 09:30 已入库的脏源已 dropped 重索引，后台按干净内容重新入库。 |
+
+| S-456 | 旧壳 `tools/ui/shell_check.py` 断言 `/agent` 直接访问仍落入旧壳 `page=agent` / `#v-agent`，当前 LAN 网关已把 `/agent` 重定向到新壳 `/writing`，该断言失败 1 项。 | 网关 `/agent`→`/writing` 的迁移早于该旧壳脚本同步。 | 本次只处理 WPS；旧壳脚本未扩大修改。 | **未修（既有脚本过时，与 WPS 无关）**：旧壳 `settings_check` 16 节 OK、新壳 matrix/audit 通过；该断言留待旧壳巡检脚本更新。 |
+
+
+## 2026-12-22 审计缺陷精修（A-01、A-23）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| A-01 | 新旧两套 `/api/docs/delete` 的反斜杠路径可绕过 `..` 检查，`delete_files=true` 可越界删除。 | `/api/docs/delete` 只用 `split('/')` 判 `..`；`docroots.abs_of` 对读路径宽容，写/删入口直接沿用。 | 新增 `docroots.safe_abs`（拒绝反斜杠、绝对路径、盘符、空段/`.`/`..`，`realpath` 必须在允许根内）；旧站+新壳删除入口改用；补路由/函数测试。 | **已关闭（用户 2026-12-22 11:21 验收）**：旧站 11 ok、新壳 4 passed，生产已上线；证据 `docs/evidence/audit-fix-20261222/A-01.txt`。 |
+| A-23 | `/api/reprocess` 反斜杠路径绕过校验返回 `ok:true`，启动无效子进程。 | `/api/reprocess` 仍用 `split('/')` 判 `..`；`reprocess_one.py` 与 A-01 的安全解析未收口。 | 父接口与 `reprocess_one.py` 都改用 `docroots.safe_abs`；非法路径返回 400 且不启动子进程；正常文件仍启动。 | **已关闭（用户 2026-12-22 12:08 指示「继续干完」）**：提交 `a3d6ab1`，7 ok；生产复测 400、无子进程；证据 `docs/evidence/audit-fix-20261222/A-23.txt`。 |
+| A-02 | LangBot 运行时平台键用类名（`TelegramAdapter`），目录/白名单用 manifest ID（`telegram-omni`）；24/35 适配器入站被拒。 | `normalize_platform` 只覆盖 6 个老渠道；`MessageContext.platform` 取 `type(adapter).__name__`。 | 扩全平台别名表（类名/旧 source/`-eba`）；`MessageContext`/监控/反馈改用 bot 清单 ID；gate 对旧白名单键别名兜底。 | **已上线，待验收（2026-12-22）**：39 个适配器清单归一 0 失配；`telegram-omni` 白名单放行 `TelegramAdapter`；新测试 8 passed、`test_step15_channels` 25 passed；kb-next 已重启，35 个生产目录平台键正确，`/healthz` code=0；证据 `docs/evidence/audit-fix-20261222/A-02.txt`。 |
+| A-11 | 企业微信自建应用（wecom）与智能机器人（wecombot）共用 `wecom` 平台键，入站白名单可能互相放行。 | `normalize_platform` 把 `wecombot-omni`/`wecombot` 映射为 `wecom`，目录也同键。 | wecombot 三个别名拆为独立平台键 `wecombot`；目录、运行时 gate、owner 白名单统一走 `normalize_platform`。 | **已上线，待验收（2026-12-22）**：wecom/wecombot 白名单互相隔离；新增测试 2 项 + 全渠道回归 35 passed；kb-next 已重启，生产目录键 wecom/wecombot 已分离；证据 `docs/evidence/audit-fix-20261222/A-11.txt`。 |
+| A-12 | `kb_core.wiki_engine.optimize()` 引用的 `kb_core.tools.compact_db` 未移植，恒返回 `ok:false`，索引碎片无法合并。 | 第 3 步抽取时漏了维护工具。 | 移植 `compact_db` 到 `kb_core/tools`；`extract_kb_core.py` 加入并重抽；旧工具改 `import wiki_engine` 适配重写。 | **待验收（2026-12-22）**：临时索引 optimize 返回 ok、5 个碎片合为 1 个；新测试 1 passed、导入边界 3 passed；旧站 `test_compact_db` ALL PASS；证据 `docs/evidence/audit-fix-20261222/A-12.txt`。 |
+| A-13 | 网关只读 `Content-Length`，chunked 请求体不转发却保留 `Transfer-Encoding`；502 响应 Content-Length 写死 22、body 实为 23。 | 网关只按 Content-Length 读 body，drop 表没有 TE；502 长度硬编码。 | 解码 chunked 请求体，转发前去掉 TE 并补实际 Content-Length，非 chunked TE 返回 400；502 长度按 body 计算。 | **待验收（2026-12-22）**：chunked 上游收到完整 body，502 声明=实际 23；新测试 2 项修复前 FAILED，修复后 6 passed；生产 chunked POST 经网关返回 200；证据 `docs/evidence/audit-fix-20261222/A-13.txt`。 |
+| A-03 | WPS 同步每 5 个文件写检查点时只把已处理项写进 manifest；限流/授权/中断后未处理条目和 `failed_ts` 丢失，下轮全量重读。 | 检查点 `self._manifest["files"] = new_files`，`new_files` 只含已处理项。 | 检查点改为「尚未处理的旧条目 ∪ 已处理的新条目」；删除计数仍只在完整扫描后更新。 | **待验收（2026-12-22）**：新增 20 文件第 7 个限流的回归测试，修复前 worktree 只剩 6 条 FAILED，修复后 9 passed；kb-next 已重启 `/healthz` code=0；证据 `docs/evidence/audit-fix-20261222/A-03.txt`。 |
+| A-04 | Flask `MAX_CONTENT_LENGTH` 默认 200MB、单文件业务上限 1024MB，201MB~1GB 单文件/大文件夹先被 413 拦住。 | `secure_flask_app` 与 `config.MAX_UPLOAD_MB` 默认 200MB，与 `MAX_FILE_MB` 脱节。 | 单次请求总量默认 4096MB（多文件/整文件夹）；单文件 1024MB；config 强制 `MAX_UPLOAD_MB>=MAX_FILE_MB`；Flask 跟随 config；env/部署文档/用户手册同步。 | **待验收（2026-12-22）**：新增 7 项测试，修复前 worktree FAILED 5，修复后 7 ok；`test_upload_types` 24 通过；旧站已重启 `/health` ok；证据 `docs/evidence/audit-fix-20261222/A-04.txt`。 |
+| A-50 | 大文档入库只保留前 70 块（默认 `DEFAULT_MAX_CHUNKS=70`），长文档检索覆盖被牺牲；今日 100 篇、历史 455 条截断告警。 | 块上限默认 70，`ingest_text` 直接切前 70 块并标 `truncated`。 | 默认 0=不限（仍可由 `--max-chunks` 临时设上限）；新增 `--reindex-truncated` 只重索引库中旧 `truncated` 文档。 | **待验收（2026-12-22）**：100 块测试修复前只入 70 块 FAILED，修复后全部入库 6 ok；生产库 250 篇旧截断文档重索引进行中；证据 `docs/evidence/audit-fix-20261222/A-50.txt`。 |
+| A-51 | WPS 首轮 4 个文件 failed：`.docm`/`.rtf` 服务端不支持；`.doc` 转换超时；PDF 抽取失败。 | 管理器把 docm/rtf 当可读类型；read_file 只用 markdown；抽取失败永远重试计 failed。 | docm/rtf 移出可读类型并标 skipped；markdown 失败对抽取类错误回退 plain（.doc 实测可读）；PDF 双向失败标 skipped/wps_extract_failed。 | **待验收（2026-12-22）**：单元测试 10 passed，修复前 worktree FAILED（2 failed）；生产下一轮同步记录见证据；证据 `docs/evidence/audit-fix-20261222/A-51.txt`。 |
+| A-09 | WPS 写接口 `/api/wps/settings`、`sync`、`auth/start`、`auth/cancel` 无写守卫，跨站简单 POST 可触发。 | 新 WPS 路由未继承旧更新接口的写校验，前端发的 `X-KB-Shell` 后端未使用。 | 四个 POST 统一写守卫：`X-KB-Shell:1`、`X-Requested-With:kb-wps|XMLHttpRequest`、同源 Origin/Referer；写操作补 settings 审计。 | **待验收（2026-12-22）**：无头/错 Origin 403，正确头 200；审计落盘；修复前 worktree 无头请求 200 FAILED，修复后 10 passed；生产无头/错 Origin 均 403、正确头 200、审计落盘；证据 `docs/evidence/audit-fix-20261222/A-09.txt`。 |
+| A-10 | WPS 目标路径冲突/改名会静默覆盖另一份文档本地文件；`claimed` 未含旧目标/磁盘目标，`os.replace`/写入直接覆盖。 | 每轮 claimed 从空开始；移动/写入前不检查目标属主。 | claimed 起始并入旧 manifest 与磁盘目标；同名循环取唯一后缀；移动前遇已存在目标不覆盖；写入前校验目标属于当前文档，否则失败计数。 | **待验收（2026-12-22）**：磁盘同名与改名碰撞两场景修复前 FAILED、修复后 12 passed；证据 `docs/evidence/audit-fix-20261222/A-10.txt`。 |
+
+## 2026-12-22 12:04 系统体检卡片停更与 cron 模板漂移（S-458）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-458 | 生产切换后「知识概览 → 系统体检」卡片仍显示 2026-12-20 15:38 的 4 项故障（旧快照），现场服务与接口均正常；新壳 `doctor --brief` 又报 `health_guard`（64 分钟没动静）和 `对话导入`（166 小时没动静）两条旧告警。 | 2026-12-20 生产切换时手工把 `/etc/cron.d/trim-kb` 的 `health_guard`、`restart_app`、`backup` 换到 `kb-next` 并加了新壳 `doctor`，但没同步 `deploy/reanchor.py` 模板，也漏掉了根 `doctor --brief`；体检卡片只读根 `data/doctor_last.json`，该行缺失后数据源停在切换时刻。旧 `doctor.py` 的 `health_guard` 心跳仍指向旧站 `logs/`，且表里还留着已合并的 `对话导入`。 | ① `deploy/reanchor.py` 模板补齐新壳 `doctor`/`health_guard`/`restart_app`/`backup` 行，同时保留根 `doctor --brief`（卡片数据源）；② `doctor.py` 的 `health_guard` 心跳改指 `KB_NEXT_ROOT/logs`（默认 `<rag-stack 同级>/kb-next`），移除 `对话导入`；③ `tools/cron_watch.py` 移除 `对话导入` 映射；④ `tests/test_audit_1212.py` 放宽心跳路径解析、加「模板必须同时排两个 doctor」断言；同时修 6b 测试的假 `sudo`——旧用例只伪造了 `systemctl`，脚本改走 `sudo -n systemctl` 后会真的重启 `dsh-web` 并打断会话；⑤ 生产执行 `sudo deploy/reanchor.py --only kb --no-restart` 同步 cron（只增根 doctor 一行与两行注释），手跑根 `doctor --brief` 刷新卡片。 | **已修并上线（2026-12-22）**：根 `doctor.py --brief` → `结论: 全部正常`；新壳 `doctor --brief` 退出码 0；`/api/system/doctor` → `verdict=ok items=[] stale=false`；cron 同时在新壳医生与根医生两行；`test_cron_watch` 17 项、`test_audit_1212` 全过、`test_doctor_warn` 28 项全过；用户 crontab 无知识中枢重复调度。证据 `docs/evidence/audit-fix-20261222/S-182.txt`。 |

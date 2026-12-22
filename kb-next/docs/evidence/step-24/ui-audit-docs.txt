@@ -1,0 +1,19 @@
+  320x568 docs      ok
+  360x640 docs      ok
+  375x667 docs      ok
+  390x844 docs      ok
+  414x896 docs      ok
+  844x390 docs      ok
+  600x960 docs      ok
+ 768x1024 docs      ok
+ 820x1180 docs      ok
+ 1024x768 docs      ok
+ 1110x834 docs      ok
+ 1180x820 docs      ok
+ 1270x825 docs      ok
+ 1280x800 docs      ok
+ 1366x768 docs      ok
+ 1440x900 docs      ok
+1920x1080 docs      ok
+
+== FAIL: 0 ==

@@ -39,7 +39,6 @@ EXPECT = {
     '资料采集': 'kb_collect.py',
     '外部采集': 'extlib.collector',
     '工作文档同步': 'wb_files_sync.py',
-    '对话导入': 'conv_import_doubao.py',
     '稳定性采样': 'stability.py',
     '向量库合并': 'compact_db.py',
     '库优化': 'wiki_engine.py',

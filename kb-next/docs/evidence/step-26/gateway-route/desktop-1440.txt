@@ -1,0 +1,12 @@
+root url http://192.0.2.18:8765/?page=agent
+frame http://192.0.2.18:8765/nebula/universe/?embed=1
+load seconds 2.5
+title 关系图谱 · 知识中枢
+body classes embed
+zoom controls 1 cruise 1
+rel0 {'loaded': True, 'loading': False, 'error': '', 'nodes': 1231, 'links': 4200, 'zoom': 1, 'cruise': True, 'sig': 'c6c050b1642b'}
+zoom after button 1.25 visible label 125% cruise False
+cruise on True true
+cruise after zoom False
+console errors []
+bad responses []

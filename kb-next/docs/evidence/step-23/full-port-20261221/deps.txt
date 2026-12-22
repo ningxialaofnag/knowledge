@@ -1,0 +1,8 @@
+discord.py==2.7.1
+line-bot-sdk==3.28.0
+matrix-nio==0.26.0
+slack-sdk==3.53.0
+python-telegram-bot==22.8
+telegramify-markdown==1.4.4
+websocket-client==1.9.2
+httpx==0.28.1

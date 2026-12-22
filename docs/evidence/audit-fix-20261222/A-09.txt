@@ -1,0 +1,27 @@
+=== A-09 WPS 写接口守卫与审计 ===
+2026-12-22 13:20:48 CST
+
+【修复前】worktree 84ad535 跑更新后的路由测试：
+            denied = await http.post(path, json=body)
+>           assert denied.status_code == 403, (path, denied.status_code)
+E           AssertionError: ('/api/wps/settings', 200)
+E           assert 200 == 403
+E            +  where 200 = <Response [200 OK]>.status_code
+
+tests/product/test_wps_sync.py:370: AssertionError
+=========================== short test summary info ============================
+FAILED tests/product/test_wps_sync.py::test_wps_routes_and_new_shell_embed - ...
+1 failed in 0.79s
+
+【修复后】当前代码：
+..........                                                               [100%]
+10 passed in 2.07s
+
+【守卫规则】X-KB-Shell: 1 / X-Requested-With: kb-wps|XMLHttpRequest / 同源 Origin 或 Referer；否则 403。
+【落盘审计】settings/sync/auth/start/auth/cancel 写 settings-audit.jsonl（wps.settings / wps.sync / wps.auth.*）。
+【静态检查】py_compile routes_wps.py OK。
+
+【生产验证 13:24】
+kb-next 重启：/healthz code=0；
+无头 POST /api/wps/{settings,sync,auth/start,auth/cancel} -> 403；错 Origin sync -> 403；X-KB-Shell auth/cancel -> 200；
+settings-audit.jsonl 新增 wps.auth.cancel 记录。

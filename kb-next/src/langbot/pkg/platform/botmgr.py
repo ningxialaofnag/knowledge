@@ -879,6 +879,17 @@ class RuntimeBot:
                 return str(value) if value is not None else ''
         return ''
 
+    def _runtime_platform_id(self, adapter) -> str:
+        """Platform key for MessageContext: the bot's saved manifest ID.
+
+        The adapter's runtime class name (``TelegramAdapter``) is not a stable
+        configuration key; product allowlists are keyed by manifest IDs
+        (``telegram-omni``).  Use the saved adapter name, falling back to the
+        class name only for a half-constructed runtime.
+        """
+        saved = str(getattr(getattr(self, 'bot_entity', None), 'adapter', '') or '')
+        return canonical_adapter_name(saved or type(adapter).__name__)
+
     def _legacy_message_to_eba_event(
         self,
         event: platform_events.FriendMessage | platform_events.GroupMessage,
@@ -1202,7 +1213,7 @@ class RuntimeBot:
                 event_type=getattr(event, 'type', None) or event.__class__.__name__,
                 bot_id=self.bot_entity.uuid,
                 bot_name=self.bot_entity.name,
-                platform=getattr(self.bot_entity, 'adapter', None) or adapter.__class__.__name__,
+                platform=self._runtime_platform_id(adapter),
                 payload={
                     key: value
                     for key, value in self._safe_model_dump(event).items()
@@ -2580,7 +2591,7 @@ class RuntimeBot:
             message_id='',
             message_content=str(payload.get('text', '')) if trigger_type == 'webhook' else '',
             sender_id='',
-            platform=type(self.adapter).__name__,
+            platform=self._runtime_platform_id(self.adapter),
             conversation_id=target['id'] if target else '',
             is_group=bool(target and target['type'] == 'group'),
             group_id=target['id'] if target and target['type'] == 'group' else None,
@@ -2953,7 +2964,7 @@ class RuntimeBot:
                 ),
                 sender_id=str(getattr(sender, 'id', '')),
                 sender_name=getattr(sender, 'nickname', '') or '',
-                platform=type(adapter).__name__,
+                platform=self._runtime_platform_id(adapter),
                 conversation_id=reply_id or '',
                 is_group=reply_type == 'group',
                 group_id=reply_id if reply_type == 'group' else None,
@@ -3329,7 +3340,7 @@ class RuntimeBot:
                     message_id=event.message_id,
                     stream_id=event.stream_id,
                     user_id=event.user_id,
-                    platform=adapter.__class__.__name__,
+                    platform=self._runtime_platform_id(adapter),
                 )
                 await self.logger.info(
                     f'Recorded feedback: feedback_id={event.feedback_id}, type={event.feedback_type}'

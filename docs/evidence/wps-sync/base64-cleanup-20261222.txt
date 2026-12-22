@@ -1,0 +1,6 @@
+日期：2026-12-22
+现象：首轮真实同步把文档内嵌图片以 base64 写入 WPSDCS，87 个 Markdown 达 235MB，单份 PPT 49MB；09:30 入库进程已读入其中 6 份。
+清理：clean_markdown 过滤 Markdown 图片与 data URI；离线清理现有 44 份（省略 2697 个内嵌图片/附件）。
+前后：87 files / 235M -> 87 files / 3.4M。
+验证：find WPSDCS -name '*.md' 内无 data:image 图片；唯一残留的 base64 是文档正文里的正常词语。
+已重索引 6 份 09:30 入库的脏源（dropped=6, failed=[]），后台会按干净内容重新入库。

@@ -1,0 +1,35 @@
+== production services ==
+active
+active
+active
+active
+== production about (core) ==
+{"commit":"3ec0a0b","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","edition":"kb-next","endpoints":["/healthz","/api/health","/api/version","/api/about","/api/product/status","/api/knowledge/overview"],"license":"MIT","ok":true,"org":"\u77e5\u8bc6\u4e2d\u67a2","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","third_party":[{"commit":"df40f3d9e209f8bd3f2ad08bc26d296103fa6da8","license":"Apache-2.0","name":"LangBot","notice":"THIRD-PARTY-NOTICES.md / LICENSES/LangBot-Apache-2.0.txt","version":"v4.12.3"}],"version":"1.1.0"}
+
+== channels via LAN gateway ==
+platforms=35 available=35
+slack=[('slack', 'slack', True), ('slack-omni', 'slack', True)]
+configured_slack=[]
+== slack setup start with empty tokens (HTTP 400, no bot created) ==
+{"error":"invalid_channel","message":"Slack \u5feb\u901f\u914d\u7f6e\u9700\u8981\u586b\u5199\u914d\u7f6e Access Token \u548c Refresh Token","ok":false}
+
+HTTP 400
+== slack OAuth callback via LAN gateway (unknown state) ==
+Slack 授权失败或已过期，请返回知识中枢查看详情。
+HTTP 400 type=text/plain; charset=utf-8
+== slack OAuth callback direct core (unknown state) ==
+Slack 授权失败或已过期，请返回知识中枢查看详情。
+HTTP 400 type=text/plain; charset=utf-8
+== version source check ==
+  ✓ config.py: 1.1.0
+  ✓ kb-next/pyproject.toml: 1.1.0
+  ✓ kb-next/src/langbot/pkg/product/version.py: 1.1.0
+  ✓ kb-next/src/langbot/__init__.py: 1.1.0
+  ✓ kb-next/src/kb_core/__init__.py: 1.1.0
+  ✓ kb-next/uv.lock: 1.1.0
+  ✓ kb-next/src/knowledgehub.egg-info/PKG-INFO: 1.1.0
+  ✓ CHANGELOG 顶部: 1.1.0
+✓ 版本一致：1.1.0
+== release integrity ==
+[integrity] 版本一致：1.1.0
+[integrity] OK：旧站、新智能体、混合网关与启动配置齐全

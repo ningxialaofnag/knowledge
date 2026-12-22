@@ -19,6 +19,9 @@
   KB_GATEWAY_PREFIX  外部路径前缀（默认 /app/trim.knowledgehub）
   KB_GATEWAY_TCP_HOST 可选：额外 TCP 直连监听地址（生产设为 NAS 局域网 IP）
   KB_GATEWAY_TCP_PORT 可选：额外 TCP 直连监听端口（生产 8765）
+  X-KB-Shell: 1       新壳页面自己的 API 请求标记；文档管理页的 /api/fs、/api/docs/
+                      /api/agentroots、/api/dirsync 等请求只在带这个头时交给新产品，
+                      旧站自己的页面（设置页上传、目录同步等）继续走旧站。
 
 2026-12-05（T4.1 预演）：上游端口与 socket 路径以前写死为 8765 与本机
 /vol2/... 绝对路径 —— 装到别处 socket 建不出来，换端口后桥接打到空处。
@@ -70,17 +73,33 @@ def header_value(head: bytes, name: bytes):
 
 
 def is_agent_path(path: bytes) -> bool:
-    """只把智能体页面和它自己的接口交给新产品，其余仍由旧知识中枢处理。"""
+    """只把新界面自己的页面和接口交给新产品，其余仍由旧知识中枢处理。"""
     if path in (b"/agent", b"/agent/", b"/writing", b"/writing/", b"/agent-settings", b"/agent-settings/"):
+        return True
+    # 2026-12-22 用户入口（LAN / 飞牛子路径）仍先到本网关。知识图谱的新页面、
+    # 脚本和 /api/nebula* 在 kb-next；不接管会让用户继续看到旧 static/universe，
+    # 看不到浅色外壳、缩放和自动巡航。共享的 /api/stats 等仍留给旧站页面。
+    if (
+        path in (b"/nebula", b"/nebula/")
+        or path.startswith(b"/nebula/")
+        or path in (b"/api/nebula", b"/api/nebula.js")
+        or path.startswith(b"/api/nebula/")
+    ):
         return True
     if path == b"/api/model/status":
         return True
     if path == b"/api/skills" or path.startswith(b"/api/skills/"):
         return True
+    if path == b"/api/wps" or path.startswith(b"/api/wps/"):
+        return True
+    if path == b"/api/v1/platform/adapters/slack/setup/callback":
+        return True
     if path in (
         b"/static/ui-v2/agent-premium.css",
         b"/static/ui-v2/agent-round2.css",
+        b"/static/ui-v2/docs.css",
         b"/static/ui-v2/settings-agent.js",
+        b"/static/ui-v2/settings-wps.js",
     ):
         return True
     return path.startswith((
@@ -88,7 +107,76 @@ def is_agent_path(path: bytes) -> bool:
         b"/api/agent/materials",
         b"/api/product/",
         b"/api/writing/",
+        b"/bots/",
+        b"/plugins/webhooks/",
     ))
+
+
+def is_shell_docs_api(path: bytes, shell: bytes) -> bool:
+    """新壳文档管理页的 API 路由：必须由新壳页面带 X-KB-Shell: 1 才会命中。
+
+    这样旧站自己的设置页上传（/api/fs/upload）和目录同步页面仍走旧站，不被
+    新壳文档页的迁移顺手改掉；新壳文档页则用新的文档实现。
+    """
+    if (shell or b"").strip() != b"1":
+        return False
+    if path == b"/api/fs/all" or path.startswith(b"/api/fs/"):
+        return True
+    if path.startswith(b"/api/docs/"):
+        return True
+    if path == b"/api/agentroots" or path.startswith(b"/api/agentroots/"):
+        return True
+    if path == b"/api/dirsync" or path.startswith(b"/api/dirsync/"):
+        return True
+    if path == b"/api/ingest/progress":
+        return True
+    if path == b"/api/reprocess":
+        return True
+    return False
+
+
+async def _read_chunked(reader):
+    """读取 Transfer-Encoding: chunked 的请求体，返回解码后的字节。"""
+    body = bytearray()
+    while True:
+        line = await reader.readline()
+        if not line:
+            raise ValueError('chunked 请求体提前结束')
+        size_part = line.split(b';', 1)[0].strip()
+        try:
+            size = int(size_part, 16)
+        except ValueError as exc:
+            raise ValueError('chunked 长度非法') from exc
+        if size == 0:
+            # 吃掉 trailer 直到空行；不把 trailer 转发给上游。
+            while True:
+                trailer = await reader.readline()
+                if trailer in (b'\r\n', b'\n', b''):
+                    break
+            break
+        body.extend(await reader.readexactly(size))
+        if await reader.readexactly(2) != b'\r\n':
+            raise ValueError('chunked 块结尾缺少 CRLF')
+    return bytes(body)
+
+
+def _is_websocket_upgrade(head: bytes) -> bool:
+    connection = (header_value(head, b"connection") or b"").lower()
+    upgrade = (header_value(head, b"upgrade") or b"").lower()
+    return b"upgrade" in connection and upgrade == b"websocket"
+
+
+async def _relay(reader, writer):
+    """One direction of an upgraded (WebSocket) tunnel."""
+    try:
+        while True:
+            chunk = await reader.read(65536)
+            if not chunk:
+                break
+            writer.write(chunk)
+            await writer.drain()
+    except (ConnectionError, OSError):
+        pass
 
 
 async def handle(ureader, uwriter, prefix=None):
@@ -119,7 +207,8 @@ async def handle(ureader, uwriter, prefix=None):
         # “智能写作”入口。设置 KB_LEGACY_PORT 后，非智能体路径全部走旧站。
         upstream = UPSTREAM
         if LEGACY_PORT:
-            if is_agent_path(raw_path):
+            shell = header_value(head, b"x-kb-shell") or b""
+            if is_agent_path(raw_path) or is_shell_docs_api(raw_path, shell):
                 if raw_path in (b"/agent", b"/agent/"):
                     path = b"/writing" + query
                 upstream = ("127.0.0.1", UPSTREAM_PORT)
@@ -127,17 +216,46 @@ async def handle(ureader, uwriter, prefix=None):
                 upstream = ("127.0.0.1", LEGACY_PORT)
 
         clen = header_value(head, b"content-length")
+        transfer = header_value(head, b"transfer-encoding")
         body = b""
-        if clen and clen.isdigit():
+        body_present = False
+        if transfer is not None:
+            # 客户端按 chunked 发来的请求体必须在这里解码；旧实现只认 Content-Length，
+            # 既丢 body 又把 Transfer-Encoding 原样带给上游，导致上游一直等块/误解析。
+            if b"chunked" not in transfer.lower():
+                msg = b"only chunked transfer-encoding is supported"
+                uwriter.write(
+                    b"HTTP/1.1 400 Bad Request\r\nContent-Type: text/plain\r\n"
+                    b"Content-Length: %d\r\nConnection: close\r\n\r\n" % len(msg) + msg
+                )
+                await uwriter.drain()
+                return
+            try:
+                body = await _read_chunked(ureader)
+            except Exception:
+                msg = b"invalid chunked request body"
+                uwriter.write(
+                    b"HTTP/1.1 400 Bad Request\r\nContent-Type: text/plain\r\n"
+                    b"Content-Length: %d\r\nConnection: close\r\n\r\n" % len(msg) + msg
+                )
+                await uwriter.drain()
+                return
+            body_present = True
+        elif clen and clen.isdigit():
             body = await ureader.readexactly(int(clen))
+            body_present = True
 
         # 收原始 Host（外部访问域名），用于 X-Forwarded-Host
         orig_host = header_value(head, b"host") or b""
         proto = header_value(head, b"x-forwarded-proto") or b"http"
+        websocket_upgrade = _is_websocket_upgrade(head)
 
         keep = [line for line in lines[1:] if line.strip()]
-        drop = {b"connection", b"keep-alive", b"proxy-connection",
-                b"x-forwarded-prefix", b"host", b"content-length"}
+        drop = {b"keep-alive", b"proxy-connection",
+                b"x-forwarded-prefix", b"host", b"content-length",
+                b"transfer-encoding"}
+        if not websocket_upgrade:
+            drop.add(b"connection")
         out = [b"%s %s %s" % (method or b"GET", path or b"/", b"HTTP/1.1")]
         for line in keep:
             name = line.split(b":", 1)[0].strip().lower()
@@ -145,13 +263,14 @@ async def handle(ureader, uwriter, prefix=None):
                 continue
             out.append(line)
         out.append(b"Host: %s:%d" % (upstream[0].encode(), upstream[1]))
-        out.append(b"Connection: close")
+        if not websocket_upgrade:
+            out.append(b"Connection: close")
         if active_prefix:
             out.append(b"X-Forwarded-Prefix: " + active_prefix.encode())
         if orig_host:
             out.append(b"X-Forwarded-Host: " + orig_host)
         out.append(b"X-Forwarded-Proto: " + proto)
-        if body:
+        if body_present:
             out.append(b"Content-Length: %d" % len(body))
         out.append(b"")
         out.append(b"")
@@ -159,8 +278,11 @@ async def handle(ureader, uwriter, prefix=None):
         try:
             r, w = await asyncio.open_connection(*upstream)
         except Exception:
-            uwriter.write(b"HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/plain\r\n"
-                          b"Content-Length: 22\r\nConnection: close\r\n\r\nknowledgehub-502-bad-gw")
+            bad_msg = b"knowledgehub-502-bad-gw"
+            uwriter.write(
+                b"HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/plain\r\n"
+                b"Content-Length: %d\r\nConnection: close\r\n\r\n" % len(bad_msg) + bad_msg
+            )
             await uwriter.drain()
             return
 
@@ -169,12 +291,23 @@ async def handle(ureader, uwriter, prefix=None):
             w.write(body)
         await w.drain()
 
-        while True:
-            chunk = await r.read(65536)
-            if not chunk:
-                break
-            uwriter.write(chunk)
-            await uwriter.drain()
+        if websocket_upgrade:
+            # WebSocket 升级后协议不再是请求/响应；双向原样转发字节，直到任一端关闭。
+            tasks = {
+                asyncio.create_task(_relay(ureader, w)),
+                asyncio.create_task(_relay(r, uwriter)),
+            }
+            _, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            for task in pending:
+                task.cancel()
+            await asyncio.gather(*pending, return_exceptions=True)
+        else:
+            while True:
+                chunk = await r.read(65536)
+                if not chunk:
+                    break
+                uwriter.write(chunk)
+                await uwriter.drain()
 
         w.close()
         try:

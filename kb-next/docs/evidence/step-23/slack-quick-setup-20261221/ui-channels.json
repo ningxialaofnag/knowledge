@@ -1,0 +1,49 @@
+{
+ "option_count": 35,
+ "option_labels": [
+  "微信（个人号 iLink）",
+  "QQ",
+  "企业微信（自建应用）",
+  "企业微信（智能机器人）",
+  "钉钉",
+  "飞书",
+  "OneBot v11（aiocqhttp）",
+  "钉钉（dingtalk）"
+ ],
+ "slack": {
+  "note": "连接方式：自动/可选 · 未配置。Slack 适配器，支持 Webhook 和无需公网地址的长连接，请查看文档了解使用方式；默认 Webhook，走原生 /bots/<uuid> 回调；可选用长连接模式",
+  "hasPanel": true,
+  "panelHidden": true,
+  "setupText": [
+   "名称",
+   "长连接模式",
+   "App-Level Token",
+   "机器人令牌 *",
+   "密钥",
+   "Slack 快速配置",
+   "Slack 应用名称",
+   "配置 Access Token",
+   "配置 Refresh Token",
+   "OAuth 返回地址",
+   "保存后启用"
+  ],
+  "socketChecked": false,
+  "redirectHidden": true
+ },
+ "opened": {
+  "hidden": false,
+  "name": "知识中枢",
+  "redirect": "http://192.0.2.18:8765/api/v1/platform/adapters/slack/setup/callback",
+  "redirectHidden": true,
+  "modeNote": "Webhook 模式：系统使用 Webhook 回调前缀 + /bots/<机器人UUID>，需要公网 HTTPS 地址；授权完成后仍会先保存为停用。"
+ },
+ "empty_submit": {
+  "state": "请填写配置 Access Token 和 Refresh Token",
+  "modalHidden": true
+ },
+ "socket_on": {
+  "redirectHidden": false,
+  "modeNote": "长连接模式：OAuth 返回地址只用于授权完成后让浏览器回到本页；授权后还需填写 App-Level Token 才能启用。"
+ },
+ "console_errors": []
+}

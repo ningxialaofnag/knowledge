@@ -36,6 +36,7 @@ from ..api.context import ExecutionContext, PrincipalContext, PrincipalType, Req
 from ..utils import constants
 from .conversations import ProductConversationError, ProductConversationStore
 from .files import ProductFileError, ProductFileService
+from .labels import TOOL_LABELS
 from .router import ProductRouter
 from .skills import ProductSkillPreloader, ProductSkillService
 from .writing import ProductWritingService
@@ -1679,6 +1680,7 @@ class ProductWebChatService:
                     'tool_call',
                     id=call_id,
                     name=name,
+                    name_label=TOOL_LABELS.get(name, ''),
                     args=data.get('parameters') if isinstance(data.get('parameters'), dict) else {},
                 )
             )
@@ -1691,7 +1693,9 @@ class ProductWebChatService:
                     'tool_result',
                     id=call_id,
                     name=name,
+                    name_label=TOOL_LABELS.get(name, ''),
                     status='error' if error else 'ok',
+                    status_label='失败' if error else '成功',
                     preview=tool_preview(data.get('result'), error),
                     elapsed_ms=0,
                 )

@@ -1641,6 +1641,12 @@ body.agent-page .content{padding:0;overflow:hidden}
 body.agent-page #v-agent{height:100%}
 #agentFrame{display:block;width:100%;height:100%;min-height:0;border:0;border-radius:0;background:#F3F0E9}
 
+/* 文档管理改用新壳文档页（目录管理 + 文章管理）：旧文件管理器保留在 DOM 里，回退时恢复显示 */
+body.docs-page .content{padding:0;overflow:hidden}
+body.docs-page #v-docs{height:100%}
+#v-docs > :not(#docsFrame){display:none}
+#docsFrame{display:block;width:100%;height:100%;min-height:0;border:0;border-radius:0;background:#F3F0E9}
+
 /* =====================================================================
    C4 · 交互反馈：快速跳转、禁用态、按压与焦点
    ===================================================================== */
@@ -1770,6 +1776,7 @@ body.agent-page #v-agent{height:100%}
         <div class="nav-sub-item" data-sec="files" onclick="setSec('files',1)">文件上传</div>
         <div class="nav-sub-item" data-sec="collect" onclick="setSec('collect',1)">网络采集</div>
         <div class="nav-sub-item" data-sec="convsync" onclick="setSec('convsync',1)">对话记录</div>
+        <div class="nav-sub-item" data-sec="wps" onclick="setSec('wps',1)">WPS同步</div>
         <div class="nav-sub-grp">知识生产</div>
         <div class="nav-sub-item" data-sec="gen" onclick="setSec('gen',1)">生成设置</div>
         <div class="nav-sub-item" data-sec="graph" onclick="setSec('graph',1)">知识图谱</div>
@@ -1962,6 +1969,7 @@ body.agent-page #v-agent{height:100%}
 
       <!-- ============================================================ 2. 文档管理 -->
       <section class="view" id="v-docs">
+        <iframe id="docsFrame" src="about:blank" title="文档管理" loading="eager"></iframe>
         <div class="page-head">
           <div class="ph-copy">
             <div class="pk"><span class="pk-num">03</span> SOURCE LIBRARY</div>
@@ -2553,7 +2561,13 @@ body.agent-page #v-agent{height:100%}
           </div>
         </div>
 
-        <!-- 智能写作设置：旧站只做入口，内容由新智能体设置页内嵌 -->
+        <!-- WPS 同步与智能写作设置：旧站只做入口，内容由新智能体设置页内嵌 -->
+        <div class="set-panel" data-sec="wps">
+          <div class="sp-head">
+            <div><h2>WPS同步</h2><p>连接个人 WPS 云文档 · 后台检查更新 · 只把文字拉回知识库</p></div>
+          </div>
+          <iframe class="agent-settings-frame" data-sec="wps" id="wpsSettingsFrame" title="WPS 同步设置" src="about:blank"></iframe>
+        </div>
         <div class="set-panel" data-sec="agent_model">
           <div class="sp-head">
             <div><h2>模型</h2><p>智能写作使用的模型 · Provider · 默认模型 · 旧 worker 投影</p></div>
@@ -2840,7 +2854,7 @@ let CURRENT_PAGE='agent';
 /* 顺序 = 数据怎么流进来 → 怎么变成知识 → 什么时候自己跑 → 智能写作 → 关于。
    2026-12-13 用户：「左边的子菜单顺序不合理，仔细按逻辑关系调整」。 */
 const SET_SECS=[['general','概览'],
-  ['dirsync','目录同步'],['files','文件上传'],['collect','网络采集'],['convsync','对话记录'],
+  ['dirsync','目录同步'],['files','文件上传'],['collect','网络采集'],['convsync','对话记录'],['wps','WPS同步'],
   ['gen','生成设置'],['graph','知识图谱'],
   ['task','自动任务'],
   ['agent_model','模型'],['agent_chat','对话助手'],['agent_channels','渠道'],
@@ -2849,7 +2863,7 @@ const SET_SECS=[['general','概览'],
 /* 页内分节导航分组：与左侧菜单同一条数据流（总览 → 内容来源 → 知识生产 → 运行与接入）。
    分节清单仍以 SET_SECS 为准，未来加节时未归组的分节会落到「其他」，不会丢。 */
 const SET_GROUPS=[['总览',['general']],
-  ['内容来源',['dirsync','files','collect','convsync']],
+  ['内容来源',['dirsync','files','collect','convsync','wps']],
   ['知识生产',['gen','graph']],
   ['运行与接入',['task']],
   ['智能写作',['agent_model','agent_chat','agent_channels','agent_flow','agent_ext','agent_policy']],
@@ -2922,11 +2936,15 @@ function syncSetToc(){
 }
 /* 切到某一节：k = data-sec。expand=1 时顺手展开分项（点子项时用） */
 function loadAgentSettingsFrame(sec){
-  if(['agent_model','agent_chat','agent_channels','agent_flow','agent_ext','agent_policy'].indexOf(sec)<0)return;
+  if(['agent_model','agent_chat','agent_channels','agent_flow','agent_ext','agent_policy','wps'].indexOf(sec)<0)return;
   const f=document.querySelector('.agent-settings-frame[data-sec="'+sec+'"]');
   if(!f||f.dataset.loaded)return;
   f.dataset.loaded='1';
-  f.src=(window.KB_ROOT||'/')+'agent-settings?embed=1&only=agent#'+sec;
+  if(sec==='wps'){
+    f.src=(window.KB_ROOT||'/')+'agent-settings?embed=1&only=wps#wps';
+  }else{
+    f.src=(window.KB_ROOT||'/')+'agent-settings?embed=1&only=agent#'+sec;
+  }
 }
 function setSec(k,expand){
   if(expand)setSubOpen(true);
@@ -2938,7 +2956,7 @@ function setSec(k,expand){
   document.querySelectorAll('#setSubNav .nav-sub-item').forEach(function(x){x.classList.toggle('active',x.dataset.sec===k);});
   /* 采集设置 / 目录同步 / 智能写作各有自己的一份保存，顶部全局「保存全部」在这些节只会误导 —— 收起它 */
   const vs=$('v-settings');
-  if(vs)vs.classList.toggle('no-toolbar',k==='collect'||k==='dirsync'||k.indexOf('agent_')===0);
+  if(vs)vs.classList.toggle('no-toolbar',k==='collect'||k==='dirsync'||k==='wps'||k.indexOf('agent_')===0);
   const act=document.querySelector('#setSubNav .nav-sub-item.active');
   if(act&&act.scrollIntoView)act.scrollIntoView({block:'nearest'});
   renderSetMobileNav();
@@ -3076,6 +3094,7 @@ function go(id,el){
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.body.classList.toggle('graph-page',id==='nebula');
   document.body.classList.toggle('agent-page',id==='agent');
+  document.body.classList.toggle('docs-page',id==='docs');
   const view=$('v-'+id);if(!view)return;
   view.classList.add('active');
   if(el&&el.classList)el.classList.add('active');
@@ -3089,7 +3108,7 @@ function go(id,el){
   if(id!=='graph')graphPause();
   syncGraphPoll();  $('contentArea').scrollTop=0;
   setTopbarTucked(false);
-  if(id==='docs')fsEnsure();
+  if(id==='docs'){const f=$('docsFrame');if(f&&f.src.indexOf('embed=1')<0)f.src=KB_ROOT+'agent-settings?embed=1&page=docs';}
   if(id==='search')setTimeout(()=>{const q=$('q');if(q){q.focus({preventScroll:true});if(q.value)q.select();}},90);
   if(id==='extlib'){const f=$('extlibFrame');if(f&&f.src.indexOf('extlib')<0)f.src='extlib?embed=1';}
   if(id==='nebula')nebulaView(APP_NB_VIEW||'graph');
@@ -3113,7 +3132,7 @@ function refreshPage(){
   const id=CURRENT_PAGE;
   if(id==='dash'){loadStats();loadDashboard();loadIngestProgress();}
   else if(id==='agent'){const f=$('agentFrame');if(f&&f.contentWindow)f.contentWindow.location.reload();}
-  else if(id==='docs')fsEnsure();
+  else if(id==='docs'){const f=$('docsFrame');if(f&&f.contentWindow)f.contentWindow.location.reload();}
   else if(id==='wiki'){loadLibraries();if(WLIB.key)openLib(WLIB.key);}
   else if(id==='graph'){api('/api/config').then(c=>{APP_CFG=c;applyGraphConfig(c);syncGraphPoll();loadGraph(true);}).catch(()=>loadGraph(true));}
   else if(id==='eval')loadEval(true);

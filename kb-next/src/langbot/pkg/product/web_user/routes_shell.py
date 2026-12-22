@@ -2,12 +2,23 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import subprocess
 
-from quart import Response, jsonify, redirect, request, send_from_directory
+from quart import (
+    Response,
+    has_request_context,
+    has_websocket_context,
+    jsonify,
+    redirect,
+    request,
+    send_from_directory,
+    websocket,
+)
 
 from .. import knowledge_settings
+from ..labels import SKILL_KIND_LABELS, SKILL_SOURCE_LABELS
 from ..version import (
     PRODUCT_EDITION,
     PRODUCT_NAME,
@@ -59,6 +70,8 @@ def _skills_payload(ap) -> list[dict]:
                     'source': row.get('source'),
                     'kind': row.get('kind'),
                     'legacy_id': row.get('legacy_id'),
+                    'source_label': SKILL_SOURCE_LABELS.get(str(row.get('source') or ''), ''),
+                    'kind_label': SKILL_KIND_LABELS.get(str(row.get('kind') or ''), ''),
                 }
                 for row in cached.values()
             ]
@@ -76,6 +89,8 @@ def _skills_payload(ap) -> list[dict]:
                 'enabled': True,
                 'source': spec['source'],
                 'kind': spec['kind'],
+                'source_label': SKILL_SOURCE_LABELS.get(str(spec['source'] or ''), ''),
+                'kind_label': SKILL_KIND_LABELS.get(str(spec['kind'] or ''), ''),
             }
         )
     return rows
@@ -247,12 +262,20 @@ def register_routes(app, ap=None, *, settings=None) -> None:
 
     @app.errorhandler(404)
     async def user_shell_not_found(error):
+        # Quart 的 websocket 路由失败时没有 request context，访问 request.path
+        # 会抛 “Not within a request context”，把正常的 404 变成 500。
+        if has_request_context():
+            path = request.path
+        elif has_websocket_context():
+            path = websocket.path
+        else:
+            path = ''
         return (
             jsonify(
                 {
                     'ok': False,
                     'error': 'not_found',
-                    'path': request.path,
+                    'path': path,
                     'message': '该入口在 kb-next 中不存在（管理端不挂载；旧 /api/v1 与 /mcp 不挂载）。',
                 }
             ),
@@ -316,14 +339,26 @@ def register_routes(app, ap=None, *, settings=None) -> None:
 
     @app.get('/api/ingest/progress')
     async def user_shell_ingest_progress():
+        """入库与编译进度全景：文档管理页与概览共用旧 worker 的真实状态文件。"""
+        try:
+            from kb_core.knowledge import ingest_progress
+
+            force = (request.args.get('force') or '').lower() in ('1', 'true', 'yes')
+            data = await asyncio.to_thread(ingest_progress.snapshot, force)
+            if isinstance(data, dict) and data.get('ok'):
+                return jsonify(data)
+            if isinstance(data, dict):
+                return jsonify(data), 200
+        except Exception:  # noqa: BLE001
+            pass
         service = knowledge(app, ap)
         if service is None:
             return jsonify({'ok': True, 'pending': 0, 'processing': 0, 'completed': 0, 'failed': 0})
         try:
-            data = await service.overview()
+            overview = await service.overview()
         except Exception:  # noqa: BLE001
-            data = {}
-        counts = data.get('counts') or {}
+            overview = {}
+        counts = overview.get('counts') or {}
         return jsonify(
             {
                 'ok': True,
@@ -331,8 +366,8 @@ def register_routes(app, ap=None, *, settings=None) -> None:
                 'processing': int(counts.get('processing') or 0),
                 'completed': int(counts.get('completed') or 0),
                 'failed': int(counts.get('failed') or 0),
-                'total': int(data.get('docs') or 0),
-                'compile': {'backlog': max(0, int(data.get('docs') or 0) - int(data.get('kpages') or 0))},
+                'total': int(overview.get('docs') or 0),
+                'compile': {'backlog': max(0, int(overview.get('docs') or 0) - int(overview.get('kpages') or 0))},
             }
         )
 

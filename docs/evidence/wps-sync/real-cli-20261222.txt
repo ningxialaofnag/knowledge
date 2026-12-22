@@ -1,0 +1,7 @@
+日期：2026-12-22
+命令（只读）：KdocsCli('/home/kevin/.local/bin/kdocs-cli', '/home/kevin')
+输出：
+available True auth True
+root items 386 next False
+read ok .docx 96 'https://doc.jackiewu.top/unRAID%E7%B3%BB%E7%BB%9F%E7%A6%BB%E7%BA%BF%E5%AE%89%E8%'
+结论：auth status、list-my-files、read-file 均可由 app 同一用户（HOME=/home/kevin）的正式 CLI 封装调用。

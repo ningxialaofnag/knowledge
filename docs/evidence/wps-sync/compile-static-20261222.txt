@@ -1,0 +1,5 @@
+COMPILE_EXIT=0
+OK: 77 个 kb_core 文件，无 Flask/Quart/LangBot/旧模型管理器/自调用
+NOFLASK_EXIT=0
+OK: 扫描 1232 个 src/gateway 文件，无 LangBot 云/市场域名；首屏无上游品牌
+NOCLOUD_EXIT=0

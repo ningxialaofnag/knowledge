@@ -182,11 +182,11 @@ def register_routes(app, ap) -> None:
             return _error(exc)
         except Exception as exc:  # noqa: BLE001
             if getattr(ap, 'logger', None) is not None:
-                ap.logger.exception('Skill 安装失败')
+                ap.logger.exception('技能安装失败')
             return jsonify(
                 {
                     'ok': False,
-                    'error': f'Skill 安装失败：{type(exc).__name__}',
+                    'error': f'技能安装失败：{type(exc).__name__}',
                     'code': 'extension_skill_install_failed',
                 }
             ), 500
@@ -199,11 +199,11 @@ def register_routes(app, ap) -> None:
             return _error(exc)
         except Exception as exc:  # noqa: BLE001
             if getattr(ap, 'logger', None) is not None:
-                ap.logger.exception('Skill 卸载失败')
+                ap.logger.exception('技能卸载失败')
             return jsonify(
                 {
                     'ok': False,
-                    'error': f'Skill 卸载失败：{type(exc).__name__}',
+                    'error': f'技能卸载失败：{type(exc).__name__}',
                     'code': 'extension_skill_uninstall_failed',
                 }
             ), 500

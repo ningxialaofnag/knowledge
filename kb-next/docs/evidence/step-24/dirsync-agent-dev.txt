@@ -1,0 +1,33 @@
+## 目录来源 / 对话助手资料文件夹 / 上传目标 · 开发实例实测（2026-12-21 22:05–22:15）
+
+环境：kb-next 开发实例 http://127.0.0.1:18765（KB_ROOT=/tmp/kb-docs-ui-root，测试数据）；生产 8765/8770 未重启、未改代码、未改版本。
+
+### 1. 接口冒烟
+- `GET /api/dirsync?progress=0` → `ok=true`, sources=0, roots=['/vol2']
+- `GET /api/ingest/progress` → `ok=true`, total=12, pending=12（真实快照，不是简化计数）
+- `GET /api/agentroots` → sources=[]，list_file=/tmp/kb-docs-ui-root/知识库位置.txt
+- `POST /api/agentroots/add {path:/vol2/.../agent-folder-smoke}` → sources=[{label:agent-folder-smoke, exists:true}]
+- `知识库位置.txt` 第一行主目录、第二行只读来源
+
+### 2. 对话助手直接读指定文件夹
+- `docroots.roots()` → ['(主)', 'agent-folder-smoke']
+- `doc_read.safe_path('agent-folder-smoke/说明.md')` → 真实路径
+- `doc_read.doc_read(path='说明.md')` → 正文含「智能体资料文件夹测试正文。」
+- `doc_read.safe_path('/etc/hostname')` → 拒绝：路径不在可读范围内
+- 旧入库扫描器 `BulkIngest.scan_files()` 实测：scanned_total=12；只读来源 2 个文件
+  `agent-folder-smoke/说明.md`、`agent-folder-smoke/子目录/附件.txt` 均在扫描结果中
+  （检索入库走这条既有扫描路径，不新建队列）
+
+### 3. 上传目标 / 文件夹上传 UI 实测（Playwright + 开发实例）
+- 打开文档管理 → 「上传到 文档库 · 当前目录」可见
+- 「更改上传文件夹…」选择中文目录 `项目A` → 弹窗当前选择与工具条都显示 `项目A`（不是 %E9 编码），标签「已指定」
+- 单文件上传到 `项目A` → 上传面板「写入 文档库 → sources/workdocs/项目A」，`/api/fs/list?path=项目A` 出现 `单文件测试.md`
+- 上传文件夹 `上传演示` 到 `项目B`，勾选保留文件夹名 → `项目B/上传演示/...` 出现
+- 上传文件夹 `铺开演示` 到 `项目B`，取消保留文件夹名 → `项目B/铺开文件.md` 与 `项目B/内部/子文件.txt` 出现
+- 测试文件已全部清理；测试截图见 `docs/screenshots/docs-manage-20261221-*.jpg`
+- 控制台错误：0
+
+### 4. 界面回归（开发实例）
+- `tools/ui/docs_check.py`（KB_WEB_BASE=18765）→ `== DOCS: OK ==`（含上传目标可见/可改、中文目录不编码、跟随当前目录）
+- `tools/ui/audit.py --pages docs`（17 档）→ `== FAIL: 0 ==`
+- 全量 `kb-next/scripts/check.sh` → 见 `check-full2.txt`（待复跑结果）
