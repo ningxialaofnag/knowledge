@@ -643,3 +643,48 @@ html.embed .star-card-body .sc-row em { color: var(--g-gold-2); }
   html.embed body.is-panel-open .rel-tools { right: 380px; }
   html.embed .rel-foot { left: 344px; bottom: 128px; }
 }
+
+/* ── 2026-12-23 S-466 图谱页左栏：收窄、可读、把场景控制收进左栏 ──
+ * 用户反馈：黑框左边的栏占比偏大、字少且下半截空。
+ * 处理：左列统一 280px；图谱说明字号放大到 12/10px（按舞台比例反向补偿）；
+ * 顶部场景控制不再横跨图框与右面板，改为左列竖排控制卡；控制卡位置由
+ * universe.js 的 placeLeftControls() 按当前视图左列实际底部动态计算。
+ */
+@media (min-width: 901px) {
+  html.embed .hero.hero-min,
+  html.embed .rel-head,
+  html.embed .library-hero { width: 280px; }
+  html.embed .rel-summary {
+    max-width: 280px;
+    font-size: calc(12px / var(--ui-scale, 1));
+    line-height: 1.75;
+  }
+  html.embed .rel-hint {
+    align-items: flex-start;
+    font-size: calc(10px / var(--ui-scale, 1));
+    line-height: 1.7;
+  }
+  html.embed .controls {
+    left: 22px; right: auto; top: 430px;
+    width: 280px; height: auto;
+    display: grid; grid-template-columns: 1fr; gap: 6px;
+    padding: 8px; border-radius: 16px;
+    border-color: var(--g-line);
+    background: rgba(255, 254, 252, .78);
+    box-shadow: 0 10px 26px rgba(31, 37, 45, .06), inset 0 1px 0 #fff;
+    align-items: stretch;
+    font-size: calc(11px / var(--ui-scale, 1));
+    row-gap: 6px;
+  }
+  html.embed .ctrl {
+    justify-content: flex-start;
+    width: 100%; min-height: 34px; padding: 0 10px;
+    border-radius: 10px; border: 1px solid var(--g-line);
+    background: var(--g-surface-2);
+    color: var(--g-ink-2);
+    font-size: calc(11px / var(--ui-scale, 1));
+    gap: 8px;
+    box-sizing: border-box;
+  }
+  html.embed .ctrl:hover { background: #fff; color: var(--g-ink); }
+}
