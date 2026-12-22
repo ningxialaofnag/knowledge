@@ -25,3 +25,10 @@ FAILED 4: ['默认 --max-chunks = 0（不限）', '默认不再截断（入库�
 唯一来源 250 篇；分块总数最大 542（原仅保留前 70 块）。
 旧默认 DEFAULT_MAX_CHUNKS=70；新默认 0=不限，仍保留 --max-chunks N 应急上限；
 新增 --reindex-truncated：只重索引 meta.truncated=true 的来源。
+
+【生产重索引完成（2026-12-22 13:58:52）】
+- 12:58 首次识别库内被截断来源=249 篇；分批 --reindex-truncated --limit 40，共 6 批。
+- 批日志：13:23 remaining=134；13:31 remaining=94；13:35 remaining=84；13:46 remaining=44；13:51 remaining=24；13:58:52 remaining=0。
+- 最后一批 24 篇成功=24 失败=0（日志末尾“本次运行成功=24 失败=0”）。
+- 收尾复核：documents 表 151324 chunks / 11200 unique sources，meta.truncated=true 的 chunk = 0。
+- A-05 的真实 kb_core 检索已命中此前被截断的 V2.0 文档正文（>300 块来源）。
