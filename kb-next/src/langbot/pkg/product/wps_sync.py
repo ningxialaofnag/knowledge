@@ -41,10 +41,12 @@ AUTH_CACHE_SECONDS = 15
 # drive.read_file 能读出正文的扩展名。.dbt/.ksheet 需要专用 sheet/dbsheet 工具，
 # 这里不把它们当成普通正文文件，避免每轮产生大量失败记录。
 READABLE_EXTS = {
-    ".docx", ".doc", ".docm", ".pdf", ".pptx", ".ppt", ".wps",
+    ".docx", ".doc", ".pdf", ".pptx", ".ppt", ".wps",
     ".otl", ".xlsx", ".xls", ".et", ".csv", ".md", ".markdown",
-    ".txt", ".html", ".htm", ".rtf",
+    ".txt", ".html", ".htm",
 }
+# read_file 服务端不支持、也没有本地替代解析的格式；明确跳过，不反复计为 failed。
+WPS_UNSUPPORTED_EXTS = {".docm", ".rtf"}
 UNREADABLE_EXTS = {
     ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".svg", ".webp", ".zip",
     ".rar", ".7z", ".tar", ".gz", ".vsdx", ".json", ".xml", ".mp4",
@@ -141,10 +143,13 @@ class WpsError(RuntimeError):
         *,
         auth_required: bool = False,
         rate_limit: bool = False,
+        permanent: bool = False,
     ) -> None:
         super().__init__(message)
         self.auth_required = bool(auth_required)
         self.rate_limit = bool(rate_limit)
+        # permanent: WPS 端明确无法抽取/格式不支持，重试无意义；转 skipped 并保留原因。
+        self.permanent = bool(permanent)
 
 
 class KdocsCli:
@@ -267,10 +272,11 @@ class KdocsCli:
             params["page_token"] = page_token
         return self._run_json(["drive", "list-files", json.dumps(params, ensure_ascii=False)], timeout=45)
 
-    def read_file(self, file_id: str, *, wait_seconds: int = 360) -> dict[str, Any]:
+    def read_file(self, file_id: str, *, wait_seconds: int = 360,
+                  fmt: str = "markdown") -> dict[str, Any]:
         params: dict[str, Any] = {
             "file_id": file_id,
-            "format": "markdown",
+            "format": fmt,
             "enable_upload_medias": False,
         }
         deadline = time.monotonic() + max(30, wait_seconds)
@@ -963,7 +969,13 @@ class WpsSyncManager:
                     continue
                 counts["skipped"] += 1
                 entry["status"] = "skipped"
-                entry["error"] = "该类型没有可读取的正文"
+                entry["error"] = (
+                    "该类型 WPS 内容接口不支持读取正文（仅保留在线原件）"
+                    if ext in WPS_UNSUPPORTED_EXTS else
+                    "该类型没有可读取的正文"
+                )
+                if ext in WPS_UNSUPPORTED_EXTS:
+                    entry["skipped_reason"] = "unsupported_format"
                 new_files[fid] = entry
                 processed += 1
                 continue
@@ -1036,7 +1048,31 @@ class WpsSyncManager:
                     continue
             if need_fetch:
                 try:
-                    payload = self.cli.read_file(fid)
+                    try:
+                        payload = self.cli.read_file(fid)
+                    except WpsError as first:
+                        if first.auth_required or first.rate_limit:
+                            raise
+                        # 某些文档 Markdown 转换失败但纯文本可读（实测 .doc）；
+                        # 只在「抽取/转换失败」类错误上再试一次 plain，普通读取失败
+                        # 仍按原逻辑退避重试，避免每次失败都多打一次接口。
+                        text_first = str(first)
+                        if not any(token in text_first for token in (
+                                "抽取失败", "读取文件内容失败", "deadline exceeded", "超时")):
+                            raise
+                        try:
+                            payload = self.cli.read_file(fid, fmt="plain")
+                        except WpsError as second:
+                            if second.auth_required or second.rate_limit:
+                                raise
+                            if ("文档内容抽取失败" in str(first)
+                                    or "文档内容抽取失败" in str(second)):
+                                raise WpsError(
+                                    f"WPS 内容接口无法抽取该文件（markdown/plain 均失败）："
+                                    f"{str(second)[:180]}",
+                                    permanent=True,
+                                ) from second
+                            raise
                     text, warnings = self._content_from_payload(payload)
                     if not text.strip():
                         counts["skipped"] += 1
@@ -1067,11 +1103,18 @@ class WpsSyncManager:
                 except WpsError as exc:
                     if exc.auth_required or exc.rate_limit:
                         raise
-                    counts["failed"] += 1
-                    entry["status"] = "failed"
-                    entry["error"] = str(exc)[:240]
-                    entry["failed_ts"] = _now_ts()
-                    new_files[fid] = entry
+                    if getattr(exc, "permanent", False):
+                        counts["skipped"] += 1
+                        entry["status"] = "skipped"
+                        entry["error"] = str(exc)[:240]
+                        entry["skipped_reason"] = "wps_extract_failed"
+                        new_files[fid] = entry
+                    else:
+                        counts["failed"] += 1
+                        entry["status"] = "failed"
+                        entry["error"] = str(exc)[:240]
+                        entry["failed_ts"] = _now_ts()
+                        new_files[fid] = entry
                 except Exception as exc:  # noqa: BLE001
                     counts["failed"] += 1
                     entry["status"] = "failed"

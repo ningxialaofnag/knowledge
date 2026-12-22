@@ -1,0 +1,29 @@
+=== A-51 WPS 首轮 4 个失败处理 ===
+2026-12-22 13:13:46 CST
+
+【修复前】worktree facfca5 跑新增测试：
+        assert manager.trigger_sync("manual")["ok"]
+        state = _wait(manager)
+        counts = state["sync"]["counts"]
+        assert state["sync"]["last_status"] == "ok", state
+>       assert counts["failed"] == 0, counts
+E       AssertionError: {'files': 9, 'folders': 1, 'new': 4, 'updated': 0, ...}
+E       assert 2 == 0
+
+tests/product/test_wps_sync.py:268: AssertionError
+=========================== short test summary info ============================
+FAILED tests/product/test_wps_sync.py::test_wps_unsupported_formats_and_extract_failures_are_not_failed
+1 failed in 0.75s
+
+【修复后】当前代码：
+..........                                                               [100%]
+10 passed in 1.54s
+
+【4 个文件逐条结论】
+1) 国电电力安全生产管理系统升级项目技术规范_V1.0.docm：read_file 服务端不支持该扩展名；移出可读扩展，明确 skipped/unsupported_format，不再计 failed。
+2) 234_201802271648032.rtf：同上，skipped/unsupported_format。
+3) 科技计划管理文件汇编.doc：markdown 转换失败，但 format=plain 能读出正文；新增 plain 回退，同步应转为 synced。
+4) 智能运检平台(1).pdf：markdown/plain 均报“文档内容抽取失败”，pdf 页数接口报 NoPermission；重试无意义，标记 skipped/wps_extract_failed，不计 failed。
+
+【静态检查】
+py_compile wps_sync.py / test_wps_sync.py OK；pytest test_wps_sync.py 10 passed。

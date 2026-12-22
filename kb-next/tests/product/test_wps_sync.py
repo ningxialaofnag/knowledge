@@ -23,6 +23,8 @@ class FakeCli:
         self.read_calls: list[str] = []
         self.fail_ids: set[str] = set()
         self.rate_limit_ids: set[str] = set()
+        self.plain_only_ids: set[str] = set()
+        self.extract_fail_ids: set[str] = set()
         self.paginate = True
         self.drive_id = "drive-test"
         self.root = [
@@ -58,10 +60,14 @@ class FakeCli:
             return {"items": items[1:], "next_page_token": ""}
         return {"items": items, "next_page_token": ""}
 
-    def read_file(self, file_id, *, wait_seconds=360):
+    def read_file(self, file_id, *, wait_seconds=360, fmt="markdown"):
         self.read_calls.append(file_id)
         if file_id in self.rate_limit_ids:
             raise WpsError("请求过于频繁，请稍后再试", rate_limit=True)
+        if file_id in self.extract_fail_ids:
+            raise WpsError("第三方服务错误：文档内容抽取失败")
+        if file_id in self.plain_only_ids and fmt != "plain":
+            raise WpsError("第三方服务错误：文档内容抽取失败")
         if file_id in self.fail_ids:
             raise WpsError("读取失败：坏文件")
         return {"status": "ok", "content": self.contents.get(file_id, ""), "warnings": []}
@@ -237,6 +243,43 @@ def test_wps_checkpoint_keeps_unprocessed_old_entries_on_rate_limit(tmp_path: Pa
     assert state["sync"]["last_status"] == "ok", state
     assert cli.read_calls == ["f06"], cli.read_calls
     assert len(manager._manifest["files"]) == 20
+
+
+def test_wps_unsupported_formats_and_extract_failures_are_not_failed(tmp_path: Path):
+    """A-51：格式不支持/服务端无法抽取要明确跳过，不能永远计为 failed。"""
+    cli = FakeCli()
+    cli.root.extend([
+        {"id": "docm", "name": "宏文档.docm", "type": "file", "version": 1, "mtime": 100, "size": 10},
+        {"id": "rtf", "name": "富文本.rtf", "type": "file", "version": 1, "mtime": 100, "size": 10},
+        {"id": "docplain", "name": "纯文本可读.doc", "type": "file", "version": 1, "mtime": 100, "size": 10},
+        {"id": "pdfbad", "name": "抽取失败.pdf", "type": "file", "version": 1, "mtime": 100, "size": 10},
+    ])
+    cli.contents.update({
+        "docplain": "# 旧版 Word\n正文可以按 plain 读出\n",
+        "pdfbad": "ignored",
+    })
+    cli.plain_only_ids.add("docplain")
+    cli.extract_fail_ids.add("pdfbad")
+    manager = WpsSyncManager(_settings(tmp_path), cli=cli)
+    assert manager.trigger_sync("manual")["ok"]
+    state = _wait(manager)
+    counts = state["sync"]["counts"]
+    assert state["sync"]["last_status"] == "ok", state
+    assert counts["failed"] == 0, counts
+    assert counts["skipped"] >= 3, counts
+    files = manager._manifest["files"]
+    assert files["docm"]["status"] == "skipped"
+    assert files["docm"]["skipped_reason"] == "unsupported_format"
+    assert files["rtf"]["status"] == "skipped"
+    assert files["pdfbad"]["status"] == "skipped"
+    assert files["pdfbad"]["skipped_reason"] == "wps_extract_failed"
+    assert files["docplain"]["status"] == "synced"
+    assert "正文可以按 plain 读出" in (
+        tmp_path / "sources" / "workdocs" / "WPSDCS" / "纯文本可读.doc.md"
+    ).read_text(encoding="utf-8")
+    # 不支持的格式不再调用 read_file；plain-only 调用了 markdown + plain 两次。
+    assert "docm" not in cli.read_calls and "rtf" not in cli.read_calls
+    assert cli.read_calls.count("docplain") == 2
 
 
 def test_wps_sync_auth_and_config_guards(tmp_path: Path):
