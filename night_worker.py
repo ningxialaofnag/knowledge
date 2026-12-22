@@ -113,7 +113,10 @@ def load_state():
     s['failed'] = list(dict.fromkeys(s['failed']))
     # 失败名单自愈：文件没了、或其实已经进了向量库的，都不该继续占着名单（S-24）。
     try:
-        kept, dropped = prune_failed_set(s['failed'], _ingested_rel())
+        # 2026-12-23 B-05：已经向量入库但还没编成图谱的文档（如正文过短的 short 失败）
+        # 不能因为「已入库」就从失败名单清掉，否则 attempts 每轮被重置成 1，
+        # 12 篇永远不会到 MAX_ATTEMPTS，常驻循环每 ~20 秒空跑一轮。只按 compiled 判定成功。
+        kept, dropped = prune_failed_set(s['failed'], _ingested_rel(), compiled=set(s.get('compiled') or []))
         if dropped:
             s['failed'] = kept
             for k in ('failed_attempts', 'failed_sha', 'fail_reason'):
@@ -139,22 +142,30 @@ def _ingested_rel():
     return out
 
 
-def prune_failed_set(failed, ingested, exists=None):
-    """把失败名单收敛到「文件还在、而且确实还没入库」的条目。
+def prune_failed_set(failed, ingested, exists=None, compiled=None):
+    """把失败名单收敛到「文件还在、且确实还没成功编译」的条目。
 
     2026-12-10 实测：night_state.failed 266 条里，262 份早在向量库里、2 份文件已删，
     真正失败的只有 2 份。名单只增不减 —— 首页「失败」数字虚高，每日补跑白排一轮。
+    2026-12-23 B-05：调用方传入 compiled（state['compiled']）时，只按「已编译进图谱」
+    判定成功；已入库但未编译（short 等）必须保留失败次数，才能累计到上限进死信。
+    不传 compiled 时保留旧语义，供旧单测兼容。
     返回 (kept, dropped)。
     """
     exists = exists or os.path.exists
     kept, dropped = [], []
+    compiled_set = compiled if compiled is not None else ingested
     for p in failed:
         if not exists(p):
             dropped.append(p)                       # 文件没了
             continue
         rel = os.path.relpath(p, config.WORKDOCS_DIR) if os.path.isabs(p) else p
-        if p in ingested or rel in ingested:
-            dropped.append(p)                       # 其实已经入库
+        if compiled is not None:
+            hit = p in compiled_set or rel in compiled_set or ('workdocs/' + rel) in compiled_set
+        else:
+            hit = p in ingested or rel in ingested
+        if hit:
+            dropped.append(p)                       # 已经编译成功（或旧语义：已入库）
             continue
         kept.append(p)
     return kept, dropped

@@ -63,6 +63,12 @@ def main():
         check('保留数量正确', len(kept) == 1, kept)
         check('一个都没重复处理', len(kept) + len(dropped) == 4)
 
+        # B-05：已向量入库但未编译成功（不在 compiled）的失败记录必须保留 attempts。
+        k4, d4 = nw.prune_failed_set([done, bad], ingested, compiled=set())
+        check('已入库但未编译 -> 保留', done in k4 and bad in k4, (k4, d4))
+        k5, d5 = nw.prune_failed_set([done, bad], ingested, compiled={done})
+        check('已编译 -> 摘掉', done in d5 and bad in k5, (k5, d5))
+
         # 名单为空时不该炸
         k2, d2 = nw.prune_failed_set([], ingested)
         check('空名单', k2 == [] and d2 == [])
