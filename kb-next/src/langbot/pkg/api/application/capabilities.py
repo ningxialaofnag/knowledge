@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import typing
 
 import pydantic
@@ -19,11 +20,16 @@ from langbot_plugin.api.entities.builtin.provider.message import Message
 
 from ...entity.persistence.bot import Bot
 from ...entity.persistence.bstorage import BinaryStorage
-from ...entity.persistence.model import LLMModel
+from ...entity.persistence.model import EmbeddingModel, LLMModel, RerankModel
 from ...persistence.dialect import upsert_insert
 
 DEFAULT_STORAGE_VALUE_BYTES = 10 * 1024 * 1024
 HARD_MAX_STORAGE_VALUE_BYTES = 64 * 1024 * 1024
+MAX_RERANK_DOCUMENTS = 64
+# LangBot 自带知识库已替换为知识中枢；对外仍暴露为一个可列出的知识库。
+KNOWLEDGE_HUB_ID = 'knowledgehub'
+KNOWLEDGE_HUB_NAME = '知识中枢'
+KNOWLEDGE_HUB_DESCRIPTION = '知识中枢全文库（kb_core 混合检索，唯一知识库）'
 
 
 class CapabilityError(ValueError):
@@ -87,6 +93,120 @@ async def invoke_llm(ap, context, model, messages, *, query=None, funcs=(), extr
         remove_think=remove_think,
         execution_context=context,
     )
+
+
+async def _exists(ap, model, workspace_uuid: str, uuid: str) -> bool:
+    result = await ap.persistence_mgr.execute_async(
+        sqlalchemy.select(model.uuid)
+        .select_from(model)
+        .where(model.workspace_uuid == workspace_uuid)
+        .where(model.uuid == uuid)
+        .limit(1)
+    )
+    return result.first() is not None
+
+
+async def _special_model(ap, context, entity, kind: str, uuid: str):
+    error = f'{kind.capitalize()} model with {kind}_model_uuid {uuid} not found'
+    if not await _exists(ap, entity, context.workspace_uuid, uuid):
+        raise CapabilityError(error)
+    try:
+        model = await getattr(ap.model_mgr, f'get_{kind}_model_by_uuid')(context, uuid)
+    except ValueError as exc:
+        raise CapabilityError(error) from exc
+    if not _owned(model, context):
+        raise CapabilityError(error)
+    return model
+
+
+async def embedding_model(ap, context, uuid: str):
+    return await _special_model(ap, context, EmbeddingModel, 'embedding', uuid)
+
+
+async def rerank_model(ap, context, uuid: str):
+    return await _special_model(ap, context, RerankModel, 'rerank', uuid)
+
+
+async def invoke_embedding(context, model, texts: list[str]):
+    return await model.provider.invoke_embedding(model, texts, execution_context=context)
+
+
+async def invoke_rerank(context, model, query: str, documents: list[str], *, top_k=None, extra_args=None) -> list:
+    scores = await model.provider.invoke_rerank(
+        model=model,
+        query=query,
+        documents=documents[:MAX_RERANK_DOCUMENTS],
+        extra_args=merge_model_extra_args(model, extra_args or {}),
+        execution_context=context,
+    )
+    scored = sorted(scores, key=lambda item: item.get('relevance_score', 0), reverse=True)
+    return scored if top_k is None else scored[: int(top_k)]
+
+
+def _knowledge_hub() -> dict:
+    return {
+        'uuid': KNOWLEDGE_HUB_ID,
+        'name': KNOWLEDGE_HUB_NAME,
+        'description': KNOWLEDGE_HUB_DESCRIPTION,
+    }
+
+
+async def list_knowledge_bases(ap, context) -> list[dict]:
+    return [_knowledge_hub()]
+
+
+async def list_pipeline_knowledge_bases(ap, context) -> list[dict]:
+    return [_knowledge_hub()]
+
+
+def knowledge_base_resources() -> list[dict]:
+    """Runner 授权资源里唯一的知识库（与 list_knowledge_bases 同一个 ID）。"""
+    return [{
+        'kb_id': KNOWLEDGE_HUB_ID,
+        'kb_name': KNOWLEDGE_HUB_NAME,
+        'kb_type': 'kb_core',
+        'operations': ['list', 'retrieve'],
+    }]
+
+
+def _hub_entry(item: dict, index: int) -> dict:
+    text = str(item.get('text') or '')
+    source = str(item.get('source') or '')
+    try:
+        vec_score = float(item.get('vec_score')) if item.get('vec_score') is not None else None
+    except (TypeError, ValueError):
+        vec_score = None
+    return {
+        'id': hashlib.md5(f'{source}\0{text[:120]}'.encode('utf-8')).hexdigest()[:16],
+        'content': [{'type': 'text', 'text': text}],
+        'metadata': {
+            'source': source,
+            'matched': str(item.get('matched') or ''),
+            'kw_score': item.get('kw_score'),
+            'exact': bool(item.get('exact')),
+        },
+        'distance': float(item.get('score') or 0.0),
+        'score': vec_score,
+        # 兼容直接读 text/source 的旧调用方。
+        'text': text,
+        'source': source,
+    }
+
+
+async def retrieve_knowledge(ap, context, kb_id: str, query_text: str, top_k: int = 5,
+                             filters: dict | None = None) -> list[dict]:
+    """从知识中枢全文库检索。旧配置里的 KB UUID 也映射到唯一知识库，避免迁移后失效。"""
+    kb = getattr(ap, 'kb', None)
+    if kb is None:
+        raise CapabilityError('知识中枢知识服务未就绪')
+    if not str(query_text or '').strip():
+        return []
+    try:
+        limit = max(1, min(int(top_k or 5), 50))
+    except (TypeError, ValueError):
+        limit = 5
+    results = await kb.search(str(query_text), top_k=limit)
+    return [_hub_entry(item, index) for index, item in enumerate(results or [])]
 
 
 async def list_llm_models(ap, context) -> list[str]:

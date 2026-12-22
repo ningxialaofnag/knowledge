@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import typing
 
+from ...api.application.capabilities import knowledge_base_resources
 from ...api.http.context import ExecutionContext
 from ...core import app
 from ...provider.tools.toolmgr import ToolSourceRef
@@ -138,6 +139,7 @@ class AgentResourceBuilder:
         resources: AgentResources = {
             'models': models,
             'tools': tools,
+            'knowledge_bases': knowledge_base_resources(),
             'skills': skills,
             'storage': storage,
             'platform_capabilities': platform_capabilities,
@@ -177,6 +179,8 @@ class AgentResourceBuilder:
             platform['authorized_tools'] = visible
         if 'models.invoke' not in grants:
             resources['models'] = []
+        if 'knowledge.read' not in grants:
+            resources['knowledge_bases'] = []
         if 'sandbox' not in grants:
             resources['skills'] = []
         if 'storage.plugin' not in grants:

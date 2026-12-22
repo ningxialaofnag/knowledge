@@ -7,6 +7,7 @@ import asyncio
 import inspect
 import math
 import typing
+import hashlib
 from typing import Any, Union
 import base64
 import contextlib
@@ -2249,6 +2250,97 @@ class RuntimeConnectionHandler(handler.Handler):
         box_actions.register(self)
         input_attachment_actions.register(self)
         agent_state_actions.register(self)
+
+        # ================= 知识库 / 嵌入 / 重排（知识中枢替代 LangBot RAG） =================
+
+        @self.action(PluginToRuntimeAction.LIST_KNOWLEDGE_BASES)
+        async def list_knowledge_bases(data: dict[str, Any]) -> handler.ActionResponse:
+            action_context, _ = await self._require_plugin_action_context()
+            try:
+                bases = await capabilities.list_knowledge_bases(
+                    self.ap, self._execution_context(action_context)
+                )
+                return handler.ActionResponse.success(data={'knowledge_bases': bases})
+            except Exception as exc:  # noqa: BLE001
+                return handler.ActionResponse.error(message=str(exc))
+
+        @self.action(PluginToRuntimeAction.LIST_PIPELINE_KNOWLEDGE_BASES)
+        async def list_pipeline_knowledge_bases(data: dict[str, Any]) -> handler.ActionResponse:
+            action_context, _ = await self._require_plugin_action_context()
+            try:
+                bases = await capabilities.list_pipeline_knowledge_bases(
+                    self.ap, self._execution_context(action_context)
+                )
+                return handler.ActionResponse.success(data={'knowledge_bases': bases})
+            except Exception as exc:  # noqa: BLE001
+                return handler.ActionResponse.error(message=str(exc))
+
+        @self.action(PluginToRuntimeAction.RETRIEVE_KNOWLEDGE)
+        async def retrieve_knowledge(data: dict[str, Any]) -> handler.ActionResponse:
+            action_context, _ = await self._require_plugin_action_context()
+            try:
+                results = await capabilities.retrieve_knowledge(
+                    self.ap,
+                    self._execution_context(action_context),
+                    str(data.get('kb_id') or ''),
+                    str(data.get('query_text') or ''),
+                    int(data.get('top_k') or 5),
+                    data.get('filters') or {},
+                )
+                return handler.ActionResponse.success(
+                    data={'results': capabilities.plain(results)}
+                )
+            except Exception as exc:  # noqa: BLE001
+                return handler.ActionResponse.error(message=str(exc))
+
+        @self.action(PluginToRuntimeAction.RETRIEVE_KNOWLEDGE_BASE)
+        async def retrieve_knowledge_base(data: dict[str, Any]) -> handler.ActionResponse:
+            # Runner 的 run_id 在 SDK 端按授权资源校验；这里只需保证唯一知识库可检索。
+            return await retrieve_knowledge(data)
+
+        @self.action(PluginToRuntimeAction.INVOKE_EMBEDDING)
+        async def invoke_embedding(data: dict[str, Any]) -> handler.ActionResponse:
+            action_context, _ = await self._require_plugin_action_context()
+            model_uuid = data.get('embedding_model_uuid')
+            texts = data.get('texts') or []
+            if data.get('run_id') is not None:
+                _, error = await _validate_run_authorization(
+                    data['run_id'], 'model', model_uuid, self.ap,
+                    data.get('caller_plugin_identity'), operation='invoke',
+                )
+                if error:
+                    return error
+            execution_context = self._execution_context(action_context)
+            try:
+                model = await capabilities.embedding_model(self.ap, execution_context, model_uuid)
+                vectors = await capabilities.invoke_embedding(execution_context, model, texts)
+                return handler.ActionResponse.success(data={'vectors': capabilities.plain(vectors)})
+            except Exception as exc:  # noqa: BLE001
+                return handler.ActionResponse.error(message=str(exc))
+
+        @self.action(PluginToRuntimeAction.INVOKE_RERANK)
+        async def invoke_rerank(data: dict[str, Any]) -> handler.ActionResponse:
+            action_context, _ = await self._require_plugin_action_context()
+            run_id = data.get('run_id')
+            model_uuid = data.get('rerank_model_uuid')
+            if run_id:
+                _, error = await _validate_run_authorization(
+                    run_id, 'model', model_uuid, self.ap,
+                    data.get('caller_plugin_identity'), operation='rerank',
+                )
+                if error:
+                    return error
+            execution_context = self._execution_context(action_context)
+            try:
+                model = await capabilities.rerank_model(self.ap, execution_context, model_uuid)
+                scored = await capabilities.invoke_rerank(
+                    execution_context, model, str(data.get('query') or ''),
+                    list(data.get('documents') or []), top_k=data.get('top_k'),
+                    extra_args=data.get('extra_args', {}),
+                )
+                return handler.ActionResponse.success(data={'results': capabilities.plain(scored)})
+            except Exception as exc:  # noqa: BLE001
+                return handler.ActionResponse.error(message=str(exc))
 
         @self.action(CommonAction.PING)
         async def ping(data: dict[str, Any]) -> handler.ActionResponse:
