@@ -1,0 +1,44 @@
+=== A-34 部署脚本与 diag 移除已删旧通道引用 ===
+2026-12-22 16:51 CST
+
+【修复前】旧引用仍在（grep deploy/ tools/diag.py）：
+  deploy/fpk/cmd/config: CHANNEL_PORT=8767
+  deploy/fpk/cmd/package: RAG_AGENT_HOME=data/agent；RAG_CHANNEL_HEALTH_PORT；KB_AGENT_HOME 循环
+  deploy/fpk/payload/run.sh: RAG_AGENT_HOME 兜底；stop_all 调用 channels/channel.sh
+  deploy/accept.sh: CH_HEALTH=8767；提示 ./channels/channel.sh start wechat
+  deploy/uninstall.sh: channels/channel.sh stop；systemctl stop kb-stack kb-channel
+  deploy/upgrade.sh: channels/channel.sh stop
+  deploy/install.sh: 从已删除的 deploy/kb-channel.service 生成 unit
+  tools/diag.py: RAG_AGENT_HOME/RAG_CHANNEL_HOME、CHANNEL_HEALTH_PORT/8767、channel 健康与 pid、channel.out/channel.log、旧 agent 库计数
+
+修复前 diag --json --no-logs：
+  services: {"app": ok, "channel": {"ok": false, "error": "Connection refused"},
+             "app_pid": {"pid": null}, "channel_pid": {"pid": 339430, "alive": false}}
+  dbs: {'docs': None, 'agent_sessions': None, 'agent_messages': None, 'attachments': None}
+  logs: ['logs/app.log', 'logs/channel.out']
+
+【复现测试】tests/test_diag_cleanup_1212.py
+  在 HEAD 干净 worktree 运行旧代码：FAILED 13（7 个脚本旧引用 + diag channel/agent/日志/库计数断言）
+  在当前工作区运行修复后代码：ALL OK
+
+【根因】旧 office agent 与 IM 通道服务已删除，但部署/诊断脚本仍按旧结构找 channels/、
+  kb-channel.service、8767 健康口和 data/agent 旧库，必然恒报未运行。
+
+【修法】
+  - deploy/accept.sh 移除 8767 通道检查与 channels 提示。
+  - deploy/{uninstall,upgrade,install}.sh 移除 channels/channel.sh 与 kb-channel unit 启停。
+  - fpk 配置/打包/run.sh 移除 CHANNEL_PORT、RAG_CHANNEL_HEALTH_PORT、RAG_AGENT_HOME 兜底与
+    channels/channel.sh 停服；KB_AGENT_HOME 保留（kb-next 技能/草稿/用户技能目录，不是旧 agent）。
+  - diag.py：服务检查改为新智能体 /healthz（KB_AGENT_PORT，默认 8771）；主站 /health 已是
+    kb-next 时视为合并部署、不重复探活；删除旧 agent 库计数与 channel 日志，日志改为
+    app/watchdog/service/restart。
+
+【修复后】
+  grep channels/channel.sh|8767|RAG_CHANNEL|RAG_AGENT_HOME|kb-channel（deploy/ + tools/diag.py）无结果。
+  仅剩 KB_AGENT_HOME=${PKGVAR}/data/agent 两处（kb-next 技能/草稿目录，测试第 4 组钉住）。
+  diag --json --no-logs：services 有 app/agent/app_pid，agent ok，无 channel；dbs 仅 docs。
+  tests/test_diag_cleanup_1212.py：ALL OK（7 脚本 + 5 diag + 1 日志 + 1 KB_AGENT_HOME）。
+  bash -n：accept/uninstall/upgrade/install/fpk run/package/config 全部 ok。
+  py_compile：tools/diag.py 与测试 ok。
+  ./venv/bin/python tools/pycheck.py：OK 221 个文件。
+  ./venv/bin/python tests/test_t39.py：12 通过；2 FAIL 为 dist/ 无 .fpk（需先 build_fpk，与 A-34 无关）。

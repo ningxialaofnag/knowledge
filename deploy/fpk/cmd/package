@@ -52,13 +52,11 @@ RAG_DATA_DIR=${PKGVAR}/data
 RAG_SOURCES_DIR=${PKGVAR}/sources
 RAG_INBOX_DIR=${PKGVAR}/inbox
 RAG_LOG_DIR=${PKGVAR}/logs
-RAG_AGENT_HOME=${PKGVAR}/data/agent
 RAG_MODEL_PATH=${TARGET}/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master
 RAG_ONNX_MODEL=${TARGET}/models/onnx/bge-small-zh-v1.5.onnx
 # 默认包只带 ONNX（不带 torch 权重），查询编码器必须走 ONNX 才能在新机首搜成功。
 RAG_QUERY_ENCODER=onnx
 KB_NODE=${TARGET}/node/node
-RAG_CHANNEL_HEALTH_PORT=${CHANNEL_PORT}
 
 # 新智能体（kb-next）：与旧站共用数据根，由混合网关统一对外提供 8765。
 KB_PROFILE=prod
