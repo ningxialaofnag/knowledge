@@ -1,0 +1,6 @@
+生产实跑与证据（2026-12-22 21:06~21:10）：
+- POST /api/classify/run {"mechanism":"fast","k_mode":"auto"}：done；草稿 v1 = 16 业务星系 + 14 对话子类，11213 篇文档
+- POST /api/classify/apply：ok，current v1，galaxies 30，docs 11213
+- GET /api/nebula/tree：对话记录 4615 篇/14 子类（conv/d01 总线调度值守 3036 篇 fold=true），业务文档 6598 篇/16 星系
+- GET /api/classify/status：current v1 k=16 dialogue_k=14；run done
+- approve 前干跑 17.2s；apply 后 UI matrix/audit/nebula_check 均通过
