@@ -10,7 +10,7 @@
 - **已清理（G-01~G-05、G-07、G-08）**：168 个 `__pycache__`/1500 个 `.pyc`（约 28MB）；10 个旧空目录（含 `agent/`、`channels/`、`writing_v2/`、`kb-next-dev/` 等）；`.ruff_cache`、`kb-next/.ruff_cache`、`kb-next/.pytest_cache`；`docs/tools/md2docx.py.bak`；旧 FPK 与过期二维码 4 个；`static/` 下 4 个无引用的 sigma/graphology/cosmos 文件（`git rm`，同步删除 `THIRD-PARTY-NOTICES.md` 对应条目）。
 - **验证**：`pycheck` **202 文件 OK**；剩余 **19 个 JS** `node --check` 全过；全仓（排除审计/证据）无被删库引用；清理前已在 tag `audit-pre-slim-20261222`，未跟踪项备份 `kb-backups/audit-slim-20261222/removed-untracked.tar.gz`（684KB）。未重启服务、未升版本。
 - **未清理/保留**：G-06、G-10~G-12、D-01~D-04 仍待确认；G-09 因 A-52 凭据未轮换/脱敏暂缓；G-13（paddle-cache）与 D-05（索引碎片）保留。
-- **下一步**：按 `docs/audit/2026-12-22-bug-ledger.md` 生成详细精修计划，逐项执行；每项必须通过对应验证/验收并回填台账，才进入下一项。A-52 需用户先轮换/作废 `PHASE3_REPORT.md:128` 所指 key。
+- **下一步**：按 [`docs/audit/2026-12-22-fix-plan.md`](audit/2026-12-22-fix-plan.md) 逐项执行，从 A-01 开始；每项必须通过对应验证/验收并回填台账，才进入下一项。A-52 需用户先轮换/作废 `PHASE3_REPORT.md:128` 所指 key，不阻塞其他独立项。
 
 ## 2026-12-22 09:46 WPS 云文档持续同步上线（S-455/S-457）
 
