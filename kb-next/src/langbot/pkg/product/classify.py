@@ -900,6 +900,26 @@ class ClassifyService:
         out.extend((doc.get('dialogue') or {}).get('children') or [])
         return out
 
+    def _apply_name(self, g: dict, name: str) -> None:
+        """在已解析的文档上改一个星系名（调用方持锁）。"""
+        prev = g.get('name')
+        if name == prev:
+            return
+        hist = list(g.get('name_history') or [])
+        hist.append({'name': prev, 'by': 'user', 'at': _now()})
+        g['name_history'] = hist
+        g['name'] = name
+        g['renamed_by'] = 'user'
+        g['renamed_at'] = _now()
+        if not g.get('name_ai'):
+            g['name_ai'] = prev or name
+        # name_ai 永不覆盖；search_aliases 只做命中，不参与计算
+        aliases = list(g.get('search_aliases') or [])
+        for n in (g.get('name_ai'), prev, name):
+            if n and n not in aliases:
+                aliases.append(n)
+        g['search_aliases'] = aliases
+
     def rename(self, galaxy_id: str, raw_name: str, *, draft: bool = False) -> dict:
         name = valid_name(raw_name)
         with self._lock:
@@ -909,24 +929,7 @@ class ClassifyService:
             g = self._ref(doc, str(galaxy_id))
             if g is None:
                 raise ClassifyError('找不到星系：%s' % galaxy_id)
-            prev = g.get('name')
-            if name == prev:
-                return {'ok': True, 'galaxy': {'id': g.get('id'), 'name': name},
-                        'duplicates': self._duplicates(doc, g, name)}
-            hist = list(g.get('name_history') or [])
-            hist.append({'name': prev, 'by': 'user', 'at': _now()})
-            g['name_history'] = hist
-            g['name'] = name
-            g['renamed_by'] = 'user'
-            g['renamed_at'] = _now()
-            if not g.get('name_ai'):
-                g['name_ai'] = prev or name
-            # name_ai 永不覆盖；search_aliases 只做命中，不参与计算
-            aliases = list(g.get('search_aliases') or [])
-            for n in (g.get('name_ai'), prev, name):
-                if n and n not in aliases:
-                    aliases.append(n)
-            g['search_aliases'] = aliases
+            self._apply_name(g, name)
             doc['search_aliases'] = self._alias_map(doc)
             self._write(self.draft_path if draft else self.current_path, doc)
         return {'ok': True, 'galaxy': {'id': g.get('id'), 'name': name,
@@ -991,14 +994,27 @@ class ClassifyService:
         return out
 
     def save_draft_names(self, names: dict) -> dict:
-        """草稿阶段批量改名（空名拒绝、重名只提示）。"""
+        """草稿阶段批量改名（先整体校验，再一次落盘，避免部分保存）。"""
         if not isinstance(names, dict) or not names:
             raise ClassifyError('没有要保存的名称')
-        out = []
-        for gid, raw in names.items():
-            res = self.rename(str(gid), raw, draft=True)
-            out.append({'id': gid, 'name': res['galaxy']['name'],
-                        'duplicates': res.get('duplicates') or []})
+        with self._lock:
+            doc = self.draft()
+            if not doc:
+                raise ClassifyError('当前没有分类结果')
+            resolved = []
+            for gid, raw in names.items():
+                name = valid_name(raw)
+                g = self._ref(doc, str(gid))
+                if g is None:
+                    raise ClassifyError('找不到星系：%s' % gid)
+                resolved.append((str(gid), g, name))
+            out = []
+            for gid, g, name in resolved:
+                self._apply_name(g, name)
+                out.append({'id': gid, 'name': name,
+                            'duplicates': self._duplicates(doc, g, name)})
+            doc['search_aliases'] = self._alias_map(doc)
+            self._write(self.draft_path, doc)
         return {'ok': True, 'saved': out}
 
     def history(self, limit: int = 30) -> list[dict]:

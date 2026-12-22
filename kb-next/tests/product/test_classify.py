@@ -297,3 +297,22 @@ async def test_classify_writes_reject_non_object_and_non_bool(client):
     assert r.status_code == 400
     r = await http.post('/api/classify/draft/names', json=['x'], headers=h)
     assert r.status_code == 400
+
+
+async def test_save_draft_names_all_or_nothing(tmp_path: Path):
+    """B-18：批量改名中第二个名字非法时，第一个也不能已经落盘。"""
+    svc = _service(tmp_path)
+    svc.run_now('fast', 'manual', 3)
+    gs = svc.draft()['business']['galaxies']
+    g1, g2 = gs[0], gs[1]
+    old1, old2 = g1['name'], g2['name']
+    with pytest.raises(ClassifyError):
+        svc.save_draft_names({g1['id']: '新名一', g2['id']: ' '})
+    after = svc.draft()
+    assert svc._ref(after, g1['id'])['name'] == old1
+    assert svc._ref(after, g2['id'])['name'] == old2
+    res = svc.save_draft_names({g1['id']: '新名一', g2['id']: '新名二'})
+    assert {x['id'] for x in res['saved']} == {g1['id'], g2['id']}
+    after = svc.draft()
+    assert svc._ref(after, g1['id'])['name'] == '新名一'
+    assert svc._ref(after, g2['id'])['name'] == '新名二'
