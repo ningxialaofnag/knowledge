@@ -520,3 +520,27 @@ def test_gateway_routes_wps_to_product():
     assert module.is_agent_path(b"/api/wps/auth/start")
     assert module.is_agent_path(b"/static/ui-v2/settings-wps.js")
     assert not module.is_agent_path(b"/api/wps-other")
+
+
+def test_unreadable_folder_is_not_treated_as_remote_deletion(tmp_path: Path):
+    """B-10：目录列举失败（限流等）不能把该目录下旧条目当远端删除抹掉。"""
+    cli = FakeCli()
+    manager = WpsSyncManager(_settings(tmp_path), cli=cli)
+    assert manager.trigger_sync("manual")["ok"]
+    _wait(manager)
+    assert {"b", "c"} <= set(manager._manifest["files"])
+    original = cli.list_files
+
+    def broken(drive_id, parent_id, page_size=500, page_token=""):
+        if parent_id == "f1":
+            raise WpsError("请求过于频繁", rate_limit=True)
+        return original(drive_id, parent_id, page_size=page_size, page_token=page_token)
+
+    cli.list_files = broken
+    assert manager.trigger_sync("manual")["ok"]
+    state = _wait(manager)
+    assert state["sync"]["last_status"] == "ok", state
+    assert state["sync"]["counts"]["unreadable"] == 1, state["sync"]["counts"]
+    assert state["sync"]["counts"]["deleted"] == 0, state["sync"]["counts"]
+    assert {"b", "c"} <= set(manager._manifest["files"])
+    assert manager._manifest["files"]["b"].get("status") == "synced"
