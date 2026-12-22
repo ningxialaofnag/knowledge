@@ -125,9 +125,11 @@ def main():
     doc = open(os.path.join(ROOT, 'doctor.py'), encoding='utf-8').read()
     check('doctor 里有定时链路表', '_CRON_WATCH' in doc)
     import re as _re
-    rows = _re.findall(r"\('([^']+)',\s*os\.path\.join\(LOGS,\s*'([^']+)'\),\s*(\d+),\s*'([^']+)'\)", doc)
+    block = doc[doc.index('_CRON_WATCH = ('):]
+    block = block[:block.index('\n)')]
+    rows = _re.findall(r"^\s*\('([^']+)',\s*(.+?),\s*(\d+),\s*'([^']+)'\),?\s*$", block, _re.M)
     check('链路条数 >= 15（覆盖 cron 的绝大多数）', len(rows) >= 15, len(rows))
-    check('每条都指向 logs/ 下的心跳文件', all(r[1] and not r[1].startswith('/') for r in rows),
+    check('每条心跳路径都指向某个 logs/ 目录', all('logs' in r[1] for r in rows),
           [r[0] for r in rows if not r[1]])
     check('阈值都给了分钟数（不是 0/空）', all(int(r[2]) > 0 for r in rows))
 
@@ -152,6 +154,14 @@ def main():
                     '  *) exit 0;;\n'
                     'esac\n' % victim.pid)
         os.chmod(sctl, 0o755)
+        # 2026-12-18 起脚本走 `sudo -n systemctl restart`；sudo 会重置 PATH，
+        # 不把这个假 sudo 也放进 fakebin，测试就会真的重启 dsh-web（把本会话一起打断）。
+        fsudo = os.path.join(fakebin, 'sudo')
+        with open(fsudo, 'w', encoding='utf-8') as f:
+            f.write('#!/bin/bash\n'
+                    'while [ "$1" = "-n" ]; do shift; done\n'
+                    'exec "$@"\n')
+        os.chmod(fsudo, 0o755)
         env = dict(os.environ)
         env['PATH'] = fakebin + os.pathsep + env['PATH']
         env['DSH_PROBE_URL'] = 'http://127.0.0.1:39999/'
@@ -165,7 +175,7 @@ def main():
         subprocess.run(['bash', os.path.join(ROOT, 'scripts', 'dsh_guard.sh')],
                        cwd=ROOT, env=env, capture_output=True, text=True, timeout=180)
         log = open(os.path.join(tmp, 'guard.log'), encoding='utf-8', errors='replace').read()
-        check('先试了 systemctl restart', '[RESTART] systemctl restart dsh-web' in log, log[-400:])
+        check('先试了 sudo systemctl restart', '[RESTART] sudo -n systemctl restart dsh-web' in log, log[-400:])
         check('被拒后改发 TERM（不再只记一句 ERROR）', '改发 TERM' in log, log[-400:])
         time.sleep(2)
         check('目标进程真的被 TERM 掉（systemd 才有机会按 Restart=always 重建）',

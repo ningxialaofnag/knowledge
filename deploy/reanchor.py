@@ -329,7 +329,7 @@ PATH=/usr/local/bin:/usr/bin:/bin
 # 2026-12-06 迁移后这里少了第 5 个 *，cron 解析报 "bad day-of-week"，
 # 整个 trim-kb 文件被忽略，知识中枢的定时入库/守护/对话同步全部停摆。
 KB_CRON = """*/15 * * * * {USER} {BASE}/kb_ingest_daemon.sh >> {BASE}/logs/cron.log 2>&1
-*/2 * * * * {USER} RAG_GUARD_NO_RESTART=1 {BASE}/health_guard.sh >> {BASE}/logs/cron.log 2>&1
+*/2 * * * * {USER} {KB_ROOT}/kb-next/scripts/health_guard.sh >> {KB_ROOT}/kb-next/logs/health_guard_cron.log 2>&1
 # 2026-12-12：DSH 卡死探活（进程活着但事件循环卡住时 systemd 永远不会管）。
 # 这个脚本 12-10 就写好了、12-12 修过 restart 授权（S-75），但**从来没进过 cron** ——
 # 看护清单里有它、调度里没有，于是它是一条永远不跑的自愈；体检每 30 分钟报一次
@@ -353,11 +353,15 @@ KB_CRON = """*/15 * * * * {USER} {BASE}/kb_ingest_daemon.sh >> {BASE}/logs/cron.
 # 体检：`--brief` 只打异常行并把 WARN/FAIL 去重记进 logs/doctor-warn.log。
 # 2026-12-12 之前是把整份 40 多行输出 `cat` 进 cron.log，一周 300 多份几乎一样，
 # 结果「分片1心跳 8280 分钟没更新」在日志里躺了 5 天多没人看见（S-77）。
+# 2026-12-20 生产切换后新壳 doctor 接管新主站健康日志；但「知识概览 → 系统体检」
+# 仍读根 data/doctor_last.json，根 doctor --brief 必须继续排期，否则卡片停在切换时刻。
+*/30 * * * * {USER} {KB_ROOT}/kb-next/.venv/bin/python {KB_ROOT}/kb-next/scripts/doctor.py --brief >> {KB_ROOT}/kb-next/logs/doctor.log 2>&1
 */30 * * * * {USER} cd {BASE} && ./venv/bin/python doctor.py --brief > /tmp/kb_doctor.out 2>&1 || cat /tmp/kb_doctor.out >> {BASE}/logs/cron.log
 30 3 * * * {USER} {BASE}/kb_backup.sh >> {BASE}/logs/cron.log 2>&1
+30 3 * * * {USER} {KB_ROOT}/kb-next/scripts/backup.sh --source {BASE}/data/product --out-dir {KB_ROOT}/kb-backups/product --label product >> {KB_ROOT}/kb-next/logs/backup.log 2>&1
 30 5 * * * {USER} cd {BASE} && ./venv/bin/python -c 'import hybrid_search as h; h.warm_sync(force=True)' >> {BASE}/logs/bm25_rebuild.log 2>&1
 30 8 * * * {USER} cd {BASE} && ./venv/bin/python wiki_engine.py optimize >> {BASE}/logs/optimize.log 2>&1
-0 6 * * * {USER} {BASE}/restart_app.sh daily-cron >> {BASE}/logs/restart.log 2>&1
+0 6 * * * {USER} {KB_ROOT}/kb-next/scripts/restart_app.sh daily-cron >> {KB_ROOT}/kb-next/logs/restart.log 2>&1
 */10 * * * * {USER} {BASE}/kb_entry_health.sh >> {BASE}/logs/cron.log 2>&1
 # 夜间知识编译（文档→图谱节点/边）。2026-12-07 补：迁移后这一条丢了，
 # night_run.sh 从 12-03 起没人调用，259 篇文档卡在「待编译」没人管，而
