@@ -73,6 +73,16 @@ def open_docs(pg) -> None:
         )
     except Exception:
         pass
+    # WPS文档入口是异步读后台开关后显示/隐藏的；等它稳定下来再断言，避免竞态。
+    try:
+        want = wps_enabled()
+        pg.wait_for_function(
+            "(want) => { const t = document.querySelector('#docsTabWps');"
+            " return t && (t.hidden === !want); }",
+            arg=want, timeout=15000,
+        )
+    except Exception:
+        pass
 
 
 def open_dirs(pg) -> None:
