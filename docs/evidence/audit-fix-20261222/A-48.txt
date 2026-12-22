@@ -1,0 +1,42 @@
+=== A-48 wheel 带上顶层 builtin/LICENSES/THIRD-PARTY-NOTICES 与内置 Runner 配置 ===
+2026-12-22 19:05 CST
+
+【修复前】
+  pyproject.toml 只有 [tool.setuptools.package-data] "langbot" 下的包内文件；
+  顶层 builtin/、LICENSES/、THIRD-PARTY-NOTICES.md 不在任何 Python 包内。
+  用 setuptools.build_meta.build_wheel 构建基线 wheel（9,398,600 字节）检查：
+    builtin/ 0 个、LICENSES/ 0 个、THIRD-PARTY 0 个、localagent/ 0 个。
+  kb_core.config.BUILTIN_DIR 与 kb-core 默认按 CODE_ROOT（wheel 下为
+  lib/pythonX.Y）找 builtin；product skills/extensions 用 parents[4] 找
+  builtin/LICENSES/NOTICE；源码运行看不出，wheel 安装后全找不到。
+
+【修法】
+  - pyproject.toml：
+    * package-data 增加 localagent/manifest.yaml 与
+      localagent/components/runner/default.yaml（内置 Runner 描述符运行时读取）；
+    * data-files 把顶层 builtin（按目录逐项，59 个文件）、LICENSES（3 个）、
+      THIRD-PARTY-NOTICES.md 写进 wheel 的 .data/data，安装到安装根/prefix。
+  - kb_core/config.py 新增 find_resource(name, directory=False)：从本文件向上
+    最多 10 层祖先找同名资源目录/文件，源码树（kb-next/builtin）与 wheel
+    安装（venv/builtin 或 --target/builtin）均可命中；BUILTIN_DIR 默认改用它。
+  - product/skills.py BUILTIN_ROOT 改取 kb_core.config.BUILTIN_DIR；
+    product/extensions.py LICENSE_DIR/NOTICE_PATH 改 find_resource；
+    product/writing.py builtin_dir() 改取 kb_core.config.BUILTIN_DIR。
+  - 新增 tests/product/test_packaging_resources.py：校验 pyproject data-files 覆盖
+    当前全部 builtin/LICENSES/notice 文件、localagent manifest 在 package-data；
+    源码布局下 find_resource 能解析。
+
+【验证】
+  pytest tests/product/test_packaging_resources.py：2 passed（另 61 项相关回归 passed）
+  ruff check 修改文件：All checks passed
+  最终 wheel（/tmp/kb-a48-dist3，9,527,332 字节）内容：
+    builtin 59、LICENSES 3、THIRD-PARTY-NOTICES 1、localagent 2。
+  干净 venv（仅装 wheel --no-deps，无第三方依赖）：
+    kb_core.config 从 site-packages 导入；BUILTIN=/tmp/kb-a48-venv/builtin；
+    find_resource LICENSES/notice 命中；kb_core.skills.all_skills()=13。
+  隔离 target（/tmp/kb-a48-site3，PYTHONPATH 指向 wheel 解包而非源码）：
+    product.skills.BUILTIN_ROOT=/tmp/kb-a48-site3/builtin；
+    extensions LICENSE_DIR/NOTICE_PATH/CATALOG_PATH 三个 exists()=True；
+    writing.builtin_dir()=target/builtin；
+    builtin LocalAgent descriptor 正常构造；
+    kb_core.skills 返回 13 个技能。

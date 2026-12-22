@@ -62,8 +62,28 @@ KB_ONNX_MODEL_PATH = _env(
 )
 KB_OCR_MAX_PAGES = int(_env("KB_OCR_MAX_PAGES", "RAG_OCR_MAX_PAGES", default="10"))
 
+def find_resource(name: str, *, directory: bool = False) -> str:
+    """A-48：在源码树/安装环境祖先目录里找顶层资源（builtin/、LICENSES/ 等）。
+
+    源码运行：kb-next/src/kb_core/config.py 向上找到 kb-next/builtin；
+    wheel 安装：site-packages/kb_core/config.py 向上找到安装前缀里的 builtin（或被
+    打包进任意祖先目录的资源）。都没有时回退旧 CODE_ROOT 位置。
+    """
+    here = os.path.abspath(__file__)
+    cur = os.path.dirname(here)
+    for _ in range(10):
+        candidate = os.path.join(cur, name)
+        if os.path.isdir(candidate) if directory else os.path.isfile(candidate):
+            return candidate
+        parent = os.path.dirname(cur)
+        if parent == cur:
+            break
+        cur = parent
+    return os.path.join(CODE_ROOT, name)
+
+
 # 内置资源根；第 3 步先建立读取位置，第 9 步把 11 个 Skill / 8 模板 / 规则迁进来。
-BUILTIN_DIR = _env("KB_BUILTIN_DIR", default=os.path.join(CODE_ROOT, "builtin"))
+BUILTIN_DIR = _env("KB_BUILTIN_DIR", default=find_resource("builtin", directory=True))
 KB_BUILTIN_SKILLS_DIR = _env("KB_BUILTIN_SKILLS_DIR",
                              default=os.path.join(BUILTIN_DIR, "skills"))
 KB_USER_SKILLS_DIR = _env("KB_USER_SKILLS_DIR",

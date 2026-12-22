@@ -33,6 +33,8 @@ import sqlalchemy
 import yaml
 from langbot_plugin.utils.version_compat import check as compatibility_check
 
+from kb_core import config as kb_config
+
 from ..api.application.plugin_capabilities import CAPABILITY_PERMISSIONS
 from ..api.application.plugin_permissions import (
     auto_confirm_declared,
@@ -52,8 +54,8 @@ from .version import PRODUCT_VERSION, UPSTREAM_VERSION
 logger = logging.getLogger(__name__)
 
 CATALOG_PATH = BUILTIN_ROOT / 'extensions.json'
-LICENSE_DIR = Path(__file__).resolve().parents[4] / 'LICENSES'
-NOTICE_PATH = Path(__file__).resolve().parents[4] / 'THIRD-PARTY-NOTICES.md'
+LICENSE_DIR = Path(kb_config.find_resource('LICENSES', directory=True))
+NOTICE_PATH = Path(kb_config.find_resource('THIRD-PARTY-NOTICES.md'))
 
 ALLOWED_CAPABILITIES = frozenset(CAPABILITY_PERMISSIONS)
 ALLOWED_COMPONENT_KINDS = frozenset({
