@@ -1,0 +1,26 @@
+=== A-43 用户手册 PDF 重建并补齐 README 链接 ===
+2026-12-22 18:28 CST
+
+【修复前】
+  docs/README.md 两处链接指向 docs/知识中枢-用户手册.pdf，文件不存在；
+  dist/用户手册.pdf 时间 2026-12-05 19:43，早于 docs/用户手册.md 2026-12-22 12:45，
+  内容缺 2026-12-21 清理/新智能体更新的说明。
+  （PDF 与 docx 按仓库 .gitignore 是生成物，不入库。）
+
+【修法】
+  - 新增 tools/build_manual_pdf.py：把 docs/用户手册.md 用 markdown 转 HTML，
+    Chromium 按 A4 打印；保留旧 PDF 直到临时 PDF 生成并校验（大小>1000）后
+    os.replace 原子替换；支持 --also 同时更新 dist/用户手册.pdf。
+    版式贴近旧手册：深蓝表头、浅米引用块、章节左边条、页脚「第 X 页 共 Y 页」。
+  - 执行：./venv/bin/python tools/build_manual_pdf.py --also dist/用户手册.pdf
+    生成 docs/知识中枢-用户手册.pdf 与 dist/用户手册.pdf（同时存在，链接有效）。
+  - README 链接无需改路径；FPK 打包继续取 dist/用户手册.pdf。
+
+【修复后】
+  docs/知识中枢-用户手册.pdf：16 页、A4、1,419,218 字节（旧 dist 为 17 页/1.7MB）；
+  dist/用户手册.pdf 与 docs 版字节一致（1419218）。
+  pdftotext 校验：首行「知识中枢办公助手 · 用户手册」；含「2026-12-21 更新」；
+  865 行文本、0 个乱码（Noto CJK 渲染首屏截图无缺字）。
+  docs/README.md 两处 PDF 链接目标均存在（test -f 通过）。
+  旧 dist PDF 在新 PDF 生成并校验前未被删除；替换后由新生成版本覆盖。
+  dist/ 与 docs/*.pdf 属 .gitignore 生成物，本轮提交生成脚本、证据与台账。
