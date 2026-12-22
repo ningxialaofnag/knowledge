@@ -2,7 +2,15 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-22 11:02**（**1.3.0 已收口；审计垃圾第一批已清理；下一步按 Bug 台账逐项精修**）
+更新时间：**2026-12-22 11:14**（**1.3.0 已收口；审计垃圾第一批已清理；A-01 已修并上线，待验收**）
+
+## 2026-12-22 11:14 A-01 文档删除路径穿越修复（旧站+新壳；生产已生效，待验收）
+
+- **现象/根因**：旧站与 `kb-next` 两套 `/api/docs/delete` 都只用 `split('/')` 判 `..`，反斜杠可绕过；`docroots.abs_of` 对读路径宽容，写/删入口直接沿用。新壳 `kb-next/src/kb_core/knowledge/docadmin.py::delete_paths` 同一根因，修 A-01 时发现并并入本条（原审计只记了旧站）。
+- **修法**：旧站 `docroots.py` 与新壳 `kb-next/src/kb_core/knowledge/docroots.py`（由 `extract_kb_core.py --only docroots.py` 重抽）增加 `safe_abs`：拒绝空路径、NUL、反斜杠、绝对路径、盘符、空段/`.`/`..`，`realpath` 必须落在主目录或对应附加来源内；旧站 `/api/docs/delete` 与新壳 `docadmin.delete_paths` 改用 `safe_abs`，全部非法路径时返回 400。正常删除/目录删除语义不变。
+- **验证**：旧站 `tests/test_docroots.py`、`tests/test_doc_delete_safety.py`（11 ok）、`tests/test_libraries.py` 全过，`pycheck` **203 文件 OK**；新壳 `test_docadmin_delete_safety.py` + `test_docs_split_routes.py` **4 passed**，`tests/kb_core` **54 passed**，`ruff`/compileall 通过。证据 `docs/evidence/audit-fix-20261222/A-01.txt`。
+- **生产**：提交 `860bcd6`；11:11:37 重启 `kb-app-legacy`，11:12:03 重启 `kb-next`；四服务 active，App Center running；新旧 `/api/about` commit 均为 860bcd6，版本仍 **1.3.0**；8765 `/healthz` code=0、8770/8766 `/health` status=ok。未重启其他服务。
+- **下一步**：A-01 **待用户验收**；按用户要求未进入 A-23。验收通过后从 A-23 继续；A-52 仍需用户先轮换/作废 `PHASE3_REPORT.md:128` 所指 key。
 
 ## 2026-12-22 11:02 审计垃圾第一批清理（用户授权后）
 
