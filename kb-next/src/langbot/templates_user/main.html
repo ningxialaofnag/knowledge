@@ -570,7 +570,7 @@
           <div class="page-head">
             <div class="pk"><span class="pk-num">!</span> NOT AVAILABLE</div>
             <h1>这个入口，<em>还没有接入</em></h1>
-            <p class="lead">用户壳保留知识概览、检索、文档管理、知识页、深色图谱、智能写作与系统设置。NAS 目录来源已接入「文档管理」；外部采集与旧对话同步按计划暂缓；管理端、旧 /api/v1 与 /mcp 不挂载。</p>
+            <p class="lead">用户壳保留知识概览、检索、文档管理、知识页、深色图谱、智能写作与系统设置。NAS 目录来源已接入「文档管理」；外部采集与旧对话同步按计划暂缓；管理端已收敛到系统设置，原生 /api/v1 与 /mcp 已恢复。</p>
           </div>
           <div class="card">
             <div class="section-title" style="margin-top:0"><span class="bar"></span>请求的页面</div>
@@ -829,7 +829,7 @@
 
           <div class="set-panel" data-set="agent_policy">
             <div class="card set-card">
-              <div class="agent-note">单用户本地主体（local-service），无账号/团队/租户/邀请；所有设置只走产品 API，不打开第二后台。</div>
+              <div class="agent-note">单用户本地主体（local-service），无账号/团队/租户/邀请；管理端已收敛到本页系统设置，不再打开第二后台。</div>
               <div class="set-row"><div class="set-label"><b>产品显示名</b><small>最长 64 字，保存后重启生效</small></div><div class="set-control"><input id="agentPolicyName" type="text" maxlength="64"></div></div>
               <div class="set-row"><div class="set-label"><b>允许群聊</b><small>开启后将群消息放行到当前渠道；仍受入站白名单约束</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentPolicyGroupAllow"> 开启</label></div></div>
               <div class="set-row"><div class="set-label"><b>入站白名单</b><small>按平台列出允许的发送者 ID；JSON 对象</small></div><div class="set-control" style="max-width:70%"><textarea id="agentPolicyInbound" class="agent-textarea" rows="4" style="min-height:80px" placeholder='{"wechat":["user-id"]}'></textarea></div></div>

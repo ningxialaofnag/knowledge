@@ -145,34 +145,37 @@ def test_generated_config_overwrites_manual_edits_and_keeps_identity(tmp_path: P
     assert cfg['system']['jwt']['secret'] == 'sec'
     assert cfg['api']['host'] == '127.0.0.1'
     assert cfg['api']['port'] == 8765
-    assert cfg['plugin']['enable_marketplace'] is False
-    assert cfg['space']['disable_telemetry'] is True
-    assert cfg['space']['url'] == ''
+    assert cfg['plugin']['enable_marketplace'] is True
+    assert cfg['space']['disable_telemetry'] is False
+    assert cfg['space']['url'] == 'https://space.langbot.app'
     assert cfg['database']['sqlite']['path'] == str(root / 'langbot.db')
     assert cfg['skills']['root'] == str(root / 'skills')
     assert 'cloud' not in cfg
 
     edited = yaml.safe_load((root / 'config.yaml').read_text(encoding='utf-8'))
     edited['api']['host'] = '0.0.0.0'
-    edited['plugin']['enable_marketplace'] = True
-    edited['space']['disable_telemetry'] = False
+    edited['plugin']['enable_marketplace'] = False
+    edited['space']['disable_telemetry'] = True
+    edited['space']['url'] = 'https://example.invalid/'
     edited['cloud'] = {'banner': {'enabled': True}}
     (root / 'config.yaml').write_text(yaml.safe_dump(edited), encoding='utf-8')
     second = write_generated_config(data_root=root)
     cfg2 = yaml.safe_load((root / 'config.yaml').read_text(encoding='utf-8'))
     assert cfg2['api']['host'] == '127.0.0.1'
-    assert cfg2['plugin']['enable_marketplace'] is False
-    assert cfg2['space']['disable_telemetry'] is True
+    assert cfg2['plugin']['enable_marketplace'] is True
+    assert cfg2['space']['disable_telemetry'] is False
+    assert cfg2['space']['url'] == 'https://space.langbot.app'
     assert 'cloud' not in cfg2
     assert second['sha256'] == first['sha256']  # 手改内容被忽略，生成结果稳定
     third = write_generated_config(data_root=root)
     assert third['sha256'] == second['sha256']
 
 
-def test_env_cannot_weaken_cloud_baseline(tmp_path: Path, monkeypatch) -> None:
+def test_env_configures_space_and_marketplace_while_host_stays_local(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv('API__HOST', '0.0.0.0')
-    monkeypatch.setenv('SPACE__DISABLE_TELEMETRY', 'false')
-    monkeypatch.setenv('PLUGIN__ENABLE_MARKETPLACE', 'true')
+    monkeypatch.setenv('SPACE__DISABLE_TELEMETRY', 'true')
+    monkeypatch.setenv('PLUGIN__ENABLE_MARKETPLACE', 'false')
+    monkeypatch.setenv('SPACE__URL', 'https://market.example.test')
     monkeypatch.setenv('CLOUD__BANNER__ENABLED', 'true')
     root = tmp_path / 'product-data'
     root.mkdir()
@@ -181,6 +184,7 @@ def test_env_cannot_weaken_cloud_baseline(tmp_path: Path, monkeypatch) -> None:
     assert cfg['api']['host'] == '127.0.0.1'
     assert cfg['space']['disable_telemetry'] is True
     assert cfg['plugin']['enable_marketplace'] is False
+    assert cfg['space']['url'] == 'https://market.example.test'
     assert 'cloud' not in cfg
 
 

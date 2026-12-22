@@ -1,4 +1,4 @@
-"""第 10 步：LangBot 自带 RAG/知识库/embedding/rerank 入口清退回归。"""
+"""A-07：LangBot 自带 RAG/向量库仍清退；知识库 HTTP 表面改走 kb_core 兼容层。"""
 
 from __future__ import annotations
 
@@ -18,10 +18,11 @@ def test_langbot_rag_and_vector_modules_are_removed() -> None:
     for relative in (
         'src/langbot/pkg/rag',
         'src/langbot/pkg/vector',
-        'src/langbot/pkg/api/http/controller/groups/knowledge',
         'src/langbot/pkg/api/http/service/knowledge.py',
     ):
         assert not (ROOT / relative).exists(), relative
+    # A-07：旧知识库 HTTP 表面由 kb_core 兼容层承接，不再恢复自带 RAG。
+    assert (ROOT / 'src/langbot/pkg/api/http/controller/groups/knowledge/kb_bridge.py').is_file()
 
 
 def test_local_agent_has_no_rag_config_or_permissions() -> None:
@@ -78,11 +79,16 @@ def test_product_app_does_not_mount_retired_routes() -> None:
             )
             app = create_app(settings, knowledge=_Knowledge())
             rules = {str(rule.rule) for rule in app.url_map.iter_rules()}
-            assert not any(rule.startswith(('/api/v1', '/mcp', '/admin')) for rule in rules)
+            assert not any(rule.startswith(('/api/v1', '/mcp')) for rule in rules)
             assert '/home/knowledge' not in rules
+            # 最小产品壳只保留管理端入口；完整 LangBot boot 才挂 /api/v1。
+            assert '/admin' in rules
             client = app.test_client()
             for path in ('/api/v1/knowledge', '/api/v1/knowledge/engines', '/home/knowledge'):
                 response = await client.get(path)
                 assert response.status_code == 404, path
+            admin = await client.get('/admin')
+            assert admin.status_code == 302
+            assert '/?page=settings' in admin.headers['Location']
 
     asyncio.run(_run())

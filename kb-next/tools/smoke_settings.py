@@ -2,7 +2,7 @@
 """第 17A 步设置页冒烟：真实 LangBot boot + Quart test client（临时根）。
 
 覆盖：系统设置 schema/policy、模型 provider/模型/默认模型、对话助手读写/校验、
-渠道列表/状态、旧 /admin 与 /api/v1 仍不可达。不调用真实模型，不写生产 rag-stack。
+渠道列表/状态、管理端重定向与原生 /api/v1 可达。不调用真实模型，不写生产 rag-stack。
 """
 
 from __future__ import annotations
@@ -204,9 +204,9 @@ async def run(args, say):
         ).get('wechat') == ['smoke-user']
 
         response, _, _ = await _json(client, '/admin/')
-        checks['admin_404'] = response.status_code == 404
+        checks['admin_redirect_302'] = response.status_code == 302
         response, _, _ = await _json(client, '/api/v1')
-        checks['api_v1_404'] = response.status_code == 404
+        checks['api_v1_200'] = response.status_code == 200
 
         result['pass'] = all(checks.values())
         say('CHECKS ' + json.dumps(checks, ensure_ascii=False))

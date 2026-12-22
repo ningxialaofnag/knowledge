@@ -5,6 +5,7 @@ import asyncio
 from ...agent.runner import AgentRunOrchestrator, RunnerDefaultConfigService, RunnerRegistry
 from ...alerts import service as alert_service_module
 from ...api.application import ApplicationAPI
+from ...api.http.authz import WorkspaceRequiredError
 from ...api.http.context import ExecutionContext, PrincipalContext, PrincipalType
 from ...api.http.controller import main as http_controller
 from ...api.http.service import agent as agent_service
@@ -17,12 +18,20 @@ from ...api.http.service import monitoring as monitoring_service
 from ...api.http.service import pipeline as pipeline_service
 from ...api.http.service import provider as provider_service
 from ...api.http.service import schedule as schedule_service
+from ...api.http.service import space as space_service
 from ...api.http.service import skill as skill_service
 from ...api.http.service import totp as totp_service
 from ...api.http.service import user as user_service
 from ...api.http.service import webhook as webhook_service
 from ...api.http.service import workflow as workflow_service
 from ...box import service as box_service
+from ...cloud import bootstrap as cloud_bootstrap
+from ...cloud import launch as cloud_launch_module
+from ...cloud import support_admin as cloud_support_admin_module
+from ...cloud.directory import directory_projection_limits_from_config
+from ...cloud.directory_projection import DirectoryProjectionService
+from ...cloud.entitlements import EntitlementResolver
+from ...cloud.model_catalog import CloudModelCatalogSyncService
 from ...command import cmdmgr
 from ...discover import engine as discover_engine
 from ...notification import email as email_notification_module
@@ -35,19 +44,20 @@ from ...platform import botmgr as im_mgr
 from ...platform.webhook_pusher import WebhookPusher
 from ...plugin import connector as plugin_connector
 from ...product import knowledge as product_knowledge
-from ...product.deployment import LocalDeployment
 from ...provider.modelmgr import modelmgr as llm_model_mgr
 from ...provider.session import sessionmgr as llm_session_mgr
 from ...provider.tools import toolmgr as llm_tool_mgr
 from ...schedule.engine import SchedulerEngine
 from ...skill import manager as skill_mgr
 from ...skill import repository as skill_repository
+from ...survey import manager as survey_module
 from ...storage import mgr as storagemgr
-from ...utils import logcache, proxy, version
+from ...telemetry import telemetry as telemetry_module
+from ...utils import constants, logcache, proxy, version
 from ...workspace import collaboration as workspace_collaboration_module
 from ...workspace import invitation_delivery as invitation_delivery_module
 from ...workspace import service as workspace_service_module
-from .. import app, stage, taskmgr
+from .. import app, entities as core_entities, stage, taskmgr
 
 
 @stage.stage_class('BuildAppStage')
@@ -68,10 +78,36 @@ class BuildAppStage(stage.BootingStage):
             ap.kb = product_knowledge.build_knowledge_service()
             lap('product_knowledge')
 
-        # 第 12 步：产品固定为单机本地部署，不再解析任何云端 Manifest。
-        deployment = LocalDeployment()
-        lap('local_deployment')
+        # A-07：恢复上游 Cloud/Space 部署解析；未安装闭源 bootstrap 时自动
+        # 选择 OpenSourceDeployment（本地单工作区，与产品原有行为一致）。
+        deployment = await cloud_bootstrap.resolve_deployment(
+            instance_uuid=constants.instance_id,
+            instance_config=ap.instance_config.data,
+        )
+        lap('resolve_deployment')
         ap.deployment = deployment
+        ap.deployment_admission = cloud_bootstrap.DeploymentAdmissionGuard(
+            constants.instance_id,
+            deployment,
+        )
+        ap.manifest_refresh_service = (
+            cloud_bootstrap.CloudManifestRefreshService(
+                ap.deployment_admission,
+                deployment.manifest_provider,
+                ap.logger,
+            )
+            if deployment.multi_workspace_enabled
+            else None
+        )
+        ap.entitlement_resolver = (
+            EntitlementResolver(
+                constants.instance_id,
+                deployment.entitlement_provider,
+                deployment_admission=ap.deployment_admission.require_active,
+            )
+            if deployment.multi_workspace_enabled
+            else None
+        )
 
         ap.task_mgr = taskmgr.AsyncTaskManager(ap)
 
@@ -79,6 +115,9 @@ class BuildAppStage(stage.BootingStage):
         discover.discover_blueprint('templates/components.yaml')
         ap.discover = discover
         lap('discover_blueprint')
+
+        space_service_inst = space_service.SpaceService(ap)
+        ap.space_service = space_service_inst
 
         llm_model_service_inst = model_service.LLMModelsService(ap)
         ap.llm_model_service = llm_model_service_inst
@@ -164,15 +203,58 @@ class BuildAppStage(stage.BootingStage):
 
         from ...persistence import bot_command_migration
 
+        if deployment.multi_workspace_enabled:
+            directory_projection_service = DirectoryProjectionService(
+                ap,
+                deployment.directory_provider,
+                constants.instance_id,
+                limits=directory_projection_limits_from_config(ap.instance_config.data),
+            )
+            await directory_projection_service.initialize()
+            lap('directory_projection')
+            ap.directory_projection_service = directory_projection_service
+            ap.directory_projection_task = ap.task_mgr.create_task(
+                directory_projection_service.run(),
+                name='cloud-directory-projection',
+                scopes=[core_entities.LifecycleControlScope.APPLICATION],
+            )
+
         workspace_policy = deployment.workspace_policy
         workspace_service_inst = workspace_service_module.WorkspaceService(
             ap,
             policy=workspace_policy,
         )
-        await workspace_service_inst.ensure_singleton_workspace()
+        if not workspace_policy.multi_workspace_enabled:
+            await workspace_service_inst.ensure_singleton_workspace()
         ap.workspace_service = workspace_service_inst
         await bot_command_migration.migrate_global_command_config(ap)
         lap('workspace_service')
+        if workspace_policy.multi_workspace_enabled:
+            await workspace_service_inst.prime_startup_execution_bindings()
+            lap('startup_execution_bindings')
+
+            if not isinstance(deployment, cloud_bootstrap.VerifiedCloudDeployment):
+                raise RuntimeError('Multi-Workspace runtime requires a verified Cloud deployment')
+            cloud_model_catalog_service = CloudModelCatalogSyncService(
+                ap,
+                deployment.model_catalog_provider,
+                constants.instance_id,
+            )
+            await cloud_model_catalog_service.initialize()
+            lap('cloud_model_catalog')
+            ap.cloud_model_catalog_service = cloud_model_catalog_service
+            if deployment.sandbox_config_provider is not None:
+                from ...cloud.sandbox_config import CloudSandboxConfigSyncService
+
+                cloud_sandbox_config_service = CloudSandboxConfigSyncService(
+                    ap,
+                    deployment.sandbox_config_provider,
+                    constants.instance_id,
+                )
+                await cloud_sandbox_config_service.initialize()
+                lap('cloud_sandbox_config')
+                ap.cloud_sandbox_config_service = cloud_sandbox_config_service
+            ap.cloud_usage_reporter = deployment.usage_reporter
 
         # Persistence and the Workspace directory are both ready now. Open the
         # cheap global traceability gate if any Workspace already has tracing
@@ -188,8 +270,8 @@ class BuildAppStage(stage.BootingStage):
         ap.email_service = email_notification_module.EmailService(ap)
         ap.invitation_delivery_service = invitation_delivery_module.InvitationDeliveryService(ap)
         ap.alert_service = alert_service_module.AlertService(ap)
-        ap.support_admin_session_service = None
-        ap.space_launch_service = None
+        ap.support_admin_session_service = cloud_support_admin_module.SupportAdminSessionService(ap)
+        ap.space_launch_service = cloud_launch_module.SpaceLaunchService(ap)
 
         user_service_inst = user_service.UserService(ap)
         ap.user_service = user_service_inst
@@ -197,6 +279,8 @@ class BuildAppStage(stage.BootingStage):
         ap.totp_service = totp_service.TotpService(ap)
 
         async def resolve_singleton_execution_context() -> ExecutionContext:
+            if workspace_policy.multi_workspace_enabled:
+                raise WorkspaceRequiredError('Cloud runtime work requires an explicit Workspace context')
             binding = await workspace_service_inst.get_local_execution_binding()
             return ExecutionContext(
                 instance_uuid=binding.instance_uuid,
@@ -212,9 +296,13 @@ class BuildAppStage(stage.BootingStage):
             max_queries_per_workspace=int(concurrency_config.get('pending_queries_per_workspace', 100)),
         )
 
-        # 第 12 步：遥测发送器、survey、云账号均已清退；本地执行轨迹只落在进程内。
-        ap.telemetry = None
-        ap.survey = None
+        telemetry_inst = telemetry_module.TelemetryManager(ap)
+        ap.telemetry = telemetry_inst
+        await telemetry_inst.initialize()
+
+        survey_inst = survey_module.SurveyManager(ap)
+        ap.survey = survey_inst
+        await survey_inst.initialize()
 
         cmd_mgr_inst = cmdmgr.CommandManager(ap)
         await cmd_mgr_inst.initialize()
@@ -385,8 +473,6 @@ class BuildAppStage(stage.BootingStage):
         lap('product_model_bridge')
 
         from ...product.channels import ProductChannelService
-        from ...product.channels_webhook import register_routes as register_bot_webhook_routes
-        from ...product.plugin_webhooks import register_routes as register_plugin_webhook_routes
         from ...product.settings.api import register_routes as register_product_settings_routes
         from ...product.settings.channels_api import register_routes as register_product_channel_routes
         from ...product.settings.chat_agent_api import register_routes as register_product_chat_agent_routes
@@ -403,11 +489,8 @@ class BuildAppStage(stage.BootingStage):
         register_product_extension_routes(http_ctrl.quart_app, ap)
         ap.product_channels = ProductChannelService(ap)
         register_product_channel_routes(http_ctrl.quart_app, ap)
-        # 通信适配器的公开回调入口（/bots/<bot_uuid>）与上游同名，必须挂在
-        # 产品 HTTP 应用上，Webhook 类渠道才能真实接收平台事件。
-        register_bot_webhook_routes(http_ctrl.quart_app, ap)
-        # 插件 Webhook 组件同样走原生公开入口；缺少它会让扩展生态只装不能用。
-        register_plugin_webhook_routes(http_ctrl.quart_app, ap)
+        # 通信适配器与插件 Webhook 的公开入口由恢复后的 /api/v1 控制组
+        # （webhooks / plugin_webhooks）统一注册，避免与产品早期补丁重复。
         lap('product_settings')
 
         from ...product.web_user import register_user_shell
