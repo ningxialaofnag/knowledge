@@ -53,6 +53,13 @@ from .version import PRODUCT_VERSION, UPSTREAM_VERSION
 
 logger = logging.getLogger(__name__)
 
+EXTENSION_POLICY_NOTE = (
+    '扩展中心列出内置与静态目录中校验通过的扩展（静态目录当前 2 个开源示例插件）；'
+    '支持本地 .lbpkg 与技能 zip。准入要求：插件必须声明有效 SPDX 许可证'
+    '（如 MIT、Apache-2.0；UNKNOWN/NOASSERTION 与无许可证拒绝），并满足兼容范围与权限；'
+    '技能包须声明 license 或随包附 LICENSE。不提供在线市场后台或市场 API。'
+)
+
 CATALOG_PATH = BUILTIN_ROOT / 'extensions.json'
 LICENSE_DIR = Path(kb_config.find_resource('LICENSES', directory=True))
 NOTICE_PATH = Path(kb_config.find_resource('THIRD-PARTY-NOTICES.md'))
@@ -1221,10 +1228,7 @@ class ExtensionCenter:
             'invalid_catalog': invalid,
             'plugin_runtime': runtime,
             'plugin_runtime_enabled': runtime['enabled'],
-            'note': (
-                '扩展中心只列出内置与静态目录中校验通过的扩展；支持本地 .lbpkg、'
-                'GitHub/Gitee Release/仓库与技能 zip。不提供市场后台或市场 API。'
-            ),
+            'note': EXTENSION_POLICY_NOTE,
             'error': '',
         }
 

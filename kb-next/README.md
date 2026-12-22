@@ -75,4 +75,5 @@ tools/                        V0A 冒烟、上游品牌/外链与第三方包扫
 - 开发/验收写操作只进 `kb-next-dev` 根（`../kb-next-dev`）；生产 profile 在第 19/20 步前不启用。
 - 未过当前步骤门禁，不进入下一步；证据写 `docs/evidence/step-<n>/`。
 - 规范与硬规矩见 `AGENTS.md`；当前施工控制文件见 `docs/施工计划-第二步智能体改版.md`。
-- 许可：产品 MIT（见 `LICENSE`），第三方见 `THIRD-PARTY-NOTICES.md`。
+- 许可：产品 MIT（见 `LICENSE`），第三方见 `THIRD-PARTY-NOTICES.md`；
+  插件/技能安装准入见 `docs/EXTENSION-LICENSE-POLICY.md`。
