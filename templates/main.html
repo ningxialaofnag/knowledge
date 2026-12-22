@@ -8217,10 +8217,13 @@ async function convSyncNow(){
   }finally{b.disabled=false;b.textContent=old;}
 }
 
-async function loadConvPage(force){
+let CONV_LOAD_SEQ=0;
+async function loadConvPage(force, retry){
+  const seq=++CONV_LOAD_SEQ;
   convSyncStatus();
   try{
     const d=await api(convUrl('/api/conversations'));
+    if(seq!==CONV_LOAD_SEQ)return;
     CONV_DAYS=d.days||[];CONV_SRCS=d.sources||[];
     renderConvTabs();
     syncConvNav();
@@ -8239,7 +8242,15 @@ async function loadConvPage(force){
       $('convThread').innerHTML='<div class="conv-empty"><span class="conv-empty-ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"></use></svg></span>该来源下暂无归档</div>';
       setText('convTitle','对话详情');setText('convMeta','-');
     }
-  }catch(e){$('convDayList').innerHTML='<div class="conv-empty">加载失败</div>';}
+  }catch(e){
+    if(seq!==CONV_LOAD_SEQ)return;
+    const box=$('convDayList');
+    if(!box)return;
+    if(!retry){setTimeout(()=>{if(seq===CONV_LOAD_SEQ)loadConvPage(true,true);},900);}
+    box.innerHTML='<div class="conv-empty"><span>对话记录读取失败：'+esc(e.message||'网络异常')+'</span> <button type="button" class="btn sm" id="convRetryBtn">重试</button></div>';
+    const rb=$('convRetryBtn');
+    if(rb)rb.addEventListener('click',()=>loadConvPage(true,true));
+  }
 }
 function convFileRows(files){
   // 一行 = 文件名（点一下直接下载）+ 大小 + 预览（新窗口，PDF/图能直接看）
@@ -8286,7 +8297,9 @@ function convMD(text){
   }).join('');
   return out.replace(/\u0000C(\d+)\u0000/g,(m,i)=>'<code>'+codes[+i]+'</code>');
 }
+let CONV_DAY_SEQ=0;
 async function openConvDay(day){
+  const seq=++CONV_DAY_SEQ;
   document.querySelectorAll('.conv-day').forEach(x=>{
     const on=x.dataset.day===day;
     x.classList.toggle('active',on);
@@ -8295,6 +8308,7 @@ async function openConvDay(day){
   setText('convTitle','对话 '+day);setText('convMeta','加载中...');
   try{
     const d=await api(convUrl('/api/conversations/'+day));
+    if(seq!==CONV_DAY_SEQ)return;
     setText('convMeta',Number(d.count||0).toLocaleString('zh-CN')+' 条消息 · 最新在上');
     const body=(d.messages||[]).slice().reverse().map(m=>`<div class="conv-msg ${m.role==='user'?'user':'assistant'}"><div class="cm-hd"><span class="conv-src">${esc(m.sender||'对话')}</span><span>${m.role==='user'?'用户':'助手'}</span><span>${esc(m.time||'')}</span></div><div class="cm-body conv-md">${convMD(m.text||'')}</div><div class="conv-scroll-hint" hidden>长消息 · 可在框内滚动阅读 ↕</div>${convMsgFiles(m.files)}</div>`).join('');
     // 没在任何一句里出现的文件（GIF、项目档案等）收在末尾，不至于凭空消失
@@ -8302,7 +8316,16 @@ async function openConvDay(day){
     $('convThread').innerHTML=body+rest||'<div class="conv-empty"><span class="conv-empty-ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"></use></svg></span>无消息</div>';
     $('convMsgs').scrollTop=0;
     convMarkLongMessages();
-  }catch(e){setText('convMeta','加载失败');$('convThread').innerHTML=`<div class="conv-empty">${esc(e.message)}</div>`;}
+  }catch(e){
+    if(seq!==CONV_DAY_SEQ)return;
+    setText('convMeta','加载失败');
+    const box=$('convThread');
+    if(box){
+      box.innerHTML='<div class="conv-empty">'+esc(e.message||'加载失败')+' <button type="button" class="btn sm" id="convDayRetry">重试</button></div>';
+      const rb=$('convDayRetry');
+      if(rb)rb.addEventListener('click',()=>openConvDay(day));
+    }
+  }
 }
 function convMarkLongMessages(){
   requestAnimationFrame(()=>{

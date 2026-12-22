@@ -3892,3 +3892,5 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | B-26 | SPDX 校验只做正则，任意字符串通过 | 轻微 | 待处理 |
 | B-27 | 白名单展示不回退别名 | 轻微 | 待处理 |
 | B-28 | kb-next conftest 未固定 LANGBOT_DATA_ROOT | 轻微 | 待处理 |
+
+| B-29 | 用户反馈：手机点「对话记录」报错打不开；未复现，先加自动重试/重试按钮/并发保护 | 一般 | 修复中（自验） |
