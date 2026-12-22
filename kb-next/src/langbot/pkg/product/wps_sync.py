@@ -1080,7 +1080,16 @@ class WpsSyncManager:
                     new_files[fid] = entry
             processed += 1
             if processed % 5 == 0:
-                self._manifest["files"] = new_files
+                # 检查点只写「已处理的新条目 + 尚未处理的旧条目」。
+                # 只写 new_files 会把排在后面的文件（以及它们的 failed_ts/删除记录）
+                # 从磁盘清单抹掉；限流/授权异常会直接跳出循环，根本走不到末尾的写盘。
+                checkpoint = {
+                    old_fid: old_entry
+                    for old_fid, old_entry in old_files.items()
+                    if old_fid not in new_files
+                }
+                checkpoint.update(new_files)
+                self._manifest["files"] = checkpoint
                 self._manifest["updated_at"] = _fmt_ts(_now_ts())
                 _atomic_write_json(self.manifest_path, self._manifest)
                 with self._lock:
