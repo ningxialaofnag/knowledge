@@ -150,7 +150,8 @@ def test_fpk_structure():
     print('[3] fpk 包结构')
     fpk = _fpk_path()
     if not fpk:
-        check('存在 fpk（先跑 deploy/build_fpk.sh）', False, 'dist/ 里没有 .fpk')
+        # 用户口径（2026-12-22）：安装包（FPK）不由本仓库负责，不再把缺 dist/*.fpk 当失败。
+        print('  skip 存在 fpk（本机不构建 FPK，安装包由发版环节提供）')
         return
     tmp = tempfile.mkdtemp(prefix='t39-fpk-')
     try:
@@ -192,7 +193,7 @@ def test_fpk_structure():
 def test_fpk_install(stage):
     print('[4] 安装生命周期（模拟应用中心）')
     if not stage:
-        check('跳过（无 fpk）', False)
+        print('  skip 安装生命周期（无 fpk）')
         return
     tmp, ver = stage
     work = tempfile.mkdtemp(prefix='t39-install-')
