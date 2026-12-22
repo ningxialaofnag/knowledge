@@ -2,49 +2,49 @@
 
 **先装起来、再用起来**看前三行；想了解它怎么做的、怎么维护，往下找。这里列的都是仓库里真实存在的文件，点开就是原文。
 
+> 当前公开发行 **1.3.0**（2026-12-22）。界面截图已按这一版全部重截；旧的 0.0.x 截图只留在版本历史里，不再作为功能介绍。
+
 | 你最想干什么 | 看这一份 |
 |---|---|
 | 下载最新版 | [下载与安装](下载.md) —— 只保留当前版本，自动核对两站安装包 |
 | 在飞牛 NAS 上装 | [安装-飞牛NAS.md](安装-飞牛NAS.md) |
 | 在 Mac 上装 | [安装-macOS.md](安装-macOS.md) |
 | 学会用它 | [用户手册](用户手册.md)（也有 [PDF 版](知识中枢-用户手册.pdf)） |
+| 看新版长什么样 | [1.3.0 界面一览](界面一览-1.3.0.md)（35 张本机演示库实拍） |
 | 遇到问题 | [常见问题](faq.md) |
 
 ## 它现在是什么样
 
-- **仓库首页**：[README](../README.md) —— 一页说清它解决什么问题、做到什么程度、走什么技术路线，带 10 张真实界面截图。
-- **界面截图**：[docs/screenshots/](screenshots/)（0.0.109 本机演示库 5 篇测试文档现跑，含知识星图总览 / 图谱 / 文档视图，不是效果图）与 [docs/mac/](mac/)（安装器实拍）。
+- **仓库首页**：[README](../README.md) —— 一页说清它解决什么问题、做到什么程度、走什么技术路线，带当前版本的界面截图。
+- **界面截图**：[docs/screenshots/](screenshots/) —— 2026-12-22 在 1.3.0 本机演示库（5 篇测试文档、20 条演示对话）重截：知识概览、语义检索、文档管理三入口、Wiki 知识页、知识图谱四视图、对话记录、评估优化、智能写作、系统设置 16 节、运行环境、Mac 安装器与手机视图。逐张说明见[界面一览](界面一览-1.3.0.md)。
 - **更新日志**：[CHANGELOG.md](../CHANGELOG.md) —— 每个公开版本改了什么。
-- **当前状态与下一步**：[HANDOFF.md](HANDOFF.md) —— 最后更新时间、已验收的证据、还没解决的问题。
+- **当前状态与下一步**：[HANDOFF.md](HANDOFF.md) —— 最后更新时间、验证证据、待办与边界。
 - **问题台账**：[ISSUES.md](ISSUES.md)。
 
 ## 开始用
 
 | 文档 | 里面有什么 |
 |---|---|
-| [下载与安装](下载.md) | 飞牛 fnOS / macOS / Linux / Windows 的包与安装方式；下载表由脚本从发行版自动生成，不会过期 |
+| [下载与安装](下载.md) | 飞牛 fnOS / macOS / Linux / Windows 的包与安装方式；下载表由脚本从发行版自动生成 |
 | [安装-飞牛NAS.md](安装-飞牛NAS.md) | 应用中心装 fpk、首次配置、备份与回退 |
-| [安装-macOS.md](安装-macOS.md) | DMG 安装器六项清单、Gatekeeper 放行、首次配置 |
-| [用户手册](用户手册.md) · [PDF](知识中枢-用户手册.pdf) | 每个页面怎么用：概览、检索、文档管理、Wiki、知识图谱、智能写作、系统设置 |
-| [faq.md](faq.md) | 模型 Key、数据在哪、端口、换机、升级与回退等常见问题 |
-| [说明书-知识中枢.md](说明书-知识中枢.md) | 产品说明书（另有 [docx](说明书-知识中枢.docx)） |
+| [安装-macOS.md](安装-macOS.md) | DMG 安装器六项检查、Gatekeeper 放行、首次配置、原文件目录 |
+| [用户手册](用户手册.md) · [PDF](知识中枢-用户手册.pdf) | 按页面说明：概览、检索、文档管理（文章/目录/上传）、Wiki、知识图谱、对话、评估、智能写作、系统设置、数据位置与常见问题 |
+| [说明书-知识中枢.md](说明书-知识中枢.md) · [docx](说明书-知识中枢.docx) · [PDF](说明书-知识中枢.pdf) | 产品定位、功能地图、典型工作流、技术边界与验收口径 |
+| [faq.md](faq.md) | 模型 Key、数据在哪、端口、换机、升级、备份回退等常见问题 |
 | [deploy/README.md](../deploy/README.md) | Linux / Docker / 源码部署、配额、诊断、systemd |
 
 ## 它是怎么做的
 
 | 文档 | 回答什么问题 |
 |---|---|
-| [知识中枢技术架构说明文档.md](知识中枢技术架构说明文档.md) · [docx](知识中枢技术架构说明文档.docx) | 分层架构、入库流水线、RAG + LLM Wiki、MCP / REST 接口 |
-| [知识中枢系统方案.md](知识中枢系统方案.md) · [PDF](知识中枢系统方案.pdf) · [docx](知识中枢系统方案.docx) | 完整方案：要解决的问题、功能边界、演进路线 |
-| [设计文档-知识中枢.md](设计文档-知识中枢.md) · [docx](设计文档-知识中枢.docx) | 设计决策与数据模型 |
-| [设计文档-界面改版.md](设计文档-界面改版.md)（V1.0 定稿） · [docx](设计文档-界面改版.docx) | 界面改版的**总纲 + UI**：产品定位、信息架构、视觉语言、逐页蓝图；执行计划见 [PLAN-界面改版.md](PLAN-界面改版.md) |
-| [architecture.png](architecture.png) | 架构图 |
-| [INTEGRATION.md](INTEGRATION.md) · [WORKBUDDY.md](WORKBUDDY.md) | 与外部工具的集成；WorkBuddy / 巴比等来源的接入 |
-| [渠道接入-企业微信.md](渠道接入-企业微信.md) · [渠道接入-飞书.md](渠道接入-飞书.md) | 企业微信、飞书渠道的接入 |
-| [WRITING_V2_CONTRACT.md](WRITING_V2_CONTRACT.md) · [WRITING_V2_REPORT.md](WRITING_V2_REPORT.md) | 智能写作 V2 的契约与验收报告 |
-| [迁移方案_评审与修订_v5.md](迁移方案_评审与修订_v5.md) | 数据迁移方案与评审结论 |
+| [知识中枢技术架构说明文档.md](知识中枢技术架构说明文档.md) · [docx](知识中枢技术架构说明文档.docx) | 1.3.0 实际分层：混合网关、旧站 Flask、kb-next 智能体、检索 API、入库/知识页流水线、WPS、渠道与数据边界 |
+| [知识中枢系统方案.md](知识中枢系统方案.md) · [docx](知识中枢系统方案.docx) · [PDF](知识中枢系统方案.pdf) | 产品目标的原始方案：要解决的问题、功能边界、设计决策（设计背景，当前实现以技术架构和 README 为准） |
+| [界面一览-1.3.0.md](界面一览-1.3.0.md) | 35 张新版截图与重截方法 |
+| [设计文档-界面改版.md](设计文档-界面改版.md) · [docx](设计文档-界面改版.docx) | 界面改版的设计语言与逐页蓝图 |
+| [architecture.png](architecture.png) · [INTEGRATION.md](INTEGRATION.md) · [WORKBUDDY.md](WORKBUDDY.md) | 架构图、外部工具接入、WorkBuddy / 巴比等来源接入 |
+| [渠道接入-企业微信.md](渠道接入-企业微信.md) · [渠道接入-飞书.md](渠道接入-飞书.md) | 企业微信、飞书渠道的接入说明 |
+| [WRITING_V2_CONTRACT.md](WRITING_V2_CONTRACT.md) · [WRITING_V2_REPORT.md](WRITING_V2_REPORT.md) | 智能写作 V2 的契约与验收报告（历史版本） |
 | [UI-RESPONSIVE.md](UI-RESPONSIVE.md) | 响应式与移动端适配约定 |
-| [docs/mock/nexus.html](mock/nexus.html) | 知识图谱（星云 / 层级 / 关系）的前端原型页面 |
 
 ## 维护与流程
 
@@ -52,19 +52,12 @@
 |---|---|
 | [HANDOFF.md](HANDOFF.md) | 交接单：当前状态、改了什么、验证证据、下一步 |
 | [ISSUES.md](ISSUES.md) | 问题台账（提交信息里的 `Issue: ISSUES#S-xxx` 反查） |
-| [NAS-更新巡检.md](NAS-更新巡检.md) | NAS 上的 DSH 更新后，怎么定时检查、同步、发版、推两个镜像 |
-| [AUDIT-2026-12-15.md](AUDIT-2026-12-15.md) | 2026-12-15 NAS 全面审计（B1–B12）的报告与逐批结果 |
+| [NAS-更新巡检.md](NAS-更新巡检.md) | NAS 更新后，怎么检查、取回、合并、验证、发版、推两个镜像 |
+| [AUDIT-2026-12-15.md](AUDIT-2026-12-15.md) | 2026-12-15 NAS 全面审计记录（历史） |
 | [GIT-版本管理规范.md](GIT-版本管理规范.md) | 提交信息四行格式、分支、发布、回滚细则 |
 | [开源-发布清单.md](开源-发布清单.md) · [开源-Gitee仓库.md](开源-Gitee仓库.md) | 开源前检查清单、仓库与镜像说明 |
 | [../scripts/](../scripts/) | 版本、发版、下载页生成、镜像推送脚本 |
 | [../deploy/](../deploy/) | 部署脚本与 fpk 打包 |
-
-## 图册
-
-| 目录 | 内容 |
-|---|---|
-| [screenshots/](screenshots/) | 知识概览、快速跳转、语义检索、文档管理、Wiki、知识星图（总览 / 图谱 / 文档）、智能写作、系统设置，以及 Mac 安装器 4 张 |
-| [mac/](mac/) | Mac 安装器与窗口实拍 |
 
 ## 历史归档（保留记录，不代表现状）
 
@@ -76,6 +69,7 @@
 | [ROUND1.md](ROUND1.md) | 第一轮审计 |
 | [PLAN-kb-agent.md](PLAN-kb-agent.md) · [PLAN-分类设置.md](PLAN-分类设置.md) · [分类P1-星系清单.md](分类P1-星系清单.md) | 早期计划稿 |
 | [GRAPH-视觉参考-XUNZI.md](GRAPH-视觉参考-XUNZI.md) | 图谱视觉参考 |
+| [docs/mock/nexus.html](mock/nexus.html) | 知识图谱前端早期原型 |
 | [STANDALONE.md](STANDALONE.md) · [WECHAT-SWITCH.md](WECHAT-SWITCH.md) · [IM-VERIFY.md](IM-VERIFY.md) · [联调清单.md](联调清单.md) · [migration-review-v5.md](migration-review-v5.md) | 过程记录 |
 | [会话存档/](会话存档/) | 2026-12-06 会话原文与原始日志 |
 

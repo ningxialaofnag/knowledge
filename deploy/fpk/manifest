@@ -1,7 +1,7 @@
 appname               = kb-agent
 version               = __VERSION__
 display_name          = 知识中枢·办公智能体
-desc                  = 在 NAS 上替你读文档、写文件、做材料。装完在浏览器打开 http://<NAS地址>:8765/agent（应用中心里启动它）。模型 Key 自己填。
+desc                  = 本地知识库、知识图谱与智能写作。装完在浏览器打开 http://<NAS地址>:8765/（应用中心里启动它）。模型在系统设置中配置。
 platform              = all
 source                = thirdparty
 developer             = DSH
