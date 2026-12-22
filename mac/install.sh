@@ -192,7 +192,9 @@ have_agent_deps() {
 import importlib, sys
 mods = ["pydantic","sqlalchemy","aiohttp","quart","hypercorn","lancedb","pyarrow",
         "numpy","pandas","onnxruntime","tokenizers","openai","litellm",
-        "markdown","PIL","langbot_plugin","langbot"]
+        "markdown","PIL","langbot_plugin","langbot",
+        "bs4","nacl","lark_oapi","dingtalk_stream","discord","nio","linebot","Crypto",
+        "telegram","slack_sdk"]
 missing = []
 for m in mods:
     try: importlib.import_module(m)
@@ -216,7 +218,9 @@ missing_agent_deps() {
 import importlib.util
 mods = ["pydantic","sqlalchemy","aiohttp","quart","hypercorn","lancedb","pyarrow",
         "numpy","pandas","onnxruntime","tokenizers","openai","litellm",
-        "markdown","PIL","langbot_plugin","langbot"]
+        "markdown","PIL","langbot_plugin","langbot",
+        "bs4","nacl","lark_oapi","dingtalk_stream","discord","nio","linebot","Crypto",
+        "telegram","slack_sdk"]
 print(",".join("智能体:" + m for m in mods if not importlib.util.find_spec(m)))
 PY
 }

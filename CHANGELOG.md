@@ -34,6 +34,7 @@
 - **本版功能**：审计 A-02~A-51、Q-127 共 50 项修复收口；安全与数据完整性、WPS 同步、设置与写作并发、插件/工作流知识能力、网关转发、备份与上传边界均更新；恢复 LangBot 原生 MCP、40+ 个 `/api/v1` 控制组、市场与云/Space 接线，仍只把自带知识库/RAG 换成知识中枢。1.3.0 的文档管理三入口、知识图谱四视图、WPS 文字同步、35 个原生适配器与中文界面保留。
 - **文档与截图全量更新**：README / README.en / docs/README / 用户手册 / 产品说明书 / 技术架构 / FAQ / 安装说明和 35 张当前界面截图按 1.5.0 重做；`docs/界面一览-1.5.0.md` 为当前图册，旧的 1.3.0 链接保留迁移提示。
 - **验证**：本机 `kb-next/scripts/check.sh` **882 passed + 99 passed，EXIT=0**（含 macOS 临时传输根和版本记录适配）；根测试 18 项通过；`tools/pycheck.py` **225 文件 OK**；`deploy/check_release_integrity.sh` source OK。
+- **安装器依赖闭环**：按合入后的 `kb-next/uv.lock` 重新导出 `deploy/requirements-agent.txt`，补齐 `beautifulsoup4`、`pynacl` 与 35 个原生渠道运行库；macOS 依赖探针同步检查这些组件，旧 1.3.0 安装升级时会重装缺失依赖，不再把旧环境误判为已齐全。
 - **安装包**：`kb-agent_1.5.0_all.fpk` 与 `知识中枢-1.5.0-macOS.dmg`；本机原生安装、启动、浏览器验收与包大小/SHA-256 在本次构建验收后补记于 HANDOFF 与 `docs/evidence/install-1.5.0/`；Gitee/GitHub 只保留 v1.5.0（Git 标签与历史保留）。
 - **边界**：WPS 同步需要本机 `kdocs-cli` 与有效授权；真实外部渠道需要平台凭据与回调；LangBot 原生 Space / 市场 / 遥测属可选外部能力，未做真实云端交易验收；本机演示库截图不含生产库私人内容。
 
