@@ -2,7 +2,16 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-22 12:06**（**1.3.0 已收口；审计垃圾第一批已清理；A-01 已验收关闭；A-23 待验收；S-182/S-458 体检卡片停更已修**）
+更新时间：**2026-12-22 12:33**（**1.3.0 已收口；审计垃圾第一批已清理；A-01、A-23 已验收关闭；A-02 已上线待验收；S-182/S-458 已修**）
+
+## 2026-12-22 12:33 A-02 渠道运行平台键与白名单统一（已上线，待验收）
+
+- **用户指令**：2026-12-22 12:08 用户回复「继续干完」，A-23 按验收通过处理，继续按审计清单逐项修。
+- **现象/根因**：运行时 `MessageContext.platform` 取 `TelegramAdapter` 等类名，白名单/目录按 `telegram-omni` 等 manifest ID 配置，`normalize_platform` 只覆盖 6 个老渠道，导致 Telegram/Discord/Slack/LINE/KOOK/WhatsApp/Zalo/OneBot/Matrix 等被 `not_in_allowlist` 拒绝。
+- **修法**：扩全 `PLATFORM_ALIASES`（类名、旧 source 清单、`-eba` 后缀、`OfficialAdapter`/`LINEAdapter` 等）；`MessageContext.platform`、监控 ingress、反馈记录改取 bot 保存的适配器清单 ID；gate 对旧白名单键按同一平台别名兜底。
+- **验证**：39 个适配器清单（生产目录 35 个）`normalize_platform(class)==normalize_platform(manifest)` 0 失配；新增 `test_channel_platform_ids.py` 8 passed、`test_step15_channels.py` 25 passed；kb-next 重启后 `/healthz` code=0，生产 35 个目录平台键正确；证据 `docs/evidence/audit-fix-20261222/A-02.txt`。
+- **提交**：`7a18853`（12:30 cron 快照，代码+测试+证据）、`ceabb93`（台账/文档）；当前 HEAD 见 git log。
+- **下一步**：A-02 待验收；按清单顺序进入 A-11；A-52 仍等用户吊销旧 key。
 
 ## 2026-12-22 12:06 系统体检卡片停更与 cron 模板漂移（S-182/S-458；已修上线）
 
