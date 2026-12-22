@@ -186,9 +186,10 @@ def set_output_dir(path: str) -> str:
 
     先写探针再落盘：选到不可写的目录要当场报错，不能等用户写完稿才发现。
     """
-    path = os.path.abspath(os.path.expanduser(str(path or '').strip()))
-    if not path:
+    raw = str(path or '').strip()
+    if not raw:
         raise ValueError('交付目录不能为空')
+    path = os.path.abspath(os.path.expanduser(raw))
     os.makedirs(path, exist_ok=True)
     probe = os.path.join(path, '.write_probe')
     try:
@@ -248,7 +249,7 @@ ORG = _env('KB_ORG', '')
 WECHAT = _env('KB_WECHAT', '')
 MOBILE = _env('KB_MOBILE', '')
 PRODUCT = '知识中枢'
-VERSION = _env('KB_VERSION', '1.3.0')
+VERSION = _env('KB_VERSION', '1.5.0')
 # 许可：仓库 LICENSE 是 MIT；换许可只改这里一处，关于页与 /api/about 都跟着变。
 LICENSE = _env('KB_LICENSE', 'MIT')
 COPYRIGHT = (f'© {_time_mod.strftime("%Y")} {OWNER} · {PRODUCT}' if OWNER

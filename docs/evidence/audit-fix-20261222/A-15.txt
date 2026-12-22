@@ -1,0 +1,17 @@
+=== A-15 扩展安装允许 Page / KnowledgeEngine / Parser ===
+2026-12-22 14:01:21 CST
+
+【修复前】worktree bf385ed 跑新增验收测试：
+>           raise ExtensionError(f'插件包含已清退或不支持的组件类别：{rejected}', 'extension_component_rejected')
+E           langbot.pkg.product.extensions.ExtensionError: 插件包含已清退或不支持的组件类别：['KnowledgeEngine', 'Page', 'Parser']
+src/langbot/pkg/product/extensions.py:671: ExtensionError
+FAILED tests/product/test_step18_extensions.py::test_inspect_plugin_accepts_full_sdk_component_set_and_capabilities
+
+【修复后】
+- extensions.py: ALLOWED_COMPONENT_KINDS 增加 Page/KnowledgeEngine/Parser（与 SDK Component 定义 8 类一致）；REJECTED_COMPONENT_KINDS 为空。
+- plugin_capabilities.py: 增加 knowledge.vector、knowledge.parser 权限（挂在 RESOURCE_MANAGE / RUNTIME_OPERATE 上限），并加入兼容默认授予与 PLUGIN_NATIVE_CAPABILITIES。
+- 知识检索/嵌入/重排仍走 A-05 已恢复接口；MCP 能力不在本次范围，由 A-07 按非 RAG 后台恢复。
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+20 passed, 10 warnings in 4.63s
+
+【验收】声明 Page/KnowledgeEngine/Parser 组件与 knowledge.vector/knowledge.parser 权限的 .lbpkg 通过 inspect_plugin；SDK 8 类组件均可安装。

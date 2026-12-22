@@ -18,9 +18,11 @@ import json
 import os
 import threading
 
+import config
+
 BASE = os.path.dirname(os.path.abspath(__file__))
-CLASSIFY = os.path.join(BASE, 'data', 'classify')
-DOC_ROOTS = [os.path.join(BASE, 'sources', 'workdocs'), os.path.join(BASE, 'sources')]
+CLASSIFY = os.path.join(config.DATA_DIR, 'classify')
+DOC_ROOTS = [config.WORKDOCS_DIR, config.SOURCES_DIR]
 
 _lock = threading.Lock()
 _cache = {'key': None, 'tree': None}

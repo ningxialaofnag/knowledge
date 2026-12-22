@@ -2,8 +2,8 @@
 
 第 4 步在最小开发核心上接入同进程 ``kb_core``：检索、问答、统计与取原文
 都直接调用产品层 ``KnowledgeService``，不启动或调用 8766/MCP。
-用户壳仍按计划在第 16 步迁入；管理端（/admin）和旧 LangBot API
-（/api/v1、/mcp）在本 fork 中不挂载。
+用户壳仍按计划在第 16 步迁入；A-07 后管理端入口为 /admin（产品系统设置），
+LangBot 原生 /api/v1 与 /mcp 由核心 HTTP 控制器挂载。
 """
 
 from __future__ import annotations

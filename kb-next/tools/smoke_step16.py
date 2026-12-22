@@ -2,8 +2,8 @@
 """第 16 步用户壳冒烟：真实 LangBot boot + Quart test client。
 
 只使用临时 LangBot 根和只读 dev 知识根，不触碰生产 rag-stack。
-覆盖：主壳 / 智能写作页 / 旧 /agent 302 / 旧智能体入口 404 / 知识接口 /
-星图页面 / 资料区接口 / X-Forwarded-Prefix 子路径改写。
+覆盖：主壳 / 智能写作页 / 旧 /agent 302 / 知识接口 / 原生 /api/v1 与 /mcp /
+管理端重定向 / 星图页面 / 资料区接口 / X-Forwarded-Prefix 子路径改写。
 """
 
 from __future__ import annotations
@@ -109,16 +109,15 @@ async def run(args, say):
             and 'writing' in str(response.headers.get('Location', ''))
         )
 
-        response, text = await _get(client, '/admin/')
-        checks['admin_404'] = response.status_code == 404
-        try:
-            checks['admin_404_json'] = json.loads(text).get('error') == 'not_found'
-        except Exception:
-            checks['admin_404_json'] = False
+        response, _ = await _get(client, '/admin/')
+        checks['admin_redirect_302'] = (
+            response.status_code == 302
+            and '/?page=settings' in response.headers.get('Location', '')
+        )
         response, _ = await _get(client, '/api/v1')
-        checks['api_v1_404'] = response.status_code == 404
+        checks['api_v1_200'] = response.status_code == 200
         response, _ = await _get(client, '/mcp')
-        checks['mcp_404'] = response.status_code == 404
+        checks['mcp_requires_auth_401'] = response.status_code == 401
 
         response, text = await _get(client, '/api/knowledge/overview')
         payload = json.loads(text)

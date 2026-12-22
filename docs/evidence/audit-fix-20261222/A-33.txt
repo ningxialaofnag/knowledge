@@ -1,0 +1,25 @@
+=== A-33 写作页 textContent 上重复 esc() ===
+2026-12-22 16:47 CST
+
+【修复前】tools/smoke_a33_progress_text.py --before：3/5 ok，FAIL 2
+  ok   写作页脚本已加载
+  ok   progress 行已渲染
+  FAIL 进度文本原样显示 < 和 &  text='⋯ &lt;x&gt; &amp; y'
+  FAIL 文本没有显示成 HTML 实体  text='⋯ &lt;x&gt; &amp; y'
+  ok   没有把文本解析成 DOM 元素  ⋯ &amp;lt;x&amp;gt; &amp;amp; y
+FAIL: 2
+
+【根因】writing.html 的 progress 分支把 ev.text 先 esc() 再赋给 textContent；textContent 本身已按纯文本渲染，实体会原样显示成 &lt; / &amp;。
+
+【修法】去掉 progress 的 esc()，直接 live.textContent = "⋯ " + (ev.text || "")；仍用 textContent 防 DOM 注入。
+
+【修复后】tools/smoke_a33_progress_text.py：5/5 ok，PASS
+  ok   写作页脚本已加载
+  ok   progress 行已渲染
+  ok   进度文本原样显示 < 和 &  text='⋯ <x> & y'
+  ok   文本没有显示成 HTML 实体  text='⋯ <x> & y'
+  ok   没有把文本解析成 DOM 元素  ⋯ &lt;x&gt; &amp; y
+PASS
+
+【回归】tools/ui/audit.py --quick：6 档 × 7 页 == FAIL: 0 ==；
+生产 /writing 页面已直接读取更新后的模板并通过 smoke（未重启进程）。

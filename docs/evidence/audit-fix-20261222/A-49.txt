@@ -1,0 +1,39 @@
+=== A-49 明确插件 SPDX 许可证准入政策，目录/API/页面/文档口径一致 ===
+2026-12-22 19:09 CST
+
+【修复前】
+  HEAD（751842d）：
+    - extensions.py 无 EXTENSION_POLICY_NOTE 常量，API note 仍是
+      "扩展中心只列出内置与静态目录中校验通过的扩展；支持本地 .lbpkg、
+       GitHub/Gitee Release/仓库与技能 zip。不提供市场后台或市场 API。"
+    - 页面提示仍写"支持本地 .lbpkg、GitHub/Gitee 发布包/仓库与技能包 .zip"，未写
+      准入许可证要求，也未说明静态目录只有 2 个开源示例插件。
+    - 无 kb-next/docs/EXTENSION-LICENSE-POLICY.md，README 也未指向准入政策。
+    - 修复前测试 test_extension_policy_text.py 无法导入 EXTENSION_POLICY_NOTE（失败）。
+
+【修法】
+  - 新增 kb-next/docs/EXTENSION-LICENSE-POLICY.md：写明静态目录 5 个内置核心扩展 +
+    2 个开源示例插件；插件 metadata.license 必须为有效 SPDX 标识（UNKNOWN/
+    NOASSERTION/NONE/PROPRIETARY/CUSTOM 与空值拒绝）；兼容范围、权限、组件、来源
+    准入；技能包须声明 license 或随包附 LICENSE；不启用在线市场后台/市场 API。
+  - extensions.py 新增 EXTENSION_POLICY_NOTE 并在扩展中心 API 的 note 字段返回，
+    与真实准入实现（valid_license/load_catalog/inspect_plugin/_prepare_skill_zip）
+    保持一致。
+  - main.html 扩展中心提示改为同一口径，写明 5 个核心扩展、2 个示例插件、
+    SPDX 准入与技能包许可证要求。
+  - kb-next/README.md 许可一行增加指向 EXTENSION-LICENSE-POLICY.md。
+  - 新增 tests/product/test_extension_policy_text.py（3 项）：SPDX 有效/拒绝清单、
+    策略文案/页面/文档一致、目录插件数与内置数一致（2 / 5）。
+
+【验证】
+  cd kb-next && .venv/bin/python -m pytest tests/product/test_extension_policy_text.py -q
+    3 passed（10 warnings，第三方 Pydantic 弃用提示）
+  相关既有回归：tests/product/test_step18_extensions.py（扩展校验/安装/技能包）
+  静态：valid_license 与文档表格逐条核对（MIT/Apache-2.0/BSD-3-Clause/GPL-3.0-only
+    通过；空值/UNKNOWN/NOASSERTION/NONE/PROPRIETARY/CUSTOM/复合表达式拒绝）。
+  界面：./venv/bin/python tools/ui/audit.py --quick
+    == FAIL: 0 ==（末行）
+
+【结论】
+  许可证准入口径现已在代码、API note、页面提示、README 与策略文档五处一致；
+  A-49 待验收。

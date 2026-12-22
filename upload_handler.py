@@ -25,18 +25,28 @@ def _parsable(path):
 
 def _safe_dir(cfg_value, default):
     try:
-        return ru.ensure_under(cfg_value, BASE)
+        return cm.validate_upload_dir(cfg_value)
     except (ValueError, TypeError):
         ru.log.warning('配置目录非法, 回退默认: %r', cfg_value)
         return os.path.abspath(default)
 
 
+def _upload_dirs():
+    inbox = _safe_dir(cm.get('upload.inbox_dir', config.INBOX_DIR), config.INBOX_DIR)
+    docdir = _safe_dir(cm.get('upload.doc_dir', config.WORKDOCS_DIR), config.WORKDOCS_DIR)
+    if cm.upload_dirs_overlap(inbox, docdir):
+        ru.log.warning('收件箱与文档库重叠, 回退默认: %r / %r', inbox, docdir)
+        inbox = os.path.abspath(config.INBOX_DIR)
+        docdir = os.path.abspath(config.WORKDOCS_DIR)
+    return inbox, docdir
+
+
 def _inbox():
-    return _safe_dir(cm.get('upload.inbox_dir', config.INBOX_DIR), config.INBOX_DIR)
+    return _upload_dirs()[0]
 
 
 def _docdir():
-    return _safe_dir(cm.get('upload.doc_dir', config.WORKDOCS_DIR), config.WORKDOCS_DIR)
+    return _upload_dirs()[1]
 
 
 _FOLDER_BAD = re.compile(r'[\\:*?"<>|\x00-\x1f]')
@@ -385,12 +395,14 @@ def trigger_ingest(background=True):
         except Exception:
             pass
         moved_any = 0
+        drained = False
         try:
             rounds = 0
             while rounds < 40:
                 rounds += 1
                 left = pending_count()
                 if left <= 0:
+                    drained = True
                     break
                 r = process_inbox()
                 moved_any += int(r.get('moved') or 0)
@@ -402,12 +414,23 @@ def trigger_ingest(background=True):
         except Exception:
             ru.log.exception('后台入库异常')
         finally:
+            restart = False
             with _q_lock:
                 _q_running = False
+                # A-20：上面看到 0 之后、这里清标记之前可能又有新上传；
+                # 它们在窗口内只拿到 coalesced。锁内复查一次，确有积压就
+                # 由本 worker 重新拉起，避免文件留在收件箱没人处理。
+                if drained:
+                    try:
+                        restart = pending_count() > 0
+                    except Exception:
+                        restart = False
             # 文件已经搬进文档库 → 立刻叫醒知识编译。放在 finally 里，
             # 这样即使入库那一轮中途出错，已经落盘的文件也不会干等着没人编。
             if moved_any:
                 kick_compile('inbox -> workdocs x%d' % moved_any)
+            if restart:
+                trigger_ingest(background=True)
 
     threading.Thread(target=_worker, name='inbox-ingest', daemon=True).start()
     return {'queued': True, 'coalesced': False, 'pending': pending_count()}

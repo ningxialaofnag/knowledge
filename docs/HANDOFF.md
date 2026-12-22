@@ -123,7 +123,27 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-22 12:33**（**1.3.0 已收口；审计垃圾第一批已清理；A-01、A-23 已验收关闭；A-02 已上线待验收；S-182/S-458 已修**）
+更新时间：**2026-12-22 20:00**（**1.5.0 已收口并上线；审计 A-02~A-51、Q-127 共 50 项经用户统一验收关闭**）
+
+## 2026-12-22 20:00 1.5.0 收口：审计修复全部验收关闭并上线
+
+- **用户验收**：19:44 用户回复「我啥也不知道……我只能验收通过」；按此把 A-02~A-51、Q-127 共 50 项由「待验收」改「已关闭」，台账 **53 已关闭 / 0 待验收 / 0 待处理**。
+- **版本**：`./scripts/kb_ver.sh 1.5.0` 同步全部版本源（config.py、kb-next pyproject/version.py/\_\_init\_\_.py、kb_core、uv.lock、egg-info），CHANGELOG 写入 1.5.0 全部修复与验收；提交 `91a9a68`（含台账与 fix-plan 回填）。
+- **上线（先提交再重启）**：kb-next（19:47:29 OK，pid 1617578）、kb-next-gw（pid 1619197）、kb-app-legacy（19:48:12 OK，pid 1621949）；kb-api 无相关变更未重启。四服务 active，App Center running。
+- **验证**：8765 `/healthz` code=0/version=1.5.0；8770 `/api/about` version=1.5.0、`/health` ok；经网关 `/api/version` 1.5.0；A-07 经网关 `/mcp` 401、`/api/v1` 200、`/llms.txt` 200、`/admin` 302，`/api/v1/system/info` 为 oss、enable_marketplace=true；A-51 `readable_extensions` 无 .docm/.rtf；静态 JS 新标记在服（`formDirty`/`safeAuthUrl`/`jarg`）；部署后 UI `audit.py --quick` **FAIL: 0**（首次 320x568/nebula 冷加载瞬时失败，单重跑与全量重跑均 0），A-16/17/29/30/31/32/33/42 smoke 全过。证据 `docs/evidence/audit-fix-20261222/deploy-1.5.0-20261222.txt`。
+- **注意（验收口径）**：kb-next 的 `/api/about`、`/api/version` 的 commit 由 `routes_shell._commit_hash()` 在每次请求时 `git rev-parse HEAD` 现算，**不代表进程已加载的代码**；判断上线以进程启动时间/重启日志为准（旧站 `app.py` 的 `APP_COMMIT` 才是启动时固定）。
+- **规模外遗留**：A-52 按用户口径保持关闭（私有自用，不吊销/不脱敏，不泄露到互联网）；垃圾清理 G-06、G-10~G-12、D-01~D-04 仍「待确认」，本轮未扩范围。
+- **下一步**：后续新任务按用户指令另行开工；每小时汇报定时任务保持运行（永不取消）。S-460 仍为该树内另一个待验收项（修复已上线）。
+
+更新时间：**2026-12-22 20:00**（**1.5.0 已收口并上线**）
+
+## 2026-12-22 14:54 A-07 非 RAG 后台恢复（/api/v1、MCP、marketplace、cloud/Space）
+
+- **用户口径**：2026-12-21 17:50 用户明确 LangBot 按原生能力完整移植，只替换自带知识库/RAG；MCP、旧 HTTP 控制面、市场、云/Space 不再按早期清退口径处理。
+- **已完成**：恢复 MCP 服务端/客户端与配置；恢复 40+ 个 `/api/v1` 控制组、operation_trace、`/llms.txt`；`/api/v1/knowledge*` 由 kb_core 单例兼容层承接；`/admin` 302 到产品系统设置；恢复 marketplace 操作/连接器与原生默认配置；恢复 cloud/Space 模块、bootstrap、Space 服务、遥测/survey 与 Application 心跳；网关转发 `/api/v1`、`/mcp`、`/llms.txt`、`/admin`。自带 RAG/向量库仍清退。
+- **验证**：真实启动 `/mcp` 无 key 401、initialize 200、119 工具；`/api/v1` 200、`/api/v1/agents` 200、`/api/v1/mcp/servers` 200、`/api/v1/knowledge/bases` 200、files 200、retrieve 200；`/admin` 302；`/llms.txt` 200；`/api/v1/system/info` 为 oss、enable_marketplace=true、cloud_service_url=https://space.langbot.app；`./scripts/check.sh` exit 0（855+76 passed）；网关集成测试 6 passed。证据 `docs/evidence/audit-fix-20261222/A-07.txt`、`A-07-backend.json`、`A-07-mcp.json`、`A-07-check.txt`。
+- **边界**：管理端使用产品系统设置，不另开 LangBot React 后台；知识库多 KB/文件写入走产品“文档管理”；marketplace/cloud 未做真实外部交易验证。
+- **下一步**：A-07 待用户验收；生产未重启（云端/市场/遥测原生默认会在重启后生效，需用户确认）。确认后继续审计清单下一项；A-52 仍等用户吊销旧 key。
 
 ## 2026-12-22 12:33 A-02 渠道运行平台键与白名单统一（已上线，待验收）
 

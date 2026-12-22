@@ -13,7 +13,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765')
-EXPECTED = ['智能写作', '知识概览', '语义检索', '文档管理', 'Wiki知识', '知识图谱', '对话记录', '评估优化', '系统设置']
+EXPECTED = ['智能写作', '知识概览', '语义检索', '知识页', '文档管理', '知识图谱', '评估优化', '系统设置']
 FAILS: list[str] = []
 
 
@@ -57,7 +57,7 @@ def nav_snapshot(pg):
         topBg: getComputedStyle(document.querySelector('.topbar')).backgroundColor,
         titleColor: getComputedStyle(document.querySelector('#pageTitle')).color,
         overflow: document.documentElement.scrollWidth - innerWidth,
-        rail: document.body.classList.contains('side-rail'),
+        rail: Math.round(document.querySelector('.side').getBoundingClientRect().width) <= 80,
       };
     }""")
 
@@ -76,8 +76,8 @@ def main() -> int:
         pg.wait_for_timeout(2400)
         s = nav_snapshot(pg)
         check('1440 三组菜单', s['groups'] == ['工作台', '知识', '管理'], str(s['groups']))
-        check('1440 九个可见入口', [x['label'] for x in s['items']] == EXPECTED, str([x['label'] for x in s['items']]))
-        check('1440 九项均用线性 SVG', all(x['svg'] for x in s['items']))
+        check('1440 八个可见入口', [x['label'] for x in s['items']] == EXPECTED, str([x['label'] for x in s['items']]))
+        check('1440 八项均用线性 SVG', all(x['svg'] for x in s['items']))
         check('1440 主入口是智能写作', s['items'][0]['page'] == 'agent' and s['items'][0]['primary'])
         check('1440 主入口不是当前页高亮', not s['items'][0]['active'])
         check('1440 侧栏 232px', s['sideW'] == 232, str(s['sideW']))
@@ -88,11 +88,12 @@ def main() -> int:
         check('1440 页面无横向溢出', s['overflow'] <= 0, str(s['overflow']))
         side_text = info(pg, "() => document.querySelector('.side').innerText")
         check('侧栏无旧文案', '评估与优化' not in side_text and 'Wiki 知识库' not in side_text and 'Wiki知识库' not in side_text)
-        check('1440 当前项指示块可见', info(pg, """() => {
-            const i=document.getElementById('navIndicator'), a=document.querySelector('.side .nav-item.active:not(.primary)');
-            if(!i||!a||!i.classList.contains('show'))return false;
-            const r=a.getBoundingClientRect(), x=i.getBoundingClientRect();
-            return Math.abs(r.top-x.top)<=2 && Math.abs(r.height-x.height)<=2 && Math.abs(r.left-x.left)<=2;
+        check('1440 当前项高亮可见（暖金渐变）', info(pg, """() => {
+            const a=document.querySelector('.side .nav-item.active:not(.primary)');
+            if(!a)return false;
+            const cs=getComputedStyle(a);
+            return a.classList.contains('active') && cs.backgroundImage.includes('linear-gradient')
+              && cs.color === 'rgb(50, 91, 127)';
         }"""))
 
         # P6-A：桌面可收起侧栏，主内容跟着变宽；选中项仍是横向图标栏
@@ -102,7 +103,7 @@ def main() -> int:
         check('1440 侧栏可收起为图标栏', s['sideW'] == 232 and info(pg, "() => Math.round(document.querySelector('.side').getBoundingClientRect().width)") == 76)
         w1 = info(pg, "() => Math.round(document.querySelector('.main').getBoundingClientRect().width)")
         check('1440 收起后内容区变宽', w1 - w0 == 156, f'{w0} -> {w1}')
-        check('1440 收起后当前项仍有指示块', info(pg, "() => document.getElementById('navIndicator').classList.contains('show')"))
+        check('1440 收起后当前项仍有高亮', info(pg, "() => document.documentElement.classList.contains('side-collapsed') && !!document.querySelector('.side .nav-item.active') && document.querySelector('.side .nav-item.active .ic').getBoundingClientRect().width > 10"))
         pg.click('#navBurger')
         pg.wait_for_timeout(500)
         check('1440 侧栏可再展开', info(pg, "() => Math.round(document.querySelector('.side').getBoundingClientRect().width)") == 232)
@@ -118,49 +119,20 @@ def main() -> int:
         pg.click('.side .nav-item[data-page="settings"]')
         pg.wait_for_timeout(700)
         check('点击系统设置进入页面', info(pg, "() => document.querySelector('#pageTitle').textContent") == '系统设置')
-        check('系统设置默认由页内分节导航承担', info(pg, "() => { const t=document.querySelector('#setToc'); return !!t && getComputedStyle(t).display !== 'none'; }"))
-        pg.click('.side .nav-item[data-page="settings"]')
-        pg.wait_for_timeout(350)
-        check('系统设置二级菜单仍可按需展开', info(pg, "() => document.querySelector('#setSubNav').classList.contains('open')"))
-        check('系统设置 16 个分节保留', info(pg, "() => document.querySelectorAll('#setSubNav .nav-sub-item').length") == 16)
-        pg.click('.side .nav-item[data-page="settings"]')
+        check('系统设置分区标签保留 13 个', info(pg, "() => document.querySelectorAll('.set-tabs button').length") == 13)
+        check('系统设置默认概览分区', info(pg, "() => { const b=document.querySelector('.set-tabs button.on'); return !!b && b.dataset.set === 'general'; }"))
+        pg.click('.set-tabs button[data-set="agent_model"]')
+        pg.wait_for_timeout(400)
+        check('系统设置分区可切换', info(pg, "() => { const b=document.querySelector('.set-tabs button[data-set=\"agent_model\"]'); const p=document.querySelector('.set-panel[data-set=\"agent_model\"]'); return !!b && b.classList.contains('on') && !!p && p.classList.contains('on'); }"))
+        pg.click('.set-tabs button[data-set="general"]')
         pg.wait_for_timeout(250)
-        check('系统设置二级菜单再点可收起', not info(pg, "() => document.querySelector('#setSubNav').classList.contains('open')"))
 
-        # 顶栏动作都在
-        check('顶栏统一搜索存在', bool(info(pg, "() => !!document.querySelector('.cmdk-trigger')")) )
-        pg.click('.cmdk-trigger')
-        pg.wait_for_timeout(250)
-        check('快速跳转面板可打开', info(pg, "() => document.querySelector('#cmdkMask').classList.contains('show')"))
-        pg.keyboard.press('Escape')
-        pg.wait_for_timeout(200)
-        check('顶栏刷新/状态/时钟保留', info(pg, """() => !![...document.querySelectorAll('.topbar button')].find(b => b.getAttribute('aria-label') === '刷新当前页')
-          && !!document.querySelector('.topbar #liveBox') && !!document.querySelector('.side #clock')"""))
+        # 顶栏动作都在（1.3 壳：状态灯、刷新、用户入口；不再有 cmdk/检查更新）
+        check('顶栏状态/刷新/用户入口保留', info(pg, """() => !![...document.querySelectorAll('.topbar button')].find(b => b.getAttribute('aria-label') === '刷新当前页')
+          && !!document.querySelector('.topbar #liveBox') && !!document.querySelector('.topbar .top-user')"""))
         check('顶栏不再重复语义检索入口', info(pg, "() => ![...document.querySelectorAll('.topbar button')].some(b => b.getAttribute('aria-label') === '打开语义检索')"))
-        check('顶栏搜索可输入并检索', info(pg, "() => { const i=document.getElementById('cmdkInput'); return !!i; }"))
         pg.click('.top-actions button[aria-label="刷新当前页"]')
-        pg.wait_for_timeout(250)
-        pg.click('.side .kb-upd-side')
-        pg.wait_for_timeout(800)
-        check('侧栏检查更新能开面板', info(pg, "() => !!document.querySelector('.kbu-mask.show')"))
-        pg.keyboard.press('Escape')
-        pg.wait_for_timeout(200)
-
-        # ---------- P6 续修：顶栏随滚动退场；对话记录二级菜单可开可收 ----------
-        pg.click('.side .nav-item[data-page="dash"]')
-        pg.wait_for_timeout(800)
-        pg.evaluate("() => { const c=document.querySelector('#contentArea'); c.scrollTop=500; }")
-        pg.wait_for_timeout(450)
-        check('1440 顶栏下滚收起', info(pg, "() => document.querySelector('.main').classList.contains('chrome-tucked')"))
-        pg.evaluate("() => { const c=document.querySelector('#contentArea'); c.scrollTop=0; }")
-        pg.wait_for_timeout(450)
-        check('1440 顶栏回顶恢复', info(pg, "() => !document.querySelector('.main').classList.contains('chrome-tucked')"))
-        pg.click('.side .nav-item[data-page="conv"]')
-        pg.wait_for_timeout(850)
-        check('对话记录二级菜单可展开', info(pg, "() => document.querySelector('#convSubNav').classList.contains('open')"))
-        pg.click('.side .nav-item[data-page="conv"]')
-        pg.wait_for_timeout(300)
-        check('对话记录二级菜单再点可收起', not info(pg, "() => document.querySelector('#convSubNav').classList.contains('open')"))
+        pg.wait_for_timeout(400)
 
         # ---------- P2-T2：智能写作已进主站统一外壳 ----------
         pg.goto(BASE + '/?page=dash', wait_until='domcontentloaded', timeout=90000)
@@ -171,10 +143,10 @@ def main() -> int:
         check('智能写作入口不再整页跳转', info(pg, "() => window.__kbStay === 1"))
         check('智能写作视图在主站内激活', info(pg, "() => document.querySelector('.view.active')?.id") == 'v-agent')
         check('智能写作顶栏标题', info(pg, "() => document.querySelector('#pageTitle').textContent") == '智能写作')
-        check('智能写作 iframe 地址', 'agent?embed=1' in info(pg, "() => document.querySelector('#agentFrame')?.getAttribute('src') || ''"))
+        check('智能写作 iframe 地址', '/writing?embed=1' in info(pg, "() => document.querySelector('#agentFrame')?.getAttribute('src') || ''"))
         fr = None
         for _ in range(20):
-            fr = pg.frame(url=lambda u: '/agent' in u and 'embed=1' in u)
+            fr = pg.frame(url=lambda u: '/writing' in u and 'embed=1' in u)
             if fr:
                 break
             pg.wait_for_timeout(200)
@@ -187,8 +159,8 @@ def main() -> int:
         check('根地址默认落点已归一 URL', 'page=agent' in pg.url, pg.url)
         pg.goto(BASE + '/agent', wait_until='domcontentloaded', timeout=90000)
         pg.wait_for_timeout(2600)
-        check('/agent 直接访问也进主站外壳',
-              'page=agent' in pg.url and info(pg, "() => document.querySelector('.view.active')?.id") == 'v-agent',
+        check('/agent 直接访问归一为 /writing',
+              '/writing' in pg.url and info(pg, "() => !!document.querySelector('#input')"),
               pg.url)
 
         check('1440 控制台无报错', not errs, str(errs[:3]))
@@ -203,13 +175,11 @@ def main() -> int:
         pg.goto(BASE + '/?page=settings', wait_until='domcontentloaded', timeout=90000)
         pg.wait_for_timeout(2400)
         s = nav_snapshot(pg)
-        check('1024 进入图标栏', s['rail'] and s['sideW'] == 76, f"rail={s['rail']} w={s['sideW']}")
+        check('1024 自动进入图标栏', s['rail'] and s['sideW'] == 76, f"rail={s['rail']} w={s['sideW']}")
         check('1024 分组文字隐藏', not s['groups'], str(s['groups']))
-        check('1024 九个入口仍有可访问名称', [x['label'] for x in s['items']] == EXPECTED, str([x['label'] for x in s['items']]))
+        check('1024 八个入口仍有可访问名称', [x['label'] for x in s['items']] == EXPECTED, str([x['label'] for x in s['items']]))
         check('1024 文字标签视觉隐藏', info(pg, "() => [...document.querySelectorAll('.side .nav-label')].every(e => getComputedStyle(e).display === 'none')"))
-        # P4-T6：设置页有自己的页内双栏分节导航后，1024 桌面用左栏（不再用横向分节条补位）；
-        # 16 个分节仍全部在场，手机横向条在 ≤900、由 settings_check.py 覆盖。
-        check('1024 设置页内分节导航补位', info(pg, "() => { const toc=document.querySelector('#setToc'), m=document.querySelector('#setMobileNav'); return !!toc && getComputedStyle(toc).display !== 'none' && toc.querySelectorAll('.set-toc-item').length === 16 && m && getComputedStyle(m).display === 'none'; }"))
+        check('1024 设置分区标签全部在场', info(pg, "() => { const t=document.querySelector('.set-tabs'); return !!t && getComputedStyle(t).display !== 'none' && t.querySelectorAll('button').length === 13; }"))
         check('1024 顶栏 62px', s['topH'] == 62, str(s['topH']))
         check('1024 无横向溢出', s['overflow'] <= 0, str(s['overflow']))
         check('1024 控制台无报错', not errs, str(errs[:3]))
@@ -228,8 +198,8 @@ def main() -> int:
         check('390 默认不显示抽屉', not info(pg, "() => document.querySelector('.side').classList.contains('open')"))
         pg.click('#navBurger')
         pg.wait_for_timeout(450)
-        check('390 抽屉打开且宽 300', info(pg, "() => document.querySelector('.side').classList.contains('open') && Math.round(document.querySelector('.side').getBoundingClientRect().width) === 300"))
-        check('390 抽屉有可见关闭按钮', info(pg, "() => { const b=document.querySelector('.side-close'); const r=b.getBoundingClientRect(); return getComputedStyle(b).display !== 'none' && r.width > 20; }"))
+        check('390 抽屉打开且可见', info(pg, "() => { const s=document.querySelector('.side'); return s.classList.contains('open') && getComputedStyle(s).visibility === 'visible' && Math.round(s.getBoundingClientRect().width) === 264; }"))
+        check('390 抽屉有可见关闭按钮', info(pg, "() => { const b=document.querySelector('.side-close'); const r=b.getBoundingClientRect(); return getComputedStyle(b).display !== 'none' && getComputedStyle(b).visibility === 'visible' && r.width > 20; }"))
         pg.click('.side-close')
         pg.wait_for_timeout(350)
         check('390 关闭按钮能收起抽屉', not info(pg, "() => document.querySelector('.side').classList.contains('open')"))

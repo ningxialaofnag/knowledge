@@ -1,0 +1,43 @@
+知识中枢 1.5.0 收口：用户验收 + 修复统一上线
+时间：2026-12-22 19:44~20:00（Asia/Shanghai）
+
+一、用户验收
+- 19:44 用户回复：「我啥也不知道，知道不？你还保持待验收，对吧？我啥都不知道啊，我只能验收通过，明白不？」
+- 按此把 A-02~A-51、Q-127 共 50 项由「待验收」改为「已关闭」；台账 53 已关闭 / 0 待验收 / 0 待处理。
+- 提交 91a9a68：台账/精修计划回填 + kb_ver.sh 升 1.5.0 同步全部版本源 + CHANGELOG 1.5.0 正文。
+
+二、上线前核对（发现运行代码落后于提交）
+- 判断依据是进程启动时间，不是 /api/about 的 commit：kb-next 的 routes_shell._commit_hash() 在每次请求时
+  `git rev-parse --short HEAD` 现算，显示的是当前 HEAD，不代表进程加载的代码（旧站 app.py 的 APP_COMMIT 才是启动时固定）。
+- 上线前实际已加载的代码停在：
+  · kb-next（pid 983585，启动 15:25:18）→ A-25~A-49 中 kb-next 代码未加载（15:25 后提交）；静态 JS/模板按请求读取，已生效。
+  · kb-next-gw（pid 879833，启动 13:41:15）→ A-07 网关转发 6 行未加载。
+  · kb-app-legacy（pid 828130，启动 12:47:24）→ A-18/A-19/A-20/A-21/A-22、A-28 根 fileops 未加载。
+  · kb-api（pid 438058，启动 08:03:38）→ 之后无该进程相关代码变更。
+- 上线前 HEAD = 91a9a68（含 451e6ee 验收汇总与 19:30 快照 169c006 的 ruff 收尾）。
+
+三、重启（先提交再重启）
+1) kb-next/scripts/restart_app.sh audit-fix-1.5.0：19:47:06 START → 19:47:29 OK 重启完成、App Center running；
+   新 pid 1617578（19:47:15）。
+2) sudo -n systemctl restart kb-next-gw：active；新 pid 1619197（19:47:42）。
+3) ./restart_app.sh audit-fix-1.5.0：19:48:11 重启前快照已尝试 → 19:48:12 OK，新 pid 1621949。
+未重启 kb-api（无相关变更）。
+
+四、上线后验证
+- 四服务：kb-api / kb-app-legacy / kb-next / kb-next-gw 全部 active。
+- 版本：8765 /healthz code=0、status=ok、version=1.5.0；8770 /api/about version=1.5.0（commit 91a9a68，启动时固定），
+  8770 /health status=ok、version=1.5.0；经网关 192.0.2.18:8765 /api/version version=1.5.0。
+- A-07 经网关生效：/mcp 401、/api/v1 200、/llms.txt 200、/admin 302；
+  /api/v1/system/info：deployment_mode=oss、enable_marketplace=true、cloud_service_url=https://space.langbot.app。
+- A-51 生效：/api/wps/status 的 readable_extensions 不含 .docm/.rtf，auth=authorized、enabled=true。
+- 静态资源：settings-wps.js 含 formDirty 7 处、safeAuthUrl 2 处；settings-agent.js 含 jarg 18 处。
+- 启动日志（journalctl -u kb-next 19:46 之后）：Plugin runtime ready t+9.9s，无 ERROR/Traceback；
+  A-07 的原生 cloud/Space/marketplace 接线已按默认启动（日志显示 cloud_service_url=https://space.langbot.app）。
+- 界面：部署前 tools/ui/audit.py 全量 FAIL:0；部署后首次 --quick 在 320x568/nebula 报 1 次「loading:true 0 节点」
+  （刚重启冷加载瞬时态），单重跑 nebula 0 FAIL，随后 --quick 全量 0 FAIL。
+- UI smoke 全部通过（部署后）：A-16 9/9、A-17 8/8、A-29 PASS、A-30 PASS、A-31 PASS、A-32（两脚本）PASS、
+  A-33 PASS、A-42 8/8。
+
+五、结论
+- 1.5.0 代码、版本源、CHANGELOG、台账全部在提交 91a9a68 内；生产三个相关服务已加载 1.5.0，四服务正常。
+- 验收与上线证据：本文件 + acceptance-sweep-20261222-1935.txt + 各 A-xx.txt。

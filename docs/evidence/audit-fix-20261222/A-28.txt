@@ -1,0 +1,25 @@
+=== A-28 同名覆盖旧版本留在可见列表且无上限 ===
+2026-12-22 16:13 CST
+
+【修复前】在 HEAD 临时 worktree 运行 tests/kb_core/test_upload_history.py：2 failed
+  FAIL 隐藏历史目录：旧版本仍写在原目录 report.txt.old.<timestamp>，无 .upload-history
+  FAIL 子目录隔离：模块尚无 UPLOAD_HISTORY_DIR/保留上限；
+
+【根因】docupload.save_upload_stream 把旧文件改名为“原名.old.<时间>”放回原目录，既不隐藏也没有份数上限；fileops._disk_only 只跳过 . 和 ~$ 开头，旧版本会被当作“已归档”文件列出。
+
+【修法】
+- 旧版本移入工作区隐藏目录 .upload-history/<原目录>/，原位置只留最新内容。
+- 每个目标保留最近 5 份（MAX_UPLOAD_HISTORY=5）；归档名使用固定宽度 秒.纳秒 序列，裁剪后仍按名字稳定排序；同秒冲突再加 6 位序号。
+- 同名同内容继续跳转，不产生归档；不同子目录的同名文件各自独立计数。
+- fileops._disk_only 隐藏旧格式 *.old.<14位时间>[.pid]；根 fileops.py 与 kb-next 提取副本同步更新（用 extract_kb_core.py --only fileops.py 重抽）。
+- 现有历史 671 个旧式 *.old.* 文件未移动/未删除，只是不再进文档列表；新上传不会再生成可见归档。
+
+【修复后】
+tests/kb_core/test_upload_history.py：3 passed（隐藏目录、保留 5 份、子目录隔离、旧格式隐藏）
+tests/kb_core tests/legacy：80 passed, 7 warnings in 4.01s
+./venv/bin/python tests/test_fileops.py（旧站）：all passed
+./venv/bin/python tools/pycheck.py：OK：214 个文件
+ruff check kb_core/knowledge + test_upload_history.py：All checks passed
+compileall：0
+
+【部署】生产 kb-next 未重启，下一次正常重启后生效；不新增接口/端口/服务，不删现有历史文件。

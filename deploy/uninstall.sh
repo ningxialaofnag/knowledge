@@ -37,9 +37,8 @@ if [ -f logs/app.pid ]; then
   fi
   rm -f logs/app.pid
 fi
-[ -x channels/channel.sh ] && channels/channel.sh stop >/dev/null 2>&1 || true
 # systemd 装过的话一并停掉（没有也不报错）
-systemctl stop kb-stack kb-channel 2>/dev/null || true
+systemctl stop kb-stack 2>/dev/null || true
 
 if [ "$PURGE" = 0 ]; then
   cat <<EOF

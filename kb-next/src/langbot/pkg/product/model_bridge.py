@@ -149,8 +149,12 @@ class LangBotModelBridge:
         except RuntimeError:
             running_loop = None
         if running_loop is self.loop or threading.get_ident() == self._loop_thread_id:
+            # A-47/S-424：拒绝在事件循环线程同步等待时，必须把刚创建的协程关掉，
+            # 否则 GC 时报「coroutine was never awaited」。
+            coroutine.close()
             raise ModelBridgeError('不能在事件循环线程里同步调用模型端口')
         if self.loop.is_closed():
+            coroutine.close()
             raise ModelBridgeError('LangBot 事件循环已关闭')
         future = asyncio.run_coroutine_threadsafe(coroutine, self.loop)
         try:

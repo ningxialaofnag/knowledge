@@ -45,7 +45,6 @@ stop_app() {
     ps -p "$p" >/dev/null 2>&1 && kill -9 "$p" 2>/dev/null || true
   fi
   rm -f logs/app.pid
-  [ -x channels/channel.sh ] && channels/channel.sh stop >/dev/null 2>&1 || true
 }
 
 echo "[upgrade] 1/6 停止服务"

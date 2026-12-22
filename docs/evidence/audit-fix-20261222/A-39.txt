@@ -1,0 +1,37 @@
+=== A-39 清理 RAG 残留配置，旧表/迁移标注兼容历史 ===
+2026-12-22 17:55 CST
+
+【修复前】
+  kb-next/src/langbot/templates/config.yaml：
+    - api.limitation.max_knowledge_bases: -1（全仓无读取方）
+    - vdb: 整段（use: chroma / qdrant / seekdb / milvus / pgvector /
+      valkey_search），其中 pgvector 段含 host/port/password/allowed_dimensions。
+    产品配置生成器 generate_config() 直接基于该模板 + SAFE_DEFAULTS，
+    新数据根会写出这些已无 RAG 使用的死配置。
+  新增测试在 HEAD 干净 worktree 运行：2 failed
+    - test_template_has_no_rag_config
+    - test_generated_config_for_new_data_root_has_no_rag_config
+  （test_legacy_rag_models_and_migrations_are_kept 通过）
+
+【根因】LangBot 自带 RAG 与向量库已替换为 kb-core，产品仍沿用上游
+  config.yaml 模板；配置项没有读取方，却进入每个新数据根。
+
+【修法】
+  - templates/config.yaml 删除 max_knowledge_bases 一行与整个 vdb 段；
+    其余非 RAG 原生默认（plugin/space/database/storage 等）不动。
+  - entity/persistence/rag.py 顶部标明「旧 LangBot RAG 表模型（迁移/兼容历史，
+    产品不再写入）」；保留 KnowledgeBase/File/Chunk 三张表模型，不删生产表。
+  - maintenance.py 的 persistence_rag 引用前加注释：仅兼容旧
+    knowledge_base_files 数据、保护旧上传不被清理，产品不再写新记录。
+  - 迁移文件（0013/001a/0055 pgvector 等）全部保留，旧数据迁移路径不变。
+  - 新增 kb-next/tests/product/test_rag_leftover_cleanup.py：模板与
+    generate_config(tmp) 都不得含 vdb/pgvector/max_knowledge_bases；
+    rag 模型与三份 pgvector 迁移仍在；非 RAG 默认（plugin.enable、
+    database.use=sqlite）保持。
+
+【修复后】
+  kb-next/.venv/bin/python -m pytest tests/product/test_rag_leftover_cleanup.py：
+    3 passed（HEAD worktree：2 failed / 1 passed）
+  tests/product + tests/native_agent：871 passed
+  tests/kb_core + tests/legacy：80 passed
+  新数据根生成配置无 vdb/pgvector/max_knowledge_bases；旧表与迁移文件保留。

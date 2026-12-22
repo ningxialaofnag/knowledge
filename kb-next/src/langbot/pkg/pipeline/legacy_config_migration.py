@@ -56,6 +56,8 @@ _FIELDS = {
         'box-session-id-template',
         'enable-all-tools',
         'tools',
+        'mcp-resources',
+        'mcp-resource-agent-read-enabled',
     },
     'dify-service-api': {'base-url', 'api-key', 'app-type', 'base-prompt', 'timeout'},
     'coze-api': {'api-key', 'bot-id', 'api-base', 'timeout', 'auto-save-history', 'auto_save_history'},
@@ -109,6 +111,7 @@ _REQUIRED = {
 }
 _BOOLEANS = {
     'enable-all-tools',
+    'mcp-resource-agent-read-enabled',
     'auto-save-history',
     'auto_save_history',
     'thinking-enabled',
@@ -271,6 +274,12 @@ def _names(value):
     return type(value) is list and all(type(item) is str and bool(item) for item in value)
 
 
+def _attachments(value):
+    return type(value) is list and all(
+        type(item) is dict and ('enabled' not in item or type(item['enabled']) is bool) for item in value
+    )
+
+
 def _warn(result, code, field):
     diagnostic = {'code': code, 'field': field}
     if diagnostic not in result['warnings']:
@@ -384,6 +393,8 @@ def _kind(legacy, field):
         return 'int' if legacy in _INT_TIMEOUT else 'number'
     if field in _NAME_LISTS:
         return 'names'
+    if field == 'mcp-resources':
+        return 'attachments'
     return 'str'
 
 
@@ -629,12 +640,17 @@ def _normalize_preferences(result, preferences, name):
         return None
     for field in (
         'enable_all_plugins',
+        'enable_all_mcp_servers',
         'enable_all_skills',
+        'mcp_resource_agent_read_enabled',
     ):
         if field in preferences and type(preferences[field]) is not bool:
             _warn(result, 'invalid_extension_preferences', f'extensions_preferences.{field}')
-    if 'skills' in preferences and not _names(preferences['skills']):
-        _warn(result, 'invalid_extension_preferences', 'extensions_preferences.skills')
+    for field in ('mcp_servers', 'skills'):
+        if field in preferences and not _names(preferences[field]):
+            _warn(result, 'invalid_extension_preferences', f'extensions_preferences.{field}')
+    if 'mcp_resources' in preferences and not _attachments(preferences['mcp_resources']):
+        _warn(result, 'invalid_extension_preferences', 'extensions_preferences.mcp_resources')
     plugins = preferences.get('plugins', [])
 
     def valid(item):
@@ -673,18 +689,29 @@ def _normalize_output(result, config):
     return coerced
 
 
-def _assemble(result, legacy, section, remove_think):
+def _assemble(result, legacy, section, remove_think, preferences):
     selected = {**copy.deepcopy(_DEFAULTS[legacy]), **copy.deepcopy(section)}
     prefix = f'ai.{legacy}'
     if legacy in _IDENTITY_SOURCES:
         selected['user-id-source'] = _IDENTITY_SOURCES[legacy]
     if legacy == 'local-agent':
         selected.pop('max-round', None)
+        preferences = preferences if type(preferences) is dict else {}
+        resources = preferences.get('mcp_resources', [])
+        read = preferences.get('mcp_resource_agent_read_enabled', True)
+        selected['mcp-resources'] = copy.deepcopy(
+            section.get('mcp-resources', resources if _attachments(resources) else [])
+        )
+        selected['mcp-resource-agent-read-enabled'] = section.get(
+            'mcp-resource-agent-read-enabled', read if type(read) is bool else True
+        )
     else:
         selected.update(
             {
                 'enable-all-tools': False,
                 'tools': [],
+                'mcp-resources': [],
+                'mcp-resource-agent-read-enabled': False,
             }
         )
     if legacy in _ASSET_RUNNERS:
@@ -825,7 +852,7 @@ def plan_legacy_pipeline(config, extensions_preferences=None) -> dict:
         _warn(result, 'migration.identity_preserved', f'ai.{legacy}')
     if result['blockers']:
         return result
-    selected = _assemble(result, legacy, section, remove_think)
+    selected = _assemble(result, legacy, section, remove_think, extensions_preferences)
     candidate = copy.deepcopy(config)
     # The durable snapshot stores the full source, including inactive legacy
     # credentials and unknown leftovers. The active configuration is canonical.

@@ -1,0 +1,35 @@
+=== A-20 后台入库尾部窗口丢任务 ===
+2026-12-22 15:35 CST
+
+【修复前】tests/test_upload_queue_1212.py：4/6 ok，FAIL 2
+  ok   首次启动后台 worker
+  ok   尾部窗口已出现
+  ok   窗口内第二次上传返回 coalesced
+  FAIL 尾部文件被重新拉起的 worker 处理  processed=1 pending=1
+  FAIL 收件箱不滞留  pending=1
+  ok   处理结束后 _q_running=False
+FAILED: 尾部文件被重新拉起的 worker 处理, 收件箱不滞留
+
+【根因】_worker 在循环顶部 pending_count() 看到 0 后退出循环；finally 里先清 _q_running 再结束。新上传若落在这个窗口，trigger_ingest 看到 _q_running=True 返回 coalesced，随后旧 worker 退出，文件留在收件箱。
+
+【修法】
+- 记录 drained（循环因 pending==0 正常退出）；finally 在 _q_lock 内清 _q_running 后立刻复查 pending。
+- 仅当 drained 且复查确有积压时，在锁外重新 trigger_ingest，由新 worker 接手。
+- deferred/no-moved/异常退出不自动重拉，避免 RSS 闸门或坏文件造成忙循环。
+
+【修复后】tests/test_upload_queue_1212.py：6/6 ok，ALL PASS
+  ok   首次启动后台 worker
+  ok   尾部窗口已出现
+  ok   窗口内第二次上传返回 coalesced
+  ok   尾部文件被重新拉起的 worker 处理
+  ok   收件箱不滞留
+  ok   处理结束后 _q_running=False
+ALL PASS
+连续 5 次运行：run1..run5 均 rc=0 / ALL PASS
+
+【回归】
+./venv/bin/python tools/pycheck.py：OK：212 个文件，无语法错误、无未定义名字
+test_upload_types.py：24 通过 / 0 失败 / == UPLOAD: OK ==
+test_upload_limits_1212.py：UPLOAD-LIMITS: OK
+
+【部署】生产未重启，下一次正常重启后生效；不新增接口/端口/服务。

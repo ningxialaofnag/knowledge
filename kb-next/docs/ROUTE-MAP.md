@@ -6,23 +6,22 @@
 ## 1. 口径
 
 - 旧 store 主站共 **197 个路径+方法行**（app.py 125 装饰器/126 行 + 注册蓝图 71 装饰器；另有旧 8766 的 5 条检索 API，随 8766 退役）。
-- 第 16 步落地的是 **用户壳核心**：首页、知识概览、语义检索、文档库（只读）、深色知识星图、原智能写作 `/writing`（2026-12-20 17:00 起改为新智能体页）、知识设置五个知识节。
-- **文件管理（第三步）按用户要求暂缓**；外部采集、目录同步、旧对话记录同步、运行环境、完整评估器不在本步，统一标为「暂缓」，不伪装成已完成。系统设置保留「采集与同步」节，明确说明暂缓状态与历史配置保留（2026-12-20 复核处理）。
-- 旧智能体管理入口（模型服务/技能库/手机与配对）按计划移除；模型/渠道/流程/扩展六节在第 17/18 步接入，不保留旧后台。
-- 旧 `/admin/`、`/api/v1`、`/mcp`、`/api/im/*`、`/api/update/*` 均不挂载。
+- 当前（1.3.0）落地的是 **用户壳 + 文档管理 + 目录同步**：首页、知识概览、语义检索、文章/目录/上传三分区的文档管理、深色知识星图、智能写作 `/writing`、知识设置六节。
+- **文件管理与目录同步已落地**：`/api/fs/*`、`/api/docs/*`、`/api/reprocess`、`/api/dirsync*` 保留；外部采集库（`/api/extlib`、`/extlib`）、旧对话同步（`/api/conv/sync`）、运行环境页（`/env`）当前未挂载（404），对应旧路径仍标「暂缓」。
+- 旧智能体管理入口（模型服务/技能库/手机与配对）按计划移除；模型/渠道/流程/扩展六节已接入系统设置，不保留旧后台。
+- A-07 按「只替换 RAG」口径恢复了 LangBot 原生控制面：完整 boot 挂载 `/mcp`、`/api/v1`、`/admin`、`/llms.txt`；最小产品壳不挂 `/api/v1` 与 `/mcp`。旧 `/api/im/*`、`/api/update/*` 仍删除。
 
 ## 2. 汇总
 
 | 处置 | 数量 |
 |---|---:|
-| 保留 | 72 |
+| 保留 | 95 |
 | 保留（基础版） | 1 |
 | 保留（空汇总） | 1 |
-| 保留（空清单占位） | 1 |
 | 替换 | 14 |
-| 删除 | 25 |
+| 删除 | 22 |
 | 迁入设置 | 12 |
-| 暂缓 | 71 |
+| 暂缓 | 52 |
 | **合计** | **197** |
 
 ## 3. 全量路由
@@ -104,28 +103,28 @@
 | 73 | app.py | `/api/kpages` | GET | API | **保留** | `routes_knowledge.py` | 知识页列表 |
 | 74 | app.py | `/api/kpages/<path:page_id>` | GET | API | **保留** | `routes_knowledge.py` | 知识页详情 |
 | 75 | app.py | `/api/eval` | GET | API | **保留（基础版）** | `routes_knowledge.py` | 质量指标；完整评估器后续 |
-| 76 | app.py | `/api/upload` | POST | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
-| 77 | app.py | `/api/fs/list` | GET | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
-| 78 | app.py | `/api/fs/queue` | GET | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
-| 79 | app.py | `/api/fs/tree` | GET | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
-| 80 | app.py | `/api/fs/upload` | POST | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
-| 81 | app.py | `/api/fs/dupes` | GET | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
-| 82 | app.py | `/api/docs/reindex` | POST | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
-| 83 | app.py | `/api/fs/mkdir` | POST | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
-| 84 | app.py | `/api/fs/rename` | POST | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
-| 85 | app.py | `/api/fs/move` | POST | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
+| 76 | app.py | `/api/upload` | POST | API | **暂缓** | `—` | 旧文件接口未挂载（文档管理已改走 /api/fs/* 与 /api/docs/*） |
+| 77 | app.py | `/api/fs/list` | GET | API | **保留** | `routes_docs.py` | 文档管理文件列表 |
+| 78 | app.py | `/api/fs/queue` | GET | API | **保留** | `routes_docs.py` | 上传/入库队列 |
+| 79 | app.py | `/api/fs/tree` | GET | API | **保留** | `routes_docs.py` | 目录树 |
+| 80 | app.py | `/api/fs/upload` | POST | API | **保留** | `routes_docs.py` | 上传文章 |
+| 81 | app.py | `/api/fs/dupes` | GET | API | **保留** | `routes_docs.py` | 按内容查重 |
+| 82 | app.py | `/api/docs/reindex` | POST | API | **保留** | `routes_docs.py` | 重新入库 |
+| 83 | app.py | `/api/fs/mkdir` | POST | API | **保留** | `routes_docs.py` | 新建目录 |
+| 84 | app.py | `/api/fs/rename` | POST | API | **保留** | `routes_docs.py` | 重命名目录/文章 |
+| 85 | app.py | `/api/fs/move` | POST | API | **保留** | `routes_docs.py` | 移动目录/文章 |
 | 86 | app.py | `/api/ingest/status` | GET | API | **替换** | `/api/ingest/progress` | 状态只读化 |
 | 87 | app.py | `/api/ingest/progress` | GET | API | **保留** | `routes_shell.py` | 入库进度兼容 |
-| 88 | app.py | `/api/ingest/trigger` | GET | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
-| 89 | app.py | `/api/ingest/trigger` | POST | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
-| 90 | app.py | `/api/inbox` | GET | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
-| 91 | app.py | `/api/dirsync` | GET | API | **暂缓** | `—` | 目录同步后续接入 |
-| 92 | app.py | `/api/dirsync/browse` | GET | API | **暂缓** | `—` | 目录同步后续接入 |
-| 93 | app.py | `/api/dirsync/add` | POST | API | **暂缓** | `—` | 目录同步后续接入 |
-| 94 | app.py | `/api/dirsync/update` | POST | API | **暂缓** | `—` | 目录同步后续接入 |
-| 95 | app.py | `/api/dirsync/remove` | POST | API | **暂缓** | `—` | 目录同步后续接入 |
-| 96 | app.py | `/api/dirsync/scan` | POST | API | **暂缓** | `—` | 目录同步后续接入 |
-| 97 | app.py | `/api/dirsync/status` | GET | API | **暂缓** | `—` | 目录同步后续接入 |
+| 88 | app.py | `/api/ingest/trigger` | GET | API | **暂缓** | `—` | 旧文件接口未挂载（文档管理已改走 /api/fs/* 与 /api/docs/*） |
+| 89 | app.py | `/api/ingest/trigger` | POST | API | **暂缓** | `—` | 旧文件接口未挂载（文档管理已改走 /api/fs/* 与 /api/docs/*） |
+| 90 | app.py | `/api/inbox` | GET | API | **暂缓** | `—` | 旧文件接口未挂载（文档管理已改走 /api/fs/* 与 /api/docs/*） |
+| 91 | app.py | `/api/dirsync` | GET | API | **保留** | `routes_dirsync.py` | 目录同步列表 |
+| 92 | app.py | `/api/dirsync/browse` | GET | API | **保留** | `routes_dirsync.py` | 目录浏览 |
+| 93 | app.py | `/api/dirsync/add` | POST | API | **保留** | `routes_dirsync.py` | 添加同步目录 |
+| 94 | app.py | `/api/dirsync/update` | POST | API | **保留** | `routes_dirsync.py` | 更新同步目录 |
+| 95 | app.py | `/api/dirsync/remove` | POST | API | **保留** | `routes_dirsync.py` | 移除同步目录 |
+| 96 | app.py | `/api/dirsync/scan` | POST | API | **保留** | `routes_dirsync.py` | 手动扫描 |
+| 97 | app.py | `/api/dirsync/status` | GET | API | **保留** | `routes_dirsync.py` | 同步状态 |
 | 98 | app.py | `/api/config` | GET | API | **保留** | `routes_shell.py + knowledge_settings.py` | 知识参数读写（白名单） |
 | 99 | app.py | `/api/config` | POST | API | **保留** | `routes_shell.py + knowledge_settings.py` | 知识参数保存（无模型密钥） |
 | 100 | app.py | `/api/doc_inventory` | GET | API | **保留** | `routes_knowledge.py` | 文档清单与业务域 |
@@ -141,15 +140,15 @@
 | 110 | app.py | `/api/models/test` | POST | API | **迁入设置** | `product/settings/models_api.py（第17步页面）` | 模型服务统一走产品设置 |
 | 111 | app.py | `/api/conversations/<day>` | GET | API | **暂缓** | `—` | 旧知识管理页相关接口不在本步 |
 | 112 | app.py | `/convfile/<path:rel>` | GET | API | **暂缓** | `—` | 旧知识管理页相关接口不在本步 |
-| 113 | app.py | `/api/task_status` | GET | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
-| 114 | app.py | `/api/reprocess` | POST | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
-| 115 | app.py | `/api/run_task` | POST | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
+| 113 | app.py | `/api/task_status` | GET | API | **暂缓** | `—` | 旧文件接口未挂载（文档管理已改走 /api/fs/* 与 /api/docs/*） |
+| 114 | app.py | `/api/reprocess` | POST | API | **保留** | `routes_docs.py` | 重新处理文档 |
+| 115 | app.py | `/api/run_task` | POST | API | **暂缓** | `—` | 旧文件接口未挂载（文档管理已改走 /api/fs/* 与 /api/docs/*） |
 | 116 | app.py | `/api/libraries` | GET | API | **暂缓** | `—` | 旧知识管理页相关接口不在本步 |
 | 117 | app.py | `/api/libraries/refresh` | POST | API | **暂缓** | `—` | 旧知识管理页相关接口不在本步 |
 | 118 | app.py | `/api/library/ext_doc` | GET | API | **暂缓** | `—` | 旧知识管理页相关接口不在本步 |
-| 119 | app.py | `/api/docs/delete` | POST | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
-| 120 | app.py | `/api/docs/unlisted` | GET | API | **保留（空清单占位）** | `routes_knowledge.py` | 文件管理第三步再接 |
-| 121 | app.py | `/api/docs/restore` | POST | API | **暂缓** | `—` | 文件管理（第三步）按用户要求暂缓 |
+| 119 | app.py | `/api/docs/delete` | POST | API | **保留** | `routes_docs.py` | 下架/删除文档 |
+| 120 | app.py | `/api/docs/unlisted` | GET | API | **保留** | `routes_docs.py` | 已下架文档清单 |
+| 121 | app.py | `/api/docs/restore` | POST | API | **保留** | `routes_docs.py` | 恢复已下架文档 |
 | 122 | app.py | `/api/consistency` | GET | API | **暂缓** | `—` | 旧知识管理页相关接口不在本步 |
 | 123 | app.py | `/favicon.ico` | GET | 资源 | **保留** | `routes_shell.py` | 图标 |
 | 124 | app.py | `/api/system/doctor` | GET | API | **暂缓** | `—` | 运行诊断在后续步骤接入 |
@@ -192,15 +191,15 @@
 | 161 | conv_sync.py | `/api/conv/sync/save` | POST | API | **暂缓** | `—` | 旧对话同步不在本步 |
 | 162 | conv_sync.py | `/api/conv/sync/now` | POST | API | **暂缓** | `—` | 旧对话同步不在本步 |
 | 163 | conv_sync.py | `/api/conv/sync/run` | POST | API | **暂缓** | `—` | 旧对话同步不在本步 |
-| 164 | update_web.py | `/api/update/status` | GET | API | **删除** | `—` | 第 11/12 步已清退的 MCP/更新 |
-| 165 | update_web.py | `/api/update/check` | POST | API | **删除** | `—` | 第 11/12 步已清退的 MCP/更新 |
-| 166 | update_web.py | `/api/update/apply` | POST | API | **删除** | `—` | 第 11/12 步已清退的 MCP/更新 |
-| 167 | update_web.py | `/api/update/settings` | POST | API | **删除** | `—` | 第 11/12 步已清退的 MCP/更新 |
-| 168 | mcp_http.py | `/mcp` | POST | API | **删除** | `—` | 第 11/12 步已清退的 MCP/更新 |
-| 169 | mcp_http.py | `/mcp` | GET | API | **删除** | `—` | 第 11/12 步已清退的 MCP/更新 |
-| 170 | mcp_http.py | `/mcp` | DELETE | API | **删除** | `—` | 第 11/12 步已清退的 MCP/更新 |
-| 171 | mcp_http.py | `/sse` | GET | API | **删除** | `—` | 第 11/12 步已清退的 MCP/更新 |
-| 172 | mcp_http.py | `/messages` | POST | API | **删除** | `—` | 第 11/12 步已清退的 MCP/更新 |
+| 164 | update_web.py | `/api/update/status` | GET | API | **删除** | `—` | 第 12 步清退自动更新 |
+| 165 | update_web.py | `/api/update/check` | POST | API | **删除** | `—` | 第 12 步清退自动更新 |
+| 166 | update_web.py | `/api/update/apply` | POST | API | **删除** | `—` | 第 12 步清退自动更新 |
+| 167 | update_web.py | `/api/update/settings` | POST | API | **删除** | `—` | 第 12 步清退自动更新 |
+| 168 | mcp_http.py | `/mcp` | POST | API | **保留** | `pkg/api/mcp（A-07 恢复）` | LangBot 原生 MCP，带 API key 鉴权 |
+| 169 | mcp_http.py | `/mcp` | GET | API | **保留** | `pkg/api/mcp（A-07 恢复）` | LangBot 原生 MCP，带 API key 鉴权 |
+| 170 | mcp_http.py | `/mcp` | DELETE | API | **保留** | `pkg/api/mcp（A-07 恢复）` | LangBot 原生 MCP，带 API key 鉴权 |
+| 171 | mcp_http.py | `/sse` | GET | API | **删除** | `—` | 旧 SSE MCP 端点在 A-07 未恢复 |
+| 172 | mcp_http.py | `/messages` | POST | API | **删除** | `—` | 旧 SSE MCP 端点在 A-07 未恢复 |
 | 173 | web_ext.py | `/api/extlib/stats` | GET | API | **暂缓** | `—` | 外部采集库后续接入 |
 | 174 | web_ext.py | `/api/extlib/docs` | GET | API | **暂缓** | `—` | 外部采集库后续接入 |
 | 175 | web_ext.py | `/api/extlib/toggle` | POST | API | **暂缓** | `—` | 外部采集库后续接入 |
@@ -231,13 +230,16 @@
 
 - `product/web_user/routes_shell.py`：`/`、`/writing`、`/agent` 302、静态、概览/设置状态、`/api/config`、只读技能。
 - `product/web_user/routes_knowledge.py`：检索/问答/文档/知识页/主题/图谱/基础评估。
-- `product/web_user/routes_graph.py`：`/nebula/universe/` 与 `/api/nebula*` 数据（深色样式保持）。
+- `product/web_user/routes_docs.py`：文档管理 `/api/fs/*`、`/api/docs/*`、`/api/reprocess`、`/api/upload` 队列。
+- `product/web_user/routes_dirsync.py`：目录同步 `/api/dirsync*`。
+- `product/web_user/routes_graph.py`：`/nebula/universe/` 与 `/api/nebula*` 数据。
 - `product/web_user/routes_materials.py`：`/api/agent/materials*` 兼容到 `kb_core.materials` + `ProductFileService`。
-- 产品入口 `main.py` 已按手册 3.3 改为环境装配后调用 `langbot.__main__.main()`；完整 boot 注册同一套用户壳。
+- 产品入口 `main.py` 已按手册 3.3 改为环境装配后调用 `langbot.__main__.main()`；完整 boot 注册同一套用户壳，并额外挂载 `/mcp`、`/api/v1`、`/admin`、`/llms.txt`（A-07）。
 
 ## 5. 明确差异（不藏）
 
-- 文件上传/目录树/新建改名移动删除/查重/入库触发等文件管理接口暂缓，文档库当前只读。
-- 目录同步、外部采集库、旧对话记录同步、运行环境页、完整评估器与图谱节点详情未迁入；对应路径已在上表逐条标记「暂缓」。
-- 第 17 步的智能体六节尚未落地；旧模型/技能写/手机配对入口当前 404，不冒充新设置页。
-- 第 16 步未执行生产切换；真实微信扫码与生产入口切换归第 20 步。
+- 文件管理与目录同步已落地；文章/目录/上传分区与接口在 `routes_docs.py` / `routes_dirsync.py`。
+- 外部采集库、旧对话记录同步、运行环境页、完整评估器与图谱节点详情未迁入（当前 404）；对应路径已在上表逐条标记「暂缓」。
+- 旧模型/技能写/手机配对入口当前 404，不冒充新设置页；智能体六节由产品设置承接。
+- 完整 boot 额外挂载 `/mcp`、`/api/v1`、`/admin`、`/llms.txt`（A-07）；`tools/check_routes.py` 枚举最小产品壳并核对本表，完整 boot 由 `tools/smoke_a07_mcp.py`/`smoke_a07_backend.py` 验证。
+

@@ -17,6 +17,7 @@ def activity_notice(config: dict, activity: str, name: str, *, source: str = '',
     if config.get('activity-show-source', False):
         labels = {
             'plugin': 'Plugin',
+            'mcp': 'MCP',
             'native': 'Built-in',
             'builtin': 'Built-in',
             'skill': 'Skill',

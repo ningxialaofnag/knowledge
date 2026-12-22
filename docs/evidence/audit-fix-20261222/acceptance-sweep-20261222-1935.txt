@@ -1,0 +1,58 @@
+知识中枢 2026-12-22 审计修复 · 收口前全量回归（验收汇总）
+时间：2026-12-22 19:20~19:35（Asia/Shanghai）
+目的：对 A-02~A-51、Q-127 共 51 个"已修待验收"项做一次统一回归与证据核对，
+      确认修复未互相破坏、生产处于已修代码上，作为逐项验收与 1.5.0 收口的依据。
+注意：本文件只是汇总验证结果，不改变各项"待验收"状态；关闭需用户确认（fix-plan §1）。
+
+一、仓库与生产状态
+- git HEAD：1d9532b（A-52 关闭）+ 169c006（cron 快照，含 A-38/A-40 两处 ruff 收尾）
+- 工作区：git status --short 为空（干净）
+- 生产四服务：kb-api active / kb-app-legacy active / kb-next active / kb-next-gw active
+- 8765 /healthz：{"code":0,"knowledge_ready":true,"status":"ok","version":"1.3.0"}
+- 8770 /health：status ok（docs 6553 / chunks 151429 / index_sources 11208）
+- 8765 /api/about：commit=1d9532b，version=1.3.0（运行代码即当前提交；修复已全部生效）
+- 版本：仍为 1.3.0（未到收尾项，按 fix-plan 不跳版；验收后统一收口 1.5.0）
+
+二、kb-next 全量门禁（使用现有 kb-next/.venv，绕开 uv 联网）
+- compileall（src/langbot/pkg/product src/native_probe src/kb_core gateway tests tools main.py）：OK
+- ruff check（agent/product/provider.tools/kb_core/gateway/tests/tools）：**All checks passed**
+  · 首轮发现 2 处本轮引入的 lint：A-40 的 tools/check_routes.py 未用 import re、A-38 的
+    tools/smoke_native_core.py import 分组。已用 ruff --fix 修正（2 fixed, 0 remaining），
+    由 19:30 cron 快照提交 169c006 记录；本项为静态门禁收尾，不改行为。
+- tools/check_no_flask.py：OK（78 个 kb_core 文件）
+- tools/check_no_cloud.py：OK（51 个产品壳文件）
+- pytest tests/product tests/native_agent -q：**882 passed**（11 warnings，82.0s）
+- pytest tests/kb_core tests/legacy -q：**99 passed**（7 warnings，6.0s）
+
+三、根仓库静态检查与定向回归（旧站）
+- ./venv/bin/python tools/pycheck.py：**OK，223 个文件**，无语法错误、无未定义名字
+- 26 个本轮相关测试脚本逐个执行（timeout 300s）：
+  25 个 rc=0 全部通过：
+    test_audit_1212 / test_chunk_cap_1212 / test_compact_db / test_config_env_1212 /
+    test_conv_auto / test_conv_graph / test_cron_watch(17 项) / test_diag_cleanup_1212 /
+    test_doc_delete_safety / test_docroots / test_doctor_warn / test_fileops /
+    test_health_fast(61 通过/0 失败) / test_libraries / test_number_consistency /
+    test_output_dir_empty_1212 / test_output_dir_portable(23 通过) / test_paths_env_1212 /
+    test_reprocess_safety / test_search_relevance / test_t42_stability(290 通过/0 失败) /
+    test_upload_dir_safety_1212 / test_upload_limits_1212 / test_upload_queue_1212 /
+    test_upload_types
+  1 个 rc=1：test_t39.py 通过 12 / 失败 2，均为「dist/ 无 .fpk（先跑 deploy/build_fpk.sh）」
+    与「跳过安装生命周期」。用户口径不打 FPK，环境预期失败；A-18/A-34 证据已同样注明。
+
+四、界面全量巡检
+- ./venv/bin/python tools/ui/audit.py（全量，非 --quick），1440x900 与 1920x1080 两档，
+  覆盖 dash/agent/search/docs/wiki/nebula/eval/settings：**末行 `== FAIL: 0 ==`**，rc=0。
+
+五、台账与证据核对
+- docs/evidence/audit-fix-20261222/ 下 A-02~A-51 共 50 个 .txt 全部存在，另有 Q-127.txt；
+  另有 A-07-backend.json / A-07-mcp.json / A-36 手机菜单前后截图。
+- 台账 docs/audit/2026-12-22-bug-ledger.md：3 已关闭（A-01/A-23/A-52）、50 待验收、0 待处理。
+- fix-plan §5 与本汇总一致；未修改任何状态下结论。
+
+六、结论
+- A-02~A-51、Q-127 共 51 项的实现、测试证据与全量回归在本次汇总中全部为绿
+  （仅 test_t39 的 2 项为不打 FPK 的预期环境失败，已有记录）。
+- 修复未引入新的回归：kb-next 882+99 passed，旧站 25 个脚本全过，UI 全量 FAIL:0，
+  pycheck 223 OK，生产四服务正常且运行 commit=1d9532b。
+- 待办：等待用户确认验收这 50 项 → 逐项改"已关闭"（或一次性确认后统一回填）→
+  收尾项升 1.5.0、写 CHANGELOG、打正式 tag、更新 HANDOFF。

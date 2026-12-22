@@ -51,12 +51,14 @@
     transition: transform .22s ease, visibility 0s linear 0s;
   }
 
-  /* 智能写作侧栏（iframe 内）：同样处理。 */
-  #side {
+  /* 智能写作侧栏（iframe 内）：同样处理。
+     主站外壳的 <aside class="side" id="side"> 也命中 #side；这里排除 .side，
+     否则手机会把主站抽屉一起隐藏（2026-12-22 A-36 实测）。 */
+  #side:not(.side) {
     visibility: hidden;
     transition: transform .22s cubic-bezier(.4, 0, .2, 1), visibility 0s linear .22s;
   }
-  #side.on {
+  #side.on:not(.side) {
     visibility: visible;
     transition: transform .22s cubic-bezier(.4, 0, .2, 1), visibility 0s linear 0s;
   }

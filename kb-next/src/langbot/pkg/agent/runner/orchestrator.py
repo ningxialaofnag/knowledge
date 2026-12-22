@@ -42,8 +42,11 @@ from .context_extensions import prepare_run_context
 from .descriptor import RunnerDescriptor
 from .errors import RunnerExecutionError
 from .execution_context import (
+    append_mcp_resource_context_to_event,
     build_execution_query,
+    build_mcp_resource_context_addition,
     prepare_execution_query,
+    project_mcp_resource_config,
 )
 from .host_models import AgentBinding, AgentEventEnvelope
 from .interaction_manager import InteractionManager
@@ -162,12 +165,29 @@ class AgentRunOrchestrator:
             '_sandbox_e2b_config': selection['e2b'],
             '_sandbox_limits': selection.get('limits', {}),
         }
-        stream = self._run(event, binding, bound_plugins, adapter_context)
-        try:
-            async for item in stream:
-                yield item
-        finally:
-            await stream.aclose()
+        mcp_loader = getattr(getattr(self.ap, 'tool_mgr', None), 'mcp_tool_loader', None)
+        async with contextlib.AsyncExitStack() as stack:
+            if mcp_loader is not None:
+                tool_names = (
+                    None
+                    if binding.resource_policy.allow_all_tools or binding.runner_config.get('mcp-resources')
+                    else (binding.resource_policy.allowed_tool_names or [])
+                )
+                adapter_context['_sandbox_mcp_sessions'] = await stack.enter_async_context(
+                    mcp_loader.task_sandbox_scope(
+                        context,
+                        backend,
+                        tool_names=tool_names,
+                        **({'limits_selection': selection['limits']} if selection.get('limits') else {}),
+                        **({'e2b_selection': selection['e2b']} if backend == 'e2b' else {}),
+                    )
+                )
+            stream = self._run(event, binding, bound_plugins, adapter_context)
+            try:
+                async for item in stream:
+                    yield item
+            finally:
+                await stream.aclose()
 
     async def _run(
         self,
@@ -228,6 +248,7 @@ class AgentRunOrchestrator:
                 name='default',
                 messages=[provider_message.Message(**item) for item in copy.deepcopy(prompt_config)],
             )
+            project_mcp_resource_config(execution_query, binding.runner_config)
         skill_catalog = (adapter_context or {}).get('_product_skill_catalog')
         if isinstance(skill_catalog, dict):
             execution_query.variables['_product_skill_catalog'] = skill_catalog
@@ -248,6 +269,7 @@ class AgentRunOrchestrator:
         object.__setattr__(execution_query, '_sandbox_backend', adapter_context.get('_sandbox_backend'))
         object.__setattr__(execution_query, '_sandbox_e2b_config', adapter_context.get('_sandbox_e2b_config', {}))
         object.__setattr__(execution_query, '_sandbox_limits', adapter_context.get('_sandbox_limits', {}))
+        object.__setattr__(execution_query, '_sandbox_mcp_sessions', adapter_context.get('_sandbox_mcp_sessions'))
 
         from ...box.agent_workspace import AgentWorkspaceTurn
         from ...box.managed_turn import ManagedBoxTurn
@@ -256,6 +278,10 @@ class AgentRunOrchestrator:
         event = event.model_copy(deep=True)
         prepare_input_files(execution_query, event.input)
         execution_event = event
+        resource_addition = await build_mcp_resource_context_addition(self.ap, execution_query)
+        if resource_addition:
+            execution_event = event.model_copy(deep=True)
+            append_mcp_resource_context_to_event(execution_event, resource_addition)
 
         # Built-in Runners are product components: they have no plugin
         # installation whose grants could narrow the resources.
@@ -1310,6 +1336,11 @@ class AgentRunOrchestrator:
             )
 
         execution_event = event
+        if query is not None:
+            resource_addition = await build_mcp_resource_context_addition(self.ap, query)
+            if resource_addition:
+                execution_event = event.model_copy(deep=True)
+                append_mcp_resource_context_to_event(execution_event, resource_addition)
 
         return await self._enqueue_steering(
             event, execution_event, binding, target_run_id, descriptor.id, interaction=target_run_id in waiting

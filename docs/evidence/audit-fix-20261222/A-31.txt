@@ -1,0 +1,33 @@
+=== A-31 WPS 上次同步结果未转义状态/时间字段 ===
+2026-12-22 16:29 CST
+
+【修复前】tools/smoke_a31_wps_escape.py --before：2/5 ok，FAIL 3
+  ok   上次同步结果已渲染  A31PROBE-status：A31PROBE-time
+耗时：1 秒
+  FAIL 状态字段没有生成 img DOM
+  FAIL 时间字段没有生成 img DOM
+  FAIL 注入脚本没有执行
+  ok   恶意文本按字面显示  A31PROBE-status：A31PROBE-time
+耗时：1 秒
+FAIL: 3
+
+【根因】renderLast 把 (statusMap[last_status] || last_status) 和 last_finished_at/last_run_at 直接拼进 innerHTML；statusMap 未命中的字符串和时间字段可生成任意 DOM/执行 onerror。
+
+【修法】renderLast 对状态标签和时间字段统一 esc() 后再拼入 innerHTML；其余已有 esc 的字段（current/started_at/last_error/next_run_at/target）保持不变。
+
+【修复后】tools/smoke_a31_wps_escape.py：5/5 ok，PASS
+  ok   上次同步结果已渲染  <img data-a31="status" src="x" onerror="window.__a31=1">A31PROBE-status：<img data-a31="time" src="y" onerror="window.__a31=2">A31PROBE-time
+耗时：1 秒
+  ok   状态字段没有生成 img DOM
+  ok   时间字段没有生成 img DOM
+  ok   注入脚本没有执行
+  ok   恶意文本按字面显示  <img data-a31="status" src="x" onerror="window.__a31=1">A31PROBE-status：<img data-a31="time" src="y" onerror="window.__a
+PASS
+
+【回归】
+tools/smoke_a29_dirty_form.py：PASS；smoke_a30_pending.py：PASS
+A-16 hidden：9/9 FAIL:0；A-17 polling：8/8 FAIL:0
+tools/ui/audit.py --quick：6 档 × 7 页 == FAIL: 0 ==
+node --check settings-wps.js：0
+
+【部署】静态 JS 已由生产服务直接提供并通过 smoke（未重启进程、不改后端/接口）；用户旧页面需刷新一次。

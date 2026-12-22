@@ -19,6 +19,7 @@ NONE_SENTINELS = {'', '__none__', '__none'}
 # is then reported by telemetry without touching the extraction call sites.
 RESOURCE_SELECTOR_TYPES: dict[str, str] = {
     'tool-multi-selector': 'tools',
+    'mcp-server-multi-selector': 'mcp_servers',
     'skill-multi-selector': 'skills',
 }
 

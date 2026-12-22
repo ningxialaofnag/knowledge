@@ -214,11 +214,9 @@ if [ "$WITH_SYSTEMD" = 1 ]; then
   else
     CUR="$(id -un)"
     sed "s#__KB_HOME__#$HERE#g" deploy/kb.service > /etc/systemd/system/kb-stack.service
-    sed "s#__KB_HOME__#$HERE#g; s#__KB_USER__#$CUR#g" deploy/kb-channel.service \
-        > /etc/systemd/system/kb-channel.service
     systemctl daemon-reload
     systemctl enable --now kb-stack
-    echo "[install] systemd 服务 kb-stack 已启动（通道 kb-channel 需配好 IM 凭据再启用）"
+    echo "[install] systemd 服务 kb-stack 已启动"
     START=0
   fi
 fi

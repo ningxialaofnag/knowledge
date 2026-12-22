@@ -1864,7 +1864,7 @@ def convfile(rel):
     只放行 sources/workdocs/对话/xiaomi/附件/ 下的文件：路径先归一化，
     再确认没跳出这个根，避免被拿来做目录穿越。
     """
-    root = os.path.realpath(os.path.join(BASE, 'sources/workdocs/对话/xiaomi/附件'))
+    root = os.path.realpath(os.path.join(config.WORKDOCS_DIR, '对话', 'xiaomi', '附件'))
     path = os.path.realpath(os.path.join(root, rel))
     if not (path == root or path.startswith(root + os.sep)) or not os.path.isfile(path):
         return jsonify({'ok': False, 'error': '文件不存在'}), 404
@@ -2236,7 +2236,10 @@ def api_libraries_refresh():
         with _LIB_LOCK:
             _LIB_CACHE['ts'] = 0.0
         return jsonify({'ok': True, 'key': key, 'mode': mode, 'pids': pids,
-                        'log': 'logs/library_refresh.log'})
+                        'log': os.path.relpath(log_path, BASE)
+                        if os.path.commonpath([os.path.abspath(log_path),
+                                               os.path.abspath(BASE)]) == os.path.abspath(BASE)
+                        else log_path})
     except Exception as e:
         ru.log.exception('知识库刷新启动失败 %s', key)
         return jsonify({'ok': False, 'error': str(e)[:200]}), 500

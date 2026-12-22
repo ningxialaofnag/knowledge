@@ -1,0 +1,47 @@
+=== A-40 刷新路由去向地图，路由门禁核对地图与已挂载路由 ===
+2026-12-22 18:05 CST
+
+【修复前】
+  用最小产品壳 create_app 枚举 111 条路由，对照 docs/ROUTE-MAP.md（197 条旧路由）：
+    - 已挂载却标「暂缓」共 19 条：
+      /api/fs/list、/api/fs/queue、/api/fs/tree、/api/fs/upload、/api/fs/dupes、
+      /api/fs/mkdir、/api/fs/rename、/api/fs/move、/api/docs/reindex、
+      /api/docs/delete、/api/docs/restore、/api/reprocess、/api/dirsync、
+      /api/dirsync/browse、/api/dirsync/add、/api/dirsync/update、
+      /api/dirsync/remove、/api/dirsync/scan、/api/dirsync/status
+    - /mcp（POST/GET/DELETE）标「删除」，但 A-07 已恢复 /mcp（生产 401=带鉴权）；
+      A-07 恢复的 /api/v1、/admin、/llms.txt 也未写入地图。
+    - 地图正文仍写「文件管理（第三步）按用户要求暂缓」「/api/v1、/mcp 均不挂载」
+      「第 16 步未执行生产切换」，与当前 1.3.0 壳不符。
+    - tools/check_routes.py 只断言最小产品壳不挂 /api/v1、/mcp 与 RAG 入口，
+      不检查地图与已挂载路由是否漂移。
+
+【根因】ROUTE-MAP 是第 16 步快照，文档管理（1.2）/图谱（1.3）/A-07 恢复后没有
+  重新生成；map_routes.py 的分类表仍把文件管理、目录同步归「暂缓」，
+  并把 mcp_http.py 一律归删除。
+
+【修法】
+  - scripts/map_routes.py：
+    * IMPLEMENTED 增加 19 条已挂载路径 + /mcp 三方法；/api/docs/unlisted 改保留；
+    * mcp_http.py 分类改为 /mcp 保留（原生 MCP，带鉴权），/sse /messages 仍删除；
+    * §1/§4/§5 更新到 1.3.0：文档管理/目录同步已落地，外部采集 /extlib、
+      旧对话同步 /api/conv/sync、/env 当前 404 仍标暂缓；A-07 控制面恢复说明；
+    * 旧文件接口未挂载的说明改为「文档管理已改走 /api/fs/* 与 /api/docs/*」。
+  - 重新生成 docs/ROUTE-MAP.md：保留 95、基础版 1、空汇总 1、替换 14、
+    删除 22、迁入设置 12、暂缓 52，合计 197；/api/fs/* 与 /api/dirsync* 全部保留。
+  - tools/check_routes.py：
+    * 枚举结果改为 {rule: methods}（110 条），保留原禁用路由断言；
+    * 读取 ROUTE-MAP.md，要求 197 行；已挂载的产品壳路由不得再标暂缓/删除；
+    * 点名校验 /api/fs/list、/api/fs/tree、/api/fs/upload、/api/dirsync、
+      /api/dirsync/scan、/mcp 必须标保留；
+    * 明确边界：完整 boot 额外挂载的 /mcp、/api/v1、/admin、/llms.txt
+      由 tools/smoke_a07_mcp.py / smoke_a07_backend.py 验证。
+
+【修复后】
+  kb-next/.venv/bin/python tools/check_routes.py：
+    OK: 最小产品壳路由 110 条，未挂控制面 /api/v1 与 /mcp；
+    ROUTE-MAP 197 条已挂载项无「暂缓/删除」漂移；完整 boot 控制面由 A-07 smoke 验证
+    （exit 0）
+  py_compile scripts/map_routes.py tools/check_routes.py：ok
+  生产 8765 抽查：/api/fs/list 200、/api/dirsync 200、/mcp 401、/api/v1 200、
+  /admin 302、/llms.txt 200；/extlib、/api/extlib、/api/conv/sync 404。

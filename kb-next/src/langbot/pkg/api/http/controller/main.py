@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import importlib
 import logging
 import os
 import re
@@ -10,9 +11,11 @@ import quart
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from ....core import app, entities as core_entities
+from ....utils import importutil
+from ...mcp.mount import MCPMount
 
-# 第 12 步：LangBot 的 /api/v1 后台/登录/市场/云路由不再注册。
-# 产品路由只由 pkg/product 显式挂载；这里只保留进程健康检查。
+# A-07：恢复 LangBot 原生 /api/v1 控制面；RAG 由知识中枢 kb_core 承担。
+# 产品路由仍由 pkg/product 显式挂载；这里只注册核心/管理端 API。
 MAX_FILE_SIZE = 30 * 1024 * 1024  # 30MB：与产品上传/会话附件上限一致
 
 
@@ -72,6 +75,9 @@ class HTTPController:
         # Set maximum content length to prevent large file uploads
         self.quart_app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE
 
+        # MCP server (mounted at /mcp, see ..mcp.mount). Built lazily in
+        # initialize() so the service layer is ready.
+        self.mcp_mount: MCPMount | None = None
         self._routes_registered: bool = False
 
     async def initialize(self) -> None:
@@ -95,6 +101,12 @@ class HTTPController:
             ), 400
 
         await self.register_routes()
+
+        # Build the MCP server and start its session-manager lifespan in the
+        # background so the streamable-HTTP transport is ready to serve.
+        self.mcp_mount = MCPMount(self.ap)
+        await self.mcp_mount.start_session_manager()
+        self.ap.logger.info('LangBot MCP server mounted at /mcp (API-key authenticated).')
 
     async def run(self) -> None:
         if True:
@@ -122,7 +134,12 @@ class HTTPController:
             # await asyncio.sleep(5)
 
     async def _run_task(self, host: str, port: int, shutdown_trigger) -> None:
-        """Serve the Quart app directly."""
+        """Serve the Quart app, fronted by the MCP dispatcher at /mcp.
+
+        Mirrors Quart.run_task() but wraps the ASGI app so MCP requests are
+        intercepted before Quart's router. Falls back to plain Quart if the
+        MCP mount failed to build for any reason.
+        """
         from hypercorn.config import Config as HyperConfig
         from hypercorn.asyncio import serve as hypercorn_serve
 
@@ -138,6 +155,8 @@ class HTTPController:
         config.websocket_max_message_size = MAX_FILE_SIZE
 
         asgi_app = self.quart_app
+        if self.mcp_mount is not None:
+            asgi_app = self.mcp_mount.wrap(self.quart_app)
 
         from langbot_plugin.utils.log import log_scope
         from ....utils import perf
@@ -184,4 +203,52 @@ class HTTPController:
                 pass
             return payload
 
+        await self._register_controller_groups()
+
+        @self.quart_app.route('/api/v1')
+        @self.quart_app.route('/api/v1/')
+        async def api_v1_root():
+            return {'code': 0, 'msg': 'ok', 'data': {'version': 'v1'}}
+
+        @self.quart_app.route('/llms.txt')
+        async def llms_txt():
+            from .llms_txt import render_for_app
+
+            response = quart.Response(render_for_app(self.ap), mimetype='text/plain')
+            response.headers['Cache-Control'] = 'no-cache'
+            response.headers['Access-Control-Allow-Origin'] = '*'
+            return response
+
         self._routes_registered = True
+
+    async def _register_controller_groups(self) -> None:
+        """Register the native LangBot /api/v1 route groups.
+
+        The product shell registers its own routes on the same Quart app, so
+        only the upstream control-plane groups (plus the self-contained
+        operation trace routes) are mounted here. The old upstream WebUI
+        routes are intentionally not registered: this fork serves its own
+        product shell and keeps the LangBot API surface available.
+        """
+
+        from . import group as controller_group
+        from . import groups as controller_groups
+        from .groups import knowledge as groups_knowledge
+        from .groups import pipelines as groups_pipelines
+        from .groups import platform as groups_platform
+        from .groups import provider as groups_provider
+        from .groups import resources as groups_resources
+        from .groups import workflows as groups_workflows
+
+        importutil.import_modules_in_pkg(controller_groups)
+        importutil.import_modules_in_pkg(groups_knowledge)
+        importutil.import_modules_in_pkg(groups_provider)
+        importutil.import_modules_in_pkg(groups_platform)
+        importutil.import_modules_in_pkg(groups_pipelines)
+        importutil.import_modules_in_pkg(groups_resources)
+        importutil.import_modules_in_pkg(groups_workflows)
+        importlib.import_module('langbot.pkg.operation_trace.routes')
+
+        for group in controller_group.preregistered_groups:
+            group_instance = group(self.ap, self.quart_app)
+            await group_instance.initialize()

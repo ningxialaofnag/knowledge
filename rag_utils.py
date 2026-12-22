@@ -7,8 +7,10 @@
 import os, sys, json, time, gzip, hashlib, hmac, tempfile, threading, logging
 import fcntl
 
+import config
+
 BASE = os.path.dirname(os.path.abspath(__file__))
-LOG_DIR = os.path.join(BASE, 'logs')
+LOG_DIR = config.LOG_DIR
 
 # --------------------------------------------------------------------------
 # 日志

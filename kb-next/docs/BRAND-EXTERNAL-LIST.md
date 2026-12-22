@@ -89,7 +89,7 @@
 | 类别 | 路径 | 保留原因 |
 |---|---|---|
 | 旧表/迁移夹具 | `src/langbot/pkg/entity/persistence/rag.py`、`entity/persistence/monitoring.py`、`entity/persistence/pipeline.py`、`persistence/alembic/versions/**`、`persistence/mgr.py`、`persistence/tenant_uow.py` | 手册明确“不要删除旧 DB 表”，新库从新迁移建；这些只是旧表模型/迁移历史，没有路由或 UI 入口 |
-| 上游开发参考 | `src/langbot/pkg/agent/native/localagent/**`（含 `pkg/rag.py`、tests、readme） | LocalAgent 0.2.22 上游源码副本，供 manifest/测试参考；产品运行时走 `src/langbot/pkg/agent/native/`，不构建、不发布这份参考副本 |
+| 上游开发参考 | `src/langbot/pkg/agent/native/localagent/**`（含 `pkg/rag.py`、tests、readme） | LocalAgent 0.2.22 上游源码副本，供 manifest/测试参考；产品运行时走 `src/langbot/pkg/agent/native/`，不构建、不发布这份参考副本。**2026-12-22 A-38 已移除旧源码副本，只保留 `manifest.yaml` 与 `components/runner/default.yaml`** |
 | 上游帮助文档参考 | `src/langbot/pkg/api/http/service/assistant_skill_catalog/**` | LangBot 自带助手文档，不属于产品帮助入口；产品不挂载 `/api/v1`，第 12/17 步随旧助手/旧 API 一并清理 |
 | 第 11 步范围（已在第 11 步删除） | `api/http/service/mcp.py`、`api/application/service_operations.py` 中的 `MCPService` 行、`api/mcp/declarative.py`、`core/app.py` 的 `mcp_service` 字段、`core/stages/build_app.py` 的 `MCPService` 构造 | 第 10 步时保留；第 11 步已删除 MCP 服务端/客户端/路由/配置入口 |
 | 第三方协议字段 | `src/langbot/libs/weknora_api/client.py` 的 `knowledge-base-ids` | WeKnora 外部 API 的协议字段，不是 LangBot 自带 RAG |
@@ -111,7 +111,7 @@ Agent/Pipeline/插件侧同时清退：`mcp-resources`/`mcp-resource-agent-read-
 | 类别 | 路径 | 保留原因 |
 |---|---|---|
 | 旧表/迁移历史 | `entity/persistence/mcp.py`、`entity/persistence/monitoring.py`（tool_source 注释）、`persistence/mgr.py`、`tenant_uow.py`、`heartbeat.py`、`databases/sqlite.py`、`persistence/alembic/versions/**`（含 mcp 表与 MCP 偏好迁移）、`plugin/tombstone.py` | 不删除旧 DB 表与迁移历史；这些只是旧数据模型/计数，没有路由、UI 或配置入口 |
-| 上游开发参考 | `src/langbot/pkg/agent/native/localagent/**`（`.py` 9 行；全文件 24 行，含 `manifest.yaml` 的 `mcp.*` 操作/能力声明） | LocalAgent 上游源码副本，产品运行不构建、不发布；`descriptor.py` 实际加载的 `components/runner/default.yaml` 0 命中 |
+| 上游开发参考 | `src/langbot/pkg/agent/native/localagent/**`（`.py` 9 行；全文件 24 行，含 `manifest.yaml` 的 `mcp.*` 操作/能力声明） | LocalAgent 上游源码副本，产品运行不构建、不发布；`descriptor.py` 实际加载的 `components/runner/default.yaml` 0 命中。**2026-12-22 A-38 已移除旧源码副本，只保留两个 manifest 文件** |
 | 上游助手文档 | `src/langbot/pkg/api/http/service/assistant_skill_catalog/**`（非 `.py` 309 行/109 文件，`.py` 0 行，如 `SKILL.md` 的 `enable_all_mcp_servers` 与 `mcp-server.txt`） | 旧助手文档，仅旧 assistant API 使用，产品未挂载 `/api/v1`；随第 12/17 步清退 |
 | SDK MCP 兼容边界 | `sdk/src/langbot_plugin/api/agent_tools/mcp_*.py`、`asset_gateway.py`、`entities/permissions.py` 的 `mcp` 能力字面量、`proxies/workspace_domains.py` 的 MCP 操作代理、`box/client.py`（共 386 行 MCP 命中） | 手册 10.2 第 5 条：第三方运行时 SDK 先不启用、不出现在产品 UI/配置；SDK 清理单独登记，不混入主链 |
 | 旧遥测（第 12 步） | `pkg/telemetry/features.py`、`resources.py`、`trace.py`、`usage.py`（18 行） | 云/遥测清退在第 12 步；无产品入口 |

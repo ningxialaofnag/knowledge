@@ -1,0 +1,18 @@
+=== A-06 workflow knowledge 节点恢复 ===
+2026-12-22 13:55:19 CST
+
+【修复前】worktree bf385ed 跑新增测试：
+E       AssertionError: assert 'knowledge' in {'start': {'category': 'logic', 'outputs': ['trigger', 'text', 'sender_id', 'sender_name', 'is_group', 'group_id', ......ion', 'outputs': ['text', 'result'], 'config_keys': ['operation', 'params', 'on_error'], 'branches': 'none', ...}, ...}
+tests/product/test_workflow_knowledge_node.py:15: AssertionError
+E       AttributeError: module 'langbot.pkg.api.application.workflow_operations' has no attribute 'retrieve_knowledge'
+tests/product/test_workflow_knowledge_node.py:46: AttributeError
+                raise ValueError('There is nothing to ask the Agent')
+            except (TypeError, ValueError):
+                raise ValueError('Nothing to read aloud')
+                raise ValueError('Expected a voice or image from an earlier step')
+
+【修复后】当前代码：
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+31 passed, 10 warnings in 5.15s
+
+【修法】graph.CATALOG 恢复 knowledge(type=ai, outputs text/chunks, config kb_uuid/query/top_k)及必填校验；flow.RETRYABLE 加入 knowledge；steps.via_api 恢复 knowledge 分支（返回 {chunks:[{id,text}],text}）；workflow_operations 新增 execution.retrieve_knowledge，调用 kb_core。

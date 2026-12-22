@@ -1,0 +1,39 @@
+=== A-18 旧站配置目录未跟随 RAG_* 环境变量 ===
+2026-12-22 15:27 CST
+
+【修复前】tests/test_config_env_1212.py：3/13 ok，FAIL 9
+  FAIL CM.CFG 跟随 RAG_DATA_DIR  /vol2/@appdata/trim.knowledgehub/rag-stack/data/config/system.json
+  FAIL DEFAULT 收件箱/文档目录跟随 RAG_INBOX_DIR、RAG_SOURCES_DIR
+  FAIL load()/_inbox()/_docdir() 仍指向仓库默认目录
+  FAIL init() 未写出临时 data/config/system.json
+
+【根因】config_manager.py:7/10-13 把 CFG 与 upload 默认目录写死为 BASE/...；config.py 早已支持 RAG_DATA_DIR/RAG_SOURCES_DIR/RAG_INBOX_DIR，但旧配置层没有使用。
+
+【修法】
+- config_manager 导入 config；CM.CFG 改为 config.DATA_DIR/config/system.json。
+- DEFAULT.upload.inbox_dir 改为 config.INBOX_DIR；doc_dir 改为 config.WORKDOCS_DIR。
+- upload_handler 的 _inbox/_docdir 原本已读 config 与 cm；随配置层一起跟随环境变量。
+- 不新增接口/端口/服务。
+
+【修复后】tests/test_config_env_1212.py：13/13 ok，ALL PASS
+  ok   config.DATA_DIR 跟随 RAG_DATA_DIR
+  ok   config.SOURCES_DIR 跟随 RAG_SOURCES_DIR
+  ok   config.WORKDOCS_DIR 跟随 RAG_SOURCES_DIR
+  ok   CM.CFG 跟随 RAG_DATA_DIR
+  ok   DEFAULT 收件箱跟随 RAG_INBOX_DIR
+  ok   DEFAULT 文档目录跟随 RAG_SOURCES_DIR
+  ok   load() 收件箱跟随 RAG_INBOX_DIR
+  ok   load() 文档目录跟随 RAG_SOURCES_DIR
+  ok   _inbox() 跟随 RAG_INBOX_DIR
+  ok   _docdir() 跟随 RAG_SOURCES_DIR
+  ok   init() 写入临时数据目录
+  ok   init() 写出临时 system.json
+  ok   仓库 data/config/system.json 未被改写
+ALL PASS
+
+【回归】
+./venv/bin/python tools/pycheck.py：OK：210 个文件，无语法错误、无未定义名字
+./venv/bin/python tests/test_conv_auto.py：14 项 all passed
+./venv/bin/python tests/test_conv_graph.py：23 passed, 0 failed / ALL PASS
+./venv/bin/python tests/test_upload_types.py：24 通过 / 0 失败 / == UPLOAD: OK ==
+./venv/bin/python tests/test_t39.py：通过 12，失败 2（均为环境缺 dist/*.fpk；本项不负责打安装包，非 A-18 回归）

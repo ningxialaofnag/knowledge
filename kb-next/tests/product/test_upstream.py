@@ -41,16 +41,16 @@ def test_sdk_version() -> None:
     assert f'version = "{UPSTREAM_SDK_VERSION}"' in sdk
 
 
-def test_cloud_defaults_are_disconnected() -> None:
+def test_cloud_defaults_restore_native_space_and_marketplace() -> None:
     config = yaml.safe_load((ROOT / "src" / "langbot" / "templates" / "config.yaml").read_text(encoding="utf-8"))
-    assert config["space"]["url"] == ""
-    assert config["space"]["models_gateway_api_url"] == ""
-    assert config["space"]["oauth_authorize_url"] == ""
-    assert config["space"]["disable_models_service"] is True
-    assert config["space"]["disable_release_check"] is True
-    assert config["space"]["disable_telemetry"] is True
+    assert config["space"]["url"] == "https://space.langbot.app"
+    assert config["space"]["models_gateway_api_url"] == "https://api.langbot.cloud/v1"
+    assert config["space"]["oauth_authorize_url"] == "https://space.langbot.app/auth/authorize"
+    assert config["space"]["disable_models_service"] is False
+    assert config["space"]["disable_release_check"] is False
+    assert config["space"]["disable_telemetry"] is False
     assert config["space"]["execution_trace"] == "off"
-    assert config["plugin"]["enable_marketplace"] is False
+    assert config["plugin"]["enable_marketplace"] is True
     assert config["plugin"]["github_mirror"]["enabled"] is False
 
 

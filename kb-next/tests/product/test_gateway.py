@@ -101,6 +101,24 @@ async def _unix_get(sock_path: Path, path: str) -> tuple[int, bytes]:
     return status, body
 
 
+async def _unix_get_location(sock_path: Path, path: str) -> tuple[int, str, bytes]:
+    reader, writer = await asyncio.open_unix_connection(str(sock_path))
+    try:
+        writer.write(f"GET {path} HTTP/1.1\r\nHost: external.example\r\nConnection: close\r\n\r\n".encode())
+        await writer.drain()
+        data = await reader.read()
+    finally:
+        writer.close()
+    head, _, body = data.partition(b"\r\n\r\n")
+    status = int(head.split(b" ", 2)[1])
+    location = ""
+    for line in head.split(b"\r\n")[1:]:
+        if line.lower().startswith(b"location:"):
+            location = line.split(b":", 1)[1].strip().decode("latin-1")
+            break
+    return status, location, body
+
+
 def _stop(proc: subprocess.Popen) -> None:
     if proc.poll() is not None:
         return
@@ -323,10 +341,26 @@ async def test_gateway_forwards_prefix_to_dev_core(tmp_path: Path) -> None:
         assert status == 200
         assert b"/app/trim.knowledgehub/api/product/settings/models/llm" in body
 
-        status, _body = await _unix_get(socket_path, "/admin")
-        assert status == 404
-        status, _body = await _unix_get(socket_path, "/app/trim.knowledgehub/admin")
-        assert status == 404
+        # A-07：原生控制面经网关转发；直连根路径和飞牛子路径都可用。
+        status, body = await _unix_get(socket_path, "/app/trim.knowledgehub/api/v1")
+        assert status == 200
+        assert b'"version":"v1"' in body
+        for path in (
+            "/app/trim.knowledgehub/api/v1/mcp/servers",
+            "/app/trim.knowledgehub/mcp",
+        ):
+            status, _body = await _unix_get(socket_path, path)
+            assert status == 401, path
+
+        # 管理端收敛到产品系统设置；飞牛子路径下的跳转必须保留前缀。
+        status, location, _body = await _unix_get_location(socket_path, "/admin")
+        assert status == 302
+        assert location == "/app/trim.knowledgehub/?page=settings"
+        status, location, _body = await _unix_get_location(
+            socket_path, "/app/trim.knowledgehub/admin"
+        )
+        assert status == 302
+        assert location == "/app/trim.knowledgehub/?page=settings"
     finally:
         _stop(gateway)
         _stop(core)

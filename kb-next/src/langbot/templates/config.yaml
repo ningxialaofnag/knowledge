@@ -9,7 +9,7 @@ api:
     # OAuth redirects trust only these server-side values, never request Host
     # or Origin headers.
     webui_url: ''
-    # Global API key for the HTTP service API. When set to a
+    # Global API key for the HTTP service API and the MCP server. When set to a
     # non-empty string, this key is accepted anywhere a web-UI-created API key is
     # accepted (X-API-Key header or "Authorization: Bearer <key>"), WITHOUT any
     # login session and without a database record. Leave empty to disable.
@@ -95,7 +95,6 @@ system:
         max_bots: -1
         max_pipelines: -1
         max_extensions: -1
-        max_knowledge_bases: -1
     gc:
         # Long-running processes with a large heap rarely reach CPython's
         # automatic full-collection threshold, so cyclic garbage (for example
@@ -171,56 +170,6 @@ database:
         # this environment variable. The operator role must differ from the
         # runtime role above; never put its password in this file or CLI args.
         operator_dsn_env: 'LANGBOT_CLOUD_MIGRATION_DSN'
-vdb:
-    use: chroma
-    # Bound process-local collection/index handles across all Workspaces.
-    runtime_cache_limit: 1024
-    qdrant:
-        url: ''
-        host: localhost
-        port: 6333
-        api_key: ''
-    # SeekDB is optional. Native/package installs need the `seekdb` extra:
-    # `uv sync --extra seekdb` (source) or
-    # `uvx --from 'langbot[seekdb]@latest' langbot` (PyPI).
-    # The official Docker image already includes it.
-    # Embedded-mode platform support depends on the native pylibseekdb wheels.
-    seekdb:
-        mode: embedded  # 'embedded' or 'server'
-        # Embedded mode options:
-        path: './data/seekdb'
-        database: 'langbot'
-        # Server mode options (used when mode='server'):
-        host: 'localhost'
-        port: 2881
-        user: 'root'
-        password: ''
-        tenant: ''  # Optional, for OceanBase server
-    milvus:
-        uri: 'http://127.0.0.1:19530'
-        token: ''
-        db_name: ''
-    pgvector:
-        # SaaS/shared-schema deployments reuse database.postgresql. OSS can
-        # keep this false when deliberately using an external pgvector DB.
-        use_business_database: false
-        # Release migrations create one partial ANN index per enabled value.
-        allowed_dimensions: [384, 512, 768, 1024, 1536, 2048, 3072]
-        host: '127.0.0.1'
-        port: 5433
-        database: 'langbot'
-        user: 'postgres'
-        password: '<DATABASE_PASSWORD>'
-    valkey_search:
-        host: 'localhost'
-        port: 6379            # integration tests use 6380 -> valkey/valkey-bundle:9.1.0
-        db: 0
-        password: ''          # optional (toB auth)
-        username: ''          # optional (ACL user, toB)
-        tls: false            # optional (toB/SaaS)
-        index_algorithm: 'HNSW'   # HNSW | FLAT
-        distance_metric: 'COSINE' # COSINE | L2 | IP
-        request_timeout: 5000     # per-request timeout in ms (glide default 250ms is too low for KNN)
 storage:
     # 'persistent' stores uploaded assets/media in the database by default.
     # Existing local/S3 deployments retain their explicit provider selection.
@@ -287,7 +236,7 @@ plugin:
     # Raise it for long-running tools; override with PLUGIN__TOOL_CALL_TIMEOUT_SECONDS.
     tool_call_timeout_seconds: 180.0
     runtime_ws_url: 'ws://langbot_plugin_runtime:5400/control/ws'
-    enable_marketplace: false
+    enable_marketplace: true
     # Console debug endpoint; its port is also passed to Core-managed Runtime
     # subprocesses as --ws-debug-port so a second Core
     # instance can listen elsewhere without Address already in use.
@@ -330,8 +279,8 @@ plugin:
         # Max bytes for a single plugin binary storage value
         max_value_bytes: 10485760
     runtime_ops:
-        # 第 12 步：云端运维遥测已清退，固定关闭。
-        enabled: false
+        # 云端运维遥测（Space 控制面）；本地 edition 不生效。
+        enabled: true
         # Seconds between samples pushed to Space.
         interval_seconds: 30
         # Per-request timeout for the Runtime /healthz probe and the upload.
@@ -351,6 +300,14 @@ runner:
     #       - agent_run:admin
     #       - runtime:admin
     admin_plugins: []
+mcp:
+    # Bound instance-wide MCP startup and shutdown bursts. Supports
+    # MCP__LIFECYCLE_CONCURRENCY and is clamped to a maximum of 128.
+    lifecycle_concurrency: 16
+    # Stdio MCP defaults off for box.backend=opensandbox and on otherwise.
+    # Cloud v2 requires an explicit false. HTTP and SSE are independent.
+    # stdio:
+    #     enabled: false
 monitoring:
     query_limits:
         # Maximum records materialized by one paginated monitoring request.
@@ -395,9 +352,9 @@ box:
     # Master switch for the Box sandbox runtime. When false, LangBot does NOT
     # attempt to connect to a remote Box runtime nor start a local stdio Box
     # subprocess. Disabling Box disables execution-backed features: native
-    # sandbox tools (exec/read/write/edit/glob/grep) and agent-side skill
-    # registration. Skill management, activation, and read-only package
-    # resources remain available without Box.
+    # sandbox tools (exec/read/write/edit/glob/grep), agent-side skill
+    # registration, and stdio-mode MCP servers. Skill management, activation,
+    # and read-only package resources remain available without Box.
     enabled: true
     # 'host' runs commands directly as the Box Runtime user without sandbox
     # isolation. It is never auto-selected and is only for trusted local
@@ -499,13 +456,13 @@ box:
         # Every sandbox command, including untrusted agent commands, can read them;
         # do not put secrets here. Loaded at startup; ignored in multi-workspace deployments.
         env: {}
-    # Default nsjail cgroup memory limit for each managed process, in MB.
-    # Node.js processes (npx/bunx) need more memory than Python ones because V8
+    # Default nsjail cgroup memory limit for each MCP stdio server process, in MB.
+    # Node.js MCP servers (npx/bunx) need more memory than Python ones because V8
     # and WebAssembly modules (e.g. undici llhttp) reserve large virtual address
     # space at startup. Setting this too low causes processes to be killed with
     # return_code=137 (OOM kill); the symptom is "Box managed process exited
     # unexpectedly" in the logs.  Raise on machines with ample RAM; lower only if
-    # you run exclusively Python (uvx) processes.
+    # you run exclusively Python (uvx) MCP servers.
     # Can also be set via BOX__DEFAULT_MEMORY_MB. Default: 1536.
     default_memory_mb: 1536
     docker:
@@ -519,17 +476,16 @@ box:
         sandbox_url: ''  # Custom sandbox proxy URL for self-hosted deployments (e.g. CubeSandbox); can also be set via E2B_SANDBOX_URL env var.
         template: ''  # Default template ID (e.g. 'base', 'python-3.11').
 space:
-    # 知识中枢 fork: 云端服务已清退；保留空值仅用于兼容旧配置结构。
-    # 任何云端默认地址均不得回退。
-    url: ''
-    models_gateway_api_url: ''
-    oauth_authorize_url: ''
-    disable_models_service: true
+    # A-07：恢复 LangBot 原生 Space / Cloud 入口；未配置时也可由环境变量覆盖。
+    url: 'https://space.langbot.app'
+    models_gateway_api_url: 'https://api.langbot.cloud/v1'
+    oauth_authorize_url: 'https://space.langbot.app/auth/authorize'
+    disable_models_service: false
     # Skip the startup release-list request when running without Space access.
-    disable_release_check: true
+    disable_release_check: false
     # Optional telemetry is enabled by default. Set true to disable usage,
     # heartbeat and execution reporting; restart after changing this setting.
-    disable_telemetry: true
+    disable_telemetry: false
     # Per-event execution traces: off | failures | sampled | all.
     # Every eligible execution is reported by default: one record per workflow
     # node plus one terminal chain record. 'failures' keeps only broken chains;
