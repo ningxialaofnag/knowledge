@@ -7,7 +7,7 @@ from pathlib import Path
 
 from langbot.pkg.agent.native.descriptor import build_builtin_local_agent_descriptor
 from langbot.pkg.agent.runner import config_schema
-from langbot.pkg.api.application import plugin_capabilities, workflow_catalog
+from langbot.pkg.api.application import plugin_capabilities, workflow_catalog, workflow_operations
 from langbot.pkg.product.writing import build_writing_graph
 from langbot.pkg.workflow.graph import CATALOG
 
@@ -34,12 +34,13 @@ def test_local_agent_has_no_rag_config_or_permissions() -> None:
     assert config_schema.extract_selected_resources(descriptor, {'knowledge-bases': ['kb-1']}) == {}
 
 
-def test_workflow_catalog_and_application_surface_have_no_knowledge_step() -> None:
-    assert 'knowledge' not in CATALOG
-    assert 'list_knowledge_bases' not in workflow_catalog.EXECUTION
-    assert not any(key.startswith('knowledge.') for key in plugin_capabilities.CAPABILITY_PERMISSIONS)
-    assert not any(key.startswith('knowledge.') for key in plugin_capabilities.CAPABILITY_ACTIONS)
-    assert 'knowledge.read' not in plugin_capabilities.PLUGIN_NATIVE_CAPABILITIES
+def test_workflow_catalog_and_application_surface_restore_knowledge_adapters() -> None:
+    # 2026-12-22：按“只替换 RAG”口径，workflow/插件知识接口接到知识中枢。
+    assert 'knowledge' in CATALOG
+    assert 'execution.retrieve_knowledge' in workflow_operations.WORKFLOW_HANDLERS
+    assert any(key.startswith('knowledge.') for key in plugin_capabilities.CAPABILITY_PERMISSIONS)
+    assert any(key.startswith('knowledge.') for key in plugin_capabilities.CAPABILITY_ACTIONS)
+    assert 'knowledge.read' in plugin_capabilities.PLUGIN_NATIVE_CAPABILITIES
 
 
 def test_writing_workflow_has_no_knowledge_node_or_runner_fields() -> None:
