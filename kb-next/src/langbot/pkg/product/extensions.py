@@ -101,11 +101,30 @@ class ExtensionError(RuntimeError):
         self.code = code
 
 
+# 常见 OSI/SPDX 标识白名单：SPDX 的“格式合法”不等于“许可证存在”，
+# 只做正则会让 NOT-A-REAL-LICENSE/Foo 这类任意字符串通过（B-26）。
+_SPDX_IDS = frozenset({
+    '0BSD', 'AFL-3.0', 'AGPL-3.0-only', 'AGPL-3.0-or-later',
+    'Apache-1.1', 'Apache-2.0', 'Artistic-2.0', 'BlueOak-1.0.0',
+    'BSD-2-Clause', 'BSD-3-Clause', 'BSD-3-Clause-Clear', 'BSD-4-Clause',
+    'BSL-1.0', 'CC-BY-3.0', 'CC-BY-4.0', 'CC-BY-SA-4.0', 'CC0-1.0',
+    'CDDL-1.0', 'CECILL-2.1', 'ECL-2.0', 'EPL-1.0', 'EPL-2.0',
+    'EUPL-1.1', 'EUPL-1.2', 'GPL-2.0-only', 'GPL-2.0-or-later',
+    'GPL-3.0-only', 'GPL-3.0-or-later', 'ISC', 'LGPL-2.1-only',
+    'LGPL-2.1-or-later', 'LGPL-3.0-only', 'LGPL-3.0-or-later',
+    'LPPL-1.3c', 'MIT', 'MIT-0', 'MPL-1.1', 'MPL-2.0', 'MS-PL',
+    'NCSA', 'OFL-1.1', 'OSL-3.0', 'PostgreSQL', 'PSF-2.0', 'Python-2.0',
+    'Ruby', 'SGI-B-2.0', 'Sleepycat', 'Unicode-3.0', 'Unicode-DFS-2016',
+    'Unlicense', 'UPL-1.0', 'W3C', 'WTFPL', 'X11', 'Xnet', 'Zlib',
+    'ZPL-2.1',
+})
+
+
 def valid_license(value: Any) -> bool:
     text = str(value or '').strip()
     if not text or text.upper() in {'UNKNOWN', 'NOASSERTION', 'NONE', 'PROPRIETARY', 'CUSTOM'}:
         return False
-    return bool(_SPDX_RE.fullmatch(text))
+    return bool(_SPDX_RE.fullmatch(text)) and text in _SPDX_IDS
 
 
 def _required_text(entry: dict, key: str, limit: int = 500) -> str:
