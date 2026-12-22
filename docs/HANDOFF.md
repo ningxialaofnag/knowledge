@@ -2,7 +2,18 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-22 20:30**（**1.5.0 已收口并上线；WPS 云文档同步收尾：首轮完成、增量验证、入库与界面通过**）
+更新时间：**2026-12-22 21:12**（**1.5.0 + WPS 同步收尾；验收关闭 S-460/Grill Me/发版完整性；清理剩余项；分类设置 S-27/28/29 上线并应用 v1**）
+
+## 2026-12-22 21:12 分类设置 S-27/28/29 上线；验收关闭、清理、WPS 说明文档
+
+- **用户指令**：20:39「我都同意，通过，继续把没开工的开工，把没搞完的搞完」；并点名在文档管理里做一篇 WPS 文档；对 600 分钟同步间隔明确「随便设的，无关紧要，不是重点」。
+- **验收关闭**：S-460 长任务断线恢复 → 已关闭（ISSUES 回填 20:39 用户验收）；Timeline「智能写作 Grill Me 与多智能体流程」「知识中枢发版完整性修复」两棵树的 user-acceptance → done（树关闭）。
+- **WPS 文档（补做）**：`sources/workdocs/WPS云文档同步使用说明.docx`（37KB，上传接口 ok，reprocess_one 入库 chunks=2）；文章管理可查（total 1 / completed / 37 KB）；检索 k=30 命中；证据 `docs/evidence/wps-sync/wps-doc-20261222.txt`。提交 `8b7e1a9`。
+- **清理台账剩余项**：G-06/G-09/G-10~G-12/D-01~D-03 已清理（D-04 受保护路径保留）；回退 tar `kb-backups/cleanup-20261222/cleanup-9.tar.gz`（97MB）；pycheck 223 OK、19 JS 全过；台账 §7、证据 `docs/evidence/cleanup-20261222/finish-9items-20261222.txt`。提交 `8b7e1a9`。
+- **分类设置（S-27/28/29）**：新增 `kb-next/src/langbot/pkg/product/classify.py`（numpy k-means+轮廓系数、jieba/模型命名、current/draft/versions/history）、`routes_classify.py`（8 个 /api/classify/* 接口，写守卫同 WPS）、系统设置新增「分类设置」页签与 `settings-classify.js`（机制卡片/自动手动 k/草稿命名/应用/放弃/改名/恢复AI原名/回滚/体检/变更）、网关接管 `/api/classify*` 与新 JS；`nebula_tree.py` 优先读 `current.json`、旧离线文件兜底。自动 k=round(√(n/30)) 6–40、手动 8–40、>2000 自动分层、k 变按质心余弦≥0.90 继承旧名；重名只提示、空名/超16字拒绝、name_ai 不覆盖；对话记录独立顶层星系+子类（parent_id/level，值守折叠）。
+- **生产实跑（21:06~21:10）**：fast/auto 一轮 17s → 草稿 v1 = 16 业务星系 + 14 对话子类、11213 篇；已应用 current v1（业务 6598 / 对话 4615；总线调度值守 3036 篇 fold=true）。`/api/nebula/tree` 返回新结构。生产 kb-next、kb-next-gw 已重启（旧站未重启，无相关改动），三服务 active；8765 直连与 192.168.1.18:8765 网关 `/api/classify/status` 200。版本仍 **1.5.0**，未升版。
+- **验证**：`test_classify.py + test_gateway.py` **12 passed**；`tools/pycheck.py` **223 文件 OK**；`tools/ui/matrix.py --pages settings`（含 classify 页签 5 档）**0 问题**；`tools/ui/audit.py --pages settings --quick` **FAIL: 0**；`tools/ui/nebula_check.py` **NEBULA: OK**。证据 `kb-next/docs/evidence/step-27-classify/`（OPENING-CARD、tests、ui-matrix、ui-audit、nebula-check、apply-v1）。
+- **下一步 / 未开工**：分类设置 S-27/28/29 待用户验收；方案里的 C 自定义目录、D 按规则两种机制与 §10 关系层仍「未开工」；夜批自动重分类/增量归类未接入调度（当前为手动一键）；D-04 因受保护路径保留。
 
 ## 2026-12-22 20:30 WPS 云文档同步收尾（首轮完成、增量验证、界面与入库通过）
 
