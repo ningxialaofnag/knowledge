@@ -7,7 +7,7 @@
 | 下载最新版 / 回退旧版 | [下载与安装](下载.md) —— 最新版自动置顶，历史版本保留 |
 | 在飞牛 NAS 上装 | [安装-飞牛NAS.md](安装-飞牛NAS.md) |
 | 在 Mac 上装 | [安装-macOS.md](安装-macOS.md) |
-| 学会用它 | [用户手册](用户手册.md)（也有 [PDF 版](知识中枢-用户手册.pdf)） |
+| 学会用它 | [用户手册](用户手册.md)（也有 [PDF 版](../dist/用户手册.pdf)） |
 | 遇到问题 | [常见问题](faq.md) |
 
 ## 它现在是什么样
@@ -25,7 +25,7 @@
 | [下载与安装](下载.md) | 飞牛 fnOS / macOS / Linux / Windows 的包与安装方式；下载表由脚本从发行版自动生成，不会过期 |
 | [安装-飞牛NAS.md](安装-飞牛NAS.md) | 应用中心装 fpk、首次配置、备份与回退 |
 | [安装-macOS.md](安装-macOS.md) | DMG 安装器六项清单、Gatekeeper 放行、首次配置 |
-| [用户手册](用户手册.md) · [PDF](知识中枢-用户手册.pdf) | 每个页面怎么用：概览、检索、文档管理、Wiki、知识图谱、智能写作、系统设置 |
+| [用户手册](用户手册.md) · [PDF](../dist/用户手册.pdf) | 每个页面怎么用：概览、检索、文档管理、Wiki、知识图谱、智能写作、系统设置 |
 | [faq.md](faq.md) | 模型 Key、数据在哪、端口、换机、升级与回退等常见问题 |
 | [说明书-知识中枢.md](说明书-知识中枢.md) | 产品说明书（另有 [docx](说明书-知识中枢.docx)） |
 | [deploy/README.md](../deploy/README.md) | Linux / Docker / 源码部署、配额、诊断、systemd |
@@ -42,7 +42,7 @@
 | [INTEGRATION.md](INTEGRATION.md) · [WORKBUDDY.md](WORKBUDDY.md) | 与外部工具的集成；WorkBuddy / 巴比等来源的接入 |
 | [渠道接入-企业微信.md](渠道接入-企业微信.md) · [渠道接入-飞书.md](渠道接入-飞书.md) | 企业微信、飞书渠道的接入 |
 | [WRITING_V2_CONTRACT.md](WRITING_V2_CONTRACT.md) · [WRITING_V2_REPORT.md](WRITING_V2_REPORT.md) | 智能写作 V2 的契约与验收报告 |
-| [迁移方案_评审与修订_v5.md](迁移方案_评审与修订_v5.md) | 数据迁移方案与评审结论 |
+| [migration-review-v5.md](migration-review-v5.md) | 数据迁移方案与评审结论 |
 | [UI-RESPONSIVE.md](UI-RESPONSIVE.md) | 响应式与移动端适配约定 |
 | [docs/mock/nexus.html](mock/nexus.html) | 知识图谱（星云 / 层级 / 关系）的前端原型页面 |
 

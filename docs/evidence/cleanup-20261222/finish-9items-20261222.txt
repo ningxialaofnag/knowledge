@@ -1,0 +1,15 @@
+清理台账剩余 9 项执行记录 (2026-12-22 20:47:22)
+回退 tar: /vol2/@appdata/trim.knowledgehub/kb-backups/cleanup-20261222/cleanup-9.tar.gz (97M)
+G-06: kb-next/docs/shots 已删（61 文件 9.1MB，tar 内）
+G-09: 根目录 11 个旧报告已 git rm（tar 内；含 PHASE3_REPORT.md 的 key，不再在仓库）
+G-10: .agent-teams 三份旧团队归档已 git rm（tar 内）
+G-11: docs/README.md 两处 PDF 链接改为 ../dist/用户手册.pdf；dist PDF 为 12-22 18:17 版本，保留
+G-12: 保留 docs/migration-review-v5.md，git rm 中文重名文件，README 两处引用统一
+D-01: backups 5 个 1.1 时代目录已删（~157MB，tar 内）
+D-02: shots/ 保留文档引用的 2 个文件（1440x900_agent.png、1440x900_dash.png），其余 302 文件已删（51MB→520KB，tar 内）
+D-03: logs 119 个 12-20 前旧日志 + logs/dsh + opt_test_* + night.log.1/2 已删（约36MB，tar 内）
+D-04: 旧插件日志目录受保护路径，未读取未删（保留）
+== pycheck
+[pycheck] OK：223 个文件，无语法错误、无未定义名字
+== JS
+JS checked 19 bad 0
