@@ -1,0 +1,54 @@
+=== A-36 旧壳 UI 巡检脚本更新到 1.3 壳（并修出两个真实壳缺陷） ===
+2026-12-22 17:33 CST
+
+【修复前】
+  tools/ui/shell_check.py：
+    - 1440 九个可见入口 FAIL：实际 8 项（无对话记录、Wiki知识→知识页）
+    - 1440 当前项指示块可见 FAIL：navIndicator 已从 1.3 壳移除
+    - 随后在 `getElementById('navIndicator').classList` 处抛 null 异常中断
+    - 仍按旧壳查 #setSubNav/#setToc、.cmdk-trigger、.kb-upd-side、#convSubNav、
+      #clock、/agent iframe、390 抽屉宽 300
+  tools/ui/theme_check.py：
+    - 旧 PAGES 含 conv/extlib（?page=conv 已不可用、/extlib /env 404）
+    - iframe 谓词仍等 /agent?embed=1（现为 /writing?embed=1）
+    - 菜单 hover 名单含 Wiki知识/对话记录，选中项仍等 navIndicator/白字
+    - 仍点 .cmdk-trigger（1.3 壳无此元素）→ 30s 超时中断
+    - 390 目录树抽屉直接点 #fsTreeToggle（现文档管理拆成 文章/目录/上传 三分区）
+
+【修复中发现并修掉的两个真实壳缺陷】
+  1) 手机主菜单不可见：a11y.css 里给智能写作 iframe 侧栏写的 `#side{visibility:hidden}`
+     命中了主站 `<aside class="side" id="side">`；≤900px 打开抽屉后 class=open 但
+     visibility 仍 hidden（ID 选择器压过 .side.open），按钮点在遮罩上。
+     修复：a11y.css 写作侧栏选择器改为 `#side:not(.side)` / `#side.on:not(.side)`，
+     主站 .side 抽屉恢复可见可点。截图：A-36-mobile-menu-before.png / -after.png。
+     验证：390 打开抽屉 visibility=visible、.side-close visibility=visible，
+     shell_check 通过「抽屉打开且可见」「关闭按钮能收起」。桌面 >900px 不受影响。
+  2) 智能写作 iframe 背景 #0a0907 深色：1.3 壳 .iframe-wrap 默认给两张 iframe 都设
+     了深色，智能写作内容页是浅色（#F4F2ED），加载/圆角会露深色块，违反「只有图谱
+     星图/关系图保留深色」。修复：main.html 默认改 #F4F2ED，深色仅保留
+     `#v-nebula .iframe-wrap,#v-nebula .iframe-wrap iframe{background:#0a0907}`。
+     验证：agent wrap/frame=rgb(244,242,237)，nebula wrap/frame=rgb(10,9,7)。
+
+【脚本更新（1.3 壳）】
+  shell_check.py：
+    - 菜单期望 8 项（智能写作/知识概览/语义检索/知识页/文档管理/知识图谱/评估优化/系统设置）
+    - 当前项高亮改查 .nav-item.active 的暖金渐变与文字色
+    - 系统设置改查 13 个 .set-tabs 分区与切换
+    - 收起/展开改查 html.side-collapsed 与图标栏 76px；1024 自动图标栏按实际宽度判定
+    - 顶栏改查状态灯/刷新/用户入口；去掉 cmdk、更新面板、滚动收起、对话记录子菜单
+    - 智能写作 iframe 改 /writing?embed=1；/agent 直接访问归一为 /writing
+    - 390 抽屉宽 264，关闭按钮与抽屉可见性改为 computed visibility 断言
+  theme_check.py：
+    - PAGES 改为 dash/agent/docs/wiki/eval/search/settings；去掉 /extlib /env 独立页
+    - 智能写作 iframe 谓词改 /writing；菜单 hover 名单与选中悬停改 1.3 壳样式
+    - 去掉 cmdk/更新面板深色残留段；保留弹窗/抽屉/目录树/素材抽屉检查
+    - 390 目录树先切 #docsTabDirs 再开抽屉，并等待 .fs-wrap.tree-open
+
+【修复后】
+  ./venv/bin/python tools/ui/shell_check.py：== SHELL: OK ==（4 个宽度档）
+  ./venv/bin/python tools/ui/theme_check.py：== THEME: OK ==（3 档 × 7 页 + 写作/图谱）
+  ./venv/bin/python tools/ui/audit.py --quick：== FAIL: 0 ==
+  生产 8765 页面直接验证（模板/静态 CSS 按请求读取，未重启进程）。
+
+【提交】四个代码文件（a11y.css、main.html、shell_check.py、theme_check.py）被 30 分钟自动快照
+  落在 2abc060（snapshot: 12-22 17:30）；本证据与台账随后单独提交。
