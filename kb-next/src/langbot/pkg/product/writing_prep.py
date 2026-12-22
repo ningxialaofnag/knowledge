@@ -686,7 +686,7 @@ class ProductWritingPrepService:
             else:
                 attachments = list(attachments or [])
                 route = self.webchat.router.classify(str(text or ''), attachments)
-                spec = legacy_spec.parse(str(text or ''))
+                spec = await legacy_spec.parse_async(str(text or ''))
                 profile = select_profile(
                     load_profiles(),
                     {**spec, **route},

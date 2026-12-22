@@ -13,7 +13,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765')
-PAGES = ['dash', 'agent', 'docs', 'wiki', 'conv', 'eval', 'search', 'settings', 'extlib']
+PAGES = ['dash', 'agent', 'docs', 'wiki', 'eval', 'search', 'settings']
 SIZES = [(1440, 900), (1024, 768), (390, 844)]
 FAILS: list[str] = []
 
@@ -169,7 +169,7 @@ def main() -> int:
                     # 否则只看主站外壳会把深色内容漏过去。
                     fr = None
                     for _ in range(20):
-                        fr = pg.frame(url=lambda u: '/agent' in u and 'embed=1' in u)
+                        fr = pg.frame(url=lambda u: '/writing' in u and 'embed=1' in u)
                         if fr:
                             break
                         pg.wait_for_timeout(200)
@@ -183,8 +183,8 @@ def main() -> int:
                               fr.evaluate("() => document.documentElement.classList.contains('embed')"))
                     errs.clear()
 
-            # 独立页：智能写作内容页、/extlib（外部采集库）、/env（运行环境）
-            for path, label in [('/agent?embed=1', '智能写作内容'), ('/extlib', '外部采集库'), ('/env', '运行环境')]:
+            # 独立页：1.3 壳只剩智能写作内容页（/extlib、/env 已不在当前壳）
+            for path, label in [('/writing?embed=1', '智能写作内容')]:
                 errs.clear()
                 pg.goto(BASE + path, wait_until='domcontentloaded', timeout=90000)
                 pg.wait_for_timeout(2800)
@@ -227,7 +227,7 @@ def main() -> int:
                 errs.clear()
                 pg.goto(f'{BASE}/?page=dash', wait_until='domcontentloaded', timeout=90000)
                 pg.wait_for_timeout(2000)
-                labels = ['语义检索', '文档管理', 'Wiki知识', '知识图谱', '对话记录', '评估优化', '系统设置']
+                labels = ['语义检索', '文档管理', '知识页', '知识图谱', '评估优化', '系统设置']
                 hover_bgs = set()
                 for label in labels:
                     el = pg.query_selector(f'.side .nav-item[aria-label="{label}"]')
@@ -245,32 +245,18 @@ def main() -> int:
                 pg.wait_for_timeout(320)
                 sel = pg.evaluate("""() => {
                   const a=document.querySelector('.side .nav-item.active:not(.primary)');
-                  const i=document.getElementById('navIndicator');
-                  if(!a||!i)return null;
-                  const r=a.getBoundingClientRect(),x=i.getBoundingClientRect();
-                  return {bg:getComputedStyle(a).backgroundColor, color:getComputedStyle(a).color,
-                          show:i.classList.contains('show'), same:Math.abs(r.top-x.top)<=2&&Math.abs(r.height-x.height)<=2};
+                  if(!a)return null;
+                  const cs=getComputedStyle(a);
+                  return {bg:cs.backgroundColor, img:cs.backgroundImage, color:cs.color};
                 }""")
                 check('选中项悬停仍保持选中', bool(sel) and sel['bg'] in ('rgba(0, 0, 0, 0)', 'transparent')
-                      and sel['color'] == 'rgb(255, 253, 247)' and sel['show'] and sel['same'], str(sel))
+                      and 'linear-gradient' in sel['img'] and sel['color'] == 'rgb(50, 91, 127)', str(sel))
 
             # 过渡期深色残留：把日常藏在页面里的弹层 / 抽屉打开再量（只跑最常用的两档）。
             if w == 1440:
                 errs.clear()
                 pg.goto(f'{BASE}/?page=dash', wait_until='domcontentloaded', timeout=90000)
                 pg.wait_for_timeout(2200)
-                pg.click('.cmdk-trigger')
-                pg.wait_for_timeout(280)
-                r = pg.evaluate(DARK_IN, '#cmdkMask')
-                check('1440 快速跳转无深色残留', not r['missing'] and not r['dark'], str(r))
-                pg.keyboard.press('Escape')
-                pg.wait_for_timeout(150)
-                pg.click('.side .kb-upd-side')
-                pg.wait_for_timeout(900)
-                r = pg.evaluate(DARK_IN, '.kbu-mask.show')
-                check('1440 更新面板无深色残留', not r['missing'] and not r['dark'], str(r))
-                pg.keyboard.press('Escape')
-                pg.wait_for_timeout(180)
                 pg.goto(f'{BASE}/?page=docs', wait_until='domcontentloaded', timeout=90000)
                 pg.wait_for_timeout(2000)
                 pg.evaluate("() => openModal('检查弹层', '<p>浅色弹层检查</p>', [])")
@@ -293,9 +279,16 @@ def main() -> int:
                 pg.wait_for_timeout(220)
                 pg.goto(f'{BASE}/?page=docs', wait_until='domcontentloaded', timeout=90000)
                 pg.wait_for_timeout(2200)
+                # 1.3 壳把文档管理拆成 文章/目录/上传 三个分区，目录树在「目录管理」里。
+                pg.click('#docsTabDirs')
+                pg.wait_for_timeout(500)
                 if pg.query_selector('#fsTreeToggle'):
                     pg.click('#fsTreeToggle')
-                    pg.wait_for_timeout(350)
+                    try:
+                        pg.wait_for_selector('.fs-wrap.tree-open', timeout=3000)
+                    except Exception:
+                        pass
+                    pg.wait_for_timeout(250)
                     r = pg.evaluate(DARK_IN, '.fs-wrap.tree-open')
                     check('390 目录树抽屉无深色残留', not r['missing'] and not r['dark'], str(r))
                     pg.keyboard.press('Escape')
@@ -306,7 +299,7 @@ def main() -> int:
                 pg.wait_for_timeout(3200)
                 fr = None
                 for _ in range(20):
-                    fr = pg.frame(url=lambda u: '/agent' in u and 'embed=1' in u)
+                    fr = pg.frame(url=lambda u: '/writing' in u and 'embed=1' in u)
                     if fr:
                         break
                     pg.wait_for_timeout(200)

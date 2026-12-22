@@ -38,6 +38,7 @@ import shutil
 import tempfile
 import threading
 import time
+import urllib.request
 import zipfile
 from contextlib import contextmanager
 
@@ -393,17 +394,76 @@ def install_package(blob: bytes, *, name_hint: str = '') -> dict:
     return rec
 
 
-def _http_get(url: str, *, limit: int = PKG_MAX_BYTES, timeout: int = 25) -> tuple[bytes, str]:
-    """取一个 URL 的字节。只许 http/https，带大小上限。"""
-    import urllib.request
+def _ip_is_public(ip) -> bool:
+    """公网地址才允许访问；IPv4-mapped IPv6 先还原。"""
+    if ip.version == 6 and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return bool(ip.is_global) and not (
+        ip.is_private or ip.is_loopback or ip.is_link_local
+        or ip.is_multicast or ip.is_reserved or ip.is_unspecified
+    )
+
+
+def _assert_public_url(url: str) -> str:
+    """A-41：技能下载只允许公网 http/https，拒绝本机/内网/保留地址。
+
+    对域名先解析全部地址，任一落到私网就拒绝；重定向目标也必须过同一检查。
+    """
+    import ipaddress
+    import socket
     from urllib.parse import urlparse
-    u = urlparse((url or '').strip())
+
+    raw = (url or '').strip()
+    u = urlparse(raw)
     if u.scheme not in ('http', 'https') or not u.netloc:
         raise ValueError('只支持 http/https 链接')
     if u.username or u.password:
         raise ValueError('链接里不要带账号密码')
-    req = urllib.request.Request(url, headers={'User-Agent': 'kb-skill-importer/1.0'})
-    opener = urllib.request.build_opener()
+    host = (u.hostname or '').strip().rstrip('.')
+    if not host:
+        raise ValueError('链接缺少主机名')
+    if host.lower() == 'localhost' or host.lower().endswith('.localhost'):
+        raise ValueError('链接指向内网/本机地址，拒绝访问')
+    host = host.split('%', 1)[0]  # IPv6 zone id 不允许
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        ip = None
+    if ip is not None:
+        if not _ip_is_public(ip):
+            raise ValueError('链接指向内网/本机地址，拒绝访问')
+        return raw
+    port = u.port or (443 if u.scheme == 'https' else 80)
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise ValueError(f'无法解析链接域名：{host}') from exc
+    addrs = {info[4][0] for info in infos if info and info[4]}
+    if not addrs:
+        raise ValueError(f'无法解析链接域名：{host}')
+    for addr in addrs:
+        try:
+            addr_ip = ipaddress.ip_address(addr.split('%', 1)[0])
+        except ValueError as exc:
+            raise ValueError(f'链接域名解析到非法地址：{addr}') from exc
+        if not _ip_is_public(addr_ip):
+            raise ValueError('链接指向内网/本机地址，拒绝访问')
+    return raw
+
+
+class _PublicOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """A-41：每一跳重定向都先校验目标，避免 302 到内网绕过入口检查。"""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _assert_public_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _http_get(url: str, *, limit: int = PKG_MAX_BYTES, timeout: int = 25) -> tuple[bytes, str]:
+    """取一个 URL 的字节。只许公网 http/https，带大小上限，重定向逐跳校验。"""
+    safe_url = _assert_public_url(url)
+    req = urllib.request.Request(safe_url, headers={'User-Agent': 'kb-skill-importer/1.0'})
+    opener = urllib.request.build_opener(_PublicOnlyRedirectHandler())
     with opener.open(req, timeout=timeout) as resp:
         ctype = (resp.headers.get('Content-Type') or '').lower()
         data = resp.read(limit + 1)

@@ -24,6 +24,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
+from kb_core import config as kb_config
+
 from ..agent.runner.id import BUILTIN_LOCAL_AGENT_RUNNER_ID
 from .files import ProductFileService
 from .settings import repo_root
@@ -218,8 +220,9 @@ class ProductWritingError(RuntimeError):
 
 
 def builtin_dir() -> Path:
-    configured = os.environ.get('KB_BUILTIN_DIR')
-    return Path(configured).expanduser() if configured else repo_root() / 'builtin'
+    # A-48：用 kb_core.config 的资源查找（源码树/wheel 安装前缀都能找到），
+    # KB_BUILTIN_DIR 仍优先。
+    return Path(kb_config.BUILTIN_DIR)
 
 
 def prompts_dir() -> Path:
@@ -1727,7 +1730,7 @@ class ProductWritingService:
         if not text:
             raise ProductWritingError('写作任务不能为空')
         profiles = load_profiles()
-        spec = legacy_spec.parse(text)
+        spec = await legacy_spec.parse_async(text)
         profile = select_profile(profiles, spec, text, str(payload.get('profile') or ''))
         if profile.get('sections'):
             spec['sections'] = list(profile['sections'])

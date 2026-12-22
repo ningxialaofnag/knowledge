@@ -532,16 +532,22 @@ class ProductChannelService:
         if not platform_key or not sender:
             raise ChannelInvalid('平台和发送者标识不能为空')
         store = self._settings()
-        values = await store.values()
-        allowlist = dict(values.get('inbound_allowlist_json') or {})
-        peers = allowlist.get(platform_key)
-        if isinstance(peers, str):
-            peers = [peers]
-        peers = [str(item) for item in (peers or []) if str(item)]
-        if sender not in peers:
-            peers.append(sender)
-        allowlist[platform_key] = peers
-        return await store.write({'inbound_allowlist_json': allowlist}, updated_by='channel-login')
+
+        def _add(current):
+            allowlist = dict(current or {})
+            peers = allowlist.get(platform_key)
+            if isinstance(peers, str):
+                peers = [peers]
+            peers = [str(item) for item in (peers or []) if str(item)]
+            if sender not in peers:
+                peers.append(sender)
+            allowlist[platform_key] = peers
+            return allowlist
+
+        # A-45：读改写在同一把写锁里完成，两个平台同时加人不会互相覆盖。
+        return await store.update(
+            'inbound_allowlist_json', _add, updated_by='channel-login'
+        )
 
     # ------------------------------------------------------------------ bots
     async def _bots(self, *, include_secret: bool = True) -> list[dict[str, Any]]:

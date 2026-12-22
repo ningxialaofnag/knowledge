@@ -1,6 +1,6 @@
 [project]
 name = "knowledgehub"
-version = "1.3.0"
+version = "1.5.0"
 description = "知识中枢 · 智能体改版（kb-next）"
 readme = "README.md"
 license = "MIT"
@@ -66,6 +66,9 @@ dependencies = [
     "telegramify-markdown>=1.4.4,<2",
     "websocket-client>=1.9.2,<2",
     "slack-sdk>=3.53.0,<4",
+    # A-08：非 RAG 运行依赖（web.fetch 的 HTML 解析 / Discord 语音加密）
+    "beautifulsoup4>=4.12.3",
+    "pynacl>=1.5.0",
 ]
 
 [project.scripts]
@@ -95,7 +98,37 @@ build-backend = "setuptools.build_meta"
     "pkg/persistence/alembic/**",
     "pkg/product/*.json",
     "pkg/product/prompts/*.md",
+    # A-38/A-48：内置 Runner 的 manifest 与配置 schema 在运行时读取
+    "pkg/agent/native/localagent/manifest.yaml",
+    "pkg/agent/native/localagent/components/runner/default.yaml",
 ]
+
+# A-48：顶层 builtin/、LICENSES/、THIRD-PARTY-NOTICES.md 不在 Python 包内，
+# 用 data-files 明确写进 wheel（装到 sys.prefix/ 或安装根，运行时按资源根查找）。
+[tool.setuptools.data-files]
+"builtin" = ["builtin/extensions.json"]
+"builtin/doc_templates" = ["builtin/doc_templates/*.json"]
+"builtin/prompts" = ["builtin/prompts/*.md"]
+"builtin/skills" = ["builtin/skills/aliases.json"]
+"builtin/skills/biaoshu" = ["builtin/skills/biaoshu/SKILL.md"]
+"builtin/skills/excel" = ["builtin/skills/excel/SKILL.md"]
+"builtin/skills/fangan" = ["builtin/skills/fangan/SKILL.md"]
+"builtin/skills/gongwen" = ["builtin/skills/gongwen/SKILL.md"]
+"builtin/skills/grilling" = ["builtin/skills/grilling/SKILL.md"]
+"builtin/skills/guifan" = ["builtin/skills/guifan/SKILL.md"]
+"builtin/skills/jiancha" = ["builtin/skills/jiancha/SKILL.md"]
+"builtin/skills/jishu-wendang" = ["builtin/skills/jishu-wendang/SKILL.md"]
+"builtin/skills/lunwen" = ["builtin/skills/lunwen/SKILL.md"]
+"builtin/skills/ppt" = ["builtin/skills/ppt/SKILL.md"]
+"builtin/skills/zhaobiao" = ["builtin/skills/zhaobiao/SKILL.md"]
+"builtin/skills/zhidu" = ["builtin/skills/zhidu/SKILL.md"]
+"builtin/user_skills/capital-21c" = ["builtin/user_skills/capital-21c/SKILL.md"]
+"builtin/user_skills/capital-21c/chapters" = ["builtin/user_skills/capital-21c/chapters/*.md"]
+"builtin/workflows" = ["builtin/workflows/*.json"]
+"builtin/writing_profiles" = ["builtin/writing_profiles/*.json"]
+"builtin/writing_rules" = ["builtin/writing_rules/*.md"]
+"LICENSES" = ["LICENSES/*.txt"]
+"." = ["THIRD-PARTY-NOTICES.md"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

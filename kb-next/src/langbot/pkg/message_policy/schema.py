@@ -7,7 +7,8 @@ Messaging (formerly "pipeline") config, so existing plugins that read them
 from ``query.pipeline_config`` keep working.
 
 Everything here is pure: no IO, no application state. The database migration,
-the Messaging HTTP writes and legacy imports all share ``split_legacy_config``.
+the Messaging HTTP/MCP writes and legacy imports all share
+``split_legacy_config``.
 """
 
 from __future__ import annotations

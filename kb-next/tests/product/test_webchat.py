@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from quart import Quart
 
+from langbot.pkg.product import webchat as webchat_module
 from langbot.pkg.product.conversations import ProductConversationError
 from langbot.pkg.product.router import ProductRouter
 from langbot.pkg.product.webchat import ProductChatError, ProductWebChatService, sse
@@ -462,6 +463,53 @@ async def test_create_session_accepts_an_explicit_safe_id():
         await service.create_session(session_id='x' * 256)
 
 
+async def test_reused_session_and_lists_never_expose_writing_prep():
+    service, conversations = _service()
+    _armed_writing(conversations, 'sid-prep', '写一份通知')
+    app = Quart(__name__)
+    service.register_routes(app)
+    client = app.test_client()
+
+    response = await client.post(
+        '/api/chat/session',
+        json={'session_id': 'sid-prep', 'kind': 'writing'},
+    )
+    data = await response.get_json()
+    assert response.status_code == 200
+    assert 'writing_prep' not in (data['session'].get('meta') or {})
+    # 过滤只作用于对外载荷，数据库里的访谈状态必须保留。
+    assert conversations.rows['sid-prep']['meta']['writing_prep']['prep_id'] == 'prep-test'
+
+    listed = await client.get('/api/chat/sessions')
+    body = await listed.get_json()
+    assert listed.status_code == 200
+    assert body['sessions']
+    assert all('writing_prep' not in (item.get('meta') or {})
+               for item in body['sessions'])
+
+    history = await client.get('/api/chat/history?session_id=sid-prep')
+    hdata = await history.get_json()
+    assert history.status_code == 200
+    assert 'writing_prep' not in (hdata['session'].get('meta') or {})
+
+
+async def test_model_override_response_never_exposes_writing_prep():
+    service, conversations = _service()
+    _armed_writing(conversations, 'sid-model', '写一份通知')
+
+    class _Models:
+        async def get_llm_model(self, context, model_uuid):
+            return {'uuid': model_uuid}
+
+    service.ap.llm_model_service = _Models()
+    session = await service.apply_session_model(
+        'ws-1', conversations.rows['sid-model'], 'm2'
+    )
+    assert session['uuid'] == 'sid-model'
+    assert 'writing_prep' not in (session.get('meta') or {})
+    assert conversations.rows['sid-model']['meta']['writing_prep']['prep_id'] == 'prep-test'
+
+
 async def test_writing_branch_emits_role_progress_file_and_writes_once():
     service, conversations = _service()
 
@@ -530,6 +578,61 @@ async def test_writing_runner_internal_cancel_emits_error_and_run_end():
     assert any(event['type'] == 'error' for event in events)
     assert events[-1]['type'] == 'run_end'
     assert events[-1]['status'] == 'error'
+
+
+async def test_chat_stream_sends_heartbeat_while_waiting(monkeypatch):
+    """A 长任务期间没有事件时，响应仍每 10s 发 SSE 注释，避免移动端判空闲断线。"""
+    service, _ = _service()
+
+    async def slow_events(*args, **kwargs):
+        await asyncio.sleep(0.08)
+        yield {'type': 'text', 'text': '完成'}
+        yield {
+            'type': 'run_end', 'run_id': '', 'status': 'completed',
+            'reason': 'stop', 'steps': 0, 'elapsed_ms': 80,
+        }
+
+    service.stream_events = slow_events
+    monkeypatch.setattr(webchat_module, 'SSE_HEARTBEAT_SECONDS', 0.02)
+    app = Quart(__name__)
+    service.register_routes(app)
+    client = app.test_client()
+
+    response = await client.post('/api/chat/stream', json={'text': '你好'})
+    assert response.status_code == 200
+    body = (await response.get_data()).decode('utf-8')
+    assert ': keep-alive' in body
+    assert body.index(': keep-alive') < body.index('"type":"text"')
+    assert '"type":"run_end"' in body
+
+
+async def test_chat_stream_retrieval_accepts_string_false_and_rejects_garbage():
+    service, _ = _service()
+    seen: dict[str, Any] = {}
+
+    async def fake_events(*args, **kwargs):
+        seen.update(kwargs)
+        yield {
+            'type': 'run_end', 'run_id': '', 'status': 'completed',
+            'reason': '', 'steps': 0, 'elapsed_ms': 0,
+        }
+
+    service.stream_events = fake_events
+    app = Quart(__name__)
+    service.register_routes(app)
+    client = app.test_client()
+
+    response = await client.post(
+        '/api/chat/stream', json={'text': '你好', 'retrieval': 'false'}
+    )
+    assert response.status_code == 200
+    await response.get_data()
+    assert seen.get('retrieval') is False
+
+    bad = await client.post(
+        '/api/chat/stream', json={'text': '你好', 'retrieval': 'maybe'}
+    )
+    assert bad.status_code == 400
 
 
 async def test_http_routes_register_and_stream():
@@ -730,6 +833,42 @@ async def test_writing_pipeline_persists_roles_and_outputs_for_history():
     assert history['session']['id'] == 'conv-22f'
 
 
+async def test_concurrent_writing_sse_merges_pipeline_progress():
+    """A-46：两个并发写作 SSE 都从存储读最新 pipeline 再写，不能互相覆盖。"""
+    service, conversations = _service()
+    _armed_writing(conversations, 'conv-46', '并发写作')
+    gate = {'n': 0, 'ready': asyncio.Event()}
+
+    async def fake_writing(request, emit):
+        gate['n'] += 1
+        if gate['n'] >= 2:
+            gate['ready'].set()
+        await asyncio.wait_for(gate['ready'].wait(), 2)
+        role = 'draft' if request['text'] == 'A' else 'initial'
+        await emit({'type': 'role_progress', 'role': role, 'state': 'started', 'label': role})
+        await asyncio.sleep(0.08)
+        await emit({'type': 'role_progress', 'role': role, 'state': 'completed', 'label': role})
+        return {'final_text': f'完成 {request["text"]}', 'run_id': request['text'], 'outcome': 'completed'}
+
+    service.writing_runner = fake_writing
+    execution = await service._execution_context()
+    conversation = conversations.rows['conv-46']
+
+    async def collect(stream):
+        return [event async for event in stream]
+
+    results = await asyncio.gather(
+        collect(service._stream_writing(execution, conversation, 'A', [])),
+        collect(service._stream_writing(execution, conversation, 'B', [])),
+    )
+    for events in results:
+        assert any(e['type'] == 'run_end' and e['status'] == 'completed' for e in events)
+    pipeline = conversations.rows['conv-46']['meta']['writing_pipeline']
+    states = {item['role']: item['state'] for item in pipeline['roles']}
+    assert states['draft'] == 'completed', states
+    assert states['initial'] == 'completed', states
+
+
 async def test_writing_prep_stream_persists_pipeline_progress():
     service, conversations = _service()
 
@@ -803,3 +942,25 @@ async def test_writing_pipeline_marks_review_failure_instead_of_completed():
     assert latest['status'] == 'failed'
     assert [item['state'] for item in latest['roles']] == ['completed'] * 8
     assert latest['outputs'][0]['label'] == '未通过说明（Markdown）'
+    assert events[-1]['type'] == 'run_end'
+    assert events[-1]['status'] == 'failed'
+
+
+async def test_writing_run_end_reports_error_outcome():
+    service, conversations = _service()
+
+    async def fake_writing(request, emit):
+        await emit({'type': 'text', 'text': '运行出错。'})
+        return {
+            'final_text': '运行出错。',
+            'run_id': 'run-error',
+            'outcome': 'error',
+        }
+
+    service.writing_runner = fake_writing
+    _armed_writing(conversations, 'conv-error', '写一份通知')
+    events = await _collect(
+        service, '确认并开始写作', session_id='conv-error', prep_action='confirm'
+    )
+    assert events[-1]['type'] == 'run_end'
+    assert events[-1]['status'] == 'error'

@@ -1,0 +1,46 @@
+=== A-19 其余旧站模块仍硬编码 BASE/data、BASE/sources、BASE/logs ===
+2026-12-22 15:32 CST
+
+【修复前】tests/test_paths_env_1212.py：0/7 ok，FAIL 7
+  FAIL wb_files_sync.CONV_DIR 跟随 RAG_WORKDOCS_DIR  /vol2/@appdata/trim.knowledgehub/rag-stack/sources/workdocs/对话/xiaomi
+  FAIL wb_files_sync.INDEX 跟随 RAG_DATA_DIR  /vol2/@appdata/trim.knowledgehub/rag-stack/data/conv_xiaomi_files.json
+  FAIL rag_utils.LOG_DIR 跟随 RAG_LOG_DIR  /vol2/@appdata/trim.knowledgehub/rag-stack/logs
+  FAIL nebula_tree.CLASSIFY 跟随 RAG_DATA_DIR  /vol2/@appdata/trim.knowledgehub/rag-stack/data/classify
+  FAIL nebula_tree.DOC_ROOTS 跟随 RAG_WORKDOCS_DIR/RAG_SOURCES_DIR  ['/vol2/@appdata/trim.knowledgehub/rag-stack/sources/workdocs', '/vol2/@appdata/trim.knowledgehub/rag-stack/sources']
+  FAIL conv_sync 豆包默认目录跟随 RAG_SOURCES_DIR  ['/vol2/@appdata/trim.knowledgehub/rag-stack/sources', '/vol2/@appdata/trim.knowledgehub/rag-stack/sources/对话', '/tmp/paths-env-suj4da3s/home/Downloads']
+  FAIL /convfile 从临时 workdocs 读取附件  404 '{"error":"\\u6587\\u4ef6\\u4e0d\\u5b58\\u5728'
+FAILED: wb_files_sync.CONV_DIR 跟随 RAG_WORKDOCS_DIR, wb_files_sync.INDEX 跟随 RAG_DATA_DIR, rag_utils.LOG_DIR 跟随 RAG_LOG_DIR, nebula_tree.CLASSIFY 跟随 RAG_DATA_DIR, nebula_tree.DOC_ROOTS 跟随 RAG_WORKDOCS_DIR/RAG_SOURCES_DIR, conv_sync 豆包默认目录跟随 RAG_SOURCES_DIR, /convfile 从临时 workdocs 读取附件
+
+【根因】这些模块在 import 时用 BASE 拼目录，没有走 config.py 已经支持的 RAG_* 覆盖；换数据根或测试根时读写落到仓库。
+
+【修法】
+- wb_files_sync：import config；CONV_DIR=config.WORKDOCS_DIR/对话/xiaomi；INDEX=config.DATA_DIR/conv_xiaomi_files.json。
+- conv_sync：豆包默认目录改为 config.SOURCES_DIR 及其「对话」子目录。
+- nebula_tree：CLASSIFY=config.DATA_DIR/classify；DOC_ROOTS=[config.WORKDOCS_DIR, config.SOURCES_DIR]。
+- rag_utils：LOG_DIR=config.LOG_DIR。
+- app.py：/convfile 根改为 config.WORKDOCS_DIR/对话/xiaomi/附件；库刷新返回的日志字段按实际 config.LOG_DIR 生成（生产目录内仍为 logs/library_refresh.log）。
+- 不新增接口/端口/服务。
+
+【修复后】tests/test_paths_env_1212.py：8/8 ok，ALL PASS
+  ok   wb_files_sync.CONV_DIR 跟随 RAG_WORKDOCS_DIR
+  ok   wb_files_sync.INDEX 跟随 RAG_DATA_DIR
+  ok   rag_utils.LOG_DIR 跟随 RAG_LOG_DIR
+  ok   nebula_tree.CLASSIFY 跟随 RAG_DATA_DIR
+  ok   nebula_tree.DOC_ROOTS 跟随 RAG_WORKDOCS_DIR/RAG_SOURCES_DIR
+  ok   conv_sync 豆包默认目录跟随 RAG_SOURCES_DIR
+  ok   /convfile 从临时 workdocs 读取附件
+  ok   库刷新返回的日志路径跟随 RAG_LOG_DIR
+ALL PASS
+
+【回归】
+./venv/bin/python tools/pycheck.py：OK：211 个文件，无语法错误、无未定义名字
+test_nebula_recent.py：Ran 2 tests … OK
+test_conv_sources.py：ALL PASS
+test_conv_sync_lock.py：all passed
+test_conv_dedupe.py：all passed
+test_conv_auto.py：all passed
+test_conv_graph.py：23 passed, 0 failed / ALL PASS
+test_upload_types.py：24 通过 / 0 失败 / == UPLOAD: OK ==
+test_health_fast.py：60 通过 / 1 失败（失败项为台账 A-35 已登记的「统计值来自快照」固定 7865/129338 断言，不是 A-19 引入）
+
+【部署】默认 RAG_* 未设置时路径与原值一致；生产未重启，下一次正常重启后生效。

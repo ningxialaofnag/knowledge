@@ -22,7 +22,7 @@ SECONDS = ((1, 10, 60, 300), ('<1s', '<10s', '<60s', '<5m', '>=5m'))
 # The steps of one kind that differ in what they use: config key and its known values.
 _DETAILS = {
     'start': ('type', {'message', 'command', 'event', 'schedule', 'webhook'}),
-    'tool': ('source', {'builtin', 'native', 'platform', 'plugin', 'skill'}),
+    'tool': ('source', {'builtin', 'native', 'platform', 'plugin', 'mcp', 'skill'}),
     'call': ('target_type', {'agent', 'chat', 'workflow', 'event_processor'}),
     'handoff': ('target_type', {'agent', 'chat', 'workflow'}),
     'table': ('action', set(TABLE_ACTIONS)),

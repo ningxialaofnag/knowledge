@@ -15,6 +15,8 @@ from ....utils import paths
 
 from ....core import app
 from ....entity.persistence import bstorage as persistence_bstorage
+# A-39：旧 RAG 的 knowledge_base_files 仅作迁移数据兼容（保护旧上传不被清理），
+# 产品不再写入新记录；不删除旧表。
 from ....entity.persistence import monitoring as persistence_monitoring
 from ....entity.persistence import rag as persistence_rag
 from ..authz import WorkspaceRequiredError

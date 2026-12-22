@@ -78,15 +78,20 @@ async def test_product_status(app):
     assert data["knowledge"]["ready"] is True
 
 
-async def test_admin_old_api_and_mcp_are_not_mounted(app):
+async def test_admin_mounts_but_minimal_shell_omits_native_control_plane(app):
     client = app.test_client()
-    for path in ("/admin", "/admin/", "/admin/agents", "/api/v1/knowledge", "/api/v1/models", "/mcp"):
+    for path in ("/admin", "/admin/"):
+        response = await client.get(path)
+        assert response.status_code == 302, path
+        assert "/?page=settings" in response.headers["Location"]
+    # 最小产品壳不启动完整 LangBot boot，/api/v1 与 /mcp 只由完整 boot 挂载；
+    # A-07 的完整控制面由 tools/smoke_a07_mcp.py 验证。
+    for path in ("/api/v1/knowledge", "/api/v1/models", "/mcp", "/admin/agents"):
         response = await client.get(path)
         data = await response.get_json()
         assert response.status_code == 404, path
         assert data["ok"] is False
         assert data["error"] == "not_found"
-        assert "管理端不挂载" in data["message"]
 
 
 async def test_root_has_no_upstream_brand(app):

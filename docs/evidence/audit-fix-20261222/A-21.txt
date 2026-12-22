@@ -1,0 +1,34 @@
+=== A-21 set_output_dir 先 abspath 再判空，空串落到 cwd ===
+2026-12-22 15:36 CST
+
+【修复前】tests/test_output_dir_empty_1212.py：2/8 ok，FAIL 6
+  FAIL 空串 抛 ValueError  
+  FAIL 空串 不写 output_dir.txt  
+  FAIL 空白 抛 ValueError  
+  FAIL 空白 不写 output_dir.txt  
+  FAIL None 抛 ValueError  
+  FAIL None 不写 output_dir.txt  
+  ok   合法目录返回真实路径
+  ok   合法目录写入 output_dir.txt
+FAILED: 空串 抛 ValueError, 空串 不写 output_dir.txt, 空白 抛 ValueError, 空白 不写 output_dir.txt, None 抛 ValueError, None 不写 output_dir.txt
+
+【根因】str(path or "").strip() 后的空串先经过 os.path.abspath("") 变成当前工作目录，随后 `if not path` 永远不会成立；空串/空白/None 都被当成合法交付目录并写出 output_dir.txt。
+
+【修法】先 strip 并对空值抛 ValueError，再 expanduser/abspath；合法路径逻辑与探针写入校验不变。
+
+【修复后】tests/test_output_dir_empty_1212.py：8/8 ok，ALL PASS
+  ok   空串 抛 ValueError
+  ok   空串 不写 output_dir.txt
+  ok   空白 抛 ValueError
+  ok   空白 不写 output_dir.txt
+  ok   None 抛 ValueError
+  ok   None 不写 output_dir.txt
+  ok   合法目录返回真实路径
+  ok   合法目录写入 output_dir.txt
+ALL PASS
+
+【回归】
+./venv/bin/python tests/test_output_dir_portable.py：PASS 23 通过 / 0 失败
+./venv/bin/python tools/pycheck.py：OK：213 个文件，无语法错误、无未定义名字
+
+【部署】生产未重启；空目录校验在下次重启后生效，不新增接口/端口/服务。

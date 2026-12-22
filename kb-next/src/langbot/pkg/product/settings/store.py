@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import datetime
 import json
 from typing import Any
@@ -102,6 +103,8 @@ class ProductSettingsStore:
 
     def __init__(self, ap) -> None:
         self.ap = ap
+        # A-45：设置/白名单的读改写必须串行，避免两个并发写互相覆盖。
+        self._write_lock = asyncio.Lock()
 
     async def values(self) -> dict[str, Any]:
         result = await self.ap.persistence_mgr.execute_async(sqlalchemy.select(ProductSetting))
@@ -132,6 +135,32 @@ class ProductSettingsStore:
 
     async def write(self, values: dict[str, Any], *, updated_by: str = 'local-service') -> dict[str, Any]:
         normalized = normalize_values(values)
+        async with self._write_lock:
+            return await self._write_locked(normalized, updated_by=updated_by)
+
+    async def update(
+        self,
+        key: str,
+        updater,
+        *,
+        updated_by: str = 'local-service',
+    ) -> dict[str, Any]:
+        """Atomic read-modify-write of one whitelisted key (A-45).
+
+        ``updater(current_value)`` runs while the write lock is held, so two
+        concurrent callers (e.g. adding two channel senders) cannot overwrite
+        each other's changes.
+        """
+        if key not in PRODUCT_SETTING_KEYS:
+            raise ProductSettingsError('unknown_setting', f'不允许的设置键：{key}')
+        async with self._write_lock:
+            current = (await self.values()).get(key)
+            normalized = normalize_values({key: updater(current)})
+            return await self._write_locked(normalized, updated_by=updated_by)
+
+    async def _write_locked(
+        self, normalized: dict[str, Any], *, updated_by: str = 'local-service'
+    ) -> dict[str, Any]:
         now = _utcnow()
         for key, value in normalized.items():
             if value is None:
@@ -176,19 +205,20 @@ class ProductSettingsStore:
     async def set_meta(self, key: str, value_json: str | dict[str, Any]) -> None:
         payload = value_json if isinstance(value_json, str) else json.dumps(value_json, ensure_ascii=False)
         now = _utcnow()
-        existing = await self.ap.persistence_mgr.execute_async(
-            sqlalchemy.select(ProductSchemaMeta).where(ProductSchemaMeta.key == key)
-        )
-        if existing.first() is None:
-            await self.ap.persistence_mgr.execute_async(
-                sqlalchemy.insert(ProductSchemaMeta).values(key=key, value_json=payload, updated_at=now)
+        async with self._write_lock:
+            existing = await self.ap.persistence_mgr.execute_async(
+                sqlalchemy.select(ProductSchemaMeta).where(ProductSchemaMeta.key == key)
             )
-        else:
-            await self.ap.persistence_mgr.execute_async(
-                sqlalchemy.update(ProductSchemaMeta)
-                .where(ProductSchemaMeta.key == key)
-                .values(value_json=payload, updated_at=now)
-            )
+            if existing.first() is None:
+                await self.ap.persistence_mgr.execute_async(
+                    sqlalchemy.insert(ProductSchemaMeta).values(key=key, value_json=payload, updated_at=now)
+                )
+            else:
+                await self.ap.persistence_mgr.execute_async(
+                    sqlalchemy.update(ProductSchemaMeta)
+                    .where(ProductSchemaMeta.key == key)
+                    .values(value_json=payload, updated_at=now)
+                )
 
     async def meta(self) -> dict[str, Any]:
         result = await self.ap.persistence_mgr.execute_async(sqlalchemy.select(ProductSchemaMeta))

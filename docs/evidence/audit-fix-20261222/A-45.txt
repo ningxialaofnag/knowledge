@@ -1,0 +1,33 @@
+=== A-45 设置/白名单读改写串行，防并发覆盖 ===
+2026-12-22 18:42 CST
+
+【修复前】
+  ProductSettingsStore.write：每个键先 select 再 insert/update，没有锁；
+  ProductChannelService.add_inbound_sender：先 store.values() 取整个白名单，
+  在内存里 append 再整份 store.write()；两个请求同时加人时后写覆盖先写。
+  HEAD 干净 worktree 运行新并发测试（values 读取后 sleep 0.05s 放大竞态）：
+    两个并发 add_inbound_sender 触发
+    sqlite3.IntegrityError: UNIQUE constraint failed: product_settings.key
+    （旧代码同时 select 到空、同时 insert 同一 key）。
+
+【修法】
+  - ProductSettingsStore 增加 asyncio.Lock `_write_lock`：
+    * write() 在锁内调用 _write_locked()；
+    * 新增 update(key, updater)：锁内 values() → updater(current) → 归一化 →
+      _write_locked，保证读改写原子；
+    * set_meta 同样在锁内。
+  - ProductChannelService.add_inbound_sender 改用 store.update('inbound_allowlist_json',
+    回调)，不再在锁外读整份白名单。
+  - tests/product/test_step15_channels.py 的 _Settings 假存储补 update 方法，
+    与真实 store 接口一致（生产代码不变）。
+
+【修复后】
+  kb-next/.venv/bin/python -m pytest tests/product/test_settings_write_lock.py
+    tests/product/test_step12b_settings.py tests/product/test_step15_channels.py：
+    34 passed（新测试在 HEAD worktree：1 failed/IntegrityError）
+  新并发测试：wechat+telegram 两个平台同时加人，白名单保留两项；
+    同平台并发 u1/u2，结果名单含 u1 与 u2，无丢项/无 UNIQUE 异常。
+  生产进程未重启（本轮统一收口时再重启验证）。
+  说明：全量 product+native 一轮 874 passed/1 failed，失败项
+  test_product_files::test_does_not_write_production_data_root 单独运行通过；
+  其比对生产 data 根目录快照，测试期间后台 WPS 同步写数据会造成抖动，与 A-45 无关。

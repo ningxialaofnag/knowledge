@@ -51,10 +51,11 @@ def main():
 
     src = open(os.path.join(BASE, 'templates/main.html'), encoding='utf-8').read()
     check('结果卡不再用 1-score 当相似度', '相似度 ${(1-(r.score' not in src)
-    check('结果卡显示真实 vec_score', "_resultSim" in src and "vec_score" in src)
+    check('结果卡显示真实 vec_score', "_resultMatch" in src and "vec_score" in src)
     check('检索页有示例', 'data-q="全量数据贯通的技术要求"' in src)
     check('检索页有最近检索', 'renderSearchHist' in src)
-    check('空提交有提示', '请输入问题或关键词' in src)
+    check('空提交有引导（输入问题或关键词）',
+          '检索结果会显示在这里' in src and '输入问题或关键词' in src)
     check('结果卡可打开原文', 'openSearchSource(' in src)
     check('结果卡可定位文档', 'locateSearchResult(' in src)
     check('结果卡可发给智能写作', "sessionStorage.setItem('kb_agent_prompt'" in src)

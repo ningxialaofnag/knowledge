@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """系统配置管理 - 可调参数持久化 + 写入白名单校验 + 生效状态说明。"""
 import os, json, sys, time
+import config
 import rag_utils as ru
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-CFG = os.path.join(BASE, 'data/config/system.json')
+CFG = os.path.join(config.DATA_DIR, 'config/system.json')
 
 DEFAULT = {
     'upload': {
-        'inbox_dir': os.path.join(BASE, 'inbox'),
-        'doc_dir': os.path.join(BASE, 'sources/workdocs'),
+        'inbox_dir': config.INBOX_DIR,
+        'doc_dir': config.WORKDOCS_DIR,
         'auto_ingest': True,
         'keep_original': True,
     },
@@ -95,16 +96,49 @@ def _time(v):
     return f'{h:02d}:{m:02d}'
 
 
-def _dir_under_base(v):
+# 上传目录只允许落在用户数据区；代码、模板、配置、运行/备份/日志等目录
+# 以及 BASE 根都不得作为收件箱或文档库（A-22）。自定义顶层目录（如“收件箱”）
+# 仍可用，所以这里用受保护顶层目录集合，而不是只放行 inbox/sources。
+PROTECTED_UPLOAD_TOP = {
+    'backups', 'data', 'deploy', 'dist', 'docs', 'extlib', 'kb-next',
+    'kb-next-dev', 'logs', 'mac', 'models', 'run', 'runtime', 'scripts',
+    'shots', 'static', 'templates', 'tests', 'tools', 'venv', '__pycache__',
+}
+
+
+def validate_upload_dir(v):
     if not isinstance(v, str) or not v.strip():
         raise ValueError('目录不能为空')
-    p = ru.ensure_under(v, BASE)
+    p = ru.ensure_under(v.strip(), BASE)
+    if os.path.exists(p) and not os.path.isdir(p):
+        raise ValueError('上传目录必须是文件夹')
+    rel = os.path.relpath(p, BASE)
+    if rel == '.':
+        raise ValueError('上传目录不能是项目根目录')
+    top = rel.replace(os.sep, '/').split('/')[0]
+    if top in PROTECTED_UPLOAD_TOP or top.startswith('.'):
+        raise ValueError(f'上传目录不能指向代码/模板/配置/运行目录: {p}')
     return p
 
 
+def upload_dirs_overlap(a, b):
+    """两个目录是否相同或互为父子；用于拒绝收件箱/文档库重叠。"""
+    ra = os.path.realpath(os.path.abspath(str(a)))
+    rb = os.path.realpath(os.path.abspath(str(b)))
+    return ra == rb or ra.startswith(rb + os.sep) or rb.startswith(ra + os.sep)
+
+
+def validate_upload_pair(inbox, doc):
+    pi = validate_upload_dir(inbox)
+    pd = validate_upload_dir(doc)
+    if upload_dirs_overlap(pi, pd):
+        raise ValueError('收件箱与文档库不能相同，也不能互为子目录')
+    return pi, pd
+
+
 SPEC = {
-    'upload.inbox_dir': _dir_under_base,
-    'upload.doc_dir': _dir_under_base,
+    'upload.inbox_dir': validate_upload_dir,
+    'upload.doc_dir': validate_upload_dir,
     'upload.auto_ingest': _bool,
     'upload.keep_original': _bool,
     'schedule.night_start': _time,
@@ -238,6 +272,8 @@ def set(path, value):
         raise ValueError(f'未知配置项: {path}')
     c = load()
     c.setdefault(parts[0], {})[parts[1]] = SPEC[path](value)
+    if path in ('upload.inbox_dir', 'upload.doc_dir'):
+        validate_upload_pair(c['upload']['inbox_dir'], c['upload']['doc_dir'])
     save(c)
     return True
 
@@ -247,6 +283,7 @@ def apply_patch(patch):
     if not isinstance(patch, dict):
         raise ValueError('配置补丁必须是 JSON 对象')
     cfg = load()
+    touched_dirs = False
     for section, vals in patch.items():
         if section not in DEFAULT:
             raise ValueError(f'未知配置分组: {section}')
@@ -257,6 +294,10 @@ def apply_patch(patch):
             if full not in SPEC:
                 raise ValueError(f'未知配置项: {full}')
             cfg.setdefault(section, {})[key] = SPEC[full](val)
+            if full in ('upload.inbox_dir', 'upload.doc_dir'):
+                touched_dirs = True
+    if touched_dirs:
+        validate_upload_pair(cfg['upload']['inbox_dir'], cfg['upload']['doc_dir'])
     save(cfg)
     return cfg
 

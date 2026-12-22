@@ -1,0 +1,17 @@
+=== S-459 文档管理文章表把操作列挤出屏 ===
+2026-12-22 15:05 CST
+
+【现象】系统设置页修复后跑 tools/ui/audit.py --quick，6 档中 1024x768/docs 与 1440x900/docs 报越界：
+== FAIL: 2 ==
+1024x768/docs 越界/硬裁 off=20，table.docs-article-table right=1492（屏宽 1024）
+1440x900/docs 越界/硬裁 off=20，table.docs-article-table right=1765（屏宽 1440）
+文章表 201 行，表格自身宽 1373/1480px，容器仅 862/1102px；overflow-x 却为 visible，操作列被硬裁。
+
+【根因】`docs.css` 对 `.docs-article-table` 设 `table-layout:auto`，长文件名（含 `2026-12-22 豆包.md.old...` 等）把自动列宽撑大；上方覆盖的 `.table` 已定宽，但文章表单独改回自动，宽度不受容器约束。
+
+【修法】将 `.docs-article-table` 改回 `table-layout:fixed;width:100%`，保留既有的按断点隐藏列规则；长文件名仍受 `.doc-name` 省略号约束，操作列回到屏内。
+
+【修复后实测】
+1024x900: table=862, right=981, container=862, off=0, rows=201
+1440x900: table=1102, right=1387, container=1102, off=0, rows=201
+tools/ui/audit.py --quick: == FAIL: 0 ==（6 档 × 8 页，settings/docs 均 ok）

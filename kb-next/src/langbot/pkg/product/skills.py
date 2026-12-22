@@ -19,6 +19,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from kb_core import config as kb_config
 from kb_core import skills as kb_skills
 
 from ..api.http.context import ExecutionContext
@@ -26,7 +27,7 @@ from ..utils import constants
 
 logger = logging.getLogger(__name__)
 
-BUILTIN_ROOT = Path(__file__).resolve().parents[4] / 'builtin'
+BUILTIN_ROOT = Path(kb_config.BUILTIN_DIR)
 BUILTIN_SKILLS_ROOT = BUILTIN_ROOT / 'skills'
 BUILTIN_USER_SKILLS_ROOT = BUILTIN_ROOT / 'user_skills'
 ALIASES_PATH = BUILTIN_SKILLS_ROOT / 'aliases.json'

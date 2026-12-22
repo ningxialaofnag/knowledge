@@ -1,14 +1,14 @@
 """Member permission ceilings for plugin installation capabilities."""
 
+from langbot_plugin.entities.io.actions.enums import PluginToRuntimeAction as PluginAction
+from langbot_plugin.entities.io.actions.enums import RuntimeToLangBotAction as RuntimeAction
+
 from ..authz import Permission
-from langbot_plugin.entities.io.actions.enums import (
-    PluginToRuntimeAction as PluginAction,
-    RuntimeToLangBotAction as RuntimeAction,
-)
 
 # Native and builtin both refer to the sandbox tool loader.
 TOOL_SOURCE_CAPABILITIES = {
     'plugin': 'plugin_tools',
+    'mcp': 'mcp',
     'builtin': 'sandbox',
     'native': 'sandbox',
     'skill': 'sandbox',
@@ -22,10 +22,14 @@ CAPABILITY_PERMISSIONS: dict[str, frozenset[Permission]] = {
     'bot.platform_api': frozenset({Permission.RUNTIME_OPERATE, Permission.RESOURCE_MANAGE}),
     'models.read': frozenset({Permission.RESOURCE_VIEW}),
     'models.invoke': frozenset({Permission.RUNTIME_OPERATE}),
+    'knowledge.read': frozenset({Permission.RESOURCE_VIEW}),
+    'knowledge.vector': frozenset({Permission.RESOURCE_MANAGE}),
+    'knowledge.parser': frozenset({Permission.RUNTIME_OPERATE}),
     'storage.plugin': frozenset({Permission.RESOURCE_MANAGE}),
     'storage.workspace': frozenset({Permission.RESOURCE_MANAGE}),
     'config.read': frozenset({Permission.RESOURCE_VIEW}),
     'plugin_tools': frozenset({Permission.RUNTIME_OPERATE}),
+    'mcp': frozenset({Permission.RUNTIME_OPERATE}),
     'sandbox': frozenset({Permission.RUNTIME_OPERATE}),
     'plugin.read': frozenset({Permission.RESOURCE_VIEW}),
 }
@@ -40,10 +44,14 @@ PLUGIN_NATIVE_CAPABILITIES = frozenset(
         'langbot.info',
         'bot.platform_api',
         'models.invoke',
+        'knowledge.read',
+        'knowledge.vector',
+        'knowledge.parser',
         'storage.plugin',
         'storage.workspace',
         'config.read',
         'plugin_tools',
+        'mcp',
         'sandbox',
     }
 )
@@ -66,10 +74,14 @@ COMPATIBILITY_DEFAULT_GRANTS = frozenset(
         'bot.platform_api',
         'models.read',
         'models.invoke',
+        'knowledge.read',
+        'knowledge.vector',
+        'knowledge.parser',
         'storage.plugin',
         'storage.workspace',
         'config.read',
         'plugin_tools',
+        'mcp',
         'sandbox',
         'plugin.read',
     }
@@ -77,7 +89,7 @@ COMPATIBILITY_DEFAULT_GRANTS = frozenset(
 # Earlier name of COMPATIBILITY_DEFAULT_GRANTS; kept for existing imports.
 LEGACY_CAPABILITIES = COMPATIBILITY_DEFAULT_GRANTS
 
-DANGEROUS_CAPABILITIES = frozenset({'bot.platform_api', 'sandbox', 'agent.context'})
+DANGEROUS_CAPABILITIES = frozenset({'bot.platform_api', 'mcp', 'sandbox', 'agent.context'})
 
 CAPABILITY_ACTIONS = {
     # Inbound only. An explicit installation grant is required even on legacy hosts.
@@ -91,6 +103,14 @@ CAPABILITY_ACTIONS = {
         PluginAction.INVOKE_LLM,
         PluginAction.INVOKE_LLM_STREAM,
         PluginAction.COUNT_TOKENS,
+        PluginAction.INVOKE_EMBEDDING,
+        PluginAction.INVOKE_RERANK,
+    ),
+    'knowledge.read': (
+        PluginAction.LIST_KNOWLEDGE_BASES,
+        PluginAction.LIST_PIPELINE_KNOWLEDGE_BASES,
+        PluginAction.RETRIEVE_KNOWLEDGE,
+        PluginAction.RETRIEVE_KNOWLEDGE_BASE,
     ),
     'storage.plugin': (
         PluginAction.GET_PLUGIN_STORAGE,
@@ -106,6 +126,7 @@ CAPABILITY_ACTIONS = {
     ),
     'config.read': (PluginAction.GET_CONFIG_FILE,),
     'plugin_tools': (PluginAction.LIST_TOOLS, PluginAction.GET_TOOL_DETAIL, PluginAction.CALL_TOOL),
+    'mcp': (),
     'sandbox': (PluginAction.GET_BOX_STATUS, PluginAction.LIST_BOXES, PluginAction.ACQUIRE_BOX),
     'plugin.read': (PluginAction.LIST_PLUGINS_MANIFEST, PluginAction.LIST_COMMANDS),
 }

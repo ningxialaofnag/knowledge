@@ -53,7 +53,29 @@ IMPLEMENTED = {
     ('GET', '/api/doc_inventory'): ('保留', 'routes_knowledge.py', '文档清单与业务域'),
     ('GET', '/api/graph'): ('保留', 'routes_knowledge.py', '图谱数据'),
     ('GET', '/api/system/doctor'): ('暂缓', '—', '运行诊断在后续步骤接入'),
-    ('GET', '/api/docs/unlisted'): ('保留（空清单占位）', 'routes_knowledge.py', '文件管理第三步再接'),
+    ('GET', '/api/docs/unlisted'): ('保留', 'routes_docs.py', '已下架文档清单'),
+    ('GET', '/api/fs/list'): ('保留', 'routes_docs.py', '文档管理文件列表'),
+    ('GET', '/api/fs/queue'): ('保留', 'routes_docs.py', '上传/入库队列'),
+    ('GET', '/api/fs/tree'): ('保留', 'routes_docs.py', '目录树'),
+    ('POST', '/api/fs/upload'): ('保留', 'routes_docs.py', '上传文章'),
+    ('GET', '/api/fs/dupes'): ('保留', 'routes_docs.py', '按内容查重'),
+    ('POST', '/api/fs/mkdir'): ('保留', 'routes_docs.py', '新建目录'),
+    ('POST', '/api/fs/rename'): ('保留', 'routes_docs.py', '重命名目录/文章'),
+    ('POST', '/api/fs/move'): ('保留', 'routes_docs.py', '移动目录/文章'),
+    ('POST', '/api/docs/reindex'): ('保留', 'routes_docs.py', '重新入库'),
+    ('POST', '/api/docs/delete'): ('保留', 'routes_docs.py', '下架/删除文档'),
+    ('POST', '/api/docs/restore'): ('保留', 'routes_docs.py', '恢复已下架文档'),
+    ('POST', '/api/reprocess'): ('保留', 'routes_docs.py', '重新处理文档'),
+    ('GET', '/api/dirsync'): ('保留', 'routes_dirsync.py', '目录同步列表'),
+    ('GET', '/api/dirsync/browse'): ('保留', 'routes_dirsync.py', '目录浏览'),
+    ('POST', '/api/dirsync/add'): ('保留', 'routes_dirsync.py', '添加同步目录'),
+    ('POST', '/api/dirsync/update'): ('保留', 'routes_dirsync.py', '更新同步目录'),
+    ('POST', '/api/dirsync/remove'): ('保留', 'routes_dirsync.py', '移除同步目录'),
+    ('POST', '/api/dirsync/scan'): ('保留', 'routes_dirsync.py', '手动扫描'),
+    ('GET', '/api/dirsync/status'): ('保留', 'routes_dirsync.py', '同步状态'),
+    ('POST', '/mcp'): ('保留', 'pkg/api/mcp（A-07 恢复）', 'LangBot 原生 MCP，带 API key 鉴权'),
+    ('GET', '/mcp'): ('保留', 'pkg/api/mcp（A-07 恢复）', 'LangBot 原生 MCP，带 API key 鉴权'),
+    ('DELETE', '/mcp'): ('保留', 'pkg/api/mcp（A-07 恢复）', 'LangBot 原生 MCP，带 API key 鉴权'),
     ('POST', '/api/chat/session'): ('保留', 'product/webchat.py', '产品会话'),
     ('GET', '/api/chat/sessions'): ('保留', 'product/webchat.py', '产品会话列表'),
     ('GET', '/api/chat/history'): ('保留', 'product/webchat.py', '产品会话历史'),
@@ -107,9 +129,13 @@ def classify(route: dict) -> tuple[str, str, str]:
     if _nebula_implemented(path):
         return '保留', 'routes_graph.py', '深色星图/星云数据（旧 universe 页面）'
 
-    # 明确删除的旧控制面。
-    if module in ('mcp_http.py', 'update_web.py'):
-        return '删除', '—', '第 11/12 步已清退的 MCP/更新'
+    # MCP 已在 A-07 按「只替换 RAG」口径恢复；其余旧控制面清退。
+    if module == 'mcp_http.py':
+        if path == '/mcp':
+            return '保留', 'pkg/api/mcp（A-07 恢复）', 'LangBot 原生 MCP，带 API key 鉴权'
+        return '删除', '—', '旧 SSE MCP 端点在 A-07 未恢复'
+    if module == 'update_web.py':
+        return '删除', '—', '第 12 步清退自动更新'
     if path.startswith('/api/im/'):
         return '删除', '—', '旧 IM 通道协议，由产品渠道服务替代'
     if path.startswith('/api/models') or path.startswith('/api/model/'):
@@ -136,7 +162,7 @@ def classify(route: dict) -> tuple[str, str, str]:
         '/api/task_status', '/api/reprocess', '/api/run_task', '/api/fs',
     )
     if path in file_paths or any(path.startswith(prefix) for prefix in file_paths if prefix.endswith('/')):
-        return '暂缓', '—', '文件管理（第三步）按用户要求暂缓'
+        return '暂缓', '—', '旧文件接口未挂载（文档管理已改走 /api/fs/* 与 /api/docs/*）'
     if path == '/api/ingest/status':
         return '替换', '/api/ingest/progress', '状态只读化'
     if path in ('/api/doc_inventory/refresh', '/api/graph/node', '/api/graph/node/<path:node_id>'):
@@ -167,10 +193,10 @@ def generate() -> str:
         '## 1. 口径',
         '',
         '- 旧 store 主站共 **197 个路径+方法行**（app.py 125 装饰器/126 行 + 注册蓝图 71 装饰器；另有旧 8766 的 5 条检索 API，随 8766 退役）。',
-        '- 第 16 步落地的是 **用户壳核心**：首页、知识概览、语义检索、文档库（只读）、深色知识星图、智能写作 `/writing`、知识设置五个知识节。',
-        '- **文件管理（第三步）按用户要求暂缓**；外部采集、目录同步、旧对话记录同步、运行环境、完整评估器不在本步，统一标为「暂缓」，不伪装成已完成。系统设置保留「采集与同步」节，明确说明暂缓状态与历史配置保留（2026-12-20 复核处理）。',
-        '- 旧智能体管理入口（模型服务/技能库/手机与配对）按计划移除；模型/渠道/流程/扩展六节在第 17/18 步接入，不保留旧后台。',
-        '- 旧 `/admin/`、`/api/v1`、`/mcp`、`/api/im/*`、`/api/update/*` 均不挂载。',
+        '- 当前（1.3.0）落地的是 **用户壳 + 文档管理 + 目录同步**：首页、知识概览、语义检索、文章/目录/上传三分区的文档管理、深色知识星图、智能写作 `/writing`、知识设置六节。',
+        '- **文件管理与目录同步已落地**：`/api/fs/*`、`/api/docs/*`、`/api/reprocess`、`/api/dirsync*` 保留；外部采集库（`/api/extlib`、`/extlib`）、旧对话同步（`/api/conv/sync`）、运行环境页（`/env`）当前未挂载（404），对应旧路径仍标「暂缓」。',
+        '- 旧智能体管理入口（模型服务/技能库/手机与配对）按计划移除；模型/渠道/流程/扩展六节已接入系统设置，不保留旧后台。',
+        '- A-07 按「只替换 RAG」口径恢复了 LangBot 原生控制面：完整 boot 挂载 `/mcp`、`/api/v1`、`/admin`、`/llms.txt`；最小产品壳不挂 `/api/v1` 与 `/mcp`。旧 `/api/im/*`、`/api/update/*` 仍删除。',
         '',
     ]
     counts = Counter(row[0] for row in (classify(r) for r in rows))
@@ -206,16 +232,18 @@ def generate() -> str:
     out.append('')
     out.append('- `product/web_user/routes_shell.py`：`/`、`/writing`、`/agent` 302、静态、概览/设置状态、`/api/config`、只读技能。')
     out.append('- `product/web_user/routes_knowledge.py`：检索/问答/文档/知识页/主题/图谱/基础评估。')
-    out.append('- `product/web_user/routes_graph.py`：`/nebula/universe/` 与 `/api/nebula*` 数据（深色样式保持）。')
+    out.append('- `product/web_user/routes_docs.py`：文档管理 `/api/fs/*`、`/api/docs/*`、`/api/reprocess`、`/api/upload` 队列。')
+    out.append('- `product/web_user/routes_dirsync.py`：目录同步 `/api/dirsync*`。')
+    out.append('- `product/web_user/routes_graph.py`：`/nebula/universe/` 与 `/api/nebula*` 数据。')
     out.append('- `product/web_user/routes_materials.py`：`/api/agent/materials*` 兼容到 `kb_core.materials` + `ProductFileService`。')
-    out.append('- 产品入口 `main.py` 已按手册 3.3 改为环境装配后调用 `langbot.__main__.main()`；完整 boot 注册同一套用户壳。')
+    out.append('- 产品入口 `main.py` 已按手册 3.3 改为环境装配后调用 `langbot.__main__.main()`；完整 boot 注册同一套用户壳，并额外挂载 `/mcp`、`/api/v1`、`/admin`、`/llms.txt`（A-07）。')
     out.append('')
     out.append('## 5. 明确差异（不藏）')
     out.append('')
-    out.append('- 文件上传/目录树/新建改名移动删除/查重/入库触发等文件管理接口暂缓，文档库当前只读。')
-    out.append('- 目录同步、外部采集库、旧对话记录同步、运行环境页、完整评估器与图谱节点详情未迁入；对应路径已在上表逐条标记「暂缓」。')
-    out.append('- 第 17 步的智能体六节尚未落地；旧模型/技能写/手机配对入口当前 404，不冒充新设置页。')
-    out.append('- 第 16 步未执行生产切换；真实微信扫码与生产入口切换归第 20 步。')
+    out.append('- 文件管理与目录同步已落地；文章/目录/上传分区与接口在 `routes_docs.py` / `routes_dirsync.py`。')
+    out.append('- 外部采集库、旧对话记录同步、运行环境页、完整评估器与图谱节点详情未迁入（当前 404）；对应路径已在上表逐条标记「暂缓」。')
+    out.append('- 旧模型/技能写/手机配对入口当前 404，不冒充新设置页；智能体六节由产品设置承接。')
+    out.append('- 完整 boot 额外挂载 `/mcp`、`/api/v1`、`/admin`、`/llms.txt`（A-07）；`tools/check_routes.py` 枚举最小产品壳并核对本表，完整 boot 由 `tools/smoke_a07_mcp.py`/`smoke_a07_backend.py` 验证。')
     out.append('')
     return '\n'.join(out) + '\n'
 

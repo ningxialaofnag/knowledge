@@ -1,0 +1,13 @@
+=== A-08 beautifulsoup4 / pynacl 运行依赖 ===
+2026-12-22 13:57:31 CST
+
+【修复前】kb-next pyproject/uv.lock 未声明两个依赖；旧 venv 实测 import nacl 失败（ModuleNotFoundError），bs4 虽在但未声明。
+
+【修复后】pyproject 增加 beautifulsoup4>=4.12.3、pynacl>=1.5.0；uv lock 解析 190 包（新增 bs4 4.15.0、pynacl 1.6.2、soupsieve 4.1.6）；两 venv 已安装。
+kb-next: bs4 4.15.0 nacl 1.6.2；legacy: bs4 4.15.0 nacl 1.6.2；uv lock --check 通过。
+
+【测试】
+.                                                                        [100%]
+1 passed in 0.32s
+
+【用途】web.fetch 用 bs4 解析 HTML（测试用 _extract 实测正文/标题/链接）；Discord 语音用 PyNaCl。

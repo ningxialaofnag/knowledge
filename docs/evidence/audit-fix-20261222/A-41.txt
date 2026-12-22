@@ -1,0 +1,36 @@
+=== A-41 install_url 增加公网协议/地址/重定向校验 ===
+2026-12-22 18:12 CST
+
+【修复前】
+  kb-next/src/kb_core/skills.py `_http_get`：
+    - 只检查 scheme 是 http/https、URL 不带 username/password；
+    - 不检查 IP/域名解析结果，127.0.0.1、10.x、192.168.x、169.254.x 均可访问；
+    - `urllib.request.build_opener()` 默认跟随 302，重定向到内网不校验。
+  （当前无 HTTP 路由调用 install_url，属潜在 SSRF 面。）
+  HEAD 干净 worktree 运行新测试：18 failed（防护函数/重定向处理器尚不存在）。
+
+【修法】
+  - 新增 `_ip_is_public` / `_assert_public_url`：
+    * 只允许 http/https，拒绝带账号密码/缺主机名；
+    * IPv4/IPv6 字面量用 ipaddress 判定 is_global，拒绝私网、回环、链路本地、
+      组播、保留、未指定地址，IPv4-mapped IPv6 先还原；
+    * localhost / *.localhost 直接拒绝；
+    * 域名用 socket.getaddrinfo 解析全部地址，任一为内网/保留即拒绝；
+    * 解析失败报错；IPv6 zone id 不允许。
+  - 新增 `_PublicOnlyRedirectHandler(HTTPRedirectHandler)`：redirect_request 先对
+    目标 URL 过 `_assert_public_url`，再交给默认实现，因此 302 到内网会被拒。
+  - `_http_get` 先校验入口 URL，再 build_opener(该处理器)；install_url 复用 _http_get。
+  - 新增 tests/kb_core/test_skill_install_url_safety.py（18 项）：协议/账号密码、
+    9 种私网/本机字面量、域名解析私网、混合答案、公网 URL 抓取、重定向到私网、
+    install_url 不打开内网目标。
+
+【修复后】
+  kb-next/.venv/bin/python -m pytest tests/kb_core/test_skill_install_url_safety.py：
+    18 passed（HEAD worktree：18 failed）
+  tests/product + tests/native_agent：871 passed
+  tests/kb_core + tests/legacy：98 passed
+  注：产品测试与 legacy 测试里都有 test_skills.py，合并成一个 pytest 命令会因
+  basename 冲突收集失败（既有测试布局问题，与 A-41 无关）；本轮按两组分别运行。
+
+【提交】skills.py 与新测试被 30 分钟自动快照落在 9c1c4cf（snapshot: 12-22 18:00）；
+  本证据与台账随后单独提交。

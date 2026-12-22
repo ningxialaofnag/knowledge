@@ -1,0 +1,18 @@
+=== A-05 插件/Runner 知识 API 接回知识中枢 ===
+2026-12-22 13:53:14 CST
+
+【新增/恢复】
+- capabilities: KNOWLEDGE_HUB_ID=knowledgehub；list_knowledge_bases/list_pipeline_knowledge_bases 返回唯一知识中枢；retrieve_knowledge 调 ap.kb.search_ex 并映射为 id/content/metadata/distance/score。
+- capabilities: embedding_model/rerank_model/invoke_embedding/invoke_rerank 走现有模型管理器。
+- handler: 注册 LIST_KNOWLEDGE_BASES / LIST_PIPELINE_KNOWLEDGE_BASES / RETRIEVE_KNOWLEDGE / RETRIEVE_KNOWLEDGE_BASE / INVOKE_EMBEDDING / INVOKE_RERANK。
+- plugin_capabilities: 新增 knowledge.read 及 action 映射；embedding/rerank 归 models.invoke；兼容默认授予 knowledge.read。
+- runner 资源：AgentResources 增加 knowledge_bases，Builder 下发知识中枢资源；无 knowledge.read 授权时清空。
+
+【测试】
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+3 passed, 10 warnings in 3.64s
+
+【真实 kb_core 检索】
+以生产 KB 路径只读执行 capabilities.retrieve_knowledge(old-uuid, '档案库房安全管理工具配置红外监测', 3) -> hits 3，首条来源 20211112集团智能火电规范编制/（内部咨询稿3.1）...；V2.0（已重索引）也命中。
+
+【附带】handler.py 补 import hashlib（原 initialize_plugin_settings 会 NameError）。

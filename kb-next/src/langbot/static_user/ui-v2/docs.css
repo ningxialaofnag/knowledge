@@ -539,8 +539,8 @@ body:not(.graph-page) #v-docs .fs-tools { background: transparent; }
 /* 目录/文章都是管理对象：行内操作常显，避免桌面端看起来“没有删除或改名入口”。 */
 #v-docs .docs-pane .fs-main .table tbody td:last-child .btn{opacity:1 !important;pointer-events:auto !important;transform:none !important}
 
-/* 文章列表列数随断点隐藏，固定表宽会把右侧留空；文章表用自动列宽，平板宽度允许名称换行。 */
-#v-docs .fs-main .docs-article-table{table-layout:auto}
+/* 文章列表列数随断点隐藏；表格随容器定宽，长文件名不得把操作列挤出屏。 */
+#v-docs .fs-main .docs-article-table{table-layout:fixed;width:100%}
 @media (min-width:761px) and (max-width:1000px){
   #v-docs .fs-main .docs-article-table .doc-name,
   #v-docs .fs-main .docs-article-table .doc-path{white-space:normal;overflow-wrap:anywhere}

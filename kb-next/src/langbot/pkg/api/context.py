@@ -1,8 +1,8 @@
 """Transport-neutral identity and Workspace execution context types.
 
 The application operation layer uses these immutable values as its trusted
-authorization boundary. HTTP and other protocol adapters may construct or
-carry them, but the types themselves do not depend on any transport.
+authorization boundary. HTTP, MCP and other protocol adapters may construct
+or carry them, but the types themselves do not depend on any transport.
 """
 
 from __future__ import annotations

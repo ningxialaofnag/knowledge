@@ -1,0 +1,24 @@
+=== A-16 全局 [hidden] 被 .btn / 内联 display 覆盖 ===
+2026-12-22 15:04 CST
+
+【修复前】`tools/smoke_a16_hidden.py --before`：3/9 passed, FAIL: 6
+  FAIL WPS 授权链接初始隐藏  display=flex
+  FAIL WPS 取消授权初始隐藏  display=flex
+  FAIL 平台授权链接初始隐藏  display=inline-flex
+  FAIL 二维码图片隐藏后不显示  display=block
+  FAIL 授权链接隐藏后不显示  display=inline-flex
+  FAIL WPS 失败后两个按钮重新隐藏  link=flex, cancel=flex
+
+【根因】模板没有覆盖浏览器默认的 `[hidden]{display:none}`；`.btn{display:inline-flex}`（实际计算为 flex）压过 UA 规则，#agentQrImg 的内联 `display:block` 也压过它，于是 WPS 授权按钮初始/失败时可见，二维码结束后仍留空按钮、空图框。
+
+【修法】
+- `kb-next/src/langbot/templates_user/main.html` 增加 `[hidden]{display:none!important}`，全局保证 hidden 属性生效。
+- `settings-agent.js` 的微信扫码启动、平台授权启动两处在隐藏 `#agentQrLink` 时同步 `removeAttribute('href')`，避免带旧授权地址的空按钮残留。
+
+【修复后】
+`venv/bin/python tools/smoke_a16_hidden.py`：9/9 passed, FAIL: 0
+  WPS 链接/取消按钮初始与失败时 display=none；等待授权时可见。
+  二维码图片 hidden 后 display=none；正常出码时恢复 block。
+  QR 区域初始隐藏；解除 hidden 后正常显示。
+`node --check kb-next/src/langbot/static_user/ui-v2/settings-agent.js`：通过。
+`tools/ui/audit.py --quick`：== FAIL: 0 ==（见 S-459 一并修复文章表越界后的全量结果）。

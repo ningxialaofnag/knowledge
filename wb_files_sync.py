@@ -40,6 +40,7 @@ import glob
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE)
+import config  # noqa: E402
 
 
 def _wb_root():
@@ -75,9 +76,9 @@ def _wb_root():
 
 
 WB_ROOT = _wb_root()
-CONV_DIR = os.path.join(BASE, 'sources/workdocs/对话/xiaomi')
+CONV_DIR = os.path.join(config.WORKDOCS_DIR, '对话', 'xiaomi')
 DST_ROOT = os.path.join(CONV_DIR, '附件')
-INDEX = os.path.join(BASE, 'data/conv_xiaomi_files.json')
+INDEX = os.path.join(config.DATA_DIR, 'conv_xiaomi_files.json')
 
 # 「成品」白名单：文档、表格、演示、图片、音视频、压缩包
 EXTS = {

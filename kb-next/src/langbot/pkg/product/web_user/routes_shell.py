@@ -30,7 +30,7 @@ from ..version import (
 )
 from . import templates
 from .common import has_rule, json_error, knowledge, now_text
-from .prefix import apply_prefix
+from .prefix import apply_prefix, forwarding_prefix
 
 
 def _commit_hash(settings=None) -> str:
@@ -130,6 +130,13 @@ def register_routes(app, ap=None, *, settings=None) -> None:
     @app.get('/writing')
     async def user_shell_writing():
         return templates.render('writing.html')
+
+    @app.get('/admin')
+    @app.get('/admin/')
+    async def user_shell_admin_console():
+        # A-07：管理端收敛到知识中枢自己的系统设置页，不再打开第二套后台。
+        prefix = forwarding_prefix(request)
+        return redirect(f'{prefix}/?page=settings', code=302)
 
     @app.get('/agent-settings')
     async def user_shell_agent_settings():
@@ -276,7 +283,10 @@ def register_routes(app, ap=None, *, settings=None) -> None:
                     'ok': False,
                     'error': 'not_found',
                     'path': path,
-                    'message': '该入口在 kb-next 中不存在（管理端不挂载；旧 /api/v1 与 /mcp 不挂载）。',
+                    'message': (
+                        '该入口在 kb-next 中不存在；管理端入口为 /admin（产品系统设置），'
+                        '原生 /api/v1 与 /mcp 已挂载。'
+                    ),
                 }
             ),
             404,

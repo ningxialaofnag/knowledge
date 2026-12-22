@@ -1,0 +1,27 @@
+=== A-32 esc() 用于内联 onclick/onchange 的 JS 字符串上下文 ===
+2026-12-22 16:43 CST
+
+【修复前】
+- tools/smoke_a32_inline_ids.py --before：4/22 ok，FAIL 18
+  Provider 编辑/删除、模型测试/默认/删除、思考档位、渠道停用、平台授权、角色保存全部把恶意 ID 截成 xy，并执行 window.__a32Injected=1。
+- 用 HEAD 模板跑 tools/smoke_a32_template_ids.py：5/11 ok，FAIL 6
+  新外壳文档详情、旧外壳文档详情、旧外壳素材页“看知识页”三处均注入并截断 ID。
+
+【根因】esc() 只做 HTML 转义；浏览器先解码 HTML 实体，再把属性内容当 JS 执行。单引号/反斜杠 ID 因此能跳出字符串，或把参数截断。
+
+【修法】
+- settings-agent.js：所有内联事件 ID 参数改用已有 jarg()（JSON.stringify + esc），覆盖 Provider/模型/渠道/setupKind/角色/思考档位等 10 处。
+- 新旧外壳：知识页入口改为 data-kpage + this.dataset.kpage；同时清理 kb-next main 的 dsScan/dsEdit/dsRemove 与旧壳列表操作中的内联 esc 字符串参数（data-id/data-key/data-nid 等）。
+- 普通 URL href 的 esc 不是 JS 字符串上下文，保留。
+- 不改接口，不新增依赖。
+
+【修复后】
+tools/smoke_a32_inline_ids.py：22/22 ok，PASS（引号+反斜杠 ID 均原样传入，未执行注入）
+tools/smoke_a32_template_ids.py：11/11 ok，PASS（新外壳/旧壳两处文档详情 + 旧壳素材页）
+grep：settings-agent.js 与新/旧 main.html 的 onclick/onchange 中已无 esc() 字符串上下文
+tools/ui/audit.py --quick：6 档 × 7 页 == FAIL: 0 ==
+node --check settings-agent.js：0
+
+【说明】旧站 tools/ui/shell_check.py 的失败是 A-36 已登记的旧断言（9 项菜单/旧指示块），非 A-32 引入；A-32 自己的模板 smoke 11/11。
+
+【部署】settings-agent.js 为静态 JS，已由生产直接提供；main.html 模板改动需下次正常重启/刷新模板后生效（本轮未重启生产）。

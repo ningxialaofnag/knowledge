@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import typing
 
+from ...api.application.capabilities import knowledge_base_resources
 from ...api.http.context import ExecutionContext
 from ...core import app
+from ...provider.tools.loaders.constants import MCP_TOOL_LIST_RESOURCES, MCP_TOOL_READ_RESOURCE
 from ...provider.tools.toolmgr import ToolSourceRef
 from ...utils import perf
 from . import config_schema
@@ -28,7 +30,7 @@ class AgentResourceBuilder:
     Responsibilities:
     - Apply manifest permissions intersected with binding resource policy
     - Build models list from authorized models
-    - Build tools list from bound plugins and Host tools
+    - Build tools list from bound plugins/MCP servers
     - Build storage access summary
 
     Note: This only builds the resource declaration. The actual proxy actions
@@ -138,6 +140,7 @@ class AgentResourceBuilder:
         resources: AgentResources = {
             'models': models,
             'tools': tools,
+            'knowledge_bases': knowledge_base_resources(),
             'skills': skills,
             'storage': storage,
             'platform_capabilities': platform_capabilities,
@@ -177,6 +180,8 @@ class AgentResourceBuilder:
             platform['authorized_tools'] = visible
         if 'models.invoke' not in grants:
             resources['models'] = []
+        if 'knowledge.read' not in grants:
+            resources['knowledge_bases'] = []
         if 'sandbox' not in grants:
             resources['skills'] = []
         if 'storage.plugin' not in grants:
@@ -288,6 +293,7 @@ class AgentResourceBuilder:
                 catalog = await get_catalog(
                     execution_context,
                     include_skill_authoring=True,
+                    include_mcp_resource_tools=True,
                 )
                 catalog.extend(platform_tool_catalog or ())
             except Exception as e:
@@ -313,6 +319,20 @@ class AgentResourceBuilder:
                 }
             )
             allowed_names = list(dict.fromkeys([*(allowed_names or []), *platform_names]))
+
+        if runner_config.get('mcp-resource-agent-read-enabled', True) is not True:
+            denied_resource_tools = {MCP_TOOL_LIST_RESOURCES, MCP_TOOL_READ_RESOURCE}
+            allowed_names = [
+                name
+                for name in (allowed_names or [])
+                if not (
+                    name in denied_resource_tools
+                    and allowed_sources
+                    and (source_ref := allowed_sources.get(name)) is not None
+                    and source_ref['source'] == 'mcp'
+                    and source_ref.get('source_id') is None
+                )
+            ]
 
         tool_operations = [operation for operation in ('detail', 'call') if operation in tool_perms]
 

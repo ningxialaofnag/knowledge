@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="/static/ui-v2/premium.css">
 <style>
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   html,body{margin:0;padding:0;height:100%;overflow:hidden}
   body{background:var(--bg);color:var(--txt);font-family:"Noto Sans CJK SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
   button,input,select,textarea{font:inherit}
@@ -103,8 +104,9 @@
   table.table tr:last-child td{border-bottom:0}
   table.table td.name{max-width:420px;overflow-wrap:anywhere;color:var(--txt)}
   table.table td.num{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--dim)}
-  .iframe-wrap{height:calc(100vh - 112px);height:calc(100dvh - 112px);min-height:420px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0a0907}
-  .iframe-wrap iframe{width:100%;height:100%;border:0;display:block;background:#0a0907}
+  .iframe-wrap{height:calc(100vh - 112px);height:calc(100dvh - 112px);min-height:420px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#F4F2ED}
+  .iframe-wrap iframe{width:100%;height:100%;border:0;display:block;background:#F4F2ED}
+  #v-nebula .iframe-wrap,#v-nebula .iframe-wrap iframe{background:#0a0907}
   .set-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;padding:0;border-bottom:1px solid var(--line)}
   .set-tabs button{border:0;background:transparent;color:var(--dim2);padding:10px 14px;border-bottom:2px solid transparent;margin-bottom:-1px;font-size:12.5px}
   .set-tabs button.on{color:var(--txt);border-bottom-color:var(--cyan);font-weight:600}
@@ -570,7 +572,7 @@
           <div class="page-head">
             <div class="pk"><span class="pk-num">!</span> NOT AVAILABLE</div>
             <h1>这个入口，<em>还没有接入</em></h1>
-            <p class="lead">用户壳保留知识概览、检索、文档管理、知识页、深色图谱、智能写作与系统设置。NAS 目录来源已接入「文档管理」；外部采集与旧对话同步按计划暂缓；管理端、旧 /api/v1 与 /mcp 不挂载。</p>
+            <p class="lead">用户壳保留知识概览、检索、文档管理、知识页、深色图谱、智能写作与系统设置。NAS 目录来源已接入「文档管理」；外部采集与旧对话同步按计划暂缓；管理端已收敛到系统设置，原生 /api/v1 与 /mcp 已恢复。</p>
           </div>
           <div class="card">
             <div class="section-title" style="margin-top:0"><span class="bar"></span>请求的页面</div>
@@ -660,7 +662,7 @@
               <div id="wpsStatus" class="agent-meta"><div class="loading">读取 WPS 同步状态…</div></div>
               <div class="set-actions">
                 <button type="button" class="btn primary" id="wpsAuthStart" onclick="wpsStartAuth()">连接 WPS</button>
-                <a id="wpsAuthLink" class="btn" target="_blank" rel="noreferrer" hidden>打开授权页</a>
+                <a id="wpsAuthLink" class="btn" target="_blank" rel="noopener noreferrer" hidden>打开授权页</a>
                 <button type="button" class="btn" id="wpsAuthCancel" onclick="wpsCancelAuth()" hidden>取消授权</button>
                 <span class="state" id="wpsAuthState"></span>
               </div>
@@ -800,7 +802,7 @@
 
           <div class="set-panel" data-set="agent_ext">
             <div class="card set-card">
-              <div class="agent-note">扩展中心：内置核心扩展、静态目录与已安装插件/技能。支持本地 .lbpkg、GitHub/Gitee 发布包/仓库与技能包 .zip；安装前校验许可证、兼容性与权限；不提供市场后台，不恢复 RAG/MCP/页面机器人。</div>
+              <div class="agent-note">扩展中心：内置 5 个核心扩展；静态目录当前有 2 个开源示例插件。其它开源插件从 GitHub/Gitee Release 下载 .lbpkg 后在本页本地安装。准入要求：插件声明有效 SPDX 许可证（如 MIT、Apache-2.0；UNKNOWN/NOASSERTION 与无许可证拒绝），并满足兼容范围与权限；技能包须在 SKILL.md 声明 license 或随包附 LICENSE。按产品口径不启用在线市场后台，不恢复 RAG/MCP/页面机器人。</div>
               <div class="agent-meta" id="agentExtRuntime" style="margin:8px 0">插件运行时状态读取中…</div>
               <div class="section-title" style="margin-top:0"><span class="bar"></span>扩展列表 <span class="agent-meta" id="agentCatalogCount"></span></div>
               <div id="agentCatalog"><div class="loading">读取扩展目录…</div></div>
@@ -829,7 +831,7 @@
 
           <div class="set-panel" data-set="agent_policy">
             <div class="card set-card">
-              <div class="agent-note">单用户本地主体（local-service），无账号/团队/租户/邀请；所有设置只走产品 API，不打开第二后台。</div>
+              <div class="agent-note">单用户本地主体（local-service），无账号/团队/租户/邀请；管理端已收敛到本页系统设置，不再打开第二后台。</div>
               <div class="set-row"><div class="set-label"><b>产品显示名</b><small>最长 64 字，保存后重启生效</small></div><div class="set-control"><input id="agentPolicyName" type="text" maxlength="64"></div></div>
               <div class="set-row"><div class="set-label"><b>允许群聊</b><small>开启后将群消息放行到当前渠道；仍受入站白名单约束</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentPolicyGroupAllow"> 开启</label></div></div>
               <div class="set-row"><div class="set-label"><b>入站白名单</b><small>按平台列出允许的发送者 ID；JSON 对象</small></div><div class="set-control" style="max-width:70%"><textarea id="agentPolicyInbound" class="agent-textarea" rows="4" style="min-height:80px" placeholder='{"wechat":["user-id"]}'></textarea></div></div>
@@ -1403,9 +1405,9 @@ function dsCard(s){
     +'<div class="ds-meta">'+ip+'</div>'+fails
     +'</div>'
     +'<div class="ds-acts">'
-    +'<button class="btn sm primary" onclick="dsScan(\''+esc(s.id)+'\')">立即同步</button>'
-    +'<button class="btn sm" onclick="dsEdit(\''+esc(s.id)+'\')">编辑</button>'
-    +'<button class="btn sm danger" onclick="dsRemove(\''+esc(s.id)+'\')">删除</button>'
+    +'<button class="btn sm primary" data-id="'+esc(s.id)+'" onclick="dsScan(this.dataset.id)">立即同步</button>'
+    +'<button class="btn sm" data-id="'+esc(s.id)+'" onclick="dsEdit(this.dataset.id)">编辑</button>'
+    +'<button class="btn sm danger" data-id="'+esc(s.id)+'" onclick="dsRemove(this.dataset.id)">删除</button>'
     +'</div></div>';
 }
 function dsForm(s){
@@ -2643,7 +2645,7 @@ async function openDocDetail(path){
       <span style="color:var(--dim2)">业务域</span><span>${esc(r.domain||'-')}</span>
       <span style="color:var(--dim2)">更新时间</span><span>${esc(r.updated)}</span>
       <span style="color:var(--dim2)">状态</span><span style="color:${st.color}">${st.label} · ${r.progress||0}%<br><span style="color:var(--dim2);font-size:10.5px">${esc(r.status_note||'')}</span></span>
-      <span style="color:var(--dim2)">知识页</span><span>${r.kpage?`<a href="javascript:openWikiById('${esc(r.kpage.id)}')">${esc(r.kpage.title)}</a>`:'未生成'}</span>
+      <span style="color:var(--dim2)">知识页</span><span>${r.kpage?`<a data-kpage="${esc(r.kpage.id)}" onclick="openWikiById(this.dataset.kpage)">${esc(r.kpage.title)}</a>`:'未生成'}</span>
     </div>
     <div style="margin-top:14px;padding:10px 12px;background:rgba(255,255,255,.025);border-radius:8px;font-size:10.5px;color:var(--dim2)">${r.status==='failed'?'该文档多次解析失败，可点「重新处理」触发 OCR 兜底。':'文档已纳入知识流水线。'}</div>`,
     r.status==='failed'?[{t:'重新处理',cls:'primary',fn:()=>{closeModal();reprocessDoc(r.path);}}]

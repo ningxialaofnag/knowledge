@@ -162,14 +162,17 @@ async def test_shell_pages_and_removed_entries(client):
     response = await http.get('/agent')
     assert response.status_code in (301, 302, 303, 308)
     assert 'writing' in str(response.headers.get('Location', ''))
-    assert (await http.get('/admin/')).status_code == 404
+    # A-07：管理端收敛到产品系统设置；最小产品壳不加载原生控制面。
+    admin = await http.get('/admin/')
+    assert admin.status_code == 302
+    assert '/?page=settings' in admin.headers.get('Location', '')
     assert (await http.get('/api/v1')).status_code == 404
     assert (await http.get('/mcp')).status_code == 404
     assert (await http.get('/api/update/status')).status_code == 404
-    rejected = await http.get('/admin/')
+    rejected = await http.get('/home/knowledge')
     rejected_payload = await rejected.get_json()
     assert rejected_payload['error'] == 'not_found'
-    assert rejected_payload['path'] == '/admin/'
+    assert rejected_payload['path'] == '/home/knowledge'
 
     about = await (await http.get('/api/about')).get_json()
     assert about['third_party'][0]['name'] == 'LangBot'

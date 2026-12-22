@@ -1,0 +1,21 @@
+=== A-24 外部预设 KB_TEST_ROOT 时测试数据根未全部隔离 ===
+2026-12-22 15:44 CST
+
+【修复前】KB_TEST_ROOT 已设、其余 KB_* 指向 /nonexistent-poison，运行 tests/kb_core/test_conftest_isolation.py：1 failed
+  AssertionError: KB_ROOT: expected <KB_TEST_ROOT>/..., got /nonexistent-poison/KB_ROOT
+  其余 KB_DATA_DIR/KB_SOURCES_DIR/... 同样保留外部值，未从 KB_TEST_ROOT 派生。
+
+【根因】tests/conftest.py 用 `if not os.environ.get("KB_TEST_ROOT")` 才派生全部 KB_* 根；外部只要预置 KB_TEST_ROOT，KB_ROOT/KB_DATA_DIR 等就保留仓库默认值或生产值。
+
+【修法】
+- conftest 始终读取/创建 KB_TEST_ROOT，并覆盖 KB_ROOT、KB_DATA_DIR、KB_SOURCES_DIR、KB_WORKDOCS_DIR、KB_INBOX_DIR、KB_LOG_DIR、KB_CONV_DIR、KB_KPAGE_DIR、KB_DB_DIR、KB_VAULT_DIR、KB_AGENT_HOME、KB_MATERIALS_DIR、KB_OUTPUT_DIR、KB_OUTPUT_DIR_FILE。
+- 清理 RAG_* 兼容根，防止 KB_* 主变量之外再回落到生产；KB_AGENT_IM_INBOX/KB_AGENT_ATTACH_DIR 固定为空。
+- 在导入测试模块前创建各临时根目录；不改产品运行时代码/接口。
+
+【修复后】
+tests/kb_core/test_conftest_isolation.py：1 passed（KB_TEST_ROOT+其余全部 poison 时，16 个路径值全部落在测试根内）
+KB_TEST_ROOT=<临时目录> pytest tests/kb_core tests/legacy：77 passed, 7 warnings in 4.07s
+KB_TEST_ROOT=<临时目录> pytest tests/product tests/native_agent：856 passed, 11 warnings in 59.33s
+ruff check tests/conftest.py tests/kb_core/test_conftest_isolation.py：All checks passed
+
+【部署】仅测试隔离配置，不改生产服务；不需要重启。

@@ -33,6 +33,8 @@ import sqlalchemy
 import yaml
 from langbot_plugin.utils.version_compat import check as compatibility_check
 
+from kb_core import config as kb_config
+
 from ..api.application.plugin_capabilities import CAPABILITY_PERMISSIONS
 from ..api.application.plugin_permissions import (
     auto_confirm_declared,
@@ -51,13 +53,23 @@ from .version import PRODUCT_VERSION, UPSTREAM_VERSION
 
 logger = logging.getLogger(__name__)
 
+EXTENSION_POLICY_NOTE = (
+    '扩展中心列出内置与静态目录中校验通过的扩展（静态目录当前 2 个开源示例插件）；'
+    '支持本地 .lbpkg 与技能 zip。准入要求：插件必须声明有效 SPDX 许可证'
+    '（如 MIT、Apache-2.0；UNKNOWN/NOASSERTION 与无许可证拒绝），并满足兼容范围与权限；'
+    '技能包须声明 license 或随包附 LICENSE。不提供在线市场后台或市场 API。'
+)
+
 CATALOG_PATH = BUILTIN_ROOT / 'extensions.json'
-LICENSE_DIR = Path(__file__).resolve().parents[4] / 'LICENSES'
-NOTICE_PATH = Path(__file__).resolve().parents[4] / 'THIRD-PARTY-NOTICES.md'
+LICENSE_DIR = Path(kb_config.find_resource('LICENSES', directory=True))
+NOTICE_PATH = Path(kb_config.find_resource('THIRD-PARTY-NOTICES.md'))
 
 ALLOWED_CAPABILITIES = frozenset(CAPABILITY_PERMISSIONS)
-ALLOWED_COMPONENT_KINDS = frozenset({'Command', 'EventListener', 'Tool', 'Webhook', 'Runner'})
-REJECTED_COMPONENT_KINDS = frozenset({'Page', 'KnowledgeEngine', 'Parser'})
+ALLOWED_COMPONENT_KINDS = frozenset({
+    'Command', 'EventListener', 'Tool', 'Webhook', 'Runner', 'Page', 'KnowledgeEngine', 'Parser',
+})
+# SDK 的这些组件已随 LangBot 全量移植；知识检索/嵌入/重排走知识中枢（A-05/A-06）。
+REJECTED_COMPONENT_KINDS = frozenset()
 SOURCE_KINDS = frozenset({'builtin', 'repo', 'release'})
 ENTRY_KINDS = frozenset({'builtin', 'plugin', 'skill'})
 PROVIDERS = frozenset({'github', 'gitee'})
@@ -1216,10 +1228,7 @@ class ExtensionCenter:
             'invalid_catalog': invalid,
             'plugin_runtime': runtime,
             'plugin_runtime_enabled': runtime['enabled'],
-            'note': (
-                '扩展中心只列出内置与静态目录中校验通过的扩展；支持本地 .lbpkg、'
-                'GitHub/Gitee Release/仓库与技能 zip。不提供市场后台或市场 API。'
-            ),
+            'note': EXTENSION_POLICY_NOTE,
             'error': '',
         }
 

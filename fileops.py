@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import sys
 import time
@@ -29,6 +30,10 @@ ROOT = config.WORKDOCS_DIR
 ALLOWED_EXTS = set(getattr(config, 'CANDIDATE_EXTS', ())) or {
     '.docx', '.doc', '.pdf', '.xlsx', '.xls', '.pptx', '.ppt', '.md', '.txt', '.csv',
 }
+
+# 历史上传覆盖留下的可见旧版本（原名.old.YYYYMMDDHHMMSS[.pid]）。A-28 之后
+# 新版本进隐藏历史目录；这里同时把旧格式从文档列表里隐藏，避免继续污染列表。
+_OLD_ARCHIVE_RE = re.compile(r'\.old\.\d{14}(?:\.\d+)?$')
 
 _cache = {'ts': 0.0, 'dirs': None}
 TREE_TTL = 30.0
@@ -156,7 +161,8 @@ def _disk_only(rel, base, known):
     with it:
         for e in it:
             try:
-                if e.name in known or e.name.startswith(('~$', '.')):
+                if (e.name in known or e.name.startswith(('~$', '.'))
+                        or _OLD_ARCHIVE_RE.search(e.name)):
                     continue
                 if not e.is_file(follow_symlinks=False):
                     continue

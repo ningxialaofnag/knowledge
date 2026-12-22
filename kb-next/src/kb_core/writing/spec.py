@@ -13,6 +13,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 
@@ -89,6 +90,15 @@ def skeleton_for(genre: str) -> list[str]:
     if '方案' in (genre or ''):
         return list(SKELETON['技术方案'])
     return ['背景与依据', '主要内容', '具体要求', '落实与保障']
+
+
+async def parse_async(task_text: str, hints: dict | None = None) -> dict:
+    """异步调用方入口（A-47/S-424）：把同步 spec.parse 放到工作线程。
+
+    产品层模型端口是「同步桥」：它不能在 LangBot 事件循环线程里阻塞等待；
+    放到 to_thread 后可以安全提交异步模型调用并等结果，规格细化真正生效。
+    """
+    return await asyncio.to_thread(parse, task_text, hints)
 
 
 def parse(task_text: str, hints: dict | None = None) -> dict:

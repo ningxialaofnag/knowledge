@@ -86,7 +86,7 @@ def expand_declaration(ap, declaration: dict | None) -> dict:
             'workspace_operations': sorted(
                 name for name, op in operations.items() if _plugin_operation(op, public_only=True)
             ),
-            'capabilities': _known_capabilities(parsed.capabilities),
+            'capabilities': sorted(set(parsed.capabilities)),
         }
     expanded = set()
     for pattern in parsed.workspace_operations:
@@ -103,12 +103,7 @@ def expand_declaration(ap, declaration: dict | None) -> dict:
         operation = operations.get(name)
         if operation is None or not _plugin_operation(operation, public_only=False):
             fail('invalid_input', 'Invalid plugin workspace operation', invalid_operations=[name])
-    return {'workspace_operations': sorted(expanded), 'capabilities': _known_capabilities(parsed.capabilities)}
-
-
-def _known_capabilities(values) -> list[str]:
-    """Drop capabilities this fork no longer offers (for example the retired MCP grant)."""
-    return sorted({name for name in values if name in CAPABILITY_PERMISSIONS})
+    return {'workspace_operations': sorted(expanded), 'capabilities': sorted(set(parsed.capabilities))}
 
 
 def effective_grants(ap, setting) -> dict:
@@ -185,9 +180,7 @@ async def installation_context(ap, binding, *, run_id: str | None = None) -> Req
     grants = effective_grants(ap, setting)
     permissions = {ap.application_api._operations[name].permission for name in grants['workspace_operations']}
     for capability in grants['capabilities']:
-        ceiling = CAPABILITY_PERMISSIONS.get(capability)
-        if ceiling:
-            permissions.update(ceiling)
+        permissions.update(CAPABILITY_PERMISSIONS[capability])
     return RequestContext(
         instance_uuid=binding.instance_uuid,
         placement_generation=binding.placement_generation,
@@ -240,14 +233,14 @@ async def authorize_action(ap, binding, action: str, data: dict) -> None:
     if action == PluginToRuntimeAction.CALL_PLATFORM_API.value and data.get('action') == 'send_message':
         capability = 'bot.message.send'
     if action == PluginToRuntimeAction.LIST_TOOLS.value:
-        if not set(effective_grants(ap, setting)['capabilities']) & {'plugin_tools', 'sandbox'}:
+        if not set(effective_grants(ap, setting)['capabilities']) & {'plugin_tools', 'mcp', 'sandbox'}:
             fail('permission_denied', 'No tool capabilities have been granted')
         return
     if action in BINARY_STORAGE_ACTIONS:
         capability = 'storage.workspace' if data.get('owner_type') == 'workspace' else 'storage.plugin'
     if action in {PluginToRuntimeAction.CALL_TOOL.value, PluginToRuntimeAction.GET_TOOL_DETAIL.value}:
         execution = ap.plugin_connector._runtime_handler()._execution_context(binding)
-        catalog = await ap.tool_mgr.get_resolved_tool_catalog(execution)
+        catalog = await ap.tool_mgr.get_resolved_tool_catalog(execution, include_mcp_resource_tools=True)
         tool = next((item for item in catalog if item['name'] == data.get('tool_name')), None)
         if tool is None and data.get('run_id'):
             from ...agent.runner.platform_tools import PLATFORM_TOOLS_BY_NAME
