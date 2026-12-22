@@ -2,7 +2,15 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-22 11:26**（**1.3.0 已收口；审计垃圾第一批已清理；A-01 已验收关闭；A-23 已修、上线，待验收**）
+更新时间：**2026-12-22 12:06**（**1.3.0 已收口；审计垃圾第一批已清理；A-01 已验收关闭；A-23 待验收；S-182/S-458 体检卡片停更已修**）
+
+## 2026-12-22 12:06 系统体检卡片停更与 cron 模板漂移（S-182/S-458；已修上线）
+
+- **现象**：生产切换后「知识概览 → 系统体检」卡片停在 2026-12-20 15:38 的 4 项旧故障（`verdict=fail`），但现场 8765/8766 与各服务正常；新壳 `doctor --brief` 同时报 `health_guard`（64 分钟没动静）和 `对话导入`（166 小时没动静）两条旧告警。
+- **根因**：2026-12-20 手改 `/etc/cron.d/trim-kb` 切新壳时，没有回写 `deploy/reanchor.py` 模板；新壳 `doctor` 加了、根 `doctor --brief` 被挤掉，卡片唯一数据源 `data/doctor_last.json` 停更。旧 `doctor.py` 的 `health_guard` 心跳仍指旧站 `logs/`，`_CRON_WATCH`/`cron_watch` 还留着已合并的 `对话导入`。
+- **修法**：模板补齐新壳 `doctor`/`health_guard`/`restart_app`/`backup` 并保留根 `doctor --brief`；根 doctor 的 `health_guard` 心跳改指 `KB_NEXT_ROOT/logs`（默认同级 `kb-next`）；移除 `对话导入`；`tests/test_audit_1212.py` 加「模板必须同时排两个 doctor」断言，并给 6b 测试补假 `sudo`（否则脚本走 `sudo -n systemctl` 会真重启 `dsh-web`、打断会话）。生产执行 `sudo deploy/reanchor.py --only kb --no-restart` 同步 cron（只增根 doctor 一行 + 两行注释）。
+- **验证**：根 `doctor.py --brief` → `结论: 全部正常`；新壳 `doctor --brief` exit 0；`/api/system/doctor` → `verdict=ok items=[] stale=false`；`test_cron_watch` 17 项、`test_audit_1212` ALL PASS、`test_doctor_warn` 28 passed 0 failed；`crontab -l` 无知识中枢重复调度；证据 `docs/evidence/audit-fix-20261222/S-182.txt`。修复代码由 12:00 cron 快照提交 `65032c9`（模板/doctor/测试/对账），文档与测试补充提交 `1f7d83a`。
+- **下一步**：A-23 仍**待用户验收**；通过后进入 A-02。本轮 S-182/S-458 不改变 A-23 验收顺序。A-52 仍需用户先轮换/作废 `PHASE3_REPORT.md:128` 所指 key。
 
 ## 2026-12-22 11:26 A-23 重处理入口路径穿越修复（旧站；生产已生效，待验收）
 
