@@ -780,6 +780,7 @@ class WpsSyncManager:
     def _list_all(self, folder_id: str, drive_id: str) -> list[dict[str, Any]]:
         items: list[dict[str, Any]] = []
         token = ""
+        seen_tokens = {""}
         while True:
             data = self.cli.list_files(drive_id, folder_id, page_size=500, page_token=token)
             page = data.get("items")
@@ -788,6 +789,9 @@ class WpsSyncManager:
             token = str(data.get("next_page_token") or data.get("nextPageToken") or "")
             if not token:
                 break
+            if token in seen_tokens:
+                raise WpsError("WPS 目录分页返回重复的 next_page_token，已停止扫描")
+            seen_tokens.add(token)
         return items
 
     def _scan_remote(self) -> tuple[str, list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
@@ -797,6 +801,7 @@ class WpsSyncManager:
         root_items: list[dict[str, Any]] = []
         token = ""
         drive_id = ""
+        seen_root_tokens = {""}
         while True:
             data = self.cli.list_my_files(page_size=500, page_token=token)
             page = data.get("items")
@@ -806,8 +811,12 @@ class WpsSyncManager:
             token = str(data.get("next_page_token") or data.get("nextPageToken") or "")
             if not token:
                 break
+            if token in seen_root_tokens:
+                raise WpsError("WPS 文件分页返回重复的 next_page_token，已停止扫描")
+            seen_root_tokens.add(token)
 
-        def add_item(item: dict[str, Any], parent_path: str) -> None:
+        def add_item(item: dict[str, Any], parent_path: str,
+                     fallback_drive_id: str = "") -> None:
             kind = str(item.get("type") or "")
             name = _safe_name(item.get("name"))
             fid = str(item.get("id") or "")
@@ -822,7 +831,7 @@ class WpsSyncManager:
                 "mtime": int(item.get("mtime") or 0),
                 "version": int(item.get("version") or 0),
                 "size": int(item.get("size") or 0),
-                "drive_id": str(item.get("drive_id") or drive_id),
+                "drive_id": str(item.get("drive_id") or fallback_drive_id or drive_id),
             }
             if kind == "folder":
                 folders.append(entry)
@@ -832,16 +841,18 @@ class WpsSyncManager:
                 shortcuts.append(entry)
 
         for item in root_items:
-            add_item(item, "")
+            add_item(item, "", drive_id)
 
-        queue: list[tuple[str, str]] = [(f["id"], f["path"]) for f in folders]
+        queue: list[tuple[str, str, str]] = [
+            (f["id"], f["path"], str(f.get("drive_id") or drive_id)) for f in folders
+        ]
         seen_folders = {f["id"] for f in folders}
         while queue:
-            folder_id, folder_path = queue.pop(0)
+            folder_id, folder_path, folder_drive_id = queue.pop(0)
             with self._lock:
                 self._current = f"扫描 WPS 目录：{folder_path}"
             try:
-                children = self._list_all(folder_id, drive_id)
+                children = self._list_all(folder_id, folder_drive_id)
             except WpsError as exc:
                 if exc.auth_required:
                     raise
@@ -856,12 +867,16 @@ class WpsSyncManager:
                 continue
             for item in children:
                 before = len(folders)
-                add_item(item, folder_path)
+                add_item(item, folder_path, folder_drive_id)
                 if len(folders) > before:
                     new_folder = folders[-1]
                     if new_folder["id"] not in seen_folders:
                         seen_folders.add(new_folder["id"])
-                        queue.append((new_folder["id"], new_folder["path"]))
+                        queue.append((
+                            new_folder["id"],
+                            new_folder["path"],
+                            str(new_folder.get("drive_id") or folder_drive_id),
+                        ))
         files.sort(key=lambda row: row.get("id") or "")
         folders.sort(key=lambda row: (row.get("path") or "", row.get("id") or ""))
         return drive_id, files, folders, shortcuts
