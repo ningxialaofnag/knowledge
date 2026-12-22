@@ -188,6 +188,13 @@ async def _relay(reader, writer):
         pass
 
 
+def is_product_write_request(method: bytes, path: bytes) -> bool:
+    """产品设置/扩展写接口：经 LAN/飞牛入口时必须带 X-KB-Shell: 1。"""
+    if (method or b'').upper() in (b'GET', b'HEAD', b'OPTIONS'):
+        return False
+    return path == b'/api/product' or path.startswith(b'/api/product/')
+
+
 async def handle(ureader, uwriter, prefix=None):
     try:
         head = await read_head(ureader)
@@ -211,6 +218,20 @@ async def handle(ureader, uwriter, prefix=None):
             if not raw_path.startswith(b"/"):
                 raw_path = b"/" + raw_path
         path = raw_path + query
+
+        # B-20：产品设置/扩展写接口经网关转发时必须有 X-KB-Shell: 1。
+        # 浏览器跨站表单/脚本无法伪造该自定义头，避免 LAN 无登录入口被跨站
+        # 改设置或安装 .lbpkg 插件。
+        if is_product_write_request(method, raw_path):
+            shell = (header_value(head, b'x-kb-shell') or b'').strip()
+            if shell != b'1':
+                msg = b'{"ok":false,"error":"missing_write_marker","message":"\xe7\xbc\xba\xe5\xb0\x91\xe5\x86\x99\xe6\x93\x8d\xe4\xbd\x9c\xe6\xa0\x87\xe8\xae\xb0"}'
+                uwriter.write(
+                    b"HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\n"
+                    b"Content-Length: %d\r\nConnection: close\r\n\r\n" % len(msg) + msg
+                )
+                await uwriter.drain()
+                return
 
         # 纠偏后的混合部署：旧知识中枢负责全部旧页面；智能体只接回
         # “智能写作”入口。设置 KB_LEGACY_PORT 后，非智能体路径全部走旧站。

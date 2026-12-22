@@ -15,7 +15,7 @@
   };
 
   async function api(path, options) {
-    const opts = Object.assign({ headers: { Accept: 'application/json' } }, options || {});
+    const opts = Object.assign({ headers: { Accept: 'application/json', 'X-KB-Shell': '1' } }, options || {});
     if (opts.body && !opts.headers['Content-Type']) {
       opts.headers = Object.assign({}, opts.headers, { 'Content-Type': 'application/json' });
     }
