@@ -24,7 +24,7 @@
 
 - **用户指令**：23:46 第三处——图谱黑色区域四档之间来回跑、位置大小不一；应固定在页面正中或正中偏上、大小相同；文字/边框/菜单协调到同一位置。
 - **实现**：四档共用固定图框（1440×900 设计坐标 x=344,y=150,w=730,h=580）；黑色改由 `.space` 固定背景+固定 clip-path 承载，画布变换只影响框内星图；标题/说明统一左列（left=22, top=106, width=300），右侧信息列固定（right=18, top=150, bottom=170, width=336）：图谱/对话显示关系详情面板，总览/文档自动展开观测侧栏；图框不再被面板遮挡。文档星团相机 padding 加大，卡片不贴边裁切。
-- **改动文件**：`kb-next/src/langbot/static_user/universe/{embed-light.css,universe.js,universe.html}`（资源查询串升到 20261222c；`universe.js` 查询串仍是 20261222b 但内容已更新）、`tools/ui/nebula_check.py`。
+- **改动文件**：`kb-next/src/langbot/static_user/universe/{embed-light.css,universe.js,universe.html}`（embed-light.css 与 universe.js 的资源查询串均升到 20261222c）、`tools/ui/nebula_check.py`。
 - **验证**：`nebula_check.py`（经公共网关）**NEBULA: OK**，含新增「总览/文档/图谱/对话四档图框一致」；`tools/ui/audit.py` 全量 **FAIL: 0**；截图 1920/1440/1024/390 见 `docs/evidence/graph-fixed-frame-1.5.4/`。网关 quick audit 有 1 项既有 agent 320 宽度失败（输入条比正文列窄，与本次图谱改动无关）。
 - **上线**：版本 **1.5.4**，四服务重启后核对；待用户验收。
 
