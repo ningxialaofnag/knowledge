@@ -280,3 +280,20 @@ async def test_persisted_running_without_thread_reports_interrupted(tmp_path: Pa
     assert st['running'] is False
     assert st['status'] == 'interrupted'
     assert '中断' in st.get('message', '')
+
+
+async def test_classify_writes_reject_non_object_and_non_bool(client):
+    """B-17：数组/字符串请求体返回 400；draft="false" 不被当真。"""
+    http, svc = client
+    h = {'X-KB-Shell': '1'}
+    r = await http.post('/api/classify/run', json=[1], headers=h)
+    assert r.status_code == 400
+    r = await http.post('/api/classify/run', json='x', headers=h)
+    assert r.status_code == 400
+    gid = svc.draft()['business']['galaxies'][0]['id']
+    r = await http.post('/api/classify/rename', json={'galaxy_id': gid, 'name': '测试', 'draft': 'false'}, headers=h)
+    assert r.status_code == 400
+    r = await http.post('/api/classify/restore', json={'galaxy_id': gid, 'draft': 'false'}, headers=h)
+    assert r.status_code == 400
+    r = await http.post('/api/classify/draft/names', json=['x'], headers=h)
+    assert r.status_code == 400
