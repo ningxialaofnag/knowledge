@@ -74,6 +74,10 @@ SSE_HEADERS = {
     'X-Accel-Buffering': 'no',
     'Connection': 'keep-alive',
 }
+# 写作访谈的准备阶段可能 30~60 秒不产生事件；移动端 WebView 会按空闲时长
+# 断开响应。SSE 注释不是 data 事件，客户端会忽略，但连接不会空闲。
+SSE_HEARTBEAT_SECONDS = 10.0
+SSE_HEARTBEAT = ': keep-alive\n\n'
 
 
 class ProductChatError(RuntimeError):
@@ -112,6 +116,40 @@ def _event(type_: str, **fields: Any) -> dict[str, Any]:
 
 def sse(event: dict[str, Any]) -> str:
     return 'data: ' + json.dumps(event, ensure_ascii=False, separators=(',', ':')) + '\n\n'
+
+
+async def with_sse_heartbeat(
+    events: AsyncIterator[dict[str, Any]],
+    interval: float | None = None,
+) -> AsyncIterator[str]:
+    """把事件转成 SSE；等待上游产出时每 interval 秒发一次注释心跳。
+
+    上游（尤其写作访谈的并行角色）可能长时间没有事件。直接 ``async for``
+    会让 HTTP 响应静默，手机浏览器/微信 WebView 会报 Load failed。这里在
+    等待下一事件期间插入 SSE 注释，同时保持原事件顺序与结束语义不变。
+    """
+    every = SSE_HEARTBEAT_SECONDS if interval is None else max(0.001, float(interval))
+    iterator = events.__aiter__()
+    pending: asyncio.Future[Any] | None = None
+    try:
+        while True:
+            if pending is None:
+                pending = asyncio.ensure_future(iterator.__anext__())
+            done, _ = await asyncio.wait({pending}, timeout=every)
+            if not done:
+                yield SSE_HEARTBEAT
+                continue
+            task, pending = pending, None
+            try:
+                event = task.result()
+            except StopAsyncIteration:
+                return
+            yield sse(event)
+    finally:
+        if pending is not None:
+            if not pending.done():
+                pending.cancel()
+            await asyncio.gather(pending, return_exceptions=True)
 
 
 def _content_text(content: Any) -> str:
@@ -2184,7 +2222,7 @@ class ProductWebChatService:
 
             async def generate():
                 try:
-                    async for event in self.stream_events(
+                    events = self.stream_events(
                         text,
                         session_id=str(body.get('session_id') or '').strip() or None,
                         attachments=attachments,
@@ -2196,8 +2234,9 @@ class ProductWebChatService:
                         retrieval=bool(retrieval),
                         skill=skill,
                         prep_action=prep_action,
-                    ):
-                        yield sse(event)
+                    )
+                    async for chunk in with_sse_heartbeat(events):
+                        yield chunk
                 except Exception as exc:  # noqa: BLE001
                     logger.exception('Web 对话流失败')
                     yield sse(_event('error', message=str(exc)[:500], code='exception'))

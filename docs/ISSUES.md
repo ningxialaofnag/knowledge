@@ -3827,3 +3827,9 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-459 | A-16 的 UI 全量巡检发现：1024x768 / 1440x900 的文档管理「文章管理」表格宽 1373/1480px，容器仅 862/1102px，操作列被挤出屏（越界 20 项）；表格 201 行。 | `docs.css` 对 `.docs-article-table` 设 `table-layout:auto`，长文件名把自动列宽撑大；`.table-scroll` 又是 `overflow-x:visible`，被父容器硬裁。 | 文章表改回 `table-layout:fixed;width:100%`，保留按断点隐藏列与名称省略号，不新增接口/不改数据。 | **待验收（2026-12-22）**：1024x900/1440x900 表格宽回到 862/1102px、越界 0；`tools/ui/audit.py --quick` **FAIL: 0**；证据 `docs/evidence/audit-fix-20261222/S-459.txt`。 |
+
+## 2026-12-22 15:22 智能写作长任务手机端 Load failed（S-460）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-460 | iPhone 微信内写作方案生成到 A1 完成后显示“请求失败：Load failed”，流水线停在 1/8；后台实际在 77.2s 后成功并保存了最终方案。 | `/api/chat/stream` 在 A1→A2/A3 的 48s 静默期没有 SSE 心跳，移动 WebView 按空闲断开；前台把 fetch 异常一律当任务失败，不恢复历史结果。 | 服务端每 10s 发 SSE 注释心跳；前台断线后轮询会话历史，拿到本轮最终 assistant 回复后自动重载；正常 run_end / 服务端 error 不重复提示。 | **待验收（2026-12-22）**：修复前旧页 historyCalls=0/errors=1，修复后 recovered=true/errors=0；心跳测试通过；相关 pytest 65 passed；UI 巡检 FAIL:0；证据 `docs/evidence/audit-fix-20261222/S-460.txt`。前端已生效，服务端心跳待重启 kb-next。 |
