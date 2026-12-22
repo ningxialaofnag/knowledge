@@ -58,8 +58,8 @@
           <div class="agent-code">${esc(p.requester || '')}${p.base_url ? ' · ' + esc(p.base_url) : ''}</div>
         </div>
         <span class="agent-op ${p.api_keys_set ? 'ok' : 'bad'}">${p.api_keys_set ? 'Key 已设置' : '未设置 Key'}</span>
-        <button type="button" class="btn sm" onclick="agentEditProvider('${esc(p.uuid)}')">编辑</button>
-        <button type="button" class="btn sm" onclick="agentDeleteProvider('${esc(p.uuid)}')">删除</button>
+        <button type="button" class="btn sm" onclick="agentEditProvider(${jarg(p.uuid)})">编辑</button>
+        <button type="button" class="btn sm" onclick="agentDeleteProvider(${jarg(p.uuid)})">删除</button>
       </div>`).join('') : '<div class="empty">还没有 Provider。先添加一个兼容 OpenAI/DeepSeek 的 Provider。</div>';
     const select = $('#agentModelProvider');
     if (select) select.innerHTML = S.providers.length
@@ -81,13 +81,13 @@
         </div>
         ${m.is_default ? '<span class="agent-op ok">默认</span>' : ''}
         ${(m.abilities || []).includes('reasoning')
-          ? `<select aria-label="思考档位" onchange="agentSetReasoning('${esc(m.uuid)}', this.value)" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font-size:11px">
+          ? `<select aria-label="思考档位" onchange="agentSetReasoning(${jarg(m.uuid)}, this.value)" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font-size:11px">
               ${levels.map(l => option(l, l === 'provider_default' ? '默认思考' : l, l === current)).join('')}
             </select>`
           : '<span class="agent-op">思考 未启用</span>'}
-        <button type="button" class="btn sm" onclick="agentTestModel('${esc(m.uuid)}')">测试</button>
-        <button type="button" class="btn sm" onclick="agentSetDefaultTo('${esc(m.uuid)}')">设为默认</button>
-        <button type="button" class="btn sm" onclick="agentDeleteModel('${esc(m.uuid)}')">删除</button>
+        <button type="button" class="btn sm" onclick="agentTestModel(${jarg(m.uuid)})">测试</button>
+        <button type="button" class="btn sm" onclick="agentSetDefaultTo(${jarg(m.uuid)})">设为默认</button>
+        <button type="button" class="btn sm" onclick="agentDeleteModel(${jarg(m.uuid)})">删除</button>
       </div>`;
     }).join('') : '<div class="empty">还没有模型。先在 Provider 下添加一个模型。</div>';
     const select = $('#agentDefaultModel');
@@ -367,8 +367,8 @@
         </div>
         <span class="agent-op ${c.status === 'running' ? 'ok' : (c.enabled ? 'warn' : '')}">${esc(CHANNEL_STATUS_LABELS[c.status] || c.status || '未知')}</span>
         ${c.enabled
-          ? `<button type="button" class="btn sm" onclick="agentToggleChannel('${esc(c.uuid)}', false)">停用</button>`
-          : `<button type="button" class="btn sm" onclick="agentToggleChannel('${esc(c.uuid)}', true)">启用</button>`}
+          ? `<button type="button" class="btn sm" onclick="agentToggleChannel(${jarg(c.uuid)}, false)">停用</button>`
+          : `<button type="button" class="btn sm" onclick="agentToggleChannel(${jarg(c.uuid)}, true)">启用</button>`}
       </div>`).join('') : '<div class="empty">还没有渠道。微信点“微信扫码登录”，其他平台在下方选择并保存。</div>';
   }
 
@@ -510,7 +510,7 @@
     const setupRow = setupKind === 'slack'
       ? `<div class="set-row"><div class="set-label"><b>Slack 快速配置</b><small>使用 Slack 配置令牌自动创建应用与授权，凭据由服务端保存，不回显</small></div><div class="set-control"><button type="button" class="btn" onclick="agentOpenSlackSetup()">开始快速配置</button></div></div>`
       : setupKind
-      ? `<div class="set-row"><div class="set-label"><b>平台原生授权</b><small>一键创建/绑定，凭据由服务端直接保存，不回显</small></div><div class="set-control"><button type="button" class="btn" onclick="agentStartSetup('${esc(setupKind)}')">开始授权</button></div></div>`
+      ? `<div class="set-row"><div class="set-label"><b>平台原生授权</b><small>一键创建/绑定，凭据由服务端直接保存，不回显</small></div><div class="set-control"><button type="button" class="btn" onclick="agentStartSetup(${jarg(setupKind)})">开始授权</button></div></div>`
       : '';
     const setupHint = setupKind === 'slack'
       ? 'Slack 快速配置保存后先停用；确认 App-Level Token（长连接模式）后再启用'
@@ -945,7 +945,7 @@
       <div class="agent-sub">技能与工具权限</div>
       <div class="agent-tools">${toolRows || '<div class="empty">没有可用工具</div>'}</div>
       <div class="set-row"><div class="set-label"><b>超时（秒）</b><small>60~7200</small></div><div class="set-control"><input type="number" class="agent-role-timeout" data-role="${esc(role.role)}" min="60" max="7200" step="1" value="${Number(role.timeout_seconds) || 1800}"></div></div>
-      <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentRole('${esc(role.role)}','${esc(group)}')">保存 ${esc(roleLabel)}</button></div>
+      <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentRole(${jarg(role.role)},${jarg(group)})">保存 ${esc(roleLabel)}</button></div>
     </div>`;
   }
 
