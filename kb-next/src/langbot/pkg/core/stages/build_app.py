@@ -11,6 +11,7 @@ from ...api.http.service import agent as agent_service
 from ...api.http.service import apikey as apikey_service
 from ...api.http.service import bot as bot_service
 from ...api.http.service import maintenance as maintenance_service
+from ...api.http.service import mcp as mcp_service
 from ...api.http.service import model as model_service
 from ...api.http.service import monitoring as monitoring_service
 from ...api.http.service import pipeline as pipeline_service
@@ -109,6 +110,9 @@ class BuildAppStage(stage.BootingStage):
 
         bot_service_inst = bot_service.BotService(ap)
         ap.bot_service = bot_service_inst
+
+        mcp_service_inst = mcp_service.MCPService(ap)
+        ap.mcp_service = mcp_service_inst
 
         workspace_settings_service_inst = operation_trace_service.WorkspaceSettingsService(ap)
         ap.workspace_settings_service = workspace_settings_service_inst

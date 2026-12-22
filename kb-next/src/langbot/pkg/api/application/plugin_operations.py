@@ -538,7 +538,8 @@ async def _check_limit(ap, context):
     limit = limits.get('max_extensions', -1)
     if limit >= 0:
         plugins = await ap.plugin_connector.list_plugins()
-        if len(plugins) >= limit:
+        servers = await ap.mcp_service.get_mcp_servers(context)
+        if len(plugins) + len(servers) >= limit:
             raise ExtensionLimitReachedError(
                 t('Maximum number of {resource} ({limit}) reached', resource=t('extensions'), limit=limit)
             )

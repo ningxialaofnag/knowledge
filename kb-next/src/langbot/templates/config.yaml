@@ -9,7 +9,7 @@ api:
     # OAuth redirects trust only these server-side values, never request Host
     # or Origin headers.
     webui_url: ''
-    # Global API key for the HTTP service API. When set to a
+    # Global API key for the HTTP service API and the MCP server. When set to a
     # non-empty string, this key is accepted anywhere a web-UI-created API key is
     # accepted (X-API-Key header or "Authorization: Bearer <key>"), WITHOUT any
     # login session and without a database record. Leave empty to disable.
@@ -351,6 +351,14 @@ runner:
     #       - agent_run:admin
     #       - runtime:admin
     admin_plugins: []
+mcp:
+    # Bound instance-wide MCP startup and shutdown bursts. Supports
+    # MCP__LIFECYCLE_CONCURRENCY and is clamped to a maximum of 128.
+    lifecycle_concurrency: 16
+    # Stdio MCP defaults off for box.backend=opensandbox and on otherwise.
+    # Cloud v2 requires an explicit false. HTTP and SSE are independent.
+    # stdio:
+    #     enabled: false
 monitoring:
     query_limits:
         # Maximum records materialized by one paginated monitoring request.
@@ -395,9 +403,9 @@ box:
     # Master switch for the Box sandbox runtime. When false, LangBot does NOT
     # attempt to connect to a remote Box runtime nor start a local stdio Box
     # subprocess. Disabling Box disables execution-backed features: native
-    # sandbox tools (exec/read/write/edit/glob/grep) and agent-side skill
-    # registration. Skill management, activation, and read-only package
-    # resources remain available without Box.
+    # sandbox tools (exec/read/write/edit/glob/grep), agent-side skill
+    # registration, and stdio-mode MCP servers. Skill management, activation,
+    # and read-only package resources remain available without Box.
     enabled: true
     # 'host' runs commands directly as the Box Runtime user without sandbox
     # isolation. It is never auto-selected and is only for trusted local
@@ -499,13 +507,13 @@ box:
         # Every sandbox command, including untrusted agent commands, can read them;
         # do not put secrets here. Loaded at startup; ignored in multi-workspace deployments.
         env: {}
-    # Default nsjail cgroup memory limit for each managed process, in MB.
-    # Node.js processes (npx/bunx) need more memory than Python ones because V8
+    # Default nsjail cgroup memory limit for each MCP stdio server process, in MB.
+    # Node.js MCP servers (npx/bunx) need more memory than Python ones because V8
     # and WebAssembly modules (e.g. undici llhttp) reserve large virtual address
     # space at startup. Setting this too low causes processes to be killed with
     # return_code=137 (OOM kill); the symptom is "Box managed process exited
     # unexpectedly" in the logs.  Raise on machines with ample RAM; lower only if
-    # you run exclusively Python (uvx) processes.
+    # you run exclusively Python (uvx) MCP servers.
     # Can also be set via BOX__DEFAULT_MEMORY_MB. Default: 1536.
     default_memory_mb: 1536
     docker:

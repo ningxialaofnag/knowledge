@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from langbot.pkg.api.application import capabilities, workflow_operations
+from langbot.pkg.api.application import workflow_operations
 from langbot.pkg.workflow import flow, graph, steps
 from langbot.pkg.workflow.graph import CATALOG
 

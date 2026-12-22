@@ -483,6 +483,33 @@ _BINDINGS = (
     ('bot.admins.list', 'bot_service', 'bot', 'BotService', 'get_bot_admins', 'RESOURCE_VIEW', False),
     ('bot.admins.add', 'bot_service', 'bot', 'BotService', 'add_bot_admin', 'RESOURCE_MANAGE', True),
     ('bot.admins.delete', 'bot_service', 'bot', 'BotService', 'delete_bot_admin', 'RESOURCE_MANAGE', True),
+    ('mcp.server.list', 'mcp_service', 'mcp', 'MCPService', 'get_mcp_servers', 'RESOURCE_VIEW', False),
+    ('mcp.server.get', 'mcp_service', 'mcp', 'MCPService', 'get_mcp_server_by_name', 'RESOURCE_VIEW', False, _RESOURCE),
+    ('mcp.server.create', 'mcp_service', 'mcp', 'MCPService', 'create_mcp_server', 'RESOURCE_MANAGE', True),
+    ('mcp.server.update', 'mcp_service', 'mcp', 'MCPService', 'update_mcp_server', 'RESOURCE_MANAGE', True),
+    ('mcp.server.delete', 'mcp_service', 'mcp', 'MCPService', 'delete_mcp_server', 'RESOURCE_MANAGE', True),
+    ('mcp.server.test', 'mcp_service', 'mcp', 'MCPService', 'test_mcp_server', 'RESOURCE_MANAGE', True),
+    ('mcp.server.logs', 'mcp_service', 'mcp', 'MCPService', 'get_mcp_server_logs', 'AUDIT_VIEW', False),
+    ('mcp.server.runtime', 'mcp_service', 'mcp', 'MCPService', 'get_runtime_info', 'RESOURCE_VIEW', False),
+    ('mcp.resource.list', 'mcp_service', 'mcp', 'MCPService', 'get_mcp_server_resources', 'RESOURCE_VIEW', False),
+    (
+        'mcp.resource.templates',
+        'mcp_service',
+        'mcp',
+        'MCPService',
+        'get_mcp_server_resource_templates',
+        'RESOURCE_VIEW',
+        False,
+    ),
+    (
+        'mcp.resource.read',
+        'mcp_service',
+        'mcp',
+        'MCPService',
+        'read_mcp_server_resource_envelope',
+        'RESOURCE_VIEW',
+        False,
+    ),
     ('skill.list', 'skill_service', 'skill', 'SkillService', 'list_skills', 'RESOURCE_VIEW', False),
     ('skill.get', 'skill_service', 'skill', 'SkillService', 'get_skill', 'RESOURCE_VIEW', False, _RESOURCE),
     (
@@ -790,6 +817,7 @@ _LIST_OPS_BY_ENTITY = {
     'agent': 'agent.list',
     'model': 'model.llm.list',
     'provider': 'provider.list',
+    'server': 'mcp.server.list',
     'adapter': 'adapter.list',
     'account': 'workspace.member.list',
     'workspace': 'workspace.current',
@@ -818,6 +846,8 @@ def _field_description(name: str, operation_id: str) -> str | None:
         return 'Search query string used to filter results'
     if name == 'model_uuid':
         return 'UUID of the model; get it from model.llm.list'
+    if name == 'server_uuid':
+        return 'UUID of the MCP server; get it from mcp.server.list'
     if name == 'target_uuid' and operation_id == 'bot.routes.bind':
         return 'For an Agent, get it from agent.list. For a Pipeline, get it from pipeline.list.'
     if name.endswith('_uuid'):

@@ -20,7 +20,7 @@ class WorkspaceLimitExceededError(WorkspaceError):
 
 
 class ExtensionLimitReachedError(ValueError):
-    """Raised when a Workspace already holds as many extensions as its plan allows."""
+    """Raised when a Workspace already holds as many plugins and MCP servers as its plan allows."""
 
     code = 'extension_limit'
 

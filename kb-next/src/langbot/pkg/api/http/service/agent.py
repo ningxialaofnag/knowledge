@@ -26,7 +26,7 @@ from ....agent.runner.config_schema import (
     set_llm_model_selection,
 )
 from ....agent.runner.errors import RunnerNotFoundError
-from ....agent.runner.execution_context import build_execution_query
+from ....agent.runner.execution_context import build_execution_query, project_mcp_resource_config
 from ....agent.runner.host_models import (
     AgentBinding,
     AgentEventEnvelope,
@@ -85,6 +85,7 @@ class AgentService:
                 host_tools = await get_tool_catalog(
                     context,
                     include_skill_authoring=True,
+                    include_mcp_resource_tools=True,
                 )
             except Exception as exc:
                 self.ap.logger.warning(f'Failed to load Agent Host tool catalog: {exc}')
@@ -391,6 +392,7 @@ class AgentService:
         if prompt_extra:
             prompt_config = [*prompt_config, {'role': 'system', 'content': str(prompt_extra)}]
         execution_query = build_execution_query(event, [], execution_context)
+        project_mcp_resource_config(execution_query, runner_config)
         if skill_catalog:
             execution_query.variables['_product_skill_catalog'] = skill_catalog
         if artifact_ids:

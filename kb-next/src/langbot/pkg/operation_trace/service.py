@@ -350,7 +350,7 @@ ACTION_RULE_TABLE: typing.Final[tuple[ActionRule, ...]] = (
         bucket='read',
         resource_type='member',
     ),
-    # --- Extension lifecycle (plugins, pages, skills) -------------------
+    # --- Extension lifecycle (plugins, pages, skills, MCP) --------------
     ActionRule(
         action='plugin_view',
         category='extension',
@@ -427,6 +427,25 @@ ACTION_RULE_TABLE: typing.Final[tuple[ActionRule, ...]] = (
         category='extension',
         bucket='write',
         resource_type='skill',
+    ),
+    # --- MCP -------------------------------------------------------------
+    ActionRule(
+        action='mcp_view',
+        category='integration',
+        bucket='read',
+        resource_type='mcp_server',
+    ),
+    ActionRule(
+        action='mcp_config',
+        category='integration',
+        bucket='write',
+        resource_type='mcp_server',
+    ),
+    ActionRule(
+        action='mcp_delete',
+        category='integration',
+        bucket='write',
+        resource_type='mcp_server',
     ),
     # --- Pipelines -------------------------------------------------------
     ActionRule(
@@ -603,14 +622,14 @@ _ROUTE_RULES: typing.Final[tuple[tuple[tuple[str, ...], str, str | None, str | N
         'plugin_view',
     ),
     (('/plugins/', '/config'), 'plugin_view', 'plugin_config', None, 'plugin_view'),
-    # LANG-439: sharing Skills / prompts to LangBot Space, and
+    # LANG-439: sharing Skills / MCP servers / prompts to LangBot Space, and
     # (un)favoriting library prompts with the bound LangBot Account.
     (('/space-share/',), 'view', 'content_publish', 'content_publish', 'view'),
     (('/plugins/', '/page-api'), 'page_view', 'page_view', None, 'page_view'),
     (('/plugins/', '/upgrade'), 'plugin_view', 'plugin_upgrade', None, 'plugin_view'),
     (('/plugins/', '/logs'), 'plugin_view', 'plugin_view', None, 'plugin_view'),
     (('/plugins',), 'plugin_view', 'plugin_view', 'plugin_uninstall', 'plugin_view'),
-    # The pipeline extension bindings (plugins / skills) live on
+    # The pipeline extension bindings (plugins / MCP servers / skills) live on
     # ``/pipelines/<uuid>/extensions``, not on a plugin. Without this rule the
     # generic fragment below would classify the change as a plugin config edit.
     # The read keeps the generic ``view`` for backwards-compatible labelling.
@@ -622,6 +641,9 @@ _ROUTE_RULES: typing.Final[tuple[tuple[tuple[str, ...], str, str | None, str | N
     # the read bucket where a mutation-level Workspace never persisted it.
     (('/skills/', '/install'), 'skill_view', 'skill_install', None, 'skill_view'),
     (('/skills',), 'skill_view', 'skill_update', 'skill_uninstall', 'skill_view'),
+    # --- MCP servers -----------------------------------------------------
+    (('/mcp/', '/config'), 'mcp_view', 'mcp_config', None, 'mcp_view'),
+    (('/mcp',), 'mcp_view', 'mcp_config', 'mcp_delete', 'mcp_view'),
     # --- Member management ----------------------------------------------
     (('/members',), 'member_view', 'member_role_update', None, 'member_view'),
     (('/invitations',), 'member_view', 'member_invite', None, 'member_view'),

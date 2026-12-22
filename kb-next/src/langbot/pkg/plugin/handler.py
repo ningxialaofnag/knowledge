@@ -87,6 +87,7 @@ def _plugin_runtime_action(name: str, value: str) -> Any:
 _HOST_RESERVED_QUERY_VAR_PREFIXES = (
     '_host_',
     '_pipeline_bound_',
+    '_pipeline_mcp_',
     '_monitoring_',
     '_sandbox_',
     '_authorized',
@@ -251,6 +252,17 @@ def _validate_frozen_tool_source_identity(
                 source_ref = {'source': source, 'source_id': None}
             elif source == 'plugin' and isinstance(source_id, str):
                 source_ref = {'source': source, 'source_id': source_id}
+            elif source == 'mcp':
+                from ..provider.tools.loaders.constants import (
+                    MCP_TOOL_LIST_RESOURCES,
+                    MCP_TOOL_READ_RESOURCE,
+                )
+
+                if isinstance(source_id, str) or tool_name in {
+                    MCP_TOOL_LIST_RESOURCES,
+                    MCP_TOOL_READ_RESOURCE,
+                }:
+                    source_ref = {'source': source, 'source_id': source_id}
             elif source == 'platform' and source_id == tool_name:
                 source_ref = {'source': source, 'source_id': source_id}
 
@@ -2009,7 +2021,7 @@ class RuntimeConnectionHandler(handler.Handler):
                 result = await self.ap.tool_mgr.execute_func_call(
                     **execute_kwargs,
                 )
-                # Loaders may return Pydantic models (e.g. list[ContentElement]);
+                # Loaders may return Pydantic models (e.g. MCP list[ContentElement]);
                 # the action contract requires plain JSON values.
                 result = _serialize_plugin_api_result(result)
                 if is_runner_call:
@@ -2379,11 +2391,11 @@ class RuntimeConnectionHandler(handler.Handler):
             tools = []
             if 'plugin_tools' in grants:
                 tools.extend(tool.to_plain_dict() for tool in await self.ap.plugin_connector.list_tools())
-            catalog = await self.ap.tool_mgr.get_resolved_tool_catalog(execution)
+            catalog = await self.ap.tool_mgr.get_resolved_tool_catalog(execution, include_mcp_resource_tools=True)
             tools.extend(
                 item
                 for item in catalog
-                if {'builtin': 'sandbox', 'skill': 'sandbox'}.get(item['source']) in grants
+                if {'mcp': 'mcp', 'builtin': 'sandbox', 'skill': 'sandbox'}.get(item['source']) in grants
             )
             return handler.ActionResponse.success(data={'tools': tools})
 
