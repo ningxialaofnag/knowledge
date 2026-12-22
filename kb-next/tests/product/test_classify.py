@@ -223,3 +223,22 @@ async def test_rollback_can_cycle_between_versions(tmp_path: Path):
     assert svc.current()['version'] == v1
     svc.rollback()
     assert svc.current()['version'] == v2
+
+
+async def test_background_draft_write_waits_for_rename_lock(tmp_path: Path):
+    """B-14：后台任务写草稿前必须等 _lock，不能覆盖并发改名。"""
+    import threading
+    import time
+
+    svc = _service(tmp_path)
+    draft = svc.build_draft('fast', 'manual', 3)
+    svc.build_draft = lambda *a, **k: draft  # type: ignore[method-assign]
+    svc._lock.acquire()
+    t = threading.Thread(target=svc._run_job, args=('fast', 'manual', 3), daemon=True)
+    t.start()
+    time.sleep(0.3)
+    blocked = not svc.draft_path.exists()
+    svc._lock.release()
+    t.join(timeout=5)
+    assert blocked, '后台任务在持锁期间写了草稿'
+    assert svc.draft_path.exists()
