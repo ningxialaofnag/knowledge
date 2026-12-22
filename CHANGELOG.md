@@ -12,6 +12,21 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [1.5.0] - 2026-12-22
+
+### 审计缺陷修复（2026-12-22 审计，A-02~A-51、Q-127）
+
+- **安全与数据完整性**：A-01/A-23 文档删除与重处理改用 `safe_abs`，拒绝反斜杠/越界路径；A-04 上传请求上限 4096MB、单文件 1024MB 统一（低配自动夹紧）；A-50 长文档入库默认不再截断到 70 块，生产已重索引剩余 0 篇；A-51 WPS 首轮 `.docm`/`.rtf` 改标 skipped、`.doc` 回退 plain、PDF 抽取失败标 skipped；A-28 上传旧版本移入隐藏 `.upload-history/`（每目标保留 5 份），旧 `.old.*` 从列表隐藏。
+- **LangBot / 渠道 / 扩展**：A-02/A-11 平台键与白名单归一（35 个适配器 0 失配，wecombot 与 wecom 隔离）；A-05/A-06 插件与工作流 knowledge 能力接回 `kb_core` 检索；A-07 恢复 MCP、40+ 个 `/api/v1` 控制组、`/admin`、marketplace、cloud/Space 与网关转发（唯一替换自带 RAG）；A-15 扩展允许 SDK 8 类组件；A-41 技能下载 URL 校验公网地址并逐跳校验重定向；A-49 补插件 SPDX 许可政策并统一目录/API/页面/README 口径；A-37 校正版本记录与内置技能/扩展口径；A-38 移除旧 LocalAgent 源码副本与测试 sys.path 注入；A-39 清理 RAG 残留配置（保留旧表/迁移）；A-48 wheel 补齐 `builtin/`、`LICENSES/`、`THIRD-PARTY-NOTICES.md`；A-08 声明并安装 `beautifulsoup4` / `pynacl`。
+- **WPS 同步与设置**：A-03 检查点保留未处理条目与 `failed_ts`（限流后不再丢文件）；A-10 目标路径冲突/改名不再覆盖；A-09 四个写接口统一写守卫并落设置审计；A-27 字符串布尔严格解析（`"false"` 真正关闭，非法值 400）；A-42 授权链接仅放行 https 并加 `rel="noopener noreferrer"`；A-44 分页重复 `next_page_token` 终止并修正共享盘子目录 `drive_id`。
+- **界面与前端**：A-16 `[hidden]` 显示修复（WPS 按钮/二维码）；A-17 轮询失败指数退避与 10s 超时；A-29 轮询不覆盖未保存表单；A-30 请求中禁用按钮、unavailable 禁用连接；A-31 状态/时间字段转义；A-32 内联事件参数改 `data-*`/`jarg`；A-33 写作进度文本去重复转义；A-36 旧壳巡检脚本更新到 1.3 壳并修手机菜单不可见与写作 iframe 底色；S-459 文章表长文件名不再撑破操作列。
+- **后端与运维**：A-13 网关解码 chunked 请求体、502 长度按实际 body；A-14 备份 SQLite 在线备份 + 归档/manifest 同源；A-12 移植 `compact_db` 并修复 `optimize()`；A-18~A-22 旧站配置/路径跟随 `RAG_*`、上传目录拒绝代码/配置目录、空输出目录不再落 cwd；A-20 入库尾部窗口不再丢上传；A-24 测试根始终由 `KB_TEST_ROOT` 派生；A-25/A-26/A-46 会话对外过滤 `writing_prep`、`run_end` 按 outcome 报状态、并发 SSE 以存储为准合并写；A-47 规格细化正确 await 模型端口（S-424）；A-45 设置/白名单读写加锁；A-35 更新四个旧测试 5 项过时断言；A-34 deploy/diag 移除已删旧通道引用；A-40 刷新路由地图并让门禁核对；A-43 重建用户手册 PDF 并补 README 链接；Q-127 新增 `docs/升级渠道与边界.md`，写明应用中心包无 `.git` 不自升级与可用入口。
+
+### 验收
+
+- 用户 2026-12-22 19:45 回复「我只能验收通过」，A-02~A-51、Q-127 共 50 项统一验收关闭（见 `docs/audit/2026-12-22-bug-ledger.md`）。
+- 收口前全量回归：kb-next `tests/product + tests/native_agent` **882 passed**、`tests/kb_core + tests/legacy` **99 passed**，compileall/ruff/no_flask/no_cloud 通过；旧站 `pycheck` **223 个文件 OK**、26 个相关脚本 25 个 rc=0（`test_t39` 2 项为 `dist/` 无 FPK 的预期环境失败）；界面 `tools/ui/audit.py` 全量 **`== FAIL: 0 ==`**。证据 `docs/evidence/audit-fix-20261222/acceptance-sweep-20261222-1935.txt`。
+
 ## [1.3.0] - 2026-12-22
 
 ### 知识图谱
