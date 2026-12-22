@@ -984,14 +984,14 @@
     return 'rgba(' + ((v >> 16) & 255) + ',' + ((v >> 8) & 255) + ',' + (v & 255) + ',' + alpha + ')';
   }
   function embedDesktopFrame() {
-    /* 嵌入浅色外壳的固定图框（1440×900 设计坐标）：四档共用同一位置与大小。 */
-    return { x: 344, y: 150, w: 1078, h: 580 };
+    /* 嵌入浅色外壳的固定图框（1440×900 设计坐标）：四档共用同一位置与大小，
+       左右分别是文字信息列与详情/观测面板，框本身不再被面板遮住。 */
+    return { x: 344, y: 150, w: 730, h: 580 };
   }
   function relViewport(mobile) {
     if (mobile) return { x: 0, y: 0, w: MW, h: MH };
     if (document.documentElement.classList.contains('embed')) {
-      /* 关系图右侧 336px 是详情面板，镜头只在面板左侧的可见区域内铺开。 */
-      return { x: 344, y: 150, w: 730, h: 580 };
+      return embedDesktopFrame();
     }
     /* 顶部标题/说明区在 y<344，右侧是 336px 的关系面板；图只排进剩下的区域。 */
     return { x: 18, y: 344, w: 1030, h: 494 };
@@ -3842,6 +3842,10 @@
     updateDocLinked();
     canvas.style.cursor = view === 'focus' ? 'grab' : '';
     setViewUI(view);
+    if (document.documentElement.classList.contains('embed') && window.innerWidth > 900) {
+      /* 总览/文档的右侧信息列由观测侧栏补位，图谱/对话由关系详情面板补位；两者同一位置 */
+      setPanel(view === 'overview' || view === 'library');
+    }
     /* 所有进出档与同档换星团共用同一个插值时长，镜头不会忽快忽慢。 */
     startTransition(makeTarget(view, selected), TRANSITION_MS);
     needsRedraw = true;
@@ -4505,6 +4509,10 @@
     if (starIsActive() && currentView !== 'focus') starStartCruise(true);
     relUpdateZoomUI();
     relUpdateCruiseUI();
+    if (document.documentElement.classList.contains('embed') && window.innerWidth > 900
+        && (currentView === 'overview' || currentView === 'library')) {
+      setPanel(true);
+    }
     requestAnimationFrame(frame);
     loadLive();
   }
