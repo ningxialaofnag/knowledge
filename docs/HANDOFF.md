@@ -4,7 +4,7 @@
 >
 > **当前批准范围（2026-12-22 用户最新指令）**：NAS 实际在 1.3.0 上继续审计修复，计划全部条目收齐后再统一升 1.5.0；用户要求现在先把已提交的 **1.3.0** 同步到主线并发布一版，等 1.5.0 出来后再另发一版。同时重做整套软件截图，更新 README、用户手册、说明书、功能介绍、安装/FAQ/下载页并同步 Gitee/GitHub；清理这台 Mac 上过时的本项目安装包、构建物、临时文件与可安全清理的开发缓存（保留个人文件、运行数据、证据链、许可）。本轮不改 NAS 生产；1.5.0 由 NAS 收口后另做。
 
-更新时间：**2026-12-22 14:18**（**1.3.0 已公开发行**：合入 NAS 1.1–1.3 共 98 个提交；全量重截 35 张图；README/用户手册/说明书/架构/FAQ/安装说明重写；FPK/DMG 重建并在本机原生安装通过；清理本机约 30.8 GiB）　｜　写单原因：1.3.0 发布收口、下一轮 1.5.0 待接
+更新时间：**2026-12-22 14:18**（**1.3.0 已公开发行**：合入 NAS 1.1–1.3 共 98 个提交；全量重截 35 张图；README/用户手册/说明书/架构/FAQ/安装说明重写；FPK/DMG 重建并在本机原生安装通过；清理本机约 35.8 GiB）　｜　写单原因：1.3.0 发布收口、下一轮 1.5.0 待接
 
 ## 2026-12-22 14:18 公开发行 1.3.0（NAS 同步 + 界面截图/文档全量重做 + 本机清理）
 
@@ -18,7 +18,7 @@
   - `知识中枢-1.3.0-macOS.dmg`：**61,830,954 字节**，SHA-256 `fc81b065fe0ef681cbb40fd06cd724dc4a25b419c149a6c758b8966a24b128a3`；`./mac/installer/build.sh` rc=0，`hdiutil verify` 通过，通用 x86_64+arm64，签名自检通过。
 - **本机实装**：最终 DMG 挂载后从原生安装器六项「已就绪」→「下一步：配置」→「启动知识中枢」；`~/Applications/知识中枢.app` Info=1.3.0，`~/Library/Application Support/知识中枢/.kb-release.json` = `version 1.3.0 / tag v1.3.0 / commit c2542116…`；四组件在本机端口 8765 网关、8766 API、8767 旧站、8768 新智能体全部正常，agent.log 显示插件运行时已连接。真实 Chromium 检查 6 个页面/入口全部 HTTP 200、console error 0、HTTP 4xx/5xx 0（`browser-smoke.json`）。本机复用已有本机 Python/依赖/模型，本地为空库且模型未配，不作为模型成稿/外部渠道验收；未改 NAS 生产。完整证据 `docs/evidence/install-1.3.0/README.md`。
 - **公开发行**：Gitee/GitHub main 与 tag v1.3.0 已推送（首次推送 main=`53093fba`，后续收尾文档提交再补推）；`scripts/kb_release.py` 成功：GitHub release id `492343902`、Gitee release id `1493651`，两站各 2 个包且只保留 v1.3.0，旧 v1.0.1 release（GitHub 490750612 / Gitee 1487906）已删除；发行说明已补两个包的 SHA-256。`kb_download_page.py --check`、`kb_release.py --check-docs` 均通过；文档已改为只留 1.3.0。
-- **本机清理（`docs/evidence/cleanup-20261222/README.md`）**：删旧安装包 57 个约 3.03 GiB + 发布后删 1.0.1 旧包约 145 MiB；删 `deploy/.build` 两次合计约 478 MiB、`mac/installer/.build` 4.1 MiB、旧 `shots/ui-audit`/`ui-matrix` 约 74 MiB、源码树可再生缓存；删 `$TMPDIR/included*` 158 个旧临时构建目录 **7.55 GiB**；删可重建开发缓存（pip/pnpm/go-build/Homebrew/electron/npm/uv）**19.55 GiB**；合计 **约 30.8 GiB**。工作区 6.1→3.0 GiB。保留个人 Music/Downloads/模型与运行数据、两个 venv（后续还要迭代）、Git 历史与全部证据/许可，未动 NAS 生产。
+- **本机清理（`docs/evidence/cleanup-20261222/README.md`）**：删旧安装包 57 个约 3.03 GiB + 发布后删 1.0.1 旧包约 145 MiB；删 `deploy/.build` 两次合计约 478 MiB、`mac/installer/.build` 4.1 MiB、旧 `shots/ui-audit`/`ui-matrix` 约 74 MiB、源码树可再生缓存；删 `$TMPDIR/included*` 158 个旧临时构建目录 **7.55 GiB**；删可重建开发缓存（pip/pnpm/go-build/Homebrew/electron/npm/uv）**19.55 GiB**；另清 `/private/tmp/kb-*` 旧发布准备残留约 5.06 GiB；合计 **约 35.8 GiB**。工作区 6.1→3.0 GiB。保留个人 Music/Downloads/模型与运行数据、两个 venv（后续还要迭代）、Git 历史与全部证据/许可，未动 NAS 生产。
 - **边界与下一步**：本轮固定为 1.3.0；NAS 继续修剩余审计条目，计划全部收口后再升 **1.5.0**，届时 Mac 发布线再从 NAS 拉回收口、重打 FPK/DMG、补齐受影响截图/文档并另发一版。WPS 同步需本机 `kdocs-cli` 与授权，真实外部渠道需凭据/回调；本机演示空库，不把它们写成已真实验收。
 
 ## 2026-12-21 13:40 macOS DMG 实装验收与 1.0.1 修复发布
