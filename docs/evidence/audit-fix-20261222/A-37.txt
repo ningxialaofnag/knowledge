@@ -1,0 +1,38 @@
+=== A-37 版本记录/内置目录口径一致 ===
+2026-12-22 17:42 CST
+
+【修复前】
+  kb-next/builtin/extensions.json：
+    - builtin-skills 名称「内置技能集（11+1）」，描述「11 个内置写作/办公技能与 1 个迁入的用户技能」
+    - 5 个内置扩展 version 均为 0.1.0-dev.1（产品已到 1.3.0）
+    实际 builtin/skills 目录 12 个（biaoshu/excel/fangan/gongwen/grilling/guifan/
+    jiancha/jishu-wendang/lunwen/ppt/zhaobiao/zhidu），user_skills 1 个（capital-21c）。
+  kb-next/docs/UPSTREAM.md：产品版本写 0.0.111、__init__ 回退说明也写 0.0.111；
+    SDK 行已是 0.7.36。
+  kb-next/sdk/SOURCE.json：version/tag 0.7.24；但 sdk/pyproject.toml 与
+    sdk/src/langbot_plugin/version.py 均为 0.7.36；PRODUCT_VERSION 1.3.0、
+    UPSTREAM_SDK_VERSION 0.7.36。
+  新增一致性测试在 HEAD 干净 worktree 运行：4 failed（上述四处全部命中）。
+
+【根因】版本发布时只更新主版本源，文档/清单里的技能数量、产品版本、
+  内置扩展版本未跟随；SDK 从上游 LangBot v4.12.3 带来时包声明是 0.7.36，
+  但 SOURCE.json 仍停留在导入基线 v0.7.24 的元数据。
+
+【修法】
+  - extensions.json：技能集名改「（12+1）」、描述改「12 个内置…」；5 个内置扩展
+    version 统一为 1.3.0（plugin 条目的 0.1.2/0.1.4 保持各自发行版本）。
+  - UPSTREAM.md：产品版本 → 1.3.0（历史号 0.0.111/1.0.0-rc.1 注明）；
+    __init__ 回退说明 → 1.3.0。
+  - sdk/SOURCE.json：version → 0.7.36，并在 note 说明导入基线仍是 v0.7.24
+    （revision 不变），随 LangBot v4.12.3 带来的包声明为 0.7.36。
+  - 新增 kb-next/tests/product/test_version_records.py：技能数量=实际目录数、
+    内置扩展版本=PRODUCT_VERSION、UPSTREAM.md 产品/SDK/上游版本=单一来源、
+    sdk/SOURCE.json 版本=pyproject=version.py=UPSTREAM_SDK_VERSION。
+
+【修复后】
+  kb-next/.venv/bin/python -m pytest kb-next/tests/product/test_version_records.py -q：
+    4 passed（修复前 worktree：4 failed）
+  同 venv test_step18_extensions.py：11 passed
+  ./scripts/kb_ver.sh --check：✓ 版本一致：1.3.0（8 个版本源）
+  生产 GET /api/product/settings/extensions：catalog 5 个内置扩展 version=1.3.0，
+    invalid_catalog=0，插件自身版本仍为 0.1.2/0.1.4。
