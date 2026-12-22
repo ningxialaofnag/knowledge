@@ -140,7 +140,13 @@ class ClassifyService:
         if not isinstance(st, dict):
             st = {'status': 'idle'}
         st = dict(st)
-        st['running'] = bool(self._thread is not None and self._thread.is_alive())
+        running = bool(self._thread is not None and self._thread.is_alive())
+        st['running'] = running
+        if st.get('status') == 'running' and not running:
+            # 进程退出/线程异常留下的持久 running：不要永远卡在前端轮询里（B-16）。
+            st['status'] = 'interrupted'
+            st['message'] = '上次分类被进程退出中断，请重新开始分类'
+            st['finished'] = st.get('finished') or _now()
         return st
 
     def _set_state(self, **kw) -> None:
@@ -254,7 +260,14 @@ class ClassifyService:
             self._thread = threading.Thread(
                 target=self._run_job, args=(mechanism, k_mode, k),
                 name='kb-classify', daemon=True)
-            self._thread.start()
+            try:
+                self._thread.start()
+            except Exception as exc:  # noqa: BLE001 - 启动失败必须回收 running
+                self._thread = None
+                self._set_state(status='failed', stage='error', progress=1.0,
+                                message='分类启动失败：' + str(exc)[:160],
+                                finished=_now(), error=str(exc)[:400])
+                raise ClassifyError('启动分类失败：' + str(exc)[:160])
         return {'ok': True, 'started': True, 'state': self.state()}
 
     def _run_job(self, mechanism: str, k_mode: str, k: int | None) -> None:
