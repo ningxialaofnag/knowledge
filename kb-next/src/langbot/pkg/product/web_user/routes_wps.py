@@ -7,6 +7,7 @@ import os
 
 from quart import jsonify, request
 
+from ..settings.audit import record as audit_record
 from ..wps_sync import WpsError, WpsSyncManager
 from .common import has_rule, json_error
 
@@ -22,6 +23,30 @@ def _manager(app):
     if manager is None:
         return None
     return manager
+
+
+def _write_guard():
+    """WPS 写接口的同源/自定义头守卫（跨站简单表单 POST 必须被挡掉）。"""
+    headers = request.headers
+    if (headers.get("X-KB-Shell") or "").strip() == "1":
+        return None
+    if (headers.get("X-Requested-With") or "").strip() in {"kb-wps", "XMLHttpRequest"}:
+        return None
+    base = request.host_url.rstrip("/")
+    origin = (headers.get("Origin") or "").strip().rstrip("/")
+    if origin and origin == base:
+        return None
+    referer = (headers.get("Referer") or "").strip()
+    if referer and (referer == base or referer.startswith(base + "/")):
+        return None
+    return json_error("缺少写操作标记，请从系统内 WPS 同步页面操作", 403)
+
+
+def _audit(ap, action, fields=()):
+    try:
+        audit_record(ap, action=action, object_id="wps", fields=fields)
+    except Exception:  # noqa: BLE001 - 审计失败不阻断操作
+        pass
 
 
 def register_routes(app, ap=None, *, settings=None) -> None:
@@ -55,6 +80,9 @@ def register_routes(app, ap=None, *, settings=None) -> None:
     if not has_rule(app, "/api/wps/settings", "POST"):
         @app.post("/api/wps/settings")
         async def user_wps_settings():
+            blocked = _write_guard()
+            if blocked is not None:
+                return blocked
             body = await request.get_json(silent=True)
             if not isinstance(body, dict):
                 return json_error("请求体必须是 JSON 对象")
@@ -73,11 +101,15 @@ def register_routes(app, ap=None, *, settings=None) -> None:
                 return json_error(str(exc))
             except Exception as exc:  # noqa: BLE001
                 return json_error(f"保存 WPS 同步设置失败：{str(exc)[:180]}", 500)
+            _audit(ap, "wps.settings", ("enabled", "interval_minutes"))
             return jsonify(status)
 
     if not has_rule(app, "/api/wps/sync", "POST"):
         @app.post("/api/wps/sync")
         async def user_wps_sync():
+            blocked = _write_guard()
+            if blocked is not None:
+                return blocked
             mgr = _manager(app)
             if mgr is None:
                 return json_error("WPS 同步服务未就绪", 503)
@@ -93,11 +125,15 @@ def register_routes(app, ap=None, *, settings=None) -> None:
             if not result.get("ok"):
                 return json_error(str(result.get("error") or "WPS 尚未授权"), 409)
             state = await _run(mgr.status)
+            _audit(ap, "wps.sync", ("reason",))
             return jsonify({**result, "state": state})
 
     if not has_rule(app, "/api/wps/auth/start", "POST"):
         @app.post("/api/wps/auth/start")
         async def user_wps_auth_start():
+            blocked = _write_guard()
+            if blocked is not None:
+                return blocked
             mgr = _manager(app)
             if mgr is None:
                 return json_error("WPS 同步服务未就绪", 503)
@@ -107,11 +143,15 @@ def register_routes(app, ap=None, *, settings=None) -> None:
                 return json_error(str(exc), 400)
             except Exception as exc:  # noqa: BLE001
                 return json_error(f"启动 WPS 授权失败：{str(exc)[:180]}", 500)
+            _audit(ap, "wps.auth.start", ("auth",))
             return jsonify({"ok": True, "auth": auth, "state": await _run(mgr.status)})
 
     if not has_rule(app, "/api/wps/auth/cancel", "POST"):
         @app.post("/api/wps/auth/cancel")
         async def user_wps_auth_cancel():
+            blocked = _write_guard()
+            if blocked is not None:
+                return blocked
             mgr = _manager(app)
             if mgr is None:
                 return json_error("WPS 同步服务未就绪", 503)
@@ -119,6 +159,7 @@ def register_routes(app, ap=None, *, settings=None) -> None:
                 state = await _run(mgr.cancel_auth)
             except Exception as exc:  # noqa: BLE001
                 return json_error(f"取消 WPS 授权失败：{str(exc)[:180]}", 500)
+            _audit(ap, "wps.auth.cancel", ("auth",))
             return jsonify({"ok": True, "state": state})
 
     @app.after_serving
