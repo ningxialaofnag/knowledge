@@ -154,12 +154,12 @@ def compact(cleanup_days: float | None = None, db_dir: str | None = None,
     t0 = time.time()
     if table is None:
         import rag_utils as ru
-        from wiki_engine import WRITE_LOCK, get_db, table_name
-        lock = ru.FileLock(WRITE_LOCK, timeout=900)
+        import wiki_engine
+        lock = ru.FileLock(wiki_engine.WRITE_LOCK, timeout=900)
         lock.acquire()
     try:
         if table is None:
-            table = get_db().open_table(table_name())
+            table = wiki_engine.get_db().open_table(wiki_engine.table_name())
         rows_before = table.count_rows()
         table.optimize(cleanup_older_than=timedelta(minutes=cleanup_minutes))
         rows_after = table.count_rows()
