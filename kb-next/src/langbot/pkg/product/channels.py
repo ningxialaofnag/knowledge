@@ -94,6 +94,10 @@ PLATFORM_CATALOG: tuple[dict[str, Any], ...] = (
     },
 )
 
+# 运行平台键的归一表。左边既可能是适配器清单 ID（telegram-omni），
+# 也可能是适配器类名（TelegramAdapter，见 botmgr 的 MessageContext）或历史别名。
+# 键必须是唯一真值：白名单/owner_sender_id/入站 gate 都只经过 normalize_platform()。
+# 6 个老渠道保留产品短键；其余渠道用适配器清单 ID 作为平台键。
 PLATFORM_ALIASES = {
     'wechat': 'wechat',
     'weixin': 'wechat',
@@ -107,8 +111,13 @@ PLATFORM_ALIASES = {
     'wecom': 'wecom',
     'wecomadapter': 'wecom',
     'wecom-omni': 'wecom',
+    # 企业微信智能机器人暂与自建应用共用键（A-11 会拆开隔离）。
     'wecombot': 'wecom',
+    'wecombotadapter': 'wecom',
     'wecombot-omni': 'wecom',
+    'wecomcs': 'wecomcs-omni',
+    'wecomcsadapter': 'wecomcs-omni',
+    'wecomcs-omni': 'wecomcs-omni',
     'dingtalk': 'dingtalk',
     'dingtalkadapter': 'dingtalk',
     'dingtalk-omni': 'dingtalk',
@@ -116,6 +125,55 @@ PLATFORM_ALIASES = {
     'lark': 'feishu',
     'larkadapter': 'feishu',
     'lark-omni': 'feishu',
+    'telegram': 'telegram-omni',
+    'telegramadapter': 'telegram-omni',
+    'telegram-omni': 'telegram-omni',
+    'discord': 'discord-omni',
+    'discordadapter': 'discord-omni',
+    'discord-omni': 'discord-omni',
+    'slack': 'slack-omni',
+    'slackadapter': 'slack-omni',
+    'slack-omni': 'slack-omni',
+    'line': 'line-omni',
+    'lineadapter': 'line-omni',
+    'line-omni': 'line-omni',
+    'kook': 'kook-omni',
+    'kookadapter': 'kook-omni',
+    'kook-omni': 'kook-omni',
+    'whatsapp': 'whatsapp-omni',
+    'whatsappadapter': 'whatsapp-omni',
+    'whatsapp-omni': 'whatsapp-omni',
+    'zalo': 'zalo-omni',
+    'zaloadapter': 'zalo-omni',
+    'zalo-omni': 'zalo-omni',
+    'aiocqhttp': 'onebot-v11',
+    'aiocqhttpadapter': 'onebot-v11',
+    'onebot-v11': 'onebot-v11',
+    'http_bot': 'http_bot',
+    'httpbotadapter': 'http_bot',
+    'http-bot-omni': 'http_bot',
+    'websocket': 'websocket',
+    'websocketadapter': 'websocket',
+    'web_page_bot': 'web_page_bot',
+    'webpagebotadapter': 'web_page_bot',
+    'officialaccount': 'officialaccount-omni',
+    'officialaccountadapter': 'officialaccount-omni',
+    'officialaccount-omni': 'officialaccount-omni',
+    'matrix': 'matrix',
+    'matrixadapter': 'matrix',
+    'mattermost': 'mattermost',
+    'mattermostadapter': 'mattermost',
+    'satori': 'satori',
+    'satoriadapter': 'satori',
+    'wechatpad': 'wechatpad',
+    'wechatpadadapter': 'wechatpad',
+    'gewechat': 'gewechat',
+    'gewechatadapter': 'gewechat',
+    'nakuru': 'nakuru',
+    'nakuruadapter': 'nakuru',
+    'qq-botpy': 'qq-botpy',
+    'qqbotpy': 'qq-botpy',
+    'officialadapter': 'qq-botpy',
 }
 
 TRANSPORT_LABELS = {
@@ -186,7 +244,8 @@ def normalize_platform(value: Any) -> str:
     raw = str(value or '').strip().lower()
     if raw in PLATFORM_ALIASES:
         return PLATFORM_ALIASES[raw]
-    for suffix in ('adapter', 'platform'):
+    # 发布前后缀（此前 canonical_adapter_name 处理的 -eba 等）也统一落到同一键。
+    for suffix in ('adapter', 'platform', '-eba', '-omni'):
         if raw.endswith(suffix) and raw[: -len(suffix)] in PLATFORM_ALIASES:
             return PLATFORM_ALIASES[raw[: -len(suffix)]]
     return raw
@@ -415,9 +474,12 @@ class ProductChannelService:
         if isinstance(peers, str):
             peers = [peers]
         peers = [str(item).strip() for item in (peers or []) if str(item).strip()]
-        # 兼容迁移前用户在策略里写了适配器名（openclaw-weixin）的白名单。
-        if not peers and platform_key == 'wechat':
-            for alias in ('openclaw-weixin', 'weixin', 'wechat'):
+        # 兼容迁移前用户在策略里写了适配器名/类名或老键的白名单。
+        # 同一个平台键下的别名互相兜底；新写入永远使用 platform_key。
+        if not peers:
+            for alias, canon in PLATFORM_ALIASES.items():
+                if canon != platform_key or alias == platform_key:
+                    continue
                 raw = allowlist.get(alias)
                 if isinstance(raw, str):
                     raw = [raw]

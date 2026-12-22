@@ -1,0 +1,28 @@
+=== A-02 运行平台键归一（2026-12-22） ===
+2026-12-22 12:29:04 CST
+
+【修复前复现】kb-next 旧 normalize_platform：
+TelegramAdapter telegramadapter | telegram-omni telegram-omni | eq= False
+DiscordAdapter discordadapter | discord-omni discord-omni | eq= False
+SlackAdapter slackadapter | slack-omni slack-omni | eq= False
+LineAdapter lineadapter | line-omni line-omni | eq= False
+KookAdapter kookadapter | kook-omni kook-omni | eq= False
+WhatsAppAdapter whatsappadapter | whatsapp-omni whatsapp-omni | eq= False
+ZaloAdapter zaloadapter | zalo-omni zalo-omni | eq= False
+AiocqhttpAdapter aiocqhttpadapter | onebot-v11 onebot-v11 | eq= False
+MatrixAdapter matrixadapter | matrix matrix | eq= False
+gate {'allowed': False, 'code': 'not_in_allowlist', 'reason': '发送者不在入站白名单'}
+
+【修复后】39 个清单（botmgr.initialize 口径，排除 3 个旧 source 重名清单）：
+manifests 39
+mismatches 0
+gate telegram-omni/TelegramAdapter: {'allowed': True, 'code': 'allowed', 'reason': '命中入站白名单'}
+legacy key telegram/TelegramAdapter: {'allowed': True, 'code': 'allowed', 'reason': '命中入站白名单'}
+
+【定向测试】
+33 passed, 10 warnings in 2.71s
+
+【静态检查】
+compileall_OK
+All checks passed!
+
