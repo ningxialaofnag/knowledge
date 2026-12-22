@@ -1,0 +1,17 @@
+=== A-26 writing 的 run_end 恒报 completed ===
+2026-12-22 15:56 CST
+
+【修复前】tests/product/test_webchat.py -k "review_failure or run_end_reports_error"：2 failed
+  终审失败用例：pipeline.status=failed，但 events[-1] 的 run_end.status 仍为 completed。
+  outcome=error 用例：run_end.status 同样为 completed。
+
+【根因】writing 分支在 result 分支里把 run_end.status 写死为 completed；只有异常分支才发 error。result.outcome=failed/error 只传给 apply_run_end 更新 pipeline，没有同步到 run_end。
+
+【修法】按 result.outcome 规范化 run_end.status：completed/success/ok→completed；error/cancelled/canceled→error；其余非完成值→failed；失败时 reason 带 outcome。pipeline 仍按原 outcome 走 apply_run_end。
+
+【修复后】
+focused：2 passed（终审失败 run_end.status=failed；outcome=error 时 run_end.status=error）
+tests/product/test_webchat.py：29 passed, 10 warnings in 2.95s（原有成功路径仍断言 completed）
+ruff check src/langbot/pkg/product/webchat.py tests/product/test_webchat.py：All checks passed
+
+【部署】生产 kb-next 未重启，下一次正常重启后生效；不新增接口/端口/服务。
