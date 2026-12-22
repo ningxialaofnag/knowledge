@@ -1,0 +1,7 @@
+== 2026-12-23 02:01:46 ==
+backlog 0 dead 12 attempts [3] last_batch {'at': '2026-12-23 02:00:49', 'ok': 0, 'fail': 12, 'llm_fail': 0, 'need_ocr': 0, 'day_mode': False}
+  ok   相对路径已入库 -> 摘掉
+FAIL: 0
+-- doctor brief
+! 夜间编译           积压为 0 不是因为编完：有 12 篇是试满次数被放弃的（今日成功 0 份） → ./venv/bin/python tools/dead_report.py 看原因，--revive-all 放行重试
+结论: 基本正常，1 项警告（不阻塞）
