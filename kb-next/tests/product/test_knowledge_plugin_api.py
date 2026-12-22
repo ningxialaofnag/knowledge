@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from types import SimpleNamespace
 
 import pytest
@@ -66,7 +67,9 @@ async def test_retrieve_knowledge_hits_kb_core_and_returns_plugin_shape():
 async def test_plugin_handler_registers_and_runs_knowledge_actions(monkeypatch):
     from langbot_plugin.runtime.io import handler as base_handler
 
-    tmp = __import__("tempfile").mkdtemp(prefix="a05-handler-")
+    # macOS 的 /var 是到 /private/var 的符号链接；传输根绑定会拒绝符号链接前缀。
+    # 把测试夹具解析成真实路径，测的是存储根绑定本身，而不是宿主的路径链接。
+    tmp = os.path.realpath(__import__("tempfile").mkdtemp(prefix="a05-handler-"))
     monkeypatch.setattr(base_handler, "FILE_STORAGE_DIR", tmp + "/lbp")
     monkeypatch.setattr(base_handler, "SHARED_WORKER_FILE_STORAGE_DIR", tmp + "/lbps")
 

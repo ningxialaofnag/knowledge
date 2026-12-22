@@ -28,6 +28,15 @@
 - 用户 2026-12-22 19:45 回复「我只能验收通过」，A-02~A-51、Q-127 共 50 项统一验收关闭（见 `docs/audit/2026-12-22-bug-ledger.md`）。
 - 收口前全量回归：kb-next `tests/product + tests/native_agent` **882 passed**、`tests/kb_core + tests/legacy` **99 passed**，compileall/ruff/no_flask/no_cloud 通过；旧站 `pycheck` **223 个文件 OK**、26 个相关脚本 25 个 rc=0（`test_t39` 2 项为 `dist/` 无 FPK 的预期环境失败）；界面 `tools/ui/audit.py` 全量 **`== FAIL: 0 ==`**。证据 `docs/evidence/audit-fix-20261222/acceptance-sweep-20261222-1935.txt`。
 
+### 1.5.0 公开发行（2026-12-22）
+
+- **统一发布源**：NAS `master` 于 `a6528e29` 收口并上线 1.5.0；主线以 `git merge --no-ff nas-import`（合并提交 `92014dc8`）合入 63 个提交，保留 macOS 安装包版自升级说明与浅色桌面壳，采用 NAS 的 1.5.0 配置。合并只含已验收的审计修复，未修改 NAS 生产。
+- **本版功能**：审计 A-02~A-51、Q-127 共 50 项修复收口；安全与数据完整性、WPS 同步、设置与写作并发、插件/工作流知识能力、网关转发、备份与上传边界均更新；恢复 LangBot 原生 MCP、40+ 个 `/api/v1` 控制组、市场与云/Space 接线，仍只把自带知识库/RAG 换成知识中枢。1.3.0 的文档管理三入口、知识图谱四视图、WPS 文字同步、35 个原生适配器与中文界面保留。
+- **文档与截图全量更新**：README / README.en / docs/README / 用户手册 / 产品说明书 / 技术架构 / FAQ / 安装说明和 35 张当前界面截图按 1.5.0 重做；`docs/界面一览-1.5.0.md` 为当前图册，旧的 1.3.0 链接保留迁移提示。
+- **验证**：本机 `kb-next/scripts/check.sh` **882 passed + 99 passed，EXIT=0**（含 macOS 临时传输根和版本记录适配）；根测试 18 项通过；`tools/pycheck.py` **225 文件 OK**；`deploy/check_release_integrity.sh` source OK。
+- **安装包**：`kb-agent_1.5.0_all.fpk` 与 `知识中枢-1.5.0-macOS.dmg`；本机原生安装、启动、浏览器验收与包大小/SHA-256 在本次构建验收后补记于 HANDOFF 与 `docs/evidence/install-1.5.0/`；Gitee/GitHub 只保留 v1.5.0（Git 标签与历史保留）。
+- **边界**：WPS 同步需要本机 `kdocs-cli` 与有效授权；真实外部渠道需要平台凭据与回调；LangBot 原生 Space / 市场 / 遥测属可选外部能力，未做真实云端交易验收；本机演示库截图不含生产库私人内容。
+
 ## [1.3.0] - 2026-12-22
 
 ### 知识图谱
