@@ -187,7 +187,7 @@ def test_inspect_plugin_rejects_missing_license_incompatible_or_overreach(tmp_pa
     assert caught.value.code == 'extension_package_invalid'
 
 
-def test_inspect_plugin_accepts_supported_sdk_components_and_rejects_retired_knowledge_components(tmp_path: Path) -> None:
+def test_inspect_plugin_retires_knowledge_components(tmp_path: Path) -> None:
     center = _center(tmp_path)
     compatible = {'langbot': {'min': '4.12.0', 'max': '4.12.x'}}
     bundle = _plugin_zip(

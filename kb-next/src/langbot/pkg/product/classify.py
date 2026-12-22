@@ -299,8 +299,8 @@ class ClassifyService:
 
     # ------------------------------------------------------------------ 向量
     def _load_vectors(self) -> tuple[list[str], Any]:
-        import numpy as np
         import lancedb
+        import numpy as np
 
         t = lancedb.connect(str(self.db_dir)).open_table('documents')
         tb = t.to_arrow().select(['source', 'vector'])
@@ -614,7 +614,6 @@ class ClassifyService:
 
         tick('vectors', 0.15, '读取文档向量并计算质心…')
         src, C = self._load_vectors()
-        src_arr = np.array(src, dtype=object)
         is_conv = np.array([s.startswith('对话/') for s in src], dtype=bool)
         texts = self._load_texts(src)
 
@@ -751,6 +750,7 @@ class ClassifyService:
     def _layer(self, docs: list[str], X, parent_id: str, mechanism: str, texts: dict):
         """单星系 >2000 篇：按 ceil(n/1000) 再聚一层子星系，返回 (children, src->child)。"""
         import math as _m
+
         import numpy as np
 
         k = max(2, min(6, int(_m.ceil(len(docs) / 1000.0))))
@@ -1049,8 +1049,6 @@ class ClassifyService:
         doc = self.current()
         if not doc:
             return {'ok': True, 'ready': False}
-        import numpy as np
-
         cur = self._summary(doc)
         rows = []
         for g in (doc.get('business') or {}).get('galaxies') or []:

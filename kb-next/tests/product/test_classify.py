@@ -129,7 +129,7 @@ async def test_dialogue_top_galaxy_and_fold(tmp_path: Path):
 
 async def test_carry_old_names_when_k_changes(tmp_path: Path):
     svc = _service(tmp_path)
-    d1 = svc.run_now('fast', 'manual', 3)
+    svc.run_now('fast', 'manual', 3)
     svc.apply()
     old = {g['name'] for g in svc.current()['business']['galaxies']}
     d2 = svc.build_draft('fast', 'manual', 3)  # 同数据同 seed -> 质心一致，应全部继承
@@ -262,8 +262,10 @@ async def test_concurrent_apply_only_once(tmp_path: Path):
             out.append(('err', str(exc)))
 
     ts = [threading.Thread(target=worker) for _ in range(2)]
-    for t in ts: t.start()
-    for t in ts: t.join(timeout=5)
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join(timeout=5)
     assert sorted(x[0] for x in out) == ['err', 'ok'], out
     versions = sorted(p.name for p in svc.versions_dir.glob('v*.json'))
     assert len(versions) == 1, versions
