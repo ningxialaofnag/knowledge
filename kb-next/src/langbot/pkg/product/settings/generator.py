@@ -122,6 +122,9 @@ def _apply_env_defaults(cfg: dict[str, Any]) -> None:
     webhook_prefix = os.environ.get('API__WEBHOOK_PREFIX', '').strip()
     if webhook_prefix:
         cfg['api']['webhook_prefix'] = webhook_prefix
+    elif str(cfg['api'].get('webhook_prefix') or '').strip():
+        # 保留配置文件中手工/上次保存的对外前缀，不能被保存设置重置回回环（B-24）。
+        cfg['api']['webhook_prefix'] = str(cfg['api'].get('webhook_prefix')).strip()
     else:
         cfg['api']['webhook_prefix'] = f'http://127.0.0.1:{port}'
     if os.environ.get('PLUGIN__ENABLE', '').strip().lower() in ('false', '0', 'no', 'off'):
