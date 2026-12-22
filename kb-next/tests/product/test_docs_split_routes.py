@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from urllib.parse import quote
 
@@ -87,3 +88,16 @@ async def test_fs_all_and_rmdir_routes(client):
     data = await response.get_json()
     assert response.status_code == 400
     assert '还有' in data['error']
+
+
+async def test_docs_delete_rejects_backslash_escape(client, tmp_path: Path):
+    http, env = client
+    outside = tmp_path / 'outside.txt'
+    outside.write_text('outside-secret', encoding='utf-8')
+    rel = os.path.relpath(outside, env['workdocs']).replace(os.sep, '\\')
+    response = await http.post(
+        '/api/docs/delete',
+        json={'paths': [rel], 'delete_files': True},
+    )
+    assert response.status_code == 400
+    assert outside.is_file()

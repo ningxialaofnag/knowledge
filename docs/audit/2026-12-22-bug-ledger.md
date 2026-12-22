@@ -1,13 +1,13 @@
 # 知识中枢 Bug 台账（审计发现，2026-12-22）
 
-> 本台账只记录 2026-12-22 审计发现与复核项；**尚未修复**，状态均为“待处理”。
+> 本台账只记录 2026-12-22 审计发现与复核项；修复后回填，未关闭的仍为“待处理”。
 > 修复时按“现象/根因/修法/证据”另行提交，并回填本表：状态、责任与处理记录、修复前后对比、相关日志/截图、是否引入新问题。
 > 严重等级：致命 / 严重 / 一般 / 轻微。当前状态：待处理 / 修复中 / 待验收 / 已关闭。
 > 详细现象、根因和修法见 `docs/audit/2026-12-22-full-code-audit.md`、`docs/audit/2026-12-22-nonfunctional-audit.md`。修复前不得标“已关闭”。
 
 | 编号 | 模块 | 问题描述 | 复现步骤 | 严重等级 | 当前状态 | 责任与处理记录 | 修复前后对比结果 | 相关日志/截图 | 是否引入新问题 |
 |---|---|---|---|---|---|---|---|---|---|
-| A-01 | 旧站/文档删除/权限 | `/api/docs/delete` 只用 `split('/')` 判 `..`，反斜杠可绕过，`delete_files=true` 可越界删文件/目录 | `paths=["..\\..\\..\\tmp"]` + `delete_files=true`；`docroots.abs_of` 解析到 workdocs 外（静态复现，未实际删） | 致命 | 待处理 | lead｜2026-12-22 审计只读记录；未修 | 修复前：校验被绕过、可越界删；修复后：未修 | 审计报告 §2.1；`docroots.abs_of` 输出 | —（未修） |
+| A-01 | 旧站+新壳/文档删除/权限 | 新旧两套 `/api/docs/delete` 都只用 `split('/')` 判 `..`，反斜杠可绕过，`delete_files=true` 可越界删文件/目录；新壳同源问题在修 A-01 时发现 | 旧站 `paths=["..\\..\\..\\tmp"]` + `delete_files=true`；新壳 `docadmin.delete_paths` 同样对反斜杠调用 `docroots.abs_of`（静态复现/测试，未对生产删） | 致命 | 待验收 | lead｜2026-12-22 修旧站+新壳同源；新增 `safe_abs` 与回归测试；待用户验收 | 修复前：两套入口均可越界；修复后：反斜杠/越界路径返回 400 且外部文件/目录仍在；正常删除通过 | `docs/evidence/audit-fix-20261222/A-01.txt`；`tests/test_doc_delete_safety.py`；`kb-next/tests/kb_core/test_docadmin_delete_safety.py`；`kb-next/tests/product/test_docs_split_routes.py` | 否（现有测试与新增测试通过；新壳同源已并入本条） |
 | A-02 | LangBot/渠道/权限 | 运行时平台键用 `TelegramAdapter` 等类名，目录/白名单用 `telegram-omni` 等 manifest ID；24/35 适配器入站白名单不一致 | 配置 `telegram-omni` 白名单；`gate_decision(platform='TelegramAdapter')` 返回 `not_in_allowlist`；`normalize_platform` 直接复现 | 致命 | 待处理 | lead｜2026-12-22 审计只读记录；未修 | 修复前：24/35 适配器入站被拒；修复后：未修 | 审计报告 §2.1；复现输出 | —（未修） |
 | A-03 | WPS/同步 | 每 5 个文件把只含已处理项的 `new_files` 写回 manifest；授权/限流/中断后未处理条目丢失，下次全量重下，`failed_ts` 丢失 | 假 CLI 20 个文件，第 7 个抛限流；检查 manifest 缺未处理项，下一轮重读未变文件 | 严重 | 待处理 | lead｜2026-12-22 审计只读记录；未修 | 修复前：中断丢未处理清单；修复后：未修 | 审计报告 §2.1；`wps_sync.py:1082-1087` | —（未修） |
 | A-04 | 入库/上传 | Flask `MAX_CONTENT_LENGTH` 默认 200MB，业务单文件上限 1024MB；200MB~1GB 单文件/大文件夹上传先被 413 拦住 | 上传 201MB 单文件或总大小 >200MB 的文件夹，观察 413；检查 `rag_utils.py`/`config.py` 两个上限 | 严重 | 待处理 | lead｜2026-12-22 审计只读记录；未修 | 修复前：两套上限冲突；修复后：未修 | 审计报告 §2.2；`rag_utils.py:280`、`config.py:102/110` | —（未修） |

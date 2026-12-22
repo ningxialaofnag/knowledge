@@ -1,0 +1,47 @@
+A-01 文档删除路径穿越（旧站 + 新壳同源）— 2026-12-22
+
+一、问题与影响
+- 旧站 `/api/docs/delete`：原校验 rel.startswith('/') or '..' in rel.split('/') 只按正斜杠切分；`..\..\..\tmp` 能通过，`docroots.abs_of` 再把反斜杠统一成 `/`，delete_files=true 时可删工作目录外文件/目录。
+- 新壳同源：修复时发现 `kb-next/src/kb_core/knowledge/docadmin.py::delete_paths` 使用同一套校验 + `docroots.abs_of`，`kb-next` 自己的 `/api/docs/delete` 路由直接调用它。审计原记录只写旧站，本次一并修复，不另开编号（同一根因、同一语义的同名接口）。
+- 这是静态复现/测试验证，未对生产数据做破坏性删除。
+
+二、修法
+- 旧站 `docroots.py` 与抽取后的 `kb-next/src/kb_core/knowledge/docroots.py` 增加 `safe_abs`：
+  拒绝空路径、NUL、反斜杠、绝对路径、盘符、空段/`.`/`..`；解析后再用 realpath 校验必须落在主目录或对应附加来源内（阻止符号链接越界）。
+- 旧站 `app.py /api/docs/delete`：目录展开和实际删除全部改用 `safe_abs`；全部路径非法时返回 400（mixed valid/invalid 仍保留既有逐条 failed 语义）。
+- 新壳 `docadmin.delete_paths`：同样改用 `safe_abs`；全部路径非法时抛 ValueError，由 `/api/docs/delete` 返回 400；正常文件/目录删除仍走原逻辑。
+- 新壳 docroots 由脚本重抽：`cd kb-next && ./.venv/bin/python scripts/extract_kb_core.py --source .. --only docroots.py`。
+
+三、验证（2026-12-22 本机）
+旧站：
+$ ./venv/bin/python tests/test_docroots.py
+  【安全解析】safe_abs 主目录/附加来源/不存在合法路径通过；拒绝 ''、'.'、'..'、a/../b、a/./b、a//b、/etc/passwd、..\etc\passwd、C:/x、符号链接越界
+  全部通过
+
+$ ./venv/bin/python tests/test_doc_delete_safety.py
+  反斜杠越界文件 400 / 越界文件仍在 / 未调用删索引
+  反斜杠越界目录 400 / 越界目录仍在 / 未调用删索引
+  正常文件删除 200 / 文件已删 / 下架名单落盘
+  正常目录删除 200 / 目录已删
+  all passed（11 ok）
+
+$ ./venv/bin/python tests/test_libraries.py
+  all passed
+
+$ ./venv/bin/python tools/pycheck.py
+  [pycheck] OK：203 个文件，无语法错误、无未定义名字
+
+新壳：
+$ cd kb-next && ./.venv/bin/python -m pytest tests/kb_core/test_docadmin_delete_safety.py tests/product/test_docs_split_routes.py -q
+  4 passed in 0.45s
+
+$ cd kb-next && ./.venv/bin/python -m pytest tests/kb_core -q
+  54 passed, 4 warnings in 3.55s
+
+$ cd kb-next && ./.venv/bin/ruff check src/kb_core/knowledge/docadmin.py src/kb_core/knowledge/docroots.py tests/kb_core/test_docadmin_delete_safety.py tests/product/test_docs_split_routes.py
+  All checks passed!
+
+四、覆盖的回归点
+- 旧站正常删除（含 delete_files）、下架名单、目录递归删除、多来源 abs_of 行为均未被改变。
+- 新壳正常删除/目录删除用函数级测试；新壳 `/api/docs/delete` 反斜杠越界路径返回 400（路由测试）。
+- 未改数据库结构、端口、服务单元、版本号。
