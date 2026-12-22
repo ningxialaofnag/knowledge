@@ -10,6 +10,7 @@ import quart
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from ....core import app, entities as core_entities
+from ...mcp.mount import MCPMount
 
 # 第 12 步：LangBot 的 /api/v1 后台/登录/市场/云路由不再注册。
 # 产品路由只由 pkg/product 显式挂载；这里只保留进程健康检查。
@@ -72,6 +73,9 @@ class HTTPController:
         # Set maximum content length to prevent large file uploads
         self.quart_app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE
 
+        # MCP server (mounted at /mcp, see ..mcp.mount). Built lazily in
+        # initialize() so the service layer is ready.
+        self.mcp_mount: MCPMount | None = None
         self._routes_registered: bool = False
 
     async def initialize(self) -> None:
@@ -95,6 +99,12 @@ class HTTPController:
             ), 400
 
         await self.register_routes()
+
+        # Build the MCP server and start its session-manager lifespan in the
+        # background so the streamable-HTTP transport is ready to serve.
+        self.mcp_mount = MCPMount(self.ap)
+        await self.mcp_mount.start_session_manager()
+        self.ap.logger.info('LangBot MCP server mounted at /mcp (API-key authenticated).')
 
     async def run(self) -> None:
         if True:
@@ -122,7 +132,12 @@ class HTTPController:
             # await asyncio.sleep(5)
 
     async def _run_task(self, host: str, port: int, shutdown_trigger) -> None:
-        """Serve the Quart app directly."""
+        """Serve the Quart app, fronted by the MCP dispatcher at /mcp.
+
+        Mirrors Quart.run_task() but wraps the ASGI app so MCP requests are
+        intercepted before Quart's router. Falls back to plain Quart if the
+        MCP mount failed to build for any reason.
+        """
         from hypercorn.config import Config as HyperConfig
         from hypercorn.asyncio import serve as hypercorn_serve
 
@@ -138,6 +153,8 @@ class HTTPController:
         config.websocket_max_message_size = MAX_FILE_SIZE
 
         asgi_app = self.quart_app
+        if self.mcp_mount is not None:
+            asgi_app = self.mcp_mount.wrap(self.quart_app)
 
         from langbot_plugin.utils.log import log_scope
         from ....utils import perf

@@ -25,6 +25,7 @@ required_deps = {
     'jwt': 'pyjwt',
     'cryptography': 'cryptography',
     'certifi': 'certifi',
+    'mcp': 'mcp',
     'sqlmodel': 'sqlmodel',
     'litellm': 'litellm',
     'xxhash': 'xxhash',

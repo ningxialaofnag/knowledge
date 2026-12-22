@@ -1,0 +1,49 @@
+# A-07（MCP 部分）恢复非 RAG 后台：MCP 服务端/客户端/配置
+2026-12-22 14:29 CST
+
+【范围】
+按 2026-12-21 17:50「LangBot 全量移植，只把自带知识库/RAG 换成知识中枢」口径，
+恢复第 11 步清退的 MCP 服务端、MCP 客户端与 MCP 配置入口；RAG 仍由知识中枢
+kb_core 承担（A-05/A-06），不恢复 LangBot 自带 RAG。
+
+【修复前（6ce5c00）】
+- pkg/api/mcp/**、pkg/api/http/service/mcp.py、MCP 客户端 loaders 不存在。
+- HTTPController 不构造 MCPMount；BuildAppStage 不构造 mcp_service；ToolManager
+  不构造 mcp_tool_loader；插件/Agent 能力表、应用操作、配置模板均无 MCP。
+- 对比：原第 11 步证据 docs/evidence/step-11/ 记录 /mcp 404。
+
+【修复后】
+- 恢复 pkg/api/mcp/{server,mount,context,declarative}.py 与 HTTPController 的
+  /mcp ASGI 分发；未授权 401，API key 认证后进入 FastMCP（/mcp 不在 Quart 路由表）。
+- 恢复 MCPService 并在 BuildAppStage 构造；/api/v1/mcp 配置组留到 /api/v1 恢复批次。
+- 恢复 MCPLoader/MCP stdio 客户端与 ToolManager 接线；Runner/Agent 的 MCP 资源
+  选择、插件 mcp capability/权限、11 个 mcp.* 应用操作与配置模板同步恢复。
+- mcp 资源选择字段与 MCP 客户端能力均未接触自带 RAG；知识检索走 kb_core。
+- 已知剩余：A-07 的 /api/v1、/admin、marketplace、cloud/Space 尚未恢复，本文件只
+  记录 MCP 部分；整项 A-07 仍为“处理中”，未关闭、未验收。
+
+【MCP 服务端真实启动验证】
+命令（临时数据根 + 临时空知识根，不写生产、不占生产端口）：
+  cd kb-next && .venv/bin/python tools/smoke_a07_mcp.py --json --out ../docs/evidence/audit-fix-20261222/A-07-mcp.json
+结果：
+  healthz_200=true
+  mcp_without_key_401=true（GET /mcp 返回 401，body: A valid LangBot API key is required）
+  mcp_initialize_200=true（POST /mcp initialize → 200，serverInfo=LangBot）
+  mcp_tools_available=true（tools/list 119 个工具，含 list_mcp_servers）
+  mcp_server_operation_works=true（tools/call list_mcp_servers → 200，isError=false）
+  mcp_mount_logged=true
+  pass=true，exit 0。
+证据：docs/evidence/audit-fix-20261222/A-07-mcp.json
+
+【测试】
+- tests/product/test_step11_retirement.py 已改为 MCP 恢复回归：9 passed。
+- tests/product/test_host_tools.py + test_step18_extensions.py：23 passed
+  （装回 MCP loader 替身；权限拒绝样例改用非法 capability）。
+- ./scripts/check.sh exit 0：
+  compileall、ruff、check_no_flask（78 文件）、check_no_cloud（1243 文件）通过；
+  tests/product + tests/native_agent：854 passed；
+  tests/kb_core + tests/legacy：76 passed。
+  全量日志：docs/evidence/audit-fix-20261222/A-07-check.txt
+
+【生产】
+本批次只提交、未重启生产；生产补齐 /api/v1、/admin 等 A-07 其余部分后再统一重启验证。

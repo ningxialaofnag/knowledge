@@ -339,9 +339,9 @@ class WorkspaceToolsManager:
         return [search_tool, describe_tool, call_tool]
 
     def resolve_conflicts(self, existing_tool_names: collections.abc.Set[str]) -> None:
-        """Resolve conflicts with host tools or platform tools.
+        """Resolve conflicts with host tools, platform tools, or MCP tools.
 
-        Rule: 工具名不能和宿主工具、平台工具冲突，冲突时以原有工具为准，并记录 warning。
+        Rule: 工具名不能和宿主工具、平台工具、MCP 工具冲突，冲突时以原有工具为准，并记录 warning。
         """
         filtered_tools: list[LLMTool] = []
         for tool in self.tools:

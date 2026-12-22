@@ -530,6 +530,7 @@ async def _manager(app: SimpleNamespace) -> tuple[ToolManager, HostToolLoader, d
             ],
         ),
         'skill': _AnyStubLoader([_llm_tool('skill_echo')]),
+        'mcp': _AnyStubLoader([]),
         'platform': _AnyStubLoader(
             [_llm_tool('platform_echo')],
             [
@@ -548,6 +549,7 @@ async def _manager(app: SimpleNamespace) -> tuple[ToolManager, HostToolLoader, d
     manager.plugin_tool_loader = stubs['plugin']
     manager.skill_tool_loader = stubs['skill']
     manager.platform_tool_loader = stubs['platform']
+    manager.mcp_tool_loader = stubs['mcp']
     return manager, host, stubs
 
 
@@ -671,6 +673,7 @@ async def test_tool_manager_initialize_constructs_host_loader(monkeypatch):
         ('plugin', 'PluginToolLoader'),
         ('skill_authoring', 'SkillToolLoader'),
         ('platform', 'PlatformToolLoader'),
+        ('mcp', 'MCPLoader'),
     ):
         fake_module = types.ModuleType(f'langbot.pkg.provider.tools.loaders.{module_name}')
         setattr(fake_module, attr, _FakeLoader)

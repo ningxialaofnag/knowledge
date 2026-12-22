@@ -258,7 +258,7 @@ async def execute_builtin(bot, event, adapter, name, text, query, session, is_ad
             return t('model not found')
     if name == 'tools' and (pipeline or binding):
         catalog = await ap.tool_mgr.get_resolved_tool_catalog(
-            context, getattr(pipeline, 'bound_plugins', None)
+            context, getattr(pipeline, 'bound_plugins', None), getattr(pipeline, 'bound_mcp_servers', None)
         )
         policy = (
             binding.resource_policy

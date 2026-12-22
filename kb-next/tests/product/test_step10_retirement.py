@@ -7,7 +7,7 @@ from pathlib import Path
 
 from langbot.pkg.agent.native.descriptor import build_builtin_local_agent_descriptor
 from langbot.pkg.agent.runner import config_schema
-from langbot.pkg.api.application import plugin_capabilities, workflow_catalog, workflow_operations
+from langbot.pkg.api.application import plugin_capabilities, workflow_operations
 from langbot.pkg.product.writing import build_writing_graph
 from langbot.pkg.workflow.graph import CATALOG
 
