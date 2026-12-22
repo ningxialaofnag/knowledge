@@ -983,8 +983,16 @@
     if (!isFinite(v)) return 'rgba(200,214,232,' + alpha + ')';
     return 'rgba(' + ((v >> 16) & 255) + ',' + ((v >> 8) & 255) + ',' + (v & 255) + ',' + alpha + ')';
   }
+  function embedDesktopFrame() {
+    /* 嵌入浅色外壳的固定图框（1440×900 设计坐标）：四档共用同一位置与大小。 */
+    return { x: 344, y: 150, w: 1078, h: 580 };
+  }
   function relViewport(mobile) {
     if (mobile) return { x: 0, y: 0, w: MW, h: MH };
+    if (document.documentElement.classList.contains('embed')) {
+      /* 关系图右侧 336px 是详情面板，镜头只在面板左侧的可见区域内铺开。 */
+      return { x: 344, y: 150, w: 730, h: 580 };
+    }
     /* 顶部标题/说明区在 y<344，右侧是 336px 的关系面板；图只排进剩下的区域。 */
     return { x: 18, y: 344, w: 1030, h: 494 };
   }
@@ -1086,6 +1094,10 @@
   }
   function starViewport(mobile) {
     if (mobile) return { x: 0, y: 0, w: MW, h: MH };
+    if (document.documentElement.classList.contains('embed')) {
+      /* 嵌入时四档共用同一个固定图框；只有图内镜头内容随视图变化。 */
+      return embedDesktopFrame();
+    }
     /* 总览/文档没有常驻的右侧关系面板，图卡用满整宽（左右各留 18/22px）。 */
     return { x: 18, y: 344, w: 1400, h: 494 };
   }
@@ -1123,7 +1135,11 @@
     var v = starViewport(mobile);
     /* 手机端原本的 360×500 构图已经把五团/文档星团放进图卡，保持 1:1 更稳。 */
     if (mobile) return { cx: MW / 2, cy: MH / 2, base: 1, zoom: 1 };
-    var e = starExtent(view), padX = view === 'overview' ? 48 : 40, padY = view === 'library' ? 48 : 30;
+    var embed = document.documentElement.classList.contains('embed');
+    /* 文档星团里的卡片比坐标点宽，嵌入固定图框后多留边，避免卡片贴边被裁。 */
+    var e = starExtent(view),
+      padX = view === 'overview' ? (embed ? 64 : 48) : (embed ? 150 : 40),
+      padY = view === 'library' ? (embed ? 70 : 48) : (embed ? 36 : 30);
     var base = Math.min(
       (v.w - padX * 2) / Math.max(1, e.maxX - e.minX),
       (v.h - padY * 2) / Math.max(1, e.maxY - e.minY)

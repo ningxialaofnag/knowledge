@@ -31,20 +31,18 @@ html.embed .stage {
 }
 
 @media (min-width: 901px) {
-  /* 图卡外是浅色纸面；聚焦页给右侧关系面板让出 392px，总览/文档用满整宽。 */
-  html.embed body[data-view="focus"] .space {
-    clip-path: inset(344px 392px 62px 18px round 18px);
-  }
-  html.embed body[data-view="overview"] .space,
-  html.embed body[data-view="library"] .space {
-    clip-path: inset(344px 22px 62px 18px round 18px);
+  /* 2026-12-22：图框固定在页面中部略偏上（四档同一块），黑色由图框底色承载，
+     不再依赖被相机缩放的画布；标题/说明固定在左侧信息列，右侧面板/工具对齐图框。 */
+  html.embed .space {
+    background: #020202;
+    clip-path: inset(150px 18px 170px 344px round 18px);
   }
   html.embed .ambient { display: none; }
   html.embed .cluster-frame,
   html.embed .doc-field-frame {
     position: absolute; inset: 0;
     pointer-events: none;
-    clip-path: inset(344px 22px 62px 18px round 18px);
+    clip-path: inset(150px 18px 170px 344px round 18px);
   }
   html.embed .cluster-frame { z-index: 42; }
   html.embed .doc-field-frame { z-index: 31; }
@@ -54,7 +52,7 @@ html.embed .stage {
   html.embed .view-pane[data-pane="focus"]::before,
   html.embed .view-pane[data-pane="library"]::before {
     content: "";
-    position: absolute; left: 18px; top: 344px; height: 494px;
+    position: absolute; left: 344px; top: 150px; width: 1078px; height: 580px;
     z-index: 4; pointer-events: none; border-radius: 18px;
     border: 1px solid rgba(255, 255, 255, .14);
     box-shadow:
@@ -62,9 +60,6 @@ html.embed .stage {
       0 0 0 1px rgba(31, 37, 45, .08),
       inset 0 0 0 1px rgba(255, 255, 255, .04);
   }
-  html.embed .view-pane[data-pane="focus"]::before { width: 1030px; }
-  html.embed .view-pane[data-pane="overview"]::before,
-  html.embed .view-pane[data-pane="library"]::before { width: 1400px; }
 }
 
 /* ── 顶栏、内部导航与场景控制 ───────────────────────────────────── */
@@ -625,4 +620,25 @@ html.embed .star-card-body .sc-row em { color: var(--g-gold-2); }
   }
   html.embed .m-graph-tools button[data-rel-cruise] { width: auto; padding: 0 10px; border-radius: 999px; font-size: 11px; }
   html.embed #m-graph canvas { touch-action: none; }
+}
+
+
+/* ── 2026-12-22 统一四档图框后的布局：文字在左列、面板/工具对齐图框 ── */
+@media (min-width: 901px) {
+  html.embed .breadcrumb { left: 22px; top: 82px; }
+  html.embed .hero.hero-min { left: 22px; top: 106px; width: 300px; }
+  html.embed .rel-head { left: 22px; top: 106px; width: 300px; }
+  html.embed .library-hero { left: 22px; top: 106px; width: 300px; }
+  html.embed .hero h1,
+  html.embed .rel-head h1,
+  html.embed .library-hero h1 { font-size: 28px; line-height: 1.28; margin-top: 12px; }
+  html.embed .rel-summary { max-width: 300px; }
+
+  html.embed .rel-panel { right: 18px; top: 150px; bottom: 170px; width: 336px; }
+  html.embed .side-panel { right: 18px; top: 150px; bottom: 170px; width: 364px; }
+
+  html.embed .rel-tools { right: 32px; top: 164px; }
+  html.embed body[data-view="focus"] .rel-tools { right: 368px; }
+  html.embed body.is-panel-open .rel-tools { right: 400px; }
+  html.embed .rel-foot { left: 344px; bottom: 128px; }
 }

@@ -188,7 +188,7 @@ def check_desktop_theme(w: int, i: dict[str, Any]) -> None:
     check(f'{w} 右侧关系面板为浅色',
           '255, 254, 252' in (i.get('relBg') or '') and i.get('relTitleColor') == 'rgb(31, 37, 45)',
           f"bg={i.get('relBg','')[:80]} title={i.get('relTitleColor')}")
-    check(f'{w} 仅关系图画布为深色图区', '344px' in (i.get('clip') or '') and i.get('mobileDisplay') == 'none',
+    check(f'{w} 仅关系图画布为深色图区', '150px 18px 170px 344px' in (i.get('clip') or '') and i.get('mobileDisplay') == 'none',
           f"clip={i.get('clip')} mobile={i.get('mobileDisplay')}")
     check(f'{w} 图谱数据已加载',
           bool((i.get('rel') or {}).get('loaded')) and (i.get('rel') or {}).get('nodes', 0) > 0
@@ -514,6 +514,7 @@ def check_star_views(browser: Any) -> None:
     except Exception:
         pass
     pg.wait_for_timeout(800)
+    clips: dict[str, str] = {}
 
     for view, label in (('overview', '总览'), ('library', '文档')):
         fr.click(f'.nav-tab[data-nav="{view}"]')
@@ -542,10 +543,11 @@ def check_star_views(browser: Any) -> None:
               ? document.getElementById('doc-field').style.transform : ''
           };
         }""", view)
+        clips[view] = st.get('clip') or ''
         check(f'{label}页签切到{label}且自动巡航',
               st.get('view') == view and bool((st.get('star') or {}).get('cruise')), st.get('star'))
         check(f'{label}页浅色页面/深色图卡',
-              st.get('bodyBg') == 'rgb(246, 243, 237)' and '344px 22px 62px 18px' in (st.get('clip') or ''),
+              st.get('bodyBg') == 'rgb(246, 243, 237)' and '150px 18px 170px 344px' in (st.get('clip') or ''),
               f"bg={st.get('bodyBg')} clip={st.get('clip')}")
         check(f'{label}页标题在浅色区域可读', st.get('titleColor') == 'rgb(31, 37, 45)', st.get('titleColor'))
         check(f'{label}页缩放工具与巡航按钮可见',
@@ -631,6 +633,16 @@ def check_star_views(browser: Any) -> None:
                   f'{c0} -> {c1}')
         else:
             check(f'{label}页拖动平移镜头', False, f'iframe={iframe} point={pt}')
+
+    # 四档必须共用同一块固定图框：位置与大小都不能随页签变。
+    fr.click('.nav-tab[data-nav="focus"]')
+    pg.wait_for_timeout(700)
+    clips['focus'] = fr.evaluate("() => getComputedStyle(document.querySelector('.space')).clipPath")
+    fr.click('#nav-chats')
+    pg.wait_for_timeout(700)
+    clips['chats'] = fr.evaluate("() => getComputedStyle(document.querySelector('.space')).clipPath")
+    check('总览/文档/图谱/对话四档图框一致', len(set(clips.values())) == 1
+          and '150px 18px 170px 344px' in clips.get('overview', ''), clips)
 
     # 切到对话（关系图一个筛选页签），再切回图谱：镜头重置并继续巡航。
     fr.click('#nav-chats')
