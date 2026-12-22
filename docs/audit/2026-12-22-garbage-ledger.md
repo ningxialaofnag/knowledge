@@ -2,7 +2,7 @@
 
 > 本台账与 Bug 台账分开。审计阶段只标记、未直接删除。
 > 规则：先列疑似废弃→查调用关系→重要项备份/打标记→隔离环境验证→确认无影响后正式移除→保留回退路径。
-> 项目类型：冗余 / 废弃。当前状态：第一批已清理（2026-12-22）；其余待确认/保留（见 §6）。
+> 项目类型：冗余 / 废弃。当前状态：第一批已清理（2026-12-22）；用户 20:39 批准后第二批已清理（见 §7）；D-04 保留。
 > 执行前请先看 §保留清单；不得为了体积误删核心能力相关文件。
 
 ## 1. 垃圾/瘦身候选
@@ -71,3 +71,11 @@
 - 未执行：G-06（待确认）、G-09（A-52 未轮换/脱敏，暂缓）、G-10~G-12（待确认）、D-01~D-04（待确认）、G-13/D-05（保留/等 A-12）。
 - 回退：未跟踪项在 `removed-untracked.tar.gz`（684KB，含 G-04/G-07）；G-08 可 `git revert`；被删缓存可由 Python/工具重新生成。
 - 验证记录：`docs/evidence/cleanup-20261222/verification.txt`。
+
+
+## 7. 2026-12-22 20:39 第二批清理（用户「我都同意，通过」）
+
+- 回退 tar：`/vol2/@appdata/trim.knowledgehub/kb-backups/cleanup-20261222/cleanup-9.tar.gz`（97MB；含 G-06/G-09/G-10/G-12/D-01/D-02/D-03 被删内容及 docs/README.md 旧版）。
+- 已执行：G-06（kb-next/docs/shots 61 文件 9.1MB）、G-09（根目录 11 个旧报告 git rm；含 PHASE3_REPORT.md 的 key 不再在仓库，A-52 按用户口径保持关闭）、G-10（.agent-teams 三份旧团队归档 git rm）、G-11（README 两处 PDF 链接改为 `../dist/用户手册.pdf`，dist PDF 为 12-22 18:17 版本，保留）、G-12（保留 `docs/migration-review-v5.md`，git rm 中文重名文件，README 两处引用统一）、D-01（5 个 1.1 时代 backups 目录，约 157MB）、D-02（shots/ 保留文档实际引用的 2 个文件 `ui-audit/1440x900_agent.png`、`1440x900_dash.png`，其余 302 文件删除，51MB→520KB）、D-03（logs 119 个 12-20 前旧日志 + logs/dsh + opt_test_* + night.log.1/2，约 36MB）。
+- 未执行：D-04（旧插件日志目录受保护路径，未能读取/确认归属，保留）；G-13、D-05 仍按原台账保留/等 A-12。
+- 验证：`tools/pycheck.py` **223 文件 OK**；19 个 JS `node --check` 全过；全仓引用扫描除历史交接/排除清单外无被删文件引用；`git status` 仅清理相关改动。证据 `docs/evidence/cleanup-20261222/finish-9items-20261222.txt`。
