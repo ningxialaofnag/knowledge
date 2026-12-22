@@ -1,0 +1,34 @@
+=== A-44 WPS 分页重复 token 防死循环 + 共享盘目录按自身 drive_id 列取 ===
+2026-12-22 18:35 CST
+
+【修复前】
+  wps_sync.py：
+    - _list_all() 与 _scan_remote() 根列表只读 next_page_token 非空就继续，
+      没有 seen 集合；CLI 一直返回同一 token 会无限循环。
+    - 目录队列只存 (folder_id, path)，所有子目录都用根列表返回的 drive_id 调用
+      list_files；共享盘/共享文件夹（子项带不同 drive_id）会列错盘。
+  HEAD 干净 worktree 运行新测试：
+    - test_duplicate_root_next_token_is_stopped：线程 2s 未结束（旧代码死循环）
+    - test_duplicate_folder_next_token_is_stopped：同上
+    - test_shared_drive_folder_uses_its_own_drive_id：未用 shared drive_id、列不到子项
+    3 failed in 8.59s
+
+【修法】
+  - 目录分页 _list_all：seen_tokens 初始 {''}；读到非空 token 已在 seen 即
+    raise WpsError("WPS 目录分页返回重复的 next_page_token，已停止扫描")；
+    根分页 _scan_remote 同理（"WPS 文件分页..."）。
+  - 目录队列改为 (folder_id, path, drive_id)；子目录项用自己的 drive_id
+    （item.drive_id 优先，缺省继承父目录 drive_id）；add_item 的 fallback
+    也用父目录 drive_id，children 扫描改用 folder_drive_id。
+  - 说明：目录级重复 token 在现有 try/except 中被记为 unreadable-folder
+    shortcut（本轮不同步该目录但不拖死整轮）；根级重复 token 抛出 WpsError
+    让本轮同步失败，两者都会停止循环。
+
+【修复后】
+  kb-next/.venv/bin/python -m pytest tests/product/test_wps_pagination_guard.py：3 passed
+    （HEAD worktree：3 failed）
+  tests/product/test_wps_sync.py：13 passed
+  重复 root token → WpsError；重复 folder token → 对应目录 unreadable-folder 错误短路；
+  共享目录 f1 带 drive_id=drive-shared → 用 drive-shared 列取成功，子文件
+  path=共享制度/共享文档.docx、drive_id=drive-shared。
+  生产进程未重启（本轮统一收口时再重启验证）。
