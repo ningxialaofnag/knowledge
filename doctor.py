@@ -23,6 +23,7 @@ import paddle_boot  # noqa: E402  （体检自己也要在可写 HOME/缓存下�
 import kb_env  # noqa: E402  （配置口径与 env.sh 一致：换端口/换数据目录都认）
 DATA = kb_env.data_dir()
 LOGS = os.path.join(ROOT, 'logs')
+KB_NEXT_ROOT = os.environ.get('KB_NEXT_ROOT') or os.path.join(os.path.dirname(ROOT), 'kb-next')
 WEB = kb_env.web_base() + '/'
 API = kb_env.api_base() + '/api/stats'
 
@@ -175,7 +176,8 @@ for nm, pat in (('api_server', 'api_server.py'), ('app', 'python app.py')):
 # 改 cron 或脚本内部的日志路径后，必须同步这张表（tests/test_audit_1212.py 会校）。
 _CRON_WATCH = (
     # (名称, 心跳文件, 最大静默分钟, 该多久跑一次)
-    ('health_guard', os.path.join(LOGS, '.health_guard.heartbeat'), 15, '2 分钟'),
+    # 2026-12-20 生产切换后由 kb-next/scripts/health_guard.sh 接管；心跳写在部署目录。
+    ('health_guard', os.path.join(KB_NEXT_ROOT, 'logs', '.health_guard.heartbeat'), 15, '2 分钟'),
     ('ingest_daemon', os.path.join(LOGS, 'ingest_daemon.log'), 30, '15 分钟'),
     ('conv_sync', os.path.join(LOGS, '.conv_sync.heartbeat'), 20, '10 分钟'),
     ('dsh_guard', os.path.join(LOGS, '.dsh_guard.heartbeat'), 10, '2 分钟'),
@@ -185,7 +187,6 @@ _CRON_WATCH = (
     ('资料采集', os.path.join(LOGS, 'kb_collect_cron.log'), 45, '10 分钟'),
     ('外部采集', os.path.join(LOGS, 'extlib_cron.log'), 45, '10 分钟'),
     ('工作文档同步', os.path.join(LOGS, 'wb_files.log'), 45, '10 分钟'),
-    ('对话导入', os.path.join(LOGS, 'doubao_import.log'), 45, '10 分钟'),
     ('稳定性采样', os.path.join(LOGS, 'stability-sample.log'), 40, '10 分钟'),
     ('向量库合并', os.path.join(LOGS, 'compact.log'), 240, '1 小时'),
     ('库优化', os.path.join(LOGS, 'optimize.log'), 2160, '每天 08:30'),
