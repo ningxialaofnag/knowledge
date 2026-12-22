@@ -4,8 +4,8 @@
 - 本机：macOS 27.0.1（arm64）
 - 来源固定点：NAS `master` = `aba8cf7dce6ea07d8b76db62816ed5840b97dafd`（1.6.2，已收口并上线）
 - 主线合并提交：`e615a654`（`git merge --no-ff nas-import`，合入 60 个提交）
-- 公开发行标签：`v1.6.2` = `c739dd784f46634b9e31adb53119eb0a796d4ea9`（含 1.6.2 文档、36 张截图与安装器截图）
-- 文档/截图提交：`c728dca0`、`c739dd78`
+- 公开发行标签：`v1.6.2` = `0a82d57a82cdd303c7fa0997ba962c9aa6a8cdbc`（含 1.6.2 最终文档、下载页、36 张截图与安装器截图）
+- 文档/截图提交：`c728dca0`、`c739dd78`、`0a82d57a`
 
 ## 1. 合并、验证与 macOS 适配
 
@@ -20,20 +20,20 @@
 
 | 文件 | 字节数 | SHA-256 |
 |---|---:|---|
-| `dist/kb-agent_1.6.2_all.fpk` | 98,178,503 | `ee6f307f37b0cb7cfaf395cb7344a31a0e7707c7e971febb5ed5f162519d20ae` |
-| `dist/知识中枢-1.6.2-macOS.dmg` | 68,988,401 | `693d785282c6e217ff20ea701f656afd72c28daf48203e92a59fc247a0837133` |
+| `dist/kb-agent_1.6.2_all.fpk` | 98,291,869 | `a8848ba26a8b5d52cf150ae8ee3363f335e3758f43f93dc11763b3a7bcf32940` |
+| `dist/知识中枢-1.6.2-macOS.dmg` | 66,870,360 | `9c53a7708cbca98bfbf6f21f53bda20101b921e32fe2d216d17f37b18d65a8d5` |
 
-- FPK：`./deploy/build_fpk.sh` rc=0；manifest version=1.6.2、service_port=8765、载荷 3,394 文件；`app.tgz` 内含 `kb/run.sh`、`kb/VERSION`(1.6.2)、`kb/mcp_http.py`、`kb/deploy/requirements-agent.txt`。
+- FPK：`./deploy/build_fpk.sh` rc=0；manifest version=1.6.2、service_port=8765、载荷 3,403 文件；`app.tgz` 内含 `kb/run.sh`、`kb/VERSION`(1.6.2)、`kb/mcp_http.py`、`kb/deploy/requirements-agent.txt`。
 - DMG：`./mac/installer/build.sh` rc=0；`hdiutil verify` CRC 有效；安装器 x86_64+arm64 通用、ad-hoc 签名自检通过；payload 含 1.6.2 用户手册、说明书与 36 张公开截图（含 37-docs-wps.jpg）。
-- 两个包均由 tag `v1.6.2` 指向的 `c739dd78…` 构建；本机最终安装后的 `.kb-release.json` 与 `/api/version` 均为该提交。
+- 两个包均由 tag `v1.6.2` 指向的 `0a82d57a…` 构建（含最终下载页与发行说明）；本机最终安装后的 `.kb-release.json` 与 `/api/version` 均为该提交。
 
 ## 3. 最终 DMG 原生安装与运行
 
 - 挂载最终 DMG（校验通过）→ 打开「知识中枢 安装器」→ 程序文件替换 → 六项全部「已就绪」→「下一步：配置」→「启动知识中枢」。
 - 安装后实际写入：
   - `~/Applications/知识中枢.app` Info.plist `CFBundleShortVersionString=1.6.2`；
-  - `~/Library/Application Support/知识中枢/.kb-release.json`：`version=1.6.2`、`tag=v1.6.2`、`commit=c739dd784f46634b9e31adb53119eb0a796d4ea9`。
-- 四组件在本机监听：旧站 8767、旧 API 8766、kb-next 智能体 8768、网关 8765；`8765 /api/version` 1.6.2 + commit `c739dd78…`，`8767 /health` status=ok/version 1.6.2，`8768 /api/product/status` ok=true/version 1.6.2，`8768 /healthz` code=0，`8766 /health` status=ok。
+  - `~/Library/Application Support/知识中枢/.kb-release.json`：`version=1.6.2`、`tag=v1.6.2`、`commit=0a82d57a82cdd303c7fa0997ba962c9aa6a8cdbc`。
+- 四组件在本机监听：旧站 8767、旧 API 8766、kb-next 智能体 8768、网关 8765；`8765 /api/version` 1.6.2 + commit `0a82d57a…`，`8767 /health` status=ok/version 1.6.2，`8768 /api/product/status` ok=true/version 1.6.2，`8768 /healthz` code=0，`8766 /health` status=ok。
 - 1.6.2 功能入口实测：`/api/v1` 200、`/llms.txt` 200、`/admin` 302 到 `/?page=settings`、`/mcp` 无 key 401；`/api/v1/system/info` deployment_mode=oss、enable_marketplace=true、cloud_service_url=https://space.langbot.app、version=v1.6.2；`/api/classify/status` 200、`/api/classify/health` 200；`/api/wps/status` 200，readable_extensions 不含 `.docm` / `.rtf` 且目标为 WPSDCS。
 - 真实 Chromium（1440×1000）检查 `/?page=dash`、`/writing`、`/agent-settings?embed=1&only=agent`、`/nebula/universe/?embed=1`、`/?page=docs`、`/?page=settings`、`/agent-settings?page=settings#classify`：全部 HTTP 200，console error 0、pageerror 0、HTTP 4xx/5xx 0；见 `browser-smoke.json`、`verify.txt`、首屏 `dashboard.jpg`。
 - 本机复用已有的 Python/虚拟环境/模型，不是空白 Mac 从零下载；本地为空库且未启用真实外部渠道/WPS 授权，不把空库或受控测试当真实模型成稿、真实 WPS 同步或外部渠道验收。未改 NAS 生产；1.6.2 为其已上线状态。

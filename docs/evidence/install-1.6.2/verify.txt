@@ -1,30 +1,30 @@
 知识中枢 1.6.2 本机实装验收（最终 DMG）
-时间: 2026-12-23 07:45:39 CST
+时间: 2026-12-23 07:51:41 CST
 本机: macOS 27.0.1 arm64
 
 == 安装标识 ==
 App CFBundleShortVersionString: 1.6.2
 .kb-release.json: {
-  "commit" : "c739dd784f46634b9e31adb53119eb0a796d4ea9",
-  "installed_at" : 1797983077.656992,
+  "commit" : "0a82d57a82cdd303c7fa0997ba962c9aa6a8cdbc",
+  "installed_at" : 1797983417.1256671,
   "tag" : "v1.6.2",
   "version" : "1.6.2"
 }
 
 == 四组件 HTTP 核验 ==
-8765 {"commit":"c739dd784f46634b9e31adb53119eb0a796d4ea9","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-23 07:45:39","version":"1.6.2"}
+8765 {"commit":"0a82d57a82cdd303c7fa0997ba962c9aa6a8cdbc","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-23 07:51:41","version":"1.6.2"}
 
 8766 {"backend":"lancedb","chunks":0,"model":"bge-small-zh-v1.5","sources":0,"status":"ok"}
 
-8767 {"commit":"c739dd784f46634b9e31adb53119eb0a796d4ea9","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-23 07:45:39","version":"1.6.2"}
+8767 {"commit":"0a82d57a82cdd303c7fa0997ba962c9aa6a8cdbc","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-23 07:51:41","version":"1.6.2"}
 
-8768 {"commit":"unknown","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-23 07:45:39","version":"1.6.2"}
+8768 {"commit":"unknown","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-23 07:51:41","version":"1.6.2"}
 
 8765 /health -> 200
 8766 /health -> 200
 8767 /health -> 200
 8768 /health -> 200
-8765 /api/stats -> {"chunks":0,"compiled":0,"conv_days":0,"conv_msgs":0,"doc_status":{"completed":0,"failed":0,"pending":0,"processing":0},"docs":0,"edges":0,"index_sources":0,"kpage_covered":0,"kpages":0,"nightly":{"compiled":0,"failed":0,"total":0},"nodes":0,"types":{},"uptime_s":36.9,"workdocs":0}
+8765 /api/stats -> {"chunks":0,"compiled":0,"conv_days":0,"conv_msgs":0,"doc_status":{"completed":0,"failed":0,"pending":0,"processing":0},"docs":0,"edges":0,"index_sources":0,"kpage_covered":0,"kpages":0,"nightly":{"compiled":0,"failed":0,"total":0},"nodes":0,"types":{},"uptime_s":58.1,"workdocs":0}
 
 
 == 1.6.2 功能入口 ==

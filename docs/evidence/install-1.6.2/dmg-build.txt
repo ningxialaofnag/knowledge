@@ -14,7 +14,7 @@
 ▶ 装 payload（只装自己的代码）
 [integrity] 版本一致：1.6.2
 [integrity] OK：旧站、新智能体、混合网关与启动配置齐全
-  ✓ payload： 78M / 1846 个 .py（仓库里 31121 个）
+  ✓ payload： 79M / 1846 个 .py（仓库里 31121 个）
 ▶ 签名（本机没有 Developer ID，只能 ad-hoc）
 知识中枢 安装器.app: replacing existing signature
   Identifier=trim.knowledgehub.installer
@@ -26,10 +26,10 @@
   DMG 内：
     安装说明.txt
     知识中枢 安装器.app
-    /var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/tmp.ElwOJRNE3d/mnt/知识中枢 安装器.app/Contents/MacOS/kbinstaller: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64:Mach-O 64-bit executable arm64]
-    /var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/tmp.ElwOJRNE3d/mnt/知识中枢 安装器.app/Contents/MacOS/kbinstaller (for architecture x86_64):	Mach-O 64-bit executable x86_64
-    /var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/tmp.ElwOJRNE3d/mnt/知识中枢 安装器.app/Contents/MacOS/kbinstaller (for architecture arm64):	Mach-O 64-bit executable arm64
+    /var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/tmp.aLENrnzE28/mnt/知识中枢 安装器.app/Contents/MacOS/kbinstaller: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64:Mach-O 64-bit executable arm64]
+    /var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/tmp.aLENrnzE28/mnt/知识中枢 安装器.app/Contents/MacOS/kbinstaller (for architecture x86_64):	Mach-O 64-bit executable x86_64
+    /var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/tmp.aLENrnzE28/mnt/知识中枢 安装器.app/Contents/MacOS/kbinstaller (for architecture arm64):	Mach-O 64-bit executable arm64
     签名自检通过
 
 ✓ 完成：/Users/kevin/知识中枢/dist/知识中枢-1.6.2-macOS.dmg
-  大小： 66M（payload 79 MB + 安装器 1.8M）
+  大小： 64M（payload 79 MB + 安装器 1.8M）
