@@ -1,0 +1,38 @@
+=== A-30 WPS 请求中按钮未禁用/unavailable 仍可点连接 ===
+2026-12-22 16:24 CST
+
+【修复前】tools/smoke_a30_pending.py --before：4/8 ok，FAIL 4
+  ok   unavailable 状态已渲染  同步组件未安装 同步组件未安装
+  FAIL unavailable 时连接 WPS 按钮禁用
+  FAIL 保存请求中保存按钮禁用
+  ok   保存请求结束后恢复可用
+  FAIL 立即同步请求中按钮禁用
+  ok   立即同步请求结束后恢复可用
+  FAIL 取消授权请求中按钮禁用
+  ok   取消完成进入已取消状态  已取消
+FAIL: 4
+
+【根因】saveWpsSettings/wpsSyncNow/wpsCancelAuth 没有请求中状态，按钮始终可点；renderAuth 只在 waiting 时禁用连接按钮，unavailable 仍可点。
+
+【修法】
+- settings-wps.js 增加 pending.save/sync/cancel/auth 与 authState；请求开始置位并 updateButtons，finally 清除。
+- 保存/立即同步/取消各自请求期间禁用对应按钮；连接按钮在 pending.auth、waiting、unavailable 时禁用；unavailable 文案改为“同步组件未安装”。
+- 刷新状态按钮在 loadWps loading 期间禁用；不改后端/接口。
+
+【修复后】tools/smoke_a30_pending.py：8/8 ok，PASS
+  ok   unavailable 状态已渲染  同步组件未安装 同步组件未安装
+  ok   unavailable 时连接 WPS 按钮禁用
+  ok   保存请求中保存按钮禁用
+  ok   保存请求结束后恢复可用
+  ok   立即同步请求中按钮禁用
+  ok   立即同步请求结束后恢复可用
+  ok   取消授权请求中按钮禁用
+  ok   取消完成进入已取消状态  已取消
+PASS
+
+【回归】
+tools/smoke_a29_dirty_form.py：PASS；A-16 hidden：9/9 FAIL:0；A-17 polling：8/8 FAIL:0
+tools/ui/audit.py --quick：6 档 × 7 页 == FAIL: 0 ==
+node --check settings-wps.js：0
+
+【部署】静态 JS 已由生产服务直接提供并通过 smoke（未重启进程、不改后端/接口）；用户旧页面需刷新一次。
