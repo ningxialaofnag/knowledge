@@ -521,6 +521,57 @@ class ClassifyService:
                 g['carried_from'] = og.get('id')
                 g['name_history'] = list(og.get('name_history') or [])
 
+    # ------------------------------------------------------------------ 旧名字兜底
+    def _legacy_olds(self):
+        """还没有 current.json 时，从 12-11 的离线分类文件算出旧星系质心，供首次继承旧名。
+
+        旧文件（sources.pkl / centroids.npy / tree_index.json / galaxies_k14.json /
+        tree_dialogue.json）保持只读；算不出来就返回空，首次直接用新名字。
+        """
+        try:
+            import pickle
+
+            import numpy as np
+
+            base = self.data_dir
+            C = np.load(base / 'centroids.npy')
+            with open(base / 'sources.pkl', 'rb') as f:
+                old_src = [str(x) for x in pickle.load(f)]
+            vec = {s: C[i] for i, s in enumerate(old_src) if i < len(C)}
+            idx = self._read(base / 'tree_index.json', {}) or {}
+            gal = self._read(base / 'galaxies_k14.json', {'galaxies': []}).get('galaxies') or []
+            gmeta = {g.get('id'): g for g in gal}
+            groups: dict[str, list] = {}
+            for s, gid in (idx.get('biz') or {}).items():
+                if s in vec:
+                    groups.setdefault(str(gid), []).append(vec[s])
+            old_biz = []
+            for gid, vs in groups.items():
+                g = gmeta.get(gid) or {}
+                c = np.mean(np.stack(vs), 0)
+                c = c / max(float(np.linalg.norm(c)), 1e-9)
+                old_biz.append({'id': gid, 'name': g.get('name') or gid,
+                                'name_ai': g.get('name') or gid,
+                                'centroid': [round(float(x), 6) for x in c]})
+            td = self._read(base / 'tree_dialogue.json', []) or []
+            tmap = {x.get('key'): x for x in td}
+            groups2: dict[tuple, list] = {}
+            for s, pair in (idx.get('conv') or {}).items():
+                if s in vec and isinstance(pair, list) and len(pair) >= 2:
+                    groups2.setdefault((str(pair[0]), int(pair[1])), []).append(vec[s])
+            old_conv = []
+            for (ch, t), vs in groups2.items():
+                meta = tmap.get(ch) or {}
+                topics = meta.get('topics') or []
+                nm = (topics[t].get('name') if 0 <= t < len(topics) else None) or ch
+                c = np.mean(np.stack(vs), 0)
+                c = c / max(float(np.linalg.norm(c)), 1e-9)
+                old_conv.append({'id': 'legacy-%s-%d' % (ch, t), 'name': nm, 'name_ai': nm,
+                                 'centroid': [round(float(x), 6) for x in c]})
+            return old_biz, old_conv
+        except Exception:  # noqa: BLE001 - 旧文件缺失/损坏不影响分类
+            return [], []
+
     # ------------------------------------------------------------------ 构建
     def build_draft(self, mechanism: str = DEFAULT_MECHANISM, k_mode: str = 'auto',
                     k: int | None = None, *, progress=None) -> dict:
@@ -539,6 +590,8 @@ class ClassifyService:
         cur = self.current()
         old_biz = ((cur.get('business') or {}).get('galaxies') or []) if cur else []
         old_conv = ((cur.get('dialogue') or {}).get('children') or []) if cur else []
+        if not old_biz and not old_conv:
+            old_biz, old_conv = self._legacy_olds()
 
         # ── 业务文档 ──
         tick('business', 0.25, '聚类业务文档…')
@@ -720,6 +773,10 @@ class ClassifyService:
                 'fold': ('值守' in name or '值班' in name),
             })
         self._carry(children, old_children)
+        # 继承旧名后按最终名字重算折叠标记（值守/值班默认折叠）
+        for g in children:
+            g['fold'] = ('值守' in str(g.get('name') or '')
+                         or '值班' in str(g.get('name') or ''))
         assignments = {}
         pending = 0
         for g in children:
