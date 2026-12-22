@@ -5,10 +5,10 @@
 这个工具把排障需要的东西一次收齐，打成 zip 发回来即可：
 
     版本/平台/依赖        —— 到底跑的是什么
-    端口健康              —— 主服务、通道、网关能不能连
+    端口健康              —— 主服务、新智能体能不能连
     配额用量              —— 是不是磁盘满了
     数据库计数            —— 文档/块/会话/消息有没有丢
-    最近日志尾部          —— app.log / channel.out / watchdog.log
+    最近日志尾部          —— app.log / watchdog.log / restart.log
     脱敏后的配置          —— 路径和开关，token 类一律打码
 
 用法：
@@ -118,9 +118,10 @@ def _pkg_versions() -> dict:
 
 def _env_masked() -> dict:
     keys = ('RAG_HOST', 'RAG_PORT', 'RAG_DATA_DIR', 'RAG_SOURCES_DIR',
-            'RAG_MODEL_PATH', 'RAG_AGENT_HOME', 'RAG_CHANNEL_HOME',
+            'RAG_MODEL_PATH',
             'RAG_QUOTA_ATTACH_MB', 'RAG_QUOTA_INBOX_MB', 'RAG_QUOTA_DATA_MB',
-            'RAG_QUOTA_MAX_SESSIONS', 'RAG_AUTH_USER', 'KB_NODE')
+            'RAG_QUOTA_MAX_SESSIONS', 'RAG_AUTH_USER', 'KB_NODE',
+            'KB_AGENT_PORT', 'KB_DATA_DIR', 'KB_AGENT_HOME')
     env = {k: str(os.environ.get(k, '')) for k in keys if os.environ.get(k)}
     for k in ('RAG_AUTH_PASS', 'DEEPSEEK_API_KEY', 'RAG_LLM_PROXY'):
         if os.environ.get(k):
@@ -139,8 +140,15 @@ def _proc_alive(pidfile: str) -> dict:
 
 def collect(logs: bool = True) -> dict:
     port = int(os.environ.get('RAG_PORT', getattr(config, 'PORT', 8765)))
-    cport = int(os.environ.get('RAG_CHANNEL_HEALTH_PORT',
-                               getattr(config, 'CHANNEL_HEALTH_PORT', 8767)))
+    aport = int(os.environ.get('KB_AGENT_PORT', 8771))
+    app_check = _http(f'http://127.0.0.1:{port}/health')
+    body = app_check.get('body')
+    if os.environ.get('KB_AGENT_PORT') or not (
+            isinstance(body, dict) and body.get('service') == 'kb-next'):
+        # 独立部署时新智能体另起端口；kb-next 合并在主站 8765 时不重复探活。
+        agent_check = _http(f'http://127.0.0.1:{aport}/healthz')
+    else:
+        agent_check = app_check
     data = {
         'generated_at': time.strftime('%Y-%m-%d %H:%M:%S'),
         'version': _version(),
@@ -151,10 +159,9 @@ def collect(logs: bool = True) -> dict:
             'disk_free_gb': _disk_free(),
         },
         'services': {
-            'app': _http(f'http://127.0.0.1:{port}/health'),
-            'channel': _http(f'http://127.0.0.1:{cport}/health'),
+            'app': app_check,
+            'agent': agent_check,
             'app_pid': _proc_alive(os.path.join(BASE, 'logs/app.pid')),
-            'channel_pid': _proc_alive(os.path.join(BASE, 'logs/channel.pid')),
         },
         'env': _env_masked(),
         'deps': _pkg_versions(),
@@ -173,17 +180,14 @@ def collect(logs: bool = True) -> dict:
             data['sizes_mb'][name] = _dir_mb(path)
         data['dbs'] = {
             'docs': _db_count(os.path.join(cfg.DATA_DIR, 'kb.sqlite'), 'documents'),
-            'agent_sessions': _db_count(cfg.AGENT_STATE_DB, 'sessions'),
-            'agent_messages': _db_count(cfg.AGENT_STATE_DB, 'messages'),
-            'attachments': _db_count(cfg.AGENT_STATE_DB, 'attachments'),
         }
     except Exception:
         data['collect_error'] = traceback.format_exc(limit=3)
 
     if logs:
         data['logs'] = {}
-        for rel in ('logs/app.log', 'logs/channel.out', 'logs/channel.log',
-                    'logs/watchdog.log', 'logs/service.log'):
+        for rel in ('logs/app.log', 'logs/watchdog.log', 'logs/service.log',
+                    'logs/restart.log'):
             p = os.path.join(BASE, rel)
             if os.path.exists(p):
                 data['logs'][rel] = _tail(p, 150)
@@ -248,7 +252,8 @@ def main(argv=None) -> int:
     app = data['services']['app']
     print(f"诊断包: {out}")
     print(f"主服务 : {'正常' if app.get('ok') else '异常 ' + str(app.get('error'))}")
-    print(f"通道   : {'正常' if data['services']['channel'].get('ok') else '未运行'}")
+    agent = data['services']['agent']
+    print(f"新智能体: {'正常' if agent.get('ok') else '未运行（独立部署时可忽略）'}")
     q = data.get('quota', {})
     if 'usage' in q:
         u, l = q['usage'], q['limits']

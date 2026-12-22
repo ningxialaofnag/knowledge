@@ -44,7 +44,7 @@ export KB_DATA_DIR="${KB_DATA_DIR:-${RAG_DATA_DIR:-$ROOT/data}}"
 export KB_SOURCES_DIR="${KB_SOURCES_DIR:-${RAG_SOURCES_DIR:-$ROOT/sources}}"
 mkdir -p "${RAG_SOURCES_DIR:-$KB_SOURCES_DIR}/workdocs" 2>/dev/null || true
 export KB_LOG_DIR="${KB_LOG_DIR:-${RAG_LOG_DIR:-$ROOT/logs}}"
-export KB_AGENT_HOME="${KB_AGENT_HOME:-${RAG_AGENT_HOME:-$KB_DATA_DIR/agent}}"
+export KB_AGENT_HOME="${KB_AGENT_HOME:-$KB_DATA_DIR/agent}"
 export LANGBOT_DATA_ROOT="${LANGBOT_DATA_ROOT:-$KB_DATA_DIR/product}"
 export KB_AGENT_IM_INBOX="${KB_AGENT_IM_INBOX:-$KB_DATA_DIR/product/im_inbox}"
 export KB_MODEL_PATH="${KB_MODEL_PATH:-${RAG_MODEL_PATH:-$ROOT/models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master}}"
@@ -226,14 +226,11 @@ start_gateway() {
 }
 
 stop_all() {
-    # 先停网关，再停新智能体、旧应用、旧 API；最后尝试停掉旧版遗留的 Node 通道。
+    # 先停网关，再停新智能体、旧应用、旧 API。
     stop_pidfile "$GWPID" "混合网关"
     stop_pidfile "$AGENTPID" "新智能体"
     stop_pidfile "$APPPID" "旧知识中枢"
     stop_pidfile "$APIPID" "旧 API"
-    if [ -x "$ROOT/channels/channel.sh" ]; then
-        "$ROOT/channels/channel.sh" stop >/dev/null 2>&1 || true
-    fi
     rm -f "$SOCK"
 }
 

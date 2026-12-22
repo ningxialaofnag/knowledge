@@ -18,7 +18,6 @@ cd "$HERE" || exit 1
 
 PORT="${RAG_PORT:-8765}"
 API_PORT="${RAG_API_PORT:-8766}"
-CH_HEALTH="${KB_CHANNEL_HEALTH_PORT:-8767}"
 FULL=0
 [ "${1:-}" = "--full" ] && FULL=1
 
@@ -181,13 +180,6 @@ if "$PY" -c 'import stability' >/dev/null 2>&1; then
   ok '稳定性台账可读（./kb.sh stability）'
 else
   skip '稳定性台账脚本不在（stability.py）'
-fi
-CH="$(curl -s -m 3 --noproxy '*' "http://127.0.0.1:$CH_HEALTH/health" 2>/dev/null)"
-if [ -n "$CH" ]; then
-  ok "手机通道在（:$CH_HEALTH）"
-else
-  skip '手机通道未启用（不影响网页端）'
-  hint '要用微信/飞书手机端：./channels/channel.sh start wechat（凭据见用户手册）'
 fi
 
 echo '【7】数据安全（备份能用、资料读得到）'
