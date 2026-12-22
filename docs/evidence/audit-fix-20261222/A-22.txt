@@ -1,0 +1,65 @@
+=== A-22 收件箱/文档库可指到代码、模板、配置或重叠目录 ===
+2026-12-22 15:39 CST
+
+【修复前】tests/test_upload_dir_safety_1212.py：3/14 ok，FAIL 11
+  ok   合法自定义数据目录可保存
+  FAIL apply_patch 拒绝：收件箱指 templates  
+  FAIL apply_patch 拒绝：文档库指 templates  
+  FAIL apply_patch 拒绝：收件箱指 data/config  
+  FAIL apply_patch 拒绝：收件箱指 BASE 根  
+  FAIL apply_patch 拒绝：两目录相同  
+  FAIL apply_patch 拒绝：文档库是收件箱子目录  
+  FAIL apply_patch 拒绝：收件箱是文档库子目录  
+  FAIL set 拒绝 templates  
+  ok   拒绝后合法目录仍可保存
+  ok   非法值没有改坏落盘配置
+  FAIL _inbox 遇到非法配置回退默认  /tmp/upload-dir-safe-tl58k072/templates
+  FAIL _docdir 遇到非法配置回退默认  /tmp/upload-dir-safe-tl58k072/data/config
+  FAIL 运行时重叠配置回退默认  /tmp/upload-dir-safe-tl58k072/custom_inbox /tmp/upload-dir-safe-tl58k072/custom_inbox
+FAILED: apply_patch 拒绝：收件箱指 templates, apply_patch 拒绝：文档库指 templates, apply_patch 拒绝：收件箱指 data/config, apply_patch 拒绝：收件箱指 BASE 根, apply_patch 拒绝：两目录相同, apply_patch 拒绝：文档库是收件箱子目录, apply_patch 拒绝：收件箱是文档库子目录, set 拒绝 templates, _inbox 遇到非法配置回退默认, _docdir 遇到非法配置回退默认, 运行时重叠配置回退默认
+
+【根因】config_manager 的 SPEC 只用 ru.ensure_under(v, BASE) 限制在项目内，未排除模板/配置/代码/运行目录，也不检查两个上传目录是否相同或互为父子；upload_handler 运行时只复验“在 BASE 内”，配置被手工改坏时同样会接受。
+
+【修法】
+- config_manager 新增 validate_upload_dir：realpath 必须在 BASE 内；拒绝 BASE 根、受保护顶层目录（templates/static/tools/tests/deploy/docs/extlib/kb-next*/data/logs/backups/dist/models/mac/run/runtime/shots/venv/__pycache__ 及隐藏目录）。
+- 新增 upload_dirs_overlap / validate_upload_pair：收件箱与文档库不能相同或互为子目录；apply_patch、set 在写入前校验整对值。
+- upload_handler._upload_dirs：运行时复用同一校验；单值非法回退默认，两者重叠时同时回退默认，process_inbox 不会去搬模板/配置。
+- 自定义顶层数据目录（如 custom_inbox/custom_docs）仍可用。
+
+【修复后】tests/test_upload_dir_safety_1212.py：14/14 ok，ALL PASS
+[2026-12-22 15:38:38,632] WARNING rag: 配置目录非法, 回退默认: '/tmp/upload-dir-safe-fewt8gl9/templates'
+[2026-12-22 15:38:38,632] WARNING rag: 配置目录非法, 回退默认: '/tmp/upload-dir-safe-fewt8gl9/data/config'
+[2026-12-22 15:38:38,632] WARNING rag: 配置目录非法, 回退默认: '/tmp/upload-dir-safe-fewt8gl9/templates'
+[2026-12-22 15:38:38,632] WARNING rag: 配置目录非法, 回退默认: '/tmp/upload-dir-safe-fewt8gl9/data/config'
+[2026-12-22 15:38:38,632] WARNING rag: 配置目录非法, 回退默认: '/tmp/upload-dir-safe-fewt8gl9/templates'
+[2026-12-22 15:38:38,632] WARNING rag: 配置目录非法, 回退默认: '/tmp/upload-dir-safe-fewt8gl9/data/config'
+[2026-12-22 15:38:38,632] WARNING rag: 配置目录非法, 回退默认: '/tmp/upload-dir-safe-fewt8gl9/templates'
+[2026-12-22 15:38:38,632] WARNING rag: 配置目录非法, 回退默认: '/tmp/upload-dir-safe-fewt8gl9/data/config'
+[2026-12-22 15:38:38,633] WARNING rag: 收件箱与文档库重叠, 回退默认: '/tmp/upload-dir-safe-fewt8gl9/custom_inbox' / '/tmp/upload-dir-safe-fewt8gl9/custom_inbox'
+[2026-12-22 15:38:38,633] WARNING rag: 收件箱与文档库重叠, 回退默认: '/tmp/upload-dir-safe-fewt8gl9/custom_inbox' / '/tmp/upload-dir-safe-fewt8gl9/custom_inbox'
+[2026-12-22 15:38:38,633] WARNING rag: 收件箱与文档库重叠, 回退默认: '/tmp/upload-dir-safe-fewt8gl9/custom_inbox' / '/tmp/upload-dir-safe-fewt8gl9/custom_inbox'
+[2026-12-22 15:38:38,633] WARNING rag: 收件箱与文档库重叠, 回退默认: '/tmp/upload-dir-safe-fewt8gl9/custom_inbox' / '/tmp/upload-dir-safe-fewt8gl9/custom_inbox'
+  ok   合法自定义数据目录可保存
+  ok   apply_patch 拒绝：收件箱指 templates
+  ok   apply_patch 拒绝：文档库指 templates
+  ok   apply_patch 拒绝：收件箱指 data/config
+  ok   apply_patch 拒绝：收件箱指 BASE 根
+  ok   apply_patch 拒绝：两目录相同
+  ok   apply_patch 拒绝：文档库是收件箱子目录
+  ok   apply_patch 拒绝：收件箱是文档库子目录
+  ok   set 拒绝 templates
+  ok   拒绝后合法目录仍可保存
+  ok   非法值没有改坏落盘配置
+  ok   _inbox 遇到非法配置回退默认
+  ok   _docdir 遇到非法配置回退默认
+  ok   运行时重叠配置回退默认
+ALL PASS
+
+【回归】
+./venv/bin/python tools/pycheck.py：OK：214 个文件，无语法错误、无未定义名字
+test_config_env_1212.py：ALL PASS
+test_upload_queue_1212.py：ALL PASS
+test_upload_types.py：24 通过 / 0 失败 / == UPLOAD: OK ==
+test_upload_limits_1212.py：UPLOAD-LIMITS: OK
+
+【部署】生产当前 system.json 的 inbox/doc 仍在合法默认路径；生产未重启，下一次正常重启后生效，不新增接口/端口/服务。
