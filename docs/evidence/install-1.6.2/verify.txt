@@ -1,0 +1,71 @@
+知识中枢 1.6.2 本机实装验收（最终 DMG）
+时间: 2026-12-23 07:45:39 CST
+本机: macOS 27.0.1 arm64
+
+== 安装标识 ==
+App CFBundleShortVersionString: 1.6.2
+.kb-release.json: {
+  "commit" : "c739dd784f46634b9e31adb53119eb0a796d4ea9",
+  "installed_at" : 1797983077.656992,
+  "tag" : "v1.6.2",
+  "version" : "1.6.2"
+}
+
+== 四组件 HTTP 核验 ==
+8765 {"commit":"c739dd784f46634b9e31adb53119eb0a796d4ea9","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-23 07:45:39","version":"1.6.2"}
+
+8766 {"backend":"lancedb","chunks":0,"model":"bge-small-zh-v1.5","sources":0,"status":"ok"}
+
+8767 {"commit":"c739dd784f46634b9e31adb53119eb0a796d4ea9","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-23 07:45:39","version":"1.6.2"}
+
+8768 {"commit":"unknown","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-23 07:45:39","version":"1.6.2"}
+
+8765 /health -> 200
+8766 /health -> 200
+8767 /health -> 200
+8768 /health -> 200
+8765 /api/stats -> {"chunks":0,"compiled":0,"conv_days":0,"conv_msgs":0,"doc_status":{"completed":0,"failed":0,"pending":0,"processing":0},"docs":0,"edges":0,"index_sources":0,"kpage_covered":0,"kpages":0,"nightly":{"compiled":0,"failed":0,"total":0},"nodes":0,"types":{},"uptime_s":36.9,"workdocs":0}
+
+
+== 1.6.2 功能入口 ==
+8765 /api/v1 -> 200
+{"code":0,"data":{"version":"v1"},"msg":"ok"} 
+
+8765 /llms.txt -> 200
+# LangBot instance  > This is a self-hosted LangBot (community edition), running LangBot v1.6.2. LangBot is the open-source platform for AI agents that work in your chats. This file says how an agent reaches and operates
+
+8765 /admin -> 302
+<!doctype html> <html lang=en> <title>Redirecting...</title> <h1>Redirecting...</h1> <p>You should be redirected automatically to the target URL: <a href="/?page=settings">/?page=settings</a>. If not, click the link. 
+
+8765 /mcp -> 401
+{"error":"unauthorized","message":"A valid LangBot API key is required for MCP access."}
+
+8765 /api/classify/status -> 200
+{"current":null,"draft":null,"formula":"k = round(\u221a(\u7bc7\u6570 / 30))\uff0c\u8303\u56f4 6\u201340","k_mode":"auto","manual_k":null,"mechanism":"fast","mechanisms":[{"desc":"\u7eaf\u5411\u91cf\u805a\u7c7b\uff0c\u7c
+
+8765 /api/classify/health -> 200
+{"ok":true,"ready":false} 
+
+8765 /api/v1/system/info -> {"deployment_mode": "oss", "enable_marketplace": true, "cloud_service_url": "https://space.langbot.app", "version": "v1.6.2"}
+8765 /api/wps/status -> {"enabled": true, "target": {"label": "WPSDCS", "relative": "sources/workdocs/WPSDCS"}, "readable_extensions": [".csv", ".doc", ".docx", ".et", ".htm", ".html", ".markdown", ".md", ".otl", ".pdf", ".ppt", ".pptx", ".txt", ".wps", ".xls", ".xlsx"]}
+
+== 安装后 agent-venv 关键依赖导入 ==
+OK bs4 4.15.0
+OK nacl 1.6.2
+OK lark_oapi 
+OK dingtalk_stream 
+OK discord 2.7.1
+OK nio 
+OK linebot 3.28.0
+OK Crypto 4.8.0
+OK telegram 22.8
+OK slack_sdk 
+
+== 浏览器巡检 ==
+/?page=dash status=200 console=0 pageerror=0 http>=400=0
+/writing status=200 console=0 pageerror=0 http>=400=0
+/agent-settings?embed=1&only=agent status=200 console=0 pageerror=0 http>=400=0
+/nebula/universe/?embed=1 status=200 console=0 pageerror=0 http>=400=0
+/?page=docs status=200 console=0 pageerror=0 http>=400=0
+/?page=settings status=200 console=0 pageerror=0 http>=400=0
+/agent-settings?page=settings#classify status=200 console=0 pageerror=0 http>=400=0

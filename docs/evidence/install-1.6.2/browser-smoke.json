@@ -1,0 +1,61 @@
+{
+  "base": "http://127.0.0.1:8765",
+  "pages": [
+    {
+      "url": "/?page=dash",
+      "status": 200,
+      "title": "知识中枢",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "httpErrors": []
+    },
+    {
+      "url": "/writing",
+      "status": 200,
+      "title": "知识中枢 · 智能写作",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "httpErrors": []
+    },
+    {
+      "url": "/agent-settings?embed=1&only=agent",
+      "status": 200,
+      "title": "知识中枢",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "httpErrors": []
+    },
+    {
+      "url": "/nebula/universe/?embed=1",
+      "status": 200,
+      "title": "关系图谱 · 知识中枢",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "httpErrors": []
+    },
+    {
+      "url": "/?page=docs",
+      "status": 200,
+      "title": "知识中枢",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "httpErrors": []
+    },
+    {
+      "url": "/?page=settings",
+      "status": 200,
+      "title": "知识中枢",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "httpErrors": []
+    },
+    {
+      "url": "/agent-settings?page=settings#classify",
+      "status": 200,
+      "title": "知识中枢",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "httpErrors": []
+    }
+  ]
+}
