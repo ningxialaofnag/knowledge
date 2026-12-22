@@ -11,6 +11,8 @@
   let loading = false;
   let retryDelay = 0;
   let formDirty = false;
+  let authState = '';
+  const pending = { save: false, sync: false, cancel: false, auth: false };
   const REQUEST_TIMEOUT_MS = 10000;
   const RETRY_MIN_MS = 2000;
   const RETRY_MAX_MS = 30000;
@@ -114,6 +116,7 @@
     const btn = $('#wpsAuthStart');
     const link = $('#wpsAuthLink');
     const cancel = $('#wpsAuthCancel');
+    authState = auth.state || '';
     if (box) {
       const parts = [authBadge(auth)];
       const text = authText(auth);
@@ -123,8 +126,9 @@
     }
     const waiting = auth.state === 'waiting';
     if (btn) {
-      btn.disabled = waiting;
-      btn.textContent = auth.state === 'authorized' ? '重新授权' : (waiting ? '等待浏览器确认…' : '连接 WPS');
+      btn.textContent = auth.state === 'authorized' ? '重新授权'
+        : (waiting ? '等待浏览器确认…'
+          : (auth.state === 'unavailable' ? '同步组件未安装' : '连接 WPS'));
     }
     if (link) {
       if (auth.url) {
@@ -146,6 +150,7 @@
         cancel.style.display = 'none';
       }
     }
+    updateButtons();
   }
 
   function renderLast(sync) {
@@ -214,6 +219,7 @@
   async function loadWps() {
     if (loading) return;
     loading = true;
+    updateButtons();
     stopPolling();
     try {
       const data = await api('/api/wps/status');
@@ -225,10 +231,12 @@
       scheduleRetry();
     } finally {
       loading = false;
+      updateButtons();
     }
   }
 
   async function saveWpsSettings() {
+    if (pending.save) return;
     const enabled = !!($('#wpsEnabled') && $('#wpsEnabled').checked);
     const raw = $('#wpsInterval') ? $('#wpsInterval').value : '';
     const interval = Number(raw);
@@ -236,6 +244,8 @@
       setState('wpsState', '检查间隔需为 5–1440 的整数分钟', true);
       return;
     }
+    pending.save = true;
+    updateButtons();
     setState('wpsState', '保存中…');
     try {
       const data = await api('/api/wps/settings', {
@@ -248,10 +258,16 @@
       setState('wpsState', '已保存');
     } catch (e) {
       setState('wpsState', '保存失败：' + e.message, true);
+    } finally {
+      pending.save = false;
+      updateButtons();
     }
   }
 
   async function wpsSyncNow() {
+    if (pending.sync) return;
+    pending.sync = true;
+    updateButtons();
     setState('wpsState', '正在启动同步…');
     try {
       const data = await api('/api/wps/sync', { method: 'POST', body: '{}' });
@@ -260,10 +276,16 @@
       if (data.state) schedulePolling(data.state);
     } catch (e) {
       setState('wpsState', e.message || '启动同步失败', true);
+    } finally {
+      pending.sync = false;
+      updateButtons();
     }
   }
 
   async function wpsStartAuth() {
+    if (pending.auth) return;
+    pending.auth = true;
+    updateButtons();
     setState('wpsAuthState', '正在生成授权链接…');
     try {
       const data = await api('/api/wps/auth/start', { method: 'POST', body: '{}' });
@@ -273,10 +295,16 @@
       else if (data.auth) renderAuth(data.auth);
     } catch (e) {
       setState('wpsAuthState', e.message || '启动授权失败', true);
+    } finally {
+      pending.auth = false;
+      updateButtons();
     }
   }
 
   async function wpsCancelAuth() {
+    if (pending.cancel) return;
+    pending.cancel = true;
+    updateButtons();
     setState('wpsAuthState', '正在取消…');
     try {
       const data = await api('/api/wps/auth/cancel', { method: 'POST', body: '{}' });
@@ -284,7 +312,25 @@
       setState('wpsAuthState', '已取消');
     } catch (e) {
       setState('wpsAuthState', e.message || '取消失败', true);
+    } finally {
+      pending.cancel = false;
+      updateButtons();
     }
+  }
+
+  function updateButtons() {
+    const save = $('button[onclick="saveWpsSettings()"]');
+    const sync = $('button[onclick="wpsSyncNow()"]');
+    const refresh = $('button[onclick="loadWps()"]');
+    const auth = $('#wpsAuthStart');
+    const cancel = $('#wpsAuthCancel');
+    if (save) save.disabled = pending.save;
+    if (sync) sync.disabled = pending.sync;
+    if (refresh) refresh.disabled = loading;
+    if (auth) {
+      auth.disabled = pending.auth || authState === 'waiting' || authState === 'unavailable';
+    }
+    if (cancel) cancel.disabled = pending.cancel;
   }
 
   window.loadWps = loadWps;
