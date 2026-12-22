@@ -16,3 +16,7 @@ E       assert 22 == 23
 6 passed in 27.03s
 
 【修法】网关解码 Transfer-Encoding: chunked（支持分块/trailer），转发时删除 TE 并补 Content-Length；非 chunked TE 返回 400；502 的 Content-Length 由实际 body 长度计算。
+
+【生产验证 13:43】
+kb-next-gw 重启 exit=0；健康 /healthz code=0；
+经 Unix socket 发 Transfer-Encoding: chunked 的 POST /app/trim.knowledgehub/api/wps/sync + X-KB-Shell，返回 HTTP 200（网关解码并转发 body）。
