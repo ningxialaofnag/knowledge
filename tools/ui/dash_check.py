@@ -75,6 +75,8 @@ def metrics(pg) -> dict:
         pageHead: (q('#v-dash .page-head h1') || {}).textContent || '',
         cardCount: qa('#v-dash .card').length,
         statusCols: cols(q('#v-dash .dash-status')),
+        stageCols: cols(q('#v-dash .dash-stage')),
+        headBox: box(q('#v-dash .page-head')),
         ingestBox: box(card('#ingestCard')),
         doctorBox: box(card('#doctorCard')),
         ingestPct: parseFloat(cs(q('#ingestPct')).fontSize),
@@ -139,10 +141,16 @@ def main() -> int:
         check('1440 编辑式页面标题存在', '一眼看清' in m['pageHead'], m['pageHead'])
         check('1440 核心模块齐全', not m['missing'] and m['cardCount'] == 11,
               f"{m['missing']} cards={m['cardCount']}")
-        check('1440 入库/体检并排', m['statusCols'] == 2
-              and abs(m['ingestBox']['t'] - m['doctorBox']['t']) <= 1
-              and m['ingestBox']['r'] <= m['doctorBox']['l'] + 1,
-              f"{m['statusCols']} {m['ingestBox']} {m['doctorBox']}")
+        check('1440 标题与体检并排、右上不留空', m['stageCols'] == 2
+              and abs(m['headBox']['t'] - m['doctorBox']['t']) <= 1
+              and m['headBox']['r'] <= m['doctorBox']['l'] + 1
+              and abs(m['headBox']['b'] - m['doctorBox']['b']) <= 4,
+              f"{m['stageCols']} {m['headBox']} {m['doctorBox']}")
+        check('1440 入库卡通栏压扁', m['ingestBox']['t'] >= m['headBox']['b'] - 1
+              and m['ingestBox']['l'] <= m['headBox']['l'] + 1
+              and m['ingestBox']['r'] >= m['doctorBox']['r'] - 1
+              and m['ingestBox']['h'] <= 200,
+              f"{m['ingestBox']} {m['headBox']} {m['doctorBox']}")
         check('1440 入库数字大字', m['ingestPct'] >= 44 and '%' in m['ingestPctText'],
               f"{m['ingestPct']} / {m['ingestPctText']}")
         check('1440 知识编译行可见', m['compileShown'], str(m['compileShown']))
@@ -187,10 +195,13 @@ def main() -> int:
         pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)[:160]))
         wait_dash(pg)
         m = metrics(pg)
-        check('1280 顶部状态区并排', m['statusCols'] == 2
-              and abs(m['ingestBox']['t'] - m['doctorBox']['t']) <= 1
-              and m['ingestBox']['r'] <= m['doctorBox']['l'] + 1,
-              f"{m['statusCols']} {m['ingestBox']} {m['doctorBox']}")
+        check('1280 标题与体检并排、入库通栏', m['stageCols'] == 2
+              and abs(m['headBox']['t'] - m['doctorBox']['t']) <= 1
+              and m['headBox']['r'] <= m['doctorBox']['l'] + 1
+              and m['ingestBox']['t'] >= m['headBox']['b'] - 1
+              and m['ingestBox']['r'] >= m['doctorBox']['r'] - 1
+              and m['ingestBox']['h'] <= 200,
+              f"{m['stageCols']} {m['headBox']} {m['ingestBox']} {m['doctorBox']}")
         check('1280 四格 KPI 四列', m['kpiCols'] == 4 and m['kpiCount'] == 4,
               f"{m['kpiCols']} / {m['kpiCount']}")
         check('1280 底部左流水线右列表', m['bottomCols'] == 2
@@ -208,9 +219,12 @@ def main() -> int:
         pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)[:160]))
         wait_dash(pg)
         m = metrics(pg)
-        check('1024 顶部状态区叠放', m['statusCols'] == 1
-              and m['ingestBox']['b'] <= m['doctorBox']['t'] + 1,
-              f"{m['statusCols']} {m['ingestBox']} {m['doctorBox']}")
+        check('1024 标题与体检并排、入库通栏', m['stageCols'] == 2
+              and abs(m['headBox']['t'] - m['doctorBox']['t']) <= 1
+              and m['headBox']['r'] <= m['doctorBox']['l'] + 1
+              and m['ingestBox']['t'] >= m['headBox']['b'] - 1
+              and m['ingestBox']['r'] >= m['doctorBox']['r'] - 1,
+              f"{m['stageCols']} {m['headBox']} {m['ingestBox']} {m['doctorBox']}")
         check('1024 体检条目两列', m['doctorItemsDisplay'] == 'grid' and m['doctorItemsCols'] == 2,
               f"{m['doctorItemsDisplay']} / {m['doctorItemsCols']}")
         check('1024 四格 KPI 两行', m['kpiCols'] == 2 and m['kpiCount'] == 4,
@@ -231,6 +245,12 @@ def main() -> int:
         pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)[:160]))
         wait_dash(pg)
         m = metrics(pg)
+        check('768 标题与体检并排、入库通栏', m['stageCols'] == 2
+              and abs(m['headBox']['t'] - m['doctorBox']['t']) <= 1
+              and m['headBox']['r'] <= m['doctorBox']['l'] + 1
+              and m['ingestBox']['t'] >= m['headBox']['b'] - 1
+              and m['ingestBox']['r'] >= m['doctorBox']['r'] - 1,
+              f"{m['stageCols']} {m['headBox']} {m['ingestBox']} {m['doctorBox']}")
         check('768 四格 KPI 两列', m['kpiCols'] == 2 and m['kpiCount'] == 4,
               f"{m['kpiCols']} / {m['kpiCount']}")
         check('768 底部改单列', m['bottomCols'] == 1
@@ -248,8 +268,10 @@ def main() -> int:
         pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)[:160]))
         wait_dash(pg)
         m = metrics(pg)
-        check('390 顶部状态区叠放', m['statusCols'] == 1,
-              f"{m['statusCols']} {m['ingestBox']} {m['doctorBox']}")
+        check('390 首屏按标题→入库→体检叠放', m['stageCols'] == 1
+              and m['headBox']['b'] <= m['ingestBox']['t'] + 1
+              and m['ingestBox']['b'] <= m['doctorBox']['t'] + 1,
+              f"{m['stageCols']} {m['headBox']} {m['ingestBox']} {m['doctorBox']}")
         check('390 全部模块齐全', not m['missing'] and m['cardCount'] == 11,
               f"{m['missing']} cards={m['cardCount']}")
         check('390 对话趋势保留 14 天', m['convBars'] == 14,
