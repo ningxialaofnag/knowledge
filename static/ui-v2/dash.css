@@ -1111,9 +1111,9 @@ body:not(.graph-page) #v-dash .dash-stage .doctor-card {
   margin: 0;
 }
 
-@media (min-width: 1101px) {
+@media (min-width: 768px) {
   body:not(.graph-page) #v-dash .dash-stage {
-    grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 420px);
     grid-template-areas:
       "head doctor"
       "ingest ingest";
