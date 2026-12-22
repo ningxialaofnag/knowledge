@@ -10,6 +10,7 @@
   let timer = null;
   let loading = false;
   let retryDelay = 0;
+  let formDirty = false;
   const REQUEST_TIMEOUT_MS = 10000;
   const RETRY_MIN_MS = 2000;
   const RETRY_MAX_MS = 30000;
@@ -200,8 +201,10 @@
     }
     const enabledEl = $('#wpsEnabled');
     const intervalEl = $('#wpsInterval');
-    if (enabledEl) enabledEl.checked = !!cfg.enabled;
-    if (intervalEl && document.activeElement !== intervalEl) intervalEl.value = cfg.interval_minutes || 10;
+    // A-29：用户改过但还没保存时，轮询只更新状态，不覆盖表单；
+    // 保存成功后才重新接受服务端回填。
+    if (enabledEl && !formDirty) enabledEl.checked = !!cfg.enabled;
+    if (intervalEl && !formDirty) intervalEl.value = cfg.interval_minutes || 10;
     const targetEl = $('#wpsTarget');
     if (targetEl) targetEl.textContent = target.label || cfg.target_dir || 'WPSDCS';
     renderAuth(auth);
@@ -239,6 +242,7 @@
         method: 'POST',
         body: JSON.stringify({ enabled, interval_minutes: interval })
       });
+      formDirty = false;
       renderStatus(data);
       schedulePolling(data);
       setState('wpsState', '已保存');
@@ -288,4 +292,14 @@
   window.wpsSyncNow = wpsSyncNow;
   window.wpsStartAuth = wpsStartAuth;
   window.wpsCancelAuth = wpsCancelAuth;
+
+  (function bindFormDirty() {
+    const enabledEl = $('#wpsEnabled');
+    const intervalEl = $('#wpsInterval');
+    if (enabledEl) enabledEl.addEventListener('change', () => { formDirty = true; });
+    if (intervalEl) {
+      intervalEl.addEventListener('input', () => { formDirty = true; });
+      intervalEl.addEventListener('change', () => { formDirty = true; });
+    }
+  })();
 })();
