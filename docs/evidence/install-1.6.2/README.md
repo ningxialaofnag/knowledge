@@ -44,3 +44,9 @@
 - 分类设置为手动一键分类；自动目录/规则机制、关系层与夜批自动重分类未在本版实现。演示机未应用分类，页面显示空状态。
 - 真实外部渠道（QQ/企业微信/钉钉/飞书/Slack/Discord/Telegram 等）需要平台凭据、权限与回调地址，未用真实账号验收。
 - LangBot 原生 Space/市场/遥测是可选外部能力，未做真实云端交易验收；当前为空库本机演示，不代表生产数据规模。
+
+## 5. 公开发行与镜像核对
+
+- `scripts/kb_release.py` rc=0：GitHub `v1.6.2` id=`493745255`，两附件均 `uploaded`，大小 `98,178,503` / `68,988,401`、digest 分别为本地 SHA-256 前缀 `ee6f307f37b0` / `693d785282c6`；Gitee `v1.6.2` id=`1497612`，两附件大小一致。两站旧 `v1.5.0` 发行版已清理（GitHub id=`492795858`、Gitee id=`1495892`），Git 标签与源码历史保留。
+- 两站 `main` = `a73e0efbd4a21f93283bf27d3be0d5ff67464d0b`，`v1.6.2` tag = `c739dd784f46634b9e31adb53119eb0a796d4ea9`；GitHub 用 `scripts/kb_gh_push.sh`（SSH over 443）推送，Gitee `sync-055:main` 与 tag 已推。
+- 4 个公开安装包 URL HEAD 均 200：GitHub 两包为 `98,178,503` 与 `68,988,401`；Gitee 同名中文 DMG 与 FPK Content-Length 分别为 `68,988,401` 与 `98,178,503`。`docs/下载.md` 已由 `scripts/kb_download_page.py` 重建为只显示 1.6.2；`kb_download_page.py --check`、`kb_release.py --check-docs` 均通过。本机 `dist/` 旧 1.5.0 包已删除，只留 1.6.2 FPK/DMG 与用户手册。
