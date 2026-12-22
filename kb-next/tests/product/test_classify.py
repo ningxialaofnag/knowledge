@@ -206,3 +206,20 @@ async def test_nebula_tree_uses_current_classification(tmp_path: Path, monkeypat
     assert rows and all(s.startswith('对话/') for s in rows)
     biz = next(d for d in tree['domains'] if d['id'] == 'biz')
     assert biz['children']
+
+
+async def test_rollback_can_cycle_between_versions(tmp_path: Path):
+    """B-13：回滚后当前版要留成可识别的历史，可连续回滚回去。"""
+    svc = _service(tmp_path)
+    svc.run_now('fast', 'manual', 3)
+    svc.apply()
+    v1 = svc.current()['version']
+    d2 = svc.build_draft('fast', 'auto', None)
+    svc._write(svc.draft_path, d2)
+    svc.apply()
+    v2 = svc.current()['version']
+    assert v2 != v1
+    svc.rollback()
+    assert svc.current()['version'] == v1
+    svc.rollback()
+    assert svc.current()['version'] == v2

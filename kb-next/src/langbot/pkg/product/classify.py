@@ -825,22 +825,36 @@ class ClassifyService:
         return {'ok': True}
 
     def rollback(self) -> dict:
-        files = sorted(self.versions_dir.glob('v*.json'),
-                       key=lambda p: p.stat().st_mtime, reverse=True) if self.versions_dir.exists() else []
-        if not files:
-            raise ClassifyError('没有可回滚的历史版本')
-        prev = self._read(files[0], None)
-        if not isinstance(prev, dict) or not prev.get('version'):
-            raise ClassifyError('历史版本损坏，无法回滚')
         with self._lock:
             cur = self.current()
+            candidates = []
+            if self.versions_dir.exists():
+                # 兼容旧文件名 rollback-*.json；新快照统一写 v<版本>-<时间>.json，
+                # 并保留已恢复版本的文件，连续回滚才能在历史之间自由来回（B-13）。
+                for p in self.versions_dir.glob('*.json'):
+                    doc = self._read(p, None)
+                    if not isinstance(doc, dict) or not doc.get('version'):
+                        continue
+                    if cur and doc.get('version') == cur.get('version'):
+                        continue
+                    candidates.append((p, doc))
+            candidates.sort(key=lambda item: item[0].stat().st_mtime, reverse=True)
+            if not candidates:
+                raise ClassifyError('没有可回滚的历史版本')
+            prev = candidates[0][1]
             if cur:
-                self._write(self.versions_dir / ('rollback-%s.json' % time.strftime('%Y%m%d-%H%M%S')), cur)
+                self.versions_dir.mkdir(parents=True, exist_ok=True)
+                base = self.versions_dir / ('v%s.json' % cur.get('version'))
+                target = base
+                if target.exists():
+                    stamp = time.strftime('%Y%m%d-%H%M%S')
+                    target = self.versions_dir / ('v%s-%s.json' % (cur.get('version'), stamp))
+                    n = 1
+                    while target.exists():
+                        target = self.versions_dir / ('v%s-%s-%d.json' % (cur.get('version'), stamp, n))
+                        n += 1
+                self._write(target, cur)
             self._write(self.current_path, prev)
-            try:
-                files[0].unlink()
-            except OSError:
-                pass
             self._history({'action': 'rollback', 'version': prev.get('version')})
         return {'ok': True, 'current': self._summary(self.current())}
 
