@@ -19,18 +19,46 @@ from ...mcp.mount import MCPMount
 MAX_FILE_SIZE = 30 * 1024 * 1024  # 30MB：与产品上传/会话附件上限一致
 
 
+def _env_mb(*names: str, default: int) -> int:
+    for name in names:
+        raw = (os.environ.get(name) or '').strip()
+        if raw:
+            try:
+                value = int(float(raw))
+                if value > 0:
+                    return value
+            except ValueError:
+                pass
+    return default
+
+
+# 新壳文档管理上传（/api/fs/upload）与 kb_core 单文件上限（默认 1024MB）对齐；
+# 请求总量沿用旧站总上限口径（默认 4096MB），不再被 30MB 全局闸门拦住（B-21）。
+FS_UPLOAD_TOTAL_MB = _env_mb('KB_MAX_UPLOAD_MB', 'RAG_MAX_UPLOAD_MB', default=4096)
+
+
+def upload_route_limit(path: str, method: str) -> int | None:
+    if str(method).upper() != 'POST':
+        return None
+    if path == '/api/fs/upload':
+        return FS_UPLOAD_TOTAL_MB * 1024 * 1024 + 1024 * 1024
+    if path in {
+        '/api/v1/artifacts',
+        '/api/product/settings/extensions/upload',
+        '/api/product/settings/extensions/skills/upload',
+    }:
+        # Allow bounded multipart overhead while the route enforces the 30MB file byte limit.
+        return MAX_FILE_SIZE + 64 * 1024
+    return None
+
+
 class BoundedJSONRequest(quart.Request):
     """Parse bounded HTTP JSON bodies outside the shared event loop."""
 
     def __init__(self, method, scheme, path, *args, max_content_length=None, **kwargs):
-        upload_paths = {
-            '/api/v1/artifacts',
-            '/api/product/settings/extensions/upload',
-            '/api/product/settings/extensions/skills/upload',
-        }
-        if method == 'POST' and path in upload_paths:
-            # Allow bounded multipart overhead while the route enforces the 30MB file byte limit.
-            max_content_length = MAX_FILE_SIZE + 64 * 1024
+        route_limit = upload_route_limit(path, method)
+        if route_limit is not None:
+            max_content_length = route_limit
         super().__init__(method, scheme, path, *args, max_content_length=max_content_length, **kwargs)
         self.max_content_length = max_content_length
 
@@ -93,6 +121,13 @@ class HTTPController:
                         'msg': error_text('artifact_too_large', 'Artifact exceeds the size limit.'),
                     }
                 ), 413
+            if quart.request.path == '/api/fs/upload':
+                return quart.jsonify(
+                    {
+                        'code': 400,
+                        'msg': '文件上传总量超过 %dMB 上限，请拆分后再上传。' % FS_UPLOAD_TOTAL_MB,
+                    }
+                ), 400
             return quart.jsonify(
                 {
                     'code': 400,
