@@ -1,0 +1,27 @@
+time: 2026-12-22 08:06:18 +0800
+git: 790779859af8f487202903033b9cd0601f1bf122
+
+  ✓ config.py: 1.3.0
+  ✓ kb-next/pyproject.toml: 1.3.0
+  ✓ kb-next/src/langbot/pkg/product/version.py: 1.3.0
+  ✓ kb-next/src/langbot/__init__.py: 1.3.0
+  ✓ kb-next/src/kb_core/__init__.py: 1.3.0
+  ✓ kb-next/uv.lock: 1.3.0
+  ✓ kb-next/src/knowledgehub.egg-info/PKG-INFO: 1.3.0
+  ✓ CHANGELOG 顶部: 1.3.0
+✓ 版本一致：1.3.0
+
+--- services ---
+kb-next        active
+kb-next-gw     active
+kb-api         active
+kb-app-legacy  active
+
+--- versions ---
+core: 1.3.0 7907798
+legacy: 1.3.0 790779859af8f487202903033b9cd0601f1bf122 © 2026 方志宁 · 知识中枢 v1.3.0
+lan: 1.3.0 790779859af8f487202903033b9cd0601f1bf122 © 2026 方志宁 · 知识中枢 v1.3.0
+api health: {"backend":"lancedb","chunks":108430,"model":"bge-small-zh-v1.5","sources":10483,"status":"ok"}
+
+appcenter: running
+
