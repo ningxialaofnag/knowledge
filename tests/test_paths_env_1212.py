@@ -63,6 +63,7 @@ def main():
     }
     child = r'''
 import json, os, sys
+from unittest.mock import patch
 sys.path.insert(0, sys.argv[1])
 import config
 import rag_utils as ru
@@ -84,6 +85,13 @@ client = app_mod.app.test_client()
 r = client.get("/convfile/sample.txt")
 out["convfile_status"] = r.status_code
 out["convfile_body"] = (r.get_data(as_text=True) or "")[:40]
+with patch.object(app_mod, "_rate_ok", return_value=True), \
+        patch.object(app_mod.subprocess, "Popen") as popen, \
+        patch.object(app_mod, "_save_lib_run"):
+    popen.return_value.pid = 4242
+    lr = client.post("/api/libraries/refresh", json={"key": "private", "mode": "update"})
+    out["lib_status"] = lr.status_code
+    out["lib_log"] = (lr.get_json() or {}).get("log")
 print(json.dumps(out, ensure_ascii=False))
 '''
     try:
@@ -114,6 +122,10 @@ print(json.dumps(out, ensure_ascii=False))
               out['convfile_status'] == 200
               and 'from-temporary-root' in out['convfile_body'],
               f"{out['convfile_status']} {out['convfile_body']!r}")
+        check('库刷新返回的日志路径跟随 RAG_LOG_DIR',
+              out['lib_status'] == 200
+              and out['lib_log'] == os.path.join(logs, 'library_refresh.log'),
+              f"{out['lib_status']} {out['lib_log']!r}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
