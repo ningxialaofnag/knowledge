@@ -1,10 +1,9 @@
 """Member permission ceilings for plugin installation capabilities."""
 
+from langbot_plugin.entities.io.actions.enums import PluginToRuntimeAction as PluginAction
+from langbot_plugin.entities.io.actions.enums import RuntimeToLangBotAction as RuntimeAction
+
 from ..authz import Permission
-from langbot_plugin.entities.io.actions.enums import (
-    PluginToRuntimeAction as PluginAction,
-    RuntimeToLangBotAction as RuntimeAction,
-)
 
 # Native and builtin both refer to the sandbox tool loader.
 TOOL_SOURCE_CAPABILITIES = {
@@ -25,7 +24,6 @@ CAPABILITY_PERMISSIONS: dict[str, frozenset[Permission]] = {
     'knowledge.read': frozenset({Permission.RESOURCE_VIEW}),
     'knowledge.vector': frozenset({Permission.RESOURCE_MANAGE}),
     'knowledge.parser': frozenset({Permission.RUNTIME_OPERATE}),
-    'mcp': frozenset({Permission.RUNTIME_OPERATE}),
     'storage.plugin': frozenset({Permission.RESOURCE_MANAGE}),
     'storage.workspace': frozenset({Permission.RESOURCE_MANAGE}),
     'config.read': frozenset({Permission.RESOURCE_VIEW}),
@@ -47,7 +45,6 @@ PLUGIN_NATIVE_CAPABILITIES = frozenset(
         'knowledge.read',
         'knowledge.vector',
         'knowledge.parser',
-        'mcp',
         'storage.plugin',
         'storage.workspace',
         'config.read',
@@ -77,7 +74,6 @@ COMPATIBILITY_DEFAULT_GRANTS = frozenset(
         'knowledge.read',
         'knowledge.vector',
         'knowledge.parser',
-        'mcp',
         'storage.plugin',
         'storage.workspace',
         'config.read',
