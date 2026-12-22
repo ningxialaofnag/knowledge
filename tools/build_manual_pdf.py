@@ -138,13 +138,17 @@ def build(src: Path, out: Path) -> None:
     fd, tmp_name = tempfile.mkstemp(prefix=out.name + '.', suffix='.pdf', dir=str(out.parent))
     os.close(fd)
     tmp = Path(tmp_name)
+    # 通过同目录 HTML 文件打开，让 Markdown 里的 screenshots/xxx.jpg 相对路径能真正加载。
+    # 用 set_content 时文档没有 file:// 基准地址，Chromium 会把所有相对图片当成破图。
+    html_path = src.parent / f'.{out.stem}.{os.getpid()}.html'
+    html_path.write_text(html, encoding='utf-8')
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(executable_path=CHROMIUM,
                                         args=['--no-sandbox', '--disable-dev-shm-usage'])
             try:
                 page = browser.new_page()
-                page.set_content(html, wait_until='load')
+                page.goto(html_path.resolve().as_uri(), wait_until='load')
                 page.pdf(
                     path=str(tmp),
                     format='A4',
@@ -162,6 +166,7 @@ def build(src: Path, out: Path) -> None:
     finally:
         if tmp.exists():
             tmp.unlink()
+        html_path.unlink(missing_ok=True)
 
 
 def main() -> int:

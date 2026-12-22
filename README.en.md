@@ -11,12 +11,13 @@
 > Doubao / WorkBuddy / DSH, external standards and regulations — into one library, classifies it
 > automatically, and turns it into a citable evidence base that **any agent can write from**.
 > Ask a question, get the original passage. Point it at a model endpoint, get a Word / PPT / Excel
-> deliverable with numbered citations. Nothing leaves your machine except the evidence snippets you
-> send to the model endpoint *you* configured.
+> deliverable with numbered citations. Core knowledge data and retrieval stay local; model requests go
+> only to the endpoint *you* configured. 1.5.0 restores optional native LangBot Space / marketplace /
+> telemetry integrations — disable them if you do not want those external connections.
 
 `MIT licensed` · `macOS 13+` · `fnOS NAS` · `Linux` · `Windows: in progress`
 
-> **Current public release: 1.3.0 (2026-12-22).** It brings the three-tab document manager, the redesigned light-shell/deep-canvas knowledge graph, WPS text sync, the full native LangBot channel catalogue, and Chinese labels for skills, roles and tools. See the [complete 1.3.0 screenshot gallery](docs/界面一览-1.3.0.md) (Chinese).
+> **Current public release: 1.5.0 (2026-12-22).** This release closes 50 audited fixes across safe paths, uploads/ingestion, backups, gateway forwarding, WPS sync and concurrent writes, and restores native LangBot MCP, the `/api/v1` control plane, marketplace and Space wiring while keeping only the bundled RAG replaced by Knowledge Hub. The three-tab document manager, four knowledge-graph views, WPS sync and native channel catalogue from 1.3.0 remain. See the [complete 1.5.0 screenshot gallery](docs/界面一览-1.5.0.md) (Chinese).
 
 ---
 
@@ -95,7 +96,7 @@ over library evidence, and disagreements are surfaced instead of smoothed over.
 
 ## Screenshots
 
-Real screenshots of **1.3.0** captured on 2026-12-22 against the local demo library (5 test documents, 20 demo messages) — not mockups. All 35 current screenshots are listed in the [1.3.0 gallery](docs/界面一览-1.3.0.md).
+Real screenshots of **1.5.0** captured on 2026-12-22 against the local demo library (5 test documents, 20 demo messages) — not mockups. All 35 current screenshots are listed in the [1.5.0 gallery](docs/界面一览-1.5.0.md).
 
 | View | |
 |---|---|
@@ -202,9 +203,11 @@ REST, if you prefer:
 | `GET /api/get?source=...` | Full text of one source |
 | `GET /api/stats` | Size and health |
 
+1.5.0 also restores LangBot's native MCP server (`/mcp`), 40+ `/api/v1` control groups and `/llms.txt`; `/admin` redirects to the product Settings page. The bundled RAG remains replaced by Knowledge Hub.
+
 ## Measured scale
 
-Sizes are live per installation — see **Overview** or `/api/stats`. The 1.3.0 screenshots were
+Sizes are live per installation — see **Overview** or `/api/stats`. The 1.5.0 screenshots were
 captured on 2026-12-22 against the local demo library: **5 documents / 5 knowledge pages /
 23 chunks / 11 graph nodes / 10 relations / 20 demo messages**. No production data is copied
 into the public repo or screenshots.
@@ -216,8 +219,11 @@ into the public repo or screenshots.
 - **Models**: `models/` — BGE-small-zh-v1.5 ONNX, CPU only;
 - **LLM**: only the snippets retrieved for *your* question are sent to the endpoint *you* configured.
 
-No accounts, no cloud sync, no telemetry. Deleting the directory deletes everything. Want fully
-offline? Point the endpoint at local Ollama (`http://127.0.0.1:11434/v1`).
+Knowledge Hub itself requires no account. The restored optional LangBot Space / marketplace / telemetry
+modules follow LangBot's configuration and may connect to external services; disable them when not needed.
+Deleting the directory does not revoke external platform authorizations or erase remote records.
+For an offline-oriented setup, disable those external integrations and point the model endpoint at
+local Ollama (`http://127.0.0.1:11434/v1`).
 
 ## Tech stack
 
