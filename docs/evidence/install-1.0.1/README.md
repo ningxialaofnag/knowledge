@@ -10,13 +10,13 @@
 - 从 DMG 打开原生安装器：6 项检查全部“已就绪”（沿用本机已有 Python/依赖/向量模型），点“下一步：配置”→“启动知识中枢”。
 - 实际写入：`~/Applications/知识中枢.app`（Info 1.0.0）；`~/Library/Application Support/知识中枢/.kb-release.json` 为 `version=1.0.0 / commit=efeb2040 / tag=v1.0.0`。原配置与数据保留。
 - 启动后旧站 8767、API 8766、新智能体 8768、网关 8765 均监听，`/api/about` 为 1.0.0，主站和 `/writing` 返回 200。
-- **S-430**：`GET http://127.0.0.1:8765/static/ui-v2/agent-round2.css?v=20261221a` 返回 404，而直连 8768 返回 200。真实 Chromium 打开 `/`、`/writing` 均报严格 MIME 错误并退回第二轮旧样式。根因是网关白名单漏了 `agent-round2.css`。
-- **S-431**：用户查看实际安装后的原生窗口，顶部标题栏仍为旧版黑色。源码 `mac/installer/AppShell.swift` 仍硬编码 `.darkAqua` 与 `#0f1419`；三张壳内提示页也沿用深色。
+- **S-459**：`GET http://127.0.0.1:8765/static/ui-v2/agent-round2.css?v=20261221a` 返回 404，而直连 8768 返回 200。真实 Chromium 打开 `/`、`/writing` 均报严格 MIME 错误并退回第二轮旧样式。根因是网关白名单漏了 `agent-round2.css`。
+- **S-460**：用户查看实际安装后的原生窗口，顶部标题栏仍为旧版黑色。源码 `mac/installer/AppShell.swift` 仍硬编码 `.darkAqua` 与 `#0f1419`；三张壳内提示页也沿用深色。
 
 ## 修复
 
-- S-430：`kb-next/gateway/kb_gateway.py` 的 `is_agent_path()` 白名单补 `static/ui-v2/agent-round2.css`；`test_gateway.py` 新增路由回归断言。
-- S-431：`mac/installer/AppShell.swift` 改为 `.aqua` 浅色外观、透明标题栏、暖白底 `#F8F6F2`、无标题栏分隔线；启动/权限/错误提示页同步浅色。`deploy/check_release_integrity.sh` 增加门禁，源码若回退到 `.darkAqua` 或不再设置透明标题栏则拒绝打包。
+- S-459：`kb-next/gateway/kb_gateway.py` 的 `is_agent_path()` 白名单补 `static/ui-v2/agent-round2.css`；`test_gateway.py` 新增路由回归断言。
+- S-460：`mac/installer/AppShell.swift` 改为 `.aqua` 浅色外观、透明标题栏、暖白底 `#F8F6F2`、无标题栏分隔线；启动/权限/错误提示页同步浅色。`deploy/check_release_integrity.sh` 增加门禁，源码若回退到 `.darkAqua` 或不再设置透明标题栏则拒绝打包。
 - 版本升 **1.0.1**；构建源与标签 `v1.0.1` = `83750b47a38837a9997ce66f3bbcb77d379d9175`。
 
 ## 1.0.1 重新安装与实测
