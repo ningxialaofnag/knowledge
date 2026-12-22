@@ -167,8 +167,8 @@ SOURCES = [
         'key': 'doubao', 'name': '豆包', 'icon': '◈', 'color': '#4dabf7',
         'kind': 'md', 'env': 'KB_DOUBAO_DIR', 'check': _count_doubao,
         'cmd': ['conv_import_doubao.py'],
-        'defaults': [os.path.join(BASE, 'sources'),
-                     os.path.join(BASE, 'sources', '对话'),
+        'defaults': [config.SOURCES_DIR,
+                     os.path.join(config.SOURCES_DIR, '对话'),
                      os.path.join(HOME, 'Downloads')],
         'desc': '豆包 App 导出的 Markdown 会话包（一次导出按月切文件）',
         'steps': [
