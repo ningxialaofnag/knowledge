@@ -2,9 +2,30 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 >
-> **当前批准范围（2026-12-22 20:03 用户最新指令）**：NAS 1.5.0 已上线；用户要求马上检查并全部更新替换（“全部更新替换，明白吗？”）。本轮从 NAS 取回已收口并上线的 **1.5.0** 全部提交，合并到主线，更新版本、文档、整套截图与安装包，在本机用最终 DMG 实装替换并验收，再把 Gitee/GitHub 的当前发行版更新为 1.5.0、清理 1.3.0 旧发行包。NAS 生产已在 1.5.0，本机发布线不再改动它。
+> **当前批准范围（2026-12-23 07:27 用户最新指令）**：NAS 1.6.2 已上线；用户要求抓紧更新这一版，强调“这应该是近期最重要的一个版本”，并特别指出所有图都要按新版重新截图、功能说明也要认真重看（包括 WPS 接入等）。本轮从 NAS 取回已收口并上线的 **1.6.2** 全部提交，合并到主线，更新版本、功能说明、整套截图与安装包，在本机用最终 DMG 实装替换并验收，再把 Gitee/GitHub 的当前发行版更新为 1.6.2、清理旧 1.5.0 发行包。NAS 生产已在 1.6.2，本机发布线不再改动它。
 
-更新时间：**2026-12-22 20:24**（**1.5.0 已公开发行**：合入 NAS 1.5.0 共 63 个提交，收口 50 项审计修复并恢复 LangBot 原生 MCP/API/市场/Space；补齐 macOS 智能体依赖闭环；全量更新 35 张截图与文档；FPK/DMG 重建；本机最终 DMG 实装替换验收通过；两站旧发行版已清理）　｜　写单原因：1.5.0 公开发行收口
+更新时间：**2026-12-23 07:50**（**1.6.2 已公开发行**：合入 NAS 1.6.2 共 60 个提交；WPS 文档入口与同步可靠性修复、分类设置、全面审计 B-01~B-29、文档/图谱/概览/侧栏界面改进；功能说明重写并重截 36 张截图；FPK/DMG 重建；本机最终 DMG 实装替换验收通过；两站旧 1.5.0 发行版已清理）　｜　写单原因：1.6.2 公开发行收口
+
+## 2026-12-23 07:50 公开发行 1.6.2（NAS 全量同步 + WPS与分类说明重写 + 36 张截图重做 + 本机替换）
+
+- **用户指令**：2026-12-23 07:27 用户告知“可以更新了，现在最新的是 1.6 版了，所以抓紧更新一版吧，这应该是近期最重要的一个版本”；随后强调“你这个所有的图可能也能重新截图，知道不？……这一版，好吧？就是功能说明也可能要重新写，因为我们做了 WPS 的接入。等等吧，你好好看一看。”核对 NAS：`master` = `aba8cf7dce6ea07d8b76db62816ed5840b97dafd`，工作区干净，`NAS_VERSION=1.6.2`，HEAD 有 `handoff-lead-20261223-0428`；NAS 交接写明 04:20 收口、1.6.2 上线。
+- **代码同步**：`./scripts/kb_nas_fetch.sh` 取回 NAS `master`；`git merge --no-ff nas-import` 合入 **60 个提交**（1.5.1~1.6.2），合并提交 `e615a654`。冲突 4 文件：`docs/README.md` 保留主线完整导航并同步 1.6.2；`kb-next/builtin/extensions.json`、`kb-next/docs/UPSTREAM.md` 版本取 1.6.2；`kb-next/tests/product/test_gateway.py` 保留 X-KB-Shell 写保护回归。合并带入的 4 处内网 IP 改为 RFC5737 文档保留地址。本版无需额外产品代码适配；更新了截图脚本以采集 WPS文档入口。
+- **本版重点（文档已按实际代码改写，不只是改版本号）**：
+  - **WPS 云文档接入闭环**：`System Settings → WPS同步` 指定 `kdocs-cli`、授权一次、5~1440 分钟后台增量检查 → `sources/workdocs/WPSDCS` → **文档管理新增「WPS文档」**（启用同步后显示）；该页可搜索/看类型、大小、入库状态、更新时间，支持立即同步、刷新、跳设置与使用说明。1.6.0 审计修复：目录列举例外不再误判远端删除，失败/空正文保留旧 target 不生成重复副本，中文长文件名按 UTF-8 字节截断，重名不覆盖，远程删除不删本地或云端。
+  - **分类设置**：新版设置壳 `/agent-settings?page=settings#classify` 提供快速聚类/AI 精分、自动 `k=round(√(篇数/30))`（6–40）或手动 8–40、草稿逐个改名/恢复 AI 原名、整批应用、连续回滚、体检与变更记录；对话记录独立顶层星系+子类，值守折叠；名字只是显示，改名不重分类。说明中明确当前仅手动一键分类，自动目录/规则机制、关系层与夜批自动重分类未包含。
+  - **全面审计 B-01~B-29**：待处理文档状态筛选补未入库文档、对话记录失败自动重试/重试按钮、夜间编译死信、WPS 三处可靠性修复、分类锁/版本校验、上传 >30MB、网关 `/api/product*` 写守卫、`/mcp` 新增 6 个知识库只读工具、SPDX 白名单、渠道别名展示、pytest 固定隔离根等。
+  - **界面改进**：1.5.1 WPS文档入口+文档表留白；1.5.2 侧栏主入口浅色动态与选中态深色；1.5.3 知识概览首屏重排；1.5.4 图谱四档固定图框；1.6.1 文档文章列表铺满视口；1.6.2 图谱左栏收窄/控制卡入左栏/旧壳顶栏浅色。
+- **本机回归**：`kb-next/scripts/check.sh` **908 passed + 99 passed，EXIT=0**（含 compileall、ruff、check_no_flask、check_no_cloud）；根仓 `test_update_engine` 9、`test_archive_update` 6、`test_self_update` 3、`test_requirements_closure` 95/0、`test_number_consistency`、`test_audit_1212` 合计 18 tests OK；`tools/pycheck.py` **225 文件 OK**；`deploy/check_release_integrity.sh "$PWD" source` OK；`./scripts/kb_ver.sh --check` 全部版本源 1.6.2；`secret_scan` 阻断 0。`kb-next/src/knowledgehub.egg-info` 通过 `uv sync --frozen --offline` 更新到 1.6.2。
+- **截图与文档**：在隔离 1.6.2 演示实例（5 篇测试文档、20 条演示对话；端口 18765/18766/18770/18771；未用生产数据）重截 **33 张页面图**，`desktop page errors: []`；新增 `37-docs-wps.jpg`；另 3 张 1.6.2 安装器/空库首屏；图册 `docs/界面一览-1.6.2.md` 共 **36 张**（历史 1.5.0 链接改为迁移提示，旧 1.3.0 也指向当前图册）。README / README.en / docs/README / 用户手册 / 产品说明书 / 技术架构 / FAQ / 安装说明 / 下载页全部改写并同步 WPS 完整流程、WPS文档入口、分类设置和 B 审计；重建用户手册/说明书/技术架构 PDF 和 DOCX；安装器三张图重拍（09/10 六项就绪与首次配置，11 为空库首屏）。
+- **最终安装包（tag `v1.6.2` = `c739dd784f46634b9e31adb53119eb0a796d4ea9`）**：
+  - `dist/kb-agent_1.6.2_all.fpk`：**98,178,503 字节**，SHA-256 `ee6f307f37b0cb7cfaf395cb7344a31a0e7707c7e971febb5ed5f162519d20ae`；`./deploy/build_fpk.sh` rc=0，manifest=1.6.2、service_port=8765，载荷 3,394 文件，`app.tgz` 含 run.sh/VERSION(1.6.2)/mcp_http.py/requirements-agent.txt。
+  - `dist/知识中枢-1.6.2-macOS.dmg`：**68,988,401 字节**，SHA-256 `693d785282c6e217ff20ea701f656afd72c28daf48203e92a59fc247a0837133`；`./mac/installer/build.sh` rc=0，`hdiutil verify` CRC 有效，x86_64+arm64 通用安装器签名自检通过，payload 含 36 张公开截图与新版文档。
+- **本机最终 DMG 实装替换**：挂载最终 DMG → 原生安装向导 → 六项已就绪 → 首次配置 → 启动；实际写入 `~/Applications/知识中枢.app` Info=1.6.2，`.kb-release.json`=`version 1.6.2 / tag v1.6.2 / commit c739dd78…`；四组件 8765/8766/8767/8768 正常；8765 `/api/version`、8767 `/api/version`、8768 `/api/product/status` 与 `/healthz` 均 1.6.2；真实 Chromium 检查 `/?page=dash`、`/writing`、`/agent-settings?embed=1&only=agent`、`/nebula/universe/?embed=1`、`/?page=docs`、`/?page=settings`、`/agent-settings?page=settings#classify`：7/7 HTTP 200，console error 0、pageerror 0、4xx/5xx 0；`/api/v1` 200、`/llms.txt` 200、`/admin` 302、`/mcp` 401、`/api/v1/system/info`=oss+marketplace=true+cloud url+version v1.6.2、`/api/classify/status` 200、`/api/wps/status` 200；agent-venv 10 类依赖可导入。证据 `docs/evidence/install-1.6.2/README.md`、`verify.txt`、`browser-smoke.json`。
+- **公开发行**：Gitee `main` 与 `v1.6.2`、GitHub `main`（`kb_gh_push.sh`，SSH over 443）与 tag 已推；当时 `main=a73e0efb`、tag=`c739dd78`。`scripts/kb_release.py` rc=0：GitHub 发行版 `v1.6.2` id=`493745255`，FPK/DMG 两附件均 uploaded，大小 98,178,503/68,988,401，digest 与本地一致；Gitee 发行版 `v1.6.2` id=`1497612`，两附件同样齐全。两站旧 `v1.5.0` 发行版已清理（GitHub id=`492795858`、Gitee id=`1495892`）；Git 标签与历史保留。4 个安装包 URL HEAD 均 200 且 Content-Length 与本地一致；`docs/下载.md` 已重建只显示 1.6.2，`kb_download_page.py --check`、`kb_release.py --check-docs` 通过。
+- **清理与状态**：隔离演示实例已停（18765/18766/18770/18771 释放），最终 DMG 已卸载，安装器应用已退出，本机 1.6.2 应用四组件保持运行；`dist/` 已删旧 1.5.0 两个安装包，只保留 1.6.2 FPK/DMG 与用户手册。
+- **边界**：本机复用既有 Python/虚拟环境/模型，不是空白 Mac 从零下载；本机为空库且未安装 `kdocs-cli`、无 WPS 授权，WPS 截图如实显示「组件未安装」/空列表；未做真实 WPS 云同步、真实模型成稿、真实外部渠道入站/回复、真实 Space/市场交易验收。真实外部渠道需要用户自己的平台凭据与回调地址。未改 NAS 生产。
+
+---
 
 ## 2026-12-22 20:24 公开发行 1.5.0（NAS 全量同步 + 依赖闭环 + 文档截图重做 + 本机替换）
 
