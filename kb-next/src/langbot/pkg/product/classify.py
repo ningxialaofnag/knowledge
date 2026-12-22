@@ -262,7 +262,10 @@ class ClassifyService:
             self._set_state(status='running', stage='vectors', progress=0.1,
                             message='读取文档向量并计算质心…')
             draft = self.build_draft(mechanism, k_mode, k, progress=self._set_state)
-            self._write(self.draft_path, draft)
+            # 草稿落盘必须与 rename/restore/save_draft_names 的读改写同一把锁，
+            # 否则后台任务会覆盖用户刚保存的草稿名（2026-12-23 B-14）。
+            with self._lock:
+                self._write(self.draft_path, draft)
             self._set_state(status='done', stage='done', progress=1.0, draft_version=draft['version'],
                             message='草稿已生成：%d 个业务星系 + %d 个对话子类，等待命名/应用' % (
                                 len(draft['business']['galaxies']), len(draft['dialogue']['children'])),
@@ -275,7 +278,8 @@ class ClassifyService:
                 k: int | None = None) -> dict:
         """同步执行一遍（测试/命令行用）。"""
         draft = self.build_draft(mechanism, k_mode, k)
-        self._write(self.draft_path, draft)
+        with self._lock:
+            self._write(self.draft_path, draft)
         self._set_state(status='done', stage='done', progress=1.0,
                         draft_version=draft['version'], finished=_now(), error='')
         return draft
