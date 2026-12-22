@@ -2,9 +2,25 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 >
-> **当前批准范围（2026-12-22 用户最新指令）**：NAS 实际在 1.3.0 上继续审计修复，计划全部条目收齐后再统一升 1.5.0；用户要求现在先把已提交的 **1.3.0** 同步到主线并发布一版，等 1.5.0 出来后再另发一版。同时重做整套软件截图，更新 README、用户手册、说明书、功能介绍、安装/FAQ/下载页并同步 Gitee/GitHub；清理这台 Mac 上过时的本项目安装包、构建物、临时文件与可安全清理的开发缓存（保留个人文件、运行数据、证据链、许可）。本轮不改 NAS 生产；1.5.0 由 NAS 收口后另做。
+> **当前批准范围（2026-12-22 20:03 用户最新指令）**：NAS 1.5.0 已上线；用户要求马上检查并全部更新替换（“全部更新替换，明白吗？”）。本轮从 NAS 取回已收口并上线的 **1.5.0** 全部提交，合并到主线，更新版本、文档、整套截图与安装包，在本机用最终 DMG 实装替换并验收，再把 Gitee/GitHub 的当前发行版更新为 1.5.0、清理 1.3.0 旧发行包。NAS 生产已在 1.5.0，本机发布线不再改动它。
 
-更新时间：**2026-12-22 14:18**（**1.3.0 已公开发行**：合入 NAS 1.1–1.3 共 98 个提交；全量重截 35 张图；README/用户手册/说明书/架构/FAQ/安装说明重写；FPK/DMG 重建并在本机原生安装通过；清理本机约 35.8 GiB）　｜　写单原因：1.3.0 发布收口、下一轮 1.5.0 待接
+更新时间：**2026-12-22 20:24**（**1.5.0 已公开发行**：合入 NAS 1.5.0 共 63 个提交，收口 50 项审计修复并恢复 LangBot 原生 MCP/API/市场/Space；补齐 macOS 智能体依赖闭环；全量更新 35 张截图与文档；FPK/DMG 重建；本机最终 DMG 实装替换验收通过；两站旧发行版已清理）　｜　写单原因：1.5.0 公开发行收口
+
+## 2026-12-22 20:24 公开发行 1.5.0（NAS 全量同步 + 依赖闭环 + 文档截图重做 + 本机替换）
+
+- **用户指令**：2026-12-22 20:03 用户告知“1.5版已经上线了，所以你现在去看看是不是要更新了？全部更新替换，明白吗？”核对 NAS：`master` = `a6528e29d8859d7ce7b0dd00bb9d6bc805df05ed`，工作区干净，`config.py` 与线上 `/api/about` 均为 **1.5.0**；`kb-next`、`kb-next-gw`、`kb-app-legacy` active，8770 `/health` 与网关约 8765 `/api/about` 均为 1.5.0；NAS `docs/HANDOFF.md` 写明 20:00 收口上线。NAS HEAD 使用 `v1.5.0` 标签（没有 `handoff-*` 标签），所以 `kb_nas_check.sh` 的 `NAS_ROUND_DONE=no` 不代表仍在开发。
+- **代码同步**：`./scripts/kb_nas_fetch.sh` 取回 NAS `master`；`git merge --no-ff nas-import` 合并 **63 个提交**，合并提交 `92014dc8`。冲突 3 文件：`docs/ISSUES.md` 旧 Mac Q-127/Q-127b 改号 Q-147/Q-148 避开 NAS Q-127；`docs/自动升级-设计.md` 同时保留 macOS archive 自升级与 NAS 渠道边界；`kb-next/src/langbot/templates/config.yaml` 采用 NAS 1.5.0（移除自带 RAG/向量库，恢复 MCP/marketplace/Space 默认配置）。新增代码覆盖 A-02~A-51、Q-127 的修复：WPS 同步、设置/写作并发、备份、网关 chunked 与长度、上传与入库边界、插件/工作流知识能力、原生 MCP `/mcp`、40+ 个 `/api/v1` 控制组、`/llms.txt`、`/admin` 302 到产品设置等；仍只把 LangBot 自带知识库/RAG 替换成知识中枢。
+- **本机回归与适配**：`kb-next/scripts/check.sh` **882 passed + 99 passed，EXIT=0**；根仓 update_engine/archive_update/self_update/requirements_closure/number_consistency/audit_1212 **18 tests OK**；`tests/test_requirements_closure.py` **95 通过 / 0 失败**；`tools/pycheck.py` **OK 225 文件**；`deploy/check_release_integrity.sh "$PWD" source` OK；secret scan 阻断 0。2 处 macOS 适配：插件传输根测试把 `/var` 临时路径 realpath（产品逻辑不变）、内置扩展与 `UPSTREAM.md` 当前版本补到 1.5.0；`tools/build_manual_pdf.py` 改为经同目录 HTML 加载相对截图后重建 PDF。
+- **发现并修复的发布阻断（00ad5c6a）**：首次最终 DMG 实装后，安装器显示依赖“已就绪”，但 `runtime/agent-venv` 实际缺 `bs4/nacl` 与 35 个渠道适配器运行库。根因：`deploy/requirements-agent.txt` 自旧快照起未随 1.5.0 `uv.lock` 重导出，`mac/install.sh` 探针只查旧 17 模块。修法：从 `kb-next/uv.lock` 重新导出为新清单 **638 行**，补齐 beautifulsoup4、pynacl、lark-oapi、dingtalk-stream、discord-py、matrix-nio、line-bot-sdk、python-telegram-bot、slack-sdk、pycryptodome 等；探针新增 10 个关键模块并补单测。复测：旧运行时被正确识别缺 10 项，安装器「一键全部安装」成功补齐并显示全部已就绪。
+- **截图与文档**：隔离演示实例（5 篇测试文档、20 条演示对话，未用生产数据）现跑重截 32 张页面图；另 3 张来自最终 DMG 原生安装器与安装后空库首屏；共 35 张，`docs/界面一览-1.5.0.md` 为当前图册（保留 1.3.0 迁移链接）。README / README.en / 文档中心 / 用户手册 / 产品说明书 / 技术架构 / FAQ / 安装说明 / 下载页说明全部更新为 1.5.0；重建手册 PDF（18 页、17 图、约 2.8MB）、说明书 PDF/DOCX、技术架构 PDF/DOCX 与用户手册 DOCX。同步说明：1.5.0 恢复的 LangBot 原生 Space/市场/遥测按配置联网，不需要时关闭；不再沿用“无遥测/仅一个外部模型请求”的旧表述。
+- **最终安装包（tag `v1.5.0` = `00ad5c6a4ab18c23bfafecc7b32d4d86684ff168`）**：
+  - `dist/kb-agent_1.5.0_all.fpk`：**97,588,971 字节**，SHA-256 `17f8cec51615f9ad8738f00cda783d497084e2ba094d91b10724bdbdea09b530`；`./deploy/build_fpk.sh` rc=0，manifest=1.5.0、service_port=8765，载荷 3,353 文件含 `app.tgz`（`run.sh`、`VERSION`、`mcp_http.py`、`deploy/requirements-agent.txt`）与 1.5.0 手册。
+  - `dist/知识中枢-1.5.0-macOS.dmg`：**63,986,518 字节**，SHA-256 `eaefca2733f5a4276c9718456fba48ccd880709a2f42e63e647498c662ff5fe7`；`./mac/installer/build.sh` rc=0，`hdiutil verify` CRC 有效，x86_64+arm64 通用安装器签名自检通过，payload 含 35 张当前截图与 1.5.0 手册/图册。
+- **本机最终 DMG 实装替换**：挂载最终 DMG → 原生安装器自动展开程序 → 识别旧 1.3.0 运行时缺依赖 → 「一键全部安装」补齐 → 六项已就绪 → 配置页 → 启动。安装后 `~/Applications/知识中枢.app` Info=1.5.0，`.kb-release.json` = `version 1.5.0 / tag v1.5.0 / commit 00ad5c6a…`；旧站 8767、API 8766、kb-next 8768、网关 8765 四端口正常；8767 `/health`、8768 `/healthz`、8768 `/api/product/status` 与 8765 `/api/version` 均 1.5.0；`agent-venv` 实测 10 类新增包全部可导入。真实浏览器六入口全 200、console/pageerror/4xx/5xx 为 0；`/api/v1` 200、`/llms.txt` 200、`/admin` 302、`/mcp` 401，`/api/v1/system/info` 为 oss + marketplace=true + cloud url，`readable_extensions` 无 `.docm/.rtf`。证据 `docs/evidence/install-1.5.0/README.md`、`verify.txt`、`browser-smoke.json`。
+- **公开发行**：主线 `sync-055` 与 `v1.5.0` 已推 Gitee 和 GitHub（`kb_gh_push.sh`）；初始推送 `main=cf004469`。`scripts/kb_release.py` rc=0：GitHub 发行版 `v1.5.0` id=`492795858`（两附件均 uploaded，大小与 digest 与本地一致），Gitee 发行版 id=`1495892`（附件 `知识中枢-1.5.0-macOS.dmg` 63,986,518 与 `kb-agent_1.5.0_all.fpk` 97,588,971；Gitee HEAD 实测 200 且 Content-Length 一致）。两站旧 `v1.3.0` 发行版已清理（GitHub id=`492343902`、Gitee id=`1493651`）；Git 标签与历史保留。`docs/下载.md` 已由发版脚本重建，只显示 1.5.0。`kb_download_page.py --check`、`kb_release.py --check-docs` 通过。
+- **边界**：本机安装复用既有 Python/虚拟环境/模型，不是空白 Mac 从零安装；本地为空库，截图来自隔离演示实例；未做真实 WPS 授权同步、真实外部渠道入站/回复、真实 Space/市场交易验收；不改 NAS 生产。本机 `dist/` 已清掉旧 1.3.0 包，只保留 1.5.0 的 FPK 与 DMG；工作区重新干净。
+
+---
 
 ## 2026-12-22 14:18 公开发行 1.3.0（NAS 同步 + 界面截图/文档全量重做 + 本机清理）
 
