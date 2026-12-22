@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="/static/ui-v2/content-light.css">
 <link rel="stylesheet" href="/static/ui-v2/dash.css">
 <link rel="stylesheet" href="/static/ui-v2/search.css">
-<link rel="stylesheet" href="/static/ui-v2/docs.css?v=20261221">
+<link rel="stylesheet" href="/static/ui-v2/docs.css?v=20261222">
 <link rel="stylesheet" href="/static/ui-v2/settings.css">
 <link rel="stylesheet" href="/static/ui-v2/a11y.css">
 <link rel="stylesheet" href="/static/ui-v2/premium.css">
@@ -227,6 +227,7 @@
   <symbol id="i-move" viewBox="0 0 24 24"><path d="M4 8h13"/><path d="M13 4l4 4-4 4"/><path d="M20 16H7"/><path d="M11 12l-4 4 4 4"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6.5 7l.9 12.5h9.2L17.5 7"/><path d="M10 11v5M14 11v5"/></symbol>
   <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2-8h12l2 8v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5z"/><path d="M4 13h5l1.5 2.5h3L15 13h5"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.2 18.5h9.3a3.6 3.6 0 0 0 .6-7.15A5.6 5.6 0 0 0 6.7 10.2a4.2 4.2 0 0 0 .5 8.3z"/></symbol>
 </svg>
 <div class="app">
   <aside class="side" id="side">
@@ -329,7 +330,7 @@
             <div class="ph-copy">
               <div class="pk"><span class="pk-num">03</span> SOURCE LIBRARY</div>
               <h1>文章，<em>目录与上传</em></h1>
-              <p class="lead">三件事三个入口：文章管理只管查找、改名、移动、删除；目录管理只管文件夹；上传文章只管选文件并指定目标目录。文章正文不改，重名就改名处理。</p>
+              <p class="lead">文章管理只管查找、改名、移动、删除；目录管理只管文件夹；上传文章只管选文件并指定目标目录。后台启用 WPS 云文档同步后，这里会多出「WPS文档」入口，专门看同步回来的文档。文章正文不改，重名就改名处理。</p>
               <div class="ph-actions">
                 <button type="button" class="btn" onclick="go('wiki')">看知识页 <span aria-hidden="true">→</span></button>
               </div>
@@ -345,6 +346,11 @@
               <span class="docs-tab-ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"></use></svg></span>
               <span class="docs-tab-tx"><b>目录管理</b><small>新建 · 重命名 · 移动 · 删除空目录</small></span>
               <span class="docs-tab-n" id="docsTabDirsN">—</span>
+            </button>
+            <button type="button" class="docs-tab" id="docsTabWps" role="tab" aria-selected="false" aria-controls="docsPaneWps" data-docs-tab="wps" onclick="docsTab('wps')" hidden>
+              <span class="docs-tab-ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud"></use></svg></span>
+              <span class="docs-tab-tx"><b>WPS文档</b><small>WPS 云文档同步 · 查看同步文档</small></span>
+              <span class="docs-tab-n" id="docsTabWpsN">—</span>
             </button>
             <button type="button" class="docs-tab" id="docsTabUpload" role="tab" aria-selected="false" aria-controls="docsPaneUpload" data-docs-tab="upload" onclick="docsTab('upload')">
               <span class="docs-tab-ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"></use></svg></span>
@@ -454,6 +460,46 @@
                   </table>
                 </div>
                 <div class="fs-foot"><span id="dirCount">-</span><span>目录只管文件夹；文章改名/删除在「文章管理」，上传在「上传文章」。</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="docs-pane" id="docsPaneWps" data-docs-pane="wps" role="tabpanel" aria-labelledby="docsTabWps" hidden>
+            <div class="wps-page" id="wpsWrap">
+              <div class="card wps-head">
+                <div class="wps-head-l">
+                  <span class="wps-state ok" id="wpsTabState">读取中…</span>
+                  <div class="wps-head-tx">
+                    <b>WPS 云文档</b>
+                    <small id="wpsTabMeta">同步状态读取中…</small>
+                  </div>
+                </div>
+                <div class="wps-head-acts">
+                  <button class="btn sm" type="button" onclick="wpsDocsGuide()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"></use></svg>使用说明</button>
+                  <button class="btn sm" type="button" onclick="wpsDocsSettings()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cog"></use></svg>WPS同步设置</button>
+                  <button class="btn sm primary" type="button" id="wpsTabSyncBtn" onclick="wpsDocsSyncNow()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>立即同步</button>
+                </div>
+              </div>
+              <div class="card fs-main">
+                <div class="fs-tools">
+                  <div class="search-wrap" style="max-width:320px"><span class="ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></span><input class="input" id="wpsDocQ" placeholder="搜索 WPS 同步文档…" oninput="onWpsDocSearch()"></div>
+                  <span class="sp"></span>
+                  <button class="btn sm" type="button" onclick="wpsDocsLoad(true)"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>刷新</button>
+                </div>
+                <div class="docs-scope">
+                  <span class="docs-scope-k">同步目录</span>
+                  <b id="wpsTargetDir">WPSDCS</b>
+                  <span class="sp"></span>
+                  <span class="docs-scope-h">只列 WPS 云文档同步回来的文档；其他文档去「文章管理」查</span>
+                </div>
+                <div class="table-scroll" style="flex:1;min-height:0">
+                  <table class="table docs-article-table">
+                    <thead><tr>
+                      <th>文章名称</th><th>类型</th><th>大小</th><th>入库状态</th><th>更新时间</th><th>操作</th>
+                    </tr></thead>
+                    <tbody id="wpsDocBody"><tr><td colspan="6"><div class="loading"><span class="spinner"></span>读取 WPS 同步文档…</div></td></tr></tbody>
+                  </table>
+                </div>
+                <div class="fs-foot"><span id="wpsDocCount">-</span><span class="fs-where">同步来的文档由后台按固定间隔更新；点「使用说明」看怎么授权和同步。</span></div>
               </div>
             </div>
           </div>
@@ -1343,6 +1389,7 @@ async function fsEnsure(){
   if(!AF.loaded)await fileLoad(true);
   else if(staleFiles)await fileLoad();
   else fileRender();
+  await wpsTabSync();
   docsTab(DOCS_TAB);
   refreshUnlistedCount();
   dsLoad();
@@ -1998,8 +2045,138 @@ function dirUploadHere(){
   docsTab('upload');
   toast('上传目标已设为 '+(UP_TARGET||'文档库'),'ok');
 }
+/* ---------- WPS文档：仅后台启用 WPS 云文档同步后出现 ---------- */
+let WPS={enabled:false,status:null,files:[],total:0,offset:0,hasMore:false,q:'',seq:0,loaded:false,timer:null};
+function wpsTabSetVisible(on){
+  const tab=$('#docsTabWps');if(!tab)return;
+  tab.hidden=!on;
+  if(!on){
+    const pane=$('#docsPaneWps');if(pane)pane.hidden=true;
+    if(DOCS_TAB==='wps')docsTab('files');
+  }
+}
+async function wpsTabSync(){
+  try{
+    const d=await api('/api/wps/status');
+    WPS.status=d;WPS.enabled=!!(d&&d.config&&d.config.enabled);
+  }catch(e){
+    WPS.status=null;WPS.enabled=false;
+  }
+  wpsTabSetVisible(WPS.enabled);
+  if(WPS.enabled)wpsRenderHead();
+  return WPS.enabled;
+}
+function wpsRenderHead(){
+  const d=WPS.status||{};const cfg=d.config||{};const auth=d.auth||{};const sync=d.sync||{};
+  const st=$('#wpsTabState');
+  if(st){
+    let label='已启用',cls='ok';
+    if(auth.state==='unauthorized'){label='未连接';cls='warn';}
+    else if(auth.state==='waiting'){label='等待授权';cls='warn';}
+    else if(auth.state==='unavailable'){label='组件未安装';cls='bad';}
+    else if(auth.state==='failed'||auth.state==='error'){label='连接异常';cls='bad';}
+    else if(auth.state!=='authorized'){label='检查中';cls='warn';}
+    st.textContent=label;st.className='wps-state '+cls;
+  }
+  const parts=['自动同步：'+(cfg.enabled?'开启':'关闭')];
+  if(cfg.interval_minutes)parts.push('每 '+cfg.interval_minutes+' 分钟检查');
+  if(sync.running)parts.push('正在同步…');
+  else if(sync.last_finished_at)parts.push('上次同步 '+String(sync.last_finished_at).slice(0,16)+(sync.last_status==='ok'?' 成功':' 失败'));
+  if(sync.next_run_at)parts.push('下次 '+String(sync.next_run_at).slice(0,16));
+  setText('wpsTabMeta',parts.join(' · '));
+  setText('wpsTargetDir',cfg.target_dir||'WPSDCS');
+  const n=$('#docsTabWpsN');if(n)n.textContent=WPS.loaded?nfmt(WPS.total)+' 篇':'已启用';
+}
+async function wpsDocsLoad(reset){
+  if(!WPS.enabled)return;
+  if(reset){
+    WPS.q=($('#wpsDocQ')&&$('#wpsDocQ').value||'').trim();
+    WPS.offset=0;WPS.files=[];
+  }
+  const seq=++WPS.seq;const body=$('#wpsDocBody');
+  if(body&&!WPS.files.length)body.innerHTML='<tr><td colspan="6"><div class="loading"><span class="spinner"></span>读取 WPS 同步文档…</div></td></tr>';
+  const qs=new URLSearchParams({dir:(WPS.status&&WPS.status.config&&WPS.status.config.target_dir)||'WPSDCS',limit:'100',offset:String(WPS.offset||0),sort:'time'});
+  if(WPS.q)qs.set('q',WPS.q);
+  try{
+    const d=await api('/api/fs/all?'+qs.toString());
+    if(seq!==WPS.seq)return;
+    WPS.total=d.total||0;WPS.hasMore=!!d.has_more;
+    WPS.files=d.files||[];
+    WPS.offset=WPS.files.length;WPS.loaded=true;
+    wpsDocsRender();wpsRenderHead();
+  }catch(e){
+    if(seq!==WPS.seq)return;
+    if(body)body.innerHTML=`<tr><td colspan="6"><div class="fs-empty">读取 WPS 同步文档失败：${esc(e.message)}</div></td></tr>`;
+  }
+}
+function wpsDocsRender(){
+  const body=$('#wpsDocBody');if(!body)return;
+  setText('wpsDocCount',WPS.total?`共 ${nfmt(WPS.total)} 篇 WPS 同步文档`:'');
+  const rows=WPS.files.map(r=>{
+    const st=STATUS[r.status]||{label:r.status,color:'var(--dim2)'};
+    const act=r.kpage
+      ?`<button class="btn sm" type="button" data-act="kpage" data-id="${esc(r.kpage.id)}">知识页</button>`
+      :`<button class="btn sm" type="button" data-act="detail" data-path="${esc(r.path)}">详情</button>`;
+    return `<tr data-path="${esc(r.path)}">
+      <td><div class="doc-name-cell">${docIcon(r.ext)}<div style="min-width:0"><div class="doc-name" title="${esc(r.name)}">${esc(r.name)}</div><div class="doc-path" title="${esc(r.path)}">${esc(r.path)}</div></div></div></td>
+      <td><span class="tag gray">${esc(r.type)}</span></td>
+      <td><span style="font-size:10px;color:var(--dim2)">${esc(r.size_text)}</span></td>
+      <td><div class="status-cell"><div class="status-line"><span class="dot" style="background:${st.color}"></span><span style="color:${st.color}" title="${esc(r.status_note||'')}">${esc(st.label)}</span></div></div></td>
+      <td><span style="font-size:10px;color:var(--dim2)">${esc((r.updated||'').slice(0,16))}</span></td>
+      <td style="white-space:nowrap">${act}</td></tr>`;
+  });
+  if(!rows.length){
+    body.innerHTML=`<tr><td colspan="6"><div class="fs-empty">${WPS.q?'没有匹配的 WPS 同步文档':'WPS 同步目录里还没有文档：点「立即同步」，或去「WPS同步设置」检查连接'}</div></td></tr>`;
+    return;
+  }
+  body.innerHTML=rows.join('');
+  if(WPS.hasMore)body.insertAdjacentHTML('beforeend',`<tr><td colspan="6" style="text-align:center;padding:12px">
+    <button class="btn sm" type="button" onclick="wpsDocsMore()">加载更多（已显示 ${WPS.files.length} / ${WPS.total}）</button></td></tr>`);
+}
+async function wpsDocsMore(){
+  if(!WPS.hasMore)return;
+  const qs=new URLSearchParams({dir:(WPS.status&&WPS.status.config&&WPS.status.config.target_dir)||'WPSDCS',limit:'100',offset:String(WPS.offset||0),sort:'time'});
+  if(WPS.q)qs.set('q',WPS.q);
+  try{
+    const d=await api('/api/fs/all?'+qs.toString());
+    WPS.files=WPS.files.concat(d.files||[]);
+    WPS.offset=WPS.files.length;WPS.hasMore=!!d.has_more;WPS.total=d.total||WPS.total;
+    wpsDocsRender();
+  }catch(e){toast('加载失败：'+e.message,'err');}
+}
+const onWpsDocSearch=debounce(()=>{if(!WPS.enabled)return;wpsDocsLoad(true);},300);
+function wpsDocsSettings(){go('settings');setSettingsTab('wps');}
+function wpsDocsGuide(){openWikiById('WPS云文档同步使用说明-bff79646');}
+async function wpsDocsSyncNow(){
+  const btn=$('#wpsTabSyncBtn');if(btn)btn.disabled=true;
+  try{
+    const r=await api('/api/wps/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    toast(r&&r.ok?'已开始同步…':'同步未启动','ok');
+    wpsPollSync();
+  }catch(e){toast('同步失败：'+e.message,'err');}
+  finally{if(btn)btn.disabled=false;}
+}
+async function wpsPollSync(){
+  clearTimeout(WPS.timer);
+  try{
+    const d=await api('/api/wps/status');
+    WPS.status=d;WPS.enabled=!!(d&&d.config&&d.config.enabled);
+    wpsTabSetVisible(WPS.enabled);
+    if(!WPS.enabled)return;
+    wpsRenderHead();
+    if(d.sync&&d.sync.running){WPS.timer=setTimeout(wpsPollSync,3000);}
+    else wpsDocsLoad(true);
+  }catch(e){WPS.timer=setTimeout(wpsPollSync,5000);}
+}
+function wpsDocsOpen(){
+  if(!WPS.enabled)return;
+  wpsRenderHead();
+  if(!WPS.loaded)wpsDocsLoad(true);
+}
+
 function docsTab(name){
-  if(name!=='files'&&name!=='dirs'&&name!=='upload')name='files';
+  if(name!=='files'&&name!=='dirs'&&name!=='upload'&&name!=='wps')name='files';
+  if(name==='wps'&&!WPS.enabled)name='files';
   DOCS_TAB=name;
   $$('.docs-tab').forEach(b=>{
     const on=b.dataset.docsTab===name;
@@ -2011,6 +2188,7 @@ function docsTab(name){
     p.classList.toggle('active',on);p.hidden=!on;
   });
   if(name==='upload')upRenderTarget();
+  if(name==='wps')wpsDocsOpen();
   if(window.innerWidth<=900)fsTreeClose();
 }
 function docsShowFiles(path){
@@ -2756,7 +2934,8 @@ Object.assign(window, {
   docsTab, docsShowFiles, docsClearDirFilter, dirUploadHere, fileLoad, fileLoadMore,
   fileRender, filePills, docsRefreshAll, doDirDelete,
   dsLoad, dsAdd, dsEdit, dsRemove, dsScan, dsBrowse, dsBrowseAt, dsBrowseUp,
-  dsPickHere, dsSave, arLoad, arAdd, arRemove, arSave
+  dsPickHere, dsSave, arLoad, arAdd, arRemove, arSave,
+  wpsDocsLoad, wpsDocsMore, wpsDocsSyncNow, wpsDocsSettings, wpsDocsGuide, onWpsDocSearch
 });
 
   window.go = go; window.toggleSide = toggleSide; window.refreshPage = refreshPage;
