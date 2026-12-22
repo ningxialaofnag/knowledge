@@ -42,43 +42,7 @@ STAMP="$(date +%Y%m%d_%H%M%S)"
 mkdir -p "$OUT_DIR"
 # mktemp 原子创建，避免同一秒+同一标签覆盖已有快照
 SNAP="$(mktemp -d "${OUT_DIR}/${STAMP}_${LABEL}.XXXXXX")"
-ARCHIVE="$SNAP/payload.tar.gz"
 
-# 只排除可重建的 Python 缓存；业务数据、DB、配置、日志、审计原样保留。
-tar --exclude='__pycache__' --exclude='.venv' -czf "$ARCHIVE" -C "$SOURCE" .
-ARCHIVE_SHA="$(sha256sum "$ARCHIVE" | awk '{print $1}')"
-printf '%s  %s\n' "$ARCHIVE_SHA" "payload.tar.gz" > "$SNAP/payload.tar.gz.sha256"
-
-"$PYTHON" - "$SOURCE" "$ARCHIVE" "$SNAP/manifest.json" "$ARCHIVE_SHA" <<'PY'
-import hashlib, json, os, sys, time
-from pathlib import Path
-
-source, archive, manifest_path, archive_sha = sys.argv[1:5]
-source = Path(source)
-files = []
-for base, dirs, names in os.walk(source):
-    dirs[:] = sorted(d for d in dirs if d not in {'__pycache__', '.venv'})
-    for name in sorted(names):
-        path = Path(base) / name
-        rel = path.relative_to(source).as_posix()
-        digest = hashlib.sha256()
-        size = 0
-        with path.open('rb') as handle:
-            for chunk in iter(lambda: handle.read(1024 * 1024), b''):
-                digest.update(chunk)
-                size += len(chunk)
-        files.append({'path': rel, 'size': size, 'sha256': digest.hexdigest()})
-manifest = {
-    'format': 'kb-next-product-backup-v1',
-    'created_at': time.strftime('%Y-%m-%d %H:%M:%S'),
-    'source': str(source),
-    'archive': 'payload.tar.gz',
-    'archive_sha256': archive_sha,
-    'file_count': len(files),
-    'total_bytes': sum(item['size'] for item in files),
-    'files': files,
-}
-Path(manifest_path).write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
-print(json.dumps({k: manifest[k] for k in ('format', 'created_at', 'file_count', 'total_bytes', 'archive_sha256')}, ensure_ascii=False))
-PY
+# 固定 stage + SQLite 在线备份 + 归档/清单同源：见 scripts/backup_snapshot.py。
+"$PYTHON" "$ROOT/scripts/backup_snapshot.py" --source "$SOURCE" --snapshot "$SNAP"
 echo "SNAPSHOT $SNAP"
