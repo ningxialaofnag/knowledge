@@ -282,6 +282,66 @@ def test_wps_unsupported_formats_and_extract_failures_are_not_failed(tmp_path: P
     assert cli.read_calls.count("docplain") == 2
 
 
+def test_wps_target_does_not_overwrite_unrelated_disk_file(tmp_path: Path):
+    """A-10：磁盘上已有同名目标（非本文件）时选唯一后缀，不覆盖。"""
+    cli = FakeCli()
+    cli.root = [
+        {"id": "collide", "name": "冲突.docx", "type": "file", "version": 1, "mtime": 100, "size": 10},
+    ]
+    cli.content = None
+    cli.contents["collide"] = "# 新来的\n云端内容\n"
+    root = tmp_path / "sources" / "workdocs" / "WPSDCS"
+    root.mkdir(parents=True)
+    (root / "冲突.docx.md").write_text("本地原有内容，不许覆盖\n", encoding="utf-8")
+    manager = WpsSyncManager(_settings(tmp_path), cli=cli)
+    assert manager.trigger_sync("manual")["ok"]
+    state = _wait(manager)
+    assert state["sync"]["last_status"] == "ok", state
+    assert (root / "冲突.docx.md").read_text(encoding="utf-8") == "本地原有内容，不许覆盖\n"
+    target = manager._manifest["files"]["collide"]["target"]
+    assert target != "WPSDCS/冲突.docx.md"
+    assert (tmp_path / "sources" / "workdocs" / target).read_text(encoding="utf-8").startswith("# 新来的")
+
+
+def test_wps_rename_into_another_doc_target_keeps_both_files(tmp_path: Path):
+    """A-10：改名落入另一份文档目标时，双方内容各在各自文件，不串、不覆盖。"""
+    cli = FakeCli()
+    cli.root = [
+        {"id": "f-jia", "name": "甲", "type": "folder", "version": 1, "mtime": 100, "size": 0},
+        {"id": "f-yi", "name": "乙", "type": "folder", "version": 1, "mtime": 100, "size": 0},
+    ]
+    cli.folders = {
+        "f-jia": [{"id": "z", "name": "同名.docx", "type": "file", "version": 1, "mtime": 100, "size": 10}],
+        "f-yi": [{"id": "a", "name": "同名.docx", "type": "file", "version": 1, "mtime": 100, "size": 10}],
+    }
+    cli.contents["z"] = "# 甲\n甲内容\n"
+    cli.contents["a"] = "# 乙\n乙内容\n"
+    manager = WpsSyncManager(_settings(tmp_path), cli=cli)
+    assert manager.trigger_sync("manual")["ok"]
+    _wait(manager)
+    old_a = manager._manifest["files"]["a"]["target"]
+    old_z = manager._manifest["files"]["z"]["target"]
+    assert old_a and old_z and old_a != old_z
+
+    # B（id=a）改名到 A 的目录，目标是 A 的旧目标。
+    cli.folders["f-yi"] = []
+    cli.folders["f-jia"].append(
+        {"id": "a", "name": "同名.docx", "type": "file", "version": 1, "mtime": 100, "size": 10}
+    )
+    assert manager.trigger_sync("manual")["ok"]
+    state = _wait(manager)
+    assert state["sync"]["last_status"] == "ok", state
+    files = manager._manifest["files"]
+    target_a = files["a"]["target"]
+    target_z = files["z"]["target"]
+    assert target_z == old_z, (target_z, old_z)
+    assert target_a != target_z
+    root = tmp_path / "sources" / "workdocs"
+    assert "甲内容" in (root / target_z).read_text(encoding="utf-8")
+    assert "乙内容" in (root / target_a).read_text(encoding="utf-8")
+    assert "乙内容" not in (root / target_z).read_text(encoding="utf-8")
+
+
 def test_wps_sync_auth_and_config_guards(tmp_path: Path):
     cli = FakeCli()
     manager = WpsSyncManager(_settings(tmp_path), cli=cli)

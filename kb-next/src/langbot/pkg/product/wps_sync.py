@@ -867,14 +867,19 @@ class WpsSyncManager:
         target_parts = [self._target_dir_rel()]
         if parent:
             target_parts.append(parent)
-        rel = "/".join(target_parts + [target_name])
-        key = rel.lower()
-        if key in claimed and claimed[key] != str(file.get("id") or ""):
-            stem, suffix = os.path.splitext(target_name)
-            suffix_id = str(file.get("id") or "")[:8] or "dup"
-            target_name = f"{stem}-{suffix_id}{suffix}"
+        fid = str(file.get("id") or "")
+        stem, suffix = os.path.splitext(target_name)
+        n = 0
+        while True:
             rel = "/".join(target_parts + [target_name])
-        claimed[rel.lower()] = str(file.get("id") or "")
+            key = rel.lower()
+            if key not in claimed or claimed[key] == fid:
+                break
+            suffix_id = fid[:8] or "dup"
+            extra = f"-{suffix_id}" + (f"-{n}" if n else "")
+            target_name = f"{stem}{extra}{suffix}"
+            n += 1
+        claimed[rel.lower()] = fid
         return rel
 
     def _content_from_payload(self, payload: dict[str, Any]) -> tuple[str, list[str]]:
@@ -905,12 +910,39 @@ class WpsSyncManager:
     def _move_old_target(self, old_target: Path, new_target: Path) -> bool:
         if old_target == new_target or not old_target.is_file():
             return False
+        if new_target.exists():
+            # 目标已被另一份文档占用：绝不 os.replace 覆盖，交给上层换名/失败。
+            return False
         new_target.parent.mkdir(parents=True, exist_ok=True)
         try:
             os.replace(old_target, new_target)
             return True
         except OSError:
             return False
+
+    def _initial_claimed(self, old_files: dict[str, Any]) -> dict[str, str]:
+        """本轮 claimed 的起点：磁盘上已有目标 + 旧 manifest 目标。
+
+        只按本轮 files 顺序重建 claimed 会漏掉「上一轮已在磁盘上的同名/旧目标」，
+        随后写入或改名就可能覆盖另一份文档的本地文件。
+        """
+        claimed: dict[str, str] = {}
+        try:
+            root = self._target_root()
+            prefix = self._target_dir_rel().strip("/")
+            if root.is_dir():
+                for p in root.rglob("*"):
+                    if not p.is_file():
+                        continue
+                    rel = p.relative_to(root).as_posix()
+                    full = f"{prefix}/{rel}" if prefix else rel
+                    claimed[full.lower()] = ""
+        except Exception:  # noqa: BLE001 - 扫描失败时还有旧 manifest 的占用信息
+            pass
+        for fid, old in old_files.items():
+            if isinstance(old, dict) and old.get("target"):
+                claimed[str(old["target"]).replace("\\", "/").strip("/").lower()] = str(fid)
+        return claimed
 
     def _perform_sync(self) -> dict[str, Any]:
         with self._lock:
@@ -925,7 +957,7 @@ class WpsSyncManager:
         if not isinstance(old_files, dict):
             old_files = {}
         new_files: dict[str, Any] = {}
-        claimed: dict[str, str] = {}
+        claimed: dict[str, str] = self._initial_claimed(old_files)
         counts = {
             "files": len(files),
             "folders": len(folders),
@@ -1083,7 +1115,10 @@ class WpsSyncManager:
                     if old_target and old_target != target:
                         if self._move_old_target(old_target, target):
                             counts["moved"] += 1
-                    # 目标已存在但旧路径不同，且内容变了：直接覆盖目标文件。
+                            old_target = target
+                    # 换路径后目标已被占用（或本来就有未知文件）：拒绝覆盖，按失败计数。
+                    if target.exists() and not (old_target and old_target == target):
+                        raise WpsError(f"目标已存在且不属于当前文档，拒绝覆盖：{rel}")
                     self._write_target(target, text)
                     counts["written"] += 1
                     if old is None:
