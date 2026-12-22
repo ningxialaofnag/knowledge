@@ -27,3 +27,8 @@ FAILED tests/product/test_wps_sync.py::test_wps_unsupported_formats_and_extract_
 
 【静态检查】
 py_compile wps_sync.py / test_wps_sync.py OK；pytest test_wps_sync.py 10 passed。
+
+【生产验证 13:42】
+sync.log 13:20：new=0 updated=1 failed=1 skipped=5（.doc 已恢复）；13:42：failed=0 skipped=4，unchanged=4054。
+manifest：科技计划管理文件汇编.doc=synced；智能运检平台(1).pdf=skipped/wps_extract_failed；docm/rtf=skipped/unsupported_format。
+结论：首轮 4 个 failed 已清零；.doc 通过 plain 回退成功；不支持/服务端无法抽取的明确标为 skipped。
