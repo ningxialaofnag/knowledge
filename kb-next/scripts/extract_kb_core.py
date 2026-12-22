@@ -53,7 +53,7 @@ def _pairs(source: Path) -> list[tuple[str, str]]:
         "doc_rules", "doc_skill", "doc_template", "doc_write", "kb_ingest",
         "kb_search", "long_doc", "pdf_write", "ppt_write", "profile",
         "std_check", "xlsx_write", "diagram", "docx_kit", "naming",
-        "output_dir", "ocr_eta", "pdf_textfix",
+        "output_dir", "ocr_eta", "pdf_textfix", "compact_db",
     ):
         pairs.append((f"tools/{name}.py", f"tools/{name}.py"))
     pairs.append(("tools/registry.py", "tools/registry.py"))
