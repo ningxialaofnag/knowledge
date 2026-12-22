@@ -267,3 +267,16 @@ async def test_concurrent_apply_only_once(tmp_path: Path):
     assert sorted(x[0] for x in out) == ['err', 'ok'], out
     versions = sorted(p.name for p in svc.versions_dir.glob('v*.json'))
     assert len(versions) == 1, versions
+
+
+async def test_persisted_running_without_thread_reports_interrupted(tmp_path: Path):
+    """B-16：state.json 残留 running 且线程不在时，必须返回 interrupted 而非永久 running。"""
+    import json
+
+    svc = _service(tmp_path)
+    svc.state_path.parent.mkdir(parents=True, exist_ok=True)
+    svc.state_path.write_text(json.dumps({'status': 'running', 'stage': 'vectors'}), encoding='utf-8')
+    st = svc.state()
+    assert st['running'] is False
+    assert st['status'] == 'interrupted'
+    assert '中断' in st.get('message', '')
