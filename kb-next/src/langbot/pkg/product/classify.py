@@ -799,11 +799,13 @@ class ClassifyService:
 
     # ------------------------------------------------------------------ 应用/回滚
     def apply(self) -> dict:
-        draft = self.draft()
-        if not draft:
-            raise ClassifyError('没有待应用的分类草稿，请先开始分类')
         with self._lock:
+            draft = self.draft()
+            if not draft:
+                raise ClassifyError('没有待应用的分类草稿，请先开始分类')
             cur = self.current()
+            if cur and int(draft.get('version') or 0) <= int(cur.get('version') or 0):
+                raise ClassifyError('这份草稿已过期（当前版本更新），请重新开始分类')
             if cur:
                 self.versions_dir.mkdir(parents=True, exist_ok=True)
                 self._write(self.versions_dir / ('v%s.json' % cur.get('version')),
