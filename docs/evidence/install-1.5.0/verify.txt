@@ -1,0 +1,61 @@
+2026-12-22 20:21:15 +0800
+tag_commit=00ad5c6a4ab18c23bfafecc7b32d4d86684ff168
+current_head=00ad5c6a4ab18c23bfafecc7b32d4d86684ff168
+--- packages ---
+dist/kb-agent_1.5.0_all.fpk 97588971 bytes
+dist/知识中枢-1.5.0-macOS.dmg 63986518 bytes
+17f8cec51615f9ad8738f00cda783d497084e2ba094d91b10724bdbdea09b530  dist/kb-agent_1.5.0_all.fpk
+eaefca2733f5a4276c9718456fba48ccd880709a2f42e63e647498c662ff5fe7  dist/知识中枢-1.5.0-macOS.dmg
+已验证CRC32 $48CE91F4
+--- fpk payload ---
+./kb/run.sh
+./kb/VERSION
+./kb/mcp_http.py
+./kb/deploy/requirements-agent.txt
+--- installed app ---
+1.5.0
+{
+  "commit" : "00ad5c6a4ab18c23bfafecc7b32d4d86684ff168",
+  "installed_at" : 1797941904.683239,
+  "tag" : "v1.5.0",
+  "version" : "1.5.0"
+}--- installed agent dependencies ---
+bs4 True
+nacl True
+lark_oapi True
+dingtalk_stream True
+discord True
+nio True
+linebot True
+Crypto True
+telegram True
+slack_sdk True
+beautifulsoup4 4.15.0
+pynacl 1.6.2
+lark-oapi 1.9.0
+dingtalk-stream 0.24.3
+discord-py 2.7.1
+matrix-nio 0.26.0
+line-bot-sdk 3.28.0
+pycryptodome 4.8.0
+python-telegram-bot 22.8
+slack-sdk 3.53.0
+--- live endpoints ---
+8765/api/version {"commit":"00ad5c6a4ab18c23bfafecc7b32d4d86684ff168","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-22 20:21:17","version":"1.5.0"}
+
+8767/api/about {"commit":"00ad5c6a4ab18c23bfafecc7b32d4d86684ff168","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2 v1.5.0","endpoints":["/api/health","/api/version","/api/about","/api/update/status"],"license":"MIT \u8bb8\u53ef\uff1b\u53ef\u81ea\u7531\u4f7f\u7528\u3001\u4fee\u6539\u3001\u52
+8767/health {"chunks":0,"copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","docs":0,"edges":0,"index_sources":0,"mobile":"","nodes":0,"owner":"\u65b9\u5fd7\u5b81","rss_mb":null,"service":"rag-stack","stats_age_s":5.9,"status":"ok","time":"2026-12-22 20:21:17","uptime_s":67.0,"version":"1.5.0","wechat":""}
+
+8768/api/about {"commit":"unknown","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","edition":"kb-next","endpoints":["/healthz","/api/health","/api/version","/api/about","/api/product/status","/api/knowledge/overview"],"license":"MIT","ok":true,"org":"\u77e5\u8bc6\u4e2d\u67a2","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\
+8768/api/product/status {"capabilities":{"agent":true,"channels":true,"knowledge":true,"writing":true},"edition":"kb-next","knowledge":{"ready":true,"workers":4},"ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","stage":"step-16-user-shell","storage":{"data_roots_configured":true,"edition":"kb-next","profile":"prod"},"time":"2026-12-22 20:21:17","version":"1.5.0"}
+
+8768/healthz {"code":0,"knowledge_ready":true,"msg":"ok","resources":{"application_tasks":{"completed":5,"id_index":14,"running":9,"total":14},"asyncio_tasks":27,"blocking_executor":{"active_scopes":0,"completed_total":347,"global_rejected_total":0,"inflight":0,"max_inflight_per_scope":4,"max_pending":128,"max_workers":8,"pending":0,"rejected_total":0,"running":0,"scope_rejected_total":0,"submitted_total":347}
+8766/health {"backend":"lancedb","chunks":0,"model":"bge-small-zh-v1.5","sources":0,"status":"ok"}
+
+--- gateway api checks ---
+/api/v1 status=200 redirect=
+/llms.txt status=200 redirect=
+/admin status=302 redirect=http://127.0.0.1:8765/?page=settings
+/mcp status=401 redirect=
+--- wps readable extensions ---
+['.csv', '.doc', '.docx', '.et', '.htm', '.html', '.markdown', '.md', '.otl', '.pdf', '.ppt', '.pptx', '.txt', '.wps', '.xls', '.xlsx']

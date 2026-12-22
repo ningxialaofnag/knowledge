@@ -1,0 +1,111 @@
+{
+  "time": "2026-12-22 20:20:30 +0800",
+  "base": "http://127.0.0.1:8765",
+  "release_marker": {
+    "commit": "00ad5c6a4ab18c23bfafecc7b32d4d86684ff168",
+    "installed_at": 1797941904.683239,
+    "tag": "v1.5.0",
+    "version": "1.5.0"
+  },
+  "http": {
+    "8767/api/about": {
+      "http": 200,
+      "ok": true,
+      "version": "1.5.0",
+      "commit": "00ad5c6a4ab18c23bfafecc7b32d4d86684ff168",
+      "edition": null
+    },
+    "8768/api/about": {
+      "http": 200,
+      "ok": true,
+      "version": "1.5.0",
+      "commit": "unknown",
+      "edition": "kb-next"
+    },
+    "8768/api/product/status": {
+      "http": 200,
+      "ok": true,
+      "version": "1.5.0"
+    },
+    "8767/api/stats": {
+      "http": 200,
+      "docs": 0,
+      "chunks": 0,
+      "kpages": 0
+    }
+  },
+  "pages": {
+    "/?page=dash": {
+      "http": 200,
+      "title": "知识中枢",
+      "body_prefix": "知识中枢\nKNOWLEDGE HUB\n工作台\n智能写作\n知识\n知识概览\n语义检索\n文档管理\n0\nWiki知识\n0\n知识图谱\n对话记录\n-\n▸\n管理\n评估优化\n系统设置\n▸\n本地领先\nv1.5.0\n本地时间\n2026-12-22 20:20:35\n© 2026 方志宁 · 知识中枢\n知识\n/\n知识概览\n搜索知识或跳转\n⌘K\n服务正常\n知\n本地工作区\n01\nKNOWLEDGE OVERVIEW\n知识，一眼看清\n\n资料、节点与关系汇成一页；需要写作或查证时，从这里一步出发。\n\n继续写作\n→\n语义检索\nCURRENT FOCUS\n入库进度\n✓ 全部入库完成\n0.0%\n已入库 0 / 0\n待处理 0\n‖\n入库进程当前未运行\nSYSTEM HEALTH\n系统体检\n还没体检过\n首次体检会在后台自动跑（每 30 分钟一次），跑完这里直接显示结论\n知识文档\n0\n0 已入库\n在库文档\n暂无新增\n图谱节点\n0\n0 实体\n实体+概念+文档\n关联边数\n0\n0.00 边/节点\n语义关系\n对话记录\n0\n0 天归档\n条历史对话 · 0 条\n知识资产构成\n还没有知识资产\n看图谱 →\n0\n个知识资产\n文档入库并编译出第一批知识页后，这里按 文档 / 实体 / 概念 / 决策 / 想法 显示构成占比\n主题知识密度\n暂无主题\n主题来自知识页的标签。编译出第一批知识页后，这里按关联数排前十\n对话归档趋势\n暂无数据\n查看对话 →\n还没有可归档的对话\n知识构建流水线\n0 / 0 可检索 · 0 处理中\n看文档 →\n文档状态\n共 0 份\n0\n已完成\n0\n处理中\n0\n待处理\n0\n异常\n1\n文件解析\n0%\n0 / 0\n2\nAI ",
+      "frames": [],
+      "console_errors": [],
+      "bad_responses": []
+    },
+    "/writing": {
+      "http": 200,
+      "title": "知识中枢 · 智能写作",
+      "body_prefix": "知识中枢\n智能写作\n＋\n新对话\n最近对话\n收起\n今天\n你能根据我跟DSH的对话记录，总结一下他现在干了些什么？给我\n15:18\n⚙\n系统设置\n←\n回知识中枢\n☰\n新对话\n知识中枢 · 智能写作\n回知识中枢\n知\n想让它干什么，直接说\n\n把要办的事说清楚；访谈、方案、成稿和终审都在这条对话里，生成的文件会留在下方。\n\n继续上次\n你能根据我跟DSH的对话记录，总结一下他现在干了些什么？给我\n最近对话 · 今天 15:18\n接着写 →\n● 模型：未配置 / 不可用 去系统设置 →\n● 知识库：还是空的 去上传资料 →\n第一次使用，三步：\n① 配模型：系统设置 → 智能写作 → 模型\n② 加资料：去文档库\n③ 回这里直接说你要做什么，或先点一个示例试试。\n可以这样开始\n写制度 / 规范\n改我的稿子\n做汇报 PPT\n读文档 / 抽要点\n存资料进知识库\n按书的框架写\n\n说话就行，不用记命令；有现成文件就点左下角 ＋ 传上来。\n\n素材\n技能\n模型\n默认（继承系统设置）\n管理模型\nEnter 发送\nShift + Enter 换行 · 生成的文件会出现在对话里，点一下就能下载\n© 2026 方志宁 · 知识中枢 v1.5.0",
+      "frames": [],
+      "console_errors": [],
+      "bad_responses": []
+    },
+    "/agent-settings?embed=1&only=agent": {
+      "http": 200,
+      "title": "知识中枢",
+      "body_prefix": "模型 Provider\n还没有 Provider。先添加一个兼容 OpenAI/DeepSeek 的 Provider。\n添加 / 编辑 Provider\n模型列表\n还没有模型。先在 Provider 下添加一个模型。\n系统默认模型\n对话、写作与旧 worker 投影的默认选择\n（无模型）\n设为默认\n添加模型\n旧 worker 投影\n还没有旧 worker 投影。添加默认模型并保存后会单向生成；旧 worker 仍读取自己的 models.json/system.json。\n重新载入\n已载入",
+      "frames": [],
+      "console_errors": [],
+      "bad_responses": []
+    },
+    "/nebula/universe/?embed=1": {
+      "http": 200,
+      "title": "关系图谱 · 知识中枢",
+      "body_prefix": "总览\nOVERVIEW\n图谱\nGRAPH\n文档\nDOCS\n对话\nCHATS\n重播 Replay\n暂停 Pause\n减少动效 Reduce\n观测侧栏 Panels\n数据来源 Sources\n‹ 知识星图\n/\n关系图谱\nL1 · 真实关系\nL1 · 真实关系图谱\nREALITY\n每一条线，\n都有来处。\n\n图中 0 个节点 / 0 条关系；全库 31,612 个节点 / 163,122 条关系。\n箭头 = 有向关系，没有箭头的线是双向关系；越粗权重越高；点节点进入它的关联网络。\n\n拖动平移 · 滚轮/按钮缩放 · 点节点进入它的关联网络 · 可自动巡航 · 每 30 秒自动同步\n查找\nWHAT YOU SEE图里是什么\n每一颗星，\n都是一个真实节点。\n颜色区分 6 类知识节点；线是两节点之间的真实知识关系（提到/共现/属于/负责/支撑…），权重越高线越粗。点节点进入它的关联网络，箭头表示方向；无箭头的线是双向关系。\n类型高亮\nHIGHLIGHT\n全部\n实体\n0\n对话\n0\n概念\n0\n想法\n0\n决策\n0\n文档\n0\n怎么用\nHOW TO\n拖动平移、滚轮缩放；点节点或在右上检索进入它的直接关系网络，箭头指向关系终点；点邻居继续走，点「全图」回到整张网络。图谱每 30 秒自动检查，发现新节点/关系会亮一下并显示数量。\n全图\n巡航\n实时 · 上次同步 20:20:44\n100%",
+      "frames": [],
+      "console_errors": [],
+      "bad_responses": []
+    },
+    "/?page=docs": {
+      "http": 200,
+      "title": "知识中枢",
+      "body_prefix": "知识中枢\nKNOWLEDGE HUB\n工作台\n智能写作\n知识\n知识概览\n语义检索\n文档管理\n0\nWiki知识\n0\n知识图谱\n对话记录\n-\n▸\n管理\n评估优化\n系统设置\n▸\n本地领先\nv1.5.0\n本地时间\n2026-12-22 20:20:49\n© 2026 方志宁 · 知识中枢\n知识\n/\n文档管理\n搜索知识或跳转\n⌘K\n服务正常\n知\n本地工作区",
+      "frames": [
+        "http://127.0.0.1:8765/agent-settings?embed=1&page=docs"
+      ],
+      "console_errors": [],
+      "bad_responses": []
+    },
+    "/?page=settings": {
+      "http": 200,
+      "title": "知识中枢",
+      "body_prefix": "知识中枢\nKNOWLEDGE HUB\n工作台\n智能写作\n知识\n知识概览\n语义检索\n文档管理\n0\nWiki知识\n0\n知识图谱\n对话记录\n-\n▸\n管理\n评估优化\n系统设置\n▸\n本地领先\nv1.5.0\n本地时间\n2026-12-22 20:20:53\n© 2026 方志宁 · 知识中枢\n管理\n/\n系统设置\n搜索知识或跳转\n⌘K\n服务正常\n知\n本地工作区\n07\nSYSTEM SETTINGS\n系统，按你的方式运转\n\n数据从哪里进来、知识怎么生成、什么时候自己跑；每个分节都能单独保存。\n\nON THIS PAGE\n本页分节\n总览\n概览\n内容来源\n目录同步\n文件上传\n网络采集\n对话记录\nWPS同步\n知识生产\n生成设置\n知识图谱\n运行与接入\n自动任务\n智能写作\n模型\n对话助手\n渠道\n流程与角色\n插件与 Skill\n权限与出站\n关于\n关于与版权\n16 个分节 · 单项改完自动保存\n保存全部\n重新载入\n单项改完自动存\n已生效\n需重启\n仅显示\n未生效\n最后保存：2026-12-13 13:12:15\n概览\n\n库有多大 · 服务正常吗 · 要手动跑一下什么\n\n刷新\n库与服务\n生成于 12-22 20:20:50\n文档总数\n0\n有效资料 0 B\n已完成\n0\n可检索\n处理中\n0\n待索引\n待处理\n0\n排队中\n异常\n0\n需处理\n知识页\n0\n覆盖 0 / 0 份；平均质量 0 分\n图谱节点\n0\n关联边 0\n知识块\n0\n向量索引\n● 服务健康\n向量库正常\n图谱正常\n磁盘64.7%\n内存82.7%\n运行1 分钟\n手动执行\n后台跑，不耽误你干别的\n处理收件箱\n生成知识页 50\n编译文档 30\n暂无运行中任务",
+      "frames": [],
+      "console_errors": [],
+      "bad_responses": []
+    }
+  },
+  "api_checks": {
+    "/api/v1": {
+      "status": 200,
+      "content_type": "application/json",
+      "location": null
+    },
+    "/llms.txt": {
+      "status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "location": null
+    },
+    "/admin": {
+      "status": 302,
+      "content_type": "text/html; charset=utf-8",
+      "location": "/?page=settings"
+    },
+    "/mcp": {
+      "status": 401,
+      "location": null,
+      "content_type": "application/json"
+    }
+  }
+}
