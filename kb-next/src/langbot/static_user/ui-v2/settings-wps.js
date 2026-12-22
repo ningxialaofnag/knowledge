@@ -9,20 +9,37 @@
 
   let timer = null;
   let loading = false;
+  let retryDelay = 0;
+  const REQUEST_TIMEOUT_MS = 10000;
+  const RETRY_MIN_MS = 2000;
+  const RETRY_MAX_MS = 30000;
 
   async function api(path, options) {
     const opt = Object.assign({ headers: { Accept: 'application/json', 'X-KB-Shell': '1' } }, options || {});
     if (opt.body && !opt.headers['Content-Type']) {
       opt.headers = Object.assign({}, opt.headers, { 'Content-Type': 'application/json' });
     }
-    const response = await fetch(path, opt);
-    let data = null;
-    try { data = await response.json(); } catch (e) { data = null; }
-    if (!response.ok) {
-      const message = (data && (data.message || data.error)) || ('请求失败（HTTP ' + response.status + '）');
-      throw new Error(message);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    opt.signal = controller.signal;
+    try {
+      let response;
+      try {
+        response = await fetch(path, opt);
+      } catch (e) {
+        if (e && e.name === 'AbortError') throw new Error('请求超时');
+        throw e;
+      }
+      let data = null;
+      try { data = await response.json(); } catch (e) { data = null; }
+      if (!response.ok) {
+        const message = (data && (data.message || data.error)) || ('请求失败（HTTP ' + response.status + '）');
+        throw new Error(message);
+      }
+      return data || {};
+    } finally {
+      clearTimeout(timeout);
     }
-    return data || {};
   }
 
   function setState(id, message, bad) {
@@ -46,12 +63,23 @@
 
   function schedulePolling(data) {
     stopPolling();
+    retryDelay = 0;
     if (!visible()) return;
     const auth = data.auth || {};
     const sync = data.sync || {};
     if (sync.running || auth.state === 'waiting') {
       timer = setTimeout(loadWps, auth.state === 'waiting' ? 1500 : 2500);
     }
+  }
+
+  function scheduleRetry() {
+    stopPolling();
+    if (!visible()) {
+      retryDelay = 0;
+      return;
+    }
+    retryDelay = retryDelay ? Math.min(retryDelay * 2, RETRY_MAX_MS) : RETRY_MIN_MS;
+    timer = setTimeout(loadWps, retryDelay);
   }
 
   function badge(text, cls) {
@@ -191,6 +219,7 @@
       setState('wpsState', '');
     } catch (e) {
       setState('wpsState', '读取失败：' + e.message, true);
+      scheduleRetry();
     } finally {
       loading = false;
     }
