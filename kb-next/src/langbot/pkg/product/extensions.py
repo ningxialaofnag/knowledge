@@ -66,10 +66,11 @@ NOTICE_PATH = Path(kb_config.find_resource('THIRD-PARTY-NOTICES.md'))
 
 ALLOWED_CAPABILITIES = frozenset(CAPABILITY_PERMISSIONS)
 ALLOWED_COMPONENT_KINDS = frozenset({
-    'Command', 'EventListener', 'Tool', 'Webhook', 'Runner', 'Page', 'KnowledgeEngine', 'Parser',
+    'Command', 'EventListener', 'Tool', 'Webhook', 'Runner', 'Page',
 })
-# SDK 的这些组件已随 LangBot 全量移植；知识检索/嵌入/重排走知识中枢（A-05/A-06）。
-REJECTED_COMPONENT_KINDS = frozenset()
+# 知识中枢已替换 LangBot 自带 RAG：KnowledgeEngine/Parser 组件没有可执行映射，
+# 与其装上来再恒失败，不如在准入时明确拒绝（2026-12-23 B-23）。
+REJECTED_COMPONENT_KINDS = frozenset({'KnowledgeEngine', 'Parser'})
 SOURCE_KINDS = frozenset({'builtin', 'repo', 'release'})
 ENTRY_KINDS = frozenset({'builtin', 'plugin', 'skill'})
 PROVIDERS = frozenset({'github', 'gitee'})
