@@ -89,6 +89,9 @@ DARK_IN = r"""(sel) => {
   const out = [];
   for (const e of root.querySelectorAll('*')) {
     if (!e.getClientRects().length) continue;
+    // 当前页的菜单选中态是 1.5.2 后的深夜蓝渐变（带暖白字），是设计保留色，
+    // 不能当成“浅色壳里的深色残留”（B-08）。
+    if (e.matches('.side .nav-item.active') || e.closest('.side .nav-item.active')) continue;
     const cs = getComputedStyle(e);
     if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
     const r = e.getBoundingClientRect();
@@ -222,7 +225,7 @@ def main() -> int:
                     check(f'{w} 手机星图画布保持深色', gi.get('mGraphBg') == 'rgb(2, 2, 2)', gi)
             check(f'{w} 图谱无控制台报错', not errs, '；'.join(errs[:3]))
 
-            # 菜单：所有非主入口的 hover 必须同一种轻量蓝灰洗底，选中项悬停后保持暖米选中态
+            # 菜单：所有非主入口的 hover 必须同一种轻量蓝灰洗底，选中项悬停后保持深夜蓝渐变选中态
             if w >= 1181:
                 errs.clear()
                 pg.goto(f'{BASE}/?page=dash', wait_until='domcontentloaded', timeout=90000)
@@ -250,7 +253,7 @@ def main() -> int:
                   return {bg:cs.backgroundColor, img:cs.backgroundImage, color:cs.color};
                 }""")
                 check('选中项悬停仍保持选中', bool(sel) and sel['bg'] in ('rgba(0, 0, 0, 0)', 'transparent')
-                      and 'linear-gradient' in sel['img'] and sel['color'] == 'rgb(50, 91, 127)', str(sel))
+                      and 'linear-gradient' in sel['img'] and sel['color'] == 'rgb(255, 253, 247)', str(sel))
 
             # 过渡期深色残留：把日常藏在页面里的弹层 / 抽屉打开再量（只跑最常用的两档）。
             if w == 1440:
