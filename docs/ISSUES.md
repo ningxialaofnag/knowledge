@@ -3629,7 +3629,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 根因 | B6 已把豆包/WorkBuddy/DSH 的对话自动同步统一到 `dsh_conv_sync.py`，心跳写 `logs/.conv_sync.heartbeat`；但 `doctor.py` 的 `_CRON_WATCH` 和 `tools/cron_watch.py` 仍保留旧 `对话导入 -> conv_import_doubao.py / logs/doubao_import.log` 映射；`deploy/cron.sh` 生成的 managed cron 块又与 `deploy/reanchor.py` 生成的 `/etc/cron.d/trim-kb` 重叠。 |
 | 修法 | 旧系统维护窗口单独提交：① 从看护表/对账表移除已合并的 `对话导入` 旧项（或正确映射到 `dsh_conv_sync.py` 且不与 `conv_sync` 重复），并补/改测试；② 清理 crontab managed 块与 cron.d 的重复调度，只留一套；③ 跑 `doctor.py --brief`、`tools/cron_watch.py` 测试、对话同步心跳/通道健康检查，确认全绿且 worker 心跳正常。 |
 | 证据 | `docs/evidence/step-01/baseline.txt`（doctor、crontab、cron 行）；`logs/channel_guard.log` 14:22–14:30 每轮 4 条相同 CHECK；`logs/.conv_sync.heartbeat` 14:26 仍在更新；`logs/doubao_import.log` 停在 2026-12-15 13:30。 |
-| 状态 | **未修**：第 1 步计划明确「旧仓库只加计划/证据/交接文档，不改业务代码」；本项不阻塞 V0（服务 active、/health ok、同步/通道正常）。已列入旧系统收尾，须在第 20 步切生产前单独处理并复测；不得把“基本正常”写成“全绿”。 |
+| 状态 | **已修（2026-12-22）**：`对话导入` 旧项已从 `doctor.py` 的 `_CRON_WATCH` 与 `tools/cron_watch.py` 移除；用户 crontab 中知识中枢重复调度已清空，调度只在 `/etc/cron.d/trim-kb` 一处。复测 `doctor.py --brief` 结论全部正常、`cron_watch` 17 项、`test_audit_1212` 全过；`logs/.conv_sync.heartbeat` 12:04 仍在更新。证据 `docs/evidence/audit-fix-20261222/S-182.txt`。后续发现的卡片停更与模板漂移见 S-458。 |
 
 ## 2026-12-19 16:09 第 4 步真查询暴露：kb_core 延迟导入仍用旧名 + tokenizers 1.0 不兼容（S-183、S-184）
 
@@ -3797,3 +3797,9 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 |---|---|---|---|---|
 | A-01 | 新旧两套 `/api/docs/delete` 的反斜杠路径可绕过 `..` 检查，`delete_files=true` 可越界删除。 | `/api/docs/delete` 只用 `split('/')` 判 `..`；`docroots.abs_of` 对读路径宽容，写/删入口直接沿用。 | 新增 `docroots.safe_abs`（拒绝反斜杠、绝对路径、盘符、空段/`.`/`..`，`realpath` 必须在允许根内）；旧站+新壳删除入口改用；补路由/函数测试。 | **已关闭（用户 2026-12-22 11:21 验收）**：旧站 11 ok、新壳 4 passed，生产已上线；证据 `docs/evidence/audit-fix-20261222/A-01.txt`。 |
 | A-23 | `/api/reprocess` 反斜杠路径绕过校验返回 `ok:true`，启动无效子进程。 | `/api/reprocess` 仍用 `split('/')` 判 `..`；`reprocess_one.py` 与 A-01 的安全解析未收口。 | 父接口与 `reprocess_one.py` 都改用 `docroots.safe_abs`；非法路径返回 400 且不启动子进程；正常文件仍启动。 | **待用户验收（2026-12-22）**：提交 `a3d6ab1`，7 ok；生产复测 400、无子进程；证据 `docs/evidence/audit-fix-20261222/A-23.txt`。 |
+
+## 2026-12-22 12:04 系统体检卡片停更与 cron 模板漂移（S-458）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-458 | 生产切换后「知识概览 → 系统体检」卡片仍显示 2026-12-20 15:38 的 4 项故障（旧快照），现场服务与接口均正常；新壳 `doctor --brief` 又报 `health_guard`（64 分钟没动静）和 `对话导入`（166 小时没动静）两条旧告警。 | 2026-12-20 生产切换时手工把 `/etc/cron.d/trim-kb` 的 `health_guard`、`restart_app`、`backup` 换到 `kb-next` 并加了新壳 `doctor`，但没同步 `deploy/reanchor.py` 模板，也漏掉了根 `doctor --brief`；体检卡片只读根 `data/doctor_last.json`，该行缺失后数据源停在切换时刻。旧 `doctor.py` 的 `health_guard` 心跳仍指向旧站 `logs/`，且表里还留着已合并的 `对话导入`。 | ① `deploy/reanchor.py` 模板补齐新壳 `doctor`/`health_guard`/`restart_app`/`backup` 行，同时保留根 `doctor --brief`（卡片数据源）；② `doctor.py` 的 `health_guard` 心跳改指 `KB_NEXT_ROOT/logs`（默认 `<rag-stack 同级>/kb-next`），移除 `对话导入`；③ `tools/cron_watch.py` 移除 `对话导入` 映射；④ `tests/test_audit_1212.py` 放宽心跳路径解析、加「模板必须同时排两个 doctor」断言；同时修 6b 测试的假 `sudo`——旧用例只伪造了 `systemctl`，脚本改走 `sudo -n systemctl` 后会真的重启 `dsh-web` 并打断会话；⑤ 生产执行 `sudo deploy/reanchor.py --only kb --no-restart` 同步 cron（只增根 doctor 一行与两行注释），手跑根 `doctor --brief` 刷新卡片。 | **已修并上线（2026-12-22）**：根 `doctor.py --brief` → `结论: 全部正常`；新壳 `doctor --brief` 退出码 0；`/api/system/doctor` → `verdict=ok items=[] stale=false`；cron 同时在新壳医生与根医生两行；`test_cron_watch` 17 项、`test_audit_1212` 全过、`test_doctor_warn` 28 项全过；用户 crontab 无知识中枢重复调度。证据 `docs/evidence/audit-fix-20261222/S-182.txt`。 |

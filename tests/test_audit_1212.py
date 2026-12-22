@@ -129,9 +129,18 @@ def main():
     block = block[:block.index('\n)')]
     rows = _re.findall(r"^\s*\('([^']+)',\s*(.+?),\s*(\d+),\s*'([^']+)'\),?\s*$", block, _re.M)
     check('链路条数 >= 15（覆盖 cron 的绝大多数）', len(rows) >= 15, len(rows))
-    check('每条心跳路径都指向某个 logs/ 目录', all('logs' in r[1] for r in rows),
-          [r[0] for r in rows if not r[1]])
+    check('每条心跳路径都指向某个 logs/ 目录',
+          all('LOGS' in r[1] or "'logs'" in r[1] for r in rows),
+          [r[1] for r in rows if not ('LOGS' in r[1] or "'logs'" in r[1])])
     check('阈值都给了分钟数（不是 0/空）', all(int(r[2]) > 0 for r in rows))
+
+    # 6a-2：cron 模板必须保留「根 doctor --brief」——系统体检卡片读的就是它写的
+    # data/doctor_last.json；2026-12-20 切新壳后模板漏了这行，卡片会停在切换时刻。
+    # 同时保留新壳 doctor 的健康日志。模板是重锚唯一来源，必须两边都在。
+    anc = open(os.path.join(ROOT, 'deploy', 'reanchor.py'), encoding='utf-8').read()
+    check('cron 模板保留根 doctor --brief（体检卡片数据源）',
+          'doctor.py --brief > /tmp/kb_doctor.out' in anc)
+    check('cron 模板排新壳 doctor', 'kb-next/scripts/doctor.py --brief' in anc)
 
     # 6b：dsh_guard 的 systemctl restart 在 cron 里必被 polkit 拒（15:24 实测
     #     Interactive authentication required）。必须退化成 TERM 主进程 + 等 systemd 重建，
