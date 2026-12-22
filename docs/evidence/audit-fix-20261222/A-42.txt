@@ -1,0 +1,30 @@
+=== A-42 WPS 授权链接只允许 https，补齐 noopener；写操作审计复核 ===
+2026-12-22 18:20 CST
+
+【修复前】
+  kb-next/src/langbot/static_user/ui-v2/settings-wps.js renderAuth()：
+    link.href = auth.url 直接赋值，无协议校验；authorization URL 返回
+    http://、javascript:、data:、协议相对 // 都会变成可点击的 <a>。
+  templates_user/main.html #wpsAuthLink：target="_blank" rel="noreferrer"
+    （缺 noopener）。
+  用 Playwright 拦截 settings-wps.js 返回旧脚本实测：
+    http://insecure.example/auth → hidden=false, href=http://insecure.example/auth
+    javascript:alert(1)          → hidden=false, href=javascript:alert(1)
+  旧模板第 665 行 rel="noreferrer"（git show HEAD 确认）。
+
+【修法】
+  - settings-wps.js 新增 safeAuthUrl(raw)：new URL 必须是绝对 https，否则返回 ''；
+    renderAuth 只有 safeUrl 非空才设置 href/显示，并显式写 rel="noopener noreferrer"；
+    非 https/解析失败时隐藏、removeAttribute('href')。
+  - main.html 的 #wpsAuthLink 静态 rel 改为 "noopener noreferrer"。
+  - 写操作设置审计复核：A-09 已为 /api/wps/settings、/sync、/auth/start、/auth/cancel
+    加写守卫与 _audit；本次未改后端。tests/product/test_wps_sync.py 13 passed，
+    断言 settings-audit.jsonl 含 wps.settings、wps.sync、wps.auth.cancel。
+
+【修复后】
+  tools/smoke_a42_wps_link.py：ALL OK (8)
+    http / javascript: / //evil / data: 均 hidden 且无 href；
+    https 链接正常显示、href 原样、rel 含 noopener 与 noreferrer、target=_blank。
+  kb-next/.venv/bin/python -m pytest tests/product/test_wps_sync.py：13 passed
+  node --check settings-wps.js：ok
+  ./venv/bin/python tools/ui/audit.py --quick：== FAIL: 0 ==
