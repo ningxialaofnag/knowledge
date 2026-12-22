@@ -156,8 +156,10 @@ def test_instrument_health():
     try:
         stability.STAB_DIR = tmp
         path = os.path.join(tmp, '2026-12.jsonl')
+        # CLI 走真实时钟，样本也必须按真实当前时间造，否则会被 _load 的窗口裁掉。
+        real_now = int(time.time())
         with open(path, 'w') as f:
-            for r in _seg(now, -5 * 86400, -3 * 86400):
+            for r in _seg(real_now, -5 * 86400, -3 * 86400):
                 f.write(json.dumps(r) + '\n')
         code, out = run_main(['--report', '14'])
         check('停更：CLI 退出码 2', code == 2, 'exit=%s %s' % (code, out[:150]))

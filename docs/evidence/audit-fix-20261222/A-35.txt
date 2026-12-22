@@ -1,0 +1,43 @@
+=== A-35 四个旧测试的 5 项过时/时变断言 ===
+2026-12-22 16:56 CST
+
+【修复前】逐项复跑（本轮改动测试前）：
+  tests/test_search_relevance.py：FAILED 2
+    - 结果卡显示真实 vec_score（断言 _resultSim，实际函数已改名 _resultMatch）
+    - 空提交有提示（断言旧文案「请输入问题或关键词」，现空态是引导面板）
+  tests/test_t42_stability.py：289 通过 / 1 失败
+    - 停更：CLI 输出带告警（测试固定 now=2026-12-05 造样本，CLI 用真实时钟，
+      _load 的 14 天窗口把样本裁掉，输出「还没有数据」）
+  tests/test_health_fast.py：60 通过 / 1 失败
+    - 统计值来自快照（断言 docs==7865；B2b 后 wiki.stats().sources 映射到
+      index_sources，docs 改为有效资料清单）
+  tests/test_number_consistency.py：all passed（审计时因后台入库 + 20/30/60/120s
+    缓存 TTL 读到不同时刻数字；本轮实时库稳定，但缓存问题仍存在）
+
+【产品意图确认】
+  - 结果卡：现实现 _resultMatch() 用 vec_score 显示真实向量相似度，并列出关键词分；
+    测试跟随现产品，不改代码。
+  - 空检索：doSearch 空输入会走 renderSearchResults 的空态引导
+    「检索结果会显示在这里 / 输入问题或关键词 / 1 输入问题 2 看来源与匹配度 3 交给智能写作」，
+    提示已存在，只是旧断言找不到新文案；测试改为钉现文案。
+  - t42：CLI 必须按真实当前时间判断台账停更，问题在测试造数据用了固定日期；
+    测试改用 int(time.time()) 造样本，不改产品。
+  - health：app.py get_all_stats 注释明确 docs=有效资料、index_sources=索引来源；
+    测试断言 index_sources==7865 且 chunks==129338。
+  - number：测试前清掉 inventory/kpage/eval/库列表/星云图缓存，再 force 刷新
+    inventory，让所有入口按同一份当前数据计算，避免 TTL 快照混读。
+
+【修法】
+  tests/test_search_relevance.py：_resultSim→_resultMatch；空提交断言改
+    「检索结果会显示在这里」+「输入问题或关键词」。
+  tests/test_t42_stability.py：E 段样本按真实当前时间造。
+  tests/test_health_fast.py：统计断言改 index_sources==7865。
+  tests/test_number_consistency.py：比较前清各模块缓存并 force inventory。
+
+【修复后】
+  test_search_relevance.py：all passed
+  test_t42_stability.py：290 通过 / 0 失败
+  test_health_fast.py：61 通过 / 0 失败
+  test_number_consistency.py：all passed
+  ./venv/bin/python tools/pycheck.py：OK 221 个文件
+  py_compile 四个测试文件 ok

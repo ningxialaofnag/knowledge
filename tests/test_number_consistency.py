@@ -17,6 +17,7 @@ sys.path.insert(0, BASE)
 
 import app as app_mod  # noqa: E402
 import insights  # noqa: E402
+import nebula_data  # noqa: E402
 import wiki_engine as wiki  # noqa: E402
 
 FAILS = []
@@ -30,6 +31,14 @@ def check(name, ok, detail=''):
 
 def main():
     c = app_mod.app.test_client()
+    # 各入口的缓存 TTL 不同（inventory 30s / 库列表 60s / kpage 20s / eval 120s /
+    # 星云图 3min）。实时库在后台入库时这些快照会读到不同时刻的数字；比较前
+    # 先全部清掉缓存，让所有入口都按同一份当前数据计算。
+    with insights._lock:
+        insights._kpage_cache['ts'] = 0
+        insights._eval_cache['data'] = None
+    app_mod._LIB_CACHE['ts'] = 0.0
+    nebula_data._cache.update({'ts': 0.0, 'data': None})
     inv = insights.inventory(force=True)
     stats = c.get('/api/stats').get_json() or {}
     docs = c.get('/api/docs?limit=1').get_json() or {}
