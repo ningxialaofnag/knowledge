@@ -277,7 +277,16 @@ def secure_flask_app(app, service='rag', open_paths=('/health',), cors_origins=N
     from flask import request, jsonify, Response
     from werkzeug.exceptions import HTTPException
 
-    max_mb = int(os.environ.get('RAG_MAX_UPLOAD_MB', '200'))
+    # 与 config 同一口径：单次请求上限；config 已保证 >= 单文件上限。
+    try:
+        import config as _cfg
+        max_mb = int(getattr(_cfg, 'MAX_UPLOAD_MB', 0) or 0)
+        max_mb = max(max_mb, int(getattr(_cfg, 'MAX_FILE_MB', 0) or 0))
+    except Exception:  # noqa: BLE001 - 独立工具调用时退回环境变量
+        max_mb = max(int(os.environ.get('RAG_MAX_UPLOAD_MB', '4096')),
+                     int(os.environ.get('RAG_MAX_FILE_MB', '1024')))
+    if max_mb <= 0:
+        max_mb = 4096
     app.config['MAX_CONTENT_LENGTH'] = max_mb * 1024 * 1024
     open_paths = set(open_paths or ())
 

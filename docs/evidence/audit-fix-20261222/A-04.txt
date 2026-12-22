@@ -1,0 +1,34 @@
+=== A-04 上传请求上限与单文件上限统一 ===
+2026-12-22 12:46:31 CST
+
+【修复前】worktree 577ef10 跑新增测试：
+  FAIL 请求上限 >= 单文件上限  (200, 1024)
+  FAIL 默认请求总量 4GB >= 2×1GB 单文件  (200, 1024)
+  ok   Flask MAX_CONTENT_LENGTH 跟随 config
+  FAIL Flask 上限不小于单文件上限  209715200
+  FAIL 201MB 不会先被 Flask 413 拦住  209715200
+  ok   201MB 通过业务大小校验
+  FAIL 低配 RAG_MAX_UPLOAD_MB 会被夹到单文件上限  200 1024
+
+
+FAILED 5: ['请求上限 >= 单文件上限', '默认请求总量 4GB >= 2×1GB 单文件', 'Flask 上限不小于单文件上限', '201MB 不会先被 Flask 413 拦住', '低配 RAG_MAX_UPLOAD_MB 会被夹到单文件上限']
+
+【修复后】当前代码：
+  ok   请求上限 >= 单文件上限
+  ok   默认请求总量 4GB >= 2×1GB 单文件
+  ok   Flask MAX_CONTENT_LENGTH 跟随 config
+  ok   Flask 上限不小于单文件上限
+  ok   201MB 不会先被 Flask 413 拦住
+  ok   201MB 通过业务大小校验
+  ok   低配 RAG_MAX_UPLOAD_MB 会被夹到单文件上限
+
+== UPLOAD-LIMITS: OK ==
+
+【既有上传回归】
+24 通过 / 0 失败
+== UPLOAD: OK ==
+
+【静态检查】
+py_compile config.py rag_utils.py upload_handler.py tests/test_upload_limits_1212.py -> OK
+
+策略：单文件 RAG_MAX_FILE_MB 默认 1024MB；单次请求（多文件/整文件夹）RAG_MAX_UPLOAD_MB 默认 4096MB；程序强制 MAX_UPLOAD_MB>=MAX_FILE_MB；收件箱总量仍由 RAG_QUOTA_INBOX_MB=20480 兜底。
