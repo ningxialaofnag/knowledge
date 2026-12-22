@@ -5,4 +5,4 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version('knowledgehub')
 except PackageNotFoundError:  # source-tree import before `uv sync`
-    __version__ = '1.5.1'
+    __version__ = '1.5.2'
