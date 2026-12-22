@@ -877,3 +877,25 @@ async def test_writing_pipeline_marks_review_failure_instead_of_completed():
     assert latest['status'] == 'failed'
     assert [item['state'] for item in latest['roles']] == ['completed'] * 8
     assert latest['outputs'][0]['label'] == '未通过说明（Markdown）'
+    assert events[-1]['type'] == 'run_end'
+    assert events[-1]['status'] == 'failed'
+
+
+async def test_writing_run_end_reports_error_outcome():
+    service, conversations = _service()
+
+    async def fake_writing(request, emit):
+        await emit({'type': 'text', 'text': '运行出错。'})
+        return {
+            'final_text': '运行出错。',
+            'run_id': 'run-error',
+            'outcome': 'error',
+        }
+
+    service.writing_runner = fake_writing
+    _armed_writing(conversations, 'conv-error', '写一份通知')
+    events = await _collect(
+        service, '确认并开始写作', session_id='conv-error', prep_action='confirm'
+    )
+    assert events[-1]['type'] == 'run_end'
+    assert events[-1]['status'] == 'error'

@@ -1953,9 +1953,14 @@ class ProductWebChatService:
                     pipeline = set_outputs(
                         pipeline, output_rows, case_id=str(result.get('case_id') or '')
                     )
-                    pipeline = apply_run_end(
-                        pipeline, str(result.get('outcome') or 'completed')
-                    )
+                    outcome = str(result.get('outcome') or 'completed').strip().lower()
+                    if outcome in ('', 'completed', 'success', 'ok'):
+                        run_status = 'completed'
+                    elif outcome in ('error', 'cancelled', 'canceled'):
+                        run_status = 'error'
+                    else:
+                        run_status = 'failed'
+                    pipeline = apply_run_end(pipeline, outcome)
                     await self._persist_pipeline(conversation['uuid'], pipeline)
                     yield _event('pipeline', pipeline=pipeline)
                     if final_text:
@@ -1970,8 +1975,8 @@ class ProductWebChatService:
                     yield _event(
                         'run_end',
                         run_id=run_id,
-                        status='completed',
-                        reason='',
+                        status=run_status,
+                        reason='' if run_status == 'completed' else outcome,
                         steps=int(result.get('steps') or 0),
                         elapsed_ms=int((time.monotonic() - started) * 1000),
                     )
