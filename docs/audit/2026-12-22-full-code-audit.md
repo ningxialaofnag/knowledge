@@ -14,6 +14,7 @@
 - **WPS 首轮同步已于 10:23:37 完成**：处理 4058 个文件，新增 632、未变 572、跳过 2850、失败 4，WPSDCS 当前 713 个文件约 47MB；后续按 10 分钟增量。知识库本轮工作已按用户要求暂告一段落，本审计不改变它。
 - **台账**：缺陷见 `docs/audit/2026-12-22-bug-ledger.md`，清理见 `docs/audit/2026-12-22-garbage-ledger.md`，非功能见 `docs/audit/2026-12-22-nonfunctional-audit.md`。
 - **非功能补充**：新增 A-50（大文档只保留前 70 块，今日 100 篇截断告警）与 A-51（WPS 首轮 4 个失败文件）。
+- **隔离验证补充**：A-52 旧报告 `PHASE3_REPORT.md:128` 含真实 API key（交接记录指出，未读取/未打印）；G-08 移除验证通过但需同步 `THIRD-PARTY-NOTICES.md`；G-09 暂缓。首次清理命令被安全规则 `find.delete-git-metadata` 拦截，未删除任何文件；已建回退 tag 与备份 tar。详见 `docs/audit/2026-12-22-garbage-ledger.md` §5。
 - **版本口径**：代码实际是 **1.3.0**，不是 1.5；仓库中没有 1.4/1.5 的发布记录，WPS 同步上线后未升版、CHANGELOG 也没有对应条目。是否升 1.5、何时升，见 §2.5 V-01。
 
 ## 1. 垃圾与文件卫生（G 系列）
@@ -191,6 +192,13 @@
 4. **V-04 扩展组件**（A-15）：`Page` 是否支持；`KnowledgeEngine`/`Parser` 走知识中枢映射还是退役？
 5. **V-05 垃圾保留**：`backups/` 1.1 时代 157MB 是否删除；`shots/` 51MB 是否删除/重建；旧日志 36MB 是否删除；D-04 `.dsh-wiki-rag/logs/` 归属。
 6. **V-06 PDF**：`dist/用户手册.pdf` 重新生成还是保留旧版并修 README 链接。
+
+### 2.6 隔离验证补充（2026-12-22 10:47）
+
+- A-52（严重，安全/凭据）：`PHASE3_REPORT.md:128` 含真实 API key（见 `docs/交接-审计智能体-2026-12-08晚.md:44`）；文件仍被 git 跟踪，未读取/未打印；需轮换 key、脱敏并评估历史清理。
+- G-08 的 4 个旧 JS 在隔离 worktree 移除后 `pycheck` 202 OK、剩余 19 个 JS 语法全过；但 `THIRD-PARTY-NOTICES.md` 仍列 sigma/graphology/cosmos，正式清理前必须同步改许可清单。
+- G-09 旧报告在隔离 worktree 移走后 `pycheck` 通过，但引用检查发现 A-52 及构建/文档文件名引用，暂缓。
+- 主工作区首次清理命令被 CC Safety Net 以 `find.delete-git-metadata` 拦截（命令中含 `.git` 的 prune 保护），未执行、未删除；未绕过、未重试；需用户允许后执行。
 
 ## 3. 已确认的既有问题（本轮审计复核，不重复计入新缺陷）
 

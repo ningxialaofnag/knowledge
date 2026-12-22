@@ -16,8 +16,8 @@
 | G-05 | 冗余 | `docs/evidence/release-integrity/clean-install/__pycache__/` | 证据目录里唯一的编译缓存，34KB | 证据文本未动 | 删除该 `__pycache__` | 已标记 2026-12-22；待隔离验证 | 待验证：证据报告/日志保留 | 是（可重新生成） |
 | G-06 | 冗余 | `kb-next/docs/shots/`（61 文件，9.4MB） | 巡检生成截图；`kb-next/.gitignore` 忽略 `docs/shots/`；无跟踪文档引用 | 仅生成物丢失；证据目录 `docs/evidence` 不受影响 | 先打包到回退 tar，再删除（或保留待用户） | 已标记 2026-12-22；待用户确认 | 待确认：是否需要这些过程截图 | 是（有 tar 备份；可重跑巡检） |
 | G-07 | 废弃 | `static/knowledgehub.fpk`、`static/知识中枢.fpk`、`qr_login.png`、`static/qr_login.png` | 2026-12-05 旧包/过期登录二维码；无当前引用；当前构建输出在 `dist/` | 无运行影响；旧包不能当发布物 | 打包回退 tar 后删除 | 已标记 2026-12-22；待隔离验证 | 待验证：全仓 grep 无引用；新构建脚本不读取 | 否（未跟踪，需 tar 备份） |
-| G-08 | 废弃 | `static/graphology-core.js`、`static/cosmos.js`、`static/graphology.min.js`、`static/sigma.min.js` | 全仓无引用；`graphology-core.js` 是 48 字节 `Not found` 占位且 `node --check` 失败；旧版残留 | 当前页面不加载；但保留会误导读代码/审计 | `git rm`（先隔离验证） | 已标记 2026-12-22；待隔离验证 | 待验证：移除后旧壳/新壳 JS 语法与引用检查通过 | 是（git 历史可回退） |
-| G-09 | 废弃 | 根目录旧报告 11 个：`AUDIT_REPORT.md`、`AUDIT_TASK.md`、`IMPROVEMENT_REPORT.md`、`PHASE2_REPORT.md`、`PHASE3_REPORT.md`、`VERIFY_REPORT.md`、`SYSTEM.md`、`TASK_INGEST.md`、`TASK_KB_TOOL.md`、`TASK_PHASE2.md`、`WRITING_FLOW.md` | 12-03~12-13 旧过程报告；引用旧路径/已移除模块；不在 README；打包脚本明确排除；112.6KB | 仅文档阅读；历史仍在 git | `git rm`（先隔离验证） | 已标记 2026-12-22；待隔离验证 | 待验证：无当前文档/脚本引用 | 是（git 历史可回退） |
+| G-08 | 废弃 | `static/graphology-core.js`、`static/cosmos.js`、`static/graphology.min.js`、`static/sigma.min.js` | 全仓无代码引用；`graphology-core.js` 是 48 字节 `Not found` 占位且 `node --check` 失败；旧版残留 | 当前页面不加载；但保留会误导读代码/审计 | `git rm` 并同步更新 `THIRD-PARTY-NOTICES.md` | 已标记；隔离 worktree 验证通过 | worktree 移除后 `pycheck` 202 OK、剩余 19 个 JS 语法全过；引用只剩 `THIRD-PARTY-NOTICES.md`（清理时一并删 sigma/graphology/cosmos 条） | 是（git 历史可回退） |
+| G-09 | 废弃 | 根目录旧报告 11 个：`AUDIT_REPORT.md`、`AUDIT_TASK.md`、`IMPROVEMENT_REPORT.md`、`PHASE2_REPORT.md`、`PHASE3_REPORT.md`、`VERIFY_REPORT.md`、`SYSTEM.md`、`TASK_INGEST.md`、`TASK_KB_TOOL.md`、`TASK_PHASE2.md`、`WRITING_FLOW.md` | 12-03~12-13 旧过程报告；引用旧路径/已移除模块；不在 README；打包脚本明确排除；112.6KB | 仅文档阅读；历史仍在 git | **暂缓**：先处理 A-52 凭据与引用 | 已标记；隔离 worktree 移除后 `pycheck` 通过，但引用检查发现 `PHASE3_REPORT.md:128` 真实 API key（A-52）及构建/文档文件名引用 | 暂不删，保留原文件 | 是（暂未移除） |
 | G-10 | 废弃（过程状态） | `.agent-teams/archive/knowledgehub-step5/team.json`、`step6/team.json`、`.agent-teams/retired-members.json` | 12-19 旧团队归档；无产品/文档引用；约 195KB | 不影响产品；丢失旧团队过程状态 | 暂保留，待用户确认；如删用 `git rm` | 已标记 2026-12-22；待用户确认 | 待确认：以后是否要查旧团队过程 | 是（git 历史可回退） |
 | G-11 | 废弃（失效文档项） | `docs/README` 的 `docs/知识中枢-用户手册.pdf` 链接；`dist/用户手册.pdf`（12-05） | 链接指向不存在文件；dist PDF 旧于 `docs/用户手册.md`；不删除 dist 直到重建 | 用户手册链接失效；保留旧 PDF 仍可用 | 重新生成 PDF 或改 README 链接；不直接删 dist | 已标记 2026-12-22；待确认 | 待确认：重建还是保留旧版 | 是（README 可改回；PDF 可保留） |
 | G-12 | 冗余 | `docs/migration-review-v5.md` 与 `docs/迁移方案_评审与修订_v5.md` | sha256 相同（33.7KB）；README 同时链接两者 | 删除任一后需改另一个链接；文档内容相同 | 保留一个、更新 README 引用（待用户确认） | 已标记 2026-12-22；待用户确认 | 待确认：以哪个文件名为准 | 是（git 历史可回退） |
@@ -52,3 +52,13 @@
 2. 先打 `audit-pre-slim-20261222` tag，再按 G-01、G-02、G-03、G-04、G-05、G-07、G-06、G-08、G-09 分批验证/清理；每批查调用关系、记录结果。
 3. G-13（paddle-cache）、D-05（索引碎片）不在第一批；D-05 等 A-12 修复后再做。
 4. 每批清理后跑至少：`git status`、`pycheck`、全仓引用 grep、JS 语法；改到界面再跑 `tools/ui/audit.py` 直到 `FAIL: 0`。
+
+## 5. 2026-12-22 首次清理执行记录
+
+- 回退 tag：`audit-pre-slim-20261222`，指向 `bd35b58`（含审计与台账，清理前状态）。
+- 未跟踪候选备份：`/vol2/@appdata/trim.knowledgehub/kb-backups/audit-slim-20261222/removed-untracked.tar.gz`（684KB；含 G-04 的 `md2docx.py.bak` 与 G-07 的 4 个旧包/二维码文件）。
+- 隔离验证：在 `/tmp/kb-slim-verify`（同 tag 的 git worktree）移除 G-08 的 4 个 JS 与 G-09 的 11 个旧报告；`pycheck` **202 文件 OK**；剩余 19 个 JS 全部 `node --check` 通过。检查发现：
+  - `THIRD-PARTY-NOTICES.md` 仍引用 sigma/graphology/cosmos（G-08 需同步改许可清单）；
+  - `PHASE3_REPORT.md:128` 含真实 API key（交接记录 `docs/交接-审计智能体-2026-12-08晚.md:44` 指出；未读取/未打印），故 G-09 全部暂缓并新增 A-52。
+- 主工作区清理命令被 CC Safety Net 拦截（规则 `find.delete-git-metadata`，因命令包含 `.git` 元的 prune 保护）；**未执行、未删除任何文件**（`git status` 干净，候选文件都仍在），按规则没有重试或绕过。需要用户明确允许后再执行。
+- 结论：本轮只完成标记、tag、备份 tar 与隔离验证；正式移除尚未发生。可继续执行的范围：G-01~G-05、G-07（低风险）、G-08（先同步许可清单）；G-06/G-10~G-12/D-01~D-04 待确认；G-09 因 A-52 暂缓；D-05 等 A-12。
