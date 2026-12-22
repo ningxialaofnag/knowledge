@@ -1,0 +1,27 @@
+=== S-460 智能写作长任务在手机端报“请求失败：Load failed” ===
+2026-12-22 15:22 CST
+
+【现象】用户 14:57 在 iPhone 微信内截图：写作方案生成到 A1 需求访谈完成后，页面显示“出错 / 请求失败：Load failed”，写作流水线停在 1/8。
+对应会话 4769830a-055c-4da3-9f71-ae46c6dd5647，首句为“要根据我的这个我和 DSH 今天的通话记录……写一个报告”。
+
+【后台实际结果】
+- journal：2026-12-22T14:57:20.513860 POST /api/chat/stream 200，耗时 77,195,605 µs（77.2s）。
+- agent_run 108/109/110：A1 访谈 14:56:03→14:56:32 完成；A2 方案、A3 证据并行，14:57:20 完成。
+- /api/chat/history 实查：prep=awaiting_confirm，pipeline A1/A2/A3=completed，最后一条 assistant 已保存“【写作方案已备好，正文还没有开始】……”。后台没有失败，是前台连接断了。
+
+【根因】
+1) /api/chat/stream 在事件之间没有心跳；A1 结束到 A2/A3 结束之间 48 秒没有任何字节，手机浏览器/微信 WebView 对长时间静默响应按空闲断开，WebKit 报 `Load failed`。
+2) 前台 catch 只看 fetch 异常，不区分“后台还在跑”还是“任务失败”；也没有历史恢复，直接显示红字。
+
+【修法】
+- 服务端 `webchat.py`：新增 `with_sse_heartbeat()`，等待上游事件期间每 10 秒输出 SSE 注释 `: keep-alive`；事件顺序/run_end/异常处理不变。
+- 前台 `writing.html`：run_end 标记正常结束；流中断后不立即报错，显示“连接中断，正在恢复后台结果…”，轮询 `/api/chat/history`（最多 120s），找到本轮 user 之后的 assistant 最终回复后调用 openSession 还原页面；服务端已发 error 或正常 run_end 时不重复报错。
+- 覆盖 send 与 confirmPrep 两条入口。
+
+【验证】
+- 修复前（HEAD 旧 writing.html，同一脚本 --html）：historyCalls=0，recovered=false，errors=1，FAIL。
+- 修复后（生产当前静态页）：historyCalls=3，recovered=true，errors=0，PASS。
+- 服务端心跳：test_webchat `test_chat_stream_sends_heartbeat_while_waiting` 通过；手工 helper 0.03s 间隔在 0.12s 等待内发 3 条心跳，最后仍为 run_end。
+- pytest：test_webchat + test_step16_user_shell + test_writing + test_writing_pipeline **65 passed**；改完 streamErrored 后复跑 test_webchat + step16 **35 passed**。
+- `node --check` 内联脚本 3 段通过；`tools/ui/audit.py --quick` 6 档 × 8 页 **FAIL: 0**。
+- 前端恢复逻辑已随模板即时生效（/writing 已能读到 handleStreamFailure）。服务端心跳需重启 kb-next 后生效；本次未重启生产。

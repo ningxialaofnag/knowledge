@@ -782,6 +782,9 @@
 const $ = s => document.querySelector(s);
 let SID = null;
 let PREP = null;
+let streamStarted = false;
+let streamEnded = false;
+let streamErrored = false;
 let PIPELINE = null;
 let modelChoice = '';
 let modelReady = false;
@@ -1441,9 +1444,11 @@ function handleEvent(ev){
       $('#topSub').textContent = `本次 ${ev.prompt_tokens}+${ev.completion_tokens} tokens`;
       break;
     case 'error':
+      streamErrored = true;
       addMsg('error', fmt(ev.message));
       break;
     case 'run_end':
+      streamEnded = true;
       if (curBubble) curBubble.classList.remove('typing');
       curBubble = null; window._tools = null; window._roles = null; window._raw = '';
       break;
@@ -1713,6 +1718,53 @@ async function openSession(sid){
   closeSide();
 }
 
+/* 长任务连接被手机浏览器/微信 WebView 断开时，后台通常仍在跑完并落库。
+   不立刻把 Load failed 当失败，而是轮询本会话历史，等最终回复出现后自动重载，
+   让用户看到完整结果，而不是一条红字要求重试。 */
+async function recoverStream(sid, userText){
+  const deadline = Date.now() + 120000;
+  while (Date.now() < deadline) {
+    await new Promise(r => setTimeout(r, 2000));
+    try {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 8000);
+      let d = null;
+      try {
+        const r = await fetch('/api/chat/history?session_id=' + encodeURIComponent(sid), {signal: ctl.signal});
+        d = await r.json();
+      } finally {
+        clearTimeout(t);
+      }
+      if (!d || !d.ok) continue;
+      const msgs = Array.isArray(d.messages) ? d.messages : [];
+      let lastUser = -1;
+      for (let i = msgs.length - 1; i >= 0; i--) {
+        if (msgs[i] && msgs[i].role === 'user') { lastUser = i; break; }
+      }
+      if (lastUser < 0) continue;
+      if (String(msgs[lastUser].content || '').trim() !== String(userText || '').trim()) continue;
+      const answered = msgs.slice(lastUser + 1).some(m =>
+        m && m.role === 'assistant' && String(m.content || '').trim());
+      if (answered) {
+        await openSession(sid);
+        return true;
+      }
+    } catch(e) { /* 网络仍抖动，继续等 */ }
+  }
+  return false;
+}
+
+async function handleStreamFailure(e, userText){
+  if (streamEnded || streamErrored) return;
+  if (streamStarted && SID) {
+    const note = addMsg('ai', fmt('连接中断，正在恢复后台结果…'));
+    if (await recoverStream(SID, userText)) return;
+    const wrap = note && note.closest ? note.closest('.msg') : null;
+    if (wrap) wrap.remove();
+  }
+  addMsg('error', fmt('请求失败：' + e.message));
+}
+
 function closeSide(){
   const s = $('#side'), m = $('#mask');
   const wasOpen = !!(s && s.classList.contains('on'));
@@ -1887,6 +1939,7 @@ async function send(){
   const text = input.value.trim();
   if (!text || busy) return;
   busy = true; $('#sendBtn').disabled = true; renderPrepBar();
+  streamStarted = false; streamEnded = false; streamErrored = false;
   curBubble = null; window._tools = null; window._roles = null; window._raw = '';
 
   addMsg('user', esc(text).replace(/\n/g,'<br>'));
@@ -1911,6 +1964,7 @@ async function send(){
       body: JSON.stringify(payload)
     });
     if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+    streamStarted = true;
     const reader = r.body.getReader();
     const dec = new TextDecoder();
     let buf = '';
@@ -1925,8 +1979,9 @@ async function send(){
         try { handleEvent(JSON.parse(raw.slice(5).trim())); } catch(e) { console.warn(e, raw); }
       }
     }
+    if (!streamEnded) throw new Error('连接提前结束');
   } catch(e) {
-    addMsg('error', fmt('请求失败：' + e.message));
+    await handleStreamFailure(e, text);
   } finally {
     busy = false; $('#sendBtn').disabled = false; renderPrepBar();
     loadSessions();
@@ -1937,6 +1992,7 @@ async function confirmPrep(){
   if (busy || !SID) return;
   if (!PREP || !(PREP.status === 'awaiting_confirm' || PREP.plan_ready)) return;
   busy = true; $('#sendBtn').disabled = true; renderPrepBar();
+  streamStarted = false; streamEnded = false; streamErrored = false;
   curBubble = null; window._tools = null; window._roles = null; window._raw = '';
   addMsg('user', esc('确认并开始写作'));
   const payload = {session_id: SID, text: '确认并开始写作', prep_action: 'confirm', skill: curSkill || ''};
@@ -1951,6 +2007,7 @@ async function confirmPrep(){
       body: JSON.stringify(payload)
     });
     if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+    streamStarted = true;
     const reader = r.body.getReader();
     const dec = new TextDecoder();
     let buf = '';
@@ -1965,8 +2022,9 @@ async function confirmPrep(){
         try { handleEvent(JSON.parse(raw.slice(5).trim())); } catch(e) { console.warn(e, raw); }
       }
     }
+    if (!streamEnded) throw new Error('连接提前结束');
   } catch(e) {
-    addMsg('error', fmt('请求失败：' + e.message));
+    await handleStreamFailure(e, '确认并开始写作');
   } finally {
     busy = false; $('#sendBtn').disabled = false; renderPrepBar();
     loadSessions();

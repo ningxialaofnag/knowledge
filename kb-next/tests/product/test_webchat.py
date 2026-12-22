@@ -11,6 +11,7 @@ from quart import Quart
 
 from langbot.pkg.product.conversations import ProductConversationError
 from langbot.pkg.product.router import ProductRouter
+from langbot.pkg.product import webchat as webchat_module
 from langbot.pkg.product.webchat import ProductChatError, ProductWebChatService, sse
 
 
@@ -530,6 +531,32 @@ async def test_writing_runner_internal_cancel_emits_error_and_run_end():
     assert any(event['type'] == 'error' for event in events)
     assert events[-1]['type'] == 'run_end'
     assert events[-1]['status'] == 'error'
+
+
+async def test_chat_stream_sends_heartbeat_while_waiting(monkeypatch):
+    """A 长任务期间没有事件时，响应仍每 10s 发 SSE 注释，避免移动端判空闲断线。"""
+    service, _ = _service()
+
+    async def slow_events(*args, **kwargs):
+        await asyncio.sleep(0.08)
+        yield {'type': 'text', 'text': '完成'}
+        yield {
+            'type': 'run_end', 'run_id': '', 'status': 'completed',
+            'reason': 'stop', 'steps': 0, 'elapsed_ms': 80,
+        }
+
+    service.stream_events = slow_events
+    monkeypatch.setattr(webchat_module, 'SSE_HEARTBEAT_SECONDS', 0.02)
+    app = Quart(__name__)
+    service.register_routes(app)
+    client = app.test_client()
+
+    response = await client.post('/api/chat/stream', json={'text': '你好'})
+    assert response.status_code == 200
+    body = (await response.get_data()).decode('utf-8')
+    assert ': keep-alive' in body
+    assert body.index(': keep-alive') < body.index('"type":"text"')
+    assert '"type":"run_end"' in body
 
 
 async def test_http_routes_register_and_stream():
