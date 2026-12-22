@@ -111,10 +111,10 @@ PLATFORM_ALIASES = {
     'wecom': 'wecom',
     'wecomadapter': 'wecom',
     'wecom-omni': 'wecom',
-    # 企业微信智能机器人暂与自建应用共用键（A-11 会拆开隔离）。
-    'wecombot': 'wecom',
-    'wecombotadapter': 'wecom',
-    'wecombot-omni': 'wecom',
+    # 企业微信智能机器人与自建应用是两个入站来源，白名单/目录键必须隔离。
+    'wecombot': 'wecombot',
+    'wecombotadapter': 'wecombot',
+    'wecombot-omni': 'wecombot',
     'wecomcs': 'wecomcs-omni',
     'wecomcsadapter': 'wecomcs-omni',
     'wecomcs-omni': 'wecomcs-omni',
