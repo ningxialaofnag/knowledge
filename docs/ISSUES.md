@@ -3832,4 +3832,4 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| S-460 | iPhone 微信内写作方案生成到 A1 完成后显示“请求失败：Load failed”，流水线停在 1/8；后台实际在 77.2s 后成功并保存了最终方案。 | `/api/chat/stream` 在 A1→A2/A3 的 48s 静默期没有 SSE 心跳，移动 WebView 按空闲断开；前台把 fetch 异常一律当任务失败，不恢复历史结果。 | 服务端每 10s 发 SSE 注释心跳；前台断线后轮询会话历史，拿到本轮最终 assistant 回复后自动重载；正常 run_end / 服务端 error 不重复提示。 | **待验收（2026-12-22）**：修复前旧页 historyCalls=0/errors=1，修复后 recovered=true/errors=0；心跳测试通过；相关 pytest 65 passed；UI 巡检 FAIL:0；证据 `docs/evidence/audit-fix-20261222/S-460.txt`。前端已生效，服务端心跳待重启 kb-next。 |
+| S-460 | iPhone 微信内写作方案生成到 A1 完成后显示“请求失败：Load failed”，流水线停在 1/8；后台实际在 77.2s 后成功并保存了最终方案。 | `/api/chat/stream` 在 A1→A2/A3 的 48s 静默期没有 SSE 心跳，移动 WebView 按空闲断开；前台把 fetch 异常一律当任务失败，不恢复历史结果。 | 服务端每 10s 发 SSE 注释心跳；前台断线后轮询会话历史（最多 5 分钟），拿到本轮最终 assistant 回复后自动重载；正常 run_end / 服务端 error 不重复提示。 | **待验收（2026-12-22）**：修复前旧页 historyCalls=0/errors=1，修复后 recovered=true/errors=0；心跳测试通过；相关 pytest 65 passed；UI 巡检 FAIL:0；证据 `docs/evidence/audit-fix-20261222/S-460.txt`。前端已生效，服务端心跳待重启 kb-next。 |

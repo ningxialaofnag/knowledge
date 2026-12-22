@@ -1722,7 +1722,7 @@ async function openSession(sid){
    不立刻把 Load failed 当失败，而是轮询本会话历史，等最终回复出现后自动重载，
    让用户看到完整结果，而不是一条红字要求重试。 */
 async function recoverStream(sid, userText){
-  const deadline = Date.now() + 120000;
+  const deadline = Date.now() + 300000;
   while (Date.now() < deadline) {
     await new Promise(r => setTimeout(r, 2000));
     try {
