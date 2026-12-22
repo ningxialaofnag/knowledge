@@ -135,6 +135,31 @@ def is_shell_docs_api(path: bytes, shell: bytes) -> bool:
     return False
 
 
+async def _read_chunked(reader):
+    """读取 Transfer-Encoding: chunked 的请求体，返回解码后的字节。"""
+    body = bytearray()
+    while True:
+        line = await reader.readline()
+        if not line:
+            raise ValueError('chunked 请求体提前结束')
+        size_part = line.split(b';', 1)[0].strip()
+        try:
+            size = int(size_part, 16)
+        except ValueError as exc:
+            raise ValueError('chunked 长度非法') from exc
+        if size == 0:
+            # 吃掉 trailer 直到空行；不把 trailer 转发给上游。
+            while True:
+                trailer = await reader.readline()
+                if trailer in (b'\r\n', b'\n', b''):
+                    break
+            break
+        body.extend(await reader.readexactly(size))
+        if await reader.readexactly(2) != b'\r\n':
+            raise ValueError('chunked 块结尾缺少 CRLF')
+    return bytes(body)
+
+
 def _is_websocket_upgrade(head: bytes) -> bool:
     connection = (header_value(head, b"connection") or b"").lower()
     upgrade = (header_value(head, b"upgrade") or b"").lower()
@@ -191,9 +216,34 @@ async def handle(ureader, uwriter, prefix=None):
                 upstream = ("127.0.0.1", LEGACY_PORT)
 
         clen = header_value(head, b"content-length")
+        transfer = header_value(head, b"transfer-encoding")
         body = b""
-        if clen and clen.isdigit():
+        body_present = False
+        if transfer is not None:
+            # 客户端按 chunked 发来的请求体必须在这里解码；旧实现只认 Content-Length，
+            # 既丢 body 又把 Transfer-Encoding 原样带给上游，导致上游一直等块/误解析。
+            if b"chunked" not in transfer.lower():
+                msg = b"only chunked transfer-encoding is supported"
+                uwriter.write(
+                    b"HTTP/1.1 400 Bad Request\r\nContent-Type: text/plain\r\n"
+                    b"Content-Length: %d\r\nConnection: close\r\n\r\n" % len(msg) + msg
+                )
+                await uwriter.drain()
+                return
+            try:
+                body = await _read_chunked(ureader)
+            except Exception:
+                msg = b"invalid chunked request body"
+                uwriter.write(
+                    b"HTTP/1.1 400 Bad Request\r\nContent-Type: text/plain\r\n"
+                    b"Content-Length: %d\r\nConnection: close\r\n\r\n" % len(msg) + msg
+                )
+                await uwriter.drain()
+                return
+            body_present = True
+        elif clen and clen.isdigit():
             body = await ureader.readexactly(int(clen))
+            body_present = True
 
         # 收原始 Host（外部访问域名），用于 X-Forwarded-Host
         orig_host = header_value(head, b"host") or b""
@@ -202,7 +252,8 @@ async def handle(ureader, uwriter, prefix=None):
 
         keep = [line for line in lines[1:] if line.strip()]
         drop = {b"keep-alive", b"proxy-connection",
-                b"x-forwarded-prefix", b"host", b"content-length"}
+                b"x-forwarded-prefix", b"host", b"content-length",
+                b"transfer-encoding"}
         if not websocket_upgrade:
             drop.add(b"connection")
         out = [b"%s %s %s" % (method or b"GET", path or b"/", b"HTTP/1.1")]
@@ -219,7 +270,7 @@ async def handle(ureader, uwriter, prefix=None):
         if orig_host:
             out.append(b"X-Forwarded-Host: " + orig_host)
         out.append(b"X-Forwarded-Proto: " + proto)
-        if body:
+        if body_present:
             out.append(b"Content-Length: %d" % len(body))
         out.append(b"")
         out.append(b"")
@@ -227,8 +278,11 @@ async def handle(ureader, uwriter, prefix=None):
         try:
             r, w = await asyncio.open_connection(*upstream)
         except Exception:
-            uwriter.write(b"HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/plain\r\n"
-                          b"Content-Length: 22\r\nConnection: close\r\n\r\nknowledgehub-502-bad-gw")
+            bad_msg = b"knowledgehub-502-bad-gw"
+            uwriter.write(
+                b"HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/plain\r\n"
+                b"Content-Length: %d\r\nConnection: close\r\n\r\n" % len(bad_msg) + bad_msg
+            )
             await uwriter.drain()
             return
 

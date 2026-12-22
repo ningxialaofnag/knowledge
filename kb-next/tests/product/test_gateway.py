@@ -324,3 +324,100 @@ async def test_gateway_forwards_prefix_to_dev_core(tmp_path: Path) -> None:
         _stop(core)
         gateway_log.close()
         core_log.close()
+
+class _CollectWriter:
+    def __init__(self):
+        self.data = bytearray()
+
+    def write(self, data):
+        self.data.extend(data)
+
+    async def drain(self):
+        return None
+
+    def close(self):
+        return None
+
+    async def wait_closed(self):
+        return None
+
+
+async def _load_gateway(name: str):
+    spec = importlib.util.spec_from_file_location(name, str(ROOT / 'gateway' / 'kb_gateway.py'))
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.LEGACY_PORT = 0
+    return module
+
+
+@pytest.mark.asyncio
+async def test_gateway_decodes_chunked_post_body() -> None:
+    seen = []
+
+    async def upstream(reader, writer):
+        head = await reader.readuntil(b'\r\n\r\n')
+        clen = 0
+        for line in head.split(b'\r\n')[1:]:
+            if line.lower().startswith(b'content-length:'):
+                clen = int(line.split(b':', 1)[1].strip())
+        body = await reader.readexactly(clen) if clen else b''
+        seen.append((head, body))
+        resp = b'ok:' + body
+        writer.write(
+            b'HTTP/1.1 200 OK\r\nContent-Length: %d\r\nConnection: close\r\n\r\n' % len(resp)
+            + resp
+        )
+        await writer.drain()
+        writer.close()
+
+    server = await asyncio.start_server(upstream, '127.0.0.1', 0)
+    port = server.sockets[0].getsockname()[1]
+    module = await _load_gateway('kb_gateway_a13_chunked')
+    module.UPSTREAM = ('127.0.0.1', port)
+    try:
+        req = (
+            b'POST /api/wps/sync HTTP/1.1\r\n'
+            b'Host: test\r\n'
+            b'Transfer-Encoding: chunked\r\n'
+            b'Content-Type: application/json\r\n'
+            b'\r\n'
+            b'5\r\nhello\r\n'
+            b'6\r\n world\r\n'
+            b'0\r\n\r\n'
+        )
+        reader = asyncio.StreamReader()
+        reader.feed_data(req)
+        reader.feed_eof()
+        out = _CollectWriter()
+        await module.handle(reader, out)
+    finally:
+        server.close()
+        await server.wait_closed()
+
+    assert seen, '上游没有收到请求'
+    head, body = seen[0]
+    assert body == b'hello world'
+    assert b'transfer-encoding' not in head.lower()
+    assert b'content-length: 11' in head.lower()
+    assert out.data.startswith(b'HTTP/1.1 200 OK')
+    assert out.data.endswith(b'ok:hello world')
+
+
+@pytest.mark.asyncio
+async def test_gateway_502_content_length_matches_body() -> None:
+    module = await _load_gateway('kb_gateway_a13_502')
+    module.UPSTREAM = ('127.0.0.1', _free_port())  # 无监听，连接失败
+    reader = asyncio.StreamReader()
+    reader.feed_data(b'GET /healthz HTTP/1.1\r\nHost: test\r\nConnection: close\r\n\r\n')
+    reader.feed_eof()
+    out = _CollectWriter()
+    await module.handle(reader, out)
+    head, _, body = bytes(out.data).partition(b'\r\n\r\n')
+    assert head.startswith(b'HTTP/1.1 502 Bad Gateway')
+    declared = None
+    for line in head.split(b'\r\n')[1:]:
+        if line.lower().startswith(b'content-length:'):
+            declared = int(line.split(b':', 1)[1].strip())
+    assert declared == len(body), (declared, len(body))
+
