@@ -495,15 +495,15 @@ done
 
 | 层 | 用什么 |
 |---|---|
-| 服务 | Flask + gunicorn，主站 8765 / API 8766，两个进程分开 |
+| 服务 | 混合网关 `:8765` + 旧站 Flask / kb-next 智能体 + 检索 API `:8766`，同一启动器管理 |
 | 向量检索 | LanceDB（本地磁盘，不用起数据库服务） |
 | 关键词 | BM25（`rank-bm25` + jieba 分词），和向量结果做 RRF 融合 |
 | 嵌入 | BGE-small-zh-v1.5，ONNX Runtime，本地 CPU |
 | 重排 | 用大模型对候选证据排一次序（可关） |
 | 知识页 | 大模型编译，逐字证据校验（`kpage_quality.py`） |
-| 知识图谱 | 知识星图：总览 / 图谱 / 文档 / 对话四视图，星团计数与近 30 天对话曲线实时读接口 |
+| 知识图谱 | 总览 / 图谱 / 文档 / 对话四视图；浅色外壳 + 深色图卡、有向关系、直接邻居聚焦/方向分组/类型筛选、缩放/平移/双指/适应/自动巡航/LOD/减少动效 |
 | 大模型 | 任意 OpenAI 兼容接口（DeepSeek / 通义 / Kimi / 智谱 / 本地 Ollama 都行） |
-| 前端 | 旧站单页 SPA（`templates/main.html`）+ 新智能体写作页（`kb-next/src/langbot/templates_user/writing.html`），无构建步骤 |
+| 前端 | 旧站 SPA（`templates/main.html`）+ kb-next 新壳（写作/设置/文档管理/知识图谱，`kb-next/src/langbot/...`），无构建步骤，网关同源承载 |
 | 图表 | 自绘 WebGL（`static/graph-gl.js`）+ force-graph（`static/force-graph.min.js`） |
 | 桌面壳 | macOS 用 WKWebView 包成原生 App（`mac/installer/AppShell.swift`） |
 | 文档 | python-docx / openpyxl / python-pptx / mammoth + LibreOffice 兜底 |
@@ -539,20 +539,23 @@ static/ templates/    前端（无构建步骤，改完刷新即可）
 
 - [macOS 安装与配置](docs/安装-macOS.md)：下载 → 安装 → 第一次配置 → 打开 → 升级/卸载 → 排错，每步写清看到什么；
 - [飞牛 NAS 安装与配置](docs/安装-飞牛NAS.md)：应用中心装 fpk → 启动 → 打开 → 配置 → 备份 → 升级/卸载。
+- [用户手册](docs/用户手册.md)（[PDF](docs/知识中枢-用户手册.pdf)）：按页面说明全部功能与配置；
+- [产品说明书](docs/说明书-知识中枢.md)（[PDF](docs/说明书-知识中枢.pdf) · [docx](docs/说明书-知识中枢.docx)）：定位、功能地图、写作流程、技术边界与验收口径；
+- [1.3.0 界面一览](docs/界面一览-1.3.0.md)：35 张重截真实界面与截图方法。
 
 其余：
 
 - [部署手册](deploy/README.md)：Docker、裸机、fpk 打包、升级回滚、配额与诊断
 - [macOS 版说明](mac/README.md)：安装包怎么打的、装在哪、怎么跑
 - [常见问题](docs/faq.md)：装完搜不到、Office 进不来、模型连不上、内存涨——按症状查
-- [系统方案](docs/知识中枢系统方案.md) / [技术架构说明](docs/知识中枢技术架构说明文档.md)：更细的设计
+- [技术架构说明](docs/知识中枢技术架构说明文档.md)（[PDF](docs/知识中枢技术架构说明文档.pdf) · [docx](docs/知识中枢技术架构说明文档.docx)）/ [系统方案](docs/知识中枢系统方案.md)：更细的设计
 
 ## 项目状态
 
 **飞牛 NAS 与 macOS 都出了包，我自己在日用，同事也在用。**（版本号与逐版变更见 [CHANGELOG](CHANGELOG.md)，包在[下载页](docs/下载.md)）
 
 - ✅ 飞牛 fnOS：应用中心装上就能用（fpk 在 [发行版](https://gitee.com/pcmsc/knowledge/releases)），
-  Python/依赖/向量模型由安装包备好，装完开 `http://<NAS地址>:8765/writing`
+  Python/依赖/向量模型由安装包备好，装完开 `http://<NAS地址>:8765/`
 - ✅ macOS：能装、能配、能跑，DMG 在 [发行版](https://gitee.com/pcmsc/knowledge/releases)
 - ✅ Linux / NAS：Docker 和裸机脚本都在用（我自己的 NAS 上一直在用）
 - 🚧 Windows：在做，还没出安装包

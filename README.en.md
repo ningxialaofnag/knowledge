@@ -204,9 +204,10 @@ REST, if you prefer:
 
 ## Measured scale
 
-Author's own NAS (2026-12-05): **7,554 documents / 113,632 chunks / 3.2 GB vector store /
-13,219 graph nodes**, single machine, CPU only. Query latency is sub-second to a few seconds;
-a full BM25 rebuild takes minutes, so it runs at night while the vector index stays current.
+Sizes are live per installation — see **Overview** or `/api/stats`. The 1.3.0 screenshots were
+captured on 2026-12-22 against the local demo library: **5 documents / 5 knowledge pages /
+23 chunks / 11 graph nodes / 10 relations / 20 demo messages**. No production data is copied
+into the public repo or screenshots.
 
 ## Privacy
 
@@ -222,15 +223,15 @@ offline? Point the endpoint at local Ollama (`http://127.0.0.1:11434/v1`).
 
 | Layer | Choice |
 |---|---|
-| Services | Flask + gunicorn (:8765), FastAPI (:8766) |
+| Services | mixed gateway (:8765) + legacy Flask knowledge app + `kb-next` LangBot-based agent + search API (:8766) |
 | Vector search | LanceDB (embedded, no DB server) |
 | Keyword search | BM25 (`rank-bm25` + jieba), RRF-fused with vectors |
 | Embeddings | BGE-small-zh-v1.5, ONNX Runtime, local CPU |
 | Rerank | LLM ranking of candidates (can be disabled) |
 | Knowledge pages | LLM compilation + verbatim evidence validation |
-| Graph | Document / knowledge-page / concept nodes, three layouts |
+| Graph | Four views (Overview / Graph / Docs / Chats), directed relations, focus + filters, zoom/pan/pinch, auto-cruise, LOD and reduced-motion support |
 | LLM | Any OpenAI-compatible endpoint (DeepSeek, Qwen, Kimi, Zhipu, Ollama) |
-| Frontend | Build-free SPA (`templates/main.html`) + new writing agent page (`kb-next/src/langbot/templates_user/writing.html`) |
+| Frontend | Build-free legacy SPA + kb-next writing/settings/docs/graph shell, served same-origin through the gateway |
 | Charts | Hand-written WebGL + force-graph |
 | Documents | python-docx / openpyxl / python-pptx / mammoth, LibreOffice fallback |
 
