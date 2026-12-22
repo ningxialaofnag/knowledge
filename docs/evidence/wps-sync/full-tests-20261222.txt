@@ -7,9 +7,9 @@
 ........................................................................ [ 60%]
 ........................................................................ [ 69%]
 ........................................................................ [ 78%]
-........................................................................ [ 87%]
+........................................................................ [ 86%]
 ........................................................................ [ 95%]
-...................................                                      [100%]
+....................................                                     [100%]
 =============================== warnings summary ===============================
 sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8
   /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
@@ -56,5 +56,5 @@ tests/native_agent/test_host_api.py::test_run_get_state_and_steering_claim_ack
     now = datetime.utcnow()
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-827 passed, 11 warnings in 58.41s
+828 passed, 11 warnings in 66.38s (0:01:06)
 EXIT=0
