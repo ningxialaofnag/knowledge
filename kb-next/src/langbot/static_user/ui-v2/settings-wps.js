@@ -7,6 +7,16 @@
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
 
+  // A-42：授权链接只允许 https 绝对地址，javascript:/http:/data: 等一律不生成可点链接。
+  function safeAuthUrl(raw) {
+    try {
+      const u = new URL(String(raw == null ? '' : raw).trim());
+      return u.protocol === 'https:' ? u.href : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
   let timer = null;
   let loading = false;
   let retryDelay = 0;
@@ -131,8 +141,10 @@
           : (auth.state === 'unavailable' ? '同步组件未安装' : '连接 WPS'));
     }
     if (link) {
-      if (auth.url) {
-        link.href = auth.url;
+      const safeUrl = safeAuthUrl(auth.url);
+      if (safeUrl) {
+        link.href = safeUrl;
+        link.setAttribute('rel', 'noopener noreferrer');
         link.removeAttribute('hidden');
         link.style.display = '';
       } else {
