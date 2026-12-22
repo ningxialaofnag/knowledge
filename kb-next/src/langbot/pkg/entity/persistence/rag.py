@@ -1,3 +1,10 @@
+"""旧 LangBot RAG 表模型（迁移/兼容历史，产品不再写入）。
+
+产品知识库已替换为 kb_core（2026-12-22 A-07/A-39）。这些表可能存在于旧数据根，
+迁移历史（含 pgvector 维度迁移）与旧 artifact 兼容仍需引用，因此**不删除生产表**
+也不删除模型；产品侧不再新增知识库/文件/块写入，也不挂 RAG 路由。
+"""
+
 import sqlalchemy
 from .base import Base
 

@@ -95,7 +95,6 @@ system:
         max_bots: -1
         max_pipelines: -1
         max_extensions: -1
-        max_knowledge_bases: -1
     gc:
         # Long-running processes with a large heap rarely reach CPython's
         # automatic full-collection threshold, so cyclic garbage (for example
@@ -171,56 +170,6 @@ database:
         # this environment variable. The operator role must differ from the
         # runtime role above; never put its password in this file or CLI args.
         operator_dsn_env: 'LANGBOT_CLOUD_MIGRATION_DSN'
-vdb:
-    use: chroma
-    # Bound process-local collection/index handles across all Workspaces.
-    runtime_cache_limit: 1024
-    qdrant:
-        url: ''
-        host: localhost
-        port: 6333
-        api_key: ''
-    # SeekDB is optional. Native/package installs need the `seekdb` extra:
-    # `uv sync --extra seekdb` (source) or
-    # `uvx --from 'langbot[seekdb]@latest' langbot` (PyPI).
-    # The official Docker image already includes it.
-    # Embedded-mode platform support depends on the native pylibseekdb wheels.
-    seekdb:
-        mode: embedded  # 'embedded' or 'server'
-        # Embedded mode options:
-        path: './data/seekdb'
-        database: 'langbot'
-        # Server mode options (used when mode='server'):
-        host: 'localhost'
-        port: 2881
-        user: 'root'
-        password: ''
-        tenant: ''  # Optional, for OceanBase server
-    milvus:
-        uri: 'http://127.0.0.1:19530'
-        token: ''
-        db_name: ''
-    pgvector:
-        # SaaS/shared-schema deployments reuse database.postgresql. OSS can
-        # keep this false when deliberately using an external pgvector DB.
-        use_business_database: false
-        # Release migrations create one partial ANN index per enabled value.
-        allowed_dimensions: [384, 512, 768, 1024, 1536, 2048, 3072]
-        host: '127.0.0.1'
-        port: 5433
-        database: 'langbot'
-        user: 'postgres'
-        password: 'postgres'
-    valkey_search:
-        host: 'localhost'
-        port: 6379            # integration tests use 6380 -> valkey/valkey-bundle:9.1.0
-        db: 0
-        password: ''          # optional (toB auth)
-        username: ''          # optional (ACL user, toB)
-        tls: false            # optional (toB/SaaS)
-        index_algorithm: 'HNSW'   # HNSW | FLAT
-        distance_metric: 'COSINE' # COSINE | L2 | IP
-        request_timeout: 5000     # per-request timeout in ms (glide default 250ms is too low for KNN)
 storage:
     # 'persistent' stores uploaded assets/media in the database by default.
     # Existing local/S3 deployments retain their explicit provider selection.
