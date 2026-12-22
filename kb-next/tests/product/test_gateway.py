@@ -455,3 +455,18 @@ async def test_gateway_502_content_length_matches_body() -> None:
             declared = int(line.split(b':', 1)[1].strip())
     assert declared == len(body), (declared, len(body))
 
+
+
+def test_gateway_requires_shell_header_for_product_writes() -> None:
+    spec = importlib.util.spec_from_file_location(
+        'kb_gateway_product_guard', str(ROOT / 'gateway' / 'kb_gateway.py')
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.is_product_write_request(b'POST', b'/api/product/settings/policy')
+    assert module.is_product_write_request(b'PUT', b'/api/product/settings/extensions/install')
+    assert module.is_product_write_request(b'DELETE', b'/api/product/settings/models/x')
+    assert not module.is_product_write_request(b'GET', b'/api/product/settings/policy')
+    assert not module.is_product_write_request(b'POST', b'/api/libraries')
+    assert not module.is_product_write_request(b'POST', b'/api/productx')
