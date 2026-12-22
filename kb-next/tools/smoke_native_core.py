@@ -35,6 +35,7 @@ LOCALAGENT_SRC = Path(os.environ.get("LOCALAGENT_SRC", str(DEFAULT_LOCALAGENT)))
 
 from langbot_plugin.api.entities.builtin.provider.message import Message  # noqa: E402
 from langbot_plugin.api.entities.builtin.resource.tool import LLMTool  # noqa: E402
+
 from langbot.pkg.agent.native import (  # noqa: E402
     AgentLoop,
     AgentLoopEventType,
@@ -43,7 +44,6 @@ from langbot.pkg.agent.native import (  # noqa: E402
     LangBotToolExecutor,
 )
 from langbot.pkg.agent.native.context_pipeline import ContextBudget, ContextCompactor  # noqa: E402
-
 from native_probe.deepseek_model import DeepSeekModel, load_legacy_deepseek  # noqa: E402
 from native_probe.guards import RuntimeGuards  # noqa: E402
 from native_probe.host_api import NativeHostAPI  # noqa: E402
