@@ -186,9 +186,10 @@ def set_output_dir(path: str) -> str:
 
     先写探针再落盘：选到不可写的目录要当场报错，不能等用户写完稿才发现。
     """
-    path = os.path.abspath(os.path.expanduser(str(path or '').strip()))
-    if not path:
+    raw = str(path or '').strip()
+    if not raw:
         raise ValueError('交付目录不能为空')
+    path = os.path.abspath(os.path.expanduser(raw))
     os.makedirs(path, exist_ok=True)
     probe = os.path.join(path, '.write_probe')
     try:
