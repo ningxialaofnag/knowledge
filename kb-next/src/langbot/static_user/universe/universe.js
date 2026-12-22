@@ -1565,8 +1565,8 @@
   function relUpdateSummary() {
     var el = document.getElementById('rel-summary');
     if (!el) return;
-    if (REL.error) { el.textContent = '关系图谱读取失败：' + REL.error; return; }
-    if (!REL.loaded) { el.textContent = '正在读取知识图谱…'; return; }
+    if (REL.error) { el.textContent = '关系图谱读取失败：' + REL.error; placeLeftControls(); return; }
+    if (!REL.loaded) { el.textContent = '正在读取知识图谱…'; placeLeftControls(); return; }
     var m = REL.meta || {}, sel = relSelectedNode();
     var nodes = relDisplayNodes(false), links = relDisplayLinks(false);
     var filtered = !!(REL.edgeFocus && REL.edgeFocus.length);
@@ -1586,6 +1586,7 @@
         '</b> 条关系' + filt + '；全库 <b>' + fmtN(m.total_nodes || 31612) + '</b> 个节点 / <b>' +
         fmtN(m.total_edges || 163122) + '</b> 条关系。<br>箭头 = 有向关系，没有箭头的线是双向关系；越粗权重越高；点节点进入它的关联网络。';
     }
+    placeLeftControls();
   }
   function relEnsureDocs(id) {
     if (!id || REL.docs[id]) return;
@@ -3758,6 +3759,26 @@
     });
     updateRailUI();
     updateFocusCopy();
+    placeLeftControls();
+  }
+
+  /* 左栏控制卡：放在当前视图左列（总览 hero / 图谱 rel-head / 文档 library-hero）
+     的实际底部之下，避免窄舞台时字号按比例放大后与说明文字重叠。 */
+  function placeLeftControls() {
+    var c = document.querySelector('.controls');
+    if (!c) return;
+    if (!document.documentElement.classList.contains('embed') || window.innerWidth <= 900) {
+      c.style.top = '';
+      return;
+    }
+    var view = body.dataset.view || 'focus';
+    var el = view === 'focus' ? document.querySelector('.rel-head')
+      : view === 'library' ? document.querySelector('.library-hero')
+      : document.querySelector('.hero.hero-min');
+    if (!el || !el.offsetHeight) return;
+    var sr = stage.getBoundingClientRect(), er = el.getBoundingClientRect();
+    var top = (er.bottom - sr.top) / (STAGE_SCALE || 1) + 26;
+    c.style.top = Math.round(top) + 'px';
   }
 
   function syncURL(push) {
@@ -3914,6 +3935,7 @@
   });
   window.addEventListener('resize', function () {
     fitStage();
+    placeLeftControls();
     setupMobileCanvas();
     measureFanTargets();
     sizeChart();
