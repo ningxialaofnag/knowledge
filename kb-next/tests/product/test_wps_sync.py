@@ -80,6 +80,22 @@ class LoginCli(FakeCli):
         )
 
 
+class SlowLoginCli(FakeCli):
+    def start_login(self):
+        code = (
+            "import time; "
+            "print('https://mcp-center.wps.cn/kdocs-auth/auth-guide?auth_code=cancel-test', flush=True); "
+            "time.sleep(30)"
+        )
+        return subprocess.Popen(
+            [sys.executable, "-c", code],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
+            text=True,
+        )
+
+
 def _settings(tmp_path: Path):
     return load_settings(
         {
@@ -200,6 +216,27 @@ def test_wps_auth_start_turns_cli_url_and_completion_into_state(tmp_path: Path):
         time.sleep(0.03)
     assert seen_url == "https://mcp-center.wps.cn/kdocs-auth/auth-guide?auth_code=unit-test"
     assert manager.status()["auth"]["state"] == "authorized"
+
+
+def test_wps_auth_cancel_keeps_existing_connection(tmp_path: Path):
+    cli = SlowLoginCli()
+    manager = WpsSyncManager(_settings(tmp_path), cli=cli)
+    assert manager.status()["auth"]["state"] == "authorized"
+    started = manager.start_auth()
+    assert started["state"] == "waiting"
+    deadline = time.time() + 5
+    while time.time() < deadline and not manager.status()["auth"].get("url"):
+        time.sleep(0.03)
+    assert manager.status()["auth"]["url"].endswith("auth_code=cancel-test")
+    manager.cancel_auth()
+    deadline = time.time() + 5
+    while time.time() < deadline:
+        view = manager.status()["auth"]
+        if view["state"] == "authorized":
+            break
+        time.sleep(0.03)
+    view = manager.status()["auth"]
+    assert view["state"] == "authorized"
 
 
 class DummyKnowledge:
