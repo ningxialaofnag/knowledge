@@ -16,6 +16,8 @@
 
 `MIT licensed` · `macOS 13+` · `fnOS NAS` · `Linux` · `Windows: in progress`
 
+> **Current public release: 1.3.0 (2026-12-22).** It brings the three-tab document manager, the redesigned light-shell/deep-canvas knowledge graph, WPS text sync, the full native LangBot channel catalogue, and Chinese labels for skills, roles and tools. See the [complete 1.3.0 screenshot gallery](docs/界面一览-1.3.0.md) (Chinese).
+
 ---
 
 ## The problem
@@ -93,21 +95,19 @@ over library evidence, and disagreements are surfaced instead of smoothed over.
 
 ## Screenshots
 
-Real screenshots of 0.0.91 running on a local demo library (5 test documents) — not mockups.
-The whole app uses the same deep-space warm-gold theme, larger menus and the new Knowledge Universe.
+Real screenshots of **1.3.0** captured on 2026-12-22 against the local demo library (5 test documents, 20 demo messages) — not mockups. All 35 current screenshots are listed in the [1.3.0 gallery](docs/界面一览-1.3.0.md).
 
 | View | |
 |---|---|
 | **Overview** — documents, graph nodes, edges, topic density, recent ingest | ![Overview](docs/screenshots/01-overview.jpg) |
 | **Quick jump (Ctrl/⌘+K)** — jump to a page, or search the whole library | ![Quick jump](docs/screenshots/14-quickjump.jpg) |
 | **Semantic search** — hybrid recall, source filename + score on every hit | ![Search](docs/screenshots/02-search.jpg) |
-| **Documents** — drag & drop, ingest status, dedup, read-only originals | ![Documents](docs/screenshots/03-docs.jpg) |
+| **Documents · Articles** — search/filter, rename/move/delete, read-only originals | ![Documents](docs/screenshots/03-docs.jpg) |
+| **Documents · Directories / Upload** — manage folders, choose upload target, upload files or whole folders, NAS sources | ![Directories](docs/screenshots/15-docs-directories.jpg) ![Upload](docs/screenshots/16-docs-upload.jpg) |
 | **Wiki** — knowledge pages with verbatim evidence | ![Wiki](docs/screenshots/04-wiki.jpg) |
-| **Knowledge graph (Knowledge Universe)** — overview, graph, docs and chats views; cluster counts and the 30-day conversation curve come from live APIs | ![Universe](docs/screenshots/05-graph.jpg) |
-| **Knowledge Universe · Graph view** — real nodes and typed, weighted relations; click for the relation panel, auto-refreshes every 30s | ![Universe graph](docs/screenshots/06-universe-graph.jpg) |
-| **Knowledge Universe · Docs view** | ![Universe docs](docs/screenshots/13-universe-docs.jpg) |
-| **Writing agent** — chat to Word / PPT / Excel | ![Agent](docs/screenshots/07-agent.jpg) |
-| **Settings** — models, source folders, generation and collection | ![Settings](docs/screenshots/08-settings.jpg) |
+| **Knowledge graph · Overview / Graph / Docs / Chats** — light shell + dark canvas, directed relations, focus and filters, zoom/pan/pinch, auto-cruise, LOD and reduced-motion support | ![Universe](docs/screenshots/05-graph.jpg) ![Universe graph](docs/screenshots/06-universe-graph.jpg) |
+| **Writing agent** — requirement interview, parallel planning, confirmation-gated drafting, review and document deliverables | ![Agent](docs/screenshots/07-agent.jpg) |
+| **Settings** — 16 sections including WPS sync, models, channels, workflow/roles, skills and policy | ![Settings](docs/screenshots/08-settings.jpg) |
 
 ## Knowledge sources
 
@@ -118,7 +118,8 @@ The whole app uses the same deep-space warm-gold theme, larger menus and the new
 | Doubao chats | Export Markdown → *Conversation sync* in Settings (idempotent) | ✅ |
 | WorkBuddy / companion agents | Sessions and generated files are picked up automatically | ✅ |
 | DSH / agent sessions | Synced over the message bus | ✅ |
-| WeChat | No dedicated archiver yet; messages forwarded to an agent come in that way | 🚧 |
+| WPS cloud docs | Configure `kdocs-cli` and authorize once; background incremental text sync to `WPSDCS` | ✅ (local authorization required) |
+| Messaging channels | WeChat QR login plus the native LangBot adapter catalogue (QQ, WeCom, DingTalk, Lark, Slack, Discord, Telegram, LINE, …) | ✅ (platform credentials required for real traffic) |
 
 ## Download & install
 
@@ -140,15 +141,15 @@ asset name is just that package's own name — the top entry on the releases pag
 ### Quick start (macOS)
 
 1. Mount the DMG and open **知识中枢 安装器** (allow it once in *Privacy & Security* if Gatekeeper blocks it).
-2. Work down the six-item checklist: Python → venv → dependencies → embedding model → program.
-3. Configure exactly two things: **model service** (OpenAI-compatible endpoint + key + model name,
+2. Review the six-item checklist: environment → Python 3.12 → venv → old-site + agent dependencies → embedding model → program; click **一键全部安装** for missing items or install step by step. Existing runtimes are reused.
+3. Click **下一步：配置** and configure two things: **model service** (OpenAI-compatible endpoint + key + model name,
    must pass *Test connection* before it saves) and **source directories**.
-4. Saving starts background ingest; the app opens when it's ready.
+4. Saving starts background ingest and opens the native app window.
 
 ### Quick start (fnOS NAS)
 
 App Center → *Manual install* → pick the `.fpk` → wait for *Started* → open
-`http://<nas-address>:8765/writing` → configure the same two things.
+`http://<nas-address>:8765/` → configure the same two things.
 
 ### Minimal requirements (measured, not estimated)
 
