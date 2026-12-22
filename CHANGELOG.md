@@ -35,7 +35,7 @@
 - **文档与截图全量更新**：README / README.en / docs/README / 用户手册 / 产品说明书 / 技术架构 / FAQ / 安装说明和 35 张当前界面截图按 1.5.0 重做；`docs/界面一览-1.5.0.md` 为当前图册，旧的 1.3.0 链接保留迁移提示。
 - **验证**：本机 `kb-next/scripts/check.sh` **882 passed + 99 passed，EXIT=0**（含 macOS 临时传输根和版本记录适配）；根测试 18 项通过；`tools/pycheck.py` **225 文件 OK**；`deploy/check_release_integrity.sh` source OK。
 - **安装器依赖闭环**：按合入后的 `kb-next/uv.lock` 重新导出 `deploy/requirements-agent.txt`，补齐 `beautifulsoup4`、`pynacl` 与 35 个原生渠道运行库；macOS 依赖探针同步检查这些组件，旧 1.3.0 安装升级时会重装缺失依赖，不再把旧环境误判为已齐全。
-- **安装包**：`kb-agent_1.5.0_all.fpk` 与 `知识中枢-1.5.0-macOS.dmg`；本机原生安装、启动、浏览器验收与包大小/SHA-256 在本次构建验收后补记于 HANDOFF 与 `docs/evidence/install-1.5.0/`；Gitee/GitHub 只保留 v1.5.0（Git 标签与历史保留）。
+- **安装包**：`kb-agent_1.5.0_all.fpk` **97,588,971 字节**，SHA-256 `17f8cec51615f9ad8738f00cda783d497084e2ba094d91b10724bdbdea09b530`；`知识中枢-1.5.0-macOS.dmg` **63,986,518 字节**，SHA-256 `eaefca2733f5a4276c9718456fba48ccd880709a2f42e63e647498c662ff5fe7`。本机原生安装、启动、依赖补齐与浏览器验收证据见 `docs/evidence/install-1.5.0/`；Gitee/GitHub 只保留 v1.5.0（Git 标签与历史保留）。
 - **边界**：WPS 同步需要本机 `kdocs-cli` 与有效授权；真实外部渠道需要平台凭据与回调；LangBot 原生 Space / 市场 / 遥测属可选外部能力，未做真实云端交易验收；本机演示库截图不含生产库私人内容。
 
 ## [1.3.0] - 2026-12-22
