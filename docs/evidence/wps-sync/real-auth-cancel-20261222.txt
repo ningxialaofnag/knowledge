@@ -1,0 +1,8 @@
+日期：2026-12-22
+生产新壳（127.0.0.1:8765）Playwright 实测：
+waiting link https://mcp-center.wps.cn/kdocs-auth/auth-guide?auth_code=73731050-...（页面只显示“打开授权页”链接）
+link visible True cancel visible True
+after cancel text 已连接 凭据有效
+link visible False cancel visible False
+console errs []
+结论：重新授权能生成真实 WPS 一次性授权页链接；取消后原有效连接保留；没有自动弹窗。

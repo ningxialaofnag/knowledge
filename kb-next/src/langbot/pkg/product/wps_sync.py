@@ -53,6 +53,13 @@ UNREADABLE_EXTS = {
 
 _AUTH_URL_RE = re.compile(r"https://[^\s\"']+auth-guide[^\s\"']+")
 _CTRL_RE = re.compile(r"[\x00-\x1f\x7f]")
+# 文档类 read-file 的 Markdown 会把内嵌图片以 data:image/...;base64,... 原样返回。
+# 这些图片不是可检索正文，且单个 PPT 可到数十 MB，必须省略后再落 WPSDCS。
+_MD_DATA_IMAGE_RE = re.compile(r"!\[[^\]]*\]\(\s*data:image/[^)]*\)", re.I | re.S)
+_DATA_URI_RE = re.compile(
+    r"data:[A-Za-z0-9.+-]+/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=_-]+",
+    re.I | re.S,
+)
 
 
 def _now_ts() -> float:
@@ -116,6 +123,15 @@ def _atomic_write_text(path: Path, text: str) -> None:
 
 def _sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8", errors="replace")).hexdigest()
+
+
+def clean_markdown(text: str) -> tuple[str, int]:
+    """去掉 Markdown 里的内嵌 base64 图片/附件，返回 (正文, 省略个数)。"""
+    text, images = _MD_DATA_IMAGE_RE.subn("[图片已省略]", str(text or ""))
+    text, others = _DATA_URI_RE.subn("[附件已省略]", text)
+    # 连续占位符压一行，避免几十张切图变成几十个重复标记。
+    text = re.sub(r"(?:\[图片已省略\]\s*)+", "[图片已省略]\n", text)
+    return text, int(images + others)
 
 
 class WpsError(RuntimeError):
@@ -870,6 +886,9 @@ class WpsSyncManager:
         else:
             text = "```json\n" + json.dumps(content, ensure_ascii=False, indent=2) + "\n```\n"
         text = text.replace("\r\n", "\n").replace("\r", "\n")
+        text, omitted = clean_markdown(text)
+        if omitted:
+            warnings.append(f"已省略 {omitted} 个内嵌图片/附件（只保留文字）")
         if text and not text.endswith("\n"):
             text += "\n"
         return text, warnings
@@ -1195,4 +1214,5 @@ __all__ = [
     "WpsError",
     "WpsSyncManager",
     "READABLE_EXTS",
+    "clean_markdown",
 ]
