@@ -2,6 +2,23 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-23 07:35 窗口收尾总结（当前基线 1.6.2）
+
+- **当前基线**：生产 **1.6.2**，运行代码 `aba8cf7`（本次收尾的文档提交之后仓库 HEAD 随之为该提交），工作区干净；`kb-api` / `kb-app-legacy` / `kb-next` / `kb-next-gw` 四服务 active。kb-next 06:00:06 由每日 cron 重启，06:00:18 完成；8765、旧站 8770 与网关均报 1.6.2。Goal「1.6.0 最终全面审计与修复」已 `complete`；Timeline「知识图谱页左栏填充与顶栏浅色」已 done。
+- **本轮完成**：
+  - 1.6.0：`docs/audit/2026-12-23-bug-ledger.md` B-01~B-29 全部关闭（自验）；证据 `docs/evidence/audit-20261223/final-regression.txt`。
+  - 1.6.1 S-465：文档管理文章列表铺满视口，提交 `5aa8428`；`docs_check.py` DOCS: OK、`audit.py --pages docs` FAIL:0（17 档）、`matrix.py` 15 档 0 问题；证据 `docs/evidence/docs-layout-1.6.1/`。
+  - 1.6.2 S-466：图谱页左栏重排与旧壳顶栏浅色，提交 `c20c067`；`nebula_check.py` NEBULA: OK、`audit.py --pages nebula` FAIL:0（18 档）、`matrix.py` 12 档 0 问题；证据 `docs/evidence/graph-left-topbar-1.6.2/`。
+  - 1.5.0：`docs/audit/2026-12-22-bug-ledger.md` 53 项全部关闭（52 项已关闭 + A-52 按用户口径）。
+- **待用户验收**：S-465、S-466 在 `docs/ISSUES.md` 仍为「待验收」；当前无其他待验收或待处理审计项。
+- **已知残留**：
+  - 1.6.0 审计记录的约 12 篇正文过短 dead 文档仍未清理；`tools/dead_report.py` 可查，未擅自改内容。
+  - 本次收尾只读发现：`kb-next/scripts/doctor.py:13` 的 `LEGACY = ROOT.parent / "rag-stack"` 在 kb-next 并入后解析为 `.../rag-stack/rag-stack`，导致 doctor 的「旧 worker 体检」「旧 worker 心跳」两项误报 WARN；实际心跳 `logs/.conv_sync.heartbeat` 正常更新。已登记 S-467（待修）。
+  - `/api/about` 的 commit 是每次请求现算 `git rev-parse HEAD`，不能证明进程已加载该代码；上线以重启日志/启动时间为准。
+  - 宿主 `networking.service`、`nut-server.service` 自 2026-12-20 开机后 failed，不属于知识中枢四服务。
+- **定时任务**：每小时固定汇报（schedule id `schedule-e479edd2-17a6-4758-81be-346cbd07917a`）必须永久保留，不得删除、暂停或改频率；只读检查四服务、接口、台账、git、备份。
+- **下一步**：等用户验收 S-465/S-466；新窗口先读本 HANDOFF、`AGENTS.md` 与两份审计台账，再按用户新指令开工。不推 Gitee/GitHub 镜像，生产以 NAS 当前运行代码为准。
+
 ## 2026-12-23 04:20 知识图谱页左栏重排与旧壳顶栏浅色（S-466，1.6.2）
 
 - **用户指令**：04:15 截图指出图谱页黑框左边栏占比大、字少、下半截空；顶部颜色与其他页不同，只有图谱页是深色/灰色。
