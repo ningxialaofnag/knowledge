@@ -3804,6 +3804,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | A-50 | 大文档入库只保留前 70 块（默认 `DEFAULT_MAX_CHUNKS=70`），长文档检索覆盖被牺牲；今日 100 篇、历史 455 条截断告警。 | 块上限默认 70，`ingest_text` 直接切前 70 块并标 `truncated`。 | 默认 0=不限（仍可由 `--max-chunks` 临时设上限）；新增 `--reindex-truncated` 只重索引库中旧 `truncated` 文档。 | **待验收（2026-12-22）**：100 块测试修复前只入 70 块 FAILED，修复后全部入库 6 ok；生产库 250 篇旧截断文档重索引进行中；证据 `docs/evidence/audit-fix-20261222/A-50.txt`。 |
 | A-51 | WPS 首轮 4 个文件 failed：`.docm`/`.rtf` 服务端不支持；`.doc` 转换超时；PDF 抽取失败。 | 管理器把 docm/rtf 当可读类型；read_file 只用 markdown；抽取失败永远重试计 failed。 | docm/rtf 移出可读类型并标 skipped；markdown 失败对抽取类错误回退 plain（.doc 实测可读）；PDF 双向失败标 skipped/wps_extract_failed。 | **待验收（2026-12-22）**：单元测试 10 passed，修复前 worktree FAILED（2 failed）；生产下一轮同步记录见证据；证据 `docs/evidence/audit-fix-20261222/A-51.txt`。 |
 | A-09 | WPS 写接口 `/api/wps/settings`、`sync`、`auth/start`、`auth/cancel` 无写守卫，跨站简单 POST 可触发。 | 新 WPS 路由未继承旧更新接口的写校验，前端发的 `X-KB-Shell` 后端未使用。 | 四个 POST 统一写守卫：`X-KB-Shell:1`、`X-Requested-With:kb-wps|XMLHttpRequest`、同源 Origin/Referer；写操作补 settings 审计。 | **待验收（2026-12-22）**：无头/错 Origin 403，正确头 200；审计落盘；修复前 worktree 无头请求 200 FAILED，修复后 10 passed；生产无头/错 Origin 均 403、正确头 200、审计落盘；证据 `docs/evidence/audit-fix-20261222/A-09.txt`。 |
+| A-10 | WPS 目标路径冲突/改名会静默覆盖另一份文档本地文件；`claimed` 未含旧目标/磁盘目标，`os.replace`/写入直接覆盖。 | 每轮 claimed 从空开始；移动/写入前不检查目标属主。 | claimed 起始并入旧 manifest 与磁盘目标；同名循环取唯一后缀；移动前遇已存在目标不覆盖；写入前校验目标属于当前文档，否则失败计数。 | **待验收（2026-12-22）**：磁盘同名与改名碰撞两场景修复前 FAILED、修复后 12 passed；证据 `docs/evidence/audit-fix-20261222/A-10.txt`。 |
 
 ## 2026-12-22 12:04 系统体检卡片停更与 cron 模板漂移（S-458）
 
