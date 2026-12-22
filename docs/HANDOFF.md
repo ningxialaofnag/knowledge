@@ -2,7 +2,15 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-22 11:21**（**1.3.0 已收口；审计垃圾第一批已清理；A-01 已修、上线并验收关闭；A-23 进行中**）
+更新时间：**2026-12-22 11:26**（**1.3.0 已收口；审计垃圾第一批已清理；A-01 已验收关闭；A-23 已修、上线，待验收**）
+
+## 2026-12-22 11:26 A-23 重处理入口路径穿越修复（旧站；生产已生效，待验收）
+
+- **现象/根因**：旧站 `/api/reprocess` 只用 `'..' in rel.split('/')` 校验，`..\outside.txt` 可绕过并返回 `ok:true`、启动 `reprocess_one.py`；子进程随后按路径不存在失败，留下无效短命进程。`reprocess_one.py` 自身也未复用 A-01 的 `docroots.safe_abs`。
+- **修法**：`app.py::api_reprocess` 与 `reprocess_one.py::main` 都改用 `docroots.safe_abs`；父接口非法路径返回 400 且不进入 `Popen`，子进程直接运行时也拒绝反斜杠/绝对路径/越界。正常文件仍按原流程启动子进程。
+- **验证**：新增 `tests/test_reprocess_safety.py`，修复前 **FAILED 4**（反斜杠返回 200 并启动子进程），修复后 **7 ok / all passed**；`test_docroots.py`、`test_doc_delete_safety.py`、`test_libraries.py` 全过；`pycheck` **204 文件 OK**；`py_compile` OK。证据 `docs/evidence/audit-fix-20261222/A-23.txt`。
+- **生产**：提交 `a3d6ab1`；旧站 `kb-app-legacy` 重启（pid=748310），四服务 active；旧站 `/api/about` commit=`a3d6ab1`、version=1.3.0，新壳 commit=`a3d6ab1`、version=1.3.0；旧站 8770 `/health` status=ok、新壳 8765 `/healthz` code=0；版本未升。生产 `POST /api/reprocess {"path":"..\\outside.txt"}` 返回 **400**，复测前后无 `reprocess_one.py` 进程、`logs/reprocess.log` 无新增。新壳未重启（本次未改新壳）。
+- **下一步**：A-23 **待用户验收**；通过后进入 A-02。A-52 仍需用户先轮换/作废 `PHASE3_REPORT.md:128` 所指 key。
 
 ## 2026-12-22 11:21 A-01 验收关闭
 

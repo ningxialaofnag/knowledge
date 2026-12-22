@@ -3789,3 +3789,11 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | S-457 | 首轮 WPS 真实同步把文档内嵌图片以 base64 写进 WPSDCS：87 个 Markdown 达 **235MB**，单份 PPT 49MB；09:30 入库进程已把其中含脏内容的 6 份读入索引。 | `drive.read_file` 即使 `enable_upload_medias=false` 仍会把文档内嵌图片作为 `data:image/...;base64,...` 原样放进 Markdown；管理器未清洗，知识库只需可检索文字。 | 新增 `clean_markdown()`：去掉 Markdown 图片与 data URI，保留文字/占位并压连续占位符；`_content_from_payload` 统一清洗后落盘。已离线清理现有 44 份（省略 2697 个内嵌图片/附件），87 个文件由 **235MB → 3.4MB**；UI 注明“文档内嵌图片也会省略”。 | **已修（2026-12-22）**：清理现有 44 份（省略 2697 个内嵌图片/附件），87 个文件 235MB→3.4M；管理器/测试已上线，重启后续同步未再出现 data:image；6 份 09:30 已入库的脏源已 dropped 重索引，后台按干净内容重新入库。 |
 
 | S-456 | 旧壳 `tools/ui/shell_check.py` 断言 `/agent` 直接访问仍落入旧壳 `page=agent` / `#v-agent`，当前 LAN 网关已把 `/agent` 重定向到新壳 `/writing`，该断言失败 1 项。 | 网关 `/agent`→`/writing` 的迁移早于该旧壳脚本同步。 | 本次只处理 WPS；旧壳脚本未扩大修改。 | **未修（既有脚本过时，与 WPS 无关）**：旧壳 `settings_check` 16 节 OK、新壳 matrix/audit 通过；该断言留待旧壳巡检脚本更新。 |
+
+
+## 2026-12-22 审计缺陷精修（A-01、A-23）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| A-01 | 新旧两套 `/api/docs/delete` 的反斜杠路径可绕过 `..` 检查，`delete_files=true` 可越界删除。 | `/api/docs/delete` 只用 `split('/')` 判 `..`；`docroots.abs_of` 对读路径宽容，写/删入口直接沿用。 | 新增 `docroots.safe_abs`（拒绝反斜杠、绝对路径、盘符、空段/`.`/`..`，`realpath` 必须在允许根内）；旧站+新壳删除入口改用；补路由/函数测试。 | **已关闭（用户 2026-12-22 11:21 验收）**：旧站 11 ok、新壳 4 passed，生产已上线；证据 `docs/evidence/audit-fix-20261222/A-01.txt`。 |
+| A-23 | `/api/reprocess` 反斜杠路径绕过校验返回 `ok:true`，启动无效子进程。 | `/api/reprocess` 仍用 `split('/')` 判 `..`；`reprocess_one.py` 与 A-01 的安全解析未收口。 | 父接口与 `reprocess_one.py` 都改用 `docroots.safe_abs`；非法路径返回 400 且不启动子进程；正常文件仍启动。 | **待用户验收（2026-12-22）**：提交 `a3d6ab1`，7 ok；生产复测 400、无子进程；证据 `docs/evidence/audit-fix-20261222/A-23.txt`。 |
