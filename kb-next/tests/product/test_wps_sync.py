@@ -344,7 +344,8 @@ class DummyKnowledge:
 
 
 @pytest.mark.asyncio
-async def test_wps_routes_and_new_shell_embed(tmp_path: Path):
+async def test_wps_routes_and_new_shell_embed(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("LANGBOT_DATA_ROOT", str(tmp_path / "langbot-data"))
     settings = _settings(tmp_path)
     app = create_app(settings, knowledge=DummyKnowledge())
     fake_cli = FakeCli()
@@ -358,15 +359,32 @@ async def test_wps_routes_and_new_shell_embed(tmp_path: Path):
     assert payload["config"]["enabled"] is True
     assert payload["auth"]["state"] == "authorized"
 
-    response = await http.post("/api/wps/settings", json={"enabled": True, "interval_minutes": 15})
+    # A-09：所有 WPS 写接口必须带写守卫；无头或错 Origin 一律 403。
+    for path, body in (
+        ("/api/wps/settings", {"enabled": True}),
+        ("/api/wps/sync", {}),
+        ("/api/wps/auth/start", {}),
+        ("/api/wps/auth/cancel", {}),
+    ):
+        denied = await http.post(path, json=body)
+        assert denied.status_code == 403, (path, denied.status_code)
+        wrong = await http.post(path, json=body, headers={"Origin": "http://evil.example"})
+        assert wrong.status_code == 403, (path, wrong.status_code)
+
+    shell = {"X-KB-Shell": "1"}
+    response = await http.post(
+        "/api/wps/settings", json={"enabled": True, "interval_minutes": 15}, headers=shell
+    )
     payload = await response.get_json()
     assert response.status_code == 200
     assert payload["config"]["interval_minutes"] == 15
 
-    response = await http.post("/api/wps/settings", json={"enabled": True, "interval_minutes": 1})
+    response = await http.post(
+        "/api/wps/settings", json={"enabled": True, "interval_minutes": 1}, headers=shell
+    )
     assert response.status_code == 400
 
-    response = await http.post("/api/wps/sync", json={})
+    response = await http.post("/api/wps/sync", json={}, headers=shell)
     payload = await response.get_json()
     assert response.status_code == 200 and payload["ok"] is True
     for _ in range(100):
@@ -377,6 +395,13 @@ async def test_wps_routes_and_new_shell_embed(tmp_path: Path):
     else:
         raise AssertionError("同步线程未结束")
     assert status["sync"]["last_status"] == "ok"
+    cancelled = await http.post("/api/wps/auth/cancel", headers=shell)
+    assert cancelled.status_code == 200
+
+    audit = tmp_path / "langbot-data" / "logs" / "settings-audit.jsonl"
+    lines = audit.read_text(encoding="utf-8").splitlines()
+    actions = {__import__("json").loads(line)["action"] for line in lines}
+    assert {"wps.settings", "wps.sync", "wps.auth.cancel"} <= actions
 
     html = await (await http.get("/")).get_data(as_text=True)
     assert 'data-set="wps"' in html
