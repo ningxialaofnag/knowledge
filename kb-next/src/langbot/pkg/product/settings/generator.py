@@ -174,6 +174,11 @@ def generate_config(
     old = existing if isinstance(existing, dict) else _existing(root / CONFIG_FILENAME)
     _deep_merge(cfg, SAFE_DEFAULTS)
     _apply_paths(cfg, root)
+    # 保留 config.yaml 里已有的 API 全局密钥，设置保存不能把它抹掉（B-25）。
+    old_api = old.get('api') if isinstance(old.get('api'), dict) else {}
+    old_key = old_api.get('global_api_key') if isinstance(old_api, dict) else ''
+    if isinstance(old_key, str) and old_key.strip():
+        cfg.setdefault('api', {})['global_api_key'] = old_key.strip()
     _apply_env_defaults(cfg)
     identity = _identity(old)
     if identity:
