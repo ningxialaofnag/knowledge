@@ -173,6 +173,24 @@ async def invoke_asr(ap, context, data):
     return await operations.asr({'model_uuid': data.asr_model_uuid, 'voice': data.voice}, ap, context.runtime)
 
 
+@own(
+    'retrieve_knowledge',
+    _input(
+        'ExecutionWorkflowKnowledgeInput',
+        kb_id=(Text, ...),
+        query_text=(Text, ...),
+        top_k=(Positive, 5),
+        filters=(Object, {}),
+    ),
+    _output('ExecutionWorkflowKnowledgeOutput', results=(list[Object], ...)),
+)
+async def retrieve_knowledge(ap, context, data):
+    results = await capabilities.retrieve_knowledge(
+        ap, context.execution, data.kb_id, data.query_text, data.top_k, data.filters
+    )
+    return {'results': capabilities.plain(results)}
+
+
 # Bots, messages and platforms
 
 
