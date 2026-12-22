@@ -251,6 +251,29 @@ def normalize_platform(value: Any) -> str:
     return raw
 
 
+def allowlist_peers(allowlist: Any, platform_key: str) -> list[str]:
+    """读取某平台白名单；新键为空时回退同平台的历史别名（B-27 展示与门禁同口径）。"""
+    if not isinstance(allowlist, dict) or not platform_key:
+        return []
+    raw = allowlist.get(platform_key)
+    if isinstance(raw, str):
+        raw = [raw]
+    peers = [str(item).strip() for item in (raw or []) if str(item).strip()] if isinstance(raw, list) else []
+    if peers:
+        return peers
+    for alias, canon in PLATFORM_ALIASES.items():
+        if canon != platform_key or alias == platform_key:
+            continue
+        raw = allowlist.get(alias)
+        if isinstance(raw, str):
+            raw = [raw]
+        if isinstance(raw, list) and raw:
+            peers = [str(item).strip() for item in raw if str(item).strip()]
+            if peers:
+                return peers
+    return []
+
+
 def platform_for_adapter(adapter: Any) -> str:
     return normalize_platform(str(adapter or ''))
 
@@ -470,22 +493,9 @@ class ProductChannelService:
             }
         allowlist = values.get('inbound_allowlist_json')
         allowlist = allowlist if isinstance(allowlist, dict) else {}
-        peers = allowlist.get(platform_key)
-        if isinstance(peers, str):
-            peers = [peers]
-        peers = [str(item).strip() for item in (peers or []) if str(item).strip()]
         # 兼容迁移前用户在策略里写了适配器名/类名或老键的白名单。
         # 同一个平台键下的别名互相兜底；新写入永远使用 platform_key。
-        if not peers:
-            for alias, canon in PLATFORM_ALIASES.items():
-                if canon != platform_key or alias == platform_key:
-                    continue
-                raw = allowlist.get(alias)
-                if isinstance(raw, str):
-                    raw = [raw]
-                if isinstance(raw, list) and raw:
-                    peers = [str(item).strip() for item in raw if str(item).strip()]
-                    break
+        peers = allowlist_peers(allowlist, platform_key)
         if sender in peers:
             return {'allowed': True, 'code': 'allowed', 'reason': '命中入站白名单'}
         return {'allowed': False, 'code': 'not_in_allowlist', 'reason': '发送者不在入站白名单'}
@@ -851,7 +861,7 @@ class ProductChannelService:
             except Exception:  # noqa: BLE001 - 展示层不因白名单读取失败而不可用
                 allowlist = None
             allowlist = allowlist if isinstance(allowlist, dict) else {}
-        peers = allowlist.get(platform) or []
+        peers = allowlist_peers(allowlist, platform)
         context = await self._context()
         runtime = await self._runtime_status(context, str(bot.get('uuid') or ''))
         enabled = bool(bot.get('enable'))
