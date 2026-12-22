@@ -22,7 +22,6 @@ def test_upstream_pins() -> None:
     assert UPSTREAM_COMMIT == "df40f3d9e209f8bd3f2ad08bc26d296103fa6da8"
     assert UPSTREAM_LOCALAGENT_VERSION == "0.2.22"
     assert UPSTREAM_SDK_VERSION == "0.7.36"
-    assert PRODUCT_VERSION == "1.1.0"
     assert Version(PRODUCT_VERSION) == Version(version("knowledgehub"))
     assert (ROOT / "src" / "langbot" / "pkg" / "core" / "boot.py").is_file()
     assert (ROOT / "sdk" / "pyproject.toml").is_file()

@@ -1,0 +1,277 @@
+from __future__ import annotations
+
+import asyncio
+import importlib.util
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+from langbot.pkg.product.app import create_app
+from langbot.pkg.product.settings import load_settings
+from langbot.pkg.product.wps_sync import WpsError, WpsSyncManager
+
+
+class FakeCli:
+    available = True
+    path = "fake-kdocs-cli"
+
+    def __init__(self) -> None:
+        self.authorized = True
+        self.read_calls: list[str] = []
+        self.fail_ids: set[str] = set()
+        self.paginate = True
+        self.drive_id = "drive-test"
+        self.root = [
+            {"id": "a", "name": "通知.docx", "type": "file", "version": 1, "mtime": 100, "size": 10},
+            {"id": "img", "name": "图.png", "type": "file", "version": 1, "mtime": 100, "size": 20},
+            {"id": "md", "name": "说明.md", "type": "file", "version": 1, "mtime": 100, "size": 30},
+            {"id": "f1", "name": "制度", "type": "folder", "version": 1, "mtime": 100, "size": 0},
+        ]
+        self.folders = {
+            "f1": [
+                {"id": "b", "name": "报告.pdf", "type": "file", "version": 2, "mtime": 200, "size": 40},
+                {"id": "c", "name": "子文档.otl", "type": "file", "version": 3, "mtime": 300, "size": 50},
+            ]
+        }
+        self.contents = {
+            "a": "# 通知\n正文 A\n",
+            "b": "# 报告\n正文 B\n",
+            "c": "# 子文档\n正文 C\n",
+            "md": "# 说明\n正文 MD\n",
+        }
+
+    def auth_status(self) -> bool:
+        return bool(self.authorized)
+
+    def list_my_files(self, page_size=500, page_token=""):
+        return {"drive_id": self.drive_id, "items": [dict(x) for x in self.root], "next_page_token": ""}
+
+    def list_files(self, drive_id, parent_id, page_size=500, page_token=""):
+        items = [dict(x) for x in self.folders.get(parent_id, [])]
+        if self.paginate and parent_id == "f1" and not page_token:
+            return {"items": items[:1], "next_page_token": "page-2"}
+        if self.paginate and parent_id == "f1" and page_token == "page-2":
+            return {"items": items[1:], "next_page_token": ""}
+        return {"items": items, "next_page_token": ""}
+
+    def read_file(self, file_id, *, wait_seconds=360):
+        self.read_calls.append(file_id)
+        if file_id in self.fail_ids:
+            raise WpsError("读取失败：坏文件")
+        return {"status": "ok", "content": self.contents.get(file_id, ""), "warnings": []}
+
+
+class LoginCli(FakeCli):
+    def start_login(self):
+        code = (
+            "import time; "
+            "print('https://mcp-center.wps.cn/kdocs-auth/auth-guide?auth_code=unit-test', flush=True); "
+            "time.sleep(0.2)"
+        )
+        return subprocess.Popen(
+            [sys.executable, "-c", code],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
+            text=True,
+        )
+
+
+def _settings(tmp_path: Path):
+    return load_settings(
+        {
+            "KB_PROFILE": "test",
+            "KB_ROOT": str(tmp_path / "kb-root"),
+            "KB_DATA_DIR": str(tmp_path / "data"),
+            "KB_SOURCES_DIR": str(tmp_path / "sources"),
+            "KB_OUTPUT_DIR": str(tmp_path / "outputs"),
+            "LANGBOT_DATA_ROOT": str(tmp_path / "langbot-data"),
+        }
+    )
+
+
+def _wait(manager: WpsSyncManager, timeout: float = 8.0) -> dict:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if not manager.status()["sync"]["running"]:
+            return manager.status()
+        time.sleep(0.03)
+    raise AssertionError("WPS 同步线程未在限时内结束")
+
+
+def test_wps_sync_writes_markdown_incrementally_and_paginates(tmp_path: Path):
+    cli = FakeCli()
+    manager = WpsSyncManager(_settings(tmp_path), cli=cli)
+    assert manager.status()["auth"]["state"] == "authorized"
+    first = manager.trigger_sync("manual")
+    assert first["ok"] and first["started"]
+    state = _wait(manager)
+    counts = state["sync"]["counts"]
+    assert state["sync"]["last_status"] == "ok", state
+    assert counts["files"] == 5 and counts["folders"] == 1
+    assert counts["new"] == 4 and counts["written"] == 4
+    assert counts["skipped"] == 1 and counts["failed"] == 0
+    root = tmp_path / "sources" / "workdocs" / "WPSDCS"
+    assert (root / "通知.docx.md").read_text(encoding="utf-8").startswith("# 通知")
+    assert (root / "制度" / "报告.pdf.md").read_text(encoding="utf-8").startswith("# 报告")
+    assert (root / "制度" / "子文档.otl.md").exists()
+    assert (root / "说明.md").exists()
+    assert not (root / "图.png.md").exists()
+    assert "page-2" not in cli.read_calls
+
+    # 只改 a 的 version；第二轮应只拉这一份，未变化的不再调用 read_file。
+    cli.read_calls.clear()
+    cli.root[0]["version"] = 2
+    cli.contents["a"] = "# 通知\n正文 A2\n"
+    assert manager.trigger_sync("manual")["ok"]
+    state = _wait(manager)
+    counts = state["sync"]["counts"]
+    assert counts["new"] == 0 and counts["updated"] == 1 and counts["unchanged"] == 4
+    assert "a" in cli.read_calls and len(cli.read_calls) == 1
+    assert "A2" in (root / "通知.docx.md").read_text(encoding="utf-8")
+
+    # 远程删除只记录，不删已有本地内容。
+    cli.folders["f1"] = [item for item in cli.folders["f1"] if item["id"] != "b"]
+    assert manager.trigger_sync("manual")["ok"]
+    state = _wait(manager)
+    assert state["sync"]["counts"]["deleted"] == 1
+    assert (root / "制度" / "报告.pdf.md").exists()
+
+
+def test_wps_sync_moves_changed_folder_and_retries_failed_with_backoff(tmp_path: Path):
+    cli = FakeCli()
+    cli.root.append(
+        {"id": "bad", "name": "坏文件.docx", "type": "file", "version": 1, "mtime": 10, "size": 10}
+    )
+    cli.fail_ids.add("bad")
+    manager = WpsSyncManager(_settings(tmp_path), cli=cli)
+    assert manager.trigger_sync("manual")["ok"]
+    state = _wait(manager)
+    assert state["sync"]["counts"]["failed"] == 1
+    bad_calls = cli.read_calls.count("bad")
+    assert bad_calls == 1
+
+    # 坏文件未变化：一个小时内不重复读取。
+    assert manager.trigger_sync("manual")["ok"]
+    _wait(manager)
+    assert cli.read_calls.count("bad") == bad_calls
+
+    # 文件夹改名：未改内容的 b/c 改为新路径，旧路径搬走。
+    cli.root[3]["name"] = "新制度"
+    assert manager.trigger_sync("manual")["ok"]
+    state = _wait(manager)
+    root = tmp_path / "sources" / "workdocs" / "WPSDCS"
+    assert state["sync"]["counts"]["moved"] >= 2
+    assert (root / "新制度" / "报告.pdf.md").exists()
+    assert (root / "新制度" / "子文档.otl.md").exists()
+    assert not (root / "制度" / "报告.pdf.md").exists()
+
+
+def test_wps_sync_auth_and_config_guards(tmp_path: Path):
+    cli = FakeCli()
+    manager = WpsSyncManager(_settings(tmp_path), cli=cli)
+    with pytest.raises(ValueError):
+        manager.save_config(interval_minutes=1)
+    status = manager.save_config(enabled=False, interval_minutes=30)
+    assert status["config"] == {"enabled": False, "interval_minutes": 30, "target_dir": "WPSDCS"}
+    cli.authorized = False
+    assert manager.trigger_sync("manual")["ok"] is False
+    assert manager.status()["auth"]["state"] == "unauthorized"
+    assert manager._target_dir_rel() == "WPSDCS"
+    assert manager._target_root().is_relative_to(tmp_path / "sources" / "workdocs")
+
+
+def test_wps_auth_start_turns_cli_url_and_completion_into_state(tmp_path: Path):
+    cli = LoginCli()
+    manager = WpsSyncManager(_settings(tmp_path), cli=cli)
+    started = manager.start_auth()
+    assert started["state"] == "waiting"
+    deadline = time.time() + 5
+    seen_url = ""
+    while time.time() < deadline:
+        view = manager.status()["auth"]
+        if view.get("url"):
+            seen_url = view["url"]
+        if view["state"] == "authorized":
+            break
+        time.sleep(0.03)
+    assert seen_url == "https://mcp-center.wps.cn/kdocs-auth/auth-guide?auth_code=unit-test"
+    assert manager.status()["auth"]["state"] == "authorized"
+
+
+class DummyKnowledge:
+    ready = True
+    workers = 1
+
+    async def aclose(self):
+        return None
+
+
+@pytest.mark.asyncio
+async def test_wps_routes_and_new_shell_embed(tmp_path: Path):
+    settings = _settings(tmp_path)
+    app = create_app(settings, knowledge=DummyKnowledge())
+    fake_cli = FakeCli()
+    manager = WpsSyncManager(settings, cli=fake_cli)
+    app.extensions["wps_sync"] = manager
+
+    http = app.test_client()
+    response = await http.get("/api/wps/status")
+    payload = await response.get_json()
+    assert response.status_code == 200
+    assert payload["config"]["enabled"] is True
+    assert payload["auth"]["state"] == "authorized"
+
+    response = await http.post("/api/wps/settings", json={"enabled": True, "interval_minutes": 15})
+    payload = await response.get_json()
+    assert response.status_code == 200
+    assert payload["config"]["interval_minutes"] == 15
+
+    response = await http.post("/api/wps/settings", json={"enabled": True, "interval_minutes": 1})
+    assert response.status_code == 400
+
+    response = await http.post("/api/wps/sync", json={})
+    payload = await response.get_json()
+    assert response.status_code == 200 and payload["ok"] is True
+    for _ in range(100):
+        await asyncio.sleep(0.03)
+        status = await (await http.get("/api/wps/status")).get_json()
+        if not status["sync"]["running"]:
+            break
+    else:
+        raise AssertionError("同步线程未结束")
+    assert status["sync"]["last_status"] == "ok"
+
+    html = await (await http.get("/")).get_data(as_text=True)
+    assert 'data-set="wps"' in html
+    assert "/static/ui-v2/settings-wps.js" in html
+    assert "WPS同步" in html
+    embed = await (await http.get("/agent-settings?embed=1&only=wps")).get_data(as_text=True)
+    assert "ONLY_SECTION" in embed and "data-set=\"wps\"" in embed
+
+
+def test_old_shell_system_settings_embeds_wps_panel():
+    root = Path(__file__).resolve().parents[3]
+    old_shell = (root / "templates" / "main.html").read_text(encoding="utf-8")
+    assert 'data-sec="wps"' in old_shell
+    assert 'only=wps#wps' in old_shell
+    assert "['wps','WPS同步']" in old_shell
+    checks = (root / "tools" / "ui" / "settings_check.py").read_text(encoding="utf-8")
+    assert "'WPS同步'" in checks and "'wps'" in checks
+
+
+def test_gateway_routes_wps_to_product():
+    root = Path(__file__).resolve().parents[2]
+    spec = importlib.util.spec_from_file_location(
+        "kb_gateway_wps_routing", str(root / "gateway" / "kb_gateway.py")
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.is_agent_path(b"/api/wps/status")
+    assert module.is_agent_path(b"/api/wps/auth/start")
+    assert module.is_agent_path(b"/static/ui-v2/settings-wps.js")
+    assert not module.is_agent_path(b"/api/wps-other")
