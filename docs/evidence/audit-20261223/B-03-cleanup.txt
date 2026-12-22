@@ -1,0 +1,10 @@
+== before cleanup 2026-12-23 01:36:51 ==
+-rw------- 1 kevin Users 5 Dec 23 00:42 sources/2026-12/报告.docx
+-rw------- 1 kevin Users 1 Dec 23 00:42 sources/2026-12/表.docx
+vector source 2026-12/报告.docx True
+vector source 2026-12/表.docx True
+delete 2026-12/报告.docx 1
+delete 2026-12/表.docx 1
+== after ==
+ls: cannot access 'sources/2026-12/报告.docx': No such file or directory
+ls: cannot access 'sources/2026-12/表.docx': No such file or directory

@@ -71,7 +71,14 @@ def main():
         p = uh.save_upload('表.docx', b'x', folder='000其他（含电话表、公司目录）/子目录')
         chk('000其他（含电话表、公司目录）' in p, '落到原目录名（不改名）')
 
-        r = uh.process_inbox()
+        # 本测试只验证收件箱归档/目录名，不跑真实入库：doc_pipeline.ingest_file
+        # 会写生产 sources/YYYY-MM 和 LanceDB（2026-12-23 审计 B-03 复现）。
+        import doc_pipeline
+        from unittest import mock
+        stub = mock.Mock(return_value={'ok': True, 'chunks': 0, 'file': ''})
+        with mock.patch.object(doc_pipeline, 'ingest_file', stub):
+            r = uh.process_inbox()
+        chk(stub.called, '收件箱文档进入入库入口（测试桩，不写生产）')
         chk(any(x.get('skipped') == 'not-document' for x in r['details']),
             'zip/jpg 标记 skipped=not-document')
         chk(os.path.isfile(os.path.join(tmp, 'docs', '资料.zip')), 'zip 归入文档库')
