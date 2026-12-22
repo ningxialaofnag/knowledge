@@ -385,12 +385,14 @@ def trigger_ingest(background=True):
         except Exception:
             pass
         moved_any = 0
+        drained = False
         try:
             rounds = 0
             while rounds < 40:
                 rounds += 1
                 left = pending_count()
                 if left <= 0:
+                    drained = True
                     break
                 r = process_inbox()
                 moved_any += int(r.get('moved') or 0)
@@ -402,12 +404,23 @@ def trigger_ingest(background=True):
         except Exception:
             ru.log.exception('后台入库异常')
         finally:
+            restart = False
             with _q_lock:
                 _q_running = False
+                # A-20：上面看到 0 之后、这里清标记之前可能又有新上传；
+                # 它们在窗口内只拿到 coalesced。锁内复查一次，确有积压就
+                # 由本 worker 重新拉起，避免文件留在收件箱没人处理。
+                if drained:
+                    try:
+                        restart = pending_count() > 0
+                    except Exception:
+                        restart = False
             # 文件已经搬进文档库 → 立刻叫醒知识编译。放在 finally 里，
             # 这样即使入库那一轮中途出错，已经落盘的文件也不会干等着没人编。
             if moved_any:
                 kick_compile('inbox -> workdocs x%d' % moved_any)
+            if restart:
+                trigger_ingest(background=True)
 
     threading.Thread(target=_worker, name='inbox-ingest', daemon=True).start()
     return {'queued': True, 'coalesced': False, 'pending': pending_count()}
