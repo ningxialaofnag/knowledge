@@ -30,6 +30,10 @@ class _Settings:
         self._values.update(values)
         return dict(self._values)
 
+    async def update(self, key: str, updater, *, updated_by: str = 'test'):
+        self._values[key] = updater(self._values.get(key))
+        return dict(self._values)
+
 
 class _WebChat:
     async def _request_context(self):
