@@ -17,6 +17,8 @@ from kb_core import config
 from kb_core import rag_utils as ru
 
 _BAD = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+UPLOAD_HISTORY_DIR = '.upload-history'
+MAX_UPLOAD_HISTORY = 5
 
 
 def _text_bytes(n: int) -> str:
@@ -88,8 +90,8 @@ def save_upload_stream(filename: str, fileobj, folder: str = '',
                        rel_path: str = '', max_bytes: int | None = None) -> dict:
     """把一条上传流原子写入 workdocs，返回条目的相对路径与大小。
 
-    同名不同内容时把旧文件改名为 ``.old.<时间>`` 留档，再替换；同名同内容
-    直接跳过，避免重复上传把磁盘撑大。
+    同名不同内容时把旧文件移到隐藏目录 ``.upload-history/<相对路径>`` 留档，
+    每个目标只保留最近 MAX_UPLOAD_HISTORY 份；同名同内容直接跳过。
     """
     rel_raw = str(rel_path or filename or '').replace('\\', '/')
     parts = [p for p in rel_raw.split('/') if p not in ('', '.', '..')]
@@ -135,10 +137,7 @@ def save_upload_stream(filename: str, fileobj, folder: str = '',
                 skipped = ''
         if not skipped:
             if os.path.exists(target):
-                backup = target + '.old.' + time.strftime('%Y%m%d%H%M%S')
-                if os.path.exists(backup):
-                    backup = target + '.old.' + time.strftime('%Y%m%d%H%M%S') + f'.{os.getpid()}'
-                shutil.move(target, backup)
+                _archive_old_file(workdocs, rel, target)
             os.replace(tmp, target)
         else:
             os.unlink(tmp)
@@ -156,6 +155,45 @@ def save_upload_stream(filename: str, fileobj, folder: str = '',
                 os.unlink(tmp)
             except OSError:
                 pass
+
+
+def _archive_old_file(workdocs: str, rel: str, target: str) -> str:
+    """把将被覆盖的旧文件移入隐藏历史目录，并按目标保留最近若干份。"""
+    archive_dir = os.path.join(workdocs, UPLOAD_HISTORY_DIR, os.path.dirname(rel))
+    os.makedirs(archive_dir, exist_ok=True)
+    name = os.path.basename(rel)
+    # 固定宽度的 秒.纳秒 序列：即使旧的后缀名被裁掉，新名字也不会因为
+    # 少了后缀而排到更旧。删掉旧归档后下一次仍能按名字正确排序。
+    now_ns = time.time_ns()
+    stamp = (
+        time.strftime('%Y%m%d%H%M%S', time.localtime(now_ns / 1_000_000_000))
+        + f'.{now_ns % 1_000_000_000:09d}'
+    )
+    backup = os.path.join(archive_dir, f'{name}.old.{stamp}')
+    n = 1
+    while os.path.exists(backup):
+        backup = os.path.join(archive_dir, f'{name}.old.{stamp}.{n:06d}')
+        n += 1
+    shutil.move(target, backup)
+    _prune_old_files(archive_dir, name)
+    return backup
+
+
+def _prune_old_files(archive_dir: str, name: str) -> None:
+    prefix = f'{name}.old.'
+    try:
+        entries = [
+            e for e in os.scandir(archive_dir)
+            if e.is_file(follow_symlinks=False) and e.name.startswith(prefix)
+        ]
+    except OSError:
+        return
+    entries.sort(key=lambda e: e.name, reverse=True)
+    for e in entries[MAX_UPLOAD_HISTORY:]:
+        try:
+            os.unlink(e.path)
+        except OSError:
+            pass
 
 
 def trigger_compile(reason: str = 'upload') -> bool:
