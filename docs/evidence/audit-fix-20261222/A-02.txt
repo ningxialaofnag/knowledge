@@ -26,3 +26,19 @@ legacy key telegram/TelegramAdapter: {'allowed': True, 'code': 'allowed', 'reaso
 compileall_OK
 All checks passed!
 
+
+【生产验证（2026-12-22 12:31）】
+$ kb-next/scripts/restart_app.sh audit-A-02
+exit=0
+$ curl -s http://127.0.0.1:8765/healthz
+{'code': 0, 'msg': 'ok', 'service': 'kb-next'}
+$ curl -s http://127.0.0.1:8765/api/product/settings/channels
+ok True platforms 35 channels 1
+  wecom-omni -> wecom
+  wecombot-omni -> wecom
+  lark-omni -> feishu
+  telegram -> telegram-omni
+  discord-omni -> discord-omni
+  line-omni -> line-omni
+  telegram-omni -> telegram-omni
+说明：外部 Telegram 等真实入站需平台凭据，当前生产未配置；已用 35 个生产目录平台键 + 全适配器 gate 单测覆盖。
