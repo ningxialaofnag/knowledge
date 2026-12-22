@@ -1,7 +1,7 @@
 """产品版本与上游身份的单一来源。"""
 
 PRODUCT_NAME = "知识中枢"
-PRODUCT_VERSION = "1.6.0"
+PRODUCT_VERSION = "1.6.1"
 PRODUCT_EDITION = "kb-next"
 
 UPSTREAM_NAME = "LangBot"

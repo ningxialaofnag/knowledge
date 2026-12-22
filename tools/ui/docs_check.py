@@ -148,6 +148,31 @@ def article_metrics(pg) -> dict:
     }""")
 
 
+def layout_metrics(pg) -> dict:
+    """文章列表是否吃满视口、行高是否被隐藏列撑大（2026-12-23 S-465）。"""
+    return info(pg, """() => {
+      const q = s => document.querySelector(s);
+      const c = q('#contentArea');
+      const card = q('#filesWrap .fs-main');
+      const sc = q('#docsPaneFiles .table-scroll');
+      if (!c || !card || !sc) return {ok: false};
+      const cr = c.getBoundingClientRect(), br = card.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+      const rows = [...document.querySelectorAll('#fsBody tr')];
+      return {
+        ok: true,
+        docClient: c.clientHeight,
+        docScroll: c.scrollHeight,
+        gap: Math.round(cr.bottom - br.bottom),
+        headH: Math.round(q('#v-docs .page-head').getBoundingClientRect().height),
+        rowH: rows[0] ? Math.round(rows[0].getBoundingClientRect().height) : 0,
+        visibleRows: rows.filter(r => {
+          const b = r.getBoundingClientRect();
+          return b.bottom > sr.top && b.top < sr.bottom;
+        }).length,
+      };
+    }""")
+
+
 def dir_metrics(pg) -> dict:
     return info(pg, """() => {
       const q = s => document.querySelector(s);
@@ -258,6 +283,11 @@ def main() -> int:
         check('1440 WPS文档入口随后台启用开关显示', m['wpsTabHidden'] == (not wps_on), f"hidden={m['wpsTabHidden']} enabled={wps_on}")
         check('1440 文章表格不横向滚动', m['scSW'] <= m['scW'] + 1 and m['docOverflow'] <= 0, f"{m['scSW']}>{m['scW']} doc={m['docOverflow']}")
         check('1440 文章表占满列宽', abs(m['tableFill']) <= 2, str(m['tableFill']))
+        f = layout_metrics(pg)
+        check('1440 文章内容框到底', f['ok'] and 8 <= f['gap'] <= 30 and f['docScroll'] <= f['docClient'] + 2,
+              f"gap={f.get('gap')} scroll={f.get('docScroll')}/{f.get('docClient')}")
+        check('1440 文章列表行高不被隐藏列撑大', f['rowH'] <= 70, str(f.get('rowH')))
+        check('1440 首屏文章行数不少于5', f['visibleRows'] >= 5, str(f.get('visibleRows')))
         check('1440 文章行内操作可见', {'改名', '删除'}.issubset(set(m['ops'])), str(m['ops']))
         check('1440 文章管理页只做文章操作', all(any(v.startswith(x) for v in m['actions']) for x in ['查重', '更新知识库', '已下架']) and not m['hasUpload'], str(m['actions']))
         check('1440 文章区无横向溢出', m['docOverflow'] <= 0, str(m['docOverflow']))
@@ -434,6 +464,11 @@ def main() -> int:
         open_docs(pg)
         check('1024 文章区无横向溢出', article_metrics(pg)['docOverflow'] <= 0, str(article_metrics(pg)['docOverflow']))
         check('1024 文章表占满列宽', abs(article_metrics(pg)['tableFill']) <= 2, str(article_metrics(pg)['tableFill']))
+        f = layout_metrics(pg)
+        check('1024 文章内容框到底', f['ok'] and 8 <= f['gap'] <= 30 and f['docScroll'] <= f['docClient'] + 2,
+              f"gap={f.get('gap')} scroll={f.get('docScroll')}/{f.get('docClient')}")
+        check('1024 文章列表行高不被隐藏列撑大', f['rowH'] <= 70, str(f.get('rowH')))
+        check('1024 首屏文章行数不少于3', f['visibleRows'] >= 3, str(f.get('visibleRows')))
         open_upload(pg)
         u = upload_metrics(pg)
         check('1024 上传文章可切换且无横向溢出', u['active'] == 'docsPaneUpload' and u['docOverflow'] <= 0, f"{u['active']} {u['docOverflow']}")

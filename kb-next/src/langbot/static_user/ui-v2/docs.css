@@ -780,3 +780,6 @@ body:not(.graph-page) #v-docs .page-head.docs-head .ph-actions {
   #v-docs .fs-tools .sp { display: none; }
   #v-docs .docs-tab-tx small { display: none; }
 }
+
+/* 状态筛在横滑容器里不能被 flex 压缩后折成两行；保持单行高度 */
+#v-docs #docStatusPills .pill { flex: 0 0 auto; white-space: nowrap; }
