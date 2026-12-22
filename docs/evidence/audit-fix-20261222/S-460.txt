@@ -24,4 +24,6 @@
 - 服务端心跳：test_webchat `test_chat_stream_sends_heartbeat_while_waiting` 通过；手工 helper 0.03s 间隔在 0.12s 等待内发 3 条心跳，最后仍为 run_end。
 - pytest：test_webchat + test_step16_user_shell + test_writing + test_writing_pipeline **65 passed**；改完 streamErrored 后复跑 test_webchat + step16 **35 passed**。
 - `node --check` 内联脚本 3 段通过；`tools/ui/audit.py --quick` 6 档 × 8 页 **FAIL: 0**。
-- 前端恢复逻辑已随模板即时生效（/writing 已能读到 handleStreamFailure）。服务端心跳需重启 kb-next 后生效；本次未重启生产。
+- 前端恢复逻辑已随模板即时生效（/writing 已能读到 handleStreamFailure）。
+- 2026-12-22 15:25:30 已重启 kb-next（原因 S-460）：/healthz code=0、knowledge_ready=true、/api/model/status connected=true；App Center 状态 running。服务端心跳已随本次重启生效。
+- 重启后 390x844 实开 e6303743-2781-4079-bb41-d29b242ed5ac：2 条消息、最终报告可见、console error 0。
