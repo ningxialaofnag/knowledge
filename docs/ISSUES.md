@@ -3819,3 +3819,9 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-458 | 生产切换后「知识概览 → 系统体检」卡片仍显示 2026-12-20 15:38 的 4 项故障（旧快照），现场服务与接口均正常；新壳 `doctor --brief` 又报 `health_guard`（64 分钟没动静）和 `对话导入`（166 小时没动静）两条旧告警。 | 2026-12-20 生产切换时手工把 `/etc/cron.d/trim-kb` 的 `health_guard`、`restart_app`、`backup` 换到 `kb-next` 并加了新壳 `doctor`，但没同步 `deploy/reanchor.py` 模板，也漏掉了根 `doctor --brief`；体检卡片只读根 `data/doctor_last.json`，该行缺失后数据源停在切换时刻。旧 `doctor.py` 的 `health_guard` 心跳仍指向旧站 `logs/`，且表里还留着已合并的 `对话导入`。 | ① `deploy/reanchor.py` 模板补齐新壳 `doctor`/`health_guard`/`restart_app`/`backup` 行，同时保留根 `doctor --brief`（卡片数据源）；② `doctor.py` 的 `health_guard` 心跳改指 `KB_NEXT_ROOT/logs`（默认 `<rag-stack 同级>/kb-next`），移除 `对话导入`；③ `tools/cron_watch.py` 移除 `对话导入` 映射；④ `tests/test_audit_1212.py` 放宽心跳路径解析、加「模板必须同时排两个 doctor」断言；同时修 6b 测试的假 `sudo`——旧用例只伪造了 `systemctl`，脚本改走 `sudo -n systemctl` 后会真的重启 `dsh-web` 并打断会话；⑤ 生产执行 `sudo deploy/reanchor.py --only kb --no-restart` 同步 cron（只增根 doctor 一行与两行注释），手跑根 `doctor --brief` 刷新卡片。 | **已修并上线（2026-12-22）**：根 `doctor.py --brief` → `结论: 全部正常`；新壳 `doctor --brief` 退出码 0；`/api/system/doctor` → `verdict=ok items=[] stale=false`；cron 同时在新壳医生与根医生两行；`test_cron_watch` 17 项、`test_audit_1212` 全过、`test_doctor_warn` 28 项全过；用户 crontab 无知识中枢重复调度。证据 `docs/evidence/audit-fix-20261222/S-182.txt`。 |
+
+## 2026-12-22 15:05 文档管理文章表长文件名撑破操作列（S-459）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-459 | A-16 的 UI 全量巡检发现：1024x768 / 1440x900 的文档管理「文章管理」表格宽 1373/1480px，容器仅 862/1102px，操作列被挤出屏（越界 20 项）；表格 201 行。 | `docs.css` 对 `.docs-article-table` 设 `table-layout:auto`，长文件名把自动列宽撑大；`.table-scroll` 又是 `overflow-x:visible`，被父容器硬裁。 | 文章表改回 `table-layout:fixed;width:100%`，保留按断点隐藏列与名称省略号，不新增接口/不改数据。 | **待验收（2026-12-22）**：1024x900/1440x900 表格宽回到 862/1102px、越界 0；`tools/ui/audit.py --quick` **FAIL: 0**；证据 `docs/evidence/audit-fix-20261222/S-459.txt`。 |
