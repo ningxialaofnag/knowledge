@@ -129,7 +129,9 @@ PRIORITY = {'.docx': 0, '.doc': 1, '.xlsx': 2, '.pptx': 3, '.wps': 4,
             '.pdf': 9}
 MIN_CHARS = 30
 MAX_TEXT_CHARS_DEFAULT = 300_000      # 解析阶段文本上限，防止超大表格拖死
-DEFAULT_MAX_CHUNKS = 70              # 单文档最多入库块数（超出只保留前 N 块）
+# 0 = 不限块数（默认）。长文档不能再按 70 块截断：检索/RAG 必须覆盖全文。
+# 仍可用 --max-chunks N 给临时性硬上限；上限只按块数计，不按文档体积猜。
+DEFAULT_MAX_CHUNKS = 0
 DEFAULT_CHUNK_SIZE = 800             # 每块目标字符数（800 字 ≈ 600 token，BGE 上限 512）
 DEFAULT_CHUNK_OVERLAP = 80           # 长段落切分重叠字符数
 PDF_TEXT_MIN_TOTAL = 100             # PDF 文字层总字符低于此值 -> OCR 队列
@@ -161,6 +163,29 @@ def log(msg):
                     f.write(line + '\n')
         except OSError:
             pass
+
+
+def db_truncated_sources():
+    """返回库中 meta 标记过 truncated 的来源（旧 70 块上限留下的截断文档）。"""
+    try:
+        table = wiki.get_db().open_table(wiki.table_name())
+        arrow = table.to_arrow()
+        sources = arrow.column('source').to_pylist()
+        metas = arrow.column('meta').to_pylist()
+    except Exception as e:  # noqa: BLE001
+        log(f'[warn] 读取截断来源失败: {type(e).__name__}: {e}')
+        return set()
+    out = set()
+    for src, raw in zip(sources, metas):
+        if not raw or '"truncated": true' not in str(raw):
+            continue
+        try:
+            meta = json.loads(raw)
+        except Exception:  # noqa: BLE001
+            continue
+        if meta.get('truncated'):
+            out.add(str(src))
+    return out
 
 
 def read_temp():
@@ -1444,10 +1469,18 @@ class BulkIngest:
                       for e in (getattr(self.args, 'ext', '') or '').split(',')
                       if e.strip()}
         refresh = bool(getattr(self.args, 'refresh', False)) and bool(ext_filter)
+        reindex_truncated = bool(getattr(self.args, 'reindex_truncated', False))
+        truncated_sources = db_truncated_sources() if reindex_truncated else set()
+        if reindex_truncated:
+            log(f'[truncate-fix] 库内被 70 块上限截断的来源={len(truncated_sources)}，'
+                f'本轮只重索引这些文档')
         todo = []
         skipped_db = skipped_failed = skipped_othershard = skipped_ext = 0
         for p, ext, size in all_files:
             rel = rel_of(p)
+            if reindex_truncated and rel not in truncated_sources:
+                skipped_ext += 1
+                continue
             if ext_filter and ext not in ext_filter:
                 skipped_ext += 1
                 continue
@@ -1455,10 +1488,10 @@ class BulkIngest:
                 skipped_othershard += 1
                 continue
             if rel in self.db_sources:
-                if not refresh:
+                if not refresh and not reindex_truncated:
                     skipped_db += 1
                     continue
-                # refresh：已入库的也重新解析（ingest_text 会先删旧块再写）
+                # refresh / 截断重索引：已入库的也重新解析（ingest_text 先删旧块再写）
             if rel in self.failed:
                 skipped_failed += 1
                 continue
@@ -1470,7 +1503,7 @@ class BulkIngest:
         # 同内容守卫：上面判的是「这个路径在不在库里」，换个名字/换个目录的同一份
         # 资料照样会重跑（一本书两小时 OCR）。这里按内容哈希再拦一道：大小唯一的
         # 文件连读盘都不做，只有大小撞上的才算 sha256。
-        if todo and not refresh:
+        if todo and not refresh and not reindex_truncated:
             todo = [t for t in todo if not self.is_content_dup(t[0], t[1])]
 
         # 先小后大、文档类优先、PDF 最后；让验证时数字快速可见
@@ -1601,7 +1634,7 @@ class BulkIngest:
 
         关键优化（相对旧版）：
           * 块大小 800 字（旧 600），块数减少约 25%；
-          * 单文档最多 70 块（旧 500），大文档不再跑 4-8 分钟；
+          * 默认不设块数上限，长文档全文入库（只受 --max-text-chars 文本上限约束）；
           * 大文档也按 batch_size 批量编码（旧版 >4 块就退化成逐块 + sleep）。
         """
         t0 = time.time()
@@ -1609,9 +1642,10 @@ class BulkIngest:
         chunks = wiki.chunk_text(text, max_len=self.args.chunk_size,
                                  overlap=self.args.chunk_overlap)
         total_chunks = len(chunks)
-        truncated = total_chunks > self.args.max_chunks
+        max_chunks = int(getattr(self.args, 'max_chunks', 0) or 0)
+        truncated = max_chunks > 0 and total_chunks > max_chunks
         if truncated:
-            chunks = chunks[:self.args.max_chunks]
+            chunks = chunks[:max_chunks]
             meta = dict(meta)
             meta.update({'truncated': True, 'chunks_total': total_chunks,
                          'chunks_kept': len(chunks)})
@@ -1973,7 +2007,8 @@ class BulkIngest:
                 f'分片={self.shard_idx + 1}/{self.shard_total} '
                 f'线程={THREADS} 温度阈值={self.cool_temp:.0f}/{self.temp_limit:.0f}°C '
                 f'绑核={self.args.cpus or "无"} 块大小={self.args.chunk_size} '
-                f'块上限={self.args.max_chunks} batch={self.args.batch_size} '
+                f'块上限={self.args.max_chunks if self.args.max_chunks else "不限"} '
+                f'batch={self.args.batch_size} '
                 f'后端={self.args.embed_backend}')
             pin_cpus(self.args.cpus)
             configure_torch()
@@ -2205,7 +2240,9 @@ def build_parser():
     ap.add_argument('--chunk-overlap', type=int, default=DEFAULT_CHUNK_OVERLAP,
                     help=f'长段落切分重叠字符数（默认{DEFAULT_CHUNK_OVERLAP}）')
     ap.add_argument('--max-chunks', type=int, default=DEFAULT_MAX_CHUNKS,
-                    help=f'单文档最大块数，超出只保留前N块（默认{DEFAULT_MAX_CHUNKS}）')
+                    help='单文档最大块数，0=不限（默认0）；仅临时应急时设正数，超出才截断')
+    ap.add_argument('--reindex-truncated', action='store_true',
+                    help='只重索引库中 meta.truncated=true 的旧截断文档，按全文重灌')
     ap.add_argument('--embed-backend', choices=('onnx', 'torch'), default='onnx',
                     help='embedding 后端（默认 onnx；torch 为回退）')
     ap.add_argument('--max-text-chars', type=int, default=MAX_TEXT_CHARS_DEFAULT,
