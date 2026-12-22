@@ -20,3 +20,8 @@ FAILED tests/product/test_wps_sync.py::test_wps_routes_and_new_shell_embed - ...
 【守卫规则】X-KB-Shell: 1 / X-Requested-With: kb-wps|XMLHttpRequest / 同源 Origin 或 Referer；否则 403。
 【落盘审计】settings/sync/auth/start/auth/cancel 写 settings-audit.jsonl（wps.settings / wps.sync / wps.auth.*）。
 【静态检查】py_compile routes_wps.py OK。
+
+【生产验证 13:24】
+kb-next 重启：/healthz code=0；
+无头 POST /api/wps/{settings,sync,auth/start,auth/cancel} -> 403；错 Origin sync -> 403；X-KB-Shell auth/cancel -> 200；
+settings-audit.jsonl 新增 wps.auth.cancel 记录。
