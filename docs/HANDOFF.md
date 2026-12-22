@@ -9,7 +9,7 @@
 - **现象/根因**：旧站 `/api/reprocess` 只用 `'..' in rel.split('/')` 校验，`..\outside.txt` 可绕过并返回 `ok:true`、启动 `reprocess_one.py`；子进程随后按路径不存在失败，留下无效短命进程。`reprocess_one.py` 自身也未复用 A-01 的 `docroots.safe_abs`。
 - **修法**：`app.py::api_reprocess` 与 `reprocess_one.py::main` 都改用 `docroots.safe_abs`；父接口非法路径返回 400 且不进入 `Popen`，子进程直接运行时也拒绝反斜杠/绝对路径/越界。正常文件仍按原流程启动子进程。
 - **验证**：新增 `tests/test_reprocess_safety.py`，修复前 **FAILED 4**（反斜杠返回 200 并启动子进程），修复后 **7 ok / all passed**；`test_docroots.py`、`test_doc_delete_safety.py`、`test_libraries.py` 全过；`pycheck` **204 文件 OK**；`py_compile` OK。证据 `docs/evidence/audit-fix-20261222/A-23.txt`。
-- **生产**：提交 `a3d6ab1`；旧站 `kb-app-legacy` 重启（pid=748310），四服务 active；旧站 `/api/about` commit=`a3d6ab1`、version=1.3.0，新壳 commit=`a3d6ab1`、version=1.3.0；旧站 8770 `/health` status=ok、新壳 8765 `/healthz` code=0；版本未升。生产 `POST /api/reprocess {"path":"..\\outside.txt"}` 返回 **400**，复测前后无 `reprocess_one.py` 进程、`logs/reprocess.log` 无新增。新壳未重启（本次未改新壳）。
+- **生产**：提交 `a3d6ab1`；旧站 `kb-app-legacy` 重启（pid=748310），四服务 active；旧站 `/api/about` commit=`a3d6ab1`、version=1.3.0；新壳 version=1.3.0，本次未改新壳、未重启新壳（`/api/about` 按当前 HEAD 动态显示）；旧站 8770 `/health` status=ok、新壳 8765 `/healthz` code=0；版本未升。生产 `POST /api/reprocess {"path":"..\\outside.txt"}` 返回 **400**，复测前后无 `reprocess_one.py` 进程、`logs/reprocess.log` 无新增。
 - **下一步**：A-23 **待用户验收**；通过后进入 A-02。A-52 仍需用户先轮换/作废 `PHASE3_REPORT.md:128` 所指 key。
 
 ## 2026-12-22 11:21 A-01 验收关闭

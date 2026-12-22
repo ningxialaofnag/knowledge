@@ -50,7 +50,7 @@ $ ./venv/bin/python -m py_compile app.py reprocess_one.py  # OK
 六、提交与生产部署（2026-12-22 11:25）
 - 提交：`a3d6ab1`（修复 A-23 重处理入口路径穿越（复用 safe_abs））；生产运行代码与提交一致。
 - 重启：旧站 `kb-app-legacy`（`./restart_app.sh`），新 pid=748310；新壳/网关/旧站四服务 `active`。新壳未重启（本次未改新壳）。
-- `/api/about`：旧站 commit=`a3d6ab171e967f49859793fd9bed5bd65607c535`、version=1.3.0；新壳 commit=`a3d6ab1`、version=1.3.0；版本未升。
+- `/api/about`：旧站 commit=`a3d6ab171e967f49859793fd9bed5bd65607c535`、version=1.3.0；新壳 version=1.3.0，本次未改新壳、未重启新壳（其 `/api/about` 按当前 HEAD 动态显示）；版本未升。
 - 健康：`8770 /health` status=ok、`8765 /healthz` code=0 knowledge_ready=true。
 - 生产复测：`POST /api/reprocess {"path":"..\\outside.txt"}` → **HTTP 400**，响应 `{"ok":false,"error":"非法路径"}`；复测前后均无 `reprocess_one.py` 进程，`logs/reprocess.log` 无新增记录。
 - 状态：**待用户验收**。按用户要求未进入 A-02；A-52 仍需用户先轮换/作废旧报告中的 key。
