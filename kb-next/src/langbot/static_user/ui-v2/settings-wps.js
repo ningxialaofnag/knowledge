@@ -67,6 +67,11 @@
     return badge('检查中', '');
   }
 
+  function authText(auth) {
+    if (auth.state === 'authorized') return '凭据有效';
+    return auth.message || '';
+  }
+
   function fmtSeconds(seconds) {
     const n = Number(seconds || 0);
     if (n <= 0) return '';
@@ -82,7 +87,8 @@
     const cancel = $('#wpsAuthCancel');
     if (box) {
       const parts = [authBadge(auth)];
-      if (auth.message) parts.push(`<span>${esc(auth.message)}</span>`);
+      const text = authText(auth);
+      if (text) parts.push(`<span>${esc(text)}</span>`);
       if (auth.started_at) parts.push(`<span class="muted">开始：${esc(auth.started_at)}</span>`);
       box.innerHTML = parts.join(' ');
     }
@@ -94,13 +100,23 @@
     if (link) {
       if (auth.url) {
         link.href = auth.url;
-        link.hidden = false;
+        link.removeAttribute('hidden');
+        link.style.display = '';
       } else {
-        link.hidden = true;
+        link.setAttribute('hidden', '');
+        link.style.display = 'none';
         link.removeAttribute('href');
       }
     }
-    if (cancel) cancel.hidden = !waiting;
+    if (cancel) {
+      if (waiting) {
+        cancel.removeAttribute('hidden');
+        cancel.style.display = '';
+      } else {
+        cancel.setAttribute('hidden', '');
+        cancel.style.display = 'none';
+      }
+    }
   }
 
   function renderLast(sync) {
@@ -144,7 +160,7 @@
     const box = $('#wpsStatus');
     if (box) {
       const rows = [];
-      rows.push(`<div class="agent-line"><div class="grow"><b>连接</b><div>${authBadge(auth)} ${esc(auth.message || '')}</div></div></div>`);
+      rows.push(`<div class="agent-line"><div class="grow"><b>连接</b><div>${authBadge(auth)} ${esc(authText(auth))}</div></div></div>`);
       rows.push(`<div class="agent-line"><div class="grow"><b>自动同步</b><div>${cfg.enabled ? `开启，每 ${esc(cfg.interval_minutes)} 分钟检查` : '已关闭（仍可点“立即同步”）'}</div></div></div>`);
       rows.push(`<div class="agent-line"><div class="grow"><b>落点</b><div><code>${esc(target.relative || ('sources/workdocs/' + (cfg.target_dir || 'WPSDCS')))}</code></div></div></div>`);
       if (sync.running) {
