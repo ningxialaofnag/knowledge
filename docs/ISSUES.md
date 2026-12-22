@@ -3906,3 +3906,9 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-466 | 用户反馈：知识图谱页黑框左边的栏占比偏大，字少、下半截空，显得别扭；顶部颜色与所有页不同（深色/灰），其他页都是浅色。 | 用户从旧壳经网关/LAN 进入时，旧壳 `go('nebula')` 给 `body` 加 `graph-page`，`content-light.css` 把 `.app/.main` 设为 `#070605`，透明顶栏透出深色底成灰色；左栏沿用 520/300px 设计且摘要 9px、提示 7px，顶部场景控制横在图框右上，左栏下半截没有内容。 | 旧壳图谱页的 `body.graph-page` 背景改回与其它页相同的浅色渐变，内容区透明，顶栏透明；`content-light.css` 引用升 `20261223a`。图谱左栏收窄到 280 设计宽，图谱说明放大到 12/10px（按舞台比例反向补偿）；场景控制移入左栏竖排控制卡，位置由 `universe.js:placeLeftControls()` 按当前视图左栏实际底部动态计算，620px 以下视口保留原位置；`embed-light.css`/`universe.js` 查询串升 `20261223a`。 | **待验收（2026-12-23）**：`nebula_check.py` **NEBULA: OK**（含新增左栏控制卡不重叠/左栏宽度/旧壳顶栏浅色断言）；`tools/ui/audit.py --pages nebula` **FAIL: 0**（18 档）；`matrix.py --pages nebula` 320..1920 共 12 档 0 问题；`node --check universe.js` OK；`test_version_records.py` 4 passed；版本 1.6.2。 kb-next/kb-app-legacy 04:23 已重启，两站与网关 `/api/version` 1.6.2；证据 `docs/evidence/graph-left-topbar-1.6.2/`。 |
+
+## 2026-12-23 07:35 收尾巡检发现：doctor.py 旧 worker 路径误报（S-467）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-467 | `kb-next/scripts/doctor.py --brief` 报 `WARN 旧 worker 体检 未执行: FileNotFoundError` 与 `WARN 旧 worker 心跳 未找到 .conv_sync.heartbeat`，但 `logs/.conv_sync.heartbeat` 实际存在且每分钟更新（07:32:01）。 | `doctor.py:13` 写 `LEGACY = ROOT.parent / "rag-stack"`；`ROOT` 已是 `.../rag-stack/kb-next`，kb-next 并入同仓后该式解析为 `.../rag-stack/rag-stack`（不存在），旧 worker 体检与心跳都在错误路径上查找。 | 待修：`LEGACY` 改为 `ROOT.parent`（或按 `KB_ROOT` 解析），并补一项 doctor 路径断言/实测；本次用户只要求窗口总结与记忆保存，未授权改代码，按铁律只登记不顺手修。 | 待修 |
