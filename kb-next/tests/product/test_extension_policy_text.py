@@ -9,10 +9,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_valid_license_follows_documented_spdx_policy():
-    for value in ('MIT', 'Apache-2.0', 'BSD-3-Clause', 'GPL-3.0-only'):
+    for value in ('MIT', 'Apache-2.0', 'BSD-3-Clause', 'GPL-3.0-only', 'MPL-2.0', 'ISC'):
         assert valid_license(value), value
     for value in ('', None, 'UNKNOWN', 'NOASSERTION', 'NONE', 'PROPRIETARY', 'CUSTOM',
-                  'MIT OR Apache-2.0', 'not a license'):
+                  'MIT OR Apache-2.0', 'not a license', 'NOT-A-REAL-LICENSE', 'Foo'):
         assert not valid_license(value), value
 
 
