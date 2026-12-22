@@ -316,16 +316,30 @@ class ClassifyService:
         return [str(x) for x in uniq], C
 
     def _load_texts(self, sources: list[str]) -> dict[str, str]:
-        """取每篇前 180 字作为命名/代表摘录，只取需要的文档。"""
+        """取每篇前 180 字作为命名/代表摘录。
+
+        2026-12-23 B-19：按 200 个来源一批下推 LanceDB 过滤（source IN ...），
+        只取前 5 个 chunk；不再把整张表 15 万+ chunk 的全文读进 Python 再 join。
+        """
         try:
             import lancedb
             t = lancedb.connect(str(self.db_dir)).open_table('documents')
-            tb = t.to_arrow().select(['source', 'chunk_idx', 'text'])
-            want = set(sources)
+            want = [str(x) for x in sources]
             rows: dict[str, list[tuple[int, str]]] = {}
-            for s, i, x in zip(tb['source'].to_pylist(), tb['chunk_idx'].to_pylist(),
-                               tb['text'].to_pylist()):
-                if s in want:
+            for start in range(0, len(want), 200):
+                batch = want[start:start + 200]
+                if not batch:
+                    continue
+                literal = ",".join("'" + x.replace("'", "''") + "'" for x in batch)
+                tb = (
+                    t.search()
+                    .select(['source', 'chunk_idx', 'text'])
+                    .where(f"source IN ({literal}) AND chunk_idx < 5", prefilter=True)
+                    .limit(200000)
+                    .to_arrow()
+                )
+                for s, i, x in zip(tb['source'].to_pylist(), tb['chunk_idx'].to_pylist(),
+                                   tb['text'].to_pylist()):
                     rows.setdefault(s, []).append((int(i or 0), x or ''))
             out = {}
             for s, items in rows.items():
