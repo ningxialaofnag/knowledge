@@ -1417,7 +1417,7 @@ function handleEvent(ev){
         body.insertAdjacentHTML('beforeend', '<div class="tool-row prog live"></div>');
         live = body.querySelector('.tool-row.prog.live');
       }
-      live.textContent = '⋯ ' + esc(ev.text || '');
+      live.textContent = '⋯ ' + (ev.text || '');
       scrollBottom();
       break;
     }
