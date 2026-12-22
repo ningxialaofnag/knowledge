@@ -18,3 +18,7 @@ compileall_OK
 ruff: All checks passed!
 
 【生产验证】重启 kb-next 后检查 wecom/wecombot platform_key 与 /healthz（见 12:36 复测）
+
+【生产验证 12:37】
+restart=0；/healthz code=0 msg=ok
+curl /api/product/settings/channels：wecom-omni -> wecom；wecombot-omni -> wecombot
