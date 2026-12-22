@@ -1,0 +1,24 @@
+=== A-03 WPS 检查点保留未处理旧条目 ===
+2026-12-22 12:41:21 CST
+
+【修复前】worktree d7be59f 跑新增回归用例：
+        state = _wait(manager)
+        assert state["sync"]["last_status"] == "failed"
+        manifest = manager._manifest["files"]
+>       assert len(manifest) == 20, len(manifest)
+E       AssertionError: 6
+E       assert 6 == 20
+E        +  where 6 = len({'f00': {'id': 'f00', 'name': '文件00.docx', 'path': '文件00.docx', 'ext': '.docx', ...}, 'f01': {'id': 'f01', 'name': '文件....docx', 'ext': '.docx', ...}, 'f03': {'id': 'f03', 'name': '文件03.docx', 'path': '文件03.docx', 'ext': '.docx', ...}, ...})
+
+tests/product/test_wps_sync.py:227: AssertionError
+=========================== short test summary info ============================
+FAILED tests/product/test_wps_sync.py::test_wps_checkpoint_keeps_unprocessed_old_entries_on_rate_limit
+1 failed in 0.43s
+
+【修复后】当前代码：
+.........                                                                [100%]
+9 passed in 1.19s
+
+【静态检查】
+compileall_OK
+All checks passed!

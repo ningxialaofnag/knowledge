@@ -22,6 +22,7 @@ class FakeCli:
         self.authorized = True
         self.read_calls: list[str] = []
         self.fail_ids: set[str] = set()
+        self.rate_limit_ids: set[str] = set()
         self.paginate = True
         self.drive_id = "drive-test"
         self.root = [
@@ -59,6 +60,8 @@ class FakeCli:
 
     def read_file(self, file_id, *, wait_seconds=360):
         self.read_calls.append(file_id)
+        if file_id in self.rate_limit_ids:
+            raise WpsError("请求过于频繁，请稍后再试", rate_limit=True)
         if file_id in self.fail_ids:
             raise WpsError("读取失败：坏文件")
         return {"status": "ok", "content": self.contents.get(file_id, ""), "warnings": []}
@@ -187,6 +190,53 @@ def test_wps_sync_moves_changed_folder_and_retries_failed_with_backoff(tmp_path:
     assert (root / "新制度" / "报告.pdf.md").exists()
     assert (root / "新制度" / "子文档.otl.md").exists()
     assert not (root / "制度" / "报告.pdf.md").exists()
+
+
+def test_wps_checkpoint_keeps_unprocessed_old_entries_on_rate_limit(tmp_path: Path):
+    """A-03：中途限流写检查点，不能把后面未处理的 15 个旧条目从清单里抹掉。"""
+    cli = FakeCli()
+    cli.root = []
+    for n in range(20):
+        fid = f"f{n:02d}"
+        cli.root.append(
+            {"id": fid, "name": f"文件{n:02d}.docx", "type": "file", "version": 1, "mtime": 100, "size": 10}
+        )
+        cli.contents[fid] = f"# 文件{n:02d}\n正文\n"
+    manager = WpsSyncManager(_settings(tmp_path), cli=cli)
+    assert manager.trigger_sync("manual")["ok"]
+    state = _wait(manager)
+    assert state["sync"]["last_status"] == "ok", state
+    assert len(manager._manifest["files"]) == 20
+
+    # 前 5 个文件内容变了（会真正走一次读取，触发第 5 条检查点）；第 7 个文件
+    # 处于「上次失败、已过重试窗口」并留下 failed_ts。
+    for n in range(5):
+        cli.root[n]["version"] = 2
+        cli.contents[f"f{n:02d}"] += "（第二版）\n"
+    old = manager._manifest["files"]["f06"]
+    old["status"] = "failed"
+    old["failed_ts"] = 1.0
+    old["error"] = "上次限流"
+    cli.rate_limit_ids.add("f06")
+    cli.read_calls.clear()
+
+    assert manager.trigger_sync("manual")["ok"]
+    state = _wait(manager)
+    assert state["sync"]["last_status"] == "failed"
+    manifest = manager._manifest["files"]
+    assert len(manifest) == 20, len(manifest)
+    assert manifest["f06"].get("failed_ts") == 1.0
+    # 前 5 个已处理，后面的旧条目原样保留；检查点后新的 5 个还在。
+    assert "f19" in manifest and manifest["f19"]["status"] == "synced"
+
+    # 下一轮限流解除：只重读上次失败的那一个；其余未变文件不重读。
+    cli.rate_limit_ids.clear()
+    cli.read_calls.clear()
+    assert manager.trigger_sync("manual")["ok"]
+    state = _wait(manager)
+    assert state["sync"]["last_status"] == "ok", state
+    assert cli.read_calls == ["f06"], cli.read_calls
+    assert len(manager._manifest["files"]) == 20
 
 
 def test_wps_sync_auth_and_config_guards(tmp_path: Path):
