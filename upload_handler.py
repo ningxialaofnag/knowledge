@@ -25,18 +25,28 @@ def _parsable(path):
 
 def _safe_dir(cfg_value, default):
     try:
-        return ru.ensure_under(cfg_value, BASE)
+        return cm.validate_upload_dir(cfg_value)
     except (ValueError, TypeError):
         ru.log.warning('配置目录非法, 回退默认: %r', cfg_value)
         return os.path.abspath(default)
 
 
+def _upload_dirs():
+    inbox = _safe_dir(cm.get('upload.inbox_dir', config.INBOX_DIR), config.INBOX_DIR)
+    docdir = _safe_dir(cm.get('upload.doc_dir', config.WORKDOCS_DIR), config.WORKDOCS_DIR)
+    if cm.upload_dirs_overlap(inbox, docdir):
+        ru.log.warning('收件箱与文档库重叠, 回退默认: %r / %r', inbox, docdir)
+        inbox = os.path.abspath(config.INBOX_DIR)
+        docdir = os.path.abspath(config.WORKDOCS_DIR)
+    return inbox, docdir
+
+
 def _inbox():
-    return _safe_dir(cm.get('upload.inbox_dir', config.INBOX_DIR), config.INBOX_DIR)
+    return _upload_dirs()[0]
 
 
 def _docdir():
-    return _safe_dir(cm.get('upload.doc_dir', config.WORKDOCS_DIR), config.WORKDOCS_DIR)
+    return _upload_dirs()[1]
 
 
 _FOLDER_BAD = re.compile(r'[\\:*?"<>|\x00-\x1f]')
