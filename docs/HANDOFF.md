@@ -2,7 +2,18 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-更新时间：**2026-12-22 08:06**（**1.2.0 文档管理 + 1.3.0 知识图谱均已收口**：四服务 active、App Center running，核心/旧站/LAN 均显示 **v1.3.0**；核心 217+20、真实入口 36+79+20、全量审计 FAIL:0、check 820+73、pycheck 202；用户已验收，版本按 1.2 → 1.3 完成）
+更新时间：**2026-12-22 09:46**（**1.3.0 已收口；WPS 云文档持续同步上线，首轮同步后台进行中**：四服务 active；旧壳系统设置与 LAN 入口已有「WPS同步」；生产配置 enabled=true / 10 分钟 / WPSDCS）
+
+## 2026-12-22 09:46 WPS 云文档持续同步上线（S-455/S-457）
+
+- **用户要求**：系统设置里建固定「WPS同步」项；授权一次后后台稳定检查、有更新自动拉回；设置由实施方完成；不要每次人工触发，也不要反复弹窗。
+- **上线**：新增生产进程内 `WpsSyncManager` 与守护线程（默认 10 分钟、WPSDCS、递归列云文档、`read-file` 正文转 Markdown、ID/version/mtime/size 增量、移动/失败退避/限流收口、授权/取消/重授权、同步日志）；新壳系统设置加「WPS同步」页签；旧壳系统设置左栏加同名分节并以 iframe 嵌入同一页；网关接管 `/api/wps/` 与 `settings-wps.js`。生产配置已启用；`kb-next`、`kb-next-gw`、`kb-app-legacy` 已重启，四服务 active；产品核心 commit `3e771c8`（含 base64 图片清洗）。版本号仍 **1.3.0**，未升版。
+- **授权/同步现状**：复用本机 `kdocs-cli` 约一年有效加密凭据；授权状态 `authorized`；自动同步开启、每 10 分钟；目标 `sources/workdocs/WPSDCS`。首轮同步在后台运行（09:45 已处理约 595/4058，WPSDCS 169 份约 10MB）；后续按 ID/version/mtime/size 增量，有更新才拉、没变跳过。远程删除只记录，不删本地/知识库。
+- **重要修复（S-457）**：`read-file` 即使 `enable_upload_medias=false` 仍返回 Markdown 内嵌图片 base64；首轮 87 份达 235MB（单 PPT 49MB）。新增 `clean_markdown()` 过滤 Markdown 图片/data URI，只保留文字；离线清理 44 份、省略 2697 个内嵌图片/附件，87 份 235MB→3.4MB；重启后新同步未再出现 `data:image`。09:30 已入库的 6 份脏源已 reindex（dropped=6/failed=[]），09:45 入库进程开始按干净内容重入。界面注明“文档内嵌图片也会省略”。
+- **验证**：WPS 定向 **8 passed**；venv 全量 `tests/product + tests/native_agent` **828 passed**、`tests/kb_core + tests/legacy` **73 passed**、compileall/no-Flask/no-cloud/`pycheck` 通过；真实 CLI 只读验证根 386 项、docx/xlsx 正文，递归扫描 154 目录/4058 文件；临时库真实写入 2 份 Markdown；真实重新授权/取消：生成链接、取消后原连接仍有效、无控制台报错。界面：旧壳 `settings_check.py` **16 节 OK**；新壳 `matrix.py --pages settings` **5 档 0 问题**；`audit.py --pages settings --quick` **FAIL:0**。
+- **边界/已知**：WPS 个人云文档无变更推送，因此是定时检查而非实时推送；约一年后或撤销后需在设置页重新授权；只拉可检索文字，独立图片/压缩包跳过，文档内嵌图片省略，不下载原始二进制；不新增服务/端口，不推镜像/不打 FPK。`scripts/check.sh` 走 uv 时因本机网络策略无法访问 PyPI（非代码失败），改用现有 venv 跑完同套命令。旧壳 `shell_check.py` 仍有 1 项既有 `/agent` 旧断言失败（网关已 `/agent`→`/writing`，与 WPS 无关，记 S-456）。
+- **回退**：将 `data/wps_sync/config.json` 的 `enabled` 置 false 并重启 `kb-next` 可停自动同步；如需撤 UI/后端，回退 `055c6b8`、`1b4e92a`（快照中的 JS/授权修正）、`3e771c8` 并重启 `kb-next`/`kb-next-gw`/`kb-app-legacy`。WPSDCS 数据保留。证据 `docs/evidence/wps-sync/`，台账 S-455/S-457。
+- **下一步**：首轮后台同步和 09:45 后续入库继续；等首轮完成或用户复核系统设置、授权入口、WPSDCS 与检索结果。
 
 ## 2026-12-22 08:06 1.3.0 版本收口（知识图谱验收通过）
 
