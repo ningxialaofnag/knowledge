@@ -1414,12 +1414,133 @@ async def _assistant_start(ap, context, payload):
     return {'conversation_id': payload.conversation_id, 'revision': payload.revision + 1}
 
 
+class KnowledgeBaseGetInput(Input):
+    kb_uuid: str = Field(min_length=1, max_length=200, description='Knowledge base id from knowledge.base.list')
+
+
+class KnowledgeRetrieveInput(Input):
+    kb_uuid: str = Field(min_length=1, max_length=200, description='Knowledge base id from knowledge.base.list')
+    query: str = Field(min_length=1, max_length=20_000, description='Search query')
+    retrieval_settings: dict = Field(default_factory=dict, description='Optional retrieval settings, e.g. {"top_k": 5}')
+
+
+class KnowledgeFileListInput(Input):
+    kb_uuid: str = Field(min_length=1, max_length=200, description='Knowledge base id from knowledge.base.list')
+
+
+async def _knowledge_list_bases(ap, context, payload):
+    from . import capabilities
+
+    return await capabilities.list_knowledge_bases(ap, context)
+
+
+async def _knowledge_get_base(ap, context, payload):
+    from . import capabilities
+
+    bases = await capabilities.list_knowledge_bases(ap, context)
+    for base in bases:
+        if str(base.get('uuid')) in (str(payload.kb_uuid), 'knowledgehub'):
+            return base
+    raise WorkspaceNotFoundError('Knowledge base not found')
+
+
+async def _knowledge_retrieve(ap, context, payload):
+    from . import capabilities
+
+    settings = payload.retrieval_settings if isinstance(payload.retrieval_settings, dict) else {}
+    try:
+        top_k = int(settings.get('top_k', 5))
+    except (TypeError, ValueError):
+        top_k = 5
+    results = await capabilities.retrieve_knowledge(
+        ap, context, payload.kb_uuid, payload.query, top_k,
+    )
+    return {'results': results}
+
+
+async def _knowledge_files(ap, context, payload):
+    kb = getattr(ap, 'kb', None)
+    if kb is None:
+        raise WorkspaceNotFoundError('Knowledge hub service is not ready')
+    inventory = await kb.inventory()
+    files = []
+    for doc in inventory.get('docs') or []:
+        path = str(doc.get('path') or '')
+        files.append({
+            'kb_id': 'knowledgehub',
+            'file_name': doc.get('name') or path,
+            'extension': doc.get('ext') or '',
+            'status': doc.get('status') or 'pending',
+            'size': int(doc.get('size') or 0),
+            'path': path,
+        })
+    return {'files': files}
+
+
+async def _knowledge_engines(ap, context, payload):
+    # 知识检索固定由 kb_core 承担，不再列出 LangBot 自带 RAG 引擎。
+    return {'engines': []}
+
+
+async def _knowledge_parsers(ap, context, payload):
+    # 文档解析由 kb_core 按文件类型自动处理。
+    return {'parsers': []}
+
+
 def _special_operations():
     from ..http.service.session_push import SessionPushService
 
     account = frozenset({PrincipalType.ACCOUNT})
     members = frozenset({PrincipalType.ACCOUNT, PrincipalType.API_KEY})
     result = [
+        Operation(
+            'knowledge.base.list',
+            Permission.RESOURCE_VIEW,
+            _knowledge_list_bases,
+            Input,
+            list[dict],
+            principals=members,
+        ),
+        Operation(
+            'knowledge.base.get',
+            Permission.RESOURCE_VIEW,
+            _knowledge_get_base,
+            KnowledgeBaseGetInput,
+            dict,
+            principals=members,
+        ),
+        Operation(
+            'knowledge.base.retrieve',
+            Permission.RESOURCE_VIEW,
+            _knowledge_retrieve,
+            KnowledgeRetrieveInput,
+            dict,
+            principals=members,
+        ),
+        Operation(
+            'knowledge.file.list',
+            Permission.RESOURCE_VIEW,
+            _knowledge_files,
+            KnowledgeFileListInput,
+            dict,
+            principals=members,
+        ),
+        Operation(
+            'knowledge.engine.list',
+            Permission.RESOURCE_VIEW,
+            _knowledge_engines,
+            Input,
+            dict,
+            principals=members,
+        ),
+        Operation(
+            'knowledge.parser.list',
+            Permission.RESOURCE_VIEW,
+            _knowledge_parsers,
+            Input,
+            dict,
+            principals=members,
+        ),
         Operation(
             'bot.push_webhook.list',
             Permission.RESOURCE_VIEW,
