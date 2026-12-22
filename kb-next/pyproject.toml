@@ -66,6 +66,9 @@ dependencies = [
     "telegramify-markdown>=1.4.4,<2",
     "websocket-client>=1.9.2,<2",
     "slack-sdk>=3.53.0,<4",
+    # A-08：非 RAG 运行依赖（web.fetch 的 HTML 解析 / Discord 语音加密）
+    "beautifulsoup4>=4.12.3",
+    "pynacl>=1.5.0",
 ]
 
 [project.scripts]
