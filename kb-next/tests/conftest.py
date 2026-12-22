@@ -6,12 +6,12 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCALAGENT = ROOT / "src" / "langbot" / "pkg" / "agent" / "native" / "localagent"
 
-for path in (ROOT / "src", LOCALAGENT):
-    value = str(path)
-    if value not in sys.path:
-        sys.path.insert(0, value)
+# A-38：旧 LocalAgent 源码副本已移除（只留两个 manifest 文件），
+# 不再把 localagent/ 注入 sys.path，避免测试误导入旧 pkg/rag.py。
+_SRC = str(ROOT / "src")
+if _SRC not in sys.path:
+    sys.path.insert(0, _SRC)
 
 # 任何 pytest 进程都不得读写生产知识数据。kb_core 在 import 时计算路径，
 # 所以必须在测试模块导入前就把临时根固定下来。

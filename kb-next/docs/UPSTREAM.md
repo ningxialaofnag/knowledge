@@ -7,7 +7,7 @@
 | 上游 commit | `df40f3d9e209f8bd3f2ad08bc26d296103fa6da8` |
 | 导入日期 | 2026-12-19 |
 | 上游许可 | Apache-2.0（`LICENSES/LangBot-Apache-2.0.txt`） |
-| LocalAgent | 0.2.22（同仓库 `plugins/Runner/LocalAgent`；`src/langbot/pkg/agent/native/localagent/`） |
+| LocalAgent | 0.2.22（同仓库 `plugins/Runner/LocalAgent`；本仓库只保留 `src/langbot/pkg/agent/native/localagent/` 下的 `manifest.yaml` 与 `components/runner/default.yaml`） |
 | LangBot Plugin SDK | `langbot-plugin` 0.7.36（`sdk/`，Apache-2.0） |
 | 产品版本 | 1.3.0（2026-12-22 与发布树统一；此前 0.0.111、1.0.0-rc.1 为历史号） |
 
@@ -15,7 +15,7 @@
 
 - `src/langbot/`：上游 `src/langbot/` 全树，1547 个文件（含模板、持久化迁移、平台适配、模型/工具、HTTP 控制器等）。
 - `sdk/`：上游 `sdk/` 全树，606 个文件（SDK/CLI/Plugin Runtime 源码、测试、许可）。
-- `src/langbot/pkg/agent/native/localagent/`：上游 `plugins/Runner/LocalAgent/` 全树，71 个文件、0.2.22。
+- `src/langbot/pkg/agent/native/localagent/`：上游 LocalAgent 0.2.22 的 `manifest.yaml` 与 `components/runner/default.yaml`（供内置 Runner 描述符与版本校验）；`pkg/rag.py`、tests、readme 等旧源码副本 2026-12-22 已移除，git 历史可查（A-38）。
 - `LICENSES/LangBot-Apache-2.0.txt`、`LICENSES/LangBot-Plugin-SDK-Apache-2.0.txt`：上游 `LICENSE` 与 `sdk/LICENSE` 原文。
 - 第 0 步 `kb-next-step0` 的原型（`src/native_probe/`）、`tools/smoke_native_core.py` 与证据，迁入本仓库；原型在 `src/native_probe`，第 6 步再移入 `pkg/agent/native`。
 
@@ -43,7 +43,7 @@
 | `src/langbot/pkg/plugin/connector.py` | 新增 `set_plugin_enabled()` | 扩展中心需要对已装插件启用/停用并应用到 Plugin Runtime；上游只提供安装/删除，没有启停入口 |
 | `src/langbot/pkg/product/extensions.py`、`product/settings/extensions_api.py`、`builtin/extensions.json` | 新增扩展中心：静态目录校验、Release/仓库解析、本地 `.lbpkg` 与 Skill zip、启停/卸载/挂接对话助手、许可清单 | 第 18 步交付；不改写上游插件安装主流程，只在产品层做来源与许可/权限门禁 |
 
-除此之外上游文件未手工修改；LocalAgent 未改。`src/langbot/templates/config.yaml` 里仍有 `banner.dedicated_url`/`repository_url` 等品牌链接（banner 已关闭，且将在第 12 步清理）；完整清单见 `docs/BRAND-EXTERNAL-LIST.md`。
+除此之外上游文件未手工修改；LocalAgent 只保留上述两个 manifest 文件、内容未改。`src/langbot/templates/config.yaml` 里仍有 `banner.dedicated_url`/`repository_url` 等品牌链接（banner 已关闭，且将在第 12 步清理）；完整清单见 `docs/BRAND-EXTERNAL-LIST.md`。
 
 ## 4. 复核命令
 

@@ -1,0 +1,41 @@
+=== A-38 移除旧 LocalAgent 源码副本与测试 sys.path 注入 ===
+2026-12-22 17:50 CST
+
+【修复前】
+  kb-next/src/langbot/pkg/agent/native/localagent/：60 个跟踪文件 / 2.4MB 的
+  LocalAgent 0.2.22 旧副本，含 pkg/rag.py（旧 RAG 实现）、pkg/agent_core、
+  tests、readme、assets、uv.lock 等；生产运行时已改用
+  langbot/pkg/agent/native/（移植版），只有：
+    - descriptor.py:35 读取 localagent/components/runner/default.yaml
+    - tests/product/test_upstream.py 读取 localagent/manifest.yaml
+  kb-next/tests/conftest.py 第 9-14 行把 localagent/ 注入 sys.path，
+  测试可能误导入旧 pkg/rag.py。
+  kb-next/tools/smoke_native_core.py 也 sys.path 注入 localagent 并
+  `from pkg.agent_core import ...`（删除副本后该测试先失败，已一并改为移植模块）。
+
+【复现测试】kb-next/tests/product/test_localagent_trim.py
+  HEAD 干净 worktree：2 failed / 1 passed
+    - test_only_manifests_remain：旧文件还在
+    - test_conftest_does_not_inject_localagent_syspath：conftest 仍注入
+  修复后：3 passed
+
+【修法】
+  - git rm 删除 localagent/ 下除 manifest.yaml、components/runner/default.yaml
+    外的 58 个跟踪文件；清掉 __pycache__/.ruff_cache/pkg/tests 残留。
+    目录 2.4MB → 20KB，2 个文件。
+  - conftest 只把 kb-next/src 加入 sys.path，移除 LOCALAGENT 注入。
+  - tools/smoke_native_core.py 改从移植的 langbot.pkg.agent.native
+    （AgentLoop/LangBotModelAdapter/LangBotContextHooks/LangBotToolExecutor/
+    ContextBudget/ContextCompactor）导入；manifest 路径仍读保留的两个文件。
+  - docs/UPSTREAM.md 与 BRAND-EXTERNAL-LIST 记录更新为「只保留两个 manifest」。
+
+【修复后】
+  grep 'from pkg'（kb-next 源码/测试/工具，除 .venv/sdk/evidence）：0 处；
+  grep localagent：仅保留 manifest 路径引用（descriptor、smoke metadata、
+  test_upstream、新测试）与历史说明。
+  kb-next/.venv/bin/python -m pytest tests/product/test_localagent_trim.py
+    tests/product/test_upstream.py tests/product/test_native_runner_wiring.py：22 passed
+  tests/product + tests/native_agent：868 passed
+  tests/kb_core + tests/legacy：80 passed
+  生产导入路径不变：descriptor.build_builtin_local_agent_descriptor() 仍从保留的
+    default.yaml 构造 builtin:knowledgehub/LocalAgent/default，test_native_runner_wiring 通过。
