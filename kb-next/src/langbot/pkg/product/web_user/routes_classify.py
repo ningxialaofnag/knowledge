@@ -76,6 +76,8 @@ def register_routes(app, ap=None, *, settings=None) -> None:
             if denied is not None:
                 return denied
             body = await request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return json_error("请求体必须是 JSON 对象", 400)
             try:
                 result = await _run(svc.run, body.get("mechanism") or "fast",
                                     body.get("k_mode") or "auto", body.get("k"))
@@ -124,9 +126,14 @@ def register_routes(app, ap=None, *, settings=None) -> None:
             if denied is not None:
                 return denied
             body = await request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return json_error("请求体必须是 JSON 对象", 400)
+            draft = body.get("draft", False)
+            if not isinstance(draft, bool):
+                return json_error("draft 必须是布尔值", 400)
             try:
                 result = await _run(svc.rename, str(body.get("galaxy_id") or ""),
-                                    body.get("name"), draft=bool(body.get("draft")))
+                                    body.get("name"), draft=draft)
             except ClassifyError as exc:
                 return json_error(str(exc), 400)
             _audit(ap, "classify.rename", {"galaxy_id": body.get("galaxy_id")})
@@ -142,9 +149,14 @@ def register_routes(app, ap=None, *, settings=None) -> None:
             if denied is not None:
                 return denied
             body = await request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return json_error("请求体必须是 JSON 对象", 400)
+            draft = body.get("draft", False)
+            if not isinstance(draft, bool):
+                return json_error("draft 必须是布尔值", 400)
             try:
                 result = await _run(svc.restore_name, str(body.get("galaxy_id") or ""),
-                                    draft=bool(body.get("draft")))
+                                    draft=draft)
             except ClassifyError as exc:
                 return json_error(str(exc), 400)
             _audit(ap, "classify.restore", {"galaxy_id": body.get("galaxy_id")})
@@ -160,6 +172,8 @@ def register_routes(app, ap=None, *, settings=None) -> None:
             if denied is not None:
                 return denied
             body = await request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return json_error("请求体必须是 JSON 对象", 400)
             try:
                 result = await _run(svc.save_draft_names, body.get("names") or {})
             except ClassifyError as exc:
