@@ -597,6 +597,7 @@
             <button type="button" data-set="task" onclick="setSettingsTab('task')">自动任务</button>
             <button type="button" data-set="dirsync" onclick="setSettingsTab('dirsync')">采集与同步</button>
             <button type="button" data-set="wps" onclick="setSettingsTab('wps')">WPS同步</button>
+            <button type="button" data-set="classify" onclick="setSettingsTab('classify')">分类设置</button>
             <span class="set-tab-sep" aria-hidden="true">智能写作</span>
             <button type="button" data-set="agent_model" onclick="setSettingsTab('agent_model')">模型</button>
             <button type="button" data-set="agent_chat" onclick="setSettingsTab('agent_chat')">对话助手</button>
@@ -684,6 +685,49 @@
             <div class="card set-card">
               <div class="section-title" style="margin-top:0"><span class="bar"></span>上次同步结果</div>
               <div id="wpsLast" class="agent-meta">尚未同步。</div>
+            </div>
+          </div>
+
+          <div class="set-panel" data-set="classify">
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>分类设置</div>
+              <div class="agent-note">一键把全部文档按向量空间的相似度分到若干主题星系。星系数由语料规模自动算（k = round(√(篇数 / 30))，6–40），点开始后先出草稿，逐个改名后再应用；名字只是显示标签，改名字不重新分类。对话记录是独立顶层星系，不参与业务聚类，下面再分子类。重名只提示不拦；空名或超过 16 字会拒绝；AI 原名永不覆盖，可随时恢复。</div>
+              <div id="classifyStatus" class="agent-meta">读取分类状态…</div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>分类机制与星系数</div>
+              <div class="grid g2" id="classifyMechanisms"><div class="loading">读取机制…</div></div>
+              <div class="set-row"><div class="set-label"><b>星系数</b><small>自动按篇数算；手动锁定 8–40</small></div><div class="set-control"><label class="check"><input type="radio" name="clfKMode" value="auto" checked onchange="clfKModeChange()"> 自动</label> <label class="check"><input type="radio" name="clfKMode" value="manual" onchange="clfKModeChange()"> 手动</label> <input id="clfK" type="number" min="8" max="40" step="1" style="max-width:90px" disabled></div></div>
+              <div class="agent-note" id="clfHint"></div>
+              <div class="set-actions">
+                <button type="button" class="btn primary" onclick="clfRun()">开始分类</button>
+                <button type="button" class="btn" onclick="clfRefresh()">刷新状态</button>
+                <span class="state" id="clfRunState"></span>
+              </div>
+            </div>
+            <div class="card set-card" id="clfDraftCard" hidden>
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>分类草稿（待命名 / 待应用）</div>
+              <div id="clfDraftBody"></div>
+              <div class="set-actions">
+                <button type="button" class="btn" onclick="clfSaveDraftNames()">保存草稿命名</button>
+                <button type="button" class="btn primary" onclick="clfApply()">应用这套分类</button>
+                <button type="button" class="btn" onclick="clfDiscard()">放弃草稿</button>
+              </div>
+            </div>
+            <div class="card set-card" id="clfCurrentCard" hidden>
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>当前分类（已应用）</div>
+              <div id="clfCurrentBody"></div>
+              <div class="set-actions">
+                <button type="button" class="btn" onclick="clfRollback()">回滚到上一版</button>
+              </div>
+            </div>
+            <div class="card set-card" id="clfHealthCard" hidden>
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>分类体检</div>
+              <div id="clfHealthBody"></div>
+            </div>
+            <div class="card set-card" id="clfHistoryCard" hidden>
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>分类变更</div>
+              <div id="clfHistoryBody"></div>
             </div>
           </div>
 
@@ -905,7 +949,7 @@
     settings: {title:'系统设置', sub:'知识生成、采集同步与图谱参数', group:'管理'},
     unavailable: {title:'入口暂缓', sub:'该页面尚未接入或已按计划暂缓', group:'提示'}
   };
-  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'采集与同步', wps:'WPS同步', agent_model:'模型', agent_chat:'对话助手', agent_channels:'渠道', agent_flow:'流程与角色', agent_ext:'插件与技能', agent_policy:'权限与出站', about:'关于与版权'};
+  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'采集与同步', wps:'WPS同步', classify:'分类设置', agent_model:'模型', agent_chat:'对话助手', agent_channels:'渠道', agent_flow:'流程与角色', agent_ext:'插件与技能', agent_policy:'权限与出站', about:'关于与版权'};
   let current = 'agent';
   let cfg = null;
   let inflight = false;
@@ -1168,6 +1212,7 @@
     $$('.set-panel').forEach(p => p.classList.toggle('on', p.dataset.set === key));
     if (window.KB_AGENT_LOAD && key.indexOf('agent_') === 0) window.KB_AGENT_LOAD(key);
     if (key === 'wps' && window.loadWps) window.loadWps();
+    if (key === 'classify' && window.loadClassify) window.loadClassify();
     if (!EMBED) try { history.replaceState(null, '', location.pathname + '?page=settings#' + key); } catch(e){}
   }
   window.addEventListener('hashchange', () => {
@@ -2746,5 +2791,6 @@ Object.assign(window, {
 </script>
 <script src="/static/ui-v2/settings-agent.js"></script>
 <script src="/static/ui-v2/settings-wps.js"></script>
+<script src="/static/ui-v2/settings-classify.js"></script>
 </body>
 </html>
