@@ -1,0 +1,6 @@
+WPS 文档入库验证 2026-12-22 20:47:29
+文件: sources/workdocs/WPS云文档同步使用说明.docx (37KB, 上传接口 /api/fs/upload 返回 ok)
+入库: reprocess_one.py 完成 chunks=2
+文章管理 total 1
+  WPS云文档同步使用说明.docx completed 已解析入库，可检索 37 KB
+检索(k=30, q=已同步到文档管理的文章 714 篇) 结果包含: WPS云文档同步使用说明.docx

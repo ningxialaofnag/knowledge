@@ -983,8 +983,16 @@
     if (!isFinite(v)) return 'rgba(200,214,232,' + alpha + ')';
     return 'rgba(' + ((v >> 16) & 255) + ',' + ((v >> 8) & 255) + ',' + (v & 255) + ',' + alpha + ')';
   }
+  function embedDesktopFrame() {
+    /* 嵌入浅色外壳的固定图框（1440×900 设计坐标）：四档共用同一位置与大小，
+       左右分别是文字信息列与详情/观测面板，框本身不再被面板遮住。 */
+    return { x: 344, y: 150, w: 730, h: 580 };
+  }
   function relViewport(mobile) {
     if (mobile) return { x: 0, y: 0, w: MW, h: MH };
+    if (document.documentElement.classList.contains('embed')) {
+      return embedDesktopFrame();
+    }
     /* 顶部标题/说明区在 y<344，右侧是 336px 的关系面板；图只排进剩下的区域。 */
     return { x: 18, y: 344, w: 1030, h: 494 };
   }
@@ -1086,6 +1094,10 @@
   }
   function starViewport(mobile) {
     if (mobile) return { x: 0, y: 0, w: MW, h: MH };
+    if (document.documentElement.classList.contains('embed')) {
+      /* 嵌入时四档共用同一个固定图框；只有图内镜头内容随视图变化。 */
+      return embedDesktopFrame();
+    }
     /* 总览/文档没有常驻的右侧关系面板，图卡用满整宽（左右各留 18/22px）。 */
     return { x: 18, y: 344, w: 1400, h: 494 };
   }
@@ -1123,7 +1135,11 @@
     var v = starViewport(mobile);
     /* 手机端原本的 360×500 构图已经把五团/文档星团放进图卡，保持 1:1 更稳。 */
     if (mobile) return { cx: MW / 2, cy: MH / 2, base: 1, zoom: 1 };
-    var e = starExtent(view), padX = view === 'overview' ? 48 : 40, padY = view === 'library' ? 48 : 30;
+    var embed = document.documentElement.classList.contains('embed');
+    /* 文档星团里的卡片比坐标点宽，嵌入固定图框后多留边，避免卡片贴边被裁。 */
+    var e = starExtent(view),
+      padX = view === 'overview' ? (embed ? 64 : 48) : (embed ? 150 : 40),
+      padY = view === 'library' ? (embed ? 70 : 48) : (embed ? 36 : 30);
     var base = Math.min(
       (v.w - padX * 2) / Math.max(1, e.maxX - e.minX),
       (v.h - padY * 2) / Math.max(1, e.maxY - e.minY)
@@ -1549,8 +1565,8 @@
   function relUpdateSummary() {
     var el = document.getElementById('rel-summary');
     if (!el) return;
-    if (REL.error) { el.textContent = '关系图谱读取失败：' + REL.error; return; }
-    if (!REL.loaded) { el.textContent = '正在读取知识图谱…'; return; }
+    if (REL.error) { el.textContent = '关系图谱读取失败：' + REL.error; placeLeftControls(); return; }
+    if (!REL.loaded) { el.textContent = '正在读取知识图谱…'; placeLeftControls(); return; }
     var m = REL.meta || {}, sel = relSelectedNode();
     var nodes = relDisplayNodes(false), links = relDisplayLinks(false);
     var filtered = !!(REL.edgeFocus && REL.edgeFocus.length);
@@ -1570,6 +1586,7 @@
         '</b> 条关系' + filt + '；全库 <b>' + fmtN(m.total_nodes || 31612) + '</b> 个节点 / <b>' +
         fmtN(m.total_edges || 163122) + '</b> 条关系。<br>箭头 = 有向关系，没有箭头的线是双向关系；越粗权重越高；点节点进入它的关联网络。';
     }
+    placeLeftControls();
   }
   function relEnsureDocs(id) {
     if (!id || REL.docs[id]) return;
@@ -3742,6 +3759,27 @@
     });
     updateRailUI();
     updateFocusCopy();
+    placeLeftControls();
+  }
+
+  /* 左栏控制卡：放在当前视图左列（总览 hero / 图谱 rel-head / 文档 library-hero）
+     的实际底部之下，避免窄舞台时字号按比例放大后与说明文字重叠。 */
+  function placeLeftControls() {
+    var c = document.querySelector('.controls');
+    if (!c) return;
+    if (!document.documentElement.classList.contains('embed') || window.innerWidth <= 900
+        || window.innerHeight < 620) {
+      c.style.top = '';
+      return;
+    }
+    var view = body.dataset.view || 'focus';
+    var el = view === 'focus' ? document.querySelector('.rel-head')
+      : view === 'library' ? document.querySelector('.library-hero')
+      : document.querySelector('.hero.hero-min');
+    if (!el || !el.offsetHeight) return;
+    var sr = stage.getBoundingClientRect(), er = el.getBoundingClientRect();
+    var top = (er.bottom - sr.top) / (STAGE_SCALE || 1) + 26;
+    c.style.top = Math.round(top) + 'px';
   }
 
   function syncURL(push) {
@@ -3826,6 +3864,10 @@
     updateDocLinked();
     canvas.style.cursor = view === 'focus' ? 'grab' : '';
     setViewUI(view);
+    if (document.documentElement.classList.contains('embed') && window.innerWidth > 900) {
+      /* 总览/文档的右侧信息列由观测侧栏补位，图谱/对话由关系详情面板补位；两者同一位置 */
+      setPanel(view === 'overview' || view === 'library');
+    }
     /* 所有进出档与同档换星团共用同一个插值时长，镜头不会忽快忽慢。 */
     startTransition(makeTarget(view, selected), TRANSITION_MS);
     needsRedraw = true;
@@ -3894,6 +3936,7 @@
   });
   window.addEventListener('resize', function () {
     fitStage();
+    placeLeftControls();
     setupMobileCanvas();
     measureFanTargets();
     sizeChart();
@@ -4489,6 +4532,10 @@
     if (starIsActive() && currentView !== 'focus') starStartCruise(true);
     relUpdateZoomUI();
     relUpdateCruiseUI();
+    if (document.documentElement.classList.contains('embed') && window.innerWidth > 900
+        && (currentView === 'overview' || currentView === 'library')) {
+      setPanel(true);
+    }
     requestAnimationFrame(frame);
     loadLive();
   }

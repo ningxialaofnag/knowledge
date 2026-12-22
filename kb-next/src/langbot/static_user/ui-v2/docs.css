@@ -487,8 +487,9 @@ body:not(.graph-page) #v-docs .fs-tools { background: transparent; }
 }
 
 /* ---- 文档管理 · 目录管理与文章管理两个分区 ---- */
-.docs-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px}
-.docs-tab{display:flex;align-items:center;gap:11px;min-width:0;text-align:left;border:1px solid var(--lt-line);background:#fff;border-radius:12px;padding:10px 13px;cursor:pointer;color:var(--dim);box-shadow:0 1px 2px rgba(31,37,45,.04);transition:border-color .15s,box-shadow .15s,background .15s}
+.docs-tabs{display:flex;gap:10px;margin:0 0 12px}
+.docs-tab{display:flex;flex:1 1 0;align-items:center;gap:11px;min-width:0;text-align:left;border:1px solid var(--lt-line);background:#fff;border-radius:12px;padding:10px 13px;cursor:pointer;color:var(--dim);box-shadow:0 1px 2px rgba(31,37,45,.04);transition:border-color .15s,box-shadow .15s,background .15s}
+.docs-tab[hidden]{display:none}
 .docs-tab:hover{border-color:rgba(228,191,116,.55);background:#FFFDF8}
 .docs-tab.active{border-color:rgba(228,191,116,.75);background:linear-gradient(180deg,#FFFDF8,#FFF8EA);box-shadow:0 4px 14px rgba(228,191,116,.16);color:var(--txt)}
 .docs-tab-ico{width:34px;height:34px;flex:0 0 auto;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:rgba(228,191,116,.14);color:#9A7425}
@@ -523,7 +524,7 @@ body:not(.graph-page) #v-docs .fs-tools { background: transparent; }
   #v-docs .fs-main .docs-dir-table tbody td:nth-child(4){display:table-cell}
 }
 @media (max-width:760px){
-  .docs-tabs{grid-template-columns:1fr}
+  .docs-tabs{flex-direction:column}
   .docs-tab{padding:9px 11px}
   .docs-tab-tx small{white-space:normal}
   .docs-scope{padding:7px 12px}
@@ -550,12 +551,28 @@ body:not(.graph-page) #v-docs .fs-tools { background: transparent; }
   html.embed #v-docs .docs-files-wrap{height:calc(100dvh - 244px);min-height:430px}
 }
 
-/* 2026-12-21 用户要求：文章管理、目录管理、上传文章三大功能严格分开。 */
-.docs-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* 2026-12-21 用户要求：文章管理、目录管理、上传文章三大功能严格分开。
+   2026-12-22：WPS文档按后台 WPS 同步开关显示/隐藏，入口数不定，用弹性布局自动均分。 */
 .docs-tab-tx small{white-space:normal}
 #docsTabUploadN{max-width:110px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:middle}
 @media (max-width:900px){
-  .docs-tabs{grid-template-columns:1fr}
+  .docs-tabs{flex-direction:column}
+}
+
+/* WPS文档分区：顶部同步状态 + 同步目录文档列表。 */
+.wps-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px;margin-bottom:12px}
+.wps-head-l{display:flex;align-items:center;gap:10px;min-width:0}
+.wps-head-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wps-head-tx b{font-size:13px;font-weight:600;color:var(--txt)}
+.wps-head-tx small{font-size:11px;color:var(--dim2);overflow-wrap:anywhere}
+.wps-head-acts{display:flex;gap:6px;flex-wrap:wrap}
+.wps-state{display:inline-flex;align-items:center;border-radius:999px;padding:3px 10px;font-size:11px;white-space:nowrap;border:1px solid transparent}
+.wps-state.ok{color:#2f7a55;background:rgba(62,125,97,.12);border-color:rgba(62,125,97,.28)}
+.wps-state.warn{color:#9a7425;background:rgba(228,191,116,.16);border-color:rgba(228,191,116,.38)}
+.wps-state.bad{color:#b23a3a;background:rgba(178,58,58,.1);border-color:rgba(178,58,58,.28)}
+@media (max-width:900px){
+  .wps-head{align-items:flex-start}
+  .wps-head-acts{width:100%}
 }
 
 /* 上传文章独立入口：目标选择 + 大拖拽区，不再和文章列表混在一起。 */
@@ -578,3 +595,191 @@ body:not(.graph-page) #v-docs .fs-tools { background: transparent; }
   .up-actions{flex-direction:column}
   .up-actions .btn{width:100%;justify-content:center}
 }
+
+/* 2026-12-22 S-459 补丁：固定表宽下被隐藏的中间列仍会占走自动列宽，桌面上改成 0 宽单元格。 */
+@media (min-width: 761px) and (max-width: 1500px){
+  #v-docs .fs-main .docs-article-table thead th:nth-child(3),
+  #v-docs .fs-main .docs-article-table tbody td:nth-child(3){
+    display:table-cell !important;width:0 !important;padding-left:0 !important;padding-right:0 !important;
+    border-left:0 !important;border-right:0 !important;overflow:hidden;font-size:0
+  }
+}
+@media (min-width: 761px) and (max-width: 1400px){
+  #v-docs .fs-main .docs-article-table thead th:nth-child(4),
+  #v-docs .fs-main .docs-article-table tbody td:nth-child(4),
+  #v-docs .fs-main .docs-article-table thead th:nth-child(6),
+  #v-docs .fs-main .docs-article-table tbody td:nth-child(6){
+    display:table-cell !important;width:0 !important;padding-left:0 !important;padding-right:0 !important;
+    border-left:0 !important;border-right:0 !important;overflow:hidden;font-size:0
+  }
+}
+
+/* WPS文档表：6 列独立定宽，不被文章表的断点隐藏规则误伤。 */
+#v-docs .fs-main .wps-article-table{table-layout:fixed;width:100%}
+#v-docs .fs-main .wps-article-table thead th:nth-child(1){width:auto;min-width:0}
+#v-docs .fs-main .wps-article-table thead th:nth-child(2){width:64px}
+#v-docs .fs-main .wps-article-table thead th:nth-child(3){width:58px}
+#v-docs .fs-main .wps-article-table thead th:nth-child(4){width:136px}
+#v-docs .fs-main .wps-article-table thead th:nth-child(5){width:110px}
+#v-docs .fs-main .wps-article-table thead th:nth-child(6){width:120px}
+@media (min-width: 761px){
+  #v-docs .fs-main .wps-article-table thead th:nth-child(2),
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(2),
+  #v-docs .fs-main .wps-article-table thead th:nth-child(3),
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(3),
+  #v-docs .fs-main .wps-article-table thead th:nth-child(4),
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(4),
+  #v-docs .fs-main .wps-article-table thead th:nth-child(5),
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(5),
+  #v-docs .fs-main .wps-article-table thead th:nth-child(6),
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(6){display:table-cell !important}
+}
+@media (max-width: 760px){
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(1){grid-column:1 / -1;grid-row:1;text-align:left}
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(2),
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(3),
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(4),
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(5){display:none}
+  #v-docs .fs-main .wps-article-table tbody td:nth-child(6){
+    grid-column:1 / -1;grid-row:2;display:flex;flex-wrap:wrap;gap:6px;
+    padding-left:0 !important;white-space:normal !important
+  }
+  #v-docs .fs-main .wps-article-table tbody td[colspan]{grid-column:1 / -1;grid-row:1;text-align:left}
+}
+
+/* ============================================================
+   2026-12-23 文档管理页铺满视口 + 紧凑页头
+   用户反馈：文章内容框没有到底，中间只显示几行，大片留白，显得不精致。
+   根因：fs-wrap 用 100dvh-392 / 100dvh-214 猜高度，页头+分区占了 300px 左右，
+   1024 宽时 fs-main 还比 fs-wrap 高出 80~120px，页面滚到底后卡片下面仍留白；
+   页头标题/说明/按钮又占去一大块首屏。改为桌面端 flex 把剩余高度真正给列表，
+   页头压成一行标题+说明，分区在平板上两列排布。
+   ============================================================ */
+body:not(.graph-page) #v-docs .page-head.docs-head {
+  position: relative;
+  align-items: flex-start;
+  padding: 0 2px 10px;
+  margin-bottom: 12px;
+  gap: 12px;
+}
+body:not(.graph-page) #v-docs .page-head.docs-head .pk { display: none; }
+body:not(.graph-page) #v-docs .page-head.docs-head .ph-copy { flex: 1 1 auto; min-width: 0; }
+body:not(.graph-page) #v-docs .page-head.docs-head h1 {
+  margin: 0 0 4px;
+  font-size: clamp(26px, 2.2vw, 34px);
+  line-height: 1.2;
+}
+body:not(.graph-page) #v-docs .page-head.docs-head .lead {
+  max-width: calc(100% - 138px);
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body:not(.graph-page) #v-docs .page-head.docs-head .ph-actions {
+  position: absolute;
+  right: 2px;
+  bottom: 12px;
+  margin: 0;
+}
+@media (max-width: 900px) {
+  body:not(.graph-page) #v-docs .page-head.docs-head .lead { display: none; }
+  body:not(.graph-page) #v-docs .page-head.docs-head .ph-actions {
+    position: static;
+    margin-top: 9px;
+  }
+}
+@media (min-width: 901px) {
+  body:not(.graph-page).docs-page.docs-files .content {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 18px;
+  }
+  body:not(.graph-page).docs-page.docs-files #v-docs.active {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
+  body:not(.graph-page).docs-page.docs-files #v-docs .page-pad {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
+  body:not(.graph-page).docs-page.docs-files #v-docs .page-head,
+  body:not(.graph-page).docs-page.docs-files #v-docs .docs-tabs { flex: 0 0 auto; }
+  body:not(.graph-page).docs-page.docs-files #v-docs .docs-pane.active {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  body:not(.graph-page).docs-page.docs-files #v-docs .fs-wrap {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  body:not(.graph-page).docs-page.docs-files #v-docs .fs-main {
+    height: auto;
+    min-height: 0;
+  }
+  body:not(.graph-page).docs-page.docs-files #v-docs .table-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+  }
+}
+/* 平板/手机：四个分区卡片不再一列竖排，省出的高度给文章列表 */
+@media (min-width: 561px) and (max-width: 900px) {
+  #v-docs .docs-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #v-docs .docs-tab { flex: none; }
+}
+
+/* 被隐藏的定宽列仍保留 0 宽 table-cell（S-459 为了不占自动列宽），
+   但单元格里的文字在 0 宽下会逐字竖排，把 1280/1024 宽度下的行高从 65px 撑到 92px，
+   一屏只能看见 2~3 行。这里把 0 宽列里的内容一并隐藏，行高回到正常。 */
+@media (min-width: 761px) and (max-width: 1500px) {
+  #v-docs .fs-main .docs-article-table tbody td:nth-child(3) > * { display: none !important; }
+}
+@media (min-width: 761px) and (max-width: 1400px) {
+  #v-docs .fs-main .docs-article-table tbody td:nth-child(4) > *,
+  #v-docs .fs-main .docs-article-table tbody td:nth-child(6) > * { display: none !important; }
+}
+/* 1024~1180 宽度：搜索/排序/状态筛单行横滑，不再折成两行；分区说明文字让位给文章列表 */
+@media (min-width: 761px) and (max-width: 1180px) {
+  #v-docs .fs-tools {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #v-docs .fs-tools::-webkit-scrollbar { display: none; }
+  #v-docs .fs-tools .search-wrap { flex: 0 0 220px; }
+  #v-docs #fsSort { flex: 0 0 104px; }
+  #v-docs #docStatusPills {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent);
+  }
+  #v-docs #docStatusPills::-webkit-scrollbar { display: none; }
+  #v-docs .fs-tools .sp { display: none; }
+  #v-docs .docs-tab-tx small { display: none; }
+}
+
+/* 状态筛在横滑容器里不能被 flex 压缩后折成两行；保持单行高度 */
+#v-docs #docStatusPills .pill { flex: 0 0 auto; white-space: nowrap; }

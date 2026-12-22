@@ -19,6 +19,7 @@ from __future__ import annotations
 
 def register_user_shell(app, ap=None, *, settings=None) -> None:
     from .routes_agentroots import register_routes as register_agentroots
+    from .routes_classify import register_routes as register_classify
     from .routes_dirsync import register_routes as register_dirsync
     from .routes_docs import register_routes as register_docs
     from .routes_graph import register_routes as register_graph
@@ -35,6 +36,7 @@ def register_user_shell(app, ap=None, *, settings=None) -> None:
     register_graph(app, ap)
     register_materials(app, ap)
     register_wps(app, ap, settings=settings)
+    register_classify(app, ap, settings=settings)
 
 
 __all__ = ['register_user_shell']

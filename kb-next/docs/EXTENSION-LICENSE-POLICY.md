@@ -9,7 +9,7 @@
 
 - `builtin/extensions.json` 当前包含 **5 个内置核心扩展**（随产品提供）和
   **2 个开源示例插件**（GoogleSearch、HelloPlugin）。
-- 静态条目在加载时逐项校验：`license` 必须是有效 SPDX 标识、`core` 兼容当前
+- 静态条目在加载时逐项校验：`license` 必须在产品内置的 SPDX 标识白名单内、`core` 兼容当前
   上游版本、`permissions` 必须在允许的能力表内、`components` 必须是已支持的
   组件类型；校验失败条目不进入可安装列表，并记入 `invalid_catalog`。
 - 静态条目可以指向 GitHub/Gitee Release 包或固定 commit 的仓库子目录；
@@ -23,7 +23,7 @@
 | 许可证 | 插件 `metadata.license`（本地/上传包）或静态目录 `license` 必须是有效 SPDX 标识；`UNKNOWN`、`NOASSERTION`、`NONE`、`PROPRIETARY`、`CUSTOM` 与空值拒绝 | `extension_license_missing` |
 | 兼容性 | `core` 范围必须与当前上游版本兼容 | `extension_incompatible` |
 | 权限 | 只允许已声明的 LangBot 能力；越权声明拒绝 | `extension_permission_*` |
-| 组件 | 只允许已支持的 SDK 组件类别（Command/EventListener/Tool/Webhook/Runner/Page/KnowledgeEngine/Parser） | `extension_component_invalid` |
+| 组件 | 只允许已支持的 SDK 组件类别（Command/EventListener/Tool/Webhook/Runner/Page）；知识引擎/解析器组件随自带 RAG 下线 | `extension_component_invalid` |
 | 来源 | 仅内置、GitHub/Gitee Release/仓库静态条目、本地 `.lbpkg`；不接受任意市场/服务端地址 | `extension_source_invalid` |
 
 SPDX 允许示例：`MIT`、`Apache-2.0`、`BSD-3-Clause`、`GPL-3.0-only`；

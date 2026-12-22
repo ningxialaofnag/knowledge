@@ -1,0 +1,8 @@
+matrix --pages settings classify 结果（含 5 档宽度）：
+/360/settings:classify/docOverflow: 0
+/390/settings:classify/docOverflow: 0
+/768/settings:classify/docOverflow: 0
+/1024/settings:classify/docOverflow: 0
+/1440/settings:classify/docOverflow: 0
+
+全部页面/视口问题 0（matrix 输出尾行「有问题的页面/视口: 0」）

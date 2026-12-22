@@ -1,0 +1,4 @@
+normal: {'view': 'v-conv', 'days': 411, 'meta': '16 条消息 · 最新在上', 'errors': []}
+error_ui: 对话记录读取失败：Failed to fetch | 重试
+after_retry: {'days': 411, 'retryBtn': False, 'meta': '16 条消息 · 最新在上'}
+errors: []

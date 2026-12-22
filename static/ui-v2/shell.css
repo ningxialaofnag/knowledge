@@ -813,3 +813,69 @@ body:not(.graph-page) .main.chrome-tucked > .topbar {
   border-bottom-width: 0;
   pointer-events: none;
 }
+
+/* ============================================================
+   P7 · 侧栏入口与选中态（2026-12-22 用户反馈）
+   问题：智能写作主入口和普通菜单选中态都是同一层深蓝，分不清
+   「随时可点的入口」和「我现在在哪一页」。
+   做法：主入口固定浅蓝并加流动光效与呼吸阴影，表示一直可点；
+   普通菜单只有当前选中项是深色（.nav-indicator 滑块），一次一个。
+   ============================================================ */
+.side .nav-item.primary,
+.side .nav-item.primary:hover,
+.side .nav-item.primary:active,
+.side .nav-item.primary.active,
+.side .nav-item.primary.active:hover {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(130% 130% at 100% 0%, rgba(255, 255, 255, .28), transparent 52%),
+    linear-gradient(120deg, #7FAED6 0%, #5A89B3 48%, #6FA0C9 100%);
+  background-size: 140% 140%, 200% 200%;
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, .25);
+  box-shadow: 0 14px 26px -20px rgba(46, 90, 130, .55), inset 0 1px 0 rgba(255, 255, 255, .28);
+  animation: kbEntryFlow 7s ease-in-out infinite alternate, kbEntryGlow 4.8s ease-in-out infinite;
+}
+.side .nav-item.primary .nav-label { color: #FFFFFF; }
+.side .nav-item.primary .ic {
+  background: rgba(255, 255, 255, .20);
+  color: #FFF3DC;
+}
+.side .nav-item.primary::after {
+  content: "";
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .30), transparent);
+  transform: translateX(-180%) skewX(-18deg);
+  animation: kbEntrySheen 5.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes kbEntryFlow {
+  from { background-position: 100% 100%, 100% 50%; }
+  to   { background-position: 0% 0%, 0% 50%; }
+}
+@keyframes kbEntryGlow {
+  0%, 100% { box-shadow: 0 14px 26px -20px rgba(46, 90, 130, .55), inset 0 1px 0 rgba(255, 255, 255, .28); }
+  50%      { box-shadow: 0 18px 30px -16px rgba(46, 90, 130, .72), inset 0 1px 0 rgba(255, 255, 255, .42); }
+}
+@keyframes kbEntrySheen {
+  0%, 20%  { transform: translateX(-180%) skewX(-18deg); }
+  55%, 100% { transform: translateX(320%) skewX(-18deg); }
+}
+/* 当前页选中态统一用更深的藏青，与浅蓝入口拉开层次 */
+.side .nav-indicator {
+  background: linear-gradient(135deg, #2E4F6F 0%, #1B3249 100%);
+  box-shadow: 0 16px 26px -20px rgba(18, 40, 62, .80), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+@media (prefers-reduced-motion: reduce) {
+  .side .nav-item.primary,
+  .side .nav-item.primary:hover,
+  .side .nav-item.primary:active,
+  .side .nav-item.primary.active,
+  .side .nav-item.primary.active:hover { animation: none; }
+  .side .nav-item.primary::after { display: none; }
+}

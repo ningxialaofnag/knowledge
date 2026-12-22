@@ -79,15 +79,34 @@ def _fmt_ts(ts: float | None) -> str:
         return ""
 
 
+def _clip_utf8(text: str, max_bytes: int) -> str:
+    """按 UTF-8 字节数截断，不切坏多字节字符。"""
+    raw = str(text or "").encode("utf-8")
+    if len(raw) <= max_bytes:
+        return str(text or "")
+    cut = raw[:max_bytes]
+    while cut:
+        try:
+            return cut.decode("utf-8")
+        except UnicodeDecodeError:
+            cut = cut[:-1]
+    return ""
+
+
 def _safe_name(value: Any, default: str = "未命名") -> str:
-    """把云文档里的名称变成单层安全文件名（保留原扩展名）。"""
+    """把云文档里的名称变成单层安全文件名（保留原扩展名，按 UTF-8 字节截断）。"""
     name = str(value or "").replace("\\", "/").split("/")[-1].strip()
     name = _CTRL_RE.sub("", name).replace("\u200b", "")
     if name in ("", ".", ".."):
         name = default
     if name.startswith("."):
         name = "_" + name
-    name = name[:180].rstrip(" .")
+    # Linux 单文件名上限 255 字节；给 .md 和冲突后缀预留空间，源名最多 180 字节。
+    if len(name.encode("utf-8")) > 180:
+        stem, ext = os.path.splitext(name)
+        ext = _clip_utf8(ext, 32)
+        stem = _clip_utf8(stem, max(1, 180 - len(ext.encode("utf-8"))))
+        name = (stem.rstrip(" .") + ext)
     return name or default
 
 
@@ -887,9 +906,12 @@ class WpsSyncManager:
         name = _safe_name(file.get("name"))
         ext = os.path.splitext(name)[1].lower()
         target_name = name if ext == ".md" else name + ".md"
-        if len(target_name) > 180:
+        # 目标名同样按字节限制：给 -<fid8>-N 冲突后缀留出余量，不能超 NAME_MAX。
+        if len(target_name.encode("utf-8")) > 200:
             stem, suffix = os.path.splitext(target_name)
-            target_name = stem[:150] + suffix
+            suffix = _clip_utf8(suffix, 32)
+            stem = _clip_utf8(stem, max(1, 200 - len(suffix.encode("utf-8"))))
+            target_name = stem + suffix
         target_parts = [self._target_dir_rel()]
         if parent:
             target_parts.append(parent)
@@ -974,6 +996,18 @@ class WpsSyncManager:
         with self._lock:
             self._current = "扫描 WPS 云文档…"
         drive_id, files, folders, shortcuts = self._scan_remote()
+        # 目录列举失败（限流/分页异常等）不是「远端删除」：记录这些目录前缀，
+        # 本轮保留其中旧 manifest 条目并跳过删除计数（2026-12-23 B-10）。
+        unreadable_prefixes = [
+            str(item.get("path") or "").strip("/")
+            for item in shortcuts
+            if item.get("type") == "unreadable-folder" and str(item.get("path") or "").strip("/")
+        ]
+
+        def _in_unreadable(path: Any) -> bool:
+            value = str(path or "").strip("/")
+            return any(value == prefix or value.startswith(prefix + "/") for prefix in unreadable_prefixes)
+
         with self._lock:
             self._current = f"写入 WPSDCS（发现 {len(files)} 个文件，{len(folders)} 个目录）…"
             self._manifest["drive_id"] = drive_id
@@ -995,6 +1029,7 @@ class WpsSyncManager:
             "failed": 0,
             "deleted": 0,
             "written": 0,
+            "unreadable": len(unreadable_prefixes),
         }
         processed = 0
         for file in files:
@@ -1013,6 +1048,10 @@ class WpsSyncManager:
                 "size": file.get("size"),
                 "updated_at": _fmt_ts(_now_ts()),
             }
+            # 失败/空正文分支也要保住上一轮已落盘的 target：否则下一轮 _initial_claimed
+            # 冲突，会写出 -<fid8> 副本而遗弃原文件（2026-12-23 B-11）。
+            if old and old.get("target"):
+                entry["target"] = old.get("target")
             if ext not in READABLE_EXTS:
                 same_skipped = bool(
                     old
@@ -1199,9 +1238,14 @@ class WpsSyncManager:
                 with self._lock:
                     self._current = f"已处理 {processed}/{len(files)} 个文件…"
 
-        for fid in old_files:
-            if fid not in new_files:
-                counts["deleted"] += 1
+        for fid, old_entry in old_files.items():
+            if fid in new_files:
+                continue
+            # 该条目所在目录本轮没读成：保留旧条目，不能当作云端已删除。
+            if isinstance(old_entry, dict) and _in_unreadable(old_entry.get("path")):
+                new_files[fid] = old_entry
+                continue
+            counts["deleted"] += 1
         # 远程删除只记录，不删本地内容；清单移除后下次再出现按新增处理。
         self._manifest["files"] = new_files
         self._manifest["updated_at"] = _fmt_ts(_now_ts())
@@ -1213,7 +1257,8 @@ class WpsSyncManager:
                 docupload.trigger_compile("wps-sync")
             except Exception as exc:  # noqa: BLE001 - 编译信号失败不影响同步结果
                 LOG.warning("WPS 同步后写编译信号失败: %s", exc)
-        keys = ("files", "folders", "new", "updated", "moved", "unchanged", "skipped", "failed", "deleted", "written")
+        keys = ("files", "folders", "new", "updated", "moved", "unchanged", "skipped",
+                "failed", "deleted", "written", "unreadable")
         return {key: int(counts.get(key) or 0) for key in keys}
 
     # ------------------------------------------------------------------ 守护线程

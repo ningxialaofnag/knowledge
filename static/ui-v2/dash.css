@@ -1078,3 +1078,95 @@ body:not(.graph-page) #v-dash .topic-more:focus-visible {
 /* 深蓝卡内的「进图谱」行：旧内联 .cc-txt 用的是浅底墨色，必须显式改回浅字 */
 body:not(.graph-page) #v-dash .ingest-card .ingest-sub .cc-txt { color: rgba(255, 255, 255, .74); }
 body:not(.graph-page) #v-dash .ingest-card .ingest-sub .cc-txt b { color: #F7F1E5; }
+
+/* ============================================================
+   P7 · 知识概览首屏再平衡（2026-12-22 用户反馈）
+   问题：深色「入库进度」与浅色「系统体检」并排但高度差很大，
+   右上体检卡下半截大片留白；深色卡独高又把下面四格数字推到屏外。
+   做法：标题与体检卡合到第一行（右上不再空），深色入库卡改为
+   通栏横向两栏、压扁高度，四格数字立即跟上。窄屏仍按
+   标题 → 入库 → 体检 顺序叠放。
+   ============================================================ */
+body:not(.graph-page) #v-dash .dash-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "head"
+    "ingest"
+    "doctor";
+  gap: 12px;
+  margin-bottom: 12px;
+}
+body:not(.graph-page) #v-dash .dash-stage > .page-head {
+  grid-area: head;
+  margin: 0;
+}
+body:not(.graph-page) #v-dash .dash-stage > .dash-status { display: contents; }
+body:not(.graph-page) #v-dash .dash-stage .ingest-card {
+  grid-area: ingest;
+  margin: 0;
+}
+body:not(.graph-page) #v-dash .dash-stage .doctor-card {
+  grid-area: doctor;
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  body:not(.graph-page) #v-dash .dash-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, clamp(340px, 40vw, 420px));
+    grid-template-areas:
+      "head doctor"
+      "ingest ingest";
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  body:not(.graph-page) #v-dash .dash-stage > .page-head {
+    align-self: stretch;
+  }
+  body:not(.graph-page) #v-dash .dash-stage .doctor-card {
+    align-self: stretch;
+    justify-content: flex-start;
+    padding: 22px 22px 20px;
+  }
+  /* 通栏深色入库卡：左列标题+百分比，右列进度/状态，整体压到一屏内 */
+  body:not(.graph-page) #v-dash .dash-stage .ingest-card {
+    display: grid;
+    grid-template-columns: minmax(240px, .68fr) minmax(0, 1fr);
+    grid-template-areas:
+      "kicker track"
+      "hd meta"
+      "hd cur"
+      "hd sub";
+    column-gap: 36px;
+    row-gap: 10px;
+    align-items: start;
+    padding: 22px 28px;
+  }
+  body:not(.graph-page) #v-dash .dash-stage .ingest-kicker {
+    grid-area: kicker;
+    margin: 0;
+  }
+  body:not(.graph-page) #v-dash .dash-stage .ingest-hd {
+    grid-area: hd;
+    align-self: center;
+    margin: 0;
+  }
+  body:not(.graph-page) #v-dash .dash-stage .ingest-hd .ingest-pct { font-size: 58px; }
+  body:not(.graph-page) #v-dash .dash-stage .ingest-track {
+    grid-area: track;
+    align-self: center;
+  }
+  body:not(.graph-page) #v-dash .dash-stage .ingest-meta {
+    grid-area: meta;
+    margin: 0;
+  }
+  body:not(.graph-page) #v-dash .dash-stage .ingest-cur {
+    grid-area: cur;
+    margin: 0;
+  }
+  body:not(.graph-page) #v-dash .dash-stage .ingest-sub {
+    grid-area: sub;
+    margin: 0;
+    padding-top: 10px;
+  }
+}

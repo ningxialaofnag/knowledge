@@ -1,0 +1,8 @@
+  320x568 settings  ok
+  375x667 settings  ok
+  390x844 settings  ok
+ 768x1024 settings  ok
+ 1024x768 settings  ok
+ 1440x900 settings  ok
+
+== FAIL: 0 ==

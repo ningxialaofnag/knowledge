@@ -37,6 +37,8 @@ _roots = {
     "KB_MATERIALS_DIR": _root / "data" / "agent_materials",
     "KB_OUTPUT_DIR": _root / "outputs",
     "KB_OUTPUT_DIR_FILE": _root / "data" / "config" / "output_dir.txt",
+    # B-28：LangBot 数据根同样必须在测试根内，不能被外部生产值带入。
+    "LANGBOT_DATA_ROOT": _root / "langbot-data",
 }
 os.environ["KB_TEST_ROOT"] = _root_s
 for _name, _path in _roots.items():
