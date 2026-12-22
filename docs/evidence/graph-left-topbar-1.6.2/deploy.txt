@@ -1,0 +1,14 @@
+S-466 知识图谱页左栏重排与旧壳顶栏浅色（1.6.2）
+时间: 2026-12-23 04:30:27 CST
+kb-next: {"commit":"c20c067","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-23 04:30:27","version":"1.6.2"}
+legacy: {"commit":"c20c0671e225bfdd0abd210eeea5fdf72ac5d9fd","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-23 04:30:27","version":"1.6.2"}
+gateway: {"commit":"c20c0671e225bfdd0abd210eeea5fdf72ac5d9fd","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-23 04:30:27","version":"1.6.2"}
+服务:
+kb-api=active kb-app-legacy=active kb-next=active kb-next-gw=active 
+kb-api 启动: Wed 2026-12-23 00:23:16 CST
+kb-app-legacy 启动: Wed 2026-12-23 04:23:38 CST
+kb-next 启动: Wed 2026-12-23 04:23:22 CST
+kb-next-gw 启动: Wed 2026-12-23 02:51:19 CST
+commit: c20c067
+旧壳资源: content-light.css?v=20261223a
+图谱资源: embed-light.css?v=20261223a universe.js?v=20261223a 

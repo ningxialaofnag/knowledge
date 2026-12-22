@@ -8,7 +8,7 @@
 - **根因**：旧壳经网关进入图谱时 `go('nebula')` 给 `body` 加 `graph-page`，`content-light.css` 把 `.app/.main` 设为 `#070605`，透明顶栏透出深色成灰色；左栏固定 300px、摘要 9px/提示 7px，顶部控制条横在右上方，左栏下半截空。
 - **实现**：旧壳 `body.graph-page` 改回浅色渐变、透明顶栏，`content-light.css?v=20261223a`；新 universe 左栏收窄到 280 设计宽、说明字号放大；场景控制移入左栏竖排控制卡，`placeLeftControls()` 按当前视图左栏实际底部动态定 top（<620px 高度回退原位置）；`embed-light.css`/`universe.js?v=20261223a`。改动 `kb-next/src/langbot/static_user/universe/{embed-light.css,universe.js,universe.html}`、`kb-next/src/langbot/static_user/ui-v2/content-light.css`、`static/ui-v2/content-light.css`、`templates/main.html`、`kb-next/src/langbot/templates_user/main.html`、`tools/ui/nebula_check.py`。
 - **验证**：`nebula_check.py` NEBULA: OK；`audit.py --pages nebula` FAIL:0；`matrix.py --pages nebula` 12 档 0 问题；`node --check universe.js` OK；`test_version_records.py` 4 passed；`kb_ver.sh --check` 1.6.2。
-- **待上线**：提交后重启 kb-next 与 kb-app-legacy（旧壳顶栏与查询串需要重启生效），再核对四服务/版本/网关顶栏；旧壳此前停在 1.5.4 的版本一致性一并解决。
+- **上线**：提交 `c20c067`；04:23 重启 kb-next（04:23:22）与 kb-app-legacy（04:23:38），`/api/version` 两站及网关均为 **1.6.2**，四服务 active；旧壳此前停在 1.5.4 的版本不一致一并解决。`content-light.css?v=20261223a`、`embed-light.css?v=20261223a`、`universe.js?v=20261223a` 已生效。截图与日志 `docs/evidence/graph-left-topbar-1.6.2/`。
 - **下一步**：请用户复看图谱页左栏与顶栏后验收 S-466。
 
 ## 2026-12-23 03:40 文档管理文章列表铺满视口（S-465，1.6.1）
