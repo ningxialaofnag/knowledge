@@ -606,6 +606,35 @@ async def test_chat_stream_sends_heartbeat_while_waiting(monkeypatch):
     assert '"type":"run_end"' in body
 
 
+async def test_chat_stream_retrieval_accepts_string_false_and_rejects_garbage():
+    service, _ = _service()
+    seen: dict[str, Any] = {}
+
+    async def fake_events(*args, **kwargs):
+        seen.update(kwargs)
+        yield {
+            'type': 'run_end', 'run_id': '', 'status': 'completed',
+            'reason': '', 'steps': 0, 'elapsed_ms': 0,
+        }
+
+    service.stream_events = fake_events
+    app = Quart(__name__)
+    service.register_routes(app)
+    client = app.test_client()
+
+    response = await client.post(
+        '/api/chat/stream', json={'text': '你好', 'retrieval': 'false'}
+    )
+    assert response.status_code == 200
+    await response.get_data()
+    assert seen.get('retrieval') is False
+
+    bad = await client.post(
+        '/api/chat/stream', json={'text': '你好', 'retrieval': 'maybe'}
+    )
+    assert bad.status_code == 400
+
+
 async def test_http_routes_register_and_stream():
     service, _ = _service()
     service.chat_runner = _chat_frames

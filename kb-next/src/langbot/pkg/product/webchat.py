@@ -37,6 +37,7 @@ from ..utils import constants
 from .conversations import ProductConversationError, ProductConversationStore
 from .files import ProductFileError, ProductFileService
 from .labels import TOOL_LABELS
+from .params import coerce_bool
 from .router import ProductRouter
 from .skills import ProductSkillPreloader, ProductSkillService
 from .writing import ProductWritingService
@@ -2220,8 +2221,12 @@ class ProductWebChatService:
             if not isinstance(materials, list):
                 materials = []
             retrieval = body.get('retrieval')
-            if retrieval is None:
-                retrieval = True
+            try:
+                retrieval = True if retrieval is None else coerce_bool(
+                    retrieval, field='retrieval'
+                )
+            except ValueError as exc:
+                return jsonify({'ok': False, 'error': str(exc)}), 400
             model_uuid = None
             if 'model_uuid' in body:
                 model_uuid = str(body.get('model_uuid') or '').strip()
@@ -2238,7 +2243,7 @@ class ProductWebChatService:
                         materials=materials,
                         model_uuid=model_uuid,
                         writing_model_uuid=str(body.get('writing_model_uuid') or ''),
-                        retrieval=bool(retrieval),
+                        retrieval=retrieval,
                         skill=skill,
                         prep_action=prep_action,
                     )

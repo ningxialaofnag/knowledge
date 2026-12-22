@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib.util
+import json
 import subprocess
 import sys
 import time
@@ -356,6 +357,25 @@ def test_wps_sync_auth_and_config_guards(tmp_path: Path):
     assert manager._target_root().is_relative_to(tmp_path / "sources" / "workdocs")
 
 
+def test_wps_config_accepts_string_false_and_rejects_invalid(tmp_path: Path):
+    cli = FakeCli()
+    manager = WpsSyncManager(_settings(tmp_path), cli=cli)
+    status = manager.save_config(enabled="false")
+    assert status["config"]["enabled"] is False
+    with pytest.raises(ValueError):
+        manager.save_config(enabled="maybe")
+
+    settings = _settings(tmp_path / "load")
+    data_dir = Path(settings.kb_data_dir) / "wps_sync"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    (data_dir / "config.json").write_text(
+        json.dumps({"enabled": "false", "interval_minutes": 10, "target_dir": "WPSDCS"}),
+        encoding="utf-8",
+    )
+    loaded = WpsSyncManager(settings, cli=FakeCli())
+    assert loaded.status()["config"]["enabled"] is False
+
+
 def test_wps_auth_start_turns_cli_url_and_completion_into_state(tmp_path: Path):
     cli = LoginCli()
     manager = WpsSyncManager(_settings(tmp_path), cli=cli)
@@ -457,6 +477,13 @@ async def test_wps_routes_and_new_shell_embed(tmp_path: Path, monkeypatch):
     assert status["sync"]["last_status"] == "ok"
     cancelled = await http.post("/api/wps/auth/cancel", headers=shell)
     assert cancelled.status_code == 200
+
+    response = await http.post("/api/wps/settings", json={"enabled": "false"}, headers=shell)
+    payload = await response.get_json()
+    assert response.status_code == 200
+    assert payload["config"]["enabled"] is False
+    response = await http.post("/api/wps/settings", json={"enabled": "maybe"}, headers=shell)
+    assert response.status_code == 400
 
     audit = tmp_path / "langbot-data" / "logs" / "settings-audit.jsonl"
     lines = audit.read_text(encoding="utf-8").splitlines()
