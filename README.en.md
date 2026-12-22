@@ -12,12 +12,12 @@
 > automatically, and turns it into a citable evidence base that **any agent can write from**.
 > Ask a question, get the original passage. Point it at a model endpoint, get a Word / PPT / Excel
 > deliverable with numbered citations. Core knowledge data and retrieval stay local; model requests go
-> only to the endpoint *you* configured. 1.5.0 restores optional native LangBot Space / marketplace /
+> only to the endpoint *you* configured. 1.6.2 keeps optional native LangBot Space / marketplace /
 > telemetry integrations — disable them if you do not want those external connections.
 
 `MIT licensed` · `macOS 13+` · `fnOS NAS` · `Linux` · `Windows: in progress`
 
-> **Current public release: 1.5.0 (2026-12-22).** This release closes 50 audited fixes across safe paths, uploads/ingestion, backups, gateway forwarding, WPS sync and concurrent writes, and restores native LangBot MCP, the `/api/v1` control plane, marketplace and Space wiring while keeping only the bundled RAG replaced by Knowledge Hub. The three-tab document manager, four knowledge-graph views, WPS sync and native channel catalogue from 1.3.0 remain. See the [complete 1.5.0 screenshot gallery](docs/界面一览-1.5.0.md) (Chinese).
+> **Current public release: 1.6.2 (2026-12-23).** This release closes the full B-01–B-29 audit and completes the WPS cloud-doc workflow: a dedicated **WPS Docs** tab under Documents, safer incremental sync (directory-listing failures no longer imply remote deletion, transient failures do not create duplicates or overwrite good copies, long Chinese names are byte-truncated) and a new **Classification** settings page (fast clustering or AI-assisted naming, editable draft, apply, rollback and health check). It also brings the document list to full viewport height, a fixed frame across all four graph views, a rearranged graph info/control column, a rebalanced overview first screen, and clearer sidebar primary/selected states. See the [complete 1.6.2 screenshot gallery](docs/界面一览-1.6.2.md) (Chinese).
 
 ---
 
@@ -96,7 +96,7 @@ over library evidence, and disagreements are surfaced instead of smoothed over.
 
 ## Screenshots
 
-Real screenshots of **1.5.0** captured on 2026-12-22 against the local demo library (5 test documents, 20 demo messages) — not mockups. All 35 current screenshots are listed in the [1.5.0 gallery](docs/界面一览-1.5.0.md).
+Real screenshots of **1.6.2** captured on 2026-12-23 against the local demo library (5 test documents, 20 demo messages) — not mockups. All 36 current screenshots are listed in the [1.6.2 gallery](docs/界面一览-1.6.2.md).
 
 | View | |
 |---|---|
@@ -105,10 +105,11 @@ Real screenshots of **1.5.0** captured on 2026-12-22 against the local demo libr
 | **Semantic search** — hybrid recall, source filename + score on every hit | ![Search](docs/screenshots/02-search.jpg) |
 | **Documents · Articles** — search/filter, rename/move/delete, read-only originals | ![Documents](docs/screenshots/03-docs.jpg) |
 | **Documents · Directories / Upload** — manage folders, choose upload target, upload files or whole folders, NAS sources | ![Directories](docs/screenshots/15-docs-directories.jpg) ![Upload](docs/screenshots/16-docs-upload.jpg) |
+| **Documents · WPS Docs** — synced WPS documents, status, manual sync and settings/help shortcuts (visible only when WPS sync is enabled) | ![WPS Docs](docs/screenshots/37-docs-wps.jpg) |
 | **Wiki** — knowledge pages with verbatim evidence | ![Wiki](docs/screenshots/04-wiki.jpg) |
 | **Knowledge graph · Overview / Graph / Docs / Chats** — light shell + dark canvas, directed relations, focus and filters, zoom/pan/pinch, auto-cruise, LOD and reduced-motion support | ![Universe](docs/screenshots/05-graph.jpg) ![Universe graph](docs/screenshots/06-universe-graph.jpg) |
 | **Writing agent** — requirement interview, parallel planning, confirmation-gated drafting, review and document deliverables | ![Agent](docs/screenshots/07-agent.jpg) |
-| **Settings** — 16 sections including WPS sync, models, channels, workflow/roles, skills and policy | ![Settings](docs/screenshots/08-settings.jpg) |
+| **Settings** — 16 main-shell sections including WPS sync, models, channels, workflow/roles, skills and policy; the new settings shell also has Classification | ![Settings](docs/screenshots/08-settings.jpg) |
 
 ## Knowledge sources
 
@@ -119,8 +120,10 @@ Real screenshots of **1.5.0** captured on 2026-12-22 against the local demo libr
 | Doubao chats | Export Markdown → *Conversation sync* in Settings (idempotent) | ✅ |
 | WorkBuddy / companion agents | Sessions and generated files are picked up automatically | ✅ |
 | DSH / agent sessions | Synced over the message bus | ✅ |
-| WPS cloud docs | Configure `kdocs-cli` and authorize once; background incremental text sync to `WPSDCS` | ✅ (local authorization required) |
+| WPS cloud docs | Configure `kdocs-cli` and authorize once; background incremental text sync to `WPSDCS`, then review it under **Documents → WPS Docs** | ✅ (local authorization required) |
 | Messaging channels | WeChat QR login plus the native LangBot adapter catalogue (QQ, WeCom, DingTalk, Lark, Slack, Discord, Telegram, LINE, …) | ✅ (platform credentials required for real traffic) |
+
+**WPS cloud-doc workflow.** Install or point the app at `kdocs-cli`, open *Settings → WPS Sync*, authorize once (credentials stay on this machine), and leave scheduled sync enabled (5–1440 minutes; default 10). Sync uses ID/version/mtime/size incrementally, keeps cloud folder hierarchy, and pulls retrievable text only — standalone images/archives are skipped and inline images are omitted. Once enabled, *Documents → WPS Docs* lists only synced documents under `sources/workdocs/WPSDCS`, with search, ingest status, manual sync and shortcuts to sync settings/help. Synced text goes through the same ingest, retrieval, knowledge-page and graph pipeline. Personal WPS docs have no change push, so sync is periodic; remote deletion is recorded and never deletes local or cloud files. Failures back off and retry, preserve the old copy on transient/empty results, truncate long Chinese names by UTF-8 bytes, and avoid duplicate copies on retry.
 
 ## Download & install
 
@@ -203,12 +206,12 @@ REST, if you prefer:
 | `GET /api/get?source=...` | Full text of one source |
 | `GET /api/stats` | Size and health |
 
-1.5.0 also restores LangBot's native MCP server (`/mcp`), 40+ `/api/v1` control groups and `/llms.txt`; `/admin` redirects to the product Settings page. The bundled RAG remains replaced by Knowledge Hub.
+1.6.2 also keeps LangBot's native MCP server (`/mcp`, with six read-only knowledge-base tools added in 1.6.0), 40+ `/api/v1` control groups and `/llms.txt`; `/admin` redirects to the product Settings page. The bundled RAG remains replaced by Knowledge Hub.
 
 ## Measured scale
 
-Sizes are live per installation — see **Overview** or `/api/stats`. The 1.5.0 screenshots were
-captured on 2026-12-22 against the local demo library: **5 documents / 5 knowledge pages /
+Sizes are live per installation — see **Overview** or `/api/stats`. The 1.6.2 screenshots were
+captured on 2026-12-23 against the local demo library: **5 documents / 5 knowledge pages /
 23 chunks / 11 graph nodes / 10 relations / 20 demo messages**. No production data is copied
 into the public repo or screenshots.
 

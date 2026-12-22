@@ -120,6 +120,15 @@ def capture_desktop(browser, base: str, out: Path) -> None:
     docs.locator("#docsTabDirs").click()
     docs.wait_for_timeout(1300)
     shot(pg, out, "15-docs-directories.jpg")
+    # 后台启用 WPS 同步后文章列表旁才会出现「WPS文档」入口；演示机未装
+    # kdocs-cli 时仍显示入口及真实的「组件未安装」状态，不伪造已连接。
+    try:
+        docs.wait_for_selector("#docsTabWps", state="visible", timeout=8000)
+        docs.locator("#docsTabWps").click()
+        docs.wait_for_timeout(1500)
+        shot(pg, out, "37-docs-wps.jpg")
+    except Exception:
+        pass
     docs.locator("#docsTabUpload").click()
     docs.wait_for_timeout(1300)
     shot(pg, out, "16-docs-upload.jpg")
