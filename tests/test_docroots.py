@@ -140,6 +140,38 @@ def main():
         check('找不到的文件返回主目录路径（由调用方判 isfile）',
               docroots.abs_of('合同/已经删了.pdf') == rp(os.path.join(p1, '合同/已经删了.pdf')))
         check('不在任何目录里的绝对路径返回 None', docroots.rel_of('/etc/hosts') is None)
+
+        # ---------------- 6. safe_abs：有副作用入口的安全解析 ----------------
+        print('【安全解析】')
+        use(p1, [p1, p2], tmp)
+        extra = next(r for r in docroots.roots() if r['path'] == rp(p2))
+        check('safe_abs 主目录原路返回',
+              docroots.safe_abs('合同/甲.pdf') == rp(os.path.join(p1, '合同/甲.pdf')))
+        check('safe_abs 附加来源原路返回',
+              docroots.safe_abs(extra['label'] + '/甲.pdf') == rp(os.path.join(p2, '甲.pdf')))
+        check('safe_abs 不存在的合法路径仍返回主目录候选',
+              docroots.safe_abs('合同/已经删了.pdf') == rp(os.path.join(p1, '合同/已经删了.pdf')))
+        for badrel in ('', '.', '..', 'a/../b', 'a/./b', 'a//b',
+                       '/etc/passwd', '..\\etc\\passwd', 'C:/x'):
+            try:
+                got = docroots.safe_abs(badrel)
+                check(f'safe_abs 拒绝 {badrel!r}', False, got)
+            except docroots.InvalidPath:
+                check(f'safe_abs 拒绝 {badrel!r}', True)
+        outside = os.path.join(tmp, 'outside-safe.txt')
+        with open(outside, 'w', encoding='utf-8') as f:
+            f.write('outside')
+        link = os.path.join(p1, '逃逸链接')
+        try:
+            os.symlink(outside, link)
+        except OSError:
+            pass
+        else:
+            try:
+                got = docroots.safe_abs('逃逸链接')
+                check('safe_abs 拒绝符号链接越界', False, got)
+            except docroots.InvalidPath:
+                check('safe_abs 拒绝符号链接越界', True)
     finally:
         os.environ.pop('RAG_WORKDOCS_LIST', None)
         docroots.reset()

@@ -114,32 +114,34 @@ def delete_paths(paths: list[str], delete_files: bool = False,
         raise ValueError('未指定文档')
     dirs: list[str] = []
     expanded: list[str] = []
+    failed: list[dict] = []
     for rel in raw:
-        if rel.startswith('/') or '..' in rel.split('/'):
-            expanded.append(rel)
-            continue
         try:
-            ap = docroots.abs_of(rel)
-            if os.path.isdir(ap):
-                dirs.append(rel)
-                for dp, _dns, fns in os.walk(ap):
-                    for fn in fns:
-                        if fn.startswith(('~$', '.')):
-                            continue
-                        rel2 = docroots.rel_of(os.path.join(dp, fn))
-                        if rel2:
-                            expanded.append(rel2)
-            else:
-                expanded.append(rel)
-        except OSError:
+            ap = docroots.safe_abs(rel)
+        except (ValueError, OSError):
+            failed.append({'path': rel, 'error': '路径不合法'})
+            continue
+        if os.path.isdir(ap):
+            dirs.append(rel)
+            for dp, _dns, fns in os.walk(ap):
+                for fn in fns:
+                    if fn.startswith(('~$', '.')):
+                        continue
+                    rel2 = docroots.rel_of(os.path.join(dp, fn))
+                    if rel2:
+                        expanded.append(rel2)
+        else:
             expanded.append(rel)
     expanded = expanded[:2000]
+    if failed and not expanded and not dirs:
+        raise ValueError('路径不合法')
     done: list[str] = []
-    failed: list[dict] = []
     skipped_files: list[str] = []
     kp_by_source = _kp_by_source()
     for rel in expanded:
-        if rel.startswith('/') or '..' in rel.split('/'):
+        try:
+            abs_path = docroots.safe_abs(rel)
+        except (ValueError, OSError):
             failed.append({'path': rel, 'error': '路径不合法'})
             continue
         try:
@@ -148,7 +150,6 @@ def delete_paths(paths: list[str], delete_files: bool = False,
             failed.append({'path': rel, 'error': '删索引失败: %s' % str(e)[:80]})
             continue
         _drop_kpages([rel], kp_by_source)
-        abs_path = docroots.abs_of(rel)
         if delete_files and docroots.is_extra(rel):
             skipped_files.append(rel)
         elif delete_files:
@@ -173,7 +174,7 @@ def delete_paths(paths: list[str], delete_files: bool = False,
     removed_dirs: list[str] = []
     for rel in dirs:
         try:
-            ap = docroots.abs_of(rel)
+            ap = docroots.safe_abs(rel)
             if docroots.is_extra(rel):
                 removed_dirs.append(rel)
                 continue
@@ -188,7 +189,7 @@ def delete_paths(paths: list[str], delete_files: bool = False,
                         except OSError:
                             pass
                 removed_dirs.append(rel)
-        except OSError as e:
+        except (ValueError, OSError) as e:
             failed.append({'path': rel, 'error': '删目录失败: %s' % str(e)[:80]})
 
     _clear_caches(force_index=True)
