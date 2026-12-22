@@ -833,6 +833,42 @@ async def test_writing_pipeline_persists_roles_and_outputs_for_history():
     assert history['session']['id'] == 'conv-22f'
 
 
+async def test_concurrent_writing_sse_merges_pipeline_progress():
+    """A-46：两个并发写作 SSE 都从存储读最新 pipeline 再写，不能互相覆盖。"""
+    service, conversations = _service()
+    _armed_writing(conversations, 'conv-46', '并发写作')
+    gate = {'n': 0, 'ready': asyncio.Event()}
+
+    async def fake_writing(request, emit):
+        gate['n'] += 1
+        if gate['n'] >= 2:
+            gate['ready'].set()
+        await asyncio.wait_for(gate['ready'].wait(), 2)
+        role = 'draft' if request['text'] == 'A' else 'initial'
+        await emit({'type': 'role_progress', 'role': role, 'state': 'started', 'label': role})
+        await asyncio.sleep(0.08)
+        await emit({'type': 'role_progress', 'role': role, 'state': 'completed', 'label': role})
+        return {'final_text': f'完成 {request["text"]}', 'run_id': request['text'], 'outcome': 'completed'}
+
+    service.writing_runner = fake_writing
+    execution = await service._execution_context()
+    conversation = conversations.rows['conv-46']
+
+    async def collect(stream):
+        return [event async for event in stream]
+
+    results = await asyncio.gather(
+        collect(service._stream_writing(execution, conversation, 'A', [])),
+        collect(service._stream_writing(execution, conversation, 'B', [])),
+    )
+    for events in results:
+        assert any(e['type'] == 'run_end' and e['status'] == 'completed' for e in events)
+    pipeline = conversations.rows['conv-46']['meta']['writing_pipeline']
+    states = {item['role']: item['state'] for item in pipeline['roles']}
+    assert states['draft'] == 'completed', states
+    assert states['initial'] == 'completed', states
+
+
 async def test_writing_prep_stream_persists_pipeline_progress():
     service, conversations = _service()
 
