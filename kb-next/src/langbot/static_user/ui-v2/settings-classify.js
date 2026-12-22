@@ -218,12 +218,16 @@
       setState(e.message, true);
     }
   };
+  let clfApplyBusy = false;
   window.clfApply = async function () {
+    if (clfApplyBusy) return;
     if (!confirm('应用这套分类后，星图/层级视图将使用新结果；上一版会保留可回滚。继续？')) return;
+    clfApplyBusy = true;
     try {
       await api('/api/classify/apply', { method: 'POST', body: '{}' });
       await loadClassify();
     } catch (e) { setState(e.message, true); }
+    finally { clfApplyBusy = false; }
   };
   window.clfDiscard = async function () {
     if (!confirm('放弃草稿？')) return;

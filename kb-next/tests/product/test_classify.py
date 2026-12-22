@@ -242,3 +242,28 @@ async def test_background_draft_write_waits_for_rename_lock(tmp_path: Path):
     t.join(timeout=5)
     assert blocked, '后台任务在持锁期间写了草稿'
     assert svc.draft_path.exists()
+
+
+async def test_concurrent_apply_only_once(tmp_path: Path):
+    """B-15：同一草稿并发 apply，第二次必须失败且不写重复版本历史。"""
+    import threading
+
+    svc = _service(tmp_path)
+    svc.run_now('fast', 'manual', 3)
+    svc.apply()
+    d2 = svc.build_draft('fast', 'auto', None)
+    svc._write(svc.draft_path, d2)
+    out = []
+
+    def worker():
+        try:
+            out.append(('ok', svc.apply()['ok']))
+        except ClassifyError as exc:
+            out.append(('err', str(exc)))
+
+    ts = [threading.Thread(target=worker) for _ in range(2)]
+    for t in ts: t.start()
+    for t in ts: t.join(timeout=5)
+    assert sorted(x[0] for x in out) == ['err', 'ok'], out
+    versions = sorted(p.name for p in svc.versions_dir.glob('v*.json'))
+    assert len(versions) == 1, versions
