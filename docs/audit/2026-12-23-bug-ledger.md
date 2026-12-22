@@ -35,3 +35,4 @@
 | B-26 | 插件许可 | SPDX 准入只做正则，任意字符串都被视为有效（`NOT-A-REAL-LICENSE`、`Foo` 通过）；与 `EXTENSION-LICENSE-POLICY.md` 要求不一致 | `product/extensions.py:82,103-107`；子审计函数复现 | 轻微 | 待处理 | | | | |
 | B-27 | 渠道/展示 | `channels.py:854` 展示只读 `allowlist.get(platform)`，不回退别名；旧键白名单门禁放行但页面显示 0 条 | `product/channels.py:854` 对照 `channels.py:473-488` | 轻微 | 待处理 | | | | |
 | B-28 | 测试隔离 | `kb-next/tests/conftest.py` 固定 KB_* 与 RAG_*，但未固定 `LANGBOT_DATA_ROOT`；若外部 shell 带入生产值，少数 load_settings 未显式覆盖的用例可能写到生产 LangBot 数据根（潜在，未证实实际发生） | `kb-next/tests/conftest.py`；子审计观察 | 轻微 | 待处理 | | | | |
+| B-29 | 旧站/对话记录 | **用户 2026-12-23 01:43 反馈**：手机上点左侧「对话记录」菜单报错、打不开 | 本机在 LAN 8765、飞牛应用入口 5666、390×844 真触控三路复测均能打开且无控制台错误；用户端具体报错文本未取得。原实现 `loadConvPage` 的 catch 只显示「加载失败」且无重试，`openConvDay` 并发时无请求序号保护；在接口瞬时失败/并发切换来源时页面会停在失败态。 | 一般 | 修复中（自验） | lead｜2026-12-23：`loadConvPage` 加自动重试一次+重试按钮+请求序号；`openConvDay` 加请求序号（旧响应不覆盖新日期）；失败显示错误原因+重试按钮 | 待验证：模拟第一次接口失败，自动重试后恢复；正常打开/换日/切来源回归；用户端待复测 | | |
