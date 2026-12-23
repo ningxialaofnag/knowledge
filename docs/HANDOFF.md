@@ -7,7 +7,7 @@
 - **用户指令**：12:47 指出刚改的是文章列表，后面的目录管理、WPS文档、上传文章也要一样：「要搞成一样，要不菜单点上去以后不协调」。
 - **根因**：S-471 的贴底 flex 链只匹配 `body.docs-page.docs-files`（只在文章管理分区），目录管理卡片下方留着约 280px、上传页约 155px；WPS 的 `.wps-page` 与上传的 `.up-page` 未接入剩余高度链，WPS 列表变成整页滚动、底部统计不在视口内。S-472 一并修正。
 - **修法**：kb-next `docs.css` 把剩余高度链扩到全部 `.docs-pane`：WPS 外层 flex、列表卡片内滚动并固定底部统计；上传外层内部滚动、剩余高度给上传卡（上传区变高）；目录树与目录列表随 grid 行铺满。规则用 `.kb-next` 限定只作用于新文档页，避免覆盖旧壳外壳 `#contentArea`；kb-next 主模板 `<body class="kb-next">`，`docs.css` 查询串升 `20261223d`。`tools/ui/docs_embed_check.py` 改为读取旧壳实际 iframe 尺寸，逐一检查文章/目录/WPS/上传四分区（上传内容超出时滚到底再验）。提交 `fc44f8f`。
-- **验证**：网关入口（`192.168.1.18:8765`）实测 1722×1006 四分区卡片/面板底边均 **8px**；1440/1366/1024 列表三区 8px、上传页内部滚动且滚到底 8px；`docs_embed_check.py` **FAIL:0**（69 项，含四档实际 iframe 尺寸）；`docs_check.py` **DOCS: OK**；`audit.py --pages docs` **FAIL:0**（17 档）；`matrix.py --pages docs` 8 档 **0 问题**；`pycheck` OK 224；`kb_ver.sh --check` 1.6.6；doctor 结论全部正常。证据 `docs/evidence/docs-embed-all-tabs-1.6.6/`（含四分区 1722×1006 截图）。
+- **验证**：网关入口（`192.168.1.18:8765`）实测 1722×1006 四分区卡片/面板底边均 **8px**；1440/1366/1024 列表三区 8px、上传页内部滚动且滚到底 8px；`docs_embed_check.py` **FAIL:0**（68 项，含四档实际 iframe 尺寸）；`docs_check.py` **DOCS: OK**；`audit.py --pages docs` **FAIL:0**（17 档）；`matrix.py --pages docs` 8 档 **0 问题**；`pycheck` OK 224；`kb_ver.sh --check` 1.6.6；doctor 结论全部正常。证据 `docs/evidence/docs-embed-all-tabs-1.6.6/`（含四分区 1722×1006 截图）。
 - **上线**：12:56 重启 `kb-next`（12:56:35）与 `kb-app-legacy`（12:56:52）；四服务 active，8765/8770 与网关均报 **1.6.6**，`/api/about` commit `fc44f8f`；网关嵌入页 `docs.css?v=20261223d`。旧壳外壳未改，只内核文档页样式与版本变化。
 - **下一步**：等用户复看四个分区；确认后关闭 S-472。不推镜像、不动定时汇报。
 
