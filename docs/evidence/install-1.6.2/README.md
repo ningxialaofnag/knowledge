@@ -47,6 +47,6 @@
 
 ## 5. 公开发行与镜像核对
 
-- `scripts/kb_release.py` rc=0：GitHub `v1.6.2` id=`493745255`，两附件均 `uploaded`，大小 `98,178,503` / `68,988,401`、digest 分别为本地 SHA-256 前缀 `ee6f307f37b0` / `693d785282c6`；Gitee `v1.6.2` id=`1497612`，两附件大小一致。两站旧 `v1.5.0` 发行版已清理（GitHub id=`492795858`、Gitee id=`1495892`），Git 标签与源码历史保留。
-- 两站 `main` = `a73e0efbd4a21f93283bf27d3be0d5ff67464d0b`，`v1.6.2` tag = `c739dd784f46634b9e31adb53119eb0a796d4ea9`；GitHub 用 `scripts/kb_gh_push.sh`（SSH over 443）推送，Gitee `sync-055:main` 与 tag 已推。
-- 4 个公开安装包 URL HEAD 均 200：GitHub 两包为 `98,178,503` 与 `68,988,401`；Gitee 同名中文 DMG 与 FPK Content-Length 分别为 `68,988,401` 与 `98,178,503`。`docs/下载.md` 已由 `scripts/kb_download_page.py` 重建为只显示 1.6.2；`kb_download_page.py --check`、`kb_release.py --check-docs` 均通过。本机 `dist/` 旧 1.5.0 包已删除，只留 1.6.2 FPK/DMG 与用户手册。
+- `scripts/kb_release.py` rc=0（最终重建包重新发布）：GitHub `v1.6.2` id=`493761084`，两附件均 `uploaded`，大小 `98,291,869` / `66,870,360`、digest 分别为本地 SHA-256 前缀 `a8848ba26a8b` / `9c53a7708cbc`；Gitee `v1.6.2` id=`1497632`，两附件大小一致。两站旧 `v1.5.0` 发行版已清理（GitHub id=`492795858`、Gitee id=`1495892`），Git 标签与源码历史保留。
+- 发布时两站 `main` = `2e7604b12d9d2bb10de20fbfa84756e8bc55d3bd`（收尾证据文档再补推），`v1.6.2` tag = `0a82d57a82cdd303c7fa0997ba962c9aa6a8cdbc`；GitHub 用 `scripts/kb_gh_push.sh`（SSH over 443）推送，Gitee `sync-055:main` 与 tag 已推。
+- 4 个公开安装包 URL 已核验可下载且大小与本地一致（GitHub 两包 ranged GET 206 Content-Range：`98,291,869` 与 `66,870,360`；Gitee 同名中文 DMG 与 FPK HTTP 200 Content-Length：`66,870,360` 与 `98,291,869`）。`docs/下载.md` 已由 `scripts/kb_download_page.py` 重建为只显示 1.6.2；`kb_download_page.py --check`、`kb_release.py --check-docs` 均通过。本机 `dist/` 旧 1.5.0 包已删除，只留 1.6.2 FPK/DMG 与用户手册。

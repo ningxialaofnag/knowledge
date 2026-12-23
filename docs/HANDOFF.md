@@ -4,9 +4,9 @@
 >
 > **当前批准范围（2026-12-23 07:27 用户最新指令）**：NAS 1.6.2 已上线；用户要求抓紧更新这一版，强调“这应该是近期最重要的一个版本”，并特别指出所有图都要按新版重新截图、功能说明也要认真重看（包括 WPS 接入等）。本轮从 NAS 取回已收口并上线的 **1.6.2** 全部提交，合并到主线，更新版本、功能说明、整套截图与安装包，在本机用最终 DMG 实装替换并验收，再把 Gitee/GitHub 的当前发行版更新为 1.6.2、清理旧 1.5.0 发行包。NAS 生产已在 1.6.2，本机发布线不再改动它。
 
-更新时间：**2026-12-23 07:50**（**1.6.2 已公开发行**：合入 NAS 1.6.2 共 60 个提交；WPS 文档入口与同步可靠性修复、分类设置、全面审计 B-01~B-29、文档/图谱/概览/侧栏界面改进；功能说明重写并重截 36 张截图；FPK/DMG 重建；本机最终 DMG 实装替换验收通过；两站旧 1.5.0 发行版已清理）　｜　写单原因：1.6.2 公开发行收口
+更新时间：**2026-12-23 08:08**（**1.6.2 已公开发行**：合入 NAS 1.6.2 共 60 个提交；WPS 文档入口与同步可靠性修复、分类设置、全面审计 B-01~B-29、文档/图谱/概览/侧栏界面改进；功能说明重写并重截 36 张截图；FPK/DMG 重建；本机最终 DMG 实装替换验收通过；两站旧 1.5.0 发行版已清理）　｜　写单原因：1.6.2 公开发行收口
 
-## 2026-12-23 07:50 公开发行 1.6.2（NAS 全量同步 + WPS与分类说明重写 + 36 张截图重做 + 本机替换）
+## 2026-12-23 08:08 公开发行 1.6.2（NAS 全量同步 + WPS与分类说明重写 + 36 张截图重做 + 本机替换）
 
 - **用户指令**：2026-12-23 07:27 用户告知“可以更新了，现在最新的是 1.6 版了，所以抓紧更新一版吧，这应该是近期最重要的一个版本”；随后强调“你这个所有的图可能也能重新截图，知道不？……这一版，好吧？就是功能说明也可能要重新写，因为我们做了 WPS 的接入。等等吧，你好好看一看。”核对 NAS：`master` = `aba8cf7dce6ea07d8b76db62816ed5840b97dafd`，工作区干净，`NAS_VERSION=1.6.2`，HEAD 有 `handoff-lead-20261223-0428`；NAS 交接写明 04:20 收口、1.6.2 上线。
 - **代码同步**：`./scripts/kb_nas_fetch.sh` 取回 NAS `master`；`git merge --no-ff nas-import` 合入 **60 个提交**（1.5.1~1.6.2），合并提交 `e615a654`。冲突 4 文件：`docs/README.md` 保留主线完整导航并同步 1.6.2；`kb-next/builtin/extensions.json`、`kb-next/docs/UPSTREAM.md` 版本取 1.6.2；`kb-next/tests/product/test_gateway.py` 保留 X-KB-Shell 写保护回归。合并带入的 4 处内网 IP 改为 RFC5737 文档保留地址。本版无需额外产品代码适配；更新了截图脚本以采集 WPS文档入口。
@@ -21,7 +21,7 @@
   - `dist/kb-agent_1.6.2_all.fpk`：**98,291,869 字节**，SHA-256 `a8848ba26a8b5d52cf150ae8ee3363f335e3758f43f93dc11763b3a7bcf32940`；`./deploy/build_fpk.sh` rc=0，manifest=1.6.2、service_port=8765，载荷 3,403 文件，`app.tgz` 含 run.sh/VERSION(1.6.2)/mcp_http.py/requirements-agent.txt。
   - `dist/知识中枢-1.6.2-macOS.dmg`：**66,870,360 字节**，SHA-256 `9c53a7708cbca98bfbf6f21f53bda20101b921e32fe2d216d17f37b18d65a8d5`；`./mac/installer/build.sh` rc=0，`hdiutil verify` CRC 有效，x86_64+arm64 通用安装器签名自检通过，payload 含 36 张公开截图与新版文档。
 - **本机最终 DMG 实装替换**：挂载最终 DMG → 原生安装向导 → 六项已就绪 → 首次配置 → 启动；实际写入 `~/Applications/知识中枢.app` Info=1.6.2，`.kb-release.json`=`version 1.6.2 / tag v1.6.2 / commit 0a82d57a…`；四组件 8765/8766/8767/8768 正常；8765 `/api/version`、8767 `/api/version`、8768 `/api/product/status` 与 `/healthz` 均 1.6.2；真实 Chromium 检查 `/?page=dash`、`/writing`、`/agent-settings?embed=1&only=agent`、`/nebula/universe/?embed=1`、`/?page=docs`、`/?page=settings`、`/agent-settings?page=settings#classify`：7/7 HTTP 200，console error 0、pageerror 0、4xx/5xx 0；`/api/v1` 200、`/llms.txt` 200、`/admin` 302、`/mcp` 401、`/api/v1/system/info`=oss+marketplace=true+cloud url+version v1.6.2、`/api/classify/status` 200、`/api/wps/status` 200；agent-venv 10 类依赖可导入。证据 `docs/evidence/install-1.6.2/README.md`、`verify.txt`、`browser-smoke.json`。
-- **公开发行**：最终包在补充文档后从 tag 重建（`v1.6.2`=`0a82d57a…`），旧 `v1.5.0` 发行版已清理；最终 GitHub/Gitee 发行版 ID 与附件核对见后续文档追加和 `docs/evidence/install-1.6.2/README.md`。Gitee/GitHub 的 `main` 与 tag 均以最终推送为准；Git 标签与历史保留。4 个公开安装包 URL 需按最终包大小复核；`docs/下载.md` 只显示 1.6.2，`kb_download_page.py --check`、`kb_release.py --check-docs` 通过。
+- **公开发行**：最终包在补充文档后从 tag 重建（`v1.6.2`=`0a82d57a…`），旧 `v1.5.0` 发行版已清理。最终 `scripts/kb_release.py` rc=0：GitHub `v1.6.2` id=`493761084`（两附件 uploaded，98,291,869/66,870,360 字节，digest 前缀 `a8848ba26a8b`/`9c53a7708cbc`）；Gitee `v1.6.2` id=`1497632`（两附件大小一致）。两站旧 `v1.5.0` 已清理（GitHub id=`492795858`、Gitee id=`1495892`），Git 标签与源码历史保留。发布时两站 `main=2e7604b1`，收尾证据提交随后补推。4 个公开安装包 ranged GET 可下载且大小与本地一致；`docs/下载.md` 只显示 1.6.2，`kb_download_page.py --check`、`kb_release.py --check-docs` 通过。
 - **清理与状态**：隔离演示实例已停（18765/18766/18770/18771 释放），最终 DMG 已卸载，安装器应用已退出，本机 1.6.2 应用四组件保持运行；`dist/` 已删旧 1.5.0 两个安装包，只保留 1.6.2 FPK/DMG 与用户手册。
 - **边界**：本机复用既有 Python/虚拟环境/模型，不是空白 Mac 从零下载；本机为空库且未安装 `kdocs-cli`、无 WPS 授权，WPS 截图如实显示「组件未安装」/空列表；未做真实 WPS 云同步、真实模型成稿、真实外部渠道入站/回复、真实 Space/市场交易验收。真实外部渠道需要用户自己的平台凭据与回调地址。未改 NAS 生产。
 
