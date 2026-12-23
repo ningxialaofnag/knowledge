@@ -77,6 +77,24 @@ def main():
         k3, d3 = nw.prune_failed_set([os.path.relpath(done, config.WORKDOCS_DIR)], ingested)
         check('相对路径已入库 -> 摘掉', d3 == [os.path.relpath(done, config.WORKDOCS_DIR)])
 
+        # 2026-12-23：正文过短试满次数后转入 short_skipped，不再算死信。
+        short = mk('正文过短.docx')
+        short_wait = mk('还差一次.docx')
+        other = mk('其他失败.docx')
+        st = {
+            'failed': [short, short_wait, other],
+            'failed_attempts': {short: nw.MAX_ATTEMPTS, short_wait: 1, other: nw.MAX_ATTEMPTS},
+            'failed_sha': {short: 'sha-short', short_wait: 'sha-wait', other: 'sha-other'},
+            'fail_reason': {short: 'short', short_wait: 'short', other: 'json'},
+            'short_skipped': {},
+        }
+        moved = nw.migrate_short_dead(st)
+        check('short 死信 -> 永久跳过', moved == [short], moved)
+        check('跳过记录带内容指纹', st['short_skipped'].get(short) == 'sha-short', st['short_skipped'])
+        check('short 未满次数 -> 保留', short_wait in st['failed_attempts'])
+        check('非 short 死信 -> 不算短文档跳过', other in st['failed_attempts'])
+        check('short 已从失败名单移出', short not in st['failed'])
+
     print('FAIL: %d' % len(fails))
     return 1 if fails else 0
 

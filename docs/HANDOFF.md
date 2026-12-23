@@ -160,6 +160,66 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-23 12:58 文档管理各分区统一贴底（当前基线 1.6.6）
+
+- **用户指令**：12:47 指出刚改的是文章列表，后面的目录管理、WPS文档、上传文章也要一样：「要搞成一样，要不菜单点上去以后不协调」。
+- **根因**：S-471 的贴底 flex 链只匹配 `body.docs-page.docs-files`（只在文章管理分区），目录管理卡片下方留着约 280px、上传页约 155px；WPS 的 `.wps-page` 与上传的 `.up-page` 未接入剩余高度链，WPS 列表变成整页滚动、底部统计不在视口内。S-472 一并修正。
+- **修法**：kb-next `docs.css` 把剩余高度链扩到全部 `.docs-pane`：WPS 外层 flex、列表卡片内滚动并固定底部统计；上传外层内部滚动、剩余高度给上传卡（上传区变高）；目录树与目录列表随 grid 行铺满。规则用 `.kb-next` 限定只作用于新文档页，避免覆盖旧壳外壳 `#contentArea`；kb-next 主模板 `<body class="kb-next">`，`docs.css` 查询串升 `20261223d`。`tools/ui/docs_embed_check.py` 改为读取旧壳实际 iframe 尺寸，逐一检查文章/目录/WPS/上传四分区（上传内容超出时滚到底再验）。提交 `fc44f8f`。
+- **验证**：网关入口（`192.168.1.18:8765`）实测 1722×1006 四分区卡片/面板底边均 **8px**；1440/1366/1024 列表三区 8px、上传页内部滚动且滚到底 8px；`docs_embed_check.py` **FAIL:0**（68 项，含四档实际 iframe 尺寸）；`docs_check.py` **DOCS: OK**；`audit.py --pages docs` **FAIL:0**（17 档）；`matrix.py --pages docs` 8 档 **0 问题**；`pycheck` OK 224；`kb_ver.sh --check` 1.6.6；doctor 结论全部正常。证据 `docs/evidence/docs-embed-all-tabs-1.6.6/`（含四分区 1722×1006 截图）。
+- **上线**：12:56 重启 `kb-next`（12:56:35）与 `kb-app-legacy`（12:56:52）；四服务 active，8765/8770 与网关均报 **1.6.6**，`/api/about` commit `fc44f8f`；网关嵌入页 `docs.css?v=20261223d`。旧壳外壳未改，只内核文档页样式与版本变化。
+- **下一步**：等用户复看四个分区；确认后关闭 S-472。不推镜像、不动定时汇报。
+
+## 2026-12-23 12:33 文档管理嵌入旧壳文章列表底部贴底（当前基线 1.6.5）
+
+- **用户指令**：12:24 截图指出「文章列表下面还是空太多，再往下拉一点顶到底；留几个像素也行，空太多不合理」。
+- **根因**：S-465 只验证了新壳独立文档页。旧壳嵌入时 `premium.css` 的 `body:not(.graph-page):not(.agent-page) .content{padding:30px 34px 52px}` 覆盖了旧壳 `docs-page` 的 `padding:0`，iframe 下方留 52px；嵌入页本身再留 18px，合计约 70px。1024 外宽时内嵌页宽 885，未触发 `min-width:901px` 的 flex 链，还多 64px。
+- **修法**：旧壳 `templates/main.html` 增加 `body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}`；kb-next `docs.css` 增加 `html.embed` 文档页底部 8px，并为内嵌页 761~900 补剩余高度 flex 链；`docs.css` 查询串升 `20261223c`；新增 `tools/ui/docs_embed_check.py`（直接嵌入页 + 旧壳两段断言，覆盖 1722/1440/1366/1024）。UI 改动由 12:30 自动快照提交 `ab59f36`；版本与台账提交 `639f0c3`。
+- **验证**：`docs_embed_check.py` 20 项全 ok（四个视口卡片 gap=8px；旧壳 `.content` 底边 0、iframe 贴底、无横向溢出）；`docs_check.py` **DOCS: OK**；`audit.py --pages docs` **FAIL: 0**（17 档）；`matrix.py --pages docs` 320/390/768/1024/1280/1440/1722/1920 **0 问题**；`test_version_records` 4 passed；`pycheck` OK 224；`kb_ver.sh --check` 1.6.5。证据 `docs/evidence/docs-embed-bottom-1.6.5/`。
+- **上线**：12:32 重启 `kb-next`、`kb-app-legacy`；四服务 active，8765/8770 均 1.6.5，`/api/about` commit `639f0c3`；doctor 无 WARN。
+- **下一步**：等用户新指令；不推镜像、不动定时汇报。
+
+## 2026-12-23 12:22 数据残留清理与 doctor 误报修正（当前基线 1.6.4）
+
+- **用户指令**：12:08「该清理的肯定要清理……这些地方还需要我决定吗？……把它搞对搞正确」。本次不再逐项请示，直接清理。
+- **清理结果**：
+  - 删除 6 篇空/测试文件并下架索引：`报告.docx`（4 字节 test）、3 篇「新建 DOC 文档.doc」、`调研计划及内容.doc`、`名单.doc`；备份 `kb-backups/cleanup-20261223-1210/`（2.9M，含 nightly/unlisted 状态快照）。
+  - 其余 6 篇正文过短文档（2月份重点工作、数据贯通示意图、附件3 xlsx、网上申报信息、启动会桌牌、身份证）保留源文件与向量检索；夜间试满次数后转入 `night_state.short_skipped` 永久跳过（内容变才重试），不再计死信。
+  - 清掉下架名单 9 条（6 条删除项 + 3 条旧测试残留）；清理 WPS 旧文件名 `WPSDCS/…项目合同.docx.md` 残留向量来源 1 个 / 7 块，并重建 BM25（151800 块）。
+- **代码**：
+  - `night_worker.py`：新增 `migrate_short_dead()`，short 死信转 `short_skipped`；候选筛选跳过，内容变化才重试；`tests/test_failed_prune.py` 增断言。
+  - `tools/repo_health.py` / `doctor.py`：自动存档心跳（`data/.kb_snapshot.lock` 90 分钟内）纳入 `stale()`，干净仓库超 3 小时不再误报；`tests/test_doctor_warn.py` 增 2 条断言。
+  - 版本升 **1.6.4**，内置扩展/UPSTREAM 同步；提交 `c14c048`。
+- **验证**：`dead_report.py` → 盘上没有真死信；`night_state` failed 0 / attempts 0 / dead 0 / short_skipped 6 / unlisted 0；`kb_orphans.py` 向量库 11229 / 知识页 6563 / 图谱 5068 / BM25 11229 均 0 孤立；`test_failed_prune` FAIL:0、`test_doctor_warn` 30 passed、`test_version_records` 4 passed、`pycheck` OK 223；`doctor.py --brief` 与 `kb-next/scripts/doctor.py --brief` 均 rc=0、无 WARN/FAIL；`./scripts/kb_ver.sh --check` 1.6.4。证据 `docs/evidence/cleanup-20261223-1210/`。
+- **上线**：12:21 重启 `kb-next`、`kb-app-legacy`；四服务 active，8765/8770 均 1.6.4，`/api/about` commit `c14c048`。
+- **下一步**：等用户新指令；不推镜像、不动定时汇报。
+
+## 2026-12-23 08:18 全量验收归档与 S-467 修复（当前基线 1.6.3）
+
+- **用户指令**：08:10「待验收的，我全验收，我全同意。有什么需要，我再通知你改。你现在继续把没有干完的活儿干完」。
+- **验收归档**：`docs/ISSUES.md` 全部 26 项待验收（A-02~A-17 中逐项登记的 18 项、A-50、A-51、S-450、S-459、S-461~S-466）改为「已关闭（用户 2026-12-23 验收）」，并追加 08:10 验收记录；台账状态列已无待验收。前一条 07:35 记录中的「待用户验收 S-465、S-466」由本条取代。
+- **S-467 修复**：`kb-next/scripts/doctor.py` 的 `LEGACY` 由 `ROOT.parent / "rag-stack"` 改为 `ROOT.parent`（保留 `KB_LEGACY_ROOT` 覆盖）；kb-next 并入同仓后旧 worker 根就是 `ROOT.parent`。修复前 `--brief` 报「旧 worker 体检 未执行: FileNotFoundError」「旧 worker 心跳 未找到 .conv_sync.heartbeat」，修复后两条消失，全量输出 `OK 旧 worker 心跳`。提交 `28a47a8`（同时把版本升到 1.6.3，内置扩展/UPSTREAM 版本同步）。证据 `docs/evidence/s467-doctor-legacy-root-1.6.3/`。
+- **验证**：`kb-next/scripts/check.sh` rc=0（908 passed + 99 passed）；`test_version_records.py` 4 passed；`./scripts/kb_ver.sh --check` ✓ 1.6.3；`doctor.py --brief` rc=0，仅余 2 条 WARN：12 篇正文过短 dead 文档、1 条已删 WPS 旧文件名 `WPSDCS/…项目合同.docx.md` 的向量/BM25 残留（同名新文件已入库，旧来源仅此 1 条）。
+- **上线**：08:17 重启 `kb-next` 与 `kb-app-legacy`；kb-next（8765）、旧站（8770）与 `/api/product/status` 均报 1.6.3，`/api/about` commit `28a47a8`；`kb-api`、`kb-app-legacy`、`kb-next`、`kb-next-gw` 四服务 active。
+- **已知残留（未改动）**：上述 12 篇 dead 文档需补正文/换格式或保留；1 条旧 WPS 来源引用可用 `kb_orphans.py --apply` 清理（会删该旧来源块并重建 BM25，属于生产数据变更，等用户确认）。历史 S-456 等旧壳脚本过时断言保持原登记。
+- **下一步**：等用户新指令；不推镜像、不动定时汇报。
+
+## 2026-12-23 07:35 窗口收尾总结（当前基线 1.6.2）
+
+- **当前基线**：生产 **1.6.2**，运行代码 `aba8cf7`（本次收尾的文档提交之后仓库 HEAD 随之为该提交），工作区干净；`kb-api` / `kb-app-legacy` / `kb-next` / `kb-next-gw` 四服务 active。kb-next 06:00:06 由每日 cron 重启，06:00:18 完成；8765、旧站 8770 与网关均报 1.6.2。Goal「1.6.0 最终全面审计与修复」已 `complete`；Timeline「知识图谱页左栏填充与顶栏浅色」已 done。
+- **本轮完成**：
+  - 1.6.0：`docs/audit/2026-12-23-bug-ledger.md` B-01~B-29 全部关闭（自验）；证据 `docs/evidence/audit-20261223/final-regression.txt`。
+  - 1.6.1 S-465：文档管理文章列表铺满视口，提交 `5aa8428`；`docs_check.py` DOCS: OK、`audit.py --pages docs` FAIL:0（17 档）、`matrix.py` 15 档 0 问题；证据 `docs/evidence/docs-layout-1.6.1/`。
+  - 1.6.2 S-466：图谱页左栏重排与旧壳顶栏浅色，提交 `c20c067`；`nebula_check.py` NEBULA: OK、`audit.py --pages nebula` FAIL:0（18 档）、`matrix.py` 12 档 0 问题；证据 `docs/evidence/graph-left-topbar-1.6.2/`。
+  - 1.5.0：`docs/audit/2026-12-22-bug-ledger.md` 53 项全部关闭（52 项已关闭 + A-52 按用户口径）。
+- **待用户验收**：S-465、S-466 在 `docs/ISSUES.md` 仍为「待验收」；当前无其他待验收或待处理审计项。
+- **已知残留**：
+  - 1.6.0 审计记录的约 12 篇正文过短 dead 文档仍未清理；`tools/dead_report.py` 可查，未擅自改内容。
+  - 本次收尾只读发现：`kb-next/scripts/doctor.py:13` 的 `LEGACY = ROOT.parent / "rag-stack"` 在 kb-next 并入后解析为 `.../rag-stack/rag-stack`，导致 doctor 的「旧 worker 体检」「旧 worker 心跳」两项误报 WARN；实际心跳 `logs/.conv_sync.heartbeat` 正常更新。已登记 S-467（待修）。
+  - `/api/about` 的 commit 是每次请求现算 `git rev-parse HEAD`，不能证明进程已加载该代码；上线以重启日志/启动时间为准。
+  - 宿主 `networking.service`、`nut-server.service` 自 2026-12-20 开机后 failed，不属于知识中枢四服务。
+- **定时任务**：每小时固定汇报（schedule id `schedule-e479edd2-17a6-4758-81be-346cbd07917a`）必须永久保留，不得删除、暂停或改频率；只读检查四服务、接口、台账、git、备份。
+- **下一步**：等用户验收 S-465/S-466；新窗口先读本 HANDOFF、`AGENTS.md` 与两份审计台账，再按用户新指令开工。不推 Gitee/GitHub 镜像，生产以 NAS 当前运行代码为准。
+
 ## 2026-12-23 04:20 知识图谱页左栏重排与旧壳顶栏浅色（S-466，1.6.2）
 
 - **用户指令**：04:15 截图指出图谱页黑框左边栏占比大、字少、下半截空；顶部颜色与其他页不同，只有图谱页是深色/灰色。

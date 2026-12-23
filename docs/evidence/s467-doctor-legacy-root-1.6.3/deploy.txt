@@ -1,0 +1,16 @@
+$ git log -1 --oneline
+28a47a8 S-467：doctor 旧 worker 路径修正与全量验收归档（1.6.3）
+
+$ for s in kb-api kb-app-legacy kb-next kb-next-gw; do systemctl is-active $s; done
+active
+active
+active
+active
+
+$ curl 127.0.0.1:8765/api/about
+{'version': '1.6.3', 'commit': '28a47a8', 'ok': True}
+$ curl 127.0.0.1:8770/api/version
+{"commit":"28a47a8cfa6c4d25f18884e1621e920b5cc76a78","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-23 08:18:25","version":"1.6.3"}
+
+$ curl 127.0.0.1:8765/api/product/status
+{'ok': True, 'edition': 'kb-next', 'version': '1.6.3', 'stage': 'step-16-user-shell'}

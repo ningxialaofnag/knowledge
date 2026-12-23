@@ -1,0 +1,12 @@
+$ tests/test_failed_prune.py
+  ok   short 已从失败名单移出
+FAIL: 0
+$ tests/test_doctor_warn.py
+30 passed, 0 failed
+ALL PASS
+$ test_version_records.py
+4 passed in 0.04s
+$ tools/pycheck.py
+[pycheck] OK：223 个文件，无语法错误、无未定义名字
+$ kb_ver.sh --check
+✓ 版本一致：1.6.4
