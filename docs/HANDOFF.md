@@ -2,6 +2,16 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-23 08:18 全量验收归档与 S-467 修复（当前基线 1.6.3）
+
+- **用户指令**：08:10「待验收的，我全验收，我全同意。有什么需要，我再通知你改。你现在继续把没有干完的活儿干完」。
+- **验收归档**：`docs/ISSUES.md` 全部 26 项待验收（A-02~A-17 中逐项登记的 18 项、A-50、A-51、S-450、S-459、S-461~S-466）改为「已关闭（用户 2026-12-23 验收）」，并追加 08:10 验收记录；台账状态列已无待验收。前一条 07:35 记录中的「待用户验收 S-465、S-466」由本条取代。
+- **S-467 修复**：`kb-next/scripts/doctor.py` 的 `LEGACY` 由 `ROOT.parent / "rag-stack"` 改为 `ROOT.parent`（保留 `KB_LEGACY_ROOT` 覆盖）；kb-next 并入同仓后旧 worker 根就是 `ROOT.parent`。修复前 `--brief` 报「旧 worker 体检 未执行: FileNotFoundError」「旧 worker 心跳 未找到 .conv_sync.heartbeat」，修复后两条消失，全量输出 `OK 旧 worker 心跳`。提交 `28a47a8`（同时把版本升到 1.6.3，内置扩展/UPSTREAM 版本同步）。证据 `docs/evidence/s467-doctor-legacy-root-1.6.3/`。
+- **验证**：`kb-next/scripts/check.sh` rc=0（908 passed + 99 passed）；`test_version_records.py` 4 passed；`./scripts/kb_ver.sh --check` ✓ 1.6.3；`doctor.py --brief` rc=0，仅余 2 条 WARN：12 篇正文过短 dead 文档、1 条已删 WPS 旧文件名 `WPSDCS/…项目合同.docx.md` 的向量/BM25 残留（同名新文件已入库，旧来源仅此 1 条）。
+- **上线**：08:17 重启 `kb-next` 与 `kb-app-legacy`；kb-next（8765）、旧站（8770）与 `/api/product/status` 均报 1.6.3，`/api/about` commit `28a47a8`；`kb-api`、`kb-app-legacy`、`kb-next`、`kb-next-gw` 四服务 active。
+- **已知残留（未改动）**：上述 12 篇 dead 文档需补正文/换格式或保留；1 条旧 WPS 来源引用可用 `kb_orphans.py --apply` 清理（会删该旧来源块并重建 BM25，属于生产数据变更，等用户确认）。历史 S-456 等旧壳脚本过时断言保持原登记。
+- **下一步**：等用户新指令；不推镜像、不动定时汇报。
+
 ## 2026-12-23 07:35 窗口收尾总结（当前基线 1.6.2）
 
 - **当前基线**：生产 **1.6.2**，运行代码 `aba8cf7`（本次收尾的文档提交之后仓库 HEAD 随之为该提交），工作区干净；`kb-api` / `kb-app-legacy` / `kb-next` / `kb-next-gw` 四服务 active。kb-next 06:00:06 由每日 cron 重启，06:00:18 完成；8765、旧站 8770 与网关均报 1.6.2。Goal「1.6.0 最终全面审计与修复」已 `complete`；Timeline「知识图谱页左栏填充与顶栏浅色」已 done。
