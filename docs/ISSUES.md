@@ -3937,3 +3937,11 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-471 | 旧壳经网关打开文档管理（截图 1722×1006，v1.6.3）时，「文章管理」列表卡片底边距视口约 70px，下面大片空白；用户要求列表顶到底、只留少量边距。 | S-465 只在**新壳独立文档页**验证；旧壳嵌入时外层 `.content` 的 `padding:0` 被 `premium.css` 的 `body:not(.graph-page):not(.agent-page) .content{padding:30px 34px 52px}` 覆盖（52px 底部留白），嵌入页自身再留 18px，共约 70px；1024 外宽时内嵌页宽 885，还没触发 `min-width:901px` 的 flex 链，额外留 64px。 | ① 旧壳 `templates/main.html` 增加高优先级规则 `body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}`（保留顶部和左右）；② kb-next `docs.css` 增加 `html.embed` 文档页底部 8px 留白，并为内嵌页宽度 761~900 补同样的剩余高度 flex 链；`docs.css` 查询串升 `20261223c`；③ 新增 `tools/ui/docs_embed_check.py`：直接嵌入页 6~12px 贴底断言 + 旧壳 `.content` 底边 0/iframe 贴底断言，覆盖 1722/1440/1366/1024。 | **已关闭（自验，2026-12-23）**：`docs_embed_check.py` 20 项全 ok（1722/1440/1366/1024 卡片 gap=8px，旧壳 padBottom=0px、iframe 贴底、无横向溢出）；`docs_check.py` DOCS: OK；`audit.py --pages docs` 17 档 FAIL:0；`matrix.py --pages docs` 320/390/768/1024/1280/1440/1722/1920 0 问题；截图与证据 `docs/evidence/docs-embed-bottom-1.6.5/`；版本 1.6.5。 |
+
+## 2026-12-23 12:55 文档管理各分区统一贴底（S-472）
+
+> 用户 12:47 反馈：刚改了文章列表贴底，但后面的目录管理、WPS文档、上传文章是否一样？要点哪个都协调，不能有的贴底、有的留一大块空白。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-472 | 旧壳嵌入文档管理时只有文章管理卡片贴底：目录管理卡片下方留约 280px，上传文章卡片下方留约 155px，WPS 列表撑成一整页滚动、底部统计不在视口内；切换分区时布局不统一。 | S-471 的贴底 flex 链只匹配 `body.docs-page.docs-files`（只在文章管理分区），目录/WPS/上传分区仍是普通流；WPS 外层 `.wps-page`、上传外层 `.up-page` 也没有接入剩余高度链路。 | ① 把剩余高度链路扩到全部 `.docs-pane`；WPS 外层改 flex 并把剩余高度给列表（表格内部滚动、底部统计固定），上传外层改内部滚动并把剩余高度给上传卡；目录树与目录列表随 grid 行铺满；② 规则用 `.kb-next` 限定只作用于新文档页，避免覆盖旧壳外壳的 `#contentArea`；③ `docs.css` 查询串升 `20261223d`；④ `docs_embed_check.py` 改为读取旧壳实际 iframe 尺寸，逐一检查文章/目录/WPS/上传四个分区，上传内容超出时滚到底再验最后一张卡片。 | **已关闭（自验，2026-12-23）**：网关入口 1722×1006 四分区卡片/面板底边均为 8px，1440/1366/1024 列表三区 8px、上传页内部滚动且滚到底 8px；`docs_embed_check.py` 全部 ok；`docs_check.py` DOCS: OK；`audit.py --pages docs` 17 档 FAIL:0；`matrix.py --pages docs` 8 档 0 问题；版本 1.6.6。 |
