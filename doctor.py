@@ -381,10 +381,14 @@ try:
         if _n_dirty == 0:
             # 存档脚本挂了的时候工作区恰恰是「干净」的 —— 所以还要看「多久没提交」（S-81）
             from tools import repo_health
-            if repo_health.stale(_age_h):
+            _hb_age = age_min(os.path.join(DATA, '.kb_snapshot.lock'))
+            if repo_health.stale(_age_h, heartbeat_age_min=_hb_age):
                 add('WARN', '版本库', repo_health.describe(_age_h))
             else:
-                add('OK', '版本库', '工作区干净' + (f'（{_ago}）' if _ago else ''))
+                _ok = '工作区干净' + (f'（{_ago}）' if _ago else '')
+                if _hb_age is not None and _hb_age <= 90:
+                    _ok += f'；自动存档 {_hb_age:.0f} 分钟前刚跑过'
+                add('OK', '版本库', _ok)
         else:
             _oldest = 0.0
             for _x in _paths[:30]:
