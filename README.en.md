@@ -12,12 +12,12 @@
 > automatically, and turns it into a citable evidence base that **any agent can write from**.
 > Ask a question, get the original passage. Point it at a model endpoint, get a Word / PPT / Excel
 > deliverable with numbered citations. Core knowledge data and retrieval stay local; model requests go
-> only to the endpoint *you* configured. 1.6.2 keeps optional native LangBot Space / marketplace /
+> only to the endpoint *you* configured. 1.6.6 keeps optional native LangBot Space / marketplace /
 > telemetry integrations — disable them if you do not want those external connections.
 
 `MIT licensed` · `macOS 13+` · `fnOS NAS` · `Linux` · `Windows: in progress`
 
-> **Current public release: 1.6.2 (2026-12-23).** This release closes the full B-01–B-29 audit and completes the WPS cloud-doc workflow: a dedicated **WPS Docs** tab under Documents, safer incremental sync (directory-listing failures no longer imply remote deletion, transient failures do not create duplicates or overwrite good copies, long Chinese names are byte-truncated) and a new **Classification** settings page (fast clustering or AI-assisted naming, editable draft, apply, rollback and health check). It also brings the document list to full viewport height, a fixed frame across all four graph views, a rearranged graph info/control column, a rebalanced overview first screen, and clearer sidebar primary/selected states. See the [complete 1.6.2 screenshot gallery](docs/界面一览-1.6.2.md) (Chinese).
+> **Current public release: 1.6.6 (2026-12-23).** Building on 1.6.2, all four Documents tabs — Articles, Folders, WPS Docs and Upload — now fill the viewport down to an 8px bottom gap: the WPS list scrolls inside its card with footer statistics pinned, the upload page scrolls internally, and the directory tree and list fill the remaining height. The doctor script no longer reports a bogus legacy-worker path, short documents move to a permanent skip instead of sitting in the dead-letter queue, orphan sources are cleaned up, and the auto-snapshot heartbeat is no longer misread as stale. The WPS cloud-document workflow, Classification settings and the B-01–B-29 audit closure from 1.6.2 remain. See the [complete 1.6.6 screenshot gallery](docs/界面一览-1.6.6.md) (Chinese).
 
 ---
 
@@ -96,7 +96,7 @@ over library evidence, and disagreements are surfaced instead of smoothed over.
 
 ## Screenshots
 
-Real screenshots of **1.6.2** captured on 2026-12-23 against the local demo library (5 test documents, 20 demo messages) — not mockups. All 36 current screenshots are listed in the [1.6.2 gallery](docs/界面一览-1.6.2.md).
+Real screenshots of **1.6.6** captured on 2026-12-23 against the local demo library (5 test documents, 20 demo messages) — not mockups. All 36 current screenshots are listed in the [1.6.6 gallery](docs/界面一览-1.6.6.md).
 
 | View | |
 |---|---|
@@ -206,11 +206,11 @@ REST, if you prefer:
 | `GET /api/get?source=...` | Full text of one source |
 | `GET /api/stats` | Size and health |
 
-1.6.2 also keeps LangBot's native MCP server (`/mcp`, with six read-only knowledge-base tools added in 1.6.0), 40+ `/api/v1` control groups and `/llms.txt`; `/admin` redirects to the product Settings page. The bundled RAG remains replaced by Knowledge Hub.
+1.6.6 also keeps LangBot's native MCP server (`/mcp`, with six read-only knowledge-base tools added in 1.6.0), 40+ `/api/v1` control groups and `/llms.txt`; `/admin` redirects to the product Settings page. The bundled RAG remains replaced by Knowledge Hub.
 
 ## Measured scale
 
-Sizes are live per installation — see **Overview** or `/api/stats`. The 1.6.2 screenshots were
+Sizes are live per installation — see **Overview** or `/api/stats`. The 1.6.6 screenshots were
 captured on 2026-12-23 against the local demo library: **5 documents / 5 knowledge pages /
 23 chunks / 11 graph nodes / 10 relations / 20 demo messages**. No production data is copied
 into the public repo or screenshots.
