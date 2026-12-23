@@ -1644,6 +1644,9 @@ body.agent-page #v-agent{height:100%}
 /* 文档管理改用新壳文档页（目录管理 + 文章管理）：旧文件管理器保留在 DOM 里，回退时恢复显示 */
 body.docs-page .content{padding:0;overflow:hidden}
 body.docs-page #v-docs{height:100%}
+/* premium.css 的 .content padding 优先级更高：文档页只压低底边，保留顶部和左右留白，
+   否则 iframe 下方会多出 52px 空白（2026-12-23 用户截图反馈）。 */
+body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
 #v-docs > :not(#docsFrame){display:none}
 #docsFrame{display:block;width:100%;height:100%;min-height:0;border:0;border-radius:0;background:#F3F0E9}
 
