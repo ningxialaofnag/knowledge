@@ -783,3 +783,57 @@ body:not(.graph-page) #v-docs .page-head.docs-head .ph-actions {
 
 /* 状态筛在横滑容器里不能被 flex 压缩后折成两行；保持单行高度 */
 #v-docs #docStatusPills .pill { flex: 0 0 auto; white-space: nowrap; }
+
+/* 旧壳以 iframe 嵌入（html.embed）时，文档页底部只留 8px 贴近视口底边；
+   独立访问仍保持文档页默认的 18px 留白。 */
+html.embed body:not(.graph-page).docs-page.docs-files .content { padding-bottom: 8px; }
+
+/* 旧壳嵌入时，1024 宽左右的平板/窄桌面内页宽 761~900：同样把剩余高度给文章列表，
+   避免内页仍留一大块空白（与上面的桌面链路口径一致）。 */
+@media (min-width: 761px) and (max-width: 900px) {
+  html.embed body:not(.graph-page).docs-page.docs-files .content {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 8px;
+  }
+  html.embed body:not(.graph-page).docs-page.docs-files #v-docs.active {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
+  html.embed body:not(.graph-page).docs-page.docs-files #v-docs .page-pad {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
+  html.embed body:not(.graph-page).docs-page.docs-files #v-docs .page-head,
+  html.embed body:not(.graph-page).docs-page.docs-files #v-docs .docs-tabs {
+    flex: 0 0 auto;
+  }
+  html.embed body:not(.graph-page).docs-page.docs-files #v-docs .docs-pane.active {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  html.embed body:not(.graph-page).docs-page.docs-files #v-docs .fs-wrap {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  html.embed body:not(.graph-page).docs-page.docs-files #v-docs .fs-main {
+    height: auto;
+    min-height: 0;
+  }
+  html.embed body:not(.graph-page).docs-page.docs-files #v-docs .table-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+  }
+}
