@@ -1,0 +1,4 @@
+$ kb-next/.venv/bin/python kb-next/scripts/doctor.py --brief
+WARN  夜间编译  积压为 0 不是因为编完：有 12 篇是试满次数被放弃的（今日成功 0 份） → ./venv/bin/python tools/dead_report.py 看原因，--revive-all 放行重试
+WARN  库跟盘不一致  向量库 1 个来源 / 知识页 0 页 / 图谱 0 个节点指向已删文件（跑 ./kb_cleanup.sh --apply）
+rc=0
