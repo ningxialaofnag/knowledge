@@ -12,6 +12,12 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [1.6.3] - 2026-12-23
+
+### 修复
+
+- 体检脚本 `kb-next/scripts/doctor.py`：kb-next 并入 rag-stack 同仓后旧 worker 根路径误写成 `ROOT.parent/"rag-stack"`，导致 `--brief` 误报「旧 worker 体检 未执行: FileNotFoundError」「旧 worker 心跳 未找到 .conv_sync.heartbeat」；改为默认 `ROOT.parent`（仍可用 `KB_LEGACY_ROOT` 覆盖），两条误报消失，旧 worker 心跳恢复为 OK（S-467）。
+
 ## [1.6.2] - 2026-12-23
 
 ### 修复
