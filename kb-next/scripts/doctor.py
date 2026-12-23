@@ -10,7 +10,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LEGACY = ROOT.parent / "rag-stack"
+# S-467：kb-next 已并入 rag-stack 同仓，旧 worker 根就是 ROOT.parent（可用 KB_LEGACY_ROOT 覆盖）。
+LEGACY = Path(os.environ.get("KB_LEGACY_ROOT", str(ROOT.parent)))
 BASE = os.environ.get("KB_NEXT_URL", "http://127.0.0.1:8765")
 SOCK = Path(os.environ.get("KB_GATEWAY_SOCKET", "/vol2/@appdata/trim.knowledgehub/rag-stack/run/kb.sock"))
 APPCENTER_CLI = Path(os.environ.get("KB_APPCENTER_CLI", "/usr/trim/bin/appcenter-cli"))
