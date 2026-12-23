@@ -127,6 +127,14 @@ def load_state():
             log(f'[PRUNE] 失败名单清掉 {len(dropped)} 条死记录（文件消失或已入库），余 {len(kept)}')
     except Exception as e:            # 向量库读不到也不能拖垮入库
         log(f'[WARN] 失败名单自愈跳过: {e}')
+    # 2026-12-23：正文过短是「不进知识图谱」，不是「文档坏了」。试满 MAX_ATTEMPTS 后
+    # 转入 short_skipped 永久跳过（源文件与向量检索都保留）；文件内容变了才会重新尝试。
+    try:
+        moved = migrate_short_dead(s)
+        if moved:
+            log(f'[SKIP] {len(moved)} 篇正文过短文档转入永久跳过（不再计入死信）')
+    except Exception as e:
+        log(f'[WARN] 短文档跳过迁移失败: {e}')
     return s
 
 
@@ -169,6 +177,41 @@ def prune_failed_set(failed, ingested, exists=None, compiled=None):
             continue
         kept.append(p)
     return kept, dropped
+
+
+def migrate_short_dead(s):
+    """把「正文过短」的死信从失败名单移到 short_skipped。
+
+    2026-12-23：short 不是解析故障，而是内容不够编知识图谱；这些文档通常已经进了
+    向量库，检索仍然可用。留在 failed / dead 里只会让体检和死信清单一直报警，
+    每轮还要重新扫描。移到 short_skipped 后不再计入 dead，也不再来回重试；
+    记录内容指纹，文件改过才会重新进入候选。返回被移出的路径列表。
+    """
+    attempts = s.get('failed_attempts')
+    if not isinstance(attempts, dict):
+        return []
+    reasons = s.get('fail_reason') or {}
+    shas = s.get('failed_sha') or {}
+    skipped = s.setdefault('short_skipped', {})
+    moved = []
+    for p, n in list(attempts.items()):
+        if int(n or 0) < MAX_ATTEMPTS or reasons.get(p) != 'short':
+            continue
+        if not os.path.exists(p):
+            continue
+        skipped[p] = shas.get(p) or _sha(p)
+        attempts.pop(p, None)
+        if isinstance(s.get('failed_sha'), dict):
+            s['failed_sha'].pop(p, None)
+        if isinstance(s.get('fail_reason'), dict):
+            s['fail_reason'].pop(p, None)
+        moved.append(p)
+    if moved:
+        gone = set(moved)
+        s['failed'] = [p for p in (s.get('failed') or []) if p not in gone]
+    for p in [p for p in skipped if not os.path.exists(p)]:
+        skipped.pop(p, None)
+    return moved
 
 
 def save_state(s):
@@ -564,6 +607,7 @@ def main():
         attempts = state.get('failed_attempts', {})
         failed_sha = state.setdefault('failed_sha', {})
         fail_reason = state.setdefault('fail_reason', {})
+        short_skipped = state.setdefault('short_skipped', {})
 
         docs = collect_docs(0)
         hk = graph_housekeeping(graph, docs)     # 先跟盘上对账，再往上加新东西
@@ -574,6 +618,12 @@ def main():
         for d in docs:
             if d in done:
                 continue
+            if d in short_skipped:
+                old = short_skipped.get(d)
+                if not old or old == _sha(d):
+                    continue
+                short_skipped.pop(d, None)
+                log(f'[RETRY] {os.path.basename(d)} 正文已变，解除正文过短跳过')
             if int(attempts.get(d, 0) or 0) < MAX_ATTEMPTS:
                 candidates.append(d)
                 continue
@@ -648,6 +698,7 @@ def main():
                     attempts.pop(path, None)
                     failed_sha.pop(path, None)
                     fail_reason.pop(path, None)
+                    short_skipped.pop(path, None)
                     state['last_ok_at'] = _now()
                     ok += 1
                     llm_streak = 0
@@ -686,6 +737,13 @@ def main():
                         failed_sha[path] = _sha(path)
                         fail_reason[path] = reason
                         log(f'[{i}/{len(todo)}] ✗ {name} [{reason}] {str(ex)[:60]}')
+                        if reason == 'short' and int(attempts.get(path, 0) or 0) >= MAX_ATTEMPTS:
+                            short_skipped[path] = failed_sha.get(path) or _sha(path)
+                            state['failed'] = [x for x in state['failed'] if x != path]
+                            attempts.pop(path, None)
+                            failed_sha.pop(path, None)
+                            fail_reason.pop(path, None)
+                            log(f'[{i}/{len(todo)}] … {name} 正文过短，转入永久跳过（内容变化时才重试）')
                 beat(f'{i}/{len(todo)} ok={ok} fail={fail}')
                 # 每篇立刻落盘。以前是 i % 5 才写一次，被 SIGTERM 打断时整批进度全丢，
                 # 下一轮从同一批头重啃（2026-12-07 实测：同一份 doc 在 18:45 和 18:46

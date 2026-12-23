@@ -3919,3 +3919,13 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 
 - 验收关闭：`A-02`、`A-03`、`A-04`、`A-05`、`A-06`、`A-07`、`A-08`、`A-09`、`A-10`、`A-11`、`A-12`、`A-13`、`A-14`、`A-15`、`A-16`、`A-17`、`A-50`、`A-51`、`S-450`、`S-459`、`S-461`、`S-462`、`S-463`、`S-464`、`S-465`、`S-466` 共 26 项，状态由「待验收」改为「已关闭（用户 2026-12-23 验收）」。
 - 状态列已无「待验收」标记：上述 26 项全部为「已关闭（用户 2026-12-23 验收）」。
+
+## 2026-12-23 12:20 数据残留清理与 doctor 误报修正（S-468~S-470）
+
+> 用户 12:08 指令：该清理的直接清理，不再逐项请示；把不对的地方搞对搞正确。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-468 | `doctor.py --brief` 夜间编译报「有 12 篇是试满次数被放弃的」，`tools/dead_report.py` 列 12 条 short 死信；其中 6 篇是 0 字/4 字节的空文件或测试文件。 | 正文过短与解析故障共用 failed/dead 计数；`night_worker.compile_one` 对不足 100 字的文档一律记失败，空/测试文件混在 `sources/workdocs`，没有「跳过」状态。 | ① 6 篇空/测试文件（`报告.docx` 4 字节 test、3 篇「新建 DOC 文档.doc」、`调研计划及内容.doc`、`名单.doc`）从知识库下架并删除，备份在 `kb-backups/cleanup-20261223-1210/`；② 其余 6 篇正文过短文档试满次数后迁入 `night_state.short_skipped`（保留源文件与向量检索，内容变化才重试），不再计死信；③ 下架名单清掉 9 条（6 条删除项 + 3 条旧测试残留）；④ 重建 BM25。 | **已关闭（自验，2026-12-23）**：`dead_report` 盘上无真死信；台账 failed 0 / attempts 0 / dead 0 / short_skipped 6 / 下架名单 0；保留 `2月份重点工作.docx`、`…数据贯通示意图.docx`、`附件3…xlsx`、`网上申报需要信息.docx`、`…项目启动会桌牌.docx`、`身份证.doc` 六篇源文件；`tests/test_failed_prune.py` FAIL:0（含新增跳过迁移断言）。 |
+| S-469 | `doctor.py --brief` 报 `库跟盘不一致：向量库 1 个来源 … 指向已删文件`；旧 WPS 文件名 `WPSDCS/…项目合同.docx.md` 已不在盘上，同名新文件已入库。 | WPS 改名/重同步后旧 source 的向量块与 BM25 条目残留。 | `./venv/bin/python kb_orphans.py --apply --rebuild-bm25`：删 1 个来源 / 7 条块；随后重建 BM25 为 151800 块。 | **已关闭（自验，2026-12-23）**：`kb_orphans.py` 复查向量库 11229 / 知识页 6563 / 图谱 5068 均 0 孤立，BM25 11229 与盘一致；doctor 该告警消失。 |
+| S-470 | 工作区干净、最近提交超过 3 小时时，`doctor.py --brief` 报「版本库 最近提交 3.7 小时前 … 自动存档可能没在跑」；实际 `/etc/cron.d/trim-kb:59` 任务存在，`data/.kb_snapshot.lock` 12:00 刚更新。 | `tools/repo_health.stale()` 只看最近提交年龄；干净仓库本来就不会产生提交，属误报。 | `repo_health.stale()` 增加 `heartbeat_age_min`：`data/.kb_snapshot.lock` 90 分钟内更新视为存档 cron 在跑；doctor 读取该 mtime。工作区脏时仍按原规则提示。 | **已关闭（自验，2026-12-23）**：`tests/test_doctor_warn.py` 30 passed 0 failed（含 2 条心跳断言）；12:20 `doctor.py --brief` → `结论: 全部正常`，警告台账中「库跟盘不一致」「版本库」两条均为 [消失]。 |
