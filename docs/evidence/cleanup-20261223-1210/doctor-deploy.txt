@@ -1,0 +1,19 @@
+$ kb-next/scripts/doctor.py --brief
+rc=0
+
+$ ./venv/bin/python doctor.py --brief
+结论: 全部正常
+rc=0
+
+$ 服务与版本
+kb-api: active
+kb-app-legacy: active
+kb-next: active
+kb-next-gw: active
+{'version': '1.6.4', 'commit': 'c14c048', 'ok': True}
+{"commit":"c14c048e04e22c45fa713fbba30c8aaa9ffc3ac2","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-23 12:22:02","version":"1.6.4"}
+
+
+$ 警告台账（12:20 两条告警消失）
+2026-12-23T12:20:21 [消失] WARN 库跟盘不一致 | 本轮已正常（此前共 12 次）
+2026-12-23T12:20:21 [消失] WARN 版本库 | 本轮已正常（此前共 2 次）

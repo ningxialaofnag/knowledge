@@ -1,0 +1,35 @@
+# 2026-12-23 12:10 数据清理结果
+
+$ ./venv/bin/python tools/dead_report.py
+盘上没有真死信。
+
+$ ./venv/bin/python kb_orphans.py
+向量库来源 11229，盘上没有的 0
+知识页 6563，原文不在的 0
+图谱来源节点 5068，盘上找不到同名文件的 0
+BM25 来源 11229，盘上没有的 0（删块后需重建）
+夜间台账 compiled  5536 条，旧前缀 0 条，重写后仍不存在 0 条
+夜间台账 failed    0 条，旧前缀 0 条，重写后仍不存在 0 条
+
+（只报告；加 --apply 才真清）
+
+$ night_state / unlisted
+failed 0 attempts 0 dead 0 short_skipped 6 unlisted 0
+short_skipped 源文件均存在: True
+
+$ 删除的 6 个文件（应均不存在）与保留的 6 个源文件
+GONE 报告.docx
+GONE 方志宁/方总资料/lunwen/论文/新建 DOC 文档.doc
+GONE 桌面文件/1111111111111111111111/新建 DOC 文档.doc
+GONE 老方/新建 DOC 文档.doc
+GONE 20220318各部门调研/调研计划及内容.doc
+GONE 科信部1-10月份支部组织生活汇总/9月份/本部两委委员/名单.doc
+KEPT 001总结及计划/2月份重点工作.docx
+KEPT 2022年信息化项目/国电电力新能源数据贯通示意图.docx
+KEPT 方志宁/集团/场外受累损失填报模板/附件3：场外受累原因填报.xlsx
+KEPT 桌面文件/2018年科技项目资料/2018年国电电力发展股份有限公司获批集团公司科技项目/国家重点研发计划《燃煤电站多污染物协同控制与资源化技术及装备》/4、正式申报科技部工作/网上申报需要信息.docx
+KEPT 葛永东/管控中心项目启动会/公司智能大数据管控中心项目启动会桌牌.docx
+KEPT 项目/我的私人文件/我的文件备份/我的档案文件/方志宁/身份证.doc
+
+$ 备份目录
+2.9M	/vol2/@appdata/trim.knowledgehub/kb-backups/cleanup-20261223-1210

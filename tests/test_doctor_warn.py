@@ -180,6 +180,10 @@ def main():
     check('[13c] 取不到提交时间不算异常（不误报）', repo_health.stale(None) is False)
     check('[13d] 提示里点明是谁的问题',
           'kb_snapshot' in repo_health.describe(5.0, limit_h=3), repo_health.describe(5.0, 3))
+    check('[13e] 快照心跳新鲜 → 干净仓库不算停摆',
+          repo_health.stale(3.5, limit_h=3, heartbeat_age_min=5) is False)
+    check('[13f] 快照心跳也过期 → 仍判停摆',
+          repo_health.stale(3.5, limit_h=3, heartbeat_age_min=180) is True)
 
     shutil.rmtree(tmp, ignore_errors=True)
 

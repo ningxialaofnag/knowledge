@@ -1,0 +1,24 @@
+=== 1722x1006 frame=http://192.168.1.18:8765/agent-settings?embed=1&page=docs 1407x914
+outer {'ok': True, 'padBottom': '0px', 'contentBottom': 1006, 'frameBottom': 1006, 'overflowX': 0}
+files {'pane': 'docsPaneFiles', 'vh': 914, 'vw': 1407, 'contentPadBottom': '8px', 'contentScroll': 914, 'contentClient': 914, 'docScroll': 0, 'gap': 8, 'upScroll': 0, 'upClient': 0, 'body': 'kb-next docs-page docs-files'}
+dirs {'pane': 'docsPaneDirs', 'vh': 914, 'vw': 1407, 'contentPadBottom': '8px', 'contentScroll': 914, 'contentClient': 914, 'docScroll': 0, 'gap': 8, 'upScroll': 0, 'upClient': 0, 'body': 'kb-next docs-page'}
+wps {'pane': 'docsPaneWps', 'vh': 914, 'vw': 1407, 'contentPadBottom': '8px', 'contentScroll': 914, 'contentClient': 914, 'docScroll': 0, 'gap': 8, 'upScroll': 0, 'upClient': 0, 'body': 'kb-next docs-page'}
+upload {'pane': 'docsPaneUpload', 'vh': 914, 'vw': 1407, 'contentPadBottom': '8px', 'contentScroll': 914, 'contentClient': 914, 'docScroll': 0, 'gap': 8, 'upScroll': 794, 'upClient': 794, 'body': 'kb-next docs-page'}
+=== 1440x900 frame=http://192.168.1.18:8765/agent-settings?embed=1&page=docs 1125x808
+outer {'ok': True, 'padBottom': '0px', 'contentBottom': 900, 'frameBottom': 900, 'overflowX': 0}
+files {'pane': 'docsPaneFiles', 'vh': 808, 'vw': 1125, 'contentPadBottom': '8px', 'contentScroll': 808, 'contentClient': 808, 'docScroll': 0, 'gap': 8, 'upScroll': 0, 'upClient': 0, 'body': 'kb-next docs-page docs-files'}
+dirs {'pane': 'docsPaneDirs', 'vh': 808, 'vw': 1125, 'contentPadBottom': '8px', 'contentScroll': 808, 'contentClient': 808, 'docScroll': 0, 'gap': 8, 'upScroll': 0, 'upClient': 0, 'body': 'kb-next docs-page'}
+wps {'pane': 'docsPaneWps', 'vh': 808, 'vw': 1125, 'contentPadBottom': '8px', 'contentScroll': 808, 'contentClient': 808, 'docScroll': 0, 'gap': 8, 'upScroll': 0, 'upClient': 0, 'body': 'kb-next docs-page'}
+upload {'pane': 'docsPaneUpload', 'vh': 808, 'vw': 1125, 'contentPadBottom': '8px', 'contentScroll': 808, 'contentClient': 808, 'docScroll': 0, 'gap': -24, 'upScroll': 740, 'upClient': 708, 'body': 'kb-next docs-page'}
+=== 1366x768 frame=http://192.168.1.18:8765/agent-settings?embed=1&page=docs 1051x676
+outer {'ok': True, 'padBottom': '0px', 'contentBottom': 768, 'frameBottom': 768, 'overflowX': 0}
+files {'pane': 'docsPaneFiles', 'vh': 676, 'vw': 1051, 'contentPadBottom': '8px', 'contentScroll': 676, 'contentClient': 676, 'docScroll': 0, 'gap': 8, 'upScroll': 0, 'upClient': 0, 'body': 'kb-next docs-page docs-files'}
+dirs {'pane': 'docsPaneDirs', 'vh': 676, 'vw': 1051, 'contentPadBottom': '8px', 'contentScroll': 676, 'contentClient': 676, 'docScroll': 0, 'gap': 8, 'upScroll': 0, 'upClient': 0, 'body': 'kb-next docs-page'}
+wps {'pane': 'docsPaneWps', 'vh': 676, 'vw': 1051, 'contentPadBottom': '8px', 'contentScroll': 676, 'contentClient': 676, 'docScroll': 0, 'gap': 8, 'upScroll': 0, 'upClient': 0, 'body': 'kb-next docs-page'}
+upload {'pane': 'docsPaneUpload', 'vh': 676, 'vw': 1051, 'contentPadBottom': '8px', 'contentScroll': 676, 'contentClient': 676, 'docScroll': 0, 'gap': -156, 'upScroll': 740, 'upClient': 576, 'body': 'kb-next docs-page'}
+=== 1024x768 frame=http://192.168.1.18:8765/agent-settings?embed=1&page=docs 885x682
+outer {'ok': True, 'padBottom': '0px', 'contentBottom': 768, 'frameBottom': 768, 'overflowX': 0}
+files {'pane': 'docsPaneFiles', 'vh': 682, 'vw': 885, 'contentPadBottom': '8px', 'contentScroll': 682, 'contentClient': 682, 'docScroll': 0, 'gap': 8, 'upScroll': 0, 'upClient': 0, 'body': 'kb-next docs-page docs-files'}
+dirs {'pane': 'docsPaneDirs', 'vh': 682, 'vw': 885, 'contentPadBottom': '8px', 'contentScroll': 682, 'contentClient': 682, 'docScroll': 0, 'gap': 8, 'upScroll': 0, 'upClient': 0, 'body': 'kb-next docs-page'}
+wps {'pane': 'docsPaneWps', 'vh': 682, 'vw': 885, 'contentPadBottom': '8px', 'contentScroll': 682, 'contentClient': 682, 'docScroll': 0, 'gap': 8, 'upScroll': 0, 'upClient': 0, 'body': 'kb-next docs-page'}
+upload {'pane': 'docsPaneUpload', 'vh': 682, 'vw': 885, 'contentPadBottom': '8px', 'contentScroll': 682, 'contentClient': 682, 'docScroll': 0, 'gap': -248, 'upScroll': 780, 'upClient': 524, 'body': 'kb-next docs-page'}
