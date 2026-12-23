@@ -692,48 +692,82 @@ body:not(.graph-page) #v-docs .page-head.docs-head .ph-actions {
   }
 }
 @media (min-width: 901px) {
-  body:not(.graph-page).docs-page.docs-files .content {
+  body:not(.graph-page).docs-page.kb-next #contentArea {
     display: flex;
     flex-direction: column;
     overflow: hidden;
     padding-bottom: 18px;
   }
-  body:not(.graph-page).docs-page.docs-files #v-docs.active {
+  body:not(.graph-page).docs-page.kb-next #v-docs.active {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
     width: 100%;
   }
-  body:not(.graph-page).docs-page.docs-files #v-docs .page-pad {
+  body:not(.graph-page).docs-page.kb-next #v-docs .page-pad {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
     width: 100%;
   }
-  body:not(.graph-page).docs-page.docs-files #v-docs .page-head,
-  body:not(.graph-page).docs-page.docs-files #v-docs .docs-tabs { flex: 0 0 auto; }
-  body:not(.graph-page).docs-page.docs-files #v-docs .docs-pane.active {
+  body:not(.graph-page).docs-page.kb-next #v-docs .page-head,
+  body:not(.graph-page).docs-page.kb-next #v-docs .docs-tabs { flex: 0 0 auto; }
+  body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
   }
-  body:not(.graph-page).docs-page.docs-files #v-docs .fs-wrap {
+  body:not(.graph-page).docs-page.kb-next #v-docs .fs-wrap {
     flex: 1;
     height: auto;
     min-height: 0;
     grid-template-rows: minmax(0, 1fr);
   }
-  body:not(.graph-page).docs-page.docs-files #v-docs .fs-main {
+  body:not(.graph-page).docs-page.kb-next #v-docs .fs-main {
     height: auto;
     min-height: 0;
   }
-  body:not(.graph-page).docs-page.docs-files #v-docs .table-scroll {
+  body:not(.graph-page).docs-page.kb-next #v-docs .table-scroll {
     flex: 1 1 0;
     min-height: 0;
     overflow: auto;
+  }
+  /* 目录/WPS/上传同样吃满视口：WPS 用列表内部滚动，上传用页面内部滚动。 */
+  body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .wps-page,
+  body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .up-page {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+  body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .wps-page > .wps-head { flex: 0 0 auto; }
+  body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .wps-page > .fs-main {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+  body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .up-page {
+    padding-bottom: 0;
+    overflow-y: auto;
+  }
+  body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .up-page > * { flex: 0 0 auto; }
+  body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .up-page > .ds-panel:last-child {
+    margin-bottom: 0;
+  }
+  body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .up-page > .up-card {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .up-page > .up-card > .up-hero {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
   }
 }
 /* 平板/手机：四个分区卡片不再一列竖排，省出的高度给文章列表 */
@@ -786,54 +820,89 @@ body:not(.graph-page) #v-docs .page-head.docs-head .ph-actions {
 
 /* 旧壳以 iframe 嵌入（html.embed）时，文档页底部只留 8px 贴近视口底边；
    独立访问仍保持文档页默认的 18px 留白。 */
-html.embed body:not(.graph-page).docs-page.docs-files .content { padding-bottom: 8px; }
+html.embed body:not(.graph-page).docs-page.kb-next #contentArea { padding-bottom: 8px; }
 
-/* 旧壳嵌入时，1024 宽左右的平板/窄桌面内页宽 761~900：同样把剩余高度给文章列表，
+/* 旧壳嵌入时，1024 宽左右的平板/窄桌面内页宽 761~900：同样把剩余高度给各分区，
    避免内页仍留一大块空白（与上面的桌面链路口径一致）。 */
 @media (min-width: 761px) and (max-width: 900px) {
-  html.embed body:not(.graph-page).docs-page.docs-files .content {
+  html.embed body:not(.graph-page).docs-page.kb-next #contentArea {
     display: flex;
     flex-direction: column;
     overflow: hidden;
     padding-bottom: 8px;
   }
-  html.embed body:not(.graph-page).docs-page.docs-files #v-docs.active {
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs.active {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
     width: 100%;
   }
-  html.embed body:not(.graph-page).docs-page.docs-files #v-docs .page-pad {
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .page-pad {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
     width: 100%;
   }
-  html.embed body:not(.graph-page).docs-page.docs-files #v-docs .page-head,
-  html.embed body:not(.graph-page).docs-page.docs-files #v-docs .docs-tabs {
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .page-head,
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-tabs {
     flex: 0 0 auto;
   }
-  html.embed body:not(.graph-page).docs-page.docs-files #v-docs .docs-pane.active {
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
   }
-  html.embed body:not(.graph-page).docs-page.docs-files #v-docs .fs-wrap {
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .fs-wrap {
     flex: 1;
     height: auto;
     min-height: 0;
     grid-template-rows: minmax(0, 1fr);
   }
-  html.embed body:not(.graph-page).docs-page.docs-files #v-docs .fs-main {
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .fs-main {
     height: auto;
     min-height: 0;
   }
-  html.embed body:not(.graph-page).docs-page.docs-files #v-docs .table-scroll {
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .table-scroll {
     flex: 1 1 0;
     min-height: 0;
     overflow: auto;
+  }
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .wps-page,
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .up-page {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .wps-page > .wps-head {
+    flex: 0 0 auto;
+  }
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .wps-page > .fs-main {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .up-page {
+    padding-bottom: 0;
+    overflow-y: auto;
+  }
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .up-page > * { flex: 0 0 auto; }
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .up-page > .ds-panel:last-child {
+    margin-bottom: 0;
+  }
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .up-page > .up-card {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .up-page > .up-card > .up-hero {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
   }
 }
