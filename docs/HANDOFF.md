@@ -2,6 +2,21 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-23 12:22 数据残留清理与 doctor 误报修正（当前基线 1.6.4）
+
+- **用户指令**：12:08「该清理的肯定要清理……这些地方还需要我决定吗？……把它搞对搞正确」。本次不再逐项请示，直接清理。
+- **清理结果**：
+  - 删除 6 篇空/测试文件并下架索引：`报告.docx`（4 字节 test）、3 篇「新建 DOC 文档.doc」、`调研计划及内容.doc`、`名单.doc`；备份 `kb-backups/cleanup-20261223-1210/`（2.9M，含 nightly/unlisted 状态快照）。
+  - 其余 6 篇正文过短文档（2月份重点工作、数据贯通示意图、附件3 xlsx、网上申报信息、启动会桌牌、身份证）保留源文件与向量检索；夜间试满次数后转入 `night_state.short_skipped` 永久跳过（内容变才重试），不再计死信。
+  - 清掉下架名单 9 条（6 条删除项 + 3 条旧测试残留）；清理 WPS 旧文件名 `WPSDCS/…项目合同.docx.md` 残留向量来源 1 个 / 7 块，并重建 BM25（151800 块）。
+- **代码**：
+  - `night_worker.py`：新增 `migrate_short_dead()`，short 死信转 `short_skipped`；候选筛选跳过，内容变化才重试；`tests/test_failed_prune.py` 增断言。
+  - `tools/repo_health.py` / `doctor.py`：自动存档心跳（`data/.kb_snapshot.lock` 90 分钟内）纳入 `stale()`，干净仓库超 3 小时不再误报；`tests/test_doctor_warn.py` 增 2 条断言。
+  - 版本升 **1.6.4**，内置扩展/UPSTREAM 同步；提交 `c14c048`。
+- **验证**：`dead_report.py` → 盘上没有真死信；`night_state` failed 0 / attempts 0 / dead 0 / short_skipped 6 / unlisted 0；`kb_orphans.py` 向量库 11229 / 知识页 6563 / 图谱 5068 / BM25 11229 均 0 孤立；`test_failed_prune` FAIL:0、`test_doctor_warn` 30 passed、`test_version_records` 4 passed、`pycheck` OK 223；`doctor.py --brief` 与 `kb-next/scripts/doctor.py --brief` 均 rc=0、无 WARN/FAIL；`./scripts/kb_ver.sh --check` 1.6.4。证据 `docs/evidence/cleanup-20261223-1210/`。
+- **上线**：12:21 重启 `kb-next`、`kb-app-legacy`；四服务 active，8765/8770 均 1.6.4，`/api/about` commit `c14c048`。
+- **下一步**：等用户新指令；不推镜像、不动定时汇报。
+
 ## 2026-12-23 08:18 全量验收归档与 S-467 修复（当前基线 1.6.3）
 
 - **用户指令**：08:10「待验收的，我全验收，我全同意。有什么需要，我再通知你改。你现在继续把没有干完的活儿干完」。
