@@ -1,0 +1,236 @@
+--- root tests ---
+test_default_check_interval_is_daily (__main__.UpdateEngineTest.test_default_check_interval_is_daily) ... ok
+test_detects_new_tag_and_fast_forward (__main__.UpdateEngineTest.test_detects_new_tag_and_fast_forward) ... ok
+test_dirty_tree_blocks_apply_but_still_reports_update (__main__.UpdateEngineTest.test_dirty_tree_blocks_apply_but_still_reports_update) ... ok
+test_diverged_local_commit_blocks_apply (__main__.UpdateEngineTest.test_diverged_local_commit_blocks_apply) ... ok
+test_local_ahead_does_not_update (__main__.UpdateEngineTest.test_local_ahead_does_not_update) ... ok
+test_non_git_install_is_unsupported (__main__.UpdateEngineTest.test_non_git_install_is_unsupported) ... ok
+test_parse_helpers (__main__.UpdateEngineTest.test_parse_helpers) ... ok
+test_same_version_remote_ahead_is_updatable (__main__.UpdateEngineTest.test_same_version_remote_ahead_is_updatable) ... ok
+test_status_written_and_preserves_available_since (__main__.UpdateEngineTest.test_status_written_and_preserves_available_since) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 10.153s
+
+OK
+/Users/kevin/知识中枢/tests/test_archive_update.py:237: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-wpnis0lo/base/config.py' mode='r' encoding='utf-8'>
+  open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:238: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-wpnis0lo/base/.kb-release.json' mode='r' encoding='utf-8'>
+  marker = json.load(open(os.path.join(self.base, '.kb-release.json'), encoding='utf-8'))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:243: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-wpnis0lo/base/data/keep.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(os.path.join(self.base, 'data', 'keep.txt')).read(), 'user-data')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:244: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-wpnis0lo/base/runtime/keep.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(os.path.join(self.base, 'runtime', 'keep.txt')).read(), 'runtime')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/kevin/知识中枢/tests/test_archive_update.py:258: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-j7igr5rk/base/config.py' mode='r' encoding='utf-8'>
+  open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.../Users/kevin/知识中枢/tests/test_archive_update.py:275: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-qbhd8ind/base/config.py' mode='r' encoding='utf-8'>
+  open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:278: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-qbhd8ind/base/data/keep.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(os.path.join(self.base, 'data', 'keep.txt')).read(), 'user-data')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..
+----------------------------------------------------------------------
+Ran 6 tests in 4.044s
+
+OK
+test_fast_forward_then_preflight_rejects_bad_version (__main__.SelfUpdateTest.test_fast_forward_then_preflight_rejects_bad_version) ... ok
+test_rollback_when_new_start_fails (__main__.SelfUpdateTest.test_rollback_when_new_start_fails) ... ok
+test_uses_prefetched_tag_when_gitee_is_unreachable (__main__.SelfUpdateTest.test_uses_prefetched_tag_when_gitee_is_unreachable) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 10.192s
+
+OK
+/Users/kevin/知识中枢/venv/lib/python3.12/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+  warnings.warn(
+  ✓ server 清单含 python-docx
+  ✓ mac 清单含 python-docx
+  ✓ env_web 探针含 docx
+  ✓ mac/install.sh 探针含 docx
+  ✓ 当前环境可 import docx
+  ✓ server 清单含 openpyxl
+  ✓ mac 清单含 openpyxl
+  ✓ env_web 探针含 openpyxl
+  ✓ mac/install.sh 探针含 openpyxl
+  ✓ 当前环境可 import openpyxl
+  ✓ server 清单含 python-pptx
+  ✓ mac 清单含 python-pptx
+  ✓ env_web 探针含 pptx
+  ✓ mac/install.sh 探针含 pptx
+  ✓ 当前环境可 import pptx
+  ✓ server 清单含 mammoth
+  ✓ mac 清单含 mammoth
+  ✓ env_web 探针含 mammoth
+  ✓ mac/install.sh 探针含 mammoth
+  ✓ 当前环境可 import mammoth
+  ✓ server 清单含 pymupdf
+  ✓ mac 清单含 pymupdf
+  ✓ env_web 探针含 fitz
+  ✓ mac/install.sh 探针含 fitz
+  ✓ 当前环境可 import fitz
+  ✓ server 清单含 qrcode
+  ✓ mac 清单含 qrcode
+  ✓ env_web 探针含 qrcode
+  ✓ mac/install.sh 探针含 qrcode
+  ✓ 当前环境可 import qrcode
+  ✓ server 清单含 olefile
+  ✓ mac 清单含 olefile
+  ✓ env_web 探针含 olefile
+  ✓ mac/install.sh 探针含 olefile
+  ✓ 当前环境可 import olefile
+  ✓ server 清单含 xlrd
+  ✓ mac 清单含 xlrd
+  ✓ env_web 探针含 xlrd
+  ✓ mac/install.sh 探针含 xlrd
+  ✓ 当前环境可 import xlrd
+  ✓ server 清单含 markdown
+  ✓ mac 清单含 markdown
+  ✓ env_web 探针含 markdown
+  ✓ mac/install.sh 探针含 markdown
+  ✓ 当前环境可 import markdown
+  ✓ server 清单含 pdfplumber
+  ✓ mac 清单含 pdfplumber
+  ✓ env_web 探针含 pdfplumber
+  ✓ mac/install.sh 探针含 pdfplumber
+  ✓ 当前环境可 import pdfplumber
+  ✓ server 清单含 pypdf
+  ✓ mac 清单含 pypdf
+  ✓ env_web 探针含 pypdf
+  ✓ mac/install.sh 探针含 pypdf
+  ✓ 当前环境可 import pypdf
+  ✓ server 清单含 reportlab
+  ✓ mac 清单含 reportlab
+  ✓ env_web 探针含 reportlab
+  ✓ mac/install.sh 探针含 reportlab
+  ✓ 当前环境可 import reportlab
+  ✓ server 清单含 pillow
+  ✓ mac 清单含 pillow
+  ✓ env_web 探针含 PIL
+  ✓ mac/install.sh 探针含 PIL
+  ✓ 当前环境可 import PIL
+  ✓ server 清单含 psutil
+  ✓ mac 清单含 psutil
+  ✓ env_web 探针含 psutil
+  ✓ mac/install.sh 探针含 psutil
+  ✓ 当前环境可 import psutil
+  ✓ server 清单含 scipy
+  ✓ mac 清单含 scipy
+  ✓ env_web 探针含 scipy
+  ✓ mac/install.sh 探针含 scipy
+  ✓ 当前环境可 import scipy
+  ✓ agent 清单含 beautifulsoup4
+  ✓ mac/install.sh 智能体探针含 bs4
+  ✓ agent 清单含 pynacl
+  ✓ mac/install.sh 智能体探针含 nacl
+  ✓ agent 清单含 lark-oapi
+  ✓ mac/install.sh 智能体探针含 lark_oapi
+  ✓ agent 清单含 dingtalk-stream
+  ✓ mac/install.sh 智能体探针含 dingtalk_stream
+  ✓ agent 清单含 discord-py
+  ✓ mac/install.sh 智能体探针含 discord
+  ✓ agent 清单含 matrix-nio
+  ✓ mac/install.sh 智能体探针含 nio
+  ✓ agent 清单含 line-bot-sdk
+  ✓ mac/install.sh 智能体探针含 linebot
+  ✓ agent 清单含 pycryptodome
+  ✓ mac/install.sh 智能体探针含 Crypto
+  ✓ agent 清单含 python-telegram-bot
+  ✓ mac/install.sh 智能体探针含 telegram
+  ✓ agent 清单含 slack-sdk
+  ✓ mac/install.sh 智能体探针含 slack_sdk
+
+ALL PASS：95 通过 / 0 失败
+[app] MCP 端点已挂载：POST /mcp（Streamable HTTP）、GET /sse + POST /messages（HTTP+SSE）（kb_search / kb_get / kb_stats）
+[2026-12-23 13:26:27,548] WARNING rag: 没有 sentence-transformers，改用 ONNX 查询编码器: No module named 'sentence_transformers'
+[embed] 推理设备: CPUExecutionProvider（threads=2）
+  ok   测试库有有效资料
+  ok   「文档」所有入口同一数字
+  ok   索引来源所有入口同一数字
+  ok   索引来源不冒充文档
+  ok   知识页覆盖率六处一致
+  ok   知识页总数五处一致
+  ok   覆盖率不超过有效资料
+  ok   私有库知识块不含对话/素材库
+  ok   私有库知识块不超过全库
+  ok   私有库页面只算自己的知识页
+  ok   total_docs 字段与库求和一致
+
+all passed
+
+== [1] release_paddle 只丢实例，不弹 sys.modules ==
+  ok   调了 ocr_engine.release_ocr()
+  ok   没有弹掉 paddle 模块
+  ok   release_paddle 里没有 reset_paddle()
+
+== [2] OCR 超时按页放宽 ==
+  ok   40 页 > 180 秒（原固定值）
+  ok   30 页扫描件能跑满（>= 900 秒）
+  ok   5 页仍是 180 秒起步
+  ok   有 1200 秒上限
+  ok   RAG_OCR_TIMEOUT=0 表示不限时
+
+== [3] 知识页搁置会到期复查 ==
+  ok   PAGE_RETRY_S 已定义且 > 0
+  ok   默认一周（604800 秒）
+  ok   搁置判断带时间戳（page_fail_at）
+  ok   补成功的会清掉搁置记录
+
+== [4] .doc 解析日志不再刷屏 ==
+  ok   不再把 markitdown 异常当 INFO 记
+  ok   只在真没正文时记一条「解析不出正文」
+  ok   convert_to_md 仍可调用
+
+== [5] 白天不跑 OCR 的「内容不足」不能记成搁置 ==
+[2026-12-23 13:26:28,052] INFO rag: 补知识页暂缓（白天不跑 OCR，留给夜里）scan.pdf
+  ok   没记成失败
+  ok   没回调 on_fail（不累加搁置次数）
+
+== [6] 看护闭环：doctor 的定时链路表 + dsh_guard 无授权时的自愈 ==
+  ok   doctor 里有定时链路表
+  ok   链路条数 >= 15（覆盖 cron 的绝大多数）
+  ok   每条心跳路径都指向某个 logs/ 目录
+  ok   阈值都给了分钟数（不是 0/空）
+  ok   cron 模板保留根 doctor --brief（体检卡片数据源）
+  ok   cron 模板排新壳 doctor
+  ok   先试了 sudo -n systemctl restart
+  ok   被拒后改发 TERM（不再只记一句 ERROR）
+  ok   目标进程真的被 TERM 掉（systemd 才有机会按 Restart=always 重建）
+
+ALL PASS
+--- pycheck ---
+/Users/kevin/知识中枢/kpage_quality.py:10: SyntaxWarning: invalid escape sequence '\['
+  return re.sub(r'[\s，。、；：""''（）()【】\[\]|]+', '', s or '')
+/Users/kevin/知识中枢/deploy/reanchor.py:341: SyntaxWarning: invalid escape sequence '\%'
+  * * * * * {USER} cd {BASE} && ./venv/bin/python dsh_conv_sync.py --quiet >> {BASE}/logs/dsh_conv.log 2>&1; date '+\%F \%T' > {BASE}/logs/.conv_sync.heartbeat
+/Users/kevin/知识中枢/deploy/.build/app/kb/kpage_quality.py:10: SyntaxWarning: invalid escape sequence '\['
+  return re.sub(r'[\s，。、；：""''（）()【】\[\]|]+', '', s or '')
+/Users/kevin/知识中枢/deploy/.build/app/kb/deploy/reanchor.py:341: SyntaxWarning: invalid escape sequence '\%'
+  * * * * * {USER} cd {BASE} && ./venv/bin/python dsh_conv_sync.py --quiet >> {BASE}/logs/dsh_conv.log 2>&1; date '+\%F \%T' > {BASE}/logs/.conv_sync.heartbeat
+/Users/kevin/知识中枢/kpage_quality.py:10: SyntaxWarning: invalid escape sequence '\['
+  return re.sub(r'[\s，。、；：""''（）()【】\[\]|]+', '', s or '')
+/Users/kevin/知识中枢/deploy/reanchor.py:341: SyntaxWarning: invalid escape sequence '\%'
+  * * * * * {USER} cd {BASE} && ./venv/bin/python dsh_conv_sync.py --quiet >> {BASE}/logs/dsh_conv.log 2>&1; date '+\%F \%T' > {BASE}/logs/.conv_sync.heartbeat
+/Users/kevin/知识中枢/deploy/.build/app/kb/kpage_quality.py:10: SyntaxWarning: invalid escape sequence '\['
+  return re.sub(r'[\s，。、；：""''（）()【】\[\]|]+', '', s or '')
+/Users/kevin/知识中枢/deploy/.build/app/kb/deploy/reanchor.py:341: SyntaxWarning: invalid escape sequence '\%'
+  * * * * * {USER} cd {BASE} && ./venv/bin/python dsh_conv_sync.py --quiet >> {BASE}/logs/dsh_conv.log 2>&1; date '+\%F \%T' > {BASE}/logs/.conv_sync.heartbeat
+[pycheck] OK：451 个文件，无语法错误、无未定义名字
+--- versions ---
+  ✓ config.py: 1.6.6
+  ✓ kb-next/pyproject.toml: 1.6.6
+  ✓ kb-next/src/langbot/pkg/product/version.py: 1.6.6
+  ✓ kb-next/src/langbot/__init__.py: 1.6.6
+  ✓ kb-next/src/kb_core/__init__.py: 1.6.6
+  ✓ kb-next/uv.lock: 1.6.6
+  ✓ kb-next/src/knowledgehub.egg-info/PKG-INFO: 1.6.6
+  ✓ CHANGELOG 顶部: 1.6.6
+✓ 版本一致：1.6.6
+--- integrity ---
+[integrity] 版本一致：1.6.6
+[integrity] OK：旧站、新智能体、混合网关与启动配置齐全

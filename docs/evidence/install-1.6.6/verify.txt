@@ -1,0 +1,76 @@
+知识中枢 1.6.6 本机实装验收（最终 DMG）
+时间: 2026-12-23 13:31:23 CST
+本机: macOS-27.0.1-arm64-arm-64bit arm64
+
+== 安装标识 ==
+App CFBundleShortVersionString: 1.6.6
+.kb-release.json: {
+  "commit" : "adb895ce76bdc1aedeb7032771342d04fc055d2e",
+  "installed_at" : 1798003769.7284141,
+  "tag" : "v1.6.6",
+  "version" : "1.6.6"
+}
+
+== 四组件 HTTP 核验 ==
+8765 {"commit":"adb895ce76bdc1aedeb7032771342d04fc055d2e","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-23 13:31:23","version":"1.6.6"}
+8766 {"backend":"lancedb","chunks":0,"model":"bge-small-zh-v1.5","sources":0,"status":"ok"}
+8767 {"commit":"adb895ce76bdc1aedeb7032771342d04fc055d2e","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-23 13:31:23","version":"1.6.6"}
+8768 {"commit":"unknown","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-23 13:31:23","version":"1.6.6"}
+8765 /health -> 200
+8766 /health -> 200
+8767 /health -> 200
+8768 /health -> 200
+
+== 1.6.6 功能入口 ==
+/api/v1 -> 200
+{"code":0,"data":{"version":"v1"},"msg":"ok"}
+
+/llms.txt -> 200
+# LangBot instance  > This is a self-hosted LangBot (community edition), running LangBot v1.6.6. LangBot is the open-source platform for AI agents that work in your chats. This file says how an agent reaches and operates this instance; product overview, deployment and how-to guides are in the online documentation linked below.  Base URL: the origin you fetched this file from (for example `http://<host>:5300`). The paths below are relative to it.  ## Operate this instance  1. Get an API key. Ask the user to create an API key in the WebUI (**API Integration** in the sidebar) with only the scopes the task needs. For automated setups the instance owner may instead set `api.global_api_key` in `da
+
+/admin -> 302（Location: /?page=settings）
+
+/mcp -> 401
+{"error":"unauthorized","message":"A valid LangBot API key is required for MCP access."}
+
+/api/classify/status -> 200
+{"current":null,"draft":null,"formula":"k = round(\u221a(\u7bc7\u6570 / 30))\uff0c\u8303\u56f4 6\u201340","k_mode":"auto","manual_k":null,"mechanism":"fast","mechanisms":[{"desc":"\u7eaf\u5411\u91cf\u805a\u7c7b\uff0c\u7c07\u540d\u7528\u9ad8\u9891\u8bcd\u4ee3\u66ff\uff1b\u4e0d\u8c03\u7528\u6a21\u578b","id":"fast","name":"\u5feb\u901f\u805a\u7c7b"},{"desc":"\u805a\u7c7b + \u6a21\u578b\u547d\u540d\uff1b\u7c07\u540d\u7531\u6a21\u578b\u8d77\uff0c\u53ef\u6539\u53ef\u6062\u590d","id":"ai","name":"AI \u7cbe\u5206"}],"next_k_hint":6,"ok":true,"pending_threshold":0.35,"run":{"running":false,"status":"idle"}}
+
+/api/classify/health -> 200
+{"ok":true,"ready":false}
+
+/api/v1/system/info -> 200
+{"code":0,"data":{"allow_modify_login_info":true,"beta":false,"cloud_banner":null,"cloud_service_url":"https://space.langbot.app","debug":false,"deployment_mode":"oss","disable_models_service":false,"edition":"community","enable_marketplace":true,"invitation_delivery":{"enabled":false,"provider":null},"limitation":{"max_bots":-1,"max_extensions":-1,"max_pipelines":-1},"outbound_ips":[],"version":"v1.6.6","wizard_progress":null,"wizard_status":"none"},"msg":"ok"}
+
+/api/wps/status -> 200
+{"auth":{"installed":false,"message":"\u672a\u627e\u5230 WPS \u540c\u6b65\u7ec4\u4ef6\uff1a/Users/kevin/.local/bin/kdocs-cli","started_at":"","state":"unavailable","url":""},"config":{"enabled":true,"interval_minutes":10,"target_dir":"WPSDCS"},"ok":true,"rules":{"max_interval_minutes":1440,"min_interval_minutes":5,"readable_extensions":[".csv",".doc",".docx",".et",".htm",".html",".markdown",".md",".otl",".pdf",".ppt",".pptx",".txt",".wps",".xls",".xlsx"],"retry_failed_seconds":3600},"sync":{"counts":{},"current":"","last_error":"","last_finished_at":"","last_reason":"","last_run_at":"","last_status":"never","next_run_at":"","running":false,"started_at":""},"target":{"label":"WPSDCS","relativ
+
+== 安装后 agent-venv 关键依赖导入 ==
+OK bs4 4.15.0
+OK nacl 1.6.2
+OK lark_oapi
+OK dingtalk_stream
+OK discord 2.7.1
+OK nio
+OK linebot 3.28.0
+OK Crypto 4.8.0
+OK telegram 22.8
+OK slack_sdk
+
+== 浏览器巡检（browser-smoke.json）==
+/?page=dash status=200 console=0 pageerror=0 http>=400=0
+/writing status=200 console=0 pageerror=0 http>=400=0
+/agent-settings?embed=1&only=agent status=200 console=0 pageerror=0 http>=400=0
+/nebula/universe/?embed=1 status=200 console=0 pageerror=0 http>=400=0
+/?page=docs status=200 console=0 pageerror=0 http>=400=0
+/?page=settings status=200 console=0 pageerror=0 http>=400=0
+/agent-settings?page=settings#classify status=200 console=0 pageerror=0 http>=400=0
+
+== 文档视口矩阵 ==
+360 docs      ok   overflow=0 off=0
+  390 docs      ok   overflow=0 off=0
+  768 docs      ok   overflow=0 off=0
+ 1024 docs      ok   overflow=0 off=0
+ 1440 docs      ok   overflow=0 off=0
+
+== 有问题的页面/视口: 0 ==

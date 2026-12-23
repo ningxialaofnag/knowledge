@@ -1,0 +1,13 @@
+知识中枢 1.6.6 公开发行核验
+时间: 2026-12-23 13:35 CST
+
+GitHub release: v1.6.6 id=494064134
+  kb-agent_1.6.6_all.fpk            98300560  sha256:3fa070f59f34ba466a7f13ec178e872496c080e36598b7d750288591e34128f3
+  KnowledgeHub-1.6.6-macOS.dmg      67975930  sha256:37a904d70b74d55aa24dae33c00fa15c1520d90f44a808c08909c9fdf2e019c3
+  cleaned old release v1.6.2 id=493761084
+Gitee release: v1.6.6 id=1499182
+  知识中枢-1.6.6-macOS.dmg          67975930
+  kb-agent_1.6.6_all.fpk            98300560
+  cleaned old release v1.6.2 id=1497632
+Both sites only list v1.6.6 as a release; git tag v1.6.6 -> adb895ce76bdc1aedeb7032771342d04fc055d2e.
+Remote download URLs returned the expected total sizes (see remote-url-check.txt).

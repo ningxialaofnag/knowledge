@@ -1,0 +1,70 @@
+[build] 版本 1.6.6  root=/Users/kevin/知识中枢
+[integrity] 版本一致：1.6.6
+[integrity] OK：旧站、新智能体、混合网关与启动配置齐全
+[build] 复制程序文件
+[build] 已带可打印手册 2.9M
+[integrity] 版本一致：1.6.6
+[integrity] OK：旧站、新智能体、混合网关与启动配置齐全
+[build] 已内置嵌入模型  91M
+[build] 打包 app.tgz（载荷在 kb/ 下）
+[build] 载荷自检：MCP 挂载块 + mcp_http.py 都在
+[build] 生成 /Users/kevin/知识中枢/dist/kb-agent_1.6.6_all.fpk
+[build] 完成：/Users/kevin/知识中枢/dist/kb-agent_1.6.6_all.fpk（ 96M）
+./
+./ui/
+./cmd/
+./ICON.PNG
+./app.tgz
+./config/
+./ICON_256.PNG
+./manifest
+./wizard/
+./wizard/README.txt
+./config/privilege
+./config/resource
+./cmd/install_init
+./cmd/config
+./cmd/uninstall_callback
+./cmd/common
+./cmd/upgrade_init
+./cmd/config_init
+./cmd/config_callback
+./cmd/uninstall_init
+[build] 载荷文件数：    3427
+FPK_RC=0
+▶ 版本 1.6.6  ·  © 2026 方志宁 · 知识中枢
+[integrity] 版本一致：1.6.6
+[integrity] OK：旧站、新智能体、混合网关与启动配置齐全
+▶ 清理
+▶ 编译（arm64 + x86_64 通用二进制）
+  ✓ arm64
+  ✓ x86_64
+/Users/kevin/知识中枢/mac/installer/.build/kbinstaller: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64:Mach-O 64-bit executable arm64]
+/Users/kevin/知识中枢/mac/installer/.build/kbinstaller (for architecture x86_64):	Mach-O 64-bit executable x86_64
+/Users/kevin/知识中枢/mac/installer/.build/kbinstaller (for architecture arm64):	Mach-O 64-bit executable arm64
+▶ 编译桌面壳（WKWebView，在自家窗口里跑，不开浏览器）
+  ✓ 壳 272K
+▶ 组 App 包
+▶ 装 payload（只装自己的代码）
+[integrity] 版本一致：1.6.6
+[integrity] OK：旧站、新智能体、混合网关与启动配置齐全
+  ✓ payload： 79M / 1847 个 .py（仓库里 31123 个）
+▶ 签名（本机没有 Developer ID，只能 ad-hoc）
+知识中枢 安装器.app: replacing existing signature
+  Identifier=trim.knowledgehub.installer
+  Format=app bundle with Mach-O universal (x86_64 arm64)
+  Signature=adhoc
+  TeamIdentifier=not set
+▶ 打 DMG
+▶ 验收
+  DMG 内：
+    安装说明.txt
+    知识中枢 安装器.app
+    /var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/tmp.K7eo4BUOI6/mnt/知识中枢 安装器.app/Contents/MacOS/kbinstaller: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64:Mach-O 64-bit executable arm64]
+    /var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/tmp.K7eo4BUOI6/mnt/知识中枢 安装器.app/Contents/MacOS/kbinstaller (for architecture x86_64):	Mach-O 64-bit executable x86_64
+    /var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/tmp.K7eo4BUOI6/mnt/知识中枢 安装器.app/Contents/MacOS/kbinstaller (for architecture arm64):	Mach-O 64-bit executable arm64
+    签名自检通过
+
+✓ 完成：/Users/kevin/知识中枢/dist/知识中枢-1.6.6-macOS.dmg
+  大小： 65M（payload 79 MB + 安装器 1.8M）
+DMG_RC=0
