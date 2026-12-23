@@ -24,7 +24,12 @@
 - **统一发布源**：从 NAS `master`（`090e8116`，已收口并上线 1.6.6）取回 1.6.3~1.6.6 的全部提交，以合并提交 `28a3b58b` 合入主线；版本记录、内置扩展与 `UPSTREAM.md` 同步为 1.6.6。未修改 NAS 生产。
 - **本版重点**：文档管理四个分区（文章管理、目录管理、WPS文档、上传文章）统一铺满视口、卡片底部只留 8px；WPS 列表在卡片内滚动并固定底部统计，上传页内部滚动，目录树与目录列表同步铺满。体检脚本修正旧 worker 路径误报；夜间编译把正文过短文档转入永久跳过，清理死信与孤立来源，自动存档心跳不再被误判为过期。1.6.2 的 WPS 云文档接入、分类设置与全面审计 B-01~B-29 继续保留。
 - **验证**：`kb-next/scripts/check.sh` 本机 **908 passed + 99 passed**；根仓 unittest 18 项、`requirements_closure` 95/0、`number_consistency`、`audit_1212` 全部通过；`pycheck` 通过；`deploy/check_release_integrity.sh "$PWD" source` 与 `kb_ver.sh --check` 通过（统一 **1.6.6**）。隔离 1.6.6 演示实例重截 33 张页面图（`desktop page errors: []`），另更新 3 张 1.6.6 安装器/空库首屏图，共 **36 张**；README / README.en / 文档中心 / FAQ / 安装说明 / 用户手册 / 说明书 / 技术架构全部改写并重建 PDF、DOCX；旧图册保留为历史链接。
-- **发行包**：`dist/kb-agent_1.6.6_all.fpk` 与 `dist/知识中枢-1.6.6-macOS.dmg` 由 `v1.6.6` 标签构建；最终字节数、SHA-256、公开下载与实装验收见 `docs/HANDOFF.md` 和 `docs/evidence/install-1.6.6/`。
+- **安装包（tag `v1.6.6` = `adb895ce76bdc1aedeb7032771342d04fc055d2e`）**：
+  - `dist/kb-agent_1.6.6_all.fpk`：**98,300,560 字节**，SHA-256 `3fa070f59f34ba466a7f13ec178e872496c080e36598b7d750288591e34128f3`；`./deploy/build_fpk.sh` rc=0，manifest=1.6.6、service_port=8765，载荷 3,427 文件。
+  - `dist/知识中枢-1.6.6-macOS.dmg`：**67,975,930 字节**，SHA-256 `37a904d70b74d55aa24dae33c00fa15c1520d90f44a808c08909c9fdf2e019c3`；`./mac/installer/build.sh` rc=0，`hdiutil verify` checksum VALID，x86_64+arm64 通用安装器 ad-hoc 签名自检通过。
+- **本机实装验收**：最终 DMG 原生安装替换 → 六项已就绪 → 首次配置 → 启动；`~/Applications/知识中枢.app` Info=1.6.6，`.kb-release.json`=`version 1.6.6 / tag v1.6.6 / commit adb895ce…`；四组件 8765/8766/8767/8768 正常，8765/8767 `/api/version` 与 8768 `/api/product/status` 均报 1.6.6；真实 Chromium 七入口全部 200、console/pageerror/4xx/5xx 为 0；`/api/v1` 200、`/llms.txt` 200、`/admin` 302、`/mcp` 401；`/api/v1/system/info` 为 oss + marketplace=true + version v1.6.6；`/api/classify/status` 与 `/api/wps/status` 200；安装后 agent-venv 十个关键依赖可导入。证据见 `docs/evidence/install-1.6.6/`。
+- **公开发行**：`python3 scripts/kb_release.py` rc=0；GitHub `v1.6.6` id=`494064134`（两附件 uploaded，字节数与 digest 同本地）、Gitee `v1.6.6` id=`1499182`（两附件字节数同本地）；两站旧 `v1.6.2` 发行版已清理（GitHub id=`493761084`、Gitee id=`1497632`），Git 标签与源码历史保留；4 个公开安装包链接实测可下载且总字节数正确。`docs/下载.md` 由脚本生成当前 1.6.6，`kb_download_page.py --check`、`kb_release.py --check-docs` 通过。NAS 生产不改不重启。
+- **边界**：本机复用既有 Python/虚拟环境/模型，不是空白 Mac 从零下载；本机为空库且未安装 `kdocs-cli`、无 WPS 授权；未做真实 WPS 云同步、真实模型成稿、真实外部渠道入站/回复或 Space/市场交易验收。
 
 ## [1.6.5] - 2026-12-23
 

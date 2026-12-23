@@ -2,9 +2,24 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 >
-> **当前批准范围（2026-12-23 07:27 用户最新指令）**：NAS 1.6.2 已上线；用户要求抓紧更新这一版，强调“这应该是近期最重要的一个版本”，并特别指出所有图都要按新版重新截图、功能说明也要认真重看（包括 WPS 接入等）。本轮从 NAS 取回已收口并上线的 **1.6.2** 全部提交，合并到主线，更新版本、功能说明、整套截图与安装包，在本机用最终 DMG 实装替换并验收，再把 Gitee/GitHub 的当前发行版更新为 1.6.2、清理旧 1.5.0 发行包。NAS 生产已在 1.6.2，本机发布线不再改动它。
+> **当前批准范围（2026-12-23 用户最新指令）**：NAS 1.6.6 已上线，用户要求“最新版已经上线了，你赶紧去拉过来，然后同步吧，同步做包，同步上传。”本轮从 NAS 取回已收口并上线的 **1.6.6** 全部提交，合并到主线，更新版本、功能说明、整套截图与安装包，在本机用最终 DMG 实装替换并验收，再把 Gitee/GitHub 的当前发行版更新为 1.6.6、清理旧 1.6.2 发行包。NAS 生产已在 1.6.6，本机发布线不再改动它。
 
-更新时间：**2026-12-23 08:08**（**1.6.2 已公开发行**：合入 NAS 1.6.2 共 60 个提交；WPS 文档入口与同步可靠性修复、分类设置、全面审计 B-01~B-29、文档/图谱/概览/侧栏界面改进；功能说明重写并重截 36 张截图；FPK/DMG 重建；本机最终 DMG 实装替换验收通过；两站旧 1.5.0 发行版已清理）　｜　写单原因：1.6.2 公开发行收口
+更新时间：**2026-12-23 13:35**（**1.6.6 已公开发行**：合入 NAS 1.6.3~1.6.6；文档管理四分区统一贴底、短文档死信与孤立来源清理、doctor 路径与自动存档心跳修正；功能说明与 36 张截图更新；FPK/DMG 重建；本机最终 DMG 实装替换验收通过；两站旧 1.6.2 发行版已清理）　｜　写单原因：1.6.6 公开发行收口
+
+## 2026-12-23 13:35 公开发行 1.6.6（NAS 1.6.3~1.6.6 全量同步 + 说明/截图更新 + 双包替换）
+
+- **用户指令**：2026-12-23 用户告知“最新版已经上线了，你赶紧去拉过来，然后同步吧，同步做包，同步上传。”核对 NAS：`master` = `090e8116c098c4c692dc6295b665a94bba58f750`（1.6.6，已收口上线）；主线版本源为 1.6.6，已合并 1.6.3~1.6.6 及 1.6.2 基线。
+- **代码同步**：合并提交 `28a3b58b`（合并 NAS `master`），版本记录 / 内置扩展 / `UPSTREAM.md` 提交 `1f842891`；无新增产品代码冲突。未修改 NAS 生产。
+- **本版重点**：文档管理四个分区（文章管理、目录管理、WPS文档、上传文章）统一铺满视口，卡片底部只留 8px；WPS 列表卡片内滚动并固定底部统计，上传页内部滚动，目录树与目录列表同步铺满。doctor 旧 worker 路径修正；夜间编译把正文过短文档转入永久跳过，清理死信与孤立来源，自动存档心跳不再被误判为过期（1.6.3~1.6.6，S-467~S-472）。1.6.2 的 WPS 云文档接入、分类设置、B-01~B-29 审计与各界面改进继续保留。
+- **本机回归**：`kb-next/scripts/check.sh` **908 passed + 99 passed**；根仓 `update_engine` 9 / `archive_update` 6 / `self_update` 3、`requirements_closure` 95/0、`number_consistency`、`audit_1212`、`pycheck` 全部通过；`deploy/check_release_integrity.sh "$PWD" source` 与 `./scripts/kb_ver.sh --check` 通过（统一 **1.6.6**）；`secret_scan --staged` 阻断 0。证据 `docs/evidence/install-1.6.6/`。
+- **文档与截图**：隔离 1.6.6 演示实例（5 篇测试文档、20 条演示对话，端口 18765/18766/18770/18771；未用生产数据）重截 33 张页面图，`desktop page errors: []`；更新 09/10 为 1.6.6 原生安装器六项就绪与首次配置、11 为安装后空库首屏，共 **36 张**；图册 `docs/界面一览-1.6.6.md` 当前，1.3.0/1.5.0/1.6.2 保留历史链接。README / README.en / 文档中心 / FAQ / 安装说明 / 用户手册 / 说明书 / 技术架构全部更新到 1.6.6，重建用户手册（18 页）、说明书（7 页）、技术架构（3 页）PDF 与 DOCX；`docs_embed_check` **FAIL:0**、`audit --pages docs` **FAIL:0**、`matrix --pages docs` **0 问题**。
+- **最终安装包（tag `v1.6.6` = `adb895ce76bdc1aedeb7032771342d04fc055d2e`）**：
+  - `dist/kb-agent_1.6.6_all.fpk`：**98,300,560 字节**，SHA-256 `3fa070f59f34ba466a7f13ec178e872496c080e36598b7d750288591e34128f3`；`./deploy/build_fpk.sh` rc=0，manifest=1.6.6、service_port=8765，载荷 3,427 文件。
+  - `dist/知识中枢-1.6.6-macOS.dmg`：**67,975,930 字节**，SHA-256 `37a904d70b74d55aa24dae33c00fa15c1520d90f44a808c08909c9fdf2e019c3`；`./mac/installer/build.sh` rc=0，`hdiutil verify` checksum VALID，x86_64+arm64 通用安装器 ad-hoc 签名自检通过，payload 含最终手册、说明书、DOCX 与 36 张公开截图。
+- **本机最终 DMG 实装替换**：挂载最终 DMG → 原生安装器六项「已就绪」→ 首次配置 → 启动；安装后 `~/Applications/知识中枢.app` Info=1.6.6，`.kb-release.json`=`version 1.6.6 / tag v1.6.6 / commit adb895ce…`；四组件 8765/8766/8767/8768 正常，8765/8767 `/api/version` 与 8768 `/api/product/status` 均 1.6.6；关闭安装器并卸载 DMG 后仍在线。真实 Chromium 七入口（`/?page=dash`、`/writing`、`/agent-settings?embed=1&only=agent`、`/nebula/universe/?embed=1`、`/?page=docs`、`/?page=settings`、`/agent-settings?page=settings#classify`）全部 HTTP 200，console error 0、pageerror 0、4xx/5xx 0；`/api/v1` 200、`/llms.txt` 200、`/admin` 302、`/mcp` 401、`/api/classify/status` 200、`/api/wps/status` 200、`/api/v1/system/info` 为 oss + marketplace=true + version v1.6.6；agent-venv 十个关键依赖可导入。证据 `docs/evidence/install-1.6.6/README.md`、`verify.txt`、`browser-smoke.json`。
+- **公开发行**：主线与 `v1.6.6` 标签已推 Gitee 和 GitHub 镜像（推送时两站 main = `adb895ce…`）。`python3 scripts/kb_release.py` rc=0：GitHub `v1.6.6` id=`494064134`（两附件 uploaded，98,300,560 / 67,975,930 字节，digest 与本地一致）；Gitee `v1.6.6` id=`1499182`（两附件大小一致）；两站旧 `v1.6.2` 已清理（GitHub id=`493761084`、Gitee id=`1497632`），Git 标签与源码历史保留。4 个公开安装包链接实测可下载且总字节数一致；`docs/下载.md` 更新为 1.6.6（65 MB），`kb_download_page.py --check`、`kb_release.py --check-docs` 通过。收尾证据提交后补推两镜像。
+- **清理与状态**：演示实例已停（18765/18766/18770/18771 释放），最终 DMG 已卸载，安装器已退出，本机 1.6.6 四组件保持运行；`dist/` 已删旧 1.6.2 两个安装包，只保留 1.6.6 FPK/DMG 与用户手册。
+- **边界**：本机复用既有 Python/虚拟环境/模型，不是空白 Mac 从零下载；本机为空库且未安装 `kdocs-cli`、无 WPS 授权，截图/页面如实显示未安装；未做真实 WPS 云同步、真实模型成稿、真实外部渠道入站/回复或 Space/市场交易验收。未改 NAS 生产。
 
 ## 2026-12-23 08:08 公开发行 1.6.2（NAS 全量同步 + WPS与分类说明重写 + 36 张截图重做 + 本机替换）
 
@@ -165,7 +180,7 @@
 - **用户指令**：12:47 指出刚改的是文章列表，后面的目录管理、WPS文档、上传文章也要一样：「要搞成一样，要不菜单点上去以后不协调」。
 - **根因**：S-471 的贴底 flex 链只匹配 `body.docs-page.docs-files`（只在文章管理分区），目录管理卡片下方留着约 280px、上传页约 155px；WPS 的 `.wps-page` 与上传的 `.up-page` 未接入剩余高度链，WPS 列表变成整页滚动、底部统计不在视口内。S-472 一并修正。
 - **修法**：kb-next `docs.css` 把剩余高度链扩到全部 `.docs-pane`：WPS 外层 flex、列表卡片内滚动并固定底部统计；上传外层内部滚动、剩余高度给上传卡（上传区变高）；目录树与目录列表随 grid 行铺满。规则用 `.kb-next` 限定只作用于新文档页，避免覆盖旧壳外壳 `#contentArea`；kb-next 主模板 `<body class="kb-next">`，`docs.css` 查询串升 `20261223d`。`tools/ui/docs_embed_check.py` 改为读取旧壳实际 iframe 尺寸，逐一检查文章/目录/WPS/上传四分区（上传内容超出时滚到底再验）。提交 `fc44f8f`。
-- **验证**：网关入口（`192.168.1.18:8765`）实测 1722×1006 四分区卡片/面板底边均 **8px**；1440/1366/1024 列表三区 8px、上传页内部滚动且滚到底 8px；`docs_embed_check.py` **FAIL:0**（68 项，含四档实际 iframe 尺寸）；`docs_check.py` **DOCS: OK**；`audit.py --pages docs` **FAIL:0**（17 档）；`matrix.py --pages docs` 8 档 **0 问题**；`pycheck` OK 224；`kb_ver.sh --check` 1.6.6；doctor 结论全部正常。证据 `docs/evidence/docs-embed-all-tabs-1.6.6/`（含四分区 1722×1006 截图）。
+- **验证**：网关入口（`192.0.2.18:8765`）实测 1722×1006 四分区卡片/面板底边均 **8px**；1440/1366/1024 列表三区 8px、上传页内部滚动且滚到底 8px；`docs_embed_check.py` **FAIL:0**（68 项，含四档实际 iframe 尺寸）；`docs_check.py` **DOCS: OK**；`audit.py --pages docs` **FAIL:0**（17 档）；`matrix.py --pages docs` 8 档 **0 问题**；`pycheck` OK 224；`kb_ver.sh --check` 1.6.6；doctor 结论全部正常。证据 `docs/evidence/docs-embed-all-tabs-1.6.6/`（含四分区 1722×1006 截图）。
 - **上线**：12:56 重启 `kb-next`（12:56:35）与 `kb-app-legacy`（12:56:52）；四服务 active，8765/8770 与网关均报 **1.6.6**，`/api/about` commit `fc44f8f`；网关嵌入页 `docs.css?v=20261223d`。旧壳外壳未改，只内核文档页样式与版本变化。
 - **下一步**：等用户复看四个分区；确认后关闭 S-472。不推镜像、不动定时汇报。
 

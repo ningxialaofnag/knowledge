@@ -1,0 +1,12 @@
+gitee-fpk status 200 range  len 98300560 got 1f expected 98300560
+gitee-fpk total 98300560 match True
+gitee-fpk RESULT OK
+gitee-dmg status 200 range  len 67975930 got 78 expected 67975930
+gitee-dmg total 67975930 match True
+gitee-dmg RESULT OK
+github-fpk status 206 range bytes 0-0/98300560 len 1 got 1f expected 98300560
+github-fpk total 98300560 match True
+github-fpk RESULT OK
+github-dmg status 206 range bytes 0-0/67975930 len 1 got 78 expected 67975930
+github-dmg total 67975930 match True
+github-dmg RESULT OK

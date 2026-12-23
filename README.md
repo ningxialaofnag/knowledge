@@ -188,7 +188,7 @@ HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模�
 | 平台 | 安装包 | 装之前先知道 |
 |---|---|---|
 | **飞牛 fnOS（NAS，x86_64）** | `kb-agent_<版本>_all.fpk`（约 94 MB） | 应用中心先装 `nodejs_v22` · [安装说明](docs/安装-飞牛NAS.md) |
-| **macOS 13+**（Apple Silicon / Intel） | `知识中枢-<版本>-macOS.dmg`（约 66 MB） | 双击安装器；被拦一次去「隐私与安全性」放行 · [安装说明](docs/安装-macOS.md) |
+| **macOS 13+**（Apple Silicon / Intel） | `知识中枢-<版本>-macOS.dmg`（约 65 MB） | 双击安装器；被拦一次去「隐私与安全性」放行 · [安装说明](docs/安装-macOS.md) |
 | **Linux**（Debian / Ubuntu / openSUSE） | Docker 镜像 / 源码 | [部署手册](deploy/README.md) |
 | **Windows 10 / 11** | — | 🚧 在做，还没出包 |
 
@@ -418,7 +418,7 @@ HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模�
 
 | 你的机器 | 下载什么 | 详细步骤 |
 |---|---|---|
-| **macOS**（13+，Apple Silicon / Intel） | `知识中枢-x.y.z-macOS.dmg`（约 66 MB） | [macOS 安装与配置](docs/安装-macOS.md) |
+| **macOS**（13+，Apple Silicon / Intel） | `知识中枢-x.y.z-macOS.dmg`（约 65 MB） | [macOS 安装与配置](docs/安装-macOS.md) |
 | **飞牛 NAS（fnOS 1.2.03+）** | `kb-agent_x.y.z_all.fpk` | [飞牛 NAS 安装与配置](docs/安装-飞牛NAS.md) |
 | 其他 Linux / 想自己折腾 | Docker 或源码 | 见本节后面 |
 
