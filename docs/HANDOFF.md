@@ -2,6 +2,15 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-23 12:33 文档管理嵌入旧壳文章列表底部贴底（当前基线 1.6.5）
+
+- **用户指令**：12:24 截图指出「文章列表下面还是空太多，再往下拉一点顶到底；留几个像素也行，空太多不合理」。
+- **根因**：S-465 只验证了新壳独立文档页。旧壳嵌入时 `premium.css` 的 `body:not(.graph-page):not(.agent-page) .content{padding:30px 34px 52px}` 覆盖了旧壳 `docs-page` 的 `padding:0`，iframe 下方留 52px；嵌入页本身再留 18px，合计约 70px。1024 外宽时内嵌页宽 885，未触发 `min-width:901px` 的 flex 链，还多 64px。
+- **修法**：旧壳 `templates/main.html` 增加 `body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}`；kb-next `docs.css` 增加 `html.embed` 文档页底部 8px，并为内嵌页 761~900 补剩余高度 flex 链；`docs.css` 查询串升 `20261223c`；新增 `tools/ui/docs_embed_check.py`（直接嵌入页 + 旧壳两段断言，覆盖 1722/1440/1366/1024）。UI 改动由 12:30 自动快照提交 `ab59f36`；版本与台账提交 `639f0c3`。
+- **验证**：`docs_embed_check.py` 20 项全 ok（四个视口卡片 gap=8px；旧壳 `.content` 底边 0、iframe 贴底、无横向溢出）；`docs_check.py` **DOCS: OK**；`audit.py --pages docs` **FAIL: 0**（17 档）；`matrix.py --pages docs` 320/390/768/1024/1280/1440/1722/1920 **0 问题**；`test_version_records` 4 passed；`pycheck` OK 224；`kb_ver.sh --check` 1.6.5。证据 `docs/evidence/docs-embed-bottom-1.6.5/`。
+- **上线**：12:32 重启 `kb-next`、`kb-app-legacy`；四服务 active，8765/8770 均 1.6.5，`/api/about` commit `639f0c3`；doctor 无 WARN。
+- **下一步**：等用户新指令；不推镜像、不动定时汇报。
+
 ## 2026-12-23 12:22 数据残留清理与 doctor 误报修正（当前基线 1.6.4）
 
 - **用户指令**：12:08「该清理的肯定要清理……这些地方还需要我决定吗？……把它搞对搞正确」。本次不再逐项请示，直接清理。
