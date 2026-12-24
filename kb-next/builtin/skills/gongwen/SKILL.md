@@ -24,6 +24,7 @@ task: write,revise,review,polish
 domain: 公文,行政
 deliverable: docx
 version: 1.0.0
+tests: tests
 ---
 
 # 公文写作

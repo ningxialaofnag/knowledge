@@ -1,0 +1,25 @@
+{
+  "package": "fangan",
+  "kind": "writing",
+  "doctype": "fangan",
+  "samples": [
+    {
+      "input": "起草一份设备更新实施方案，写清目标、进度与投资。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "fangan",
+        "task": "write",
+        "trigger": "实施方案"
+      }
+    },
+    {
+      "input": "审校这份可研，核对建设必要性、投资估算和效益测算。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "fangan",
+        "task": "review",
+        "trigger": "可研"
+      }
+    }
+  ]
+}

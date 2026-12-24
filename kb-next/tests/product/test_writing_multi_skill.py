@@ -130,7 +130,7 @@ def test_preloader_injects_multiple_packages_from_route_plan(tmp_path, monkeypat
     assert '由技能路由选中' in prepared['text']
     assert '按你这句话命中' not in prepared['text']
     assert prepared['snapshot']['authoritative'] is True
-    assert prepared['snapshot']['catalog_size'] == 20
+    assert prepared['snapshot']['catalog_size'] == 24
     assert prepared['snapshot']['catalog_snapshot'].startswith('snap-')
     assert prepared['snapshot']['route_catalog_snapshot'] == 'snap-plan-test'
     assert prepared['missing'] == []

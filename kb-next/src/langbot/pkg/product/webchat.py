@@ -454,7 +454,7 @@ class ProductWebChatService:
 
         try:
             try:
-                await self.skills.ensure_seeded()
+                await self.skills.ensure_seeded(sync_meta=True)
             except Exception as exc:  # noqa: BLE001 - 缺 Skill 不阻断基础对话
                 logger.warning('内置 Skill 种子发布失败（首次使用时重试）：%s', exc)
             try:

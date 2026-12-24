@@ -1,0 +1,25 @@
+{
+  "package": "gongwen",
+  "kind": "writing",
+  "doctype": "gongwen",
+  "samples": [
+    {
+      "input": "写一份关于开展冬季安全生产培训的通知，明确时间和报送要求。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "gongwen",
+        "task": "write",
+        "trigger": "通知"
+      }
+    },
+    {
+      "input": "审校这份请示，检查是否一文一事、主送是否规范。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "gongwen",
+        "task": "review",
+        "trigger": "请示"
+      }
+    }
+  ]
+}

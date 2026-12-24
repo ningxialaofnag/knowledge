@@ -34,6 +34,8 @@ compatible_with:
 - ehs-expert
 - computer-expert
 - legal-finance-expert
+- power-expert
+- engineering-expert
 - xiaoshuo
 - shige
 deliverable: 修改稿+改动对照

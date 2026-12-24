@@ -240,7 +240,7 @@ class ProductSkillService:
         )
         return {key: spec.get(key) for key in keys if spec.get(key) not in (None, '', [], {})}
 
-    async def ensure_seeded(self, *, force: bool = False) -> dict[str, Any]:
+    async def ensure_seeded(self, *, force: bool = False, sync_meta: bool = False) -> dict[str, Any]:
         """把种子包发布进产品仓库；默认只补缺失项，绝不覆盖用户改过的 Skill。"""
         repository = self._repository()
         context = await self._context()
@@ -274,7 +274,89 @@ class ProductSkillService:
             await self.catalog()
         except Exception as exc:  # noqa: BLE001 - 缓存预热失败不阻断启动
             logger.warning('预热 Skill 仓库快照失败：%s', exc)
-        return {'seeded': seeded, 'skipped': skipped, 'failed': failed, 'total': len(self.specs())}
+        result: dict[str, Any] = {
+            'seeded': seeded,
+            'skipped': skipped,
+            'failed': failed,
+            'total': len(self.specs()),
+        }
+        if sync_meta:
+            try:
+                result['meta'] = await self.sync_seed_meta()
+            except Exception as exc:  # noqa: BLE001 - 元数据补录失败不阻断对话
+                result['meta'] = {'created': [], 'failed': {'*': f'{type(exc).__name__}: {exc}'}}
+                logger.warning('补录内置 Skill 元数据失败：%s', exc)
+        return result
+
+    async def sync_seed_meta(self, *, meta_store: Any = None) -> dict[str, Any]:
+        """为已发布但缺少 kbx 索引的种子补行；只补缺失，不覆盖已有改名/启停。
+
+        T5-3 新增文种包后，仓库已有 SkillStore 记录，但 ``kbx_skill_meta`` 只在
+        URL 安装路径写入；缺行会让改名/启停报“技能尚未安装”。这里按当前
+        revision 补录缺失的当前索引与初始化来源，已有行一律跳过。
+        """
+
+        repository = self._repository()
+        context = await self._context()
+        if meta_store is None:
+            from .skill_meta import SkillMetaStore, SkillScope, default_skill_meta_db_path
+
+            meta_store = SkillMetaStore(
+                default_skill_meta_db_path(),
+                SkillScope(str(context.workspace_uuid), str(context.instance_uuid)),
+            )
+        meta_store.ensure_schema()
+        specs = self._builtin_spec_map()
+        created: list[str] = []
+        failed: dict[str, str] = {}
+        for item in await repository.list_skills(context):
+            name = str(item.get('name') or '')
+            spec = specs.get(name)
+            revision = str(item.get('revision') or '')
+            if spec is None or not name or not revision:
+                continue
+            if meta_store.get_meta(name) is not None:
+                continue
+            kind = str(spec.get('kind') or '')
+            if kind == 'domain':
+                applicable = '用于该领域方向的术语、知识和审校检查。'
+                not_applicable = '不替代正文写作流程，也不授予插件、工具或执行权限。'
+            elif kind == 'writing':
+                applicable = '用于该文体相关文稿的起草、改写、审校与交付。'
+                not_applicable = '不负责其他文种的格式与独立审校，也不授予插件或工具权限。'
+            elif kind == 'task':
+                applicable = '用于该任务对应的流程。'
+                not_applicable = '不替代文体与领域技能，也不授予额外的执行权限。'
+            else:
+                applicable = '用于相关任务。'
+                not_applicable = '不适用于需要其未声明工具或权限的任务。'
+            try:
+                meta_store.sync_skill(
+                    spec,
+                    revision=revision,
+                    digest=revision,
+                    actor='builtin-seed',
+                    action='skill.seed',
+                    origin='builtin_seed',
+                    source_kind='builtin',
+                    license_name=str(spec.get('license') or ''),
+                    license_declared=bool(spec.get('license')),
+                    version=str(spec.get('version') or ''),
+                    enabled=True,
+                    install_fields={
+                        'name_confirmed': 1,
+                        'suggested_name': str(spec.get('display_name') or name),
+                        'purpose': str(spec.get('summary') or spec.get('description') or ''),
+                        'applicable': applicable,
+                        'not_applicable': not_applicable,
+                        'installed': 1,
+                    },
+                )
+                created.append(name)
+            except Exception as exc:  # noqa: BLE001 - 单个元数据行失败不阻断其余
+                failed[name] = f'{type(exc).__name__}: {exc}'
+                logger.warning('补录内置 Skill 元数据失败：%s（%s）', name, exc)
+        return {'created': created, 'failed': failed}
 
     # ------------------------------------------------------------------ 快照
     @staticmethod

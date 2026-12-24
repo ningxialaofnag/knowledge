@@ -21,6 +21,7 @@ task: write,revise,review,polish
 domain: 规划,建设
 deliverable: docx
 version: 1.0.0
+tests: tests
 ---
 
 # 方案 / 立项建议书 / 可行性研究

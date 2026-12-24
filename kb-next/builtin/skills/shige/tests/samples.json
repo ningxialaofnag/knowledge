@@ -1,0 +1,25 @@
+{
+  "package": "shige",
+  "kind": "writing",
+  "doctype": "shige",
+  "samples": [
+    {
+      "input": "写一首关于夜班工人回家路上的现代诗，意象要具体，不要空泛抒情。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "shige",
+        "task": "write",
+        "trigger": "现代诗"
+      }
+    },
+    {
+      "input": "请润色这首诗，保留原意和意象，只调整分行和措辞。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "shige",
+        "task": "polish",
+        "trigger": "诗"
+      }
+    }
+  ]
+}

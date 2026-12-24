@@ -13,6 +13,7 @@ import yaml
 from langbot_plugin.skill_store import SkillStore
 
 from kb_core import skills as kb_skills
+from langbot.pkg.product.skill_meta import SkillMetaStore, SkillScope
 from langbot.pkg.product.skills import (
     ProductSkillPreloader,
     ProductSkillService,
@@ -41,6 +42,9 @@ DOMAIN_PACKAGES = {
     'legal-finance-expert': 'legal-finance',
 }
 CORE_IDS = {*TASK_PACKAGES, *DOMAIN_PACKAGES}
+# T5-3 新增的核心文种/领域包；旧 13 种子与 T1-3 的 7 个核心包保持原 id。
+NEW_CORE_IDS = {'xiaoshuo', 'shige', 'power-expert', 'engineering-expert'}
+ALL_CORE_IDS = CORE_IDS | NEW_CORE_IDS
 LEGACY_13 = {
     'biaoshu', 'capital-21c', 'excel', 'fangan', 'gongwen', 'grilling', 'guifan',
     'jiancha', 'jishu-wendang', 'lunwen', 'ppt', 'zhaobiao', 'zhidu',
@@ -62,9 +66,9 @@ def _frontmatter(path: Path) -> tuple[dict, str]:
 
 def test_core_packages_have_top_level_fields_without_legacy_metadata_key() -> None:
     specs = {spec['name']: spec for spec in builtin_skill_specs()}
-    assert set(specs) == LEGACY_13 | CORE_IDS
-    assert len(specs) == 20
-    for name in sorted(CORE_IDS):
+    assert set(specs) == LEGACY_13 | ALL_CORE_IDS
+    assert len(specs) == 24
+    for name in sorted(ALL_CORE_IDS):
         package = SEED_ROOT / name
         meta, body = _frontmatter(package / 'SKILL.md')
         assert 'metadata' not in meta, name
@@ -137,8 +141,8 @@ def test_core_packages_do_not_conflict_with_existing_assets_or_budgets() -> None
     ids = [spec['name'] for spec in specs]
     displays = [spec['display_name'] for spec in specs]
     triggers = [trigger for spec in specs for trigger in spec['triggers']]
-    assert len(ids) == len(set(ids)) == 20
-    assert len(displays) == len(set(displays)) == 20
+    assert len(ids) == len(set(ids)) == 24
+    assert len(displays) == len(set(displays)) == 24
     assert len(triggers) == len(set(triggers))
     assert LEGACY_13.isdisjoint(CORE_IDS)
     for name in sorted(CORE_IDS):
@@ -212,10 +216,10 @@ def _service(tmp_path, monkeypatch):
 def test_core_packages_install_select_and_are_visible_to_router(tmp_path, monkeypatch) -> None:
     service, manager, store = _service(tmp_path, monkeypatch)
     seeded = asyncio.run(service.ensure_seeded())
-    assert set(seeded['seeded']) == LEGACY_13 | CORE_IDS
+    assert set(seeded['seeded']) == LEGACY_13 | ALL_CORE_IDS
     assert seeded['failed'] == {}
     assert manager.reloads == 1
-    assert {item['name'] for item in store.list_skills()} == LEGACY_13 | CORE_IDS
+    assert {item['name'] for item in store.list_skills()} == LEGACY_13 | ALL_CORE_IDS
 
     catalog = asyncio.run(service.catalog())
     preloader = ProductSkillPreloader(service)
@@ -243,3 +247,22 @@ def test_core_packages_install_select_and_are_visible_to_router(tmp_path, monkey
     explicit = asyncio.run(preloader.prepare('随便问问', explicit='polish-task'))
     assert explicit['id'] == 'polish-task'
     assert explicit['reason'] == 'explicit'
+
+
+def test_seed_meta_backfills_missing_rows_without_overwriting(tmp_path, monkeypatch) -> None:
+    service, _manager, store = _service(tmp_path, monkeypatch)
+    asyncio.run(service.ensure_seeded())
+    meta = SkillMetaStore(tmp_path / 'product.db', SkillScope('ws-test', 'instance-test'))
+    meta.ensure_schema()
+    assert meta.get_meta('power-expert') is None
+
+    expected = LEGACY_13 | ALL_CORE_IDS
+    first = asyncio.run(service.sync_seed_meta(meta_store=meta))
+    assert set(first['created']) == expected
+    assert first['failed'] == {}
+    assert meta.get_meta('power-expert')['display_name'] == '电力能源专家'
+    assert meta.get_install('power-expert')['source_kind'] == 'builtin'
+    assert meta.get_meta('power-expert')['revision'] == store.get_skill('power-expert')['revision']
+
+    second = asyncio.run(service.sync_seed_meta(meta_store=meta))
+    assert second == {'created': [], 'failed': {}}
