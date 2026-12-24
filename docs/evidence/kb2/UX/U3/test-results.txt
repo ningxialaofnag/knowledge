@@ -1,0 +1,23 @@
+UX/U3 测试结果（2026-12-24 16:30 CST）
+
+1) 定向测试与静态检查
+   cd kb-next
+   .venv/bin/python -m pytest tests/kb_core/test_docx_promo.py tests/kb_core/test_writing_gongwen_pack.py tests/product/test_writing.py tests/product/test_writing_prep.py -q
+   -> 43 passed
+   .venv/bin/ruff check src/langbot/pkg/product src/kb_core tests
+   -> All checks passed!
+
+2) 全量 check.sh
+   ./scripts/check.sh
+   -> 912 passed, 2 failed（仅 tests/product/test_version_records.py 两项，存量 S-474，退出码 1）
+   -> check.sh 在 product/native 用例失败后按 set -e 停止，未运行 kb_core 阶段
+   .venv/bin/python -m pytest tests/kb_core tests/legacy -q
+   -> 102 passed
+
+3) 新增覆盖
+   - 文种识别：产品介绍/给用户做个介绍 -> 对外介绍；介绍信不误判
+   - profile 匹配：promo 五节、max_chars=1600、doc_style=promo
+   - 访谈改口：summary -> promo，访谈提示词与方案上下文均为对外介绍
+   - 方案清洗：must_include/key_points 中的占位/待定项被移除，并加入 must_avoid
+   - promo Word 版式：标题 24pt、章节 15pt/深蓝、正文无缩进/1.7 行距/页边距 2.6/2.8
+   - 纯文本章节标题：整行命中已确认章节名时识别为标题；不传允许集合保持旧行为

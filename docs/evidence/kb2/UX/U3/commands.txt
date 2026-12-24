@@ -1,0 +1,42 @@
+2026-12-24 16:10–16:31 CST；UX/U3 实现、部署、真实复跑与版面核对。
+
+1) 实现与提交
+   9a19f0e UX/U3：对外介绍文种、客户视角五节与专属版式
+     - 新增 kb-next/builtin/writing_profiles/promo.json
+     - intent/spec 增加对外介绍/宣传介绍/产品介绍/企业介绍/单位介绍与五节骨架
+     - writing_prep 在访谈改口时切 promo，并让确认起写使用已确认需求单的新任务
+     - pack 选择 promo 版式；docx_kit 增加 promo 预设（深蓝标题/章节、无首行缩进、1.7 行距、留白）
+   42df94d UX/U3：对外介绍禁止内部占位与待定字样
+     - promo must_avoid/draft_extra/review_focus/final_checks 明确禁止占位与待定字样
+     - 方案后处理清洗 promo 的 must_include/key_points 占位项
+   cf6968d UX/U3：成稿纯文本章节标题在打包时识别为标题
+     - packing 解析支持按已确认章节名识别纯文本标题；真实成稿五节均成为 Heading 1
+
+2) 定向与全量测试
+   见 test-results.txt：定向 43 passed、ruff All checks passed；全量 product/native 912 passed、仅 S-474 两项失败；kb_core+legacy 102 passed。
+
+3) 部署
+   ./kb-next/scripts/restart_app.sh "UX/U3 ..." -> exit 0
+   curl http://127.0.0.1:8765/api/version -> commit cf6968d, version 1.6.6
+   systemctl is-active kb-next kb-next-gw kb-app-legacy -> active/active/active
+   未新增服务、端口、进程或数据表。
+
+4) 真实复跑（同一产品介绍需求）
+   初始请求按 bea6f86a 的“总结”说法发送，再发送“给用户做个介绍，一两千字……不要写存在的问题和下一年度打算”。
+   - 失败留证：会话 bda4d9d2-a754-4ca6-894d-2ba4ce36e225，案 6892e9b0…：
+     已切 promo，但方案把“联系人与署名单位留占位待补”写入 must_include，成稿含“具体部署方式待确认”，终审两轮未通过；
+     见 real-run-1-failed.json、failed-case-6892e9b0.json、failed-1/。
+   - 修后第一次通过：会话 81367c11-6448-4cc3-b206-5c93b52b511d，案 0d587893…：
+     1503 字，五节对；但标题为普通段落，留作“标题样式修复前”对照（real-run-2-passed-no-heading-style.json、no-heading-style.docx）。
+   - 最终通过：会话 88e9d1db-a220-439b-898f-4334fe786cd6，案 d00177328303454b8c907611a3460110：
+     初始回合 prep=interviewing（总结），第二回合 prep=awaiting_confirm；profile=promo；
+     确认卡 332 字，结构“是什么/解决什么问题/能带来什么/怎么做到/怎么开始”；
+     确认后 154156 ms 完成，run_end=completed；终审 round 1 all_pass；
+     定稿 docx 1234 字（去空白），标题+五节标题均为 Heading 1；无“存在问题/下一年度打算/待确认/占位”。
+     见 real-run-3-passed.json、passed-case-d0017732.json、知识中枢企业版介绍_定稿.docx、state-evidence.json。
+
+5) 版式核对
+   kb-next/.venv/bin/python docs/evidence/kb2/UX/U3/real-run/check_u3_docx.py > .../layout-check.txt
+   -> 标题 24pt 微软雅黑加粗 #1F3A5F；章节 15pt 加粗 #1F3A5F；正文 11pt、首行缩进 0、行距 1.7；
+      页边距上下 2.6cm/左右 2.8cm；五节均为 Heading 1；禁用标题/待定字样 0；1200～1600 通过。
+   对照 U1 基线：基线 1437 字、0 个 Heading、正文 2 字缩进/1.5 行距、页边距上 2.54/左 3.18，含内部五节。
