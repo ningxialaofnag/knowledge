@@ -434,6 +434,54 @@ def test_old_prep_state_without_route_plan_keeps_old_view(monkeypatch):
     assert 'route_plan' not in confirmed
 
 
+def test_p2_real_route_result_flows_through_prep_confirm_and_freezes(monkeypatch):
+    """T2-7 整合：真实路由服务 → A1 后落库 → 刷新视图 → 确认冻结，全程不调模型。"""
+
+    async def no_model(**kwargs):  # pragma: no cover
+        raise AssertionError('integration sample must stay on the rule path')
+
+    route = ProductWritingRouteService(
+        skills=_StaticSkills(_catalog()), call_model=no_model, timeout=0.2
+    )
+    service, webchat = _service(route)
+    conv = _conversation(webchat)
+    roles: list[str] = []
+    _install_agent(monkeypatch, service, roles)
+
+    _collect(service, conv, '写一份冬季安全生产培训通知')
+    events = _collect(service, conv, '是，按推荐')
+    state = conv['meta']['writing_prep']
+    plan = state['route_plan']
+    assert events[-1]['prep']['route_plan'] == plan
+    assert state['status'] == 'awaiting_confirm'
+    assert [item['id'] for item in plan['skills']] == ['gongwen', 'ehs-expert', 'writing-task']
+    assert plan['source'] == 'rule'
+    assert plan['path'] == 'fast_rule'
+    assert plan['model']['status'] == 'not_called'
+    assert plan['model']['attempts'] == 0
+    assert plan['catalog_size'] == 6
+    assert state['skills'] == ['gongwen', 'ehs-expert', 'writing-task']
+    assert state['route_version'] == 'route-v2'
+    assert all(item['reason'] for item in plan['skills'])
+    assert all(0 < float(item['confidence']) <= 1.0 for item in plan['skills'])
+
+    # 只从落库状态恢复，不再跑一次路由。
+    reloaded = ProductWritingPrepService(SimpleNamespace(), webchat)
+    restored = reloaded.view(reloaded.get_state(conv))
+    assert restored['route_plan'] == plan
+    assert restored['skills'] == state['skills']
+
+    confirmed = asyncio.run(service.confirm(conv))
+    assert confirmed['status'] == 'writing'
+    assert confirmed['route_plan']['frozen'] is True
+    assert confirmed['route_plan']['frozen_at']
+    assert [item['id'] for item in confirmed['route_plan']['skills']] == [
+        'gongwen',
+        'ehs-expert',
+        'writing-task',
+    ]
+
+
 def test_manual_skills_priority_persist_and_legacy_skill(monkeypatch):
     fake_route = _FakeRoute()
     service, webchat = _service(fake_route)
