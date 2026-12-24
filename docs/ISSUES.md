@@ -4025,3 +4025,11 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-482 | 7 个核心种子已落盘，但 wheel 的 `pyproject.toml` data-files 未包含其 `SKILL.md`/`references`/`tests`，扩展卡计数仍为 12+1。 | 原打包清单逐个包手写，仅覆盖旧 13 个种子；`builtin/extensions.json` 的名称/说明是旧快照。 | 在 `pyproject.toml` 为 7 个包补 17 个文件的 data-files 条目；`builtin/extensions.json` 改为“19+1”/“19 个内置…”。不改版本号（S-474 另留 P6/T6-2）。 | **已修（自验，2026-12-24）**：两个失败测试复跑通过；全量 product/native 931 passed、仅存量 S-474 两项失败；kb_core+legacy 102 passed；详见 `docs/evidence/kb2/P1/T1-3/ACCEPTANCE.md`。 |
+
+## 2026-12-24 18:04 收工维护：git 私有更新 ref 损坏，自动 gc 无法 repack（S-483）
+
+> T1-3 的 `kbc.sh` 提交时出现：`warning: The last gc run reported ...`、`fatal: bad object refs/kb-update/tag`、`fatal: failed to run repack`。`.git/gc.log` 时间 14:32；`git show-ref refs/kb-update/tag` 报 `bad ref ... (0000...)`。T1-3 的提交与 tag 仍成功，此问题与任务代码无关，未擅自动 `.git`。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-483 | 自动快照/提交触发 git auto-gc 时，私有 ref `refs/kb-update/tag` 指向不存在的对象，导致 repack 失败；后续 gc 被禁用。 | 该私有 ref 的目标对象已不在对象库（具体产生时间与更新链路待查）；不是 T1-3 改动造成。 | 未修；按铁律登记，不删除/改写 `.git` 内部 ref。后续需核对版本更新链路并单独处理。 | **未修（仅登记，2026-12-24）**；T1-3 提交 `500b51a`/`a100ed8` 与 tag 均成功。 |

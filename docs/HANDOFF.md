@@ -11,6 +11,7 @@
 - **测试/巡检**：product/native **931 passed、2 failed**（仅存量 S-474 两版本文档 1.6.5 漂移，留 P6/T6-2）；kb_core+legacy **102 passed**；ruff/compileall/no_flask/no_cloud 全过；扩展卡文本改动后 `tools/ui/audit.py --quick` **FAIL: 0**。本机离线，`check.sh` 因 `pyproject.toml` 变更触发 uv 重建取 setuptools 失败，按 `UV_NO_SYNC=1` 复用现有 venv 执行，未改依赖。
 - **部署**：提交 `500b51a`；`kb-next/scripts/restart_app.sh T1-3` exit 0；`/api/version` commit=`500b51a`、version 1.6.6；`kb-next`/`kb-next-gw`/`kb-app-legacy`/`kb-api` 全 active；`/healthz` ok；启动期 0 条“发布内置 Skill 失败”。未新增服务/端口/表/schema。
 - **残余**：存量安装仓库的 7 个旧 revision 未升级（仍为旧嵌套；3 领域包无 `tests`），本任务按计划只建设随 2.0 发布的种子；现有 22 条已能手动选择/触发词可读。`review_profile`/`primary` 已在种子与归一化层，当前 `ProductSkillService._skill_record` 未把它们放入 catalog，待 P2 路由/P3 执行层消费时再接（不属 T1-3 改动范围）。`xiaoshuo`/`shige` 仍保留为现有扩展，不新增种子。
+- **收工维护登记**：提交时 git auto-gc 报 `bad object refs/kb-update/tag`、repack 失败；已登记 **S-483**（未修，不在 T1-3 范围，不动 `.git`）。
 - **证据**：`docs/evidence/kb2/P1/T1-3/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`BEFORE-AFTER.md`、`audit.txt`、`body-diff.txt`、`live-conflicts.txt`、`api-before/after.json`、`db-before/after.json`、`deploy-check.txt`、`test-core.txt`、`test-full.txt`、`test-kbcore-legacy.txt`、`ui-audit.txt`、`static-checks.txt`、`build_core_packages.py`、`verify_core_packages.py`、`snapshot.py`）。
 - **下一步**：**P1/T1-4 技能目录体检脚本**；按 T1-4→…→P6 继续，任务之间不逐条等用户确认，只有执行计划 0.2 的例外情况或最终 P6 交付需要用户介入。
 
