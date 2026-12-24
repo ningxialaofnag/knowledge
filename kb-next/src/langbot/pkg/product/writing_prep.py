@@ -900,6 +900,10 @@ class ProductWritingPrepService:
             # T2-1 的固化字段：刷新后页面/后续路由从这里恢复，不改旧事件含义。
             'task_type': task_type,
             'need_brief': need_brief,
+            # T2-4：确认卡展示与刷新恢复都读这份持久化结果；旧会话缺省为空。
+            'route_plan': state.get('route_plan') if isinstance(state.get('route_plan'), dict) else None,
+            'skills': _str_list(state.get('skills'), 8),
+            'route_version': str(state.get('route_version') or ''),
         }
 
     # ------------------------------------------------------------------ agents
@@ -1178,6 +1182,9 @@ class ProductWritingPrepService:
             'dialogue': [],
             'timings': {},
             'plan_text': '',
+            'route_plan': None,
+            'skills': [],
+            'route_version': '',
         }
 
     async def _append(
@@ -1225,6 +1232,88 @@ class ProductWritingPrepService:
         )
         return str((result or {}).get('final_text') or '')
 
+    # ------------------------------------------------------------------ route_plan
+    @staticmethod
+    def _route_error_plan(error: str, elapsed_ms: int) -> dict[str, Any]:
+        """路由服务异常时不阻断旧写作流程，但要在确认卡上明示兜底。"""
+
+        return {
+            'route_version': '',
+            'skills': [],
+            'missing': [],
+            'unbound': [],
+            'conflicts': [],
+            'needs_clarification': False,
+            'fallback': {
+                'used': True,
+                'role': 'writing',
+                'kind': 'route_error',
+                'profile_id': 'default',
+                'name': '现有默认写作档案',
+                'reason': (
+                    '技能路由暂不可用，先沿用现有默认写作档案继续；'
+                    '可稍后在确认卡调整，或到设置检查技能目录。'
+                ),
+            },
+            'tools_needed': [],
+            'source': 'fallback',
+            'path': 'error',
+            'confidence': 0.0,
+            'catalog_snapshot': '',
+            'catalog_size': 0,
+            'model': {
+                'uuid': '',
+                'name': '',
+                'elapsed_ms': 0,
+                'attempts': 0,
+                'status': 'not_called',
+                'reason': '技能路由不可用',
+                'failures': [],
+            },
+            'fallback_reason': str(error or '')[:300],
+            'route_ms': max(0, int(elapsed_ms)),
+            'error': str(error or '')[:300],
+        }
+
+    async def _build_route_plan(
+        self,
+        state: dict[str, Any],
+        *,
+        explicit: list[str] | None = None,
+        allow_auto: bool = True,
+    ) -> dict[str, Any] | None:
+        """读当前目录并路由；只在确认前调用，解释文案不另调模型。"""
+
+        route_service = getattr(self.webchat, 'route', None)
+        if route_service is None or not callable(getattr(route_service, 'route', None)):
+            return None
+        ids = explicit
+        if ids is None:
+            ids = [str(state.get('skill') or '')] if str(state.get('skill') or '').strip() else []
+        started = time.monotonic()
+        try:
+            plan = await route_service.route(
+                state.get('need_brief') if isinstance(state.get('need_brief'), dict) else {},
+                text=str(state.get('original_text') or ''),
+                model_uuid=str(state.get('model_uuid') or ''),
+                explicit=ids or None,
+                allow_auto=allow_auto,
+            )
+        except Exception as exc:  # noqa: BLE001 - 路由失败不能阻断旧的写作准备
+            logger.exception('技能路由失败，沿用现有默认写作档案')
+            return self._route_error_plan(str(exc), int((time.monotonic() - started) * 1000))
+        return plan if isinstance(plan, dict) else None
+
+    @staticmethod
+    def _store_route_plan(state: dict[str, Any], plan: dict[str, Any]) -> None:
+        state['route_plan'] = plan
+        state['skills'] = [
+            str(item.get('id') or '')
+            for item in (plan.get('skills') or [])
+            if isinstance(item, dict) and str(item.get('id') or '').strip()
+        ]
+        state['route_version'] = str(plan.get('route_version') or '')
+
     # ------------------------------------------------------------------ entry points
     async def run_message(
         self,
@@ -1259,6 +1348,10 @@ class ProductWritingPrepService:
                 state = dict(state or {})
                 state['status'] = 'interviewing'
                 state['answer_rounds'] = _as_int(state.get('answer_rounds'), 0) + 1
+                # 用户继续改需求时旧路由已过期；等本轮 A1 完成后再按新需求重算。
+                state['route_plan'] = None
+                state['skills'] = []
+                state['route_version'] = ''
             else:
                 attachments = list(attachments or [])
                 route = self.webchat.router.classify(str(text or ''), attachments)
@@ -1373,9 +1466,18 @@ class ProductWritingPrepService:
                 'elapsed_ms': interview_elapsed_ms,
             }
 
+            # T2-4：A1 访谈完成、进入 A2/A3 前路由一次；只新增 route_plan，
+            # 不改现有的方案/证据提示词与写入逻辑。解释由确定性数据生成。
+            route_plan = await self._build_route_plan(state)
+            if route_plan is not None:
+                self._store_route_plan(state, route_plan)
+
             # 需求清空：方案与证据并行；不再询问、不提前写正文。
             state['status'] = 'planning'
             await self._persist(conversation_uuid, state)
+            if route_plan is not None:
+                yield {'type': 'route_plan', 'route_plan': route_plan}
+                yield {'type': 'writing_prep', 'prep': self.view(state)}
             yield {'type': 'progress', 'text': '方案架构师与证据资料官正在并行准备…'}
             t1 = time.monotonic()
             for role in ('plan', 'evidence'):
@@ -1640,10 +1742,79 @@ class ProductWritingPrepService:
             if not isinstance(state.get('brief'), dict) or not isinstance(state.get('plan'), dict):
                 raise ProductWritingPrepError('需求单或方案不完整，不能开始写作')
             state = dict(state)
+            confirmed_at = _now()
+            if isinstance(state.get('route_plan'), dict):
+                # 确认后这次运行只认这份快照；目录变化或后续自动路由都不能覆盖它。
+                frozen = json.loads(json.dumps(state['route_plan'], ensure_ascii=False))
+                frozen['frozen'] = True
+                frozen['frozen_at'] = confirmed_at
+                state['route_plan'] = frozen
             state['status'] = 'writing'
-            state['confirmed_at'] = _now()
+            state['confirmed_at'] = confirmed_at
             await self._persist(conversation_uuid, state)
             return state
+
+    async def adjust_route(self, conversation: dict[str, Any], skills: Any) -> dict[str, Any]:
+        """确认前按用户列表重建生效集合；不调用模型，确认后拒绝改动。"""
+
+        conversation_uuid = str(conversation.get('uuid') or '')
+        async with self._lock(conversation_uuid):
+            execution = await self.webchat._execution_context()
+            current = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
+            state = self._state_from_conversation(current)
+            if not state:
+                raise ProductWritingPrepError('缺少写作准备状态')
+            if state.get('status') == 'writing' or (
+                isinstance(state.get('route_plan'), dict) and state['route_plan'].get('frozen')
+            ):
+                raise ProductWritingPrepError('方案已确认，技能选择已冻结，不能再调整')
+            if state.get('status') != 'awaiting_confirm':
+                raise ProductWritingPrepError('确认卡尚未准备好，暂时不能调整技能')
+            if not isinstance(skills, list):
+                raise ProductWritingPrepError('skills 必须是技能 id 数组')
+            requested: list[str] = []
+            for value in skills:
+                skill_id = str(value or '').strip()
+                if skill_id and skill_id not in requested:
+                    requested.append(skill_id)
+            if len(requested) > 8:
+                raise ProductWritingPrepError('一次最多调整 8 个技能包')
+            route_service = getattr(self.webchat, 'route', None)
+            if route_service is None or not callable(getattr(route_service, 'route', None)):
+                raise ProductWritingPrepError('技能路由服务尚未初始化')
+            try:
+                plan = await route_service.route(
+                    state.get('need_brief') if isinstance(state.get('need_brief'), dict) else {},
+                    text=str(state.get('original_text') or ''),
+                    model_uuid=str(state.get('model_uuid') or ''),
+                    explicit=requested or None,
+                    allow_auto=False,
+                )
+            except Exception as exc:  # noqa: BLE001 - 调整接口要把失败原因还给页面
+                raise ProductWritingPrepError(f'调整技能失败：{str(exc)[:200]}') from exc
+            if not isinstance(plan, dict):
+                raise ProductWritingPrepError('调整技能失败：路由没有返回结果')
+            problems: list[str] = []
+            for row in plan.get('missing') or []:
+                if isinstance(row, dict) and row.get('source') == 'user':
+                    problems.append(str(row.get('reason') or '指定的技能包不可用'))
+            for row in plan.get('unbound') or []:
+                if isinstance(row, dict) and row.get('source') == 'user':
+                    problems.append(str(row.get('reason') or '指定的技能包已停用'))
+            if plan.get('needs_clarification'):
+                for row in plan.get('conflicts') or []:
+                    if isinstance(row, dict) and row.get('unresolved'):
+                        problems.append(str(row.get('reason') or '技能选择存在冲突'))
+            if problems:
+                raise ProductWritingPrepError('；'.join(dict.fromkeys(problems))[:500])
+            adjusted = json.loads(json.dumps(plan, ensure_ascii=False))
+            adjusted['edited_by_user'] = True
+            adjusted['edited_at'] = _now()
+            adjusted['frozen'] = False
+            next_state = dict(state)
+            self._store_route_plan(next_state, adjusted)
+            await self._persist(conversation_uuid, next_state)
+            return next_state
 
     async def finish(self, conversation_uuid: str, *, status: str, error: str = '') -> None:
         execution = await self.webchat._execution_context()

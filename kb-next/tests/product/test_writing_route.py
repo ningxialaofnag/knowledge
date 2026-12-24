@@ -413,3 +413,82 @@ def test_rule_and_kbx_cover_are_read_via_naming_then_catalog():
     assert skills.calls == [True]
     assert _ids(result) == ['lunwen', 'writing-task']
     assert result['path'] == 'fast_rule'
+
+
+def test_manual_adjust_uses_only_explicit_and_never_calls_model():
+    class _Skills:
+        async def catalog(self, *, force=False):
+            return _base_catalog()
+
+    async def no_model(**kwargs):  # pragma: no cover
+        raise AssertionError('确认前手动调整不得调用模型')
+
+    service = ProductWritingRouteService(skills=_Skills(), call_model=no_model, timeout=0.2)
+    need = {
+        'genre': {'id': 'gongwen', 'name': '通知'},
+        'domains': [{'id': 'ehs-expert', 'name': '安全环保'}],
+        'task': {'id': 'write', 'name': '写作'},
+    }
+    result = _run(
+        service,
+        need,
+        text='写一份通知',
+        explicit=['lunwen', 'writing-task'],
+        allow_auto=False,
+    )
+    assert _ids(result) == ['lunwen', 'writing-task']
+    assert result['source'] == 'user'
+    assert result['path'] == 'manual'
+    assert result['model']['status'] == 'not_called'
+    assert '未调用模型' in result['model']['reason']
+
+    empty = _run(service, need, text='写一份通知', explicit=[], allow_auto=False)
+    assert empty['skills'] == []
+    assert empty['source'] == 'manual'
+    assert empty['path'] == 'manual'
+    assert empty['fallback']['used'] is True
+    assert {row['role'] for row in empty['missing']} >= {'writing', 'task'}
+
+
+def test_route_plan_records_required_tools_once_per_package():
+    class _Skills:
+        async def catalog(self, *, force=False):
+            catalog = _base_catalog()
+            catalog['gongwen']['requires_tools'] = ['kb_search', 'web_search']
+            catalog['ehs-expert']['requires_tools'] = ['kb_search']
+            return catalog
+
+    async def no_model(**kwargs):  # pragma: no cover
+        raise AssertionError('规则快路径不得调用模型')
+
+    service = ProductWritingRouteService(skills=_Skills(), call_model=no_model, timeout=0.2)
+    result = _run(
+        service,
+        {
+            'genre': {'id': 'gongwen', 'name': '通知'},
+            'domains': [{'id': 'ehs-expert', 'name': '安全环保'}],
+            'task': {'id': 'write', 'name': '写作'},
+        },
+        text='写一份安全环保通知',
+    )
+    assert result['tools_needed'] == ['kb_search', 'web_search']
+
+
+def test_options_lists_candidates_without_calling_model():
+    class _Skills:
+        async def catalog(self, *, force=False):
+            catalog = _base_catalog()
+            catalog['gongwen']['enabled'] = False
+            catalog['grilling'] = _skill('grilling', 'task', name='访谈', primary=False, task='write')
+            return catalog
+
+    async def no_model(**kwargs):  # pragma: no cover
+        raise AssertionError('读取候选不得调用模型')
+
+    service = ProductWritingRouteService(skills=_Skills(), call_model=no_model, timeout=0.2)
+    rows = asyncio.run(service.options())
+    by_id = {row['id']: row for row in rows}
+    assert by_id['gongwen']['enabled'] is False
+    assert by_id['gongwen']['role'] == 'writing'
+    assert 'grilling' not in by_id
+    assert {row['role'] for row in rows} == {'writing', 'domain', 'task'}

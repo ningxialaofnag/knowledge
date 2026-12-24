@@ -294,9 +294,35 @@
   #prepBar .prep-confirm{background:var(--blue);color:#1a1a1a;font-weight:600}
   #prepBar .prep-edit{background:rgba(255,255,255,.08);color:var(--text2)}
   #prepBar .prep-accept{background:rgba(255,255,255,.08);color:var(--text2)}
+  #prepBar .prep-adjust{background:rgba(255,255,255,.08);color:var(--text2)}
+  #prepRoute{display:none;flex-basis:100%;min-width:0;border-top:.5px solid rgba(238,212,159,.2);padding-top:8px;overflow:auto;max-height:38vh}
+  #prepRoute.on{display:block}
+  #prepRoute .pr-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  #prepRoute .pr-head b{color:var(--text);font-weight:600}
+  #prepRoute .pr-head span{color:var(--caption);font-size:11.5px}
+  #prepRoute .pr-skills{display:flex;flex-direction:column;gap:5px}
+  #prepRoute .pr-skill{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border:.5px solid var(--line-soft);border-radius:10px;background:rgba(255,255,255,.025)}
+  #prepRoute .pr-role{font-size:10.5px;color:var(--caption);border:.5px solid var(--line);border-radius:999px;padding:0 6px;white-space:nowrap}
+  #prepRoute .pr-name{color:var(--text);font-weight:600;min-width:0;overflow-wrap:anywhere}
+  #prepRoute .pr-conf{font-size:11px;color:var(--blue);white-space:nowrap}
+  #prepRoute .pr-reason{flex-basis:100%;font-size:11.5px;color:var(--text3);line-height:1.5;overflow-wrap:anywhere}
+  #prepRoute .pr-note,#prepRoute .pr-msg{font-size:11.5px;line-height:1.55;overflow-wrap:anywhere;margin-top:5px}
+  #prepRoute .pr-note.warn,#prepRoute .pr-msg.err{color:var(--warn)}
+  #prepRoute .pr-msg.ok{color:var(--ok)}
+  #prepRoute .pr-enable{margin-left:2px;border:.5px solid rgba(238,212,159,.4);background:rgba(238,212,159,.12);color:var(--text);border-radius:999px;padding:2px 9px;font-size:11px;cursor:pointer}
+  #prepRoute .pr-enable:disabled{opacity:.5;cursor:not-allowed}
+  #prepRoute .pr-edit{display:flex;flex-direction:column;gap:7px;margin-top:8px;padding-top:8px;border-top:.5px dashed var(--line-soft)}
+  #prepRoute .pr-edit label{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text3)}
+  #prepRoute .pr-edit label>span{flex:0 0 34px}
+  #prepRoute .pr-edit select{flex:1;min-width:0;background:rgba(255,255,255,.05);color:var(--text);border:.5px solid var(--line);border-radius:8px;padding:5px 7px;font-size:12px}
+  #prepRoute .pr-edit-actions{display:flex;gap:6px;flex-wrap:wrap}
+  #prepRoute .pr-edit-actions button{border:0;border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer}
+  #prepRoute .pr-save{background:var(--blue);color:#1a1a1a;font-weight:600}
+  #prepRoute .pr-cancel{background:rgba(255,255,255,.08);color:var(--text2)}
   @media (max-width:560px){
     #prepBar{align-items:flex-start;padding:9px 10px}
     #prepBar .prep-text{min-width:100%;}
+    #prepRoute{max-height:42vh}
   }
   .sk-cur{
     display:inline-flex;align-items:center;gap:7px;max-width:100%;
@@ -720,9 +746,11 @@
         <span class="prep-text" id="prepText"></span>
         <span class="prep-btns" id="prepBtns" hidden>
           <button type="button" class="prep-accept" id="prepAccept" title="本轮问题都按推荐答案处理" hidden>按推荐</button>
+          <button type="button" class="prep-adjust" id="prepAdjust" title="确认前调整将使用的技能包" hidden>调整技能</button>
           <button type="button" class="prep-confirm" id="prepConfirm">确认并开始写作</button>
           <button type="button" class="prep-edit" id="prepEdit">继续修改</button>
         </span>
+        <div id="prepRoute" hidden></div>
       </div>
       <div id="box">
         <textarea id="input" rows="1" placeholder="说说要办的事，比如：读这份材料，出个初稿"
@@ -784,6 +812,10 @@
 const $ = s => document.querySelector(s);
 let SID = null;
 let PREP = null;
+let ROUTE_EDITING = false;
+let ROUTE_OPTIONS = null;
+let ROUTE_MSG = '';
+let ROUTE_MSG_OK = false;
 let streamStarted = false;
 let streamEnded = false;
 let streamErrored = false;
@@ -1119,12 +1151,112 @@ function prepViewFromMeta(meta){
     max_rounds: Math.max(2, Number(st.max_rounds) || 3),
     plan_ready: st.status === 'awaiting_confirm',
     prep_id: String(st.prep_id || ''),
+    route_plan: st.route_plan && typeof st.route_plan === 'object' ? st.route_plan : null,
+    skills: Array.isArray(st.skills) ? st.skills : [],
+    route_version: String(st.route_version || ''),
   };
 }
 
 function setPrep(prep){
-  PREP = prep && typeof prep === 'object' ? prep : null;
+  const next = prep && typeof prep === 'object' ? prep : null;
+  const nextId = next ? String(next.prep_id || '') : '';
+  const prevId = PREP ? String(PREP.prep_id || '') : '';
+  if (!next || next.status !== 'awaiting_confirm' || nextId !== prevId){
+    ROUTE_EDITING = false; ROUTE_OPTIONS = null; ROUTE_MSG = ''; ROUTE_MSG_OK = false;
+  }
+  PREP = next;
   renderPrepBar();
+}
+
+const ROUTE_ROLE_LABELS = {writing:'文体', domain:'领域', task:'任务'};
+function routeRoleName(role){ return ROUTE_ROLE_LABELS[role] || role || '技能'; }
+
+function routeEditorHtml(){
+  const plan = PREP && PREP.route_plan && typeof PREP.route_plan === 'object' ? PREP.route_plan : {};
+  const selected = {};
+  (plan.skills || []).forEach(s => { if (s && s.role) selected[s.role] = String(s.id || ''); });
+  let html = '<div class="pr-edit">';
+  if (!Array.isArray(ROUTE_OPTIONS)){
+    html += '<div class="pr-note">正在读取可选技能…</div>';
+  } else {
+    ['writing', 'domain', 'task'].forEach(role => {
+      const rows = ROUTE_OPTIONS.filter(o => o && o.role === role);
+      let opts = '<option value="">不使用</option>';
+      rows.forEach(o => {
+        const id = String(o.id || '');
+        const on = id === (selected[role] || '');
+        opts += `<option value="${esc(id)}"${on ? ' selected' : ''}${o.enabled === false && !on ? ' disabled' : ''}>`
+          + `${esc(o.name || id)}${o.enabled === false ? '（已停用）' : ''}</option>`;
+      });
+      if (selected[role] && !rows.some(o => String(o.id || '') === selected[role])){
+        opts += `<option value="${esc(selected[role])}" selected>${esc(selected[role])}（当前）</option>`;
+      }
+      html += `<label><span>${routeRoleName(role)}</span><select data-role="${role}">${opts}</select></label>`;
+    });
+  }
+  html += '<div class="pr-edit-actions">'
+    + `<button type="button" class="pr-save" id="prepRouteSave"${Array.isArray(ROUTE_OPTIONS) ? '' : ' disabled'}>保存技能</button>`
+    + '<button type="button" class="pr-cancel" id="prepRouteCancel">取消</button></div></div>';
+  return html;
+}
+
+function renderPrepRoute(st){
+  const box = $('#prepRoute');
+  if (!box) return;
+  const plan = st && st.status === 'awaiting_confirm' && st.route_plan && typeof st.route_plan === 'object'
+    ? st.route_plan : null;
+  if (!plan){
+    box.hidden = true; box.classList.remove('on'); box.innerHTML = '';
+    return;
+  }
+  box.hidden = false; box.classList.add('on');
+  const skills = Array.isArray(plan.skills) ? plan.skills : [];
+  let html = '<div class="pr-head"><b>将用技能</b><span>确认后冻结，不再自动改动</span></div>';
+  if (skills.length){
+    html += '<div class="pr-skills">';
+    skills.forEach(s => {
+      if (!s || typeof s !== 'object') return;
+      const confidence = Math.round((Number(s.confidence) || 0) * 100);
+      html += '<div class="pr-skill">'
+        + `<span class="pr-role">${esc(routeRoleName(s.role))}</span>`
+        + `<span class="pr-name">${esc(s.name || s.id || '')}</span>`
+        + `<span class="pr-conf">${confidence}%</span>`
+        + `<span class="pr-reason">${esc(s.reason || '自动匹配')}</span>`
+        + '</div>';
+    });
+    html += '</div>';
+  } else {
+    html += '<div class="pr-note warn">没有选定技能包。</div>';
+  }
+  const missing = Array.isArray(plan.missing) ? plan.missing : [];
+  missing.slice(0, 4).forEach(row => {
+    if (!row || typeof row !== 'object') return;
+    const name = row.name ? `「${row.name}」` : '';
+    html += `<div class="pr-note warn">缺少${esc(routeRoleName(row.role))}${esc(name)}：${esc(row.reason || '')}</div>`;
+  });
+  const unbound = Array.isArray(plan.unbound) ? plan.unbound : [];
+  unbound.slice(0, 4).forEach(row => {
+    if (!row || typeof row !== 'object') return;
+    html += '<div class="pr-note warn">'
+      + `未启用${esc(routeRoleName(row.role))}「${esc(row.name || row.id || '')}」：${esc(row.reason || '')}`
+      + `<button type="button" class="pr-enable" data-skill="${esc(row.id || '')}">启用</button></div>`;
+  });
+  const conflicts = Array.isArray(plan.conflicts) ? plan.conflicts : [];
+  conflicts.slice(0, 3).forEach(row => {
+    if (!row || typeof row !== 'object') return;
+    html += `<div class="pr-note warn">${plan.needs_clarification || row.unresolved ? '需确认' : '未组合'}：${esc(row.reason || '')}</div>`;
+  });
+  const fallback = plan.fallback && typeof plan.fallback === 'object' ? plan.fallback : null;
+  if (fallback && fallback.used){
+    html += `<div class="pr-note warn">兜底：${esc(fallback.reason || '沿用现有默认写作档案继续')}</div>`;
+  } else if (plan.error){
+    html += `<div class="pr-note warn">路由暂不可用：${esc(plan.error)}</div>`;
+  }
+  if (ROUTE_MSG){
+    html += `<div class="pr-msg ${ROUTE_MSG_OK ? 'ok' : 'err'}">${esc(ROUTE_MSG)}</div>`;
+  }
+  if (ROUTE_EDITING) html += routeEditorHtml();
+  box.innerHTML = html;
 }
 
 function renderPrepBar(){
@@ -1133,18 +1265,28 @@ function renderPrepBar(){
   const st = PREP && PREP.status ? PREP : null;
   if (!st || st.status === 'writing' || st.status === 'completed' || st.status === 'failed' || st.status === 'cancelled'){
     bar.classList.remove('on'); btns.hidden = true; text.innerHTML = '';
+    renderPrepRoute(null);
     return;
   }
   bar.classList.add('on');
   const accept = $('#prepAccept'), confirm = $('#prepConfirm'), edit = $('#prepEdit');
+  const adjust = $('#prepAdjust');
   if (st.status === 'awaiting_confirm' || st.plan_ready){
     text.innerHTML = '<b>写作方案已备好</b> · 确认后才写正文';
     btns.hidden = false;
     if (accept) { accept.hidden = true; accept.disabled = busy; }
+    if (adjust) {
+      adjust.hidden = !st.route_plan;
+      adjust.disabled = busy;
+      adjust.textContent = ROUTE_EDITING ? '收起调整' : '调整技能';
+    }
     if (confirm) { confirm.hidden = false; confirm.disabled = busy; }
     if (edit) { edit.hidden = false; edit.disabled = busy; }
+    renderPrepRoute(st);
     return;
   }
+  if (adjust) { adjust.hidden = true; adjust.disabled = true; }
+  renderPrepRoute(null);
   if (st.status === 'planning') {
     text.innerHTML = '<b>正在准备方案</b> · 确认后才写正文';
     btns.hidden = true;
@@ -1157,6 +1299,95 @@ function renderPrepBar(){
   if (confirm) { confirm.hidden = true; confirm.disabled = busy; }
   if (edit) { edit.hidden = true; edit.disabled = busy; }
 }
+
+async function loadRouteOptions(){
+  if (!SID) throw new Error('缺少会话');
+  const r = await fetch('/api/chat/prep/route/options?session_id=' + encodeURIComponent(SID));
+  const d = await r.json();
+  if (!d || !d.ok) throw new Error((d && d.error) || '读取技能目录失败');
+  ROUTE_OPTIONS = Array.isArray(d.options) ? d.options : [];
+}
+
+async function openRouteEditor(){
+  if (!PREP || PREP.status !== 'awaiting_confirm' || !PREP.route_plan || busy) return;
+  ROUTE_EDITING = true; ROUTE_OPTIONS = null; ROUTE_MSG = ''; ROUTE_MSG_OK = false;
+  renderPrepBar();
+  try {
+    await loadRouteOptions();
+  } catch(e) {
+    ROUTE_EDITING = false;
+    ROUTE_MSG = String(e && e.message ? e.message : '读取技能目录失败');
+    ROUTE_MSG_OK = false;
+  }
+  renderPrepBar();
+}
+
+function cancelRouteEdit(){
+  ROUTE_EDITING = false; ROUTE_OPTIONS = null; ROUTE_MSG = ''; ROUTE_MSG_OK = false;
+  renderPrepBar();
+}
+
+async function enableRouteSkill(skillId, btn){
+  if (!skillId || !btn || btn.disabled) return;
+  btn.disabled = true; btn.textContent = '启用中…';
+  try {
+    const r = await fetch('/api/product/settings/extensions/skills/' + encodeURIComponent(skillId) + '/toggle', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({enabled: true}),
+    });
+    const d = await r.json();
+    if (!d || !d.ok) throw new Error((d && d.error) || '启用失败');
+    ROUTE_MSG = '已启用，可在下方选中并保存'; ROUTE_MSG_OK = true;
+    ROUTE_EDITING = true; ROUTE_OPTIONS = null;
+    renderPrepBar();
+    try { await loadRouteOptions(); }
+    catch(e) {
+      ROUTE_EDITING = false; ROUTE_MSG_OK = false;
+      ROUTE_MSG = '已启用，但读取技能目录失败：' + String(e && e.message ? e.message : '');
+    }
+    renderPrepBar();
+  } catch(e) {
+    ROUTE_MSG = '启用失败：' + String(e && e.message ? e.message : '请稍后重试');
+    ROUTE_MSG_OK = false;
+    renderPrepBar();
+  }
+}
+
+async function saveRouteEdit(){
+  const box = $('#prepRoute');
+  if (!box || !SID) return;
+  const skills = [];
+  box.querySelectorAll('select[data-role]').forEach(sel => {
+    const id = String(sel.value || '').trim();
+    if (id) skills.push(id);
+  });
+  const save = $('#prepRouteSave');
+  if (save) save.disabled = true;
+  try {
+    const r = await fetch('/api/chat/prep/route', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({session_id: SID, skills}),
+    });
+    const d = await r.json();
+    if (!d || !d.ok) throw new Error((d && d.error) || '保存技能失败');
+    ROUTE_EDITING = false; ROUTE_OPTIONS = null; ROUTE_MSG = ''; ROUTE_MSG_OK = false;
+    setPrep(d.prep);
+  } catch(e) {
+    ROUTE_MSG = '保存技能失败：' + String(e && e.message ? e.message : '请稍后重试');
+    ROUTE_MSG_OK = false;
+    renderPrepBar();
+  }
+}
+
+const _prepRoute = $('#prepRoute');
+if (_prepRoute) _prepRoute.onclick = (ev) => {
+  const target = ev.target && ev.target.closest ? ev.target : null;
+  if (!target) return;
+  const enable = target.closest('.pr-enable');
+  if (enable) { enableRouteSkill(enable.dataset.skill || '', enable); return; }
+  if (target.closest('#prepRouteCancel')) cancelRouteEdit();
+  else if (target.closest('#prepRouteSave')) saveRouteEdit();
+};
 
 const OUT_ICONS = {docx:'▤', xlsx:'▥', pptx:'▦', pdf:'▣', md:'▤', txt:'▤', csv:'▥'};
 const OUT_KIND_LABELS = {
@@ -1392,6 +1623,12 @@ function handleEvent(ev){
       break;
     case 'writing_prep':
       setPrep(ev.prep);
+      break;
+    case 'route_plan':
+      if (PREP && ev.route_plan && typeof ev.route_plan === 'object'){
+        PREP = Object.assign({}, PREP, {route_plan: ev.route_plan, skills: (ev.route_plan.skills || []).map(s => s.id).filter(Boolean)});
+        renderPrepBar();
+      }
       break;
     case 'text_delta':
       if (!curBubble) curBubble = addMsg('ai', '');
@@ -2061,6 +2298,11 @@ const _prepAccept = $('#prepAccept');
 if (_prepAccept) _prepAccept.onclick = acceptPrep;
 const _prepConfirm = $('#prepConfirm');
 if (_prepConfirm) _prepConfirm.onclick = confirmPrep;
+const _prepAdjust = $('#prepAdjust');
+if (_prepAdjust) _prepAdjust.onclick = () => {
+  if (ROUTE_EDITING) cancelRouteEdit();
+  else openRouteEditor();
+};
 const _prepEdit = $('#prepEdit');
 if (_prepEdit) _prepEdit.onclick = () => { const i = $('#input'); if (i) { i.focus(); i.placeholder = '直接说要改哪一条，例如：把篇幅改短；不要写培训安排'; } };
 $('#menuBtn').onclick = () => (mqNarrow.matches ? openSide() : sideToggle());

@@ -1477,6 +1477,10 @@ class ProductWebChatService:
                         )
                         yield _event('role_progress', **payload)
                         yield _event('pipeline', pipeline=pipeline)
+                    elif item.get('type') == 'route_plan':
+                        yield _event('route_plan', route_plan=item.get('route_plan'))
+                    elif item.get('type') == 'writing_prep':
+                        yield _event('writing_prep', prep=item.get('prep'))
                     elif item.get('type') == 'result':
                         yield _event('text', text=str(item.get('text') or ''))
                         yield _event('writing_prep', prep=item.get('prep'))
@@ -1555,7 +1559,7 @@ class ProductWebChatService:
                 key: state.get(key)
                 for key in (
                     'brief', 'plan', 'evidence', 'profile_id', 'skill',
-                    'need_brief', 'task_type',
+                    'need_brief', 'task_type', 'route_plan', 'skills', 'route_version',
                 )
             }
             task_text = str(state.get('original_text') or confirmation_text)
@@ -2364,6 +2368,45 @@ class ProductWebChatService:
             except ProductConversationError as exc:
                 return jsonify({'ok': False, 'error': str(exc)}), 404
             return jsonify({'ok': True, **payload})
+
+        @app.get('/api/chat/prep/route/options')
+        async def chat_prep_route_options():
+            session_id = str(request.args.get('session_id') or '').strip()
+            if not session_id:
+                return jsonify({'ok': False, 'error': '缺少 session_id'}), 400
+            execution = await self._execution_context()
+            conversation = await self.conversations.get(execution.workspace_uuid, session_id)
+            if conversation is None:
+                return jsonify({'ok': False, 'error': '会话不存在'}), 404
+            route_service = getattr(self, 'route', None)
+            if route_service is None or not callable(getattr(route_service, 'options', None)):
+                return jsonify({'ok': False, 'error': '技能路由服务尚未初始化'}), 503
+            try:
+                rows = await route_service.options()
+            except Exception as exc:  # noqa: BLE001
+                logger.exception('读取确认前可选技能失败')
+                return jsonify({'ok': False, 'error': f'读取技能目录失败：{str(exc)[:200]}'}), 500
+            return jsonify({'ok': True, 'options': rows})
+
+        @app.post('/api/chat/prep/route')
+        async def chat_prep_route():
+            body = await request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return jsonify({'ok': False, 'error': '请求体必须是对象'}), 400
+            session_id = str(body.get('session_id') or '').strip()
+            skills = body.get('skills')
+            if not session_id:
+                return jsonify({'ok': False, 'error': '缺少 session_id'}), 400
+            if not isinstance(skills, list):
+                return jsonify({'ok': False, 'error': 'skills 必须是数组'}), 400
+            try:
+                state = await self.prep.adjust_route({'uuid': session_id}, skills)
+            except ProductWritingPrepError as exc:
+                return jsonify({'ok': False, 'error': str(exc)}), 400
+            except Exception as exc:  # noqa: BLE001
+                logger.exception('确认前调整技能失败')
+                return jsonify({'ok': False, 'error': f'调整技能失败：{str(exc)[:200]}'}), 500
+            return jsonify({'ok': True, 'prep': self.prep.view(state)})
 
         @app.post('/api/chat/upload')
         async def chat_upload():
