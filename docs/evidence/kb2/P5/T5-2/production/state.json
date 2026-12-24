@@ -1,0 +1,15 @@
+{
+  "captured_at": "2026-12-25T03:27:17.320674+08:00",
+  "db": "data/product/langbot.db",
+  "skills_api_count": 22,
+  "find_skills_present": false,
+  "counts": {
+    "kbx_skill_meta": 22,
+    "kbx_skill_install": 22,
+    "kbx_skill_version": 22,
+    "kbx_skill_alias": 22,
+    "kbx_audit_log": 52
+  },
+  "max_audit_id": 52,
+  "find_skills_meta": 0
+}

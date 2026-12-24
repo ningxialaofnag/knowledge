@@ -1,0 +1,196 @@
+{
+  "schema": "kb.skill-acceptance-probe/v1",
+  "created_at": "2026-12-24T19:28:01.996484+00:00",
+  "isolation": "temporary data root: /tmp/kb-t5-2-m_4k1fj7",
+  "production_untouched": true,
+  "summary": {
+    "total": 10,
+    "passed": 10,
+    "failed": 0
+  },
+  "cases": [
+    {
+      "case": "标准纯文本（含 tests 样例）",
+      "expected": "自动验收通过并安装；样例可定位；写验收审计",
+      "pass": true,
+      "decision": "installed",
+      "acceptance": {
+        "audit_id": 2,
+        "warnings": [],
+        "sample": {
+          "declared": true,
+          "locatable": true,
+          "declared_paths": [
+            "tests"
+          ],
+          "found_paths": [
+            "tests"
+          ],
+          "files": 1,
+          "warning": ""
+        }
+      },
+      "audit_actions": [
+        "skill.install.url",
+        "skill.install.acceptance"
+      ],
+      "sample_audit": {
+        "declared": true,
+        "declared_paths": [
+          "tests"
+        ],
+        "files": 1,
+        "found_paths": [
+          "tests"
+        ],
+        "locatable": true,
+        "warning": ""
+      }
+    },
+    {
+      "case": "非标准包（缺 description）",
+      "expected": "先改造预览，不自动安装；确认改造后才安装，保留原正文",
+      "pass": true,
+      "preview_decision": "needs_transform",
+      "transform_id": "225e7312c219b91e3eed13dd",
+      "installed_after_confirm": true,
+      "changes": [
+        {
+          "field": "description",
+          "action": "added",
+          "before": "",
+          "after": "由智能体补写：用于验收示例相关任务。",
+          "generated": true,
+          "note": "由智能体补写；正文与其他字段未改。"
+        }
+      ],
+      "audit_actions": [
+        "skill.transform.preview",
+        "skill.install.url",
+        "skill.install.acceptance",
+        "skill.transform.install"
+      ]
+    },
+    {
+      "case": "含脚本/可执行文件",
+      "expected": "转插件分支，不自动安装，不执行脚本",
+      "pass": true,
+      "decision": "plugin_required",
+      "auto_executed": false,
+      "script_marker_exists": false,
+      "plugin_install": {
+        "endpoint": "/api/product/settings/extensions/upload",
+        "settings": "系统设置 → 插件与技能",
+        "package_format": "lbpkg",
+        "note": "脚本不能按纯技能安装；需封装为插件后按插件许可与权限规则确认安装。"
+      },
+      "audit_actions": []
+    },
+    {
+      "case": "缺许可（外部包）",
+      "expected": "自动分支返回待确认且不安装；确认本地自用后才安装，许可仍为未声明",
+      "pass": true,
+      "branch": "needs_license_confirmation",
+      "confirmed_install": true,
+      "license": "",
+      "license_declared": false,
+      "audit_actions": [
+        "skill.install.branch",
+        "skill.install.url",
+        "skill.license.local_use_confirmed",
+        "skill.install.acceptance"
+      ]
+    },
+    {
+      "case": "凭据/密钥",
+      "expected": "credential_detected 拒绝，不安装，审计不落凭据值或 URL query",
+      "pass": true,
+      "code": "credential_detected",
+      "audit_written": true,
+      "secret_echoed": false,
+      "query_echoed": false,
+      "audit_target": "external-package"
+    },
+    {
+      "case": "越界路径（../）",
+      "expected": "path_escape 拒绝，不安装",
+      "pass": true,
+      "code": "path_escape",
+      "audit_actions": []
+    },
+    {
+      "case": "条目超限（>500）",
+      "expected": "too_many_entries 拒绝，不安装",
+      "pass": true,
+      "code": "too_many_entries",
+      "audit_actions": []
+    },
+    {
+      "case": "单文件超限（>10 MiB）",
+      "expected": "too_large 拒绝，不安装",
+      "pass": true,
+      "code": "too_large",
+      "audit_actions": []
+    },
+    {
+      "case": "缺 tests/样例",
+      "expected": "提示 sample warning，不拒绝外部包；安装结果带样例状态",
+      "pass": true,
+      "installed": true,
+      "warnings": [
+        "未声明 tests/样例；外部包仍可安装，核心包应补样例。"
+      ],
+      "sample": {
+        "declared": false,
+        "locatable": null,
+        "declared_paths": [],
+        "found_paths": [],
+        "files": 0,
+        "warning": "未声明 tests/样例；外部包仍可安装，核心包应补样例。"
+      },
+      "audit_actions": [
+        "skill.install.url",
+        "skill.install.acceptance"
+      ]
+    },
+    {
+      "case": "安装→卸载→重装（S-505）",
+      "expected": "卸载清当前索引、保留版本历史；同名重装成功",
+      "pass": true,
+      "uninstall": {
+        "name": "accept-lifecycle",
+        "removed": true,
+        "metadata_cleanup": {
+          "name": "accept-lifecycle",
+          "removed": true,
+          "deleted": {
+            "meta": 1,
+            "install": 1,
+            "alias": 1
+          },
+          "history_retained": 1,
+          "audit_id": 20
+        }
+      },
+      "after_uninstall": {
+        "meta_exists": false,
+        "install_exists": false,
+        "aliases": 0,
+        "versions": 1
+      },
+      "after_reinstall": {
+        "meta_exists": true,
+        "install_exists": true,
+        "aliases": 1,
+        "versions": 1
+      },
+      "audit_actions": [
+        "skill.install.url",
+        "skill.install.acceptance",
+        "skill.uninstall.cleanup",
+        "skill.install.url",
+        "skill.install.acceptance"
+      ]
+    }
+  ]
+}

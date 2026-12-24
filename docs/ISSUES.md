@@ -4128,10 +4128,16 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| S-505 | 卸载已安装的 `find-skills` 后，再次用同一 HTTPS 链接安装，返回 `install_failed`：`SkillDataError: 写入已存在技能必须携带当前 revision`；技能目录显示 22 条、无同名技能。 | `ExtensionCenter.uninstall_skill` 只删除 SkillStore 的 registry/`SKILL.md`，未清理 `kbx_skill_*` 中同名技能记录；链接安装器按新装写入，遇到旧元数据要求提供 revision。 | 未修；属 T1-9 卸载与 `kbx_skill_*` 元数据生命周期，不在 T5-1 候选发现范围，按铁律登记，后续单独处理（先副本验证保留/删除策略与审计）。 | **未修（仅登记，2026-12-25）**；不阻断 T5-1：首次真实安装成功；卸载后复装失败作为失败尝试留证。 |
+| S-505 | 卸载已安装的 `find-skills` 后，再次用同一 HTTPS 链接安装，返回 `install_failed`：`SkillDataError: 写入已存在技能必须携带当前 revision`；技能目录无同名技能。 | `ExtensionCenter.uninstall_skill` 只删除 SkillStore 的 registry/`SKILL.md`，未清理 `kbx_skill_*` 中同名技能记录；链接安装器按新装写入，遇到旧元数据要求提供 revision。 | T5-2：`SkillMetaStore.forget_installed` 清理 `kbx_skill_meta`/`kbx_skill_install`/`kbx_skill_alias` 当前索引，保留 `kbx_skill_version` 历史并写审计；卸载与安装时清理陈旧索引；`ExtensionCenter.uninstall_skill` 接入。 | **已修（T5-2，2026-12-25）**：真实 dev 安装→卸载→重装成功，卸载后 meta/install/alias=0、version=1、audit `skill.uninstall.cleanup`；旧残留场景单元测试通过；定向 70、全量 1178+103 passed。证据 `docs/evidence/kb2/P5/T5-2/`。 |
 
 ## 2026-12-25 T5-1 真实对话发现：候选只进 event_reply、最终正文只剩摘要（S-506）
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-506 | 真实 Web 对话按名字搜索技能时，模型调用 `skill_search_candidates` 后把完整候选清单放进 `event_reply` 工具参数，最终 assistant 正文只写“已列出 6 个候选/等你确认”；页面/历史看不到候选详情。 | Web 对话走 `debug_agent` 的 debug mock，平台事件工具 `event_reply` 被自动授权；模型把发送当主回复，工具是模拟发送而 Web 页只显示最终正文。 | `_default_chat_runner` 的 payload 传 `mock.unsupported_apis=['send_message']`，Web 对话不再暴露 `event_reply`/`platform_send_message`；补载荷断言；工具提示与默认提示词要求候选直接写进最终正文。 | **已修（T5-1 自验，2026-12-25）**：真实 Web 对话 `find-skills` 最终正文含 6 个候选的来源/许可/更新时间/简介/安装链接，未出现 `event_reply`；`skill-creator` 再验同样直接列候选；T5-1 相关定向 170 passed、全量 1169+103 passed。证据见 `docs/evidence/kb2/P5/T5-1/chat/`。 |
+
+## 2026-12-25 T5-2 巡检发现：UI 校验脚本与 2.0 页面选择器不一致（S-507）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-507 | T5-2 在隔离 dev/生产跑 `tools/ui/audit.py --quick` 时，`agent` 页三档都报 `writing_skill_options`，`docs` 页三档都报 `title`；dev 另有 2 个设置页 `goto` 超时。T5-2 未改模板/样式/前端脚本。 | 当前 2.0 `writing.html` 技能行使用 `data-pick`，巡检仍找 `#skList .sk-row[data-id]`；巡检页清单期望文档页标题“文档库”，而按用户口径外层固定为“文档管理”；dev 慢请求导致设置页 45s 超时。 | 未修；属巡检脚本与 2.0 页面口径同步，按铁律登记，留 P6/T6-1 全量 UI 验收统一处理；T5-2 不顺手改模板/巡检脚本。 | **未修（仅登记，2026-12-25）**；不阻断 T5-2：本次未改界面，外部包验收与安装链路另有测试/实测覆盖；`settings-agent_ext` 相关页在巡检中 PASS。 |
