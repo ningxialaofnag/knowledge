@@ -1,0 +1,17 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+configfile: pyproject.toml
+plugins: asyncio-1.5.0, anyio-4.16.0, huggingface_hub-2.8.0, platformdirs-4.16.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 5 items
+
+tests/product/test_core_packages.py::test_core_packages_have_top_level_fields_without_legacy_metadata_key PASSED [ 20%]
+tests/product/test_core_packages.py::test_core_tasks_keep_role_subsets_gates_and_samples PASSED [ 40%]
+tests/product/test_core_packages.py::test_core_domains_have_roles_gates_checklists_and_samples PASSED [ 60%]
+tests/product/test_core_packages.py::test_core_packages_do_not_conflict_with_existing_assets_or_budgets PASSED [ 80%]
+tests/product/test_core_packages.py::test_core_packages_install_select_and_are_visible_to_router PASSED [100%]
+
+============================== 5 passed in 1.97s ===============================
+EXIT=0

@@ -1,4 +1,4 @@
-"""第 9 步：13 个 Skill 的仓库发布、旧 id 别名、确定性注入与模板/规则/门禁。"""
+"""核心 Skill 的仓库发布、旧 id 别名、确定性注入与模板/规则/门禁。"""
 
 from __future__ import annotations
 
@@ -33,6 +33,8 @@ from langbot.pkg.workflow.runtime import WorkflowRuntime
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BUILTIN_SKILLS = [
     'biaoshu',
+    'computer-expert',
+    'ehs-expert',
     'excel',
     'fangan',
     'gongwen',
@@ -40,8 +42,13 @@ BUILTIN_SKILLS = [
     'guifan',
     'jiancha',
     'jishu-wendang',
+    'legal-finance-expert',
     'lunwen',
+    'polish-task',
     'ppt',
+    'review-task',
+    'revise-task',
+    'writing-task',
     'zhaobiao',
     'zhidu',
     'capital-21c',
@@ -114,7 +121,11 @@ def test_builtin_assets_are_complete_and_aliases_kept() -> None:
     assert names['gongwen'] == '公文写作'
     assert names['capital-21c'] == '21世纪资本论'
     assert all(spec['description'] for spec in specs)
-    assert all(spec['legacy_id'] for spec in specs)
+    # 13 个 1.6.6 旧种子有 legacy_id；T1-3 补入的 7 个核心扩展沿用原 id，不伪造旧 id。
+    assert {spec['name'] for spec in specs if spec['legacy_id']} == {
+        'biaoshu', 'capital-21c', 'excel', 'fangan', 'gongwen', 'grilling', 'guifan',
+        'jiancha', 'jishu-wendang', 'lunwen', 'ppt', 'zhaobiao', 'zhidu',
+    }
     alias = (REPO_ROOT / 'builtin' / 'skills' / 'aliases.json').read_text(encoding='utf-8')
     assert '21世纪资本论' in alias and 'capital-21c' in alias
     assert len(list((REPO_ROOT / 'builtin' / 'doc_templates').glob('*.json'))) == 8
@@ -127,14 +138,14 @@ def test_builtin_assets_are_complete_and_aliases_kept() -> None:
     ]
 
 
-def test_seed_publishes_twelve_skills_idempotently(tmp_path, monkeypatch) -> None:
+def test_seed_publishes_twenty_skills_idempotently(tmp_path, monkeypatch) -> None:
     service, manager, store = _service(tmp_path, monkeypatch)
     first = asyncio.run(service.ensure_seeded())
     assert first['seeded'] == BUILTIN_SKILLS
     assert first['failed'] == {}
     assert manager.reloads == 1
     skills = store.list_skills()
-    assert len(skills) == 13
+    assert len(skills) == 20
     by_name = {item['name']: item for item in skills}
     assert by_name['gongwen']['display_name'] == '公文写作'
     assert '触发词' in by_name['gongwen']['description']
@@ -152,7 +163,7 @@ def test_catalog_alias_and_preloader_are_deterministic(tmp_path, monkeypatch) ->
     service, _manager, _store = _service(tmp_path, monkeypatch)
     asyncio.run(service.ensure_seeded())
     catalog = asyncio.run(service.catalog())
-    assert len(catalog) == 13
+    assert len(catalog) == 20
     user = catalog['capital-21c']
     assert user['name'] == '21世纪资本论'
     assert user['package'] is True
@@ -219,7 +230,7 @@ metadata:
 
 def test_seed_specs_are_normalized_and_keep_legacy_kind() -> None:
     specs = {spec['name']: spec for spec in builtin_skill_specs()}
-    assert len(specs) == 13
+    assert len(specs) == 20
     assert specs['grilling']['kind'] == 'task'
     assert specs['grilling']['kind_raw'] == 'interview'
     assert specs['jiancha']['kind'] == 'task'

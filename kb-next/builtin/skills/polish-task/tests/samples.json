@@ -1,0 +1,27 @@
+{
+  "task": "polish",
+  "samples": [
+    {
+      "input": "润色这份通知，只改表达不要改事实和结构。",
+      "expected": {
+        "task": "polish",
+        "primary": true,
+        "roles": [
+          "A7",
+          "A8"
+        ]
+      }
+    },
+    {
+      "input": "把这段文字打磨通顺，保留所有数字和结论。",
+      "expected": {
+        "task": "polish",
+        "primary": true,
+        "roles": [
+          "A7",
+          "A8"
+        ]
+      }
+    }
+  ]
+}

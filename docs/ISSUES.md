@@ -4017,3 +4017,11 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-481 | 当前仓库 22 个技能的 `kind` 全为 `writing`，`summary` 等于全文描述，`legacy_id` 全空，触发词由 description 反推并带句号；`kbx_skill_meta` 里的 task/domain、摘要、旧 id 没有生效。 | 存量 22 个 SKILL.md 仍用旧嵌套 `metadata.kb.*`；`ProductSkillService._skill_specs` / `_skill_record` 只读顶层字段，`metadata.get('kind')` 取不到 `metadata.metadata['kb.kind']`，于是走默认值。种子 frontmatter 也缺 task/domain/version/license 等顶层字段。 | 新增 `skill_metadata.py`：按 `顶层 > metadata.kb.* > 缺省` 归一，支持 `.` 与 `kb` 映射两种旧写法，`interview/delivery/office` 归一到 task/writing，内置缺许可按项目 MIT 处理，用户包不编许可；`skills.py` 的种子与仓库读取共用该层。13 个种子补 task/domain/version/deliverable/license 等顶层字段，保留原 kind 旧值与 id/显示名/触发词/别名；旧嵌套字段不删。 | **已修（自验，2026-12-24）**：`test_skill_metadata.py` 4 passed、`test_skills.py` 14 passed；`kbx_skill_meta` 用新归一层重建 22 条、差异 0；全量 product/native 926 passed（仅 S-474 两项）、kb_core+legacy 102 passed；静态检查全过。部署后 `/api/skills` 为 writing 13/task 6/domain 3、`legacy_id` 13 条、带句号触发词 0；commit `7020194`，四服务 active；详见 `docs/evidence/kb2/P1/T1-2/ACCEPTANCE.md`。 |
+
+## 2026-12-24 17:57 P1/T1-3 发现：新增核心种子后打包清单与内置扩展计数未同步（S-482）
+
+> 7 个核心包（4 任务 + 3 领域）进入 `builtin/skills` 后，`test_packaging_resources` 报 17 个新文件未进 `data-files`；`test_version_records` 报扩展卡仍写“内置技能集（12+1）”，与实际 19+1 不符。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-482 | 7 个核心种子已落盘，但 wheel 的 `pyproject.toml` data-files 未包含其 `SKILL.md`/`references`/`tests`，扩展卡计数仍为 12+1。 | 原打包清单逐个包手写，仅覆盖旧 13 个种子；`builtin/extensions.json` 的名称/说明是旧快照。 | 在 `pyproject.toml` 为 7 个包补 17 个文件的 data-files 条目；`builtin/extensions.json` 改为“19+1”/“19 个内置…”。不改版本号（S-474 另留 P6/T6-2）。 | **已修（自验，2026-12-24）**：两个失败测试复跑通过；全量 product/native 931 passed、仅存量 S-474 两项失败；kb_core+legacy 102 passed；详见 `docs/evidence/kb2/P1/T1-3/ACCEPTANCE.md`。 |

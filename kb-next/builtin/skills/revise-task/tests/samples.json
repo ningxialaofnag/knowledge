@@ -1,0 +1,33 @@
+{
+  "task": "revise",
+  "samples": [
+    {
+      "input": "把这份实施方案改一改，压缩到三页并调整结构。",
+      "expected": {
+        "task": "revise",
+        "primary": true,
+        "roles": [
+          "A1",
+          "A2",
+          "A4",
+          "A7",
+          "A8"
+        ]
+      }
+    },
+    {
+      "input": "这篇论文按审校意见修订，保留原稿对照。",
+      "expected": {
+        "task": "revise",
+        "primary": true,
+        "roles": [
+          "A1",
+          "A2",
+          "A4",
+          "A7",
+          "A8"
+        ]
+      }
+    }
+  ]
+}

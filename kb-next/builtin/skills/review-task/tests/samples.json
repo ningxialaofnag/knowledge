@@ -1,0 +1,31 @@
+{
+  "task": "review",
+  "samples": [
+    {
+      "input": "审校这份制度稿，给出问题清单和依据，先不要改。",
+      "expected": {
+        "task": "review",
+        "primary": true,
+        "roles": [
+          "A1",
+          "A5",
+          "A6",
+          "A8"
+        ]
+      }
+    },
+    {
+      "input": "复审修改后的投标文件，看上次问题是否关闭。",
+      "expected": {
+        "task": "review",
+        "primary": true,
+        "roles": [
+          "A1",
+          "A5",
+          "A6",
+          "A8"
+        ]
+      }
+    }
+  ]
+}

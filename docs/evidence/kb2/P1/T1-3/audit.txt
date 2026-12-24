@@ -1,0 +1,17 @@
+== 种子集合 ==
+seed_total=20 legacy_13=13 core_7=7
+legacy_present=13/13 core_present=7/7
+duplicate_ids=0
+duplicate_display_names=0
+duplicate_triggers=0
+
+== 核心包字段与样例 ==
+computer-expert: kind=domain roles=A2,A5,A6,A7 fields_required=True tests=tests samples=2 body_chars=1033 package_bytes=5775
+ehs-expert: kind=domain roles=A2,A5,A6,A7 fields_required=True tests=tests samples=2 body_chars=1002 package_bytes=5675
+legal-finance-expert: kind=domain roles=A2,A5,A6,A7 fields_required=True tests=tests samples=2 body_chars=1123 package_bytes=6077
+polish-task: kind=task roles=A7,A8 fields_required=True tests=tests samples=2 body_chars=551 package_bytes=2703
+review-task: kind=task roles=A1,A5,A6,A8 fields_required=True tests=tests samples=2 body_chars=752 package_bytes=3301
+revise-task: kind=task roles=A1,A2,A4,A7,A8 fields_required=True tests=tests samples=2 body_chars=736 package_bytes=3227
+writing-task: kind=task roles=A1,A2,A3,A4,A5,A6,A7,A8 fields_required=True tests=tests samples=2 body_chars=848 package_bytes=3537
+
+PASS: 7 个核心种子字段/角色/门禁/样例齐全，20 个种子无 id/显示名/触发词冲突

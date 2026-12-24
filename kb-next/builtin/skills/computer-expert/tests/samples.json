@@ -1,0 +1,49 @@
+{
+  "kind": "domain",
+  "samples": [
+    {
+      "input": "写一篇工业互联网安全方向的论文，核对算法描述、实验设计和技术参数引用。",
+      "expected": {
+        "kind": "domain",
+        "task": [
+          "write",
+          "revise",
+          "review"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "review_profile": "computer",
+        "requires_tools": [
+          "kb_search",
+          "web_search"
+        ]
+      }
+    },
+    {
+      "input": "审校这份软件架构技术规范，检查接口契约、依赖版本和引用。",
+      "expected": {
+        "kind": "domain",
+        "task": [
+          "write",
+          "revise",
+          "review"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "review_profile": "computer",
+        "requires_tools": [
+          "kb_search",
+          "web_search"
+        ]
+      }
+    }
+  ]
+}
