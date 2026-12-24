@@ -1015,21 +1015,50 @@ class ExtensionCenter:
         service = self._skills_service()
         catalog = await service.catalog()
         row = catalog.get(name)
-        if row is None:
-            raise ExtensionError('技能尚未安装', 'extension_not_found')
         builtin_names = {spec['name'] for spec in service.specs()}
         if name in builtin_names:
             raise ExtensionError('内置技能不能卸载', 'extension_builtin')
         repository = service._repository()
         context = await service._context()
+        from .skill_meta import SkillMetaStore, SkillScope, default_skill_meta_db_path
+
+        meta_store = SkillMetaStore(
+            default_skill_meta_db_path(),
+            SkillScope(str(context.workspace_uuid), str(context.instance_uuid)),
+        )
+        meta_store.ensure_schema()
+        if row is None:
+            # 历史版本的卸载只删 SkillStore，留下 kbx_skill_* 当前索引；清理接口
+            # 需要可幂等重试，否则同名重装会一直报 revision_conflict（S-505）。
+            stale = meta_store.forget_installed(
+                name,
+                actor='local-service',
+                action='skill.uninstall.cleanup',
+                reason='stale_metadata_without_installed_skill',
+            )
+            if not stale['removed']:
+                raise ExtensionError('技能尚未安装', 'extension_not_found')
+            self._audit('extension.skill.uninstall', name, ['metadata'])
+            return {
+                'name': name,
+                'removed': True,
+                'metadata_only': True,
+                'metadata_cleanup': stale,
+            }
         try:
             await repository.delete_skill(context, name)
         except Exception as exc:
             raise ExtensionError(f'卸载技能失败：{str(exc)[:300]}', 'extension_skill_uninstall_failed') from exc
         await service.catalog(force=True)
         await service._refresh_manager(context)
+        cleanup = meta_store.forget_installed(
+            name,
+            actor='local-service',
+            action='skill.uninstall.cleanup',
+            reason='skill_removed_from_repository',
+        )
         self._audit('extension.skill.uninstall', name, ['name'])
-        return {'name': name, 'removed': True}
+        return {'name': name, 'removed': True, 'metadata_cleanup': cleanup}
 
     # ------------------------------------------------------------------ 列表
     def _skills_service(self) -> ProductSkillService:

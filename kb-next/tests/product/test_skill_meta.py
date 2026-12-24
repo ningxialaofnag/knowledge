@@ -418,3 +418,45 @@ def test_rebuild_fills_missing_license_and_writes_audit(tmp_path: Path) -> None:
     assert store.get_meta('alpha')['revision'] == REV1
     assert len(store.list_versions('alpha')) == 1
     assert store.list_audit(target='alpha')[-1]['action'] == 'skill_rebuild'
+
+
+def test_forget_installed_clears_current_index_but_keeps_version_history(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    store.sync_skill(_meta('alpha'), revision=REV1, digest=DIGEST1)
+    assert store.get_meta('alpha') is not None
+    assert store.get_install('alpha') is not None
+    assert store.list_aliases('alpha')
+    assert store.list_versions('alpha')
+
+    removed = store.forget_installed(
+        'alpha',
+        actor='tester',
+        action='skill.uninstall.cleanup',
+        reason='test-uninstall',
+    )
+
+    assert removed['removed'] is True
+    assert removed['deleted'] == {'meta': 1, 'install': 1, 'alias': 1}
+    assert removed['history_retained'] == 1
+    assert removed['audit_id'] is not None
+    assert store.get_meta('alpha') is None
+    assert store.get_install('alpha') is None
+    assert store.list_aliases('alpha') == []
+    assert len(store.list_versions('alpha')) == 1
+    audit = store.list_audit(target='alpha', action='skill.uninstall.cleanup')
+    assert len(audit) == 1
+    detail = json.loads(audit[0]['detail'])
+    assert detail['reason'] == 'test-uninstall'
+    assert detail['versions_deleted'] == 0
+    assert detail['history_retained'] == 1
+
+    again = store.forget_installed('alpha')
+    assert again['removed'] is False
+    assert again['audit_id'] is None
+    assert len(store.list_audit(target='alpha', action='skill.uninstall.cleanup')) == 1
+
+    # 已卸载后再次安装同一 revision 必须按新装处理，不能被历史版本误判为旧 revision 写回。
+    reinstalled = store.sync_skill(_meta('alpha'), revision=REV1, digest=DIGEST1)
+    assert reinstalled['created'] is True
+    assert store.get_meta('alpha')['revision'] == REV1
+    assert len(store.list_versions('alpha')) == 1

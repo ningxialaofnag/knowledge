@@ -133,6 +133,38 @@ SCRIPT_SUFFIXES = {
     ".obj",
 }
 ARCHIVE_SUFFIXES = {".zip", ".tar", ".tgz", ".gz", ".bz2", ".xz", ".7z", ".rar"}
+CREDENTIAL_TEXT_SUFFIXES = {
+    ".md",
+    ".markdown",
+    ".txt",
+    ".csv",
+    ".json",
+    ".yaml",
+    ".yml",
+    ".svg",
+    *SCRIPT_SUFFIXES,
+}
+CREDENTIAL_PATTERNS = (
+    ("私钥", re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")),
+    ("云厂商密钥", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
+    ("GitHub 令牌", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{25,}\b")),
+    ("GitHub 令牌", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b")),
+    ("Slack 令牌", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b")),
+    ("API 密钥", re.compile(r"\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}\b")),
+    ("Google API 密钥", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
+    ("支付密钥", re.compile(r"\bsk_live_[0-9A-Za-z]{20,}\b")),
+    ("访问令牌", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b")),
+    ("连接串", re.compile(r"\b[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s@]+@[^\s]+", re.I)),
+)
+GENERIC_CREDENTIAL_PATTERNS = (
+    (
+        "凭据字段",
+        re.compile(
+            r'(?im)\b(?:api[_-]?key|access[_-]?key|secret|token|password|passwd|pwd)'
+            r'\b\s*[:=]\s*["\']?([A-Za-z0-9_./+=@-]{12,})["\']?'
+        ),
+    ),
+)
 SKIP_REPO_DIRS = {".git", ".hg", ".svn", "__pycache__", ".venv", "venv", "node_modules", ".pytest_cache", ".ruff_cache"}
 
 LEVEL_ORDER = {"error": 0, "confirm": 1, "warning": 2}
@@ -421,6 +453,141 @@ def _inspect_files(
             )
         )
     return script_files, license_files
+
+
+def _scan_credentials(
+    records: list[tuple[str, Path, os.stat_result]],
+    package_label: str,
+    issues: list[dict[str, Any]],
+) -> int:
+    scanned = 0
+    for relative, path, _info in records:
+        suffix = path.suffix.lower()
+        name = path.name.lower()
+        if suffix not in CREDENTIAL_TEXT_SUFFIXES and not (
+            name == '.env' or name.startswith('.env.') or name in {'credentials', 'secrets'}
+        ):
+            continue
+        try:
+            text = _read_head(path, 512 * 1024).decode('utf-8', 'ignore')
+        except OSError:
+            continue
+        scanned += 1
+        hit_kind = ''
+        for kind, pattern in CREDENTIAL_PATTERNS:
+            if pattern.search(text):
+                hit_kind = kind
+                break
+        if not hit_kind:
+            for kind, pattern in GENERIC_CREDENTIAL_PATTERNS:
+                for match in pattern.finditer(text):
+                    value = str(match.group(1) or '')
+                    lowered = value.casefold()
+                    if any(
+                        marker in lowered
+                        for marker in ('your', 'example', 'placeholder', 'changeme', 'replace', 'dummy')
+                    ):
+                        continue
+                    if value.strip('*.-_') == '':
+                        continue
+                    hit_kind = kind
+                    break
+                if hit_kind:
+                    break
+        if not hit_kind:
+            continue
+        issues.append(
+            _issue(
+                "error",
+                "credential_detected",
+                "SK-09",
+                path,
+                f"检测到疑似凭据（{hit_kind}）：{relative}；请移除后再安装（不记录具体值）",
+                package=package_label,
+            )
+        )
+    return scanned
+
+
+def _tests_declared(value: Any) -> bool:
+    if value is None:
+        return False
+    if isinstance(value, str):
+        return bool(value.strip())
+    if isinstance(value, (list, tuple)):
+        return any(_tests_declared(item) for item in value)
+    if isinstance(value, dict):
+        return bool(value)
+    return False
+
+
+def _tests_candidates(value: Any) -> list[str]:
+    candidates: list[str] = []
+
+    def _add(item: str) -> None:
+        text = item.strip().replace("\\", "/").removeprefix("./").lstrip("/")
+        if not text:
+            return
+        if any(ch.isspace() for ch in text) or any(ch in text for ch in "，。；：、"):
+            return
+        if text not in candidates:
+            candidates.append(text)
+
+    if isinstance(value, str):
+        _add(value)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            if isinstance(item, str):
+                _add(item)
+            elif isinstance(item, dict):
+                candidates.extend(_tests_candidates(item))
+    elif isinstance(value, dict):
+        for key in ("path", "dir", "directory", "file", "files", "sample", "samples", "cases"):
+            if key in value:
+                candidates.extend(_tests_candidates(value[key]))
+    return candidates
+
+
+def _sample_status(
+    tests_value: Any,
+    files: list[str],
+    *,
+    require_samples: bool,
+) -> dict[str, Any]:
+    declared = _tests_declared(tests_value)
+    candidates = _tests_candidates(tests_value)
+    found: list[str] = []
+    file_count = 0
+    for candidate in candidates:
+        root = candidate.rstrip("/")
+        if root in files:
+            found.append(candidate)
+            file_count += 1
+            continue
+        nested = [name for name in files if name.startswith(root + "/")]
+        if nested:
+            found.append(candidate)
+            file_count += len(nested)
+    locatable: bool | None
+    warning = ""
+    if not declared:
+        locatable = None
+        if require_samples:
+            warning = "未声明 tests/样例；外部包可装，但核心包与新包应补样例。"
+    elif not candidates:
+        locatable = None
+    else:
+        locatable = bool(found)
+        if not locatable:
+            warning = f"tests 声明了 {'、'.join(candidates)}，但包内找不到对应样例。"
+    return {
+        "declared": declared,
+        "locatable": locatable,
+        "declared_paths": candidates,
+        "found_paths": found,
+        "files": file_count,
+        "warning": warning,
+    }
 
 
 def _legacy_nested_metadata(meta: dict[str, Any]) -> dict[str, Any]:
@@ -816,6 +983,20 @@ def _check_fields(
                 )
             )
 
+    tests_value = merged.get("tests")
+    if tests_value is not None and not isinstance(tests_value, (str, dict, list, tuple)):
+        issues.append(
+            _issue(
+                "error",
+                "invalid_package",
+                "SK-03",
+                skill_path,
+                f"tests 类型错误（需要路径字符串、对象或路径列表，实际 {type(tests_value).__name__}）",
+                package=package_label,
+                field="tests",
+            )
+        )
+
     display_value = merged.get("display_name")
     display_name = ""
     if display_value is not None and not isinstance(display_value, str):
@@ -947,11 +1128,12 @@ def _check_fields(
     }
 
 
-def check_package(package_root: Path) -> dict[str, Any]:
+def check_package(package_root: Path, *, require_samples: bool = False) -> dict[str, Any]:
     package_label = package_root.name
     issues: list[dict[str, Any]] = []
     records = _walk_package(package_root, package_label, issues)
     script_files, license_files = _inspect_files(records, package_label, issues)
+    credential_files_scanned = _scan_credentials(records, package_label, issues)
 
     total_bytes = sum(info.st_size for _, _, info in records)
     file_count = len(records)
@@ -1031,6 +1213,24 @@ def check_package(package_root: Path) -> dict[str, Any]:
     }
     if meta is not None:
         fields = _check_fields(meta, body, license_files, skill_path, package_label, issues)
+    effective = _effective_metadata(meta) if meta is not None else {}
+    sample = _sample_status(
+        effective.get("tests"),
+        [relative for relative, _path, _info in records],
+        require_samples=require_samples,
+    )
+    if sample["warning"]:
+        issues.append(
+            _issue(
+                "warning",
+                "sample_missing",
+                "SK-07",
+                skill_path,
+                sample["warning"],
+                package=package_label,
+                field="tests",
+            )
+        )
 
     counts = _counts(issues)
     result: dict[str, Any] = {
@@ -1040,7 +1240,9 @@ def check_package(package_root: Path) -> dict[str, Any]:
         "file_count": file_count,
         "total_bytes": total_bytes,
         "script_files": script_files,
+        "credential_files_scanned": credential_files_scanned,
         "status": _status_from_counts(counts),
+        "sample": sample,
         "counts": counts,
         "issues": issues,
     }
@@ -1265,11 +1467,18 @@ def _append_conflicts(packages: list[dict[str, Any]]) -> None:
             )
 
 
-def check_paths(targets: list[str | os.PathLike[str]]) -> dict[str, Any]:
+def check_paths(
+    targets: list[str | os.PathLike[str]],
+    *,
+    require_samples: bool = False,
+) -> dict[str, Any]:
     resolved_targets = [_abs_path(target) for target in targets]
     root_issues: list[dict[str, Any]] = []
     package_roots = _discover(resolved_targets, root_issues)
-    packages = [check_package(package_root) for package_root in package_roots]
+    packages = [
+        check_package(package_root, require_samples=require_samples)
+        for package_root in package_roots
+    ]
     _append_conflicts(packages)
     for package in packages:
         package["counts"] = _counts(package["issues"])
@@ -1311,7 +1520,7 @@ def check_paths(targets: list[str | os.PathLike[str]]) -> dict[str, Any]:
 def format_text(report: dict[str, Any]) -> str:
     summary = report["summary"]
     lines = [
-        "技能目录体检（只读，SK-01～SK-08 / SK-11 / SK-14）",
+        "技能目录体检（只读，SK-01～SK-09 / SK-11 / SK-14）",
         f"目标：{' | '.join(report['targets'])}",
         (
             f"包：{summary['packages']} | 错误：{summary['errors']} | "
@@ -1348,9 +1557,14 @@ def main(argv: list[str] | None = None) -> int:
         help="技能包或技能仓库目录；默认检查 kb-next/builtin/skills 与 builtin/user_skills",
     )
     parser.add_argument("--json", action="store_true", help="只输出结构化 JSON")
+    parser.add_argument(
+        "--require-samples",
+        action="store_true",
+        help="未声明 tests/样例时也给提示（外部包不拒绝，核心包/新包应补）",
+    )
     args = parser.parse_args(argv)
     targets = args.paths or [os.fspath(path) for path in DEFAULT_PATHS]
-    report = check_paths(targets)
+    report = check_paths(targets, require_samples=args.require_samples)
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
