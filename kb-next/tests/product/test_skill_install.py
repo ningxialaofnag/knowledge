@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+import json
 import logging
 import socket
 import zipfile
@@ -78,6 +79,7 @@ def _skill_text(
     display: str = '外部示例',
     license_name: str | None = 'MIT',
     body: str = '# 外部示例\n\n按步骤检查并交付。',
+    tests: str | None = None,
 ) -> str:
     lines = ['---', f'name: {name}', f'display_name: {display}',
              'description: 用于验证 URL 安装的外部纯文本技能包（触发词：外部示例）',
@@ -85,6 +87,8 @@ def _skill_text(
              'version: 1.2.3']
     if license_name is not None:
         lines.append(f'license: {license_name}')
+    if tests is not None:
+        lines.append(f'tests: {tests}')
     lines += ['---', '', body, '']
     return '\n'.join(lines)
 
@@ -113,6 +117,10 @@ def _patch_dns(monkeypatch) -> None:
 
 def _service(tmp_path, monkeypatch):
     monkeypatch.setattr(constants, 'instance_id', 'instance-test')
+    monkeypatch.setattr(
+        'langbot.pkg.product.skill_meta.default_skill_meta_db_path',
+        lambda: tmp_path / 'product.db',
+    )
     store = SkillStore(tmp_path / 'skills').scoped('ws-test')
     manager = _Manager()
     ap = SimpleNamespace(
@@ -462,3 +470,148 @@ def test_analyze_package_reports_specific_errors() -> None:
     assert result['package_format'] == 'zip'
     assert result['name'] == 'ext-demo'
     assert result['license_declared'] is True
+
+
+def test_uninstall_cleans_metadata_and_reinstall_succeeds(tmp_path, monkeypatch) -> None:
+    _patch_dns(monkeypatch)
+    ap, service, meta, _manager, _store = _service(tmp_path, monkeypatch)
+    installer = SkillInstaller(ap, meta_store=meta, transport=_transport(_package()))
+
+    first = asyncio.run(installer.install_url('https://example.com/skill.zip', actor='tester'))
+    assert first['installed'] is True
+    assert meta.get_meta('ext-demo') is not None
+    assert meta.get_install('ext-demo') is not None
+    assert meta.list_aliases('ext-demo')
+
+    removal = asyncio.run(ap.product_extensions.uninstall_skill('ext-demo'))
+
+    assert removal['removed'] is True
+    assert removal['metadata_cleanup']['removed'] is True
+    assert meta.get_meta('ext-demo') is None
+    assert meta.get_install('ext-demo') is None
+    assert meta.list_aliases('ext-demo') == []
+    assert meta.list_versions('ext-demo')
+    assert 'ext-demo' not in asyncio.run(service.catalog(force=True))
+    actions = [row['action'] for row in meta.list_audit(target='ext-demo')]
+    assert 'skill.install.url' in actions
+    assert 'skill.install.acceptance' in actions
+    assert 'skill.uninstall.cleanup' in actions
+
+    second = asyncio.run(installer.install_url('https://example.com/skill.zip', actor='tester'))
+    assert second['installed'] is True
+    assert second['stale_metadata_cleanup'] is None
+    assert meta.get_meta('ext-demo') is not None
+
+
+def test_install_recovers_stale_metadata_left_by_old_uninstall(tmp_path, monkeypatch) -> None:
+    _patch_dns(monkeypatch)
+    ap, service, meta, _manager, _store = _service(tmp_path, monkeypatch)
+    installer = SkillInstaller(ap, meta_store=meta, transport=_transport(_package()))
+
+    asyncio.run(installer.install_url('https://example.com/skill.zip', actor='tester'))
+    # 复现 T1-9 的旧卸载：只删仓库记录、不删 kbx_skill_* 当前索引。
+    async def old_uninstall():
+        context = await service._context()
+        await service._repository().delete_skill(context, 'ext-demo')
+        await service.catalog(force=True)
+
+    asyncio.run(old_uninstall())
+    assert meta.get_meta('ext-demo') is not None
+    assert 'ext-demo' not in asyncio.run(service.catalog())
+
+    recovered = asyncio.run(installer.install_url('https://example.com/skill.zip', actor='tester'))
+
+    assert recovered['installed'] is True
+    stale = recovered['stale_metadata_cleanup']
+    assert stale and stale['removed'] is True
+    assert stale['history_retained'] >= 1
+    actions = [row['action'] for row in meta.list_audit(target='ext-demo')]
+    assert 'skill.install.stale_cleanup' in actions
+    assert 'ext-demo' in asyncio.run(service.catalog())
+
+
+def test_rejected_package_is_audited_without_leaking_secret(tmp_path, monkeypatch) -> None:
+    _patch_dns(monkeypatch)
+    ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
+    secret = 'sk-proj-1234567890abcdefghijklmnop'
+    installer = SkillInstaller(
+        ap,
+        meta_store=meta,
+        transport=_transport(_package(body=f'# 示例\n\napi_key = "{secret}"\n')),
+    )
+
+    with pytest.raises(SkillInstallError) as caught:
+        asyncio.run(installer.install_url('https://example.com/secret.zip?token=leak'))
+
+    assert caught.value.code == 'credential_detected'
+    audit = meta.list_audit(action='skill.install.rejected')
+    assert len(audit) == 1
+    detail = json.loads(audit[0]['detail'])
+    assert audit[0]['result'] == 'rejected'
+    assert detail['entry'] == 'install_url'
+    assert detail['code'] == 'credential_detected'
+    assert detail['source_url'] == 'https://example.com/secret.zip'
+    assert secret not in audit[0]['detail']
+    assert 'leak' not in audit[0]['detail']
+
+
+def test_auto_install_branches_are_audited_and_not_installed(tmp_path, monkeypatch) -> None:
+    _patch_dns(monkeypatch)
+    ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
+    installer = SkillInstaller(
+        ap,
+        meta_store=meta,
+        transport=_transport(_package(license_name=None)),
+    )
+
+    license_branch = asyncio.run(
+        installer.auto_install_url('https://example.com/no-license.zip', actor='tester')
+    )
+
+    assert license_branch['installed'] is False
+    assert license_branch['decision'] == 'needs_license_confirmation'
+    script_installer = SkillInstaller(
+        ap,
+        meta_store=meta,
+        transport=_transport(_package({'scripts/run.py': 'print(1)\n'})),
+    )
+    script_branch = asyncio.run(
+        script_installer.auto_install_url('https://example.com/script.zip', actor='tester')
+    )
+    assert script_branch['installed'] is False
+    assert script_branch['decision'] == 'plugin_required'
+    assert script_branch['auto_executed'] is False
+    branches = [json.loads(row['detail']) for row in meta.list_audit(action='skill.install.branch')]
+    assert {item['decision'] for item in branches} == {
+        'needs_license_confirmation',
+        'plugin_required',
+    }
+    assert all(item['source_url'].startswith('https://example.com/') for item in branches)
+
+
+def test_install_acceptance_records_sample_status(tmp_path, monkeypatch) -> None:
+    _patch_dns(monkeypatch)
+    ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
+    installer = SkillInstaller(
+        ap,
+        meta_store=meta,
+        transport=_transport(
+            _package(
+                {'tests/case.md': '# 样例\n\n输入与预期输出。\n'},
+                tests='tests',
+            )
+        ),
+    )
+
+    result = asyncio.run(installer.install_url('https://example.com/sample.zip', actor='tester'))
+
+    assert result['installed'] is True
+    assert result['acceptance']['sample']['declared'] is True
+    assert result['acceptance']['sample']['locatable'] is True
+    assert result['acceptance']['sample']['files'] == 1
+    assert result['acceptance']['warnings'] == []
+    assert result['acceptance']['audit_id']
+    audit = meta.list_audit(target='ext-demo', action='skill.install.acceptance')
+    detail = json.loads(audit[0]['detail'])
+    assert detail['checks']['sample']['found_paths'] == ['tests']
+    assert detail['checks']['credential_scan'] == 'clean'

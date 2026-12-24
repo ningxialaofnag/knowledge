@@ -444,3 +444,55 @@ def test_cli_exit_codes_and_json_shape(tmp_path: Path, capsys: pytest.CaptureFix
     _write_package(error_root, "alpha", remove=("description",))
     assert checker.main([str(error_root)]) == 1
     assert "不通过" in capsys.readouterr().out
+
+
+def test_credentials_in_skill_text_are_errors_and_never_echoed(tmp_path: Path) -> None:
+    root = tmp_path / "skills"
+    secret = "sk-proj-1234567890abcdefghijklmnop"
+    _write_package(root, "alpha", body=f"# 示例\n\napi_key = \"{secret}\"\n")
+
+    report = checker.check_paths([root])
+
+    issue = next(item for item in report["issues"] if item["code"] == "credential_detected")
+    assert issue["level"] == "error"
+    assert issue["rule"] == "SK-09"
+    assert secret not in issue["message"]
+    assert report["status"] == "failed"
+    assert report["packages"][0]["credential_files_scanned"] >= 1
+
+
+def test_declared_tests_are_located_and_missing_tests_warn(tmp_path: Path) -> None:
+    with_samples = tmp_path / "with"
+    _write_package(
+        with_samples,
+        "alpha",
+        fields={"tests": "tests"},
+        files={"tests/case.md": "# 样例\n\n输入与预期。\n"},
+    )
+    report = checker.check_paths([with_samples])
+    package = _package(report, "alpha")
+    assert package["sample"]["declared"] is True
+    assert package["sample"]["locatable"] is True
+    assert package["sample"]["files"] == 1
+    assert "sample_missing" not in _codes(report)
+
+    missing = tmp_path / "missing"
+    _write_package(missing, "alpha", fields={"tests": "tests"})
+    missing_report = checker.check_paths([missing])
+    issue = next(item for item in missing_report["issues"] if item["code"] == "sample_missing")
+    assert issue["level"] == "warning"
+    assert issue["field"] == "tests"
+    assert missing_report["status"] == "warnings"
+    assert missing_report["exit_code"] == 0
+
+
+def test_require_samples_flags_external_package_without_tests(tmp_path: Path) -> None:
+    root = tmp_path / "skills"
+    _write_package(root, "alpha")
+
+    report = checker.check_paths([root], require_samples=True)
+
+    issue = next(item for item in report["issues"] if item["code"] == "sample_missing")
+    assert issue["level"] == "warning"
+    assert report["status"] == "warnings"
+    assert report["exit_code"] == 0

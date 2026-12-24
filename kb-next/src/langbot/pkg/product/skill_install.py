@@ -14,6 +14,7 @@ import hashlib
 import io
 import ipaddress
 import json
+import logging
 import os
 import re
 import socket
@@ -30,8 +31,10 @@ import yaml
 from kb_core import config as kb_config
 
 from .extensions import ExtensionCenter, ExtensionError, valid_license
-from .skill_meta import SkillMetaStore, SkillScope
+from .skill_meta import SkillMetaStore, SkillScope, default_skill_meta_db_path
 from .skill_metadata import normalize_skill_metadata
+
+logger = logging.getLogger(__name__)
 
 MAX_DOWNLOAD_BYTES = 30 * 1024 * 1024
 MAX_EXTRACTED_BYTES = 32 * 1024 * 1024
@@ -335,6 +338,10 @@ def _validate_package_meta(
     if any(len(item) > MAX_TRIGGER_CHARS for item in triggers):
         raise SkillInstallError('单个触发词不能超过 64 字符', 'invalid_package')
 
+    tests_value = merged.get('tests')
+    if tests_value is not None and not isinstance(tests_value, (str, dict, list, tuple)):
+        raise SkillInstallError('tests 必须是路径字符串、对象或路径列表', 'invalid_package')
+
     if len(body) > MAX_BODY_CHARS:
         raise SkillInstallError(f'技能正文超过 {MAX_BODY_CHARS} 字符', 'too_large')
 
@@ -375,6 +382,7 @@ def _validate_package_meta(
         'license_declared': license_declared,
         'description_missing': description_missing,
         'version': str(version_value or '').strip(),
+        'tests': tests_value,
         'meta': meta,
     }
 
@@ -526,6 +534,7 @@ def _analyze_archive(
         allow_missing_description=allow_missing_description,
         allow_missing_license=allow_missing_license,
     )
+    sample = _sample_status(checked.get('tests'), files, prefix)
     return {
         'package_format': 'zip',
         'name': checked['name'],
@@ -533,6 +542,8 @@ def _analyze_archive(
         'body': body,
         'files': files,
         'skill_path': skill_path,
+        'sample': sample,
+        'warnings': [sample['warning']] if sample['warning'] else [],
         **checked,
     }
 
@@ -561,6 +572,7 @@ def _analyze_markdown(
         allow_missing_description=allow_missing_description,
         allow_missing_license=allow_missing_license,
     )
+    sample = _sample_status(checked.get('tests'), {'SKILL.md': data}, '')
     return {
         'package_format': 'markdown',
         'name': checked['name'],
@@ -568,6 +580,8 @@ def _analyze_markdown(
         'body': body,
         'files': {'SKILL.md': data},
         'skill_path': 'SKILL.md',
+        'sample': sample,
+        'warnings': [sample['warning']] if sample['warning'] else [],
         **checked,
     }
 
@@ -577,6 +591,87 @@ def _markdown_as_zip(data: bytes) -> bytes:
     with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
         archive.writestr('SKILL.md', data)
     return buffer.getvalue()
+
+
+def _tests_declared(value: Any) -> bool:
+    if value is None:
+        return False
+    if isinstance(value, str):
+        return bool(value.strip())
+    if isinstance(value, (list, tuple)):
+        return any(_tests_declared(item) for item in value)
+    if isinstance(value, dict):
+        return bool(value)
+    return False
+
+
+def _tests_candidates(value: Any) -> list[str]:
+    """从 tests 声明中取出可定位的包内路径；纯说明对象不强行当路径。"""
+
+    candidates: list[str] = []
+
+    def _add(item: str) -> None:
+        text = item.strip().replace('\\', '/').removeprefix('./').lstrip('/')
+        if not text:
+            return
+        if any(ch.isspace() for ch in text) or any(ch in text for ch in '，。；：、'):
+            return
+        if text not in candidates:
+            candidates.append(text)
+
+    if isinstance(value, str):
+        _add(value)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            if isinstance(item, str):
+                _add(item)
+            elif isinstance(item, dict):
+                candidates.extend(_tests_candidates(item))
+    elif isinstance(value, dict):
+        for key in ('path', 'dir', 'directory', 'file', 'files', 'sample', 'samples', 'cases'):
+            if key in value:
+                candidates.extend(_tests_candidates(value[key]))
+    return candidates
+
+
+def _sample_status(
+    tests_value: Any,
+    files: dict[str, bytes],
+    prefix: str,
+) -> dict[str, Any]:
+    declared = _tests_declared(tests_value)
+    candidates = _tests_candidates(tests_value)
+    found: list[str] = []
+    file_count = 0
+    for candidate in candidates:
+        root = f"{prefix}{candidate.rstrip('/')}"
+        if root in files:
+            found.append(candidate)
+            file_count += 1
+            continue
+        nested = [name for name in files if name.startswith(root + '/')]
+        if nested:
+            found.append(candidate)
+            file_count += len(nested)
+    locatable: bool | None
+    warning = ''
+    if not declared:
+        locatable = None
+        warning = '未声明 tests/样例；外部包仍可安装，核心包应补样例。'
+    elif not candidates:
+        locatable = None
+    else:
+        locatable = bool(found)
+        if not locatable:
+            warning = f"tests 声明了 {'、'.join(candidates)}，但包内找不到对应样例。"
+    return {
+        'declared': declared,
+        'locatable': locatable,
+        'declared_paths': candidates,
+        'found_paths': found,
+        'files': file_count,
+        'warning': warning,
+    }
 
 
 def analyze_skill_package(
@@ -717,9 +812,7 @@ def _transform_store_root(root: Path | str | None = None) -> Path:
 
 
 def _default_db_path() -> Path:
-    configured = os.environ.get('LANGBOT_DATA_ROOT', '').strip()
-    root = Path(configured) if configured else Path(kb_config.KB_DATA_ROOT) / 'product'
-    return root / 'langbot.db'
+    return default_skill_meta_db_path()
 
 
 class SkillInstaller:
@@ -864,6 +957,124 @@ class SkillInstaller:
             raise SkillInstallError('下载失败：无法连接外部网络', 'network_unavailable') from exc
         raise SkillInstallError('下载地址重定向超过 5 次', 'redirect_blocked')
 
+    @staticmethod
+    def _audit_url(value: Any) -> str:
+        """审计中只保留协议/主机/路径，去掉可能携带凭据的 query 与 fragment。"""
+
+        text = str(value or '').strip()
+        if not text:
+            return ''
+        try:
+            parsed = urlsplit(text)
+        except ValueError:
+            return text[:200]
+        host = str(parsed.hostname or '').strip()
+        if not parsed.scheme or not host:
+            return text[:200]
+        try:
+            port = f':{parsed.port}' if parsed.port else ''
+        except ValueError:
+            port = ''
+        return f'{parsed.scheme}://{host}{port}{parsed.path}'
+
+    async def _record_rejection(
+        self,
+        url: str,
+        exc: SkillInstallError,
+        *,
+        actor: str,
+        entry: str,
+    ) -> None:
+        """记录被拒绝的安装尝试；只写错误码与元数据，不写包内容或凭据。"""
+
+        try:
+            store = await self._store()
+            store.record_audit(
+                actor=actor,
+                action='skill.install.rejected',
+                target='external-package',
+                detail={
+                    'entry': entry,
+                    'code': str(exc.code or ''),
+                    'message': str(exc)[:500],
+                    'source_url': self._audit_url(url),
+                    'details': dict(exc.details or {}),
+                },
+                result='rejected',
+            )
+        except Exception:  # noqa: BLE001 - 审计失败不改变原始安装错误
+            logger.warning('安装拒绝审计写入失败：%s', getattr(exc, 'code', 'unknown'))
+
+    async def _record_branch(
+        self,
+        url: str,
+        *,
+        actor: str,
+        decision: str,
+        code: str = '',
+        name: str = '',
+        sample: dict[str, Any] | None = None,
+        message: str = '',
+    ) -> None:
+        """记录自动安装的待确认/转插件/关闭分支，证明没有静默安装。"""
+
+        try:
+            store = await self._store()
+            store.record_audit(
+                actor=actor,
+                action='skill.install.branch',
+                target=name or 'external-package',
+                detail={
+                    'decision': decision,
+                    'code': code,
+                    'name': name,
+                    'message': message[:500],
+                    'sample': dict(sample or {}),
+                    'source_url': self._audit_url(url),
+                },
+            )
+        except Exception:  # noqa: BLE001 - 审计失败不阻断分支返回
+            logger.warning('安装分支审计写入失败：%s', decision)
+
+    async def _record_acceptance(
+        self,
+        name: str,
+        *,
+        actor: str,
+        url: str,
+        analysis: dict[str, Any],
+        package_sha256: str,
+        install_audit_id: Any,
+    ) -> int | None:
+        """记录成功安装的验收摘要：字段、许可、凭据/路径/大小/脚本与样例。"""
+
+        try:
+            store = await self._store()
+            return store.record_audit(
+                actor=actor,
+                action='skill.install.acceptance',
+                target=name,
+                detail={
+                    'name': name,
+                    'source_url': self._audit_url(url),
+                    'package_sha256': package_sha256,
+                    'checks': {
+                        'required_fields': True,
+                        'license_declared': bool(analysis.get('license_declared')),
+                        'credential_scan': 'clean',
+                        'path_check': 'clean',
+                        'size_limit': 'pass',
+                        'script_check': 'clean',
+                        'sample': dict(analysis.get('sample') or {}),
+                    },
+                    'warnings': list(analysis.get('warnings') or []),
+                    'install_audit_id': install_audit_id,
+                },
+            )
+        except Exception:  # noqa: BLE001 - 验收审计失败不推翻已完成的安装
+            logger.warning('安装验收审计写入失败：%s', name)
+            return None
+
     async def install_url(
         self,
         url: str,
@@ -872,42 +1083,64 @@ class SkillInstaller:
         confirm_local_use: bool = False,
     ) -> dict[str, Any]:
         original_url = (url or '').strip() if isinstance(url, str) else ''
-        await validate_public_https(original_url)
-        data, content_type, final_url = await self._download(original_url)
-        filename = Path(urlsplit(final_url).path or '').name or 'skill.zip'
         try:
-            analysis = analyze_skill_package(
-                data,
-                content_type=content_type,
-                filename=filename,
-                allow_missing_license=bool(confirm_local_use),
+            await validate_public_https(original_url)
+            data, content_type, final_url = await self._download(original_url)
+            filename = Path(urlsplit(final_url).path or '').name or 'skill.zip'
+            try:
+                analysis = analyze_skill_package(
+                    data,
+                    content_type=content_type,
+                    filename=filename,
+                    allow_missing_license=bool(confirm_local_use),
+                )
+            except SkillInstallError as exc:
+                raise self._license_error(self._plugin_error(exc))
+            return await self._install_analysis(
+                analysis,
+                original_url=original_url,
+                final_url=final_url,
+                actor=actor,
+                confirm_local_use=bool(confirm_local_use),
             )
         except SkillInstallError as exc:
-            raise self._license_error(self._plugin_error(exc))
-        return await self._install_analysis(
-            analysis,
-            original_url=original_url,
-            final_url=final_url,
-            actor=actor,
-            confirm_local_use=bool(confirm_local_use),
-        )
+            await self._record_rejection(original_url, exc, actor=actor, entry='install_url')
+            raise
 
     async def auto_install_url(self, url: str, *, actor: str = 'chat-assistant') -> dict[str, Any]:
-        """按自动安装设置处理 URL：标准纯技能可自动装，其他情况返回待确认分支。"""
+        """按自动安装设置处理 URL；拒绝和分支都写审计。"""
 
+        original_url = (url or '').strip() if isinstance(url, str) else ''
+        try:
+            return await self._auto_install_url_impl(original_url, actor=actor)
+        except SkillInstallError as exc:
+            await self._record_rejection(
+                original_url, exc, actor=actor, entry='auto_install_url'
+            )
+            raise
+
+    async def _auto_install_url_impl(
+        self, original_url: str, *, actor: str = 'chat-assistant'
+    ) -> dict[str, Any]:
         settings = await self.get_settings()
         if not settings['auto_install']:
+            message = (
+                '自动安装已关闭，本次未安装。'
+                f'到{PLUGIN_SETTINGS_HINT}用链接安装，或在设置中重新开启自动安装。'
+            )
+            await self._record_branch(
+                original_url,
+                actor=actor,
+                decision='auto_install_disabled',
+                message=message,
+            )
             return {
                 'ok': True,
                 'installed': False,
                 'decision': 'auto_install_disabled',
                 'requires_confirmation': False,
-                'message': (
-                    '自动安装已关闭，本次未安装。'
-                    f'到{PLUGIN_SETTINGS_HINT}用链接安装，或在设置中重新开启自动安装。'
-                ),
+                'message': message,
             }
-        original_url = (url or '').strip() if isinstance(url, str) else ''
         await validate_public_https(original_url)
         data, content_type, final_url = await self._download(original_url)
         filename = Path(urlsplit(final_url).path or '').name or 'skill.zip'
@@ -925,6 +1158,15 @@ class SkillInstaller:
                     )
                 except SkillInstallError:
                     lenient = {}
+                await self._record_branch(
+                    original_url,
+                    actor=actor,
+                    decision='needs_license_confirmation',
+                    code=exc.code,
+                    name=str(lenient.get('name') or ''),
+                    sample=dict(lenient.get('sample') or {}),
+                    message=str(exc),
+                )
                 return {
                     'ok': True,
                     'installed': False,
@@ -940,6 +1182,13 @@ class SkillInstaller:
             if exc.code == 'script_requires_confirm':
                 self._plugin_error(exc)
                 details = dict(exc.details or {})
+                await self._record_branch(
+                    original_url,
+                    actor=actor,
+                    decision='plugin_required',
+                    code=exc.code,
+                    message=str(exc),
+                )
                 return {
                     'ok': True,
                     'installed': False,
@@ -976,19 +1225,25 @@ class SkillInstaller:
 
     async def preview_transform_url(self, url: str, *, actor: str = 'local-service') -> dict[str, Any]:
         original_url = (url or '').strip() if isinstance(url, str) else ''
-        await validate_public_https(original_url)
-        data, content_type, final_url = await self._download(original_url)
-        filename = Path(urlsplit(final_url).path or '').name or 'skill.zip'
         try:
-            return await self._save_transform(
-                data,
-                content_type=content_type,
-                filename=filename,
-                original_url=original_url,
-                actor=actor,
-            )
+            await validate_public_https(original_url)
+            data, content_type, final_url = await self._download(original_url)
+            filename = Path(urlsplit(final_url).path or '').name or 'skill.zip'
+            try:
+                return await self._save_transform(
+                    data,
+                    content_type=content_type,
+                    filename=filename,
+                    original_url=original_url,
+                    actor=actor,
+                )
+            except SkillInstallError as exc:
+                raise self._license_error(self._plugin_error(exc))
         except SkillInstallError as exc:
-            raise self._license_error(self._plugin_error(exc))
+            await self._record_rejection(
+                original_url, exc, actor=actor, entry='preview_transform_url'
+            )
+            raise
 
     async def _install_analysis(
         self,
@@ -1041,6 +1296,8 @@ class SkillInstaller:
         package_sha256 = hashlib.sha256(rewritten).hexdigest()
 
         published = None
+        stale_cleanup = None
+        acceptance_audit_id = None
         try:
             published_result = await center.install_skill_zip(
                 rewritten,
@@ -1055,6 +1312,15 @@ class SkillInstaller:
             metadata['source'] = 'external'
             context = await service._context()
             store = self._meta_store_for(context)
+            if name not in catalog and store.get_meta(name) is not None:
+                # T1-9 的旧卸载只删 SkillStore，kbx_skill_* 里可能还留着同名当前索引；
+                # 此时目录里没有该技能，按“新装”清掉残留索引后再写入（S-505）。
+                stale_cleanup = store.forget_installed(
+                    name,
+                    actor=actor,
+                    action='skill.install.stale_cleanup',
+                    reason='installed_skill_absent_from_catalog',
+                )
             from .skill_naming import suggest_naming
 
             existing_names = {
@@ -1119,6 +1385,14 @@ class SkillInstaller:
                         'note': '用户确认仅本地自用；未补写作者许可。',
                     },
                 )
+            acceptance_audit_id = await self._record_acceptance(
+                name,
+                actor=actor,
+                url=original_url,
+                analysis=analysis,
+                package_sha256=package_sha256,
+                install_audit_id=sync.get('audit_id'),
+            )
         except Exception as exc:
             if published is not None:
                 await self._rollback(name)
@@ -1178,6 +1452,12 @@ class SkillInstaller:
                 'not_applicable': str(named.get('not_applicable') or suggestion['not_applicable']),
                 'name_confirmed': bool(named.get('name_confirmed')),
             },
+            'acceptance': {
+                'audit_id': acceptance_audit_id,
+                'warnings': list(analysis.get('warnings') or []),
+                'sample': dict(analysis.get('sample') or {}),
+            },
+            'stale_metadata_cleanup': stale_cleanup,
             'catalog_refreshed': True,
         }
 
@@ -1263,6 +1543,8 @@ class SkillInstaller:
             'license_missing': not bool(after_analysis.get('license_declared')),
             'description_generated': True,
             'changes': changes,
+            'sample': dict(after_analysis.get('sample') or {}),
+            'warnings': list(after_analysis.get('warnings') or []),
             'preserved': {
                 'original': original_name,
                 'transformed': 'transformed.zip',
@@ -1285,6 +1567,8 @@ class SkillInstaller:
                 'before_sha256': before_sha,
                 'after_sha256': after_sha,
                 'license_missing': bool(manifest['license_missing']),
+                'sample': dict(manifest.get('sample') or {}),
+                'warnings': list(manifest.get('warnings') or []),
                 'installed': False,
             },
         )
@@ -1300,6 +1584,8 @@ class SkillInstaller:
             'before_sha256': before_sha,
             'after_sha256': after_sha,
             'audit_id': audit_id,
+            'warnings': list(manifest.get('warnings') or []),
+            'sample': dict(manifest.get('sample') or {}),
             'message': '技能缺少 description；已由智能体补写并保留原文件，确认改动后才安装。',
             'install': {
                 'endpoint': (
@@ -1311,6 +1597,26 @@ class SkillInstaller:
         }
 
     async def install_transform(
+        self,
+        transform_id: str,
+        *,
+        actor: str = 'local-service',
+        confirm_local_use: bool = False,
+    ) -> dict[str, Any]:
+        try:
+            return await self._install_transform_impl(
+                transform_id, actor=actor, confirm_local_use=confirm_local_use
+            )
+        except SkillInstallError as exc:
+            await self._record_rejection(
+                f"transform://{transform_id}",
+                exc,
+                actor=actor,
+                entry='install_transform',
+            )
+            raise
+
+    async def _install_transform_impl(
         self,
         transform_id: str,
         *,

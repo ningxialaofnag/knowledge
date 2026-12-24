@@ -21,6 +21,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from collections.abc import Iterable, Mapping
 from contextlib import contextmanager
@@ -29,6 +30,20 @@ from pathlib import Path
 from typing import Any
 
 from .skill_metadata import build_skill_meta_row, normalize_skill_metadata
+
+
+def default_skill_meta_db_path() -> Path:
+    """返回技能扩展数据默认库路径；安装与卸载共用同一口径。"""
+
+    configured = os.environ.get('LANGBOT_DATA_ROOT', '').strip()
+    if configured:
+        base = Path(configured)
+    else:
+        from kb_core import config as kb_config
+
+        base = Path(kb_config.KB_DATA_ROOT) / 'product'
+    return base / 'langbot.db'
+
 
 SKILL_TABLES = (
     'kbx_skill_meta',
@@ -1152,6 +1167,93 @@ class SkillMetaStore:
             'audit_id': audit_id,
         }
 
+    def forget_installed(
+        self,
+        name: str,
+        *,
+        actor: str = 'local-service',
+        action: str = 'skill.uninstall.cleanup',
+        reason: str = '',
+    ) -> dict[str, Any]:
+        """清理已卸载技能的当前索引与别名，保留只增不删的版本历史。
+
+        卸载后重装同一包时必须回到“新装”状态；当前 meta/install 残留会让
+        安装器误判为更新并报 ``revision_conflict``。这里只删除当前索引、安装
+        状态和指向该技能的别名，``kbx_skill_version`` 历史与设置表保持不动。
+        """
+
+        name_text = str(name or '').strip()
+        if not name_text:
+            raise SkillDataError('技能名称不能为空', 'skill_name_required')
+        with self._write() as connection:
+            meta = self._get_meta(connection, name_text)
+            install = self._get_install(connection, name_text)
+            alias_count = int(
+                connection.execute(
+                    'SELECT COUNT(*) FROM kbx_skill_alias WHERE workspace_uuid = ? AND instance_uuid = ? AND name = ?',
+                    (*self._scope_values(), name_text),
+                ).fetchone()[0]
+            )
+            history_count = int(
+                connection.execute(
+                    'SELECT COUNT(*) FROM kbx_skill_version '
+                    'WHERE workspace_uuid = ? AND instance_uuid = ? AND name = ?',
+                    (*self._scope_values(), name_text),
+                ).fetchone()[0]
+            )
+            if meta is None and install is None and alias_count == 0:
+                return {
+                    'name': name_text,
+                    'removed': False,
+                    'deleted': {'meta': 0, 'install': 0, 'alias': 0},
+                    'history_retained': history_count,
+                    'audit_id': None,
+                }
+            connection.execute(
+                'DELETE FROM kbx_skill_alias WHERE workspace_uuid = ? AND instance_uuid = ? AND name = ?',
+                (*self._scope_values(), name_text),
+            )
+            connection.execute(
+                'DELETE FROM kbx_skill_install WHERE workspace_uuid = ? AND instance_uuid = ? AND name = ?',
+                (*self._scope_values(), name_text),
+            )
+            connection.execute(
+                'DELETE FROM kbx_skill_meta WHERE workspace_uuid = ? AND instance_uuid = ? AND name = ?',
+                (*self._scope_values(), name_text),
+            )
+            audit_id = self._audit(
+                connection,
+                actor=actor,
+                action=action,
+                target=name_text,
+                detail={
+                    'name': name_text,
+                    'reason': reason,
+                    'previous_revision': (meta or {}).get('revision', ''),
+                    'previous_digest': (meta or {}).get('digest', ''),
+                    'source_kind': (install or {}).get('source_kind', ''),
+                    'source_url': (install or {}).get('source_url', ''),
+                    'deleted': {
+                        'meta': 1 if meta is not None else 0,
+                        'install': 1 if install is not None else 0,
+                        'alias': alias_count,
+                    },
+                    'history_retained': history_count,
+                    'versions_deleted': 0,
+                },
+            )
+        return {
+            'name': name_text,
+            'removed': True,
+            'deleted': {
+                'meta': 1 if meta is not None else 0,
+                'install': 1 if install is not None else 0,
+                'alias': alias_count,
+            },
+            'history_retained': history_count,
+            'audit_id': audit_id,
+        }
+
     def write_settings(
         self,
         *,
@@ -1209,4 +1311,5 @@ __all__ = [
     'SkillDataError',
     'SkillMetaStore',
     'SkillScope',
+    'default_skill_meta_db_path',
 ]
