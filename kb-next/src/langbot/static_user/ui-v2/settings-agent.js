@@ -1204,9 +1204,7 @@
         row.source_label || (row.source === 'builtin' ? '内置' : row.source === 'user' ? '用户' : row.source === 'external' ? '外部' : ''),
         row.kind_label || ({writing:'写作',office:'办公',delivery:'质检',interview:'访谈'}[row.kind] || ''),
         row.license ? '许可 ' + row.license : '',
-        row.version ? 'v' + row.version : '',
-        row.id ? 'id ' + row.id : '',
-        row.revision ? String(row.revision).slice(0, 12) : ''
+        row.version ? 'v' + row.version : ''
       ].filter(Boolean);
       return `
       <div class="agent-line">
@@ -1236,7 +1234,9 @@
       box.innerHTML = `<div class="empty">${esc(data.message || '没有找到候选')}</div>`;
       return;
     }
-    box.innerHTML = rows.map((row, index) => `
+    box.innerHTML = rows.map((row, index) => {
+      const link = /^https?:\/\//i.test(String(row.url || '')) ? String(row.url) : '';
+      return `
       <div class="agent-line">
         <div class="grow"><b>${esc(row.title || row.url)}</b>
           <div class="agent-meta">${esc(row.url)}</div>
@@ -1245,9 +1245,12 @@
         <div class="agent-ops">
           ${row.installable
             ? `<button type="button" class="btn sm" onclick="agentInstallSkillFromCandidate(${index})">用此链接安装</button>`
-            : '<span class="agent-op">非直链</span>'}
+            : (link
+                ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener noreferrer">打开链接</a>`
+                : '<span class="agent-op">非直链</span>')}
         </div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
   }
 
   async function skillFetch(path, options) {
