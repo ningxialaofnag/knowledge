@@ -2,6 +2,16 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-25 05:05 P6/T6-2 2.0.0 版本与文档收口完成
+
+- **任务**：P6/T6-2（T6-1 已验收）；按用户明确 2.0 口径把版本升到 **2.0.0**，同步全部版本源、CHANGELOG、HANDOFF、ISSUES、方案/手册/执行计划状态；不推镜像、不打正式包。
+- **结果**：**PASS**。`./scripts/kb_ver.sh 2.0.0` 全版本一致：`config.py`、`kb-next/pyproject.toml`、`product/version.py`、`langbot/__init__.py`、`kb_core/__init__.py`、`uv.lock`、egg-info 与 CHANGELOG 顶部均为 **2.0.0**；`builtin/extensions.json` 5 个内置扩展与 `kb-next/docs/UPSTREAM.md` 同步；`.venv` 包元数据 1.6.6→**2.0.0**；CHANGELOG `[2.0.0]` 记录 UX 与 P1–P5 交付、关键修复与部署说明。
+- **文档**：`docs/PLAN-知识中枢2.0-个人版.md`、`开发手册`、`执行计划`、`任务级执行计划` 状态更新为已实施/T6-2 完成、下一步 T6-3；`kb-next/README.md` 与 `kb-next/docs/HANDOFF.md` 标注 2.0.0 与生产仍 1.6.6；S-474 补 T6-2 复验记录。正式公文 A1–A8 未改，未改业务代码/提示词/技能/表。
+- **验证**：`./scripts/kb_ver.sh --check` 通过（2.0.0）；`test_version_records.py` + `test_upstream.py` **10 passed**；全量 `check.sh`（`UV_NO_SYNC=1`）**EXIT=0**：product/native **1185 passed**、kb_core/legacy **103 passed**。生产只读：`/api/version` **1.6.6**、四服务 active、MainPID/启动时间与 T6-1 一致；docs 6548/chunks 153207/nodes 31627/edges 163153/kpages 6952、kbx 七表、bots、WPS、skills 22 条均与 T6-1 一致；无新增服务/端口。`/api/version` 的 commit 随工作树 HEAD 显示新值，不代表已加载 2.0。
+- **边界/观察**：**生产未部署、未重启、未改数据**；`/api/version` 仍 1.6.6（T6-3 切换）。内置扩展目录按设计每次读取 `extensions.json`，生产接口已显示 2.0.0（服务未重启），T6-3 重启后与产品版本对齐；非数据/主链路改动。未推镜像、未打正式包。S-483 仍在。
+- **提交/证据**：本轮收口提交见本轮提交；交接标签 `handoff-lead-20261225-0505`。证据 `docs/evidence/kb2/P6/T6-2/`（OPENING-CARD、kb_ver、version-check、tests-version、uv-sync、check-full、production-before/after-services、production-after.json、production-compare、production-builtin-extensions、ACCEPTANCE）。
+- **下一步**：**P6/T6-3 生产切到 2.0**（备份 → 先提交 → 按需重启 `kb-next`/网关 → 验证四服务、入口、`/api/about` 提交与数据；失败按 P0 回退点恢复；若用户要求切换前再确认则停下等待）；随后 T6-4 最终交付与阶段门。
+
 ## 2026-12-25 04:51 P6/T6-1 整座中枢 2.0 全量验收完成
 
 - **任务**：P6/T6-1（P5 阶段门已过）；知识库检索/入库/统计、图谱、文档管理四分区、WPS、分类、设置、用户壳/嵌入页、渠道、写作四类任务、技能/插件全量回归；当前数据完整性、UI 全页多档巡检、四服务/端口。

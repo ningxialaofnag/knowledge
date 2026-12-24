@@ -1,0 +1,7 @@
+   Building knowledgehub @ file:///vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+      Built knowledgehub @ file:///vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+Prepared 1 package in 1.28s
+Uninstalled 1 package in 0.86ms
+Installed 1 package in 3ms
+ - knowledgehub==1.6.6 (from file:///vol2/@appdata/trim.knowledgehub/rag-stack/kb-next)
+ + knowledgehub==2.0.0 (from file:///vol2/@appdata/trim.knowledgehub/rag-stack/kb-next)

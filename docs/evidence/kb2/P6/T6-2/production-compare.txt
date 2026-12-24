@@ -1,0 +1,18 @@
+production read-only compare: T6-1 after vs T6-2 after
+version 1.6.6 -> 1.6.6
+commit_field c522a97 -> e11ef96 (reads worktree HEAD; not proof loaded code)
+stats.docs 6548 -> 6548 EQUAL
+stats.chunks 153207 -> 153207 EQUAL
+stats.nodes 31627 -> 31627 EQUAL
+stats.edges 163153 -> 163153 EQUAL
+stats.kpages 6952 -> 6952 EQUAL
+db_counts_equal True
+services_equal True {'kb-api': 'active', 'kb-app-legacy': 'active', 'kb-next': 'active', 'kb-next-gw': 'active'}
+bots_equal True
+wps_counts_equal True {'deleted': 0, 'failed': 0, 'files': 4058, 'folders': 154, 'moved': 0, 'new': 0, 'seconds': 60, 'skipped': 4, 'unchanged': 4054, 'unreadable': 0, 'updated': 0, 'written': 0}
+skills_equal True count 22 by_kind {'writing': ['biaoshu', 'capital-21c', 'excel', 'fangan', 'gongwen', 'guifan', 'jishu-wendang', 'lunwen', 'ppt', 'shige', 'xiaoshuo', 'zhaobiao', 'zhidu'], 'task': ['grilling', 'jiancha', 'polish-task', 'review-task', 'revise-task', 'writing-task'], 'domain': ['computer-expert', 'ehs-expert', 'legal-finance-expert']}
+all_checks_true True []
+target_ports {'8765': (True, True), '8770': (True, True), '8766': (True, True), '5401': (True, True)}
+service PID/start lines identical: True
+generated_at 2026-12-25 04:58:02
+note: production not restarted; /api/version remains 1.6.6; worktree HEAD only affects commit display
