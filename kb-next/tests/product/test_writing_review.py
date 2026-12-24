@@ -193,7 +193,7 @@ def test_review_checklist_is_rendered_into_a5_a6_workflow_inputs(tmp_path, monke
 def test_old_workflow_gets_review_checklist_migration() -> None:
     old = json.loads(json.dumps(build_writing_graph()))
     for node in old['nodes']:
-        if node['id'] in ('review_initial', 'review_detailed'):
+        if node['id'] in ('review_initial', 'review_detailed', 'review_initial2', 'review_detailed2'):
             node['config']['input'] = '旧输入'
         if node['id'] in ('review_parallel', 'review_parallel2'):
             node['config']['params']['initial_input'] = '旧输入'
