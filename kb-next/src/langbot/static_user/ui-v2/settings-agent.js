@@ -1241,16 +1241,32 @@
       return;
     }
     box.innerHTML = rows.map((row, index) => {
-      const link = /^https?:\/\//i.test(String(row.url || '')) ? String(row.url) : '';
+      const page = String(row.page_url || row.url || '');
+      const link = /^https?:\/\//i.test(page) ? page : '';
+      const licenseSource = row.license_source
+        ? (row.license_source === '仓库 LICENSE'
+            ? row.license_source + '；安装仍按包内声明校验'
+            : row.license_source)
+        : '';
+      const license = row.license
+        ? ('许可 ' + row.license + (licenseSource ? '（' + licenseSource + '）' : ''))
+        : '许可 未核实';
+      const meta = [
+        row.source ? '来源 ' + row.source : '来源 未核实',
+        license,
+        row.updated_at ? '更新 ' + row.updated_at : '更新 未核实'
+      ];
       return `
       <div class="agent-line">
         <div class="grow"><b>${esc(row.title || row.url)}</b>
-          <div class="agent-meta">${esc(row.url)}</div>
-          ${row.snippet ? `<div class="agent-meta">${esc(row.snippet)}</div>` : ''}
+          <div class="agent-meta">${meta.map(esc).join(' · ')}</div>
+          <div class="agent-meta">${esc(page)}</div>
+          ${(row.summary || row.snippet) ? `<div class="agent-meta">简介：${esc(row.summary || row.snippet)}</div>` : ''}
         </div>
         <div class="agent-ops">
           ${row.installable
-            ? `<button type="button" class="btn sm" onclick="agentInstallSkillFromCandidate(${index})">用此链接安装</button>`
+            ? `${link ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener noreferrer">查看来源</a>` : ''}`
+              + `<button type="button" class="btn sm" onclick="agentInstallSkillFromCandidate(${index})">用此链接安装</button>`
             : (link
                 ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener noreferrer">打开链接</a>`
                 : '<span class="agent-op">非直链</span>')}
@@ -1356,7 +1372,7 @@
     const row = (S.skillCandidates || [])[index];
     if (!row || !row.installable) return;
     const input = $('#agentSkillUrl');
-    if (input) input.value = row.url || '';
+    if (input) input.value = row.install_url || row.url || '';
     agentInstallSkillUrl();
   }
 

@@ -4123,3 +4123,9 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-504 | 2.0 代码只在隔离 dev（18765）运行、尚未部署生产时，`tools/ui/matrix.py` 仍固定访问生产 `127.0.0.1:8765`，T4-3 的“多档 0 问题”实际测的是旧进程而不是 2.0 候选代码。 | matrix 只有写死的三处生产 URL，同目录 `audit.py` 已支持 `KB_WEB_BASE`，matrix 漏了这个入口。 | 增加 `KB_WEB_BASE`（默认仍是 8765），三处导航统一走 `WEB_BASE`；不新增服务/端口、不改巡检项。 | **已修（自验，2026-12-25）**：`KB_WEB_BASE=http://127.0.0.1:18765` 跑 dev，119 项全部 `ok`、末行“有问题的页面/视口: 0”、exit 0；audit 同环境 136 项 `FAIL: 0`。证据见 `docs/evidence/kb2/P4/T4-3/`。 |
+
+## 2026-12-25 T5-1 真实候选复装发现
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-505 | 卸载已安装的 `find-skills` 后，再次用同一 HTTPS 链接安装，返回 `install_failed`：`SkillDataError: 写入已存在技能必须携带当前 revision`；技能目录显示 22 条、无同名技能。 | `ExtensionCenter.uninstall_skill` 只删除 SkillStore 的 registry/`SKILL.md`，未清理 `kbx_skill_*` 中同名技能记录；链接安装器按新装写入，遇到旧元数据要求提供 revision。 | 未修；属 T1-9 卸载与 `kbx_skill_*` 元数据生命周期，不在 T5-1 候选发现范围，按铁律登记，后续单独处理（先副本验证保留/删除策略与审计）。 | **未修（仅登记，2026-12-25）**；不阻断 T5-1：首次真实安装成功；卸载后复装失败作为失败尝试留证。 |

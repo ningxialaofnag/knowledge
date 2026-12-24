@@ -1,7 +1,7 @@
-"""对话助手用的技能安装 Host 工具（T1-6/T1-7）。
+"""对话助手用的技能发现/安装 Host 工具（T1-6/T1-7/T5-1）。
 
-只做参数转接，真正的下载、校验、发布、刷新和审计都在
-``skill_install.SkillInstaller``。安装工具只加入默认对话助手工具表，
+只做参数转接：搜索复用现有联网检索，真正的下载、校验、发布、刷新和审计
+都在 ``skill_install.SkillInstaller``。两个工具只加入默认对话助手工具表，
 不进入 A1–A8 写作角色的工具白名单。
 """
 
@@ -10,8 +10,34 @@ from __future__ import annotations
 from typing import Any
 
 TOOL_NAME = 'skill_install_url'
-TOOL_NAMES = frozenset({TOOL_NAME})
+SEARCH_TOOL_NAME = 'skill_search_candidates'
+TOOL_NAMES = frozenset({TOOL_NAME, SEARCH_TOOL_NAME})
 TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
+    {
+        'name': SEARCH_TOOL_NAME,
+        'description': (
+            '按技能名称或用途搜索候选（复用现有联网检索），只列出候选，不安装。'
+            '返回名称、来源、许可、更新时间、简介与可安装链接；缺许可、更新时间或'
+            '来源时如实写“未核实/未声明”，不得编造。先向用户展示候选并等待用户'
+            '确认选择，确认前不要调用 skill_install_url，不要自动安装；无外网、'
+            '无结果或没有直链时提示用户提供公网 HTTPS 链接或上传本地 .zip。'
+            '不要把找技能的请求当成写正文。'
+        ),
+        'parameters': {
+            'type': 'object',
+            'properties': {
+                'query': {
+                    'type': 'string',
+                    'description': '技能名称或用途，例如“find-skills”“安全环保审核”',
+                },
+                'top_k': {
+                    'type': 'integer',
+                    'description': '最多返回几个候选（默认 6，最多 10）',
+                },
+            },
+            'required': ['query'],
+        },
+    },
     {
         'name': TOOL_NAME,
         'description': (
@@ -56,9 +82,60 @@ def has_tool(name: str) -> bool:
 
 
 async def invoke(ap, name: str, parameters: dict[str, Any] | None = None) -> str:
-    if name != TOOL_NAME:
-        raise ValueError(f'未知的技能安装工具：{name}')
+    if name not in TOOL_NAMES:
+        raise ValueError(f'未知的技能工具：{name}')
     arguments = parameters if isinstance(parameters, dict) else {}
+    if name == SEARCH_TOOL_NAME:
+        from .skill_search import SkillSearchError, search_skill_candidates
+
+        query = str(arguments.get('query') or '')
+        raw_top = arguments.get('top_k', 6)
+        top_k = raw_top if isinstance(raw_top, int) and not isinstance(raw_top, bool) else 6
+        try:
+            result = await search_skill_candidates(query, top_k=top_k)
+        except SkillSearchError as exc:
+            return (
+                f'检索未完成（{exc.code}）：{exc}\n'
+                '不得编造候选；请让用户提供公网 HTTPS 技能包链接或上传本地 .zip。'
+            )
+        rows = result.get('candidates') or []
+        count = int(result.get('count') or 0)
+        if not rows:
+            return (
+                str(result.get('message') or '没有找到候选。')
+                + '\n不得编造候选；请让用户提供公网 HTTPS 技能包链接或上传本地 .zip。'
+            )
+        lines = [
+            f"按名称检索到 {count} 个候选（只检索，未安装；搜索来源：{result.get('source') or '必应'}）。",
+            '先将候选列给用户并请其确认选择；确认前不要调用 skill_install_url，不要自动安装。',
+            '候选必须直接写进你给用户的最终回复正文，不要用 event_reply/send_message 代替正文，也不要只说“已列出”。',
+        ]
+        warnings = result.get('warnings') or []
+        if warnings:
+            lines.append('部分检索源失败：' + '；'.join(str(item) for item in warnings))
+        for index, row in enumerate(rows[:10], 1):
+            lines.append(f"{index}. {row.get('title') or row.get('page_url')}")
+            license_source = str(row.get('license_source') or '未获取')
+            if license_source == '仓库 LICENSE':
+                license_source += '；安装仍按包内声明校验'
+            lines.append(
+                f"   来源：{row.get('source') or '未核实'}；"
+                f"许可：{row.get('license') or '未核实'}"
+                f"（{license_source}）；"
+                f"更新时间：{row.get('updated_at') or '未核实'}"
+            )
+            lines.append(f"   简介：{row.get('summary') or '未提供'}")
+            if row.get('installable'):
+                lines.append(f"   安装链接：{row.get('install_url') or row.get('url')}")
+            else:
+                lines.append(
+                    f"   页面：{row.get('page_url') or row.get('url')}"
+                    '（非直链；请用户打开链接自行确认，不要自动安装）'
+                )
+        lines.append(
+            '用户确认具体候选后再调用 skill_install_url；无直链或检索失败时请用户提供 HTTPS 链接或 .zip，不要编造。'
+        )
+        return '\n'.join(lines)
     url = arguments.get('url')
     confirm_local_use = arguments.get('confirm_local_use') is True
     from .skill_install import SkillInstallError, get_installer
@@ -94,4 +171,12 @@ async def invoke(ap, name: str, parameters: dict[str, Any] | None = None) -> str
     )
 
 
-__all__ = ['TOOL_DEFINITIONS', 'TOOL_NAME', 'TOOL_NAMES', 'definitions', 'has_tool', 'invoke']
+__all__ = [
+    'SEARCH_TOOL_NAME',
+    'TOOL_DEFINITIONS',
+    'TOOL_NAME',
+    'TOOL_NAMES',
+    'definitions',
+    'has_tool',
+    'invoke',
+]

@@ -201,12 +201,24 @@ def test_candidate_search_reuses_results_and_marks_installable(monkeypatch) -> N
         }
 
     monkeypatch.setattr('langbot.pkg.product.skill_search.std_check.search', fake_search)
+    monkeypatch.setattr(
+        'langbot.pkg.product.skill_search._github_metadata',
+        lambda owner, repo, branch='', path='': {
+            'license': 'MIT',
+            'license_source': '仓库 LICENSE',
+            'updated_at': '2026-12-20',
+        },
+    )
     result = asyncio.run(search_skill_candidates('公文写作'))
     assert result['count'] == 3
     flags = {item['url']: item['installable'] for item in result['candidates']}
     assert flags['https://example.com/skill.zip'] is True
     assert flags['https://example.com/x/SKILL.md'] is True
     assert flags['https://github.com/example/skills'] is False
+    github = next(item for item in result['candidates'] if item['url'] == 'https://github.com/example/skills')
+    assert github['source'] == 'GitHub 仓库 example/skills'
+    assert github['license'] == 'MIT'
+    assert github['updated_at'] == '2026-12-20'
 
     monkeypatch.setattr(
         'langbot.pkg.product.skill_search.std_check.search',
@@ -215,6 +227,55 @@ def test_candidate_search_reuses_results_and_marks_installable(monkeypatch) -> N
     with pytest.raises(SkillSearchError) as caught:
         asyncio.run(search_skill_candidates('公文写作'))
     assert caught.value.code == 'network_unavailable'
+    assert 'HTTPS' in str(caught.value) and '.zip' in str(caught.value)
+
+
+def test_candidate_search_converts_github_blob_to_raw_and_keeps_source(monkeypatch) -> None:
+    page = 'https://github.com/vercel-labs/skills/blob/main/skills/find-skills/SKILL.md'
+
+    def fake_search(query, top_k=5, timeout=None):
+        return {
+            'query': query,
+            'source': '必应',
+            'items': [
+                {
+                    'title': 'skills/skills/find-skills/SKILL.md at main · vercel-labs/skills',
+                    'url': page,
+                    'snippet': '按名字查找并安装 agent 技能',
+                }
+            ],
+        }
+
+    monkeypatch.setattr('langbot.pkg.product.skill_search.std_check.search', fake_search)
+    monkeypatch.setattr(
+        'langbot.pkg.product.skill_search._github_metadata',
+        lambda owner, repo, branch='', path='': {
+            'license': 'MIT',
+            'license_source': '仓库 LICENSE',
+            'updated_at': '2026-12-22',
+        },
+    )
+    result = asyncio.run(search_skill_candidates('find-skills'))
+    assert result['count'] == 1
+    row = result['candidates'][0]
+    assert row['installable'] is True
+    assert row['url'] == 'https://raw.githubusercontent.com/vercel-labs/skills/main/skills/find-skills/SKILL.md'
+    assert row['page_url'] == page
+    assert row['source'] == 'GitHub 仓库 vercel-labs/skills'
+    assert row['license'] == 'MIT'
+    assert row['updated_at'] == '2026-12-22'
+    assert '按名字查找' in row['summary']
+
+
+def test_candidate_search_no_result_offers_url_or_zip(monkeypatch) -> None:
+    monkeypatch.setattr(
+        'langbot.pkg.product.skill_search.std_check.search',
+        lambda *args, **kwargs: {'source': '必应', 'items': []},
+    )
+    result = asyncio.run(search_skill_candidates('不存在的技能'))
+    assert result['count'] == 0
+    assert 'HTTPS' in result['message']
+    assert '.zip' in result['message']
 
 
 def test_management_api_toggle_and_search(monkeypatch) -> None:

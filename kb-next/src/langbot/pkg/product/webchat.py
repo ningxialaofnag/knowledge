@@ -559,32 +559,33 @@ class ProductWebChatService:
             return self.default_agent_uuid
 
     async def _upgrade_chat_install_tool(self, execution, agent_uuid: str) -> None:
-        """给未自定义过工具表的旧对话助手补上 URL 安装工具。
+        """给未自定义过工具表的旧对话助手补上技能搜索/URL 安装工具。
 
         只在该助手仍保留上一版默认工具集（允许额外插件工具）时追加，
         不覆盖用户自行关闭过默认工具或换成插件工具的选择。
         """
 
-        tool_name = 'skill_install_url'
+        new_tools = ('skill_install_url', 'skill_search_candidates')
         try:
             agent = await self.ap.agent_service.get_agent(execution, agent_uuid)
             if not isinstance(agent, dict):
                 return
             config = dict(agent.get('config') or {})
             current = [str(name) for name in (config.get('allowed_tools') or [])]
-            if tool_name in current:
+            missing = [name for name in new_tools if name not in current]
+            if not missing:
                 return
             legacy_defaults = {
-                name for name in self._default_chat_tools() if name != tool_name
+                name for name in self._default_chat_tools() if name not in new_tools
             }
             if not legacy_defaults.issubset(set(current)):
                 return
-            config['allowed_tools'] = [*current, tool_name]
+            config['allowed_tools'] = [*current, *missing]
             await self.ap.agent_service.update_agent(
                 execution, agent_uuid, {'config': config}
             )
         except Exception as exc:  # noqa: BLE001 - 旧助手升级失败不阻断启动
-            logger.warning('给旧对话助手补 URL 安装工具失败：%s', exc)
+            logger.warning('给旧对话助手补技能搜索/URL 安装工具失败：%s', exc)
 
     async def ensure_route_workflow(self) -> str:
         """Accept the product route Workflow once; never let the UI rebuild it."""
@@ -855,6 +856,7 @@ class ProductWebChatService:
             'skill_load',
             'skill_read_file',
             'skill_install_url',
+            'skill_search_candidates',
             'activate',
             'std_check',
             'web_search',

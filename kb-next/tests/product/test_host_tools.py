@@ -52,6 +52,7 @@ EXPECTED_TOOLS = {
     'skill_load',
     'skill_read_file',
     'skill_install_url',
+    'skill_search_candidates',
     'std_check',
     'web_search',
     'xlsx_write',
@@ -156,12 +157,16 @@ async def test_host_loader_lists_all_host_tools_with_schema():
     try:
         tools = await loader.get_tools()
         assert sorted(tool.name for tool in tools) == sorted(EXPECTED_TOOLS)
-        assert set(registry.names()) >= (EXPECTED_TOOLS - {'skill_install_url'})
+        product_tools = {'skill_install_url', 'skill_search_candidates'}
+        assert set(registry.names()) >= (EXPECTED_TOOLS - product_tools)
         for tool in tools:
             spec = registry.get(tool.name)
             if spec is None:
-                assert tool.name == 'skill_install_url'
-                assert 'url' in tool.parameters['properties']
+                assert tool.name in product_tools
+                if tool.name == 'skill_install_url':
+                    assert 'url' in tool.parameters['properties']
+                else:
+                    assert 'query' in tool.parameters['properties']
                 continue
             assert tool.name == spec.name
             assert tool.description == spec.description
@@ -593,7 +598,10 @@ async def test_tool_manager_exposes_and_routes_host_source(monkeypatch):
             if spec is not None:
                 assert by_name[name]['parameters'] == spec.parameters
             else:
-                assert 'url' in by_name[name]['parameters']['properties']
+                if name == 'skill_install_url':
+                    assert 'url' in by_name[name]['parameters']['properties']
+                else:
+                    assert 'query' in by_name[name]['parameters']['properties']
         assert by_name['plugin_echo']['source'] == 'plugin'
         assert by_name['platform_echo']['source'] == 'platform'
 
