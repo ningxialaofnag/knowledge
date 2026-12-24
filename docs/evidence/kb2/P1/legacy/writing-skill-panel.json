@@ -1,0 +1,22 @@
+{
+  "1440x900": {
+    "info": {
+      "skillRows": 23,
+      "curSkill": "gongwen",
+      "loadedSkills": 22,
+      "bar": "技能：公文写作✕",
+      "panelOpen": "sheet"
+    },
+    "errors": []
+  },
+  "390x844": {
+    "info": {
+      "skillRows": 23,
+      "curSkill": "gongwen",
+      "loadedSkills": 22,
+      "bar": "技能：公文写作✕",
+      "panelOpen": "sheet"
+    },
+    "errors": []
+  }
+}
