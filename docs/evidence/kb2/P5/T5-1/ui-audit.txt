@@ -102,3 +102,37 @@
  1270x825 nebula    ok
  1270x825 eval      ok
  1270x825 settings  ok
+ 1280x800 dash      ok
+ 1280x800 agent     ok 外壳菜单3组/8项 素材面板460x342 可滚=True
+ 1280x800 search    ok
+ 1280x800 docs      ok
+ 1280x800 wiki      ok
+ 1280x800 nebula    ok
+ 1280x800 eval      ok
+ 1280x800 settings  ok
+ 1366x768 dash      ok
+ 1366x768 agent     ok 外壳菜单3组/8项 素材面板460x342 可滚=True
+ 1366x768 search    ok
+ 1366x768 docs      ok
+ 1366x768 wiki      ok
+ 1366x768 nebula    ok
+ 1366x768 eval      ok
+ 1366x768 settings  ok
+ 1440x900 dash      ok
+ 1440x900 agent     ok 外壳菜单3组/8项 素材面板460x342 可滚=True
+ 1440x900 search    ok
+ 1440x900 docs      ok
+ 1440x900 wiki      ok
+ 1440x900 nebula    ok
+ 1440x900 eval      ok
+ 1440x900 settings  ok
+1920x1080 dash      ok
+1920x1080 agent     ok 外壳菜单3组/8项 素材面板460x342 可滚=True
+1920x1080 search    ok
+1920x1080 docs      ok
+1920x1080 wiki      ok
+1920x1080 nebula    ok
+1920x1080 eval      ok
+1920x1080 settings  ok
+
+== FAIL: 0 ==

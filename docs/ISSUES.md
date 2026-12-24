@@ -4129,3 +4129,9 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-505 | 卸载已安装的 `find-skills` 后，再次用同一 HTTPS 链接安装，返回 `install_failed`：`SkillDataError: 写入已存在技能必须携带当前 revision`；技能目录显示 22 条、无同名技能。 | `ExtensionCenter.uninstall_skill` 只删除 SkillStore 的 registry/`SKILL.md`，未清理 `kbx_skill_*` 中同名技能记录；链接安装器按新装写入，遇到旧元数据要求提供 revision。 | 未修；属 T1-9 卸载与 `kbx_skill_*` 元数据生命周期，不在 T5-1 候选发现范围，按铁律登记，后续单独处理（先副本验证保留/删除策略与审计）。 | **未修（仅登记，2026-12-25）**；不阻断 T5-1：首次真实安装成功；卸载后复装失败作为失败尝试留证。 |
+
+## 2026-12-25 T5-1 真实对话发现：候选只进 event_reply、最终正文只剩摘要（S-506）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-506 | 真实 Web 对话按名字搜索技能时，模型调用 `skill_search_candidates` 后把完整候选清单放进 `event_reply` 工具参数，最终 assistant 正文只写“已列出 6 个候选/等你确认”；页面/历史看不到候选详情。 | Web 对话走 `debug_agent` 的 debug mock，平台事件工具 `event_reply` 被自动授权；模型把发送当主回复，工具是模拟发送而 Web 页只显示最终正文。 | `_default_chat_runner` 的 payload 传 `mock.unsupported_apis=['send_message']`，Web 对话不再暴露 `event_reply`/`platform_send_message`；补载荷断言；工具提示与默认提示词要求候选直接写进最终正文。 | **已修（T5-1 自验，2026-12-25）**：真实 Web 对话 `find-skills` 最终正文含 6 个候选的来源/许可/更新时间/简介/安装链接，未出现 `event_reply`；`skill-creator` 再验同样直接列候选；相关定向 100 passed。证据见 `docs/evidence/kb2/P5/T5-1/chat/`。 |

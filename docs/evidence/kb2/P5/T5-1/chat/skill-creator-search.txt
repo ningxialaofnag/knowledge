@@ -1,0 +1,27 @@
+已按名称检索到 6 个候选，均为只检索、未安装。核实情况如下：
+
+| # | 候选 | 来源 | 许可 | 更新时间 | 简介 |
+|---|---|---|---|---|---|
+| 1 | claude-plugins-official/plugins/skill-creator/skills/skill-creator | GitHub 仓库 anthropics/claude-plugins-official | 包内未声明（仓库 LICENSE 为 Apache-2.0） | 2026-04-23 | 创建新技能、修改和优化已有技能、评估技能表现；适用于从零创建技能、编辑或优化现有技能、运行评估测试、做方差分析的基准测试、优化技能描述以提高触发率 |
+| 2 | 260326_Skill-Creator 完整学习指南 | zhuanlan.zhihu.com | 未核实（未获取） | 未核实 | 中文学习指南：Skill-Creator 是用于创建和改进其他 skill 的元技能，以及决定技能做什么、编写草稿、创建测试用例、定性定量评估、重写、扩展测试集、优化描述等流程 |
+| 3 | EverythingSkill — 万物皆可 Skill | everythingskill.net | 未核实（未获取） | 未核实 | 开源 AI Skill 发现与分享平台，收录职场、名人思维、人格蒸馏等分类的技能 |
+| 4 | GitHub - anbeime/skill | GitHub 仓库 anbeime/skill | 未核实（未获取） | 2026-12-24 | 收录文档处理、内容创作、编程、机器学习、自动化流程等领域的技能包合集 |
+| 5 | Skill Creator | claude.com | 未核实（未获取） | 未核实 | Anthropic 官方市场页：创建新技能、改进已有技能、评估技能表现并测量技能性能 |
+| 6 | skill-creator — anthropics/skills | www.skills.sh | 未核实（未获取） | 未核实 | 与第 1 条同一内容的技能页：创建新技能、修改和优化已有技能、测量技能表现 |
+
+**可直接用于安装的候选（第 1 条）**
+
+- 安装链接：https://raw.githubusercontent.com/anthropics/claude-plugins-official/main/plugins/skill-creator/skills/skill-creator/SKILL.md
+- 需注意：该技能包内**未声明许可**，只有所在仓库的 LICENSE 为 Apache-2.0。若要用这个链接安装，需要你明确确认“仅本地自用”，我才会继续安装。
+
+**非直链候选（第 2 至 6 条）**
+
+- 第 2 条：https://zhuanlan.zhihu.com/p/2020475019185103141
+- 第 3 条：https://everythingskill.net/zh
+- 第 4 条：https://github.com/anbeime/skill
+- 第 5 条：https://claude.com/marketplace/plugins/skill-creator
+- 第 6 条：https://www.skills.sh/anthropics/skills/skill-creator
+
+这几个是网页或仓库页面，不是可直接安装的直链。如需安装，请打开页面找到 SKILL.md 或 zip 包的直链，或把本地 .zip 传给我。
+
+请告诉我你要选哪一条。如果选第 1 条，请一并确认“仅本地自用”；我再把它安装到技能库。

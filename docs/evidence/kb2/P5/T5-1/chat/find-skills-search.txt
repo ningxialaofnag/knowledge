@@ -1,0 +1,17 @@
+按名字检索到 6 条候选。以下只是检索结果，**尚未安装**；请从下面选一条，确认后我再安装。
+
+| # | 名称 | 来源 | 许可 | 更新时间 | 简介 | 链接 |
+|---|---|---|---|---|---|---|
+| 1 | skills/skills/find-skills/SKILL.md（vercel-labs/skills） | GitHub 仓库 vercel-labs/skills | 包内未声明；仓库 LICENSE 为 MIT | 2026-12-22 | 帮助用户发现并安装 agent skills；当用户要查找或安装技能，或询问某项任务有没有现成技能时使用；普通问答不需要新能力时跳过 | 安装直链（.md）：https://raw.githubusercontent.com/vercel-labs/skills/main/skills/find-skills/SKILL.md |
+| 2 | find (1) - Linux manual page | www.man7.org | 未核实 | 未核实 | Linux `find` 命令手册页，与技能包无关 | 非直链：https://www.man7.org/linux/man-pages/man1/find.1.html |
+| 3 | Find Skills \| Claude Code Skills | claudemarketplaces.com | 未核实 | 未核实 | 介绍 find-skills：当你问“how do I do X”或“find a skill for X”之类问题时，帮你从开放技能生态中发现并安装技能 | 非直链：https://claudemarketplaces.com/skills/vercel-labs/skills/find-skills |
+| 4 | Find Skills \| WorkBuddy | www.workbuddy.cn | 未核实 | 未核实 | 腾讯云代码助手 WorkBuddy 的文档页面，讲零成本技能 Top 10 里的 Find Skills | 非直链：https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/WorkBuddy-Zero-Cost-Skill-Top-10/Find-Skills |
+| 5 | find-skills skill：元技能，能快速找到最匹配的 skills | zhuanlan.zhihu.com | 未核实 | 未核实 | 知乎文章，演示在 Claude Code 里用 find-skills 搜索、安装、检查、更新技能；提到项目地址 github.com/vercel-labs/ | 非直链：https://zhuanlan.zhihu.com/p/2001068039613982168 |
+| 6 | find-skills — vercel-labs/skills | www.skills.sh | 未核实 | 未核实 | 与第 1 条同样的简介；技能目录站上的介绍页 | 非直链：https://www.skills.sh/vercel-labs/skills/find-skills |
+
+两点说明：
+
+- 只有第 1 条提供了可直接安装的公网 HTTPS 链接；第 2 至 6 条都是介绍页或手册页，没有直链，需要你自行打开确认。第 2 条是 Linux `find` 命令，不是技能包，可以排除。
+- 第 1 条包内未声明许可：仓库 LICENSE 是 MIT，但包本身没写。如果用第 1 条安装，可能需要在安装时确认“仅本地自用”，并在确认安装时说明。
+
+请告诉我装哪一条。如果选第 1 条，我会直接使用上面的直链；如果选其他条，需要你提供该技能包的公网 HTTPS 直链，或上传本地 .zip 文件。

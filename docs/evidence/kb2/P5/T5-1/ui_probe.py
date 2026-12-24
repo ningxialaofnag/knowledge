@@ -67,8 +67,8 @@ def main() -> int:
             ok = (
                 info['rows'] >= 1
                 and '来源 GitHub 仓库 vercel-labs/skills' in text
-                and '许可 MIT' in text
-                and '仓库 LICENSE' in text
+                and '许可 未声明' in text
+                and '仓库 LICENSE 为 MIT' in text
                 and '更新 2026-12-22' in text
                 and '简介' in text
                 and '用此链接安装' in text
