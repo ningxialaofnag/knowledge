@@ -82,6 +82,29 @@ def test_audit_and_revision_are_deterministic():
     assert "改前" in revised["diff_md"]
 
 
+def test_arxiv_identifier_is_not_a_numeric_conflict() -> None:
+    materials = [
+        {
+            "lib": R.LIB_INTERNAL,
+            "title": "RAG 论文摘录",
+            "source": "RAG-材料.md",
+            "anchor": "#chunk=0",
+            "std_no": "",
+            "impl_date": "",
+            "text": "该论文为 NeurIPS 2020 接收论文，代码在 HuggingFace Transformers 中开源。",
+        }
+    ]
+    text = "该论文为 NeurIPS 2020 接收论文，arXiv:2005.11401v4，代码在 HuggingFace Transformers 中开源。"
+    rows = A._check_numbers(text, materials)
+    assert not any("2005" in str(row.get("不符合点") or "") for row in rows)
+    # 真正的数值不一致仍要报出来。
+    bad = A._check_numbers(
+        "该论文为 NeurIPS 2021 接收论文，代码在 HuggingFace Transformers 中开源。",
+        materials,
+    )
+    assert any("2021" in str(row.get("不符合点") or "") for row in bad)
+
+
 def test_route_internal_first(monkeypatch):
     monkeypatch.setattr(qa, "retrieve", lambda *a, **k: [{
         "n": 1, "source": "x/通知.docx", "source_name": "通知.docx",
