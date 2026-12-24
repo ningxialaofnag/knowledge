@@ -275,6 +275,57 @@ def _change_without_trailing_note(text: Any) -> str:
     return re.sub(r'[（(][^（）()]*[）)]\s*$', '', str(text or '')).strip()
 
 
+def _net_revision_changes(
+    original: str,
+    revised: str,
+    hints: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    """任务类修改/润色的对照以原稿→最终稿的真实差异为准。
+
+    单步 A7 的 changes 只记录了 A7 自己的动作；A4 已经落地的修改、A4 引入
+    又被 A7 清掉的中间标记，都不该出现在用户对照里。按原稿与最终稿逐行
+    比对，既覆盖全部真实改动，也自动排除未变化项。
+    """
+
+    def norm(value: Any) -> str:
+        return re.sub(r'\s+', '', str(value or ''))
+
+    hints = hints or []
+    original_lines = str(original or '').splitlines()
+    revised_lines = str(revised or '').splitlines()
+    out: list[dict[str, Any]] = []
+    matcher = difflib.SequenceMatcher(None, original_lines, revised_lines)
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == 'equal':
+            continue
+        before = '\n'.join(original_lines[i1:i2]).strip()
+        after = '\n'.join(revised_lines[j1:j2]).strip()
+        if not before and not after:
+            continue
+        if norm(before) == norm(after):
+            continue
+        why = '原稿与修改稿逐行差异自动核对'
+        for hint in hints:
+            hint_after = norm(hint.get('after'))
+            if hint_after and (
+                hint_after == norm(after)
+                or hint_after in norm(after)
+                or norm(after) in hint_after
+            ):
+                why = str(hint.get('why') or why)
+                break
+        out.append(
+            {
+                'before': before[:160],
+                'after': after[:160],
+                'why': why[:120],
+            }
+        )
+        if len(out) >= 40:
+            break
+    return out
+
+
 def _structure_headings(text: Any) -> list[str]:
     """提取用于润色结构比对的结构标记，不把编号下的正文当成标题。
 
@@ -3938,6 +3989,10 @@ class ProductWritingService:
                     fallback = '润色稿改动了章节结构，已回退到原稿'
         if not applied:
             revised = current
+        if task != 'write' and applied:
+            changes = _net_revision_changes(
+                str(case.get('original_draft') or ''), revised, changes
+            )
         record = {'text': revised, 'changes': changes, 'applied': applied, 'error': error or fallback}
         case.setdefault('revisions', {})[prior_round] = record
         case['round'] = revision_round

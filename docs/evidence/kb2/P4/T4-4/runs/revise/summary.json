@@ -1,7 +1,7 @@
 {
   "ok": true,
   "case": "revise",
-  "session_id": "3ccbeffd-0125-468f-9434-ad49f95e4a16",
+  "session_id": "5ed29135-d2d8-461b-b532-3520ba4e78c7",
   "task_type": "revise",
   "task_package": "revise-task",
   "task_roles": [
@@ -95,91 +95,81 @@
     "review_context": null,
     "status": "awaiting_confirm"
   },
-  "confirm_elapsed_s": 34.17,
-  "case_status": "delivered",
+  "confirm_elapsed_s": 32.07,
+  "case_status": "not_passed",
   "original_chars": 693,
-  "final_chars": 763,
+  "final_chars": 740,
   "final": {
-    "all_pass": true,
+    "all_pass": false,
     "verdict": null,
     "items": [
       {
         "id": "llm-1",
-        "name": "修改已应用且修改稿完整",
+        "name": "修改是否实际应用、修改稿完整",
         "verdict": "pass",
-        "note": "修改稿两部分都已落实：有关事项第五条改为“冬季防火、用电安全、有限空间作业和高处作业风险辨识，以及急救常识与应急疏散演练”；工作要求在第三条后新增第四条“培训期间原则上不得请假，确需请假的须提前向安全环保部报备”，并附责任单位：各生产单位、责任人：各单位安全员。四个章节、主送、特此通知、落款与成文日期完整。"
+        "note": "修改后稿为完整通知：标题、主送、通知缘由、有关事项（五条）、工作要求（四条）、联系方式、特此通知、落款与成文日期齐全，无残缺、无占位符。"
       },
       {
         "id": "llm-2",
-        "name": "应改项按已确认方案逐项落实",
+        "name": "应改项是否按已确认方案落实",
         "verdict": "pass",
-        "note": "两条修改要求及需求单中“补充培训内容不拆条、不改条序、不调整时间地点；新增条编为第四条、不动前三条序号”的要求均已执行；培训内容责任单位仍为安全环保部、责任人仍为李主任。"
+        "note": "（1）“有关事项”第五条已在原有四项（冬季防火、用电安全、有限空间作业和高处作业风险辨识）之后补入“以及急救常识与应急疏散演练”，沿用责任单位安全环保部、责任人李主任。（2）“工作要求”在原第三条“遵守会场纪律”之后新增第四条“培训期间原则上不得请假，确需请假的须提前向安全环保部报备”，未另加责任单位和责任人、未补写报备方式，与需求单一致。"
       },
       {
         "id": "llm-3",
-        "name": "原意、事实、数字与结构保持",
+        "name": "原意、事实、数字、结构与未改动部分是否保留",
         "verdict": "pass",
-        "note": "逐条比对：培训时间2026年12月22日（星期二）上午9:00、办公楼三楼会议室、参训人员范围、12月20日名单报送、12月29日台账报送、联系人张工、电话020-12345678、邮箱safe@example.com、落款安全环保部及2026年12月19日全部原样保留；四个章节标题与顺序未动，未删改任何原有条款，未新增依据材料或改动结论。"
+        "note": "逐项核对：主送各生产单位、培训时间2026年12月22日（星期二）上午9:00、办公楼三楼会议室、参训人员为安全员与班组长、名单报送2026年12月20日前、隐患排查“一周内（2026年12月29日前）”、报名邮箱safe@example.com、联系人张工、电话020-12345678、落款安全环保部、成文日期2026年12月19日均与原稿一致；四章节名称与顺序、条款序号体系、责任单位与责任人要素未被改动，未编造新事实、文号或报备方式。"
       },
       {
         "id": "llm-4",
-        "name": "改动对照与原稿保留",
+        "name": "原稿是否保留",
         "verdict": "pass",
-        "note": "改动对照列出6条并逐条标注改前/改后与依据（含A5/A6意见编号），原稿完整保存在材料中；未纳入项（标题补发文机关、去重、报备时限与渠道、依据文号）均按审校意见标注为待用户确认而非擅自改动。不足：对照表未把“培训内容补充”和“新增第四条请假条款”直接标为本次增改条目，只作为过程说明列出，可读性略弱，但两项改动在对照中均可查到，不影响核对。"
+        "note": "本次交付中同时提供了“修改前原稿”，内容与任务包所附原稿一致。"
       },
       {
         "id": "llm-5",
-        "name": "未引入新错误与内部一致",
+        "name": "改动是否有逐条对照",
+        "verdict": "fail",
+        "note": "对照记录不成立：其一，本轮两项实质性改动（“培训内容”补入“急救常识与应急疏散演练”；“工作要求”新增第四条请假报备）均未列入对照表，而它们才是用户明确要求的改动；其二，对照表所列4条全部是“删除【小节】标记”，但本次提供的“修改前原稿”中并无【小节】标记，属对不存在改动的事后登记；其三，A5/A6已要求在对照中登记的说明（新增两项内容“依用户修改要求新增、会议材料未载”、标题未含发文机关的保留说明、工作要求一二条与有关事项三四条重复的知悉记录、第四条主体沿用第三条参训人员/"
+      },
+      {
+        "id": "llm-6",
+        "name": "修改后文本是否内部一致、无新引入错误",
         "verdict": "pass",
-        "note": "新增表述与原文无冲突：“，以及急救常识与应急疏散演练”接在原并列项之后，语意顺；新增第四条与第三条“遵守会场纪律”并列不矛盾；报送对象、时限、方式在有关事项与工作要求两处的表述口径仍一致，未出现自相矛盾的数字或单位名称。"
+        "note": "新增两条与原文口径不冲突：培训内容仍归于第五条、责任主体不变；请假条目承接第三条“参训人员”主语，报备部门为安全环保部，与文末联系方式不矛盾；日期、时限、邮箱前后一致，未见新增矛盾或事实错误。"
       }
     ],
     "findings": null
   },
   "gate_final": null,
   "deliverables": [
-    "diff_md",
-    "original_md",
-    "revised_docx",
-    "task_history_md"
+    "draft_md",
+    "task_notice_md"
   ],
   "outputs": [
     {
-      "key": "revised_docx",
-      "name": "baf6f28d71094403966bc356eee3f1f8_修改稿.docx",
-      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/runs/revise/artifact-baf6f28d71094403966bc356eee3f1f8_修改稿.docx",
-      "sha256": "d4f2c64e1ce8c53a934473aa597d20769d46d8a8fd560e5687da897f916d0fa2",
-      "size": 38428
+      "key": "task_notice_md",
+      "name": "任务未通过说明.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/runs/revise/artifact-任务未通过说明.md",
+      "sha256": "b25523d99d10d05cd5c66cd36ae1f2d03d617cdd45b959a67bb464769e9b647d",
+      "size": 898
     },
     {
-      "key": "diff_md",
-      "name": "修改对照.md",
-      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/runs/revise/artifact-修改对照.md",
-      "sha256": "675a9329ec18d6530293a32ef5a5ef7c3670355f813cfba04df316a4083c09c0",
-      "size": 4244
-    },
-    {
-      "key": "original_md",
-      "name": "原稿.md",
-      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/runs/revise/artifact-原稿.md",
-      "sha256": "c6fc19c150d03b2ff7a999c413de70176ea334765e92b00070c3d6004c0476ee",
-      "size": 1718
-    },
-    {
-      "key": "task_history_md",
-      "name": "修订历史.md",
-      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/runs/revise/artifact-修订历史.md",
-      "sha256": "0ac426c06e04f297f5fb96416e192b4c2371799d9758ac90978cb5c8c17d3af8",
-      "size": 6228
+      "key": "draft_md",
+      "name": "当前稿.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/runs/revise/artifact-当前稿.md",
+      "sha256": "6adaf0cf9c0faed7301de81e738ebd3d3e21677515c24c4c75aa18c8b4ad20d5",
+      "size": 1926
     }
   ],
   "pipeline_status": null,
   "checks": {
-    "has_revised_docx": true,
-    "has_diff": true,
-    "has_original": true,
-    "has_history": true,
-    "a8_pass": true,
+    "has_revised_docx": false,
+    "has_diff": false,
+    "has_original": false,
+    "has_history": false,
+    "a8_pass": false,
     "kept_original": true,
     "changed": true,
     "requested_change_1": true,
@@ -188,27 +178,27 @@
     "original_clean": true,
     "original_chars_clean": true,
     "unchanged_changes_filtered": true,
-    "diff_task_line_clean": true
+    "diff_task_line_clean": false
   },
   "error": "",
   "prep_turns": [
     {
       "turn": 1,
-      "elapsed_s": 11.36,
+      "elapsed_s": 9.29,
       "status": "interviewing",
-      "assistant": "原稿内容完整；三项修改点明确，其余事项不变。先确认两处细则，确认后我就按修改方案出修订稿：\n\nQ1. 新增的请假要求列在“工作要求”第三条之后，作为第四条，并向参训人员说明报备事项，同时沿用本条其他内容的体例标注责任单位、责任人（建议：是，责任单位：各生产单位，责任人：各单位安全员）。\n\nQ2. “急救常识与应急疏散演练”接在“有关事项”第五条培训内容原表述之后，该条原有的“责任单位：安全环保部；责任人：李主任”保留不变，培训时间地点也不相应调整（建议：是）。\n\n你回复“都按推荐”后，我就按此进入修改。",
+      "assistant": "本轮只需确认三个会影响改动落点的细节，其余按你提出的“其余不变”执行。\n\nQ1：新增的工作要求放在“三、培训期间要遵守会场纪律”之后，作为第四条；该条沿用现有三条的写法，不另加责任单位和责任人（建议：是）。\nQ2：“培训内容”补在原有四项之后，写成“……高处作业风险辨识、急救常识与应急疏散演练”，并沿用原来的责任单位和责任人（建议：是）。\nQ3：请假报备这一条只写你给出的原话“确需请假的须提前向安全环保部报备”，不补报备方式；需要时以文末联系方式为准（建议：是）。\n\n你回“都按推荐”即可，我就据此出修改方案并修订。",
       "error": ""
     },
     {
       "turn": 2,
-      "elapsed_s": 13.17,
+      "elapsed_s": 12.95,
       "status": "awaiting_confirm",
-      "assistant": "【方案已备好，确认后执行修改】\n写什么：先出修改方案，再按方案修订《关于开展2026年冬季安全生产培训的通知》\n文种：通知；给谁看：各生产单位（安全员、班组长）\n要达到：补充培训内容与培训纪律要求，使参训单位知悉并执行\n拟定标题：关于开展2026年冬季安全生产培训的通知（修订方案）\n结构：1. 通知缘由；2. 有关事项；3. 工作要求；4. 联系方式\n必须写：骨架：通知缘由；骨架：有关事项；骨架：工作要求；骨架：联系方式\n不写：改动既有事实、数字、日期、联系方式；增删、合并或改名四个章节骨架\n原文：已读取，确认后按原稿处理。\n点下方「确认并开始修改」开始；要改直接回复。",
+      "assistant": "【方案已备好，确认后执行修改】\n写什么：修改《关于开展2026年冬季安全生产培训的通知》原稿：先出修改方案，再按方案修订\n文种：通知；给谁看：各生产单位（安全员、班组长）\n要达到：在冬季安全生产培训通知中补入急救培训内容与请假报备要求，其余保持原稿\n拟定标题：关于开展2026年冬季安全生产培训的通知\n结构：1. 通知缘由；2. 有关事项；3. 工作要求；4. 联系方式\n必须写：章节骨架逐字沿用：通知缘由、有关事项、工作要求、联系方式；培训内容在原有四项（冬季防火、用电安全、有限空间作业、…；工作要求在原三条之后新增第四条，位置在“培训期间，参训…；请假报备条目不补写报备方式，需要时以文末联系方式为准\n不写：编造原稿与修改要求之外的事实、日期、部门、联系人或报备…；改动章节名称与顺序，或改动原稿条款序号体系\n原文：已读取，确认后按原稿处理。\n点下方「确认并开始修改」开始；要改直接回复。",
       "error": ""
     }
   ],
-  "history_status": "completed",
+  "history_status": "failed",
   "history_task_type": "revise",
   "original_draft_chars": 693,
-  "changes_count": 6
+  "changes_count": 4
 }
