@@ -1544,7 +1544,10 @@ class ProductWebChatService:
             # 工作流只需要已确认的契约，不把整个访谈 dialogue/附件引用带进运行记录。
             prep_payload = {
                 key: state.get(key)
-                for key in ('brief', 'plan', 'evidence', 'profile_id', 'skill')
+                for key in (
+                    'brief', 'plan', 'evidence', 'profile_id', 'skill',
+                    'need_brief', 'task_type',
+                )
             }
             task_text = str(state.get('original_text') or confirmation_text)
             if str(state.get('profile_id') or '') == 'promo':

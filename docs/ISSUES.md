@@ -4033,3 +4033,11 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-483 | 自动快照/提交触发 git auto-gc 时，私有 ref `refs/kb-update/tag` 指向不存在的对象，导致 repack 失败；后续 gc 被禁用。 | 该私有 ref 的目标对象已不在对象库（具体产生时间与更新链路待查）；不是 T1-3 改动造成。 | 未修；按铁律登记，不删除/改写 `.git` 内部 ref。后续需核对版本更新链路并单独处理。 | **未修（仅登记，2026-12-24）**；T1-3 提交 `500b51a`/`a100ed8` 与 tag 均成功。 |
+
+## 2026-12-24 19:53 P2/T2-1 真实访谈：A1 只回领域 id 时展示名退回英文 id（S-484）
+
+> 生产真实访谈会话 `4351c6c0-e2f9-49ac-ba3e-d0dafd84bdc5`：A1 按新协议输出 `need_brief` 与 `task_type`，但 `domains` 返回 `["ehs-expert"]`，状态里显示成 `{"id":"ehs-expert","name":"ehs-expert"}`，确认前卡片会出现英文技能 id。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-484 | A1 只给领域包 id 时，`need_brief.domains[].name` 仍是 `ehs-expert`，不是“安全环保”。 | `_normalize_domains` 在别名命中后优先用原始 `name`，把 `ehs-expert` 这类 id/别名当展示名；A1 可能只回字符串 id。 | `_normalize_domains`：领域名是 ASCII id/别名时改用映射的中文展示名；中文名保留；补 `test_domain_id_only_uses_chinese_display_name`。 | **已修（自验，2026-12-24）**：定向 `test_need_brief.py` 5 passed；全量 `check.sh` exit 0（product/native 1020 passed、kb_core+legacy 102 passed）；真实会话 `4351c6c0…` 第二轮归一为 `{"id":"ehs-expert","name":"安全环保"}`。 |
