@@ -2,6 +2,17 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 18:27 P1/T1-5 技能扩展数据与审计读写完成
+
+- **任务**：P1/T1-5（T1-4 之后）；复用 `kbx_skill_meta/install/version/alias/settings/audit_log` 六张现有表，补作用域读写、revision/digest 校验、同步/重建、历史与审计；`kbx_writing_state` 只读保留、不迁移不删除。
+- **实现**：新增 `kb-next/src/langbot/pkg/product/skill_meta.py`。`SkillMetaStore` 按 `(workspace_uuid, instance_uuid)` 读写，`BEGIN IMMEDIATE` 写事务内比较当前 revision/digest；旧 revision 或历史 revision 写回返回 `revision_conflict`；`kbx_skill_version` 只插入不改写，`kbx_audit_log` 追加安装/同步/启停/别名/设置操作；`ensure_schema()` 幂等建六表，不创建/不碰 `kbx_writing_state`。`sync_skill` 复用 `build_skill_meta_row`，`rebuild` 只增改不删快照外旧行，另有 `set_enabled`、`set_alias`、`write_settings` 入口。
+- **生产只读**：生产库计数保持 `meta/install/version/alias=22、settings=0、audit=52、writing_state=5`；`kbx_skill_install.license` 仍 8 条非空。未写生产数据。
+- **副本/全新库**：一次性一致性副本上幂等建表无新增；22 条 rebuild 后 meta 22 行逐行不变、`untouched=[]`、第二次 rebuild `changed=false`；旧 audit 52 条逐 id 保留（52→65，新增 13 条补许可审计）；`kbx_writing_state` 5 行逐行不变；license 8→21，`capital-21c` 许可仍空。全新库只建六张 `kbx_*` 表；stale revision、stale digest、旧 revision 写回三码均 `revision_conflict`。
+- **测试/静态**：`test_skill_meta.py` **12 passed**；相关技能 **53 passed**；product/native **966 passed、2 failed**（仅存量 S-474 两项，`check.sh` 因此退出 1）；kb_core+legacy **102 passed**；ruff/compileall/no_flask/no_cloud 全过。
+- **运行态**：数据层未接入 `ProductSkillService`/API/UI，本任务未重启；四服务 active，`/api/version` 1.6.6、commit `f47de2e`；`/healthz` ok。实现提交 `a94ed2e`。
+- **证据**：`docs/evidence/kb2/P1/T1-5/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`verify_t1_5.py`、`verify.json`、`production-readonly.txt`、`test-skill.txt`、`test-kbcore-legacy.txt`、`check-full.txt`、`static-checks.txt`、`runtime-check.txt`）。
+- **下一步**：**P1/T1-6 URL 安装通道、入口分流与安全校验**；复用本层 `sync_skill`/`ensure_schema`。生产 `kbx_skill_install.license` 14 条空值（8 条非空）待接入安装/管理链路时落库并留审计；存量 S-474、S-483 仍在。
+
 ## 2026-12-24 18:16 P1/T1-4 技能目录只读体检脚本完成
 
 - **任务**：P1/T1-4（T1-3 之后）；按 T1-1《通用技能包兼容规范》SK-01～SK-08、SK-11、SK-14 增加只读目录体检器，补单包/仓库发现、结构化报告与分级退出码；不写技能文件、不写现网。

@@ -1,0 +1,12 @@
+2026-12-24 18:24:39 CST
+$ systemctl is-active ...
+kb-next: active
+kb-next-gw: active
+kb-app-legacy: active
+kb-api: active
+$ curl /api/version
+{"commit":"f47de2e","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-24 18:24:39","version":"1.6.6"}
+
+$ curl /healthz
+{"code":0,"knowledge_ready":true,"msg":"ok","resources":{"application_tasks":{"completed":5,"id_index":15,"running":10,"total":15},"asyncio_tasks":29,"blocking_executor":{"active_scopes":0,"completed_total":2324,"global_rejected_total":0,"inflight":0,"max_inflight_per_scope":4,"max_pending":128,"max_workers":8,"pending":0,"rejected_total":0,"running":0,"scope_rejected_total":0,"submitted_total":2324},"database_pool":{},"directory":{},"event_loop":{"last_lag_ms":0.660189994960092,"max_lag_ms":343.72168599657016,"recent_max_lag_ms":1.8126720024156384,"recent_p95_lag_ms":1.4511280023725703,"running":true,"samples_total":1533},"gc":{"collect_interval_seconds":1800.0,"collected_total":0,"collections_total":0,"freeze_after_seconds":0.0,"frozen":false,"frozen_objects":0,"last_collected":0,"last_duration_ms":0.0,"max_duration_ms":0.0,"process":{"gen0":{"collected_total":6932,"collections_total":16230,"duration_ms_total":2200.001554,"max_duration_ms":34.871344,"uncollectable_total":0},"gen1":{"collected_total":508,"collections_total":1475,"duration_ms_total":1643.225533,"max_duration_ms":45.283241,"uncollectable_total":0},"gen2":{"collected_total":3205,"collections_total":23,"duration_ms_total":8293.030229,"max_duration_ms":453.96467,"uncollectable_total":0}},"running":true},"models":{"embeddings":0,"llms":1,"providers":2,"rerankers":0},"query_pool":{"active_workspaces":0,"cached":0,"queued":0},"runtime_ops":{"dropped_total":0,"last_error":null,"sent_total":0},"runtimes":{"bots":1,"mcp_dispatch_tasks":0,"mcp_host_tasks":0,"mcp_projection_reconcile_active":0,"mcp_projection_retirements":0,"mcp_sessions":0,"message_aggregation_buffers":0,"message_aggregation_scopes":0,"pipelines":0,"plugin_installations":0,"plugin_runtime_connected":true},"telemetry":{"executions_in_flight":0,"records_buffered":0,"records_dropped":0,"records_sent":0}},"service":"kb-next","status":"ok","version":"1.6.6"}
+
