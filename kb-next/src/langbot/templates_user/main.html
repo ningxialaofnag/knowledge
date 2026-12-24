@@ -911,14 +911,40 @@
             </div>
             <div class="card set-card">
               <div class="section-title" style="margin-top:0"><span class="bar"></span>技能 <span class="agent-meta" id="agentSkillCount"></span></div>
+              <div class="agent-line">
+                <div class="grow"><b>自动安装标准纯文本技能</b><div class="agent-meta">关闭后只提示手动安装入口，不自动下载</div></div>
+                <div class="agent-ops"><label class="check"><input type="checkbox" id="agentSkillAutoInstall" onchange="agentSaveSkillSettings()"> 开启</label></div>
+              </div>
+              <div class="agent-line">
+                <div class="grow"><b>安装后直接用建议名，不再询问</b><div class="agent-meta">仍可手动改名；旧名会保留为别名</div></div>
+                <div class="agent-ops"><label class="check"><input type="checkbox" id="agentSkillAskName" onchange="agentSaveSkillSettings()"> 不再询问</label></div>
+              </div>
+              <div class="set-row">
+                <div class="set-label"><b>按链接安装技能</b><small>仅公网 HTTPS；支持 zip 或 SKILL.md；缺许可会要求确认本地自用</small></div>
+                <div class="set-control" style="max-width:70%"><input id="agentSkillUrl" type="text" placeholder="https://.../SKILL.md"></div>
+              </div>
+              <div class="set-actions">
+                <button type="button" class="btn primary" onclick="agentInstallSkillUrl()">安装链接</button>
+                <button type="button" class="btn" onclick="loadAgentExt()">重新载入</button>
+                <span class="agent-meta">安装后自动刷新；缺许可不会自动装。</span>
+              </div>
+              <div class="set-row">
+                <div class="set-label"><b>搜索候选</b><small>复用现有联网检索；只列结果，不自动安装</small></div>
+                <div class="set-control" style="max-width:70%"><input id="agentSkillQuery" type="text" placeholder="技能名称或用途"></div>
+              </div>
+              <div class="set-actions">
+                <button type="button" class="btn" onclick="agentSearchSkillCandidates()">搜索候选</button>
+                <span class="state" id="agentSkillState"></span>
+              </div>
+              <div id="agentSkillCandidates"></div>
               <div id="agentSkills"><div class="loading">读取技能…</div></div>
               <div class="set-actions">
                 <input type="file" id="agentSkillFile" accept=".zip" hidden onchange="agentUploadSkill()">
                 <button type="button" class="btn" onclick="document.getElementById('agentSkillFile').click()">本地安装技能包 .zip</button>
-                <span class="agent-meta">上传技能需在 SKILL.md 声明 license 或随包附带 LICENSE；内置技能不可卸载。</span>
+                <span class="agent-meta">旧本地安装入口保留；上传技能需声明 license 或附 LICENSE；内置技能不可卸载。</span>
               </div>
             </div>
-            <div class="info-note">插件安装、启停、卸载与“挂接对话助手”都在本扩展中心完成；写作角色只允许内置只读工具，不从插件挂接。</div>
+            <div class="info-note">插件安装、启停、卸载与“挂接对话助手”都在本扩展中心完成；写作角色只允许内置只读工具，不从插件挂接。技能支持中文名、用途、来源、许可、版本、启停、改名与卸载，内置技能不可卸载。</div>
           </div>
 
           <div class="set-panel" data-set="agent_policy">
