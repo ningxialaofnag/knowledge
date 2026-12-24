@@ -4073,3 +4073,11 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-488 | 已写正文切换时，旧版本正文可能取到交付摘要而不是正稿 | `writing_prep` 原先把 transcript 最后一条 assistant 消息当正文；写作流程的最后一条 assistant 消息是打包交付摘要，不是 draft | `finish`/`_body_for_version` 优先用 `writing_pipeline.case_id` 读 `WritingCaseStore` 的 `draft.text`；仅当 case 缺失时再降级到 `last_body`/transcript；补“case draft 优先于摘要”测试 | **已修（自验，2026-12-24）**：`test_writing_switch.py` 9 passed（含 S-488 用例）；相关 5 文件 72 passed；ruff/compileall 全过。详见 `docs/evidence/kb2/P2/T2-6/`。 |
+
+## 2026-12-24 21:35 P2/T2-6 真实链路：确认后的 route_plan 冻结挡住了写后切换（S-489）
+
+> 真实测试会话 `f1bb43e9…` 确认并写出一版后，`route_plan.frozen=true`；此时调用 `/api/chat/prep/switch` 返回“方案已确认，技能选择已冻结，不能再调整”。T2-6 需要“确认后先冻结，写后换包再确认”，两种语义冲突。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-489 | 已写正文（且 route_plan 已冻结）的会话无法发起换技能，前端也拿不到“重写/保留”选择。 | `request_switch` 沿用了 `adjust_route` 的冻结拒绝条件，把“确认后冻结”误用在写后切换入口。 | `request_switch` 仅在 `status=writing` 拒绝；无正文时仍执行确认前冻结约束；有正文时允许把目标路线登记为 `switch_pending`，由 decide 再走重写/保留确认。测试的写后 state 显式置 `route_plan.frozen=true`。 | **已修（自验，2026-12-24）**：`test_writing_switch.py` 9 passed（写后用例带 frozen）；真实会话重新验证见 `docs/evidence/kb2/P2/T2-6/`。 |

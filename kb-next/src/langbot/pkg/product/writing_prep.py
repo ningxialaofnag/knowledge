@@ -2066,12 +2066,15 @@ class ProductWritingPrepService:
             state = self._state_from_conversation(current)
             if not state:
                 raise ProductWritingPrepError('缺少写作准备状态')
-            if state.get('status') == 'writing' or (
-                isinstance(state.get('route_plan'), dict) and state['route_plan'].get('frozen')
-            ):
-                raise ProductWritingPrepError('方案已确认，技能选择已冻结，不能再调整')
+            if state.get('status') == 'writing':
+                raise ProductWritingPrepError('这篇稿正在写作中，等当前流程结束再发')
             requested = self._clean_skill_ids(skills)
-            if not self.has_written_body(state):
+            written = self.has_written_body(state)
+            if not written:
+                # “确认后冻结”约束的是确认前直接调整；写完后换包必须走
+                # 本方法先登记 switch_pending，不能因为旧 route_plan 已冻结就拒绝。
+                if isinstance(state.get('route_plan'), dict) and state['route_plan'].get('frozen'):
+                    raise ProductWritingPrepError('方案已确认，技能选择已冻结，不能再调整')
                 if state.get('status') != 'awaiting_confirm':
                     raise ProductWritingPrepError('确认卡尚未准备好，暂时不能调整技能')
                 plan = await self._route_plan_for_selection(state, requested, allow_auto=not requested)

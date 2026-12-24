@@ -133,6 +133,9 @@ def _service(route=None):
 
 def _state(*, ids: list[str], body: str = '', written: bool = True, status: str = 'completed'):
     plan = _plan_for(ids)
+    if written:
+        plan['frozen'] = True
+        plan['frozen_at'] = '2026-12-24 20:30:00'
     return {
         'prep_id': 'prep-switch',
         'status': status,
@@ -215,6 +218,7 @@ def test_postwrite_switch_requires_confirmation_and_survives_refresh():
     route = _FakeRoute()
     service, webchat = _service(route)
     old = _state(ids=['gongwen', 'writing-task'], body='旧版正文。')
+    assert old['route_plan']['frozen'] is True
     conv = _conversation(webchat, state=old)
 
     state = asyncio.run(service.request_switch(conv, ['lunwen', 'writing-task']))
