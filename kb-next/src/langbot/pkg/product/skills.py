@@ -63,6 +63,27 @@ def _triggers(value: Any) -> list[str]:
     return split_metadata_values(value)
 
 
+def _merge_package_metadata(skill: dict[str, Any], package_meta: dict[str, Any]) -> dict[str, Any]:
+    """补齐 SkillStore 归一后丢掉的 frontmatter 字段（如 roles）。
+
+    SkillStore 的 registry.metadata 只保留 name/description/display_name 等基本项；
+    roles、requires_tools、kb_scope 等扩展字段只保存在包内 SKILL.md。产品的
+    kbx_skill_meta 存量行也可能缺这些字段。路由与运行前检查以包内声明为准，
+    这里只补空缺，不覆盖用户在 SkillStore 里已确认的展示名/别名等值。
+    """
+    if not package_meta:
+        return skill
+    merged = dict(skill)
+    metadata = dict(skill.get('metadata') or {}) if isinstance(skill.get('metadata'), dict) else {}
+    for key, value in package_meta.items():
+        if value in (None, '', [], {}):
+            continue
+        if key not in metadata or metadata[key] in (None, '', [], {}):
+            metadata[key] = value
+    merged['metadata'] = metadata
+    return merged
+
+
 def _skill_specs(root: Path) -> list[dict[str, Any]]:
     specs: list[dict[str, Any]] = []
     if not root.is_dir():
@@ -383,7 +404,8 @@ class ProductSkillService:
             return None
         files, contents = await self._read_package(context, skill)
         actual = str(skill.get('name') or name)
-        record = self._skill_record(skill, files, contents, self._aliases_for(actual))
+        enriched = _merge_package_metadata(skill, await self._package_metadata(context, skill))
+        record = self._skill_record(enriched, files, contents, self._aliases_for(actual))
         builtin_displays = {
             str(spec['name']): str(spec.get('display_name') or '')
             for spec in self.specs()
@@ -393,6 +415,29 @@ class ProductSkillService:
             record['name'] = builtin_displays[actual]
         self._apply_name_override(record, actual)
         return record
+
+    async def _package_metadata(
+        self,
+        context: ExecutionContext,
+        skill: dict[str, Any],
+    ) -> dict[str, Any]:
+        """读取包内 SKILL.md 的 frontmatter，保留 SkillStore 归一后丢掉的字段。"""
+        repository = self._repository()
+        try:
+            result = await repository.read_skill_resource(
+                context,
+                str(skill['name']),
+                'SKILL.md',
+                expected_revision=str(skill.get('revision') or '') or None,
+            )
+        except Exception as exc:  # noqa: BLE001 - 读取失败不阻断目录，只退回已存储元数据
+            logger.debug('读取技能包 SKILL.md frontmatter 失败：%s（%s）', skill.get('name'), exc)
+            return {}
+        content = result.get('content')
+        if not isinstance(content, str) or not content:
+            return {}
+        meta, _body = _parse_frontmatter(content)
+        return meta
 
     async def _read_package(
         self,
@@ -470,7 +515,8 @@ class ProductSkillService:
                 continue
             files, contents = await self._read_package(context, skill)
             aliases = self._aliases_for(name)
-            record = self._skill_record(skill, files, contents, aliases)
+            enriched = _merge_package_metadata(skill, await self._package_metadata(context, skill))
+            record = self._skill_record(enriched, files, contents, aliases)
             if record.get('source') == 'builtin' and name in builtin_displays:
                 record['name'] = builtin_displays[name]
             self._apply_name_override(record, name)

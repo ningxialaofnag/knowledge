@@ -169,6 +169,9 @@ def test_catalog_alias_and_preloader_are_deterministic(tmp_path, monkeypatch) ->
     assert user['package'] is True
     assert 'chapters/ch01.md' in user['contents']
     assert '21世纪资本论' in user['aliases']
+    # SKILL.md 的扩展字段不能被 SkillStore metadata / kbx_skill_meta 的缺失吞掉。
+    assert catalog['ehs-expert']['roles'] == ['A2', 'A5', 'A6', 'A7']
+    assert catalog['computer-expert']['roles'] == ['A2', 'A5', 'A6', 'A7']
     preloader = ProductSkillPreloader(service)
     hit = asyncio.run(preloader.prepare('写一份公文通知'))
     assert hit['id'] == 'gongwen'

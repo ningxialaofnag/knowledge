@@ -2444,7 +2444,7 @@ def _ensure_review_checklist_inputs(graph: dict[str, Any]) -> bool:
             continue
         node_id = str(node.get('id') or '')
         default_node = defaults.get(node_id) or {}
-        if node_id in ('review_initial', 'review_detailed'):
+        if node_id in ('review_initial', 'review_detailed', 'review_initial2', 'review_detailed2'):
             config = node.setdefault('config', {})
             expected = str((default_node.get('config') or {}).get('input') or '')
             if expected and str(config.get('input') or '') != expected:
