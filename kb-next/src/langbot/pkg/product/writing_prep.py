@@ -823,7 +823,12 @@ class ProductWritingPrepService:
             t0 = time.monotonic()
             await self._persist(conversation_uuid, state)
             visible, next_state = await self._interview_turn(
-                current, state, str(text or ''), attachments or [], materials or []
+                current,
+                state,
+                str(text or ''),
+                attachments or [],
+                materials or [],
+                force_close=switched_to_intro,
             )
             state = next_state
             interview_elapsed_ms = int((time.monotonic() - t0) * 1000)
@@ -937,6 +942,8 @@ class ProductWritingPrepService:
         user_text: str,
         attachments: list[dict[str, Any]],
         materials: list[dict[str, Any]],
+        *,
+        force_close: bool = False,
     ) -> tuple[str, dict[str, Any]]:
         skill_block, _reason = await self._skill_context(
             str(state.get('original_text') or user_text), str(state.get('skill') or ''), include_grilling=True
@@ -955,6 +962,12 @@ class ProductWritingPrepService:
             accept_hint = (
                 '\n【用户已整体接受上一轮推荐】把上一轮推荐答案全部落入 brief，'
                 '置 ready=true，不要再提问；只有用户明确提出的新方向才保留为待确认。'
+            )
+        if force_close:
+            accept_hint += (
+                '\n【用户已把方向改为对外介绍】本轮直接按“对外介绍”收尾：'
+                '把用户新给的要求落入 brief，置 ready=true，不要再向用户提问；'
+                '事实性缺口记入 open_questions，交由方案/证据环节处理。'
             )
         prompt = '\n\n'.join(
             [
@@ -1018,6 +1031,12 @@ class ProductWritingPrepService:
         state['brief'] = brief
         state['frontier'] = frontier
         state['ready'] = ready
+        if force_close:
+            # 用户改口成对外介绍时，本轮就是确认轮：模型即使又列了问题，
+            # 也不能让用户再答一轮；直接进入方案/证据，缺口交给方案卡提示。
+            state['ready'] = True
+            state['frontier'] = []
+            visible = ''
         state['dialogue'] = self._append_dialogue(state.get('dialogue'), 'user', user_text)
         # 将模型给出的可见文字交给调用方写 transcript。
         return _clean_visible(visible), state
