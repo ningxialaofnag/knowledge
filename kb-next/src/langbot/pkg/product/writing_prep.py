@@ -35,6 +35,7 @@ from .writing import (
     select_profile,
     task_from_route_plan,
 )
+from .writing_review import domain_retrieval_scope
 
 logger = logging.getLogger(__name__)
 
@@ -2111,14 +2112,18 @@ class ProductWritingPrepService:
         plan_user = '请基于以下输入完成方案：\n' + json.dumps(plan_context, ensure_ascii=False, indent=1)
         evidence_brief = dict(brief) if isinstance(brief, dict) else {}
         evidence_brief['evidence_queries'] = _str_list(evidence_brief.get('evidence_queries'), 4)
+        retrieval_scope = domain_retrieval_scope(state.get('route_plan'))
         evidence_context = {
             'brief': evidence_brief,
             'profile': profile,
             'user_materials': material_block,
             'search_budget': 4,
+            'retrieval_scope': retrieval_scope,
         }
         evidence_user = (
-            '请基于以下输入整理证据；最多 4 次检索、只做一轮工具调用，然后立即输出 JSON：\n'
+            '请基于以下输入整理证据；按 retrieval_scope 的 kb_scope/preferred_sources '
+            '检索和给来源，内部知识库优先、外部来源只补证；最多 4 次检索、只做一轮工具调用，'
+            '然后立即输出 JSON：\n'
             + json.dumps(evidence_context, ensure_ascii=False, indent=1)
         )
         plan_text = '{}'
@@ -2188,6 +2193,8 @@ class ProductWritingPrepService:
         evidence = dict(evidence or {})
         evidence.setdefault('items', [])
         evidence.setdefault('gaps', [])
+        if include_evidence:
+            evidence['retrieval_scope'] = retrieval_scope
         return plan, evidence
 
     # ------------------------------------------------------------------ confirm / finish

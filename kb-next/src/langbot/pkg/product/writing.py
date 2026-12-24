@@ -32,6 +32,7 @@ from ..agent.runner.id import BUILTIN_LOCAL_AGENT_RUNNER_ID
 from .files import ProductFileService
 from .settings import repo_root
 from .skill_injection import estimate_tokens
+from .writing_review import build_review_checklist
 from .writing_tool_audit import record_tool_plan
 from .writing_tools import (
     ROLE_STAGE,
@@ -65,6 +66,15 @@ ROLE_LABELS = {
     'final': '终审',
     'revise': '修订',
 }
+# T3-5：A5/A6 各自只拿自己那份清单；模板引用在 prepare.result 中取。
+REVIEW_A5_REF = (
+    '【结构审校清单（A5，只查结构/逻辑/文体，事实由 A6 负责）】\n'
+    '{{ prepare.result.review_checklist.a5 }}\n\n'
+)
+REVIEW_A6_REF = (
+    '【事实审校清单（A6，只查事实/数字/引用，结构由 A5 负责）】\n'
+    '{{ prepare.result.review_checklist.a6 }}\n\n'
+)
 
 # T3-3：任务包决定角色子集；write 仍用完整 A1–A8 主图，其余任务各自
 # 组一条独立路径。角色数量不增不减，任务路径不得绕过 A8 或门禁。
@@ -1071,16 +1081,20 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
     gate_initial2 = '【初审问题】\n{{ gate_initial2.result.summary }}'
     gate_detailed2 = '【详审问题】\n{{ gate_detailed2.result.summary }}'
     review_initial_input = (
-        f'{task}\n\n{gate_draft}\n\n{audit1}\n\n【待审稿】\n{draft}\n\n只输出 JSON issues。'
+        f'{task}\n\n{gate_draft}\n\n{audit1}\n\n{REVIEW_A5_REF}'
+        f'【待审稿】\n{draft}\n\n只输出 JSON issues。'
     )
     review_detailed_input = (
-        f'{task}\n\n{audit1}\n\n{gate_draft}\n\n【待审稿】\n{draft}\n\n只输出 JSON issues。'
+        f'{task}\n\n{audit1}\n\n{gate_draft}\n\n{REVIEW_A6_REF}'
+        f'【待审稿】\n{draft}\n\n只输出 JSON issues。'
     )
     review_initial_input2 = (
-        f'{task}\n\n{gate_draft2}\n\n{audit2}\n\n【待审稿】\n{draft2}\n\n只输出 JSON issues。'
+        f'{task}\n\n{gate_draft2}\n\n{audit2}\n\n{REVIEW_A5_REF}'
+        f'【待审稿】\n{draft2}\n\n只输出 JSON issues。'
     )
     review_detailed_input2 = (
-        f'{task}\n\n{audit2}\n\n{gate_draft2}\n\n【待审稿】\n{draft2}\n\n只输出 JSON issues。'
+        f'{task}\n\n{audit2}\n\n{gate_draft2}\n\n{REVIEW_A6_REF}'
+        f'【待审稿】\n{draft2}\n\n只输出 JSON issues。'
     )
 
     nodes: list[dict[str, Any]] = [
@@ -2118,12 +2132,14 @@ def build_task_writing_graph(
         nodes['gate_detailed'] = copy.deepcopy(base_nodes.get('gate_detailed') or {})
         initial_input = (
             '【任务、任务包规则与已确认需求】\n{{ prepare.result.brief }}\n\n'
-            '【待审校原稿】\n{{ prepare.result.original_draft }}\n\n'
+            + REVIEW_A5_REF
+            + '【待审校原稿】\n{{ prepare.result.original_draft }}\n\n'
             '只审结构、逻辑、完整性、必写项与文体合规；不要改稿。只输出 JSON issues。'
         )
         detailed_input = (
             '【任务、任务包规则与已确认需求】\n{{ prepare.result.brief }}\n\n'
-            '【待审校原稿】\n{{ prepare.result.original_draft }}\n\n'
+            + REVIEW_A6_REF
+            + '【待审校原稿】\n{{ prepare.result.original_draft }}\n\n'
             '只审事实、数字、引文、法规、来源与前后矛盾；不要改稿。只输出 JSON issues。'
         )
         nodes['review_parallel']['config']['params'] = {
@@ -2202,12 +2218,14 @@ def build_task_writing_graph(
             nodes['gate_detailed'] = copy.deepcopy(base_nodes['gate_detailed'])
             initial_input = (
                 '【任务、任务包规则与已确认需求】\n{{ prepare.result.brief }}\n\n'
-                '【待审修改稿】\n{{ task_capture.result.text }}\n\n'
+                + REVIEW_A5_REF
+                + '【待审修改稿】\n{{ task_capture.result.text }}\n\n'
                 '只审结构、逻辑、完整性、必写项与文体合规；不要改稿。只输出 JSON issues。'
             )
             detailed_input = (
                 '【任务、任务包规则与已确认需求】\n{{ prepare.result.brief }}\n\n'
-                '【待审修改稿】\n{{ task_capture.result.text }}\n\n'
+                + REVIEW_A6_REF
+                + '【待审修改稿】\n{{ task_capture.result.text }}\n\n'
                 '只审事实、数字、引文、法规、来源与前后矛盾；不要改稿。只输出 JSON issues。'
             )
             nodes['review_parallel']['config']['params'] = {
@@ -2396,6 +2414,49 @@ def _ensure_prepare_skill_param(graph: dict[str, Any]) -> bool:
         if 'prep' not in params:
             params['prep'] = '{{ trigger.payload.prep }}'
             changed = True
+    return changed
+
+
+def _ensure_review_checklist_inputs(graph: dict[str, Any]) -> bool:
+    """给旧的默认写作 Workflow 补 T3-5 的 A5/A6 清单引用。
+
+    节点输入属于固定骨架，用户不能编辑；只从内置新图回填，避免旧库里的
+    A5/A6 看不到本轮清单。角色提示词/模型/只读工具仍保留原配置。
+    """
+
+    defaults = {
+        str(node.get('id')): node
+        for node in build_writing_graph().get('nodes') or []
+        if isinstance(node, dict)
+    }
+    changed = False
+    for node in (graph or {}).get('nodes') or []:
+        if not isinstance(node, dict):
+            continue
+        node_id = str(node.get('id') or '')
+        default_node = defaults.get(node_id) or {}
+        if node_id in ('review_initial', 'review_detailed'):
+            config = node.setdefault('config', {})
+            expected = str((default_node.get('config') or {}).get('input') or '')
+            if expected and str(config.get('input') or '') != expected:
+                config['input'] = expected
+                changed = True
+            continue
+        if node_id not in ('review_parallel', 'review_parallel2'):
+            continue
+        expected_params = (
+            (default_node.get('config') or {}).get('params')
+            if isinstance((default_node.get('config') or {}).get('params'), dict)
+            else {}
+        )
+        config = node.setdefault('config', {})
+        params = config.setdefault('params', {})
+        if not isinstance(params, dict):
+            continue
+        for key in ('initial_input', 'detailed_input'):
+            if key in expected_params and params.get(key) != expected_params[key]:
+                params[key] = expected_params[key]
+                changed = True
     return changed
 
 
@@ -2725,6 +2786,8 @@ class ProductWritingService:
                     migrated = True
                 else:
                     migrated = _ensure_prepare_skill_param(graph)
+                    if _ensure_review_checklist_inputs(graph):
+                        migrated = True
                 validate_writing_skeleton(graph)
                 issues = await self.ap.workflow_service.validate_graph(context, graph)
                 errors = [issue for issue in issues if issue.get('severity') == 'error']
@@ -3046,6 +3109,7 @@ class ProductWritingService:
         skill_snapshot_meta: dict[str, Any] = {}
         skill_missing: list[dict[str, Any]] = []
         skill_budget: dict[str, Any] = {}
+        review_checklist: dict[str, Any] = {}
         if frozen is not None and 'text' in frozen:
             # T3-1：run() 已在运行开始冻结正文、目录和每包 revision，这里只消费。
             skill_block = str(frozen.get('text') or '')
@@ -3062,6 +3126,8 @@ class ProductWritingService:
                 skill_budget = dict(frozen['budget'])
             elif isinstance(skill_snapshot_meta.get('budget'), dict):
                 skill_budget = dict(skill_snapshot_meta['budget'])
+            if isinstance(frozen.get('review_checklist'), dict):
+                review_checklist = dict(frozen['review_checklist'])
         elif self.skill_preloader is not None:
             try:
                 prepared_skill = await self.skill_preloader.prepare(
@@ -3091,9 +3157,16 @@ class ProductWritingService:
                     skill_budget = dict(prepared_skill['budget'])
                 elif isinstance(skill_snapshot_meta.get('budget'), dict):
                     skill_budget = dict(skill_snapshot_meta['budget'])
+                review_checklist = build_review_checklist(
+                    route_plan,
+                    skill_rows=prepared_skill.get('skills'),
+                    catalog=prepared_skill.get('catalog'),
+                )
             except Exception as exc:  # noqa: BLE001 - 缺 Skill 不阻断写作，必须留痕
                 logger.warning('写作 Skill 预加载失败：%s', exc)
                 skill_hits = [{'error': f'{type(exc).__name__}: {exc}'[:200]}]
+        if not review_checklist:
+            review_checklist = build_review_checklist(route_plan, skill_rows=skill_hits)
         brief = _brief(spec, profile, materials, skill_block=skill_block, prep=prep)
         task, task_row = task_from_prep(prep, skill_hits)
         original_draft = ''
@@ -3130,6 +3203,7 @@ class ProductWritingService:
             'original_draft': original_draft,
             'skills': skill_hits,
             'skill_snapshot': skill_snapshot_meta,
+            'review_checklist': review_checklist,
             'skill_injection': {
                 'ids': [
                     str(item.get('id') or '')
@@ -3189,6 +3263,7 @@ class ProductWritingService:
             'task_type': task,
             'task_roles': task_roles,
             'original_draft': original_draft,
+            'review_checklist': review_checklist,
             'spec': spec,
             'brief': brief,
             'summary': (
@@ -4441,6 +4516,11 @@ class ProductWritingService:
                     'snapshot': prepared_skill.get('snapshot') or {},
                     'missing': prepared_skill.get('missing') or [],
                     'budget': prepared_skill.get('budget') or {},
+                    'review_checklist': build_review_checklist(
+                        route_plan,
+                        skill_rows=prepared_skill.get('skills'),
+                        catalog=skill_catalog,
+                    ),
                 }
                 # prepare_case 会把命中 Skill 注入 brief；角色 Agent 不再重复拼接。
                 runtime.skill_prompt_injected = True

@@ -41,6 +41,8 @@ _META_STANDARD_FIELDS = (
     'license',
     'requires_tools',
     'review_profile',
+    'kb_scope',
+    'preferred_sources',
 )
 
 

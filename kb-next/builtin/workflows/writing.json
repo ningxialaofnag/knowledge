@@ -200,7 +200,7 @@
           "allowed_workspace_operations": [],
           "max_concurrent_runs": 0
         },
-        "input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【起草门禁】\n{{ gate_draft.result.summary }}\n\n【强制自检核查表】\n{{ selfcheck.result.summary }}\n\n【待审稿】\n{{ selfcheck.result.text }}\n\n只输出 JSON issues。",
+        "input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【起草门禁】\n{{ gate_draft.result.summary }}\n\n【强制自检核查表】\n{{ selfcheck.result.summary }}\n\n【结构审校清单（A5，只查结构/逻辑/文体，事实由 A6 负责）】\n{{ prepare.result.review_checklist.a5 }}\n\n【待审稿】\n{{ selfcheck.result.text }}\n\n只输出 JSON issues。",
         "deliver": "collect",
         "use_history": false,
         "timeout_seconds": 1800
@@ -260,7 +260,7 @@
           "allowed_workspace_operations": [],
           "max_concurrent_runs": 0
         },
-        "input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【强制自检核查表】\n{{ selfcheck.result.summary }}\n\n【起草门禁】\n{{ gate_draft.result.summary }}\n\n【待审稿】\n{{ selfcheck.result.text }}\n\n只输出 JSON issues。",
+        "input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【强制自检核查表】\n{{ selfcheck.result.summary }}\n\n【起草门禁】\n{{ gate_draft.result.summary }}\n\n【事实审校清单（A6，只查事实/数字/引用，结构由 A5 负责）】\n{{ prepare.result.review_checklist.a6 }}\n\n【待审稿】\n{{ selfcheck.result.text }}\n\n只输出 JSON issues。",
         "deliver": "collect",
         "use_history": false,
         "timeout_seconds": 1800
@@ -275,8 +275,8 @@
         "params": {
           "case_id": "{{ prepare.result.case_id }}",
           "round": 1,
-          "initial_input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【起草门禁】\n{{ gate_draft.result.summary }}\n\n【强制自检核查表】\n{{ selfcheck.result.summary }}\n\n【待审稿】\n{{ selfcheck.result.text }}\n\n只输出 JSON issues。",
-          "detailed_input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【强制自检核查表】\n{{ selfcheck.result.summary }}\n\n【起草门禁】\n{{ gate_draft.result.summary }}\n\n【待审稿】\n{{ selfcheck.result.text }}\n\n只输出 JSON issues。"
+          "initial_input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【起草门禁】\n{{ gate_draft.result.summary }}\n\n【强制自检核查表】\n{{ selfcheck.result.summary }}\n\n【结构审校清单（A5，只查结构/逻辑/文体，事实由 A6 负责）】\n{{ prepare.result.review_checklist.a5 }}\n\n【待审稿】\n{{ selfcheck.result.text }}\n\n只输出 JSON issues。",
+          "detailed_input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【强制自检核查表】\n{{ selfcheck.result.summary }}\n\n【起草门禁】\n{{ gate_draft.result.summary }}\n\n【事实审校清单（A6，只查事实/数字/引用，结构由 A5 负责）】\n{{ prepare.result.review_checklist.a6 }}\n\n【待审稿】\n{{ selfcheck.result.text }}\n\n只输出 JSON issues。"
         }
       }
     },
@@ -615,7 +615,7 @@
           "allowed_workspace_operations": [],
           "max_concurrent_runs": 0
         },
-        "input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【第二轮起草门禁】\n{{ gate_draft2.result.summary }}\n\n【强制自检核查表】\n{{ selfcheck2.result.summary }}\n\n【待审稿】\n{{ selfcheck2.result.text }}\n\n只输出 JSON issues。",
+        "input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【第二轮起草门禁】\n{{ gate_draft2.result.summary }}\n\n【强制自检核查表】\n{{ selfcheck2.result.summary }}\n\n【结构审校清单（A5，只查结构/逻辑/文体，事实由 A6 负责）】\n{{ prepare.result.review_checklist.a5 }}\n\n【待审稿】\n{{ selfcheck2.result.text }}\n\n只输出 JSON issues。",
         "deliver": "collect",
         "use_history": false,
         "timeout_seconds": 1800
@@ -675,7 +675,7 @@
           "allowed_workspace_operations": [],
           "max_concurrent_runs": 0
         },
-        "input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【强制自检核查表】\n{{ selfcheck2.result.summary }}\n\n【第二轮起草门禁】\n{{ gate_draft2.result.summary }}\n\n【待审稿】\n{{ selfcheck2.result.text }}\n\n只输出 JSON issues。",
+        "input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【强制自检核查表】\n{{ selfcheck2.result.summary }}\n\n【第二轮起草门禁】\n{{ gate_draft2.result.summary }}\n\n【事实审校清单（A6，只查事实/数字/引用，结构由 A5 负责）】\n{{ prepare.result.review_checklist.a6 }}\n\n【待审稿】\n{{ selfcheck2.result.text }}\n\n只输出 JSON issues。",
         "deliver": "collect",
         "use_history": false,
         "timeout_seconds": 1800
@@ -690,8 +690,8 @@
         "params": {
           "case_id": "{{ prepare.result.case_id }}",
           "round": 2,
-          "initial_input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【第二轮起草门禁】\n{{ gate_draft2.result.summary }}\n\n【强制自检核查表】\n{{ selfcheck2.result.summary }}\n\n【待审稿】\n{{ selfcheck2.result.text }}\n\n只输出 JSON issues。",
-          "detailed_input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【强制自检核查表】\n{{ selfcheck2.result.summary }}\n\n【第二轮起草门禁】\n{{ gate_draft2.result.summary }}\n\n【待审稿】\n{{ selfcheck2.result.text }}\n\n只输出 JSON issues。"
+          "initial_input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【第二轮起草门禁】\n{{ gate_draft2.result.summary }}\n\n【强制自检核查表】\n{{ selfcheck2.result.summary }}\n\n【结构审校清单（A5，只查结构/逻辑/文体，事实由 A6 负责）】\n{{ prepare.result.review_checklist.a5 }}\n\n【待审稿】\n{{ selfcheck2.result.text }}\n\n只输出 JSON issues。",
+          "detailed_input": "【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n【强制自检核查表】\n{{ selfcheck2.result.summary }}\n\n【第二轮起草门禁】\n{{ gate_draft2.result.summary }}\n\n【事实审校清单（A6，只查事实/数字/引用，结构由 A5 负责）】\n{{ prepare.result.review_checklist.a6 }}\n\n【待审稿】\n{{ selfcheck2.result.text }}\n\n只输出 JSON issues。"
         }
       }
     },
