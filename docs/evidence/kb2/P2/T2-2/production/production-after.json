@@ -1,0 +1,70 @@
+{
+  "db": "/vol2/@appdata/trim.knowledgehub/rag-stack/data/product/langbot.db",
+  "tables": {
+    "kbx_skill_meta": {
+      "count": 22,
+      "sha256": "402a924e0ff0c210c564dbdf40dd09854c3f4cfc607c605c68cebcce6f4a308e"
+    },
+    "kbx_skill_install": {
+      "count": 22,
+      "sha256": "5f65230cced5a0d40759037d9dabcc3d12891961eaef9d5018101ab9a0ac2339"
+    },
+    "kbx_skill_version": {
+      "count": 22,
+      "sha256": "5a57758411fb8dd40b49789b3fceefbed263680dfdfcf1b69e9e15467b7bca31"
+    },
+    "kbx_skill_alias": {
+      "count": 22,
+      "sha256": "323ecb6fd17ce7f6731156c0738388885b1dcb83633b0a41346a8c6be581bc01"
+    },
+    "kbx_skill_settings": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "kbx_audit_log": {
+      "count": 52,
+      "sha256": "2732f229bb6021756c2b5bb3bf6cc5528a3e2b08788a3613f737371ac9fefb5e"
+    },
+    "kbx_writing_state": {
+      "count": 5,
+      "sha256": "75b17bf2d52c55f5d3187370890f4d1f1e4df353de4a0e9b629f884810d39e69"
+    }
+  },
+  "install_license_nonempty": 8,
+  "max_audit_id": 52,
+  "writing_prep": {
+    "conversations": 28,
+    "with_need_brief": 1,
+    "with_task_type": 1,
+    "statuses": {
+      "awaiting_confirm": 3,
+      "completed": 18,
+      "failed": 4,
+      "interviewing": 3
+    },
+    "rows_sha256": "4b68f3ffea4e9cbb9de26718a58b149620fa4c6f8138377e91a662b6242a11de"
+  },
+  "prep_agents": {
+    "知识中枢写作·方案架构师": {
+      "prep_version": "20261224-2",
+      "prompt_sha256": "f87dfc35d9bb6eecfb0efc4c5c2fc5086819898c568b2e361d997cc531e9db3b",
+      "prompt_chars": 1258,
+      "has_need_brief": false,
+      "has_task_type": false
+    },
+    "知识中枢写作·证据资料官": {
+      "prep_version": "20261224-2",
+      "prompt_sha256": "7f2e58ebe1c2a63e4748d2fcc24c2307403a4e0668280d1ea6c05346c1798869",
+      "prompt_chars": 715,
+      "has_need_brief": false,
+      "has_task_type": false
+    },
+    "知识中枢写作·需求访谈官": {
+      "prep_version": "20261224-2",
+      "prompt_sha256": "6c23b960ba130a7973288f73c5d20f97e730b95ae2206e43dbc47a71236b6cf8",
+      "prompt_chars": 3173,
+      "has_need_brief": true,
+      "has_task_type": true
+    }
+  }
+}
