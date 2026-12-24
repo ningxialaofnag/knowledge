@@ -26,6 +26,7 @@ from kb_core import skills as kb_skills
 
 from ..api.http.context import ExecutionContext
 from ..utils import constants
+from .skill_injection import assemble_skill_injection
 from .skill_metadata import normalize_skill_metadata, split_metadata_values
 
 logger = logging.getLogger(__name__)
@@ -777,11 +778,42 @@ class ProductSkillPreloader:
                 ]
             else:
                 meta['skills'] = []
-        blocks = [
-            kb_skills.injection_block(selection)
-            for selection in selections
-            if str(selection.get('body') or '').strip()
-        ]
+        # T3-2：按任务/文体/领域顺序拼装，逐包做 XML 数据边界与 token 预算；
+        # 系统规则、角色提示词和门禁不在本函数里，始终优先于技能正文。
+        rows = list(meta.get('skills') or [])
+        packages: list[dict[str, Any]] = []
+        for index, selection in enumerate(selections):
+            body = str(selection.get('body') or '')
+            if not body.strip():
+                continue
+            row = rows[index] if index < len(rows) else {}
+            record = ProductSkillService._resolve_in(
+                catalog, str(selection.get('id') or '')
+            )
+            packages.append(
+                {
+                    'id': selection.get('id') or '',
+                    'name': selection.get('name') or '',
+                    'body': body,
+                    'role': str(
+                        row.get('role')
+                        or (record or {}).get('kind')
+                        or selection.get('kind')
+                        or ''
+                    ),
+                    'reason': selection.get('reason') or '',
+                    'revision': str(
+                        row.get('revision') or (record or {}).get('revision') or ''
+                    ),
+                    'digest': str(
+                        row.get('digest') or (record or {}).get('digest') or ''
+                    ),
+                    'source': str(row.get('source') or ''),
+                }
+            )
+        assembled = assemble_skill_injection(packages)
+        budget = assembled['budget']
+        meta['budget'] = budget
         first = selections[0] if selections else {}
         first_row = (meta.get('skills') or [{}])[0]
         return {
@@ -789,11 +821,12 @@ class ProductSkillPreloader:
             'name': first.get('name') or '',
             'reason': str(first_row.get('reason') or first.get('reason') or ''),
             'score': first.get('score') or 0,
-            'text': '\n\n'.join(blocks),
+            'text': assembled['text'],
             'catalog': catalog,
             'skills': list(meta.get('skills') or []),
             'snapshot': meta,
             'missing': list(meta.get('missing') or []),
+            'budget': budget,
         }
 
 

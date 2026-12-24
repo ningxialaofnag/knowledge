@@ -29,6 +29,7 @@ from kb_core import config as kb_config
 from ..agent.runner.id import BUILTIN_LOCAL_AGENT_RUNNER_ID
 from .files import ProductFileService
 from .settings import repo_root
+from .skill_injection import estimate_tokens
 
 logger = logging.getLogger(__name__)
 
@@ -2121,6 +2122,7 @@ class ProductWritingService:
         skill_block = ''
         skill_snapshot_meta: dict[str, Any] = {}
         skill_missing: list[dict[str, Any]] = []
+        skill_budget: dict[str, Any] = {}
         if frozen is not None and 'text' in frozen:
             # T3-1：run() 已在运行开始冻结正文、目录和每包 revision，这里只消费。
             skill_block = str(frozen.get('text') or '')
@@ -2133,6 +2135,10 @@ class ProductWritingService:
             skill_missing = [
                 dict(item) for item in (frozen.get('missing') or []) if isinstance(item, dict)
             ]
+            if isinstance(frozen.get('budget'), dict):
+                skill_budget = dict(frozen['budget'])
+            elif isinstance(skill_snapshot_meta.get('budget'), dict):
+                skill_budget = dict(skill_snapshot_meta['budget'])
         elif self.skill_preloader is not None:
             try:
                 prepared_skill = await self.skill_preloader.prepare(
@@ -2158,6 +2164,10 @@ class ProductWritingService:
                     for item in (prepared_skill.get('missing') or [])
                     if isinstance(item, dict)
                 ]
+                if isinstance(prepared_skill.get('budget'), dict):
+                    skill_budget = dict(prepared_skill['budget'])
+                elif isinstance(skill_snapshot_meta.get('budget'), dict):
+                    skill_budget = dict(skill_snapshot_meta['budget'])
             except Exception as exc:  # noqa: BLE001 - 缺 Skill 不阻断写作，必须留痕
                 logger.warning('写作 Skill 预加载失败：%s', exc)
                 skill_hits = [{'error': f'{type(exc).__name__}: {exc}'[:200]}]
@@ -2195,6 +2205,8 @@ class ProductWritingService:
                 ),
                 'brief_has_skill': bool(skill_block),
                 'brief_chars': len(skill_block),
+                'brief_tokens': estimate_tokens(skill_block),
+                'budget': skill_budget,
                 'snapshot': skill_snapshot_meta,
                 'missing': skill_missing,
             },
@@ -3104,6 +3116,7 @@ class ProductWritingService:
                     'skills': prepared_skill.get('skills') or [],
                     'snapshot': prepared_skill.get('snapshot') or {},
                     'missing': prepared_skill.get('missing') or [],
+                    'budget': prepared_skill.get('budget') or {},
                 }
                 # prepare_case 会把命中 Skill 注入 brief；角色 Agent 不再重复拼接。
                 runtime.skill_prompt_injected = True

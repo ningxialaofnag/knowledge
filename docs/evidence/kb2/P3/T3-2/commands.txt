@@ -1,0 +1,49 @@
+# T3-2 关键验证命令（2026-12-24，CST）
+
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+
+# 真实路由、超限截断、数据边界与提示注入演示（临时技能仓库，不接触生产数据）
+kb-next/.venv/bin/python docs/evidence/kb2/P3/T3-2/budget_demo.py \
+  > docs/evidence/kb2/P3/T3-2/budget-demo.json
+
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+# T3-2 定向
+.venv/bin/python -m pytest -q tests/product/test_writing_skill_injection.py \
+  > ../docs/evidence/kb2/P3/T3-2/test-t3-2.txt 2>&1
+
+# T3-1/T3-2/写作/P2 链回归
+.venv/bin/python -m pytest -q \
+  tests/product/test_writing_skill_injection.py \
+  tests/product/test_writing_multi_skill.py \
+  tests/product/test_skills.py \
+  tests/product/test_writing_prep_route.py \
+  tests/product/test_writing_route_regression.py \
+  tests/product/test_writing_route.py \
+  tests/product/test_writing_route_compose.py \
+  tests/product/test_writing_prep.py \
+  tests/product/test_writing_switch.py \
+  tests/product/test_writing_prompt_contract.py \
+  tests/product/test_need_brief.py \
+  tests/product/test_webchat.py \
+  > ../docs/evidence/kb2/P3/T3-2/test-p3-chain.txt 2>&1
+
+# 静态与边界检查
+.venv/bin/python -m compileall -q src/langbot/pkg/product tests/product
+.venv/bin/python -m ruff check src/langbot/pkg/product tests/product
+.venv/bin/python tools/check_no_flask.py
+.venv/bin/python tools/check_no_cloud.py
+
+# 全量 check.sh（compileall + ruff + no_flask + no_cloud + product/native + kb_core/legacy）
+./scripts/check.sh > ../docs/evidence/kb2/P3/T3-2/check-full.txt 2>&1
+
+# 生产只读快照（前后各一次；只打开 mode=ro）
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+kb-next/.venv/bin/python docs/evidence/kb2/P3/T3-1/production/snapshot_production.py \
+  > docs/evidence/kb2/P3/T3-2/production/production-before.json
+kb-next/.venv/bin/python docs/evidence/kb2/P3/T3-1/production/snapshot_production.py \
+  > docs/evidence/kb2/P3/T3-2/production/production-after.json
+diff -u docs/evidence/kb2/P3/T3-2/production/production-before.json \
+  docs/evidence/kb2/P3/T3-2/production/production-after.json
+systemctl is-active kb-next kb-next-gw kb-app-legacy kb-api
+curl -sS http://127.0.0.1:8765/api/about
+curl -sS http://127.0.0.1:8765/healthz
