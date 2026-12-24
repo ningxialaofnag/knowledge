@@ -86,3 +86,36 @@
  1024 set:task         ok   overflow=0 off=0
  1024 set:dirsync      ok   overflow=0 off=0
  1024 set:wps          ok   overflow=0 off=0
+ 1024 set:classify     ok   overflow=0 off=0
+ 1024 set:agent_model  ok   overflow=0 off=0
+ 1024 set:agent_chat   ok   overflow=0 off=0
+ 1024 set:agent_channels ok   overflow=0 off=0
+ 1024 set:agent_flow   ok   overflow=0 off=0
+ 1024 set:agent_ext    ok   overflow=0 off=0
+ 1024 set:agent_policy ok   overflow=0 off=0
+ 1024 set:about        ok   overflow=0 off=0
+ 1440 dash      ok   overflow=0 off=0
+ 1440 agent     ok   overflow=0 off=0
+ 1440 agent-embed ok   overflow=0 off=0
+ 1440 search    ok   overflow=0 off=0
+ 1440 docs      ok   overflow=0 off=0
+ 1440 wiki      ok   overflow=0 off=0
+ 1440 nebula    ok   overflow=0 off=0
+ 1440 eval      ok   overflow=0 off=0
+ 1440 settings  ok   overflow=0 off=0
+ 1440 set:general      ok   overflow=0 off=0
+ 1440 set:gen          ok   overflow=0 off=0
+ 1440 set:graph        ok   overflow=0 off=0
+ 1440 set:task         ok   overflow=0 off=0
+ 1440 set:dirsync      ok   overflow=0 off=0
+ 1440 set:wps          ok   overflow=0 off=0
+ 1440 set:classify     ok   overflow=0 off=0
+ 1440 set:agent_model  ok   overflow=0 off=0
+ 1440 set:agent_chat   ok   overflow=0 off=0
+ 1440 set:agent_channels ok   overflow=0 off=0
+ 1440 set:agent_flow   ok   overflow=0 off=0
+ 1440 set:agent_ext    ok   overflow=0 off=0
+ 1440 set:agent_policy ok   overflow=0 off=0
+ 1440 set:about        ok   overflow=0 off=0
+
+== 有问题的页面/视口: 0 ==
