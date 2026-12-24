@@ -2,6 +2,18 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-25 03:28 P5/T5-2 外部包验收流程完成
+
+- **任务**：P5/T5-2（T5-1 已验收）；按《通用技能包兼容规范》做外部包统一验收：目录体检、样例、许可、脚本、凭据、路径、大小；标准/非标准/有脚本/缺许可/不可信包分支；不自动执行脚本；不可信包不自动装；审计完整。
+- **结果**：**PASS**。统一验收探针 **10/10**：标准包、缺 description 先改造预览后确认安装、脚本转插件且脚本标记未执行、缺许可先确认再装、凭据/越界路径/条目超限/单文件超限拒绝、缺样例提示、安装→卸载→重装；凭据值/URL query 不进审计。`skill_catalog_check` 补凭据扫描与 `tests` 样例定位（`--require-samples`）。真实 `builtin/skills` 目录体检 19 包 **0 错误/0 待确认/16 提示**（legacy_kind 4、sample_missing 12），退出 0。
+- **S-505 已修**：`SkillMetaStore.forget_installed` 清理 `kbx_skill_meta`/`install`/`alias` 当前索引并保留 `kbx_skill_version` 历史；卸载与安装时清理陈旧索引并写审计。真实 dev（T5-1 数据副本）初始 23 条但有 `find-skills` 陈旧元数据：重装触发 `skill.install.stale_cleanup` 成功（审计 57，目录 24）；卸载回 23、meta/install/alias 各 0、版本历史 1 条（审计 61）；再装成功（审计 62–64）；收尾卸载恢复 23（审计 65）。`kbx_skill_version` 只增不删。
+- **审计**：成功 `skill.install.url` + `skill.install.acceptance`；拒绝 `skill.install.rejected`；自动分支 `skill.install.branch`；改造 `skill.transform.preview/install`；卸载 `skill.uninstall.cleanup`。验收审计记录字段/许可/凭据·路径·大小·脚本检查/样例状态。
+- **验证**：T5-2 定向 **70 passed**；相关链 **133 passed**；全量 `check.sh` **EXIT=0**（product/native **1178 passed**、kb_core/legacy **103 passed**）。
+- **UI**：T5-2 未改任何模板/样式/前端脚本。按流程试跑 `tools/ui/audit.py --quick` 发现当前 2.0 页面与巡检选择器既有不一致（`writing_skill_options` 查 `data-id` 而当前用 `data-pick`；docs 标题旧期望“文档库”而当前按用户口径为“文档管理”），dev 另有 2 个设置页超时；登记 **S-507**，不阻断 T5-2，留 P6/T6-1 全量 UI 验收统一同步。`settings-agent_ext` 相关巡检 PASS。
+- **边界/生产**：真实网络安装/卸载只在隔离 dev 18765（数据根 `kb-next-dev/kb-root/data/product`）执行，结束时 dev 23 条、无 `find-skills`、已停。**生产未部署、未重启、未改数据**：四服务 active，`kb-next` MainPID **863785**、启动 **2026-12-24 21:35:07**、版本 **1.6.6**、`/healthz` ok；技能 22 条，`kbx_skill_*` 22/22/22/22、audit 52，与 T5-1 基线一致。未改 A1–A8 主链路，未新增服务/端口/角色/表。
+- **代码/证据提交**：代码提交 `94ab661`（验收/审计/S-505）；证据与台账为本轮提交；交接标签 `handoff-lead-20261225-0332`。证据目录 `docs/evidence/kb2/P5/T5-2/`。
+- **下一步**：**P5/T5-3 补充核心文种与领域包**；每个新增包带样例，独立安装/改名/启停/卸载，目录体检 0 错误，不改已有包 id。S-507 留 P6/T6-1；S-483 仍在。
+
 ## 2026-12-25 03:06 P5/T5-1 按名字找候选全流程完成
 
 - **任务**：P5/T5-1（P4 阶段门已过）；对话/设置按名称搜索技能候选，展示来源、许可、更新时间、简介；用户确认后安装；无外网/无结果给 HTTPS/zip 入口；不新造市场/后台；入口不误判写作。

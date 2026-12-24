@@ -1,0 +1,1153 @@
+{
+  "schema": "kb.skill-catalog-check/v1",
+  "ok": true,
+  "status": "warnings",
+  "exit_code": 0,
+  "targets": [
+    "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills"
+  ],
+  "summary": {
+    "packages": 19,
+    "errors": 0,
+    "confirmations": 0,
+    "warnings": 16,
+    "by_code": {
+      "legacy_kind": 4,
+      "sample_missing": 12
+    }
+  },
+  "packages": [
+    {
+      "name": "biaoshu",
+      "display_name": "投标文件编制",
+      "description_chars": 39,
+      "body_chars": 1438,
+      "kind": "writing",
+      "kind_raw": "writing",
+      "triggers": [
+        "投标",
+        "投标文件",
+        "标书",
+        "应答",
+        "技术响应",
+        "商务响应",
+        "述标"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/biaoshu",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/biaoshu/SKILL.md",
+      "file_count": 1,
+      "total_bytes": 4017,
+      "script_files": [],
+      "credential_files_scanned": 1,
+      "status": "warnings",
+      "sample": {
+        "declared": false,
+        "locatable": null,
+        "declared_paths": [],
+        "found_paths": [],
+        "files": 0,
+        "warning": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。"
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 1
+      },
+      "issues": [
+        {
+          "level": "warning",
+          "code": "sample_missing",
+          "rule": "SK-07",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/biaoshu/SKILL.md",
+          "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+          "package": "biaoshu",
+          "field": "tests"
+        }
+      ]
+    },
+    {
+      "name": "computer-expert",
+      "display_name": "计算机专家",
+      "description_chars": 103,
+      "body_chars": 1034,
+      "kind": "domain",
+      "kind_raw": "domain",
+      "triggers": [
+        "计算机论文",
+        "算法",
+        "实验",
+        "技术参数",
+        "软件架构",
+        "程序开发"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/computer-expert",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/computer-expert/SKILL.md",
+      "file_count": 3,
+      "total_bytes": 5775,
+      "script_files": [],
+      "credential_files_scanned": 3,
+      "status": "clean",
+      "sample": {
+        "declared": true,
+        "locatable": true,
+        "declared_paths": [
+          "tests"
+        ],
+        "found_paths": [
+          "tests"
+        ],
+        "files": 1,
+        "warning": ""
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 0
+      },
+      "issues": []
+    },
+    {
+      "name": "ehs-expert",
+      "display_name": "安全环保专家",
+      "description_chars": 109,
+      "body_chars": 1003,
+      "kind": "domain",
+      "kind_raw": "domain",
+      "triggers": [
+        "安全环保",
+        "安全生产",
+        "环境保护",
+        "环评",
+        "排污",
+        "应急预案",
+        "职业健康"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/ehs-expert",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/ehs-expert/SKILL.md",
+      "file_count": 3,
+      "total_bytes": 5675,
+      "script_files": [],
+      "credential_files_scanned": 3,
+      "status": "clean",
+      "sample": {
+        "declared": true,
+        "locatable": true,
+        "declared_paths": [
+          "tests"
+        ],
+        "found_paths": [
+          "tests"
+        ],
+        "files": 1,
+        "warning": ""
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 0
+      },
+      "issues": []
+    },
+    {
+      "name": "excel",
+      "display_name": "台账与统计表",
+      "description_chars": 48,
+      "body_chars": 1134,
+      "kind": "writing",
+      "kind_raw": "office",
+      "triggers": [
+        "台账",
+        "清单",
+        "统计表",
+        "汇总表",
+        "花名册",
+        "进度表",
+        "对照表",
+        "明细表",
+        "预算表",
+        "工作表"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/excel",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/excel/SKILL.md",
+      "file_count": 1,
+      "total_bytes": 3237,
+      "script_files": [],
+      "credential_files_scanned": 1,
+      "status": "warnings",
+      "sample": {
+        "declared": false,
+        "locatable": null,
+        "declared_paths": [],
+        "found_paths": [],
+        "files": 0,
+        "warning": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。"
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 2
+      },
+      "issues": [
+        {
+          "level": "warning",
+          "code": "legacy_kind",
+          "rule": "SK-04",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/excel/SKILL.md",
+          "message": "kind='office' 为旧值，读取归一为 writing",
+          "package": "excel",
+          "field": "kind"
+        },
+        {
+          "level": "warning",
+          "code": "sample_missing",
+          "rule": "SK-07",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/excel/SKILL.md",
+          "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+          "package": "excel",
+          "field": "tests"
+        }
+      ]
+    },
+    {
+      "name": "fangan",
+      "display_name": "方案与立项建议书",
+      "description_chars": 51,
+      "body_chars": 2178,
+      "kind": "writing",
+      "kind_raw": "writing",
+      "triggers": [
+        "方案",
+        "实施方案",
+        "建设方案",
+        "技术方案",
+        "立项建议书",
+        "可研",
+        "可行性研究",
+        "规划"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/fangan",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/fangan/SKILL.md",
+      "file_count": 1,
+      "total_bytes": 5942,
+      "script_files": [],
+      "credential_files_scanned": 1,
+      "status": "warnings",
+      "sample": {
+        "declared": false,
+        "locatable": null,
+        "declared_paths": [],
+        "found_paths": [],
+        "files": 0,
+        "warning": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。"
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 1
+      },
+      "issues": [
+        {
+          "level": "warning",
+          "code": "sample_missing",
+          "rule": "SK-07",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/fangan/SKILL.md",
+          "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+          "package": "fangan",
+          "field": "tests"
+        }
+      ]
+    },
+    {
+      "name": "gongwen",
+      "display_name": "公文写作",
+      "description_chars": 40,
+      "body_chars": 1745,
+      "kind": "writing",
+      "kind_raw": "writing",
+      "triggers": [
+        "公文",
+        "通知",
+        "请示",
+        "报告",
+        "函",
+        "纪要",
+        "意见",
+        "批复",
+        "通报",
+        "决定",
+        "红头"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/gongwen",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/gongwen/SKILL.md",
+      "file_count": 1,
+      "total_bytes": 4682,
+      "script_files": [],
+      "credential_files_scanned": 1,
+      "status": "warnings",
+      "sample": {
+        "declared": false,
+        "locatable": null,
+        "declared_paths": [],
+        "found_paths": [],
+        "files": 0,
+        "warning": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。"
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 1
+      },
+      "issues": [
+        {
+          "level": "warning",
+          "code": "sample_missing",
+          "rule": "SK-07",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/gongwen/SKILL.md",
+          "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+          "package": "gongwen",
+          "field": "tests"
+        }
+      ]
+    },
+    {
+      "name": "grilling",
+      "display_name": "写作需求访谈",
+      "description_chars": 66,
+      "body_chars": 880,
+      "kind": "task",
+      "kind_raw": "interview",
+      "triggers": [
+        "Grill Me",
+        "grilling",
+        "需求访谈",
+        "拷问需求",
+        "盘问需求"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/grilling",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/grilling/SKILL.md",
+      "file_count": 1,
+      "total_bytes": 2956,
+      "script_files": [],
+      "credential_files_scanned": 1,
+      "status": "warnings",
+      "sample": {
+        "declared": false,
+        "locatable": null,
+        "declared_paths": [],
+        "found_paths": [],
+        "files": 0,
+        "warning": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。"
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 2
+      },
+      "issues": [
+        {
+          "level": "warning",
+          "code": "legacy_kind",
+          "rule": "SK-04",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/grilling/SKILL.md",
+          "message": "kind='interview' 为旧值，读取归一为 task",
+          "package": "grilling",
+          "field": "kind"
+        },
+        {
+          "level": "warning",
+          "code": "sample_missing",
+          "rule": "SK-07",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/grilling/SKILL.md",
+          "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+          "package": "grilling",
+          "field": "tests"
+        }
+      ]
+    },
+    {
+      "name": "guifan",
+      "display_name": "技术规范编制",
+      "description_chars": 47,
+      "body_chars": 1916,
+      "kind": "writing",
+      "kind_raw": "writing",
+      "triggers": [
+        "技术规范",
+        "技术规范书",
+        "技术条件",
+        "技术标准",
+        "规范书",
+        "技术要求"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/guifan",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/guifan/SKILL.md",
+      "file_count": 1,
+      "total_bytes": 4962,
+      "script_files": [],
+      "credential_files_scanned": 1,
+      "status": "warnings",
+      "sample": {
+        "declared": false,
+        "locatable": null,
+        "declared_paths": [],
+        "found_paths": [],
+        "files": 0,
+        "warning": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。"
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 1
+      },
+      "issues": [
+        {
+          "level": "warning",
+          "code": "sample_missing",
+          "rule": "SK-07",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/guifan/SKILL.md",
+          "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+          "package": "guifan",
+          "field": "tests"
+        }
+      ]
+    },
+    {
+      "name": "jiancha",
+      "display_name": "交付前质检与退稿意见",
+      "description_chars": 71,
+      "body_chars": 1152,
+      "kind": "task",
+      "kind_raw": "delivery",
+      "triggers": [
+        "检查",
+        "质检",
+        "审稿",
+        "校核",
+        "有没有问题",
+        "把把关",
+        "退稿意见",
+        "核对",
+        "逐字校",
+        "改错"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/jiancha",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/jiancha/SKILL.md",
+      "file_count": 1,
+      "total_bytes": 3639,
+      "script_files": [],
+      "credential_files_scanned": 1,
+      "status": "warnings",
+      "sample": {
+        "declared": false,
+        "locatable": null,
+        "declared_paths": [],
+        "found_paths": [],
+        "files": 0,
+        "warning": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。"
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 2
+      },
+      "issues": [
+        {
+          "level": "warning",
+          "code": "legacy_kind",
+          "rule": "SK-04",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/jiancha/SKILL.md",
+          "message": "kind='delivery' 为旧值，读取归一为 task",
+          "package": "jiancha",
+          "field": "kind"
+        },
+        {
+          "level": "warning",
+          "code": "sample_missing",
+          "rule": "SK-07",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/jiancha/SKILL.md",
+          "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+          "package": "jiancha",
+          "field": "tests"
+        }
+      ]
+    },
+    {
+      "name": "jishu-wendang",
+      "display_name": "技术文档",
+      "description_chars": 54,
+      "body_chars": 1683,
+      "kind": "writing",
+      "kind_raw": "writing",
+      "triggers": [
+        "技术文档",
+        "设计方案",
+        "详细设计",
+        "接口文档",
+        "运维手册",
+        "用户手册",
+        "测试报告",
+        "技术报告"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/jishu-wendang",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/jishu-wendang/SKILL.md",
+      "file_count": 1,
+      "total_bytes": 4564,
+      "script_files": [],
+      "credential_files_scanned": 1,
+      "status": "warnings",
+      "sample": {
+        "declared": false,
+        "locatable": null,
+        "declared_paths": [],
+        "found_paths": [],
+        "files": 0,
+        "warning": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。"
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 1
+      },
+      "issues": [
+        {
+          "level": "warning",
+          "code": "sample_missing",
+          "rule": "SK-07",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/jishu-wendang/SKILL.md",
+          "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+          "package": "jishu-wendang",
+          "field": "tests"
+        }
+      ]
+    },
+    {
+      "name": "legal-finance-expert",
+      "display_name": "法律财务专家",
+      "description_chars": 89,
+      "body_chars": 1124,
+      "kind": "domain",
+      "kind_raw": "domain",
+      "triggers": [
+        "法律",
+        "财务",
+        "合同",
+        "合规",
+        "发票",
+        "税务",
+        "预算"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/legal-finance-expert",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/legal-finance-expert/SKILL.md",
+      "file_count": 3,
+      "total_bytes": 6077,
+      "script_files": [],
+      "credential_files_scanned": 3,
+      "status": "clean",
+      "sample": {
+        "declared": true,
+        "locatable": true,
+        "declared_paths": [
+          "tests"
+        ],
+        "found_paths": [
+          "tests"
+        ],
+        "files": 1,
+        "warning": ""
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 0
+      },
+      "issues": []
+    },
+    {
+      "name": "lunwen",
+      "display_name": "论文与研究报告",
+      "description_chars": 45,
+      "body_chars": 1750,
+      "kind": "writing",
+      "kind_raw": "writing",
+      "triggers": [
+        "论文",
+        "期刊",
+        "学术",
+        "研究报告",
+        "技术论文",
+        "投稿",
+        "摘要",
+        "文献综述"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/lunwen",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/lunwen/SKILL.md",
+      "file_count": 1,
+      "total_bytes": 4830,
+      "script_files": [],
+      "credential_files_scanned": 1,
+      "status": "warnings",
+      "sample": {
+        "declared": false,
+        "locatable": null,
+        "declared_paths": [],
+        "found_paths": [],
+        "files": 0,
+        "warning": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。"
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 1
+      },
+      "issues": [
+        {
+          "level": "warning",
+          "code": "sample_missing",
+          "rule": "SK-07",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/lunwen/SKILL.md",
+          "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+          "package": "lunwen",
+          "field": "tests"
+        }
+      ]
+    },
+    {
+      "name": "polish-task",
+      "display_name": "润色",
+      "description_chars": 73,
+      "body_chars": 552,
+      "kind": "task",
+      "kind_raw": "task",
+      "triggers": [
+        "润色",
+        "措辞",
+        "语句通顺",
+        "文字打磨",
+        "语感"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/polish-task",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/polish-task/SKILL.md",
+      "file_count": 2,
+      "total_bytes": 2703,
+      "script_files": [],
+      "credential_files_scanned": 2,
+      "status": "clean",
+      "sample": {
+        "declared": true,
+        "locatable": true,
+        "declared_paths": [
+          "tests"
+        ],
+        "found_paths": [
+          "tests"
+        ],
+        "files": 1,
+        "warning": ""
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 0
+      },
+      "issues": []
+    },
+    {
+      "name": "ppt",
+      "display_name": "汇报材料（PPT）",
+      "description_chars": 54,
+      "body_chars": 1516,
+      "kind": "writing",
+      "kind_raw": "office",
+      "triggers": [
+        "PPT",
+        "ppt",
+        "幻灯片",
+        "演示文稿",
+        "汇报材料",
+        "宣讲",
+        "路演",
+        "述职",
+        "培训课件",
+        "工作总结汇报"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/ppt",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/ppt/SKILL.md",
+      "file_count": 1,
+      "total_bytes": 3634,
+      "script_files": [],
+      "credential_files_scanned": 1,
+      "status": "warnings",
+      "sample": {
+        "declared": false,
+        "locatable": null,
+        "declared_paths": [],
+        "found_paths": [],
+        "files": 0,
+        "warning": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。"
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 2
+      },
+      "issues": [
+        {
+          "level": "warning",
+          "code": "legacy_kind",
+          "rule": "SK-04",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/ppt/SKILL.md",
+          "message": "kind='office' 为旧值，读取归一为 writing",
+          "package": "ppt",
+          "field": "kind"
+        },
+        {
+          "level": "warning",
+          "code": "sample_missing",
+          "rule": "SK-07",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/ppt/SKILL.md",
+          "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+          "package": "ppt",
+          "field": "tests"
+        }
+      ]
+    },
+    {
+      "name": "review-task",
+      "display_name": "审校",
+      "description_chars": 86,
+      "body_chars": 753,
+      "kind": "task",
+      "kind_raw": "task",
+      "triggers": [
+        "审校",
+        "审阅",
+        "校对",
+        "复审"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/review-task",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/review-task/SKILL.md",
+      "file_count": 2,
+      "total_bytes": 3301,
+      "script_files": [],
+      "credential_files_scanned": 2,
+      "status": "clean",
+      "sample": {
+        "declared": true,
+        "locatable": true,
+        "declared_paths": [
+          "tests"
+        ],
+        "found_paths": [
+          "tests"
+        ],
+        "files": 1,
+        "warning": ""
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 0
+      },
+      "issues": []
+    },
+    {
+      "name": "revise-task",
+      "display_name": "修改",
+      "description_chars": 80,
+      "body_chars": 737,
+      "kind": "task",
+      "kind_raw": "task",
+      "triggers": [
+        "修改",
+        "改一改",
+        "修订",
+        "改写",
+        "调整结构"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/revise-task",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/revise-task/SKILL.md",
+      "file_count": 2,
+      "total_bytes": 3227,
+      "script_files": [],
+      "credential_files_scanned": 2,
+      "status": "clean",
+      "sample": {
+        "declared": true,
+        "locatable": true,
+        "declared_paths": [
+          "tests"
+        ],
+        "found_paths": [
+          "tests"
+        ],
+        "files": 1,
+        "warning": ""
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 0
+      },
+      "issues": []
+    },
+    {
+      "name": "writing-task",
+      "display_name": "写作",
+      "description_chars": 73,
+      "body_chars": 849,
+      "kind": "task",
+      "kind_raw": "task",
+      "triggers": [
+        "写一篇",
+        "写一份",
+        "起草",
+        "新写",
+        "从头写"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/writing-task",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/writing-task/SKILL.md",
+      "file_count": 2,
+      "total_bytes": 3537,
+      "script_files": [],
+      "credential_files_scanned": 2,
+      "status": "clean",
+      "sample": {
+        "declared": true,
+        "locatable": true,
+        "declared_paths": [
+          "tests"
+        ],
+        "found_paths": [
+          "tests"
+        ],
+        "files": 1,
+        "warning": ""
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 0
+      },
+      "issues": []
+    },
+    {
+      "name": "zhaobiao",
+      "display_name": "招标文件编制",
+      "description_chars": 47,
+      "body_chars": 2394,
+      "kind": "writing",
+      "kind_raw": "writing",
+      "triggers": [
+        "招标",
+        "招标文件",
+        "采购文件",
+        "询价",
+        "竞争性谈判",
+        "评标",
+        "投标人须知"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/zhaobiao",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/zhaobiao/SKILL.md",
+      "file_count": 1,
+      "total_bytes": 6280,
+      "script_files": [],
+      "credential_files_scanned": 1,
+      "status": "warnings",
+      "sample": {
+        "declared": false,
+        "locatable": null,
+        "declared_paths": [],
+        "found_paths": [],
+        "files": 0,
+        "warning": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。"
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 1
+      },
+      "issues": [
+        {
+          "level": "warning",
+          "code": "sample_missing",
+          "rule": "SK-07",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/zhaobiao/SKILL.md",
+          "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+          "package": "zhaobiao",
+          "field": "tests"
+        }
+      ]
+    },
+    {
+      "name": "zhidu",
+      "display_name": "制度起草",
+      "description_chars": 46,
+      "body_chars": 1971,
+      "kind": "writing",
+      "kind_raw": "writing",
+      "triggers": [
+        "制度",
+        "管理办法",
+        "规定",
+        "细则",
+        "工作规则",
+        "管理规范",
+        "暂行办法",
+        "章程"
+      ],
+      "source": "builtin",
+      "license": "MIT",
+      "license_source": "frontmatter",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/zhidu",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/zhidu/SKILL.md",
+      "file_count": 1,
+      "total_bytes": 5595,
+      "script_files": [],
+      "credential_files_scanned": 1,
+      "status": "warnings",
+      "sample": {
+        "declared": false,
+        "locatable": null,
+        "declared_paths": [],
+        "found_paths": [],
+        "files": 0,
+        "warning": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。"
+      },
+      "counts": {
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 1
+      },
+      "issues": [
+        {
+          "level": "warning",
+          "code": "sample_missing",
+          "rule": "SK-07",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/zhidu/SKILL.md",
+          "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+          "package": "zhidu",
+          "field": "tests"
+        }
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "level": "warning",
+      "code": "sample_missing",
+      "rule": "SK-07",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/biaoshu/SKILL.md",
+      "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+      "package": "biaoshu",
+      "field": "tests"
+    },
+    {
+      "level": "warning",
+      "code": "legacy_kind",
+      "rule": "SK-04",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/excel/SKILL.md",
+      "message": "kind='office' 为旧值，读取归一为 writing",
+      "package": "excel",
+      "field": "kind"
+    },
+    {
+      "level": "warning",
+      "code": "sample_missing",
+      "rule": "SK-07",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/excel/SKILL.md",
+      "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+      "package": "excel",
+      "field": "tests"
+    },
+    {
+      "level": "warning",
+      "code": "sample_missing",
+      "rule": "SK-07",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/fangan/SKILL.md",
+      "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+      "package": "fangan",
+      "field": "tests"
+    },
+    {
+      "level": "warning",
+      "code": "sample_missing",
+      "rule": "SK-07",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/gongwen/SKILL.md",
+      "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+      "package": "gongwen",
+      "field": "tests"
+    },
+    {
+      "level": "warning",
+      "code": "legacy_kind",
+      "rule": "SK-04",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/grilling/SKILL.md",
+      "message": "kind='interview' 为旧值，读取归一为 task",
+      "package": "grilling",
+      "field": "kind"
+    },
+    {
+      "level": "warning",
+      "code": "sample_missing",
+      "rule": "SK-07",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/grilling/SKILL.md",
+      "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+      "package": "grilling",
+      "field": "tests"
+    },
+    {
+      "level": "warning",
+      "code": "sample_missing",
+      "rule": "SK-07",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/guifan/SKILL.md",
+      "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+      "package": "guifan",
+      "field": "tests"
+    },
+    {
+      "level": "warning",
+      "code": "legacy_kind",
+      "rule": "SK-04",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/jiancha/SKILL.md",
+      "message": "kind='delivery' 为旧值，读取归一为 task",
+      "package": "jiancha",
+      "field": "kind"
+    },
+    {
+      "level": "warning",
+      "code": "sample_missing",
+      "rule": "SK-07",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/jiancha/SKILL.md",
+      "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+      "package": "jiancha",
+      "field": "tests"
+    },
+    {
+      "level": "warning",
+      "code": "sample_missing",
+      "rule": "SK-07",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/jishu-wendang/SKILL.md",
+      "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+      "package": "jishu-wendang",
+      "field": "tests"
+    },
+    {
+      "level": "warning",
+      "code": "sample_missing",
+      "rule": "SK-07",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/lunwen/SKILL.md",
+      "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+      "package": "lunwen",
+      "field": "tests"
+    },
+    {
+      "level": "warning",
+      "code": "legacy_kind",
+      "rule": "SK-04",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/ppt/SKILL.md",
+      "message": "kind='office' 为旧值，读取归一为 writing",
+      "package": "ppt",
+      "field": "kind"
+    },
+    {
+      "level": "warning",
+      "code": "sample_missing",
+      "rule": "SK-07",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/ppt/SKILL.md",
+      "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+      "package": "ppt",
+      "field": "tests"
+    },
+    {
+      "level": "warning",
+      "code": "sample_missing",
+      "rule": "SK-07",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/zhaobiao/SKILL.md",
+      "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+      "package": "zhaobiao",
+      "field": "tests"
+    },
+    {
+      "level": "warning",
+      "code": "sample_missing",
+      "rule": "SK-07",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/zhidu/SKILL.md",
+      "message": "未声明 tests/样例；外部包可装，但核心包与新包应补样例。",
+      "package": "zhidu",
+      "field": "tests"
+    }
+  ]
+}

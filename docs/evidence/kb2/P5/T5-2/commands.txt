@@ -1,0 +1,120 @@
+# T5-2 命令与证据（2026-12-25）
+
+## 1. 开工与测试
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+git status --short
+git log --oneline -5
+# 读 docs/HANDOFF.md、P5/T5-1 验收卡、任务级执行计划 T5-2、通用技能包兼容规范。
+
+cd kb-next
+.venv/bin/python -m pytest \
+  tests/product/test_skill_meta.py \
+  tests/product/test_skill_install.py \
+  tests/product/test_skill_catalog_check.py \
+  -q > ../docs/evidence/kb2/P5/T5-2/tests-t5-2.txt 2>&1
+# 70 passed
+
+.venv/bin/python -m pytest \
+  tests/product/test_skill_*.py \
+  tests/product/test_extension_policy_text.py \
+  tests/product/test_step18_extensions.py \
+  tests/product/test_writing_multi_skill.py \
+  tests/product/test_writing_skill_injection.py \
+  -q > ../docs/evidence/kb2/P5/T5-2/tests-related.txt 2>&1
+# 133 passed
+
+./scripts/check.sh > /tmp/t5-2-check-full.txt 2>&1
+# EXIT=0: product/native 1178 passed; kb_core/legacy 103 passed
+```
+
+## 2. 统一验收探针（临时隔离目录，不碰生产）
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+.venv/bin/python ../docs/evidence/kb2/P5/T5-2/acceptance_probe.py \
+  > ../docs/evidence/kb2/P5/T5-2/acceptance-report.json
+# 10/10 PASS：标准包、缺 description 改造、脚本转插件、缺许可确认、
+# 凭据拒绝、越界路径、条目超限、单文件超限、缺样例提示、安装→卸载→重装。
+```
+
+## 3. 目录体检（真实 builtin/skills，只读）
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+.venv/bin/python tools/skill_catalog_check.py \
+  --json --require-samples builtin/skills \
+  > ../docs/evidence/kb2/P5/T5-2/catalog-builtin-require-samples.json
+# warnings / exit 0：19 包，0 错误、0 待确认、16 提示
+#   （legacy_kind 4、sample_missing 12；样例缺失只提示，不拒绝外部包）
+# 凭据扫描按 SK-09 命中即 error，不输出凭据值。
+```
+
+## 4. 真实 dev：T5-1 数据副本上的生命周期
+
+使用 T5-1 的 dev 数据根（`LANGBOT_DATA_ROOT=$KB_ROOT/data/product`），
+只在本机隔离 18765 执行；结束时停 dev。
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+export KB_DEV_ROOT=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev
+export KB_ROOT=$KB_DEV_ROOT/kb-root
+export KB_DATA_DIR=$KB_ROOT/data
+export KB_SOURCES_DIR=$KB_ROOT/sources
+export KB_OUTPUT_DIR=$KB_DEV_ROOT/outputs
+export LANGBOT_DATA_ROOT=$KB_ROOT/data/product
+./scripts/kbp.sh up
+
+cd ..
+curl -sS http://127.0.0.1:18765/api/skills \
+  > docs/evidence/kb2/P5/T5-2/dev/skills-before.json
+# 初始 23 条（含 skill-creator）；kbx 元数据有 find-skills 的旧残留，目录中没有该技能。
+
+# 1) 重装被旧卸载残留占名的 find-skills：stale_metadata_cleanup 命中并成功。
+curl -sS -X POST \
+  http://127.0.0.1:18765/api/product/settings/extensions/skills/install-url \
+  -H 'Content-Type: application/json' \
+  --data '{"url":"https://raw.githubusercontent.com/vercel-labs/skills/main/skills/find-skills/SKILL.md","confirm_local_use":true}' \
+  -o docs/evidence/kb2/P5/T5-2/dev/install-first.json
+# HTTP 200 / installed true / stale_metadata_cleanup.removed true / skill.install.stale_cleanup 审计 id 57
+
+# 2) 卸载：meta/install/alias 清理，版本历史保留。
+curl -sS -X DELETE \
+  http://127.0.0.1:18765/api/product/settings/extensions/skills/find-skills \
+  -o docs/evidence/kb2/P5/T5-2/dev/uninstall-first.json
+# 目录 24→23；meta/install/alias 各 -1；find-skills 版本历史保留 1 条；审计 skill.uninstall.cleanup id 61
+
+# 3) 再次安装同一链接：不再有残留，成功。
+curl -sS -X POST ... 同上 ... -o docs/evidence/kb2/P5/T5-2/dev/install-second.json
+# HTTP 200 / installed true / stale_metadata_cleanup null
+
+# 4) 收尾卸载，恢复 23 条 dev 目录。
+curl -sS -X DELETE ... -o docs/evidence/kb2/P5/T5-2/dev/uninstall-final.json
+
+# 核对状态文件：dev/state-before.json、state-after-first-install.json、
+# state-after-uninstall.json、state-after-reinstall.json、state-after-final-uninstall.json
+./scripts/kbp.sh down
+```
+
+## 5. 生产只读核对
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+curl -sS http://127.0.0.1:8765/api/version
+curl -sS http://127.0.0.1:8765/api/skills \
+  > docs/evidence/kb2/P5/T5-2/production/skills.json
+# 生产 22 条，无 find-skills；data/product/langbot.db 22/22/22/22/52（audit max 52）。
+# kb-next MainPID 863785，ActiveEnterTimestamp 2026-12-24 21:35:07，active；dev 18765 未监听。
+```
+
+## 6. UI 巡检（非本任务门禁，仅记录）
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+../venv/bin/python tools/ui/audit.py --quick --url http://127.0.0.1:8765/ \
+  > ../docs/evidence/kb2/P5/T5-2/ui-audit-quick.txt 2>&1
+# 当前 1.6.6 生产页有 6 项写法与当前 audit 选择器不匹配（writing_skill_options、docs title）失败。
+# 另一次 dev 2.0 巡检有 8 项（含 2 个设置页 timeout）；T5-2 未改任何模板/样式/前端脚本，
+# 该失败不作为 T5-2 门禁，留 P6/T6-1 统一处理。
+```

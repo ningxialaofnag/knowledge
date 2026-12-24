@@ -1,0 +1,7 @@
+captured_at=2026-12-25 03:27:17 CST
+dev_18765_listening=0
+MainPID=863785
+ActiveState=active
+ActiveEnterTimestamp=Thu 2026-12-24 21:35:07 CST
+{"commit":"94ab661","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-25 03:27:17","version":"1.6.6"}
+
