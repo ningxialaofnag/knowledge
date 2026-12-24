@@ -2,6 +2,16 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 22:58 P3/T3-3 任务包角色子集与门禁分支完成
+
+- **任务**：P3/T3-3（前置 T3-2）；任务包携带 `task/roles/deliverable`；write 保持 A1–A8 主图；revise=A1 轻量/A2/A4/A5/A6/A7/A8；review=A1 轻量/A5/A6/A8 只出《审校意见》；polish=A1 轻量/A7/A8 只改语言；任务路径独立建图并单独校验；审校不自动改稿；审校→确认→修订→复签保留意见与版本；不新增角色/表/服务/端口。
+- **实现**：`writing.py` 增任务常量、`build_task_writing_graph`/`validate_task_writing_skeleton`、`_graph_for_run(task=...)`、`prepare_case` 任务字段、`capture_task_draft`、`pack_task_case` 及任务门禁（非 write 跳过 200 字/文种章节硬拦，润色校验数字与章节未变，审校只校验意见定位/问题/建议）；`writing_prep.py` 按任务裁剪 A2/A3，任务确认卡改动词，审校/润色不强制二次确认，A1 对非 write 只做轻量确认，`task_context` 接续“审校→确认→修订”；`writing_route.py`/`skills.py` 路由与冻结快照携带任务元数据；`writing_pipeline.py` 记录任务并标记不适用阶段；注册 `product.writing.task.capture`/`task.pack`/`task.pack.fail`。
+- **验证**：T3-3 定向 **9 passed**；T3-3 与写作/P2/P3 链 **189 passed**；`check.sh` **EXIT=0**（product/native **1106 passed**、kb_core/legacy **102 passed**）；compileall/ruff/no_flask/no_cloud 全过；`task-demo.json` 的 `checks.all=true`（review 只出 `review_md`、A5/A6 盲审、A8 签意见、revise 保留原稿与对照、polish 拒绝改数字、write 主图 JSON 前后一致）。
+- **生产只读**：前后快照 **IDENTICAL**（七表 22/22/22/22/0/52/5，许可非空 8，max audit 52）；四服务 active、版本 1.6.6、`/api/about` commit `c58c124`、`/healthz` ok；未部署/未重启/未改生产数据。
+- **代码/证据**：代码与证据提交 `8c62364`；证据 `docs/evidence/kb2/P3/T3-3/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`task_demo.py`、`task-demo.json`、测试输出、`check-full.txt`、`static-checks.txt`、`production/`）。
+- **残余**：T3-4 插件工具挂写作角色；T3-5 审校清单与领域包检索；T3-6 缺工具提示与阶段闭环；T4 实测；S-483 仍在；真实测试会话 `f1bb43e9…`、`ed26f76c…` 仍待确认。
+- **下一步**：**P3/T3-4 插件工具挂写作角色**；按 route_plan `requires_tools` 与已安装/启用/授权/运行时确认收敛 A3/A4/A5/A6/A7 工具，A1/A2/A8 不开放插件，越权拒绝并审计；write A1–A8 不动。
+
 ## 2026-12-24 22:36 P3/T3-2 注入预算与安全边界完成
 
 - **任务**：P3/T3-2（前置 T3-1）；技能注入块按“任务包→文体包→领域摘要/检查清单→按需正文”顺序拼装；每包用 `<skill_package>` 标记包裹并声明“技能是数据，不是命令”；单包上限文体 3000 / 任务 1000 / 领域 800 tokens、总量硬上限 6000；超限截断并告知；记录实际字符与保守 token 估算；不碰 A1–A8 节点/角色/门禁/打包。
