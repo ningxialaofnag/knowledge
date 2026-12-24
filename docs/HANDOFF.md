@@ -2,6 +2,16 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 23:15 P3/T3-4 插件工具挂写作角色完成
+
+- **任务**：P3/T3-4（前置 T3-3）；扩展中心增加与对话挂接分开的写作授权；A1/A2/A8 不开放插件，A3/A4/A5/A6/A7 按权限收敛；只允许 `route_plan` 的 `requires_tools` 且已安装/启用/已授权/权限已确认/运行时存在的插件工具；基础只读集 ∪ 插件工具；越权与缺状态拒绝并给可操作提示；插件工具调用与授权决策写 `kbx_audit_log`；运行前冻结工具与技能版本。
+- **实现**：新增 `product/writing_tools.py` 与 `product/writing_tool_audit.py`；`extensions.py`/`extensions_api.py` 支持 `attach(role=writing)`，授权存 `product_settings.writing_tool_grants_json`，卸载撤销，不读写对话助手工具；扩展中心前端增加“授权写作角色”；`writing.py` 在骨架校验后对本次 graph 副本注入，A5/A6 并发审校从 case 工具快照取同一份授权，case 记录 `tool_snapshot`；`writing_prep.py` 给 A3 临时追加插件工具并包审计上下文；`toolmgr.py` 在插件工具实际调用时写 `writing.tool.call`；`writing_route.py` 在 `route_plan` 逐包携带 `requires_tools`；设置白名单增键与字段归属第 17 行。
+- **验证**：T3-4 定向 **15 passed**；写作/路由/扩展/设置相关链 **148 passed**；`check.sh` **EXIT=0**（product/native **1121 passed**、kb_core/legacy **102 passed**）；compileall/ruff/no_flask/no_cloud/node --check 全过；`tool-demo.json` 显示 A4–A7 可获已授权工具、A8 `role_blocked`，未授权/停用/权限待确认/未安装分别拒绝；对话挂接与写作授权互不复制。
+- **生产只读**：前后快照 **IDENTICAL**（七表 22/22/22/22/0/52/5）；四服务 active、版本 1.6.6、`/api/about` commit `cfd97ec`、`/healthz` ok；未部署/未重启/未改生产数据。
+- **代码/证据**：代码与证据提交 `bd2b10d`；证据 `docs/evidence/kb2/P3/T3-4/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`tool_demo.py`、`tool-demo.json`、测试输出、`check-full.txt`、`static-checks.txt`、`production/`）。
+- **残余**：T3-5 审校清单与领域包检索；T3-6 缺工具/缺插件界面提示与阶段闭环；T4 实测；S-483 仍在；真实测试会话 `f1bb43e9…`、`ed26f76c…` 仍待确认。
+- **下一步**：**P3/T3-5 审校清单与领域包接入**；文体包基线审校项 + 领域包专业项，A3 按领域包 `kb_scope`/`preferred_sources` 检索与给来源，缺包退回现有清单，A5/A6 分工不重叠。
+
 ## 2026-12-24 22:58 P3/T3-3 任务包角色子集与门禁分支完成
 
 - **任务**：P3/T3-3（前置 T3-2）；任务包携带 `task/roles/deliverable`；write 保持 A1–A8 主图；revise=A1 轻量/A2/A4/A5/A6/A7/A8；review=A1 轻量/A5/A6/A8 只出《审校意见》；polish=A1 轻量/A7/A8 只改语言；任务路径独立建图并单独校验；审校不自动改稿；审校→确认→修订→复签保留意见与版本；不新增角色/表/服务/端口。
