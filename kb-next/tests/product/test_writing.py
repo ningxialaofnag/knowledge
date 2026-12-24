@@ -21,9 +21,11 @@ from langbot.pkg.product.writing import (
     _final_rows,
     _issue_rows,
     _issue_rows_checked,
+    _pack_summary,
     _parse_json_object,
     build_fast_writing_graph,
     build_writing_graph,
+    clean_public_product_names,
     is_fast_profile,
     load_profiles,
     select_profile,
@@ -223,6 +225,28 @@ def test_fast_writing_graph_keeps_draft_and_independent_final_only() -> None:
     assert is_fast_profile('promo')
     assert not is_fast_profile('notice')
     assert not is_fast_profile('no-such-profile')
+
+
+def test_customer_copy_drops_upstream_product_names_and_fast_summary_is_honest():
+    cleaned = clean_public_product_names(
+        {
+            'title': '知识中枢企业版：在 LangBot 上补齐组织与权限',
+            'must_include': ['LangBot 已有账号、登录与工作区', '沿用 LangBot 用户'],
+            'sections': [
+                {'key_points': ['已有的 LangBot 工作环境不另造系统', '朗布特现有角色同步']}
+            ],
+        }
+    )
+    rendered = json.dumps(cleaned, ensure_ascii=False)
+    assert 'LangBot' not in rendered and '朗布特' not in rendered
+    assert '在现有平台上' in cleaned['title']
+    assert '现有平台已有账号' in rendered
+    assert '沿用现有账号' in rendered
+    # 快速通道没有初审/详审/修订，交付话术不能冒充走过 A5/A6/A7。
+    fast = _pack_summary('知识中枢企业版介绍', fast=True)
+    full = _pack_summary('知识中枢企业版介绍', fast=False)
+    assert '短稿快速通道' in fast and '初审' not in fast and '详审' not in fast
+    assert '初审、详审、终审' in full
 
 
 def test_committed_writing_json_matches_builder() -> None:
@@ -653,6 +677,34 @@ def test_failed_case_can_never_be_packed_as_pass(tmp_path, monkeypatch) -> None:
     store.save(case)
     with pytest.raises(ProductWritingError):
         asyncio.run(service.pack_case({'case_id': 'case-fail'}, success=True))
+
+
+def test_promo_selfcheck_removes_upstream_names_before_final_review(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
+    service = ProductWritingService(SimpleNamespace(), SimpleNamespace(), cases=WritingCaseStore(tmp_path / 'cases'))
+    prepared = asyncio.run(
+        service.prepare_case(
+            {
+                'text': '给客户写一份知识中枢企业版对外介绍，1,200～1,600 字。',
+                'profile': 'promo',
+                'materials': MATERIAL,
+                'retrieval': False,
+            }
+        )
+    )
+    draft = (
+        '知识中枢企业版介绍\n\n是什么\n'
+        '企业已经在用的 LangBot 提供账号、登录与工作区，员工账号沿用 LangBot 用户。\n\n'
+        '解决什么问题\n企业缺组织与权限。\n\n能带来什么\n按岗可见。\n\n'
+        '怎么做到\n在 LangBot 上补组织层与权限层。\n\n怎么开始\n从试点开始。'
+    )
+    checked = asyncio.run(
+        service.selfcheck_case({'case_id': prepared['case_id'], 'draft': draft})
+    )
+    assert 'LangBot' not in checked['text']
+    assert '现有平台' in checked['text']
+    stored = service.cases.get(prepared['case_id'])
+    assert 'LangBot' not in (stored.get('draft') or {}).get('text', '')
 
 
 def test_pack_pass_sends_confirmed_plan_title_to_legacy_pack(tmp_path, monkeypatch) -> None:

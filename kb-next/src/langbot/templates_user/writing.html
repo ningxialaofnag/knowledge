@@ -1242,7 +1242,6 @@ function renderPipeline(){
   else if (String(p.status) === 'failed') text = `未完成 · ${completed}/${total}`;
   else if (String(p.status) === 'ended') text = `流程结束 · 未全部完成 ${completed}/${total}`;
   else text = `已完成 ${completed}/${total}`;
-  if (p.fast) text = `短稿快速通道 · ${text}`;
   sum.textContent = text;
   sum.title = text;
   syncFlowDock();

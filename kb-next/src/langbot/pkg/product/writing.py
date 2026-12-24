@@ -429,6 +429,51 @@ def _clean_draft(text: str) -> str:
     return legacy_draft.normalize_marks(cleaned).strip()
 
 
+_PUBLIC_NAME_PATTERNS = (
+    (re.compile(r'已有的\s*LangBot\s*工作环境', re.I), '现有的工作环境'),
+    (re.compile(r'已有的\s*朗布特\s*工作环境'), '现有的工作环境'),
+    (re.compile(r'沿用\s*LangBot\s*用户', re.I), '沿用现有账号'),
+    (re.compile(r'沿用\s*朗布特\s*用户'), '沿用现有账号'),
+    (re.compile(r'LangBot\s*已有', re.I), '现有平台已有'),
+    (re.compile(r'朗布特\s*已有'), '现有平台已有'),
+    (re.compile(r'LangBot\s*现有', re.I), '现有平台已有'),
+    (re.compile(r'朗布特\s*现有'), '现有平台已有'),
+    (re.compile(r'在\s*LangBot\s*上', re.I), '在现有平台上'),
+    (re.compile(r'在\s*朗布特\s*上'), '在现有平台上'),
+    (re.compile(r'LangBot', re.I), '现有平台'),
+    (re.compile(r'朗布特'), '现有平台'),
+)
+
+
+def clean_public_product_names(value: Any) -> Any:
+    """对外稿不出现上游产品名；只做名称替换，不改变事实与结构。"""
+
+    if isinstance(value, str):
+        result = value
+        for pattern, replacement in _PUBLIC_NAME_PATTERNS:
+            result = pattern.sub(replacement, result)
+        return result
+    if isinstance(value, list):
+        return [clean_public_product_names(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(clean_public_product_names(item) for item in value)
+    if isinstance(value, dict):
+        return {key: clean_public_product_names(item) for key, item in value.items()}
+    return value
+
+
+def _pack_summary(title: str, *, fast: bool = False) -> str:
+    if fast:
+        return (
+            f'《{title}》已通过起草与独立终审（短稿快速通道）并完成交付；'
+            '附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。'
+        )
+    return (
+        f'《{title}》已通过起草、初审、详审、终审门禁并完成交付；'
+        '附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。'
+    )
+
+
 def _parse_json_object(text: str) -> dict[str, Any] | None:
     raw = str(text or '').strip()
     if not raw:
@@ -2048,6 +2093,11 @@ class ProductWritingService:
 
         case = self.cases.get(str(payload.get('case_id') or ''))
         text = _clean_draft(str(payload.get('draft') or ''))
+        profile_id = str(
+            case.get('profile_id') or (case.get('profile') or {}).get('id') or ''
+        )
+        if is_fast_profile(profile_id):
+            text = clean_public_product_names(text)
         audit = legacy_audit.audit(
             text,
             case.get('materials') or [],
@@ -2466,6 +2516,22 @@ class ProductWritingService:
         text = _clean_draft(str(payload.get('draft') or ''))
         model_items, model_verdict, parse_error = _final_rows(str(payload.get('items') or ''))
         deterministic = legacy_agents._det_items(text, case.get('profile') or {}, case.get('audit') or {})
+        profile_id = str(
+            case.get('profile_id') or (case.get('profile') or {}).get('id') or ''
+        )
+        if is_fast_profile(profile_id):
+            leaked = [
+                term for term in ('LangBot', '朗布特')
+                if term.lower() in text.lower()
+            ]
+            deterministic.append(
+                {
+                    'id': 'det-public-brand',
+                    'name': '对外稿不出现上游产品名',
+                    'verdict': 'fail' if leaked else 'pass',
+                    'note': ('出现：' + '、'.join(leaked)) if leaked else '',
+                }
+            )
         non_space = len(re.sub(r'\s', '', text))
         if non_space < 200:
             deterministic.append(
@@ -2613,9 +2679,11 @@ class ProductWritingService:
             'history_md': self._register_file(str(history_md), case),
         }
         title = record.get('title') or case.get('task_text') or '文稿'
-        summary = (
-            f'《{title}》已通过起草、初审、详审、终审门禁并完成交付；'
-            '附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。'
+        summary = _pack_summary(
+            title,
+            fast=is_fast_profile(
+                str(case.get('profile_id') or (case.get('profile') or {}).get('id') or '')
+            ),
         )
         case['status'] = 'delivered'
         case['deliverables'] = deliverables

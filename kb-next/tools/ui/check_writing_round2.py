@@ -475,7 +475,7 @@ def _check_state(state: dict[str, Any], state_name: str, mode: str, width: int) 
         if any('/api/chat/file?' not in href for href in state['outputHrefs']):
             failures.append(f'{name}: 输出物链接格式不对')
     elif state_name == 'fast':
-        if state['pipelineSummary'] != '短稿快速通道 · 全部完成 · 5/5':
+        if state['pipelineSummary'] != '全部完成 · 5/5':
             failures.append(f'{name}: 快速通道完成态摘要不对：{state["pipelineSummary"]!r}')
         if state['outputLinks'] != 5:
             failures.append(f'{name}: 输出物应为 5 个，实际 {state["outputLinks"]}')

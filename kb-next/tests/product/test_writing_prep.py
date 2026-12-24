@@ -419,7 +419,7 @@ def test_interview_direction_change_to_intro_switches_profile(monkeypatch):
         if role == 'plan':
             seen['plan'] = text
             return json.dumps(
-                {'title': '知识中枢企业版：是什么、能带来什么',
+                {'title': '知识中枢企业版：在 LangBot 上补上组织与权限',
                  'must_include': ['五节骨架', '联系人与署名单位留占位待补'],
                  'sections': [
                      {'title': name,
@@ -443,6 +443,8 @@ def test_interview_direction_change_to_intro_switches_profile(monkeypatch):
     assert state['plan']['must_include'] == ['五节骨架']
     assert state['plan']['sections'][1]['key_points'] == []
     assert any('待确认' in item for item in state['plan']['must_avoid'])
+    assert 'LangBot' not in state['plan']['title']
+    assert '在现有平台上' in state['plan']['title']
     assert all(name in seen['plan'] for name in promo_sections)
     assert events[-1]['prep']['status'] == 'awaiting_confirm'
     assert '工作概况' not in events[-1]['text']
