@@ -3960,7 +3960,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| S-474 | `check.sh` 中 `tests/product/test_version_records.py` 2 项失败：内置扩展 `builtin-*` 5 项版本仍 `1.6.5`；`kb-next/docs/UPSTREAM.md` 产品版本行仍 `1.6.5`；产品 `PRODUCT_VERSION` 为 `1.6.6`。 | S-472 升版只改 `config.py`/`pyproject.toml`/版本源与 CHANGELOG，未同步内置扩展清单和 `docs/UPSTREAM.md`。 | 待 P6/T6-2 版本收口时统一：把内置扩展版本与 `UPSTREAM.md` 对齐当前产品版本，并复跑 `check.sh`；不得用回退产品版本掩盖。 | 待修（已登记，2026-12-24） |
+| S-474 | `check.sh` 中 `tests/product/test_version_records.py` 2 项失败：内置扩展 `builtin-*` 5 项版本仍 `1.6.5`；`kb-next/docs/UPSTREAM.md` 产品版本行仍 `1.6.5`；产品 `PRODUCT_VERSION` 为 `1.6.6`。 | S-472 升版只改 `config.py`/`pyproject.toml`/版本源与 CHANGELOG，未同步内置扩展清单和 `docs/UPSTREAM.md`。 | 把内置扩展 5 项版本与 `UPSTREAM.md` 产品版本/回退说明对齐 1.6.6，不改变产品版本；T1-10 阶段门要求 `check.sh` 通过，故在 P6 前提前收口。 | **已修（T1-10 阶段门前置，2026-12-24）**：`test_version_records.py` 4 passed；`check.sh` exit 0（product/native 1014 passed，kb_core+legacy 102 passed）。 |
 
 ## 2026-12-24 16:18 UX/U3 真实复跑发现：修订规则与终审的“待确认”口径冲突（S-475）
 
