@@ -305,6 +305,61 @@ def test_one_answer_round_then_plan_when_default_policy(monkeypatch):
     assert '确认并开始写作' in state['plan_text']
 
 
+def test_blocking_question_can_still_ask_more_than_one_round(monkeypatch):
+    service, webchat = _service()
+    service._round_policy = lambda: (1, 3)  # type: ignore[method-assign]
+    conv = _conversation(webchat)
+    calls = 0
+
+    async def fake_agent(role, *, text, prompt_extra, model_uuid, conversation_id):
+        nonlocal calls
+        if role == 'interview':
+            calls += 1
+            if calls == 1:
+                return _interview_output(
+                    'Q1 培训时间是否已定？建议：尚未确定就先写“另行通知”。',
+                    {
+                        'ready': False,
+                        'frontier': ['培训时间'],
+                        'brief': {'task': '写一份正式培训通知'},
+                    },
+                )
+            if calls == 2:
+                return _interview_output(
+                    '培训时间对成稿是阻断项。请确认具体日期；未定就回“按推荐”。',
+                    {
+                        'ready': False,
+                        'frontier': ['培训时间'],
+                        'brief': {'task': '写一份正式培训通知', 'open_questions': ['培训时间']},
+                    },
+                )
+            return _interview_output(
+                '',
+                {
+                    'ready': True,
+                    'frontier': [],
+                    'brief': {
+                        'task': '写一份正式培训通知',
+                        'open_questions': ['培训时间另行通知'],
+                    },
+                },
+            )
+        if role == 'plan':
+            return '{"title":"培训通知","sections":[{"title":"通知缘由"}]}'
+        if role == 'evidence':
+            return '{"items":[],"gaps":[]}'
+        raise AssertionError(role)
+
+    monkeypatch.setattr(service, '_call_agent', fake_agent)
+    first = asyncio.run(_collect(service, conv, '写一份正式培训通知'))
+    assert first[-1]['prep']['status'] == 'interviewing'
+    second = asyncio.run(_collect(service, conv, '时间还没定'))
+    assert second[-1]['prep']['status'] == 'interviewing'
+    assert 'plan' not in (conv['meta']['writing_prep'] or {})
+    third = asyncio.run(_collect(service, conv, '时间另行通知'))
+    assert third[-1]['prep']['status'] == 'awaiting_confirm'
+
+
 def test_no_confirm_before_plan():
     service, webchat = _service()
     conv = _conversation(webchat)
