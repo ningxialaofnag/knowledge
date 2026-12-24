@@ -1,0 +1,610 @@
+{
+  "generated_at": "2026-12-25 01:15:09",
+  "base": "http://127.0.0.1:18765",
+  "checks": {
+    "skills": true,
+    "skills_items": {
+      "ok": true,
+      "total_22": true,
+      "legacy_13_present": true,
+      "extension_9_present": true,
+      "legacy_ids_kept": true,
+      "all_enabled": true,
+      "metadata_complete": true
+    },
+    "search": true,
+    "search_items": {
+      "ok": true,
+      "has_hits": true,
+      "hit_known_material": true,
+      "has_source": true,
+      "has_text": true,
+      "mode_hybrid": true
+    },
+    "knowledge": true,
+    "knowledge_items": {
+      "stats_ok": true,
+      "graph_present": true,
+      "docs_ok": true,
+      "docs_rows_have_fields": true
+    },
+    "prewrite": true,
+    "prewrite_items": {
+      "revise": true,
+      "review_polish": true,
+      "all_sessions_listed": true
+    },
+    "templates": true,
+    "templates_items": {
+      "count_8": true,
+      "ids_exact": true,
+      "all_have_outline": true,
+      "generated_baogao": true,
+      "generated_biaoshu": true,
+      "generated_biaozhun": true,
+      "generated_fangan": true,
+      "generated_gongwen": true,
+      "generated_guifan": true,
+      "generated_zhaobiao": true,
+      "generated_zhidu": true,
+      "all_generated": true,
+      "all_sections_present": true,
+      "gongwen_layout": true
+    }
+  },
+  "detail": {
+    "skills": {
+      "count": 22,
+      "ids": [
+        "biaoshu",
+        "capital-21c",
+        "computer-expert",
+        "ehs-expert",
+        "excel",
+        "fangan",
+        "gongwen",
+        "grilling",
+        "guifan",
+        "jiancha",
+        "jishu-wendang",
+        "legal-finance-expert",
+        "lunwen",
+        "polish-task",
+        "ppt",
+        "review-task",
+        "revise-task",
+        "shige",
+        "writing-task",
+        "xiaoshuo",
+        "zhaobiao",
+        "zhidu"
+      ],
+      "legacy_13": [
+        "biaoshu",
+        "capital-21c",
+        "excel",
+        "fangan",
+        "gongwen",
+        "grilling",
+        "guifan",
+        "jiancha",
+        "jishu-wendang",
+        "lunwen",
+        "ppt",
+        "zhaobiao",
+        "zhidu"
+      ],
+      "extension_9": [
+        "writing-task",
+        "revise-task",
+        "review-task",
+        "polish-task",
+        "ehs-expert",
+        "computer-expert",
+        "legal-finance-expert",
+        "xiaoshuo",
+        "shige"
+      ],
+      "field_missing": [],
+      "by_kind": {
+        "writing": [
+          "biaoshu",
+          "capital-21c",
+          "excel",
+          "fangan",
+          "gongwen",
+          "guifan",
+          "jishu-wendang",
+          "lunwen",
+          "ppt",
+          "shige",
+          "xiaoshuo",
+          "zhaobiao",
+          "zhidu"
+        ],
+        "domain": [
+          "computer-expert",
+          "ehs-expert",
+          "legal-finance-expert"
+        ],
+        "task": [
+          "grilling",
+          "jiancha",
+          "polish-task",
+          "review-task",
+          "revise-task",
+          "writing-task"
+        ]
+      }
+    },
+    "search": {
+      "query": "冬季安全生产培训",
+      "mode": "hybrid",
+      "count": 5,
+      "elapsed_ms": 0.4,
+      "index_size": 153027,
+      "results": [
+        {
+          "source": "对话/dsh/2026-12-20#9e31f98b-12",
+          "score": -0.0660860655737705,
+          "matched": "向量+关键词",
+          "exact": true,
+          "text": "- 已生成一份真实通知样张：[冬季安全生产培训通知定稿.docx](</vol2/@appdata/trim.knowledgehub/kb-next/docs/evidence/step-19/user-acceptance/notice/关于2026年冬季安全生产培训的通知_定稿.docx>)，同目录还有合规差异核"
+        },
+        {
+          "source": "素材与成稿/素材/2026年冬季安全生产培训安排.md_74d6037a.md",
+          "score": -0.06608118657298985,
+          "matched": "向量+关键词",
+          "exact": true,
+          "text": "为做好2026年冬季安全生产工作，依据《2026年冬季安全生产培训安排》（安全环保部会议材料）和年度培训计划，举办本次冬季安全生产培训。\n主送：各生产单位。发文单位：安全环保部。成文日期：2026年12月19日。\n有关事项：一、培训时间地点：2026年12月22日（星期二）上午9:00，办公楼三楼会议室；责任单位：安全"
+        },
+        {
+          "source": "素材与成稿/素材/2026年冬季安全生产培训安排.md_2208f0dc.md",
+          "score": -0.0658266129032258,
+          "matched": "向量+关键词",
+          "exact": true,
+          "text": "为做好2026年冬季安全生产工作，依据《2026年冬季安全生产培训安排》（安全环保部会议材料）和年度培训计划，举办本次冬季安全生产培训。\n主送：各生产单位。发文单位：安全环保部。成文日期：2026年12月19日。\n有关事项：一、培训时间地点：2026年12月22日（星期二）上午9:00，办公楼三楼会议室；责任单位：安全"
+        },
+        {
+          "source": "素材与成稿/素材/2026年冬季安全生产培训安排.md_a1bed366.md",
+          "score": -0.06557997557997558,
+          "matched": "向量+关键词",
+          "exact": true,
+          "text": "为做好2026年冬季安全生产工作，依据《2026年冬季安全生产培训安排》（安全环保部会议材料）和年度培训计划，举办本次冬季安全生产培训。\n主送：各生产单位。发文单位：安全环保部。成文日期：2026年12月19日。\n有关事项：一、培训时间地点：2026年12月22日（星期二）上午9:00，办公楼三楼会议室；责任单位：安全"
+        },
+        {
+          "source": "对话/dsh/2026-12-21#9e31f98b-12",
+          "score": -0.06539170506912442,
+          "matched": "向量+关键词",
+          "exact": true,
+          "text": "已交付：[通知定稿.docx](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/docs/evidence/step-22/real-run/notice-sample-20261221-1026/deliverables/华东公司关于举办2026年冬季安全生产培"
+        }
+      ]
+    },
+    "knowledge": {
+      "stats": {
+        "docs": 6548,
+        "workdocs": 6548,
+        "chunks": 153123,
+        "nodes": 31627,
+        "edges": 163153,
+        "kpages": 6945,
+        "kpage_covered": 0
+      },
+      "docs": {
+        "total": 6548,
+        "filtered": 6548,
+        "counts": {
+          "completed": 6509,
+          "failed": 0,
+          "pending": 39,
+          "processing": 0
+        },
+        "sample": [
+          {
+            "path": "WPSDCS/基于国产BIM的发电工程数字化关键技术研究项目课题一（“国产BIM关键技术研究”“发电工程国产BIM全过程应用平台研发”子课题）.docx.md",
+            "name": "基于国产BIM的发电工程数字化关键技术研究项目课题一（“国产BIM关键技术研究”“发电工程国产BIM全过程应用平台研发”子课题）.docx.md",
+            "ext": "md",
+            "status": "completed"
+          },
+          {
+            "path": "WPS云文档同步使用说明.docx",
+            "name": "WPS云文档同步使用说明.docx",
+            "ext": "docx",
+            "status": "completed"
+          },
+          {
+            "path": "WPSDCS/科技计划管理文件汇编.doc.md",
+            "name": "科技计划管理文件汇编.doc.md",
+            "ext": "md",
+            "status": "completed"
+          },
+          {
+            "path": "WPSDCS/解压后的文件/国电电力本部2021年党员理论学习内容（6月）/国电电力本部2021年党员理论学习内容（6月）/05《中国共产党组织工作条例》（全文）.docx.md",
+            "name": "05《中国共产党组织工作条例》（全文）.docx.md",
+            "ext": "md",
+            "status": "completed"
+          },
+          {
+            "path": "WPSDCS/我的文档/挂职审批表空表 (方志宁)(1).doc.md",
+            "name": "挂职审批表空表 (方志宁)(1).doc.md",
+            "ext": "md",
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    "prewrite": {
+      "revise": {
+        "session_id": "d3b89b75-16fa-4ad5-b0f2-6a66cbc86047",
+        "checks": {
+          "ok": true,
+          "messages": true,
+          "prep_completed": true,
+          "body_written": true,
+          "need_brief": true,
+          "route_plan_frozen": true,
+          "route_skills": true,
+          "task_roles": true,
+          "pipeline_outputs": true,
+          "session_in_recent_list": true
+        },
+        "message_count": 6,
+        "outputs": 4,
+        "prep": {
+          "status": "completed",
+          "body_written": true,
+          "task_package": "revise-task",
+          "task_roles": [
+            "A1",
+            "A2",
+            "A4",
+            "A7",
+            "A8"
+          ],
+          "need_brief_audience": "各生产单位（安全员、班组长）",
+          "route_frozen_at": "2026-12-25 00:59:50",
+          "route_skills": [
+            "gongwen",
+            "ehs-expert",
+            "revise-task"
+          ]
+        },
+        "pipeline": {
+          "status": "ended",
+          "task": "revise",
+          "outputs": [
+            {
+              "key": "revised_docx",
+              "name": "1eeb1302e86f4276a3e94f2bd454724c_修改稿.docx"
+            },
+            {
+              "key": "diff_md",
+              "name": "修改对照.md"
+            },
+            {
+              "key": "original_md",
+              "name": "原稿.md"
+            },
+            {
+              "key": "task_history_md",
+              "name": "修订历史.md"
+            }
+          ]
+        }
+      },
+      "review_polish": {
+        "session_id": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65",
+        "checks": {
+          "ok": true,
+          "messages": true,
+          "prep_completed": true,
+          "body_written": true,
+          "need_brief": true,
+          "route_plan_frozen": true,
+          "route_skills": true,
+          "task_roles": true,
+          "pipeline_outputs": true,
+          "session_in_recent_list": true
+        },
+        "message_count": 16,
+        "outputs": 4,
+        "prep": {
+          "status": "completed",
+          "body_written": true,
+          "task_package": "polish-task",
+          "task_roles": [
+            "A7",
+            "A8"
+          ],
+          "need_brief_audience": "计算机方向同行与学生",
+          "route_frozen_at": "2026-12-25 01:09:14",
+          "route_skills": [
+            "lunwen",
+            "computer-expert",
+            "polish-task"
+          ]
+        },
+        "pipeline": {
+          "status": "completed",
+          "task": "polish",
+          "outputs": [
+            {
+              "key": "polished_docx",
+              "name": "4bac3fdc8b614993897933d0715bcc20_润色稿.docx"
+            },
+            {
+              "key": "diff_md",
+              "name": "润色对照.md"
+            },
+            {
+              "key": "original_md",
+              "name": "原稿.md"
+            },
+            {
+              "key": "task_history_md",
+              "name": "修订历史.md"
+            }
+          ]
+        }
+      }
+    },
+    "templates": {
+      "ids": [
+        "baogao",
+        "biaoshu",
+        "biaozhun",
+        "fangan",
+        "gongwen",
+        "guifan",
+        "zhaobiao",
+        "zhidu"
+      ],
+      "templates": {
+        "baogao": {
+          "name": "工作报告",
+          "style": "default",
+          "sections": 5,
+          "paragraphs": 24,
+          "tables": 0,
+          "missing_sections": [],
+          "headings": [
+            "一、基本情况",
+            "二、主要工作与成效",
+            "三、特色做法",
+            "四、存在问题",
+            "五、下一步工作"
+          ],
+          "outline_preview": [
+            "一、基本情况（约 350 字）",
+            "二、主要工作与成效（约 1200 字）",
+            "三、特色做法（约 500 字）"
+          ],
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：工作报告_20261225_011513.docx"
+        },
+        "biaoshu": {
+          "name": "投标文件",
+          "style": "bid",
+          "sections": 8,
+          "paragraphs": 36,
+          "tables": 3,
+          "missing_sections": [],
+          "headings": [
+            "第一章 投标函",
+            "第二章 投标人基本情况",
+            "第三章 需求理解与总体思路",
+            "第四章 技术方案",
+            "第五章 项目实施计划",
+            "第六章 项目团队",
+            "第七章 质量保证与服务承诺",
+            "第八章 报价说明"
+          ],
+          "outline_preview": [
+            "第一章 投标函（约 400 字）",
+            "第二章 投标人基本情况（约 600 字）",
+            "第三章 需求理解与总体思路（约 800 字）"
+          ],
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：投标文件_20261225_011513.docx"
+        },
+        "biaozhun": {
+          "name": "管理标准",
+          "style": "default",
+          "sections": 7,
+          "paragraphs": 32,
+          "tables": 0,
+          "missing_sections": [],
+          "headings": [
+            "第一章 总则",
+            "第二章 职责分工",
+            "第三章 管理内容与要求",
+            "第四章 工作流程",
+            "第五章 监督检查",
+            "第六章 考核与奖惩",
+            "第七章 附则"
+          ],
+          "outline_preview": [
+            "第一章 总则（约 400 字）",
+            "第二章 职责分工（约 500 字）",
+            "第三章 管理内容与要求（约 1500 字）"
+          ],
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：管理标准_20261225_011513.docx"
+        },
+        "fangan": {
+          "name": "工作方案",
+          "style": "default",
+          "sections": 10,
+          "paragraphs": 44,
+          "tables": 2,
+          "missing_sections": [],
+          "headings": [
+            "一、工作背景",
+            "二、总体要求",
+            "（一）指导思想",
+            "（二）基本原则",
+            "（三）工作目标",
+            "三、主要任务",
+            "四、实施步骤",
+            "五、责任分工",
+            "六、保障措施",
+            "七、风险与应对"
+          ],
+          "outline_preview": [
+            "一、工作背景（约 400 字）",
+            "二、总体要求（约 350 字）",
+            "  （一）指导思想（约 200 字）"
+          ],
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：工作方案_20261225_011514.docx"
+        },
+        "gongwen": {
+          "name": "公文",
+          "style": "gongwen",
+          "sections": 3,
+          "paragraphs": 12,
+          "tables": 0,
+          "missing_sections": [],
+          "headings": [
+            "一、发文缘由",
+            "二、主要事项",
+            "三、工作要求"
+          ],
+          "outline_preview": [
+            "一、发文缘由（约 250 字）",
+            "二、主要事项（约 900 字）",
+            "三、工作要求（约 300 字）"
+          ],
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：公文_20261225_011514.docx",
+          "gongwen_layout": {
+            "title_text": "T4-3 模板回归：公文",
+            "title_font": "方正小标宋简体",
+            "title_pt": 22.0,
+            "title_bold": false,
+            "title_align": "CENTER (1)",
+            "body_font": "仿宋_GB2312",
+            "body_pt": 16.0,
+            "line_exact": true,
+            "line_pt": 28.0,
+            "indent_pt": 32.0,
+            "margins_cm": [
+              3.7,
+              3.5,
+              2.8,
+              2.6
+            ]
+          }
+        },
+        "guifan": {
+          "name": "技术规范",
+          "style": "default",
+          "sections": 8,
+          "paragraphs": 36,
+          "tables": 0,
+          "missing_sections": [],
+          "headings": [
+            "1 范围",
+            "2 规范性引用文件",
+            "3 术语和定义",
+            "4 总体要求",
+            "5 技术要求",
+            "6 实施与验收",
+            "7 质量保证与售后服务",
+            "附录"
+          ],
+          "outline_preview": [
+            "1 范围（约 250 字）",
+            "2 规范性引用文件（约 250 字）",
+            "3 术语和定义（约 300 字）"
+          ],
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：技术规范_20261225_011514.docx"
+        },
+        "zhaobiao": {
+          "name": "招标文件",
+          "style": "default",
+          "sections": 6,
+          "paragraphs": 28,
+          "tables": 0,
+          "missing_sections": [],
+          "headings": [
+            "第一章 招标公告",
+            "第二章 投标人须知",
+            "第三章 评标办法",
+            "第四章 合同条款及格式",
+            "第五章 技术规范书",
+            "第六章 投标文件格式"
+          ],
+          "outline_preview": [
+            "第一章 招标公告（约 700 字）",
+            "第二章 投标人须知（约 1600 字）",
+            "第三章 评标办法（约 900 字）"
+          ],
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：招标文件_20261225_011514.docx"
+        },
+        "zhidu": {
+          "name": "管理制度",
+          "style": "default",
+          "sections": 7,
+          "paragraphs": 32,
+          "tables": 0,
+          "missing_sections": [],
+          "headings": [
+            "第一章 总则",
+            "第二章 组织与职责",
+            "第三章 管理内容与要求",
+            "第四章 业务流程",
+            "第五章 监督检查",
+            "第六章 考核与责任追究",
+            "第七章 附则"
+          ],
+          "outline_preview": [
+            "第一章 总则（约 450 字）",
+            "第二章 组织与职责（约 600 字）",
+            "第三章 管理内容与要求（约 1600 字）"
+          ],
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：管理制度_20261225_011514.docx"
+        }
+      },
+      "generated": {
+        "baogao": {
+          "tool_result": "已按模板「工作报告」生成：/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：工作报告_20261225_011513.docx",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：工作报告_20261225_011513.docx",
+          "exists": true
+        },
+        "biaoshu": {
+          "tool_result": "已按模板「投标文件」生成：/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：投标文件_20261225_011513.docx",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：投标文件_20261225_011513.docx",
+          "exists": true
+        },
+        "biaozhun": {
+          "tool_result": "已按模板「管理标准」生成：/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：管理标准_20261225_011513.docx",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：管理标准_20261225_011513.docx",
+          "exists": true
+        },
+        "fangan": {
+          "tool_result": "已按模板「工作方案」生成：/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：工作方案_20261225_011514.docx",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：工作方案_20261225_011514.docx",
+          "exists": true
+        },
+        "gongwen": {
+          "tool_result": "已按模板「公文」生成：/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：公文_20261225_011514.docx",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：公文_20261225_011514.docx",
+          "exists": true
+        },
+        "guifan": {
+          "tool_result": "已按模板「技术规范」生成：/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：技术规范_20261225_011514.docx",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：技术规范_20261225_011514.docx",
+          "exists": true
+        },
+        "zhaobiao": {
+          "tool_result": "已按模板「招标文件」生成：/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：招标文件_20261225_011514.docx",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：招标文件_20261225_011514.docx",
+          "exists": true
+        },
+        "zhidu": {
+          "tool_result": "已按模板「管理制度」生成：/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：管理制度_20261225_011514.docx",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates/T4-3 模板回归：管理制度_20261225_011514.docx",
+          "exists": true
+        }
+      }
+    }
+  },
+  "all": true
+}

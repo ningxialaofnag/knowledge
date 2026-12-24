@@ -1,0 +1,3 @@
+1440x900 PASS title='T4-1 计算机论文：检索增强生成方法' msgs=16 outputs=4 consoleErrors=0
+390x844 PASS title='T4-1 计算机论文：检索增强生成方法' msgs=16 outputs=4 consoleErrors=0
+RESULT: PASS -> /vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/ui-probe.json
