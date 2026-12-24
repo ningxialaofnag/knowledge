@@ -70,6 +70,12 @@ def _skills_payload(ap) -> list[dict]:
                     'source': row.get('source'),
                     'kind': row.get('kind'),
                     'legacy_id': row.get('legacy_id'),
+                    'aliases': row.get('aliases') or [],
+                    'name_confirmed': bool(row.get('name_confirmed', True)),
+                    'suggested_name': row.get('suggested_name') or '',
+                    'purpose': row.get('purpose') or '',
+                    'applicable': row.get('applicable') or '',
+                    'not_applicable': row.get('not_applicable') or '',
                     'source_label': SKILL_SOURCE_LABELS.get(str(row.get('source') or ''), ''),
                     'kind_label': SKILL_KIND_LABELS.get(str(row.get('kind') or ''), ''),
                 }
@@ -417,7 +423,13 @@ def register_routes(app, ap=None, *, settings=None) -> None:
         rows = _skills_payload(ap)
         hit = None
         for row in rows:
-            if wanted in {str(row.get('id')), str(row.get('name')), str(row.get('legacy_id'))}:
+            names = {
+                str(row.get('id') or ''),
+                str(row.get('name') or ''),
+                str(row.get('legacy_id') or ''),
+            }
+            aliases = {str(alias) for alias in (row.get('aliases') or [])}
+            if wanted.casefold() in {value.casefold() for value in names | aliases if value}:
                 hit = row
                 break
         if hit is None:

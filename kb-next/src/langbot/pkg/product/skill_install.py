@@ -1055,6 +1055,34 @@ class SkillInstaller:
             metadata['source'] = 'external'
             context = await service._context()
             store = self._meta_store_for(context)
+            from .skill_naming import suggest_naming
+
+            existing_names = {
+                str(item.get('name') or '') for item in catalog.values() if item.get('name')
+            } | set(catalog)
+            existing_aliases = {
+                str(alias)
+                for item in catalog.values()
+                for alias in (item.get('aliases') or [])
+                if alias
+            }
+            suggestion = suggest_naming(
+                {
+                    'id': name,
+                    'name': name,
+                    'display_name': str(analysis.get('display_name') or name),
+                    'summary': str(analysis.get('summary') or ''),
+                    'description': str(analysis.get('description') or ''),
+                    'kind': str(analysis.get('kind') or ''),
+                    'source': 'external',
+                    'license': str(analysis.get('license') or ''),
+                    'version': str(analysis.get('version') or ''),
+                },
+                existing_names=existing_names,
+                existing_aliases=existing_aliases,
+            )
+            settings = store.get_settings() or {}
+            ask_name = bool(settings.get('ask_name', 1)) if settings else True
             sync = store.sync_skill(
                 metadata,
                 revision=str(published.get('revision') or ''),
@@ -1071,8 +1099,10 @@ class SkillInstaller:
                 enabled=True,
                 install_fields={
                     'name_confirmed': 0,
-                    'suggested_name': str(analysis.get('display_name') or name),
-                    'purpose': str(analysis.get('summary') or analysis.get('description') or '')[:500],
+                    'suggested_name': suggestion['suggested_name'],
+                    'purpose': suggestion['purpose'],
+                    'applicable': suggestion['applicable'],
+                    'not_applicable': suggestion['not_applicable'],
                     'installed': 1,
                 },
             )
@@ -1101,7 +1131,23 @@ class SkillInstaller:
                 'install_failed',
             ) from exc
 
-        display_name = str(metadata.get('display_name') or name)
+        try:
+            from .skill_naming import SkillNamingService
+
+            naming = getattr(self.ap, 'product_skill_naming', None)
+            if naming is None:
+                naming = SkillNamingService(self.ap, skills=service, meta_store=store)
+            await naming.load()
+            if not ask_name:
+                await naming.rename(name, suggestion['suggested_name'], actor=actor)
+        except Exception as exc:  # noqa: BLE001 - 命名覆盖失败不推翻已成功安装
+            logger = getattr(self.ap, 'logger', None)
+            warn = getattr(logger, 'warning', None)
+            if callable(warn):
+                warn(f'安装后加载或应用中文命名失败：{type(exc).__name__}: {str(exc)[:160]}')
+        catalog_after = await service.catalog()
+        named = catalog_after.get(name) or {}
+        display_name = str(named.get('name') or metadata.get('display_name') or name)
         return {
             'ok': True,
             'installed': True,
@@ -1121,6 +1167,16 @@ class SkillInstaller:
                 'sha256': package_sha256,
                 'revision': str(published.get('revision') or ''),
                 'audit_id': sync.get('audit_id'),
+                'name_confirmed': bool(named.get('name_confirmed')),
+                'suggested_name': str(named.get('suggested_name') or suggestion['suggested_name']),
+            },
+            'naming': {
+                'suggested_name': str(named.get('suggested_name') or suggestion['suggested_name']),
+                'alternatives': suggestion['alternatives'],
+                'purpose': str(named.get('purpose') or suggestion['purpose']),
+                'applicable': str(named.get('applicable') or suggestion['applicable']),
+                'not_applicable': str(named.get('not_applicable') or suggestion['not_applicable']),
+                'name_confirmed': bool(named.get('name_confirmed')),
             },
             'catalog_refreshed': True,
         }

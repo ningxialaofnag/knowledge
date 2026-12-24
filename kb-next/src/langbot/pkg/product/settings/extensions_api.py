@@ -18,6 +18,7 @@ from werkzeug.exceptions import RequestEntityTooLarge
 
 from ..extensions import ExtensionCenter, ExtensionError
 from ..skill_install import SkillInstallError, get_installer
+from ..skill_naming import SkillNamingError, get_naming_service
 
 ROUTE_EXTENSION = 'product_extension_settings_routes'
 MAX_UPLOAD_BYTES = 30 * 1024 * 1024
@@ -53,6 +54,16 @@ def _center(ap) -> ExtensionCenter:
         center = ExtensionCenter(ap)
         ap.product_extensions = center
     return center
+
+
+def _naming_error(exc: SkillNamingError):
+    if exc.code == 'skill_not_found':
+        status = 404
+    elif exc.code == 'display_name_conflict':
+        status = 409
+    else:
+        status = 400
+    return jsonify(exc.as_dict()), status
 
 
 async def _read_upload(*, kind: str) -> tuple[bytes, str]:
@@ -376,6 +387,71 @@ def register_routes(app, ap) -> None:
                     'ok': False,
                     'error': f'改造后的技能安装失败：{type(exc).__name__}',
                     'code': 'skill_transform_install_failed',
+                }
+            ), 500
+
+    @app.get('/api/product/settings/extensions/skills/<skill_name>/naming')
+    async def product_extensions_skill_naming(skill_name: str):
+        try:
+            suggestion = await get_naming_service(ap).suggest(skill_name)
+            return jsonify({'ok': True, 'naming': suggestion})
+        except SkillNamingError as exc:
+            return _naming_error(exc)
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('技能命名建议读取失败')
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': f'技能命名建议读取失败：{type(exc).__name__}',
+                    'code': 'skill_naming_read_failed',
+                }
+            ), 500
+
+    @app.post('/api/product/settings/extensions/skills/<skill_name>/rename')
+    async def product_extensions_skill_rename(skill_name: str):
+        body = await request.get_json(silent=True)
+        if body is None:
+            body = {}
+        if not isinstance(body, dict):
+            return jsonify(
+                {'ok': False, 'error': '请求体必须是 JSON 对象', 'code': 'invalid_request'}
+            ), 400
+        display_name = body.get('display_name')
+        accept_suggestion = body.get('accept_suggestion') is True
+        if display_name is not None and not isinstance(display_name, str):
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': 'display_name 必须是字符串',
+                    'code': 'invalid_request',
+                }
+            ), 400
+        if not str(display_name or '').strip() and not accept_suggestion:
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': '提供 display_name，或设置 accept_suggestion=true 采纳建议名',
+                    'code': 'invalid_request',
+                }
+            ), 400
+        try:
+            result = await get_naming_service(ap).rename(
+                skill_name,
+                str(display_name).strip() if display_name else None,
+                actor='local-service',
+            )
+            return jsonify(result)
+        except SkillNamingError as exc:
+            return _naming_error(exc)
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('技能改名失败')
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': f'技能改名失败：{type(exc).__name__}',
+                    'code': 'skill_rename_failed',
                 }
             ), 500
 
