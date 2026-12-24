@@ -1961,13 +1961,17 @@ function renderSkillList(){
   list.innerHTML = rows.join('');
   list.scrollTop = top;
   list.querySelectorAll('[data-mode]').forEach(el => {
-    el.onclick = () => {
+    el.onclick = (ev) => {
+      ev.stopPropagation();
       SKILL_DRAFT.mode = el.dataset.mode === 'manual' ? 'manual' : 'auto';
       renderSkillList();
     };
   });
   list.querySelectorAll('[data-pick]').forEach(el => {
-    el.onclick = () => toggleSkillDraft(el.dataset.pick || '');
+    el.onclick = (ev) => {
+      ev.stopPropagation();
+      toggleSkillDraft(el.dataset.pick || '');
+    };
   });
   const n = $('#skCount');
   if (n){
