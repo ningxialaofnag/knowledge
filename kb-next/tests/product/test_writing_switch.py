@@ -419,6 +419,29 @@ class _CaseStore:
         return self.cases[case_id]
 
 
+def test_failed_task_keeps_previous_body_instead_of_delivery_summary():
+    route = _FakeRoute()
+    service, webchat = _service(route)
+    state = _state(ids=['gongwen', 'review-task'], body='真正的旧稿正文。', status='writing')
+    state['confirmed_at'] = '2026-12-24 21:00:00'
+    state['task_type'] = 'review'
+    state['case_id'] = ''
+    state['outputs'] = []
+    _conversation(webchat, state=state)
+
+    finished = asyncio.run(
+        service.finish(
+            'conv-switch',
+            status='failed',
+            body='本轮没有通过，附未通过说明。',
+            pipeline={},
+        )
+    )
+
+    assert finished['last_body'] == '真正的旧稿正文。'
+    assert finished['body_written'] is True
+
+
 def test_version_body_uses_writing_case_draft_not_delivery_summary():
     route = _FakeRoute()
     service, webchat = _service(route)

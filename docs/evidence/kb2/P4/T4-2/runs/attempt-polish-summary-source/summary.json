@@ -1,0 +1,192 @@
+{
+  "ok": true,
+  "case": "polish",
+  "session_id": "cdbb47f2-e4aa-4f62-99bd-410cddddfd12",
+  "task_type": "polish",
+  "task_package": "polish-task",
+  "task_roles": [
+    "A7",
+    "A8"
+  ],
+  "route": {
+    "skills": [
+      {
+        "id": "gongwen",
+        "role": "writing",
+        "name": "公文写作",
+        "task": [
+          "write",
+          "revise",
+          "review",
+          "polish"
+        ],
+        "roles": [],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": "docx"
+      },
+      {
+        "id": "ehs-expert",
+        "role": "domain",
+        "name": "安全环保专家",
+        "task": [
+          "write",
+          "revise",
+          "review"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": ""
+      },
+      {
+        "id": "polish-task",
+        "role": "task",
+        "name": "润色",
+        "task": [
+          "polish"
+        ],
+        "roles": [
+          "A7",
+          "A8"
+        ],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": "润色稿+改动对照"
+      }
+    ],
+    "path": "manual",
+    "model": {
+      "attempts": 0,
+      "elapsed_ms": 0,
+      "failures": [],
+      "name": "",
+      "reason": "确认前手动调整，未调用模型",
+      "status": "not_called",
+      "uuid": ""
+    },
+    "conflicts": [],
+    "missing": [],
+    "frozen": false,
+    "frozen_at": null,
+    "task_type": "polish",
+    "task_package": "polish-task",
+    "task_roles": [
+      "A7",
+      "A8"
+    ],
+    "base_draft_chars": 0,
+    "plan": null,
+    "plan_text": null,
+    "review_context": null,
+    "status": "awaiting_confirm"
+  },
+  "confirm_elapsed_s": 16.95,
+  "case_status": "not_passed",
+  "original_chars": 76,
+  "final_chars": 80,
+  "final": {
+    "all_pass": false,
+    "verdict": null,
+    "items": [
+      {
+        "id": "llm-1",
+        "name": "润色是否实际应用且完整",
+        "verdict": "pass",
+        "note": "润色稿为一整句完整文本，无占位说明，与原稿逐字比对可见两处措辞修改已落地。"
+      },
+      {
+        "id": "llm-2",
+        "name": "改动是否只在语言表达与衔接",
+        "verdict": "pass",
+        "note": "两处改动为：在末项（终审）后补入“各环节”，以及将“附”改为“随附”；均属措辞与衔接层面的调整，未增删事实信息。"
+      },
+      {
+        "id": "llm-3",
+        "name": "标题、章节标题、编号、段落顺序与结构",
+        "verdict": "pass",
+        "note": "原稿为单句无标题、无编号、无章节层级；润色稿仍为同一单句，句子序号与分号前后两分句顺序一致，结构未变。"
+      },
+      {
+        "id": "llm-4",
+        "name": "事实、数字、日期、作者、地点、单位、标准号与引文",
+        "verdict": "pass",
+        "note": "“2026年”、书名号内《关于开展2026年冬季安全生产培训的通知》标题原文照录；起草、初审、详审、终审四道门禁名目、交付状态及所列五项附件（定稿、合规差异核查表、待人工确认清单、本次素材索引、修订历史）均未改动。"
+      },
+      {
+        "id": "llm-5",
+        "name": "结论与待核实标记",
+        "verdict": "pass",
+        "note": "原句“已通过……并完成交付”的结论强度与内容未变，无待核实标记被删改。"
+      },
+      {
+        "id": "llm-6",
+        "name": "原稿是否保留",
+        "verdict": "pass",
+        "note": "原稿全文附于任务包并可与润色稿逐字比对，未丢失。"
+      },
+      {
+        "id": "llm-7",
+        "name": "改动对照是否逐条可核对且覆盖实际改动",
+        "verdict": "fail",
+        "note": "对照区只有一句“修订已应用；改动 2 处”，没有按要求逐条列出“原句→改后→理由”。两处改动只能由原稿与润色稿比对推断；虽数量一致，但对照条目未逐条呈现，不满足“对照完整、逐条可核对”的复签条件。"
+      },
+      {
+        "id": "llm-8",
+        "name": "是否混入内容修改、引文增补、术语补全或结构重排",
+        "verdict": "warn",
+        "note": "“各环节”属衔接性补词而非内容增补，但插入后“终审各环节门禁”一时可能被读作“终审—各环节”连读；语义未被改变。建议在对照中说明这一处只是衔接词，以便核对。"
+      }
+    ],
+    "findings": null
+  },
+  "gate_final": null,
+  "deliverables": [
+    "draft_md",
+    "task_notice_md"
+  ],
+  "outputs": [
+    {
+      "key": "task_notice_md",
+      "name": "任务未通过说明.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/polish/artifact-任务未通过说明.md",
+      "sha256": "d41fcd94cb2c287da842e237c4a398751f4261666f35f3dfdd13e49416cd959b",
+      "size": 507
+    },
+    {
+      "key": "draft_md",
+      "name": "当前稿.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/polish/artifact-当前稿.md",
+      "sha256": "e874aa6628a3b82f1029238f6c4c80915a36e1897f33dc16a8a2d06b14df7ded",
+      "size": 314
+    }
+  ],
+  "pipeline_status": null,
+  "checks": {
+    "has_polished_docx": false,
+    "has_diff": false,
+    "has_original": false,
+    "has_history": false,
+    "a8_pass": false,
+    "numbers_identical": true,
+    "headings_identical": true,
+    "numbers_original": {
+      "2026": 1
+    },
+    "numbers_polished": {
+      "2026": 1
+    },
+    "headings_original": [],
+    "headings_polished": [],
+    "changed": true
+  },
+  "error": "",
+  "history_status": "failed",
+  "history_task_type": "polish",
+  "history_base_draft_chars": 0
+}

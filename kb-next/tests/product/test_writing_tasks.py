@@ -20,6 +20,7 @@ from langbot.pkg.product.writing import (
     task_from_route_plan,
     validate_task_writing_skeleton,
     validate_writing_skeleton,
+    _structure_headings,
 )
 from langbot.pkg.product.writing_pipeline import (
     apply_prep_result,
@@ -150,6 +151,89 @@ def test_task_graphs_use_role_subsets_without_touching_write_skeleton() -> None:
     tampered['nodes'] = [node for node in tampered['nodes'] if node['id'] != 'review_final']
     with pytest.raises(ProductWritingError):
         validate_task_writing_skeleton(tampered, 'review')
+
+
+def test_structure_headings_ignore_body_changes_but_catch_structure_edits() -> None:
+    original = (
+        '一、培训时间地点。2026年12月22日上午9:00。\n'
+        '（一）总体要求。按原要求执行。\n'
+        '3.1 实时数据库 指存储实时数据的数据库，接入对象为现有系统。\n'
+        '5.7、5.8、5.9所列判定条件均按本条第（3）项执行。\n'
+        '## 附录 说明\n'
+    )
+    polished = original.replace('2026年12月22日上午9:00', '2026年12月22日 9:00')
+    polished = polished.replace('按原要求执行', '按原要求严格落实')
+    polished = polished.replace('指存储实时数据的数据库，接入对象为现有系统', '指用于存储实时数据的数据库，接入对象包括现有系统')
+    assert _structure_headings(original) == _structure_headings(polished)
+    added = polished + '\n4.1 新增子标题\n'
+    assert _structure_headings(original) != _structure_headings(added)
+    renamed = polished.replace('## 附录 说明', '## 附录 补充说明')
+    assert _structure_headings(original) != _structure_headings(renamed)
+    assert _structure_headings('5.7、5.8、5.9所列判定条件均按本条第（3）项执行。') == []
+
+
+def test_task_pack_node_params_match_operation_input() -> None:
+    from langbot.pkg.api.application.writing_operations import WritingTaskPackInput
+
+    base = build_writing_graph()
+    for task in ('revise', 'review', 'polish'):
+        graph = build_task_writing_graph(task, base_graph=base)
+        nodes = {node['id']: node for node in graph['nodes']}
+        for node_id in ('pack_pass', 'pack_fail'):
+            params = set((nodes[node_id]['config'].get('params') or {}).keys())
+            assert params <= set(WritingTaskPackInput.model_fields), (task, node_id, params)
+
+
+def test_review_final_uses_opinion_prompt_not_draft_acceptance() -> None:
+    base = build_writing_graph()
+    review = build_task_writing_graph('review', base_graph=base)
+    nodes = {node['id']: node for node in review['nodes']}
+    prompt = nodes['review_final']['config']['instructions']
+    assert '只对《审校意见》签字' not in prompt  # 角色提示词，输入模板另算
+    assert '原稿的成稿质量不在本次判定范围' in prompt
+    assert '不得要求原稿通过' in prompt
+    assert '高风险意见完整就是合格产出' in prompt
+    agent = nodes['review_final']['config']['agent']
+    runner_id = agent['runner']['id']
+    system = agent['runner_config'][runner_id]['prompt'][0]['content']
+    assert system == prompt
+    # 写任务与修改/润色任务的 A8 仍是原终审提示词
+    write_nodes = {node['id']: node for node in base['nodes']}
+    assert '原稿的成稿质量不在本次判定范围' not in write_nodes['review_final']['config']['instructions']
+    for task in ('revise', 'polish'):
+        graph = build_task_writing_graph(task, base_graph=base)
+        row = {node['id']: node for node in graph['nodes']}['review_final']
+        assert '原稿的成稿质量不在本次判定范围' not in row['config']['instructions']
+
+
+def test_revise_and_polish_use_their_own_resign_prompts() -> None:
+    base = build_writing_graph()
+    for task, marker in (
+        ('revise', '本次不是 write 任务的成稿验收'),
+        ('polish', '原稿已有问题不是失败理由'),
+    ):
+        graph = build_task_writing_graph(task, base_graph=base)
+        nodes = {node['id']: node for node in graph['nodes']}
+        prompt = nodes['review_final']['config']['instructions']
+        assert marker in prompt
+        assert '依据给定的【需求单】、【写作方案】' not in prompt
+        agent = nodes['review_final']['config']['agent']
+        runner_id = agent['runner']['id']
+        assert agent['runner_config'][runner_id]['prompt'][0]['content'] == prompt
+
+    polish = build_task_writing_graph('polish', base_graph=base)
+    nodes = {node['id']: node for node in polish['nodes']}
+    assert '本次任务不是修改、不是重写、不是审校' in nodes['task_revise']['config']['instructions']
+    assert '不得增删或改变规范性用语' in nodes['task_revise']['config']['instructions']
+    assert '没有增删或改变“应/必须/不得/宜/可”等规范性用语' in nodes['review_final']['config']['instructions']
+    assert '只改语言表达与衔接' in nodes['task_revise']['config']['input']
+    assert 'prepare.result.skill_block' in nodes['task_revise']['config']['input']
+    assert 'prepare.result.brief' not in nodes['task_revise']['config']['input']
+    assert 'prepare.result.skill_block' in nodes['review_final']['config']['input']
+    revise = build_task_writing_graph('revise', base_graph=base)
+    revise_nodes = {node['id']: node for node in revise['nodes']}
+    assert '本次任务不是修改、不是重写、不是审校' not in revise_nodes['task_revise']['config']['instructions']
+    assert 'prepare.result.brief' in revise_nodes['review_final']['config']['input']
 
 
 def test_route_plan_and_prep_keep_task_metadata() -> None:
@@ -514,6 +598,8 @@ def test_revise_task_keeps_original_modified_and_diff(tmp_path, monkeypatch) -> 
         )
     )
     assert collected['applied'] is True
+    assert '补上闭环表述' in collected['changes_text']
+    assert '加强检查，确保闭环。' in collected['changes_text']
     final = asyncio.run(
         service.gate_final_case(
             {

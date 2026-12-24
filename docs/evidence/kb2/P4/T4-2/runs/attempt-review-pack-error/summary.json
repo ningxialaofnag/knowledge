@@ -1,0 +1,265 @@
+{
+  "ok": true,
+  "case": "review",
+  "session_id": "cdbb47f2-e4aa-4f62-99bd-410cddddfd12",
+  "task_type": "review",
+  "task_package": "review-task",
+  "task_roles": [
+    "A1",
+    "A5",
+    "A6",
+    "A8"
+  ],
+  "route": {
+    "skills": [
+      {
+        "id": "gongwen",
+        "role": "writing",
+        "name": "公文写作",
+        "task": [
+          "write",
+          "revise",
+          "review",
+          "polish"
+        ],
+        "roles": [],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": "docx"
+      },
+      {
+        "id": "ehs-expert",
+        "role": "domain",
+        "name": "安全环保专家",
+        "task": [
+          "write",
+          "revise",
+          "review"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": ""
+      },
+      {
+        "id": "review-task",
+        "role": "task",
+        "name": "审校",
+        "task": [
+          "review"
+        ],
+        "roles": [
+          "A1",
+          "A5",
+          "A6",
+          "A8"
+        ],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": "审校意见"
+      }
+    ],
+    "path": "manual",
+    "model": {
+      "attempts": 0,
+      "elapsed_ms": 0,
+      "failures": [],
+      "name": "",
+      "reason": "确认前手动调整，未调用模型",
+      "status": "not_called",
+      "uuid": ""
+    },
+    "conflicts": [],
+    "missing": [],
+    "frozen": false,
+    "frozen_at": null,
+    "task_type": "review",
+    "task_package": "review-task",
+    "task_roles": [
+      "A1",
+      "A5",
+      "A6",
+      "A8"
+    ],
+    "base_draft_chars": 0,
+    "plan": null,
+    "plan_text": null,
+    "review_context": null,
+    "status": "awaiting_confirm"
+  },
+  "confirm_elapsed_s": 36.4,
+  "case_status": "final_passed",
+  "original_chars": 693,
+  "final_chars": 693,
+  "final": {
+    "all_pass": true,
+    "verdict": null,
+    "items": [
+      {
+        "id": "llm-1",
+        "name": "文种要素齐全",
+        "verdict": "pass",
+        "note": "正文第一行为标题「关于开展2026年冬季安全生产培训的通知」，第二行为主送机关「各生产单位：」，四节齐全，文末有「特此通知。」及落款「安全环保部」「2026年12月19日」，与需求单一致。"
+      },
+      {
+        "id": "llm-2",
+        "name": "章节与顺序",
+        "verdict": "pass",
+        "note": "四节依次为「通知缘由」「有关事项」「工作要求」「联系方式」，与文种配置规定的固定顺序一致，无缺节。"
+      },
+      {
+        "id": "llm-3",
+        "name": "有关事项逐条与主题",
+        "verdict": "pass",
+        "note": "五项依次为「一、培训时间地点」「二、参训人员」「三、名单报送」「四、培训后隐患排查」「五、培训内容」，每条仅一个主题，未合并或拆分；责任单位、责任人均按素材写明。"
+      },
+      {
+        "id": "llm-4",
+        "name": "参训人员口径",
+        "verdict": "pass",
+        "note": "「二、参训人员。各生产单位安全员、班组长。」未增列其他人员类别，符合需求单逐字要求。"
+      },
+      {
+        "id": "llm-5",
+        "name": "篇幅要求",
+        "verdict": "pass",
+        "note": "全文约700字，满足「至少480字」，且未明显超出一页约800字的长度要求。"
+      },
+      {
+        "id": "llm-6",
+        "name": "工作要求具体性",
+        "verdict": "pass",
+        "note": "写明报送对象「安全环保部」、两个时限「2026年12月20日前」「2026年12月29日前」和报送方式「报名邮箱safe@example.com」，未使用「按上述」「见第一条」类回指，另含「培训期间，参训人员要遵守会场纪律」。"
+      },
+      {
+        "id": "llm-7",
+        "name": "联系方式",
+        "verdict": "pass",
+        "note": "「联系人：张工；联系电话：020-12345678；报名邮箱：safe@example.com」，满足必含要素「联系人/联系方式/联系电话」。"
+      },
+      {
+        "id": "llm-8",
+        "name": "数字与口径一致",
+        "verdict": "pass",
+        "note": "培训时间12月22日（星期二）与2026年12月24日为星期四的日历一致；12月20日前、12月29日前在有关事项与工作要求两处口径相同，且与素材[1]一致。"
+      },
+      {
+        "id": "llm-9",
+        "name": "引用与依据可核对",
+        "verdict": "pass",
+        "note": "仅引用《2026年冬季安全生产培训安排》（安全环保部会议材料）和年度培训计划，未编造文号、单位全称或联系人全名。"
+      },
+      {
+        "id": "llm-10",
+        "name": "无依据句",
+        "verdict": "pass",
+        "note": "全文表述均可溯源至素材[1]，无无依据的事实性增补，无依据句占比低于0.35上限。"
+      },
+      {
+        "id": "llm-11",
+        "name": "通知缘由表述与需求单逐字要求偏差",
+        "verdict": "warn",
+        "note": "原稿写「依据《2026年冬季安全生产培训安排》（安全环保部会议材料）和年度培训计划」，需求单要求「根据年度培训计划和《2026年冬季安全生产培训安排》（安全环保部会议材料）」，连接词与依据先后顺序不一致；两项依据均未缺失且与素材不矛盾，属表述偏差，判 warn。"
+      },
+      {
+        "id": "llm-12",
+        "name": "工作要求与有关事项重复",
+        "verdict": "warn",
+        "note": "「工作要求一、参训人员名单请于2026年12月20日前报送至安全环保部…」「二、培训后现场隐患排查整改台账请于2026年12月29日前…」与有关事项三、四所列时限、对象、邮箱重复；重复表述不违背需求单对工作要求须写清对象、时限、方式的要求，判 warn。"
+      },
+      {
+        "id": "llm-13",
+        "name": "「即」字省略",
+        "verdict": "warn",
+        "note": "原稿写「培训结束后一周内（2026年12月29日前）」，素材为「即2026年12月29日前」；与需求单逐字要求一致，仅为措辞差异，且未自行推算新日期，判 warn。"
+      },
+      {
+        "id": "llm-14",
+        "name": "待核实项标注（截止日为周日）",
+        "verdict": "warn",
+        "note": "A6 指出2026年12月20日为星期日，已明确列为需发文单位确认的待核实事项，原稿未自行顺延或改期，处理符合「只列待核实、不冒充结论」要求，判 warn。"
+      },
+      {
+        "id": "llm-15",
+        "name": "内部标记【小节】",
+        "verdict": "pass",
+        "note": "正文中未出现「【小节】」等成稿流程内部标记，无清理遗留问题。"
+      },
+      {
+        "id": "llm-16",
+        "name": "审校意见问题定位与依据",
+        "verdict": "pass",
+        "note": "A5两条、A6三条均给出原文引文或位置（如「依据《2026年冬季安全生产培训安排》」「一、参训人员名单请于2026年12月20日前」「培训结束后一周内（2026年12月29日前）」），附有依据与可执行建议，并标明严重度，符合「位置/问题/依据/严重度/建议」要求。"
+      },
+      {
+        "id": "llm-17",
+        "name": "审校意见待核实项与结论清晰",
+        "verdict": "pass",
+        "note": "A6第2条明确写为「需与发文单位确认的事项」「不得自行调整日期」；两项审校结论分别为「通过：initial（第1轮）」「通过：detailed（第1轮）」，均0高风险，总体结论清楚，未出现假通过。"
+      },
+      {
+        "id": "llm-18",
+        "name": "阻断问题处理",
+        "verdict": "pass",
+        "note": "结构审与事实审均无高风险问题，所列均为 low 级表述性建议，未构成阻断；未处置项属可保留的 warn 级问题，无须因此判 fail。"
+      }
+    ],
+    "findings": null
+  },
+  "gate_final": null,
+  "deliverables": [],
+  "outputs": [
+    {
+      "key": "",
+      "name": "关于开展2026年冬季安全生产培训的通知_定稿.docx",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review/artifact-关于开展2026年冬季安全生产培训的通知_定稿.docx",
+      "sha256": "2c176c3d2349c955c3e81b9c59f65e35ded72ceabd88d5bba98728b214743a54",
+      "size": 38463
+    },
+    {
+      "key": "",
+      "name": "合规差异核查表.xlsx",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review/artifact-合规差异核查表.xlsx",
+      "sha256": "16889842272926765beef9946f4fb2a8a067fdaddae20935c353768fc1196fed",
+      "size": 6210
+    },
+    {
+      "key": "",
+      "name": "待人工确认疑点清单.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review/artifact-待人工确认疑点清单.md",
+      "sha256": "c8e893bf670a48981cb076dd77d728ec3dfcecd24b8af8d4fb1cd76bf5a1d38f",
+      "size": 1303
+    },
+    {
+      "key": "",
+      "name": "素材索引清单.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review/artifact-素材索引清单.md",
+      "sha256": "45b72cf1eef2eb218a491f1f630b7f4c6ff1f1f5905d4cd251169f928412f91a",
+      "size": 5303
+    },
+    {
+      "key": "",
+      "name": "修订历史.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review/artifact-修订历史.md",
+      "sha256": "00b6cdae9ef6d0f6c1b8c219ef18695d5b4622343f1c7191c7c91e7752920f2e",
+      "size": 4870
+    }
+  ],
+  "pipeline_status": null,
+  "checks": {
+    "only_review_md": false,
+    "no_docx": true,
+    "a8_pass": true,
+    "draft_unchanged": true,
+    "mentions_no_rewrite": false
+  },
+  "error": "默认写作流程中断：生成任务交付物: Invalid fields: task",
+  "history_status": "failed",
+  "history_task_type": "review",
+  "history_base_draft_chars": 0
+}
