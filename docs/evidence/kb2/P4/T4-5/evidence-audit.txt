@@ -1,0 +1,131 @@
+P4 evidence archive audit
+generated_at: 2026-12-25T02:12:35+08:00
+
+PASS  T4-1/OPENING-CARD.md — exists
+PASS  T4-1/ACCEPTANCE.md — exists
+PASS  T4-1/commands.txt — exists
+PASS  T4-1/matrix.json — exists
+PASS  T4-1/verify_matrix.py — exists
+PASS  T4-1/tests-focused.txt — exists
+PASS  T4-1/check-full.txt — exists
+PASS  T4-1/materials — directory exists
+PASS  T4-1/exports — directory exists
+PASS  T4-1/shots — directory exists
+PASS  T4-1/runs/ehs_notice — directory exists
+PASS  T4-1/runs/computer_paper — directory exists
+PASS  T4-1/runs/tech_spec — directory exists
+PASS  T4-1/runs/ehs_notice/summary.json — exists
+PASS  T4-1/runs/ehs_notice/case.json — exists
+PASS  T4-1/runs/ehs_notice/route.json — exists
+PASS  T4-1/runs/computer_paper/summary.json — exists
+PASS  T4-1/runs/computer_paper/case.json — exists
+PASS  T4-1/runs/computer_paper/route.json — exists
+PASS  T4-1/runs/tech_spec/summary.json — exists
+PASS  T4-1/runs/tech_spec/case.json — exists
+PASS  T4-1/runs/tech_spec/route.json — exists
+PASS  T4-1/ACCEPTANCE.md — contains PASS verdict
+PASS  T4-1/ACCEPTANCE.md — has structured sections
+PASS  T4-1/runs/attempt-* — 6 retained (minimum 6)
+PASS  T4-1/runs/attempt-* — no empty attempt directories
+PASS  T4-1/matrix.json — ok=true
+PASS  T4-1/check-full.txt — ends with EXIT=0
+PASS  T4-2/OPENING-CARD.md — exists
+PASS  T4-2/ACCEPTANCE.md — exists
+PASS  T4-2/commands.txt — exists
+PASS  T4-2/matrix.json — exists
+PASS  T4-2/verify_matrix.py — exists
+PASS  T4-2/tests-focused.txt — exists
+PASS  T4-2/writing-tests.txt — exists
+PASS  T4-2/check-full.txt — exists
+PASS  T4-2/runs — directory exists
+PASS  T4-2/runs/revise — directory exists
+PASS  T4-2/runs/review — directory exists
+PASS  T4-2/runs/review_revise — directory exists
+PASS  T4-2/runs/polish — directory exists
+PASS  T4-2/runs/revise/summary.json — exists
+PASS  T4-2/runs/revise/case.json — exists
+PASS  T4-2/runs/review/summary.json — exists
+PASS  T4-2/runs/review/case.json — exists
+PASS  T4-2/runs/review_revise/summary.json — exists
+PASS  T4-2/runs/review_revise/case.json — exists
+PASS  T4-2/runs/polish/summary.json — exists
+PASS  T4-2/runs/polish/case.json — exists
+PASS  T4-2/ACCEPTANCE.md — contains PASS verdict
+PASS  T4-2/ACCEPTANCE.md — has structured sections
+PASS  T4-2/runs/attempt-* — 5 retained (minimum 5)
+PASS  T4-2/runs/attempt-* — no empty attempt directories
+PASS  T4-2/matrix.json — all checks true
+PASS  T4-2/matrix.json — all tests ok
+PASS  T4-2/check-full.txt — ends with EXIT=0
+PASS  T4-3/OPENING-CARD.md — exists
+PASS  T4-3/ACCEPTANCE.md — exists
+PASS  T4-3/commands.txt — exists
+PASS  T4-3/regression.json — exists
+PASS  T4-3/regression_probe.py — exists
+PASS  T4-3/regression.txt — exists
+PASS  T4-3/ui_probe.py — exists
+PASS  T4-3/ui-probe.json — exists
+PASS  T4-3/ui-probe.txt — exists
+PASS  T4-3/ui-audit.txt — exists
+PASS  T4-3/ui-matrix.txt — exists
+PASS  T4-3/static-checks.txt — exists
+PASS  T4-3/tests-focused.txt — exists
+PASS  T4-3/check-full.txt — exists
+PASS  T4-3/shots — directory exists
+PASS  T4-3/artifacts — directory exists
+PASS  T4-3/artifacts/templates — directory exists
+PASS  T4-3/ACCEPTANCE.md — contains PASS verdict
+PASS  T4-3/ACCEPTANCE.md — has structured sections
+PASS  T4-3/runs/attempt-* — 0 retained (minimum 0)
+PASS  T4-3/runs/attempt-* — no empty attempt directories
+PASS  T4-3/regression.json — all=true
+PASS  T4-3/check-full.txt — ends with EXIT=0
+PASS  T4-3/ui-audit.txt — FAIL: 0 present
+PASS  T4-3/ui-matrix.txt — 有问题的页面/视口: 0 present
+PASS  T4-3/artifacts/templates — 8 docx (expected 8)
+PASS  T4-4/OPENING-CARD.md — exists
+PASS  T4-4/ACCEPTANCE.md — exists
+PASS  T4-4/commands.txt — exists
+PASS  T4-4/quality.json — exists
+PASS  T4-4/quality.md — exists
+PASS  T4-4/quality_audit.py — exists
+PASS  T4-4/quality-audit.txt — exists
+PASS  T4-4/run_write.py — exists
+PASS  T4-4/run_revise.py — exists
+PASS  T4-4/tests-focused.txt — exists
+PASS  T4-4/writing-tests.txt — exists
+PASS  T4-4/check-full.txt — exists
+PASS  T4-4/runs/computer_paper — directory exists
+PASS  T4-4/runs/revise — directory exists
+PASS  T4-4/production — directory exists
+PASS  T4-4/runs/computer_paper/summary.json — exists
+PASS  T4-4/runs/computer_paper/case.json — exists
+PASS  T4-4/runs/revise/summary.json — exists
+PASS  T4-4/runs/revise/case.json — exists
+PASS  T4-4/ACCEPTANCE.md — contains PASS verdict
+PASS  T4-4/ACCEPTANCE.md — has structured sections
+PASS  T4-4/runs/attempt-* — 4 retained (minimum 4)
+PASS  T4-4/runs/attempt-* — no empty attempt directories
+PASS  T4-4/quality.json — ok=true
+PASS  T4-4/quality.json — all checks true
+PASS  T4-4/check-full.txt — ends with EXIT=0
+PASS  T4-5/OPENING-CARD.md — exists
+PASS  T4-5/ACCEPTANCE.md — exists
+PASS  T4-5/commands.txt — exists
+PASS  T4-5/ARCHIVE.md — exists
+PASS  T4-5/production/state.txt — exists
+PASS  T4-5/ACCEPTANCE.md — contains PASS verdict
+PASS  T4-5/check-full.txt — ends with EXIT=0
+PASS  P4/STAGE-GATE.md — contains PASS
+PASS  P4/STAGE-GATE.md — mentions T4-1
+PASS  P4/STAGE-GATE.md — mentions T4-2
+PASS  P4/STAGE-GATE.md — mentions T4-3
+PASS  P4/STAGE-GATE.md — mentions T4-4
+PASS  P4/STAGE-GATE.md — mentions T4-5
+PASS  P4/STAGE-GATE.md — mentions S-483
+
+tasks: T4-1, T4-2, T4-3, T4-4
+p4_files: 488
+attempt_dirs: 15
+checks: 122/122 passed
+RESULT: PASS
