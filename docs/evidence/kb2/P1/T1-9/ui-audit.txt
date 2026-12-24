@@ -1,0 +1,21 @@
+  320x568 dash      ok
+  320x568 agent     ok 外壳菜单3组/8项 素材面板290x399 可滚=True
+  320x568 search    ok
+  320x568 docs      ok
+  320x568 wiki      ok
+  320x568 nebula    ok
+  320x568 eval      ok
+  320x568 settings  ok
+  375x667 dash      ok
+  375x667 agent     ok 外壳菜单3组/8项 素材面板345x438 可滚=True
+  375x667 search    ok
+  375x667 docs      ok
+  375x667 wiki      ok
+  375x667 nebula    ok
+  375x667 eval      ok
+  375x667 settings  ok
+  390x844 dash      ok
+  390x844 agent     ok 外壳菜单3组/8项 素材面板360x421 可滚=True
+  390x844 search    ok
+  390x844 docs      ok
+  390x844 wiki      ok
