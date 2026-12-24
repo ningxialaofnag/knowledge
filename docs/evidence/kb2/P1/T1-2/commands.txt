@@ -1,0 +1,32 @@
+# T1-2 命令与输出位置（2026-12-24 17:3x–17:52 CST）
+
+## 开工前
+- git status --short；git log --oneline -8；date '+%Y-%m-%d %H:%M:%S %Z'
+- 输出：干净工作区；HEAD=3bc8953；当前 2026-12-24 17:37 CST。
+
+## 只读审计（存量数据只读）
+- 22 条 `kbx_skill_meta`：`docs/evidence/kb2/P1/T1-2/db-meta-before.json`
+- 当前 `/api/skills`：`curl -sS http://127.0.0.1:8765/api/skills > api-before.json`
+- 重建/种子核对：
+  `PYTHONPATH=kb-next/src kb-next/.venv/bin/python docs/evidence/kb2/P1/T1-2/verify_metadata.py > audit.txt`
+- 结果：22 条重建 0 差异；原 id/显示名/触发词/legacy_id 保留；13 个种子字段齐全（capital-21c 用户许可未知）。
+
+## 种子补齐
+- `PYTHONPATH=kb-next/src kb-next/.venv/bin/python docs/evidence/kb2/P1/T1-2/update_seed_metadata.py`
+- 输出：changed seeds: 13；仅新增元数据行，正文未改。
+
+## 测试/静态
+- 定向：`.venv/bin/python -m pytest tests/product/test_skill_metadata.py tests/product/test_skills.py tests/product/test_product_labels.py -q` → 22 passed
+- 全量 product/native：`.venv/bin/python -m pytest tests/product tests/native_agent -q` → 926 passed, 2 failed（仅 S-474 两项）
+- kb_core/legacy：`.venv/bin/python -m pytest tests/kb_core tests/legacy -q` → 102 passed
+- compileall/ruff/no_flask/no_cloud → 全过（`static-checks.txt`）
+
+## 提交与部署
+- `./scripts/kbc.sh "T1-2：存量技能元数据归一与种子补齐" -a lead -i S-481 --what ... --why ... --how ... --proof ...`
+- 提交：`7020194`
+- `./kb-next/scripts/restart_app.sh` → exit 0
+- `systemctl is-active kb-next kb-next-gw kb-app-legacy kb-api` → 四者 active
+- `curl -sS http://127.0.0.1:8765/api/version` → commit=7020194，version=1.6.6
+- `curl -sS http://127.0.0.1:8765/healthz` → code=0，knowledge_ready=true
+- `/api/skills` after：`api-after.json`；before/after 对照见 `deploy-check.txt`。
+- 数据前后：`cmp -s db-meta-before.json db-meta-after.json` → unchanged；`kbx_skill_meta/install/version/alias` 各 22。
