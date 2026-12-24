@@ -1,0 +1,32 @@
+{
+  "metrics": {
+    "sample_count": 5,
+    "input_documents": 5,
+    "distinct_source_materials": 3,
+    "route_hit_rate": 1.0,
+    "changed_sample_rate_before_delivery": 1.0,
+    "user_post_delivery_edit_rate": null,
+    "user_post_delivery_edit_note": "样本均为测试会话，没有真实用户交付后改动记录；不编造，按交付前 A7/修改/润色实际改动样本率记录。",
+    "low_confidence_inquiry_rate": 0.0,
+    "low_confidence_rule": "路由 needs_clarification=true、关键角色 missing 或有未解决冲突时计为低置信问询",
+    "a8_pass_rate": 1.0,
+    "avg_confirm_elapsed_s": 87.23,
+    "elapsed_note": "耗时统一取确认→成稿；不含写前访谈，写前耗时见各例 summary。",
+    "format_ok": true
+  },
+  "checks": {
+    "route_hit_100": true,
+    "low_confidence_inquiry_recorded": true,
+    "a8_pass_100": true,
+    "format_ok": true,
+    "s494_paper_header": true,
+    "s494_spec_header": true,
+    "s495_no_arxiv_conflict": true,
+    "s495_no_a6_arxiv_flag": true,
+    "s503_original_clean": true,
+    "s503_changes_only_real": true,
+    "s503_diff_task_line_clean": true,
+    "s503_a8_pass": true
+  },
+  "ok": true
+}
