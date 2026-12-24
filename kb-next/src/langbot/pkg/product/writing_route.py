@@ -213,6 +213,7 @@ class ProductWritingRouteService:
                     'aliases': _split(raw.get('aliases')),
                     'legacy_id': _text(raw.get('legacy_id')),
                     'package_source': _text(raw.get('source')),
+                    'requires_tools': _split(raw.get('requires_tools')),
                     'excludes': _split(raw.get('excludes')),
                     'compatible_with': _split(raw.get('compatible_with')),
                     'enabled': _bool(raw.get('enabled'), True),
@@ -983,6 +984,23 @@ class ProductWritingRouteService:
         }
 
     # ------------------------------------------------------------------ public
+    async def options(self, catalog: Any = None) -> list[dict[str, Any]]:
+        """确认前调整可选的候选（只读、不调用模型），含已停用项供启用提示。"""
+
+        catalog_data = await self._load_catalog(catalog)
+        rows = self._build_candidates(catalog_data)
+        return [
+            {
+                'id': item['id'],
+                'role': item['role'],
+                'name': item['name'],
+                'enabled': bool(item.get('enabled', True)),
+                'revision': item.get('revision') or '',
+                'digest': item.get('digest') or '',
+            }
+            for item in rows
+        ]
+
     async def route(
         self,
         need_brief: Any,
@@ -991,8 +1009,13 @@ class ProductWritingRouteService:
         model_uuid: str = '',
         catalog: Any = None,
         explicit: Any = None,
+        allow_auto: bool = True,
     ) -> dict[str, Any]:
-        """路由并组合；``explicit`` 为用户指定的技能包 id/legacy/展示名/别名。"""
+        """路由并组合；``explicit`` 为用户指定的技能包 id/legacy/展示名/别名。
+
+        ``allow_auto=False`` 用于确认前手工调整：只按用户列表重建生效集合，
+        不跑规则、不调用模型；旧调用方默认仍是自动路由。
+        """
 
         started = time.monotonic()
         catalog_data = await self._load_catalog(catalog)
@@ -1005,6 +1028,8 @@ class ProductWritingRouteService:
         locked: dict[str, dict[str, Any]] = {}
         ask_roles: list[str] = []
         for role in ROUTE_ROLES:
+            if not allow_auto:
+                break
             group = by_role.get(role) or []
             if not group:
                 continue
@@ -1033,7 +1058,7 @@ class ProductWritingRouteService:
         model_used = False
         model_failed = False
         fallback_reason = ''
-        if ask_roles and any(by_role.get(role) for role in ask_roles):
+        if allow_auto and ask_roles and any(by_role.get(role) for role in ask_roles):
             model_result = await self._model_select(
                 need_brief=need_brief,
                 text=text,
@@ -1086,6 +1111,14 @@ class ProductWritingRouteService:
                     'source': item.get('source') or 'rule',
                 }
             )
+        tools_needed = sorted(
+            {
+                tool
+                for role in ROUTE_ROLES
+                for tool in ((selected.get(role) or {}).get('requires_tools') or [])
+                if str(tool or '').strip()
+            }
+        )
         unbound_roles = {str(row.get('role') or '') for row in unbound}
         unresolved_roles = {
             str(role)
@@ -1110,6 +1143,9 @@ class ProductWritingRouteService:
             if not by_role.get(role):
                 reason = f'没有可用的{ROLE_LABELS[role]}包，请到设置里安装或启用'
                 kind = 'no_candidate'
+            elif not allow_auto:
+                reason = f'确认前调整后未选择{ROLE_LABELS[role]}包；确认后会按当前选择运行'
+                kind = 'manual_removed'
             elif role in dropped_roles:
                 reason = (
                     f'自动选中的{ROLE_LABELS[role]}包与已选包互斥，未硬组合；'
@@ -1130,7 +1166,10 @@ class ProductWritingRouteService:
             and 'domain' not in unresolved_roles
             and 'domain' not in explicit_missing_roles
         ):
-            if 'domain' in dropped_roles:
+            if not allow_auto:
+                domain_reason = '确认前调整后未选择领域包；确认后会按当前选择运行'
+                domain_kind = 'manual_removed'
+            elif 'domain' in dropped_roles:
                 domain_reason = '自动选中的领域包与已选包互斥，未硬组合；请重新选择领域包'
                 domain_kind = 'conflict_dropped'
             else:
@@ -1144,7 +1183,10 @@ class ProductWritingRouteService:
                     'kind': domain_kind,
                 }
             )
-        if model_failed:
+        if not allow_auto:
+            source = 'user' if skills else 'manual'
+            path = 'manual'
+        elif model_failed:
             source = 'fallback'
             path = 'fallback'
         elif model_used:
@@ -1186,6 +1228,8 @@ class ProductWritingRouteService:
                     'failures': list(model_result.get('failures') or []),
                 }
             )
+        if not allow_auto:
+            model_record['reason'] = '确认前手动调整，未调用模型'
         snapshot_source = json.dumps(
             [
                 {
@@ -1216,6 +1260,7 @@ class ProductWritingRouteService:
             'conflicts': conflicts,
             'needs_clarification': needs_clarification,
             'fallback': fallback,
+            'tools_needed': tools_needed,
             'source': source,
             'path': path,
             'confidence': min(confidence_values) if confidence_values else 0.0,

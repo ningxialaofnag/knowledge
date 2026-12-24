@@ -845,6 +845,132 @@ async def test_writing_request_enters_interview_and_does_not_start_writer():
     assert not writer_called
 
 
+async def test_chat_stream_forwards_route_plan_event():
+    service, _ = _service()
+    plan = {
+        'skills': [
+            {'id': 'gongwen', 'role': 'writing', 'name': '公文写作', 'reason': '通知', 'confidence': 0.9}
+        ],
+        'missing': [],
+        'unbound': [],
+        'conflicts': [],
+    }
+
+    async def fake_prep(conversation, text, **kwargs):
+        yield {'type': 'route_plan', 'route_plan': plan}
+        yield {'type': 'writing_prep', 'prep': {'status': 'planning', 'route_plan': plan}}
+        yield {
+            'type': 'result',
+            'text': '方案已备好',
+            'prep': {'status': 'awaiting_confirm', 'plan_ready': True, 'route_plan': plan},
+        }
+
+    service.prep.run_message = fake_prep  # type: ignore[method-assign]
+    events = await _collect(service, '写一份通知')
+    route_events = [event for event in events if event['type'] == 'route_plan']
+    assert len(route_events) == 1
+    assert route_events[0]['route_plan']['skills'][0]['id'] == 'gongwen'
+    assert events[-1]['status'] == 'completed'
+
+
+async def test_history_restores_route_plan_for_refresh():
+    service, conversations = _service()
+    _armed_writing(conversations, 'sid-history-route', '写一份通知')
+    state = conversations.rows['sid-history-route']['meta']['writing_prep']
+    plan = {
+        'skills': [
+            {'id': 'gongwen', 'role': 'writing', 'name': '公文写作', 'reason': '通知', 'confidence': 0.9}
+        ],
+        'source': 'rule',
+    }
+    state['route_plan'] = plan
+    state['skills'] = ['gongwen']
+    state['route_version'] = 'route-v2'
+    history = await service.history('sid-history-route')
+    assert 'writing_prep' not in (history['session'].get('meta') or {})
+    assert history['prep']['route_plan'] == plan
+    assert history['prep']['skills'] == ['gongwen']
+    assert history['prep']['route_version'] == 'route-v2'
+
+
+async def test_prep_route_api_adjusts_before_confirm_and_lists_options():
+    service, conversations = _service()
+    _armed_writing(conversations, 'sid-route', '写一份通知')
+    state = conversations.rows['sid-route']['meta']['writing_prep']
+    state['need_brief'] = {
+        'genre': {'id': 'gongwen', 'name': '通知'},
+        'domains': [],
+        'task': {'id': 'write', 'name': '写作'},
+    }
+    state['route_plan'] = {
+        'skills': [
+            {'id': 'gongwen', 'role': 'writing', 'name': '公文写作', 'reason': '通知', 'confidence': 0.9},
+            {'id': 'writing-task', 'role': 'task', 'name': '写作', 'reason': '新写', 'confidence': 0.9},
+        ]
+    }
+    calls: list[dict] = []
+
+    class _Route:
+        async def route(self, need_brief, **kwargs):
+            calls.append({'need_brief': need_brief, **kwargs})
+            return {
+                'route_version': 'route-v2',
+                'skills': [
+                    {
+                        'id': 'gongwen',
+                        'role': 'writing',
+                        'name': '公文写作',
+                        'reason': '用户指定',
+                        'confidence': 1.0,
+                        'source': 'user',
+                    }
+                ],
+                'source': 'user',
+                'path': 'manual',
+                'missing': [],
+                'unbound': [],
+                'conflicts': [],
+                'needs_clarification': False,
+                'fallback': {'used': False, 'reason': ''},
+            }
+
+        async def options(self):
+            return [
+                {'id': 'gongwen', 'role': 'writing', 'name': '公文写作', 'enabled': True},
+                {'id': 'shige', 'role': 'writing', 'name': '诗歌', 'enabled': False},
+            ]
+
+    service.route = _Route()
+    app = Quart(__name__)
+    service.register_routes(app)
+    client = app.test_client()
+
+    options = await client.get('/api/chat/prep/route/options?session_id=sid-route')
+    odata = await options.get_json()
+    assert options.status_code == 200
+    assert odata['options'][1]['enabled'] is False
+
+    adjusted = await client.post(
+        '/api/chat/prep/route',
+        json={'session_id': 'sid-route', 'skills': ['gongwen']},
+    )
+    data = await adjusted.get_json()
+    assert adjusted.status_code == 200
+    assert data['prep']['route_plan']['source'] == 'user'
+    assert data['prep']['skills'] == ['gongwen']
+    assert calls[0]['allow_auto'] is False
+    assert calls[0]['explicit'] == ['gongwen']
+    assert conversations.rows['sid-route']['meta']['writing_prep']['route_plan']['path'] == 'manual'
+
+    bad = await client.post(
+        '/api/chat/prep/route',
+        json={'session_id': 'sid-route', 'skills': 'gongwen'},
+    )
+    assert bad.status_code == 400
+    missing = await client.post('/api/chat/prep/route', json={'skills': ['gongwen']})
+    assert missing.status_code == 400
+
+
 async def test_writing_pipeline_persists_roles_and_outputs_for_history():
     service, conversations = _service()
     roles = ('draft', 'initial', 'detailed', 'revise', 'final')
