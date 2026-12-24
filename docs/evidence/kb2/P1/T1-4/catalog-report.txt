@@ -1,0 +1,11 @@
+技能目录体检（只读，SK-01～SK-08 / SK-11 / SK-14）
+目标：/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills | /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/user_skills
+包：20 | 错误：0 | 待确认：1 | 提示：4
+结果：需要确认（未自动放行），退出码 2
+错误码计数：legacy_kind=4、license_missing=1
+
+[待确认] license_missing（SK-07） /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/user_skills/capital-21c/SKILL.md: 许可未声明；内置种子可按项目 LICENSE 继承，外部/用户包需用户确认本地自用
+[提示] legacy_kind（SK-04） /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/excel/SKILL.md: kind='office' 为旧值，读取归一为 writing
+[提示] legacy_kind（SK-04） /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/grilling/SKILL.md: kind='interview' 为旧值，读取归一为 task
+[提示] legacy_kind（SK-04） /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/jiancha/SKILL.md: kind='delivery' 为旧值，读取归一为 task
+[提示] legacy_kind（SK-04） /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/skills/ppt/SKILL.md: kind='office' 为旧值，读取归一为 writing

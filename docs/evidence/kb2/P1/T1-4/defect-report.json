@@ -1,0 +1,200 @@
+{
+  "schema": "kb.skill-catalog-check/v1",
+  "fixture_root": "/tmp/t1-4-defects-4eyu_mwt",
+  "scenarios": {
+    "clean": {
+      "status": "clean",
+      "exit_code": 0,
+      "summary": {
+        "packages": 1,
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 0,
+        "by_code": {}
+      },
+      "issues": []
+    },
+    "warnings": {
+      "status": "warnings",
+      "exit_code": 0,
+      "summary": {
+        "packages": 6,
+        "errors": 0,
+        "confirmations": 0,
+        "warnings": 8,
+        "by_code": {
+          "body_over_budget": 1,
+          "description_too_short": 1,
+          "display_name_conflict": 2,
+          "legacy_kind": 1,
+          "missing_optional_field": 1,
+          "trigger_conflict": 2
+        }
+      },
+      "issues": [
+        {
+          "level": "warning",
+          "code": "display_name_conflict",
+          "rule": "SK-11",
+          "package": "conflict-a",
+          "path": "/tmp/t1-4-defects-4eyu_mwt/warnings/conflict-a/SKILL.md",
+          "message": "显示名 '重名显示' 与包 conflict-b 重名；建议改名避免混淆"
+        },
+        {
+          "level": "warning",
+          "code": "trigger_conflict",
+          "rule": "SK-05",
+          "package": "conflict-a",
+          "path": "/tmp/t1-4-defects-4eyu_mwt/warnings/conflict-a/SKILL.md",
+          "message": "触发词 '共同触发' 与包 conflict-b 冲突；不自动走快路径，需澄清"
+        },
+        {
+          "level": "warning",
+          "code": "display_name_conflict",
+          "rule": "SK-11",
+          "package": "conflict-b",
+          "path": "/tmp/t1-4-defects-4eyu_mwt/warnings/conflict-b/SKILL.md",
+          "message": "显示名 '重名显示' 与包 conflict-a 重名；建议改名避免混淆"
+        },
+        {
+          "level": "warning",
+          "code": "trigger_conflict",
+          "rule": "SK-05",
+          "package": "conflict-b",
+          "path": "/tmp/t1-4-defects-4eyu_mwt/warnings/conflict-b/SKILL.md",
+          "message": "触发词 '共同触发' 与包 conflict-a 冲突；不自动走快路径，需澄清"
+        },
+        {
+          "level": "warning",
+          "code": "legacy_kind",
+          "rule": "SK-04",
+          "package": "legacy-kind",
+          "path": "/tmp/t1-4-defects-4eyu_mwt/warnings/legacy-kind/SKILL.md",
+          "message": "kind='office' 为旧值，读取归一为 writing"
+        },
+        {
+          "level": "warning",
+          "code": "missing_optional_field",
+          "rule": "SK-03",
+          "package": "missing-kind",
+          "path": "/tmp/t1-4-defects-4eyu_mwt/warnings/missing-kind/SKILL.md",
+          "message": "缺少 kind；仍可安装/手动选择，但不能自动识别类型"
+        },
+        {
+          "level": "warning",
+          "code": "body_over_budget",
+          "rule": "SK-08",
+          "package": "over-budget",
+          "path": "/tmp/t1-4-defects-4eyu_mwt/warnings/over-budget/SKILL.md",
+          "message": "正文 24001 字符超过提示线 24000；建议按需加载"
+        },
+        {
+          "level": "warning",
+          "code": "description_too_short",
+          "rule": "SK-08",
+          "package": "short-desc",
+          "path": "/tmp/t1-4-defects-4eyu_mwt/warnings/short-desc/SKILL.md",
+          "message": "description 过短：有效字符 2 < 20"
+        }
+      ]
+    },
+    "confirm": {
+      "status": "needs_confirmation",
+      "exit_code": 2,
+      "summary": {
+        "packages": 2,
+        "errors": 0,
+        "confirmations": 2,
+        "warnings": 0,
+        "by_code": {
+          "license_missing": 1,
+          "script_requires_confirm": 1
+        }
+      },
+      "issues": [
+        {
+          "level": "confirm",
+          "code": "script_requires_confirm",
+          "rule": "SK-01/SK-06",
+          "package": "has-script",
+          "path": "/tmp/t1-4-defects-4eyu_mwt/confirm/has-script/scripts/run.py",
+          "message": "发现脚本/可执行文件：scripts/run.py；不能按纯技能自动安装，请转插件路径或确认"
+        },
+        {
+          "level": "confirm",
+          "code": "license_missing",
+          "rule": "SK-07",
+          "package": "no-license",
+          "path": "/tmp/t1-4-defects-4eyu_mwt/confirm/no-license/SKILL.md",
+          "message": "许可未声明；内置种子可按项目 LICENSE 继承，外部/用户包需用户确认本地自用"
+        }
+      ]
+    },
+    "errors": {
+      "status": "failed",
+      "exit_code": 1,
+      "summary": {
+        "packages": 6,
+        "errors": 6,
+        "confirmations": 0,
+        "warnings": 0,
+        "by_code": {
+          "invalid_package": 3,
+          "license_invalid": 1,
+          "path_escape": 1,
+          "unsupported_archive": 1
+        }
+      },
+      "issues": [
+        {
+          "level": "error",
+          "code": "unsupported_archive",
+          "rule": "SK-01",
+          "package": "archive",
+          "path": "/tmp/t1-4-defects-4eyu_mwt/errors/archive/payload.zip",
+          "message": "包内出现压缩包/归档文件：payload.zip；不能按纯技能安装"
+        },
+        {
+          "level": "error",
+          "code": "license_invalid",
+          "rule": "SK-07",
+          "package": "bad-license",
+          "path": "/tmp/t1-4-defects-4eyu_mwt/errors/bad-license/SKILL.md",
+          "message": "license='Not-A-Real-SPDX' 不是有效 SPDX 标识，且包内无 LICENSE* 文件"
+        },
+        {
+          "level": "error",
+          "code": "invalid_package",
+          "rule": "SK-01",
+          "package": "binary",
+          "path": "/tmp/t1-4-defects-4eyu_mwt/errors/binary/data.dat",
+          "message": "不在允许的随包文件类型中，且不是 UTF-8 纯文本：data.dat"
+        },
+        {
+          "level": "error",
+          "code": "invalid_package",
+          "rule": "SK-02",
+          "package": "missing-description",
+          "path": "/tmp/t1-4-defects-4eyu_mwt/errors/missing-description/SKILL.md",
+          "message": "缺少必需的 description"
+        },
+        {
+          "level": "error",
+          "code": "invalid_package",
+          "rule": "SK-01",
+          "package": "missing-skill",
+          "path": "/tmp/t1-4-defects-4eyu_mwt/errors/missing-skill/SKILL.md",
+          "message": "缺少 SKILL.md（技能包根目录或单层包装目录内必须有一个）"
+        },
+        {
+          "level": "error",
+          "code": "path_escape",
+          "rule": "SK-01",
+          "package": "symlink",
+          "path": "/tmp/t1-4-defects-4eyu_mwt/errors/symlink/link.txt",
+          "message": "包内不允许符号链接：link.txt"
+        }
+      ]
+    }
+  }
+}
