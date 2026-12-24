@@ -10,7 +10,7 @@
 - **验证**：目录体检 23 个 builtin 包 **0 错误 / 0 待确认 / 8 提示**，退出 0；T5-3 定向 **74 passed**、相关 **37 passed**；全量 `check.sh`（`UV_NO_SYNC=1` 复用现有 venv）**EXIT=0**，product/native **1183 passed**、kb_core/legacy **103 passed**。`builtin/extensions.json` 更新为 `23+1`；wheel `data-files` 补齐新包与新样例。
 - **卸载口径**：新核心包随 2.0 种子发布，按 T1-9 既有规则内置技能不可卸载（真实 `DELETE power-expert` 返回 `400 extension_builtin`）；外部包安装→卸载→重装仍由 T5-2 覆盖。未改变内置保护规则。
 - **边界/生产**：真实 dev 只在隔离 18765（数据根 `kb-next-dev/kb-root/data/product`）执行，结束时已停、无 18765 监听。**生产未部署、未重启、未改数据**：`kb-next` MainPID **863785**、启动 **2026-12-24 21:35:07**、版本 **1.6.6**、`/healthz` ok；技能仍 **22** 条，`kbx_skill_meta/install/version/alias` 各 **22**、audit **52**、最大审计 52。未改 A1–A8 主链路，未新增服务/端口/角色/表，未推镜像、未打正式包。
-- **代码/证据提交**：代码 `78bf310`；证据与台账为本轮提交；交接标签 `handoff-lead-20261225-0344`。证据目录 `docs/evidence/kb2/P5/T5-3/`，核心包清单 `kb-next/docs/技能包清单-2.0核心.md`。
+- **代码/证据提交**：代码 `78bf310`；证据与台账为本轮提交；交接标签 `handoff-lead-20261225-0345`。证据目录 `docs/evidence/kb2/P5/T5-3/`，核心包清单 `kb-next/docs/技能包清单-2.0核心.md`。
 - **下一步**：**P5/T5-4 新包无代码接入与阶段闭环**（安装新包后不改代码/不重启可被路由/手动选择、列表/确认卡可见、写 P5 阶段门）；S-507 留 P6/T6-1，S-483 仍在。
 
 ## 2026-12-25 03:28 P5/T5-2 外部包验收流程完成
