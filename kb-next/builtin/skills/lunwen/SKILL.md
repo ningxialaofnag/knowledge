@@ -21,6 +21,7 @@ task: write,revise,review,polish
 domain: 学术,研究
 deliverable: docx
 version: 1.0.0
+tests: tests
 ---
 
 # 论文与研究报告（电力系统方向）

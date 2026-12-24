@@ -1,0 +1,25 @@
+{
+  "package": "biaoshu",
+  "kind": "writing",
+  "doctype": "biaoshu",
+  "samples": [
+    {
+      "input": "编写一份设备采购投标文件，逐条应答技术参数并说明偏离。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "biaoshu",
+        "task": "write",
+        "trigger": "投标文件"
+      }
+    },
+    {
+      "input": "审校这份技术响应，检查偏离说明和业绩佐证是否齐全。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "biaoshu",
+        "task": "review",
+        "trigger": "技术响应"
+      }
+    }
+  ]
+}

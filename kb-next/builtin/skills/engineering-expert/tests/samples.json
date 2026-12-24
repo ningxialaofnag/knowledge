@@ -1,0 +1,50 @@
+{
+  "package": "engineering-expert",
+  "kind": "domain",
+  "samples": [
+    {
+      "input": "编写一份电厂改造项目的可行性研究，核对建设必要性、投资估算、进度和效益测算。",
+      "expected": {
+        "kind": "domain",
+        "task": [
+          "write",
+          "revise",
+          "review"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "review_profile": "engineering",
+        "requires_tools": [
+          "kb_search",
+          "web_search"
+        ]
+      }
+    },
+    {
+      "input": "审校这份设备采购招标文件，检查技术条件、评标办法、合同边界和竣工验收条款。",
+      "expected": {
+        "kind": "domain",
+        "task": [
+          "write",
+          "revise",
+          "review"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "review_profile": "engineering",
+        "requires_tools": [
+          "kb_search",
+          "web_search"
+        ]
+      }
+    }
+  ]
+}

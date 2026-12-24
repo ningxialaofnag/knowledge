@@ -35,6 +35,7 @@ BUILTIN_SKILLS = [
     'biaoshu',
     'computer-expert',
     'ehs-expert',
+    'engineering-expert',
     'excel',
     'fangan',
     'gongwen',
@@ -45,10 +46,13 @@ BUILTIN_SKILLS = [
     'legal-finance-expert',
     'lunwen',
     'polish-task',
+    'power-expert',
     'ppt',
     'review-task',
     'revise-task',
+    'shige',
     'writing-task',
+    'xiaoshuo',
     'zhaobiao',
     'zhidu',
     'capital-21c',
@@ -138,14 +142,14 @@ def test_builtin_assets_are_complete_and_aliases_kept() -> None:
     ]
 
 
-def test_seed_publishes_twenty_skills_idempotently(tmp_path, monkeypatch) -> None:
+def test_seed_publishes_all_skills_idempotently(tmp_path, monkeypatch) -> None:
     service, manager, store = _service(tmp_path, monkeypatch)
     first = asyncio.run(service.ensure_seeded())
     assert first['seeded'] == BUILTIN_SKILLS
     assert first['failed'] == {}
     assert manager.reloads == 1
     skills = store.list_skills()
-    assert len(skills) == 20
+    assert len(skills) == 24
     by_name = {item['name']: item for item in skills}
     assert by_name['gongwen']['display_name'] == '公文写作'
     assert '触发词' in by_name['gongwen']['description']
@@ -163,7 +167,7 @@ def test_catalog_alias_and_preloader_are_deterministic(tmp_path, monkeypatch) ->
     service, _manager, _store = _service(tmp_path, monkeypatch)
     asyncio.run(service.ensure_seeded())
     catalog = asyncio.run(service.catalog())
-    assert len(catalog) == 20
+    assert len(catalog) == 24
     user = catalog['capital-21c']
     assert user['name'] == '21世纪资本论'
     assert user['package'] is True
@@ -249,7 +253,7 @@ metadata:
 
 def test_seed_specs_are_normalized_and_keep_legacy_kind() -> None:
     specs = {spec['name']: spec for spec in builtin_skill_specs()}
-    assert len(specs) == 20
+    assert len(specs) == 24
     assert specs['grilling']['kind'] == 'task'
     assert specs['grilling']['kind_raw'] == 'interview'
     assert specs['jiancha']['kind'] == 'task'

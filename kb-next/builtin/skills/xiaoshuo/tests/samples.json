@@ -1,0 +1,25 @@
+{
+  "package": "xiaoshuo",
+  "kind": "writing",
+  "doctype": "xiaoshuo",
+  "samples": [
+    {
+      "input": "帮我写一篇关于老电工最后一次巡线的短篇故事，要克制、有画面感。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "xiaoshuo",
+        "task": "write",
+        "trigger": "故事"
+      }
+    },
+    {
+      "input": "请审校这段小说开头，重点看人物动机和悬念是否立得住，只出审校意见。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "xiaoshuo",
+        "task": "review",
+        "trigger": "小说"
+      }
+    }
+  ]
+}

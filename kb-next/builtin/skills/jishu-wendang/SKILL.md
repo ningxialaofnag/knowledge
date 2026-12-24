@@ -21,6 +21,7 @@ task: write,revise,review,polish
 domain: 技术,软件
 deliverable: docx
 version: 1.0.0
+tests: tests
 ---
 
 # 技术文档

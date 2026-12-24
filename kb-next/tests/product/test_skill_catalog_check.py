@@ -121,7 +121,7 @@ def test_missing_and_multiple_skill_md_are_errors(tmp_path: Path) -> None:
 def test_actual_seed_catalogs_are_read_only_and_report_known_issues() -> None:
     report = checker.check_paths([REPO_ROOT / "builtin" / "skills", REPO_ROOT / "builtin" / "user_skills"])
 
-    assert report["summary"]["packages"] == 20
+    assert report["summary"]["packages"] == 24
     assert report["summary"]["errors"] == 0
     assert report["status"] == "needs_confirmation"
     assert report["exit_code"] == 2
