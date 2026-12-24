@@ -39,6 +39,7 @@ from .files import ProductFileError, ProductFileService
 from .labels import TOOL_LABELS
 from .params import coerce_bool
 from .router import ProductRouter
+from .skill_install import SkillInstallError, get_installer
 from .skills import ProductSkillPreloader, ProductSkillService
 from .writing import ProductWritingService, is_fast_profile
 from .writing_pipeline import (
@@ -1598,10 +1599,141 @@ class ProductWebChatService:
             ):
                 yield event
             return
+        if route['kind'] == 'install':
+            async for event in self._stream_install(
+                execution, conversation, stripped
+            ):
+                yield event
+            return
         async for event in self._stream_chat(
             execution, conversation, stripped, attachments, skill=skill
         ):
             yield event
+
+    @staticmethod
+    def _install_url_from_text(text: str) -> str:
+        match = re.search(r'https?://[^\s<>"\']+', str(text or ''), re.IGNORECASE)
+        return match.group(0).rstrip('.,;；。，') if match else ''
+
+    @staticmethod
+    def _install_reply(result: dict[str, Any], error: SkillInstallError | None = None) -> tuple[str, str]:
+        """返回 (回复正文, 运行状态)；待确认也作为正常说明，不伪装成已安装。"""
+
+        if error is not None:
+            code = error.code
+            text = f'安装没有完成（{code}）：{error}'
+            details = error.details or {}
+            if code == 'script_requires_confirm':
+                plugin = details.get('plugin_install') or {}
+                if plugin:
+                    text += (
+                        f" 需按插件安装入口处理（{plugin.get('settings')}），"
+                        '不会自动执行脚本。'
+                    )
+            elif code == 'license_missing':
+                text += ' 如你确认仅本地自用，请在设置页确认后安装；不会补写作者许可。'
+            elif code == 'invalid_package':
+                text += ' 如只是缺 description，可在设置页做格式改造后确认安装。'
+            return text, 'completed'
+        decision = str(result.get('decision') or '')
+        if decision == 'installed':
+            skill = result.get('skill') or {}
+            return (
+                f"已自动安装技能「{skill.get('display_name') or skill.get('name')}」"
+                f"（{skill.get('name')}），来源：{skill.get('source_url')}，"
+                f"版本：{skill.get('version') or '0.0.0'}。"
+                '无需重启，技能列表与写作路由已刷新；中文命名确认在后续步骤提供。'
+            ), 'completed'
+        if decision == 'auto_install_disabled':
+            return (
+                '自动安装已关闭，本次没有安装。'
+                '可到 系统设置 → 插件与技能 用链接手动安装，或重新开启自动安装。'
+            ), 'completed'
+        if decision == 'needs_license_confirmation':
+            name = str(result.get('name') or '')
+            return (
+                f"技能「{name}」缺少许可证声明，未自动安装。"
+                '如确认仅本地自用，请在设置页确认后安装；不会补写作者许可。'
+                f" 详情：{result.get('message') or ''}"
+            ), 'completed'
+        if decision == 'plugin_required':
+            plugin = result.get('plugin_install') or {}
+            scripts = result.get('scripts') or []
+            files = '、'.join(str(item) for item in scripts if item)
+            return (
+                f"技能含脚本/可执行文件{f'（{files}）' if files else ''}，未自动安装。"
+                f" 请按插件路径处理后，在{plugin.get('settings') or '系统设置 → 插件与技能'}"
+                '确认安装；技能不会自动执行脚本。'
+            ), 'completed'
+        if decision == 'needs_transform':
+            changes = result.get('changes') or []
+            notes = '；'.join(
+                f"{item.get('field')}（{item.get('note') or '已补'}）"
+                for item in changes
+                if isinstance(item, dict)
+            )
+            return (
+                f"技能「{result.get('name') or ''}」缺少 description，已生成改造预览"
+                f"{'：' + notes if notes else ''}；尚未安装。"
+                ' 请到 系统设置 → 插件与技能 查看改动并确认后安装。'
+            ), 'completed'
+        if decision == 'no_transform_needed':
+            return '这份技能格式已符合标准，无需改造；可直接安装。', 'completed'
+        return str(result.get('message') or '技能安装未完成。'), 'completed'
+
+    async def _stream_install(
+        self,
+        execution: ExecutionContext,
+        conversation: dict[str, Any],
+        text: str,
+    ) -> AsyncIterator[dict[str, Any]]:
+        """标准纯文本技能在自动安装开启时直接装，其余分支给出可操作说明。"""
+
+        started = time.monotonic()
+        url = self._install_url_from_text(text)
+        result: dict[str, Any] | None = None
+        error: SkillInstallError | None = None
+        if not url:
+            error = SkillInstallError('消息里没有找到技能包链接', 'invalid_url')
+        else:
+            try:
+                result = await get_installer(self.ap).auto_install_url(
+                    url, actor='chat-assistant'
+                )
+            except SkillInstallError as exc:
+                error = exc
+            except Exception as exc:  # noqa: BLE001 - 直接分支不能把 SSE 流打断
+                error = SkillInstallError(
+                    f'自动安装失败：{type(exc).__name__}', 'install_failed'
+                )
+        reply, status = self._install_reply(result or {}, error)
+        await self.conversations.append_message(
+            execution.workspace_uuid,
+            conversation['uuid'],
+            role='user',
+            content=text,
+            metadata={'source': 'skill_install'},
+        )
+        await self.conversations.append_message(
+            execution.workspace_uuid,
+            conversation['uuid'],
+            role='assistant',
+            content=reply,
+            metadata={
+                'source': 'skill_install',
+                'decision': (result or {}).get('decision') or 'error',
+                'code': (error.code if error is not None else ''),
+            },
+        )
+        yield _event('text_delta', text=reply)
+        yield _event(
+            'run_end',
+            run_id='',
+            status=status,
+            reason='',
+            steps=1,
+            elapsed_ms=int((time.monotonic() - started) * 1000),
+        )
 
     async def _stream_chat(
         self,

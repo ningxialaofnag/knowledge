@@ -6,8 +6,9 @@ GET 返回内置/静态目录、已装插件与 Skill、运行时状态；写操
 - 插件启停与卸载、Skill 卸载
 - 读取许可证与第三方清单（关于页）
 
-只接受公网 HTTPS 技能包链接；下载、校验、许可与脚本分支、失败回滚和
-审计统一由 ``SkillInstaller`` 处理，不提供市场 API、市场页面或服务端上传。
+只接受公网 HTTPS 技能包链接；下载、校验、许可与脚本分支、自动安装开关、
+改造预览、失败回滚和审计统一由 ``SkillInstaller`` 处理，不提供市场 API、
+市场页面或服务端上传。
 """
 
 from __future__ import annotations
@@ -216,10 +217,23 @@ def register_routes(app, ap) -> None:
                     'code': 'invalid_url',
                 }
             ), 400
+        confirm_local_use = body.get('confirm_local_use', False)
+        if not isinstance(confirm_local_use, bool):
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': 'confirm_local_use 必须是布尔值',
+                    'code': 'invalid_request',
+                }
+            ), 400
         try:
-            result = await get_installer(ap).install_url(
-                body['url'], actor='local-service'
-            )
+            installer = get_installer(ap)
+            if confirm_local_use:
+                result = await installer.install_url(
+                    body['url'], actor='local-service', confirm_local_use=True
+                )
+            else:
+                result = await installer.install_url(body['url'], actor='local-service')
             return jsonify(result)
         except SkillInstallError as exc:
             return _install_error(exc)
@@ -231,6 +245,137 @@ def register_routes(app, ap) -> None:
                     'ok': False,
                     'error': f'技能链接安装失败：{type(exc).__name__}',
                     'code': 'skill_install_failed',
+                }
+            ), 500
+
+    @app.get('/api/product/settings/extensions/skills/settings')
+    async def product_extensions_skill_settings_get():
+        try:
+            settings = await get_installer(ap).get_settings()
+            return jsonify({'ok': True, 'settings': settings})
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('技能设置读取失败')
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': f'技能设置读取失败：{type(exc).__name__}',
+                    'code': 'skill_settings_read_failed',
+                }
+            ), 503
+
+    @app.post('/api/product/settings/extensions/skills/settings')
+    async def product_extensions_skill_settings_write():
+        body = await request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return jsonify(
+                {'ok': False, 'error': '请求体必须是 JSON 对象', 'code': 'invalid_request'}
+            ), 400
+        updates: dict[str, bool] = {}
+        for field in ('auto_install', 'ask_name'):
+            if field not in body:
+                continue
+            if not isinstance(body[field], bool):
+                return jsonify(
+                    {
+                        'ok': False,
+                        'error': f'{field} 必须是布尔值',
+                        'code': 'invalid_request',
+                    }
+                ), 400
+            updates[field] = body[field]
+        if not updates:
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': '至少提供 auto_install 或 ask_name 中的一个布尔值',
+                    'code': 'invalid_request',
+                }
+            ), 400
+        try:
+            settings = await get_installer(ap).write_settings(
+                actor='local-service', **updates
+            )
+            return jsonify({'ok': True, 'settings': settings})
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('技能设置写入失败')
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': f'技能设置写入失败：{type(exc).__name__}',
+                    'code': 'skill_settings_write_failed',
+                }
+            ), 500
+
+    @app.post('/api/product/settings/extensions/skills/transform')
+    async def product_extensions_skill_transform():
+        body = await request.get_json(silent=True)
+        if not isinstance(body, dict) or not isinstance(body.get('url'), str):
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': '请求体必须是 JSON 对象，并提供字符串字段 url',
+                    'code': 'invalid_url',
+                }
+            ), 400
+        try:
+            return jsonify(
+                await get_installer(ap).preview_transform_url(
+                    body['url'], actor='local-service'
+                )
+            )
+        except SkillInstallError as exc:
+            return _install_error(exc)
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('技能改造预览失败')
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': f'技能改造预览失败：{type(exc).__name__}',
+                    'code': 'skill_transform_failed',
+                }
+            ), 500
+
+    @app.post(
+        '/api/product/settings/extensions/skills/transforms/<transform_id>/install'
+    )
+    async def product_extensions_skill_transform_install(transform_id: str):
+        body = await request.get_json(silent=True)
+        if body is None:
+            body = {}
+        if not isinstance(body, dict):
+            return jsonify(
+                {'ok': False, 'error': '请求体必须是 JSON 对象', 'code': 'invalid_request'}
+            ), 400
+        confirm_local_use = body.get('confirm_local_use', False)
+        if not isinstance(confirm_local_use, bool):
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': 'confirm_local_use 必须是布尔值',
+                    'code': 'invalid_request',
+                }
+            ), 400
+        try:
+            return jsonify(
+                await get_installer(ap).install_transform(
+                    transform_id,
+                    actor='local-service',
+                    confirm_local_use=confirm_local_use,
+                )
+            )
+        except SkillInstallError as exc:
+            return _install_error(exc)
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('改造后的技能安装失败')
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': f'改造后的技能安装失败：{type(exc).__name__}',
+                    'code': 'skill_transform_install_failed',
                 }
             ), 500
 

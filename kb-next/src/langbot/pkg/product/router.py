@@ -32,6 +32,7 @@ _SKILL_WORD_RE = re.compile(r'(技能|技能包|skill|插件包|扩展包)', re.
 _WRITING_RE = re.compile(
     r'(写一份|写一篇|写个|写一个|撰写|起草|拟一份|拟个|生成一份|生成一个|出一份|成稿|出稿)'
 )
+_SKILL_PACKAGE_URL_RE = re.compile(r'(?:\.zip(?:[?#]|$)|/SKILL\.md(?:[?#]|$))', re.IGNORECASE)
 
 
 class RoutingConfigError(ValueError):
@@ -150,10 +151,21 @@ class ProductRouter:
         """带链接且是安装动作，且没有明确的成稿派活。"""
 
         value = text or ''
-        if not _URL_RE.search(value) or not _INSTALL_VERB_RE.search(value):
+        if not _URL_RE.search(value):
             return False
         if _WRITING_RE.search(value):
             return False
+        if not _INSTALL_VERB_RE.search(value):
+            # 用户只发来一个技能包链接（zip / SKILL.md），也按安装处理；
+            # 带其他说明文字但没有安装动作时仍交给普通聊天判断。
+            urls = _URL_RE.findall(value)
+            remainder = _URL_RE.sub('', value)
+            remainder = remainder.strip(' \t\r\n,，。.;；!！')
+            return (
+                not remainder
+                and bool(urls)
+                and all(_SKILL_PACKAGE_URL_RE.search(item) for item in urls)
+            )
         return bool(_SKILL_WORD_RE.search(value)) or not _intent.detect_genre(value)
 
     def classify(self, text: str, attachments: Iterable[Any] | None = None) -> dict[str, Any]:
