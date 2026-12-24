@@ -420,7 +420,12 @@ def test_interview_direction_change_to_intro_switches_profile(monkeypatch):
             seen['plan'] = text
             return json.dumps(
                 {'title': '知识中枢企业版：是什么、能带来什么',
-                 'sections': [{'title': name} for name in promo_sections]},
+                 'must_include': ['五节骨架', '联系人与署名单位留占位待补'],
+                 'sections': [
+                     {'title': name,
+                      'key_points': ['部署方式待确认'] if name == '解决什么问题' else ['按客户视角写']}
+                     for name in promo_sections
+                 ]},
                 ensure_ascii=False,
             )
         if role == 'evidence':
@@ -435,6 +440,9 @@ def test_interview_direction_change_to_intro_switches_profile(monkeypatch):
     assert state['profile']['sections'] == promo_sections
     assert '对外介绍工作流' in seen['interview']
     assert '对外介绍' in seen['plan']
+    assert state['plan']['must_include'] == ['五节骨架']
+    assert state['plan']['sections'][1]['key_points'] == []
+    assert any('待确认' in item for item in state['plan']['must_avoid'])
     assert all(name in seen['plan'] for name in promo_sections)
     assert events[-1]['prep']['status'] == 'awaiting_confirm'
     assert '工作概况' not in events[-1]['text']
