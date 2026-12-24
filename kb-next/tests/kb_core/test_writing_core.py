@@ -22,6 +22,8 @@ MATERIALS = [
 
 def test_intent_and_rule_spec():
     assert I.is_writing_request("帮我写一份关于机房改造的请示")
+    assert I.is_writing_request("帮我给用户写一个知识中枢企业版的对外介绍，一两千字")
+    assert I.is_writing_request("给客户写一篇产品介绍，1500字")
     assert not I.is_writing_request("请示怎么写？有什么要求")
     spec = S.parse("起草一份关于2026年科技项目立项的请示，不超过2000字，按公司公文格式")
     assert spec["genre"] == "请示"
