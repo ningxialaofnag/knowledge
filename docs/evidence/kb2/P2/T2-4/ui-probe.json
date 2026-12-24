@@ -1,0 +1,410 @@
+{
+  "profiles": {
+    "320x568": {
+      "label": "手机 320",
+      "pass": true,
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "adjustVisible": true,
+        "names": [
+          "公文写作"
+        ],
+        "notes": [
+          "缺少任务：没有可用的任务包，请到设置里安装或启用",
+          "未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用"
+        ],
+        "skills": [
+          "文体\n公文写作\n92%\n用户要写正式通知"
+        ],
+        "routeText": "将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n92%\n用户要写正式通知\n缺少任务：没有可用的任务包，请到设置里安装或启用\n未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用",
+        "barText": "写作方案已备好 · 确认后才写正文\n调整技能\n确认并开始写作\n继续修改\n将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n92%\n用户要写正式通知\n缺少任务：没有可用的任务包，请到设置里安装或启用\n未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用",
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "barRect": {
+          "top": 62,
+          "bottom": 434,
+          "left": 20,
+          "right": 300
+        },
+        "routeRect": {
+          "top": 206,
+          "bottom": 424,
+          "left": 31,
+          "right": 289
+        },
+        "viewport": {
+          "w": 320,
+          "h": 568
+        },
+        "saveVisible": false,
+        "selects": [],
+        "enableVisible": [
+          {
+            "text": "启用",
+            "visible": true
+          }
+        ]
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/kb2/P2/T2-4/ui/320x568-confirm-route.png"
+    },
+    "390x844": {
+      "label": "手机 390",
+      "pass": true,
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "adjustVisible": true,
+        "names": [
+          "公文写作"
+        ],
+        "notes": [
+          "缺少任务：没有可用的任务包，请到设置里安装或启用",
+          "未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用"
+        ],
+        "skills": [
+          "文体\n公文写作\n92%\n用户要写正式通知"
+        ],
+        "routeText": "将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n92%\n用户要写正式通知\n缺少任务：没有可用的任务包，请到设置里安装或启用\n未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用",
+        "barText": "写作方案已备好 · 确认后才写正文\n调整技能\n确认并开始写作\n继续修改\n将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n92%\n用户要写正式通知\n缺少任务：没有可用的任务包，请到设置里安装或启用\n未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用",
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "barRect": {
+          "top": 414,
+          "bottom": 700,
+          "left": 20,
+          "right": 370
+        },
+        "routeRect": {
+          "top": 508,
+          "bottom": 690,
+          "left": 31,
+          "right": 359
+        },
+        "viewport": {
+          "w": 390,
+          "h": 844
+        },
+        "saveVisible": false,
+        "selects": [],
+        "enableVisible": [
+          {
+            "text": "启用",
+            "visible": true
+          }
+        ]
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/kb2/P2/T2-4/ui/390x844-confirm-route.png",
+      "interactions": {
+        "enable_open_editor": true,
+        "save": true,
+        "remove": true,
+        "fallback": true,
+        "saved_payloads": [
+          {
+            "session_id": "sid-ui-route",
+            "skills": [
+              "lunwen",
+              "ehs-expert",
+              "writing-task"
+            ]
+          },
+          {
+            "session_id": "sid-ui-route",
+            "skills": [
+              "lunwen",
+              "writing-task"
+            ]
+          }
+        ],
+        "screenshots": [
+          "docs/evidence/kb2/P2/T2-4/ui/390x844-route-adjusted.png",
+          "docs/evidence/kb2/P2/T2-4/ui/390x844-route-removed.png",
+          "docs/evidence/kb2/P2/T2-4/ui/390x844-route-fallback.png"
+        ]
+      }
+    },
+    "768x1024": {
+      "label": "平板 768",
+      "pass": true,
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "adjustVisible": true,
+        "names": [
+          "公文写作"
+        ],
+        "notes": [
+          "缺少任务：没有可用的任务包，请到设置里安装或启用",
+          "未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用"
+        ],
+        "skills": [
+          "文体\n公文写作\n92%\n用户要写正式通知"
+        ],
+        "routeText": "将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n92%\n用户要写正式通知\n缺少任务：没有可用的任务包，请到设置里安装或启用\n未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用",
+        "barText": "写作方案已备好 · 确认后才写正文\n调整技能\n确认并开始写作\n继续修改\n将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n92%\n用户要写正式通知\n缺少任务：没有可用的任务包，请到设置里安装或启用\n未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用",
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "barRect": {
+          "top": 640,
+          "bottom": 880,
+          "left": 20,
+          "right": 748
+        },
+        "routeRect": {
+          "top": 705,
+          "bottom": 869,
+          "left": 33,
+          "right": 735
+        },
+        "viewport": {
+          "w": 768,
+          "h": 1024
+        },
+        "saveVisible": false,
+        "selects": [],
+        "enableVisible": [
+          {
+            "text": "启用",
+            "visible": true
+          }
+        ]
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/kb2/P2/T2-4/ui/768x1024-confirm-route.png"
+    },
+    "1024x768": {
+      "label": "平板横 1024",
+      "pass": true,
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "adjustVisible": true,
+        "names": [
+          "公文写作"
+        ],
+        "notes": [
+          "缺少任务：没有可用的任务包，请到设置里安装或启用",
+          "未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用"
+        ],
+        "skills": [
+          "文体\n公文写作\n92%\n用户要写正式通知"
+        ],
+        "routeText": "将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n92%\n用户要写正式通知\n缺少任务：没有可用的任务包，请到设置里安装或启用\n未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用",
+        "barText": "写作方案已备好 · 确认后才写正文\n调整技能\n确认并开始写作\n继续修改\n将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n92%\n用户要写正式通知\n缺少任务：没有可用的任务包，请到设置里安装或启用\n未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用",
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "barRect": {
+          "top": 408,
+          "bottom": 617,
+          "left": 268,
+          "right": 1004
+        },
+        "routeRect": {
+          "top": 463,
+          "bottom": 606,
+          "left": 281,
+          "right": 991
+        },
+        "viewport": {
+          "w": 1024,
+          "h": 768
+        },
+        "saveVisible": false,
+        "selects": [],
+        "enableVisible": [
+          {
+            "text": "启用",
+            "visible": true
+          }
+        ]
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/kb2/P2/T2-4/ui/1024x768-confirm-route.png"
+    },
+    "1440x900": {
+      "label": "桌面 1440",
+      "pass": true,
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "adjustVisible": true,
+        "names": [
+          "公文写作"
+        ],
+        "notes": [
+          "缺少任务：没有可用的任务包，请到设置里安装或启用",
+          "未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用"
+        ],
+        "skills": [
+          "文体\n公文写作\n92%\n用户要写正式通知"
+        ],
+        "routeText": "将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n92%\n用户要写正式通知\n缺少任务：没有可用的任务包，请到设置里安装或启用\n未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用",
+        "barText": "写作方案已备好 · 确认后才写正文\n调整技能\n确认并开始写作\n继续修改\n将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n92%\n用户要写正式通知\n缺少任务：没有可用的任务包，请到设置里安装或启用\n未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用",
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "barRect": {
+          "top": 538,
+          "bottom": 747,
+          "left": 448,
+          "right": 1240
+        },
+        "routeRect": {
+          "top": 593,
+          "bottom": 736,
+          "left": 461,
+          "right": 1227
+        },
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        },
+        "saveVisible": false,
+        "selects": [],
+        "enableVisible": [
+          {
+            "text": "启用",
+            "visible": true
+          }
+        ]
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/kb2/P2/T2-4/ui/1440x900-confirm-route.png",
+      "interactions": {
+        "enable_open_editor": true,
+        "save": true,
+        "remove": true,
+        "fallback": true,
+        "saved_payloads": [
+          {
+            "session_id": "sid-ui-route",
+            "skills": [
+              "lunwen",
+              "ehs-expert",
+              "writing-task"
+            ]
+          },
+          {
+            "session_id": "sid-ui-route",
+            "skills": [
+              "lunwen",
+              "writing-task"
+            ]
+          },
+          {
+            "session_id": "sid-ui-route",
+            "skills": [
+              "lunwen",
+              "ehs-expert",
+              "writing-task"
+            ]
+          },
+          {
+            "session_id": "sid-ui-route",
+            "skills": [
+              "lunwen",
+              "writing-task"
+            ]
+          }
+        ],
+        "screenshots": [
+          "docs/evidence/kb2/P2/T2-4/ui/1440x900-route-adjusted.png",
+          "docs/evidence/kb2/P2/T2-4/ui/1440x900-route-removed.png",
+          "docs/evidence/kb2/P2/T2-4/ui/1440x900-route-fallback.png"
+        ]
+      }
+    },
+    "1920x1080": {
+      "label": "全高清 1920",
+      "pass": true,
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "adjustVisible": true,
+        "names": [
+          "公文写作"
+        ],
+        "notes": [
+          "缺少任务：没有可用的任务包，请到设置里安装或启用",
+          "未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用"
+        ],
+        "skills": [
+          "文体\n公文写作\n92%\n用户要写正式通知"
+        ],
+        "routeText": "将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n92%\n用户要写正式通知\n缺少任务：没有可用的任务包，请到设置里安装或启用\n未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用",
+        "barText": "写作方案已备好 · 确认后才写正文\n调整技能\n确认并开始写作\n继续修改\n将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n92%\n用户要写正式通知\n缺少任务：没有可用的任务包，请到设置里安装或启用\n未启用领域「安全环保专家」：选中的「安全环保专家」已停用，启用后才会生效；未静默换用其它包。启用",
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "barRect": {
+          "top": 718,
+          "bottom": 927,
+          "left": 688,
+          "right": 1480
+        },
+        "routeRect": {
+          "top": 773,
+          "bottom": 916,
+          "left": 701,
+          "right": 1467
+        },
+        "viewport": {
+          "w": 1920,
+          "h": 1080
+        },
+        "saveVisible": false,
+        "selects": [],
+        "enableVisible": [
+          {
+            "text": "启用",
+            "visible": true
+          }
+        ]
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/kb2/P2/T2-4/ui/1920x1080-confirm-route.png"
+    }
+  },
+  "interactions": {},
+  "pass": true,
+  "toggle_count": 2,
+  "saved_payloads": [
+    {
+      "session_id": "sid-ui-route",
+      "skills": [
+        "lunwen",
+        "ehs-expert",
+        "writing-task"
+      ]
+    },
+    {
+      "session_id": "sid-ui-route",
+      "skills": [
+        "lunwen",
+        "writing-task"
+      ]
+    },
+    {
+      "session_id": "sid-ui-route",
+      "skills": [
+        "lunwen",
+        "ehs-expert",
+        "writing-task"
+      ]
+    },
+    {
+      "session_id": "sid-ui-route",
+      "skills": [
+        "lunwen",
+        "writing-task"
+      ]
+    }
+  ]
+}
