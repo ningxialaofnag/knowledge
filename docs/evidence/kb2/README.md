@@ -55,7 +55,12 @@
 
 ## P4 最小闭环与整座中枢回归
 
-待执行。
+- [T4-1 真实材料矩阵（写作）](P4/T4-1/ACCEPTANCE.md)
+- [T4-2 修改/审校/润色实测](P4/T4-2/ACCEPTANCE.md)
+- [T4-3 旧功能与整座中枢页面回归](P4/T4-3/ACCEPTANCE.md)
+- [T4-4 质量抽查与指标](P4/T4-4/ACCEPTANCE.md)
+- [T4-5 证据归档与阶段闭环](P4/T4-5/ARCHIVE.md)（证据审计 122/122 PASS；`check.sh` EXIT=0，1159+103 passed）
+- [P4 阶段门](P4/STAGE-GATE.md)
 
 ## P5 生态发现与扩包
 

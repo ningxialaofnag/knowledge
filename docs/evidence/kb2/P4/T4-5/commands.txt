@@ -1,0 +1,73 @@
+# T4-5 命令与证据（2026-12-25）
+
+## 1. 开工核对（只读）
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+git status --short
+git log --oneline -5
+git tag --points-at HEAD
+git branch --show-current
+# 结果：工作区干净；HEAD 215a96c；tag handoff-lead-20261225-0208；分支 personal-1.6.6
+
+grep -nE 'T4-5|阶段门|阶段闭环' docs/HANDOFF.md docs/evidence/kb2/P4/T4-4/ACCEPTANCE.md docs/任务级执行计划-知识中枢2.0-个人版.md
+# 确认 T4-5 只做证据归档、P1–P3 遗留 ISSUES 核对和 P4 阶段门；不改业务代码。
+```
+
+## 2. 遗留 ISSUES 核对（只读）
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+grep -nE 'S-(474|475|476|477|478|479|480|481|482|483|484|485|486|487|488|489|490|491|492|493|494|495|496|497|498|499|500|501|502|503|504)' docs/ISSUES.md
+```
+
+核对结果：P1–P3 新登记缺陷均已修；仅 S-483（git 私有 ref 坏对象）按铁律保留；P1 许可存量空值、候选搜索质量限制与 UX 的 S-475 通用口径不阻断 P4。S-493 的“待 T4 复验”在 T4-5 更新为 T4-1 已复验（论文/技术规范均真实交付）。
+
+## 3. 证据完整性审计
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+python3 docs/evidence/kb2/P4/T4-5/archive_audit.py
+# 输出：122/122 项通过，RESULT: PASS
+# 写入：evidence-audit.txt、evidence-audit.json
+```
+
+审计范围：T4-1～T4-4 的 OPENING-CARD/ACCEPTANCE/commands、关键 JSON/测试/UI 输出、成功用例的 summary/case、失败尝试目录、模板生成物、T4-5 检查输出与 P4 阶段门。不调用模型、不写产品库。
+
+## 4. T4-5 收口全量检查
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+./scripts/check.sh > ../docs/evidence/kb2/P4/T4-5/check-full.txt 2>&1
+# EXIT=0；product/native 1159 passed；kb_core/legacy 103 passed
+```
+
+## 5. 生产只读核对（未部署、未重启、未改数据）
+
+```bash
+for u in kb-api kb-app-legacy kb-next kb-next-gw; do printf '%s=' "$u"; systemctl is-active "$u"; done
+systemctl show kb-next -p MainPID -p ActiveEnterTimestamp
+curl -sS http://127.0.0.1:8765/api/version
+curl -sS http://127.0.0.1:8765/healthz
+ss -ltn | grep -E '18765|5402'
+# 结果：四服务 active；MainPID 863785；启动 2026-12-24 21:35:07；
+#       版本 1.6.6；healthz ok；dev 18765 无监听（本地代理对拒绝连接返回 502）。
+# 完整快照：production/state.txt。
+```
+
+## 6. 跑过的 dev
+
+T4-5 未启动新的 dev，未调用新模型；沿用 T4-1～T4-4 的隔离 dev 证据，T4-5 收口时 18765 已无监听。T4-5 不改业务代码、不新增服务/端口/角色/表。
+
+## 7. 提交
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+./scripts/kbc.sh "T4-5：P4 证据归档与阶段门" -a lead \
+  --what "T4-1～T4-4 的质量抽查、旧功能回归和证据归档需要统一核对与阶段门。" \
+  --why "进入 P5 前必须确认 P4 证据完整、失败有结论、P1–P3 遗留无阻断。" \
+  --how "逐项审计证据与失败尝试，核对遗留 ISSUES，跑收口全量检查并只读核对生产，写 P4 阶段门。" \
+  --proof "archive_audit.py 122/122 PASS；check.sh EXIT=0（1159+103）；T4-1～T4-4 验收证据与 15 个失败尝试目录齐全。"
+```
+
+提交后将阶段门与 T4-5 证据纳入同一提交，打交接 tag；生产未部署 2.0。
