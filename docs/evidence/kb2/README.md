@@ -23,15 +23,30 @@
 
 - [T1-1 通用技能包兼容规范](P1/T1-1/ACCEPTANCE.md)（规范：`docs/规范-通用技能包兼容规范.md`）
 - [T1-2 存量技能元数据补全](P1/T1-2/ACCEPTANCE.md)（旧嵌套归一；22 条索引重建 0 差异；13 个种子补齐；`/api/skills` kind/摘要/旧 id 修复）
-- T1-3 起待执行。
+- [T1-3 核心任务包与样板领域包](P1/T1-3/ACCEPTANCE.md)
+- [T1-4 技能目录体检脚本](P1/T1-4/ACCEPTANCE.md)
+- [T1-5 技能扩展数据与审计读写](P1/T1-5/ACCEPTANCE.md)
+- [T1-6 URL 安装通道、入口分流与安全校验](P1/T1-6/ACCEPTANCE.md)
+- [T1-7 自动安装、脚本/插件分支与改造器](P1/T1-7/ACCEPTANCE.md)
+- [T1-8 中文命名、改名与别名](P1/T1-8/ACCEPTANCE.md)
+- [T1-9 技能管理接口与设置页](P1/T1-9/ACCEPTANCE.md)
+- [T1-10 P1 兼容回归与阶段闭环](P1/STAGE-GATE.md)
 
 ## P2 需求理解与路由
 
-待执行。
+- [T2-1 need_brief 固化](P2/T2-1/ACCEPTANCE.md)
+- [T2-2 路由服务](P2/T2-2/ACCEPTANCE.md)
+- [T2-3 组合规则与生效集合](P2/T2-3/ACCEPTANCE.md)
+- [T2-4 确认卡与 route_plan 持久化](P2/T2-4/ACCEPTANCE.md)
+- [T2-5 手动多选与接口兼容](P2/T2-5/ACCEPTANCE.md)
+- [T2-6 切换规则与版本保留](P2/T2-6/ACCEPTANCE.md)
+- [T2-7 路由回归样例与阶段闭环](P2/T2-7/ACCEPTANCE.md)
+- [P2 阶段门](P2/STAGE-GATE.md)
 
 ## P3 执行层耦合
 
-待执行。
+- [T3-1 多技能注入与运行快照](P3/T3-1/ACCEPTANCE.md)
+- T3-2 起待执行。
 
 ## P4 最小闭环与整座中枢回归
 

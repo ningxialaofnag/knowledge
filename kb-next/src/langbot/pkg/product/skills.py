@@ -11,6 +11,8 @@
 
 from __future__ import annotations
 
+import copy
+import hashlib
 import io
 import json
 import logging
@@ -238,6 +240,30 @@ class ProductSkillService:
 
     # ------------------------------------------------------------------ 快照
     @staticmethod
+    def _skill_digest(
+        name: str,
+        revision: str,
+        body: str,
+        files: list[dict[str, Any]],
+        contents: dict[str, str],
+    ) -> str:
+        """给一次技能发布内容算稳定摘要；正文或附件变化都会换摘要。"""
+
+        source = json.dumps(
+            {
+                'id': name,
+                'revision': revision,
+                'body': body,
+                'files': files,
+                'contents': contents,
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(',', ':'),
+        )
+        return 'sha256:' + hashlib.sha256(source.encode('utf-8')).hexdigest()
+
+    @staticmethod
     def _skill_record(
         skill: dict[str, Any],
         files: list[dict[str, Any]],
@@ -288,6 +314,9 @@ class ProductSkillService:
             'legacy_id': legacy_id,
             'aliases': alias_names,
             'revision': str(skill.get('revision') or ''),
+            'digest': ProductSkillService._skill_digest(
+                name, str(skill.get('revision') or ''), body, files, contents
+            ),
             'display_description': description,
             'name_confirmed': True,
             'suggested_name': display,
@@ -333,6 +362,33 @@ class ProductSkillService:
         }
         for name, record in self._catalog.items():
             self._apply_name_override(record, name)
+
+    async def record_at_revision(self, name: str, revision: str) -> dict[str, Any] | None:
+        """按明确 revision 读取一包，供运行快照钉住路由确认时的版本。"""
+
+        if not str(name or '').strip() or not str(revision or '').strip():
+            return None
+        repository = self._repository()
+        context = await self._context()
+        try:
+            skill = await repository.get_skill(context, name, revision=revision)
+        except Exception as exc:  # noqa: BLE001 - 旧 revision 缺失时按“不可用”降级
+            logger.warning('读取技能旧版本失败：%s@%s（%s）', name, revision, exc)
+            return None
+        if not skill:
+            return None
+        files, contents = await self._read_package(context, skill)
+        actual = str(skill.get('name') or name)
+        record = self._skill_record(skill, files, contents, self._aliases_for(actual))
+        builtin_displays = {
+            str(spec['name']): str(spec.get('display_name') or '')
+            for spec in self.specs()
+            if spec.get('display_name')
+        }
+        if record.get('source') == 'builtin' and actual in builtin_displays:
+            record['name'] = builtin_displays[actual]
+        self._apply_name_override(record, actual)
+        return record
 
     async def _read_package(
         self,
@@ -510,33 +566,234 @@ class ProductSkillService:
 
 
 class ProductSkillPreloader:
-    """在对话/写作运行前按触发词把命中 Skill 正文注入上下文。"""
+    """在对话/写作运行前把命中 Skill 正文注入上下文，并冻结本次运行快照。
+
+    T3-1：写作路径按 ``route_plan`` 读取一至多个包（文体/领域/任务），
+    在运行开始时把整个目录和每个包的 revision/digest 冻结下来；之后的目录
+    变化不影响本次运行。旧调用只传 ``explicit`` 时保持一次一个的旧行为。
+    """
 
     def __init__(self, service: ProductSkillService) -> None:
         self.service = service
 
-    async def prepare(self, text: str, *, kind: str = '', explicit: str = '') -> dict[str, Any]:
-        catalog = await self.service.catalog()
-        with kb_skills.using_catalog(catalog):
-            selected = kb_skills.select(text, kind=kind, explicit=explicit)
-        if not selected:
-            return {
-                'id': '',
-                'name': '',
-                'reason': '',
-                'score': 0,
-                'text': '',
-                'catalog': catalog,
-            }
-        block = kb_skills.injection_block(selected)
-        # Keep the frozen snapshot for tools; caller stores it on the run query.
+    @staticmethod
+    def _plan_entries(
+        route_plan: Any, skills: Any
+    ) -> tuple[list[dict[str, Any]], bool]:
+        """返回（待解析项，是否以路由结果为准）。"""
+
+        if isinstance(route_plan, dict):
+            rows: list[dict[str, Any]] = []
+            for item in route_plan.get('skills') or []:
+                if isinstance(item, dict) and str(item.get('id') or '').strip():
+                    rows.append(dict(item))
+            # 路由明确给出空集合时也必须尊重，不能悄悄回退成按触发词乱选。
+            return rows, True
+        if isinstance(skills, (list, tuple)) and skills:
+            rows = []
+            for item in skills:
+                if isinstance(item, dict):
+                    skill_id = str(item.get('id') or '').strip()
+                    if skill_id:
+                        rows.append(dict(item))
+                else:
+                    skill_id = str(item or '').strip()
+                    if skill_id:
+                        rows.append({'id': skill_id})
+            if rows:
+                return rows, True
+        return [], False
+
+    @staticmethod
+    def _catalog_snapshot_id(catalog: dict[str, dict[str, Any]]) -> str:
+        source = [
+            [name, str(record.get('revision') or ''), str(record.get('digest') or '')]
+            for name, record in sorted(catalog.items())
+        ]
+        digest = hashlib.sha256(
+            json.dumps(source, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+        ).hexdigest()
+        return 'snap-' + digest[:16]
+
+    @staticmethod
+    def _row_from_record(
+        record: dict[str, Any],
+        *,
+        role: str,
+        reason: str,
+        source: str,
+        score: Any,
+        requested_revision: str = '',
+        revision_matched: bool = True,
+        confidence: Any = None,
+    ) -> dict[str, Any]:
         return {
-            'id': selected.get('id') or '',
-            'name': selected.get('name') or '',
-            'reason': selected.get('reason') or '',
-            'score': selected.get('score') or 0,
-            'text': block,
+            'id': str(record.get('id') or ''),
+            'name': str(record.get('name') or ''),
+            'role': str(role or record.get('kind') or ''),
+            'revision': str(record.get('revision') or ''),
+            'digest': str(record.get('digest') or ''),
+            'requested_revision': str(requested_revision or ''),
+            'revision_matched': bool(revision_matched),
+            'reason': str(reason or ''),
+            'source': str(source or ''),
+            'enabled': bool(record.get('enabled', True)),
+            'score': score if score is not None else 0,
+            'confidence': confidence if confidence is not None else 0,
+        }
+
+    async def snapshot(
+        self,
+        *,
+        route_plan: Any = None,
+        skills: Any = None,
+    ) -> dict[str, Any]:
+        """读取一次当前目录并冻结；有明确 revision 的包优先按旧版本读取。"""
+
+        catalog = copy.deepcopy(await self.service.catalog())
+        planned, authoritative = self._plan_entries(route_plan, skills)
+        rows: list[dict[str, Any]] = []
+        missing: list[dict[str, Any]] = []
+        for entry in planned:
+            wanted = str(entry.get('id') or '').strip()
+            requested_revision = str(entry.get('revision') or '').strip()
+            record = ProductSkillService._resolve_in(catalog, wanted)
+            revision_matched = True
+            if requested_revision and (
+                record is None or str(record.get('revision') or '') != requested_revision
+            ):
+                pin_name = str((record or {}).get('id') or wanted)
+                pinned = await self.service.record_at_revision(pin_name, requested_revision)
+                if pinned:
+                    catalog[str(pinned.get('id') or pin_name)] = pinned
+                    record = pinned
+                else:
+                    revision_matched = False
+                    if record is not None:
+                        missing.append(
+                            {
+                                'id': wanted,
+                                'role': str(entry.get('role') or ''),
+                                'kind': 'revision_unavailable',
+                                'requested_revision': requested_revision,
+                                'reason': (
+                                    f'计划版本 {requested_revision} 已不可用，'
+                                    '本次使用目录中的当前版本。'
+                                ),
+                            }
+                        )
+            if record is None:
+                missing.append(
+                    {
+                        'id': wanted,
+                        'role': str(entry.get('role') or ''),
+                        'kind': 'missing',
+                        'requested_revision': requested_revision,
+                        'reason': '技能不在当前目录中，本次未注入。',
+                    }
+                )
+                continue
+            if not record.get('enabled', True):
+                missing.append(
+                    {
+                        'id': wanted,
+                        'role': str(entry.get('role') or ''),
+                        'kind': 'disabled',
+                        'requested_revision': requested_revision,
+                        'reason': '技能未启用，本次未注入。',
+                    }
+                )
+                continue
+            confidence = entry.get('confidence')
+            rows.append(
+                self._row_from_record(
+                    record,
+                    role=str(entry.get('role') or ''),
+                    reason=str(entry.get('reason') or ''),
+                    source=str(entry.get('source') or 'route'),
+                    score=(float(confidence) * 100 if confidence is not None else 0),
+                    requested_revision=requested_revision,
+                    revision_matched=revision_matched,
+                    confidence=confidence if confidence is not None else 0,
+                )
+            )
+        meta = {
+            'version': 1,
+            'authoritative': authoritative,
+            'catalog_snapshot': self._catalog_snapshot_id(catalog),
+            'route_catalog_snapshot': str(
+                (route_plan or {}).get('catalog_snapshot') or ''
+            )
+            if isinstance(route_plan, dict)
+            else '',
+            'catalog_size': len(catalog),
+            'skills': rows,
+            'missing': missing,
+        }
+        return {'catalog': catalog, 'meta': meta}
+
+    async def prepare(
+        self,
+        text: str,
+        *,
+        kind: str = '',
+        explicit: str = '',
+        route_plan: Any = None,
+        skills: Any = None,
+    ) -> dict[str, Any]:
+        frozen = await self.snapshot(route_plan=route_plan, skills=skills)
+        catalog = frozen['catalog']
+        meta = frozen['meta']
+        selections: list[dict[str, Any]] = []
+        if meta.get('authoritative'):
+            for row in meta.get('skills') or []:
+                record = ProductSkillService._resolve_in(catalog, str(row.get('id') or ''))
+                if not record or not record.get('enabled', True):
+                    continue
+                selections.append(
+                    {
+                        'id': record.get('id') or '',
+                        'name': record.get('name') or '',
+                        'body': record.get('body') or '',
+                        # 路由选中的包用“由技能路由选中”，用户点名才写“用户指定”。
+                        'reason': 'explicit' if row.get('source') == 'user' else 'route',
+                        'score': row.get('score') or 0,
+                    }
+                )
+        else:
+            with kb_skills.using_catalog(catalog):
+                selected = kb_skills.select(text, kind=kind, explicit=explicit)
+            if selected:
+                selections.append(selected)
+                record = ProductSkillService._resolve_in(catalog, str(selected.get('id') or ''))
+                meta['skills'] = [
+                    self._row_from_record(
+                        record or {},
+                        role=str((record or {}).get('kind') or ''),
+                        reason=str(selected.get('reason') or ''),
+                        source='explicit' if selected.get('reason') == 'explicit' else 'auto',
+                        score=selected.get('score') or 0,
+                    )
+                ]
+            else:
+                meta['skills'] = []
+        blocks = [
+            kb_skills.injection_block(selection)
+            for selection in selections
+            if str(selection.get('body') or '').strip()
+        ]
+        first = selections[0] if selections else {}
+        first_row = (meta.get('skills') or [{}])[0]
+        return {
+            'id': first.get('id') or '',
+            'name': first.get('name') or '',
+            'reason': str(first_row.get('reason') or first.get('reason') or ''),
+            'score': first.get('score') or 0,
+            'text': '\n\n'.join(blocks),
             'catalog': catalog,
+            'skills': list(meta.get('skills') or []),
+            'snapshot': meta,
+            'missing': list(meta.get('missing') or []),
         }
 
 

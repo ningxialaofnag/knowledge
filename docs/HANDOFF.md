@@ -2,6 +2,16 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 22:26 P3/T3-1 多技能注入与运行快照完成
+
+- **任务**：P3/T3-1（P3 首项，前置 P2 阶段门）；按 `route_plan` 一次加载文体/领域/任务多包；运行前冻结目录与每包 revision/digest；运行中目录变化不影响本稿；兼容旧单技能；不碰 A1–A8 节点/角色/门禁/打包。
+- **实现**：`product/skills.py` 的 `ProductSkillPreloader` 增 `route_plan`/`skills` 入参与 `snapshot()`，逐包解析/按旧 revision 读取/记录 `missing`；`ProductSkillService` 每包补稳定 `digest` 与 `record_at_revision()`；`product/writing.py` 在 `run()` 开始只读一次目录并冻结，设置 `runtime.skill_catalog`，把注入正文/版本随 `prep.skill_snapshot` 交给 `prepare` 节点，`prepare_case()` 消费冻结快照并在 case 落 `skills`/`skill_snapshot`/`skill_injection`；`kb_core/skills.py` 注入头增“由技能路由选中”。空 `route_plan` 尊重为空，不偷偷按触发词乱选；无 route_plan 的旧调用保持一次一个。
+- **验证**：T3-1 定向 **8 passed**；技能/写作/P2 链 **137 passed**；`check.sh` **EXIT=0**（product/native **1091 passed**、kb_core/legacy **102 passed**）；compileall/ruff/no_flask/no_cloud 全过；临时仓库快照演示 `snapshot-demo.json` 5 项检查全 true（旧 revision 冻结、改目录后仍用旧版、空计划尊重、旧单技能、新计划用新版）。
+- **生产只读**：前后只读快照 **IDENTICAL**（七表 22/22/22/22/0/52/5）；四服务 active、版本 1.6.6、`/api/about` commit `b3bf7de`、`/healthz` ok；未部署/未重启/未改生产数据。
+- **残余**：T3-2 注入顺序/预算/XML 安全边界，T3-3 角色子集/门禁，T3-4 插件工具，T3-5 审校清单；T4 实测；S-483 仍在；真实测试会话 `f1bb43e9…`、`ed26f76c…` 仍待确认。旧 revision 不可用时本次按当前版本继续并明确记 `revision_matched=false` + `missing`。
+- **证据**：`docs/evidence/kb2/P3/T3-1/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`snapshot-demo.json`、`snapshot_demo.py`、`test-t3-1.txt`、`test-p3-chain.txt`、`check-full.txt`、`static-checks.txt`、`production/`）。
+- **下一步**：**P3/T3-2 注入预算与安全边界**；按“系统规则/门禁→角色→任务→文体→领域摘要/清单→按需正文”顺序拼装，每包 XML/标记包裹并声明技能是数据，文体≤3k/任务≤1k/领域≤800/总≈6k，超限截断告知并记录实际 token/字符。
+
 ## 2026-12-24 22:18 P2/T2-7 路由回归样例与 P2 阶段门完成
 
 - **任务**：P2/T2-7（P2 最后一项）+ P2 阶段门；按计划至少 8 类路由样例、保存可复查 JSON/截图、P2 整合测试、阶段门完成。

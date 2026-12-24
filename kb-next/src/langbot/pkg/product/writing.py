@@ -2113,26 +2113,54 @@ class ProductWritingService:
             route_result['libs_used'] = list(dict.fromkeys(['用户提供资料', *route_result['libs_used']]))
         route_result['materials'] = materials
         case_id = uuid.uuid4().hex
-        skill_hit: dict[str, Any] = {}
-        skill_block = ''
         explicit_skill = str(payload.get('skill') or '').strip()
         prep = payload.get('prep') if isinstance(payload.get('prep'), dict) else {}
-        if self.skill_preloader is not None:
+        route_plan = prep.get('route_plan') if isinstance(prep.get('route_plan'), dict) else None
+        frozen = prep.get('skill_snapshot') if isinstance(prep.get('skill_snapshot'), dict) else None
+        skill_hits: list[dict[str, Any]] = []
+        skill_block = ''
+        skill_snapshot_meta: dict[str, Any] = {}
+        skill_missing: list[dict[str, Any]] = []
+        if frozen is not None and 'text' in frozen:
+            # T3-1：run() 已在运行开始冻结正文、目录和每包 revision，这里只消费。
+            skill_block = str(frozen.get('text') or '')
+            skill_hits = [
+                dict(item) for item in (frozen.get('skills') or []) if isinstance(item, dict)
+            ]
+            skill_snapshot_meta = (
+                frozen.get('snapshot') if isinstance(frozen.get('snapshot'), dict) else {}
+            )
+            skill_missing = [
+                dict(item) for item in (frozen.get('missing') or []) if isinstance(item, dict)
+            ]
+        elif self.skill_preloader is not None:
             try:
                 prepared_skill = await self.skill_preloader.prepare(
-                    text, kind='docx', explicit=explicit_skill
+                    text,
+                    kind='docx',
+                    explicit=explicit_skill,
+                    route_plan=route_plan,
+                    skills=(prep.get('skills') if isinstance(prep, dict) else None),
                 )
                 skill_block = str(prepared_skill.get('text') or '')
-                if prepared_skill.get('id'):
-                    skill_hit = {
-                        'id': prepared_skill.get('id'),
-                        'name': prepared_skill.get('name'),
-                        'reason': prepared_skill.get('reason'),
-                        'score': prepared_skill.get('score'),
-                    }
+                skill_hits = [
+                    dict(item)
+                    for item in (prepared_skill.get('skills') or [])
+                    if isinstance(item, dict)
+                ]
+                skill_snapshot_meta = (
+                    prepared_skill.get('snapshot')
+                    if isinstance(prepared_skill.get('snapshot'), dict)
+                    else {}
+                )
+                skill_missing = [
+                    dict(item)
+                    for item in (prepared_skill.get('missing') or [])
+                    if isinstance(item, dict)
+                ]
             except Exception as exc:  # noqa: BLE001 - 缺 Skill 不阻断写作，必须留痕
                 logger.warning('写作 Skill 预加载失败：%s', exc)
-                skill_hit = {'error': f'{type(exc).__name__}: {exc}'[:200]}
+                skill_hits = [{'error': f'{type(exc).__name__}: {exc}'[:200]}]
         brief = _brief(spec, profile, materials, skill_block=skill_block, prep=prep)
         case = {
             'case_id': case_id,
@@ -2142,11 +2170,33 @@ class ProductWritingService:
             'model_uuid': model_uuid,
             'profile_id': profile['id'],
             'profile': profile,
-            'skills': [skill_hit] if skill_hit else [],
+            'skills': skill_hits,
+            'skill_snapshot': skill_snapshot_meta,
             'skill_injection': {
-                'ids': [str(skill_hit.get('id'))] if skill_hit.get('id') else [],
-                'brief_has_skill': '【本轮已加载技能：' in skill_block,
+                'ids': [
+                    str(item.get('id') or '')
+                    for item in skill_hits
+                    if str(item.get('id') or '').strip()
+                ],
+                'names': [
+                    str(item.get('name') or '')
+                    for item in skill_hits
+                    if str(item.get('name') or '').strip()
+                ],
+                'roles': [
+                    str(item.get('role') or '')
+                    for item in skill_hits
+                    if str(item.get('role') or '').strip()
+                ],
+                'source': (
+                    'route_plan'
+                    if route_plan is not None
+                    else ('frozen' if frozen is not None else 'legacy')
+                ),
+                'brief_has_skill': bool(skill_block),
                 'brief_chars': len(skill_block),
+                'snapshot': skill_snapshot_meta,
+                'missing': skill_missing,
             },
             'spec': spec,
             'route': route_result,
@@ -3033,14 +3083,28 @@ class ProductWritingService:
             run_timeout_seconds=run_timeout_seconds(),
         )
         if self.skill_preloader is not None:
+            route_plan = prep.get('route_plan') if isinstance(prep, dict) else None
             try:
                 prepared_skill = await self.skill_preloader.prepare(
-                    text, kind='docx', explicit=skill
+                    text,
+                    kind='docx',
+                    explicit=skill,
+                    route_plan=route_plan,
+                    skills=(prep.get('skills') if isinstance(prep, dict) else None),
                 )
             except Exception as exc:  # noqa: BLE001 - 缺 Skill 不阻断写作
                 logger.warning('写作 Skill 预加载失败：%s', exc)
             else:
                 runtime.skill_catalog = prepared_skill.get('catalog') or None
+                # T3-1：运行开始冻结的注入正文与目录快照随 prep 传给 prepare 节点，
+                # 该节点不再二次读目录，运行中改目录不会影响这一稿。
+                prep = dict(prep or {})
+                prep['skill_snapshot'] = {
+                    'text': prepared_skill.get('text') or '',
+                    'skills': prepared_skill.get('skills') or [],
+                    'snapshot': prepared_skill.get('snapshot') or {},
+                    'missing': prepared_skill.get('missing') or [],
+                }
                 # prepare_case 会把命中 Skill 注入 brief；角色 Agent 不再重复拼接。
                 runtime.skill_prompt_injected = True
         final_state = {'text': '', 'files': []}
