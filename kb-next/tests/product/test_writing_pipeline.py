@@ -135,6 +135,30 @@ def test_fast_pipeline_skips_review_and_revision_roles():
     assert finished['fast'] is True
 
 
+def test_fast_pipeline_can_unskip_revise_for_the_single_repair_round():
+    pipeline = begin_writing(new_pipeline(), fast=True)
+    assert _states(pipeline)['revise'] == 'skipped'
+    pipeline, _ = apply_writing_event(
+        pipeline, {'role': 'draft', 'state': 'completed', 'round': 1}
+    )
+    pipeline, _ = apply_writing_event(
+        pipeline, {'role': 'final', 'state': 'completed', 'round': 1}
+    )
+    pipeline, _ = apply_writing_event(
+        pipeline, {'role': 'revise', 'state': 'started', 'round': 2}
+    )
+    assert _states(pipeline)['revise'] == 'running'
+    pipeline, _ = apply_writing_event(
+        pipeline, {'role': 'revise', 'state': 'completed', 'round': 2}
+    )
+    pipeline, _ = apply_writing_event(
+        pipeline, {'role': 'final', 'state': 'completed', 'round': 2}
+    )
+    finished = apply_run_end(pipeline, 'completed')
+    assert finished['status'] == 'completed'
+    assert _states(finished)['revise'] == 'completed'
+
+
 def test_deliverable_outputs_have_labels_and_are_deduplicated():
     rows = outputs_from_deliverables(
         {
