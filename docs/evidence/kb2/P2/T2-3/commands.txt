@@ -1,0 +1,65 @@
+T2-3 命令记录（2026-12-24 20:10–20:17 CST）
+
+1) 开工基线
+   git status --short; git log --oneline -5; 读 T2-2 验收卡/任务级执行计划 T2-3
+   结果：HEAD afd675d（T2-2 证据与交接），标签 handoff-lead-20261224-2007；
+   工作区干净。task_board 79a0dd3c 与 Timeline t2-3 已置 active。
+
+2) 实现
+   kb-next/src/langbot/pkg/product/writing_route.py：
+   - route_version=route-v2；增 explicit 内部入口；
+   - _compose 组合 1 文体 + 0~1 领域 + 1 任务；按 id/来源/版本/digest 去重；
+   - 用户指定 > 自动；同角色多包/别名歧义/excludes/compatible_with 冲突不硬拼；
+   - 未启用项进 unbound 并附现有启停 API 入口；未安装项进 missing；
+   - 无文体候选时返回沿用现有默认写作档案的 fallback 说明，不伪造虚拟技能。
+   新增 kb-next/tests/product/test_writing_route_compose.py（13 例）。
+
+3) 定向与相关测试
+   cd kb-next
+   .venv/bin/pytest tests/product/test_writing_route_compose.py -q
+   结果：13 passed。
+   .venv/bin/pytest tests/product/test_writing_route.py \
+     tests/product/test_writing_route_compose.py tests/product/test_writing_prep.py \
+     tests/product/test_webchat.py tests/product/test_skills.py \
+     tests/product/test_skill_naming.py -q
+   结果：88 passed（10 条既有 Pydantic 弃用告警）。
+   输出：test-writing-route-compose.txt、test-related.txt
+
+4) 静态检查
+   .venv/bin/ruff check src/langbot/pkg/product/writing_route.py \
+     tests/product/test_writing_route_compose.py tests/product/test_writing_route.py
+   .venv/bin/python -m compileall -q src/langbot/pkg/product tests/product
+   .venv/bin/python tools/check_no_flask.py
+   .venv/bin/python tools/check_no_cloud.py
+   git -C .. diff --check
+   结果：全部通过。输出：static-checks.txt
+
+5) 全量回归
+   cd kb-next && ./scripts/check.sh
+   结果：exit 0；product/native 1043 passed；kb_core+legacy 102 passed。
+   输出：check-full.txt
+
+6) 真实目录组合探针（只读 API + kbx；不调模型）
+   kb-next/.venv/bin/python docs/evidence/kb2/P2/T2-3/real_catalog_probe.py
+   结果：目录 22 条 / API 22 条；7 例：
+   three-roles = gongwen+ehs-expert+writing-task；
+   explicit-override = xiaoshuo+writing-task（source=user）；
+   role-limit-conflict = 只留 writing-task、冲突未澄清、无硬组合；
+   id-and-display-dedupe = gongwen 仅一次；
+   unknown-user-package = ghost-writing 进 missing，不进入 skills；
+   disabled-user / disabled-auto（内存副本 enabled=false）= 只留 writing-task，
+   gongwen 进 unbound，附 POST /api/product/settings/extensions/skills/gongwen/toggle。
+   输出：real-catalog-route.json
+
+7) 提交与部署
+   git add kb-next/src/.../writing_route.py kb-next/tests/.../test_writing_route_compose.py
+   git commit  # 2b63218（T2-3 代码/测试）
+   kb-next/scripts/restart_app.sh T2-3
+   结果：kb-next 使用 2b63218；四服务 active；/healthz ok；/api/version 1.6.6。
+
+8) 生产只读
+   python3 docs/evidence/kb2/P2/T2-1/snapshot_production.py
+   部署前：与 T2-2 after 完全一致。
+   部署后：技能七表、28 条 writing_prep、A1/方案/证据提示词与部署前完全一致。
+   结果：未新增/修改生产数据。输出：production/production-before.json、
+   production-after.json、production-compare.txt

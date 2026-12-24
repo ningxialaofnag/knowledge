@@ -1,0 +1,567 @@
+{
+  "catalog_source": "/api/product/settings/extensions + kbx_skill_meta",
+  "catalog_count": 22,
+  "api_skill_count": 22,
+  "cases": [
+    {
+      "case": "three-roles",
+      "need_brief": {
+        "genre": {
+          "id": "gongwen",
+          "name": "通知"
+        },
+        "domains": [
+          {
+            "id": "ehs-expert",
+            "name": "安全环保"
+          }
+        ],
+        "task": {
+          "id": "write",
+          "name": "写作"
+        }
+      },
+      "explicit": [],
+      "result": {
+        "route_version": "route-v2",
+        "skills": [
+          {
+            "id": "gongwen",
+            "role": "writing",
+            "name": "公文写作",
+            "revision": "sha256:757076e2f11a7064c9df47819af2c829e64f2d913521a14055fc1576ff296a03",
+            "digest": "sha256:757076e2f11a7064c9df47819af2c829e64f2d913521a14055fc1576ff296a03",
+            "enabled": true,
+            "reason": "文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+            "confidence": 1.0,
+            "source": "rule"
+          },
+          {
+            "id": "ehs-expert",
+            "role": "domain",
+            "name": "安全环保专家",
+            "revision": "sha256:275e464750f7726799fe237107423fa06dfbfe80805f30ee5a748ba0db61f890",
+            "digest": "sha256:275e464750f7726799fe237107423fa06dfbfe80805f30ee5a748ba0db61f890",
+            "enabled": true,
+            "reason": "领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全生产",
+            "confidence": 1.0,
+            "source": "rule"
+          },
+          {
+            "id": "writing-task",
+            "role": "task",
+            "name": "写作",
+            "revision": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+            "digest": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+            "enabled": true,
+            "reason": "任务匹配：write；触发词命中：写一份",
+            "confidence": 0.95,
+            "source": "rule"
+          }
+        ],
+        "missing": [],
+        "unbound": [],
+        "conflicts": [],
+        "needs_clarification": false,
+        "fallback": {
+          "used": false,
+          "role": "writing",
+          "kind": "default_profile",
+          "profile_id": "default",
+          "name": "现有默认写作档案",
+          "reason": ""
+        },
+        "source": "rule",
+        "path": "fast_rule",
+        "confidence": 0.95,
+        "catalog_snapshot": "snap-e3e9aa495071c3e0",
+        "catalog_size": 20,
+        "model": {
+          "uuid": "",
+          "name": "",
+          "elapsed_ms": 0,
+          "attempts": 0,
+          "status": "not_called",
+          "reason": "规则快路径命中",
+          "failures": []
+        },
+        "fallback_reason": "",
+        "route_ms": 1
+      }
+    },
+    {
+      "case": "explicit-override",
+      "need_brief": {
+        "genre": {
+          "id": "gongwen",
+          "name": "通知"
+        },
+        "domains": [],
+        "task": {
+          "id": "write",
+          "name": "写作"
+        }
+      },
+      "explicit": [
+        "xiaoshuo"
+      ],
+      "result": {
+        "route_version": "route-v2",
+        "skills": [
+          {
+            "id": "xiaoshuo",
+            "role": "writing",
+            "name": "小说与故事写作",
+            "revision": "sha256:8c88d61c3596262763c02e1684b857d384570510849fbae38c08ad1482ab4be1",
+            "digest": "sha256:8c88d61c3596262763c02e1684b857d384570510849fbae38c08ad1482ab4be1",
+            "enabled": true,
+            "reason": "用户指定",
+            "confidence": 1.0,
+            "source": "user"
+          },
+          {
+            "id": "writing-task",
+            "role": "task",
+            "name": "写作",
+            "revision": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+            "digest": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+            "enabled": true,
+            "reason": "任务匹配：write；触发词命中：写一份",
+            "confidence": 0.95,
+            "source": "rule"
+          }
+        ],
+        "missing": [],
+        "unbound": [],
+        "conflicts": [],
+        "needs_clarification": false,
+        "fallback": {
+          "used": false,
+          "role": "writing",
+          "kind": "default_profile",
+          "profile_id": "default",
+          "name": "现有默认写作档案",
+          "reason": ""
+        },
+        "source": "user",
+        "path": "fast_rule",
+        "confidence": 0.95,
+        "catalog_snapshot": "snap-e3e9aa495071c3e0",
+        "catalog_size": 20,
+        "model": {
+          "uuid": "",
+          "name": "",
+          "elapsed_ms": 0,
+          "attempts": 0,
+          "status": "not_called",
+          "reason": "规则快路径命中",
+          "failures": []
+        },
+        "fallback_reason": "",
+        "route_ms": 0
+      }
+    },
+    {
+      "case": "role-limit-conflict",
+      "need_brief": {
+        "genre": {
+          "id": "gongwen",
+          "name": "通知"
+        },
+        "domains": [],
+        "task": {
+          "id": "write",
+          "name": "写作"
+        }
+      },
+      "explicit": [
+        "gongwen",
+        "xiaoshuo"
+      ],
+      "result": {
+        "route_version": "route-v2",
+        "skills": [
+          {
+            "id": "writing-task",
+            "role": "task",
+            "name": "写作",
+            "revision": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+            "digest": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+            "enabled": true,
+            "reason": "任务匹配：write；触发词命中：写一份",
+            "confidence": 0.95,
+            "source": "rule"
+          }
+        ],
+        "missing": [],
+        "unbound": [],
+        "conflicts": [
+          {
+            "kind": "role_limit",
+            "role": "writing",
+            "roles": [
+              "writing"
+            ],
+            "ids": [
+              "gongwen",
+              "xiaoshuo"
+            ],
+            "names": [
+              "公文写作",
+              "小说与故事写作"
+            ],
+            "reason": "第一版组合最多只能选 1 个文体包，不能同时使用「公文写作」、「小说与故事写作」。",
+            "question": "这次写作选哪个文体包？",
+            "options": [
+              {
+                "id": "gongwen",
+                "role": "writing",
+                "name": "公文写作"
+              },
+              {
+                "id": "xiaoshuo",
+                "role": "writing",
+                "name": "小说与故事写作"
+              }
+            ],
+            "source": "user",
+            "unresolved": true,
+            "kept": "",
+            "dropped": ""
+          }
+        ],
+        "needs_clarification": true,
+        "fallback": {
+          "used": false,
+          "role": "writing",
+          "kind": "default_profile",
+          "profile_id": "default",
+          "name": "现有默认写作档案",
+          "reason": ""
+        },
+        "source": "rule",
+        "path": "fast_rule",
+        "confidence": 0.95,
+        "catalog_snapshot": "snap-e3e9aa495071c3e0",
+        "catalog_size": 20,
+        "model": {
+          "uuid": "",
+          "name": "",
+          "elapsed_ms": 0,
+          "attempts": 0,
+          "status": "not_called",
+          "reason": "规则快路径命中",
+          "failures": []
+        },
+        "fallback_reason": "",
+        "route_ms": 0
+      }
+    },
+    {
+      "case": "id-and-display-dedupe",
+      "need_brief": {
+        "genre": {
+          "id": "gongwen",
+          "name": "通知"
+        },
+        "domains": [],
+        "task": {
+          "id": "write",
+          "name": "写作"
+        }
+      },
+      "explicit": [
+        "gongwen",
+        "公文写作"
+      ],
+      "result": {
+        "route_version": "route-v2",
+        "skills": [
+          {
+            "id": "gongwen",
+            "role": "writing",
+            "name": "公文写作",
+            "revision": "sha256:757076e2f11a7064c9df47819af2c829e64f2d913521a14055fc1576ff296a03",
+            "digest": "sha256:757076e2f11a7064c9df47819af2c829e64f2d913521a14055fc1576ff296a03",
+            "enabled": true,
+            "reason": "用户指定",
+            "confidence": 1.0,
+            "source": "user"
+          },
+          {
+            "id": "writing-task",
+            "role": "task",
+            "name": "写作",
+            "revision": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+            "digest": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+            "enabled": true,
+            "reason": "任务匹配：write；触发词命中：写一份",
+            "confidence": 0.95,
+            "source": "rule"
+          }
+        ],
+        "missing": [],
+        "unbound": [],
+        "conflicts": [],
+        "needs_clarification": false,
+        "fallback": {
+          "used": false,
+          "role": "writing",
+          "kind": "default_profile",
+          "profile_id": "default",
+          "name": "现有默认写作档案",
+          "reason": ""
+        },
+        "source": "user",
+        "path": "fast_rule",
+        "confidence": 0.95,
+        "catalog_snapshot": "snap-e3e9aa495071c3e0",
+        "catalog_size": 20,
+        "model": {
+          "uuid": "",
+          "name": "",
+          "elapsed_ms": 0,
+          "attempts": 0,
+          "status": "not_called",
+          "reason": "规则快路径命中",
+          "failures": []
+        },
+        "fallback_reason": "",
+        "route_ms": 0
+      }
+    },
+    {
+      "case": "unknown-user-package",
+      "need_brief": {
+        "genre": {
+          "id": "gongwen",
+          "name": "通知"
+        },
+        "domains": [],
+        "task": {
+          "id": "write",
+          "name": "写作"
+        }
+      },
+      "explicit": [
+        {
+          "id": "ghost-writing",
+          "role": "writing"
+        }
+      ],
+      "result": {
+        "route_version": "route-v2",
+        "skills": [
+          {
+            "id": "writing-task",
+            "role": "task",
+            "name": "写作",
+            "revision": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+            "digest": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+            "enabled": true,
+            "reason": "任务匹配：write；触发词命中：写一份",
+            "confidence": 0.95,
+            "source": "rule"
+          }
+        ],
+        "missing": [
+          {
+            "role": "writing",
+            "id": "ghost-writing",
+            "name": "ghost-writing",
+            "source": "user",
+            "kind": "not_installed",
+            "reason": "用户指定的技能包「ghost-writing」不在当次可用于路由的绑定目录中（可能未安装、被排除或不是文体/领域/任务包），未静默替换；请核对后再选"
+          }
+        ],
+        "unbound": [],
+        "conflicts": [],
+        "needs_clarification": false,
+        "fallback": {
+          "used": false,
+          "role": "writing",
+          "kind": "default_profile",
+          "profile_id": "default",
+          "name": "现有默认写作档案",
+          "reason": ""
+        },
+        "source": "rule",
+        "path": "fast_rule",
+        "confidence": 0.95,
+        "catalog_snapshot": "snap-e3e9aa495071c3e0",
+        "catalog_size": 20,
+        "model": {
+          "uuid": "",
+          "name": "",
+          "elapsed_ms": 0,
+          "attempts": 0,
+          "status": "not_called",
+          "reason": "规则快路径命中",
+          "failures": []
+        },
+        "fallback_reason": "",
+        "route_ms": 0
+      }
+    },
+    {
+      "case": "disabled-user",
+      "need_brief": {
+        "genre": {
+          "id": "gongwen",
+          "name": "通知"
+        },
+        "domains": [],
+        "task": {
+          "id": "write",
+          "name": "写作"
+        }
+      },
+      "explicit": [
+        "gongwen"
+      ],
+      "note": "只读生产目录的内存副本：gongwen.enabled=false，未写生产库",
+      "result": {
+        "route_version": "route-v2",
+        "skills": [
+          {
+            "id": "writing-task",
+            "role": "task",
+            "name": "写作",
+            "revision": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+            "digest": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+            "enabled": true,
+            "reason": "任务匹配：write；触发词命中：写一份",
+            "confidence": 0.95,
+            "source": "rule"
+          }
+        ],
+        "missing": [],
+        "unbound": [
+          {
+            "id": "gongwen",
+            "role": "writing",
+            "name": "公文写作",
+            "revision": "sha256:757076e2f11a7064c9df47819af2c829e64f2d913521a14055fc1576ff296a03",
+            "digest": "sha256:757076e2f11a7064c9df47819af2c829e64f2d913521a14055fc1576ff296a03",
+            "enabled": false,
+            "source": "user",
+            "reason": "用户指定的「公文写作」已停用，启用后才会生效；未静默换用其它包。",
+            "enable": {
+              "label": "启用该技能",
+              "method": "POST",
+              "url": "/api/product/settings/extensions/skills/gongwen/toggle",
+              "body": {
+                "enabled": true
+              }
+            }
+          }
+        ],
+        "conflicts": [],
+        "needs_clarification": false,
+        "fallback": {
+          "used": false,
+          "role": "writing",
+          "kind": "default_profile",
+          "profile_id": "default",
+          "name": "现有默认写作档案",
+          "reason": ""
+        },
+        "source": "rule",
+        "path": "fast_rule",
+        "confidence": 0.95,
+        "catalog_snapshot": "snap-faff7f1448bc43d1",
+        "catalog_size": 20,
+        "model": {
+          "uuid": "",
+          "name": "",
+          "elapsed_ms": 0,
+          "attempts": 0,
+          "status": "not_called",
+          "reason": "规则快路径命中",
+          "failures": []
+        },
+        "fallback_reason": "",
+        "route_ms": 0
+      }
+    },
+    {
+      "case": "disabled-auto",
+      "need_brief": {
+        "genre": {
+          "id": "gongwen",
+          "name": "通知"
+        },
+        "domains": [],
+        "task": {
+          "id": "write",
+          "name": "写作"
+        }
+      },
+      "explicit": [],
+      "note": "只读生产目录的内存副本：gongwen.enabled=false，未写生产库",
+      "result": {
+        "route_version": "route-v2",
+        "skills": [
+          {
+            "id": "writing-task",
+            "role": "task",
+            "name": "写作",
+            "revision": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+            "digest": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+            "enabled": true,
+            "reason": "任务匹配：write；触发词命中：写一份",
+            "confidence": 0.95,
+            "source": "rule"
+          }
+        ],
+        "missing": [],
+        "unbound": [
+          {
+            "id": "gongwen",
+            "role": "writing",
+            "name": "公文写作",
+            "revision": "sha256:757076e2f11a7064c9df47819af2c829e64f2d913521a14055fc1576ff296a03",
+            "digest": "sha256:757076e2f11a7064c9df47819af2c829e64f2d913521a14055fc1576ff296a03",
+            "enabled": false,
+            "source": "rule",
+            "reason": "文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知：选中的「公文写作」已停用，启用后才会生效；未静默换用其它包。",
+            "enable": {
+              "label": "启用该技能",
+              "method": "POST",
+              "url": "/api/product/settings/extensions/skills/gongwen/toggle",
+              "body": {
+                "enabled": true
+              }
+            }
+          }
+        ],
+        "conflicts": [],
+        "needs_clarification": false,
+        "fallback": {
+          "used": false,
+          "role": "writing",
+          "kind": "default_profile",
+          "profile_id": "default",
+          "name": "现有默认写作档案",
+          "reason": ""
+        },
+        "source": "rule",
+        "path": "fast_rule",
+        "confidence": 0.95,
+        "catalog_snapshot": "snap-faff7f1448bc43d1",
+        "catalog_size": 20,
+        "model": {
+          "uuid": "",
+          "name": "",
+          "elapsed_ms": 0,
+          "attempts": 0,
+          "status": "not_called",
+          "reason": "规则快路径命中",
+          "failures": []
+        },
+        "fallback_reason": "",
+        "route_ms": 0
+      }
+    }
+  ]
+}
