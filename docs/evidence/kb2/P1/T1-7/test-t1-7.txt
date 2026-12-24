@@ -1,0 +1,63 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+configfile: pyproject.toml
+plugins: asyncio-1.5.0, anyio-4.16.0, huggingface_hub-2.8.0, platformdirs-4.16.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 10 items
+
+tests/product/test_skill_auto_install.py::test_auto_install_standard_can_be_disabled_without_download PASSED [ 10%]
+tests/product/test_skill_auto_install.py::test_auto_install_standard_when_enabled PASSED [ 20%]
+tests/product/test_skill_auto_install.py::test_missing_license_needs_confirmation_and_no_fake_license PASSED [ 30%]
+tests/product/test_skill_auto_install.py::test_scripts_go_to_plugin_branch_and_never_execute PASSED [ 40%]
+tests/product/test_skill_auto_install.py::test_transform_preview_preserves_original_then_installs_only_after_confirmation PASSED [ 50%]
+tests/product/test_skill_auto_install.py::test_unsafe_transform_stops_without_installing PASSED [ 60%]
+tests/product/test_skill_auto_install.py::test_transform_with_missing_license_still_requires_local_use_confirmation PASSED [ 70%]
+tests/product/test_skill_auto_install.py::test_router_accepts_bare_skill_package_link_but_not_writing_request PASSED [ 80%]
+tests/product/test_skill_auto_install.py::test_settings_and_transform_api_and_license_confirmation PASSED [ 90%]
+tests/product/test_skill_auto_install.py::test_chat_install_route_auto_installs_without_llm PASSED [100%]
+
+=============================== warnings summary ===============================
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25
+  /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Conversation(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71
+  /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Session(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8
+  /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class LLMTool(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21
+  /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AbstractMessagePlatformAdapter(pydantic.BaseModel, metaclass=abc.ABCMeta):
+
+sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17
+  /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Query(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/events.py:16
+  /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class BaseEventModel(WorkspaceExecutionScope):
+
+src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28
+  /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AiocqhttpAdapter(AiocqhttpAPIMixin, abstract_platform_adapter.AbstractPlatformAdapter):
+
+sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13
+  /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class CommandReturn(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:29
+  /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class PluginContainer(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:110
+  /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ComponentContainer(pydantic.BaseModel):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 10 passed, 10 warnings in 3.64s ========================

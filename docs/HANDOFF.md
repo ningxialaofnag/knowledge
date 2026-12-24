@@ -2,6 +2,18 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 18:56 P1/T1-7 自动安装、脚本/插件分支与改造器完成
+
+- **任务**：P1/T1-7（T1-6 之后）；标准纯文本自动装并可在设置关闭，缺许可确认本地自用，含脚本/可执行文件转插件入口且不自动执行，缺 description 先改造预览后确认安装。
+- **实现**：`skill_install.py` 增加设置读写、`auto_install_url`、`confirm_local_use` 安装、插件分支错误体、改造预览/确认安装；改造产物保存在 `LANGBOT_DATA_ROOT/product/skill_transforms/<id>/`（原文件、改造包、manifest 与改动清单）。`extensions_api.py` 新增技能设置、改造预览、改造确认安装接口；`install-url` 支持 `confirm_local_use`。`webchat.py` 的安装路由直接走自动分支；`router.py` 支持只发 zip/SKILL.md 链接；`extensions.py` 保留本地自用缺许可事实、不再添加 LICENSE；`skill_meta.py` 增加公共审计入口。
+- **分支行为**：自动关闭时 `auto_install_disabled` 且不下载不安装；标准包自动安装并刷新目录；缺许可返回 `needs_license_confirmation`，确认后安装但 `license_declared=false`、无 LICENSE、无伪造许可；含脚本/可执行返回 `plugin_required`/插件 `.lbpkg` 上传入口，不执行、不按纯技能装；缺 description 生成 `needs_transform` 预览，确认后才装；缺合法 name 等不安全改造停下。
+- **隔离验证**：`verify_t1_7.py` 14 项检查全 true；临时 SkillStore/SQLite/数据根，未碰生产；改造预览保存原包且正文原样，确认安装审计包含 `skill.transform.preview` 与 `skill.transform.install`。
+- **测试/静态/巡检**：T1-7 定向 **10 passed**；相关 8 文件 **131 passed**；product/native **1002 passed、2 failed**（仅存量 S-474，`check.sh` 因此退出 1）；kb_core+legacy **102 passed**；ruff/compileall/no_flask/no_cloud/diff-check 通过；`tools/ui/audit.py --quick` **FAIL: 0**。
+- **生产只读/运行态**：生产 API 前后七表计数与行哈希一致（22/22/22/22/0/52/5，install 许可非空 8，max audit 52）；`skills/settings` 返回默认 `auto_install=true`；三个非法请求均 400；未安装任何生产技能、未写设置行。提交 `858bda1` 已部署，四服务 active；`/api/version` 1.6.6、commit `858bda1`；`/healthz` ok。
+- **残余**：设置页按钮与确认交互留 T1-9；对话直接自动分支遇缺许可/改造/插件只给指引，不自动安装；当前确认由 API 与对话工具提供。中文命名/改名/别名留 T1-8；S-474、S-483 仍在。
+- **证据**：`docs/evidence/kb2/P1/T1-7/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`verify_t1_7.py`、`verify.json`、`test-t1-7.txt`、`test-related.txt`、`check-full.txt`、`test-kbcore-legacy.txt`、`static-checks.txt`、`ui-audit.txt`、`runtime-check.txt`、`production-before.json`、`production-after.json`、`production-compare.txt`、`api/production-readonly-checks.txt`）。
+- **下一步**：**P1/T1-8 中文命名、改名与别名**；安装后给中文建议名/用途/适用与不适用，支持采纳/改名/重名备选，底层 id 不变、旧名留别名、“以后不再问”，写审计。存量 S-474、S-483 仍在。
+
 ## 2026-12-24 18:41 P1/T1-6 URL 安装通道、入口分流与安全校验完成
 
 - **任务**：P1/T1-6（T1-5 之后）；公网 HTTPS 链接安装标准纯文本技能，带安装意图的请求分流、对话工具封装；复用 `ProductSkillService`/`SkillRepository`，不写旧目录。
