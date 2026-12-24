@@ -2,6 +2,18 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 18:03 P1/T1-3 核心任务包与样板领域包完成
+
+- **任务**：P1/T1-3（T1-2 之后第二项）；把现有 4 任务包（`writing-task`/`revise-task`/`review-task`/`polish-task`）与 3 领域包（`ehs-expert`/`computer-expert`/`legal-finance-expert`）纳入 2.0 版本化种子；保留原 id、显示名、触发词与正文意思，不新造 id、不写现网数据。
+- **实现**：只读当前 `kbx_skill_meta` 指向的生产仓库快照，整理 7 包到 `kb-next/builtin/skills/`：旧 `metadata.kb.*` 改为顶层字段；任务包原有角色子集/门禁/样例原样保留；3 个领域包补“角色子集与门禁”、`roles/review_profile/tests` 和每包 2 条样例；正文里的 `kb.*` 字段名同步为顶层名（逐行差异见 `body-diff.txt`）。`builtin_skill_specs()` 13→20；`pyproject.toml` 补 17 个新文件的 data-files；扩展卡改“内置技能集（19+1）”。修复 S-482。
+- **验证**：新增 `test_core_packages.py` 5 passed（隔离 SkillStore 发布 20 种子、7 包可安装/手动按 id 与中文名选择/触发词可被路由读取/样例可读）；`audit.txt` 7 包字段、角色、门禁、2 样例齐全，20 个种子 id/显示名/触发词 0 冲突，生产 22 个技能 157 触发词 0 冲突；正文差异仅字段名与新增章节。
+- **生产只读**：`kbx_skill_meta/install/version/alias` 各 22，`kbx_audit_log` 52，`kbx_writing_state` 5；重启前后 `db-before.json`/`db-after.json` 逐字节相同；`/api/skills` 22 条 before/after JSON 完全一致（writing 13/task 6/domain 3）；未创建 `data/agent/skills`。
+- **测试/巡检**：product/native **931 passed、2 failed**（仅存量 S-474 两版本文档 1.6.5 漂移，留 P6/T6-2）；kb_core+legacy **102 passed**；ruff/compileall/no_flask/no_cloud 全过；扩展卡文本改动后 `tools/ui/audit.py --quick` **FAIL: 0**。本机离线，`check.sh` 因 `pyproject.toml` 变更触发 uv 重建取 setuptools 失败，按 `UV_NO_SYNC=1` 复用现有 venv 执行，未改依赖。
+- **部署**：提交 `500b51a`；`kb-next/scripts/restart_app.sh T1-3` exit 0；`/api/version` commit=`500b51a`、version 1.6.6；`kb-next`/`kb-next-gw`/`kb-app-legacy`/`kb-api` 全 active；`/healthz` ok；启动期 0 条“发布内置 Skill 失败”。未新增服务/端口/表/schema。
+- **残余**：存量安装仓库的 7 个旧 revision 未升级（仍为旧嵌套；3 领域包无 `tests`），本任务按计划只建设随 2.0 发布的种子；现有 22 条已能手动选择/触发词可读。`review_profile`/`primary` 已在种子与归一化层，当前 `ProductSkillService._skill_record` 未把它们放入 catalog，待 P2 路由/P3 执行层消费时再接（不属 T1-3 改动范围）。`xiaoshuo`/`shige` 仍保留为现有扩展，不新增种子。
+- **证据**：`docs/evidence/kb2/P1/T1-3/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`BEFORE-AFTER.md`、`audit.txt`、`body-diff.txt`、`live-conflicts.txt`、`api-before/after.json`、`db-before/after.json`、`deploy-check.txt`、`test-core.txt`、`test-full.txt`、`test-kbcore-legacy.txt`、`ui-audit.txt`、`static-checks.txt`、`build_core_packages.py`、`verify_core_packages.py`、`snapshot.py`）。
+- **下一步**：**P1/T1-4 技能目录体检脚本**；按 T1-4→…→P6 继续，任务之间不逐条等用户确认，只有执行计划 0.2 的例外情况或最终 P6 交付需要用户介入。
+
 ## 2026-12-24 17:49 P1/T1-2 存量技能元数据补全完成
 
 - **任务**：P1/T1-2（UX 过闸后 P1 第一项）；按 T1-1 规范补齐 13 个种子、修复 22 条存量技能元数据读取；不写存量技能仓库与 `kbx_*`。
