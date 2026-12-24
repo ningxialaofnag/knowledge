@@ -2,6 +2,16 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 20:18 P2/T2-3 组合规则与生效集合完成
+
+- **任务**：P2/T2-3；把 T2-2 的候选/规则/模型选择收成第一版组合：1 文体 + 0~1 领域 + 1 任务（合计 ≤3），同源去重、别名不参与合并、冲突澄清、无候选兜底、生效集合=绑定目录∩（路由∪用户指定）、未启用 `unbound` 并给启用入口。
+- **实现**：`writing_route.py` 的 `route()` 增内部 `explicit` 入口与 `_compose()`；`route_version` 升 `route-v2`，返回增 `unbound/conflicts/needs_clarification/fallback`。同一包按 id/来源/版本/digest 去重；公文+小说等互斥不硬拼；用户指定优先且保留 `source=user`；未启用项不进入 `skills`，`unbound.enable` 指向现有 `/api/product/settings/extensions/skills/<id>/toggle`；未安装项进 `missing`；无文体候选时 `fallback` 说明沿用现有默认写作档案，未伪造虚拟“通用写作”技能包。未接 A1 后流程、未改 API/UI。
+- **验证**：T2-3 定向 **13 passed**；相关 6 文件 **88 passed**；`check.sh` **exit 0**（product/native **1043 passed**、kb_core+legacy **102 passed**）；ruff/compileall/no_flask/no_cloud/diff-check 通过。真实 22 条目录探针 7 例：三包组合、用户指定覆盖、角色上限冲突、id/展示名去重、未知包 missing、停用包用户/自动两路 unbound 均通过；模型未调用。
+- **生产只读/运行态**：部署前后技能七表、28 条 `writing_prep`、A1/方案/证据提示词完全一致；未写生产数据。四服务 active、`/healthz` ok、`/api/version` 1.6.6、commit `2b63218`；启动日志无 `writing_route` 相关 traceback。
+- **残余**：T2-4 才把组合结果接到 A1 后流程、`route_plan` 落库/推送与确认卡；T2-5 才接请求 `skills`/输入条多选。`fallback` 需 T2-4 在确认卡明示“缺文体包、按默认档案继续”，不能静默。T2-2 的模型选择仍可能对某些角色调用模型，用户指定结果在组合层优先。S-483 仍未修；S-474 已在 T1-10 关闭。
+- **证据**：`docs/evidence/kb2/P2/T2-3/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`test-writing-route-compose.txt`、`test-related.txt`、`check-full.txt`、`static-checks.txt`、`runtime-check.txt`、`real_catalog_probe.py`、`real-catalog-route.json`、`production/production-before.json`、`production-after.json`、`production-compare.txt`）。
+- **下一步**：**P2/T2-4 确认卡与 route_plan 持久化**；A1 后调用路由，确认卡展示技能/理由/置信/缺失/未启用与启用入口，确认前可增删改、确认后冻结；`route_plan` 落 `writing_prep`，刷新恢复，不额外调模型。
+
 ## 2026-12-24 20:07 P2/T2-2 路由服务完成
 
 - **任务**：P2/T2-2；读当前技能目录+kbx 覆盖形成候选，规则/触发词快路径，必要时在现有模型栈上做候选内严格 JSON 选择，超时/坏 JSON/未知 id 最多重试 1 次后回退；记录模型/耗时/原因；不新增写作角色。
