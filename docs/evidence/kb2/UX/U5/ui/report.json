@@ -1,0 +1,131 @@
+{
+  "url": "http://127.0.0.1:8765",
+  "cases": 72,
+  "failures": [],
+  "pass": true,
+  "live": [
+    {
+      "name": "live-prep",
+      "ok": true,
+      "failures": [],
+      "state": {
+        "heroVisible": false,
+        "welcomeTitle": "想让它干什么，直接说",
+        "qcards": 6,
+        "emptyDockHidden": false,
+        "dockHidden": false,
+        "pipelineSteps": 8,
+        "pipelineStates": [
+          "waiting",
+          "pending",
+          "pending",
+          "pending",
+          "pending",
+          "pending",
+          "pending",
+          "pending"
+        ],
+        "currentSteps": [
+          "interview"
+        ],
+        "pipelineSummary": "等你回答 · 已完成 0/8",
+        "outputsHidden": true,
+        "outputLinks": 0,
+        "outputHrefs": [],
+        "inputVisible": true,
+        "sendVisible": true,
+        "composerVisible": true,
+        "msgsHeight": 609,
+        "flowDockRect": {
+          "left": 461,
+          "right": 1253,
+          "top": 661,
+          "bottom": 730,
+          "width": 792,
+          "height": 70
+        },
+        "composerRect": {
+          "left": 273,
+          "right": 1440,
+          "top": 738,
+          "bottom": 900,
+          "width": 1167,
+          "height": 162
+        },
+        "overflow": 0,
+        "bodyOverflow": 0,
+        "embedded": false,
+        "sideVisible": true,
+        "sideToggleVisible": true,
+        "settingsVisible": true,
+        "newBtnVisible": true,
+        "menuBtnVisible": true,
+        "prepBarVisible": false,
+        "prepAcceptVisible": false,
+        "prepConfirmVisible": false
+      }
+    },
+    {
+      "name": "live-writing",
+      "ok": true,
+      "failures": [],
+      "state": {
+        "heroVisible": false,
+        "welcomeTitle": "想让它干什么，直接说",
+        "qcards": 6,
+        "emptyDockHidden": false,
+        "dockHidden": false,
+        "pipelineSteps": 8,
+        "pipelineStates": [
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed"
+        ],
+        "currentSteps": [],
+        "pipelineSummary": "全部完成 · 8/8",
+        "outputsHidden": false,
+        "outputLinks": 2,
+        "outputHrefs": [
+          "/api/chat/file?artifact_id=art-ui-docx",
+          "/api/chat/file?artifact_id=art-ui-xlsx"
+        ],
+        "inputVisible": true,
+        "sendVisible": true,
+        "composerVisible": true,
+        "msgsHeight": 516,
+        "flowDockRect": {
+          "left": 461,
+          "right": 1253,
+          "top": 568,
+          "bottom": 730,
+          "width": 792,
+          "height": 163
+        },
+        "composerRect": {
+          "left": 273,
+          "right": 1440,
+          "top": 738,
+          "bottom": 900,
+          "width": 1167,
+          "height": 162
+        },
+        "overflow": 0,
+        "bodyOverflow": 0,
+        "embedded": false,
+        "sideVisible": true,
+        "sideToggleVisible": true,
+        "settingsVisible": true,
+        "newBtnVisible": true,
+        "menuBtnVisible": true,
+        "prepBarVisible": false,
+        "prepAcceptVisible": false,
+        "prepConfirmVisible": false
+      }
+    }
+  ]
+}
