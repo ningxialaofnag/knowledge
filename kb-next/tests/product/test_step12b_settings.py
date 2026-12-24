@@ -43,8 +43,8 @@ def test_schema_has_six_sections_and_single_write_owner() -> None:
         'extensions',
         'policy',
     ]
-    assert len(schema['field_ownership']) == 16
-    assert {row['id'] for row in schema['field_ownership']} == set(range(1, 17))
+    assert len(schema['field_ownership']) == 17
+    assert {row['id'] for row in schema['field_ownership']} == set(range(1, 18))
     product_rows = [row for row in schema['field_ownership'] if row['owner'] == 'product_settings']
     assert product_rows
     assert {key for row in product_rows for key in row.get('keys', [])} == set(PRODUCT_SETTING_KEYS)

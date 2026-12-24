@@ -1137,6 +1137,7 @@ class ProductWritingRouteService:
                     'task': list(item.get('task') or []),
                     'roles': list(item.get('roles') or []),
                     'deliverable': str(item.get('deliverable') or ''),
+                    'requires_tools': list(item.get('requires_tools') or []),
                     'revision': item.get('revision') or '',
                     'digest': item.get('digest') or '',
                     'enabled': bool(item.get('enabled', True)),

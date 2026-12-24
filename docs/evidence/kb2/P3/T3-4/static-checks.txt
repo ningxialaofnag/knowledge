@@ -1,0 +1,13 @@
+== compileall ==
+compileall EXIT=0
+== ruff ==
+All checks passed!
+ruff EXIT=0
+== no_flask ==
+OK: 78 个 kb_core 文件，无 Flask/Quart/LangBot/旧模型管理器/自调用
+no_flask EXIT=0
+== no_cloud ==
+OK: 扫描产品壳 53 个文件，无云端跳转；首屏无上游品牌
+no_cloud EXIT=0
+== node check ==
+node EXIT=0

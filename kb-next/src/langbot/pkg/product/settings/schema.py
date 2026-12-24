@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-FIELD_OWNERSHIP_VERSION = '1.0.0'
+FIELD_OWNERSHIP_VERSION = '1.1.0'
 
 # product_settings 唯一允许的键；值类型与范围在 validators 中定义。
 PRODUCT_SETTING_KEYS: dict[str, dict[str, Any]] = {
@@ -28,6 +28,12 @@ PRODUCT_SETTING_KEYS: dict[str, dict[str, Any]] = {
     'feature_flags_json': {
         'type': 'object',
         'description': '产品开关：{attachment_only, group_allow, ...}',
+        'default': {},
+        'section': 'policy',
+    },
+    'writing_tool_grants_json': {
+        'type': 'object',
+        'description': '写作插件授权：{插件 id: [工具名, ...]}；与对话助手挂接分开',
         'default': {},
         'section': 'policy',
     },
@@ -235,6 +241,17 @@ FIELD_OWNERSHIP: list[dict[str, Any]] = [
         'writable': True,
         'mode': 'entity',
     },
+    {
+        'id': 17,
+        'object': '插件写作授权（A3–A7，与对话挂接分开）',
+        'owner': 'product_settings',
+        'writer': '/api/product/settings/extensions/plugins/<id>/attach（role=writing）',
+        'readers': ['写作运行时', '扩展中心'],
+        'effect': '下次 run',
+        'writable': True,
+        'mode': 'table',
+        'keys': ['writing_tool_grants_json'],
+    },
 ]
 
 # 六个设置节；第 17 步的 UI 与 /api/product/settings/schema 共用。
@@ -297,12 +314,13 @@ SETTINGS_SECTIONS: list[dict[str, Any]] = [
         'id': 'extensions',
         'title': '插件与技能',
         'order': 5,
-        'description': '扩展中心：内置与静态目录、已安装扩展、启用状态、版本、来源与角色挂接。',
+        'description': '扩展中心：内置与静态目录、已安装扩展、启用状态、版本、来源、对话挂接与写作授权。',
         'entries': [
             {'id': 'installed', 'label': '已安装', 'owner': 'LangBot 插件/技能表', 'writable': True},
             {'id': 'enabled', 'label': '启用状态', 'owner': 'LangBot 插件表', 'writable': True},
             {'id': 'version', 'label': '版本', 'owner': 'LangBot 插件表', 'writable': True},
             {'id': 'roles', 'label': '角色挂接', 'owner': 'Agent/Workflow', 'writable': True},
+            {'id': 'writing_tool_grants_json', 'label': '写作授权', 'owner': 'product_settings', 'writable': True},
         ],
     },
     {

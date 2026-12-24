@@ -332,6 +332,7 @@ class SkillMetaStore:
         target: str,
         detail: Mapping[str, Any] | None = None,
         result: str = 'ok',
+        run_id: str = '',
     ) -> int:
         """追加一条与技能安装/改造相关的审计，不改变技能当前状态。"""
 
@@ -343,6 +344,7 @@ class SkillMetaStore:
                 target=target,
                 detail=detail or {},
                 result=result,
+                run_id=run_id,
             )
 
     def summary(self) -> dict[str, int]:
@@ -421,6 +423,7 @@ class SkillMetaStore:
         target: str,
         detail: Mapping[str, Any],
         result: str = 'ok',
+        run_id: str = '',
     ) -> int:
         payload = dict(detail)
         payload.setdefault('workspace_uuid', self.scope.workspace_uuid)
@@ -428,7 +431,7 @@ class SkillMetaStore:
         cursor = connection.execute(
             """
             INSERT INTO kbx_audit_log (actor, action, target, detail, result, run_id)
-            VALUES (?, ?, ?, ?, ?, '')
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
             (
                 str(actor or ''),
@@ -436,6 +439,7 @@ class SkillMetaStore:
                 str(target or ''),
                 json.dumps(payload, ensure_ascii=False, sort_keys=True),
                 str(result or ''),
+                str(run_id or ''),
             ),
         )
         return int(cursor.lastrowid)

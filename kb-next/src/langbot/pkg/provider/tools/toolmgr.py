@@ -586,6 +586,15 @@ class ToolManager:
                 status='error',
                 error_message='cancelled',
             )
+            self._record_writing_plugin_tool(
+                name=name,
+                source=source,
+                source_id=source_id,
+                query=query,
+                outcome='error',
+                error='cancelled',
+                duration_ms=duration_ms,
+            )
             self._trace_tool_call(source=source, name=name, query=query, outcome='cancelled', error='cancelled')
             raise
         except Exception as e:
@@ -598,6 +607,15 @@ class ToolManager:
                 duration_ms=duration_ms,
                 status='error',
                 error_message=str(e),
+            )
+            self._record_writing_plugin_tool(
+                name=name,
+                source=source,
+                source_id=source_id,
+                query=query,
+                outcome='error',
+                error=str(e),
+                duration_ms=duration_ms,
             )
             outcome = 'timeout' if isinstance(e, TimeoutError) else 'failed'
             self._trace_tool_call(
@@ -628,8 +646,57 @@ class ToolManager:
             result=result,
             error_message=failure,
         )
+        writing_error = failure or ''
+        writing_outcome = outcome
+        if source == 'plugin':
+            if isinstance(result, dict) and result.get('error'):
+                writing_outcome, writing_error = 'error', str(result.get('error'))
+            elif isinstance(result, str) and result.startswith('error occurred'):
+                writing_outcome, writing_error = 'error', result
+        self._record_writing_plugin_tool(
+            name=name,
+            source=source,
+            source_id=source_id,
+            query=query,
+            outcome='ok' if writing_outcome == 'success' else writing_outcome,
+            error=writing_error,
+            duration_ms=duration_ms,
+        )
         self._trace_tool_call(source=source, name=name, query=query, outcome=outcome, error=failure or '')
         return result
+
+    def _record_writing_plugin_tool(
+        self,
+        *,
+        name: str,
+        source: str,
+        source_id: str | None,
+        query: pipeline_query.Query,
+        outcome: str,
+        error: str = '',
+        duration_ms: int = 0,
+    ) -> None:
+        """T3-4：写作角色实际调用插件工具时写 kbx_audit_log；其他调用不写。"""
+
+        if source != 'plugin':
+            return
+        try:
+            from ...product.writing_tool_audit import record_plugin_tool_call
+
+            record_plugin_tool_call(
+                self.ap,
+                get_query_execution_context(query),
+                tool_name=name,
+                plugin_id=str(source_id or ''),
+                outcome=outcome,
+                error=error,
+                duration_ms=duration_ms,
+            )
+        except Exception as exc:  # noqa: BLE001 - 审计失败不阻断工具调用
+            try:
+                self.ap.logger.warning('写作工具调用审计失败：%s', exc)
+            except Exception:  # noqa: BLE001
+                pass
 
     def _trace_tool_call(
         self,

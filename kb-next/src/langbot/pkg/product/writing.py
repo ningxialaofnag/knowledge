@@ -32,6 +32,14 @@ from ..agent.runner.id import BUILTIN_LOCAL_AGENT_RUNNER_ID
 from .files import ProductFileService
 from .settings import repo_root
 from .skill_injection import estimate_tokens
+from .writing_tool_audit import record_tool_plan
+from .writing_tools import (
+    ROLE_STAGE,
+    build_tool_snapshot,
+    plugin_runtime_snapshot,
+    role_required_tools,
+    role_tool_plan,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -180,6 +188,28 @@ ROLE_TOOL_NAMES = {
     'profile_get',
     'profile_set',
 }
+
+
+def _role_base_tools(graph: Any) -> dict[str, list[str]]:
+    """T3-4：读取写作骨架里每个角色原本配置的只读工具（不改图）。"""
+
+    out: dict[str, list[str]] = {}
+    for node in (graph or {}).get('nodes') or []:
+        if not isinstance(node, dict) or node.get('type') != 'agent':
+            continue
+        config = node.get('config') if isinstance(node.get('config'), dict) else {}
+        role = str(config.get('role') or '')
+        agent = config.get('agent') if isinstance(config.get('agent'), dict) else {}
+        if not role:
+            continue
+        bucket = out.setdefault(role, [])
+        for item in agent.get('allowed_tools') or []:
+            name = str(item or '')
+            if name and name not in bucket:
+                bucket.append(name)
+    return out
+
+
 WRITING_MARK = '【无检索依据，属于推演内容，需人工确认】'
 
 _HEADING_RE = re.compile(
@@ -2847,6 +2877,101 @@ class ProductWritingService:
             return fast_graph, chosen
         return graph, chosen
 
+    async def _prepare_run_tools(
+        self,
+        graph: dict[str, Any],
+        prep: dict[str, Any],
+        execution: Any,
+        conversation: dict[str, Any],
+        *,
+        skill_catalog: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """T3-4：按角色计算基础只读集 ∪ 本次声明且已授权的插件工具。
+
+        只在本次运行的 graph 副本上追加，不写回持久化 Workflow，也不放宽
+        validate_writing_skeleton 的固定骨架校验。
+        """
+
+        roles = ('draft', 'initial', 'detailed', 'revise', 'final')
+        route_plan = prep.get('route_plan') if isinstance(prep.get('route_plan'), dict) else None
+        base_tools = _role_base_tools(graph)
+        stored_base: dict[str, list[str]] = {}
+        if any(not base_tools.get(role) for role in roles):
+            try:
+                _workflow_uuid, stored = await self._stored_workflow()
+                stored_base = _role_base_tools((stored or {}).get('graph') or {})
+            except Exception as exc:  # noqa: BLE001 - 读不到持久化骨架时沿用当前图
+                logger.warning('读取写作角色基础工具失败：%s', exc)
+        for role in roles:
+            if not base_tools.get(role):
+                base_tools[role] = list(stored_base.get(role) or [])
+
+        required: list[str] = []
+        for role in roles:
+            for tool in role_required_tools(route_plan, ROLE_STAGE.get(role, ''), skill_catalog):
+                if tool not in required:
+                    required.append(tool)
+        if any(tool not in ROLE_TOOL_NAMES for tool in required):
+            plugin_snapshot = await plugin_runtime_snapshot(self.ap)
+        else:
+            plugin_snapshot = {'grants': {}, 'plugins': {}, 'runtime': {}}
+
+        role_plans: dict[str, dict[str, Any]] = {}
+        for role in roles:
+            role_plans[role] = role_tool_plan(
+                role,
+                base_tools.get(role, []),
+                route_plan,
+                plugin_snapshot,
+                host_tool_names=ROLE_TOOL_NAMES,
+                role_host_allowed=ROLE_ALLOWED_TOOLS,
+                catalog=skill_catalog,
+            )
+
+        run_id = str(prep.get('prep_id') or '')
+        conversation_id = str(conversation.get('uuid') or '')
+        for node in graph.get('nodes') or []:
+            if not isinstance(node, dict) or node.get('type') != 'agent':
+                continue
+            config = node.get('config') if isinstance(node.get('config'), dict) else {}
+            role = str(config.get('role') or '')
+            agent = config.get('agent') if isinstance(config.get('agent'), dict) else None
+            if agent is None:
+                continue
+            plan = role_plans.get(role)
+            if plan is not None:
+                node_tools = [str(item) for item in agent.get('allowed_tools') or [] if str(item)]
+                for item in plan.get('plugin') or []:
+                    if item not in node_tools:
+                        node_tools.append(str(item))
+                agent['allowed_tools'] = node_tools
+            agent['_writing_audit'] = {
+                'run_id': run_id,
+                'role': role,
+                'role_stage': ROLE_STAGE.get(role, ''),
+                'case_id': '',
+                'conversation_id': conversation_id,
+            }
+
+        snapshot = build_tool_snapshot(
+            role_plans,
+            route_plan,
+            plugin_snapshot,
+            ((prep.get('skill_snapshot') or {}).get('skills') or []),
+            conversation_id=conversation_id,
+        )
+        try:
+            record_tool_plan(
+                self.ap,
+                execution,
+                role_plans,
+                run_id=run_id,
+                conversation_id=conversation_id,
+            )
+        except Exception as exc:  # noqa: BLE001 - 审计失败不阻断写作主链路
+            logger.warning('写作角色工具授权审计失败：%s', exc)
+        return snapshot
+
     # ------------------------------------------------------------------ 准备与门禁
     async def prepare_case(self, payload: dict[str, Any]) -> dict[str, Any]:
         from kb_core.writing import pack as legacy_pack
@@ -3033,6 +3158,11 @@ class ProductWritingService:
                 'snapshot': skill_snapshot_meta,
                 'missing': skill_missing,
             },
+            'tool_snapshot': copy.deepcopy(
+                prep.get('tool_snapshot')
+                if isinstance(prep.get('tool_snapshot'), dict)
+                else {}
+            ),
             'spec': spec,
             'route': route_result,
             'prep': prep,
@@ -3352,6 +3482,33 @@ class ProductWritingService:
         detailed_node = role_nodes.get('detailed')
         if not initial_node or not detailed_node:
             raise ProductWritingError(f'默认写作 Workflow 缺少第 {round_no} 轮结构审/事实审角色')
+        case_id = str(payload.get('case_id') or '')
+        case_row = self.cases.get(case_id) if case_id else {}
+        tool_roles = (
+            (case_row.get('tool_snapshot') or {}).get('roles')
+            if isinstance(case_row, dict)
+            else {}
+        )
+        if not isinstance(tool_roles, dict):
+            tool_roles = {}
+        for role_name, node in (('initial', initial_node), ('detailed', detailed_node)):
+            plan = tool_roles.get(role_name)
+            agent = (node.get('config') or {}).get('agent')
+            if not isinstance(agent, dict):
+                continue
+            if isinstance(plan, dict):
+                node_tools = [str(item) for item in agent.get('allowed_tools') or [] if str(item)]
+                for item in plan.get('plugin') or []:
+                    if item not in node_tools:
+                        node_tools.append(str(item))
+                agent['allowed_tools'] = node_tools
+            agent['_writing_audit'] = {
+                'run_id': str((case_row.get('prep') or {}).get('prep_id') or '') if isinstance(case_row, dict) else '',
+                'role': role_name,
+                'role_stage': ROLE_STAGE.get(role_name, ''),
+                'case_id': case_id,
+                'conversation_id': str(case_row.get('conversation_id') or '') if isinstance(case_row, dict) else '',
+            }
         from langbot.pkg.workflow import access
 
         async def notify(
@@ -3430,7 +3587,6 @@ class ProductWritingService:
             raise ProductWritingError(f'并发双审失败：{error}') from error
         initial_answer = str(results[0])
         detailed_answer = str(results[1])
-        case_id = str(payload.get('case_id') or '')
         if case_id:
             case = self.cases.get(case_id)
             case.setdefault('parallel_reviews', {})[str(round_no)] = {
@@ -4260,6 +4416,7 @@ class ProductWritingService:
             workflow_name=WRITING_WORKFLOW_NAME,
             run_timeout_seconds=run_timeout_seconds(),
         )
+        skill_catalog: dict[str, Any] | None = None
         if self.skill_preloader is not None:
             route_plan = prep.get('route_plan') if isinstance(prep, dict) else None
             try:
@@ -4273,7 +4430,8 @@ class ProductWritingService:
             except Exception as exc:  # noqa: BLE001 - 缺 Skill 不阻断写作
                 logger.warning('写作 Skill 预加载失败：%s', exc)
             else:
-                runtime.skill_catalog = prepared_skill.get('catalog') or None
+                skill_catalog = prepared_skill.get('catalog') or None
+                runtime.skill_catalog = skill_catalog
                 # T3-1：运行开始冻结的注入正文与目录快照随 prep 传给 prepare 节点，
                 # 该节点不再二次读目录，运行中改目录不会影响这一稿。
                 prep = dict(prep or {})
@@ -4286,6 +4444,24 @@ class ProductWritingService:
                 }
                 # prepare_case 会把命中 Skill 注入 brief；角色 Agent 不再重复拼接。
                 runtime.skill_prompt_injected = True
+        # T3-4：运行前冻结工具与技能版本，按角色收敛插件工具；写前 A3 另行处理。
+        try:
+            prep = dict(prep or {})
+            tool_snapshot = await self._prepare_run_tools(
+                graph,
+                prep,
+                execution,
+                conversation,
+                skill_catalog=skill_catalog,
+            )
+            prep['tool_snapshot'] = tool_snapshot
+        except Exception as exc:  # noqa: BLE001 - 工具授权异常不阻断原写作主链路
+            logger.warning('写作工具授权准备失败：%s', exc)
+            prep = dict(prep or {})
+            prep['tool_snapshot'] = {
+                'error': f'{type(exc).__name__}: {exc}'[:300],
+                'roles': {},
+            }
         final_state = {'text': '', 'files': []}
         step_meta: dict[str, dict[str, Any]] = {}
         for node in graph.get('nodes') or []:
