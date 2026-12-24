@@ -1,0 +1,21 @@
+== ruff ==
+All checks passed!
+== compileall ==
+== node check ==
+== no_flask ==
+OK: 78 个 kb_core 文件，无 Flask/Quart/LangBot/旧模型管理器/自调用
+== no_cloud ==
+OK: 扫描产品壳 53 个文件，无云端跳转；首屏无上游品牌
+== diff check ==
+== git status ==
+?? docs/evidence/kb2/P1/api/
+?? docs/evidence/kb2/P1/check-full-exit.txt
+?? docs/evidence/kb2/P1/check-full.txt
+?? docs/evidence/kb2/P1/legacy/
+?? docs/evidence/kb2/P1/production-after.json
+?? docs/evidence/kb2/P1/production-compare.txt
+?? docs/evidence/kb2/P1/seed-check.txt
+?? docs/evidence/kb2/P1/static-checks.txt
+?? docs/evidence/kb2/P1/test-kbcore-legacy.txt
+?? docs/evidence/kb2/P1/test-p1-chain.txt
+?? docs/evidence/kb2/P1/test-version-records.txt

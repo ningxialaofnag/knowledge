@@ -2,6 +2,17 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 19:40 P1/T1-10 P1 兼容回归与阶段闭环完成
+
+- **任务**：P1/T1-10（T1-9 之后，P1 最后一项）；证明旧 13 种子、`/api/skills`、旧 `skill` 单选、旧 zip 上传/列表/详情、当前 22 条元数据不回归，写 P1 阶段门。
+- **阶段门前置修复**：`S-474` 原留 P6/T6-2，但 T1-10 验收要求 `check.sh` 通过；把内置扩展 5 项版本和 `UPSTREAM.md` 产品版本/回退说明对齐 1.6.6，更新 ISSUES 为已修；提交 `edfdbc7`，已部署。
+- **检查结果**：`check.sh` **exit 0**：product/native **1014 passed**，kb_core+legacy **102 passed**；P1 定向链 13 文件 **164 passed**；`test_version_records.py` 4 passed；ruff/compileall/node --check/no_flask/no_cloud/diff-check 通过。
+- **旧行为**：`/api/skills` 仍 22 条、13 个旧种子全在、id/名称与 T1-9 后一致、旧字段保留；`/api/skills/get?sid=gongwen` 正常、不存在返回 404；`/writing?embed=1` 1440/390 仍为旧单技能选择器（22 个技能可选，选中显示“技能：公文写作”）；旧 zip 上传路由仍在，隔离用例通过；`api/legacy-upload.txt` 缺文件返回具体错误。
+- **生产只读/运行态**：T1-9 后 → T1-10 七表计数/行哈希一致（22/22/22/22/0/52/5，许可非空 8，max audit 52）；未新增生产数据；生产内置扩展 5 项均 1.6.6；四服务 active，`/api/version` 1.6.6、commit `edfdbc7`，`/healthz` ok。
+- **阶段门**：**PASS**，见 `docs/evidence/kb2/P1/STAGE-GATE.md`。T1-1～T1-10 全部通过；剩余不阻断项：S-483（git 私有 ref）、存量 install.license 14 条空值未原地回填、候选搜索复用必应 RSS 的质量限制。
+- **证据**：`docs/evidence/kb2/P1/`（`STAGE-GATE.md`、`check-full.txt`、`test-p1-chain.txt`、`test-version-records.txt`、`test-kbcore-legacy.txt`、`static-checks.txt`、`runtime-check.txt`、`seed-check.txt`、`production-after.json`、`production-compare.txt`、`api/skills.json`、`api/skills-compare.txt`、`api/skill-gongwen.json`、`api/skill-missing.txt`、`api/legacy-upload.txt`、`api/extensions.json`、`api/builtin-versions.txt`、`legacy/writing-skill-panel.json` 与两张截图）。
+- **下一步**：**P2/T2-1 need_brief 固化**；P1 已过闸，按 P2→P6 继续，任务之间不逐条等用户确认。
+
 ## 2026-12-24 19:37 P1/T1-9 技能管理接口与设置页完成
 
 - **任务**：P1/T1-9（T1-8 之后）；系统设置“插件与技能”显示中文名、用途、来源、许可、版本、启停；支持 URL 安装、候选搜索、改名/采纳建议名、启停、卸载；内置不可卸载；旧入口保留。

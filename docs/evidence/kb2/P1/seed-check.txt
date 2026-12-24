@@ -1,0 +1,3 @@
+legacy_13_present=True
+missing=[]
+legacy_map={"biaoshu": "投标文件编制", "capital-21c": "21世纪资本论", "excel": "台账与统计表", "fangan": "方案与立项建议书", "gongwen": "公文写作", "grilling": "写作需求访谈", "guifan": "技术规范编制", "jiancha": "交付前质检与退稿意见", "jishu-wendang": "技术文档", "lunwen": "论文与研究报告", "ppt": "汇报材料（PPT）", "zhaobiao": "招标文件编制", "zhidu": "制度起草"}
