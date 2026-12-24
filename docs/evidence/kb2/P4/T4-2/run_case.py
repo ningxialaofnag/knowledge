@@ -28,19 +28,19 @@ RUNS = HERE / 'runs'
 PRODUCT_ROOT = Path(os.environ.get('KB_PRODUCT_ROOT', '/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product'))
 
 SESSIONS = {
-    'review': '3ff921b6-dd47-47a9-9e12-3c82ed50858b',
-    'review_revise': '3ff921b6-dd47-47a9-9e12-3c82ed50858b',
-    'polish': '3ff921b6-dd47-47a9-9e12-3c82ed50858b',
+    'review': '20321c53-84bb-4a6a-b72c-4ed5dbfd8b65',
+    'review_revise': '20321c53-84bb-4a6a-b72c-4ed5dbfd8b65',
+    'polish': '20321c53-84bb-4a6a-b72c-4ed5dbfd8b65',
 }
 SWITCH_SKILLS = {
-    'review': ['guifan', 'computer-expert', 'review-task'],
-    'review_revise': ['guifan', 'computer-expert', 'revise-task'],
-    'polish': ['guifan', 'computer-expert', 'polish-task'],
+    'review': ['lunwen', 'computer-expert', 'review-task'],
+    'review_revise': ['lunwen', 'computer-expert', 'revise-task'],
+    'polish': ['lunwen', 'computer-expert', 'polish-task'],
 }
 RETRY_SKILLS = {
-    'polish': ['guifan', 'polish-task'],
-    'review': ['guifan', 'review-task'],
-    'review_revise': ['guifan', 'revise-task'],
+    'polish': ['lunwen', 'polish-task'],
+    'review': ['lunwen', 'review-task'],
+    'review_revise': ['lunwen', 'revise-task'],
 }
 CONFIRM_TEXT = {
     'review': '保留已写继续，确认并开始审校',

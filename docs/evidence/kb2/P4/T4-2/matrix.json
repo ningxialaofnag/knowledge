@@ -1,0 +1,310 @@
+{
+  "generated_at": "2026-12-25 01:10:31",
+  "checks": {
+    "revise": true,
+    "review_only_opinion": true,
+    "review_to_revise": true,
+    "polish": true,
+    "review_revise_polish_chain": true,
+    "tests": true
+  },
+  "runs": {
+    "revise": {
+      "session_id": "d3b89b75-16fa-4ad5-b0f2-6a66cbc86047",
+      "task_type": "revise",
+      "task_package": "revise-task",
+      "task_roles": [
+        "A1",
+        "A2",
+        "A4",
+        "A7",
+        "A8"
+      ],
+      "case_status": "delivered",
+      "confirm_elapsed_s": 37.82,
+      "original_chars": 843,
+      "final_chars": 740,
+      "deliverables": [
+        "diff_md",
+        "original_md",
+        "revised_docx",
+        "task_history_md"
+      ],
+      "a8": {
+        "all_pass": true,
+        "items": 7,
+        "fails": 0,
+        "warns": 1,
+        "normative_language_item": ""
+      },
+      "checks": {
+        "has_revised_docx": true,
+        "has_diff": true,
+        "has_original": true,
+        "has_history": true,
+        "a8_pass": true,
+        "kept_original": true,
+        "changed": true,
+        "requested_change_1": true,
+        "requested_change_2": true,
+        "no_rewrite_prompt": true
+      },
+      "review_findings_count": null,
+      "plan": {
+        "title": "关于开展2026年冬季安全生产培训的通知（修改方案）",
+        "sections": [
+          "通知缘由",
+          "有关事项",
+          "工作要求",
+          "联系方式"
+        ],
+        "central_message": "在通知原有安排不变的前提下，于培训内容和工作要求中各增补一项要求：培训内容增补急救常识与应急疏散演练，工作要求新增培训期间请假报备要求；各生产单位按原定时间报送名单与整改台账，并履行新的请假报备要求。"
+      },
+      "review_context_kept": null,
+      "notes": []
+    },
+    "review": {
+      "session_id": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65",
+      "task_type": "review",
+      "task_package": "review-task",
+      "task_roles": [
+        "A1",
+        "A5",
+        "A6",
+        "A8"
+      ],
+      "case_status": "delivered",
+      "confirm_elapsed_s": 68.17,
+      "original_chars": 4848,
+      "final_chars": 4848,
+      "deliverables": [
+        "review_md"
+      ],
+      "a8": {
+        "all_pass": true,
+        "items": 7,
+        "fails": 0,
+        "warns": 0,
+        "normative_language_item": ""
+      },
+      "checks": {
+        "only_review_md": true,
+        "no_docx": true,
+        "a8_pass": true,
+        "draft_unchanged": true,
+        "mentions_no_rewrite": true
+      },
+      "review_findings_count": null,
+      "plan": {
+        "title": "审校意见",
+        "sections": [],
+        "central_message": null
+      },
+      "review_context_kept": null,
+      "notes": []
+    },
+    "review_revise": {
+      "session_id": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65",
+      "task_type": "revise",
+      "task_package": "revise-task",
+      "task_roles": [
+        "A1",
+        "A2",
+        "A4",
+        "A7",
+        "A8"
+      ],
+      "case_status": "delivered",
+      "confirm_elapsed_s": 185.44,
+      "original_chars": 4848,
+      "final_chars": 5730,
+      "deliverables": [
+        "diff_md",
+        "original_md",
+        "revised_docx",
+        "task_history_md"
+      ],
+      "a8": {
+        "all_pass": true,
+        "items": 9,
+        "fails": 0,
+        "warns": 2,
+        "normative_language_item": ""
+      },
+      "checks": {
+        "has_revised_docx": true,
+        "has_diff": true,
+        "has_original": true,
+        "has_history": true,
+        "a8_pass": true,
+        "kept_original": true,
+        "changed": true,
+        "review_context_kept": true
+      },
+      "review_findings_count": 25,
+      "plan": {
+        "title": "学术论文",
+        "sections": [],
+        "central_message": null
+      },
+      "review_context_kept": true,
+      "notes": []
+    },
+    "polish": {
+      "session_id": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65",
+      "task_type": "polish",
+      "task_package": "polish-task",
+      "task_roles": [
+        "A7",
+        "A8"
+      ],
+      "case_status": "delivered",
+      "confirm_elapsed_s": 32.97,
+      "original_chars": 5730,
+      "final_chars": 5740,
+      "deliverables": [
+        "diff_md",
+        "original_md",
+        "polished_docx",
+        "task_history_md"
+      ],
+      "a8": {
+        "all_pass": true,
+        "items": 8,
+        "fails": 0,
+        "warns": 1,
+        "normative_language_item": "pass"
+      },
+      "checks": {
+        "has_polished_docx": true,
+        "has_diff": true,
+        "has_original": true,
+        "has_history": true,
+        "a8_pass": true,
+        "numbers_identical": true,
+        "headings_identical": true,
+        "changed": true
+      },
+      "review_findings_count": null,
+      "plan": {
+        "title": "润色稿",
+        "sections": [],
+        "central_message": null
+      },
+      "review_context_kept": null,
+      "notes": []
+    }
+  },
+  "chain": {
+    "review_original_chars": 4848,
+    "review_revise_original_chars": 4848,
+    "review_revise_final_chars": 5730,
+    "polish_original_chars": 5730,
+    "polish_final_chars": 5740
+  },
+  "attempts": [
+    {
+      "name": "attempt-review-pack-error",
+      "case_status": "final_passed",
+      "task_type": "review",
+      "error": "默认写作流程中断：生成任务交付物: Invalid fields: task",
+      "a8_all_pass": true,
+      "a8_fails": 0,
+      "a8_warns": 4,
+      "original_chars": 693,
+      "deliverables": []
+    },
+    {
+      "name": "attempt-a8-prompt-error",
+      "case_status": "not_passed",
+      "task_type": "review",
+      "error": "",
+      "a8_all_pass": false,
+      "a8_fails": 4,
+      "a8_warns": 5,
+      "original_chars": 4848,
+      "deliverables": [
+        "draft_md",
+        "task_notice_md"
+      ]
+    },
+    {
+      "name": "attempt-polish-a7-structure",
+      "case_status": "not_passed",
+      "task_type": "polish",
+      "error": "",
+      "a8_all_pass": false,
+      "a8_fails": 10,
+      "a8_warns": 4,
+      "original_chars": 4848,
+      "deliverables": [
+        "draft_md",
+        "task_notice_md"
+      ]
+    },
+    {
+      "name": "attempt-polish-summary-source",
+      "case_status": "not_passed",
+      "task_type": "polish",
+      "error": "",
+      "a8_all_pass": false,
+      "a8_fails": 1,
+      "a8_warns": 1,
+      "original_chars": 76,
+      "deliverables": [
+        "draft_md",
+        "task_notice_md"
+      ]
+    },
+    {
+      "name": "attempt-polish-structure-gate",
+      "case_status": "not_passed",
+      "task_type": "polish",
+      "error": "",
+      "a8_all_pass": false,
+      "a8_fails": 4,
+      "a8_warns": 0,
+      "original_chars": 5310,
+      "deliverables": [
+        "draft_md",
+        "task_notice_md"
+      ]
+    }
+  ],
+  "tests": {
+    "focused": {
+      "file": "tests-focused.txt",
+      "passed_runs": [
+        36
+      ],
+      "exit_ok": true,
+      "tail": "36 passed, 10 warnings in 8.15s\nEXIT=0"
+    },
+    "writing": {
+      "file": "writing-tests.txt",
+      "passed_runs": [
+        171
+      ],
+      "exit_ok": true,
+      "tail": "171 passed, 14 warnings in 19.32s\nEXIT=0"
+    },
+    "full": {
+      "file": "check-full.txt",
+      "passed_runs": [
+        1154,
+        102
+      ],
+      "exit_ok": true,
+      "tail": "102 passed, 7 warnings in 5.15s\nEXIT=0"
+    },
+    "all_ok": true
+  },
+  "production": {
+    "deployed": false,
+    "restarted": false,
+    "main_pid": 863785,
+    "active_enter": "2026-12-24 21:35:07 CST",
+    "version": "1.6.6",
+    "note": "本轮只在隔离 dev（18765）运行；生产进程未重启，/api/version 读取工作树 HEAD 显示 24bce31 不代表已加载本轮代码。"
+  }
+}

@@ -1,0 +1,220 @@
+{
+  "ok": true,
+  "case": "revise",
+  "session_id": "d3b89b75-16fa-4ad5-b0f2-6a66cbc86047",
+  "task_type": "revise",
+  "task_package": "revise-task",
+  "task_roles": [
+    "A1",
+    "A2",
+    "A4",
+    "A7",
+    "A8"
+  ],
+  "route": {
+    "skills": [
+      {
+        "id": "gongwen",
+        "role": "writing",
+        "name": "公文写作",
+        "task": [
+          "write",
+          "revise",
+          "review",
+          "polish"
+        ],
+        "roles": [],
+        "reason": "文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+        "confidence": 1.0,
+        "deliverable": "docx"
+      },
+      {
+        "id": "ehs-expert",
+        "role": "domain",
+        "name": "安全环保专家",
+        "task": [
+          "write",
+          "revise",
+          "review"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "reason": "领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全环保、安全生产",
+        "confidence": 1.0,
+        "deliverable": ""
+      },
+      {
+        "id": "revise-task",
+        "role": "task",
+        "name": "修改",
+        "task": [
+          "revise"
+        ],
+        "roles": [
+          "A1",
+          "A2",
+          "A4",
+          "A7",
+          "A8"
+        ],
+        "reason": "任务匹配：revise；触发词命中：修改、修订",
+        "confidence": 1.0,
+        "deliverable": "修改稿+改动对照"
+      }
+    ],
+    "path": "fast_rule",
+    "model": {
+      "attempts": 0,
+      "elapsed_ms": 0,
+      "failures": [],
+      "name": "",
+      "reason": "规则快路径命中",
+      "status": "not_called",
+      "uuid": ""
+    },
+    "conflicts": [],
+    "missing": [],
+    "frozen": null,
+    "frozen_at": null,
+    "task_type": "revise",
+    "task_package": "revise-task",
+    "task_roles": [
+      "A1",
+      "A2",
+      "A4",
+      "A7",
+      "A8"
+    ],
+    "base_draft_chars": 0,
+    "plan": null,
+    "plan_text": null,
+    "review_context": null,
+    "status": "awaiting_confirm"
+  },
+  "confirm_elapsed_s": 37.82,
+  "case_status": "delivered",
+  "original_chars": 843,
+  "final_chars": 740,
+  "final": {
+    "all_pass": true,
+    "verdict": null,
+    "items": [
+      {
+        "id": "llm-1",
+        "name": "修改已实际应用、修改稿完整",
+        "verdict": "pass",
+        "note": "修改后稿含标题、主送、通知缘由—有关事项—工作要求—联系方式四节及落款，结构完整；标题、正文、落款与日期齐全，无残缺段落。"
+      },
+      {
+        "id": "llm-2",
+        "name": "应改项1：培训内容补充“急救常识与应急疏散演练”",
+        "verdict": "pass",
+        "note": "有关事项五改为“冬季防火、用电安全、有限空间作业和高处作业风险辨识，以及急救常识与应急疏散演练”，新增内容列在原四项之后；责任单位仍为安全环保部，责任人仍为李主任。"
+      },
+      {
+        "id": "llm-3",
+        "name": "应改项2：工作要求新增请假报备条款",
+        "verdict": "pass",
+        "note": "工作要求在原三条之后新增“四、培训期间原则上不得请假，确需请假的须提前向安全环保部报备。”未擅自增加报备方式、邮箱或联系人，与原三条序号、内容不冲突。"
+      },
+      {
+        "id": "llm-4",
+        "name": "原稿保留与改动对照",
+        "verdict": "warn",
+        "note": "修改前原稿与修改后稿均完整保留，改动对照有10条，覆盖两处实质增补及【小节】标记删除；但“培训内容”“新增第四条”等条目的改前、改后文本完全相同，新增条款也未标明“新增”，对照表未区分无变化记录与实质增删；该缺陷不影响对照存在及可核对性。"
+      },
+      {
+        "id": "llm-5",
+        "name": "原意、事实、数字、结构与内容未改动部分保留",
+        "verdict": "pass",
+        "note": "12月20日、12月22日（星期二）上午9:00、12月29日三个时间点，报名邮箱safe@example.com、联系人张工、联系电话020-12345678、各条责任单位与责任人、成文日期2026年12月19日均未改动；四节骨架及顺序、五条事项顺序、原有条款表述均保留，标题未擅改；培训后隐患排查与“一周内”表述未动；未新增材料或文号。"
+      },
+      {
+        "id": "llm-6",
+        "name": "未纳入待核实项的处理",
+        "verdict": "pass",
+        "note": "依据文件无文号、“安全环保部”全称、急救内容与会议材料对应关系、“提前”未定具体时限，均被标注为待核实或按需求单原话保留，未在正文编造，未纳入改动项不属于本轮失败。"
+      },
+      {
+        "id": "llm-7",
+        "name": "内部一致性与新错误检查",
+        "verdict": "pass",
+        "note": "新增两条与原有条款无明显矛盾：培训期间请假报备与会场纪律条款并列不冲突，培训内容不含责任冲突；【小节】内部标记已删除，仅保留四个小标题，未引入新的日期、口径或表述错误。"
+      }
+    ],
+    "findings": null
+  },
+  "gate_final": null,
+  "deliverables": [
+    "diff_md",
+    "original_md",
+    "revised_docx",
+    "task_history_md"
+  ],
+  "outputs": [
+    {
+      "key": "revised_docx",
+      "name": "1eeb1302e86f4276a3e94f2bd454724c_修改稿.docx",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/revise/artifact-1eeb1302e86f4276a3e94f2bd454724c_修改稿.docx",
+      "sha256": "02aef6d3df274327d8ecf9b84978550fe6d70809176ac02c352e97e40e3c8bb7",
+      "size": 38426
+    },
+    {
+      "key": "diff_md",
+      "name": "修改对照.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/revise/artifact-修改对照.md",
+      "sha256": "de601c9daa885e303aea2e4ebee395967cf83946379c0f3ca6f1171dc76134a6",
+      "size": 6974
+    },
+    {
+      "key": "original_md",
+      "name": "原稿.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/revise/artifact-原稿.md",
+      "sha256": "12a18851c47c05fbfb8f40e126bccd6d9eab24eed7cde287d5f89c99c2bf748e",
+      "size": 2138
+    },
+    {
+      "key": "task_history_md",
+      "name": "修订历史.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/revise/artifact-修订历史.md",
+      "sha256": "9aeaf8cd66e502db3ed32cc7d6b44bf3fa5d0e8d0910ccd9a88d0b27878b8dc8",
+      "size": 8351
+    }
+  ],
+  "pipeline_status": null,
+  "checks": {
+    "has_revised_docx": true,
+    "has_diff": true,
+    "has_original": true,
+    "has_history": true,
+    "a8_pass": true,
+    "kept_original": true,
+    "changed": true,
+    "requested_change_1": true,
+    "requested_change_2": true,
+    "no_rewrite_prompt": true
+  },
+  "error": "",
+  "prep_turns": [
+    {
+      "turn": 1,
+      "elapsed_s": 10.44,
+      "status": "interviewing",
+      "assistant": "原稿已收到，两处修改要求也很清楚。有三项具体处理方式需要你确认（回复“都按推荐”即可，我会按推荐的方案修改）：\n\nQ1. 新增的请假条款是否作为“工作要求”第四条，排在现有三条之后，只写“培训期间原则上不得请假，确需请假的须提前向安全环保部报备”，不另加报备电话或邮箱等具体方式？（建议：是）\n\nQ2. 在“培训内容”中补充“急救常识与应急疏散演练”时，是否列在现有“冬季防火、用电安全、有限空间作业和高处作业风险辨识”之后，并且该条的责任单位、责任人保持不变？（建议：是）\n\nQ3. 原稿中的名单报送截止日期（12月20日）、培训日期（12月22日）都早于今天（12月24日），是否仍按原稿原样保留日期、不作调整？（建议：是，按原稿保留，仅做你指定的两处修改）",
+      "error": ""
+    },
+    {
+      "turn": 2,
+      "elapsed_s": 11.24,
+      "status": "awaiting_confirm",
+      "assistant": "【方案已备好，确认后执行修改】\n写什么：修改《关于开展2026年冬季安全生产培训的通知》原稿，先出修改方案再按方案修订\n文种：通知；给谁看：各生产单位（安全员、班组长）\n要达到：在冬季安全生产培训通知中补充培训内容与请假报备要求\n拟定标题：关于开展2026年冬季安全生产培训的通知（修改方案）\n结构：1. 通知缘由；2. 有关事项；3. 工作要求；4. 联系方式\n必须写：通知缘由；有关事项；工作要求；联系方式\n不写：不得编造新材料、新日期、新联系方式、新责任单位；不得增删、改名或调整“通知缘由—有关事项—工作要求—联…\n原文：已读取，确认后按原稿处理。\n点下方「确认并开始修改」开始；要改直接回复。",
+      "error": ""
+    }
+  ],
+  "history_status": "completed",
+  "history_task_type": "revise"
+}
