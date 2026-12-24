@@ -2,6 +2,18 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 23:45 P3/T3-6 缺工具/缺插件提示与阶段闭环完成
+
+- **任务**：P3/T3-6（前置 T3-5）；缺包/缺工具/无权限给可操作提示与安装/启用/授权入口，不静默跳过；复跑多技能+工具最小闭环；写 P3 阶段门。
+- **实现**：新增 `product/writing_readiness.py`（技能/工具问题汇总、blocking/warning/ready、`#agent_ext`/`#agent_flow` 入口）；`writing.py` 在调用模型前做就绪检查并抛 `ProductWritingReadinessError`；`writing_prep.py` 在 A3 调用前做同样检查，确认后失败回退 `awaiting_confirm` 且不记已写；`writing_route.py` 给缺失技能包安装入口；`webchat.py` 透传 readiness 并同步回退后的流水线；`writing.html` 增加缺工具提示卡、动作按钮和缺包安装链接。
+- **验证**：T3-6 定向 **17 passed**；相关链 **222 passed**；`check.sh` **EXIT=0**（product/native **1147 passed**、kb_core/legacy **102 passed**）；compileall/ruff/no_flask/no_cloud/node --check 全过；组件 UI 6 档 + 2 档缺包确认卡 `FAIL: 0`；`readiness-demo.json` 正向 `lunwen+computer-expert+writing-task` 就绪、缺工具分别指向 `#agent_flow`/`#agent_ext`。
+- **P3 阶段门**：**PASS**。T3-1～T3-6 全部验收通过；多技能注入、预算/边界、任务子集、插件授权、审校清单与领域检索、缺能力提示闭环；A1–A8 主链路节点/角色/门禁/两轮上限/打包未改。
+- **生产只读**：前后快照 **IDENTICAL**（七表 22/22/22/22/0/52/5，许可非空 8，max audit 52）；四服务 active、版本 1.6.6、`/api/about` commit `44000a1`、`/healthz` ok；本轮未部署/未重启/未改生产数据。
+- **代码/证据**：代码与证据提交 `c238f6b`；证据 `docs/evidence/kb2/P3/T3-6/`（OPENING-CARD、ACCEPTANCE、commands、readiness-demo、测试输出、静态检查、UI 探针与截图、production/）；阶段门 `docs/evidence/kb2/P3/STAGE-GATE.md`。
+- **使用前提**：当前生产写作角色只读工具仍为空时，领域/审校类技能会按 T3-6 明确提示缺工具并给配置入口；不在本轮代改生产配置，T4 真实材料验证时配置后复跑。
+- **残余**：T4 实测与整座中枢回归；P5 扩包；S-483（git 私有更新 ref）仍在；真实测试会话 `f1bb43e9…`、`ed26f76c…` 仍待确认；整站 UI 巡检按计划在部署后的 T6-3 复跑。
+- **下一步**：**P4/T4-1 真实材料矩阵（写作）**；安全环保公文、计算机论文、技术规范/招标技术各至少 1 例，走完需求→路由→确认→多技能→A1–A8→审校→交付，记录耗时/失败点。
+
 ## 2026-12-24 23:27 P3/T3-5 审校清单与领域包接入完成
 
 - **任务**：P3/T3-5（前置 T3-4）；文体包基线审校项 + 领域包专业项；A5/A6 分工不重叠；A3 按领域包 `kb_scope`/`preferred_sources` 检索与给来源；内部库优先不变；缺依据标待核实；无领域包退回基线。
