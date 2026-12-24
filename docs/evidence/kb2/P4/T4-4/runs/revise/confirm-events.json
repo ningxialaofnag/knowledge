@@ -1,11 +1,11 @@
 [
   {
     "type": "session",
-    "ts": 1798134168049,
-    "session_id": "5ed29135-d2d8-461b-b532-3520ba4e78c7",
+    "ts": 1798134322556,
+    "session_id": "1b254172-7112-4892-8410-5be8841687b3",
     "conversation": {
-      "id": "5ed29135-d2d8-461b-b532-3520ba4e78c7",
-      "uuid": "5ed29135-d2d8-461b-b532-3520ba4e78c7",
+      "id": "1b254172-7112-4892-8410-5be8841687b3",
+      "uuid": "1b254172-7112-4892-8410-5be8841687b3",
       "workspace_uuid": "6f0f0085-5f0a-43a4-9ce1-73771e3bb48b",
       "title": "T4-4 修改：冬季安全生产培训通知修订复验",
       "kind": "writing",
@@ -13,15 +13,15 @@
       "channel": "web",
       "agent_uuid": null,
       "model_uuid": null,
-      "material_sid": "5ed29135-d2d8-461b-b532-3520ba4e78c7",
+      "material_sid": "1b254172-7112-4892-8410-5be8841687b3",
       "legacy": false,
       "read_only": false,
       "archived": false,
-      "created_at": 1798134143,
-      "updated_at": 1798134168,
-      "updated": 1798134168,
-      "created_at_iso": "2026-12-24T17:42:23.533650+00:00",
-      "updated_at_iso": "2026-12-24T17:42:48.015249+00:00",
+      "created_at": 1798134286,
+      "updated_at": 1798134322,
+      "updated": 1798134322,
+      "created_at_iso": "2026-12-24T17:44:46.705728+00:00",
+      "updated_at_iso": "2026-12-24T17:45:22.431499+00:00",
       "meta": {
         "writing_pipeline": {
           "version": 1,
@@ -29,8 +29,8 @@
           "task": "revise",
           "status": "awaiting_confirm",
           "round": 0,
-          "started_at": "2026-12-25 01:42:25",
-          "updated_at": "2026-12-25 01:42:48",
+          "started_at": "2026-12-25 01:44:49",
+          "updated_at": "2026-12-25 01:45:22",
           "roles": [
             {
               "id": "A1",
@@ -39,7 +39,7 @@
               "short": "访谈",
               "state": "completed",
               "round": 0,
-              "elapsed_ms": 4395,
+              "elapsed_ms": 4127,
               "error": ""
             },
             {
@@ -49,7 +49,7 @@
               "short": "方案",
               "state": "completed",
               "round": 0,
-              "elapsed_ms": 7931,
+              "elapsed_ms": 16312,
               "error": ""
             },
             {
@@ -124,7 +124,7 @@
       "min_rounds": 1,
       "max_rounds": 3,
       "plan_ready": true,
-      "prep_id": "3a6b68babfc54b52b734bdfd07bac3f4",
+      "prep_id": "37ead64409a54349870bf5b039d4bca7",
       "task_type": "revise",
       "task_package": "revise-task",
       "task_roles": [
@@ -153,10 +153,10 @@
         "audience": "各生产单位（安全员、班组长）",
         "format": "docx",
         "constraints": [
-          "仅执行两条修改要求：培训内容补入急救常识与应急疏散演练；工作要求新增请假报备一条",
-          "其余事实、数字、日期、单位、责任人、联系方式、章节结构与落款保持原稿不变，不得新增材料",
-          "不得改动章节名称与顺序，不得改为表格或对照表",
-          "请假报备条目不补写报备方式，需要时以文末联系方式为准"
+          "参训人员名单于2026年12月20日前报送至安全环保部，报送方式为报名邮箱safe@example.com",
+          "培训结束后一周内（2026年12月29日前）各单位组织一次现场隐患排查，并将整改台账报送至报名邮箱safe@example.com",
+          "培训期间原则上不得请假，确需请假的须提前向安全环保部报备",
+          "培训期间遵守会场纪律"
         ]
       },
       "route_plan": {
@@ -273,7 +273,7 @@
           "failures": []
         },
         "fallback_reason": "",
-        "route_ms": 470
+        "route_ms": 516
       },
       "skills": [
         "gongwen",
@@ -293,8 +293,8 @@
       "task": "revise",
       "status": "awaiting_confirm",
       "round": 0,
-      "started_at": "2026-12-25 01:42:25",
-      "updated_at": "2026-12-25 01:42:48",
+      "started_at": "2026-12-25 01:44:49",
+      "updated_at": "2026-12-25 01:45:22",
       "roles": [
         {
           "id": "A1",
@@ -303,7 +303,7 @@
           "short": "访谈",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 4395,
+          "elapsed_ms": 4127,
           "error": ""
         },
         {
@@ -313,7 +313,7 @@
           "short": "方案",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 7931,
+          "elapsed_ms": 16312,
           "error": ""
         },
         {
@@ -383,7 +383,7 @@
   },
   {
     "type": "route",
-    "ts": 1798134168049,
+    "ts": 1798134322556,
     "kind": "writing",
     "is_task": true,
     "task_type": "修改",
@@ -393,14 +393,14 @@
   },
   {
     "type": "writing_prep",
-    "ts": 1798134168069,
+    "ts": 1798134322576,
     "prep": {
       "status": "writing",
       "round": 1,
       "min_rounds": 1,
       "max_rounds": 3,
       "plan_ready": false,
-      "prep_id": "3a6b68babfc54b52b734bdfd07bac3f4",
+      "prep_id": "37ead64409a54349870bf5b039d4bca7",
       "task_type": "revise",
       "task_package": "revise-task",
       "task_roles": [
@@ -429,10 +429,10 @@
         "audience": "各生产单位（安全员、班组长）",
         "format": "docx",
         "constraints": [
-          "仅执行两条修改要求：培训内容补入急救常识与应急疏散演练；工作要求新增请假报备一条",
-          "其余事实、数字、日期、单位、责任人、联系方式、章节结构与落款保持原稿不变，不得新增材料",
-          "不得改动章节名称与顺序，不得改为表格或对照表",
-          "请假报备条目不补写报备方式，需要时以文末联系方式为准"
+          "参训人员名单于2026年12月20日前报送至安全环保部，报送方式为报名邮箱safe@example.com",
+          "培训结束后一周内（2026年12月29日前）各单位组织一次现场隐患排查，并将整改台账报送至报名邮箱safe@example.com",
+          "培训期间原则上不得请假，确需请假的须提前向安全环保部报备",
+          "培训期间遵守会场纪律"
         ]
       },
       "route_plan": {
@@ -549,9 +549,9 @@
           "failures": []
         },
         "fallback_reason": "",
-        "route_ms": 470,
+        "route_ms": 516,
         "frozen": true,
-        "frozen_at": "2026-12-25 01:42:48"
+        "frozen_at": "2026-12-25 01:45:22"
       },
       "skills": [
         "gongwen",
@@ -568,15 +568,15 @@
   },
   {
     "type": "pipeline",
-    "ts": 1798134168081,
+    "ts": 1798134322586,
     "pipeline": {
       "version": 1,
       "fast": false,
       "task": "revise",
       "status": "writing",
       "round": 1,
-      "started_at": "2026-12-25 01:42:25",
-      "updated_at": "2026-12-25 01:42:48",
+      "started_at": "2026-12-25 01:44:49",
+      "updated_at": "2026-12-25 01:45:22",
       "roles": [
         {
           "id": "A1",
@@ -585,7 +585,7 @@
           "short": "访谈",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 4395,
+          "elapsed_ms": 4127,
           "error": ""
         },
         {
@@ -595,7 +595,7 @@
           "short": "方案",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 7931,
+          "elapsed_ms": 16312,
           "error": ""
         },
         {
@@ -665,7 +665,7 @@
   },
   {
     "type": "role_progress",
-    "ts": 1798134168250,
+    "ts": 1798134322755,
     "role": "prepare",
     "label": "准备规格、profile 与素材",
     "state": "started",
@@ -673,16 +673,16 @@
   },
   {
     "type": "role_progress",
-    "ts": 1798134168383,
+    "ts": 1798134322882,
     "role": "prepare",
     "label": "准备规格、profile 与素材",
     "state": "completed",
     "node_id": "prepare",
-    "elapsed_ms": 133
+    "elapsed_ms": 126
   },
   {
     "type": "role_progress",
-    "ts": 1798134168383,
+    "ts": 1798134322882,
     "role": "has_source",
     "label": "有可处理的原文或素材？",
     "state": "started",
@@ -690,7 +690,7 @@
   },
   {
     "type": "role_progress",
-    "ts": 1798134168383,
+    "ts": 1798134322882,
     "role": "has_source",
     "label": "有可处理的原文或素材？",
     "state": "completed",
@@ -699,15 +699,15 @@
   },
   {
     "type": "pipeline",
-    "ts": 1798134168472,
+    "ts": 1798134322974,
     "pipeline": {
       "version": 1,
       "fast": false,
       "task": "revise",
       "status": "writing",
       "round": 1,
-      "started_at": "2026-12-25 01:42:25",
-      "updated_at": "2026-12-25 01:42:48",
+      "started_at": "2026-12-25 01:44:49",
+      "updated_at": "2026-12-25 01:45:22",
       "roles": [
         {
           "id": "A1",
@@ -716,7 +716,7 @@
           "short": "访谈",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 4395,
+          "elapsed_ms": 4127,
           "error": ""
         },
         {
@@ -726,7 +726,7 @@
           "short": "方案",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 7931,
+          "elapsed_ms": 16312,
           "error": ""
         },
         {
@@ -796,7 +796,7 @@
   },
   {
     "type": "role_progress",
-    "ts": 1798134168383,
+    "ts": 1798134322882,
     "role": "draft",
     "label": "起草",
     "state": "started",
@@ -806,15 +806,15 @@
   },
   {
     "type": "pipeline",
-    "ts": 1798134173199,
+    "ts": 1798134326368,
     "pipeline": {
       "version": 1,
       "fast": false,
       "task": "revise",
       "status": "writing",
       "round": 1,
-      "started_at": "2026-12-25 01:42:25",
-      "updated_at": "2026-12-25 01:42:53",
+      "started_at": "2026-12-25 01:44:49",
+      "updated_at": "2026-12-25 01:45:26",
       "roles": [
         {
           "id": "A1",
@@ -823,7 +823,7 @@
           "short": "访谈",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 4395,
+          "elapsed_ms": 4127,
           "error": ""
         },
         {
@@ -833,7 +833,7 @@
           "short": "方案",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 7931,
+          "elapsed_ms": 16312,
           "error": ""
         },
         {
@@ -853,7 +853,7 @@
           "short": "起草",
           "state": "completed",
           "round": 1,
-          "elapsed_ms": 4668,
+          "elapsed_ms": 3232,
           "error": ""
         },
         {
@@ -903,18 +903,18 @@
   },
   {
     "type": "role_progress",
-    "ts": 1798134173051,
+    "ts": 1798134326114,
     "role": "draft",
     "label": "起草",
     "state": "completed",
     "node_id": "task_draft",
     "model_uuid": "7f9e6e0e-efc7-4537-b78b-152a8ce5888f",
     "round": 1,
-    "elapsed_ms": 4668
+    "elapsed_ms": 3232
   },
   {
     "type": "role_progress",
-    "ts": 1798134173051,
+    "ts": 1798134326114,
     "role": "gate",
     "label": "接收修改稿",
     "state": "started",
@@ -922,16 +922,16 @@
   },
   {
     "type": "role_progress",
-    "ts": 1798134173131,
+    "ts": 1798134326244,
     "role": "gate",
     "label": "接收修改稿",
     "state": "completed",
     "node_id": "task_capture",
-    "elapsed_ms": 80
+    "elapsed_ms": 129
   },
   {
     "type": "role_progress",
-    "ts": 1798134173132,
+    "ts": 1798134326244,
     "role": "review_parallel",
     "label": "并发双审（结构审 + 事实审）",
     "state": "started",
@@ -939,16 +939,16 @@
   },
   {
     "type": "role_progress",
-    "ts": 1798134186133,
+    "ts": 1798134338925,
     "role": "review_parallel",
     "label": "并发双审（结构审 + 事实审）",
     "state": "completed",
     "node_id": "review_parallel",
-    "elapsed_ms": 13001
+    "elapsed_ms": 12681
   },
   {
     "type": "role_progress",
-    "ts": 1798134186133,
+    "ts": 1798134338925,
     "role": "gate",
     "label": "初审门禁",
     "state": "started",
@@ -956,16 +956,16 @@
   },
   {
     "type": "role_progress",
-    "ts": 1798134186558,
+    "ts": 1798134339009,
     "role": "gate",
     "label": "初审门禁",
     "state": "completed",
     "node_id": "gate_initial",
-    "elapsed_ms": 424
+    "elapsed_ms": 83
   },
   {
     "type": "role_progress",
-    "ts": 1798134186558,
+    "ts": 1798134339009,
     "role": "gate",
     "label": "详审门禁",
     "state": "started",
@@ -973,24 +973,24 @@
   },
   {
     "type": "role_progress",
-    "ts": 1798134186782,
+    "ts": 1798134339094,
     "role": "gate",
     "label": "详审门禁",
     "state": "completed",
     "node_id": "gate_detailed",
-    "elapsed_ms": 224
+    "elapsed_ms": 84
   },
   {
     "type": "pipeline",
-    "ts": 1798134187723,
+    "ts": 1798134339198,
     "pipeline": {
       "version": 1,
       "fast": false,
       "task": "revise",
       "status": "writing",
       "round": 1,
-      "started_at": "2026-12-25 01:42:25",
-      "updated_at": "2026-12-25 01:43:07",
+      "started_at": "2026-12-25 01:44:49",
+      "updated_at": "2026-12-25 01:45:39",
       "roles": [
         {
           "id": "A1",
@@ -999,7 +999,7 @@
           "short": "访谈",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 4395,
+          "elapsed_ms": 4127,
           "error": ""
         },
         {
@@ -1009,7 +1009,7 @@
           "short": "方案",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 7931,
+          "elapsed_ms": 16312,
           "error": ""
         },
         {
@@ -1029,7 +1029,7 @@
           "short": "起草",
           "state": "completed",
           "round": 1,
-          "elapsed_ms": 4668,
+          "elapsed_ms": 3232,
           "error": ""
         },
         {
@@ -1079,7 +1079,7 @@
   },
   {
     "type": "role_progress",
-    "ts": 1798134186782,
+    "ts": 1798134339094,
     "role": "revise",
     "label": "修订",
     "state": "started",
@@ -1089,15 +1089,15 @@
   },
   {
     "type": "pipeline",
-    "ts": 1798134193503,
+    "ts": 1798134343614,
     "pipeline": {
       "version": 1,
       "fast": false,
       "task": "revise",
       "status": "writing",
       "round": 1,
-      "started_at": "2026-12-25 01:42:25",
-      "updated_at": "2026-12-25 01:43:13",
+      "started_at": "2026-12-25 01:44:49",
+      "updated_at": "2026-12-25 01:45:43",
       "roles": [
         {
           "id": "A1",
@@ -1106,7 +1106,7 @@
           "short": "访谈",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 4395,
+          "elapsed_ms": 4127,
           "error": ""
         },
         {
@@ -1116,7 +1116,7 @@
           "short": "方案",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 7931,
+          "elapsed_ms": 16312,
           "error": ""
         },
         {
@@ -1136,7 +1136,7 @@
           "short": "起草",
           "state": "completed",
           "round": 1,
-          "elapsed_ms": 4668,
+          "elapsed_ms": 3232,
           "error": ""
         },
         {
@@ -1166,7 +1166,7 @@
           "short": "修订",
           "state": "completed",
           "round": 1,
-          "elapsed_ms": 6590,
+          "elapsed_ms": 4425,
           "error": ""
         },
         {
@@ -1186,18 +1186,18 @@
   },
   {
     "type": "role_progress",
-    "ts": 1798134193373,
+    "ts": 1798134343520,
     "role": "revise",
     "label": "修订",
     "state": "completed",
     "node_id": "task_revise",
     "model_uuid": "7f9e6e0e-efc7-4537-b78b-152a8ce5888f",
     "round": 1,
-    "elapsed_ms": 6590
+    "elapsed_ms": 4425
   },
   {
     "type": "role_progress",
-    "ts": 1798134193373,
+    "ts": 1798134343520,
     "role": "gate",
     "label": "收集修订稿与改动对照",
     "state": "started",
@@ -1205,24 +1205,24 @@
   },
   {
     "type": "role_progress",
-    "ts": 1798134193486,
+    "ts": 1798134343601,
     "role": "gate",
     "label": "收集修订稿与改动对照",
     "state": "completed",
     "node_id": "task_collect",
-    "elapsed_ms": 113
+    "elapsed_ms": 81
   },
   {
     "type": "pipeline",
-    "ts": 1798134193579,
+    "ts": 1798134343673,
     "pipeline": {
       "version": 1,
       "fast": false,
       "task": "revise",
       "status": "writing",
       "round": 1,
-      "started_at": "2026-12-25 01:42:25",
-      "updated_at": "2026-12-25 01:43:13",
+      "started_at": "2026-12-25 01:44:49",
+      "updated_at": "2026-12-25 01:45:43",
       "roles": [
         {
           "id": "A1",
@@ -1231,7 +1231,7 @@
           "short": "访谈",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 4395,
+          "elapsed_ms": 4127,
           "error": ""
         },
         {
@@ -1241,7 +1241,7 @@
           "short": "方案",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 7931,
+          "elapsed_ms": 16312,
           "error": ""
         },
         {
@@ -1261,7 +1261,7 @@
           "short": "起草",
           "state": "completed",
           "round": 1,
-          "elapsed_ms": 4668,
+          "elapsed_ms": 3232,
           "error": ""
         },
         {
@@ -1291,7 +1291,7 @@
           "short": "修订",
           "state": "completed",
           "round": 1,
-          "elapsed_ms": 6590,
+          "elapsed_ms": 4425,
           "error": ""
         },
         {
@@ -1311,7 +1311,7 @@
   },
   {
     "type": "role_progress",
-    "ts": 1798134193486,
+    "ts": 1798134343601,
     "role": "final",
     "label": "终审",
     "state": "started",
@@ -1321,15 +1321,15 @@
   },
   {
     "type": "pipeline",
-    "ts": 1798134199870,
+    "ts": 1798134350550,
     "pipeline": {
       "version": 1,
       "fast": false,
       "task": "revise",
       "status": "writing",
       "round": 1,
-      "started_at": "2026-12-25 01:42:25",
-      "updated_at": "2026-12-25 01:43:19",
+      "started_at": "2026-12-25 01:44:49",
+      "updated_at": "2026-12-25 01:45:50",
       "roles": [
         {
           "id": "A1",
@@ -1338,7 +1338,7 @@
           "short": "访谈",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 4395,
+          "elapsed_ms": 4127,
           "error": ""
         },
         {
@@ -1348,7 +1348,7 @@
           "short": "方案",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 7931,
+          "elapsed_ms": 16312,
           "error": ""
         },
         {
@@ -1368,7 +1368,7 @@
           "short": "起草",
           "state": "completed",
           "round": 1,
-          "elapsed_ms": 4668,
+          "elapsed_ms": 3232,
           "error": ""
         },
         {
@@ -1398,7 +1398,7 @@
           "short": "修订",
           "state": "completed",
           "round": 1,
-          "elapsed_ms": 6590,
+          "elapsed_ms": 4425,
           "error": ""
         },
         {
@@ -1408,7 +1408,7 @@
           "short": "终审",
           "state": "completed",
           "round": 1,
-          "elapsed_ms": 6233,
+          "elapsed_ms": 6697,
           "error": ""
         }
       ],
@@ -1418,18 +1418,18 @@
   },
   {
     "type": "role_progress",
-    "ts": 1798134199720,
+    "ts": 1798134350299,
     "role": "final",
     "label": "终审",
     "state": "completed",
     "node_id": "review_final",
     "model_uuid": "7f9e6e0e-efc7-4537-b78b-152a8ce5888f",
     "round": 1,
-    "elapsed_ms": 6233
+    "elapsed_ms": 6697
   },
   {
     "type": "role_progress",
-    "ts": 1798134199720,
+    "ts": 1798134350299,
     "role": "gate",
     "label": "终审门禁",
     "state": "started",
@@ -1437,16 +1437,16 @@
   },
   {
     "type": "role_progress",
-    "ts": 1798134199804,
+    "ts": 1798134350379,
     "role": "gate",
     "label": "终审门禁",
     "state": "completed",
     "node_id": "gate_final",
-    "elapsed_ms": 83
+    "elapsed_ms": 80
   },
   {
     "type": "role_progress",
-    "ts": 1798134199804,
+    "ts": 1798134350379,
     "role": "gate",
     "label": "第一轮全部通过？",
     "state": "started",
@@ -1454,7 +1454,7 @@
   },
   {
     "type": "role_progress",
-    "ts": 1798134199804,
+    "ts": 1798134350379,
     "role": "gate",
     "label": "第一轮全部通过？",
     "state": "completed",
@@ -1463,70 +1463,86 @@
   },
   {
     "type": "role_progress",
-    "ts": 1798134199804,
+    "ts": 1798134350379,
     "role": "deliver",
-    "label": "生成任务未通过说明",
+    "label": "生成任务交付物",
     "state": "started",
-    "node_id": "pack_fail"
+    "node_id": "pack_pass"
   },
   {
     "type": "role_progress",
-    "ts": 1798134199907,
+    "ts": 1798134350543,
     "role": "deliver",
-    "label": "生成任务未通过说明",
+    "label": "生成任务交付物",
     "state": "completed",
-    "node_id": "pack_fail",
-    "elapsed_ms": 103
+    "node_id": "pack_pass",
+    "elapsed_ms": 163
   },
   {
     "type": "role_progress",
-    "ts": 1798134199907,
-    "role": "reply_fail",
-    "label": "交付任务未通过说明",
+    "ts": 1798134350543,
+    "role": "reply_pass",
+    "label": "交付任务结果",
     "state": "started",
-    "node_id": "reply_fail"
+    "node_id": "reply_pass"
   },
   {
     "type": "file",
-    "ts": 1798134199914,
-    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/8b1ff96db27e4ce194aa286b4367f61f/task_not_passed/任务未通过说明.md",
-    "name": "任务未通过说明.md",
-    "kind": "md",
-    "artifact_id": "art_467393afbef842e08b855a0e5c3911ea"
+    "ts": 1798134350552,
+    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/549fe004a9224c13aefd465e92ab5436/revise/549fe004a9224c13aefd465e92ab5436_修改稿.docx",
+    "name": "549fe004a9224c13aefd465e92ab5436_修改稿.docx",
+    "kind": "docx",
+    "artifact_id": "art_da92bf8b0f534952b2bfb66bf5072a9c"
   },
   {
     "type": "file",
-    "ts": 1798134199914,
-    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/8b1ff96db27e4ce194aa286b4367f61f/task_not_passed/当前稿.md",
-    "name": "当前稿.md",
+    "ts": 1798134350552,
+    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/549fe004a9224c13aefd465e92ab5436/revise/修改对照.md",
+    "name": "修改对照.md",
     "kind": "md",
-    "artifact_id": "art_0d044531950442e3a64169ada1b4ba97"
+    "artifact_id": "art_ccf16c54485e4d4695dd84befe51433f"
+  },
+  {
+    "type": "file",
+    "ts": 1798134350552,
+    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/549fe004a9224c13aefd465e92ab5436/revise/原稿.md",
+    "name": "原稿.md",
+    "kind": "md",
+    "artifact_id": "art_b2f226d8c1ed40c5ab125d5c290553b3"
+  },
+  {
+    "type": "file",
+    "ts": 1798134350552,
+    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/549fe004a9224c13aefd465e92ab5436/revise/修订历史.md",
+    "name": "修订历史.md",
+    "kind": "md",
+    "artifact_id": "art_ff25b8d1f31344838e498c4a8bd96a10"
   },
   {
     "type": "text",
-    "ts": 1798134199914,
-    "text": "修改结果未通过 A8 终审，已输出未通过说明与当前稿；未通过结果不是最终交付。"
+    "ts": 1798134350552,
+    "text": "修改任务已完成：已保留原稿、修改稿与改动对照；A8 复签已通过。"
   },
   {
     "type": "role_progress",
-    "ts": 1798134199914,
-    "role": "reply_fail",
-    "label": "交付任务未通过说明",
+    "ts": 1798134350552,
+    "role": "reply_pass",
+    "label": "交付任务结果",
     "state": "completed",
-    "node_id": "reply_fail",
-    "elapsed_ms": 6
+    "node_id": "reply_pass",
+    "elapsed_ms": 9
   },
   {
     "type": "pipeline",
-    "ts": 1798134200078,
+    "ts": 1798134350695,
     "pipeline": {
       "version": 1,
       "fast": false,
       "task": "revise",
-      "status": "failed",
+      "status": "ended",
       "round": 1,
-      "started_at": "2026-12-25 01:42:25",
-      "updated_at": "2026-12-25 01:43:20",
+      "started_at": "2026-12-25 01:44:49",
+      "updated_at": "2026-12-25 01:45:50",
       "roles": [
         {
           "id": "A1",
@@ -1535,7 +1551,7 @@
           "short": "访谈",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 4395,
+          "elapsed_ms": 4127,
           "error": ""
         },
         {
@@ -1545,7 +1561,7 @@
           "short": "方案",
           "state": "completed",
           "round": 0,
-          "elapsed_ms": 7931,
+          "elapsed_ms": 16312,
           "error": ""
         },
         {
@@ -1565,7 +1581,7 @@
           "short": "起草",
           "state": "completed",
           "round": 1,
-          "elapsed_ms": 4668,
+          "elapsed_ms": 3232,
           "error": ""
         },
         {
@@ -1595,7 +1611,7 @@
           "short": "修订",
           "state": "completed",
           "round": 1,
-          "elapsed_ms": 6590,
+          "elapsed_ms": 4425,
           "error": ""
         },
         {
@@ -1605,45 +1621,65 @@
           "short": "终审",
           "state": "completed",
           "round": 1,
-          "elapsed_ms": 6233,
+          "elapsed_ms": 6697,
           "error": ""
         }
       ],
       "outputs": [
         {
-          "key": "task_notice_md",
-          "label": "任务未通过说明（Markdown）",
-          "name": "任务未通过说明.md",
-          "kind": "md",
-          "artifact_id": "art_467393afbef842e08b855a0e5c3911ea",
-          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/8b1ff96db27e4ce194aa286b4367f61f/task_not_passed/任务未通过说明.md",
-          "size": 898,
-          "sha256": "b25523d99d10d05cd5c66cd36ae1f2d03d617cdd45b959a67bb464769e9b647d"
+          "key": "revised_docx",
+          "label": "修改稿（Word）",
+          "name": "549fe004a9224c13aefd465e92ab5436_修改稿.docx",
+          "kind": "docx",
+          "artifact_id": "art_da92bf8b0f534952b2bfb66bf5072a9c",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/549fe004a9224c13aefd465e92ab5436/revise/549fe004a9224c13aefd465e92ab5436_修改稿.docx",
+          "size": 38423,
+          "sha256": "ced4c85268666504774a552375df05e48f972aed4b18efe2dce2dd1562cabec7"
         },
         {
-          "key": "draft_md",
-          "label": "当前稿（Markdown）",
-          "name": "当前稿.md",
+          "key": "diff_md",
+          "label": "改动对照（Markdown）",
+          "name": "修改对照.md",
           "kind": "md",
-          "artifact_id": "art_0d044531950442e3a64169ada1b4ba97",
-          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/8b1ff96db27e4ce194aa286b4367f61f/task_not_passed/当前稿.md",
-          "size": 1926,
-          "sha256": "6adaf0cf9c0faed7301de81e738ebd3d3e21677515c24c4c75aa18c8b4ad20d5"
+          "artifact_id": "art_ccf16c54485e4d4695dd84befe51433f",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/549fe004a9224c13aefd465e92ab5436/revise/修改对照.md",
+          "size": 2777,
+          "sha256": "89caad7565126ffb61c7d7055dd5610a4f836b0d44e28f3f99ef7b05f3e95631"
+        },
+        {
+          "key": "original_md",
+          "label": "原稿（Markdown）",
+          "name": "原稿.md",
+          "kind": "md",
+          "artifact_id": "art_b2f226d8c1ed40c5ab125d5c290553b3",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/549fe004a9224c13aefd465e92ab5436/revise/原稿.md",
+          "size": 1718,
+          "sha256": "c6fc19c150d03b2ff7a999c413de70176ea334765e92b00070c3d6004c0476ee"
+        },
+        {
+          "key": "task_history_md",
+          "label": "审改记录（Markdown）",
+          "name": "修订历史.md",
+          "kind": "md",
+          "artifact_id": "art_ff25b8d1f31344838e498c4a8bd96a10",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/549fe004a9224c13aefd465e92ab5436/revise/修订历史.md",
+          "size": 9063,
+          "sha256": "33fa3bb244de418994efd7bc170cb524622abe4745477ef5ea69070e5dbdfd26"
         }
       ],
-      "case_id": "8b1ff96db27e4ce194aa286b4367f61f"
+      "case_id": "549fe004a9224c13aefd465e92ab5436"
     }
   },
   {
     "type": "writing_prep",
-    "ts": 1798134200102,
+    "ts": 1798134350720,
     "prep": {
-      "status": "failed",
+      "status": "completed",
       "round": 1,
       "min_rounds": 1,
       "max_rounds": 3,
       "plan_ready": false,
-      "prep_id": "3a6b68babfc54b52b734bdfd07bac3f4",
+      "prep_id": "37ead64409a54349870bf5b039d4bca7",
       "task_type": "revise",
       "task_package": "revise-task",
       "task_roles": [
@@ -1672,10 +1708,10 @@
         "audience": "各生产单位（安全员、班组长）",
         "format": "docx",
         "constraints": [
-          "仅执行两条修改要求：培训内容补入急救常识与应急疏散演练；工作要求新增请假报备一条",
-          "其余事实、数字、日期、单位、责任人、联系方式、章节结构与落款保持原稿不变，不得新增材料",
-          "不得改动章节名称与顺序，不得改为表格或对照表",
-          "请假报备条目不补写报备方式，需要时以文末联系方式为准"
+          "参训人员名单于2026年12月20日前报送至安全环保部，报送方式为报名邮箱safe@example.com",
+          "培训结束后一周内（2026年12月29日前）各单位组织一次现场隐患排查，并将整改台账报送至报名邮箱safe@example.com",
+          "培训期间原则上不得请假，确需请假的须提前向安全环保部报备",
+          "培训期间遵守会场纪律"
         ]
       },
       "route_plan": {
@@ -1792,9 +1828,9 @@
           "failures": []
         },
         "fallback_reason": "",
-        "route_ms": 470,
+        "route_ms": 516,
         "frozen": true,
-        "frozen_at": "2026-12-25 01:42:48"
+        "frozen_at": "2026-12-25 01:45:22"
       },
       "skills": [
         "gongwen",
@@ -1811,11 +1847,11 @@
   },
   {
     "type": "run_end",
-    "ts": 1798134200086,
-    "run_id": "4412b70c-e844-4045-99f7-3fba0a046ac4",
-    "status": "failed",
-    "reason": "failed",
+    "ts": 1798134350703,
+    "run_id": "043d71e4-8ae4-46c0-a1fc-007fa80160c6",
+    "status": "completed",
+    "reason": "",
     "steps": 15,
-    "elapsed_ms": 32004
+    "elapsed_ms": 28116
   }
 ]

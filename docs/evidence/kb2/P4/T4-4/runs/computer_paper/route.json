@@ -1,0 +1,96 @@
+{
+  "skills": [
+    {
+      "id": "lunwen",
+      "role": "writing",
+      "name": "论文与研究报告",
+      "reason": "文体 id 命中：lunwen；文体名部分命中：学术；触发词命中：论文、学术、摘要",
+      "confidence": 1.0,
+      "requires_tools": [],
+      "roles": [],
+      "kb_scope": "",
+      "preferred_sources": ""
+    },
+    {
+      "id": "computer-expert",
+      "role": "domain",
+      "name": "计算机专家",
+      "reason": "领域 id 命中：computer-expert；领域部分命中：计算机；触发词命中：实验",
+      "confidence": 1.0,
+      "requires_tools": [
+        "kb_search",
+        "web_search"
+      ],
+      "roles": [
+        "A2",
+        "A5",
+        "A6",
+        "A7"
+      ],
+      "kb_scope": "计算机类知识库;技术标准与论文",
+      "preferred_sources": "知识中枢知识库;公开技术标准/论文/厂商文档"
+    },
+    {
+      "id": "writing-task",
+      "role": "task",
+      "name": "写作",
+      "reason": "任务匹配：write；触发词命中：写一篇",
+      "confidence": 0.95,
+      "requires_tools": [],
+      "roles": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7",
+        "A8"
+      ],
+      "kb_scope": "",
+      "preferred_sources": ""
+    }
+  ],
+  "path": "fast_rule",
+  "model": {
+    "attempts": 0,
+    "elapsed_ms": 0,
+    "failures": [],
+    "name": "",
+    "reason": "规则快路径命中",
+    "status": "not_called",
+    "uuid": ""
+  },
+  "conflicts": [],
+  "missing": [],
+  "unbound": [],
+  "frozen": null,
+  "catalog_snapshot": "snap-bde1111078ba7eaf",
+  "route_ms": 434,
+  "need_brief": {
+    "audience": "计算机方向期刊读者与研究者",
+    "constraints": [
+      "只能使用用户提供《RAG-材料.md》明确给出的事实、数字、作者、会议与链接，材料之外的不得编造",
+      "不声称本文自行开展实验或自行取得数据",
+      "结论须写明适用边界"
+    ],
+    "domains": [
+      {
+        "id": "computer-expert",
+        "name": "计算机"
+      }
+    ],
+    "format": "docx",
+    "genre": {
+      "confidence": 0.95,
+      "id": "lunwen",
+      "name": "学术论文"
+    },
+    "task": {
+      "id": "write",
+      "name": "写作"
+    }
+  },
+  "status": "awaiting_confirm",
+  "frozen_at": null
+}
