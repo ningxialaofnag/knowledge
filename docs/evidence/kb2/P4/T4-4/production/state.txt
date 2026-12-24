@@ -1,0 +1,7 @@
+2026-12-25 02:07:26 CST
+MainPID=863785
+ActiveState=active
+ActiveEnterTimestamp=Thu 2026-12-24 21:35:07 CST
+{"commit":"ab05e3b","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-25 02:07:26","version":"1.6.6"}
+
+{"code":0,"knowledge_ready":true,"msg":"ok","resources":{"application_tasks":{"completed":5,"id_index":15,"running":10,"total":15},"asyncio_tasks":30,"blocking_executor":{"active_scopes":0,"completed_total":24945,"global_rejected_total":0,"inflight":0,"max_inflight_per_scope":4,"max_pending":128,"ma
