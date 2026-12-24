@@ -24,6 +24,7 @@ from kb_core.writing import spec as legacy_spec
 
 from .writing import (
     _parse_json_object,
+    clean_public_product_names,
     load_profiles,
     prompts_dir,
     select_profile,
@@ -264,7 +265,7 @@ def _maybe_switch_to_intro(state: dict[str, Any], user_text: str) -> tuple[dict[
     switched['profile_name'] = str(promo.get('name') or promo.get('id') or '')
     brief = dict(switched.get('brief') or {})
     brief['doc_type'] = str(promo.get('doc') or '对外介绍')
-    switched['brief'] = brief
+    switched['brief'] = clean_public_product_names(brief)
     return switched, True
 
 
@@ -297,7 +298,7 @@ def _sanitize_promo_plan(plan: dict[str, Any], profile: dict[str, Any]) -> dict[
     if rule not in avoid:
         avoid.append(rule)
     cleaned['must_avoid'] = avoid
-    return cleaned
+    return clean_public_product_names(cleaned)
 
 
 def _material_text_from_list(materials: Any) -> str:
@@ -1008,6 +1009,11 @@ class ProductWritingPrepService:
         )
         ready = _as_bool(parsed.get('ready'))
         frontier = _str_list(parsed.get('frontier'), 12)
+        profile = state.get('profile') if isinstance(state.get('profile'), dict) else {}
+        if str(profile.get('id') or state.get('profile_id') or '') == 'promo':
+            visible = clean_public_product_names(visible)
+            brief = clean_public_product_names(brief)
+            frontier = clean_public_product_names(frontier)
         state = dict(state)
         state['brief'] = brief
         state['frontier'] = frontier
