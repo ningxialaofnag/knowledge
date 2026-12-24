@@ -1,0 +1,17 @@
+=== 2026-12-24 15:39:05 CST ===
+active
+active
+active
+active
+{"commit":"122e272","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-24 15:39:05","version":"1.6.6"}
+
+{"docs": 6548, "workdocs": 6548, "chunks": 152805}
+22
+kbx_skill_meta 22
+kbx_skill_install 22
+kbx_skill_version 22
+kbx_skill_alias 22
+kbx_skill_settings 0
+kbx_audit_log 52
+kbx_writing_state 5
+alembic 0081_restore_workflow_is_enabled

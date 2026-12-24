@@ -1,0 +1,11 @@
+=== 2026-12-24 15:35:41 CST ===
+--- pytest isolation ---
+........                                                                 [100%]
+8 passed in 0.10s
+--- env roots (from test process) ---
+KB_TEST_ROOT = /tmp/kb2-t04-isolation
+KB_ROOT = /tmp/kb2-t04-isolation
+KB_DATA_DIR = /tmp/kb2-t04-isolation/data
+KB_OUTPUT_DIR = /tmp/kb2-t04-isolation/outputs
+LANGBOT_DATA_ROOT = /tmp/kb2-t04-isolation/langbot-data
+KB_PROFILE = None

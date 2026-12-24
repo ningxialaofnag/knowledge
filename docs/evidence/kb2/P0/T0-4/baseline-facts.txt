@@ -1,0 +1,27 @@
+=== 2026-12-24 15:35:28 CST ===
+--- services ---
+active
+active
+active
+active
+--- version ---
+{"commit":"122e272","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-24 15:35:28","version":"1.6.6"}
+
+--- product/status ---
+{"capabilities":{"agent":true,"channels":true,"knowledge":true,"writing":true},"edition":"kb-next","knowledge":{"ready":true,"workers":4},"ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","stage":"step-16-user-shell","storage":{"data_roots_configured":true,"edition":"kb-next","profile":"prod"},"time":"2026-12-24 15:35:28","version":"1.6.6"}
+
+--- skills count ---
+22
+--- stats ---
+{"docs": 6548, "workdocs": 6548, "chunks": 152805, "pages": null, "knowledge_pages": null, "entities": null, "relations": null}
+--- bots (channel inventory, no credentials) ---
+name='知识中枢 · 微信' adapter='openclaw-weixin' enable=1
+--- kbx counts ---
+kbx_skill_meta 22
+kbx_skill_install 22
+kbx_skill_version 22
+kbx_skill_alias 22
+kbx_skill_settings 0
+kbx_audit_log 52
+kbx_writing_state 5
+alembic 0081_restore_workflow_is_enabled
