@@ -1,0 +1,150 @@
+{
+  "session_id": "f1bb43e9-42c8-445b-b495-5b17f5048c24",
+  "manual_skills": [
+    "lunwen",
+    "writing-task"
+  ],
+  "invalid_checks": {
+    "missing": {
+      "status": 400,
+      "ok": false,
+      "error": "用户指定的技能包「ghost-skill」不在当次可用于路由的绑定目录中（可能未安装、被排除或不是文体/领域/任务包），未静默替换；请核对后再选"
+    },
+    "wrong_type": {
+      "status": 400,
+      "ok": false,
+      "error": "skills 必须是数组"
+    }
+  },
+  "options": {
+    "status": 200,
+    "ok": true,
+    "count": 20,
+    "roles": [
+      "domain",
+      "task",
+      "writing"
+    ],
+    "has_gongwen": true,
+    "has_interview_excluded": true,
+    "sample": [
+      {
+        "aliases": [],
+        "digest": "",
+        "enabled": true,
+        "id": "biaoshu",
+        "legacy_id": "biaoshu",
+        "name": "投标文件编制",
+        "revision": "sha256:d563c66cd1322ad16949bee4643e4654c17e455a95c6afb91f331c1d05255e90",
+        "role": "writing",
+        "summary": "用于投标文件编制与逐条应答：围绕评审要点组织技术响应、商务响应与述标内容，偏离说明清楚、业绩可佐证、报价前后自洽。用户提到投标、标书、技术响应、商务响应或述标时使用；触发词：投标、投标文件、标书、应答、技术响应、商务响应、述标。",
+        "triggers": [
+          "投标",
+          "投标文件",
+          "标书",
+          "应答",
+          "技术响应",
+          "商务响应",
+          "述标"
+        ]
+      },
+      {
+        "aliases": [],
+        "digest": "",
+        "enabled": true,
+        "id": "capital-21c",
+        "legacy_id": "21世纪资本论",
+        "name": "21世纪资本论",
+        "revision": "sha256:8f90772ca166e4614ed064ad500fd4efcd4e2eebc6534fc0307b500f3b3ad9fa",
+        "role": "writing",
+        "summary": "用于借鉴《21世纪资本论》的写法与论证方式：围绕资本、不平等、分配与财富积累组织数据、观点和论证，引用有出处、结论有边界。用户提到资本、不平等、分配、财富或皮凯蒂时使用；触发词：资本、不平等、分配、财富、皮凯蒂。",
+        "triggers": [
+          "资本",
+          "不平等",
+          "分配",
+          "财富",
+          "皮凯蒂"
+        ]
+      }
+    ]
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "http_status": 200,
+      "event_types": [
+        "session",
+        "route",
+        "pipeline",
+        "progress",
+        "role_progress",
+        "pipeline",
+        "role_progress",
+        "pipeline",
+        "route_plan",
+        "writing_prep",
+        "progress",
+        "role_progress",
+        "pipeline",
+        "role_progress",
+        "pipeline",
+        "role_progress",
+        "pipeline",
+        "role_progress",
+        "pipeline",
+        "text",
+        "writing_prep",
+        "pipeline",
+        "run_end"
+      ],
+      "route_plan_events": 1,
+      "error_events": [],
+      "status": "awaiting_confirm",
+      "requested_skills": [
+        "lunwen",
+        "writing-task"
+      ],
+      "route_skills": [
+        "lunwen",
+        "writing-task"
+      ]
+    }
+  ],
+  "before": {
+    "status": "awaiting_confirm",
+    "requested_skills": [],
+    "route_skills": [
+      "gongwen",
+      "ehs-expert",
+      "writing-task"
+    ]
+  },
+  "after": {
+    "status": "awaiting_confirm",
+    "requested_skills": [
+      "lunwen",
+      "writing-task"
+    ],
+    "effective_skills": [
+      "lunwen",
+      "writing-task"
+    ],
+    "roles": {
+      "writing": "lunwen",
+      "task": "writing-task"
+    },
+    "sources": {
+      "writing": "user",
+      "task": "user"
+    },
+    "path": "fast_rule",
+    "source": "user",
+    "route_version": "route-v2",
+    "model_status": "not_called",
+    "model_reason": "规则快路径命中",
+    "route_ms": 332,
+    "frozen": false,
+    "messages": 8
+  },
+  "pass": true
+}

@@ -349,8 +349,9 @@ def main() -> int:
             _pick(page, 'shige')
             off_view = _info(page)
             off_ok = (
-                any('已停用' in row for row in off_view['notes'])
+                any('停用' in row for row in off_view['notes'])
                 and 'shige' in off_view['chosen']
+                and '已停用' in off_view['panelText']
             )
             off_screen = OUT / f'{width}x{height}-disabled-warning.png'
             page.screenshot(path=str(off_screen), full_page=False)
