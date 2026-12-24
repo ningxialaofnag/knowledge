@@ -881,13 +881,28 @@ class ExtensionCenter:
         self._audit('extension.uninstall', plugin_id, ['plugin_id'])
         return {'id': plugin_id, 'removed': True}
 
-    async def install_skill_zip(self, file_bytes: bytes, filename: str) -> dict:
+    async def install_skill_zip(
+        self,
+        file_bytes: bytes,
+        filename: str,
+        *,
+        source: str = 'user',
+        prepared: bool = False,
+        name: str = '',
+    ) -> dict:
         if not filename.lower().endswith('.zip'):
             raise ExtensionError('技能只接受 .zip 包', 'extension_skill_invalid')
         if not file_bytes or len(file_bytes) > MAX_PACKAGE_BYTES:
             raise ExtensionError('技能包大小非法', 'extension_skill_invalid')
         try:
-            rewritten, name = self._prepare_skill_zip(file_bytes)
+            if prepared:
+                rewritten = file_bytes
+                skill_name = str(name or '').strip()
+                if not skill_name:
+                    raise ExtensionError('技能包缺少 name', 'extension_skill_invalid')
+                name = skill_name
+            else:
+                rewritten, name = self._prepare_skill_zip(file_bytes, source=source)
         except ExtensionError:
             raise
         except Exception as exc:
@@ -909,7 +924,7 @@ class ExtensionCenter:
         self._audit('extension.skill.install', name, ['license', 'source'])
         return {'name': name, 'published': published}
 
-    def _prepare_skill_zip(self, file_bytes: bytes) -> tuple[bytes, str]:
+    def _prepare_skill_zip(self, file_bytes: bytes, *, source: str = 'user') -> tuple[bytes, str]:
         extracted = _safe_extract_zip(file_bytes)
         try:
             root = _archive_plugin_root(extracted)
@@ -935,32 +950,41 @@ class ExtensionCenter:
                 raise ExtensionError(
                     '技能缺少许可证声明（frontmatter license 或 LICENSE 文件）', 'extension_license_missing'
                 )
-            # 上传包统一登记为 user 来源，并补齐许可证文件；正文不改写。
-            rewritten = self._rewrite_skill_zip(file_bytes, license_name, has_license_file)
+            # 上传登记 user、URL 安装登记 external；只改来源并补许可证文件，正文不改写。
+            rewritten = self._rewrite_skill_zip(
+                file_bytes, license_name, has_license_file, source=source
+            )
             return rewritten, name
         finally:
             shutil.rmtree(extracted, ignore_errors=True)
 
-    def _rewrite_skill_zip(self, file_bytes: bytes, license_name: str, has_license_file: bool) -> bytes:
+    def _rewrite_skill_zip(
+        self,
+        file_bytes: bytes,
+        license_name: str,
+        has_license_file: bool,
+        *,
+        source: str = 'user',
+    ) -> bytes:
         buffer = io.BytesIO()
-        with zipfile.ZipFile(io.BytesIO(file_bytes)) as source, zipfile.ZipFile(
+        with zipfile.ZipFile(io.BytesIO(file_bytes)) as source_zip, zipfile.ZipFile(
             buffer, 'w', zipfile.ZIP_DEFLATED
         ) as target:
-            entries = [item.filename for item in source.infolist() if not item.is_dir()]
+            entries = [item.filename for item in source_zip.infolist() if not item.is_dir()]
             skill_names = [
                 name for name in entries
                 if name.rsplit('/', 1)[-1] == 'SKILL.md' and name.count('/') <= 1
             ]
             skill_path = skill_names[0] if skill_names else 'SKILL.md'
             prefix = skill_path.rsplit('/', 1)[0] + '/' if '/' in skill_path else ''
-            for item in source.infolist():
+            for item in source_zip.infolist():
                 if item.filename == skill_path:
-                    text = source.read(item.filename).decode('utf-8')
+                    text = source_zip.read(item.filename).decode('utf-8')
                     match = re.match(r'^---\s*\n(.*?)\n---\s*\n', text, re.S)
                     meta = yaml.safe_load(match.group(1)) if match else {}
                     if not isinstance(meta, dict):
                         meta = {}
-                    meta['source'] = 'user'
+                    meta['source'] = source
                     body = text[match.end():] if match else text
                     payload = (
                         '---\n'
@@ -970,7 +994,7 @@ class ExtensionCenter:
                     )
                     target.writestr(item, payload)
                 else:
-                    target.writestr(item, source.read(item.filename))
+                    target.writestr(item, source_zip.read(item.filename))
             if not has_license_file:
                 target.writestr(prefix + 'LICENSE', f'License: {license_name}\n')
         return buffer.getvalue()
