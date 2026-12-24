@@ -924,7 +924,13 @@ class ExtensionCenter:
         self._audit('extension.skill.install', name, ['license', 'source'])
         return {'name': name, 'published': published}
 
-    def _prepare_skill_zip(self, file_bytes: bytes, *, source: str = 'user') -> tuple[bytes, str]:
+    def _prepare_skill_zip(
+        self,
+        file_bytes: bytes,
+        *,
+        source: str = 'user',
+        allow_missing_license: bool = False,
+    ) -> tuple[bytes, str]:
         extracted = _safe_extract_zip(file_bytes)
         try:
             root = _archive_plugin_root(extracted)
@@ -946,7 +952,11 @@ class ExtensionCenter:
             has_license_file = any(
                 part.name.upper().startswith('LICENSE') for part in root.rglob('*') if part.is_file()
             )
-            if not valid_license(license_name) and not has_license_file:
+            if (
+                not valid_license(license_name)
+                and not has_license_file
+                and not allow_missing_license
+            ):
                 raise ExtensionError(
                     '技能缺少许可证声明（frontmatter license 或 LICENSE 文件）', 'extension_license_missing'
                 )
@@ -996,7 +1006,8 @@ class ExtensionCenter:
                 else:
                     target.writestr(item, source_zip.read(item.filename))
             if not has_license_file:
-                target.writestr(prefix + 'LICENSE', f'License: {license_name}\n')
+                if license_name:
+                    target.writestr(prefix + 'LICENSE', f'License: {license_name}\n')
         return buffer.getvalue()
 
     async def uninstall_skill(self, name: str) -> dict:

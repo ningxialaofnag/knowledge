@@ -324,6 +324,27 @@ class SkillMetaStore:
             rows = connection.execute(query, params).fetchall()
         return [dict(row) for row in rows]
 
+    def record_audit(
+        self,
+        *,
+        actor: str,
+        action: str,
+        target: str,
+        detail: Mapping[str, Any] | None = None,
+        result: str = 'ok',
+    ) -> int:
+        """追加一条与技能安装/改造相关的审计，不改变技能当前状态。"""
+
+        with self._write() as connection:
+            return self._audit(
+                connection,
+                actor=actor,
+                action=action,
+                target=target,
+                detail=detail or {},
+                result=result,
+            )
+
     def summary(self) -> dict[str, int]:
         """数据盘点；旧 writing_state 只数行数，证明未被本层创建或改动。"""
 

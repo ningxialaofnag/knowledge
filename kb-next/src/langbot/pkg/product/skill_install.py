@@ -1,8 +1,10 @@
-"""T1-6：公网 HTTPS 技能包安装通道。
+"""T1-6/T1-7：公网 HTTPS 技能包安装、自动分支与安全改造。
 
 只用 ``ProductSkillService`` / ``SkillRepository`` / 扩展中心的发布链路，
 不写 ``data/agent/skills`` 旧目录。下载、解包与包校验都在这里完成；成功后
 同步 ``kbx_skill_*`` 元数据与审计，并刷新技能目录快照，因此无需重启。
+T1-7 增加自动安装开关、缺许可本地自用确认、脚本转插件入口以及仅补
+description/frontmatter 的改造预览；改造前不安装，原始文件与改动清单保留。
 """
 
 from __future__ import annotations
@@ -11,11 +13,13 @@ import asyncio
 import hashlib
 import io
 import ipaddress
+import json
 import os
 import re
 import socket
 import stat
 import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin, urlsplit
@@ -41,6 +45,9 @@ MAX_DESCRIPTION_CHARS = 2000
 MAX_REDIRECTS = 5
 DOWNLOAD_TIMEOUT_SECONDS = 25
 MAX_URL_LENGTH = 2048
+PLUGIN_INSTALL_ENDPOINT = '/api/product/settings/extensions/upload'
+PLUGIN_SETTINGS_HINT = '系统设置 → 插件与技能'
+TRANSFORM_ID_RE = re.compile(r'^[a-f0-9]{16,64}$')
 
 _NAME_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$')
 _FRONTMATTER_RE = re.compile(r'\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)', re.S)
@@ -272,6 +279,8 @@ def _validate_package_meta(
     body: str,
     *,
     license_files: list[str],
+    allow_missing_description: bool = False,
+    allow_missing_license: bool = False,
 ) -> dict[str, Any]:
     merged = _merged_metadata(meta)
 
@@ -287,9 +296,14 @@ def _validate_package_meta(
         )
 
     description_value = merged.get('description')
+    description_missing = False
     if not isinstance(description_value, str) or not description_value.strip():
-        raise SkillInstallError('SKILL.md 缺少必需的 description', 'invalid_package')
-    description = description_value.strip()
+        if not allow_missing_description:
+            raise SkillInstallError('SKILL.md 缺少必需的 description', 'invalid_package')
+        description = ''
+        description_missing = True
+    else:
+        description = description_value.strip()
     if len(description) > MAX_DESCRIPTION_CHARS:
         raise SkillInstallError(
             f'description 超过 {MAX_DESCRIPTION_CHARS} 字符',
@@ -338,12 +352,14 @@ def _validate_package_meta(
         license_declared = True
     elif has_license_file:
         license_declared = True
-    else:
+    elif not allow_missing_license:
         raise SkillInstallError(
             '技能缺少许可证声明（frontmatter license 或 LICENSE 文件）；'
             '外部技能需用户确认本地自用后才能安装',
             'license_missing',
         )
+    else:
+        license_declared = False
 
     normalized = normalize_skill_metadata(
         {**meta, 'source': 'external', 'license': license_name},
@@ -357,6 +373,7 @@ def _validate_package_meta(
         'kind': str(normalized.get('kind') or ''),
         'license': license_name,
         'license_declared': license_declared,
+        'description_missing': description_missing,
         'version': str(version_value or '').strip(),
         'meta': meta,
     }
@@ -407,7 +424,12 @@ def _credential_label(path: str, data: bytes) -> str | None:
     return None
 
 
-def _analyze_archive(data: bytes) -> dict[str, Any]:
+def _analyze_archive(
+    data: bytes,
+    *,
+    allow_missing_description: bool = False,
+    allow_missing_license: bool = False,
+) -> dict[str, Any]:
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile as exc:
@@ -497,17 +519,30 @@ def _analyze_archive(data: bytes) -> dict[str, Any]:
         name for name in files
         if name.rsplit('/', 1)[-1].upper().startswith('LICENSE')
     ]
-    checked = _validate_package_meta(meta, body, license_files=license_files)
+    checked = _validate_package_meta(
+        meta,
+        body,
+        license_files=license_files,
+        allow_missing_description=allow_missing_description,
+        allow_missing_license=allow_missing_license,
+    )
     return {
         'package_format': 'zip',
         'name': checked['name'],
         'meta': checked['meta'],
         'body': body,
+        'files': files,
+        'skill_path': skill_path,
         **checked,
     }
 
 
-def _analyze_markdown(data: bytes) -> dict[str, Any]:
+def _analyze_markdown(
+    data: bytes,
+    *,
+    allow_missing_description: bool = False,
+    allow_missing_license: bool = False,
+) -> dict[str, Any]:
     if len(data) > MAX_SKILL_FILE_BYTES:
         raise SkillInstallError('SKILL.md 超过 512 KiB', 'too_large')
     try:
@@ -519,12 +554,20 @@ def _analyze_markdown(data: bytes) -> dict[str, Any]:
         raise SkillInstallError('链接返回的是网页，不是技能包或 SKILL.md', 'invalid_package')
     meta, body = _parse_skill_markdown(text)
     _scan_credentials('SKILL.md', text)
-    checked = _validate_package_meta(meta, body, license_files=[])
+    checked = _validate_package_meta(
+        meta,
+        body,
+        license_files=[],
+        allow_missing_description=allow_missing_description,
+        allow_missing_license=allow_missing_license,
+    )
     return {
         'package_format': 'markdown',
         'name': checked['name'],
         'meta': checked['meta'],
         'body': body,
+        'files': {'SKILL.md': data},
+        'skill_path': 'SKILL.md',
         **checked,
     }
 
@@ -536,7 +579,14 @@ def _markdown_as_zip(data: bytes) -> bytes:
     return buffer.getvalue()
 
 
-def analyze_skill_package(data: bytes, *, content_type: str = '', filename: str = '') -> dict[str, Any]:
+def analyze_skill_package(
+    data: bytes,
+    *,
+    content_type: str = '',
+    filename: str = '',
+    allow_missing_description: bool = False,
+    allow_missing_license: bool = False,
+) -> dict[str, Any]:
     """只读校验下载内容，返回统一的分析结果；不安装、不写文件。"""
 
     if not data:
@@ -544,15 +594,126 @@ def analyze_skill_package(data: bytes, *, content_type: str = '', filename: str 
     if len(data) > MAX_DOWNLOAD_BYTES:
         raise SkillInstallError('技能包超过 30 MiB', 'too_large')
     if data[:2] == b'PK':
-        result = _analyze_archive(data)
+        result = _analyze_archive(
+            data,
+            allow_missing_description=allow_missing_description,
+            allow_missing_license=allow_missing_license,
+        )
         result['archive_bytes'] = data
         return result
     name_hint = Path(filename).suffix.lower()
     if name_hint == '.zip' or 'zip' in content_type.lower():
         raise SkillInstallError('下载内容不是有效的 ZIP', 'unsupported_archive')
-    result = _analyze_markdown(data)
+    result = _analyze_markdown(
+        data,
+        allow_missing_description=allow_missing_description,
+        allow_missing_license=allow_missing_license,
+    )
     result['archive_bytes'] = _markdown_as_zip(data)
     return result
+
+
+def _generated_description(analysis: dict[str, Any]) -> str:
+    """从正文标题/首段生成可核对的 description，不凭空补业务含义。"""
+
+    body = str(analysis.get('body') or '')
+    title = ''
+    snippet = ''
+    for raw_line in body.splitlines():
+        line = raw_line.strip()
+        if not line:
+            if snippet:
+                break
+            continue
+        if line.startswith('```'):
+            if snippet:
+                break
+            continue
+        heading = re.match(r'^#{1,6}\s+(.+)$', line)
+        if heading:
+            if not title:
+                title = heading.group(1).strip()
+            if snippet:
+                break
+            continue
+        if line.startswith(('<!--', '![')):
+            continue
+        cleaned = re.sub(r'[`*_>#]+', ' ', line)
+        cleaned = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', cleaned)
+        cleaned = re.sub(r'\s+', ' ', cleaned).strip(' -:：')
+        if cleaned:
+            snippet = cleaned
+            break
+    if len(snippet) >= 20:
+        generated = f'由智能体补写：{snippet}'
+    elif title:
+        generated = f'由智能体补写：用于{title}相关任务。'
+    else:
+        generated = f"由智能体补写：用于{analysis.get('name') or '该'}技能相关任务。"
+    return generated[:MAX_DESCRIPTION_CHARS]
+
+
+def _add_generated_description(text: str, description: str) -> str:
+    """只在 frontmatter 插入/替换 description，正文与其他字段原样保留。"""
+
+    match = _FRONTMATTER_RE.match(text)
+    if not match:
+        raise SkillInstallError(
+            'SKILL.md 没有可解析的 frontmatter，无法只补字段完成改造',
+            'invalid_package',
+            details={'field': 'frontmatter', 'transformable': False},
+        )
+    lines = match.group(1).splitlines()
+    yaml_line = yaml.safe_dump({'description': description}, allow_unicode=True, sort_keys=False).strip()
+    description_index = None
+    for index, line in enumerate(lines):
+        if re.match(r'^description\s*:', line):
+            description_index = index
+            break
+    if description_index is not None:
+        current = re.match(r'^description\s*:\s*(.*)$', lines[description_index])
+        value = (current.group(1) if current else '').strip()
+        if value not in {'', "''", '""', 'null', '~'}:
+            raise SkillInstallError(
+                'description 已存在但为空值以外的内容，不能安全改造',
+                'invalid_package',
+                details={'field': 'description', 'transformable': False},
+            )
+        lines[description_index] = yaml_line
+    else:
+        lines.append(yaml_line)
+    return '---\n' + '\n'.join(lines) + '\n---' + text[match.end():]
+
+
+def _zip_files(files: dict[str, bytes]) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
+        for name, content in files.items():
+            archive.writestr(name, content)
+    return buffer.getvalue()
+
+
+def _plugin_actions(scripts: list[str] | None = None) -> dict[str, Any]:
+    return {
+        'branch': 'plugin',
+        'auto_executed': False,
+        'requires_confirmation': True,
+        'scripts': list(scripts or []),
+        'plugin_install': {
+            'endpoint': PLUGIN_INSTALL_ENDPOINT,
+            'settings': PLUGIN_SETTINGS_HINT,
+            'package_format': 'lbpkg',
+            'note': '脚本不能按纯技能安装；需封装为插件后按插件许可与权限规则确认安装。',
+        },
+    }
+
+
+def _transform_store_root(root: Path | str | None = None) -> Path:
+    if root:
+        return Path(root)
+    configured = os.environ.get('LANGBOT_DATA_ROOT', '').strip()
+    base = Path(configured) if configured else Path(kb_config.KB_DATA_ROOT) / 'product'
+    return base / 'skill_transforms'
 
 
 def _default_db_path() -> Path:
@@ -573,6 +734,7 @@ class SkillInstaller:
         db_path: Path | str | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
         timeout: float = DOWNLOAD_TIMEOUT_SECONDS,
+        transform_root: Path | str | None = None,
     ) -> None:
         self.ap = ap
         self._center = center
@@ -580,6 +742,7 @@ class SkillInstaller:
         self._db_path = Path(db_path) if db_path else None
         self._transport = transport
         self._timeout = timeout
+        self._transform_root = Path(transform_root) if transform_root else None
 
     def _extension_center(self) -> ExtensionCenter:
         if self._center is None:
@@ -600,6 +763,51 @@ class SkillInstaller:
         )
         store.ensure_schema()
         return store
+
+    async def _store(self) -> SkillMetaStore:
+        center = self._extension_center()
+        service = center._skills_service()
+        context = await service._context()
+        return self._meta_store_for(context)
+
+    async def get_settings(self) -> dict[str, Any]:
+        row = (await self._store()).get_settings() or {}
+        return {
+            'auto_install': bool(row.get('auto_install', 1)),
+            'ask_name': bool(row.get('ask_name', 1)),
+        }
+
+    async def write_settings(
+        self,
+        *,
+        auto_install: bool | None = None,
+        ask_name: bool | None = None,
+        actor: str = 'local-service',
+    ) -> dict[str, Any]:
+        return (await self._store()).write_settings(
+            auto_install=auto_install, ask_name=ask_name, actor=actor
+        )
+
+    @staticmethod
+    def _plugin_error(exc: SkillInstallError) -> SkillInstallError:
+        if exc.code == 'script_requires_confirm':
+            file_name = str((exc.details or {}).get('file') or '')
+            exc.details = {**(exc.details or {}), **_plugin_actions([file_name] if file_name else [])}
+        return exc
+
+    @staticmethod
+    def _license_error(exc: SkillInstallError) -> SkillInstallError:
+        if exc.code == 'license_missing':
+            exc.details = {
+                **(exc.details or {}),
+                'requires_confirmation': True,
+                'confirm_local_use': {
+                    'endpoint': '/api/product/settings/extensions/skills/install-url',
+                    'body_field': 'confirm_local_use',
+                    'note': '用户确认仅本地自用后重试；不补写作者许可，不对外分发。',
+                },
+            }
+        return exc
 
     async def _download(self, url: str) -> tuple[bytes, str, str]:
         await validate_public_https(url)
@@ -656,12 +864,141 @@ class SkillInstaller:
             raise SkillInstallError('下载失败：无法连接外部网络', 'network_unavailable') from exc
         raise SkillInstallError('下载地址重定向超过 5 次', 'redirect_blocked')
 
-    async def install_url(self, url: str, *, actor: str = 'local-service') -> dict[str, Any]:
+    async def install_url(
+        self,
+        url: str,
+        *,
+        actor: str = 'local-service',
+        confirm_local_use: bool = False,
+    ) -> dict[str, Any]:
         original_url = (url or '').strip() if isinstance(url, str) else ''
         await validate_public_https(original_url)
         data, content_type, final_url = await self._download(original_url)
         filename = Path(urlsplit(final_url).path or '').name or 'skill.zip'
-        analysis = analyze_skill_package(data, content_type=content_type, filename=filename)
+        try:
+            analysis = analyze_skill_package(
+                data,
+                content_type=content_type,
+                filename=filename,
+                allow_missing_license=bool(confirm_local_use),
+            )
+        except SkillInstallError as exc:
+            raise self._license_error(self._plugin_error(exc))
+        return await self._install_analysis(
+            analysis,
+            original_url=original_url,
+            final_url=final_url,
+            actor=actor,
+            confirm_local_use=bool(confirm_local_use),
+        )
+
+    async def auto_install_url(self, url: str, *, actor: str = 'chat-assistant') -> dict[str, Any]:
+        """按自动安装设置处理 URL：标准纯技能可自动装，其他情况返回待确认分支。"""
+
+        settings = await self.get_settings()
+        if not settings['auto_install']:
+            return {
+                'ok': True,
+                'installed': False,
+                'decision': 'auto_install_disabled',
+                'requires_confirmation': False,
+                'message': (
+                    '自动安装已关闭，本次未安装。'
+                    f'到{PLUGIN_SETTINGS_HINT}用链接安装，或在设置中重新开启自动安装。'
+                ),
+            }
+        original_url = (url or '').strip() if isinstance(url, str) else ''
+        await validate_public_https(original_url)
+        data, content_type, final_url = await self._download(original_url)
+        filename = Path(urlsplit(final_url).path or '').name or 'skill.zip'
+        try:
+            analysis = analyze_skill_package(data, content_type=content_type, filename=filename)
+        except SkillInstallError as exc:
+            if exc.code == 'license_missing':
+                self._license_error(exc)
+                try:
+                    lenient = analyze_skill_package(
+                        data,
+                        content_type=content_type,
+                        filename=filename,
+                        allow_missing_license=True,
+                    )
+                except SkillInstallError:
+                    lenient = {}
+                return {
+                    'ok': True,
+                    'installed': False,
+                    'decision': 'needs_license_confirmation',
+                    'code': exc.code,
+                    'requires_confirmation': True,
+                    'name': str(lenient.get('name') or ''),
+                    'display_name': str(lenient.get('display_name') or ''),
+                    'message': str(exc),
+                    'confirm_local_use': dict((exc.details or {}).get('confirm_local_use') or {}),
+                    'details': dict(exc.details or {}),
+                }
+            if exc.code == 'script_requires_confirm':
+                self._plugin_error(exc)
+                details = dict(exc.details or {})
+                return {
+                    'ok': True,
+                    'installed': False,
+                    'decision': 'plugin_required',
+                    'code': exc.code,
+                    'requires_confirmation': True,
+                    'message': str(exc),
+                    'details': details,
+                    # 插件分支只给安装入口，不执行包内脚本。
+                    **{
+                        key: details[key]
+                        for key in ('branch', 'plugin_install', 'auto_executed')
+                        if key in details
+                    },
+                }
+            if exc.code == 'invalid_package':
+                try:
+                    return await self._save_transform(
+                        data,
+                        content_type=content_type,
+                        filename=filename,
+                        original_url=original_url,
+                        actor=actor,
+                    )
+                except SkillInstallError:
+                    raise exc
+            raise
+        return await self._install_analysis(
+            analysis,
+            original_url=original_url,
+            final_url=final_url,
+            actor=actor,
+        )
+
+    async def preview_transform_url(self, url: str, *, actor: str = 'local-service') -> dict[str, Any]:
+        original_url = (url or '').strip() if isinstance(url, str) else ''
+        await validate_public_https(original_url)
+        data, content_type, final_url = await self._download(original_url)
+        filename = Path(urlsplit(final_url).path or '').name or 'skill.zip'
+        try:
+            return await self._save_transform(
+                data,
+                content_type=content_type,
+                filename=filename,
+                original_url=original_url,
+                actor=actor,
+            )
+        except SkillInstallError as exc:
+            raise self._license_error(self._plugin_error(exc))
+
+    async def _install_analysis(
+        self,
+        analysis: dict[str, Any],
+        *,
+        original_url: str,
+        final_url: str,
+        actor: str,
+        confirm_local_use: bool = False,
+    ) -> dict[str, Any]:
         name = analysis['name']
 
         center = self._extension_center()
@@ -673,15 +1010,34 @@ class SkillInstaller:
         if name in catalog:
             raise SkillInstallError('同名技能已安装；本通道当前不覆盖已有技能', 'already_installed')
 
-        try:
-            rewritten, prepared_name = center._prepare_skill_zip(
-                analysis['archive_bytes'], source='external'
-            )
-        except ExtensionError as exc:
-            raise _extension_error(exc) from exc
-        prepared_name = str(prepared_name or '')
-        if prepared_name != name:
-            raise SkillInstallError('技能包 name 在重写后不一致', 'invalid_package')
+        if bool(analysis.get('license_declared')):
+            try:
+                rewritten, prepared_name = center._prepare_skill_zip(
+                    analysis['archive_bytes'], source='external'
+                )
+            except ExtensionError as exc:
+                raise _extension_error(exc) from exc
+            prepared_name = str(prepared_name or '')
+            if prepared_name != name:
+                raise SkillInstallError('技能包 name 在重写后不一致', 'invalid_package')
+        else:
+            if not confirm_local_use:
+                raise SkillInstallError(
+                    '技能缺少许可证声明；外部技能需用户确认本地自用后才能安装',
+                    'license_missing',
+                )
+            # 本地自用确认：不替作者补许可，不添加 LICENSE 文件，保持缺许可事实。
+            try:
+                rewritten, prepared_name = center._prepare_skill_zip(
+                    analysis['archive_bytes'],
+                    source='external',
+                    allow_missing_license=True,
+                )
+            except ExtensionError as exc:
+                raise _extension_error(exc) from exc
+            prepared_name = str(prepared_name or '')
+            if prepared_name != name:
+                raise SkillInstallError('技能包 name 在重写后不一致', 'invalid_package')
         package_sha256 = hashlib.sha256(rewritten).hexdigest()
 
         published = None
@@ -720,6 +1076,19 @@ class SkillInstaller:
                     'installed': 1,
                 },
             )
+            if confirm_local_use:
+                store.record_audit(
+                    actor=actor,
+                    action='skill.license.local_use_confirmed',
+                    target=name,
+                    detail={
+                        'source_url': original_url,
+                        'license': str(analysis.get('license') or ''),
+                        'license_declared': False,
+                        'confirmed': True,
+                        'note': '用户确认仅本地自用；未补写作者许可。',
+                    },
+                )
         except Exception as exc:
             if published is not None:
                 await self._rollback(name)
@@ -736,6 +1105,7 @@ class SkillInstaller:
         return {
             'ok': True,
             'installed': True,
+            'decision': 'installed',
             'restart_required': False,
             'skill': {
                 'name': name,
@@ -747,12 +1117,218 @@ class SkillInstaller:
                 'final_url': final_url,
                 'license': str(analysis.get('license') or ''),
                 'license_declared': bool(analysis.get('license_declared')),
+                'license_confirmed_local_use': bool(confirm_local_use),
                 'sha256': package_sha256,
                 'revision': str(published.get('revision') or ''),
                 'audit_id': sync.get('audit_id'),
             },
             'catalog_refreshed': True,
         }
+
+    async def _save_transform(
+        self,
+        data: bytes,
+        *,
+        content_type: str,
+        filename: str,
+        original_url: str,
+        actor: str,
+    ) -> dict[str, Any]:
+        try:
+            analysis = analyze_skill_package(
+                data,
+                content_type=content_type,
+                filename=filename,
+                allow_missing_description=True,
+                allow_missing_license=True,
+            )
+        except SkillInstallError as exc:
+            raise self._license_error(self._plugin_error(exc))
+        name = str(analysis['name'])
+        if not analysis.get('description_missing'):
+            if not analysis.get('license_declared'):
+                raise SkillInstallError(
+                    '技能缺少许可证声明；本改造器不替作者补许可，需用户确认本地自用后安装',
+                    'license_missing',
+                )
+            return {
+                'ok': True,
+                'installed': False,
+                'decision': 'no_transform_needed',
+                'name': name,
+                'message': '技能格式已符合标准，无需改造；可直接安装。',
+            }
+        skill_path = str(analysis.get('skill_path') or 'SKILL.md')
+        files = dict(analysis.get('files') or {})
+        original_text = bytes(files.get(skill_path) or b'').decode('utf-8')
+        description = _generated_description(analysis)
+        transformed_text = _add_generated_description(original_text, description)
+        files[skill_path] = transformed_text.encode('utf-8')
+        transformed = _zip_files(files)
+        after_analysis = analyze_skill_package(
+            transformed,
+            content_type='application/zip',
+            filename='transformed.zip',
+            allow_missing_license=True,
+        )
+        if str(after_analysis.get('name') or '') != name:
+            raise SkillInstallError('改造后技能 name 发生变化', 'invalid_package')
+        before_sha = hashlib.sha256(data).hexdigest()
+        after_sha = hashlib.sha256(transformed).hexdigest()
+        transform_id = hashlib.sha256(data + b'|' + transformed).hexdigest()[:24]
+        root = _transform_store_root(self._transform_root)
+        directory = root / transform_id
+        directory.mkdir(parents=True, exist_ok=True)
+        is_zip = data[:2] == b'PK'
+        original_name = 'original.zip' if is_zip else 'original.md'
+        (directory / original_name).write_bytes(data)
+        (directory / 'transformed.zip').write_bytes(transformed)
+        changes = [
+            {
+                'field': 'description',
+                'action': 'added',
+                'before': '',
+                'after': description,
+                'generated': True,
+                'note': '由智能体补写；正文与其他字段未改。',
+            }
+        ]
+        manifest = {
+            'schema': 'kb.skill-transform/v1',
+            'transform_id': transform_id,
+            'created_at': datetime.now(timezone.utc).isoformat(),
+            'actor': actor,
+            'source_url': original_url,
+            'name': name,
+            'before_sha256': before_sha,
+            'after_sha256': after_sha,
+            'license': str(after_analysis.get('license') or ''),
+            'license_declared': bool(after_analysis.get('license_declared')),
+            'license_missing': not bool(after_analysis.get('license_declared')),
+            'description_generated': True,
+            'changes': changes,
+            'preserved': {
+                'original': original_name,
+                'transformed': 'transformed.zip',
+                'body_unchanged': True,
+                'license_not_added': True,
+            },
+        }
+        (directory / 'manifest.json').write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8'
+        )
+        store = await self._store()
+        audit_id = store.record_audit(
+            actor=actor,
+            action='skill.transform.preview',
+            target=name,
+            detail={
+                'transform_id': transform_id,
+                'source_url': original_url,
+                'changes': changes,
+                'before_sha256': before_sha,
+                'after_sha256': after_sha,
+                'license_missing': bool(manifest['license_missing']),
+                'installed': False,
+            },
+        )
+        return {
+            'ok': True,
+            'installed': False,
+            'decision': 'needs_transform',
+            'requires_confirmation': True,
+            'transform_id': transform_id,
+            'name': name,
+            'changes': changes,
+            'license_missing': bool(manifest['license_missing']),
+            'before_sha256': before_sha,
+            'after_sha256': after_sha,
+            'audit_id': audit_id,
+            'message': '技能缺少 description；已由智能体补写并保留原文件，确认改动后才安装。',
+            'install': {
+                'endpoint': (
+                    '/api/product/settings/extensions/skills/transforms/'
+                    f'{transform_id}/install'
+                ),
+                'confirm_local_use': bool(manifest['license_missing']),
+            },
+        }
+
+    async def install_transform(
+        self,
+        transform_id: str,
+        *,
+        actor: str = 'local-service',
+        confirm_local_use: bool = False,
+    ) -> dict[str, Any]:
+        value = str(transform_id or '').strip()
+        if not TRANSFORM_ID_RE.fullmatch(value):
+            raise SkillInstallError('改造记录编号不合法', 'invalid_package')
+        directory = _transform_store_root(self._transform_root) / value
+        manifest_path = directory / 'manifest.json'
+        transformed_path = directory / 'transformed.zip'
+        if not manifest_path.is_file() or not transformed_path.is_file():
+            raise SkillInstallError('找不到这次改造记录，请重新检查链接', 'not_found')
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise SkillInstallError('改造记录损坏，请重新检查链接', 'invalid_package') from exc
+        data = transformed_path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != str(manifest.get('after_sha256') or ''):
+            raise SkillInstallError('改造后的文件校验失败，请重新检查链接', 'invalid_package')
+        if manifest.get('license_missing') and not confirm_local_use:
+            raise SkillInstallError(
+                '技能缺少许可证声明；需用户确认本地自用后才能安装',
+                'license_missing',
+                details={
+                    'requires_confirmation': True,
+                    'transform_id': value,
+                    'confirm_local_use': {
+                        'endpoint': (
+                            '/api/product/settings/extensions/skills/transforms/'
+                            f'{value}/install'
+                        ),
+                        'body_field': 'confirm_local_use',
+                    },
+                },
+            )
+        try:
+            analysis = analyze_skill_package(
+                data,
+                content_type='application/zip',
+                filename='transformed.zip',
+                allow_missing_license=bool(confirm_local_use),
+            )
+        except SkillInstallError as exc:
+            raise self._license_error(self._plugin_error(exc))
+        result = await self._install_analysis(
+            analysis,
+            original_url=str(manifest.get('source_url') or ''),
+            final_url=str(manifest.get('source_url') or ''),
+            actor=actor,
+            confirm_local_use=bool(confirm_local_use),
+        )
+        store = await self._store()
+        audit_id = store.record_audit(
+            actor=actor,
+            action='skill.transform.install',
+            target=str(manifest.get('name') or analysis['name']),
+            detail={
+                'transform_id': value,
+                'before_sha256': str(manifest.get('before_sha256') or ''),
+                'after_sha256': str(manifest.get('after_sha256') or ''),
+                'changes': manifest.get('changes') or [],
+                'installed': True,
+            },
+        )
+        result['transform'] = {
+            'transform_id': value,
+            'changes': manifest.get('changes') or [],
+            'audit_id': audit_id,
+            'before_sha256': str(manifest.get('before_sha256') or ''),
+            'after_sha256': str(manifest.get('after_sha256') or ''),
+        }
+        return result
 
     async def _rollback(self, name: str) -> None:
         center = self._extension_center()
