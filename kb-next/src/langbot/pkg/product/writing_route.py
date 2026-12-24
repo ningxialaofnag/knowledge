@@ -1,8 +1,9 @@
-"""T2-2 技能路由服务：候选、规则快路径、受限模型选择与失败回退。
+"""T2-2/T2-3 技能路由服务：候选、规则/模型选择、组合与生效集合。
 
 只处理写作技能包（文体/领域/任务），不新增写作角色，也不改 A1–A8 主链路。
-用户显式技能（T2-5）、1+0~1+1 组合与生效集合（T2-3）、route_plan 落库与确认卡
-（T2-4）在后续任务调用本服务；本模块只返回可复查的路由结论。
+本模块按 1 文体 + 0~1 领域 + 1 任务组合，接收内部 ``explicit``（T2-5 再接
+请求字段与界面），区分未启用 ``unbound`` 与未安装 ``missing``。route_plan
+落库与确认卡（T2-4）在后续任务调用本服务。
 """
 
 from __future__ import annotations
@@ -14,12 +15,15 @@ import logging
 import re
 import time
 from typing import Any, Awaitable, Callable
+from urllib.parse import quote
 
 logger = logging.getLogger(__name__)
 
 ROUTE_ROLES = ('writing', 'domain', 'task')
 ROLE_LABELS = {'writing': '文体', 'domain': '领域', 'task': '任务'}
-ROUTE_VERSION = 'route-v1'
+ROUTE_VERSION = 'route-v2'
+# 第一版组合上限：1 文体 + 0~1 领域 + 1 任务。冲突时按此顺序保留最核心的角色。
+_ROLE_PRIORITY = {'writing': 0, 'task': 1, 'domain': 2}
 ROUTE_TIMEOUT_SECONDS = 20.0
 FAST_PATH_MIN_SCORE = 6.0
 FAST_PATH_MIN_MARGIN = 3.0
@@ -208,6 +212,9 @@ class ProductWritingRouteService:
                     'doctype': _text(raw.get('doctype')),
                     'aliases': _split(raw.get('aliases')),
                     'legacy_id': _text(raw.get('legacy_id')),
+                    'package_source': _text(raw.get('source')),
+                    'excludes': _split(raw.get('excludes')),
+                    'compatible_with': _split(raw.get('compatible_with')),
                     'enabled': _bool(raw.get('enabled'), True),
                     'primary': primary,
                     'revision': _text(raw.get('revision')),
@@ -366,6 +373,396 @@ class ProductWritingRouteService:
         if fallback:
             return _clamp(0.35 + score / 40.0, 0.35)
         return _clamp(0.5 + score / 20.0, 0.5)
+
+    # ------------------------------------------------------------------ compose
+    @staticmethod
+    def _package_key(item: dict[str, Any]) -> tuple[str, ...]:
+        """同源包的身份。只用真实 id/来源/版本，不用展示名或别名。"""
+
+        return (
+            _text(item.get('id')),
+            _text(item.get('role')),
+            _text(item.get('package_source')),
+            _text(item.get('revision')),
+            _text(item.get('digest')),
+        )
+
+    @staticmethod
+    def _item_ref(item: dict[str, Any]) -> dict[str, str]:
+        return {'id': _text(item.get('id')), 'role': _text(item.get('role')), 'name': _text(item.get('name'))}
+
+    @staticmethod
+    def _enable_action(skill_id: str) -> dict[str, Any]:
+        return {
+            'label': '启用该技能',
+            'method': 'POST',
+            'url': (
+                '/api/product/settings/extensions/skills/'
+                f'{quote(str(skill_id), safe="")}/toggle'
+            ),
+            'body': {'enabled': True},
+        }
+
+    @classmethod
+    def _unbound_row(cls, item: dict[str, Any], *, source: str, reason: str) -> dict[str, Any]:
+        return {
+            'id': _text(item.get('id')),
+            'role': _text(item.get('role')),
+            'name': _text(item.get('name')),
+            'revision': _text(item.get('revision')),
+            'digest': _text(item.get('digest')),
+            'enabled': False,
+            'source': source,
+            'reason': reason,
+            'enable': cls._enable_action(_text(item.get('id'))),
+        }
+
+    @staticmethod
+    def _explicit_inputs(value: Any) -> list[dict[str, Any]]:
+        """接受 T2-5 将传入的 skills 列表，也容忍字符串/单个对象。"""
+
+        if value is None:
+            return []
+        if isinstance(value, str):
+            return [{'id': item} for item in _split(value)]
+        if isinstance(value, dict):
+            return [dict(value)]
+        if isinstance(value, (list, tuple, set)):
+            out: list[dict[str, Any]] = []
+            for item in value:
+                if isinstance(item, dict):
+                    out.append(dict(item))
+                elif _text(item):
+                    out.append({'id': _text(item)})
+            return out
+        return []
+
+    @staticmethod
+    def _explicit_index(
+        candidates: list[dict[str, Any]],
+    ) -> tuple[dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]]]:
+        by_id: dict[str, list[dict[str, Any]]] = {}
+        by_name: dict[str, list[dict[str, Any]]] = {}
+        for item in candidates:
+            for value in (item.get('id'), item.get('legacy_id')):
+                folded = _fold(value)
+                if folded:
+                    by_id.setdefault(folded, []).append(item)
+            for value in [item.get('name'), *(item.get('aliases') or [])]:
+                folded = _fold(value)
+                if folded:
+                    by_name.setdefault(folded, []).append(item)
+        return by_id, by_name
+
+    @classmethod
+    def _dedupe_items(cls, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        seen: set[tuple[str, ...]] = set()
+        out: list[dict[str, Any]] = []
+        for item in items:
+            key = cls._package_key(item)
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(item)
+        return out
+
+    @classmethod
+    def _pair_incompatibility(cls, left: dict[str, Any], right: dict[str, Any]) -> tuple[str, str]:
+        left_ids = {_fold(left.get('id')), _fold(left.get('legacy_id'))}
+        right_ids = {_fold(right.get('id')), _fold(right.get('legacy_id'))}
+        left_excludes = {_fold(value) for value in left.get('excludes') or []}
+        right_excludes = {_fold(value) for value in right.get('excludes') or []}
+        left_ids.discard('')
+        right_ids.discard('')
+        if right_ids & left_excludes or left_ids & right_excludes:
+            return 'excludes', '两个技能包在元数据里声明为互斥'
+        left_compat = {_fold(value) for value in left.get('compatible_with') or []}
+        right_compat = {_fold(value) for value in right.get('compatible_with') or []}
+        if left_compat and not (right_ids & left_compat):
+            return 'compatible_with', '一个技能包的可组合列表不包含另一个'
+        if right_compat and not (left_ids & right_compat):
+            return 'compatible_with', '一个技能包的可组合列表不包含另一个'
+        return '', ''
+
+    def _compose(
+        self,
+        *,
+        candidates: list[dict[str, Any]],
+        auto_selected: dict[str, dict[str, Any]],
+        explicit: Any,
+    ) -> dict[str, Any]:
+        """把用户指定、自动路由和绑定目录合成第一版生效集合。
+
+        生效集合 = 绑定目录 ∩（路由 ∪ 用户指定）。用户指定优先；同一包按
+        id/来源/版本去重；别名只用于查找，不用于把两个不同的包合成一个。
+        未启用项不放进入选结果，单独进入 ``unbound`` 并带启用入口。
+        """
+
+        by_id, by_name = self._explicit_index(candidates)
+        user_roles: set[str] = set()
+        explicit_by_role: dict[str, list[dict[str, Any]]] = {}
+        missing: list[dict[str, Any]] = []
+        unbound: list[dict[str, Any]] = []
+        conflicts: list[dict[str, Any]] = []
+        seen_unbound: set[tuple[str, ...]] = set()
+        seen_missing: set[tuple[str, str]] = set()
+
+        def add_unbound(item: dict[str, Any], *, source: str, reason: str) -> None:
+            key = self._package_key(item)
+            if key in seen_unbound:
+                return
+            seen_unbound.add(key)
+            unbound.append(self._unbound_row(item, source=source, reason=reason))
+
+        def add_missing(row: dict[str, Any]) -> None:
+            key = (str(row.get('id') or ''), str(row.get('role') or ''))
+            if key in seen_missing:
+                return
+            seen_missing.add(key)
+            missing.append(row)
+
+        for raw in self._explicit_inputs(explicit):
+            key = _text(raw.get('id') or raw.get('skill_id') or raw.get('name'))
+            if not key:
+                continue
+            claimed = _MODEL_ROLE_ALIASES.get(_fold(raw.get('role') or raw.get('kind')), '')
+            claimed = claimed if claimed in ROUTE_ROLES else ''
+            display = _text(raw.get('name') or key)
+            direct = by_id.get(_fold(key)) or []
+            matches = direct or (by_name.get(_fold(key)) or [])
+            if not matches:
+                if claimed:
+                    user_roles.add(claimed)
+                add_missing(
+                    {
+                        'role': claimed,
+                        'id': key,
+                        'name': display,
+                        'source': 'user',
+                        'kind': 'not_installed',
+                        'reason': (
+                            f'用户指定的技能包「{display}」不在当次可用于路由的绑定目录中'
+                            '（可能未安装、被排除或不是文体/领域/任务包），未静默替换；请核对后再选'
+                        ),
+                    }
+                )
+                continue
+            unique = self._dedupe_items(matches)
+            if len(unique) > 1:
+                common_roles = {str(item.get('role') or '') for item in unique}
+                common_role = next(iter(common_roles)) if len(common_roles) == 1 else ''
+                if claimed:
+                    user_roles.add(claimed)
+                elif common_role in ROUTE_ROLES:
+                    user_roles.add(common_role)
+                conflicts.append(
+                    {
+                        'kind': 'ambiguous_explicit',
+                        'role': claimed or common_role,
+                        'roles': sorted(role for role in common_roles if role in ROUTE_ROLES),
+                        'ids': [_text(item.get('id')) for item in unique],
+                        'names': [_text(item.get('name')) for item in unique],
+                        'reason': f'「{display}」同时匹配多个技能包，未替你猜测；请直接指定其中一个。',
+                        'question': '你指定的是哪个技能包？',
+                        'options': [self._item_ref(item) for item in unique],
+                        'source': 'user',
+                        'unresolved': True,
+                        'kept': '',
+                        'dropped': '',
+                    }
+                )
+                continue
+            item = unique[0]
+            actual_role = _text(item.get('role'))
+            if claimed and claimed != actual_role:
+                user_roles.add(claimed)
+                conflicts.append(
+                    {
+                        'kind': 'role_mismatch',
+                        'role': claimed,
+                        'roles': [claimed],
+                        'ids': [_text(item.get('id'))],
+                        'names': [_text(item.get('name'))],
+                        'reason': (
+                            f'「{_text(item.get("name"))}」是{ROLE_LABELS.get(actual_role, actual_role)}包，'
+                            f'不是{ROLE_LABELS.get(claimed, claimed)}包；未按错误角色注入。'
+                        ),
+                        'question': '这个技能包应按哪个角色使用？',
+                        'options': [self._item_ref(item)],
+                        'source': 'user',
+                        'unresolved': True,
+                        'kept': '',
+                        'dropped': '',
+                    }
+                )
+                continue
+            user_roles.add(actual_role)
+            explicit_by_role.setdefault(actual_role, []).append(item)
+            if not item.get('enabled', True):
+                add_unbound(
+                    item,
+                    source='user',
+                    reason=f'用户指定的「{_text(item.get("name"))}」已停用，启用后才会生效；未静默换用其它包。',
+                )
+
+        explicit_selected: dict[str, dict[str, Any]] = {}
+        for role, items in explicit_by_role.items():
+            unique = self._dedupe_items(items)
+            if len(unique) > 1:
+                label = ROLE_LABELS.get(role, role)
+                conflicts.append(
+                    {
+                        'kind': 'role_limit',
+                        'role': role,
+                        'roles': [role],
+                        'ids': [_text(item.get('id')) for item in unique],
+                        'names': [_text(item.get('name')) for item in unique],
+                        'reason': (
+                            f'第一版组合最多只能选 1 个{label}包，不能同时使用'
+                            f'{"、".join("「" + _text(item.get("name")) + "」" for item in unique)}。'
+                        ),
+                        'question': f'这次写作选哪个{label}包？',
+                        'options': [self._item_ref(item) for item in unique],
+                        'source': 'user',
+                        'unresolved': True,
+                        'kept': '',
+                        'dropped': '',
+                    }
+                )
+                continue
+            item = unique[0]
+            if not item.get('enabled', True):
+                continue
+            explicit_selected[role] = {
+                **item,
+                'source': 'user',
+                'confidence': 1.0,
+                'reason': '用户指定',
+            }
+
+        selected: dict[str, dict[str, Any]] = {}
+        for role in ROUTE_ROLES:
+            if role in user_roles:
+                if role in explicit_selected:
+                    selected[role] = explicit_selected[role]
+                continue
+            auto = auto_selected.get(role)
+            if auto is None:
+                continue
+            if not auto.get('enabled', True):
+                add_unbound(
+                    auto,
+                    source=_text(auto.get('source')) or 'route',
+                    reason=(
+                        f'{_text(auto.get("reason")) + "：" if auto.get("reason") else ""}'
+                        f'选中的「{_text(auto.get("name"))}」已停用，启用后才会生效；未静默换用其它包。'
+                    ),
+                )
+                continue
+            selected[role] = auto
+
+        # 互斥/可组合元数据：不硬拼。用户指定对自动项有优先权；双方都来自用户
+        # 则交给用户澄清；双方都来自自动则按角色优先级确定保留一个并说明。
+        while True:
+            rows = [selected[role] for role in ROUTE_ROLES if role in selected]
+            found = None
+            for index, left in enumerate(rows):
+                for right in rows[index + 1 :]:
+                    kind, reason = self._pair_incompatibility(left, right)
+                    if kind:
+                        found = (left, right, kind, reason)
+                        break
+                if found:
+                    break
+            if not found:
+                break
+            left, right, kind, reason = found
+            left_user = _text(left.get('source')) == 'user'
+            right_user = _text(right.get('source')) == 'user'
+            if left_user and right_user:
+                selected.pop(left['role'], None)
+                selected.pop(right['role'], None)
+                kept = None
+                dropped = None
+                unresolved = True
+                source = 'user'
+            elif left_user or right_user:
+                kept = left if left_user else right
+                dropped = right if left_user else left
+                selected.pop(dropped['role'], None)
+                unresolved = False
+                source = 'user+auto'
+            elif _ROLE_PRIORITY.get(left['role'], 9) <= _ROLE_PRIORITY.get(right['role'], 9):
+                kept, dropped = left, right
+                selected.pop(dropped['role'], None)
+                unresolved = False
+                source = 'auto'
+            else:
+                kept, dropped = right, left
+                selected.pop(dropped['role'], None)
+                unresolved = False
+                source = 'auto'
+            kept_name = _text(kept.get('name')) if kept else ''
+            dropped_name = _text(dropped.get('name')) if dropped else ''
+            if unresolved:
+                conclusion = '双方都是你指定的，未自动二选一。'
+            else:
+                conclusion = f'保留「{kept_name}」，未注入「{dropped_name}」。'
+            conflicts.append(
+                {
+                    'kind': kind,
+                    'role': '',
+                    'roles': [str(left.get('role') or ''), str(right.get('role') or '')],
+                    'ids': [_text(left.get('id')), _text(right.get('id'))],
+                    'names': [_text(left.get('name')), _text(right.get('name'))],
+                    'reason': (
+                        f'「{_text(left.get("name"))}」和「{_text(right.get("name"))}」{reason}，'
+                        f'不能硬组合。{conclusion}'
+                    ),
+                    'question': '这两个技能包不能同时使用，要保留哪一个？',
+                    'options': [self._item_ref(left), self._item_ref(right)],
+                    'source': source,
+                    'unresolved': unresolved,
+                    'kept': _text(kept.get('id')) if kept else '',
+                    'dropped': _text(dropped.get('id')) if dropped else '',
+                    'dropped_role': _text(dropped.get('role')) if dropped else '',
+                }
+            )
+
+        return {
+            'selected': selected,
+            'unbound': unbound,
+            'missing': missing,
+            'conflicts': conflicts,
+        }
+
+    @staticmethod
+    def _fallback_record(selected: dict[str, dict[str, Any]], composed: dict[str, Any]) -> dict[str, Any]:
+        """没有可用文体包时的通用写作兜底说明（不伪造虚拟技能包）。"""
+
+        unbound = any(row.get('role') == 'writing' for row in composed.get('unbound') or [])
+        conflicts = composed.get('conflicts') or []
+        unresolved = any(
+            'writing' in (row.get('roles') or []) and row.get('unresolved') for row in conflicts
+        )
+        dropped = any(row.get('dropped_role') == 'writing' for row in conflicts if not row.get('unresolved'))
+        user_missing = any(
+            row.get('role') == 'writing' and row.get('source') == 'user'
+            for row in composed.get('missing') or []
+        )
+        used = 'writing' not in selected and not (unbound or unresolved or dropped or user_missing)
+        return {
+            'used': used,
+            'role': 'writing',
+            'kind': 'default_profile',
+            'profile_id': 'default',
+            'name': '现有默认写作档案',
+            'reason': (
+                '没有匹配到可用的文体包，写作暂按现有默认写作档案继续；建议安装或启用合适的文体包。'
+                if used
+                else ''
+            ),
+        }
 
     # ------------------------------------------------------------------ model
     async def _request_context(self):
@@ -593,7 +990,10 @@ class ProductWritingRouteService:
         text: str = '',
         model_uuid: str = '',
         catalog: Any = None,
+        explicit: Any = None,
     ) -> dict[str, Any]:
+        """路由并组合；``explicit`` 为用户指定的技能包 id/legacy/展示名/别名。"""
+
         started = time.monotonic()
         catalog_data = await self._load_catalog(catalog)
         candidates = self._build_candidates(catalog_data)
@@ -659,6 +1059,15 @@ class ProductWritingRouteService:
                             'source': 'fallback',
                             'confidence': self._rule_confidence(picked, fallback=True),
                         }
+        composed = self._compose(
+            candidates=candidates,
+            auto_selected=selected,
+            explicit=explicit,
+        )
+        selected = composed['selected']
+        unbound = composed['unbound']
+        conflicts = composed['conflicts']
+        explicit_missing = composed['missing']
         skills = []
         for role in ROUTE_ROLES:
             item = selected.get(role)
@@ -677,24 +1086,62 @@ class ProductWritingRouteService:
                     'source': item.get('source') or 'rule',
                 }
             )
-        missing = []
-        missing_domains = bool(domains) and 'domain' not in selected
+        unbound_roles = {str(row.get('role') or '') for row in unbound}
+        unresolved_roles = {
+            str(role)
+            for row in conflicts
+            if row.get('unresolved')
+            for role in (row.get('roles') or [])
+        }
+        explicit_missing_roles = {
+            str(row.get('role') or '') for row in explicit_missing if row.get('role')
+        }
+        dropped_roles = {
+            str(row.get('dropped_role') or '')
+            for row in conflicts
+            if not row.get('unresolved') and row.get('dropped_role')
+        }
+        missing = list(explicit_missing)
         for role in ('writing', 'task'):
             if role in selected:
                 continue
+            if role in unbound_roles or role in unresolved_roles or role in explicit_missing_roles:
+                continue
             if not by_role.get(role):
                 reason = f'没有可用的{ROLE_LABELS[role]}包，请到设置里安装或启用'
+                kind = 'no_candidate'
+            elif role in dropped_roles:
+                reason = (
+                    f'自动选中的{ROLE_LABELS[role]}包与已选包互斥，未硬组合；'
+                    f'请重新选择{ROLE_LABELS[role]}包'
+                )
+                kind = 'conflict_dropped'
             elif model_failed:
                 reason = f'模型路由失败（{fallback_reason}），规则也未选出{ROLE_LABELS[role]}包'
+                kind = 'model_failed'
             else:
                 reason = f'规则/模型未选出{ROLE_LABELS[role]}包'
-            missing.append({'role': role, 'reason': reason})
-        if missing_domains:
+                kind = 'not_selected'
+            missing.append({'role': role, 'reason': reason, 'kind': kind})
+        if (
+            bool(domains)
+            and 'domain' not in selected
+            and 'domain' not in unbound_roles
+            and 'domain' not in unresolved_roles
+            and 'domain' not in explicit_missing_roles
+        ):
+            if 'domain' in dropped_roles:
+                domain_reason = '自动选中的领域包与已选包互斥，未硬组合；请重新选择领域包'
+                domain_kind = 'conflict_dropped'
+            else:
+                domain_reason = '要求的领域没有匹配到候选，需补充或启用领域包'
+                domain_kind = 'no_candidate'
             missing.append(
                 {
                     'role': 'domain',
                     'name': '、'.join(item['name'] or item['id'] for item in domains) or '领域',
-                    'reason': '要求的领域没有匹配到候选，需补充或启用领域包',
+                    'reason': domain_reason,
+                    'kind': domain_kind,
                 }
             )
         if model_failed:
@@ -706,6 +1153,18 @@ class ProductWritingRouteService:
         else:
             source = 'rule'
             path = 'fast_rule'
+        if any(item.get('source') == 'user' for item in skills):
+            # 用户指定由组合层冻结；自动路由的 source 仍保留在 model/fallback 记录里。
+            source = 'user'
+        needs_clarification = any(row.get('unresolved') for row in conflicts)
+        fallback = self._fallback_record(
+            selected,
+            {
+                'unbound': unbound,
+                'conflicts': conflicts,
+                'missing': explicit_missing,
+            },
+        )
         model_record = {
             'uuid': '',
             'name': '',
@@ -735,6 +1194,11 @@ class ProductWritingRouteService:
                     'revision': item['revision'],
                     'digest': item['digest'],
                     'enabled': item['enabled'],
+                    'package_source': item['package_source'],
+                    'legacy_id': item['legacy_id'],
+                    'aliases': item['aliases'],
+                    'excludes': item['excludes'],
+                    'compatible_with': item['compatible_with'],
                 }
                 for item in candidates
             ],
@@ -748,6 +1212,10 @@ class ProductWritingRouteService:
             'route_version': ROUTE_VERSION,
             'skills': skills,
             'missing': missing,
+            'unbound': unbound,
+            'conflicts': conflicts,
+            'needs_clarification': needs_clarification,
+            'fallback': fallback,
             'source': source,
             'path': path,
             'confidence': min(confidence_values) if confidence_values else 0.0,
