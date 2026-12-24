@@ -1,0 +1,23 @@
+# T1-4 命令记录
+
+1. 写开工卡，Timeline 的 `t1-4` 置为进行中；只改新增脚本/测试/证据，不写技能文件。
+2. 运行真实种子目录（只读）：
+   - `cd kb-next`
+   - `./.venv/bin/python tools/skill_catalog_check.py`（默认 `builtin/skills` + `builtin/user_skills`，退出码 2：0 错误、1 待确认、4 提示）
+   - `./.venv/bin/python tools/skill_catalog_check.py --json`
+   - `./.venv/bin/python tools/skill_catalog_check.py builtin/skills`（退出码 0：0 错误、0 待确认、4 提示）
+   - `./.venv/bin/python tools/skill_catalog_check.py --json builtin/user_skills`（退出码 2：资本论许可未声明）
+3. 缺陷注入反例（临时夹具，只调用只读体检）：
+   - `./.venv/bin/python docs/evidence/kb2/P1/T1-4/defect_cases.py`
+   - 覆盖 clean / warnings / confirm / errors；正常包 0 问题，缺许可与脚本为待确认，必需字段/许可无效/归档/路径/未知二进制为错误。
+4. 定向测试与回归：
+   - `UV_NO_SYNC=1 ./.venv/bin/python -m pytest tests/product/test_skill_catalog_check.py -v`（23 passed）
+   - `UV_NO_SYNC=1 ./.venv/bin/python -m pytest tests/product/test_skills.py tests/product/test_core_packages.py tests/product/test_skill_metadata.py tests/product/test_skill_catalog_check.py -q`（46 passed）
+5. 全量检查：
+   - `UV_NO_SYNC=1 bash scripts/check.sh`：product/native **954 passed、2 failed**（仅存量 S-474 `test_version_records.py` 两项）；脚本因这 2 项退出 1。
+   - `UV_NO_SYNC=1 ./.venv/bin/python -m pytest tests/kb_core tests/legacy -q`：**102 passed**。
+6. 静态/只读：
+   - `ruff check`、`ruff format --check`、`compileall`、`tools/check_no_flask.py`、`tools/check_no_cloud.py` 全过。
+   - `git diff --exit-code -- kb-next/builtin/skills kb-next/builtin/user_skills` 退出 0；运行前后种子文件未变；工具只读，无输出文件。
+7. 运行态只读复核：`systemctl is-active kb-next kb-next-gw kb-app-legacy kb-api` 全 active；`/api/version` 返回 1.6.6、commit `4f10cad`；本任务未改应用代码、服务、端口、数据库，未重启。
+8. 提交与交接：实现与首轮证据提交 `2cf2386`；验收卡/HANDOFF/执行计划/命令记录随后按 kbc.sh 提交为验收交接提交；提交后打 `handoff-lead-*` 标签并更新任务看板与 Timeline。

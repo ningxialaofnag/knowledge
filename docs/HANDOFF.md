@@ -2,6 +2,17 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 18:16 P1/T1-4 技能目录只读体检脚本完成
+
+- **任务**：P1/T1-4（T1-3 之后）；按 T1-1《通用技能包兼容规范》SK-01～SK-08、SK-11、SK-14 增加只读目录体检器，补单包/仓库发现、结构化报告与分级退出码；不写技能文件、不写现网。
+- **实现**：新增可执行脚本 `kb-next/tools/skill_catalog_check.py`，支持单个技能包、直接子目录为包的仓库、单层包装目录；读取顶层与旧 `metadata.kb.*`；检查必需字段、`kind`、触发词冲突/上限、显示名重名、说明过短、正文提示/硬预算、许可、脚本/可执行、符号/硬链接、归档、未知二进制、大小与条目；输出 JSON（`schema=kb.skill-catalog-check/v1`）与中文摘要；错误=1、待确认=2、提示/干净=0；`confirm` 项标记“未自动放行”。未实现 URL 安装/凭据扫描（T1-6）或数据读写（T1-5）。
+- **真实目录**：`builtin/skills` 19 包 **0 错误 / 0 待确认 / 4 提示**，退出 0；合并 `builtin/user_skills` 20 包 **0 错误 / 1 已知待确认 / 4 提示**，退出 2。唯一待确认是 `capital-21c` 无许可（T1-2 已知、不编造）；4 个提示为 `excel`/`ppt` 的 `office`、`grilling` 的 `interview`、`jiancha` 的 `delivery` 旧 kind 归一；不是新缺陷，未顺手改技能。
+- **缺陷注入**：clean 0 问题；warnings 6 包 8 提示退出 0；confirm 2 包（无许可、脚本）2 待确认退出 2；errors 6 包 6 错误（缺 description、非法许可、内嵌归档、符号链接、未知二进制、缺 SKILL.md）退出 1；均带错误码、规则编号与可操作路径。
+- **测试/静态**：T1-4 定向 **23 passed**；技能回归 **46 passed**；product/native **954 passed、2 failed**（仅存量 S-474 `test_version_records.py` 两项，`check.sh` 因此退出 1）；kb_core+legacy **102 passed**；ruff/compileall/no_flask/no_cloud 全过。
+- **只读/运行态**：`git diff --exit-code -- kb-next/builtin/skills kb-next/builtin/user_skills` 退出 0；单元测试文件树快照前后一致；未改应用代码、服务、端口、数据库或配置，未重启；四服务 active，`/api/version` 1.6.6、commit `4f10cad`。实现提交 `2cf2386`。
+- **证据**：`docs/evidence/kb2/P1/T1-4/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`catalog-report.txt/json`、`builtin-report.txt`、`user-report.json`、`defect_cases.py`、`defect-report.json`、`defect-summary.txt`、`test-t1-4.txt`、`test-skills-regression.txt`、`test-kbcore-legacy.txt`、`static-checks.txt`、`readonly.txt`、`runtime-check.txt`、`commands.txt`、`check.txt`）。
+- **下一步**：**P1/T1-5 技能扩展数据与审计读写**；复用现有六张 `kbx_*` 表，补作用域读写、revision/digest、审计与幂等迁移；不迁移/不删除 `kbx_writing_state`。
+
 ## 2026-12-24 18:03 P1/T1-3 核心任务包与样板领域包完成
 
 - **任务**：P1/T1-3（T1-2 之后第二项）；把现有 4 任务包（`writing-task`/`revise-task`/`review-task`/`polish-task`）与 3 领域包（`ehs-expert`/`computer-expert`/`legal-finance-expert`）纳入 2.0 版本化种子；保留原 id、显示名、触发词与正文意思，不新造 id、不写现网数据。
