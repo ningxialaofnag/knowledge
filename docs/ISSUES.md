@@ -4141,3 +4141,9 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-507 | T5-2 在隔离 dev/生产跑 `tools/ui/audit.py --quick` 时，`agent` 页三档都报 `writing_skill_options`，`docs` 页三档都报 `title`；dev 另有 2 个设置页 `goto` 超时。T5-2 未改模板/样式/前端脚本。 | 当前 2.0 `writing.html` 技能行使用 `data-pick`，巡检仍找 `#skList .sk-row[data-id]`；巡检页清单期望文档页标题“文档库”，而按用户口径外层固定为“文档管理”；dev 慢请求导致设置页 45s 超时。 | 未修；属巡检脚本与 2.0 页面口径同步，按铁律登记，留 P6/T6-1 全量 UI 验收统一处理；T5-2 不顺手改模板/巡检脚本。 | **未修（仅登记，2026-12-25）**；不阻断 T5-2：本次未改界面，外部包验收与安装链路另有测试/实测覆盖；`settings-agent_ext` 相关页在巡检中 PASS。 |
+
+## 2026-12-25 T5-3 新增种子发现：新内置包缺 kbx 索引，改名/启停报未安装（S-508）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-508 | 新增 `power-expert`/`engineering-expert` 种子后，dev `/api/skills` 能看到 25 条，扩展卡也显示已安装；但改名/启停 POST 返回 `skill_not_found`“技能尚未安装”。 | `ProductSkillService.ensure_seeded` 只把包发布到 SkillStore；`kbx_skill_meta/install/alias` 只在 URL 安装路径写入，启动种子没有补录缺少索引的包，改名/启停读不到当前元数据。 | T5-3：`ensure_seeded(sync_meta=True)` 启动补录；新增 `sync_seed_meta()` 按当前 revision 只补缺失的 `kbx_skill_meta/install/alias`，已有行（改名/启停/升级）一律跳过，写 `skill.seed` 审计；补 `test_seed_meta_backfills_missing_rows_without_overwriting`。 | **已修（T5-3 自验，2026-12-25）**：dev 重启后 25 条 meta/install、`power-expert` 改名/停/启/改回成功（审计 68–71），再次运行补录返回 `created=[]`；定向 74、全量 1183+103 passed。证据见 `docs/evidence/kb2/P5/T5-3/`。 |
