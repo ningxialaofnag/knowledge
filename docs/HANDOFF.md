@@ -2,6 +2,16 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 20:07 P2/T2-2 路由服务完成
+
+- **任务**：P2/T2-2；读当前技能目录+kbx 覆盖形成候选，规则/触发词快路径，必要时在现有模型栈上做候选内严格 JSON 选择，超时/坏 JSON/未知 id 最多重试 1 次后回退；记录模型/耗时/原因；不新增写作角色。
+- **实现**：新增 [writing_route.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing_route.py>)，`ProductWritingRouteService.route()` 输出 `skills/missing/source/path/model/route_ms/catalog_snapshot`。候选只取 kind=writing/domain/task；`kind=task` 且 `primary=false` 的访谈/质检助手不进任务候选；领域包仅在 A1 给出领域时进入。webchat 装配 `self.route`/`ap.product_writing_route`，**尚未接入 A1 后流程**（T2-4 接线）。目录记录补 `primary`。
+- **验证**：路由定向 **10 passed**，相关 7 文件 **84 passed**，`check.sh` **exit 0**（product/native **1030 passed**、kb_core+legacy **102 passed**），ruff/compileall/node/no_flask/no_cloud/diff-check 通过。真实 22 条目录探针：通知、带安全环保领域的通知、论文、修改 4 例全部规则快路径、模型未调用；`grilling`/`jiancha` 已被 S-485 排除。
+- **生产只读/运行态**：T2-1 after-real → T2-2 部署后技能七表、28 条 `writing_prep`、A1/方案/证据提示词全部一致；未写数据。四服务 active、`/healthz` ok、`/api/version` 1.6.6；提交 `c7fef45`（部署时代码 `c2a5431`，后续仅 ISSUES 文案）。
+- **残余**：T2-2 只做服务与装配，未生成/落库/推送 `route_plan`；真实生产模型的路由调用待 T2-4 接线后做端到端验收。组合规则、冲突、别名去重、unbound/启用入口留 T2-3；手动多选留 T2-5。S-474、S-483 未动。
+- **证据**：`docs/evidence/kb2/P2/T2-2/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`test-writing-route.txt`、`test-related.txt`、`check-full.txt`、`test-kbcore-legacy.txt`、`static-checks.txt`、`runtime-check.txt`、`real-catalog-route.json`、`real_catalog_probe.py`、`production/production-after.json`、`production-compare.txt`）。
+- **下一步**：**P2/T2-3 组合规则与生效集合**；1 文体+0~1 领域+1 任务、同源去重（别名不参与）、冲突澄清、无候选兜底、生效集合=绑定目录∩（路由∪用户指定）、未启用进 `unbound` 并给启用入口。
+
 ## 2026-12-24 19:57 P2/T2-1 need_brief 固化完成
 
 - **任务**：P2/T2-1（P1 过闸后第一项）；A1 输出并固化 `need_brief`（genre/domains/task/audience/format/constraints），`task_type` 落 `writing_prep`；兼容旧 brief/旧会话，刷新可恢复。
