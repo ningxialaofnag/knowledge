@@ -1,0 +1,30 @@
+captured=2026-12-25 04:30:23 CST
+== kb-api
+MainPID=1681
+ActiveState=active
+ActiveEnterTimestamp=Thu 2026-12-24 07:22:40 CST
+== kb-app-legacy
+MainPID=240016
+ActiveState=active
+ActiveEnterTimestamp=Thu 2026-12-24 10:41:06 CST
+== kb-next
+MainPID=863785
+ActiveState=active
+ActiveEnterTimestamp=Thu 2026-12-24 21:35:07 CST
+== kb-next-gw
+MainPID=448924
+ActiveState=active
+ActiveEnterTimestamp=Thu 2026-12-24 14:30:17 CST
+== kb-next child plugin
+    PID    PPID     ELAPSED COMMAND
+ 863894  863785    06:55:06 /vol2/@appdata/trim.knowledgehub/kb-next/.venv/bin/python -m langbot_plugin.cli.__init__ rt -s --ws-debug-port 5401
+== listeners
+LISTEN 0      100              127.0.0.1:18765      0.0.0.0:*    users:(("python",pid=1248077,fd=15)) 
+LISTEN 0      100           192.168.1.18:8765       0.0.0.0:*    users:(("python",pid=448924,fd=7))   
+LISTEN 0      128                0.0.0.0:8766       0.0.0.0:*    users:(("python",pid=1681,fd=12))    
+LISTEN 0      100                0.0.0.0:5402       0.0.0.0:*    users:(("python",pid=1248343,fd=6))  
+LISTEN 0      100                0.0.0.0:5401       0.0.0.0:*    users:(("python",pid=863894,fd=6))   
+LISTEN 0      100              127.0.0.1:8765       0.0.0.0:*    users:(("python",pid=863785,fd=15))  
+LISTEN 0      128              127.0.0.1:8770       0.0.0.0:*    users:(("python",pid=240016,fd=5))   
+== dev
+1248077

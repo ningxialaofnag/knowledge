@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25 04:10:49",
+  "generated_at": "2026-12-25 04:49:23",
   "base": "http://127.0.0.1:18765",
   "data_dir": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data",
   "checks": {
@@ -104,17 +104,17 @@
         "edition": "kb-next",
         "product": "知识中枢",
         "version": "1.6.6",
-        "commit": "9b7c04e",
+        "commit": "c522a97",
         "license": "MIT",
         "upstream": null
       },
       "version": {
-        "commit": "9b7c04e",
+        "commit": "c522a97",
         "edition": "kb-next",
         "ok": true,
         "product": "知识中枢",
         "profile": "dev",
-        "time": "2026-12-25 04:10:49",
+        "time": "2026-12-25 04:49:23",
         "version": "1.6.6"
       },
       "health": {
@@ -222,7 +222,7 @@
           "ok": true,
           "mode": "hybrid",
           "count": 5,
-          "elapsed_ms": 220.4,
+          "elapsed_ms": 133.3,
           "index_size": 153027,
           "sources": [
             "对话/dsh/2026-12-20#9e31f98b-12",
@@ -245,7 +245,7 @@
           "ok": true,
           "mode": "hybrid",
           "count": 5,
-          "elapsed_ms": 168.6,
+          "elapsed_ms": 136.6,
           "index_size": 153027,
           "sources": [
             "20220331审计部关于合规一体化管理体系建设梳理工作访谈/科信部_风险&内控&合规_1215/第一条主线_风险&内控&合规&追责/00_一体化管理矩阵（科信信息）.xlsx",
@@ -268,7 +268,7 @@
           "ok": true,
           "mode": "hybrid",
           "count": 5,
-          "elapsed_ms": 214.1,
+          "elapsed_ms": 145.5,
           "index_size": 153027,
           "sources": [
             "20210519关于开展智慧发电企业示范建设的通知/宁夏新能源/宁夏项目/招标文件正文(1)(1).pdf",
@@ -635,7 +635,7 @@
             "二、主要工作与成效（约 1200 字）",
             "三、特色做法（约 500 字）"
           ],
-          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：工作报告_20261225_041111.docx"
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：工作报告_20261225_044945.docx"
         },
         "biaoshu": {
           "name": "投标文件",
@@ -659,7 +659,7 @@
             "第二章 投标人基本情况（约 600 字）",
             "第三章 需求理解与总体思路（约 800 字）"
           ],
-          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：投标文件_20261225_041111.docx"
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：投标文件_20261225_044945.docx"
         },
         "biaozhun": {
           "name": "管理标准",
@@ -682,7 +682,7 @@
             "第二章 职责分工（约 500 字）",
             "第三章 管理内容与要求（约 1500 字）"
           ],
-          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：管理标准_20261225_041112.docx"
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：管理标准_20261225_044945.docx"
         },
         "fangan": {
           "name": "工作方案",
@@ -708,7 +708,7 @@
             "二、总体要求（约 350 字）",
             "  （一）指导思想（约 200 字）"
           ],
-          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：工作方案_20261225_041112.docx"
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：工作方案_20261225_044945.docx"
         },
         "gongwen": {
           "name": "公文",
@@ -727,7 +727,7 @@
             "二、主要事项（约 900 字）",
             "三、工作要求（约 300 字）"
           ],
-          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：公文_20261225_041112.docx",
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：公文_20261225_044945.docx",
           "gongwen_layout": {
             "title_font": "方正小标宋简体",
             "title_pt": 22.0,
@@ -767,7 +767,7 @@
             "2 规范性引用文件（约 250 字）",
             "3 术语和定义（约 300 字）"
           ],
-          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：技术规范_20261225_041112.docx"
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：技术规范_20261225_044945.docx"
         },
         "zhaobiao": {
           "name": "招标文件",
@@ -789,7 +789,7 @@
             "第二章 投标人须知（约 1600 字）",
             "第三章 评标办法（约 900 字）"
           ],
-          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：招标文件_20261225_041112.docx"
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：招标文件_20261225_044946.docx"
         },
         "zhidu": {
           "name": "管理制度",
@@ -812,7 +812,7 @@
             "第二章 组织与职责（约 600 字）",
             "第三章 管理内容与要求（约 1600 字）"
           ],
-          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：管理制度_20261225_041112.docx"
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：管理制度_20261225_044946.docx"
         }
       }
     }
