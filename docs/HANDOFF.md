@@ -2,6 +2,18 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 17:52 P1/T1-2 存量技能元数据补全完成
+
+- **任务**：P1/T1-2（UX 过闸后 P1 第一项）；按 T1-1 规范补齐 13 个种子、修复 22 条存量技能元数据读取；不写存量技能仓库与 `kbx_*`。
+- **修复**：S-481。新增 `kb-next/src/langbot/pkg/product/skill_metadata.py`，按 `顶层 > metadata.kb.* > 缺省` 归一，支持 `metadata.kb` 两种旧写法；`office→writing`、`interview/delivery→task`；内置缺许可沿项目 MIT，用户/外部不编造；`build_skill_meta_row` 提供索引重建口径。`skills.py` 的种子读取与仓库快照共用归一层。13 个种子补顶层 `task/domain/license/deliverable/version` 等，保留原 kind 旧值、id、显示名、触发词、别名与正文。
+- **前后对照**：`/api/skills` 22 条由 before 全部 `kind=writing`、`legacy_id` 全空、22 个触发词带“。”，变为 after `writing 13 / task 6 / domain 3`、`legacy_id` 13 条、带“。”触发词 0；摘要 22 条全部变成短摘要，id 顺序未变。`grilling`/`jiancha` 原 kind 值仍保留，读取归一为 task，未改名。
+- **数据只读**：`kbx_skill_meta` 22 条 before/after 逐字节相同；`kbx_skill_meta/install/version/alias` 各 22、`kbx_audit_log` 52、`kbx_writing_state` 5 均未变；`kbx_skill_meta` 用新归一层重建 22 行、0 列差异。未改正文/未删包。
+- **验证**：定向 22 passed；product/native **926 passed、2 failed**（仅存量 S-474）；kb_core+legacy 102 passed；ruff/compileall/no_flask/no_cloud 全过；`kbx_skill_meta` 重建 0 差异、无重名/重复触发词；13 个种子字段齐全（`capital-21c` 用户许可仍未知，不编造）。
+- **部署**：提交 `7020194`；`kb-next/scripts/restart_app.sh` exit 0；`/api/version` commit `7020194`、version 1.6.6；`kb-next/kb-next-gw/kb-app-legacy/kb-api` active；`healthz` ok；未新增服务/端口/表/schema。
+- **残余**：`kbx_skill_install.license` 存量 14 条空值未落库（有效许可由归一层给出：21 个内置 MIT，`capital-21c` 用户许可未知）；T1-5 的同步层复用 `build_skill_meta_row` 落库并留审计。存量安装仓库 22 包仍为旧嵌套（按 SK-04 兼容读取）；S-474 留 P6/T6-2。
+- **证据**：`docs/evidence/kb2/P1/T1-2/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`audit.txt`、`api-before.json`、`api-after.json`、`deploy-check.txt`、`db-meta-before.json`、`db-meta-after.json`、测试/静态输出、审计与种子更新脚本）。
+- **下一步**：**P1/T1-3 核心任务包与样板领域包**；先核对已有 4 任务+3 领域包，再补规范字段、角色/门禁说明与样例，不重造 id；之后按 T1-4→…→P6 继续。
+
 ## 2026-12-24 17:40 UX/U5 体验改版验收完成，UX 阶段门通过
 
 - **任务**：UX/U5（U1–U5 最高优先轨最后一项）；验收后恢复 P1/T1-2。
