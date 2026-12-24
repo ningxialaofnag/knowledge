@@ -1,0 +1,62 @@
+2026-12-24 15:54–16:03 CST；UX/U2 实现、部署与验证。
+
+1) 实现前基线（U1）
+   docs/evidence/kb2/UX/U1/BASELINE.md：
+   确认前 4 条用户输入、4 条助手回复；助手 5,766 字、最长单条 2,158 字；
+   确认→成稿 160 秒；路由总结五节。
+   代码：DEFAULT_MIN_ROUNDS=2；writing_interview.md 第 5 条“至少 2 轮”、第 3 条“列全问题并给选项”；
+   确认卡 _render_plan_text 输出 task/doc_type/audience/purpose/reader_action/title/
+   central_message/每节 goal/must_include/must_avoid/每条 gap/open_questions。
+
+2) 定向测试（2026-12-24 16:03）
+   cd kb-next
+   .venv/bin/python -m pytest tests/product/test_writing_prep.py tests/product/test_writing_prompt_contract.py -q
+   -> 11 passed
+   .venv/bin/python -m pytest tests/kb_core tests/legacy -q
+   -> 99 passed
+   .venv/bin/python -m ruff check src/langbot/pkg/product/writing_prep.py tests/product/test_writing_prep.py tests/product/test_writing_prompt_contract.py
+   -> All checks passed!
+   全量 ./scripts/check.sh（实现后首次）-> 909 passed, 2 failed；
+   2 项为 tests/product/test_version_records.py 的存量 1.6.5 版本漂移（内置扩展/UPSTREAM），
+   与 U2 无关，已登记 docs/ISSUES.md S-474，不顺手修。
+
+3) 静态/前端
+   node --check src/langbot/static_user/ui-v2/settings-agent.js -> exit 0
+   writing.html 内联 3 段脚本提取后 node --check -> 3 段均 exit 0
+   curl http://127.0.0.1:8765/api/product/settings/workflow
+   -> policy: prep_min_rounds=1, prep_max_rounds=3
+   curl http://127.0.0.1:8765/writing | grep prepAccept
+   -> id="prepAccept" title="本轮问题都按推荐答案处理" hidden
+   curl 'http://127.0.0.1:8765/?page=settings' | grep '默认 1 / 3'
+   -> 默认 1 / 3
+
+4) 提交与重启
+   ./scripts/kbc.sh "UX/U2：访谈一轮收尾、按推荐一键推进、确认卡压缩" ...
+   -> db5e156
+   ./kb-next/scripts/restart_app.sh "UX/U2 访谈减负部署" -> exit 0
+   curl http://127.0.0.1:8765/healthz -> status=ok
+   curl http://127.0.0.1:8765/api/version -> version=1.6.6 commit=db5e156
+   systemctl is-active kb-next kb-next-gw kb-app-legacy -> active/active/active
+
+5) 生产真实访谈（2026-12-24 15:59–16:00）
+   kb-next/.venv/bin/python docs/evidence/kb2/UX/U2/real-run/run_real_interview.py
+   -> 会话 3a405749-f760-403f-96cb-cdd22c8938d5
+   初始请求：助手可见 250 字、3 个问题、每题一行带“建议：”，prep=interviewing；
+   发送“是，就按推荐”（与写作页“按推荐”按钮发送的文本一致）后：
+   prep=awaiting_confirm，answer_rounds=1，确认卡 358 字；
+   确认前助手合计 608 字、用户 2 条；brief 12 个字段齐全；
+   未点确认，未启动写作。
+
+6) 生产旧默认提示词迁移
+   重启后首次访谈触发 ensure_agents：
+   version 20261221-3 -> 20261224-1；
+   interview prompt sha256=a28214b0c13874adca85375bef8e74e0d89c9bf1a9f8cf1b1c55d35c2bd13b58；
+   旧默认 a2f3f11e… 在 PREP_LEGACY_PROMPT_SHA256 中，因此自动替换；
+   手工改过的提示词不会命中，保留用户版本。
+
+7) UI 巡检（Playwright，生产 8765，API 为固定桩）
+   venv/bin/python kb-next/tools/ui/check_writing_round2.py \
+     --url http://127.0.0.1:8765 --out docs/evidence/kb2/UX/U2/ui
+   -> cases=62, failures=0, == FAIL: 0 ==
+   覆盖 5 档宽度、独立/嵌入、空态/prep/confirm/active/done/failed；
+   prep 态断言：确认按钮隐藏、按推荐按钮可见；confirm 态断言：按推荐隐藏、确认按钮可见。

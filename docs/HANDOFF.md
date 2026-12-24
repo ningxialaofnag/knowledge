@@ -2,6 +2,17 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 16:05 UX/U2 访谈与确认减负完成
+
+- **任务**：UX/U2（最高优先轨第二项，先于 P1/T1-2）。
+- **实现**：默认访谈轮次 2/3 → **1/3**；`writing_interview.md` 改为默认最多 1 轮、单轮最多 3 个关键问题、每题一行带“建议：”，用户回“是/就按推荐”即把所有推荐写入 brief 并 ready；确认卡 `_render_plan_text` 只留写什么/文种读者/目标/标题/结构/必须写/不写/证据数/待确认，长输入有上限；写作页访谈条去掉“至少 N 轮”，新增“按推荐”按钮；旧默认访谈提示词 `a2f3f11e…` 按 SHA256 指纹迁移，手工改过的保留。
+- **真实结果**（会话 `3a405749-f760-403f-96cb-cdd22c8938d5`，停在 `awaiting_confirm`，**未点确认、未写正文**）：初始助手 250 字、3 问；发送“是，就按推荐”后 `answer_rounds=1` 进入确认；确认卡 358 字；写前助手合计 608 字、用户 2 条；brief 12 字段齐全。对比 U1 基线（4 条用户、助手 5,766 字、最长 2,158 字）。
+- **验证**：定向 11 passed；kb_core+legacy 99 passed；ruff 全过；写作页 `check_writing_round2.py` 62 例 `FAIL: 0`（5 档宽/独立嵌入，prep 态“按推荐”可见、确认按钮隐藏）；设置 API 返回 `prep_min_rounds=1, prep_max_rounds=3`，设置页显示“默认 1 / 3”；生产访谈 Agent `prep_version 20261221-3 → 20261224-1`，新提示词 hash `a28214b0…`。
+- **部署**：提交 `db5e156`；`kb-next/scripts/restart_app.sh` exit 0；`healthz ok`、`/api/version` commit `db5e156`；kb-next/kb-next-gw/kb-app-legacy 三服务 active；未新增服务/端口/进程。
+- **边界**：未改 A4–A8 主链、写作图形、门禁与正式公文提示词；未改表结构、未新增端口；新增一条测试会话停在待确认。U5 再做正式公文真实回归。全量 `check.sh` 909 passed、2 failed：`test_version_records.py` 内置扩展/UPSTREAM 仍停 1.6.5，存量问题 **S-474**，已登记，留 P6/T6-2；不顺手修。
+- **证据**：`docs/evidence/kb2/UX/U2/`（`ACCEPTANCE.md`、`OPENING-CARD.md`、`BEFORE-AFTER.md`、`real-run/real-interview.json`、`state-evidence.json`、`ui/`、`test-results.txt`、`ui-check.txt`）。
+- **下一步**：UX/U3 对外介绍文种与成稿版式。
+
 ## 2026-12-24 15:50 UX/U1 写作体验基线完成
 
 - **任务**：UX/U1（最高优先轨第一项，只读）。
