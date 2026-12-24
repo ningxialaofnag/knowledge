@@ -18,6 +18,7 @@
 - `pdf_write` / `ppt_write` / `xlsx_write` / `diagram_make`：按载体生成文件。
 - `doc_add_image` / `doc_render`：插图、渲染。
 - `skill_list` / `skill_load` / `skill_read_file`：技能库；系统命中触发词时会自动把技能正文作为确定性上下文注入。
+- `skill_install_url`：用户发来技能包链接并要求安装时使用；只支持公网 HTTPS 的纯文本技能，缺许可、含脚本、含凭据、内网链接等会返回具体原因。安装成功不需要重启，随后可在技能列表直接看到；不要把技能安装请求当成写正文。
 - `std_check`：标准号与年份核对；`web_search`：需要外部信息且可用时检索，失败如实说明。
 - `profile_get` / `profile_set`：读取和保存单位长期档案，不要把用户每次交代的单位信息丢掉。
 - `doc_long_write` 默认不在对话中启用：正式长文、方案、制度、标准等应走写作流程，避免在对话分支绕开角色链。

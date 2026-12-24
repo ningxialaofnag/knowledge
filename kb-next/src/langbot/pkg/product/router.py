@@ -1,11 +1,12 @@
-"""产品意图路由：把一条用户消息分到 chat / writing / command。
+"""产品意图路由：把一条用户消息分到 chat / writing / command / install。
 
 判定主体直接复用 ``kb_core.writing.intent``（旧 writing_v2 的同一份规则），
-这里不重新实现「写/聊」判断，只做三件事：
+这里不重新实现「写/聊」判断，只做四件事：
 
 1. 命令（以 ``/`` 开头）显式识别，避免 ``/写一份通知`` 被误判成写作任务；
-2. 读可选 ``product/routing.json`` 的少量覆盖规则，便于配置但不改代码；
-3. 输出稳定的产品路由结论，写/聊模糊时始终落到 chat。
+2. 识别“带链接的技能安装”请求，避免把安装链接送进写作流程；
+3. 读可选 ``product/routing.json`` 的少量覆盖规则，便于配置但不改代码；
+4. 输出稳定的产品路由结论，写/聊模糊时始终落到 chat。
 
 ``classify`` 不调用模型、不访问网络，纯函数，便于逐条钉死与回归。
 """
@@ -22,9 +23,15 @@ from kb_core.writing import intent as _intent
 ROUTING_FILENAME = 'routing.json'
 DEFAULT_ROUTING_PATH = Path(__file__).with_name(ROUTING_FILENAME)
 DEFAULT_KIND = 'chat'
-VALID_KINDS = {'chat', 'writing', 'command'}
+VALID_KINDS = {'chat', 'writing', 'command', 'install'}
 MAX_TEXT_LENGTH = 100_000
 _COMMAND_RE = re.compile(r'^\s*(?:/|／|!|！)(?=\S)')
+_URL_RE = re.compile(r'https?://[^\s<>"\']+', re.IGNORECASE)
+_INSTALL_VERB_RE = re.compile(r'(安装|装上|装一下|导入|录入|install)', re.IGNORECASE)
+_SKILL_WORD_RE = re.compile(r'(技能|技能包|skill|插件包|扩展包)', re.IGNORECASE)
+_WRITING_RE = re.compile(
+    r'(写一份|写一篇|写个|写一个|撰写|起草|拟一份|拟个|生成一份|生成一个|出一份|成稿|出稿)'
+)
 
 
 class RoutingConfigError(ValueError):
@@ -138,6 +145,17 @@ class ProductRouter:
     def _command(text: str) -> bool:
         return bool(_COMMAND_RE.match(text or ''))
 
+    @staticmethod
+    def _install_request(text: str) -> bool:
+        """带链接且是安装动作，且没有明确的成稿派活。"""
+
+        value = text or ''
+        if not _URL_RE.search(value) or not _INSTALL_VERB_RE.search(value):
+            return False
+        if _WRITING_RE.search(value):
+            return False
+        return bool(_SKILL_WORD_RE.search(value)) or not _intent.detect_genre(value)
+
     def classify(self, text: str, attachments: Iterable[Any] | None = None) -> dict[str, Any]:
         """返回一条稳定的产品路由结论。
 
@@ -163,6 +181,13 @@ class ProductRouter:
             return {**base, 'kind': 'chat', 'reason': '空消息', 'hint': ''}
         if self._command(original):
             return {**base, 'kind': 'command', 'reason': '命令由知识中枢命令处理器先行处理'}
+        if self._install_request(stripped):
+            return {
+                **base,
+                'kind': 'install',
+                'is_task': False,
+                'reason': '技能安装：消息含链接和安装动作',
+            }
         for rule in self.config['rules']:
             if self._rule_matches(stripped, rule['match']):
                 kind = rule['kind']
@@ -192,4 +217,5 @@ __all__ = [
     'ProductRouter',
     'ROUTING_FILENAME',
     'RoutingConfigError',
+    'VALID_KINDS',
 ]

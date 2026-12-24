@@ -6,7 +6,8 @@ GET 返回内置/静态目录、已装插件与 Skill、运行时状态；写操
 - 插件启停与卸载、Skill 卸载
 - 读取许可证与第三方清单（关于页）
 
-不提供市场 API、市场页面、服务端上传或任意 URL 安装。
+只接受公网 HTTPS 技能包链接；下载、校验、许可与脚本分支、失败回滚和
+审计统一由 ``SkillInstaller`` 处理，不提供市场 API、市场页面或服务端上传。
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from quart import Response, jsonify, request
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from ..extensions import ExtensionCenter, ExtensionError
+from ..skill_install import SkillInstallError, get_installer
 
 ROUTE_EXTENSION = 'product_extension_settings_routes'
 MAX_UPLOAD_BYTES = 30 * 1024 * 1024
@@ -30,6 +32,18 @@ def _error(exc: ExtensionError):
     else:
         status = 400
     return jsonify({'ok': False, 'error': str(exc)[:400], 'code': code}), status
+
+
+def _install_error(exc: SkillInstallError):
+    if exc.code == 'not_found':
+        status = 404
+    elif exc.code in {'network_unavailable'}:
+        status = 502
+    elif exc.code in {'already_installed', 'revision_conflict'}:
+        status = 409
+    else:
+        status = 400
+    return jsonify(exc.as_dict()), status
 
 
 def _center(ap) -> ExtensionCenter:
@@ -188,6 +202,35 @@ def register_routes(app, ap) -> None:
                     'ok': False,
                     'error': f'技能安装失败：{type(exc).__name__}',
                     'code': 'extension_skill_install_failed',
+                }
+            ), 500
+
+    @app.post('/api/product/settings/extensions/skills/install-url')
+    async def product_extensions_skill_install_url():
+        body = await request.get_json(silent=True)
+        if not isinstance(body, dict) or not isinstance(body.get('url'), str):
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': '请求体必须是 JSON 对象，并提供字符串字段 url',
+                    'code': 'invalid_url',
+                }
+            ), 400
+        try:
+            result = await get_installer(ap).install_url(
+                body['url'], actor='local-service'
+            )
+            return jsonify(result)
+        except SkillInstallError as exc:
+            return _install_error(exc)
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('技能链接安装失败')
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': f'技能链接安装失败：{type(exc).__name__}',
+                    'code': 'skill_install_failed',
                 }
             ), 500
 
