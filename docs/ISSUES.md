@@ -4065,3 +4065,11 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-487 | 技能面板点选手势后浮层消失，无法继续多选。 | 点击处理重绘 `#skList`，随后事件继续冒泡到 `document` 的点击关闭判断；原按钮已脱离 DOM，`closest('.sheet')` 失败被误判为点击外部。 | 模式行与技能项 `onclick` 先 `stopPropagation()` 再重绘；浮层保持打开，应用/关闭逻辑不变。 | **已修（自验，2026-12-24）**：匹配到该根因后修复；390/1440 真实页与 6 档拦截探针全部 PASS，`ui-probe` 12 项检查全过；全站 136 项巡检 `FAIL:0`；提交 `d23d985`。 |
+
+## 2026-12-24 21:25 P2/T2-6 版本留痕：旧版正文不能取“已交付”的对话摘要（S-488）
+
+> T2-6 自检旧版本正文来源：工作流最后一条 assistant 消息是“已通过终审并交付”的短摘要，真正的正文在写作 case 的 `draft.text`（如 UX/U5 会话 `5f4053e5…` 的 case `965dfadc…`，正文 1,485 字、对话摘要仅 77 字）。若把摘要当旧版正文，“保留已写继续”会拿着摘要继续写。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-488 | 已写正文切换时，旧版本正文可能取到交付摘要而不是正稿 | `writing_prep` 原先把 transcript 最后一条 assistant 消息当正文；写作流程的最后一条 assistant 消息是打包交付摘要，不是 draft | `finish`/`_body_for_version` 优先用 `writing_pipeline.case_id` 读 `WritingCaseStore` 的 `draft.text`；仅当 case 缺失时再降级到 `last_body`/transcript；补“case draft 优先于摘要”测试 | **已修（自验，2026-12-24）**：`test_writing_switch.py` 9 passed（含 S-488 用例）；相关 5 文件 72 passed；ruff/compileall 全过。详见 `docs/evidence/kb2/P2/T2-6/`。 |

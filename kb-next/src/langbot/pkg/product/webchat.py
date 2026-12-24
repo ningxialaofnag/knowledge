@@ -1415,6 +1415,20 @@ class ProductWebChatService:
         prep_action = str(prep_action or '').strip()
         if prep_state and prep_state.get('status') == 'writing' and route['kind'] != 'chat':
             raise ProductChatError('这篇稿正在写作中，等当前流程结束再发')
+        if (
+            prep_state
+            and self.prep is not None
+            and route['kind'] == 'writing'
+            and prep_action != 'confirm'
+        ):
+            incoming = (
+                list(provided_skills)
+                if provided_skills is not None
+                else ([str(skill).strip()] if str(skill or '').strip() else None)
+            )
+            code, message = self.prep.switch_guard(prep_state, incoming)
+            if code:
+                raise ProductChatError(message)
         prep_mode = ''
         if prep_action == 'confirm':
             prep_mode = 'confirm'
@@ -1590,6 +1604,7 @@ class ProductWebChatService:
                 for key in (
                     'brief', 'plan', 'evidence', 'profile_id', 'skill',
                     'need_brief', 'task_type', 'route_plan', 'skills', 'route_version',
+                    'base_draft',
                 )
             }
             task_text = str(state.get('original_text') or confirmation_text)
@@ -1597,6 +1612,10 @@ class ProductWebChatService:
                 # 访谈中从“总结”改口为“给客户介绍”时，以已确认需求单里的新任务
                 # 起写，避免旧请求里的“总结”继续影响起草。
                 task_text = str((state.get('brief') or {}).get('task') or task_text)
+            final_text = ''
+            latest_pipeline: dict[str, Any] | None = None
+            final_prep: dict[str, Any] | None = None
+            tail_events: list[dict[str, Any]] = []
             try:
                 async for event in self._stream_writing(
                     execution,
@@ -1613,25 +1632,43 @@ class ProductWebChatService:
                 ):
                     if event.get('type') == 'run_end':
                         status = 'completed' if event.get('status') == 'completed' else 'failed'
+                        tail_events.append(event)
+                        continue
+                    elif event.get('type') == 'text':
+                        final_text = str(event.get('text') or '')
+                    elif event.get('type') == 'pipeline' and isinstance(event.get('pipeline'), dict):
+                        latest_pipeline = event.get('pipeline')
                     yield event
             except Exception as exc:  # noqa: BLE001 - 写作失败要回填失败，不能停在 writing
                 logger.exception('确认后的写作流程失败')
                 status = 'failed'
                 error_message = str(exc)[:500]
                 yield _event('error', message=error_message, code='exception')
-                yield _event(
-                    'run_end',
-                    run_id='',
-                    status='error',
-                    reason='exception',
-                    steps=0,
-                    elapsed_ms=int((time.monotonic() - started) * 1000),
+                tail_events.append(
+                    _event(
+                        'run_end',
+                        run_id='',
+                        status='error',
+                        reason='exception',
+                        steps=0,
+                        elapsed_ms=int((time.monotonic() - started) * 1000),
+                    )
                 )
             finally:
                 try:
-                    await self.prep.finish(conversation['uuid'], status=status, error=error_message)
+                    final_prep = await self.prep.finish(
+                        conversation['uuid'],
+                        status=status,
+                        error=error_message,
+                        body=final_text,
+                        pipeline=latest_pipeline,
+                    )
                 except Exception:  # noqa: BLE001 - 状态回填失败不能覆盖真实结果
                     logger.exception('写作准备状态回填失败')
+            if final_prep is not None:
+                yield _event('writing_prep', prep=self.prep.view(final_prep))
+            for event in tail_events:
+                yield event
             return
 
         if route['kind'] == 'command':
@@ -2437,6 +2474,52 @@ class ProductWebChatService:
                 return jsonify({'ok': False, 'error': f'调整技能失败：{str(exc)[:200]}'}), 500
             return jsonify({'ok': True, 'prep': self.prep.view(state)})
 
+        @app.post('/api/chat/prep/switch')
+        async def chat_prep_switch():
+            body = await request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return jsonify({'ok': False, 'error': '请求体必须是对象'}), 400
+            session_id = str(body.get('session_id') or '').strip()
+            skills = body.get('skills')
+            if not session_id:
+                return jsonify({'ok': False, 'error': '缺少 session_id'}), 400
+            if not isinstance(skills, list):
+                return jsonify({'ok': False, 'error': 'skills 必须是数组'}), 400
+            try:
+                state = await self.prep.request_switch({'uuid': session_id}, skills)
+            except ProductWritingPrepError as exc:
+                return jsonify({'ok': False, 'error': str(exc)}), 400
+            except Exception as exc:  # noqa: BLE001
+                logger.exception('请求技能切换失败')
+                return jsonify({'ok': False, 'error': f'请求技能切换失败：{str(exc)[:200]}'}), 500
+            return jsonify({'ok': True, 'prep': self.prep.view(state)})
+
+        @app.post('/api/chat/prep/switch/decide')
+        async def chat_prep_switch_decide():
+            body = await request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return jsonify({'ok': False, 'error': '请求体必须是对象'}), 400
+            session_id = str(body.get('session_id') or '').strip()
+            action = str(body.get('action') or '').strip().lower()
+            if not session_id:
+                return jsonify({'ok': False, 'error': '缺少 session_id'}), 400
+            if action not in ('rewrite', 'keep', 'cancel'):
+                return jsonify({'ok': False, 'error': 'action 只能是 rewrite / keep / cancel'}), 400
+            try:
+                state = await self.prep.decide_switch({'uuid': session_id}, action)
+            except ProductWritingPrepError as exc:
+                return jsonify({'ok': False, 'error': str(exc)}), 400
+            except Exception as exc:  # noqa: BLE001
+                logger.exception('确认技能切换失败')
+                return jsonify({'ok': False, 'error': f'确认技能切换失败：{str(exc)[:200]}'}), 500
+            return jsonify(
+                {
+                    'ok': True,
+                    'prep': self.prep.view(state),
+                    'start': action in ('rewrite', 'keep'),
+                }
+            )
+
         @app.post('/api/chat/upload')
         async def chat_upload():
             try:
@@ -2570,6 +2653,31 @@ class ProductWebChatService:
                             ), 503
                         if problems:
                             return jsonify({'ok': False, 'error': '；'.join(problems)[:500]}), 400
+
+            if prep_action != 'confirm':
+                session_value = str(body.get('session_id') or '').strip()
+                if session_value:
+                    execution = await self._execution_context()
+                    conversation = await self.conversations.get(
+                        execution.workspace_uuid, session_value
+                    )
+                    prep_state = (
+                        self.prep.get_state(conversation) if self.prep is not None else None
+                    )
+                    guard_route = self.router.classify(text, attachments)
+                    if (
+                        prep_state
+                        and self.prep is not None
+                        and guard_route.get('kind') == 'writing'
+                    ):
+                        incoming = (
+                            manual_skills
+                            if manual_skills is not None
+                            else ([skill] if skill else None)
+                        )
+                        code, message = self.prep.switch_guard(prep_state, incoming)
+                        if code:
+                            return jsonify({'ok': False, 'error': message, 'code': code}), 409
 
             async def generate():
                 try:

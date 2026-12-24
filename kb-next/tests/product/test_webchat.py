@@ -1277,3 +1277,107 @@ async def test_history_restores_need_brief_and_task_type_for_refresh():
     assert history['prep']['need_brief'] == state['need_brief']
     # 公开会话仍不暴露整份 writing_prep。
     assert 'writing_prep' not in (history['session'].get('meta') or {})
+
+
+async def test_writing_confirm_emits_final_prep_before_run_end_and_remembers_body():
+    service, conversations = _service()
+
+    async def fake_writing(request, emit):
+        await emit({'type': 'text', 'text': '成稿正文。'})
+        return {'final_text': '成稿正文。', 'run_id': 'write-final', 'case_id': 'case-final'}
+
+    service.writing_runner = fake_writing
+    _armed_writing(conversations, 'conv-final-prep', '写一份通知')
+    events = await _collect(
+        service, '确认并开始写作', session_id='conv-final-prep', prep_action='confirm'
+    )
+    assert events[-1]['type'] == 'run_end'
+    assert events[-2]['type'] == 'writing_prep'
+    final_prep = events[-2]['prep']
+    assert final_prep['status'] == 'completed'
+    assert final_prep['body_written'] is True
+    assert final_prep['version_no'] == 1
+    meta = conversations.rows['conv-final-prep']['meta']
+    assert meta['writing_prep']['last_body'] == '成稿正文。'
+    assert meta['writing_prep']['case_id'] == 'case-final'
+
+
+async def test_stream_blocks_postwrite_skill_switch_until_confirmed():
+    service, conversations = _service()
+    sid = 'conv-switch-guard'
+    _armed_writing(conversations, sid, '写一份通知')
+    conversations.rows[sid]['meta'] = {
+        'writing_prep': {
+            'prep_id': 'prep-guard',
+            'status': 'completed',
+            'confirmed_at': '2026-12-24 20:30:00',
+            'body_written': True,
+            'original_text': '写一份通知',
+            'route_plan': {'route_version': 'route-v2', 'skills': []},
+            'skills': ['gongwen', 'writing-task'],
+            'requested_skills': ['gongwen', 'writing-task'],
+            'version_no': 1,
+            'versions': [],
+            'switch_pending': None,
+        }
+    }
+    with pytest.raises(ProductChatError, match='换技能'):
+        await _collect(
+            service,
+            '再写一份通知',
+            session_id=sid,
+            skill='lunwen',
+        )
+
+
+async def test_chat_stream_returns_409_for_postwrite_skill_switch():
+    service, conversations = _service()
+    sid = 'conv-switch-http'
+    _armed_writing(conversations, sid, '写一份通知')
+    conversations.rows[sid]['meta'] = {
+        'writing_prep': {
+            'prep_id': 'prep-guard-http',
+            'status': 'completed',
+            'confirmed_at': '2026-12-24 20:30:00',
+            'body_written': True,
+            'original_text': '写一份通知',
+            'route_plan': {'route_version': 'route-v2', 'skills': []},
+            'skills': ['gongwen', 'writing-task'],
+            'requested_skills': ['gongwen', 'writing-task'],
+            'version_no': 1,
+            'versions': [],
+            'switch_pending': None,
+        }
+    }
+    app = Quart(__name__)
+    service.register_routes(app)
+    client = app.test_client()
+    response = await client.post(
+        '/api/chat/stream',
+        json={'session_id': sid, 'text': '再写一份通知', 'skill': 'lunwen'},
+    )
+    data = await response.get_json()
+    assert response.status_code == 409
+    assert data['code'] == 'switch_required'
+    assert '换技能' in data['error']
+
+
+async def test_confirm_passes_kept_draft_to_writing_runner():
+    service, conversations = _service()
+    captured: dict[str, Any] = {}
+
+    async def fake_writing(request, emit):
+        captured.update(request.get('prep') or {})
+        await emit({'type': 'text', 'text': '新版正文。'})
+        return {'final_text': '新版正文。', 'run_id': 'write-keep', 'case_id': 'case-keep'}
+
+    service.writing_runner = fake_writing
+    _armed_writing(conversations, 'conv-keep', '写一份通知')
+    state = conversations.rows['conv-keep']['meta']['writing_prep']
+    state['base_draft'] = '用户要求保留的已写内容。'
+    state['base_draft_version'] = 1
+    events = await _collect(
+        service, '保留已写继续', session_id='conv-keep', prep_action='confirm'
+    )
+    assert events[-1]['type'] == 'run_end'
+    assert captured['base_draft'] == '用户要求保留的已写内容。'

@@ -883,6 +883,119 @@ class ProductWritingPrepService:
         return bool(CONFIRM_RE.match(str(text or '')))
 
     @staticmethod
+    def requested_ids(state: dict[str, Any] | None) -> list[str]:
+        """回显/切换比较都用同一口径：手工列表优先，旧会话回退到单选 skill。"""
+
+        if not isinstance(state, dict):
+            return []
+        requested = _str_list(state.get('requested_skills'), 8)
+        if 'requested_skills' not in state:
+            legacy_skill = str(state.get('skill') or '').strip()
+            requested = [legacy_skill] if legacy_skill else []
+        return requested
+
+    @staticmethod
+    def has_written_body(state: dict[str, Any] | None) -> bool:
+        if not isinstance(state, dict):
+            return False
+        if state.get('body_written'):
+            return True
+        return state.get('status') in ('completed', 'failed') and bool(state.get('confirmed_at'))
+
+    @staticmethod
+    def switch_guard(
+        state: dict[str, Any] | None, requested: list[str] | None
+    ) -> tuple[str, str]:
+        """写后换包护栏：返回 ``(code, message)``；空 code 表示可以继续。"""
+
+        if not ProductWritingPrepService.has_written_body(state):
+            return '', ''
+        current = ProductWritingPrepService.requested_ids(state)
+        if isinstance((state or {}).get('switch_pending'), dict):
+            return (
+                'switch_pending',
+                '技能切换还未确认，请先选择“按新包重写”或“保留已写继续”。',
+            )
+        incoming = None if requested is None else _str_list(requested, 8)
+        if incoming is None:
+            if current:
+                return (
+                    'switch_required',
+                    '这篇稿已有正文，改用自动匹配前请先确认按新包重写或保留已写继续。',
+                )
+            return '', ''
+        if incoming != current:
+            return (
+                'switch_required',
+                '这篇稿已有正文，换技能前请先确认“按新包重写”或“保留已写继续”。',
+            )
+        return '', ''
+
+    @staticmethod
+    def _plan_skill_names(plan: Any, fallback: Any = None) -> list[str]:
+        names: list[str] = []
+        if isinstance(plan, dict):
+            for item in plan.get('skills') or []:
+                if not isinstance(item, dict):
+                    continue
+                name = str(item.get('name') or item.get('id') or '').strip()
+                if name and name not in names:
+                    names.append(name)
+        if not names:
+            for item in _str_list(fallback, 8):
+                if item not in names:
+                    names.append(item)
+        return names
+
+    @staticmethod
+    def _version_view(item: dict[str, Any]) -> dict[str, Any]:
+        route_plan = item.get('route_plan') if isinstance(item.get('route_plan'), dict) else None
+        skills = _str_list(item.get('skills'), 8)
+        body = str(item.get('body') or '')
+        outputs = [dict(row) for row in (item.get('outputs') or []) if isinstance(row, dict)]
+        return {
+            'version': _as_int(item.get('version'), 1),
+            'created_at': str(item.get('created_at') or ''),
+            'archived_at': str(item.get('archived_at') or ''),
+            'archived_reason': str(item.get('archived_reason') or ''),
+            'status': str(item.get('status') or ''),
+            'route_version': str(item.get('route_version') or ''),
+            'route_plan': route_plan,
+            'skills': skills,
+            'skill_names': ProductWritingPrepService._plan_skill_names(route_plan, skills),
+            'requested_skills': _str_list(item.get('requested_skills'), 8),
+            'case_id': str(item.get('case_id') or ''),
+            'outputs': outputs,
+            'body_excerpt': body[:240],
+            'body_chars': len(body),
+        }
+
+    @staticmethod
+    def _switch_view(state: dict[str, Any]) -> dict[str, Any] | None:
+        pending = state.get('switch_pending')
+        if not isinstance(pending, dict):
+            return None
+        plan = pending.get('route_plan') if isinstance(pending.get('route_plan'), dict) else {}
+        to_skills = _str_list([item.get('id') for item in plan.get('skills') or [] if isinstance(item, dict)], 8)
+        current_names = ProductWritingPrepService._plan_skill_names(state.get('route_plan'), state.get('skills'))
+        return {
+            'status': 'pending',
+            'asked_at': str(pending.get('asked_at') or ''),
+            'from_version': _as_int(pending.get('from_version'), _as_int(state.get('version_no'), 1)),
+            'from_skills': _str_list(state.get('skills'), 8),
+            'from_skill_names': current_names,
+            'to_skills': to_skills,
+            'to_skill_names': ProductWritingPrepService._plan_skill_names(plan, to_skills),
+            'route_version': str(plan.get('route_version') or ''),
+            'message': '这篇稿已有正文，换技能前请确认：按新包重写，或保留已写继续。旧版本会保留。',
+            'actions': [
+                {'id': 'rewrite', 'label': '按新包重写'},
+                {'id': 'keep', 'label': '保留已写继续'},
+                {'id': 'cancel', 'label': '取消'},
+            ],
+        }
+
+    @staticmethod
     def view(state: dict[str, Any] | None) -> dict[str, Any] | None:
         if not isinstance(state, dict):
             return None
@@ -910,6 +1023,15 @@ class ProductWritingPrepService:
             'skills': _str_list(state.get('skills'), 8),
             'requested_skills': requested_skills,
             'route_version': str(state.get('route_version') or ''),
+            # T2-6：已写正文状态、版本历史与待确认的换技能请求。
+            'body_written': ProductWritingPrepService.has_written_body(state),
+            'version_no': max(1, _as_int(state.get('version_no'), 1)),
+            'versions': [
+                ProductWritingPrepService._version_view(item)
+                for item in (state.get('versions') or [])
+                if isinstance(item, dict)
+            ],
+            'switch': ProductWritingPrepService._switch_view(state),
         }
 
     # ------------------------------------------------------------------ agents
@@ -1193,6 +1315,11 @@ class ProductWritingPrepService:
             'route_plan': None,
             'skills': [],
             'route_version': '',
+            # T2-6：已写正文后的技能切换必须留痕，旧版本与旧 route_plan 都保留。
+            'version_no': 1,
+            'versions': [],
+            'body_written': False,
+            'switch_pending': None,
         }
 
     async def _append(
@@ -1389,6 +1516,15 @@ class ProductWritingPrepService:
             state = self._state_from_conversation(current)
             if state and state.get('status') == 'writing':
                 raise ProductWritingPrepError('这篇稿正在写作中，等当前流程结束再发')
+            if self.has_written_body(state):
+                incoming = (
+                    list(provided_skills)
+                    if provided_skills is not None
+                    else ([str(skill).strip()] if str(skill or '').strip() else None)
+                )
+                code, message = self.switch_guard(state, incoming)
+                if code:
+                    raise ProductWritingPrepError(message)
             active = self.is_active(state)
             if active:
                 state = dict(state or {})
@@ -1400,6 +1536,16 @@ class ProductWritingPrepService:
                 state['requested_skills'] = list(requested)
                 state['route_version'] = ''
             else:
+                versions: list[dict[str, Any]] = []
+                version_no = 1
+                if state and self.has_written_body(state):
+                    versions = [
+                        dict(item) for item in (state.get('versions') or []) if isinstance(item, dict)
+                    ]
+                    versions.append(
+                        await self._archive_version(state, current, reason='new_request')
+                    )
+                    version_no = max(1, _as_int(state.get('version_no'), 1)) + 1
                 attachments = list(attachments or [])
                 route = self.webchat.router.classify(str(text or ''), attachments)
                 spec = await legacy_spec.parse_async(str(text or ''))
@@ -1420,6 +1566,8 @@ class ProductWritingPrepService:
                     min_rounds=min_rounds,
                     max_rounds=max_rounds,
                 )
+                state['versions'] = versions
+                state['version_no'] = version_no
                 state['profile_name'] = str(profile.get('name') or profile.get('id') or '')
                 state['profile'] = profile
                 if str(profile.get('id') or '') == 'promo':
@@ -1811,6 +1959,81 @@ class ProductWritingPrepService:
             await self._persist(conversation_uuid, state)
             return state
 
+    @staticmethod
+    def _clean_skill_ids(skills: Any) -> list[str]:
+        if not isinstance(skills, list):
+            raise ProductWritingPrepError('skills 必须是技能 id 数组')
+        requested: list[str] = []
+        for value in skills:
+            skill_id = str(value or '').strip()
+            if skill_id and skill_id not in requested:
+                requested.append(skill_id)
+        if len(requested) > 8:
+            raise ProductWritingPrepError('一次最多调整 8 个技能包')
+        return requested
+
+    async def _route_plan_for_selection(
+        self,
+        state: dict[str, Any],
+        requested: list[str],
+        *,
+        allow_auto: bool,
+        label: str = '调整技能',
+    ) -> dict[str, Any]:
+        route_service = getattr(self.webchat, 'route', None)
+        if route_service is None or not callable(getattr(route_service, 'route', None)):
+            raise ProductWritingPrepError('技能路由服务尚未初始化')
+        try:
+            plan = await route_service.route(
+                state.get('need_brief') if isinstance(state.get('need_brief'), dict) else {},
+                text=str(state.get('original_text') or ''),
+                model_uuid=str(state.get('model_uuid') or ''),
+                explicit=requested or None,
+                allow_auto=allow_auto,
+            )
+        except Exception as exc:  # noqa: BLE001 - 调整/切换接口要把失败原因还给页面
+            raise ProductWritingPrepError(f'{label}失败：{str(exc)[:200]}') from exc
+        if not isinstance(plan, dict):
+            raise ProductWritingPrepError(f'{label}失败：路由没有返回结果')
+        if requested:
+            problems: list[str] = []
+            for row in plan.get('missing') or []:
+                if isinstance(row, dict) and row.get('source') == 'user':
+                    problems.append(str(row.get('reason') or '指定的技能包不可用'))
+            for row in plan.get('unbound') or []:
+                if isinstance(row, dict) and row.get('source') == 'user':
+                    problems.append(str(row.get('reason') or '指定的技能包已停用'))
+            if plan.get('needs_clarification'):
+                for row in plan.get('conflicts') or []:
+                    if isinstance(row, dict) and row.get('unresolved'):
+                        problems.append(str(row.get('reason') or '技能选择存在冲突'))
+            if problems:
+                raise ProductWritingPrepError('；'.join(dict.fromkeys(problems))[:500])
+        adjusted = json.loads(json.dumps(plan, ensure_ascii=False))
+        adjusted['frozen'] = False
+        if requested:
+            adjusted['edited_by_user'] = True
+            adjusted['edited_at'] = _now()
+        return adjusted
+
+    @staticmethod
+    def _apply_route_plan(
+        state: dict[str, Any], plan: dict[str, Any], requested: list[str]
+    ) -> dict[str, Any]:
+        next_state = dict(state)
+        ProductWritingPrepService._store_route_plan(next_state, plan)
+        next_state['requested_skills'] = list(requested)
+        writing = next(
+            (
+                item
+                for item in plan.get('skills') or []
+                if isinstance(item, dict) and item.get('role') == 'writing'
+            ),
+            None,
+        )
+        next_state['skill'] = str((writing or {}).get('id') or '')
+        return next_state
+
     async def adjust_route(self, conversation: dict[str, Any], skills: Any) -> dict[str, Any]:
         """确认前按用户列表重建生效集合；不调用模型，确认后拒绝改动。"""
 
@@ -1827,78 +2050,257 @@ class ProductWritingPrepService:
                 raise ProductWritingPrepError('方案已确认，技能选择已冻结，不能再调整')
             if state.get('status') != 'awaiting_confirm':
                 raise ProductWritingPrepError('确认卡尚未准备好，暂时不能调整技能')
-            if not isinstance(skills, list):
-                raise ProductWritingPrepError('skills 必须是技能 id 数组')
-            requested: list[str] = []
-            for value in skills:
-                skill_id = str(value or '').strip()
-                if skill_id and skill_id not in requested:
-                    requested.append(skill_id)
-            if len(requested) > 8:
-                raise ProductWritingPrepError('一次最多调整 8 个技能包')
-            route_service = getattr(self.webchat, 'route', None)
-            if route_service is None or not callable(getattr(route_service, 'route', None)):
-                raise ProductWritingPrepError('技能路由服务尚未初始化')
-            try:
-                plan = await route_service.route(
-                    state.get('need_brief') if isinstance(state.get('need_brief'), dict) else {},
-                    text=str(state.get('original_text') or ''),
-                    model_uuid=str(state.get('model_uuid') or ''),
-                    explicit=requested or None,
-                    allow_auto=False,
-                )
-            except Exception as exc:  # noqa: BLE001 - 调整接口要把失败原因还给页面
-                raise ProductWritingPrepError(f'调整技能失败：{str(exc)[:200]}') from exc
-            if not isinstance(plan, dict):
-                raise ProductWritingPrepError('调整技能失败：路由没有返回结果')
-            problems: list[str] = []
-            for row in plan.get('missing') or []:
-                if isinstance(row, dict) and row.get('source') == 'user':
-                    problems.append(str(row.get('reason') or '指定的技能包不可用'))
-            for row in plan.get('unbound') or []:
-                if isinstance(row, dict) and row.get('source') == 'user':
-                    problems.append(str(row.get('reason') or '指定的技能包已停用'))
-            if plan.get('needs_clarification'):
-                for row in plan.get('conflicts') or []:
-                    if isinstance(row, dict) and row.get('unresolved'):
-                        problems.append(str(row.get('reason') or '技能选择存在冲突'))
-            if problems:
-                raise ProductWritingPrepError('；'.join(dict.fromkeys(problems))[:500])
-            adjusted = json.loads(json.dumps(plan, ensure_ascii=False))
-            adjusted['edited_by_user'] = True
-            adjusted['edited_at'] = _now()
-            adjusted['frozen'] = False
-            next_state = dict(state)
-            self._store_route_plan(next_state, adjusted)
-            next_state['requested_skills'] = [
-                str(item.get('id') or '')
-                for item in adjusted.get('skills') or []
-                if isinstance(item, dict) and str(item.get('id') or '').strip()
-            ]
-            writing = next(
-                (
-                    item
-                    for item in adjusted.get('skills') or []
-                    if isinstance(item, dict) and item.get('role') == 'writing'
-                ),
-                None,
-            )
-            next_state['skill'] = str((writing or {}).get('id') or '')
+            requested = self._clean_skill_ids(skills)
+            plan = await self._route_plan_for_selection(state, requested, allow_auto=False)
+            next_state = self._apply_route_plan(state, plan, requested)
             await self._persist(conversation_uuid, next_state)
             return next_state
 
-    async def finish(self, conversation_uuid: str, *, status: str, error: str = '') -> None:
+    async def request_switch(self, conversation: dict[str, Any], skills: Any) -> dict[str, Any]:
+        """未写正文直接改；已写正文只登记待确认切换，绝不先改当前路线。"""
+
+        conversation_uuid = str(conversation.get('uuid') or '')
+        async with self._lock(conversation_uuid):
+            execution = await self.webchat._execution_context()
+            current = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
+            state = self._state_from_conversation(current)
+            if not state:
+                raise ProductWritingPrepError('缺少写作准备状态')
+            if state.get('status') == 'writing' or (
+                isinstance(state.get('route_plan'), dict) and state['route_plan'].get('frozen')
+            ):
+                raise ProductWritingPrepError('方案已确认，技能选择已冻结，不能再调整')
+            requested = self._clean_skill_ids(skills)
+            if not self.has_written_body(state):
+                if state.get('status') != 'awaiting_confirm':
+                    raise ProductWritingPrepError('确认卡尚未准备好，暂时不能调整技能')
+                plan = await self._route_plan_for_selection(state, requested, allow_auto=not requested)
+                next_state = self._apply_route_plan(state, plan, requested)
+                await self._persist(conversation_uuid, next_state)
+                return next_state
+
+            # 写后换包：先把目标路线算出来并校验，但不改当前 route_plan/skills。
+            plan = await self._route_plan_for_selection(
+                state,
+                requested,
+                allow_auto=not requested,
+                label='校验技能切换',
+            )
+            current_requested = self.requested_ids(state)
+            if set(requested) == set(current_requested):
+                # 选择没有变化；若之前有悬起的切换，撤销它。
+                if state.get('switch_pending'):
+                    next_state = dict(state)
+                    next_state['switch_pending'] = None
+                    await self._persist(conversation_uuid, next_state)
+                    return next_state
+                return state
+            next_state = dict(state)
+            next_state['switch_pending'] = {
+                'id': uuid.uuid4().hex,
+                'asked_at': _now(),
+                'from_version': max(1, _as_int(state.get('version_no'), 1)),
+                'requested_skills': list(requested),
+                'route_plan': plan,
+            }
+            await self._persist(conversation_uuid, next_state)
+            return next_state
+
+    @staticmethod
+    def _pipeline_from_conversation(conversation: dict[str, Any] | None) -> dict[str, Any]:
+        meta = (conversation or {}).get('meta')
+        if not isinstance(meta, dict):
+            return {}
+        pipeline = meta.get('writing_pipeline')
+        return pipeline if isinstance(pipeline, dict) else {}
+
+    def _case_draft_text(self, case_id: str) -> str:
+        """旧版本正文取写作 case 的 draft，不拿“已交付”的简短对话摘要冒充正文。"""
+
+        value = str(case_id or '').strip()
+        if not value:
+            return ''
+        writing = getattr(self.webchat, 'writing', None)
+        cases = getattr(writing, 'cases', None)
+        if cases is None:
+            return ''
+        try:
+            case = cases.get(value)
+        except Exception:  # noqa: BLE001 - case 不存在时仍可用 state.last_body/对话兜底
+            return ''
+        if not isinstance(case, dict):
+            return ''
+        draft = case.get('draft') if isinstance(case.get('draft'), dict) else {}
+        return str(draft.get('text') or '')
+
+    async def _body_for_version(
+        self, state: dict[str, Any], conversation: dict[str, Any]
+    ) -> str:
+        body = str(state.get('last_body') or '')
+        if body.strip():
+            return body
+        pipeline = self._pipeline_from_conversation(conversation)
+        body = self._case_draft_text(str(state.get('case_id') or pipeline.get('case_id') or ''))
+        if body.strip():
+            return body
+        conversation_uuid = str((conversation or {}).get('uuid') or '')
+        if not conversation_uuid:
+            return ''
+        try:
+            execution = await self.webchat._execution_context()
+            rows = await self.webchat.conversations.list_messages(
+                execution.workspace_uuid, conversation_uuid, limit=100
+            )
+        except Exception:  # noqa: BLE001 - 旧测试/旧会话可能没有消息列表
+            return ''
+        for row in reversed(rows or []):
+            if not isinstance(row, dict) or row.get('role') != 'assistant':
+                continue
+            content = str(row.get('content') or '').strip()
+            if content:
+                return content
+        return ''
+
+    async def _archive_version(
+        self,
+        state: dict[str, Any],
+        conversation: dict[str, Any],
+        *,
+        reason: str,
+    ) -> dict[str, Any]:
+        pipeline = self._pipeline_from_conversation(conversation)
+        body = await self._body_for_version(state, conversation)
+        return {
+            'version': max(1, _as_int(state.get('version_no'), 1)),
+            'created_at': str(state.get('created_at') or ''),
+            'archived_at': _now(),
+            'archived_reason': str(reason or ''),
+            'status': str(state.get('status') or ''),
+            'route_plan': json.loads(json.dumps(state.get('route_plan'), ensure_ascii=False))
+            if isinstance(state.get('route_plan'), dict)
+            else None,
+            'route_version': str(state.get('route_version') or ''),
+            'skills': list(state.get('skills') or []),
+            'requested_skills': self.requested_ids(state),
+            'skill': str(state.get('skill') or ''),
+            'brief': json.loads(json.dumps(state.get('brief'), ensure_ascii=False))
+            if isinstance(state.get('brief'), dict)
+            else {},
+            'plan': json.loads(json.dumps(state.get('plan'), ensure_ascii=False))
+            if isinstance(state.get('plan'), dict)
+            else {},
+            'evidence': json.loads(json.dumps(state.get('evidence'), ensure_ascii=False))
+            if isinstance(state.get('evidence'), dict)
+            else {},
+            'case_id': str(state.get('case_id') or pipeline.get('case_id') or ''),
+            'outputs': [
+                dict(row)
+                for row in (
+                    state.get('outputs')
+                    if isinstance(state.get('outputs'), list)
+                    else pipeline.get('outputs') or []
+                )
+                if isinstance(row, dict)
+            ],
+            'body': body,
+        }
+
+    async def decide_switch(self, conversation: dict[str, Any], action: str) -> dict[str, Any]:
+        """处理写后换包确认：重写/保留/取消；旧版本先归档，再进入下一次确认。"""
+
+        conversation_uuid = str(conversation.get('uuid') or '')
+        clean_action = str(action or '').strip().lower()
+        if clean_action not in ('rewrite', 'keep', 'cancel'):
+            raise ProductWritingPrepError('切换动作只能是 rewrite / keep / cancel')
+        async with self._lock(conversation_uuid):
+            execution = await self.webchat._execution_context()
+            current = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
+            state = self._state_from_conversation(current)
+            if not state:
+                raise ProductWritingPrepError('缺少写作准备状态')
+            pending = state.get('switch_pending')
+            if not isinstance(pending, dict):
+                raise ProductWritingPrepError('没有待确认的技能切换')
+            if clean_action == 'cancel':
+                next_state = dict(state)
+                next_state['switch_pending'] = None
+                await self._persist(conversation_uuid, next_state)
+                return next_state
+            if not self.has_written_body(state):
+                raise ProductWritingPrepError('当前没有已写正文，不需要切换确认')
+            plan = pending.get('route_plan')
+            if not isinstance(plan, dict):
+                raise ProductWritingPrepError('待确认的切换缺少新技能路线')
+            body = await self._body_for_version(state, current)
+            if clean_action == 'keep' and not body.strip():
+                raise ProductWritingPrepError('找不到上一版正文，不能保留继续；请选择“按新包重写”')
+            old_version = max(1, _as_int(state.get('version_no'), 1))
+            snapshot = await self._archive_version(state, current, reason=f'switch_{clean_action}')
+            versions = [dict(item) for item in (state.get('versions') or []) if isinstance(item, dict)]
+            versions.append(snapshot)
+            requested = self._clean_skill_ids(pending.get('requested_skills') or [])
+            next_state = dict(state)
+            next_state['versions'] = versions
+            next_state['version_no'] = old_version + 1
+            next_state['prep_id'] = uuid.uuid4().hex
+            next_state['status'] = 'awaiting_confirm'
+            next_state['ready'] = True
+            next_state['body_written'] = False
+            next_state['switch_pending'] = None
+            next_state['confirmed_at'] = ''
+            next_state['finished_at'] = ''
+            next_state['error'] = ''
+            next_state['frontier'] = []
+            next_state['last_body'] = ''
+            next_state['case_id'] = ''
+            next_state['outputs'] = []
+            next_state['switched_at'] = _now()
+            next_state['switch_action'] = clean_action
+            next_state['base_draft'] = body if clean_action == 'keep' else ''
+            next_state['base_draft_version'] = old_version if clean_action == 'keep' else 0
+            next_state = self._apply_route_plan(next_state, plan, requested)
+            await self._persist(conversation_uuid, next_state)
+            return next_state
+
+    async def finish(
+        self,
+        conversation_uuid: str,
+        *,
+        status: str,
+        error: str = '',
+        body: str = '',
+        pipeline: dict[str, Any] | None = None,
+    ) -> dict[str, Any] | None:
         execution = await self.webchat._execution_context()
         current = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
         state = self._state_from_conversation(current)
         if not state:
-            return
+            return None
         state = dict(state)
         state['status'] = status
         if error:
             state['error'] = str(error)[:500]
         state['finished_at'] = _now()
+        text = str(body or '')
+        pipe = pipeline if isinstance(pipeline, dict) else self._pipeline_from_conversation(current)
+        case_id = str(pipe.get('case_id') or state.get('case_id') or '')
+        draft_text = self._case_draft_text(case_id)
+        if draft_text.strip():
+            text = draft_text
+        if text.strip():
+            state['last_body'] = text
+        if case_id:
+            state['case_id'] = case_id
+        if isinstance(pipe.get('outputs'), list):
+            state['outputs'] = [dict(row) for row in pipe['outputs'] if isinstance(row, dict)]
+        state['body_written'] = bool(state.get('confirmed_at')) and (
+            status in ('completed', 'failed')
+            or bool(text.strip())
+            or bool(state.get('case_id'))
+            or bool(state.get('outputs'))
+        )
         await self._persist(conversation_uuid, state)
+        return state
 
     @staticmethod
     def evidence_materials(state: dict[str, Any]) -> list[dict[str, Any]]:
