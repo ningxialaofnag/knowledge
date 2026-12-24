@@ -1,0 +1,5 @@
+T6-1 生产只读观测（T6-1 期间未写入生产）
+2026-12-25 03:57:07 /api/stats chunks=153186 docs=6548
+2026-12-25 04:11:43 生产快照 chunks=153203 bm25_n=153186(built 04:02:08) docs=6548 kpages=6952
+2026-12-25 04:25:41 bm25 rebuilt n_docs=153203
+2026-12-25 04:40:06 /api/stats chunks=153207 docs=6548 bm25_n=153203(built 04:25:41) docs counts={'completed': 6509, 'failed': 0, 'pending': 39, 'processing': 0}

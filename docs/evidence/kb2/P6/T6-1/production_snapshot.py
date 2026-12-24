@@ -23,7 +23,7 @@ OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().paren
 
 
 def get(path: str, **params):
-    response = requests.get(BASE + path, params=params, timeout=90)
+    response = requests.get(BASE + path, params=params, timeout=300)
     response.raise_for_status()
     return response.json()
 

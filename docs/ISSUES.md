@@ -4147,3 +4147,9 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-508 | 新增 `power-expert`/`engineering-expert` 种子后，dev `/api/skills` 能看到 25 条，扩展卡也显示已安装；但改名/启停 POST 返回 `skill_not_found`“技能尚未安装”。 | `ProductSkillService.ensure_seeded` 只把包发布到 SkillStore；`kbx_skill_meta/install/alias` 只在 URL 安装路径写入，启动种子没有补录缺少索引的包，改名/启停读不到当前元数据。 | T5-3：`ensure_seeded(sync_meta=True)` 启动补录；新增 `sync_seed_meta()` 按当前 revision 只补缺失的 `kbx_skill_meta/install/alias`，已有行（改名/启停/升级）一律跳过，写 `skill.seed` 审计；补 `test_seed_meta_backfills_missing_rows_without_overwriting`。 | **已修（T5-3 自验，2026-12-25）**：dev 重启后 25 条 meta/install、`power-expert` 改名/停/启/改回成功（审计 68–71），再次运行补录返回 `created=[]`；定向 74、全量 1183+103 passed。证据见 `docs/evidence/kb2/P5/T5-3/`。 |
+
+## 2026-12-25 T6-1 验收观测：历史巡检在并发负载下星图就绪偶发超时（S-509）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-509 | 首轮 `tools/ui/audit.py` 在并发负载下跑到 600x960/nebula 报“知识星图未就绪或实时数据未加载”（universe=true，live=false）；同配置 `--profiles 600x960 --pages nebula` 单跑与整轮复跑均 PASS（136/136）。 | 历史巡检最多等星图实时数据 21s（30×700ms）；当时同时跑数据探针/全量测试/生产快照，dev 进程 CPU 85%、机器 load 3.4，星图实时数据未在 21s 内就绪。不是数据缺失或 2.0 功能回归。 | 不改产品与历史巡检；降低并发后整轮复跑通过。2.0 外壳巡检 `kb-next/tools/ui/audit.py` 100 项与文档四分区实测均独立 PASS。 | **已复核（T6-1，2026-12-25）**：定向与整轮 136 项 `FAIL: 0`；证据见 `docs/evidence/kb2/P6/T6-1/ui-audit-root.txt`。 |
