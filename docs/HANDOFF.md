@@ -2,6 +2,18 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-25 03:56 P5/T5-4 新包无代码接入与 P5 阶段门完成
+
+- **任务**：P5/T5-4（T5-3 已验收）；安装新包后不改路由/主流程代码、不重启即可进入目录、路由/手动选择、确认卡和写作调用；写 P5 阶段门。
+- **结果**：**PASS**。新增 `tests/product/test_skill_route_install_chain.py` **2** 个集成用例：URL 安装 `ext-route-demo` 后，同一 `ProductSkillService` 立即读到（source=external、kind=writing），`options()` 含该包，自动路由选出 `ext-route-demo` + `writing-task`（source=rule、fast_rule），手动 `explicit` 仅选该包（source=user、manual），模糊文体进入模型候选并可被模型选中；`ProductSkillPreloader` 注入新包正文，`prepare_case` 记录 `skill_injection.source=route_plan` 与冻结快照。产品代码 **0** 改动。
+- **真实 dev**：隔离 18765 安装公开 `vercel-labs/skills` 的 `find-skills`（缺许可，用户确认本地自用，未补写许可）；安装前 `/api/skills` **24** 条、路由候选 **22** 条，安装后 **25** 条、候选 **23** 条；`restart_required=false`，dev PID 仍 **1228608**、启动 **2026-12-25 03:50:56**；收尾已停 dev、无 18765 监听，保留安装态。
+- **确认卡**：新包 `route_plan` 渲染到真实页面，390/1440 两档均显示“星际探险写作”与“写作”，候选列表含新包，无横向溢出、0 控制台错误；见 `docs/evidence/kb2/P5/T5-4/shots/`。
+- **接入契约**：新包按规范声明 `kind`/名称/描述/触发词/任务/版本；要与既有任务包组合时声明 `compatible_with`（现有 `excludes`/`compatible_with` 规则未改）。未声明时仍可进入目录与手动选择，但不与任务包硬拼。
+- **验证**：T5-4 定向 **2 passed**、相关链 **138 passed**；全量 `check.sh`（`UV_NO_SYNC=1`）**EXIT=0**：product/native **1185 passed**、kb_core/legacy **103 passed**。P5 阶段门 PASS。
+- **生产边界**：**生产未部署、未重启、未改数据**：`kb-next` MainPID **863785**、启动 **2026-12-24 21:35:07**、版本 **1.6.6**；技能仍 **22** 条，无 `find-skills`/`ext-route-demo`。未改 A1–A8 主链路，未新增服务/端口/表。
+- **提交/证据**：提交 `571a31f`；证据 `docs/evidence/kb2/P5/T5-4/`、阶段门 `docs/evidence/kb2/P5/STAGE-GATE.md`。
+- **下一步**：**P6/T6-1 整座中枢 2.0 全量验收**（全量回归、数据前后对照、多档 UI、四服务/端口核对）；S-507 留 T6-1，S-483 仍在。
+
 ## 2026-12-25 03:44 P5/T5-3 补充核心文种与领域包完成
 
 - **任务**：P5/T5-3（T5-2 已验收）；按现有 13 与真实需要补论文、技术规范、技术文档、小说、诗歌等文种/领域包；每个包带样例；不重写已有包 id/显示名/触发词。
