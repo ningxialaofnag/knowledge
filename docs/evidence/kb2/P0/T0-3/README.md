@@ -20,9 +20,16 @@
 - `/healthz` code=0、knowledge_ready=true；`/` 200；`/writing` 200；`/api/skills` 200，22 个技能。
 - 启动日志：`Startup phase product_web_chat took 0.65s`，无 `no such column` / “产品 Web 服务初始化失败”；`Current Version: v1.6.6`。
 - 数据库：`alembic=0081_restore_workflow_is_enabled`，`workflows` 2 行且 `is_enabled=True`；`kbx_skill_meta` 22、`kbx_audit_log` 52 等原数据均在。
-- 网关（192.168.1.18:8765）：`/` 200、`/api/product/status` 1.6.6；网关的旧壳版本接口仍按旧壳 `5f5691` 返回，但产品核心已是个人 1.6.6。
+- 网关（192.168.1.18:8765）：`/` 200、`/api/product/status` 1.6.6；网关的旧壳版本接口仍按旧壳 `5f5691` 返回（旧壳自身版本也是 1.6.6），但产品核心已是个人 1.6.6。
 
-完整命令输出见 `commands.txt`。
+### 14:30 网关重启（补齐旧 2.0 路由残留）
+
+- 核心切回后首次核对网关发现：外层 1.6.6 旧壳的写作 iframe 请求 `/agent?embed=1`，却被**内存中仍为旧 2.0 代码的 `kb-next-gw`** 302 到 `/home/writing`（`/home/writing` 被新核心 404，出现 JSON 报错）。该网关进程启动于 08:37，未随核心重启；当前磁盘网关代码已无此跳转。
+- 处理：`systemctl restart kb-next-gw`，启动于 14:30。
+- 复验：`/agent?embed=1`、`/writing` 经网关均为 200；`/home/writing` 变为 404（已无用途）；Playwright（390×844）打开 `http://192.168.1.18:8765/`，标题“知识中枢”，无“欢迎回到 / Passkey / 登录以继续”，页面为个人版写作页，页脚“知识中枢 v1.6.6”。截图 `current-gateway-390.png`。
+- 用户 14:09 发来的深色“欢迎回到 知识中枢 / 使用 Passkey 登录”截图是旧 2.0 登录页，不是当前服务；当前页面已无这些文案。若浏览器仍停在旧标签，关闭后重新打开或硬刷新一次。
+
+完整命令输出见 `commands.txt`、`gateway-after.txt`。
 
 ## 未做/后续
 
