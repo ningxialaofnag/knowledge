@@ -1,0 +1,12 @@
+=== {"url":"http://example.com/skill.zip"}
+{"code":"unsupported_scheme","error":"\u53ea\u63a5\u53d7\u516c\u7f51 HTTPS \u94fe\u63a5","ok":false}
+
+HTTP 400
+=== {"url":"https://127.0.0.1/skill.zip"}
+{"code":"private_network","error":"\u94fe\u63a5\u6307\u5411\u672c\u673a\u6216\u5185\u7f51\u5730\u5740\uff0c\u62d2\u7edd\u8bbf\u95ee","ok":false}
+
+HTTP 400
+=== {}
+{"code":"invalid_url","error":"\u8bf7\u6c42\u4f53\u5fc5\u987b\u662f JSON \u5bf9\u8c61\uff0c\u5e76\u63d0\u4f9b\u5b57\u7b26\u4e32\u5b57\u6bb5 url","ok":false}
+
+HTTP 400

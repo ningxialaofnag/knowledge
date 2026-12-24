@@ -1,0 +1,40 @@
+{
+  "pass": true,
+  "public_url": "https://raw.githubusercontent.com/pjt222/agent-almanac/002ec252499c1037105bc66cdcf4ee8ca7afc4a4/skills/create-skill/SKILL.md",
+  "name": "create-skill",
+  "skill": {
+    "audit_id": 1,
+    "display_name": "create-skill",
+    "final_url": "https://raw.githubusercontent.com/pjt222/agent-almanac/002ec252499c1037105bc66cdcf4ee8ca7afc4a4/skills/create-skill/SKILL.md",
+    "license": "MIT",
+    "license_declared": true,
+    "name": "create-skill",
+    "revision": "sha256:40179e20b2fd0cac410ffa0a85a30c7123fa40b43560aad1cb6fe3f8ad2266b7",
+    "sha256": "09af09c447b5d1c876ef5ddf5b0874a674826d22cec37b47176c3866c9862832",
+    "source": "external",
+    "source_kind": "url",
+    "source_url": "https://raw.githubusercontent.com/pjt222/agent-almanac/002ec252499c1037105bc66cdcf4ee8ca7afc4a4/skills/create-skill/SKILL.md",
+    "version": "1.2"
+  },
+  "checks": {
+    "api_200": true,
+    "public_url_succeeded": true,
+    "source_external": true,
+    "license_mit": true,
+    "sha256_64": true,
+    "catalog_visible_without_restart": true,
+    "catalog_source_external": true,
+    "manager_reloaded": true,
+    "kbx_meta_written": true,
+    "kbx_install_written": true,
+    "kbx_source_url_recorded": true,
+    "kbx_license_recorded": true,
+    "kbx_version_recorded": true,
+    "kbx_audit_recorded": true,
+    "rejects_unsupported_scheme": true,
+    "rejects_private_network": true
+  },
+  "installed_files": [
+    "create-skill"
+  ]
+}

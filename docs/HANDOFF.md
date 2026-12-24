@@ -2,6 +2,17 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 18:41 P1/T1-6 URL 安装通道、入口分流与安全校验完成
+
+- **任务**：P1/T1-6（T1-5 之后）；公网 HTTPS 链接安装标准纯文本技能，带安装意图的请求分流、对话工具封装；复用 `ProductSkillService`/`SkillRepository`，不写旧目录。
+- **实现**：新增 `skill_install.py`：只接受公网 HTTPS，逐跳重定向校验，拒绝内网/越界/超限/压缩炸弹/符号链接/未知归档/凭据；校验必需字段与许可，脚本/缺许可阶段返回待确认错误；安装写入 `kbx_skill_*` 与审计（来源、URL、许可、版本、sha256/revision），成功后 `catalog(force=True)` 与 `_refresh_manager`，失败回滚。新增 `POST /api/product/settings/extensions/skills/install-url`；`router.py` 增加 `install` 路由；默认对话助手加入 `skill_install_url` 工具（旧助手仅在默认工具未自定义时补入）；旧 zip 上传保留 `source=user`。
+- **真实公网**：隔离数据目录用 GitHub 公开 `create-skill/SKILL.md` 安装成功，`source=external`、`source_kind=url`、`license=MIT`、URL/版本/sha256 与审计齐全，目录无需重启即见；未创建 `data/agent/skills`。
+- **生产只读/负向**：生产端点 HTTP、`127.0.0.1`、空请求分别返回 400 `unsupported_scheme`/`private_network`/`invalid_url`；测试前后七表计数与行哈希一致，技能仍 22 条；默认对话助手工具数 27 且含安装工具。
+- **测试/静态**：T1-6 定向 **26 passed**；相关技能 **84 passed**；product/native **992 passed、2 failed**（仅存量 S-474，`check.sh` 因此退出 1）；kb_core+legacy **102 passed**；ruff/compileall/no_flask/no_cloud/diff-check 全过。
+- **运行态**：提交 `d4a5a87`；`kb-next/scripts/restart_app.sh T1-6` 完成；四服务 active；`/api/version` 1.6.6、commit `d4a5a87`；`/healthz` ok。未新增服务/端口/表/schema。
+- **证据**：`docs/evidence/kb2/P1/T1-6/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`verify_t1_6.py`、`verify.json`、`api/rejects.txt`、`production-after-tests.json`、`production-skills.txt`、测试/静态/运行态输出）。
+- **下一步**：**P1/T1-7 自动安装、脚本/插件分支与改造器**；标准纯文本自动装并可在设置关闭，脚本/可执行不自动执行，缺许可需确认，改造器只补格式/字段并留改动清单。存量 S-474、S-483 仍在。
+
 ## 2026-12-24 18:25 P1/T1-5 技能扩展数据与审计读写完成
 
 - **任务**：P1/T1-5（T1-4 之后）；复用 `kbx_skill_meta/install/version/alias/settings/audit_log` 六张现有表，补作用域读写、revision/digest 校验、同步/重建、历史与审计；`kbx_writing_state` 只读保留、不迁移不删除。

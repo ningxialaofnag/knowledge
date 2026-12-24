@@ -1,0 +1,60 @@
+T1-6 命令记录（2026-12-24 18:25–18:41 CST）
+
+1) 开工基线
+   git status --short
+   git log --oneline -8
+   git tag --sort=-creatordate | head -5
+   结果：HEAD 8647522（T1-5 交接），工作区干净；标签 handoff-lead-20261224-1825。
+
+2) 隔离环境真实公网包安装
+   cd rag-stack
+   kb-next/.venv/bin/python docs/evidence/kb2/P1/T1-6/verify_t1_6.py \
+     > docs/evidence/kb2/P1/T1-6/verify.json
+   结果：exit 0，pass=true；临时 KB_DATA_DIR/KB_ROOT；真实 GitHub 公开 SKILL.md；
+   source=external、source_kind=url、license=MIT、sha256/revision、审计均写入副本；
+   无需重启目录即可见；未创建 data/agent/skills。
+
+3) 定向测试
+   cd kb-next
+   .venv/bin/pytest tests/product/test_skill_install.py -q
+   .venv/bin/pytest tests/product/test_skill_install.py \
+     tests/product/test_skills.py tests/product/test_skill_meta.py \
+     tests/product/test_skill_metadata.py tests/product/test_skill_catalog_check.py \
+     tests/product/test_host_tools.py -q
+   结果：26 passed；相关 84 passed。
+   输出：test-skill-install.txt、test-related.txt
+
+4) 静态检查
+   cd kb-next
+   .venv/bin/ruff check <安装相关文件>
+   .venv/bin/python -m compileall -q <安装相关文件>
+   .venv/bin/python tools/check_no_flask.py
+   .venv/bin/python tools/check_no_cloud.py
+   git -C .. diff --check
+   结果：全部通过。输出：static-checks.txt
+
+5) 全量回归
+   cd kb-next
+   UV_NO_SYNC=1 ./scripts/check.sh
+   结果：check.sh 退出 1，停在 product/native 两项存量 S-474；
+   product/native：992 passed、2 failed；
+   kb_core+legacy 另行运行：102 passed，exit 0。
+   输出：check-full.txt、check-full-exit.txt、test-kbcore-legacy.txt
+
+6) 部署与运行态
+   kb-next/scripts/restart_app.sh T1-6
+   for u in kb-next kb-next-gw kb-app-legacy kb-api; do systemctl is-active $u; done
+   curl -sS http://127.0.0.1:8765/api/version
+   curl -sS http://127.0.0.1:8765/healthz
+   结果：四服务 active；/api/version 1.6.6、commit d4a5a87；
+   /healthz status=ok、knowledge_ready=true。
+   输出：pre-restart.json、post-restart.json、runtime-check.txt
+
+7) 生产负向与只读复核
+   POST /api/product/settings/extensions/skills/install-url
+     {"url":"http://example.com/skill.zip"} -> HTTP 400 unsupported_scheme
+     {"url":"https://127.0.0.1/skill.zip"} -> HTTP 400 private_network
+     {} -> HTTP 400 invalid_url
+   生产库只读盘点 + /api/skills 清单：
+   测试前后七表计数/行哈希一致，技能 22 条，未创建 create-skill。
+   输出：api/rejects.txt、production-after-tests.json、production-skills.txt
