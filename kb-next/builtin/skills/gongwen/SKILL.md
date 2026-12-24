@@ -19,6 +19,11 @@ triggers:
 source: builtin
 legacy_id: gongwen
 doctype: gongwen
+license: MIT
+task: write,revise,review,polish
+domain: 公文,行政
+deliverable: docx
+version: 1.0.0
 ---
 
 # 公文写作

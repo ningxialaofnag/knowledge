@@ -14,6 +14,11 @@ triggers:
 source: builtin
 legacy_id: guifan
 doctype: guifan
+license: MIT
+task: write,revise,review,polish
+domain: 技术标准,规范
+deliverable: docx
+version: 1.0.0
 ---
 
 # 技术规范 / 技术规范书

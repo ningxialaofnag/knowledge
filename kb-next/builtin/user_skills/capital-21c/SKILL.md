@@ -12,6 +12,12 @@ triggers:
 - 皮凯蒂
 source: user
 legacy_id: 21世纪资本论
+task: write,revise,review,polish
+domain: 经济,社会
+deliverable: docx
+version: 1.0.0
+aliases:
+- 21世纪资本论
 ---
 
 # 21世纪资本论

@@ -170,6 +170,73 @@ def test_catalog_alias_and_preloader_are_deterministic(tmp_path, monkeypatch) ->
     assert explicit['id'] == 'capital-21c'
 
 
+def test_catalog_normalizes_legacy_nested_metadata(tmp_path, monkeypatch) -> None:
+    service, _manager, store = _service(tmp_path, monkeypatch)
+    package = tmp_path / 'legacy-src' / 'legacy-skill'
+    package.mkdir(parents=True)
+    (package / 'SKILL.md').write_text(
+        """---
+name: legacy-skill
+display_name: 旧格式技能
+description: 用于验证旧格式（触发词：甲、乙）
+metadata:
+  kb.kind: delivery
+  kb.summary: 旧格式摘要
+  kb.triggers: 甲,乙
+  kb.task: review
+  kb.domain: 写作,任务
+  kb.requires_tools: doc_check,web_search
+  kb.legacy_id: 旧名字
+  kb.source: builtin
+---
+
+# 旧格式正文
+""",
+        encoding='utf-8',
+    )
+    store.import_skill_directory(
+        str(package),
+        {
+            'name': 'legacy-skill',
+            'display_name': '旧格式技能',
+            'description': '用于验证旧格式（触发词：甲、乙）',
+        },
+        source_root=str(tmp_path / 'legacy-src'),
+    )
+    catalog = asyncio.run(service.catalog())
+    record = catalog['legacy-skill']
+    assert record['kind'] == 'task'
+    assert record['kind_raw'] == 'delivery'
+    assert record['summary'] == '旧格式摘要'
+    assert record['triggers'] == ['甲', '乙']
+    assert record['legacy_id'] == '旧名字'
+    assert record['requires_tools'] == ['doc_check', 'web_search']
+    assert record['task'] == 'review'
+    assert record['domain'] == '写作,任务'
+    assert record['license'] == 'MIT'
+    assert '旧名字' in record['aliases']
+
+
+def test_seed_specs_are_normalized_and_keep_legacy_kind() -> None:
+    specs = {spec['name']: spec for spec in builtin_skill_specs()}
+    assert len(specs) == 13
+    assert specs['grilling']['kind'] == 'task'
+    assert specs['grilling']['kind_raw'] == 'interview'
+    assert specs['jiancha']['kind'] == 'task'
+    assert specs['jiancha']['kind_raw'] == 'delivery'
+    assert specs['gongwen']['task'] == 'write,revise,review,polish'
+    assert specs['gongwen']['license'] == 'MIT'
+    assert specs['capital-21c']['source'] == 'user'
+    assert specs['capital-21c']['license'] == ''
+    for spec in specs.values():
+        assert spec['display_name']
+        assert spec['description']
+        assert spec['summary']
+        assert spec['triggers']
+        assert spec['task']
+        assert spec['domain']
+
+
 def test_repo_snapshot_tools_alias_and_chapters(tmp_path, monkeypatch) -> None:
     service, _manager, _store = _service(tmp_path, monkeypatch)
     asyncio.run(service.ensure_seeded())

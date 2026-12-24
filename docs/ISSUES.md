@@ -4009,3 +4009,11 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-480 | 手机写作页完成态横向可滚动 8/18px，顶栏长标题参与撑宽。 | `#top` 是 `nowrap` 的 flex 容器，缺 `min-width:0` 与裁剪；`.titles` 内的长标题布局溢出穿透。 | `#top` 增加 `min-width:0;overflow:hidden`；写作页 UI 巡检改用 30 字真实长会话标题，由既有 overflow 断言覆盖。 | **已修（自验，2026-12-24）**：390/320 真实完成态复测 `overflow=0/bodyOverflow=0`；`check_writing_round2.py` 72 例 `FAIL:0`；全站 390/320 巡检 `FAIL:0`。 |
+
+## 2026-12-24 17:50 P1/T1-2 发现：当前 22 个技能的元数据读成了默认值（S-481）
+
+> 只读盘点 22 条 `kbx_skill_meta` 与当前技能仓库：索引里 kind/摘要/触发词/旧 id 都对，但 `/api/skills` 22 条全部显示 `kind=writing`、摘要退化成整段 description、`legacy_id` 为空；触发词是从 description 猜的，还带“章程。”“决定。”这类尾标点。任务包、领域包因此被显示成普通文体。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-481 | 当前仓库 22 个技能的 `kind` 全为 `writing`，`summary` 等于全文描述，`legacy_id` 全空，触发词由 description 反推并带句号；`kbx_skill_meta` 里的 task/domain、摘要、旧 id 没有生效。 | 存量 22 个 SKILL.md 仍用旧嵌套 `metadata.kb.*`；`ProductSkillService._skill_specs` / `_skill_record` 只读顶层字段，`metadata.get('kind')` 取不到 `metadata.metadata['kb.kind']`，于是走默认值。种子 frontmatter 也缺 task/domain/version/license 等顶层字段。 | 新增 `skill_metadata.py`：按 `顶层 > metadata.kb.* > 缺省` 归一，支持 `.` 与 `kb` 映射两种旧写法，`interview/delivery/office` 归一到 task/writing，内置缺许可按项目 MIT 处理，用户包不编许可；`skills.py` 的种子与仓库读取共用该层。13 个种子补 task/domain/version/deliverable/license 等顶层字段，保留原 kind 旧值与 id/显示名/触发词/别名；旧嵌套字段不删。 | **已修（自验，2026-12-24）**：`test_skill_metadata.py` 4 passed、`test_skills.py` 14 passed；`kbx_skill_meta` 用新归一层重建 22 条、差异 0；全量 product/native 926 passed（仅 S-474 两项）、kb_core+legacy 102 passed；静态检查全过。部署后 `/api/skills` 复验见 T1-2 验收卡。 |

@@ -17,6 +17,30 @@ triggers:
 - 改错
 source: builtin
 legacy_id: jiancha
+license: MIT
+task: review
+domain: 质检,审校
+deliverable: 审校意见
+version: 1.0.0
+roles:
+- A5
+- A6
+- A8
+primary: 'false'
+compatible_with:
+- gongwen
+- lunwen
+- jishu-wendang
+- guifan
+- zhaobiao
+- biaoshu
+- fangan
+- zhidu
+- ppt
+- excel
+- capital-21c
+requires_tools:
+- doc_check
 ---
 
 # 交付前质检 / 退稿意见

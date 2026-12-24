@@ -17,6 +17,11 @@ triggers:
 - 工作表
 source: builtin
 legacy_id: excel
+license: MIT
+task: write,revise,review,polish
+domain: 统计,管理
+deliverable: xlsx
+version: 1.0.0
 ---
 
 # 台账 / 清单 / 统计表

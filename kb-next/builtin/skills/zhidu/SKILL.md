@@ -16,6 +16,11 @@ triggers:
 source: builtin
 legacy_id: zhidu
 doctype: zhidu
+license: MIT
+task: write,revise,review,polish
+domain: 制度,管理
+deliverable: docx
+version: 1.0.0
 ---
 
 # 制度起草
