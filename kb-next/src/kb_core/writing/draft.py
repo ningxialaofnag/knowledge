@@ -162,8 +162,14 @@ def _materials_block(materials: list[dict], limit_each: int = 900) -> str:
     return '\n'.join(lines)
 
 
-def _parse_sections(text: str) -> list[dict]:
-    """把「【小节】x」格式的正文还原成章节结构。"""
+def _parse_sections(text: str, headings: list[str] | None = None) -> list[dict]:
+    """把正文还原成章节结构。
+
+    主格式仍是「【小节】x」；模型偶尔会走成「一、x」或直接一行 x。
+    打包时传入已确认方案/文种配置的章节名作为允许集合，只有整行精确命中
+    才当标题，避免把正文里的同名短句误判成章节。
+    """
+    expected = [str(item).strip() for item in (headings or []) if str(item).strip()]
     sections, cur = [], None
     for line in (text or '').split('\n'):
         s = line.strip()
@@ -172,6 +178,12 @@ def _parse_sections(text: str) -> list[dict]:
             cur = {'heading': m.group(1).strip(), 'level': 1, 'paragraphs': []}
             sections.append(cur)
             continue
+        if expected:
+            plain = re.sub(r'^(?:[一二三四五六七八九十]+[、.]|\d+[、.])\s*', '', s).strip()
+            if plain in expected:
+                cur = {'heading': plain, 'level': 1, 'paragraphs': []}
+                sections.append(cur)
+                continue
         if s:
             if cur is None:
                 cur = {'heading': '', 'level': 1, 'paragraphs': []}

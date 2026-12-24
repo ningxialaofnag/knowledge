@@ -8,6 +8,7 @@ from docx.shared import RGBColor
 
 import kb_core.profile as kb_profile
 from kb_core.tools import doc_write as doc_write_module
+from kb_core.writing.draft import _parse_sections
 
 
 def _promo_sections():
@@ -89,3 +90,20 @@ def test_promo_docx_style_is_clean_and_keeps_customer_sections(tmp_path, monkeyp
     body_run = body.runs[0]
     assert body_run.font.name == '微软雅黑'
     assert body_run.font.size is not None and abs(body_run.font.size.pt - 11) < 0.1
+
+
+def test_plain_section_heading_lines_are_parsed_with_expected_names():
+    text = (
+        '知识中枢企业版介绍\n\n'
+        '是什么\n\n'
+        '这是产品定位。\n\n'
+        '解决什么问题\n\n'
+        '这是客户问题。\n'
+    )
+    sections = _parse_sections(text, ['是什么', '解决什么问题'])
+    assert [item['heading'] for item in sections] == ['', '是什么', '解决什么问题']
+    assert sections[0]['paragraphs'] == ['知识中枢企业版介绍']
+    assert sections[1]['paragraphs'] == ['这是产品定位。']
+    assert sections[2]['paragraphs'] == ['这是客户问题。']
+    # 不传允许章节名时保持旧行为，不凭猜测把正文短句当标题。
+    assert [item['heading'] for item in _parse_sections(text)] == ['']

@@ -679,7 +679,7 @@ def pack(run_id: str, spec: dict, route_res: dict, draft_res: dict,
     if revise_res.get('text'):
         sections = draft_res.get('sections') or []
         from kb_core.writing.draft import _parse_sections
-        sections = _parse_sections(revise_res['text'])
+        sections = _parse_sections(revise_res['text'], list(spec.get('sections') or []))
 
     sections = copy.deepcopy(sections)
     style = _doc_style(spec)
