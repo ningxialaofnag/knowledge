@@ -358,6 +358,44 @@ def test_compatible_with_mismatch_is_not_hard_combined():
     assert conflict['dropped'] == 'task-other'
 
 
+def test_compatible_with_accepts_one_declared_side_for_domain_and_task():
+    catalog = {
+        'gongwen': _skill(
+            'gongwen', 'writing', name='公文写作', triggers=['通知'], task='write,revise'
+        ),
+        'ehs-expert': _skill(
+            'ehs-expert',
+            'domain',
+            name='安全环保专家',
+            triggers=['安全环保'],
+            domain='安全,环保',
+            compatible_with=['gongwen'],
+        ),
+        'writing-task': _skill(
+            'writing-task',
+            'task',
+            name='写作',
+            triggers=['写一份'],
+            task='write',
+            compatible_with=['gongwen', 'ehs-expert'],
+        ),
+    }
+    service = ProductWritingRouteService(call_model=_no_model, timeout=0.2)
+    result = _run(
+        service,
+        {
+            'genre': {'id': 'gongwen', 'name': '通知'},
+            'domains': [{'id': 'ehs-expert', 'name': '安全环保'}],
+            'task': {'id': 'write', 'name': '写作'},
+        },
+        text='写一份安全环保通知',
+        catalog=catalog,
+    )
+    assert _ids(result) == ['gongwen', 'ehs-expert', 'writing-task']
+    assert result['missing'] == []
+    assert not any(row['kind'] == 'compatible_with' for row in result['conflicts'])
+
+
 def test_no_writing_candidate_reports_missing_and_uses_generic_fallback():
     catalog = {'writing-task': _skill('writing-task', 'task', name='写作', task='write')}
     service = ProductWritingRouteService(call_model=_no_model, timeout=0.2)
