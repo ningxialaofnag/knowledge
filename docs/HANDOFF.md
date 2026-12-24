@@ -2,6 +2,16 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 23:27 P3/T3-5 审校清单与领域包接入完成
+
+- **任务**：P3/T3-5（前置 T3-4）；文体包基线审校项 + 领域包专业项；A5/A6 分工不重叠；A3 按领域包 `kb_scope`/`preferred_sources` 检索与给来源；内部库优先不变；缺依据标待核实；无领域包退回基线。
+- **实现**：新增 `product/writing_review.py`（清单提取/A5-A6 互斥分派/缺包回退/领域检索范围）；`writing_route.py` 候选与 `route_plan` 逐包携带 `kb_scope`/`preferred_sources`/`review_profile`；`skills.py`/`skill_metadata.py` 目录与索引保留领域字段；`writing.py` 在运行快照冻结 `review_checklist`、`prepare_case` 落 case 并返回、A5/A6 输入分别引用 `.a5`/`.a6`，旧 Workflow 由 `_ensure_review_checklist_inputs` 回填；review/revise 任务路径同样注入；`writing_prep.py` 把 `retrieval_scope` 放进 A3 输入和证据台账；`writing.json` 用新构建器重生。
+- **验证**：T3-5 定向 **9 passed**；相关链 **162 passed**；`check.sh` **EXIT=0**（product/native **1130 passed**、kb_core/legacy **102 passed**）；compileall/ruff/no_flask/no_cloud 全过；`review-demo.json` 的 10 项 checks 全 true（`gongwen:SKILL.md` 基线 9 项、`ehs-expert:references/checklist.md` 专业项 11 项、A5/A6 交集为空、无领域包无专业项、缺包回退、A3 来源优先级内部库优先）。
+- **生产只读**：前后快照 **IDENTICAL**（七表 22/22/22/22/0/52/5，许可非空 8，max audit 52）；四服务 active、版本 1.6.6、`/api/about` commit `5077f0e`、`/healthz` ok；未部署/未重启/未改生产数据。
+- **代码/证据**：代码与证据提交 `475094d`；证据 `docs/evidence/kb2/P3/T3-5/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`review_demo.py`、`review-demo.json`、测试输出、`check-full.txt`、`static-checks.txt`、`production/`）。
+- **残余**：T3-6 缺工具/缺插件界面提示与阶段闭环；T4 实测；S-483 仍在；真实测试会话 `f1bb43e9…`、`ed26f76c…` 仍待确认。
+- **下一步**：**P3/T3-6 缺工具/缺插件提示与阶段闭环**；缺包/缺工具/无权限给可操作提示与安装/启用/授权入口，不静默跳过；复跑多技能+工具最小闭环；写 P3 阶段门。
+
 ## 2026-12-24 23:15 P3/T3-4 插件工具挂写作角色完成
 
 - **任务**：P3/T3-4（前置 T3-3）；扩展中心增加与对话挂接分开的写作授权；A1/A2/A8 不开放插件，A3/A4/A5/A6/A7 按权限收敛；只允许 `route_plan` 的 `requires_tools` 且已安装/启用/已授权/权限已确认/运行时存在的插件工具；基础只读集 ∪ 插件工具；越权与缺状态拒绝并给可操作提示；插件工具调用与授权决策写 `kbx_audit_log`；运行前冻结工具与技能版本。
