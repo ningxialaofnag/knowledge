@@ -479,9 +479,11 @@ class ProductWritingRouteService:
             return 'excludes', '两个技能包在元数据里声明为互斥'
         left_compat = {_fold(value) for value in left.get('compatible_with') or []}
         right_compat = {_fold(value) for value in right.get('compatible_with') or []}
-        if left_compat and not (right_ids & left_compat):
-            return 'compatible_with', '一个技能包的可组合列表不包含另一个'
-        if right_compat and not (left_ids & right_compat):
+        # 两个包都声明时，只要一方明确列出另一方即可组合：领域包通常只列
+        # 可搭配的文体包，任务包会同时列文体/领域，不能要求两端都重复写。
+        if (left_compat or right_compat) and not (
+            (right_ids & left_compat) or (left_ids & right_compat)
+        ):
             return 'compatible_with', '一个技能包的可组合列表不包含另一个'
         return '', ''
 

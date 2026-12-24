@@ -4049,3 +4049,11 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-485 | 真实目录上“写通知”/“写论文”没有走规则快路径，任务候选把 `grilling`/`jiancha` 当任务包。 | `normalize_kind` 把旧 interview/delivery 归一为 task，单凭 kind=task 不能区分完整任务包与访谈/质检助手；技能目录记录没暴露 frontmatter 的 `primary`。 | `ProductSkillService._skill_record` 暴露 `primary`；路由候选排除 `kind=task` 且 `primary=false` 的助手（真实目录 `grilling`/`jiancha`）；补 `test_non_primary_task_helpers_are_not_task_candidates`。 | **已修（自验，2026-12-24）**：真实 22 条目录 4 个样例（通知/安全环保通知/论文/修改）全部 `rule` + `fast_rule`、模型未调用；路由定向 10 passed；全量复跑见 T2-2 验收。 |
+
+## 2026-12-24 20:43 P2/T2-4 真实访谈：领域包与任务包被误判互斥（S-486）
+
+> T2-4 真实会话 `f1bb43e9-42c8-445b-b495-5b17f5048c24` 的 `need_brief.domains` 含安全环保，规则已经选中 `ehs-expert`，但确认卡最终只列了公文写作和写作任务，领域包落进 `missing`；`conflicts` 记录 `compatible_with` 冲突，保留 `writing-task`、丢弃 `ehs-expert`。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-486 | 安全环保通知的 `route_plan` 丢掉领域包，并把它记为“与已选包互斥”。 | 真实种子中领域包只列可搭配的文体包（`ehs-expert.compatible_with=[gongwen,...]`），任务包同时列文体和领域（`writing-task.compatible_with=[...,ehs-expert,...]`）；T2-3 的 `_pair_incompatibility` 要求两端列表都包含对方，于是领域×任务总被判冲突。 | 改为“任一方明确列出另一方即可组合”，仍保留任一方列表不含对方的冲突；不放宽 `excludes`；补 `test_compatible_with_accepts_one_declared_side_for_domain_and_task`。 | **已修（自验，2026-12-24）**：路由相关 68 passed；真实会话后续接口实测见 T2-4 验收；未改种子、未写 `kbx_*`。 |
