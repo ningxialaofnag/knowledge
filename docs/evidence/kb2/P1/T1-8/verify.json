@@ -1,0 +1,33 @@
+{
+  "pass": true,
+  "checks": {
+    "unconfirmed_name_is_suggested": true,
+    "catalog_uses_suggestion_and_keeps_id": true,
+    "naming_api_visible": true,
+    "rename_keeps_internal_id": true,
+    "rename_keeps_revision_and_adds_aliases": true,
+    "rename_audit_old_new_actor": true,
+    "skills_payload_exposes_naming": true,
+    "duplicate_name_gives_alternatives": true,
+    "ask_name_off_applies_suggestion_without_question": true,
+    "ask_name_off_has_rename_audit": true
+  },
+  "details": {
+    "rename": {
+      "id": "create-skill",
+      "old_display_name": "Create Skill",
+      "display_name": "创建可复用技能"
+    },
+    "conflict_alternatives": [
+      "审校技能（2）",
+      "审校技能（3）",
+      "审校技能（4）"
+    ],
+    "installed": [
+      "create-skill",
+      "review-skill",
+      "writing-assistant"
+    ]
+  },
+  "isolated_root": "/tmp/t1-8-verify-6r_skz_p"
+}
