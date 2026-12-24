@@ -1,0 +1,5 @@
+count_before=22
+count_after=22
+same_ids=True
+same_names=True
+new_fields=['aliases', 'applicable', 'name_confirmed', 'not_applicable', 'purpose', 'suggested_name']

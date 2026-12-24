@@ -2,6 +2,18 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 19:15 P1/T1-8 中文命名、改名与别名完成
+
+- **任务**：P1/T1-8（T1-7 之后）；安装后给中文建议名/用途/适用与不适用；可采纳/改名；底层 id 不变、旧名留别名；设置“以后不再问”；重名给备选。
+- **实现**：新增 `skill_naming.py`（中文建议名、英文词根映射、查重/备选、用途/适用、命名服务、展示名覆盖）；`skill_meta.py` 新增 `set_display_name`（只改 meta/install/alias 与审计，不改 id/正文/revision）；`skills.py` 应用展示名覆盖；`skill_install.py` 安装时写入建议/用途/适用字段，`ask_name=false` 时直接采纳；`extensions_api.py` 新增命名查询与改名 API；`routes_shell.py` 的 `/api/skills` 暴露命名/别名/适用字段，`/api/skills/get` 支持旧名；`webchat.py` 启动时加载覆盖。
+- **命名口径**：`suggested_name` 是安装/改名留下的用户展示名偏好；命名目录优先使用它，即使后续索引重建刷新 `meta.display_name` 也不回退。改名不改 SKILL.md、内部 `name`、正文或内容 revision。
+- **分支结果**：英文 `Create Skill` 安装后建议「创建技能」，未确认时目录显示建议名；采纳/改名后 id/revision 不变、旧英文/中文名仍可解析；重名返回备选；`ask_name=false` 安装后直接采用建议名并写 `skill.rename` 审计。
+- **测试/静态/巡检**：T1-8 定向 **6 passed**；相关 11 文件 **156 passed**；product/native **1008 passed、2 failed**（仅存量 S-474，`check.sh` 退出 1）；kb_core+legacy **102 passed**；ruff/compileall/no_flask/no_cloud/diff-check 通过；`tools/ui/audit.py --quick` **FAIL: 0**。
+- **生产只读/运行态**：部署前后 `/api/skills` 仍 22 条，id/展示名逐条一致；七表计数与行哈希 22/22/22/22/0/52/5、许可非空 8、max audit 52 均不变；未执行生产改名/安装。生产命名查询返回「公文写作」且已确认。代码提交 `1d05af3`（19:00 自动快照收录数据层）、`d134223`、`081e6f9` 已部署，四服务 active，`/api/version` 1.6.6、commit `081e6f9`。
+- **残余**：设置页的建议名弹窗/采纳按钮/用途展示留 T1-9；命名关键词为确定性兜底，不调用模型；T1-8 未改页面模板。S-474、S-483 仍在。
+- **证据**：`docs/evidence/kb2/P1/T1-8/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`verify_t1_8.py`、`verify.json`、`test-t1-8.txt`、`test-related.txt`、`check-full.txt`、`test-kbcore-legacy.txt`、`static-checks.txt`、`ui-audit.txt`、`runtime-check.txt`、`skills-before/after.json`、`skills-compare.txt`、`production-before/after.json`、`production-compare.txt`、`api/naming-gongwen.json`、`api/production-readonly-checks.txt`）。
+- **下一步**：**P1/T1-9 技能管理接口与设置页**；设置“插件与技能”显示中文名/用途/来源/许可/版本/启停，支持 URL 安装、候选搜索、改名、启停、卸载，内置不可卸载；旧入口保留；多档 UI 巡检 0 失败。
+
 ## 2026-12-24 18:56 P1/T1-7 自动安装、脚本/插件分支与改造器完成
 
 - **任务**：P1/T1-7（T1-6 之后）；标准纯文本自动装并可在设置关闭，缺许可确认本地自用，含脚本/可执行文件转插件入口且不自动执行，缺 description 先改造预览后确认安装。

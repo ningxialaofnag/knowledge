@@ -1,0 +1,71 @@
+T1-8 命令记录（2026-12-24 18:57–19:15 CST）
+
+1) 开工基线
+   git status --short
+   git log --oneline -4
+   结果：HEAD a548934（T1-7 验收与交接），标签 handoff-lead-20261224-1856；
+   /api/skills 22 条与生产快照已先保存。
+
+2) 定向与相关测试
+   cd kb-next
+   .venv/bin/pytest tests/product/test_skill_naming.py -v
+   .venv/bin/pytest tests/product/test_skill_naming.py \
+     tests/product/test_skill_auto_install.py tests/product/test_skill_install.py \
+     tests/product/test_skill_meta.py tests/product/test_skill_metadata.py \
+     tests/product/test_skill_catalog_check.py tests/product/test_host_tools.py \
+     tests/product/test_webchat.py tests/product/test_step18_extensions.py \
+     tests/product/test_skills.py tests/product/test_core_packages.py -q
+   结果：6 passed；相关 11 文件 156 passed。
+   输出：test-t1-8.txt、test-related.txt
+
+3) 隔离环境验证
+   cd rag-stack
+   kb-next/.venv/bin/python docs/evidence/kb2/P1/T1-8/verify_t1_8.py \
+     > docs/evidence/kb2/P1/T1-8/verify.json
+   结果：exit 0，pass=true；英文包中文建议名、安装后未确认展示、
+   别名/用途/适用、命名与改名 API、旧名解析、id/revision 不变、
+   冲突备选、ask_name 关闭自动采纳与审计 10 项检查全 true。
+
+4) 静态检查
+   cd kb-next
+   .venv/bin/ruff check <T1-8 相关源文件与测试>
+   .venv/bin/python -m compileall -q src/langbot/pkg/product
+   .venv/bin/python tools/check_no_flask.py
+   .venv/bin/python tools/check_no_cloud.py
+   git -C .. diff --check
+   结果：全部通过。输出：static-checks.txt
+
+5) 全量回归
+   cd kb-next
+   UV_NO_SYNC=1 ./scripts/check.sh
+   结果：check.sh 退出 1，停在 product/native 两项存量 S-474；
+   product/native：1008 passed、2 failed。
+   .venv/bin/pytest tests/kb_core tests/legacy -q
+   结果：102 passed，exit 0。
+   输出：check-full.txt、check-full-exit.txt、test-kbcore-legacy.txt
+
+6) 代码提交与部署
+   1d05af3  snapshot: 12-24 19:00 · 1 files · skill_meta.py
+   git add <T1-8 其余代码文件>; git commit -F -  # d134223
+   git add kb-next/src/langbot/pkg/product/skill_naming.py; git commit  # 081e6f9
+   kb-next/scripts/restart_app.sh T1-8
+   结果：四服务 active；/api/version 1.6.6、commit 081e6f9。
+   输出：runtime-check.txt
+
+7) 生产只读复核
+   curl /api/skills > api/skills-before.json（部署前）
+   curl /api/skills > api/skills-after.json（部署后）
+   python3 docs/evidence/kb2/P1/T1-7/snapshot_production.py > production-before.json
+   python3 docs/evidence/kb2/P1/T1-7/snapshot_production.py > production-after.json
+   curl /api/product/settings/extensions/skills/gongwen/naming
+   curl /api/product/settings/extensions/skills/settings
+   curl '/api/skills/get?sid=gongwen'
+   结果：22 条 id 与展示名逐条不变；七表 22/22/22/22/0/52/5、
+   许可非空 8、max audit 52 前后相同；未改名、未安装新技能。
+   输出：skills-compare.txt、production-compare.txt、api/*.json、
+   api/production-readonly-checks.txt
+
+8) UI 快速巡检
+   cd rag-stack
+   venv/bin/python tools/ui/audit.py --quick
+   结果：FAIL: 0。输出：ui-audit.txt
