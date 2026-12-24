@@ -1,0 +1,47 @@
+{
+  "pass": true,
+  "license_state": "已安装：许可确认模拟技能；建议名：许可确认模拟技能（待确认）",
+  "transform_state": "已安装：改造模拟技能；建议名：改造模拟技能（待确认）",
+  "dialogs": [
+    "许可证未声明。只有在你确认仅本地自用、不对外分发的前提下才能安装。继续？",
+    "安装失败：SKILL.md 缺少必需的 description\n是否尝试只补格式/字段的改造预览？不会改正文，也不会替你补许可证。",
+    "将只补格式/字段：\n补 description：由智能体补写：用于验证改造流程。\n\n确认后安装？"
+  ],
+  "calls": [
+    {
+      "path": "/api/product/settings/extensions/skills/install-url",
+      "body": {
+        "url": "https://example.com/license.zip"
+      }
+    },
+    {
+      "path": "/api/product/settings/extensions/skills/install-url",
+      "body": {
+        "url": "https://example.com/license.zip",
+        "confirm_local_use": true
+      }
+    },
+    {
+      "path": "/api/product/settings/extensions/skills/install-url",
+      "body": {
+        "url": "https://example.com/needs-transform.zip"
+      }
+    },
+    {
+      "path": "/api/product/settings/extensions/skills/transform",
+      "body": {
+        "url": "https://example.com/needs-transform.zip"
+      }
+    },
+    {
+      "path": "/api/product/settings/extensions/skills/transforms/aaaaaaaaaaaaaaaaaaaaaaaa/install",
+      "body": {}
+    }
+  ],
+  "errors": [
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+  ],
+  "unexpected_errors": [],
+  "screenshot": "docs/evidence/kb2/P1/T1-9/ui/1440x900-agent-ext-install-flow.png"
+}
