@@ -1249,7 +1249,9 @@
             : row.license_source)
         : '';
       const license = row.license
-        ? ('许可 ' + row.license + (licenseSource ? '（' + licenseSource + '）' : ''))
+        ? ('许可 ' + row.license + (licenseSource ? '（' + licenseSource + '）' : '')
+            + (row.license_valid === false && !['未核实', '未声明'].includes(row.license)
+                ? '（SPDX 无效）' : ''))
         : '许可 未核实';
       const meta = [
         row.source ? '来源 ' + row.source : '来源 未核实',

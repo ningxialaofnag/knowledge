@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+import json
 import logging
 import socket
 import zipfile
@@ -20,6 +21,7 @@ from langbot.pkg.product.settings import extensions_api
 from langbot.pkg.product.skill_install import SkillInstaller
 from langbot.pkg.product.skill_meta import SkillMetaStore, SkillScope
 from langbot.pkg.product.skill_naming import SkillNamingService
+from langbot.pkg.product import skill_search as skill_search_module
 from langbot.pkg.product.skill_search import SkillSearchError, search_skill_candidates
 from langbot.pkg.product.skills import ProductSkillService
 from langbot.pkg.utils import constants
@@ -276,6 +278,62 @@ def test_candidate_search_no_result_offers_url_or_zip(monkeypatch) -> None:
     assert result['count'] == 0
     assert 'HTTPS' in result['message']
     assert '.zip' in result['message']
+
+
+def test_candidate_search_retries_short_name_with_skill_term(monkeypatch) -> None:
+    page = 'https://github.com/anthropics/skills/blob/main/skills/docx/SKILL.md'
+
+    def fake_search(query, top_k=8, timeout=None):
+        if query == 'site:github.com docx skill':
+            return {
+                'source': '必应',
+                'items': [{'title': 'docx SKILL.md', 'url': page, 'snippet': 'Word 文档技能'}],
+            }
+        return {'source': '必应', 'items': []}
+
+    monkeypatch.setattr('langbot.pkg.product.skill_search.std_check.search', fake_search)
+    monkeypatch.setattr(
+        'langbot.pkg.product.skill_search._github_metadata',
+        lambda owner, repo, branch='', path='': {
+            'license': '未声明',
+            'license_source': '仓库未找到 LICENSE',
+            'updated_at': '2026-12-22',
+        },
+    )
+    result = asyncio.run(search_skill_candidates('docx 技能包'))
+    assert result['count'] == 1
+    row = result['candidates'][0]
+    assert row['installable'] is True
+    assert row['url'] == 'https://raw.githubusercontent.com/anthropics/skills/main/skills/docx/SKILL.md'
+
+
+def test_github_metadata_reports_package_license_and_invalid_spdx(monkeypatch) -> None:
+    def fake_fetch(url, *, timeout, limit=131072):
+        if 'api.github.com/repos/anthropics/skills/commits' in url:
+            return json.dumps(
+                [{'commit': {'committer': {'date': '2026-12-22T04:41:50Z'}}}]
+            )
+        if url.endswith('/HEAD/LICENSE'):
+            return 'MIT License\n\nCopyright'
+        if url.endswith('/skills/docx/SKILL.md'):
+            return (
+                '---\nname: docx\ndescription: 处理 Word 文档\n'
+                'license: Complete terms in LICENSE.txt\n---\n正文'
+            )
+        if url.endswith('.atom'):
+            return '<feed><updated>2026-12-22T04:41:50Z</updated></feed>'
+        raise AssertionError(url)
+
+    monkeypatch.setattr(skill_search_module, '_fetch_text', fake_fetch)
+    meta = skill_search_module._github_metadata(
+        'anthropics', 'skills', 'main', 'skills/docx/SKILL.md'
+    )
+    assert meta['license'] == 'Complete terms in LICENSE.txt'
+    assert meta['license_valid'] is False
+    assert meta['repo_license'] == 'MIT'
+    assert meta['license_source'] == 'SKILL.md frontmatter'
+    assert meta['updated_at'] == '2026-12-22'
+    assert meta['description'] == '处理 Word 文档'
 
 
 def test_management_api_toggle_and_search(monkeypatch) -> None:

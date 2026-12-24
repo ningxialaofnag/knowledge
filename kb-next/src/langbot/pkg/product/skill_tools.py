@@ -118,10 +118,14 @@ async def invoke(ap, name: str, parameters: dict[str, Any] | None = None) -> str
             license_source = str(row.get('license_source') or '未获取')
             if license_source == '仓库 LICENSE':
                 license_source += '；安装仍按包内声明校验'
+            license_note = '（无效的 SPDX 标识，安装可能拒绝）' if (
+                row.get('license_valid') is False
+                and row.get('license') not in {'未核实', '未声明', None, ''}
+            ) else ''
             lines.append(
                 f"   来源：{row.get('source') or '未核实'}；"
                 f"许可：{row.get('license') or '未核实'}"
-                f"（{license_source}）；"
+                f"（{license_source}）{license_note}；"
                 f"更新时间：{row.get('updated_at') or '未核实'}"
             )
             lines.append(f"   简介：{row.get('summary') or '未提供'}")

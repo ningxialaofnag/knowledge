@@ -762,6 +762,7 @@ async def test_default_chat_runner_passes_conversation_prompt_and_artifacts():
     assert calls[0]['agent_uuid'] == 'agent-1'
     assert calls[0]['payload']['conversation_id'] == conversation['uuid']
     assert calls[0]['payload']['artifact_ids'] == ['art-1']
+    assert calls[0]['payload']['mock'] == {'unsupported_apis': ['send_message']}
     assert calls[0]['prompt_extra'] == '技能正文'
     assert calls[0]['on_result'] is on_result
 

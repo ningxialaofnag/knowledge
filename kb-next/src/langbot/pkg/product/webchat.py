@@ -2386,6 +2386,9 @@ class ProductWebChatService:
             'text': request_data['text'],
             'conversation_id': request_data['conversation']['uuid'],
             'event_type': 'message.received',
+            # Web 对话的最终文本直接显示在页面；不暴露模拟平台发送工具，
+            # 否则模型可能把正文放进 event_reply 而只在最终回复里写摘要。
+            'mock': {'unsupported_apis': ['send_message']},
         }
         if artifact_ids:
             payload['artifact_ids'] = artifact_ids
