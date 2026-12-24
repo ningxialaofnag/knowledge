@@ -878,6 +878,7 @@ class ExtensionCenter:
             await connector.delete_plugin(author, name, delete_data=False)
         except Exception as exc:
             raise ExtensionError(f'卸载失败：{str(exc)[:300]}', 'extension_uninstall_failed') from exc
+        await self._revoke_writing_authorization(plugin_id)
         self._audit('extension.uninstall', plugin_id, ['plugin_id'])
         return {'id': plugin_id, 'removed': True}
 
@@ -1214,6 +1215,91 @@ class ExtensionCenter:
             'chat_tools': merged,
         }
 
+    # ------------------------------------------------------------------ 写作授权
+    def _writing_store(self):
+        from .settings.store import ProductSettingsStore
+
+        store = getattr(self.ap, 'product_settings', None)
+        if store is None:
+            store = ProductSettingsStore(self.ap)
+            self.ap.product_settings = store
+        return store
+
+    async def _writing_grants(self) -> dict[str, list[str]]:
+        from .writing_tools import normalize_grants
+
+        try:
+            values = await self._writing_store().values()
+        except Exception as exc:  # noqa: BLE001 - 读取失败按尚无写作授权处理
+            logger.warning('读取写作插件授权失败：%s', exc)
+            return {}
+        return normalize_grants(values.get('writing_tool_grants_json'))
+
+    async def _revoke_writing_authorization(self, plugin_id: str) -> None:
+        try:
+            await self._writing_store().update(
+                'writing_tool_grants_json',
+                lambda current: {
+                    str(key): value
+                    for key, value in (current or {}).items()
+                    if str(key) != plugin_id
+                },
+            )
+        except Exception as exc:  # noqa: BLE001 - 卸载后撤销授权失败不阻断卸载
+            logger.warning('卸载后撤销写作授权失败：%s', exc)
+
+    async def set_writing_authorization(self, plugin_id: str, enabled: bool) -> dict:
+        """单独授权/取消授权给写作角色；不读取也不修改对话助手的工具白名单。"""
+
+        author, name = self._split_plugin_id(plugin_id)
+        setting = await self._setting(author, name)
+        if setting is None:
+            raise ExtensionError('插件尚未安装', 'extension_not_found')
+        if getattr(setting, 'tombstoned_at', None):
+            raise ExtensionError('插件已下架，不能写作授权', 'extension_unavailable')
+        tools: list[str] = []
+        if enabled:
+            if not setting.enabled:
+                raise ExtensionError('请先启用插件，再开启写作授权', 'extension_disabled')
+            pending = bool(permission_status(self.ap, setting).get('pending_confirmation'))
+            if pending:
+                raise ExtensionError(
+                    '插件权限尚未确认，不能开启写作授权；请先到扩展中心确认权限',
+                    'extension_permission_pending',
+                )
+            connector = self._require_runtime()
+            info = await connector.get_plugin_info(author, name)
+            if not info:
+                raise ExtensionError('运行时没有这个插件的注册信息', 'extension_not_found')
+            tools = _tool_names_from_components(info.get('components') or [])
+            if not tools:
+                raise ExtensionError('这个插件没有工具组件，不能做写作授权', 'extension_no_tools')
+        await self._writing_store().update(
+            'writing_tool_grants_json',
+            lambda current: {
+                **{
+                    str(key): value
+                    for key, value in (current or {}).items()
+                    if str(key) != plugin_id
+                },
+                **({plugin_id: sorted(set(tools))} if enabled else {}),
+            },
+        )
+        self._audit(
+            'extension.writing_authorize' if enabled else 'extension.writing_unauthorize',
+            plugin_id,
+            ['tools'],
+        )
+        grants = await self._writing_grants()
+        return {
+            'plugin_id': plugin_id,
+            'role': 'writing',
+            'tools': sorted(set(tools)),
+            'authorized': bool(enabled),
+            'writing_authorized': bool(grants.get(plugin_id)),
+            'writing_tool_grants': grants,
+        }
+
     async def snapshot(self) -> dict:
         entries, invalid = self.catalog()
         plugins = await self.plugins()
@@ -1268,6 +1354,12 @@ class ExtensionCenter:
         for row in plugins:
             tools = set(row.get('tools') or [])
             row['chat_attached'] = bool(tools) and tools <= chat_tools
+        writing_grants = await self._writing_grants()
+        for row in plugins:
+            granted = set(writing_grants.get(str(row.get('id') or '')) or [])
+            row['writing_authorized'] = bool(granted)
+            row['writing_tools'] = sorted(granted)
+            row['writing_effective'] = bool(granted) and bool(row.get('enabled'))
         for row in catalog_rows:
             installed = plugins_by_id.get(str(row.get('plugin_id') or ''))
             if installed:
@@ -1286,6 +1378,7 @@ class ExtensionCenter:
             'skill_settings': skill_settings,
             'plugins': plugins,
             'catalog': catalog_rows,
+            'writing_tool_grants': writing_grants,
             'tool_labels': TOOL_LABELS,
             'skill_source_labels': SKILL_SOURCE_LABELS,
             'skill_kind_labels': SKILL_KIND_LABELS,

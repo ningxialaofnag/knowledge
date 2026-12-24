@@ -24,6 +24,7 @@ from kb_core import materials as kb_materials
 from kb_core.writing import spec as legacy_spec
 
 from .writing import (
+    ROLE_TOOL_NAMES,
     TASK_LABELS,
     TASK_ROLE_SUBSETS,
     _parse_json_object,
@@ -903,6 +904,9 @@ class ProductWritingPrepService:
         self._agent_lock = asyncio.Lock()
         self._locks: dict[str, asyncio.Lock] = {}
         self._prompt_cache: dict[str, str] = {}
+        # T3-4：写前角色按本次运行临时追加的插件工具与审计上下文；
+        # 以 conversation_id 为键，避免并发写前会话互相覆盖。
+        self._prep_call_overrides: dict[str, dict[str, Any]] = {}
 
     # ------------------------------------------------------------------ helpers
     def _lock(self, conversation_uuid: str) -> asyncio.Lock:
@@ -1403,20 +1407,77 @@ class ProductWritingPrepService:
     ) -> str:
         agent_uuid = await self._agent_uuid(role)
         context = await self.webchat._request_context()
-        result = await self.ap.agent_service.debug_agent(
-            context,
-            agent_uuid,
-            {
-                'text': str(text or '')[:MAX_INTERVIEW_INPUT],
-                'conversation_id': conversation_id,
-                # Prep 不是要回真实平台消息：用非 message 事件，避免 event_reply 把
-                # 正文（问题/JSON）发进模拟渠道而不作为最终文本返回。
-                'event_type': 'prep.turn',
-            },
-            prompt_extra=str(prompt_extra or ''),
-            model_uuid=str(model_uuid or ''),
-        )
+        override = self._prep_call_overrides.pop(conversation_id, None)
+        allowed_tools = None
+        if isinstance(override, dict) and override.get('allowed_tools') is not None:
+            allowed_tools = list(override.get('allowed_tools') or [])
+        audit_context = override.get('audit_context') if isinstance(override, dict) else None
+        kwargs: dict[str, Any] = {
+            'prompt_extra': str(prompt_extra or ''),
+            'model_uuid': str(model_uuid or ''),
+        }
+        if allowed_tools is not None:
+            kwargs['allowed_tools'] = allowed_tools
+
+        async def call():
+            return await self.ap.agent_service.debug_agent(
+                context,
+                agent_uuid,
+                {
+                    'text': str(text or '')[:MAX_INTERVIEW_INPUT],
+                    'conversation_id': conversation_id,
+                    # Prep 不是要回真实平台消息：用非 message 事件，避免 event_reply 把
+                    # 正文（问题/JSON）发进模拟渠道而不作为最终文本返回。
+                    'event_type': 'prep.turn',
+                },
+                **kwargs,
+            )
+
+        if isinstance(audit_context, dict) and audit_context:
+            from .writing_tool_audit import writing_tool_context
+
+            with writing_tool_context(audit_context):
+                result = await call()
+        else:
+            result = await call()
         return str((result or {}).get('final_text') or '')
+
+    async def _configured_prep_tools(self, role: str) -> list[str]:
+        allowed = [str(item) for item in PREP_ALLOWED_TOOLS.get(role, ())]
+        try:
+            agent_uuid = await self._agent_uuid(role)
+            execution = await self.webchat._execution_context()
+            agent = await self.ap.agent_service.get_agent(execution, agent_uuid)
+            config = (agent or {}).get('config') if isinstance(agent, dict) else {}
+            tools = [
+                str(item)
+                for item in (config or {}).get('allowed_tools') or []
+                if str(item) in set(allowed)
+            ]
+            return tools
+        except Exception as exc:  # noqa: BLE001 - 读取不到时退回角色默认只读集
+            logger.debug('读取写前角色工具配置失败（%s）：%s', role, exc)
+            return allowed
+
+    async def _prep_role_tool_plan(self, state: dict[str, Any], role: str) -> dict[str, Any]:
+        from .writing_tools import plugin_runtime_snapshot, role_required_tools, role_tool_plan
+
+        base = await self._configured_prep_tools(role)
+        stage = 'A3' if role == 'evidence' else ('A1' if role == 'interview' else 'A2')
+        required = role_required_tools(state.get('route_plan'), stage)
+        if any(tool not in ROLE_TOOL_NAMES for tool in required):
+            snapshot = await plugin_runtime_snapshot(self.ap)
+        else:
+            snapshot = {'grants': {}, 'plugins': {}, 'runtime': {}}
+        return role_tool_plan(
+            role,
+            base,
+            state.get('route_plan'),
+            snapshot,
+            stage=stage,
+            host_tool_names=ROLE_TOOL_NAMES,
+            role_host_allowed=set(base),
+        )
 
     # ------------------------------------------------------------------ route_plan
     @staticmethod
@@ -2013,6 +2074,31 @@ class ProductWritingPrepService:
         )
         model_uuid = str(state.get('model_uuid') or '')
         prep_id = str(state.get('prep_id') or '')
+        evidence_plan: dict[str, Any] = {}
+        evidence_conversation_id = f'prep:{prep_id}:evidence:{uuid.uuid4().hex}'
+        evidence_override: dict[str, Any] | None = None
+        if include_evidence:
+            evidence_plan = await self._prep_role_tool_plan(state, 'evidence')
+            plugin_denied = [
+                row
+                for row in evidence_plan.get('denied') or []
+                if str(row.get('reason') or '')
+                not in {'host_not_selected', 'host_role_blocked'}
+            ]
+            if evidence_plan.get('plugin') or plugin_denied:
+                try:
+                    execution = await self.webchat._execution_context()
+                    from .writing_tool_audit import record_tool_plan
+
+                    record_tool_plan(
+                        self.ap,
+                        execution,
+                        {'evidence': evidence_plan},
+                        run_id=prep_id,
+                        conversation_id=str(conversation.get('uuid') or ''),
+                    )
+                except Exception as exc:  # noqa: BLE001 - 审计失败不阻断写前准备
+                    logger.warning('写前 A3 工具授权审计失败：%s', exc)
         plan_context = {
             'brief': brief,
             'profile': profile,
@@ -2037,39 +2123,55 @@ class ProductWritingPrepService:
         )
         plan_text = '{}'
         evidence_text = '{}'
-        if include_plan and include_evidence:
-            plan_text, evidence_text = await asyncio.gather(
-                self._call_agent(
+        if include_evidence and evidence_plan.get('plugin'):
+            evidence_override = {
+                'allowed_tools': list(evidence_plan.get('allowed') or []),
+                'audit_context': {
+                    'run_id': prep_id,
+                    'role': 'evidence',
+                    'role_stage': 'A3',
+                    'case_id': '',
+                    'conversation_id': str(conversation.get('uuid') or ''),
+                },
+            }
+            self._prep_call_overrides[evidence_conversation_id] = evidence_override
+        try:
+            if include_plan and include_evidence:
+                plan_text, evidence_text = await asyncio.gather(
+                    self._call_agent(
+                        'plan',
+                        text=plan_user,
+                        prompt_extra=genre_block,
+                        model_uuid=model_uuid,
+                        conversation_id=f'prep:{prep_id}:plan:{uuid.uuid4().hex}',
+                    ),
+                    self._call_agent(
+                        'evidence',
+                        text=evidence_user,
+                        prompt_extra='',
+                        model_uuid=model_uuid,
+                        conversation_id=evidence_conversation_id,
+                    ),
+                )
+            elif include_plan:
+                plan_text = await self._call_agent(
                     'plan',
                     text=plan_user,
                     prompt_extra=genre_block,
                     model_uuid=model_uuid,
                     conversation_id=f'prep:{prep_id}:plan:{uuid.uuid4().hex}',
-                ),
-                self._call_agent(
+                )
+            elif include_evidence:
+                evidence_text = await self._call_agent(
                     'evidence',
                     text=evidence_user,
                     prompt_extra='',
                     model_uuid=model_uuid,
-                    conversation_id=f'prep:{prep_id}:evidence:{uuid.uuid4().hex}',
-                ),
-            )
-        elif include_plan:
-            plan_text = await self._call_agent(
-                'plan',
-                text=plan_user,
-                prompt_extra=genre_block,
-                model_uuid=model_uuid,
-                conversation_id=f'prep:{prep_id}:plan:{uuid.uuid4().hex}',
-            )
-        elif include_evidence:
-            evidence_text = await self._call_agent(
-                'evidence',
-                text=evidence_user,
-                prompt_extra='',
-                model_uuid=model_uuid,
-                conversation_id=f'prep:{prep_id}:evidence:{uuid.uuid4().hex}',
-            )
+                    conversation_id=evidence_conversation_id,
+                )
+        finally:
+            if evidence_override is not None:
+                self._prep_call_overrides.pop(evidence_conversation_id, None)
         plan = _parse_json_object(plan_text) if include_plan else {}
         evidence = _parse_json_object(evidence_text) if include_evidence else {}
         if not isinstance(plan, dict):

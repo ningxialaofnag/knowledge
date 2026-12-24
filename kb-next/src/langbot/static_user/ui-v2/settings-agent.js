@@ -1174,6 +1174,11 @@
           ? `<span class="agent-op ok">已挂接对话助手</span><button type="button" class="btn sm" onclick="agentAttachPlugin(${jarg(row.id)}, false)">取消挂接</button>`
           : `<button type="button" class="btn sm" onclick="agentAttachPlugin(${jarg(row.id)}, true)">挂接对话助手</button>`)
         : '';
+      const writingGrant = tools.length
+        ? (row.writing_authorized
+          ? `<span class="agent-op ${row.writing_effective ? 'ok' : 'bad'}">${row.writing_effective ? '已授权写作角色' : '已授权但插件停用'}</span><button type="button" class="btn sm" onclick="agentAuthorizeWriting(${jarg(row.id)}, false)">取消写作授权</button>`
+          : `<button type="button" class="btn sm" onclick="agentAuthorizeWriting(${jarg(row.id)}, true)">授权写作角色</button>`)
+        : '';
       return `
         <div class="agent-line">
           <div class="grow">
@@ -1186,6 +1191,7 @@
             <span class="agent-op ${row.enabled ? 'ok' : 'bad'}">${row.enabled ? '启用' : '停用'}</span>
             <button type="button" class="btn sm" onclick="agentTogglePlugin(${jarg(row.id)}, ${row.enabled ? 'true' : 'false'})">${row.enabled ? '停用' : '启用'}</button>
             ${attach}
+            ${writingGrant}
             <button type="button" class="btn sm" onclick="agentUninstallPlugin(${jarg(row.id)})">卸载</button>
           </div>
         </div>`;
@@ -1484,6 +1490,15 @@
     } catch (e) { setState('agentExtState', '挂接失败：' + e.message); }
   }
 
+  async function agentAuthorizeWriting(id, enabled) {
+    setState('agentExtState', enabled ? '授权写作角色中…' : '取消写作授权中…');
+    try {
+      await api('/api/product/settings/extensions/plugins/' + pluginPath(id) + '/attach', { method: 'POST', body: JSON.stringify({ role: 'writing', enabled }) });
+      setState('agentExtState', enabled ? '已授权写作角色（仅 A3–A7，且只使用本次技能声明的工具）' : '已取消写作授权（不影响对话助手挂接）');
+      await loadAgentExt();
+    } catch (e) { setState('agentExtState', '写作授权失败：' + e.message); }
+  }
+
   async function agentUninstallPlugin(id) {
     if (!window.confirm('卸载插件 ' + id + '？原有配置数据保留，插件文件与安装记录移除。')) return;
     setState('agentExtState', '卸载中…');
@@ -1631,7 +1646,7 @@
     onChannelPlatformChange, saveAgentChannel,
     loadAgentFlow, saveAgentRole, applyAgentFlowUnifiedModel, saveAgentFlowPolicy,
     loadAgentExt, loadAgentPolicy, saveAgentPolicy,
-    agentInstallEntry, agentTogglePlugin, agentAttachPlugin, agentUninstallPlugin,
+    agentInstallEntry, agentTogglePlugin, agentAttachPlugin, agentAuthorizeWriting, agentUninstallPlugin,
     agentUploadPlugin, agentUploadSkill, agentDeleteSkill, agentLoadLicenses, agentShowLicense,
     agentInstallSkillUrl, agentInstallSkillFromCandidate, agentSearchSkillCandidates,
     agentSaveSkillSettings, agentAcceptSkillName, agentRenameSkill, agentToggleSkill

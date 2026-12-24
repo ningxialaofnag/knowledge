@@ -1,0 +1,523 @@
+{
+ "allowed": {
+  "draft": {
+   "role": "draft",
+   "stage": "A4",
+   "label": "起草",
+   "blocked": false,
+   "base": [
+    "kb_search"
+   ],
+   "required": [
+    "demo_search"
+   ],
+   "plugin": [
+    "demo_search"
+   ],
+   "allowed": [
+    "kb_search",
+    "demo_search"
+   ],
+   "satisfied": [
+    {
+     "tool": "demo_search",
+     "source": "plugin",
+     "plugin_id": "acme/demo"
+    }
+   ],
+   "denied": [],
+   "plugins": {
+    "acme/demo": {
+     "tools": [
+      "demo_search"
+     ],
+     "version": "0.1.0",
+     "digest": "sha256:demo"
+    }
+   }
+  },
+  "initial": {
+   "role": "initial",
+   "stage": "A5",
+   "label": "结构审",
+   "blocked": false,
+   "base": [
+    "kb_search"
+   ],
+   "required": [
+    "demo_search"
+   ],
+   "plugin": [
+    "demo_search"
+   ],
+   "allowed": [
+    "kb_search",
+    "demo_search"
+   ],
+   "satisfied": [
+    {
+     "tool": "demo_search",
+     "source": "plugin",
+     "plugin_id": "acme/demo"
+    }
+   ],
+   "denied": [],
+   "plugins": {
+    "acme/demo": {
+     "tools": [
+      "demo_search"
+     ],
+     "version": "0.1.0",
+     "digest": "sha256:demo"
+    }
+   }
+  },
+  "detailed": {
+   "role": "detailed",
+   "stage": "A6",
+   "label": "事实审",
+   "blocked": false,
+   "base": [
+    "kb_search"
+   ],
+   "required": [
+    "demo_search"
+   ],
+   "plugin": [
+    "demo_search"
+   ],
+   "allowed": [
+    "kb_search",
+    "demo_search"
+   ],
+   "satisfied": [
+    {
+     "tool": "demo_search",
+     "source": "plugin",
+     "plugin_id": "acme/demo"
+    }
+   ],
+   "denied": [],
+   "plugins": {
+    "acme/demo": {
+     "tools": [
+      "demo_search"
+     ],
+     "version": "0.1.0",
+     "digest": "sha256:demo"
+    }
+   }
+  },
+  "revise": {
+   "role": "revise",
+   "stage": "A7",
+   "label": "修订",
+   "blocked": false,
+   "base": [
+    "kb_search"
+   ],
+   "required": [
+    "demo_search"
+   ],
+   "plugin": [
+    "demo_search"
+   ],
+   "allowed": [
+    "kb_search",
+    "demo_search"
+   ],
+   "satisfied": [
+    {
+     "tool": "demo_search",
+     "source": "plugin",
+     "plugin_id": "acme/demo"
+    }
+   ],
+   "denied": [],
+   "plugins": {
+    "acme/demo": {
+     "tools": [
+      "demo_search"
+     ],
+     "version": "0.1.0",
+     "digest": "sha256:demo"
+    }
+   }
+  },
+  "final": {
+   "role": "final",
+   "stage": "A8",
+   "label": "终审",
+   "blocked": true,
+   "base": [
+    "kb_search"
+   ],
+   "required": [
+    "demo_search"
+   ],
+   "plugin": [],
+   "allowed": [
+    "kb_search"
+   ],
+   "satisfied": [],
+   "denied": [
+    {
+     "tool": "demo_search",
+     "reason": "role_blocked",
+     "message": "A8（终审）不开放插件工具",
+     "fix": "A1/A2/A8 只使用内置只读工具；插件工具仅 A3–A7 可按写作授权使用"
+    }
+   ],
+   "plugins": {}
+  }
+ },
+ "snapshot": {
+  "generated_at": "2026-12-24 23:09:53",
+  "conversation_id": "demo-conv",
+  "policy": {
+   "plugin_stages": [
+    "A3",
+    "A4",
+    "A5",
+    "A6",
+    "A7"
+   ],
+   "blocked_stages": [
+    "A1",
+    "A2",
+    "A8"
+   ]
+  },
+  "roles": {
+   "draft": {
+    "role": "draft",
+    "stage": "A4",
+    "label": "起草",
+    "blocked": false,
+    "base": [
+     "kb_search"
+    ],
+    "required": [
+     "demo_search"
+    ],
+    "plugin": [
+     "demo_search"
+    ],
+    "allowed": [
+     "kb_search",
+     "demo_search"
+    ],
+    "satisfied": [
+     {
+      "tool": "demo_search",
+      "source": "plugin",
+      "plugin_id": "acme/demo"
+     }
+    ],
+    "denied": [],
+    "plugins": {
+     "acme/demo": {
+      "tools": [
+       "demo_search"
+      ],
+      "version": "0.1.0",
+      "digest": "sha256:demo"
+     }
+    }
+   },
+   "initial": {
+    "role": "initial",
+    "stage": "A5",
+    "label": "结构审",
+    "blocked": false,
+    "base": [
+     "kb_search"
+    ],
+    "required": [
+     "demo_search"
+    ],
+    "plugin": [
+     "demo_search"
+    ],
+    "allowed": [
+     "kb_search",
+     "demo_search"
+    ],
+    "satisfied": [
+     {
+      "tool": "demo_search",
+      "source": "plugin",
+      "plugin_id": "acme/demo"
+     }
+    ],
+    "denied": [],
+    "plugins": {
+     "acme/demo": {
+      "tools": [
+       "demo_search"
+      ],
+      "version": "0.1.0",
+      "digest": "sha256:demo"
+     }
+    }
+   },
+   "detailed": {
+    "role": "detailed",
+    "stage": "A6",
+    "label": "事实审",
+    "blocked": false,
+    "base": [
+     "kb_search"
+    ],
+    "required": [
+     "demo_search"
+    ],
+    "plugin": [
+     "demo_search"
+    ],
+    "allowed": [
+     "kb_search",
+     "demo_search"
+    ],
+    "satisfied": [
+     {
+      "tool": "demo_search",
+      "source": "plugin",
+      "plugin_id": "acme/demo"
+     }
+    ],
+    "denied": [],
+    "plugins": {
+     "acme/demo": {
+      "tools": [
+       "demo_search"
+      ],
+      "version": "0.1.0",
+      "digest": "sha256:demo"
+     }
+    }
+   },
+   "revise": {
+    "role": "revise",
+    "stage": "A7",
+    "label": "修订",
+    "blocked": false,
+    "base": [
+     "kb_search"
+    ],
+    "required": [
+     "demo_search"
+    ],
+    "plugin": [
+     "demo_search"
+    ],
+    "allowed": [
+     "kb_search",
+     "demo_search"
+    ],
+    "satisfied": [
+     {
+      "tool": "demo_search",
+      "source": "plugin",
+      "plugin_id": "acme/demo"
+     }
+    ],
+    "denied": [],
+    "plugins": {
+     "acme/demo": {
+      "tools": [
+       "demo_search"
+      ],
+      "version": "0.1.0",
+      "digest": "sha256:demo"
+     }
+    }
+   },
+   "final": {
+    "role": "final",
+    "stage": "A8",
+    "label": "终审",
+    "blocked": true,
+    "base": [
+     "kb_search"
+    ],
+    "required": [
+     "demo_search"
+    ],
+    "plugin": [],
+    "allowed": [
+     "kb_search"
+    ],
+    "satisfied": [],
+    "denied": [
+     {
+      "tool": "demo_search",
+      "reason": "role_blocked",
+      "message": "A8（终审）不开放插件工具",
+      "fix": "A1/A2/A8 只使用内置只读工具；插件工具仅 A3–A7 可按写作授权使用"
+     }
+    ],
+    "plugins": {}
+   }
+  },
+  "plugin_grants": {
+   "acme/demo": [
+    "demo_search"
+   ]
+  },
+  "plugins": {
+   "acme/demo": {
+    "installed": true,
+    "enabled": true,
+    "permission_pending": false,
+    "tools": [
+     "demo_search"
+    ],
+    "version": "0.1.0",
+    "digest": "sha256:demo"
+   }
+  },
+  "runtime": {
+   "enabled": true,
+   "connected": true
+  },
+  "skills": [
+   {
+    "id": "demo-writing",
+    "role": "writing",
+    "revision": "rev-demo",
+    "digest": "sha256:demo-skill",
+    "roles": [],
+    "requires_tools": []
+   }
+  ],
+  "route_tools_needed": [
+   "demo_search"
+  ],
+  "denied": [
+   {
+    "tool": "demo_search",
+    "reason": "role_blocked",
+    "message": "A8（终审）不开放插件工具",
+    "fix": "A1/A2/A8 只使用内置只读工具；插件工具仅 A3–A7 可按写作授权使用",
+    "role": "final",
+    "stage": "A8"
+   }
+  ]
+ },
+ "negative": {
+  "not_authorized": {
+   "role": "draft",
+   "stage": "A4",
+   "label": "起草",
+   "blocked": false,
+   "base": [
+    "kb_search"
+   ],
+   "required": [
+    "demo_search"
+   ],
+   "plugin": [],
+   "allowed": [
+    "kb_search"
+   ],
+   "satisfied": [],
+   "denied": [
+    {
+     "tool": "demo_search",
+     "reason": "not_authorized",
+     "message": "插件 acme/demo 还没有授权给写作角色使用工具「demo_search」",
+     "fix": "到扩展中心→插件与技能→写作授权开启（与对话助手挂接分开）",
+     "plugins": [
+      "acme/demo"
+     ]
+    }
+   ],
+   "plugins": {}
+  },
+  "disabled": {
+   "role": "draft",
+   "stage": "A4",
+   "label": "起草",
+   "blocked": false,
+   "base": [
+    "kb_search"
+   ],
+   "required": [
+    "demo_search"
+   ],
+   "plugin": [],
+   "allowed": [
+    "kb_search"
+   ],
+   "satisfied": [],
+   "denied": [
+    {
+     "tool": "demo_search",
+     "reason": "plugin_disabled",
+     "message": "工具「demo_search」所属插件未启用：acme/demo",
+     "fix": "到扩展中心启用该插件后重试",
+     "plugins": [
+      "acme/demo"
+     ]
+    }
+   ],
+   "plugins": {}
+  },
+  "permission_pending": {
+   "role": "draft",
+   "stage": "A4",
+   "label": "起草",
+   "blocked": false,
+   "base": [
+    "kb_search"
+   ],
+   "required": [
+    "demo_search"
+   ],
+   "plugin": [],
+   "allowed": [
+    "kb_search"
+   ],
+   "satisfied": [],
+   "denied": [
+    {
+     "tool": "demo_search",
+     "reason": "permission_pending",
+     "message": "工具「demo_search」所属插件权限尚未确认：acme/demo",
+     "fix": "到扩展中心确认插件声明的权限后再开启写作授权",
+     "plugins": [
+      "acme/demo"
+     ]
+    }
+   ],
+   "plugins": {}
+  },
+  "not_installed": {
+   "role": "draft",
+   "stage": "A4",
+   "label": "起草",
+   "blocked": false,
+   "base": [
+    "kb_search"
+   ],
+   "required": [
+    "demo_search"
+   ],
+   "plugin": [],
+   "allowed": [
+    "kb_search"
+   ],
+   "satisfied": [],
+   "denied": [
+    {
+     "tool": "demo_search",
+     "reason": "plugin_not_installed",
+     "message": "没有找到提供工具「demo_search」的已安装插件",
+     "fix": "到扩展中心安装并启用声明该工具的插件，再开启写作授权"
+    }
+   ],
+   "plugins": {}
+  }
+ }
+}

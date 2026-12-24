@@ -1,5 +1,6 @@
 """Let a workflow step run an Agent, a tool or another processor and use what it answers."""
 
+import contextlib
 import copy
 import json
 import time
@@ -173,24 +174,32 @@ async def run_agent(
     )
     answer = ''
     parts: list[str] = []
-    async with aclosing(
-        ap.agent_run_orchestrator.run(
-            envelope,
-            binding,
-            adapter_context={
-                '_execution_context': runtime.execution_context,
-                '_product_skill_catalog': skill_catalog,
-                **(runtime.delivery if live else {}),
-            },
-        )
-    ) as stream:
-        async for output in stream:
-            current = output_text(output)
-            if type(output).__name__ == 'MessageChunk':
-                answer = current or answer
-            elif current:
-                parts.append(current)
-                answer = ''
+    audit_context = config.get('_writing_audit') if isinstance(config, dict) else None
+    if isinstance(audit_context, dict) and audit_context:
+        from ..product.writing_tool_audit import writing_tool_context
+
+        audit_scope = writing_tool_context(audit_context)
+    else:
+        audit_scope = contextlib.nullcontext()
+    with audit_scope:
+        async with aclosing(
+            ap.agent_run_orchestrator.run(
+                envelope,
+                binding,
+                adapter_context={
+                    '_execution_context': runtime.execution_context,
+                    '_product_skill_catalog': skill_catalog,
+                    **(runtime.delivery if live else {}),
+                },
+            )
+        ) as stream:
+            async for output in stream:
+                current = output_text(output)
+                if type(output).__name__ == 'MessageChunk':
+                    answer = current or answer
+                elif current:
+                    parts.append(current)
+                    answer = ''
     answer = '\n'.join([*parts, answer] if answer else parts).strip()
     if not deliver:
         return answer

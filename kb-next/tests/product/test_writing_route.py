@@ -472,6 +472,9 @@ def test_route_plan_records_required_tools_once_per_package():
         text='写一份安全环保通知',
     )
     assert result['tools_needed'] == ['kb_search', 'web_search']
+    by_id = {row['id']: row for row in result['skills']}
+    assert by_id['gongwen']['requires_tools'] == ['kb_search', 'web_search']
+    assert by_id['ehs-expert']['requires_tools'] == ['kb_search']
 
 
 def test_options_lists_candidates_without_calling_model():

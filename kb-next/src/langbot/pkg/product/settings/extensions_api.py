@@ -172,16 +172,21 @@ def register_routes(app, ap) -> None:
                 {'ok': False, 'error': 'enabled 必须是布尔值', 'code': 'extension_request_invalid'}
             ), 400
         role = str(body.get('role') or 'chat')
-        if role != 'chat':
+        if role not in {'chat', 'writing'}:
             return jsonify(
                 {
                     'ok': False,
-                    'error': '插件工具只能挂接对话助手；写作角色仅允许内置只读工具',
+                    'error': '插件工具只能挂接对话助手或授权给写作角色（A3–A7）',
                     'code': 'extension_attach_role_unsupported',
                 }
             ), 400
         try:
-            return jsonify({'ok': True, **await _center(ap).attach_to_chat(plugin_id, body['enabled'])})
+            center = _center(ap)
+            if role == 'chat':
+                result = await center.attach_to_chat(plugin_id, body['enabled'])
+            else:
+                result = await center.set_writing_authorization(plugin_id, body['enabled'])
+            return jsonify({'ok': True, **result})
         except ExtensionError as exc:
             return _error(exc)
         except Exception as exc:  # noqa: BLE001
