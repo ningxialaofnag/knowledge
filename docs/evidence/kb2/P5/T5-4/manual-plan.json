@@ -1,0 +1,63 @@
+{
+  "route_version": "route-v2",
+  "skills": [
+    {
+      "id": "ext-route-demo",
+      "role": "writing",
+      "name": "星际探险写作",
+      "task": [
+        "write",
+        "revise",
+        "review",
+        "polish"
+      ],
+      "roles": [],
+      "deliverable": "",
+      "requires_tools": [],
+      "kb_scope": "",
+      "preferred_sources": "",
+      "review_profile": "",
+      "revision": "sha256:0bd2f3cc6639fba8bcdf2776ea7fa6b433c9df95c6a4c8804245d599aa51ae47",
+      "digest": "sha256:b1520bcbc1d51f80488d412816e804d164acd78b704ab2157b34fef0e6391507",
+      "enabled": true,
+      "reason": "用户指定",
+      "confidence": 1.0,
+      "source": "user"
+    }
+  ],
+  "missing": [
+    {
+      "role": "task",
+      "reason": "确认前调整后未选择任务包；确认后会按当前选择运行",
+      "kind": "manual_removed"
+    }
+  ],
+  "unbound": [],
+  "conflicts": [],
+  "needs_clarification": false,
+  "fallback": {
+    "used": false,
+    "role": "writing",
+    "kind": "default_profile",
+    "profile_id": "default",
+    "name": "现有默认写作档案",
+    "reason": ""
+  },
+  "tools_needed": [],
+  "source": "user",
+  "path": "manual",
+  "confidence": 1.0,
+  "catalog_snapshot": "snap-43fb5ab8e7438556",
+  "catalog_size": 23,
+  "model": {
+    "uuid": "",
+    "name": "",
+    "elapsed_ms": 0,
+    "attempts": 0,
+    "status": "not_called",
+    "reason": "确认前手动调整，未调用模型",
+    "failures": []
+  },
+  "fallback_reason": "",
+  "route_ms": 350
+}
