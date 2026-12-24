@@ -4057,3 +4057,11 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-486 | 安全环保通知的 `route_plan` 丢掉领域包，并把它记为“与已选包互斥”。 | 真实种子中领域包只列可搭配的文体包（`ehs-expert.compatible_with=[gongwen,...]`），任务包同时列文体和领域（`writing-task.compatible_with=[...,ehs-expert,...]`）；T2-3 的 `_pair_incompatibility` 要求两端列表都包含对方，于是领域×任务总被判冲突。 | 改为“任一方明确列出另一方即可组合”，仍保留双方列表都不含对方时的冲突；不放宽 `excludes`；补 `test_compatible_with_accepts_one_declared_side_for_domain_and_task`。 | **已修（自验，2026-12-24）**：路由相关 68 passed；修复后真实 22 条目录 + 真实 need_brief 探针三包 `gongwen/ehs-expert/writing-task`、`fast_rule`、`missing=[]`、`conflicts=[]`、模型未调用；真实会话继续修改后 `route_plan` 同样三包（`real/real-continue.json`）；全量 `check.sh` 1054 passed。未改种子、未写 `kbx_*`。 |
+
+## 2026-12-24 20:55 P2/T2-5 UI 实测：点“手动多选”或技能项后浮层自行关闭（S-487）
+
+> 浏览器拦截接口实测：打开技能面板后点“手动多选”，列表重绘，但浮层立即关闭，技能项不可见；点任一技能项也会同样关闭。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-487 | 技能面板点选手势后浮层消失，无法继续多选。 | 点击处理重绘 `#skList`，随后事件继续冒泡到 `document` 的点击关闭判断；原按钮已脱离 DOM，`closest('.sheet')` 失败被误判为点击外部。 | 模式行与技能项 `onclick` 先 `stopPropagation()` 再重绘；浮层保持打开，应用/关闭逻辑不变。 | **已修（自验，2026-12-24）**：匹配到该根因后修复；390/1440 真实页与 6 档拦截探针全部 PASS，`ui-probe` 12 项检查全过；全站 136 项巡检 `FAIL:0`；提交 `d23d985`。 |
