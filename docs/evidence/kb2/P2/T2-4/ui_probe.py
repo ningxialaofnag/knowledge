@@ -329,6 +329,8 @@ def main() -> int:
                 page.wait_for_timeout(700)
                 page.wait_for_selector('#prepRouteSave', timeout=10000)
                 enabled_info = _info(page)
+                editor_screen = OUT / f'{width}x{height}-route-editor.png'
+                page.screenshot(path=str(editor_screen), full_page=False)
                 page.select_option('#prepRoute select[data-role="writing"]', 'lunwen')
                 page.select_option('#prepRoute select[data-role="domain"]', 'ehs-expert')
                 page.select_option('#prepRoute select[data-role="task"]', 'writing-task')
@@ -393,6 +395,7 @@ def main() -> int:
                     'fallback': fallback_ok,
                     'saved_payloads': [item['body'] for item in state['saved']],
                     'screenshots': [
+                        str(editor_screen.relative_to(ROOT)),
                         str(adjusted_screen.relative_to(ROOT)),
                         str(removed_screen.relative_to(ROOT)),
                         str(fallback_screen.relative_to(ROOT)),

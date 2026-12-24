@@ -1,0 +1,32 @@
+# T2-4 关键验证命令（2026-12-24，CST）
+
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+.venv/bin/python -m pytest -q tests/product/test_writing_prep_route.py
+.venv/bin/python -m pytest -q tests/product/test_writing_route.py tests/product/test_writing_route_compose.py tests/product/test_writing_prep.py tests/product/test_writing_prep_route.py tests/product/test_webchat.py tests/product/test_need_brief.py
+.venv/bin/python -m compileall -q src/langbot/pkg/product src/langbot/templates_user tests/product
+.venv/bin/python -m ruff check src/langbot/pkg/product tests/product
+.venv/bin/python tools/check_no_flask.py
+.venv/bin/python tools/check_no_cloud.py
+node --check /tmp/writing-inline.js
+./scripts/check.sh
+
+# 部署
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+kb-next/scripts/restart_app.sh 'T2-4/S-486'
+systemctl is-active kb-next kb-next-gw kb-app-legacy kb-api
+curl -sS http://127.0.0.1:8765/api/version
+curl -sS http://127.0.0.1:8765/healthz
+
+# 真实生产（只新增 1 条测试会话，不确认、不写正文、不写 kbx_*）
+kb-next/.venv/bin/python docs/evidence/kb2/P2/T2-4/production/snapshot_production.py > docs/evidence/kb2/P2/T2-4/production/before.json
+kb-next/.venv/bin/python docs/evidence/kb2/P2/T2-4/real_e2e.py
+# 首次真实运行发现 S-486；修复并重新部署后：
+kb-next/.venv/bin/python docs/evidence/kb2/P2/T2-4/real_catalog_probe.py > docs/evidence/kb2/P2/T2-4/real/real-catalog-probe.json
+kb-next/.venv/bin/python docs/evidence/kb2/P2/T2-4/real_continue.py
+venv/bin/python docs/evidence/kb2/P2/T2-4/real_ui_probe.py
+kb-next/.venv/bin/python docs/evidence/kb2/P2/T2-4/real_adjust_api.py
+kb-next/.venv/bin/python docs/evidence/kb2/P2/T2-4/production/snapshot_production.py > docs/evidence/kb2/P2/T2-4/production/after.json
+
+# UI 与整站巡检
+venv/bin/python docs/evidence/kb2/P2/T2-4/ui_probe.py
+venv/bin/python tools/ui/audit.py

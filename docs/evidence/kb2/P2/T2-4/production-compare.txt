@@ -1,0 +1,21 @@
+T2-4 production read-only comparison
+skill tables:
+  kbx_skill_meta: 22 -> 22 sha_same=True
+  kbx_skill_install: 22 -> 22 sha_same=True
+  kbx_skill_version: 22 -> 22 sha_same=True
+  kbx_skill_alias: 22 -> 22 sha_same=True
+  kbx_skill_settings: 0 -> 0 sha_same=True
+  kbx_audit_log: 52 -> 52 sha_same=True
+  kbx_writing_state: 5 -> 5 sha_same=True
+install.license nonempty: 8 -> 8
+max audit id: 52 -> 52
+writing_prep conversations: 28 -> 29
+with_route_plan: 0 -> 1
+frozen_route_plans: 0 -> 0
+prep agents:
+  知识中枢写作·方案架构师 version 20261224-2 -> 20261224-2 prompt_same True
+  知识中枢写作·证据资料官 version 20261224-2 -> 20261224-2 prompt_same True
+  知识中枢写作·需求访谈官 version 20261224-2 -> 20261224-2 prompt_same True
+existing prep rows unchanged: True
+new prep rows: ['f1bb43e9-42c8-445b-b495-5b17f5048c24']
+  f1bb43e9-42c8-445b-b495-5b17f5048c24 awaiting_confirm route_plan= True skills= ['gongwen', 'ehs-expert', 'writing-task']
