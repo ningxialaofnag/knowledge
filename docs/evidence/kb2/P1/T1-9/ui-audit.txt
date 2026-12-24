@@ -19,3 +19,32 @@
   390x844 search    ok
   390x844 docs      ok
   390x844 wiki      ok
+  390x844 nebula    ok
+  390x844 eval      ok
+  390x844 settings  ok
+ 768x1024 dash      ok
+ 768x1024 agent     ok 外壳菜单3组/8项 素材面板738x401 可滚=True
+ 768x1024 search    ok
+ 768x1024 docs      ok
+ 768x1024 wiki      ok
+ 768x1024 nebula    ok
+ 768x1024 eval      ok
+ 768x1024 settings  ok
+ 1024x768 dash      ok
+ 1024x768 agent     ok 外壳菜单0组/8项 素材面板898x401 可滚=True
+ 1024x768 search    ok
+ 1024x768 docs      ok
+ 1024x768 wiki      ok
+ 1024x768 nebula    ok
+ 1024x768 eval      ok
+ 1024x768 settings  ok
+ 1440x900 dash      ok
+ 1440x900 agent     ok 外壳菜单3组/8项 素材面板460x342 可滚=True
+ 1440x900 search    ok
+ 1440x900 docs      ok
+ 1440x900 wiki      ok
+ 1440x900 nebula    ok
+ 1440x900 eval      ok
+ 1440x900 settings  ok
+
+== FAIL: 0 ==

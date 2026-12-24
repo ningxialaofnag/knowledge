@@ -2,6 +2,18 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 19:37 P1/T1-9 技能管理接口与设置页完成
+
+- **任务**：P1/T1-9（T1-8 之后）；系统设置“插件与技能”显示中文名、用途、来源、许可、版本、启停；支持 URL 安装、候选搜索、改名/采纳建议名、启停、卸载；内置不可卸载；旧入口保留。
+- **实现**：`skill_search.py` 复用现有必应检索做候选搜索（直链标记/错误提示，不编造候选）；`extensions_api.py` 增加候选搜索与启停 API；`skill_naming.py` 目录覆盖加 `enabled`，`set_enabled` 写审计后刷新；`extensions.py` 快照补许可/版本/用途/适用/命名字段与 `skill_settings`；`main.html`/`settings-agent.js` 在既有“技能”卡片内增加自动安装/不再询问开关、URL 安装（缺许可确认、格式改造确认）、候选搜索、确认建议名、改名、启停；保留插件 `.lbpkg`、技能 `.zip` 与许可证入口，不新增页面。
+- **页面实测**：320/390/768/1024/1440/1920 六档全部 0 横向溢出/0 控制台错误/22 行/关键控件齐全；`tools/ui/audit.py --quick` **FAIL:0**；Playwright 拦截 API 实测缺许可确认、改造预览确认与安装成功状态；候选搜索页面实测 8 条、不自动安装、非直链“打开链接”。
+- **测试/静态**：T1-9 定向 **4 passed**；相关 12 文件 **160 passed**；product/native **1012 passed、2 failed**（仅存量 S-474，`check.sh` 退出 1）；kb_core+legacy **102 passed**；ruff/compileall/node --check/no_flask/no_cloud/diff-check 通过。
+- **生产只读/运行态**：扩展快照 22 条技能 + `skill_settings={auto_install:true,ask_name:true}`；`/api/skills` 22 条 id/名称与 T1-8 后逐条一致、旧字段保留；T1-8 → T1-9 七表计数/行哈希不变（22/22/22/22/0/52/5，许可非空 8，max audit 52）；未在生产执行安装/改名/启停。代码提交 `b1a49f8`、`1e41d41` 已部署；四服务 active、`/healthz` ok。
+- **命名/版本说明**：19:00 自动快照 `1d05af3` 收录 T1-8 数据层；19:30 自动快照 `64327ba` 只收录 `evidence/ui-audit.txt`、`ui_probe.py`，不含代码。运行接口的 commit 字段随 HEAD 移动；T1-9 代码提交以 `b1a49f8`/`1e41d41` 为准。
+- **残余**：候选搜索复用必应 RSS，结果质量受引擎影响；非直链只提供“打开链接”，不自动安装。生产未执行真实安装/改名/启停，动作由隔离/API/页面拦截测试覆盖。T1-10 阶段门待做；S-474、S-483 仍在。
+- **证据**：`docs/evidence/kb2/P1/T1-9/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`test-t1-9.txt`、`test-related.txt`、`check-full.txt`、`test-kbcore-legacy.txt`、`static-checks.txt`、`ui-audit.txt`、`ui-probe.txt`、`ui_probe.py`、`install_ui_probe.py`、`search_ui_probe.py`、`ui/*.json/png`、`api/extensions-after.json`、`api/search-candidates.json`、`api/skills-compare.txt`、`production-after.json`、`production-compare.txt`、`runtime-check.txt`）。
+- **下一步**：**P1/T1-10 P1 兼容回归与阶段闭环**；复跑旧 13 种子、`/api/skills`、旧 `skill` 单选、旧 zip 上传/列表/详情、22 条元数据，写 `docs/evidence/kb2/P1/STAGE-GATE.md`，过 P1 阶段门后再进 P2。
+
 ## 2026-12-24 19:15 P1/T1-8 中文命名、改名与别名完成
 
 - **任务**：P1/T1-8（T1-7 之后）；安装后给中文建议名/用途/适用与不适用；可采纳/改名；底层 id 不变、旧名留别名；设置“以后不再问”；重名给备选。

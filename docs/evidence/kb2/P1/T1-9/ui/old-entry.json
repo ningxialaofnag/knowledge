@@ -1,0 +1,14 @@
+{
+  "pass": true,
+  "ext": {
+    "pluginUpload": true,
+    "skillZip": true,
+    "pluginUploadText": true,
+    "skillZipText": true
+  },
+  "about": {
+    "licensesBox": true,
+    "licenseButtons": 4,
+    "licenseText": "第三方组件与许可清单LangBot Apache 2.0LangBot Plugin SDK Apache 2.0mattpocock skills MIT点击查看许可证全文或第三方组件清单。"
+  }
+}

@@ -1,0 +1,15 @@
+== extension snapshot summary ==
+skills 22 skill_settings {'ask_name': True, 'auto_install': True}
+first_skill_keys ['aliases', 'applicable', 'builtin', 'can_delete', 'chars', 'default_enabled', 'doctype', 'enabled', 'id', 'kind', 'kind_label', 'legacy_id', 'license', 'name', 'name_confirmed', 'not_applicable', 'package', 'purpose', 'revision', 'source', 'source_label', 'suggested_name', 'summary', 'tools', 'triggers', 'version']
+first_skill {'id': 'capital-21c', 'name': '21世纪资本论', 'source': 'user', 'license': '', 'version': '1.0.0', 'enabled': True, 'name_confirmed': True, 'purpose': '借鉴《21世纪资本论》的写法与论证方式：围绕资本、不平等、分配与财富积累组织数据、观点和论证，引用有出处、结论有边界'}
+search {'ok': True, 'count': 8, 'source': '必应', 'message': '', 'code': None}
+== toggle unknown skill (no write) ==
+{"code":"skill_not_found","error":"\u6280\u80fd\u5c1a\u672a\u5b89\u88c5","ok":false}
+
+HTTP 404
+== search empty query ==
+{"code":"invalid_query","error":"\u8bf7\u6c42\u4f53\u5fc5\u987b\u662f JSON \u5bf9\u8c61\uff0c\u5e76\u63d0\u4f9b\u5b57\u7b26\u4e32\u5b57\u6bb5 query","ok":false}
+
+HTTP 400
+== healthz ==
+{'status': 'ok', 'version': '1.6.6', 'knowledge_ready': True}
