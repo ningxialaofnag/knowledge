@@ -1,0 +1,2717 @@
+{
+  "profiles": {
+    "320x568": {
+      "label": "手机 320",
+      "pass": true,
+      "checks": {
+        "auto_default": true,
+        "panel_modes": true,
+        "panel_options_loaded": 5,
+        "manual_apply": true,
+        "same_role_replace": true,
+        "replaced_bar": true,
+        "disabled_warning": true,
+        "disabled_discard": true,
+        "manual_send": true,
+        "auto_apply": true,
+        "auto_send": true,
+        "refresh_restore": true,
+        "missing_warning": true
+      },
+      "info": {
+        "initial": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 320,
+            "h": 568
+          }
+        },
+        "opened": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n自动（推荐）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "自动（推荐）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 320,
+            "h": 568
+          }
+        },
+        "selected": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n已选 3 个（文体 1 · 领域 1 · 任务 1）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [],
+          "chosen": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 320,
+            "h": 568
+          }
+        },
+        "applied": {
+          "barText": "技能：公文写作 · 安全环保专家 · 写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [
+            "✦\n    自动（推荐）按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n    手动多选自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [],
+          "chosen": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 320,
+            "h": 568
+          }
+        },
+        "off": {
+          "barText": "技能：安全环保专家 · 写作 · 论文与研究报告\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "ehs-expert",
+            "writing-task",
+            "lunwen"
+          ],
+          "payload": {
+            "skills": [
+              "lunwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "lunwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n已选停用包：诗歌写作；发送前请先在设置里启用。\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n已选 3 个（文体 1 · 领域 1 · 任务 1）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": false
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": true
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [
+            "已选停用包：诗歌写作；发送前请先在设置里启用。"
+          ],
+          "chosen": [
+            "shige",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 320,
+            "h": 568
+          }
+        },
+        "restored": {
+          "barText": "技能：公文写作 · 写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "gongwen",
+            "writing-task"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "writing-task"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [
+            "✦\n    自动（推荐）按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n    手动多选自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "自动（推荐）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 320,
+            "h": 568
+          }
+        },
+        "missing": {
+          "barText": "技能：ghost-skill · 公文写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "ghost-skill",
+            "gongwen"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "ghost-skill"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n这些已选技能不在当前目录：ghost-skill；发送时会给出不可用提示。\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n!\nghost-skill（不在当前目录）\n点一下可移除；也可以先保留，发送时会让后端给出明确提示\n已选 2 个（文体 1 · 领域 0 · 任务 0）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": false
+            },
+            {
+              "id": "writing-task",
+              "on": false
+            },
+            {
+              "id": "ghost-skill",
+              "on": true
+            }
+          ],
+          "notes": [
+            "这些已选技能不在当前目录：ghost-skill；发送时会给出不可用提示。"
+          ],
+          "chosen": [
+            "gongwen",
+            "ghost-skill"
+          ],
+          "countText": "已选 2 个（文体 1 · 领域 0 · 任务 0）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 320,
+            "h": 568
+          }
+        }
+      },
+      "captures": [
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "写一份秋季安全检查通知",
+            "attachments": [],
+            "skills": [
+              "gongwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "gongwen",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        },
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "再按自动选一次",
+            "attachments": [],
+            "skills": [],
+            "skill": "",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        }
+      ],
+      "errors": [],
+      "screenshots": [
+        "docs/evidence/kb2/P2/T2-5/ui/320x568-manual-panel.png",
+        "docs/evidence/kb2/P2/T2-5/ui/320x568-manual-bar.png",
+        "docs/evidence/kb2/P2/T2-5/ui/320x568-disabled-warning.png",
+        "docs/evidence/kb2/P2/T2-5/ui/320x568-refresh.png",
+        "docs/evidence/kb2/P2/T2-5/ui/320x568-missing.png"
+      ]
+    },
+    "390x844": {
+      "label": "手机 390",
+      "pass": true,
+      "checks": {
+        "auto_default": true,
+        "panel_modes": true,
+        "panel_options_loaded": 5,
+        "manual_apply": true,
+        "same_role_replace": true,
+        "replaced_bar": true,
+        "disabled_warning": true,
+        "disabled_discard": true,
+        "manual_send": true,
+        "auto_apply": true,
+        "auto_send": true,
+        "refresh_restore": true,
+        "missing_warning": true
+      },
+      "info": {
+        "initial": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 390,
+            "h": 844
+          }
+        },
+        "opened": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n自动（推荐）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "自动（推荐）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 390,
+            "h": 844
+          }
+        },
+        "selected": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n已选 3 个（文体 1 · 领域 1 · 任务 1）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [],
+          "chosen": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 390,
+            "h": 844
+          }
+        },
+        "applied": {
+          "barText": "技能：公文写作 · 安全环保专家 · 写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [
+            "✦\n    自动（推荐）按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n    手动多选自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [],
+          "chosen": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 390,
+            "h": 844
+          }
+        },
+        "off": {
+          "barText": "技能：安全环保专家 · 写作 · 论文与研究报告\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "ehs-expert",
+            "writing-task",
+            "lunwen"
+          ],
+          "payload": {
+            "skills": [
+              "lunwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "lunwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n已选停用包：诗歌写作；发送前请先在设置里启用。\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n已选 3 个（文体 1 · 领域 1 · 任务 1）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": false
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": true
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [
+            "已选停用包：诗歌写作；发送前请先在设置里启用。"
+          ],
+          "chosen": [
+            "shige",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 390,
+            "h": 844
+          }
+        },
+        "restored": {
+          "barText": "技能：公文写作 · 写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "gongwen",
+            "writing-task"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "writing-task"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [
+            "✦\n    自动（推荐）按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n    手动多选自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "自动（推荐）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 390,
+            "h": 844
+          }
+        },
+        "missing": {
+          "barText": "技能：ghost-skill · 公文写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "ghost-skill",
+            "gongwen"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "ghost-skill"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n这些已选技能不在当前目录：ghost-skill；发送时会给出不可用提示。\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n!\nghost-skill（不在当前目录）\n点一下可移除；也可以先保留，发送时会让后端给出明确提示\n已选 2 个（文体 1 · 领域 0 · 任务 0）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": false
+            },
+            {
+              "id": "writing-task",
+              "on": false
+            },
+            {
+              "id": "ghost-skill",
+              "on": true
+            }
+          ],
+          "notes": [
+            "这些已选技能不在当前目录：ghost-skill；发送时会给出不可用提示。"
+          ],
+          "chosen": [
+            "gongwen",
+            "ghost-skill"
+          ],
+          "countText": "已选 2 个（文体 1 · 领域 0 · 任务 0）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 390,
+            "h": 844
+          }
+        }
+      },
+      "captures": [
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "写一份秋季安全检查通知",
+            "attachments": [],
+            "skills": [
+              "gongwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "gongwen",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        },
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "再按自动选一次",
+            "attachments": [],
+            "skills": [],
+            "skill": "",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        },
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "写一份秋季安全检查通知",
+            "attachments": [],
+            "skills": [
+              "gongwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "gongwen",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        },
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "再按自动选一次",
+            "attachments": [],
+            "skills": [],
+            "skill": "",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        }
+      ],
+      "errors": [],
+      "screenshots": [
+        "docs/evidence/kb2/P2/T2-5/ui/390x844-manual-panel.png",
+        "docs/evidence/kb2/P2/T2-5/ui/390x844-manual-bar.png",
+        "docs/evidence/kb2/P2/T2-5/ui/390x844-disabled-warning.png",
+        "docs/evidence/kb2/P2/T2-5/ui/390x844-refresh.png",
+        "docs/evidence/kb2/P2/T2-5/ui/390x844-missing.png"
+      ]
+    },
+    "768x1024": {
+      "label": "平板 768",
+      "pass": true,
+      "checks": {
+        "auto_default": true,
+        "panel_modes": true,
+        "panel_options_loaded": 5,
+        "manual_apply": true,
+        "same_role_replace": true,
+        "replaced_bar": true,
+        "disabled_warning": true,
+        "disabled_discard": true,
+        "manual_send": true,
+        "auto_apply": true,
+        "auto_send": true,
+        "refresh_restore": true,
+        "missing_warning": true
+      },
+      "info": {
+        "initial": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 768,
+            "h": 1024
+          }
+        },
+        "opened": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n自动（推荐）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "自动（推荐）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 768,
+            "h": 1024
+          }
+        },
+        "selected": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n已选 3 个（文体 1 · 领域 1 · 任务 1）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [],
+          "chosen": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 768,
+            "h": 1024
+          }
+        },
+        "applied": {
+          "barText": "技能：公文写作 · 安全环保专家 · 写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [
+            "✦\n    自动（推荐）按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n    手动多选自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [],
+          "chosen": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 768,
+            "h": 1024
+          }
+        },
+        "off": {
+          "barText": "技能：安全环保专家 · 写作 · 论文与研究报告\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "ehs-expert",
+            "writing-task",
+            "lunwen"
+          ],
+          "payload": {
+            "skills": [
+              "lunwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "lunwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n已选停用包：诗歌写作；发送前请先在设置里启用。\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n已选 3 个（文体 1 · 领域 1 · 任务 1）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": false
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": true
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [
+            "已选停用包：诗歌写作；发送前请先在设置里启用。"
+          ],
+          "chosen": [
+            "shige",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 768,
+            "h": 1024
+          }
+        },
+        "restored": {
+          "barText": "技能：公文写作 · 写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "gongwen",
+            "writing-task"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "writing-task"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [
+            "✦\n    自动（推荐）按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n    手动多选自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "自动（推荐）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 768,
+            "h": 1024
+          }
+        },
+        "missing": {
+          "barText": "技能：ghost-skill · 公文写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "ghost-skill",
+            "gongwen"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "ghost-skill"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n这些已选技能不在当前目录：ghost-skill；发送时会给出不可用提示。\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n!\nghost-skill（不在当前目录）\n点一下可移除；也可以先保留，发送时会让后端给出明确提示\n已选 2 个（文体 1 · 领域 0 · 任务 0）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": false
+            },
+            {
+              "id": "writing-task",
+              "on": false
+            },
+            {
+              "id": "ghost-skill",
+              "on": true
+            }
+          ],
+          "notes": [
+            "这些已选技能不在当前目录：ghost-skill；发送时会给出不可用提示。"
+          ],
+          "chosen": [
+            "gongwen",
+            "ghost-skill"
+          ],
+          "countText": "已选 2 个（文体 1 · 领域 0 · 任务 0）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 768,
+            "h": 1024
+          }
+        }
+      },
+      "captures": [
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "写一份秋季安全检查通知",
+            "attachments": [],
+            "skills": [
+              "gongwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "gongwen",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        },
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "再按自动选一次",
+            "attachments": [],
+            "skills": [],
+            "skill": "",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        },
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "写一份秋季安全检查通知",
+            "attachments": [],
+            "skills": [
+              "gongwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "gongwen",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        },
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "再按自动选一次",
+            "attachments": [],
+            "skills": [],
+            "skill": "",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        }
+      ],
+      "errors": [],
+      "screenshots": [
+        "docs/evidence/kb2/P2/T2-5/ui/768x1024-manual-panel.png",
+        "docs/evidence/kb2/P2/T2-5/ui/768x1024-manual-bar.png",
+        "docs/evidence/kb2/P2/T2-5/ui/768x1024-disabled-warning.png",
+        "docs/evidence/kb2/P2/T2-5/ui/768x1024-refresh.png",
+        "docs/evidence/kb2/P2/T2-5/ui/768x1024-missing.png"
+      ]
+    },
+    "1024x768": {
+      "label": "平板横 1024",
+      "pass": true,
+      "checks": {
+        "auto_default": true,
+        "panel_modes": true,
+        "panel_options_loaded": 5,
+        "manual_apply": true,
+        "same_role_replace": true,
+        "replaced_bar": true,
+        "disabled_warning": true,
+        "disabled_discard": true,
+        "manual_send": true,
+        "auto_apply": true,
+        "auto_send": true,
+        "refresh_restore": true,
+        "missing_warning": true
+      },
+      "info": {
+        "initial": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1024,
+            "h": 768
+          }
+        },
+        "opened": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n自动（推荐）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "自动（推荐）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1024,
+            "h": 768
+          }
+        },
+        "selected": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n已选 3 个（文体 1 · 领域 1 · 任务 1）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [],
+          "chosen": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1024,
+            "h": 768
+          }
+        },
+        "applied": {
+          "barText": "技能：公文写作 · 安全环保专家 · 写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [
+            "✦\n    自动（推荐）按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n    手动多选自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [],
+          "chosen": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1024,
+            "h": 768
+          }
+        },
+        "off": {
+          "barText": "技能：安全环保专家 · 写作 · 论文与研究报告\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "ehs-expert",
+            "writing-task",
+            "lunwen"
+          ],
+          "payload": {
+            "skills": [
+              "lunwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "lunwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n已选停用包：诗歌写作；发送前请先在设置里启用。\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n已选 3 个（文体 1 · 领域 1 · 任务 1）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": false
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": true
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [
+            "已选停用包：诗歌写作；发送前请先在设置里启用。"
+          ],
+          "chosen": [
+            "shige",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1024,
+            "h": 768
+          }
+        },
+        "restored": {
+          "barText": "技能：公文写作 · 写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "gongwen",
+            "writing-task"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "writing-task"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [
+            "✦\n    自动（推荐）按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n    手动多选自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "自动（推荐）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1024,
+            "h": 768
+          }
+        },
+        "missing": {
+          "barText": "技能：ghost-skill · 公文写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "ghost-skill",
+            "gongwen"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "ghost-skill"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n这些已选技能不在当前目录：ghost-skill；发送时会给出不可用提示。\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n!\nghost-skill（不在当前目录）\n点一下可移除；也可以先保留，发送时会让后端给出明确提示\n已选 2 个（文体 1 · 领域 0 · 任务 0）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": false
+            },
+            {
+              "id": "writing-task",
+              "on": false
+            },
+            {
+              "id": "ghost-skill",
+              "on": true
+            }
+          ],
+          "notes": [
+            "这些已选技能不在当前目录：ghost-skill；发送时会给出不可用提示。"
+          ],
+          "chosen": [
+            "gongwen",
+            "ghost-skill"
+          ],
+          "countText": "已选 2 个（文体 1 · 领域 0 · 任务 0）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1024,
+            "h": 768
+          }
+        }
+      },
+      "captures": [
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "写一份秋季安全检查通知",
+            "attachments": [],
+            "skills": [
+              "gongwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "gongwen",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        },
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "再按自动选一次",
+            "attachments": [],
+            "skills": [],
+            "skill": "",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        },
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "写一份秋季安全检查通知",
+            "attachments": [],
+            "skills": [
+              "gongwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "gongwen",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        },
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "再按自动选一次",
+            "attachments": [],
+            "skills": [],
+            "skill": "",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        }
+      ],
+      "errors": [],
+      "screenshots": [
+        "docs/evidence/kb2/P2/T2-5/ui/1024x768-manual-panel.png",
+        "docs/evidence/kb2/P2/T2-5/ui/1024x768-manual-bar.png",
+        "docs/evidence/kb2/P2/T2-5/ui/1024x768-disabled-warning.png",
+        "docs/evidence/kb2/P2/T2-5/ui/1024x768-refresh.png",
+        "docs/evidence/kb2/P2/T2-5/ui/1024x768-missing.png"
+      ]
+    },
+    "1440x900": {
+      "label": "桌面 1440",
+      "pass": true,
+      "checks": {
+        "auto_default": true,
+        "panel_modes": true,
+        "panel_options_loaded": 5,
+        "manual_apply": true,
+        "same_role_replace": true,
+        "replaced_bar": true,
+        "disabled_warning": true,
+        "disabled_discard": true,
+        "manual_send": true,
+        "auto_apply": true,
+        "auto_send": true,
+        "refresh_restore": true,
+        "missing_warning": true
+      },
+      "info": {
+        "initial": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          }
+        },
+        "opened": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n自动（推荐）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "自动（推荐）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          }
+        },
+        "selected": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n已选 3 个（文体 1 · 领域 1 · 任务 1）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [],
+          "chosen": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          }
+        },
+        "applied": {
+          "barText": "技能：公文写作 · 安全环保专家 · 写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [
+            "✦\n    自动（推荐）按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n    手动多选自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [],
+          "chosen": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          }
+        },
+        "off": {
+          "barText": "技能：安全环保专家 · 写作 · 论文与研究报告\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "ehs-expert",
+            "writing-task",
+            "lunwen"
+          ],
+          "payload": {
+            "skills": [
+              "lunwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "lunwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n已选停用包：诗歌写作；发送前请先在设置里启用。\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n已选 3 个（文体 1 · 领域 1 · 任务 1）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": false
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": true
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [
+            "已选停用包：诗歌写作；发送前请先在设置里启用。"
+          ],
+          "chosen": [
+            "shige",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          }
+        },
+        "restored": {
+          "barText": "技能：公文写作 · 写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "gongwen",
+            "writing-task"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "writing-task"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [
+            "✦\n    自动（推荐）按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n    手动多选自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "自动（推荐）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          }
+        },
+        "missing": {
+          "barText": "技能：ghost-skill · 公文写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "ghost-skill",
+            "gongwen"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "ghost-skill"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n这些已选技能不在当前目录：ghost-skill；发送时会给出不可用提示。\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n!\nghost-skill（不在当前目录）\n点一下可移除；也可以先保留，发送时会让后端给出明确提示\n已选 2 个（文体 1 · 领域 0 · 任务 0）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": false
+            },
+            {
+              "id": "writing-task",
+              "on": false
+            },
+            {
+              "id": "ghost-skill",
+              "on": true
+            }
+          ],
+          "notes": [
+            "这些已选技能不在当前目录：ghost-skill；发送时会给出不可用提示。"
+          ],
+          "chosen": [
+            "gongwen",
+            "ghost-skill"
+          ],
+          "countText": "已选 2 个（文体 1 · 领域 0 · 任务 0）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1440,
+            "h": 900
+          }
+        }
+      },
+      "captures": [
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "写一份秋季安全检查通知",
+            "attachments": [],
+            "skills": [
+              "gongwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "gongwen",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        },
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "再按自动选一次",
+            "attachments": [],
+            "skills": [],
+            "skill": "",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        },
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "写一份秋季安全检查通知",
+            "attachments": [],
+            "skills": [
+              "gongwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "gongwen",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        },
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "再按自动选一次",
+            "attachments": [],
+            "skills": [],
+            "skill": "",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        }
+      ],
+      "errors": [],
+      "screenshots": [
+        "docs/evidence/kb2/P2/T2-5/ui/1440x900-manual-panel.png",
+        "docs/evidence/kb2/P2/T2-5/ui/1440x900-manual-bar.png",
+        "docs/evidence/kb2/P2/T2-5/ui/1440x900-disabled-warning.png",
+        "docs/evidence/kb2/P2/T2-5/ui/1440x900-refresh.png",
+        "docs/evidence/kb2/P2/T2-5/ui/1440x900-missing.png"
+      ]
+    },
+    "1920x1080": {
+      "label": "全高清 1920",
+      "pass": true,
+      "checks": {
+        "auto_default": true,
+        "panel_modes": true,
+        "panel_options_loaded": 5,
+        "manual_apply": true,
+        "same_role_replace": true,
+        "replaced_bar": true,
+        "disabled_warning": true,
+        "disabled_discard": true,
+        "manual_send": true,
+        "auto_apply": true,
+        "auto_send": true,
+        "refresh_restore": true,
+        "missing_warning": true
+      },
+      "info": {
+        "initial": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1920,
+            "h": 1080
+          }
+        },
+        "opened": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n自动（推荐）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "自动（推荐）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1920,
+            "h": 1080
+          }
+        },
+        "selected": {
+          "barText": "技能：自动（推荐）",
+          "barVisible": true,
+          "mode": "auto",
+          "selected": [],
+          "payload": {
+            "skills": [],
+            "skill": ""
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n已选 3 个（文体 1 · 领域 1 · 任务 1）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [],
+          "chosen": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1920,
+            "h": 1080
+          }
+        },
+        "applied": {
+          "barText": "技能：公文写作 · 安全环保专家 · 写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [
+            "✦\n    自动（推荐）按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n    手动多选自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [],
+          "chosen": [
+            "gongwen",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1920,
+            "h": 1080
+          }
+        },
+        "off": {
+          "barText": "技能：安全环保专家 · 写作 · 论文与研究报告\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "ehs-expert",
+            "writing-task",
+            "lunwen"
+          ],
+          "payload": {
+            "skills": [
+              "lunwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "lunwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n已选停用包：诗歌写作；发送前请先在设置里启用。\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n已选 3 个（文体 1 · 领域 1 · 任务 1）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": false
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": true
+            },
+            {
+              "id": "ehs-expert",
+              "on": true
+            },
+            {
+              "id": "writing-task",
+              "on": true
+            }
+          ],
+          "notes": [
+            "已选停用包：诗歌写作；发送前请先在设置里启用。"
+          ],
+          "chosen": [
+            "shige",
+            "ehs-expert",
+            "writing-task"
+          ],
+          "countText": "已选 3 个（文体 1 · 领域 1 · 任务 1）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1920,
+            "h": 1080
+          }
+        },
+        "restored": {
+          "barText": "技能：公文写作 · 写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "gongwen",
+            "writing-task"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "writing-task"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": false,
+          "panelText": "",
+          "modeRows": [
+            "✦\n    自动（推荐）按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n    手动多选自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [],
+          "notes": [],
+          "chosen": [],
+          "countText": "自动（推荐）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1920,
+            "h": 1080
+          }
+        },
+        "missing": {
+          "barText": "技能：ghost-skill · 公文写作\n✕",
+          "barVisible": true,
+          "mode": "manual",
+          "selected": [
+            "ghost-skill",
+            "gongwen"
+          ],
+          "payload": {
+            "skills": [
+              "gongwen",
+              "ghost-skill"
+            ],
+            "skill": "gongwen"
+          },
+          "optionsLoaded": true,
+          "optionsCount": 5,
+          "panelVisible": true,
+          "panelText": "选技能\n自动推荐，或手动多选\n✕\n✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改\n◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个\n这些已选技能不在当前目录：ghost-skill；发送时会给出不可用提示。\n文体\n最多 1 个\n◈\n公文写作\n正式公文的通知、请示、报告与函\n触发：通知、公文、请示\n◈\n论文与研究报告\n一个硬论点、方法可复现\n触发：论文、研究报告\n⊘\n诗歌写作（已停用）\n具体意象与节奏控制\n触发：诗、诗歌\n领域\n最多 1 个\n◈\n安全环保专家\n安全与环保方向的要点和审校清单\n触发：安全环保、安全\n任务\n最多 1 个\n◈\n写作\n从需求到成稿的新写任务\n触发：写一篇、写一份\n!\nghost-skill（不在当前目录）\n点一下可移除；也可以先保留，发送时会让后端给出明确提示\n已选 2 个（文体 1 · 领域 0 · 任务 0）\n应用",
+          "modeRows": [
+            "✦\n自动（推荐）\n按需求和内容自动选；确认前还能在卡片里改",
+            "◈\n手动多选\n自己挑文体、领域、任务；最多 1 + 1 + 1 个"
+          ],
+          "picks": [
+            {
+              "id": "gongwen",
+              "on": true
+            },
+            {
+              "id": "lunwen",
+              "on": false
+            },
+            {
+              "id": "shige",
+              "on": false
+            },
+            {
+              "id": "ehs-expert",
+              "on": false
+            },
+            {
+              "id": "writing-task",
+              "on": false
+            },
+            {
+              "id": "ghost-skill",
+              "on": true
+            }
+          ],
+          "notes": [
+            "这些已选技能不在当前目录：ghost-skill；发送时会给出不可用提示。"
+          ],
+          "chosen": [
+            "gongwen",
+            "ghost-skill"
+          ],
+          "countText": "已选 2 个（文体 1 · 领域 0 · 任务 0）",
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "off": [],
+          "viewport": {
+            "w": 1920,
+            "h": 1080
+          }
+        }
+      },
+      "captures": [
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "写一份秋季安全检查通知",
+            "attachments": [],
+            "skills": [
+              "gongwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "gongwen",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        },
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "再按自动选一次",
+            "attachments": [],
+            "skills": [],
+            "skill": "",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        },
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "写一份秋季安全检查通知",
+            "attachments": [],
+            "skills": [
+              "gongwen",
+              "ehs-expert",
+              "writing-task"
+            ],
+            "skill": "gongwen",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        },
+        {
+          "url": "http://127.0.0.1:8765/api/chat/stream",
+          "body": {
+            "session_id": "sid-ui-t25",
+            "text": "再按自动选一次",
+            "attachments": [],
+            "skills": [],
+            "skill": "",
+            "model_uuid": "",
+            "writing_model_uuid": ""
+          }
+        }
+      ],
+      "errors": [],
+      "screenshots": [
+        "docs/evidence/kb2/P2/T2-5/ui/1920x1080-manual-panel.png",
+        "docs/evidence/kb2/P2/T2-5/ui/1920x1080-manual-bar.png",
+        "docs/evidence/kb2/P2/T2-5/ui/1920x1080-disabled-warning.png",
+        "docs/evidence/kb2/P2/T2-5/ui/1920x1080-refresh.png",
+        "docs/evidence/kb2/P2/T2-5/ui/1920x1080-missing.png"
+      ]
+    }
+  },
+  "interactions": {
+    "320x568": {
+      "manual_send": true,
+      "auto_send": true,
+      "refresh_restore": true,
+      "missing_warning": true
+    },
+    "390x844": {
+      "manual_send": true,
+      "auto_send": true,
+      "refresh_restore": true,
+      "missing_warning": true
+    },
+    "768x1024": {
+      "manual_send": true,
+      "auto_send": true,
+      "refresh_restore": true,
+      "missing_warning": true
+    },
+    "1024x768": {
+      "manual_send": true,
+      "auto_send": true,
+      "refresh_restore": true,
+      "missing_warning": true
+    },
+    "1440x900": {
+      "manual_send": true,
+      "auto_send": true,
+      "refresh_restore": true,
+      "missing_warning": true
+    },
+    "1920x1080": {
+      "manual_send": true,
+      "auto_send": true,
+      "refresh_restore": true,
+      "missing_warning": true
+    }
+  },
+  "pass": true,
+  "captures": [
+    {
+      "url": "http://127.0.0.1:8765/api/chat/stream",
+      "body": {
+        "session_id": "sid-ui-t25",
+        "text": "写一份秋季安全检查通知",
+        "attachments": [],
+        "skills": [
+          "gongwen",
+          "ehs-expert",
+          "writing-task"
+        ],
+        "skill": "gongwen",
+        "model_uuid": "",
+        "writing_model_uuid": ""
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8765/api/chat/stream",
+      "body": {
+        "session_id": "sid-ui-t25",
+        "text": "再按自动选一次",
+        "attachments": [],
+        "skills": [],
+        "skill": "",
+        "model_uuid": "",
+        "writing_model_uuid": ""
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8765/api/chat/stream",
+      "body": {
+        "session_id": "sid-ui-t25",
+        "text": "写一份秋季安全检查通知",
+        "attachments": [],
+        "skills": [
+          "gongwen",
+          "ehs-expert",
+          "writing-task"
+        ],
+        "skill": "gongwen",
+        "model_uuid": "",
+        "writing_model_uuid": ""
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8765/api/chat/stream",
+      "body": {
+        "session_id": "sid-ui-t25",
+        "text": "再按自动选一次",
+        "attachments": [],
+        "skills": [],
+        "skill": "",
+        "model_uuid": "",
+        "writing_model_uuid": ""
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8765/api/chat/stream",
+      "body": {
+        "session_id": "sid-ui-t25",
+        "text": "写一份秋季安全检查通知",
+        "attachments": [],
+        "skills": [
+          "gongwen",
+          "ehs-expert",
+          "writing-task"
+        ],
+        "skill": "gongwen",
+        "model_uuid": "",
+        "writing_model_uuid": ""
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8765/api/chat/stream",
+      "body": {
+        "session_id": "sid-ui-t25",
+        "text": "再按自动选一次",
+        "attachments": [],
+        "skills": [],
+        "skill": "",
+        "model_uuid": "",
+        "writing_model_uuid": ""
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8765/api/chat/stream",
+      "body": {
+        "session_id": "sid-ui-t25",
+        "text": "写一份秋季安全检查通知",
+        "attachments": [],
+        "skills": [
+          "gongwen",
+          "ehs-expert",
+          "writing-task"
+        ],
+        "skill": "gongwen",
+        "model_uuid": "",
+        "writing_model_uuid": ""
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8765/api/chat/stream",
+      "body": {
+        "session_id": "sid-ui-t25",
+        "text": "再按自动选一次",
+        "attachments": [],
+        "skills": [],
+        "skill": "",
+        "model_uuid": "",
+        "writing_model_uuid": ""
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8765/api/chat/stream",
+      "body": {
+        "session_id": "sid-ui-t25",
+        "text": "写一份秋季安全检查通知",
+        "attachments": [],
+        "skills": [
+          "gongwen",
+          "ehs-expert",
+          "writing-task"
+        ],
+        "skill": "gongwen",
+        "model_uuid": "",
+        "writing_model_uuid": ""
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8765/api/chat/stream",
+      "body": {
+        "session_id": "sid-ui-t25",
+        "text": "再按自动选一次",
+        "attachments": [],
+        "skills": [],
+        "skill": "",
+        "model_uuid": "",
+        "writing_model_uuid": ""
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8765/api/chat/stream",
+      "body": {
+        "session_id": "sid-ui-t25",
+        "text": "写一份秋季安全检查通知",
+        "attachments": [],
+        "skills": [
+          "gongwen",
+          "ehs-expert",
+          "writing-task"
+        ],
+        "skill": "gongwen",
+        "model_uuid": "",
+        "writing_model_uuid": ""
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8765/api/chat/stream",
+      "body": {
+        "session_id": "sid-ui-t25",
+        "text": "再按自动选一次",
+        "attachments": [],
+        "skills": [],
+        "skill": "",
+        "model_uuid": "",
+        "writing_model_uuid": ""
+      }
+    }
+  ]
+}
