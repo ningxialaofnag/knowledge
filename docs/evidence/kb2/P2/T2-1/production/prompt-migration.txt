@@ -1,0 +1,15 @@
+T2-1 生产只读 A1 提示词迁移核对（2026-12-24 19:50 CST）
+
+之前（重启前生产库 agents 表）：
+- 知识中枢写作·需求访谈官：prep_version=20261224-1，prompt_sha256 前缀 a28214b0c13874ad，need_brief=False
+- 知识中枢写作·方案架构师：prep_version=20261224-1，prompt_sha256 前缀 f87dfc35d9bb6eec
+- 知识中枢写作·证据资料官：prep_version=20261224-1，prompt_sha256 前缀 7f2e58ebe1c2a63e
+
+之后（restart_app.sh T2-1 + GET /api/product/settings/workflow，仅只读触发默认提示词迁移）：
+- 需求访谈官：prep_version=20261224-2，prompt_sha256 前缀 6c23b960ba130a79，need_brief=True
+- 方案架构师：prep_version=20261224-2，prompt_sha256 前缀 f87dfc35d9bb6eec
+- 证据资料官：prep_version=20261224-2，prompt_sha256 前缀 7f2e58ebe1c2a63e
+
+说明：仅旧默认提示词按指纹迁移；方案/证据提示词正文未变，只更新版本标记。
+生产 writing_prep 既有 27 条会话未迁移：need_brief=0、task_type=0；旧会话继续按旧 brief 流程。
+完整 after 数据见 production-after.json。

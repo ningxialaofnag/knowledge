@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "prep_roles": [
+    {
+      "role": "interview",
+      "label": "需求访谈官",
+      "model_uuid": "7f9e6e0e-efc7-4537-b78b-152a8ce5888f",
+      "instructions_chars": 3173,
+      "instructions_sha256": "6c23b960ba130a7973288f73c5d20f97e730b95ae2206e43dbc47a71236b6cf8",
+      "has_need_brief": true,
+      "timeout_seconds": 180
+    },
+    {
+      "role": "plan",
+      "label": "方案架构师",
+      "model_uuid": "7f9e6e0e-efc7-4537-b78b-152a8ce5888f",
+      "instructions_chars": 1258,
+      "instructions_sha256": "f87dfc35d9bb6eecfb0efc4c5c2fc5086819898c568b2e361d997cc531e9db3b",
+      "has_need_brief": false,
+      "timeout_seconds": 180
+    },
+    {
+      "role": "evidence",
+      "label": "证据资料官",
+      "model_uuid": "7f9e6e0e-efc7-4537-b78b-152a8ce5888f",
+      "instructions_chars": 715,
+      "instructions_sha256": "7f2e58ebe1c2a63e4748d2fcc24c2307403a4e0668280d1ea6c05346c1798869",
+      "has_need_brief": false,
+      "timeout_seconds": 180
+    }
+  ],
+  "prep_roles_error": ""
+}
