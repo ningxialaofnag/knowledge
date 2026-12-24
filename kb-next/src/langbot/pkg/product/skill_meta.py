@@ -996,6 +996,158 @@ class SkillMetaStore:
                 )
         return {'alias': alias_text, 'name': name_text, 'changed': changed, 'audit_id': audit_id}
 
+    def set_display_name(
+        self,
+        name: str,
+        display_name: str,
+        *,
+        actor: str = 'local-service',
+        aliases: Iterable[str] | None = None,
+        action: str = 'skill.rename',
+    ) -> dict[str, Any]:
+        """只改展示名和别名，不改技能 id；旧展示名保留为别名。"""
+
+        name_text = str(name or '').strip()
+        new_display = str(display_name or '').strip()
+        if not name_text or not new_display:
+            raise SkillDataError('技能名称和新显示名都不能为空', 'display_name_invalid')
+        if len(new_display) > 80:
+            raise SkillDataError('显示名不能超过 80 个字符', 'display_name_invalid')
+        extra_aliases: list[str] = []
+        for value in aliases or []:
+            alias_text = str(value or '').strip()
+            if alias_text and alias_text not in extra_aliases:
+                extra_aliases.append(alias_text)
+        with self._write() as connection:
+            current = self._get_meta(connection, name_text)
+            if current is None:
+                raise SkillDataError('技能尚未安装', 'skill_not_found')
+            old_display = str(current.get('display_name') or '')
+            wanted = new_display.casefold()
+            for row in connection.execute(
+                'SELECT name, display_name FROM kbx_skill_meta '
+                'WHERE workspace_uuid = ? AND instance_uuid = ?',
+                self._scope_values(),
+            ):
+                if row['name'] == name_text:
+                    continue
+                blocked = {
+                    str(row['name'] or '').casefold(),
+                    str(row['display_name'] or '').casefold(),
+                }
+                if wanted in blocked:
+                    raise SkillDataError(
+                        f'显示名“{new_display}”已被技能 {row["name"]} 使用',
+                        'display_name_conflict',
+                    )
+            for row in connection.execute(
+                'SELECT alias, name FROM kbx_skill_alias '
+                'WHERE workspace_uuid = ? AND instance_uuid = ?',
+                self._scope_values(),
+            ):
+                if row['name'] == name_text:
+                    continue
+                if wanted == str(row['alias'] or '').casefold():
+                    raise SkillDataError(
+                        f'显示名“{new_display}”已被技能 {row["name"]} 的别名占用',
+                        'display_name_conflict',
+                    )
+
+            alias_names = [value for value in [new_display, old_display, *extra_aliases] if value]
+            for value in alias_names:
+                folded = value.casefold()
+                for row in connection.execute(
+                    'SELECT alias, name FROM kbx_skill_alias '
+                    'WHERE workspace_uuid = ? AND instance_uuid = ? AND LOWER(alias) = ?',
+                    (*self._scope_values(), folded),
+                ):
+                    if row['name'] != name_text:
+                        raise SkillDataError(
+                            f'别名“{value}”已被技能 {row["name"]} 使用',
+                            'alias_conflict',
+                        )
+
+            meta_changed = old_display != new_display
+            if meta_changed:
+                connection.execute(
+                    'UPDATE kbx_skill_meta SET display_name = ?, updated_at = CURRENT_TIMESTAMP '
+                    'WHERE workspace_uuid = ? AND instance_uuid = ? AND name = ?',
+                    (new_display, *self._scope_values(), name_text),
+                )
+            install = self._get_install(connection, name_text)
+            install_changed = bool(
+                install is None
+                or install.get('display_name') != new_display
+                or int(install.get('name_confirmed') or 0) != 1
+                or install.get('suggested_name') != new_display
+            )
+            if install is not None and install_changed:
+                connection.execute(
+                    """
+                    UPDATE kbx_skill_install
+                    SET display_name = ?, name_confirmed = 1, suggested_name = ?,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE workspace_uuid = ? AND instance_uuid = ? AND name = ?
+                    """,
+                    (new_display, new_display, *self._scope_values(), name_text),
+                )
+
+            alias_changed = False
+            for value in [new_display, old_display, *extra_aliases]:
+                if not value:
+                    continue
+                kind = 'display' if value == new_display else 'alias'
+                row = connection.execute(
+                    'SELECT kind FROM kbx_skill_alias '
+                    'WHERE workspace_uuid = ? AND instance_uuid = ? AND alias = ?',
+                    (*self._scope_values(), value),
+                ).fetchone()
+                if row is None:
+                    connection.execute(
+                        'INSERT INTO kbx_skill_alias '
+                        '(workspace_uuid, instance_uuid, alias, name, kind) '
+                        'VALUES (?, ?, ?, ?, ?)',
+                        (*self._scope_values(), value, name_text, kind),
+                    )
+                    alias_changed = True
+                elif row['kind'] != kind:
+                    connection.execute(
+                        'UPDATE kbx_skill_alias SET kind = ? '
+                        'WHERE workspace_uuid = ? AND instance_uuid = ? AND alias = ?',
+                        (kind, *self._scope_values(), value),
+                    )
+                    alias_changed = True
+
+            audit_id = None
+            if meta_changed or install_changed or alias_changed:
+                audit_id = self._audit(
+                    connection,
+                    actor=actor,
+                    action=action,
+                    target=name_text,
+                    detail={
+                        'name': name_text,
+                        'old_display_name': old_display,
+                        'new_display_name': new_display,
+                        'name_confirmed': True,
+                        'aliases_added': [value for value in alias_names if value != new_display],
+                        'revision': str(current.get('revision') or ''),
+                        'digest': str(current.get('digest') or ''),
+                    },
+                )
+        return {
+            'name': name_text,
+            'id': name_text,
+            'old_display_name': old_display,
+            'display_name': new_display,
+            'name_confirmed': True,
+            'changed': bool(meta_changed or install_changed or alias_changed),
+            'meta_changed': meta_changed,
+            'install_changed': install_changed,
+            'alias_changed': alias_changed,
+            'audit_id': audit_id,
+        }
+
     def write_settings(
         self,
         *,
