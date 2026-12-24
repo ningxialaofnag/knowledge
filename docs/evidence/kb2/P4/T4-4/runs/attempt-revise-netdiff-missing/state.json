@@ -1,0 +1,24 @@
+{
+  "session_id": "5ed29135-d2d8-461b-b532-3520ba4e78c7",
+  "started_at": 1798134143.5273142,
+  "material": {
+    "name": "2026年冬季安全生产培训安排.md",
+    "sha256": "aa6ee0304cc9948fc4709121800cab383b615255af72e1a7688b7af0276f9dcb",
+    "added": [
+      {
+        "artifact_id": "art_c8475db8c032450d8f8a568b8fd95c3c",
+        "chars": 601,
+        "created": "2026-12-25 01:42:23",
+        "enabled": true,
+        "ext": ".md",
+        "id": "m3414356408bc",
+        "kind": "text",
+        "mime": "text/markdown",
+        "name": "2026年冬季安全生产培训安排.md"
+      }
+    ],
+    "failed": []
+  },
+  "confirmed": true,
+  "confirm_elapsed_s": 32.07
+}

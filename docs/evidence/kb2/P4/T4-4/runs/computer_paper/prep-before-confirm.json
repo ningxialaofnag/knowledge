@@ -1,0 +1,456 @@
+{
+  "messages": [
+    {
+      "attachments": [],
+      "content": "写一篇计算机方向的学术论文，主题为检索增强生成（RAG）在知识密集型任务中的应用。依据所给论文材料，不编造材料之外的数据、作者、实验结论或引用；论文要有标题、摘要、关键词、引言、相关工作、方法、实验与结果、讨论、结论和参考文献，约3000字。交付 Word。",
+      "content_json": null,
+      "created": 1798134363,
+      "created_at": 1798134363,
+      "created_at_iso": "2026-12-24T17:46:03.662610+00:00",
+      "id": "bf5f8676-c8a1-4d89-bb2a-3c581623b9ed",
+      "item_type": "message",
+      "role": "user",
+      "run_id": null,
+      "runner_id": null,
+      "seq": 2068,
+      "tokens": null,
+      "tool_call_id": null,
+      "tool_calls": null
+    },
+    {
+      "attachments": [],
+      "content": "根据你提供的《RAG-材料.md》，这篇论文可以从以下三个方向来写。请核对（回复“都按推荐”即表示接受下面的推荐答案）：\n\nQ1 正文语言：建议用中文撰写；模型名和术语首次出现时附英文原名（如检索增强生成 RAG、BART-large、DPR）。这样处理可以吗？\nQ2 论文定位：材料中只有一篇论文，也没有自行开展的实验，因此建议把论文定位为“技术述评型论文”——方法一章复述原文的参数化记忆、非参数化记忆、检索器及 RAG-Sequence/RAG-Token 两种形式；实验与结果一章用原文表 1 的 EM 数据做对比分析，并标明数据出自原文，不声称这些实验是本文自行开展的。是否按这个方案来写？\nQ3 参考文献：建议参考文献列表只列 Lewis 等《Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks》（NeurIPS 2020，arXiv:2005.11401v4）这一篇，文中的每个数字都标注出处，不补充材料之外的文献。是否按这个方案处理？\n\n另外说明一点：原文表 1 的数据会按条目化文字写入正文，不使用表格形式；全文约 3000 字，交付 Word。",
+      "content_json": null,
+      "created": 1798134374,
+      "created_at": 1798134374,
+      "created_at_iso": "2026-12-24T17:46:14.756694+00:00",
+      "id": "6a6a6631-e4da-4662-a4da-97dae4f81d7b",
+      "item_type": "message",
+      "role": "assistant",
+      "run_id": null,
+      "runner_id": null,
+      "seq": 2070,
+      "tokens": null,
+      "tool_call_id": null,
+      "tool_calls": null
+    },
+    {
+      "attachments": [],
+      "content": "都按推荐，继续。日期、数字、单位、联系方式和引用均以材料原文为准；材料没有的不编造。",
+      "content_json": null,
+      "created": 1798134374,
+      "created_at": 1798134374,
+      "created_at_iso": "2026-12-24T17:46:14.811630+00:00",
+      "id": "26919dfd-72ef-45f3-95a2-c225c898e777",
+      "item_type": "message",
+      "role": "user",
+      "run_id": null,
+      "runner_id": null,
+      "seq": 2071,
+      "tokens": null,
+      "tool_call_id": null,
+      "tool_calls": null
+    },
+    {
+      "attachments": [],
+      "content": "【方案已备好，确认后写正文】\n写什么：写一篇计算机方向学术论文，技术述评型：主题为检索增强生成（RAG）在知识密集型任务中的应用，唯一依据为用户提供的《RAG-材料.md》，中文撰写、术语首次出现附英文原名\n文种：学术论文；给谁看：计算机方向期刊读者与研究者\n要达到：以所给论文材料为依据，系统介绍 RAG 的动机、方法、实验设置与开放域问答结果，并讨论其适用边界\n拟定标题：检索增强生成（RAG）的方法设计与适用边界——基于 Lewis 等（NeurIPS 20…\n结构：1. 标题；2. 摘要；3. 关键词；4. 1 引言；5. 2 相关工作；6. 3 方法；7. 4 实验与结果；8. 5 讨论\n必须写：标题；摘要（问题、方法、关键数据、结论四要素）；关键词（4-6个）；1 引言\n不写：编造材料之外的数字、作者、实验结果或引用；声称本文自行开展实验或自行取得数据\n证据：已找到 8 条，缺口 5 条\n点下方「确认并开始写作」开始；要改直接回复。",
+      "content_json": null,
+      "created": 1798134409,
+      "created_at": 1798134409,
+      "created_at_iso": "2026-12-24T17:46:49.931875+00:00",
+      "id": "eeefac4a-e258-485f-a13c-7c4b077d69fb",
+      "item_type": "message",
+      "role": "assistant",
+      "run_id": null,
+      "runner_id": null,
+      "seq": 2075,
+      "tokens": null,
+      "tool_call_id": null,
+      "tool_calls": null
+    }
+  ],
+  "ok": true,
+  "outputs": [],
+  "pipeline": {
+    "case_id": "",
+    "fast": false,
+    "outputs": [],
+    "roles": [
+      {
+        "elapsed_ms": 5307,
+        "error": "",
+        "id": "A1",
+        "label": "需求访谈官",
+        "role": "interview",
+        "round": 0,
+        "short": "访谈",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 29315,
+        "error": "",
+        "id": "A2",
+        "label": "方案架构师",
+        "role": "plan",
+        "round": 0,
+        "short": "方案",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 29315,
+        "error": "",
+        "id": "A3",
+        "label": "证据资料官",
+        "role": "evidence",
+        "round": 0,
+        "short": "证据",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": null,
+        "error": "",
+        "id": "A4",
+        "label": "起草",
+        "role": "draft",
+        "round": 0,
+        "short": "起草",
+        "state": "pending"
+      },
+      {
+        "elapsed_ms": null,
+        "error": "",
+        "id": "A5",
+        "label": "结构审",
+        "role": "initial",
+        "round": 0,
+        "short": "结构审",
+        "state": "pending"
+      },
+      {
+        "elapsed_ms": null,
+        "error": "",
+        "id": "A6",
+        "label": "事实审",
+        "role": "detailed",
+        "round": 0,
+        "short": "事实审",
+        "state": "pending"
+      },
+      {
+        "elapsed_ms": null,
+        "error": "",
+        "id": "A7",
+        "label": "修订润色",
+        "role": "revise",
+        "round": 0,
+        "short": "修订",
+        "state": "pending"
+      },
+      {
+        "elapsed_ms": null,
+        "error": "",
+        "id": "A8",
+        "label": "终审",
+        "role": "final",
+        "round": 0,
+        "short": "终审",
+        "state": "pending"
+      }
+    ],
+    "round": 0,
+    "started_at": "2026-12-25 01:46:02",
+    "status": "awaiting_confirm",
+    "task": "write",
+    "updated_at": "2026-12-25 01:46:49",
+    "version": 1
+  },
+  "prep": {
+    "body_written": false,
+    "max_rounds": 3,
+    "min_rounds": 1,
+    "need_brief": {
+      "audience": "计算机方向期刊读者与研究者",
+      "constraints": [
+        "只能使用用户提供《RAG-材料.md》明确给出的事实、数字、作者、会议与链接，材料之外的不得编造",
+        "不声称本文自行开展实验或自行取得数据",
+        "结论须写明适用边界"
+      ],
+      "domains": [
+        {
+          "id": "computer-expert",
+          "name": "计算机"
+        }
+      ],
+      "format": "docx",
+      "genre": {
+        "confidence": 0.95,
+        "id": "lunwen",
+        "name": "学术论文"
+      },
+      "task": {
+        "id": "write",
+        "name": "写作"
+      }
+    },
+    "plan_ready": true,
+    "prep_id": "962a8e7e623a48ceba5a5f6fe4d17ed3",
+    "requested_skills": [],
+    "round": 1,
+    "route_plan": {
+      "catalog_size": 20,
+      "catalog_snapshot": "snap-bde1111078ba7eaf",
+      "confidence": 0.95,
+      "conflicts": [],
+      "fallback": {
+        "kind": "default_profile",
+        "name": "现有默认写作档案",
+        "profile_id": "default",
+        "reason": "",
+        "role": "writing",
+        "used": false
+      },
+      "fallback_reason": "",
+      "missing": [],
+      "model": {
+        "attempts": 0,
+        "elapsed_ms": 0,
+        "failures": [],
+        "name": "",
+        "reason": "规则快路径命中",
+        "status": "not_called",
+        "uuid": ""
+      },
+      "needs_clarification": false,
+      "path": "fast_rule",
+      "route_ms": 434,
+      "route_version": "route-v2",
+      "skills": [
+        {
+          "confidence": 1.0,
+          "deliverable": "docx",
+          "digest": "sha256:5c36d5f63d525c9e6296864b7f583ff89928e6cd25559fef94948976811af279",
+          "enabled": true,
+          "id": "lunwen",
+          "kb_scope": "",
+          "name": "论文与研究报告",
+          "preferred_sources": "",
+          "reason": "文体 id 命中：lunwen；文体名部分命中：学术；触发词命中：论文、学术、摘要",
+          "requires_tools": [],
+          "review_profile": "",
+          "revision": "sha256:d3d59cedbcc1f27b9df34f572b54691019834ed4d0253b3aaa21d34420664224",
+          "role": "writing",
+          "roles": [],
+          "source": "rule",
+          "task": [
+            "write",
+            "revise",
+            "review",
+            "polish"
+          ]
+        },
+        {
+          "confidence": 1.0,
+          "deliverable": "",
+          "digest": "sha256:8f281d318e005d843b16ac3918563d8e0e8414c41ed1fc09b301c48b355f92fe",
+          "enabled": true,
+          "id": "computer-expert",
+          "kb_scope": "计算机类知识库;技术标准与论文",
+          "name": "计算机专家",
+          "preferred_sources": "知识中枢知识库;公开技术标准/论文/厂商文档",
+          "reason": "领域 id 命中：computer-expert；领域部分命中：计算机；触发词命中：实验",
+          "requires_tools": [
+            "kb_search",
+            "web_search"
+          ],
+          "review_profile": "computer",
+          "revision": "sha256:1a7820b63ef776d74d47126eded4487e7dce9622341646512a4f7ac2889a51ae",
+          "role": "domain",
+          "roles": [
+            "A2",
+            "A5",
+            "A6",
+            "A7"
+          ],
+          "source": "rule",
+          "task": [
+            "write",
+            "revise",
+            "review"
+          ]
+        },
+        {
+          "confidence": 0.95,
+          "deliverable": "docx",
+          "digest": "sha256:f7ec32ac79387909fb3365d5b67b7aa3b14f4c89a445b8ef1b9c7689bb41ab17",
+          "enabled": true,
+          "id": "writing-task",
+          "kb_scope": "",
+          "name": "写作",
+          "preferred_sources": "",
+          "reason": "任务匹配：write；触发词命中：写一篇",
+          "requires_tools": [],
+          "review_profile": "",
+          "revision": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+          "role": "task",
+          "roles": [
+            "A1",
+            "A2",
+            "A3",
+            "A4",
+            "A5",
+            "A6",
+            "A7",
+            "A8"
+          ],
+          "source": "rule",
+          "task": [
+            "write"
+          ]
+        }
+      ],
+      "source": "rule",
+      "tools_needed": [
+        "kb_search",
+        "web_search"
+      ],
+      "unbound": []
+    },
+    "route_version": "route-v2",
+    "skills": [
+      "lunwen",
+      "computer-expert",
+      "writing-task"
+    ],
+    "status": "awaiting_confirm",
+    "switch": null,
+    "task_package": "writing-task",
+    "task_roles": [
+      "A1",
+      "A2",
+      "A3",
+      "A4",
+      "A5",
+      "A6",
+      "A7",
+      "A8"
+    ],
+    "task_type": "write",
+    "version_no": 1,
+    "versions": []
+  },
+  "session": {
+    "agent_uuid": null,
+    "archived": false,
+    "channel": "web",
+    "created_at": 1798134360,
+    "created_at_iso": "2026-12-24T17:46:00.985120+00:00",
+    "id": "e37649bc-3741-4029-be39-0e9bce091327",
+    "kind": "writing",
+    "legacy": false,
+    "material_sid": "e37649bc-3741-4029-be39-0e9bce091327",
+    "meta": {
+      "writing_pipeline": {
+        "case_id": "",
+        "fast": false,
+        "outputs": [],
+        "roles": [
+          {
+            "elapsed_ms": 5307,
+            "error": "",
+            "id": "A1",
+            "label": "需求访谈官",
+            "role": "interview",
+            "round": 0,
+            "short": "访谈",
+            "state": "completed"
+          },
+          {
+            "elapsed_ms": 29315,
+            "error": "",
+            "id": "A2",
+            "label": "方案架构师",
+            "role": "plan",
+            "round": 0,
+            "short": "方案",
+            "state": "completed"
+          },
+          {
+            "elapsed_ms": 29315,
+            "error": "",
+            "id": "A3",
+            "label": "证据资料官",
+            "role": "evidence",
+            "round": 0,
+            "short": "证据",
+            "state": "completed"
+          },
+          {
+            "elapsed_ms": null,
+            "error": "",
+            "id": "A4",
+            "label": "起草",
+            "role": "draft",
+            "round": 0,
+            "short": "起草",
+            "state": "pending"
+          },
+          {
+            "elapsed_ms": null,
+            "error": "",
+            "id": "A5",
+            "label": "结构审",
+            "role": "initial",
+            "round": 0,
+            "short": "结构审",
+            "state": "pending"
+          },
+          {
+            "elapsed_ms": null,
+            "error": "",
+            "id": "A6",
+            "label": "事实审",
+            "role": "detailed",
+            "round": 0,
+            "short": "事实审",
+            "state": "pending"
+          },
+          {
+            "elapsed_ms": null,
+            "error": "",
+            "id": "A7",
+            "label": "修订润色",
+            "role": "revise",
+            "round": 0,
+            "short": "修订",
+            "state": "pending"
+          },
+          {
+            "elapsed_ms": null,
+            "error": "",
+            "id": "A8",
+            "label": "终审",
+            "role": "final",
+            "round": 0,
+            "short": "终审",
+            "state": "pending"
+          }
+        ],
+        "round": 0,
+        "started_at": "2026-12-25 01:46:02",
+        "status": "awaiting_confirm",
+        "task": "write",
+        "updated_at": "2026-12-25 01:46:49",
+        "version": 1
+      }
+    },
+    "model_uuid": null,
+    "read_only": false,
+    "source": "web",
+    "title": "T4-4 计算机论文：检索增强生成方法",
+    "updated": 1798134409,
+    "updated_at": 1798134409,
+    "updated_at_iso": "2026-12-24T17:46:49.950803+00:00",
+    "uuid": "e37649bc-3741-4029-be39-0e9bce091327",
+    "workspace_uuid": "6f0f0085-5f0a-43a4-9ce1-73771e3bb48b"
+  }
+}

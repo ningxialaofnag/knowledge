@@ -1,0 +1,100 @@
+{
+  "skills": [
+    {
+      "id": "guifan",
+      "role": "writing",
+      "name": "技术规范编制",
+      "reason": "文体 id 命中：guifan；文体名命中：技术规范书；触发词命中：技术规范、技术规范书、规范书",
+      "confidence": 1.0,
+      "requires_tools": [],
+      "roles": [],
+      "kb_scope": "",
+      "preferred_sources": ""
+    },
+    {
+      "id": "computer-expert",
+      "role": "domain",
+      "name": "计算机专家",
+      "reason": "领域 id 命中：computer-expert；领域部分命中：计算机",
+      "confidence": 1.0,
+      "requires_tools": [
+        "kb_search",
+        "web_search"
+      ],
+      "roles": [
+        "A2",
+        "A5",
+        "A6",
+        "A7"
+      ],
+      "kb_scope": "计算机类知识库;技术标准与论文",
+      "preferred_sources": "知识中枢知识库;公开技术标准/论文/厂商文档"
+    },
+    {
+      "id": "writing-task",
+      "role": "task",
+      "name": "写作",
+      "reason": "任务匹配：write；触发词命中：写一份",
+      "confidence": 0.95,
+      "requires_tools": [],
+      "roles": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7",
+        "A8"
+      ],
+      "kb_scope": "",
+      "preferred_sources": ""
+    }
+  ],
+  "path": "fast_rule",
+  "model": {
+    "attempts": 0,
+    "elapsed_ms": 0,
+    "failures": [],
+    "name": "",
+    "reason": "规则快路径命中",
+    "status": "not_called",
+    "uuid": ""
+  },
+  "conflicts": [],
+  "missing": [],
+  "unbound": [],
+  "frozen": null,
+  "catalog_snapshot": "snap-bde1111078ba7eaf",
+  "route_ms": 466,
+  "need_brief": {
+    "audience": "投标人（供货方）",
+    "constraints": [
+      "投标人须为依照中国法律注册成立并有效存续的公司法人",
+      "所采购产品须为纯国产一线品牌",
+      "投标人须完成16家试点单位全量生产实时数据的接入并可靠传输至本部实时数据库集群",
+      "通道正常中断恢复须达到秒级，接入程序须由守护程序守护并可自动重连",
+      "网络恢复后上传达100%数据完整性，不允许丢失数据，实时数据优先于续传数据",
+      "实时数据库须连续7*24小时运行并随系统自动启停",
+      "存储量须达到PB级，查询须支持毫秒级时间戳与固定检索条件秒级响应"
+    ],
+    "domains": [
+      {
+        "id": "computer-expert",
+        "name": "计算机"
+      }
+    ],
+    "format": "docx",
+    "genre": {
+      "confidence": 0.92,
+      "id": "guifan",
+      "name": "技术规范书"
+    },
+    "task": {
+      "id": "write",
+      "name": "写作"
+    }
+  },
+  "status": "awaiting_confirm",
+  "frozen_at": null
+}
