@@ -1,0 +1,17 @@
+2026-12-24 15:40–15:42 CST
+
+1) 对照现有资产
+   python3 读取 builtin/skills、builtin/user_skills 与 kbx_skill_meta
+   核对 13 种子、22 条 meta、9 条扩展；检查 22 个安装包 frontmatter 与旧嵌套 metadata.kb.*
+   输出: mapping-check.txt、current-assets-fit.txt
+
+2) 规范自检
+   统计规范中的 SK 规则定义/引用、22 条 meta id、13 种子 id 是否全部出现
+   结果: 16 个规则全部有定义、无未定义引用；13/22 资产全部在规范中；seed_not_in_meta=无
+   输出: mapping-check.txt
+
+3) 限制核对
+   当前最大 SKILL.md=6905B（限 512KiB）；单包最多 2 文件（限 500）；最多 11 触发词（限 64）
+   输出: current-assets-fit.txt
+
+未运行代码测试：本任务只出规范文档；T1-2 起按规范补元数据并跑对应测试。

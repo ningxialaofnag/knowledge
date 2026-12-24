@@ -1,0 +1,4 @@
+max SKILL.md bytes: (6905, 'capital-21c') limit 524288 (512KiB)
+max files/package: (2, 'computer-expert') limit 500
+max triggers: (11, 'gongwen') limit 64
+current total uncompressed bytes (22 pkgs): 99425 limit per pkg 33554432

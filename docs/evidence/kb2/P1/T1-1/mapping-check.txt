@@ -1,0 +1,8 @@
+defined: SK-01 SK-02 SK-03 SK-04 SK-05 SK-06 SK-07 SK-08 SK-09 SK-10 SK-11 SK-12 SK-13 SK-14 SK-15 SK-16
+referenced: SK-01 SK-02 SK-03 SK-04 SK-05 SK-06 SK-07 SK-08 SK-09 SK-10 SK-11 SK-12 SK-13 SK-14 SK-15 SK-16
+undefined refs: 无
+seed count 13 meta count 22
+seed not in meta 无
+meta not in seed ['computer-expert', 'ehs-expert', 'legal-finance-expert', 'polish-task', 'review-task', 'revise-task', 'shige', 'writing-task', 'xiaoshuo']
+22 meta ids missing in spec: 无
+13 seed ids missing in spec: 无
