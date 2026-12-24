@@ -1,0 +1,17 @@
+{
+  "ok": false,
+  "case": "tech_spec",
+  "stage": "prep",
+  "status": "interviewing",
+  "session_id": "982057c3-ff47-4aad-8cce-834f34b04ccc",
+  "turns": [
+    {
+      "turn": 1,
+      "text": "写一份计算机软件领域的《工业实时数据接入平台技术规范书》，依据所给《实时数据接入、传输、存储及接口项目技术规范书》的真实项目背景、范围和指标，不编造来源之外的数字或标准；写明范围、规范性引用文件、术语和定义、总体要求、数据接入要求、传输与存储要求、接口与验收要求，约4000字。交付 Word。",
+      "elapsed_s": 0.58,
+      "status": null,
+      "assistant": "",
+      "error": "Agent runner builtin:knowledgehub/LocalAgent/default execution failed: All models failed. Last error: Model request failed: Internal server error"
+    }
+  ]
+}

@@ -10,7 +10,7 @@ from langbot_plugin.skill_store import SkillStore
 
 from langbot.pkg.api.context import ExecutionContext
 from langbot.pkg.product.skills import ProductSkillPreloader, ProductSkillService
-from langbot.pkg.product.writing import ProductWritingService, WritingCaseStore
+from langbot.pkg.product.writing import ProductWritingService, WritingCaseStore, planned_sections
 from langbot.pkg.product.writing_route import ProductWritingRouteService
 from langbot.pkg.utils import constants
 
@@ -228,6 +228,41 @@ def test_prepare_case_records_route_plan_multi_skills(tmp_path, monkeypatch) -> 
     assert case['skill_injection']['snapshot']['authoritative'] is True
     assert case['skill_snapshot']['skills'][0]['revision'] == catalog['gongwen']['revision']
     assert prepared['brief'].count('【本轮已加载技能：') == 3
+
+
+def test_prepare_case_uses_confirmed_plan_sections_for_default_profile(tmp_path, monkeypatch) -> None:
+    service, _store = _service(tmp_path, monkeypatch)
+    monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
+    webchat = SimpleNamespace(skill_preloader=None)
+    writing = ProductWritingService(
+        SimpleNamespace(), webchat, cases=WritingCaseStore(tmp_path / 'cases')
+    )
+    prep = {
+        'plan': {
+            'sections': [
+                {'title': '摘要'},
+                {'title': '引言'},
+                {'title': '方法'},
+                {'title': '实验与结果'},
+                {'title': '结论'},
+                {'title': '摘要'},
+            ]
+        }
+    }
+    assert planned_sections(prep) == ['摘要', '引言', '方法', '实验与结果', '结论']
+    prepared = asyncio.run(
+        writing.prepare_case(
+            {
+                'text': '写一篇计算机论文。',
+                'profile': 'default',
+                'materials': [],
+                'retrieval': False,
+                'prep': prep,
+            }
+        )
+    )
+    case = writing.cases.get(prepared['case_id'])
+    assert case['spec']['sections'] == ['摘要', '引言', '方法', '实验与结果', '结论']
 
 
 def test_prepare_case_consumes_frozen_run_snapshot_after_catalog_change(

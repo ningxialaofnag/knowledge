@@ -1,0 +1,41 @@
+{
+  "case": "ehs_notice",
+  "session_id": "a6a0f15e-ca81-4f78-a3b9-03b68920f0a2",
+  "title": "T4-1 安全环保公文：冬季安全生产培训通知",
+  "started_at": 1798127956.8782763,
+  "material": {
+    "name": "2026年冬季安全生产培训安排.md",
+    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/materials/2026年冬季安全生产培训安排.md",
+    "sha256": "aa6ee0304cc9948fc4709121800cab383b615255af72e1a7688b7af0276f9dcb",
+    "added": [
+      {
+        "artifact_id": "art_006f0bbfe81541ffb8a0dec6c0660a03",
+        "chars": 601,
+        "created": "2026-12-24 23:59:16",
+        "enabled": true,
+        "ext": ".md",
+        "id": "m27956892aab7",
+        "kind": "text",
+        "mime": "text/markdown",
+        "name": "2026年冬季安全生产培训安排.md"
+      }
+    ],
+    "failed": [],
+    "items": [
+      {
+        "artifact_id": "art_006f0bbfe81541ffb8a0dec6c0660a03",
+        "chars": 601,
+        "created": "2026-12-24 23:59:16",
+        "enabled": true,
+        "ext": ".md",
+        "id": "m27956892aab7",
+        "kind": "text",
+        "mime": "text/markdown",
+        "name": "2026年冬季安全生产培训安排.md"
+      }
+    ]
+  },
+  "confirmed": true,
+  "confirm_elapsed_s": 71.13,
+  "write_started_at": 59913.220541799
+}

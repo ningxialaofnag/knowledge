@@ -172,6 +172,22 @@ def test_catalog_alias_and_preloader_are_deterministic(tmp_path, monkeypatch) ->
     # SKILL.md 的扩展字段不能被 SkillStore metadata / kbx_skill_meta 的缺失吞掉。
     assert catalog['ehs-expert']['roles'] == ['A2', 'A5', 'A6', 'A7']
     assert catalog['computer-expert']['roles'] == ['A2', 'A5', 'A6', 'A7']
+
+
+
+def test_catalog_uses_builtin_seed_metadata_when_installed_package_is_old(tmp_path, monkeypatch) -> None:
+    service, _manager, _store = _service(tmp_path, monkeypatch)
+    asyncio.run(service.ensure_seeded())
+
+    async def no_package_meta(context, skill):
+        return {}
+
+    monkeypatch.setattr(service, '_package_metadata', no_package_meta)
+    catalog = asyncio.run(service.catalog(force=True))
+    # 1.6.6 安装仓库的旧 SKILL.md 没有 roles；2.0 种子声明必须参与路由，否则领域包落到 A3 会被误拦。
+    assert catalog['ehs-expert']['roles'] == ['A2', 'A5', 'A6', 'A7']
+    assert catalog['ehs-expert']['review_profile'] == 'ehs'
+    assert catalog['computer-expert']['roles'] == ['A2', 'A5', 'A6', 'A7']
     preloader = ProductSkillPreloader(service)
     hit = asyncio.run(preloader.prepare('写一份公文通知'))
     assert hit['id'] == 'gongwen'

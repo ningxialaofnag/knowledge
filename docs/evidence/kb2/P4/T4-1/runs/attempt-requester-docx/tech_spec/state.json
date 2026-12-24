@@ -1,0 +1,48 @@
+{
+  "case": "tech_spec",
+  "session_id": "982057c3-ff47-4aad-8cce-834f34b04ccc",
+  "title": "T4-1 技术规范：工业实时数据接入平台",
+  "started_at": 1798129436.4739084,
+  "material": {
+    "name": "实时数据接入传输技术规范书.docx",
+    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/materials/实时数据接入传输技术规范书.docx",
+    "sha256": "cb8a9fa69882b67ee2c045adf6ab41a5782722ed753fe50c1636d2c6d245f2fa",
+    "added": [
+      {
+        "artifact_id": "art_f265a136fb1347e3b0b2828e90787822",
+        "chars": 28712,
+        "created": "2026-12-25 00:23:56",
+        "enabled": true,
+        "ext": ".docx",
+        "id": "m294368089763",
+        "kind": "doc",
+        "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "name": "实时数据接入传输技术规范书.docx"
+      }
+    ],
+    "failed": [],
+    "items": [
+      {
+        "artifact_id": "art_f265a136fb1347e3b0b2828e90787822",
+        "chars": 28712,
+        "created": "2026-12-25 00:23:56",
+        "enabled": true,
+        "ext": ".docx",
+        "id": "m294368089763",
+        "kind": "doc",
+        "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "name": "实时数据接入传输技术规范书.docx"
+      }
+    ]
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "text": "写一份计算机软件领域的《工业实时数据接入平台技术规范书》，依据所给《实时数据接入、传输、存储及接口项目技术规范书》的真实项目背景、范围和指标，不编造来源之外的数字或标准；写明范围、规范性引用文件、术语和定义、总体要求、数据接入要求、传输与存储要求、接口与验收要求，约4000字。交付 Word。",
+      "elapsed_s": 0.58,
+      "status": null,
+      "assistant": "",
+      "error": "Agent runner builtin:knowledgehub/LocalAgent/default execution failed: All models failed. Last error: Model request failed: Internal server error"
+    }
+  ]
+}

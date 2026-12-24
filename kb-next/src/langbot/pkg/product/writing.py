@@ -648,6 +648,19 @@ def select_profile(
     return profiles['default']
 
 
+def planned_sections(prep: dict[str, Any] | None) -> list[str]:
+    """从已确认写作方案中取章节标题；只用于无固定文种档案的写作体裁。"""
+    if not isinstance(prep, dict):
+        return []
+    plan = prep.get('plan') if isinstance(prep.get('plan'), dict) else {}
+    out: list[str] = []
+    for item in plan.get('sections') or []:
+        title = str((item or {}).get('title') or '').strip() if isinstance(item, dict) else str(item or '').strip()
+        if title and title not in out:
+            out.append(title)
+    return out
+
+
 def is_fast_profile(profile_id: str) -> bool:
     """文种是否声明可走短稿快速通道（当前只有对外介绍）。"""
 
@@ -3111,6 +3124,12 @@ class ProductWritingService:
         case_id = uuid.uuid4().hex
         explicit_skill = str(payload.get('skill') or '').strip()
         prep = payload.get('prep') if isinstance(payload.get('prep'), dict) else {}
+        # A2 已按选中的文种包写出章节；没有固定文种档案（如论文/技术规范/技术文档/
+        # 招标文件）时，门禁与打包必须用已确认方案，而不是通用公文默认四节。
+        if not (profile.get('sections') or []):
+            chosen_sections = planned_sections(prep)
+            if chosen_sections:
+                spec['sections'] = chosen_sections
         route_plan = prep.get('route_plan') if isinstance(prep.get('route_plan'), dict) else None
         frozen = prep.get('skill_snapshot') if isinstance(prep.get('skill_snapshot'), dict) else None
         skill_hits: list[dict[str, Any]] = []
