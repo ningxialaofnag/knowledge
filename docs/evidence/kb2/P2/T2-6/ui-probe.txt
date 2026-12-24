@@ -1,0 +1,7 @@
+T2-6 UI 探针：PASS
+320: PASS checks=7 errors=0
+390: PASS checks=9 errors=0
+768: PASS checks=7 errors=0
+1024: PASS checks=7 errors=0
+1440: PASS checks=9 errors=0
+1920: PASS checks=7 errors=0

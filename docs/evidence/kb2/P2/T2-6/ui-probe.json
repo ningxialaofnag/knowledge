@@ -1,0 +1,144 @@
+{
+  "profiles": {
+    "320": {
+      "label": "手机 320",
+      "width": 320,
+      "height": 568,
+      "checks": {
+        "initial_written_ui": true,
+        "history_list": true,
+        "switch_prompt": true,
+        "refresh_restores_switch": true,
+        "cancel_restores": true,
+        "prewrite_before": true,
+        "prewrite_direct_change": true
+      },
+      "errors": [],
+      "overflow_final": 0,
+      "pass": true
+    },
+    "390": {
+      "label": "手机 390",
+      "width": 390,
+      "height": 844,
+      "checks": {
+        "initial_written_ui": true,
+        "history_list": true,
+        "switch_prompt": true,
+        "refresh_restores_switch": true,
+        "new_conversation_resets": true,
+        "cancel_restores": true,
+        "prewrite_before": true,
+        "prewrite_direct_change": true,
+        "rewrite_autostart": true
+      },
+      "errors": [],
+      "overflow_final": 0,
+      "pass": true
+    },
+    "768": {
+      "label": "平板 768",
+      "width": 768,
+      "height": 1024,
+      "checks": {
+        "initial_written_ui": true,
+        "history_list": true,
+        "switch_prompt": true,
+        "refresh_restores_switch": true,
+        "cancel_restores": true,
+        "prewrite_before": true,
+        "prewrite_direct_change": true
+      },
+      "errors": [],
+      "overflow_final": 0,
+      "pass": true
+    },
+    "1024": {
+      "label": "平板横 1024",
+      "width": 1024,
+      "height": 768,
+      "checks": {
+        "initial_written_ui": true,
+        "history_list": true,
+        "switch_prompt": true,
+        "refresh_restores_switch": true,
+        "cancel_restores": true,
+        "prewrite_before": true,
+        "prewrite_direct_change": true
+      },
+      "errors": [],
+      "overflow_final": 0,
+      "pass": true
+    },
+    "1440": {
+      "label": "桌面 1440",
+      "width": 1440,
+      "height": 900,
+      "checks": {
+        "initial_written_ui": true,
+        "history_list": true,
+        "switch_prompt": true,
+        "refresh_restores_switch": true,
+        "cancel_restores": true,
+        "prewrite_before": true,
+        "prewrite_direct_change": true,
+        "rewrite_autostart": true,
+        "keep_autostart": true
+      },
+      "errors": [],
+      "overflow_final": 0,
+      "pass": true
+    },
+    "1920": {
+      "label": "全高清 1920",
+      "width": 1920,
+      "height": 1080,
+      "checks": {
+        "initial_written_ui": true,
+        "history_list": true,
+        "switch_prompt": true,
+        "refresh_restores_switch": true,
+        "cancel_restores": true,
+        "prewrite_before": true,
+        "prewrite_direct_change": true
+      },
+      "errors": [],
+      "overflow_final": 0,
+      "pass": true
+    }
+  },
+  "interactions": {
+    "320": {
+      "switch_posts": 2,
+      "decide_posts": 1,
+      "stream_posts": 0
+    },
+    "390": {
+      "switch_posts": 3,
+      "decide_posts": 2,
+      "stream_posts": 1
+    },
+    "768": {
+      "switch_posts": 2,
+      "decide_posts": 1,
+      "stream_posts": 0
+    },
+    "1024": {
+      "switch_posts": 2,
+      "decide_posts": 1,
+      "stream_posts": 0
+    },
+    "1440": {
+      "switch_posts": 1,
+      "decide_posts": 1,
+      "stream_posts": 1
+    },
+    "1920": {
+      "switch_posts": 2,
+      "decide_posts": 1,
+      "stream_posts": 0
+    }
+  },
+  "pass": true,
+  "captures": {}
+}
