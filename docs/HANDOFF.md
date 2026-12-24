@@ -2,7 +2,7 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
-## 2026-12-24 18:27 P1/T1-5 技能扩展数据与审计读写完成
+## 2026-12-24 18:25 P1/T1-5 技能扩展数据与审计读写完成
 
 - **任务**：P1/T1-5（T1-4 之后）；复用 `kbx_skill_meta/install/version/alias/settings/audit_log` 六张现有表，补作用域读写、revision/digest 校验、同步/重建、历史与审计；`kbx_writing_state` 只读保留、不迁移不删除。
 - **实现**：新增 `kb-next/src/langbot/pkg/product/skill_meta.py`。`SkillMetaStore` 按 `(workspace_uuid, instance_uuid)` 读写，`BEGIN IMMEDIATE` 写事务内比较当前 revision/digest；旧 revision 或历史 revision 写回返回 `revision_conflict`；`kbx_skill_version` 只插入不改写，`kbx_audit_log` 追加安装/同步/启停/别名/设置操作；`ensure_schema()` 幂等建六表，不创建/不碰 `kbx_writing_state`。`sync_skill` 复用 `build_skill_meta_row`，`rebuild` 只增改不删快照外旧行，另有 `set_enabled`、`set_alias`、`write_settings` 入口。
