@@ -1,0 +1,249 @@
+{
+  "ok": true,
+  "prep": {
+    "body_written": false,
+    "max_rounds": 3,
+    "min_rounds": 1,
+    "need_brief": {
+      "audience": "各下属生产单位",
+      "constraints": [
+        "培训时间：2026年12月29日（周二）上午9:00，办公楼三楼会议室",
+        "参训名单须于2026年12月27日前报送指定邮箱",
+        "培训结束后一周内（2027年1月5日前）组织一次现场隐患排查并报送整改台账"
+      ],
+      "domains": [
+        {
+          "id": "ehs-expert",
+          "name": "安全环保"
+        }
+      ],
+      "format": "docx",
+      "genre": {
+        "confidence": 0.8,
+        "id": "gongwen",
+        "name": "通知（冬季安全生产培训）"
+      },
+      "task": {
+        "id": "write",
+        "name": "写作"
+      }
+    },
+    "plan_ready": true,
+    "prep_id": "6ddbcaa426554af7b94ad4508b041656",
+    "requested_skills": [
+      "lunwen",
+      "writing-task"
+    ],
+    "round": 3,
+    "route_plan": {
+      "catalog_size": 20,
+      "catalog_snapshot": "snap-d75066808d371d46",
+      "confidence": 1.0,
+      "conflicts": [],
+      "edited_at": "2026-12-24 21:35:23",
+      "edited_by_user": true,
+      "fallback": {
+        "kind": "default_profile",
+        "name": "现有默认写作档案",
+        "profile_id": "default",
+        "reason": "",
+        "role": "writing",
+        "used": false
+      },
+      "fallback_reason": "",
+      "frozen": false,
+      "missing": [
+        {
+          "kind": "manual_removed",
+          "name": "安全环保",
+          "reason": "确认前调整后未选择领域包；确认后会按当前选择运行",
+          "role": "domain"
+        }
+      ],
+      "model": {
+        "attempts": 0,
+        "elapsed_ms": 0,
+        "failures": [],
+        "name": "",
+        "reason": "确认前手动调整，未调用模型",
+        "status": "not_called",
+        "uuid": ""
+      },
+      "needs_clarification": false,
+      "path": "manual",
+      "route_ms": 331,
+      "route_version": "route-v2",
+      "skills": [
+        {
+          "confidence": 1.0,
+          "digest": "",
+          "enabled": true,
+          "id": "lunwen",
+          "name": "论文与研究报告",
+          "reason": "用户指定",
+          "revision": "sha256:d3d59cedbcc1f27b9df34f572b54691019834ed4d0253b3aaa21d34420664224",
+          "role": "writing",
+          "source": "user"
+        },
+        {
+          "confidence": 1.0,
+          "digest": "",
+          "enabled": true,
+          "id": "writing-task",
+          "name": "写作",
+          "reason": "用户指定",
+          "revision": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+          "role": "task",
+          "source": "user"
+        }
+      ],
+      "source": "user",
+      "tools_needed": [],
+      "unbound": []
+    },
+    "route_version": "route-v2",
+    "skills": [
+      "lunwen",
+      "writing-task"
+    ],
+    "status": "awaiting_confirm",
+    "switch": null,
+    "task_type": "write",
+    "version_no": 2,
+    "versions": [
+      {
+        "archived_at": "2026-12-24 21:35:23",
+        "archived_reason": "switch_keep",
+        "body_chars": 933,
+        "body_excerpt": "安全环保部关于开展2026年冬季安全生产培训的通知\n\n各下属生产单位：\n\n通知缘由\n\n为做好2026年冬季安全生产工作，针对冬季低温、雨雪冰冻等季节性因素给生产现场带来的安全生产风险，依据《2026年冬季安全生产培训安排》（安全环保部会议材料）和年度培训计划【无检索依据，属于推演内容，需人工确认】，安全环保部决定举办2026年冬季安全生产培训。现将培训时间地点、参训范围、名单报送和培训后隐患排查等有关事项通知如下：\n\n有关事项\n\n一、培训时间和地点。2026年12月29日（周",
+        "case_id": "b4f177e8a90a4b27804948a8b12889d8",
+        "created_at": "2026-12-24 20:29:56",
+        "outputs": [
+          {
+            "artifact_id": "art_806ce4db03c542f9ac73246aba2befc7",
+            "key": "notice",
+            "kind": "md",
+            "label": "未通过说明（Markdown）",
+            "name": "未通过说明.md",
+            "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/b4f177e8a90a4b27804948a8b12889d8/not_passed/未通过说明.md",
+            "sha256": "6e00680f92cc9a546494dac57db464b4fbeef22c19b02eb8658bb720bbf2c728",
+            "size": 7806
+          },
+          {
+            "artifact_id": "art_ed95a11b2c4a4d29a09c515d8090c997",
+            "key": "draft",
+            "kind": "md",
+            "label": "未通过稿（Markdown）",
+            "name": "未通过稿.md",
+            "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/b4f177e8a90a4b27804948a8b12889d8/not_passed/未通过稿.md",
+            "sha256": "59d2b0df6036f956f22e5f21106f1a6bc611d2d197babc6d441723e2fba5ccce",
+            "size": 2552
+          },
+          {
+            "artifact_id": "art_c081409995d94c30bb4569dd7bbd5f19",
+            "key": "audit_xlsx",
+            "kind": "xlsx",
+            "label": "合规差异核查表（Excel）",
+            "name": "合规差异核查表.xlsx",
+            "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/b4f177e8a90a4b27804948a8b12889d8/not_passed/合规差异核查表.xlsx",
+            "sha256": "120152b998f38255522d6128d954932b3a6c96780e69854cd66f0dd0537cb8f4",
+            "size": 6061
+          }
+        ],
+        "requested_skills": [
+          "gongwen",
+          "ehs-expert",
+          "writing-task"
+        ],
+        "route_plan": {
+          "catalog_size": 20,
+          "catalog_snapshot": "snap-d75066808d371d46",
+          "confidence": 1.0,
+          "conflicts": [],
+          "edited_at": "2026-12-24 21:29:44",
+          "edited_by_user": true,
+          "fallback": {
+            "kind": "default_profile",
+            "name": "现有默认写作档案",
+            "profile_id": "default",
+            "reason": "",
+            "role": "writing",
+            "used": false
+          },
+          "fallback_reason": "",
+          "frozen": true,
+          "frozen_at": "2026-12-24 21:29:48",
+          "missing": [],
+          "model": {
+            "attempts": 0,
+            "elapsed_ms": 0,
+            "failures": [],
+            "name": "",
+            "reason": "确认前手动调整，未调用模型",
+            "status": "not_called",
+            "uuid": ""
+          },
+          "needs_clarification": false,
+          "path": "manual",
+          "route_ms": 320,
+          "route_version": "route-v2",
+          "skills": [
+            {
+              "confidence": 1.0,
+              "digest": "",
+              "enabled": true,
+              "id": "gongwen",
+              "name": "公文写作",
+              "reason": "用户指定",
+              "revision": "sha256:757076e2f11a7064c9df47819af2c829e64f2d913521a14055fc1576ff296a03",
+              "role": "writing",
+              "source": "user"
+            },
+            {
+              "confidence": 1.0,
+              "digest": "",
+              "enabled": true,
+              "id": "ehs-expert",
+              "name": "安全环保专家",
+              "reason": "用户指定",
+              "revision": "sha256:275e464750f7726799fe237107423fa06dfbfe80805f30ee5a748ba0db61f890",
+              "role": "domain",
+              "source": "user"
+            },
+            {
+              "confidence": 1.0,
+              "digest": "",
+              "enabled": true,
+              "id": "writing-task",
+              "name": "写作",
+              "reason": "用户指定",
+              "revision": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+              "role": "task",
+              "source": "user"
+            }
+          ],
+          "source": "user",
+          "tools_needed": [
+            "kb_search",
+            "web_search"
+          ],
+          "unbound": []
+        },
+        "route_version": "route-v2",
+        "skill_names": [
+          "公文写作",
+          "安全环保专家",
+          "写作"
+        ],
+        "skills": [
+          "gongwen",
+          "ehs-expert",
+          "writing-task"
+        ],
+        "status": "failed",
+        "version": 1
+      }
+    ]
+  },
+  "start": true
+}

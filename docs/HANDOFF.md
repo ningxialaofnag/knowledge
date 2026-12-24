@@ -2,6 +2,17 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 21:58 P2/T2-6 切换规则与版本保留完成
+
+- **任务**：P2/T2-6；未写正文可在确认卡/输入条直接改；已写正文换包先确认“按新包重写/保留已写继续”；旧版本（route_plan、brief/plan/evidence、正文、case_id、产物）留痕；不静默覆盖；重置/切会话状态明确。
+- **实现**：`writing_prep.py` 增 `request_switch`/`decide_switch`/`switch_guard`/版本归档与 `base_draft`；`request_switch` 写前直接改、写后只登记 `switch_pending`，`decide_switch` 支持 rewrite/keep/cancel；写后冻结的旧 route_plan 仍可走确认切换（S-489）；旧版正文优先取写作 case 的 `draft.text`，不取对话交付摘要（S-488）；`finish` 记录正文/`case_id`/产物。`webchat.py` 新增 `/api/chat/prep/switch`、`/api/chat/prep/switch/decide`，写后换包 409 护栏，确认时传递 `base_draft`，写完后先推最终 `writing_prep` 再发 `run_end`。`writing.py` 仅在 `base_draft` 存在时向写手 brief 追加“保留已写内容继续”段，不改 A1–A8 结构。`writing.html` 增换技能三选卡、历史版本、写前直改、自动进入确认写作、新会话/切会话清理。
+- **真实链路**：写前直切 `f1bb43e9…` 为 `gongwen/ehs-expert/writing-task` 后，真实确认写作按既有门禁在终审第 2 轮未通过（未通过稿 933 字、`body_written=true`）；随后真实 `keep` 进入第 2 版，旧 route 三包、旧正文 933 字、旧产物与 `base_draft` 均保留；真实 `rewrite` 用 `ed26f76c…` 旧成功稿（1391 字、5 个产物）进入第 2 版并保留旧版；真实 `5f4053e5…` 页面选新技能只登记待确认，刷新仍在，取消恢复；全程未新建会话、未启动二次写作。
+- **生产只读**：技能七表计数/哈希不变（22/22/22/22/0/52/5）；写前提示词与 29 条准备会话数不变；快照可见变化仅 `ed26f76c…`（完成态→待确认、新增三包 route）；f1 的版本/base_draft 变化见真实链路文件；四服务 active、`/api/version` 1.6.6、commit `fb630d8`、`/healthz` ok；无相关 traceback。
+- **验证**：T2-6 定向 **9 passed**；相关 9 文件 **114 passed**；`check.sh` **exit 0**（product/native **1073 passed**、kb_core+legacy **102 passed**）；ruff/compileall/no_flask/no_cloud/node `--check` 全过；拦截 UI 探针 320/390/768/1024/1440/1920 **6/6 PASS**；真实 390/1440 页 **2/2 PASS**；整站巡检 **136 项 ok / `FAIL: 0`**。真实 409/冻结 route/`base_draft` 传递均有测试；S-488、S-489 已记 [ISSUES.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/ISSUES.md>)。
+- **代码/证据**：代码提交 `4d0d812`（主体）、`fb630d8`（S-489）；证据 `docs/evidence/kb2/P2/T2-6/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`test-t2-6.txt`、`test-related.txt`、`check-full.txt`、`static-checks.txt`、`ui-probe.*`、`ui-audit.txt`、`real-ui.json`、`real-switch.json`、`real-confirm.json`、`real/`、`production/`、`runtime-check.txt`）。
+- **残余**：T2-7 路由回归样例与 P2 阶段门；T3-1 才做多技能实际注入与运行快照；T4-2 再做修改/审校/润色质量实测；真实测试会话 `f1bb43e9…`、`ed26f76c…` 当前为第 2 版 `awaiting_confirm`，`5f4053e5…` 仍 completed；`f1bb43e9…` 的真实确认稿终审未通过，保留未通过稿供复查；S-483 仍在。
+- **下一步**：**P2/T2-7 路由回归样例与阶段闭环**；至少 8 类样例（安全环保通知、计算机论文、技术规范、先改后审、显式单技能、低置信并列、无候选、模型超时），保存可复查 JSON/截图，写 P2 阶段门。
+
 ## 2026-12-24 21:10 P2/T2-5 手动多选与接口兼容完成
 
 - **任务**：P2/T2-5；输入条“自动（推荐）/手动多选”；`/api/chat/stream` 增 `skills`，旧 `skill` 映射兼容；停用/不存在/冲突明确反馈；旧客户端不坏；刷新恢复。
