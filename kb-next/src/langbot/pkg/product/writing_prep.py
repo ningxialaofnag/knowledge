@@ -889,6 +889,11 @@ class ProductWritingPrepService:
         need_brief = state.get('need_brief') if isinstance(state.get('need_brief'), dict) else {}
         state_task = need_brief.get('task') if isinstance(need_brief.get('task'), dict) else {}
         task_type = str(state.get('task_type') or state_task.get('id') or '')
+        requested_skills = _str_list(state.get('requested_skills'), 8)
+        if 'requested_skills' not in state:
+            # 旧会话只有单选 skill；用同一字段回显，避免刷新后旧选择突然消失。
+            legacy_skill = str(state.get('skill') or '').strip()
+            requested_skills = [legacy_skill] if legacy_skill else []
         return {
             'status': str(state.get('status') or ''),
             'round': max(0, _as_int(state.get('answer_rounds'), 0))
@@ -903,6 +908,7 @@ class ProductWritingPrepService:
             # T2-4：确认卡展示与刷新恢复都读这份持久化结果；旧会话缺省为空。
             'route_plan': state.get('route_plan') if isinstance(state.get('route_plan'), dict) else None,
             'skills': _str_list(state.get('skills'), 8),
+            'requested_skills': requested_skills,
             'route_version': str(state.get('route_version') or ''),
         }
 
@@ -1161,6 +1167,7 @@ class ProductWritingPrepService:
         attachments: list[dict[str, Any]],
         model_uuid: str,
         skill: str,
+        requested_skills: list[str] | None = None,
         profile_id: str,
         min_rounds: int,
         max_rounds: int,
@@ -1173,6 +1180,7 @@ class ProductWritingPrepService:
             'attachments': attachments,
             'model_uuid': model_uuid,
             'skill': skill,
+            'requested_skills': list(requested_skills or []),
             'profile_id': profile_id,
             'answer_rounds': 0,
             'min_rounds': min_rounds,
@@ -1289,7 +1297,11 @@ class ProductWritingPrepService:
             return None
         ids = explicit
         if ids is None:
-            ids = [str(state.get('skill') or '')] if str(state.get('skill') or '').strip() else []
+            requested = state.get('requested_skills')
+            if isinstance(requested, list):
+                ids = [str(item or '').strip() for item in requested if str(item or '').strip()]
+            else:
+                ids = [str(state.get('skill') or '')] if str(state.get('skill') or '').strip() else []
         started = time.monotonic()
         try:
             plan = await route_service.route(
@@ -1303,6 +1315,19 @@ class ProductWritingPrepService:
             logger.exception('技能路由失败，沿用现有默认写作档案')
             return self._route_error_plan(str(exc), int((time.monotonic() - started) * 1000))
         return plan if isinstance(plan, dict) else None
+
+    async def _manual_skill_problems(self, requested: list[str]) -> list[str]:
+        """新请求字段 ``skills`` 的选择校验；旧单选 ``skill`` 保持原兼容路径。"""
+
+        route_service = getattr(self.webchat, 'route', None)
+        validator = getattr(route_service, 'validate_explicit', None)
+        if not callable(validator):
+            return []
+        try:
+            rows = await validator(requested)
+        except Exception as exc:  # noqa: BLE001 - 校验服务失败要给明确反馈
+            raise ProductWritingPrepError(f'校验技能选择失败：{str(exc)[:200]}') from exc
+        return [str(item) for item in (rows or []) if str(item or '').strip()]
 
     @staticmethod
     def _store_route_plan(state: dict[str, Any], plan: dict[str, Any]) -> None:
@@ -1324,6 +1349,7 @@ class ProductWritingPrepService:
         materials: list[dict[str, Any]] | None = None,
         model_uuid: str = '',
         skill: str = '',
+        skills: list[str] | None = None,
     ) -> AsyncIterator[dict[str, Any]]:
         """Handle one user message in the pre-writing conversation.
 
@@ -1335,11 +1361,31 @@ class ProductWritingPrepService:
         conversation_uuid = str(conversation.get('uuid') or '')
         if not conversation_uuid:
             raise ProductWritingPrepError('缺少会话')
+        provided_skills: list[str] | None = None
+        if skills is not None:
+            provided_skills = []
+            for value in skills:
+                if not isinstance(value, str):
+                    raise ProductWritingPrepError('skills 每一项必须是技能 id 字符串')
+                skill_id = value.strip()
+                if skill_id and skill_id not in provided_skills:
+                    provided_skills.append(skill_id)
+            if len(provided_skills) > 8:
+                raise ProductWritingPrepError('一次最多指定 8 个技能包')
         async with self._lock(conversation_uuid):
             execution = await self.webchat._execution_context()
             current = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
             if current is None:
                 raise ProductWritingPrepError('会话不存在')
+            requested = (
+                list(provided_skills)
+                if provided_skills is not None
+                else ([str(skill).strip()] if str(skill or '').strip() else [])
+            )
+            if provided_skills:
+                problems = await self._manual_skill_problems(provided_skills)
+                if problems:
+                    raise ProductWritingPrepError('；'.join(dict.fromkeys(problems))[:500])
             state = self._state_from_conversation(current)
             if state and state.get('status') == 'writing':
                 raise ProductWritingPrepError('这篇稿正在写作中，等当前流程结束再发')
@@ -1351,6 +1397,7 @@ class ProductWritingPrepService:
                 # 用户继续改需求时旧路由已过期；等本轮 A1 完成后再按新需求重算。
                 state['route_plan'] = None
                 state['skills'] = []
+                state['requested_skills'] = list(requested)
                 state['route_version'] = ''
             else:
                 attachments = list(attachments or [])
@@ -1368,6 +1415,7 @@ class ProductWritingPrepService:
                     attachments=attachments,
                     model_uuid=str(model_uuid or ''),
                     skill=str(skill or ''),
+                    requested_skills=requested,
                     profile_id=str(profile.get('id') or ''),
                     min_rounds=min_rounds,
                     max_rounds=max_rounds,
@@ -1397,8 +1445,7 @@ class ProductWritingPrepService:
             state['answer_rounds'] = _as_int(state.get('answer_rounds'), 0)
             if model_uuid:
                 state['model_uuid'] = str(model_uuid)
-            if skill:
-                state['skill'] = str(skill)
+            state['skill'] = str(skill or '')
             await self._append(conversation_uuid, 'user', str(text or ''), attachments=attachments)
             yield {'type': 'progress', 'text': '需求访谈官正在整理本轮问题…'}
             yield {
@@ -1471,6 +1518,16 @@ class ProductWritingPrepService:
             route_plan = await self._build_route_plan(state)
             if route_plan is not None:
                 self._store_route_plan(state, route_plan)
+                if state.get('requested_skills'):
+                    writing = next(
+                        (
+                            item
+                            for item in route_plan.get('skills') or []
+                            if isinstance(item, dict) and item.get('role') == 'writing'
+                        ),
+                        None,
+                    )
+                    state['skill'] = str((writing or {}).get('id') or '')
 
             # 需求清空：方案与证据并行；不再询问、不提前写正文。
             state['status'] = 'planning'
@@ -1813,6 +1870,20 @@ class ProductWritingPrepService:
             adjusted['frozen'] = False
             next_state = dict(state)
             self._store_route_plan(next_state, adjusted)
+            next_state['requested_skills'] = [
+                str(item.get('id') or '')
+                for item in adjusted.get('skills') or []
+                if isinstance(item, dict) and str(item.get('id') or '').strip()
+            ]
+            writing = next(
+                (
+                    item
+                    for item in adjusted.get('skills') or []
+                    if isinstance(item, dict) and item.get('role') == 'writing'
+                ),
+                None,
+            )
+            next_state['skill'] = str((writing or {}).get('id') or '')
             await self._persist(conversation_uuid, next_state)
             return next_state
 

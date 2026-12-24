@@ -971,6 +971,109 @@ async def test_prep_route_api_adjusts_before_confirm_and_lists_options():
     assert missing.status_code == 400
 
 
+async def test_chat_stream_endpoint_accepts_skills_and_maps_legacy_skill():
+    service, _ = _service()
+    seen: list[dict[str, Any]] = []
+
+    async def fake_events(*args, **kwargs):
+        seen.append(dict(kwargs))
+        yield {
+            'type': 'run_end', 'run_id': '', 'status': 'completed',
+            'reason': '', 'steps': 0, 'elapsed_ms': 0,
+        }
+
+    class _Route:
+        def __init__(self):
+            self.checked: list[list[str]] = []
+            self.problems: list[str] = []
+
+        async def validate_explicit(self, skills):
+            self.checked.append(list(skills))
+            return list(self.problems)
+
+    service.stream_events = fake_events
+    route = _Route()
+    service.route = route
+    app = Quart(__name__)
+    service.register_routes(app)
+    client = app.test_client()
+
+    both = await client.post(
+        '/api/chat/stream',
+        json={'text': '写一份通知', 'skills': ['gongwen', 'writing-task'], 'skill': 'lunwen'},
+    )
+    assert both.status_code == 200
+    await both.get_data()
+    assert seen[-1]['skills'] == ['gongwen', 'writing-task']
+    assert seen[-1]['skill'] == 'lunwen'
+    assert route.checked == [['gongwen', 'writing-task']]
+
+    legacy = await client.post('/api/chat/stream', json={'text': '写一份通知', 'skill': 'ppt'})
+    assert legacy.status_code == 200
+    await legacy.get_data()
+    assert seen[-1]['skills'] is None
+    assert seen[-1]['skill'] == 'ppt'
+    assert route.checked == [['gongwen', 'writing-task']]
+
+    defaulted = await client.post('/api/chat/stream', json={'text': '你好'})
+    assert defaulted.status_code == 200
+    await defaulted.get_data()
+    assert seen[-1]['skills'] is None
+    assert seen[-1]['skill'] == ''
+
+    auto = await client.post(
+        '/api/chat/stream', json={'text': '写一份通知', 'skills': [], 'skill': 'ppt'}
+    )
+    assert auto.status_code == 200
+    await auto.get_data()
+    assert seen[-1]['skills'] == []
+
+    route.problems = ['用户指定的「ghost」不在当次可用于路由的绑定目录中']
+    bad = await client.post('/api/chat/stream', json={'text': '写一份通知', 'skills': ['ghost']})
+    assert bad.status_code == 400
+    bad_data = await bad.get_json()
+    assert 'ghost' in bad_data['error']
+    assert len(seen) == 4
+
+    wrong_type = await client.post('/api/chat/stream', json={'text': '写一份通知', 'skills': 'gongwen'})
+    assert wrong_type.status_code == 400
+
+
+async def test_stream_events_forwards_skills_to_prep_and_empty_means_auto():
+    service, _ = _service()
+
+    class _Route:
+        async def validate_explicit(self, skills):
+            return []
+
+    service.route = _Route()
+    captured: list[dict[str, Any]] = []
+
+    async def fake_prep(conversation, text, **kwargs):
+        captured.append(dict(kwargs))
+        yield {
+            'type': 'result',
+            'text': '方案已备好',
+            'prep': {
+                'status': 'awaiting_confirm',
+                'plan_ready': True,
+                'requested_skills': kwargs.get('skills') or [],
+            },
+        }
+
+    service.prep.run_message = fake_prep  # type: ignore[method-assign]
+    await _collect(service, '写一份通知', skill='lunwen', skills=['gongwen', 'writing-task'])
+    assert captured[-1]['skills'] == ['gongwen', 'writing-task']
+    assert captured[-1]['skill'] == 'lunwen'
+
+    await _collect(service, '写一份通知', skill='ppt')
+    assert captured[-1]['skills'] is None
+    assert captured[-1]['skill'] == 'ppt'
+
+    await _collect(service, '写一份通知', skill='ppt', skills=[])
+    assert captured[-1]['skills'] == []
+
+
 async def test_writing_pipeline_persists_roles_and_outputs_for_history():
     service, conversations = _service()
     roles = ('draft', 'initial', 'detailed', 'revise', 'final')

@@ -987,7 +987,7 @@ class ProductWritingRouteService:
 
     # ------------------------------------------------------------------ public
     async def options(self, catalog: Any = None) -> list[dict[str, Any]]:
-        """确认前调整可选的候选（只读、不调用模型），含已停用项供启用提示。"""
+        """确认前调整/输入条手选可用的候选（只读、不调用模型），含已停用项。"""
 
         catalog_data = await self._load_catalog(catalog)
         rows = self._build_candidates(catalog_data)
@@ -997,11 +997,38 @@ class ProductWritingRouteService:
                 'role': item['role'],
                 'name': item['name'],
                 'enabled': bool(item.get('enabled', True)),
+                'aliases': list(item.get('aliases') or []),
+                'legacy_id': str(item.get('legacy_id') or ''),
+                'summary': str(item.get('description') or ''),
+                'triggers': list(item.get('triggers') or []),
                 'revision': item.get('revision') or '',
                 'digest': item.get('digest') or '',
             }
             for item in rows
         ]
+
+    async def validate_explicit(self, skills: Any) -> list[str]:
+        """校验请求里的 ``skills``；不跑自动路由、不调模型，返回可展示的问题。
+
+        只检查用户明确指定的包：不存在、已停用、同角色多个或双方互斥。
+        自动路由缺包由正常确认卡说明，不在这里当成用户选择错误。
+        """
+
+        rows = self._explicit_inputs(skills)
+        if not rows:
+            return []
+        plan = await self.route({}, text='', explicit=rows, allow_auto=False)
+        problems: list[str] = []
+        for row in plan.get('missing') or []:
+            if isinstance(row, dict) and row.get('source') == 'user':
+                problems.append(str(row.get('reason') or '指定的技能包不可用'))
+        for row in plan.get('unbound') or []:
+            if isinstance(row, dict) and row.get('source') == 'user':
+                problems.append(str(row.get('reason') or '指定的技能包已停用'))
+        for row in plan.get('conflicts') or []:
+            if isinstance(row, dict) and row.get('unresolved') and row.get('source') == 'user':
+                problems.append(str(row.get('reason') or '技能选择存在冲突'))
+        return list(dict.fromkeys(problems))
 
     async def route(
         self,
