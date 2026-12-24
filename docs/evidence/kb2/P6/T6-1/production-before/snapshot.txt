@@ -1,0 +1,23 @@
+{
+  "health_ok": true,
+  "services_active": true,
+  "stats_docs_eq_counts_sum": true,
+  "chunks_eq_overview": true,
+  "graph_match": true,
+  "kpages_match": true,
+  "bm25_eq_search": true,
+  "bm25_lag_bounded": true,
+  "lancedb_present": true,
+  "search_hits": true,
+  "search_known_material": true,
+  "second_query_hits": true,
+  "kpages_list": true,
+  "nebula_match": true,
+  "classify_ready": true,
+  "wps_authorized": true,
+  "bots_one_wechat": true,
+  "skills_22": true,
+  "skills_all_enabled": true
+}
+RESULT: PASS -> docs/evidence/kb2/P6/T6-1/production-before/snapshot.json
+EXIT=0

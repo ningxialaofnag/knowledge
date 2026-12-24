@@ -172,6 +172,10 @@ def run(url: str, profiles: list[tuple[int, int]], out_dir: Path, only: set[str]
                             checks['writing_skill_panel'] = frame.locator('#skillPanel').evaluate(
                                 "el => el.classList.contains('show')"
                             )
+                            # 2.0 技能面板：自动模式下只显示“自动/手动”两行，
+                            # 真正的技能行在切换到“手动多选”后渲染（data-pick）。
+                            frame.locator('#skList .sk-row[data-mode="manual"]').click(timeout=5000)
+                            page.wait_for_timeout(250)
                             checks['writing_skill_options'] = frame.locator('#skList .sk-row[data-pick]').count() >= 2
                             frame.locator('#skillPanel .sk-x').click()
                             checks['writing_no_import'] = frame.locator('text=导入技能？').count() == 0

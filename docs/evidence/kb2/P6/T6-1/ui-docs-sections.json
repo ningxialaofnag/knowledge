@@ -1,0 +1,237 @@
+{
+  "base": "http://127.0.0.1:18765",
+  "profiles": {
+    "1440x900": {
+      "tabs": [
+        {
+          "id": "docsTabFiles",
+          "tab": "files",
+          "hidden": false,
+          "text": "文章管理 查找 · 改名 · 移动 · 删除 6,920 篇",
+          "display": "flex"
+        },
+        {
+          "id": "docsTabDirs",
+          "tab": "dirs",
+          "hidden": false,
+          "text": "目录管理 新建 · 重命名 · 移动 · 删除空目录 1,682 个",
+          "display": "flex"
+        },
+        {
+          "id": "docsTabWps",
+          "tab": "wps",
+          "hidden": false,
+          "text": "WPS文档 WPS 云文档同步 · 查看同步文档 已启用",
+          "display": "flex"
+        },
+        {
+          "id": "docsTabUpload",
+          "tab": "upload",
+          "hidden": false,
+          "text": "上传文章 选文件 · 指定目录 · 上传 文档库",
+          "display": "flex"
+        }
+      ],
+      "panes": {
+        "files": {
+          "pane_visible": true,
+          "active_panes": [
+            "docsPaneFiles"
+          ],
+          "active_tabs": [
+            "files"
+          ],
+          "files_rows": 201,
+          "dirs_rows": 144,
+          "dirs_text": "本目录 144 个子目录 · 递归 6,874 篇文章",
+          "tree_nodes": 145,
+          "wps_state": "已启用",
+          "wps_hidden": false,
+          "upload_target": "文档库",
+          "upload_visible": false,
+          "overflow": 0
+        },
+        "dirs": {
+          "pane_visible": true,
+          "active_panes": [
+            "docsPaneDirs"
+          ],
+          "active_tabs": [
+            "dirs"
+          ],
+          "files_rows": 201,
+          "dirs_rows": 144,
+          "dirs_text": "本目录 144 个子目录 · 递归 6,874 篇文章",
+          "tree_nodes": 145,
+          "wps_state": "已启用",
+          "wps_hidden": false,
+          "upload_target": "文档库",
+          "upload_visible": false,
+          "overflow": 0
+        },
+        "wps": {
+          "pane_visible": true,
+          "active_panes": [
+            "docsPaneWps"
+          ],
+          "active_tabs": [
+            "wps"
+          ],
+          "files_rows": 201,
+          "dirs_rows": 144,
+          "dirs_text": "本目录 144 个子目录 · 递归 6,874 篇文章",
+          "tree_nodes": 145,
+          "wps_state": "已启用",
+          "wps_hidden": false,
+          "upload_target": "文档库",
+          "upload_visible": false,
+          "overflow": 0
+        },
+        "upload": {
+          "pane_visible": true,
+          "active_panes": [
+            "docsPaneUpload"
+          ],
+          "active_tabs": [
+            "upload"
+          ],
+          "files_rows": 201,
+          "dirs_rows": 144,
+          "dirs_text": "本目录 144 个子目录 · 递归 6,874 篇文章",
+          "tree_nodes": 145,
+          "wps_state": "已启用",
+          "wps_hidden": false,
+          "upload_target": "文档库",
+          "upload_visible": true,
+          "overflow": 0
+        }
+      },
+      "console_errors": []
+    },
+    "390x844": {
+      "tabs": [
+        {
+          "id": "docsTabFiles",
+          "tab": "files",
+          "hidden": false,
+          "text": "文章管理 查找 · 改名 · 移动 · 删除 6,920 篇",
+          "display": "flex"
+        },
+        {
+          "id": "docsTabDirs",
+          "tab": "dirs",
+          "hidden": false,
+          "text": "目录管理 新建 · 重命名 · 移动 · 删除空目录 1,682 个",
+          "display": "flex"
+        },
+        {
+          "id": "docsTabWps",
+          "tab": "wps",
+          "hidden": false,
+          "text": "WPS文档 WPS 云文档同步 · 查看同步文档 已启用",
+          "display": "flex"
+        },
+        {
+          "id": "docsTabUpload",
+          "tab": "upload",
+          "hidden": false,
+          "text": "上传文章 选文件 · 指定目录 · 上传 文档库",
+          "display": "flex"
+        }
+      ],
+      "panes": {
+        "files": {
+          "pane_visible": true,
+          "active_panes": [
+            "docsPaneFiles"
+          ],
+          "active_tabs": [
+            "files"
+          ],
+          "files_rows": 201,
+          "dirs_rows": 144,
+          "dirs_text": "本目录 144 个子目录 · 递归 6,874 篇文章",
+          "tree_nodes": 145,
+          "wps_state": "已启用",
+          "wps_hidden": false,
+          "upload_target": "文档库",
+          "upload_visible": false,
+          "overflow": 0
+        },
+        "dirs": {
+          "pane_visible": true,
+          "active_panes": [
+            "docsPaneDirs"
+          ],
+          "active_tabs": [
+            "dirs"
+          ],
+          "files_rows": 201,
+          "dirs_rows": 144,
+          "dirs_text": "本目录 144 个子目录 · 递归 6,874 篇文章",
+          "tree_nodes": 145,
+          "wps_state": "已启用",
+          "wps_hidden": false,
+          "upload_target": "文档库",
+          "upload_visible": false,
+          "overflow": 0
+        },
+        "wps": {
+          "pane_visible": true,
+          "active_panes": [
+            "docsPaneWps"
+          ],
+          "active_tabs": [
+            "wps"
+          ],
+          "files_rows": 201,
+          "dirs_rows": 144,
+          "dirs_text": "本目录 144 个子目录 · 递归 6,874 篇文章",
+          "tree_nodes": 145,
+          "wps_state": "已启用",
+          "wps_hidden": false,
+          "upload_target": "文档库",
+          "upload_visible": false,
+          "overflow": 0
+        },
+        "upload": {
+          "pane_visible": true,
+          "active_panes": [
+            "docsPaneUpload"
+          ],
+          "active_tabs": [
+            "upload"
+          ],
+          "files_rows": 201,
+          "dirs_rows": 144,
+          "dirs_text": "本目录 144 个子目录 · 递归 6,874 篇文章",
+          "tree_nodes": 145,
+          "wps_state": "已启用",
+          "wps_hidden": false,
+          "upload_target": "文档库",
+          "upload_visible": true,
+          "overflow": 0
+        }
+      },
+      "console_errors": []
+    }
+  },
+  "errors": [],
+  "checks": {
+    "1440x900_four_tabs_visible": true,
+    "1440x900_files_pane": true,
+    "1440x900_dirs_pane": true,
+    "1440x900_wps_pane": true,
+    "1440x900_upload_pane": true,
+    "1440x900_no_overflow": true,
+    "1440x900_no_console_errors": true,
+    "390x844_four_tabs_visible": true,
+    "390x844_files_pane": true,
+    "390x844_dirs_pane": true,
+    "390x844_wps_pane": true,
+    "390x844_upload_pane": true,
+    "390x844_no_overflow": true,
+    "390x844_no_console_errors": true
+  },
+  "all": true
+}
