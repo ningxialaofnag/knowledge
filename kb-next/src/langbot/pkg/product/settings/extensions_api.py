@@ -19,6 +19,7 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from ..extensions import ExtensionCenter, ExtensionError
 from ..skill_install import SkillInstallError, get_installer
 from ..skill_naming import SkillNamingError, get_naming_service
+from ..skill_search import SkillSearchError, search_skill_candidates
 
 ROUTE_EXTENSION = 'product_extension_settings_routes'
 MAX_UPLOAD_BYTES = 30 * 1024 * 1024
@@ -59,10 +60,15 @@ def _center(ap) -> ExtensionCenter:
 def _naming_error(exc: SkillNamingError):
     if exc.code == 'skill_not_found':
         status = 404
-    elif exc.code == 'display_name_conflict':
+    elif exc.code in {'display_name_conflict', 'alias_conflict', 'revision_conflict'}:
         status = 409
     else:
         status = 400
+    return jsonify(exc.as_dict()), status
+
+
+def _search_error(exc: SkillSearchError):
+    status = 502 if exc.code == 'network_unavailable' else 400
     return jsonify(exc.as_dict()), status
 
 
@@ -452,6 +458,63 @@ def register_routes(app, ap) -> None:
                     'ok': False,
                     'error': f'技能改名失败：{type(exc).__name__}',
                     'code': 'skill_rename_failed',
+                }
+            ), 500
+
+    @app.post('/api/product/settings/extensions/skills/<skill_name>/toggle')
+    async def product_extensions_skill_toggle(skill_name: str):
+        body = await request.get_json(silent=True)
+        if not isinstance(body, dict) or not isinstance(body.get('enabled'), bool):
+            return jsonify(
+                {'ok': False, 'error': 'enabled 必须是布尔值', 'code': 'invalid_request'}
+            ), 400
+        try:
+            return jsonify(
+                await get_naming_service(ap).set_enabled(
+                    skill_name, body['enabled'], actor='local-service'
+                )
+            )
+        except SkillNamingError as exc:
+            return _naming_error(exc)
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('技能启停失败')
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': f'技能启停失败：{type(exc).__name__}',
+                    'code': 'skill_toggle_failed',
+                }
+            ), 500
+
+    @app.post('/api/product/settings/extensions/skills/search-candidates')
+    async def product_extensions_skill_search_candidates():
+        body = await request.get_json(silent=True)
+        if not isinstance(body, dict) or not isinstance(body.get('query'), str):
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': '请求体必须是 JSON 对象，并提供字符串字段 query',
+                    'code': 'invalid_query',
+                }
+            ), 400
+        try:
+            return jsonify(
+                await search_skill_candidates(
+                    body['query'],
+                    top_k=body.get('top_k', 8) if isinstance(body.get('top_k', 8), int) else 8,
+                )
+            )
+        except SkillSearchError as exc:
+            return _search_error(exc)
+        except Exception as exc:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('技能候选检索失败')
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': f'技能候选检索失败：{type(exc).__name__}',
+                    'code': 'skill_search_failed',
                 }
             ), 500
 

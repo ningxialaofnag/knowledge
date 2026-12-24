@@ -301,6 +301,7 @@ class SkillNamingService:
                 'purpose': str(install.get('purpose') or ''),
                 'applicable': str(install.get('applicable') or ''),
                 'not_applicable': str(install.get('not_applicable') or ''),
+                'enabled': bool(int(install.get('enabled', 1))) if install else True,
             }
         skills.set_name_overrides(overrides)
         return overrides
@@ -449,6 +450,53 @@ class SkillNamingService:
             'changed': bool(result.get('changed')),
             'audit_id': result.get('audit_id'),
             'naming': updated,
+        }
+
+    async def set_enabled(
+        self,
+        name: str,
+        enabled: bool,
+        *,
+        actor: str = 'local-service',
+    ) -> dict[str, Any]:
+        skills = self._skills_service()
+        await self.load()
+        catalog = await skills.catalog()
+        row = self._resolve(catalog, name)
+        if row is None:
+            raise SkillNamingError('技能尚未安装', 'skill_not_found')
+        skill_id = str(row.get('id') or '')
+        store = await self._store()
+        meta = store.get_meta(skill_id) or {}
+        try:
+            result = store.set_enabled(
+                skill_id,
+                bool(enabled),
+                expected_revision=meta.get('revision') or None,
+                expected_digest=meta.get('digest') or None,
+                actor=actor,
+            )
+        except SkillDataError as exc:
+            if exc.code in {
+                'skill_not_found',
+                'revision_conflict',
+                'skill_name_required',
+            }:
+                raise SkillNamingError(str(exc), exc.code) from exc
+            raise
+        await self.load()
+        try:
+            await skills._refresh_manager(await skills._context())
+        except Exception:  # noqa: BLE001 - 目录已刷新，管理器缓存失败只记录
+            pass
+        return {
+            'ok': True,
+            'id': skill_id,
+            'name': str(row.get('name') or skill_id),
+            'enabled': bool(result.get('enabled')),
+            'changed': bool(result.get('changed')),
+            'audit_id': result.get('audit_id'),
+            'revision': str(result.get('revision') or ''),
         }
 
 

@@ -1155,6 +1155,8 @@ class ExtensionCenter:
         keys = (
             'id', 'name', 'kind', 'doctype', 'summary', 'triggers', 'tools', 'source',
             'legacy_id', 'revision', 'enabled', 'default_enabled', 'package', 'chars', 'aliases',
+            'license', 'version', 'purpose', 'applicable', 'not_applicable',
+            'name_confirmed', 'suggested_name',
         )
         rows = []
         for row in catalog.values():
@@ -1272,9 +1274,16 @@ class ExtensionCenter:
                 row['tools'] = installed.get('tools') or []
                 row['chat_attached'] = bool(installed.get('chat_attached'))
         skills = await self.skills()
+        try:
+            from .skill_install import get_installer
+
+            skill_settings = await get_installer(self.ap).get_settings()
+        except Exception:  # noqa: BLE001 - 设置读取失败不阻断扩展中心
+            skill_settings = {'auto_install': True, 'ask_name': True}
         return {
             'ok': True,
             'skills': skills,
+            'skill_settings': skill_settings,
             'plugins': plugins,
             'catalog': catalog_rows,
             'tool_labels': TOOL_LABELS,

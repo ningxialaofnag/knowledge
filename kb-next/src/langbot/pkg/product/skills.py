@@ -311,7 +311,14 @@ class ProductSkillService:
             if text and text != display and text != record.get('id') and text not in merged:
                 merged.append(text)
         record['aliases'] = merged
-        for field in ('name_confirmed', 'suggested_name', 'purpose', 'applicable', 'not_applicable'):
+        for field in (
+            'name_confirmed',
+            'suggested_name',
+            'purpose',
+            'applicable',
+            'not_applicable',
+            'enabled',
+        ):
             if field in override:
                 record[field] = override[field]
 
