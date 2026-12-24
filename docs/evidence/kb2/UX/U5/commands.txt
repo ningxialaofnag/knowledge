@@ -1,0 +1,56 @@
+2026-12-24 17:00–17:40 CST；UX/U5 验收、修复、部署与回归。
+
+1) 修复与提交
+   3d29969 UX/U5：用户改口为对外介绍时当轮收尾，不再追问一轮
+   1a5c6b4 UX/U5：自然表述“写一个/写一篇”进入写作流程
+   bb51afd UX/U5：短稿快速通道终审失败后一轮修订再复核
+   6767c43 UX/U5：手机写作页顶栏长标题不再撑出横向滚动
+
+2) 测试
+   cd kb-next && ./scripts/check.sh
+   -> compileall / ruff / no_flask / no_cloud 通过；
+      tests/product+native_agent 920 passed、2 failed（仅 S-474 两项），check.sh 因这 2 项退出 1。
+   cd kb-next && .venv/bin/python -m pytest tests/kb_core tests/legacy -q
+   -> 102 passed
+   定向：tests/product/test_writing.py test_writing_prep.py test_webchat.py
+         test_writing_pipeline.py test_intent_routing.py tests/kb_core/test_writing_core.py
+         test_writing_gongwen_pack.py test_docx_promo.py
+   -> 123 passed；ruff 全过
+
+3) 部署
+   ./kb-next/scripts/restart_app.sh "UX/U5 顶栏溢出修复" -> exit 0
+   curl http://127.0.0.1:8765/api/version -> commit 6767c43, version 1.6.6
+   systemctl is-active kb-next kb-next-gw kb-app-legacy -> active/active/active
+   未新增服务、端口、表、schema 迁移。
+
+4) 同一需求真实复跑
+   kb-next/.venv/bin/python docs/evidence/kb2/UX/U5/real-run/run_real_u5_promo.py
+   - 首跑 ed26f76c：3 条用户输入，改口后多问一轮 -> S-477，留证 real-run-1-extra-question.json。
+   - 最终 5f4053e5：2 条用户输入，2 条助手 947 字（449/498），确认→成稿 69,379ms，
+     case 965dfadc，promo 五节，1,398 字。
+
+5) 正式公文真实回归
+   kb-next/.venv/bin/python docs/evidence/kb2/UX/U5/real-run/run_real_u5_notice.py
+   - 首跑 39aab43d：A7 模型调用超时 120s，流程失败，无成稿。
+   - 次跑 c50cc7d7：A1–A8 全完成，终审两次未通过（缺标题/无依据句），按设计出未通过稿。
+   - 最终 6cbc3721：A1–A8 全完成，终审 round 1 通过，39,771ms，case 3cb8bf23，
+     doc_style=gongwen，format_audit pass，633 字。
+   正式图/提示词/门禁未改；最终一次在测试需求中显式写明标题。
+
+6) 手机真实操作
+   venv/bin/python docs/evidence/kb2/UX/U5/mobile/run_mobile_real_u5.py
+   - 390 同一需求：0c8b5c48，76,309ms，5/5，5 输出，下载定稿 1,379 字。
+   - 320 直接对外介绍：e2f50f13，173,819ms，6/6（A7 修订后通过），5 输出。
+   - 真实操作后修 S-480，再用同一两个会话复开：
+     venv/bin/python 临时复测脚本 -> overflow=0/bodyOverflow=0（evidence/overflow-after-fix.json）。
+
+7) UI 与全站巡检
+   venv/bin/python kb-next/tools/ui/check_writing_round2.py \
+       --url http://127.0.0.1:8765 --out docs/evidence/kb2/UX/U5/ui
+   -> 72 例，FAIL: 0；已把会话标题换成 30 字真实长标题。
+   venv/bin/python tools/ui/audit.py --profiles 390x844,320x568
+   -> 8 页×2 档共 16 项，FAIL: 0。
+
+8) 文档版式核验
+   kb-next/.venv/bin/python docs/evidence/kb2/UX/U5/real-run/check_u5_docs.py
+   -> API 定稿 1,398 字 / 390 手机定稿 1,379 字 / 正式通知 633 字，全部 checks=true。
