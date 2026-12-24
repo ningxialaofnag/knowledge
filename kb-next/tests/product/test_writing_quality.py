@@ -117,6 +117,11 @@ def test_direct_paste_revision_keeps_clean_original_and_filters_unchanged_change
                             },
                             {
                                 'before': '加强检查。',
+                                'after': '加强检查。（标题未改）',
+                                'why': '未改动说明',
+                            },
+                            {
+                                'before': '加强检查。',
                                 'after': '加强检查，确保闭环。',
                                 'why': '补上闭环表述',
                             },
