@@ -4090,3 +4090,10 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | S-491 | 领域包 `ehs-expert`/`computer-expert` 在真实目录路由时 `roles=[]`，T3-6 就绪检查把 `web_search` 误算成 A3 必用并在调用模型前拦住整条写作。 | SkillStore 的 registry/SKILL.md 归一结果及旧安装仓库都没有保留 `roles` 等扩展 frontmatter；T1-3 只更新了 2.0 种子源文件，旧 revision 未升级（计划内约定）；`ProductSkillService` 的 catalog 只读安装归一结果，没有回落到内置种子声明。 | catalog 记录先补读安装包 SKILL.md frontmatter，再以内置种子声明的 `roles/requires_tools/kb_scope/preferred_sources/review_profile/primary` 等补齐空缺（不覆盖用户已确认值）；`test_skills.py` 增加“旧包缺 roles 仍从种子读到”的用例。 | **已修（开发实例，2026-12-25）**：`test_skills.py` 8 passed；真实运行 A 的 route_plan 出现 `ehs-expert roles=A2/A5/A6/A7`，T3-6 就绪不再误拦 A3。 |
 | S-492 | 真实“按推荐”续答后，A1 输出的 `need_brief.domains=[]` 覆盖了上一轮已识别的“安全环保”，自动路由丢掉领域包，A3/A5/A6/A7 的专业检索与审校全部失效。 | `_normalize_need_brief` 只在 `domains` 字段缺失时沿用旧值；A1 在确认轮把空数组当作“未提及”正常输出，代码无法区分“确认推荐”与“明确清空领域”。 | 在识别到用户本轮为整体接受（`ACCEPT_RE`，有上一轮 frontier）时，若 A1 返回空 domains 且上一轮已有领域，按最多 3 个原样继承；用户明确改领域/去掉领域时不命中 ACCEPT_RE，不继承。`test_need_brief.py` 覆盖空 domains 续答。 | **已修（开发实例，2026-12-25）**：`test_need_brief.py` 5 passed；真实运行 A 第二轮保留 `ehs-expert`，路由为三包。 |
 | S-493 | 真实计算机论文写作在写前方案已按论文结构成文后，`spec.sections` 仍是通用公文的“背景与依据/主要内容/具体要求/落实与保障”，第一轮终审以“缺少这三节”判 fail，两轮也过不了。 | `prepare_case` 只让固定文种档案（`profile.sections`）覆盖 spec.sections；论文/技术规范等无固定档案的体裁走 A2 已确认计划，但门禁仍按旧 spec 判章节。 | 无固定档案时，`prepare_case` 用 `prep.plan.sections` 的标题（去重、保序）作为门禁与打包的章节；固定档案（通知/方案/对外介绍等）仍用档案骨架。新增 `planned_sections` 与用例。 | **已修（开发实例，2026-12-25）**：`test_writing_multi_skill.py` 9 passed；待 T4 论文/规范真实用例复验。 |
+
+## 2026-12-25 P4/T4-1 质量观察（转 T4-4）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-494 | 计算机论文、技术规范的真实交付物 `待人工确认疑点清单` 头部“体裁”显示“其他”；A1 `need_brief.genre` 已是“学术论文/技术规范书”，正文结构与路由正确。 | `prepare_case` 仍用 `legacy_spec.parse_async` 的 genre 显示值；它未识别这两个新体裁，只有 A1 的 `need_brief` 有正确文种，未同步回 `spec.genre`。 | 待 T4-4 稳定文种显示：用 `need_brief.genre.name` 回填 `spec.genre`（仅缺省/其他时），补测试后重验交付物头部。 | **待修（T4-4 质量抽查）**；T4-1 流程已通过。 |
+| S-495 | 计算机论文 A6 把 arXiv 编号 `2005.11401` 与会议年份 `2020` 误报为数字冲突；终审仍交付，待人工确认清单保留该条。 | 审校提示词未说明 arXiv 编号中数字与发表年份不是同一口径，且未区分“编号/年份”与“数值指标”。 | 待 T4-4 核对并优化事实审口径，避免把标识编号当数据冲突；重验确认不会漏掉真实数字不一致。 | **待修（T4-4 质量抽查）**；T4-1 流程已通过。 |
