@@ -1,0 +1,17 @@
+== GET skill settings ==
+{"ok":true,"settings":{"ask_name":true,"auto_install":true}}
+
+== POST install-url bad confirm type ==
+{"code":"invalid_request","error":"confirm_local_use \u5fc5\u987b\u662f\u5e03\u5c14\u503c","ok":false}
+
+HTTP 400
+== POST settings empty ==
+{"code":"invalid_request","error":"\u81f3\u5c11\u63d0\u4f9b auto_install \u6216 ask_name \u4e2d\u7684\u4e00\u4e2a\u5e03\u5c14\u503c","ok":false}
+
+HTTP 400
+== POST transform http url (reject, no write) ==
+{"code":"unsupported_scheme","error":"\u53ea\u63a5\u53d7\u516c\u7f51 HTTPS \u94fe\u63a5","ok":false}
+
+HTTP 400
+== healthz ==
+{'status': 'ok', 'version': '1.6.6', 'knowledge_ready': True}

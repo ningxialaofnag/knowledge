@@ -1,0 +1,38 @@
+{
+  "pass": true,
+  "checks": {
+    "auto_install_can_be_disabled": true,
+    "settings_audited": true,
+    "standard_auto_installed": true,
+    "standard_catalog_visible": true,
+    "standard_audited": true,
+    "missing_license_requires_confirmation": true,
+    "local_use_install_does_not_fake_license": true,
+    "local_use_confirmation_audited": true,
+    "script_goes_to_plugin_branch": true,
+    "transform_preview_only": true,
+    "transform_keeps_original_and_body": true,
+    "transform_does_not_add_license": true,
+    "transform_installs_after_confirmation": true,
+    "transform_audited": true
+  },
+  "details": {
+    "transform_changes": [
+      {
+        "field": "description",
+        "action": "added",
+        "before": "",
+        "after": "由智能体补写：用于验证技能相关任务。",
+        "generated": true,
+        "note": "由智能体补写；正文与其他字段未改。"
+      }
+    ],
+    "installed": [
+      "verify-license",
+      "verify-standard",
+      "verify-transform"
+    ],
+    "manager_reloads": 3
+  },
+  "isolated_root": "/tmp/t1-7-verify-nmkhih3a"
+}

@@ -1,0 +1,68 @@
+T1-7 命令记录（2026-12-24 18:43–18:56 CST）
+
+1) 开工基线
+   git status --short
+   git log --oneline -6
+   git tag --sort=-creatordate | head -4
+   结果：HEAD e5e5a1f（T1-6 验收与交接），标签 handoff-lead-20261224-1841。
+
+2) 定向与相关测试
+   cd kb-next
+   .venv/bin/pytest tests/product/test_skill_auto_install.py -v
+   .venv/bin/pytest tests/product/test_skill_install.py \
+     tests/product/test_skill_auto_install.py tests/product/test_skill_meta.py \
+     tests/product/test_skill_metadata.py tests/product/test_skill_catalog_check.py \
+     tests/product/test_host_tools.py tests/product/test_webchat.py \
+     tests/product/test_step18_extensions.py -q
+   结果：10 passed；相关 131 passed。
+   输出：test-t1-7.txt、test-related.txt
+
+3) 隔离环境验证
+   cd rag-stack
+   kb-next/.venv/bin/python docs/evidence/kb2/P1/T1-7/verify_t1_7.py \
+     > docs/evidence/kb2/P1/T1-7/verify.json
+   结果：exit 0，pass=true；自动关闭/标准自动装/缺许可确认/脚本插件分支/
+   改造预览与确认安装 14 项检查全 true；临时 SkillStore、SQLite、数据根，
+   未触碰生产。
+
+4) 静态检查
+   cd kb-next
+   .venv/bin/ruff check <T1-7 相关源文件与测试>
+   .venv/bin/python -m compileall -q src/langbot/pkg/product
+   .venv/bin/python tools/check_no_flask.py
+   .venv/bin/python tools/check_no_cloud.py
+   git -C .. diff --check
+   结果：全部通过。输出：static-checks.txt
+
+5) 全量回归
+   cd kb-next
+   UV_NO_SYNC=1 ./scripts/check.sh
+   结果：check.sh 退出 1，停在 product/native 两项存量 S-474；
+   product/native：1002 passed、2 failed。
+   .venv/bin/pytest tests/kb_core tests/legacy -q
+   结果：102 passed，exit 0。
+   输出：check-full.txt、check-full-exit.txt、test-kbcore-legacy.txt
+
+6) 提交与部署
+   ./scripts/kbc.sh "T1-7：自动安装、脚本/插件分支与改造器" ...
+   kb-next/scripts/restart_app.sh T1-7
+   for u in kb-next kb-next-gw kb-app-legacy kb-api; do systemctl is-active $u; done
+   curl http://127.0.0.1:8765/api/version
+   结果：提交 858bda1；四服务 active；/api/version 1.6.6、commit 858bda1。
+   输出：runtime-check.txt
+
+7) 生产只读与 API 复核
+   python3 docs/evidence/kb2/P1/T1-7/snapshot_production.py
+   GET  /api/product/settings/extensions/skills/settings
+   POST /api/product/settings/extensions/skills/install-url  （confirm_local_use 非布尔）
+   POST /api/product/settings/extensions/skills/settings      （空体）
+   POST /api/product/settings/extensions/skills/transform     （http 链接）
+   结果：前后七表计数/行哈希一致，22/22/22/22/0/52/5；
+   install.license 非空 8，max audit 52；三个非法请求均 400。
+   输出：production-before.json、production-after.json、production-compare.txt、
+   api/production-readonly-checks.txt
+
+8) UI 快速巡检
+   cd rag-stack
+   venv/bin/python tools/ui/audit.py --quick
+   结果：FAIL: 0。输出：ui-audit.txt
