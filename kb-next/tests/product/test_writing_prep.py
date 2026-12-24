@@ -451,6 +451,83 @@ def test_interview_direction_change_to_intro_switches_profile(monkeypatch):
     assert '存在问题' not in events[-1]['text']
 
 
+def test_direction_switch_to_intro_closes_without_another_question(monkeypatch):
+    """用户改口成对外介绍时不能再问一轮：模型返回 ready=false 也只出方案卡。"""
+
+    service, webchat = _service()
+    service._round_policy = lambda: (1, 3)  # type: ignore[method-assign]
+    conv = _conversation(webchat)
+    conv['meta'] = {
+        'writing_prep': {
+            'prep_id': 'prep-intro-close',
+            'status': 'interviewing',
+            'created_at': '',
+            'original_text': '帮我写个知识中枢企业版的总结',
+            'attachments': [],
+            'model_uuid': '',
+            'skill': '',
+            'profile_id': 'summary',
+            'profile': {
+                'id': 'summary',
+                'name': '总结/汇报材料工作流',
+                'doc': '总结',
+                'sections': ['工作概况', '主要做法', '成效与数据', '存在问题', '下一年度打算'],
+            },
+            'answer_rounds': 1,
+            'min_rounds': 1,
+            'max_rounds': 3,
+            'brief': {'task': '帮我写个企业版总结'},
+            'frontier': ['Q1 是否按对内汇报口径？'],
+            'dialogue': [{'role': 'assistant', 'text': 'Q1 是否按对内汇报口径？'}],
+            'timings': {},
+            'plan_text': '',
+        }
+    }
+    prompt_seen = {'interview': ''}
+    promo_sections = ['是什么', '解决什么问题', '能带来什么', '怎么做到', '怎么开始']
+
+    async def fake_agent(role, *, text, prompt_extra, model_uuid, conversation_id):
+        if role == 'interview':
+            prompt_seen['interview'] = text
+            return _interview_output(
+                'Q1 企业版是否已经上线？Q2 是否沿用产品介绍口径？',
+                {
+                    'ready': False,
+                    'frontier': ['Q1 企业版是否已经上线？', 'Q2 是否沿用产品介绍口径？'],
+                    'brief': {
+                        'task': '给用户做个知识中枢企业版介绍，一两千字',
+                        'doc_type': '对外介绍',
+                        'audience': '外部客户或潜在用户',
+                        'length': '1200～1600 字',
+                    },
+                },
+            )
+        if role == 'plan':
+            return json.dumps(
+                {'title': '知识中枢企业版介绍',
+                 'sections': [{'title': name, 'key_points': ['按客户视角写']}
+                              for name in promo_sections]},
+                ensure_ascii=False,
+            )
+        if role == 'evidence':
+            return json.dumps({'items': [], 'gaps': []}, ensure_ascii=False)
+        raise AssertionError(role)
+
+    monkeypatch.setattr(service, '_call_agent', fake_agent)
+    events = asyncio.run(
+        _collect(service, conv, '给用户做个介绍，一两千字，不要写存在的问题和下一年度打算')
+    )
+
+    state = conv['meta']['writing_prep']
+    assert state['profile_id'] == 'promo'
+    assert state['answer_rounds'] == 2
+    assert state['ready'] is True
+    assert state['frontier'] == []
+    assert '本轮直接按“对外介绍”收尾' in prompt_seen['interview']
+    assert events[-1]['prep']['status'] == 'awaiting_confirm'
+    assert 'Q1 企业版是否已经上线' not in events[-1]['text']
+
+
 def test_plan_and_evidence_run_concurrently(monkeypatch):
     service, webchat = _service()
     conv = _conversation(webchat)
