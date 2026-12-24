@@ -1028,3 +1028,23 @@ async def test_writing_run_end_reports_error_outcome():
     )
     assert events[-1]['type'] == 'run_end'
     assert events[-1]['status'] == 'error'
+
+
+async def test_history_restores_need_brief_and_task_type_for_refresh():
+    service, conversations = _service()
+    _armed_writing(conversations, 'sid-need', '写一份通知')
+    state = conversations.rows['sid-need']['meta']['writing_prep']
+    state['task_type'] = 'revise'
+    state['need_brief'] = {
+        'genre': {'id': 'gongwen', 'name': '通知', 'confidence': 0.9},
+        'domains': [{'id': 'ehs-expert', 'name': '安全环保'}],
+        'task': {'id': 'revise', 'name': '修改'},
+        'audience': '各生产单位',
+        'format': 'docx',
+        'constraints': ['引用安全生产法'],
+    }
+    history = await service.history('sid-need')
+    assert history['prep']['task_type'] == 'revise'
+    assert history['prep']['need_brief'] == state['need_brief']
+    # 公开会话仍不暴露整份 writing_prep。
+    assert 'writing_prep' not in (history['session'].get('meta') or {})

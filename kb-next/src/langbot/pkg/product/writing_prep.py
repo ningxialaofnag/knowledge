@@ -13,6 +13,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import math
 import re
 import time
 import uuid
@@ -72,7 +73,7 @@ PREP_MAX_TOOL_ITERATIONS = {'interview': 3, 'plan': 1, 'evidence': 2}
 DEFAULT_MIN_ROUNDS = 1
 DEFAULT_MAX_ROUNDS = 3
 MAX_AGENT_TOOLS_ITERATIONS = 3
-PREP_AGENT_VERSION = '20261224-1'
+PREP_AGENT_VERSION = '20261224-2'
 # 2026-12-20 首次发布的三只写前 Agent 的提示词指纹；仅当指令仍是旧默认时迁移，
 # 用户手工改过的提示词保留（版本标记后不再自动覆盖）。
 PREP_LEGACY_PROMPT_SHA256 = {
@@ -80,6 +81,7 @@ PREP_LEGACY_PROMPT_SHA256 = {
         '714943d67ee29fe4a6e544220b9ed492ac6c014a67ce174d646a7ebf3d707384',
         '828219b95eef8cdf573923f776a663c6b49ae3097e2414652d47b18310db5b07',
         'a2f3f11e6c7cbe7f0df673555dbe06366301b692397f062e8fecedc015463c22',
+        'a28214b0c13874adca85375bef8e74e0d89c9bf1a9f8cf1b1c55d35c2bd13b58',
     },
     'plan': {
         'bf70bb552929427c61e05d7a988cbe8a7234994d5e122c3068cbce22f4990140',
@@ -189,6 +191,466 @@ def _normalize_brief(value: Any, previous: dict[str, Any] | None = None) -> dict
     return base
 
 
+# T2-1：need_brief 的路由输入字段。已知档案/文体包会归一；模型给出的安全
+# 自定义 id 先保留，T2-2 路由时再按真实目录校验；非法格式不落状态。
+TASK_TYPE_LABELS = {
+    'write': '写作',
+    'revise': '修改',
+    'review': '审校',
+    'polish': '润色',
+}
+TASK_TYPE_ALIASES = {
+    'write': 'write',
+    'writing': 'write',
+    'draft': 'write',
+    '起草': 'write',
+    '撰写': 'write',
+    '写作': 'write',
+    '新写': 'write',
+    '从头写': 'write',
+    '写一篇': 'write',
+    '写一份': 'write',
+    'revise': 'revise',
+    'revision': 'revise',
+    '修改': 'revise',
+    '修订': 'revise',
+    '改写': 'revise',
+    '改稿': 'revise',
+    'review': 'review',
+    '审核': 'review',
+    '审查': 'review',
+    '审校': 'review',
+    '审稿': 'review',
+    '复核': 'review',
+    '合规审查': 'review',
+    '立项审核': 'review',
+    'polish': 'polish',
+    '润色': 'polish',
+    '校对': 'polish',
+}
+# 当前写作档案 → 文体包。promo 不是技能包，沿用独立档案 id；polish 没有文种包。
+PROFILE_GENRE = {
+    'minutes': ('gongwen', '会议纪要'),
+    'notice': ('gongwen', '通知'),
+    'plan': ('fangan', '方案'),
+    'polish': ('', '修改稿'),
+    'promo': ('promo', '对外介绍'),
+    'report': ('gongwen', '报告'),
+    'request': ('gongwen', '请示'),
+    'review': ('gongwen', '审查意见'),
+    'standard': ('guifan', '标准'),
+    'summary': ('gongwen', '总结'),
+    'default': ('gongwen', '公文'),
+}
+GENRE_ALIASES = {
+    'gongwen': ('gongwen', '公文'),
+    '公文': ('gongwen', '公文'),
+    '通知': ('gongwen', '通知'),
+    '通报': ('gongwen', '通报'),
+    '报告': ('gongwen', '报告'),
+    '请示': ('gongwen', '请示'),
+    '函': ('gongwen', '函'),
+    '会议纪要': ('gongwen', '会议纪要'),
+    '纪要': ('gongwen', '会议纪要'),
+    '批复': ('gongwen', '批复'),
+    '意见': ('gongwen', '意见'),
+    '总结': ('gongwen', '总结'),
+    '审查意见': ('gongwen', '审查意见'),
+    '方案': ('fangan', '方案'),
+    '技术方案': ('fangan', '技术方案'),
+    '实施方案': ('fangan', '实施方案'),
+    '立项建议书': ('fangan', '立项建议书'),
+    '可行性研究报告': ('fangan', '可行性研究报告'),
+    '可研报告': ('fangan', '可研报告'),
+    '标准': ('guifan', '标准'),
+    '技术标准': ('guifan', '技术标准'),
+    '技术规范': ('guifan', '技术规范'),
+    'lunwen': ('lunwen', '论文'),
+    '论文': ('lunwen', '论文'),
+    '学术论文': ('lunwen', '学术论文'),
+    '研究报告': ('lunwen', '研究报告'),
+    'jishu-wendang': ('jishu-wendang', '技术文档'),
+    '技术文档': ('jishu-wendang', '技术文档'),
+    'zhidu': ('zhidu', '制度'),
+    '制度': ('zhidu', '制度'),
+    '办法': ('zhidu', '办法'),
+    '规定': ('zhidu', '规定'),
+    'zhaobiao': ('zhaobiao', '招标文件'),
+    '招标文件': ('zhaobiao', '招标文件'),
+    'biaoshu': ('biaoshu', '投标文件'),
+    '投标文件': ('biaoshu', '投标文件'),
+    'promo': ('promo', '对外介绍'),
+    '对外介绍': ('promo', '对外介绍'),
+    '宣传介绍': ('promo', '宣传介绍'),
+    '产品介绍': ('promo', '产品介绍'),
+    '企业介绍': ('promo', '企业介绍'),
+    '单位介绍': ('promo', '单位介绍'),
+    '修改稿': ('', '修改稿'),
+}
+# 模型如果输出旧档案 id，先映射到当前文体包。
+GENRE_PROFILE_IDS = {
+    'minutes': ('gongwen', '会议纪要'),
+    'notice': ('gongwen', '通知'),
+    'plan': ('fangan', '方案'),
+    'polish': ('', '修改稿'),
+    'promo': ('promo', '对外介绍'),
+    'report': ('gongwen', '报告'),
+    'request': ('gongwen', '请示'),
+    'review': ('gongwen', '审查意见'),
+    'standard': ('guifan', '标准'),
+    'summary': ('gongwen', '总结'),
+    'default': ('gongwen', '公文'),
+}
+DOMAIN_ALIASES = {
+    'ehs-expert': ('ehs-expert', '安全环保'),
+    'anquan-huanbao': ('ehs-expert', '安全环保'),
+    '安全环保': ('ehs-expert', '安全环保'),
+    '安全': ('ehs-expert', '安全'),
+    '环保': ('ehs-expert', '环保'),
+    'computer-expert': ('computer-expert', '计算机'),
+    'jisuanji': ('computer-expert', '计算机'),
+    '计算机': ('computer-expert', '计算机'),
+    '软件': ('computer-expert', '软件'),
+    '人工智能': ('computer-expert', '人工智能'),
+    '算法': ('computer-expert', '算法'),
+    'legal-finance-expert': ('legal-finance-expert', '法律财务'),
+    'falv-caiwu': ('legal-finance-expert', '法律财务'),
+    '法律财务': ('legal-finance-expert', '法律财务'),
+    '法律': ('legal-finance-expert', '法律'),
+    '财务': ('legal-finance-expert', '财务'),
+}
+FORMAT_ALIASES = {
+    'word': 'docx',
+    'doc': 'docx',
+    'wps': 'docx',
+    'docx': 'docx',
+    'pdf': 'pdf',
+    'md': 'markdown',
+    'markdown': 'markdown',
+    'txt': 'txt',
+    'text': 'txt',
+    'html': 'html',
+}
+_SAFE_GENRE_ID = re.compile(r'^[a-z0-9][a-z0-9-]{0,63}$')
+
+
+def _known_genre(value: Any) -> tuple[str, str] | None:
+    """把模型给的 id/名称映射到当前档案或已知文体包。"""
+
+    raw = str(value or '').strip()
+    if not raw:
+        return None
+    folded = raw.casefold()
+    if folded in GENRE_ALIASES:
+        return GENRE_ALIASES[folded]
+    if folded in GENRE_PROFILE_IDS:
+        return GENRE_PROFILE_IDS[folded]
+    return None
+
+
+def _genre_name_to_known(name: str) -> tuple[str, str] | None:
+    text = str(name or '').strip()
+    if not text:
+        return None
+    for candidate in (text, text.removesuffix('工作流')):
+        found = _known_genre(candidate)
+        if found:
+            return found
+    # A1 偶尔写“关于……的通知”或带修饰的文种名；按最长匹配，避免“意见”
+    # 抢在“审查意见”前面、或“报告”抢在“可行性研究报告”前面。
+    matches = [(key, value) for key, value in GENRE_ALIASES.items() if len(key) >= 2 and key in text]
+    if matches:
+        return max(matches, key=lambda item: len(item[0]))[1]
+    return None
+
+
+def _canonical_task_type(value: Any) -> str:
+    if isinstance(value, dict):
+        for key in ('id', 'type', 'name', 'label', 'task'):
+            found = _canonical_task_type(value.get(key))
+            if found:
+                return found
+        return ''
+    raw = str(value or '').strip()
+    if not raw:
+        return ''
+    folded = raw.casefold()
+    if folded in TASK_TYPE_ALIASES:
+        return TASK_TYPE_ALIASES[folded]
+    # 形如 “write / 写作” 或 “A1：起草” 的输出
+    for key, target in TASK_TYPE_ALIASES.items():
+        if key and key in raw:
+            return target
+    return ''
+
+
+def _seed_task_type(profile: dict[str, Any], spec_task_type: Any = '', previous: Any = '') -> str:
+    profile_id = str((profile or {}).get('id') or '')
+    if profile_id == 'review':
+        return 'review'
+    if profile_id == 'polish':
+        found = _canonical_task_type(spec_task_type) or _canonical_task_type(previous)
+        return found if found in ('revise', 'review', 'polish') else 'polish'
+    found = _canonical_task_type(spec_task_type) or _canonical_task_type(previous)
+    if found:
+        return found
+    if profile_id == 'default':
+        return 'write'
+    return 'write'
+
+
+def _seed_genre(
+    profile: dict[str, Any], *, spec_genre: Any = '', brief: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    profile = profile if isinstance(profile, dict) else {}
+    brief = brief if isinstance(brief, dict) else {}
+    profile_id = str(profile.get('id') or '')
+    spec_name = str(spec_genre or '').strip()
+    brief_name = str(brief.get('doc_type') or '').strip()
+    candidate_name = spec_name if spec_name and spec_name != '其他' else brief_name
+    if not candidate_name:
+        candidate_name = str(profile.get('doc') or '').strip()
+    known = _genre_name_to_known(candidate_name)
+    if known is None and profile_id in PROFILE_GENRE:
+        known = PROFILE_GENRE[profile_id]
+    if known is None:
+        known = ('', candidate_name)
+    genre_id, mapped_name = known
+    name = candidate_name or mapped_name
+    confidence = 0.85 if (spec_name and spec_name != '其他') or brief_name else 0.6
+    return {'id': genre_id, 'name': name, 'confidence': confidence}
+
+
+def _constraints_from_brief(brief: dict[str, Any] | None) -> list[str]:
+    brief = brief if isinstance(brief, dict) else {}
+    out = _str_list(brief.get('must_include'), 12)
+    for item in _str_list(brief.get('must_avoid'), 8):
+        text = item if item.startswith('不要：') else f'不要：{item}'
+        if text not in out:
+            out.append(text)
+    return out[:16]
+
+
+def _clean_constraints(value: Any, limit: int = 20) -> list[str]:
+    if isinstance(value, str):
+        raw: list[Any] = [value]
+    elif isinstance(value, list):
+        raw = value
+    else:
+        raw = []
+    out: list[str] = []
+    for item in raw:
+        if isinstance(item, dict):
+            text = item.get('text') or item.get('constraint') or item.get('name') or item.get('value') or ''
+        else:
+            text = item
+        text = str(text or '').strip()[:500]
+        if text and text not in out:
+            out.append(text)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _normalize_domains(value: Any, previous: Any) -> list[dict[str, str]]:
+    if value is None:
+        return [dict(item) for item in previous or [] if isinstance(item, dict)]
+    rows = value if isinstance(value, list) else [value]
+    out: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for item in rows:
+        raw_id = raw_name = ''
+        if isinstance(item, dict):
+            raw_id = str(item.get('id') or '').strip()
+            raw_name = str(item.get('name') or item.get('label') or '').strip()
+        else:
+            raw_name = str(item or '').strip()
+        known = DOMAIN_ALIASES.get(raw_id.casefold()) or DOMAIN_ALIASES.get(raw_name.casefold())
+        if known is None:
+            known = DOMAIN_ALIASES.get(raw_name)
+        if known is not None:
+            domain_id, default_name = known
+            # A1 有时只回 id（或回 domain 别名）；不要把 ehs-expert 原样当展示名。
+            if raw_name and not re.fullmatch(r'[A-Za-z0-9_.-]+', raw_name):
+                name = raw_name
+            else:
+                name = default_name
+        else:
+            domain_id = raw_id if _SAFE_GENRE_ID.match(raw_id) else ''
+            name = raw_name
+        if not name and not domain_id:
+            continue
+        if not name:
+            name = domain_id
+        key = domain_id or name.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({'id': domain_id, 'name': name[:100]})
+        if len(out) >= 3:
+            break
+    return out
+
+
+def _clean_format(value: Any, fallback: str = '') -> str:
+    raw = str(value or '').strip().casefold()
+    if raw in FORMAT_ALIASES:
+        return FORMAT_ALIASES[raw]
+    if re.fullmatch(r'[a-z0-9][a-z0-9.+-]{0,15}', raw):
+        return raw
+    return fallback
+
+
+def _seed_need_brief(
+    profile: dict[str, Any],
+    *,
+    brief: dict[str, Any] | None = None,
+    spec: dict[str, Any] | None = None,
+    task_type: Any = '',
+) -> dict[str, Any]:
+    profile = profile if isinstance(profile, dict) else {}
+    brief = brief if isinstance(brief, dict) else {}
+    spec = spec if isinstance(spec, dict) else {}
+    resolved = _seed_task_type(profile, spec.get('task_type') or task_type)
+    genre = _seed_genre(profile, spec_genre=spec.get('genre') or '', brief=brief)
+    audience = str(spec.get('audience') or brief.get('audience') or '').strip()[:500]
+    constraints = _clean_constraints(spec.get('constraints')) or _constraints_from_brief(brief)
+    return {
+        'genre': genre,
+        'domains': [],
+        'task': {'id': resolved, 'name': TASK_TYPE_LABELS[resolved]},
+        'audience': audience,
+        'format': _clean_format(brief.get('format'), 'docx'),
+        'constraints': constraints,
+    }
+
+
+def _normalize_genre(value: Any, previous: Any, profile: dict[str, Any], brief: dict[str, Any]) -> dict[str, Any]:
+    seed = _seed_genre(profile, brief=brief)
+    base = dict(previous) if isinstance(previous, dict) else dict(seed)
+    if not isinstance(value, dict):
+        if isinstance(value, str) and value.strip():
+            value = {'name': value}
+        else:
+            return base
+    raw_id = str(value.get('id') or value.get('genre_id') or '').strip()
+    raw_name = str(value.get('name') or value.get('label') or value.get('doc_type') or '').strip()
+    known = None
+    if raw_name:
+        known = _genre_name_to_known(raw_name)
+    if known is None and raw_id:
+        known = _known_genre(raw_id)
+    if known is None and raw_id and _SAFE_GENRE_ID.match(raw_id.casefold()):
+        # 自定义文体包可以在后续路由里再校验；这里只接受可安全存储的 id。
+        known = (raw_id.casefold(), raw_name or _seed_genre(profile, brief=brief).get('name') or '')
+    if known is not None:
+        genre_id, mapped_name = known
+        name = raw_name or base.get('name') or mapped_name
+        base.update({'id': genre_id, 'name': str(name or mapped_name)[:100]})
+    elif raw_name:
+        base.update({'name': raw_name[:100]})
+    confidence = base.get('confidence', seed.get('confidence', 0.5))
+    try:
+        numeric = float(value.get('confidence', confidence))
+        if math.isfinite(numeric):
+            confidence = max(0.0, min(1.0, numeric))
+    except (TypeError, ValueError):
+        pass
+    base['confidence'] = round(float(confidence), 3)
+    if not str(base.get('id') or '').strip():
+        base['id'] = ''
+    if not str(base.get('name') or '').strip():
+        base['name'] = str(seed.get('name') or '')
+    return base
+
+
+def _normalize_need_brief(
+    value: Any,
+    previous: dict[str, Any] | None = None,
+    *,
+    profile: dict[str, Any] | None = None,
+    brief: dict[str, Any] | None = None,
+    task_type: Any = '',
+) -> dict[str, Any]:
+    """把 A1 的 need_brief 与旧需求单收成稳定结构。
+
+    非法/缺字段不抛错：能回退到旧 brief、旧 need_brief 或档案初值。A1 明确给出
+    的非空字段优先；旧会话没有 need_brief 时由旧 brief + 档案补出，旧流程继续用
+    原 ``brief``，不需要迁移会话。
+    """
+
+    profile = profile if isinstance(profile, dict) else {}
+    brief = brief if isinstance(brief, dict) else {}
+    previous = previous if isinstance(previous, dict) else {}
+    data = value if isinstance(value, dict) else {}
+    seed = _seed_need_brief(profile, brief=brief, task_type=task_type)
+    base = dict(previous) if previous else dict(seed)
+    # A1 的 task 字段优先于入口的规则初值；旧字段仍在 brief 里。
+    resolved = _canonical_task_type(data.get('task_type') or data.get('task'))
+    if not resolved:
+        resolved = _canonical_task_type(task_type) or _canonical_task_type(previous.get('task'))
+    if not resolved:
+        resolved = seed['task']['id']
+    base['task'] = {'id': resolved, 'name': TASK_TYPE_LABELS[resolved]}
+    if 'genre' in data:
+        base['genre'] = _normalize_genre(data.get('genre'), base.get('genre'), profile, brief)
+    elif str(brief.get('doc_type') or '').strip():
+        # A1 只更新了旧 brief 时，旧文种仍是本轮最终值。
+        base['genre'] = _normalize_genre(
+            {'name': brief.get('doc_type')}, base.get('genre'), profile, brief
+        )
+    elif not isinstance(base.get('genre'), dict):
+        base['genre'] = seed['genre']
+    if 'domains' in data:
+        base['domains'] = _normalize_domains(data.get('domains'), base.get('domains') or [])
+    elif not isinstance(base.get('domains'), list):
+        base['domains'] = []
+    for key in ('audience',):
+        raw = data.get(key)
+        current = raw.strip() if isinstance(raw, str) else ''
+        if not current:
+            current = str(brief.get(key) or '').strip()
+        if current:
+            base[key] = current[:500]
+        elif not str(base.get(key) or '').strip():
+            base[key] = seed.get(key) or ''
+    if 'constraints' in data:
+        base['constraints'] = _clean_constraints(data.get('constraints'))
+    else:
+        brief_constraints = _constraints_from_brief(brief)
+        if brief_constraints:
+            base['constraints'] = brief_constraints
+        elif not isinstance(base.get('constraints'), list):
+            base['constraints'] = seed.get('constraints') or []
+    if not base.get('constraints'):
+        base['constraints'] = _constraints_from_brief(brief)
+    fmt = _clean_format(data.get('format'), '') or _clean_format(brief.get('format'), '')
+    if fmt:
+        base['format'] = fmt
+    elif not _clean_format(base.get('format'), ''):
+        base['format'] = 'docx'
+    # 固定字段顺序，便于证据与刷新后的稳定对照。
+    genre = base.get('genre') if isinstance(base.get('genre'), dict) else seed['genre']
+    try:
+        confidence = float(genre.get('confidence') or 0)
+        if not math.isfinite(confidence):
+            confidence = 0.0
+    except (TypeError, ValueError):
+        confidence = 0.0
+    return {
+        'genre': {
+            'id': str(genre.get('id') or ''),
+            'name': str(genre.get('name') or ''),
+            'confidence': round(max(0.0, min(1.0, confidence)), 3),
+        },
+        'domains': _normalize_domains(base.get('domains'), []),
+        'task': {'id': resolved, 'name': TASK_TYPE_LABELS[resolved]},
+        'audience': str(base.get('audience') or ''),
+        'format': _clean_format(base.get('format'), 'docx'),
+        'constraints': _clean_constraints(base.get('constraints')),
+    }
+
+
 def _dialogue_lines(state: dict[str, Any], limit: int = 8) -> str:
     rows = state.get('dialogue') if isinstance(state.get('dialogue'), list) else []
     lines = []
@@ -266,6 +728,17 @@ def _maybe_switch_to_intro(state: dict[str, Any], user_text: str) -> tuple[dict[
     brief = dict(switched.get('brief') or {})
     brief['doc_type'] = str(promo.get('doc') or '对外介绍')
     switched['brief'] = clean_public_product_names(brief)
+    switched['task_type'] = 'write'
+    if isinstance(switched.get('need_brief'), dict):
+        switched['need_brief'] = clean_public_product_names(
+            _normalize_need_brief(
+                {'genre': {'id': 'promo', 'name': '对外介绍', 'confidence': 0.95}},
+                switched.get('need_brief'),
+                profile=promo,
+                brief=switched['brief'],
+                task_type='write',
+            )
+        )
     return switched, True
 
 
@@ -413,6 +886,9 @@ class ProductWritingPrepService:
     def view(state: dict[str, Any] | None) -> dict[str, Any] | None:
         if not isinstance(state, dict):
             return None
+        need_brief = state.get('need_brief') if isinstance(state.get('need_brief'), dict) else {}
+        state_task = need_brief.get('task') if isinstance(need_brief.get('task'), dict) else {}
+        task_type = str(state.get('task_type') or state_task.get('id') or '')
         return {
             'status': str(state.get('status') or ''),
             'round': max(0, _as_int(state.get('answer_rounds'), 0))
@@ -421,6 +897,9 @@ class ProductWritingPrepService:
             'max_rounds': _as_int(state.get('max_rounds'), DEFAULT_MAX_ROUNDS),
             'plan_ready': state.get('status') == 'awaiting_confirm',
             'prep_id': str(state.get('prep_id') or ''),
+            # T2-1 的固化字段：刷新后页面/后续路由从这里恢复，不改旧事件含义。
+            'task_type': task_type,
+            'need_brief': need_brief,
         }
 
     # ------------------------------------------------------------------ agents
@@ -804,9 +1283,24 @@ class ProductWritingPrepService:
                 state['profile'] = profile
                 if str(profile.get('id') or '') == 'promo':
                     state['brief']['doc_type'] = str(profile.get('doc') or '对外介绍')
+                state['task_type'] = _seed_task_type(profile, spec.get('task_type') or '')
+                state['need_brief'] = _seed_need_brief(profile, brief=state['brief'], spec=spec)
             state, switched_to_intro = _maybe_switch_to_intro(state, str(text or ''))
             if switched_to_intro:
                 logger.info('访谈方向切换为对外介绍：%s', state.get('profile_id'))
+            # 旧会话没有 need_brief/task_type 时，从旧 brief + 档案补出默认值；
+            # 有值则保持，旧流程仍读旧 brief，不迁移历史数据。
+            profile_now = state.get('profile') if isinstance(state.get('profile'), dict) else {}
+            state_need = state.get('need_brief') if isinstance(state.get('need_brief'), dict) else {}
+            state_task = state_need.get('task') if isinstance(state_need.get('task'), dict) else {}
+            task_hint = state.get('task_type') or state_task.get('id')
+            state['task_type'] = _seed_task_type(profile_now, previous=task_hint)
+            state['need_brief'] = _normalize_need_brief(
+                state.get('need_brief'),
+                profile=profile_now,
+                brief=state.get('brief') if isinstance(state.get('brief'), dict) else {},
+                task_type=state['task_type'],
+            )
             state['answer_rounds'] = _as_int(state.get('answer_rounds'), 0)
             if model_uuid:
                 state['model_uuid'] = str(model_uuid)
@@ -1023,14 +1517,45 @@ class ProductWritingPrepService:
         ready = _as_bool(parsed.get('ready'))
         frontier = _str_list(parsed.get('frontier'), 12)
         profile = state.get('profile') if isinstance(state.get('profile'), dict) else {}
+        raw_need = parsed.get('need_brief')
+        if raw_need is None and isinstance(parsed.get('brief'), dict):
+            raw_need = parsed['brief'].get('need_brief')
+        task_hint = parsed.get('task_type')
+        if not task_hint and isinstance(raw_need, dict):
+            task_hint = raw_need.get('task')
+        if not task_hint and isinstance(parsed.get('brief'), dict):
+            task_hint = parsed['brief'].get('task_type')
+        task_type = (
+            _canonical_task_type(task_hint)
+            or _canonical_task_type(state.get('task_type'))
+            or _seed_task_type(profile)
+        )
+        need_brief = _normalize_need_brief(
+            raw_need,
+            state.get('need_brief') if isinstance(state.get('need_brief'), dict) else None,
+            profile=profile,
+            brief=brief,
+            task_type=task_type,
+        )
+        # A1 的最终文种/读者/格式同步回旧需求单，旧方案/证据/确认卡继续可读。
+        genre_name = str((need_brief.get('genre') or {}).get('name') or '').strip()
+        if genre_name:
+            brief['doc_type'] = genre_name
+        if need_brief.get('audience'):
+            brief['audience'] = str(need_brief['audience'])
+        if need_brief.get('format'):
+            brief['format'] = str(need_brief['format'])
         if str(profile.get('id') or state.get('profile_id') or '') == 'promo':
             visible = clean_public_product_names(visible)
             brief = clean_public_product_names(brief)
             frontier = clean_public_product_names(frontier)
+            need_brief = clean_public_product_names(need_brief)
         state = dict(state)
         state['brief'] = brief
         state['frontier'] = frontier
         state['ready'] = ready
+        state['task_type'] = task_type
+        state['need_brief'] = need_brief
         if force_close:
             # 用户改口成对外介绍时，本轮就是确认轮：模型即使又列了问题，
             # 也不能让用户再答一轮；直接进入方案/证据，缺口交给方案卡提示。
