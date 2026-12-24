@@ -1,0 +1,20 @@
+2026-12-24 14:26:47 CST
+backup_dir=/vol2/@appdata/trim.knowledgehub/kb-backups/kb2-p0-20261224-142424
+--- before version ---
+{"commit":"e9f62df","edition":"kb-next","engine":"writing-2.0","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-24 14:24:24","upstream":{"commit":"f05750e59935a52dc2dddc4cc47198da2ba0284e","license":"Apache-2.0","name":"LangBot","version":"v4.12.4"},"version":"1.6.6"}
+
+--- before db facts ---
+alembic_version: 1
+kbx_skill_meta: 22
+kbx_skill_install: 22
+kbx_skill_version: 22
+kbx_skill_alias: 22
+kbx_skill_settings: 0
+kbx_audit_log: 52
+kbx_writing_state: 5
+alembic: 0080_merge_product_branch
+--- before service/process/override ---
+dropin=/etc/systemd/system/kb-next.service.d/zz-writing2.conf (removed later; backed up)
+process_cwd=/vol2/@appdata/trim.knowledgehub/kb-writing2 (before switch)
+--- backup checksum ---
+77b395c9e7a4237e722323b5d1e92babdeac0c6161e6b0da597103036aff8bc0  /vol2/@appdata/trim.knowledgehub/kb-backups/kb2-p0-20261224-142424/data-product.tar.gz
