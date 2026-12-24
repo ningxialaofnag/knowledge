@@ -1,0 +1,59 @@
+# T4-3 命令与证据（2026-12-25，CST）
+
+## 1. 隔离 dev（18765，复用数据副本）
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+export KB_PROFILE=dev
+export KB_DEV_ROOT=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev
+export KB_ROOT=$KB_DEV_ROOT/kb-root
+export KB_DATA_DIR=$KB_ROOT/data
+export KB_SOURCES_DIR=$KB_ROOT/sources
+export KB_OUTPUT_DIR=$KB_DEV_ROOT/outputs
+export LANGBOT_DATA_ROOT=$KB_ROOT/data/product
+export PLUGIN__DISPLAY_PLUGIN_DEBUG_URL=ws://localhost:5402/plugin/debug/ws
+./scripts/kbp.sh up
+
+## 2. 旧功能回归（技能/检索/数据/写前状态/8 套模板与公文版式）
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+./venv/bin/python docs/evidence/kb2/P4/T4-3/regression_probe.py \
+  > docs/evidence/kb2/P4/T4-3/regression.txt 2>&1
+# 输出：regression.json、artifacts/templates/*.docx
+
+## 3. 最近对话与刷新恢复（1440×900、390×844）
+./venv/bin/python docs/evidence/kb2/P4/T4-3/ui_probe.py \
+  > docs/evidence/kb2/P4/T4-3/ui-probe.txt 2>&1
+# 截图：shots/1440x900-agent-{restored,reloaded}.png、390x844-agent-{restored,reloaded}.png
+
+## 4. 整站 UI 巡检（指向 dev）
+KB_WEB_BASE=http://127.0.0.1:18765/ ./venv/bin/python tools/ui/audit.py \
+  > docs/evidence/kb2/P4/T4-3/ui-audit.txt 2>&1
+KB_WEB_BASE=http://127.0.0.1:18765 ./venv/bin/python tools/ui/matrix.py \
+  > docs/evidence/kb2/P4/T4-3/ui-matrix.txt 2>&1
+# audit：17 档 × 8 页 = 136 项，FAIL: 0
+# matrix：5 宽度 × 8 页 + 设置各页签 = 119 项，0 问题
+
+## 5. 定向与全量测试
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+./.venv/bin/python -m pytest -q \
+  tests/product/test_skills.py \
+  tests/product/test_host_tools.py \
+  tests/product/test_knowledge_service.py \
+  tests/product/test_writing_prep.py \
+  tests/product/test_writing_prep_route.py \
+  tests/product/test_product_conversations.py \
+  tests/product/test_step5_fixes.py \
+  tests/kb_core/test_writing_gongwen_pack.py \
+  tests/kb_core/test_retrieval_qa.py \
+  > ../docs/evidence/kb2/P4/T4-3/tests-focused.txt 2>&1
+./scripts/check.sh > ../docs/evidence/kb2/P4/T4-3/check-full.txt 2>&1
+# 定向 83 passed；全量 1154 + 102 passed，EXIT=0
+
+## 6. 生产只读与端口核对（不改生产）
+systemctl is-active kb-next kb-next-gw kb-app-legacy kb-api
+systemctl show -p MainPID -p ActiveEnterTimestamp kb-next
+curl -sS http://127.0.0.1:8765/api/version
+curl -sS http://127.0.0.1:8765/healthz
+ss -ltnp | grep -E ':(8765|18765|8766|5401|5402)\b'
+
+## 7. 停止隔离 dev（结束本轮时不保留 dev 进程）
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+./scripts/kbp.sh down
