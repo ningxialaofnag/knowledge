@@ -42,7 +42,7 @@ from .router import ProductRouter
 from .skill_install import SkillInstallError, get_installer
 from .skill_naming import SkillNamingService
 from .skills import ProductSkillPreloader, ProductSkillService
-from .writing import ProductWritingService, is_fast_profile
+from .writing import ProductWritingService, is_fast_profile, task_from_prep
 from .writing_pipeline import (
     PIPELINE_META_KEY,
     apply_prep_result,
@@ -1604,7 +1604,7 @@ class ProductWebChatService:
                 for key in (
                     'brief', 'plan', 'evidence', 'profile_id', 'skill',
                     'need_brief', 'task_type', 'route_plan', 'skills', 'route_version',
-                    'base_draft',
+                    'base_draft', 'review_context',
                 )
             }
             task_text = str(state.get('original_text') or confirmation_text)
@@ -2108,11 +2108,13 @@ class ProductWebChatService:
         fresh = await self.conversations.get(execution.workspace_uuid, conversation['uuid'])
         if fresh is not None:
             conversation = fresh
-        fast = is_fast_profile(profile) or is_fast_profile(
-            str((prep or {}).get('profile_id') or '')
+        task, _task_row = task_from_prep(prep or {})
+        fast = task == 'write' and (
+            is_fast_profile(profile)
+            or is_fast_profile(str((prep or {}).get('profile_id') or ''))
         )
         pipeline = await self._update_pipeline(
-            conversation['uuid'], lambda current: begin_writing(current, fast=fast)
+            conversation['uuid'], lambda current: begin_writing(current, fast=fast, task=task)
         )
         yield _event('pipeline', pipeline=pipeline)
 

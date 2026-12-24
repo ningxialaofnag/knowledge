@@ -101,6 +101,14 @@ DELIVERABLE_LABELS: dict[str, str] = {
     'history_md': '修订历史（Markdown）',
     'notice': '未通过说明（Markdown）',
     'draft': '未通过稿（Markdown）',
+    'review_md': '审校意见（Markdown）',
+    'revised_docx': '修改稿（Word）',
+    'polished_docx': '润色稿（Word）',
+    'diff_md': '改动对照（Markdown）',
+    'original_md': '原稿（Markdown）',
+    'task_history_md': '审改记录（Markdown）',
+    'task_notice_md': '任务未通过说明（Markdown）',
+    'draft_md': '当前稿（Markdown）',
 }
 
 SKILL_SOURCE_LABELS: dict[str, str] = {

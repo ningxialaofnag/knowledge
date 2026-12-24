@@ -33,6 +33,12 @@ ROLE_STAGE_IDS = {role: stage for stage, role, _label, _short in PIPELINE_ROLES}
 ROLE_LABELS = {role: label for _stage, role, label, _short in PIPELINE_ROLES}
 ROLE_SHORTS = {role: short for _stage, role, _label, short in PIPELINE_ROLES}
 PIPELINE_STATES = {'pending', 'running', 'waiting', 'completed', 'failed', 'skipped'}
+TASK_PIPELINE_ROLES = {
+    'write': ('interview', 'plan', 'evidence', 'draft', 'initial', 'detailed', 'revise', 'final'),
+    'revise': ('interview', 'plan', 'draft', 'initial', 'detailed', 'revise', 'final'),
+    'review': ('interview', 'initial', 'detailed', 'final'),
+    'polish': ('interview', 'revise', 'final'),
+}
 
 DELIVERABLE_LABELS = {
     'docx': '定稿（Word）',
@@ -42,6 +48,14 @@ DELIVERABLE_LABELS = {
     'history_md': '修订历史（Markdown）',
     'notice': '未通过说明（Markdown）',
     'draft': '未通过稿（Markdown）',
+    'review_md': '审校意见（Markdown）',
+    'revised_docx': '修改稿（Word）',
+    'polished_docx': '润色稿（Word）',
+    'diff_md': '改动对照（Markdown）',
+    'original_md': '原稿（Markdown）',
+    'task_history_md': '审改记录（Markdown）',
+    'task_notice_md': '任务未通过说明（Markdown）',
+    'draft_md': '当前稿（Markdown）',
 }
 
 
@@ -82,6 +96,7 @@ def new_pipeline() -> dict[str, Any]:
     return {
         'version': PIPELINE_VERSION,
         'fast': False,
+        'task': 'write',
         'status': 'idle',
         'round': 0,
         'started_at': '',
@@ -117,6 +132,8 @@ def normalize_pipeline(value: Any) -> dict[str, Any]:
             target['error'] = str(item.get('error') or '')[:300]
     result['status'] = str(value.get('status') or 'idle')
     result['fast'] = bool(value.get('fast'))
+    task = str(value.get('task') or 'write')
+    result['task'] = task if task in TASK_PIPELINE_ROLES else 'write'
     result['round'] = max(0, _as_int(value.get('round'), 0))
     result['started_at'] = str(value.get('started_at') or '')
     result['updated_at'] = str(value.get('updated_at') or _now())
@@ -171,6 +188,14 @@ def _mark_fast_skipped(pipeline: dict[str, Any]) -> None:
         set_role_state(pipeline, role, 'skipped', round_no=1)
 
 
+def _mark_task_skipped(pipeline: dict[str, Any]) -> None:
+    task = str(pipeline.get('task') or 'write')
+    allowed = set(TASK_PIPELINE_ROLES.get(task, TASK_PIPELINE_ROLES['write']))
+    for item in pipeline.get('roles') or []:
+        if item.get('role') not in allowed:
+            set_role_state(pipeline, str(item.get('role') or ''), 'skipped', round_no=1)
+
+
 def begin_prep(pipeline: Any, *, fresh: bool) -> dict[str, Any]:
     """Start (or resume) the interview/scheme/evidence phase."""
 
@@ -194,24 +219,31 @@ def apply_prep_result(pipeline: Any, view: Any) -> dict[str, Any]:
 
     result = normalize_pipeline(pipeline)
     status = str((view or {}).get('status') or '') if isinstance(view, dict) else ''
+    if isinstance(view, dict):
+        task = str(view.get('task_type') or '')
+        if task in TASK_PIPELINE_ROLES:
+            result['task'] = task
+    task = str(result.get('task') or 'write')
+    allowed = set(TASK_PIPELINE_ROLES.get(task, TASK_PIPELINE_ROLES['write']))
     if status == 'awaiting_confirm':
         for role in PREP_ROLE_ORDER:
-            set_role_state(result, role, 'completed')
+            set_role_state(result, role, 'completed' if role in allowed else 'skipped')
+        _mark_task_skipped(result)
         result['status'] = 'awaiting_confirm'
     elif status == 'planning':
         set_role_state(result, 'interview', 'completed')
-        set_role_state(result, 'plan', 'running')
-        set_role_state(result, 'evidence', 'running')
+        set_role_state(result, 'plan', 'running' if 'plan' in allowed else 'skipped')
+        set_role_state(result, 'evidence', 'running' if 'evidence' in allowed else 'skipped')
         result['status'] = 'prepping'
     elif status == 'writing':
         for role in PREP_ROLE_ORDER:
-            set_role_state(result, role, 'completed')
+            set_role_state(result, role, 'completed' if role in allowed else 'skipped')
         result['status'] = 'writing'
     elif status == 'failed':
         result['status'] = 'failed'
     elif status == 'completed':
         for role in PREP_ROLE_ORDER:
-            set_role_state(result, role, 'completed')
+            set_role_state(result, role, 'completed' if role in allowed else 'skipped')
         result['status'] = 'completed'
     else:
         # Any active interview turn is now waiting for the user's answer.
@@ -222,16 +254,21 @@ def apply_prep_result(pipeline: Any, view: Any) -> dict[str, Any]:
     return result
 
 
-def begin_writing(pipeline: Any, *, fast: bool = False) -> dict[str, Any]:
+def begin_writing(pipeline: Any, *, fast: bool = False, task: str = '') -> dict[str, Any]:
     """Reset the execution half of the pipeline before a run."""
 
     result = normalize_pipeline(pipeline)
     result['fast'] = bool(fast)
+    if task in TASK_PIPELINE_ROLES:
+        result['task'] = task
     for role in PREP_ROLE_ORDER:
-        set_role_state(result, role, 'completed')
+        allowed = set(TASK_PIPELINE_ROLES.get(str(result.get('task') or 'write'), ()))
+        set_role_state(result, role, 'completed' if role in allowed else 'skipped')
     _reset_roles(result, WRITING_ROLE_ORDER)
     if fast:
         _mark_fast_skipped(result)
+    else:
+        _mark_task_skipped(result)
     result['status'] = 'writing'
     result['round'] = 1
     result['outputs'] = []
@@ -265,6 +302,8 @@ def apply_writing_event(pipeline: Any, event: Any) -> tuple[dict[str, Any], bool
         _reset_roles(result, WRITING_ROLE_ORDER)
         if result.get('fast'):
             _mark_fast_skipped(result)
+        else:
+            _mark_task_skipped(result)
         result['outputs'] = []
         result['case_id'] = ''
     elif round_no and round_no > _as_int(result.get('round'), 0):
@@ -287,7 +326,11 @@ def all_roles_completed(pipeline: dict[str, Any]) -> bool:
     roles = pipeline.get('roles') or []
     if not roles:
         return False
-    accepted = {'completed', 'skipped'} if pipeline.get('fast') else {'completed'}
+    accepted = (
+        {'completed', 'skipped'}
+        if pipeline.get('fast') or str(pipeline.get('task') or 'write') != 'write'
+        else {'completed'}
+    )
     return all(item.get('state') in accepted for item in roles)
 
 

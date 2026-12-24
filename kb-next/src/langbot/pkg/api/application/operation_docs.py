@@ -266,6 +266,33 @@ OPERATION_DOCS: dict[str, OperationDoc] = {
         risk='write',
         exposure='all',
     ),
+    'product.writing.task.capture': OperationDoc(
+        domain='writing',
+        label={'en_US': 'Capture Task Draft', 'zh_Hans': '接收修改稿'},
+        summary='Store the modified draft before A5/A6 review for a revise task.',
+        description='Only writes the case draft; it does not bypass the task gates.',
+        risk='write',
+        exposure='all',
+    ),
+    'product.writing.task.pack': OperationDoc(
+        domain='writing',
+        label={'en_US': 'Pack Task Result', 'zh_Hans': '打包任务结果'},
+        summary='Create the review opinion, revised/polished draft and diff; register artifacts.',
+        description=(
+            'Review tasks only produce a review opinion; revise/polish tasks keep the '
+            'original, the new draft and the comparison.'
+        ),
+        risk='write',
+        exposure='all',
+    ),
+    'product.writing.task.pack.fail': OperationDoc(
+        domain='writing',
+        label={'en_US': 'Pack Task Failure', 'zh_Hans': '打包任务未通过说明'},
+        summary='Create a clearly marked task not-passed report and current draft.',
+        description='A task result that fails A8 is never presented as a final deliverable.',
+        risk='write',
+        exposure='all',
+    ),
     'render.convert': OperationDoc(
         'render',
         {'zh_Hans': '消息转换', 'en_US': 'Convert message'},
