@@ -1,0 +1,29 @@
+2026-12-24 15:44–15:50 CST；只读取证。
+
+1) 会话消息
+   sqlite3 data/product/langbot.db
+   select id,role,content,created_at,seq from transcript
+     where conversation_id='bea6f86a-3026-450b-9a9d-46045dd48f4a' order by seq,id;
+   输出: transcript-evidence.txt（10 行；确认前 4 用户/4 助手；助手 5,766 字）
+
+2) 流水线与角色耗时
+   select meta_json from product_conversations where uuid='bea6f86a-...';
+   writing_pipeline: status=completed; A1 5777ms、A2/A3 16528ms、A4 32106ms、
+   A5 25923ms、A6 19785ms、A7 38998ms、A8 25658ms；输出 5 个文件
+   输出: pipeline-evidence.txt
+
+3) 路由/结构根因
+   builtin/writing_profiles/summary.json（五节）
+   builtin/prompts/writing_interview.md（第 5 条至少 2 轮；第 8 条骨架硬约束）
+   src/langbot/pkg/product/writing_prep.py（DEFAULT_MIN_ROUNDS=2；强制确认兜底；select_profile）
+   src/langbot/pkg/product/writing.py（A4→A5/A6→A7→A8；A5/A6 并发）
+
+4) 成稿
+   定稿路径 /vol2/1000/输出文件/知识中枢输出文件/writing_v2/0a71da8de10d4b6f9c2cce7f7431b007/
+   知识中枢企业版_为企业解决什么问题、带来什么价值_定稿.docx
+   39,978 字节；提取正文 1,437 字；含内部汇报五节
+
+5) 时间计算
+   14:35:01.928 → 14:41:51.969 = 410 秒；14:39:11.828 → 14:41:51.969 = 160 秒
+   写前助手 1077+1178+2158+1353 = 5,766 字；最长单条 2,158 字
+   写前用户 117+112+103+53 = 385 字

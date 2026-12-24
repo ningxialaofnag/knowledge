@@ -1,0 +1,17 @@
+pipeline status: completed round: 1
+started_at: 2026-12-24 14:35:00 updated_at: 2026-12-24 14:41:51
+roles:
+  A1 interview completed elapsed_ms=5777 round=0
+  A2 plan completed elapsed_ms=16528 round=0
+  A3 evidence completed elapsed_ms=16528 round=0
+  A4 draft completed elapsed_ms=32106 round=1
+  A5 initial completed elapsed_ms=25923 round=1
+  A6 detailed completed elapsed_ms=19785 round=1
+  A7 revise completed elapsed_ms=38998 round=1
+  A8 final completed elapsed_ms=25658 round=1
+outputs:
+  docx 知识中枢企业版_为企业解决什么问题、带来什么价值_定稿.docx size=39978
+  audit_xlsx 合规差异核查表.xlsx size=5493
+  pending_md 待人工确认疑点清单.md size=612
+  materials_md 素材索引清单.md size=3215
+  history_md 修订历史.md size=10611
