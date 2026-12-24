@@ -105,7 +105,7 @@ def _skill_specs(root: Path) -> list[dict[str, Any]]:
 
 
 def builtin_skill_specs() -> list[dict[str, Any]]:
-    """按固定顺序返回 11 个内置 Skill + 1 个迁入的用户 Skill。"""
+    """按固定顺序返回 19 个内置 Skill + 1 个迁入的用户 Skill。"""
     return [*_skill_specs(BUILTIN_SKILLS_ROOT), *_skill_specs(BUILTIN_USER_SKILLS_ROOT)]
 
 
