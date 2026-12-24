@@ -57,6 +57,7 @@ from .writing_pipeline import (
     set_role_state,
 )
 from .writing_prep import ProductWritingPrepError, ProductWritingPrepService
+from .writing_route import ProductWritingRouteService
 
 logger = logging.getLogger(__name__)
 
@@ -329,10 +330,18 @@ class ProductWebChatService:
         self.skills = ProductSkillService(ap)
         self.skill_preloader = ProductSkillPreloader(self.skills)
         self.naming = SkillNamingService(ap, skills=self.skills)
+        # T2-2 路由服务：读目录 + kbx 覆盖，按 need_brief 选包；T2-4 再接入 A1 后的流程。
+        self.route = ProductWritingRouteService(
+            ap,
+            skills=self.skills,
+            naming=self.naming,
+            request_context=self._request_context,
+        )
         try:
             ap.product_skills = self.skills
             ap.product_skill_preloader = self.skill_preloader
             ap.product_skill_naming = self.naming
+            ap.product_writing_route = self.route
         except Exception:  # noqa: BLE001 - 测试替身可能不接受新属性
             pass
         # 第 8 步：默认写作 Workflow（5 角色、强制自检、有界两轮、文件交付）。

@@ -189,6 +189,10 @@ class ProductWritingRouteService:
             role = kind if kind in ROUTE_ROLES else ''
             if not role:
                 continue
+            primary = _bool(raw.get('primary'), True)
+            # kind=task 里还混着访谈/质检助手（primary=false），它们不是任务包。
+            if role == 'task' and not primary:
+                continue
             skill_id = _text(raw.get('id') or key)
             if not skill_id:
                 continue
@@ -205,6 +209,7 @@ class ProductWritingRouteService:
                     'aliases': _split(raw.get('aliases')),
                     'legacy_id': _text(raw.get('legacy_id')),
                     'enabled': _bool(raw.get('enabled'), True),
+                    'primary': primary,
                     'revision': _text(raw.get('revision')),
                     'digest': _text(raw.get('digest')),
                     'score': 0.0,
@@ -754,6 +759,10 @@ class ProductWritingRouteService:
         }
 
 
+# 兼容更短的模块级称呼；实现只有一个，避免测试/调用方各建一套。
+WritingRouteService = ProductWritingRouteService
+
+
 def none_or_name(candidate: dict[str, Any]) -> set[str]:
     """任务包匹配用：id、legacy_id、名称、别名、task 值统一成小写集合。"""
     values = {
@@ -774,6 +783,7 @@ __all__ = [
     'ProductWritingRouteError',
     'ProductWritingRouteService',
     'ROLE_LABELS',
+    'WritingRouteService',
     'ROUTE_ROLES',
     'ROUTE_VERSION',
 ]

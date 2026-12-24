@@ -273,6 +273,7 @@ class ProductSkillService:
             'version': normalized['version'],
             'deliverable': normalized['deliverable'],
             'roles': normalized['roles'],
+            'primary': normalized['primary'],
             'compatible_with': normalized['compatible_with'],
             'tests': normalized['tests'],
             'body': body,
