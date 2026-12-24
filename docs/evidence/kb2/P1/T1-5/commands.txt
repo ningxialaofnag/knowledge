@@ -1,0 +1,70 @@
+T1-5 命令记录（2026-12-24 18:20–18:25 CST）
+
+1) 开工基线
+   git status --short
+   git log --oneline -8
+   git tag --sort=-creatordate | head -5
+   结果：HEAD f47de2e（T1-4 交接），工作区干净；标签 handoff-lead-20261224-1817。
+
+2) 生产库只读盘点（不写生产）
+   python3 (mode=ro)：
+   kbx_skill_meta=22, kbx_skill_install=22, kbx_skill_version=22,
+   kbx_skill_alias=22, kbx_skill_settings=0, kbx_audit_log=52,
+   kbx_writing_state=5；max audit id=52；install license 非空=8。
+   输出：production-readonly.txt
+
+3) 定向测试
+   cd kb-next
+   .venv/bin/pytest tests/product/test_skill_meta.py -v
+   .venv/bin/pytest tests/product/test_skill_meta.py \
+     tests/product/test_skill_metadata.py \
+     tests/product/test_skill_catalog_check.py \
+     tests/product/test_skills.py -q
+   结果：12 passed；相关技能 53 passed。
+   输出：test-skill.txt
+
+4) 生产库一致性副本 + 全新库 + 冲突验证
+   cd rag-stack
+   kb-next/.venv/bin/python docs/evidence/kb2/P1/T1-5/verify_t1_5.py \
+     > docs/evidence/kb2/P1/T1-5/verify.json
+   结果：exit 0，pass=true。
+   - 生产库仅 mode=ro 读取；七表行哈希前后一致。
+   - 副本：六表幂等建表无新增；22 条 rebuild 后 meta 22 行不变；
+     audit 52→65，旧 52 条逐 id 保留；writing_state 5 行不变；
+     license 8→21；第二次 rebuild changed=false。
+   - 全新库：只建六张 kbx_*，不建 writing_state。
+   - 冲突：stale_revision / stale_digest / old_revision_writeback 均为 revision_conflict。
+   输出：verify.json
+
+5) 静态检查
+   cd kb-next
+   .venv/bin/ruff check src/langbot/pkg/product/skill_meta.py tests/product/test_skill_meta.py
+   .venv/bin/python -m compileall -q src/langbot/pkg/product/skill_meta.py tests/product/test_skill_meta.py
+   .venv/bin/python tools/check_no_flask.py
+   .venv/bin/python tools/check_no_cloud.py
+   git -C .. diff --check
+   结果：全部通过。输出：static-checks.txt
+
+6) 全量回归
+   cd kb-next
+   UV_NO_SYNC=1 ./scripts/check.sh
+   结果：check.sh 退出 1，停在 product/native 的两项存量 S-474：
+   tests/product/test_version_records.py::test_builtin_extension_versions_follow_product
+   tests/product/test_version_records.py::test_upstream_doc_versions_match_single_source
+   product/native：2 failed、966 passed；
+   kb_core+legacy 因 set -e 未执行，另行运行：
+   .venv/bin/pytest tests/kb_core tests/legacy -q
+   结果：102 passed，exit 0。
+   输出：check-full.txt、check-full-exit.txt、test-kbcore-legacy.txt
+
+7) 运行态（未重启；数据层未接运行时）
+   for u in kb-next kb-next-gw kb-app-legacy kb-api; do systemctl is-active $u; done
+   curl -sS --max-time 5 http://127.0.0.1:8765/api/version
+   curl -sS --max-time 5 http://127.0.0.1:8765/healthz
+   结果：四服务 active；/api/version 1.6.6、commit f47de2e；
+   /healthz status=ok、knowledge_ready=true。输出：runtime-check.txt
+
+8) 生产只读复核（全量测试后）
+   同上 mode=ro 盘点：仍为 22/22/22/22/0/52/5，max audit id=52，
+   install license 非空=8；生产数据未被本任务或测试改动。
+   输出：production-readonly.txt
