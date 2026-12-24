@@ -150,6 +150,7 @@ class ProductSkillService:
         self._catalog: dict[str, dict[str, Any]] = {}
         self._signature: tuple = ()
         self._aliases: dict[str, str] = {}
+        self.name_overrides: dict[str, dict[str, Any]] = {}
         self._load_aliases()
 
     # ------------------------------------------------------------------ 配置
@@ -287,7 +288,43 @@ class ProductSkillService:
             'aliases': alias_names,
             'revision': str(skill.get('revision') or ''),
             'display_description': description,
+            'name_confirmed': True,
+            'suggested_name': display,
+            'purpose': '',
+            'applicable': '',
+            'not_applicable': '',
         }
+
+    def _apply_name_override(self, record: dict[str, Any], name: str) -> None:
+        override = self.name_overrides.get(name)
+        if not isinstance(override, dict):
+            return
+        display = str(override.get('display_name') or '').strip()
+        if display:
+            record['name'] = display
+        merged: list[str] = []
+        for value in [
+            *list(record.get('aliases') or []),
+            *list(override.get('aliases') or []),
+        ]:
+            text = str(value or '').strip()
+            if text and text != display and text != record.get('id') and text not in merged:
+                merged.append(text)
+        record['aliases'] = merged
+        for field in ('name_confirmed', 'suggested_name', 'purpose', 'applicable', 'not_applicable'):
+            if field in override:
+                record[field] = override[field]
+
+    def set_name_overrides(self, overrides: dict[str, dict[str, Any]]) -> None:
+        """应用用户确认/建议的展示名与别名覆盖；技能 id 与正文不变。"""
+
+        self.name_overrides = {
+            str(name): dict(value)
+            for name, value in (overrides or {}).items()
+            if str(name) and isinstance(value, dict)
+        }
+        for name, record in self._catalog.items():
+            self._apply_name_override(record, name)
 
     async def _read_package(
         self,
@@ -368,6 +405,7 @@ class ProductSkillService:
             record = self._skill_record(skill, files, contents, aliases)
             if record.get('source') == 'builtin' and name in builtin_displays:
                 record['name'] = builtin_displays[name]
+            self._apply_name_override(record, name)
             catalog[name] = record
         self._catalog = catalog
         self._signature = signature

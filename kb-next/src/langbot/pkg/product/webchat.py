@@ -40,6 +40,7 @@ from .labels import TOOL_LABELS
 from .params import coerce_bool
 from .router import ProductRouter
 from .skill_install import SkillInstallError, get_installer
+from .skill_naming import SkillNamingService
 from .skills import ProductSkillPreloader, ProductSkillService
 from .writing import ProductWritingService, is_fast_profile
 from .writing_pipeline import (
@@ -327,9 +328,11 @@ class ProductWebChatService:
         # 第 9 步：Skill 权威源是产品 SkillRepository；预加载器按触发词注入。
         self.skills = ProductSkillService(ap)
         self.skill_preloader = ProductSkillPreloader(self.skills)
+        self.naming = SkillNamingService(ap, skills=self.skills)
         try:
             ap.product_skills = self.skills
             ap.product_skill_preloader = self.skill_preloader
+            ap.product_skill_naming = self.naming
         except Exception:  # noqa: BLE001 - 测试替身可能不接受新属性
             pass
         # 第 8 步：默认写作 Workflow（5 角色、强制自检、有界两轮、文件交付）。
@@ -445,6 +448,10 @@ class ProductWebChatService:
                 await self.skills.ensure_seeded()
             except Exception as exc:  # noqa: BLE001 - 缺 Skill 不阻断基础对话
                 logger.warning('内置 Skill 种子发布失败（首次使用时重试）：%s', exc)
+            try:
+                await self.naming.load()
+            except Exception as exc:  # noqa: BLE001 - 显示名覆盖失败不阻断基础对话
+                logger.warning('技能显示名覆盖加载失败（首次使用时重试）：%s', exc)
             await self.ensure_local_owner()
             await self.ensure_default_chat_agent()
             await self.writing.ensure_workflow()
