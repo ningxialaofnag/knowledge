@@ -1,0 +1,40 @@
+2026-12-24 14:26:48 CST
+--- services ---
+active
+active
+active
+active
+--- unit ---
+MainPID=444209
+WorkingDirectory=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+DropInPaths=
+process_cwd=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+process_cmd=/vol2/@appdata/trim.knowledgehub/kb-next/.venv/bin/python /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/main.py --host 127.0.0.1 --port 8765 --profile prod 
+--- version ---
+{"commit":"d383e4b","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-24 14:26:48","version":"1.6.6"}
+
+--- product status ---
+{"capabilities":{"agent":true,"channels":true,"knowledge":true,"writing":true},"edition":"kb-next","knowledge":{"ready":true,"workers":4},"ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","stage":"step-16-user-shell","storage":{"data_roots_configured":true,"edition":"kb-next","profile":"prod"},"time":"2026-12-24 14:26:48","version":"1.6.6"}
+
+--- about upstream ---
+{'version': '1.6.6', 'commit': 'd383e4b'}
+[{'commit': 'df40f3d9e209f8bd3f2ad08bc26d296103fa6da8', 'license': 'Apache-2.0', 'name': 'LangBot', 'notice': 'THIRD-PARTY-NOTICES.md / LICENSES/LangBot-Apache-2.0.txt', 'version': 'v4.12.3'}]
+--- root/writing/skills ---
+/ http=200 size=196599
+/writing http=200 size=101901
+/api/skills http=200 size=22959
+skills_count=22
+--- db after ---
+alembic= ('0081_restore_workflow_is_enabled',)
+workflows_has_is_enabled= True
+workflows_rows= 2
+kbx_skill_meta 22
+kbx_skill_install 22
+kbx_skill_version 22
+kbx_skill_alias 22
+kbx_audit_log 52
+kbx_writing_state 5
+--- log highlights ---
+Dec 24 14:25:55 KFNAS python[444209]: [2026-12-24 14:25:55.771501+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [444209][MainThread/Task-1][ws=-][-] Startup phase product_web_chat took 0.65s (t+6.9s)
+Dec 24 14:25:55 KFNAS python[444209]: [2026-12-24 14:25:55.904261+08:00] INFO  [CORE.STAGES] ayield_note (show_notes.py:31) [444209][MainThread/launch-note-PrintVersion][ws=-][-] Current Version: v1.6.6
+Dec 24 14:25:55 KFNAS python[444209]: [2026-12-24 14:25:55.915102+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [444209][MainThread/Task-116][ws=-][-] Startup milestone application_tasks_started at t+7.0s
