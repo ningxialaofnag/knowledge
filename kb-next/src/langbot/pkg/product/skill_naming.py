@@ -290,11 +290,9 @@ class SkillNamingService:
             if not name:
                 continue
             install = installs.get(name) or {}
-            display = str(meta.get('display_name') or name)
-            if install and not int(install.get('name_confirmed') or 0):
-                suggested = str(install.get('suggested_name') or '')
-                if suggested:
-                    display = suggested
+            # suggested_name 是安装/改名时落下的用户展示名偏好；即使仓库索引
+            # 重建时 meta.display_name 被包内旧值刷新，也仍以这个偏好为准。
+            display = str(install.get('suggested_name') or meta.get('display_name') or name)
             overrides[name] = {
                 'display_name': display,
                 'aliases': sorted({*aliases.get(name, []), display}),
@@ -343,11 +341,12 @@ class SkillNamingService:
             for alias in (item.get('aliases') or [])
             if alias
         }
-        preferred = ''
-        if install and int(install.get('name_confirmed') or 0):
-            preferred = str(meta.get('display_name') or row.get('name') or '')
-        elif install and install.get('suggested_name'):
-            preferred = str(install.get('suggested_name') or '')
+        preferred = str(
+            install.get('suggested_name')
+            or meta.get('display_name')
+            or row.get('name')
+            or ''
+        )
         current_display = str(row.get('name') or meta.get('display_name') or '')
         record = {
             **row,
