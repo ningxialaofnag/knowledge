@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """UI 多场景适配巡检：每个页面 × 每个视口，出一张图 + 结构化越界清单。
 用法: venv/bin/python tools/ui/matrix.py [--widths 360,390,768,1024,1440] [--pages dash,agent,...]
+可用 KB_WEB_BASE 指向隔离 dev（默认 http://127.0.0.1:8765）。
 输出: docs/shots/ui-matrix/<width>_<page>.png 与 matrix.json
 """
 import os, sys, json, argparse
 from playwright.sync_api import sync_playwright
 
 BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+WEB_BASE = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765').rstrip('/')
 OUT = os.path.join(BASE, 'docs/shots/ui-matrix')
 # 2026-12-21 合并后的菜单：工作台/知识/管理共八项；旧 extlib/conv/graph 已下线，
 # 知识图谱统一为 nebula（走主站 iframe）。
@@ -101,13 +103,13 @@ def main():
         for w in widths:
             h = a.height or (844 if w <= 430 else 1024 if w <= 820 else 900)
             pg = b.new_page(viewport={'width': w, 'height': h})
-            pg.goto('http://127.0.0.1:8765/?page=dash', wait_until='domcontentloaded', timeout=90000)
+            pg.goto(WEB_BASE + '/?page=dash', wait_until='domcontentloaded', timeout=90000)
             pg.wait_for_timeout(3000)
             for key, name in pages:
                 try:
                     if key in DEEPLINK:
                         # 独立页：测完必须回到 SPA 入口，否则下一轮的 go() 在新文档里不存在
-                        pg.goto('http://127.0.0.1:8765' + DEEPLINK[key],
+                        pg.goto(WEB_BASE + DEEPLINK[key],
                                 wait_until='domcontentloaded', timeout=90000)
                         pg.wait_for_timeout(3000)
                     else:
@@ -120,7 +122,7 @@ def main():
                     probe = {'off': [{'err': str(e)[:80]}], 'docOverflow': -1}
                 report[f'{w}/{key}'] = probe
                 if key in DEEPLINK:
-                    pg.goto('http://127.0.0.1:8765/?page=dash',
+                    pg.goto(WEB_BASE + '/?page=dash',
                             wait_until='domcontentloaded', timeout=90000)
                     pg.wait_for_timeout(2000)
                 flag = 'FAIL' if (probe['docOverflow'] > 1 or probe['off']) else 'ok'

@@ -1,0 +1,148 @@
+{
+  "generated_at": "2026-12-25 01:16:23",
+  "base": "http://127.0.0.1:18765",
+  "checks": [],
+  "profiles": {
+    "1440x900": {
+      "label": "桌面",
+      "errors": [],
+      "initial": {
+        "continueVisible": true,
+        "continueTitle": "T4-1 计算机论文：检索增强生成方法",
+        "continueMeta": "最近对话 · 今天 01:09",
+        "sessionCount": 46,
+        "topTitle": "新对话",
+        "messages": 0,
+        "userMessages": 0,
+        "aiMessages": 0,
+        "outputsVisible": false,
+        "outputs": 0,
+        "overflow": 0,
+        "SID": null
+      },
+      "after_open": {
+        "continueVisible": true,
+        "continueTitle": "T4-1 计算机论文：检索增强生成方法",
+        "continueMeta": "最近对话 · 今天 01:09",
+        "sessionCount": 46,
+        "topTitle": "T4-1 计算机论文：检索增强生成方法",
+        "messages": 16,
+        "userMessages": 8,
+        "aiMessages": 8,
+        "outputsVisible": true,
+        "outputs": 4,
+        "overflow": 0,
+        "SID": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65"
+      },
+      "after_reload_card": {
+        "continueVisible": true,
+        "continueTitle": "T4-1 计算机论文：检索增强生成方法",
+        "continueMeta": "最近对话 · 今天 01:09",
+        "sessionCount": 46,
+        "topTitle": "新对话",
+        "messages": 0,
+        "userMessages": 0,
+        "aiMessages": 0,
+        "outputsVisible": false,
+        "outputs": 0,
+        "overflow": 0,
+        "SID": null
+      },
+      "after_reload_open": {
+        "continueVisible": true,
+        "continueTitle": "T4-1 计算机论文：检索增强生成方法",
+        "continueMeta": "最近对话 · 今天 01:09",
+        "sessionCount": 46,
+        "topTitle": "T4-1 计算机论文：检索增强生成方法",
+        "messages": 16,
+        "userMessages": 8,
+        "aiMessages": 8,
+        "outputsVisible": true,
+        "outputs": 4,
+        "overflow": 0,
+        "SID": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65"
+      },
+      "checks": {
+        "recent_session_entry": true,
+        "opened_recent_session": true,
+        "outputs_restored": true,
+        "refresh_keeps_recent_entry": true,
+        "refresh_restores_same_session": true,
+        "no_horizontal_overflow": true,
+        "no_console_error": true
+      },
+      "ok": true
+    },
+    "390x844": {
+      "label": "手机",
+      "errors": [],
+      "initial": {
+        "continueVisible": true,
+        "continueTitle": "T4-1 计算机论文：检索增强生成方法",
+        "continueMeta": "最近对话 · 今天 01:09",
+        "sessionCount": 46,
+        "topTitle": "新对话",
+        "messages": 0,
+        "userMessages": 0,
+        "aiMessages": 0,
+        "outputsVisible": false,
+        "outputs": 0,
+        "overflow": 0,
+        "SID": null
+      },
+      "after_open": {
+        "continueVisible": true,
+        "continueTitle": "T4-1 计算机论文：检索增强生成方法",
+        "continueMeta": "最近对话 · 今天 01:09",
+        "sessionCount": 46,
+        "topTitle": "T4-1 计算机论文：检索增强生成方法",
+        "messages": 16,
+        "userMessages": 8,
+        "aiMessages": 8,
+        "outputsVisible": true,
+        "outputs": 4,
+        "overflow": 0,
+        "SID": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65"
+      },
+      "after_reload_card": {
+        "continueVisible": true,
+        "continueTitle": "T4-1 计算机论文：检索增强生成方法",
+        "continueMeta": "最近对话 · 今天 01:09",
+        "sessionCount": 46,
+        "topTitle": "新对话",
+        "messages": 0,
+        "userMessages": 0,
+        "aiMessages": 0,
+        "outputsVisible": false,
+        "outputs": 0,
+        "overflow": 0,
+        "SID": null
+      },
+      "after_reload_open": {
+        "continueVisible": true,
+        "continueTitle": "T4-1 计算机论文：检索增强生成方法",
+        "continueMeta": "最近对话 · 今天 01:09",
+        "sessionCount": 46,
+        "topTitle": "T4-1 计算机论文：检索增强生成方法",
+        "messages": 16,
+        "userMessages": 8,
+        "aiMessages": 8,
+        "outputsVisible": true,
+        "outputs": 4,
+        "overflow": 0,
+        "SID": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65"
+      },
+      "checks": {
+        "recent_session_entry": true,
+        "opened_recent_session": true,
+        "outputs_restored": true,
+        "refresh_keeps_recent_entry": true,
+        "refresh_restores_same_session": true,
+        "no_horizontal_overflow": true,
+        "no_console_error": true
+      },
+      "ok": true
+    }
+  },
+  "all": true
+}
