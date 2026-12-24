@@ -2,6 +2,16 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 21:10 P2/T2-5 手动多选与接口兼容完成
+
+- **任务**：P2/T2-5；输入条“自动（推荐）/手动多选”；`/api/chat/stream` 增 `skills`，旧 `skill` 映射兼容；停用/不存在/冲突明确反馈；旧客户端不坏；刷新恢复。
+- **实现**：`writing_route.py` 的 `options()` 补用途/触发词/别名并新增只读 `validate_explicit()`；`writing_prep.py` 的 `run_message()` 接 `skills`（优先）与旧 `skill`（兼容），A1 前校验新字段，`requested_skills` 落库回显，空数组清空手选，手选写作包同步旧技能字段，确认前调整接口同步；`webchat.py` 的 `stream_events()`/`/api/chat/stream` 解析、去重、≤8、预校验并 400，旧 `skill` 不跑新校验，options 接口会话参数可选；`writing.html` 改为自动/手动分组复选面板，同角色互斥、停用/目录外提示、应用/取消、输入条回显，面板重绘停止点击冒泡。**S-487**：实测点选手势导致浮层自行关闭，已修并记台账。
+- **验证**：T2-5 定向 **35 passed**；相关 8 文件 **101 passed**；`check.sh` **exit 0**（product/native **1060 passed**、kb_core+legacy **102 passed**）；ruff/compileall/no_flask/no_cloud/diff-check/node `--check` 全过；拦截 UI 探针 320/390/768/1024/1440/1920 **6/6 PASS**（自动/手动、同角色互斥、停用/缺失提示、发送载荷、刷新恢复，0 溢出/0 控制台错误）；真实 390/1440 页 **2/2 PASS**；整站巡检 **136 项 ok / `FAIL: 0`**。
+- **真实 API/生产**：复用 T2-4 会话 `f1bb43e9-42c8-445b-b495-5b17f5048c24`，`skills=['lunwen','writing-task']` 一轮后 `requested_skills` 与有效集合一致、两包 `source=user`、`model.status=not_called`、`route_ms=332`、`frozen=false`、仍 `awaiting_confirm`；真实 `skills=['ghost-skill']` 返回 400；options 真实 20 条。未新建会话、未确认、未写成稿；技能七表/`kbx_writing_state`/提示词与其余 28 条准备会话逐字不变（29 条、状态计数不变），只更新该测试会话；四服务 active、`/api/version` 1.6.6、`/healthz` ok。代码提交 `d4b9f5b`、`d23d985`；运行 commit 随 21:00 自动快照到 `fe883d7`（快照只收证据）。
+- **残余**：T2-6 切换规则与版本保留；T2-7 路由回归样例与 P2 阶段门；T3-1 才做多技能注入；真实测试会话当前待确认，可忽略/删除；S-483 仍在。
+- **证据**：`docs/evidence/kb2/P2/T2-5/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`test-t2-5.txt`、`test-related.txt`、`check-full.txt`、`static-checks.txt`、`ui-probe.*`、`ui-audit.txt`、`ui_probe.py`、`real-ui.*`、`real_ui_probe.py`、`real_manual_api.py`、`real-manual.*`、`real/`、`production-before.json`、`production-after.json`、`production-compare.txt`、`runtime-check.txt`）。
+- **下一步**：**P2/T2-6 切换规则与版本保留**；未写正文可直接改；已写正文先确认“按新包重写/保留已写继续”，旧版本留痕；不静默覆盖；重置/切会话状态明确。
+
 ## 2026-12-24 20:44 P2/T2-4 确认卡与 route_plan 持久化完成
 
 - **任务**：P2/T2-4；A1 访谈完成后、进入 A2/A3 前调用路由一次；把 `route_plan`/`skills`/`route_version` 写进 `product_conversations.meta_json.writing_prep` 并推 SSE `route_plan`；现有确认卡展示将用技能/理由/置信/缺失/未启用+启用入口/兜底/冲突；确认前可按角色增删改，确认时冻结，之后拒绝调整；刷新/历史恢复；旧会话缺新字段仍走旧流程，不自动补包。

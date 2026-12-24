@@ -1,0 +1,17 @@
+== services ==
+active
+active
+active
+active
+== version ==
+{"commit":"fe883d7","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-24 21:09:55","version":"1.6.6"}
+
+== health ==
+{'code': 0, 'status': 'ok', 'version': '1.6.6', 'message': 'ok'}
+== date ==
+2026-12-24 21:09:55 CST
+== traceback scan ==
+Dec 24 20:54:13 KFNAS python[800587]: [2026-12-24 20:54:13.443084+08:00] ERROR [RUNTIME.IO] receive (stdio.py:311) [800587][MainThread/Task-7][ws=-][-] Error receiving message: 标准输出流已关闭。
+Dec 24 20:54:29 KFNAS python[822571]: [2026-12-24 20:54:29.349977+08:00] INFO  [CORE.LANGBOT] _check_legacy_channel_bridge (openclaw_weixin.py:493) [822571][MainThread/platform-adapter-OpenClawWeixinAdapter][ws=-][-] Legacy channel health check unavailable (ClientConnectorError); assuming legacy bridge is not running
+Dec 24 20:54:59 KFNAS python[822786]: [2026-12-24 20:54:59.348992+08:00] ERROR [RUNTIME.IO] receive (stdio.py:311) [822786][MainThread/Task-7][ws=-][-] Error receiving message: 标准输出流已关闭。
+Dec 24 20:55:12 KFNAS python[823546]: [2026-12-24 20:55:12.430197+08:00] INFO  [CORE.LANGBOT] _check_legacy_channel_bridge (openclaw_weixin.py:493) [823546][MainThread/platform-adapter-OpenClawWeixinAdapter][ws=-][-] Legacy channel health check unavailable (ClientConnectorError); assuming legacy bridge is not running

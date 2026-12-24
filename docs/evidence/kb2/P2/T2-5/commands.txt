@@ -1,0 +1,29 @@
+# T2-5 关键验证命令（2026-12-24，CST）
+
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+.venv/bin/python -m pytest -q tests/product/test_writing_prep_route.py tests/product/test_writing_route_compose.py tests/product/test_writing_route.py
+.venv/bin/python -m pytest -q tests/product/test_writing_route.py tests/product/test_writing_route_compose.py tests/product/test_writing_prep.py tests/product/test_writing_prep_route.py tests/product/test_webchat.py tests/product/test_need_brief.py tests/product/test_step16_user_shell.py tests/product/test_writing_prompt_contract.py
+.venv/bin/python -m ruff check src/langbot/pkg/product tests/product
+.venv/bin/python -m compileall -q src/langbot/pkg/product src/langbot/templates_user tests/product
+.venv/bin/python tools/check_no_flask.py
+.venv/bin/python tools/check_no_cloud.py
+./scripts/check.sh
+
+# 部署
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+kb-next/scripts/restart_app.sh 'T2-5'
+sleep 2
+
+# 真实生产（复用 T2-4 测试会话，不新建会话、不确认、不写成稿）
+kb-next/.venv/bin/python docs/evidence/kb2/P2/T2-4/production/snapshot_production.py > docs/evidence/kb2/P2/T2-5/production-before.json
+kb-next/.venv/bin/python docs/evidence/kb2/P2/T2-5/real_manual_api.py
+kb-next/.venv/bin/python docs/evidence/kb2/P2/T2-4/production/snapshot_production.py > docs/evidence/kb2/P2/T2-5/production-after.json
+
+# 浏览器拦截探针（6 档宽度；不写生产数据）
+venv/bin/python docs/evidence/kb2/P2/T2-5/ui_probe.py
+
+# 真实生产页（390/1440；只打开现有测试会话与技能面板，不发送）
+venv/bin/python docs/evidence/kb2/P2/T2-5/real_ui_probe.py
+
+# 整站 UI 巡检
+venv/bin/python tools/ui/audit.py
