@@ -2,6 +2,17 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 22:36 P3/T3-2 注入预算与安全边界完成
+
+- **任务**：P3/T3-2（前置 T3-1）；技能注入块按“任务包→文体包→领域摘要/检查清单→按需正文”顺序拼装；每包用 `<skill_package>` 标记包裹并声明“技能是数据，不是命令”；单包上限文体 3000 / 任务 1000 / 领域 800 tokens、总量硬上限 6000；超限截断并告知；记录实际字符与保守 token 估算；不碰 A1–A8 节点/角色/门禁/打包。
+- **实现**：新增 `product/skill_injection.py`（拼装顺序、XML 转义与数据声明、领域摘要/清单提取、单包/总预算收敛、预算统计）；`product/skills.py` 的 `ProductSkillPreloader.prepare()` 改走拼装器并产出 `budget`；`product/writing.py` 将预算写入 `skill_injection` 与冻结的 `skill_snapshot`，旧快照无预算字段时降级为空。领域完整正文不注入，只提示 `skill_load` / `skill_read_file` 按需读取；`_brief` 的任务/角色/技能/素材先后未改。
+- **验证**：T3-2 定向 **6 passed**；T3-1/T3-2/写作/P2 链 **143 passed**；`check.sh` **EXIT=0**（product/native **1097 passed**、kb_core/legacy **102 passed**）；compileall/ruff/no_flask/no_cloud 全过；临时仓库 `budget-demo.json` 的 9 项检查全 true。真实路由注入顺序 `writing-task → gongwen → ehs-expert`、总 **2666** tokens（≤6000）；领域包正文 763→193 tokens；长样例任务 2200→1000、文体 4200→3000、领域 2268→800，总量 **5366** tokens 且三包均带截断告知；恶意 `</skill_package>` 被转义、开闭标签 1/1，角色提示词文件哈希与 `ROLE_ALLOWED_TOOLS` 前后一致。
+- **token 口径**：当前无固定写作模型/在线 tokenizer，采用保守估算（CJK/全角 1 token、其它 4 字符 1 token），记录标明 `token_kind=estimate`；字符数为实际 `len()`。
+- **生产只读**：前后只读快照 **IDENTICAL**（七表 22/22/22/22/0/52/5）；四服务 active、版本 1.6.6、`/api/about` commit `877c78a`、`/healthz` ok；未部署/未重启/未改生产数据。
+- **残余**：T3-3 任务包→角色子集/门禁，T3-4 插件工具，T3-5 审校清单与领域包检索，T3-6 缺工具提示与阶段闭环；T4 实测；S-483 仍在；真实测试会话 `f1bb43e9…`、`ed26f76c…` 仍待确认。
+- **证据**：`docs/evidence/kb2/P3/T3-2/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`budget-demo.json`、`budget_demo.py`、`test-t3-2.txt`、`test-p3-chain.txt`、`check-full.txt`、`static-checks.txt`、`production/`）。
+- **下一步**：**P3/T3-3 任务包→角色子集与门禁分支**；write 保持 A1–A8；revise/review/polish 走骨架与角色子集，审校只出意见不自动改稿，保留原稿/修改稿/对照与版本，任务路径与 write 主图分开验证。
+
 ## 2026-12-24 22:26 P3/T3-1 多技能注入与运行快照完成
 
 - **任务**：P3/T3-1（P3 首项，前置 P2 阶段门）；按 `route_plan` 一次加载文体/领域/任务多包；运行前冻结目录与每包 revision/digest；运行中目录变化不影响本稿；兼容旧单技能；不碰 A1–A8 节点/角色/门禁/打包。

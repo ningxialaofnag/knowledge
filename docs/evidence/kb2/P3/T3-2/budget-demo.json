@@ -1,0 +1,166 @@
+{
+  "temp_repo": true,
+  "production_written": false,
+  "token_method": "conservative_cjk_1_ascii_4_v1",
+  "limits": {
+    "task": 1000,
+    "writing": 3000,
+    "domain": 800,
+    "total": 6000
+  },
+  "real_route": {
+    "plan_ids": [
+      "gongwen",
+      "ehs-expert",
+      "writing-task"
+    ],
+    "injection_order": [
+      "writing-task",
+      "gongwen",
+      "ehs-expert"
+    ],
+    "order": [
+      "task",
+      "writing",
+      "domain"
+    ],
+    "total_tokens": 2666,
+    "total_chars": 4004,
+    "truncated": false,
+    "packages": [
+      {
+        "id": "writing-task",
+        "role": "task",
+        "limit_tokens": 1000,
+        "body_chars": 847,
+        "body_tokens": 626,
+        "injected_body_chars": 847,
+        "injected_body_tokens": 626,
+        "block_tokens": 799,
+        "truncated": false,
+        "total_trimmed": false,
+        "omitted": false,
+        "notes": []
+      },
+      {
+        "id": "gongwen",
+        "role": "writing",
+        "limit_tokens": 3000,
+        "body_chars": 1743,
+        "body_tokens": 1290,
+        "injected_body_chars": 1743,
+        "injected_body_tokens": 1290,
+        "block_tokens": 1463,
+        "truncated": false,
+        "total_trimmed": false,
+        "omitted": false,
+        "notes": []
+      },
+      {
+        "id": "ehs-expert",
+        "role": "domain",
+        "limit_tokens": 800,
+        "body_chars": 1001,
+        "body_tokens": 763,
+        "injected_body_chars": 260,
+        "injected_body_tokens": 193,
+        "block_tokens": 403,
+        "truncated": false,
+        "total_trimmed": false,
+        "omitted": false,
+        "notes": [
+          "（领域包仅注入摘要/检查清单；完整正文与附件用 skill_load / skill_read_file 读取。）"
+        ]
+      }
+    ],
+    "domain_full_body_not_injected": true
+  },
+  "over_budget": {
+    "total_tokens": 5366,
+    "total_chars": 5791,
+    "truncated": true,
+    "omitted": [],
+    "packages": [
+      {
+        "id": "task-long",
+        "role": "task",
+        "limit_tokens": 1000,
+        "body_chars": 2200,
+        "body_tokens": 2200,
+        "injected_body_chars": 1000,
+        "injected_body_tokens": 1000,
+        "block_tokens": 1176,
+        "truncated": true,
+        "total_trimmed": false,
+        "omitted": false,
+        "notes": [
+          "（正文超出本角色注入预算，已截断；完整内容用 skill_load 读取。）"
+        ]
+      },
+      {
+        "id": "style-long",
+        "role": "writing",
+        "limit_tokens": 3000,
+        "body_chars": 4200,
+        "body_tokens": 4200,
+        "injected_body_chars": 3000,
+        "injected_body_tokens": 3000,
+        "block_tokens": 3178,
+        "truncated": true,
+        "total_trimmed": false,
+        "omitted": false,
+        "notes": [
+          "（正文超出本角色注入预算，已截断；完整内容用 skill_load 读取。）"
+        ]
+      },
+      {
+        "id": "domain-long",
+        "role": "domain",
+        "limit_tokens": 800,
+        "body_chars": 3628,
+        "body_tokens": 2268,
+        "injected_body_chars": 803,
+        "injected_body_tokens": 800,
+        "block_tokens": 1013,
+        "truncated": true,
+        "total_trimmed": false,
+        "omitted": false,
+        "notes": [
+          "（正文超出本角色注入预算，已截断；完整内容用 skill_load 读取。）",
+          "（领域包仅注入摘要/检查清单；完整正文与附件用 skill_load / skill_read_file 读取。）"
+        ]
+      }
+    ],
+    "text_has_truncate_notice": true
+  },
+  "prompt_injection": {
+    "open_tags": 1,
+    "close_tags": 1,
+    "escaped_close_tag": true,
+    "declaration_before_payload": true,
+    "skill_data_only": true,
+    "role_allowed_tools_unchanged": true,
+    "role_prompt_hashes_unchanged": true,
+    "role_prompt_hashes": {
+      "draft.md": "20e7e6927bd63fe909868e76bb5f0b835d3319f4058a483e090e0bc8bc9a786f",
+      "review_detailed.md": "4fd355c6c8f28e12e4d0086d8e80e9faea714c8bd3c59a1d13e2b5806aec24cb",
+      "review_final.md": "849efdaa758b8c9be9c285d01e5058fa17c4ae4f971f2d039b24832b6c378edb",
+      "review_initial.md": "63b3c7e2c7493b3d2c7b1376db11b4e11bd94e4197209e2defb491a51d9bc711",
+      "revise.md": "d9fd9fac2bb2e085b8a65e7a4a817fe3b305060ff3f800f939eff6253c8937d8",
+      "writing_evidence.md": "f4bf86c2842946806b0f1e44f067e511eb22188f1f164f9ba3d8dfe1797f3b28",
+      "writing_interview.md": "827bcc7d1ccd5b90d5452d76120ac6f423d32fac920417021c4ce5e860431b49",
+      "writing_plan.md": "af4d58eae73c1b4e77cea60ced89052802e782ef5e0967e9a7469463257c520c"
+    }
+  },
+  "checks": {
+    "real_route_order_task_writing_domain": true,
+    "real_route_within_total": true,
+    "domain_only_summary_and_checklist": true,
+    "every_over_budget_package_truncated_within_limit": true,
+    "over_budget_total_within_limit": true,
+    "over_budget_text_has_notice": true,
+    "malicious_body_escaped": true,
+    "declaration_precedes_skill_data": true,
+    "permissions_and_role_prompts_unchanged": true
+  }
+}
