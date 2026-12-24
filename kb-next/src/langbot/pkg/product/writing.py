@@ -214,7 +214,8 @@ REQUIRED_AGENT_ROLES = {
     'review_final2': 'final',
 }
 
-# 短稿快速通道：只保留准备、起草、自检、起草门禁与独立终审。
+# 短稿快速通道：准备、起草、自检、起草门禁与独立终审；终审未通过时
+# 允许一轮只改终审问题的修订（仍不设 A5 结构审/A6 事实审）。
 # 正式公文/报告仍使用上面的 A1–A8 完整骨架，两者各自独立校验。
 FAST_WRITING_NODE_TYPES = {
     'start': 'start',
@@ -227,6 +228,13 @@ FAST_WRITING_NODE_TYPES = {
     'review_final': 'agent',
     'gate_final': 'operation',
     'round1_pass': 'condition',
+    'revise': 'agent',
+    'gate_revise': 'operation',
+    'selfcheck2': 'operation',
+    'gate_draft2': 'operation',
+    'review_final2': 'agent',
+    'gate_final2': 'operation',
+    'round2_pass': 'condition',
     'pack_pass': 'operation',
     'pack_fail': 'operation',
     'reply_pass': 'reply',
@@ -236,14 +244,20 @@ FAST_WRITING_NODE_TYPES = {
 FAST_WRITING_OPERATIONS = {
     'prepare': 'product.writing.prepare',
     'selfcheck': 'product.writing.selfcheck',
+    'selfcheck2': 'product.writing.selfcheck',
     'gate_draft': 'product.writing.gate.draft',
+    'gate_draft2': 'product.writing.gate.draft',
+    'gate_revise': 'product.writing.revise.collect',
     'gate_final': 'product.writing.gate.final',
+    'gate_final2': 'product.writing.gate.final',
     'pack_pass': 'product.writing.pack.pass',
     'pack_fail': 'product.writing.pack.fail',
 }
 FAST_WRITING_AGENT_ROLES = {
     'draft': 'draft',
     'review_final': 'final',
+    'revise': 'revise',
+    'review_final2': 'final',
 }
 FAST_WRITING_EDGES = {
     ('start', None, 'prepare'),
@@ -258,9 +272,17 @@ FAST_WRITING_EDGES = {
     ('review_final', None, 'gate_final'),
     ('gate_final', None, 'round1_pass'),
     ('round1_pass', 'pass', 'pack_pass'),
-    # 快速通道没有修订轮：终审失败直接走未通过包，不冒充成稿。
-    ('round1_pass', 'revise', 'pack_fail'),
+    # 终审失败只做一轮按问题修订；仍不过就走未通过包，不冒充成稿。
+    ('round1_pass', 'revise', 'revise'),
     ('round1_pass', 'fail', 'pack_fail'),
+    ('revise', None, 'gate_revise'),
+    ('gate_revise', None, 'selfcheck2'),
+    ('selfcheck2', None, 'gate_draft2'),
+    ('gate_draft2', None, 'review_final2'),
+    ('review_final2', None, 'gate_final2'),
+    ('gate_final2', None, 'round2_pass'),
+    ('round2_pass', 'pass', 'pack_pass'),
+    ('round2_pass', 'fail', 'pack_fail'),
     ('pack_pass', None, 'reply_pass'),
     ('pack_fail', None, 'reply_fail'),
 }
@@ -1347,10 +1369,12 @@ def build_fast_writing_graph(
     prompts: dict[str, str] | None = None,
     base_graph: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """构造对外介绍等短稿的快速通道：准备→起草→自检→独立终审→打包。
+    """构造对外介绍等短稿的快速通道：准备→起草→自检→独立终审→打包；
+    独立终审未通过时只做一轮按问题修订，再独立复核。
 
     从当前完整 Workflow 复制节点，保留用户对起草/终审角色、模型与超时的
-    配置；只改变流程骨架和终审输入，不改变正式公文使用的完整图。
+    配置；只改变快速骨架、终审输入与终审失败后的修订输入，不改变正式
+    公文使用的完整图。
     """
 
     full = base_graph if isinstance(base_graph, dict) else build_writing_graph(prompts)
@@ -1379,6 +1403,38 @@ def build_fast_writing_graph(
     params['items'] = '{{ review_final.text }}'
     params['round'] = 1
     params['ignore_reviews'] = True
+
+    fast_revise_input = (
+        '【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n'
+        '【终审结果】\n{{ gate_final.result.summary }}\n\n'
+        '【当前正文】\n{{ selfcheck.result.text }}\n\n'
+        '只修终审指出的问题；若终审指出篇幅低于下限，可在已确认需求、方案、'
+        '证据台账和素材范围内补充细节，不得编造或加入无依据事实。'
+        '保留章节标题与顺序；输出 JSON revised/changes。'
+    )
+    revise = nodes_by_id['revise']
+    revise.setdefault('config', {})['input'] = fast_revise_input
+    revise.setdefault('config', {})['round'] = 2
+
+    fast_final2_input = (
+        '【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n'
+        '【强制自检核查表】\n{{ selfcheck2.result.summary }}\n\n'
+        '【起草门禁】\n{{ gate_draft2.result.summary }}\n\n'
+        '【上一轮终审】\n{{ gate_final.result.summary }}\n\n'
+        '【待终审稿】\n{{ selfcheck2.result.text }}\n\n'
+        '只输出 JSON items/verdict。'
+    )
+    review2 = nodes_by_id['review_final2']
+    review2.setdefault('config', {})['input'] = fast_final2_input
+    gate2 = nodes_by_id['gate_final2']
+    params2 = gate2.setdefault('config', {}).setdefault('params', {})
+    params2['draft'] = '{{ selfcheck2.result.text }}'
+    params2['items'] = '{{ review_final2.text }}'
+    params2['round'] = 2
+    params2['ignore_reviews'] = True
+
+    # 快速通道仍不跑 A5 结构审 / A6 事实审；A7 只作为终审失败后的
+    # 一轮修订，不是常规链路的一部分。
     nodes = [nodes_by_id[node_id] for node_id in FAST_WRITING_NODE_TYPES]
     edges = []
     for source, branch, target in FAST_WRITING_EDGES:
@@ -1459,6 +1515,25 @@ def validate_writing_fast_skeleton(graph: dict[str, Any]) -> None:
         raise ProductWritingError('短稿快速通道终审门禁必须独立判定')
     if gate_params.get('draft') != '{{ selfcheck.result.text }}':
         raise ProductWritingError('短稿快速通道终审门禁未使用快速稿')
+    revise_input = str((nodes['revise'].get('config') or {}).get('input') or '')
+    if '{{ gate_final.result.summary }}' not in revise_input or '{{ selfcheck.result.text }}' not in revise_input:
+        raise ProductWritingError('短稿快速通道修订输入被改动')
+    gate_revise_params = (nodes['gate_revise'].get('config') or {}).get('params') or {}
+    if gate_revise_params.get('round') != 2 or gate_revise_params.get('text') != '{{ revise.text }}':
+        raise ProductWritingError('短稿快速通道修订收集被改动')
+    selfcheck2_params = (nodes['selfcheck2'].get('config') or {}).get('params') or {}
+    if selfcheck2_params.get('draft') != '{{ gate_revise.result.text }}':
+        raise ProductWritingError('短稿快速通道第二轮自检未使用修订稿')
+    final2_input = str((nodes['review_final2'].get('config') or {}).get('input') or '')
+    if '{{ selfcheck2.result.text }}' not in final2_input or '{{ gate_final.result.summary }}' not in final2_input:
+        raise ProductWritingError('短稿快速通道第二轮终审输入被改动')
+    gate2_params = (nodes['gate_final2'].get('config') or {}).get('params') or {}
+    if (
+        gate2_params.get('ignore_reviews') is not True
+        or gate2_params.get('draft') != '{{ selfcheck2.result.text }}'
+        or gate2_params.get('round') != 2
+    ):
+        raise ProductWritingError('短稿快速通道第二轮终审门禁被改动')
 
 
 def _ensure_prepare_skill_param(graph: dict[str, Any]) -> bool:
