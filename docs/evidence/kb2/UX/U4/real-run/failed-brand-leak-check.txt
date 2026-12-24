@@ -1,0 +1,6 @@
+case=bf9c3e3cefd547f0a863734a615c89c5
+session=c70ef439-3e5f-4d9a-a4ec-be8dacfbc933
+confirm_ms=79024
+LangBot=5
+朗布特=0
+title=知识中枢企业版：在 LangBot 上补上组织与权限，让企业知识按岗可见
