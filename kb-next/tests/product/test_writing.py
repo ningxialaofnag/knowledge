@@ -22,9 +22,12 @@ from langbot.pkg.product.writing import (
     _issue_rows,
     _issue_rows_checked,
     _parse_json_object,
+    build_fast_writing_graph,
     build_writing_graph,
+    is_fast_profile,
     load_profiles,
     select_profile,
+    validate_writing_fast_skeleton,
     validate_writing_skeleton,
 )
 from langbot.pkg.workflow.flow import run_seconds
@@ -155,6 +158,71 @@ def test_writing_graph_structure_and_two_bounded_rounds() -> None:
     ]
     with pytest.raises(ProductWritingError):
         validate_writing_skeleton(tampered)
+
+
+def test_fast_writing_graph_keeps_draft_and_independent_final_only() -> None:
+    full = build_writing_graph()
+    fast = build_fast_writing_graph()
+    nodes = {node['id']: node for node in fast['nodes']}
+    assert set(nodes) == {
+        'start', 'prepare', 'has_material', 'draft', 'selfcheck', 'gate_draft',
+        'draft_short', 'review_final', 'gate_final', 'round1_pass', 'pack_pass',
+        'pack_fail', 'reply_pass', 'reply_fail', 'reply_no_material',
+    }
+    assert 'review_initial' not in nodes and 'review_detailed' not in nodes
+    assert 'revise' not in nodes and 'revise1' not in nodes
+    assert {node['config']['role'] for node in fast['nodes'] if node['type'] == 'agent'} == {
+        'draft', 'final'
+    }
+    final_input = nodes['review_final']['config']['input']
+    assert '【待终审稿】' in final_input
+    assert '{{ selfcheck.result.text }}' in final_input
+    assert 'gate_initial' not in final_input
+    assert nodes['gate_final']['config']['params']['draft'] == '{{ selfcheck.result.text }}'
+    assert nodes['gate_final']['config']['params']['ignore_reviews'] is True
+    assert any(
+        edge['from'] == 'round1_pass' and edge.get('branch') == 'revise' and edge['to'] == 'pack_fail'
+        for edge in fast['edges']
+    )
+    validate_writing_fast_skeleton(fast)
+    with pytest.raises(ProductWritingError):
+        validate_writing_skeleton(fast)
+
+    tampered = json.loads(json.dumps(fast))
+    tampered['nodes'] = [node for node in tampered['nodes'] if node['id'] != 'selfcheck']
+    tampered['edges'] = [edge for edge in tampered['edges'] if 'selfcheck' not in (edge['from'], edge['to'])]
+    with pytest.raises(ProductWritingError):
+        validate_writing_fast_skeleton(tampered)
+    tampered = json.loads(json.dumps(fast))
+    next(node for node in tampered['nodes'] if node['id'] == 'gate_final')['config']['params'][
+        'ignore_reviews'
+    ] = False
+    with pytest.raises(ProductWritingError):
+        validate_writing_fast_skeleton(tampered)
+    tampered = json.loads(json.dumps(fast))
+    tampered['nodes'].append(json.loads(json.dumps(next(
+        node for node in full['nodes'] if node['id'] == 'review_initial'
+    ))))
+    with pytest.raises(ProductWritingError):
+        validate_writing_fast_skeleton(tampered)
+
+    # 快速通道复制当前完整图，用户给起草/终审设置过的模型与提示词不丢。
+    stored = build_writing_graph()
+    draft = next(node for node in stored['nodes'] if node['id'] == 'draft')
+    draft['config']['agent']['runner_config'][next(iter(draft['config']['agent']['runner_config']))][
+        'model'
+    ] = {'primary': 'model-draft'}
+    review = next(node for node in stored['nodes'] if node['id'] == 'review_final')
+    review['config']['instructions'] = '自定义终审'
+    copied = build_fast_writing_graph(base_graph=stored)
+    copied_nodes = {node['id']: node for node in copied['nodes']}
+    assert copied_nodes['draft']['config']['agent']['runner_config'][
+        next(iter(copied_nodes['draft']['config']['agent']['runner_config']))
+    ]['model']['primary'] == 'model-draft'
+    assert copied_nodes['review_final']['config']['instructions'] == '自定义终审'
+    assert is_fast_profile('promo')
+    assert not is_fast_profile('notice')
+    assert not is_fast_profile('no-such-profile')
 
 
 def test_committed_writing_json_matches_builder() -> None:

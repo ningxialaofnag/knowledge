@@ -27,6 +27,7 @@ PIPELINE_ROLES: tuple[tuple[str, str, str, str], ...] = (
 )
 PREP_ROLE_ORDER = ('interview', 'plan', 'evidence')
 WRITING_ROLE_ORDER = ('draft', 'initial', 'detailed', 'revise', 'final')
+FAST_SKIP_ROLES = ('initial', 'detailed', 'revise')
 ALL_ROLE_ORDER = tuple(role for _stage, role, _label, _short in PIPELINE_ROLES)
 ROLE_STAGE_IDS = {role: stage for stage, role, _label, _short in PIPELINE_ROLES}
 ROLE_LABELS = {role: label for _stage, role, label, _short in PIPELINE_ROLES}
@@ -80,6 +81,7 @@ def _new_role(stage: str, role: str, label: str, short: str) -> dict[str, Any]:
 def new_pipeline() -> dict[str, Any]:
     return {
         'version': PIPELINE_VERSION,
+        'fast': False,
         'status': 'idle',
         'round': 0,
         'started_at': '',
@@ -114,6 +116,7 @@ def normalize_pipeline(value: Any) -> dict[str, Any]:
             target['elapsed_ms'] = _as_int_or_none(item.get('elapsed_ms'))
             target['error'] = str(item.get('error') or '')[:300]
     result['status'] = str(value.get('status') or 'idle')
+    result['fast'] = bool(value.get('fast'))
     result['round'] = max(0, _as_int(value.get('round'), 0))
     result['started_at'] = str(value.get('started_at') or '')
     result['updated_at'] = str(value.get('updated_at') or _now())
@@ -163,10 +166,16 @@ def _reset_roles(pipeline: dict[str, Any], roles: tuple[str, ...]) -> None:
         set_role_state(pipeline, role, 'pending', round_no=0)
 
 
+def _mark_fast_skipped(pipeline: dict[str, Any]) -> None:
+    for role in FAST_SKIP_ROLES:
+        set_role_state(pipeline, role, 'skipped', round_no=1)
+
+
 def begin_prep(pipeline: Any, *, fresh: bool) -> dict[str, Any]:
     """Start (or resume) the interview/scheme/evidence phase."""
 
     result = new_pipeline() if fresh else normalize_pipeline(pipeline)
+    result['fast'] = False
     result['status'] = 'prepping'
     if not result['started_at']:
         result['started_at'] = _now()
@@ -213,13 +222,16 @@ def apply_prep_result(pipeline: Any, view: Any) -> dict[str, Any]:
     return result
 
 
-def begin_writing(pipeline: Any) -> dict[str, Any]:
+def begin_writing(pipeline: Any, *, fast: bool = False) -> dict[str, Any]:
     """Reset the execution half of the pipeline before a run."""
 
     result = normalize_pipeline(pipeline)
+    result['fast'] = bool(fast)
     for role in PREP_ROLE_ORDER:
         set_role_state(result, role, 'completed')
     _reset_roles(result, WRITING_ROLE_ORDER)
+    if fast:
+        _mark_fast_skipped(result)
     result['status'] = 'writing'
     result['round'] = 1
     result['outputs'] = []
@@ -251,6 +263,8 @@ def apply_writing_event(pipeline: Any, event: Any) -> tuple[dict[str, Any], bool
         target_round = round_no if round_no and round_no > 0 else max(1, _as_int(result.get('round'), 1))
         result['round'] = target_round
         _reset_roles(result, WRITING_ROLE_ORDER)
+        if result.get('fast'):
+            _mark_fast_skipped(result)
         result['outputs'] = []
         result['case_id'] = ''
     elif round_no and round_no > _as_int(result.get('round'), 0):
@@ -273,7 +287,8 @@ def all_roles_completed(pipeline: dict[str, Any]) -> bool:
     roles = pipeline.get('roles') or []
     if not roles:
         return False
-    return all(item.get('state') == 'completed' for item in roles)
+    accepted = {'completed', 'skipped'} if pipeline.get('fast') else {'completed'}
+    return all(item.get('state') in accepted for item in roles)
 
 
 def apply_run_end(pipeline: Any, status: str) -> dict[str, Any]:

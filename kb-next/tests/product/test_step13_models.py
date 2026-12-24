@@ -388,7 +388,8 @@ def test_writing_run_ignores_chat_model_uuid(tmp_path, monkeypatch) -> None:
     async def _ensure() -> str:
         return 'wf-1'
 
-    async def _graph(model_uuid=''):
+    async def _graph(model_uuid='', *, fast=False):
+        assert fast is False
         seen.append(model_uuid)
         return {'nodes': [], 'edges': []}, 'chosen'
 

@@ -472,7 +472,8 @@ def test_writing_run_attaches_skill_catalog_and_skips_agent_reinjection(tmp_path
     async def _ensure() -> str:
         return 'wf-1'
 
-    async def _graph(model_uuid=''):
+    async def _graph(model_uuid='', *, fast=False):
+        assert fast is False
         return {'nodes': [], 'edges': []}, 'model-1'
 
     async def _execution(workspace_uuid):
