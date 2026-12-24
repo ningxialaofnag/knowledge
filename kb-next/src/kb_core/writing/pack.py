@@ -27,6 +27,7 @@ FIELDS = ['原文片段', '规范原文', '不符合点', '修改建议', '来�
 # 正式公文走 gongwen 版式；其它文种继续用通用版式。
 _GONGWEN_STYLE_GENRES = {'通知', '通报', '请示', '批复', '函', '意见', '会议纪要',
                          '纪要', '决议', '决定', '公告', '通告', '议案', '报告'}
+_PROMO_STYLE_GENRES = {'对外介绍', '宣传介绍', '产品介绍', '企业介绍', '单位介绍'}
 _GENERIC_GENRES = {'', '其他', '文稿', '通用', '未知', '未定'}
 _DATE_LINE_RE = re.compile(r'^\d{4}年\d{1,2}月\d{1,2}日$')
 _RECIPIENT_MARKERS = ('各', '单位', '部门', '公司', '局', '委', '办', '中心', '学校',
@@ -34,7 +35,12 @@ _RECIPIENT_MARKERS = ('各', '单位', '部门', '公司', '局', '委', '办', 
 
 
 def _doc_style(spec: dict) -> str:
+    explicit = str((spec or {}).get('doc_style') or '').strip()
+    if explicit:
+        return explicit
     genre = str((spec or {}).get('genre') or '').strip()
+    if genre in _PROMO_STYLE_GENRES:
+        return 'promo'
     return 'gongwen' if genre in _GONGWEN_STYLE_GENRES else 'default'
 
 

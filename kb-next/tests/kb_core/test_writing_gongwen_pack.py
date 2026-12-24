@@ -132,6 +132,8 @@ def test_format_audit_catches_the_accepted_sample_defects():
 def test_doc_style_selection_keeps_work_documents_default():
     assert P._doc_style({'genre': '通知'}) == 'gongwen'
     assert P._doc_style({'genre': '方案'}) == 'default'
+    assert P._doc_style({'genre': '对外介绍'}) == 'promo'
+    assert P._doc_style({'genre': '其他', 'doc_style': 'promo'}) == 'promo'
     assert P._reconcile_title(SHORT_TITLE, [{
         'heading': '', 'paragraphs': [TITLE, '各生产单位：']
     }], '通知')[0] == TITLE

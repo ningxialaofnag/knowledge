@@ -334,11 +334,17 @@ def profile_context(profile: dict[str, Any]) -> str:
     must = '；'.join(' / '.join(group) for group in profile.get('must') or []) or '无'
     focus = '；'.join(profile.get('review_focus') or []) or '无'
     checks = '；'.join(profile.get('final_checks') or []) or '无'
+    min_chars = int(profile.get('min_chars') or 0)
+    max_chars = int(profile.get('max_chars') or 0)
+    if max_chars:
+        length = f'{min_chars}～{max_chars} 字' if min_chars else f'不超过 {max_chars} 字'
+    else:
+        length = f'至少 {min_chars} 字'
     return (
         f'【文种配置】{profile.get("name") or profile.get("id")}（{profile.get("doc") or ""}）\n'
         f'- 何时使用：{profile.get("when") or ""}\n'
         f'- 必须章节（顺序固定）：{sections}\n'
-        f'- 最低篇幅：{int(profile.get("min_chars") or 0)} 字\n'
+        f'- 篇幅：{length}\n'
         f'- 必含要素：{must}\n'
         f'- 起草额外要求：{profile.get("draft_extra") or "无"}\n'
         f'- 审稿重点：{focus}\n'
@@ -1734,6 +1740,10 @@ class ProductWritingService:
         profile = select_profile(profiles, spec, text, str(payload.get('profile') or ''))
         if profile.get('sections'):
             spec['sections'] = list(profile['sections'])
+        if profile.get('doc_style'):
+            spec['doc_style'] = str(profile['doc_style'])
+        if profile.get('max_chars'):
+            spec['max_chars'] = int(profile['max_chars'])
         provided = _normalize_materials(payload.get('materials'))
         for attachment in payload.get('attachments') or []:
             if not isinstance(attachment, dict):

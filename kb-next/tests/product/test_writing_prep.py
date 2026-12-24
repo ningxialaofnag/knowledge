@@ -367,6 +367,80 @@ def test_no_confirm_before_plan():
         asyncio.run(service.confirm(conv))
 
 
+def test_interview_direction_change_to_intro_switches_profile(monkeypatch):
+    service, webchat = _service()
+    service._round_policy = lambda: (1, 3)  # type: ignore[method-assign]
+    conv = _conversation(webchat)
+    conv['meta'] = {
+        'writing_prep': {
+            'prep_id': 'prep-intro',
+            'status': 'interviewing',
+            'created_at': '',
+            'original_text': '帮我写个知识中枢企业版的总结，主要讲帮企业解决什么问题、实现哪些功能',
+            'attachments': [],
+            'model_uuid': '',
+            'skill': '',
+            'profile_id': 'summary',
+            'profile': {
+                'id': 'summary',
+                'name': '总结/汇报材料工作流',
+                'doc': '总结',
+                'sections': ['工作概况', '主要做法', '成效与数据', '存在问题', '下一年度打算'],
+            },
+            'answer_rounds': 0,
+            'min_rounds': 1,
+            'max_rounds': 3,
+            'brief': {'task': '帮我写个企业版总结'},
+            'frontier': [],
+            'dialogue': [],
+            'timings': {},
+            'plan_text': '',
+        }
+    }
+    seen = {'interview': '', 'plan': ''}
+    promo_sections = ['是什么', '解决什么问题', '能带来什么', '怎么做到', '怎么开始']
+
+    async def fake_agent(role, *, text, prompt_extra, model_uuid, conversation_id):
+        if role == 'interview':
+            seen['interview'] = text
+            return _interview_output(
+                '',
+                {
+                    'ready': True,
+                    'frontier': [],
+                    'brief': {
+                        'task': '给用户做个知识中枢企业版介绍，一两千字',
+                        'doc_type': '对外介绍',
+                        'audience': '外部客户或潜在用户',
+                        'length': '1200～1600 字',
+                    },
+                },
+            )
+        if role == 'plan':
+            seen['plan'] = text
+            return json.dumps(
+                {'title': '知识中枢企业版：是什么、能带来什么',
+                 'sections': [{'title': name} for name in promo_sections]},
+                ensure_ascii=False,
+            )
+        if role == 'evidence':
+            return json.dumps({'items': [], 'gaps': []}, ensure_ascii=False)
+        raise AssertionError(role)
+
+    monkeypatch.setattr(service, '_call_agent', fake_agent)
+    events = asyncio.run(_collect(service, conv, '给用户做个介绍，一两千字，不要内部问题和下一年度'))
+
+    state = conv['meta']['writing_prep']
+    assert state['profile_id'] == 'promo'
+    assert state['profile']['sections'] == promo_sections
+    assert '对外介绍工作流' in seen['interview']
+    assert '对外介绍' in seen['plan']
+    assert all(name in seen['plan'] for name in promo_sections)
+    assert events[-1]['prep']['status'] == 'awaiting_confirm'
+    assert '工作概况' not in events[-1]['text']
+    assert '存在问题' not in events[-1]['text']
+
+
 def test_plan_and_evidence_run_concurrently(monkeypatch):
     service, webchat = _service()
     conv = _conversation(webchat)

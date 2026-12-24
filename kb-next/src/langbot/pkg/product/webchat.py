@@ -1508,11 +1508,16 @@ class ProductWebChatService:
                 key: state.get(key)
                 for key in ('brief', 'plan', 'evidence', 'profile_id', 'skill')
             }
+            task_text = str(state.get('original_text') or confirmation_text)
+            if str(state.get('profile_id') or '') == 'promo':
+                # 访谈中从“总结”改口为“给客户介绍”时，以已确认需求单里的新任务
+                # 起写，避免旧请求里的“总结”继续影响起草。
+                task_text = str((state.get('brief') or {}).get('task') or task_text)
             try:
                 async for event in self._stream_writing(
                     execution,
                     conversation,
-                    str(state.get('original_text') or confirmation_text),
+                    task_text,
                     [],
                     profile=str(state.get('profile_id') or ''),
                     materials=[],

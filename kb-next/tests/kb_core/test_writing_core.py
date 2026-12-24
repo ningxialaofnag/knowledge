@@ -29,6 +29,17 @@ def test_intent_and_rule_spec():
     assert any("篇幅" in c for c in spec["constraints"])
 
 
+def test_intro_genre_and_customer_skeleton():
+    assert I.detect_genre("给客户写一篇知识中枢企业版产品介绍") == "产品介绍"
+    assert I.detect_genre("给用户做个介绍，一两千字") == "对外介绍"
+    assert I.detect_genre("写一封介绍信") == ""
+    assert S.skeleton_for("产品介绍") == ["是什么", "解决什么问题", "能带来什么", "怎么做到", "怎么开始"]
+    spec = S.parse("给用户做个介绍，介绍我们的企业版")
+    assert spec["genre"] == "对外介绍"
+    assert spec["sections"] == ["是什么", "解决什么问题", "能带来什么", "怎么做到", "怎么开始"]
+    assert spec["audience"] == "外部客户或潜在用户"
+
+
 def test_workflow_profile_and_gates():
     flow = workflow_config.flow_for_write({"genre": "请示"})
     assert flow["id"] == "write:request"

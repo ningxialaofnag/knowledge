@@ -69,9 +69,14 @@ MATERIAL = [
 
 def test_builtin_profiles_and_prompts() -> None:
     profiles = load_profiles()
-    assert len(profiles) == 10
+    assert len(profiles) == 11
     assert profiles['notice']['sections'] == ['通知缘由', '有关事项', '工作要求', '联系方式']
+    assert profiles['promo']['sections'] == ['是什么', '解决什么问题', '能带来什么', '怎么做到', '怎么开始']
+    assert profiles['promo']['doc_style'] == 'promo'
+    assert profiles['promo']['max_chars'] == 1600
     assert select_profile(profiles, {'genre': '通知'}, '写一份通知')['id'] == 'notice'
+    assert select_profile(profiles, {'genre': '产品介绍'}, '给客户写一篇产品介绍')['id'] == 'promo'
+    assert select_profile(profiles, {'genre': '对外介绍'}, '给用户做个产品介绍')['id'] == 'promo'
     assert select_profile(profiles, {'genre': '其他'}, '随便写点', 'notice')['id'] == 'notice'
     with pytest.raises(ProductWritingError):
         select_profile(profiles, {}, 'x', 'no-such-profile')
