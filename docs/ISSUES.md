@@ -3953,3 +3953,11 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-473 | 当前 8765 实际由 `kb-next.service.d/zz-writing2.conf` 覆盖运行 `/vol2/@appdata/trim.knowledgehub/kb-writing2`（分支 `feat/writing-2.0-p6`，commit `e9f62df`）；`/api/version` 虽报 version 1.6.6，但 `engine=writing-2.0`、上游 v4.12.4。个人分支 `personal-1.6.6` 初始 HEAD `7610547`、Alembic 头 0075；当前数据库 `alembic_version=0080_merge_product_branch`。 | 旧 2.0 路线的 systemd drop-in 仍留在本机，数据库已被该路线推进到 0080；个人分支只到 0075。直接拿 1.6.6 启动当前库会迁移头不匹配，且两个版本会轮流写同一份数据。补充：预览路线执行过 0074_drop_workflow_is_enabled，当前库没有 `workflows.is_enabled`，个人 1.6.6 的 workflow ORM 仍读取它。 | 用户 14:26 指令立即退回；先备份（`kb2-p0-20261224-142424`），加 0080 兼容空迁移（`0ae297c`），再于启动失败后补 0081 恢复 `workflows.is_enabled`（`d383e4b`）；停旧服务、移走 drop-in 到备份、daemon-reload、启动个人 1.6.6。只撤回运行引用，未改 `kb-writing2` 目录/分支，未删数据。 | **已修（自验，2026-12-24 14:30）**：8765 `/api/version`=1.6.6；`/api/product/status` stage=step-16-user-shell；四服务 active、DropInPaths 空；`/`、`/writing`、`/api/skills` 均 200（22 个技能）；库 alembic=0081，workflows 2 行且 is_enabled=True，kbx 数据保留；14:30 追加重启 `kb-next-gw`，清掉旧 2.0 内存代码的 `/home/writing` 跳转，Playwright 390 实测入口无“欢迎回到/Passkey”，显示个人版写作页与页脚 v1.6.6；证据 `docs/evidence/kb2/P0/T0-1..T0-3/`、`T0-3/gateway-after.txt`、`current-gateway-390.png`。待用户刷新复验。 |
+
+## 2026-12-24 15:58 全量测试发现：内置扩展与 UPSTREAM 版本停在 1.6.5（S-474）
+
+> UX/U2 跑 `kb-next/scripts/check.sh` 时发现；与本次访谈改动无关，按铁律不顺手改，登记后纳入 P6/T6-2 版本与文档收口。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-474 | `check.sh` 中 `tests/product/test_version_records.py` 2 项失败：内置扩展 `builtin-*` 5 项版本仍 `1.6.5`；`kb-next/docs/UPSTREAM.md` 产品版本行仍 `1.6.5`；产品 `PRODUCT_VERSION` 为 `1.6.6`。 | S-472 升版只改 `config.py`/`pyproject.toml`/版本源与 CHANGELOG，未同步内置扩展清单和 `docs/UPSTREAM.md`。 | 待 P6/T6-2 版本收口时统一：把内置扩展版本与 `UPSTREAM.md` 对齐当前产品版本，并复跑 `check.sh`；不得用回退产品版本掩盖。 | 待修（已登记，2026-12-24） |

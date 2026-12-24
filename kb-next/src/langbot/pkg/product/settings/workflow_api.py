@@ -122,8 +122,8 @@ async def _payload(ap, writing) -> dict:
         'policy': {
             'max_audit_rounds': values.get('max_audit_rounds', 2),
             'run_timeout_seconds': values.get('run_timeout_seconds', 3600),
-            'prep_min_rounds': values.get('prep_min_rounds', 2),
-            'prep_max_rounds': values.get('prep_max_rounds', 5),
+            'prep_min_rounds': values.get('prep_min_rounds', 1),
+            'prep_max_rounds': values.get('prep_max_rounds', 3),
         },
         'recent_runs': {
             'executions': executions,

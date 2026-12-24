@@ -293,6 +293,7 @@
   #prepBar button:disabled{opacity:.45;cursor:not-allowed}
   #prepBar .prep-confirm{background:var(--blue);color:#1a1a1a;font-weight:600}
   #prepBar .prep-edit{background:rgba(255,255,255,.08);color:var(--text2)}
+  #prepBar .prep-accept{background:rgba(255,255,255,.08);color:var(--text2)}
   @media (max-width:560px){
     #prepBar{align-items:flex-start;padding:9px 10px}
     #prepBar .prep-text{min-width:100%;}
@@ -718,6 +719,7 @@
       <div id="prepBar" role="status" aria-live="polite">
         <span class="prep-text" id="prepText"></span>
         <span class="prep-btns" id="prepBtns" hidden>
+          <button type="button" class="prep-accept" id="prepAccept" title="本轮问题都按推荐答案处理" hidden>按推荐</button>
           <button type="button" class="prep-confirm" id="prepConfirm">确认并开始写作</button>
           <button type="button" class="prep-edit" id="prepEdit">继续修改</button>
         </span>
@@ -1113,8 +1115,8 @@ function prepViewFromMeta(meta){
   return {
     status: String(st.status || ''),
     round: Math.max(0, Number(st.answer_rounds) || 0) + (st.status === 'interviewing' ? 1 : 0),
-    min_rounds: Math.max(1, Number(st.min_rounds) || 2),
-    max_rounds: Math.max(2, Number(st.max_rounds) || 5),
+    min_rounds: Math.max(1, Number(st.min_rounds) || 1),
+    max_rounds: Math.max(2, Number(st.max_rounds) || 3),
     plan_ready: st.status === 'awaiting_confirm',
     prep_id: String(st.prep_id || ''),
   };
@@ -1134,17 +1136,26 @@ function renderPrepBar(){
     return;
   }
   bar.classList.add('on');
+  const accept = $('#prepAccept'), confirm = $('#prepConfirm'), edit = $('#prepEdit');
   if (st.status === 'awaiting_confirm' || st.plan_ready){
     text.innerHTML = '<b>写作方案已备好</b> · 确认后才写正文';
     btns.hidden = false;
-    const confirm = $('#prepConfirm'), edit = $('#prepEdit');
-    if (confirm) confirm.disabled = busy;
-    if (edit) edit.disabled = busy;
+    if (accept) { accept.hidden = true; accept.disabled = busy; }
+    if (confirm) { confirm.hidden = false; confirm.disabled = busy; }
+    if (edit) { edit.hidden = false; edit.disabled = busy; }
     return;
   }
-  const round = Number(st.round) || 1, min = Number(st.min_rounds) || 2;
-  text.innerHTML = `<b>需求访谈</b> · 第 ${round} 轮（至少 ${min} 轮）`;
-  btns.hidden = true;
+  if (st.status === 'planning') {
+    text.innerHTML = '<b>正在准备方案</b> · 确认后才写正文';
+    btns.hidden = true;
+    return;
+  }
+  const round = Number(st.round) || 1;
+  text.innerHTML = `<b>需求访谈</b> · 第 ${round} 轮`;
+  btns.hidden = false;
+  if (accept) { accept.hidden = false; accept.disabled = busy; }
+  if (confirm) { confirm.hidden = true; confirm.disabled = busy; }
+  if (edit) { edit.hidden = true; edit.disabled = busy; }
 }
 
 const OUT_ICONS = {docx:'▤', xlsx:'▥', pptx:'▦', pdf:'▣', md:'▤', txt:'▤', csv:'▥'};
@@ -2031,8 +2042,18 @@ async function confirmPrep(){
   }
 }
 
+async function acceptPrep(){
+  if (busy || !SID) return;
+  const input = $('#input');
+  if (!input) return;
+  input.value = '是，就按推荐';
+  await send();
+}
+
 // 事件绑定
 $('#sendBtn').onclick = send;
+const _prepAccept = $('#prepAccept');
+if (_prepAccept) _prepAccept.onclick = acceptPrep;
 const _prepConfirm = $('#prepConfirm');
 if (_prepConfirm) _prepConfirm.onclick = confirmPrep;
 const _prepEdit = $('#prepEdit');
