@@ -32,6 +32,7 @@ from ..agent.runner.id import BUILTIN_LOCAL_AGENT_RUNNER_ID
 from .files import ProductFileService
 from .settings import repo_root
 from .skill_injection import estimate_tokens
+from .writing_readiness import build_readiness
 from .writing_review import build_review_checklist
 from .writing_tool_audit import record_tool_plan
 from .writing_tools import (
@@ -526,6 +527,14 @@ FAST_WRITING_EDGES = {
 
 class ProductWritingError(RuntimeError):
     """写作工作流配置、门禁或打包失败。"""
+
+
+class ProductWritingReadinessError(ProductWritingError):
+    """T3-6：技能包/写作工具未就绪，本次在调用模型前停止。"""
+
+    def __init__(self, message: str, readiness: dict[str, Any]) -> None:
+        super().__init__(message)
+        self.readiness = readiness
 
 
 def builtin_dir() -> Path:
@@ -4535,13 +4544,20 @@ class ProductWritingService:
                 skill_catalog=skill_catalog,
             )
             prep['tool_snapshot'] = tool_snapshot
-        except Exception as exc:  # noqa: BLE001 - 工具授权异常不阻断原写作主链路
+        except Exception as exc:  # noqa: BLE001 - 记录为未就绪，由 T3-6 统一呈现
             logger.warning('写作工具授权准备失败：%s', exc)
             prep = dict(prep or {})
             prep['tool_snapshot'] = {
                 'error': f'{type(exc).__name__}: {exc}'[:300],
                 'roles': {},
             }
+        # T3-6：缺包/缺工具/无权限在调用模型前给出可操作提示与入口，不能静默跳过。
+        readiness = build_readiness(
+            tool_snapshot=prep.get('tool_snapshot'),
+            skill_missing=(prep.get('skill_snapshot') or {}).get('missing') or [],
+        )
+        if readiness['blocking']:
+            raise ProductWritingReadinessError(readiness['summary'], readiness)
         final_state = {'text': '', 'files': []}
         step_meta: dict[str, dict[str, Any]] = {}
         for node in graph.get('nodes') or []:
@@ -4701,6 +4717,7 @@ __all__ = [
     'DEFAULT_AGENT_TIMEOUT_SECONDS',
     'DEFAULT_RUN_TIMEOUT_SECONDS',
     'ProductWritingError',
+    'ProductWritingReadinessError',
     'ProductWritingService',
     'ROLE_ALLOWED_TOOLS',
     'ROLE_LABELS',

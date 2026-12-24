@@ -228,6 +228,22 @@
     background:rgba(242,90,90,.08);border:.5px solid rgba(242,90,90,.35);
     border-radius:14px;padding:10px 14px;color:var(--err);font-size:14px;
   }
+  .ready-card{
+    border:1px solid rgba(238,212,159,.3);background:rgba(238,212,159,.06);
+    border-radius:14px;padding:12px 14px;
+  }
+  .ready-card .ready-head{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+  .ready-card .ready-head b{font-size:14px;color:var(--text);font-weight:600}
+  .ready-card .ready-head span{font-size:12px;color:var(--caption)}
+  .ready-card ul{margin:0;padding-left:18px}
+  .ready-card li{margin:6px 0;line-height:1.55;color:var(--text2);font-size:13px}
+  .ready-card li em{display:block;font-style:normal;color:var(--text3);font-size:12px;margin-top:2px}
+  .ready-card .ready-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .ready-card .ready-actions a{
+    display:inline-block;border:.5px solid rgba(238,212,159,.45);border-radius:999px;
+    padding:5px 11px;font-size:12px;color:var(--text);background:rgba(238,212,159,.1);
+    text-decoration:none;
+  }
   .msg .typing:after{content:'▍';color:var(--text3);animation:blink 1s steps(2) infinite}
   @keyframes blink{50%{opacity:0}}
 
@@ -311,6 +327,7 @@
   #prepRoute .pr-msg.ok{color:var(--ok)}
   #prepRoute .pr-enable{margin-left:2px;border:.5px solid rgba(238,212,159,.4);background:rgba(238,212,159,.12);color:var(--text);border-radius:999px;padding:2px 9px;font-size:11px;cursor:pointer}
   #prepRoute .pr-enable:disabled{opacity:.5;cursor:not-allowed}
+  #prepRoute .pr-link{margin-left:2px;border:.5px solid rgba(238,212,159,.4);background:rgba(238,212,159,.12);color:var(--text);border-radius:999px;padding:2px 9px;font-size:11px;text-decoration:none}
   #prepRoute .pr-edit{display:flex;flex-direction:column;gap:7px;margin-top:8px;padding-top:8px;border-top:.5px dashed var(--line-soft)}
   #prepRoute .pr-edit label{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text3)}
   #prepRoute .pr-edit label>span{flex:0 0 34px}
@@ -1030,6 +1047,44 @@ function addMsg(role, text){
   return wrap.querySelector('.bubble');
 }
 
+function showReadiness(readiness){
+  if (!readiness || typeof readiness !== 'object') return;
+  const issues = Array.isArray(readiness.issues) ? readiness.issues : [];
+  let html = '<div class="ready-card">'
+    + `<div class="ready-head"><b>${esc(readiness.title || '还不能开始写作')}</b>`
+    + '<span>本次没有调用写作模型；处理好下面事项后继续。</span></div>';
+  if (issues.length){
+    html += '<ul>';
+    issues.forEach(row => {
+      if (!row || typeof row !== 'object') return;
+      html += `<li>${esc(row.message || '当前能力未就绪')}`
+        + (row.fix ? `<em>${esc(row.fix)}</em>` : '')
+        + '</li>';
+    });
+    html += '</ul>';
+  }
+  const seen = new Set();
+  const actions = [];
+  issues.forEach(row => {
+    const action = row && row.action;
+    if (!action || !action.url) return;
+    const key = String(action.label || '') + '\n' + String(action.url || '');
+    if (seen.has(key)) return;
+    seen.add(key);
+    actions.push(action);
+  });
+  if (actions.length){
+    html += '<div class="ready-actions">';
+    actions.forEach(action => {
+      html += `<a href="${esc(action.url)}" target="_top">${esc(action.label || '去处理')}</a>`;
+    });
+    html += '</div>';
+  }
+  html += '</div>';
+  addMsg('ai', html);
+  scrollBottom();
+}
+
 function addToolsBlock(){
   const wrap = document.createElement('details');
   wrap.className = 'tools';
@@ -1301,7 +1356,10 @@ function renderPrepRoute(st){
   missing.slice(0, 4).forEach(row => {
     if (!row || typeof row !== 'object') return;
     const name = row.name ? `「${row.name}」` : '';
-    html += `<div class="pr-note warn">缺少${esc(routeRoleName(row.role))}${esc(name)}：${esc(row.reason || '')}</div>`;
+    const install = row.install && row.install.url
+      ? `<a class="pr-link" href="${esc(row.install.url)}" target="_top">${esc(row.install.label || '去安装技能')}</a>`
+      : '';
+    html += `<div class="pr-note warn">缺少${esc(routeRoleName(row.role))}${esc(name)}：${esc(row.reason || '')}${install}</div>`;
   });
   const unbound = Array.isArray(plan.unbound) ? plan.unbound : [];
   unbound.slice(0, 4).forEach(row => {
@@ -1878,9 +1936,16 @@ function handleEvent(ev){
     case 'usage':
       $('#topSub').textContent = `本次 ${ev.prompt_tokens}+${ev.completion_tokens} tokens`;
       break;
+    case 'writing_readiness':
+      showReadiness(ev.readiness);
+      break;
     case 'error':
       streamErrored = true;
-      addMsg('error', fmt(ev.message));
+      if (ev.readiness){
+        showReadiness(ev.readiness);
+      } else {
+        addMsg('error', fmt(ev.message));
+      }
       break;
     case 'run_end':
       streamEnded = true;

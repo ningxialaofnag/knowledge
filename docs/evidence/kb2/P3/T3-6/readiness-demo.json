@@ -1,0 +1,156 @@
+{
+  "captured_at": "2026-12-24 23:33:01",
+  "positive": {
+    "route": [
+      "lunwen",
+      "computer-expert",
+      "writing-task"
+    ],
+    "required": {
+      "initial": [
+        "kb_search",
+        "web_search"
+      ],
+      "detailed": [
+        "kb_search",
+        "web_search"
+      ],
+      "revise": [
+        "kb_search",
+        "web_search"
+      ]
+    },
+    "denied": [],
+    "readiness": {
+      "ok": true,
+      "blocking": false,
+      "status": "ready",
+      "title": "",
+      "summary": "",
+      "issues": [],
+      "blocking_count": 0,
+      "warning_count": 0
+    }
+  },
+  "missing_host_tool": {
+    "role": "initial",
+    "role_stage": "A5",
+    "required": [
+      "kb_search",
+      "web_search"
+    ],
+    "denied": [
+      {
+        "tool": "web_search",
+        "reason": "host_not_selected",
+        "message": "角色 A5 本次基础工具里没有内置工具「web_search」",
+        "fix": "到系统设置→智能写作→角色工具中启用该只读工具后重试"
+      }
+    ],
+    "readiness": {
+      "ok": false,
+      "blocking": true,
+      "status": "blocking",
+      "title": "还不能开始写作",
+      "summary": "本轮写作有 1 项能力未就绪：A5（结构审）：角色 A5 本次基础工具里没有内置工具「web_search」。请按提示处理后再开始。",
+      "issues": [
+        {
+          "kind": "tool",
+          "blocking": true,
+          "tool": "web_search",
+          "stage": "A5",
+          "role": "initial",
+          "code": "host_not_selected",
+          "message": "A5（结构审）：角色 A5 本次基础工具里没有内置工具「web_search」",
+          "fix": "到系统设置→智能写作→角色工具中启用该只读工具后重试",
+          "action": {
+            "label": "去流程与角色",
+            "url": "/?page=settings#agent_flow",
+            "target": "_top"
+          }
+        }
+      ],
+      "blocking_count": 1,
+      "warning_count": 0
+    }
+  },
+  "missing_plugin": {
+    "role": "draft",
+    "requested_tool": "demo_search",
+    "plugin": "acme/demo",
+    "required": [
+      "demo_search"
+    ],
+    "denied": [
+      {
+        "tool": "demo_search",
+        "reason": "plugin_disabled",
+        "message": "工具「demo_search」所属插件未启用：acme/demo",
+        "fix": "到扩展中心启用该插件后重试",
+        "plugins": [
+          "acme/demo"
+        ]
+      }
+    ],
+    "readiness": {
+      "ok": false,
+      "blocking": true,
+      "status": "blocking",
+      "title": "还不能开始写作",
+      "summary": "本轮写作有 1 项能力未就绪：A4（起草）：工具「demo_search」所属插件未启用：acme/demo。请按提示处理后再开始。",
+      "issues": [
+        {
+          "kind": "tool",
+          "blocking": true,
+          "tool": "demo_search",
+          "stage": "A4",
+          "role": "draft",
+          "code": "plugin_disabled",
+          "message": "A4（起草）：工具「demo_search」所属插件未启用：acme/demo",
+          "fix": "到扩展中心启用该插件后重试",
+          "action": {
+            "label": "去插件与技能",
+            "url": "/?page=settings#agent_ext",
+            "target": "_top"
+          }
+        }
+      ],
+      "blocking_count": 1,
+      "warning_count": 0
+    }
+  },
+  "missing_skill": {
+    "missing": [
+      {
+        "id": "computer-expert",
+        "role": "domain",
+        "kind": "missing"
+      }
+    ],
+    "readiness": {
+      "ok": false,
+      "blocking": true,
+      "status": "blocking",
+      "title": "还不能开始写作",
+      "summary": "本轮写作有 1 项能力未就绪：技能包「computer-expert」已不在当前目录（未安装、被移除或不再是可用包）。。请按提示处理后再开始。",
+      "issues": [
+        {
+          "kind": "skill",
+          "blocking": true,
+          "skill_id": "computer-expert",
+          "role": "domain",
+          "code": "missing",
+          "message": "技能包「computer-expert」已不在当前目录（未安装、被移除或不再是可用包）。",
+          "fix": "到 系统设置 → 插件与技能 安装该技能后重试。",
+          "action": {
+            "label": "去安装技能",
+            "url": "/?page=settings#agent_ext",
+            "target": "_top"
+          }
+        }
+      ],
+      "blocking_count": 1,
+      "warning_count": 0
+    }
+  }
+}

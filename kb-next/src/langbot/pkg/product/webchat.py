@@ -1545,7 +1545,11 @@ class ProductWebChatService:
                 pipeline = await self._update_pipeline(
                     conversation['uuid'], lambda cur: apply_run_end(cur, 'failed')
                 )
-                yield _event('error', message=str(exc)[:500], code='writing_prep')
+                error_event = {'message': str(exc)[:500], 'code': 'writing_prep'}
+                readiness = getattr(exc, 'readiness', None)
+                if isinstance(readiness, dict):
+                    error_event['readiness'] = readiness
+                yield _event('error', **error_event)
                 yield _event('pipeline', pipeline=pipeline)
                 yield _event(
                     'run_end',
@@ -1577,7 +1581,11 @@ class ProductWebChatService:
             try:
                 state = await self.prep.confirm(conversation)
             except ProductWritingPrepError as exc:
-                yield _event('error', message=str(exc)[:500], code='writing_prep')
+                error_event = {'message': str(exc)[:500], 'code': 'writing_prep'}
+                readiness = getattr(exc, 'readiness', None)
+                if isinstance(readiness, dict):
+                    error_event['readiness'] = readiness
+                yield _event('error', **error_event)
                 yield _event(
                     'run_end',
                     run_id='',
@@ -1616,6 +1624,7 @@ class ProductWebChatService:
             latest_pipeline: dict[str, Any] | None = None
             final_prep: dict[str, Any] | None = None
             tail_events: list[dict[str, Any]] = []
+            readiness_failed = False
             try:
                 async for event in self._stream_writing(
                     execution,
@@ -1638,6 +1647,10 @@ class ProductWebChatService:
                         final_text = str(event.get('text') or '')
                     elif event.get('type') == 'pipeline' and isinstance(event.get('pipeline'), dict):
                         latest_pipeline = event.get('pipeline')
+                    elif event.get('type') == 'error' and event.get('readiness'):
+                        # T3-6：缺工具/缺包在调用模型前停住，退回确认卡，不记成已写正文。
+                        readiness_failed = True
+                        error_message = str(event.get('message') or '')[:500]
                     yield event
             except Exception as exc:  # noqa: BLE001 - 写作失败要回填失败，不能停在 writing
                 logger.exception('确认后的写作流程失败')
@@ -1656,17 +1669,29 @@ class ProductWebChatService:
                 )
             finally:
                 try:
-                    final_prep = await self.prep.finish(
-                        conversation['uuid'],
-                        status=status,
-                        error=error_message,
-                        body=final_text,
-                        pipeline=latest_pipeline,
-                    )
+                    if readiness_failed:
+                        final_prep = await self.prep.reopen_after_readiness(
+                            conversation['uuid'], error=error_message
+                        )
+                    else:
+                        final_prep = await self.prep.finish(
+                            conversation['uuid'],
+                            status=status,
+                            error=error_message,
+                            body=final_text,
+                            pipeline=latest_pipeline,
+                        )
                 except Exception:  # noqa: BLE001 - 状态回填失败不能覆盖真实结果
                     logger.exception('写作准备状态回填失败')
             if final_prep is not None:
                 yield _event('writing_prep', prep=self.prep.view(final_prep))
+                if readiness_failed:
+                    view = self.prep.view(final_prep)
+                    pipeline = await self._update_pipeline(
+                        conversation['uuid'],
+                        lambda cur, _view=view: apply_prep_result(cur, _view),
+                    )
+                    yield _event('pipeline', pipeline=pipeline)
             for event in tail_events:
                 yield event
             return
@@ -2298,7 +2323,12 @@ class ProductWebChatService:
                         conversation['uuid'], lambda cur: apply_run_end(cur, 'failed')
                     )
                     yield _event('pipeline', pipeline=pipeline)
-                    yield _event('error', message=str(payload)[:500], code='exception')
+                    error_event = {'message': str(payload)[:500], 'code': 'exception'}
+                    readiness = getattr(payload, 'readiness', None)
+                    if isinstance(readiness, dict):
+                        error_event['code'] = 'writing_readiness'
+                        error_event['readiness'] = readiness
+                    yield _event('error', **error_event)
                     yield _event(
                         'run_end',
                         run_id='',
