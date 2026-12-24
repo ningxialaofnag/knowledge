@@ -1,10 +1,10 @@
-$ ruff check tools/skill_catalog_check.py tests/product/test_skill_catalog_check.py
+$ ruff check tools/skill_catalog_check.py tests/product/test_skill_catalog_check.py ../docs/evidence/kb2/P1/T1-4/defect_cases.py
 All checks passed!
 ruff_exit=0
-$ ruff format --check tools/skill_catalog_check.py tests/product/test_skill_catalog_check.py
-2 files already formatted
+$ ruff format --check tools/skill_catalog_check.py tests/product/test_skill_catalog_check.py ../docs/evidence/kb2/P1/T1-4/defect_cases.py
+3 files already formatted
 ruff_format_exit=0
-$ python -m compileall -q tools/skill_catalog_check.py tests/product/test_skill_catalog_check.py
+$ python -m compileall -q tools/skill_catalog_check.py tests/product/test_skill_catalog_check.py ../docs/evidence/kb2/P1/T1-4/defect_cases.py
 compileall_exit=0
 $ python tools/check_no_flask.py
 OK: 78 个 kb_core 文件，无 Flask/Quart/LangBot/旧模型管理器/自调用
