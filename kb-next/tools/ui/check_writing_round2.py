@@ -244,7 +244,9 @@ def _new_page(browser, base: str, width: int, height: int, *, embed: bool, state
     sessions = [] if state == 'empty' else [
         {
             'id': 'ui-writing-test',
-            'title': '冬季安全生产培训通知',
+            # 真实会话标题经常是用户原话（30 字左右）。用长标题巡检顶栏，
+            # 防止手机 320/390 顶栏把页面撑出横向滚动。
+            'title': '请根据我的跟 DSH 的对话，就今天的对话，帮我总结一下咱们这个知识中枢企业版',
             'kind': 'writing',
             'source': 'web',
             'created_at': 1797818400,
@@ -280,7 +282,7 @@ def _new_page(browser, base: str, width: int, height: int, *, embed: bool, state
         'ok': True,
         'session': {
             'id': 'ui-writing-test',
-            'title': '冬季安全生产培训通知',
+            'title': '请根据我的跟 DSH 的对话，就今天的对话，帮我总结一下咱们这个知识中枢企业版',
             'kind': 'writing',
             'source': 'web',
             'meta': {},
