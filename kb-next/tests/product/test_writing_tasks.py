@@ -14,13 +14,13 @@ from langbot.pkg.product.writing import (
     ProductWritingError,
     ProductWritingService,
     WritingCaseStore,
+    _structure_headings,
     build_task_writing_graph,
     build_writing_graph,
     task_from_prep,
     task_from_route_plan,
     validate_task_writing_skeleton,
     validate_writing_skeleton,
-    _structure_headings,
 )
 from langbot.pkg.product.writing_pipeline import (
     apply_prep_result,
@@ -163,7 +163,10 @@ def test_structure_headings_ignore_body_changes_but_catch_structure_edits() -> N
     )
     polished = original.replace('2026年12月22日上午9:00', '2026年12月22日 9:00')
     polished = polished.replace('按原要求执行', '按原要求严格落实')
-    polished = polished.replace('指存储实时数据的数据库，接入对象为现有系统', '指用于存储实时数据的数据库，接入对象包括现有系统')
+    polished = polished.replace(
+        '指存储实时数据的数据库，接入对象为现有系统',
+        '指用于存储实时数据的数据库，接入对象包括现有系统',
+    )
     assert _structure_headings(original) == _structure_headings(polished)
     added = polished + '\n4.1 新增子标题\n'
     assert _structure_headings(original) != _structure_headings(added)

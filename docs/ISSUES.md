@@ -4097,3 +4097,23 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 |---|---|---|---|---|
 | S-494 | 计算机论文、技术规范的真实交付物 `待人工确认疑点清单` 头部“体裁”显示“其他”；A1 `need_brief.genre` 已是“学术论文/技术规范书”，正文结构与路由正确。 | `prepare_case` 仍用 `legacy_spec.parse_async` 的 genre 显示值；它未识别这两个新体裁，只有 A1 的 `need_brief` 有正确文种，未同步回 `spec.genre`。 | 待 T4-4 稳定文种显示：用 `need_brief.genre.name` 回填 `spec.genre`（仅缺省/其他时），补测试后重验交付物头部。 | **待修（T4-4 质量抽查）**；T4-1 流程已通过。 |
 | S-495 | 计算机论文 A6 把 arXiv 编号 `2005.11401` 与会议年份 `2020` 误报为数字冲突；终审仍交付，待人工确认清单保留该条。 | 审校提示词未说明 arXiv 编号中数字与发表年份不是同一口径，且未区分“编号/年份”与“数值指标”。 | 待 T4-4 核对并优化事实审口径，避免把标识编号当数据冲突；重验确认不会漏掉真实数字不一致。 | **待修（T4-4 质量抽查）**；T4-1 流程已通过。 |
+
+## 2026-12-25 P4/T4-2 修改/审校/润色实测发现
+
+> 真实模型四例（修改/审校/审校→修订/润色）暴露：任务打包 operation 输入不接受 `task`；审校/修改/润色 A8 仍在用写作终审提示词；润色 A7 用通用修订提示词；A8 复签看不到逐条改动；失败任务把交付摘要写回正文；润色结构门禁把术语定义/列表正文当标题。全部当场修复并复跑，四例最终 `delivered`、A8 `all_pass=true`，详见 `docs/evidence/kb2/P4/T4-2/ACCEPTANCE.md`。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-496 | 真实审校在打包节点报 `Invalid fields: task`，`pack_task_case` 走不到，交付为空。 | `product.writing.task.pack` / `task.pack.fail` 的输入类型仍是只有 `case_id` 的 `WritingCaseInput`，而任务图节点参数带了 `task`。 | 新增 `WritingTaskPackInput`（`case_id`+`task`），两个任务打包 operation 改用它；`test_task_pack_node_params_match_operation_input` 校验任务图节点参数是输入字段子集。 | **已修（自验，2026-12-25）**：失败安装包归档 `runs/attempt-review-pack-error/`；修复后四例任务均能打包。 |
+| S-497 | 审校 A8 用写作终审清单检查原稿，因原稿自身的章节/引用/术语问题判本次审校 fail；审校本应只签《审校意见》完整性。 | `_task_final_node` 对 review 仍沿用写作终审提示词 `review_final.md`；系统提示要求原稿通过成稿验收。 | 新增 `task_review_final.md`；review 的 A8 只查 A5/A6 意见完整性、定位/依据/待核实/结论，不因原稿有高风险问题判 fail；`_set_agent_system_prompt` 换提示词时保留模型/工具/超时；补 `test_review_final_uses_opinion_prompt_not_draft_acceptance`。 | **已修（自验，2026-12-25）**：失败归档 `runs/attempt-a8-prompt-error/`；真实论文审校 7 项 0 fail，仅 `review_md`。 |
+| S-498 | 修改/润色 A8 仍按写作终审验收原稿；润色因原稿既有问题失败。 | revise/polish 没有自己的 A8 复签提示词，沿用写作终审清单。 | 新增 `task_revise_final.md` / `task_polish_final.md`，A8 只复签修改/润色是否应用、应改项是否落实、保留项是否被改坏；补提示词测试。 | **已修（自验，2026-12-25）**：`runs/review_revise/`、`runs/polish/` A8 通过。 |
+| S-499 | 润色 A7 把论文重构成 4.1/4.2/5.1 小节、补引用、改标题；另一次润色给条款补了规范性“应”，强度被提高。 | 润色沿用通用修订提示词 `revise.md`，输入又带原写作 brief 的 `must_include`，模型按写作要求补结构/引用；润色约束不足。 | 新增 `task_polish.md`；润色 A7 输入只用 `skill_block`（技能与任务包规则）和原稿，不把原写作 `must_include` 当润色清单；禁增删标题/编号/段落、补引用/术语/定义、改规范性用语；A8 加对应检查。 | **已修（自验，2026-12-25）**：失败归档 `runs/attempt-polish-a7-structure/`；最终论文润色 11 处均语言层，结构与规范性用语项 pass。 |
+| S-500 | 润色/修改 A8 只收到“修订已应用；改动 N 处”，看不到逐条改前→改后，无法核对对照。 | `collect_revision` 返回了 `changes` 列表，但 A8 输入只引用 `summary`。 | `collect_revision` 返回 `changes_text`；修改/润色 A8 输入并入 `{{ task_collect.result.changes_text }}`；补测试断言。 | **已修（自验，2026-12-25）**：`test_revise_task_keeps_original_modified_and_diff` 断言 `changes_text`。 |
+| S-501 | 失败的审校任务把 76 字交付摘要写进 `last_body`；再切润色时拿摘要当原稿。 | `finish` 在失败任务拿不到 case_id 时用本轮 assistant 摘要覆盖 `last_body`；审校失败在打包前 case_id 未回写。 | `finish` 对非 write 任务在 case draft 取不到时保留上一版 `last_body`；补 `test_failed_task_keeps_previous_body_instead_of_delivery_summary`。 | **已修（自验，2026-12-25）**：失败归档 `runs/attempt-polish-summary-source/`（原稿仅 76 字）。 |
+| S-502 | 润色结构门禁把 `3.1 实时数据库 指……`、`一、培训时间地点。……` 整行当标题，语言层润色正文被误判结构改动并回退。 | `_HEADING_RE` 的 `\d+[、.]`/汉字序号匹配整行；`_structure_headings` 比较整行含正文。 | `_structure_headings` 只提取编号+短标题（正文可润色），`5.7、5.8、5.9所列……` 这类引用不当标题；真实增删标题/改标题仍拦截；补 `test_structure_headings_ignore_body_changes_but_catch_structure_edits`。 | **已修（自验，2026-12-25）**：失败归档 `runs/attempt-polish-structure-gate/`；最终论文润色结构项 pass。 |
+
+## 2026-12-25 P4/T4-2 质量观察（转 T4-4）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-503 | 直接贴稿修改时，`original_draft` 是本轮用户消息全文，`原稿.md` 与修改对照的“任务”区带上了“请修改下面这份通知原稿……原稿如下：”的要求段；A8 对未变化对照条目录 1 条 warn。修改稿本身已清理，两处修改与保留项正确。 | 贴稿路径 `base_draft = original_text`，未从消息中分离“要求”与“原稿”；A7 的改动清单也列了未变化项。 | 待 T4-4 质量抽查再定是否从贴稿中提取干净原稿、过滤未变化对照；不影响本轮任务行为与 A8 通过。 | **待修（T4-4 质量抽查）**；T4-2 四例任务已通过。 |

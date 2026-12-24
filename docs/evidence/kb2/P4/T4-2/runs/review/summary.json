@@ -1,7 +1,7 @@
 {
   "ok": true,
   "case": "review",
-  "session_id": "3ff921b6-dd47-47a9-9e12-3c82ed50858b",
+  "session_id": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65",
   "task_type": "review",
   "task_package": "review-task",
   "task_roles": [
@@ -13,9 +13,9 @@
   "route": {
     "skills": [
       {
-        "id": "guifan",
+        "id": "lunwen",
         "role": "writing",
-        "name": "技术规范编制",
+        "name": "论文与研究报告",
         "task": [
           "write",
           "revise",
@@ -92,49 +92,55 @@
     "review_context": null,
     "status": "awaiting_confirm"
   },
-  "confirm_elapsed_s": 53.53,
+  "confirm_elapsed_s": 68.17,
   "case_status": "delivered",
-  "original_chars": 4423,
-  "final_chars": 4423,
+  "original_chars": 4848,
+  "final_chars": 4848,
   "final": {
     "all_pass": true,
     "verdict": null,
     "items": [
       {
         "id": "llm-1",
-        "name": "A5/A6产出",
+        "name": "A5 结构审产出",
         "verdict": "pass",
-        "note": "A5结构审15条（高风险1条）、A6事实审6条（高风险0条），两类意见均有实质内容。"
+        "note": "A5 产出 13 条结构审问题，逐一标注 high/medium/low 严重度，并覆盖标题、摘要、章节重复、引注、体例、术语全称等结构性问题，不属于空话或占位。"
       },
       {
         "id": "llm-2",
-        "name": "问题定位与依据",
+        "name": "A6 事实审产出",
         "verdict": "pass",
-        "note": "每条含原文位置（章节/条款/引文）、问题描述、依据（需求单、节选、文种要求或逻辑一致性）及严重度与可执行建议；A6对来源无据处明确待核实。"
+        "note": "A6 产出 12 条事实审问题，标注 high/medium/low，涉及表 1 数值来源、原文缺项断言、作者与版本信息、术语全称、指标定义等，均有问题描述与核对建议。"
       },
       {
         "id": "llm-3",
-        "name": "待核实项",
+        "name": "问题定位与依据",
         "verdict": "pass",
-        "note": "A6第2、4、6条以“待核实”标识来源不足或需回查事项（试运行期与抗干扰能力、秒级边界、采购与设计范围），未把待核实内容冒充事实；虽未单列汇总清单，但可在条目中定位。"
+        "note": "每条问题均给出原文位置（多引用原句或节次），说明问题，给出依据（需求单要求、文内前后矛盾、素材节选范围限制或待回原文核对），并附可执行的修改建议。"
       },
       {
         "id": "llm-4",
-        "name": "审校结论",
-        "verdict": "warn",
-        "note": "以“通过：initial/detailed（第1轮）”加问题统计呈现阶段结论，结合问题清单可识别原稿需修订；未称原稿已通过或定稿。但“通过”字样易被误读为原稿通过，宜补一句“审校阶段完成，原稿待修订”。"
+        "name": "待核实项明确性",
+        "verdict": "pass",
+        "note": "A6 对无法由《RAG-材料.md》节选核实的表 1 数值、原文是否给出概率分解公式、top-k、训练超参数、REALM/DPR 细节、FEVER 与生成质量评测等，明确标注“待回原文核对”或“待核实”，未将未核实内容冒充确定事实。"
       },
       {
         "id": "llm-5",
-        "name": "仅出意见未改稿",
+        "name": "审校结论与未冒充定稿",
         "verdict": "pass",
-        "note": "均为问题与建议性表述，未输出定稿或声称已修改。"
+        "note": "A5、A6 分别给出问题条数与高风险条数，结论清楚指向需修订；未见“原稿已通过/已定稿”的表述，且“通过：initial/detailed”系审校环节状态，不改变高风险问题仍需处理的事实。"
       },
       {
         "id": "llm-6",
-        "name": "可读性与完整性",
+        "name": "只出意见未改稿",
         "verdict": "pass",
-        "note": "编号清晰、严重度明确，无空话、占位或截断。"
+        "note": "审校意见仅列问题与修改建议，未生成修改稿、未声称已完成修订或交付定稿。"
+      },
+      {
+        "id": "llm-7",
+        "name": "可读性与可解析性",
+        "verdict": "pass",
+        "note": "意见按编号条目组织，位置、问题、严重度、建议分层清楚，无截断、占位或无法解析内容。"
       }
     ],
     "findings": null
@@ -148,8 +154,8 @@
       "key": "review_md",
       "name": "审校意见.md",
       "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review/artifact-审校意见.md",
-      "sha256": "1a9320f1489d70b629561ffee1c0180c7ed14da73200fb880a3488245a1dadef",
-      "size": 11312
+      "sha256": "2966e034a090a56add04075c7a9fae48a470120449a78cb2464b2a698b1dfeab",
+      "size": 15330
     }
   ],
   "pipeline_status": null,
