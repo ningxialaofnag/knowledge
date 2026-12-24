@@ -1,0 +1,4 @@
+## restart kb-app-legacy 2026-12-25 07:34:12 CST
+SUDO_EXIT=0
+[1] state=active version=[network: upstream error] Error: connect ECONNREFUSED 127.0.0.1:8770
+[2] state=active version={"commit":"cf57bed7371d66ddc8a61f49c61f176579c32b72","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-25 07:34:15","v

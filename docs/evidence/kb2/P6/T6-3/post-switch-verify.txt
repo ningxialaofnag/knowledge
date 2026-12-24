@@ -1,0 +1,24 @@
+PASS  version=2.0.0: 2.0.0
+PASS  about=2.0.0: 2.0.0
+PASS  version commit: cf57bed
+PASS  四服务 active: {'kb-api': 'active', 'kb-app-legacy': 'active', 'kb-next': 'active', 'kb-next-gw': 'active'}
+PASS  docs 与 1.6.6 基线相同: 6548 -> 6548
+PASS  nodes 与 1.6.6 基线相同: 31627 -> 31627
+PASS  edges 与 1.6.6 基线相同: 163153 -> 163153
+PASS  kpages 与 1.6.6 基线相同: 6952 -> 6952
+PASS  chunks 不减少且继续入库: 153207 -> 153217
+PASS  旧快照核心 checks 全部 true（除技能数 22）: ['skills_22']
+PASS  旧 22 条技能全部保留: removed=[]
+PASS  新增仅 2 个领域包: added=['engineering-expert', 'power-expert']
+PASS  技能 24 条全部 enabled: count=24
+PASS  13 个 legacy_id 保留: 13
+PASS  kbx 技能四表 24: {'kbx_skill_meta': 24, 'kbx_skill_install': 24, 'kbx_skill_version': 24, 'kbx_skill_alias': 24}
+PASS  审计不少于基线: 52 -> 54
+PASS  writing_state 保留: 5
+PASS  会话数保留: 282 -> 282
+PASS  bots 保留: [{'name': '知识中枢 · 微信', 'adapter': 'openclaw-weixin', 'enable': 1, 'uuid': 'd091b9f4-9498-46bf-adc0-fe737d268156'}]
+PASS  WPS 保留: {'deleted': 0, 'failed': 0, 'files': 4058, 'folders': 154, 'moved': 0, 'new': 0, 'seconds': 60, 'skipped': 4, 'unchanged': 4054, 'unreadable': 0, 'updated': 0, 'written': 0}
+PASS  WPS 授权: authorized
+PASS  检索命中: 3
+
+RESULT: PASS
