@@ -30,6 +30,7 @@ from .writing import (
     _parse_json_object,
     canonical_task,
     clean_public_product_names,
+    extract_pasted_draft,
     load_profiles,
     prompts_dir,
     select_profile,
@@ -2256,8 +2257,10 @@ class ProductWritingPrepService:
             state['need_brief'] = need
             if task != 'write' and not str(state.get('base_draft') or '').strip():
                 # 直接贴稿做修改/审校/润色：把本轮原文作为原稿交给运行时；
-                # 已有写后保留稿时继续使用 base_draft。
-                state['base_draft'] = str(state.get('original_text') or '')
+                # 已有写后保留稿时继续使用 base_draft。贴稿消息先去指令段。
+                state['base_draft'] = extract_pasted_draft(
+                    str(state.get('original_text') or '')
+                )
                 state['base_draft_version'] = _as_int(state.get('version_no'), 1)
             if isinstance(state.get('route_plan'), dict):
                 # 确认后这次运行只认这份快照；目录变化或后续自动路由都不能覆盖它。

@@ -232,6 +232,43 @@ _HEADING_RE = re.compile(
     r'（[一二三四五六七八九十百]+）\s*\S.*|\d+[、.]\s*\S.*)$'
 )
 _NUMBER_RE = re.compile(r'\d+(?:\.\d+)?(?:%|％|‰)?')
+_PASTED_DRAFT_MARKER = re.compile(
+    r'(?im)^[ \t>]*(?:原稿如下|原文如下|以下是原稿|以下是原文|'
+    r'待修改原稿|待审原稿|待润色原稿|原稿|原文)[ \t]*[：:][ \t]*(?:\r?\n)?'
+)
+
+
+def _strip_outer_code_fence(text: str) -> str:
+    lines = text.strip().splitlines()
+    if (
+        len(lines) >= 2
+        and lines[0].strip().startswith('```')
+        and lines[-1].strip() == '```'
+    ):
+        return '\n'.join(lines[1:-1]).strip()
+    return text.strip()
+
+
+def split_pasted_draft(text: Any) -> tuple[str, str]:
+    """把“修改要求 + 原稿如下：…”拆成要求与原稿，避免指令段混进原稿。
+
+    没有明确标记时原样返回，避免误删用户真正要改的正文。
+    """
+
+    raw = str(text or '').strip()
+    matches = list(_PASTED_DRAFT_MARKER.finditer(raw))
+    if not matches:
+        return raw, raw
+    marker = matches[-1]
+    request = raw[: marker.start()].strip()
+    draft = raw[marker.end() :].strip()
+    if not draft:
+        return raw, raw
+    return request, _strip_outer_code_fence(draft)
+
+
+def extract_pasted_draft(text: Any) -> str:
+    return split_pasted_draft(text)[1]
 
 
 def _structure_headings(text: Any) -> list[str]:
@@ -3207,6 +3244,19 @@ class ProductWritingService:
         case_id = uuid.uuid4().hex
         explicit_skill = str(payload.get('skill') or '').strip()
         prep = payload.get('prep') if isinstance(payload.get('prep'), dict) else {}
+        need_brief = (
+            prep.get('need_brief')
+            if isinstance(prep.get('need_brief'), dict)
+            else {}
+        )
+        genre_name = str((need_brief.get('genre') or {}).get('name') or '').strip()
+        if (
+            genre_name
+            and genre_name != '其他'
+            and str(spec.get('genre') or '').strip() in ('', '其他')
+        ):
+            # S-494：A1 已识别学术论文/技术规范等新体裁时，用它稳定交付物头部。
+            spec['genre'] = genre_name
         # A2 已按选中的文种包写出章节；没有固定文种档案（如论文/技术规范/技术文档/
         # 招标文件）时，门禁与打包必须用已确认方案，而不是通用公文默认四节。
         if not (profile.get('sections') or []):
@@ -3291,6 +3341,8 @@ class ProductWritingService:
             )
             if not original_draft.strip():
                 original_draft = text
+            # S-503：直接贴稿时去掉“修改要求/原稿如下”等指令段，只留干净原稿。
+            original_draft = extract_pasted_draft(original_draft)
             original_draft = original_draft[:24000]
         task_roles = list(
             task_row.get('roles')
@@ -3833,10 +3885,17 @@ class ProductWritingService:
             revised = _clean_draft(str(data.get('revised') or ''))
             for item in data.get('changes') or []:
                 if isinstance(item, dict):
+                    before_full = str(item.get('before') or '')
+                    after_full = str(item.get('after') or '')
+                    if re.sub(r'\s+', '', before_full) == re.sub(
+                        r'\s+', '', after_full
+                    ):
+                        # S-503：改前=改后只是模型复述现状，不进入对照，避免 A8 误报。
+                        continue
                     changes.append(
                         {
-                            'before': str(item.get('before') or '')[:160],
-                            'after': str(item.get('after') or '')[:160],
+                            'before': before_full[:160],
+                            'after': after_full[:160],
                             'why': str(item.get('why') or '')[:120],
                         }
                     )
@@ -3995,6 +4054,9 @@ class ProductWritingService:
         original = str(case.get('original_draft') or '')
         final_text = _clean_draft(str((case.get('draft') or {}).get('text') or ''))
         title = self._task_title(case, task)
+        task_display = split_pasted_draft(case.get('task_text') or '')[0] or str(
+            case.get('task_text') or ''
+        )
         out_dir = self._task_run_dir(case, 'revise' if task == 'revise' else 'polish')
         sections = legacy_draft._parse_sections(final_text)
         if not sections:
@@ -4054,7 +4116,7 @@ class ProductWritingService:
         diff_body = [
             f'# {"修改对照" if task == "revise" else "润色对照"}',
             '',
-            f'- 任务：{case.get("task_text") or ""}',
+            f'- 任务：{task_display}',
             f'- 原文：{original_chars} 字；新稿：{final_chars} 字',
             '',
             '## 改动清单',
@@ -4072,7 +4134,7 @@ class ProductWritingService:
         history_lines = [
             f'# {"修改历史" if task == "revise" else "润色历史"}',
             '',
-            f'- 任务：{case.get("task_text") or ""}',
+            f'- 任务：{task_display}',
             f'- 角色子集：{"、".join(case.get("task_roles") or [])}',
             '',
         ]
