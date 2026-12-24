@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """第 16 步用户壳多场景可用性巡检（Quart 产品壳）。
 
-覆盖：知识概览、智能写作、语义检索、文档库、知识图谱、系统设置五个知识节；
+覆盖：知识概览、智能写作、语义检索、文档管理、知识图谱、系统设置五个知识节；
 每一档视口检查页面加载、布局越界、控制台错误、智能写作内嵌输入区与设置字段。
 运行环境需要 playwright（当前机器可用 rag-stack/venv/bin/python）。
 
@@ -37,7 +37,7 @@ PAGES = [
     ('dash', '/?page=dash', '#v-dash', '知识概览'),
     ('agent', '/?page=agent', '#v-agent', '智能写作'),
     ('search', '/?page=search', '#v-search', '语义检索'),
-    ('docs', '/?page=docs', '#v-docs', '文档库'),
+    ('docs', '/?page=docs', '#v-docs', '文档管理'),
     ('wiki', '/?page=wiki', '#v-wiki', '知识页'),
     ('nebula', '/?page=nebula', '#v-nebula', '知识图谱'),
     ('eval', '/?page=eval', '#v-eval', '评估优化'),
@@ -172,7 +172,7 @@ def run(url: str, profiles: list[tuple[int, int]], out_dir: Path, only: set[str]
                             checks['writing_skill_panel'] = frame.locator('#skillPanel').evaluate(
                                 "el => el.classList.contains('show')"
                             )
-                            checks['writing_skill_options'] = frame.locator('#skList .sk-row[data-id]').count() >= 2
+                            checks['writing_skill_options'] = frame.locator('#skList .sk-row[data-pick]').count() >= 2
                             frame.locator('#skillPanel .sk-x').click()
                             checks['writing_no_import'] = frame.locator('text=导入技能？').count() == 0
                             writing_frame = next(
