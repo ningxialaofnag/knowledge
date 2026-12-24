@@ -24,6 +24,7 @@ from kb_core import skills as kb_skills
 
 from ..api.http.context import ExecutionContext
 from ..utils import constants
+from .skill_metadata import normalize_skill_metadata, split_metadata_values
 
 logger = logging.getLogger(__name__)
 
@@ -56,9 +57,7 @@ def _parse_frontmatter(text: str) -> tuple[dict[str, Any], str]:
 
 
 def _triggers(value: Any) -> list[str]:
-    if isinstance(value, list):
-        return [str(item).strip() for item in value if str(item).strip()]
-    return [item.strip() for item in re.split(r'[,，、;；]', str(value or '')) if item.strip()]
+    return split_metadata_values(value)
 
 
 def _skill_specs(root: Path) -> list[dict[str, Any]]:
@@ -67,25 +66,37 @@ def _skill_specs(root: Path) -> list[dict[str, Any]]:
         return specs
     for package in sorted(path.parent for path in root.glob('*/SKILL.md')):
         meta, body = _parse_frontmatter((package / 'SKILL.md').read_text(encoding='utf-8'))
-        name = str(meta.get('name') or package.name).strip()
-        display = str(meta.get('display_name') or meta.get('name') or name).strip()
-        triggers = _triggers(meta.get('triggers'))
-        summary = str(meta.get('summary') or '').strip()
-        description = str(meta.get('description') or '').strip()
-        if not description:
-            description = summary + ('（触发词：' + '、'.join(triggers) + '）' if triggers else '')
+        normalized = normalize_skill_metadata(
+            meta,
+            default_source='user' if root == BUILTIN_USER_SKILLS_ROOT else 'builtin',
+        )
+        name = normalized['name'] or package.name
+        display = normalized['display_name'] or name
+        triggers = normalized['triggers']
+        summary = normalized['summary']
+        description = normalized['description']
         specs.append(
             {
                 'name': name,
                 'display_name': display,
                 'description': description,
-                'kind': str(meta.get('kind') or 'writing').strip(),
-                'doctype': str(meta.get('doctype') or '').strip(),
+                'kind': normalized['kind'],
+                'kind_raw': normalized['kind_raw'],
+                'doctype': normalized['doctype'],
                 'summary': summary,
                 'triggers': triggers,
-                'tools': _triggers(meta.get('tools')),
-                'source': str(meta.get('source') or ('user' if root == BUILTIN_USER_SKILLS_ROOT else 'builtin')),
-                'legacy_id': str(meta.get('legacy_id') or '').strip(),
+                'tools': normalized['tools'],
+                'requires_tools': normalized['requires_tools'],
+                'task': normalized['task'],
+                'domain': normalized['domain'],
+                'license': normalized['license'],
+                'version': normalized['version'],
+                'deliverable': normalized['deliverable'],
+                'roles': normalized['roles'],
+                'compatible_with': normalized['compatible_with'],
+                'tests': normalized['tests'],
+                'source': normalized['source'],
+                'legacy_id': normalized['legacy_id'],
                 'instructions': body.strip(),
                 'package': package,
             }
@@ -232,38 +243,46 @@ class ProductSkillService:
         contents: dict[str, str],
         aliases: list[str],
     ) -> dict[str, Any]:
-        metadata = dict(skill.get('metadata') or {})
-        name = str(skill.get('name') or '')
-        display = str(skill.get('display_name') or metadata.get('display_name') or name).strip()
-        description = str(skill.get('description') or metadata.get('description') or '').strip()
-        summary = str(metadata.get('summary') or '').strip()
-        if not summary:
-            summary = re.split(r'（触发词：', description, 1)[0].strip()
-        triggers = _triggers(metadata.get('triggers'))
-        if not triggers and description:
-            match = re.search(r'触发词：([^）]*)）?', description)
-            if match:
-                triggers = _triggers(match.group(1))
+        normalized = normalize_skill_metadata(skill)
+        name = str(skill.get('name') or normalized['name'] or '')
+        display = normalized['display_name'] or name
+        description = normalized['description']
+        summary = normalized['summary']
+        triggers = normalized['triggers']
         body = str(skill.get('instructions') or '').strip()
-        legacy_id = str(metadata.get('legacy_id') or '').strip()
-        alias_names = [value for value in {legacy_id, *aliases} if value and value != name]
+        legacy_id = normalized['legacy_id']
+        alias_names: list[str] = []
+        for value in [*aliases, *normalized['aliases'], legacy_id]:
+            if value and value != name and value not in alias_names:
+                alias_names.append(value)
         return {
             'id': name,
             'name': display,
-            'kind': str(metadata.get('kind') or 'writing').strip(),
-            'doctype': str(metadata.get('doctype') or '').strip(),
+            'description': description,
+            'kind': normalized['kind'],
+            'kind_raw': normalized['kind_raw'],
+            'doctype': normalized['doctype'],
             'summary': summary,
             'triggers': triggers,
-            'tools': _triggers(metadata.get('tools')),
+            'tools': normalized['tools'],
+            'requires_tools': normalized['requires_tools'],
+            'task': normalized['task'],
+            'domain': normalized['domain'],
+            'license': normalized['license'],
+            'version': normalized['version'],
+            'deliverable': normalized['deliverable'],
+            'roles': normalized['roles'],
+            'compatible_with': normalized['compatible_with'],
+            'tests': normalized['tests'],
             'body': body,
             'chars': len(body),
             'path': str(skill.get('package_root') or ''),
-            'source': str(metadata.get('source') or 'builtin').strip(),
+            'source': normalized['source'] or 'builtin',
             'package': bool(files),
             'files': files,
             'contents': contents,
-            'default_enabled': metadata.get('enabled', True) is not False,
-            'enabled': metadata.get('enabled', True) is not False,
+            'default_enabled': normalized['enabled'] is not False,
+            'enabled': normalized['enabled'] is not False,
             'legacy_id': legacy_id,
             'aliases': alias_names,
             'revision': str(skill.get('revision') or ''),

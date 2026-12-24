@@ -1,0 +1,54 @@
+== 1. 22 条存量技能元数据完整性 ==
+namespace: ws-d12e97035f893a7496304b83 skills: 22 kbx_skill_meta: 22
+  biaoshu                kind=writing source=builtin license=MIT  task=write,revise,review,polish domain=投标,采购
+  capital-21c            kind=writing source=user    license=-    task=write,revise,review,polish domain=经济,社会
+  computer-expert        kind=domain  source=builtin license=MIT  task=write,revise,review      domain=计算机,软件,人工智能
+  ehs-expert             kind=domain  source=builtin license=MIT  task=write,revise,review      domain=安全,环保
+  excel                  kind=writing source=builtin license=MIT  task=write,revise,review,polish domain=统计,管理
+  fangan                 kind=writing source=builtin license=MIT  task=write,revise,review,polish domain=规划,建设
+  gongwen                kind=writing source=builtin license=MIT  task=write,revise,review,polish domain=公文,行政
+  grilling               kind=task    source=builtin license=MIT  task=write                    domain=写作,需求
+  guifan                 kind=writing source=builtin license=MIT  task=write,revise,review,polish domain=技术标准,规范
+  jiancha                kind=task    source=builtin license=MIT  task=review                   domain=质检,审校
+  jishu-wendang          kind=writing source=builtin license=MIT  task=write,revise,review,polish domain=技术,软件
+  legal-finance-expert   kind=domain  source=builtin license=MIT  task=write,revise,review      domain=法律,财务
+  lunwen                 kind=writing source=builtin license=MIT  task=write,revise,review,polish domain=学术,研究
+  polish-task            kind=task    source=builtin license=MIT  task=polish                   domain=写作,任务
+  ppt                    kind=writing source=builtin license=MIT  task=write,revise,review,polish domain=汇报,演示
+  review-task            kind=task    source=builtin license=MIT  task=review                   domain=写作,任务
+  revise-task            kind=task    source=builtin license=MIT  task=revise                   domain=写作,任务
+  shige                  kind=writing source=builtin license=MIT  task=write,revise,review,polish domain=文学,创作
+  writing-task           kind=task    source=builtin license=MIT  task=write                    domain=写作,任务
+  xiaoshuo               kind=writing source=builtin license=MIT  task=write,revise,review,polish domain=文学,创作
+  zhaobiao               kind=writing source=builtin license=MIT  task=write,revise,review,polish domain=采购,招标
+  zhidu                  kind=writing source=builtin license=MIT  task=write,revise,review,polish domain=制度,管理
+
+== 2. 显示名/触发词重复 ==
+duplicate display_name: []
+duplicate triggers: {}
+
+== 3. 原 id/显示名/触发词/别名/legacy_id 保留 ==
+before rows: 22 alias rows: 22
+alias/display rows preserved: True
+
+== 4. kbx_skill_meta 重建核对 ==
+rebuilt rows: 22 mismatched columns: 0
+
+== 5. 13 个种子 frontmatter 核对 ==
+  biaoshu                kind=writing raw=writing   missing=[]
+  excel                  kind=writing raw=office    missing=['doctype']
+  fangan                 kind=writing raw=writing   missing=[]
+  gongwen                kind=writing raw=writing   missing=[]
+  grilling               kind=task    raw=interview missing=['doctype']
+  guifan                 kind=writing raw=writing   missing=[]
+  jiancha                kind=task    raw=delivery  missing=['doctype']
+  jishu-wendang          kind=writing raw=writing   missing=[]
+  lunwen                 kind=writing raw=writing   missing=[]
+  ppt                    kind=writing raw=office    missing=['doctype']
+  zhaobiao               kind=writing raw=writing   missing=[]
+  zhidu                  kind=writing raw=writing   missing=[]
+  capital-21c            kind=writing raw=writing   missing=['doctype', 'license']
+seed count: 13
+
+== RESULT ==
+PASS: 22 条元数据齐全，22 条索引可重建且 0 差异，13 个种子元数据已补齐，无重复/误删

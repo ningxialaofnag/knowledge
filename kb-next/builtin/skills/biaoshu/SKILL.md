@@ -15,6 +15,11 @@ triggers:
 source: builtin
 legacy_id: biaoshu
 doctype: biaoshu
+license: MIT
+task: write,revise,review,polish
+domain: 投标,采购
+deliverable: docx
+version: 1.0.0
 ---
 
 # 投标文件编制（投标方视角）

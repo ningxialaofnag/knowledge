@@ -16,6 +16,11 @@ triggers:
 source: builtin
 legacy_id: jishu-wendang
 doctype: jishu
+license: MIT
+task: write,revise,review,polish
+domain: 技术,软件
+deliverable: docx
+version: 1.0.0
 ---
 
 # 技术文档
