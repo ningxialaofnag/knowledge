@@ -268,6 +268,38 @@ def _maybe_switch_to_intro(state: dict[str, Any], user_text: str) -> tuple[dict[
     return switched, True
 
 
+_PROMO_FORBIDDEN = ('待确认', '待定', '待补', '占位')
+
+
+def _sanitize_promo_plan(plan: dict[str, Any], profile: dict[str, Any]) -> dict[str, Any]:
+    """对外介绍方案不把内部占位/待定要求写成必须写项。"""
+
+    if str((profile or {}).get('id') or '') != 'promo':
+        return plan
+
+    def bad(value: Any) -> bool:
+        return any(marker in str(value or '') for marker in _PROMO_FORBIDDEN)
+
+    cleaned = dict(plan)
+    cleaned['must_include'] = [item for item in (plan.get('must_include') or []) if not bad(item)]
+    sections = []
+    for section in plan.get('sections') or []:
+        if not isinstance(section, dict):
+            continue
+        item = dict(section)
+        points = item.get('key_points')
+        if isinstance(points, list):
+            item['key_points'] = [point for point in points if not bad(point)]
+        sections.append(item)
+    cleaned['sections'] = sections
+    avoid = list(plan.get('must_avoid') or [])
+    rule = '不写“待确认/待定/待补/占位/还需要补齐/尚未具备”等内部字样，不留【】占位；信息未定就整句不写'
+    if rule not in avoid:
+        avoid.append(rule)
+    cleaned['must_avoid'] = avoid
+    return cleaned
+
+
 def _material_text_from_list(materials: Any) -> str:
     rows = materials if isinstance(materials, list) else []
     parts = []
@@ -1040,6 +1072,7 @@ class ProductWritingPrepService:
         if not isinstance(evidence, dict):
             logger.warning('证据官返回无法解析的 JSON，尾部：%s', evidence_text[-600:])
             raise ProductWritingPrepError('证据官没有返回可解析的证据 JSON，请重试')
+        plan = _sanitize_promo_plan(plan, profile)
         plan.setdefault('sections', [])
         evidence.setdefault('items', [])
         evidence.setdefault('gaps', [])

@@ -334,6 +334,7 @@ def profile_context(profile: dict[str, Any]) -> str:
     must = '；'.join(' / '.join(group) for group in profile.get('must') or []) or '无'
     focus = '；'.join(profile.get('review_focus') or []) or '无'
     checks = '；'.join(profile.get('final_checks') or []) or '无'
+    avoid = '；'.join(profile.get('must_avoid') or []) or '无'
     min_chars = int(profile.get('min_chars') or 0)
     max_chars = int(profile.get('max_chars') or 0)
     if max_chars:
@@ -347,6 +348,7 @@ def profile_context(profile: dict[str, Any]) -> str:
         f'- 篇幅：{length}\n'
         f'- 必含要素：{must}\n'
         f'- 起草额外要求：{profile.get("draft_extra") or "无"}\n'
+        f'- 必须避免：{avoid}\n'
         f'- 审稿重点：{focus}\n'
         f'- 终审检查：{checks}\n'
         f'- 无依据句占比上限：{profile.get("max_marked_ratio")}'
