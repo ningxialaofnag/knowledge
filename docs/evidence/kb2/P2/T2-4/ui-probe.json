@@ -122,6 +122,7 @@
           }
         ],
         "screenshots": [
+          "docs/evidence/kb2/P2/T2-4/ui/390x844-route-editor.png",
           "docs/evidence/kb2/P2/T2-4/ui/390x844-route-adjusted.png",
           "docs/evidence/kb2/P2/T2-4/ui/390x844-route-removed.png",
           "docs/evidence/kb2/P2/T2-4/ui/390x844-route-fallback.png"
@@ -315,6 +316,7 @@
           }
         ],
         "screenshots": [
+          "docs/evidence/kb2/P2/T2-4/ui/1440x900-route-editor.png",
           "docs/evidence/kb2/P2/T2-4/ui/1440x900-route-adjusted.png",
           "docs/evidence/kb2/P2/T2-4/ui/1440x900-route-removed.png",
           "docs/evidence/kb2/P2/T2-4/ui/1440x900-route-fallback.png"

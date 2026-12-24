@@ -2,6 +2,17 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 20:44 P2/T2-4 确认卡与 route_plan 持久化完成
+
+- **任务**：P2/T2-4；A1 访谈完成后、进入 A2/A3 前调用路由一次；把 `route_plan`/`skills`/`route_version` 写进 `product_conversations.meta_json.writing_prep` 并推 SSE `route_plan`；现有确认卡展示将用技能/理由/置信/缺失/未启用+启用入口/兜底/冲突；确认前可按角色增删改，确认时冻结，之后拒绝调整；刷新/历史恢复；旧会话缺新字段仍走旧流程，不自动补包。
+- **实现**：`writing_route.py` 新增 `allow_auto=False`（只按用户列表重算、不跑规则不调模型）、`options()`、`tools_needed`；`writing_prep.py` 新增 `_build_route_plan/_store_route_plan`、`view` 返回、`confirm()` 冻结 `frozen/frozen_at`、`adjust_route()`（未知/停用/冲突拒绝）；`webchat.py` 转发 SSE `route_plan`/中间 `writing_prep`，新增 `GET /api/chat/prep/route/options` 与 `POST /api/chat/prep/route`，确认后的运行载荷携带路由快照；`writing.html` 增加确认条内技能卡与内联“调整技能”编辑（可移除/替换/添加、启用未启用项）；路由异常降级为默认写作档案兜底，不阻断旧流程。
+- **S-486（真实链路当场发现并修复）**：首次真实安全环保通知的 `route_plan` 丢掉领域包，原因是真实种子领域包只列文体、任务包同时列文体/领域，旧兼容性检查要求两端都含对方；改为“任一方明确列出另一方即可组合”，保留双方都不含对方的冲突，`excludes` 不变。真实 22 条目录 + 真实 `need_brief` 复查三包 `gongwen/ehs-expert/writing-task`、`missing=[]`、`conflicts=[]`、`fast_rule`、模型未调用；该会话“继续修改”19.35s 后重算同样三包。
+- **验证**：T2-4 定向 **4 passed**；相关 6 文件 **84 passed**；`check.sh` **exit 0**（product/native **1054 passed**、kb_core+legacy **102 passed**）；ruff/compileall/no_flask/no_cloud/node --check 全过；UI 6 档确认卡 0 溢出/0 控制台错误，编辑态 390/1440 增删改可保存，整站巡检 **136 项 ok / `FAIL: 0`**。真实会话 `f1bb43e9-42c8-445b-b495-5b17f5048c24`：两轮 A1 后 `awaiting_confirm`，`route_plan` 事件 1 次，history 持久化一致，真实页 390/1440 刷新恢复；真实调整接口删除/替换/添加/恢复与未知、停用负向均通过，仍停在等待确认、未启动成稿。
+- **生产只读/运行态**：技能七表计数与行哈希前后完全一致（22/22/22/22/0/52/5），许可非空 8、max audit 52 不变；已有 28 条写作准备行逐字不变，只新增 1 条真实测试会话（`with_route_plan 0→1`，`frozen 0`）；三条写前提示词版本/SHA 不变；未写 `kbx_*`。四服务 active、`/api/version` 1.6.6、commit `27ed71e`、`/healthz` ok；启动/回归日志无 `writing_route`/`writing_prep` traceback。
+- **残余**：真实测试会话当前 `awaiting_confirm`，`route_plan` 三包、`source=user`（真实调整接口测试并恢复后），未确认；T2-5 才接请求 `skills`/输入条“自动/手动多选”，T2-6 才做已写正文后的切换与版本保留；`route_plan` 目前只展示/持久化，A4–A8 多技能注入与工具授权仍留 T3-1/T3-4。S-483（git 私有更新 ref）仍在。
+- **证据**：`docs/evidence/kb2/P2/T2-4/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`check-full.txt`、`test-t2-4.txt`、`test-related.txt`、`test-kbcore-legacy.txt`、`static-checks.txt`、`ui-probe.json/txt`、`ui-audit.txt`、`real_e2e.py`、`real_continue.py`、`real_catalog_probe.py`、`real_adjust_api.py`、`real_ui_probe.py`、`real/`、`production/`、`production-compare.txt`、`runtime-check.txt`、`ui/*.png`、`real/ui/*.png`）。
+- **下一步**：**P2/T2-5 手动多选与接口兼容**；确认卡/输入条的自动与手选接口、旧 `skill` 兼容、停用/不存在包明确反馈、刷新恢复，逐步到 T2-7 阶段门。
+
 ## 2026-12-24 20:18 P2/T2-3 组合规则与生效集合完成
 
 - **任务**：P2/T2-3；把 T2-2 的候选/规则/模型选择收成第一版组合：1 文体 + 0~1 领域 + 1 任务（合计 ≤3），同源去重、别名不参与合并、冲突澄清、无候选兜底、生效集合=绑定目录∩（路由∪用户指定）、未启用 `unbound` 并给启用入口。

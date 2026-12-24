@@ -1,0 +1,138 @@
+{
+  "session_id": "f1bb43e9-42c8-445b-b495-5b17f5048c24",
+  "profiles": {
+    "390x844": {
+      "label": "手机 390",
+      "pass": true,
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "names": [
+          "公文写作",
+          "安全环保专家",
+          "写作"
+        ],
+        "skills": [
+          "文体\n公文写作\n100%\n文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+          "领域\n安全环保专家\n100%\n领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全生产",
+          "任务\n写作\n95%\n任务匹配：write；触发词命中：写一份"
+        ],
+        "notes": [],
+        "adjustVisible": true,
+        "overflow": 0,
+        "bodyOverflow": 0,
+        "barRect": {
+          "top": 345,
+          "bottom": 700,
+          "left": 20,
+          "right": 370
+        },
+        "routeRect": {
+          "top": 439,
+          "bottom": 690,
+          "left": 31,
+          "right": 359
+        }
+      },
+      "refreshed": {
+        "barOn": true,
+        "routeOn": true,
+        "names": [
+          "公文写作",
+          "安全环保专家",
+          "写作"
+        ],
+        "skills": [
+          "文体\n公文写作\n100%\n文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+          "领域\n安全环保专家\n100%\n领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全生产",
+          "任务\n写作\n95%\n任务匹配：write；触发词命中：写一份"
+        ],
+        "notes": [],
+        "adjustVisible": true,
+        "overflow": 0,
+        "bodyOverflow": 0,
+        "barRect": {
+          "top": 345,
+          "bottom": 700,
+          "left": 20,
+          "right": 370
+        },
+        "routeRect": {
+          "top": 439,
+          "bottom": 690,
+          "left": 31,
+          "right": 359
+        }
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/kb2/P2/T2-4/real/ui/390x844-real-route.png"
+    },
+    "1440x900": {
+      "label": "桌面 1440",
+      "pass": true,
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "names": [
+          "公文写作",
+          "安全环保专家",
+          "写作"
+        ],
+        "skills": [
+          "文体\n公文写作\n100%\n文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+          "领域\n安全环保专家\n100%\n领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全生产",
+          "任务\n写作\n95%\n任务匹配：write；触发词命中：写一份"
+        ],
+        "notes": [],
+        "adjustVisible": true,
+        "overflow": 0,
+        "bodyOverflow": 0,
+        "barRect": {
+          "top": 465,
+          "bottom": 747,
+          "left": 448,
+          "right": 1240
+        },
+        "routeRect": {
+          "top": 520,
+          "bottom": 736,
+          "left": 461,
+          "right": 1227
+        }
+      },
+      "refreshed": {
+        "barOn": true,
+        "routeOn": true,
+        "names": [
+          "公文写作",
+          "安全环保专家",
+          "写作"
+        ],
+        "skills": [
+          "文体\n公文写作\n100%\n文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+          "领域\n安全环保专家\n100%\n领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全生产",
+          "任务\n写作\n95%\n任务匹配：write；触发词命中：写一份"
+        ],
+        "notes": [],
+        "adjustVisible": true,
+        "overflow": 0,
+        "bodyOverflow": 0,
+        "barRect": {
+          "top": 465,
+          "bottom": 747,
+          "left": 448,
+          "right": 1240
+        },
+        "routeRect": {
+          "top": 520,
+          "bottom": 736,
+          "left": 461,
+          "right": 1227
+        }
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/kb2/P2/T2-4/real/ui/1440x900-real-route.png"
+    }
+  },
+  "pass": true
+}
