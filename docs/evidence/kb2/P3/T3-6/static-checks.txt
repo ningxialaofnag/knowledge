@@ -1,0 +1,11 @@
+$ .venv/bin/python -m compileall -q src/langbot/pkg/product tests/product/test_writing_readiness.py
+compileall ok
+$ .venv/bin/python -m ruff check src/langbot/pkg/product tests/product/test_writing_readiness.py tests/product/test_writing_multi_skill.py tests/product/test_webchat.py
+All checks passed!
+ruff ok
+$ tools/check_no_flask.py
+OK: 78 个 kb_core 文件，无 Flask/Quart/LangBot/旧模型管理器/自调用
+$ tools/check_no_cloud.py
+OK: 扫描产品壳 53 个文件，无云端跳转；首屏无上游品牌
+$ node --check /tmp/writing-inline.js
+node --check ok

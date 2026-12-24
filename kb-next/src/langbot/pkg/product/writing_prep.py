@@ -35,6 +35,7 @@ from .writing import (
     select_profile,
     task_from_route_plan,
 )
+from .writing_readiness import build_readiness
 from .writing_review import domain_retrieval_scope
 
 logger = logging.getLogger(__name__)
@@ -115,6 +116,14 @@ ACCEPT_RE = re.compile(
 
 class ProductWritingPrepError(RuntimeError):
     """写作前访谈或准备失败。"""
+
+
+class ProductWritingPrepReadinessError(ProductWritingPrepError):
+    """T3-6：写前角色所需技能/工具未就绪，本次在调用角色前停下。"""
+
+    def __init__(self, message: str, readiness: dict[str, Any]) -> None:
+        super().__init__(message)
+        self.readiness = readiness
 
 
 def _now() -> str:
@@ -2100,6 +2109,11 @@ class ProductWritingPrepService:
                     )
                 except Exception as exc:  # noqa: BLE001 - 审计失败不阻断写前准备
                     logger.warning('写前 A3 工具授权审计失败：%s', exc)
+            readiness = build_readiness(
+                tool_snapshot={'roles': {'evidence': evidence_plan}},
+            )
+            if readiness['blocking']:
+                raise ProductWritingPrepReadinessError(readiness['summary'], readiness)
         plan_context = {
             'brief': brief,
             'profile': profile,
@@ -2210,6 +2224,14 @@ class ProductWritingPrepService:
                 raise ProductWritingPrepError('需求单或方案不完整，不能开始写作')
             state = dict(state)
             confirmed_at = _now()
+            # T3-6：确认后若在调用模型前因缺技能包/缺工具停住，要能退回确认卡重试，
+            # 不能把这次未开始的运行记成已写正文。这里记下确认前的状态用于回滚。
+            state['_confirm_retry'] = {
+                'body_written': bool(state.get('body_written')),
+                'confirmed_at': str(state.get('confirmed_at') or ''),
+                'finished_at': str(state.get('finished_at') or ''),
+                'case_id': str(state.get('case_id') or ''),
+            }
             route_task, route_task_row = task_from_route_plan(state.get('route_plan'))
             task = route_task or canonical_task(state.get('task_type')) or 'write'
             state['task_type'] = task
@@ -2237,6 +2259,39 @@ class ProductWritingPrepService:
                 state['route_plan'] = frozen
             state['status'] = 'writing'
             state['confirmed_at'] = confirmed_at
+            await self._persist(conversation_uuid, state)
+            return state
+
+    async def reopen_after_readiness(
+        self, conversation_uuid: str, *, error: str = ''
+    ) -> dict[str, Any] | None:
+        """T3-6：缺技能包/缺工具导致运行未启动时，退回确认卡并保留原版本状态。"""
+
+        async with self._lock(conversation_uuid):
+            execution = await self.webchat._execution_context()
+            current = await self.webchat.conversations.get(
+                execution.workspace_uuid, conversation_uuid
+            )
+            state = self._state_from_conversation(current)
+            if not state or not isinstance(state.get('_confirm_retry'), dict):
+                return None
+            state = dict(state)
+            retry = state.pop('_confirm_retry')
+            state['status'] = 'awaiting_confirm'
+            state['body_written'] = bool(retry.get('body_written'))
+            state['confirmed_at'] = str(retry.get('confirmed_at') or '')
+            state['finished_at'] = str(retry.get('finished_at') or '')
+            if retry.get('case_id'):
+                state['case_id'] = str(retry.get('case_id') or '')
+            state.pop('error', None)
+            route_plan = state.get('route_plan')
+            if isinstance(route_plan, dict):
+                route_plan = dict(route_plan)
+                route_plan['frozen'] = False
+                route_plan.pop('frozen_at', None)
+                state['route_plan'] = route_plan
+            if error:
+                state['last_readiness_error'] = str(error)[:500]
             await self._persist(conversation_uuid, state)
             return state
 
@@ -2645,6 +2700,7 @@ class ProductWritingPrepService:
         if not state:
             return None
         state = dict(state)
+        state.pop('_confirm_retry', None)
         state['status'] = status
         if error:
             state['error'] = str(error)[:500]
@@ -2713,6 +2769,7 @@ __all__ = [
     'PREP_PROMPT_FILES',
     'PREP_ROLE_ORDER',
     'ProductWritingPrepError',
+    'ProductWritingPrepReadinessError',
     'ProductWritingPrepService',
     'STATE_KEY',
     'parse_state',

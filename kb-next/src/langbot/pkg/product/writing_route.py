@@ -17,6 +17,8 @@ import time
 from typing import Any, Awaitable, Callable
 from urllib.parse import quote
 
+from .writing_readiness import SETTINGS_EXT_URL
+
 logger = logging.getLogger(__name__)
 
 ROUTE_ROLES = ('writing', 'domain', 'task')
@@ -527,6 +529,12 @@ class ProductWritingRouteService:
             if key in seen_missing:
                 return
             seen_missing.add(key)
+            if row.get('kind') == 'not_installed' and row.get('source') == 'user':
+                row['install'] = {
+                    'label': '去安装技能',
+                    'url': SETTINGS_EXT_URL,
+                    'target': '_top',
+                }
             missing.append(row)
 
         for raw in self._explicit_inputs(explicit):

@@ -13,6 +13,7 @@ from langbot.pkg.product import webchat as webchat_module
 from langbot.pkg.product.conversations import ProductConversationError
 from langbot.pkg.product.router import ProductRouter
 from langbot.pkg.product.webchat import ProductChatError, ProductWebChatService, sse
+from langbot.pkg.product.writing import ProductWritingReadinessError
 
 
 class _Workspace:
@@ -1255,6 +1256,51 @@ async def test_writing_run_end_reports_error_outcome():
     events = await _collect(
         service, '确认并开始写作', session_id='conv-error', prep_action='confirm'
     )
+    assert events[-1]['type'] == 'run_end'
+    assert events[-1]['status'] == 'error'
+
+
+async def test_writing_readiness_failure_reopens_confirm_without_marking_written():
+    service, conversations = _service()
+    readiness = {
+        'blocking': True,
+        'title': '还不能开始写作',
+        'summary': '缺写作工具',
+        'issues': [
+            {
+                'kind': 'tool',
+                'tool': 'demo_search',
+                'message': '插件未启用',
+                'fix': '去启用插件',
+                'action': {
+                    'label': '去插件与技能',
+                    'url': '/?page=settings#agent_ext',
+                    'target': '_top',
+                },
+            }
+        ],
+    }
+
+    async def fake_writing(request, emit):
+        raise ProductWritingReadinessError('缺写作工具', readiness)
+
+    service.writing_runner = fake_writing
+    _armed_writing(conversations, 'conv-readiness', '写一份通知')
+    events = await _collect(
+        service, '确认并开始写作', session_id='conv-readiness', prep_action='confirm'
+    )
+    errors = [event for event in events if event['type'] == 'error']
+    assert errors[-1]['code'] == 'writing_readiness'
+    assert errors[-1]['readiness'] == readiness
+    final_prep = [event for event in events if event['type'] == 'writing_prep'][-1]['prep']
+    assert final_prep['status'] == 'awaiting_confirm'
+    assert final_prep['plan_ready'] is True
+    state = conversations.rows['conv-readiness']['meta']['writing_prep']
+    assert state['status'] == 'awaiting_confirm'
+    assert state['body_written'] is False
+    assert '_confirm_retry' not in state
+    latest = [event for event in events if event['type'] == 'pipeline'][-1]['pipeline']
+    assert latest['status'] == 'awaiting_confirm'
     assert events[-1]['type'] == 'run_end'
     assert events[-1]['status'] == 'error'
 

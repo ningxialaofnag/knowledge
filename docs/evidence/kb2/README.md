@@ -46,7 +46,12 @@
 ## P3 执行层耦合
 
 - [T3-1 多技能注入与运行快照](P3/T3-1/ACCEPTANCE.md)
-- T3-2 起待执行。
+- [T3-2 注入预算与安全边界](P3/T3-2/ACCEPTANCE.md)
+- [T3-3 任务包角色子集与门禁分支](P3/T3-3/ACCEPTANCE.md)
+- [T3-4 插件工具挂写作角色](P3/T3-4/ACCEPTANCE.md)
+- [T3-5 审校清单与领域包接入](P3/T3-5/ACCEPTANCE.md)
+- [T3-6 缺工具/缺插件提示与阶段闭环](P3/T3-6/ACCEPTANCE.md)
+- [P3 阶段门](P3/STAGE-GATE.md)
 
 ## P4 最小闭环与整座中枢回归
 

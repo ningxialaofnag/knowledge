@@ -324,7 +324,27 @@ def test_writing_run_freezes_skills_before_workflow_catalog_change(
 
     async def _graph(model_uuid='', *, fast=False):
         assert fast is False
-        return {'nodes': [], 'edges': []}, 'model-1'
+        # 安全环保领域包声明 kb_search/web_search；T3-6 起角色基础工具未配置会在
+        # 调用模型前停住，所以这里按角色设置只读工具，保留本用例的快照目标。
+        nodes = []
+        for node_id, role in (
+            ('draft', 'draft'),
+            ('review_initial', 'initial'),
+            ('review_detailed', 'detailed'),
+            ('revise', 'revise'),
+            ('review_final', 'final'),
+        ):
+            nodes.append(
+                {
+                    'id': node_id,
+                    'type': 'agent',
+                    'config': {
+                        'role': role,
+                        'agent': {'allowed_tools': ['kb_search', 'web_search']},
+                    },
+                }
+            )
+        return {'nodes': nodes, 'edges': []}, 'model-1'
 
     async def _execution(workspace_uuid):
         return ExecutionContext(instance_uuid='i', workspace_uuid='w', placement_generation=1)
