@@ -1,0 +1,16 @@
+desktop_icon_count 1
+app_frames 2
+frame 0 https://192.168.1.18:5667/app/trim.knowledgehub/?page=agent
+title 知识中枢
+api/version {"commit":"cf57bed7371d66ddc8a61f49c61f176579c32b72","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-25 07:36:07","version":"2.0.0"}
+
+api/about {"commit":"cf57bed7371d66ddc8a61f49c61f176579c32b72","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2 v2.0.0","endpoints":["/api/health","/api/version","/api/about","/api/update/status"],"license":"MIT \u8bb8\u53ef\uff1b\u53ef\u81ea\u7531\u4f7f\u7528\u3001\u4fee\u6539\u3001\u5206\u53d1\uff0c\u4fdd\u7559\u7248\u6743\u58f0\u660e\u5373\u53ef\uff08\u89c1\u4ed3\u5e93 LICENSE\uff09\u3002","mobile":"","ok":true,"org":"","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u6
+api/product/status {"capabilities":{"agent":true,"channels":true,"knowledge":true,"writing":true},"edition":"kb-next","knowledge":{"ready":true,"workers":4},"ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","stage":"step-16-user-shell","storage":{"data_roots_configured":true,"edition":"kb-next","profile":"prod"},"time":"2026-12-25 07:36:07","version":"2.0.0"}
+
+frame 1 https://192.168.1.18:5667/app/trim.knowledgehub/agent?embed=1
+title 知识中枢 · 智能写作
+api/version {"commit":"cf57bed7371d66ddc8a61f49c61f176579c32b72","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-25 07:36:07","version":"2.0.0"}
+
+api/about {"commit":"cf57bed7371d66ddc8a61f49c61f176579c32b72","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2 v2.0.0","endpoints":["/api/health","/api/version","/api/about","/api/update/status"],"license":"MIT \u8bb8\u53ef\uff1b\u53ef\u81ea\u7531\u4f7f\u7528\u3001\u4fee\u6539\u3001\u5206\u53d1\uff0c\u4fdd\u7559\u7248\u6743\u58f0\u660e\u5373\u53ef\uff08\u89c1\u4ed3\u5e93 LICENSE\uff09\u3002","mobile":"","ok":true,"org":"","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u6
+api/product/status {"capabilities":{"agent":true,"channels":true,"knowledge":true,"writing":true},"edition":"kb-next","knowledge":{"ready":true,"workers":4},"ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","stage":"step-16-user-shell","storage":{"data_roots_configured":true,"edition":"kb-next","profile":"prod"},"time":"2026-12-25 07:36:07","version":"2.0.0"}
+

@@ -2,6 +2,17 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-25 07:45 P6/T6-3 生产切到 2.0.0 完成
+
+- **任务**：P6/T6-3（T6-2 已验收）；把生产从 1.6.6 切到 **2.0.0**，验证四服务、入口、版本/提交与数据，保留回退点。用户 2026-12-25 **07:31** 在确认面板选择“确认切换（推荐）”。
+- **结果**：**PASS**。核心直连、局域网网关、旧站 8770、`/api/version`、`/api/about`、`/api/product/status` 均 **2.0.0 / cf57bed**；飞牛桌面全新登录点“知识中枢”图标后，新壳/智能写作 frame 均可用，frame 内 API 也是 2.0.0；四服务 active。
+- **时间线（重要）**：T6-2 版本提交 `cf57bed` 在 **04:59** 完成；既有 `/etc/cron.d/trim-kb` daily-cron 在 **06:00:01** 运行 `restart_app.sh daily-cron`，`kb-next` 于 06:00:10 以 `MainPID 1342177` 启动并输出 `Current Version: v2.0.0`、24 skills、plugin runtime ready（**这是既有每日重启，不是本轮动作**）。用户 07:31 确认后，本轮未重复重启 `kb-next`；07:34:12 重启 `kb-app-legacy`（PID 240016→1416051）让 8770/LAN 对齐 2.0.0；`kb-next-gw`（448924）、`kb-api`（1681）未重启。
+- **验证**：核心、LAN、旧站三处版本接口；`/healthz` code=0、旧站 `/health` status=ok/2.0.0、8766 `/health` ok；新壳/LAN/写作页 1440×900、390×844 均 200、console error **0**；数据 docs 6548、nodes 31627、edges 163153、kpages 6952 与 T6-1 一致，chunks 153207→153217（后台入库）；skills 22→**24**（仅新增 `power-expert`/`engineering-expert` 两个 2.0 领域包，旧 22 全部保留、13 个 legacy_id 保留），kbx meta/install/version/alias 24/24/24/24、audit 52→54（两条 `skill.seed`）、writing_state 5、会话 282、bots 1、WPS 4058 文件/154 目录/0 失败；`kb_ver --check` 2.0.0。T6-1 快照脚本的 `skills_22` 是旧基线硬编码，T6-3 专用 `verify_post_switch.py` 以旧快照为基线 22 项 **PASS**。
+- **备份/回退**：03:30 切换前产品备份 `.../20261225_033001_product.OgXYC7`（sha `a08304ae…`）与 07:34 运行中快照 `.../20261225_073353_t6-3-before.pTC9p8`（sha `83b1eafe…`）均校验；`restore.sh` 在临时目录恢复 448 文件、逐文件校验、SQLite integrity ok。生产回退命令、P0 历史回退点与“完整 2.0 功能之前代码回退需另验”的边界见 `docs/evidence/kb2/P6/T6-3/rollback.md`；**未执行生产回退**。
+- **边界/遗留**：未改业务代码/A1–A8/提示词/表结构，未新增服务/端口，未推镜像、未打正式包；S-483 仍在。发现并登记 **S-510（待修，流程）**：版本提交后既有 06:00 自动重启会在人工确认前加载新版本；本次用户后续确认、生产/数据正常，cron 未改。
+- **提交/证据**：本轮收口提交见本轮提交；交接标签 `handoff-lead-20261225-0745`。证据 `docs/evidence/kb2/P6/T6-3/`（OPENING-CARD、ACCEPTANCE、commands、backup-current/verify、before-legacy-restart、restart-legacy、restart-source、after-switch、entry-versions、ui-entry-check、fnos-entry-version、fnos-entry.png、production-after、post-switch-verify、skills-audit、restore-check、rollback）。
+- **下一步**：**P6/T6-4 用户交付与最终验收**（2.0 验收清单、证据索引、数据完整性报告、已知问题 S-483/S-510、使用说明变化、下一步；等用户最终验收；随后 P6 阶段门与项目树收尾）。
+
 ## 2026-12-25 05:05 P6/T6-2 2.0.0 版本与文档收口完成
 
 - **任务**：P6/T6-2（T6-1 已验收）；按用户明确 2.0 口径把版本升到 **2.0.0**，同步全部版本源、CHANGELOG、HANDOFF、ISSUES、方案/手册/执行计划状态；不推镜像、不打正式包。

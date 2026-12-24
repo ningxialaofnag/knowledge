@@ -1,0 +1,48 @@
+## 2026-12-25 07:37:39 CST
+== http://127.0.0.1:8765/api/version
+{"commit":"cf57bed","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-25 07:37:39","version":"2.0.0"}
+
+== http://192.168.1.18:8765/api/version
+{"commit":"cf57bed7371d66ddc8a61f49c61f176579c32b72","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-25 07:37:39","version":"2.0.0"}
+
+== http://127.0.0.1:8770/api/version
+{"commit":"cf57bed7371d66ddc8a61f49c61f176579c32b72","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-25 07:37:39","version":"2.0.0"}
+
+== http://127.0.0.1:8765/api/about
+{"commit":"cf57bed","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","edition":"kb-next","endpoints":["/healthz","/api/health","/api/version","/api/about","/api/product/status","/api/knowledge/overview"],"license":"MIT","ok":true,"org":"\u77e5\u8bc6\u4e2d\u67a2","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","third_party":[{"commit":"df40f3d9e209f8bd3f2ad08bc26d296103fa6da8","license":"Apache-2.0","name":"LangBot","notice":"THIRD-PARTY-NOTICES.md / LICENSES/LangBot-Apache-2.0.txt","version":"v4.12.3"}],"version":"2.0.0"}
+
+== http://192.168.1.18:8765/api/about
+{"commit":"cf57bed7371d66ddc8a61f49c61f176579c32b72","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2 v2.0.0","endpoints":["/api/health","/api/version","/api/about","/api/update/status"],"license":"MIT \u8bb8\u53ef\uff1b\u53ef\u81ea\u7531\u4f7f\u7528\u3001\u4fee\u6539\u3001\u5206\u53d1\uff0c\u4fdd\u7559\u7248\u6743\u58f0\u660e\u5373\u53ef\uff08\u89c1\u4ed3\u5e93 LICENSE\uff09\u3002","mobile":"","ok":true,"org":"","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","version":"2.0.0","wechat":""}
+
+== http://127.0.0.1:8770/api/about
+{"commit":"cf57bed7371d66ddc8a61f49c61f176579c32b72","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2 v2.0.0","endpoints":["/api/health","/api/version","/api/about","/api/update/status"],"license":"MIT \u8bb8\u53ef\uff1b\u53ef\u81ea\u7531\u4f7f\u7528\u3001\u4fee\u6539\u3001\u5206\u53d1\uff0c\u4fdd\u7559\u7248\u6743\u58f0\u660e\u5373\u53ef\uff08\u89c1\u4ed3\u5e93 LICENSE\uff09\u3002","mobile":"","ok":true,"org":"","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","version":"2.0.0","wechat":""}
+
+== http://192.168.1.18:8765/api/product/status
+{"capabilities":{"agent":true,"channels":true,"knowledge":true,"writing":true},"edition":"kb-next","knowledge":{"ready":true,"workers":4},"ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","stage":"step-16-user-shell","storage":{"data_roots_configured":true,"edition":"kb-next","profile":"prod"},"time":"2026-12-25 07:37:39","version":"2.0.0"}
+
+== http://192.168.1.18:8765/healthz
+<!doctype html>
+<html lang=en>
+<title>404 Not Found</title>
+<h1>Not Found</h1>
+<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>
+
+== http://127.0.0.1:8770/health
+{"chunks":153217,"copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","docs":6548,"edges":163153,"index_sources":11385,"mobile":"","nodes":31627,"owner":"\u65b9\u5fd7\u5b81","rss_mb":1830,"service":"rag-stack","stats_age_s":6.3,"status":"ok","time":"2026-12-25 07:37:39","uptime_s":206.5,"version":"2.0.0","wechat":""}
+
+== http://127.0.0.1:8766/health
+{"backend":"lancedb","chunks":153217,"model":"bge-small-zh-v1.5","sources":11385,"status":"ok"}
+
+## services
+MainPID=1681 Id=kb-api.service ActiveState=active ActiveEnterTimestamp=Thu 2026-12-24 07:22:40 CST 
+MainPID=1416051 Id=kb-app-legacy.service ActiveState=active ActiveEnterTimestamp=Fri 2026-12-25 07:34:12 CST 
+MainPID=1342177 Id=kb-next.service ActiveState=active ActiveEnterTimestamp=Fri 2026-12-25 06:00:10 CST 
+MainPID=448924 Id=kb-next-gw.service ActiveState=active ActiveEnterTimestamp=Thu 2026-12-24 14:30:17 CST 
+## listeners
+LISTEN 0      100           192.168.1.18:8765       0.0.0.0:*    users:(("python",pid=448924,fd=7))   
+LISTEN 0      128                0.0.0.0:8766       0.0.0.0:*    users:(("python",pid=1681,fd=12))    
+LISTEN 0      100                0.0.0.0:5401       0.0.0.0:*    users:(("python",pid=1342360,fd=6))  
+LISTEN 0      511                0.0.0.0:5667       0.0.0.0:*                                         
+LISTEN 0      100              127.0.0.1:8765       0.0.0.0:*    users:(("python",pid=1342177,fd=15)) 
+LISTEN 0      128              127.0.0.1:8770       0.0.0.0:*    users:(("python",pid=1416051,fd=4))  
+LISTEN 0      511                   [::]:5667          [::]:*                                         
