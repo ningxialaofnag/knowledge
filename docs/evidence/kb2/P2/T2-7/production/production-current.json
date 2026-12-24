@@ -1,0 +1,305 @@
+{
+  "db": "/vol2/@appdata/trim.knowledgehub/rag-stack/data/product/langbot.db",
+  "tables": {
+    "kbx_skill_meta": {
+      "count": 22,
+      "sha256": "402a924e0ff0c210c564dbdf40dd09854c3f4cfc607c605c68cebcce6f4a308e"
+    },
+    "kbx_skill_install": {
+      "count": 22,
+      "sha256": "5f65230cced5a0d40759037d9dabcc3d12891961eaef9d5018101ab9a0ac2339"
+    },
+    "kbx_skill_version": {
+      "count": 22,
+      "sha256": "5a57758411fb8dd40b49789b3fceefbed263680dfdfcf1b69e9e15467b7bca31"
+    },
+    "kbx_skill_alias": {
+      "count": 22,
+      "sha256": "323ecb6fd17ce7f6731156c0738388885b1dcb83633b0a41346a8c6be581bc01"
+    },
+    "kbx_skill_settings": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "kbx_audit_log": {
+      "count": 52,
+      "sha256": "2732f229bb6021756c2b5bb3bf6cc5528a3e2b08788a3613f737371ac9fefb5e"
+    },
+    "kbx_writing_state": {
+      "count": 5,
+      "sha256": "75b17bf2d52c55f5d3187370890f4d1f1e4df353de4a0e9b629f884810d39e69"
+    }
+  },
+  "install_license_nonempty": 8,
+  "max_audit_id": 52,
+  "writing_prep": {
+    "conversations": 29,
+    "with_route_plan": 2,
+    "frozen_route_plans": 0,
+    "statuses": {
+      "awaiting_confirm": 5,
+      "completed": 17,
+      "failed": 4,
+      "interviewing": 3
+    },
+    "rows": [
+      {
+        "uuid": "0227c17e-1efa-4a36-86d5-37f1c2cd2744",
+        "status": "completed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "0c8b5c48-efa2-48a8-a1df-7f526423cdd8",
+        "status": "completed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "1b184500-176f-4cbd-acf6-1fba342fa5bf",
+        "status": "completed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "25fb456f-a46b-4cec-99a5-389533695f3d",
+        "status": "interviewing",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "39aab43d-b6df-4f09-9167-6d7cd63ae2ab",
+        "status": "failed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "3a405749-f760-403f-96cb-cdd22c8938d5",
+        "status": "awaiting_confirm",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "4351c6c0-e2f9-49ac-ba3e-d0dafd84bdc5",
+        "status": "awaiting_confirm",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "4769830a-055c-4da3-9f71-ae46c6dd5647",
+        "status": "awaiting_confirm",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "49f0a995-6e0d-4ff8-8e17-9e8d764b0987",
+        "status": "completed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "5f4053e5-4ca8-49f3-8ff7-2a11931d3997",
+        "status": "completed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "6691ec2a-e528-4d24-915d-d823a07e5119",
+        "status": "completed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "6cbc3721-3bd4-4822-bb0b-122f82163f67",
+        "status": "completed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "79789c8b-bac4-402c-b6e9-3020e3066bb9",
+        "status": "completed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "81367c11-6448-4cc3-b206-5c93b52b511d",
+        "status": "completed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "88e9d1db-a220-439b-898f-4334fe786cd6",
+        "status": "completed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "89b0c6a9-eeb5-4d2a-9ae1-1dbb933a69b2",
+        "status": "completed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "9114e53b-0436-4a96-9a2e-72c3041ffc89",
+        "status": "interviewing",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "9fae69e7-55ff-4e33-9974-12d976039849",
+        "status": "interviewing",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "b94fea10-22e8-4af1-921d-9947b3195b4b",
+        "status": "failed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "bb34118d-5e6e-4170-a3f4-f8601bee75e2",
+        "status": "completed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "bda4d9d2-a754-4ca6-894d-2ba4ce36e225",
+        "status": "failed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "bea6f86a-3026-450b-9a9d-46045dd48f4a",
+        "status": "completed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "c50cc7d7-7cf7-43a3-bdd5-249e3dee1d54",
+        "status": "failed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "c70ef439-3e5f-4d9a-a4ec-be8dacfbc933",
+        "status": "completed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "e2f50f13-0eb5-408a-8ed6-021375397cde",
+        "status": "completed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "e543d1c6-8897-49fe-8d81-fbdd6aeaf707",
+        "status": "completed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      },
+      {
+        "uuid": "ed26f76c-5660-42a5-b026-bf32aed29e63",
+        "status": "awaiting_confirm",
+        "has_route_plan": true,
+        "route_skills": [
+          "gongwen",
+          "ehs-expert",
+          "writing-task"
+        ],
+        "route_frozen": false,
+        "route_snapshot": "snap-d75066808d371d46"
+      },
+      {
+        "uuid": "f1bb43e9-42c8-445b-b495-5b17f5048c24",
+        "status": "awaiting_confirm",
+        "has_route_plan": true,
+        "route_skills": [
+          "lunwen",
+          "writing-task"
+        ],
+        "route_frozen": false,
+        "route_snapshot": "snap-d75066808d371d46"
+      },
+      {
+        "uuid": "f3c18f97-6418-4740-ad51-29c934515a1a",
+        "status": "completed",
+        "has_route_plan": false,
+        "route_skills": [],
+        "route_frozen": false,
+        "route_snapshot": ""
+      }
+    ],
+    "rows_sha256": "4fbee4d2b870bdef60c70fb4ba05825ec092a9b1591820ed717e647b0b7c9470"
+  },
+  "prep_agents": {
+    "知识中枢写作·方案架构师": {
+      "prep_version": "20261224-2",
+      "prompt_sha256": "f87dfc35d9bb6eecfb0efc4c5c2fc5086819898c568b2e361d997cc531e9db3b",
+      "prompt_chars": 1258
+    },
+    "知识中枢写作·证据资料官": {
+      "prep_version": "20261224-2",
+      "prompt_sha256": "7f2e58ebe1c2a63e4748d2fcc24c2307403a4e0668280d1ea6c05346c1798869",
+      "prompt_chars": 715
+    },
+    "知识中枢写作·需求访谈官": {
+      "prep_version": "20261224-2",
+      "prompt_sha256": "6c23b960ba130a7973288f73c5d20f97e730b95ae2206e43dbc47a71236b6cf8",
+      "prompt_chars": 3173
+    }
+  }
+}
