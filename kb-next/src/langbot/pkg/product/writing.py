@@ -739,6 +739,20 @@ def _brief(
             except (TypeError, ValueError):
                 rendered = str(value)
             lines.extend(['', f'【{title}】', rendered[:16000]])
+        base_draft = prep.get('base_draft')
+        if isinstance(base_draft, str) and base_draft.strip():
+            # T2-6：用户选择“保留已写继续”后，新技能包在原稿基础上继续改；
+            # 这里只给写手上下文，不改 A1–A8 角色、节点、门禁或顺序。
+            lines.extend(
+                [
+                    '',
+                    '【用户选择保留的已写内容（继续修改，不从头重写）】',
+                    base_draft[:16000],
+                    '',
+                    '请在保留上述已写内容的事实、结构和已完成部分的前提下，按新的技能包继续修改，'
+                    '输出完整新版本；不要从零重写。旧版本已由系统保留。',
+                ]
+            )
     lines.extend(['', '【素材（唯一事实来源）】'])
     if not materials:
         lines.append('（本次没有任何可用素材）')
